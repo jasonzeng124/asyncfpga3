@@ -10629,3 +10629,10 @@ binary of both earlier starts, of flow v10's suite and of Dynamatic's 248 routes
   Dynamatic ratio names both sides' corner from now on; the next flow should carry them instead of a 6-hour local
   campaign per flow. Outside draw() and every memo-keyed path (the running v14 preview keeps the old file: its bash
   holds the deleted inode, checked). Not yet run end to end: the first v14 part that sets it is the test.
+### progress 06:45 (flow v14 staged, not filed: v13 + CA_CELL_BAND=m36 + DRAW_MODEL=m36 + SUITE_CORNERS)
+- research/data/v14/staged/: the eight parts, generated from v13's (2a from 2a_k, the amended one), identical but for
+  the three knobs, the state directory (state_v14) and the names; research/data/v14/README.md says when they are filed
+  (after the collatz s1 preview passes, and in any case they would start only after v13's parts). Farm now: v12_2b
+  14 / 31, 3a 9 / 31, 3b 11 / 31, 4a 2 / 31 running (4a at 77e0b07b; every memo-keyed path at 77e0b07b = 7c11ebc8 =
+  HEAD, checked: eventgraph dd017a20, cells/gls 509229e0, lane2_run d2a2b8c1, corner_audit f79c8f9c ...); 4b and all of
+  v13 waiting.
