@@ -4265,3 +4265,10 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 ### progress 18:51
 - Formal/Band re-checked at formal head c8785d9c0b (A82 RamArb): 242 modules, 4145 theorems, standard axioms only (1672
   full, 18 propext + Quot.sound, 2455 propext), no forbidden keyword. Row annotated.
+### progress 18:51
+- research 7d7611990f / 48f58797f3: its write-up of the evening board session (items 48 / 49 / 50) and SIM-VS-BOARD row 2
+  (RAM y 0.30, FF 0.36 / 0.46) re-read: accurate; "It ran the SECOND build ... the third ... nobody needs to run for this
+  measurement" settles the queue note (board4 row annotated). research 045889a5ef: m50 draw model (bench_gate_m50.sh,
+  opt-in): per-route Latin-hypercube strata seeded by (DESIGN, seed) -- answers T206 for future flows; RAMB / FF drawn
+  in item 50's measured range ([0.25, 0.35] / [0.30, 0.52] at x0, carried by the ring's scale). To audit when a headline
+  uses it (it prices reads on a write-first measurement; formal A74 / A79's read-race tolerance applies).
