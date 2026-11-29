@@ -4041,3 +4041,16 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 ### progress 15:45
 - Correction: the five progress headings above were first written with estimated times (15:45-16:40); fixed to
   the commit times (date -u): 15:33 / 15:34 / 15:38 / 15:40 / 15:43. From here on every heading is from date -u.
+### progress 15:47
+- DS187 v1.21 (Table 65 / 62-64, read from the PDF with an own stream extractor): RAMB T_RCKO_DO (no output register)
+  2.46 ns at -1 (= prjxray SLOW_MAX 2454 ps); F_MAX_BRAM_WF_NC 388.20 MHz (2.576 ns); distributed-RAM T_MPW_LRAM 1.25
+  ns, SRL 0.98 ns; no minimum pulse width row found for the plain slice FF or for the block RAM itself. T201's row keeps
+  "exact FF figure not verified".
+- BDC_MEM_FASTFALL=2 RAM-clock lead (formal A42): by bd_mem_ff.v's construction ram_clk high >= the uco line's rise
+  (rule C: >= 2454 ps at every corner) and low >= the usetup line's rise + the handshake return, so the 2.576 ns
+  minimum period holds if rule C does. A GLS measurement of ram_clk widths at FAST_MIN on a v14 memory route is planned
+  for when a v14 memory route becomes a headline or board item (v14_1b landed: 18 PASS + video_filter BUILD-FAILED).
+- research's m36 draw model (bench_gate_m36.sh) read: arithmetic as its header says (ring rho 0.314 maps August 0.288 to
+  0.2305 at 0.9229; CARRY4 0.305-0.482, F7 0.262-0.431 over rest 0.20-0.31); CARRY4 / F7 are tied to the rest band with
+  +-0.025 independent spread (one night's ratio assumed to hold at every operating point).
+- formal A72 (fusion cap 8 = cap 4, 10 kernels, fuse_check Lean not committed): read; not re-run (speed A/B only).
