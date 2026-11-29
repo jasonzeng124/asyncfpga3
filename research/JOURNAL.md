@@ -11428,3 +11428,9 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   (unset: nextpnr's command unchanged, byte for byte); the experiment -- a few v10 specs rebuilt with
   BD_PNR_EXTRA=--no-tmdriv beside their standard rebuilds, P and the critical cycle's inter-cell wire at the measured
   band -- runs when the node's cores are free of the current flows.
+### progress 16:14 (cap 8 on collatz s1: PASS 4 / 4, P 14573 ps against v14's 13808 (+5.5 %): no gain, as predicted; varshift is the test)
+- local_part.sh suite13t_s5a_v14_1a collatz v14cap8 BDC_MAX_FUSE_NODES=8: status=PASS draws=4/4 P=14573 (untrimmed
+  17553, 2 trims), rule-CLEAN it 7, EQUIVALENT, ffmux-clean, 1190 LUTs (v14 1214), latency sum 24516 ns (v14 23010),
+  P_slowmax 28671 / P_meas 14401 (v14 26568 / 13373). Against v14's same seed: +5.5 %; the search found nothing to add
+  (1.000x). The 14:46 prediction (within +-10 %: collatz's merged cells sit in parallel more than in series) holds.
+  One pair inside the +-10 % scatter between flows; the farm's v14fc8 (15 kernels x 4 seeds) measures the cap.
