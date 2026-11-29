@@ -5,14 +5,13 @@ import Formal.Band.RamArb
 
 Board item 53 (flow v14 part 1b on silicon): simple_example_1 s1, the rebuild whose sdf and trimmed fasm equal item 53's spec; arcs pinned to band_1129b; its store port (no arbiter): the claim forces the write enable and the stored constant's bits, which RamSetup's one-data-pin shape refuses; the setup checks at prjxray's widest
 
-**Problem, plainly.** This port is shared by two of the kernel's accesses through a bd_arbiter, and by the host. The
-RAM's clock comes from the arbiter's request R0 (and the host's claim) through the port's setup delay. The payload mux
-selects on the arbiter's grants, computed beside R0 from the same wires. So when an access starts, the grant that
-selects its address, data and write enable rises together with the request that clocks the RAM. Each payload pin
-must still settle, for the RAM's setup time, before the clock can rise. Five launches per port: a requestor rising
-while q already favours it (a0 / a1), q turning to it (b0 / b1), and the host's claim. Delays: the band-rewritten
-net, every arc anywhere in its band at any corner `c` in `[0, 1]`, within-die scatter 1/20 (`pk 1 20`), the corner
-range cut into 4 slice(s).
+**Problem, plainly.** This port has no bd_arbiter: the access's claim reaches the RAM's clock through the port's
+OR of claims and its setup delay, and the same claim switches the payload LUTs: address and data bits (selected from
+their sources), and pins the claim forces to a constant (the write enable; a stored constant's bits). Each switched
+pin must show its new value, for the RAM's setup time, before the clock can rise. One launch per entry: the claim
+rising with the port's other claims held at 0.
+Delays: the band-rewritten net, every arc anywhere in its band at any corner `c` in `[0, 1]`, within-die scatter
+1/20 (`pk 1 20`), the corner range cut into 4 slice(s).
 
 **Proved** (each `setup_*` from `RamArb.arb_setup` and its `hI_*` by `decide +kernel`; statements in the docstrings):
 - `setup_0`: RAMB18_X0Y22, plain port: the claim ustore0.upr rises with the port's other claims ['SLICE_X14Y36.BQ'] held at 0: 0 data pins, 5 constant pins, margin 1200 ps.
@@ -21,9 +20,8 @@ range cut into 4 slice(s).
 **Not proved here** (no table emitted):
 - none
 
-**Not covered:** payload pins a launch leaves unswitched (the load's data pins, forced to 0); RAM hold and
-clock-to-out; that the clock does rise; the premises (the launch's waveform, the holds, the data sources' stability:
-the arbiter's and the requestors' own protocol, and the arbiter's metastability, which only hardware can measure);
+**Not covered:** payload pins the claim leaves unswitched; RAM hold and clock-to-out; that the clock does rise; the
+premises (the claim's waveform, the port's other claims at 0, the data sources' stability: the port's own bundling);
 that `coneOf` really is the route's net (the generator reads net.json; untrusted).
 -/
 

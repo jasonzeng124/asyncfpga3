@@ -34,6 +34,11 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   Each file names its nodes (four, or six for a merge exit) and its channels by bdc's names. check.sh OK on all 13,
   standard axioms. bdc/ is unchanged from 8952cc3bbb to research head 9d4c7092e5 (git diff), so these are current.
   Regenerating all 111 fixtures reproduces the 13 files byte for byte and A92's verdicts line for line.
+- **The configuration going into flow v15** (v14st2's: =2 with BDC_MEM_TOKLINK=1; added 23:15): the same run with
+  the latch on gives the same 13 files byte for byte and the same verdicts (13 PATTERN, 10 KEPT, 0 FAIL). The latch
+  changes only the in-place chain in the Verilog (`ustore1.c <- uload0_uztok <- ulink_uload0_toklink <- uload0.z`),
+  which ptcheck checks in Python and MemOrder.lean covers at the token level (A71); the controller graph the Lean
+  files read is unchanged. `tools-A/storetoken/results_lean_toklink_8952cc3bbb.txt`.
 - **Negative controls:**
   - single_loop: the completion dropped from the join's inputs, or the steer's two outputs swapped;
   - fill: the mux's two data inputs swapped (the ring's exit no longer at x's position), the mux selected by the

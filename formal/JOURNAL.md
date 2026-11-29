@@ -4583,3 +4583,19 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   the condition copy, exit join on the zero path) refuted by decide.
 - bdc/ unchanged from 8952cc3bbb to research head 9d4c7092e5, so the 13 files describe the current bdc.
 - Research head: item 53b PASS on the board (11 of 11). Next: read it against A90, then the 22:48 farm screens.
+### progress 23:16 -- the 22:48 screens read; 7 rebuilds had died on build_bench's 420 s PnR timeout (load ~100)
+- quadrec_s1, lfsrfind_s2, nested_s2, xorshift_s2, brhash_s3, ipow_s3, lfsrfind_s3: "? DIFFERENT" in the tables
+  was no sdf at all: each build.log ends mid-placement with build_bench's "per-seed timeout" line (placer iterations
+  30-45 s with three parts' rebuilds at once on a shared host). The timeout only kills nextpnr, so a longer one
+  cannot change a route: rerun with PNR_TIMEOUT=3600 (the farm's own v14st2 request sets the same), 3 at a time.
+  Moving the dead outputs aside left 7 stale lane worktrees in formal's research checkout rs14; pruned (only those 7
+  were prunable). lfsrfind_s2 and nested_s2 now SAME; the rest building.
+- New routes SAME so far: gather_s1, fill_s2, memsum_s3, sqrtsub_s3, straight_s3, test_divui_s3; v14_3b and v14_4b
+  (new parts): test_bool_array, test_int16, unused_arg (s3, s4).
+- Lean: RamV14 GatherS1 (+306 ps), FillS2 (+145; its 2 write-enable pins refused by RamSetup's shape) and
+  FillS2Store (RamArb plain case, WE included: +176 / +145), MemsumS3 (+322); RamArb V14B3TestBoolArrayS3 (+1893),
+  V14B4TestBoolArrayS4 (+2781). check.sh OK on each.
+- lean_ramarb.py: a plain-only file now says what a plain port is (it printed the arbiter's problem text);
+  Item53/SimpleExample1Store regenerated (docstring only; check.sh OK).
+- sqrtsub_s3's whole-band adversary first fails at 0.15; at the measured band none up to 0.20 (weakest 0.178).
+- A92: the 13 files are byte-identical with BDC_MEM_TOKLINK=1 (v14st2 / v15's configuration).

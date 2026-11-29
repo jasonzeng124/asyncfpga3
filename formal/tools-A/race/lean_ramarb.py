@@ -585,6 +585,26 @@ gates = [gate_lean(gi) for gi in sorted(used)]
 summary = "\n".join("- `setup_%d`: %s, %s: %d data pins, %d constant pins, margin %d ps." % (i, site, P["what"], len(P["dtabs"]), len(P["ctabs"]), P["worst"])
                     for i, (site, c, s, P) in enumerate(done))
 skiplist = "\n".join("- %s, case %s%s: %s" % (s, c, "" if sd is None else sd, w[:200]) for s, c, sd, w in skipped) or "- none"
+ARBP = """This port is shared by two of the kernel's accesses through a bd_arbiter, and by the host.
+The RAM's clock comes from the arbiter's request R0 (and the host's claim) through the port's setup delay. The payload
+mux selects on the arbiter's grants, computed beside R0 from the same wires. So when an access starts, the grant that
+selects its address, data and write enable rises together with the request that clocks the RAM. Each payload pin
+must still settle, for the RAM's setup time, before the clock can rise. Five launches per port: a requestor rising
+while q already favours it (a0 / a1), q turning to it (b0 / b1), and the host's claim."""
+PLAINP = """This port has no bd_arbiter: the access's claim reaches the RAM's clock through the port's
+OR of claims and its setup delay, and the same claim switches the payload LUTs: address and data bits (selected from
+their sources), and pins the claim forces to a constant (the write enable; a stored constant's bits). Each switched
+pin must show its new value, for the RAM's setup time, before the clock can rise. One launch per entry: the claim
+rising with the port's other claims held at 0."""
+PROBLEM = PLAINP if all(c == "plain" for _, c, _ in jobs) else (
+    ARBP if not any(c == "plain" for _, c, _ in jobs) else ARBP + " Plain ports (no arbiter) as well: " + PLAINP)
+NOTCOV = ("""payload pins a launch leaves unswitched (the load's data pins, forced to 0); RAM hold and
+clock-to-out; that the clock does rise; the premises (the launch's waveform, the holds, the data sources' stability:
+the arbiter's and the requestors' own protocol, and the arbiter's metastability, which only hardware can measure);
+that `coneOf` really is the route's net (the generator reads net.json; untrusted).""" if PROBLEM is not PLAINP else
+"""payload pins the claim leaves unswitched; RAM hold and clock-to-out; that the clock does rise; the
+premises (the claim's waveform, the port's other claims at 0, the data sources' stability: the port's own bundling);
+that `coneOf` really is the route's net (the generator reads net.json; untrusted).""")
 hdr = """import Formal.Band.RamArb
 
 /-!
@@ -592,14 +612,9 @@ hdr = """import Formal.Band.RamArb
 
 %s
 
-**Problem, plainly.** This port is shared by two of the kernel's accesses through a bd_arbiter, and by the host. The
-RAM's clock comes from the arbiter's request R0 (and the host's claim) through the port's setup delay. The payload mux
-selects on the arbiter's grants, computed beside R0 from the same wires. So when an access starts, the grant that
-selects its address, data and write enable rises together with the request that clocks the RAM. Each payload pin
-must still settle, for the RAM's setup time, before the clock can rise. Five launches per port: a requestor rising
-while q already favours it (a0 / a1), q turning to it (b0 / b1), and the host's claim. Delays: the band-rewritten
-net, every arc anywhere in its band at any corner `c` in `[0, 1]`, within-die scatter %d/%d (`pk %d %d`), the corner
-range cut into %d slice(s).
+**Problem, plainly.** %s
+Delays: the band-rewritten net, every arc anywhere in its band at any corner `c` in `[0, 1]`, within-die scatter
+%d/%d (`pk %d %d`), the corner range cut into %d slice(s).
 
 **Proved** (each `setup_*` from `RamArb.arb_setup` and its `hI_*` by `decide +kernel`; statements in the docstrings):
 %s
@@ -607,15 +622,12 @@ range cut into %d slice(s).
 **Not proved here** (no table emitted):
 %s
 
-**Not covered:** payload pins a launch leaves unswitched (the load's data pins, forced to 0); RAM hold and
-clock-to-out; that the clock does rise; the premises (the launch's waveform, the holds, the data sources' stability:
-the arbiter's and the requestors' own protocol, and the arbiter's metastability, which only hardware can measure);
-that `coneOf` really is the route's net (the generator reads net.json; untrusted).
+**Not covered:** %s
 -/
 
 namespace %s
 open Formal.Target Formal.Timing.SpecChain Formal.Band.TabTree Formal.Band.RamArb
-""" % (A.ns, A.desc, KN, KD, KN, KD, NS, summary, skiplist, A.ns)
+""" % (A.ns, A.desc, PROBLEM, KN, KD, KN, KD, NS, summary, skiplist, NOTCOV, A.ns)
 pcsl = ["def %s : List PinChain := %s" % (nm, t) for t, nm in sorted(pcs_defs.items(), key=lambda kv: int(kv[1][2:]))]
 open(A.out, "w").write(hdr + "\n" + "\n".join(gates) + "\n\n" + "\n".join(pcsl) + "\n\n" + "\n\n".join(b + "\n" + t for b, t in texts) + "\nend %s\n" % A.ns)
 print("wrote %s: %d races, %d gates, %d skipped" % (A.out, len(done), len(used), len(skipped)))
