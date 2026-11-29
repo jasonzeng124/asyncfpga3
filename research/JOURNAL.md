@@ -11101,3 +11101,7 @@ item 49 on the board; the guard question (item 44's thin routes passed); the fol
   | mul_example / test_stdint / while_loop_3 (farm both) | | | 1.067 / 1.078 / 1.027 |
   Loop kernels geomean 0.885, memory kernels 1.057, six pairs 0.967. The static estimate ranked them the same way
   (m36 -12.3 / -5.2 / -3.2 % on collatz / twoloops / collatz64, 0 on the memory kernels).
+- (13:45) **Auditor T200: the corner restatement CONFIRMED** (12:27 audit time): Dynamatic rows = the auditor's own
+  STA exactly (242 / 242, 0 ps); our side's P at the three corners = its own GLS within 0.2 % on 7 routes; table entries =
+  route medians; geomeans recomputed 0.923 / 1.079 / 1.228 / 1.381, deployed 0.914. The owner's first job is done and
+  checked.
