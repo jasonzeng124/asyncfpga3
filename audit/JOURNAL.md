@@ -3869,3 +3869,9 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   9.445 / 11.382. Ratios 1.59 / 1.50 / 1.27 / "deployed" 1.02 follow. Independent agreement on both sides for this row.
 - T193 item 37 so far: right at every corner run (xor19: FAST_MIN, advA_ns, advC_ns, worst, meas, c0; lc: FAST_MIN),
   0 runts; thinnest steer ucond_br9 1049-1557 ps; 6 runs left.
+### progress 07:05
+- formal 3cd88f5f6b revises A47 after T191: under the corrected August LUT end the 06:47 one-table result fails by 6 ps;
+  per-slice tables give 148 ps (kappa 1/20, 4 slices) and 5 ps (kappa 2/25, 8 slices). Re-checked: builds, standard
+  axioms, 4 controls false; T194 row annotated. (A43 / A46 numbers are still on the old band until formal re-runs.)
+- T193 item 37: xor19 SLOW_MAX 19 / 19 (32.67 ns, steer 3110), lc advA_ns / advC_ns 12 / 12; 4 runs left.
+- research 0063c6394b: the restatement's 122 routes moved to the farm (corner_v10a / b) to survive requeues.
