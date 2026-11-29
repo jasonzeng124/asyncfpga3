@@ -3863,3 +3863,9 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   with T191's GLS (3044 >= 2876 clock, 1960 <= 2236 address). Row added.
 - research's restatement producing rows (32ebd1a740: collatz s1 both at meas 1.50, "deployed" 1.02 -- = my numbers:
   14.13 / 9.445, 14.13 / 13.79); flow v14 staged with m36 draws (not filed).
+### progress 06:53
+- research journal 06:50 (first restated rows, collatz s1 only): ours 14.48 / 28.00 / 14.13 ns (flow / SLOW_MAX / meas)
+  = my T189 GLS slopes 14.483 / 27.991 / 14.123; Dynamatic 13.79 / 17.62 / 9.45 / 11.38 = my T187 13.789 / 17.619 /
+  9.445 / 11.382. Ratios 1.59 / 1.50 / 1.27 / "deployed" 1.02 follow. Independent agreement on both sides for this row.
+- T193 item 37 so far: right at every corner run (xor19: FAST_MIN, advA_ns, advC_ns, worst, meas, c0; lc: FAST_MIN),
+  0 runts; thinnest steer ucond_br9 1049-1557 ps; 6 runs left.
