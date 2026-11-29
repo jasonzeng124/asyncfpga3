@@ -4363,3 +4363,22 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - A84: v13_2a_k's 20 routes are SAME and pass their draws. At the measured band: RAM fill s2 0.080 / dot2 s2 0.089,
   steer xorshift s2 0.129. The whole-band adversary failures on six routes (0.15-0.20) do not reproduce at the
   measured band up to 0.20.
+### 2026-11-29T18:42:55Z -- STATE OF PLAY (shard A)
+- **Since 17:31 (A82-A85):**
+  - A82: the arbitrated RAM port's grant race. ramsafe had assumed it away on every arbitrated port: its premise
+    "other payload sources stable" is false for bd_arbiter's grants. New lean_ramarb.py (five launches per port) and
+    Formal/Band/RamArb.arb_setup:
+    - Lean 180 / 180: item 44 110 (thinnest +430 ps), v14 60 (+89), mul_example s1 at y = 0.5;
+    - untrusted: 400 / 400 positive (thinnest +41);
+    - two worst-mix simulations sit above their bounds.
+    Corrected in place within the hour: the first version's three negatives came from a premise started too late.
+    A46 / A50's earlier claims about these ports are corrected in place.
+  - A83 / A84: farm parts v13_2b and v13_2a_k screened, 38 routes SAME, draws pass. Process error on the first v13_2b
+    run (memory routes built with no sizes file), rerun.
+  - A85: item 50 (toggle rings) is outside the race search; item 51 = A80's pair.
+- **Every FOR-FORMAL ask of today is answered** (13:41, 15:08, 15:20, 16:58). Re-read at 18:14 (PROGRAM unchanged).
+- **Waiting for:**
+  - farm parts v14st2 (the store token at scale; waiting for farm cores), v14_1b_r1 and the vz12 (v12) resumes;
+  - board items 48 / 49 / 51 results;
+  - research's in-place mul_example candidate, if it comes (its arbitrated port gets A82's five cases).
+- **Next:** the two-hour re-read at ~20:1x; lock every 45 min.
