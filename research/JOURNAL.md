@@ -11595,3 +11595,10 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   18973 -> 17343, -8.6 %; latency over the calls -7.7 %; LUTs 2294 -> 2291). collatz s1: 14573 vs flow v14's 13808.
   research/data/fusecap/README.md has the table and why the prediction overshot (it priced removing a cell; the
   merged cell keeps the combined path's matched delay). suite13t_s5a_v14fc8 stays filed.
+### progress 18:26 (negative: link fast fall on memory kernels -- BDC_AUTO's one exclusion -- is worth 0 to -0.4 % on the timed graphs; not pursued)
+- bdc refuses BDC_LINK_FASTFALL with a memory port ("a fast-falling request shortens the RAM clock's low phase"), so
+  BDC_AUTO turns it off for the 30 memory kernels. Before building a selective version (fast fall everywhere but the
+  ports' request cones) I priced the best case on timed graphs at the measured band (whatif.py fastfall on EVERY link,
+  ports included, same placement): fill s1 v14 ctl 28264 -> 28264, slt 0.0 %, memsum s1 (v10) 24410 -> 24410 and
+  21641 -> 21547 (-0.4 %) on top of the port fast fall, image_resize s3 (v10) 0.0 % with and without it. The memory
+  kernels' cycles run through rising phases and the ports; the links' falls are off them. Not pursued.

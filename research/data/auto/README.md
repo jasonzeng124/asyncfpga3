@@ -16,7 +16,7 @@ parameter / measurement knob. "Check" = what shows it is safe beyond the gate on
 
 | knob | what it does | G/I | check / proof | what it bought (board-queue item) | in AUTO |
 |---|---|---|---|---|---|
-| BDC_LINK_FASTFALL=1 | RFAST on every single-stage bd_link request, FASTFALL on 2-input mux delays | G | tighten.py rule F (drain); refuses memory kernels | xorshift / ipow / collatz +7-12% (items 13-15) | **on** (off where the func has a memory port) |
+| BDC_LINK_FASTFALL=1 | RFAST on every single-stage bd_link request, FASTFALL on 2-input mux delays | G | tighten.py rule F (drain); refuses memory kernels | xorshift / ipow / collatz +7-12% (items 13-15) | **on** (off where the func has a memory port; 2026-11-29: worth 0 to -0.4 % there -- what-if on 4 memory routes' timed graphs, research/JOURNAL.md) |
 | BDC_CONST_DATA=1 | a fused region reads a forked constant as a literal (channel kept) | G | same function by construction; test_const_data.py | collatz 14.6-16.3 ns of barrel shifter per iteration (item 9-10); ipow 1.26x soak (item 10, withdrawn for its sizes, not the knob) | **on** |
 | BDC_RING_COUNT_OLINKS=1 | ring floor (3 stages per simple cycle) counts the merge olink / rlink storage | G | the floor still holds (it only counts real storage) | xorshift lever 2, ~-1 ns (counter pipe 3 -> 1) | **on** |
 | BDC_MERGE_OUT_LINK=ucontrol_merge0 | bd_link between an arbitrated merge and its output fork | I | gate 24/24 (items 13-21), rules A/E/H | xorshift 1.34x with p8+FF (item 14), ipow 1.18x, collatz 1.13x | **rule M** |
