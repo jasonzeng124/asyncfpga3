@@ -4429,3 +4429,16 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   steers incl. the token's own, holds, captures at kappa 1/20) is about bits that now compute right on silicon.
 - Item 50's third build: RAMB18 y 0.30 / 0.31, FF 0.44 / 0.45, LUT x 0.226 / 0.225.
 - Screens rerunning for the newly finished tasks: v14_2b + test_memory_2 s2; v14_1b_r1 + loop_path s1, nested_loop s1.
+### 2026-11-29T19:24:27Z -- STATE OF PLAY (shard A)
+- **Since 18:42:**
+  - A86: research's staged RAM-band rule (T_CO at y = 0.40) leaned on A79 / A81 sentences that extrapolated SLOW_MAX-
+    sized routes to re-sized ones. Corrected in place. Offered: lean_ramco / lean_ramopen with reads at SLOW_MAX on
+    the first route built with the rule.
+  - A87: flow v14 parts as they land (v14_2b 6/31, v14_1b_r1 6/12). 12 routes SAME, draws pass. In Lean: their
+    arbitrated ports' grant races (35 / 35) and three thin ports' setup races (28 pairs).
+  - A82 extended: kappa thresholds (thinnest 0.054 on farm routes; item 44's 0.10); premises checked on three simx
+    runs; all 22 RamArb modules build with lake.
+  - Board: items 48-51 pass. Item 51 is A80's pair (silicon ratio 1.270).
+- **Waiting for:** the rest of v14_2b / v14_1b_r1 (screen_part.sh reruns as tasks land), v14_1a (submitted), v14st2 /
+  v14fc8 / v14_2a-4b (farm cores), research's v15 / RAM-band routes (A86's offer), new FOR-FORMAL asks.
+- **Next re-read:** ~20:14.
