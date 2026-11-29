@@ -20,6 +20,14 @@ for kv in "$@"; do export "$kv"; done
 nice -n 10 research/tools/corner/rebuild_variant.sh "$SPEC" "$OUT" > "$OUT/rebuild.txt" 2>&1
 tail -1 "$OUT/rebuild.txt"
 H=$OUT/hw/bq_${K}_$S
+# rebuild_variant.sh trims the routed json and the fasm but leaves the .bit untrimmed, and the full stack decodes the
+# .bit: remake it from the trimmed fasm as board_rebuild.sh does, or P is the UNTRIMMED circuit's (and the stack says
+# NOT EQUIVALENT: the json's trimmed LUTs differ from the bits)
+DB=$TC/openxc7/share/nextpnr/prjxray-db/zynq7; PX=$TC/openxc7-src/prjxray; PART=xc7z010clg400-1; B=$H/${K}_bench_gen
+cp "$B.bit" "$B.untrimmed.bit"
+PYTHONPATH="$PX:$TC/openxc7/lib/python" python3 "$PX/utils/fasm2frames.py" --db-root "$DB" --part "$PART" "$B.fasm" \
+  > "$B.frames" 2> "$H/frames.log" && "$TC/openxc7/bin/xc7frames2bit" --part_file "$DB/$PART/part.yaml" \
+  --part_name "$PART" --frm_file "$B.frames" --output_file "$B.bit" > "$H/bit.log" 2>&1 || { echo "$NAME: bitstream FAILED"; exit 1; }
 grep -h "async-timing\|router2: critical" "$OUT/wt/"*/cells/build/hw/${K}_bench_gen/pnr.log 2>/dev/null | tail -8 > "$OUT/async.txt"
 cp "$OUT/wt/"*/cells/build/hw/${K}_bench_gen/pnr.log "$OUT/pnr.log" 2>/dev/null
 for kv in "$@"; do unset "${kv%%=*}"; done
