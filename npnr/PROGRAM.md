@@ -118,8 +118,10 @@ work on something else meanwhile.
 
 - **This desktop:**
   - 8 cores and 31 GB, shared with the board agent and other projects' agents.
-  - At most 4 parallel jobs here; `nice` anything long.
-  - Builds of nextpnr and single-kernel tests are fine here.
+  - The owner (11-29): "you're allowed to use the cpus here". Use up to all 8 cores, long jobs under `nice -n 10`, and
+    fewer when the load is already high (CLAUDE.md in your folder says how).
+  - Good for nextpnr builds and for fast A/Bs across many kernels at one seed. There is no queue, and your binary runs
+    as built.
 - **The farm** (MIT Engaging, Slurm), for anything at suite scale:
   - Commit a request file `npnr/cluster/requests/NAME.sh` on this branch, with a `#CLUSTER` line in its first five
     lines (`array=1-31 cores=2 mem=16G time=720`, as research's).
