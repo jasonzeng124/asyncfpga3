@@ -15,7 +15,12 @@ if len(sys.argv) > 4:
     for kv in sys.argv[4].split(";"):
         k, v = kv.split("="); PM[k] = [int(x) for x in v.split(",")]
 hdr, edges, xclk = {}, {}, {}
-for ln in open(log):
+for ln0 in open(log, errors="replace"):
+    # the host's BENCHMEM $write sequence can put a RAMMON $display mid-line: parse from wherever it starts
+    i = ln0.find("RAMMON")
+    if i < 0:
+        continue
+    ln = ln0[i:]
     if ln.startswith("RAMMONHDR"):
         d = dict(re.findall(r"(\w+)=(\S+)", ln)); k = int(d["ram"])
         hdr[k] = (d["bel"], d["cell"], d["inst"], d["pins"].split(","), [x for x in d["launches"].split(",") if x])

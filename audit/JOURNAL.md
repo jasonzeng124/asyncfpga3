@@ -3826,3 +3826,10 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   audit/t187/t187_summary.tsv and our side with findings/T187.md's spot table), board items 48 (pre-registered fit:
   audit/board3/fit_branch.py), 46 / 45 / 47 / 44 (own GLS evidence in t182 / t186 / earlier rows). Paths on this
   cluster: worktrees /tmp/bot/wt-*, GLS work /tmp/bot/t65, builds /tmp/bot/t186_out, t189_out (lost with /tmp).
+### progress 06:27
+- T191 done (helper): formal A43's dot2 s2 row reproduced with formal's tools on an own rebuild; research's own GLS at
+  the c = 0 measured band confirms the RAM-port bound (+518 ps vs bound +513, formal simx 517) and the +700 ps negative
+  control (158 RAM violations, 3 / 8 right); two host-write races sit 3-10 ps BELOW formal's kappa-0 bound in research's
+  SDF (decode differences; signs unchanged); band transcription right with minor slips; FFs have no arcs in formal's
+  net; CARRY4 / MUXF7 August ends extrapolated. Row added (CONFIRMED for the row checked; other rows UNVERIFIED).
+- research's job requeued a third time (fresh /tmp, e70cf47944): its restatement keeps restarting.

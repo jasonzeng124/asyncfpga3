@@ -1,0 +1,21 @@
+T191 commands (2026-11-29, this machine; formal wt-f191 = 88526eb96f, research wt-r191 = 8333509189, rsync copy without .git
+at /tmp/bot/t191/wt-dot2s2 (diff -rq vs the auditor's own wt-t189-i42 at the same commit, build dirs excluded: identical)).
+PYTHONDONTWRITEBYTECODE=1 for every formal tool (nothing written under /tmp/bot/wt-*).
+
+1. band transcription:   python3 audit/t191/band_check.py formal/tools-A/band/band_1129.json MDIR/net.json BS/band/m/net.json  -> band_check.txt
+2. rebuild:               bash audit/t191/build.sh dot2s2 /tmp/bot/wt-f191/formal/tools-B/auto/suite/v13/dot2_s2.spec   -> dot2s2_build.log
+   decode (formal's, as v10screen.sh runs it for MEM=1 specs, but on the own build: REUSE=1, tree = own trimmed bit/sdf/fasm/routed/synth json):
+     RS=/tmp/bot/t191/wt-dot2s2 TREE=/tmp/bot/t191/mt/tree REUSE=1 JOBS=1 TRIM_STAGEFIX=1 BDC_SHIFT_MASK=1 BDC_MEM_FASTFALL=2 \
+       bash formal/tools/margin/bram/memtask.sh dot2 2 formal/tools-B/auto/suite/v13/dot2_s2_sizes.vh 1e3173c8 /tmp/bot/t191/mt/out 1
+       -> dot2s2_memtask_summary.txt (MDIR = /tmp/bot/t191/mt/out/w/m)
+   screen:  NAME=dot2_s2_own bash formal/tools-A/race/bandscreen.sh /tmp/bot/t191/mt/out/w/m /tmp/bot/t191/bs
+       -> dot2s2_bandscreen.txt, dot2s2_ramsafe_{full,band}.txt, dot2s2_steersafe_*_tail.txt, dot2s2_outsafe_*.txt, dot2s2_pin.txt
+   formal's negative control re-run: +700 on the pinned net's last pip into RAMB18_X0Y11 ADDRARDADDR6, ramsafe.py -> dot2s2_ramsafe_band_neg700.txt
+   route sums / structure: route_sum.py, walk_clk.py (formal's pinned net)
+3. GLS (research cells/gls at 8333509189, bits-decoded netlist, research xray_delay.py SDF, fid, ps7_bench.v, kernels/dot2/vec.hex, NRUNS=2, MEMDUMP):
+     bash audit/t191/gls.sh c0U1 1.0                     (LUT/wire 0.222, CARRY4 0.34, SELMUX2_1 0.30; F8MUX BELs, SLICE_FFX, RAMB18E1, DSP48E1 at 1.0)
+     bash audit/t191/gls.sh c0U0 0.0                     (the same, unmeasured classes at 0.0)
+     bash audit/t191/gls.sh c0U1neg700 1.0 "umem_controller2_uport.umem1.uram/ADDRARDADDR6:700"   (+700 ps both ends of that INTERCONNECT triple)
+   monitor: rammon.py (PS_MON_GEN); analysis: ramslack_own.py LOG netlist_baked.v 4 "umem_controller2=0,2;umem_controller3=1,3"
+   oracle:  oracle_dot2.py kernels/dot2/vec.hex LOG    (agrees with research's oracle_mem.sh: f1c77f31 7ff80020 004862d7 00000000 8007ffe0 d2ab51e0 00000000 ff9f375d)
+   -> gls_<tag>_oracle.txt, gls_<tag>_ramslack.txt, gls_<tag>_log_nomon.txt, gls_<tag>_rammon_ram0.txt.gz
