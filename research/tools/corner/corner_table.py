@@ -103,11 +103,17 @@ def main():
                 continue
             # the same route timed twice (the local run and the farm's corner_v10a / b overlap on purpose): kept once,
             # and the two must agree to the ps -- a disagreement is printed with the left-out routes
+            # (a row may carry fewer corners: corner_v10c ran the flow column only; the corners both have must agree,
+            # and the kept row gets the union)
             prev = [r for r in ours[t[0]] if r[0] == t[1]]
             if prev:
-                if prev[0][2] != ps:
-                    dropped.append((t[0], t[1], "timed twice and the two disagree: %s vs %s" % (prev[0][2], ps)))
+                common = set(prev[0][2]) & set(ps)
+                bad = [c for c in common if abs(prev[0][2][c] - ps[c]) > 0.0015]
+                if bad or (not common and prev[0][2] and ps):
+                    dropped.append((t[0], t[1], "timed twice and the two disagree at %s: %s vs %s" % (
+                        ",".join(sorted(bad)) or "no common corner", prev[0][2], ps)))
                 else:
+                    prev[0][2].update(ps)
                     twice.append((t[0], t[1]))
                 continue
             ours[t[0]].append((t[1], t[2], ps))
