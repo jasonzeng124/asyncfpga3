@@ -1,15 +1,15 @@
 # Formal-model feasibility program
 
-## PAUSED by the owner, 2026-11-22T16:25Z: "can you pause evt for the rest of week"
+## Resumed by the owner, 2026-11-29 04:15 UTC: "unpause is true"
 
-**Stop now.** Finish the step you are in (at most 15 minutes), push, write the state of play in
-the journal, CLEAR your lock, and end the session. Start nothing new: no new builds, no farm
-requests, no subagents. A session that starts while this section is here stops at once after
-reading it, without changes. Only the owner (or the session that relays him) removes this section.
+The pause of 2026-11-22 is over; only shard A runs (section below); the quota section (1 helper) still holds.
+New: the board has measured bands again, on branch `claude/board`: item 36 (CARRY4 y = 0.36-0.37 and MUXF7 y = 0.32,
+each +- 0.01; LUT x = 0.228-0.233 tonight) and the August 128-ring route re-measured 7.7 % faster than in August (one
+factor for every ring). Job 3 below can start; a proof for a band has to cover that 7.7 % movement of the operating point.
 
 ## One shard from the restart on (owner, 2026-11-22: "ig keep one formal...")
 
-When the pause above is lifted, **only shard A runs**; shards B and C stay off (their routines are disabled).
+**Only shard A runs**; shards B and C stay off (their routines are disabled).
 Shard A carries one standing job list, in this order, and nothing else:
 
 1. **Prove the rewrites research wants in the automatic flow** (as the plain move and eq2 were): a PASS with its side
