@@ -11420,3 +11420,11 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   building the clock-to-out race's structural bound next (A74), which gives the T_CO pricing its margin.
 - The 15:24 design note above is revised accordingly: no usetup shortening; the expected gains shrink to the uco part
   (memsum's -5.7 % was both lines; the uco part alone is to be re-estimated on the graphs).
+### progress 16:07 (cells/hw/build_bench.sh BD_PNR_EXTRA: an opt-in hook for a placement experiment, --no-tmdriv)
+- Our designs are cyclic and nextpnr runs with --ignore-loops, which cuts every loop arbitrarily for its timing
+  analysis; its timing-driven placer then weights "critical" paths that are not the rings' (nextpnr-xilinx has
+  --no-tmdriv; never tried here -- the journal has only --placer sa, which failed to route). Countloop's cycle at the
+  measured band is 45 % wire between handshake cells (~1 ns per hop): placement is the largest single share. Hook only
+  (unset: nextpnr's command unchanged, byte for byte); the experiment -- a few v10 specs rebuilt with
+  BD_PNR_EXTRA=--no-tmdriv beside their standard rebuilds, P and the critical cycle's inter-cell wire at the measured
+  band -- runs when the node's cores are free of the current flows.

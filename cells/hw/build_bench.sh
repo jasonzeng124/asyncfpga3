@@ -451,9 +451,13 @@ while [ "$attempt" -lt "$PNR_TRIES" ]; do
         [ -f "${BD_REGION_FROM:-}" ] || { echo "BD_REGION_FROM=${BD_REGION_FROM:-}: no such file" >&2; exit 1; }
         export BD_REGION_RX BD_REGION_FROM; PREPLACE="--pre-place $(cd "$(dirname "$0")" && pwd)/region.py"
     fi
+    # BD_PNR_EXTRA="ARGS" (opt-in, 2026-11-29; unset: the command below is what it was): extra nextpnr arguments, for
+    # placement experiments only (e.g. --no-tmdriv: our designs are cyclic and --ignore-loops cuts their loops
+    # arbitrarily, so the timing-driven placer's "critical" paths are not the rings').  Never set it in a flow whose
+    # routes are compared with routes built without it unless that difference is the experiment.
     # shellcheck disable=SC2086
     if ! timeout "${PNR_TIMEOUT:-420}" "$NEXTPNR" --chipdb "$CHIPDB" --xdc "$OUT/$TOP.xdc" --ignore-loops $TRYSEED \
-               $PREPLACE --freq "$TARGET_MHZ" --timing-allow-fail \
+               $PREPLACE ${BD_PNR_EXTRA:-} --freq "$TARGET_MHZ" --timing-allow-fail \
                --json "$OUT/$TOP.json" --write "$OUT/${TOP}_routed.json" \
                --sdf "$OUT/$TOP.sdf" --fasm "$OUT/$TOP.fasm" \
                > "$OUT/pnr.log" 2>&1; then
