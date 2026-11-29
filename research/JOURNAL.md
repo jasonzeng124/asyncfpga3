@@ -11090,3 +11090,14 @@ item 49 on the board; the guard question (item 44's thin routes passed); the fol
   8 pairs; if_convert 55127 -> 45809); v14 / v10 0.925 (median 0.986, 8 pairs). Against v13 (the same knobs but m36) the
   three pairs so far are 1.027-1.078: on memory kernels the gain over v12 is v13's (BDC_MEM_FASTFALL=2, the port trims),
   as the static estimate said (m36 moves no line on their cycles). The m36 lever's test is the loop kernels of parts a.
+### progress 13:45 (the m36 lever on loop kernels: v14 / v13 = 0.827 / 0.861 / 0.973 (collatz / twoloops / collatz64 s1); the farm's v13 collatz s1 equals the local control to the ps)
+- The farm's v13_1a collatz s1 is P 16703 ps, PASS 4 / 4 -- the local v13 control's number to the ps (the flow is
+  deterministic given its inputs; local and farm agree), so the local v14 previews pair with v13_1a directly:
+  | kernel s1 | v13 (farm) | v14 (local) | v14 / v13 |
+  |---|---|---|---|
+  | collatz | 16703 | 13808 | 0.827 |
+  | twoloops | 16234 | 13984 | 0.861 |
+  | collatz64 | 21974 | 21378 | 0.973 |
+  | mul_example / test_stdint / while_loop_3 (farm both) | | | 1.067 / 1.078 / 1.027 |
+  Loop kernels geomean 0.885, memory kernels 1.057, six pairs 0.967. The static estimate ranked them the same way
+  (m36 -12.3 / -5.2 / -3.2 % on collatz / twoloops / collatz64, 0 on the memory kernels).
