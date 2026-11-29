@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# corner_routes.sh LIST WID OUTROOT CORNER... -- one worker of the corner restatement (research/data/corner/README.md).
+# LIST: board_rebuild.sh specs, one path per line.  For each: rebuild the route byte for byte (board_rebuild.sh: sdf and
+# trimmed fasm must equal the spec's, else no row), then research/tools/corner/p_corner.sh at every CORNER, in parallel,
+# on the kernel's period vector as suite_one.sh picks it (its "case $K in ... esac" block, read from suite_one.sh as
+# board_suite.sh reads it, so the two cannot drift); VEC=all (env) runs the gate's vector file instead (for kernels
+# whose P is a fit of call latency on trip count).  Appends one line per route to OUTROOT/rows_WID.tsv:
+#   K  SEED  spec's recorded P  then  corner=P  for each corner  (P=NA: no period found)
+# Work: OUTROOT/bq (builds; worktree lane cw_WID), OUTROOT/pc/K_S_CORNER (runs).  Needs cells/verify/toolchain.sh passing
+# (board_rebuild.sh checks it before every build).
+set -uo pipefail
+LIST=$1; WID=$2; OR=$3; shift 3; CORNERS=("$@")
+R=$(cd "$(dirname "$0")/../../.." && pwd)
+mkdir -p "$OR/bq" "$OR/pc"; OR=$(cd "$OR" && pwd)
+CASE=$(sed -n '/^case \$K in$/,/^esac$/p' "$R/research/tools/suite/suite_one.sh")
+[ -n "$CASE" ] || { echo "corner_routes: no vector block in suite_one.sh"; exit 2; }
+while read -r SPEC; do
+  [ -n "$SPEC" ] || continue
+  K=$(sed -n 's/^K=//p' "$SPEC" | head -1); S=$(sed -n 's/^SEED=//p' "$SPEC" | head -1)
+  PR=$(head -1 "$SPEC" | grep -oP '(?<=P=)\S+(?=;)' || echo NA)
+  ( cd "$R" && BQ_RUNS=$OR/bq BQ_LANE=cw_$WID research/tools/suite/board_rebuild.sh "$SPEC" ) > "$OR/bq/${K}_$S.rebuild.txt" 2>&1
+  if ! grep -q "board_rebuild: $K seed $S OK" "$OR/bq/${K}_$S.rebuild.txt"; then
+    printf '%s\t%s\t%s\tREBUILD-FAILED %s\n' "$K" "$S" "$PR" "$(tail -1 "$OR/bq/${K}_$S.rebuild.txt" | cut -c1-120)" >> "$OR/rows_$WID.tsv"
+    continue
+  fi
+  eval "$CASE"
+  VF=$PV; [ "${VEC:-period}" = all ] && VF=$V
+  HW=$OR/bq/hw/bq_${K}_$S
+  for C in "${CORNERS[@]}"; do
+    ( cd "$R" && research/tools/corner/p_corner.sh "$HW" "$K" "$OR/pc/${K}_${S}_$C" "$R/$VF" "$C" ) > "$OR/pc/${K}_${S}_$C.out" 2>&1 &
+  done
+  wait
+  row="$K\t$S\t$PR"
+  for C in "${CORNERS[@]}"; do
+    p=$(grep -oP '^P=\K\S+' "$OR/pc/${K}_${S}_$C.out" | head -1); row="$row\t$C=${p:-NA}"
+  done
+  printf "$row\n" >> "$OR/rows_$WID.tsv"
+  rm -rf "$HW"/*.frames "$HW"/*.untrimmed.* 2>/dev/null
+done < "$LIST"
+echo "worker $WID done" >> "$OR/rows_$WID.tsv.done"

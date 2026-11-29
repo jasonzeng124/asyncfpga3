@@ -10336,3 +10336,27 @@ faster tonight (0.9229), so every board number carries its conditions.
 Farm (04:35): resumed by its runner at 7c11ebc8ef: v12_2b / 3a / 3b submitted; v12_4a / 4b, v13_1a..4b (+2a_k), sibb,
 fm_c_v12a / v12b / v13a waiting. v13s_1..4 and the v11 / v12 resume parts finished before the pause's end. The
 code-freeze rule holds for them: flow code changes only behind opt-in knobs those parts do not set.
+### progress 04:48 (the corner restatement, under way: Dynamatic's routes re-timed with our delay calculator; our judged routes re-simulated at SLOW_MAX and at the measured band)
+- **Dynamatic's side** (research/tools/suite/dyn_sta.py, new): static timing of the routed I/O-bound wrapper, nextpnr's
+  method (clk->Q + arcs + setup, flop to flop, no clock-tree skew, loops left out as --ignore-loops does), read from an
+  SDF at any band. **Check:** on nextpnr's own SDF it gives nextpnr's "Max frequency" period on collatz seeds 1-4 to the
+  ps (13425 / 14223 / 13728 / 13779 vs 13424.6 / 14222.7 / 13728.7 / 13779.8 from the MHz figure), the same critical
+  path arc for arc. research/tools/suite/dyn_corner.sh re-makes each kernel's circuit (hw.mlir md5 = the record's),
+  re-routes every recorded seed (Fmax must equal the record's to the digit), runs cells/gls/fid/xray_delay.py (the
+  prjxray calculator our simulation uses) and times the route at SLOW_MAX, at the measured band and at our flow's own
+  column. Running over all 60 routed kernels.
+- **First number (collatz, Dynamatic, 4 routes):** nextpnr's own SLOW_MAX 13.79 ns; the SAME routes with prjxray's
+  delays: SLOW_MAX 17.62 (1.28x nextpnr's: nextpnr's chipdb lumps each pip, prjxray adds fanout loading and site pins),
+  measured band 9.45, our flow's column 11.39, FAST_MIN 6.79. So "nextpnr's figure is SLOW_MAX" holds for nextpnr's
+  delay model, but in the model our own column uses, nextpnr's 13.79 sits between the band and SLOW_MAX.
+- **Our side:** P at a corner needs the judged route re-simulated. mk_board_specs.py --all (opt-in) writes one
+  board_rebuild.sh spec per judged clean route of flow v10 (168 specs, research/data/corner/specs_v10; the counts equal
+  the headline's "routes judged" column); fullstack_dump.sh got opt-in DUMP_BAND / DUMP_BAND_CELL / DUMP_BAND_CHAIN
+  (unset: unchanged, so the waiting farm parts are not affected); research/tools/corner/p_corner.sh measures P as
+  lane2_run.sh does at worst (the flow's column) / slowmax / meas. **Check:** collatz seed 1 rebuilt byte for byte
+  (sdf 0f050078, fasm 6ef8e077) gives P = 14483 ps at worst, the recorded P exactly; at meas 14129 ps.
+- Corners used (both sides): **slowmax** = every arc at SLOW_MAX; **meas** = item 36's board values of 2026-11-29: LUT /
+  routing / delay chains x 0.2305 (LUT-only rings 0.233 / 0.228), CARRY4 0.365, MUXF7/F8 0.32, slice FF and RAMB (never
+  measured) at the LUT band -- tonight's operating point, 7.7 % faster than August's on the ring route.
+- Running locally: 6 workers over the 110 judged clean routes of the 34 farm kernels in the ratio (/tmp/bot/cr), each
+  rebuilt byte for byte then run at the three corners; Dynamatic's 60 kernels (/tmp/bot/dc2).

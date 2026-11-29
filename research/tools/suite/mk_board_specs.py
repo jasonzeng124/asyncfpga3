@@ -13,6 +13,9 @@ board_rebuild.sh refuses (it prints the trimmed fasm's md5: --fill writes it in 
     --fill OUTDIR/K.spec MD5   writes the trimmed fasm md5 into one spec (after a rebuild that matched its SDF)
     --stagefix                 routes of a flow that trimmed with TRIM_STAGEFIX=1 / AUTO_OVERBUILD (v11 on): ENV gets
                                TRIM_STAGEFIX=1 for board_rebuild.sh's trim step
+    --all                      (2026-11-29) every judged route, not only the lowest seed: one spec per (kernel, seed),
+                               OUTDIR/K_sS.spec (+ _sizes.vh, _trims.txt), with suite_table.py's rule for a seed that
+                               several parts ran: a later RESULTS_PART argument supersedes an earlier one
 Prints one line per kernel (spec written, or why not)."""
 import glob
 import os
@@ -41,7 +44,8 @@ def main():
     # (TRIM_STAGEFIX=1 or AUTO_OVERBUILD in its environment: flows v11 on); ENV gets TRIM_STAGEFIX=1 so that
     # board_rebuild.sh's trim step names those lines the same way (without it they are refused)
     stagefix = "--stagefix" in args
-    args = [a for a in args if a != "--stagefix"]
+    allr = "--all" in args
+    args = [a for a in args if a not in ("--stagefix", "--all")]
     out, parts = args[0], args[1:]
     memo = {}
     for l in open(cache):
@@ -51,27 +55,35 @@ def main():
         if len(f) >= 4 and f[2] != "none":
             memo[(f[1], f[2])] = f[3]
     best = {}
+    last = {}
     for p in parts:
-        for rf in glob.glob(os.path.join(p, "*", "result.txt")):
+        for rf in sorted(glob.glob(os.path.join(p, "*", "result.txt"))):
             line = open(rf).read().strip().splitlines()[-1] if open(rf).read().strip() else ""
             m = re.match(r"(\S+) (\d+) status=(\S+)", line)
             if not m:
                 continue
             k, s, st = m.group(1), int(m.group(2)), m.group(3)
             kv = dict(re.findall(r"(\w+)=(\S+)", line))
-            if st != "PASS" or kv.get("rule") != "clean" or kv.get("bits") != "EQUIVALENT" or "ffmux-clean" not in line:
+            ok = not (st != "PASS" or kv.get("rule") != "clean" or kv.get("bits") != "EQUIVALENT" or "ffmux-clean" not in line)
+            if allr:
+                last[(k, s)] = (ok, s, os.path.dirname(rf), kv)
+                continue
+            if not ok:
                 continue
             if k not in best or s < best[k][0]:
                 best[k] = (s, os.path.dirname(rf), kv)
+    if allr:
+        best = {"%s_s%d" % ks: v[1:] for ks, v in last.items() if v[0]}
     os.makedirs(out, exist_ok=True)
     for k in sorted(best):
         s, d, kv = best[k]
+        kern = re.sub(r"_s\d+$", "", k) if allr else k
         a = os.path.join(d, "auto")
         try:
-            last = [l for l in open(os.path.join(a, "result.txt")).read().splitlines() if l.startswith("CLEAN it=")][-1]
+            lastl = [l for l in open(os.path.join(a, "result.txt")).read().splitlines() if l.startswith("CLEAN it=")][-1]
         except (OSError, IndexError):
             print("%s s%d: no CLEAN line in auto/result.txt: no spec" % (k, s)); continue
-        it = re.match(r"CLEAN it=(\d+)", last).group(1)
+        it = re.match(r"CLEAN it=(\d+)", lastl).group(1)
         try:
             seed = open(os.path.join(a, "seed_%s.txt" % it)).read().split()[0]
         except (OSError, IndexError):
@@ -80,7 +92,7 @@ def main():
         if not os.path.exists(sz):
             print("%s s%d: no sizes_%s.vh: no spec" % (k, s, it)); continue
         env = ""
-        m = re.search(r"; search ([^)]*)\)", last)
+        m = re.search(r"; search ([^)]*)\)", lastl)
         if m:
             env = m.group(1).strip()
         # flow v11's late finish phase (AUTO_OVERBUILD_LATE): routes symtrim_from <= I <= overbuild_to were built with
@@ -99,7 +111,7 @@ def main():
         mlir = "-"
         pm = re.match(r"([a-z0-9_]+)\(memo@", rw)
         if pm and pm.group(1) != "none":
-            mlir = memo.get((k, pm.group(1)))
+            mlir = memo.get((kern, pm.group(1)))
             if not mlir:
                 print("%s s%d: rw=%s has no row in %s: no spec" % (k, s, rw, cache)); continue
         elif rw != "none" and not rw.startswith("none"):
@@ -115,7 +127,7 @@ def main():
         open(os.path.join(out, "%s.spec" % k), "w").write(
             "# %s seed %d, shipped route %s (farm results %s): rule CLEAN, PASS %s draws, bits EQUIVALENT, ffmux-clean;"
             " P=%s; rw=%s\nK=%s\nSEED=%s\nSIZES=%s/%s_sizes.vh\nTRIMS=%s\nMLIR=%s\nENV=%s\nSDF=%s\nFASM=00000000\n"
-            % (k, s, re.search(r"route=(\S+)", last).group(1), task, kv.get("draws", "?"), kv.get("P", "NA"), rw, k, seed,
+            % (kern, s, re.search(r"route=(\S+)", lastl).group(1), task, kv.get("draws", "?"), kv.get("P", "NA"), rw, kern, seed,
                rel, k, ("%s/%s_trims.txt" % (rel, k)) if has_tr else "-", mlir, env, sdf))
         print("%s s%d it %s seed %s%s%s -> %s.spec" % (k, s, it, seed, " ENV " + env if env else "",
                                                        " MLIR " + mlir if mlir != "-" else "", k))

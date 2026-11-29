@@ -1,0 +1,9 @@
+# divmods seed 1, shipped route su_divmods_1_6 (farm results suite13t_s5a_v10_1a_r1_r2/24): rule CLEAN, PASS 4/4 draws, bits EQUIVALENT, ffmux-clean; P=1614000; rw=none(memo@5b4c68912)
+K=divmods
+SEED=1
+SIZES=research/data/corner/specs_v10/divmods_s1_sizes.vh
+TRIMS=-
+MLIR=-
+ENV=
+SDF=07b0323e
+FASM=00000000
