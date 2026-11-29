@@ -10824,3 +10824,6 @@ twoloops the largest gains, memory kernels unchanged, no kernel losing PASS.
   iteration by research/tools/suite/vec_slope.py, the method the auditor used on item 42's board log): item 42's route
   14.131, v14's 13.365, **ratio 1.057**; item 42 ran 14.326 on the board (board / model 1.014), so v14's route is expected
   at ~13.55 ns (13.0-14.1 with the -3.7 .. +1.5 % route-to-route spread of that night's four builds).
+- (09:21) **v13 control, collatz s1: status=PASS draws=4/4** (old draw model), P 16703, rule-CLEAN it 9, EQUIVALENT, 1224
+  LUTs, latency median 300 ns / sum 27570 ns over the 17 calls. v14 on the same seed: P 13808 (-17.3 %), latency median
+  264 / sum 23010 ns (-16.5 %), 1214 LUTs, PASS 4 / 4 under m36 draws and 4 / 4 under the old model (two slow-carry).
