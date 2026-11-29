@@ -52,7 +52,9 @@ All five tools are untrusted extraction plus arithmetic; the race logic is B's L
   DO at band position y, with everything else at the measured band. `lean_ramrace.py --ram-y` makes the setup races
   Lean instances at y (A77: Formal/Band/Inst/RamY/, 18 files). At y = 0.5 / 0.35 every A73 port is proved except
   share_test_2's (refused shape). At the widest checks gather s1's X0Y18 port is not proved at kappa 1/20 (-19 ps). In y terms the setup race is the thinner one: it
-  tolerates 0.32-0.45 of error on DI pins, against clock-to-out's 0.72-1.0.
+  tolerates 0.32-0.45 of error on DI pins, against clock-to-out's 0.72-1.0. These tolerances are about the routes
+  as built, with lines sized for prjxray's widest values. For a route whose lines are re-sized at a priced y they
+  are extrapolations, not bounds: rebuilding moves placement and routing too (A86; A79 / A81 corrected in place).
 - **Lean-checked, per race class** (generic theorem, then generated instances; arcs on band revision b; kappa
   1/20 unless stated; the corner range cut into 4 slices; premises are each port's / steer's own handshake facts):
   - **RAM port setup, arbitrated ports** (`Formal/Band/RamArb.lean`, `tools-A/race/lean_ramarb.py`, A82): item 44's
