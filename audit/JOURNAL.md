@@ -3791,3 +3791,8 @@ shard A from now on; bitstream theorem parked), board 8341695231.
 - T184 closed: SteerSettleMulti (formal B, 6657959cfe; md5 e1c628bc = head) builds in the Mathlib project, standard
   axioms; row updated.
 - T189 SLOW_MAX: item 42's route 27.991 ns / iteration (17 / 17 right, 0 runts): x1.933 from the flow column.
+### progress 05:58
+- From-source Mathlib build started at nice 19 ($HOME/audit-mathlib/mathlib-src, rev 56a005855e, deps cloned fresh;
+  targets = the 38 Mathlib modules formal's Lean imports; log src_build.log), to replace the cached oleans as evidence.
+- research 9de9273514: board run order after item 48 is 46 / 45 / 47, then 44 -- all rebuilt and simulated by the
+  audit earlier (T182 item 46, T186 item 47, item 44 / 45 rows).
