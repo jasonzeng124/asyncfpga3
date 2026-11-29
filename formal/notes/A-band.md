@@ -55,9 +55,15 @@ All five tools are untrusted extraction plus arithmetic; the race logic is B's L
       routes with steers.
     - Thinnest: item 46 unpadded's latch-fed steer, 71 ps.
     - 6 are refused (DSP48 in the cone). Item 37 has no proof (-994 ps).
+  - **Link holds, rule H** (`Formal/Band/{HoldRace,HoldRace2}.lean`, `tools-A/race/lean_holdrace{,2}.py`). Each
+    chains the ack walk holding the senders' controllers (TabMem), the sender latches holding while closed
+    (CtlChain.hold_mem), the data path, and B's LatchHoldPin.latch_close_pin.
+    - A54, a latch fed straight from a sender latch: the two or three tightest on every board item's route.
+      Thinnest: item 38, 93 ps.
+    - A56, a latch fed through a compute with tied senders (TabStable for the cone): the two tightest on 8 board
+      routes; item 38 has none. Thinnest: item 37, 695 ps.
+    - Not handled: latches with an untied sender, several data pins, or cones that reach a boundary or a DSP48.
   - **Not yet in Lean:**
-    - link holds (rule H): a hold race chains the ack walk holding the sender's controller (TabMem), the sender
-      latch holding while closed (CtlChain.hold_mem), the data path, and B's LatchHoldPin.latch_close_pin;
     - link captures (rule I);
     - the output capture;
     - arbiters and joins.

@@ -3974,3 +3974,17 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   route (no bound).
 * Generator bug caught by instOK (false) before commit: cone window starts used per-slice sender starts while the
   roots used the global maximum; fixed.
+### progress 09:16 -- CORRECTION to A55 / A56 (09:08): wrong item labels in A56's margin list; A55 overclaimed
+* A56 listed the compute-fed hold margins against the wrong items; only item 47's were right. The Lean files and
+  their headers were right (the generator calls map each route directory to its file; checked against the
+  transcript). The thinnest is item 37's (695 ps), not item 46 padded's. ulink_n_trueResult_4 (+1761) is item 40's
+  (collatz64), not item 42's.
+* A55 repeated that mistake ("uaddi1's hold half on item 42 is Lean-checked"). It said "formal sees no reason not to
+  ship it", although uaddi1's capture (UADDI1 3 -> 1) has no bound. Its item 42 whole-band cell came from the
+  LUT6 row (0.062; the weakest is the LUT5, 0.061), and it said "kappa does not move" when it went 0.146 -> 0.151.
+* Re-run now: capsafe (rule I) with and without --cross on v14 at band b and m36. uaddi1's capture
+  (ulink_n_trueResult_4 stage 0 from ulink_n13) is not tied on v14 either; until now that had been checked on item
+  42 only. outsafe: no proof on either route (umux2's join; -0.184 / -0.177), now stated.
+* A55 / A56 rewritten in place with CORRECTED marks and a correction note. notes/A-band.md: link holds moved from
+  "not yet in Lean" to the Lean-checked list.
+* Lesson: the entry's numbers were typed from memory of a grep, not copied from the files. They are now copied.
