@@ -11381,3 +11381,15 @@ fold64's v14 route, loop_path / if_loop_2 timings. Farm: v13 control parts finis
 v14st2. Board (tonight, owner's side): items 48, 49, 50 queued.
 Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if against); v14's headline when it lands
 (steps written in the 15:22 note above); item 50 -> the RAM-band rule at a quiet farm; item 48 -> v15.
+### progress 15:46 (v15's rule on fold64's v14 route: -3.0 % beyond v14's on the cycle (0 on collatz); fill's store-token A/B so far -16 / -23 %; cap 8 correct in RTL on 14 of 15)
+- research/tools/corner/rule_static_route.sh on fold64 s1's v14 route (the preview's shipped trimmed route, re-timed
+  here at the flow column: 25594 ps = recorded; critical cycle through 9 lines, 76 elements): v13's rule as base, 190
+  elements; **v14's rule (m36) still proposes -5 (UADDI0 11 -> 9 on the cycle: dP_cyc -770 ps, -3.0 %)** -- the shipped
+  route kept what the ratchet and the trims could not take back; v15's rule (m36 + chains 0.02 below the rest at
+  0.21 / 0.32) -13, dP_cyc -1527 ps (-6.0 %: UADDI0 11 -> 8, UCMPI2 10 -> 8). So v15 beyond v14 on this route: ~-3.0 %
+  on the cycle (an upper bound); on collatz s1's v14 route it was 0. v15 stays staged for item 48.
+- fill s1, store token (=1) against control, flow v14, same seed: the loop's routes after trims 26922 vs 32182 ps
+  (-16.3 %); the search-phase routes before trims 25455 vs 33144 (-23.2 %); both trimming, draws next.
+- BDC_MAX_FUSE_NODES=8, RTL correctness (zero wire delay, the flow's BDC_AUTO=1 emission, results / arrays against the
+  C): quadrec, varshift, factorial, nest3, brhash, if_loop_1, stencil_2d, fold64, loop_path, nested_loop, share_test_2,
+  sobel, xorshift, collatz PASS; collatz64 running. No emission or simulation failure at cap 8.
