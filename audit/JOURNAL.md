@@ -3936,3 +3936,8 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   model side of a per-route predicted-vs-measured table against tonight's board slopes (t195/board_slopes.txt), and a
   check on research's restatement P for these routes. formal A55 / A56 (more rule-H / steer Lean instances) to be
   batch-checked with the next Formal/Band build.
+### progress 09:31
+- Formal/Band re-checked at formal head 3c116f7ccc (A55 v14 preview screen, A56 compute-fed rule-H races in Lean): 99
+  modules build, 577 theorems standard axioms; row annotated.
+- T198 lfsrfind s1: P convention 21.10, meas 20.56, SLOW_MAX 40.22 ns / iteration (10 / 10 each, 0 runts); board 19.52
+  = 0.949 x the measured-band model. collatz64 running; fold64 / quadrec next.
