@@ -10861,3 +10861,12 @@ twoloops the largest gains, memory kernels unchanged, no kernel losing PASS.
   short constraints), and a rebuild at the proposal re-places everything (the loop's own reason for the ratchet). The
   test is a route built at the proposal and judged by the draws. Next: read what trim / overbuild / AUTO_PLACE_KEEP
   already established, then decide whether a "shrink after CLEAN" phase is a lead.
+- (10:0x) **Read against research/data/trim/README.md (2026-11-20): mostly known, not new slack.** The rebuild-mode
+  proposal prices a removed element at the line's mean step; a trim enters the chain through a side net and loses more,
+  so applying the rebuild proposal as trims opened 16 short rows on xorshift s1, and the exact trim mode (CA_TRIM=1, what
+  the flow's trim runs) "leaves little rule-clean slack on the lines that matter". So the 6-20 % above is the gap between
+  the two pricings plus the ratchet, and most of it is not rule-clean on the shipped route. What stays open: (1) the
+  countloop case, where trim mode binds UCMPI1 at 14 by rule F (the drain) at 0.20 while rebuild mode does not see F bind
+  at 8 -- if F's drain is priced differently for a trimmed line than for a built one, one of the two is wrong; (2) the
+  trim README's own "size by the draws" option (PROGRAM: "Sizes may be chosen by this simulation"), not taken yet. Neither
+  is started now: v14 and the restatement come first.
