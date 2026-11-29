@@ -3903,3 +3903,6 @@ shard A from now on; bitstream theorem parked), board 8341695231.
 ### progress 07:49
 - formal A50 (d3d6c35982): 23 generated instance files (135 RAM-setup pairs on items 44 / 46's memory routes) build in
   the from-source Mathlib project; 270 theorems, standard axioms (tables propext only); row added (same scope as A47).
+### progress 08:00
+- PROGRAM re-read (two-hourly): unchanged since 6084b39c65. T196 item 46 at meas / c0: unpadded 2 of 3 calls, padded 1
+  of 3 so far, no steer violation, no hang.
