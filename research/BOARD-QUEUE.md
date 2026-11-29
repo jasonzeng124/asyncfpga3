@@ -84,6 +84,10 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
    BDC_STORE_LOOPTOKEN=1, two rebuilds of ~5-10 min and two short runs, one session.) It decides
    whether the store-completion token (-22.7 % on this route in simulation; a farm A/B over 13 kernels is queued)
    computes right on silicon and is as much faster as simulated.
+1f. **Item 53** (2026-11-29 20:01 UTC: flow v14 on silicon -- the 18 judged routes of farm part v14_1b, seed 1,
+   kernels 32-62, mostly memory kernels; unattended like item 44, ~2-3 hours of rebuilds, minutes of board time): NEXT.
+   It decides whether flow v14's memory ports (bd_mem_ff on every port, the port trims, the arbitrated in-place ports)
+   compute right on silicon -- one route of them has so far (item 51's control).
 2. ~~**Item 37**~~ **DONE 2026-11-29 18:55-19:01 UTC, PASS 19 / 19: 15.89 ns per iteration, 1.147 x item 33** (claude/board
    results/2026-11-29-item37-xorshift-x55a10; ring 0.9237). (Was: xorshift x55a10 seed 21, 16.49 ns in simulation: a hand
    recipe, now slower in simulation than item 43.)
@@ -160,6 +164,41 @@ negative control fails). Run it before the speed items.
    measured.tsv + raw/) back. Simulated: C32 is 11.1 ns at y = 0.2 and 15.5 ns at y = 1.0 (x 0.288), F16 16.2 / 21.3
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
+
+## 2026-11-29: item 53 -- flow v14 on silicon: the farm part v14_1b (seed 1, the suite's kernels 32-62, mostly memory kernels), one unattended run
+Flow v14 (= v13's memory-port fast fall BDC_MEM_FASTFALL=2 with the port trims, BDC_SHIFT_MASK, the search's keep-depth,
+plus CA_CELL_BAND=m36: matched delays sized at item 36's carry band) has had two kernels on silicon: collatz s1 (item
+49, PASS) and fill s1 (item 51's control, PASS). Its memory kernels -- bd_mem_ff on every port, the arbitrated in-place
+ports, the port trims -- have one route on silicon between them. These are the 18 routes of farm part
+suite13t_s5a_v14_1b that the flow judged (PASS 4 / 4 m36 draws, rule-CLEAN, EQUIVALENT, ffmux-clean): binary_search,
+if_convert, if_loop_2, iterative_sqrt, mul_example, share_test_2, simple_example_1, sumi3_mem, test_bitint,
+test_bool_array, test_flatten_array, test_int16, test_loop_free, test_memory_1, test_memory_2, test_stdint,
+unused_arg, while_loop_3 (seed 1 each; specs research/data/suite/board/v14_1b/, made by mk_board_specs.py --stagefix
+--part-env from the part's results and its request's exports; every one rebuilt here byte for byte: the recorded sdf on all 18, and each trimmed fasm's md5 written into its spec; if_convert's 88d07333 is also
+claude/audit T205's own rebuild).
+
+53. **The v14_1b suite on the board** -- unattended, as item 44: the rebuilds take ~5-10 min per kernel (no board
+    needed); the board is locked only for each kernel's vector run. `XRAY_DB` set. From the repo root:
+
+        cells/verify/toolchain.sh    # must pass
+        BQ_OUT=$HOME/runs/bq_v14_1b research/tools/suite/board_suite.sh research/data/suite/board/v14_1b 2>&1 | tee ~/board_suite_v14_1b.log; echo "exit $?"
+
+    plus the August ring route in the same session (the standing request at the top, RO_FORCE=1). **Pass: the last line
+    `board_suite: 18 of 18 kernels PASS`, exit 0.** Each kernel's line says PASS k/n, FAIL (which call, what the C says
+    against what the board said, arrays included), or NOT RUN (why: a rebuild that did not reproduce the route, an
+    oracle that did not run). Please send ~/board_suite_v14_1b.log and $HOME/runs/bq_v14_1b/*/{board.log,judge.txt}
+    back. **Prediction, written 2026-11-29 before any run: 18 of 18 PASS.** Dry run here (BQ_MOCK=1 BQ_SKIP_REBUILD=1:
+    the mock bench answers with the C's results and arrays): 18 of 18 PASS; with one result corrupted (MOCK_CORRUPT=1)
+    binary_search and test_stdint FAIL.
+    **Where a failure would point (the routes' thinnest spots, all checked before the run):** if_convert s1's loop steer
+    (formal A68: a latch-held condition through a six-input join, kappa 0.047 at the measured band; B's adversary
+    breaks it at 0.20; claude/audit T205's GLS at FAST_MIN / measured band / SLOW_MAX: right, ucond_br1 667 / 943 /
+    1867 ps); the RAM setup races of binary_search, if_loop_2, if_convert (formal A77: Lean at kappa 1/20 at prjxray's
+    widest checks, +173 / +170 / +140 ps); share_test_2's arbitrated port (formal A82: the grant race, +89 ps on the
+    host's race, Lean); bd_mem_ff on every port (formal A42; the auditor measured ram_clk widths on if_convert: >= 4.5
+    ns high, >= 26 ns low at FAST_MIN). Every route's out0 was also right at the measured band and at SLOW_MAX in the
+    flow's corner runs (research/data/corner/answers/). A FAIL on one of these routes, with the others passing, says
+    which margin the die does not have.
 
 ## 2026-11-29: item 51 -- the store token on silicon: flow v14's fill and its BDC_STORE_LOOPTOKEN=1 sibling, one session -- DONE 18:47-18:52 UTC, both PASS 5 / 5, ratio 1.270
 fill (kernels/fill: a loop that writes memory) under flow v14, with and without one bdc knob: BDC_STORE_LOOPTOKEN=1, a

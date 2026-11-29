@@ -11719,3 +11719,13 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   1.751 x item 19 (predicted 1.75). Item 40 (collatz64, automatic, flow v3): 18 / 18, 22.88 ns, 1.552 x item 26
   (predicted 1.53). Every board item queued before tonight has now run and passed; the queue is empty but for what
   follows (the in-place token candidate, being gated).
+### progress 20:01 (BOARD-QUEUE item 53 queued: flow v14's 18 judged routes of farm part v14_1b on silicon; items 39 / 41 passed too, the board agent's addition)
+- research/data/suite/board/v14_1b/: 18 specs (mk_board_specs.py --stagefix --part-env from the part's results and the
+  request's exports), every one rebuilt here: the recorded sdf on all 18, trimmed fasm md5s written in (if_convert's
+  88d07333 = claude/audit T205's own rebuild; test_stdint's fd629d68 = item 52's control). Mock dry run (BQ_MOCK=1):
+  18 of 18 PASS; with a corrupted result (MOCK_CORRUPT=1) binary_search and test_stdint FAIL. Prediction: 18 of 18 PASS;
+  the item names the thin spots formal and the auditor found on these routes (if_convert's steer, the RAM setup races,
+  share_test_2's grant race, bd_mem_ff) so that a failure points somewhere.
+- Board, 19:30-19:39 UTC (claude/board bf399febd2): the board agent ran items 39 (collatz, automatic flow v3: 17 / 17,
+  17.66 ns per iteration) and 41 (xorshift, automatic: 19 / 19, 19.37 ns) on its own -- both PASS.
+- Item 52 (the in-place token, test_stdint s1) follows when its strict gate is in (3 / 22 so far, all PASS).
