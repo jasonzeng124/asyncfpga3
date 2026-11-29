@@ -11756,3 +11756,13 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   band 28264 -> 30255 / 30313 (modes only / merge); the cycle's wire between cells 8998 -> 6003 / 6197 ps, but chains
   +1.1 / +2.0 ns and the port's inside +3.8 / +2.9 ns. Negative at fixed sizes, one route; the flow re-sizes lines
   to its own route, so the fair test is the flow with the file: running next (fill s1, collatz s1).
+### progress 20:41 (owner, PROGRAM 20:07-20:55 UTC: the farm's task limit is 720 min; "make it fail on purpose"; the heat sink is cool -- the six waiting farm requests now ask for 720 min)
+- Read: main is up (886f6d937b) with its caveats; the farm's limit is 720 minutes (ask for what a task needs; waiting
+  requests can be raised); **make it fail on purpose** -- shorten the board's thinnest routes' delays in steps until
+  answers go wrong (candidates: item 44's collatz64, lfsrfind, sqrtsub; item 46's unpadded route; v14 collatz), with a
+  step that must fail as the control; the heat sink is cool, so check the August ring harness's timebase before
+  blaming temperature for the August ring session's 7.7 %.
+- Every v14 part's state read first (the memory's rule): v14_1a submitted at 1749cd199c (running 4 / 31), v14_2a at
+  the owner's a5eca2de85, v14_2b running 12 / 31, v14_1b_r1 9 / 12; **v14_3a / 3b / 4a / 4b, v14st2, v14fc8 still
+  waiting: their #CLUSTER lines changed time=240 -> 720** (nothing else; the parts already submitted keep 240 and
+  their resumes stay as they are).
