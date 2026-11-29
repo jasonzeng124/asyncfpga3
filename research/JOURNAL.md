@@ -11399,3 +11399,24 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   both arms (BDC_FORK_OUT_LINK=n15__1,n20__0,n35__0,n35__1,n41,n43__0,n44) and shipped them: **28772 vs 22239 ps
   (-22.7 %)**. The prediction of the earlier start (13:37: the join off the loop worth -27 % on fill's v10 graph) and
   today's bound on the same graph (-29.9 %) frame it. Draws on both shipped routes next; the result line decides.
+### progress 16:01 (formal A71-A73 read: the store-token constructions proved at token level; cap 8 = cap 4 as computation on 10 kernels; the RAM-band rule prices T_CO only -- T_SU stays at its widest)
+- **A71** (claude/formal d38c7c5b77): =2 and MEM_TOKLINK at the token level -- memEnd after every store completion for
+  in-place controllers and nests (A70's theorems; new exitjoin_after_stores / orig_exit_after: the inner exit's reader
+  gets the per-block join's guarantee); `only_reorder`: the only pair served out of program order is (store of j, load
+  of k > j); `loads_sequential` under no read-after-write across iterations, `stores_sequential`, and the model's own
+  negative control `raw_reorders` (with one RAW the reorder reads the old value). ptcheck reads the Verilog of all 7
+  in-place controllers (the store's token is the load's completion, through the fork and, with TOKLINK, the latch);
+  cutting that wire FAILs. Trusted: the stations as modelled, and the no-RAW premise = Dynamatic's MC marking with no
+  deps. This is the correctness argument the farm A/B v14st2 rests on.
+- **A72**: BDC_MAX_FUSE_NODES=8 against 4, flow v14's emission: the same computation, PROVED per kernel in Lean on
+  brhash, collatz, collatz64, factorial, fold64, nest3, quadrec, straight, varshift, xorshift (every importable kernel
+  the cap changes); the 6 memory kernels of the 15 are outside formal's importer (our RTL runs cover them: PASS).
+- **A73** (my 15:08 question): A68's seven thin RAM ports are all SETUP races, LUT / wire part (R - D = 1.0-1.4 ns)
+  plus the RAM's setup check su; at today's sizes a lower y only adds margin; if the rule priced T_SU at y_r, each 0.1
+  of error in y costs 140 / 93 / 73 ps on DI / ADDR / WE, and pricing below y* = 0.13 (if_loop_2, WE) ... 0.67 (gather,
+  DI) would take all of today's slack. Item 50 measures CLK -> DO, not the setup checks (prjxray's setup pairs are
+  mirror images of the hold pairs, not separate measurements). **So the RAM-band rule prices T_CO only and keeps T_SU at
+  its widest** until something measures the setup checks (CLAUDE.md: the longer number when ambiguous). Formal is
+  building the clock-to-out race's structural bound next (A74), which gives the T_CO pricing its margin.
+- The 15:24 design note above is revised accordingly: no usetup shortening; the expected gains shrink to the uco part
+  (memsum's -5.7 % was both lines; the uco part alone is to be re-estimated on the graphs).
