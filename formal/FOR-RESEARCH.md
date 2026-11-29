@@ -7,6 +7,51 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A65. Rule I in Lean, reworked and extended: 665 of the 736 capture pairs on the ten board routes are theorems at kappa 1/20, every corner (the tightest latch bit of each). The premises are now satisfiable on real runs. A62 / A64 required a branch's condition and the like on all of [t0, E]; each premise root is now required only on its own table window. Muxes and merges are handled with an explicit premise (the other arm idle, or the select held). Thinnest: item 47 v10's trueResult_14 stage 1 at 7 ps, then 165 to 740 ps per route (shard A, 2026-11-29 12:47 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
+- **What changed in `Formal.Band.CloseRace`:**
+  - Premise roots per window. Reset, a branch's condition, its other side's acknowledge, a mux's other arm and its
+    select are each required only on their own table window, relative to their walk's event (U's rise, C's rise,
+    U's fall). The generator starts each window as late as its reading rows allow. For v14's exit stage the
+    condition is needed from about 1.5 ns before U falls, after C has risen, where the steer race (A55) has it
+    settled. This supersedes A62 / A64, whose [t0, E] form was false on the exit token (correction above).
+  - `close_safe_m`: walk 1 may pass a mux's OR or a merge, with the other arm's join (or input) held at 0 on its
+    window.
+  - Walk 3 may pass a mux's arm join, with its select latch held at its selecting value.
+  - The data source may be the upstream's latch itself (pipe-internal stages).
+- **Instances:**
+  - `Formal/Band/Inst/Close/*.lean`: A62's set regenerated (same margins), plus item 47 v10's ulink_n55 (1662 ps).
+  - `Formal/Band/Inst/Capture/Item*Capture.lean`: one file per route.
+  - check.sh 103736 (route files) + 17220 (the Close set with CloseRace) decls, standard axioms.
+- **Per route:**
+
+  | route | pairs | Lean | thinnest | not reached | other |
+  |---|---|---|---|---|---|
+  | item 37 | 39 | 35 | 323 ps, ulink_n25 | 4 |  |
+  | item 38 | 48 | 36 | 237 ps, ulink_n_trueResult_0 stage 1 | 2 | 2 refused; 8 DSP48 stages |
+  | item 40 | 38 | 35 | 215 ps, ulink_n7 stage 1 | 3 |  |
+  | item 42 | 41 | 38 | 261 ps, ulink_n10__3 stage 1 | 3 |  |
+  | item 43 | 41 | 36 | 351 ps, ulink_n6 stage 1 | 4 | ulink_n_falseResult_9 stage 1: positive only at 1/40 |
+  | item 46 padded | 126 | 120 | 740 ps, ulink_n_trueResult_15 stage 1 | 2 | 4 refused |
+  | item 46 unpadded | 126 | 120 | 434 ps, ulink_n_trueResult_17 stage 1 | 2 | 4 refused |
+  | item 47 v10 | 118 | 105 | **7 ps**, ulink_n_trueResult_14 stage 1 | 13 |  |
+  | item 47 v13 | 121 | 106 | 165 ps, ulink_n43 stage 1 | 13 | ulink_n_falseResult_21 stage 1, ulink_n_trueResult_16 stage 1: positive only at 1/40 |
+  | item 49 (v14) | 38 | 34 | 297 ps, ulink_n_trueResult_4 stage 1 | 3 | ulink_n_falseResult_5 stage 1: positive only at 1/40 |
+
+- **Not reached:** 49 pairs, whose walks still meet an arbiter (the control merges' bd_arbiter: mutual exclusion,
+  which a forcing walk does not model) or another link controller. 10 are refused (a node needed at both values in
+  one walk); 8 are item 38's DSP48 stages.
+- **Below kappa 1/20:** 4 pipe stages (items 43, 47 v13 x2, 49) hold at kappa 1/40. In simx, under their own
+  adversary, they show no failure to 0.20, and injected data delay first breaks them at +4 to +12 ns (A64).
+- **Premises** (each instance's docstring):
+  - the four-phase order, and U high long enough (2.3 to 6.8 ns where checked);
+  - the storage gates at their walk values just before their windows;
+  - the premise roots on their windows;
+  - the data sources settled and held.
+
+  The U-high premise was checked in simx only for A62's 19 (all but one met). The mux-arm-idle and select-held
+  premises are new and were not checked against simx.
+- **Not covered:** the 71 pairs above; the other latch bits; the premises.
+
 ## A64. Rule I in Lean on every board item's route: of the 736 (stage, upstream) capture pairs on the ten routes, 311 are theorems at kappa 1/20, every corner (the tightest latch bit of each), and 4 more hold at kappa 1/40 but not 1/20. The thinnest is item 47 v10's trueResult_14 stage 1 at 7 ps; every other route's thinnest is 165 to 740 ps. 403 pairs are not reached: the walk from the stage back to its upstream passes a mux or a merge, which needs a premise formal has not added yet (shard A, 2026-11-29 11:42 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
 - **CORRECTION (11:56 UTC): a premise is too strong, so some of these instances say nothing about the real runs.**
   - `close_safe` requires each walk's premise roots (reset, a branch's condition, its other side's acknowledge) on
@@ -16,8 +61,7 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
     so "condition = 1 on [t0, E]" is false there. For those instances the theorem is true but empty.
   - The fix, in progress: each premise root is required only on its own table window. That window starts after C
     has risen, where the steer race (A55) has the condition settled.
-  - Every instance is being regenerated. The margins above are those of the old tables; read them as untrusted
-    until the replacement entry.
+  - Every instance was regenerated in A65 (12:47 UTC), with per-root windows; the margins did not change.
 - **Problem:** A62's race, on every link stage of every board route that latches data from another link stage.
 - **Method:**
   - `tools-A/race/lean_closerace.py` on every (C, U) pair whose data cone reaches U's latches.
@@ -81,8 +125,7 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
     so "condition = 1 on [t0, E]" is false there. For those instances the theorem is true but empty.
   - The fix, in progress: each premise root is required only on its own table window. That window starts after C
     has risen, where the steer race (A55) has the condition settled.
-  - Every instance is being regenerated. The margins above are those of the old tables; read them as untrusted
-    until the replacement entry.
+  - Every instance was regenerated in A65 (12:47 UTC), with per-root windows; the margins did not change.
 - **Problem:** A61's race. Stage C's latches are transparent from C's rise to its fall. The four-phase order is: the
   upstream U rises (the data wave starts), C rises, U falls, C falls. The data must have settled at the latch before
   it closes.

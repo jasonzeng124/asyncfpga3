@@ -4062,3 +4062,6 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   token's value before U rises.
 * Also: walk 1 premises at muxes / merges (zeros1, close_safe_m) reach 236 more pairs; walk 3 with a mux select
   premise reaches more. Both will come with the reworked theorem.
+### progress 12:47 -- A65: the capture rework. Per-root premise windows (fixing A62 / A64), close_safe_m for muxes and merges, mux select premise in walk 3, latch-direct data. 665 of 736 pairs in Lean (check.sh 103736 + 17220 decls); A62's set regenerated with the same margins; 49 pairs not reached (arbiters)
+* Generator fixes this round, each caught by instOK = false: HhG did not cover walk 1's premise windows.
+* Item 47 v13 c24 / c25 need 25 GB each and are killed when 8+ compile at once; compiled alone.

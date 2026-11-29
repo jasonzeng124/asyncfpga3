@@ -330,7 +330,17 @@ def walk_lean(w, sl, KA, PB, src, X=0):
             rs.append("{ gate := %s, pcs := %s, ps := %s, fb := %s, ao := %d, bo := %d, rk := %d }" % (
                 gref(gi), pcs_ref(pcs), ps, "none" if f is None else "some %d" % f, a, b, r))
         out.append("[" + ",\n      ".join(rs) + "]")
-    roots = ["{ node := %d, ao := %d, bo := %d }" % (src, X, KA)] + ["{ node := %d, ao := 0, bo := %d }" % (p_, PB) for p_ in sorted(prem)]
+    def tight(p_):
+        """a premise root's window: from the latest start to the earliest end its reading rows allow (every slice)"""
+        aos, bos = [], []
+        for k in range(NS):
+            for u, (gi, pcs, ps, f, v) in rows.items():
+                for j in ps:
+                    if pcs[j][0] == p_:
+                        a, b, r_ = sl[k][u]; aos.append(a - Up(k, gi, pcs, j)); bos.append(b - Lp(k, gi, pcs, j))
+        ao = max(0, min(aos)) if aos else 0; bo = max([ao] + bos)
+        return ao, bo
+    roots = ["{ node := %d, ao := %d, bo := %d }" % (src, X, KA)] + ["{ node := %d, ao := %d, bo := %d }" % ((p_,) + tight(p_)) for p_ in sorted(prem)]
     ones = sorted({u for u, r in rows.items() if r[4] == 1} | {c2 for c2, cg in consts.items() if int(G[cg]["init"]) & 1} |
                   {p_ for p_, b in prem.items() if b == 1} | ({src} if (src == UN and w is not W1 and w is not W2) else set()))
     return out, roots, ones
@@ -374,8 +384,8 @@ for i, (m, gi, ds, nums) in enumerate(cands[:A.top]):
             "  aA := %s" % [n["aA"] for n in nums], "  aM := %s" % [n["aM"] for n in nums], "  aAG := %d" % aAG, "  HhG := %d" % HhG]
     doc = ("/-- **Capture before close**, latch `%s` of stage `%s` (node %d) from `%s` (node %d), %d slices, kappa %d/%d: "
            "if the four-phase waveform holds (U rises at `t0 + %d + 1`, then C rises at `τC`, U falls at `τU` at least %d ps after its rise, C falls at `τF`), "
-           "the walks' storage gates hold their walk values before each event, the premise roots hold (%s at 0 in walk 1; %s at 0 in walk 2; %s at 1 and "
-           "%s at 0 in walk 3) on `[t0, E]`, the data sources are constant from their settle times, `%d <= t0` and `τF + %d <= E`, "
+           "the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (%s at 0 in walk 1; %s at 0 in walk 2; %s at 1 and "
+           "%s at 0 in walk 3), the data sources are constant from their settle times, `%d <= t0` and `τF + %d <= E`, "
            "then the latch shows one value on `[τF + %d, E]`. Margins per slice (ps): %s. -/") % (
            lname(G[gi]["out"]), lname(CN), CN, lname(UN), UN, NS, KN, KD, KA1, KA3 - X3 + 1, [lname(z) for z in zeros1] or "none", [lname(z) for z in zeros2] or "none",
            [lname(h) for h in highs3] or "none", [lname(z) for z in zeros3] or "none", Smax, HhG, aAG, " / ".join(str(n["margin"]) for n in nums))
@@ -396,10 +406,13 @@ theorem capture_@i@ (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk @KN@ @KD@)
     (hst3 : ∀ k, k < @I@.n → ∀ r ∈ @I@.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (@I@.bd k) f + @I@.KA3 + 1 →
       t + @I@.KA3 + 1 < τU + r.ao → x r.gate.out t = @I@.val3 r.gate.out)
     (hUlong : t0 + @I@.KA1 + @I@.KA3 + 2 ≤ τU + @I@.UX3)
-    (hz1 : ∀ z ∈ @I@.zeros1, ∀ t, t0 ≤ t → t ≤ E → x z t = false)
-    (hz2 : ∀ z ∈ @I@.zeros2, ∀ t, t0 ≤ t → t ≤ E → x z t = false)
-    (hh3 : ∀ h ∈ @I@.highs3, ∀ t, t0 ≤ t → t ≤ E → x h t = true)
-    (hz3 : ∀ z ∈ @I@.zeros3, ∀ t, t0 ≤ t → t ≤ E → x z t = false)
+    (hz1 : ∀ q ∈ @I@.roots1, @I@.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
+    (hz2 : ∀ q ∈ @I@.roots2, @I@.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + @I@.KA2 + 1 →
+      t + @I@.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
+    (hh3 : ∀ q ∈ @I@.roots3, @I@.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + @I@.KA3 + 1 →
+      t + @I@.KA3 + 1 ≤ τU + q.bo → x q.node t = true)
+    (hz3 : ∀ q ∈ @I@.roots3, @I@.zeros3.contains q.node = true → ∀ t, τU + q.ao ≤ t + @I@.KA3 + 1 →
+      t + @I@.KA3 + 1 ≤ τU + q.bo → x q.node t = false)
     (hstab : ∀ q ∈ @I@.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + @I@.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + @I@.aAG ≤ s → s ≤ E → x @I@.lg.out s = v :=
@@ -408,7 +421,7 @@ theorem capture_@i@ (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk @KN@ @KD@)
     if zeros1:
         thm = thm.replace("instOK I_%d = true" % i, "instOKm I_%d = true" % i).replace("close_safe I_%d" % i, "close_safe_m I_%d" % i)
     else:
-        thm = thm.replace("    (hz1 : ∀ z ∈ I_%d.zeros1, ∀ t, t0 ≤ t → t ≤ E → x z t = false)\n" % i, "").replace(" hUlong hz1 hz2 ", " hUlong hz2 ")
+        thm = thm.replace("    (hz1 : ∀ q ∈ I_%d.roots1, I_%d.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)\n" % (i, i), "").replace(" hUlong hz1 hz2 ", " hUlong hz2 ")
     if m < 0:
         thm = "\n/-- CONTROL (negative margin %d ps): these tables do NOT check. -/\ntheorem hI_%d_fails : instOK I_%d = false := by decide +kernel\n" % (m, i, i)
     res.append(("\n".join(body), thm, m, lname(G[gi]["out"])))

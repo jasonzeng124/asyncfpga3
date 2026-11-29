@@ -244,9 +244,12 @@ theorem close_safe (I : CRInst) (hI : instOK I = true) (N : Net) (x : Beh) (hN :
     (hst3 : ∀ k, k < I.n → ∀ r ∈ I.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I.bd k) f + I.KA3 + 1 →
       t + I.KA3 + 1 < τU + r.ao → x r.gate.out t = I.val3 r.gate.out)
     (hUlong : t0 + I.KA1 + I.KA3 + 2 ≤ τU + I.UX3)
-    (hz2 : ∀ z ∈ I.zeros2, ∀ t, t0 ≤ t → t ≤ E → x z t = false)
-    (hh3 : ∀ h ∈ I.highs3, ∀ t, t0 ≤ t → t ≤ E → x h t = true)
-    (hz3 : ∀ z ∈ I.zeros3, ∀ t, t0 ≤ t → t ≤ E → x z t = false)
+    (hz2 : ∀ q ∈ I.roots2, I.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I.KA2 + 1 →
+      t + I.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
+    (hh3 : ∀ q ∈ I.roots3, I.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I.KA3 + 1 →
+      t + I.KA3 + 1 ≤ τU + q.bo → x q.node t = true)
+    (hz3 : ∀ q ∈ I.roots3, I.zeros3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I.KA3 + 1 →
+      t + I.KA3 + 1 ≤ τU + q.bo → x q.node t = false)
     (hstab : ∀ q ∈ I.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I.aAG ≤ s → s ≤ E → x I.lg.out s = v := by
@@ -318,7 +321,7 @@ theorem close_safe (I : CRInst) (hI : instOK I = true) (N : Net) (x : Beh) (hN :
       · have hz : I.val2 q.node = false := by
           have := hZ2 q.node (by simpa using hqz)
           simpa [CRInst.val2] using this
-        rw [hz]; exact hz2 q.node (by simpa using hqz) t (by omega) (by omega))
+        rw [hz]; exact hz2 q hq (by simpa using hqz) t (by omega) (by omega))
   have hτU1 : t2 + I.b2 k + 1 ≤ τU := by
     by_contra hlt
     obtain ⟨hm, ho⟩ := mRowOf_mem hU2row
@@ -346,11 +349,11 @@ theorem close_safe (I : CRInst) (hI : instOK I = true) (N : Net) (x : Beh) (hN :
       · have hh : I.val3 q.node = true := by
           have := hH3 q.node (by simpa using hqh)
           simpa [CRInst.val3] using this
-        rw [hh]; exact hh3 q.node (by simpa using hqh) t (by omega) (by omega)
+        rw [hh]; exact hh3 q hq (by simpa using hqh) t (by omega) (by omega)
       · have hz : I.val3 q.node = false := by
           have := hZ3 q.node (by simpa using hqz)
           simpa [CRInst.val3] using this
-        rw [hz]; exact hz3 q.node (by simpa using hqz) t (by omega) (by omega))
+        rw [hz]; exact hz3 q hq (by simpa using hqz) t (by omega) (by omega))
   have hτF1 : t3 + I.b3 k + 1 ≤ τF := by
     by_contra hlt
     obtain ⟨hm, ho⟩ := mRowOf_mem hC3row
@@ -451,10 +454,14 @@ theorem close_safe_m (I : CRInst) (hI : instOKm I = true) (N : Net) (x : Beh) (h
     (hst3 : ∀ k, k < I.n → ∀ r ∈ I.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I.bd k) f + I.KA3 + 1 →
       t + I.KA3 + 1 < τU + r.ao → x r.gate.out t = I.val3 r.gate.out)
     (hUlong : t0 + I.KA1 + I.KA3 + 2 ≤ τU + I.UX3)
-    (hz1 : ∀ z ∈ I.zeros1, ∀ t, t0 ≤ t → t ≤ E → x z t = false)
-    (hz2 : ∀ z ∈ I.zeros2, ∀ t, t0 ≤ t → t ≤ E → x z t = false)
-    (hh3 : ∀ h ∈ I.highs3, ∀ t, t0 ≤ t → t ≤ E → x h t = true)
-    (hz3 : ∀ z ∈ I.zeros3, ∀ t, t0 ≤ t → t ≤ E → x z t = false)
+    (hz1 : ∀ q ∈ I.roots1, I.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo →
+      x q.node t = false)
+    (hz2 : ∀ q ∈ I.roots2, I.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I.KA2 + 1 →
+      t + I.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
+    (hh3 : ∀ q ∈ I.roots3, I.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I.KA3 + 1 →
+      t + I.KA3 + 1 ≤ τU + q.bo → x q.node t = true)
+    (hz3 : ∀ q ∈ I.roots3, I.zeros3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I.KA3 + 1 →
+      t + I.KA3 + 1 ≤ τU + q.bo → x q.node t = false)
     (hstab : ∀ q ∈ I.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I.aAG ≤ s → s ≤ E → x I.lg.out s = v := by
@@ -505,7 +512,7 @@ theorem close_safe_m (I : CRInst) (hI : instOKm I = true) (N : Net) (x : Beh) (h
       · have hz : I.val1 q.node = false := by
           have := hZ1 q.node (by simpa using hqz)
           simpa [CRInst.val1] using this
-        rw [hz]; exact hz1 q.node (by simpa using hqz) t (by omega) (by omega))
+        rw [hz]; exact hz1 q hq (by simpa using hqz) t (by omega) (by omega))
   have hτC1 : t0 + I.b1 k + 1 ≤ τC := by
     by_contra hlt
     obtain ⟨hm, ho⟩ := mRowOf_mem hC1row
@@ -531,7 +538,7 @@ theorem close_safe_m (I : CRInst) (hI : instOKm I = true) (N : Net) (x : Beh) (h
       · have hz : I.val2 q.node = false := by
           have := hZ2 q.node (by simpa using hqz)
           simpa [CRInst.val2] using this
-        rw [hz]; exact hz2 q.node (by simpa using hqz) t (by omega) (by omega))
+        rw [hz]; exact hz2 q hq (by simpa using hqz) t (by omega) (by omega))
   have hτU1 : t2 + I.b2 k + 1 ≤ τU := by
     by_contra hlt
     obtain ⟨hm, ho⟩ := mRowOf_mem hU2row
@@ -559,11 +566,11 @@ theorem close_safe_m (I : CRInst) (hI : instOKm I = true) (N : Net) (x : Beh) (h
       · have hh : I.val3 q.node = true := by
           have := hH3 q.node (by simpa using hqh)
           simpa [CRInst.val3] using this
-        rw [hh]; exact hh3 q.node (by simpa using hqh) t (by omega) (by omega)
+        rw [hh]; exact hh3 q hq (by simpa using hqh) t (by omega) (by omega)
       · have hz : I.val3 q.node = false := by
           have := hZ3 q.node (by simpa using hqz)
           simpa [CRInst.val3] using this
-        rw [hz]; exact hz3 q.node (by simpa using hqz) t (by omega) (by omega))
+        rw [hz]; exact hz3 q hq (by simpa using hqz) t (by omega) (by omega))
   have hτF1 : t3 + I.b3 k + 1 ≤ τF := by
     by_contra hlt
     obtain ⟨hm, ho⟩ := mRowOf_mem hC3row

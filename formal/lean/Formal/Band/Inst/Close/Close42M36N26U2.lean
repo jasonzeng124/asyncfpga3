@@ -1075,7 +1075,7 @@ def I_0 : CRInst where
       { gate := g69611, pcs := [], ps := [], fb := none, ao := 0, bo := 1000000000, rk := 0 },
       { gate := g73602, pcs := pc12, ps := [0, 1, 2, 3, 4, 5], fb := none, ao := 536, bo := 1798, rk := 1 },
       { gate := g69588, pcs := pc13, ps := [0, 1, 2, 5], fb := some 4, ao := 1332, bo := 2132, rk := 2 }]]
-  roots2 := [{ node := 56559, ao := 0, bo := 1332 }, { node := 7062, ao := 0, bo := 2132 }]
+  roots2 := [{ node := 56559, ao := 0, bo := 1332 }, { node := 7062, ao := 0, bo := 997 }]
   ones2 := [46757, 71081]
   zeros2 := [7062]
   KA2 := 1332
@@ -1139,7 +1139,7 @@ def I_0 : CRInst where
       { gate := g73556, pcs := pc9, ps := [0, 1, 2, 3, 4, 5], fb := none, ao := 7067, bo := 9368, rk := 10 },
       { gate := g69406, pcs := pc10, ps := [0, 1, 2, 3, 4, 5], fb := none, ao := 7511, bo := 9372, rk := 11 },
       { gate := g69540, pcs := pc11, ps := [0, 1, 2, 5], fb := some 4, ao := 8051, bo := 9842, rk := 12 }]]
-  roots3 := [{ node := 46757, ao := 1447, bo := 8051 }, { node := 7062, ao := 0, bo := 9871 }]
+  roots3 := [{ node := 46757, ao := 1447, bo := 8051 }, { node := 7062, ao := 992, bo := 8581 }]
   ones3 := [46757, 56559, 70774, 70853, 70864, 70872, 70881, 70894, 70899, 70907, 70916, 70954, 70981, 70990, 75008]
   highs3 := []
   zeros3 := [7062]
@@ -1479,7 +1479,7 @@ def I_0 : CRInst where
 
 theorem hI_0 : instOK I_0 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n26.lat.pair[24].u$LUT5` of stage `ulink_n26.ctl.u.u` (node 56559) from `ulink_n10__2.ctl.u.u` (node 46757), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 6604 + 1`, then C rises at `τC`, U falls at `τU` at least 6605 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold (['SLICE_X7Y59.D5Q'] at 0 in walk 2; none at 1 and ['SLICE_X7Y59.D5Q'] at 0 in walk 3) on `[t0, E]`, the data sources are constant from their settle times, `14710 <= t0` and `τF + 1820 <= E`, then the latch shows one value on `[τF + 312, E]`. Margins per slice (ps): 1547 / 1584 / 1623 / 1657. -/
+/-- **Capture before close**, latch `ulink_n26.lat.pair[24].u$LUT5` of stage `ulink_n26.ctl.u.u` (node 56559) from `ulink_n10__2.ctl.u.u` (node 46757), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 6604 + 1`, then C rises at `τC`, U falls at `τU` at least 6605 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X7Y59.D5Q'] at 0 in walk 2; none at 1 and ['SLICE_X7Y59.D5Q'] at 0 in walk 3), the data sources are constant from their settle times, `14710 <= t0` and `τF + 1820 <= E`, then the latch shows one value on `[τF + 312, E]`. Margins per slice (ps): 1547 / 1584 / 1623 / 1657. -/
 theorem capture_0 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_0, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_0.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_0.KA1 → x I_0.nU t = false)
@@ -1493,9 +1493,12 @@ theorem capture_0 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (
     (hst3 : ∀ k, k < I_0.n → ∀ r ∈ I_0.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_0.bd k) f + I_0.KA3 + 1 →
       t + I_0.KA3 + 1 < τU + r.ao → x r.gate.out t = I_0.val3 r.gate.out)
     (hUlong : t0 + I_0.KA1 + I_0.KA3 + 2 ≤ τU + I_0.UX3)
-    (hz2 : ∀ z ∈ I_0.zeros2, ∀ t, t0 ≤ t → t ≤ E → x z t = false)
-    (hh3 : ∀ h ∈ I_0.highs3, ∀ t, t0 ≤ t → t ≤ E → x h t = true)
-    (hz3 : ∀ z ∈ I_0.zeros3, ∀ t, t0 ≤ t → t ≤ E → x z t = false)
+    (hz2 : ∀ q ∈ I_0.roots2, I_0.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_0.KA2 + 1 →
+      t + I_0.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
+    (hh3 : ∀ q ∈ I_0.roots3, I_0.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_0.KA3 + 1 →
+      t + I_0.KA3 + 1 ≤ τU + q.bo → x q.node t = true)
+    (hz3 : ∀ q ∈ I_0.roots3, I_0.zeros3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_0.KA3 + 1 →
+      t + I_0.KA3 + 1 ≤ τU + q.bo → x q.node t = false)
     (hstab : ∀ q ∈ I_0.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_0.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_0.aAG ≤ s → s ≤ E → x I_0.lg.out s = v :=
