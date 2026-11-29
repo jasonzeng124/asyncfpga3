@@ -4376,3 +4376,5 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - T220: formal A92 (StoreGraph in Lean, 13 instances) CONFIRMED as Lean -- own build, 31 theorems standard axioms, statement read, 3 own mutations of fill's graph refuted by decide (control compiles). T202 row annotated.
 ### progress 23:15
 - Formal/Band re-checked at formal head 5ec987224d: 308 modules, 4905 theorems, standard axioms only, no forbidden keyword.
+### progress 23:18
+- claude/npnr 2c009361c1: an async-timing patch (cycle-time criticality in nextpnr's placer / router, npnr/patches/npnr-async-timing.patch) built; analysis notes (binary_search s1's cycle 87 % wire; nextpnr's routed delays vs the judge r 0.983). No speedup claimed, no READY patch: nothing to audit yet.
