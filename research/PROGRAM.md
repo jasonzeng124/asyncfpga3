@@ -97,8 +97,8 @@ you before; it is your lead after flow v14's headline.
    - **The farm's core ceiling is 400, raised from 200 (2026-11-29 22:21 UTC; owner: "up it to 400").** At the change,
      v14_3b / 4a / 4b and suite13t_s5c_sibb (filed 11-20, still on this branch) started; v14fc8 and v14st2 start as
      the running parts drain. The 250-task account limit in the partition now binds about as often as the cores do.
-     Delete a request file you no longer want (sibb?) rather than let it run; a request starts once, the runner never
-     reruns a finished one.
+     A request file left on this branch starts whenever there is room, however old (sibb waited 9 days). Delete the
+     files of requests you no longer want; once started, a request runs to its end.
 
 ## Resumed by the owner, 2026-11-29 04:15 UTC: "unpause is true"
 
