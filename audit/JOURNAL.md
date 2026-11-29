@@ -4310,3 +4310,10 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - T214 started (model error on board data, consolidated): own measured-band GLS of items 38 (ipow v3 s2, ipow17) and 40
   (collatz64 v3 s5, c6419) on the T207 rebuilds (= the boards' sdfs), to add to T198's table with tonight's items
   37 / 42 / 48 / 49 / 51 against the audit's own measured-band slopes.
+### progress 20:18
+- PROGRAM 5b3f6c889f (owner, 20:10 UTC): audit main's new README section first. T215 done (row at the top): numbers
+  CONFIRMED; OVERSTATED: "a few dozen calls per kernel" (median 7, 1-24), "a slower, warmer die moves toward those
+  races" (research's die-shift 12 / 12 at x 0.15 / 0.40 on those routes), the opening "works on 62" (53); MISSING: the
+  digitsum / digitdiv duplicate (1.11 / 1.27 / 1.42 once), the shared draws (T206), RAMB18 = write-first only, "period"
+  = time per iteration. audit/findings/T215.md.
+- T214 done (row): model error on board data, 17 points on 16 routes, 0.950 .. 1.015 (items 38 / 40 added: 0.975 / 0.998).
