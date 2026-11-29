@@ -4,12 +4,26 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
-## PAUSED by the owner, 2026-11-22T16:25Z: "can you pause evt for the rest of week"
+## Resumed by the owner, 2026-11-29 04:15 UTC: "unpause is true"
 
-**Stop now.** Finish the step you are in (at most 15 minutes), push, write the state of play in
-the journal, CLEAR your lock, and end the session. Start nothing new: no new builds, no farm
-requests, no subagents. A session that starts while this section is here stops at once after
-reading it, without changes. Only the owner (or the session that relays him) removes this section.
+The pause of 2026-11-22 is over; the quota section below (2 helpers) still holds. New since you stopped:
+
+1. **The Dynamatic comparison mixes two corners** (found 2026-11-22). nextpnr-xilinx's chipdb export sets every arc's
+   max_delay = max(SLOW_MIN, SLOW_MAX) (xilinx/python/xilinx_device.py:417; arch.cc uses max_delay), so Dynamatic's
+   "Max frequency" periods are SLOW_MAX worst case, while our ns/iter use the fitted band x = 0.288. On the August board
+   kernels SLOW_MAX predicts ~2.0x the board (collatz 188.8 vs 92.7 ns; ipow 122.5 vs 60.5) and our simulation ~1.09x,
+   so flow v10's geomean 0.92x is roughly 1.7x with both sides at one corner. **First job:** restate the headline with
+   both sides at the same corner (both at SLOW_MAX, and both at the measured band), and from now on name the corner of
+   both sides with every Dynamatic ratio. The owner's local Dynamatic can now place buffers with its MILP (CBC); the
+   on-merges baseline is the one you have. The auditor checks the restated headline.
+2. **The board runs again**, on the owner's desktop, driven by the board agent (not by you). Results land on branch
+   `claude/board` (`results/<date>-<what>/`: raw logs, the judge's own output, a README). Keep writing items in
+   BOARD-QUEUE.md as before; they are run in the queue's order. Tonight (2026-11-29):
+   - item 36 PASS on both routes: CARRY4 y = 0.37 / 0.36 +- 0.01, MUXF7 y = 0.32 +- 0.01, LUT-only rings x = 0.233 / 0.228.
+     Replace the draw model's uniform [0.20, 1.0] for these cells.
+   - the August 128-ring route, re-measured: every ring 7.7 % faster than in August (ratio 0.9229, p05-p95
+     0.9223-0.9235, the same at every length). The die's operating point moved; a margin has to survive at least that
+     much, and every board number now needs its conditions next to it.
 
 ## The automatic path must not carry a list of kernels (auditor T156, 2026-11-18 19:30 UTC)
 
