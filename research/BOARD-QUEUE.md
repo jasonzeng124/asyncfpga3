@@ -47,9 +47,12 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
 ## Run order now (2026-11-18 18:00 UTC; 3b-3d added 2026-11-21; each item below judges itself)
 1. ~~**Item 36**~~ **DONE 2026-11-29 (night), PASS on both routes** (claude/board results/2026-11-29-item36-carry):
    CARRY4 y 0.37 / 0.36 +- 0.01, MUXF7 0.32 +- 0.01, LUT-only rings x 0.233 / 0.228, that night's conditions. The draw
-   model now has it as an option (bench_gate.sh DRAW_MODEL=m36: CARRY4 and F7 carried from that night's point to each
-   draw's operating point, +- 0.025; FF and RAMB still [0.20, 1.0]); new flows use it. Research reads it in
+   model now has it as an option (research/tools/corner/bench_gate_m36.sh, "m36": CARRY4 and F7 carried from that
+   night's point to each draw's operating point, +- 0.025; FF and RAMB still [0.20, 1.0]); new flows use it. Research reads it in
    research/data/corner/README.md and SIM-VS-BOARD.md row 2.
+1b. **Item 48** (2026-11-29: the August collatz bitstream and its August branch-cost sweep, re-run in the same session
+   as the August ring route, ~2 min): does a kernel move with the die? It decides which band the kernels sit at tonight,
+   which every speed prediction below and the draw ranges depend on.
 2. **Item 37** (xorshift x55a10 seed 21, 16.49 ns in simulation): the fastest xorshift, a hand recipe.
 3. **Items 38 / 39 / 40 / 41** (ipow 22.71, collatz 18.99, collatz64 23.71, xorshift 20.11 ns in simulation): the
    automatic flow (BDC_AUTO=1, its own sizes, nothing set per kernel), each 35 or more judgments passing. A failure
@@ -111,6 +114,35 @@ negative control fails). Run it before the speed items.
    measured.tsv + raw/) back. Simulated: C32 is 11.1 ns at y = 0.2 and 15.5 ns at y = 1.0 (x 0.288), F16 16.2 / 21.3
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
+
+## 2026-11-29: item 48 -- the August collatz bitstream re-measured beside the August ring route: does a kernel move with the die?
+In August the 128 rings sat at x = 0.288 of the prjxray band and the five kernel builds at 0.211-0.227 (research/
+SIM-VS-BOARD.md row 1): a gap no model explains. On 2026-11-29 the August ring route ran 7.7 % faster (0.9229) and item
+36's LUT-only rings sat at x 0.228-0.233. Every speed number and every draw range depends on where KERNELS sit tonight:
+if the kernel moved by the rings' factor, the August gap is a property of the circuits (kernels then sit near x 0.16
+tonight, below the draws' 0.20); if it did not move, August's rings and kernels were measured at different operating
+points and the gap was temperature. The bitstream, the script and the August result file are all August's own
+(collatz_bench_gen bit 6f62bf4a, cells/hw/collatz_branch.sh, research/board/aug/logs/collatz_branch_collatz.tsv; the
+scripts' only change since 2026-08-24 is comments). About 2 minutes of board time.
+
+48. **The August collatz bench build with the August branch-cost sweep (19 points, FIXED N = 200, 3 batches each),
+   in the same session as the August ring route** -- from cells/:
+
+       mkdir -p build/hw/collatz_bench_gen && cd build/hw/collatz_bench_gen && \
+         { [ ! -f collatz_bench_gen.bit ] || mv collatz_bench_gen.bit collatz_bench_gen.bit.before48; } && cd ../../..
+       xz -dc ../research/board/aug/builds/collatz_bench_gen/collatz_bench_gen.bit.xz > build/hw/collatz_bench_gen/collatz_bench_gen.bit
+       md5sum build/hw/collatz_bench_gen/collatz_bench_gen.bit        # must be 6f62bf4a50fa8c5aeb28d6b35d0108e1
+       K=collatz CLK=0x00100A00 hw/collatz_branch.sh 2>&1 | tee build/hw/cbranch48.log
+       python3 ../research/tools/aug_rerun_judge.py ../research/board/aug/logs/collatz_branch_collatz.tsv \
+         build/hw/collatz_branch_collatz.tsv RING; echo "exit $?"
+
+   RING = the August ring route's median tonight / August from the same session (as in results/2026-11-29-ring128-aug-rerun;
+   run it right before or after). Pass: exit 0 and `=== PASS: all 19 points right both nights; kernel loop tonight /
+   August R ===`. Exit 1 = a point that was right in August gave a wrong answer or hung tonight (collatz_branch.sh
+   asserts every point's result derived from the C): send build/hw/cbranch48.log and build/hw/_cbranch_collatz_*.log.
+   Paste back R, RING and the two fit lines. Prediction: R = RING = 0.92 +- 0.01 if a kernel moves with the die
+   (checked on the August file itself: identity gives 1.0000, the file scaled by 0.9229 gives 0.9229, a dropped point
+   gives FAIL, exit 1).
 
 ## 2026-11-22: item 47 -- the compiler's storage search, built as it modelled: quadrec at 22.4 ns beside flow v10's 41.0 ns on the same seed
 
