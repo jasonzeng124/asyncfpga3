@@ -3796,3 +3796,7 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   targets = the 38 Mathlib modules formal's Lean imports; log src_build.log), to replace the cached oleans as evidence.
 - research 9de9273514: board run order after item 48 is 46 / 45 / 47, then 44 -- all rebuilt and simulated by the
   audit earlier (T182 item 46, T186 item 47, item 44 / 45 rows).
+### progress 06:03
+- T189 item 43 at the P convention (own rebuild, xor19, own oracle 19 / 19, 0 runts): 16.341 ns / iteration (research P
+  16.35); board 16.08 = 0.984 x. meas and SLOW_MAX next.
+- formal e37ec66b53: A39 corrected for T188 (the one proof line; accepted) -- re-read, accurate; noted in the row.
