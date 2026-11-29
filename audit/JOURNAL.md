@@ -4064,3 +4064,10 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   RO_OFFLINE=1, item 36's real raw logs, counts planted by own audit/t201/replay_dead.py at x 0.23 / RAM 0.35 / FF
   0.40): all rings live -> PASS exit 0 (fit 0.231 / 0.35 / 0.38); only g5.b5 stopped -> "not turning ... === FAIL ===
   the scan path does not read back what the design holds; nothing is a measurement", exit 2. Row updated.
+### progress 15:53
+- T205 started (pre-check for a v14-suite board item; two leads in one route): v14 if_convert s1 (farm
+  suite13t_s5a_v14_1b/12, formal A68's thinnest steer at the measured band, kappa 0.047; BDC_MEM_FASTFALL=2 ports).
+  Specs by research's mk_board_specs.py --stagefix --part-env --all (a convenience; the check is the sdf md5). Own
+  rebuild at the part's commit 6884aacc57 (audit/t205/build.sh): sdf a0a19586 = the farm's, 7 trims 0 refused (INIT
+  only), trimmed fasm 88d07333, bit 6c55a147, own FF scan clean. GLS running (meas / FAST_MIN / SLOW_MAX, the suite's own
+  vectors, steer + latch monitors + own RAM-clock width monitor audit/t205/mon_ramclk.py).
