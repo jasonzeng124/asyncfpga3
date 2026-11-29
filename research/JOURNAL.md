@@ -11044,3 +11044,12 @@ item 49 on the board; the guard question (item 44's thin routes passed); the fol
   of its stores by as many iterations as the c ring's buffering allows; the promise still holds by construction (memEnd
   is after every completion). Needs a bdc graph rewrite before the analyses (token floor: three storage stages per
   simple cycle on the new ring) and formal's token-level check.
+### progress 13:37 (BDC_STORE_LOOPTOKEN: a store's completion as a loop-carried token; fill RTL -12 % cycles, the ordering check holds, its negative control fails)
+- bdc/emit.py **BDC_STORE_LOOPTOKEN=1** (opt-in; unset byte-identical on 333 / 333 fixture x mode cases): for a
+  store-only controller whose stores sit in one single-block loop, the completions feed a loop-carried control token
+  (entry fork -> header mux on the merge's index -> join with the completions -> steer on the loop test) and ctrlEnd
+  waits for the token that leaves; the loop's control no longer waits for its stores (research/data/storetoken/README.md).
+- fill: RTL bench (arrays after every call) PASS 5 / 5 in 406 host cycles against 460 with the join (zero wire delay),
+  PASS at 500 ps / arc; **tb_store1.v's ordering check with stores slowed (USETUP 400): token 0 early out0 of 10, join 0,
+  NOJOIN 8 early** -- the check can fail, and the token keeps the end-of-call promise.
+- Next: the routed A/B on fill s1 (flow v14 with and without the knob, locally); the shape census over the suite.

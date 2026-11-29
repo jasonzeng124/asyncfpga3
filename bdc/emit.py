@@ -2542,6 +2542,19 @@ STORE_DONE_SFX = "_stdone"
 # ordering check (tb_store1.v's store count at out0) can be seen to fail.  Never set it for anything that will be
 # believed.
 STORE_NOJOIN = os.environ.get("BDC_STORE_NOJOIN", "0") == "1"
+# BDC_STORE_LOOPTOKEN=1 (opt-in, 2026-11-29; unset: the per-block join below, byte-identical): for a memory controller
+# that owns stores and no load (its array is written, never read, in the kernel) whose stores all sit in one single-block
+# loop, the stores' completions are NOT joined into the loop's control token. They feed a loop-carried control token c
+# instead: c enters with the loop's entry control (a fork of it), the header muxes it like any loop-carried value
+# (control_merge's index), c' = join(c, every completion of the iteration), the loop test steers c' back or out, and the
+# controller's ctrlEnd waits for the c that leaves (beside the exit block's merge, or the loop's exit token itself). So
+# the call still returns only after every store has landed -- memEnd is causally after every completion, by
+# construction -- while the loop's control runs ahead of its stores by as much as the new channels buffer. Why: on fill
+# the completion join put the memory port (8.5 ns at the measured band) on the loop's critical cycle; without it the
+# timed graph's period falls 29950 -> 21935 ps and the port's own store loop binds (research/JOURNAL.md 2026-11-29). The
+# ordering the join gave is not needed there: no access of that controller reads after the store. Anything that does
+# not have this shape keeps the per-block join.
+STORE_LOOPTOKEN = os.environ.get("BDC_STORE_LOOPTOKEN", "0") == "1"
 
 
 def _rebuild_index(func):
@@ -2744,6 +2757,8 @@ def store_completion_rewrite(func):
             by_bb[bb].append((mi, s))
 
     new_nodes, plan = [], []
+    if STORE_LOOPTOKEN:
+        _store_looptoken(func, nodes, per_mc, done_of, by_bb, producer, taken, hnames, new_nodes, plan)
     for bb in sorted(by_bb):
         terms = [i for i, n in enumerate(nodes)
                  if n.op in ("br", "cond_br") and _bb(n) == bb
@@ -2796,6 +2811,139 @@ def store_completion_rewrite(func):
     _rebuild_index(func)
     func._bdc_store_plan = plan
     return plan
+
+
+def _store_looptoken(func, nodes, per_mc, done_of, by_bb, producer, taken, hnames, new_nodes, plan):
+    """BDC_STORE_LOOPTOKEN (see the knob): for every eligible controller, build the loop-carried completion token and
+    take its stores out of by_bb (so the per-block join below does not see them). Eligible: no load accessor; every
+    store in one block B; B holds exactly one control_merge H with two operands and exactly one control-typed cond_br T
+    (B's terminator), one of T's results is an operand of H (the back edge), the other (x) is the controller's ctrlEnd
+    or an operand of a two-operand control_merge M whose control result is the controller's ctrlEnd; no other
+    controller's store in B. Anything else is left to the per-block join (and said so on stderr)."""
+    allnodes = lambda: nodes + new_nodes
+
+    def bbattr(n):
+        return n.attrs.get("handshake.bb")
+
+    def fresh(base):
+        k, nm = 0, base
+        while nm in taken or nm in hnames:
+            k += 1
+            nm = f"{base}_{k}"
+        taken.add(nm); hnames.add(nm)
+        return nm
+
+    def seg(vals):
+        return [parse.OperandSegment(wrap="", items=[parse.OperandItem(value=v)], trailing_comma=k < len(vals) - 1)
+                for k, v in enumerate(vals)]
+
+    def consumer(v):
+        hit = [n for n in allnodes() if v in n.operands]
+        if len(hit) != 1:
+            raise EmitError(f"{func.name}: BDC_STORE_LOOPTOKEN: %{v} has {len(hit)} consumers, expected one")
+        return hit[0]
+
+    def tap(v, sig, bbv, tag):
+        """a 2-way fork on v: v's consumer reads output 0; returns output 1 (the new copy)."""
+        user = consumer(v)
+        f = fresh(tag)
+        outs = [f"{f}#0", f"{f}#1"]
+        new_nodes.append(parse.Node(op="fork", arg_items=[parse.OperandSegment(wrap="[]", items=[parse.LiteralArg("2")]),
+                                                          parse.OperandSegment(wrap="", items=[parse.OperandItem(value=v)])],
+                                    results=outs, attrs={"handshake.bb": bbv, "handshake.name": f}, type_sig=sig))
+        _replace_operand(user, v, outs[0])
+        return outs[1]
+
+    def mux(sel, ins, bbv, tag):
+        r = fresh(tag)
+        new_nodes.append(parse.Node(op="mux", arg_items=[parse.OperandSegment(wrap="", items=[parse.OperandItem(value=sel)]),
+                                                         parse.OperandSegment(wrap="[]", items=[parse.OperandItem(value=v) for v in ins])],
+                                    results=[r], attrs={"handshake.bb": bbv, "handshake.name": r},
+                                    type_sig="<i%d>, [%s] to <>" % (max(1, (len(ins) - 1).bit_length()), ", ".join(["<>"] * len(ins)))))
+        return r
+
+    def join(ins, bbv, tag):
+        r = fresh(tag)
+        new_nodes.append(parse.Node(op="join", arg_items=seg(ins), results=[r], attrs={"handshake.bb": bbv, "handshake.name": r},
+                                    type_sig=", ".join(["<>"] * len(ins))))
+        return r
+
+    def steer(cond, v, bbv, tag):
+        r = fresh(tag)
+        t, f = f"{r}_t", f"{r}_f"
+        taken.update((t, f))
+        new_nodes.append(parse.Node(op="cond_br", arg_items=seg([cond, v]), results=[t, f],
+                                    attrs={"handshake.bb": bbv, "handshake.name": r}, type_sig="<i1>, <>"))
+        return t, f
+
+    def why(mc, msg):
+        print(f"emit: BDC_STORE_LOOPTOKEN: {func.name}: {mc.attrs.get('handshake.name')}: per-block join kept ({msg})",
+              file=sys.stderr)
+
+    bb_stores = collections.Counter(_bb(nodes[s]) for _, ss in per_mc for s in ss)
+    for mi, stores in per_mc:
+        mc = nodes[mi]
+        accs = [producer.get(v) for v in mc.operands[2:-1]]
+        if any(p is not None and nodes[p].op == "load" for p in accs):
+            why(mc, "it has a load accessor"); continue
+        bbs = {_bb(nodes[s]) for s in stores}
+        if len(bbs) != 1:
+            why(mc, f"its stores sit in blocks {sorted(bbs)}"); continue
+        b = bbs.pop()
+        if bb_stores[b] != len(stores):
+            why(mc, f"block {b} also holds another controller's store"); continue
+        hs = [n for n in nodes if n.op == "control_merge" and _bb(n) == b]
+        ts = [n for n in nodes if n.op == "cond_br" and _bb(n) == b and _atoms(n.type_sig)[-1] == CONTROL]
+        if len(hs) != 1 or len(ts) != 1 or len(hs[0].operands) != 2:
+            why(mc, f"block {b}: {len(hs)} control_merge / {len(ts)} control cond_br"); continue
+        H, T = hs[0], ts[0]
+        back = [r for r in T.results if r in H.operands]
+        if len(back) != 1:
+            why(mc, f"block {b} is not a single-block loop (its control steer does not feed its own merge)"); continue
+        back = back[0]
+        x = T.results[1] if back == T.results[0] else T.results[0]
+        ctrl_end = mc.operands[-1]
+        M = None
+        if x != ctrl_end:
+            ms = [n for n in nodes if n.op == "control_merge" and x in n.operands and n.results[0] == ctrl_end]
+            if len(ms) != 1 or len(ms[0].operands) != 2:
+                why(mc, "the loop's exit token is not the controller's ctrlEnd nor one input of the merge that makes it"); continue
+            M = ms[0]
+        name = re.sub(r"[^A-Za-z0-9_]", "_", str(mc.attrs.get("handshake.name") or f"mc{mi}"))
+        bbB = bbattr(T)
+        # the token's start: a copy of the loop's entry control (H's operand that is not the back edge)
+        entry = [v for v in H.operands if v != back][0]
+        pos_back = H.operands.index(back)          # before the taps below rewrite H's operands
+        c_in = tap(entry, "<>", bbattr(H), f"slt_entry_{name}")
+        idx = tap(H.results[1], "<i1>", bbB, f"slt_idx_{name}")
+        cond = tap(T.operands[0], "<i1>", bbB, f"slt_cond_{name}")
+        c_back = fresh(f"slt_back_{name}")        # the steer's back-edge result, named before the mux reads it
+        ins = [c_back if k == pos_back else c_in for k in range(2)]
+        c_cur = mux(idx, ins, bbB, f"slt_mux_{name}")
+        c_next = join([c_cur] + [done_of[s] for s in sorted(stores)], bbB, f"slt_join_{name}")
+        st_t, st_f = steer(cond, c_next, bbB, f"slt_steer_{name}")
+        c_exit = st_f if back == T.results[0] else st_t
+        loop_res = st_t if back == T.results[0] else st_f
+        # rename the steer's back-edge output to the name the mux already reads
+        new_nodes[-1].results[new_nodes[-1].results.index(loop_res)] = c_back
+        if M is None:
+            end_tok = join([ctrl_end, c_exit], bbB, f"slt_end_{name}")
+        else:
+            bbM = bbattr(M)
+            zins = []
+            for v in list(M.operands):
+                zins.append(c_exit if v == x else tap(v, "<>", bbM, f"slt_zero_{name}"))
+            idxM = tap(M.results[1], "<i1>", bbM, f"slt_idxm_{name}")
+            c_fin = mux(idxM, zins, bbM, f"slt_muxm_{name}")
+            end_tok = join([ctrl_end, c_fin], bbM, f"slt_end_{name}")
+        _replace_operand(mc, ctrl_end, end_tok)
+        by_bb[b] = [(m, s) for m, s in by_bb[b] if m != mi]
+        if not by_bb[b]:
+            del by_bb[b]
+        plan.append((b, c_next, "looptoken", [nodes[s].attrs.get("handshake.name") for s in stores]))
+        print(f"emit: BDC_STORE_LOOPTOKEN: {func.name}: {name}: stores {[nodes[s].attrs.get('handshake.name') for s in stores]} "
+              f"of block {b} complete into a loop-carried token (exit via {'ctrlEnd' if M is None else M.attrs.get('handshake.name')})",
+              file=sys.stderr)
 
 
 # ---------------------------------------------------------------------------
