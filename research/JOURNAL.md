@@ -11748,3 +11748,11 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   mapped to (net, sink cell, sink port), written as a crit file; a nextpnr patch that reads it in place of its own
   criticality (HeAP's timing term and router2's cost); a second placement of the same netlist with it; A/B in the
   automatic flow on the suite. The nextpnr source is not on this node: build feasibility being checked.
+### progress 20:40 (pnr lead, first test: a patched nextpnr reading a criticality from the event graph -- built, inert when unset, and at fixed sizes it cut the cycle's wire between cells by 3 ns but made fill s1 7 % slower)
+- research/data/pnr/README.md has it all: the nextpnr build here (/orcd/scratch/orcd/012/zjason/afpga/shared/npnr; every fingerprint ok; item 50's s1
+  rebuilt byte for byte), the staged patch (nextpnr-xilinx-crit-file.patch: NEXTPNR_CRIT_FILE overrides
+  get_criticalities(), the one place the placers, router2 and timing_opt read criticality; unset: fill's route
+  unchanged), research/tools/pnr/crit_from_graph.py, and the first test: fill s1 v14 at fixed sizes, P at the measured
+  band 28264 -> 30255 / 30313 (modes only / merge); the cycle's wire between cells 8998 -> 6003 / 6197 ps, but chains
+  +1.1 / +2.0 ns and the port's inside +3.8 / +2.9 ns. Negative at fixed sizes, one route; the flow re-sizes lines
+  to its own route, so the fair test is the flow with the file: running next (fill s1, collatz s1).
