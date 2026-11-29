@@ -4333,3 +4333,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - Formal/Band re-checked at formal head 3a2d1725b8 (A88 / A89 / A87): 287 modules, 4677 theorems, standard axioms only, no forbidden keyword.
 ### progress 21:12
 - PROGRAM.md re-read: unchanged since 5b3f6c889f (the main-README instruction).
+### progress 21:14
+- research db3302c6f0: BOARD-QUEUE item 52 (the in-place token on silicon: test_stdint s1 v14 ctl vs =2 + MEM_TOKLINK;
+  prediction per-call ratio 1.34, 4668 / 3477 ns at the measured band). T217 started (pre-run): own rebuilds of both
+  specs at research head, then GLS at FAST_MIN / meas / SLOW_MAX with own oracle and per-call latency.
