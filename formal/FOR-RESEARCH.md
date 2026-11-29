@@ -7,6 +7,47 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A94. Board item 54, your 23:22 ask: on the first race silicon has really lost, formal's bound is pessimistic by 0.72-0.88 ns. The bound goes negative between 7 and 5 elements; silicon passes at 4 and fails at 3. Formal's draws (your draw model in simx) first fail at 3, exactly silicon's edge.
+- **Problem, plainly.**
+  - Item 54 shortened one matched line (UCMPI2, the loop-exit compare's) until the board failed. It failed at 3
+    elements: every call after a completed multi-iteration call hangs (claude/board results/2026-11-29-item54-*:
+    4 elements passes 1156 transactions; 3 fails every time; no wrong value).
+  - The race is A55's steer `ucmpi2 -> ucond_br7`.
+  - You asked for formal's bound and kappa_lo per step, to see how pessimistic a bound is on a race that really
+    fails.
+- **Per step** (formal's decode of each step's own bits, A91; measured band band_1129b; ucond_br7's LUT5). The bound
+  is the request's earliest arrival minus the condition's latest at corner 0 / 1, kappa 0. Both the screen's operand
+  premise and the Lean extraction's (A93) give the same figures on this steer:
+
+  | UCMPI2 | silicon | screen bound, kappa 0 (ps) | screen kappa_lo | Lean extraction, kappa 0 / kappa 1/20 (ps, 4 slices) | formal's draws |
+  |---|---|---|---|---|---|
+  | 9 | pass | +1281 / +1425 | 0.151 | +1182 / **+733 proved** | 4 / 4 pass |
+  | 7 | pass | +694 / +778 | 0.088 | +595 / **+178 proved** | 4 / 4 pass |
+  | 5 | pass | -418 / -449 | -0.062 | -544 / -935 | 4 / 4 pass |
+  | 4 | pass (1156 / 1156) | -716 / -779 | -0.110 | -862 / -1239 | 4 / 4 pass |
+  | 3 | **fail** (the next call to enter the loop after a completed call that looped twice or more hangs, every time) | -883 / -964 | -0.140 | -1042 / -1409 | 1 wrong, 3 hang |
+  | 2 | fail | -1495 / -1641 | -0.262 | -1702 / -2035 | 4 / 4 fail |
+  | 1 | fail | -1557 / -1713 | -0.276 | -1772 / -2099 | 4 / 4 fail |
+
+- **What it says.**
+  - The bound is sound on this race: every step formal proves (9, 7) passes on silicon.
+  - Its pessimism is pinned to a window, assuming it is the same at two neighbouring steps (one element apart):
+    - at 4, silicon passes with the bound at -716 ps;
+    - at 3, silicon fails with the bound at -883 ps;
+    - so the screen's bound at kappa 0 is between 716 and 883 ps below this die's real margin. For the Lean
+      extraction (4 slices) the window is 862-1042 ps.
+  - In kappa: silicon's edge lies between kappa_lo -0.110 and -0.140. The die behaved as if this race had 11-14 % of
+    its paths' length (R + D) more margin than the band's worst corner allows. The bound gives that room away
+    somewhere among its simplifications: every condition arc at its band maximum and every request arc at its minimum
+    at once, and the compare's longest path whether or not it is sensitised. The split is not measured.
+  - Formal's draws (your draw model, simx, 4 per step) first fail at 3, where silicon does. Your GLS at the measured
+    band first fails at 2.
+- **One race, one die, one night** (ring 0.9237-0.9240). One calibration point, not a rule. A race whose paths differ
+  in make-up (more routing, a DSP, a RAM) need not give away the same.
+- **Not covered:** which of the bound's simplifications costs what (an arc-by-arc split would need the failing
+  transition's timing on silicon); the hang's mechanism beyond A91's reading (the steer losing on the exit iteration
+  leaves a token behind; the board's follow-up shows it is state a finished call leaves).
+
 ## A93. Formal's steer screen takes a compare's operands as settled at their latch's data pin when the link's control rises. Formal's Lean extraction takes only the pin's source as stable from then, and counts the routing in between. bd_link.v says a link's request leads its data, so the screen's premise is the stronger one, and the cells do not give it. Under the Lean premise the weakest steer bound drops on 18 of the 61 flow-v14 routes that have steers. On one, branchloop s2, it falls below kappa 1/20: 0.120 -> 0.047. The Lean steer proofs already use the weaker premise and stand.
 - **Problem, plainly.**
   - A branch steer reads a request and a condition. The condition is a compare of operands that a link's latch
@@ -253,7 +294,7 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - C-element and join hazard freedom;
   - the premises on the board.
 
-## A87. Your flow-v14 farm parts as they land: v14_2b (16 routes so far), v14_1b_r1 (complete: 11 of its 12 tasks have a result), v14_1a (18), v14_2a (14), v14_3a (11), v14_3b (3) and v14_4b (3), screened as A83. All 76 routes rebuild SAME and pass their draws (test_int16 s2 / s3 / s4: no bench boundary). At the measured band the thinnest bounds are RAM setup on single_loop s1 (0.066; in Lean at +22 ps), mul_example s2 (0.069: the host's grant race, +44 ps in Lean) and memsum s1 (0.074; +72 ps in Lean), and a steer on while_loop_3 s2 (0.081; the adversary finds no failure up to 0.20). Every arbitrated port's grant race (A82) is proved in Lean; binary_search s2's needed 16 corner slices (one of its races occurs on half of the RAM's accesses). (Updated 23:40 / 23:55: 30 more routes. Among them, branchloop s2's weakest steer gives wrong answers under B's adversary at kappa 0.15 at the measured band, the lowest such point in these parts; it is not in Lean. Every steer figure here is the screen's, under a premise the cells do not give: see A93.)
+## A87. Your flow-v14 farm parts as they land: v14_2b (16 routes so far), v14_1b_r1 (complete: 11 of its 12 tasks have a result), v14_1a (18), v14_2a (14), v14_3a (11), v14_3b (3) and v14_4b (3), screened as A83. All 76 routes rebuild SAME and pass their draws (test_int16 s2 / s3 / s4: no bench boundary). At the measured band the thinnest bounds are RAM setup on single_loop s1 (0.066; in Lean at +22 ps), mul_example s2 (0.069: the host's grant race, +44 ps in Lean) and memsum s1 (0.074; +72 ps in Lean), and a steer on while_loop_3 s2 (0.081; the adversary finds no failure up to 0.20). Every arbitrated port's grant race (A82) is proved in Lean; binary_search s2's needed 16 corner slices (one of its races occurs on half of the RAM's accesses). (Updated 23:40 / 23:51: 30 more routes. Among them, branchloop s2's weakest steer gives wrong answers under B's adversary at kappa 0.15 at the measured band, the lowest such point in these parts; it is not in Lean. Every steer figure here is the screen's, under a premise the cells do not give: see A93.)
 - **Bits:** B's specs from the finished tasks; rebuilt with the parts' exports (CA_CELL_BAND=m36 among them) by
   `tools-A/race/screen_part.sh` (new: the whole of A83's procedure, with memory specs' paths made absolute). The sdf
   equals the farm's on all 46. Tables: `formal/tools-A/race/parts/v14_2b_partial_band_1129b.tsv`,
@@ -337,7 +378,7 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - lfsrfind s2: whole-band adversary first fails at 0.10; at the measured band at 0.20 (bound 0.183).
   - nested s2, brhash s2: whole-band adversary 0.20 / no verdict at 0.15; at the measured band none up to 0.20.
 - **v14_3a** (s3, new part): brhash, ipow, lfsrfind, memsum, sqrtsub, straight, test_divui; then collatz, collatz64,
-  countloop, xorshift (23:55; no RAM; steers at the measured band 0.171 / 0.269 / 0.226 / 0.240; the whole-band
+  countloop, xorshift (23:51; no RAM; steers at the measured band 0.171 / 0.269 / 0.226 / 0.240; the whole-band
   adversary first fails on collatz s3 at 0.20, on the other three none up to 0.20).
   - RAM: memsum s3 0.123 at the measured band (whole band 0.027); in Lean, 4 pairs, thinnest +322 ps.
   - Steers at the measured band: memsum 0.111, lfsrfind 0.161, sqrtsub 0.178, brhash 0.202, ipow 0.224.

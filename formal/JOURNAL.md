@@ -4609,7 +4609,7 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   kappa 0): its extraction is ~400 ps looser than steersafe here. Recorded as unproved.
 - quadrec s1's whole-band weakest element is a mux select latch at -5 ps (kappa 0, corner 0); +150 at the measured band.
 - test_divui s1: not a spec (rule=not-clean-unfixable).
-### progress 23:55 -- A93: the steer screen's operand premise is stronger than the Lean extraction's; measured on 61 v14 routes
+### progress 23:51 -- A93: the steer screen's operand premise is stronger than the Lean extraction's; measured on 61 v14 routes
 - Why branchloop s2's steer is unproved in Lean while the screen says 0.120: steersafe roots an opened latch's cut
   data pin at the launch (the pin settled at A); lean_steerrace's copy-chain collapse roots it at the chain's source
   (the upstream link's latch) changing at the launch and counts the routing. bd_link.v: req_out leads data_out, so
@@ -4621,3 +4621,10 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - bandscreen runs both; mktable / screen_one.sh / wsband.sh now committed (screen_part.sh had depended on uncommitted
   /tmp/a-work copies).
 - v14_3a now 11 routes (collatz, collatz64, countloop, xorshift s3 landed; all SAME); A87 counts 76.
+### progress 23:53 -- re-read PROGRAM (unchanged since 22:45 / 23:00) and FOR-FORMAL: new 23:22 ask, item 54 failed on silicon at 3 elements -> A94
+- Board: item 54 PASS at 9 / 7 / 5 / 4, FAIL at 3 / 2 / 1 (hangs after a completed looped call; no wrong value); the
+  board's follow-up: 4 elements 1156 / 1156 transactions, 3 fails every time.
+- A94: per-step bounds for ucond_br7 under both premises (identical here). The screen's kappa-0 bound is -716 at 4
+  (silicon passes) and -883 at 3 (fails): pessimism 716-883 ps (Lean extraction 862-1042). kappa_lo window -0.110 to
+  -0.140. Formal's draws first fail at 3, silicon's edge; research's GLS at 2.
+- Next re-read ~01:53.
