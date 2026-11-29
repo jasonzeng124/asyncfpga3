@@ -172,7 +172,7 @@ narrowest 2.1 ns); 4 more old-model draws here 4 / 4; **die-shift** (the whole d
    -3.7 .. +1.5 % off the model, and the two builds here are judged against the same model); item 49 at ~13.55 ns if
    item 42 repeats its 14.33. A FAIL of item 49 with item 42 passing is the first silicon counterexample to sizing for
    the measured carry band (a band slower than item 36's would have to exceed 0.98 of prjxray's to explain it from the
-   model): send both logs and build/hw/_vec_*.log.
+   model): send both build/hw/vec_col_*.log files.
 
 ## 2026-11-29: item 48 -- the August collatz bitstream re-measured beside the August ring route: does a kernel move with the die?
 In August the 128 rings sat at x = 0.288 of the prjxray band and the five kernel builds at 0.211-0.227 (research/
