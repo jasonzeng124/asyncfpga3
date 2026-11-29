@@ -4413,3 +4413,7 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   - if_loop_1 s1's adversary fails at kappa 0.15 over the whole band and at 0.20 at the measured band (weakest
     steer ucond_br4, bound 0.160 there): consistent with the bound, as A68's four 0.20 failures were.
 - A82's table: 83 ports, 415 races, all positive. FOR-RESEARCH entry when more of these parts land.
+### progress 19:03 -- A87: the v14 parts as they land (v14_2b 5/31, v14_1b_r1 4/12): 9 SAME; iir s1 added
+- iir s1 (v14): SAME, draws pass. Measured band: steer 0.198; RAM 0.095 (X1Y17, a host claim, no arbiter).
+  Arbitrated ports +1200 to +2062 ps.
+- A82's table: 85 ports, 425 races, all positive.

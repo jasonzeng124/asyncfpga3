@@ -7,6 +7,24 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A87. Your flow-v14 farm parts as they land: v14_2b (5 of 31 tasks so far) and v14_1b_r1 (4 of 12), screened as A83. All 9 routes rebuild SAME and pass their draws (test_int16 s2: no bench boundary). At the measured band the thinnest bounds are RAM setup on iir s1 (0.095) and vector_rescale s1 (0.136), and steers on if_loop_1 s1 (0.160) and stencil_2d s1 (0.180). Every arbitrated port's grant race (A82) is positive, thinnest +117 ps (vector_rescale s1, b0).
+- **Bits:** B's specs from the finished tasks; rebuilt with the parts' exports (CA_CELL_BAND=m36 among them) by
+  `tools-A/race/screen_part.sh` (new: the whole of A83's procedure, with memory specs' paths made absolute). The sdf
+  equals the farm's on all 9. Tables: `formal/tools-A/race/parts/v14_2b_partial_band_1129b.tsv`,
+  `v14_1b_r1_partial_band_1129b.tsv`.
+- **v14_2b** (s2): test_bitint, test_bool_array, test_int16, test_loop_free, unused_arg.
+  - Measured band: steers 0.296 or more, RAM 0.261 or more.
+  - test_bool_array s2's arbitrated port: +1274 to +1788 ps.
+  - test_bool_array, test_int16 and unused_arg have v13_2b's sdf exactly: m36 changes nothing on them.
+- **v14_1b_r1** (s1, the resumed tasks of A68's part): if_loop_1, stencil_2d, vector_rescale, iir.
+  - Measured band: steers if_loop_1 0.160, stencil_2d 0.180, iir 0.198; RAM iir 0.095 (X1Y17, the host's claim),
+    vector_rescale 0.136.
+  - Arbitrated ports: vector_rescale s1 +117 to +1205 ps; iir s1 +1200 to +2062.
+  - The adversary on if_loop_1 s1 (whole-band weakest steer 0.055) first fails at kappa 0.15 over the whole band, and
+    at 0.20 at the measured band (weakest ucond_br4, bound 0.160 there). That is as A68's four routes at 0.20.
+- **Not covered:** the parts' unfinished tasks (this entry grows as they land); captures and holds (not board items);
+  Lean for these routes.
+
 ## A86. Your RAM-band rule (CA_RAM_BAND=m50 with BD_RAM_TCO_SDF, research/data/ramband/): its guard argument quotes A79's "a T_CO priced at y_r is proved safe while the reads' true y <= y_r + 0.28". That sentence overstated what is proved, and it is corrected in place. Nothing formal has proved covers a route whose clock-to-out lines rule C sizes at y = 0.40. The same theorems on the first such route would.
 - **Problem, plainly.** The rule shortens every memory port's clock-to-out line (`uco`): T_CO is priced at y = 0.40,
   1277-1491 ps at the rule corners, instead of SLOW_MAX's 2454 ps. Item 50 measured the write path at y = 0.30 +- 0.01.
