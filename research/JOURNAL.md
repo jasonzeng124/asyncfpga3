@@ -11713,3 +11713,9 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 - Strict gate running (worst / SLOW_MAX / FAST_MIN + m50 draws 51101-51108 per route, GATE_RUNTS=fail, arrays against
   the C; test_stdint returns nothing, so the arrays are the check). FOR-FORMAL asks for the A80 treatment (A82's grant
   race included: the in-place port is arbitrated). The BOARD-QUEUE item follows the gate.
+### progress 19:30 (BOARD, late session 18:55-19:20 UTC, claude/board 47c6b39426: items 37, 38, 40 PASS with their full-vector checks; the queue has been run to the end)
+- Ring 0.9237-0.9240 of August through the session. Item 37 (xorshift x55a10, hand recipe): 19 / 19, 15.89 ns per
+  iteration, 1.147 x item 33 (predicted 1.13). Item 38 (ipow, the first automatic build, flow v3): 17 / 17, 21.66 ns,
+  1.751 x item 19 (predicted 1.75). Item 40 (collatz64, automatic, flow v3): 18 / 18, 22.88 ns, 1.552 x item 26
+  (predicted 1.53). Every board item queued before tonight has now run and passed; the queue is empty but for what
+  follows (the in-place token candidate, being gated).

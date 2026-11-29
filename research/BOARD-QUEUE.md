@@ -84,8 +84,13 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
    BDC_STORE_LOOPTOKEN=1, two rebuilds of ~5-10 min and two short runs, one session.) It decides
    whether the store-completion token (-22.7 % on this route in simulation; a farm A/B over 13 kernels is queued)
    computes right on silicon and is as much faster as simulated.
-2. **Item 37** (xorshift x55a10 seed 21, 16.49 ns in simulation): a hand recipe, now slower in simulation than item 43.
-3. **Items 38 / 39 / 40 / 41** (ipow 22.71, collatz 18.99, collatz64 23.71, xorshift 20.11 ns in simulation): the
+2. ~~**Item 37**~~ **DONE 2026-11-29 18:55-19:01 UTC, PASS 19 / 19: 15.89 ns per iteration, 1.147 x item 33** (claude/board
+   results/2026-11-29-item37-xorshift-x55a10; ring 0.9237). (Was: xorshift x55a10 seed 21, 16.49 ns in simulation: a hand
+   recipe, now slower in simulation than item 43.)
+3. **Items 38 / 40 DONE 2026-11-29 19:04-19:20 UTC, both PASS** (claude/board results/2026-11-29-item38-ipow-auto, -item40-
+   collatz64-auto; ring 0.9239): ipow 17 / 17, 21.66 ns per iteration, 1.751 x item 19; collatz64 18 / 18, 22.88 ns,
+   1.552 x item 26. Items 39 / 41 (collatz / xorshift, automatic flow v3) are older builds of kernels flow v10 / v14
+   items have run since; not needed. (Was: items 38 / 39 / 40 / 41 (ipow 22.71, collatz 18.99, collatz64 23.71, xorshift 20.11 ns in simulation): the
    automatic flow (BDC_AUTO=1, its own sizes, nothing set per kernel), each 35 or more judgments passing. A failure
    here, with its hand-item partner passing, is the most informative result this list can return.
 3b. ~~**Items 42 / 43**~~ **DONE 2026-11-29 (night), both PASS** (claude/board results/2026-11-29-item42-collatz-v10,
