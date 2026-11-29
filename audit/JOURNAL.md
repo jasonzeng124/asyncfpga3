@@ -4210,3 +4210,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 ### progress 17:32
 - Formal/Band re-checked at formal head 01e8df98ab (A77 / A79 in Lean): 197 modules build, 3299 theorems, standard
   axioms only (1305 full, 15 propext + Quot.sound, 1979 propext), no forbidden keyword. Row annotated.
+### progress 17:49
+- T210 done (pre-run, store-token board candidate): rebuilds = spec; all 6 GLS runs right (own C oracle 5 / 5 with the
+  array), 0 hangs / violations; ns per iteration ctl 20.02 / 28.12 / 55.13, slt 15.56 / 22.21 / 44.28 (FAST_MIN / meas /
+  SLOW_MAX), ratio at meas 1.266 vs research's 1.280 (5-call slope at 12 ns resolution). Row added (CONFIRMED).
