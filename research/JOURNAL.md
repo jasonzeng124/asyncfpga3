@@ -10559,7 +10559,7 @@ binary of the first start, of flow v10's suite and of Dynamatic's 248 routes.   
   measured band): ~0.7 ns of 14.1, ~5 %. Both stay out of every flow until their evidence is in (item 48 for the
   chains; draws with m36 for the carry band) and until v12 / v13's parts and resumes are done.
 
-## Session 2026-11-29 06:24 UTC -- cluster-research-30912575-1, third start (job requeued again: now ends 2026-12-01 06:23 UTC; fresh /tmp) -- (in progress)
+## Session 2026-11-29 06:24 UTC -- cluster-research-30912575-1, third start (job requeued again: now ends 2026-12-01 06:23 UTC; fresh /tmp) -- the Dynamatic ratio restated at one corner (1.08 / 1.23 / 1.38); flow v14 (the board's carry band in the sizing rule) on the farm, collatz s1 -17 % against v13; BOARD-QUEUE item 49
 Lock: this wrapper's own id (06:12:30Z, the second start's last commit); taken 06:24 UTC.
 cluster: fresh /tmp again (requeue under the same id): the second start's corner runs (/tmp/bot/cr), the die-shift
 check and the Dynamatic re-timing are lost and get relaunched; compile-slot file (4) and commit helper recreated.
@@ -10985,3 +10985,31 @@ twoloops the largest gains, memory kernels unchanged, no kernel losing PASS.
 - Local preview (12:27): collatz s1 under v15 (local_part.sh on the staged 1a). **PREDICTION:** rule-CLEAN, PASS 4 / 4
   under m36s draws, P 5-10 % below v14's 13.81 ns on the same seed (static estimate of rel on v10's route: -7.1 %; with
   m36 together -15.9 % against m36 alone -12.3 %), i.e. 12.4-13.1 ns.
+### progress 12:28 (SESSION SUMMARY so far, in PROGRAM's format; updated at the end)
+Toolchain: patches.sha 0d42657914fc25d3, nextpnr 6e5d224472232d5d (toolchain.sh all ok at 06:2x); the farm the same.
+Seeds: restatement -- every judged clean route of flow v10 (seeds 1-4, 122 routes) and Dynamatic's 4 recorded seeds per
+kernel (248 routes); previews seed 1; die-shift and strict gates on the named board routes.
+Did: (1) **the owner's first job, the Dynamatic ratio with both sides at one corner** (research/data/corner/README.md;
+farm corner_v10a / b / c + local; persist.sh / resume_local.sh keep local runs across the hourly requeues); (2) board item
+36's carry band into the flow: DRAW_MODEL=m36 (suite_one.sh, memo-safe) and CA_CELL_BAND=m36 in the sizing rule; flow v13
+amended before it ran (m36 draws, SUITE_CORNERS: P at SLOW_MAX and the measured band on every result line); flow v14 =
+v13 + CA_CELL_BAND=m36 filed (v13's seeds 3-4 withdrawn as v14's same-seed control is seeds 1-2); (3) BOARD-QUEUE item
+49 (v14's collatz beside item 42; strict gate 39 / 39, die-shift 4 / 4, formal A57-A59, auditor T199); (4) die-shift
+PASS on items 42, 43 and item 44's three thinnest routes (x 0.15 / 0.40); (5) AUTO_PNR_RETRY (nextpnr's placement
+validity defect, video_filter under BDC_MEM_FASTFALL=2); (6) flow v15 staged for after item 48 (chains at the rest's band:
+CA_CHAIN_BAND_REL + DRAW_MODEL=m36s); (7) SIM-VS-BOARD for the 2026-11-29 night; board items 44-47 read.
+Measured:
+| what | value | n / note |
+|---|---|---|
+| ours / Dynamatic, both at our flow column | 1.079 (digitsum once 1.111) | 38 kernels; = auditor T187 1.080 |
+| ours / Dynamatic, both at the measured band | 1.228 (1.264) | 38 |
+| ours / Dynamatic, both at prjxray SLOW_MAX | 1.381 (1.422) | 38 |
+| as published (two corners), reproduced | 0.923 (0.951) | 38 |
+| collatz s1: v14 / v13 P (same seed) | 13.81 / 16.70 ns (-17.3 %) | one pair; route scatter +-10 % |
+| v14 first farm results | every kernel PASS but video_filter (build defect, fixed) | 12 of 31 (v14_1b) |
+| v14 previews collatz64 s1 | 21.38 ns, PASS 4 / 4 (v10 21.53) | one route |
+| board / measured-band model | -5.0 .. +1.5 % | 7 routes (auditor T198) |
+Does NOT show: v14 at scale (running); anything about a slower or warmer die than 2026-11-29's on silicon; the chains'
+band (item 48 pending); placement (a 14-23 % bound, not a lever yet).
+Next: v14 / v13 pairs as the farm returns them (prediction: P geomean 0.93-0.98); item 48 -> file or withdraw v15;
+item 49 on the board; the guard question (item 44's thin routes passed); the fold64 / twoloops / v15 collatz previews.
