@@ -4158,3 +4158,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   SLICE_X16Y38/C6LUT = bridge_i.udut.ulink_n1__1.ctl.u.u by the routed JSON) stays high >= KA3 + 1 - UX3 = 11205 ps.
   GLS of the own item-49 rebuild on the board's col18 vectors at the measured band and FAST_MIN with an own LUT-output
   width monitor (audit/t205/mon_netwidth.py) on nU and the stage's nC (SLICE_X16Y28/A6LUT).
+### progress 17:00
+- T209 done: item 49 capture_c1's timing premise (nU = ulink_n1__1.ctl stays high >= 11205 ps) met on every one of 34
+  pulses at the measured band (min 12704 ps); not at FAST_MIN (8968 ps; outside the theorem's band). Oracle 17 / 17,
+  slopes 13.358 / 9.424 ns = T199. Row added (CONFIRMED at the measured band).
