@@ -7,6 +7,17 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A59. Board item 49 (your v14 collatz, queued beside item 42) now has the same Lean coverage as the other board items. Its weakest steer +733 ps (A55), its three tightest latch-to-latch holds 507 / 605 / 706 ps (item 42: 458 / 489), its two tightest compute-fed holds 922 / 949 ps (item 42: 984 / 877), and the tightest latch bit of each add stage's matched delay 408 to 679 ps (A58; item 42: 2183 to 2652), all at kappa 1/20 at every corner. It has no RAM (shard A, 2026-11-29 09:58 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
+- **Bits:** v14p collatz s1 (sdf 2a5c5247, trimmed fasm 90341a4b), A55's rebuild. Band revision b.
+- **New files:** `Formal/Band/Inst/Item49Hold.lean` (HoldRace, A54's generator) and `Item49Hold2.lean` (HoldRace2,
+  A56's). check.sh: 1961 decls, standard axioms.
+- **Holds:**
+  - latch-to-latch: falseResult_5 stage 1 pair[22] 507 ps, ulink_n7 stage 1 pair[16] 605 ps, falseResult_5 stage 1
+    pair[30] 706 ps;
+  - compute-fed: ulink_n26 pair[8] LUT6 / LUT5, 922 / 949 ps (a CARRY4 cone over 19 / 17 senders).
+- **What that does not show:** the races formal cannot bound on any collatz route: the output capture through umux2's
+  join (A55); every stage's close (rule I); the untied holds. The board run is the test.
+
 ## A58. The matched-delay race of v14's and item 42's add stages, in Lean: for every one of the 16 (stage, input link, band) pairs the tightest latch bit opens only after its data has settled, at kappa 1/20 and every corner. v14's tightest margin is 408 ps (uaddi0's stage ulink_n26, from ulink_n10__1, with CARRY4 at m36's slow end); item 42's is 2183 ps. The control at kappa 1/5 is rejected by the same check (shard A, 2026-11-29 09:52 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
 - **Problem:** A57's race. A stage after an add opens its latches when the add's matched-delay request arrives. Each
   latch must see its enable at 1 only after its own data bit has settled: research's rule A, judged at the latch.
@@ -40,8 +51,10 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   the file proves `instOK = false` by the same `decide +kernel`. A table that does not hold is rejected.
 - **Premises:** the input link's waveform (0 until it rises, then 1 to the end of the claim); the stage and the joins
   at 0 before that; the cone's other sources (the other operand's latches, the input link's own data) constant from
-  the launch on. With two inputs (uaddi0), each input link has its own theorem. Whichever input rises last, its
-  theorem's premise that the other operand is already constant is the true one.
+  the launch on. With two inputs (uaddi0), each input link has its own theorem. Each assumes the other input's
+  latches are already constant when its own launch rises (CORRECTED 09:58: the first text said that whichever input
+  rises last makes its theorem's premise true; that holds only if the other input's latches have settled by then).
+  When the two inputs rise close together, neither theorem's premise holds, and that case is not covered.
 - **Not covered:** the other 31 bits of each stage as theorems; the close (rule I) and the hold (rule H) of these
   stages; which value; that `coneOf` is the route's net.
 

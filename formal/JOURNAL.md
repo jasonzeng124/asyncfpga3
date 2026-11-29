@@ -4017,3 +4017,16 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 * check.sh on Formal/Band/Inst/Cap/*.lean: 17092 decls, standard axioms, OK (4 min 18 s).
 * Margins (kappa 1/20, tightest bit): v14 408-679 ps, item 42 2183-2652 ps. Control (v14 uaddi0 at kappa 1/5,
   -565 ps): instOK = false proved.
+### progress 09:58 -- A59 (board item 49 = the v14 collatz preview, queued by research about 09:30: its holds in Lean, 507 ps latch-fed and 922 ps compute-fed); A58 corrected (two-input premise); PROGRAM.md and FOR-FORMAL re-read
+* Re-read 09:57: PROGRAM.md unchanged since the 04:15 resume; research/FOR-FORMAL.md has no ask after 08:36 (v14,
+  answered by A55 / A57 / A58).
+* A58's sentence "whichever input rises last makes its premise true" corrected. It holds only if the other input's
+  latches have settled by then; near-simultaneous arrivals are covered by neither theorem.
+* The matched-delay screen (capsafe --joins --perbit) over all board routes' operator inputs is NOT published.
+  Some per-input bounds are negative on routes that pass on the board: item 38 uselect0 from ulink_n15 -4690 ps,
+  item 43 -0.159, item 47 v10 -0.031, item 37 -0.020. Traced item 38: that input releases only the last 8 of the
+  23 line elements (another input releases the first 15), and its own data path is 10.9 ns. Each such input must
+  not be the last to arrive; that is an arrival-order fact the per-input bound does not see. To do: classify every
+  negative row this way before reporting.
+* Farm batch nb2 (27 new v12 routes, 3 v14_1b routes) running; every-bit Lean for v14's uaddi0 stage (4 x 32
+  instances) under check.sh.
