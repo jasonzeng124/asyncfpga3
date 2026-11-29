@@ -4340,3 +4340,26 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   share_test_2 s2 0.069, steer while_loop_3 s2 0.100. The adversary finds no failure up to 0.20 (binary_search s2's
   whole-band NO-VERDICT does not reproduce at the measured band).
 - In flight: the v13_2a_k screen (nb7, 11+ of 20 rows).
+### progress 18:42 -- A82 corrected in place: no negative grant race; Lean 180 / 180; A84 (v13_2a_k) posted
+- A worst-mix simx run of the -150 ps race (mul_example s1 v14 X1Y21 b0; data side S, clock side F, corner 0, kappa
+  1/20) gave a DI setup margin of +897 ps beyond the widest check. A ~1 ns gap between a bound and its simulation
+  called for a look. Finer slicing recovers only ~70 ps. The rest was the b-case premise: the requestor was held up
+  only from q's turn, so its (slower) arc into the grant LUT counted as still settling at the turn.
+- q can turn to the requestor only through its own LUT, which reads the request. So the request was up at least that
+  arc's fastest delay before the turn, and four-phase keeps it up until the access completes. lean_ramarb.py now
+  starts the hold there (aoO = KA + 1 - min over slices of Lp(request -> q's LUT)). The theorem is unchanged.
+- With that premise, all 400 untrusted races are positive (thinnest +41 ps, v13 share_test_2 s2 X0Y23 b0). The three
+  former negatives are +248 / +41 / +254.
+- Lean regenerated and rechecked: 19 files, 46958 declarations, standard axioms:
+  - item 44: 110 / 110, thinnest +430 ps;
+  - v14: 60 / 60, thinnest +89 ps;
+  - mul_example s1 at y = 0.5: 10 / 10.
+- Controls on share_test_2 s1 I_7 (margin 379 ps): setup +429 ps and launch polarity flipped are both refuted by
+  decide; +300 ps still checks.
+- A second worst-mix simulation (share_test_2 s2 X0Y23 b0): DI +661 ps beyond the widest check (bound +41). No
+  RAMVIOL in either run. Record: tools-A/race/arb/sim_worstmix.txt.
+- A82 rewritten in place with a correction note. A46 / A50 / A68 / A83 notes and FEASIBILITY were updated to the
+  corrected numbers.
+- A84: v13_2a_k's 20 routes are SAME and pass their draws. At the measured band: RAM fill s2 0.080 / dot2 s2 0.089,
+  steer xorshift s2 0.129. The whole-band adversary failures on six routes (0.15-0.20) do not reproduce at the
+  measured band up to 0.20.

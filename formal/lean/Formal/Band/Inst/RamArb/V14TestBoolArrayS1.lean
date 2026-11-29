@@ -17,8 +17,8 @@ range cut into 4 slice(s).
 **Proved** (each `setup_*` from `RamArb.arb_setup` and its `hI_*` by `decide +kernel`; statements in the docstrings):
 - `setup_0`: RAMB18_X1Y15, requestor uload1.upr rises with q held at 0: 0 data pins, 2 constant pins, margin 2897 ps.
 - `setup_1`: RAMB18_X1Y15, requestor uload0.upr rises with q held at 1: 0 data pins, 2 constant pins, margin 2919 ps.
-- `setup_2`: RAMB18_X1Y15, q falls to 0 with uload1.upr up (held from the flip) and uload0.upr down (over the clock side's window): 0 data pins, 2 constant pins, margin 2795 ps.
-- `setup_3`: RAMB18_X1Y15, q rises to 1 with uload0.upr up (held from the flip) and uload1.upr down (over the clock side's window): 0 data pins, 2 constant pins, margin 2795 ps.
+- `setup_2`: RAMB18_X1Y15, q falls to 0 with uload1.upr up (held from before the turn, by causality through q's own LUT) and uload0.upr down (over the clock side's window): 0 data pins, 2 constant pins, margin 2795 ps.
+- `setup_3`: RAMB18_X1Y15, q rises to 1 with uload0.upr up (held from before the turn, by causality through q's own LUT) and uload1.upr down (over the clock side's window): 0 data pins, 2 constant pins, margin 2795 ps.
 - `setup_4`: RAMB18_X1Y15, the host's claim SLICE_X18Y34.DQ rises with R0 and the grants ['umem_controller1_uport.uarb.ugrant$LUT6', 'umem_controller1_uport.uarb.ugrant$LUT5'] held at 0: 11 data pins, 0 constant pins, margin 2728 ps.
 
 **Not proved here** (no table emitted):
@@ -1156,7 +1156,7 @@ def I_2 : Inst where
   zerosC := [59398]
   hones := [59472]
   aoZ := 0
-  aoO := 1279
+  aoO := 937
   KA := 1278
   nClk := 75
   aClkG := 6543
@@ -1239,17 +1239,17 @@ def I_2 : Inst where
         { gate := g63037, pcs := pc14, ps := [0, 1, 2, 3], ao := 1921, bo := 0, rk := 1 },
         { gate := g39222, pcs := pc15, ps := [0, 1, 2, 3, 4], ao := 2652, bo := 0, rk := 2 },
         { gate := g198, pcs := pc17, ps := [0], ao := 3332, bo := 0, rk := 3 }]]]
-  rootsK := [[{ node := 64213, ao := 1279, bo := 0 }, { node := 39939, ao := 0, bo := 0 }, { node := 59472, ao := 1279, bo := 0 }],
-    [{ node := 64213, ao := 1279, bo := 0 }, { node := 39939, ao := 0, bo := 0 }, { node := 59472, ao := 1279, bo := 0 }]]
+  rootsK := [[{ node := 64213, ao := 1279, bo := 0 }, { node := 39939, ao := 0, bo := 0 }, { node := 59472, ao := 937, bo := 0 }],
+    [{ node := 64213, ao := 1279, bo := 0 }, { node := 39939, ao := 0, bo := 0 }, { node := 59472, ao := 937, bo := 0 }]]
   onesK := [[40187, 40192, 40288, 59233, 59324, 59472, 59498, 67490, 67556, 67645], [40187, 40192, 40288, 59233, 59324, 59472, 59498, 67490, 67556, 67645]]
   cpin := [208, 211]
   cval := [false, false]
 
 theorem hI_2 : instOK I_2 = true := by decide +kernel
 
-/-- **RAMB18 RAMB18_X1Y15, q falls to 0 with uload1.upr up (held from the flip) and uload0.upr down (over the clock side's window): 0 data pins and 2 constant pins, margin 2795 ps** (kappa 1/20, 4 corner slice(s)).
+/-- **RAMB18 RAMB18_X1Y15, q falls to 0 with uload1.upr up (held from before the turn, by causality through q's own LUT) and uload0.upr down (over the clock side's window): 0 data pins and 2 constant pins, margin 2795 ps** (kappa 1/20, 4 corner slice(s)).
 Launch `umem_controller1_uport.uarb.ustate$LUT6` (node 64213) shows true on `[t0, t0 + 1278]` and false on `[t0 + 1279, t1]`; held at 0 on `[t0 + 0, t1]`: `SLICE_X18Y34.DQ` (39939); held at 0 on
-`[t0 + 0, t0 + 1257]`: `uload0.upr` (59398); held at 1 on `[t0 + 1279, t1]`: `uload1.upr` (59472). Then every RAM clock rise in `[t0 + 6543, t1]` (clock pin, node 75)
+`[t0 + 0, t0 + 1257]`: `uload0.upr` (59398); held at 1 on `[t0 + 937, t1]`: `uload1.upr` (59472). Then every RAM clock rise in `[t0 + 6543, t1]` (clock pin, node 75)
 finds each listed pin settled for its setup window.
 
 - 208 `BRAM_RAMB18_WEA0`: forced to 0 by the launch; setup 559 ps; margin 2795 ps.
@@ -1260,7 +1260,7 @@ theorem setup_2 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hm
     (hcl1 : ∀ t, t0 + 1278 + 1 ≤ t → t ≤ t1 → x 64213 t = false)
     (hzero : ∀ u ∈ ([39939] : List Nat), ∀ t, t0 + 0 ≤ t → t ≤ t1 → x u t = false)
     (hzeroC : ∀ u ∈ ([59398] : List Nat), ∀ t, t0 + 0 ≤ t → t ≤ t0 + 1257 → x u t = false)
-    (hone : ∀ u ∈ ([59472] : List Nat), ∀ t, t0 + 1279 ≤ t → t ≤ t1 → x u t = true)
+    (hone : ∀ u ∈ ([59472] : List Nat), ∀ t, t0 + 937 ≤ t → t ≤ t1 → x u t = true)
     (hdat : ∀ i, i < 0 → ∀ t, t0 + ([] : List Nat).getD i 0 ≤ t → t ≤ t1 → x (([] : List Nat).getD i 0) t = vs i)
     (te : Nat) (hte0 : t0 + 6543 ≤ te) (hte1 : te ≤ t1) (hclk : x 75 te = true) :
     (∀ i, i < 0 → ∀ t, te - ([] : List Nat).getD i 0 ≤ t → t ≤ te → x (([] : List Nat).getD i 0) t = vs i) ∧
@@ -1377,7 +1377,7 @@ def I_3 : Inst where
   zerosC := [59472]
   hones := [59398]
   aoZ := 0
-  aoO := 1257
+  aoO := 778
   KA := 1256
   nClk := 75
   aClkG := 6521
@@ -1460,17 +1460,17 @@ def I_3 : Inst where
         { gate := g63037, pcs := pc14, ps := [0, 1, 2, 4], ao := 1899, bo := 0, rk := 1 },
         { gate := g39222, pcs := pc15, ps := [0, 1, 2, 3, 4], ao := 2630, bo := 0, rk := 2 },
         { gate := g198, pcs := pc17, ps := [0], ao := 3310, bo := 0, rk := 3 }]]]
-  rootsK := [[{ node := 64213, ao := 1257, bo := 0 }, { node := 39939, ao := 0, bo := 0 }, { node := 59398, ao := 1257, bo := 0 }],
-    [{ node := 64213, ao := 1257, bo := 0 }, { node := 39939, ao := 0, bo := 0 }, { node := 59398, ao := 1257, bo := 0 }]]
+  rootsK := [[{ node := 64213, ao := 1257, bo := 0 }, { node := 39939, ao := 0, bo := 0 }, { node := 59398, ao := 778, bo := 0 }],
+    [{ node := 64213, ao := 1257, bo := 0 }, { node := 39939, ao := 0, bo := 0 }, { node := 59398, ao := 778, bo := 0 }]]
   onesK := [[40192, 40202, 40288, 59233, 59398, 59419, 59498, 64213, 67490, 67556, 67645], [40192, 40202, 40288, 59233, 59398, 59419, 59498, 64213, 67490, 67556, 67645]]
   cpin := [208, 211]
   cval := [false, false]
 
 theorem hI_3 : instOK I_3 = true := by decide +kernel
 
-/-- **RAMB18 RAMB18_X1Y15, q rises to 1 with uload0.upr up (held from the flip) and uload1.upr down (over the clock side's window): 0 data pins and 2 constant pins, margin 2795 ps** (kappa 1/20, 4 corner slice(s)).
+/-- **RAMB18 RAMB18_X1Y15, q rises to 1 with uload0.upr up (held from before the turn, by causality through q's own LUT) and uload1.upr down (over the clock side's window): 0 data pins and 2 constant pins, margin 2795 ps** (kappa 1/20, 4 corner slice(s)).
 Launch `umem_controller1_uport.uarb.ustate$LUT6` (node 64213) shows false on `[t0, t0 + 1256]` and true on `[t0 + 1257, t1]`; held at 0 on `[t0 + 0, t1]`: `SLICE_X18Y34.DQ` (39939); held at 0 on
-`[t0 + 0, t0 + 1385]`: `uload1.upr` (59472); held at 1 on `[t0 + 1257, t1]`: `uload0.upr` (59398). Then every RAM clock rise in `[t0 + 6521, t1]` (clock pin, node 75)
+`[t0 + 0, t0 + 1385]`: `uload1.upr` (59472); held at 1 on `[t0 + 778, t1]`: `uload0.upr` (59398). Then every RAM clock rise in `[t0 + 6521, t1]` (clock pin, node 75)
 finds each listed pin settled for its setup window.
 
 - 208 `BRAM_RAMB18_WEA0`: forced to 0 by the launch; setup 559 ps; margin 2795 ps.
@@ -1481,7 +1481,7 @@ theorem setup_3 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hm
     (hcl1 : ∀ t, t0 + 1256 + 1 ≤ t → t ≤ t1 → x 64213 t = true)
     (hzero : ∀ u ∈ ([39939] : List Nat), ∀ t, t0 + 0 ≤ t → t ≤ t1 → x u t = false)
     (hzeroC : ∀ u ∈ ([59472] : List Nat), ∀ t, t0 + 0 ≤ t → t ≤ t0 + 1385 → x u t = false)
-    (hone : ∀ u ∈ ([59398] : List Nat), ∀ t, t0 + 1257 ≤ t → t ≤ t1 → x u t = true)
+    (hone : ∀ u ∈ ([59398] : List Nat), ∀ t, t0 + 778 ≤ t → t ≤ t1 → x u t = true)
     (hdat : ∀ i, i < 0 → ∀ t, t0 + ([] : List Nat).getD i 0 ≤ t → t ≤ t1 → x (([] : List Nat).getD i 0) t = vs i)
     (te : Nat) (hte0 : t0 + 6521 ≤ te) (hte1 : te ≤ t1) (hclk : x 75 te = true) :
     (∀ i, i < 0 → ∀ t, te - ([] : List Nat).getD i 0 ≤ t → t ≤ te → x (([] : List Nat).getD i 0) t = vs i) ∧

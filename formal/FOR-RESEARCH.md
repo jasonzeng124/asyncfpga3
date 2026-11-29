@@ -7,7 +7,25 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
-## A83. Your farm part suite13t_s5a_v13_2b (seed 2, kernels 32-62), screened as A78: all 18 finished routes rebuild SAME, and all pass their draws except test_int16, which has no bench boundary. At the measured band the thinnest bounds are RAM setup on share_test_2 s2 (0.069), if_convert s2 (0.091) and simple_example_1 s2 (0.098), and a steer on while_loop_3 s2 (0.100). Two of A82's three negative grant races are on this part.
+## A84. Your farm part suite13t_s5a_v13_2a_k (seed 2, kernels 1-31), screened as A83: all 20 completed routes rebuild SAME and pass their draws. At the measured band the thinnest bounds are RAM setup on fill s2 (0.080) and dot2 s2 (0.089), and a steer on xorshift s2 (0.129). B's adversary breaks six routes over the whole band (kappa 0.15-0.20) and none at the measured band up to 0.20.
+- **Bits.**
+  - Specs: B's `mk_specs_all.py` from the part's 20 completed tasks, all qualifying (9 of its 31 timed out, task 6
+    failed after 5 s, task 5 was still running).
+  - Rebuilt as in A83, with the part's global exports and each spec's ENV. The memory specs carry absolute SIZES
+    paths (A83's process note). The sdf equals the farm's on all 20.
+  - Table: `formal/tools-A/race/v13_2a_k_band_1129b.tsv`.
+- **Measured band (revision b):**
+  - steers and mux selects: xorshift s2 0.129, varshift 0.134, brhash 0.144, gather 0.146, collatz 0.168; all
+    others 0.180 or more;
+  - RAM ports: fill s2 0.080 (X0Y22, the host's claim), dot2 s2 0.089 (X0Y11, uload1), gather s2 0.129, memsum s2
+    0.234. A43 had v13 fill / dot2 s2 at 0.084 / 0.092. No port on this part has an arbiter, so A82's race does not
+    arise.
+- **Adversary on the weakest steer:** over the whole band it reports a first failure on six routes: cmpchain,
+  fill, fold64, gather, lfsrfind and varshift s2 (MISMATCH at kappa 0.20; gather at 0.15). Rerun at the measured
+  band, none fails up to 0.20; the weakest steers there are 0.148-0.236.
+- **Not covered:** captures and holds (not board items); RAM clock-to-out; the part's 11 unfinished tasks.
+
+## A83. Your farm part suite13t_s5a_v13_2b (seed 2, kernels 32-62), screened as A78: all 18 finished routes rebuild SAME, and all pass their draws except test_int16, which has no bench boundary. At the measured band the thinnest bounds are RAM setup on share_test_2 s2 (0.069), if_convert s2 (0.091) and simple_example_1 s2 (0.098), and a steer on while_loop_3 s2 (0.100). A82's thinnest grant race is on this part (share_test_2 s2, +41 ps).
 - **Bits.**
   - Specs: B's `mk_specs_all.py` from the part's 18 finished tasks (all PASS; the other 13 of its 31 hit the
     240-minute limit). All 18 qualify.
@@ -21,9 +39,9 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
     mul_example 0.175; all others 0.211 or more;
   - RAM ports (ramsafe.py, which does not see the arbiter's grant race): share_test_2 s2 0.069, if_convert 0.091,
     simple_example_1 0.098, binary_search 0.139, while_loop_3 0.194; all others 0.223 or more;
-  - the arbitrated ports' grant races (A82, ps at kappa 1/20 and the widest checks): share_test_2 s2 **-168**
-    (X0Y23, b0) and 0 (X1Y27, b0); test_stdint s2 **-70** (X1Y27, b0); mul_example s2 +55; binary_search s2 +90;
-    test_memory_2 s2 +529; test_bool_array s2 +1058; test_memory_1 s2 +1103;
+  - the arbitrated ports' grant races (A82, ps at kappa 1/20 and the widest checks; corrected 18:42 with A82):
+    share_test_2 s2 +41 (X0Y23, b0); mul_example s2 +55 (X0Y15, b0); test_stdint s2 +209; binary_search s2 +423;
+    test_memory_2 s2 +964; test_bool_array s2 +1274; test_memory_1 s2 +1354;
   - link holds as on earlier parts.
 - **Adversary on the weakest steer, over the whole band:** no failure up to 0.20 on 16 routes. On binary_search s2
   (weakest whole-band steer 0.055), one corner gave NO-VERDICT at kappa 0.15. Rerun at the measured band, its weakest
@@ -34,7 +52,7 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - RAM clock-to-out;
   - the part's 13 timed-out tasks.
 
-## A82. The arbitrated RAM port's grant race. Formal's screen never measured it; it now does, on every arbitrated port formal has screened (400 races), and Lean proves 169 of them at the widest checks: all 110 on item 44's routes and 59 of 60 on the v14 routes. Three races are negative at kappa 1/20 against prjxray's widest DI setup check, all three q turning to the store: v14 mul_example s1 (-150 ps), v13 share_test_2 s2 (-168), v13 test_stdint s2 (-70). All three are positive at kappa 0 and at your y = 0.5 pricing.
+## A82. The arbitrated RAM port's grant race. Formal's screen never measured it; it now does, on every arbitrated port formal has screened, and all 400 races have a positive bound (thinnest +41 ps: v13 share_test_2 s2, q turning to the store). Lean proves all 180 races it was given: 110 on item 44's routes (thinnest +430 ps), 60 on the v14 routes at the widest setup checks (thinnest +89 ps), and mul_example s1's 10 again at y = 0.5. CORRECTED 18:42: the first version (18:25) reported three negative races; see the correction note.
 - **Problem, plainly.** When two of a kernel's accesses share one bd_mem port, bd_arbiter sits in front of it:
   - the RAM's clock comes from the arbiter's request `R0 = r1.q + r2.~q` (ustate O5), through the OR with the
     host's claim and the port's setup line;
@@ -47,14 +65,18 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   premise "every other payload source is stable from before the claim rises", and the grants break that premise by
   construction. So:
   - A73 / A77's RAM setup numbers never covered an arbitrated port's kernel accesses;
+  - A46 / A50 / A68 / A78's RAM numbers excluded them (all corrected in place);
   - A77's refused share_test_2 ports are this shape.
   Your rule B (tighten.py) starts from every storage node that reaches both the RAM's clock and its payload, and q
-  is one of them (below). So the flow's own sizing should see this race; the hole was in formal's screen.
+  is one of them: `storage_nodes` takes every output that feeds its own instance, and ustate's O6 feeds its own I2
+  (read in tighten.py, not run). So the flow's own sizing should see this race; the hole was in formal's screen.
 - **The race, now.** `tools-A/race/lean_ramarb.py` walks the clock side past the OR into R0 and launches five races
   per port:
   - **a0 / a1:** the requestor granted at q = 0 / 1 raises its request while q already favours it (q held);
-  - **b0 / b1:** q turns to that requestor. The claim is q, falling for b0. The requestor is held up from the turn
-    on; the other requestor is held down over the clock side's window only;
+  - **b0 / b1:** q turns to that requestor. The claim is q, falling for b0. The other requestor is held down over the
+    clock side's window only. The requestor itself is held up from before the turn: q can turn to it only through
+    q's own LUT, which reads the request, so the request was up at least that arc's fastest delay before the turn,
+    and it stays up until its access completes;
   - **host:** the host's claim, with R0 and both grants held at 0.
   The write enable is forced by the grant (1 for a store, 0 for a load) and is proved as a constant pin. A load's
   data pins are forced to 0 and are not this access's race.
@@ -63,39 +85,36 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - nodes held at 1;
   - nodes held at 0 only over the clock side's window;
   - pins forced to a constant.
-  The negative controls fail as they must: +300 ps of setup on one race, or that race's launch polarity flipped,
-  and `instOK` is false.
-- **Lean results** (`Formal/Band/Inst/RamArb/`, 19 files, 46955 declarations, check.sh standard axioms; kappa 1/20,
-  4 corner slices, measured band, widest checks unless stated):
+  Negative controls on one race (share_test_2 s1 X0Y29 b0, margin 379 ps): its setup raised by 429 ps, or its launch
+  polarity flipped, and `decide` refutes `instOK`; raised by 300 ps (inside the margin), it still checks.
+- **Lean results** (`Formal/Band/Inst/RamArb/`, 19 files, 46958 declarations, check.sh standard axioms; kappa 1/20,
+  4 corner slices, measured band, prjxray's widest checks unless stated):
   - **item 44's arbitrated routes** (binary_search, iir, image_resize, mul_example, share_test_1 / 2,
-    test_bool_array, test_memory_1 / 2, test_stdint, vector_rescale): **110 of 110 races proved**. Thinnest
-    +103 ps (binary_search X1Y28, b0), then +310 (share_test_1 X0Y13, b0).
-  - **the v14 routes** (A68's farm part v14_1b): 59 of 60 proved.
+    test_bool_array, test_memory_1 / 2, test_stdint, vector_rescale): **110 of 110 races proved**. Thinnest +430 ps
+    (binary_search X1Y28, the host's race), then +670 (share_test_1).
+  - **the v14 routes** (A68's farm part v14_1b): **60 of 60 proved**.
     - share_test_2 s1, A77's refused ports: 10 of 10, thinnest +89 ps (X0Y29, the host's race; A73's 0.073 port).
-    - binary_search s1 +173 ps; test_stdint s1 +205; test_memory_2 s1 +1283; test_memory_1 s1 +1598;
-      test_bool_array s1 +2728.
-    - mul_example s1: 9 of 10. X1Y21's b0 race is negative and not emitted. With the setup checks at y = 0.5 the
-      file `V14MulExampleS1Y50` proves all 10, thinnest +587 ps.
+    - binary_search s1 +173 ps; mul_example s1 +195; test_stdint s1 +205; test_memory_2 s1 +1563; test_memory_1 s1
+      +1598; test_bool_array s1 +2728.
+    - mul_example s1 also with the setup checks at y = 0.5 (`V14MulExampleS1Y50`): 10 of 10, thinnest +932 ps.
 - **Untrusted, wider** (`tools-A/race/arb/arb_screen_band_1129b.tsv`: 400 races on 80 ports of 46 routes; kappa
-  1/20, measured band, widest checks): every race positive except three.
-  - item 44's routes (silicon-tested): minimum +103 ps, as in Lean.
-  - **The three negatives** are all b0 (q turning to the store), and all bind on a DI pin fed through the store's
-    grant:
-
-    | route | port | binding pin (its data source) | widest, kappa 1/20 | kappa 0 | y = 0.5 | y = 0.35 |
-    |---|---|---|---|---|---|---|
-    | mul_example s1 (v14) | X1Y21 | DIADI13 (DSP P12) | **-150** | +268 | +587 | +624 |
-    | share_test_2 s2 (v13) | X0Y23 | DIADI8 (CARRY4) | **-168** | +221 | +569 | +606 |
-    | test_stdint s2 (v13) | X1Y27 | DIADI0 (CARRY4) | **-70** | +250 | +667 | +704 |
-
-    In mul_example s1's race, the grant path settles at launch + 3260 ps (slowest slice) against the clock's
-    earliest rise at launch + 3884 ps, with 774 ps of DI setup (737 x 1.05). These are bounds that fail to prove,
-    not failing traces. None is simulated, and the board has run none of these three routes.
-  - Worth a look in rule B's log for these routes. q is one of its start points: `storage_nodes` takes every output
-    that feeds its own instance, and ustate's O6 feeds its own I2 (read in tighten.py, not run). In formal's model
-    the within-die scatter (kappa 1/20) costs these three races 320-420 ps (the kappa 0 column).
-- **Where the margins sit:** b0 (q turning to the store) is the thinnest case on 48 of the 80 ports and b1 on 8;
-  a0 on 12, a1 on 4, the host's race on 8.
+  1/20, measured band, widest checks): all positive.
+  - Thinnest: share_test_2 s2 (v13) X0Y23 b0 +41 ps and its host race +46; mul_example s2 (v13) X0Y15 b0 +55;
+    v13 mul_example s1 X1Y20 b0 +81; share_test_2 s1 (v14) host +89.
+  - By part: item 44 +430; v12 +196; v13_1b +81; v13_2b +41; v14_1b +89.
+- **Simulation of two races** (formal's simx, untrusted; the route's own vectors at the measured band, corner 0,
+  kappa 1/20; the race's data side slow and its clock side fast, everything else mid-band). The tightest DI setup
+  margin beyond prjxray's widest check, against the structural bound:
+  - mul_example s1 (v14) X1Y21 b0: **+897 ps** in simulation (bound +248);
+  - share_test_2 s2 (v13) X0Y23 b0: **+661 ps** in simulation (bound +41).
+  No RAM setup or hold check fails in either run. With the mix reversed, the margins are +1422 / +1129.
+- **Where the margins sit:** the thinnest case per port is b0 on 32 of the 80 ports, a0 on 27, the host's race on
+  15, a1 on 6.
+- **Correction note (18:42).** The 18:25 version held the requestor up only from q's turn on. That let its arc into
+  the grant LUT still be settling at the turn, and it made three b0 races negative at the widest DI check: v14
+  mul_example s1 -150, v13 share_test_2 s2 -168, v13 test_stdint s2 -70 ps. The corrected premise starts the hold at
+  the causal bound above, about 0.5 ns before the turn. The theorem is unchanged. The same three races are +248 /
+  +41 / +254 ps; the simulations above did not depend on this premise.
 - **Not covered:**
   - the premises themselves:
     - the launch's waveform, including q at its old value for KA before it turns, with the other requestor
@@ -104,7 +123,7 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
     - the data sources' stability, which is the requestors' own bundling;
   - the arbiter's metastability (bd_arb.v: only hardware measures it);
   - RAM hold and clock-to-out on these ports;
-  - any simulation of the three negative races.
+  - simulation of all but the two races above.
 
 ## A81. The RAM read race on the six link-reader routes in Lean: the link's latch opens only after the RAM's word has settled. Every RAM is a theorem at kappa 1/20 with CLK -> DO at y = 0.35 (1143-3064 ps), and every RAM but one with it at SLOW_MAX (165-1788 ps). The exception is dot2 s1's X0Y21 (-133 ps at SLOW_MAX), and this is only the sufficient criterion (shard A, 2026-11-29 17:39 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
 - **Problem, plainly.** On routes whose loads have no capture latch (dot2, gather, sumi3_mem, if_loop_2, if_convert,
@@ -668,8 +687,7 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 ## A68. Your farm parts suite13t_s5a_v14_1b (18 routes) and v13_1a (19): all 37 rebuild SAME once the part's global exports are set, and all pass their draws. At the measured band one steer is thin: v14's if_convert s1 at 0.047, a latch-held condition fed through a six-input join, and B's adversary breaks it at kappa 0.20. Seven RAM ports are below 0.10 (thinnest gather s1, v13, 0.062). Every other steer is at 0.142 or more (shard A, 2026-11-29 14:36 UTC; untrusted extraction and simulation; no Lean: not board items)
 - (A82, 2026-11-29) The RAM numbers below exclude the arbitrated ports' grant races, which ramsafe did not
-  measure. On this part's v14 routes, mul_example s1's X1Y21 has one at -150 ps (kappa 1/20, widest DI check; +587
-  at y = 0.5). The others are positive.
+  measure. On this part's v14 routes all 60 are proved in Lean (thinnest share_test_2 s1's host race, +89 ps).
 - **Bits:**
   - Specs from the landed results (mk_specs_all.py --mem --stagefix --cache cache_v11), rebuilt with board_rebuild.sh
     / C's memtask.sh at research 13a1e4b0a7 (toolchain.sh first). sdf SAME on all 37.
@@ -1408,7 +1426,7 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
     (CORRECTED 2026-11-29 18:25, A82: wrong. The payload mux selects on the arbiter's grants, which rise beside the
     state's R0 from the same wires, so a payload can arrive late. ramsafe's premise that every other payload source
     is stable before the claim rises is false for the grants. A82 measures these races and proves all 110 on item
-    44's routes in Lean, thinnest +103 ps.)
+    44's routes in Lean, thinnest +430 ps.)
   - **17 pairs with no table.** The host write's payload LUT depends on several stable sources at once. For example,
     the station-select outputs of the port's arbiter are not among the OR's claims, so with the host's request at 1
     they are not forced. This covers all ports of 7 routes: image_resize, mul_example, share_test_2, test_memory_1 /
@@ -1542,7 +1560,7 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 ## A46. BOARD-QUEUE items 44 (the whole automatic suite, 50 routes) and 45 (3 guarded routes) at the board's measured band: every steer race and every RAM setup race has a positive structural bound. The thinnest is isprime's loop steer, 0.042, whose cone holds DSP48s, a class nobody has measured. On three kernels the measured band is thinner than prjxray's whole band (shard A, 2026-11-29 06:20 UTC; untrusted extraction, B's Lean logic; table in tools-A/race/item44_45_band_1129.tsv)
 - (CORRECTED 2026-11-29 18:25, A82) "every RAM setup race has a positive structural bound" is overstated: the
   arbitrated ports' grant races were not among the races bounded here, because ramsafe assumed them away. A82 bounds
-  them: all positive on item 44's routes (thinnest +103 ps), and all 110 are proved in Lean.
+  them: all positive on item 44's routes (thinnest +430 ps), and all 110 are proved in Lean.
 - **Bits:** all 53 rebuilt from your specs (suite_v10/*.spec, guard_g10/*.spec) with board_rebuild.sh, and the trimmed
   fasm checked against each spec. Each was decoded from its bits and screened with A43's tools (bandscreen.sh), over
   prjxray's whole band and at the measured band (item 36 tonight to the August ring route, A43).

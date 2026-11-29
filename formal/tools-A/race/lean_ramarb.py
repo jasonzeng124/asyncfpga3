@@ -22,6 +22,8 @@ ap = argparse.ArgumentParser()
 ap.add_argument("mdir"); ap.add_argument("sites", nargs="+", help="RAMB18 sites whose port has a bd_arbiter claim")
 ap.add_argument("--cases", default="", help="comma list of a0,a1,b0,b1,host (default: all)")
 ap.add_argument("--report-only", action="store_true")
+ap.add_argument("--dump-classes", default=None, help="simx --classes JSON for the first race and its binding pin: the "
+                "data side's arcs S (slow), the clock side's F (fast); for an untrusted worst-mix simulation")
 ap.add_argument("--out", default=None); ap.add_argument("--ns", default=None)
 ap.add_argument("--su", type=int, default=None)
 ap.add_argument("--ram-y", type=float, default=None, help="A77: the RAM's setup checks at band position Y: min + Y (max - min) "
@@ -95,8 +97,8 @@ def pcs_of(gi): return [chain(u) for u in G[gi]["ins"]]
 def port(site, case, side):
     """One race of an arbitrated port (bd_arbiter in front of a bd_mem port, the payload mux selected by the grants).
     case 'a': the requestor granted at q = side raises its request while q already favours it (q held at side);
-    case 'b': q flips to side while that requestor is up (it held at 1 from the flip on, the other one held at 0 over
-              the clock side's window); the claim is q, falling when side = 0;
+    case 'b': q flips to side while that requestor is up (it held at 1 from its fastest arc into q's LUT before the
+              flip, the other one held at 0 over the clock side's window); the claim is q, falling when side = 0;
     case 'host': the port's other claim (the host's), with R0 and both grants held at 0."""
     rep = []
     def out(*a): rep.append(" ".join(str(x) for x in a))
@@ -175,7 +177,7 @@ def port(site, case, side):
         if not forces(gRg, upd(upd(dict(cpR), qj, 1 - side), reqj[1 - side], 0), 0): raise Refused("R0 not forced 0 (case b)")
         walk.append((gR, pR, psR))
         for j in cpR: consts[srcR[j]] = drv[srcR[j]]
-        what = "q %s to %d with %s up (held from the flip) and %s down (over the clock side's window)" % (
+        what = "q %s to %d with %s up (held from before the turn, by causality through q's own LUT) and %s down (over the clock side's window)" % (
             "rises" if side else "falls", side, lname(srcR[reqj[side]]), lname(srcR[reqj[1 - side]]))
     elif case == "host":
         if len(others) != 1: raise Refused("host case: %d other claims" % len(others))
@@ -276,7 +278,14 @@ def port(site, case, side):
         rr, _, _ = clock_windows(k, 0)
         aCk.append(rr[-1][3]); sLk.append(rr[-1][4])
     KA = max(0, max(aCk) - min(sLk))
-    if case == "b": aoO = KA + 1
+    if case == "b":
+        # The requestor is held from before q's turn: q (bd_arbiter's ustate O6) can only turn to it through its own
+        # LUT's reset / set condition, which reads the request; so the request was 1 at least that pin's fastest arc
+        # (copy chain included) before the turn, and it stays up until its access completes (four-phase).
+        gq = drv[qn]; pq = pcs_of(gq); rX = srcR[reqj[side]]
+        jr = [j for j in range(len(G[gq]["ins"])) if pq[j][0] == rX]
+        if len(jr) != 1: raise Refused("q's LUT reads the requestor %s on %d pins" % (lname(rX), len(jr)))
+        aoO = max(0, KA + 1 - min(Lp(k, gq, pq, jr[0]) for k in range(NS)))
     slC = []; Eclk = 0; EclkC = 0
     for k in range(NS):
         rows, zend, zendC = clock_windows(k, KA)
@@ -497,6 +506,26 @@ for site, c, s in jobs:
         print("%s case %s%s: NOT EMITTED: negative margin %d ps" % (site, c, "" if s is None else s, P["worst"]))
         skipped.append((site, c, s, "negative margin %d ps" % P["worst"])); continue
     done.append((site, c, s, P))
+if A.dump_classes:
+    allr = [(site, c, sd, P) for site, c, sd, P in done] + [(site, c, sd, None) for site, c, sd, w in skipped]
+    # rerun the first job (emitted or not) to get its tables
+    site, c, sd = jobs[0]
+    P = port(site, c, sd)
+    i = min(range(len(P["dtabs"]) + len(P["ctabs"])), key=lambda i: min(P["margin"][(k, i)] for k in range(NS)) if i < len(P["dtabs"]) else
+            min(P["marginK"][(k, i - len(P["dtabs"]))] for k in range(NS)))
+    d = P["dtabs"][i] if i < len(P["dtabs"]) else P["ctabs"][i - len(P["dtabs"])]
+    def arcs(rows):
+        out = []
+        for gi, pcs, ps in rows:
+            for j in ps:
+                if G[gi]["kind"] in ("lut5", "lut6"): out.append([names[G[gi]["out"]], j])
+                else: out.append(names[G[gi]["out"]])
+                for cgi in pcs[j][1]: out.append(names[G[cgi]["out"]])
+        return out
+    dataRows = [(gi, pcs, ps) for (gi, pcs, ps, v) in d["sub"]] + [(d["lut"], d["pcs"], [j for j in d["ps"]])] + [(d["fgi"], d["fpcs"], [0])]
+    Sx = arcs(dataRows); Fx = arcs(P["walk"])
+    json.dump({"S": Sx, "F": Fx, "pin": names[d["pin"]], "site": site, "case": c + ("" if sd is None else str(sd))}, open(A.dump_classes, "w"))
+    print("classes: %d S arcs (data side of %s), %d F arcs (clock side) -> %s" % (len(Sx), names[d["pin"]], len(Fx), A.dump_classes))
 if A.report_only or not done: sys.exit(0 if done else "nothing emitted")
 if not A.out or not A.ns: sys.exit("--out and --ns are needed to emit")
 texts = [emit_port(P, "_%d" % i) for i, (site, c, s, P) in enumerate(done)]

@@ -17,8 +17,8 @@ range cut into 4 slice(s).
 **Proved** (each `setup_*` from `RamArb.arb_setup` and its `hI_*` by `decide +kernel`; statements in the docstrings):
 - `setup_0`: RAMB18_X1Y25, requestor ustore1.upr rises with q held at 0: 15 data pins, 2 constant pins, margin 579 ps.
 - `setup_1`: RAMB18_X1Y25, requestor uload0.upr rises with q held at 1: 7 data pins, 2 constant pins, margin 592 ps.
-- `setup_2`: RAMB18_X1Y25, q falls to 0 with ustore1.upr up (held from the flip) and uload0.upr down (over the clock side's window): 15 data pins, 2 constant pins, margin 205 ps.
-- `setup_3`: RAMB18_X1Y25, q rises to 1 with uload0.upr up (held from the flip) and ustore1.upr down (over the clock side's window): 7 data pins, 2 constant pins, margin 419 ps.
+- `setup_2`: RAMB18_X1Y25, q falls to 0 with ustore1.upr up (held from before the turn, by causality through q's own LUT) and uload0.upr down (over the clock side's window): 15 data pins, 2 constant pins, margin 205 ps.
+- `setup_3`: RAMB18_X1Y25, q rises to 1 with uload0.upr up (held from before the turn, by causality through q's own LUT) and ustore1.upr down (over the clock side's window): 7 data pins, 2 constant pins, margin 488 ps.
 - `setup_4`: RAMB18_X1Y25, the host's claim SLICE_X22Y73.CQ rises with R0 and the grants ['umem_controller1_uport.uarb.ugrant$LUT5', 'umem_controller1_uport.uarb.ugrant$LUT6'] held at 0: 17 data pins, 0 constant pins, margin 836 ps.
 
 **Not proved here** (no table emitted):
@@ -2017,7 +2017,7 @@ def I_2 : Inst where
   zerosC := [68323]
   hones := [68318]
   aoZ := 0
-  aoO := 964
+  aoO := 413
   KA := 963
   nClk := 106
   aClkG := 4129
@@ -2445,21 +2445,21 @@ def I_2 : Inst where
         { gate := g66807, pcs := pc9, ps := [0, 1, 2, 4, 5], ao := 1424, bo := 0, rk := 1 },
         { gate := g64257, pcs := pc38, ps := [0, 2, 3, 4, 1], ao := 2657, bo := 0, rk := 2 },
         { gate := g172, pcs := pc39, ps := [0], ao := 3025, bo := 0, rk := 3 }]]]
-  rootsA := [[{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 964, bo := 0 }, { node := 61264, ao := 1653, bo := 0 }],
-    [{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 964, bo := 0 }, { node := 61170, ao := 1355, bo := 0 }],
-    [{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 964, bo := 0 }, { node := 61231, ao := 1474, bo := 0 }],
-    [{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 964, bo := 0 }, { node := 59636, ao := 1354, bo := 0 }],
-    [{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 964, bo := 0 }, { node := 59635, ao := 1685, bo := 0 }],
-    [{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 964, bo := 0 }, { node := 61370, ao := 1315, bo := 0 }],
-    [{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 964, bo := 0 }, { node := 64518, ao := 1571, bo := 0 }],
-    [{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 964, bo := 0 }, { node := 69740, ao := 1820, bo := 0 }],
-    [{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 964, bo := 0 }, { node := 69742, ao := 1976, bo := 0 }],
-    [{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 964, bo := 0 }, { node := 65905, ao := 1753, bo := 0 }],
-    [{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 964, bo := 0 }, { node := 66173, ao := 1932, bo := 0 }],
-    [{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 964, bo := 0 }, { node := 69192, ao := 1620, bo := 0 }],
-    [{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 964, bo := 0 }, { node := 69248, ao := 1730, bo := 0 }],
-    [{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 964, bo := 0 }, { node := 69221, ao := 2015, bo := 0 }],
-    [{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 964, bo := 0 }, { node := 65864, ao := 1862, bo := 0 }]]
+  rootsA := [[{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 413, bo := 0 }, { node := 61264, ao := 1653, bo := 0 }],
+    [{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 413, bo := 0 }, { node := 61170, ao := 1355, bo := 0 }],
+    [{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 413, bo := 0 }, { node := 61231, ao := 1474, bo := 0 }],
+    [{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 413, bo := 0 }, { node := 59636, ao := 1354, bo := 0 }],
+    [{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 413, bo := 0 }, { node := 59635, ao := 1685, bo := 0 }],
+    [{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 413, bo := 0 }, { node := 61370, ao := 1315, bo := 0 }],
+    [{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 413, bo := 0 }, { node := 64518, ao := 1571, bo := 0 }],
+    [{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 413, bo := 0 }, { node := 69740, ao := 1820, bo := 0 }],
+    [{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 413, bo := 0 }, { node := 69742, ao := 1976, bo := 0 }],
+    [{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 413, bo := 0 }, { node := 65905, ao := 1753, bo := 0 }],
+    [{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 413, bo := 0 }, { node := 66173, ao := 1932, bo := 0 }],
+    [{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 413, bo := 0 }, { node := 69192, ao := 1620, bo := 0 }],
+    [{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 413, bo := 0 }, { node := 69248, ao := 1730, bo := 0 }],
+    [{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 413, bo := 0 }, { node := 69221, ao := 2015, bo := 0 }],
+    [{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 413, bo := 0 }, { node := 65864, ao := 1862, bo := 0 }]]
   onesA := [[59470, 59579, 59692, 61179, 61180, 61293, 68318, 68340, 68412, 68451, 68520], [59470, 59579, 59692, 61179, 61180, 61293, 68318, 68340, 68412, 68451, 68520], [59470, 59579, 59692, 61179, 61180, 61293, 68318, 68340, 68412, 68451, 68520], [59470, 59579, 59692, 61179, 61180, 61293, 68318, 68340, 68412, 68451, 68520], [59470, 59579, 59692, 61179, 61180, 61293, 68318, 68340, 68412, 68451, 68520], [59470, 59579, 59692, 61179, 61180, 61293, 68318, 68340, 68412, 68451, 68520], [59470, 59579, 59692, 61179, 61180, 61293, 68318, 68340, 68412, 68451, 68520], [59470, 59579, 59692, 61179, 61180, 61293, 68318, 68340, 68412, 68451, 68520], [59470, 59579, 59692, 61179, 61180, 61293, 68318, 68340, 68412, 68451, 68520], [59470, 59579, 59692, 61179, 61180, 61293, 68318, 68340, 68412, 68451, 68520], [59470, 59579, 59692, 61179, 61180, 61293, 68318, 68340, 68412, 68451, 68520], [59470, 59579, 59692, 61179, 61180, 61293, 68318, 68340, 68412, 68451, 68520], [59470, 59579, 59692, 61179, 61180, 61293, 68318, 68340, 68412, 68451, 68520], [59470, 59579, 59692, 61179, 61180, 61293, 68318, 68340, 68412, 68451, 68520], [59470, 59579, 59692, 61179, 61180, 61293, 68318, 68340, 68412, 68451, 68520]]
   datA := [[21, 22, 61264], [46, 47, 61170], [57, 58, 61231], [66, 67, 59636], [76, 77, 59635], [86, 87, 61370], [97, 98, 64518], [119, 120, 69740], [127, 128, 69742], [150, 151, 65905], [159, 160, 66173], [167, 168, 69192], [175, 176, 69248], [183, 184, 69221], [190, 191, 65864]]
   dsrc := [61264, 61170, 61231, 59636, 59635, 61370, 64518, 69740, 69742, 65905, 66173, 69192, 69248, 69221, 65864]
@@ -2530,17 +2530,17 @@ def I_2 : Inst where
         { gate := g66808, pcs := pc8, ps := [0, 1, 2, 4], ao := 1430, bo := 0, rk := 1 },
         { gate := g59777, pcs := pc40, ps := [0, 1, 2, 3, 4], ao := 2381, bo := 0, rk := 2 },
         { gate := g221, pcs := pc42, ps := [0], ao := 2885, bo := 0, rk := 3 }]]]
-  rootsK := [[{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 964, bo := 0 }],
-    [{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 964, bo := 0 }]]
+  rootsK := [[{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 413, bo := 0 }],
+    [{ node := 68339, ao := 964, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68318, ao := 413, bo := 0 }]]
   onesK := [[237, 238, 59470, 59579, 59692, 61179, 61180, 61293, 68318, 68340, 68412, 68451, 68520], [238, 240, 59470, 59579, 59692, 61179, 61180, 61293, 68318, 68340, 68412, 68451, 68520]]
   cpin := [237, 240]
   cval := [true, true]
 
 theorem hI_2 : instOK I_2 = true := by decide +kernel
 
-/-- **RAMB18 RAMB18_X1Y25, q falls to 0 with ustore1.upr up (held from the flip) and uload0.upr down (over the clock side's window): 15 data pins and 2 constant pins, margin 205 ps** (kappa 1/20, 4 corner slice(s)).
+/-- **RAMB18 RAMB18_X1Y25, q falls to 0 with ustore1.upr up (held from before the turn, by causality through q's own LUT) and uload0.upr down (over the clock side's window): 15 data pins and 2 constant pins, margin 205 ps** (kappa 1/20, 4 corner slice(s)).
 Launch `umem_controller1_uport.uarb.ustate$LUT6` (node 68339) shows true on `[t0, t0 + 963]` and false on `[t0 + 964, t1]`; held at 0 on `[t0 + 0, t1]`: `SLICE_X22Y73.CQ` (61152); held at 0 on
-`[t0 + 0, t0 + 790]`: `uload0.upr` (68323); held at 1 on `[t0 + 964, t1]`: `ustore1.upr` (68318). Then every RAM clock rise in `[t0 + 4129, t1]` (clock pin, node 106)
+`[t0 + 0, t0 + 790]`: `uload0.upr` (68323); held at 1 on `[t0 + 413, t1]`: `ustore1.upr` (68318). Then every RAM clock rise in `[t0 + 4129, t1]` (clock pin, node 106)
 finds each listed pin settled for its setup window.
 - 21 `BRAM_RAMB18_ADDRARDADDR10`: source 61264 `umux0.udat.odd.u` from `t0 + 1653`; setup 595 ps; margin 599 ps.
 - 46 `BRAM_RAMB18_ADDRARDADDR4`: source 61170 `umux0.udat.pair[0].u$LUT5` from `t0 + 1355`; setup 595 ps; margin 631 ps.
@@ -2565,7 +2565,7 @@ theorem setup_2 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hm
     (hcl1 : ∀ t, t0 + 963 + 1 ≤ t → t ≤ t1 → x 68339 t = false)
     (hzero : ∀ u ∈ ([61152] : List Nat), ∀ t, t0 + 0 ≤ t → t ≤ t1 → x u t = false)
     (hzeroC : ∀ u ∈ ([68323] : List Nat), ∀ t, t0 + 0 ≤ t → t ≤ t0 + 790 → x u t = false)
-    (hone : ∀ u ∈ ([68318] : List Nat), ∀ t, t0 + 964 ≤ t → t ≤ t1 → x u t = true)
+    (hone : ∀ u ∈ ([68318] : List Nat), ∀ t, t0 + 413 ≤ t → t ≤ t1 → x u t = true)
     (hdat : ∀ i, i < 15 → ∀ t, t0 + ([1653, 1355, 1474, 1354, 1685, 1315, 1571, 1820, 1976, 1753, 1932, 1620, 1730, 2015, 1862] : List Nat).getD i 0 ≤ t → t ≤ t1 → x (([61264, 61170, 61231, 59636, 59635, 61370, 64518, 69740, 69742, 65905, 66173, 69192, 69248, 69221, 65864] : List Nat).getD i 0) t = vs i)
     (te : Nat) (hte0 : t0 + 4129 ≤ te) (hte1 : te ≤ t1) (hclk : x 106 te = true) :
     (∀ i, i < 15 → ∀ t, te - ([595, 595, 595, 595, 595, 595, 595, 774, 774, 774, 774, 774, 774, 774, 774] : List Nat).getD i 0 ≤ t → t ≤ te → x (([21, 46, 57, 66, 76, 86, 97, 119, 127, 150, 159, 167, 175, 183, 190] : List Nat).getD i 0) t = vs i) ∧
@@ -2678,7 +2678,7 @@ def I_3 : Inst where
   zerosC := [68318]
   hones := [68323]
   aoZ := 0
-  aoO := 1198
+  aoO := 836
   KA := 1197
   nClk := 106
   aClkG := 4363
@@ -2689,305 +2689,305 @@ def I_3 : Inst where
   rowsA := [[[{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1697, bo := 0, rk := 1 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1689, bo := 0, rk := 1 },
-        { gate := g59708, pcs := pc10, ps := [0, 1, 2, 3, 4], ao := 2732, bo := 0, rk := 2 },
-        { gate := g18, pcs := pc11, ps := [0], ao := 3239, bo := 0, rk := 3 }],
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1628, bo := 0, rk := 1 },
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1624, bo := 0, rk := 1 },
+        { gate := g59708, pcs := pc10, ps := [0, 1, 2, 3, 4], ao := 2663, bo := 0, rk := 2 },
+        { gate := g18, pcs := pc11, ps := [0], ao := 3170, bo := 0, rk := 3 }],
       [{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1697, bo := 0, rk := 1 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1689, bo := 0, rk := 1 },
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1628, bo := 0, rk := 1 },
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1624, bo := 0, rk := 1 },
+        { gate := g59627, pcs := pc12, ps := [0, 1, 3, 4, 2], ao := 2552, bo := 0, rk := 2 },
+        { gate := g42, pcs := pc13, ps := [0], ao := 3138, bo := 0, rk := 3 }],
+      [{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1628, bo := 0, rk := 1 },
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1624, bo := 0, rk := 1 },
+        { gate := g59679, pcs := pc14, ps := [0, 1, 3, 4, 2], ao := 2666, bo := 0, rk := 2 },
+        { gate := g52, pcs := pc15, ps := [0], ao := 3281, bo := 0, rk := 3 }],
+      [{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1628, bo := 0, rk := 1 },
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1624, bo := 0, rk := 1 },
+        { gate := g63869, pcs := pc16, ps := [0, 1, 2, 3, 4], ao := 2552, bo := 0, rk := 2 },
+        { gate := g60, pcs := pc17, ps := [0], ao := 3017, bo := 0, rk := 3 }],
+      [{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1624, bo := 0, rk := 1 },
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1628, bo := 0, rk := 1 },
+        { gate := g63844, pcs := pc18, ps := [0, 1, 2, 3, 4], ao := 2625, bo := 0, rk := 2 },
+        { gate := g69, pcs := pc19, ps := [0], ao := 3237, bo := 0, rk := 3 }],
+      [{ gate := g59732, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1624, bo := 0, rk := 1 },
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1628, bo := 0, rk := 1 },
+        { gate := g59817, pcs := pc20, ps := [0, 1, 3, 4, 2], ao := 2513, bo := 0, rk := 2 },
+        { gate := g78, pcs := pc21, ps := [0], ao := 3131, bo := 0, rk := 3 }],
+      [{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1628, bo := 0, rk := 1 },
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1624, bo := 0, rk := 1 },
+        { gate := g63893, pcs := pc22, ps := [0, 1, 2, 4, 3], ao := 2554, bo := 0, rk := 2 },
+        { gate := g88, pcs := pc23, ps := [0], ao := 3257, bo := 0, rk := 3 }]],
+    [[{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1640, bo := 0, rk := 1 },
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1635, bo := 0, rk := 1 },
+        { gate := g59708, pcs := pc10, ps := [0, 1, 2, 3, 4], ao := 2702, bo := 0, rk := 2 },
+        { gate := g18, pcs := pc11, ps := [0], ao := 3222, bo := 0, rk := 3 }],
+      [{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1640, bo := 0, rk := 1 },
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1635, bo := 0, rk := 1 },
+        { gate := g59627, pcs := pc12, ps := [0, 1, 3, 4, 2], ao := 2587, bo := 0, rk := 2 },
+        { gate := g42, pcs := pc13, ps := [0], ao := 3189, bo := 0, rk := 3 }],
+      [{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1640, bo := 0, rk := 1 },
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1635, bo := 0, rk := 1 },
+        { gate := g59679, pcs := pc14, ps := [0, 1, 3, 4, 2], ao := 2703, bo := 0, rk := 2 },
+        { gate := g52, pcs := pc15, ps := [0], ao := 3334, bo := 0, rk := 3 }],
+      [{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1640, bo := 0, rk := 1 },
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1635, bo := 0, rk := 1 },
+        { gate := g63869, pcs := pc16, ps := [0, 1, 2, 3, 4], ao := 2587, bo := 0, rk := 2 },
+        { gate := g60, pcs := pc17, ps := [0], ao := 3064, bo := 0, rk := 3 }],
+      [{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1635, bo := 0, rk := 1 },
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1640, bo := 0, rk := 1 },
+        { gate := g63844, pcs := pc18, ps := [0, 1, 2, 3, 4], ao := 2660, bo := 0, rk := 2 },
+        { gate := g69, pcs := pc19, ps := [0], ao := 3287, bo := 0, rk := 3 }],
+      [{ gate := g59732, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1635, bo := 0, rk := 1 },
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1640, bo := 0, rk := 1 },
+        { gate := g59817, pcs := pc20, ps := [0, 1, 3, 4, 2], ao := 2545, bo := 0, rk := 2 },
+        { gate := g78, pcs := pc21, ps := [0], ao := 3179, bo := 0, rk := 3 }],
+      [{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1640, bo := 0, rk := 1 },
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1635, bo := 0, rk := 1 },
+        { gate := g63893, pcs := pc22, ps := [0, 1, 2, 4, 3], ao := 2590, bo := 0, rk := 2 },
+        { gate := g88, pcs := pc23, ps := [0], ao := 3310, bo := 0, rk := 3 }]],
+    [[{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1652, bo := 0, rk := 1 },
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1647, bo := 0, rk := 1 },
+        { gate := g59708, pcs := pc10, ps := [0, 1, 2, 3, 4], ao := 2738, bo := 0, rk := 2 },
+        { gate := g18, pcs := pc11, ps := [0], ao := 3272, bo := 0, rk := 3 }],
+      [{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1652, bo := 0, rk := 1 },
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1647, bo := 0, rk := 1 },
         { gate := g59627, pcs := pc12, ps := [0, 1, 3, 4, 2], ao := 2621, bo := 0, rk := 2 },
-        { gate := g42, pcs := pc13, ps := [0], ao := 3207, bo := 0, rk := 3 }],
+        { gate := g42, pcs := pc13, ps := [0], ao := 3237, bo := 0, rk := 3 }],
       [{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1697, bo := 0, rk := 1 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1689, bo := 0, rk := 1 },
-        { gate := g59679, pcs := pc14, ps := [0, 1, 3, 4, 2], ao := 2735, bo := 0, rk := 2 },
-        { gate := g52, pcs := pc15, ps := [0], ao := 3350, bo := 0, rk := 3 }],
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1652, bo := 0, rk := 1 },
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1647, bo := 0, rk := 1 },
+        { gate := g59679, pcs := pc14, ps := [0, 1, 3, 4, 2], ao := 2740, bo := 0, rk := 2 },
+        { gate := g52, pcs := pc15, ps := [0], ao := 3387, bo := 0, rk := 3 }],
       [{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1697, bo := 0, rk := 1 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1689, bo := 0, rk := 1 },
-        { gate := g63869, pcs := pc16, ps := [0, 1, 2, 3, 4], ao := 2621, bo := 0, rk := 2 },
-        { gate := g60, pcs := pc17, ps := [0], ao := 3086, bo := 0, rk := 3 }],
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1652, bo := 0, rk := 1 },
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1647, bo := 0, rk := 1 },
+        { gate := g63869, pcs := pc16, ps := [0, 1, 2, 3, 4], ao := 2622, bo := 0, rk := 2 },
+        { gate := g60, pcs := pc17, ps := [0], ao := 3111, bo := 0, rk := 3 }],
       [{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1689, bo := 0, rk := 1 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1697, bo := 0, rk := 1 },
-        { gate := g63844, pcs := pc18, ps := [0, 1, 2, 3, 4], ao := 2690, bo := 0, rk := 2 },
-        { gate := g69, pcs := pc19, ps := [0], ao := 3302, bo := 0, rk := 3 }],
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1647, bo := 0, rk := 1 },
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1652, bo := 0, rk := 1 },
+        { gate := g63844, pcs := pc18, ps := [0, 1, 2, 3, 4], ao := 2697, bo := 0, rk := 2 },
+        { gate := g69, pcs := pc19, ps := [0], ao := 3338, bo := 0, rk := 3 }],
       [{ gate := g59732, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1689, bo := 0, rk := 1 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1697, bo := 0, rk := 1 },
-        { gate := g59817, pcs := pc20, ps := [0, 1, 3, 4, 2], ao := 2578, bo := 0, rk := 2 },
-        { gate := g78, pcs := pc21, ps := [0], ao := 3196, bo := 0, rk := 3 }],
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1647, bo := 0, rk := 1 },
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1652, bo := 0, rk := 1 },
+        { gate := g59817, pcs := pc20, ps := [0, 1, 3, 4, 2], ao := 2579, bo := 0, rk := 2 },
+        { gate := g78, pcs := pc21, ps := [0], ao := 3227, bo := 0, rk := 3 }],
       [{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1697, bo := 0, rk := 1 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1689, bo := 0, rk := 1 },
-        { gate := g63893, pcs := pc22, ps := [0, 1, 2, 4, 3], ao := 2623, bo := 0, rk := 2 },
-        { gate := g88, pcs := pc23, ps := [0], ao := 3326, bo := 0, rk := 3 }]],
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1652, bo := 0, rk := 1 },
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1647, bo := 0, rk := 1 },
+        { gate := g63893, pcs := pc22, ps := [0, 1, 2, 4, 3], ao := 2624, bo := 0, rk := 2 },
+        { gate := g88, pcs := pc23, ps := [0], ao := 3361, bo := 0, rk := 3 }]],
     [[{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1709, bo := 0, rk := 1 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1702, bo := 0, rk := 1 },
-        { gate := g59708, pcs := pc10, ps := [0, 1, 2, 3, 4], ao := 2771, bo := 0, rk := 2 },
-        { gate := g18, pcs := pc11, ps := [0], ao := 3291, bo := 0, rk := 3 }],
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1664, bo := 0, rk := 1 },
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1658, bo := 0, rk := 1 },
+        { gate := g59708, pcs := pc10, ps := [0, 1, 2, 3, 4], ao := 2777, bo := 0, rk := 2 },
+        { gate := g18, pcs := pc11, ps := [0], ao := 3322, bo := 0, rk := 3 }],
       [{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1709, bo := 0, rk := 1 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1702, bo := 0, rk := 1 },
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1664, bo := 0, rk := 1 },
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1658, bo := 0, rk := 1 },
         { gate := g59627, pcs := pc12, ps := [0, 1, 3, 4, 2], ao := 2656, bo := 0, rk := 2 },
-        { gate := g42, pcs := pc13, ps := [0], ao := 3258, bo := 0, rk := 3 }],
+        { gate := g42, pcs := pc13, ps := [0], ao := 3285, bo := 0, rk := 3 }],
       [{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1709, bo := 0, rk := 1 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1702, bo := 0, rk := 1 },
-        { gate := g59679, pcs := pc14, ps := [0, 1, 3, 4, 2], ao := 2772, bo := 0, rk := 2 },
-        { gate := g52, pcs := pc15, ps := [0], ao := 3403, bo := 0, rk := 3 }],
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1664, bo := 0, rk := 1 },
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1658, bo := 0, rk := 1 },
+        { gate := g59679, pcs := pc14, ps := [0, 1, 3, 4, 2], ao := 2779, bo := 0, rk := 2 },
+        { gate := g52, pcs := pc15, ps := [0], ao := 3440, bo := 0, rk := 3 }],
       [{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1709, bo := 0, rk := 1 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1702, bo := 0, rk := 1 },
-        { gate := g63869, pcs := pc16, ps := [0, 1, 2, 3, 4], ao := 2656, bo := 0, rk := 2 },
-        { gate := g60, pcs := pc17, ps := [0], ao := 3133, bo := 0, rk := 3 }],
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1664, bo := 0, rk := 1 },
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1658, bo := 0, rk := 1 },
+        { gate := g63869, pcs := pc16, ps := [0, 1, 2, 3, 4], ao := 2658, bo := 0, rk := 2 },
+        { gate := g60, pcs := pc17, ps := [0], ao := 3157, bo := 0, rk := 3 }],
       [{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1702, bo := 0, rk := 1 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1709, bo := 0, rk := 1 },
-        { gate := g63844, pcs := pc18, ps := [0, 1, 2, 3, 4], ao := 2727, bo := 0, rk := 2 },
-        { gate := g69, pcs := pc19, ps := [0], ao := 3354, bo := 0, rk := 3 }],
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1658, bo := 0, rk := 1 },
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1664, bo := 0, rk := 1 },
+        { gate := g63844, pcs := pc18, ps := [0, 1, 2, 3, 4], ao := 2734, bo := 0, rk := 2 },
+        { gate := g69, pcs := pc19, ps := [0], ao := 3390, bo := 0, rk := 3 }],
       [{ gate := g59732, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1702, bo := 0, rk := 1 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1709, bo := 0, rk := 1 },
-        { gate := g59817, pcs := pc20, ps := [0, 1, 3, 4, 2], ao := 2612, bo := 0, rk := 2 },
-        { gate := g78, pcs := pc21, ps := [0], ao := 3246, bo := 0, rk := 3 }],
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1658, bo := 0, rk := 1 },
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1664, bo := 0, rk := 1 },
+        { gate := g59817, pcs := pc20, ps := [0, 1, 3, 4, 2], ao := 2613, bo := 0, rk := 2 },
+        { gate := g78, pcs := pc21, ps := [0], ao := 3276, bo := 0, rk := 3 }],
       [{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1709, bo := 0, rk := 1 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1702, bo := 0, rk := 1 },
-        { gate := g63893, pcs := pc22, ps := [0, 1, 2, 4, 3], ao := 2659, bo := 0, rk := 2 },
-        { gate := g88, pcs := pc23, ps := [0], ao := 3379, bo := 0, rk := 3 }]],
-    [[{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1722, bo := 0, rk := 1 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1714, bo := 0, rk := 1 },
-        { gate := g59708, pcs := pc10, ps := [0, 1, 2, 3, 4], ao := 2808, bo := 0, rk := 2 },
-        { gate := g18, pcs := pc11, ps := [0], ao := 3342, bo := 0, rk := 3 }],
-      [{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1722, bo := 0, rk := 1 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1714, bo := 0, rk := 1 },
-        { gate := g59627, pcs := pc12, ps := [0, 1, 3, 4, 2], ao := 2691, bo := 0, rk := 2 },
-        { gate := g42, pcs := pc13, ps := [0], ao := 3307, bo := 0, rk := 3 }],
-      [{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1722, bo := 0, rk := 1 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1714, bo := 0, rk := 1 },
-        { gate := g59679, pcs := pc14, ps := [0, 1, 3, 4, 2], ao := 2810, bo := 0, rk := 2 },
-        { gate := g52, pcs := pc15, ps := [0], ao := 3457, bo := 0, rk := 3 }],
-      [{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1722, bo := 0, rk := 1 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1714, bo := 0, rk := 1 },
-        { gate := g63869, pcs := pc16, ps := [0, 1, 2, 3, 4], ao := 2692, bo := 0, rk := 2 },
-        { gate := g60, pcs := pc17, ps := [0], ao := 3181, bo := 0, rk := 3 }],
-      [{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1714, bo := 0, rk := 1 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1722, bo := 0, rk := 1 },
-        { gate := g63844, pcs := pc18, ps := [0, 1, 2, 3, 4], ao := 2764, bo := 0, rk := 2 },
-        { gate := g69, pcs := pc19, ps := [0], ao := 3405, bo := 0, rk := 3 }],
-      [{ gate := g59732, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1714, bo := 0, rk := 1 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1722, bo := 0, rk := 1 },
-        { gate := g59817, pcs := pc20, ps := [0, 1, 3, 4, 2], ao := 2646, bo := 0, rk := 2 },
-        { gate := g78, pcs := pc21, ps := [0], ao := 3294, bo := 0, rk := 3 }],
-      [{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1722, bo := 0, rk := 1 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1714, bo := 0, rk := 1 },
-        { gate := g63893, pcs := pc22, ps := [0, 1, 2, 4, 3], ao := 2694, bo := 0, rk := 2 },
-        { gate := g88, pcs := pc23, ps := [0], ao := 3431, bo := 0, rk := 3 }]],
-    [[{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1734, bo := 0, rk := 1 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1726, bo := 0, rk := 1 },
-        { gate := g59708, pcs := pc10, ps := [0, 1, 2, 3, 4], ao := 2847, bo := 0, rk := 2 },
-        { gate := g18, pcs := pc11, ps := [0], ao := 3392, bo := 0, rk := 3 }],
-      [{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1734, bo := 0, rk := 1 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1726, bo := 0, rk := 1 },
-        { gate := g59627, pcs := pc12, ps := [0, 1, 3, 4, 2], ao := 2726, bo := 0, rk := 2 },
-        { gate := g42, pcs := pc13, ps := [0], ao := 3355, bo := 0, rk := 3 }],
-      [{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1734, bo := 0, rk := 1 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1726, bo := 0, rk := 1 },
-        { gate := g59679, pcs := pc14, ps := [0, 1, 3, 4, 2], ao := 2849, bo := 0, rk := 2 },
-        { gate := g52, pcs := pc15, ps := [0], ao := 3510, bo := 0, rk := 3 }],
-      [{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1734, bo := 0, rk := 1 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1726, bo := 0, rk := 1 },
-        { gate := g63869, pcs := pc16, ps := [0, 1, 2, 3, 4], ao := 2728, bo := 0, rk := 2 },
-        { gate := g60, pcs := pc17, ps := [0], ao := 3227, bo := 0, rk := 3 }],
-      [{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1726, bo := 0, rk := 1 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1734, bo := 0, rk := 1 },
-        { gate := g63844, pcs := pc18, ps := [0, 1, 2, 3, 4], ao := 2802, bo := 0, rk := 2 },
-        { gate := g69, pcs := pc19, ps := [0], ao := 3458, bo := 0, rk := 3 }],
-      [{ gate := g59732, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1726, bo := 0, rk := 1 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1734, bo := 0, rk := 1 },
-        { gate := g59817, pcs := pc20, ps := [0, 1, 3, 4, 2], ao := 2681, bo := 0, rk := 2 },
-        { gate := g78, pcs := pc21, ps := [0], ao := 3344, bo := 0, rk := 3 }],
-      [{ gate := g59620, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1734, bo := 0, rk := 1 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1726, bo := 0, rk := 1 },
-        { gate := g63893, pcs := pc22, ps := [0, 1, 2, 4, 3], ao := 2730, bo := 0, rk := 2 },
-        { gate := g88, pcs := pc23, ps := [0], ao := 3483, bo := 0, rk := 3 }]]]
-  rootsA := [[{ node := 68339, ao := 1198, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68323, ao := 1198, bo := 0 }, { node := 61264, ao := 1956, bo := 0 }],
-    [{ node := 68339, ao := 1198, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68323, ao := 1198, bo := 0 }, { node := 61170, ao := 1658, bo := 0 }],
-    [{ node := 68339, ao := 1198, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68323, ao := 1198, bo := 0 }, { node := 61231, ao := 1777, bo := 0 }],
-    [{ node := 68339, ao := 1198, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68323, ao := 1198, bo := 0 }, { node := 59636, ao := 1657, bo := 0 }],
-    [{ node := 68339, ao := 1198, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68323, ao := 1198, bo := 0 }, { node := 59635, ao := 1984, bo := 0 }],
-    [{ node := 68339, ao := 1198, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68323, ao := 1198, bo := 0 }, { node := 61370, ao := 1614, bo := 0 }],
-    [{ node := 68339, ao := 1198, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68323, ao := 1198, bo := 0 }, { node := 64518, ao := 1874, bo := 0 }]]
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1664, bo := 0, rk := 1 },
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1658, bo := 0, rk := 1 },
+        { gate := g63893, pcs := pc22, ps := [0, 1, 2, 4, 3], ao := 2660, bo := 0, rk := 2 },
+        { gate := g88, pcs := pc23, ps := [0], ao := 3413, bo := 0, rk := 3 }]]]
+  rootsA := [[{ node := 68339, ao := 1198, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68323, ao := 836, bo := 0 }, { node := 61264, ao := 1887, bo := 0 }],
+    [{ node := 68339, ao := 1198, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68323, ao := 836, bo := 0 }, { node := 61170, ao := 1589, bo := 0 }],
+    [{ node := 68339, ao := 1198, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68323, ao := 836, bo := 0 }, { node := 61231, ao := 1708, bo := 0 }],
+    [{ node := 68339, ao := 1198, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68323, ao := 836, bo := 0 }, { node := 59636, ao := 1588, bo := 0 }],
+    [{ node := 68339, ao := 1198, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68323, ao := 836, bo := 0 }, { node := 59635, ao := 1919, bo := 0 }],
+    [{ node := 68339, ao := 1198, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68323, ao := 836, bo := 0 }, { node := 61370, ao := 1549, bo := 0 }],
+    [{ node := 68339, ao := 1198, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68323, ao := 836, bo := 0 }, { node := 64518, ao := 1805, bo := 0 }]]
   onesA := [[59470, 59579, 59692, 61160, 61180, 61293, 68323, 68339, 68340, 68412, 68451, 68520], [59470, 59579, 59692, 61160, 61180, 61293, 68323, 68339, 68340, 68412, 68451, 68520], [59470, 59579, 59692, 61160, 61180, 61293, 68323, 68339, 68340, 68412, 68451, 68520], [59470, 59579, 59692, 61160, 61180, 61293, 68323, 68339, 68340, 68412, 68451, 68520], [59470, 59579, 59692, 61160, 61180, 61293, 68323, 68339, 68340, 68412, 68451, 68520], [59470, 59579, 59692, 61160, 61180, 61293, 68323, 68339, 68340, 68412, 68451, 68520], [59470, 59579, 59692, 61160, 61180, 61293, 68323, 68339, 68340, 68412, 68451, 68520]]
   datA := [[21, 22, 61264], [46, 47, 61170], [57, 58, 61231], [66, 67, 59636], [76, 77, 59635], [86, 87, 61370], [97, 98, 64518]]
   dsrc := [61264, 61170, 61231, 59636, 59635, 61370, 64518]
-  aoD := [1956, 1658, 1777, 1657, 1984, 1614, 1874]
+  aoD := [1887, 1589, 1708, 1588, 1919, 1549, 1805]
   apin := [21, 46, 57, 66, 76, 86, 97]
   suK := [559, 559]
   rowsK := [[[{ gate := g59732, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g59757, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1689, bo := 0, rk := 1 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1697, bo := 0, rk := 1 },
-        { gate := g59777, pcs := pc40, ps := [0, 1, 2, 3, 4], ao := 2580, bo := 0, rk := 2 },
-        { gate := g218, pcs := pc41, ps := [0], ao := 3052, bo := 0, rk := 3 }],
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1624, bo := 0, rk := 1 },
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1628, bo := 0, rk := 1 },
+        { gate := g59777, pcs := pc40, ps := [0, 1, 2, 3, 4], ao := 2515, bo := 0, rk := 2 },
+        { gate := g218, pcs := pc41, ps := [0], ao := 2987, bo := 0, rk := 3 }],
       [{ gate := g59732, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g59757, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1689, bo := 0, rk := 1 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1697, bo := 0, rk := 1 },
-        { gate := g59777, pcs := pc40, ps := [0, 1, 2, 3, 4], ao := 2580, bo := 0, rk := 2 },
-        { gate := g221, pcs := pc42, ps := [0], ao := 3052, bo := 0, rk := 3 }]],
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1624, bo := 0, rk := 1 },
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1628, bo := 0, rk := 1 },
+        { gate := g59777, pcs := pc40, ps := [0, 1, 2, 3, 4], ao := 2515, bo := 0, rk := 2 },
+        { gate := g221, pcs := pc42, ps := [0], ao := 2987, bo := 0, rk := 3 }]],
     [[{ gate := g59732, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g59757, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1702, bo := 0, rk := 1 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1709, bo := 0, rk := 1 },
-        { gate := g59777, pcs := pc40, ps := [0, 1, 2, 3, 4], ao := 2614, bo := 0, rk := 2 },
-        { gate := g218, pcs := pc41, ps := [0], ao := 3097, bo := 0, rk := 3 }],
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1635, bo := 0, rk := 1 },
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1640, bo := 0, rk := 1 },
+        { gate := g59777, pcs := pc40, ps := [0, 1, 2, 3, 4], ao := 2547, bo := 0, rk := 2 },
+        { gate := g218, pcs := pc41, ps := [0], ao := 3030, bo := 0, rk := 3 }],
       [{ gate := g59732, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g59757, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1702, bo := 0, rk := 1 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1709, bo := 0, rk := 1 },
-        { gate := g59777, pcs := pc40, ps := [0, 1, 2, 3, 4], ao := 2614, bo := 0, rk := 2 },
-        { gate := g221, pcs := pc42, ps := [0], ao := 3097, bo := 0, rk := 3 }]],
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1635, bo := 0, rk := 1 },
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1640, bo := 0, rk := 1 },
+        { gate := g59777, pcs := pc40, ps := [0, 1, 2, 3, 4], ao := 2547, bo := 0, rk := 2 },
+        { gate := g221, pcs := pc42, ps := [0], ao := 3030, bo := 0, rk := 3 }]],
     [[{ gate := g59732, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g59757, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1714, bo := 0, rk := 1 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1722, bo := 0, rk := 1 },
-        { gate := g59777, pcs := pc40, ps := [0, 1, 2, 3, 4], ao := 2648, bo := 0, rk := 2 },
-        { gate := g218, pcs := pc41, ps := [0], ao := 3142, bo := 0, rk := 3 }],
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1647, bo := 0, rk := 1 },
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1652, bo := 0, rk := 1 },
+        { gate := g59777, pcs := pc40, ps := [0, 1, 2, 3, 4], ao := 2581, bo := 0, rk := 2 },
+        { gate := g218, pcs := pc41, ps := [0], ao := 3075, bo := 0, rk := 3 }],
       [{ gate := g59732, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g59757, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1714, bo := 0, rk := 1 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1722, bo := 0, rk := 1 },
-        { gate := g59777, pcs := pc40, ps := [0, 1, 2, 3, 4], ao := 2648, bo := 0, rk := 2 },
-        { gate := g221, pcs := pc42, ps := [0], ao := 3142, bo := 0, rk := 3 }]],
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1647, bo := 0, rk := 1 },
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1652, bo := 0, rk := 1 },
+        { gate := g59777, pcs := pc40, ps := [0, 1, 2, 3, 4], ao := 2581, bo := 0, rk := 2 },
+        { gate := g221, pcs := pc42, ps := [0], ao := 3075, bo := 0, rk := 3 }]],
     [[{ gate := g59732, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g59757, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1726, bo := 0, rk := 1 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1734, bo := 0, rk := 1 },
-        { gate := g59777, pcs := pc40, ps := [0, 1, 2, 3, 4], ao := 2683, bo := 0, rk := 2 },
-        { gate := g218, pcs := pc41, ps := [0], ao := 3187, bo := 0, rk := 3 }],
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1658, bo := 0, rk := 1 },
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1664, bo := 0, rk := 1 },
+        { gate := g59777, pcs := pc40, ps := [0, 1, 2, 3, 4], ao := 2615, bo := 0, rk := 2 },
+        { gate := g218, pcs := pc41, ps := [0], ao := 3119, bo := 0, rk := 3 }],
       [{ gate := g59732, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g59757, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66791, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
         { gate := g66794, pcs := [], ps := [], ao := 0, bo := 0, rk := 0 },
-        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1726, bo := 0, rk := 1 },
-        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1734, bo := 0, rk := 1 },
-        { gate := g59777, pcs := pc40, ps := [0, 1, 2, 3, 4], ao := 2683, bo := 0, rk := 2 },
-        { gate := g221, pcs := pc42, ps := [0], ao := 3187, bo := 0, rk := 3 }]]]
-  rootsK := [[{ node := 68339, ao := 1198, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68323, ao := 1198, bo := 0 }],
-    [{ node := 68339, ao := 1198, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68323, ao := 1198, bo := 0 }]]
+        { gate := g66807, pcs := pc9, ps := [0, 1, 2, 3, 5], ao := 1658, bo := 0, rk := 1 },
+        { gate := g66808, pcs := pc8, ps := [0, 1, 2, 3], ao := 1664, bo := 0, rk := 1 },
+        { gate := g59777, pcs := pc40, ps := [0, 1, 2, 3, 4], ao := 2615, bo := 0, rk := 2 },
+        { gate := g221, pcs := pc42, ps := [0], ao := 3119, bo := 0, rk := 3 }]]]
+  rootsK := [[{ node := 68339, ao := 1198, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68323, ao := 836, bo := 0 }],
+    [{ node := 68339, ao := 1198, bo := 0 }, { node := 61152, ao := 0, bo := 0 }, { node := 68323, ao := 836, bo := 0 }]]
   onesK := [[59470, 59579, 59692, 61160, 61180, 61293, 68323, 68339, 68340, 68412, 68451, 68520], [59470, 59579, 59692, 61160, 61180, 61293, 68323, 68339, 68340, 68412, 68451, 68520]]
   cpin := [237, 240]
   cval := [false, false]
 
 theorem hI_3 : instOK I_3 = true := by decide +kernel
 
-/-- **RAMB18 RAMB18_X1Y25, q rises to 1 with uload0.upr up (held from the flip) and ustore1.upr down (over the clock side's window): 7 data pins and 2 constant pins, margin 419 ps** (kappa 1/20, 4 corner slice(s)).
+/-- **RAMB18 RAMB18_X1Y25, q rises to 1 with uload0.upr up (held from before the turn, by causality through q's own LUT) and ustore1.upr down (over the clock side's window): 7 data pins and 2 constant pins, margin 488 ps** (kappa 1/20, 4 corner slice(s)).
 Launch `umem_controller1_uport.uarb.ustate$LUT6` (node 68339) shows false on `[t0, t0 + 1197]` and true on `[t0 + 1198, t1]`; held at 0 on `[t0 + 0, t1]`: `SLICE_X22Y73.CQ` (61152); held at 0 on
-`[t0 + 0, t0 + 835]`: `ustore1.upr` (68318); held at 1 on `[t0 + 1198, t1]`: `uload0.upr` (68323). Then every RAM clock rise in `[t0 + 4363, t1]` (clock pin, node 106)
+`[t0 + 0, t0 + 835]`: `ustore1.upr` (68318); held at 1 on `[t0 + 836, t1]`: `uload0.upr` (68323). Then every RAM clock rise in `[t0 + 4363, t1]` (clock pin, node 106)
 finds each listed pin settled for its setup window.
-- 21 `BRAM_RAMB18_ADDRARDADDR10`: source 61264 `umux0.udat.odd.u` from `t0 + 1956`; setup 595 ps; margin 530 ps.
-- 46 `BRAM_RAMB18_ADDRARDADDR4`: source 61170 `umux0.udat.pair[0].u$LUT5` from `t0 + 1658`; setup 595 ps; margin 562 ps.
-- 57 `BRAM_RAMB18_ADDRARDADDR5`: source 61231 `umux0.udat.pair[0].u$LUT6` from `t0 + 1777`; setup 595 ps; margin 419 ps.
-- 66 `BRAM_RAMB18_ADDRARDADDR6`: source 59636 `umux0.udat.pair[2].u$LUT5` from `t0 + 1657`; setup 595 ps; margin 683 ps.
-- 76 `BRAM_RAMB18_ADDRARDADDR7`: source 59635 `umux0.udat.pair[2].u$LUT6` from `t0 + 1984`; setup 595 ps; margin 467 ps.
-- 86 `BRAM_RAMB18_ADDRARDADDR8`: source 61370 `umux0.udat.pair[4].u$LUT5` from `t0 + 1614`; setup 595 ps; margin 573 ps.
-- 97 `BRAM_RAMB18_ADDRARDADDR9`: source 64518 `umux0.udat.pair[4].u$LUT6` from `t0 + 1874`; setup 595 ps; margin 443 ps.
-- 237 `BRAM_RAMB18_WEA0`: forced to 0 by the launch; setup 559 ps; margin 753 ps.
-- 240 `BRAM_RAMB18_WEA1`: forced to 0 by the launch; setup 559 ps; margin 753 ps. -/
+- 21 `BRAM_RAMB18_ADDRARDADDR10`: source 61264 `umux0.udat.odd.u` from `t0 + 1887`; setup 595 ps; margin 599 ps.
+- 46 `BRAM_RAMB18_ADDRARDADDR4`: source 61170 `umux0.udat.pair[0].u$LUT5` from `t0 + 1589`; setup 595 ps; margin 631 ps.
+- 57 `BRAM_RAMB18_ADDRARDADDR5`: source 61231 `umux0.udat.pair[0].u$LUT6` from `t0 + 1708`; setup 595 ps; margin 488 ps.
+- 66 `BRAM_RAMB18_ADDRARDADDR6`: source 59636 `umux0.udat.pair[2].u$LUT5` from `t0 + 1588`; setup 595 ps; margin 752 ps.
+- 76 `BRAM_RAMB18_ADDRARDADDR7`: source 59635 `umux0.udat.pair[2].u$LUT6` from `t0 + 1919`; setup 595 ps; margin 532 ps.
+- 86 `BRAM_RAMB18_ADDRARDADDR8`: source 61370 `umux0.udat.pair[4].u$LUT5` from `t0 + 1549`; setup 595 ps; margin 638 ps.
+- 97 `BRAM_RAMB18_ADDRARDADDR9`: source 64518 `umux0.udat.pair[4].u$LUT6` from `t0 + 1805`; setup 595 ps; margin 512 ps.
+- 237 `BRAM_RAMB18_WEA0`: forced to 0 by the launch; setup 559 ps; margin 818 ps.
+- 240 `BRAM_RAMB18_WEA1`: forced to 0 by the launch; setup 559 ps; margin 818 ps. -/
 theorem setup_3 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_3, g ∈ N.gates)
     (t0 t1 : Nat) (hS : 16518 ≤ t0) (h01 : t0 + 1122 ≤ t1) (vs : Nat → Bool)
     (hcl0 : ∀ t, t0 ≤ t → t ≤ t0 + 1197 → x 68339 t = false)
     (hcl1 : ∀ t, t0 + 1197 + 1 ≤ t → t ≤ t1 → x 68339 t = true)
     (hzero : ∀ u ∈ ([61152] : List Nat), ∀ t, t0 + 0 ≤ t → t ≤ t1 → x u t = false)
     (hzeroC : ∀ u ∈ ([68318] : List Nat), ∀ t, t0 + 0 ≤ t → t ≤ t0 + 835 → x u t = false)
-    (hone : ∀ u ∈ ([68323] : List Nat), ∀ t, t0 + 1198 ≤ t → t ≤ t1 → x u t = true)
-    (hdat : ∀ i, i < 7 → ∀ t, t0 + ([1956, 1658, 1777, 1657, 1984, 1614, 1874] : List Nat).getD i 0 ≤ t → t ≤ t1 → x (([61264, 61170, 61231, 59636, 59635, 61370, 64518] : List Nat).getD i 0) t = vs i)
+    (hone : ∀ u ∈ ([68323] : List Nat), ∀ t, t0 + 836 ≤ t → t ≤ t1 → x u t = true)
+    (hdat : ∀ i, i < 7 → ∀ t, t0 + ([1887, 1589, 1708, 1588, 1919, 1549, 1805] : List Nat).getD i 0 ≤ t → t ≤ t1 → x (([61264, 61170, 61231, 59636, 59635, 61370, 64518] : List Nat).getD i 0) t = vs i)
     (te : Nat) (hte0 : t0 + 4363 ≤ te) (hte1 : te ≤ t1) (hclk : x 106 te = true) :
     (∀ i, i < 7 → ∀ t, te - ([595, 595, 595, 595, 595, 595, 595] : List Nat).getD i 0 ≤ t → t ≤ te → x (([21, 46, 57, 66, 76, 86, 97] : List Nat).getD i 0) t = vs i) ∧
     (∀ j, j < 2 → ∀ t, te - ([559, 559] : List Nat).getD j 0 ≤ t → t ≤ te → x (([237, 240] : List Nat).getD j 0) t = ([false, false] : List Bool).getD j false) :=

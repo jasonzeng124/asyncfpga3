@@ -31,7 +31,7 @@ All five tools are untrusted extraction plus arithmetic; the race logic is B's L
 | RAM port setup | tools-A/race/ramsafe.py | dot2 s2: bound +513 ps, simx 517 ps. The first version missed the BRAM clock routing (~1 ns); simx caught it |
 | link hold (rule H) | tools-A/race/holdsafe.py | item 47 v13, 88 stages: no data-side violation. Enable side 2-3 ps under simx (simx clamps zero hops to 1 ps). A walk crossing C-elements was unsound (~290 ps); removed |
 | link capture (rule I) | tools-A/race/capsafe.py | item 47 v13, 2616 events: data <= 4 ps late (the clamp); close never later than simx. Its capture condition omits the latch's feedback window, which A74 showed matters (up to one loop optimistic); the Lean CloseRace instances carry it |
-| RAM port setup, arbitrated ports: the grant race (Lean: `RamArb.arb_setup`, A82) | tools-A/race/lean_ramarb.py (five launches per port: a0 / a1 / b0 / b1 / host) | -- (not simulated; the three negative bounds are not failing traces). ramsafe.py had called every arbiter claim an empty race under a premise the grants break (A82) |
+| RAM port setup, arbitrated ports: the grant race (Lean: `RamArb.arb_setup`, A82) | tools-A/race/lean_ramarb.py (five launches per port: a0 / a1 / b0 / b1 / host) | worst-mix simx on two races (data side S, clock side F, corner 0, kappa 1/20): DI setup +897 / +661 ps beyond the widest check, above the bounds +248 / +41. ramsafe.py had called every arbiter claim an empty race under a premise the grants break (A82) |
 | RAM clock-to-out (load capture latch; Lean: `RamCo.co_safe`, A79; link readers: `RamOpen.open_safe`, A81) | tools-A/race/ramco.py (A74), lean_ramco.py (A79), lean_ramopen.py (A81) | 7 routes, injection on CLK -> DO under the bound's worst mix (cocheck.sh): first failure 34 ps to 1.4 ns above the bound. The first version (no feedback window) failed 17-43 ps INSIDE its bound on share_test_2 s1; fixed |
 
 `tools-A/race/bandscreen.sh MDIR OUT` runs them all on a decoded route, whole band and measured band.
@@ -56,8 +56,9 @@ All five tools are untrusted extraction plus arithmetic; the race logic is B's L
 - **Lean-checked, per race class** (generic theorem, then generated instances; arcs on band revision b; kappa
   1/20 unless stated; the corner range cut into 4 slices; premises are each port's / steer's own handshake facts):
   - **RAM port setup, arbitrated ports** (`Formal/Band/RamArb.lean`, `tools-A/race/lean_ramarb.py`, A82): item 44's
-    110 grant races (thinnest +103 ps) and 59 of the v14 routes' 60. mul_example s1 (v14) X1Y21 b0 is -150 ps at the
-    widest DI check and +587 at y = 0.5. Untrusted over 46 routes: 400 races, 3 negative, all b0 on DI pins.
+    110 grant races (thinnest +430 ps) and the v14 routes' 60 (thinnest +89). Untrusted over 46 routes: 400 races,
+    all positive, thinnest +41 ps. The b-case premise holds the requestor from its fastest arc into q's LUT before
+    q's turn (causality); holding it only from the turn made three races look negative (A82's correction note).
   - **RAM port setup** (`Formal/Band/RamSetup.lean`, `tools-A/race/lean_ramrace.py`).
     - A47: dot2 s2's thinnest port, 148 ps, and also at kappa 2/25 with 8 slices.
     - A50: 135 (port, launch) pairs on 23 of the 30 board-item memory routes; thinnest 167 ps (iir host write).

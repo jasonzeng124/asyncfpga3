@@ -47,18 +47,18 @@ journals (`JOURNAL.md`, `JOURNAL-B.md`, `JOURNAL-C.md`) and `formal/notes/`.
     - The RAM's clock-to-out race in Lean (A79, `RamCo.co_safe`), and A73's setup races at the RAM band positions
       research would price (A77).
   - Research's store-token board candidate (A80): both routes SAME, with the board-item Lean set at kappa 1/20.
-  - At that band, every steer and RAM setup race on the routes screened has a positive bound, except three
-    arbitrated-port grant races (below). The thinnest steer is item 46 unpadded's 0.097 (the adversary fails there at
-    0.15).
+  - At that band, every steer and RAM setup race on the routes screened has a positive bound. The thinnest steer is
+    item 46 unpadded's 0.097 (the adversary fails there at 0.15).
   - The arbitrated RAM port's grant race (A82). The payload mux selects on bd_arbiter's grants, which rise beside the
     request that clocks the RAM. ramsafe.py had called every such launch an empty race, under a premise the grants
     break. `lean_ramarb.py` now measures five launches per port, and `RamArb.arb_setup` proves them:
-    - Lean: all 110 on item 44's routes (thinnest +103 ps) and 59 of 60 on the v14 routes;
-    - untrusted: 400 races on 46 routes. Three are negative at kappa 1/20 against the widest DI check (v14
-      mul_example s1 -150, v13 share_test_2 s2 -168, v13 test_stdint s2 -70 ps), all q turning to the store, and all
-      positive at kappa 0 and at y = 0.5.
-    - A46 / A50's claims about these ports are corrected in place.
-  - Farm part v13_2b (A83): 18 routes SAME, draws pass; thinnest RAM setup share_test_2 s2 0.069.
+    - Lean: all 110 on item 44's routes (thinnest +430 ps) and all 60 on the v14 routes (thinnest +89 ps);
+    - untrusted: 400 races on 46 routes, all positive, thinnest +41 ps. Two worst-mix simulations sit above their
+      bounds (+897 / +661 ps against +248 / +41).
+    - A46 / A50's claims about these ports are corrected in place. The first A82 (18:25) reported three negative
+      races from a premise that started the requestor's hold too late; corrected the same hour.
+  - Farm parts v13_2b (A83) and v13_2a_k (A84): 38 routes SAME, draws pass; thinnest RAM setup share_test_2 s2
+    0.069; the adversary finds nothing at the measured band up to 0.20.
   - Link holds and captures are bounded only in part (holdsafe / capsafe, checked against simx).
   - No route is proved correct at the band: the capture list is not complete (THE goal's S2, parked).
   - notes/A-band.md has the whole picture.
