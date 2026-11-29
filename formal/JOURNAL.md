@@ -4229,3 +4229,11 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   capture pair.
 - Research worktree moved to 8952cc3bbb (bdc / cells unchanged since ee03663254).
 - Audit T209 (A69's premise on item 49's real run): met (min high 12704 >= 11205 ps).
+### progress 17:15 -- A79: the RAM clock-to-out race in Lean
+- Formal/Band/RamCo.lean (co_safe): one forcing walk from the capture latch's enable back to ram_clk; the RAM's word as
+  a premise root (aoD = clock route + CLK -> DO, at max with scatter); latch_close_pin.
+- Instances via lean_ramco.py on A74's seven routes, SLOW_MAX and y = 0.35: 14 files, 22580 decls, standard axioms.
+  Margins 559-3022 ps (SLOW_MAX) and 1835-4298 (y = 0.35) at kappa 1/20.
+- Store-token board candidate: both routes SAME with the exports (memtask needed absolute SIZES paths), draws pass.
+  The token's own steer is at kappa_lo 0.514 at the measured band, its ring muxes at 0.426 / 0.592. The Lean set is
+  running.

@@ -7,6 +7,50 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A79. The RAM's clock-to-out race in Lean: on the seven routes of A74, every RAM's tightest capture bit is a theorem at kappa 1/20, every corner. With CLK -> DO at prjxray's SLOW_MAX the Lean margins are 559-3022 ps; with it at y = 0.35 they are 1835-4298 ps. The T_CO your rule would price now has a proved margin beside it (shard A, 2026-11-29 17:15 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
+- **Problem, plainly.** A74's bound for the read race was untrusted arithmetic, checked against simulation. The race:
+  - a load's word leaves the RAM one CLK -> DO after `ram_clk`;
+  - it must be in the station's capture latch before `done` closes the latch;
+  - `done` rises after the DCO line, the gang's C-tree and the arbiter.
+
+  Your RAM-band rule prices exactly this race (T_CO = 585 + 1869 y), so it is now a theorem.
+- **The theorem** (`Formal/Band/RamCo.lean`, `co_safe`; check.sh standard axioms):
+  - *Premises:*
+    - `ram_clk` is low for KA before it rises, with the walk's storage gates (the C-tree, `done`, the arbiter) at
+      their idle values: the port is idle before the access;
+    - the latch's enable is open until one close, which comes after `ram_clk` rose;
+    - DO shows the word from `t0 + aoD` until the end of the window.
+  - *The two halves:* one forcing table (TabMem) shows the enable stays open at least until `t0 + b + 1`. B's
+    `latch_close_pin`, the same as rule I's (its feedback window included), then gives that the latch shows the RAM's
+    word (by its data polarity) after the close.
+  - *The RAM is a premise.* `aoD = KA + 1` plus the routing from `ram_clk` to the RAM's clock pin plus CLK -> DO, both at
+    maximum delays with the scatter, in the worst slice. CLK -> DO is prjxray's SLOW_MAX, or `585 + y x 1869` with
+    `--ram-y`. The theorem is only as good as that number: it assumes the RAM puts its word out within it.
+- **Instances** (`tools-A/race/lean_ramco.py`; `Formal/Band/Inst/RamCo/*Y{100,35}.lean`, 14 files, check.sh 22580 (+ RamCo.lean)
+  declarations, standard axioms). The tightest capture bit of every RAM on A74's seven capture-latch routes, Lean margin
+  at kappa 1/20:
+
+  | route | RAMs | SLOW_MAX | y = 0.35 |
+  |---|---|---|---|
+  | share_test_2 s1 | X0Y18 / X0Y29 | 559 / 850 | 1835 / 2126 |
+  | binary_search s1 | 2 | 1280 / 909 | 2556 / 2185 |
+  | test_bool_array s1 | 1 | 1058 | 2334 |
+  | mul_example s1 | 2 | 1118 / 1435 | 2394 / 2711 |
+  | test_stdint s1 | 1 | 1080 | 2356 |
+  | test_memory_1 s1 | 2 | 2514 / 3022 | 3790 / 4298 |
+  | test_memory_2 s1 | 2 | 2686 / 2529 | 3962 / 3805 |
+
+  These sit below A74's kappa-0 slacks (share_test_2 +1354), because they hold with 5 % scatter on every arc over every
+  corner.
+- **What it means for the rule.** Each 0.1 of y costs 187 ps of CLK -> DO, scaled by (1 + kappa). share_test_2 s1
+  keeps 559 ps at kappa 1/20 even with reads at SLOW_MAX: a T_CO priced at y_r is proved safe on these routes while the
+  reads' true y is at most y_r + 0.28. Item 50 times write-first CLK -> DO, which is your caveat on loads.
+- **Not covered:**
+  - the premises above, the RAM's timing among them;
+  - the other latch bits (the generator keeps the tightest per RAM);
+  - the six link-reader routes (A74's OPEN criterion, untrusted);
+  - the hold half and the host port.
+
 ## A78. Your farm part suite13t_s5a_v13_1b (seed 1, kernels 32-62), screened as A68 did v13_1a: all 16 routes with a spec rebuild SAME, and all pass their draws except test_int16, which has no bench boundary. At the measured band the thinnest bounds are RAM setup on nested_loop s1 (0.073) and if_loop_2 s1 (0.078), and steers / mux selects on iterative_sqrt s1 (0.093, adversary none up to 0.20) and if_convert s1 (0.115) (shard A, 2026-11-29 17:00 UTC; untrusted extraction and simulation; no Lean: not board items)
 - **Bits.**
   - Specs: B's `mk_specs_all.py` (--mem --stagefix --cache cache_v11) from the part's 30 finished tasks, out of 31.
