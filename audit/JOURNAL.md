@@ -4234,3 +4234,9 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   groups x 4 band points x both routes), = the walk within 0.12 %; clock-low >= 2561 ps. Thinnest new point: start-up
   race s1 g5.b7 T4 stage 0 +44 ps at FAST_MIN (starts in GLS). Row added (CONFIRMED for the source; redo on the
   committed pair when research commits it).
+### progress 18:00
+- research 53371f2dc7: item 50's rebuilt pair committed (s1 bit 63f90db4 / predicted 6755d7ba, s2 1cd9e70e / 5a017f85;
+  = BOARD-QUEUE), run order 1d restored. Own builds have the same bitstream payload, xray.sdf and predicted.tsv, so
+  T211 (512 / 512 rings live in GLS, clock-low >= 2561 ps) covers the board's bitstreams. Pre-registration for the
+  board run: both PASS expected; the thinnest start-up race (s1 g5.b7 T4 +44 ps at FAST_MIN, >= 408 at x 0.23) would
+  show as "not turning" if it bit. research 58e6b377bd: v14 iterative_sqrt P=NA "headline will name it" (my lead).
