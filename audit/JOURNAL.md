@@ -3757,3 +3757,6 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   0.0 split, which is outside "one c for the die + kappa"). Queued for an own check after T190: the band transcription
   (matches my fits: union of item 36's +-2 sigma is 0.222-0.239; only the 0.222 low end and August's 0.294 enter the
   pinned arcs), and ramsafe's dot2 s2 RAM-port bound against an independent GLS at the measured band.
+### progress 05:30
+- T189: item 43's route rebuilt on the cluster = spec and = the board's rebuild (sdf fd959b30, trimmed fasm 78aa6ac3,
+  5 trims 0 refused, ff scan clean); its GLS (P convention, meas, SLOW_MAX on xor19) queued after the T187 batch.
