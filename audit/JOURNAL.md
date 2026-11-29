@@ -3701,3 +3701,11 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   session's ring ratio, own oracle on all 19 points.
 - T187 interim (28 of the 38 ratio kernels): the tabled geomean 0.956 over them becomes 1.116 with Dynamatic re-timed at
   our column's own corner (x1.167); collatz re-run with all 4 recorded seeds (only seed 1 so far).
+### progress 05:14
+- formal A42 (cd68aa2f4a, coverage statement): its race search does not search RAM port captures; BDC_MEM_FASTFALL=2
+  (on in every v13 memory route) shortens ram_clk's low phase and bd_mem_ff.v's own header says the GLS RAM model does
+  not check the RAMB18 clock's minimum pulse width. Lead for the audit when a v13 memory route becomes a headline or
+  board item: measure ram_clk high / low widths in own GLS against the RAMB18E1 minimum pulse width.
+- formal A40 (item 47 race search): its weakest steers (v10 ucond_br12, v13local ucond_br2) are exactly the steers my
+  T186 FAST_MIN GLS found thinnest (3065 / 2785 ps). Row when T186 completes.
+- T190 brief (formal A41 PlainRoutePass) written (audit/t190/BRIEF.md); starts when T188's helper returns.

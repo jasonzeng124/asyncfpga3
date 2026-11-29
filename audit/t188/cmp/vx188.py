@@ -133,6 +133,10 @@ def fused_fn(modname):
     # the request side: the LUT1 `uor` on `joined` is the delay's input, not datapath -- drop LUTs reading `joined`
     luts = [l for l in luts if l[1] != 'joined']
     inW = [W[f'e{k}_data'] for k in range(nin)]
+    # strictness: the cell's bd_join must take exactly e0..e{n-1} (a missing input would fire without consuming it)
+    jm = re.search(r'bd_join\s*#\(\.N\((\d+)\)\)\s*ujoin\s*\(\s*\.rst\(rst\),\s*\.req_in\(\{([^}]*)\}\)', M)
+    if not jm or int(jm.group(1)) != nin or set(x.strip() for x in jm.group(2).split(',')) != {f'e{k}_req' for k in range(nin)}:
+        bad(f'{modname}: join does not take exactly its {nin} operands')
     def f(vals):
         env = {f'e{k}_data': vals[k] & ((1 << inW[k]) - 1) for k in range(nin)}
         todo = [('d', n, e) for n, e in defs] + [('l', o, (init, i)) for init, i, o in luts] + [('a', n, e) for n, e in assigns]

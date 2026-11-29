@@ -1,0 +1,13 @@
+# T188 (A39, quadrec item 47) -- exact commands; scratch in /tmp/bot/t188, nothing written under /tmp/bot/wt-*; no git.
+# lean = $HOME/.elan/toolchains/leanprover--lean4---v4.35.0/bin/lean (4.35.0, commit eb6cafb7, md5 e4a10c81); formal c632632ec9, research e454144a54
+1  build.sh /tmp/bot/wt-f188/formal/lean /tmp/bot/t188/olean Formal.Net.KahnLTS Formal.Net.Kahn Formal.Net.GcdHwLib Formal.Net.AutoLib Formal.Rewrite.Board.AutoQuadrecBQ13   -> build.log
+2  LEAN_PATH=/tmp/bot/t188/olean lean -DautoImplicit=false ax/Ax.lean -> ax/ax.log ; grep of the closure -> ax/grep.log
+   planted sorry (seg2 := sorry, copy compiled as Plant.AutoQuadrecBQ13) + ax/PlantAx.lean -> ax/planted_sorry.log ; leanchecker replay -> ax/leanchecker.log
+4  gcc -O0 / -O2 / -O1 -fsanitize=undefined csid/harness.c (function cut verbatim from kernels/quadrec/quadrec.c) < csid/cases.txt (csid/mkcases.py)
+   LEAN_PATH=/tmp/bot/t188/olean lean csid/Ev.lean > csid/lean_out.txt ; cmp lean_out.txt c_O0.txt ; cmp lean_out.txt c_O2.txt ; long loops: csid/long_loops.log
+5  gen/gen.sh {v13,v13full,v10,v10lit,noknob} /tmp/bot/t188/gen/out_<arm> ; gen/tvcheck.sh {v10,v10lit} -> gen/regen_diffs.log
+6  python3 -I cmp/vx188.py /tmp/bot/t188/emitted/<arm>/quadrec_kernel_bench.v formal/lean/Formal/Rewrite/Board/AutoQuadrecBQ13.lean --dump -> cmp/<arm>.log ;
+   link tables -> cmp/links_v10_vs_v13local.diff ; SDF instance cross-check -> cmp/sdf_names_<arm>.log
+7  mut/lmut.sh l1|l2 -> mut/lean_mut_l{1,2}.log ; mut/vmut.py (7 Verilog edits of the v13local kernel) + vx188.py -> mut/vx188_m*.log ;
+   MLIR=<constant8 3->4 copy> gen/gen.sh v13 -> mut/mlir_mut_shr4.log
+   (native/: lean -c build of kC for n = INT_MAX; abandoned: ~2.6 us/iteration, 2^31 iterations x 2 cases not affordable on the shared machine)

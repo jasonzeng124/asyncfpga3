@@ -18,3 +18,13 @@ cache_v11 files 91c9e8a5 / 83c7b033 with formal's script and diff); mutation: fl
 `check` (e.g. drop the INT_MAX condition) and find whether a theorem still builds, and whether a concrete
 counterexample graph then exists (INT_MAX / INT_MIN edge: the guard n > x reading n - 1); the census row for one
 kernel re-run by hand.
+
+Statement as read by the auditor (PlainRoutePass.lean:458-500, formal head 3cb09d8573): route_forward (h : check rules X
+= true) (h0 : every channel >= X.na starts empty) (hr : Run (step (graph rules)) σ0 n t) (ht : Terminal ... t) : ∃ t' m,
+Run (graph (rs2p rules X)) σ0 m t' ∧ Terminal t' ∧ ∀ ch ∉ changed X, t' ch = t ch; route_backward the converse.
+Points to settle: (i) is the kernel's OUTPUT channel ever in `changed X` (then "same store outside the changed channels"
+would not cover the result) -- check `changed` and the census instances; (ii) X.na comes from the certificate: can a
+certificate with check = true choose na so that h0 constrains nothing / everything, and is that sound; (iii) Terminal
+includes deadlocked states (matched both ways, so a new deadlock would show) but infinite runs are not covered;
+(iv) the instance files apply the general theorem to graphs whose rules are generated from research's MLIR -- check
+the generation from cache_v11's files.
