@@ -4176,3 +4176,8 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - T207 extended to items 46 (both halves) and 47 (both arms): routes rebuilt = spec at 67b14ca4eb; formal's Lean gate
   lists: 0 INIT differences, all PIPs in the FASM, all LUT inputs on their physical pin. 7 of 10 board routes checked
   (5056 LUT gates, 32936 PIPs, 29431 inputs); items 37 / 38 / 40 not rebuilt this session. Row updated.
+### progress 17:20
+- T210: both store-token candidate routes rebuilt = spec at research 8952cc3bbb (ctl sdf a3f199c9 / trimmed fasm
+  1af00e60, 5 trims; slt 060c05df / b958eca2, 5 trims; own FF scan clean; the first ctl attempt lost its trim step to an
+  own-harness race on the shared worktree, re-run). GLS of both at meas / FAST_MIN / SLOW_MAX running (kernels/fill/vec.hex,
+  the gate's 5 calls).
