@@ -92,6 +92,9 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
    right.
 1h. **Item 53b** (2026-11-29 22:01 UTC: the 11 more flow-v14 routes of part 1b's resume, unattended like item 53,
    ~1-2 hours of rebuilds): NEXT.
+1i. **Item 54** (2026-11-29 22:23 UTC: make it fail on purpose -- item 49's v14 collatz route with its loop-exit
+   compare's line shortened in steps, bits only, ~10 min): after 53b (or before it: they are independent). It finds
+   where this die's margin on that line really is, against the model's edge (between 3 and 2 of 9 elements).
 2. ~~**Item 37**~~ **DONE 2026-11-29 18:55-19:01 UTC, PASS 19 / 19: 15.89 ns per iteration, 1.147 x item 33** (claude/board
    results/2026-11-29-item37-xorshift-x55a10; ring 0.9237). (Was: xorshift x55a10 seed 21, 16.49 ns in simulation: a hand
    recipe, now slower in simulation than item 43.)
@@ -168,6 +171,50 @@ negative control fails). Run it before the speed items.
    measured.tsv + raw/) back. Simulated: C32 is 11.1 ns at y = 0.2 and 15.5 ns at y = 1.0 (x 0.288), F16 16.2 / 21.3
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
+
+## 2026-11-29: item 54 -- make it fail on purpose: one thin line shortened in steps until the board gets answers wrong
+Owner, PROGRAM.md 2026-11-29 20:40 UTC: "looks like nothing ever fails". Every board item so far has passed, so no
+measurement has shown where this die's edge is. This item takes a route the board has already passed and a matched-delay
+line formal calls thin, and shortens ONLY that line in steps -- the trim step moves the line's entry by LUT INITs, nothing
+is placed or routed again (research/tools/margin/margin_step.sh; each step's fasm md5 is listed below and differs from
+the judged bits in that line's LUT INITs only) -- until the answers go wrong. The first failing step is that line's real
+margin on this die; it tests formal's prediction (wrong answers at 6-10 % delay error) and calibrates the draw model's
+tails.
+**Route A (this item): flow v14's collatz s1, item 49's route** (passed on the board tonight, 17 / 17; spec
+research/data/suite/board/v14p/collatz.spec). The line: `BD_SZ_BRIDGE_I_UDUT_UCMPI2`, the matched delay of the loop's
+exit compare ucmpi2, whose output steers the loop (formal A55: this route's weakest steer, ucmpi2 -> ucond_br7, kappa
+0.151 at the measured band; Lean +733 ps at kappa 1/20). The flow built it with 16 elements and its trim step shipped
+9. **GLS at the board's measured band** (research/tools/margin/margin_gate.sh: the bits decoded from each step's
+bitstream, LUT / routing / chains 0.2305, CARRY4 0.365, F7 0.32, RAMB 0.30, FF 0.40; every answer against the C):
+UCMPI2 = 9 / 7 / 5 / 3 PASS 17 / 17; 4 lies between two passing steps; **2 and 1 never finish the first call**
+(collatz(27): the loop no longer exits -- a hang). So the model puts this line's edge between 3 and 2 elements, i.e.
+the shipped 9 has ~6 elements of margin at this band. (The route's add lines UADDI0 / UADDI1, 5 elements, pass down to
+1 in GLS: those stages are held by the latch staying open, formal A60, so they are not a margin a line can show.)
+
+
+54. **The margin steps** -- from the repo root, `XRAY_DB` set, the August ring route in the same session (RO_FORCE=1):
+
+       cells/verify/toolchain.sh    # must pass
+       BQ_RUNS=$HOME/runs/mg_col research/tools/suite/board_rebuild.sh research/data/suite/board/v14p/collatz.spec; echo "base exit $?"   # must be 0: item 49's route
+       for L in 9 7 5 4 3 2 1; do
+         research/tools/margin/margin_step.sh research/data/suite/board/v14p/collatz.spec $HOME/runs/mg_col BD_SZ_BRIDGE_I_UDUT_UCMPI2 $L $HOME/runs/mg_col_$L | tail -1
+         ( cd cells && hw/board.sh ${XSDB:-/home/jayjay/dev2/lib/vivado/2026.1/Vivado_Lab/bin/xsdb} hw/xsdb_bench_vec.tcl \
+             $HOME/runs/mg_col_$L/hw/bq_collatz_1/collatz_bench_gen.bit ../research/data/eventgraph/gate/col18.hex ) > $HOME/runs/mg_col_$L.log 2>&1
+         python3 research/tools/suite/board_vec_judge.py research/data/eventgraph/gate/col18.exp $HOME/runs/mg_col_$L.log; echo "STEP UCMPI2=$L exit $?"
+       done
+
+   Each margin_step.sh line must print the step's fasm md5 as below and "0 not a LUT INIT" (else stop: the step is not
+   the bits predicted): UCMPI2=9 90341a4b (the judged bits), 7 3e3743a6, 5 d9cf5439, 4 84777eb8, 3 7d8d47f0, 2 d2fb5452,
+   1 631fdbf0. A call that does not finish shows as HANG after ~2 s of polling, so a failing step costs well under a
+   minute.
+
+   **Pass (the item judges itself): every step the GLS passes (below) is run, and the step marked "must FAIL" FAILS**
+   -- otherwise the experiment could not have shown a failure, and nothing is learned (send the logs). The result is
+   the first failing step per line: please paste the "STEP ... exit" lines and the ring ratio. **Prediction, written
+   2026-11-29 before any run:** UCMPI2 = 9 / 7 / 5 / 4 / 3 PASS 17 / 17, 2 and 1 FAIL (calls that
+   never finish). Silicon has sat -5.0 .. +1.5 % around the model per route, about a third of one element of this
+   line, so the board's first failing step should be 2 (3 if its compare path is a little slower than modelled). A
+   PASS at 2 would say this die has more margin than the model gives it; a FAIL at 4 or above, much less.
 
 ## 2026-11-29: item 53b -- flow v14 part 1b's resumed routes: 11 more kernels on silicon, one unattended run
 Item 53 put flow v14's 18 first-finished routes of farm part v14_1b on silicon: 18 of 18 PASS. Eleven more of that

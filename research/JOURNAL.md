@@ -11839,3 +11839,8 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   latch staying open, formal A60). collatz64 s1 (v10, item 44's route) UCMPI2 (shipped 13, formal B30's +29 ps steer):
   13 / 12 PASS 18 / 18; 11 / 10 / 9 / 7 running with a 150 us batch bound (margin_gate.sh now bounds a batch at 60 us
   by default, so a hang is reported in minutes).
+### progress 22:23 (BOARD-QUEUE item 54 queued: make it fail on purpose -- v14 collatz's loop-exit compare line, 9 -> 1 elements, bits only; GLS: pass to 3, hang at 2)
+- The board agent rebuilds item 49's route, then margin_step.sh makes each step (fasm md5s listed in the item; only
+  the line's 4 LUT INITs differ), runs col18's 17 calls, judges against the C. Prediction: first failing step 2 (3 if
+  silicon's compare path is a little slower than the model); steps 2 and 1 must FAIL (the item judges itself).
+- collatz64's UCMPI2 (formal B30's +29 ps steer) steps are still in GLS (13 / 12 pass); a second route follows.
