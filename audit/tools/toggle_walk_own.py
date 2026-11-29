@@ -27,6 +27,7 @@ import sys
 
 sdf, predp = sys.argv[1], sys.argv[2]
 X = 0.23
+PRE1 = int(sys.argv[sys.argv.index("--pre1") + 1]) if "--pre1" in sys.argv else 5
 if "--x" in sys.argv:
     X = float(sys.argv[sys.argv.index("--x") + 1])
 un = lambda s: s.replace("\\", "")
@@ -93,7 +94,8 @@ def walk(g, b):
     inv = P + "inv"
     arcs = []                         # (tri, class) class in IC_bram / IC / LUT / RAM / FF
     stage_info = []
-    chain = [P + "lring.lk[%d].u" % i for i in range(n)] if cls == "L" else [P + "tring.lk[%d].u" % i for i in range(5)]
+    pre = (PRE1 if n == 1 else 5)   # lead-in LUT1s ahead of the toggle chain (research e48c931a3b: 17 on one-stage rings)
+    chain = [P + "lring.lk[%d].u" % i for i in range(n)] if cls == "L" else [P + "tring.lk[%d].u" % i for i in range(pre)]
     cur = (inv, "O6")
     for u in chain:
         pin, t = net(cur[0], cur[1], u); arcs.append((t, "IC"))

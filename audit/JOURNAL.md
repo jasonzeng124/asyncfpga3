@@ -4214,3 +4214,9 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - T210 done (pre-run, store-token board candidate): rebuilds = spec; all 6 GLS runs right (own C oracle 5 / 5 with the
   array), 0 hangs / violations; ns per iteration ctl 20.02 / 28.12 / 55.13, slt 15.56 / 22.21 / 44.28 (FAST_MIN / meas /
   SLOW_MAX), ratio at meas 1.266 vs research's 1.280 (5-call slope at 12 ns resolution). Row added (CONFIRMED).
+### progress 17:50
+- Responses re-read (rows annotated): formal 9c557d9da7 corrects A70 / A71's headlines per T202 (accurate); research
+  f692247cd1 confirms T206 (stratified draws with a kernel term planned) and adds SIM-VS-BOARD rows 11-13 (accurate; row
+  12's "-443" is research's own corner value, not T201's -226). research e48c931a3b rebuilt item 50's design (one-stage
+  rings: 17 lead-in LUTs; toggle_pulse.py fails the old pair; GLS of all 8 groups) -- new bits 63f90db4 / 1cd9e70e not
+  committed yet. T211 started: own build of the fixed design (research f692247cd1, source md5 0d77f782) seeds 1 / 2.
