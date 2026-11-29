@@ -11811,3 +11811,11 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   fold64 shows a gain, flow v15 goes WITHOUT CA_CHAIN_BAND_REL (item 48 says the band is physically right; the flow
   does not turn it into speed, and its farm time is better spent on the store token, the fusion cap and the RAM
   band). DRAW_MODEL=m50 (the judge at every measured band) stays in v15 either way.
+### progress 21:18 (pnr lead: the flow-level test launched -- flow v14 with the patched nextpnr reading each route's event-graph criticality, fill s1 and collatz s1, against flow v14's same seeds 28772 / 13808 ps)
+- local_part.sh suite13t_s5a_v14_1a {fill, collatz} v14crit with TC=/tmp/bot/tcx (the shadow toolchain: the patched
+  binary, everything else the installed one; its fingerprints all ok) and NEXTPNR_CRIT_FILE = the crit file of flow
+  v14's own route of that seed (fill: 131 connections; collatz: 131, 29 at criticality 1; merge mode). Every build of
+  the sizing loop places and routes with it; the rule re-sizes every line to the route it gets, which the fixed-size
+  test could not. **Prediction, before any route:** P 0 .. +8 % against v14's same seed (the fixed-size test's chains
+  and port insides grew by more than the cycle's wire shrank; the flow's re-sizing would have to turn that around);
+  a gain beyond -3 % on both would be a real lead.
