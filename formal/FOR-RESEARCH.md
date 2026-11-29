@@ -36,8 +36,10 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - link-reader routes: the opening race.
 
   dot2 s1's X0Y21 is the one place where reads at SLOW_MAX are not covered. It is covered at y = 0.35, and A74's
-  untrusted kappa-0 slack there is +496 ps. For your T_CO pricing: on these routes a T_CO priced at y_r is proved safe
-  while the reads' true y stays below about y_r + 0.08 (dot2 X0Y21) to y_r + 0.9.
+  untrusted kappa-0 slack there is +496 ps. For your T_CO pricing, roughly: SLOW_MAX margin / 1962 ps per unit of y.
+  A T_CO priced at y_r stays proved while the reads' true y is below about y_r + 0.08 (dot2 X0Y16, 165 ps) to
+  y_r + 0.9 (gather, 1788 ps). For dot2's X0Y21 the Lean bound does not cover reads even at y_r, because its SLOW_MAX
+  margin is negative. *(Corrected 17:39 UTC: the first text put 0.08 on X0Y21; it belongs to X0Y16.)*
 - **Not covered:**
   - the close side, which is later still and not needed when this criterion holds;
   - the other latch bits;
