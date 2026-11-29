@@ -1,0 +1,64 @@
+board.sh: holding /tmp/asyncfpga3-board.lock (pid 38456)
+FPGA0_CLK_CTRL=0x00100c00 -> DIVISOR0=12 DIVISOR1=1 -> FCLK0 nominal 83.33333333333333 MHz
+targets:
+  1  APU
+     2  ARM Cortex-A9 MPCore #0 (Suspended)
+     3  ARM Cortex-A9 MPCore #1 (Running)
+  4  xc7z010
+CPU0 caught in BootROM: Stopped: (Suspended), pc: 00006088 (attempt 0, poll 0)
+programming build/hw/xorshift_bench_gen/xorshift_bench_gen.bit ...
+FPGA done.
+SLCR: FCLK0 set (100 MHz nominal), level shifters on, PL resets released.
+CTRL  after config: 0x00000004 (expect 0x4: rst=1)
+META  : 0x00022020 (nargs<<16 | arg0_w<<8 | argN_w)
+liveness pre-check PASS
+manual 4-phase smoke (xorshift): op0=12 op1=18 -> ODATA=4241718536 (no oracle asserted for this kernel)
+
+=== (a) FIXED-mode repeatability: op0=2463534242 op1=8, N=200 ===
+  completed=200 latmin=17 latmax=18 cyc  prepcyc=3200  odata=691148861 sig=0xf6e61cf3 mism_st=2
+  NOTE: latmin != latmax on identical inputs -- real silicon jitter (not necessarily a bug; report the spread, do not assert equality the way sim did)
+FIXED-mode repeatability check PASS (no mismatch across 200 identical-input runs)
+SIG oracle PASS (0xf6e61cf3 matches the expected result fold)
+
+=== (b) deliberate corruption: prove the mismatch path fires on hardware ===
+  corruption chosen: (2463534242,8)->691148861  vs  (2463534242,9)->746858951  (run-captured, not post-batch ODATA)
+  attempt gap=20000 n=2000: write landed at run 167 of 2000 (mid-batch=1) -> MISM_ST=3 MISM_IDX=86 MISM_VAL=746858951 MISM_REF=691148861
+deliberate-corruption exercise PASS: mismatch path fires on real silicon (idx=86 val=746858951 ref=691148861)
+
+=== (c) UNIFORM-mode batch: op0 seed=0xACE12345, N=200 ===
+  completed=200 cycles=679413 prepcyc=3200 latmin=48 latmax=6235 cyc  mism_st=2
+UNIFORM SIG oracle: not asserted (no expected value passed as argv 9) -- see hw/uniform_oracle.py
+  histogram sum = 200 (expect 200)
+
+  latency (cycles): min=48 p50~=3072 p90~=5120 p99~=6144 max=6235 mean=3397.1
+  latency (ns, @83.3MHz nominal): min=576.0 p50~=36864.0 p90~=61440.0 p99~=73728.0 max=74820.0 mean=40764.8
+  throughput (this harness, 1 txn in flight -- NOT pipelined peak): 24531.0 tx/s
+
+Histogram (bucket: count  approx-cycles):
+  bucket 22: count=1      ~48 cyc
+  bucket 24: count=2      ~64 cyc
+  bucket 29: count=2      ~160 cyc
+  bucket 31: count=3      ~224 cyc
+  bucket 32: count=1      ~256 cyc
+  bucket 33: count=1      ~320 cyc
+  bucket 34: count=2      ~384 cyc
+  bucket 35: count=1      ~448 cyc
+  bucket 36: count=1      ~512 cyc
+  bucket 37: count=9      ~640 cyc
+  bucket 38: count=2      ~768 cyc
+  bucket 39: count=6      ~896 cyc
+  bucket 40: count=8      ~1024 cyc
+  bucket 41: count=9      ~1280 cyc
+  bucket 42: count=6      ~1536 cyc
+  bucket 43: count=4      ~1792 cyc
+  bucket 44: count=6      ~2048 cyc
+  bucket 45: count=19     ~2560 cyc
+  bucket 46: count=17     ~3072 cyc
+  bucket 47: count=12     ~3584 cyc
+  bucket 48: count=47     ~4096 cyc
+  bucket 49: count=37     ~5120 cyc
+  bucket 50: count=4      ~6144 cyc
+
+==========================================================================
+xorshift bench PASS
+==========================================================================

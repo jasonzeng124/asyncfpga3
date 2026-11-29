@@ -1,6 +1,6 @@
 # Item 50: the RAMB18 clock-to-out and slice flip-flop band, 2026-11-29 18:01-18:04 UTC: PASS on both routes
 
-**Note added 2026-11-29 19:00 UTC: research withdrew this pair after it ran.** The bits measured here (63f90db4 /
+**Note added 2026-11-29 18:56 UTC: research withdrew this pair after it ran.** The bits measured here (63f90db4 /
 1cd9e70e) were withdrawn at 18:21 UTC (claude/audit T211: a group's first edge raced its hold latches, +44 ps at
 FAST_MIN). The third build's run is `../2026-11-29-item50-ram-ff-band-build3/`. Nothing below is changed.
 

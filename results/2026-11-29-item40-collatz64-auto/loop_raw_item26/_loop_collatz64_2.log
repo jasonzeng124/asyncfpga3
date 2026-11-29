@@ -1,0 +1,51 @@
+board.sh: holding /tmp/asyncfpga3-board.lock (pid 50723)
+FPGA0_CLK_CTRL=0x00100c00 -> DIVISOR0=12 DIVISOR1=1 -> FCLK0 nominal 83.33333333333333 MHz
+targets:
+  1  APU
+     2  ARM Cortex-A9 MPCore #0 (Suspended)
+     3  ARM Cortex-A9 MPCore #1 (Running)
+  4  xc7z010
+CPU0 caught in BootROM: Stopped: (Suspended), pc: 00006088 (attempt 0, poll 0)
+programming build/hw/collatz64_bench_gen/collatz64_bench_gen.bit ...
+FPGA done.
+SLCR: FCLK0 set (100 MHz nominal), level shifters on, PL resets released.
+CTRL  after config: 0x00000004 (expect 0x4: rst=1)
+META  : 0x00014040 (nargs<<16 | arg0_w<<8 | argN_w)
+liveness pre-check PASS
+manual 4-phase smoke (collatz64): op0=12 op1=18 -> ODATA=176 (no oracle asserted for this kernel)
+
+=== (a) FIXED-mode repeatability: op0=4 op1=0, N=200 ===
+  completed=200 latmin=10 latmax=10 cyc  prepcyc=3200  odata=2 sig=0x000001fe mism_st=2
+FIXED-mode repeatability check PASS (no mismatch across 200 identical-input runs)
+SIG oracle PASS (0x000001fe matches the expected result fold)
+
+=== (b) deliberate corruption: prove the mismatch path fires on hardware ===
+  corruption chosen: (4,0)->2  vs  (5,0)->5  (run-captured, not post-batch ODATA)
+  attempt gap=20000 n=2000: write landed at run 60 of 2000 (mid-batch=1) -> MISM_ST=3 MISM_IDX=26 MISM_VAL=5 MISM_REF=2
+deliberate-corruption exercise PASS: mismatch path fires on real silicon (idx=26 val=5 ref=2)
+
+=== (c) UNIFORM-mode batch: op0 seed=0xACE12345, N=200 ===
+  completed=200 cycles=129176 prepcyc=3200 latmin=240 latmax=1417 cyc  mism_st=2
+UNIFORM SIG oracle: not asserted (no expected value passed as argv 9) -- see hw/uniform_oracle.py
+  histogram sum = 200 (expect 200)
+
+  latency (cycles): min=240 p50~=512 p90~=896 p99~=1024 max=1417 mean=645.9
+  latency (ns, @83.3MHz nominal): min=2880.0 p50~=6144.0 p90~=10752.0 p99~=12288.0 max=17004.0 mean=7750.6
+  throughput (this harness, 1 txn in flight -- NOT pipelined peak): 129022.9 tx/s
+
+Histogram (bucket: count  approx-cycles):
+  bucket 31: count=1      ~224 cyc
+  bucket 32: count=6      ~256 cyc
+  bucket 33: count=12     ~320 cyc
+  bucket 34: count=25     ~384 cyc
+  bucket 35: count=23     ~448 cyc
+  bucket 36: count=45     ~512 cyc
+  bucket 37: count=42     ~640 cyc
+  bucket 38: count=19     ~768 cyc
+  bucket 39: count=13     ~896 cyc
+  bucket 40: count=12     ~1024 cyc
+  bucket 41: count=2      ~1280 cyc
+
+==========================================================================
+collatz64 bench PASS
+==========================================================================

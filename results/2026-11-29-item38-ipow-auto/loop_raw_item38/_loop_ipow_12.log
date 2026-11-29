@@ -1,0 +1,41 @@
+board.sh: holding /tmp/asyncfpga3-board.lock (pid 42407)
+FPGA0_CLK_CTRL=0x00100c00 -> DIVISOR0=12 DIVISOR1=1 -> FCLK0 nominal 83.33333333333333 MHz
+targets:
+
+CPU0 caught in BootROM: Stopped: (Suspended), pc: 0000608c (attempt 0, poll 0)
+programming build/hw/ipow_bench_gen/ipow_bench_gen.bit ...
+FPGA done.
+SLCR: FCLK0 set (100 MHz nominal), level shifters on, PL resets released.
+CTRL  after config: 0x00000004 (expect 0x4: rst=1)
+META  : 0x00022020 (nargs<<16 | arg0_w<<8 | argN_w)
+liveness pre-check PASS
+manual 4-phase smoke (ipow): op0=12 op1=18 -> ODATA=0 (no oracle asserted for this kernel)
+
+=== (a) FIXED-mode repeatability: op0=3 op1=4095, N=200 ===
+  completed=200 latmin=26 latmax=27 cyc  prepcyc=3200  odata=2094688939 sig=0x9d9040b2 mism_st=2
+  NOTE: latmin != latmax on identical inputs -- real silicon jitter (not necessarily a bug; report the spread, do not assert equality the way sim did)
+FIXED-mode repeatability check PASS (no mismatch across 200 identical-input runs)
+SIG oracle PASS (0x9d9040b2 matches the expected result fold)
+
+=== (b) deliberate corruption: prove the mismatch path fires on hardware ===
+  corruption chosen: (3,4095)->2094688939  vs  (3,4096)->1989099521  (run-captured, not post-batch ODATA)
+  attempt gap=20000 n=2000: write landed at run 281 of 2000 (mid-batch=1) -> MISM_ST=3 MISM_IDX=186 MISM_VAL=1989099521 MISM_REF=2094688939
+deliberate-corruption exercise PASS: mismatch path fires on real silicon (idx=186 val=1989099521 ref=2094688939)
+
+=== (c) UNIFORM-mode batch: op0 seed=0xACE12345, N=200 ===
+  completed=200 cycles=6699 prepcyc=3200 latmin=6 latmax=61 cyc  mism_st=2
+UNIFORM SIG oracle: not asserted (no expected value passed as argv 9) -- see hw/uniform_oracle.py
+  histogram sum = 200 (expect 200)
+
+  latency (cycles): min=6 p50~=6 p90~=56 p99~=56 max=61 mean=33.5
+  latency (ns, @83.3MHz nominal): min=72.0 p50~=72.0 p90~=672.0 p99~=672.0 max=732.0 mean=401.9
+  throughput (this harness, 1 txn in flight -- NOT pipelined peak): 2487933.5 tx/s
+
+Histogram (bucket: count  approx-cycles):
+  bucket 10: count=115    ~6 cyc
+  bucket 22: count=7      ~48 cyc
+  bucket 23: count=78     ~56 cyc
+
+==========================================================================
+ipow bench PASS
+==========================================================================
