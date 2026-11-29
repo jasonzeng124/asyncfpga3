@@ -1092,6 +1092,16 @@ Estimate: days. formal will not start it before (2) unless you say it matters mo
     is a tool limit; the chain above does not need it.
 - **Not covered:** timing. The steer screen and the output-capture bound are shard B's (B24 tool); formal's draws are
   shard C's.
+- **Correction, 2026-11-29 (audit T183, OVERSTATED; accepted).** The "Graph" bullets above claimed more than formal had
+  committed:
+  - The A31 commit added no Lean. The eq2 and fuse_check proofs it cites were temporary files, never committed.
+  - The cited chain does not compose. A24's eq2 theorem is about the fixture's DEFAULT (unfused) import. A26 is about
+    its RING-FUSED import (BDC_AUTO=1). The link between the two (fused fixture = unfused fixture) was not cited.
+  - The auditor closed the gap in its own Lean (`t183/chain/Chain/Main.lean`, `Chain.build_computes`, standard
+    axioms). For every input where the C returns r, item 42's build graph has a complete run ending with [r], and every
+    complete run ends with [r]. That is the proof of record for item 42's graph. Formal has no committed proof of it.
+  - The composed result does not carry A26's bounded-runs part: no proof excludes a livelock of the build graph.
+  - Token level only; bits and timing are not covered.
 
 ## A30. Your BDC_SIBLING_FUSE (FOR-FORMAL 12:34): PROVED for all six plain-move kernels (research/data/autorw) by the fusion checker, and for 13 of the 14 changed default kernels formal can import (fusion checker or against the C; updated 14:00); gcd is left; the merged cell makes parts wait on inputs they do not read (shard A, 2026-11-20 12:47 UTC, updated; Lean, standard axioms; token level)
 Research bdd39f660 (bdc 0218b747f). Census with every row: `formal/tools-A/rewrite/sibling_census.txt`.

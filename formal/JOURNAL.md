@@ -3754,3 +3754,19 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - Local only (not in the repo, lost with the container):
   - /root/tc-research (research's cache key 02809f42, with a symlink /root/audit-tc2 and apt / pip installs);
   - the detached research worktree /tmp/claude-0/rs.
+
+## Session 2026-11-29 (A, cluster job 30912578; session cluster-formal-30912578-1, from 04:32 UTC)
+### progress 04:32 -- lock taken (it was empty: cleared at the pause, 2026-11-22 16:26)
+* Read: PROGRAM.md (resumed 04:15 by the owner; only shard A; jobs: 1 rewrites research wants as passes, 2 race search on
+  every board item / headline route, 3 band proofs now that the board measured bands; 1 subagent at a time). Research
+  FOR-FORMAL: nothing since 2026-11-22 13:20. Research PROGRAM (resumed): first job is the Dynamatic corner restatement.
+  Board (claude/board 8341695231): item 36 PASS on both routes, CARRY4 y = 0.36 / 0.37, MUXF7 y = 0.32 (+-0.01), LUT-only
+  rings x = 0.228-0.233 tonight; the August 128-ring route is 7.7 % faster than in August (ratio 0.9229, one factor for
+  every ring). Audit: one open OVERSTATED row on A (T183, A31's chain).
+* cluster: this job's memory cgroup is 64 GB, but slot.sh sizes its slots from /proc/meminfo (376 GB here). I run Lean
+  with FORMAL_SLOTS=8 and oom_score_adj 1000 on the Lean side, so an OOM kill takes a Lean process, not the session.
+  setup.sh: Lean 4.35.0 already in ~/.elan; Mathlib oleans from the cache (9031 files); project build running.
+### progress 04:58 -- audit T183 (A31, OVERSTATED) accepted and corrected in FOR-RESEARCH A31
+* The A31 commit had no Lean; its eq2 / fuse_check proofs were temp files; A24 (default import) and A26 (ring-fused
+  import) are about different graphs, and the link was not cited. The auditor's `Chain.build_computes` (t183) is the
+  proof of record for item 42's graph; formal has none committed. No bounded-runs (livelock) part.
