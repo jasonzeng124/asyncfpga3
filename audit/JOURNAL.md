@@ -3879,3 +3879,8 @@ shard A from now on; bitstream theorem parked), board 8341695231.
 - T193 done: item 37 right at all 7 corners on xor19 and on its judge's loop points, 0 runts, 0 latch violations,
   thinnest steer ~1.05 ns; prediction for the board tonight-like: 16.3 ns / iteration +-4 % (measured-band model).
   Row added (pre-run). formal 171a88c7ee A48: v12 parts 2b / 3a / 3b (25 routes) rebuilt SAME, no failure found.
+### progress 07:14
+- Board item 44 (db972253f6, the v10 suite, 50 / 50 PASS): CONFIRMED -- 50 / 50 rebuild lines = specs; research's judge
+  re-run offline 50 / 50 identical; own gcc oracle on all 21 scalar kernels 288 / 288 calls; dot2 with T191's oracle
+  8 / 8. Row added. (unused_arg's oracle needs build/frontend; populated in my research worktree.)
+- research 5477d44622: "Dynamatic re-timing equals the auditor's T187 on 14 kernels" (their dyn_corner.sh vs my STA).
