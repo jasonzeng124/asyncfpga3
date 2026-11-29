@@ -4054,3 +4054,8 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   0.2305 at 0.9229; CARRY4 0.305-0.482, F7 0.262-0.431 over rest 0.20-0.31); CARRY4 / F7 are tied to the rest band with
   +-0.025 independent spread (one night's ratio assumed to hold at every operating point).
 - formal A72 (fusion cap 8 = cap 4, 10 kernels, fuse_check Lean not committed): read; not re-run (speed A/B only).
+### progress 15:48
+- research/SIM-VS-BOARD.md (2197e6b024) read for gaps: row added (OVERSTATED, incomplete) -- no row for clock
+  minimum pulse widths (the GLS checks none; bd_mem_ff.v's header and T201), none for the GLS RAM model's known gaps
+  (one CLK -> DO arc for read and write-first; contents start at 0), and row 11's "Kernels here have no memories" is
+  stale (item 44: 29 memory kernels on silicon).
