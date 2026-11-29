@@ -4306,3 +4306,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   -2.5 % against T193's pre-run 16.3 ns. Row added (CONFIRMED).
 ### progress 19:32
 - research 1aaefa630a (items 37 / 38 / 40 done-marks) re-read: accurate.
+### progress 19:43
+- T214 started (model error on board data, consolidated): own measured-band GLS of items 38 (ipow v3 s2, ipow17) and 40
+  (collatz64 v3 s5, c6419) on the T207 rebuilds (= the boards' sdfs), to add to T198's table with tonight's items
+  37 / 42 / 48 / 49 / 51 against the audit's own measured-band slopes.
