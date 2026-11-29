@@ -3766,7 +3766,15 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 * cluster: this job's memory cgroup is 64 GB, but slot.sh sizes its slots from /proc/meminfo (376 GB here). I run Lean
   with FORMAL_SLOTS=8 and oom_score_adj 1000 on the Lean side, so an OOM kill takes a Lean process, not the session.
   setup.sh: Lean 4.35.0 already in ~/.elan; Mathlib oleans from the cache (9031 files); project build running.
-### progress 04:58 -- audit T183 (A31, OVERSTATED) accepted and corrected in FOR-RESEARCH A31
+### progress 04:36 -- audit T183 (A31, OVERSTATED) accepted and corrected in FOR-RESEARCH A31
 * The A31 commit had no Lean; its eq2 / fuse_check proofs were temp files; A24 (default import) and A26 (ring-fused
   import) are about different graphs, and the link was not cited. The auditor's `Chain.build_computes` (t183) is the
   proof of record for item 42's graph; formal has none committed. No bounded-runs (livelock) part.
+### progress 04:44 -- correction: the 04:36 heading was first written as 04:58 (estimated, not date -u); fixed. Item 47 rebuilds running (job 2); job 1 design below
+* Job 1 target: research's flow v13 builds with AUTO_PROVED_RW=cache over cache_v11.tsv. Two of its entries, brhash and
+  nested, are `plain_route_tv`: the routed loop-test move (A33 / A34), proved only per kernel against the C. Not a pass.
+  ring_dec_route.py at this HEAD reproduces both cached files byte for byte (91c9e8a5, 83c7b033).
+* Plan: a general Lean theorem replacing RingMap's fixed ring: any class K of channels closed under fork / branch / mux
+  routing carries g(n) instead of n; one entry converted (the loop guard's cond_br reads ne' = g(ne)); one compare
+  compensated. Then PlainRoutePass = PlainPass with the ring replaced by the class and the guard pair reading through
+  the conversion.
