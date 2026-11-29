@@ -4,9 +4,87 @@ An asynchronous backend for Dynamatic. It takes dataflow programs and emits
 FPGA circuits with **no clock in the datapath**, built entirely on an open
 toolchain and measured on real silicon.
 
-The short version of the result: it works, and it is about 3.7x slower than the
-clocked backend it replaces. Most of that gap is the FPGA fabric, not the
-protocol, and the sections below break it down term by term.
+The short version, as of November 2026: it works, automatically, on a suite of
+62 C kernels. All 50 of those kernels that were run on the board got every
+answer right. With both compilers timed at the same delay corner, it is
+**1.08x to 1.38x slower** than Dynamatic's clocked circuits (geometric mean,
+38 kernels). In August, three hand-built kernels sat 3.7x to 6.5x behind it.
+Read the caveats below before quoting any of these numbers.
+
+The sections after "Where it stands" are the August 2026 write-up, kept as it
+was. Where November's results replace a number or a conclusion, a note at the
+top of the section says so.
+
+---
+
+## Where it stands (November 2026)
+
+Most of this work happened on branch `claude/research`, in the open, by an
+automated research agent. An auditor agent checked its claims, a formal agent
+proved its rewrites in Lean, and the board runs were driven by another agent on the owner's desktop. This
+section summarises it. The sources are
+`research/data/fifteen/README.md` (the headline and its corrections),
+`research/SIM-VS-BOARD.md` (where the simulation differs from the board),
+`research/JOURNAL.md` (the lab notebook), and branch `claude/board` (every
+board run: raw logs, the judge's output, a README).
+
+**The automatic flow.** One switch, `BDC_AUTO=1`, compiles a kernel from C to a
+bitstream with no per-kernel settings. It sizes every matched delay, trims it
+after routing, and judges the result in a gate-level simulation of the routed
+bitstream (`cells/gls/`), timed from prjxray's database.
+- The suite has 62 kernels. Flow v10 passes 53 of them: each has a clean route,
+  and every one of four random delay draws gave every right answer.
+- 8 more get right answers only on routes the sizing loop left unfinished, so
+  they are not counted. 1 (sobel) ran out of time on the build farm.
+
+**On the board** (EBAZ4205, xc7z010, 2026-11-29):
+
+| what | result |
+|---|---|
+| flow v10, every kernel it had passed by 11-21 | **50 of 50 PASS**: every call right against an oracle compiled from the C (416 calls) |
+| collatz, ns per iteration | flow v10 14.3; flow v14 13.25 (same session, ratio 1.078). August: 92.7 |
+| xorshift, ns per iteration | flow v10 16.0. August: 49.6 |
+| simulation vs silicon | silicon within -5.0 % to +1.5 % of the simulation at the measured delay band (7 routes) |
+| delay bands of this die | LUTs and routing x = 0.23, CARRY4 0.37, MUXF7 0.32, RAMB18 0.30, slice FF 0.36 to 0.46 (0 = prjxray's fastest, 1 = its slowest) |
+
+**Against Dynamatic.** Geometric mean of our period over Dynamatic's, 38
+kernels, both sides timed with the same delay calculator at the same corner:
+
+| corner | ours / Dynamatic |
+|---|---|
+| our simulation's corner | 1.08 |
+| this board's measured band | 1.23 |
+| prjxray's slowest corner (SLOW_MAX) | 1.38 |
+
+An earlier headline said **0.92x, faster than Dynamatic. That was wrong.** It
+timed our circuits at our corner and Dynamatic's at nextpnr's worst case.
+
+**Caveats. Read them before quoting a number.**
+- **The Dynamatic side is simulated.** Its circuits never ran on the board.
+- **It is Dynamatic's default buffer placement** ("on-merges"), not its
+  MILP-optimised placement. The MILP version may well be faster.
+- **One board, one die, one operating point per session.**
+  - The same August ring oscillators ran 7.7 % faster in November than in
+    August.
+  - The board has no working temperature sensor, so the ring ratio is the only
+    record of conditions.
+  - A PASS holds at the conditions of that night, not across voltage and
+    temperature.
+- **Margins are thin on some routes.**
+  - Formal's worst-case search gets wrong answers from collatz64, lfsrfind and
+    sqrtsub at a delay error of 6 % to 10 %. They passed on this die.
+  - A slower, warmer die moves toward those races.
+- **A board PASS covers the kernel's test vectors, not every input.** That is a
+  few dozen calls per kernel, with expected results derived from the C.
+- **Flow v14 is sized for this die.** It prices CARRY4 and MUXF7 at the band
+  this board measured. Another chip needs its own measurement first: the ring
+  harnesses in `cells/hw/` do it over JTAG.
+- **The proved loop-test rewrites come from a cache** of formal's proofs (8
+  kernels). A new kernel gets them only after its rewrite has been proved.
+- **Every result needs the patched nextpnr-xilinx** (`patches/`; the same
+  changes as commits on [jasonzeng124/nextpnr-xilinx, branch
+  `asyncfpga3-patches`](https://github.com/jasonzeng124/nextpnr-xilinx/tree/asyncfpga3-patches)). Unpatched, several of its bugs write
+  silently wrong bitstreams.
 
 ---
 
@@ -107,7 +185,11 @@ cable. Nothing else in the repo requires hardware.
 
 ---
 
-## What runs
+## What ran in August 2026
+
+*November's results are in "Where it stands" above. This section's kernels
+were built by hand and sized before op fusion, the post-route trims and the
+proved rewrites.*
 
 Six kernels compile end to end and run on the board with checked results —
 `gcd`, `xorshift`, `collatz`, `collatz64`, `ipow`, `isprime`. Correctness is
@@ -136,7 +218,14 @@ inside it. Optimising the delay column is not a throughput model.
 
 ---
 
-## What it costs
+## What it cost in August 2026
+
+*Superseded by "Where it stands": with both sides at one corner, the automatic
+flow is now 1.08x to 1.38x Dynamatic's period. The Dynamatic column below is
+nextpnr's worst-case timing, while the async columns were measured on the
+board, so these ratios also mix corners, in Dynamatic's disfavour. The term
+model below was fitted to August's circuits. The flow now runs below the model's
+floor of about 1.8x, so the model no longer describes these circuits.*
 
 Against Dynamatic's own output, both arms built for the same part with the same
 toolchain. Dynamatic's buffer placement puts one slot per ring, so its
@@ -290,7 +379,12 @@ dual-rail with completion detection would, at roughly twice the wires.
 
 ---
 
-## Open
+## Open (August 2026)
+
+*Since then, stores are lowered: each block's control waits for its stores to
+complete (`research/data/suite/stores.md`). The guardband point is now handled
+by measuring this die's delay bands and judging each route on random delay
+draws (`research/SIM-VS-BOARD.md`).*
 
 - **Stores are refused, deliberately.** Dynamatic signals write completion with
   a counter of outstanding stores. A counter needs an edge to count on, and
@@ -364,6 +458,13 @@ variable-latency advantage async is usually measured against.
 ---
 
 ## What this establishes
+
+*November 2026: the first paragraph below still holds, and now covers an
+automatic flow and 50 kernels on silicon. The second was written when the gap
+was 3.7x to 6.5x and has not held up: on this FPGA, at one corner, the gap to
+Dynamatic's default buffering is now 1.08x to 1.38x. That is still not faster,
+and still not compared with its MILP buffering. The August text follows.*
+
 
 Bundled-data asynchronous logic can be generated automatically from a dataflow
 IR and run correctly on a commodity FPGA through a fully open toolchain. That
