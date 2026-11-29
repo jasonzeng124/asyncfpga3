@@ -7,6 +7,27 @@ journals (`JOURNAL.md`, `JOURNAL-B.md`, `JOURNAL-C.md`) and `formal/notes/`.
 
 **Status: a verdict for every track (1–15). Since 2026-10-31 everything serves THE goal; read the dated blocks below newest first.**
 
+**2026-11-29 (lead, the only shard since the restart): two more rewrites are passes, and race bounds at the board's measured band.**
+- Job 1, rewrites as passes (Lean, standard axioms, token level):
+  - the routed plain loop-test move, `PlainRoutePass` (on a new general lemma, `ClassMap`). brhash and nested were in
+    research's flow v13 with per-kernel proofs only; the pass proves them and 8 more fixtures (A41).
+  - the constant-bound move, `ConstPass` (with `Oblivious`). lfsrfind is proved (A45).
+  - auto_rewrites.sh runs both.
+  - Audit T190 confirmed A41. Its point that `check` alone does not keep the result (`out_kept`, per kernel) is
+    answered, and `check` now refuses a vacuous `na`.
+- Job 2, race search on board items:
+  - item 47 (A40): no failure.
+  - item 37 (A44): no failure at the measured band, but no structural proof for its loop steers.
+  - items 44 / 45 and the newly landed v12 routes: screens in progress.
+  - Coverage statement A42: RAM port captures were not searched; ramsafe.py now bounds their setup.
+- Job 3, bands: the measured band (item 36 + the August route re-run, the 7.7 % movement) is Spec's own delay model
+  on rewritten arcs (`Target/BandPin.lean`).
+  - At that band, every steer and RAM setup race on the routes screened has a positive bound. The thinnest is item 46
+    unpadded's 0.097 (the adversary fails there at 0.15).
+  - Link holds and captures are bounded only in part (holdsafe / capsafe, checked against simx).
+  - No route is proved correct at the band: the capture list is not complete (THE goal's S2, parked).
+  - notes/A-band.md has the whole picture.
+
 **2026-11-22 late morning (lead): a new bdc knob proved per kernel on the day it became a candidate; two Lean results from C.**
 - A37 (A): research's BDC_SHIFT_MASK, which masks variable shift amounts. formal's importer now applies the same mask
   when the build knob is set (`tools-A/rewrite/patches/shmask_patch.py`). varshift's v13 graph (memo md5 281e44fb)

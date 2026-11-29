@@ -1,0 +1,60 @@
+# Job 3: races at the board's measured band (shard A, 2026-11-29)
+
+PROGRAM.md (resumed 2026-11-29): "Once the board has measured delay bands, prove designs correct for those bands
+(margin in g / kappa); a proof for a band has to cover that 7.7 % movement of the operating point."
+
+## The band, as a hypothesis
+
+- **The measurement** (claude/board 8341695231):
+  - item 36 tonight: LUT-only rings x = 0.228 / 0.233, CARRY4 y = 0.36 / 0.37, MUXF7 y = 0.32, each +-0.01; per-ring
+    fit residual median 0.89 %, p90 3.15 %, max 5.57 %;
+  - the August 128-ring route re-run: every ring 7.7 % faster than in August (one factor 0.9229).
+  - Research's position p of an arc: d = FAST_MIN + p (SLOW_MAX - FAST_MIN).
+- **The rewrite** (`tools-A/band/band_1129.json`, `pin_band.py`): every decoded arc is rewritten so that Spec's corner
+  c walks the die from tonight (c = 0) to August (c = 1).
+  - LUT / wire / site-pip arcs: 0.222-0.236 tonight, 0.282-0.294 in August.
+  - CARRY4 and MUXF7: their measured window tonight, times 1.0835 for August.
+  - MUXF8, FF, DSP48 and RAMB18 were not measured; they keep the whole prjxray band at every corner.
+  - kappa is the within-die scatter around the measured position.
+- **In Lean** (`Formal/Target/BandPin.lean`, check.sh OK): `adm_pin` / `adm_full` say what `Adm` means on a rewritten
+  arc, and `wf_rearc` that the rewritten net is well formed. `HBand := Behaves` on it. B's race lemmas are generic in
+  the net's arcs, so on the rewritten net they speak about the measured band.
+
+## The races bounded, and how each tool was checked
+
+All five tools are untrusted extraction plus arithmetic; the race logic is B's Lean (SettleAll / ChainHold / SteerSettle).
+
+| race class | tool | checked against simx (deterministic, every arc at the measured band) |
+|---|---|---|
+| steer settle (condition before request) | B's steersafe.py | B's own validation (bound <= adversary's first failure, B27 / B32) |
+| output capture | B's outsafe.py | -- |
+| RAM port setup | tools-A/race/ramsafe.py | dot2 s2: bound +513 ps, simx 517 ps. The first version missed the BRAM clock routing (~1 ns); simx caught it |
+| link hold (rule H) | tools-A/race/holdsafe.py | item 47 v13, 88 stages: no data-side violation. Enable side 2-3 ps under simx (simx clamps zero hops to 1 ps). A walk crossing C-elements was unsound (~290 ps); removed |
+| link capture (rule I) | tools-A/race/capsafe.py | item 47 v13, 2616 events: data <= 4 ps late (the clamp); close never later than simx |
+
+`tools-A/race/bandscreen.sh MDIR OUT` runs them all on a decoded route, whole band and measured band.
+
+## Coverage, and what is missing
+
+- **Bounded on every route screened so far:** steers and RAM port setup (A43, A44, items 44 / 45). The output capture
+  is bounded on few routes; the bench reads out0 >= 24 ns after its request, so it is not a board race.
+- **Partial:**
+  - link holds: 70-95 % of stages bounded plain, more under rule H's own premise. Mux / merge-fed links are not
+    bounded: their release crosses an acknowledge C-element whose value at the launch the walk cannot establish.
+  - link captures: same-pipe stages only (8-12 of 75 on item 47 v13).
+- **Not covered:** C-element and join hazard freedom, arbiters (control merges), RAM hold and clock-to-out (C's
+  ramslack covers clock-to-out by simulation), mux select races other than at steers.
+- So no route is PROVED correct at the band. What exists is: every race formal can bound, bounded, with the thinnest
+  named.
+- The piece that would close it is THE goal's open S2 / S4 (every capture certified, the list proved complete). It is
+  parked by the owner.
+
+## Results so far (FOR-RESEARCH)
+
+- A43: items 46 / 47 and v13 dot2 / fill / gather / memsum s2, whole band against measured band.
+  - Thinnest: item 46 unpadded's latch-fed steer, 0.000 -> 0.097. The adversary first fails at 0.15 at the measured
+    band.
+  - v13 fill / dot2 RAM ports: -0.034 / -0.000 -> 0.084 / 0.092.
+- A44: board item 37 has no structural proof for its loop steers (-0.033 at the measured band). The adversary finds
+  no failure up to 0.20 there, with xor19 or with its own judge's points.
+- Item 44 (50 routes) and the newly landed v12 routes: in progress.
