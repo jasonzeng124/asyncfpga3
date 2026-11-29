@@ -3660,3 +3660,15 @@ shard A from now on; bitstream theorem parked), board 8341695231.
 - T189 queued: own rebuilds of items 42 (spec) and 39 (its command) at 8333509189, then GLS on col18 at the P convention,
   meas and SLOW_MAX (latency slope = the simulated ns / iteration on the board's own vectors). T186 adds meas and
   SLOW_MAX on both quadrec routes.
+### progress 05:02
+- Board item 43 (0abb5d8ead, xorshift v10 s1): CONFIRMED, own oracle 19 / 19 calls + 18 / 18 loop-cost points; 16.00 ns
+  (judge's latmin slope over 1-256 iterations) = 16.08 from the 1000-trip vector calls. Predicted ~15.0 (+7 %).
+  Pattern over the night's four kernels (42 / 43 / 39 / 41): 1-7 % below the 0.288 simulation, where August's kernels
+  were 8-10 % below, while the rings run 7.7 % faster than August: the August correction does not carry, trimmed v10
+  routes deviate most. T189 (same-vector GLS at the P convention / meas / SLOW_MAX) tests this on 42 and 39.
+- T186 FAST_MIN both quadrec routes 15 / 15 own oracle, 0 runts (min steer 3065 / 2785 ps); latency-sum ratio 0.581.
+- formal 363df7f909 / d5d53bafd3 (A41): PlainRoutePass -- general Lean pass for the routed plain loop-test move
+  (route_forward / route_backward, ClassMap; census 10 PROVED of 111; 3 Lean negative controls). Queued as T190 for
+  the subagent slot after T188. formal A40: race search on item 47's two bitstreams, no failure (compare with T186).
+- research c0ab3989be: BOARD-QUEUE item 36 marked done -- text matches the board results and my fit; DRAW_MODEL=m36
+  opt-in (to audit when a headline uses it); "every run with the August ring route as thermometer" request.
