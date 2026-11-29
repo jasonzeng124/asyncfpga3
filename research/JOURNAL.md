@@ -11021,3 +11021,26 @@ item 49 on the board; the guard question (item 44's thin routes passed); the fol
 - **v14 preview, twoloops s1: status=PASS draws=4/4** (m36), P 13984 (untrimmed 17766, 6 trims), P_slowmax 27387, P_meas
   13680 (SUITE_CORNERS on the line), rule-CLEAN it 7; v10's same seed 14708 (-4.9 %). fold64 s1 and the v15 collatz
   preview still running.
+### progress 13:24 (a lead for store loops: take the store's completion off the loop's cycle -- fill -27 % on its timed graph)
+- fill s1 (v10, rebuilt byte for byte: sdf 2db8f6e8 / fasm ef1cd312) at the measured band: P 29950 ps; the critical cycle
+  runs merge -> mux -> uaddi2 (12-element line, 5.1 ns) -> link -> ustore0 -> **the memory port (8.5 ns in one
+  instance)** -> **ustdone_join_bb1** -> cond_br -> fork -> merge. The join is research/data/suite/stores.md's lowering:
+  each block's outgoing control token waits for its stores' completions, which makes "a call returns only after every
+  store has landed" hold by construction, with no counter -- at the price, stores.md says, of "a block's successor
+  cannot start until the block's stores have landed".
+- What-if on the timed graph (the store's done arcs into ustdone_join_bb1 removed): **P 29950 -> 21935 ps (-27 %)**, and
+  the new critical cycle is the memory port's own store loop (umem_controller1_uport <-> ustore0 <-> its link): store
+  throughput, not the loop's control, would then bind.
+- When it is safe: the join buys ordering only where a later access could read what the store writes. A controller that
+  owns a store has had exactly one accessor (stores.md: S, or loads only), so its array is write-only in the kernel;
+  for such a controller the per-iteration wait is needed only for the end-of-call promise. Candidates in the suite
+  (a store and no load on the same controller; to be checked per controller): fill, loop_path, single_loop,
+  nested_loop, stencil_2d, matrix, while_loop_3, test_flatten_array, and probably if_convert / iir. Not the in-place
+  kernels (one controller with a load and a store: image_resize, mul_example, share_test_2, test_memory_1 / 2,
+  test_stdint).
+- The construction (a lead, not started): the completion as a loop-carried control token -- c0 from the entry, in the
+  body c' = join(c, store done), c' through the header's mux and the exit steer like any loop-carried value, and only
+  the controller's memEnd (the end of the call) joining the final c with ctrlEnd. The block's control then runs ahead
+  of its stores by as many iterations as the c ring's buffering allows; the promise still holds by construction (memEnd
+  is after every completion). Needs a bdc graph rewrite before the analyses (token floor: three storage stages per
+  simple cycle on the new ring) and formal's token-level check.
