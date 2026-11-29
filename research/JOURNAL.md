@@ -10827,3 +10827,9 @@ twoloops the largest gains, memory kernels unchanged, no kernel losing PASS.
 - (09:21) **v13 control, collatz s1: status=PASS draws=4/4** (old draw model), P 16703, rule-CLEAN it 9, EQUIVALENT, 1224
   LUTs, latency median 300 ns / sum 27570 ns over the 17 calls. v14 on the same seed: P 13808 (-17.3 %), latency median
   264 / sum 23010 ns (-16.5 %), 1214 LUTs, PASS 4 / 4 under m36 draws and 4 / 4 under the old model (two slow-carry).
+### progress 09:22 (caveat on the collatz A/B: route-to-route scatter between flows is +-10 %)
+- v12 (the 10 % rule-E guard) against v10 over 88 same-seed pairs (both PASS, rule-CLEAN, numeric P; farm results):
+  geomean 1.024, quartiles 0.964 / 1.022 / 1.110, range 0.48-1.48 (collatz64 s3 1.48, branchloop s1 1.41, quadrec s1
+  1.40). Every flow builds new routes, so one pair carries the whole placement scatter. The collatz s1 A/B (v14 / v13
+  0.827) is one such pair: it says the lever works on that route, not that it is worth 17 %. The farm's v13 seeds 1-2
+  against v14 seeds 1-2 (124 pairs) measures it; the 09:0x prediction (P geomean 0.93-0.98) stands.
