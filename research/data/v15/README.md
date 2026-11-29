@@ -8,3 +8,13 @@ kernel sits at the rings' band** (reading (S) of research/JOURNAL.md 2026-11-29 
 the two sessions). If item 48 says a kernel moves with the die while the rings' and kernels' bands differ (reading
 (C)), the independent chain band the rule and the draws use today is right, and v15 is withdrawn unfiled.
 Local preview: research/tools/suite/local_part.sh research/data/v15/staged/suite13t_s5a_v15_1a.sh collatz v15p.
+
+**2026-11-29 evening: item 48 says (S)** (claude/board results/2026-11-29-item48-aug-collatz: the August collatz loop
+at 1.0005 x August while the rings sat at 0.9238, and the kernel simulated at the rings' measured band matched the
+board within 0.4 %). So the chain band goes into v15. **Plan (not filed yet):** v15 = flow v14 + CA_CHAIN_BAND_REL=0.02
+(AUTO_RULE_CORNERS "0.21 0.32") + **DRAW_MODEL=m50** in place of m36s (research/tools/corner/bench_gate_m50.sh: m36s's
+chains / rest / CARRY4 / F7 plus item 50's RAMB / FF bands and per-route strata) + whatever the farm A/Bs
+suite13t_s5a_v14st2 (store token) and suite13t_s5a_v14fc8 (fusion cap 8) show, + the RAM-band rule (research/data/
+ramband: CA_RAM_BAND=m50 + BD_RAM_TCO_SDF=1, whose cells/verify patch goes in only when no v14 part or resume is left
+to submit -- the memo keys). Filed when those A/Bs have landed (they queue ahead of v15 on the farm anyway); the staged
+files here are rewritten then.
