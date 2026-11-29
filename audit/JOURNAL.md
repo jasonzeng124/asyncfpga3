@@ -4132,3 +4132,10 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 ### progress 16:35
 - Pre-headline scan of every landed v13 / v14 farm result line (audit/t206/v13v14_results.txt, 142 lines): 140 PASS,
   2 BUILD-FAILED (video_filter s1 in v13_1b and v14_1b: PNR failed at it 0); no wrong answer so far.
+### progress 16:39
+- T207 (transcription fidelity of the Formal/Band gate lists, PROGRAM 1 "Transcription fidelity", own extraction):
+  audit/tools/lean_init_check.py maps each Lean LUT gate's site (SLICE_XxYy.<L>LUT) to its FASM feature through prjxray's
+  tilegrid and compares the INIT; every INT-tile PIP gate must be a FASM feature (VCC / GND tie-offs left unchecked:
+  prjxray's default-on). Item 49's route rebuilt at research head 67b14ca4eb = spec (sdf 2a5c5247, trimmed fasm
+  90341a4b): formal's 4 item-49 Lean files: 351 LUT gates, 0 INIT differences; 2103 routing PIPs, all in the FASM
+  (924 tie-offs unchecked). Negative control: one flipped INIT bit is reported. Items 42 / 43 rebuilding for the same.
