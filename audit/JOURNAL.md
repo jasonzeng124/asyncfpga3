@@ -4361,3 +4361,12 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   on col18 running (own oracle) -- where is the model's edge?
 ### progress 22:59
 - T219 done (pre-run, item 54): own GLS edge between UCMPI2 = 3 (17 / 17) and 2 (hang; ucond_br6 steer violations) = research's; formal A91 consistent. Row added; board prediction pre-registered.
+### progress 22:59
+- PROGRAM 470ec27ed5 / 5b1f67b87d (owner, 23:00 UTC): audit the new branch claude/npnr (a nextpnr bot): every speedup and
+  above all any READY: patch; suite-wide gain on the same seeds vs one route; the shadow toolchain's fingerprints; a
+  rebuild with the stated binary reproduces the route; where a rewrite replaces fingerprinted code, the old fix still
+  holds (bits equivalent, simulation right, the bug's own test); big gains only (> 10 % across the suite).
+  claude/npnr at f1126d3b18: baseline nextpnr 5d295050dc255e6c "fingerprints ok" (on the owner's desktop: not
+  checkable here), "baseline reproduces v14_1b binary_search s1 byte for byte (sdf 49bac850, fasm 810f90ab)" -- = the
+  audit's own rebuild of that spec (T216). No speedup or READY patch yet. wait_change.sh now watches npnr's
+  FOR-RESEARCH.md and patches/.
