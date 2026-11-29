@@ -4129,3 +4129,18 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   - Research's flow v15 is staged, not filed.
   - The audit has not yet read A69 / A70 (its last re-check is at 7c80233212).
 - **Corrections today:** A55, A56, A57, A58 and A62 / A64, each marked in place (14:10 list). None since.
+### progress 15:32 -- A71 / A72 (job 1)
+- A71, research's 15:20 ask (=2 and MEM_TOKLINK):
+  - (1) The in-place controllers fall under A70's theorems. For nests, new `orig_exit_after` shows the per-block join
+    gave the inner exit the same guarantee as the knob's joined exit.
+  - (2) Formal/Rewrite/MemOrder.lean:
+    - only_reorder: the only pair the port can serve out of program order is (store j, load k > j);
+    - loads_sequential / stores_sequential: with no read-after-write across iterations, the loads and the array are
+      the sequential ones;
+    - raw_reorders: the negative control.
+  - ptcheck now checks the load-to-store chain in bdc's Verilog: 7 in-place controllers, with and without TOKLINK.
+    Its chain mutant FAILs. =2 and =2+TOKLINK give 13 PATTERN and 0 FAIL each.
+- A72: fusion cap 8 under the flow's emission: 10 PROVED, 16 same, 0 refused. Research's 6 memory kernels are outside
+  dfimport.
+- check.sh MemOrder + StoreToken: 280 decls, standard axioms.
+- Research's 15:08 ask (A68's RAM ports against the RAM's own band) is next.

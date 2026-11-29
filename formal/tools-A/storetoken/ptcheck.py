@@ -14,7 +14,7 @@ rewrite it does) and the Verilog. For every memory controller with a store it pr
 
 Exit status 1 on any FAIL.
 
-What is checked, against the Lean structures:
+What is checked, against the Lean structures (Formal/Rewrite/StoreToken.lean, Formal/Rewrite/MemOrder.lean):
   Ring.OK    joinS   one join J reads every store's completion (`<store>_stdone`), each exactly once, plus one more
                      operand (c); no other node reads a completion.
              steer   J's only reader is a cond_br (the ring steer), with J as its data.
@@ -28,7 +28,11 @@ What is checked, against the Lean structures:
   ExitD.OK   endJ    the ring's exit goes straight into that 2-input join (x is M's only operand, or ctrlEnd itself).
   memJ               (Verilog) the controller's `u<mc>_uend` bd_join reads that join's request.
   out_after_stores   (Verilog) when the function has a data result, the end's bd_join reads the controller's memEnd.
-  (=2 nests) exitjoin  the ring's exit and x go into one 2-input join, which has taken x's place at x's reader.
+  (=2 nests) exitjoin  the ring's exit and x go into one 2-input join, which has taken x's place at x's reader
+                     (exitjoin_after_stores; orig_exit_after: the per-block join gave x the same guarantee).
+  MemOrder.Acc.Kept chain   (=2 in-place controllers, Verilog) one load and one store on the controller, and the store
+                     station's program-order token (bdc_store_seq_*'s c) is the load station's completion, through
+                     its fork and, with BDC_MEM_TOKLINK, one bd_link (`--mutate chain` cuts it: must FAIL).
 Not checked, because no theorem uses it: the ring's mux, the entry fork, the tap on the loop merge's index.
 Trusted: the node semantics in the Lean header (bdc's fork / join / cond_br / mux / control_merge cells at the
 token level). This script reads bdc's data structures; it does not re-derive them.
@@ -91,6 +95,46 @@ def mutate(g, kind):
                         m["op"] == "mem_controller" and m["ops"][-1] == n["res"][0] for m in nodes):
                     n["ops"] = [n["ops"][0], n["ops"][0]]
     return g
+
+
+def inst_body(vtext, modpat, inst):
+    m = re.search(r"\b" + modpat + r"\s+" + re.escape(inst) + r"\s*\((.*?)\);", vtext, re.S)
+    return m.group(1) if m else None
+
+
+def ls_chain(vtext, store, load):
+    """In-place controllers (MemOrder.lean's `chain`): the store station's program-order token is the load station's
+    completion, through a fork and, with BDC_MEM_TOKLINK, one bd_link. Returns a description, or None."""
+    sb = inst_body(vtext, r"bdc_store_seq_\w+", "u" + store)
+    if sb is None:
+        return None
+    m = re.search(r"\.c_req\((\w+)\)", sb)
+    if not m:
+        return None
+    tok, via = m.group(1), []
+    lk = re.search(r"bd_link\s*#\([^;]*?\)\s*(\w+)\s*\(\s*\.rst\(rst\),\s*\.req_in\((\w+)\)[^;]*?\.req_out\("
+                   + re.escape(tok) + r"\)", vtext, re.S)
+    if lk:
+        via.append(lk.group(1)); tok = lk.group(2)
+    for fk in re.finditer(r"bd_fork\s*#\(\.N\(\d+\)\)\s*(\w+)\s*\(\.rst\(rst\),\s*\.req\((\w+)\)[^;]*?"
+                          r"\.req_out\(\{([^}]*)\}", vtext, re.S):
+        if tok in [x.strip() for x in fk.group(3).split(",")]:
+            via.append(fk.group(1)); z = fk.group(2)
+            lb = inst_body(vtext, r"bdc_load_\w+", "u" + load)
+            if lb and re.search(r"\.z_req\(" + re.escape(z) + r"\)", lb):
+                return f"u{store}.c <- {' <- '.join(reversed(via))} <- u{load}.z"
+    return None
+
+
+def inplace_note(nodes, prod, mc, stores, vtext):
+    """'' for a store-only controller; '; in-place, LS chain ...' when the chain is found; None when it is not."""
+    loads = [prod[v] for v in mc["ops"][2:-1] if v in prod and nodes[prod[v]]["op"] == "load"]
+    if not loads:
+        return ""
+    if len(loads) != 1 or len(stores) != 1:
+        return None
+    ch = ls_chain(vtext, nodes[stores[0]]["name"], nodes[loads[0]]["name"])
+    return None if ch is None else f"; in-place, LS chain {ch} (MemOrder)"
 
 
 def check(g, vtext):
@@ -213,8 +257,14 @@ def check(g, vtext):
                 else:
                     # =2's nests: join(x, c_exit) in x's place
                     if sorted(E["ops"]) == sorted([x, cexit]) and len(cons.get(x, [])) == 1 and cons[x][0] == ce[0]:
-                        out.append(("PATTERN", mname, f"exitjoin {E['name']} (x={x}) -> exitjoin_after_stores; "
-                                    f"stores={[nodes[s]['name'] for s in stores]} T={T['name']}"))
+                        ip = inplace_note(nodes, prod, mc, stores, vtext)
+                        if ip is None:
+                            out.append(("FAIL", mname, "in-place: not one load and one store whose token is the "
+                                        "load's completion (MemOrder's chain)"))
+                        else:
+                            out.append(("PATTERN", mname, f"exitjoin {E['name']} (x={x}) -> exitjoin_after_stores "
+                                        f"(orig_exit_after: the per-block join's guarantee at x's reader); stores="
+                                        f"{[nodes[s]['name'] for s in stores]} T={T['name']}{ip}"))
                     else:
                         out.append(("FAIL", mname, f"the ring's exit goes into join {E['name']} which is neither "
                                     f"ctrlEnd' nor join(x, c_exit)"))
@@ -247,6 +297,12 @@ def check(g, vtext):
                     note = f"; end join {einst}_ujoin reads {memend} (out_after_stores)"
                 else:
                     note = "; no data result (the call's end is the memEnd ports)"
+            ip = inplace_note(nodes, prod, mc, stores, vtext)
+            if ip is None:
+                out.append(("FAIL", mname, "in-place: not one load and one store whose token is the load's completion "
+                            "(MemOrder's chain)"))
+                continue
+            note += ip
             out.append(("PATTERN", mname, f"{shape[0]} {shape[1]} -> {shape[2]}; stores="
                         f"{[nodes[s]['name'] for s in stores]} T={T['name']} x={x} xb_pos={ix}{note}"))
     return out
@@ -258,7 +314,7 @@ def main():
     ap.add_argument("--level", default="1")
     ap.add_argument("--env", action="append", default=[], help="K=V, also set (BDC_STORE_NOJOIN=1 ...)")
     ap.add_argument("--tmp", default="/tmp/ptcheck")
-    ap.add_argument("--mutate", choices=["nojoin", "polarity", "cond", "end"],
+    ap.add_argument("--mutate", choices=["nojoin", "polarity", "cond", "end", "chain"],
                     help="negative control: put one defect into bdc's graph before checking (must FAIL)")
     ap.add_argument("fixtures", nargs="+")
     a = ap.parse_args()
@@ -278,7 +334,9 @@ def main():
             print(f"{k}: EMIT-FAILED {last[0][:200]}")
             bad += 1
             continue
-        res = check(mutate(g, a.mutate) if a.mutate else g, v)
+        if a.mutate == "chain":   # the store station's token cut from the load's completion (Verilog)
+            v = re.sub(r"(bdc_store_seq_\w+\s+\w+\s*\([^;]*?\.c_req\()(\w+)", r"\1n_cut_req", v, flags=re.S)
+        res = check(mutate(g, a.mutate) if a.mutate and a.mutate != "chain" else g, v)
         if not res:
             print(f"{k}: no controller with a store")
         for st, mname, msg in res:

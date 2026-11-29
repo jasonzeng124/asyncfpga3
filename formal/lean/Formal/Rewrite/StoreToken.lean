@@ -26,6 +26,8 @@ and number of calls, including calls that skip the loop.
 * `memEnd_after_stores_d` (the loop's exit is M's only input, or is ctrlEnd itself: single_loop, loop_path,
   if_convert): memEnd's k-th token is after completions 0..e, where e is the k-th exit.
 * `exitjoin_after_stores` (`=2`'s nests, where the loop's exit token waits for `c`): the same for that join's tokens.
+  `orig_exit_after` gives the per-block join's exit token exactly the same conclusion, so the reader of a nest's inner
+  exit is no worse off than before.
 * `out_after_stores`: anything that waits for memEnd (bdc's `end`, which joins out0 with memEnd) inherits this.
 * `merge_took_T_exit`: M's k'-th firing took the exit token that the loop's own terminator T offered at execution e,
   the same e. The e in the statements above is therefore the execution whose exit ended call k''s loop.
@@ -314,6 +316,24 @@ theorem exitjoin_after_stores {S : Type} (R : Ring S) (hR : R.OK) (xj : Ch) (hj0
   obtain ⟨h1, h2⟩ := hj0 m hm
   obtain ⟨r1, r2⟩ := exit_after R hR h1 he hc s hj
   exact ⟨r1, by omega⟩
+
+/-- **What the per-block join gave** (the lowering without the knob): T's control operand is
+`join(ctl, the execution's completions)`, so T's m-th exit token is offered after completions 0..e. This is the same
+conclusion `exitjoin_after_stores` gives the knob's joined exit token. In a nest, therefore, the reader of the inner
+loop's exit gets the guarantee it had before, and whatever the per-block join's correctness argument derived from it
+downstream (ctrlEnd after the control has passed every block) carries over unchanged. -/
+theorem orig_exit_after {S : Type} (comp : S → Ch) (cond ctlJ x : Ch) (xb : Bool)
+    (hord : ∀ s, (comp s).Ord) (hj : ∀ s, Waits ctlJ (comp s)) (hT : SteerOut x xb cond ctlJ)
+    {m : Nat} (hm : x.ex m) {e : Nat} (he : side cond xb e = true) (hc : cnt (side cond xb) e = m)
+    (s : S) {j : Nat} (hjle : j ≤ e) : (comp s).ex j ∧ (comp s).t j < x.t m := by
+  obtain ⟨k, hk1, hk2, _, hk4, _, hk6⟩ := hT m hm
+  have hke : k = e := nth_unique hk1 he (by omega)
+  subst hke
+  obtain ⟨hc1, hc2⟩ := hj s k hk4
+  rcases Nat.lt_or_eq_of_le hjle with h | h
+  · obtain ⟨hj1, hj2⟩ := hord s j k h hc1
+    exact ⟨hj1, by omega⟩
+  · subst h; exact ⟨hc1, by omega⟩
 
 /-- Anything that waits for memEnd (bdc's `end`, which joins out0 with memEnd for a function with a store) inherits
 the order. -/

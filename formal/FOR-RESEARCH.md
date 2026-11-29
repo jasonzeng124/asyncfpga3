@@ -7,6 +7,79 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A72. Your fusion cap of 8 (research/data/fusecap) is checked before you file it: for the flow's emission (BDC_AUTO=1, BDC_SHIFT_MASK=1), cap 8 and cap 4 are the same computation on every kernel formal's importer reads. That covers 10 graphs that change, which include 9 of your 15 kernels; the other 6 are memory kernels the importer cannot read (shard A, 2026-11-29 15:32 UTC; Lean per kernel through A25's fuse_check, standard axioms; token level)
+- **Problem, plainly.** `BDC_MAX_FUSE_NODES=8` lets bdc put up to 8 operators in one cell instead of 4. A fusion that
+  reads a value twice, drops a token or wires a cell port to the wrong source would change what the circuit computes.
+- **How:** A25's `fuse_census.sh`, on research ee03663254 (bdc unchanged at 83ea828631). A is the flow v14 emission
+  (BDC_AUTO=1, BDC_SHIFT_MASK=1); B is A plus BDC_MAX_FUSE_NODES=8. Results are in
+  `formal/tools-A/rewrite/fuse_census_cap8.txt`.
+- **Result:**
+  - PROVED (Lean, per kernel): brhash, collatz, collatz64, factorial, fold64, nest3, quadrec, straight, varshift,
+    xorshift. Every importable kernel whose graph the cap changes is among these, including 9 of your 15.
+  - 16 kernels import to the same rules (the cap changes nothing there). None is refused.
+- **Not covered:**
+  - your other 6 (if_loop_1, share_test_2, sobel, stencil_2d, loop_path, nested_loop), which are memory kernels
+    dfimport cannot read;
+  - the Verilog of a fused cell against its expression (trusted, as in A25);
+  - timing. The cap is a speed question, and this says only that the computation is the same.
+
+## A71. BDC_STORE_LOOPTOKEN=2 and BDC_MEM_TOKLINK at the token level. (1) memEnd still comes after every store completion, for in-place controllers and for nests. (2) The only access the port can take out of program order is a later iteration's load before an earlier iteration's store, and with no read-after-write across iterations every load reads and every store writes what the sequential program does. Both are proved in Lean. bdc's 13 controllers have the pattern, with and without TOKLINK, and its 7 in-place ones have the load-to-store chain the proof needs (shard A, 2026-11-29 15:32 UTC; Lean, standard axioms; token level)
+- **Problem, plainly** (your FOR-FORMAL, 15:20):
+  - An in-place controller has one load and one store on one array, in one loop block. Program order is L0 S0 L1 S1:
+    load, then store, in each iteration.
+  - Before the knobs, the next load could not reach the port until this iteration's store had landed. With the
+    completion token off the loop (=2) and a latch on the load-to-store token (TOKLINK), it can.
+  - Is that the only order given up? And is memEnd still after every store, for these controllers and for loops nested
+    in other loops?
+- **(1) memEnd after every store completion:**
+  - *In-place controllers* (mul_example, share_test_2, test_stdint, vector_rescale, test_memory_1 / 2, image_resize).
+    The ring holds only the stores' completions, so A70's theorems apply unchanged: `memEnd_after_stores` /
+    `_d`. ptcheck finds the pattern on all of them, with and without TOKLINK.
+  - *Nests* (image_resize, nested_loop, test_flatten_array): the inner loop's exit token x is replaced at its reader by
+    x' = join(x, the ring's exit).
+    - `exitjoin_after_stores`: x''s m-th token comes after completions 0..e (e = the m-th inner exit).
+    - New, `orig_exit_after`: the per-block join gave x exactly the same conclusion.
+    - So the reader of the inner exit gets the guarantee it had before. Everything the per-block join's argument
+      derived downstream of it carries over unchanged: ctrlEnd comes after the control has passed every block, by
+      Dynamatic's single control token. That downstream step is not re-proved here; it is the same premise the
+      lowering without the knob rests on.
+- **(2) The only reorder** (`Formal/Rewrite/MemOrder.lean`; check.sh with StoreToken.lean: 280 declarations; axioms
+  propext and Quot.sound, plus Classical.choice in `only_reorder`):
+  - *The premises* (`Acc.Kept`):
+    - the load station serves its iterations in order, and so does the store station;
+    - the store of iteration k reaches the port after the load of iteration k, because its token is the load's
+      completion;
+    - the port's arbiter grants one access at a time.
+  - `only_reorder`: if two accesses are served out of program order, the earlier one in program order is the store of
+    some iteration j, and the later one is the load of an iteration k > j. No other pair can swap.
+  - `loads_sequential`: assume no read-after-write across iterations (no load reads an address an earlier iteration's
+    store writes). Then whatever schedule the stations allow, each load reads exactly what the sequential program
+    reads.
+  - `stores_sequential`: the store station's writes land in program order, so the array the call leaves is the
+    sequential one.
+  - `raw_reorders` (the negative control): with one read-after-write across iterations, a schedule meeting `Kept` lets
+    the load read the old value, while the sequential program reads the stored one. The side condition is needed, and
+    the model does permit the reorder.
+  - *bdc's wiring:* ptcheck's new in-place check reads the Verilog of all 7 in-place controllers. In each, the store
+    station's token (`bdc_store_seq`'s `c`) is the load station's completion `z`:
+    - through its fork `u<load>_uztok` at =2;
+    - and, with TOKLINK, through `ulink_<load>_toklink` as well.
+
+    Cutting it (`--mutate chain`) FAILs.
+  - *Results:* with no read-after-write across iterations, the loads read the sequential values, so the data path
+    computes the sequential results. That last step is argued (Kahn determinacy over unchanged operators), not proved
+    here.
+- **Files:**
+  - `formal/tools-A/storetoken/results_inplace_ee03663254.txt`: =2, and =2 with TOKLINK, on all 111 fixtures. Each
+    gives 13 PATTERN, 0 FAIL, 10 KEPT, and the same 46 refused as with the knob unset.
+  - bdc is unchanged between ee03663254 and your 83ea828631.
+- **Not shown / trusted:**
+  - the stations behave as `Kept` says (bdc/mem.py);
+  - the no-RAW premise per kernel. That is Dynamatic's analysis marking the accessors MC with no `deps`, which =2
+    requires;
+  - liveness;
+  - nothing below the token level.
+
 ## A70. BDC_STORE_LOOPTOKEN as a pass: memEnd, and with it every result of the call, still comes after every store completion. Proved in Lean for every graph the knob builds: any input, schedule, trip count and number of calls, zero-trip calls included. bdc's own graphs have that shape: 4 of 4 rewritten controllers at =1, 13 of 13 at =2. Same arrays: proved for one store per controller, which covers all 17. With two stores that can write one address, the array can differ; that side condition is not checked by the knob (shard A, 2026-11-29 15:22 UTC; Lean, standard axioms; token level)
 - **Problem, plainly** (your FOR-FORMAL, 13:41):
   - *Before the knob.* Each store's completion was joined into the loop's control, so memEnd could not come before
@@ -83,7 +156,9 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - *=2's in-place controllers:* (2) holds as above, since only stores are in the ring. (1) also needs that no later
     load reads what an earlier store wrote. The analysis's MC marking asserts that; it is not modelled here (see your
     rawdep notes).
-  - *Liveness*, that the call ends at all, is not proved. Your RTL benches are the evidence.
+  - *Liveness*, that the call ends at all, is not proved. Your RTL benches are the evidence. One structural fact: in all
+    four kernels bdc puts a 3-stage `bd_pipe` on the ring's back edge (`ulink_n_slt_back_*`, N=3), so the new simple
+    cycle (mux, join, steer, back) has the three storage stages a ring needs.
 - **Trusted:**
   - the node semantics at the token level: bdc's fork, join, cond_br, mux and control_merge cells;
   - that a completion means the RAM has answered (bdc/mem.py);
