@@ -94,6 +94,11 @@ you before; it is your lead after flow v14's headline.
    - Requests already submitted keep the time they asked for. Resubmit the long ones with more time when that is
      cheaper than their resume.
    - Preemption still restarts a task from the top on mit_preemptable, so very long tasks still need their saved state.
+   - **The farm's core ceiling is 400, raised from 200 (2026-11-29 22:21 UTC; owner: "up it to 400").** At the change,
+     v14_3b / 4a / 4b and suite13t_s5c_sibb (filed 11-20, still on this branch) started; v14fc8 and v14st2 start as
+     the running parts drain. The 250-task account limit in the partition now binds about as often as the cores do.
+     Delete a request file you no longer want (sibb?) rather than let it run; a request starts once, the runner never
+     reruns a finished one.
 
 ## Resumed by the owner, 2026-11-29 04:15 UTC: "unpause is true"
 
@@ -620,8 +625,8 @@ uselect0 is one or two LUT levels behind a 16-element line. Before any more leve
 
 ## The farm: thousands of cores, by request (owner, 2026-11-14)
 
-**2026-11-17: the farm now holds at most 200 cores at a time (owner). Read "Limits" in
-`research/cluster/README.md` before the next request; where this section says thousands, read 200.**
+**2026-11-17: the farm now holds at most 200 cores at a time (owner); 400 since 2026-11-29 22:21 UTC. Read "Limits"
+in `research/cluster/README.md` before the next request; where this section says thousands (or 200), read 400.**
 
 The owner: "you can use as many cpus as you want if it helps you". A cluster now runs jobs for
 this branch. You commit a request, it runs as up to 256 parallel tasks in the cloud's own
