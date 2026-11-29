@@ -20,6 +20,16 @@ ls "$R"/research/data/corner/specs_v10/*.spec | awk -F/ '{f=$NF; s=f; sub(/\.spe
 rm -f "$OR"/lists/w_*.txt
 awk -v nw="$NW" -v d="$OR/lists" '{print > (d "/w_" ((NR-1) % nw) ".txt")}' "$OR/lists/all.txt"
 if [ "${SIDES:-both}" != dyn ]; then
+# routes not timed: the kernels with no ratio in flow v10's headline (13 kernels, 49 routes: no Dynamatic figure, or no
+# event-graph P on any of our routes -- loop-free kernels), which no corner can give a ratio; a row "SKIPPED" per route
+# (corner_routes.sh's resume skips a route with a row; corner_table.py counts them apart).  NORATIO= (empty) times them.
+NORATIO=${NORATIO-divmods divmodu simple_example_1 straight test_bitint test_bool_array test_divui test_flatten_array test_int16 test_loop_free test_memory_1 test_memory_2 unused_arg}
+: > "$OR/rows_skip.tsv.tmp"
+while read -r spec; do
+  k=$(sed -n 's/^K=//p' "$spec"); s=$(sed -n 's/^SEED=//p' "$spec")
+  for x in $NORATIO; do [ "$k" = "$x" ] && printf '%s\t%s\tNA\tSKIPPED (no ratio in the v10 headline: no Dynamatic figure or no P on our side)\n' "$k" "$s" >> "$OR/rows_skip.tsv.tmp"; done
+done < "$OR/lists/all.txt"
+mv "$OR/rows_skip.tsv.tmp" "$OR/rows_skip.tsv"
 for w in $(seq 0 $((NW - 1))); do
   BQ_FASM_REPORT=1 nohup "$R/research/tools/corner/corner_routes.sh" "$OR/lists/w_$w.txt" "$w" "$OR" worst slowmax meas \
     > "$OR/worker_$w.log" 2>&1 &

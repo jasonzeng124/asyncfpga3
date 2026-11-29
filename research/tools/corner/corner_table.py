@@ -69,9 +69,14 @@ def main():
     a = ap.parse_args()
     ours = collections.defaultdict(list)       # K -> [(seed, recorded, {corner: P ns})]
     dropped = []                               # (K, seed, why): routes left out, printed after the table
+    skipped = []                               # (K, seed): routes not timed (no ratio in the headline)
     for f in a.ours:
         for l in open(f):
             t = l.rstrip("\n").split("\t")
+            if len(t) >= 4 and t[3].startswith("SKIPPED"):
+                # not timed on purpose (launch's rows_skip.tsv): a kernel with no ratio in the headline
+                skipped.append((t[0], t[1]))
+                continue
             if len(t) < 4 or "REBUILD-FAILED" in l:
                 if len(t) >= 2:
                     dropped.append((t[0], t[1], "rebuild failed"))
@@ -159,6 +164,8 @@ def main():
         v1 = [x for k, x in R4[i] if k not in once]
         print("geomean %-50s %.3f over %d kernels; %.3f over %d with %s counted once" % (
             nm, gmean(v), len(v), gmean(v1), len(v1), "/".join(sorted(once)) or "-"))
+    print("routes not timed (kernels with no ratio in the headline): %d, %s" % (
+        len(skipped), ", ".join(sorted(set(k for k, _ in skipped))) or "-"))
     print("routes left out: %d" % len(dropped))
     for k, s, why in sorted(dropped):
         print("  %s seed %s: %s" % (k, s, why))
