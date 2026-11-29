@@ -4223,3 +4223,9 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - The close-race data side now adds the latch's loop (feedback route plus pin arc, max) and H_RUNT's 20 ps. capsafe's
   OPEN mode is unchanged: there the data has settled before the latch opens.
 - Earlier untrusted outputs (A61) stay as published, with the correction note.
+### progress 17:03 -- research's 16:58 ask: the store-token board candidate (fill s1 v14, control and token)
+- Running: both routes rebuilt from research's specs, then decode, draws, and the measured-band screen with MUX=1.
+- Then the board-item Lean set: RAM ports, the weakest steer, the token's own steer, the tightest holds, every rule I
+  capture pair.
+- Research worktree moved to 8952cc3bbb (bdc / cells unchanged since ee03663254).
+- Audit T209 (A69's premise on item 49's real run): met (min high 12704 >= 11205 ps).
