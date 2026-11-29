@@ -4219,3 +4219,7 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - Thinnest at the measured band: RAM nested_loop 0.073 / if_loop_2 0.078; steers iterative_sqrt 0.093 (measured-band
   adversary: none to 0.20).
 - MUX=1 used.
+### progress 17:00 -- capsafe.py / capclose.py carry the latch's feedback window in close races (A74's correction)
+- The close-race data side now adds the latch's loop (feedback route plus pin arc, max) and H_RUNT's 20 ps. capsafe's
+  OPEN mode is unchanged: there the data has settled before the latch opens.
+- Earlier untrusted outputs (A61) stay as published, with the correction note.

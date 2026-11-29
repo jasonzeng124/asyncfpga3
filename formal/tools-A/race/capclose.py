@@ -155,6 +155,8 @@ for c in (0, 1):
             t = lp(g["ins"][q])
             if t is None: continue
             t += amax(g["arcs"][q], c)
+            # A74: the latch's feedback window (route + pin arc, max) and H_RUNT's 20 ps
+            t += max((pin_route(g["ins"][f], c, True)[1] + amax(g["arcs"][f], c) for f in fbpins(g)), default=0.0) + 20.0
             if None in (r1, r2, r3): continue
             cl = r1 + r2 + r3 + en
             if worst is None or (cl - t) / (cl + t) < worst[3]: worst = (cl, t, lname(g["out"]), (cl - t) / (cl + t))

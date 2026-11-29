@@ -12,7 +12,9 @@ from the bits): the stage must close only after the data its upstream stage laun
   a C-element's value at A is not known to this walk), summing min arcs. The two controllers' own values are the
   four-phase premise: U = 1 from A, C = 0 until it rises, U stays 1 until C rose, C stays 1 until U fell.
   Data side (upper bound): U's rise -> U's latch enables -> U's latch outputs -> the cone -> this stage's data pins,
-  the longest path of max arcs (every other source of the cone stable: premise), plus the data pin's own arc.
+  the longest path of max arcs (every other source of the cone stable: premise), plus the data pin's own arc, plus
+  (close races, A74) the latch's feedback window and H_RUNT's 20 ps: the new value must go round the latch's loop
+  before the enable takes effect. Without it the bound was optimistic (refuted on a RAM capture latch in simx).
   kappa_lo = (Close - Data) / (Close + Data) per corner, min over c in {0, 1}; the slack Close - Data at kappa 0.
 NOT covered: stages whose upstream is reached only through a C-element (a join, a fork, a mux's ack): reported
 "not tied"; the hold half (holdsafe.py); decoupled controllers.
@@ -80,6 +82,14 @@ JOINS = "--joins" in sys.argv
 PERBIT = "--perbit" in sys.argv
 CROSS = "--cross" in sys.argv or JOINS
 PREM = set(); OPEN = [False]; OPENS = set()
+RUNT = 20.0   # H_RUNT(w), simx --w
+
+
+def fbwin(g, c):
+    """the latch's feedback window (FOR-RESEARCH A74): its output, once it has the new value, must go round the loop
+    (routing to the feedback pin and that pin's arc, max) before the enable's change takes effect"""
+    fb = [f for f, u in enumerate(g["ins"]) if through(u) == g["out"]]
+    return max((pin_route(g["ins"][f], c, True)[1] + amax(g["arcs"][f], c) for f in fb), default=0.0)
 def walk(u, v, src, vsrc, c, depth=0):
     """u holds v until at least the returned time after src stops holding vsrc; combinational gates only."""
     if depth > 80: return None
@@ -203,6 +213,8 @@ for C in ctls:
                 t = lp(G[gi]["ins"][q])
                 if t is not None:
                     t += amax(G[gi]["arcs"][q], c)
+                    if not OPEN[0]:   # A74: a close race also needs the latch's feedback window (and H_RUNT's w)
+                        t += fbwin(G[gi], c) + RUNT
                     if data is None or t > data: data = t
                     if PERBIT and gi in enb:   # this latch's own enable against this latch's own data
                         cl = base + enb[gi]; kk = (cl - t) / (cl + t)
