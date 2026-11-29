@@ -32,8 +32,8 @@ nohup "$R/research/tools/corner/persist.sh" loop "$CR" v10 > "$CR/persist.log" 2
 echo "persist loop pid $!"
 nohup "$R/research/tools/corner/rule_static_all.sh" "$CR" "$CR/rs" 1 > "$CR/rs_all.log" 2>&1 &
 echo "rule_static_all pid $!"
-# LOCAL_PARTS: "REQUEST:KERNEL:NAME:VAR=V,VAR=V ..." (default: the v14 previews on collatz s1 and collatz64 s1)
-for p in ${LOCAL_PARTS-suite13t_s5a_v13_1a:collatz:v14p_m36:DRAW_MODEL=m36,CA_CELL_BAND=m36 suite13t_s5a_v13_1a:collatz64:v14p_m36:DRAW_MODEL=m36,CA_CELL_BAND=m36}; do
+# LOCAL_PARTS: "REQUEST:KERNEL:NAME:VAR=V,VAR=V ..." (default: the v14 previews on collatz s1 and collatz64 s1, and flow v13 itself on collatz s1 as their control)
+for p in ${LOCAL_PARTS-suite13t_s5a_v13_1a:collatz:v14p_m36:DRAW_MODEL=m36,CA_CELL_BAND=m36 suite13t_s5a_v13_1a:collatz64:v14p_m36:DRAW_MODEL=m36,CA_CELL_BAND=m36 suite13t_s5a_v13_1a:collatz:v13loc:}; do
   IFS=: read -r req k name kv <<< "$p"
   nohup "$R/research/tools/suite/local_part.sh" "$req" "$k" "$name" ${kv//,/ } > "/tmp/bot/lp_${k}_$name.log" 2>&1 &
   echo "local_part $req $k $name pid $!"

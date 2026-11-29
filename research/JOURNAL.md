@@ -10697,3 +10697,16 @@ binary of both earlier starts, of flow v10's suite and of Dynamatic's 248 routes
   **PREDICTION** (collatz64 s1; v10's route: P 21.53 ns at the flow column): rule-CLEAN, PASS 4 / 4 under m36 draws, P
   5-12 % below v13's same seed (control: farm part v13_1a), i.e. below ~20 ns if v13 lands near v10. resume_local.sh
   restarts both previews after a requeue.
+### progress 07:40 (die-shift on item 42's route: PASS at x 0.15 and 0.40, scatter seed 1; a local v13 control for the collatz preview)
+- **Die-shift, item 42** (collatz v10 s1, sdf 0f050078 / trimmed fasm 6ef8e077; research/tools/corner/dieshift.sh: every
+  LUT / routing / chain arc at x, CARRY4 / F7 carried to x from item 36's point, FF / RAMB at x, setting M scatter):
+  | x | scatter seed | CARRY4 / F7 | result | cycles | narrowest pulse |
+  |---|---|---|---|---|---|
+  | 0.15 (7.7 % faster than the draws' bottom) | 1 | 0.272 / 0.233 | PASS 17 / 17, EQUIVALENT, 0 runts | 3708 | 2400 ps |
+  | 0.40 (~10 % slower than their top) | 1 | 0.560 / 0.502 | PASS 17 / 17, EQUIVALENT, 0 runts | 4892 | 3199 ps |
+  The 05:36 prediction (PASS at every point) holds so far; seed 2 running, then item 43's route (rebuilt here byte for
+  byte: sdf fd959b30, trimmed fasm 78aa6ac3).
+- **Control for the v14 preview, locally:** flow v13 itself on collatz s1 (local_part.sh suite13t_s5a_v13_1a collatz v13loc,
+  07:40), so the A/B does not wait for the farm's v13_1a. The v14 collatz preview: loop CLEAN at it 4 (P 16.23 ns
+  untrimmed, before the search), search chose a fast-rise stage at n12 (graph 1.098x) with BDC_FORK_OUT_LINK=n17__0,
+  raise-only iterations converging. resume_local.sh restarts all three after a requeue.
