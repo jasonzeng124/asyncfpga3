@@ -11451,3 +11451,15 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   predict less (loop_path -9.1 % bound; single_loop / if_convert are load-bound).
 - BDC_MAX_FUSE_NODES=8, RTL: collatz64 PASS 18 / 18 too -- **all 15 kernels the cap changes PASS** (results, and arrays
   for the memory ones, against the C).
+### progress 16:42 (negative: nextpnr --no-tmdriv does not shorten countloop's cycles -- mean +4.4 % over its four v10 routes)
+- research/tools/corner/rebuild_variant.sh with BD_PNR_EXTRA=--no-tmdriv on countloop's four v10 specs (same sizes,
+  seeds, trims -- every trim applied), then p_corner.sh at the measured band, against the same specs' standard rebuilds
+  (the restatement's rows):
+  | countloop | s1 | s2 | s3 | s4 | mean |
+  |---|---|---|---|---|---|
+  | standard placement (ps) | 18529 | 19429 | 16729 | 16374 | 17765 |
+  | --no-tmdriv (ps) | 17862 | 19720 | 17155 | 19471 | 18552 (+4.4 %) |
+  On s1 the cycle's wire between cells went up (8299 -> 8787 ps) while its chain part fell: the binding cycle moves with
+  the placement, as in research/data/suite/ringplace (placer weights, 2026-11-18). Caveat: the sizes were made for the
+  timing-driven placements; a flow run with the option would size its own. Not pursued: the timing-driven placer,
+  loops cut arbitrarily or not, is not what keeps the handshake hops long. BD_PNR_EXTRA stays as a hook.
