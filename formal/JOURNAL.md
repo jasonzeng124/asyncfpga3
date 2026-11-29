@@ -4555,3 +4555,12 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   - Formal's draws (research's model with per-arc scatter) pass down to 4 and fail at 3.
   - Research's GLS (nominal, measured band) passes 3 and hangs at 2.
 - The bound is sound on this ladder and about three steps conservative.
+### progress 22:47 -- the owner's 22:45 direction (formal/PROGRAM.md): big changes first; in-flight work goes through
+- Read: spend effort where a big change needs it (the store token's proofs, as it goes into the suite; nextpnr-variant
+  routes; new structure). Keep checking board routes before they run. Work under way goes through (the v14 parts,
+  the fusion-cap and store-token A/Bs). Nothing new whose only use is a small knob.
+- So: the v14 / v14st2 / v14fc8 screens and board items continue. A86's RAM-band offer (a ~2-6 % pricing rule) is
+  now low priority. Next new work: the store token's graph-level step in Lean. ptcheck.py (Python) is what now ties
+  bdc's 13 store-token controllers to StoreToken.lean's Ring.OK / Exit*.OK (audit T202's point). A Lean graph bridge
+  would carry that: per-op token semantics as one premise, a decidable shape check, the theorem per kernel. Started
+  in formal/lean/Wip/.
