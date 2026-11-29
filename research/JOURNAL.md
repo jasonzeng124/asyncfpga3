@@ -10754,3 +10754,15 @@ the other kernels.
 - **Flow v14 filed** (research/cluster/requests/suite13t_s5a_v14_{1a..4b}.sh; research/data/v14/README.md): they wait
   behind v12_4b and v13's eight parts. Withdrawn before submission if the v13 control or the collatz64 preview says
   otherwise.
+### progress 08:48 (the v14 collatz route toward the board: farm strict_v14c filed; old-model draws on it running here; restatement 19 kernels in)
+- **farm strict_v14c** (10 tasks x 2 cores; ahead of the suite13t parts by name): the route rebuilt from its spec in each
+  task, then item 42's strict gate with today's judge (GATE_RUNTS=fail): worst, SLOW_MAX, FAST_MIN and 32 m36 draws (K
+  49101-49132), plus 4 old-model draws with CARRY4 / F7 / FF at 0.8-1.0 (K 49201-49204) for information.
+- Locally on the same rebuilt route: two old-model draws (K 10107 / 10108) and two slow-carry ones (DRAW_CARRY=0.8,1.0,
+  K 10105 / 10106, carry 0.89 / 0.86), 10 of 17 vectors right so far, no runt. If the route passes the slow-carry
+  draws too, the m36 sizing adds no risk even if the board's carry band were wrong; if it fails them, item 36's
+  measurement is what the route rests on, and the board item says so.
+- **Restatement, partial** (19 kernels: farm corner_v10a 15 / 20 tasks + local; 3 routes timed both locally and on the
+  farm, equal to the ps): geomean both at the measured band 1.07, both at SLOW_MAX 1.22, both at our flow column 0.94,
+  deployed 0.80 (headline as published 0.81 on these 19: a subset, not the result). Per kernel at the measured band:
+  collatz 1.61, collatz64 1.86, countloop 1.97, fill 3.28 ... digitdiv 0.42, horner 0.44.
