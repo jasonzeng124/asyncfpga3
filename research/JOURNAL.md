@@ -10497,3 +10497,24 @@ binary of the first start, of flow v10's suite and of Dynamatic's 248 routes.   
   this note first said "these routes' thinnest steer has ~600 ps (formal B29: min kappa_lo 0.061)"; kappa_lo is the
   path error at which formal's adversary can break the steer, not a slack in ps, and B29 gives no ps figure. collatz
   v10 s1's weakest steer, ucond_br6, breaks at kappa 0.061: about a 6 % path error.]
+### progress 05:45 (restatement: the no-ratio kernels skipped; three bogus rows from my own kill removed; August's rings and kernels were two sessions)
+- **Not timed:** the 13 kernels with no ratio in flow v10's headline (divmods, divmodu: no Dynamatic figure; the
+  loop-free ones and test_bitint / test_flatten_array / test_memory_1 / _2: no event-graph P on any of our routes), 49
+  of the 171 routes: no corner can give them a ratio. launch.sh writes them as SKIPPED rows (NORATIO=, empty, times
+  them); corner_table.py counts them apart.
+- **Bogus rows:** killing the first workers at 05:29 made each print a REBUILD-FAILED row for the route it was on
+  (collatz64 / countloop / divmods s1; branchloop s1 in the fit worker); the relaunched workers' resume took those rows
+  as done. Rows removed by hand, the four routes given to extra workers (7; fit 8). corner_table.py also prints every
+  route it leaves out, with the reason.
+- corner_table.py now applies what the README says it does: a route counts only if P at the flow column equals the P
+  the flow recorded (to 1 ps); a P that is a multiple of the host clock is refused (suite_table.py's rule); the
+  headline's no-ratio kernels (isprime, stencil_2d) stay out of every mean. First row in: branchloop s1 at the flow
+  column 14275 ps = the recorded P exactly; SLOW_MAX 27205, measured band 13873 (branchloop's headline figure is the
+  latency fit: the VEC=all run replaces it).
+- **August's rings and kernels were two sessions** (research/board/ro_many_aug/README.md, research/board/aug/README.md):
+  the 128 rings 2026-08-23 21:15-21:31 (owner's local time), the five kernel bitstreams written 2026-08-24 05:42-14:42
+  and measured after that (every log newer than its bit). Formal A14's check ("a kernel and the rings in one session")
+  first happened tonight, and there they agree within ~2 %. Reading (S) of the 05:3x predictions is consistent with
+  this; item 48 is still the test.
+- Compile slots 4 -> 6 (/tmp/eventgraph_compile.slots): ~20 jobs were queued on four; these kernels' compiles peak at
+  ~2.6 GB.
