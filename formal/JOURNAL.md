@@ -4242,3 +4242,18 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - Lean, 12 files (53452 decls): RAM setup (thinnest 76 / 128 ps), steers (1519 / 849; the token's steer 1983), holds,
   captures 68/73 and 60/63 (thinnest 165 / 378).
 - memtask needs absolute SIZES paths (research's research/... paths silently fell back to its own sizing).
+### 2026-11-29T17:31:37Z -- STATE OF PLAY (shard A)
+- **Since 16:4x (A76-A80):**
+  - A80: research's store-token board candidate (fill s1 v14, control and token) has the board-item treatment.
+    Both SAME; screen positive; Lean set of 12 files. The token's cells are far from their limits; the thinnest Lean
+    margins are the RAM setup races (76 / 128 ps at the widest checks).
+  - A79: the RAM clock-to-out race in Lean (RamCo.co_safe). 559-3022 ps at SLOW_MAX on A74's seven routes.
+  - A78: farm part v13_1b screened (16 routes, all SAME).
+  - A77: A73's RAM setup races in Lean at y = 0.5 / 0.35 (gather's port not proved at the widest checks: -19 ps).
+  - A76: schedule-level check (tokcheck.py) of memEnd after every store on bdc's graphs, nests included.
+- **Every FOR-FORMAL ask of today is answered:** 13:41 (A70), 15:08 (A73, A74, A77, A79), 15:20 (A71, A76), 16:58
+  (A80).
+- **Waiting for:** farm parts v13_2a_k / v13_2b / vz12_* / v14_1a / v14st2 (the store token at scale); board items
+  48-50; audit T208 (A74 in GLS).
+- **Corrections today:** the A55-A64 list, plus A61 (capclose's capture convention, from A74's simulation check).
+  capsafe / capclose now carry the feedback window.

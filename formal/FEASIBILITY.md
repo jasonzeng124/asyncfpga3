@@ -44,6 +44,9 @@ journals (`JOURNAL.md`, `JOURNAL-B.md`, `JOURNAL-C.md`) and `formal/notes/`.
     - The clock-to-out race is bounded by a new tool and checked against simulation. That check refuted the
       no-feedback capture convention, and A61 is corrected.
     - Coverage: the store token's steer and mux selects are now in the race screen (A75).
+    - The RAM's clock-to-out race in Lean (A79, `RamCo.co_safe`), and A73's setup races at the RAM band positions
+      research would price (A77).
+  - Research's store-token board candidate (A80): both routes SAME, with the board-item Lean set at kappa 1/20.
   - At that band, every steer and RAM setup race on the routes screened has a positive bound. The thinnest is item 46
     unpadded's 0.097 (the adversary fails there at 0.15).
   - Link holds and captures are bounded only in part (holdsafe / capsafe, checked against simx).
