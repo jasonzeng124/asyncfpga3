@@ -177,7 +177,9 @@ port fast fall, until the loop's own cycle binds; and the draws would test the b
    (FAST_MIN / SLOW_MAX to the ps), the fit recovering a synthetic band and failing its negative control.
    **What a B ring times is the RAM's WRITE-FIRST clock-to-out** (prjxray has one CLK -> DO arc for reads and writes;
    a read toggle needs RAM contents, which neither the bitstream decoder nor the GLS RAM model handles yet). A rule
-   that prices loads on it will say so. **Prediction, written 2026-11-29 before any run:** both PASS; x as that
+   that prices loads on it will say so. Nor does it measure the RAM's setup checks (formal A73, 2026-11-29: the thin
+   RAM-port races are setup races), so a rule using it prices only the clock-to-out (T_CO) at this band and keeps T_SU
+   at prjxray's widest. **Prediction, written 2026-11-29 before any run:** both PASS; x as that
    night's LUT band (0.23 if the die sits where it did on 2026-11-29); RAM y between 0.25 and 0.50 (CARRY4 and F7 sat
    0.09-0.14 above the LUT band); flop y between 0.2 and 0.6 (its rings resolve it to about +-0.04).
 
