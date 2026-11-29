@@ -3930,3 +3930,9 @@ shard A from now on; bitstream theorem parked), board 8341695231.
 - formal A52 / A54 (74dd0dea08): all 89 Formal/Band modules build at head, 541 theorems standard axioms; item 46
   unpadded's latch-fed steer bound +71 ps vs own GLS 253 / 251 ps (consistent). Row added. A53 (35 farm routes
   screened, untrusted tools) noted, not re-run.
+### progress 09:09
+- T198 started: own rebuilds of item 44's collatz64 / lfsrfind / fold64 / quadrec seed-1 routes at 8333509189, then
+  GLS on the board's own vector files at the P convention, meas and SLOW_MAX (own gcc oracle, latency slope) -- the
+  model side of a per-route predicted-vs-measured table against tonight's board slopes (t195/board_slopes.txt), and a
+  check on research's restatement P for these routes. formal A55 / A56 (more rule-H / steer Lean instances) to be
+  batch-checked with the next Formal/Band build.
