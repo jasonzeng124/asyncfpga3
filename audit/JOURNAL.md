@@ -4118,3 +4118,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   ucond_br1 (formal A68's thin steer) 667 / 943 / 1867 ps; X1Y19 DI setup +132 / +501 / +1733 ps (formal A73 +472 at the
   measured band: consistent); ram_clk min high 4.5 / 6.4 / 12.6 ns, min low 26 / 37 / 75 ns, period = P. Row added
   (CONFIRMED). binary_search s1 / if_loop_2 s1 at meas still running (A73 ports X0Y23 DIADI6 +613, X1Y25 WEA1 +636).
+### progress 16:35
+- T205 extended: v14 binary_search s1 / if_loop_2 s1 rebuilt SAME (49bac850 / 31f3107b) and run at the measured band:
+  own C oracle 7 / 7 and 8 / 8; formal A73's ports X0Y23 DI +649 (bound +613), X1Y25 WE +659 (bound +636): the bound
+  sits 23-36 ps under the simulated race on all three routes checked. ram_clk low >= 13.5 ns. Row updated.
