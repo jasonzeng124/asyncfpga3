@@ -10725,3 +10725,9 @@ So the measured carry band (the lever v14 carries) moves the cycle only where a 
 the chain-band alignment (waits for item 48) is the larger of the two on three of five. The farm's corner_v10b / c add
 the other kernels.
 - v14 collatz preview: final it 8 untrimmed P 16384 ps (the search's structure), trims under way.
+### progress 08:01 (die-shift on item 42's route: PASS at all four points; v14 collatz preview trims 16.38 -> 13.81 ns in round 1)
+- Die-shift, item 42: x 0.15 seeds 1 / 2 and x 0.40 seeds 1 / 2 all PASS 17 / 17, EQUIVALENT, 0 pulses under 1 ns
+  (cycles 3708 / 3715 at 0.15, 4892 / 4904 at 0.40). Prediction held. BOARD-QUEUE item 42 carries it. Item 43's route
+  is next (queued behind it; rebuilt byte for byte here).
+- v14 preview, collatz s1: the trim's round 1 took P 16384 -> 13808 ps on the search's structure (v10's shipped s1:
+  14483); round 2 running, then the draws.

@@ -324,6 +324,12 @@ see there); nextpnr 6e5d224472232d5d.
    hand recipe's. A FAIL with item 41 passing: send both logs and build/hw/_loop_xorshift_*.log.
 
 ## 2026-11-21: item 42 -- flow v10's collatz (formal's proved n == 2 exit test, the post-route trim): 14.5 ns, one command to rebuild
+**2026-11-29 (DONE on the board that night, PASS, 14.34 ns: see the run order above). Margin beyond the die's move
+(research, simulation):** the same route (sdf 0f050078, trimmed fasm 6ef8e077) with the WHOLE die outside the draws'
+range -- every LUT / routing / chain arc at x 0.15 (7.7 % faster than the draws' fastest; that night's die moved 7.7 %)
+and at x 0.40 (~10 % slower than their slowest), CARRY4 / F7 carried there from item 36's point, setting M scatter, two
+scatter seeds each (research/tools/corner/dieshift.sh): **PASS 17 / 17 at all four points, EQUIVALENT, no pulse under
+1 ns** (narrowest 2.4 ns). A uniform shift keeps every bundled race's sign on this route.
 Flow v10 (BDC_AUTO=1, the loop's own sizes, formal's PROVED loop-test rewrites applied from a memo, the post-route trim,
 the latch-fed race check; nothing set per kernel) on 4 seeds, every route rule-CLEAN and PASS 4 / 4 draws: **collatz
 P 14.48 / 15.58 / 15.84 / 16.42 ns (seeds 1-4, mean 15.58)**; item 39 (flow v3) is 18.99. The route is TRIMMED after
