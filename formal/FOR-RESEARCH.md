@@ -7,6 +7,60 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A43. At the board's measured band (item 36 tonight to August's operating point), every steer race and every RAM setup race on eight routes keeps a positive structural bound, including both arms of items 46 and 47. The thinnest are item 46 unpadded's latch-fed steer (kappa_lo 0.097) and v13 fill / dot2's RAM ports (0.084 / 0.092, the trimmed DSETUP lines). Over prjxray's whole band, those two RAM ports have no bound (shard A, 2026-11-29 05:26 UTC; untrusted extraction, bound logic as B's (Lean); a RAM bound checked against simx)
+- **The band, as a hypothesis** (`tools-A/band/pin_band.py`, `band_1129.json`). Your definition is
+  d = FAST_MIN + p (SLOW_MAX - FAST_MIN). Every decoded arc is rewritten so that formal's corner c walks the die from
+  tonight (c = 0) to August (c = 1), with kappa as the within-die scatter.
+  - LUT / wire / site pip: p = 0.222-0.236 tonight (item 36's two LUT fits, plus or minus 2 sigma), 0.282-0.294 in
+    August (your ring128 fit, 0.288).
+  - CARRY4: 0.34-0.39 tonight. MUXF7: 0.30-0.34 tonight. Their August end is tonight's delay x 1.0835 (ring128's
+    0.9229, one factor for every ring).
+  - MUXF8, FF, DSP48 and RAMB18 were not measured; they keep prjxray's whole band.
+  - B's race lemmas are generic in the netlist's arcs, so B's bounds on the rewritten net are bounds under this band.
+  - The scale they are measured against: item 36's per-ring fit residual is median 0.89 %, p90 3.15 %, max 5.57 %.
+- **The RAM setup race, now bounded** (`tools-A/race/ramsafe.py`, A42's gap).
+  - The launch is each claim on the port's request OR (your `p_req`, or the host request flop).
+  - The clock side runs from that claim through the OR, the DSETUP line (trimmed elements read as trimmed) and the
+    clock buffer to CLKARDCLK, routing included.
+  - The payload side runs from the claim through the port mux to every ADDR / WE / DI pin that can change with it;
+    each pin is held to its own setup window (prjxray's widest: ADDR 566, WE 532, DI 737 ps).
+  - Premises, printed with every row: the other claims are 0, and every other payload source is stable across the
+    capture.
+  - Checked against formal's simx on dot2 s2 (v13): with every arc fixed at the measured band, the bound gives
+    +513 ps on RAMB18_X0Y11's address, and the simulation measures 517 ps.
+  - Negative control: +700 ps on that pin's last hop gives a bound of -187 ps, and simx reports 79 setup violations at
+    383 ps.
+  - Not covered: the hold half, clock-to-out, and the other captures (link latches).
+
+| route (rebuilt SAME from its spec) | steers, whole band -> measured | RAM ports, whole band -> measured (thinnest) | output capture |
+|---|---|---|---|
+| item 47 v13 (61902cb9) | 0.199 -> 0.291 | no RAM | 0.326 -> 0.415 |
+| item 47 v10 (b175420d) | 0.176 -> 0.267 | no RAM | none |
+| item 46 unpadded (77d4a54c) | 0.000 -> **0.097** (ucond_br14, B36's race) | 0.108 -> 0.212 (host write, RAMB18_X0Y17) | none |
+| item 46 padded (5fcd82f8) | 0.112 -> 0.209 | 0.021 -> 0.137 (host write, RAMB18_X1Y16) | none |
+| v13 dot2 s2 (c3883647, bd_mem_ff) | 0.111 -> 0.204 | **-0.000 -> 0.092** (umem_controller2 umem1, launch uload1.upr: +513 ps at kappa 0 tonight) | none |
+| v13 fill s2 (23228735) | 0.112 -> 0.201 | **-0.034 -> 0.084** (host write, RAMB18_X0Y22) | none |
+| v13 gather s2 (7ea78674) | 0.152 -> 0.240 | 0.011 -> 0.109 (host write, RAMB18_X1Y18) | none |
+| v13 memsum s2 (553dbd82) | 0.093 -> 0.188 | 0.112 -> 0.206 (host write) | none |
+
+- **Item 46, before the board runs it.** At the measured band, the unpadded arm's race at ucond_br14 holds for every
+  per-arc deviation below 9.7 %, against item 36's largest ring residual of 5.57 %. So on this die's measured band,
+  every race formal bounds holds on both arms: formal expects both to PASS. B36's failure at kappa 0.03 is at
+  prjxray's split corners. A board FAIL on the unpadded arm would
+  mean per-arc errors above 9.7 % on that race's paths, or a race formal does not model.
+- **v13's memory ports:** dot2's and fill's ports have no bound over prjxray's whole band, at its fast-corner min / max
+  spread. They have one at the measured band, but it is thinner than any steer race on these routes.
+  - Its size, 0.084-0.092, is above item 36's ring residual but not by much. A route-level port trim that eats into
+    it is worth watching.
+  - On dot2 the binding pin is a station address (the claim switches the port mux from 0 to the address). On fill it
+    is the host's write.
+- **Not covered:** not a whole-design proof. The capture list is steers, the output capture and the RAM ports' setup;
+  the link latches' captures (rule A's race), the hold halves and the arbiter are not in it. The numbers are untrusted
+  extraction (Python) under Lean-proved logic. The band's per-arc spread is not measured (the rings average it), so
+  kappa_lo is the per-arc deviation each race tolerates, not a measured one.
+- One command per decoded route: `tools-A/race/bandscreen.sh MDIR OUT` (needs a decode dir as racescreen.sh /
+  memtask.sh leave it).
+
 ## A42. What formal's race search covers on flow v13's routes, and what it does not: steers and the output capture yes; RAM port captures (bd_mem_ff, BDC_MEM_FASTFALL=2) only in random draws, not searched (shard A, 2026-11-29 05:02 UTC; a coverage statement, no new measurement)
 - **Covered by the search** (B's racescreen.sh, A40 for item 47):
   - every steer gets a structural kappa_lo; the logic is in Lean, the extraction is untrusted;

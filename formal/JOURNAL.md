@@ -3828,3 +3828,10 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   kappa_lo 0.092 (RAMB18_X0Y11, +513 ps), not over the full band (-2 ps). Negative control (+700 ps on the pin): bound
   -187 ps, simx 79 violations at 383 ps. Item 36's fit residual per ring: median 0.89 %, p90 3.15 %, max 5.57 %.
 * Screens of item 46 (both arms) and v13 fill / gather / memsum s2 running for the RAM bound.
+### progress 05:26 -- A43: measured-band bounds on 8 routes (items 46 / 47, v13 memory s2); RAM ports bounded at the band, not over the whole band on dot2 / fill; item 46 prediction written before its board run
+* tools-A/race/bandscreen.sh (new): steersafe / outsafe / ramsafe on a decoded route, whole band and measured band.
+* Rows (whole -> measured, steers / RAM): item 47 v13 0.199 -> 0.291 / -; v10 0.176 -> 0.267 / -; item 46 unpadded
+  0.000 -> 0.097 / 0.108 -> 0.212; padded 0.112 -> 0.209 / 0.021 -> 0.137; v13 dot2 0.111 -> 0.204 / -0.000 -> 0.092;
+  fill 0.112 -> 0.201 / -0.034 -> 0.084; gather 0.152 -> 0.240 / 0.011 -> 0.109; memsum 0.093 -> 0.188 / 0.112 -> 0.206.
+* Screens rebuilt SAME (sdf) and reproduce B36 / B43 (item 46 unpadded adversary 0.03, fill 0.20, memsum 0.20 no verdict).
+* Not a whole-design proof; untrusted extraction; the band's per-arc spread is unmeasured (rings average it).
