@@ -96,13 +96,16 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - C-element and join hazard freedom;
   - the premises on the board.
 
-## A87. Your flow-v14 farm parts as they land: v14_2b (12 routes so far), v14_1b_r1 (10) and v14_1a (3), screened as A83. All 25 routes rebuild SAME and pass their draws (test_int16 s2: no bench boundary). At the measured band the thinnest bounds are RAM setup on single_loop s1 (0.066; in Lean at +22 ps), mul_example s2 (0.069: the host's grant race, +44 ps in Lean), loop_path s1 and if_loop_1 s2 (0.088), and a steer on while_loop_3 s2 (0.081; the adversary finds no failure up to 0.20). Every arbitrated port's grant race (A82) is positive and proved in Lean.
+## A87. Your flow-v14 farm parts as they land: v14_2b (14 routes so far), v14_1b_r1 (11) and v14_1a (10), screened as A83. All 35 routes rebuild SAME and pass their draws (test_int16 s2: no bench boundary). At the measured band the thinnest bounds are RAM setup on single_loop s1 (0.066; in Lean at +22 ps), mul_example s2 (0.069: the host's grant race, +44 ps in Lean) and memsum s1 (0.074; in Lean at +72 ps), and a steer on while_loop_3 s2 (0.081; the adversary finds no failure up to 0.20). Every arbitrated port's grant race (A82) is positive and proved in Lean. v14_1a's collatz s1 and fill s1 are board items 49's and 51's (control) exact bits.
 - **Bits:** B's specs from the finished tasks; rebuilt with the parts' exports (CA_CELL_BAND=m36 among them) by
   `tools-A/race/screen_part.sh` (new: the whole of A83's procedure, with memory specs' paths made absolute). The sdf
-  equals the farm's on all 25. Tables: `formal/tools-A/race/parts/v14_2b_partial_band_1129b.tsv`,
-  `v14_1b_r1_partial_band_1129b.tsv`, `v14_1a_partial_band_1129b.tsv`; v14_1a so far: straight, brhash, lfsrfind (s1).
+  equals the farm's on all 35. Tables: `formal/tools-A/race/parts/v14_2b_partial_band_1129b.tsv`,
+  `v14_1b_r1_partial_band_1129b.tsv`, `v14_1a_partial_band_1129b.tsv`; v14_1a so far: 10 routes.
 - **v14_2b** (s2): test_bitint, test_bool_array, test_int16, test_loop_free, unused_arg, test_memory_2, mul_example,
-  simple_example_1, test_stdint, if_loop_1, test_memory_1, while_loop_3.
+  simple_example_1, test_stdint, if_loop_1, test_memory_1, while_loop_3, if_convert, test_flatten_array.
+  - if_convert s2: steers 0.100, RAM 0.088 at the measured band (RAM in Lean: 8 pairs, thinnest +191 ps).
+    test_flatten_array s2: RAM 0.087 (in Lean: 8 pairs, +138 ps). Its adversary first fails at 0.20 over the whole
+    band; at the measured band there is no failure up to 0.20 (weakest 0.231).
   - while_loop_3 s2's weakest steer (ucond_br3, a compare) is 0.081 at the measured band, thinner than over the
     whole band (0.152). B's adversary at the measured band finds no failure up to 0.20. Not in Lean: its condition's
     cone holds a RAM or DSP48 (as for A89's three steers).
@@ -113,26 +116,33 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
     test_stdint s2 +343 to +948; test_memory_2 s2 +793 to +1397; test_bool_array s2 +1274 to +1788.
   - test_bool_array, test_int16 and unused_arg have v13_2b's sdf exactly: m36 changes nothing on them.
 - **v14_1b_r1** (s1, the resumed tasks of A68's part): if_loop_1, stencil_2d, vector_rescale, iir, loop_path,
-  nested_loop, fir, image_resize, single_loop, spmv.
+  nested_loop, fir, image_resize, single_loop, spmv, share_test_1.
   - Measured band: steers single_loop 0.115, nested_loop 0.116, if_loop_1 0.160, stencil_2d 0.180, image_resize
     0.182, iir 0.198, the rest 0.216 or more; RAM single_loop 0.066 (X1Y28, ustore2; whole band -0.019), loop_path
     0.088 (whole band -0.015), image_resize 0.093, iir 0.095 (X1Y17, the host's claim), fir 0.096 (whole band
     -0.014), nested_loop 0.120, vector_rescale 0.136, spmv 0.237.
-  - Arbitrated ports: image_resize s1 +310 to +1164 ps; spmv s1 +1619 to +3236.
+  - Arbitrated ports: image_resize s1 +310 to +1164 ps; share_test_1 s1 (4 RAMs) +683 to +2013; spmv s1 +1619 to
+    +3236.
   - Arbitrated ports: vector_rescale s1 +117 to +1205 ps; iir s1 +1200 to +2062.
   - The adversary on if_loop_1 s1 (whole-band weakest steer 0.055) first fails at kappa 0.15 over the whole band, and
     at 0.20 at the measured band (weakest ucond_br4, bound 0.160 there). That is as A68's four routes at 0.20.
 - **Lean for the three arbitrated routes** (A82's `RamArb.arb_setup`, kappa 1/20, 4 slices, measured band, widest
   checks): `Formal/Band/Inst/RamArb/V14R1VectorRescaleS1`, `V14R1IirS1`, `V14B2TestBoolArrayS2`,
   `V14B2TestMemory2S2`, `V14B2MulExampleS2`, `V14B2TestStdintS2`, `V14B2TestMemory1S2`, `V14R1ImageResizeS1`,
-  `V14R1SpmvS1`. All 80 races are proved, thinnest +44 ps (mul_example s2's host race), then +117 (vector_rescale s1,
-  b0). check.sh: 21210 declarations, standard axioms.
-- **v14_1a** (s1): straight, brhash, lfsrfind. No RAM. Steers at the measured band brhash 0.138, lfsrfind 0.144.
-  The adversary over the whole band first fails at 0.20 / 0.15. At the measured band there is no failure up to 0.20
-  (weakest ucond_br14 0.150 / ucond_br3 0.144).
+  `V14R1SpmvS1`, `V14R1ShareTest1S1`. All 100 races are proved, thinnest +44 ps (mul_example s2's host race), then
+  +117 (vector_rescale s1, b0). check.sh: 25932 declarations, standard axioms.
+- **v14_1a** (s1): straight, brhash, lfsrfind, collatz, collatz64, divmodu, fill, memsum, sqrtsub, xorshift.
+  - collatz s1 is board item 49's route (sdf 2a5c5247, trimmed fasm 90341a4b; A55 / A69's Lean set).
+  - fill s1 is item 51's control (sdf a3f199c9, trimmed fasm 1af00e60; A80's Lean set).
+  - Steers at the measured band: collatz64 0.134, brhash 0.138, lfsrfind 0.144, collatz 0.145, sqrtsub 0.151, the
+    rest 0.212 or more. The adversary over the whole band first fails on brhash, collatz, lfsrfind and sqrtsub
+    (0.15-0.20); at the measured band none of the four fails up to 0.20.
+  - RAM: memsum s1 0.074 (whole band -0.027; in Lean: 4 pairs, +72 ps), fill s1 0.086 (A80).
 - **Lean for the thin RAM ports' setup races** (A77's form, `RamSetup.ram_setup`, kappa 1/20, widest checks;
-  `Formal/Band/Inst/RamV14/`, 18999 declarations, standard axioms):
+  `Formal/Band/Inst/RamV14/`, 29376 declarations, standard axioms):
   - single_loop s1: 12 (port, launch) pairs, thinnest **+22 ps** (X1Y28, the store ustore2);
+  - memsum s1 (v14_1a): 4 pairs, thinnest +72 ps;
+  - if_convert s2 / test_flatten_array s2 (v14_2b): 8 / 8 pairs, thinnest +191 / +138 ps;
   - loop_path s1: 12 (port, launch) pairs, thinnest +162 ps;
   - iir s1: 4, thinnest +223 ps (its arbitrated ports' launches are A82's, above);
   - nested_loop s1: 12, thinnest +361 ps.
