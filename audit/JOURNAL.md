@@ -4085,3 +4085,14 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   check): thinnest RAMB18_X1Y19 DI +132 / +501 / +1733 ps -- formal A73's port (X1Y19 DIADI5, bound +472 at the
   measured band's corner 0): GLS +501, consistent. Thinnest steer ucond_br1 667 / 943 / 1867 ps (formal A68: kappa
   0.047 -- ~4.7 % of a ~20 ns path, consistent).
+### progress 16:10
+- STATE OF PLAY (for a fresh session): done this session -- T201 item 50 pre-run (top row: T1 rings dead in
+  research's own GLS; consequence exit 2 confirmed offline), A69 build / axioms (Formal/Band b57fda1cb4, 3045 theorems),
+  T202 A70 / A71 (top row, OVERSTATED in scope), T203 v13 partial ratios CONFIRMED (own_corner_ratio.py, ready for v14),
+  SIM-VS-BOARD gaps row. Running: T205 GLS of v14 if_convert s1 (meas / FAST_MIN / SLOW_MAX; /tmp/bot/t65/
+  t205_if_convert_s1_*.log; summarize with audit/t205/summarize.py; own oracle audit/t195/mem_check.py with a prepended
+  "xsdb_bench_vec: bit - vec research/data/suite/vec/if_convert.hex" line, root /tmp/bot/t205_bld/if_convert_s1, C at
+  $HOME/dynamatic/integration-test/if_convert/if_convert.c), and binary_search s1 / if_loop_2 s1 at meas (formal A73's
+  ports X0Y23 DIADI6 +613, X1Y25 WEA1 +636). Waiting for: board items 48 / 49 / 50 / 37 / 38 / 40 (pre-registered:
+  board3/fit_branch.py for 48; T199 for 49; T201 for 50 -- predicted exit 2 on both routes; T193 for 37), the v14
+  headline (run own_corner_ratio.py over the v14 parts). PROGRAM re-read due ~17:20.
