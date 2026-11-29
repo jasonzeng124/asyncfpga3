@@ -420,10 +420,17 @@ theorem capture_@i@ (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk @KN@ @KD@)
     ∃ v : Bool, ∀ s, τF + @I@.aAG ≤ s → s ≤ E → x @I@.lg.out s = v :=
   close_safe @I@ hI_@i@ N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
 """.replace("@I@", "I_%d" % i).replace("@i@", str(i)).replace("@KN@", str(KN)).replace("@KD@", str(KD)).replace("@doc@", doc)
+    autoU = all(KA1 + KA3 + 1 <= b1[k] + (b2[k] - KA2) + X3 for k in range(NS))
+    if autoU:   # walks 1 and 2 keep U high long enough: the U-high premise is derived (close_safe_a / _ma)
+        thm = thm.replace("    (hUlong : t0 + I_%d.KA1 + I_%d.KA3 + 2 ≤ τU + I_%d.UX3)\n" % (i, i, i), "")
+        thm = thm.replace(" hUlong ", " hA_%d " % i).replace("close_safe I_%d" % i, "close_safe_a I_%d" % i)
+        thm = thm.replace("theorem hI_%d : instOK I_%d = true := by decide +kernel\n" % (i, i),
+                          "theorem hI_%d : instOK I_%d = true := by decide +kernel\n\ntheorem hA_%d : autoU I_%d = true := by decide +kernel\n" % (i, i, i, i))
+        thm = thm.replace("U falls at `τU` at least %d ps after its rise" % (KA3 - X3 + 1), "U falls at `τU`; U's high time is derived, not assumed")
     if zeros1:
-        thm = thm.replace("instOK I_%d = true" % i, "instOKm I_%d = true" % i).replace("close_safe I_%d" % i, "close_safe_m I_%d" % i)
+        thm = thm.replace("instOK I_%d = true" % i, "instOKm I_%d = true" % i).replace("close_safe I_%d" % i, "close_safe_m I_%d" % i).replace("close_safe_a I_%d" % i, "close_safe_ma I_%d" % i)
     else:
-        thm = thm.replace("    (hz1 : ∀ q ∈ I_%d.roots1, I_%d.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)\n" % (i, i), "").replace(" hUlong hz1 hz2 ", " hUlong hz2 ")
+        thm = thm.replace("    (hz1 : ∀ q ∈ I_%d.roots1, I_%d.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)\n" % (i, i), "").replace(" hz1 hz2 ", " hz2 ")
     if m < 0:
         thm = "\n/-- CONTROL (negative margin %d ps): these tables do NOT check. -/\ntheorem hI_%d_fails : instOK I_%d = false := by decide +kernel\n" % (m, i, i)
     res.append(("\n".join(body), thm, m, lname(G[gi]["out"])))

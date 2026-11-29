@@ -10,127 +10,127 @@ A62; with `close_safe_m` where walk 1 passes a mux or a merge: its other arm idl
 the data its upstream launched before it closes. Delays: the band-rewritten net, every
 corner (4 slices), within-die scatter 1/20. For each (stage, upstream): the tightest latch bit of the stage.
 
-**Proved** (each `capture_c*` from `CloseRace.close_safe` or `close_safe_m` and its `hI_c*` by `decide +kernel`), tightest first:
-- `capture_c49`: `ulink_n_trueResult_15.many.stage[1].u.ctl.u.u` <- `ulink_n_trueResult_15.many.stage[0].u.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 839 ps; upstream high >= 962 ps.
-- `capture_c54`: `ulink_n33.ctl.u.u` <- `ulink_n17.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 909 ps; upstream high >= 2783 ps.
-- `capture_c66`: `ulink_n_trueResult_7.many.stage[2].u.ctl.u.u` <- `ulink_n_trueResult_7.many.stage[1].u.ctl.u.u`, latch `...lat.pair[0].u$LUT6`, margin 949 ps; upstream high >= 1618 ps.
-- `capture_c3`: `ulink_n70.ctl.u.u` <- `ulink_n41.ctl.u.u`, latch `...lat.pair[4].u$LUT6`, margin 990 ps; upstream high >= 3772 ps.
-- `capture_c104`: `ulink_n_trueResult_11.many.stage[2].u.ctl.u.u` <- `ulink_n_trueResult_11.many.stage[1].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 1070 ps; upstream high >= 1272 ps.
-- `capture_c84`: `ulink_n_trueResult_17.many.stage[1].u.ctl.u.u` <- `ulink_n_trueResult_17.many.stage[0].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 1078 ps; upstream high >= 1156 ps.
-- `capture_c59`: `ulink_n_trueResult_17.many.stage[2].u.ctl.u.u` <- `ulink_n_trueResult_17.many.stage[1].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 1096 ps; upstream high >= 1239 ps.
-- `capture_c30`: `ulink_n_trueResult_7.many.stage[1].u.ctl.u.u` <- `ulink_n_trueResult_7.many.stage[0].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 1124 ps; upstream high >= 1595 ps.
-- `capture_c68`: `ulink_n29.many.stage[1].u.ctl.u.u` <- `ulink_n29.many.stage[0].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 1130 ps; upstream high >= 1613 ps.
-- `capture_c38`: `ulink_n30.many.stage[1].u.ctl.u.u` <- `ulink_n30.many.stage[0].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 1142 ps; upstream high >= 1052 ps.
-- `capture_c114`: `ulink_n_trueResult_13.many.stage[2].u.ctl.u.u` <- `ulink_n_trueResult_13.many.stage[1].u.ctl.u.u`, latch `...lat.pair[0].u$LUT6`, margin 1150 ps; upstream high >= 1152 ps.
-- `capture_c6`: `ulink_n_trueResult.many.stage[1].u.ctl.u.u` <- `ulink_n_trueResult.many.stage[0].u.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 1194 ps; upstream high >= 1224 ps.
-- `capture_c105`: `ulink_n_trueResult_11.many.stage[1].u.ctl.u.u` <- `ulink_n_trueResult_11.many.stage[0].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 1239 ps; upstream high >= 1105 ps.
-- `capture_c42`: `ulink_n_trueResult_9.many.stage[2].u.ctl.u.u` <- `ulink_n_trueResult_9.many.stage[1].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 1266 ps; upstream high >= 1054 ps.
-- `capture_c125`: `ulink_n_trueResult_13.many.stage[1].u.ctl.u.u` <- `ulink_n_trueResult_13.many.stage[0].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 1286 ps; upstream high >= 1188 ps.
-- `capture_c121`: `ulink_n98__0_folink.ctl.u.u` <- `ulink_n93.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 1402 ps; upstream high >= 4989 ps.
-- `capture_c43`: `ulink_n_trueResult_9.many.stage[1].u.ctl.u.u` <- `ulink_n_trueResult_9.many.stage[0].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 1410 ps; upstream high >= 1461 ps.
-- `capture_c79`: `ulink_n31.many.stage[1].u.ctl.u.u` <- `ulink_n31.many.stage[0].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 1450 ps; upstream high >= 1371 ps.
-- `capture_c53`: `ulink_n_trueResult_15.many.stage[2].u.ctl.u.u` <- `ulink_n_trueResult_15.many.stage[1].u.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 1546 ps; upstream high >= 1348 ps.
-- `capture_c7`: `ulink_n78.ctl.u.u` <- `ulink_n48.ctl.u.u`, latch `...lat.pair[6].u$LUT6`, margin 1608 ps; upstream high >= 1601 ps.
-- `capture_c99`: `ulink_n101_folink.ctl.u.u` <- `ulink_n93.ctl.u.u`, latch `...lat.odd.u`, margin 1709 ps; upstream high >= 4851 ps.
-- `capture_c115`: `ulink_n109__0_folink.ctl.u.u` <- `ulink_n104.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 1845 ps; upstream high >= 5014 ps.
-- `capture_c88`: `ulink_n112_folink.ctl.u.u` <- `ulink_n104.ctl.u.u`, latch `...lat.odd.u`, margin 1973 ps; upstream high >= 4883 ps.
-- `capture_c19`: `ulink_n87_folink.ctl.u.u` <- `ulink_n39.ctl.u.u`, latch `...lat.odd.u`, margin 1976 ps; upstream high >= 4384 ps.
-- `capture_c5`: `ulink_n74.ctl.u.u` <- `ulink_n52.ctl.u.u`, latch `...lat.pair[4].u$LUT5`, margin 2079 ps; upstream high >= 2025 ps.
-- `capture_c48`: `ulink_n84__0_folink.ctl.u.u` <- `ulink_n39.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 2100 ps; upstream high >= 4341 ps.
-- `capture_c34`: `ulink_n30.many.stage[0].u.ctl.u.u` <- `ulink_n_trueResult_27.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 2330 ps; upstream high >= 2143 ps.
-- `capture_c11`: `ulink_n80.ctl.u.u` <- `ulink_n55.ctl.u.u`, latch `...lat.pair[4].u$LUT5`, margin 2467 ps; upstream high >= 3958 ps.
-- `capture_c33`: `ulink_n30.many.stage[0].u.ctl.u.u` <- `ulink_n12.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 2475 ps; upstream high >= 2251 ps.
-- `capture_c4`: `ulink_n72.ctl.u.u` <- `ulink_n45.ctl.u.u`, latch `...lat.odd.u`, margin 2640 ps; upstream high >= 2312 ps.
-- `capture_c62`: `ulink_n31.many.stage[0].u.ctl.u.u` <- `ulink_n13.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 2707 ps; upstream high >= 2260 ps.
-- `capture_c32`: `ulink_n30.many.stage[0].u.ctl.u.u` <- `ulink_n21__0.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 2750 ps; upstream high >= 3201 ps.
-- `capture_c15`: `ulink_n45.ctl.u.u` <- `ulink_n_trueResult_9.many.stage[2].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 2985 ps; upstream high >= 2324 ps.
-- `capture_c61`: `ulink_n31.many.stage[0].u.ctl.u.u` <- `ulink_n_trueResult_29.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 2990 ps; upstream high >= 2511 ps.
-- `capture_c71`: `ulink_n29.many.stage[0].u.ctl.u.u` <- `ulink_n_trueResult_25.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 3107 ps; upstream high >= 2796 ps.
-- `capture_c117`: `ulink_n_index.ctl.u.u` <- `ucontrol_merge0_olink.ctl.u.u`, latch `...lat.odd.u`, margin 3160 ps; upstream high >= 2540 ps.
-- `capture_c100`: `ulink_n_trueResult_23.ctl.u.u` <- `ulink_n98__0_folink.ctl.u.u`, latch `...lat.pair[0].u$LUT6`, margin 3190 ps; upstream high >= 3135 ps.
-- `capture_c69`: `ulink_n29.many.stage[0].u.ctl.u.u` <- `ulink_n21__2.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 3224 ps; upstream high >= 3474 ps.
-- `capture_c46`: `ulink_n48.ctl.u.u` <- `ulink_n_trueResult_11.many.stage[2].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 3305 ps; upstream high >= 2222 ps.
-- `capture_c16`: `ulink_n45.ctl.u.u` <- `ulink_n30.many.stage[1].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 3356 ps; upstream high >= 2544 ps.
-- `capture_c113`: `ulink_n56__4.ctl.u.u` <- `ucontrol_merge2_olink.ctl.u.u`, latch `...lat.odd.u`, margin 3405 ps; upstream high >= 2421 ps.
-- `capture_c70`: `ulink_n29.many.stage[0].u.ctl.u.u` <- `ulink_n11.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 3408 ps; upstream high >= 2827 ps.
-- `capture_c9`: `ulink_n39.ctl.u.u` <- `ulink_n28.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 3595 ps; upstream high >= 2895 ps.
-- `capture_c20`: `ulink_n_trueResult.many.stage[0].u.ctl.u.u` <- `ulink_n84__0_folink.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 3600 ps; upstream high >= 3495 ps.
-- `capture_c8`: `ulink_n39.ctl.u.u` <- `ulink_n_trueResult.many.stage[1].u.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 3608 ps; upstream high >= 2866 ps.
-- `capture_c26`: `ulink_n55.ctl.u.u` <- `ulink_n34.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 3626 ps; upstream high >= 3181 ps.
-- `capture_c96`: `ulink_n21__2.ctl.u.u` <- `ucontrol_merge1_olink.ctl.u.u`, latch `...lat.odd.u`, margin 3626 ps; upstream high >= 2842 ps.
-- `capture_c45`: `ulink_n48.ctl.u.u` <- `ulink_n31.many.stage[1].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 3645 ps; upstream high >= 2693 ps.
-- `capture_c60`: `ulink_n31.many.stage[0].u.ctl.u.u` <- `ulink_n21__1.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 3722 ps; upstream high >= 4052 ps.
-- `capture_c24`: `ulink_n55.ctl.u.u` <- `ulink_n_trueResult_17.many.stage[2].u.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 3778 ps; upstream high >= 3315 ps.
-- `capture_c17`: `ulink_n45.ctl.u.u` <- `ulink_n56__0.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 3789 ps; upstream high >= 3862 ps.
-- `capture_c18`: `ulink_n56__6.ctl.u.u` <- `ucontrol_merge2_olink.ctl.u.u`, latch `...lat.odd.u`, margin 3940 ps; upstream high >= 2797 ps.
-- `capture_c89`: `ulink_n_trueResult_35.ctl.u.u` <- `ulink_n109__0_folink.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 3940 ps; upstream high >= 4009 ps.
-- `capture_c102`: `ulink_n_trueResult_11.many.stage[0].u.ctl.u.u` <- `ulink_n_trueResult_11.many.stage[2].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 3944 ps; upstream high >= 2815 ps.
-- `capture_c98`: `ulink_n21__3.ctl.u.u` <- `ucontrol_merge1_olink.ctl.u.u`, latch `...lat.odd.u`, margin 4019 ps; upstream high >= 2844 ps.
-- `capture_c78`: `ulink_n21__1.ctl.u.u` <- `ucontrol_merge1_olink.ctl.u.u`, latch `...lat.odd.u`, margin 4028 ps; upstream high >= 2976 ps.
-- `capture_c90`: `ulink_n11.ctl.u.u` <- `ulink_n3.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4043 ps; upstream high >= 3594 ps.
-- `capture_c72`: `ulink_n13.ctl.u.u` <- `ulink_n3.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4088 ps; upstream high >= 3806 ps.
-- `capture_c31`: `ulink_n21__0.ctl.u.u` <- `ucontrol_merge1_olink.ctl.u.u`, latch `...lat.odd.u`, margin 4183 ps; upstream high >= 3075 ps.
-- `capture_c101`: `ulink_n_trueResult_11.many.stage[0].u.ctl.u.u` <- `ulink_n31.many.stage[1].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4284 ps; upstream high >= 3286 ps.
-- `capture_c13`: `ulink_n38.ctl.u.u` <- `ulink_n28.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4302 ps; upstream high >= 3288 ps.
-- `capture_c47`: `ulink_n48.ctl.u.u` <- `ulink_n56__1.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4309 ps; upstream high >= 4000 ps.
-- `capture_c12`: `ulink_n38.ctl.u.u` <- `ulink_n_trueResult.many.stage[1].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4315 ps; upstream high >= 3259 ps.
-- `capture_c1`: `ulink_n41.ctl.u.u` <- `ulink_n28.ctl.u.u`, latch `...lat.pair[2].u$LUT6`, margin 4318 ps; upstream high >= 3273 ps.
-- `capture_c91`: `ulink_n11.ctl.u.u` <- `ulink_n_trueResult_35.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4323 ps; upstream high >= 3853 ps.
-- `capture_c0`: `ulink_n41.ctl.u.u` <- `ulink_n_trueResult.many.stage[1].u.ctl.u.u`, latch `...lat.pair[2].u$LUT6`, margin 4331 ps; upstream high >= 3244 ps.
-- `capture_c73`: `ulink_n13.ctl.u.u` <- `ulink_n_trueResult_35.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4368 ps; upstream high >= 4065 ps.
-- `capture_c75`: `ulink_n12.ctl.u.u` <- `ulink_n3.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4402 ps; upstream high >= 3849 ps.
-- `capture_c67`: `ulink_n56__2.ctl.u.u` <- `ucontrol_merge2_olink.ctl.u.u`, latch `...lat.odd.u`, margin 4439 ps; upstream high >= 3068 ps.
-- `capture_c23`: `ulink_n52.ctl.u.u` <- `ulink_n33.ctl.u.u`, latch `...lat.pair[38].u$LUT5`, margin 4466 ps; upstream high >= 4313 ps.
-- `capture_c111`: `ulink_n32.ctl.u.u` <- `ulink_n10.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4532 ps; upstream high >= 3467 ps.
-- `capture_c39`: `ulink_n_trueResult_9.many.stage[0].u.ctl.u.u` <- `ulink_n_trueResult_9.many.stage[2].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4574 ps; upstream high >= 3488 ps.
-- `capture_c22`: `ulink_n52.ctl.u.u` <- `ulink_n_trueResult_15.many.stage[2].u.ctl.u.u`, latch `...lat.pair[38].u$LUT5`, margin 4593 ps; upstream high >= 4265 ps.
-- `capture_c76`: `ulink_n12.ctl.u.u` <- `ulink_n_trueResult_35.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4682 ps; upstream high >= 4108 ps.
-- `capture_c81`: `ulink_n17.ctl.u.u` <- `ulink_n10.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 4696 ps; upstream high >= 3662 ps.
-- `capture_c58`: `ulink_n_trueResult_17.many.stage[0].u.ctl.u.u` <- `ulink_n34.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4698 ps; upstream high >= 3984 ps.
-- `capture_c86`: `ulink_n34.ctl.u.u` <- `ulink_n10.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4699 ps; upstream high >= 3663 ps.
-- `capture_c92`: `ulink_n11.ctl.u.u` <- `ulink_n_index.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4721 ps; upstream high >= 4728 ps.
-- `capture_c110`: `ulink_n32.ctl.u.u` <- `ulink_n21__3.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4725 ps; upstream high >= 4353 ps.
-- `capture_c112`: `ulink_n32.ctl.u.u` <- `ulink_n_trueResult_23.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4736 ps; upstream high >= 3909 ps.
-- `capture_c74`: `ulink_n13.ctl.u.u` <- `ulink_n_index.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4766 ps; upstream high >= 4940 ps.
-- `capture_c29`: `ulink_n_trueResult_7.many.stage[0].u.ctl.u.u` <- `ulink_n29.many.stage[1].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4806 ps; upstream high >= 3842 ps.
-- `capture_c56`: `ulink_n_trueResult_17.many.stage[0].u.ctl.u.u` <- `ulink_n_trueResult_17.many.stage[2].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4850 ps; upstream high >= 4118 ps.
-- `capture_c80`: `ulink_n17.ctl.u.u` <- `ulink_n21__3.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 4889 ps; upstream high >= 4548 ps.
-- `capture_c85`: `ulink_n34.ctl.u.u` <- `ulink_n21__3.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4892 ps; upstream high >= 4549 ps.
-- `capture_c25`: `ulink_n55.ctl.u.u` <- `ulink_n56__3.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 4900 ps; upstream high >= 5384 ps.
-- `capture_c82`: `ulink_n17.ctl.u.u` <- `ulink_n_trueResult_23.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 4900 ps; upstream high >= 4104 ps.
-- `capture_c87`: `ulink_n34.ctl.u.u` <- `ulink_n_trueResult_23.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4903 ps; upstream high >= 4105 ps.
-- `capture_c40`: `ulink_n_trueResult_9.many.stage[0].u.ctl.u.u` <- `ulink_n30.many.stage[1].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4945 ps; upstream high >= 3708 ps.
-- `capture_c103`: `ulink_n_trueResult_11.many.stage[0].u.ctl.u.u` <- `ulink_n56__1.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4948 ps; upstream high >= 4593 ps.
-- `capture_c27`: `ulink_n_trueResult_7.many.stage[0].u.ctl.u.u` <- `ulink_n_trueResult_7.many.stage[2].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 5038 ps; upstream high >= 3909 ps.
-- `capture_c21`: `ulink_n52.ctl.u.u` <- `ulink_n56__5.ctl.u.u`, latch `...lat.pair[38].u$LUT5`, margin 5055 ps; upstream high >= 5508 ps.
-- `capture_c77`: `ulink_n12.ctl.u.u` <- `ulink_n_index.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 5080 ps; upstream high >= 4983 ps.
-- `capture_c108`: `ulink_n_trueResult_13.many.stage[0].u.ctl.u.u` <- `ulink_n_trueResult_13.many.stage[2].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 5193 ps; upstream high >= 4805 ps.
-- `capture_c28`: `ulink_n_trueResult_7.many.stage[0].u.ctl.u.u` <- `ulink_n56__2.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 5284 ps; upstream high >= 4965 ps.
-- `capture_c41`: `ulink_n_trueResult_9.many.stage[0].u.ctl.u.u` <- `ulink_n56__0.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 5378 ps; upstream high >= 5026 ps.
-- `capture_c10`: `ulink_n39.ctl.u.u` <- `ulink_n56__6.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 5411 ps; upstream high >= 5747 ps.
-- `capture_c64`: `ulink_n_trueResult_29.ctl.u.u` <- `ulink_n_trueResult_11.many.stage[2].u.ctl.u.u`, latch `...lat.pair[0].u$LUT6`, margin 5411 ps; upstream high >= 4202 ps.
-- `capture_c109`: `ulink_n_trueResult_13.many.stage[0].u.ctl.u.u` <- `ulink_n32.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 5485 ps; upstream high >= 4932 ps.
-- `capture_c120`: `ulink_n104.ctl.u.u` <- `ulink_n29.many.stage[1].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 5518 ps; upstream high >= 5187 ps.
-- `capture_c123`: `ulink_n93.ctl.u.u` <- `ulink_n_trueResult_13.many.stage[2].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 5646 ps; upstream high >= 5353 ps.
-- `capture_c52`: `ulink_n_trueResult_15.many.stage[0].u.ctl.u.u` <- `ulink_n33.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 5691 ps; upstream high >= 5046 ps.
-- `capture_c118`: `ulink_n104.ctl.u.u` <- `ulink_n_trueResult_7.many.stage[2].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 5750 ps; upstream high >= 5254 ps.
-- `capture_c63`: `ulink_n_trueResult_29.ctl.u.u` <- `ulink_n31.many.stage[1].u.ctl.u.u`, latch `...lat.pair[0].u$LUT6`, margin 5751 ps; upstream high >= 4673 ps.
-- `capture_c95`: `ulink_n_trueResult_25.ctl.u.u` <- `ulink_n29.many.stage[1].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 5763 ps; upstream high >= 5186 ps.
-- `capture_c51`: `ulink_n_trueResult_15.many.stage[0].u.ctl.u.u` <- `ulink_n_trueResult_15.many.stage[2].u.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 5818 ps; upstream high >= 4998 ps.
-- `capture_c124`: `ulink_n93.ctl.u.u` <- `ulink_n32.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 5938 ps; upstream high >= 5480 ps.
-- `capture_c57`: `ulink_n_trueResult_17.many.stage[0].u.ctl.u.u` <- `ulink_n56__3.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 5972 ps; upstream high >= 6187 ps.
-- `capture_c107`: `ulink_n_trueResult_13.many.stage[0].u.ctl.u.u` <- `ulink_n56__4.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 5984 ps; upstream high >= 6128 ps.
-- `capture_c93`: `ulink_n_trueResult_25.ctl.u.u` <- `ulink_n_trueResult_7.many.stage[2].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 5995 ps; upstream high >= 5253 ps.
-- `capture_c119`: `ulink_n104.ctl.u.u` <- `ulink_n56__2.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 5996 ps; upstream high >= 6310 ps.
-- `capture_c35`: `ulink_n_trueResult_27.ctl.u.u` <- `ulink_n_trueResult_9.many.stage[2].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 6088 ps; upstream high >= 4697 ps.
-- `capture_c14`: `ulink_n38.ctl.u.u` <- `ulink_n56__6.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 6118 ps; upstream high >= 6140 ps.
-- `capture_c2`: `ulink_n41.ctl.u.u` <- `ulink_n56__6.ctl.u.u`, latch `...lat.pair[2].u$LUT6`, margin 6134 ps; upstream high >= 6125 ps.
-- `capture_c94`: `ulink_n_trueResult_25.ctl.u.u` <- `ulink_n56__2.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 6241 ps; upstream high >= 6309 ps.
-- `capture_c50`: `ulink_n_trueResult_15.many.stage[0].u.ctl.u.u` <- `ulink_n56__5.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 6280 ps; upstream high >= 6241 ps.
-- `capture_c65`: `ulink_n_trueResult_29.ctl.u.u` <- `ulink_n56__1.ctl.u.u`, latch `...lat.pair[0].u$LUT6`, margin 6415 ps; upstream high >= 5980 ps.
-- `capture_c122`: `ulink_n93.ctl.u.u` <- `ulink_n56__4.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 6437 ps; upstream high >= 6676 ps.
-- `capture_c36`: `ulink_n_trueResult_27.ctl.u.u` <- `ulink_n30.many.stage[1].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 6459 ps; upstream high >= 4917 ps.
-- `capture_c37`: `ulink_n_trueResult_27.ctl.u.u` <- `ulink_n56__0.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 6892 ps; upstream high >= 6235 ps.
+**Proved** (each `capture_c*` from `CloseRace.close_safe` / `_m` / `_a` / `_ma` and its `hI_c*` (and `hA_c*`) by `decide +kernel`), tightest first:
+- `capture_c49`: `ulink_n_trueResult_15.many.stage[1].u.ctl.u.u` <- `ulink_n_trueResult_15.many.stage[0].u.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 839 ps; upstream high: derived.
+- `capture_c54`: `ulink_n33.ctl.u.u` <- `ulink_n17.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 909 ps; upstream high: derived.
+- `capture_c66`: `ulink_n_trueResult_7.many.stage[2].u.ctl.u.u` <- `ulink_n_trueResult_7.many.stage[1].u.ctl.u.u`, latch `...lat.pair[0].u$LUT6`, margin 949 ps; upstream high: >= 1618 ps (premise).
+- `capture_c3`: `ulink_n70.ctl.u.u` <- `ulink_n41.ctl.u.u`, latch `...lat.pair[4].u$LUT6`, margin 990 ps; upstream high: derived.
+- `capture_c104`: `ulink_n_trueResult_11.many.stage[2].u.ctl.u.u` <- `ulink_n_trueResult_11.many.stage[1].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 1070 ps; upstream high: derived.
+- `capture_c84`: `ulink_n_trueResult_17.many.stage[1].u.ctl.u.u` <- `ulink_n_trueResult_17.many.stage[0].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 1078 ps; upstream high: derived.
+- `capture_c59`: `ulink_n_trueResult_17.many.stage[2].u.ctl.u.u` <- `ulink_n_trueResult_17.many.stage[1].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 1096 ps; upstream high: derived.
+- `capture_c30`: `ulink_n_trueResult_7.many.stage[1].u.ctl.u.u` <- `ulink_n_trueResult_7.many.stage[0].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 1124 ps; upstream high: derived.
+- `capture_c68`: `ulink_n29.many.stage[1].u.ctl.u.u` <- `ulink_n29.many.stage[0].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 1130 ps; upstream high: derived.
+- `capture_c38`: `ulink_n30.many.stage[1].u.ctl.u.u` <- `ulink_n30.many.stage[0].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 1142 ps; upstream high: derived.
+- `capture_c114`: `ulink_n_trueResult_13.many.stage[2].u.ctl.u.u` <- `ulink_n_trueResult_13.many.stage[1].u.ctl.u.u`, latch `...lat.pair[0].u$LUT6`, margin 1150 ps; upstream high: derived.
+- `capture_c6`: `ulink_n_trueResult.many.stage[1].u.ctl.u.u` <- `ulink_n_trueResult.many.stage[0].u.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 1194 ps; upstream high: derived.
+- `capture_c105`: `ulink_n_trueResult_11.many.stage[1].u.ctl.u.u` <- `ulink_n_trueResult_11.many.stage[0].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 1239 ps; upstream high: derived.
+- `capture_c42`: `ulink_n_trueResult_9.many.stage[2].u.ctl.u.u` <- `ulink_n_trueResult_9.many.stage[1].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 1266 ps; upstream high: derived.
+- `capture_c125`: `ulink_n_trueResult_13.many.stage[1].u.ctl.u.u` <- `ulink_n_trueResult_13.many.stage[0].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 1286 ps; upstream high: derived.
+- `capture_c121`: `ulink_n98__0_folink.ctl.u.u` <- `ulink_n93.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 1402 ps; upstream high: derived.
+- `capture_c43`: `ulink_n_trueResult_9.many.stage[1].u.ctl.u.u` <- `ulink_n_trueResult_9.many.stage[0].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 1410 ps; upstream high: derived.
+- `capture_c79`: `ulink_n31.many.stage[1].u.ctl.u.u` <- `ulink_n31.many.stage[0].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 1450 ps; upstream high: derived.
+- `capture_c53`: `ulink_n_trueResult_15.many.stage[2].u.ctl.u.u` <- `ulink_n_trueResult_15.many.stage[1].u.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 1546 ps; upstream high: derived.
+- `capture_c7`: `ulink_n78.ctl.u.u` <- `ulink_n48.ctl.u.u`, latch `...lat.pair[6].u$LUT6`, margin 1608 ps; upstream high: derived.
+- `capture_c99`: `ulink_n101_folink.ctl.u.u` <- `ulink_n93.ctl.u.u`, latch `...lat.odd.u`, margin 1709 ps; upstream high: derived.
+- `capture_c115`: `ulink_n109__0_folink.ctl.u.u` <- `ulink_n104.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 1845 ps; upstream high: derived.
+- `capture_c88`: `ulink_n112_folink.ctl.u.u` <- `ulink_n104.ctl.u.u`, latch `...lat.odd.u`, margin 1973 ps; upstream high: derived.
+- `capture_c19`: `ulink_n87_folink.ctl.u.u` <- `ulink_n39.ctl.u.u`, latch `...lat.odd.u`, margin 1976 ps; upstream high: derived.
+- `capture_c5`: `ulink_n74.ctl.u.u` <- `ulink_n52.ctl.u.u`, latch `...lat.pair[4].u$LUT5`, margin 2079 ps; upstream high: derived.
+- `capture_c48`: `ulink_n84__0_folink.ctl.u.u` <- `ulink_n39.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 2100 ps; upstream high: derived.
+- `capture_c34`: `ulink_n30.many.stage[0].u.ctl.u.u` <- `ulink_n_trueResult_27.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 2330 ps; upstream high: derived.
+- `capture_c11`: `ulink_n80.ctl.u.u` <- `ulink_n55.ctl.u.u`, latch `...lat.pair[4].u$LUT5`, margin 2467 ps; upstream high: derived.
+- `capture_c33`: `ulink_n30.many.stage[0].u.ctl.u.u` <- `ulink_n12.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 2475 ps; upstream high: derived.
+- `capture_c4`: `ulink_n72.ctl.u.u` <- `ulink_n45.ctl.u.u`, latch `...lat.odd.u`, margin 2640 ps; upstream high: derived.
+- `capture_c62`: `ulink_n31.many.stage[0].u.ctl.u.u` <- `ulink_n13.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 2707 ps; upstream high: derived.
+- `capture_c32`: `ulink_n30.many.stage[0].u.ctl.u.u` <- `ulink_n21__0.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 2750 ps; upstream high: derived.
+- `capture_c15`: `ulink_n45.ctl.u.u` <- `ulink_n_trueResult_9.many.stage[2].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 2985 ps; upstream high: derived.
+- `capture_c61`: `ulink_n31.many.stage[0].u.ctl.u.u` <- `ulink_n_trueResult_29.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 2990 ps; upstream high: derived.
+- `capture_c71`: `ulink_n29.many.stage[0].u.ctl.u.u` <- `ulink_n_trueResult_25.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 3107 ps; upstream high: derived.
+- `capture_c117`: `ulink_n_index.ctl.u.u` <- `ucontrol_merge0_olink.ctl.u.u`, latch `...lat.odd.u`, margin 3160 ps; upstream high: derived.
+- `capture_c100`: `ulink_n_trueResult_23.ctl.u.u` <- `ulink_n98__0_folink.ctl.u.u`, latch `...lat.pair[0].u$LUT6`, margin 3190 ps; upstream high: derived.
+- `capture_c69`: `ulink_n29.many.stage[0].u.ctl.u.u` <- `ulink_n21__2.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 3224 ps; upstream high: derived.
+- `capture_c46`: `ulink_n48.ctl.u.u` <- `ulink_n_trueResult_11.many.stage[2].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 3305 ps; upstream high: derived.
+- `capture_c16`: `ulink_n45.ctl.u.u` <- `ulink_n30.many.stage[1].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 3356 ps; upstream high: derived.
+- `capture_c113`: `ulink_n56__4.ctl.u.u` <- `ucontrol_merge2_olink.ctl.u.u`, latch `...lat.odd.u`, margin 3405 ps; upstream high: derived.
+- `capture_c70`: `ulink_n29.many.stage[0].u.ctl.u.u` <- `ulink_n11.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 3408 ps; upstream high: derived.
+- `capture_c9`: `ulink_n39.ctl.u.u` <- `ulink_n28.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 3595 ps; upstream high: derived.
+- `capture_c20`: `ulink_n_trueResult.many.stage[0].u.ctl.u.u` <- `ulink_n84__0_folink.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 3600 ps; upstream high: derived.
+- `capture_c8`: `ulink_n39.ctl.u.u` <- `ulink_n_trueResult.many.stage[1].u.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 3608 ps; upstream high: derived.
+- `capture_c26`: `ulink_n55.ctl.u.u` <- `ulink_n34.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 3626 ps; upstream high: derived.
+- `capture_c96`: `ulink_n21__2.ctl.u.u` <- `ucontrol_merge1_olink.ctl.u.u`, latch `...lat.odd.u`, margin 3626 ps; upstream high: derived.
+- `capture_c45`: `ulink_n48.ctl.u.u` <- `ulink_n31.many.stage[1].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 3645 ps; upstream high: derived.
+- `capture_c60`: `ulink_n31.many.stage[0].u.ctl.u.u` <- `ulink_n21__1.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 3722 ps; upstream high: derived.
+- `capture_c24`: `ulink_n55.ctl.u.u` <- `ulink_n_trueResult_17.many.stage[2].u.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 3778 ps; upstream high: derived.
+- `capture_c17`: `ulink_n45.ctl.u.u` <- `ulink_n56__0.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 3789 ps; upstream high: derived.
+- `capture_c18`: `ulink_n56__6.ctl.u.u` <- `ucontrol_merge2_olink.ctl.u.u`, latch `...lat.odd.u`, margin 3940 ps; upstream high: derived.
+- `capture_c89`: `ulink_n_trueResult_35.ctl.u.u` <- `ulink_n109__0_folink.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 3940 ps; upstream high: derived.
+- `capture_c102`: `ulink_n_trueResult_11.many.stage[0].u.ctl.u.u` <- `ulink_n_trueResult_11.many.stage[2].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 3944 ps; upstream high: derived.
+- `capture_c98`: `ulink_n21__3.ctl.u.u` <- `ucontrol_merge1_olink.ctl.u.u`, latch `...lat.odd.u`, margin 4019 ps; upstream high: derived.
+- `capture_c78`: `ulink_n21__1.ctl.u.u` <- `ucontrol_merge1_olink.ctl.u.u`, latch `...lat.odd.u`, margin 4028 ps; upstream high: derived.
+- `capture_c90`: `ulink_n11.ctl.u.u` <- `ulink_n3.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4043 ps; upstream high: derived.
+- `capture_c72`: `ulink_n13.ctl.u.u` <- `ulink_n3.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4088 ps; upstream high: derived.
+- `capture_c31`: `ulink_n21__0.ctl.u.u` <- `ucontrol_merge1_olink.ctl.u.u`, latch `...lat.odd.u`, margin 4183 ps; upstream high: derived.
+- `capture_c101`: `ulink_n_trueResult_11.many.stage[0].u.ctl.u.u` <- `ulink_n31.many.stage[1].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4284 ps; upstream high: derived.
+- `capture_c13`: `ulink_n38.ctl.u.u` <- `ulink_n28.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4302 ps; upstream high: derived.
+- `capture_c47`: `ulink_n48.ctl.u.u` <- `ulink_n56__1.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4309 ps; upstream high: derived.
+- `capture_c12`: `ulink_n38.ctl.u.u` <- `ulink_n_trueResult.many.stage[1].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4315 ps; upstream high: derived.
+- `capture_c1`: `ulink_n41.ctl.u.u` <- `ulink_n28.ctl.u.u`, latch `...lat.pair[2].u$LUT6`, margin 4318 ps; upstream high: derived.
+- `capture_c91`: `ulink_n11.ctl.u.u` <- `ulink_n_trueResult_35.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4323 ps; upstream high: derived.
+- `capture_c0`: `ulink_n41.ctl.u.u` <- `ulink_n_trueResult.many.stage[1].u.ctl.u.u`, latch `...lat.pair[2].u$LUT6`, margin 4331 ps; upstream high: derived.
+- `capture_c73`: `ulink_n13.ctl.u.u` <- `ulink_n_trueResult_35.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4368 ps; upstream high: derived.
+- `capture_c75`: `ulink_n12.ctl.u.u` <- `ulink_n3.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4402 ps; upstream high: derived.
+- `capture_c67`: `ulink_n56__2.ctl.u.u` <- `ucontrol_merge2_olink.ctl.u.u`, latch `...lat.odd.u`, margin 4439 ps; upstream high: derived.
+- `capture_c23`: `ulink_n52.ctl.u.u` <- `ulink_n33.ctl.u.u`, latch `...lat.pair[38].u$LUT5`, margin 4466 ps; upstream high: derived.
+- `capture_c111`: `ulink_n32.ctl.u.u` <- `ulink_n10.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4532 ps; upstream high: derived.
+- `capture_c39`: `ulink_n_trueResult_9.many.stage[0].u.ctl.u.u` <- `ulink_n_trueResult_9.many.stage[2].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4574 ps; upstream high: derived.
+- `capture_c22`: `ulink_n52.ctl.u.u` <- `ulink_n_trueResult_15.many.stage[2].u.ctl.u.u`, latch `...lat.pair[38].u$LUT5`, margin 4593 ps; upstream high: derived.
+- `capture_c76`: `ulink_n12.ctl.u.u` <- `ulink_n_trueResult_35.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4682 ps; upstream high: derived.
+- `capture_c81`: `ulink_n17.ctl.u.u` <- `ulink_n10.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 4696 ps; upstream high: derived.
+- `capture_c58`: `ulink_n_trueResult_17.many.stage[0].u.ctl.u.u` <- `ulink_n34.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4698 ps; upstream high: derived.
+- `capture_c86`: `ulink_n34.ctl.u.u` <- `ulink_n10.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4699 ps; upstream high: derived.
+- `capture_c92`: `ulink_n11.ctl.u.u` <- `ulink_n_index.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4721 ps; upstream high: derived.
+- `capture_c110`: `ulink_n32.ctl.u.u` <- `ulink_n21__3.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4725 ps; upstream high: derived.
+- `capture_c112`: `ulink_n32.ctl.u.u` <- `ulink_n_trueResult_23.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4736 ps; upstream high: derived.
+- `capture_c74`: `ulink_n13.ctl.u.u` <- `ulink_n_index.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4766 ps; upstream high: derived.
+- `capture_c29`: `ulink_n_trueResult_7.many.stage[0].u.ctl.u.u` <- `ulink_n29.many.stage[1].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4806 ps; upstream high: derived.
+- `capture_c56`: `ulink_n_trueResult_17.many.stage[0].u.ctl.u.u` <- `ulink_n_trueResult_17.many.stage[2].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4850 ps; upstream high: derived.
+- `capture_c80`: `ulink_n17.ctl.u.u` <- `ulink_n21__3.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 4889 ps; upstream high: derived.
+- `capture_c85`: `ulink_n34.ctl.u.u` <- `ulink_n21__3.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4892 ps; upstream high: derived.
+- `capture_c25`: `ulink_n55.ctl.u.u` <- `ulink_n56__3.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 4900 ps; upstream high: derived.
+- `capture_c82`: `ulink_n17.ctl.u.u` <- `ulink_n_trueResult_23.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 4900 ps; upstream high: derived.
+- `capture_c87`: `ulink_n34.ctl.u.u` <- `ulink_n_trueResult_23.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4903 ps; upstream high: derived.
+- `capture_c40`: `ulink_n_trueResult_9.many.stage[0].u.ctl.u.u` <- `ulink_n30.many.stage[1].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4945 ps; upstream high: derived.
+- `capture_c103`: `ulink_n_trueResult_11.many.stage[0].u.ctl.u.u` <- `ulink_n56__1.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 4948 ps; upstream high: derived.
+- `capture_c27`: `ulink_n_trueResult_7.many.stage[0].u.ctl.u.u` <- `ulink_n_trueResult_7.many.stage[2].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 5038 ps; upstream high: derived.
+- `capture_c21`: `ulink_n52.ctl.u.u` <- `ulink_n56__5.ctl.u.u`, latch `...lat.pair[38].u$LUT5`, margin 5055 ps; upstream high: derived.
+- `capture_c77`: `ulink_n12.ctl.u.u` <- `ulink_n_index.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 5080 ps; upstream high: derived.
+- `capture_c108`: `ulink_n_trueResult_13.many.stage[0].u.ctl.u.u` <- `ulink_n_trueResult_13.many.stage[2].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 5193 ps; upstream high: derived.
+- `capture_c28`: `ulink_n_trueResult_7.many.stage[0].u.ctl.u.u` <- `ulink_n56__2.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 5284 ps; upstream high: derived.
+- `capture_c41`: `ulink_n_trueResult_9.many.stage[0].u.ctl.u.u` <- `ulink_n56__0.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 5378 ps; upstream high: derived.
+- `capture_c10`: `ulink_n39.ctl.u.u` <- `ulink_n56__6.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 5411 ps; upstream high: derived.
+- `capture_c64`: `ulink_n_trueResult_29.ctl.u.u` <- `ulink_n_trueResult_11.many.stage[2].u.ctl.u.u`, latch `...lat.pair[0].u$LUT6`, margin 5411 ps; upstream high: derived.
+- `capture_c109`: `ulink_n_trueResult_13.many.stage[0].u.ctl.u.u` <- `ulink_n32.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 5485 ps; upstream high: derived.
+- `capture_c120`: `ulink_n104.ctl.u.u` <- `ulink_n29.many.stage[1].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 5518 ps; upstream high: derived.
+- `capture_c123`: `ulink_n93.ctl.u.u` <- `ulink_n_trueResult_13.many.stage[2].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 5646 ps; upstream high: derived.
+- `capture_c52`: `ulink_n_trueResult_15.many.stage[0].u.ctl.u.u` <- `ulink_n33.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 5691 ps; upstream high: derived.
+- `capture_c118`: `ulink_n104.ctl.u.u` <- `ulink_n_trueResult_7.many.stage[2].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 5750 ps; upstream high: derived.
+- `capture_c63`: `ulink_n_trueResult_29.ctl.u.u` <- `ulink_n31.many.stage[1].u.ctl.u.u`, latch `...lat.pair[0].u$LUT6`, margin 5751 ps; upstream high: derived.
+- `capture_c95`: `ulink_n_trueResult_25.ctl.u.u` <- `ulink_n29.many.stage[1].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 5763 ps; upstream high: derived.
+- `capture_c51`: `ulink_n_trueResult_15.many.stage[0].u.ctl.u.u` <- `ulink_n_trueResult_15.many.stage[2].u.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 5818 ps; upstream high: derived.
+- `capture_c124`: `ulink_n93.ctl.u.u` <- `ulink_n32.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 5938 ps; upstream high: derived.
+- `capture_c57`: `ulink_n_trueResult_17.many.stage[0].u.ctl.u.u` <- `ulink_n56__3.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 5972 ps; upstream high: derived.
+- `capture_c107`: `ulink_n_trueResult_13.many.stage[0].u.ctl.u.u` <- `ulink_n56__4.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 5984 ps; upstream high: derived.
+- `capture_c93`: `ulink_n_trueResult_25.ctl.u.u` <- `ulink_n_trueResult_7.many.stage[2].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 5995 ps; upstream high: derived.
+- `capture_c119`: `ulink_n104.ctl.u.u` <- `ulink_n56__2.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 5996 ps; upstream high: derived.
+- `capture_c35`: `ulink_n_trueResult_27.ctl.u.u` <- `ulink_n_trueResult_9.many.stage[2].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 6088 ps; upstream high: derived.
+- `capture_c14`: `ulink_n38.ctl.u.u` <- `ulink_n56__6.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 6118 ps; upstream high: derived.
+- `capture_c2`: `ulink_n41.ctl.u.u` <- `ulink_n56__6.ctl.u.u`, latch `...lat.pair[2].u$LUT6`, margin 6134 ps; upstream high: derived.
+- `capture_c94`: `ulink_n_trueResult_25.ctl.u.u` <- `ulink_n56__2.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 6241 ps; upstream high: derived.
+- `capture_c50`: `ulink_n_trueResult_15.many.stage[0].u.ctl.u.u` <- `ulink_n56__5.ctl.u.u`, latch `...lat.pair[2].u$LUT5`, margin 6280 ps; upstream high: derived.
+- `capture_c65`: `ulink_n_trueResult_29.ctl.u.u` <- `ulink_n56__1.ctl.u.u`, latch `...lat.pair[0].u$LUT6`, margin 6415 ps; upstream high: derived.
+- `capture_c122`: `ulink_n93.ctl.u.u` <- `ulink_n56__4.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 6437 ps; upstream high: derived.
+- `capture_c36`: `ulink_n_trueResult_27.ctl.u.u` <- `ulink_n30.many.stage[1].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 6459 ps; upstream high: derived.
+- `capture_c37`: `ulink_n_trueResult_27.ctl.u.u` <- `ulink_n56__0.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 6892 ps; upstream high: derived.
 
 **Not covered:** the stages whose walks do not tie (arbiters, other link controllers on the path); the other latch
 bits; the premises (as `close_safe`: the waveform order and the upstream's high time, the storage values, the premise
@@ -10788,7 +10788,9 @@ def I_c0 : CRInst where
 
 theorem hI_c0 : instOKm I_c0 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n41.lat.pair[2].u$LUT6` of stage `ulink_n41.ctl.u.u` (node 11031) from `ulink_n_trueResult.many.stage[1].u.ctl.u.u` (node 33733), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3322 + 1`, then C rises at `τC`, U falls at `τU` at least 3244 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux5.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `14402 <= t0` and `τF + 2822 <= E`, then the latch shows one value on `[τF + 5, E]`. Margins per slice (ps): 4331 / 4442 / 4552 / 4658. -/
+theorem hA_c0 : autoU I_c0 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n41.lat.pair[2].u$LUT6` of stage `ulink_n41.ctl.u.u` (node 11031) from `ulink_n_trueResult.many.stage[1].u.ctl.u.u` (node 33733), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3322 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux5.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `14402 <= t0` and `τF + 2822 <= E`, then the latch shows one value on `[τF + 5, E]`. Margins per slice (ps): 4331 / 4442 / 4552 / 4658. -/
 theorem capture_c0 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c0, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c0.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c0.KA1 → x I_c0.nU t = false)
@@ -10801,7 +10803,6 @@ theorem capture_c0 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) 
       t + I_c0.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c0.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c0.n → ∀ r ∈ I_c0.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c0.bd k) f + I_c0.KA3 + 1 →
       t + I_c0.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c0.val3 r.gate.out)
-    (hUlong : t0 + I_c0.KA1 + I_c0.KA3 + 2 ≤ τU + I_c0.UX3)
     (hz1 : ∀ q ∈ I_c0.roots1, I_c0.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c0.roots2, I_c0.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c0.KA2 + 1 →
       t + I_c0.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -10812,7 +10813,7 @@ theorem capture_c0 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) 
     (hstab : ∀ q ∈ I_c0.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c0.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c0.aAG ≤ s → s ≤ E → x I_c0.lg.out s = v :=
-  close_safe_m I_c0 hI_c0 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c0 hI_c0 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c0 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c1_0 : List PinChain := [⟨33920, [g43326, g43325, g43324, g43323, g32916, g32921]⟩, ⟨10384, [g43328, g43327, g21518, g21517, g15644, g15643, g9865, g9864, g9863, g9868]⟩, ⟨44456, [g43331, g43330, g43329, g43332]⟩, ⟨44461, [g43335, g43334, g43333, g43336]⟩, ⟨33819, [g43339, g43338, g43337, g43340]⟩, ⟨44413, [g43342, g43341, g43289]⟩]
 def pc_c1_1 : List PinChain := [⟨44436, [g48527, g48526]⟩, ⟨44475, [g48530, g48529, g48528, g48531]⟩, ⟨44461, [g48534, g48533, g48532, g48535]⟩, ⟨44436, [g48537, g48536]⟩, ⟨44436, [g48539, g48538]⟩, ⟨44436, [g48541, g48540]⟩]
@@ -10992,7 +10993,9 @@ def I_c1 : CRInst where
 
 theorem hI_c1 : instOKm I_c1 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n41.lat.pair[2].u$LUT6` of stage `ulink_n41.ctl.u.u` (node 11031) from `ulink_n28.ctl.u.u` (node 33920), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3272 + 1`, then C rises at `τC`, U falls at `τU` at least 3273 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux5.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `14402 <= t0` and `τF + 2848 <= E`, then the latch shows one value on `[τF + 5, E]`. Margins per slice (ps): 4318 / 4424 / 4534 / 4638. -/
+theorem hA_c1 : autoU I_c1 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n41.lat.pair[2].u$LUT6` of stage `ulink_n41.ctl.u.u` (node 11031) from `ulink_n28.ctl.u.u` (node 33920), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3272 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux5.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `14402 <= t0` and `τF + 2848 <= E`, then the latch shows one value on `[τF + 5, E]`. Margins per slice (ps): 4318 / 4424 / 4534 / 4638. -/
 theorem capture_c1 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c1, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c1.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c1.KA1 → x I_c1.nU t = false)
@@ -11005,7 +11008,6 @@ theorem capture_c1 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) 
       t + I_c1.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c1.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c1.n → ∀ r ∈ I_c1.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c1.bd k) f + I_c1.KA3 + 1 →
       t + I_c1.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c1.val3 r.gate.out)
-    (hUlong : t0 + I_c1.KA1 + I_c1.KA3 + 2 ≤ τU + I_c1.UX3)
     (hz1 : ∀ q ∈ I_c1.roots1, I_c1.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c1.roots2, I_c1.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c1.KA2 + 1 →
       t + I_c1.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -11016,7 +11018,7 @@ theorem capture_c1 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) 
     (hstab : ∀ q ∈ I_c1.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c1.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c1.aAG ≤ s → s ≤ E → x I_c1.lg.out s = v :=
-  close_safe_m I_c1 hI_c1 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c1 hI_c1 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c1 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c2_0 : List PinChain := [⟨44344, [g48511, g48510, g43219, g43218, g43222]⟩, ⟨44330, [g48513, g48512]⟩, ⟨44396, [g48516, g48515, g48514, g48517]⟩, ⟨44330, [g48519, g48518]⟩, ⟨44330, [g48521, g48520]⟩, ⟨44330, [g48523, g48522]⟩]
 def pc_c2_1 : List PinChain := [⟨44330, [g48463, g48462]⟩, ⟨44330, [g48465, g48464]⟩, ⟨44344, [g48467, g48466, g43219, g43218, g43222]⟩, ⟨49685, [g48470, g48469, g48468, g48471]⟩, ⟨44330, [g48473, g48472]⟩, ⟨44330, [g48475, g48474]⟩]
@@ -11253,7 +11255,9 @@ def I_c2 : CRInst where
 
 theorem hI_c2 : instOK I_c2 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n41.lat.pair[2].u$LUT6` of stage `ulink_n41.ctl.u.u` (node 11031) from `ulink_n56__6.ctl.u.u` (node 44344), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 6124 + 1`, then C rises at `τC`, U falls at `τU` at least 6125 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; ['ulink_n56__6.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `14402 <= t0` and `τF + 5328 <= E`, then the latch shows one value on `[τF + 5, E]`. Margins per slice (ps): 6134 / 6291 / 6450 / 6598. -/
+theorem hA_c2 : autoU I_c2 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n41.lat.pair[2].u$LUT6` of stage `ulink_n41.ctl.u.u` (node 11031) from `ulink_n56__6.ctl.u.u` (node 44344), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 6124 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; ['ulink_n56__6.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `14402 <= t0` and `τF + 5328 <= E`, then the latch shows one value on `[τF + 5, E]`. Margins per slice (ps): 6134 / 6291 / 6450 / 6598. -/
 theorem capture_c2 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c2, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c2.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c2.KA1 → x I_c2.nU t = false)
@@ -11266,7 +11270,6 @@ theorem capture_c2 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) 
       t + I_c2.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c2.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c2.n → ∀ r ∈ I_c2.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c2.bd k) f + I_c2.KA3 + 1 →
       t + I_c2.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c2.val3 r.gate.out)
-    (hUlong : t0 + I_c2.KA1 + I_c2.KA3 + 2 ≤ τU + I_c2.UX3)
     (hz2 : ∀ q ∈ I_c2.roots2, I_c2.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c2.KA2 + 1 →
       t + I_c2.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c2.roots3, I_c2.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c2.KA3 + 1 →
@@ -11276,7 +11279,7 @@ theorem capture_c2 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) 
     (hstab : ∀ q ∈ I_c2.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c2.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c2.aAG ≤ s → s ≤ E → x I_c2.lg.out s = v :=
-  close_safe I_c2 hI_c2 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c2 hI_c2 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c2 hz2 hh3 hz3 hstab hE
 
 def pc_c3_0 : List PinChain := [⟨11038, [g16818, g16817]⟩, ⟨11038, [g16820, g16819]⟩, ⟨11031, [g16822, g16821, g10490, g10493]⟩, ⟨11038, [g16824, g16823]⟩, ⟨11038, [g16826, g16825]⟩, ⟨11038, [g16828, g16827]⟩]
 def pc_c3_1 : List PinChain := [⟨17563, [g16895, g16894, g16893, g16892, g16896]⟩, ⟨11144, [g16898, g16897]⟩, ⟨11144, [g16900, g16899]⟩, ⟨11144, [g16902, g16901]⟩, ⟨11144, [g16904, g16903]⟩, ⟨11144, [g16906, g16905]⟩]
@@ -11466,7 +11469,9 @@ def I_c3 : CRInst where
 
 theorem hI_c3 : instOK I_c3 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n70.lat.pair[4].u$LUT6` of stage `ulink_n70.ctl.u.u` (node 11110) from `ulink_n41.ctl.u.u` (node 11031), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3771 + 1`, then C rises at `τC`, U falls at `τU` at least 3772 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `14402 <= t0` and `τF + 959 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 990 / 1012 / 1037 / 1062. -/
+theorem hA_c3 : autoU I_c3 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n70.lat.pair[4].u$LUT6` of stage `ulink_n70.ctl.u.u` (node 11110) from `ulink_n41.ctl.u.u` (node 11031), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3771 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `14402 <= t0` and `τF + 959 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 990 / 1012 / 1037 / 1062. -/
 theorem capture_c3 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c3, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c3.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c3.KA1 → x I_c3.nU t = false)
@@ -11479,7 +11484,6 @@ theorem capture_c3 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) 
       t + I_c3.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c3.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c3.n → ∀ r ∈ I_c3.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c3.bd k) f + I_c3.KA3 + 1 →
       t + I_c3.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c3.val3 r.gate.out)
-    (hUlong : t0 + I_c3.KA1 + I_c3.KA3 + 2 ≤ τU + I_c3.UX3)
     (hz2 : ∀ q ∈ I_c3.roots2, I_c3.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c3.KA2 + 1 →
       t + I_c3.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c3.roots3, I_c3.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c3.KA3 + 1 →
@@ -11489,7 +11493,7 @@ theorem capture_c3 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) 
     (hstab : ∀ q ∈ I_c3.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c3.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c3.aAG ≤ s → s ≤ E → x I_c3.lg.out s = v :=
-  close_safe I_c3 hI_c3 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c3 hI_c3 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c3 hz2 hh3 hz3 hstab hE
 
 def pc_c4_0 : List PinChain := [⟨22725, [g38238, g38237, g21905, g21911]⟩, ⟨21503, [g38241, g38240, g38239, g20686, g20697]⟩, ⟨9537, [g38243, g38242, g9041, g9046]⟩, ⟨33309, [g38245, g38244, g32331]⟩, ⟨10384, [g38247, g38246, g32324, g32323, g32322, g32321, g32278, g32277, g10227, g9863, g9868]⟩, ⟨33309, [g38249, g38248, g32337]⟩]
 def pc_c4_1 : List PinChain := [⟨22725, [g27630, g27629, g27628, g27627, g21908, g21907, g21906, g21905, g21911]⟩, ⟨22857, [g27632, g27631]⟩, ⟨22857, [g27634, g27633]⟩, ⟨22792, [g27638, g27637, g27636, g27635, g27639]⟩, ⟨22857, [g27641, g27640]⟩, ⟨22857, [g27643, g27642]⟩]
@@ -11607,7 +11611,9 @@ def I_c4 : CRInst where
 
 theorem hI_c4 : instOK I_c4 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n72.lat.odd.u` of stage `ulink_n72.ctl.u.u` (node 22835) from `ulink_n45.ctl.u.u` (node 21503), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2311 + 1`, then C rises at `τC`, U falls at `τU` at least 2312 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `12456 <= t0` and `τF + 2017 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 2640 / 2699 / 2768 / 2835. -/
+theorem hA_c4 : autoU I_c4 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n72.lat.odd.u` of stage `ulink_n72.ctl.u.u` (node 22835) from `ulink_n45.ctl.u.u` (node 21503), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2311 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `12456 <= t0` and `τF + 2017 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 2640 / 2699 / 2768 / 2835. -/
 theorem capture_c4 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c4, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c4.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c4.KA1 → x I_c4.nU t = false)
@@ -11620,7 +11626,6 @@ theorem capture_c4 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) 
       t + I_c4.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c4.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c4.n → ∀ r ∈ I_c4.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c4.bd k) f + I_c4.KA3 + 1 →
       t + I_c4.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c4.val3 r.gate.out)
-    (hUlong : t0 + I_c4.KA1 + I_c4.KA3 + 2 ≤ τU + I_c4.UX3)
     (hz2 : ∀ q ∈ I_c4.roots2, I_c4.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c4.KA2 + 1 →
       t + I_c4.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c4.roots3, I_c4.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c4.KA3 + 1 →
@@ -11630,7 +11635,7 @@ theorem capture_c4 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) 
     (hstab : ∀ q ∈ I_c4.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c4.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c4.aAG ≤ s → s ≤ E → x I_c4.lg.out s = v :=
-  close_safe I_c4 hI_c4 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c4 hI_c4 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c4 hz2 hh3 hz3 hstab hE
 
 def pc_c5_0 : List PinChain := [⟨8859, [g22512, g22511, g8363, g8362, g8361, g8360, g8374]⟩, ⟨23341, [g22515, g22514, g22513]⟩, ⟨10384, [g22519, g22518, g22517, g10548, g10468, g10228, g10227, g9863, g9868]⟩, ⟨9490, [g22523, g22522, g22521, g22520, g22428, g22427, g8990, g9000]⟩, ⟨23276, [g22525, g22524, g22447, g22446, g22450]⟩, ⟨23194, [g22527, g22526, g22432, g22431, g22381]⟩]
 def pc_c5_1 : List PinChain := [⟨23276, [g22449, g22448, g22447, g22446, g22450]⟩, ⟨23261, [g22452, g22451]⟩, ⟨23261, [g22454, g22453]⟩, ⟨23261, [g22456, g22455]⟩, ⟨23287, [g22459, g22458, g22457, g22460]⟩, ⟨23261, [g22462, g22461]⟩]
@@ -11748,7 +11753,9 @@ def I_c5 : CRInst where
 
 theorem hI_c5 : instOK I_c5 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n74.lat.pair[4].u$LUT5` of stage `ulink_n74.ctl.u.u` (node 22925) from `ulink_n52.ctl.u.u` (node 8859), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2024 + 1`, then C rises at `τC`, U falls at `τU` at least 2025 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `15530 <= t0` and `τF + 1762 <= E`, then the latch shows one value on `[τF + 198, E]`. Margins per slice (ps): 2079 / 2133 / 2184 / 2239. -/
+theorem hA_c5 : autoU I_c5 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n74.lat.pair[4].u$LUT5` of stage `ulink_n74.ctl.u.u` (node 22925) from `ulink_n52.ctl.u.u` (node 8859), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2024 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `15530 <= t0` and `τF + 1762 <= E`, then the latch shows one value on `[τF + 198, E]`. Margins per slice (ps): 2079 / 2133 / 2184 / 2239. -/
 theorem capture_c5 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c5, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c5.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c5.KA1 → x I_c5.nU t = false)
@@ -11761,7 +11768,6 @@ theorem capture_c5 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) 
       t + I_c5.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c5.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c5.n → ∀ r ∈ I_c5.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c5.bd k) f + I_c5.KA3 + 1 →
       t + I_c5.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c5.val3 r.gate.out)
-    (hUlong : t0 + I_c5.KA1 + I_c5.KA3 + 2 ≤ τU + I_c5.UX3)
     (hz2 : ∀ q ∈ I_c5.roots2, I_c5.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c5.KA2 + 1 →
       t + I_c5.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c5.roots3, I_c5.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c5.KA3 + 1 →
@@ -11771,7 +11777,7 @@ theorem capture_c5 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) 
     (hstab : ∀ q ∈ I_c5.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c5.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c5.aAG ≤ s → s ≤ E → x I_c5.lg.out s = v :=
-  close_safe I_c5 hI_c5 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c5 hI_c5 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c5 hz2 hh3 hz3 hstab hE
 
 def pc_c6_0 : List PinChain := [⟨33652, [g32707, g32706]⟩, ⟨33646, [g32709, g32708, g32656, g32655, g32654, g32653, g32659]⟩, ⟨33652, [g32711, g32710]⟩, ⟨33661, [g32714, g32713, g32712, g32715]⟩, ⟨33652, [g32717, g32716]⟩, ⟨33652, [g32719, g32718]⟩]
 def pc_c6_1 : List PinChain := [⟨10384, [g32724, g32723, g32722, g27412, g21846, g9865, g9864, g9863, g9868]⟩, ⟨33713, [g32727, g32726, g32725]⟩, ⟨33723, [g32733, g32732, g32731, g32730, g32729, g32734]⟩, ⟨33708, [g32738, g32737, g32736, g32735, g32739]⟩, ⟨33733, [g32742, g32741, g32740, g32743]⟩, ⟨33713, [g32746, g32745, g32744]⟩]
@@ -11872,7 +11878,9 @@ def I_c6 : CRInst where
 
 theorem hI_c6 : instOK I_c6 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult.many.stage[1].u.lat.pair[2].u$LUT5` of stage `ulink_n_trueResult.many.stage[1].u.ctl.u.u` (node 33733) from `ulink_n_trueResult.many.stage[0].u.ctl.u.u` (node 33646), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1223 + 1`, then C rises at `τC`, U falls at `τU` at least 1224 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `11292 <= t0` and `τF + 1063 <= E`, then the latch shows one value on `[τF + 25, E]`. Margins per slice (ps): 1194 / 1224 / 1252 / 1284. -/
+theorem hA_c6 : autoU I_c6 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult.many.stage[1].u.lat.pair[2].u$LUT5` of stage `ulink_n_trueResult.many.stage[1].u.ctl.u.u` (node 33733) from `ulink_n_trueResult.many.stage[0].u.ctl.u.u` (node 33646), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1223 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `11292 <= t0` and `τF + 1063 <= E`, then the latch shows one value on `[τF + 25, E]`. Margins per slice (ps): 1194 / 1224 / 1252 / 1284. -/
 theorem capture_c6 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c6, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c6.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c6.KA1 → x I_c6.nU t = false)
@@ -11885,7 +11893,6 @@ theorem capture_c6 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) 
       t + I_c6.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c6.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c6.n → ∀ r ∈ I_c6.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c6.bd k) f + I_c6.KA3 + 1 →
       t + I_c6.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c6.val3 r.gate.out)
-    (hUlong : t0 + I_c6.KA1 + I_c6.KA3 + 2 ≤ τU + I_c6.UX3)
     (hz2 : ∀ q ∈ I_c6.roots2, I_c6.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c6.KA2 + 1 →
       t + I_c6.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c6.roots3, I_c6.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c6.KA3 + 1 →
@@ -11895,7 +11902,7 @@ theorem capture_c6 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) 
     (hstab : ∀ q ∈ I_c6.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c6.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c6.aAG ≤ s → s ≤ E → x I_c6.lg.out s = v :=
-  close_safe I_c6 hI_c6 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c6 hI_c6 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c6 hz2 hh3 hz3 hstab hE
 
 def pc_c7_0 : List PinChain := [⟨8341, [g38538, g38537, g38536, g38535, g7848, g7860]⟩, ⟨39654, [g38543, g38542, g38541, g38540, g38539, g38544]⟩, ⟨10384, [g38547, g38546, g38545, g32934, g27412, g21846, g9865, g9864, g9863, g9868]⟩, ⟨39658, [g38550, g38549, g38548]⟩, ⟨33889, [g38554, g38553, g38552, g38555]⟩, ⟨39658, [g38559, g38558, g38557, g38556, g38548]⟩]
 def pc_c7_1 : List PinChain := [⟨33889, [g38593, g38592, g38552, g38555]⟩, ⟨33829, [g38595, g38594]⟩, ⟨33829, [g38597, g38596]⟩, ⟨33829, [g38599, g38598]⟩, ⟨39685, [g38602, g38601, g38600, g38603]⟩, ⟨33829, [g38605, g38604]⟩]
@@ -12013,7 +12020,9 @@ def I_c7 : CRInst where
 
 theorem hI_c7 : instOK I_c7 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n78.lat.pair[6].u$LUT6` of stage `ulink_n78.ctl.u.u` (node 22654) from `ulink_n48.ctl.u.u` (node 39654), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1600 + 1`, then C rises at `τC`, U falls at `τU` at least 1601 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13014 <= t0` and `τF + 1503 <= E`, then the latch shows one value on `[τF + 740, E]`. Margins per slice (ps): 1608 / 1644 / 1685 / 1721. -/
+theorem hA_c7 : autoU I_c7 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n78.lat.pair[6].u$LUT6` of stage `ulink_n78.ctl.u.u` (node 22654) from `ulink_n48.ctl.u.u` (node 39654), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1600 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13014 <= t0` and `τF + 1503 <= E`, then the latch shows one value on `[τF + 740, E]`. Margins per slice (ps): 1608 / 1644 / 1685 / 1721. -/
 theorem capture_c7 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c7, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c7.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c7.KA1 → x I_c7.nU t = false)
@@ -12026,7 +12035,6 @@ theorem capture_c7 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) 
       t + I_c7.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c7.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c7.n → ∀ r ∈ I_c7.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c7.bd k) f + I_c7.KA3 + 1 →
       t + I_c7.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c7.val3 r.gate.out)
-    (hUlong : t0 + I_c7.KA1 + I_c7.KA3 + 2 ≤ τU + I_c7.UX3)
     (hz2 : ∀ q ∈ I_c7.roots2, I_c7.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c7.KA2 + 1 →
       t + I_c7.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c7.roots3, I_c7.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c7.KA3 + 1 →
@@ -12036,7 +12044,7 @@ theorem capture_c7 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) 
     (hstab : ∀ q ∈ I_c7.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c7.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c7.aAG ≤ s → s ≤ E → x I_c7.lg.out s = v :=
-  close_safe I_c7 hI_c7 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c7 hI_c7 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c7 hz2 hh3 hz3 hstab hE
 
 def pc_c8_0 : List PinChain := [⟨44475, [g43349, g43348, g43347, g43346, g43345, g43350]⟩, ⟨10384, [g43352, g43351, g21518, g21517, g15644, g15643, g9865, g9864, g9863, g9868]⟩, ⟨33733, [g43356, g43355, g43354, g43353, g32740, g32743]⟩, ⟨44456, [g43360, g43359, g43358, g43357, g43329, g43332]⟩, ⟨33819, [g43362, g43361, g43337, g43340]⟩, ⟨44413, [g43364, g43363, g43289]⟩]
 def pc_c8_1 : List PinChain := [⟨44436, [g48527, g48526]⟩, ⟨44475, [g48530, g48529, g48528, g48531]⟩, ⟨44461, [g48534, g48533, g48532, g48535]⟩, ⟨44436, [g48537, g48536]⟩, ⟨44436, [g48539, g48538]⟩, ⟨44436, [g48541, g48540]⟩]
@@ -12212,7 +12220,9 @@ def I_c8 : CRInst where
 
 theorem hI_c8 : instOKm I_c8 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n39.lat.pair[2].u$LUT5` of stage `ulink_n39.ctl.u.u` (node 33414) from `ulink_n_trueResult.many.stage[1].u.ctl.u.u` (node 33733), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2944 + 1`, then C rises at `τC`, U falls at `τU` at least 2866 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux5.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13244 <= t0` and `τF + 2489 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3608 / 3697 / 3789 / 3880. -/
+theorem hA_c8 : autoU I_c8 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n39.lat.pair[2].u$LUT5` of stage `ulink_n39.ctl.u.u` (node 33414) from `ulink_n_trueResult.many.stage[1].u.ctl.u.u` (node 33733), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2944 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux5.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13244 <= t0` and `τF + 2489 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3608 / 3697 / 3789 / 3880. -/
 theorem capture_c8 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c8, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c8.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c8.KA1 → x I_c8.nU t = false)
@@ -12225,7 +12235,6 @@ theorem capture_c8 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) 
       t + I_c8.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c8.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c8.n → ∀ r ∈ I_c8.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c8.bd k) f + I_c8.KA3 + 1 →
       t + I_c8.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c8.val3 r.gate.out)
-    (hUlong : t0 + I_c8.KA1 + I_c8.KA3 + 2 ≤ τU + I_c8.UX3)
     (hz1 : ∀ q ∈ I_c8.roots1, I_c8.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c8.roots2, I_c8.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c8.KA2 + 1 →
       t + I_c8.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -12236,7 +12245,7 @@ theorem capture_c8 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) 
     (hstab : ∀ q ∈ I_c8.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c8.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c8.aAG ≤ s → s ≤ E → x I_c8.lg.out s = v :=
-  close_safe_m I_c8 hI_c8 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c8 hI_c8 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c8 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c9_0 : List PinChain := [⟨33920, [g43326, g43325, g43324, g43323, g32916, g32921]⟩, ⟨10384, [g43328, g43327, g21518, g21517, g15644, g15643, g9865, g9864, g9863, g9868]⟩, ⟨44456, [g43331, g43330, g43329, g43332]⟩, ⟨44461, [g43335, g43334, g43333, g43336]⟩, ⟨33819, [g43339, g43338, g43337, g43340]⟩, ⟨44413, [g43342, g43341, g43289]⟩]
 def pc_c9_1 : List PinChain := [⟨44436, [g48527, g48526]⟩, ⟨44475, [g48530, g48529, g48528, g48531]⟩, ⟨44461, [g48534, g48533, g48532, g48535]⟩, ⟨44436, [g48537, g48536]⟩, ⟨44436, [g48539, g48538]⟩, ⟨44436, [g48541, g48540]⟩]
@@ -12412,7 +12421,9 @@ def I_c9 : CRInst where
 
 theorem hI_c9 : instOKm I_c9 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n39.lat.pair[2].u$LUT5` of stage `ulink_n39.ctl.u.u` (node 33414) from `ulink_n28.ctl.u.u` (node 33920), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2894 + 1`, then C rises at `τC`, U falls at `τU` at least 2895 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux5.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13244 <= t0` and `τF + 2515 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3595 / 3679 / 3771 / 3860. -/
+theorem hA_c9 : autoU I_c9 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n39.lat.pair[2].u$LUT5` of stage `ulink_n39.ctl.u.u` (node 33414) from `ulink_n28.ctl.u.u` (node 33920), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2894 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux5.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13244 <= t0` and `τF + 2515 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3595 / 3679 / 3771 / 3860. -/
 theorem capture_c9 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c9, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c9.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c9.KA1 → x I_c9.nU t = false)
@@ -12425,7 +12436,6 @@ theorem capture_c9 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) 
       t + I_c9.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c9.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c9.n → ∀ r ∈ I_c9.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c9.bd k) f + I_c9.KA3 + 1 →
       t + I_c9.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c9.val3 r.gate.out)
-    (hUlong : t0 + I_c9.KA1 + I_c9.KA3 + 2 ≤ τU + I_c9.UX3)
     (hz1 : ∀ q ∈ I_c9.roots1, I_c9.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c9.roots2, I_c9.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c9.KA2 + 1 →
       t + I_c9.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -12436,7 +12446,7 @@ theorem capture_c9 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) 
     (hstab : ∀ q ∈ I_c9.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c9.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c9.aAG ≤ s → s ≤ E → x I_c9.lg.out s = v :=
-  close_safe_m I_c9 hI_c9 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c9 hI_c9 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c9 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c10_0 : List PinChain := [⟨44344, [g48511, g48510, g43219, g43218, g43222]⟩, ⟨44330, [g48513, g48512]⟩, ⟨44396, [g48516, g48515, g48514, g48517]⟩, ⟨44330, [g48519, g48518]⟩, ⟨44330, [g48521, g48520]⟩, ⟨44330, [g48523, g48522]⟩]
 def pc_c10_1 : List PinChain := [⟨44330, [g48463, g48462]⟩, ⟨44330, [g48465, g48464]⟩, ⟨44344, [g48467, g48466, g43219, g43218, g43222]⟩, ⟨49685, [g48470, g48469, g48468, g48471]⟩, ⟨44330, [g48473, g48472]⟩, ⟨44330, [g48475, g48474]⟩]
@@ -12669,7 +12679,9 @@ def I_c10 : CRInst where
 
 theorem hI_c10 : instOK I_c10 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n39.lat.pair[2].u$LUT5` of stage `ulink_n39.ctl.u.u` (node 33414) from `ulink_n56__6.ctl.u.u` (node 44344), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 5746 + 1`, then C rises at `τC`, U falls at `τU` at least 5747 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; ['ulink_n56__6.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13494 <= t0` and `τF + 4995 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5411 / 5546 / 5687 / 5820. -/
+theorem hA_c10 : autoU I_c10 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n39.lat.pair[2].u$LUT5` of stage `ulink_n39.ctl.u.u` (node 33414) from `ulink_n56__6.ctl.u.u` (node 44344), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 5746 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; ['ulink_n56__6.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13494 <= t0` and `τF + 4995 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5411 / 5546 / 5687 / 5820. -/
 theorem capture_c10 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c10, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c10.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c10.KA1 → x I_c10.nU t = false)
@@ -12682,7 +12694,6 @@ theorem capture_c10 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c10.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c10.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c10.n → ∀ r ∈ I_c10.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c10.bd k) f + I_c10.KA3 + 1 →
       t + I_c10.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c10.val3 r.gate.out)
-    (hUlong : t0 + I_c10.KA1 + I_c10.KA3 + 2 ≤ τU + I_c10.UX3)
     (hz2 : ∀ q ∈ I_c10.roots2, I_c10.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c10.KA2 + 1 →
       t + I_c10.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c10.roots3, I_c10.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c10.KA3 + 1 →
@@ -12692,7 +12703,7 @@ theorem capture_c10 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c10.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c10.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c10.aAG ≤ s → s ≤ E → x I_c10.lg.out s = v :=
-  close_safe I_c10 hI_c10 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c10 hI_c10 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c10 hz2 hh3 hz3 hstab hE
 
 def pc_c11_0 : List PinChain := [⟨21803, [g27831, g27830, g21668, g21667, g20985, g20996]⟩, ⟨23194, [g27833, g27832, g22381]⟩, ⟨10384, [g27836, g27835, g27834, g22517, g10548, g10468, g10228, g10227, g9863, g9868]⟩, ⟨8649, [g27842, g27841, g27840, g27839, g27838, g27837, g8148, g8147, g8167]⟩, ⟨23117, [g27844, g27843, g22291, g22295]⟩, ⟨23194, [g27846, g27845, g22370]⟩]
 def pc_c11_1 : List PinChain := [⟨23117, [g22294, g22293, g22292, g22291, g22295]⟩, ⟨23097, [g22297, g22296]⟩, ⟨23097, [g22299, g22298]⟩, ⟨23097, [g22301, g22300]⟩, ⟨23097, [g22303, g22302]⟩, ⟨23097, [g22305, g22304]⟩]
@@ -12854,7 +12865,9 @@ def I_c11 : CRInst where
 
 theorem hI_c11 : instOK I_c11 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n80.lat.pair[4].u$LUT5` of stage `ulink_n80.ctl.u.u` (node 22590) from `ulink_n55.ctl.u.u` (node 8649), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3957 + 1`, then C rises at `τC`, U falls at `τU` at least 3958 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `15000 <= t0` and `τF + 1959 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 2467 / 2530 / 2593 / 2654. -/
+theorem hA_c11 : autoU I_c11 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n80.lat.pair[4].u$LUT5` of stage `ulink_n80.ctl.u.u` (node 22590) from `ulink_n55.ctl.u.u` (node 8649), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3957 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `15000 <= t0` and `τF + 1959 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 2467 / 2530 / 2593 / 2654. -/
 theorem capture_c11 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c11, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c11.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c11.KA1 → x I_c11.nU t = false)
@@ -12867,7 +12880,6 @@ theorem capture_c11 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c11.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c11.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c11.n → ∀ r ∈ I_c11.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c11.bd k) f + I_c11.KA3 + 1 →
       t + I_c11.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c11.val3 r.gate.out)
-    (hUlong : t0 + I_c11.KA1 + I_c11.KA3 + 2 ≤ τU + I_c11.UX3)
     (hz2 : ∀ q ∈ I_c11.roots2, I_c11.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c11.KA2 + 1 →
       t + I_c11.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c11.roots3, I_c11.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c11.KA3 + 1 →
@@ -12877,7 +12889,7 @@ theorem capture_c11 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c11.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c11.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c11.aAG ≤ s → s ≤ E → x I_c11.lg.out s = v :=
-  close_safe I_c11 hI_c11 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c11 hI_c11 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c11 hz2 hh3 hz3 hstab hE
 
 def pc_c12_0 : List PinChain := [⟨44475, [g43349, g43348, g43347, g43346, g43345, g43350]⟩, ⟨10384, [g43352, g43351, g21518, g21517, g15644, g15643, g9865, g9864, g9863, g9868]⟩, ⟨33733, [g43356, g43355, g43354, g43353, g32740, g32743]⟩, ⟨44456, [g43360, g43359, g43358, g43357, g43329, g43332]⟩, ⟨33819, [g43362, g43361, g43337, g43340]⟩, ⟨44413, [g43364, g43363, g43289]⟩]
 def pc_c12_1 : List PinChain := [⟨44436, [g48527, g48526]⟩, ⟨44475, [g48530, g48529, g48528, g48531]⟩, ⟨44461, [g48534, g48533, g48532, g48535]⟩, ⟨44436, [g48537, g48536]⟩, ⟨44436, [g48539, g48538]⟩, ⟨44436, [g48541, g48540]⟩]
@@ -13053,7 +13065,9 @@ def I_c12 : CRInst where
 
 theorem hI_c12 : instOKm I_c12 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n38.lat.pair[0].u$LUT5` of stage `ulink_n38.ctl.u.u` (node 22669) from `ulink_n_trueResult.many.stage[1].u.ctl.u.u` (node 33733), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3337 + 1`, then C rises at `τC`, U falls at `τU` at least 3259 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux5.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13244 <= t0` and `τF + 2831 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4315 / 4423 / 4531 / 4636. -/
+theorem hA_c12 : autoU I_c12 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n38.lat.pair[0].u$LUT5` of stage `ulink_n38.ctl.u.u` (node 22669) from `ulink_n_trueResult.many.stage[1].u.ctl.u.u` (node 33733), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3337 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux5.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13244 <= t0` and `τF + 2831 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4315 / 4423 / 4531 / 4636. -/
 theorem capture_c12 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c12, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c12.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c12.KA1 → x I_c12.nU t = false)
@@ -13066,7 +13080,6 @@ theorem capture_c12 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c12.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c12.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c12.n → ∀ r ∈ I_c12.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c12.bd k) f + I_c12.KA3 + 1 →
       t + I_c12.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c12.val3 r.gate.out)
-    (hUlong : t0 + I_c12.KA1 + I_c12.KA3 + 2 ≤ τU + I_c12.UX3)
     (hz1 : ∀ q ∈ I_c12.roots1, I_c12.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c12.roots2, I_c12.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c12.KA2 + 1 →
       t + I_c12.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -13077,7 +13090,7 @@ theorem capture_c12 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c12.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c12.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c12.aAG ≤ s → s ≤ E → x I_c12.lg.out s = v :=
-  close_safe_m I_c12 hI_c12 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c12 hI_c12 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c12 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c13_0 : List PinChain := [⟨33920, [g43326, g43325, g43324, g43323, g32916, g32921]⟩, ⟨10384, [g43328, g43327, g21518, g21517, g15644, g15643, g9865, g9864, g9863, g9868]⟩, ⟨44456, [g43331, g43330, g43329, g43332]⟩, ⟨44461, [g43335, g43334, g43333, g43336]⟩, ⟨33819, [g43339, g43338, g43337, g43340]⟩, ⟨44413, [g43342, g43341, g43289]⟩]
 def pc_c13_1 : List PinChain := [⟨44436, [g48527, g48526]⟩, ⟨44475, [g48530, g48529, g48528, g48531]⟩, ⟨44461, [g48534, g48533, g48532, g48535]⟩, ⟨44436, [g48537, g48536]⟩, ⟨44436, [g48539, g48538]⟩, ⟨44436, [g48541, g48540]⟩]
@@ -13253,7 +13266,9 @@ def I_c13 : CRInst where
 
 theorem hI_c13 : instOKm I_c13 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n38.lat.pair[0].u$LUT5` of stage `ulink_n38.ctl.u.u` (node 22669) from `ulink_n28.ctl.u.u` (node 33920), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3287 + 1`, then C rises at `τC`, U falls at `τU` at least 3288 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux5.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13244 <= t0` and `τF + 2857 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4302 / 4405 / 4513 / 4616. -/
+theorem hA_c13 : autoU I_c13 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n38.lat.pair[0].u$LUT5` of stage `ulink_n38.ctl.u.u` (node 22669) from `ulink_n28.ctl.u.u` (node 33920), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3287 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux5.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13244 <= t0` and `τF + 2857 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4302 / 4405 / 4513 / 4616. -/
 theorem capture_c13 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c13, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c13.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c13.KA1 → x I_c13.nU t = false)
@@ -13266,7 +13281,6 @@ theorem capture_c13 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c13.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c13.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c13.n → ∀ r ∈ I_c13.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c13.bd k) f + I_c13.KA3 + 1 →
       t + I_c13.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c13.val3 r.gate.out)
-    (hUlong : t0 + I_c13.KA1 + I_c13.KA3 + 2 ≤ τU + I_c13.UX3)
     (hz1 : ∀ q ∈ I_c13.roots1, I_c13.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c13.roots2, I_c13.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c13.KA2 + 1 →
       t + I_c13.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -13277,7 +13291,7 @@ theorem capture_c13 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c13.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c13.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c13.aAG ≤ s → s ≤ E → x I_c13.lg.out s = v :=
-  close_safe_m I_c13 hI_c13 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c13 hI_c13 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c13 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c14_0 : List PinChain := [⟨44344, [g48511, g48510, g43219, g43218, g43222]⟩, ⟨44330, [g48513, g48512]⟩, ⟨44396, [g48516, g48515, g48514, g48517]⟩, ⟨44330, [g48519, g48518]⟩, ⟨44330, [g48521, g48520]⟩, ⟨44330, [g48523, g48522]⟩]
 def pc_c14_1 : List PinChain := [⟨44330, [g48463, g48462]⟩, ⟨44330, [g48465, g48464]⟩, ⟨44344, [g48467, g48466, g43219, g43218, g43222]⟩, ⟨49685, [g48470, g48469, g48468, g48471]⟩, ⟨44330, [g48473, g48472]⟩, ⟨44330, [g48475, g48474]⟩]
@@ -13510,7 +13524,9 @@ def I_c14 : CRInst where
 
 theorem hI_c14 : instOK I_c14 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n38.lat.pair[0].u$LUT5` of stage `ulink_n38.ctl.u.u` (node 22669) from `ulink_n56__6.ctl.u.u` (node 44344), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 6139 + 1`, then C rises at `τC`, U falls at `τU` at least 6140 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; ['ulink_n56__6.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13494 <= t0` and `τF + 5337 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 6118 / 6272 / 6429 / 6576. -/
+theorem hA_c14 : autoU I_c14 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n38.lat.pair[0].u$LUT5` of stage `ulink_n38.ctl.u.u` (node 22669) from `ulink_n56__6.ctl.u.u` (node 44344), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 6139 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; ['ulink_n56__6.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13494 <= t0` and `τF + 5337 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 6118 / 6272 / 6429 / 6576. -/
 theorem capture_c14 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c14, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c14.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c14.KA1 → x I_c14.nU t = false)
@@ -13523,7 +13539,6 @@ theorem capture_c14 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c14.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c14.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c14.n → ∀ r ∈ I_c14.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c14.bd k) f + I_c14.KA3 + 1 →
       t + I_c14.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c14.val3 r.gate.out)
-    (hUlong : t0 + I_c14.KA1 + I_c14.KA3 + 2 ≤ τU + I_c14.UX3)
     (hz2 : ∀ q ∈ I_c14.roots2, I_c14.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c14.KA2 + 1 →
       t + I_c14.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c14.roots3, I_c14.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c14.KA3 + 1 →
@@ -13533,7 +13548,7 @@ theorem capture_c14 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c14.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c14.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c14.aAG ≤ s → s ≤ E → x I_c14.lg.out s = v :=
-  close_safe I_c14 hI_c14 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c14 hI_c14 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c14 hz2 hh3 hz3 hstab hE
 
 def pc_c15_0 : List PinChain := [⟨44202, [g53682, g53681, g53680, g43078, g43083]⟩, ⟨54911, [g53684, g53683, g53661, g53664]⟩, ⟨10384, [g53686, g53685, g53665, g32510, g32509, g32280, g32279, g32278, g32277, g10227, g9863, g9868]⟩, ⟨54845, [g53691, g53690, g53689, g53688, g53687, g53595, g53599]⟩, ⟨54728, [g53693, g53692, g53672, g53675]⟩, ⟨54871, [g53695, g53694, g53624]⟩]
 def pc_c15_1 : List PinChain := [⟨54845, [g53598, g53597, g53596, g53595, g53599]⟩, ⟨54846, [g53601, g53600]⟩, ⟨54854, [g53606, g53605, g53604, g53603, g53607]⟩, ⟨54846, [g53609, g53608]⟩, ⟨54846, [g53611, g53610]⟩, ⟨54846, [g53613, g53612]⟩]
@@ -13692,7 +13707,9 @@ def I_c15 : CRInst where
 
 theorem hI_c15 : instOKm I_c15 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n45.lat.pair[0].u$LUT5` of stage `ulink_n45.ctl.u.u` (node 21503) from `ulink_n_trueResult_9.many.stage[2].u.ctl.u.u` (node 44202), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2323 + 1`, then C rises at `τC`, U falls at `τU` at least 2324 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux7.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13742 <= t0` and `τF + 2022 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 2985 / 3058 / 3132 / 3206. -/
+theorem hA_c15 : autoU I_c15 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n45.lat.pair[0].u$LUT5` of stage `ulink_n45.ctl.u.u` (node 21503) from `ulink_n_trueResult_9.many.stage[2].u.ctl.u.u` (node 44202), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2323 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux7.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13742 <= t0` and `τF + 2022 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 2985 / 3058 / 3132 / 3206. -/
 theorem capture_c15 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c15, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c15.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c15.KA1 → x I_c15.nU t = false)
@@ -13705,7 +13722,6 @@ theorem capture_c15 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c15.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c15.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c15.n → ∀ r ∈ I_c15.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c15.bd k) f + I_c15.KA3 + 1 →
       t + I_c15.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c15.val3 r.gate.out)
-    (hUlong : t0 + I_c15.KA1 + I_c15.KA3 + 2 ≤ τU + I_c15.UX3)
     (hz1 : ∀ q ∈ I_c15.roots1, I_c15.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c15.roots2, I_c15.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c15.KA2 + 1 →
       t + I_c15.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -13716,7 +13732,7 @@ theorem capture_c15 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c15.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c15.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c15.aAG ≤ s → s ≤ E → x I_c15.lg.out s = v :=
-  close_safe_m I_c15 hI_c15 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c15 hI_c15 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c15 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c16_0 : List PinChain := [⟨54482, [g53660, g53659, g53658, g53657, g53656, g53238, g53242]⟩, ⟨54911, [g53663, g53662, g53661, g53664]⟩, ⟨10384, [g53667, g53666, g53665, g32510, g32509, g32280, g32279, g32278, g32277, g10227, g9863, g9868]⟩, ⟨54854, [g53670, g53669, g53668, g53671]⟩, ⟨54728, [g53674, g53673, g53672, g53675]⟩, ⟨54871, [g53677, g53676, g53624]⟩]
 def pc_c16_1 : List PinChain := [⟨54845, [g53598, g53597, g53596, g53595, g53599]⟩, ⟨54846, [g53601, g53600]⟩, ⟨54854, [g53606, g53605, g53604, g53603, g53607]⟩, ⟨54846, [g53609, g53608]⟩, ⟨54846, [g53611, g53610]⟩, ⟨54846, [g53613, g53612]⟩]
@@ -13875,7 +13891,9 @@ def I_c16 : CRInst where
 
 theorem hI_c16 : instOKm I_c16 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n45.lat.pair[0].u$LUT5` of stage `ulink_n45.ctl.u.u` (node 21503) from `ulink_n30.many.stage[1].u.ctl.u.u` (node 54482), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2543 + 1`, then C rises at `τC`, U falls at `τU` at least 2544 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux7.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13802 <= t0` and `τF + 2212 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3356 / 3439 / 3523 / 3607. -/
+theorem hA_c16 : autoU I_c16 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n45.lat.pair[0].u$LUT5` of stage `ulink_n45.ctl.u.u` (node 21503) from `ulink_n30.many.stage[1].u.ctl.u.u` (node 54482), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2543 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux7.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13802 <= t0` and `τF + 2212 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3356 / 3439 / 3523 / 3607. -/
 theorem capture_c16 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c16, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c16.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c16.KA1 → x I_c16.nU t = false)
@@ -13888,7 +13906,6 @@ theorem capture_c16 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c16.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c16.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c16.n → ∀ r ∈ I_c16.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c16.bd k) f + I_c16.KA3 + 1 →
       t + I_c16.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c16.val3 r.gate.out)
-    (hUlong : t0 + I_c16.KA1 + I_c16.KA3 + 2 ≤ τU + I_c16.UX3)
     (hz1 : ∀ q ∈ I_c16.roots1, I_c16.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c16.roots2, I_c16.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c16.KA2 + 1 →
       t + I_c16.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -13899,7 +13916,7 @@ theorem capture_c16 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c16.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c16.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c16.aAG ≤ s → s ≤ E → x I_c16.lg.out s = v :=
-  close_safe_m I_c16 hI_c16 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c16 hI_c16 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c16 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c17_0 : List PinChain := [⟨61081, [g59764, g59763, g59762, g59765]⟩, ⟨55024, [g59767, g59766]⟩, ⟨55024, [g59769, g59768]⟩, ⟨54881, [g59771, g59770, g59751, g59722, g53630, g53633]⟩, ⟨55024, [g59773, g59772]⟩, ⟨55024, [g59775, g59774]⟩]
 def pc_c17_1 : List PinChain := [⟨54881, [g59825, g59824, g59823, g59722, g53630, g53633]⟩, ⟨55128, [g59827, g59826]⟩, ⟨55128, [g59829, g59828]⟩, ⟨55128, [g59831, g59830]⟩, ⟨61097, [g59835, g59834, g59833, g59832, g59836]⟩, ⟨55128, [g59838, g59837]⟩]
@@ -14104,7 +14121,9 @@ def I_c17 : CRInst where
 
 theorem hI_c17 : instOK I_c17 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n45.lat.pair[0].u$LUT5` of stage `ulink_n45.ctl.u.u` (node 21503) from `ulink_n56__0.ctl.u.u` (node 54881), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3861 + 1`, then C rises at `τC`, U falls at `τU` at least 3862 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n56__0.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `15088 <= t0` and `τF + 3355 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3789 / 3883 / 3977 / 4075. -/
+theorem hA_c17 : autoU I_c17 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n45.lat.pair[0].u$LUT5` of stage `ulink_n45.ctl.u.u` (node 21503) from `ulink_n56__0.ctl.u.u` (node 54881), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3861 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n56__0.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `15088 <= t0` and `τF + 3355 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3789 / 3883 / 3977 / 4075. -/
 theorem capture_c17 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c17, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c17.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c17.KA1 → x I_c17.nU t = false)
@@ -14117,7 +14136,6 @@ theorem capture_c17 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c17.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c17.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c17.n → ∀ r ∈ I_c17.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c17.bd k) f + I_c17.KA3 + 1 →
       t + I_c17.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c17.val3 r.gate.out)
-    (hUlong : t0 + I_c17.KA1 + I_c17.KA3 + 2 ≤ τU + I_c17.UX3)
     (hz2 : ∀ q ∈ I_c17.roots2, I_c17.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c17.KA2 + 1 →
       t + I_c17.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c17.roots3, I_c17.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c17.KA3 + 1 →
@@ -14127,7 +14145,7 @@ theorem capture_c17 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c17.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c17.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c17.aAG ≤ s → s ≤ E → x I_c17.lg.out s = v :=
-  close_safe I_c17 hI_c17 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c17 hI_c17 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c17 hz2 hh3 hz3 hstab hE
 
 def pc_c18_0 : List PinChain := [⟨79841, [g84030, g84029]⟩, ⟨79841, [g84032, g84031]⟩, ⟨79841, [g84034, g84033]⟩, ⟨79895, [g84037, g84036, g84035, g78406, g78410]⟩, ⟨79841, [g84039, g84038]⟩, ⟨79841, [g84041, g84040]⟩]
 def pc_c18_1 : List PinChain := [⟨85533, [g84080, g84079, g84078, g84081]⟩, ⟨79841, [g84083, g84082]⟩, ⟨79841, [g84085, g84084]⟩, ⟨79895, [g84087, g84086, g78407, g78406, g78410]⟩, ⟨79841, [g84089, g84088]⟩, ⟨79841, [g84091, g84090]⟩]
@@ -14274,7 +14292,9 @@ def I_c18 : CRInst where
 
 theorem hI_c18 : instOK I_c18 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n56__6.lat.odd.u` of stage `ulink_n56__6.ctl.u.u` (node 44344) from `ucontrol_merge2_olink.ctl.u.u` (node 79895), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2796 + 1`, then C rises at `τC`, U falls at `τU` at least 2797 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13494 <= t0` and `τF + 2429 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3940 / 4038 / 4134 / 4229. -/
+theorem hA_c18 : autoU I_c18 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n56__6.lat.odd.u` of stage `ulink_n56__6.ctl.u.u` (node 44344) from `ucontrol_merge2_olink.ctl.u.u` (node 79895), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2796 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13494 <= t0` and `τF + 2429 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3940 / 4038 / 4134 / 4229. -/
 theorem capture_c18 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c18, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c18.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c18.KA1 → x I_c18.nU t = false)
@@ -14287,7 +14307,6 @@ theorem capture_c18 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c18.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c18.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c18.n → ∀ r ∈ I_c18.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c18.bd k) f + I_c18.KA3 + 1 →
       t + I_c18.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c18.val3 r.gate.out)
-    (hUlong : t0 + I_c18.KA1 + I_c18.KA3 + 2 ≤ τU + I_c18.UX3)
     (hz2 : ∀ q ∈ I_c18.roots2, I_c18.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c18.KA2 + 1 →
       t + I_c18.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c18.roots3, I_c18.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c18.KA3 + 1 →
@@ -14297,7 +14316,7 @@ theorem capture_c18 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c18.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c18.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c18.aAG ≤ s → s ≤ E → x I_c18.lg.out s = v :=
-  close_safe I_c18 hI_c18 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c18 hI_c18 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c18 hz2 hh3 hz3 hstab hE
 
 def pc_c19_0 : List PinChain := [⟨33414, [g43401, g43400, g38449, g32431, g32430, g32436]⟩, ⟨44491, [g43403, g43402]⟩, ⟨44491, [g43405, g43404]⟩, ⟨33488, [g43409, g43408, g43407, g43406, g43410]⟩, ⟨44491, [g43412, g43411]⟩, ⟨44491, [g43414, g43413]⟩]
 def pc_c19_1 : List PinChain := [⟨33414, [g43418, g43417, g38449, g32431, g32430, g32436]⟩, ⟨44491, [g43420, g43419]⟩, ⟨44491, [g43422, g43421]⟩, ⟨44539, [g43425, g43424, g43423, g43426]⟩, ⟨44491, [g43428, g43427]⟩, ⟨44491, [g43430, g43429]⟩]
@@ -14572,7 +14591,9 @@ def I_c19 : CRInst where
 
 theorem hI_c19 : instOK I_c19 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n87_folink.lat.odd.u` of stage `ulink_n87_folink.ctl.u.u` (node 44581) from `ulink_n39.ctl.u.u` (node 33414), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4383 + 1`, then C rises at `τC`, U falls at `τU` at least 4384 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `12184 <= t0` and `τF + 1579 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1976 / 2021 / 2074 / 2120. -/
+theorem hA_c19 : autoU I_c19 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n87_folink.lat.odd.u` of stage `ulink_n87_folink.ctl.u.u` (node 44581) from `ulink_n39.ctl.u.u` (node 33414), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4383 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `12184 <= t0` and `τF + 1579 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1976 / 2021 / 2074 / 2120. -/
 theorem capture_c19 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c19, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c19.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c19.KA1 → x I_c19.nU t = false)
@@ -14585,7 +14606,6 @@ theorem capture_c19 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c19.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c19.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c19.n → ∀ r ∈ I_c19.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c19.bd k) f + I_c19.KA3 + 1 →
       t + I_c19.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c19.val3 r.gate.out)
-    (hUlong : t0 + I_c19.KA1 + I_c19.KA3 + 2 ≤ τU + I_c19.UX3)
     (hz2 : ∀ q ∈ I_c19.roots2, I_c19.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c19.KA2 + 1 →
       t + I_c19.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c19.roots3, I_c19.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c19.KA3 + 1 →
@@ -14595,7 +14615,7 @@ theorem capture_c19 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c19.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c19.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c19.aAG ≤ s → s ≤ E → x I_c19.lg.out s = v :=
-  close_safe I_c19 hI_c19 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c19 hI_c19 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c19 hz2 hh3 hz3 hstab hE
 
 def pc_c20_0 : List PinChain := [⟨44827, [g43719, g43718]⟩, ⟨44827, [g43721, g43720]⟩, ⟨44827, [g43723, g43722]⟩, ⟨44827, [g43725, g43724]⟩, ⟨34330, [g43727, g43726, g33321, g33320, g33319, g33326]⟩, ⟨44827, [g43729, g43728]⟩]
 def pc_c20_1 : List PinChain := [⟨44827, [g48764, g48763]⟩, ⟨44827, [g48766, g48765]⟩, ⟨44859, [g48769, g48768, g48767, g48770]⟩, ⟨44827, [g48772, g48771]⟩, ⟨34330, [g48774, g48773, g43583, g33321, g33320, g33319, g33326]⟩, ⟨44827, [g48776, g48775]⟩]
@@ -14754,7 +14774,9 @@ def I_c20 : CRInst where
 
 theorem hI_c20 : instOK I_c20 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult.many.stage[0].u.lat.pair[2].u$LUT5` of stage `ulink_n_trueResult.many.stage[0].u.ctl.u.u` (node 33646) from `ulink_n84__0_folink.ctl.u.u` (node 34330), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3494 + 1`, then C rises at `τC`, U falls at `τU` at least 3495 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br3.u$LUT5'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `14594 <= t0` and `τF + 3039 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3600 / 3689 / 3779 / 3873. -/
+theorem hA_c20 : autoU I_c20 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult.many.stage[0].u.lat.pair[2].u$LUT5` of stage `ulink_n_trueResult.many.stage[0].u.ctl.u.u` (node 33646) from `ulink_n84__0_folink.ctl.u.u` (node 34330), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3494 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br3.u$LUT5'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `14594 <= t0` and `τF + 3039 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3600 / 3689 / 3779 / 3873. -/
 theorem capture_c20 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c20, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c20.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c20.KA1 → x I_c20.nU t = false)
@@ -14767,7 +14789,6 @@ theorem capture_c20 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c20.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c20.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c20.n → ∀ r ∈ I_c20.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c20.bd k) f + I_c20.KA3 + 1 →
       t + I_c20.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c20.val3 r.gate.out)
-    (hUlong : t0 + I_c20.KA1 + I_c20.KA3 + 2 ≤ τU + I_c20.UX3)
     (hz2 : ∀ q ∈ I_c20.roots2, I_c20.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c20.KA2 + 1 →
       t + I_c20.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c20.roots3, I_c20.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c20.KA3 + 1 →
@@ -14777,7 +14798,7 @@ theorem capture_c20 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c20.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c20.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c20.aAG ≤ s → s ≤ E → x I_c20.lg.out s = v :=
-  close_safe I_c20 hI_c20 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c20 hI_c20 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c20 hz2 hh3 hz3 hstab hE
 
 def pc_c21_0 : List PinChain := [⟨45014, [g43915, g43914]⟩, ⟨45053, [g43920, g43919, g43918, g43917, g43916, g43921]⟩, ⟨45014, [g43923, g43922]⟩, ⟨45014, [g43925, g43924]⟩, ⟨45013, [g43927, g43926, g43880, g43879, g43883]⟩, ⟨45014, [g43929, g43928]⟩]
 def pc_c21_1 : List PinChain := [⟨45013, [g43882, g43881, g43880, g43879, g43883]⟩, ⟨45014, [g43885, g43884]⟩, ⟨45014, [g43888, g43887]⟩, ⟨45014, [g43890, g43889]⟩, ⟨45025, [g43893, g43892, g43891, g43894]⟩, ⟨45014, [g43896, g43895]⟩]
@@ -15023,7 +15044,9 @@ def I_c21 : CRInst where
 
 theorem hI_c21 : instOK I_c21 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n52.lat.pair[38].u$LUT5` of stage `ulink_n52.ctl.u.u` (node 8859) from `ulink_n56__5.ctl.u.u` (node 45013), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 5566 + 1`, then C rises at `τC`, U falls at `τU` at least 5508 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; ['ulink_n56__5.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `14940 <= t0` and `τF + 4784 <= E`, then the latch shows one value on `[τF + 529, E]`. Margins per slice (ps): 5055 / 5185 / 5313 / 5442. -/
+theorem hA_c21 : autoU I_c21 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n52.lat.pair[38].u$LUT5` of stage `ulink_n52.ctl.u.u` (node 8859) from `ulink_n56__5.ctl.u.u` (node 45013), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 5566 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; ['ulink_n56__5.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `14940 <= t0` and `τF + 4784 <= E`, then the latch shows one value on `[τF + 529, E]`. Margins per slice (ps): 5055 / 5185 / 5313 / 5442. -/
 theorem capture_c21 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c21, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c21.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c21.KA1 → x I_c21.nU t = false)
@@ -15036,7 +15059,6 @@ theorem capture_c21 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c21.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c21.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c21.n → ∀ r ∈ I_c21.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c21.bd k) f + I_c21.KA3 + 1 →
       t + I_c21.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c21.val3 r.gate.out)
-    (hUlong : t0 + I_c21.KA1 + I_c21.KA3 + 2 ≤ τU + I_c21.UX3)
     (hz2 : ∀ q ∈ I_c21.roots2, I_c21.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c21.KA2 + 1 →
       t + I_c21.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c21.roots3, I_c21.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c21.KA3 + 1 →
@@ -15046,7 +15068,7 @@ theorem capture_c21 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c21.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c21.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c21.aAG ≤ s → s ≤ E → x I_c21.lg.out s = v :=
-  close_safe I_c21 hI_c21 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c21 hI_c21 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c21 hz2 hh3 hz3 hstab hE
 
 def pc_c22_0 : List PinChain := [⟨55206, [g54444, g54443, g54442, g53961, g53966]⟩, ⟨55290, [g54448, g54447, g54446, g54445, g54037, g54044]⟩, ⟨55679, [g54450, g54449, g54428, g54431]⟩, ⟨10384, [g54452, g54451, g54433, g54432, g54384, g33565, g10227, g9863, g9868]⟩, ⟨55704, [g54455, g54454, g54453, g54456]⟩, ⟨55635, [g54458, g54457, g54387]⟩]
 def pc_c22_1 : List PinChain := [⟨55657, [g60052, g60051]⟩, ⟨55704, [g60055, g60054, g60053, g60056]⟩, ⟨55669, [g60058, g60057, g54419, g54422]⟩, ⟨55657, [g60060, g60059]⟩, ⟨55657, [g60062, g60061]⟩, ⟨55657, [g60064, g60063]⟩]
@@ -15253,7 +15275,9 @@ def I_c22 : CRInst where
 
 theorem hI_c22 : instOKm I_c22 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n52.lat.pair[38].u$LUT5` of stage `ulink_n52.ctl.u.u` (node 8859) from `ulink_n_trueResult_15.many.stage[2].u.ctl.u.u` (node 55206), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4264 + 1`, then C rises at `τC`, U falls at `τU` at least 4265 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux10.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `14940 <= t0` and `τF + 3710 <= E`, then the latch shows one value on `[τF + 529, E]`. Margins per slice (ps): 4593 / 4710 / 4826 / 4941. -/
+theorem hA_c22 : autoU I_c22 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n52.lat.pair[38].u$LUT5` of stage `ulink_n52.ctl.u.u` (node 8859) from `ulink_n_trueResult_15.many.stage[2].u.ctl.u.u` (node 55206), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4264 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux10.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `14940 <= t0` and `τF + 3710 <= E`, then the latch shows one value on `[τF + 529, E]`. Margins per slice (ps): 4593 / 4710 / 4826 / 4941. -/
 theorem capture_c22 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c22, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c22.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c22.KA1 → x I_c22.nU t = false)
@@ -15266,7 +15290,6 @@ theorem capture_c22 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c22.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c22.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c22.n → ∀ r ∈ I_c22.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c22.bd k) f + I_c22.KA3 + 1 →
       t + I_c22.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c22.val3 r.gate.out)
-    (hUlong : t0 + I_c22.KA1 + I_c22.KA3 + 2 ≤ τU + I_c22.UX3)
     (hz1 : ∀ q ∈ I_c22.roots1, I_c22.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c22.roots2, I_c22.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c22.KA2 + 1 →
       t + I_c22.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -15277,7 +15300,7 @@ theorem capture_c22 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c22.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c22.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c22.aAG ≤ s → s ≤ E → x I_c22.lg.out s = v :=
-  close_safe_m I_c22 hI_c22 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c22 hI_c22 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c22 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c23_0 : List PinChain := [⟨55669, [g54421, g54420, g54419, g54422]⟩, ⟨55585, [g54426, g54425, g54424, g54423, g54427]⟩, ⟨55679, [g54430, g54429, g54428, g54431]⟩, ⟨10384, [g54435, g54434, g54433, g54432, g54384, g33565, g10227, g9863, g9868]⟩, ⟨55290, [g54437, g54436, g54037, g54044]⟩, ⟨55635, [g54439, g54438, g54387]⟩]
 def pc_c23_1 : List PinChain := [⟨55657, [g60052, g60051]⟩, ⟨55704, [g60055, g60054, g60053, g60056]⟩, ⟨55669, [g60058, g60057, g54419, g54422]⟩, ⟨55657, [g60060, g60059]⟩, ⟨55657, [g60062, g60061]⟩, ⟨55657, [g60064, g60063]⟩]
@@ -15484,7 +15507,9 @@ def I_c23 : CRInst where
 
 theorem hI_c23 : instOKm I_c23 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n52.lat.pair[38].u$LUT5` of stage `ulink_n52.ctl.u.u` (node 8859) from `ulink_n33.ctl.u.u` (node 55585), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4312 + 1`, then C rises at `τC`, U falls at `τU` at least 4313 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux10.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `14940 <= t0` and `τF + 3753 <= E`, then the latch shows one value on `[τF + 529, E]`. Margins per slice (ps): 4466 / 4584 / 4694 / 4809. -/
+theorem hA_c23 : autoU I_c23 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n52.lat.pair[38].u$LUT5` of stage `ulink_n52.ctl.u.u` (node 8859) from `ulink_n33.ctl.u.u` (node 55585), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4312 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux10.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `14940 <= t0` and `τF + 3753 <= E`, then the latch shows one value on `[τF + 529, E]`. Margins per slice (ps): 4466 / 4584 / 4694 / 4809. -/
 theorem capture_c23 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c23, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c23.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c23.KA1 → x I_c23.nU t = false)
@@ -15497,7 +15522,6 @@ theorem capture_c23 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c23.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c23.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c23.n → ∀ r ∈ I_c23.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c23.bd k) f + I_c23.KA3 + 1 →
       t + I_c23.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c23.val3 r.gate.out)
-    (hUlong : t0 + I_c23.KA1 + I_c23.KA3 + 2 ≤ τU + I_c23.UX3)
     (hz1 : ∀ q ∈ I_c23.roots1, I_c23.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c23.roots2, I_c23.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c23.KA2 + 1 →
       t + I_c23.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -15508,7 +15532,7 @@ theorem capture_c23 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c23.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c23.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c23.aAG ≤ s → s ≤ E → x I_c23.lg.out s = v :=
-  close_safe_m I_c23 hI_c23 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c23 hI_c23 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c23 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c24_0 : List PinChain := [⟨70904, [g69495, g69494, g69475, g69474, g69473, g69472, g69478]⟩, ⟨50351, [g69498, g69497, g69496, g49154, g49158]⟩, ⟨10384, [g69500, g69499, g69483, g69482, g33566, g33565, g10227, g9863, g9868]⟩, ⟨55851, [g69505, g69504, g69503, g69502, g69501, g54594, g54598]⟩, ⟨56051, [g69507, g69506, g54789, g54793]⟩, ⟨70859, [g69509, g69508, g69432]⟩]
 def pc_c24_1 : List PinChain := [⟨56051, [g54792, g54791, g54790, g54789, g54793]⟩, ⟨56010, [g54795, g54794]⟩, ⟨56010, [g54797, g54796]⟩, ⟨56061, [g54801, g54800, g54799, g54798, g54802]⟩, ⟨56010, [g54804, g54803]⟩, ⟨56010, [g54806, g54805]⟩]
@@ -15687,7 +15711,9 @@ def I_c24 : CRInst where
 
 theorem hI_c24 : instOKm I_c24 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n55.lat.pair[2].u$LUT5` of stage `ulink_n55.ctl.u.u` (node 8649) from `ulink_n_trueResult_17.many.stage[2].u.ctl.u.u` (node 50351), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3314 + 1`, then C rises at `τC`, U falls at `τU` at least 3315 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux11.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13886 <= t0` and `τF + 2884 <= E`, then the latch shows one value on `[τF + 464, E]`. Margins per slice (ps): 3778 / 3872 / 3969 / 4061. -/
+theorem hA_c24 : autoU I_c24 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n55.lat.pair[2].u$LUT5` of stage `ulink_n55.ctl.u.u` (node 8649) from `ulink_n_trueResult_17.many.stage[2].u.ctl.u.u` (node 50351), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3314 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux11.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13886 <= t0` and `τF + 2884 <= E`, then the latch shows one value on `[τF + 464, E]`. Margins per slice (ps): 3778 / 3872 / 3969 / 4061. -/
 theorem capture_c24 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c24, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c24.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c24.KA1 → x I_c24.nU t = false)
@@ -15700,7 +15726,6 @@ theorem capture_c24 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c24.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c24.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c24.n → ∀ r ∈ I_c24.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c24.bd k) f + I_c24.KA3 + 1 →
       t + I_c24.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c24.val3 r.gate.out)
-    (hUlong : t0 + I_c24.KA1 + I_c24.KA3 + 2 ≤ τU + I_c24.UX3)
     (hz1 : ∀ q ∈ I_c24.roots1, I_c24.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c24.roots2, I_c24.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c24.KA2 + 1 →
       t + I_c24.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -15711,7 +15736,7 @@ theorem capture_c24 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c24.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c24.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c24.aAG ≤ s → s ≤ E → x I_c24.lg.out s = v :=
-  close_safe_m I_c24 hI_c24 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c24 hI_c24 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c24 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c25_0 : List PinChain := [⟨70723, [g73789, g73788]⟩, ⟨70791, [g73792, g73791, g73790, g73793]⟩, ⟨70734, [g73795, g73794, g69305, g69304, g69303, g69308]⟩, ⟨70723, [g73797, g73796]⟩, ⟨70723, [g73799, g73798]⟩, ⟨70723, [g73801, g73800]⟩]
 def pc_c25_1 : List PinChain := [⟨70723, [g69318, g69317]⟩, ⟨70749, [g69321, g69320, g69319, g69322]⟩, ⟨70734, [g69324, g69323, g69305, g69304, g69303, g69308]⟩, ⟨70723, [g69326, g69325]⟩, ⟨70723, [g69328, g69327]⟩, ⟨70723, [g69330, g69329]⟩]
@@ -15929,7 +15954,9 @@ def I_c25 : CRInst where
 
 theorem hI_c25 : instOK I_c25 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n55.lat.pair[2].u$LUT5` of stage `ulink_n55.ctl.u.u` (node 8649) from `ulink_n56__3.ctl.u.u` (node 70734), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 5383 + 1`, then C rises at `τC`, U falls at `τU` at least 5384 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; ['ulink_n56__3.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13886 <= t0` and `τF + 4682 <= E`, then the latch shows one value on `[τF + 464, E]`. Margins per slice (ps): 4900 / 5022 / 5151 / 5269. -/
+theorem hA_c25 : autoU I_c25 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n55.lat.pair[2].u$LUT5` of stage `ulink_n55.ctl.u.u` (node 8649) from `ulink_n56__3.ctl.u.u` (node 70734), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 5383 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; ['ulink_n56__3.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13886 <= t0` and `τF + 4682 <= E`, then the latch shows one value on `[τF + 464, E]`. Margins per slice (ps): 4900 / 5022 / 5151 / 5269. -/
 theorem capture_c25 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c25, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c25.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c25.KA1 → x I_c25.nU t = false)
@@ -15942,7 +15969,6 @@ theorem capture_c25 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c25.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c25.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c25.n → ∀ r ∈ I_c25.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c25.bd k) f + I_c25.KA3 + 1 →
       t + I_c25.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c25.val3 r.gate.out)
-    (hUlong : t0 + I_c25.KA1 + I_c25.KA3 + 2 ≤ τU + I_c25.UX3)
     (hz2 : ∀ q ∈ I_c25.roots2, I_c25.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c25.KA2 + 1 →
       t + I_c25.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c25.roots3, I_c25.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c25.KA3 + 1 →
@@ -15952,7 +15978,7 @@ theorem capture_c25 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c25.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c25.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c25.aAG ≤ s → s ≤ E → x I_c25.lg.out s = v :=
-  close_safe I_c25 hI_c25 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c25 hI_c25 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c25 hz2 hh3 hz3 hstab hE
 
 def pc_c26_0 : List PinChain := [⟨70904, [g69477, g69476, g69475, g69474, g69473, g69472, g69478]⟩, ⟨70799, [g69481, g69480, g69479, g69365, g69370]⟩, ⟨10384, [g69485, g69484, g69483, g69482, g33566, g33565, g10227, g9863, g9868]⟩, ⟨56061, [g69487, g69486, g54798, g54802]⟩, ⟨55851, [g69489, g69488, g54594, g54598]⟩, ⟨70859, [g69491, g69490, g69432]⟩]
 def pc_c26_1 : List PinChain := [⟨56051, [g54792, g54791, g54790, g54789, g54793]⟩, ⟨56010, [g54795, g54794]⟩, ⟨56010, [g54797, g54796]⟩, ⟨56061, [g54801, g54800, g54799, g54798, g54802]⟩, ⟨56010, [g54804, g54803]⟩, ⟨56010, [g54806, g54805]⟩]
@@ -16127,7 +16153,9 @@ def I_c26 : CRInst where
 
 theorem hI_c26 : instOKm I_c26 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n55.lat.pair[2].u$LUT5` of stage `ulink_n55.ctl.u.u` (node 8649) from `ulink_n34.ctl.u.u` (node 70799), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3180 + 1`, then C rises at `τC`, U falls at `τU` at least 3181 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux11.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13552 <= t0` and `τF + 2768 <= E`, then the latch shows one value on `[τF + 464, E]`. Margins per slice (ps): 3626 / 3714 / 3807 / 3895. -/
+theorem hA_c26 : autoU I_c26 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n55.lat.pair[2].u$LUT5` of stage `ulink_n55.ctl.u.u` (node 8649) from `ulink_n34.ctl.u.u` (node 70799), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3180 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux11.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13552 <= t0` and `τF + 2768 <= E`, then the latch shows one value on `[τF + 464, E]`. Margins per slice (ps): 3626 / 3714 / 3807 / 3895. -/
 theorem capture_c26 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c26, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c26.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c26.KA1 → x I_c26.nU t = false)
@@ -16140,7 +16168,6 @@ theorem capture_c26 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c26.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c26.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c26.n → ∀ r ∈ I_c26.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c26.bd k) f + I_c26.KA3 + 1 →
       t + I_c26.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c26.val3 r.gate.out)
-    (hUlong : t0 + I_c26.KA1 + I_c26.KA3 + 2 ≤ τU + I_c26.UX3)
     (hz1 : ∀ q ∈ I_c26.roots1, I_c26.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c26.roots2, I_c26.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c26.KA2 + 1 →
       t + I_c26.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -16151,7 +16178,7 @@ theorem capture_c26 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c26.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c26.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c26.aAG ≤ s → s ≤ E → x I_c26.lg.out s = v :=
-  close_safe_m I_c26 hI_c26 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c26 hI_c26 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c26 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c27_0 : List PinChain := [⟨53722, [g67755, g67754, g67753, g52502, g52506]⟩, ⟨69130, [g67757, g67756, g67733, g67736]⟩, ⟨10384, [g67759, g67758, g67738, g67737, g52355, g52354, g52353, g52352, g52351, g52350, g52349, g42837, g42836, g42835, g42834, g42833, g42832, g42831, g42777, g42776, g32277, g10227, g9863, g9868]⟩, ⟨69161, [g67765, g67764, g67763, g67762, g67761, g67760, g67766]⟩, ⟨69114, [g67768, g67767, g67745, g67748]⟩, ⟨69089, [g67770, g67769, g67696]⟩]
 def pc_c27_1 : List PinChain := [⟨69107, [g72756, g72755]⟩, ⟨69161, [g72758, g72757, g67760, g67766]⟩, ⟨69139, [g72760, g72759, g72742, g72745]⟩, ⟨69107, [g72762, g72761]⟩, ⟨69107, [g72764, g72763]⟩, ⟨69107, [g72766, g72765]⟩]
@@ -16354,7 +16381,9 @@ def I_c27 : CRInst where
 
 theorem hI_c27 : instOKm I_c27 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_7.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_7.many.stage[0].u.ctl.u.u` (node 53552) from `ulink_n_trueResult_7.many.stage[2].u.ctl.u.u` (node 53722), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3992 + 1`, then C rises at `τC`, U falls at `τU` at least 3909 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux6.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br12.uack'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `19274 <= t0` and `τF + 3400 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5038 / 5163 / 5288 / 5420. -/
+theorem hA_c27 : autoU I_c27 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_7.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_7.many.stage[0].u.ctl.u.u` (node 53552) from `ulink_n_trueResult_7.many.stage[2].u.ctl.u.u` (node 53722), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3992 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux6.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br12.uack'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `19274 <= t0` and `τF + 3400 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5038 / 5163 / 5288 / 5420. -/
 theorem capture_c27 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c27, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c27.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c27.KA1 → x I_c27.nU t = false)
@@ -16367,7 +16396,6 @@ theorem capture_c27 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c27.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c27.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c27.n → ∀ r ∈ I_c27.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c27.bd k) f + I_c27.KA3 + 1 →
       t + I_c27.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c27.val3 r.gate.out)
-    (hUlong : t0 + I_c27.KA1 + I_c27.KA3 + 2 ≤ τU + I_c27.UX3)
     (hz1 : ∀ q ∈ I_c27.roots1, I_c27.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c27.roots2, I_c27.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c27.KA2 + 1 →
       t + I_c27.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -16378,7 +16406,7 @@ theorem capture_c27 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c27.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c27.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c27.aAG ≤ s → s ≤ E → x I_c27.lg.out s = v :=
-  close_safe_m I_c27 hI_c27 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c27 hI_c27 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c27 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c28_0 : List PinChain := [⟨53821, [g52607, g52606]⟩, ⟨53821, [g52610, g52609]⟩, ⟨53821, [g52612, g52611]⟩, ⟨53832, [g52615, g52614, g52613, g52616]⟩, ⟨53838, [g52620, g52619, g52618, g52617, g52621]⟩, ⟨53821, [g52623, g52622]⟩]
 def pc_c28_1 : List PinChain := [⟨53841, [g52658, g52657, g52656, g52659]⟩, ⟨53838, [g52662, g52661, g52660, g52618, g52617, g52621]⟩, ⟨53821, [g52664, g52663]⟩, ⟨53821, [g52666, g52665]⟩, ⟨53821, [g52668, g52667]⟩, ⟨53821, [g52670, g52669]⟩]
@@ -16611,7 +16639,9 @@ def I_c28 : CRInst where
 
 theorem hI_c28 : instOK I_c28 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_7.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_7.many.stage[0].u.ctl.u.u` (node 53552) from `ulink_n56__2.ctl.u.u` (node 53838), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4994 + 1`, then C rises at `τC`, U falls at `τU` at least 4965 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br12.uack'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u', 'ulink_n56__2.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `20458 <= t0` and `τF + 4313 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5284 / 5412 / 5545 / 5681. -/
+theorem hA_c28 : autoU I_c28 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_7.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_7.many.stage[0].u.ctl.u.u` (node 53552) from `ulink_n56__2.ctl.u.u` (node 53838), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4994 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br12.uack'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u', 'ulink_n56__2.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `20458 <= t0` and `τF + 4313 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5284 / 5412 / 5545 / 5681. -/
 theorem capture_c28 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c28, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c28.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c28.KA1 → x I_c28.nU t = false)
@@ -16624,7 +16654,6 @@ theorem capture_c28 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c28.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c28.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c28.n → ∀ r ∈ I_c28.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c28.bd k) f + I_c28.KA3 + 1 →
       t + I_c28.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c28.val3 r.gate.out)
-    (hUlong : t0 + I_c28.KA1 + I_c28.KA3 + 2 ≤ τU + I_c28.UX3)
     (hz2 : ∀ q ∈ I_c28.roots2, I_c28.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c28.KA2 + 1 →
       t + I_c28.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c28.roots3, I_c28.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c28.KA3 + 1 →
@@ -16634,7 +16663,7 @@ theorem capture_c28 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c28.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c28.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c28.aAG ≤ s → s ≤ E → x I_c28.lg.out s = v :=
-  close_safe I_c28 hI_c28 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c28 hI_c28 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c28 hz2 hh3 hz3 hstab hE
 
 def pc_c29_0 : List PinChain := [⟨69125, [g67731, g67730, g67729, g67728, g67732]⟩, ⟨69130, [g67735, g67734, g67733, g67736]⟩, ⟨10384, [g67740, g67739, g67738, g67737, g52355, g52354, g52353, g52352, g52351, g52350, g52349, g42837, g42836, g42835, g42834, g42833, g42832, g42831, g42777, g42776, g32277, g10227, g9863, g9868]⟩, ⟨69139, [g67743, g67742, g67741, g67744]⟩, ⟨69114, [g67747, g67746, g67745, g67748]⟩, ⟨69089, [g67750, g67749, g67696]⟩]
 def pc_c29_1 : List PinChain := [⟨69107, [g72756, g72755]⟩, ⟨69161, [g72758, g72757, g67760, g67766]⟩, ⟨69139, [g72760, g72759, g72742, g72745]⟩, ⟨69107, [g72762, g72761]⟩, ⟨69107, [g72764, g72763]⟩, ⟨69107, [g72766, g72765]⟩]
@@ -16837,7 +16866,9 @@ def I_c29 : CRInst where
 
 theorem hI_c29 : instOKm I_c29 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_7.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_7.many.stage[0].u.ctl.u.u` (node 53552) from `ulink_n29.many.stage[1].u.ctl.u.u` (node 69125), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3841 + 1`, then C rises at `τC`, U falls at `τU` at least 3842 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux6.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br12.uack'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `20700 <= t0` and `τF + 3341 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4806 / 4923 / 5041 / 5166. -/
+theorem hA_c29 : autoU I_c29 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_7.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_7.many.stage[0].u.ctl.u.u` (node 53552) from `ulink_n29.many.stage[1].u.ctl.u.u` (node 69125), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3841 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux6.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br12.uack'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `20700 <= t0` and `τF + 3341 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4806 / 4923 / 5041 / 5166. -/
 theorem capture_c29 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c29, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c29.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c29.KA1 → x I_c29.nU t = false)
@@ -16850,7 +16881,6 @@ theorem capture_c29 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c29.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c29.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c29.n → ∀ r ∈ I_c29.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c29.bd k) f + I_c29.KA3 + 1 →
       t + I_c29.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c29.val3 r.gate.out)
-    (hUlong : t0 + I_c29.KA1 + I_c29.KA3 + 2 ≤ τU + I_c29.UX3)
     (hz1 : ∀ q ∈ I_c29.roots1, I_c29.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c29.roots2, I_c29.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c29.KA2 + 1 →
       t + I_c29.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -16861,7 +16891,7 @@ theorem capture_c29 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c29.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c29.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c29.aAG ≤ s → s ≤ E → x I_c29.lg.out s = v :=
-  close_safe_m I_c29 hI_c29 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c29 hI_c29 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c29 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c30_0 : List PinChain := [⟨53617, [g58830, g58829]⟩, ⟨53552, [g58832, g58831, g52434, g52437]⟩, ⟨53655, [g58835, g58834, g58833, g58836]⟩, ⟨53617, [g58838, g58837]⟩, ⟨53617, [g58840, g58839]⟩, ⟨53617, [g58842, g58841]⟩]
 def pc_c30_1 : List PinChain := [⟨53661, [g52446, g52445, g52444, g52447]⟩, ⟨53667, [g52451, g52450, g52449, g52448, g52452]⟩, ⟨10384, [g52458, g52457, g52456, g52455, g52454, g52453, g52349, g42837, g42836, g42835, g42834, g42833, g42832, g42831, g42777, g42776, g32277, g10227, g9863, g9868]⟩, ⟨53674, [g52461, g52460, g52459]⟩, ⟨53522, [g52464, g52463, g52311, g52315]⟩, ⟨53674, [g52467, g52466, g52465]⟩]
@@ -16967,7 +16997,9 @@ def I_c30 : CRInst where
 
 theorem hI_c30 : instOK I_c30 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_7.many.stage[1].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_7.many.stage[1].u.ctl.u.u` (node 53522) from `ulink_n_trueResult_7.many.stage[0].u.ctl.u.u` (node 53552), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2163 + 1`, then C rises at `τC`, U falls at `τU` at least 1595 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `17584 <= t0` and `τF + 1003 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1124 / 1150 / 1179 / 1206. -/
+theorem hA_c30 : autoU I_c30 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_7.many.stage[1].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_7.many.stage[1].u.ctl.u.u` (node 53522) from `ulink_n_trueResult_7.many.stage[0].u.ctl.u.u` (node 53552), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2163 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `17584 <= t0` and `τF + 1003 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1124 / 1150 / 1179 / 1206. -/
 theorem capture_c30 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c30, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c30.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c30.KA1 → x I_c30.nU t = false)
@@ -16980,7 +17012,6 @@ theorem capture_c30 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c30.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c30.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c30.n → ∀ r ∈ I_c30.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c30.bd k) f + I_c30.KA3 + 1 →
       t + I_c30.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c30.val3 r.gate.out)
-    (hUlong : t0 + I_c30.KA1 + I_c30.KA3 + 2 ≤ τU + I_c30.UX3)
     (hz2 : ∀ q ∈ I_c30.roots2, I_c30.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c30.KA2 + 1 →
       t + I_c30.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c30.roots3, I_c30.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c30.KA3 + 1 →
@@ -16990,7 +17021,7 @@ theorem capture_c30 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c30.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c30.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c30.aAG ≤ s → s ≤ E → x I_c30.lg.out s = v :=
-  close_safe I_c30 hI_c30 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c30 hI_c30 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c30 hz2 hh3 hz3 hstab hE
 
 def pc_c31_0 : List PinChain := [⟨78677, [g77306, g77305, g77276, g77209, g77213]⟩, ⟨78721, [g77308, g77307]⟩, ⟨78721, [g77310, g77309]⟩, ⟨78721, [g77312, g77311]⟩, ⟨78721, [g77314, g77313]⟩, ⟨78721, [g77316, g77315]⟩]
 def pc_c31_1 : List PinChain := [⟨78721, [g83292, g83291]⟩, ⟨78780, [g83295, g83294, g83293, g83296]⟩, ⟨78677, [g83298, g83297, g77276, g77209, g77213]⟩, ⟨78721, [g83300, g83299]⟩, ⟨78721, [g83302, g83301]⟩, ⟨78721, [g83304, g83303]⟩]
@@ -17132,7 +17163,9 @@ def I_c31 : CRInst where
 
 theorem hI_c31 : instOK I_c31 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n21__0.lat.odd.u` of stage `ulink_n21__0.ctl.u.u` (node 54118) from `ucontrol_merge1_olink.ctl.u.u` (node 78677), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3074 + 1`, then C rises at `τC`, U falls at `τU` at least 3075 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `17720 <= t0` and `τF + 2681 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4183 / 4285 / 4396 / 4498. -/
+theorem hA_c31 : autoU I_c31 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n21__0.lat.odd.u` of stage `ulink_n21__0.ctl.u.u` (node 54118) from `ucontrol_merge1_olink.ctl.u.u` (node 78677), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3074 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `17720 <= t0` and `τF + 2681 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4183 / 4285 / 4396 / 4498. -/
 theorem capture_c31 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c31, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c31.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c31.KA1 → x I_c31.nU t = false)
@@ -17145,7 +17178,6 @@ theorem capture_c31 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c31.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c31.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c31.n → ∀ r ∈ I_c31.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c31.bd k) f + I_c31.KA3 + 1 →
       t + I_c31.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c31.val3 r.gate.out)
-    (hUlong : t0 + I_c31.KA1 + I_c31.KA3 + 2 ≤ τU + I_c31.UX3)
     (hz2 : ∀ q ∈ I_c31.roots2, I_c31.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c31.KA2 + 1 →
       t + I_c31.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c31.roots3, I_c31.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c31.KA3 + 1 →
@@ -17155,7 +17187,7 @@ theorem capture_c31 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c31.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c31.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c31.aAG ≤ s → s ≤ E → x I_c31.lg.out s = v :=
-  close_safe I_c31 hI_c31 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c31 hI_c31 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c31 hz2 hh3 hz3 hstab hE
 
 def pc_c32_0 : List PinChain := [⟨60494, [g59217, g59216, g59215, g59214, g59218]⟩, ⟨54297, [g59220, g59219]⟩, ⟨54118, [g59223, g59222, g59221, g52888, g52892]⟩, ⟨54297, [g59225, g59224]⟩, ⟨54297, [g59227, g59226]⟩, ⟨54297, [g59229, g59228]⟩]
 def pc_c32_1 : List PinChain := [⟨54118, [g52955, g52954, g52911, g52888, g52892]⟩, ⟨54132, [g52957, g52956]⟩, ⟨54132, [g52959, g52958]⟩, ⟨54132, [g52961, g52960]⟩, ⟨54193, [g52965, g52964, g52963, g52962, g52966]⟩, ⟨54132, [g52968, g52967]⟩]
@@ -17334,7 +17366,9 @@ def I_c32 : CRInst where
 
 theorem hI_c32 : instOK I_c32 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n30.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n30.many.stage[0].u.ctl.u.u` (node 54326) from `ulink_n21__0.ctl.u.u` (node 54118), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3200 + 1`, then C rises at `τC`, U falls at `τU` at least 3201 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n21__0.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `18630 <= t0` and `τF + 2782 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 2750 / 2819 / 2890 / 2957. -/
+theorem hA_c32 : autoU I_c32 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n30.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n30.many.stage[0].u.ctl.u.u` (node 54326) from `ulink_n21__0.ctl.u.u` (node 54118), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3200 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n21__0.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `18630 <= t0` and `τF + 2782 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 2750 / 2819 / 2890 / 2957. -/
 theorem capture_c32 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c32, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c32.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c32.KA1 → x I_c32.nU t = false)
@@ -17347,7 +17381,6 @@ theorem capture_c32 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c32.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c32.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c32.n → ∀ r ∈ I_c32.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c32.bd k) f + I_c32.KA3 + 1 →
       t + I_c32.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c32.val3 r.gate.out)
-    (hUlong : t0 + I_c32.KA1 + I_c32.KA3 + 2 ≤ τU + I_c32.UX3)
     (hz2 : ∀ q ∈ I_c32.roots2, I_c32.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c32.KA2 + 1 →
       t + I_c32.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c32.roots3, I_c32.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c32.KA3 + 1 →
@@ -17357,7 +17390,7 @@ theorem capture_c32 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c32.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c32.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c32.aAG ≤ s → s ≤ E → x I_c32.lg.out s = v :=
-  close_safe I_c32 hI_c32 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c32 hI_c32 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c32 hz2 hh3 hz3 hstab hE
 
 def pc_c33_0 : List PinChain := [⟨54196, [g53021, g53020, g53019, g53018, g53022]⟩, ⟨54257, [g53026, g53025, g53024, g53023, g53027]⟩, ⟨10384, [g53031, g53030, g53029, g53028, g42840, g42839, g42838, g42837, g42836, g42835, g42834, g42833, g42832, g42831, g42777, g42776, g32277, g10227, g9863, g9868]⟩, ⟨54266, [g53034, g53033, g53032, g53035]⟩, ⟨54228, [g53037, g53036, g52996, g52999]⟩, ⟨54214, [g53039, g53038, g52985]⟩]
 def pc_c33_1 : List PinChain := [⟨54231, [g59168, g59167]⟩, ⟨54266, [g59170, g59169, g53032, g53035]⟩, ⟨54293, [g59172, g59171, g53058, g53061]⟩, ⟨54231, [g59174, g59173]⟩, ⟨54231, [g59176, g59175]⟩, ⟨54231, [g59178, g59177]⟩]
@@ -17507,7 +17540,9 @@ def I_c33 : CRInst where
 
 theorem hI_c33 : instOKm I_c33 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n30.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n30.many.stage[0].u.ctl.u.u` (node 54326) from `ulink_n12.ctl.u.u` (node 54257), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2250 + 1`, then C rises at `τC`, U falls at `τU` at least 2251 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux3.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `17542 <= t0` and `τF + 1959 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 2475 / 2537 / 2599 / 2660. -/
+theorem hA_c33 : autoU I_c33 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n30.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n30.many.stage[0].u.ctl.u.u` (node 54326) from `ulink_n12.ctl.u.u` (node 54257), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2250 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux3.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `17542 <= t0` and `τF + 1959 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 2475 / 2537 / 2599 / 2660. -/
 theorem capture_c33 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c33, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c33.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c33.KA1 → x I_c33.nU t = false)
@@ -17520,7 +17555,6 @@ theorem capture_c33 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c33.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c33.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c33.n → ∀ r ∈ I_c33.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c33.bd k) f + I_c33.KA3 + 1 →
       t + I_c33.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c33.val3 r.gate.out)
-    (hUlong : t0 + I_c33.KA1 + I_c33.KA3 + 2 ≤ τU + I_c33.UX3)
     (hz1 : ∀ q ∈ I_c33.roots1, I_c33.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c33.roots2, I_c33.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c33.KA2 + 1 →
       t + I_c33.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -17531,7 +17565,7 @@ theorem capture_c33 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c33.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c33.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c33.aAG ≤ s → s ≤ E → x I_c33.lg.out s = v :=
-  close_safe_m I_c33 hI_c33 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c33 hI_c33 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c33 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c34_0 : List PinChain := [⟨54278, [g53046, g53045, g53044, g53043, g53042, g53047]⟩, ⟨54196, [g53050, g53049, g53048, g53019, g53018, g53022]⟩, ⟨10384, [g53052, g53051, g53029, g53028, g42840, g42839, g42838, g42837, g42836, g42835, g42834, g42833, g42832, g42831, g42777, g42776, g32277, g10227, g9863, g9868]⟩, ⟨54228, [g53057, g53056, g53055, g53054, g53053, g52996, g52999]⟩, ⟨54293, [g53060, g53059, g53058, g53061]⟩, ⟨54214, [g53063, g53062, g52985]⟩]
 def pc_c34_1 : List PinChain := [⟨54231, [g59168, g59167]⟩, ⟨54266, [g59170, g59169, g53032, g53035]⟩, ⟨54293, [g59172, g59171, g53058, g53061]⟩, ⟨54231, [g59174, g59173]⟩, ⟨54231, [g59176, g59175]⟩, ⟨54231, [g59178, g59177]⟩]
@@ -17681,7 +17715,9 @@ def I_c34 : CRInst where
 
 theorem hI_c34 : instOKm I_c34 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n30.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n30.many.stage[0].u.ctl.u.u` (node 54326) from `ulink_n_trueResult_27.ctl.u.u` (node 54278), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2142 + 1`, then C rises at `τC`, U falls at `τU` at least 2143 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux3.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `18630 <= t0` and `τF + 1860 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 2330 / 2389 / 2446 / 2503. -/
+theorem hA_c34 : autoU I_c34 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n30.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n30.many.stage[0].u.ctl.u.u` (node 54326) from `ulink_n_trueResult_27.ctl.u.u` (node 54278), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2142 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux3.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `18630 <= t0` and `τF + 1860 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 2330 / 2389 / 2446 / 2503. -/
 theorem capture_c34 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c34, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c34.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c34.KA1 → x I_c34.nU t = false)
@@ -17694,7 +17730,6 @@ theorem capture_c34 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c34.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c34.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c34.n → ∀ r ∈ I_c34.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c34.bd k) f + I_c34.KA3 + 1 →
       t + I_c34.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c34.val3 r.gate.out)
-    (hUlong : t0 + I_c34.KA1 + I_c34.KA3 + 2 ≤ τU + I_c34.UX3)
     (hz1 : ∀ q ∈ I_c34.roots1, I_c34.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c34.roots2, I_c34.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c34.KA2 + 1 →
       t + I_c34.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -17705,7 +17740,7 @@ theorem capture_c34 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c34.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c34.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c34.aAG ≤ s → s ≤ E → x I_c34.lg.out s = v :=
-  close_safe_m I_c34 hI_c34 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c34 hI_c34 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c34 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c35_0 : List PinChain := [⟨44202, [g53682, g53681, g53680, g43078, g43083]⟩, ⟨54911, [g53684, g53683, g53661, g53664]⟩, ⟨10384, [g53686, g53685, g53665, g32510, g32509, g32280, g32279, g32278, g32277, g10227, g9863, g9868]⟩, ⟨54845, [g53691, g53690, g53689, g53688, g53687, g53595, g53599]⟩, ⟨54728, [g53693, g53692, g53672, g53675]⟩, ⟨54871, [g53695, g53694, g53624]⟩]
 def pc_c35_1 : List PinChain := [⟨54845, [g53598, g53597, g53596, g53595, g53599]⟩, ⟨54846, [g53601, g53600]⟩, ⟨54854, [g53606, g53605, g53604, g53603, g53607]⟩, ⟨54846, [g53609, g53608]⟩, ⟨54846, [g53611, g53610]⟩, ⟨54846, [g53613, g53612]⟩]
@@ -17938,7 +17973,9 @@ def I_c35 : CRInst where
 
 theorem hI_c35 : instOKm I_c35 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_27.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_27.ctl.u.u` (node 54278) from `ulink_n_trueResult_9.many.stage[2].u.ctl.u.u` (node 44202), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4696 + 1`, then C rises at `τC`, U falls at `τU` at least 4697 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux7.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ulink_n_trueResult_9.many.stage[0].u.uack.chain.g[3].u', 'ucond_br13.u$LUT5'] at 0 in walk 2; ['ulink_n101_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n87_folink.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `13742 <= t0` and `τF + 4082 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 6088 / 6241 / 6394 / 6543. -/
+theorem hA_c35 : autoU I_c35 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_27.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_27.ctl.u.u` (node 54278) from `ulink_n_trueResult_9.many.stage[2].u.ctl.u.u` (node 44202), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4696 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux7.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ulink_n_trueResult_9.many.stage[0].u.uack.chain.g[3].u', 'ucond_br13.u$LUT5'] at 0 in walk 2; ['ulink_n101_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n87_folink.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `13742 <= t0` and `τF + 4082 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 6088 / 6241 / 6394 / 6543. -/
 theorem capture_c35 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c35, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c35.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c35.KA1 → x I_c35.nU t = false)
@@ -17951,7 +17988,6 @@ theorem capture_c35 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c35.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c35.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c35.n → ∀ r ∈ I_c35.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c35.bd k) f + I_c35.KA3 + 1 →
       t + I_c35.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c35.val3 r.gate.out)
-    (hUlong : t0 + I_c35.KA1 + I_c35.KA3 + 2 ≤ τU + I_c35.UX3)
     (hz1 : ∀ q ∈ I_c35.roots1, I_c35.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c35.roots2, I_c35.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c35.KA2 + 1 →
       t + I_c35.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -17962,7 +17998,7 @@ theorem capture_c35 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c35.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c35.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c35.aAG ≤ s → s ≤ E → x I_c35.lg.out s = v :=
-  close_safe_m I_c35 hI_c35 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c35 hI_c35 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c35 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c36_0 : List PinChain := [⟨54482, [g53660, g53659, g53658, g53657, g53656, g53238, g53242]⟩, ⟨54911, [g53663, g53662, g53661, g53664]⟩, ⟨10384, [g53667, g53666, g53665, g32510, g32509, g32280, g32279, g32278, g32277, g10227, g9863, g9868]⟩, ⟨54854, [g53670, g53669, g53668, g53671]⟩, ⟨54728, [g53674, g53673, g53672, g53675]⟩, ⟨54871, [g53677, g53676, g53624]⟩]
 def pc_c36_1 : List PinChain := [⟨54845, [g53598, g53597, g53596, g53595, g53599]⟩, ⟨54846, [g53601, g53600]⟩, ⟨54854, [g53606, g53605, g53604, g53603, g53607]⟩, ⟨54846, [g53609, g53608]⟩, ⟨54846, [g53611, g53610]⟩, ⟨54846, [g53613, g53612]⟩]
@@ -18195,7 +18231,9 @@ def I_c36 : CRInst where
 
 theorem hI_c36 : instOKm I_c36 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_27.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_27.ctl.u.u` (node 54278) from `ulink_n30.many.stage[1].u.ctl.u.u` (node 54482), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4916 + 1`, then C rises at `τC`, U falls at `τU` at least 4917 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux7.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ulink_n_trueResult_9.many.stage[0].u.uack.chain.g[3].u', 'ucond_br13.u$LUT5'] at 0 in walk 2; ['ulink_n101_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n87_folink.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `13802 <= t0` and `τF + 4272 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 6459 / 6622 / 6785 / 6944. -/
+theorem hA_c36 : autoU I_c36 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_27.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_27.ctl.u.u` (node 54278) from `ulink_n30.many.stage[1].u.ctl.u.u` (node 54482), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4916 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux7.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ulink_n_trueResult_9.many.stage[0].u.uack.chain.g[3].u', 'ucond_br13.u$LUT5'] at 0 in walk 2; ['ulink_n101_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n87_folink.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `13802 <= t0` and `τF + 4272 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 6459 / 6622 / 6785 / 6944. -/
 theorem capture_c36 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c36, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c36.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c36.KA1 → x I_c36.nU t = false)
@@ -18208,7 +18246,6 @@ theorem capture_c36 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c36.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c36.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c36.n → ∀ r ∈ I_c36.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c36.bd k) f + I_c36.KA3 + 1 →
       t + I_c36.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c36.val3 r.gate.out)
-    (hUlong : t0 + I_c36.KA1 + I_c36.KA3 + 2 ≤ τU + I_c36.UX3)
     (hz1 : ∀ q ∈ I_c36.roots1, I_c36.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c36.roots2, I_c36.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c36.KA2 + 1 →
       t + I_c36.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -18219,7 +18256,7 @@ theorem capture_c36 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c36.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c36.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c36.aAG ≤ s → s ≤ E → x I_c36.lg.out s = v :=
-  close_safe_m I_c36 hI_c36 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c36 hI_c36 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c36 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c37_0 : List PinChain := [⟨61081, [g59764, g59763, g59762, g59765]⟩, ⟨55024, [g59767, g59766]⟩, ⟨55024, [g59769, g59768]⟩, ⟨54881, [g59771, g59770, g59751, g59722, g53630, g53633]⟩, ⟨55024, [g59773, g59772]⟩, ⟨55024, [g59775, g59774]⟩]
 def pc_c37_1 : List PinChain := [⟨54881, [g59825, g59824, g59823, g59722, g53630, g53633]⟩, ⟨55128, [g59827, g59826]⟩, ⟨55128, [g59829, g59828]⟩, ⟨55128, [g59831, g59830]⟩, ⟨61097, [g59835, g59834, g59833, g59832, g59836]⟩, ⟨55128, [g59838, g59837]⟩]
@@ -18498,7 +18535,9 @@ def I_c37 : CRInst where
 
 theorem hI_c37 : instOK I_c37 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_27.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_27.ctl.u.u` (node 54278) from `ulink_n56__0.ctl.u.u` (node 54881), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 6234 + 1`, then C rises at `τC`, U falls at `τU` at least 6235 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ulink_n_trueResult_9.many.stage[0].u.uack.chain.g[3].u', 'ucond_br13.u$LUT5'] at 0 in walk 2; ['ulink_n101_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n87_folink.lat.odd.u', 'ulink_n56__0.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `15088 <= t0` and `τF + 5415 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 6892 / 7066 / 7239 / 7412. -/
+theorem hA_c37 : autoU I_c37 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_27.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_27.ctl.u.u` (node 54278) from `ulink_n56__0.ctl.u.u` (node 54881), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 6234 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ulink_n_trueResult_9.many.stage[0].u.uack.chain.g[3].u', 'ucond_br13.u$LUT5'] at 0 in walk 2; ['ulink_n101_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n87_folink.lat.odd.u', 'ulink_n56__0.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `15088 <= t0` and `τF + 5415 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 6892 / 7066 / 7239 / 7412. -/
 theorem capture_c37 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c37, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c37.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c37.KA1 → x I_c37.nU t = false)
@@ -18511,7 +18550,6 @@ theorem capture_c37 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c37.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c37.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c37.n → ∀ r ∈ I_c37.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c37.bd k) f + I_c37.KA3 + 1 →
       t + I_c37.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c37.val3 r.gate.out)
-    (hUlong : t0 + I_c37.KA1 + I_c37.KA3 + 2 ≤ τU + I_c37.UX3)
     (hz2 : ∀ q ∈ I_c37.roots2, I_c37.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c37.KA2 + 1 →
       t + I_c37.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c37.roots3, I_c37.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c37.KA3 + 1 →
@@ -18521,7 +18559,7 @@ theorem capture_c37 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c37.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c37.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c37.aAG ≤ s → s ≤ E → x I_c37.lg.out s = v :=
-  close_safe I_c37 hI_c37 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c37 hI_c37 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c37 hz2 hh3 hz3 hstab hE
 
 def pc_c38_0 : List PinChain := [⟨54326, [g53327, g53326, g53325, g53088, g53092]⟩, ⟨54564, [g53329, g53328]⟩, ⟨54576, [g53332, g53331, g53330, g53333]⟩, ⟨54564, [g53335, g53334]⟩, ⟨54564, [g53337, g53336]⟩, ⟨54564, [g53339, g53338]⟩]
 def pc_c38_1 : List PinChain := [⟨54591, [g53346, g53345, g53344, g53343, g53342, g53347]⟩, ⟨54592, [g53350, g53349, g53348]⟩, ⟨54583, [g53355, g53354, g53353, g53352, g53356]⟩, ⟨10384, [g53358, g53357, g32322, g32321, g32278, g32277, g10227, g9863, g9868]⟩, ⟨54482, [g53360, g53359, g53238, g53242]⟩, ⟨54592, [g53363, g53362, g53361]⟩]
@@ -18622,7 +18660,9 @@ def I_c38 : CRInst where
 
 theorem hI_c38 : instOK I_c38 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n30.many.stage[1].u.lat.pair[0].u$LUT5` of stage `ulink_n30.many.stage[1].u.ctl.u.u` (node 54482) from `ulink_n30.many.stage[0].u.ctl.u.u` (node 54326), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1051 + 1`, then C rises at `τC`, U falls at `τU` at least 1052 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `12180 <= t0` and `τF + 946 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1142 / 1173 / 1200 / 1226. -/
+theorem hA_c38 : autoU I_c38 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n30.many.stage[1].u.lat.pair[0].u$LUT5` of stage `ulink_n30.many.stage[1].u.ctl.u.u` (node 54482) from `ulink_n30.many.stage[0].u.ctl.u.u` (node 54326), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1051 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `12180 <= t0` and `τF + 946 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1142 / 1173 / 1200 / 1226. -/
 theorem capture_c38 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c38, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c38.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c38.KA1 → x I_c38.nU t = false)
@@ -18635,7 +18675,6 @@ theorem capture_c38 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c38.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c38.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c38.n → ∀ r ∈ I_c38.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c38.bd k) f + I_c38.KA3 + 1 →
       t + I_c38.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c38.val3 r.gate.out)
-    (hUlong : t0 + I_c38.KA1 + I_c38.KA3 + 2 ≤ τU + I_c38.UX3)
     (hz2 : ∀ q ∈ I_c38.roots2, I_c38.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c38.KA2 + 1 →
       t + I_c38.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c38.roots3, I_c38.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c38.KA3 + 1 →
@@ -18645,7 +18684,7 @@ theorem capture_c38 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c38.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c38.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c38.aAG ≤ s → s ≤ E → x I_c38.lg.out s = v :=
-  close_safe I_c38 hI_c38 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c38 hI_c38 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c38 hz2 hh3 hz3 hstab hE
 
 def pc_c39_0 : List PinChain := [⟨44202, [g53682, g53681, g53680, g43078, g43083]⟩, ⟨54911, [g53684, g53683, g53661, g53664]⟩, ⟨10384, [g53686, g53685, g53665, g32510, g32509, g32280, g32279, g32278, g32277, g10227, g9863, g9868]⟩, ⟨54845, [g53691, g53690, g53689, g53688, g53687, g53595, g53599]⟩, ⟨54728, [g53693, g53692, g53672, g53675]⟩, ⟨54871, [g53695, g53694, g53624]⟩]
 def pc_c39_1 : List PinChain := [⟨54845, [g53598, g53597, g53596, g53595, g53599]⟩, ⟨54846, [g53601, g53600]⟩, ⟨54854, [g53606, g53605, g53604, g53603, g53607]⟩, ⟨54846, [g53609, g53608]⟩, ⟨54846, [g53611, g53610]⟩, ⟨54846, [g53613, g53612]⟩]
@@ -18855,7 +18894,9 @@ def I_c39 : CRInst where
 
 theorem hI_c39 : instOKm I_c39 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_9.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_9.many.stage[0].u.ctl.u.u` (node 44074) from `ulink_n_trueResult_9.many.stage[2].u.ctl.u.u` (node 44202), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3487 + 1`, then C rises at `τC`, U falls at `τU` at least 3488 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux7.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br13.uack'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13742 <= t0` and `τF + 3033 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4574 / 4686 / 4803 / 4915. -/
+theorem hA_c39 : autoU I_c39 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_9.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_9.many.stage[0].u.ctl.u.u` (node 44074) from `ulink_n_trueResult_9.many.stage[2].u.ctl.u.u` (node 44202), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3487 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux7.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br13.uack'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13742 <= t0` and `τF + 3033 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4574 / 4686 / 4803 / 4915. -/
 theorem capture_c39 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c39, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c39.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c39.KA1 → x I_c39.nU t = false)
@@ -18868,7 +18909,6 @@ theorem capture_c39 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c39.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c39.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c39.n → ∀ r ∈ I_c39.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c39.bd k) f + I_c39.KA3 + 1 →
       t + I_c39.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c39.val3 r.gate.out)
-    (hUlong : t0 + I_c39.KA1 + I_c39.KA3 + 2 ≤ τU + I_c39.UX3)
     (hz1 : ∀ q ∈ I_c39.roots1, I_c39.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c39.roots2, I_c39.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c39.KA2 + 1 →
       t + I_c39.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -18879,7 +18919,7 @@ theorem capture_c39 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c39.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c39.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c39.aAG ≤ s → s ≤ E → x I_c39.lg.out s = v :=
-  close_safe_m I_c39 hI_c39 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c39 hI_c39 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c39 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c40_0 : List PinChain := [⟨54482, [g53660, g53659, g53658, g53657, g53656, g53238, g53242]⟩, ⟨54911, [g53663, g53662, g53661, g53664]⟩, ⟨10384, [g53667, g53666, g53665, g32510, g32509, g32280, g32279, g32278, g32277, g10227, g9863, g9868]⟩, ⟨54854, [g53670, g53669, g53668, g53671]⟩, ⟨54728, [g53674, g53673, g53672, g53675]⟩, ⟨54871, [g53677, g53676, g53624]⟩]
 def pc_c40_1 : List PinChain := [⟨54845, [g53598, g53597, g53596, g53595, g53599]⟩, ⟨54846, [g53601, g53600]⟩, ⟨54854, [g53606, g53605, g53604, g53603, g53607]⟩, ⟨54846, [g53609, g53608]⟩, ⟨54846, [g53611, g53610]⟩, ⟨54846, [g53613, g53612]⟩]
@@ -19089,7 +19129,9 @@ def I_c40 : CRInst where
 
 theorem hI_c40 : instOKm I_c40 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_9.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_9.many.stage[0].u.ctl.u.u` (node 44074) from `ulink_n30.many.stage[1].u.ctl.u.u` (node 54482), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3707 + 1`, then C rises at `τC`, U falls at `τU` at least 3708 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux7.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br13.uack'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13802 <= t0` and `τF + 3223 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4945 / 5067 / 5194 / 5316. -/
+theorem hA_c40 : autoU I_c40 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_9.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_9.many.stage[0].u.ctl.u.u` (node 44074) from `ulink_n30.many.stage[1].u.ctl.u.u` (node 54482), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3707 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux7.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br13.uack'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13802 <= t0` and `τF + 3223 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4945 / 5067 / 5194 / 5316. -/
 theorem capture_c40 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c40, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c40.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c40.KA1 → x I_c40.nU t = false)
@@ -19102,7 +19144,6 @@ theorem capture_c40 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c40.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c40.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c40.n → ∀ r ∈ I_c40.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c40.bd k) f + I_c40.KA3 + 1 →
       t + I_c40.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c40.val3 r.gate.out)
-    (hUlong : t0 + I_c40.KA1 + I_c40.KA3 + 2 ≤ τU + I_c40.UX3)
     (hz1 : ∀ q ∈ I_c40.roots1, I_c40.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c40.roots2, I_c40.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c40.KA2 + 1 →
       t + I_c40.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -19113,7 +19154,7 @@ theorem capture_c40 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c40.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c40.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c40.aAG ≤ s → s ≤ E → x I_c40.lg.out s = v :=
-  close_safe_m I_c40 hI_c40 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c40 hI_c40 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c40 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c41_0 : List PinChain := [⟨61081, [g59764, g59763, g59762, g59765]⟩, ⟨55024, [g59767, g59766]⟩, ⟨55024, [g59769, g59768]⟩, ⟨54881, [g59771, g59770, g59751, g59722, g53630, g53633]⟩, ⟨55024, [g59773, g59772]⟩, ⟨55024, [g59775, g59774]⟩]
 def pc_c41_1 : List PinChain := [⟨54881, [g59825, g59824, g59823, g59722, g53630, g53633]⟩, ⟨55128, [g59827, g59826]⟩, ⟨55128, [g59829, g59828]⟩, ⟨55128, [g59831, g59830]⟩, ⟨61097, [g59835, g59834, g59833, g59832, g59836]⟩, ⟨55128, [g59838, g59837]⟩]
@@ -19369,7 +19410,9 @@ def I_c41 : CRInst where
 
 theorem hI_c41 : instOK I_c41 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_9.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_9.many.stage[0].u.ctl.u.u` (node 44074) from `ulink_n56__0.ctl.u.u` (node 54881), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 5025 + 1`, then C rises at `τC`, U falls at `τU` at least 5026 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br13.uack'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n56__0.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `15088 <= t0` and `τF + 4366 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5378 / 5511 / 5648 / 5784. -/
+theorem hA_c41 : autoU I_c41 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_9.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_9.many.stage[0].u.ctl.u.u` (node 44074) from `ulink_n56__0.ctl.u.u` (node 54881), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 5025 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br13.uack'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n56__0.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `15088 <= t0` and `τF + 4366 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5378 / 5511 / 5648 / 5784. -/
 theorem capture_c41 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c41, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c41.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c41.KA1 → x I_c41.nU t = false)
@@ -19382,7 +19425,6 @@ theorem capture_c41 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c41.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c41.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c41.n → ∀ r ∈ I_c41.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c41.bd k) f + I_c41.KA3 + 1 →
       t + I_c41.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c41.val3 r.gate.out)
-    (hUlong : t0 + I_c41.KA1 + I_c41.KA3 + 2 ≤ τU + I_c41.UX3)
     (hz2 : ∀ q ∈ I_c41.roots2, I_c41.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c41.KA2 + 1 →
       t + I_c41.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c41.roots3, I_c41.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c41.KA3 + 1 →
@@ -19392,7 +19434,7 @@ theorem capture_c41 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c41.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c41.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c41.aAG ≤ s → s ≤ E → x I_c41.lg.out s = v :=
-  close_safe I_c41 hI_c41 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c41 hI_c41 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c41 hz2 hh3 hz3 hstab hE
 
 def pc_c42_0 : List PinChain := [⟨54794, [g59490, g59489]⟩, ⟨44111, [g59492, g59491, g42989, g42995]⟩, ⟨54794, [g59494, g59493]⟩, ⟨54794, [g59496, g59495]⟩, ⟨44126, [g59501, g59500, g59499, g59498, g59497, g59502]⟩, ⟨54794, [g59504, g59503]⟩]
 def pc_c42_1 : List PinChain := [⟨10384, [g53502, g53501, g53500, g53425, g32280, g32279, g32278, g32277, g10227, g9863, g9868]⟩, ⟨54754, [g53505, g53504, g53503, g53506]⟩, ⟨54755, [g53509, g53508, g53507]⟩, ⟨54764, [g53514, g53513, g53512, g53511, g53515]⟩, ⟨44202, [g53517, g53516, g43078, g43083]⟩, ⟨54755, [g53520, g53519, g53518]⟩]
@@ -19493,7 +19535,9 @@ def I_c42 : CRInst where
 
 theorem hI_c42 : instOK I_c42 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_9.many.stage[2].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_9.many.stage[2].u.ctl.u.u` (node 44202) from `ulink_n_trueResult_9.many.stage[1].u.ctl.u.u` (node 44111), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1053 + 1`, then C rises at `τC`, U falls at `τU` at least 1054 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `12926 <= t0` and `τF + 1200 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1266 / 1310 / 1355 / 1394. -/
+theorem hA_c42 : autoU I_c42 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_9.many.stage[2].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_9.many.stage[2].u.ctl.u.u` (node 44202) from `ulink_n_trueResult_9.many.stage[1].u.ctl.u.u` (node 44111), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1053 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `12926 <= t0` and `τF + 1200 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1266 / 1310 / 1355 / 1394. -/
 theorem capture_c42 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c42, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c42.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c42.KA1 → x I_c42.nU t = false)
@@ -19506,7 +19550,6 @@ theorem capture_c42 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c42.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c42.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c42.n → ∀ r ∈ I_c42.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c42.bd k) f + I_c42.KA3 + 1 →
       t + I_c42.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c42.val3 r.gate.out)
-    (hUlong : t0 + I_c42.KA1 + I_c42.KA3 + 2 ≤ τU + I_c42.UX3)
     (hz2 : ∀ q ∈ I_c42.roots2, I_c42.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c42.KA2 + 1 →
       t + I_c42.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c42.roots3, I_c42.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c42.KA3 + 1 →
@@ -19516,7 +19559,7 @@ theorem capture_c42 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c42.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c42.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c42.aAG ≤ s → s ≤ E → x I_c42.lg.out s = v :=
-  close_safe I_c42 hI_c42 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c42 hI_c42 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c42 hz2 hh3 hz3 hstab hE
 
 def pc_c43_0 : List PinChain := [⟨44074, [g48271, g48270, g42957, g42956, g42955, g42954, g42960]⟩, ⟨44036, [g48273, g48272]⟩, ⟨44086, [g48276, g48275, g48274, g48277]⟩, ⟨44036, [g48279, g48278]⟩, ⟨44036, [g48281, g48280]⟩, ⟨44036, [g48283, g48282]⟩]
 def pc_c43_1 : List PinChain := [⟨49614, [g53554, g53553, g53552, g53551, g53550, g53549, g53555]⟩, ⟨49501, [g53560, g53559, g53558, g53557, g53556, g53561]⟩, ⟨10384, [g53566, g53565, g53564, g53563, g53562, g32278, g32277, g10227, g9863, g9868]⟩, ⟨44111, [g53568, g53567, g42989, g42995]⟩, ⟨54755, [g53570, g53569, g53518]⟩, ⟨54755, [g53572, g53571, g53507]⟩]
@@ -19617,7 +19660,9 @@ def I_c43 : CRInst where
 
 theorem hI_c43 : instOK I_c43 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_9.many.stage[1].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_9.many.stage[1].u.ctl.u.u` (node 44111) from `ulink_n_trueResult_9.many.stage[0].u.ctl.u.u` (node 44074), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1460 + 1`, then C rises at `τC`, U falls at `τU` at least 1461 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `12926 <= t0` and `τF + 1270 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1410 / 1445 / 1480 / 1513. -/
+theorem hA_c43 : autoU I_c43 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_9.many.stage[1].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_9.many.stage[1].u.ctl.u.u` (node 44111) from `ulink_n_trueResult_9.many.stage[0].u.ctl.u.u` (node 44074), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1460 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `12926 <= t0` and `τF + 1270 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1410 / 1445 / 1480 / 1513. -/
 theorem capture_c43 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c43, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c43.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c43.KA1 → x I_c43.nU t = false)
@@ -19630,7 +19675,6 @@ theorem capture_c43 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c43.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c43.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c43.n → ∀ r ∈ I_c43.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c43.bd k) f + I_c43.KA3 + 1 →
       t + I_c43.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c43.val3 r.gate.out)
-    (hUlong : t0 + I_c43.KA1 + I_c43.KA3 + 2 ≤ τU + I_c43.UX3)
     (hz2 : ∀ q ∈ I_c43.roots2, I_c43.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c43.KA2 + 1 →
       t + I_c43.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c43.roots3, I_c43.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c43.KA3 + 1 →
@@ -19640,7 +19684,7 @@ theorem capture_c43 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c43.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c43.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c43.aAG ≤ s → s ≤ E → x I_c43.lg.out s = v :=
-  close_safe I_c43 hI_c43 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c43 hI_c43 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c43 hz2 hh3 hz3 hstab hE
 
 def pc_c45_0 : List PinChain := [⟨69916, [g78070, g78069, g78068, g78067, g78066, g78065, g68506, g68510]⟩, ⟨79552, [g78074, g78073, g78072, g78071, g78075]⟩, ⟨10384, [g78078, g78077, g78076, g77924, g77923, g48583, g48582, g10227, g9863, g9868]⟩, ⟨70441, [g78080, g78079, g69016, g69021]⟩, ⟨70215, [g78082, g78081, g68795, g68800]⟩, ⟨79510, [g78084, g78083, g78033]⟩]
 def pc_c45_1 : List PinChain := [⟨70385, [g69015, g69014]⟩, ⟨70441, [g69020, g69019, g69018, g69017, g69016, g69021]⟩, ⟨70385, [g69023, g69022]⟩, ⟨70385, [g69025, g69024]⟩, ⟨70452, [g69030, g69029, g69028, g69027, g69026, g69031]⟩, ⟨70385, [g69033, g69032]⟩]
@@ -19795,7 +19839,9 @@ def I_c45 : CRInst where
 
 theorem hI_c45 : instOKm I_c45 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n48.lat.pair[0].u$LUT5` of stage `ulink_n48.ctl.u.u` (node 39654) from `ulink_n31.many.stage[1].u.ctl.u.u` (node 69916), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2692 + 1`, then C rises at `τC`, U falls at `τU` at least 2693 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux8.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13198 <= t0` and `τF + 2337 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3645 / 3738 / 3829 / 3916. -/
+theorem hA_c45 : autoU I_c45 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n48.lat.pair[0].u$LUT5` of stage `ulink_n48.ctl.u.u` (node 39654) from `ulink_n31.many.stage[1].u.ctl.u.u` (node 69916), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2692 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux8.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13198 <= t0` and `τF + 2337 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3645 / 3738 / 3829 / 3916. -/
 theorem capture_c45 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c45, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c45.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c45.KA1 → x I_c45.nU t = false)
@@ -19808,7 +19854,6 @@ theorem capture_c45 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c45.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c45.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c45.n → ∀ r ∈ I_c45.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c45.bd k) f + I_c45.KA3 + 1 →
       t + I_c45.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c45.val3 r.gate.out)
-    (hUlong : t0 + I_c45.KA1 + I_c45.KA3 + 2 ≤ τU + I_c45.UX3)
     (hz1 : ∀ q ∈ I_c45.roots1, I_c45.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c45.roots2, I_c45.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c45.KA2 + 1 →
       t + I_c45.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -19819,7 +19864,7 @@ theorem capture_c45 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c45.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c45.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c45.aAG ≤ s → s ≤ E → x I_c45.lg.out s = v :=
-  close_safe_m I_c45 hI_c45 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c45 hI_c45 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c45 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c46_0 : List PinChain := [⟨79361, [g78089, g78088, g78087, g77879, g77882]⟩, ⟨79552, [g78091, g78090, g78072, g78071, g78075]⟩, ⟨10384, [g78093, g78092, g78076, g77924, g77923, g48583, g48582, g10227, g9863, g9868]⟩, ⟨70452, [g78098, g78097, g78096, g78095, g78094, g69026, g69031]⟩, ⟨70215, [g78100, g78099, g68795, g68800]⟩, ⟨79510, [g78102, g78101, g78033]⟩]
 def pc_c46_1 : List PinChain := [⟨70385, [g69015, g69014]⟩, ⟨70441, [g69020, g69019, g69018, g69017, g69016, g69021]⟩, ⟨70385, [g69023, g69022]⟩, ⟨70385, [g69025, g69024]⟩, ⟨70452, [g69030, g69029, g69028, g69027, g69026, g69031]⟩, ⟨70385, [g69033, g69032]⟩]
@@ -19978,7 +20023,9 @@ def I_c46 : CRInst where
 
 theorem hI_c46 : instOKm I_c46 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n48.lat.pair[0].u$LUT5` of stage `ulink_n48.ctl.u.u` (node 39654) from `ulink_n_trueResult_11.many.stage[2].u.ctl.u.u` (node 79361), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2221 + 1`, then C rises at `τC`, U falls at `τU` at least 2222 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux8.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `12398 <= t0` and `τF + 2257 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3305 / 3389 / 3469 / 3546. -/
+theorem hA_c46 : autoU I_c46 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n48.lat.pair[0].u$LUT5` of stage `ulink_n48.ctl.u.u` (node 39654) from `ulink_n_trueResult_11.many.stage[2].u.ctl.u.u` (node 79361), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2221 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux8.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `12398 <= t0` and `τF + 2257 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3305 / 3389 / 3469 / 3546. -/
 theorem capture_c46 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c46, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c46.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c46.KA1 → x I_c46.nU t = false)
@@ -19991,7 +20038,6 @@ theorem capture_c46 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c46.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c46.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c46.n → ∀ r ∈ I_c46.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c46.bd k) f + I_c46.KA3 + 1 →
       t + I_c46.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c46.val3 r.gate.out)
-    (hUlong : t0 + I_c46.KA1 + I_c46.KA3 + 2 ≤ τU + I_c46.UX3)
     (hz1 : ∀ q ∈ I_c46.roots1, I_c46.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c46.roots2, I_c46.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c46.KA2 + 1 →
       t + I_c46.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -20002,7 +20048,7 @@ theorem capture_c46 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c46.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c46.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c46.aAG ≤ s → s ≤ E → x I_c46.lg.out s = v :=
-  close_safe_m I_c46 hI_c46 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c46 hI_c46 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c46 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c47_0 : List PinChain := [⟨79694, [g83913, g83912]⟩, ⟨79744, [g83916, g83915, g83914, g83917]⟩, ⟨79518, [g83919, g83918, g78230, g78229, g78037, g78040]⟩, ⟨79694, [g83921, g83920]⟩, ⟨79694, [g83923, g83922]⟩, ⟨79694, [g83925, g83924]⟩]
 def pc_c47_1 : List PinChain := [⟨85351, [g83851, g83850, g83849, g83848, g83852]⟩, ⟨79604, [g83854, g83853]⟩, ⟨79604, [g83856, g83855]⟩, ⟨79604, [g83858, g83857]⟩, ⟨79518, [g83860, g83859, g78229, g78037, g78040]⟩, ⟨79604, [g83862, g83861]⟩]
@@ -20199,7 +20245,9 @@ def I_c47 : CRInst where
 
 theorem hI_c47 : instOK I_c47 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n48.lat.pair[0].u$LUT5` of stage `ulink_n48.ctl.u.u` (node 39654) from `ulink_n56__1.ctl.u.u` (node 79518), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3999 + 1`, then C rises at `τC`, U falls at `τU` at least 4000 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n56__1.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `15400 <= t0` and `τF + 3473 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4309 / 4419 / 4525 / 4632. -/
+theorem hA_c47 : autoU I_c47 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n48.lat.pair[0].u$LUT5` of stage `ulink_n48.ctl.u.u` (node 39654) from `ulink_n56__1.ctl.u.u` (node 79518), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3999 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n56__1.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `15400 <= t0` and `τF + 3473 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4309 / 4419 / 4525 / 4632. -/
 theorem capture_c47 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c47, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c47.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c47.KA1 → x I_c47.nU t = false)
@@ -20212,7 +20260,6 @@ theorem capture_c47 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c47.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c47.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c47.n → ∀ r ∈ I_c47.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c47.bd k) f + I_c47.KA3 + 1 →
       t + I_c47.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c47.val3 r.gate.out)
-    (hUlong : t0 + I_c47.KA1 + I_c47.KA3 + 2 ≤ τU + I_c47.UX3)
     (hz2 : ∀ q ∈ I_c47.roots2, I_c47.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c47.KA2 + 1 →
       t + I_c47.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c47.roots3, I_c47.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c47.KA3 + 1 →
@@ -20222,7 +20269,7 @@ theorem capture_c47 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c47.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c47.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c47.aAG ≤ s → s ≤ E → x I_c47.lg.out s = v :=
-  close_safe I_c47 hI_c47 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c47 hI_c47 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c47 hz2 hh3 hz3 hstab hE
 
 def pc_c48_0 : List PinChain := [⟨33414, [g43401, g43400, g38449, g32431, g32430, g32436]⟩, ⟨44491, [g43403, g43402]⟩, ⟨44491, [g43405, g43404]⟩, ⟨33488, [g43409, g43408, g43407, g43406, g43410]⟩, ⟨44491, [g43412, g43411]⟩, ⟨44491, [g43414, g43413]⟩]
 def pc_c48_1 : List PinChain := [⟨33414, [g43418, g43417, g38449, g32431, g32430, g32436]⟩, ⟨44491, [g43420, g43419]⟩, ⟨44491, [g43422, g43421]⟩, ⟨44539, [g43425, g43424, g43423, g43426]⟩, ⟨44491, [g43428, g43427]⟩, ⟨44491, [g43430, g43429]⟩]
@@ -20422,7 +20469,9 @@ def I_c48 : CRInst where
 
 theorem hI_c48 : instOK I_c48 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n84__0_folink.lat.pair[0].u$LUT5` of stage `ulink_n84__0_folink.ctl.u.u` (node 34330) from `ulink_n39.ctl.u.u` (node 33414), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4340 + 1`, then C rises at `τC`, U falls at `τU` at least 4341 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `14594 <= t0` and `τF + 1882 <= E`, then the latch shows one value on `[τF + 164, E]`. Margins per slice (ps): 2100 / 2154 / 2207 / 2257. -/
+theorem hA_c48 : autoU I_c48 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n84__0_folink.lat.pair[0].u$LUT5` of stage `ulink_n84__0_folink.ctl.u.u` (node 34330) from `ulink_n39.ctl.u.u` (node 33414), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4340 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `14594 <= t0` and `τF + 1882 <= E`, then the latch shows one value on `[τF + 164, E]`. Margins per slice (ps): 2100 / 2154 / 2207 / 2257. -/
 theorem capture_c48 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c48, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c48.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c48.KA1 → x I_c48.nU t = false)
@@ -20435,7 +20484,6 @@ theorem capture_c48 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c48.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c48.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c48.n → ∀ r ∈ I_c48.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c48.bd k) f + I_c48.KA3 + 1 →
       t + I_c48.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c48.val3 r.gate.out)
-    (hUlong : t0 + I_c48.KA1 + I_c48.KA3 + 2 ≤ τU + I_c48.UX3)
     (hz2 : ∀ q ∈ I_c48.roots2, I_c48.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c48.KA2 + 1 →
       t + I_c48.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c48.roots3, I_c48.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c48.KA3 + 1 →
@@ -20445,7 +20493,7 @@ theorem capture_c48 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c48.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c48.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c48.aAG ≤ s → s ≤ E → x I_c48.lg.out s = v :=
-  close_safe I_c48 hI_c48 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c48 hI_c48 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c48 hz2 hh3 hz3 hstab hE
 
 def pc_c49_0 : List PinChain := [⟨55429, [g59939, g59938]⟩, ⟨55429, [g59941, g59940]⟩, ⟨44807, [g59943, g59942, g43675, g43679]⟩, ⟨55361, [g59947, g59946, g59945, g59944, g59948]⟩, ⟨55429, [g59950, g59949]⟩, ⟨55429, [g59952, g59951]⟩]
 def pc_c49_1 : List PinChain := [⟨55377, [g54134, g54133, g54132]⟩, ⟨55385, [g54138, g54137, g54136, g54139]⟩, ⟨10384, [g54143, g54142, g54141, g54140, g33082, g33081, g22001, g9864, g9863, g9868]⟩, ⟨55218, [g54148, g54147, g54146, g54145, g54144, g54149]⟩, ⟨55240, [g54151, g54150, g53993, g53998]⟩, ⟨55377, [g54153, g54152, g54132]⟩]
@@ -20560,7 +20608,9 @@ def I_c49 : CRInst where
 
 theorem hI_c49 : instOK I_c49 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_15.many.stage[1].u.lat.pair[2].u$LUT5` of stage `ulink_n_trueResult_15.many.stage[1].u.ctl.u.u` (node 55240) from `ulink_n_trueResult_15.many.stage[0].u.ctl.u.u` (node 44807), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1209 + 1`, then C rises at `τC`, U falls at `τU` at least 962 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `11544 <= t0` and `τF + 900 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 839 / 876 / 920 / 957. -/
+theorem hA_c49 : autoU I_c49 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_15.many.stage[1].u.lat.pair[2].u$LUT5` of stage `ulink_n_trueResult_15.many.stage[1].u.ctl.u.u` (node 55240) from `ulink_n_trueResult_15.many.stage[0].u.ctl.u.u` (node 44807), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1209 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `11544 <= t0` and `τF + 900 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 839 / 876 / 920 / 957. -/
 theorem capture_c49 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c49, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c49.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c49.KA1 → x I_c49.nU t = false)
@@ -20573,7 +20623,6 @@ theorem capture_c49 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c49.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c49.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c49.n → ∀ r ∈ I_c49.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c49.bd k) f + I_c49.KA3 + 1 →
       t + I_c49.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c49.val3 r.gate.out)
-    (hUlong : t0 + I_c49.KA1 + I_c49.KA3 + 2 ≤ τU + I_c49.UX3)
     (hz2 : ∀ q ∈ I_c49.roots2, I_c49.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c49.KA2 + 1 →
       t + I_c49.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c49.roots3, I_c49.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c49.KA3 + 1 →
@@ -20583,7 +20632,7 @@ theorem capture_c49 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c49.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c49.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c49.aAG ≤ s → s ≤ E → x I_c49.lg.out s = v :=
-  close_safe I_c49 hI_c49 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c49 hI_c49 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c49 hz2 hh3 hz3 hstab hE
 
 def pc_c50_0 : List PinChain := [⟨45014, [g43915, g43914]⟩, ⟨45053, [g43920, g43919, g43918, g43917, g43916, g43921]⟩, ⟨45014, [g43923, g43922]⟩, ⟨45014, [g43925, g43924]⟩, ⟨45013, [g43927, g43926, g43880, g43879, g43883]⟩, ⟨45014, [g43929, g43928]⟩]
 def pc_c50_1 : List PinChain := [⟨45013, [g43882, g43881, g43880, g43879, g43883]⟩, ⟨45014, [g43885, g43884]⟩, ⟨45014, [g43888, g43887]⟩, ⟨45014, [g43890, g43889]⟩, ⟨45025, [g43893, g43892, g43891, g43894]⟩, ⟨45014, [g43896, g43895]⟩]
@@ -20870,7 +20919,9 @@ def I_c50 : CRInst where
 
 theorem hI_c50 : instOK I_c50 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_15.many.stage[0].u.lat.pair[2].u$LUT5` of stage `ulink_n_trueResult_15.many.stage[0].u.ctl.u.u` (node 44807) from `ulink_n56__5.ctl.u.u` (node 45013), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 6299 + 1`, then C rises at `τC`, U falls at `τU` at least 6241 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br8.u$LUT5'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u', 'ulink_n56__5.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `11742 <= t0` and `τF + 5416 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 6280 / 6439 / 6600 / 6760. -/
+theorem hA_c50 : autoU I_c50 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_15.many.stage[0].u.lat.pair[2].u$LUT5` of stage `ulink_n_trueResult_15.many.stage[0].u.ctl.u.u` (node 44807) from `ulink_n56__5.ctl.u.u` (node 45013), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 6299 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br8.u$LUT5'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u', 'ulink_n56__5.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `11742 <= t0` and `τF + 5416 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 6280 / 6439 / 6600 / 6760. -/
 theorem capture_c50 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c50, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c50.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c50.KA1 → x I_c50.nU t = false)
@@ -20883,7 +20934,6 @@ theorem capture_c50 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c50.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c50.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c50.n → ∀ r ∈ I_c50.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c50.bd k) f + I_c50.KA3 + 1 →
       t + I_c50.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c50.val3 r.gate.out)
-    (hUlong : t0 + I_c50.KA1 + I_c50.KA3 + 2 ≤ τU + I_c50.UX3)
     (hz2 : ∀ q ∈ I_c50.roots2, I_c50.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c50.KA2 + 1 →
       t + I_c50.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c50.roots3, I_c50.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c50.KA3 + 1 →
@@ -20893,7 +20943,7 @@ theorem capture_c50 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c50.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c50.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c50.aAG ≤ s → s ≤ E → x I_c50.lg.out s = v :=
-  close_safe I_c50 hI_c50 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c50 hI_c50 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c50 hz2 hh3 hz3 hstab hE
 
 def pc_c51_0 : List PinChain := [⟨55206, [g54444, g54443, g54442, g53961, g53966]⟩, ⟨55290, [g54448, g54447, g54446, g54445, g54037, g54044]⟩, ⟨55679, [g54450, g54449, g54428, g54431]⟩, ⟨10384, [g54452, g54451, g54433, g54432, g54384, g33565, g10227, g9863, g9868]⟩, ⟨55704, [g54455, g54454, g54453, g54456]⟩, ⟨55635, [g54458, g54457, g54387]⟩]
 def pc_c51_1 : List PinChain := [⟨55657, [g60052, g60051]⟩, ⟨55704, [g60055, g60054, g60053, g60056]⟩, ⟨55669, [g60058, g60057, g54419, g54422]⟩, ⟨55657, [g60060, g60059]⟩, ⟨55657, [g60062, g60061]⟩, ⟨55657, [g60064, g60063]⟩]
@@ -21141,7 +21191,9 @@ def I_c51 : CRInst where
 
 theorem hI_c51 : instOKm I_c51 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_15.many.stage[0].u.lat.pair[2].u$LUT5` of stage `ulink_n_trueResult_15.many.stage[0].u.ctl.u.u` (node 44807) from `ulink_n_trueResult_15.many.stage[2].u.ctl.u.u` (node 55206), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4997 + 1`, then C rises at `τC`, U falls at `τU` at least 4998 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux10.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br8.u$LUT5'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `11094 <= t0` and `τF + 4342 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5818 / 5964 / 6113 / 6259. -/
+theorem hA_c51 : autoU I_c51 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_15.many.stage[0].u.lat.pair[2].u$LUT5` of stage `ulink_n_trueResult_15.many.stage[0].u.ctl.u.u` (node 44807) from `ulink_n_trueResult_15.many.stage[2].u.ctl.u.u` (node 55206), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4997 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux10.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br8.u$LUT5'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `11094 <= t0` and `τF + 4342 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5818 / 5964 / 6113 / 6259. -/
 theorem capture_c51 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c51, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c51.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c51.KA1 → x I_c51.nU t = false)
@@ -21154,7 +21206,6 @@ theorem capture_c51 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c51.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c51.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c51.n → ∀ r ∈ I_c51.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c51.bd k) f + I_c51.KA3 + 1 →
       t + I_c51.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c51.val3 r.gate.out)
-    (hUlong : t0 + I_c51.KA1 + I_c51.KA3 + 2 ≤ τU + I_c51.UX3)
     (hz1 : ∀ q ∈ I_c51.roots1, I_c51.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c51.roots2, I_c51.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c51.KA2 + 1 →
       t + I_c51.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -21165,7 +21216,7 @@ theorem capture_c51 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c51.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c51.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c51.aAG ≤ s → s ≤ E → x I_c51.lg.out s = v :=
-  close_safe_m I_c51 hI_c51 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c51 hI_c51 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c51 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c52_0 : List PinChain := [⟨55669, [g54421, g54420, g54419, g54422]⟩, ⟨55585, [g54426, g54425, g54424, g54423, g54427]⟩, ⟨55679, [g54430, g54429, g54428, g54431]⟩, ⟨10384, [g54435, g54434, g54433, g54432, g54384, g33565, g10227, g9863, g9868]⟩, ⟨55290, [g54437, g54436, g54037, g54044]⟩, ⟨55635, [g54439, g54438, g54387]⟩]
 def pc_c52_1 : List PinChain := [⟨55657, [g60052, g60051]⟩, ⟨55704, [g60055, g60054, g60053, g60056]⟩, ⟨55669, [g60058, g60057, g54419, g54422]⟩, ⟨55657, [g60060, g60059]⟩, ⟨55657, [g60062, g60061]⟩, ⟨55657, [g60064, g60063]⟩]
@@ -21413,7 +21464,9 @@ def I_c52 : CRInst where
 
 theorem hI_c52 : instOKm I_c52 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_15.many.stage[0].u.lat.pair[2].u$LUT5` of stage `ulink_n_trueResult_15.many.stage[0].u.ctl.u.u` (node 44807) from `ulink_n33.ctl.u.u` (node 55585), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 5045 + 1`, then C rises at `τC`, U falls at `τU` at least 5046 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux10.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br8.u$LUT5'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `11880 <= t0` and `τF + 4385 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5691 / 5838 / 5981 / 6127. -/
+theorem hA_c52 : autoU I_c52 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_15.many.stage[0].u.lat.pair[2].u$LUT5` of stage `ulink_n_trueResult_15.many.stage[0].u.ctl.u.u` (node 44807) from `ulink_n33.ctl.u.u` (node 55585), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 5045 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux10.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br8.u$LUT5'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `11880 <= t0` and `τF + 4385 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5691 / 5838 / 5981 / 6127. -/
 theorem capture_c52 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c52, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c52.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c52.KA1 → x I_c52.nU t = false)
@@ -21426,7 +21479,6 @@ theorem capture_c52 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c52.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c52.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c52.n → ∀ r ∈ I_c52.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c52.bd k) f + I_c52.KA3 + 1 →
       t + I_c52.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c52.val3 r.gate.out)
-    (hUlong : t0 + I_c52.KA1 + I_c52.KA3 + 2 ≤ τU + I_c52.UX3)
     (hz1 : ∀ q ∈ I_c52.roots1, I_c52.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c52.roots2, I_c52.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c52.KA2 + 1 →
       t + I_c52.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -21437,7 +21489,7 @@ theorem capture_c52 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c52.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c52.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c52.aAG ≤ s → s ≤ E → x I_c52.lg.out s = v :=
-  close_safe_m I_c52 hI_c52 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c52 hI_c52 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c52 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c53_0 : List PinChain := [⟨55240, [g53997, g53996, g53995, g53994, g53993, g53998]⟩, ⟨55197, [g54000, g53999]⟩, ⟨55247, [g54003, g54002, g54001, g54004]⟩, ⟨55197, [g54006, g54005]⟩, ⟨55197, [g54008, g54007]⟩, ⟨55197, [g54010, g54009]⟩]
 def pc_c53_1 : List PinChain := [⟨10384, [g54228, g54227, g54226, g33565, g10227, g9863, g9868]⟩, ⟨55479, [g54232, g54231, g54230, g54229, g54233]⟩, ⟨55254, [g54239, g54238, g54237, g54236, g54235, g54234, g54240]⟩, ⟨55487, [g54243, g54242, g54241]⟩, ⟨55206, [g54246, g54245, g53961, g53966]⟩, ⟨55487, [g54249, g54248, g54247]⟩]
@@ -21548,7 +21600,9 @@ def I_c53 : CRInst where
 
 theorem hI_c53 : instOK I_c53 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_15.many.stage[2].u.lat.pair[2].u$LUT5` of stage `ulink_n_trueResult_15.many.stage[2].u.ctl.u.u` (node 55206) from `ulink_n_trueResult_15.many.stage[1].u.ctl.u.u` (node 55240), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1347 + 1`, then C rises at `τC`, U falls at `τU` at least 1348 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `11544 <= t0` and `τF + 1171 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1546 / 1587 / 1622 / 1663. -/
+theorem hA_c53 : autoU I_c53 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_15.many.stage[2].u.lat.pair[2].u$LUT5` of stage `ulink_n_trueResult_15.many.stage[2].u.ctl.u.u` (node 55206) from `ulink_n_trueResult_15.many.stage[1].u.ctl.u.u` (node 55240), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1347 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `11544 <= t0` and `τF + 1171 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1546 / 1587 / 1622 / 1663. -/
 theorem capture_c53 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c53, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c53.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c53.KA1 → x I_c53.nU t = false)
@@ -21561,7 +21615,6 @@ theorem capture_c53 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c53.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c53.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c53.n → ∀ r ∈ I_c53.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c53.bd k) f + I_c53.KA3 + 1 →
       t + I_c53.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c53.val3 r.gate.out)
-    (hUlong : t0 + I_c53.KA1 + I_c53.KA3 + 2 ≤ τU + I_c53.UX3)
     (hz2 : ∀ q ∈ I_c53.roots2, I_c53.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c53.KA2 + 1 →
       t + I_c53.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c53.roots3, I_c53.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c53.KA3 + 1 →
@@ -21571,7 +21624,7 @@ theorem capture_c53 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c53.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c53.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c53.aAG ≤ s → s ≤ E → x I_c53.lg.out s = v :=
-  close_safe I_c53 hI_c53 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c53 hI_c53 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c53 hz2 hh3 hz3 hstab hE
 
 def pc_c54_0 : List PinChain := [⟨70476, [g69283, g69282, g69253, g69048, g69053]⟩, ⟨70654, [g69285, g69284]⟩, ⟨70714, [g69288, g69287, g69286, g69289]⟩, ⟨70654, [g69291, g69290]⟩, ⟨70654, [g69293, g69292]⟩, ⟨70654, [g69295, g69294]⟩]
 def pc_c54_1 : List PinChain := [⟨70654, [g73725, g73724]⟩, ⟨70721, [g73728, g73727, g73726, g73729]⟩, ⟨70476, [g73731, g73730, g69253, g69048, g69053]⟩, ⟨70654, [g73733, g73732]⟩, ⟨70654, [g73735, g73734]⟩, ⟨70654, [g73737, g73736]⟩]
@@ -21713,7 +21766,9 @@ def I_c54 : CRInst where
 
 theorem hI_c54 : instOK I_c54 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n33.lat.pair[2].u$LUT5` of stage `ulink_n33.ctl.u.u` (node 55585) from `ulink_n17.ctl.u.u` (node 70476), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2782 + 1`, then C rises at `τC`, U falls at `τU` at least 2783 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `15722 <= t0` and `τF + 1137 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 909 / 930 / 957 / 978. -/
+theorem hA_c54 : autoU I_c54 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n33.lat.pair[2].u$LUT5` of stage `ulink_n33.ctl.u.u` (node 55585) from `ulink_n17.ctl.u.u` (node 70476), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2782 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `15722 <= t0` and `τF + 1137 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 909 / 930 / 957 / 978. -/
 theorem capture_c54 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c54, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c54.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c54.KA1 → x I_c54.nU t = false)
@@ -21726,7 +21781,6 @@ theorem capture_c54 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c54.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c54.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c54.n → ∀ r ∈ I_c54.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c54.bd k) f + I_c54.KA3 + 1 →
       t + I_c54.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c54.val3 r.gate.out)
-    (hUlong : t0 + I_c54.KA1 + I_c54.KA3 + 2 ≤ τU + I_c54.UX3)
     (hz2 : ∀ q ∈ I_c54.roots2, I_c54.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c54.KA2 + 1 →
       t + I_c54.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c54.roots3, I_c54.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c54.KA3 + 1 →
@@ -21736,7 +21790,7 @@ theorem capture_c54 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c54.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c54.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c54.aAG ≤ s → s ≤ E → x I_c54.lg.out s = v :=
-  close_safe I_c54 hI_c54 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c54 hI_c54 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c54 hz2 hh3 hz3 hstab hE
 
 def pc_c56_0 : List PinChain := [⟨70904, [g69495, g69494, g69475, g69474, g69473, g69472, g69478]⟩, ⟨50351, [g69498, g69497, g69496, g49154, g49158]⟩, ⟨10384, [g69500, g69499, g69483, g69482, g33566, g33565, g10227, g9863, g9868]⟩, ⟨55851, [g69505, g69504, g69503, g69502, g69501, g54594, g54598]⟩, ⟨56051, [g69507, g69506, g54789, g54793]⟩, ⟨70859, [g69509, g69508, g69432]⟩]
 def pc_c56_1 : List PinChain := [⟨56051, [g54792, g54791, g54790, g54789, g54793]⟩, ⟨56010, [g54795, g54794]⟩, ⟨56010, [g54797, g54796]⟩, ⟨56061, [g54801, g54800, g54799, g54798, g54802]⟩, ⟨56010, [g54804, g54803]⟩, ⟨56010, [g54806, g54805]⟩]
@@ -21945,7 +21999,9 @@ def I_c56 : CRInst where
 
 theorem hI_c56 : instOKm I_c56 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_17.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_17.many.stage[0].u.ctl.u.u` (node 55771) from `ulink_n_trueResult_17.many.stage[2].u.ctl.u.u` (node 50351), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4117 + 1`, then C rises at `τC`, U falls at `τU` at least 4118 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux11.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br9.u$LUT5'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13886 <= t0` and `τF + 3583 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4850 / 4974 / 5097 / 5217. -/
+theorem hA_c56 : autoU I_c56 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_17.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_17.many.stage[0].u.ctl.u.u` (node 55771) from `ulink_n_trueResult_17.many.stage[2].u.ctl.u.u` (node 50351), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4117 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux11.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br9.u$LUT5'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13886 <= t0` and `τF + 3583 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4850 / 4974 / 5097 / 5217. -/
 theorem capture_c56 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c56, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c56.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c56.KA1 → x I_c56.nU t = false)
@@ -21958,7 +22014,6 @@ theorem capture_c56 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c56.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c56.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c56.n → ∀ r ∈ I_c56.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c56.bd k) f + I_c56.KA3 + 1 →
       t + I_c56.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c56.val3 r.gate.out)
-    (hUlong : t0 + I_c56.KA1 + I_c56.KA3 + 2 ≤ τU + I_c56.UX3)
     (hz1 : ∀ q ∈ I_c56.roots1, I_c56.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c56.roots2, I_c56.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c56.KA2 + 1 →
       t + I_c56.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -21969,7 +22024,7 @@ theorem capture_c56 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c56.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c56.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c56.aAG ≤ s → s ≤ E → x I_c56.lg.out s = v :=
-  close_safe_m I_c56 hI_c56 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c56 hI_c56 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c56 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c57_0 : List PinChain := [⟨70723, [g73789, g73788]⟩, ⟨70791, [g73792, g73791, g73790, g73793]⟩, ⟨70734, [g73795, g73794, g69305, g69304, g69303, g69308]⟩, ⟨70723, [g73797, g73796]⟩, ⟨70723, [g73799, g73798]⟩, ⟨70723, [g73801, g73800]⟩]
 def pc_c57_1 : List PinChain := [⟨70723, [g69318, g69317]⟩, ⟨70749, [g69321, g69320, g69319, g69322]⟩, ⟨70734, [g69324, g69323, g69305, g69304, g69303, g69308]⟩, ⟨70723, [g69326, g69325]⟩, ⟨70723, [g69328, g69327]⟩, ⟨70723, [g69330, g69329]⟩]
@@ -22217,7 +22272,9 @@ def I_c57 : CRInst where
 
 theorem hI_c57 : instOK I_c57 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_17.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_17.many.stage[0].u.ctl.u.u` (node 55771) from `ulink_n56__3.ctl.u.u` (node 70734), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 6186 + 1`, then C rises at `τC`, U falls at `τU` at least 6187 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br9.u$LUT5'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u', 'ulink_n56__3.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13886 <= t0` and `τF + 5381 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5972 / 6124 / 6279 / 6425. -/
+theorem hA_c57 : autoU I_c57 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_17.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_17.many.stage[0].u.ctl.u.u` (node 55771) from `ulink_n56__3.ctl.u.u` (node 70734), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 6186 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br9.u$LUT5'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u', 'ulink_n56__3.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13886 <= t0` and `τF + 5381 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5972 / 6124 / 6279 / 6425. -/
 theorem capture_c57 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c57, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c57.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c57.KA1 → x I_c57.nU t = false)
@@ -22230,7 +22287,6 @@ theorem capture_c57 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c57.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c57.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c57.n → ∀ r ∈ I_c57.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c57.bd k) f + I_c57.KA3 + 1 →
       t + I_c57.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c57.val3 r.gate.out)
-    (hUlong : t0 + I_c57.KA1 + I_c57.KA3 + 2 ≤ τU + I_c57.UX3)
     (hz2 : ∀ q ∈ I_c57.roots2, I_c57.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c57.KA2 + 1 →
       t + I_c57.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c57.roots3, I_c57.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c57.KA3 + 1 →
@@ -22240,7 +22296,7 @@ theorem capture_c57 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c57.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c57.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c57.aAG ≤ s → s ≤ E → x I_c57.lg.out s = v :=
-  close_safe I_c57 hI_c57 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c57 hI_c57 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c57 hz2 hh3 hz3 hstab hE
 
 def pc_c58_0 : List PinChain := [⟨70904, [g69477, g69476, g69475, g69474, g69473, g69472, g69478]⟩, ⟨70799, [g69481, g69480, g69479, g69365, g69370]⟩, ⟨10384, [g69485, g69484, g69483, g69482, g33566, g33565, g10227, g9863, g9868]⟩, ⟨56061, [g69487, g69486, g54798, g54802]⟩, ⟨55851, [g69489, g69488, g54594, g54598]⟩, ⟨70859, [g69491, g69490, g69432]⟩]
 def pc_c58_1 : List PinChain := [⟨56051, [g54792, g54791, g54790, g54789, g54793]⟩, ⟨56010, [g54795, g54794]⟩, ⟨56010, [g54797, g54796]⟩, ⟨56061, [g54801, g54800, g54799, g54798, g54802]⟩, ⟨56010, [g54804, g54803]⟩, ⟨56010, [g54806, g54805]⟩]
@@ -22445,7 +22501,9 @@ def I_c58 : CRInst where
 
 theorem hI_c58 : instOKm I_c58 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_17.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_17.many.stage[0].u.ctl.u.u` (node 55771) from `ulink_n34.ctl.u.u` (node 70799), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3983 + 1`, then C rises at `τC`, U falls at `τU` at least 3984 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux11.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br9.u$LUT5'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13552 <= t0` and `τF + 3467 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4698 / 4816 / 4935 / 5051. -/
+theorem hA_c58 : autoU I_c58 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_17.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_17.many.stage[0].u.ctl.u.u` (node 55771) from `ulink_n34.ctl.u.u` (node 70799), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3983 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux11.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br9.u$LUT5'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13552 <= t0` and `τF + 3467 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4698 / 4816 / 4935 / 5051. -/
 theorem capture_c58 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c58, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c58.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c58.KA1 → x I_c58.nU t = false)
@@ -22458,7 +22516,6 @@ theorem capture_c58 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c58.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c58.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c58.n → ∀ r ∈ I_c58.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c58.bd k) f + I_c58.KA3 + 1 →
       t + I_c58.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c58.val3 r.gate.out)
-    (hUlong : t0 + I_c58.KA1 + I_c58.KA3 + 2 ≤ τU + I_c58.UX3)
     (hz1 : ∀ q ∈ I_c58.roots1, I_c58.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c58.roots2, I_c58.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c58.KA2 + 1 →
       t + I_c58.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -22469,7 +22526,7 @@ theorem capture_c58 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c58.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c58.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c58.aAG ≤ s → s ≤ E → x I_c58.lg.out s = v :=
-  close_safe_m I_c58 hI_c58 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c58 hI_c58 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c58 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c59_0 : List PinChain := [⟨55822, [g74103, g74102, g74101, g69692, g54564, g54570]⟩, ⟨71113, [g74105, g74104]⟩, ⟨71154, [g74108, g74107, g74106, g74109]⟩, ⟨71113, [g74111, g74110]⟩, ⟨71113, [g74113, g74112]⟩, ⟨71113, [g74115, g74114]⟩]
 def pc_c59_1 : List PinChain := [⟨10384, [g54729, g54728, g54727, g54697, g33567, g33566, g33565, g10227, g9863, g9868]⟩, ⟨55985, [g54732, g54731, g54730]⟩, ⟨55994, [g54737, g54736, g54735, g54734, g54738]⟩, ⟨56001, [g54743, g54742, g54741, g54740, g54739, g54744]⟩, ⟨50351, [g54746, g54745, g49154, g49158]⟩, ⟨55985, [g54749, g54748, g54747]⟩]
@@ -22579,7 +22636,9 @@ def I_c59 : CRInst where
 
 theorem hI_c59 : instOK I_c59 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_17.many.stage[2].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_17.many.stage[2].u.ctl.u.u` (node 50351) from `ulink_n_trueResult_17.many.stage[1].u.ctl.u.u` (node 55822), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1238 + 1`, then C rises at `τC`, U falls at `τU` at least 1239 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `12444 <= t0` and `τF + 1078 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1096 / 1123 / 1147 / 1176. -/
+theorem hA_c59 : autoU I_c59 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_17.many.stage[2].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_17.many.stage[2].u.ctl.u.u` (node 50351) from `ulink_n_trueResult_17.many.stage[1].u.ctl.u.u` (node 55822), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1238 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `12444 <= t0` and `τF + 1078 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1096 / 1123 / 1147 / 1176. -/
 theorem capture_c59 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c59, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c59.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c59.KA1 → x I_c59.nU t = false)
@@ -22592,7 +22651,6 @@ theorem capture_c59 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c59.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c59.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c59.n → ∀ r ∈ I_c59.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c59.bd k) f + I_c59.KA3 + 1 →
       t + I_c59.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c59.val3 r.gate.out)
-    (hUlong : t0 + I_c59.KA1 + I_c59.KA3 + 2 ≤ τU + I_c59.UX3)
     (hz2 : ∀ q ∈ I_c59.roots2, I_c59.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c59.KA2 + 1 →
       t + I_c59.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c59.roots3, I_c59.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c59.KA3 + 1 →
@@ -22602,7 +22660,7 @@ theorem capture_c59 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c59.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c59.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c59.aAG ≤ s → s ≤ E → x I_c59.lg.out s = v :=
-  close_safe I_c59 hI_c59 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c59 hI_c59 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c59 hz2 hh3 hz3 hstab hE
 
 def pc_c60_0 : List PinChain := [⟨54049, [g59073, g59072]⟩, ⟨54094, [g59076, g59075, g59074, g59077]⟩, ⟨54064, [g59079, g59078, g52838, g52837, g52836, g52835, g52841]⟩, ⟨54049, [g59081, g59080]⟩, ⟨54049, [g59083, g59082]⟩, ⟨54049, [g59085, g59084]⟩]
 def pc_c60_1 : List PinChain := [⟨54064, [g59057, g59056, g52838, g52837, g52836, g52835, g52841]⟩, ⟨54049, [g59059, g59058]⟩, ⟨54049, [g59061, g59060]⟩, ⟨54049, [g59063, g59062]⟩, ⟨60400, [g59066, g59065, g59064, g59067]⟩, ⟨54049, [g59069, g59068]⟩]
@@ -22782,7 +22840,9 @@ def I_c60 : CRInst where
 
 theorem hI_c60 : instOK I_c60 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n31.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n31.many.stage[0].u.ctl.u.u` (node 60742) from `ulink_n21__1.ctl.u.u` (node 54064), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4051 + 1`, then C rises at `τC`, U falls at `τU` at least 4052 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; ['ulink_n21__1.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `18470 <= t0` and `τF + 3519 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3722 / 3816 / 3909 / 3999. -/
+theorem hA_c60 : autoU I_c60 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n31.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n31.many.stage[0].u.ctl.u.u` (node 60742) from `ulink_n21__1.ctl.u.u` (node 54064), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4051 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; ['ulink_n21__1.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `18470 <= t0` and `τF + 3519 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3722 / 3816 / 3909 / 3999. -/
 theorem capture_c60 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c60, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c60.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c60.KA1 → x I_c60.nU t = false)
@@ -22795,7 +22855,6 @@ theorem capture_c60 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c60.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c60.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c60.n → ∀ r ∈ I_c60.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c60.bd k) f + I_c60.KA3 + 1 →
       t + I_c60.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c60.val3 r.gate.out)
-    (hUlong : t0 + I_c60.KA1 + I_c60.KA3 + 2 ≤ τU + I_c60.UX3)
     (hz2 : ∀ q ∈ I_c60.roots2, I_c60.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c60.KA2 + 1 →
       t + I_c60.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c60.roots3, I_c60.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c60.KA3 + 1 →
@@ -22805,7 +22864,7 @@ theorem capture_c60 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c60.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c60.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c60.aAG ≤ s → s ≤ E → x I_c60.lg.out s = v :=
-  close_safe I_c60 hI_c60 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c60 hI_c60 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c60 hz2 hh3 hz3 hstab hE
 
 def pc_c61_0 : List PinChain := [⟨60853, [g68259, g68258, g68257, g68256, g59524, g59527]⟩, ⟨10384, [g68261, g68260, g68237, g42777, g42776, g32277, g10227, g9863, g9868]⟩, ⟨54506, [g68266, g68265, g68264, g68263, g68262, g53259, g53264]⟩, ⟨54111, [g68268, g68267, g68246, g68245, g68244, g68249]⟩, ⟨60789, [g68270, g68269, g59459, g59465]⟩, ⟨69607, [g68272, g68271, g68204]⟩]
 def pc_c61_1 : List PinChain := [⟨54506, [g59277, g59276, g53261, g53260, g53259, g53264]⟩, ⟨54474, [g59279, g59278]⟩, ⟨54474, [g59281, g59280]⟩, ⟨54474, [g59283, g59282]⟩, ⟨60614, [g59288, g59287, g59286, g59285, g59284, g59289]⟩, ⟨54474, [g59291, g59290]⟩]
@@ -22955,7 +23014,9 @@ def I_c61 : CRInst where
 
 theorem hI_c61 : instOKm I_c61 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n31.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n31.many.stage[0].u.ctl.u.u` (node 60742) from `ulink_n_trueResult_29.ctl.u.u` (node 60853), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2510 + 1`, then C rises at `τC`, U falls at `τU` at least 2511 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux4.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `14186 <= t0` and `τF + 2180 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 2990 / 3067 / 3142 / 3215. -/
+theorem hA_c61 : autoU I_c61 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n31.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n31.many.stage[0].u.ctl.u.u` (node 60742) from `ulink_n_trueResult_29.ctl.u.u` (node 60853), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2510 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux4.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `14186 <= t0` and `τF + 2180 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 2990 / 3067 / 3142 / 3215. -/
 theorem capture_c61 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c61, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c61.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c61.KA1 → x I_c61.nU t = false)
@@ -22968,7 +23029,6 @@ theorem capture_c61 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c61.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c61.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c61.n → ∀ r ∈ I_c61.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c61.bd k) f + I_c61.KA3 + 1 →
       t + I_c61.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c61.val3 r.gate.out)
-    (hUlong : t0 + I_c61.KA1 + I_c61.KA3 + 2 ≤ τU + I_c61.UX3)
     (hz1 : ∀ q ∈ I_c61.roots1, I_c61.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c61.roots2, I_c61.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c61.KA2 + 1 →
       t + I_c61.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -22979,7 +23039,7 @@ theorem capture_c61 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c61.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c61.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c61.aAG ≤ s → s ≤ E → x I_c61.lg.out s = v :=
-  close_safe_m I_c61 hI_c61 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c61 hI_c61 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c61 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c62_0 : List PinChain := [⟨60614, [g68236, g68235, g59284, g59289]⟩, ⟨10384, [g68239, g68238, g68237, g42777, g42776, g32277, g10227, g9863, g9868]⟩, ⟨69461, [g68243, g68242, g68241, g68240, g68051, g68054]⟩, ⟨54111, [g68248, g68247, g68246, g68245, g68244, g68249]⟩, ⟨60789, [g68251, g68250, g59459, g59465]⟩, ⟨69607, [g68253, g68252, g68204]⟩]
 def pc_c62_1 : List PinChain := [⟨54506, [g59277, g59276, g53261, g53260, g53259, g53264]⟩, ⟨54474, [g59279, g59278]⟩, ⟨54474, [g59281, g59280]⟩, ⟨54474, [g59283, g59282]⟩, ⟨60614, [g59288, g59287, g59286, g59285, g59284, g59289]⟩, ⟨54474, [g59291, g59290]⟩]
@@ -23129,7 +23189,9 @@ def I_c62 : CRInst where
 
 theorem hI_c62 : instOKm I_c62 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n31.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n31.many.stage[0].u.ctl.u.u` (node 60742) from `ulink_n13.ctl.u.u` (node 69461), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2275 + 1`, then C rises at `τC`, U falls at `τU` at least 2260 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux4.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `16642 <= t0` and `τF + 1959 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 2707 / 2773 / 2841 / 2904. -/
+theorem hA_c62 : autoU I_c62 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n31.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n31.many.stage[0].u.ctl.u.u` (node 60742) from `ulink_n13.ctl.u.u` (node 69461), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2275 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux4.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `16642 <= t0` and `τF + 1959 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 2707 / 2773 / 2841 / 2904. -/
 theorem capture_c62 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c62, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c62.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c62.KA1 → x I_c62.nU t = false)
@@ -23142,7 +23204,6 @@ theorem capture_c62 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c62.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c62.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c62.n → ∀ r ∈ I_c62.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c62.bd k) f + I_c62.KA3 + 1 →
       t + I_c62.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c62.val3 r.gate.out)
-    (hUlong : t0 + I_c62.KA1 + I_c62.KA3 + 2 ≤ τU + I_c62.UX3)
     (hz1 : ∀ q ∈ I_c62.roots1, I_c62.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c62.roots2, I_c62.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c62.KA2 + 1 →
       t + I_c62.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -23153,7 +23214,7 @@ theorem capture_c62 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c62.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c62.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c62.aAG ≤ s → s ≤ E → x I_c62.lg.out s = v :=
-  close_safe_m I_c62 hI_c62 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c62 hI_c62 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c62 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c63_0 : List PinChain := [⟨69916, [g78070, g78069, g78068, g78067, g78066, g78065, g68506, g68510]⟩, ⟨79552, [g78074, g78073, g78072, g78071, g78075]⟩, ⟨10384, [g78078, g78077, g78076, g77924, g77923, g48583, g48582, g10227, g9863, g9868]⟩, ⟨70441, [g78080, g78079, g69016, g69021]⟩, ⟨70215, [g78082, g78081, g68795, g68800]⟩, ⟨79510, [g78084, g78083, g78033]⟩]
 def pc_c63_1 : List PinChain := [⟨70385, [g69015, g69014]⟩, ⟨70441, [g69020, g69019, g69018, g69017, g69016, g69021]⟩, ⟨70385, [g69023, g69022]⟩, ⟨70385, [g69025, g69024]⟩, ⟨70452, [g69030, g69029, g69028, g69027, g69026, g69031]⟩, ⟨70385, [g69033, g69032]⟩]
@@ -23390,7 +23451,9 @@ def I_c63 : CRInst where
 
 theorem hI_c63 : instOKm I_c63 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_29.lat.pair[0].u$LUT6` of stage `ulink_n_trueResult_29.ctl.u.u` (node 60853) from `ulink_n31.many.stage[1].u.ctl.u.u` (node 69916), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4672 + 1`, then C rises at `τC`, U falls at `τU` at least 4673 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux8.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br14.u$LUT5', 'ulink_n_trueResult_11.many.stage[0].u.uack.chain.g[3].u'] at 0 in walk 2; ['ulink_n101_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n87_folink.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `13198 <= t0` and `τF + 4055 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5751 / 5891 / 6043 / 6182. -/
+theorem hA_c63 : autoU I_c63 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_29.lat.pair[0].u$LUT6` of stage `ulink_n_trueResult_29.ctl.u.u` (node 60853) from `ulink_n31.many.stage[1].u.ctl.u.u` (node 69916), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4672 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux8.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br14.u$LUT5', 'ulink_n_trueResult_11.many.stage[0].u.uack.chain.g[3].u'] at 0 in walk 2; ['ulink_n101_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n87_folink.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `13198 <= t0` and `τF + 4055 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5751 / 5891 / 6043 / 6182. -/
 theorem capture_c63 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c63, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c63.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c63.KA1 → x I_c63.nU t = false)
@@ -23403,7 +23466,6 @@ theorem capture_c63 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c63.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c63.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c63.n → ∀ r ∈ I_c63.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c63.bd k) f + I_c63.KA3 + 1 →
       t + I_c63.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c63.val3 r.gate.out)
-    (hUlong : t0 + I_c63.KA1 + I_c63.KA3 + 2 ≤ τU + I_c63.UX3)
     (hz1 : ∀ q ∈ I_c63.roots1, I_c63.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c63.roots2, I_c63.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c63.KA2 + 1 →
       t + I_c63.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -23414,7 +23476,7 @@ theorem capture_c63 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c63.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c63.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c63.aAG ≤ s → s ≤ E → x I_c63.lg.out s = v :=
-  close_safe_m I_c63 hI_c63 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c63 hI_c63 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c63 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c64_0 : List PinChain := [⟨79361, [g78089, g78088, g78087, g77879, g77882]⟩, ⟨79552, [g78091, g78090, g78072, g78071, g78075]⟩, ⟨10384, [g78093, g78092, g78076, g77924, g77923, g48583, g48582, g10227, g9863, g9868]⟩, ⟨70452, [g78098, g78097, g78096, g78095, g78094, g69026, g69031]⟩, ⟨70215, [g78100, g78099, g68795, g68800]⟩, ⟨79510, [g78102, g78101, g78033]⟩]
 def pc_c64_1 : List PinChain := [⟨70385, [g69015, g69014]⟩, ⟨70441, [g69020, g69019, g69018, g69017, g69016, g69021]⟩, ⟨70385, [g69023, g69022]⟩, ⟨70385, [g69025, g69024]⟩, ⟨70452, [g69030, g69029, g69028, g69027, g69026, g69031]⟩, ⟨70385, [g69033, g69032]⟩]
@@ -23655,7 +23717,9 @@ def I_c64 : CRInst where
 
 theorem hI_c64 : instOKm I_c64 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_29.lat.pair[0].u$LUT6` of stage `ulink_n_trueResult_29.ctl.u.u` (node 60853) from `ulink_n_trueResult_11.many.stage[2].u.ctl.u.u` (node 79361), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4201 + 1`, then C rises at `τC`, U falls at `τU` at least 4202 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux8.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br14.u$LUT5', 'ulink_n_trueResult_11.many.stage[0].u.uack.chain.g[3].u'] at 0 in walk 2; ['ulink_n101_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n87_folink.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `12630 <= t0` and `τF + 3646 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5411 / 5542 / 5683 / 5812. -/
+theorem hA_c64 : autoU I_c64 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_29.lat.pair[0].u$LUT6` of stage `ulink_n_trueResult_29.ctl.u.u` (node 60853) from `ulink_n_trueResult_11.many.stage[2].u.ctl.u.u` (node 79361), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4201 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux8.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br14.u$LUT5', 'ulink_n_trueResult_11.many.stage[0].u.uack.chain.g[3].u'] at 0 in walk 2; ['ulink_n101_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n87_folink.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `12630 <= t0` and `τF + 3646 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5411 / 5542 / 5683 / 5812. -/
 theorem capture_c64 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c64, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c64.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c64.KA1 → x I_c64.nU t = false)
@@ -23668,7 +23732,6 @@ theorem capture_c64 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c64.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c64.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c64.n → ∀ r ∈ I_c64.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c64.bd k) f + I_c64.KA3 + 1 →
       t + I_c64.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c64.val3 r.gate.out)
-    (hUlong : t0 + I_c64.KA1 + I_c64.KA3 + 2 ≤ τU + I_c64.UX3)
     (hz1 : ∀ q ∈ I_c64.roots1, I_c64.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c64.roots2, I_c64.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c64.KA2 + 1 →
       t + I_c64.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -23679,7 +23742,7 @@ theorem capture_c64 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c64.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c64.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c64.aAG ≤ s → s ≤ E → x I_c64.lg.out s = v :=
-  close_safe_m I_c64 hI_c64 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c64 hI_c64 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c64 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c65_0 : List PinChain := [⟨79694, [g83913, g83912]⟩, ⟨79744, [g83916, g83915, g83914, g83917]⟩, ⟨79518, [g83919, g83918, g78230, g78229, g78037, g78040]⟩, ⟨79694, [g83921, g83920]⟩, ⟨79694, [g83923, g83922]⟩, ⟨79694, [g83925, g83924]⟩]
 def pc_c65_1 : List PinChain := [⟨85351, [g83851, g83850, g83849, g83848, g83852]⟩, ⟨79604, [g83854, g83853]⟩, ⟨79604, [g83856, g83855]⟩, ⟨79604, [g83858, g83857]⟩, ⟨79518, [g83860, g83859, g78229, g78037, g78040]⟩, ⟨79604, [g83862, g83861]⟩]
@@ -23958,7 +24021,9 @@ def I_c65 : CRInst where
 
 theorem hI_c65 : instOK I_c65 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_29.lat.pair[0].u$LUT6` of stage `ulink_n_trueResult_29.ctl.u.u` (node 60853) from `ulink_n56__1.ctl.u.u` (node 79518), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 5979 + 1`, then C rises at `τC`, U falls at `τU` at least 5980 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br14.u$LUT5', 'ulink_n_trueResult_11.many.stage[0].u.uack.chain.g[3].u'] at 0 in walk 2; ['ulink_n101_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n87_folink.lat.odd.u', 'ulink_n56__1.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `15400 <= t0` and `τF + 5191 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 6415 / 6572 / 6739 / 6898. -/
+theorem hA_c65 : autoU I_c65 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_29.lat.pair[0].u$LUT6` of stage `ulink_n_trueResult_29.ctl.u.u` (node 60853) from `ulink_n56__1.ctl.u.u` (node 79518), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 5979 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br14.u$LUT5', 'ulink_n_trueResult_11.many.stage[0].u.uack.chain.g[3].u'] at 0 in walk 2; ['ulink_n101_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n87_folink.lat.odd.u', 'ulink_n56__1.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `15400 <= t0` and `τF + 5191 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 6415 / 6572 / 6739 / 6898. -/
 theorem capture_c65 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c65, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c65.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c65.KA1 → x I_c65.nU t = false)
@@ -23971,7 +24036,6 @@ theorem capture_c65 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c65.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c65.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c65.n → ∀ r ∈ I_c65.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c65.bd k) f + I_c65.KA3 + 1 →
       t + I_c65.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c65.val3 r.gate.out)
-    (hUlong : t0 + I_c65.KA1 + I_c65.KA3 + 2 ≤ τU + I_c65.UX3)
     (hz2 : ∀ q ∈ I_c65.roots2, I_c65.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c65.KA2 + 1 →
       t + I_c65.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c65.roots3, I_c65.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c65.KA3 + 1 →
@@ -23981,7 +24045,7 @@ theorem capture_c65 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c65.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c65.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c65.aAG ≤ s → s ≤ E → x I_c65.lg.out s = v :=
-  close_safe I_c65 hI_c65 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c65 hI_c65 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c65 hz2 hh3 hz3 hstab hE
 
 def pc_c66_0 : List PinChain := [⟨53703, [g58860, g58859]⟩, ⟨53703, [g58862, g58861]⟩, ⟨53522, [g58864, g58863, g52311, g52315]⟩, ⟨53703, [g58866, g58865]⟩, ⟨60209, [g58869, g58868, g58867, g58870]⟩, ⟨53703, [g58872, g58871]⟩]
 def pc_c66_1 : List PinChain := [⟨60212, [g67638, g67637, g67636, g67635, g67639]⟩, ⟨69038, [g67643, g67642, g67641, g67640, g67644]⟩, ⟨10384, [g67647, g67646, g67645, g52455, g52454, g52453, g52349, g42837, g42836, g42835, g42834, g42833, g42832, g42831, g42777, g42776, g32277, g10227, g9863, g9868]⟩, ⟨69042, [g67650, g67649, g67648]⟩, ⟨53722, [g67653, g67652, g52502, g52506]⟩, ⟨69042, [g67656, g67655, g67654]⟩]
@@ -24253,7 +24317,9 @@ def I_c67 : CRInst where
 
 theorem hI_c67 : instOK I_c67 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n56__2.lat.odd.u` of stage `ulink_n56__2.ctl.u.u` (node 53838) from `ucontrol_merge2_olink.ctl.u.u` (node 79895), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3067 + 1`, then C rises at `τC`, U falls at `τU` at least 3068 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `20458 <= t0` and `τF + 2669 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4439 / 4549 / 4655 / 4765. -/
+theorem hA_c67 : autoU I_c67 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n56__2.lat.odd.u` of stage `ulink_n56__2.ctl.u.u` (node 53838) from `ucontrol_merge2_olink.ctl.u.u` (node 79895), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3067 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `20458 <= t0` and `τF + 2669 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4439 / 4549 / 4655 / 4765. -/
 theorem capture_c67 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c67, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c67.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c67.KA1 → x I_c67.nU t = false)
@@ -24266,7 +24332,6 @@ theorem capture_c67 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c67.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c67.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c67.n → ∀ r ∈ I_c67.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c67.bd k) f + I_c67.KA3 + 1 →
       t + I_c67.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c67.val3 r.gate.out)
-    (hUlong : t0 + I_c67.KA1 + I_c67.KA3 + 2 ≤ τU + I_c67.UX3)
     (hz2 : ∀ q ∈ I_c67.roots2, I_c67.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c67.KA2 + 1 →
       t + I_c67.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c67.roots3, I_c67.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c67.KA3 + 1 →
@@ -24276,7 +24341,7 @@ theorem capture_c67 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c67.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c67.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c67.aAG ≤ s → s ≤ E → x I_c67.lg.out s = v :=
-  close_safe I_c67 hI_c67 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c67 hI_c67 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c67 hz2 hh3 hz3 hstab hE
 
 def pc_c68_0 : List PinChain := [⟨69397, [g72935, g72934]⟩, ⟨69329, [g72938, g72937, g72936, g72939]⟩, ⟨69397, [g72941, g72940]⟩, ⟨69397, [g72943, g72942]⟩, ⟨69344, [g72947, g72946, g72945, g72944, g72948]⟩, ⟨69397, [g72950, g72949]⟩]
 def pc_c68_1 : List PinChain := [⟨10384, [g67774, g67773, g52352, g52351, g52350, g52349, g42837, g42836, g42835, g42834, g42833, g42832, g42831, g42777, g42776, g32277, g10227, g9863, g9868]⟩, ⟨69174, [g67778, g67777, g67776, g67775, g67779]⟩, ⟨69180, [g67783, g67782, g67781, g67780, g67784]⟩, ⟨69181, [g67787, g67786, g67785]⟩, ⟨69125, [g67790, g67789, g67728, g67732]⟩, ⟨69181, [g67793, g67792, g67791]⟩]
@@ -24377,7 +24442,9 @@ def I_c68 : CRInst where
 
 theorem hI_c68 : instOK I_c68 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n29.many.stage[1].u.lat.pair[0].u$LUT5` of stage `ulink_n29.many.stage[1].u.ctl.u.u` (node 69125) from `ulink_n29.many.stage[0].u.ctl.u.u` (node 69329), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1698 + 1`, then C rises at `τC`, U falls at `τU` at least 1613 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `17626 <= t0` and `τF + 1017 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1130 / 1170 / 1216 / 1261. -/
+theorem hA_c68 : autoU I_c68 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n29.many.stage[1].u.lat.pair[0].u$LUT5` of stage `ulink_n29.many.stage[1].u.ctl.u.u` (node 69125) from `ulink_n29.many.stage[0].u.ctl.u.u` (node 69329), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1698 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `17626 <= t0` and `τF + 1017 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1130 / 1170 / 1216 / 1261. -/
 theorem capture_c68 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c68, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c68.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c68.KA1 → x I_c68.nU t = false)
@@ -24390,7 +24457,6 @@ theorem capture_c68 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c68.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c68.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c68.n → ∀ r ∈ I_c68.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c68.bd k) f + I_c68.KA3 + 1 →
       t + I_c68.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c68.val3 r.gate.out)
-    (hUlong : t0 + I_c68.KA1 + I_c68.KA3 + 2 ≤ τU + I_c68.UX3)
     (hz2 : ∀ q ∈ I_c68.roots2, I_c68.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c68.KA2 + 1 →
       t + I_c68.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c68.roots3, I_c68.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c68.KA3 + 1 →
@@ -24400,7 +24466,7 @@ theorem capture_c68 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c68.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c68.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c68.aAG ≤ s → s ≤ E → x I_c68.lg.out s = v :=
-  close_safe I_c68 hI_c68 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c68 hI_c68 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c68 hz2 hh3 hz3 hstab hE
 
 def pc_c69_0 : List PinChain := [⟨78576, [g83198, g83197]⟩, ⟨78576, [g83200, g83199]⟩, ⟨78576, [g83202, g83201]⟩, ⟨84700, [g83205, g83204, g83203, g83206]⟩, ⟨69680, [g83208, g83207, g83165, g68275, g68280]⟩, ⟨78576, [g83210, g83209]⟩]
 def pc_c69_1 : List PinChain := [⟨84729, [g83215, g83214, g83213, g83216]⟩, ⟨78576, [g83218, g83217]⟩, ⟨78576, [g83220, g83219]⟩, ⟨69680, [g83222, g83221, g83165, g68275, g68280]⟩, ⟨78576, [g83224, g83223]⟩, ⟨78576, [g83226, g83225]⟩]
@@ -24571,7 +24637,9 @@ def I_c69 : CRInst where
 
 theorem hI_c69 : instOK I_c69 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n29.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n29.many.stage[0].u.ctl.u.u` (node 69329) from `ulink_n21__2.ctl.u.u` (node 69680), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3523 + 1`, then C rises at `τC`, U falls at `τU` at least 3474 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n21__2.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `17626 <= t0` and `τF + 3023 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3224 / 3307 / 3391 / 3466. -/
+theorem hA_c69 : autoU I_c69 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n29.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n29.many.stage[0].u.ctl.u.u` (node 69329) from `ulink_n21__2.ctl.u.u` (node 69680), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3523 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n21__2.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `17626 <= t0` and `τF + 3023 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3224 / 3307 / 3391 / 3466. -/
 theorem capture_c69 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c69, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c69.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c69.KA1 → x I_c69.nU t = false)
@@ -24584,7 +24652,6 @@ theorem capture_c69 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c69.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c69.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c69.n → ∀ r ∈ I_c69.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c69.bd k) f + I_c69.KA3 + 1 →
       t + I_c69.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c69.val3 r.gate.out)
-    (hUlong : t0 + I_c69.KA1 + I_c69.KA3 + 2 ≤ τU + I_c69.UX3)
     (hz2 : ∀ q ∈ I_c69.roots2, I_c69.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c69.KA2 + 1 →
       t + I_c69.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c69.roots3, I_c69.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c69.KA3 + 1 →
@@ -24594,7 +24661,7 @@ theorem capture_c69 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c69.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c69.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c69.aAG ≤ s → s ≤ E → x I_c69.lg.out s = v :=
-  close_safe I_c69 hI_c69 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c69 hI_c69 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c69 hz2 hh3 hz3 hstab hE
 
 def pc_c70_0 : List PinChain := [⟨78488, [g77124, g77123, g77021, g77025]⟩, ⟨10384, [g77128, g77127, g77126, g77125, g32321, g32278, g32277, g10227, g9863, g9868]⟩, ⟨78594, [g77131, g77130, g77129, g77132]⟩, ⟨77952, [g77138, g77137, g77136, g77135, g77134, g77133, g76495, g76500]⟩, ⟨78276, [g77140, g77139, g76811, g76816]⟩, ⟨78553, [g77142, g77141, g77090]⟩]
 def pc_c70_1 : List PinChain := [⟨78479, [g77016, g77015, g77014, g77013, g77017]⟩, ⟨78480, [g77019, g77018]⟩, ⟨78488, [g77024, g77023, g77022, g77021, g77025]⟩, ⟨78480, [g77027, g77026]⟩, ⟨78480, [g77029, g77028]⟩, ⟨78480, [g77031, g77030]⟩]
@@ -24744,7 +24811,9 @@ def I_c70 : CRInst where
 
 theorem hI_c70 : instOKm I_c70 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n29.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n29.many.stage[0].u.ctl.u.u` (node 69329) from `ulink_n11.ctl.u.u` (node 77952), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2826 + 1`, then C rises at `τC`, U falls at `τU` at least 2827 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux2.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `17626 <= t0` and `τF + 2461 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3408 / 3495 / 3582 / 3664. -/
+theorem hA_c70 : autoU I_c70 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n29.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n29.many.stage[0].u.ctl.u.u` (node 69329) from `ulink_n11.ctl.u.u` (node 77952), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2826 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux2.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `17626 <= t0` and `τF + 2461 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3408 / 3495 / 3582 / 3664. -/
 theorem capture_c70 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c70, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c70.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c70.KA1 → x I_c70.nU t = false)
@@ -24757,7 +24826,6 @@ theorem capture_c70 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c70.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c70.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c70.n → ∀ r ∈ I_c70.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c70.bd k) f + I_c70.KA3 + 1 →
       t + I_c70.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c70.val3 r.gate.out)
-    (hUlong : t0 + I_c70.KA1 + I_c70.KA3 + 2 ≤ τU + I_c70.UX3)
     (hz1 : ∀ q ∈ I_c70.roots1, I_c70.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c70.roots2, I_c70.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c70.KA2 + 1 →
       t + I_c70.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -24768,7 +24836,7 @@ theorem capture_c70 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c70.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c70.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c70.aAG ≤ s → s ≤ E → x I_c70.lg.out s = v :=
-  close_safe_m I_c70 hI_c70 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c70 hI_c70 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c70 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c71_0 : List PinChain := [⟨78310, [g77148, g77147, g77146, g77145, g76845, g76849]⟩, ⟨10384, [g77150, g77149, g77126, g77125, g32321, g32278, g32277, g10227, g9863, g9868]⟩, ⟨78594, [g77152, g77151, g77129, g77132]⟩, ⟨78276, [g77157, g77156, g77155, g77154, g77153, g76811, g76816]⟩, ⟨78479, [g77159, g77158, g77013, g77017]⟩, ⟨78553, [g77161, g77160, g77090]⟩]
 def pc_c71_1 : List PinChain := [⟨78479, [g77016, g77015, g77014, g77013, g77017]⟩, ⟨78480, [g77019, g77018]⟩, ⟨78488, [g77024, g77023, g77022, g77021, g77025]⟩, ⟨78480, [g77027, g77026]⟩, ⟨78480, [g77029, g77028]⟩, ⟨78480, [g77031, g77030]⟩]
@@ -24918,7 +24986,9 @@ def I_c71 : CRInst where
 
 theorem hI_c71 : instOKm I_c71 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n29.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n29.many.stage[0].u.ctl.u.u` (node 69329) from `ulink_n_trueResult_25.ctl.u.u` (node 78310), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2795 + 1`, then C rises at `τC`, U falls at `τU` at least 2796 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux2.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `17626 <= t0` and `τF + 2435 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3107 / 3186 / 3267 / 3340. -/
+theorem hA_c71 : autoU I_c71 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n29.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n29.many.stage[0].u.ctl.u.u` (node 69329) from `ulink_n_trueResult_25.ctl.u.u` (node 78310), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2795 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux2.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `17626 <= t0` and `τF + 2435 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3107 / 3186 / 3267 / 3340. -/
 theorem capture_c71 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c71, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c71.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c71.KA1 → x I_c71.nU t = false)
@@ -24931,7 +25001,6 @@ theorem capture_c71 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c71.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c71.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c71.n → ∀ r ∈ I_c71.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c71.bd k) f + I_c71.KA3 + 1 →
       t + I_c71.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c71.val3 r.gate.out)
-    (hUlong : t0 + I_c71.KA1 + I_c71.KA3 + 2 ≤ τU + I_c71.UX3)
     (hz1 : ∀ q ∈ I_c71.roots1, I_c71.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c71.roots2, I_c71.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c71.KA2 + 1 →
       t + I_c71.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -24942,7 +25011,7 @@ theorem capture_c71 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c71.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c71.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c71.aAG ≤ s → s ≤ E → x I_c71.lg.out s = v :=
-  close_safe_m I_c71 hI_c71 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c71 hI_c71 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c71 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c72_0 : List PinChain := [⟨84384, [g87508, g87507, g82848, g82853]⟩, ⟨10384, [g87512, g87511, g87510, g87509, g87472, g76759, g42833, g42832, g42831, g42777, g42776, g32277, g10227, g9863, g9868]⟩, ⟨53908, [g87517, g87516, g87515, g87514, g87513, g52684, g52689]⟩, ⟨88972, [g87521, g87520, g87519, g87518, g87522]⟩, ⟨78005, [g87524, g87523, g76543, g76549]⟩, ⟨88925, [g87526, g87525, g87475]⟩]
 def pc_c72_1 : List PinChain := [⟨88948, [g92402, g92401]⟩, ⟨84343, [g92405, g92404, g92403, g92406]⟩, ⟨84384, [g92408, g92407, g82848, g82853]⟩, ⟨88948, [g92410, g92409]⟩, ⟨88948, [g92412, g92411]⟩, ⟨88948, [g92414, g92413]⟩]
@@ -25111,7 +25180,9 @@ def I_c72 : CRInst where
 
 theorem hI_c72 : instOKm I_c72 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n13.lat.pair[0].u$LUT5` of stage `ulink_n13.ctl.u.u` (node 69461) from `ulink_n3.ctl.u.u` (node 53908), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3805 + 1`, then C rises at `τC`, U falls at `τU` at least 3806 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux0.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `19500 <= t0` and `τF + 3314 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4088 / 4185 / 4293 / 4394. -/
+theorem hA_c72 : autoU I_c72 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n13.lat.pair[0].u$LUT5` of stage `ulink_n13.ctl.u.u` (node 69461) from `ulink_n3.ctl.u.u` (node 53908), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3805 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux0.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `19500 <= t0` and `τF + 3314 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4088 / 4185 / 4293 / 4394. -/
 theorem capture_c72 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c72, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c72.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c72.KA1 → x I_c72.nU t = false)
@@ -25124,7 +25195,6 @@ theorem capture_c72 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c72.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c72.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c72.n → ∀ r ∈ I_c72.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c72.bd k) f + I_c72.KA3 + 1 →
       t + I_c72.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c72.val3 r.gate.out)
-    (hUlong : t0 + I_c72.KA1 + I_c72.KA3 + 2 ≤ τU + I_c72.UX3)
     (hz1 : ∀ q ∈ I_c72.roots1, I_c72.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c72.roots2, I_c72.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c72.KA2 + 1 →
       t + I_c72.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -25135,7 +25205,7 @@ theorem capture_c72 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c72.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c72.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c72.aAG ≤ s → s ≤ E → x I_c72.lg.out s = v :=
-  close_safe_m I_c72 hI_c72 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c72 hI_c72 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c72 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c73_0 : List PinChain := [⟨78005, [g87531, g87530, g87529, g76544, g76543, g76549]⟩, ⟨10384, [g87533, g87532, g87510, g87509, g87472, g76759, g42833, g42832, g42831, g42777, g42776, g32277, g10227, g9863, g9868]⟩, ⟨77870, [g87537, g87536, g87535, g87534, g82777, g82780]⟩, ⟨88972, [g87539, g87538, g87519, g87518, g87522]⟩, ⟨84343, [g87541, g87540, g82805, g82810]⟩, ⟨88925, [g87543, g87542, g87475]⟩]
 def pc_c73_1 : List PinChain := [⟨88948, [g92402, g92401]⟩, ⟨84343, [g92405, g92404, g92403, g92406]⟩, ⟨84384, [g92408, g92407, g82848, g82853]⟩, ⟨88948, [g92410, g92409]⟩, ⟨88948, [g92412, g92411]⟩, ⟨88948, [g92414, g92413]⟩]
@@ -25308,7 +25378,9 @@ def I_c73 : CRInst where
 
 theorem hI_c73 : instOKm I_c73 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n13.lat.pair[0].u$LUT5` of stage `ulink_n13.ctl.u.u` (node 69461) from `ulink_n_trueResult_35.ctl.u.u` (node 77870), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4064 + 1`, then C rises at `τC`, U falls at `τU` at least 4065 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux0.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `16808 <= t0` and `τF + 3545 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4368 / 4477 / 4590 / 4700. -/
+theorem hA_c73 : autoU I_c73 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n13.lat.pair[0].u$LUT5` of stage `ulink_n13.ctl.u.u` (node 69461) from `ulink_n_trueResult_35.ctl.u.u` (node 77870), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4064 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux0.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `16808 <= t0` and `τF + 3545 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4368 / 4477 / 4590 / 4700. -/
 theorem capture_c73 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c73, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c73.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c73.KA1 → x I_c73.nU t = false)
@@ -25321,7 +25393,6 @@ theorem capture_c73 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c73.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c73.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c73.n → ∀ r ∈ I_c73.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c73.bd k) f + I_c73.KA3 + 1 →
       t + I_c73.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c73.val3 r.gate.out)
-    (hUlong : t0 + I_c73.KA1 + I_c73.KA3 + 2 ≤ τU + I_c73.UX3)
     (hz1 : ∀ q ∈ I_c73.roots1, I_c73.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c73.roots2, I_c73.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c73.KA2 + 1 →
       t + I_c73.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -25332,7 +25403,7 @@ theorem capture_c73 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c73.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c73.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c73.aAG ≤ s → s ≤ E → x I_c73.lg.out s = v :=
-  close_safe_m I_c73 hI_c73 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c73 hI_c73 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c73 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c74_0 : List PinChain := [⟨88779, [g92354, g92353, g87329, g87328, g87327, g87332]⟩, ⟨88814, [g92357, g92356, g92355, g92358]⟩, ⟨88764, [g92360, g92359]⟩, ⟨88764, [g92362, g92361]⟩, ⟨88764, [g92364, g92363]⟩, ⟨88764, [g92366, g92365]⟩]
 def pc_c74_1 : List PinChain := [⟨88779, [g87370, g87369, g87329, g87328, g87327, g87332]⟩, ⟨88764, [g87372, g87371]⟩, ⟨88824, [g87375, g87374, g87373, g87376]⟩, ⟨88764, [g87378, g87377]⟩, ⟨88764, [g87380, g87379]⟩, ⟨88764, [g87382, g87381]⟩]
@@ -25539,7 +25610,9 @@ def I_c74 : CRInst where
 
 theorem hI_c74 : instOK I_c74 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n13.lat.pair[0].u$LUT5` of stage `ulink_n13.ctl.u.u` (node 69461) from `ulink_n_index.ctl.u.u` (node 88779), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4939 + 1`, then C rises at `τC`, U falls at `τU` at least 4940 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; ['ulink_n_index.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `16510 <= t0` and `τF + 4297 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4766 / 4880 / 5008 / 5126. -/
+theorem hA_c74 : autoU I_c74 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n13.lat.pair[0].u$LUT5` of stage `ulink_n13.ctl.u.u` (node 69461) from `ulink_n_index.ctl.u.u` (node 88779), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4939 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; ['ulink_n_index.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `16510 <= t0` and `τF + 4297 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4766 / 4880 / 5008 / 5126. -/
 theorem capture_c74 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c74, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c74.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c74.KA1 → x I_c74.nU t = false)
@@ -25552,7 +25625,6 @@ theorem capture_c74 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c74.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c74.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c74.n → ∀ r ∈ I_c74.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c74.bd k) f + I_c74.KA3 + 1 →
       t + I_c74.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c74.val3 r.gate.out)
-    (hUlong : t0 + I_c74.KA1 + I_c74.KA3 + 2 ≤ τU + I_c74.UX3)
     (hz2 : ∀ q ∈ I_c74.roots2, I_c74.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c74.KA2 + 1 →
       t + I_c74.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c74.roots3, I_c74.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c74.KA3 + 1 →
@@ -25562,7 +25634,7 @@ theorem capture_c74 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c74.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c74.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c74.aAG ≤ s → s ≤ E → x I_c74.lg.out s = v :=
-  close_safe I_c74 hI_c74 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c74 hI_c74 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c74 hz2 hh3 hz3 hstab hE
 
 def pc_c75_0 : List PinChain := [⟨84384, [g87508, g87507, g82848, g82853]⟩, ⟨10384, [g87512, g87511, g87510, g87509, g87472, g76759, g42833, g42832, g42831, g42777, g42776, g32277, g10227, g9863, g9868]⟩, ⟨53908, [g87517, g87516, g87515, g87514, g87513, g52684, g52689]⟩, ⟨88972, [g87521, g87520, g87519, g87518, g87522]⟩, ⟨78005, [g87524, g87523, g76543, g76549]⟩, ⟨88925, [g87526, g87525, g87475]⟩]
 def pc_c75_1 : List PinChain := [⟨88948, [g92402, g92401]⟩, ⟨84343, [g92405, g92404, g92403, g92406]⟩, ⟨84384, [g92408, g92407, g82848, g82853]⟩, ⟨88948, [g92410, g92409]⟩, ⟨88948, [g92412, g92411]⟩, ⟨88948, [g92414, g92413]⟩]
@@ -25731,7 +25803,9 @@ def I_c75 : CRInst where
 
 theorem hI_c75 : instOKm I_c75 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n12.lat.pair[0].u$LUT5` of stage `ulink_n12.ctl.u.u` (node 54257) from `ulink_n3.ctl.u.u` (node 53908), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3848 + 1`, then C rises at `τC`, U falls at `τU` at least 3849 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux0.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `19500 <= t0` and `τF + 3348 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4402 / 4508 / 4620 / 4730. -/
+theorem hA_c75 : autoU I_c75 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n12.lat.pair[0].u$LUT5` of stage `ulink_n12.ctl.u.u` (node 54257) from `ulink_n3.ctl.u.u` (node 53908), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3848 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux0.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `19500 <= t0` and `τF + 3348 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4402 / 4508 / 4620 / 4730. -/
 theorem capture_c75 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c75, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c75.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c75.KA1 → x I_c75.nU t = false)
@@ -25744,7 +25818,6 @@ theorem capture_c75 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c75.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c75.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c75.n → ∀ r ∈ I_c75.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c75.bd k) f + I_c75.KA3 + 1 →
       t + I_c75.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c75.val3 r.gate.out)
-    (hUlong : t0 + I_c75.KA1 + I_c75.KA3 + 2 ≤ τU + I_c75.UX3)
     (hz1 : ∀ q ∈ I_c75.roots1, I_c75.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c75.roots2, I_c75.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c75.KA2 + 1 →
       t + I_c75.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -25755,7 +25828,7 @@ theorem capture_c75 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c75.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c75.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c75.aAG ≤ s → s ≤ E → x I_c75.lg.out s = v :=
-  close_safe_m I_c75 hI_c75 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c75 hI_c75 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c75 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c76_0 : List PinChain := [⟨78005, [g87531, g87530, g87529, g76544, g76543, g76549]⟩, ⟨10384, [g87533, g87532, g87510, g87509, g87472, g76759, g42833, g42832, g42831, g42777, g42776, g32277, g10227, g9863, g9868]⟩, ⟨77870, [g87537, g87536, g87535, g87534, g82777, g82780]⟩, ⟨88972, [g87539, g87538, g87519, g87518, g87522]⟩, ⟨84343, [g87541, g87540, g82805, g82810]⟩, ⟨88925, [g87543, g87542, g87475]⟩]
 def pc_c76_1 : List PinChain := [⟨88948, [g92402, g92401]⟩, ⟨84343, [g92405, g92404, g92403, g92406]⟩, ⟨84384, [g92408, g92407, g82848, g82853]⟩, ⟨88948, [g92410, g92409]⟩, ⟨88948, [g92412, g92411]⟩, ⟨88948, [g92414, g92413]⟩]
@@ -25928,7 +26001,9 @@ def I_c76 : CRInst where
 
 theorem hI_c76 : instOKm I_c76 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n12.lat.pair[0].u$LUT5` of stage `ulink_n12.ctl.u.u` (node 54257) from `ulink_n_trueResult_35.ctl.u.u` (node 77870), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4107 + 1`, then C rises at `τC`, U falls at `τU` at least 4108 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux0.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `16808 <= t0` and `τF + 3579 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4682 / 4800 / 4917 / 5036. -/
+theorem hA_c76 : autoU I_c76 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n12.lat.pair[0].u$LUT5` of stage `ulink_n12.ctl.u.u` (node 54257) from `ulink_n_trueResult_35.ctl.u.u` (node 77870), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4107 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux0.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `16808 <= t0` and `τF + 3579 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4682 / 4800 / 4917 / 5036. -/
 theorem capture_c76 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c76, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c76.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c76.KA1 → x I_c76.nU t = false)
@@ -25941,7 +26016,6 @@ theorem capture_c76 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c76.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c76.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c76.n → ∀ r ∈ I_c76.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c76.bd k) f + I_c76.KA3 + 1 →
       t + I_c76.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c76.val3 r.gate.out)
-    (hUlong : t0 + I_c76.KA1 + I_c76.KA3 + 2 ≤ τU + I_c76.UX3)
     (hz1 : ∀ q ∈ I_c76.roots1, I_c76.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c76.roots2, I_c76.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c76.KA2 + 1 →
       t + I_c76.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -25952,7 +26026,7 @@ theorem capture_c76 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c76.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c76.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c76.aAG ≤ s → s ≤ E → x I_c76.lg.out s = v :=
-  close_safe_m I_c76 hI_c76 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c76 hI_c76 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c76 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c77_0 : List PinChain := [⟨88779, [g92354, g92353, g87329, g87328, g87327, g87332]⟩, ⟨88814, [g92357, g92356, g92355, g92358]⟩, ⟨88764, [g92360, g92359]⟩, ⟨88764, [g92362, g92361]⟩, ⟨88764, [g92364, g92363]⟩, ⟨88764, [g92366, g92365]⟩]
 def pc_c77_1 : List PinChain := [⟨88779, [g87370, g87369, g87329, g87328, g87327, g87332]⟩, ⟨88764, [g87372, g87371]⟩, ⟨88824, [g87375, g87374, g87373, g87376]⟩, ⟨88764, [g87378, g87377]⟩, ⟨88764, [g87380, g87379]⟩, ⟨88764, [g87382, g87381]⟩]
@@ -26159,7 +26233,9 @@ def I_c77 : CRInst where
 
 theorem hI_c77 : instOK I_c77 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n12.lat.pair[0].u$LUT5` of stage `ulink_n12.ctl.u.u` (node 54257) from `ulink_n_index.ctl.u.u` (node 88779), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4982 + 1`, then C rises at `τC`, U falls at `τU` at least 4983 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; ['ulink_n_index.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `16374 <= t0` and `τF + 4331 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5080 / 5203 / 5335 / 5462. -/
+theorem hA_c77 : autoU I_c77 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n12.lat.pair[0].u$LUT5` of stage `ulink_n12.ctl.u.u` (node 54257) from `ulink_n_index.ctl.u.u` (node 88779), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4982 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; ['ulink_n_index.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `16374 <= t0` and `τF + 4331 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5080 / 5203 / 5335 / 5462. -/
 theorem capture_c77 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c77, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c77.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c77.KA1 → x I_c77.nU t = false)
@@ -26172,7 +26248,6 @@ theorem capture_c77 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c77.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c77.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c77.n → ∀ r ∈ I_c77.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c77.bd k) f + I_c77.KA3 + 1 →
       t + I_c77.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c77.val3 r.gate.out)
-    (hUlong : t0 + I_c77.KA1 + I_c77.KA3 + 2 ≤ τU + I_c77.UX3)
     (hz2 : ∀ q ∈ I_c77.roots2, I_c77.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c77.KA2 + 1 →
       t + I_c77.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c77.roots3, I_c77.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c77.KA3 + 1 →
@@ -26182,7 +26257,7 @@ theorem capture_c77 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c77.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c77.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c77.aAG ≤ s → s ≤ E → x I_c77.lg.out s = v :=
-  close_safe I_c77 hI_c77 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c77 hI_c77 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c77 hz2 hh3 hz3 hstab hE
 
 def pc_c78_0 : List PinChain := [⟨78677, [g77306, g77305, g77276, g77209, g77213]⟩, ⟨78721, [g77308, g77307]⟩, ⟨78721, [g77310, g77309]⟩, ⟨78721, [g77312, g77311]⟩, ⟨78721, [g77314, g77313]⟩, ⟨78721, [g77316, g77315]⟩]
 def pc_c78_1 : List PinChain := [⟨78721, [g83292, g83291]⟩, ⟨78780, [g83295, g83294, g83293, g83296]⟩, ⟨78677, [g83298, g83297, g77276, g77209, g77213]⟩, ⟨78721, [g83300, g83299]⟩, ⟨78721, [g83302, g83301]⟩, ⟨78721, [g83304, g83303]⟩]
@@ -26324,7 +26399,9 @@ def I_c78 : CRInst where
 
 theorem hI_c78 : instOK I_c78 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n21__1.lat.odd.u` of stage `ulink_n21__1.ctl.u.u` (node 54064) from `ucontrol_merge1_olink.ctl.u.u` (node 78677), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2975 + 1`, then C rises at `τC`, U falls at `τU` at least 2976 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `18470 <= t0` and `τF + 2594 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4028 / 4128 / 4228 / 4330. -/
+theorem hA_c78 : autoU I_c78 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n21__1.lat.odd.u` of stage `ulink_n21__1.ctl.u.u` (node 54064) from `ucontrol_merge1_olink.ctl.u.u` (node 78677), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2975 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `18470 <= t0` and `τF + 2594 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4028 / 4128 / 4228 / 4330. -/
 theorem capture_c78 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c78, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c78.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c78.KA1 → x I_c78.nU t = false)
@@ -26337,7 +26414,6 @@ theorem capture_c78 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c78.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c78.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c78.n → ∀ r ∈ I_c78.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c78.bd k) f + I_c78.KA3 + 1 →
       t + I_c78.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c78.val3 r.gate.out)
-    (hUlong : t0 + I_c78.KA1 + I_c78.KA3 + 2 ≤ τU + I_c78.UX3)
     (hz2 : ∀ q ∈ I_c78.roots2, I_c78.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c78.KA2 + 1 →
       t + I_c78.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c78.roots3, I_c78.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c78.KA3 + 1 →
@@ -26347,7 +26423,7 @@ theorem capture_c78 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c78.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c78.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c78.aAG ≤ s → s ≤ E → x I_c78.lg.out s = v :=
-  close_safe I_c78 hI_c78 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c78 hI_c78 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c78 hz2 hh3 hz3 hstab hE
 
 def pc_c79_0 : List PinChain := [⟨60742, [g68684, g68683, g68682, g68681, g59418, g59421]⟩, ⟨70089, [g68686, g68685]⟩, ⟨70102, [g68689, g68688, g68687, g68690]⟩, ⟨70089, [g68692, g68691]⟩, ⟨70089, [g68694, g68693]⟩, ⟨70089, [g68696, g68695]⟩]
 def pc_c79_1 : List PinChain := [⟨10384, [g68630, g68629, g48585, g48584, g48583, g48582, g10227, g9863, g9868]⟩, ⟨69916, [g68634, g68633, g68632, g68631, g68506, g68510]⟩, ⟨70052, [g68640, g68639, g68638, g68637, g68636, g68635, g68641]⟩, ⟨70053, [g68644, g68643, g68642]⟩, ⟨70063, [g68650, g68649, g68648, g68647, g68646, g68651]⟩, ⟨70053, [g68654, g68653, g68652]⟩]
@@ -26448,7 +26524,9 @@ def I_c79 : CRInst where
 
 theorem hI_c79 : instOK I_c79 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n31.many.stage[1].u.lat.pair[0].u$LUT5` of stage `ulink_n31.many.stage[1].u.ctl.u.u` (node 69916) from `ulink_n31.many.stage[0].u.ctl.u.u` (node 60742), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1370 + 1`, then C rises at `τC`, U falls at `τU` at least 1371 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13198 <= t0` and `τF + 1192 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1450 / 1482 / 1521 / 1556. -/
+theorem hA_c79 : autoU I_c79 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n31.many.stage[1].u.lat.pair[0].u$LUT5` of stage `ulink_n31.many.stage[1].u.ctl.u.u` (node 69916) from `ulink_n31.many.stage[0].u.ctl.u.u` (node 60742), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1370 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13198 <= t0` and `τF + 1192 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1450 / 1482 / 1521 / 1556. -/
 theorem capture_c79 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c79, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c79.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c79.KA1 → x I_c79.nU t = false)
@@ -26461,7 +26539,6 @@ theorem capture_c79 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c79.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c79.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c79.n → ∀ r ∈ I_c79.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c79.bd k) f + I_c79.KA3 + 1 →
       t + I_c79.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c79.val3 r.gate.out)
-    (hUlong : t0 + I_c79.KA1 + I_c79.KA3 + 2 ≤ τU + I_c79.UX3)
     (hz2 : ∀ q ∈ I_c79.roots2, I_c79.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c79.KA2 + 1 →
       t + I_c79.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c79.roots3, I_c79.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c79.KA3 + 1 →
@@ -26471,7 +26548,7 @@ theorem capture_c79 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c79.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c79.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c79.aAG ≤ s → s ≤ E → x I_c79.lg.out s = v :=
-  close_safe I_c79 hI_c79 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c79 hI_c79 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c79 hz2 hh3 hz3 hstab hE
 
 def pc_c80_0 : List PinChain := [⟨78899, [g83373, g83372]⟩, ⟨78899, [g83375, g83374]⟩, ⟨69877, [g83377, g83376, g68467, g68472]⟩, ⟨78899, [g83379, g83378]⟩, ⟨84883, [g83382, g83381, g83380, g83383]⟩, ⟨78899, [g83385, g83384]⟩]
 def pc_c80_1 : List PinChain := [⟨78899, [g83389, g83388]⟩, ⟨69877, [g83392, g83391, g83390, g83393]⟩, ⟨78899, [g83395, g83394]⟩, ⟨78899, [g83397, g83396]⟩, ⟨84899, [g83400, g83399, g83398, g83401]⟩, ⟨78899, [g83403, g83402]⟩]
@@ -26671,7 +26748,9 @@ def I_c80 : CRInst where
 
 theorem hI_c80 : instOK I_c80 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n17.lat.pair[2].u$LUT5` of stage `ulink_n17.ctl.u.u` (node 70476) from `ulink_n21__3.ctl.u.u` (node 69877), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4572 + 1`, then C rises at `τC`, U falls at `τU` at least 4548 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; ['ulink_n21__3.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `16312 <= t0` and `τF + 3955 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4889 / 5013 / 5138 / 5265. -/
+theorem hA_c80 : autoU I_c80 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n17.lat.pair[2].u$LUT5` of stage `ulink_n17.ctl.u.u` (node 70476) from `ulink_n21__3.ctl.u.u` (node 69877), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4572 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; ['ulink_n21__3.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `16312 <= t0` and `τF + 3955 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4889 / 5013 / 5138 / 5265. -/
 theorem capture_c80 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c80, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c80.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c80.KA1 → x I_c80.nU t = false)
@@ -26684,7 +26763,6 @@ theorem capture_c80 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c80.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c80.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c80.n → ∀ r ∈ I_c80.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c80.bd k) f + I_c80.KA3 + 1 →
       t + I_c80.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c80.val3 r.gate.out)
-    (hUlong : t0 + I_c80.KA1 + I_c80.KA3 + 2 ≤ τU + I_c80.UX3)
     (hz2 : ∀ q ∈ I_c80.roots2, I_c80.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c80.KA2 + 1 →
       t + I_c80.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c80.roots3, I_c80.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c80.KA3 + 1 →
@@ -26694,7 +26772,7 @@ theorem capture_c80 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c80.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c80.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c80.aAG ≤ s → s ≤ E → x I_c80.lg.out s = v :=
-  close_safe I_c80 hI_c80 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c80 hI_c80 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c80 hz2 hh3 hz3 hstab hE
 
 def pc_c81_0 : List PinChain := [⟨10384, [g77446, g77445, g77403, g77402, g77401, g77400, g53898, g53562, g32278, g32277, g10227, g9863, g9868]⟩, ⟨78916, [g77449, g77448, g77447, g77450]⟩, ⟨78922, [g77454, g77453, g77452, g77451, g77455]⟩, ⟨78927, [g77458, g77457, g77456, g77459]⟩, ⟨78896, [g77461, g77460, g77427, g77430]⟩, ⟨78871, [g77463, g77462, g77406]⟩]
 def pc_c81_1 : List PinChain := [⟨78951, [g83439, g83438, g83423, g77476, g77482]⟩, ⟨78977, [g83441, g83440]⟩, ⟨78977, [g83443, g83442]⟩, ⟨78977, [g83445, g83444]⟩, ⟨78927, [g83447, g83446, g77493, g77456, g77459]⟩, ⟨78977, [g83449, g83448]⟩]
@@ -26873,7 +26951,9 @@ def I_c81 : CRInst where
 
 theorem hI_c81 : instOKm I_c81 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n17.lat.pair[2].u$LUT5` of stage `ulink_n17.ctl.u.u` (node 70476) from `ulink_n10.ctl.u.u` (node 78922), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3661 + 1`, then C rises at `τC`, U falls at `τU` at least 3662 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux1.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `15722 <= t0` and `τF + 3184 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4696 / 4815 / 4933 / 5057. -/
+theorem hA_c81 : autoU I_c81 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n17.lat.pair[2].u$LUT5` of stage `ulink_n17.ctl.u.u` (node 70476) from `ulink_n10.ctl.u.u` (node 78922), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3661 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux1.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `15722 <= t0` and `τF + 3184 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4696 / 4815 / 4933 / 5057. -/
 theorem capture_c81 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c81, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c81.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c81.KA1 → x I_c81.nU t = false)
@@ -26886,7 +26966,6 @@ theorem capture_c81 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c81.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c81.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c81.n → ∀ r ∈ I_c81.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c81.bd k) f + I_c81.KA3 + 1 →
       t + I_c81.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c81.val3 r.gate.out)
-    (hUlong : t0 + I_c81.KA1 + I_c81.KA3 + 2 ≤ τU + I_c81.UX3)
     (hz1 : ∀ q ∈ I_c81.roots1, I_c81.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c81.roots2, I_c81.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c81.KA2 + 1 →
       t + I_c81.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -26897,7 +26976,7 @@ theorem capture_c81 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c81.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c81.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c81.aAG ≤ s → s ≤ E → x I_c81.lg.out s = v :=
-  close_safe_m I_c81 hI_c81 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c81 hI_c81 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c81 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c82_0 : List PinChain := [⟨10384, [g77467, g77466, g77403, g77402, g77401, g77400, g53898, g53562, g32278, g32277, g10227, g9863, g9868]⟩, ⟨78916, [g77469, g77468, g77447, g77450]⟩, ⟨78943, [g77474, g77473, g77472, g77471, g77470, g77475]⟩, ⟨78951, [g77481, g77480, g77479, g77478, g77477, g77476, g77482]⟩, ⟨78896, [g77484, g77483, g77427, g77430]⟩, ⟨78871, [g77486, g77485, g77406]⟩]
 def pc_c82_1 : List PinChain := [⟨78951, [g83439, g83438, g83423, g77476, g77482]⟩, ⟨78977, [g83441, g83440]⟩, ⟨78977, [g83443, g83442]⟩, ⟨78977, [g83445, g83444]⟩, ⟨78927, [g83447, g83446, g77493, g77456, g77459]⟩, ⟨78977, [g83449, g83448]⟩]
@@ -27076,7 +27155,9 @@ def I_c82 : CRInst where
 
 theorem hI_c82 : instOKm I_c82 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n17.lat.pair[2].u$LUT5` of stage `ulink_n17.ctl.u.u` (node 70476) from `ulink_n_trueResult_23.ctl.u.u` (node 78943), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4103 + 1`, then C rises at `τC`, U falls at `τU` at least 4104 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux1.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `15722 <= t0` and `τF + 3575 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4900 / 5023 / 5146 / 5275. -/
+theorem hA_c82 : autoU I_c82 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n17.lat.pair[2].u$LUT5` of stage `ulink_n17.ctl.u.u` (node 70476) from `ulink_n_trueResult_23.ctl.u.u` (node 78943), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4103 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux1.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `15722 <= t0` and `τF + 3575 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4900 / 5023 / 5146 / 5275. -/
 theorem capture_c82 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c82, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c82.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c82.KA1 → x I_c82.nU t = false)
@@ -27089,7 +27170,6 @@ theorem capture_c82 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c82.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c82.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c82.n → ∀ r ∈ I_c82.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c82.bd k) f + I_c82.KA3 + 1 →
       t + I_c82.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c82.val3 r.gate.out)
-    (hUlong : t0 + I_c82.KA1 + I_c82.KA3 + 2 ≤ τU + I_c82.UX3)
     (hz1 : ∀ q ∈ I_c82.roots1, I_c82.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c82.roots2, I_c82.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c82.KA2 + 1 →
       t + I_c82.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -27100,7 +27180,7 @@ theorem capture_c82 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c82.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c82.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c82.aAG ≤ s → s ≤ E → x I_c82.lg.out s = v :=
-  close_safe_m I_c82 hI_c82 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c82 hI_c82 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c82 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c84_0 : List PinChain := [⟨56010, [g60310, g60309]⟩, ⟨55771, [g60313, g60312, g60311, g54515, g54520]⟩, ⟨61627, [g60317, g60316, g60315, g60314, g60318]⟩, ⟨56010, [g60320, g60319]⟩, ⟨56010, [g60322, g60321]⟩, ⟨56010, [g60324, g60323]⟩]
 def pc_c84_1 : List PinChain := [⟨61634, [g69515, g69514, g69513, g69512, g69516]⟩, ⟨10384, [g69520, g69519, g69518, g69517, g69483, g69482, g33566, g33565, g10227, g9863, g9868]⟩, ⟨70945, [g69523, g69522, g69521]⟩, ⟨56044, [g69528, g69527, g69526, g69525, g69529]⟩, ⟨55822, [g69531, g69530, g54564, g54570]⟩, ⟨70945, [g69534, g69533, g69532]⟩]
@@ -27210,7 +27290,9 @@ def I_c84 : CRInst where
 
 theorem hI_c84 : instOK I_c84 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_17.many.stage[1].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_17.many.stage[1].u.ctl.u.u` (node 55822) from `ulink_n_trueResult_17.many.stage[0].u.ctl.u.u` (node 55771), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1155 + 1`, then C rises at `τC`, U falls at `τU` at least 1156 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `11974 <= t0` and `τF + 1005 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1078 / 1107 / 1131 / 1160. -/
+theorem hA_c84 : autoU I_c84 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_17.many.stage[1].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_17.many.stage[1].u.ctl.u.u` (node 55822) from `ulink_n_trueResult_17.many.stage[0].u.ctl.u.u` (node 55771), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1155 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `11974 <= t0` and `τF + 1005 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1078 / 1107 / 1131 / 1160. -/
 theorem capture_c84 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c84, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c84.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c84.KA1 → x I_c84.nU t = false)
@@ -27223,7 +27305,6 @@ theorem capture_c84 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c84.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c84.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c84.n → ∀ r ∈ I_c84.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c84.bd k) f + I_c84.KA3 + 1 →
       t + I_c84.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c84.val3 r.gate.out)
-    (hUlong : t0 + I_c84.KA1 + I_c84.KA3 + 2 ≤ τU + I_c84.UX3)
     (hz2 : ∀ q ∈ I_c84.roots2, I_c84.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c84.KA2 + 1 →
       t + I_c84.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c84.roots3, I_c84.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c84.KA3 + 1 →
@@ -27233,7 +27314,7 @@ theorem capture_c84 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c84.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c84.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c84.aAG ≤ s → s ≤ E → x I_c84.lg.out s = v :=
-  close_safe I_c84 hI_c84 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c84 hI_c84 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c84 hz2 hh3 hz3 hstab hE
 
 def pc_c85_0 : List PinChain := [⟨78899, [g83373, g83372]⟩, ⟨78899, [g83375, g83374]⟩, ⟨69877, [g83377, g83376, g68467, g68472]⟩, ⟨78899, [g83379, g83378]⟩, ⟨84883, [g83382, g83381, g83380, g83383]⟩, ⟨78899, [g83385, g83384]⟩]
 def pc_c85_1 : List PinChain := [⟨78899, [g83389, g83388]⟩, ⟨69877, [g83392, g83391, g83390, g83393]⟩, ⟨78899, [g83395, g83394]⟩, ⟨78899, [g83397, g83396]⟩, ⟨84899, [g83400, g83399, g83398, g83401]⟩, ⟨78899, [g83403, g83402]⟩]
@@ -27431,7 +27512,9 @@ def I_c85 : CRInst where
 
 theorem hI_c85 : instOK I_c85 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n34.lat.pair[0].u$LUT5` of stage `ulink_n34.ctl.u.u` (node 70799) from `ulink_n21__3.ctl.u.u` (node 69877), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4573 + 1`, then C rises at `τC`, U falls at `τU` at least 4549 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; ['ulink_n21__3.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `16312 <= t0` and `τF + 3957 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4892 / 5019 / 5143 / 5268. -/
+theorem hA_c85 : autoU I_c85 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n34.lat.pair[0].u$LUT5` of stage `ulink_n34.ctl.u.u` (node 70799) from `ulink_n21__3.ctl.u.u` (node 69877), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4573 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; ['ulink_n21__3.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `16312 <= t0` and `τF + 3957 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4892 / 5019 / 5143 / 5268. -/
 theorem capture_c85 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c85, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c85.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c85.KA1 → x I_c85.nU t = false)
@@ -27444,7 +27527,6 @@ theorem capture_c85 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c85.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c85.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c85.n → ∀ r ∈ I_c85.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c85.bd k) f + I_c85.KA3 + 1 →
       t + I_c85.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c85.val3 r.gate.out)
-    (hUlong : t0 + I_c85.KA1 + I_c85.KA3 + 2 ≤ τU + I_c85.UX3)
     (hz2 : ∀ q ∈ I_c85.roots2, I_c85.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c85.KA2 + 1 →
       t + I_c85.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c85.roots3, I_c85.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c85.KA3 + 1 →
@@ -27454,7 +27536,7 @@ theorem capture_c85 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c85.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c85.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c85.aAG ≤ s → s ≤ E → x I_c85.lg.out s = v :=
-  close_safe I_c85 hI_c85 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c85 hI_c85 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c85 hz2 hh3 hz3 hstab hE
 
 def pc_c86_0 : List PinChain := [⟨10384, [g77446, g77445, g77403, g77402, g77401, g77400, g53898, g53562, g32278, g32277, g10227, g9863, g9868]⟩, ⟨78916, [g77449, g77448, g77447, g77450]⟩, ⟨78922, [g77454, g77453, g77452, g77451, g77455]⟩, ⟨78927, [g77458, g77457, g77456, g77459]⟩, ⟨78896, [g77461, g77460, g77427, g77430]⟩, ⟨78871, [g77463, g77462, g77406]⟩]
 def pc_c86_1 : List PinChain := [⟨78951, [g83439, g83438, g83423, g77476, g77482]⟩, ⟨78977, [g83441, g83440]⟩, ⟨78977, [g83443, g83442]⟩, ⟨78977, [g83445, g83444]⟩, ⟨78927, [g83447, g83446, g77493, g77456, g77459]⟩, ⟨78977, [g83449, g83448]⟩]
@@ -27631,7 +27713,9 @@ def I_c86 : CRInst where
 
 theorem hI_c86 : instOKm I_c86 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n34.lat.pair[0].u$LUT5` of stage `ulink_n34.ctl.u.u` (node 70799) from `ulink_n10.ctl.u.u` (node 78922), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3662 + 1`, then C rises at `τC`, U falls at `τU` at least 3663 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux1.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13912 <= t0` and `τF + 3186 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4699 / 4821 / 4938 / 5060. -/
+theorem hA_c86 : autoU I_c86 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n34.lat.pair[0].u$LUT5` of stage `ulink_n34.ctl.u.u` (node 70799) from `ulink_n10.ctl.u.u` (node 78922), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3662 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux1.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13912 <= t0` and `τF + 3186 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4699 / 4821 / 4938 / 5060. -/
 theorem capture_c86 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c86, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c86.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c86.KA1 → x I_c86.nU t = false)
@@ -27644,7 +27728,6 @@ theorem capture_c86 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c86.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c86.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c86.n → ∀ r ∈ I_c86.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c86.bd k) f + I_c86.KA3 + 1 →
       t + I_c86.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c86.val3 r.gate.out)
-    (hUlong : t0 + I_c86.KA1 + I_c86.KA3 + 2 ≤ τU + I_c86.UX3)
     (hz1 : ∀ q ∈ I_c86.roots1, I_c86.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c86.roots2, I_c86.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c86.KA2 + 1 →
       t + I_c86.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -27655,7 +27738,7 @@ theorem capture_c86 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c86.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c86.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c86.aAG ≤ s → s ≤ E → x I_c86.lg.out s = v :=
-  close_safe_m I_c86 hI_c86 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c86 hI_c86 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c86 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c87_0 : List PinChain := [⟨10384, [g77467, g77466, g77403, g77402, g77401, g77400, g53898, g53562, g32278, g32277, g10227, g9863, g9868]⟩, ⟨78916, [g77469, g77468, g77447, g77450]⟩, ⟨78943, [g77474, g77473, g77472, g77471, g77470, g77475]⟩, ⟨78951, [g77481, g77480, g77479, g77478, g77477, g77476, g77482]⟩, ⟨78896, [g77484, g77483, g77427, g77430]⟩, ⟨78871, [g77486, g77485, g77406]⟩]
 def pc_c87_1 : List PinChain := [⟨78951, [g83439, g83438, g83423, g77476, g77482]⟩, ⟨78977, [g83441, g83440]⟩, ⟨78977, [g83443, g83442]⟩, ⟨78977, [g83445, g83444]⟩, ⟨78927, [g83447, g83446, g77493, g77456, g77459]⟩, ⟨78977, [g83449, g83448]⟩]
@@ -27832,7 +27915,9 @@ def I_c87 : CRInst where
 
 theorem hI_c87 : instOKm I_c87 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n34.lat.pair[0].u$LUT5` of stage `ulink_n34.ctl.u.u` (node 70799) from `ulink_n_trueResult_23.ctl.u.u` (node 78943), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4104 + 1`, then C rises at `τC`, U falls at `τU` at least 4105 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux1.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `14822 <= t0` and `τF + 3577 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4903 / 5029 / 5151 / 5278. -/
+theorem hA_c87 : autoU I_c87 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n34.lat.pair[0].u$LUT5` of stage `ulink_n34.ctl.u.u` (node 70799) from `ulink_n_trueResult_23.ctl.u.u` (node 78943), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4104 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux1.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `14822 <= t0` and `τF + 3577 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4903 / 5029 / 5151 / 5278. -/
 theorem capture_c87 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c87, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c87.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c87.KA1 → x I_c87.nU t = false)
@@ -27845,7 +27930,6 @@ theorem capture_c87 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c87.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c87.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c87.n → ∀ r ∈ I_c87.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c87.bd k) f + I_c87.KA3 + 1 →
       t + I_c87.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c87.val3 r.gate.out)
-    (hUlong : t0 + I_c87.KA1 + I_c87.KA3 + 2 ≤ τU + I_c87.UX3)
     (hz1 : ∀ q ∈ I_c87.roots1, I_c87.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c87.roots2, I_c87.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c87.KA2 + 1 →
       t + I_c87.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -27856,7 +27940,7 @@ theorem capture_c87 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c87.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c87.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c87.aAG ≤ s → s ≤ E → x I_c87.lg.out s = v :=
-  close_safe_m I_c87 hI_c87 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c87 hI_c87 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c87 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c88_0 : List PinChain := [⟨84195, [g82698, g82697, g82696, g82699]⟩, ⟨77664, [g82701, g82700]⟩, ⟨77657, [g82703, g82702, g76210, g76209, g76208, g76207, g76206, g76205, g76213]⟩, ⟨77664, [g82705, g82704]⟩, ⟨77664, [g82707, g82706]⟩, ⟨77664, [g82709, g82708]⟩]
 def pc_c88_1 : List PinChain := [⟨77723, [g76278, g76277]⟩, ⟨77657, [g76282, g76281, g76280, g76207, g76206, g76205, g76213]⟩, ⟨77723, [g76284, g76283]⟩, ⟨77723, [g76286, g76285]⟩, ⟨77738, [g76290, g76289, g76288, g76287, g76291]⟩, ⟨77723, [g76293, g76292]⟩]
@@ -28095,7 +28179,9 @@ def I_c88 : CRInst where
 
 theorem hI_c88 : instOK I_c88 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n112_folink.lat.odd.u` of stage `ulink_n112_folink.ctl.u.u` (node 77780) from `ulink_n104.ctl.u.u` (node 77657), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4882 + 1`, then C rises at `τC`, U falls at `τU` at least 4883 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `17064 <= t0` and `τF + 1430 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1973 / 2018 / 2068 / 2117. -/
+theorem hA_c88 : autoU I_c88 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n112_folink.lat.odd.u` of stage `ulink_n112_folink.ctl.u.u` (node 77780) from `ulink_n104.ctl.u.u` (node 77657), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4882 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `17064 <= t0` and `τF + 1430 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1973 / 2018 / 2068 / 2117. -/
 theorem capture_c88 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c88, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c88.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c88.KA1 → x I_c88.nU t = false)
@@ -28108,7 +28194,6 @@ theorem capture_c88 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c88.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c88.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c88.n → ∀ r ∈ I_c88.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c88.bd k) f + I_c88.KA3 + 1 →
       t + I_c88.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c88.val3 r.gate.out)
-    (hUlong : t0 + I_c88.KA1 + I_c88.KA3 + 2 ≤ τU + I_c88.UX3)
     (hz2 : ∀ q ∈ I_c88.roots2, I_c88.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c88.KA2 + 1 →
       t + I_c88.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c88.roots3, I_c88.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c88.KA3 + 1 →
@@ -28118,7 +28203,7 @@ theorem capture_c88 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c88.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c88.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c88.aAG ≤ s → s ≤ E → x I_c88.lg.out s = v :=
-  close_safe I_c88 hI_c88 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c88 hI_c88 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c88 hz2 hh3 hz3 hstab hE
 
 def pc_c89_0 : List PinChain := [⟨84295, [g87455, g87454, g87437, g87436, g82758, g82762]⟩, ⟨88865, [g87457, g87456]⟩, ⟨88865, [g87459, g87458]⟩, ⟨88865, [g87461, g87460]⟩, ⟨88865, [g87463, g87462]⟩, ⟨88865, [g87465, g87464]⟩]
 def pc_c89_1 : List PinChain := [⟨88865, [g92386, g92385]⟩, ⟨88916, [g92389, g92388, g92387, g92390]⟩, ⟨84295, [g92392, g92391, g87437, g87436, g82758, g82762]⟩, ⟨88865, [g92394, g92393]⟩, ⟨88865, [g92396, g92395]⟩, ⟨88865, [g92398, g92397]⟩]
@@ -28297,7 +28382,9 @@ def I_c89 : CRInst where
 
 theorem hI_c89 : instOK I_c89 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_35.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_35.ctl.u.u` (node 77870) from `ulink_n109__0_folink.ctl.u.u` (node 84295), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4008 + 1`, then C rises at `τC`, U falls at `τU` at least 4009 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br16.u$LUT5'] at 0 in walk 2; ['ulink_n112_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `17142 <= t0` and `τF + 3486 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3940 / 4044 / 4140 / 4239. -/
+theorem hA_c89 : autoU I_c89 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_35.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_35.ctl.u.u` (node 77870) from `ulink_n109__0_folink.ctl.u.u` (node 84295), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4008 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br16.u$LUT5'] at 0 in walk 2; ['ulink_n112_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `17142 <= t0` and `τF + 3486 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3940 / 4044 / 4140 / 4239. -/
 theorem capture_c89 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c89, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c89.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c89.KA1 → x I_c89.nU t = false)
@@ -28310,7 +28397,6 @@ theorem capture_c89 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c89.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c89.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c89.n → ∀ r ∈ I_c89.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c89.bd k) f + I_c89.KA3 + 1 →
       t + I_c89.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c89.val3 r.gate.out)
-    (hUlong : t0 + I_c89.KA1 + I_c89.KA3 + 2 ≤ τU + I_c89.UX3)
     (hz2 : ∀ q ∈ I_c89.roots2, I_c89.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c89.KA2 + 1 →
       t + I_c89.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c89.roots3, I_c89.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c89.KA3 + 1 →
@@ -28320,7 +28406,7 @@ theorem capture_c89 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c89.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c89.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c89.aAG ≤ s → s ≤ E → x I_c89.lg.out s = v :=
-  close_safe I_c89 hI_c89 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c89 hI_c89 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c89 hz2 hh3 hz3 hstab hE
 
 def pc_c90_0 : List PinChain := [⟨84384, [g87508, g87507, g82848, g82853]⟩, ⟨10384, [g87512, g87511, g87510, g87509, g87472, g76759, g42833, g42832, g42831, g42777, g42776, g32277, g10227, g9863, g9868]⟩, ⟨53908, [g87517, g87516, g87515, g87514, g87513, g52684, g52689]⟩, ⟨88972, [g87521, g87520, g87519, g87518, g87522]⟩, ⟨78005, [g87524, g87523, g76543, g76549]⟩, ⟨88925, [g87526, g87525, g87475]⟩]
 def pc_c90_1 : List PinChain := [⟨88948, [g92402, g92401]⟩, ⟨84343, [g92405, g92404, g92403, g92406]⟩, ⟨84384, [g92408, g92407, g82848, g82853]⟩, ⟨88948, [g92410, g92409]⟩, ⟨88948, [g92412, g92411]⟩, ⟨88948, [g92414, g92413]⟩]
@@ -28489,7 +28575,9 @@ def I_c90 : CRInst where
 
 theorem hI_c90 : instOKm I_c90 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n11.lat.pair[0].u$LUT5` of stage `ulink_n11.ctl.u.u` (node 77952) from `ulink_n3.ctl.u.u` (node 53908), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3593 + 1`, then C rises at `τC`, U falls at `τU` at least 3594 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux0.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `19500 <= t0` and `τF + 3128 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4043 / 4142 / 4245 / 4344. -/
+theorem hA_c90 : autoU I_c90 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n11.lat.pair[0].u$LUT5` of stage `ulink_n11.ctl.u.u` (node 77952) from `ulink_n3.ctl.u.u` (node 53908), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3593 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux0.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `19500 <= t0` and `τF + 3128 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4043 / 4142 / 4245 / 4344. -/
 theorem capture_c90 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c90, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c90.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c90.KA1 → x I_c90.nU t = false)
@@ -28502,7 +28590,6 @@ theorem capture_c90 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c90.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c90.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c90.n → ∀ r ∈ I_c90.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c90.bd k) f + I_c90.KA3 + 1 →
       t + I_c90.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c90.val3 r.gate.out)
-    (hUlong : t0 + I_c90.KA1 + I_c90.KA3 + 2 ≤ τU + I_c90.UX3)
     (hz1 : ∀ q ∈ I_c90.roots1, I_c90.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c90.roots2, I_c90.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c90.KA2 + 1 →
       t + I_c90.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -28513,7 +28600,7 @@ theorem capture_c90 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c90.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c90.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c90.aAG ≤ s → s ≤ E → x I_c90.lg.out s = v :=
-  close_safe_m I_c90 hI_c90 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c90 hI_c90 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c90 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c91_0 : List PinChain := [⟨78005, [g87531, g87530, g87529, g76544, g76543, g76549]⟩, ⟨10384, [g87533, g87532, g87510, g87509, g87472, g76759, g42833, g42832, g42831, g42777, g42776, g32277, g10227, g9863, g9868]⟩, ⟨77870, [g87537, g87536, g87535, g87534, g82777, g82780]⟩, ⟨88972, [g87539, g87538, g87519, g87518, g87522]⟩, ⟨84343, [g87541, g87540, g82805, g82810]⟩, ⟨88925, [g87543, g87542, g87475]⟩]
 def pc_c91_1 : List PinChain := [⟨88948, [g92402, g92401]⟩, ⟨84343, [g92405, g92404, g92403, g92406]⟩, ⟨84384, [g92408, g92407, g82848, g82853]⟩, ⟨88948, [g92410, g92409]⟩, ⟨88948, [g92412, g92411]⟩, ⟨88948, [g92414, g92413]⟩]
@@ -28686,7 +28773,9 @@ def I_c91 : CRInst where
 
 theorem hI_c91 : instOKm I_c91 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n11.lat.pair[0].u$LUT5` of stage `ulink_n11.ctl.u.u` (node 77952) from `ulink_n_trueResult_35.ctl.u.u` (node 77870), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3852 + 1`, then C rises at `τC`, U falls at `τU` at least 3853 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux0.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `16808 <= t0` and `τF + 3359 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4323 / 4434 / 4542 / 4650. -/
+theorem hA_c91 : autoU I_c91 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n11.lat.pair[0].u$LUT5` of stage `ulink_n11.ctl.u.u` (node 77952) from `ulink_n_trueResult_35.ctl.u.u` (node 77870), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3852 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux0.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `16808 <= t0` and `τF + 3359 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4323 / 4434 / 4542 / 4650. -/
 theorem capture_c91 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c91, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c91.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c91.KA1 → x I_c91.nU t = false)
@@ -28699,7 +28788,6 @@ theorem capture_c91 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c91.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c91.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c91.n → ∀ r ∈ I_c91.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c91.bd k) f + I_c91.KA3 + 1 →
       t + I_c91.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c91.val3 r.gate.out)
-    (hUlong : t0 + I_c91.KA1 + I_c91.KA3 + 2 ≤ τU + I_c91.UX3)
     (hz1 : ∀ q ∈ I_c91.roots1, I_c91.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c91.roots2, I_c91.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c91.KA2 + 1 →
       t + I_c91.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -28710,7 +28798,7 @@ theorem capture_c91 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c91.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c91.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c91.aAG ≤ s → s ≤ E → x I_c91.lg.out s = v :=
-  close_safe_m I_c91 hI_c91 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c91 hI_c91 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c91 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c92_0 : List PinChain := [⟨88779, [g92354, g92353, g87329, g87328, g87327, g87332]⟩, ⟨88814, [g92357, g92356, g92355, g92358]⟩, ⟨88764, [g92360, g92359]⟩, ⟨88764, [g92362, g92361]⟩, ⟨88764, [g92364, g92363]⟩, ⟨88764, [g92366, g92365]⟩]
 def pc_c92_1 : List PinChain := [⟨88779, [g87370, g87369, g87329, g87328, g87327, g87332]⟩, ⟨88764, [g87372, g87371]⟩, ⟨88824, [g87375, g87374, g87373, g87376]⟩, ⟨88764, [g87378, g87377]⟩, ⟨88764, [g87380, g87379]⟩, ⟨88764, [g87382, g87381]⟩]
@@ -28917,7 +29005,9 @@ def I_c92 : CRInst where
 
 theorem hI_c92 : instOK I_c92 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n11.lat.pair[0].u$LUT5` of stage `ulink_n11.ctl.u.u` (node 77952) from `ulink_n_index.ctl.u.u` (node 88779), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4727 + 1`, then C rises at `τC`, U falls at `τU` at least 4728 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; ['ulink_n_index.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `16374 <= t0` and `τF + 4111 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4721 / 4837 / 4960 / 5076. -/
+theorem hA_c92 : autoU I_c92 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n11.lat.pair[0].u$LUT5` of stage `ulink_n11.ctl.u.u` (node 77952) from `ulink_n_index.ctl.u.u` (node 88779), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4727 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; ['ulink_n_index.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `16374 <= t0` and `τF + 4111 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4721 / 4837 / 4960 / 5076. -/
 theorem capture_c92 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c92, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c92.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c92.KA1 → x I_c92.nU t = false)
@@ -28930,7 +29020,6 @@ theorem capture_c92 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c92.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c92.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c92.n → ∀ r ∈ I_c92.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c92.bd k) f + I_c92.KA3 + 1 →
       t + I_c92.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c92.val3 r.gate.out)
-    (hUlong : t0 + I_c92.KA1 + I_c92.KA3 + 2 ≤ τU + I_c92.UX3)
     (hz2 : ∀ q ∈ I_c92.roots2, I_c92.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c92.KA2 + 1 →
       t + I_c92.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c92.roots3, I_c92.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c92.KA3 + 1 →
@@ -28940,7 +29029,7 @@ theorem capture_c92 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c92.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c92.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c92.aAG ≤ s → s ≤ E → x I_c92.lg.out s = v :=
-  close_safe I_c92 hI_c92 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c92 hI_c92 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c92 hz2 hh3 hz3 hstab hE
 
 def pc_c93_0 : List PinChain := [⟨53722, [g67755, g67754, g67753, g52502, g52506]⟩, ⟨69130, [g67757, g67756, g67733, g67736]⟩, ⟨10384, [g67759, g67758, g67738, g67737, g52355, g52354, g52353, g52352, g52351, g52350, g52349, g42837, g42836, g42835, g42834, g42833, g42832, g42831, g42777, g42776, g32277, g10227, g9863, g9868]⟩, ⟨69161, [g67765, g67764, g67763, g67762, g67761, g67760, g67766]⟩, ⟨69114, [g67768, g67767, g67745, g67748]⟩, ⟨69089, [g67770, g67769, g67696]⟩]
 def pc_c93_1 : List PinChain := [⟨69107, [g72756, g72755]⟩, ⟨69161, [g72758, g72757, g67760, g67766]⟩, ⟨69139, [g72760, g72759, g72742, g72745]⟩, ⟨69107, [g72762, g72761]⟩, ⟨69107, [g72764, g72763]⟩, ⟨69107, [g72766, g72765]⟩]
@@ -29181,7 +29270,9 @@ def I_c93 : CRInst where
 
 theorem hI_c93 : instOKm I_c93 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_25.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_25.ctl.u.u` (node 78310) from `ulink_n_trueResult_7.many.stage[2].u.ctl.u.u` (node 53722), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 5336 + 1`, then C rises at `τC`, U falls at `τU` at least 5253 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux6.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ulink_n_trueResult_7.many.stage[0].u.uack.chain.g[3].u', 'ulink_n104.uack.chain.g[3].u'] at 0 in walk 2; ['ulink_n101_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n87_folink.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `19274 <= t0` and `τF + 4572 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5995 / 6145 / 6296 / 6451. -/
+theorem hA_c93 : autoU I_c93 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_25.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_25.ctl.u.u` (node 78310) from `ulink_n_trueResult_7.many.stage[2].u.ctl.u.u` (node 53722), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 5336 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux6.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ulink_n_trueResult_7.many.stage[0].u.uack.chain.g[3].u', 'ulink_n104.uack.chain.g[3].u'] at 0 in walk 2; ['ulink_n101_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n87_folink.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `19274 <= t0` and `τF + 4572 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5995 / 6145 / 6296 / 6451. -/
 theorem capture_c93 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c93, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c93.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c93.KA1 → x I_c93.nU t = false)
@@ -29194,7 +29285,6 @@ theorem capture_c93 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c93.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c93.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c93.n → ∀ r ∈ I_c93.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c93.bd k) f + I_c93.KA3 + 1 →
       t + I_c93.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c93.val3 r.gate.out)
-    (hUlong : t0 + I_c93.KA1 + I_c93.KA3 + 2 ≤ τU + I_c93.UX3)
     (hz1 : ∀ q ∈ I_c93.roots1, I_c93.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c93.roots2, I_c93.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c93.KA2 + 1 →
       t + I_c93.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -29205,7 +29295,7 @@ theorem capture_c93 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c93.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c93.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c93.aAG ≤ s → s ≤ E → x I_c93.lg.out s = v :=
-  close_safe_m I_c93 hI_c93 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c93 hI_c93 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c93 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c94_0 : List PinChain := [⟨53821, [g52607, g52606]⟩, ⟨53821, [g52610, g52609]⟩, ⟨53821, [g52612, g52611]⟩, ⟨53832, [g52615, g52614, g52613, g52616]⟩, ⟨53838, [g52620, g52619, g52618, g52617, g52621]⟩, ⟨53821, [g52623, g52622]⟩]
 def pc_c94_1 : List PinChain := [⟨53841, [g52658, g52657, g52656, g52659]⟩, ⟨53838, [g52662, g52661, g52660, g52618, g52617, g52621]⟩, ⟨53821, [g52664, g52663]⟩, ⟨53821, [g52666, g52665]⟩, ⟨53821, [g52668, g52667]⟩, ⟨53821, [g52670, g52669]⟩]
@@ -29476,7 +29566,9 @@ def I_c94 : CRInst where
 
 theorem hI_c94 : instOK I_c94 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_25.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_25.ctl.u.u` (node 78310) from `ulink_n56__2.ctl.u.u` (node 53838), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 6338 + 1`, then C rises at `τC`, U falls at `τU` at least 6309 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ulink_n_trueResult_7.many.stage[0].u.uack.chain.g[3].u', 'ulink_n104.uack.chain.g[3].u'] at 0 in walk 2; ['ulink_n56__2.lat.odd.u', 'ulink_n101_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n87_folink.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `20458 <= t0` and `τF + 5485 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 6241 / 6394 / 6553 / 6712. -/
+theorem hA_c94 : autoU I_c94 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_25.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_25.ctl.u.u` (node 78310) from `ulink_n56__2.ctl.u.u` (node 53838), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 6338 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ulink_n_trueResult_7.many.stage[0].u.uack.chain.g[3].u', 'ulink_n104.uack.chain.g[3].u'] at 0 in walk 2; ['ulink_n56__2.lat.odd.u', 'ulink_n101_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n87_folink.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `20458 <= t0` and `τF + 5485 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 6241 / 6394 / 6553 / 6712. -/
 theorem capture_c94 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c94, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c94.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c94.KA1 → x I_c94.nU t = false)
@@ -29489,7 +29581,6 @@ theorem capture_c94 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c94.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c94.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c94.n → ∀ r ∈ I_c94.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c94.bd k) f + I_c94.KA3 + 1 →
       t + I_c94.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c94.val3 r.gate.out)
-    (hUlong : t0 + I_c94.KA1 + I_c94.KA3 + 2 ≤ τU + I_c94.UX3)
     (hz2 : ∀ q ∈ I_c94.roots2, I_c94.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c94.KA2 + 1 →
       t + I_c94.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c94.roots3, I_c94.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c94.KA3 + 1 →
@@ -29499,7 +29590,7 @@ theorem capture_c94 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c94.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c94.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c94.aAG ≤ s → s ≤ E → x I_c94.lg.out s = v :=
-  close_safe I_c94 hI_c94 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c94 hI_c94 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c94 hz2 hh3 hz3 hstab hE
 
 def pc_c95_0 : List PinChain := [⟨69125, [g67731, g67730, g67729, g67728, g67732]⟩, ⟨69130, [g67735, g67734, g67733, g67736]⟩, ⟨10384, [g67740, g67739, g67738, g67737, g52355, g52354, g52353, g52352, g52351, g52350, g52349, g42837, g42836, g42835, g42834, g42833, g42832, g42831, g42777, g42776, g32277, g10227, g9863, g9868]⟩, ⟨69139, [g67743, g67742, g67741, g67744]⟩, ⟨69114, [g67747, g67746, g67745, g67748]⟩, ⟨69089, [g67750, g67749, g67696]⟩]
 def pc_c95_1 : List PinChain := [⟨69107, [g72756, g72755]⟩, ⟨69161, [g72758, g72757, g67760, g67766]⟩, ⟨69139, [g72760, g72759, g72742, g72745]⟩, ⟨69107, [g72762, g72761]⟩, ⟨69107, [g72764, g72763]⟩, ⟨69107, [g72766, g72765]⟩]
@@ -29740,7 +29831,9 @@ def I_c95 : CRInst where
 
 theorem hI_c95 : instOKm I_c95 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_25.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_25.ctl.u.u` (node 78310) from `ulink_n29.many.stage[1].u.ctl.u.u` (node 69125), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 5185 + 1`, then C rises at `τC`, U falls at `τU` at least 5186 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux6.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ulink_n_trueResult_7.many.stage[0].u.uack.chain.g[3].u', 'ulink_n104.uack.chain.g[3].u'] at 0 in walk 2; ['ulink_n101_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n87_folink.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `20700 <= t0` and `τF + 4513 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5763 / 5905 / 6049 / 6197. -/
+theorem hA_c95 : autoU I_c95 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_25.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_25.ctl.u.u` (node 78310) from `ulink_n29.many.stage[1].u.ctl.u.u` (node 69125), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 5185 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux6.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ulink_n_trueResult_7.many.stage[0].u.uack.chain.g[3].u', 'ulink_n104.uack.chain.g[3].u'] at 0 in walk 2; ['ulink_n101_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n87_folink.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `20700 <= t0` and `τF + 4513 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5763 / 5905 / 6049 / 6197. -/
 theorem capture_c95 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c95, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c95.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c95.KA1 → x I_c95.nU t = false)
@@ -29753,7 +29846,6 @@ theorem capture_c95 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c95.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c95.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c95.n → ∀ r ∈ I_c95.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c95.bd k) f + I_c95.KA3 + 1 →
       t + I_c95.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c95.val3 r.gate.out)
-    (hUlong : t0 + I_c95.KA1 + I_c95.KA3 + 2 ≤ τU + I_c95.UX3)
     (hz1 : ∀ q ∈ I_c95.roots1, I_c95.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c95.roots2, I_c95.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c95.KA2 + 1 →
       t + I_c95.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -29764,7 +29856,7 @@ theorem capture_c95 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c95.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c95.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c95.aAG ≤ s → s ≤ E → x I_c95.lg.out s = v :=
-  close_safe_m I_c95 hI_c95 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c95 hI_c95 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c95 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c96_0 : List PinChain := [⟨78677, [g77306, g77305, g77276, g77209, g77213]⟩, ⟨78721, [g77308, g77307]⟩, ⟨78721, [g77310, g77309]⟩, ⟨78721, [g77312, g77311]⟩, ⟨78721, [g77314, g77313]⟩, ⟨78721, [g77316, g77315]⟩]
 def pc_c96_1 : List PinChain := [⟨78721, [g83292, g83291]⟩, ⟨78780, [g83295, g83294, g83293, g83296]⟩, ⟨78677, [g83298, g83297, g77276, g77209, g77213]⟩, ⟨78721, [g83300, g83299]⟩, ⟨78721, [g83302, g83301]⟩, ⟨78721, [g83304, g83303]⟩]
@@ -29906,7 +29998,9 @@ def I_c96 : CRInst where
 
 theorem hI_c96 : instOK I_c96 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n21__2.lat.odd.u` of stage `ulink_n21__2.ctl.u.u` (node 69680) from `ucontrol_merge1_olink.ctl.u.u` (node 78677), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2841 + 1`, then C rises at `τC`, U falls at `τU` at least 2842 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13940 <= t0` and `τF + 2478 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3626 / 3713 / 3810 / 3900. -/
+theorem hA_c96 : autoU I_c96 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n21__2.lat.odd.u` of stage `ulink_n21__2.ctl.u.u` (node 69680) from `ucontrol_merge1_olink.ctl.u.u` (node 78677), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2841 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13940 <= t0` and `τF + 2478 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3626 / 3713 / 3810 / 3900. -/
 theorem capture_c96 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c96, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c96.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c96.KA1 → x I_c96.nU t = false)
@@ -29919,7 +30013,6 @@ theorem capture_c96 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c96.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c96.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c96.n → ∀ r ∈ I_c96.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c96.bd k) f + I_c96.KA3 + 1 →
       t + I_c96.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c96.val3 r.gate.out)
-    (hUlong : t0 + I_c96.KA1 + I_c96.KA3 + 2 ≤ τU + I_c96.UX3)
     (hz2 : ∀ q ∈ I_c96.roots2, I_c96.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c96.KA2 + 1 →
       t + I_c96.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c96.roots3, I_c96.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c96.KA3 + 1 →
@@ -29929,7 +30022,7 @@ theorem capture_c96 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c96.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c96.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c96.aAG ≤ s → s ≤ E → x I_c96.lg.out s = v :=
-  close_safe I_c96 hI_c96 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c96 hI_c96 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c96 hz2 hh3 hz3 hstab hE
 
 def pc_c98_0 : List PinChain := [⟨78677, [g77306, g77305, g77276, g77209, g77213]⟩, ⟨78721, [g77308, g77307]⟩, ⟨78721, [g77310, g77309]⟩, ⟨78721, [g77312, g77311]⟩, ⟨78721, [g77314, g77313]⟩, ⟨78721, [g77316, g77315]⟩]
 def pc_c98_1 : List PinChain := [⟨78721, [g83292, g83291]⟩, ⟨78780, [g83295, g83294, g83293, g83296]⟩, ⟨78677, [g83298, g83297, g77276, g77209, g77213]⟩, ⟨78721, [g83300, g83299]⟩, ⟨78721, [g83302, g83301]⟩, ⟨78721, [g83304, g83303]⟩]
@@ -30071,7 +30164,9 @@ def I_c98 : CRInst where
 
 theorem hI_c98 : instOK I_c98 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n21__3.lat.odd.u` of stage `ulink_n21__3.ctl.u.u` (node 69877) from `ucontrol_merge1_olink.ctl.u.u` (node 78677), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2843 + 1`, then C rises at `τC`, U falls at `τU` at least 2844 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `16312 <= t0` and `τF + 2531 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4019 / 4119 / 4224 / 4322. -/
+theorem hA_c98 : autoU I_c98 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n21__3.lat.odd.u` of stage `ulink_n21__3.ctl.u.u` (node 69877) from `ucontrol_merge1_olink.ctl.u.u` (node 78677), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2843 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `16312 <= t0` and `τF + 2531 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4019 / 4119 / 4224 / 4322. -/
 theorem capture_c98 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c98, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c98.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c98.KA1 → x I_c98.nU t = false)
@@ -30084,7 +30179,6 @@ theorem capture_c98 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c98.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c98.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c98.n → ∀ r ∈ I_c98.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c98.bd k) f + I_c98.KA3 + 1 →
       t + I_c98.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c98.val3 r.gate.out)
-    (hUlong : t0 + I_c98.KA1 + I_c98.KA3 + 2 ≤ τU + I_c98.UX3)
     (hz2 : ∀ q ∈ I_c98.roots2, I_c98.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c98.KA2 + 1 →
       t + I_c98.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c98.roots3, I_c98.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c98.KA3 + 1 →
@@ -30094,7 +30188,7 @@ theorem capture_c98 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c98.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c98.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c98.aAG ≤ s → s ≤ E → x I_c98.lg.out s = v :=
-  close_safe I_c98 hI_c98 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c98 hI_c98 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c98 hz2 hh3 hz3 hstab hE
 
 def pc_c99_0 : List PinChain := [⟨89457, [g88070, g88069, g88068, g88001, g88000, g87999, g88005]⟩, ⟨89530, [g88074, g88073, g88072, g88071, g88075]⟩, ⟨89497, [g88077, g88076]⟩, ⟨89497, [g88079, g88078]⟩, ⟨89497, [g88081, g88080]⟩, ⟨89497, [g88083, g88082]⟩]
 def pc_c99_1 : List PinChain := [⟨89457, [g92748, g92747, g88002, g88001, g88000, g87999, g88005]⟩, ⟨89438, [g92750, g92749]⟩, ⟨89438, [g92752, g92751]⟩, ⟨89539, [g92756, g92755, g92754, g92753, g92757]⟩, ⟨89438, [g92759, g92758]⟩, ⟨89438, [g92761, g92760]⟩]
@@ -30357,7 +30451,9 @@ def I_c99 : CRInst where
 
 theorem hI_c99 : instOK I_c99 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n101_folink.lat.odd.u` of stage `ulink_n101_folink.ctl.u.u` (node 79091) from `ulink_n93.ctl.u.u` (node 89457), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4850 + 1`, then C rises at `τC`, U falls at `τU` at least 4851 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13618 <= t0` and `τF + 1331 <= E`, then the latch shows one value on `[τF + 20, E]`. Margins per slice (ps): 1709 / 1749 / 1793 / 1834. -/
+theorem hA_c99 : autoU I_c99 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n101_folink.lat.odd.u` of stage `ulink_n101_folink.ctl.u.u` (node 79091) from `ulink_n93.ctl.u.u` (node 89457), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4850 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13618 <= t0` and `τF + 1331 <= E`, then the latch shows one value on `[τF + 20, E]`. Margins per slice (ps): 1709 / 1749 / 1793 / 1834. -/
 theorem capture_c99 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c99, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c99.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c99.KA1 → x I_c99.nU t = false)
@@ -30370,7 +30466,6 @@ theorem capture_c99 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
       t + I_c99.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c99.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c99.n → ∀ r ∈ I_c99.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c99.bd k) f + I_c99.KA3 + 1 →
       t + I_c99.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c99.val3 r.gate.out)
-    (hUlong : t0 + I_c99.KA1 + I_c99.KA3 + 2 ≤ τU + I_c99.UX3)
     (hz2 : ∀ q ∈ I_c99.roots2, I_c99.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c99.KA2 + 1 →
       t + I_c99.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c99.roots3, I_c99.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c99.KA3 + 1 →
@@ -30380,7 +30475,7 @@ theorem capture_c99 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x)
     (hstab : ∀ q ∈ I_c99.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c99.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c99.aAG ≤ s → s ≤ E → x I_c99.lg.out s = v :=
-  close_safe I_c99 hI_c99 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c99 hI_c99 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c99 hz2 hh3 hz3 hstab hE
 
 def pc_c100_0 : List PinChain := [⟨78977, [g83453, g83452]⟩, ⟨78977, [g83455, g83454]⟩, ⟨78977, [g83457, g83456]⟩, ⟨78992, [g83461, g83460, g83459, g83458, g77518, g77517, g77522]⟩, ⟨78977, [g83463, g83462]⟩, ⟨78977, [g83465, g83464]⟩]
 def pc_c100_1 : List PinChain := [⟨79046, [g77590, g77589]⟩, ⟨79066, [g77594, g77593, g77592, g77591, g77595]⟩, ⟨79046, [g77597, g77596]⟩, ⟨78992, [g77600, g77599, g77598, g77518, g77517, g77522]⟩, ⟨79046, [g77602, g77601]⟩, ⟨79046, [g77604, g77603]⟩]
@@ -30559,7 +30654,9 @@ def I_c100 : CRInst where
 
 theorem hI_c100 : instOK I_c100 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_23.lat.pair[0].u$LUT6` of stage `ulink_n_trueResult_23.ctl.u.u` (node 78943) from `ulink_n98__0_folink.ctl.u.u` (node 78992), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3134 + 1`, then C rises at `τC`, U falls at `τU` at least 3135 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br11.u$LUT5'] at 0 in walk 2; ['ulink_n101_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13650 <= t0` and `τF + 2718 <= E`, then the latch shows one value on `[τF + 100, E]`. Margins per slice (ps): 3190 / 3269 / 3347 / 3428. -/
+theorem hA_c100 : autoU I_c100 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_23.lat.pair[0].u$LUT6` of stage `ulink_n_trueResult_23.ctl.u.u` (node 78943) from `ulink_n98__0_folink.ctl.u.u` (node 78992), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3134 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br11.u$LUT5'] at 0 in walk 2; ['ulink_n101_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13650 <= t0` and `τF + 2718 <= E`, then the latch shows one value on `[τF + 100, E]`. Margins per slice (ps): 3190 / 3269 / 3347 / 3428. -/
 theorem capture_c100 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c100, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c100.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c100.KA1 → x I_c100.nU t = false)
@@ -30572,7 +30669,6 @@ theorem capture_c100 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
       t + I_c100.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c100.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c100.n → ∀ r ∈ I_c100.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c100.bd k) f + I_c100.KA3 + 1 →
       t + I_c100.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c100.val3 r.gate.out)
-    (hUlong : t0 + I_c100.KA1 + I_c100.KA3 + 2 ≤ τU + I_c100.UX3)
     (hz2 : ∀ q ∈ I_c100.roots2, I_c100.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c100.KA2 + 1 →
       t + I_c100.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c100.roots3, I_c100.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c100.KA3 + 1 →
@@ -30582,7 +30678,7 @@ theorem capture_c100 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
     (hstab : ∀ q ∈ I_c100.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c100.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c100.aAG ≤ s → s ≤ E → x I_c100.lg.out s = v :=
-  close_safe I_c100 hI_c100 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c100 hI_c100 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c100 hz2 hh3 hz3 hstab hE
 
 def pc_c101_0 : List PinChain := [⟨69916, [g78070, g78069, g78068, g78067, g78066, g78065, g68506, g68510]⟩, ⟨79552, [g78074, g78073, g78072, g78071, g78075]⟩, ⟨10384, [g78078, g78077, g78076, g77924, g77923, g48583, g48582, g10227, g9863, g9868]⟩, ⟨70441, [g78080, g78079, g69016, g69021]⟩, ⟨70215, [g78082, g78081, g68795, g68800]⟩, ⟨79510, [g78084, g78083, g78033]⟩]
 def pc_c101_1 : List PinChain := [⟨70385, [g69015, g69014]⟩, ⟨70441, [g69020, g69019, g69018, g69017, g69016, g69021]⟩, ⟨70385, [g69023, g69022]⟩, ⟨70385, [g69025, g69024]⟩, ⟨70452, [g69030, g69029, g69028, g69027, g69026, g69031]⟩, ⟨70385, [g69033, g69032]⟩]
@@ -30773,7 +30869,9 @@ def I_c101 : CRInst where
 
 theorem hI_c101 : instOKm I_c101 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_11.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_11.many.stage[0].u.ctl.u.u` (node 70135) from `ulink_n31.many.stage[1].u.ctl.u.u` (node 69916), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3285 + 1`, then C rises at `τC`, U falls at `τU` at least 3286 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux8.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br14.uack'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13280 <= t0` and `τF + 2848 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4284 / 4386 / 4500 / 4604. -/
+theorem hA_c101 : autoU I_c101 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_11.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_11.many.stage[0].u.ctl.u.u` (node 70135) from `ulink_n31.many.stage[1].u.ctl.u.u` (node 69916), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3285 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux8.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br14.uack'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13280 <= t0` and `τF + 2848 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4284 / 4386 / 4500 / 4604. -/
 theorem capture_c101 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c101, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c101.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c101.KA1 → x I_c101.nU t = false)
@@ -30786,7 +30884,6 @@ theorem capture_c101 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
       t + I_c101.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c101.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c101.n → ∀ r ∈ I_c101.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c101.bd k) f + I_c101.KA3 + 1 →
       t + I_c101.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c101.val3 r.gate.out)
-    (hUlong : t0 + I_c101.KA1 + I_c101.KA3 + 2 ≤ τU + I_c101.UX3)
     (hz1 : ∀ q ∈ I_c101.roots1, I_c101.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c101.roots2, I_c101.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c101.KA2 + 1 →
       t + I_c101.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -30797,7 +30894,7 @@ theorem capture_c101 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
     (hstab : ∀ q ∈ I_c101.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c101.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c101.aAG ≤ s → s ≤ E → x I_c101.lg.out s = v :=
-  close_safe_m I_c101 hI_c101 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c101 hI_c101 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c101 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c102_0 : List PinChain := [⟨79361, [g78089, g78088, g78087, g77879, g77882]⟩, ⟨79552, [g78091, g78090, g78072, g78071, g78075]⟩, ⟨10384, [g78093, g78092, g78076, g77924, g77923, g48583, g48582, g10227, g9863, g9868]⟩, ⟨70452, [g78098, g78097, g78096, g78095, g78094, g69026, g69031]⟩, ⟨70215, [g78100, g78099, g68795, g68800]⟩, ⟨79510, [g78102, g78101, g78033]⟩]
 def pc_c102_1 : List PinChain := [⟨70385, [g69015, g69014]⟩, ⟨70441, [g69020, g69019, g69018, g69017, g69016, g69021]⟩, ⟨70385, [g69023, g69022]⟩, ⟨70385, [g69025, g69024]⟩, ⟨70452, [g69030, g69029, g69028, g69027, g69026, g69031]⟩, ⟨70385, [g69033, g69032]⟩]
@@ -30992,7 +31089,9 @@ def I_c102 : CRInst where
 
 theorem hI_c102 : instOKm I_c102 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_11.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_11.many.stage[0].u.ctl.u.u` (node 70135) from `ulink_n_trueResult_11.many.stage[2].u.ctl.u.u` (node 79361), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2814 + 1`, then C rises at `τC`, U falls at `τU` at least 2815 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux8.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br14.uack'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13280 <= t0` and `τF + 2439 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3944 / 4037 / 4140 / 4234. -/
+theorem hA_c102 : autoU I_c102 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_11.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_11.many.stage[0].u.ctl.u.u` (node 70135) from `ulink_n_trueResult_11.many.stage[2].u.ctl.u.u` (node 79361), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2814 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux8.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br14.uack'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13280 <= t0` and `τF + 2439 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3944 / 4037 / 4140 / 4234. -/
 theorem capture_c102 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c102, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c102.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c102.KA1 → x I_c102.nU t = false)
@@ -31005,7 +31104,6 @@ theorem capture_c102 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
       t + I_c102.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c102.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c102.n → ∀ r ∈ I_c102.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c102.bd k) f + I_c102.KA3 + 1 →
       t + I_c102.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c102.val3 r.gate.out)
-    (hUlong : t0 + I_c102.KA1 + I_c102.KA3 + 2 ≤ τU + I_c102.UX3)
     (hz1 : ∀ q ∈ I_c102.roots1, I_c102.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c102.roots2, I_c102.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c102.KA2 + 1 →
       t + I_c102.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -31016,7 +31114,7 @@ theorem capture_c102 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
     (hstab : ∀ q ∈ I_c102.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c102.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c102.aAG ≤ s → s ≤ E → x I_c102.lg.out s = v :=
-  close_safe_m I_c102 hI_c102 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c102 hI_c102 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c102 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c103_0 : List PinChain := [⟨79694, [g83913, g83912]⟩, ⟨79744, [g83916, g83915, g83914, g83917]⟩, ⟨79518, [g83919, g83918, g78230, g78229, g78037, g78040]⟩, ⟨79694, [g83921, g83920]⟩, ⟨79694, [g83923, g83922]⟩, ⟨79694, [g83925, g83924]⟩]
 def pc_c103_1 : List PinChain := [⟨85351, [g83851, g83850, g83849, g83848, g83852]⟩, ⟨79604, [g83854, g83853]⟩, ⟨79604, [g83856, g83855]⟩, ⟨79604, [g83858, g83857]⟩, ⟨79518, [g83860, g83859, g78229, g78037, g78040]⟩, ⟨79604, [g83862, g83861]⟩]
@@ -31249,7 +31347,9 @@ def I_c103 : CRInst where
 
 theorem hI_c103 : instOK I_c103 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_11.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_11.many.stage[0].u.ctl.u.u` (node 70135) from `ulink_n56__1.ctl.u.u` (node 79518), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4592 + 1`, then C rises at `τC`, U falls at `τU` at least 4593 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br14.uack'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n56__1.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `15400 <= t0` and `τF + 3984 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4948 / 5067 / 5196 / 5320. -/
+theorem hA_c103 : autoU I_c103 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_11.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_11.many.stage[0].u.ctl.u.u` (node 70135) from `ulink_n56__1.ctl.u.u` (node 79518), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4592 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ucond_br14.uack'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n56__1.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `15400 <= t0` and `τF + 3984 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 4948 / 5067 / 5196 / 5320. -/
 theorem capture_c103 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c103, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c103.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c103.KA1 → x I_c103.nU t = false)
@@ -31262,7 +31362,6 @@ theorem capture_c103 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
       t + I_c103.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c103.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c103.n → ∀ r ∈ I_c103.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c103.bd k) f + I_c103.KA3 + 1 →
       t + I_c103.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c103.val3 r.gate.out)
-    (hUlong : t0 + I_c103.KA1 + I_c103.KA3 + 2 ≤ τU + I_c103.UX3)
     (hz2 : ∀ q ∈ I_c103.roots2, I_c103.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c103.KA2 + 1 →
       t + I_c103.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c103.roots3, I_c103.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c103.KA3 + 1 →
@@ -31272,7 +31371,7 @@ theorem capture_c103 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
     (hstab : ∀ q ∈ I_c103.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c103.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c103.aAG ≤ s → s ≤ E → x I_c103.lg.out s = v :=
-  close_safe I_c103 hI_c103 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c103 hI_c103 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c103 hz2 hh3 hz3 hstab hE
 
 def pc_c104_0 : List PinChain := [⟨79297, [g78005, g78004, g77979, g77817, g77821]⟩, ⟨79437, [g78007, g78006]⟩, ⟨79437, [g78009, g78008]⟩, ⟨79437, [g78011, g78010]⟩, ⟨79466, [g78014, g78013, g78012, g78015]⟩, ⟨79437, [g78017, g78016]⟩]
 def pc_c104_1 : List PinChain := [⟨10384, [g77864, g77863, g77862, g48583, g48582, g10227, g9863, g9868]⟩, ⟨79341, [g77867, g77866, g77865]⟩, ⟨79350, [g77872, g77871, g77870, g77869, g77873]⟩, ⟨79356, [g77877, g77876, g77875, g77874, g77878]⟩, ⟨79361, [g77881, g77880, g77879, g77882]⟩, ⟨79341, [g77885, g77884, g77883]⟩]
@@ -31378,7 +31477,9 @@ def I_c104 : CRInst where
 
 theorem hI_c104 : instOK I_c104 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_11.many.stage[2].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_11.many.stage[2].u.ctl.u.u` (node 79361) from `ulink_n_trueResult_11.many.stage[1].u.ctl.u.u` (node 79297), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1271 + 1`, then C rises at `τC`, U falls at `τU` at least 1272 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `11572 <= t0` and `τF + 1109 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1070 / 1099 / 1125 / 1151. -/
+theorem hA_c104 : autoU I_c104 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_11.many.stage[2].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_11.many.stage[2].u.ctl.u.u` (node 79361) from `ulink_n_trueResult_11.many.stage[1].u.ctl.u.u` (node 79297), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1271 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `11572 <= t0` and `τF + 1109 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1070 / 1099 / 1125 / 1151. -/
 theorem capture_c104 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c104, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c104.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c104.KA1 → x I_c104.nU t = false)
@@ -31391,7 +31492,6 @@ theorem capture_c104 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
       t + I_c104.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c104.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c104.n → ∀ r ∈ I_c104.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c104.bd k) f + I_c104.KA3 + 1 →
       t + I_c104.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c104.val3 r.gate.out)
-    (hUlong : t0 + I_c104.KA1 + I_c104.KA3 + 2 ≤ τU + I_c104.UX3)
     (hz2 : ∀ q ∈ I_c104.roots2, I_c104.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c104.KA2 + 1 →
       t + I_c104.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c104.roots3, I_c104.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c104.KA3 + 1 →
@@ -31401,7 +31501,7 @@ theorem capture_c104 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
     (hstab : ∀ q ∈ I_c104.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c104.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c104.aAG ≤ s → s ≤ E → x I_c104.lg.out s = v :=
-  close_safe I_c104 hI_c104 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c104 hI_c104 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c104 hz2 hh3 hz3 hstab hE
 
 def pc_c105_0 : List PinChain := [⟨79253, [g83672, g83671]⟩, ⟨79271, [g83675, g83674, g83673, g83676]⟩, ⟨79253, [g83678, g83677]⟩, ⟨70135, [g83680, g83679, g77733, g77732, g68717, g68722]⟩, ⟨79253, [g83682, g83681]⟩, ⟨79253, [g83684, g83683]⟩]
 def pc_c105_1 : List PinChain := [⟨79297, [g77913, g77912, g77817, g77821]⟩, ⟨79397, [g77917, g77916, g77915, g77914, g77918]⟩, ⟨79402, [g77921, g77920, g77919, g77922]⟩, ⟨10384, [g77926, g77925, g77924, g77923, g48583, g48582, g10227, g9863, g9868]⟩, ⟨79341, [g77928, g77927, g77883]⟩, ⟨79341, [g77930, g77929, g77865]⟩]
@@ -31507,7 +31607,9 @@ def I_c105 : CRInst where
 
 theorem hI_c105 : instOK I_c105 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_11.many.stage[1].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_11.many.stage[1].u.ctl.u.u` (node 79297) from `ulink_n_trueResult_11.many.stage[0].u.ctl.u.u` (node 70135), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1104 + 1`, then C rises at `τC`, U falls at `τU` at least 1105 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13280 <= t0` and `τF + 1130 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1239 / 1269 / 1297 / 1329. -/
+theorem hA_c105 : autoU I_c105 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_11.many.stage[1].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_11.many.stage[1].u.ctl.u.u` (node 79297) from `ulink_n_trueResult_11.many.stage[0].u.ctl.u.u` (node 70135), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1104 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13280 <= t0` and `τF + 1130 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1239 / 1269 / 1297 / 1329. -/
 theorem capture_c105 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c105, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c105.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c105.KA1 → x I_c105.nU t = false)
@@ -31520,7 +31622,6 @@ theorem capture_c105 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
       t + I_c105.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c105.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c105.n → ∀ r ∈ I_c105.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c105.bd k) f + I_c105.KA3 + 1 →
       t + I_c105.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c105.val3 r.gate.out)
-    (hUlong : t0 + I_c105.KA1 + I_c105.KA3 + 2 ≤ τU + I_c105.UX3)
     (hz2 : ∀ q ∈ I_c105.roots2, I_c105.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c105.KA2 + 1 →
       t + I_c105.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c105.roots3, I_c105.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c105.KA3 + 1 →
@@ -31530,7 +31631,7 @@ theorem capture_c105 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
     (hstab : ∀ q ∈ I_c105.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c105.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c105.aAG ≤ s → s ≤ E → x I_c105.lg.out s = v :=
-  close_safe I_c105 hI_c105 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c105 hI_c105 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c105 hz2 hh3 hz3 hstab hE
 
 def pc_c107_0 : List PinChain := [⟨80571, [g84512, g84511]⟩, ⟨80636, [g84515, g84514, g84513, g84516]⟩, ⟨80571, [g84518, g84517]⟩, ⟨80129, [g84520, g84519, g79077, g79076, g78636, g78641]⟩, ⟨80571, [g84522, g84521]⟩, ⟨80571, [g84524, g84523]⟩]
 def pc_c107_1 : List PinChain := [⟨80571, [g79074, g79073]⟩, ⟨80129, [g79079, g79078, g79077, g79076, g78636, g78641]⟩, ⟨80582, [g79082, g79081, g79080, g79083]⟩, ⟨80571, [g79085, g79084]⟩, ⟨80571, [g79087, g79086]⟩, ⟨80571, [g79089, g79088]⟩]
@@ -31793,7 +31894,9 @@ def I_c107 : CRInst where
 
 theorem hI_c107 : instOK I_c107 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_13.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_13.many.stage[0].u.ctl.u.u` (node 80211) from `ulink_n56__4.ctl.u.u` (node 80129), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 6127 + 1`, then C rises at `τC`, U falls at `τU` at least 6128 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ulink_n93.uack.chain.g[3].u'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n56__4.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `13856 <= t0` and `τF + 5328 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5984 / 6138 / 6286 / 6437. -/
+theorem hA_c107 : autoU I_c107 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_13.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_13.many.stage[0].u.ctl.u.u` (node 80211) from `ulink_n56__4.ctl.u.u` (node 80129), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 6127 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ulink_n93.uack.chain.g[3].u'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n56__4.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `13856 <= t0` and `τF + 5328 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5984 / 6138 / 6286 / 6437. -/
 theorem capture_c107 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c107, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c107.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c107.KA1 → x I_c107.nU t = false)
@@ -31806,7 +31909,6 @@ theorem capture_c107 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
       t + I_c107.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c107.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c107.n → ∀ r ∈ I_c107.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c107.bd k) f + I_c107.KA3 + 1 →
       t + I_c107.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c107.val3 r.gate.out)
-    (hUlong : t0 + I_c107.KA1 + I_c107.KA3 + 2 ≤ τU + I_c107.UX3)
     (hz2 : ∀ q ∈ I_c107.roots2, I_c107.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c107.KA2 + 1 →
       t + I_c107.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c107.roots3, I_c107.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c107.KA3 + 1 →
@@ -31816,7 +31918,7 @@ theorem capture_c107 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
     (hstab : ∀ q ∈ I_c107.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c107.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c107.aAG ≤ s → s ≤ E → x I_c107.lg.out s = v :=
-  close_safe I_c107 hI_c107 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c107 hI_c107 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c107 hz2 hh3 hz3 hstab hE
 
 def pc_c108_0 : List PinChain := [⟨10384, [g79053, g79052, g79051, g79050, g79049, g79048, g78905, g78904, g24284, g24283, g9863, g9868]⟩, ⟨80159, [g79056, g79055, g79054, g79057]⟩, ⟨80534, [g79059, g79058, g79032, g79031, g79035]⟩, ⟨80565, [g79065, g79064, g79063, g79062, g79061, g79060, g79066]⟩, ⟨80228, [g79068, g79067, g79040, g79043]⟩, ⟨80489, [g79070, g79069, g78990]⟩]
 def pc_c108_1 : List PinChain := [⟨80571, [g79093, g79092]⟩, ⟨80571, [g79095, g79094]⟩, ⟨80571, [g79097, g79096]⟩, ⟨80565, [g79100, g79099, g79098, g79060, g79066]⟩, ⟨80524, [g79103, g79102, g79101, g79023, g79026]⟩, ⟨80571, [g79105, g79104]⟩]
@@ -32053,7 +32155,9 @@ def I_c108 : CRInst where
 
 theorem hI_c108 : instOKm I_c108 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_13.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_13.many.stage[0].u.ctl.u.u` (node 80211) from `ulink_n_trueResult_13.many.stage[2].u.ctl.u.u` (node 80159), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4804 + 1`, then C rises at `τC`, U falls at `τU` at least 4805 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux9.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ulink_n93.uack.chain.g[3].u'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13856 <= t0` and `τF + 4182 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5193 / 5325 / 5455 / 5587. -/
+theorem hA_c108 : autoU I_c108 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_13.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_13.many.stage[0].u.ctl.u.u` (node 80211) from `ulink_n_trueResult_13.many.stage[2].u.ctl.u.u` (node 80159), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4804 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux9.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ulink_n93.uack.chain.g[3].u'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13856 <= t0` and `τF + 4182 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5193 / 5325 / 5455 / 5587. -/
 theorem capture_c108 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c108, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c108.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c108.KA1 → x I_c108.nU t = false)
@@ -32066,7 +32170,6 @@ theorem capture_c108 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
       t + I_c108.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c108.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c108.n → ∀ r ∈ I_c108.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c108.bd k) f + I_c108.KA3 + 1 →
       t + I_c108.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c108.val3 r.gate.out)
-    (hUlong : t0 + I_c108.KA1 + I_c108.KA3 + 2 ≤ τU + I_c108.UX3)
     (hz1 : ∀ q ∈ I_c108.roots1, I_c108.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c108.roots2, I_c108.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c108.KA2 + 1 →
       t + I_c108.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -32077,7 +32180,7 @@ theorem capture_c108 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
     (hstab : ∀ q ∈ I_c108.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c108.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c108.aAG ≤ s → s ≤ E → x I_c108.lg.out s = v :=
-  close_safe_m I_c108 hI_c108 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c108 hI_c108 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c108 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c109_0 : List PinChain := [⟨80524, [g79025, g79024, g79023, g79026]⟩, ⟨10384, [g79030, g79029, g79028, g79027, g78906, g78905, g78904, g24284, g24283, g9863, g9868]⟩, ⟨80534, [g79034, g79033, g79032, g79031, g79035]⟩, ⟨80254, [g79039, g79038, g79037, g79036, g78751, g78757]⟩, ⟨80228, [g79042, g79041, g79040, g79043]⟩, ⟨80489, [g79045, g79044, g78990]⟩]
 def pc_c109_1 : List PinChain := [⟨80571, [g79093, g79092]⟩, ⟨80571, [g79095, g79094]⟩, ⟨80571, [g79097, g79096]⟩, ⟨80565, [g79100, g79099, g79098, g79060, g79066]⟩, ⟨80524, [g79103, g79102, g79101, g79023, g79026]⟩, ⟨80571, [g79105, g79104]⟩]
@@ -32314,7 +32417,9 @@ def I_c109 : CRInst where
 
 theorem hI_c109 : instOKm I_c109 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_13.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_13.many.stage[0].u.ctl.u.u` (node 80211) from `ulink_n32.ctl.u.u` (node 80254), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4931 + 1`, then C rises at `τC`, U falls at `τU` at least 4932 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux9.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ulink_n93.uack.chain.g[3].u'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13856 <= t0` and `τF + 4292 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5485 / 5627 / 5761 / 5902. -/
+theorem hA_c109 : autoU I_c109 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_13.many.stage[0].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_13.many.stage[0].u.ctl.u.u` (node 80211) from `ulink_n32.ctl.u.u` (node 80254), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4931 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux9.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ulink_n93.uack.chain.g[3].u'] at 0 in walk 2; ['ulink_n87_folink.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13856 <= t0` and `τF + 4292 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5485 / 5627 / 5761 / 5902. -/
 theorem capture_c109 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c109, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c109.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c109.KA1 → x I_c109.nU t = false)
@@ -32327,7 +32432,6 @@ theorem capture_c109 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
       t + I_c109.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c109.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c109.n → ∀ r ∈ I_c109.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c109.bd k) f + I_c109.KA3 + 1 →
       t + I_c109.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c109.val3 r.gate.out)
-    (hUlong : t0 + I_c109.KA1 + I_c109.KA3 + 2 ≤ τU + I_c109.UX3)
     (hz1 : ∀ q ∈ I_c109.roots1, I_c109.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c109.roots2, I_c109.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c109.KA2 + 1 →
       t + I_c109.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -32338,7 +32442,7 @@ theorem capture_c109 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
     (hstab : ∀ q ∈ I_c109.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c109.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c109.aAG ≤ s → s ≤ E → x I_c109.lg.out s = v :=
-  close_safe_m I_c109 hI_c109 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c109 hI_c109 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c109 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c110_0 : List PinChain := [⟨78899, [g83373, g83372]⟩, ⟨78899, [g83375, g83374]⟩, ⟨69877, [g83377, g83376, g68467, g68472]⟩, ⟨78899, [g83379, g83378]⟩, ⟨84883, [g83382, g83381, g83380, g83383]⟩, ⟨78899, [g83385, g83384]⟩]
 def pc_c110_1 : List PinChain := [⟨78899, [g83389, g83388]⟩, ⟨69877, [g83392, g83391, g83390, g83393]⟩, ⟨78899, [g83395, g83394]⟩, ⟨78899, [g83397, g83396]⟩, ⟨84899, [g83400, g83399, g83398, g83401]⟩, ⟨78899, [g83403, g83402]⟩]
@@ -32536,7 +32640,9 @@ def I_c110 : CRInst where
 
 theorem hI_c110 : instOK I_c110 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n32.lat.pair[0].u$LUT5` of stage `ulink_n32.ctl.u.u` (node 80254) from `ulink_n21__3.ctl.u.u` (node 69877), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4377 + 1`, then C rises at `τC`, U falls at `τU` at least 4353 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; ['ulink_n21__3.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `16312 <= t0` and `τF + 3785 <= E`, then the latch shows one value on `[τF + 162, E]`. Margins per slice (ps): 4725 / 4844 / 4966 / 5084. -/
+theorem hA_c110 : autoU I_c110 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n32.lat.pair[0].u$LUT5` of stage `ulink_n32.ctl.u.u` (node 80254) from `ulink_n21__3.ctl.u.u` (node 69877), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4377 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; ['ulink_n21__3.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `16312 <= t0` and `τF + 3785 <= E`, then the latch shows one value on `[τF + 162, E]`. Margins per slice (ps): 4725 / 4844 / 4966 / 5084. -/
 theorem capture_c110 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c110, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c110.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c110.KA1 → x I_c110.nU t = false)
@@ -32549,7 +32655,6 @@ theorem capture_c110 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
       t + I_c110.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c110.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c110.n → ∀ r ∈ I_c110.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c110.bd k) f + I_c110.KA3 + 1 →
       t + I_c110.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c110.val3 r.gate.out)
-    (hUlong : t0 + I_c110.KA1 + I_c110.KA3 + 2 ≤ τU + I_c110.UX3)
     (hz2 : ∀ q ∈ I_c110.roots2, I_c110.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c110.KA2 + 1 →
       t + I_c110.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c110.roots3, I_c110.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c110.KA3 + 1 →
@@ -32559,7 +32664,7 @@ theorem capture_c110 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
     (hstab : ∀ q ∈ I_c110.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c110.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c110.aAG ≤ s → s ≤ E → x I_c110.lg.out s = v :=
-  close_safe I_c110 hI_c110 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c110 hI_c110 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c110 hz2 hh3 hz3 hstab hE
 
 def pc_c111_0 : List PinChain := [⟨10384, [g77446, g77445, g77403, g77402, g77401, g77400, g53898, g53562, g32278, g32277, g10227, g9863, g9868]⟩, ⟨78916, [g77449, g77448, g77447, g77450]⟩, ⟨78922, [g77454, g77453, g77452, g77451, g77455]⟩, ⟨78927, [g77458, g77457, g77456, g77459]⟩, ⟨78896, [g77461, g77460, g77427, g77430]⟩, ⟨78871, [g77463, g77462, g77406]⟩]
 def pc_c111_1 : List PinChain := [⟨78951, [g83439, g83438, g83423, g77476, g77482]⟩, ⟨78977, [g83441, g83440]⟩, ⟨78977, [g83443, g83442]⟩, ⟨78977, [g83445, g83444]⟩, ⟨78927, [g83447, g83446, g77493, g77456, g77459]⟩, ⟨78977, [g83449, g83448]⟩]
@@ -32736,7 +32841,9 @@ def I_c111 : CRInst where
 
 theorem hI_c111 : instOKm I_c111 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n32.lat.pair[0].u$LUT5` of stage `ulink_n32.ctl.u.u` (node 80254) from `ulink_n10.ctl.u.u` (node 78922), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3466 + 1`, then C rises at `τC`, U falls at `τU` at least 3467 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux1.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13912 <= t0` and `τF + 3014 <= E`, then the latch shows one value on `[τF + 162, E]`. Margins per slice (ps): 4532 / 4646 / 4761 / 4876. -/
+theorem hA_c111 : autoU I_c111 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n32.lat.pair[0].u$LUT5` of stage `ulink_n32.ctl.u.u` (node 80254) from `ulink_n10.ctl.u.u` (node 78922), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3466 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux1.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13912 <= t0` and `τF + 3014 <= E`, then the latch shows one value on `[τF + 162, E]`. Margins per slice (ps): 4532 / 4646 / 4761 / 4876. -/
 theorem capture_c111 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c111, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c111.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c111.KA1 → x I_c111.nU t = false)
@@ -32749,7 +32856,6 @@ theorem capture_c111 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
       t + I_c111.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c111.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c111.n → ∀ r ∈ I_c111.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c111.bd k) f + I_c111.KA3 + 1 →
       t + I_c111.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c111.val3 r.gate.out)
-    (hUlong : t0 + I_c111.KA1 + I_c111.KA3 + 2 ≤ τU + I_c111.UX3)
     (hz1 : ∀ q ∈ I_c111.roots1, I_c111.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c111.roots2, I_c111.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c111.KA2 + 1 →
       t + I_c111.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -32760,7 +32866,7 @@ theorem capture_c111 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
     (hstab : ∀ q ∈ I_c111.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c111.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c111.aAG ≤ s → s ≤ E → x I_c111.lg.out s = v :=
-  close_safe_m I_c111 hI_c111 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c111 hI_c111 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c111 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c112_0 : List PinChain := [⟨10384, [g77467, g77466, g77403, g77402, g77401, g77400, g53898, g53562, g32278, g32277, g10227, g9863, g9868]⟩, ⟨78916, [g77469, g77468, g77447, g77450]⟩, ⟨78943, [g77474, g77473, g77472, g77471, g77470, g77475]⟩, ⟨78951, [g77481, g77480, g77479, g77478, g77477, g77476, g77482]⟩, ⟨78896, [g77484, g77483, g77427, g77430]⟩, ⟨78871, [g77486, g77485, g77406]⟩]
 def pc_c112_1 : List PinChain := [⟨78951, [g83439, g83438, g83423, g77476, g77482]⟩, ⟨78977, [g83441, g83440]⟩, ⟨78977, [g83443, g83442]⟩, ⟨78977, [g83445, g83444]⟩, ⟨78927, [g83447, g83446, g77493, g77456, g77459]⟩, ⟨78977, [g83449, g83448]⟩]
@@ -32937,7 +33043,9 @@ def I_c112 : CRInst where
 
 theorem hI_c112 : instOKm I_c112 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n32.lat.pair[0].u$LUT5` of stage `ulink_n32.ctl.u.u` (node 80254) from `ulink_n_trueResult_23.ctl.u.u` (node 78943), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3908 + 1`, then C rises at `τC`, U falls at `τU` at least 3909 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux1.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `14822 <= t0` and `τF + 3405 <= E`, then the latch shows one value on `[τF + 162, E]`. Margins per slice (ps): 4736 / 4854 / 4974 / 5094. -/
+theorem hA_c112 : autoU I_c112 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n32.lat.pair[0].u$LUT5` of stage `ulink_n32.ctl.u.u` (node 80254) from `ulink_n_trueResult_23.ctl.u.u` (node 78943), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 3908 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux1.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `14822 <= t0` and `τF + 3405 <= E`, then the latch shows one value on `[τF + 162, E]`. Margins per slice (ps): 4736 / 4854 / 4974 / 5094. -/
 theorem capture_c112 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c112, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c112.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c112.KA1 → x I_c112.nU t = false)
@@ -32950,7 +33058,6 @@ theorem capture_c112 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
       t + I_c112.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c112.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c112.n → ∀ r ∈ I_c112.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c112.bd k) f + I_c112.KA3 + 1 →
       t + I_c112.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c112.val3 r.gate.out)
-    (hUlong : t0 + I_c112.KA1 + I_c112.KA3 + 2 ≤ τU + I_c112.UX3)
     (hz1 : ∀ q ∈ I_c112.roots1, I_c112.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c112.roots2, I_c112.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c112.KA2 + 1 →
       t + I_c112.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -32961,7 +33068,7 @@ theorem capture_c112 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
     (hstab : ∀ q ∈ I_c112.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c112.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c112.aAG ≤ s → s ≤ E → x I_c112.lg.out s = v :=
-  close_safe_m I_c112 hI_c112 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c112 hI_c112 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c112 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c113_0 : List PinChain := [⟨79841, [g84030, g84029]⟩, ⟨79841, [g84032, g84031]⟩, ⟨79841, [g84034, g84033]⟩, ⟨79895, [g84037, g84036, g84035, g78406, g78410]⟩, ⟨79841, [g84039, g84038]⟩, ⟨79841, [g84041, g84040]⟩]
 def pc_c113_1 : List PinChain := [⟨85533, [g84080, g84079, g84078, g84081]⟩, ⟨79841, [g84083, g84082]⟩, ⟨79841, [g84085, g84084]⟩, ⟨79895, [g84087, g84086, g78407, g78406, g78410]⟩, ⟨79841, [g84089, g84088]⟩, ⟨79841, [g84091, g84090]⟩]
@@ -33108,7 +33215,9 @@ def I_c113 : CRInst where
 
 theorem hI_c113 : instOK I_c113 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n56__4.lat.odd.u` of stage `ulink_n56__4.ctl.u.u` (node 80129) from `ucontrol_merge2_olink.ctl.u.u` (node 79895), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2420 + 1`, then C rises at `τC`, U falls at `τU` at least 2421 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13764 <= t0` and `τF + 2103 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3405 / 3492 / 3574 / 3656. -/
+theorem hA_c113 : autoU I_c113 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n56__4.lat.odd.u` of stage `ulink_n56__4.ctl.u.u` (node 80129) from `ucontrol_merge2_olink.ctl.u.u` (node 79895), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2420 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13764 <= t0` and `τF + 2103 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3405 / 3492 / 3574 / 3656. -/
 theorem capture_c113 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c113, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c113.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c113.KA1 → x I_c113.nU t = false)
@@ -33121,7 +33230,6 @@ theorem capture_c113 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
       t + I_c113.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c113.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c113.n → ∀ r ∈ I_c113.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c113.bd k) f + I_c113.KA3 + 1 →
       t + I_c113.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c113.val3 r.gate.out)
-    (hUlong : t0 + I_c113.KA1 + I_c113.KA3 + 2 ≤ τU + I_c113.UX3)
     (hz2 : ∀ q ∈ I_c113.roots2, I_c113.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c113.KA2 + 1 →
       t + I_c113.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c113.roots3, I_c113.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c113.KA3 + 1 →
@@ -33131,7 +33239,7 @@ theorem capture_c113 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
     (hstab : ∀ q ∈ I_c113.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c113.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c113.aAG ≤ s → s ≤ E → x I_c113.lg.out s = v :=
-  close_safe I_c113 hI_c113 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c113 hI_c113 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c113 hz2 hh3 hz3 hstab hE
 
 def pc_c114_0 : List PinChain := [⟨85767, [g88951, g88950, g88904, g84279, g84285]⟩, ⟨90354, [g88953, g88952]⟩, ⟨90413, [g88956, g88955, g88954, g88957]⟩, ⟨90354, [g88959, g88958]⟩, ⟨90354, [g88961, g88960]⟩, ⟨90354, [g88963, g88962]⟩]
 def pc_c114_1 : List PinChain := [⟨10384, [g84440, g84439, g78983, g78948, g78906, g78905, g78904, g24284, g24283, g9863, g9868]⟩, ⟨80489, [g84442, g84441, g78990]⟩, ⟨80159, [g84445, g84444, g84443, g79054, g79057]⟩, ⟨85928, [g84449, g84448, g84447, g84446, g84450]⟩, ⟨85933, [g84453, g84452, g84451, g84454]⟩, ⟨80489, [g84456, g84455, g79001]⟩]
@@ -33237,7 +33345,9 @@ def I_c114 : CRInst where
 
 theorem hI_c114 : instOK I_c114 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_13.many.stage[2].u.lat.pair[0].u$LUT6` of stage `ulink_n_trueResult_13.many.stage[2].u.ctl.u.u` (node 80159) from `ulink_n_trueResult_13.many.stage[1].u.ctl.u.u` (node 85767), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1151 + 1`, then C rises at `τC`, U falls at `τU` at least 1152 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `12580 <= t0` and `τF + 1000 <= E`, then the latch shows one value on `[τF + 23, E]`. Margins per slice (ps): 1150 / 1176 / 1209 / 1240. -/
+theorem hA_c114 : autoU I_c114 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_13.many.stage[2].u.lat.pair[0].u$LUT6` of stage `ulink_n_trueResult_13.many.stage[2].u.ctl.u.u` (node 80159) from `ulink_n_trueResult_13.many.stage[1].u.ctl.u.u` (node 85767), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1151 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `12580 <= t0` and `τF + 1000 <= E`, then the latch shows one value on `[τF + 23, E]`. Margins per slice (ps): 1150 / 1176 / 1209 / 1240. -/
 theorem capture_c114 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c114, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c114.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c114.KA1 → x I_c114.nU t = false)
@@ -33250,7 +33360,6 @@ theorem capture_c114 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
       t + I_c114.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c114.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c114.n → ∀ r ∈ I_c114.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c114.bd k) f + I_c114.KA3 + 1 →
       t + I_c114.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c114.val3 r.gate.out)
-    (hUlong : t0 + I_c114.KA1 + I_c114.KA3 + 2 ≤ τU + I_c114.UX3)
     (hz2 : ∀ q ∈ I_c114.roots2, I_c114.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c114.KA2 + 1 →
       t + I_c114.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c114.roots3, I_c114.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c114.KA3 + 1 →
@@ -33260,7 +33369,7 @@ theorem capture_c114 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
     (hstab : ∀ q ∈ I_c114.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c114.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c114.aAG ≤ s → s ≤ E → x I_c114.lg.out s = v :=
-  close_safe I_c114 hI_c114 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c114 hI_c114 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c114 hz2 hh3 hz3 hstab hE
 
 def pc_c115_0 : List PinChain := [⟨84195, [g82698, g82697, g82696, g82699]⟩, ⟨77664, [g82701, g82700]⟩, ⟨77657, [g82703, g82702, g76210, g76209, g76208, g76207, g76206, g76205, g76213]⟩, ⟨77664, [g82705, g82704]⟩, ⟨77664, [g82707, g82706]⟩, ⟨77664, [g82709, g82708]⟩]
 def pc_c115_1 : List PinChain := [⟨77723, [g76278, g76277]⟩, ⟨77657, [g76282, g76281, g76280, g76207, g76206, g76205, g76213]⟩, ⟨77723, [g76284, g76283]⟩, ⟨77723, [g76286, g76285]⟩, ⟨77738, [g76290, g76289, g76288, g76287, g76291]⟩, ⟨77723, [g76293, g76292]⟩]
@@ -33459,7 +33568,9 @@ def I_c115 : CRInst where
 
 theorem hI_c115 : instOK I_c115 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n109__0_folink.lat.pair[0].u$LUT5` of stage `ulink_n109__0_folink.ctl.u.u` (node 84295) from `ulink_n104.ctl.u.u` (node 77657), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 5013 + 1`, then C rises at `τC`, U falls at `τU` at least 5014 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `17142 <= t0` and `τF + 1580 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1845 / 1892 / 1942 / 1985. -/
+theorem hA_c115 : autoU I_c115 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n109__0_folink.lat.pair[0].u$LUT5` of stage `ulink_n109__0_folink.ctl.u.u` (node 84295) from `ulink_n104.ctl.u.u` (node 77657), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 5013 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `17142 <= t0` and `τF + 1580 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1845 / 1892 / 1942 / 1985. -/
 theorem capture_c115 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c115, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c115.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c115.KA1 → x I_c115.nU t = false)
@@ -33472,7 +33583,6 @@ theorem capture_c115 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
       t + I_c115.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c115.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c115.n → ∀ r ∈ I_c115.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c115.bd k) f + I_c115.KA3 + 1 →
       t + I_c115.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c115.val3 r.gate.out)
-    (hUlong : t0 + I_c115.KA1 + I_c115.KA3 + 2 ≤ τU + I_c115.UX3)
     (hz2 : ∀ q ∈ I_c115.roots2, I_c115.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c115.KA2 + 1 →
       t + I_c115.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c115.roots3, I_c115.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c115.KA3 + 1 →
@@ -33482,7 +33592,7 @@ theorem capture_c115 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
     (hstab : ∀ q ∈ I_c115.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c115.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c115.aAG ≤ s → s ≤ E → x I_c115.lg.out s = v :=
-  close_safe I_c115 hI_c115 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c115 hI_c115 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c115 hz2 hh3 hz3 hstab hE
 
 def pc_c117_0 : List PinChain := [⟨88994, [g87547, g87546]⟩, ⟨88994, [g87550, g87549]⟩, ⟨88858, [g87553, g87552, g87551, g87405, g87408]⟩, ⟨88994, [g87555, g87554]⟩, ⟨88994, [g87557, g87556]⟩, ⟨88994, [g87559, g87558]⟩]
 def pc_c117_1 : List PinChain := [⟨88994, [g87563, g87562]⟩, ⟨88994, [g87565, g87564]⟩, ⟨88858, [g87567, g87566, g87551, g87405, g87408]⟩, ⟨88994, [g87569, g87568]⟩, ⟨89008, [g87572, g87571, g87570, g87573]⟩, ⟨88994, [g87575, g87574]⟩]
@@ -33628,7 +33738,9 @@ def I_c117 : CRInst where
 
 theorem hI_c117 : instOK I_c117 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_index.lat.odd.u` of stage `ulink_n_index.ctl.u.u` (node 88779) from `ucontrol_merge0_olink.ctl.u.u` (node 88858), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2539 + 1`, then C rises at `τC`, U falls at `τU` at least 2540 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `14302 <= t0` and `τF + 2205 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3160 / 3231 / 3317 / 3398. -/
+theorem hA_c117 : autoU I_c117 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_index.lat.odd.u` of stage `ulink_n_index.ctl.u.u` (node 88779) from `ucontrol_merge0_olink.ctl.u.u` (node 88858), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2539 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `14302 <= t0` and `τF + 2205 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 3160 / 3231 / 3317 / 3398. -/
 theorem capture_c117 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c117, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c117.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c117.KA1 → x I_c117.nU t = false)
@@ -33641,7 +33753,6 @@ theorem capture_c117 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
       t + I_c117.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c117.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c117.n → ∀ r ∈ I_c117.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c117.bd k) f + I_c117.KA3 + 1 →
       t + I_c117.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c117.val3 r.gate.out)
-    (hUlong : t0 + I_c117.KA1 + I_c117.KA3 + 2 ≤ τU + I_c117.UX3)
     (hz2 : ∀ q ∈ I_c117.roots2, I_c117.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c117.KA2 + 1 →
       t + I_c117.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c117.roots3, I_c117.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c117.KA3 + 1 →
@@ -33651,7 +33762,7 @@ theorem capture_c117 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
     (hstab : ∀ q ∈ I_c117.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c117.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c117.aAG ≤ s → s ≤ E → x I_c117.lg.out s = v :=
-  close_safe I_c117 hI_c117 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c117 hI_c117 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c117 hz2 hh3 hz3 hstab hE
 
 def pc_c118_0 : List PinChain := [⟨53722, [g67755, g67754, g67753, g52502, g52506]⟩, ⟨69130, [g67757, g67756, g67733, g67736]⟩, ⟨10384, [g67759, g67758, g67738, g67737, g52355, g52354, g52353, g52352, g52351, g52350, g52349, g42837, g42836, g42835, g42834, g42833, g42832, g42831, g42777, g42776, g32277, g10227, g9863, g9868]⟩, ⟨69161, [g67765, g67764, g67763, g67762, g67761, g67760, g67766]⟩, ⟨69114, [g67768, g67767, g67745, g67748]⟩, ⟨69089, [g67770, g67769, g67696]⟩]
 def pc_c118_1 : List PinChain := [⟨69107, [g72756, g72755]⟩, ⟨69161, [g72758, g72757, g67760, g67766]⟩, ⟨69139, [g72760, g72759, g72742, g72745]⟩, ⟨69107, [g72762, g72761]⟩, ⟨69107, [g72764, g72763]⟩, ⟨69107, [g72766, g72765]⟩]
@@ -33904,7 +34015,9 @@ def I_c118 : CRInst where
 
 theorem hI_c118 : instOKm I_c118 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n104.lat.pair[0].u$LUT5` of stage `ulink_n104.ctl.u.u` (node 77657) from `ulink_n_trueResult_7.many.stage[2].u.ctl.u.u` (node 53722), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 5337 + 1`, then C rises at `τC`, U falls at `τU` at least 5254 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux6.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ulink_n_trueResult_7.many.stage[0].u.uack.chain.g[3].u', 'ulink_n_trueResult_25.uack.chain.g[3].u'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n87_folink.lat.odd.u', 'ulink_n101_folink.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `19274 <= t0` and `τF + 4571 <= E`, then the latch shows one value on `[τF + 136, E]`. Margins per slice (ps): 5750 / 5893 / 6040 / 6190. -/
+theorem hA_c118 : autoU I_c118 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n104.lat.pair[0].u$LUT5` of stage `ulink_n104.ctl.u.u` (node 77657) from `ulink_n_trueResult_7.many.stage[2].u.ctl.u.u` (node 53722), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 5337 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux6.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ulink_n_trueResult_7.many.stage[0].u.uack.chain.g[3].u', 'ulink_n_trueResult_25.uack.chain.g[3].u'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n87_folink.lat.odd.u', 'ulink_n101_folink.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `19274 <= t0` and `τF + 4571 <= E`, then the latch shows one value on `[τF + 136, E]`. Margins per slice (ps): 5750 / 5893 / 6040 / 6190. -/
 theorem capture_c118 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c118, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c118.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c118.KA1 → x I_c118.nU t = false)
@@ -33917,7 +34030,6 @@ theorem capture_c118 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
       t + I_c118.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c118.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c118.n → ∀ r ∈ I_c118.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c118.bd k) f + I_c118.KA3 + 1 →
       t + I_c118.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c118.val3 r.gate.out)
-    (hUlong : t0 + I_c118.KA1 + I_c118.KA3 + 2 ≤ τU + I_c118.UX3)
     (hz1 : ∀ q ∈ I_c118.roots1, I_c118.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c118.roots2, I_c118.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c118.KA2 + 1 →
       t + I_c118.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -33928,7 +34040,7 @@ theorem capture_c118 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
     (hstab : ∀ q ∈ I_c118.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c118.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c118.aAG ≤ s → s ≤ E → x I_c118.lg.out s = v :=
-  close_safe_m I_c118 hI_c118 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c118 hI_c118 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c118 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c119_0 : List PinChain := [⟨53821, [g52607, g52606]⟩, ⟨53821, [g52610, g52609]⟩, ⟨53821, [g52612, g52611]⟩, ⟨53832, [g52615, g52614, g52613, g52616]⟩, ⟨53838, [g52620, g52619, g52618, g52617, g52621]⟩, ⟨53821, [g52623, g52622]⟩]
 def pc_c119_1 : List PinChain := [⟨53841, [g52658, g52657, g52656, g52659]⟩, ⟨53838, [g52662, g52661, g52660, g52618, g52617, g52621]⟩, ⟨53821, [g52664, g52663]⟩, ⟨53821, [g52666, g52665]⟩, ⟨53821, [g52668, g52667]⟩, ⟨53821, [g52670, g52669]⟩]
@@ -34211,7 +34323,9 @@ def I_c119 : CRInst where
 
 theorem hI_c119 : instOK I_c119 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n104.lat.pair[0].u$LUT5` of stage `ulink_n104.ctl.u.u` (node 77657) from `ulink_n56__2.ctl.u.u` (node 53838), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 6339 + 1`, then C rises at `τC`, U falls at `τU` at least 6310 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ulink_n_trueResult_7.many.stage[0].u.uack.chain.g[3].u', 'ulink_n_trueResult_25.uack.chain.g[3].u'] at 0 in walk 2; ['ulink_n56__2.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n87_folink.lat.odd.u', 'ulink_n101_folink.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `20458 <= t0` and `τF + 5484 <= E`, then the latch shows one value on `[τF + 136, E]`. Margins per slice (ps): 5996 / 6142 / 6297 / 6451. -/
+theorem hA_c119 : autoU I_c119 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n104.lat.pair[0].u$LUT5` of stage `ulink_n104.ctl.u.u` (node 77657) from `ulink_n56__2.ctl.u.u` (node 53838), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 6339 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ulink_n_trueResult_7.many.stage[0].u.uack.chain.g[3].u', 'ulink_n_trueResult_25.uack.chain.g[3].u'] at 0 in walk 2; ['ulink_n56__2.lat.odd.u'] at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n87_folink.lat.odd.u', 'ulink_n101_folink.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `20458 <= t0` and `τF + 5484 <= E`, then the latch shows one value on `[τF + 136, E]`. Margins per slice (ps): 5996 / 6142 / 6297 / 6451. -/
 theorem capture_c119 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c119, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c119.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c119.KA1 → x I_c119.nU t = false)
@@ -34224,7 +34338,6 @@ theorem capture_c119 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
       t + I_c119.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c119.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c119.n → ∀ r ∈ I_c119.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c119.bd k) f + I_c119.KA3 + 1 →
       t + I_c119.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c119.val3 r.gate.out)
-    (hUlong : t0 + I_c119.KA1 + I_c119.KA3 + 2 ≤ τU + I_c119.UX3)
     (hz2 : ∀ q ∈ I_c119.roots2, I_c119.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c119.KA2 + 1 →
       t + I_c119.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c119.roots3, I_c119.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c119.KA3 + 1 →
@@ -34234,7 +34347,7 @@ theorem capture_c119 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
     (hstab : ∀ q ∈ I_c119.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c119.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c119.aAG ≤ s → s ≤ E → x I_c119.lg.out s = v :=
-  close_safe I_c119 hI_c119 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c119 hI_c119 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c119 hz2 hh3 hz3 hstab hE
 
 def pc_c120_0 : List PinChain := [⟨69125, [g67731, g67730, g67729, g67728, g67732]⟩, ⟨69130, [g67735, g67734, g67733, g67736]⟩, ⟨10384, [g67740, g67739, g67738, g67737, g52355, g52354, g52353, g52352, g52351, g52350, g52349, g42837, g42836, g42835, g42834, g42833, g42832, g42831, g42777, g42776, g32277, g10227, g9863, g9868]⟩, ⟨69139, [g67743, g67742, g67741, g67744]⟩, ⟨69114, [g67747, g67746, g67745, g67748]⟩, ⟨69089, [g67750, g67749, g67696]⟩]
 def pc_c120_1 : List PinChain := [⟨69107, [g72756, g72755]⟩, ⟨69161, [g72758, g72757, g67760, g67766]⟩, ⟨69139, [g72760, g72759, g72742, g72745]⟩, ⟨69107, [g72762, g72761]⟩, ⟨69107, [g72764, g72763]⟩, ⟨69107, [g72766, g72765]⟩]
@@ -34487,7 +34600,9 @@ def I_c120 : CRInst where
 
 theorem hI_c120 : instOKm I_c120 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n104.lat.pair[0].u$LUT5` of stage `ulink_n104.ctl.u.u` (node 77657) from `ulink_n29.many.stage[1].u.ctl.u.u` (node 69125), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 5186 + 1`, then C rises at `τC`, U falls at `τU` at least 5187 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux6.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ulink_n_trueResult_7.many.stage[0].u.uack.chain.g[3].u', 'ulink_n_trueResult_25.uack.chain.g[3].u'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n87_folink.lat.odd.u', 'ulink_n101_folink.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `20700 <= t0` and `τF + 4512 <= E`, then the latch shows one value on `[τF + 136, E]`. Margins per slice (ps): 5518 / 5653 / 5793 / 5936. -/
+theorem hA_c120 : autoU I_c120 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n104.lat.pair[0].u$LUT5` of stage `ulink_n104.ctl.u.u` (node 77657) from `ulink_n29.many.stage[1].u.ctl.u.u` (node 69125), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 5186 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux6.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ulink_n_trueResult_7.many.stage[0].u.uack.chain.g[3].u', 'ulink_n_trueResult_25.uack.chain.g[3].u'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n87_folink.lat.odd.u', 'ulink_n101_folink.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `20700 <= t0` and `τF + 4512 <= E`, then the latch shows one value on `[τF + 136, E]`. Margins per slice (ps): 5518 / 5653 / 5793 / 5936. -/
 theorem capture_c120 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c120, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c120.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c120.KA1 → x I_c120.nU t = false)
@@ -34500,7 +34615,6 @@ theorem capture_c120 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
       t + I_c120.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c120.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c120.n → ∀ r ∈ I_c120.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c120.bd k) f + I_c120.KA3 + 1 →
       t + I_c120.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c120.val3 r.gate.out)
-    (hUlong : t0 + I_c120.KA1 + I_c120.KA3 + 2 ≤ τU + I_c120.UX3)
     (hz1 : ∀ q ∈ I_c120.roots1, I_c120.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c120.roots2, I_c120.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c120.KA2 + 1 →
       t + I_c120.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -34511,7 +34625,7 @@ theorem capture_c120 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
     (hstab : ∀ q ∈ I_c120.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c120.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c120.aAG ≤ s → s ≤ E → x I_c120.lg.out s = v :=
-  close_safe_m I_c120 hI_c120 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c120 hI_c120 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c120 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c121_0 : List PinChain := [⟨89457, [g88070, g88069, g88068, g88001, g88000, g87999, g88005]⟩, ⟨89530, [g88074, g88073, g88072, g88071, g88075]⟩, ⟨89497, [g88077, g88076]⟩, ⟨89497, [g88079, g88078]⟩, ⟨89497, [g88081, g88080]⟩, ⟨89497, [g88083, g88082]⟩]
 def pc_c121_1 : List PinChain := [⟨89457, [g92748, g92747, g88002, g88001, g88000, g87999, g88005]⟩, ⟨89438, [g92750, g92749]⟩, ⟨89438, [g92752, g92751]⟩, ⟨89539, [g92756, g92755, g92754, g92753, g92757]⟩, ⟨89438, [g92759, g92758]⟩, ⟨89438, [g92761, g92760]⟩]
@@ -34719,7 +34833,9 @@ def I_c121 : CRInst where
 
 theorem hI_c121 : instOK I_c121 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n98__0_folink.lat.pair[0].u$LUT5` of stage `ulink_n98__0_folink.ctl.u.u` (node 78992) from `ulink_n93.ctl.u.u` (node 89457), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4988 + 1`, then C rises at `τC`, U falls at `τU` at least 4989 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13650 <= t0` and `τF + 1259 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1402 / 1433 / 1473 / 1506. -/
+theorem hA_c121 : autoU I_c121 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n98__0_folink.lat.pair[0].u$LUT5` of stage `ulink_n98__0_folink.ctl.u.u` (node 78992) from `ulink_n93.ctl.u.u` (node 89457), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 4988 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `13650 <= t0` and `τF + 1259 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1402 / 1433 / 1473 / 1506. -/
 theorem capture_c121 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c121, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c121.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c121.KA1 → x I_c121.nU t = false)
@@ -34732,7 +34848,6 @@ theorem capture_c121 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
       t + I_c121.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c121.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c121.n → ∀ r ∈ I_c121.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c121.bd k) f + I_c121.KA3 + 1 →
       t + I_c121.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c121.val3 r.gate.out)
-    (hUlong : t0 + I_c121.KA1 + I_c121.KA3 + 2 ≤ τU + I_c121.UX3)
     (hz2 : ∀ q ∈ I_c121.roots2, I_c121.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c121.KA2 + 1 →
       t + I_c121.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c121.roots3, I_c121.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c121.KA3 + 1 →
@@ -34742,7 +34857,7 @@ theorem capture_c121 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
     (hstab : ∀ q ∈ I_c121.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c121.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c121.aAG ≤ s → s ≤ E → x I_c121.lg.out s = v :=
-  close_safe I_c121 hI_c121 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c121 hI_c121 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c121 hz2 hh3 hz3 hstab hE
 
 def pc_c122_0 : List PinChain := [⟨80571, [g84512, g84511]⟩, ⟨80636, [g84515, g84514, g84513, g84516]⟩, ⟨80571, [g84518, g84517]⟩, ⟨80129, [g84520, g84519, g79077, g79076, g78636, g78641]⟩, ⟨80571, [g84522, g84521]⟩, ⟨80571, [g84524, g84523]⟩]
 def pc_c122_1 : List PinChain := [⟨80571, [g79074, g79073]⟩, ⟨80129, [g79079, g79078, g79077, g79076, g78636, g78641]⟩, ⟨80582, [g79082, g79081, g79080, g79083]⟩, ⟨80571, [g79085, g79084]⟩, ⟨80571, [g79087, g79086]⟩, ⟨80571, [g79089, g79088]⟩]
@@ -34996,7 +35111,9 @@ def I_c122 : CRInst where
 
 theorem hI_c122 : instOK I_c122 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n93.lat.pair[0].u$LUT5` of stage `ulink_n93.ctl.u.u` (node 89457) from `ulink_n56__4.ctl.u.u` (node 80129), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 6675 + 1`, then C rises at `τC`, U falls at `τU` at least 6676 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ulink_n_trueResult_13.many.stage[0].u.uack.chain.g[3].u'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n87_folink.lat.odd.u', 'ulink_n56__4.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `13856 <= t0` and `τF + 5807 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 6437 / 6601 / 6759 / 6919. -/
+theorem hA_c122 : autoU I_c122 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n93.lat.pair[0].u$LUT5` of stage `ulink_n93.ctl.u.u` (node 89457) from `ulink_n56__4.ctl.u.u` (node 80129), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 6675 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ulink_n_trueResult_13.many.stage[0].u.uack.chain.g[3].u'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n87_folink.lat.odd.u', 'ulink_n56__4.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `13856 <= t0` and `τF + 5807 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 6437 / 6601 / 6759 / 6919. -/
 theorem capture_c122 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c122, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c122.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c122.KA1 → x I_c122.nU t = false)
@@ -35009,7 +35126,6 @@ theorem capture_c122 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
       t + I_c122.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c122.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c122.n → ∀ r ∈ I_c122.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c122.bd k) f + I_c122.KA3 + 1 →
       t + I_c122.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c122.val3 r.gate.out)
-    (hUlong : t0 + I_c122.KA1 + I_c122.KA3 + 2 ≤ τU + I_c122.UX3)
     (hz2 : ∀ q ∈ I_c122.roots2, I_c122.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c122.KA2 + 1 →
       t + I_c122.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c122.roots3, I_c122.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c122.KA3 + 1 →
@@ -35019,7 +35135,7 @@ theorem capture_c122 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
     (hstab : ∀ q ∈ I_c122.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c122.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c122.aAG ≤ s → s ≤ E → x I_c122.lg.out s = v :=
-  close_safe I_c122 hI_c122 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c122 hI_c122 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c122 hz2 hh3 hz3 hstab hE
 
 def pc_c123_0 : List PinChain := [⟨10384, [g79053, g79052, g79051, g79050, g79049, g79048, g78905, g78904, g24284, g24283, g9863, g9868]⟩, ⟨80159, [g79056, g79055, g79054, g79057]⟩, ⟨80534, [g79059, g79058, g79032, g79031, g79035]⟩, ⟨80565, [g79065, g79064, g79063, g79062, g79061, g79060, g79066]⟩, ⟨80228, [g79068, g79067, g79040, g79043]⟩, ⟨80489, [g79070, g79069, g78990]⟩]
 def pc_c123_1 : List PinChain := [⟨80571, [g79093, g79092]⟩, ⟨80571, [g79095, g79094]⟩, ⟨80571, [g79097, g79096]⟩, ⟨80565, [g79100, g79099, g79098, g79060, g79066]⟩, ⟨80524, [g79103, g79102, g79101, g79023, g79026]⟩, ⟨80571, [g79105, g79104]⟩]
@@ -35247,7 +35363,9 @@ def I_c123 : CRInst where
 
 theorem hI_c123 : instOKm I_c123 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n93.lat.pair[0].u$LUT5` of stage `ulink_n93.ctl.u.u` (node 89457) from `ulink_n_trueResult_13.many.stage[2].u.ctl.u.u` (node 80159), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 5352 + 1`, then C rises at `τC`, U falls at `τU` at least 5353 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux9.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ulink_n_trueResult_13.many.stage[0].u.uack.chain.g[3].u'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n87_folink.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `13856 <= t0` and `τF + 4661 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5646 / 5788 / 5928 / 6069. -/
+theorem hA_c123 : autoU I_c123 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n93.lat.pair[0].u$LUT5` of stage `ulink_n93.ctl.u.u` (node 89457) from `ulink_n_trueResult_13.many.stage[2].u.ctl.u.u` (node 80159), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 5352 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux9.uj0'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ulink_n_trueResult_13.many.stage[0].u.uack.chain.g[3].u'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n87_folink.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `13856 <= t0` and `τF + 4661 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5646 / 5788 / 5928 / 6069. -/
 theorem capture_c123 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c123, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c123.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c123.KA1 → x I_c123.nU t = false)
@@ -35260,7 +35378,6 @@ theorem capture_c123 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
       t + I_c123.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c123.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c123.n → ∀ r ∈ I_c123.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c123.bd k) f + I_c123.KA3 + 1 →
       t + I_c123.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c123.val3 r.gate.out)
-    (hUlong : t0 + I_c123.KA1 + I_c123.KA3 + 2 ≤ τU + I_c123.UX3)
     (hz1 : ∀ q ∈ I_c123.roots1, I_c123.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c123.roots2, I_c123.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c123.KA2 + 1 →
       t + I_c123.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -35271,7 +35388,7 @@ theorem capture_c123 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
     (hstab : ∀ q ∈ I_c123.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c123.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c123.aAG ≤ s → s ≤ E → x I_c123.lg.out s = v :=
-  close_safe_m I_c123 hI_c123 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c123 hI_c123 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c123 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c124_0 : List PinChain := [⟨80524, [g79025, g79024, g79023, g79026]⟩, ⟨10384, [g79030, g79029, g79028, g79027, g78906, g78905, g78904, g24284, g24283, g9863, g9868]⟩, ⟨80534, [g79034, g79033, g79032, g79031, g79035]⟩, ⟨80254, [g79039, g79038, g79037, g79036, g78751, g78757]⟩, ⟨80228, [g79042, g79041, g79040, g79043]⟩, ⟨80489, [g79045, g79044, g78990]⟩]
 def pc_c124_1 : List PinChain := [⟨80571, [g79093, g79092]⟩, ⟨80571, [g79095, g79094]⟩, ⟨80571, [g79097, g79096]⟩, ⟨80565, [g79100, g79099, g79098, g79060, g79066]⟩, ⟨80524, [g79103, g79102, g79101, g79023, g79026]⟩, ⟨80571, [g79105, g79104]⟩]
@@ -35499,7 +35616,9 @@ def I_c124 : CRInst where
 
 theorem hI_c124 : instOKm I_c124 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n93.lat.pair[0].u$LUT5` of stage `ulink_n93.ctl.u.u` (node 89457) from `ulink_n32.ctl.u.u` (node 80254), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 5479 + 1`, then C rises at `τC`, U falls at `τU` at least 5480 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux9.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ulink_n_trueResult_13.many.stage[0].u.uack.chain.g[3].u'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n87_folink.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `13856 <= t0` and `τF + 4771 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5938 / 6090 / 6234 / 6384. -/
+theorem hA_c124 : autoU I_c124 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n93.lat.pair[0].u$LUT5` of stage `ulink_n93.ctl.u.u` (node 89457) from `ulink_n32.ctl.u.u` (node 80254), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 5479 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (['umux9.uj1'] at 0 in walk 1; ['SLICE_X10Y49.B5Q', 'ulink_n_trueResult_13.many.stage[0].u.uack.chain.g[3].u'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q', 'ulink_n87_folink.lat.odd.u'] at 0 in walk 3), the data sources are constant from their settle times, `13856 <= t0` and `τF + 4771 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 5938 / 6090 / 6234 / 6384. -/
 theorem capture_c124 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c124, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c124.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c124.KA1 → x I_c124.nU t = false)
@@ -35512,7 +35631,6 @@ theorem capture_c124 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
       t + I_c124.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c124.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c124.n → ∀ r ∈ I_c124.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c124.bd k) f + I_c124.KA3 + 1 →
       t + I_c124.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c124.val3 r.gate.out)
-    (hUlong : t0 + I_c124.KA1 + I_c124.KA3 + 2 ≤ τU + I_c124.UX3)
     (hz1 : ∀ q ∈ I_c124.roots1, I_c124.zeros1.contains q.node = true → ∀ t, t0 + q.ao ≤ t → t ≤ t0 + q.bo → x q.node t = false)
     (hz2 : ∀ q ∈ I_c124.roots2, I_c124.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c124.KA2 + 1 →
       t + I_c124.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
@@ -35523,7 +35641,7 @@ theorem capture_c124 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
     (hstab : ∀ q ∈ I_c124.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c124.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c124.aAG ≤ s → s ≤ E → x I_c124.lg.out s = v :=
-  close_safe_m I_c124 hI_c124 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
+  close_safe_ma I_c124 hI_c124 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c124 hz1 hz2 hh3 hz3 hstab hE
 
 def pc_c125_0 : List PinChain := [⟨90221, [g88812, g88811]⟩, ⟨90272, [g88815, g88814, g88813, g88816]⟩, ⟨80211, [g88818, g88817, g88763, g78710, g78715]⟩, ⟨90221, [g88820, g88819]⟩, ⟨90221, [g88822, g88821]⟩, ⟨90221, [g88824, g88823]⟩]
 def pc_c125_1 : List PinChain := [⟨10384, [g88829, g88828, g88827, g79027, g78906, g78905, g78904, g24284, g24283, g9863, g9868]⟩, ⟨90281, [g88833, g88832, g88831, g88830, g88834]⟩, ⟨90291, [g88837, g88836, g88835]⟩, ⟨90299, [g88841, g88840, g88839, g88842]⟩, ⟨85767, [g88844, g88843, g84279, g84285]⟩, ⟨90291, [g88847, g88846, g88845]⟩]
@@ -35629,7 +35747,9 @@ def I_c125 : CRInst where
 
 theorem hI_c125 : instOK I_c125 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_13.many.stage[1].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_13.many.stage[1].u.ctl.u.u` (node 85767) from `ulink_n_trueResult_13.many.stage[0].u.ctl.u.u` (node 80211), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1187 + 1`, then C rises at `τC`, U falls at `τU` at least 1188 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `11666 <= t0` and `τF + 1142 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1286 / 1316 / 1353 / 1382. -/
+theorem hA_c125 : autoU I_c125 = true := by decide +kernel
+
+/-- **Capture before close**, latch `ulink_n_trueResult_13.many.stage[1].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_13.many.stage[1].u.ctl.u.u` (node 85767) from `ulink_n_trueResult_13.many.stage[0].u.ctl.u.u` (node 80211), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1187 + 1`, then C rises at `τC`, U falls at `τU`; U's high time is derived, not assumed, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X10Y49.B5Q'] at 0 in walk 2; none at 1 and ['SLICE_X10Y49.B5Q'] at 0 in walk 3), the data sources are constant from their settle times, `11666 <= t0` and `τF + 1142 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1286 / 1316 / 1353 / 1382. -/
 theorem capture_c125 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c125, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c125.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c125.KA1 → x I_c125.nU t = false)
@@ -35642,7 +35762,6 @@ theorem capture_c125 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
       t + I_c125.KA2 + 1 < τC + r.ao → x r.gate.out t = I_c125.val2 r.gate.out)
     (hst3 : ∀ k, k < I_c125.n → ∀ r ∈ I_c125.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (I_c125.bd k) f + I_c125.KA3 + 1 →
       t + I_c125.KA3 + 1 < τU + r.ao → x r.gate.out t = I_c125.val3 r.gate.out)
-    (hUlong : t0 + I_c125.KA1 + I_c125.KA3 + 2 ≤ τU + I_c125.UX3)
     (hz2 : ∀ q ∈ I_c125.roots2, I_c125.zeros2.contains q.node = true → ∀ t, τC + q.ao ≤ t + I_c125.KA2 + 1 →
       t + I_c125.KA2 + 1 ≤ τC + q.bo → x q.node t = false)
     (hh3 : ∀ q ∈ I_c125.roots3, I_c125.highs3.contains q.node = true → ∀ t, τU + q.ao ≤ t + I_c125.KA3 + 1 →
@@ -35652,6 +35771,6 @@ theorem capture_c125 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x
     (hstab : ∀ q ∈ I_c125.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + I_c125.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + I_c125.aAG ≤ s → s ≤ E → x I_c125.lg.out s = v :=
-  close_safe I_c125 hI_c125 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe_a I_c125 hI_c125 N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hA_c125 hz2 hh3 hz3 hstab hE
 
 end Formal.Band.Inst.Capture.Item46PaddedCapture

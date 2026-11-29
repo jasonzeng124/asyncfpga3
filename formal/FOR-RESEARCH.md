@@ -7,6 +7,20 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A67. Rule I in Lean with one premise fewer: 622 of A66's 669 capture theorems no longer assume how long the upstream stage stays high. Walks 1 and 2 already bound that from below, in every corner slice, by more than walk 3 needs, and new variants of the theorem derive it. 47 instances keep the premise: item 42's exit and uaddi0 stages, v14's uaddi0 stage from ulink_n10__2, and 40 more spread over the routes (item 47 v10: 16, item 47 v13: 10, item 40: 6, items 37 / 43: 3 each, items 38 / 46 unpadded: 2 each, item 46 padded: 1) (shard A, 2026-11-29 14:09 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
+- **Lean:** `CloseRace.close_safe_a` and `close_safe_ma` are `close_safe` / `close_safe_m` with the U-high premise
+  replaced by the instance check `autoU I = true`, decided like `instOK`:
+
+      KA1 + KA3 + 1 <= b1 k + (b2 k - KA2) + UX3,  every slice k
+
+  The bound on U's high time from walks 1 and 2 is `(b1 k - KA1) + (b2 k - KA2)`; walk 3 needs `KA3 - UX3 + 1`.
+- **Instances:** regenerated (same margins as A66). `Formal/Band/Inst/Capture/*.lean` and `Formal/Band/Inst/Close/*.lean`;
+  check.sh 104647 (route files) + 17176 (CloseRace with the Close set) decls, standard axioms.
+- **Still assumed for 47:** the delay line before C is long at maximum delays, so walk 3's forcing takes longer to
+  establish than walks 1 and 2 guarantee at minimum delays. Under simx (A62, all 17 pairs, each race's own
+  adversary) the premise held on every checked instance except item 42's uaddi0 stage from ulink_n10__2 at corner 0.
+- **Not covered:** as A66.
+
 ## A66. Rule I in Lean, tightened: 669 of the 736 capture pairs on the ten board routes are theorems at kappa 1/20, every corner. That is A65's 665 plus the four pipe stages that needed kappa 1/40. The thinnest bound rises from 7 ps to 181 ps (item 47 v10's trueResult_12 stage 1); every other route's thinnest is 395 ps or more. Each upstream latch now enters the data side with its own enable delay instead of the slowest of its link's 32 (shard A, 2026-11-29 13:28 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
 - **What changed:**
   - only the generator. An upstream latch is a data source constant from U's rise plus that latch's own maximum

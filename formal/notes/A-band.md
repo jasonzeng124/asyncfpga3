@@ -75,6 +75,7 @@ All five tools are untrusted extraction plus arithmetic; the race logic is B's L
     chained at the four-phase events, then TabStable and latch_close_pin. The tightest bit of 19 stages (v14 and item
     42's add stages; items 37, 43, 47 v10). Thinnest: item 37, 323 ps. It carries a premise on the upstream's high
     time, which item 42's uaddi0 stage from ulink_n10__2 misses at corner 0 in simx.
+    - A67: 622 of the 669 no longer assume the upstream's high time (close_safe_a / _ma derive it from walks 1 + 2).
     - A66: 669 of 736 (each upstream latch with its own enable delay); thinnest 181 ps (item 47 v10).
     - A65 (supersedes A62 / A64's premises): every board route, 665 of 736 capture pairs, tightest latch bit each.
       Premise roots are required on their own windows only; muxes and merges are handled with a premise (the other

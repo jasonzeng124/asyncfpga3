@@ -4069,3 +4069,7 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 * Re-read 13:12: PROGRAM.md unchanged; FOR-FORMAL has no ask after 08:36; the board has nothing after items 45-47.
 * Next: 622 of the 669 have the U-high requirement already guaranteed by walks 1 + 2 in every slice. A theorem
   variant (close_safe_a / close_safe_ma, check autoU) derives it instead of assuming it.
+### progress 14:09 -- A67: close_safe_a / close_safe_ma (U-high derived when autoU, every slice); 622 of 669 capture theorems drop that premise. check.sh 104647 + 17176 decls
+* Farm: v14_1b now has 31 tasks landed (18 specs) and v13_1a 19; screen batch nb3 running. v13 / v14 memory routes
+  rebuild DIFFERENT: the farm exports BDC_MEM_FASTFALL=2 (v13+) and CA_CELL_BAND=m36 (v14), which the specs'
+  ENV lacks. Rerun with them exported to follow (memrerun.sh).
