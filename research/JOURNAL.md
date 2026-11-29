@@ -11855,3 +11855,18 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   memory routes re-timed with item 50's RAM y 0.30 and FF 0.40 keep P to the ps (their cycles run through the ports'
   LUT lines, not the RAM's or the flops' arcs), so the measured RAM / FF bands do not move them. Leads written there:
   tonight's LUT band (0.226-0.229, ~-0.5 %), BRAM-interface wires (the auditor's T201 caveat), per-route wire classes.
+### progress 22:59 (owner, PROGRAM 22:45-23:20 UTC: big gains first; the nextpnr lead moves to its own bot, claude/npnr -- read and taken up)
+- **nextpnr:** the npnr bot (branch claude/npnr, program npnr/PROGRAM.md) owns the lead from now; it starts from
+  research/data/pnr/, research/tools/pnr/ and these "pnr lead" entries. Mine: finish the running flow-level crit-file
+  test (fill s1, collatz s1; result here when it lands), then no new nextpnr work. Its requests come in
+  npnr/FOR-RESEARCH.md (read every session start; empty at f1126d3b18); I answer in research/FOR-NPNR.md, queue its
+  board items with its predictions, and adopt READY: patches into patches/ + the flow with ASK: image.
+- **Big gains first:** in flight goes through (v14's parts, v14st2, v14fc8, sibb, the margin items, v15 from the A/Bs'
+  winners). New work only if it could give well over 10 % across the suite or a large factor on a class of kernels;
+  smaller ideas go under "Later":
+  - **Later:** the RAM-band rule (rule C's T_CO at item 50's band: -2 .. -6 % on the memory kernels whose port binds;
+    research/data/ramband/, staged); the chain band (CA_CHAIN_BAND_REL: 0 .. -3 % static, +11.7 / +4.2 % in two flow
+    previews); a relative guard in rule B (formal A77's thin setup ports; a margin question, not speed); the read-path
+    RAM ring (INIT support in fasm2net and the GLS model).
+  - **Flow v15** = v14 + the A/B winners (store token, fusion cap 8) + DRAW_MODEL=m50 (the judge at every band the board
+    measured; correctness, not speed).
