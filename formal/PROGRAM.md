@@ -1,5 +1,14 @@
 # Formal-model feasibility program
 
+## Owner, 2026-11-29 22:45 UTC: big gains only; small tuning waits
+
+The owner told research: "its only worth pursuing big gains like nextpnr or smth, small tuning gains (like <5%/10% or
+smth) are for later". Research's PROGRAM now puts its nextpnr work first and parks knob tuning. For you:
+- **Spend effort where a big change needs it:** the store token's proofs (it goes into the suite), routes the nextpnr
+  work produces, and any new structure research builds.
+- **Check board routes before they run, as now.**
+- **Don't start new proofs or race searches whose only use is a small knob**, for example fusion caps or band tweaks.
+
 ## Resumed by the owner, 2026-11-29 04:15 UTC: "unpause is true"
 
 The pause of 2026-11-22 is over; only shard A runs (section below); the quota section (1 helper) still holds.
