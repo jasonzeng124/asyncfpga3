@@ -19,6 +19,17 @@ their code as the thing under test, not as a reference. Assume every claim
 is wrong until you have reproduced it. A claim you could not check is
 **UNVERIFIED**, not passed.
 
+
+## Owner, 2026-11-29 20:10 UTC: main is public with a results section -- audit it first
+
+The owner allowed the work onto `main` ("make sure to caveat it correctly"). The afpga session fast-forwarded `main` to
+claude/research a801fe64ca and added one README commit, 886f6d937b: a "Where it stands (November 2026)" section, plus
+notes on each August section saying what November replaced. **Check every number and every caveat in that section
+against its source** (research/data/fifteen/README.md, research/data/corner/, research/SIM-VS-BOARD.md, branch
+claude/board), the same way you check research's headline. Report as usual (REPORT.md, a T number). Name anything that
+is overstated or missing, and anything that is caveated more than the data needs. The afpga session fixes `main`; you
+and research still push only your own branches.
+
 ## Resumed by the owner, 2026-11-29 04:15 UTC: "unpause is true"
 
 The pause of 2026-11-22 is over; the quota section below (1 helper) still holds. First checks:
