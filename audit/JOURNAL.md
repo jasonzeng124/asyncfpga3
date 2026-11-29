@@ -4258,3 +4258,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   min s1 2955 / s2 2771 ps (FAST_MIN); start race (walker now follows the delay chain) +2943 / +3004 ps at FAST_MIN
   (s1 = research's 2943). GLS of all groups running. Board rows annotated: the second pair's measurement stands.
   BOARD-QUEUE item 51 cites T210 accurately (T210 row annotated).
+### progress 18:43
+- T212 done: item 50's third pair -- 512 / 512 ring-runs live in GLS (all groups x 4 band points x both routes), = walk
+  within 0.10 %; start race >= 2943 ps, clock-low >= 2771 ps at FAST_MIN. Row added (CONFIRMED). formal A82 (arbitrated
+  RAM port grant race, a self-found screen gap; 169 Lean) / A83 (v13_2b screen) read; Formal/Band re-check due.
