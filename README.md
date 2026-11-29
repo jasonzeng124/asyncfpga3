@@ -15,3 +15,6 @@ by hand after the judge ran.
 | 2026-11-29 04:3x-04:5x | [item 42: flow v10 collatz, judged against item 39](results/2026-11-29-item42-collatz-v10/) | PASS: 13.94 ns per iteration (item 39: 17.66) |
 | 2026-11-29 04:5x-05:00 | [item 43: flow v10 xorshift, judged against item 41](results/2026-11-29-item43-xorshift-v10/) | PASS: 16.00 ns per iteration (item 41: 19.38) |
 | 2026-11-29 05:06-07:10 | [item 44: the whole v10 suite](results/2026-11-29-item44-suite-v10/) | **50 of 50 kernels PASS** |
+| 2026-11-29 07:1x | [item 45: the guard pair](results/2026-11-29-item45-guard/) | guarded 3 of 3 PASS; unguarded partners PASS (item 44) |
+| 2026-11-29 07:1x | [item 46: the latch-fed race pair](results/2026-11-29-item46-race-pair/) | unpadded PASS, padded PASS |
+| 2026-11-29 07:2x | [item 47: quadrec v13 beside v10](results/2026-11-29-item47-quadrec/) | both PASS; latency 0.582x v10's (GLS 0.588) |
