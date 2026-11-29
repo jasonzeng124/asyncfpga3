@@ -30,7 +30,9 @@ branch `claude/npnr`: `npnr/PROGRAM.md`, `npnr/JOURNAL.md`, its patches in `npnr
   all any `READY:` patch that research is asked to adopt into the flow.
 - **The questions that matter most:**
   - Is the gain measured on the suite in the automatic flow against the same seeds, or on one route?
-  - Does the shadow toolchain it names pass every `toolchain.sh` fingerprint?
+  - Does the shadow toolchain it names pass every `toolchain.sh` fingerprint? The owner says nothing in nextpnr is
+    off limits for it, so a rewrite may replace fingerprinted code. Where it does, check that the old fix still holds:
+    the bitstream is equivalent, the simulation gives right answers, and the bug's own test case passes.
   - Would a rebuild with the stated binary reproduce the route?
 - **Its owner's bar:** big gains only (well over 10 % across the suite). Say so when a claimed gain is smaller than
   the route-to-route scatter.
