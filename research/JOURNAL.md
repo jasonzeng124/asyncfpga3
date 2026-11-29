@@ -11268,3 +11268,12 @@ Next: the local results as they land (fill A/B -> file suite13t_s5a_v14slt or no
 not); image_resize's cycle (in-place loop) when its simulation ends; v14 / v13 pairs and the v14 headline when the farm
 returns them; the RAM-band rule (CA_ knob + tighten.py's T_CO / T_SU at a band) once no flow is in flight (cells/verify
 keys the rule memos) and item 50 has run.
+### progress 14:54 (research/tools/corner/results_to_rows.py: a flow's own result lines -> the one-corner ratio, no re-timing campaign; flow v13 partial: 1.069 / 1.210 / 1.373)
+- results_to_rows.py (new): suite_one.sh result lines that carry SUITE_CORNERS's P_slowmax / P_meas (flows v13 on) ->
+  corner_table.py --ours rows (K, seed, P, worst / slowmax / meas); kept: PASS, rule-clean, numeric P with both corner
+  fields; every other route named on stderr. corner_table.py then gives the one-corner Dynamatic ratios of a new flow
+  directly from the farm's results.
+- **Flow v13, partial** (parts 1a / 1b / 1b_pr / 2a_k / 2b as landed at origin/claude/cluster b2b5255f5a: 36 of 60 routes kept,
+  20 kernels with a Dynamatic ratio, seeds 1-2): ours / Dynamatic both at our flow column **1.069**, both at the measured
+  band **1.210**, both at SLOW_MAX **1.373** (flow v10: 1.079 / 1.228 / 1.382 over 38 kernels and 4 seeds -- a different
+  kernel set, so not a comparison). The v14 headline will be made this way when its parts land.
