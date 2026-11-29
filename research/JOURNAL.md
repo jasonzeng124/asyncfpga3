@@ -11936,3 +11936,7 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   proved at the widest DI check -- the board passed it), A89 / A90 (items 53 / 53b's races in Lean, thinnest +22 ps),
   A91 (item 54: formal proves steps 9 and 7, none below; the GLS edge lies inside what it leaves unproved), A92 (the
   store token on bdc's own graphs in Lean). npnr: an async-timing patch built on claude/npnr, no READY yet.
+### progress 23:35 (BOARD, claude/board 93f92ef683, the board agent's own follow-up to item 54: 4 elements solid over 1088 transactions, 3 fails every time)
+- The edge is sharp: at UCMPI2 = 4 every one of 1088 transactions right; at 3 every run fails. So the board's margin
+  on that race at this operating point lies between 4 and 3 elements, with no marginal band a few hundred
+  transactions would show; the GLS's edge (between 3 and 2) is one element optimistic.
