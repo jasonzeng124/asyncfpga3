@@ -14,3 +14,4 @@ by hand after the judge ran.
 | 2026-11-29 04:1x | [August 128-ring route, re-measured](results/2026-11-29-ring128-aug-rerun/) | every ring 7.7 % faster than in August |
 | 2026-11-29 04:3x-04:5x | [item 42: flow v10 collatz, judged against item 39](results/2026-11-29-item42-collatz-v10/) | PASS: 13.94 ns per iteration (item 39: 17.66) |
 | 2026-11-29 04:5x-05:00 | [item 43: flow v10 xorshift, judged against item 41](results/2026-11-29-item43-xorshift-v10/) | PASS: 16.00 ns per iteration (item 41: 19.38) |
+| 2026-11-29 05:06-07:10 | [item 44: the whole v10 suite](results/2026-11-29-item44-suite-v10/) | **50 of 50 kernels PASS** |
