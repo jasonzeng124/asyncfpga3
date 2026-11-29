@@ -9,14 +9,7 @@ faster. As published, ours at our flow column against Dynamatic at nextpnr's SLO
 the same data. Named apart: ours at the measured band against Dynamatic at nextpnr's sign-off clock ("deployed") 0.914.
 Every ratio below is the published two-corner one (ours at our flow column / Dynamatic at nextpnr's SLOW_MAX).
 
-**In flight (2026-11-22 15:40 UTC; the table below is still flow v10's, the last flow whose parts are all in):** flow v11
-54 of 62 pass so far (8 NO RESULT, all the 240-min limit, now resuming with AUTO_CKPT, which keeps final()'s work
-across farm parts); flow v12 (v11 + the 10 % rule-E guard + the late phase only after the search) 81 results so far:
-19 (kernel, seed) pairs newly clean against v10, none lost, no wrong answer, P 1.05x v10 on different-route pairs clean
-in both; flow v13 queued with, among others, the search's structure built as it modelled (AUTO_SEARCH_KEEPDEPTH) and
-made to converge (AUTO_SEARCH_OVERBUILD) -- quadrec seed 3 previewed locally at 22.43 ns against v10's 41.03 (PASS
-4 / 4, rule CLEAN; Dynamatic 11.58: ratio 1.94, was 3.54; research/data/keepdepth/) -- and variable shifts built on
-the amount's low bits (BDC_SHIFT_MASK: varshift's area -14 %, research/data/shiftmask/). research/JOURNAL.md 2026-11-22.
+**In flight (2026-11-29 14:20 UTC; the table below is still flow v10's, the last flow whose parts are all in):** flow v13 (v12 + the search built as it modelled, variable shifts on the amount's low bits, fast fall on the memory ports; amended before it ran: board item 36's carry band in the draws, P at SLOW_MAX and at the measured band on every result line) runs seeds 1-2 as the control of **flow v14 = v13 + the sizing rule pricing CARRY4 / F7 at item 36's measured band** (CA_CELL_BAND=m36), seeds 1-4, waiting behind it on the farm. Same-seed pairs so far: loop kernels v14 / v13 0.827 / 0.861 / 0.973 (collatz / twoloops / collatz64 s1), memory kernels 1.027 / 1.067 / 1.078 (while_loop_3 / mul_example / test_stdint s1: the rule moves no line on their cycles; route scatter between flows is +-10 %). Flow v15 (chains sized at the rest's band) is staged, not filed: it waits for board item 48, and its collatz preview came out slower than v14's. research/JOURNAL.md 2026-11-29.
 
 **THE AUTOMATIC COLUMN, flow v10 (farm suite13t_s5a_v10_* with all its resume parts; regenerated 2026-11-21 21:29 UTC at
 origin/claude/cluster 61ebe31582, with three tasks finished locally).** One switch, BDC_AUTO=1, no list of kernels: flow v9 + the trim step (suite13t, the previous
