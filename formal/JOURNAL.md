@@ -4050,3 +4050,10 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   whole-band adversary failed on 5 (rerun at the measured band: spmv s2 none to 0.20; the others pending). Two v14
   memory test routes rebuild DIFFERENT (not screened). Table and FOR-RESEARCH entry to come.
 ### progress 10:46 -- A63: 30 new farm routes screened (28 SAME, all draws PASS, measured-band steers >= 0.154 and RAM >= 0.123; the whole-band adversary fails on 5, the measured-band rerun on none). Table tools-A/race/v12c_v14_band_1129b.tsv
+### progress 11:42 -- A64: rule I in Lean over all board routes, 311 of 736 capture pairs (merged per route: Formal/Band/Inst/Capture/, check.sh 73087 decls). Thinnest 7 ps (item 47 v10 trueResult_14 stage 1); 4 pipe stages hold at kappa 1/40 only, and simx says they are far from failing; 403 pairs need a mux / merge premise (next)
+* Generator fixes on the way, each caught by instOK = false or by a misleading message: "negative margin" printed for
+  "no candidate latch" (pipe-internal latches fed straight from a latch, now handled); KA2 > b1 (walk 1's window is
+  lengthened by the deficit).
+* The two largest instances (item 47 v13 c25 / c26) need 25 GB each; they were killed when 12 ran at once, then
+  compiled alone.
+* Re-read 11:3x: PROGRAM.md unchanged; FOR-FORMAL has no ask after 08:36.

@@ -7,6 +7,43 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A64. Rule I in Lean on every board item's route: of the 736 (stage, upstream) capture pairs on the ten routes, 311 are theorems at kappa 1/20, every corner (the tightest latch bit of each), and 4 more hold at kappa 1/40 but not 1/20. The thinnest is item 47 v10's trueResult_14 stage 1 at 7 ps; every other route's thinnest is 165 to 740 ps. 403 pairs are not reached: the walk from the stage back to its upstream passes a mux or a merge, which needs a premise formal has not added yet (shard A, 2026-11-29 11:42 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
+- **Problem:** A62's race, on every link stage of every board route that latches data from another link stage.
+- **Method:**
+  - `tools-A/race/lean_closerace.py` on every (C, U) pair whose data cone reaches U's latches.
+  - New since A62: a latch fed straight from the upstream's latch (pipe-internal stages) is handled.
+  - Instances merged per route: `Formal/Band/Inst/Capture/Item*Capture.lean`, check.sh 73087 decls, standard
+    axioms. Every instance was also compiled alone; the two largest needed 25 GB each.
+- **Per route** (pairs; Lean-checked; thinnest margin and where):
+
+  | route | pairs | Lean | thinnest | not reached (walk) | other |
+  |---|---|---|---|---|---|
+  | item 37 | 39 | 20 | 323 ps, ulink_n25 <- ulink_n8 | 19 | |
+  | item 38 | 48 | 18 | 237 ps, trueResult_0 stage 1 | 20 | 2 refused, 8 DSP48 cones |
+  | item 40 | 38 | 17 | 215 ps, ulink_n7 stage 1 | 21 | |
+  | item 42 | 41 | 20 | 261 ps, ulink_n10__3 stage 1 | 21 | |
+  | item 43 | 41 | 21 | 351 ps, ulink_n6 stage 1 | 19 | falseResult_9 stage 1: -5 ps at 1/20, +140 at 1/40 |
+  | item 46 padded | 126 | 39 | 740 ps | 83 | 4 refused |
+  | item 46 unpadded | 126 | 39 | 434 ps | 83 | 4 refused |
+  | item 47 v10 | 118 | 60 | **7 ps**, trueResult_14 stage 1 | 58 | |
+  | item 47 v13 | 121 | 61 | 165 ps, ulink_n43 stage 1 | 58 | falseResult_21 / trueResult_16 stage 1: -73 / -78 at 1/20, +84 at 1/40 |
+  | item 49 (v14) | 38 | 16 | 297 ps, trueResult_4 stage 1 | 21 | falseResult_5 stage 1: -36 at 1/20, +105 at 1/40 |
+
+- **The thinnest ones are pipe-internal** (stage 1 fed by stage 0 of the same link: research's SDELAY, rule I).
+  Their bounds are conservative:
+  - simx under each race's own adversary (data slow, handshake fast) finds no failure up to kappa 0.20 on item 49's
+    falseResult_5 stage 1 and item 43's falseResult_9 stage 1;
+  - injected data delay first breaks them at +12 ns and +4 ns.
+
+  A bound near zero here means formal's walks see little room, not that the race is near failing. Item 47 v10's
+  7 ps was not simulated.
+- **Not reached (403):** the stage's request comes through a mux's OR of its two arm joins (the walk from C must
+  hold the OR at 0, which needs the other arm idle). Or the walk crosses a merge, or another link controller. A
+  premise "the other arm's join is at 0" (like A61's branch premise) would reach most of them; it is the next step.
+- **Premises:** as A62. Every instance carries its own U-high requirement in its docstring. Only A62's 19 were checked
+  against simx.
+- **Not covered:** the 403 pairs, the DSP48 stages, the other latch bits, and the U-high premises outside A62.
+
 ## A63. The newly landed farm routes: 27 from v12 parts 2b_r1 / 4a / 4b and 3 from v14_1b. The 28 that rebuild SAME pass their draws, and at the measured band every structural bound is positive: thinnest steer spmv s2 at 0.154, thinnest RAM port simple_example_1 s4 at 0.123. B's steer adversary fails over the whole band on 5 routes, at kappa 0.15-0.20, and on none of them at the measured band, up to 0.20. Two v14 memory test kernels do not rebuild to the farm's sdf and were not screened (shard A, 2026-11-29 10:46 UTC; untrusted extraction and simulation; no Lean: not board items)
 - **Bits:**
   - Specs from the landed results (mk_specs_all.py --mem --stagefix --cache cache_v11), rebuilt with board_rebuild.sh,
