@@ -293,6 +293,7 @@ def main():
       cell = G[gis[0]]["ram"].get("json_cell", s).replace("bridge_i.udut.", "")
       PREM = set()
       PST, linkread = {}, set()
+      rows_open = []
       walks = {}
       rows = []   # (y-label, corner, close, data, latch)
       uncaptured = 0
@@ -321,7 +322,34 @@ def main():
                   continue
               st = cellof(L).split(".")[0] + "."          # the load station's instance prefix, e.g. 'uload0.'
               if ".ucap." not in cellof(L):
-                  linkread.add(cellof(L).split(".")[0])     # a link stage reads DO directly: not this tool's race
+                  # a link stage reads DO directly (no capture latch): its latch is opaque until done reaches the link's
+                  # controller. The OPEN criterion, sufficient and not necessary (A60): the word settles before the latch
+                  # opens. Opening time: a single-pin forcing walk from the enable at its opaque value back to ram_clk.
+                  linkread.add(cellof(L).split(".")[0])
+                  def opaque(q, vo):
+                      k = len(L["ins"]); init = int(L["init"])
+                      for ad in range(1 << k):
+                          if ((ad >> q) & 1) != vo or any(constval(u) is not None and ((ad >> i) & 1) != constval(u)
+                                                          for i, u in enumerate(L["ins"])):
+                              continue
+                          if ((init >> ad) & 1) != ((init >> (ad ^ (1 << p))) & 1):
+                              return False
+                      return True
+                  ops = [(q, vo) for q in en for vo in (0, 1) if opaque(q, vo)]
+                  if "OPEN" not in walks:
+                      PST["OPEN"] = set()
+                      walks["OPEN"] = [close_walk(C, c, PST["OPEN"], lambda nm: False) for c in (0, 1)]
+                  for ylab, y in [("widest", None)] + [("y=%g" % y, y) for y in YS]:
+                      for c in (0, 1):
+                          cands = [(walks["OPEN"][c](L["ins"][q], vo), q) for q, vo in ops]
+                          cands = [x + amin(L, q, c) for x, q in cands if x is not None]
+                          if not cands:
+                              continue
+                          op = max(cands)
+                          rc = route_max(C, clkpin, c)
+                          co = g["arcs"][0]["smax"] if y is None else 585 + y * 1869
+                          data = (rc or 0.0) + co + d[c] + amax(L, p, c) + RUNT
+                          rows_open.append((ylab, c, op, data, cellof(L), g["name"].split(".")[-1]))
                   continue
               if st not in walks:
                   PST[st] = set()
@@ -346,10 +374,32 @@ def main():
                       data = (rc or 0.0) + co + d[c] + amax(L, p, c) + fbw + RUNT
                       rows.append((ylab, c, close, data, cellof(L), g["name"].split(".")[-1], rc or 0.0, co, d[c],
                                    (gi, lg, p, qen, ven, st)))
+      if rows_open:
+          out = []
+          for ylab in ["widest"] + ["y=%g" % y for y in YS]:
+              best = None
+              for c in (0, 1):
+                  rr = [r for r in rows_open if r[0] == ylab and r[1] == c]
+                  if not rr:
+                      continue
+                  w = min(rr, key=lambda r: (r[2] - r[3]) / (r[2] + r[3]))
+                  k = (w[2] - w[3]) / (w[2] + w[3])
+                  if best is None or k < best[0]:
+                      best = (k, c, w)
+              if best:
+                  k, c, w = best
+                  out.append("%s: kappa_lo %.3f (corner %d: opens >= ram_clk + %.0f, word settled <= ram_clk + %.0f; slack %+.0f ps; latch %s, %s)"
+                             % (ylab, k, c, w[2], w[3], w[2] - w[3], w[4], w[5]))
+          print("%s (%s), launch %s, read by link stage(s) %s directly, OPEN criterion (sufficient, not necessary): %s"
+                % (s, cell, names[C], sorted(linkread), "; ".join(out) if out else "not bounded (no forcing walk to ram_clk)"))
+          if "OPEN" in PST:
+              print("    premises: %s" % ("; ".join(sorted(PST["OPEN"])) or "none"))
       if not rows:
-          print("%s (%s): no load station's capture latch reads its DO bits%s" % (s, cell,
-                "; read directly by link stage(s) %s: that link's capture (rule I), not bounded here" % sorted(linkread)
-                if linkread else " (%d bits read by logic only)" % uncaptured)); continue
+          if not rows_open:
+              print("%s (%s): no load station's capture latch reads its DO bits%s" % (s, cell,
+                    "; read directly by link stage(s) %s: not bounded" % sorted(linkread)
+                    if linkread else " (%d bits read by logic only)" % uncaptured))
+          continue
       out = []
       for ylab in ["widest"] + ["y=%g" % y for y in YS]:
           best = None

@@ -4179,3 +4179,5 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - steersafe --auto now takes uslt_steer_* (B's tool, one line, marked).
 - bandscreen.sh has MUX=1 for the ring's mux selects.
 - To be run on suite13t_s5a_v14st2 when it lands.
+### progress 16:41 -- A74 update: link-reader routes under the OPEN criterion
+- ramco.py: 14 RAMs on 6 routes all meet it at SLOW_MAX, +496 (dot2 X0Y21) to +2647 ps, no premises.

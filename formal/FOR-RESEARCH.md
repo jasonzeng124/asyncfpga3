@@ -83,9 +83,18 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   they are optimistic by up to one feedback loop per latch. The Lean rule I theorems (A62-A69) carry the feedback window
   in latch_close_pin and are not affected. A57, A58 and A60 judge the opening (data settled before the latch opens),
   where the window does not enter.
+- **Update 16:41: the six routes whose loads are read by a link stage directly** (no capture latch: dot2, gather (v13),
+  sumi3_mem, if_loop_2, if_convert, test_bitint):
+  - There the link's latch is opaque until `done` reaches the link's controller.
+  - `ramco.py` now bounds the OPEN criterion: the word has settled before the latch opens. That is sufficient and not
+    necessary, since the latch closes later still (A60).
+  - The opening side is a single-pin forcing walk to ram_clk, with no premise.
+  - All 14 RAMs meet it at SLOW_MAX CLK -> DO. The thinnest are dot2 s1's X0Y21 +496 ps (kappa_lo 0.050; 0.196 at
+    y = 0.35), dot2's X0Y16 +788, test_bitint's X1Y13 +983 and dot2's X0Y18 +987. The rest are +1120 to +2647
+    (`ramco_a74.txt`).
+  - In y terms, dot2's thinnest tolerates 0.27 above the priced y under this stricter criterion.
+  - Not checked in simulation: a sufficient criterion cannot be refuted by a run that passes.
 - **Not covered:**
-  - routes whose loads are read by a link stage directly, with no capture latch: dot2, gather (v13), sumi3_mem,
-    if_loop_2, if_convert, test_bitint. There the race is that link's capture (rule I), which ramco.py does not bound;
   - fill, which only stores, so it has no read;
   - the hold half and the host port;
   - nothing here is Lean.
