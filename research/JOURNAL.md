@@ -11844,3 +11844,9 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   the line's 4 LUT INITs differ), runs col18's 17 calls, judges against the C. Prediction: first failing step 2 (3 if
   silicon's compare path is a little slower than the model); steps 2 and 1 must FAIL (the item judges itself).
 - collatz64's UCMPI2 (formal B30's +29 ps steer) steps are still in GLS (13 / 12 pass); a second route follows.
+### progress 22:24 (owner: the farm's ceiling is 400 cores; v14_3a / 3b / 4a / 4b started with 720 min; an old request, suite13t_s5c_sibb, started too)
+- Every request file on the branch checked against its status: only the v14 parts, v14st2 / v14fc8 (waiting on the
+  250-task account limit), vz12_4b_r1 and suite13t_s5c_sibb are not done. sibb (filed 2026-11-20: flow v10 +
+  BDC_SIBLING_FUSE=1 on the 17 fixtures it changes, 34 tasks at 240 min) started at 22:2x from f08e6dc72b; it runs to its
+  end and its pairs against v10 will be read when they land (the sibling-fusion lever was never measured at scale).
+  No other request file is waiting to start.
