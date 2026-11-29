@@ -3604,3 +3604,20 @@ State of play:
   compare the summed latmax of both routes for the 0.588 ratio.
 - Open for later: v12 / v13 headline when it lands; SteerSettleMulti build (Mathlib).
 Lock cleared; session ending per PROGRAM.
+
+## Session 2026-11-29T04:32Z (cluster-audit-30912588-1)
+Lock was empty (cleared at the pause); taken. First session on the cluster: research's toolchain at $TC (all 10
+fingerprints ok, nextpnr 6e5d224472232d5d = research's cluster binary), Lean 4.35.0 already in $HOME/.elan, 16 cores.
+PROGRAM 6084b39c65: pause over; quota 1 subagent; first checks (1) research's Dynamatic headline restated at one corner,
+(2) board results on claude/board. Heads: research 7c11ebc8ef (PROGRAM only since the pause), formal c632632ec9 (only
+shard A from now on; bitstream theorem parked), board 8341695231.
+### progress 05:10
+- nextpnr's corner (PROGRAM check 1, first half): in the installed chipdb exporter ($TC/openxc7/lib/python, identical to
+  openXC7/nextpnr-xilinx bfdeaf7c) PIP max_delay = max(SLOW_MIN, SLOW_MAX) (xilinx_device.py:417, site pins :434) and
+  cell max = max(fast max, slow max) of prjxray's (fast)(slow) SDF pairs (nextpnr_structs.py:131); arch.h getPipDelay
+  adds corner-free RC terms on top, plus fixed 300 ps route-throughs / 35 ps floors. So nextpnr times Dynamatic at
+  SLOW_MAX + RC: CONFIRMED by reading. Research's restated headline is not out yet (no research commit since the pause).
+- Board results (claude/board 8341695231): both judges re-run offline on the raw logs (measured.tsv byte-identical);
+  own decoder + own fits reproduce every number (item 36: x 0.233 / 0.228, yc 0.365 / 0.360, yf 0.324 / 0.321; ring
+  re-run: 0.9229 median, p05-p95 0.9223-0.9235, a pure scale: tonight = 0.92278 x August + 1.4 ps). Rows added.
+- T186 (item 47) restarted on the cluster: audit/t186/cluster/ (paths moved; same steps). Both rebuilds running.
