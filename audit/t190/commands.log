@@ -1,0 +1,18 @@
+# T190 (A41, PlainRoutePass) -- exact commands; scratch in /tmp/bot/t190; nothing written under /tmp/bot/wt-*; no git.
+# lean = $HOME/.elan/toolchains/leanprover--lean4---v4.35.0/bin/lean (4.35.0, commit eb6cafb7, md5 e4a10c81)
+# formal worktree /tmp/bot/wt-f190 HEAD 1afc6075e5 (read from .git/worktrees/wt-f190/HEAD), research /tmp/bot/wt-r190 HEAD 8333509189
+1  closure.py formal/lean <Controls> <Nested> -> 19 modules, no Mathlib; build.sh formal/lean /tmp/bot/t190/olean <19 modules> -> build.log
+   (101.8 s total, rc=0; per-module times + src md5s in build.log; src_md5.txt)
+2  LEAN_PATH=/tmp/bot/t190/olean lean ax/Ax.lean -> ax/ax.log ; grep of the closure -> (inline, see report) ;
+   planted sorry (agree := sorry, copy compiled as Plant.PlainRoutePass) + ax/PlantAx.lean -> ax/planted_sorry.log ;
+   leanchecker Controls / Nested on own oleans -> ax/leanchecker.log
+3,4 LEAN_PATH=/tmp/bot/t190/olean lean nonvac/NonVac.lean -> nonvac/nonvac.log  (runs from nonvac/gen_nonvac.py + nonvac/sim.py,
+   the auditor's own simulator written from GcdHwLib's Rule.fire; C cross-check gcc -O0 of kernels/brhash/brhash.c body: brhash(5,2)=450564714)
+5  BDC_AUTO=1 BDC_RING_FUSE=0 python3 -B gen/prp_wrap.py <fixture> /tmp/bot/t190/gen/<k>.out.mlir --keep .. --bdc wt-r190/bdc
+   (formal's plain_route_pass.py unmodified; only its 2 lake calls -> own lean/oleans) -> gen/regen_{brhash,nested}.log ;
+   md5/cmp candidate vs research/data/autorw/<k>.mlir ; gen/normdiff.py -> gen/normdiff.log ; gen/direct_import.py -> gen/direct_import.log
+6a mut/lmut_check.sh {a1,a1d,a2,a3} -> mut/lean_mut_*.log ; mut/MutCheck.lean -> mut/mutcheck.log
+6b python3 -I mut/edge_sim.py 200000 -> mut/edge_sim.log ; gcc -O2 mut/edge.c -> mut/edge_c.log
+6c mut/lmut_inst.sh {c1,c2,c3} -> mut/inst_mut_c*.log
+7  census/census_rows.sh /tmp/bot/t190/census countloop twoloops lfsrfind nest3 -> census/census_rerun.tsv, rows_vs_formal.log,
+   rerun_axioms.log, out_end_changed.log, countloop_PlainRouteRun.lean

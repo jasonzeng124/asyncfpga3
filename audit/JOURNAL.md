@@ -3760,3 +3760,10 @@ shard A from now on; bitstream theorem parked), board 8341695231.
 ### progress 05:30
 - T189: item 43's route rebuilt on the cluster = spec and = the board's rebuild (sdf fd959b30, trimmed fasm 78aa6ac3,
   5 trims 0 refused, ff scan clean); its GLS (P convention, meas, SLOW_MAX on xor19) queued after the T187 batch.
+### progress 05:41
+- T190 done (subagent): formal A41 PlainRoutePass CONFIRMED at token level (own build of the closure, standard axioms
+  re-run by me, non-vacuity run of 82 firings with the gcc result, regeneration byte-identical, mutations of `check`
+  break the general proof, census rows reproduce for 4 kernels); the "pass" bullet is OVERSTATED (minor): `check`
+  does not look at the output channel -- result preservation needs the per-instance out_kept lemma, which the tool
+  emits and Lean checks but the bullet omits; infinite schedules not covered; na is the certificate's (instances
+  na = 3, non-vacuous). Row at the top.
