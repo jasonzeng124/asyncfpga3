@@ -3921,3 +3921,8 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   BandPin, A47 (+ revision), A50, A51; A43 by GLS (T191). Dynamatic restatement: own T187 = 1.08 at our flow column;
   research's own restatement on the farm (first rows equal mine). Waiting: board items 48 / 37; research's restatement;
   v14 (filed, m36 draws) results. Idle idea queued: own generic oracle for item 44's 28 memory kernels.
+### progress 08:38
+- Item 44 fully re-derived: own generic memory-kernel oracle (t195/mem_check.py) on all 29 memory kernels: 128 / 128
+  calls incl. every array; with the 21 scalar kernels, 416 / 416 calls of the 50 kernels confirmed by own C oracles.
+  The bench runs each call twice without refilling the arrays; in-place kernels match only with two applications
+  (research's ORACLE_RUNS=2 models the same). Row updated.
