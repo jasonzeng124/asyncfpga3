@@ -4300,3 +4300,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 ### progress 19:25
 - Formal/Band re-checked at formal head c71d01ec40 (A87 RamArb instances): 246 modules, 4215 theorems, standard axioms
   only, no forbidden keyword. research e0d3ddbc19 (late board session write-up) re-read: accurate.
+### progress 19:32
+- Board 47c6b39426 (items 37 / 38 / 40, queue run to the end) audited: own C oracle 19 / 19, 17 / 17, 18 / 18 on the full
+  vectors; every loop-cost point of items and bases right (result + 200-run signature); own slopes = the board's; item 37
+  -2.5 % against T193's pre-run 16.3 ns. Row added (CONFIRMED).
