@@ -7,13 +7,20 @@ journals (`JOURNAL.md`, `JOURNAL-B.md`, `JOURNAL-C.md`) and `formal/notes/`.
 
 **Status: a verdict for every track (1–15). Since 2026-10-31 everything serves THE goal; read the dated blocks below newest first.**
 
-**2026-11-29 (lead, the only shard since the restart): three more rewrites are passes, and race bounds at the board's measured band.**
+**2026-11-29 (lead, the only shard since the restart): research's store-token knobs proved at the token level, the RAM races priced against the RAM's own band, and race bounds at the board's measured band.**
 - Job 1, rewrites as passes (Lean, standard axioms, token level):
   - research's BDC_STORE_LOOPTOKEN, which takes store completions off the loop's control, `Rewrite/StoreToken.lean`
     (A70). memEnd, and with it out0, comes after every store completion of the call, for every graph the knob builds.
     `ptcheck.py` confirms on bdc's own graphs that 4 / 4 (=1) and 13 / 13 (=2) rewritten controllers have the
     pattern. The final array is unchanged with one store per controller. Two stores writing one address in different
     executions can reorder; the knob does not refuse that shape, and research was told.
+  - =2 and BDC_MEM_TOKLINK (A71, `Rewrite/MemOrder.lean`). The only access the port can take out of program order is
+    a later load before an earlier store. Without read-after-write across iterations, the loads and the array are
+    the sequential ones.
+  - End to end on bdc's graphs (A76, `tokcheck.py`): every store completion of a call lies in memEnd's causal past,
+    for every condition outcome and every schedule. Covered: =1, =2 (nests included) and bdc's own per-block join
+    on all 21 store fixtures. NOJOIN fails the check.
+  - Fusion cap 8 (A72): proved equal to cap 4 on every importable kernel it changes.
   - the routed plain loop-test move, `PlainRoutePass` (on a new general lemma, `ClassMap`). brhash and nested were in
     research's flow v13 with per-kernel proofs only; the pass proves them and 8 more fixtures (A41).
   - the constant-bound move, `ConstPass` (with `Oblivious`). lfsrfind is proved (A45).
@@ -30,8 +37,13 @@ journals (`JOURNAL.md`, `JOURNAL-B.md`, `JOURNAL-C.md`) and `formal/notes/`.
   - Rule I (a link stage latches its data before it closes) is in Lean on the ten board routes: 718 of 736 capture
     pairs at kappa 1/20, every corner (A65-A69). Thinnest 181 ps (item 47 v10); 10 pairs refused, 8 DSP48 stages
     not covered.
-  - Farm parts v14_1b / v13_1a (A68): every route rebuilds SAME. if_convert s1 (v14) has a steer at 0.047, broken by
-    the adversary at 0.20.
+  - Farm parts v14_1b / v13_1a (A68) and v13_1b (A78): every route rebuilds SAME. if_convert s1 (v14) has a steer at
+    0.047, broken by the adversary at 0.20.
+  - The RAM's own band (A73 / A74 / A77, for research's planned RAM-band rule):
+    - The thin RAM ports are setup races. In Lean, with the checks at y = 0.5 / 0.35, they keep 552-947 ps.
+    - The clock-to-out race is bounded by a new tool and checked against simulation. That check refuted the
+      no-feedback capture convention, and A61 is corrected.
+    - Coverage: the store token's steer and mux selects are now in the race screen (A75).
   - At that band, every steer and RAM setup race on the routes screened has a positive bound. The thinnest is item 46
     unpadded's 0.097 (the adversary fails there at 0.15).
   - Link holds and captures are bounded only in part (holdsafe / capsafe, checked against simx).
