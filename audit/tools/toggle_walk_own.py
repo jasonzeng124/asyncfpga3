@@ -147,6 +147,8 @@ rows = []
 pw_margin = {"fast": 1e9, "slow": 1e9, "x": 1e9, "mixed": 1e9}
 pw_vals = []
 latch_margin = 1e9
+start_margin = {"fast": 1e9, "slow": 1e9, "x": 1e9}
+start_hops = 0
 # en -> uenn -> en_n
 for g in range(8):
     en_n = "grp[%d].uenn" % g
@@ -168,23 +170,39 @@ for g in range(8):
             pw_s = sum(t[2] for t in s["dpath"]) + s["xl"][2] - s["d_direct"][2] - s["xd"][2]
             pw_margin["mixed"] = min(pw_margin["mixed"], loop["fast"] - pw_s)
         if st:
-            # enable race: the en LUT drives inv (NAND) and uenn; find en's driver from inv's other pin
+            # enable race: en (the group's compare LUT, uenn's driver) reaches the ring's NAND (directly, or through a
+            # delay chain grp[g].edl[*].u in research's third build) and, through uenn, each stage's hold latch select.
             inv = "grp[%d].ro[%d].inv" % (g, b)
+            en_list = [a for a, dd in IC.items() for d in dd if d[0] == en_n]
+            assert len(en_list) == 1, en_list
+            en = en_list[0]
             src = [(a, d) for a, dd in IC.items() for d in dd if d[0] == inv]
-            en_src = [a for a, d in src if not a[0].startswith("grp[%d].ro[%d]." % (g, b))]
-            assert len(en_src) == 1, en_src
-            en = en_src[0]
-            pin_inv, t_en_inv = net(en[0], en[1], inv)
+            cur = [a for a, d in src if not a[0].startswith("grp[%d].ro[%d]." % (g, b))]
+            assert len(cur) == 1, cur
+            cur = cur[0]
+            pin_inv, t_last = net(cur[0], cur[1], inv)
+            path = [t_last]                 # arcs from en to inv's en pin
+            hops = 0
+            while cur != en:
+                into = [(a, d) for a, dd in IC.items() for d in dd if d[0] == cur[0]]
+                assert len(into) == 1, (cur, into)
+                a_src, d_pin = into[0]
+                path.append(cell(cur[0], d_pin[1], "O6")); path.append(IC[a_src][d_pin])
+                cur = a_src; hops += 1
+                assert hops < 20, "no way back to en"
             pin_uenn, t_en_uenn = net(en[0], en[1], en_n)
             t_uenn = cell(en_n, pin_uenn, "O6")
+            inv_arc = cell(inv, pin_inv, "O6")
             for s in st:
                 upin, t_enn_up = net(en_n, "O6", s["S"] + "up")
+                for cn, f in (("fast", lambda t: t[0]), ("slow", lambda t: t[2]), ("x", lambda t: at(t, X))):
+                    close = f(t_en_uenn) + f(t_uenn) + f(t_enn_up)
+                    edge = sum(f(t) for t in path) + f(inv_arc) + sum(f(t) for t, c in arcs[:s["arcs_to_q"]]) + f(s["tq_up"])
+                    start_margin[cn] = min(start_margin[cn], edge - close)
                 close_slow = t_en_uenn[2] + t_uenn[2] + t_enn_up[2]
-                # first edge: en -> inv pin -> inv O6 -> ... -> q -> up data pin, at FAST_MIN
-                inv_arc = cell(inv, pin_inv, "O6")
-                upto_q = sum(t[0] for t, c in arcs[:s["arcs_to_q"]])
-                edge_fast = t_en_inv[0] + inv_arc[0] + upto_q + s["tq_up"][0]
+                edge_fast = sum(t[0] for t in path) + inv_arc[0] + sum(t[0] for t, c in arcs[:s["arcs_to_q"]]) + s["tq_up"][0]
                 latch_margin = min(latch_margin, edge_fast - close_slow)
+                start_hops = hops
         r = pred["g%d.b%d" % (g, b)]
         own = {"lo": lo, "R": R, "C": Bv, "F": Fv}
         th = {"lo": float(r["lo_ps"]), "R": float(r["R_ps"]), "C": float(r["C_ps"]), "F": float(r["F_ps"])}
@@ -215,3 +233,5 @@ print("clock pulse width at x=%.2f (all arcs lo + x span): min %d median %d max 
     X, min(pw_vals), sorted(pw_vals)[len(pw_vals) // 2], max(pw_vals)))
 print("enable race (first edge at the latch's data pin at FAST_MIN minus latch close via en_n at SLOW_MAX), min ps: %d"
       % latch_margin)
+print("start race, same corner (first edge at the latch's data pin minus latch close), min ps: FAST_MIN %d, x=%.2f %d, "
+      "SLOW_MAX %d (en -> NAND through %d delay LUTs)" % (start_margin["fast"], X, start_margin["x"], start_margin["slow"], start_hops))

@@ -4250,3 +4250,11 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   0.2957 / 0.4624; every ring turned), item 49 (own oracle 17 / 17 both, own slopes 14.305 / 13.262, ratio 1.0786; board /
   own measured-band model 1.013 / 0.993), item 48 (pre-registered fit: R 1.0005 on the cycle totals, oracle 19 / 19 both
   nights; rings 0.9238 / 0.9237 by own decode). Pass 1's stale ring logs and failed item-49 rebuilds are rightly unused.
+### progress 18:35
+- research 0b4a9b9948: item 50's THIRD build (bits 68bffb4b / 654b896f, predicted b97cf799 / dc05f1ce; en reaches the
+  rings' NANDs through 6 LUT1s so the hold latches close first; toggle_pulse checks the start race) -- queued again in
+  BOARD-QUEUE 1d although the board had already run the second pair (PASS, every ring turned) at 18:01 UTC. T212:
+  own builds at 0b4a9b9948 = the committed pair (payload, xray.sdf, predicted.tsv); own walk = predicted (0 ps); clock-low
+  min s1 2955 / s2 2771 ps (FAST_MIN); start race (walker now follows the delay chain) +2943 / +3004 ps at FAST_MIN
+  (s1 = research's 2943). GLS of all groups running. Board rows annotated: the second pair's measurement stands.
+  BOARD-QUEUE item 51 cites T210 accurately (T210 row annotated).
