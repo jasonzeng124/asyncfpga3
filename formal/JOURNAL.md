@@ -4270,3 +4270,11 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - A80 and A63 said "every (structural) race bound is positive", but out0's capture by the bench (outsafe.py) is
   negative on both A80 routes and on 17 of A63's. It is not a board race (the bench reads out0 at least 24 ns late).
 - A81's T_CO tolerance figure 0.08 belonged to dot2 X0Y16, not X0Y21.
+### progress 17:47 -- process error: the v13_2b screen built 16 memory routes with no sizes file; rerunning
+- nb6.sh ran from /tmp/a-work. The specs give SIZES as `../../a-work/...`, which resolves only from a directory two
+  levels below /tmp (A78's nb4 ran from /tmp/a-work/nb4). memtask's `readlink -f` gave an empty path, its log reads
+  `sizes  sdf`, and all 16 memory routes rebuilt DIFFERENT. The two non-memory routes go through board_rebuild,
+  which resolves SIZES against the research checkout; they were unaffected.
+- The memory specs of v13_2b and v13_2a_k now carry absolute SIZES / TRIMS paths (the originals are kept as
+  *.spec.rel). The 16 bad rows are set aside, not reported. The rerun has started; v13_2a_k (nb7) had not yet reached
+  its 4 memory specs.
