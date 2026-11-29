@@ -2895,7 +2895,7 @@ def _store_looptoken(func, nodes, per_mc, done_of, by_bb, producer, taken, hname
         hs = [n for n in nodes if n.op == "control_merge" and _bb(n) == b]
         ts = [n for n in nodes if n.op == "cond_br" and _bb(n) == b and _atoms(n.type_sig)[-1] == CONTROL]
         if len(hs) != 1 or len(ts) != 1 or len(hs[0].operands) != 2:
-            why(mc, f"block {b}: {len(hs)} control_merge / {len(ts)} control cond_br"); continue
+            why(mc, f"block {b}: {len(hs)} control_merge (operands {[len(h.operands) for h in hs]}) / {len(ts)} control cond_br"); continue
         H, T = hs[0], ts[0]
         back = [r for r in T.results if r in H.operands]
         if len(back) != 1:
@@ -2905,9 +2905,17 @@ def _store_looptoken(func, nodes, per_mc, done_of, by_bb, producer, taken, hname
         ctrl_end = mc.operands[-1]
         M = None
         if x != ctrl_end:
-            ms = [n for n in nodes if n.op == "control_merge" and x in n.operands and n.results[0] == ctrl_end]
-            if len(ms) != 1 or len(ms[0].operands) != 2:
-                why(mc, "the loop's exit token is not the controller's ctrlEnd nor one input of the merge that makes it"); continue
+            # the exit token reaches a control_merge M (any number of operands); the controller's ctrlEnd is M's control
+            # result or a copy of it through forks only (single_loop: M -> fork -> three controllers' ctrlEnds)
+            def from_fork_of(v, root, depth=0):
+                if v == root:
+                    return True
+                p = producer.get(v)
+                return (p is not None and depth < 8 and nodes[p].op == "fork"
+                        and from_fork_of(nodes[p].operands[0], root, depth + 1))
+            ms = [n for n in nodes if n.op == "control_merge" and x in n.operands and from_fork_of(ctrl_end, n.results[0])]
+            if len(ms) != 1:
+                why(mc, "the loop's exit token is not the controller's ctrlEnd nor an input of the merge that makes it"); continue
             M = ms[0]
         name = re.sub(r"[^A-Za-z0-9_]", "_", str(mc.attrs.get("handshake.name") or f"mc{mi}"))
         bbB = bbattr(T)
@@ -2930,11 +2938,15 @@ def _store_looptoken(func, nodes, per_mc, done_of, by_bb, producer, taken, hname
             end_tok = join([ctrl_end, c_exit], bbB, f"slt_end_{name}")
         else:
             bbM = bbattr(M)
-            zins = []
-            for v in list(M.operands):
-                zins.append(c_exit if v == x else tap(v, "<>", bbM, f"slt_zero_{name}"))
-            idxM = tap(M.results[1], "<i1>", bbM, f"slt_idxm_{name}")
-            c_fin = mux(idxM, zins, bbM, f"slt_muxm_{name}")
+            if len(M.operands) == 1:
+                c_fin = c_exit                    # the merge's only way in is the loop's exit: no mux
+            else:
+                zins = []
+                for v in list(M.operands):
+                    zins.append(c_exit if v == x else tap(v, "<>", bbM, f"slt_zero_{name}"))
+                isig = "<i%d>" % max(1, (len(zins) - 1).bit_length())
+                idxM = tap(M.results[1], isig, bbM, f"slt_idxm_{name}")
+                c_fin = mux(idxM, zins, bbM, f"slt_muxm_{name}")
             end_tok = join([ctrl_end, c_fin], bbM, f"slt_end_{name}")
         _replace_operand(mc, ctrl_end, end_tok)
         by_bb[b] = [(m, s) for m, s in by_bb[b] if m != mi]

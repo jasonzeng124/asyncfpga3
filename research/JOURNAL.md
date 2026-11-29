@@ -11060,3 +11060,8 @@ item 49 on the board; the guard question (item 44's thin routes passed); the fol
   inside the +-10 % route scatter between flows, so not a measurement of the lever; but the static estimate (-7.1 % on
   v10's route) did not show up in the flow. v15 stays unfiled (it waits for item 48 anyway); before it is filed, more
   pairs locally (fold64, twoloops) to see whether the lever pays in the flow at all.
+- (13:41) BDC_STORE_LOOPTOKEN's exit side generalized (a merge with any number of inputs; ctrlEnd through forks of
+  it): it now reaches fill, single_loop, loop_path, if_convert (census over every fixture with a store; reasons for the
+  rest in research/data/storetoken/README.md). Unset still byte-identical (333 / 333). RTL with / without: all PASS,
+  arrays right; cycles fill 406 / 460, if_convert 2720 / 2754, single_loop and loop_path equal (their loads bind at
+  zero wire delay). Routed A/B on fill s1 (v14 env) running.

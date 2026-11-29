@@ -24,6 +24,15 @@ completion: the promise holds by construction. Any other shape keeps the per-blo
   BDC_STORE_NOJOIN (the negative control: no ordering at all) **8 early** -- the check fails on a broken design and
   passes this one. The gate's read-back cannot see the difference (NOJOIN passes it): this check is the one that can.
 
+**Which kernels it reaches** (2026-11-29 14:0x, after the exit side was generalized: a merge with any number of inputs,
+ctrlEnd reached from it through forks): of the suite's store kernels, **fill, single_loop, loop_path, if_convert**. Kept on
+the per-block join: in-place controllers (a load on the same controller: image_resize, mul_example, share_test_2, iir,
+test_memory_1 / 2 ...), stores in an inner loop of a nest (nested_loop, test_flatten_array: the exit leads to the outer
+loop, not to ctrlEnd), stores in a non-header block of a loop body (matrix, stencil_2d: the store's block has a
+one-input merge). RTL bench with / without (zero wire delay, arrays right in every run): single_loop 2440 / 2440
+cycles, loop_path 996 / 996, if_convert 2720 / 2754 -- their loops' time sits in their load ports at zero wire delay;
+the routed graph decides.
+
 **Not shown yet:** a routed route, the draws, the speed in the flow (the local A/B against flow v14 on fill s1 is
 running), formal's token-level proof of the rewrite, kernels other than fill (the shape test reports which qualify).
 Logs here: tb_store1_*_slowstores.log, rtl_*.txt.
