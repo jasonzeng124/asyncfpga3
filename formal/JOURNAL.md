@@ -4507,3 +4507,19 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   empty, and v14_1b_r1 kept its older task list, so fir s1 and image_resize s1 were missed. The fetch and archive
   now run under flock. Rerun: v14_1b_r1 has 8 specs, v14_1a 1 (straight s1). v14_1a builds from research 1749cd199c,
   which differs from rs14 only in research/tools/suite/suite_one.sh (draw model), not in the build.
+### 2026-11-29T20:51:11Z -- STATE OF PLAY (shard A)
+- **Since 19:24:**
+  - A88 answered research's 19:19 ask (the in-place token candidate, test_stdint s1 v14 +- =2 + TOKLINK). Both SAME,
+    with a Lean set of 10 files. One race is not proved: a0, two stores in a row, -108 ps at the widest DI check. It
+    never fires in simulation and is proved at y = 0.5.
+  - A89: board item 53 (v14_1b's 18 routes on silicon). All 18 rebuilds equal the spec in sdf and trimmed fasm
+    (if_loop_2 rebuilt: its first decode lacked the fast-fall INITs; A77 / A81's five files regenerated, margins
+    unchanged). RAM setup on every port and the weakest steer of 11 routes are in Lean (Inst/Item53, 22 files).
+    Not in Lean: three steers whose condition cone holds a DSP48 (incl. if_convert's 0.047, the item's thinnest).
+  - A87 grows with the v14 parts: 25 routes SAME. Thinnest Lean margin single_loop s1's RAM setup, +22 ps. Every
+    arbitrated port is in RamArb (80 races).
+  - Tools: lean_ramarb.py plain case (stores forcing constants); screen_part.sh serialises git fetch.
+  - Board: items 37-41, 48-51 pass on silicon; item 53 queued.
+- **Waiting for:** the rest of v14_2b / v14_1b_r1 / v14_1a; v14st2 / v14fc8 / v14_2a-4b (farm cores); research's
+  re-sized RAM-band routes (A86) and nextpnr-fork routes; new asks.
+- **Next re-read:** ~22:14; lock by 21:36.
