@@ -169,6 +169,30 @@ draw() { local k=$1 g key="" A=$RUNS/auto/$N
     cp "$O/benchres_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_bench.txt"
     cp "$O/draw_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_draw.txt"
   fi; }
+# DRAW_MODEL=m36 (opt-in, 2026-11-29; unset: the draw() above, whose text -- and so every draw memo key of the flows in
+# flight -- is unchanged): each draw through research/tools/corner/bench_gate_m36.sh: the same draw point K, with CARRY4
+# and MUXF7 / F8 from board item 36 (claude/board results/2026-11-29-item36-carry) carried to the draw's operating point
+# (+- 0.025: CARRY4 0.305-0.482, F7 0.262-0.431 over the draws' range) where draw:K takes them uniform over [0.20, 1.0];
+# chains, the rest, FF / RAMB and the scatter exactly as draw:K. For a flow whose sizing rule prices CARRY4 / F7 at that
+# band (CA_CELL_BAND=m36): the judge has to test the band the rule assumed. The memo key adds bench_gate_m36.sh's git id.
+if [ "${DRAW_MODEL:-}" = m36 ]; then
+draw() { local k=$1 g key="" A=$RUNS/auto/$N
+  if [ "${AUTO_CKPT:-0}" = 1 ]; then
+    key=$( { dck_key "$k"; git -C "$R" rev-parse "HEAD:research/tools/corner/bench_gate_m36.sh" 2>/dev/null || echo "?"; } | md5sum | cut -c1-16)
+    if [ -s "$A/dck_${key}_draw.txt" ]; then
+      cp "$A/dck_${key}_draw.txt" "$O/draw_$k.txt"; cp "$A/dck_${key}_bench.txt" "$O/benchres_$k.txt" 2>/dev/null || : > "$O/benchres_$k.txt"
+      echo "ckpt: draw $k from memo $key" >> "$A/log.txt"; return 0
+    fi
+  fi
+  g=$(GATE_RUNTS=${GATE_RUNTS-1} "$R/research/tools/corner/bench_gate_m36.sh" "$HW" "$D" "$RUNS/g/$RT/d$k" "$R/$V" "$O/exp.txt" "$k" 2>&1 | tail -1)
+  echo "draw $k $(cut -d' ' -f3-8 "$RUNS/g/$RT/d$k/draw_$k.txt" 2>/dev/null) $(grep -o 'model m36 .*' "$RUNS/g/$RT/d$k/draw_$k.txt" 2>/dev/null) :: ${g:-none}" > "$O/draw_$k.txt"
+  grep '^BENCHRES' "$RUNS/g/$RT/d$k/env/run.log" 2>/dev/null | sed 's/sig=[0-9a-f]* //' > "$O/benchres_$k.txt"
+  rm -rf "$RUNS/g/$RT/d$k/env" 2>/dev/null
+  if [ -n "$key" ] && grep -qE ' cycles [1-9]' "$O/draw_$k.txt" && ! grep -q 'NO MONITOR OUTPUT' "$O/draw_$k.txt"; then
+    cp "$O/benchres_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_bench.txt"
+    cp "$O/draw_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_draw.txt"
+  fi; }
+elif [ -n "${DRAW_MODEL:-}" ]; then fin "status=BAD-ENV (DRAW_MODEL=$DRAW_MODEL: m36 or unset)"; fi
 mkdir -p "$RUNS/g/$RT"; [ -f "$RD/xray.sdf" ] && for j in $(seq 1 "$ND"); do k=$((10000 + 100 * S + j)); mkdir -p "$RUNS/g/$RT/d$k"; cp "$RD/xray.sdf" "$RUNS/g/$RT/d$k/xray.sdf"; done
 for j in $(seq 1 "$ND"); do
   draw $((10000 + 100 * S + j)) &
