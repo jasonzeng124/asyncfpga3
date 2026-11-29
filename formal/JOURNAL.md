@@ -3944,3 +3944,10 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   committed generator's output.
 * Refusals: several stable sources decide the payload LUT (the host write through an arbiter's selects). A
   multi-source table form would cover them; not done.
+### progress 08:19 -- board results tonight (claude/board db972253f6 / 1715b862ac): item 44 50 / 50 PASS, items 45 / 46 / 47 PASS (and 42 / 43 earlier). Every screen formal ran found no failure on them at the measured band (A40, A43, A46, A49), so no formal-flagged race was contradicted. None was tested near its bound (one die, one temperature)
+* In progress: Lean steer races (A51: SteerRace = TabMem + TabStable + B's steer_reads_settled; board items 38 / 40
+  / 42 / 43 / 47 and 21 item-44 routes, check running). The latch-held kind (20 routes, item 46) is drafted in
+  Wip/SteerRace2.lean and works: item 46 unpadded's B36 race is +71 ps at kappa 1/20.
+* The new farm batch (v13_2a 17 routes, v12 3a / 4a 18 routes) is running. The first launch failed because the
+  batch script unset XRAY_DB, which research's xray_delay.py needs inside lane2.sh; a relaunch then failed on stale
+  worktree registrations (git worktree prune); the third launch runs.
