@@ -4162,3 +4162,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - T209 done: item 49 capture_c1's timing premise (nU = ulink_n1__1.ctl stays high >= 11205 ps) met on every one of 34
   pulses at the measured band (min 12704 ps); not at FAST_MIN (8968 ps; outside the theorem's band). Oracle 17 / 17,
   slopes 13.358 / 9.424 ns = T199. Row added (CONFIRMED at the measured band).
+### progress 17:11
+- T208 done: A74's binary_search s1 row replayed in GLS (own rebuild, measured band, RAM CLK -> DO pushed past SLOW_MAX):
+  +1682 / +1869 ps: 7 / 7 right; +1962 / +2056: 6 / 7; +2430: 1 / 7 (own C oracle). Threshold in (+1869, +1962]: formal's
+  simx first failure (+1869, +1895] inside, its bound +1835 below. Row added (CONFIRMED).
