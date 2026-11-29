@@ -98,3 +98,20 @@ the next iteration's load can meet this iteration's store at the arbiter -- the 
 carry the read-after-write order, and where rawdep's stripped fixture should start to fail. Not built: in RTL a latch on
 fill's store address (BDC_FORK_OUT_LINK=n15__1 with =1) changed nothing (406 / 1626 cycles either way: ext2/fill_fo_*),
 so the RTL does not show that these holds bind; the routed graphs decide.
+
+## The RAW negative control, decoupled as far as the knobs go (2026-11-29): still no reorder -- the loop's lockstep orders it
+
+kernels/rawdep with its deps list stripped, RTL at 0 / 500 ps per arc, adding one decoupling at a time on top of =2 +
+BDC_MEM_TOKLINK (ext2/rawdep_nodeps_{full,deep,free,free2}_*.txt): latches on the store's address and data operands
+(BDC_FORK_OUT_LINK=n11__1,n32__0) -> 682 / 2724 cycles; + a 3-deep pipe on the load's data (BDC_LINK_DEPTHS=
+ulink_n_dataResult=3) -> 700 / 2816; + a latch on the i fork's copy into the stored value's compute (n11__3) -> the same;
++ latches on the token ring's index and condition copies -> 674 / 2794 (base 732 / 2952: -8 / -5 %). **Every variant
+PASSES 7 / 7 with the array right.** A RAM trace (ext2/rawdep_free_500_ramtrace.txt; a monitor on umem0's CLKARDCLK) shows
+why: load a[0], store a[1], load a[1], store a[2], ... -- each load of iteration k+1 lands ~82 ns after the store of
+iteration k, every iteration. The loop's muxes share one index fork, which presents the next iteration's index only when
+its slowest consumer has returned to zero; that is the accumulator s's mux, whose update s + v needs this iteration's
+stored value v. So the read-after-write here is ordered by the dataflow's own lockstep, not by the memory lowering, and
+no configuration buildable with today's knobs reorders it. The check (arrays read back against the C) can fail -- the
+BDC_MEM_NEG_STORE controls show it -- but this kernel cannot be made to exercise the hazard. A kernel whose stored value
+feeds nothing else in the loop would be the next negative control; not pursued (the in-place lever it would guard
+gives -1 .. -8 % in RTL).

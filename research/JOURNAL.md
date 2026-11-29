@@ -11277,3 +11277,9 @@ keys the rule memos) and item 50 has run.
   20 kernels with a Dynamatic ratio, seeds 1-2): ours / Dynamatic both at our flow column **1.069**, both at the measured
   band **1.210**, both at SLOW_MAX **1.373** (flow v10: 1.079 / 1.228 / 1.382 over 38 kernels and 4 seeds -- a different
   kernel set, so not a comparison). The v14 headline will be made this way when its parts land.
+### progress 14:59 (the RAW negative control decoupled as far as today's knobs go: still no reorder -- the loop's shared index fork keeps it in lockstep; in-place decoupling worth -5 .. -8 % in RTL)
+- research/data/storetoken/README.md (new section): rawdep (deps stripped) under =2 + MEM_TOKLINK + latches on the
+  store's operands + a 3-deep load-data pipe + latches on the token ring's copies: PASS 7 / 7 in every variant, cycles
+  -8 / -5 % at 0 / 500 ps per arc. A RAM-clock trace shows each next-iteration load ~82 ns after the previous store: the
+  loop's muxes share one index fork, released only when the accumulator's mux (which needs the stored value) is done.
+  The hazard cannot be exercised on this kernel; the in-place lever stays small in RTL. Stopped here.
