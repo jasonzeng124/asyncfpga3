@@ -10533,3 +10533,11 @@ binary of the first start, of flow v10's suite and of Dynamatic's 248 routes.   
   simulations) stopped, to rerun when the restatement's extra workers end; the four corners rerun (workers 9, fit 10);
   corner_routes.sh now keeps a corner only if its run log shows no kill (and, for the fit runs, by their BENCHRES lines,
   since their P is NA). No result was taken from a killed run.
+### progress 06:07 (item 48's second prediction, now from a simulation of the August bitstream at that night's band)
+- research/data/bandfit/run1.sh collatz 0.2305 0.365 (the August collatz_bench_gen bits, 6f62bf4a, decoded; its own
+  route's prjxray SDF; FCLK 100 MHz; the 8 board vectors): 8 / 8 right, **93.61 ns per iteration** (LATMON 93.612)
+  against August's board 92.76 on the same vectors (+0.9 %); log committed as
+  research/data/bandfit/logs/collatz_x02305_y0365.log. The linear table-A estimate (93.65) holds.
+- **Item 48, pre-registered** (BOARD-QUEUE item 48 text, 06:07): (S) the August gap was the sessions' -> R = 1.01,
+  within 0.97-1.02 (the board / model spread of items 39 / 41 / 42 that night: 0.963-1.015); (C) a kernel moves with
+  the die -> R = RING = 0.92 +- 0.01. The 05:36 note's "1.01 +- 0.02" stands.

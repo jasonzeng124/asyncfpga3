@@ -160,6 +160,13 @@ scripts' only change since 2026-08-24 is comments). About 2 minutes of board tim
    Paste back R, RING and the two fit lines. Prediction: R = RING = 0.92 +- 0.01 if a kernel moves with the die
    (checked on the August file itself: identity gives 1.0000, the file scaled by 0.9229 gives 0.9229, a dropped point
    gives FAIL, exit 1).
+   **Second prediction, written 2026-11-29 06:07 UTC before the run (research/JOURNAL.md, progress 05:36 and 06:07):** if August's
+   rings and kernels sat at different operating points (the rings were measured on 2026-08-23 21:15-21:31, the kernels
+   the next day), a kernel sits at the rings' band within one session, as items 39 / 41 / 42 did that night. This
+   bitstream simulated at that night's measured band (LUT / routing 0.2305, CARRY4 0.365; research/data/bandfit/logs/
+   collatz_x02305_y0365.log, 8 / 8 right) runs 93.61 ns per iteration against August's 92.76 on the same vectors, so
+   then **R = 1.01, within 0.97-1.02** (that night's board / model spread over three builds), while RING stays ~0.92.
+   R near 0.92 says a kernel moves with the die; R near 1.0 says August's gap was the sessions'.
 
 ## 2026-11-22: item 47 -- the compiler's storage search, built as it modelled: quadrec at 22.4 ns beside flow v10's 41.0 ns on the same seed
 
