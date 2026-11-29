@@ -11322,3 +11322,14 @@ keys the rule memos) and item 50 has run.
   A/Bs (fill s1: untrimmed 29860 vs 36211 ps so far; mul_example s1: running; varshift / collatz s1 at cap 8: running)
   come out against them. Together with v14 they give flow v16 = v14 + both knobs without re-running unaffected kernels
   (loop_path, reached by both, would need one more pair).
+### progress 15:22 (when flow v14 lands: the headline steps, written down before)
+- (1) research/tools/suite/suite_table.py over every v14 part and its resumes (v14_1a..4b, _r1, _pr); (2)
+  research/tools/corner/results_to_rows.py over the same, then corner_table.py --ours ROWS --dyn
+  research/data/corner/data/dyn/*.tsv: the ratio with both sides at our flow column, at the measured band and at
+  SLOW_MAX, named so in the headline (PROGRAM 2026-11-29); (3) pair_cmp.py --clean v13 (seeds 1-2) -> v14 and v10 -> v14
+  (seeds 1-4), split loop / memory kernels; (4) research/data/fifteen/README.md top: the automatic column = v14 if its
+  one-corner geomean is lower, with every kernel attempted given a row and UNFINISHED apart; (5) a v14-suite board item
+  (as item 44) from mk_board_specs.py --part-env research/cluster/requests/suite13t_s5a_v14_1a.sh (the specs then carry
+  BDC_MEM_FASTFALL=2 BDC_SHIFT_MASK=1); flag v14's if_convert s1 (formal A68: steer kappa 0.047) or take its next seed.
+  After the local previews end: `git status research/data/eventgraph/graphs` -- restore any tracked su_* graph a local
+  flow overwrote (su_collatz_1_4 is tracked) and remove the untracked ones.
