@@ -215,4 +215,18 @@ v = [st.median(x) for _, x in sorted(per.items())]
 print("lat_call_med_ns=%d lat_call_sum_ns=%d nvec=%d" % (st.median(v), sum(v), len(v)) if v else "lat_call_med_ns=NA")
 PY
 )
-fin "status=$st draws=$pass/$ND $base $lat"
+# SUITE_CORNERS="slowmax meas" (opt-in, 2026-11-29; unset: nothing runs and the line is as before): P of the judged route
+# at each named corner too (research/tools/corner/p_corner.sh: slowmax = every arc at SLOW_MAX, the corner of nextpnr's
+# timing and so of Dynamatic's figures; meas = the board's measured band, BOARD-QUEUE item 36), on the kernel's period
+# vector and the route's own prjxray SDF, all corners at once. Why: every Dynamatic ratio names both sides' corner
+# (PROGRAM.md, owner 2026-11-29), and a flow's results should carry them instead of a separate local campaign
+# (research/data/corner/: ~13 min per route per worker). Adds "P_<corner>=<ps>" (NA: no period) after the latency.
+cpp=""; cpids=""; xin=""; [ -f "$RD/xray.sdf" ] && xin=$RD/xray.sdf
+for c in ${SUITE_CORNERS:-}; do
+  ( cd "$R" && XRAY_SDF_IN=$xin research/tools/corner/p_corner.sh "$HW" "$K" "$RUNS/pc/${RT}_$c" "$R/$PV" "$c" ) \
+    > "$O/pc_$c.txt" 2>&1 < /dev/null &
+  cpids="$cpids $!"
+done
+for p in $cpids; do wait "$p"; done
+for c in ${SUITE_CORNERS:-}; do p=$(grep -oP '^P=\K\S+' "$O/pc_$c.txt" | head -1); cpp="$cpp P_$c=${p:-NA}"; done
+fin "status=$st draws=$pass/$ND $base $lat$cpp"

@@ -10622,3 +10622,10 @@ binary of both earlier starts, of flow v10's suite and of Dynamatic's 248 routes
 - Restatement so far: branchloop s1 at worst / SLOW_MAX / meas 14275 / 27205 / 13873 ps (worst = the recorded P), collatz
   s1 14483 / 28000 / pending; our side's SLOW_MAX / flow column is 1.91-1.93 on both (the auditor's 4-route factor:
   1.920). Dynamatic: 7 kernels done. ~13 min per route per worker: seed 1 of every kernel by ~08:30, all routes ~13:00.
+### progress 06:44 (suite_one.sh SUITE_CORNERS, opt-in: a flow's own result line carries P at SLOW_MAX and at the measured band)
+- research/tools/suite/suite_one.sh **SUITE_CORNERS="slowmax meas"** (opt-in; unset, nothing runs and the result line is
+  as before): after the draws, p_corner.sh on the judged route at each named corner (the period vector, the route's own
+  prjxray SDF via fullstack_bands.sh XRAY_SDF_IN), in parallel; the line gains P_slowmax= / P_meas=. Why: every
+  Dynamatic ratio names both sides' corner from now on; the next flow should carry them instead of a 6-hour local
+  campaign per flow. Outside draw() and every memo-keyed path (the running v14 preview keeps the old file: its bash
+  holds the deleted inode, checked). Not yet run end to end: the first v14 part that sets it is the test.
