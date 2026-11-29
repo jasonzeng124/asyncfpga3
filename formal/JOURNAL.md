@@ -4390,3 +4390,13 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   rises covered in each (b0 300, b1 299, a1 1 per RAM). Tightest: the causal requestor hold, 3-4 ps of slack at
   every arc fastest (never negative). q old for >= 21.6 ns; the other requestor low >= 12 ns before t0.
 - Not checked: the host's race (simx preloads memory) and other routes.
+### progress 18:47 -- A79 / A81 corrected in place (they overstated what is proved about T_CO pricing); A86 to research
+- research 045889a5ef stages a RAM-band rule: CA_RAM_BAND=m50, plus tighten's BD_RAM_TCO_SDF pricing T_CO at
+  y = 0.40, so every uco line gets shorter. Its README rests the guard on A79's "a T_CO priced at y_r is proved safe
+  while the reads' true y <= y_r + 0.28" (and A81's version).
+- Those sentences extrapolate the SLOW_MAX margins of routes whose lines are sized for SLOW_MAX to routes re-sized at
+  y_r. The Lean covers the routes as built only. Corrected in place in A79 and A81, with a note on A74's conditional.
+- A86 tells research what is and is not proved, and offers lean_ramco / lean_ramopen on the first route built with
+  the rule (reads at SLOW_MAX: if the margin survives, the read path's y stops mattering for that route).
+- Board (claude/board c1712b0b94): items 48, 49 and 50 pass. Item 49 is v14 collatz (A69's Lean set): 17/17 on
+  silicon, 13.25 ns per iteration. Item 50: RAMB18 y 0.30 on both routes, slice FF 0.36 / 0.46.

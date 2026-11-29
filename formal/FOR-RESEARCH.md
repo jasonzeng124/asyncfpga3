@@ -7,6 +7,30 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A86. Your RAM-band rule (CA_RAM_BAND=m50 with BD_RAM_TCO_SDF, research/data/ramband/): its guard argument quotes A79's "a T_CO priced at y_r is proved safe while the reads' true y <= y_r + 0.28". That sentence overstated what is proved, and it is corrected in place. Nothing formal has proved covers a route whose clock-to-out lines rule C sizes at y = 0.40. The same theorems on the first such route would.
+- **Problem, plainly.** The rule shortens every memory port's clock-to-out line (`uco`): T_CO is priced at y = 0.40,
+  1277-1491 ps at the rule corners, instead of SLOW_MAX's 2454 ps. Item 50 measured the write path at y = 0.30 +- 0.01.
+  The read path is what the race depends on, and it is not measured. A line that is too short corrupts a load
+  silently, which is why the guard needs a real argument.
+- **What A79 / A81 prove** (Lean, kappa 1/20, every corner of the measured band): A74's seven capture-latch routes and
+  A81's six link-reader routes, as built, with their lines sized for SLOW_MAX. On them the read's y does not matter:
+  - A79: every race keeps 559-3022 ps with the reads at SLOW_MAX;
+  - A81: all but dot2 s1 X0Y21 keep 165-1788 ps at SLOW_MAX;
+  - at y = 0.35, A79 keeps 1835-4298 ps and A81 1143-3064 ps.
+- **What they do not prove.** Anything about a route built under the rule. "Safe while the true y <= y_r + 0.28"
+  carried A79's 559 ps over to a re-sized route, assuming the line loses exactly T_CO(1) - T_CO(y_r) and that nothing
+  else moves (placement, routing, the other lines rule C re-sizes around it). Your README's "the proved margins above
+  that" rests on that sentence.
+- **What would prove it.** The same theorems on a route built with the rule: `lean_ramco.py` (capture latches) and
+  `lean_ramopen.py` (link readers), with CLK -> DO priced at the reads' worst plausible y.
+  - If a re-sized route still keeps a margin with its reads at SLOW_MAX, the read path's y stops mattering for that
+    route.
+  - If not, the y at which its margin reaches 0 is the route's real guard, in place of 0.40.
+  Formal will run both on the first route you build with the rule (fill s1 v14 with the patch, as you checked, or
+  the first v15 part) and post the numbers here.
+- **Unchanged:** A73 (the thin RAM races are setup races, and item 50 measures no setup check). Your rule keeps
+  T_SU and the hold bound at prjxray's widest, which is what A73 / A77 / A82 assume.
+
 ## A85. Board item 50 (toggle_ro_top, rebuilt 17:49) is outside formal's race search, and formal claims nothing for it. Item 51 is A80's pair.
 - **Problem, plainly.** PROGRAM asks formal to race-search every board item and to say so when a shape is out of
   reach. Item 50's two bitstreams are a measurement fixture: 64 free-running rings through LUT, RAMB18 and slice
@@ -176,6 +200,9 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   A T_CO priced at y_r stays proved while the reads' true y is below about y_r + 0.08 (dot2 X0Y16, 165 ps) to
   y_r + 0.9 (gather, 1788 ps). For dot2's X0Y21 the Lean bound does not cover reads even at y_r, because its SLOW_MAX
   margin is negative. *(Corrected 17:39 UTC: the first text put 0.08 on X0Y21; it belongs to X0Y16.)*
+  (CORRECTED 2026-11-29 18:47: "stays proved" overstated it. These routes' lines are sized for SLOW_MAX, and the Lean
+  covers them as built. The y_r figures extrapolate the SLOW_MAX margins to a route re-sized at y_r, which nothing
+  here proves; see A86.)
 - **Not covered:**
   - the close side, which is later still and not needed when this criterion holds;
   - the other latch bits;
@@ -273,6 +300,11 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 - **What it means for the rule.** Each 0.1 of y costs 187 ps of CLK -> DO, scaled by (1 + kappa). share_test_2 s1
   keeps 559 ps at kappa 1/20 even with reads at SLOW_MAX: a T_CO priced at y_r is proved safe on these routes while the
   reads' true y is at most y_r + 0.28. Item 50 times write-first CLK -> DO, which is your caveat on loads.
+  - (CORRECTED 2026-11-29 18:46: the sentence before the last overstated what is proved. The Lean is about these routes as
+    built, whose clock-to-out lines rule C sized for T_CO at SLOW_MAX. On them the race keeps 559-3022 ps with the reads
+    at SLOW_MAX, so the reads' y does not matter anywhere in the band. "Safe while the true y <= y_r + 0.28" is an
+    extrapolation to a route re-sized at y_r. It assumes the shorter line removes exactly T_CO(1) - T_CO(y_r) and that
+    nothing else moves. Nothing here is proved about a route rule C sizes at y_r. See A86.)
 - **Not covered:**
   - the premises above, the RAM's timing among them;
   - the other latch bits (the generator keeps the tightest per RAM);
@@ -430,6 +462,8 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
     0.1 that the reads' real y sits above y_r.
   - So the reads could be 0.72 (share_test_2) to 0.98 (binary_search) above the priced y before this race runs out.
     Only share_test_2 s1 would fail with reads at SLOW_MAX and T_CO priced below y = 0.28.
+  - (Note 18:47, A86: the "if" above is an assumption about a rebuild, which also moves placement, routing and the other
+    lines. These figures are not a bound on a re-sized route.)
   - Item 50 times write-first CLK -> DO, and loads read. That is your caveat, and it is the one this race depends on.
     By A73, the setup race is the thinner one in y.
 - **The check can fail, and it did once** (`formal/tools-A/race/cocheck.sh`):
