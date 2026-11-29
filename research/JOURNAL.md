@@ -10614,3 +10614,11 @@ binary of both earlier starts, of flow v10's suite and of Dynamatic's 248 routes
   route): rule-CLEAN, PASS 4 / 4 under m36 draws, P below v10's 14.48 ns by 4-12 % (the static bound on item 42's route
   is -12.3 % on its current cycle; another cycle binds first, so expect about half), i.e. 12.7-13.9 ns; flow v13's own
   collatz s1 (farm part v13_1a, waiting) is the control.
+### progress 06:43 (after a requeue: research/tools/corner/resume_local.sh restarts every local run from $SHARED)
+- **On a fresh /tmp (requeue), run research/tools/corner/resume_local.sh first** (it refuses if the corner runs are alive):
+  the corner restatement (persist.sh restore + launch.sh 4 workers + persist loop), the sizing-rule variants
+  (rule_static_all.sh, its .cmp files from $SHARED/local_corner/rs_s1), and the v14 preview (local_part.sh, the
+  request's own resume from $SHARED/local_parts/v14p_m36). Then recreate /tmp/bot/scripts/cpush.sh (LOCK + commit + push).
+- Restatement so far: branchloop s1 at worst / SLOW_MAX / meas 14275 / 27205 / 13873 ps (worst = the recorded P), collatz
+  s1 14483 / 28000 / pending; our side's SLOW_MAX / flow column is 1.91-1.93 on both (the auditor's 4-route factor:
+  1.920). Dynamatic: 7 kernels done. ~13 min per route per worker: seed 1 of every kernel by ~08:30, all routes ~13:00.
