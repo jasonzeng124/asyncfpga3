@@ -11774,3 +11774,23 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 - research/tools/margin/margin_gate.sh (new): bench_gate.sh on a step's bits at the board's measured band (LUT /
   routing / chains 0.2305, CARRY4 0.365, F7 0.32, RAMB 0.30, FF 0.40), answers against the C. Running on the six steps;
   the board item gets the steps around the GLS edge plus one step the GLS fails as the control that must FAIL.
+### progress 20:50 (owner's point 7, the August ring session's 7.7 %: the ring harness's timebase is the HOST's wall clock, the kernels' is the PS crystal; a 7.7 % fast host clock in August explains both item 48 and the rings without any change in the die)
+- cells/hw/ro_many_measure.py (the harness that read August's raw logs and tonight's): counters count ring cycles;
+  the window is the host's `clock microseconds` around `after 4000` between the run / stop JTAG writes. August's 32
+  windows: mean 4.0114 s (4.0070-4.0358); tonight's ring-start: 4.0125 s (4.0077-4.0184) -- the same protocol and
+  length; JTAG latency enters both ends alike (~0.1 % at most). Counts, g0 slot 0: August 0x2a2fa023 in 4.008819 s
+  (5.664 ns), tonight 0x2dbf40ec in 4.014283 s (5.230 ns): 0.9234.
+- The kernels (item 48's August collatz bitstream, items 42-49) time themselves in FCLK0 cycles counted on the chip
+  (the PS IO PLL from the board's 33.333 MHz crystal, the logs print FCLK0 nominal 100 MHz): August's collatz loop
+  and tonight's agree to 0.05 %.
+- So: if August's host clock ran 7.7 % fast (August's host was the owner's machine; tonight's is the board agent's
+  desktop), `after 4000` ended early in real time, the measured window was 7.7 % too long, and every ring period came
+  out 7.7 % long -- uniformly at every ring length, as observed -- while the kernels, timed on the chip, did not move
+  (item 48). No thermal change needed; the heat sink being cool agrees. **This reading says the ring band was never
+  0.288 on this die: the August rings sat where tonight's do (~0.23), the August kernels' x 0.211-0.225 was right, and
+  the "independent chain / rest bands" the draws carry since 2026-11-16 answered a measurement artifact** (item 48's
+  (S) reading again, from the other side).
+- Not proven: August's host clock cannot be read back from its logs (no line pairs host time with an on-chip count).
+  If the August host was a VM / WSL guest, a rate error is plausible; if it was the same desktop, it is not. A board
+  check of TONIGHT's host clock against the chip (xsdb: host microseconds around a long FCLK0-counted call) is cheap
+  and is queued below with the margin items; it can only rule tonight's harness in, not August's.
