@@ -11283,3 +11283,9 @@ keys the rule memos) and item 50 has run.
   -8 / -5 % at 0 / 500 ps per arc. A RAM-clock trace shows each next-iteration load ~82 ns after the previous store: the
   loop's muxes share one index fork, released only when the accumulator's mux (which needs the stored value) is done.
   The hazard cannot be exercised on this kernel; the in-place lever stays small in RTL. Stopped here.
+### progress 15:06 (item 50's board script tested end to end offline on item 36's real log format: planted bands recovered, PASS; the wrong design's counts refused)
+- cells/hw/toggle_ring/replay_test.py (new): item 36's raw logs from claude/board, every COUNT replaced by what a
+  toggle_ro_top ring would count at a planted band; RO_OFFLINE=1 toggle_measure.py then reads them through the real
+  harness. s1: planted x 0.23 / RAM 0.35 / FF 0.40 -> 0.229 / 0.35 / 0.41, PASS (exit 0); s2: 0.25 / 0.50 / 0.30 ->
+  0.249 / 0.49 / 0.29, PASS. Item 36's own counts against this design: 41 rings outside every band position, exit 2.
+  The auditor pre-registered item 50 (claude/audit a3aaf50bd6: md5s checked, own decode and fit planned).

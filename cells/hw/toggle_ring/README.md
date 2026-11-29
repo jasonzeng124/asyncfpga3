@@ -61,6 +61,7 @@ against T8 for the consistency test).
 | `toggle_gls.sh`, `tb_toggle.v` | event GLS (GLS_MODEL=fid) of group 0 on the decoded netlist at one band point |
 | `toggle_measure.py` | board run: hw/ro_many_measure.py's harness (imported), readback checks, `measured.tsv`, then the fit |
 | `toggle_fit.py` | the fit and its self-judging verdict; `--selftest x yr yf sigma [b_offset_ps]` on synthetic rings |
+| `replay_test.py` | item 36's raw logs with synthetic counts of this design: toggle_measure.py end to end, offline |
 
 ## Builds and checks (2026-11-29, before any board run)
 `TC=... cells/hw/toggle_ring/build.sh OUT SEED 100` then `GLS=1 cells/hw/toggle_ring/fullstack.sh OUT`. nextpnr
@@ -84,5 +85,11 @@ Board copies (bits and predictions committed before any run): `research/board/to
   500 ps on every B ring) FAILS on the slope-fit criterion, on both routes' terms.
 - **The construction check can fail**: check_toggles.py on carry_ro_top's routed netlist reports 48 of 64 rings wrong,
   exit 1.
+- **The board-side script end to end, offline** (`replay_test.py`: board item 36's own raw group logs -- the same
+  instrument, so constants, echo, liveness samples, poison reads and windows are real -- with every COUNT replaced by
+  the count a ring of this design would give at a planted band; then `RO_OFFLINE=1 toggle_measure.py`): s1 at x 0.23 /
+  RAM 0.35 / FF 0.40, 0.5 % scatter -> fit 0.229 / 0.35 / 0.41, PASS, exit 0; s2 at 0.25 / 0.50 / 0.30, 1 % scatter ->
+  0.249 / 0.49 / 0.29, PASS, exit 0. **Negative:** item 36's real carry-ring counts fed to this design -> "41 ring(s)
+  outside every band position", exit 2.
 - Two dead ends on the way, kept in the source comments: a slice LDCE as the hold latch left one constant SR sink
   unroutable (the const-sinks patch refused the bitstream); a read toggle needs RAM contents that fasm2net refuses.
