@@ -10435,3 +10435,8 @@ code-freeze rule holds for them: flow code changes only behind opt-in knobs thos
   headline): 56 of 62 pass, 0 UNFINISHED (every passing kernel has a clean route), 6 NO RESULT (digitdiv, digitsum,
   gcd, isprime, sobel, video_filter: the 240-min limit); two-corner ratio 1.04 over 39 (v10: 0.92 over 38, all 4
   seeds). Parts 2b / 3a / 3b run since 04:22, 4a / 4b wait.
+
+## Session 2026-11-29 05:22 UTC -- cluster-research-30912575-1, second start (job requeued: now ends 2026-12-01 05:21 UTC; fresh /tmp) -- (in progress)
+Lock: this wrapper's own id (05:07:18Z, the first start's last commit); taken 05:22 UTC.
+cluster: fresh /tmp again (requeue under the same id): the first start's local corner runs (/tmp/bot/cr, /tmp/bot/dc2) are
+lost and get relaunched; compile-slot file (4) and commit helper recreated.
