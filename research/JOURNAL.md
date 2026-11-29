@@ -10575,3 +10575,27 @@ binary of both earlier starts, of flow v10's suite and of Dynamatic's 248 routes
 - Relaunched at 06:27 UTC: research/tools/corner/launch.sh /tmp/bot/cr 4 2 (4 workers over our 171 specs, the fit worker
   for branchloop / brhash, Dynamatic 2 kernels at a time); 4 workers, not 6, to stay under the job's 64 GB (at most
   15 simulations + 4 compiles ~ 48 GB). On a requeue: persist.sh restore /tmp/bot/cr v10, then the same launch.
+### progress 06:37 (the headline's ratio corrected first; SIM-VS-BOARD has the night; the two sizing-rule levers estimated statically suite-wide)
+- **Headline** (research/data/fifteen/README.md, top): the auditor marked the v10 ratio OVERSTATED (T187: two corners
+  mixed). Corrected before anything else, with the auditor's own re-timing (1.08 with both sides at our flow column, ~1.21
+  at the measured band, ~1.35 at prjxray SLOW_MAX -- the last two on its 4-route factors for our side), named as
+  the auditor's; our own restatement replaces them when it lands. At one corner the automatic column is slower than
+  Dynamatic's on-merges circuit, not faster.
+- **SIM-VS-BOARD.md**: a section for the 2026-11-29 night (four builds at that night's measured band, board / model
+  0.963-1.015; the die's 7.7 % move; August's two sessions) and rows 1 / 2 / 10 updated (CARRY4 / F7 measured; m36).
+- **Corner restatement, first rows:** collatz s1 at the flow column P = 14483 ps = the recorded P (the check holds);
+  Dynamatic binary_search / branchloop re-timed (nextpnr's own SDF -> nextpnr's period to 0.1 ps; prjxray at the flow
+  column / meas / SLOW_MAX 0.845 / 0.717 / 1.274 x nextpnr's on binary_search s1, inside the auditor's ranges).
+- **The sizing rule, statically, with flow v13's environment** (research/tools/corner/rule_static.sh, new: auto_size.sh's
+  own rule() read from that file and evaluated on a built route; rule_static_cmp.py: proposals line by line, and the
+  lines on the route's critical cycle at the flow column with their measured ps per element). collatz s1 (item 42's
+  route), base proposal 87 elements:
+  | variant | elements | lines on the critical cycle | dP_cyc (upper bound, flow column) |
+  |---|---|---|---|
+  | m36: CARRY4 / F7 at board item 36's band (CA_CELL_BAND=m36) | 82 | UADDI1 3->1, UCMPI2 11->9 | -1789 ps (-12.3 %) |
+  | rel: chains 0.02 below the rest at every corner | 84 | UCMPI2 11->9 | -1026 ps (-7.1 %) |
+  | both | 80 | UADDI1 3->1, UCMPI2 11->8 | -2301 ps (-15.9 %) |
+  dP_cyc is what the current critical cycle loses, so it bounds the gain (another cycle can bind first; a re-route moves
+  wires ~0.5 ns sd). The 06:10 note's 81 -> 77 was v10's environment (no 10 % rule-E guard). research/tools/corner/
+  rule_static_all.sh runs the same four variants on every kernel's seed-1 route as the restatement rebuilds it
+  (/tmp/bot/cr/rs, copied to $SHARED/local_corner/rs_s1).
