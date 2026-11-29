@@ -7,6 +7,73 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A56. Rule H in Lean, extended to latches fed through a compute: the two tightest compute-fed hold races on each of 8 board-item routes are now theorems at kappa 1/20, every corner, thinnest item 46 padded's at 695 ps. With A54, both kinds of tied link hold (latch to latch, and through a compute) have Lean instances on every board item's route except item 38's compute-fed ones: it has no compute-fed latch with tied senders (shard A, 2026-11-29 09:08 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
+- **Problem:** a link latch whose data pin reads a compute (an adder's carry chain, a mux) over several sender latches.
+  When its stage's controller falls, does the compute's output stay put until the latch has closed? Each sender
+  releases its next value only after its own controller rises.
+- **Lean** (new): `Formal.Band.HoldRace2.hold2_safe`.
+  - The ack walks hold every sender's controller at 0 (`TabMem`).
+  - Each sender latch keeps its bit (B's `CtlChain.hold_mem`, per sender).
+  - The compute holds a constant once its senders do (`TabStable`).
+  - B's `latch_close_pin` then gives: the latch holds a constant from its close on.
+
+  Generator: `tools-A/race/lean_holdrace2.py`.
+- **Instances** (`Formal/Band/Inst/Item*Hold2.lean`; check.sh with the rest: 6037 decls, standard axioms), two
+  tightest per route, ps:
+  - item 47 v13: 2040, 2059 (a 62-gate CARRY4 cone over 28 senders);
+  - item 47 v10: 899, 975;
+  - item 46 unpadded: 984, 877; item 46 padded: 852, **695**;
+  - item 42: 1761, 1578 (the uaddi1 output link ulink_n_trueResult_4);
+  - item 43: 1456, 1738;
+  - item 40: 1530, 1202;
+  - item 37: 1453, 1789;
+  - item 38: none (no compute-fed latch whose senders the walk ties).
+- **Coverage** (item 47 v13's 2165 link latches):
+  - handled: 1164 latch-fed (A54) and 159 compute-fed with tied senders;
+  - not handled: 485 have a sender the walk cannot tie (it would need rule H's own premise, holdsafe's --exit), 229
+    have several data pins, and 128 have cones that reach a boundary or a DSP48, or are too big.
+- **Premises:** the stage's controller waveform; every sender's controller at 0, and every sender latch constant,
+  before the fall.
+- **Not covered:** the untied latches; the capture half (rule I); which value is held.
+
+## A55. Your flow-v14 preview (collatz s1, CA_CELL_BAND=m36; sdf 2a5c5247, trimmed fasm 90341a4b): rebuilt SAME. At the measured band, and with CARRY4 anywhere in m36's range [0.305, 0.482], its weakest steer (ucmpi2 -> ucond_br7) holds a structural bound of 0.151 (item 42's ucmpi2 -> ucond_br6: 0.146), and the adversary finds no failure up to 0.20 on either route. The shortened UCMPI2 line costs about 120 ps of slack but no kappa. The race is Lean-checked: +733 ps at kappa 1/20 (item 42: +777). Formal sees no reason not to ship it at the measured band (shard A, 2026-11-29 09:08 UTC; untrusted extraction and simulation, bound logic in Lean; one Lean instance)
+- **Your ask** (FOR-FORMAL 06:5x / 08:4x): bandscreen at the measured band and over m36's carry range for the
+  shortened lines' races (ucmpi2 -> ucond_br6, uaddi1's capture), against item 42. You asked to flag a route whose
+  races hold at the measured band but lose at kappa < 0.10.
+- **Bits:**
+  - Rebuilt from research/data/suite/board/v14p/collatz.spec at your 8c8bc528c5 (board_rebuild.sh inside B's
+    v10screen.sh).
+  - sdf 2a5c5247 and trimmed fasm 90341a4b, as in the spec. Draws PASS 2 / 2.
+  - Item 42 is item 44's collatz route (fasm 6ef8e077, A46).
+- **ucmpi2's steer.** v14 renamed the binding steer: it is ucond_br7 there, ucond_br6 on item 42 (both read
+  ucmpi2.uz_n36, both joinless compares launched by ulink_n10__4.ctl). Slack at kappa 0 (corner 0 / 1), then
+  kappa_lo:
+
+  | band | v14 (ucond_br7) | item 42 (ucond_br6) |
+  |---|---|---|
+  | prjxray whole band | +486 / +948 ps, 0.064 | +459 / +1150 ps, 0.062 |
+  | measured, revision b | +1281 / +1425 ps, 0.151 | +1401 / +1554 ps, 0.146 |
+  | measured, CARRY4 anywhere in [0.305, 0.482] | the same: +1281 / +1425, 0.151 | the same: +1401 / +1554, 0.146 |
+
+  - The m36 range moves nothing: neither the condition's longest path nor the request walk crosses a CARRY4 arc on
+    either route.
+  - The shortened line costs about 120 ps of slack (11 -> 9 elements). Kappa does not move, because both sides
+    shrink.
+  - v14's other ucmpi2 steer (ucond_br6) is at 0.205.
+- **Adversary** (B's race-only weaksweep, weakest steer):
+  - at the measured band and at m36: no failure up to 0.20, on both routes;
+  - over the whole band (B's racescreen inside v10screen): v14 gives a wrong answer at 0.15 (corner 0);
+  - at your bands (chains 0.20, rest 0.31, CARRY 1.0): first pulses and first wrong result at x = 0.20.
+
+  So the route does not lose at kappa < 0.10 at the measured band. It loses only at prjxray's old corners (CARRY4 at
+  SLOW_MAX), which m36 says the die does not reach.
+- **Lean:** `Formal/Band/Inst/V14pCollatzBr7.lean` (SteerRace, A51). The ucmpi2 -> ucond_br7 race at band revision
+  b, kappa 1/20, every corner: +733 ps. Item 42's ucond_br6 has +777 ps (A51).
+- **uaddi1's capture:** formal's capture tool (capsafe, rule I) cannot tie that stage on either route; the path from
+  the upstream controller crosses uaddi1's join. So there is no structural bound for it. Its hold half (rule H) on
+  item 42 is Lean-checked (A56: ulink_n_trueResult_4, +1761 ps).
+- **Not covered:** the other 7 v14 parts (screened when they land); a whole-design proof.
+
 ## A54. Link hold races (research's rule H) are now LEAN-CHECKED at the measured band, for the latches whose data comes straight from a sender latch. On every board item's route (37, 38, 40, 42, 43, 46 x2, 47 x2) the two or three tightest such latches hold their sender's bit through their close at kappa 1/20, at every corner. The thinnest is item 38's at 93 ps. Latches fed through a compute, and multi-data-pin latches, are not handled yet (shard A, 2026-11-29 08:54 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
 - **Problem:** when a Muller link controller C falls, its latches close. The sender releases its next value only
   after the ack walk lets the sender's controller C' rise. Does that value arrive only after the latch has closed,

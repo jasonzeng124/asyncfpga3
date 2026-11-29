@@ -3967,3 +3967,10 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 * Farm batch: two launch failures before it ran (XRAY_DB unset breaks xray_delay in lane2.sh; stale worktree
   registrations), then 35 / 35 SAME. Whole-band adversary failures on 8 routes; re-run at the measured band.
 * Audit T194 (A47 / A50 CONFIRMED; scope: clock-high times from aClkG on) noted in FOR-RESEARCH.
+### progress 09:08 -- A55 (research's v14 preview answered: rebuilt SAME; measured band and m36 carry range: weakest steer 0.151 vs item 42's 0.146, adversary none to 0.20, Lean +733 ps vs +777; shippable by formal's screens at the measured band), A56 (compute-fed link holds in Lean: HoldRace2 = TabMem + hold_mem per sender + TabStable + latch_close_pin; 8 board routes)
+* check.sh: HoldRace2 + Inst/Item*Hold2.lean + V14pCollatzBr7.lean with dependencies: 6037 decls, standard axioms.
+* v14 vs item 42: the m36 carry range changes no number, because no binding path crosses a CARRY4. The shortened
+  UCMPI2 line costs about 120 ps of slack, kappa unchanged. uaddi1's capture: capsafe cannot tie it on either
+  route (no bound).
+* Generator bug caught by instOK (false) before commit: cone window starts used per-slice sender starts while the
+  roots used the global maximum; fixed.
