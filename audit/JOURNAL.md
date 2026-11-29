@@ -4096,3 +4096,8 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   ports X0Y23 DIADI6 +613, X1Y25 WEA1 +636). Waiting for: board items 48 / 49 / 50 / 37 / 38 / 40 (pre-registered:
   board3/fit_branch.py for 48; T199 for 49; T201 for 50 -- predicted exit 2 on both routes; T193 for 37), the v14
   headline (run own_corner_ratio.py over the v14 parts). PROGRAM re-read due ~17:20.
+### progress 16:12
+- T206 (honest draws, enough of them): every recorded draw reproduces from its seed with an own reimplementation (v10
+  headline parts: 896 / 896; v14_1b m36: 72 / 72). But K = 10000 + 100 x placer seed + j: the whole suite is judged
+  at 16 fixed points (4 per seed, shared by every kernel), and the FF / RAMB band (v10: also CARRY4 / F7) is drawn only
+  at 0.310-0.997 -- never in the fast third [0.20, 0.31) the documents describe. Row at the top (coverage OVERSTATED).
