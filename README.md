@@ -30,3 +30,4 @@ by hand after the judge ran.
 | 2026-11-29 19:14-19:20 | [item 40: collatz64, automatic](results/2026-11-29-item40-collatz64-auto/) | PASS; vectors 18/18; 22.88 ns per iteration (item 26: 35.51), ratio 1.552 (predicted 1.53) |
 | 2026-11-29 19:30-19:35 | [item 39: collatz, automatic, its own judge and vectors (board agent's addition)](results/2026-11-29-item39-collatz-auto/) | PASS; vectors 17/17; 17.66 ns per iteration (item 25: 36.00), ratio 2.039 (predicted 1.89) |
 | 2026-11-29 19:36-19:39 | [item 41: xorshift, automatic, its own judge and vectors (board agent's addition)](results/2026-11-29-item41-xorshift-auto/) | PASS; vectors 19/19; 19.37 ns per iteration (item 33: 18.22), ratio 0.941 (predicted 0.93) |
+| 2026-11-29 20:15-20:59 | [item 53: flow v14 part 1b, 18 kernels (15 with memories)](results/2026-11-29-item53-suite-v14-1b/) | **18 of 18 kernels PASS**, 95 calls; ring 0.9239 before, 0.9238 after |
