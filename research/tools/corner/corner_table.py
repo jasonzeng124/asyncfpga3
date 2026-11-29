@@ -100,6 +100,7 @@ def main():
                 continue
             ours[t[0]].append((t[1], t[2], ps))
     execs = dyn_execs()
+    fitted = collections.defaultdict(dict)     # (K, seed) -> {corner: slope ns} from the --fit runs
     if a.fit:
         for out in sorted(glob.glob(os.path.join(a.fit, "pc", "*_*_*.out"))):
             m = re.match(r"(.+)_(\d+)_(worst|slowmax|meas)\.out$", os.path.basename(out))
@@ -116,11 +117,14 @@ def main():
             if ex and len(ex) == len(v):
                 b = slope(ex, v)
                 if b:
-                    row = [r for r in ours[k] if r[0] == s]
-                    if row:
-                        row[0][2][c] = b
-                    else:
-                        ours[k].append((s, "fit", {c: b}))
+                    fitted[(k, s)][c] = b
+        # a kernel with a fit (its headline figure is the slope: the event graph's marker sat on another loop) takes
+        # every corner from the fit, never the refused event-graph P; a corner whose fit run is missing stays empty
+        for k in set(k for k, _ in fitted):
+            rows = []
+            for s in sorted(set(r[0] for r in ours.get(k, [])) | set(s for kk, s in fitted if kk == k)):
+                rows.append((s, "fit", dict(fitted.get((k, s), {}))))
+            ours[k] = rows
     dyn = collections.defaultdict(list)        # K -> [(seed, nextpnr, sta_nextpnr, slowmax, meas, worst, fastmin)]
     for f in a.dyn:
         for l in open(f):
