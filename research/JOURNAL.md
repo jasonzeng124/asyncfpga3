@@ -11850,3 +11850,8 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   BDC_SIBLING_FUSE=1 on the 17 fixtures it changes, 34 tasks at 240 min) started at 22:2x from f08e6dc72b; it runs to its
   end and its pairs against v10 will be read when they land (the sibling-fusion lever was never measured at scale).
   No other request file is waiting to start.
+### progress 22:57 (board modelling, first table: memory kernels run 2.6-4.5 % faster on silicon than the measured-band model, loop kernels within +-1 %; item 50's RAM / FF bands do not explain it)
+- research/data/model_error/README.md (new): 7 board-vs-model points from tonight beside the auditor's T198 range. The
+  memory routes re-timed with item 50's RAM y 0.30 and FF 0.40 keep P to the ps (their cycles run through the ports'
+  LUT lines, not the RAM's or the flops' arcs), so the measured RAM / FF bands do not move them. Leads written there:
+  tonight's LUT band (0.226-0.229, ~-0.5 %), BRAM-interface wires (the auditor's T201 caveat), per-route wire classes.
