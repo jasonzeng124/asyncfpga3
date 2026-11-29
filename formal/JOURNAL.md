@@ -4448,3 +4448,10 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   Lean +173". An independent GLS margin above the Lean bound, as a lower bound must be.
 - ramsafe.py now says, for a bd_arbiter claim, that the grant race is not bounded there (A82), instead of "the select
   race is empty". Output unchanged on routes without an arbiter.
+### progress 19:37 -- research FOR-FORMAL 19:19: the in-place token board candidate (test_stdint s1 v14 +- =2 + TOKLINK); started
+- Asked: A80's treatment on both routes, plus the arbitrated port's grant races (A82), plus whatever the TOKLINK latch
+  on the LS chain adds.
+- The control (sdf 2abf2543, trimmed fasm fd629d68) is A68's v14_1b/19 route, already screened, with its grant races
+  in Lean (RamArb V14TestStdintS1: 5 / 5, min +205 ps). Both rebuilding now from research's specs (nb8: memory path,
+  absolute paths, v14 exports incl. CA_CELL_BAND=m36). Then ip_lean.sh (A80's set + RamArb + the token's steers) into
+  Formal/Band/Inst/InPlace/.
