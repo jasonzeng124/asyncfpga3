@@ -3968,3 +3968,7 @@ shard A from now on; bitstream theorem parked), board 8341695231.
 ### progress 12:05
 - Formal/Band re-checked at formal head 21f12dbf68 (A63 / A64, rule I on every board route): 153 modules, 1546
   theorems, standard axioms, 0 files with forbidden keywords (/tmp/bot/band_check.sh = the reusable check).
+### progress 12:27
+- research fc1d1f2321, THE CORNER RESTATEMENT: CONFIRMED (T200). Dynamatic rows = own STA exactly (242 / 242, 0 ps);
+  our-side P at the three corners = own GLS within 0.2 % on 7 routes; table entries = route medians; geomeans recomputed
+  from the table: 0.923 / 1.079 / 1.228 / 1.381, deployed 0.914. Row added; T187's top row annotated.
