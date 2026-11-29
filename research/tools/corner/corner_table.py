@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""corner_table.py --ours ROWS_TSV... --fit DIR --dyn DYN_TSV... [--kernels K,K...] -- the headline's Dynamatic ratio
+with both sides at one corner (PROGRAM.md, owner 2026-11-29).  research/data/corner/README.md says what each corner is.
+
+Ours: per judged clean route, P at each corner (research/tools/corner/corner_routes.sh rows: K, seed, the P the flow
+recorded, then corner=P); the kernel's figure is the median over its routes, as the headline's.  For a kernel whose
+headline figure is a fit (the event graph's marker on another loop: branchloop, brhash), the fit is redone at each
+corner from the corner run's own BENCHRES over the gate's vectors (--fit DIR: corner_routes.sh run with VEC=all):
+least-squares slope of latmin x fclk on the most executed loop's header executions per call
+(research/data/suite/dynamatic/dynamatic_lat.tsv), suite_table.py's slope().
+Dynamatic: per route (research/tools/suite/dyn_corner.sh rows: K, seed, nextpnr's period, dyn_sta.py on nextpnr's own
+SDF, then the prjxray SDF at slowmax, meas, worst, fastmin), the mean over its routes x the simulated cycles per
+iteration of research/tools/suite/dynamatic_ref.tsv ("x C simulated cycles per iteration").
+Prints one markdown table row per kernel and the geometric means of four ratios:
+  headline   ours at our flow's column (worst) / Dynamatic's nextpnr period (the ratio published so far: two corners)
+  slowmax    both at SLOW_MAX, both through the prjxray delay calculator
+  meas       both at the measured band (board item 36, 2026-11-29)
+  worst      both at our flow's column
+"""
+import argparse, collections, glob, math, os, re, statistics as st, sys
+
+R = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../.."))
+CORNERS = ("worst", "slowmax", "meas")
+
+
+def gmean(v):
+    return math.exp(sum(math.log(x) for x in v) / len(v)) if v else float("nan")
+
+
+def slope(x, y):
+    n = len(x)
+    mx, my = sum(x) / n, sum(y) / n
+    sxx = sum((a - mx) ** 2 for a in x)
+    return None if sxx == 0 else sum((a - mx) * (b - my) for a, b in zip(x, y)) / sxx
+
+
+def dyn_ref():
+    out = {}
+    for l in open(os.path.join(R, "research/tools/suite/dynamatic_ref.tsv")):
+        if l.startswith("#") or not l.strip():
+            continue
+        f = l.rstrip("\n").split("\t")
+        m = re.search(r"x ([0-9.]+) simulated cycles per iteration", f[3]) if len(f) > 3 else None
+        out[f[0]] = dict(ns=float(f[1]), tag=f[2], cyc=float(m.group(1)) if m else None)
+    return out
+
+
+def dyn_execs():
+    out = {}
+    for l in open(os.path.join(R, "research/data/suite/dynamatic/dynamatic_lat.tsv")):
+        if l.startswith("#") or not l.strip():
+            continue
+        f = l.rstrip("\n").split("\t")
+        if len(f) > 10 and f[10] not in ("", "-"):
+            out[f[0]] = [int(x) for x in f[10].split(",")]
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--ours", nargs="+", default=[])
+    ap.add_argument("--fit", default=None)
+    ap.add_argument("--dyn", nargs="+", default=[])
+    ap.add_argument("--kernels", default="")
+    ap.add_argument("--once", default="digitsum", help="kernels left out of the 'counted once' mean (same circuit)")
+    a = ap.parse_args()
+    ours = collections.defaultdict(list)       # K -> [(seed, recorded, {corner: P ns})]
+    for f in a.ours:
+        for l in open(f):
+            t = l.rstrip("\n").split("\t")
+            if len(t) < 4 or "REBUILD-FAILED" in l:
+                continue
+            d = dict(x.split("=", 1) for x in t[3:] if "=" in x)
+            ps = {c: int(v) / 1000.0 for c, v in d.items() if v.isdigit()}
+            ours[t[0]].append((t[1], t[2], ps))
+    execs = dyn_execs()
+    if a.fit:
+        for out in sorted(glob.glob(os.path.join(a.fit, "pc", "*_*_*.out"))):
+            m = re.match(r"(.+)_(\d+)_(worst|slowmax|meas)\.out$", os.path.basename(out))
+            if not m:
+                continue
+            k, s, c = m.groups()
+            lat = {}
+            for l in open(out):
+                d = dict(re.findall(r"(\w+)=(\S+)", l))
+                if l.startswith("BENCHRES") and "latmin" in d:
+                    lat[int(d["batch"])] = int(d["latmin"]) * int(d.get("fclk_ps", 12000)) / 1000.0
+            v = [lat[b] for b in sorted(lat)]
+            ex = execs.get(k)
+            if ex and len(ex) == len(v):
+                b = slope(ex, v)
+                if b:
+                    row = [r for r in ours[k] if r[0] == s]
+                    if row:
+                        row[0][2][c] = b
+                    else:
+                        ours[k].append((s, "fit", {c: b}))
+    dyn = collections.defaultdict(list)        # K -> [(seed, nextpnr, sta_nextpnr, slowmax, meas, worst, fastmin)]
+    for f in a.dyn:
+        for l in open(f):
+            t = l.rstrip("\n").split("\t")
+            if len(t) == 9 and t[1].isdigit():
+                dyn[t[0]].append([t[1]] + [float(x) / 1000.0 for x in t[2:8]])
+    ref = dyn_ref()
+    ks = [k for k in (a.kernels.split(",") if a.kernels else sorted(ours)) if k]
+    print("| kernel | our routes | ours ns/iter: flow column (headline) / SLOW_MAX / measured band, median | Dynamatic"
+          " routes, cycles/iter | Dynamatic ns/iter: nextpnr (headline) / prjxray SLOW_MAX / measured band / flow"
+          " column | ratio headline (two corners) | ratio both SLOW_MAX | ratio both measured | ratio both flow column |")
+    print("|---|---|---|---|---|---|---|---|---|")
+    R4 = collections.defaultdict(list)
+    for k in ks:
+        rs = ours.get(k, [])
+        med = {c: st.median([r[2][c] for r in rs if c in r[2]]) if any(c in r[2] for r in rs) else None for c in CORNERS}
+        dr = dyn.get(k, [])
+        rf = ref.get(k)
+        cyc = rf["cyc"] if rf else None
+        if dr and cyc:
+            dm = [st.mean(x[i] for x in dr) * cyc for i in (1, 3, 4, 5)]   # nextpnr, slowmax, meas, worst
+        else:
+            dm = [None] * 4
+        rat = [med["worst"] / dm[0] if med["worst"] and dm[0] else None,
+               med["slowmax"] / dm[1] if med["slowmax"] and dm[1] else None,
+               med["meas"] / dm[2] if med["meas"] and dm[2] else None,
+               med["worst"] / dm[3] if med["worst"] and dm[3] else None]
+        for i, x in enumerate(rat):
+            if x:
+                R4[i].append((k, x))
+        fm = lambda v: "%.2f" % v if v else "-"
+        print("| %s | %d | %s / %s / %s | %d, %s | %s / %s / %s / %s | %s | %s | %s | %s |" % (
+            k, len(rs), fm(med["worst"]), fm(med["slowmax"]), fm(med["meas"]), len(dr), fm(cyc),
+            fm(dm[0]), fm(dm[1]), fm(dm[2]), fm(dm[3]), fm(rat[0]), fm(rat[1]), fm(rat[2]), fm(rat[3])))
+    names = ("headline (ours flow column / Dynamatic nextpnr)", "both at SLOW_MAX (prjxray)",
+             "both at the measured band", "both at our flow column")
+    once = set(a.once.split(",")) - {""}
+    for i, nm in enumerate(names):
+        v = [x for _, x in R4[i]]
+        v1 = [x for k, x in R4[i] if k not in once]
+        print("geomean %-50s %.3f over %d kernels; %.3f over %d with %s counted once" % (
+            nm, gmean(v), len(v), gmean(v1), len(v1), "/".join(sorted(once)) or "-"))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

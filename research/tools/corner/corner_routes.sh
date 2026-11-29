@@ -18,7 +18,12 @@ while read -r SPEC; do
   [ -n "$SPEC" ] || continue
   K=$(sed -n 's/^K=//p' "$SPEC" | head -1); S=$(sed -n 's/^SEED=//p' "$SPEC" | head -1)
   PR=$(head -1 "$SPEC" | grep -oP '(?<=P=)\S+(?=;)' || echo NA)
-  ( cd "$R" && BQ_RUNS=$OR/bq BQ_LANE=cw_$WID research/tools/suite/board_rebuild.sh "$SPEC" ) > "$OR/bq/${K}_$S.rebuild.txt" 2>&1
+  # at most RB_SLOTS rebuilds at once on the machine (default 3, slot = WID mod RB_SLOTS, a lock under RB_LOCKDIR): nextpnr
+  # runs as many threads as the machine has, so a dozen at once never finish inside build_bench.sh's per-seed limit;
+  # that limit is raised as suite_one.sh raises it
+  SL=$(( WID % ${RB_SLOTS:-3} )); LD=${RB_LOCKDIR:-/tmp/bot/rb_locks}; mkdir -p "$LD"
+  ( cd "$R" && PNR_TIMEOUT=${PNR_TIMEOUT:-3600} BQ_RUNS=$OR/bq BQ_LANE=cw_$WID \
+      flock "$LD/rb_$SL.lock" research/tools/suite/board_rebuild.sh "$SPEC" ) > "$OR/bq/${K}_$S.rebuild.txt" 2>&1
   if ! grep -q "board_rebuild: $K seed $S OK" "$OR/bq/${K}_$S.rebuild.txt"; then
     printf '%s\t%s\t%s\tREBUILD-FAILED %s\n' "$K" "$S" "$PR" "$(tail -1 "$OR/bq/${K}_$S.rebuild.txt" | cut -c1-120)" >> "$OR/rows_$WID.tsv"
     continue

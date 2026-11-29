@@ -51,6 +51,7 @@ def main():
     ap.add_argument("out_sdf")
     ap.add_argument("--carry", default="0.20,1.0")
     ap.add_argument("--chain-rx", default=r"\.chain\.g\[\d+\]\.u$")
+    ap.add_argument("--model", default="", help="m36: bench_gate.sh's DRAW_MODEL=m36 (CARRY4 / F7F8 from board item 36)")
     a = ap.parse_args()
     K = a.k
     r = random.Random(7919 * K + 17)
@@ -59,6 +60,14 @@ def main():
     xk = lo + u * (hi - lo)
     # bench_gate.sh prints the bands with 4 decimals and gen.py reads them back: use the same rounding
     xc, xr, xk = (float("%.4f" % v) for v in (xc, xr, xk))
+    yc = yf = xk
+    if a.model == "m36":     # bench_gate.sh DRAW_MODEL=m36, the same stream and formula (its comment says why)
+        vc, vf = r.random(), r.random()
+        s = (0.314 + 0.686 * xr) / (0.314 + 0.686 * 0.2305)
+        yc = float("%.4f" % ((s * (0.30 + 0.365 * 0.70) - 0.30) / 0.70 + (vc - 0.5) * 0.05))
+        yf = float("%.4f" % ((s * (0.296 + 0.32 * 0.704) - 0.296) / 0.704 + (vf - 0.5) * 0.05))
+    elif a.model:
+        raise SystemExit("--model %s: unknown (m36 or none)" % a.model)
     top = json.load(open(a.routed_json))["modules"]["top"]
     cells = top["cells"]
     chain_rx = re.compile(a.chain_rx)
@@ -124,6 +133,10 @@ def main():
     def band(ct, inst):
         if inst in chains:
             return xc
+        if ct == "CARRY4":
+            return yc
+        if ct == "SELMUX2_1":
+            return yf
         return xk if ct in CELL_K else xr
 
     out, ct, inst = [], None, None

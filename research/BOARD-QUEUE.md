@@ -4,6 +4,15 @@ Experiments that have passed every check possible without the board, most
 valuable first. Each one: branch/commit, exact commands, pass criterion
 (self-reporting, never "read the scope"), and what a failure would mean.
 
+**2026-11-29: every board number carries its conditions (owner).** The August 128-ring route, re-run on the night of
+2026-11-29, ran 7.7 % faster than in August on every ring (0.9229, p05-p95 0.9223-0.9235, the same at every length:
+claude/board results/2026-11-29-ring128-aug-rerun): the die's operating point moved (temperature most likely; it was not
+recorded -- the XADC reads 0 on this board). So "August" (every kernel timing and the ring band x 0.288 before this date)
+and "2026-11-29 night" (item 36: CARRY4 y 0.37 / 0.36, MUXF7 0.32, LUT-only rings x 0.233 / 0.228) are two conditions,
+and a predicted time below says which one it is predicted for. **A request for every run from now on: run the August
+ring route (research/board/ro_many_aug/, `cells/hw/ro_many_measure.py`, as on 2026-11-29) in the same session as the
+item, and paste its median ratio to August beside the item's numbers** -- it is the only thermometer this board has.
+
 **2026-11-18: the toolchain's nextpnr is now 6e5d224472232d5d (patches/nextpnr-xilinx-const-sinks.patch).** It routes the
 GND pins the old binary left unrouted (the F7-select and constant-D-flop defects below). Every item's route rebuilds
 with the same sdf md5; on routes that had no such pin the .fasm is byte-identical too, so nothing below changes. Check
@@ -36,8 +45,11 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
 408xx) -- every run PASS, 0 pulses under 1 ns, no x; narrowest pulse 2.1-4.1 ns.
 
 ## Run order now (2026-11-18 18:00 UTC; 3b-3d added 2026-11-21; each item below judges itself)
-1. **Item 36** (the CARRY4 / MUXF7 band, research/board/carry/): the one delay band no kernel can pin; every draw model
-   below assumes it uniform over [0.20, 1.0].
+1. ~~**Item 36**~~ **DONE 2026-11-29 (night), PASS on both routes** (claude/board results/2026-11-29-item36-carry):
+   CARRY4 y 0.37 / 0.36 +- 0.01, MUXF7 0.32 +- 0.01, LUT-only rings x 0.233 / 0.228, that night's conditions. The draw
+   model now has it as an option (bench_gate.sh DRAW_MODEL=m36: CARRY4 and F7 carried from that night's point to each
+   draw's operating point, +- 0.025; FF and RAMB still [0.20, 1.0]); new flows use it. Research reads it in
+   research/data/corner/README.md and SIM-VS-BOARD.md row 2.
 2. **Item 37** (xorshift x55a10 seed 21, 16.49 ns in simulation): the fastest xorshift, a hand recipe.
 3. **Items 38 / 39 / 40 / 41** (ipow 22.71, collatz 18.99, collatz64 23.71, xorshift 20.11 ns in simulation): the
    automatic flow (BDC_AUTO=1, its own sizes, nothing set per kernel), each 35 or more judgments passing. A failure
@@ -71,7 +83,7 @@ clean by that screen at +2 % P (research/data/guardx/; the farm's paired test, s
 suite on the board is **item 44**. Items 38-41 are unaffected by the latch-fed steer race formal found on a later
 automatic xorshift route (B28): formal B22 cleared all four of it.
 
-## 2026-11-17 (evening): item 36 -- the CARRY4 / MUXF7 band; the most useful board run now
+## 2026-11-17 (evening): item 36 -- the CARRY4 / MUXF7 band; the most useful board run now -- DONE 2026-11-29, PASS (CARRY4 0.37 / 0.36, MUXF7 0.32, x 0.233 / 0.228 that night)
 No August latency can place the CARRY4 / F7 delay band (in bundled data the matched LUT chains set the cycle), yet the
 fastest candidates' correctness depends on it: collatz x0.55 fails draws only with that band at 0.75-0.91, and item 35's
 loop-entry race falls to ~0 ps near 0.9 (formal C38). Item 36 measures it directly; its answer replaces the draw model's

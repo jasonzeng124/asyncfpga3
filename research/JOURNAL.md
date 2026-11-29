@@ -10360,3 +10360,28 @@ code-freeze rule holds for them: flow code changes only behind opt-in knobs thos
   measured) at the LUT band -- tonight's operating point, 7.7 % faster than August's on the ring route.
 - Running locally: 6 workers over the 110 judged clean routes of the 34 farm kernels in the ratio (/tmp/bot/cr), each
   rebuilt byte for byte then run at the three corners; Dynamatic's 60 kernels (/tmp/bot/dc2).
+### progress 04:55 (board item 36 into the draw model, opt-in DRAW_MODEL=m36; BOARD-QUEUE: item 36 done, every run's conditions)
+- **The model** (research/tools/eventgraph/bench_gate.sh, draw:K; research/tools/draw_sdf.py --model m36 for the static
+  rules, the same numbers -- checked on K 10101 / 10102 / 10203 / 10404): chains, rest and the FF / RAMB band drawn
+  exactly as before (draw K is unchanged but for CARRY4 and F7F8). CARRY4 and MUXF7/F8 come from item 36's point (x0
+  0.2305, CARRY4 0.365, F7 0.32, that night), carried to the draw's own operating point by one delay scale s = D(XR) /
+  D(x0) of a ring (rho = FAST_MIN / SLOW_MAX 0.314: the rho that maps August's ring band 0.288 to 0.2305 at the measured
+  0.9229), each class at its own rho (CARRY4 0.30, F7 0.296; the arcs' FAST_MIN / SLOW_MAX on collatz s1's xray SDF:
+  CARRY4 median 0.273 / delay-weighted 0.328, SELMUX2_1 0.292 / 0.296, LUT 0.363 / 0.357; routing 0.401 / 0.591 --
+  prjxray adds its RC term to every column), then +- 0.025 uniform (both routes, their sigmas and the slope fits
+  0.30-0.38). Over XR 0.20-0.31: CARRY4 0.305-0.482, F7 0.262-0.431 (was 0.20-1.0 for both). FF / RAMB: never
+  measured, still [0.20, 1.0].
+- **Why opt-in and not the default yet:** flow v12's parts 4a / 4b and all of v13 are waiting on the farm and check out
+  the branch head when submitted; a new default would judge half of a flow under one model and half under the other.
+  New flows set DRAW_MODEL=m36 in their environment; the default changes when the last waiting part has started.
+- **What it changes, expected:** the old model's slow end (carry at 0.75-1.0) is where the thin races sat (collatz
+  x0.55 failed only there; item 35's loop-entry race near 0.9; formal C36 / C38). With m36 the carry never exceeds
+  0.49, so those draws no longer exist. No route of flow v10's headline failed a draw, so no verdict there changes.
+- **The sizing rule** (corner_audit CA_SIZERULE=1) still prices CARRY4 / F7F8 at SLOW_MAX ("never measured"). Under
+  m36 the top of their range is 0.48 / 0.43: a general lead for speed (every matched delay that covers a carry chain
+  or an F7 select is sized for a carry 2x slower than the board's), to measure after the restatement.
+- BOARD-QUEUE: item 36 marked DONE with its numbers and conditions; a standing request at the top: run the August ring
+  route in the same session as any item and paste its ratio to August beside the item (the board's only thermometer).
+- Corner restatement: the first launch oversubscribed the node (13 nextpnr at ~25 threads each on 32 hyperthreads) and
+  would have hit build_bench.sh's 420 s nextpnr limit; killed and relaunched with at most 3 rebuilds at once
+  (corner_routes.sh RB_SLOTS) and PNR_TIMEOUT=3600 as suite_one.sh sets it.

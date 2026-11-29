@@ -51,9 +51,28 @@ case $COL in
          # bands are drawn exactly as in the default, so draw K differs from the default draw K only in that band.
          DC=${DRAW_CARRY:-0.20,1.0}
          read XC XR XK <<< "$(python3 -c "import random; r=random.Random(7919*$K+17); a=r.uniform(.20,.31); b=r.uniform(.20,.31); u=r.random(); lo,hi=$DC; print(*['%.4f'%v for v in (a, b, lo+u*(hi-lo))])")"
-         echo "draw $K chains $XC rest $XR carry/f7f8/ff $XK region 0.02 wire 0.126 seed $K${DRAW_CARRY:+ carry-range $DC}" > "$W/draw_$K.txt"
+         YC=$XK; YF=$XK; MD=""
+         # DRAW_MODEL=m36 (opt-in, 2026-11-29; unset: the model above, unchanged): CARRY4 and MUXF7/F8 from the board
+         # (BOARD-QUEUE item 36, claude/board results/2026-11-29-item36-carry: CARRY4 y 0.37 / 0.36 +- 0.01, MUXF7 0.32 +-
+         # 0.01, measured with the LUT-only rings at x 0.233 / 0.228 that night).  The measured point (x0 0.2305, CARRY4
+         # 0.365, F7 0.32) is carried to the draw's own operating point: the die scales every delay by one factor (the
+         # August ring route re-run that night: 0.9229 on all 128 rings, at every length), here s = D(XR) / D(x0) of a
+         # ring (rho = FAST_MIN / SLOW_MAX 0.314, the rho that maps August's 0.288 to x0 at 0.9229), applied to each
+         # class at its own rho (CARRY4 0.30, F7 0.296: the arcs' medians-to-weighted range on collatz s1's xray SDF);
+         # then +- 0.025 uniform (two routes, sigmas, slope fits 0.37-0.38 / 0.30-0.31). Over XR 0.20-0.31: CARRY4
+         # 0.305-0.482, F7 0.262-0.431. Chains, rest and the FF / RAMB band (never measured: still LO..HI) are drawn
+         # exactly as without it, so draw K differs from the default draw K only in the CARRY4 and F7F8 bands.
+         if [ "${DRAW_MODEL:-}" = m36 ]; then
+           read YC YF <<< "$(python3 -c "
+import random; r=random.Random(7919*$K+17); a=r.uniform(.20,.31); b=r.uniform(.20,.31); u=r.random(); vc=r.random(); vf=r.random()
+xr=float('%.4f'%b); s=(0.314+0.686*xr)/(0.314+0.686*0.2305)
+yc=(s*(0.30+0.365*0.70)-0.30)/0.70+(vc-0.5)*0.05; yf=(s*(0.296+0.32*0.704)-0.296)/0.704+(vf-0.5)*0.05
+print('%.4f %.4f'%(yc, yf))")"
+           MD=" model m36 carry $YC f7f8 $YF"
+         elif [ -n "${DRAW_MODEL:-}" ]; then echo "DRAW_MODEL=${DRAW_MODEL}: unknown (m36 or unset)"; exit 2; fi
+         echo "draw $K chains $XC rest $XR carry/f7f8/ff $XK region 0.02 wire 0.126 seed $K${DRAW_CARRY:+ carry-range $DC}$MD" > "$W/draw_$K.txt"
          python3 "$R/research/tools/band_inst_list.py" "$HW/${D}_routed.json" '\.chain\.g\[\d+\]\.u$' $XC "$W/chains_$K.band" > /dev/null
-         export GLS_SDF_FIELD=band GLS_SDF_BAND=$XR GLS_SDF_BAND_CELL=CARRY4=$XK,SELMUX2_1=$XK,SLICE_FFX=$XK,RAMB18E1_RAMB18E1=$XK \
+         export GLS_SDF_FIELD=band GLS_SDF_BAND=$XR GLS_SDF_BAND_CELL=CARRY4=$YC,SELMUX2_1=$YF,SLICE_FFX=$XK,RAMB18E1_RAMB18E1=$XK \
                 GLS_SDF_BAND_INST=@$W/chains_$K.band GLS_SCATTER_REGION=0.02 GLS_SCATTER=0.126 GLS_SCATTER_MODE=wire GLS_SCATTER_SEED=$K;;
   env) # (opt-in) the caller's own GLS_SDF_FIELD / GLS_SDF_BAND / GLS_SDF_BAND_CELL / GLS_SDF_BAND_INST / GLS_SCATTER*
        # as exported, e.g. a replay of formal's adversarial delay assignment (per-instance bands); nothing set here
