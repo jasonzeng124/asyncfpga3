@@ -11515,3 +11515,22 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 - Board script end to end offline (replay_test.py, item 36's raw logs): s1 planted 0.23 / 0.35 / 0.40 at 0.5 % ->
   0.229 / 0.35 / 0.41, PASS, exit 0; s2 0.25 / 0.50 / 0.30 at 1 % -> 0.248 / 0.51 / 0.33, PASS, exit 0; item 36's real
   carry counts -> 49 rings outside every band position, exit 2.
+### progress 17:42 (claude/audit T206 checked: the suite's draws put FF / RAMB at 16 fixed points, 0.310-0.997, the same for every kernel -- coverage OVERSTATED; SIM-VS-BOARD rows 11-13)
+- Recomputed from bench_gate.sh's draw:K (r = Random(7919 K + 17); FF / RAMB = 0.20 + 0.8 r.random() after the two
+  chain / rest uniforms) with suite_one.sh's K = 10000 + 100 SEED + j, j = 1..4: the 16 values for seeds 1-4 are 0.310,
+  0.375, 0.484, ... 0.997 -- none in the band's fast part [0.20, 0.31), as the auditor says. K has no kernel term, so
+  every kernel's route of one seed is judged at the same 4 band points (the scatter pattern differs with the route,
+  the band does not). suite_one.sh's header ("a different model point on every route") is wrong; corrected here, the
+  comment itself after the v14 parts are all submitted (flow code stays frozen until then).
+- What it leaves untested: every suite headline route with the RAM's clock-to-out and the flops in the fast part of
+  their band -- where CARRY4 / F7 sat on the board (0.32-0.37) and where item 50 may put the RAM. A fast RAM brings a
+  load's word early (hold-side races; formal's RAM screens cover setup and clock-to-out, A79 lists "the hold half" as
+  not covered). Board candidates are not affected the same way: their strict gates run FAST_MIN (every arc at its
+  fastest) and the measured-band draws (the fill candidate's include FF / RAMB at 0.28).
+- Fix for the next flow version (draw() text is a memo key of the running flows, so a new opt-in in a new file): draws
+  stratified per route (the j-th draw's FF / RAMB / CARRY4 / F7 point in the j-th quarter of its band, in a per-kernel
+  shuffled order) with a kernel term in K.
+- research/SIM-VS-BOARD.md (the auditor's gaps row): row 11 corrected (it said "Kernels here have no memories"); new
+  row 12, clock minimum pulse widths (the GLS checks none; item 50's first build; toggle_pulse.py; bd_mem_ff's widths
+  from formal A42 and the auditor's T205); new row 13, the GLS RAM model's limits (one CLK -> DO arc for reads and
+  write-first, contents start at 0, bd_mem's configuration only).
