@@ -60,6 +60,23 @@ import Formal.Band.Inst.BoardSteer.TestStdint
 import Formal.Band.Inst.BoardSteer.Twoloops
 import Formal.Band.Inst.BoardSteer.Varshift
 import Formal.Band.Inst.BoardSteer.VectorRescale
+import Formal.Band.Inst.Cap.Cap14Fr5
+import Formal.Band.Inst.Cap.Cap14Fr5M36
+import Formal.Band.Inst.Cap.Cap14N26U1
+import Formal.Band.Inst.Cap.Cap14N26U1Ctl
+import Formal.Band.Inst.Cap.Cap14N26U1M36
+import Formal.Band.Inst.Cap.Cap14N26U2
+import Formal.Band.Inst.Cap.Cap14N26U2M36
+import Formal.Band.Inst.Cap.Cap14Tr4
+import Formal.Band.Inst.Cap.Cap14Tr4M36
+import Formal.Band.Inst.Cap.Cap42Fr5
+import Formal.Band.Inst.Cap.Cap42Fr5M36
+import Formal.Band.Inst.Cap.Cap42N26U1
+import Formal.Band.Inst.Cap.Cap42N26U1M36
+import Formal.Band.Inst.Cap.Cap42N26U2
+import Formal.Band.Inst.Cap.Cap42N26U2M36
+import Formal.Band.Inst.Cap.Cap42Tr4
+import Formal.Band.Inst.Cap.Cap42Tr4M36
 import Formal.Band.Inst.Dot2X0Y11
 import Formal.Band.Inst.Dot2X0Y11Controls
 import Formal.Band.Inst.Dot2X0Y11K8
@@ -91,6 +108,8 @@ import Formal.Band.Inst.Item47V13Br2
 import Formal.Band.Inst.Item47V13Hold
 import Formal.Band.Inst.Item47V13Hold2
 import Formal.Band.Inst.Item47V13HoldControls
+import Formal.Band.Inst.Item49Hold
+import Formal.Band.Inst.Item49Hold2
 import Formal.Band.Inst.V14pCollatzBr7
 import Formal.Band.RamSetup
 import Formal.Band.SteerRace
@@ -513,6 +532,39 @@ import Formal.Band.TabTree
 #print axioms Formal.Band.Inst.BoardSteer.VectorRescale.setup_0
 #print axioms Formal.Band.Inst.BoardSteer.VectorRescale.hI_1
 #print axioms Formal.Band.Inst.BoardSteer.VectorRescale.setup_1
+#print axioms Formal.Band.Inst.Cap.Cap14Fr5.hI_0
+#print axioms Formal.Band.Inst.Cap.Cap14Fr5.opens_0
+#print axioms Formal.Band.Inst.Cap.Cap14Fr5M36.hI_0
+#print axioms Formal.Band.Inst.Cap.Cap14Fr5M36.opens_0
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1.hI_0
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1.opens_0
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1Ctl.hI_0_fails
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36.hI_0
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36.opens_0
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2.hI_0
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2.opens_0
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36.hI_0
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36.opens_0
+#print axioms Formal.Band.Inst.Cap.Cap14Tr4.hI_0
+#print axioms Formal.Band.Inst.Cap.Cap14Tr4.opens_0
+#print axioms Formal.Band.Inst.Cap.Cap14Tr4M36.hI_0
+#print axioms Formal.Band.Inst.Cap.Cap14Tr4M36.opens_0
+#print axioms Formal.Band.Inst.Cap.Cap42Fr5.hI_0
+#print axioms Formal.Band.Inst.Cap.Cap42Fr5.opens_0
+#print axioms Formal.Band.Inst.Cap.Cap42Fr5M36.hI_0
+#print axioms Formal.Band.Inst.Cap.Cap42Fr5M36.opens_0
+#print axioms Formal.Band.Inst.Cap.Cap42N26U1.hI_0
+#print axioms Formal.Band.Inst.Cap.Cap42N26U1.opens_0
+#print axioms Formal.Band.Inst.Cap.Cap42N26U1M36.hI_0
+#print axioms Formal.Band.Inst.Cap.Cap42N26U1M36.opens_0
+#print axioms Formal.Band.Inst.Cap.Cap42N26U2.hI_0
+#print axioms Formal.Band.Inst.Cap.Cap42N26U2.opens_0
+#print axioms Formal.Band.Inst.Cap.Cap42N26U2M36.hI_0
+#print axioms Formal.Band.Inst.Cap.Cap42N26U2M36.opens_0
+#print axioms Formal.Band.Inst.Cap.Cap42Tr4.hI_0
+#print axioms Formal.Band.Inst.Cap.Cap42Tr4.opens_0
+#print axioms Formal.Band.Inst.Cap.Cap42Tr4M36.hI_0
+#print axioms Formal.Band.Inst.Cap.Cap42Tr4M36.opens_0
 #print axioms Formal.Band.Inst.Dot2X0Y11.hI
 #print axioms Formal.Band.Inst.Dot2X0Y11.setup
 #print axioms Formal.Band.Inst.Dot2X0Y11Controls.control_su
@@ -632,6 +684,16 @@ import Formal.Band.TabTree
 #print axioms Formal.Band.Inst.Item47V13HoldControls.control_sender
 #print axioms Formal.Band.Inst.Item47V13HoldControls.control_pol
 #print axioms Formal.Band.Inst.Item47V13HoldControls.control_ok
+#print axioms Formal.Band.Inst.Item49Hold.hI_0
+#print axioms Formal.Band.Inst.Item49Hold.hold_0
+#print axioms Formal.Band.Inst.Item49Hold.hI_1
+#print axioms Formal.Band.Inst.Item49Hold.hold_1
+#print axioms Formal.Band.Inst.Item49Hold.hI_2
+#print axioms Formal.Band.Inst.Item49Hold.hold_2
+#print axioms Formal.Band.Inst.Item49Hold2.hI_0
+#print axioms Formal.Band.Inst.Item49Hold2.hold_0
+#print axioms Formal.Band.Inst.Item49Hold2.hI_1
+#print axioms Formal.Band.Inst.Item49Hold2.hold_1
 #print axioms Formal.Band.Inst.V14pCollatzBr7.hI
 #print axioms Formal.Band.Inst.V14pCollatzBr7.setup
 #print axioms Formal.Band.RamSetup.chain_mem

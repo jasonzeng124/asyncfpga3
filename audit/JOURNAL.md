@@ -3951,3 +3951,7 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   vectors at the P convention / meas / SLOW_MAX, all calls right, 0 runts. Silicon / measured-band model over 7 routes
   -5.0 % .. +1.5 % (lfsrfind 0.950 lowest, collatz 1.015 highest). Our-side factors over 9 routes: meas x0.975, SLOW_MAX
   x1.915 (T187 row updated: the matched-corner estimates stand at ~1.21 / ~1.35). Item 44 row updated.
+### progress 10:06
+- Formal/Band re-checked at formal head d07dd24594 (A57-A60 for item 49's route): 118 modules build, 620 theorems
+  standard axioms. research f2004962a4 (items 44-47 read; SIM-VS-BOARD) quotes T195 / T198 accurately.
+- T199 item 49 at FAST_MIN: 17 / 17, 9.42 ns / iteration; other corners running.
