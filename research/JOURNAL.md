@@ -11469,3 +11469,14 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   (both PASS 4 / 4). PREDICTION (before any route): each PASS 4 / 4 and P 5-20 % below its control (image_resize's graph
   bound is -25 % beyond fast fall; these loops compute more per iteration, so the port binds less). resume_local.sh
   restarts all three after a requeue.
+### progress 16:58 (in-place A/B, mul_example s1: =2 + MEM_TOKLINK ships 45156 ps against flow v14's 55289 (-18.3 %), draws running; the fill board candidate's routes verified, strict gate running; predicted board ratio 1.280)
+- mul_example s1 (local_part.sh on v14_1b + BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1): loop route it 6 50767 ps after
+  trims, the search phase's route (BDC_FORK_OUT_LINK=n17__0,n20,n6__0) 45156 -- against the farm's flow v14 same seed,
+  55289 (PASS 4 / 4): -18.3 %. The 15:13 prediction was -10 .. -25 %. Draws running.
+- **Board candidate for the store token** (research/data/suite/board/storetoken/{ctl,slt}/fill.spec): both routes
+  rebuilt byte for byte (sdf a3f199c9 / 060c05df; trimmed fasm 1af00e60 / b958eca2), P at the flow column = the recorded
+  28772 / 22239, at the measured band 28264 / 21899. On the gate's own 5 calls at the measured band (vec_slope.py on
+  the GLS logs, trips = n): **28.31 vs 22.12 ns per iteration, ratio 1.280**; the token route pays ~25 ns more per call
+  (54.7 -> 79.5 ns fixed: the call now ends after its last stores, which the loop no longer waited for). Strict gate
+  running locally (worst / SLOW_MAX / FAST_MIN + 8 m36 draws per route, GATE_RUNTS=fail, arrays against the C);
+  formal asked for its screen (FOR-FORMAL 16:58). The BOARD-QUEUE item follows when the gate is in.
