@@ -256,7 +256,9 @@ def data_side(gi):
     co = cone(D)
     if co is None: return None
     isl, roots, consts = co
-    rao = {r: (KA1 + 1 + dL if r in latU else KA1 + 1) for r in roots}
+    def dLr(r):   # this upstream latch's own enable-to-output delay (the slowest slice)
+        gi2, pcs2, ep2 = latU[r]; return max(Up(k, gi2, pcs2, ep2) for k in range(NS))
+    rao = {r: (KA1 + 1 + dLr(r) if r in latU else KA1 + 1) for r in roots}
     crow = {}
     for u in isl:
         gu = drv[u]; g = G[gu]; pc = pcs_of(gu); ss, ks = [], []

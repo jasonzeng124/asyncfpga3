@@ -7,6 +7,36 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A66. Rule I in Lean, tightened: 669 of the 736 capture pairs on the ten board routes are theorems at kappa 1/20, every corner. That is A65's 665 plus the four pipe stages that needed kappa 1/40. The thinnest bound rises from 7 ps to 181 ps (item 47 v10's trueResult_12 stage 1); every other route's thinnest is 395 ps or more. Each upstream latch now enters the data side with its own enable delay instead of the slowest of its link's 32 (shard A, 2026-11-29 13:28 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
+- **What changed:**
+  - only the generator. An upstream latch is a data source constant from U's rise plus that latch's own maximum
+    enable delay. A65 used the largest over all of U's latches, which a fanned-out 32-bit enable makes up to about
+    1 ns too late for the early bits.
+  - Theorems and premises are as in A65.
+- **Per route** (pairs; Lean; thinnest):
+
+  | route | pairs | Lean | thinnest | not reached | other |
+  |---|---|---|---|---|---|
+  | item 37 | 39 | 35 | 595 ps, ulink_n25 | 4 |  |
+  | item 38 | 48 | 36 | 499 ps, ulink_n_trueResult_6 stage 1 | 2 | 2 refused; 8 DSP48 stages |
+  | item 40 | 38 | 35 | 520 ps, ulink_n_trueResult_4 stage 1 | 3 |  |
+  | item 42 | 41 | 38 | 553 ps, ulink_n7 stage 1 | 3 |  |
+  | item 43 | 41 | 37 | 633 ps, ulink_n_falseResult_9 stage 1 | 4 |  |
+  | item 46 padded | 126 | 120 | 839 ps, ulink_n_trueResult_15 stage 1 | 2 | 4 refused |
+  | item 46 unpadded | 126 | 120 | 434 ps, ulink_n_trueResult_17 stage 1 | 2 | 4 refused |
+  | item 47 v10 | 118 | 105 | 181 ps, ulink_n_trueResult_12 stage 1 | 13 |  |
+  | item 47 v13 | 121 | 108 | 606 ps, ulink_n7 stage 1 | 13 |  |
+  | item 49 (v14) | 38 | 35 | 395 ps, ulink_n_falseResult_5 stage 1 | 3 |  |
+
+- **The old "7 ps"** (item 47 v10, trueResult_14 stage 1) is now 713 ps. In simx under its own adversary there is no
+  failure up to kappa 0.20, and injected data delay breaks it only at +24 ns.
+- **Files:**
+  - `Formal/Band/Inst/Capture/Item*Capture.lean` (regenerated) and `Formal/Band/Inst/Close/*.lean`.
+  - check.sh: 103985 (route files) + 17160 (the Close set) decls, standard axioms.
+  - The Close set changes where a latch's own delay matters: item 37 595 ps (was 323), item 43 960 (822), item 47 v10
+    trueResult_12 2080 (1658) and ulink_n55 2195 (1662). The rest are unchanged.
+- **Not covered:** 49 pairs (arbiters), 10 refused, 8 DSP48 stages; the other latch bits; the premises as in A65.
+
 ## A65. Rule I in Lean, reworked and extended: 665 of the 736 capture pairs on the ten board routes are theorems at kappa 1/20, every corner (the tightest latch bit of each). The premises are now satisfiable on real runs. A62 / A64 required a branch's condition and the like on all of [t0, E]; each premise root is now required only on its own table window. Muxes and merges are handled with an explicit premise (the other arm idle, or the select held). Thinnest: item 47 v10's trueResult_14 stage 1 at 7 ps, then 165 to 740 ps per route (shard A, 2026-11-29 12:47 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
 - **What changed in `Formal.Band.CloseRace`:**
   - Premise roots per window. Reset, a branch's condition, its other side's acknowledge, a mux's other arm and its

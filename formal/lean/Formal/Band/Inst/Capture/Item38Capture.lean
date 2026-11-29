@@ -11,28 +11,28 @@ the data its upstream launched before it closes. Delays: the band-rewritten net,
 corner (4 slices), within-die scatter 1/20. For each (stage, upstream): the tightest latch bit of the stage.
 
 **Proved** (each `capture_c*` from `CloseRace.close_safe` or `close_safe_m` and its `hI_c*` by `decide +kernel`), tightest first:
-- `capture_c40`: `ulink_n_trueResult_0.many.stage[1].u.ctl.u.u` <- `ulink_n_trueResult_0.many.stage[0].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 237 ps; upstream high >= 1234 ps.
-- `capture_c0`: `ulink_n_trueResult_6.many.stage[1].u.ctl.u.u` <- `ulink_n_trueResult_6.many.stage[0].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 269 ps; upstream high >= 1004 ps.
-- `capture_c14`: `ulink_n10__2.many.stage[1].u.ctl.u.u` <- `ulink_n10__2.many.stage[0].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 390 ps; upstream high >= 1147 ps.
-- `capture_c46`: `ulink_n_trueResult_8.many.stage[1].u.ctl.u.u` <- `ulink_n_trueResult_8.many.stage[0].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 432 ps; upstream high >= 1230 ps.
-- `capture_c17`: `ulink_n_trueResult_10.many.stage[1].u.ctl.u.u` <- `ulink_n_trueResult_10.many.stage[0].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 439 ps; upstream high >= 1270 ps.
-- `capture_c21`: `ulink_n8.many.stage[1].u.ctl.u.u` <- `ulink_n8.many.stage[0].u.ctl.u.u`, latch `...lat.pair[28].u$LUT5`, margin 448 ps; upstream high >= 1177 ps.
+- `capture_c0`: `ulink_n_trueResult_6.many.stage[1].u.ctl.u.u` <- `ulink_n_trueResult_6.many.stage[0].u.ctl.u.u`, latch `...lat.pair[24].u$LUT5`, margin 499 ps; upstream high >= 1004 ps.
+- `capture_c21`: `ulink_n8.many.stage[1].u.ctl.u.u` <- `ulink_n8.many.stage[0].u.ctl.u.u`, latch `...lat.pair[10].u$LUT5`, margin 805 ps; upstream high >= 1177 ps.
+- `capture_c40`: `ulink_n_trueResult_0.many.stage[1].u.ctl.u.u` <- `ulink_n_trueResult_0.many.stage[0].u.ctl.u.u`, latch `...lat.pair[4].u$LUT5`, margin 810 ps; upstream high >= 1234 ps.
+- `capture_c14`: `ulink_n10__2.many.stage[1].u.ctl.u.u` <- `ulink_n10__2.many.stage[0].u.ctl.u.u`, latch `...lat.pair[10].u$LUT5`, margin 817 ps; upstream high >= 1147 ps.
+- `capture_c46`: `ulink_n_trueResult_8.many.stage[1].u.ctl.u.u` <- `ulink_n_trueResult_8.many.stage[0].u.ctl.u.u`, latch `...lat.pair[12].u$LUT5`, margin 968 ps; upstream high >= 1230 ps.
+- `capture_c17`: `ulink_n_trueResult_10.many.stage[1].u.ctl.u.u` <- `ulink_n_trueResult_10.many.stage[0].u.ctl.u.u`, latch `...lat.pair[18].u$LUT5`, margin 1030 ps; upstream high >= 1270 ps.
 - `capture_c35`: `ulink_n13.many.stage[1].u.ctl.u.u` <- `ulink_n13.many.stage[0].u.ctl.u.u`, latch `...lat.odd.u`, margin 1053 ps; upstream high >= 944 ps.
 - `capture_c16`: `ulink_n17__2.many.stage[1].u.ctl.u.u` <- `ulink_n17__2.many.stage[0].u.ctl.u.u`, latch `...lat.odd.u`, margin 1074 ps; upstream high >= 1270 ps.
 - `capture_c26`: `ulink_n_index_15.many.stage[1].u.ctl.u.u` <- `ulink_n_index_15.many.stage[0].u.ctl.u.u`, latch `...lat.odd.u`, margin 1156 ps; upstream high >= 1131 ps.
-- `capture_c27`: `ulink_n7.many.stage[1].u.ctl.u.u` <- `ulink_n7.many.stage[0].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 1548 ps; upstream high >= 1803 ps.
+- `capture_c27`: `ulink_n7.many.stage[1].u.ctl.u.u` <- `ulink_n7.many.stage[0].u.ctl.u.u`, latch `...lat.pair[18].u$LUT5`, margin 1559 ps; upstream high >= 1803 ps.
 - `capture_c13`: `ulink_n17__0.many.stage[1].u.ctl.u.u` <- `ulink_n17__0.many.stage[0].u.ctl.u.u`, latch `...lat.odd.u`, margin 1582 ps; upstream high >= 1326 ps.
 - `capture_c3`: `ulink_n_trueResult.many.stage[1].u.ctl.u.u` <- `ulink_n_trueResult.many.stage[0].u.ctl.u.u`, latch `...lat.pair[30].u$LUT5`, margin 2157 ps; upstream high >= 2415 ps.
 - `capture_c32`: `ulink_n17__2.many.stage[0].u.ctl.u.u` <- `ucontrol_merge0_olink.ctl.u.u`, latch `...lat.odd.u`, margin 2190 ps; upstream high >= 1340 ps.
-- `capture_c41`: `ulink_n31__0_folink.ctl.u.u` <- `ulink_n12__1.ctl.u.u`, latch `...lat.pair[0].u$LUT6`, margin 2254 ps; upstream high >= 2303 ps.
 - `capture_c28`: `ulink_n15.ctl.u.u` <- `ulink_n_trueResult_10.many.stage[1].u.ctl.u.u`, latch `...lat.pair[30].u$LUT5`, margin 2262 ps; upstream high >= 4427 ps.
-- `capture_c45`: `ulink_n31__1.ctl.u.u` <- `ulink_n12__1.ctl.u.u`, latch `...lat.pair[0].u$LUT6`, margin 2411 ps; upstream high >= 2293 ps.
 - `capture_c4`: `ulink_n10__2.many.stage[0].u.ctl.u.u` <- `ulink_n_trueResult.many.stage[1].u.ctl.u.u`, latch `...lat.pair[2].u$LUT6`, margin 2423 ps; upstream high >= 4029 ps.
 - `capture_c15`: `ulink_n17__0.many.stage[0].u.ctl.u.u` <- `ucontrol_merge0_olink.ctl.u.u`, latch `...lat.odd.u`, margin 2486 ps; upstream high >= 1639 ps.
+- `capture_c41`: `ulink_n31__0_folink.ctl.u.u` <- `ulink_n12__1.ctl.u.u`, latch `...lat.pair[22].u$LUT5`, margin 2486 ps; upstream high >= 2303 ps.
 - `capture_c7`: `ulink_n10__0.ctl.u.u` <- `ulink_n_trueResult.many.stage[1].u.ctl.u.u`, latch `...lat.pair[22].u$LUT5`, margin 2578 ps; upstream high >= 3922 ps.
 - `capture_c39`: `ulink_n17__1.ctl.u.u` <- `ucontrol_merge0_olink.ctl.u.u`, latch `...lat.odd.u`, margin 2602 ps; upstream high >= 1593 ps.
 - `capture_c29`: `ulink_n15.ctl.u.u` <- `ulink_n8.many.stage[1].u.ctl.u.u`, latch `...lat.pair[30].u$LUT5`, margin 2625 ps; upstream high >= 4354 ps.
 - `capture_c10`: `ulink_n10__1.ctl.u.u` <- `ulink_n_trueResult.many.stage[1].u.ctl.u.u`, latch `...lat.pair[24].u$LUT5`, margin 2650 ps; upstream high >= 4019 ps.
+- `capture_c45`: `ulink_n31__1.ctl.u.u` <- `ulink_n12__1.ctl.u.u`, latch `...lat.pair[16].u$LUT6`, margin 2677 ps; upstream high >= 2293 ps.
 - `capture_c5`: `ulink_n10__2.many.stage[0].u.ctl.u.u` <- `ulink_n_trueResult_6.many.stage[1].u.ctl.u.u`, latch `...lat.pair[2].u$LUT6`, margin 2749 ps; upstream high >= 4210 ps.
 - `capture_c42`: `ulink_n12__1.ctl.u.u` <- `ulink_n_trueResult_0.many.stage[1].u.ctl.u.u`, latch `...lat.pair[22].u$LUT6`, margin 2862 ps; upstream high >= 4496 ps.
 - `capture_c8`: `ulink_n10__0.ctl.u.u` <- `ulink_n_trueResult_6.many.stage[1].u.ctl.u.u`, latch `...lat.pair[22].u$LUT5`, margin 2904 ps; upstream high >= 4103 ps.
@@ -46,7 +46,7 @@ corner (4 slices), within-die scatter 1/20. For each (stage, upstream): the tigh
 - `capture_c36`: `ulink_n13.many.stage[0].u.ctl.u.u` <- `ulink_n_trueResult_0.many.stage[1].u.ctl.u.u`, latch `...lat.odd.u`, margin 3472 ps; upstream high >= 4469 ps.
 - `capture_c38`: `ulink_n13.many.stage[0].u.ctl.u.u` <- `ulink_n17__1.ctl.u.u`, latch `...lat.odd.u`, margin 3705 ps; upstream high >= 4988 ps.
 - `capture_c37`: `ulink_n13.many.stage[0].u.ctl.u.u` <- `ulink_n_trueResult_8.many.stage[1].u.ctl.u.u`, latch `...lat.odd.u`, margin 3895 ps; upstream high >= 4792 ps.
-- `capture_c25`: `ulink_n_falseResult_11.many.stage[1].u.ctl.u.u` <- `ulink_n_falseResult_11.many.stage[0].u.ctl.u.u`, latch `...lat.pair[0].u$LUT5`, margin 11816 ps; upstream high >= 15417 ps.
+- `capture_c25`: `ulink_n_falseResult_11.many.stage[1].u.ctl.u.u` <- `ulink_n_falseResult_11.many.stage[0].u.ctl.u.u`, latch `...lat.pair[6].u$LUT5`, margin 12029 ps; upstream high >= 15417 ps.
 
 **Not covered:** the stages whose walks do not tie (arbiters, other link controllers on the path); the other latch
 bits; the premises (as `close_safe`: the waveform order and the upstream's high time, the storage values, the premise
@@ -64,10 +64,10 @@ def g843 : Gate := { name := "CLBLM_L_X12Y31.CLBLM_LOGIC_OUTS20.CLBLM_M_AMUX", k
 def g852 : Gate := { name := "hop CLBLM_L_X12Y31/CLBLM_M_AMUX", k := 1, init := 2, ins := [992], arcs := [⟨130, 131, 143, 144⟩], out := 982 }
 def g853 : Gate := { name := "CLBLM_L_X12Y31.CLBLM_LOGIC_OUTS12.CLBLM_M_A", k := 1, init := 2, ins := [993], arcs := [⟨0, 0, 0, 0⟩], out := 994 }
 def g864 : Gate := { name := "hop CLBLM_L_X12Y31/CLBLM_M_A", k := 1, init := 2, ins := [1005], arcs := [⟨26, 26, 28, 29⟩], out := 993 }
-def g1327 : Gate := { name := "CLBLM_L_X14Y36.CLBLM_LOGIC_OUTS21.CLBLM_M_BMUX", k := 1, init := 2, ins := [1536], arcs := [⟨0, 0, 0, 0⟩], out := 1537 }
-def g1336 : Gate := { name := "hop CLBLM_L_X14Y36/CLBLM_M_BMUX", k := 1, init := 2, ins := [1546], arcs := [⟨141, 142, 155, 156⟩], out := 1536 }
-def g1337 : Gate := { name := "CLBLM_L_X14Y36.CLBLM_LOGIC_OUTS13.CLBLM_M_B", k := 1, init := 2, ins := [1547], arcs := [⟨0, 0, 0, 0⟩], out := 1548 }
-def g1345 : Gate := { name := "hop CLBLM_L_X14Y36/CLBLM_M_B", k := 1, init := 2, ins := [1556], arcs := [⟨24, 24, 26, 27⟩], out := 1547 }
+def g1346 : Gate := { name := "CLBLM_L_X14Y45.CLBLM_LOGIC_OUTS21.CLBLM_M_BMUX", k := 1, init := 2, ins := [1557], arcs := [⟨0, 0, 0, 0⟩], out := 1558 }
+def g1355 : Gate := { name := "hop CLBLM_L_X14Y45/CLBLM_M_BMUX", k := 1, init := 2, ins := [1567], arcs := [⟨139, 140, 153, 154⟩], out := 1557 }
+def g1356 : Gate := { name := "CLBLM_L_X14Y45.CLBLM_LOGIC_OUTS13.CLBLM_M_B", k := 1, init := 2, ins := [1568], arcs := [⟨0, 0, 0, 0⟩], out := 1569 }
+def g1363 : Gate := { name := "hop CLBLM_L_X14Y45/CLBLM_M_B", k := 1, init := 2, ins := [1576], arcs := [⟨25, 25, 27, 28⟩], out := 1568 }
 def g1885 : Gate := { name := "CLBLL_L_X16Y44.CLBLL_LOGIC_OUTS20.CLBLL_LL_AMUX", k := 1, init := 2, ins := [2209], arcs := [⟨0, 0, 0, 0⟩], out := 2210 }
 def g1893 : Gate := { name := "hop CLBLL_L_X16Y44/CLBLL_LL_AMUX", k := 1, init := 2, ins := [2218], arcs := [⟨128, 129, 140, 141⟩], out := 2209 }
 def g1894 : Gate := { name := "CLBLL_L_X16Y44.CLBLL_LOGIC_OUTS12.CLBLL_LL_A", k := 1, init := 2, ins := [2219], arcs := [⟨0, 0, 0, 0⟩], out := 2220 }
@@ -91,6 +91,7 @@ def g20210 : Gate := { name := "hop CLBLL_R_X13Y33/CLBLL_LL_CMUX", k := 1, init 
 def g21235 : Gate := { name := "INT_L_X16Y46.SS6BEG0.LOGIC_OUTS_L12", k := 1, init := 2, ins := [20742], arcs := [⟨110, 111, 121, 122⟩], out := 22327 }
 def g21236 : Gate := { name := "INT_L_X16Y40.SE2BEG0.SS6END0", k := 1, init := 2, ins := [22327], arcs := [⟨66, 67, 73, 74⟩], out := 22328 }
 def g21237 : Gate := { name := "INT_R_X17Y39.NR1BEG0.SE2END0", k := 1, init := 2, ins := [22328], arcs := [⟨109, 110, 119, 120⟩], out := 22329 }
+def g21238 : Gate := { name := "INT_R_X17Y40.LV0.NR1END0", k := 1, init := 2, ins := [22329], arcs := [⟨185, 186, 204, 205⟩], out := 22330 }
 def g21421 : Gate := { name := "CLBLM_R_X1Y28.CLBLM_LOGIC_OUTS2.CLBLM_L_CQ", k := 1, init := 2, ins := [22520], arcs := [⟨0, 0, 0, 0⟩], out := 22521 }
 def g21422 : Gate := { name := "INT_R_X1Y28.EE4BEG2.LOGIC_OUTS2", k := 1, init := 2, ins := [22521], arcs := [⟨176, 177, 193, 194⟩], out := 22522 }
 def g21423 : Gate := { name := "INT_R_X5Y28.EE4BEG2.EE4END2", k := 1, init := 2, ins := [22522], arcs := [⟨109, 110, 120, 121⟩], out := 22523 }
@@ -187,11 +188,25 @@ def g31500 : Gate := { name := "INT_L_X10Y41.EL1BEG2.NW6END3", k := 1, init := 2
 def g31501 : Gate := { name := "INT_R_X11Y41.EL1BEG1.EL1END2", k := 1, init := 2, ins := [32809], arcs := [⟨128, 129, 140, 141⟩], out := 32810 }
 def g31573 : Gate := { name := "CLBLL_R_X13Y34.CLBLL_LOGIC_OUTS12.CLBLL_LL_A", k := 1, init := 2, ins := [32887], arcs := [⟨0, 0, 0, 0⟩], out := 32888 }
 def g31578 : Gate := { name := "hop CLBLL_R_X13Y34/CLBLL_LL_A", k := 1, init := 2, ins := [32893], arcs := [⟨68, 68, 73, 74⟩], out := 32887 }
+def g31682 : Gate := { name := "CLBLL_R_X11Y40.CLBLL_LOGIC_OUTS22.CLBLL_LL_CMUX", k := 1, init := 2, ins := [32995], arcs := [⟨0, 0, 0, 0⟩], out := 32996 }
+def g31685 : Gate := { name := "hop CLBLL_R_X11Y40/CLBLL_LL_CMUX", k := 1, init := 2, ins := [32999], arcs := [⟨125, 126, 138, 139⟩], out := 32995 }
+def g31698 : Gate := { name := "CLBLL_R_X11Y40.CLBLL_LOGIC_OUTS14.CLBLL_LL_C", k := 1, init := 2, ins := [33013], arcs := [⟨0, 0, 0, 0⟩], out := 33014 }
+def g31701 : Gate := { name := "hop CLBLL_R_X11Y40/CLBLL_LL_C", k := 1, init := 2, ins := [33017], arcs := [⟨24, 24, 26, 27⟩], out := 33013 }
 def g31790 : Gate := { name := "INT_R_X13Y34.NE2BEG0.LOGIC_OUTS12", k := 1, init := 2, ins := [32888], arcs := [⟨83, 84, 91, 92⟩], out := 33103 }
 def g31791 : Gate := { name := "INT_L_X14Y35.NR1BEG0.NE2END0", k := 1, init := 2, ins := [33103], arcs := [⟨90, 91, 98, 99⟩], out := 33104 }
 def g31792 : Gate := { name := "INT_L_X14Y36.LV_L0.NR1END0", k := 1, init := 2, ins := [33104], arcs := [⟨193, 194, 212, 213⟩], out := 33105 }
+def g32165 : Gate := { name := "INT_R_X17Y49.WW4BEG1.LV9", k := 1, init := 2, ins := [22330], arcs := [⟨120, 121, 131, 132⟩], out := 33481 }
+def g32216 : Gate := { name := "CLBLM_L_X12Y48.CLBLM_LOGIC_OUTS20.CLBLM_M_AMUX", k := 1, init := 2, ins := [33531], arcs := [⟨0, 0, 0, 0⟩], out := 33532 }
+def g32217 : Gate := { name := "INT_L_X12Y48.SW2BEG2.LOGIC_OUTS_L20", k := 1, init := 2, ins := [33532], arcs := [⟨94, 95, 103, 104⟩], out := 33533 }
+def g32221 : Gate := { name := "hop CLBLM_L_X12Y48/CLBLM_M_AMUX", k := 1, init := 2, ins := [33537], arcs := [⟨112, 113, 124, 125⟩], out := 33531 }
+def g32224 : Gate := { name := "CLBLM_L_X12Y48.CLBLM_LOGIC_OUTS12.CLBLM_M_A", k := 1, init := 2, ins := [33540], arcs := [⟨0, 0, 0, 0⟩], out := 33541 }
+def g32230 : Gate := { name := "hop CLBLM_L_X12Y48/CLBLM_M_A", k := 1, init := 2, ins := [33547], arcs := [⟨24, 24, 26, 27⟩], out := 33540 }
+def g33407 : Gate := { name := "CLBLL_R_X11Y58.CLBLL_LOGIC_OUTS23.CLBLL_LL_DMUX", k := 1, init := 2, ins := [34751], arcs := [⟨0, 0, 0, 0⟩], out := 34752 }
+def g33412 : Gate := { name := "hop CLBLL_R_X11Y58/CLBLL_LL_DMUX", k := 1, init := 2, ins := [34757], arcs := [⟨132, 133, 145, 146⟩], out := 34751 }
 def g33415 : Gate := { name := "CLBLM_R_X17Y46.CLBLM_LOGIC_OUTS12.CLBLM_M_A", k := 1, init := 2, ins := [34760], arcs := [⟨0, 0, 0, 0⟩], out := 34761 }
 def g33426 : Gate := { name := "hop CLBLM_R_X17Y46/CLBLM_M_A", k := 1, init := 2, ins := [34772], arcs := [⟨50, 50, 54, 55⟩], out := 34760 }
+def g33427 : Gate := { name := "CLBLL_R_X11Y58.CLBLL_LOGIC_OUTS15.CLBLL_LL_D", k := 1, init := 2, ins := [34773], arcs := [⟨0, 0, 0, 0⟩], out := 34774 }
+def g33430 : Gate := { name := "hop CLBLL_R_X11Y58/CLBLL_LL_D", k := 1, init := 2, ins := [34777], arcs := [⟨25, 25, 27, 28⟩], out := 34773 }
 def g40491 : Gate := { name := "INT_L_X12Y31.NL1BEG1.LOGIC_OUTS_L20", k := 1, init := 2, ins := [983], arcs := [⟨72, 73, 79, 80⟩], out := 41961 }
 def g40492 : Gate := { name := "INT_L_X12Y32.FAN_ALT4.NL1END1", k := 1, init := 2, ins := [41961], arcs := [⟨0, 0, 0, 0⟩], out := 41962 }
 def g40493 : Gate := { name := "INT_L_X12Y32.FAN_BOUNCE4.FAN_ALT4", k := 1, init := 2, ins := [41962], arcs := [⟨89, 90, 99, 100⟩], out := 41963 }
@@ -224,8 +239,10 @@ def g40644 : Gate := { name := "CLBLL_R_X11Y37.CLBLL_LOGIC_OUTS12.CLBLL_LL_A", k
 def g40650 : Gate := { name := "hop CLBLL_R_X11Y37/CLBLL_LL_A", k := 1, init := 2, ins := [32610], arcs := [⟨25, 25, 27, 28⟩], out := 42108 }
 def g40651 : Gate := { name := "CLBLL_R_X11Y37.CLBLL_LOGIC_OUTS20.CLBLL_LL_AMUX", k := 1, init := 2, ins := [42115], arcs := [⟨0, 0, 0, 0⟩], out := 42116 }
 def g40656 : Gate := { name := "hop CLBLL_R_X11Y37/CLBLL_LL_AMUX", k := 1, init := 2, ins := [32611], arcs := [⟨146, 147, 160, 161⟩], out := 42115 }
+def g40956 : Gate := { name := "INT_R_X13Y32.NN6BEG0.LOGIC_OUTS12", k := 1, init := 2, ins := [32158], arcs := [⟨133, 134, 145, 146⟩], out := 42422 }
 def g41052 : Gate := { name := "CLBLM_L_X14Y36.CLBLM_LOGIC_OUTS12.CLBLM_M_A", k := 1, init := 2, ins := [42514], arcs := [⟨0, 0, 0, 0⟩], out := 42515 }
 def g41057 : Gate := { name := "hop CLBLM_L_X14Y36/CLBLM_M_A", k := 1, init := 2, ins := [42520], arcs := [⟨75, 75, 81, 82⟩], out := 42514 }
+def g41246 : Gate := { name := "INT_R_X13Y38.NN2BEG0.NN6END0", k := 1, init := 2, ins := [42422], arcs := [⟨88, 89, 96, 97⟩], out := 42709 }
 def g41281 : Gate := { name := "CLBLM_L_X12Y45.CLBLM_LOGIC_OUTS20.CLBLM_M_AMUX", k := 1, init := 2, ins := [42742], arcs := [⟨0, 0, 0, 0⟩], out := 42743 }
 def g41288 : Gate := { name := "hop CLBLM_L_X12Y45/CLBLM_M_AMUX", k := 1, init := 2, ins := [42750], arcs := [⟨130, 131, 143, 144⟩], out := 42742 }
 def g41300 : Gate := { name := "CLBLM_L_X12Y45.CLBLM_LOGIC_OUTS12.CLBLM_M_A", k := 1, init := 2, ins := [42762], arcs := [⟨0, 0, 0, 0⟩], out := 42763 }
@@ -257,6 +274,7 @@ def g41386 : Gate := { name := "INT_R_X11Y41.EL1BEG0.NR1END1", k := 1, init := 2
 def g41387 : Gate := { name := "INT_L_X12Y41.IMUX_L24.EL1END0", k := 1, init := 2, ins := [42849], arcs := [⟨60, 61, 67, 68⟩], out := 42850 }
 def g41388 : Gate := { name := "CLBLM_L_X12Y41.CLBLM_M_B5.CLBLM_IMUX24", k := 1, init := 2, ins := [42850], arcs := [⟨0, 0, 0, 0⟩], out := 42851 }
 def g41392 : Gate := { name := "SLICE_X16Y41.BLUT.O5", k := 5, init := 4037734570, ins := [42829, 42836, 42842, 42846, 42851], arcs := [⟨320, 321, 354, 355⟩, ⟨313, 314, 346, 347⟩, ⟨237, 238, 263, 264⟩, ⟨206, 207, 229, 230⟩, ⟨126, 127, 139, 140⟩], out := 41983 }
+def g41429 : Gate := { name := "INT_L_X14Y36.NW6BEG0.LOGIC_OUTS_L12", k := 1, init := 2, ins := [42515], arcs := [⟨120, 121, 131, 132⟩], out := 42890 }
 def g41628 : Gate := { name := "INT_L_X14Y44.NW2BEG0.NW2END0", k := 1, init := 2, ins := [21279], arcs := [⟨96, 97, 105, 106⟩], out := 43085 }
 def g41629 : Gate := { name := "INT_R_X13Y45.WR1BEG1.NW2END0", k := 1, init := 2, ins := [43085], arcs := [⟨82, 83, 91, 92⟩], out := 43086 }
 def g41741 : Gate := { name := "CLBLL_L_X16Y63.CLBLL_LOGIC_OUTS13.CLBLL_LL_B", k := 1, init := 2, ins := [43198], arcs := [⟨0, 0, 0, 0⟩], out := 43199 }
@@ -291,10 +309,63 @@ def g41769 : Gate := { name := "CLBLM_L_X12Y45.CLBLM_M_A5.CLBLM_IMUX8", k := 1, 
 def g41774 : Gate := { name := "SLICE_X16Y45.ALUT.O5", k := 5, init := 4039962828, ins := [43207, 43213, 43223, 43226, 43228], arcs := [⟨325, 326, 359, 360⟩, ⟨315, 316, 348, 349⟩, ⟨237, 238, 263, 264⟩, ⟨207, 208, 229, 230⟩, ⟨120, 121, 133, 134⟩], out := 42750 }
 def g41807 : Gate := { name := "CLBLL_L_X16Y39.CLBLL_LOGIC_OUTS12.CLBLL_LL_A", k := 1, init := 2, ins := [43264], arcs := [⟨0, 0, 0, 0⟩], out := 43265 }
 def g41808 : Gate := { name := "INT_L_X16Y39.NR1BEG0.LOGIC_OUTS_L12", k := 1, init := 2, ins := [43265], arcs := [⟨90, 91, 98, 99⟩], out := 43266 }
+def g41809 : Gate := { name := "INT_L_X16Y40.LV_L0.NR1END0", k := 1, init := 2, ins := [43266], arcs := [⟨193, 194, 212, 213⟩], out := 43267 }
+def g41810 : Gate := { name := "INT_L_X16Y49.WW4BEG1.LV_L9", k := 1, init := 2, ins := [43267], arcs := [⟨98, 99, 108, 109⟩], out := 43268 }
+def g41811 : Gate := { name := "INT_L_X12Y49.SR1BEG1.WW4END1", k := 1, init := 2, ins := [43268], arcs := [⟨112, 113, 122, 123⟩], out := 43269 }
 def g41816 : Gate := { name := "hop CLBLL_L_X16Y39/CLBLL_LL_A", k := 1, init := 2, ins := [43274], arcs := [⟨42, 42, 45, 46⟩], out := 43264 }
 def g42045 : Gate := { name := "CLBLL_L_X16Y38.CLBLL_LOGIC_OUTS12.CLBLL_LL_A", k := 1, init := 2, ins := [43507], arcs := [⟨0, 0, 0, 0⟩], out := 43508 }
 def g42046 : Gate := { name := "INT_L_X16Y38.NR1BEG0.LOGIC_OUTS_L12", k := 1, init := 2, ins := [43508], arcs := [⟨90, 91, 98, 99⟩], out := 43509 }
 def g42052 : Gate := { name := "hop CLBLL_L_X16Y38/CLBLL_LL_A", k := 1, init := 2, ins := [43515], arcs := [⟨43, 43, 46, 47⟩], out := 43507 }
+def g42059 : Gate := { name := "CLBLL_R_X13Y51.CLBLL_LOGIC_OUTS14.CLBLL_LL_C", k := 1, init := 2, ins := [43520], arcs := [⟨0, 0, 0, 0⟩], out := 43521 }
+def g42060 : Gate := { name := "INT_R_X13Y51.SW2BEG2.LOGIC_OUTS14", k := 1, init := 2, ins := [43521], arcs := [⟨67, 68, 74, 75⟩], out := 43522 }
+def g42061 : Gate := { name := "INT_L_X12Y50.SW2BEG2.SW2END2", k := 1, init := 2, ins := [43522], arcs := [⟨84, 85, 92, 93⟩], out := 43523 }
+def g42062 : Gate := { name := "INT_R_X11Y49.ER1BEG3.SW2END2", k := 1, init := 2, ins := [43523], arcs := [⟨82, 83, 90, 91⟩], out := 43524 }
+def g42063 : Gate := { name := "INT_L_X12Y49.SL1BEG3.ER1END3", k := 1, init := 2, ins := [43524], arcs := [⟨72, 73, 79, 80⟩], out := 43525 }
+def g42064 : Gate := { name := "INT_L_X12Y48.IMUX_L7.SL1END3", k := 1, init := 2, ins := [43525], arcs := [⟨60, 61, 67, 68⟩], out := 43526 }
+def g42065 : Gate := { name := "CLBLM_L_X12Y48.CLBLM_M_A1.CLBLM_IMUX7", k := 1, init := 2, ins := [43526], arcs := [⟨0, 0, 0, 0⟩], out := 43527 }
+def g42066 : Gate := { name := "hop CLBLL_R_X13Y51/CLBLL_LL_C", k := 1, init := 2, ins := [43528], arcs := [⟨24, 24, 26, 27⟩], out := 43520 }
+def g42067 : Gate := { name := "INT_R_X11Y47.NL1BEG2.SW2END2", k := 1, init := 2, ins := [33533], arcs := [⟨73, 74, 80, 81⟩], out := 43529 }
+def g42068 : Gate := { name := "INT_R_X11Y48.EL1BEG1.NL1END2", k := 1, init := 2, ins := [43529], arcs := [⟨76, 77, 84, 85⟩], out := 43530 }
+def g42069 : Gate := { name := "INT_L_X12Y48.IMUX_L2.EL1END1", k := 1, init := 2, ins := [43530], arcs := [⟨60, 61, 67, 68⟩], out := 43531 }
+def g42070 : Gate := { name := "CLBLM_L_X12Y48.CLBLM_M_A2.CLBLM_IMUX2", k := 1, init := 2, ins := [43531], arcs := [⟨0, 0, 0, 0⟩], out := 43532 }
+def g42071 : Gate := { name := "CLBLL_R_X13Y51.CLBLL_LOGIC_OUTS22.CLBLL_LL_CMUX", k := 1, init := 2, ins := [43533], arcs := [⟨0, 0, 0, 0⟩], out := 43534 }
+def g42072 : Gate := { name := "INT_R_X13Y51.SW2BEG0.LOGIC_OUTS22", k := 1, init := 2, ins := [43534], arcs := [⟨67, 68, 74, 75⟩], out := 43535 }
+def g42073 : Gate := { name := "INT_L_X12Y50.SS2BEG0.SW2END0", k := 1, init := 2, ins := [43535], arcs := [⟨79, 80, 87, 88⟩], out := 43536 }
+def g42074 : Gate := { name := "INT_L_X12Y48.IMUX_L1.SS2END0", k := 1, init := 2, ins := [43536], arcs := [⟨60, 61, 67, 68⟩], out := 43537 }
+def g42075 : Gate := { name := "CLBLM_L_X12Y48.CLBLM_M_A3.CLBLM_IMUX1", k := 1, init := 2, ins := [43537], arcs := [⟨0, 0, 0, 0⟩], out := 43538 }
+def g42076 : Gate := { name := "hop CLBLL_R_X13Y51/CLBLL_LL_CMUX", k := 1, init := 2, ins := [43539], arcs := [⟨126, 127, 139, 140⟩], out := 43533 }
+def g42077 : Gate := { name := "INT_L_X12Y48.IMUX_L11.SR1END1", k := 1, init := 2, ins := [43269], arcs := [⟨60, 61, 67, 68⟩], out := 43540 }
+def g42078 : Gate := { name := "CLBLM_L_X12Y48.CLBLM_M_A4.CLBLM_IMUX11", k := 1, init := 2, ins := [43540], arcs := [⟨0, 0, 0, 0⟩], out := 43541 }
+def g42079 : Gate := { name := "INT_L_X12Y48.IMUX_L8.LOGIC_OUTS_L12", k := 1, init := 2, ins := [33541], arcs := [⟨60, 61, 67, 68⟩], out := 43542 }
+def g42080 : Gate := { name := "CLBLM_L_X12Y48.CLBLM_M_A5.CLBLM_IMUX8", k := 1, init := 2, ins := [43542], arcs := [⟨0, 0, 0, 0⟩], out := 43543 }
+def g42085 : Gate := { name := "SLICE_X16Y48.ALUT.O5", k := 5, init := 4039962828, ins := [43527, 43532, 43538, 43541, 43543], arcs := [⟨325, 326, 359, 360⟩, ⟨315, 316, 348, 349⟩, ⟨237, 238, 263, 264⟩, ⟨207, 208, 229, 230⟩, ⟨120, 121, 133, 134⟩], out := 33537 }
+def g42267 : Gate := { name := "CLBLM_L_X12Y51.CLBLM_LOGIC_OUTS20.CLBLM_M_AMUX", k := 1, init := 2, ins := [43730], arcs := [⟨0, 0, 0, 0⟩], out := 43731 }
+def g42268 : Gate := { name := "INT_L_X12Y51.SR1BEG3.LOGIC_OUTS_L20", k := 1, init := 2, ins := [43731], arcs := [⟨85, 86, 94, 95⟩], out := 43732 }
+def g42269 : Gate := { name := "INT_L_X12Y50.IMUX_L7.SR1END3", k := 1, init := 2, ins := [43732], arcs := [⟨60, 61, 67, 68⟩], out := 43733 }
+def g42270 : Gate := { name := "CLBLM_L_X12Y50.CLBLM_M_A1.CLBLM_IMUX7", k := 1, init := 2, ins := [43733], arcs := [⟨0, 0, 0, 0⟩], out := 43734 }
+def g42271 : Gate := { name := "hop CLBLM_L_X12Y51/CLBLM_M_AMUX", k := 1, init := 2, ins := [43735], arcs := [⟨112, 113, 124, 125⟩], out := 43730 }
+def g42272 : Gate := { name := "CLBLM_L_X12Y50.CLBLM_LOGIC_OUTS20.CLBLM_M_AMUX", k := 1, init := 2, ins := [43736], arcs := [⟨0, 0, 0, 0⟩], out := 43737 }
+def g42273 : Gate := { name := "INT_L_X12Y50.NW2BEG2.LOGIC_OUTS_L20", k := 1, init := 2, ins := [43737], arcs := [⟨85, 86, 94, 95⟩], out := 43738 }
+def g42274 : Gate := { name := "INT_R_X11Y51.SW2BEG1.NW2END2", k := 1, init := 2, ins := [43738], arcs := [⟨64, 65, 72, 73⟩], out := 43739 }
+def g42275 : Gate := { name := "INT_L_X10Y50.ER1BEG2.SW2END1", k := 1, init := 2, ins := [43739], arcs := [⟨65, 66, 71, 72⟩], out := 43740 }
+def g42276 : Gate := { name := "INT_R_X11Y50.EL1BEG1.ER1END2", k := 1, init := 2, ins := [43740], arcs := [⟨76, 77, 84, 85⟩], out := 43741 }
+def g42277 : Gate := { name := "INT_L_X12Y50.IMUX_L2.EL1END1", k := 1, init := 2, ins := [43741], arcs := [⟨60, 61, 67, 68⟩], out := 43742 }
+def g42278 : Gate := { name := "CLBLM_L_X12Y50.CLBLM_M_A2.CLBLM_IMUX2", k := 1, init := 2, ins := [43742], arcs := [⟨0, 0, 0, 0⟩], out := 43743 }
+def g42279 : Gate := { name := "hop CLBLM_L_X12Y50/CLBLM_M_AMUX", k := 1, init := 2, ins := [43744], arcs := [⟨126, 127, 139, 140⟩], out := 43736 }
+def g42280 : Gate := { name := "INT_R_X13Y49.NW2BEG1.WW4END1", k := 1, init := 2, ins := [33481], arcs := [⟨67, 68, 74, 75⟩], out := 43745 }
+def g42281 : Gate := { name := "INT_L_X12Y50.IMUX_L1.NW2END1", k := 1, init := 2, ins := [43745], arcs := [⟨60, 61, 67, 68⟩], out := 43746 }
+def g42282 : Gate := { name := "CLBLM_L_X12Y50.CLBLM_M_A3.CLBLM_IMUX1", k := 1, init := 2, ins := [43746], arcs := [⟨0, 0, 0, 0⟩], out := 43747 }
+def g42283 : Gate := { name := "CLBLM_L_X12Y51.CLBLM_LOGIC_OUTS12.CLBLM_M_A", k := 1, init := 2, ins := [43748], arcs := [⟨0, 0, 0, 0⟩], out := 43749 }
+def g42284 : Gate := { name := "INT_L_X12Y51.SW2BEG0.LOGIC_OUTS_L12", k := 1, init := 2, ins := [43749], arcs := [⟨83, 84, 91, 92⟩], out := 43750 }
+def g42285 : Gate := { name := "INT_R_X11Y50.ER1BEG1.SW2END0", k := 1, init := 2, ins := [43750], arcs := [⟨80, 81, 88, 89⟩], out := 43751 }
+def g42286 : Gate := { name := "INT_L_X12Y50.IMUX_L11.ER1END1", k := 1, init := 2, ins := [43751], arcs := [⟨60, 61, 67, 68⟩], out := 43752 }
+def g42287 : Gate := { name := "CLBLM_L_X12Y50.CLBLM_M_A4.CLBLM_IMUX11", k := 1, init := 2, ins := [43752], arcs := [⟨0, 0, 0, 0⟩], out := 43753 }
+def g42288 : Gate := { name := "hop CLBLM_L_X12Y51/CLBLM_M_A", k := 1, init := 2, ins := [43754], arcs := [⟨24, 24, 26, 27⟩], out := 43748 }
+def g42289 : Gate := { name := "CLBLM_L_X12Y50.CLBLM_LOGIC_OUTS12.CLBLM_M_A", k := 1, init := 2, ins := [43755], arcs := [⟨0, 0, 0, 0⟩], out := 43756 }
+def g42290 : Gate := { name := "INT_L_X12Y50.IMUX_L8.LOGIC_OUTS_L12", k := 1, init := 2, ins := [43756], arcs := [⟨60, 61, 67, 68⟩], out := 43757 }
+def g42291 : Gate := { name := "CLBLM_L_X12Y50.CLBLM_M_A5.CLBLM_IMUX8", k := 1, init := 2, ins := [43757], arcs := [⟨0, 0, 0, 0⟩], out := 43758 }
+def g42292 : Gate := { name := "hop CLBLM_L_X12Y50/CLBLM_M_A", k := 1, init := 2, ins := [43759], arcs := [⟨24, 24, 26, 27⟩], out := 43755 }
+def g42297 : Gate := { name := "SLICE_X16Y50.ALUT.O5", k := 5, init := 2896997548, ins := [43734, 43743, 43747, 43753, 43758], arcs := [⟨325, 326, 359, 360⟩, ⟨315, 316, 348, 349⟩, ⟨237, 238, 263, 264⟩, ⟨207, 208, 229, 230⟩, ⟨120, 121, 133, 134⟩], out := 43744 }
 def g49017 : Gate := { name := "INT_R_X13Y31.IMUX7.VCC_WIRE", k := 1, init := 2, ins := [50578], arcs := [⟨70, 71, 77, 78⟩], out := 50579 }
 def g49018 : Gate := { name := "CLBLL_R_X13Y31.CLBLL_LL_A1.CLBLL_IMUX7", k := 1, init := 2, ins := [50579], arcs := [⟨0, 0, 0, 0⟩], out := 50580 }
 def g49019 : Gate := { name := "INT_R_X13Y31/VCC_WIRE", k := 0, init := 1, ins := [], arcs := [], out := 50578 }
@@ -355,32 +426,7 @@ def g49094 : Gate := { name := "INT_R_X13Y32.GFAN1.GND_WIRE", k := 1, init := 2,
 def g49095 : Gate := { name := "INT_R_X13Y32.IMUX4.GFAN1", k := 1, init := 2, ins := [50657], arcs := [⟨68, 69, 75, 76⟩], out := 50658 }
 def g49096 : Gate := { name := "CLBLL_R_X13Y32.CLBLL_LL_A6.CLBLL_IMUX4", k := 1, init := 2, ins := [50658], arcs := [⟨0, 0, 0, 0⟩], out := 50659 }
 def g49097 : Gate := { name := "SLICE_X18Y32.ALUT.O6", k := 6, init := 2464313567704449058, ins := [50638, 50641, 50645, 50650, 50655, 50659], arcs := [⟨310, 311, 343, 344⟩, ⟨307, 308, 339, 340⟩, ⟨222, 223, 245, 246⟩, ⟨192, 193, 212, 213⟩, ⟨113, 114, 124, 125⟩, ⟨65, 66, 71, 72⟩], out := 32163 }
-def g49099 : Gate := { name := "CLBLL_R_X13Y32.CLBLL_LOGIC_OUTS13.CLBLL_LL_B", k := 1, init := 2, ins := [50661], arcs := [⟨0, 0, 0, 0⟩], out := 50662 }
-def g49100 : Gate := { name := "INT_R_X13Y32.NL1BEG0.LOGIC_OUTS13", k := 1, init := 2, ins := [50662], arcs := [⟨82, 83, 90, 91⟩], out := 50663 }
-def g49101 : Gate := { name := "INT_R_X13Y32.IMUX15.NL1END_S3_0", k := 1, init := 2, ins := [50663], arcs := [⟨60, 61, 67, 68⟩], out := 50664 }
-def g49102 : Gate := { name := "CLBLL_R_X13Y32.CLBLL_LL_B1.CLBLL_IMUX15", k := 1, init := 2, ins := [50664], arcs := [⟨0, 0, 0, 0⟩], out := 50665 }
-def g49103 : Gate := { name := "hop CLBLL_R_X13Y32/CLBLL_LL_B", k := 1, init := 2, ins := [50666], arcs := [⟨12, 12, 13, 14⟩], out := 50661 }
-def g49104 : Gate := { name := "CLBLL_R_X13Y32.CLBLL_LOGIC_OUTS21.CLBLL_LL_BMUX", k := 1, init := 2, ins := [50667], arcs := [⟨0, 0, 0, 0⟩], out := 50668 }
-def g49105 : Gate := { name := "INT_R_X13Y32.SW2BEG3.LOGIC_OUTS21", k := 1, init := 2, ins := [50668], arcs := [⟨66, 67, 73, 74⟩], out := 50669 }
-def g49106 : Gate := { name := "INT_L_X12Y31.ER1BEG_S0.SW2END3", k := 1, init := 2, ins := [50669], arcs := [⟨64, 65, 71, 72⟩], out := 50670 }
-def g49107 : Gate := { name := "INT_R_X13Y32.IMUX18.ER1END0", k := 1, init := 2, ins := [50670], arcs := [⟨64, 65, 71, 72⟩], out := 50671 }
-def g49108 : Gate := { name := "CLBLL_R_X13Y32.CLBLL_LL_B2.CLBLL_IMUX18", k := 1, init := 2, ins := [50671], arcs := [⟨0, 0, 0, 0⟩], out := 50672 }
-def g49109 : Gate := { name := "hop CLBLL_R_X13Y32/CLBLL_LL_BMUX", k := 1, init := 2, ins := [50673], arcs := [⟨135, 136, 148, 149⟩], out := 50667 }
-def g49110 : Gate := { name := "CLBLL_R_X13Y33.CLBLL_LOGIC_OUTS21.CLBLL_LL_BMUX", k := 1, init := 2, ins := [50674], arcs := [⟨0, 0, 0, 0⟩], out := 50675 }
-def g49111 : Gate := { name := "INT_R_X13Y33.SL1BEG3.LOGIC_OUTS21", k := 1, init := 2, ins := [50675], arcs := [⟨73, 74, 80, 81⟩], out := 50676 }
-def g49112 : Gate := { name := "INT_R_X13Y32.SR1BEG_S0.SL1END3", k := 1, init := 2, ins := [50676], arcs := [⟨74, 75, 81, 82⟩], out := 50677 }
-def g49113 : Gate := { name := "INT_R_X13Y32.IMUX17.SR1BEG_S0", k := 1, init := 2, ins := [50677], arcs := [⟨60, 61, 67, 68⟩], out := 50678 }
-def g49114 : Gate := { name := "CLBLL_R_X13Y32.CLBLL_LL_B3.CLBLL_IMUX17", k := 1, init := 2, ins := [50678], arcs := [⟨0, 0, 0, 0⟩], out := 50679 }
-def g49115 : Gate := { name := "hop CLBLL_R_X13Y33/CLBLL_LL_BMUX", k := 1, init := 2, ins := [50680], arcs := [⟨135, 136, 148, 149⟩], out := 50674 }
-def g49116 : Gate := { name := "CLBLL_R_X13Y33.CLBLL_LOGIC_OUTS13.CLBLL_LL_B", k := 1, init := 2, ins := [50681], arcs := [⟨0, 0, 0, 0⟩], out := 50682 }
-def g49117 : Gate := { name := "INT_R_X13Y33.SL1BEG1.LOGIC_OUTS13", k := 1, init := 2, ins := [50682], arcs := [⟨72, 73, 79, 80⟩], out := 50683 }
-def g49118 : Gate := { name := "INT_R_X13Y32.IMUX27.SL1END1", k := 1, init := 2, ins := [50683], arcs := [⟨62, 63, 69, 70⟩], out := 50684 }
-def g49119 : Gate := { name := "CLBLL_R_X13Y32.CLBLL_LL_B4.CLBLL_IMUX27", k := 1, init := 2, ins := [50684], arcs := [⟨0, 0, 0, 0⟩], out := 50685 }
-def g49120 : Gate := { name := "hop CLBLL_R_X13Y33/CLBLL_LL_B", k := 1, init := 2, ins := [50686], arcs := [⟨23, 23, 24, 25⟩], out := 50681 }
-def g49121 : Gate := { name := "INT_R_X13Y32.IMUX24.LOGIC_OUTS12", k := 1, init := 2, ins := [32158], arcs := [⟨75, 76, 82, 83⟩], out := 50687 }
-def g49122 : Gate := { name := "CLBLL_R_X13Y32.CLBLL_LL_B5.CLBLL_IMUX24", k := 1, init := 2, ins := [50687], arcs := [⟨0, 0, 0, 0⟩], out := 50688 }
 def g49125 : Gate := { name := "INT_R_X13Y32/VCC_WIRE", k := 0, init := 1, ins := [], arcs := [], out := 50689 }
-def g49127 : Gate := { name := "SLICE_X18Y32.BLUT.O5", k := 5, init := 4042312908, ins := [50665, 50672, 50679, 50685, 50688], arcs := [⟨316, 317, 350, 351⟩, ⟨311, 312, 344, 345⟩, ⟨229, 230, 254, 255⟩, ⟨197, 198, 219, 220⟩, ⟨116, 117, 128, 129⟩], out := 50673 }
 def g49128 : Gate := { name := "INT_R_X13Y33.SL1BEG0.LOGIC_OUTS12", k := 1, init := 2, ins := [32079], arcs := [⟨81, 82, 89, 90⟩], out := 50692 }
 def g49129 : Gate := { name := "INT_R_X13Y32.IMUX32.SL1END0", k := 1, init := 2, ins := [50692], arcs := [⟨64, 65, 71, 72⟩], out := 50693 }
 def g49130 : Gate := { name := "CLBLL_R_X13Y32.CLBLL_LL_C1.CLBLL_IMUX32", k := 1, init := 2, ins := [50693], arcs := [⟨0, 0, 0, 0⟩], out := 50694 }
@@ -466,10 +512,6 @@ def g49272 : Gate := { name := "INT_R_X13Y34.GFAN1.GND_WIRE", k := 1, init := 2,
 def g49273 : Gate := { name := "INT_R_X13Y34.IMUX4.GFAN1", k := 1, init := 2, ins := [50841], arcs := [⟨68, 69, 75, 76⟩], out := 50842 }
 def g49274 : Gate := { name := "CLBLL_R_X13Y34.CLBLL_LL_A6.CLBLL_IMUX4", k := 1, init := 2, ins := [50842], arcs := [⟨0, 0, 0, 0⟩], out := 50843 }
 def g49275 : Gate := { name := "SLICE_X18Y34.ALUT.O6", k := 6, init := 2531869623715037698, ins := [50826, 50831, 50835, 50838, 50840, 50843], arcs := [⟨310, 311, 343, 344⟩, ⟨307, 308, 339, 340⟩, ⟨222, 223, 245, 246⟩, ⟨192, 193, 212, 213⟩, ⟨113, 114, 124, 125⟩, ⟨65, 66, 71, 72⟩], out := 32893 }
-def g49277 : Gate := { name := "CLBLL_R_X13Y34.CLBLL_LOGIC_OUTS21.CLBLL_LL_BMUX", k := 1, init := 2, ins := [50845], arcs := [⟨0, 0, 0, 0⟩], out := 50846 }
-def g49280 : Gate := { name := "hop CLBLL_R_X13Y34/CLBLL_LL_BMUX", k := 1, init := 2, ins := [50849], arcs := [⟨133, 134, 146, 147⟩], out := 50845 }
-def g49291 : Gate := { name := "CLBLL_R_X13Y34.CLBLL_LOGIC_OUTS13.CLBLL_LL_B", k := 1, init := 2, ins := [50862], arcs := [⟨0, 0, 0, 0⟩], out := 50863 }
-def g49294 : Gate := { name := "hop CLBLL_R_X13Y34/CLBLL_LL_B", k := 1, init := 2, ins := [50866], arcs := [⟨23, 23, 24, 25⟩], out := 50862 }
 def g49299 : Gate := { name := "INT_R_X13Y34/VCC_WIRE", k := 0, init := 1, ins := [], arcs := [], out := 50869 }
 def g49302 : Gate := { name := "INT_R_X13Y34.IMUX32.SR1END_N3_3", k := 1, init := 2, ins := [50707], arcs := [⟨64, 65, 71, 72⟩], out := 50872 }
 def g49303 : Gate := { name := "CLBLL_R_X13Y34.CLBLL_LL_C1.CLBLL_IMUX32", k := 1, init := 2, ins := [50872], arcs := [⟨0, 0, 0, 0⟩], out := 50873 }
@@ -516,10 +558,29 @@ def g49412 : Gate := { name := "CLBLL_R_X13Y36.CLBLL_LL_A5.CLBLL_IMUX8", k := 1,
 def g49417 : Gate := { name := "SLICE_X18Y36.ALUT.O5", k := 5, init := 4195023370, ins := [50959, 50965, 50969, 50977, 50980], arcs := [⟨316, 317, 349, 350⟩, ⟨312, 313, 345, 346⟩, ⟨225, 226, 250, 251⟩, ⟨199, 200, 220, 221⟩, ⟨114, 115, 125, 126⟩], out := 644 }
 def g49595 : Gate := { name := "INT_L_X12Y41.SE2BEG1.EL1END1", k := 1, init := 2, ins := [32810], arcs := [⟨85, 86, 94, 95⟩], out := 51149 }
 def g49633 : Gate := { name := "CLBLL_R_X13Y39.CLBLL_LOGIC_OUTS14.CLBLL_LL_C", k := 1, init := 2, ins := [51183], arcs := [⟨0, 0, 0, 0⟩], out := 51184 }
+def g49634 : Gate := { name := "INT_R_X13Y39.FAN_ALT7.LOGIC_OUTS14", k := 1, init := 2, ins := [51184], arcs := [⟨0, 0, 0, 0⟩], out := 51185 }
+def g49635 : Gate := { name := "INT_R_X13Y39.FAN_BOUNCE7.FAN_ALT7", k := 1, init := 2, ins := [51185], arcs := [⟨89, 90, 99, 100⟩], out := 51186 }
+def g49636 : Gate := { name := "INT_R_X13Y39.IMUX32.FAN_BOUNCE7", k := 1, init := 2, ins := [51186], arcs := [⟨64, 65, 71, 72⟩], out := 51187 }
+def g49637 : Gate := { name := "CLBLL_R_X13Y39.CLBLL_LL_C1.CLBLL_IMUX32", k := 1, init := 2, ins := [51187], arcs := [⟨0, 0, 0, 0⟩], out := 51188 }
 def g49638 : Gate := { name := "hop CLBLL_R_X13Y39/CLBLL_LL_C", k := 1, init := 2, ins := [51189], arcs := [⟨24, 24, 26, 27⟩], out := 51183 }
 def g49639 : Gate := { name := "CLBLL_R_X13Y39.CLBLL_LOGIC_OUTS22.CLBLL_LL_CMUX", k := 1, init := 2, ins := [51190], arcs := [⟨0, 0, 0, 0⟩], out := 51191 }
 def g49640 : Gate := { name := "INT_R_X13Y39.NR1BEG0.LOGIC_OUTS22", k := 1, init := 2, ins := [51191], arcs := [⟨83, 84, 91, 92⟩], out := 51192 }
+def g49641 : Gate := { name := "INT_R_X13Y40.FAN_ALT4.NR1END0", k := 1, init := 2, ins := [51192], arcs := [⟨0, 0, 0, 0⟩], out := 51193 }
+def g49642 : Gate := { name := "INT_R_X13Y40.FAN_BOUNCE4.FAN_ALT4", k := 1, init := 2, ins := [51193], arcs := [⟨89, 90, 99, 100⟩], out := 51194 }
+def g49643 : Gate := { name := "INT_R_X13Y39.IMUX29.FAN_BOUNCE_S3_4", k := 1, init := 2, ins := [51194], arcs := [⟨68, 69, 75, 76⟩], out := 51195 }
+def g49644 : Gate := { name := "CLBLL_R_X13Y39.CLBLL_LL_C2.CLBLL_IMUX29", k := 1, init := 2, ins := [51195], arcs := [⟨0, 0, 0, 0⟩], out := 51196 }
 def g49645 : Gate := { name := "hop CLBLL_R_X13Y39/CLBLL_LL_CMUX", k := 1, init := 2, ins := [51197], arcs := [⟨111, 112, 123, 124⟩], out := 51190 }
+def g49646 : Gate := { name := "INT_R_X11Y40.ER1BEG3.LOGIC_OUTS14", k := 1, init := 2, ins := [33014], arcs := [⟨81, 82, 89, 90⟩], out := 51198 }
+def g49647 : Gate := { name := "INT_L_X12Y40.SE2BEG3.ER1END3", k := 1, init := 2, ins := [51198], arcs := [⟨67, 68, 74, 75⟩], out := 51199 }
+def g49648 : Gate := { name := "INT_R_X13Y39.IMUX22.SE2END3", k := 1, init := 2, ins := [51199], arcs := [⟨62, 63, 69, 70⟩], out := 51200 }
+def g49649 : Gate := { name := "CLBLL_R_X13Y39.CLBLL_LL_C3.CLBLL_IMUX22", k := 1, init := 2, ins := [51200], arcs := [⟨0, 0, 0, 0⟩], out := 51201 }
+def g49650 : Gate := { name := "INT_R_X11Y40.EL1BEG_N3.LOGIC_OUTS22", k := 1, init := 2, ins := [32996], arcs := [⟨76, 77, 84, 85⟩], out := 51202 }
+def g49651 : Gate := { name := "INT_L_X12Y39.EL1BEG2.EL1END3", k := 1, init := 2, ins := [51202], arcs := [⟨63, 64, 70, 71⟩], out := 51203 }
+def g49652 : Gate := { name := "INT_R_X13Y39.IMUX28.EL1END2", k := 1, init := 2, ins := [51203], arcs := [⟨68, 69, 75, 76⟩], out := 51204 }
+def g49653 : Gate := { name := "CLBLL_R_X13Y39.CLBLL_LL_C4.CLBLL_IMUX28", k := 1, init := 2, ins := [51204], arcs := [⟨0, 0, 0, 0⟩], out := 51205 }
+def g49654 : Gate := { name := "INT_R_X13Y39.IMUX31.NN2END_S2_0", k := 1, init := 2, ins := [42709], arcs := [⟨77, 78, 85, 86⟩], out := 51206 }
+def g49655 : Gate := { name := "CLBLL_R_X13Y39.CLBLL_LL_C5.CLBLL_IMUX31", k := 1, init := 2, ins := [51206], arcs := [⟨0, 0, 0, 0⟩], out := 51207 }
+def g49659 : Gate := { name := "SLICE_X18Y39.CLUT.O5", k := 5, init := 4278242508, ins := [51188, 51196, 51201, 51205, 51207], arcs := [⟨317, 318, 351, 352⟩, ⟨313, 314, 346, 347⟩, ⟨230, 231, 255, 256⟩, ⟨199, 200, 220, 221⟩, ⟨117, 118, 129, 130⟩], out := 51197 }
 def g49660 : Gate := { name := "CLBLL_R_X13Y42.CLBLL_LOGIC_OUTS20.CLBLL_LL_AMUX", k := 1, init := 2, ins := [51210], arcs := [⟨0, 0, 0, 0⟩], out := 51211 }
 def g49661 : Gate := { name := "INT_R_X13Y42.SR1BEG3.LOGIC_OUTS20", k := 1, init := 2, ins := [51211], arcs := [⟨77, 78, 85, 86⟩], out := 51212 }
 def g49662 : Gate := { name := "INT_R_X13Y41.SL1BEG3.SR1END3", k := 1, init := 2, ins := [51212], arcs := [⟨72, 73, 79, 80⟩], out := 51213 }
@@ -571,6 +632,7 @@ def g50024 : Gate := { name := "INT_R_X13Y44.IMUX4.GFAN1", k := 1, init := 2, in
 def g50025 : Gate := { name := "CLBLL_R_X13Y44.CLBLL_LL_A6.CLBLL_IMUX4", k := 1, init := 2, ins := [51575], arcs := [⟨0, 0, 0, 0⟩], out := 51576 }
 def g50026 : Gate := { name := "SLICE_X18Y44.ALUT.O6", k := 6, init := 3473119944599863344, ins := [51552, 51559, 51566, 51571, 51574, 51576], arcs := [⟨310, 311, 343, 344⟩, ⟨307, 308, 339, 340⟩, ⟨222, 223, 245, 246⟩, ⟨192, 193, 212, 213⟩, ⟨113, 114, 124, 125⟩, ⟨65, 66, 71, 72⟩], out := 20944 }
 def g50051 : Gate := { name := "INT_R_X13Y44/VCC_WIRE", k := 0, init := 1, ins := [], arcs := [], out := 51599 }
+def g50059 : Gate := { name := "INT_L_X12Y40.NN6BEG0.NW6END0", k := 1, init := 2, ins := [42890], arcs := [⟨133, 134, 145, 146⟩], out := 51607 }
 def g50074 : Gate := { name := "INT_R_X13Y44.IMUX40.VCC_WIRE", k := 1, init := 2, ins := [51599], arcs := [⟨60, 61, 67, 68⟩], out := 51620 }
 def g50075 : Gate := { name := "CLBLL_R_X13Y44.CLBLL_LL_D1.CLBLL_IMUX40", k := 1, init := 2, ins := [51620], arcs := [⟨0, 0, 0, 0⟩], out := 51621 }
 def g50076 : Gate := { name := "INT_R_X13Y44.IMUX45.VCC_WIRE", k := 1, init := 2, ins := [51599], arcs := [⟨60, 61, 67, 68⟩], out := 51622 }
@@ -584,8 +646,13 @@ def g50083 : Gate := { name := "CLBLL_R_X13Y44.CLBLL_LL_D5.CLBLL_IMUX47", k := 1
 def g50084 : Gate := { name := "INT_R_X13Y44.IMUX43.VCC_WIRE", k := 1, init := 2, ins := [51599], arcs := [⟨68, 69, 75, 76⟩], out := 51630 }
 def g50085 : Gate := { name := "CLBLL_R_X13Y44.CLBLL_LL_D6.CLBLL_IMUX43", k := 1, init := 2, ins := [51630], arcs := [⟨0, 0, 0, 0⟩], out := 51631 }
 def g50086 : Gate := { name := "SLICE_X18Y44.DLUT.O6", k := 6, init := 18446462603027742720, ins := [51621, 51623, 51625, 51627, 51629, 51631], arcs := [⟨313, 314, 346, 347⟩, ⟨308, 309, 340, 341⟩, ⟨224, 225, 247, 248⟩, ⟨194, 195, 214, 215⟩, ⟨113, 114, 125, 126⟩, ⟨65, 66, 72, 73⟩], out := 51572 }
+def g50123 : Gate := { name := "CLBLL_R_X13Y45.CLBLL_LOGIC_OUTS13.CLBLL_LL_B", k := 1, init := 2, ins := [51670], arcs := [⟨0, 0, 0, 0⟩], out := 51671 }
+def g50127 : Gate := { name := "hop CLBLL_R_X13Y45/CLBLL_LL_B", k := 1, init := 2, ins := [51675], arcs := [⟨24, 24, 26, 27⟩], out := 51670 }
 def g50128 : Gate := { name := "INT_L_X14Y45.NW6BEG1.LV_L9", k := 1, init := 2, ins := [33105], arcs := [⟨104, 105, 114, 115⟩], out := 51676 }
 def g50129 : Gate := { name := "INT_L_X12Y49.EL1BEG0.NW6END1", k := 1, init := 2, ins := [51676], arcs := [⟨82, 83, 91, 92⟩], out := 51677 }
+def g50134 : Gate := { name := "CLBLL_R_X13Y45.CLBLL_LOGIC_OUTS21.CLBLL_LL_BMUX", k := 1, init := 2, ins := [51682], arcs := [⟨0, 0, 0, 0⟩], out := 51683 }
+def g50135 : Gate := { name := "INT_R_X13Y45.SR1BEG_S0.LOGIC_OUTS21", k := 1, init := 2, ins := [51683], arcs := [⟨84, 85, 92, 93⟩], out := 51684 }
+def g50138 : Gate := { name := "hop CLBLL_R_X13Y45/CLBLL_LL_BMUX", k := 1, init := 2, ins := [51687], arcs := [⟨119, 120, 131, 132⟩], out := 51682 }
 def g50168 : Gate := { name := "CLBLL_L_X16Y37.CLBLL_LOGIC_OUTS12.CLBLL_LL_A", k := 1, init := 2, ins := [51717], arcs := [⟨0, 0, 0, 0⟩], out := 51718 }
 def g50179 : Gate := { name := "hop CLBLL_L_X16Y37/CLBLL_LL_A", k := 1, init := 2, ins := [51729], arcs := [⟨45, 45, 48, 49⟩], out := 51717 }
 def g50350 : Gate := { name := "CLBLL_R_X13Y49.CLBLL_LOGIC_OUTS21.CLBLL_LL_BMUX", k := 1, init := 2, ins := [51890], arcs := [⟨0, 0, 0, 0⟩], out := 51891 }
@@ -897,25 +964,7 @@ def g61602 : Gate := { name := "INT_L_X14Y36.GFAN1.GND_WIRE", k := 1, init := 2,
 def g61603 : Gate := { name := "INT_L_X14Y36.IMUX_L4.GFAN1", k := 1, init := 2, ins := [63314], arcs := [⟨60, 61, 67, 68⟩], out := 63315 }
 def g61604 : Gate := { name := "CLBLM_L_X14Y36.CLBLM_M_A6.CLBLM_IMUX4", k := 1, init := 2, ins := [63315], arcs := [⟨0, 0, 0, 0⟩], out := 63316 }
 def g61605 : Gate := { name := "SLICE_X20Y36.ALUT.O6", k := 6, init := 6129699260952809728, ins := [63295, 63301, 63306, 63310, 63313, 63316], arcs := [⟨320, 321, 353, 354⟩, ⟨311, 312, 343, 344⟩, ⟨233, 234, 258, 259⟩, ⟨200, 201, 221, 222⟩, ⟨120, 121, 132, 133⟩, ⟨71, 72, 78, 79⟩], out := 42520 }
-def g61607 : Gate := { name := "INT_L_X14Y36.BYP_ALT5.LOGIC_OUTS_L13", k := 1, init := 2, ins := [1548], arcs := [⟨0, 0, 0, 0⟩], out := 63318 }
-def g61608 : Gate := { name := "INT_L_X14Y36.BYP_BOUNCE5.BYP_ALT5", k := 1, init := 2, ins := [63318], arcs := [⟨89, 90, 99, 100⟩], out := 63319 }
-def g61609 : Gate := { name := "INT_L_X14Y36.IMUX_L15.BYP_BOUNCE5", k := 1, init := 2, ins := [63319], arcs := [⟨60, 61, 67, 68⟩], out := 63320 }
-def g61610 : Gate := { name := "CLBLM_L_X14Y36.CLBLM_M_B1.CLBLM_IMUX15", k := 1, init := 2, ins := [63320], arcs := [⟨0, 0, 0, 0⟩], out := 63321 }
-def g61611 : Gate := { name := "INT_L_X14Y36.SR1BEG_S0.LOGIC_OUTS_L21", k := 1, init := 2, ins := [1537], arcs := [⟨74, 75, 81, 82⟩], out := 63322 }
-def g61612 : Gate := { name := "INT_L_X14Y36.IMUX_L18.SR1BEG_S0", k := 1, init := 2, ins := [63322], arcs := [⟨60, 61, 67, 68⟩], out := 63323 }
-def g61613 : Gate := { name := "CLBLM_L_X14Y36.CLBLM_M_B2.CLBLM_IMUX18", k := 1, init := 2, ins := [63323], arcs := [⟨0, 0, 0, 0⟩], out := 63324 }
-def g61614 : Gate := { name := "INT_R_X13Y34.NN2BEG1.LOGIC_OUTS13", k := 1, init := 2, ins := [50863], arcs := [⟨78, 79, 85, 86⟩], out := 63325 }
-def g61615 : Gate := { name := "INT_R_X13Y36.EL1BEG0.NN2END1", k := 1, init := 2, ins := [63325], arcs := [⟨78, 79, 86, 87⟩], out := 63326 }
-def g61616 : Gate := { name := "INT_L_X14Y36.IMUX_L17.EL1END0", k := 1, init := 2, ins := [63326], arcs := [⟨60, 61, 67, 68⟩], out := 63327 }
-def g61617 : Gate := { name := "CLBLM_L_X14Y36.CLBLM_M_B3.CLBLM_IMUX17", k := 1, init := 2, ins := [63327], arcs := [⟨0, 0, 0, 0⟩], out := 63328 }
-def g61618 : Gate := { name := "INT_R_X13Y34.NN2BEG3.LOGIC_OUTS21", k := 1, init := 2, ins := [50846], arcs := [⟨78, 79, 86, 87⟩], out := 63329 }
-def g61619 : Gate := { name := "INT_R_X13Y36.EL1BEG2.NN2END3", k := 1, init := 2, ins := [63329], arcs := [⟨78, 79, 86, 87⟩], out := 63330 }
-def g61620 : Gate := { name := "INT_L_X14Y36.IMUX_L27.EL1END2", k := 1, init := 2, ins := [63330], arcs := [⟨60, 61, 67, 68⟩], out := 63331 }
-def g61621 : Gate := { name := "CLBLM_L_X14Y36.CLBLM_M_B4.CLBLM_IMUX27", k := 1, init := 2, ins := [63331], arcs := [⟨0, 0, 0, 0⟩], out := 63332 }
-def g61622 : Gate := { name := "INT_L_X14Y36.IMUX_L24.LOGIC_OUTS_L12", k := 1, init := 2, ins := [42515], arcs := [⟨60, 61, 67, 68⟩], out := 63333 }
-def g61623 : Gate := { name := "CLBLM_L_X14Y36.CLBLM_M_B5.CLBLM_IMUX24", k := 1, init := 2, ins := [63333], arcs := [⟨0, 0, 0, 0⟩], out := 63334 }
 def g61626 : Gate := { name := "INT_L_X14Y36/VCC_WIRE", k := 0, init := 1, ins := [], arcs := [], out := 63335 }
-def g61628 : Gate := { name := "SLICE_X20Y36.BLUT.O5", k := 5, init := 4278242508, ins := [63321, 63324, 63328, 63332, 63334], arcs := [⟨320, 321, 354, 355⟩, ⟨313, 314, 346, 347⟩, ⟨237, 238, 263, 264⟩, ⟨206, 207, 229, 230⟩, ⟨126, 127, 139, 140⟩], out := 1546 }
 def g61650 : Gate := { name := "CLBLL_L_X16Y33.CLBLL_LOGIC_OUTS21.CLBLL_LL_BMUX", k := 1, init := 2, ins := [63363], arcs := [⟨0, 0, 0, 0⟩], out := 63364 }
 def g61651 : Gate := { name := "INT_L_X16Y33.NW6BEG3.LOGIC_OUTS_L21", k := 1, init := 2, ins := [63364], arcs := [⟨148, 149, 162, 163⟩], out := 63365 }
 def g61655 : Gate := { name := "hop CLBLL_L_X16Y33/CLBLL_LL_BMUX", k := 1, init := 2, ins := [63369], arcs := [⟨185, 186, 203, 204⟩], out := 63363 }
@@ -932,43 +981,33 @@ def g61669 : Gate := { name := "CLBLM_L_X14Y36.CLBLM_M_D5.CLBLM_IMUX47", k := 1,
 def g61670 : Gate := { name := "INT_L_X14Y36.IMUX_L43.VCC_WIRE", k := 1, init := 2, ins := [63335], arcs := [⟨60, 61, 67, 68⟩], out := 63384 }
 def g61671 : Gate := { name := "CLBLM_L_X14Y36.CLBLM_M_D6.CLBLM_IMUX43", k := 1, init := 2, ins := [63384], arcs := [⟨0, 0, 0, 0⟩], out := 63385 }
 def g61672 : Gate := { name := "SLICE_X20Y36.DLUT.O6", k := 6, init := 12297829382473034410, ins := [63375, 63377, 63379, 63381, 63383, 63385], arcs := [⟨295, 296, 329, 330⟩, ⟨287, 288, 320, 321⟩, ⟨214, 215, 241, 242⟩, ⟨189, 190, 212, 213⟩, ⟨117, 118, 130, 131⟩, ⟨69, 70, 77, 78⟩], out := 63311 }
-def g61708 : Gate := { name := "CLBLM_L_X14Y37.CLBLM_LOGIC_OUTS21.CLBLM_M_BMUX", k := 1, init := 2, ins := [63421], arcs := [⟨0, 0, 0, 0⟩], out := 63422 }
-def g61709 : Gate := { name := "INT_L_X14Y37.IMUX_L15.LOGIC_OUTS_L21", k := 1, init := 2, ins := [63422], arcs := [⟨60, 61, 67, 68⟩], out := 63423 }
-def g61710 : Gate := { name := "CLBLM_L_X14Y37.CLBLM_M_B1.CLBLM_IMUX15", k := 1, init := 2, ins := [63423], arcs := [⟨0, 0, 0, 0⟩], out := 63424 }
-def g61711 : Gate := { name := "hop CLBLM_L_X14Y37/CLBLM_M_BMUX", k := 1, init := 2, ins := [63425], arcs := [⟨136, 137, 150, 151⟩], out := 63421 }
-def g61712 : Gate := { name := "CLBLM_L_X14Y37.CLBLM_LOGIC_OUTS23.CLBLM_M_DMUX", k := 1, init := 2, ins := [63426], arcs := [⟨0, 0, 0, 0⟩], out := 63427 }
-def g61713 : Gate := { name := "INT_L_X14Y37.SR1BEG2.LOGIC_OUTS_L23", k := 1, init := 2, ins := [63427], arcs := [⟨76, 77, 84, 85⟩], out := 63428 }
-def g61714 : Gate := { name := "INT_L_X14Y36.BYP_ALT6.SR1END2", k := 1, init := 2, ins := [63428], arcs := [⟨0, 0, 0, 0⟩], out := 63429 }
-def g61715 : Gate := { name := "INT_L_X14Y36.BYP_BOUNCE6.BYP_ALT6", k := 1, init := 2, ins := [63429], arcs := [⟨100, 101, 110, 111⟩], out := 63430 }
-def g61716 : Gate := { name := "INT_L_X14Y37.IMUX_L18.BYP_BOUNCE_N3_6", k := 1, init := 2, ins := [63430], arcs := [⟨60, 61, 67, 68⟩], out := 63431 }
-def g61717 : Gate := { name := "CLBLM_L_X14Y37.CLBLM_M_B2.CLBLM_IMUX18", k := 1, init := 2, ins := [63431], arcs := [⟨0, 0, 0, 0⟩], out := 63432 }
-def g61718 : Gate := { name := "hop CLBLM_L_X14Y37/CLBLM_M_DMUX", k := 1, init := 2, ins := [63433], arcs := [⟨124, 125, 137, 138⟩], out := 63426 }
-def g61719 : Gate := { name := "CLBLM_L_X14Y37.CLBLM_LOGIC_OUTS13.CLBLM_M_B", k := 1, init := 2, ins := [63434], arcs := [⟨0, 0, 0, 0⟩], out := 63435 }
-def g61720 : Gate := { name := "INT_L_X14Y37.FAN_ALT6.LOGIC_OUTS_L13", k := 1, init := 2, ins := [63435], arcs := [⟨0, 0, 0, 0⟩], out := 63436 }
-def g61721 : Gate := { name := "INT_L_X14Y37.FAN_BOUNCE6.FAN_ALT6", k := 1, init := 2, ins := [63436], arcs := [⟨89, 90, 99, 100⟩], out := 63437 }
-def g61722 : Gate := { name := "INT_L_X14Y37.IMUX_L17.FAN_BOUNCE6", k := 1, init := 2, ins := [63437], arcs := [⟨60, 61, 67, 68⟩], out := 63438 }
-def g61723 : Gate := { name := "CLBLM_L_X14Y37.CLBLM_M_B3.CLBLM_IMUX17", k := 1, init := 2, ins := [63438], arcs := [⟨0, 0, 0, 0⟩], out := 63439 }
-def g61724 : Gate := { name := "hop CLBLM_L_X14Y37/CLBLM_M_B", k := 1, init := 2, ins := [63440], arcs := [⟨23, 23, 24, 25⟩], out := 63434 }
-def g61725 : Gate := { name := "CLBLM_L_X14Y37.CLBLM_LOGIC_OUTS15.CLBLM_M_D", k := 1, init := 2, ins := [63441], arcs := [⟨0, 0, 0, 0⟩], out := 63442 }
-def g61726 : Gate := { name := "INT_L_X14Y37.FAN_ALT3.LOGIC_OUTS_L15", k := 1, init := 2, ins := [63442], arcs := [⟨0, 0, 0, 0⟩], out := 63443 }
-def g61727 : Gate := { name := "INT_L_X14Y37.FAN_BOUNCE3.FAN_ALT3", k := 1, init := 2, ins := [63443], arcs := [⟨89, 90, 99, 100⟩], out := 63444 }
-def g61728 : Gate := { name := "INT_L_X14Y37.IMUX_L27.FAN_BOUNCE3", k := 1, init := 2, ins := [63444], arcs := [⟨60, 61, 67, 68⟩], out := 63445 }
-def g61729 : Gate := { name := "CLBLM_L_X14Y37.CLBLM_M_B4.CLBLM_IMUX27", k := 1, init := 2, ins := [63445], arcs := [⟨0, 0, 0, 0⟩], out := 63446 }
-def g61730 : Gate := { name := "hop CLBLM_L_X14Y37/CLBLM_M_D", k := 1, init := 2, ins := [63447], arcs := [⟨22, 22, 23, 24⟩], out := 63441 }
 def g61731 : Gate := { name := "CLBLL_L_X16Y37.CLBLL_LOGIC_OUTS14.CLBLL_LL_C", k := 1, init := 2, ins := [63448], arcs := [⟨0, 0, 0, 0⟩], out := 63449 }
-def g61732 : Gate := { name := "INT_L_X16Y37.WL1BEG1.LOGIC_OUTS_L14", k := 1, init := 2, ins := [63449], arcs := [⟨83, 84, 92, 93⟩], out := 63450 }
-def g61733 : Gate := { name := "INT_R_X15Y37.WL1BEG0.WL1END1", k := 1, init := 2, ins := [63450], arcs := [⟨62, 63, 69, 70⟩], out := 63451 }
-def g61734 : Gate := { name := "INT_L_X14Y37.IMUX_L24.WL1END0", k := 1, init := 2, ins := [63451], arcs := [⟨60, 61, 67, 68⟩], out := 63452 }
-def g61735 : Gate := { name := "CLBLM_L_X14Y37.CLBLM_M_B5.CLBLM_IMUX24", k := 1, init := 2, ins := [63452], arcs := [⟨0, 0, 0, 0⟩], out := 63453 }
 def g61736 : Gate := { name := "hop CLBLL_L_X16Y37/CLBLL_LL_C", k := 1, init := 2, ins := [63454], arcs := [⟨76, 76, 82, 83⟩], out := 63448 }
-def g61740 : Gate := { name := "SLICE_X20Y37.BLUT.O5", k := 5, init := 3435965098, ins := [63424, 63432, 63439, 63446, 63453], arcs := [⟨320, 321, 354, 355⟩, ⟨313, 314, 346, 347⟩, ⟨237, 238, 263, 264⟩, ⟨206, 207, 229, 230⟩, ⟨126, 127, 139, 140⟩], out := 63425 }
 def g61770 : Gate := { name := "CLBLL_L_X16Y38.CLBLL_LOGIC_OUTS14.CLBLL_LL_C", k := 1, init := 2, ins := [63488], arcs := [⟨0, 0, 0, 0⟩], out := 63489 }
 def g61771 : Gate := { name := "INT_L_X16Y38.SL1BEG2.LOGIC_OUTS_L14", k := 1, init := 2, ins := [63489], arcs := [⟨82, 83, 90, 91⟩], out := 63490 }
 def g61775 : Gate := { name := "hop CLBLL_L_X16Y38/CLBLL_LL_C", k := 1, init := 2, ins := [63494], arcs := [⟨76, 76, 82, 83⟩], out := 63488 }
 def g61801 : Gate := { name := "CLBLL_L_X16Y36.CLBLL_LOGIC_OUTS8.CLBLL_L_A", k := 1, init := 2, ins := [63518], arcs := [⟨0, 0, 0, 0⟩], out := 63519 }
 def g61802 : Gate := { name := "INT_L_X16Y36.NW6BEG0.LOGIC_OUTS_L8", k := 1, init := 2, ins := [63519], arcs := [⟨141, 142, 154, 155⟩], out := 63520 }
 def g61807 : Gate := { name := "hop CLBLL_L_X16Y36/CLBLL_L_A", k := 1, init := 2, ins := [63525], arcs := [⟨69, 69, 74, 75⟩], out := 63518 }
+def g61872 : Gate := { name := "INT_L_X16Y37.NW6BEG2.LOGIC_OUTS_L14", k := 1, init := 2, ins := [63449], arcs := [⟨178, 179, 194, 195⟩], out := 63588 }
 def g62236 : Gate := { name := "INT_L_X14Y37.NN6BEG3.NW6END3", k := 1, init := 2, ins := [63365], arcs := [⟨137, 138, 151, 152⟩], out := 63944 }
+def g62388 : Gate := { name := "INT_L_X14Y45.IMUX_L15.LOGIC_OUTS_L21", k := 1, init := 2, ins := [1558], arcs := [⟨60, 61, 67, 68⟩], out := 64092 }
+def g62389 : Gate := { name := "CLBLM_L_X14Y45.CLBLM_M_B1.CLBLM_IMUX15", k := 1, init := 2, ins := [64092], arcs := [⟨0, 0, 0, 0⟩], out := 64093 }
+def g62390 : Gate := { name := "INT_R_X13Y45.NE2BEG1.LOGIC_OUTS13", k := 1, init := 2, ins := [51671], arcs := [⟨83, 84, 91, 92⟩], out := 64094 }
+def g62391 : Gate := { name := "INT_L_X14Y46.SL1BEG1.NE2END1", k := 1, init := 2, ins := [64094], arcs := [⟨72, 73, 79, 80⟩], out := 64095 }
+def g62392 : Gate := { name := "INT_L_X14Y45.IMUX_L18.SL1END1", k := 1, init := 2, ins := [64095], arcs := [⟨60, 61, 67, 68⟩], out := 64096 }
+def g62393 : Gate := { name := "CLBLM_L_X14Y45.CLBLM_M_B2.CLBLM_IMUX18", k := 1, init := 2, ins := [64096], arcs := [⟨0, 0, 0, 0⟩], out := 64097 }
+def g62394 : Gate := { name := "INT_R_X13Y45.SE2BEG0.SR1BEG_S0", k := 1, init := 2, ins := [51684], arcs := [⟨83, 84, 91, 92⟩], out := 64098 }
+def g62395 : Gate := { name := "INT_L_X14Y44.NR1BEG0.SE2END0", k := 1, init := 2, ins := [64098], arcs := [⟨74, 75, 81, 82⟩], out := 64099 }
+def g62396 : Gate := { name := "INT_L_X14Y45.IMUX_L17.NR1END0", k := 1, init := 2, ins := [64099], arcs := [⟨60, 61, 67, 68⟩], out := 64100 }
+def g62397 : Gate := { name := "CLBLM_L_X14Y45.CLBLM_M_B3.CLBLM_IMUX17", k := 1, init := 2, ins := [64100], arcs := [⟨0, 0, 0, 0⟩], out := 64101 }
+def g62398 : Gate := { name := "INT_L_X14Y45.IMUX_L27.LOGIC_OUTS_L13", k := 1, init := 2, ins := [1569], arcs := [⟨60, 61, 67, 68⟩], out := 64102 }
+def g62399 : Gate := { name := "CLBLM_L_X14Y45.CLBLM_M_B4.CLBLM_IMUX27", k := 1, init := 2, ins := [64102], arcs := [⟨0, 0, 0, 0⟩], out := 64103 }
+def g62400 : Gate := { name := "INT_L_X12Y46.EE2BEG0.NN6END0", k := 1, init := 2, ins := [51607], arcs := [⟨82, 83, 91, 92⟩], out := 64104 }
+def g62401 : Gate := { name := "INT_L_X14Y46.SL1BEG0.EE2END0", k := 1, init := 2, ins := [64104], arcs := [⟨72, 73, 79, 80⟩], out := 64105 }
+def g62402 : Gate := { name := "INT_L_X14Y45.IMUX_L24.SL1END0", k := 1, init := 2, ins := [64105], arcs := [⟨60, 61, 67, 68⟩], out := 64106 }
+def g62403 : Gate := { name := "CLBLM_L_X14Y45.CLBLM_M_B5.CLBLM_IMUX24", k := 1, init := 2, ins := [64106], arcs := [⟨0, 0, 0, 0⟩], out := 64107 }
+def g62407 : Gate := { name := "SLICE_X20Y45.BLUT.O5", k := 5, init := 4042304170, ins := [64093, 64097, 64101, 64103, 64107], arcs := [⟨320, 321, 354, 355⟩, ⟨313, 314, 346, 347⟩, ⟨237, 238, 263, 264⟩, ⟨206, 207, 229, 230⟩, ⟨126, 127, 139, 140⟩], out := 1567 }
 def g62546 : Gate := { name := "INT_L_X14Y40.LV_L0.NW6END0", k := 1, init := 2, ins := [63520], arcs := [⟨193, 194, 212, 213⟩], out := 64245 }
 def g66496 : Gate := { name := "INT_L_X14Y32.IMUX_L33.VCC_WIRE", k := 1, init := 2, ins := [63150], arcs := [⟨60, 61, 67, 68⟩], out := 68267 }
 def g66497 : Gate := { name := "CLBLM_L_X14Y32.CLBLM_L_C1.CLBLM_IMUX33", k := 1, init := 2, ins := [68267], arcs := [⟨0, 0, 0, 0⟩], out := 68268 }
@@ -1311,34 +1350,7 @@ def g69449 : Gate := { name := "INT_L_X16Y35.GFAN1.GND_WIRE", k := 1, init := 2,
 def g69450 : Gate := { name := "INT_L_X16Y35.IMUX_L4.GFAN1", k := 1, init := 2, ins := [71238], arcs := [⟨68, 69, 75, 76⟩], out := 71239 }
 def g69451 : Gate := { name := "CLBLL_L_X16Y35.CLBLL_LL_A6.CLBLL_IMUX4", k := 1, init := 2, ins := [71239], arcs := [⟨0, 0, 0, 0⟩], out := 71240 }
 def g69452 : Gate := { name := "SLICE_X22Y35.ALUT.O6", k := 6, init := 4923842060803702852, ins := [71219, 71225, 71230, 71234, 71237, 71240], arcs := [⟨310, 311, 343, 344⟩, ⟨307, 308, 339, 340⟩, ⟨222, 223, 245, 246⟩, ⟨192, 193, 212, 213⟩, ⟨113, 114, 124, 125⟩, ⟨65, 66, 71, 72⟩], out := 51332 }
-def g69454 : Gate := { name := "CLBLL_L_X16Y37.CLBLL_LOGIC_OUTS13.CLBLL_LL_B", k := 1, init := 2, ins := [71242], arcs := [⟨0, 0, 0, 0⟩], out := 71243 }
-def g69455 : Gate := { name := "INT_L_X16Y37.SL1BEG1.LOGIC_OUTS_L13", k := 1, init := 2, ins := [71243], arcs := [⟨72, 73, 79, 80⟩], out := 71244 }
-def g69456 : Gate := { name := "INT_L_X16Y36.FAN_ALT6.SL1END1", k := 1, init := 2, ins := [71244], arcs := [⟨0, 0, 0, 0⟩], out := 71245 }
-def g69457 : Gate := { name := "INT_L_X16Y36.FAN_BOUNCE6.FAN_ALT6", k := 1, init := 2, ins := [71245], arcs := [⟨89, 90, 99, 100⟩], out := 71246 }
-def g69458 : Gate := { name := "INT_L_X16Y35.IMUX_L15.FAN_BOUNCE_S3_6", k := 1, init := 2, ins := [71246], arcs := [⟨60, 61, 67, 68⟩], out := 71247 }
-def g69459 : Gate := { name := "CLBLL_L_X16Y35.CLBLL_LL_B1.CLBLL_IMUX15", k := 1, init := 2, ins := [71247], arcs := [⟨0, 0, 0, 0⟩], out := 71248 }
-def g69460 : Gate := { name := "hop CLBLL_L_X16Y37/CLBLL_LL_B", k := 1, init := 2, ins := [71249], arcs := [⟨23, 23, 24, 25⟩], out := 71242 }
-def g69461 : Gate := { name := "CLBLL_L_X16Y35.CLBLL_LOGIC_OUTS21.CLBLL_LL_BMUX", k := 1, init := 2, ins := [71250], arcs := [⟨0, 0, 0, 0⟩], out := 71251 }
-def g69462 : Gate := { name := "INT_L_X16Y35.SR1BEG_S0.LOGIC_OUTS_L21", k := 1, init := 2, ins := [71251], arcs := [⟨74, 75, 81, 82⟩], out := 71252 }
-def g69463 : Gate := { name := "INT_L_X16Y35.IMUX_L18.SR1BEG_S0", k := 1, init := 2, ins := [71252], arcs := [⟨64, 65, 71, 72⟩], out := 71253 }
-def g69464 : Gate := { name := "CLBLL_L_X16Y35.CLBLL_LL_B2.CLBLL_IMUX18", k := 1, init := 2, ins := [71253], arcs := [⟨0, 0, 0, 0⟩], out := 71254 }
-def g69465 : Gate := { name := "hop CLBLL_L_X16Y35/CLBLL_LL_BMUX", k := 1, init := 2, ins := [71255], arcs := [⟨135, 136, 148, 149⟩], out := 71250 }
-def g69466 : Gate := { name := "CLBLL_L_X16Y37.CLBLL_LOGIC_OUTS21.CLBLL_LL_BMUX", k := 1, init := 2, ins := [71256], arcs := [⟨0, 0, 0, 0⟩], out := 71257 }
-def g69467 : Gate := { name := "INT_L_X16Y37.WL1BEG2.LOGIC_OUTS_L21", k := 1, init := 2, ins := [71257], arcs := [⟨73, 74, 81, 82⟩], out := 71258 }
-def g69468 : Gate := { name := "INT_R_X15Y37.SR1BEG3.WL1END2", k := 1, init := 2, ins := [71258], arcs := [⟨77, 78, 85, 86⟩], out := 71259 }
-def g69469 : Gate := { name := "INT_R_X15Y36.SS2BEG3.SR1END3", k := 1, init := 2, ins := [71259], arcs := [⟨77, 78, 84, 85⟩], out := 71260 }
-def g69470 : Gate := { name := "INT_R_X15Y34.ER1BEG_S0.SS2END3", k := 1, init := 2, ins := [71260], arcs := [⟨74, 75, 82, 83⟩], out := 71261 }
-def g69471 : Gate := { name := "INT_L_X16Y35.IMUX_L17.ER1END0", k := 1, init := 2, ins := [71261], arcs := [⟨60, 61, 67, 68⟩], out := 71262 }
-def g69472 : Gate := { name := "CLBLL_L_X16Y35.CLBLL_LL_B3.CLBLL_IMUX17", k := 1, init := 2, ins := [71262], arcs := [⟨0, 0, 0, 0⟩], out := 71263 }
-def g69473 : Gate := { name := "hop CLBLL_L_X16Y37/CLBLL_LL_BMUX", k := 1, init := 2, ins := [71264], arcs := [⟨133, 134, 146, 147⟩], out := 71256 }
-def g69474 : Gate := { name := "CLBLL_L_X16Y35.CLBLL_LOGIC_OUTS13.CLBLL_LL_B", k := 1, init := 2, ins := [71265], arcs := [⟨0, 0, 0, 0⟩], out := 71266 }
-def g69475 : Gate := { name := "INT_L_X16Y35.IMUX_L27.LOGIC_OUTS_L13", k := 1, init := 2, ins := [71266], arcs := [⟨62, 63, 69, 70⟩], out := 71267 }
-def g69476 : Gate := { name := "CLBLL_L_X16Y35.CLBLL_LL_B4.CLBLL_IMUX27", k := 1, init := 2, ins := [71267], arcs := [⟨0, 0, 0, 0⟩], out := 71268 }
-def g69477 : Gate := { name := "hop CLBLL_L_X16Y35/CLBLL_LL_B", k := 1, init := 2, ins := [71269], arcs := [⟨23, 23, 24, 25⟩], out := 71265 }
-def g69478 : Gate := { name := "INT_L_X16Y35.IMUX_L24.LOGIC_OUTS_L12", k := 1, init := 2, ins := [51326], arcs := [⟨75, 76, 82, 83⟩], out := 71270 }
-def g69479 : Gate := { name := "CLBLL_L_X16Y35.CLBLL_LL_B5.CLBLL_IMUX24", k := 1, init := 2, ins := [71270], arcs := [⟨0, 0, 0, 0⟩], out := 71271 }
 def g69482 : Gate := { name := "INT_L_X16Y35/VCC_WIRE", k := 0, init := 1, ins := [], arcs := [], out := 71272 }
-def g69484 : Gate := { name := "SLICE_X22Y35.BLUT.O5", k := 5, init := 4042312908, ins := [71248, 71254, 71263, 71268, 71271], arcs := [⟨316, 317, 350, 351⟩, ⟨311, 312, 344, 345⟩, ⟨229, 230, 254, 255⟩, ⟨197, 198, 219, 220⟩, ⟨116, 117, 128, 129⟩], out := 71255 }
 def g69485 : Gate := { name := "INT_L_X16Y37.SS2BEG0.LOGIC_OUTS_L12", k := 1, init := 2, ins := [51718], arcs := [⟨96, 97, 105, 106⟩], out := 71275 }
 def g69486 : Gate := { name := "INT_L_X16Y35.IMUX_L32.SS2END0", k := 1, init := 2, ins := [71275], arcs := [⟨64, 65, 71, 72⟩], out := 71276 }
 def g69487 : Gate := { name := "CLBLL_L_X16Y35.CLBLL_LL_C1.CLBLL_IMUX32", k := 1, init := 2, ins := [71276], arcs := [⟨0, 0, 0, 0⟩], out := 71277 }
@@ -1464,10 +1476,6 @@ def g69728 : Gate := { name := "INT_L_X16Y38.GFAN1.GND_WIRE", k := 1, init := 2,
 def g69729 : Gate := { name := "INT_L_X16Y38.IMUX_L4.GFAN1", k := 1, init := 2, ins := [71519], arcs := [⟨68, 69, 75, 76⟩], out := 71520 }
 def g69730 : Gate := { name := "CLBLL_L_X16Y38.CLBLL_LL_A6.CLBLL_IMUX4", k := 1, init := 2, ins := [71520], arcs := [⟨0, 0, 0, 0⟩], out := 71521 }
 def g69731 : Gate := { name := "SLICE_X22Y38.ALUT.O6", k := 6, init := 6126308367091959040, ins := [71499, 71503, 71508, 71516, 71518, 71521], arcs := [⟨310, 311, 343, 344⟩, ⟨307, 308, 339, 340⟩, ⟨222, 223, 245, 246⟩, ⟨192, 193, 212, 213⟩, ⟨113, 114, 124, 125⟩, ⟨65, 66, 71, 72⟩], out := 43515 }
-def g69733 : Gate := { name := "CLBLL_L_X16Y38.CLBLL_LOGIC_OUTS21.CLBLL_LL_BMUX", k := 1, init := 2, ins := [71523], arcs := [⟨0, 0, 0, 0⟩], out := 71524 }
-def g69736 : Gate := { name := "hop CLBLL_L_X16Y38/CLBLL_LL_BMUX", k := 1, init := 2, ins := [71527], arcs := [⟨133, 134, 146, 147⟩], out := 71523 }
-def g69737 : Gate := { name := "CLBLL_L_X16Y38.CLBLL_LOGIC_OUTS13.CLBLL_LL_B", k := 1, init := 2, ins := [71528], arcs := [⟨0, 0, 0, 0⟩], out := 71529 }
-def g69743 : Gate := { name := "hop CLBLL_L_X16Y38/CLBLL_LL_B", k := 1, init := 2, ins := [71535], arcs := [⟨24, 24, 26, 27⟩], out := 71528 }
 def g69755 : Gate := { name := "CLBLM_R_X17Y35.CLBLM_LOGIC_OUTS11.CLBLM_L_D", k := 1, init := 2, ins := [71545], arcs := [⟨0, 0, 0, 0⟩], out := 71546 }
 def g69756 : Gate := { name := "INT_R_X17Y35.NN2BEG3.LOGIC_OUTS11", k := 1, init := 2, ins := [71546], arcs := [⟨78, 79, 86, 87⟩], out := 71547 }
 def g69757 : Gate := { name := "INT_R_X17Y37.WR1BEG_S0.NN2END3", k := 1, init := 2, ins := [71547], arcs := [⟨63, 64, 70, 71⟩], out := 71548 }
@@ -1512,26 +1520,7 @@ def g69812 : Gate := { name := "INT_L_X16Y39.IMUX_L4.GFAN1", k := 1, init := 2, 
 def g69813 : Gate := { name := "CLBLL_L_X16Y39.CLBLL_LL_A6.CLBLL_IMUX4", k := 1, init := 2, ins := [71604], arcs := [⟨0, 0, 0, 0⟩], out := 71605 }
 def g69814 : Gate := { name := "INT_L_X16Y39/GND_WIRE", k := 0, init := 0, ins := [], arcs := [], out := 71602 }
 def g69815 : Gate := { name := "SLICE_X22Y39.ALUT.O6", k := 6, init := 3679741063092834560, ins := [71585, 71590, 71594, 71598, 71601, 71605], arcs := [⟨310, 311, 343, 344⟩, ⟨307, 308, 339, 340⟩, ⟨222, 223, 245, 246⟩, ⟨192, 193, 212, 213⟩, ⟨113, 114, 124, 125⟩, ⟨65, 66, 71, 72⟩], out := 43274 }
-def g69817 : Gate := { name := "INT_L_X16Y38.NR1BEG3.LOGIC_OUTS_L21", k := 1, init := 2, ins := [71524], arcs := [⟨73, 74, 81, 82⟩], out := 71607 }
-def g69818 : Gate := { name := "INT_L_X16Y39.IMUX_L15.NR1END3", k := 1, init := 2, ins := [71607], arcs := [⟨60, 61, 67, 68⟩], out := 71608 }
-def g69819 : Gate := { name := "CLBLL_L_X16Y39.CLBLL_LL_B1.CLBLL_IMUX15", k := 1, init := 2, ins := [71608], arcs := [⟨0, 0, 0, 0⟩], out := 71609 }
-def g69820 : Gate := { name := "CLBLL_L_X16Y39.CLBLL_LOGIC_OUTS21.CLBLL_LL_BMUX", k := 1, init := 2, ins := [71610], arcs := [⟨0, 0, 0, 0⟩], out := 71611 }
-def g69821 : Gate := { name := "INT_L_X16Y39.SR1BEG_S0.LOGIC_OUTS_L21", k := 1, init := 2, ins := [71611], arcs := [⟨74, 75, 81, 82⟩], out := 71612 }
-def g69822 : Gate := { name := "INT_L_X16Y39.IMUX_L18.SR1BEG_S0", k := 1, init := 2, ins := [71612], arcs := [⟨64, 65, 71, 72⟩], out := 71613 }
-def g69823 : Gate := { name := "CLBLL_L_X16Y39.CLBLL_LL_B2.CLBLL_IMUX18", k := 1, init := 2, ins := [71613], arcs := [⟨0, 0, 0, 0⟩], out := 71614 }
-def g69824 : Gate := { name := "hop CLBLL_L_X16Y39/CLBLL_LL_BMUX", k := 1, init := 2, ins := [71615], arcs := [⟨137, 138, 150, 151⟩], out := 71610 }
-def g69825 : Gate := { name := "INT_L_X16Y38.NR1BEG1.LOGIC_OUTS_L13", k := 1, init := 2, ins := [71529], arcs := [⟨74, 75, 81, 82⟩], out := 71616 }
-def g69826 : Gate := { name := "INT_L_X16Y39.GFAN0.NR1END1", k := 1, init := 2, ins := [71616], arcs := [⟨96, 97, 106, 107⟩], out := 71617 }
-def g69827 : Gate := { name := "INT_L_X16Y39.IMUX_L17.GFAN0", k := 1, init := 2, ins := [71617], arcs := [⟨60, 61, 67, 68⟩], out := 71618 }
-def g69828 : Gate := { name := "CLBLL_L_X16Y39.CLBLL_LL_B3.CLBLL_IMUX17", k := 1, init := 2, ins := [71618], arcs := [⟨0, 0, 0, 0⟩], out := 71619 }
-def g69829 : Gate := { name := "CLBLL_L_X16Y39.CLBLL_LOGIC_OUTS13.CLBLL_LL_B", k := 1, init := 2, ins := [71620], arcs := [⟨0, 0, 0, 0⟩], out := 71621 }
-def g69830 : Gate := { name := "INT_L_X16Y39.IMUX_L27.LOGIC_OUTS_L13", k := 1, init := 2, ins := [71621], arcs := [⟨62, 63, 69, 70⟩], out := 71622 }
-def g69831 : Gate := { name := "CLBLL_L_X16Y39.CLBLL_LL_B4.CLBLL_IMUX27", k := 1, init := 2, ins := [71622], arcs := [⟨0, 0, 0, 0⟩], out := 71623 }
-def g69832 : Gate := { name := "hop CLBLL_L_X16Y39/CLBLL_LL_B", k := 1, init := 2, ins := [71624], arcs := [⟨23, 23, 24, 25⟩], out := 71620 }
-def g69833 : Gate := { name := "INT_L_X16Y39.IMUX_L24.LOGIC_OUTS_L12", k := 1, init := 2, ins := [43265], arcs := [⟨75, 76, 82, 83⟩], out := 71625 }
-def g69834 : Gate := { name := "CLBLL_L_X16Y39.CLBLL_LL_B5.CLBLL_IMUX24", k := 1, init := 2, ins := [71625], arcs := [⟨0, 0, 0, 0⟩], out := 71626 }
 def g69837 : Gate := { name := "INT_L_X16Y39/VCC_WIRE", k := 0, init := 1, ins := [], arcs := [], out := 71627 }
-def g69839 : Gate := { name := "SLICE_X22Y39.BLUT.O5", k := 5, init := 2863320268, ins := [71609, 71614, 71619, 71623, 71626], arcs := [⟨316, 317, 350, 351⟩, ⟨311, 312, 344, 345⟩, ⟨229, 230, 254, 255⟩, ⟨197, 198, 219, 220⟩, ⟨116, 117, 128, 129⟩], out := 71615 }
 def g69840 : Gate := { name := "INT_L_X16Y39.IMUX_L32.LOGIC_OUTS_L12", k := 1, init := 2, ins := [43265], arcs := [⟨64, 65, 71, 72⟩], out := 71630 }
 def g69841 : Gate := { name := "CLBLL_L_X16Y39.CLBLL_LL_C1.CLBLL_IMUX32", k := 1, init := 2, ins := [71630], arcs := [⟨0, 0, 0, 0⟩], out := 71631 }
 def g69842 : Gate := { name := "INT_L_X16Y39.IMUX_L29.VCC_WIRE", k := 1, init := 2, ins := [71627], arcs := [⟨68, 69, 75, 76⟩], out := 71632 }
@@ -1656,6 +1645,36 @@ def g70107 : Gate := { name := "INT_L_X16Y42.BYP_BOUNCE6.BYP_ALT6", k := 1, init
 def g70108 : Gate := { name := "INT_L_X16Y43.IMUX_L8.BYP_BOUNCE_N3_6", k := 1, init := 2, ins := [71899], arcs := [⟨75, 76, 82, 83⟩], out := 71900 }
 def g70109 : Gate := { name := "CLBLL_L_X16Y43.CLBLL_LL_A5.CLBLL_IMUX8", k := 1, init := 2, ins := [71900], arcs := [⟨0, 0, 0, 0⟩], out := 71901 }
 def g70114 : Gate := { name := "SLICE_X22Y43.ALUT.O5", k := 5, init := 4126515360, ins := [71879, 71882, 71887, 71894, 71901], arcs := [⟨316, 317, 349, 350⟩, ⟨312, 313, 345, 346⟩, ⟨225, 226, 250, 251⟩, ⟨199, 200, 220, 221⟩, ⟨114, 115, 125, 126⟩], out := 71906 }
+def g70141 : Gate := { name := "INT_L_X16Y41.NN2BEG0.NN6END0", k := 1, init := 2, ins := [51327], arcs := [⟨88, 89, 96, 97⟩], out := 71933 }
+def g70142 : Gate := { name := "INT_L_X16Y43.IMUX_L32.NN2END0", k := 1, init := 2, ins := [71933], arcs := [⟨64, 65, 71, 72⟩], out := 71934 }
+def g70143 : Gate := { name := "CLBLL_L_X16Y43.CLBLL_LL_C1.CLBLL_IMUX32", k := 1, init := 2, ins := [71934], arcs := [⟨0, 0, 0, 0⟩], out := 71935 }
+def g70144 : Gate := { name := "CLBLL_L_X16Y43.CLBLL_LOGIC_OUTS22.CLBLL_LL_CMUX", k := 1, init := 2, ins := [71936], arcs := [⟨0, 0, 0, 0⟩], out := 71937 }
+def g70145 : Gate := { name := "INT_L_X16Y43.NL1BEG_N3.LOGIC_OUTS_L22", k := 1, init := 2, ins := [71937], arcs := [⟨72, 73, 79, 80⟩], out := 71938 }
+def g70146 : Gate := { name := "INT_L_X16Y43.IMUX_L29.NL1BEG_N3", k := 1, init := 2, ins := [71938], arcs := [⟨68, 69, 75, 76⟩], out := 71939 }
+def g70147 : Gate := { name := "CLBLL_L_X16Y43.CLBLL_LL_C2.CLBLL_IMUX29", k := 1, init := 2, ins := [71939], arcs := [⟨0, 0, 0, 0⟩], out := 71940 }
+def g70148 : Gate := { name := "hop CLBLL_L_X16Y43/CLBLL_LL_CMUX", k := 1, init := 2, ins := [71941], arcs := [⟨125, 126, 138, 139⟩], out := 71936 }
+def g70149 : Gate := { name := "CLBLL_L_X16Y49.CLBLL_LOGIC_OUTS21.CLBLL_LL_BMUX", k := 1, init := 2, ins := [71942], arcs := [⟨0, 0, 0, 0⟩], out := 71943 }
+def g70150 : Gate := { name := "INT_L_X16Y49.SS6BEG3.LOGIC_OUTS_L21", k := 1, init := 2, ins := [71943], arcs := [⟨111, 112, 122, 123⟩], out := 71944 }
+def g70151 : Gate := { name := "INT_L_X16Y43.SR1BEG_S0.SS6END3", k := 1, init := 2, ins := [71944], arcs := [⟨74, 75, 81, 82⟩], out := 71945 }
+def g70152 : Gate := { name := "INT_L_X16Y43.BYP_ALT4.SR1BEG_S0", k := 1, init := 2, ins := [71945], arcs := [⟨0, 0, 0, 0⟩], out := 71946 }
+def g70153 : Gate := { name := "INT_L_X16Y43.BYP_BOUNCE4.BYP_ALT4", k := 1, init := 2, ins := [71946], arcs := [⟨89, 90, 99, 100⟩], out := 71947 }
+def g70154 : Gate := { name := "INT_L_X16Y43.IMUX_L22.BYP_BOUNCE4", k := 1, init := 2, ins := [71947], arcs := [⟨62, 63, 69, 70⟩], out := 71948 }
+def g70155 : Gate := { name := "CLBLL_L_X16Y43.CLBLL_LL_C3.CLBLL_IMUX22", k := 1, init := 2, ins := [71948], arcs := [⟨0, 0, 0, 0⟩], out := 71949 }
+def g70156 : Gate := { name := "hop CLBLL_L_X16Y49/CLBLL_LL_BMUX", k := 1, init := 2, ins := [71950], arcs := [⟨136, 137, 149, 150⟩], out := 71942 }
+def g70157 : Gate := { name := "CLBLL_L_X16Y43.CLBLL_LOGIC_OUTS14.CLBLL_LL_C", k := 1, init := 2, ins := [71951], arcs := [⟨0, 0, 0, 0⟩], out := 71952 }
+def g70158 : Gate := { name := "INT_L_X16Y43.IMUX_L28.LOGIC_OUTS_L14", k := 1, init := 2, ins := [71952], arcs := [⟨68, 69, 75, 76⟩], out := 71953 }
+def g70159 : Gate := { name := "CLBLL_L_X16Y43.CLBLL_LL_C4.CLBLL_IMUX28", k := 1, init := 2, ins := [71953], arcs := [⟨0, 0, 0, 0⟩], out := 71954 }
+def g70160 : Gate := { name := "hop CLBLL_L_X16Y43/CLBLL_LL_C", k := 1, init := 2, ins := [71955], arcs := [⟨23, 23, 24, 25⟩], out := 71951 }
+def g70161 : Gate := { name := "CLBLL_L_X16Y49.CLBLL_LOGIC_OUTS13.CLBLL_LL_B", k := 1, init := 2, ins := [71956], arcs := [⟨0, 0, 0, 0⟩], out := 71957 }
+def g70162 : Gate := { name := "INT_L_X16Y49.SS2BEG1.LOGIC_OUTS_L13", k := 1, init := 2, ins := [71957], arcs := [⟨78, 79, 86, 87⟩], out := 71958 }
+def g70163 : Gate := { name := "INT_L_X16Y47.SL1BEG1.SS2END1", k := 1, init := 2, ins := [71958], arcs := [⟨73, 74, 80, 81⟩], out := 71959 }
+def g70164 : Gate := { name := "INT_L_X16Y46.SS2BEG1.SL1END1", k := 1, init := 2, ins := [71959], arcs := [⟨77, 78, 85, 86⟩], out := 71960 }
+def g70165 : Gate := { name := "INT_L_X16Y44.FAN_ALT6.SS2END1", k := 1, init := 2, ins := [71960], arcs := [⟨0, 0, 0, 0⟩], out := 71961 }
+def g70166 : Gate := { name := "INT_L_X16Y44.FAN_BOUNCE6.FAN_ALT6", k := 1, init := 2, ins := [71961], arcs := [⟨89, 90, 99, 100⟩], out := 71962 }
+def g70167 : Gate := { name := "INT_L_X16Y43.IMUX_L31.FAN_BOUNCE_S3_6", k := 1, init := 2, ins := [71962], arcs := [⟨77, 78, 85, 86⟩], out := 71963 }
+def g70168 : Gate := { name := "CLBLL_L_X16Y43.CLBLL_LL_C5.CLBLL_IMUX31", k := 1, init := 2, ins := [71963], arcs := [⟨0, 0, 0, 0⟩], out := 71964 }
+def g70169 : Gate := { name := "hop CLBLL_L_X16Y49/CLBLL_LL_B", k := 1, init := 2, ins := [71965], arcs := [⟨23, 23, 24, 25⟩], out := 71956 }
+def g70173 : Gate := { name := "SLICE_X22Y43.CLUT.O5", k := 5, init := 3840206052, ins := [71935, 71940, 71949, 71954, 71964], arcs := [⟨317, 318, 351, 352⟩, ⟨313, 314, 346, 347⟩, ⟨230, 231, 255, 256⟩, ⟨199, 200, 220, 221⟩, ⟨117, 118, 129, 130⟩], out := 71941 }
 def g70194 : Gate := { name := "INT_L_X16Y44.NL1BEG1.LOGIC_OUTS_L20", k := 1, init := 2, ins := [2210], arcs := [⟨81, 82, 89, 90⟩], out := 71986 }
 def g70195 : Gate := { name := "INT_L_X16Y45.FAN_ALT4.NL1END1", k := 1, init := 2, ins := [71986], arcs := [⟨0, 0, 0, 0⟩], out := 71987 }
 def g70196 : Gate := { name := "INT_L_X16Y45.FAN_BOUNCE4.FAN_ALT4", k := 1, init := 2, ins := [71987], arcs := [⟨89, 90, 99, 100⟩], out := 71988 }
@@ -1680,10 +1699,7 @@ def g70214 : Gate := { name := "CLBLL_L_X16Y44.CLBLL_LL_A4.CLBLL_IMUX11", k := 1
 def g70215 : Gate := { name := "INT_L_X16Y44.IMUX_L8.LOGIC_OUTS_L12", k := 1, init := 2, ins := [2220], arcs := [⟨75, 76, 82, 83⟩], out := 72007 }
 def g70216 : Gate := { name := "CLBLL_L_X16Y44.CLBLL_LL_A5.CLBLL_IMUX8", k := 1, init := 2, ins := [72007], arcs := [⟨0, 0, 0, 0⟩], out := 72008 }
 def g70221 : Gate := { name := "SLICE_X22Y44.ALUT.O5", k := 5, init := 3433745578, ins := [71990, 71996, 72002, 72006, 72008], arcs := [⟨316, 317, 349, 350⟩, ⟨312, 313, 345, 346⟩, ⟨225, 226, 250, 251⟩, ⟨199, 200, 220, 221⟩, ⟨114, 115, 125, 126⟩], out := 2218 }
-def g70248 : Gate := { name := "CLBLL_L_X16Y46.CLBLL_LOGIC_OUTS21.CLBLL_LL_BMUX", k := 1, init := 2, ins := [72038], arcs := [⟨0, 0, 0, 0⟩], out := 72039 }
-def g70252 : Gate := { name := "hop CLBLL_L_X16Y46/CLBLL_LL_BMUX", k := 1, init := 2, ins := [72043], arcs := [⟨133, 134, 146, 147⟩], out := 72038 }
-def g70265 : Gate := { name := "CLBLL_L_X16Y46.CLBLL_LOGIC_OUTS13.CLBLL_LL_B", k := 1, init := 2, ins := [72056], arcs := [⟨0, 0, 0, 0⟩], out := 72057 }
-def g70269 : Gate := { name := "hop CLBLL_L_X16Y46/CLBLL_LL_B", k := 1, init := 2, ins := [72061], arcs := [⟨23, 23, 24, 25⟩], out := 72056 }
+def g70320 : Gate := { name := "INT_L_X14Y41.NE6BEG2.NW6END2", k := 1, init := 2, ins := [63588], arcs := [⟨133, 134, 145, 146⟩], out := 72108 }
 def g70344 : Gate := { name := "INT_R_X17Y40.NN6BEG2.EE2END2", k := 1, init := 2, ins := [51553], arcs := [⟨108, 109, 119, 120⟩], out := 72132 }
 def g70345 : Gate := { name := "INT_R_X17Y46.WR1BEG3.NN6END2", k := 1, init := 2, ins := [72132], arcs := [⟨63, 64, 70, 71⟩], out := 72133 }
 def g70346 : Gate := { name := "INT_L_X16Y46.IMUX_L7.WR1END3", k := 1, init := 2, ins := [72133], arcs := [⟨70, 71, 77, 78⟩], out := 72134 }
@@ -1709,27 +1725,7 @@ def g70365 : Gate := { name := "INT_L_X16Y46.GFAN1.GND_WIRE", k := 1, init := 2,
 def g70366 : Gate := { name := "INT_L_X16Y46.IMUX_L4.GFAN1", k := 1, init := 2, ins := [72155], arcs := [⟨68, 69, 75, 76⟩], out := 72156 }
 def g70367 : Gate := { name := "CLBLL_L_X16Y46.CLBLL_LL_A6.CLBLL_IMUX4", k := 1, init := 2, ins := [72156], arcs := [⟨0, 0, 0, 0⟩], out := 72157 }
 def g70368 : Gate := { name := "SLICE_X22Y46.ALUT.O6", k := 6, init := 5859482252455514128, ins := [72135, 72139, 72147, 72152, 72154, 72157], arcs := [⟨310, 311, 343, 344⟩, ⟨307, 308, 339, 340⟩, ⟨222, 223, 245, 246⟩, ⟨192, 193, 212, 213⟩, ⟨113, 114, 124, 125⟩, ⟨65, 66, 71, 72⟩], out := 20755 }
-def g70370 : Gate := { name := "INT_L_X16Y46.IMUX_L15.LOGIC_OUTS_L21", k := 1, init := 2, ins := [72039], arcs := [⟨60, 61, 67, 68⟩], out := 72159 }
-def g70371 : Gate := { name := "CLBLL_L_X16Y46.CLBLL_LL_B1.CLBLL_IMUX15", k := 1, init := 2, ins := [72159], arcs := [⟨0, 0, 0, 0⟩], out := 72160 }
-def g70372 : Gate := { name := "CLBLM_R_X17Y39.CLBLM_LOGIC_OUTS13.CLBLM_M_B", k := 1, init := 2, ins := [72161], arcs := [⟨0, 0, 0, 0⟩], out := 72162 }
-def g70373 : Gate := { name := "INT_R_X17Y39.NW6BEG1.LOGIC_OUTS13", k := 1, init := 2, ins := [72162], arcs := [⟨104, 105, 114, 115⟩], out := 72163 }
-def g70374 : Gate := { name := "INT_R_X15Y43.NN2BEG1.NW6END1", k := 1, init := 2, ins := [72163], arcs := [⟨79, 80, 87, 88⟩], out := 72164 }
-def g70375 : Gate := { name := "INT_R_X15Y45.NE2BEG1.NN2END1", k := 1, init := 2, ins := [72164], arcs := [⟨74, 75, 82, 83⟩], out := 72165 }
-def g70376 : Gate := { name := "INT_L_X16Y46.IMUX_L18.NE2END1", k := 1, init := 2, ins := [72165], arcs := [⟨64, 65, 71, 72⟩], out := 72166 }
-def g70377 : Gate := { name := "CLBLL_L_X16Y46.CLBLL_LL_B2.CLBLL_IMUX18", k := 1, init := 2, ins := [72166], arcs := [⟨0, 0, 0, 0⟩], out := 72167 }
-def g70378 : Gate := { name := "hop CLBLM_R_X17Y39/CLBLM_M_B", k := 1, init := 2, ins := [72168], arcs := [⟨25, 25, 27, 28⟩], out := 72161 }
-def g70379 : Gate := { name := "CLBLM_R_X17Y39.CLBLM_LOGIC_OUTS21.CLBLM_M_BMUX", k := 1, init := 2, ins := [72169], arcs := [⟨0, 0, 0, 0⟩], out := 72170 }
-def g70380 : Gate := { name := "INT_R_X17Y39.NN6BEG3.LOGIC_OUTS21", k := 1, init := 2, ins := [72170], arcs := [⟨108, 109, 119, 120⟩], out := 72171 }
-def g70381 : Gate := { name := "INT_R_X17Y45.WR1BEG_S0.NN6END3", k := 1, init := 2, ins := [72171], arcs := [⟨63, 64, 70, 71⟩], out := 72172 }
-def g70382 : Gate := { name := "INT_L_X16Y46.IMUX_L17.WR1END0", k := 1, init := 2, ins := [72172], arcs := [⟨60, 61, 67, 68⟩], out := 72173 }
-def g70383 : Gate := { name := "CLBLL_L_X16Y46.CLBLL_LL_B3.CLBLL_IMUX17", k := 1, init := 2, ins := [72173], arcs := [⟨0, 0, 0, 0⟩], out := 72174 }
-def g70384 : Gate := { name := "hop CLBLM_R_X17Y39/CLBLM_M_BMUX", k := 1, init := 2, ins := [72175], arcs := [⟨140, 141, 154, 155⟩], out := 72169 }
-def g70385 : Gate := { name := "INT_L_X16Y46.IMUX_L27.LOGIC_OUTS_L13", k := 1, init := 2, ins := [72057], arcs := [⟨62, 63, 69, 70⟩], out := 72176 }
-def g70386 : Gate := { name := "CLBLL_L_X16Y46.CLBLL_LL_B4.CLBLL_IMUX27", k := 1, init := 2, ins := [72176], arcs := [⟨0, 0, 0, 0⟩], out := 72177 }
-def g70387 : Gate := { name := "INT_L_X16Y46.IMUX_L24.LOGIC_OUTS_L12", k := 1, init := 2, ins := [20742], arcs := [⟨75, 76, 82, 83⟩], out := 72178 }
-def g70388 : Gate := { name := "CLBLL_L_X16Y46.CLBLL_LL_B5.CLBLL_IMUX24", k := 1, init := 2, ins := [72178], arcs := [⟨0, 0, 0, 0⟩], out := 72179 }
 def g70391 : Gate := { name := "INT_L_X16Y46/VCC_WIRE", k := 0, init := 1, ins := [], arcs := [], out := 72180 }
-def g70393 : Gate := { name := "SLICE_X22Y46.BLUT.O5", k := 5, init := 4042304170, ins := [72160, 72167, 72174, 72177, 72179], arcs := [⟨316, 317, 350, 351⟩, ⟨311, 312, 344, 345⟩, ⟨229, 230, 254, 255⟩, ⟨197, 198, 219, 220⟩, ⟨116, 117, 128, 129⟩], out := 72043 }
 def g70394 : Gate := { name := "INT_L_X16Y46.IMUX_L32.VCC_WIRE", k := 1, init := 2, ins := [72180], arcs := [⟨64, 65, 71, 72⟩], out := 72183 }
 def g70395 : Gate := { name := "CLBLL_L_X16Y46.CLBLL_LL_C1.CLBLL_IMUX32", k := 1, init := 2, ins := [72183], arcs := [⟨0, 0, 0, 0⟩], out := 72184 }
 def g70396 : Gate := { name := "CLBLL_L_X16Y46.CLBLL_LOGIC_OUTS10.CLBLL_L_C", k := 1, init := 2, ins := [72185], arcs := [⟨0, 0, 0, 0⟩], out := 72186 }
@@ -1745,10 +1741,42 @@ def g70405 : Gate := { name := "CLBLL_L_X16Y46.CLBLL_LL_C5.CLBLL_IMUX31", k := 1
 def g70406 : Gate := { name := "INT_L_X16Y46.IMUX_L35.VCC_WIRE", k := 1, init := 2, ins := [72180], arcs := [⟨70, 71, 77, 78⟩], out := 72196 }
 def g70407 : Gate := { name := "CLBLL_L_X16Y46.CLBLL_LL_C6.CLBLL_IMUX35", k := 1, init := 2, ins := [72196], arcs := [⟨0, 0, 0, 0⟩], out := 72197 }
 def g70408 : Gate := { name := "SLICE_X22Y46.CLUT.O6", k := 6, init := 14757395258967641292, ins := [72184, 72188, 72191, 72193, 72195, 72197], arcs := [⟨311, 312, 344, 345⟩, ⟨308, 309, 340, 341⟩, ⟨226, 227, 249, 250⟩, ⟨192, 193, 212, 213⟩, ⟨113, 114, 125, 126⟩, ⟨62, 63, 68, 69⟩], out := 72148 }
+def g70428 : Gate := { name := "CLBLL_L_X16Y47.CLBLL_LOGIC_OUTS20.CLBLL_LL_AMUX", k := 1, init := 2, ins := [72217], arcs := [⟨0, 0, 0, 0⟩], out := 72218 }
+def g70429 : Gate := { name := "INT_L_X16Y47.NL1BEG1.LOGIC_OUTS_L20", k := 1, init := 2, ins := [72218], arcs := [⟨72, 73, 79, 80⟩], out := 72219 }
+def g70430 : Gate := { name := "INT_L_X16Y48.FAN_ALT4.NL1END1", k := 1, init := 2, ins := [72219], arcs := [⟨0, 0, 0, 0⟩], out := 72220 }
+def g70431 : Gate := { name := "INT_L_X16Y48.FAN_BOUNCE4.FAN_ALT4", k := 1, init := 2, ins := [72220], arcs := [⟨89, 90, 99, 100⟩], out := 72221 }
+def g70432 : Gate := { name := "INT_L_X16Y47.IMUX_L7.FAN_BOUNCE_S3_4", k := 1, init := 2, ins := [72221], arcs := [⟨70, 71, 77, 78⟩], out := 72222 }
+def g70433 : Gate := { name := "CLBLL_L_X16Y47.CLBLL_LL_A1.CLBLL_IMUX7", k := 1, init := 2, ins := [72222], arcs := [⟨0, 0, 0, 0⟩], out := 72223 }
+def g70434 : Gate := { name := "hop CLBLL_L_X16Y47/CLBLL_LL_AMUX", k := 1, init := 2, ins := [72224], arcs := [⟨125, 126, 137, 138⟩], out := 72217 }
+def g70435 : Gate := { name := "INT_L_X16Y45.NR1BEG2.NE6END2", k := 1, init := 2, ins := [72108], arcs := [⟨74, 75, 82, 83⟩], out := 72225 }
+def g70436 : Gate := { name := "INT_L_X16Y46.NL1BEG1.NR1END2", k := 1, init := 2, ins := [72225], arcs := [⟨81, 82, 89, 90⟩], out := 72226 }
+def g70437 : Gate := { name := "INT_L_X16Y47.IMUX_L2.NL1END1", k := 1, init := 2, ins := [72226], arcs := [⟨60, 61, 67, 68⟩], out := 72227 }
+def g70438 : Gate := { name := "CLBLL_L_X16Y47.CLBLL_LL_A2.CLBLL_IMUX2", k := 1, init := 2, ins := [72227], arcs := [⟨0, 0, 0, 0⟩], out := 72228 }
+def g70439 : Gate := { name := "CLBLM_R_X17Y47.CLBLM_LOGIC_OUTS13.CLBLM_M_B", k := 1, init := 2, ins := [72229], arcs := [⟨0, 0, 0, 0⟩], out := 72230 }
+def g70440 : Gate := { name := "INT_R_X17Y47.WL1BEG0.LOGIC_OUTS13", k := 1, init := 2, ins := [72230], arcs := [⟨62, 63, 69, 70⟩], out := 72231 }
+def g70441 : Gate := { name := "INT_L_X16Y47.IMUX_L1.WL1END0", k := 1, init := 2, ins := [72231], arcs := [⟨73, 74, 80, 81⟩], out := 72232 }
+def g70442 : Gate := { name := "CLBLL_L_X16Y47.CLBLL_LL_A3.CLBLL_IMUX1", k := 1, init := 2, ins := [72232], arcs := [⟨0, 0, 0, 0⟩], out := 72233 }
+def g70443 : Gate := { name := "hop CLBLM_R_X17Y47/CLBLM_M_B", k := 1, init := 2, ins := [72234], arcs := [⟨23, 23, 24, 25⟩], out := 72229 }
+def g70444 : Gate := { name := "CLBLL_L_X16Y47.CLBLL_LOGIC_OUTS12.CLBLL_LL_A", k := 1, init := 2, ins := [72235], arcs := [⟨0, 0, 0, 0⟩], out := 72236 }
+def g70445 : Gate := { name := "INT_L_X16Y47.NE2BEG0.LOGIC_OUTS_L12", k := 1, init := 2, ins := [72236], arcs := [⟨65, 66, 72, 73⟩], out := 72237 }
+def g70446 : Gate := { name := "INT_R_X17Y48.WR1BEG1.NE2END0", k := 1, init := 2, ins := [72237], arcs := [⟨64, 65, 71, 72⟩], out := 72238 }
+def g70447 : Gate := { name := "INT_L_X16Y48.SR1BEG1.WR1END1", k := 1, init := 2, ins := [72238], arcs := [⟨74, 75, 81, 82⟩], out := 72239 }
+def g70448 : Gate := { name := "INT_L_X16Y47.IMUX_L11.SR1END1", k := 1, init := 2, ins := [72239], arcs := [⟨71, 72, 78, 79⟩], out := 72240 }
+def g70449 : Gate := { name := "CLBLL_L_X16Y47.CLBLL_LL_A4.CLBLL_IMUX11", k := 1, init := 2, ins := [72240], arcs := [⟨0, 0, 0, 0⟩], out := 72241 }
+def g70450 : Gate := { name := "hop CLBLL_L_X16Y47/CLBLL_LL_A", k := 1, init := 2, ins := [72242], arcs := [⟨23, 23, 24, 25⟩], out := 72235 }
+def g70451 : Gate := { name := "CLBLM_R_X17Y47.CLBLM_LOGIC_OUTS21.CLBLM_M_BMUX", k := 1, init := 2, ins := [72243], arcs := [⟨0, 0, 0, 0⟩], out := 72244 }
+def g70452 : Gate := { name := "INT_R_X17Y47.SW2BEG3.LOGIC_OUTS21", k := 1, init := 2, ins := [72244], arcs := [⟨66, 67, 73, 74⟩], out := 72245 }
+def g70453 : Gate := { name := "INT_L_X16Y47.IMUX_L8.SW2END_N0_3", k := 1, init := 2, ins := [72245], arcs := [⟨75, 76, 82, 83⟩], out := 72246 }
+def g70454 : Gate := { name := "CLBLL_L_X16Y47.CLBLL_LL_A5.CLBLL_IMUX8", k := 1, init := 2, ins := [72246], arcs := [⟨0, 0, 0, 0⟩], out := 72247 }
+def g70455 : Gate := { name := "hop CLBLM_R_X17Y47/CLBLM_M_BMUX", k := 1, init := 2, ins := [72248], arcs := [⟨137, 138, 151, 152⟩], out := 72243 }
+def g70460 : Gate := { name := "SLICE_X22Y47.ALUT.O5", k := 5, init := 4008583714, ins := [72223, 72228, 72233, 72241, 72247], arcs := [⟨316, 317, 349, 350⟩, ⟨312, 313, 345, 346⟩, ⟨225, 226, 250, 251⟩, ⟨199, 200, 220, 221⟩, ⟨114, 115, 125, 126⟩], out := 72224 }
 def g71075 : Gate := { name := "CLBLM_R_X17Y42.CLBLM_LOGIC_OUTS12.CLBLM_M_A", k := 1, init := 2, ins := [72862], arcs := [⟨0, 0, 0, 0⟩], out := 72863 }
 def g71076 : Gate := { name := "INT_R_X17Y42.NN2BEG0.LOGIC_OUTS12", k := 1, init := 2, ins := [72863], arcs := [⟨90, 91, 98, 99⟩], out := 72864 }
 def g71077 : Gate := { name := "INT_R_X17Y44.NN2BEG0.NN2END0", k := 1, init := 2, ins := [72864], arcs := [⟨109, 110, 119, 120⟩], out := 72865 }
+def g71078 : Gate := { name := "INT_R_X17Y46.NN6BEG0.NN2END0", k := 1, init := 2, ins := [72865], arcs := [⟨137, 138, 150, 151⟩], out := 72866 }
 def g71083 : Gate := { name := "hop CLBLM_R_X17Y42/CLBLM_M_A", k := 1, init := 2, ins := [72871], arcs := [⟨47, 47, 50, 51⟩], out := 72862 }
+def g71093 : Gate := { name := "CLBLL_L_X16Y55.CLBLL_LOGIC_OUTS20.CLBLL_LL_AMUX", k := 1, init := 2, ins := [72880], arcs := [⟨0, 0, 0, 0⟩], out := 72881 }
+def g71098 : Gate := { name := "hop CLBLL_L_X16Y55/CLBLL_LL_AMUX", k := 1, init := 2, ins := [72886], arcs := [⟨123, 124, 135, 136⟩], out := 72880 }
 def g71104 : Gate := { name := "CLBLM_R_X17Y43.CLBLM_LOGIC_OUTS22.CLBLM_M_CMUX", k := 1, init := 2, ins := [72893], arcs := [⟨0, 0, 0, 0⟩], out := 72894 }
 def g71105 : Gate := { name := "INT_R_X17Y43.NN6BEG0.LOGIC_OUTS22", k := 1, init := 2, ins := [72894], arcs := [⟨143, 144, 156, 157⟩], out := 72895 }
 def g71110 : Gate := { name := "hop CLBLM_R_X17Y43/CLBLM_M_CMUX", k := 1, init := 2, ins := [72900], arcs := [⟨177, 178, 194, 195⟩], out := 72893 }
@@ -1757,15 +1785,44 @@ def g71156 : Gate := { name := "INT_R_X17Y41.NN6BEG1.LOGIC_OUTS13", k := 1, init
 def g71157 : Gate := { name := "INT_R_X17Y47.NN6BEG1.NN6END1", k := 1, init := 2, ins := [72946], arcs := [⟨137, 138, 150, 151⟩], out := 72947 }
 def g71158 : Gate := { name := "INT_R_X17Y53.NN6BEG1.NN6END1", k := 1, init := 2, ins := [72947], arcs := [⟨133, 134, 145, 146⟩], out := 72948 }
 def g71164 : Gate := { name := "hop CLBLM_R_X17Y41/CLBLM_M_B", k := 1, init := 2, ins := [72954], arcs := [⟨37, 37, 40, 41⟩], out := 72944 }
+def g71198 : Gate := { name := "INT_R_X17Y52.NN6BEG0.NN6END0", k := 1, init := 2, ins := [72866], arcs := [⟨122, 123, 133, 134⟩], out := 72990 }
+def g71199 : Gate := { name := "INT_R_X17Y58.NW2BEG0.NN6END0", k := 1, init := 2, ins := [72990], arcs := [⟨104, 105, 114, 115⟩], out := 72991 }
 def g71278 : Gate := { name := "CLBLL_R_X19Y43.CLBLL_LOGIC_OUTS12.CLBLL_LL_A", k := 1, init := 2, ins := [73073], arcs := [⟨0, 0, 0, 0⟩], out := 73074 }
 def g71279 : Gate := { name := "INT_R_X19Y43.NN2BEG0.LOGIC_OUTS12", k := 1, init := 2, ins := [73074], arcs := [⟨79, 80, 87, 88⟩], out := 73075 }
 def g71280 : Gate := { name := "INT_R_X19Y45.NN2BEG0.NN2END0", k := 1, init := 2, ins := [73075], arcs := [⟨90, 91, 98, 99⟩], out := 73076 }
+def g71281 : Gate := { name := "INT_R_X19Y47.NW6BEG0.NN2END0", k := 1, init := 2, ins := [73076], arcs := [⟨238, 239, 259, 260⟩], out := 73077 }
 def g71286 : Gate := { name := "hop CLBLL_R_X19Y43/CLBLL_LL_A", k := 1, init := 2, ins := [73082], arcs := [⟨43, 43, 46, 47⟩], out := 73073 }
 def g71302 : Gate := { name := "INT_R_X17Y49.LV0.NN6END0", k := 1, init := 2, ins := [72895], arcs := [⟨178, 179, 196, 197⟩], out := 73098 }
 def g71303 : Gate := { name := "INT_R_X17Y58.NE6BEG1.LV9", k := 1, init := 2, ins := [73098], arcs := [⟨218, 219, 238, 239⟩], out := 73099 }
 def g71304 : Gate := { name := "INT_R_X19Y62.SL1BEG1.NE6END1", k := 1, init := 2, ins := [73099], arcs := [⟨73, 74, 80, 81⟩], out := 73100 }
 def g71305 : Gate := { name := "INT_R_X19Y61.WW2BEG1.SL1END1", k := 1, init := 2, ins := [73100], arcs := [⟨178, 179, 194, 195⟩], out := 73101 }
 def g71306 : Gate := { name := "INT_R_X17Y61.SS2BEG1.WW2END1", k := 1, init := 2, ins := [73101], arcs := [⟨107, 108, 117, 118⟩], out := 73102 }
+def g71316 : Gate := { name := "CLBLL_L_X16Y57.CLBLL_LOGIC_OUTS13.CLBLL_LL_B", k := 1, init := 2, ins := [73113], arcs := [⟨0, 0, 0, 0⟩], out := 73114 }
+def g71319 : Gate := { name := "hop CLBLL_L_X16Y57/CLBLL_LL_B", k := 1, init := 2, ins := [73117], arcs := [⟨35, 35, 37, 38⟩], out := 73113 }
+def g71383 : Gate := { name := "CLBLL_L_X16Y58.CLBLL_LOGIC_OUTS15.CLBLL_LL_D", k := 1, init := 2, ins := [73181], arcs := [⟨0, 0, 0, 0⟩], out := 73182 }
+def g71386 : Gate := { name := "hop CLBLL_L_X16Y58/CLBLL_LL_D", k := 1, init := 2, ins := [73185], arcs := [⟨22, 22, 23, 24⟩], out := 73181 }
+def g71395 : Gate := { name := "CLBLL_L_X16Y58.CLBLL_LOGIC_OUTS23.CLBLL_LL_DMUX", k := 1, init := 2, ins := [73195], arcs := [⟨0, 0, 0, 0⟩], out := 73196 }
+def g71398 : Gate := { name := "hop CLBLL_L_X16Y58/CLBLL_LL_DMUX", k := 1, init := 2, ins := [73199], arcs := [⟨131, 132, 144, 145⟩], out := 73195 }
+def g71430 : Gate := { name := "INT_R_X11Y58.EE4BEG1.LOGIC_OUTS23", k := 1, init := 2, ins := [34752], arcs := [⟨93, 94, 103, 104⟩], out := 73230 }
+def g71431 : Gate := { name := "INT_R_X15Y58.EL1BEG0.EE4END1", k := 1, init := 2, ins := [73230], arcs := [⟨71, 72, 79, 80⟩], out := 73231 }
+def g71432 : Gate := { name := "INT_L_X16Y58.IMUX_L40.EL1END0", k := 1, init := 2, ins := [73231], arcs := [⟨60, 61, 67, 68⟩], out := 73232 }
+def g71433 : Gate := { name := "CLBLL_L_X16Y58.CLBLL_LL_D1.CLBLL_IMUX40", k := 1, init := 2, ins := [73232], arcs := [⟨0, 0, 0, 0⟩], out := 73233 }
+def g71434 : Gate := { name := "INT_L_X16Y58.FAN_ALT3.LOGIC_OUTS_L15", k := 1, init := 2, ins := [73182], arcs := [⟨0, 0, 0, 0⟩], out := 73234 }
+def g71435 : Gate := { name := "INT_L_X16Y58.FAN_BOUNCE3.FAN_ALT3", k := 1, init := 2, ins := [73234], arcs := [⟨89, 90, 99, 100⟩], out := 73235 }
+def g71436 : Gate := { name := "INT_L_X16Y58.IMUX_L45.FAN_BOUNCE3", k := 1, init := 2, ins := [73235], arcs := [⟨60, 61, 67, 68⟩], out := 73236 }
+def g71437 : Gate := { name := "CLBLL_L_X16Y58.CLBLL_LL_D2.CLBLL_IMUX45", k := 1, init := 2, ins := [73236], arcs := [⟨0, 0, 0, 0⟩], out := 73237 }
+def g71438 : Gate := { name := "INT_L_X16Y58.NL1BEG0.LOGIC_OUTS_L23", k := 1, init := 2, ins := [73196], arcs := [⟨72, 73, 79, 80⟩], out := 73238 }
+def g71439 : Gate := { name := "INT_L_X16Y59.FAN_ALT0.NL1END0", k := 1, init := 2, ins := [73238], arcs := [⟨0, 0, 0, 0⟩], out := 73239 }
+def g71440 : Gate := { name := "INT_L_X16Y59.FAN_BOUNCE0.FAN_ALT0", k := 1, init := 2, ins := [73239], arcs := [⟨89, 90, 99, 100⟩], out := 73240 }
+def g71441 : Gate := { name := "INT_L_X16Y58.IMUX_L38.FAN_BOUNCE_S3_0", k := 1, init := 2, ins := [73240], arcs := [⟨60, 61, 67, 68⟩], out := 73241 }
+def g71442 : Gate := { name := "CLBLL_L_X16Y58.CLBLL_LL_D3.CLBLL_IMUX38", k := 1, init := 2, ins := [73241], arcs := [⟨0, 0, 0, 0⟩], out := 73242 }
+def g71443 : Gate := { name := "INT_R_X11Y58.EE4BEG3.LOGIC_OUTS15", k := 1, init := 2, ins := [34774], arcs := [⟨95, 96, 105, 106⟩], out := 73243 }
+def g71444 : Gate := { name := "INT_R_X15Y58.EL1BEG2.EE4END3", k := 1, init := 2, ins := [73243], arcs := [⟨71, 72, 78, 79⟩], out := 73244 }
+def g71445 : Gate := { name := "INT_L_X16Y58.IMUX_L44.EL1END2", k := 1, init := 2, ins := [73244], arcs := [⟨60, 61, 67, 68⟩], out := 73245 }
+def g71446 : Gate := { name := "CLBLL_L_X16Y58.CLBLL_LL_D4.CLBLL_IMUX44", k := 1, init := 2, ins := [73245], arcs := [⟨0, 0, 0, 0⟩], out := 73246 }
+def g71447 : Gate := { name := "INT_L_X16Y58.IMUX_L47.NW2END_S0_0", k := 1, init := 2, ins := [72991], arcs := [⟨73, 74, 80, 81⟩], out := 73247 }
+def g71448 : Gate := { name := "CLBLL_L_X16Y58.CLBLL_LL_D5.CLBLL_IMUX47", k := 1, init := 2, ins := [73247], arcs := [⟨0, 0, 0, 0⟩], out := 73248 }
+def g71452 : Gate := { name := "SLICE_X22Y58.DLUT.O5", k := 5, init := 2863329520, ins := [73233, 73237, 73242, 73246, 73248], arcs := [⟨318, 319, 352, 353⟩, ⟨312, 313, 345, 346⟩, ⟨227, 228, 252, 253⟩, ⟨198, 199, 220, 221⟩, ⟨114, 115, 126, 127⟩], out := 73199 }
 def g71560 : Gate := { name := "CLBLL_R_X19Y44.CLBLL_LOGIC_OUTS12.CLBLL_LL_A", k := 1, init := 2, ins := [73357], arcs := [⟨0, 0, 0, 0⟩], out := 73358 }
 def g71569 : Gate := { name := "hop CLBLL_R_X19Y44/CLBLL_LL_A", k := 1, init := 2, ins := [73367], arcs := [⟨70, 70, 75, 76⟩], out := 73357 }
 def g71689 : Gate := { name := "CLBLL_L_X16Y61.CLBLL_LOGIC_OUTS21.CLBLL_LL_BMUX", k := 1, init := 2, ins := [73487], arcs := [⟨0, 0, 0, 0⟩], out := 73488 }
@@ -2557,33 +2614,10 @@ def g78536 : Gate := { name := "INT_R_X17Y42.GFAN1.GND_WIRE", k := 1, init := 2,
 def g78537 : Gate := { name := "INT_R_X17Y42.IMUX4.GFAN1", k := 1, init := 2, ins := [80320], arcs := [⟨60, 61, 67, 68⟩], out := 80321 }
 def g78538 : Gate := { name := "CLBLM_R_X17Y42.CLBLM_M_A6.CLBLM_IMUX4", k := 1, init := 2, ins := [80321], arcs := [⟨0, 0, 0, 0⟩], out := 80322 }
 def g78539 : Gate := { name := "SLICE_X24Y42.ALUT.O6", k := 6, init := 2531869623715037698, ins := [80304, 80308, 80312, 80317, 80319, 80322], arcs := [⟨320, 321, 353, 354⟩, ⟨311, 312, 343, 344⟩, ⟨233, 234, 258, 259⟩, ⟨200, 201, 221, 222⟩, ⟨120, 121, 132, 133⟩, ⟨71, 72, 78, 79⟩], out := 72871 }
-def g78541 : Gate := { name := "CLBLM_R_X17Y46.CLBLM_LOGIC_OUTS21.CLBLM_M_BMUX", k := 1, init := 2, ins := [80324], arcs := [⟨0, 0, 0, 0⟩], out := 80325 }
-def g78542 : Gate := { name := "INT_R_X17Y46.SS2BEG3.LOGIC_OUTS21", k := 1, init := 2, ins := [80325], arcs := [⟨78, 79, 85, 86⟩], out := 80326 }
-def g78543 : Gate := { name := "INT_R_X17Y44.SS2BEG3.SS2END3", k := 1, init := 2, ins := [80326], arcs := [⟨77, 78, 84, 85⟩], out := 80327 }
-def g78544 : Gate := { name := "INT_R_X17Y42.IMUX15.SS2END3", k := 1, init := 2, ins := [80327], arcs := [⟨60, 61, 67, 68⟩], out := 80328 }
-def g78545 : Gate := { name := "CLBLM_R_X17Y42.CLBLM_M_B1.CLBLM_IMUX15", k := 1, init := 2, ins := [80328], arcs := [⟨0, 0, 0, 0⟩], out := 80329 }
-def g78546 : Gate := { name := "hop CLBLM_R_X17Y46/CLBLM_M_BMUX", k := 1, init := 2, ins := [80330], arcs := [⟨139, 140, 153, 154⟩], out := 80324 }
 def g78547 : Gate := { name := "CLBLM_R_X17Y42.CLBLM_LOGIC_OUTS13.CLBLM_M_B", k := 1, init := 2, ins := [80331], arcs := [⟨0, 0, 0, 0⟩], out := 80332 }
-def g78548 : Gate := { name := "INT_R_X17Y42.SR1BEG2.LOGIC_OUTS13", k := 1, init := 2, ins := [80332], arcs := [⟨76, 77, 84, 85⟩], out := 80333 }
-def g78549 : Gate := { name := "INT_R_X17Y41.BYP_ALT6.SR1END2", k := 1, init := 2, ins := [80333], arcs := [⟨0, 0, 0, 0⟩], out := 80334 }
-def g78550 : Gate := { name := "INT_R_X17Y41.BYP_BOUNCE6.BYP_ALT6", k := 1, init := 2, ins := [80334], arcs := [⟨89, 90, 99, 100⟩], out := 80335 }
-def g78551 : Gate := { name := "INT_R_X17Y42.IMUX18.BYP_BOUNCE_N3_6", k := 1, init := 2, ins := [80335], arcs := [⟨60, 61, 67, 68⟩], out := 80336 }
-def g78552 : Gate := { name := "CLBLM_R_X17Y42.CLBLM_M_B2.CLBLM_IMUX18", k := 1, init := 2, ins := [80336], arcs := [⟨0, 0, 0, 0⟩], out := 80337 }
 def g78553 : Gate := { name := "hop CLBLM_R_X17Y42/CLBLM_M_B", k := 1, init := 2, ins := [80338], arcs := [⟨24, 24, 26, 27⟩], out := 80331 }
 def g78554 : Gate := { name := "CLBLM_R_X17Y42.CLBLM_LOGIC_OUTS21.CLBLM_M_BMUX", k := 1, init := 2, ins := [80339], arcs := [⟨0, 0, 0, 0⟩], out := 80340 }
-def g78555 : Gate := { name := "INT_R_X17Y42.SR1BEG_S0.LOGIC_OUTS21", k := 1, init := 2, ins := [80340], arcs := [⟨74, 75, 81, 82⟩], out := 80341 }
-def g78556 : Gate := { name := "INT_R_X17Y42.IMUX17.SR1BEG_S0", k := 1, init := 2, ins := [80341], arcs := [⟨60, 61, 67, 68⟩], out := 80342 }
-def g78557 : Gate := { name := "CLBLM_R_X17Y42.CLBLM_M_B3.CLBLM_IMUX17", k := 1, init := 2, ins := [80342], arcs := [⟨0, 0, 0, 0⟩], out := 80343 }
 def g78558 : Gate := { name := "hop CLBLM_R_X17Y42/CLBLM_M_BMUX", k := 1, init := 2, ins := [80344], arcs := [⟨137, 138, 151, 152⟩], out := 80339 }
-def g78559 : Gate := { name := "CLBLM_R_X17Y46.CLBLM_LOGIC_OUTS13.CLBLM_M_B", k := 1, init := 2, ins := [80345], arcs := [⟨0, 0, 0, 0⟩], out := 80346 }
-def g78560 : Gate := { name := "INT_R_X17Y46.SS2BEG1.LOGIC_OUTS13", k := 1, init := 2, ins := [80346], arcs := [⟨79, 80, 87, 88⟩], out := 80347 }
-def g78561 : Gate := { name := "INT_R_X17Y44.SS2BEG1.SS2END1", k := 1, init := 2, ins := [80347], arcs := [⟨78, 79, 86, 87⟩], out := 80348 }
-def g78562 : Gate := { name := "INT_R_X17Y42.IMUX27.SS2END1", k := 1, init := 2, ins := [80348], arcs := [⟨60, 61, 67, 68⟩], out := 80349 }
-def g78563 : Gate := { name := "CLBLM_R_X17Y42.CLBLM_M_B4.CLBLM_IMUX27", k := 1, init := 2, ins := [80349], arcs := [⟨0, 0, 0, 0⟩], out := 80350 }
-def g78564 : Gate := { name := "hop CLBLM_R_X17Y46/CLBLM_M_B", k := 1, init := 2, ins := [80351], arcs := [⟨23, 23, 24, 25⟩], out := 80345 }
-def g78565 : Gate := { name := "INT_R_X17Y42.IMUX24.LOGIC_OUTS12", k := 1, init := 2, ins := [72863], arcs := [⟨60, 61, 67, 68⟩], out := 80352 }
-def g78566 : Gate := { name := "CLBLM_R_X17Y42.CLBLM_M_B5.CLBLM_IMUX24", k := 1, init := 2, ins := [80352], arcs := [⟨0, 0, 0, 0⟩], out := 80353 }
-def g78571 : Gate := { name := "SLICE_X24Y42.BLUT.O5", k := 5, init := 2863329520, ins := [80329, 80337, 80343, 80350, 80353], arcs := [⟨320, 321, 354, 355⟩, ⟨313, 314, 346, 347⟩, ⟨237, 238, 263, 264⟩, ⟨206, 207, 229, 230⟩, ⟨126, 127, 139, 140⟩], out := 80344 }
 def g78572 : Gate := { name := "CLBLL_R_X19Y43.CLBLL_LOGIC_OUTS13.CLBLL_LL_B", k := 1, init := 2, ins := [80357], arcs := [⟨0, 0, 0, 0⟩], out := 80358 }
 def g78573 : Gate := { name := "INT_R_X19Y43.SW2BEG1.LOGIC_OUTS13", k := 1, init := 2, ins := [80358], arcs := [⟨64, 65, 72, 73⟩], out := 80359 }
 def g78574 : Gate := { name := "INT_L_X18Y42.WL1BEG0.SW2END1", k := 1, init := 2, ins := [80359], arcs := [⟨161, 162, 176, 177⟩], out := 80360 }
@@ -2631,34 +2665,7 @@ def g78636 : Gate := { name := "INT_R_X17Y43.GFAN1.GND_WIRE", k := 1, init := 2,
 def g78637 : Gate := { name := "INT_R_X17Y43.IMUX4.GFAN1", k := 1, init := 2, ins := [80426], arcs := [⟨60, 61, 67, 68⟩], out := 80427 }
 def g78638 : Gate := { name := "CLBLM_R_X17Y43.CLBLM_M_A6.CLBLM_IMUX4", k := 1, init := 2, ins := [80427], arcs := [⟨0, 0, 0, 0⟩], out := 80428 }
 def g78639 : Gate := { name := "SLICE_X24Y43.ALUT.O6", k := 6, init := 795731966959485442, ins := [80408, 80414, 80416, 80420, 80424, 80428], arcs := [⟨320, 321, 353, 354⟩, ⟨311, 312, 343, 344⟩, ⟨233, 234, 258, 259⟩, ⟨200, 201, 221, 222⟩, ⟨120, 121, 132, 133⟩, ⟨71, 72, 78, 79⟩], out := 80425 }
-def g78641 : Gate := { name := "CLBLM_R_X17Y43.CLBLM_LOGIC_OUTS15.CLBLM_M_D", k := 1, init := 2, ins := [80430], arcs := [⟨0, 0, 0, 0⟩], out := 80431 }
-def g78642 : Gate := { name := "INT_R_X17Y43.IMUX15.LOGIC_OUTS15", k := 1, init := 2, ins := [80431], arcs := [⟨60, 61, 67, 68⟩], out := 80432 }
-def g78643 : Gate := { name := "CLBLM_R_X17Y43.CLBLM_M_B1.CLBLM_IMUX15", k := 1, init := 2, ins := [80432], arcs := [⟨0, 0, 0, 0⟩], out := 80433 }
-def g78644 : Gate := { name := "hop CLBLM_R_X17Y43/CLBLM_M_D", k := 1, init := 2, ins := [80434], arcs := [⟨34, 34, 36, 37⟩], out := 80430 }
-def g78645 : Gate := { name := "CLBLL_R_X19Y50.CLBLL_LOGIC_OUTS21.CLBLL_LL_BMUX", k := 1, init := 2, ins := [80435], arcs := [⟨0, 0, 0, 0⟩], out := 80436 }
-def g78646 : Gate := { name := "INT_R_X19Y50.SS2BEG3.LOGIC_OUTS21", k := 1, init := 2, ins := [80436], arcs := [⟨91, 92, 100, 101⟩], out := 80437 }
-def g78647 : Gate := { name := "INT_R_X19Y48.SW6BEG3.SS2END3", k := 1, init := 2, ins := [80437], arcs := [⟨205, 206, 224, 225⟩], out := 80438 }
-def g78648 : Gate := { name := "INT_R_X17Y44.SL1BEG3.SW6END3", k := 1, init := 2, ins := [80438], arcs := [⟨72, 73, 79, 80⟩], out := 80439 }
-def g78649 : Gate := { name := "INT_R_X17Y43.FAN_ALT1.SL1END3", k := 1, init := 2, ins := [80439], arcs := [⟨0, 0, 0, 0⟩], out := 80440 }
-def g78650 : Gate := { name := "INT_R_X17Y43.FAN_BOUNCE1.FAN_ALT1", k := 1, init := 2, ins := [80440], arcs := [⟨89, 90, 99, 100⟩], out := 80441 }
-def g78651 : Gate := { name := "INT_R_X17Y43.IMUX18.FAN_BOUNCE1", k := 1, init := 2, ins := [80441], arcs := [⟨60, 61, 67, 68⟩], out := 80442 }
-def g78652 : Gate := { name := "CLBLM_R_X17Y43.CLBLM_M_B2.CLBLM_IMUX18", k := 1, init := 2, ins := [80442], arcs := [⟨0, 0, 0, 0⟩], out := 80443 }
-def g78653 : Gate := { name := "hop CLBLL_R_X19Y50/CLBLL_LL_BMUX", k := 1, init := 2, ins := [80444], arcs := [⟨135, 136, 148, 149⟩], out := 80435 }
-def g78654 : Gate := { name := "CLBLM_R_X17Y43.CLBLM_LOGIC_OUTS21.CLBLM_M_BMUX", k := 1, init := 2, ins := [80445], arcs := [⟨0, 0, 0, 0⟩], out := 80446 }
-def g78655 : Gate := { name := "INT_R_X17Y43.SR1BEG_S0.LOGIC_OUTS21", k := 1, init := 2, ins := [80446], arcs := [⟨74, 75, 81, 82⟩], out := 80447 }
-def g78656 : Gate := { name := "INT_R_X17Y43.IMUX17.SR1BEG_S0", k := 1, init := 2, ins := [80447], arcs := [⟨60, 61, 67, 68⟩], out := 80448 }
-def g78657 : Gate := { name := "CLBLM_R_X17Y43.CLBLM_M_B3.CLBLM_IMUX17", k := 1, init := 2, ins := [80448], arcs := [⟨0, 0, 0, 0⟩], out := 80449 }
-def g78658 : Gate := { name := "hop CLBLM_R_X17Y43/CLBLM_M_BMUX", k := 1, init := 2, ins := [80450], arcs := [⟨139, 140, 153, 154⟩], out := 80445 }
-def g78659 : Gate := { name := "CLBLM_R_X17Y43.CLBLM_LOGIC_OUTS13.CLBLM_M_B", k := 1, init := 2, ins := [80451], arcs := [⟨0, 0, 0, 0⟩], out := 80452 }
-def g78660 : Gate := { name := "INT_R_X17Y43.IMUX27.LOGIC_OUTS13", k := 1, init := 2, ins := [80452], arcs := [⟨60, 61, 67, 68⟩], out := 80453 }
-def g78661 : Gate := { name := "CLBLM_R_X17Y43.CLBLM_M_B4.CLBLM_IMUX27", k := 1, init := 2, ins := [80453], arcs := [⟨0, 0, 0, 0⟩], out := 80454 }
-def g78662 : Gate := { name := "hop CLBLM_R_X17Y43/CLBLM_M_B", k := 1, init := 2, ins := [80455], arcs := [⟨23, 23, 24, 25⟩], out := 80451 }
-def g78663 : Gate := { name := "INT_R_X17Y43.IMUX24.LOGIC_OUTS12", k := 1, init := 2, ins := [80422], arcs := [⟨60, 61, 67, 68⟩], out := 80456 }
-def g78664 : Gate := { name := "CLBLM_R_X17Y43.CLBLM_M_B5.CLBLM_IMUX24", k := 1, init := 2, ins := [80456], arcs := [⟨0, 0, 0, 0⟩], out := 80457 }
-def g78665 : Gate := { name := "INT_R_X17Y43.IMUX12.VCC_WIRE", k := 1, init := 2, ins := [80458], arcs := [⟨60, 61, 67, 68⟩], out := 80459 }
-def g78666 : Gate := { name := "CLBLM_R_X17Y43.CLBLM_M_B6.CLBLM_IMUX12", k := 1, init := 2, ins := [80459], arcs := [⟨0, 0, 0, 0⟩], out := 80460 }
 def g78667 : Gate := { name := "INT_R_X17Y43/VCC_WIRE", k := 0, init := 1, ins := [], arcs := [], out := 80458 }
-def g78668 : Gate := { name := "SLICE_X24Y43.BLUT.O6", k := 6, init := 14757450457314685168, ins := [80433, 80443, 80449, 80454, 80457, 80460], arcs := [⟨314, 315, 347, 348⟩, ⟨308, 309, 340, 341⟩, ⟨233, 234, 257, 258⟩, ⟨199, 200, 220, 221⟩, ⟨125, 126, 138, 139⟩, ⟨69, 70, 76, 77⟩], out := 80455 }
 def g78670 : Gate := { name := "INT_R_X17Y43.IMUX32.LOGIC_OUTS22", k := 1, init := 2, ins := [72894], arcs := [⟨60, 61, 67, 68⟩], out := 80461 }
 def g78671 : Gate := { name := "CLBLM_R_X17Y43.CLBLM_M_C1.CLBLM_IMUX32", k := 1, init := 2, ins := [80461], arcs := [⟨0, 0, 0, 0⟩], out := 80462 }
 def g78672 : Gate := { name := "CLBLL_R_X19Y40.CLBLL_LOGIC_OUTS14.CLBLL_LL_C", k := 1, init := 2, ins := [80463], arcs := [⟨0, 0, 0, 0⟩], out := 80464 }
@@ -2761,36 +2768,49 @@ def g79055 : Gate := { name := "INT_R_X17Y48.GFAN1.GND_WIRE", k := 1, init := 2,
 def g79056 : Gate := { name := "INT_R_X17Y48.IMUX4.GFAN1", k := 1, init := 2, ins := [80849], arcs := [⟨60, 61, 67, 68⟩], out := 80850 }
 def g79057 : Gate := { name := "CLBLM_R_X17Y48.CLBLM_M_A6.CLBLM_IMUX4", k := 1, init := 2, ins := [80850], arcs := [⟨0, 0, 0, 0⟩], out := 80851 }
 def g79058 : Gate := { name := "SLICE_X24Y48.ALUT.O6", k := 6, init := 3679741063092834560, ins := [80833, 80836, 80840, 80844, 80848, 80851], arcs := [⟨320, 321, 353, 354⟩, ⟨311, 312, 343, 344⟩, ⟨233, 234, 258, 259⟩, ⟨200, 201, 221, 222⟩, ⟨120, 121, 132, 133⟩, ⟨71, 72, 78, 79⟩], out := 80800 }
-def g79060 : Gate := { name := "INT_R_X19Y48.WW2BEG3.SS2END3", k := 1, init := 2, ins := [80437], arcs := [⟨165, 166, 181, 182⟩], out := 80853 }
-def g79061 : Gate := { name := "INT_R_X17Y48.IMUX15.WW2END3", k := 1, init := 2, ins := [80853], arcs := [⟨60, 61, 67, 68⟩], out := 80854 }
-def g79062 : Gate := { name := "CLBLM_R_X17Y48.CLBLM_M_B1.CLBLM_IMUX15", k := 1, init := 2, ins := [80854], arcs := [⟨0, 0, 0, 0⟩], out := 80855 }
-def g79063 : Gate := { name := "CLBLM_R_X17Y48.CLBLM_LOGIC_OUTS13.CLBLM_M_B", k := 1, init := 2, ins := [80856], arcs := [⟨0, 0, 0, 0⟩], out := 80857 }
-def g79064 : Gate := { name := "INT_R_X17Y48.SR1BEG2.LOGIC_OUTS13", k := 1, init := 2, ins := [80857], arcs := [⟨76, 77, 84, 85⟩], out := 80858 }
-def g79065 : Gate := { name := "INT_R_X17Y47.BYP_ALT6.SR1END2", k := 1, init := 2, ins := [80858], arcs := [⟨0, 0, 0, 0⟩], out := 80859 }
-def g79066 : Gate := { name := "INT_R_X17Y47.BYP_BOUNCE6.BYP_ALT6", k := 1, init := 2, ins := [80859], arcs := [⟨89, 90, 99, 100⟩], out := 80860 }
-def g79067 : Gate := { name := "INT_R_X17Y48.IMUX18.BYP_BOUNCE_N3_6", k := 1, init := 2, ins := [80860], arcs := [⟨60, 61, 67, 68⟩], out := 80861 }
-def g79068 : Gate := { name := "CLBLM_R_X17Y48.CLBLM_M_B2.CLBLM_IMUX18", k := 1, init := 2, ins := [80861], arcs := [⟨0, 0, 0, 0⟩], out := 80862 }
-def g79069 : Gate := { name := "hop CLBLM_R_X17Y48/CLBLM_M_B", k := 1, init := 2, ins := [80863], arcs := [⟨24, 24, 26, 27⟩], out := 80856 }
-def g79070 : Gate := { name := "CLBLM_R_X17Y48.CLBLM_LOGIC_OUTS21.CLBLM_M_BMUX", k := 1, init := 2, ins := [80864], arcs := [⟨0, 0, 0, 0⟩], out := 80865 }
-def g79071 : Gate := { name := "INT_R_X17Y48.SR1BEG_S0.LOGIC_OUTS21", k := 1, init := 2, ins := [80865], arcs := [⟨74, 75, 81, 82⟩], out := 80866 }
-def g79072 : Gate := { name := "INT_R_X17Y48.IMUX17.SR1BEG_S0", k := 1, init := 2, ins := [80866], arcs := [⟨60, 61, 67, 68⟩], out := 80867 }
-def g79073 : Gate := { name := "CLBLM_R_X17Y48.CLBLM_M_B3.CLBLM_IMUX17", k := 1, init := 2, ins := [80867], arcs := [⟨0, 0, 0, 0⟩], out := 80868 }
-def g79074 : Gate := { name := "hop CLBLM_R_X17Y48/CLBLM_M_BMUX", k := 1, init := 2, ins := [80869], arcs := [⟨139, 140, 153, 154⟩], out := 80864 }
-def g79075 : Gate := { name := "INT_R_X17Y43.NN2BEG3.LOGIC_OUTS15", k := 1, init := 2, ins := [80431], arcs := [⟨78, 79, 86, 87⟩], out := 80870 }
-def g79076 : Gate := { name := "INT_R_X17Y45.NL1BEG2.NN2END3", k := 1, init := 2, ins := [80870], arcs := [⟨73, 74, 80, 81⟩], out := 80871 }
-def g79077 : Gate := { name := "INT_R_X17Y46.NN2BEG2.NL1END2", k := 1, init := 2, ins := [80871], arcs := [⟨78, 79, 86, 87⟩], out := 80872 }
-def g79078 : Gate := { name := "INT_R_X17Y48.IMUX27.NN2END2", k := 1, init := 2, ins := [80872], arcs := [⟨60, 61, 67, 68⟩], out := 80873 }
-def g79079 : Gate := { name := "CLBLM_R_X17Y48.CLBLM_M_B4.CLBLM_IMUX27", k := 1, init := 2, ins := [80873], arcs := [⟨0, 0, 0, 0⟩], out := 80874 }
-def g79080 : Gate := { name := "INT_R_X17Y48.IMUX24.LOGIC_OUTS12", k := 1, init := 2, ins := [80846], arcs := [⟨60, 61, 67, 68⟩], out := 80875 }
-def g79081 : Gate := { name := "CLBLM_R_X17Y48.CLBLM_M_B5.CLBLM_IMUX24", k := 1, init := 2, ins := [80875], arcs := [⟨0, 0, 0, 0⟩], out := 80876 }
-def g79082 : Gate := { name := "INT_R_X17Y48.IMUX12.VCC_WIRE", k := 1, init := 2, ins := [80877], arcs := [⟨60, 61, 67, 68⟩], out := 80878 }
-def g79083 : Gate := { name := "CLBLM_R_X17Y48.CLBLM_M_B6.CLBLM_IMUX12", k := 1, init := 2, ins := [80878], arcs := [⟨0, 0, 0, 0⟩], out := 80879 }
-def g79084 : Gate := { name := "INT_R_X17Y48/VCC_WIRE", k := 0, init := 1, ins := [], arcs := [], out := 80877 }
-def g79085 : Gate := { name := "SLICE_X24Y48.BLUT.O6", k := 6, init := 12297866913312207088, ins := [80855, 80862, 80868, 80874, 80876, 80879], arcs := [⟨314, 315, 347, 348⟩, ⟨308, 309, 340, 341⟩, ⟨233, 234, 257, 258⟩, ⟨199, 200, 220, 221⟩, ⟨125, 126, 138, 139⟩, ⟨69, 70, 76, 77⟩], out := 80863 }
 def g79123 : Gate := { name := "INT_R_X17Y43.SE6BEG0.LOGIC_OUTS12", k := 1, init := 2, ins := [80422], arcs := [⟨203, 204, 222, 223⟩], out := 80918 }
 def g79124 : Gate := { name := "INT_R_X19Y39.NR1BEG0.SE6END0", k := 1, init := 2, ins := [80918], arcs := [⟨99, 100, 108, 109⟩], out := 80919 }
+def g79125 : Gate := { name := "INT_R_X19Y40.LV0.NR1END0", k := 1, init := 2, ins := [80919], arcs := [⟨201, 202, 221, 222⟩], out := 80920 }
+def g79243 : Gate := { name := "INT_R_X17Y50.SR1BEG_S0.NW6END_S0_0", k := 1, init := 2, ins := [73077], arcs := [⟨92, 93, 101, 102⟩], out := 81040 }
+def g79406 : Gate := { name := "CLBLM_R_X17Y50.CLBLM_LOGIC_OUTS9.CLBLM_L_B", k := 1, init := 2, ins := [81205], arcs := [⟨0, 0, 0, 0⟩], out := 81206 }
+def g79413 : Gate := { name := "hop CLBLM_R_X17Y50/CLBLM_L_B", k := 1, init := 2, ins := [81213], arcs := [⟨23, 23, 24, 25⟩], out := 81205 }
+def g79414 : Gate := { name := "CLBLM_R_X17Y50.CLBLM_LOGIC_OUTS17.CLBLM_L_BMUX", k := 1, init := 2, ins := [81214], arcs := [⟨0, 0, 0, 0⟩], out := 81215 }
+def g79419 : Gate := { name := "hop CLBLM_R_X17Y50/CLBLM_L_BMUX", k := 1, init := 2, ins := [81220], arcs := [⟨128, 129, 141, 142⟩], out := 81214 }
+def g79580 : Gate := { name := "INT_R_X17Y48.NN6BEG2.LOGIC_OUTS20", k := 1, init := 2, ins := [80796], arcs := [⟨136, 137, 149, 150⟩], out := 81384 }
 def g79753 : Gate := { name := "CLBLM_R_X17Y59.CLBLM_LOGIC_OUTS21.CLBLM_M_BMUX", k := 1, init := 2, ins := [81554], arcs := [⟨0, 0, 0, 0⟩], out := 81555 }
 def g79758 : Gate := { name := "hop CLBLM_R_X17Y59/CLBLM_M_BMUX", k := 1, init := 2, ins := [81560], arcs := [⟨137, 138, 151, 152⟩], out := 81554 }
+def g79901 : Gate := { name := "INT_R_X17Y54.NN2BEG2.NN6END2", k := 1, init := 2, ins := [81384], arcs := [⟨98, 99, 107, 108⟩], out := 81707 }
+def g79945 : Gate := { name := "INT_L_X16Y55.NN2BEG2.LOGIC_OUTS_L20", k := 1, init := 2, ins := [72881], arcs := [⟨78, 79, 86, 87⟩], out := 81749 }
+def g79946 : Gate := { name := "INT_L_X16Y57.EL1BEG1.NN2END2", k := 1, init := 2, ins := [81749], arcs := [⟨72, 73, 80, 81⟩], out := 81750 }
+def g79965 : Gate := { name := "INT_R_X17Y57/VCC_WIRE", k := 0, init := 1, ins := [], arcs := [], out := 81769 }
+def g80025 : Gate := { name := "INT_L_X16Y57.EL1BEG0.LOGIC_OUTS_L13", k := 1, init := 2, ins := [73114], arcs := [⟨63, 64, 70, 71⟩], out := 81831 }
+def g80026 : Gate := { name := "INT_R_X17Y57.IMUX40.EL1END0", k := 1, init := 2, ins := [81831], arcs := [⟨60, 61, 67, 68⟩], out := 81832 }
+def g80027 : Gate := { name := "CLBLM_R_X17Y57.CLBLM_M_D1.CLBLM_IMUX40", k := 1, init := 2, ins := [81832], arcs := [⟨0, 0, 0, 0⟩], out := 81833 }
+def g80028 : Gate := { name := "INT_R_X17Y57.BYP_ALT1.EL1END1", k := 1, init := 2, ins := [81750], arcs := [⟨0, 0, 0, 0⟩], out := 81834 }
+def g80029 : Gate := { name := "INT_R_X17Y57.BYP_BOUNCE1.BYP_ALT1", k := 1, init := 2, ins := [81834], arcs := [⟨89, 90, 99, 100⟩], out := 81835 }
+def g80030 : Gate := { name := "INT_R_X17Y57.IMUX45.BYP_BOUNCE1", k := 1, init := 2, ins := [81835], arcs := [⟨60, 61, 67, 68⟩], out := 81836 }
+def g80031 : Gate := { name := "CLBLM_R_X17Y57.CLBLM_M_D2.CLBLM_IMUX45", k := 1, init := 2, ins := [81836], arcs := [⟨0, 0, 0, 0⟩], out := 81837 }
+def g80032 : Gate := { name := "CLBLM_R_X17Y57.CLBLM_LOGIC_OUTS15.CLBLM_M_D", k := 1, init := 2, ins := [81838], arcs := [⟨0, 0, 0, 0⟩], out := 81839 }
+def g80033 : Gate := { name := "INT_R_X17Y57.SE2BEG3.LOGIC_OUTS15", k := 1, init := 2, ins := [81839], arcs := [⟨163, 164, 178, 179⟩], out := 81840 }
+def g80034 : Gate := { name := "INT_L_X18Y56.SW2BEG3.SE2END3", k := 1, init := 2, ins := [81840], arcs := [⟨163, 164, 178, 179⟩], out := 81841 }
+def g80035 : Gate := { name := "INT_R_X17Y56.NL1BEG_N3.SW2END_N0_3", k := 1, init := 2, ins := [81841], arcs := [⟨73, 74, 80, 81⟩], out := 81842 }
+def g80036 : Gate := { name := "INT_R_X17Y56.NR1BEG3.NL1BEG_N3", k := 1, init := 2, ins := [81842], arcs := [⟨73, 74, 81, 82⟩], out := 81843 }
+def g80037 : Gate := { name := "INT_R_X17Y57.IMUX38.NR1END3", k := 1, init := 2, ins := [81843], arcs := [⟨60, 61, 67, 68⟩], out := 81844 }
+def g80038 : Gate := { name := "CLBLM_R_X17Y57.CLBLM_M_D3.CLBLM_IMUX38", k := 1, init := 2, ins := [81844], arcs := [⟨0, 0, 0, 0⟩], out := 81845 }
+def g80039 : Gate := { name := "hop CLBLM_R_X17Y57/CLBLM_M_D", k := 1, init := 2, ins := [81846], arcs := [⟨27, 27, 29, 30⟩], out := 81838 }
+def g80040 : Gate := { name := "INT_R_X17Y56.NR1BEG2.NN2END2", k := 1, init := 2, ins := [81707], arcs := [⟨73, 74, 81, 82⟩], out := 81847 }
+def g80041 : Gate := { name := "INT_R_X17Y57.IMUX44.NR1END2", k := 1, init := 2, ins := [81847], arcs := [⟨60, 61, 67, 68⟩], out := 81848 }
+def g80042 : Gate := { name := "CLBLM_R_X17Y57.CLBLM_M_D4.CLBLM_IMUX44", k := 1, init := 2, ins := [81848], arcs := [⟨0, 0, 0, 0⟩], out := 81849 }
+def g80043 : Gate := { name := "CLBLM_R_X17Y57.CLBLM_LOGIC_OUTS23.CLBLM_M_DMUX", k := 1, init := 2, ins := [81850], arcs := [⟨0, 0, 0, 0⟩], out := 81851 }
+def g80044 : Gate := { name := "INT_R_X17Y57.NL1BEG0.LOGIC_OUTS23", k := 1, init := 2, ins := [81851], arcs := [⟨72, 73, 79, 80⟩], out := 81852 }
+def g80045 : Gate := { name := "INT_R_X17Y57.IMUX47.NL1END_S3_0", k := 1, init := 2, ins := [81852], arcs := [⟨60, 61, 67, 68⟩], out := 81853 }
+def g80046 : Gate := { name := "CLBLM_R_X17Y57.CLBLM_M_D5.CLBLM_IMUX47", k := 1, init := 2, ins := [81853], arcs := [⟨0, 0, 0, 0⟩], out := 81854 }
+def g80047 : Gate := { name := "hop CLBLM_R_X17Y57/CLBLM_M_DMUX", k := 1, init := 2, ins := [81855], arcs := [⟨140, 141, 154, 155⟩], out := 81850 }
+def g80048 : Gate := { name := "INT_R_X17Y57.IMUX43.VCC_WIRE", k := 1, init := 2, ins := [81769], arcs := [⟨60, 61, 67, 68⟩], out := 81856 }
+def g80049 : Gate := { name := "CLBLM_R_X17Y57.CLBLM_M_D6.CLBLM_IMUX43", k := 1, init := 2, ins := [81856], arcs := [⟨0, 0, 0, 0⟩], out := 81857 }
+def g80050 : Gate := { name := "SLICE_X24Y57.DLUT.O6", k := 6, init := 14767528512180955648, ins := [81833, 81837, 81845, 81849, 81854, 81857], arcs := [⟨295, 296, 329, 330⟩, ⟨287, 288, 320, 321⟩, ⟨214, 215, 241, 242⟩, ⟨189, 190, 212, 213⟩, ⟨117, 118, 130, 131⟩, ⟨69, 70, 77, 78⟩], out := 81846 }
+def g80198 : Gate := { name := "CLBLM_R_X17Y59.CLBLM_LOGIC_OUTS20.CLBLM_M_AMUX", k := 1, init := 2, ins := [82004], arcs := [⟨0, 0, 0, 0⟩], out := 82005 }
+def g80202 : Gate := { name := "hop CLBLM_R_X17Y59/CLBLM_M_AMUX", k := 1, init := 2, ins := [82009], arcs := [⟨143, 144, 157, 158⟩], out := 82004 }
 def g80205 : Gate := { name := "INT_R_X17Y59/VCC_WIRE", k := 0, init := 1, ins := [], arcs := [], out := 82010 }
 def g80208 : Gate := { name := "INT_R_X17Y59.IMUX15.LOGIC_OUTS21", k := 1, init := 2, ins := [81555], arcs := [⟨60, 61, 67, 68⟩], out := 82013 }
 def g80209 : Gate := { name := "CLBLM_R_X17Y59.CLBLM_M_B1.CLBLM_IMUX15", k := 1, init := 2, ins := [82013], arcs := [⟨0, 0, 0, 0⟩], out := 82014 }
@@ -2843,6 +2863,32 @@ def g80256 : Gate := { name := "CLBLM_R_X17Y59.CLBLM_M_C5.CLBLM_IMUX31", k := 1,
 def g80257 : Gate := { name := "INT_R_X17Y59.IMUX35.VCC_WIRE", k := 1, init := 2, ins := [82010], arcs := [⟨60, 61, 67, 68⟩], out := 82065 }
 def g80258 : Gate := { name := "CLBLM_R_X17Y59.CLBLM_M_C6.CLBLM_IMUX35", k := 1, init := 2, ins := [82065], arcs := [⟨0, 0, 0, 0⟩], out := 82066 }
 def g80259 : Gate := { name := "SLICE_X24Y59.CLUT.O6", k := 6, init := 14757450457314685168, ins := [82045, 82052, 82057, 82061, 82064, 82066], arcs := [⟨315, 316, 347, 348⟩, ⟨308, 309, 340, 341⟩, ⟨232, 233, 256, 257⟩, ⟨198, 199, 219, 220⟩, ⟨123, 124, 136, 137⟩, ⟨69, 70, 76, 77⟩], out := 82030 }
+def g80579 : Gate := { name := "CLBLM_R_X17Y63.CLBLM_LOGIC_OUTS20.CLBLM_M_AMUX", k := 1, init := 2, ins := [82395], arcs := [⟨0, 0, 0, 0⟩], out := 82396 }
+def g80584 : Gate := { name := "hop CLBLM_R_X17Y63/CLBLM_M_AMUX", k := 1, init := 2, ins := [82401], arcs := [⟨127, 128, 140, 141⟩], out := 82395 }
+def g80585 : Gate := { name := "CLBLM_R_X17Y63.CLBLM_LOGIC_OUTS12.CLBLM_M_A", k := 1, init := 2, ins := [82402], arcs := [⟨0, 0, 0, 0⟩], out := 82403 }
+def g80589 : Gate := { name := "hop CLBLM_R_X17Y63/CLBLM_M_A", k := 1, init := 2, ins := [82407], arcs := [⟨24, 24, 26, 27⟩], out := 82402 }
+def g80658 : Gate := { name := "INT_R_X17Y63.NL1BEG1.LOGIC_OUTS20", k := 1, init := 2, ins := [82396], arcs := [⟨72, 73, 79, 80⟩], out := 82470 }
+def g80659 : Gate := { name := "INT_R_X17Y64.FAN_ALT4.NL1END1", k := 1, init := 2, ins := [82470], arcs := [⟨0, 0, 0, 0⟩], out := 82471 }
+def g80660 : Gate := { name := "INT_R_X17Y64.FAN_BOUNCE4.FAN_ALT4", k := 1, init := 2, ins := [82471], arcs := [⟨89, 90, 99, 100⟩], out := 82472 }
+def g80661 : Gate := { name := "INT_R_X17Y63.IMUX7.FAN_BOUNCE_S3_4", k := 1, init := 2, ins := [82472], arcs := [⟨60, 61, 67, 68⟩], out := 82473 }
+def g80662 : Gate := { name := "CLBLM_R_X17Y63.CLBLM_M_A1.CLBLM_IMUX7", k := 1, init := 2, ins := [82473], arcs := [⟨0, 0, 0, 0⟩], out := 82474 }
+def g80663 : Gate := { name := "INT_R_X17Y59.NE6BEG1.LOGIC_OUTS13", k := 1, init := 2, ins := [82016], arcs := [⟨202, 203, 220, 221⟩], out := 82475 }
+def g80664 : Gate := { name := "INT_R_X19Y63.WR1BEG2.NE6END1", k := 1, init := 2, ins := [82475], arcs := [⟨64, 65, 71, 72⟩], out := 82476 }
+def g80665 : Gate := { name := "INT_L_X18Y63.WL1BEG0.WR1END2", k := 1, init := 2, ins := [82476], arcs := [⟨161, 162, 176, 177⟩], out := 82477 }
+def g80666 : Gate := { name := "INT_R_X17Y63.IMUX2.WL1END0", k := 1, init := 2, ins := [82477], arcs := [⟨60, 61, 67, 68⟩], out := 82478 }
+def g80667 : Gate := { name := "CLBLM_R_X17Y63.CLBLM_M_A2.CLBLM_IMUX2", k := 1, init := 2, ins := [82478], arcs := [⟨0, 0, 0, 0⟩], out := 82479 }
+def g80668 : Gate := { name := "INT_R_X17Y59.NN2BEG2.LOGIC_OUTS20", k := 1, init := 2, ins := [82005], arcs := [⟨78, 79, 86, 87⟩], out := 82480 }
+def g80669 : Gate := { name := "INT_R_X17Y61.NR1BEG2.NN2END2", k := 1, init := 2, ins := [82480], arcs := [⟨74, 75, 82, 83⟩], out := 82481 }
+def g80670 : Gate := { name := "INT_R_X17Y62.NL1BEG1.NR1END2", k := 1, init := 2, ins := [82481], arcs := [⟨72, 73, 79, 80⟩], out := 82482 }
+def g80671 : Gate := { name := "INT_R_X17Y63.IMUX1.NL1END1", k := 1, init := 2, ins := [82482], arcs := [⟨60, 61, 67, 68⟩], out := 82483 }
+def g80672 : Gate := { name := "CLBLM_R_X17Y63.CLBLM_M_A3.CLBLM_IMUX1", k := 1, init := 2, ins := [82483], arcs := [⟨0, 0, 0, 0⟩], out := 82484 }
+def g80673 : Gate := { name := "INT_R_X19Y58.NW6BEG3.LV18", k := 1, init := 2, ins := [80920], arcs := [⟨204, 205, 223, 224⟩], out := 82485 }
+def g80674 : Gate := { name := "INT_R_X17Y62.NL1BEG2.NW6END3", k := 1, init := 2, ins := [82485], arcs := [⟨72, 73, 79, 80⟩], out := 82486 }
+def g80675 : Gate := { name := "INT_R_X17Y63.IMUX11.NL1END2", k := 1, init := 2, ins := [82486], arcs := [⟨60, 61, 67, 68⟩], out := 82487 }
+def g80676 : Gate := { name := "CLBLM_R_X17Y63.CLBLM_M_A4.CLBLM_IMUX11", k := 1, init := 2, ins := [82487], arcs := [⟨0, 0, 0, 0⟩], out := 82488 }
+def g80677 : Gate := { name := "INT_R_X17Y63.IMUX8.LOGIC_OUTS12", k := 1, init := 2, ins := [82403], arcs := [⟨60, 61, 67, 68⟩], out := 82489 }
+def g80678 : Gate := { name := "CLBLM_R_X17Y63.CLBLM_M_A5.CLBLM_IMUX8", k := 1, init := 2, ins := [82489], arcs := [⟨0, 0, 0, 0⟩], out := 82490 }
+def g80683 : Gate := { name := "SLICE_X24Y63.ALUT.O5", k := 5, init := 3433745578, ins := [82474, 82479, 82484, 82488, 82490], arcs := [⟨325, 326, 359, 360⟩, ⟨315, 316, 348, 349⟩, ⟨237, 238, 263, 264⟩, ⟨207, 208, 229, 230⟩, ⟨120, 121, 133, 134⟩], out := 82401 }
 def g83046 : Gate := { name := "INT_R_X17Y40.SS6BEG2.EE2END2", k := 1, init := 2, ins := [51553], arcs := [⟨111, 112, 122, 123⟩], out := 84847 }
 def g83047 : Gate := { name := "INT_R_X17Y34.SS2BEG2.SS6END2", k := 1, init := 2, ins := [84847], arcs := [⟨87, 88, 95, 96⟩], out := 84848 }
 def g83082 : Gate := { name := "CLBLM_R_X17Y35.CLBLM_LOGIC_OUTS20.CLBLM_M_AMUX", k := 1, init := 2, ins := [84882], arcs := [⟨0, 0, 0, 0⟩], out := 84883 }
@@ -3222,6 +3268,29 @@ def g83995 : Gate := { name := "CLBLM_R_X17Y46.CLBLM_L_C5.CLBLM_IMUX30", k := 1,
 def g83996 : Gate := { name := "INT_R_X17Y46.IMUX34.VCC_WIRE", k := 1, init := 2, ins := [80713], arcs := [⟨60, 61, 67, 68⟩], out := 85767 }
 def g83997 : Gate := { name := "CLBLM_R_X17Y46.CLBLM_L_C6.CLBLM_IMUX34", k := 1, init := 2, ins := [85767], arcs := [⟨0, 0, 0, 0⟩], out := 85768 }
 def g83998 : Gate := { name := "SLICE_X25Y46.CLUT.O6", k := 6, init := 18446687779573189836, ins := [85755, 85759, 85761, 85763, 85766, 85768], arcs := [⟨311, 312, 344, 345⟩, ⟨308, 309, 340, 341⟩, ⟨226, 227, 249, 250⟩, ⟨192, 193, 212, 213⟩, ⟨113, 114, 125, 126⟩, ⟨62, 63, 68, 69⟩], out := 80681 }
+def g84104 : Gate := { name := "CLBLM_R_X17Y50.CLBLM_LOGIC_OUTS8.CLBLM_L_A", k := 1, init := 2, ins := [85871], arcs := [⟨0, 0, 0, 0⟩], out := 85872 }
+def g84109 : Gate := { name := "hop CLBLM_R_X17Y50/CLBLM_L_A", k := 1, init := 2, ins := [85877], arcs := [⟨22, 22, 23, 24⟩], out := 85871 }
+def g84122 : Gate := { name := "CLBLM_R_X17Y50.CLBLM_LOGIC_OUTS16.CLBLM_L_AMUX", k := 1, init := 2, ins := [85890], arcs := [⟨0, 0, 0, 0⟩], out := 85891 }
+def g84123 : Gate := { name := "INT_R_X17Y50.FAN_ALT5.LOGIC_OUTS16", k := 1, init := 2, ins := [85891], arcs := [⟨0, 0, 0, 0⟩], out := 85892 }
+def g84124 : Gate := { name := "INT_R_X17Y50.FAN_BOUNCE5.FAN_ALT5", k := 1, init := 2, ins := [85892], arcs := [⟨100, 101, 110, 111⟩], out := 85893 }
+def g84127 : Gate := { name := "hop CLBLM_R_X17Y50/CLBLM_L_AMUX", k := 1, init := 2, ins := [85896], arcs := [⟨108, 109, 119, 120⟩], out := 85890 }
+def g84132 : Gate := { name := "INT_R_X17Y50.BYP_ALT1.SR1BEG_S0", k := 1, init := 2, ins := [81040], arcs := [⟨0, 0, 0, 0⟩], out := 85899 }
+def g84133 : Gate := { name := "INT_R_X17Y50.BYP_BOUNCE1.BYP_ALT1", k := 1, init := 2, ins := [85899], arcs := [⟨89, 90, 99, 100⟩], out := 85900 }
+def g84134 : Gate := { name := "INT_R_X17Y50.GFAN1.BYP_BOUNCE1", k := 1, init := 2, ins := [85900], arcs := [⟨96, 97, 106, 107⟩], out := 85901 }
+def g84135 : Gate := { name := "INT_R_X17Y50.IMUX14.GFAN1", k := 1, init := 2, ins := [85901], arcs := [⟨60, 61, 67, 68⟩], out := 85902 }
+def g84136 : Gate := { name := "CLBLM_R_X17Y50.CLBLM_L_B1.CLBLM_IMUX14", k := 1, init := 2, ins := [85902], arcs := [⟨0, 0, 0, 0⟩], out := 85903 }
+def g84137 : Gate := { name := "INT_R_X17Y50.IMUX19.FAN_BOUNCE5", k := 1, init := 2, ins := [85893], arcs := [⟨60, 61, 67, 68⟩], out := 85904 }
+def g84138 : Gate := { name := "CLBLM_R_X17Y50.CLBLM_L_B2.CLBLM_IMUX19", k := 1, init := 2, ins := [85904], arcs := [⟨0, 0, 0, 0⟩], out := 85905 }
+def g84139 : Gate := { name := "INT_R_X17Y50.ER1BEG_S0.LOGIC_OUTS17", k := 1, init := 2, ins := [81215], arcs := [⟨165, 166, 180, 181⟩], out := 85906 }
+def g84140 : Gate := { name := "INT_L_X18Y51.SL1BEG0.ER1END0", k := 1, init := 2, ins := [85906], arcs := [⟨73, 74, 80, 81⟩], out := 85907 }
+def g84141 : Gate := { name := "INT_L_X18Y50.WL1BEG_N3.SL1END0", k := 1, init := 2, ins := [85907], arcs := [⟨164, 165, 180, 181⟩], out := 85908 }
+def g84142 : Gate := { name := "INT_R_X17Y50.IMUX16.WL1END_N1_3", k := 1, init := 2, ins := [85908], arcs := [⟨60, 61, 67, 68⟩], out := 85909 }
+def g84143 : Gate := { name := "CLBLM_R_X17Y50.CLBLM_L_B3.CLBLM_IMUX16", k := 1, init := 2, ins := [85909], arcs := [⟨0, 0, 0, 0⟩], out := 85910 }
+def g84144 : Gate := { name := "INT_R_X17Y50.IMUX26.LOGIC_OUTS9", k := 1, init := 2, ins := [81206], arcs := [⟨60, 61, 67, 68⟩], out := 85911 }
+def g84145 : Gate := { name := "CLBLM_R_X17Y50.CLBLM_L_B4.CLBLM_IMUX26", k := 1, init := 2, ins := [85911], arcs := [⟨0, 0, 0, 0⟩], out := 85912 }
+def g84146 : Gate := { name := "INT_R_X17Y50.IMUX25.LOGIC_OUTS8", k := 1, init := 2, ins := [85872], arcs := [⟨60, 61, 67, 68⟩], out := 85913 }
+def g84147 : Gate := { name := "CLBLM_R_X17Y50.CLBLM_L_B5.CLBLM_IMUX25", k := 1, init := 2, ins := [85913], arcs := [⟨0, 0, 0, 0⟩], out := 85914 }
+def g84151 : Gate := { name := "SLICE_X25Y50.BLUT.O5", k := 5, init := 3638089944, ins := [85903, 85905, 85910, 85912, 85914], arcs := [⟨316, 317, 350, 351⟩, ⟨311, 312, 344, 345⟩, ⟨229, 230, 254, 255⟩, ⟨197, 198, 219, 220⟩, ⟨116, 117, 128, 129⟩], out := 81220 }
 def g86458 : Gate := { name := "INT_R_X19Y32.SL1BEG3.SS2END3", k := 1, init := 2, ins := [79557], arcs := [⟨99, 100, 108, 109⟩], out := 88239 }
 def g86459 : Gate := { name := "INT_R_X19Y31.IMUX7.SL1END3", k := 1, init := 2, ins := [88239], arcs := [⟨70, 71, 77, 78⟩], out := 88240 }
 def g86460 : Gate := { name := "CLBLL_R_X19Y31.CLBLL_LL_A1.CLBLL_IMUX7", k := 1, init := 2, ins := [88240], arcs := [⟨0, 0, 0, 0⟩], out := 88241 }
@@ -3424,25 +3493,7 @@ def g86754 : Gate := { name := "INT_R_X19Y43.GFAN1.GND_WIRE", k := 1, init := 2,
 def g86755 : Gate := { name := "INT_R_X19Y43.IMUX4.GFAN1", k := 1, init := 2, ins := [88539], arcs := [⟨68, 69, 75, 76⟩], out := 88540 }
 def g86756 : Gate := { name := "CLBLL_R_X19Y43.CLBLL_LL_A6.CLBLL_IMUX4", k := 1, init := 2, ins := [88540], arcs := [⟨0, 0, 0, 0⟩], out := 88541 }
 def g86757 : Gate := { name := "SLICE_X26Y43.ALUT.O6", k := 6, init := 6126308367091959040, ins := [88523, 88527, 88531, 88535, 88538, 88541], arcs := [⟨310, 311, 343, 344⟩, ⟨307, 308, 339, 340⟩, ⟨222, 223, 245, 246⟩, ⟨192, 193, 212, 213⟩, ⟨113, 114, 124, 125⟩, ⟨65, 66, 71, 72⟩], out := 73082 }
-def g86759 : Gate := { name := "INT_R_X19Y43.IMUX15.LOGIC_OUTS21", k := 1, init := 2, ins := [80373], arcs := [⟨60, 61, 67, 68⟩], out := 88543 }
-def g86760 : Gate := { name := "CLBLL_R_X19Y43.CLBLL_LL_B1.CLBLL_IMUX15", k := 1, init := 2, ins := [88543], arcs := [⟨0, 0, 0, 0⟩], out := 88544 }
-def g86761 : Gate := { name := "CLBLL_R_X19Y44.CLBLL_LOGIC_OUTS13.CLBLL_LL_B", k := 1, init := 2, ins := [88545], arcs := [⟨0, 0, 0, 0⟩], out := 88546 }
-def g86762 : Gate := { name := "INT_R_X19Y44.SL1BEG1.LOGIC_OUTS13", k := 1, init := 2, ins := [88546], arcs := [⟨72, 73, 79, 80⟩], out := 88547 }
-def g86763 : Gate := { name := "INT_R_X19Y43.IMUX18.SL1END1", k := 1, init := 2, ins := [88547], arcs := [⟨64, 65, 71, 72⟩], out := 88548 }
-def g86764 : Gate := { name := "CLBLL_R_X19Y43.CLBLL_LL_B2.CLBLL_IMUX18", k := 1, init := 2, ins := [88548], arcs := [⟨0, 0, 0, 0⟩], out := 88549 }
-def g86765 : Gate := { name := "hop CLBLL_R_X19Y44/CLBLL_LL_B", k := 1, init := 2, ins := [88550], arcs := [⟨23, 23, 24, 25⟩], out := 88545 }
-def g86766 : Gate := { name := "CLBLL_R_X19Y44.CLBLL_LOGIC_OUTS21.CLBLL_LL_BMUX", k := 1, init := 2, ins := [88551], arcs := [⟨0, 0, 0, 0⟩], out := 88552 }
-def g86767 : Gate := { name := "INT_R_X19Y44.SL1BEG3.LOGIC_OUTS21", k := 1, init := 2, ins := [88552], arcs := [⟨73, 74, 80, 81⟩], out := 88553 }
-def g86768 : Gate := { name := "INT_R_X19Y43.SR1BEG_S0.SL1END3", k := 1, init := 2, ins := [88553], arcs := [⟨74, 75, 81, 82⟩], out := 88554 }
-def g86769 : Gate := { name := "INT_R_X19Y43.IMUX17.SR1BEG_S0", k := 1, init := 2, ins := [88554], arcs := [⟨60, 61, 67, 68⟩], out := 88555 }
-def g86770 : Gate := { name := "CLBLL_R_X19Y43.CLBLL_LL_B3.CLBLL_IMUX17", k := 1, init := 2, ins := [88555], arcs := [⟨0, 0, 0, 0⟩], out := 88556 }
-def g86771 : Gate := { name := "hop CLBLL_R_X19Y44/CLBLL_LL_BMUX", k := 1, init := 2, ins := [88557], arcs := [⟨135, 136, 148, 149⟩], out := 88551 }
-def g86772 : Gate := { name := "INT_R_X19Y43.IMUX27.LOGIC_OUTS13", k := 1, init := 2, ins := [80358], arcs := [⟨62, 63, 69, 70⟩], out := 88558 }
-def g86773 : Gate := { name := "CLBLL_R_X19Y43.CLBLL_LL_B4.CLBLL_IMUX27", k := 1, init := 2, ins := [88558], arcs := [⟨0, 0, 0, 0⟩], out := 88559 }
-def g86774 : Gate := { name := "INT_R_X19Y43.IMUX24.LOGIC_OUTS12", k := 1, init := 2, ins := [73074], arcs := [⟨75, 76, 82, 83⟩], out := 88560 }
-def g86775 : Gate := { name := "CLBLL_R_X19Y43.CLBLL_LL_B5.CLBLL_IMUX24", k := 1, init := 2, ins := [88560], arcs := [⟨0, 0, 0, 0⟩], out := 88561 }
 def g86778 : Gate := { name := "INT_R_X19Y43/VCC_WIRE", k := 0, init := 1, ins := [], arcs := [], out := 88562 }
-def g86780 : Gate := { name := "SLICE_X26Y43.BLUT.O5", k := 5, init := 4042304170, ins := [88544, 88549, 88556, 88559, 88561], arcs := [⟨316, 317, 350, 351⟩, ⟨311, 312, 344, 345⟩, ⟨229, 230, 254, 255⟩, ⟨197, 198, 219, 220⟩, ⟨116, 117, 128, 129⟩], out := 80378 }
 def g86781 : Gate := { name := "INT_R_X17Y43.EE2BEG0.LOGIC_OUTS22", k := 1, init := 2, ins := [72894], arcs := [⟨163, 164, 178, 179⟩], out := 88565 }
 def g86782 : Gate := { name := "INT_R_X19Y43.IMUX32.EE2END0", k := 1, init := 2, ins := [88565], arcs := [⟨64, 65, 71, 72⟩], out := 88566 }
 def g86783 : Gate := { name := "CLBLL_R_X19Y43.CLBLL_LL_C1.CLBLL_IMUX32", k := 1, init := 2, ins := [88566], arcs := [⟨0, 0, 0, 0⟩], out := 88567 }
@@ -3671,7 +3722,7 @@ def pc_c0_0 : List PinChain := [⟨32084, [g49130, g49129, g49128, g30791, g3079
 def pc_c0_1 : List PinChain := [⟨32163, [g49077, g49076, g49075, g30931, g30865, g30870]⟩, ⟨22533, [g49080, g49079, g49078, g49049, g49048, g49047, g49046, g21426, g21425, g21424, g21423, g21422, g21421, g21433]⟩, ⟨50642, [g49083, g49082, g49081]⟩, ⟨50651, [g49088, g49087, g49086, g49085, g49089]⟩, ⟨50656, [g49092, g49091, g49090, g49093]⟩, ⟨50642, [g49096, g49095, g49094]⟩]
 def pc_c0_2 : List PinChain := [⟨50760, [g54780, g54779]⟩, ⟨50760, [g54782, g54781]⟩, ⟨32163, [g54785, g54784, g54783, g30865, g30870]⟩, ⟨50760, [g54787, g54786]⟩, ⟨50760, [g54789, g54788]⟩, ⟨50760, [g54791, g54790]⟩]
 def pc_c0_3 : List PinChain := [⟨22533, [g49146, g49145, g49144, g49143, g49047, g49046, g21426, g21425, g21424, g21423, g21422, g21421, g21433]⟩, ⟨50716, [g49151, g49150, g49149, g49148, g49147, g49152]⟩, ⟨50721, [g49155, g49154, g49153, g49156]⟩, ⟨50722, [g49159, g49158, g49157]⟩, ⟨32084, [g49162, g49161, g30791, g30796]⟩, ⟨50722, [g49166, g49165, g49164, g49163, g49157]⟩]
-def pc_c0_4 : List PinChain := [⟨50666, [g49102, g49101, g49100, g49099, g49103]⟩, ⟨50673, [g49108, g49107, g49106, g49105, g49104, g49109]⟩, ⟨50680, [g49114, g49113, g49112, g49111, g49110, g49115]⟩, ⟨50686, [g49119, g49118, g49117, g49116, g49120]⟩, ⟨32163, [g49122, g49121, g30865, g30870]⟩]
+def pc_c0_4 : List PinChain := [⟨51189, [g49637, g49636, g49635, g49634, g49633, g49638]⟩, ⟨51197, [g49644, g49643, g49642, g49641, g49640, g49639, g49645]⟩, ⟨33017, [g49649, g49648, g49647, g49646, g31698, g31701]⟩, ⟨32999, [g49653, g49652, g49651, g49650, g31682, g31685]⟩, ⟨32163, [g49655, g49654, g41246, g40956, g30865, g30870]⟩]
 
 def I_c0 : CRInst where
   kn := 1
@@ -3744,29 +3795,29 @@ def I_c0 : CRInst where
     [],
     [],
     []]
-  rootsS := [{ node := 50680, val := none, ao := 2074 }]
-  nD := 50680
-  lg := g49127
+  rootsS := [{ node := 32999, val := none, ao := 2074 }]
+  nD := 32999
+  lg := g49659
   lpcs := pc_c0_4
   le := 4
-  ld := 2
+  ld := 3
   lj := 1
   pe := false
   pd := false
   held := []
   lconst := []
   Smax := 14456
-  We := [737, 754, 774, 792]
-  Wd := [1064, 1088, 1118, 1144]
-  Hh := [699, 714, 732, 750]
+  We := [794, 813, 835, 854]
+  Wd := [834, 856, 878, 900]
+  Hh := [724, 742, 760, 778]
   aA := [0, 0, 0, 0]
-  aM := [441, 450, 463, 474]
+  aM := [254, 260, 269, 276]
   aAG := 0
   HhG := 851
 
 theorem hI_c0 : instOK I_c0 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_6.many.stage[1].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_6.many.stage[1].u.ctl.u.u` (node 32163) from `ulink_n_trueResult_6.many.stage[0].u.ctl.u.u` (node 32084), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1119 + 1`, then C rises at `τC`, U falls at `τU` at least 1004 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X1Y28.CQ'] at 0 in walk 2; none at 1 and ['SLICE_X1Y28.CQ'] at 0 in walk 3), the data sources are constant from their settle times, `14456 <= t0` and `τF + 851 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 269 / 299 / 327 / 360. -/
+/-- **Capture before close**, latch `ulink_n_trueResult_6.many.stage[1].u.lat.pair[24].u$LUT5` of stage `ulink_n_trueResult_6.many.stage[1].u.ctl.u.u` (node 32163) from `ulink_n_trueResult_6.many.stage[0].u.ctl.u.u` (node 32084), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1119 + 1`, then C rises at `τC`, U falls at `τU` at least 1004 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X1Y28.CQ'] at 0 in walk 2; none at 1 and ['SLICE_X1Y28.CQ'] at 0 in walk 3), the data sources are constant from their settle times, `14456 <= t0` and `τF + 851 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 499 / 531 / 567 / 604. -/
 theorem capture_c0 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c0, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c0.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c0.KA1 → x I_c0.nU t = false)
@@ -3902,7 +3953,7 @@ def I_c3 : CRInst where
     [],
     [],
     []]
-  rootsS := [{ node := 43224, val := none, ao := 3832 }]
+  rootsS := [{ node := 43224, val := none, ao := 3461 }]
   nD := 43224
   lg := g41774
   lpcs := pc_c3_6
@@ -4113,18 +4164,18 @@ def I_c4 : CRInst where
   KA3 := 6053
   UX3 := 2025
   rowsS := [[{ gate := g31309, pcs := [], ss := [], ks := [], ao := 0, rk := 0 },
-      { gate := g31310, pcs := pc_c4_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 6535, rk := 1 }],
+      { gate := g31310, pcs := pc_c4_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 6263, rk := 1 }],
     [{ gate := g31309, pcs := [], ss := [], ks := [], ao := 0, rk := 0 },
-      { gate := g31310, pcs := pc_c4_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 6555, rk := 1 }],
+      { gate := g31310, pcs := pc_c4_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 6283, rk := 1 }],
     [{ gate := g31309, pcs := [], ss := [], ks := [], ao := 0, rk := 0 },
-      { gate := g31310, pcs := pc_c4_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 6576, rk := 1 }],
+      { gate := g31310, pcs := pc_c4_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 6304, rk := 1 }],
     [{ gate := g31309, pcs := [], ss := [], ks := [], ao := 0, rk := 0 },
-      { gate := g31310, pcs := pc_c4_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 6596, rk := 1 }]]
+      { gate := g31310, pcs := pc_c4_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 6324, rk := 1 }]]
   rootsS := [{ node := 32281, val := none, ao := 4136 },
-    { node := 32578, val := none, ao := 5712 },
+    { node := 32578, val := none, ao := 5440 },
     { node := 32586, val := none, ao := 4136 },
     { node := 32593, val := none, ao := 4136 },
-    { node := 32606, val := none, ao := 5712 }]
+    { node := 32606, val := none, ao := 5434 }]
   nD := 32610
   lg := g50395
   lpcs := pc_c4_13
@@ -4336,17 +4387,17 @@ def I_c5 : CRInst where
   KA3 := 6219
   UX3 := 2010
   rowsS := [[{ gate := g31309, pcs := [], ss := [], ks := [], ao := 0, rk := 0 },
-      { gate := g31310, pcs := pc_c5_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 5785, rk := 1 }],
+      { gate := g31310, pcs := pc_c5_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 5322, rk := 1 }],
     [{ gate := g31309, pcs := [], ss := [], ks := [], ao := 0, rk := 0 },
-      { gate := g31310, pcs := pc_c5_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 5802, rk := 1 }],
+      { gate := g31310, pcs := pc_c5_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 5339, rk := 1 }],
     [{ gate := g31309, pcs := [], ss := [], ks := [], ao := 0, rk := 0 },
-      { gate := g31310, pcs := pc_c5_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 5820, rk := 1 }],
+      { gate := g31310, pcs := pc_c5_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 5357, rk := 1 }],
     [{ gate := g31309, pcs := [], ss := [], ks := [], ao := 0, rk := 0 },
-      { gate := g31310, pcs := pc_c5_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 5837, rk := 1 }]]
+      { gate := g31310, pcs := pc_c5_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 5374, rk := 1 }]]
   rootsS := [{ node := 32281, val := none, ao := 4210 },
     { node := 32578, val := none, ao := 4210 },
-    { node := 32586, val := none, ao := 5095 },
-    { node := 32593, val := none, ao := 5095 },
+    { node := 32586, val := none, ao := 4632 },
+    { node := 32593, val := none, ao := 4633 },
     { node := 32606, val := none, ao := 4210 }]
   nD := 32610
   lg := g50395
@@ -4801,15 +4852,15 @@ def I_c7 : CRInst where
   zeros3 := [22533]
   KA3 := 5946
   UX3 := 2025
-  rowsS := [[{ gate := g41392, pcs := pc_c7_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 6317, rk := 1 }],
-    [{ gate := g41392, pcs := pc_c7_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 6336, rk := 1 }],
-    [{ gate := g41392, pcs := pc_c7_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 6355, rk := 1 }],
-    [{ gate := g41392, pcs := pc_c7_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 6373, rk := 1 }]]
+  rowsS := [[{ gate := g41392, pcs := pc_c7_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 5884, rk := 1 }],
+    [{ gate := g41392, pcs := pc_c7_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 5903, rk := 1 }],
+    [{ gate := g41392, pcs := pc_c7_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 5922, rk := 1 }],
+    [{ gate := g41392, pcs := pc_c7_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 5940, rk := 1 }]]
   rootsS := [{ node := 32281, val := none, ao := 4029 },
     { node := 32747, val := none, ao := 4029 },
     { node := 32763, val := none, ao := 4029 },
-    { node := 42830, val := none, ao := 5605 },
-    { node := 42837, val := none, ao := 5605 }]
+    { node := 42830, val := none, ao := 5172 },
+    { node := 42837, val := none, ao := 5164 }]
   nD := 41983
   lg := g40522
   lpcs := pc_c7_13
@@ -5020,13 +5071,13 @@ def I_c8 : CRInst where
   zeros3 := [22533]
   KA3 := 6112
   UX3 := 2010
-  rowsS := [[{ gate := g41392, pcs := pc_c8_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 5699, rk := 1 }],
-    [{ gate := g41392, pcs := pc_c8_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 5716, rk := 1 }],
-    [{ gate := g41392, pcs := pc_c8_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 5734, rk := 1 }],
-    [{ gate := g41392, pcs := pc_c8_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 5753, rk := 1 }]]
+  rowsS := [[{ gate := g41392, pcs := pc_c8_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 5472, rk := 1 }],
+    [{ gate := g41392, pcs := pc_c8_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 5489, rk := 1 }],
+    [{ gate := g41392, pcs := pc_c8_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 5507, rk := 1 }],
+    [{ gate := g41392, pcs := pc_c8_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 5526, rk := 1 }]]
   rootsS := [{ node := 32281, val := none, ao := 4103 },
-    { node := 32747, val := none, ao := 4988 },
-    { node := 32763, val := none, ao := 4988 },
+    { node := 32747, val := none, ao := 4761 },
+    { node := 32763, val := none, ao := 4755 },
     { node := 42830, val := none, ao := 4103 },
     { node := 42837, val := none, ao := 4103 }]
   nD := 41983
@@ -5478,15 +5529,15 @@ def I_c10 : CRInst where
   zeros3 := [22533]
   KA3 := 6043
   UX3 := 2025
-  rowsS := [[{ gate := g49683, pcs := pc_c10_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 6418, rk := 1 }],
-    [{ gate := g49683, pcs := pc_c10_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 6437, rk := 1 }],
-    [{ gate := g49683, pcs := pc_c10_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 6454, rk := 1 }],
-    [{ gate := g49683, pcs := pc_c10_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 6470, rk := 1 }]]
+  rowsS := [[{ gate := g49683, pcs := pc_c10_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 5949, rk := 1 }],
+    [{ gate := g49683, pcs := pc_c10_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 5968, rk := 1 }],
+    [{ gate := g49683, pcs := pc_c10_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 5985, rk := 1 }],
+    [{ gate := g49683, pcs := pc_c10_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 6001, rk := 1 }]]
   rootsS := [{ node := 32281, val := none, ao := 4126 },
     { node := 51189, val := none, ao := 4126 },
     { node := 51197, val := none, ao := 4126 },
-    { node := 51216, val := none, ao := 5702 },
-    { node := 51223, val := none, ao := 5702 }]
+    { node := 51216, val := none, ao := 5233 },
+    { node := 51223, val := none, ao := 5227 }]
   nD := 50978
   lg := g49417
   lpcs := pc_c10_13
@@ -5697,13 +5748,13 @@ def I_c11 : CRInst where
   zeros3 := [22533]
   KA3 := 6209
   UX3 := 2010
-  rowsS := [[{ gate := g49683, pcs := pc_c11_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 5514, rk := 1 }],
-    [{ gate := g49683, pcs := pc_c11_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 5526, rk := 1 }],
-    [{ gate := g49683, pcs := pc_c11_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 5537, rk := 1 }],
-    [{ gate := g49683, pcs := pc_c11_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 5548, rk := 1 }]]
+  rowsS := [[{ gate := g49683, pcs := pc_c11_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 5245, rk := 1 }],
+    [{ gate := g49683, pcs := pc_c11_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 5271, rk := 1 }],
+    [{ gate := g49683, pcs := pc_c11_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 5296, rk := 1 }],
+    [{ gate := g49683, pcs := pc_c11_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 5320, rk := 1 }]]
   rootsS := [{ node := 32281, val := none, ao := 4200 },
-    { node := 51189, val := none, ao := 5085 },
-    { node := 51197, val := none, ao := 5085 },
+    { node := 51189, val := none, ao := 4774 },
+    { node := 51197, val := none, ao := 4778 },
     { node := 51216, val := none, ao := 4200 },
     { node := 51223, val := none, ao := 4200 }]
   nD := 50978
@@ -6120,7 +6171,7 @@ def pc_c14_0 : List PinChain := [⟨32893, [g61661, g61660, g31791, g31790, g315
 def pc_c14_1 : List PinChain := [⟨22533, [g61585, g61584, g61583, g61582, g21425, g21424, g21423, g21422, g21421, g21433]⟩, ⟨63302, [g61590, g61589, g61588, g61587, g61586, g61591]⟩, ⟨63303, [g61594, g61593, g61592]⟩, ⟨63311, [g61598, g61597, g61596, g61599]⟩, ⟨42520, [g61601, g61600, g41052, g41057]⟩, ⟨63303, [g61604, g61603, g61602]⟩]
 def pc_c14_2 : List PinChain := [⟨42520, [g54884, g54883, g54882, g54881, g41052, g41057]⟩, ⟨50869, [g54886, g54885]⟩, ⟨50869, [g54888, g54887]⟩, ⟨50869, [g54890, g54889]⟩, ⟨50869, [g54892, g54891]⟩, ⟨50869, [g54894, g54893]⟩]
 def pc_c14_3 : List PinChain := [⟨50827, [g49258, g49257, g49256, g49255, g49254, g49259]⟩, ⟨22533, [g49263, g49262, g49261, g49260, g49144, g49143, g49047, g49046, g21426, g21425, g21424, g21423, g21422, g21421, g21433]⟩, ⟨50836, [g49266, g49265, g49264, g49267]⟩, ⟨50765, [g49269, g49268, g49201]⟩, ⟨32893, [g49271, g49270, g31573, g31578]⟩, ⟨50765, [g49274, g49273, g49272]⟩]
-def pc_c14_4 : List PinChain := [⟨1556, [g61610, g61609, g61608, g61607, g1337, g1345]⟩, ⟨1546, [g61613, g61612, g61611, g1327, g1336]⟩, ⟨50866, [g61617, g61616, g61615, g61614, g49291, g49294]⟩, ⟨50849, [g61621, g61620, g61619, g61618, g49277, g49280]⟩, ⟨42520, [g61623, g61622, g41052, g41057]⟩]
+def pc_c14_4 : List PinChain := [⟨1567, [g62389, g62388, g1346, g1355]⟩, ⟨51675, [g62393, g62392, g62391, g62390, g50123, g50127]⟩, ⟨51687, [g62397, g62396, g62395, g62394, g50135, g50134, g50138]⟩, ⟨1576, [g62399, g62398, g1356, g1363]⟩, ⟨42520, [g62403, g62402, g62401, g62400, g50059, g41429, g41052, g41057]⟩]
 
 def I_c14 : CRInst where
   kn := 1
@@ -6193,29 +6244,29 @@ def I_c14 : CRInst where
     [],
     [],
     []]
-  rootsS := [{ node := 50849, val := none, ao := 2568 }]
-  nD := 50849
-  lg := g61628
+  rootsS := [{ node := 51687, val := none, ao := 2492 }]
+  nD := 51687
+  lg := g62407
   lpcs := pc_c14_4
   le := 4
-  ld := 3
-  lj := 1
+  ld := 2
+  lj := 0
   pe := false
   pd := false
   held := []
   lconst := []
   Smax := 13980
-  We := [676, 696, 712, 730]
-  Wd := [999, 1026, 1050, 1077]
-  Hh := [639, 656, 672, 688]
-  aA := [0, 0, 0, 0]
-  aM := [392, 404, 413, 424]
-  aAG := 0
+  We := [658, 676, 694, 711]
+  Wd := [648, 666, 683, 702]
+  Hh := [727, 745, 764, 780]
+  aA := [69, 69, 70, 69]
+  aM := [0, 0, 0, 0]
+  aAG := 70
   HhG := 1030
 
 theorem hI_c14 : instOK I_c14 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n10__2.many.stage[1].u.lat.pair[0].u$LUT5` of stage `ulink_n10__2.many.stage[1].u.ctl.u.u` (node 42520) from `ulink_n10__2.many.stage[0].u.ctl.u.u` (node 32893), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1146 + 1`, then C rises at `τC`, U falls at `τU` at least 1147 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X1Y28.CQ'] at 0 in walk 2; none at 1 and ['SLICE_X1Y28.CQ'] at 0 in walk 3), the data sources are constant from their settle times, `13980 <= t0` and `τF + 1030 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 390 / 431 / 481 / 526. -/
+/-- **Capture before close**, latch `ulink_n10__2.many.stage[1].u.lat.pair[10].u$LUT5` of stage `ulink_n10__2.many.stage[1].u.ctl.u.u` (node 42520) from `ulink_n10__2.many.stage[0].u.ctl.u.u` (node 32893), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1146 + 1`, then C rises at `τC`, U falls at `τU` at least 1147 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X1Y28.CQ'] at 0 in walk 2; none at 1 and ['SLICE_X1Y28.CQ'] at 0 in walk 3), the data sources are constant from their settle times, `13980 <= t0` and `τF + 1030 <= E`, then the latch shows one value on `[τF + 70, E]`. Margins per slice (ps): 817 / 867 / 924 / 977. -/
 theorem capture_c14 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c14, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c14.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c14.KA1 → x I_c14.nU t = false)
@@ -6524,7 +6575,7 @@ def pc_c17_1 : List PinChain := [⟨22533, [g69432, g69431, g69430, g69429, g490
 def pc_c17_2 : List PinChain := [⟨71701, [g74970, g74969]⟩, ⟨71701, [g74972, g74971]⟩, ⟨71701, [g74974, g74973]⟩, ⟨71701, [g74976, g74975]⟩, ⟨51332, [g74979, g74978, g74977, g49776, g49775, g49781]⟩, ⟨71701, [g74981, g74980]⟩]
 def pc_c17_3 : List PinChain := [⟨71701, [g74985, g74984]⟩, ⟨71701, [g74987, g74986]⟩, ⟨71701, [g74989, g74988]⟩, ⟨51332, [g74991, g74990, g74977, g49776, g49775, g49781]⟩, ⟨76782, [g74994, g74993, g74992, g74995]⟩, ⟨71701, [g74997, g74996]⟩]
 def pc_c17_4 : List PinChain := [⟨71401, [g69608, g69607, g69606, g69605, g69604, g69609]⟩, ⟨22533, [g69614, g69613, g69612, g69611, g69610, g69583, g50004, g49046, g21426, g21425, g21424, g21423, g21422, g21421, g21433]⟩, ⟨71366, [g69618, g69617, g69616, g69615, g69619]⟩, ⟨71412, [g69622, g69621, g69620]⟩, ⟨51729, [g69625, g69624, g50168, g50179]⟩, ⟨71412, [g69628, g69627, g69626]⟩]
-def pc_c17_5 : List PinChain := [⟨71249, [g69459, g69458, g69457, g69456, g69455, g69454, g69460]⟩, ⟨71255, [g69464, g69463, g69462, g69461, g69465]⟩, ⟨71264, [g69472, g69471, g69470, g69469, g69468, g69467, g69466, g69473]⟩, ⟨71269, [g69476, g69475, g69474, g69477]⟩, ⟨51332, [g69479, g69478, g49775, g49781]⟩]
+def pc_c17_5 : List PinChain := [⟨51332, [g70143, g70142, g70141, g49776, g49775, g49781]⟩, ⟨71941, [g70147, g70146, g70145, g70144, g70148]⟩, ⟨71950, [g70155, g70154, g70153, g70152, g70151, g70150, g70149, g70156]⟩, ⟨71955, [g70159, g70158, g70157, g70160]⟩, ⟨71965, [g70168, g70167, g70166, g70165, g70164, g70163, g70162, g70161, g70169]⟩]
 
 def I_c17 : CRInst where
   kn := 1
@@ -6601,11 +6652,11 @@ def I_c17 : CRInst where
     [],
     [],
     []]
-  rootsS := [{ node := 71264, val := none, ao := 2809 }]
-  nD := 71264
-  lg := g69484
+  rootsS := [{ node := 71950, val := none, ao := 2665 }]
+  nD := 71950
+  lg := g70173
   lpcs := pc_c17_5
-  le := 4
+  le := 0
   ld := 2
   lj := 1
   pe := false
@@ -6613,17 +6664,17 @@ def I_c17 : CRInst where
   held := []
   lconst := []
   Smax := 14176
-  We := [670, 686, 704, 721]
-  Wd := [1202, 1231, 1264, 1296]
-  Hh := [789, 809, 830, 851]
-  aA := [0, 0, 0, 0]
-  aM := [413, 422, 434, 445]
-  aAG := 0
+  We := [725, 742, 758, 775]
+  Wd := [755, 773, 792, 810]
+  Hh := [766, 784, 805, 823]
+  aA := [11, 11, 13, 13]
+  aM := [0, 0, 0, 0]
+  aAG := 13
   HhG := 1210
 
 theorem hI_c17 : instOK I_c17 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_10.many.stage[1].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_10.many.stage[1].u.ctl.u.u` (node 51332) from `ulink_n_trueResult_10.many.stage[0].u.ctl.u.u` (node 51729), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1269 + 1`, then C rises at `τC`, U falls at `τU` at least 1270 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X1Y28.CQ'] at 0 in walk 2; none at 1 and ['SLICE_X1Y28.CQ'] at 0 in walk 3), the data sources are constant from their settle times, `14176 <= t0` and `τF + 1210 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 439 / 490 / 540 / 585. -/
+/-- **Capture before close**, latch `ulink_n_trueResult_10.many.stage[1].u.lat.pair[18].u$LUT5` of stage `ulink_n_trueResult_10.many.stage[1].u.ctl.u.u` (node 51332) from `ulink_n_trueResult_10.many.stage[0].u.ctl.u.u` (node 51729), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1269 + 1`, then C rises at `τC`, U falls at `τU` at least 1270 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X1Y28.CQ'] at 0 in walk 2; none at 1 and ['SLICE_X1Y28.CQ'] at 0 in walk 3), the data sources are constant from their settle times, `14176 <= t0` and `τF + 1210 <= E`, then the latch shows one value on `[τF + 13, E]`. Margins per slice (ps): 1030 / 1092 / 1156 / 1215. -/
 theorem capture_c17 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c17, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c17.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c17.KA1 → x I_c17.nU t = false)
@@ -6653,7 +6704,7 @@ def pc_c21_1 : List PinChain := [⟨71457, [g69666, g69665, g69664, g69663, g696
 def pc_c21_2 : List PinChain := [⟨79749, [g77992, g77991]⟩, ⟨79749, [g77994, g77993]⟩, ⟨79749, [g77996, g77995]⟩, ⟨79749, [g77998, g77997]⟩, ⟨63454, [g78001, g78000, g77999, g69341, g61731, g61736]⟩, ⟨79749, [g78003, g78002]⟩]
 def pc_c21_3 : List PinChain := [⟨79749, [g83278, g83277]⟩, ⟨79777, [g83281, g83280, g83279, g83282]⟩, ⟨63454, [g83284, g83283, g77999, g69341, g61731, g61736]⟩, ⟨79749, [g83286, g83285]⟩, ⟨79749, [g83288, g83287]⟩, ⟨79749, [g83290, g83289]⟩]
 def pc_c21_4 : List PinChain := [⟨71551, [g69759, g69758, g69757, g69756, g69755, g69760]⟩, ⟨22533, [g69762, g69761, g69584, g69583, g50004, g49046, g21426, g21425, g21424, g21423, g21422, g21421, g21433]⟩, ⟨71500, [g69764, g69763, g69728]⟩, ⟨63494, [g69766, g69765, g61770, g61775]⟩, ⟨71563, [g69770, g69769, g69768, g69767, g69771]⟩, ⟨71500, [g69773, g69772, g69710]⟩]
-def pc_c21_5 : List PinChain := [⟨63425, [g61710, g61709, g61708, g61711]⟩, ⟨63433, [g61717, g61716, g61715, g61714, g61713, g61712, g61718]⟩, ⟨63440, [g61723, g61722, g61721, g61720, g61719, g61724]⟩, ⟨63447, [g61729, g61728, g61727, g61726, g61725, g61730]⟩, ⟨63454, [g61735, g61734, g61733, g61732, g61731, g61736]⟩]
+def pc_c21_5 : List PinChain := [⟨72224, [g70433, g70432, g70431, g70430, g70429, g70428, g70434]⟩, ⟨63454, [g70438, g70437, g70436, g70435, g70320, g61872, g61731, g61736]⟩, ⟨72234, [g70442, g70441, g70440, g70439, g70443]⟩, ⟨72242, [g70449, g70448, g70447, g70446, g70445, g70444, g70450]⟩, ⟨72248, [g70454, g70453, g70452, g70451, g70455]⟩]
 
 def I_c21 : CRInst where
   kn := 1
@@ -6730,29 +6781,29 @@ def I_c21 : CRInst where
     [],
     [],
     []]
-  rootsS := [{ node := 63433, val := none, ao := 2179 }]
-  nD := 63433
-  lg := g61740
+  rootsS := [{ node := 72248, val := none, ao := 2157 }]
+  nD := 72248
+  lg := g70460
   lpcs := pc_c21_5
-  le := 4
-  ld := 1
+  le := 1
+  ld := 4
   lj := 0
   pe := false
   pd := false
   held := []
   lconst := []
   Smax := 13786
-  We := [620, 638, 652, 670]
-  Wd := [908, 935, 954, 980]
-  Hh := [732, 753, 770, 789]
-  aA := [0, 0, 0, 0]
-  aM := [176, 182, 184, 191]
-  aAG := 0
+  We := [859, 880, 901, 922]
+  Wd := [294, 303, 307, 315]
+  Hh := [993, 1016, 1042, 1066]
+  aA := [134, 136, 141, 144]
+  aM := [0, 0, 0, 0]
+  aAG := 144
   HhG := 1067
 
 theorem hI_c21 : instOK I_c21 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n8.many.stage[1].u.lat.pair[28].u$LUT5` of stage `ulink_n8.many.stage[1].u.ctl.u.u` (node 63454) from `ulink_n8.many.stage[0].u.ctl.u.u` (node 63494), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1198 + 1`, then C rises at `τC`, U falls at `τU` at least 1177 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X1Y28.CQ'] at 0 in walk 2; none at 1 and ['SLICE_X1Y28.CQ'] at 0 in walk 3), the data sources are constant from their settle times, `13786 <= t0` and `τF + 1067 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 448 / 481 / 521 / 551. -/
+/-- **Capture before close**, latch `ulink_n8.many.stage[1].u.lat.pair[10].u$LUT5` of stage `ulink_n8.many.stage[1].u.ctl.u.u` (node 63454) from `ulink_n8.many.stage[0].u.ctl.u.u` (node 63494), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1198 + 1`, then C rises at `τC`, U falls at `τU` at least 1177 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X1Y28.CQ'] at 0 in walk 2; none at 1 and ['SLICE_X1Y28.CQ'] at 0 in walk 3), the data sources are constant from their settle times, `13786 <= t0` and `τF + 1067 <= E`, then the latch shows one value on `[τF + 144, E]`. Margins per slice (ps): 805 / 827 / 848 / 867. -/
 theorem capture_c21 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c21, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c21.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c21.KA1 → x I_c21.nU t = false)
@@ -6809,7 +6860,7 @@ def pc_c25_28 : List PinChain := [⟨79940, [g78256, g78255, g78254, g78253, g78
 def pc_c25_29 : List PinChain := [⟨21116, [g69901, g69900, g20033, g20044]⟩, ⟨71677, [g69903, g69902, g69887]⟩, ⟨71700, [g69908, g69907, g69906, g69905, g69904, g69909]⟩, ⟨71701, [g69911, g69910]⟩, ⟨71685, [g69914, g69913, g69891, g69894]⟩, ⟨71677, [g69916, g69915, g69895]⟩]
 def pc_c25_30 : List PinChain := [⟨43274, [g69943, g69942, g41808, g41807, g41816]⟩, ⟨71727, [g69945, g69944, g69932, g69931, g69935]⟩, ⟨22533, [g69947, g69946, g69870, g49046, g21426, g21425, g21424, g21423, g21422, g21421, g21433]⟩, ⟨71746, [g69953, g69952, g69951, g69950, g69949, g69948, g69954]⟩, ⟨21116, [g69956, g69955, g20033, g20044]⟩, ⟨71677, [g69958, g69957, g69887]⟩]
 def pc_c25_31 : List PinChain := [⟨22533, [g75018, g75017, g75016, g49046, g21426, g21425, g21424, g21423, g21422, g21421, g21433]⟩, ⟨71677, [g75020, g75019, g69895]⟩, ⟨71746, [g75022, g75021, g69948, g69954]⟩, ⟨16087, [g75025, g75024, g75023, g69876, g69875, g69874, g69873, g69880]⟩, ⟨71586, [g75027, g75026, g69792, g69796]⟩, ⟨71677, [g75029, g75028, g69887]⟩]
-def pc_c25_32 : List PinChain := [⟨71527, [g69819, g69818, g69817, g69733, g69736]⟩, ⟨71615, [g69823, g69822, g69821, g69820, g69824]⟩, ⟨71535, [g69828, g69827, g69826, g69825, g69737, g69743]⟩, ⟨71624, [g69831, g69830, g69829, g69832]⟩, ⟨43274, [g69834, g69833, g41807, g41816]⟩]
+def pc_c25_32 : List PinChain := [⟨43528, [g42065, g42064, g42063, g42062, g42061, g42060, g42059, g42066]⟩, ⟨33537, [g42070, g42069, g42068, g42067, g32217, g32216, g32221]⟩, ⟨43539, [g42075, g42074, g42073, g42072, g42071, g42076]⟩, ⟨43274, [g42078, g42077, g41811, g41810, g41809, g41808, g41807, g41816]⟩, ⟨33547, [g42080, g42079, g32224, g32230]⟩]
 
 def I_c25 : CRInst where
   kn := 1
@@ -7058,29 +7109,29 @@ def I_c25 : CRInst where
     [],
     [],
     []]
-  rootsS := [{ node := 71527, val := none, ao := 2788 }]
-  nD := 71527
-  lg := g69839
+  rootsS := [{ node := 43539, val := none, ao := 2482 }]
+  nD := 43539
+  lg := g42085
   lpcs := pc_c25_32
-  le := 4
-  ld := 0
+  le := 3
+  ld := 2
   lj := 1
   pe := false
   pd := false
   held := []
   lconst := []
   Smax := 16404
-  We := [672, 688, 706, 722]
-  Wd := [1051, 1076, 1104, 1132]
-  Hh := [638, 652, 669, 685]
+  We := [909, 933, 953, 978]
+  Wd := [657, 678, 692, 711]
+  Hh := [873, 893, 914, 936]
   aA := [0, 0, 0, 0]
-  aM := [418, 427, 439, 449]
+  aM := [36, 40, 39, 42]
   aAG := 0
   HhG := 13007
 
 theorem hI_c25 : instOK I_c25 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_falseResult_11.many.stage[1].u.lat.pair[0].u$LUT5` of stage `ulink_n_falseResult_11.many.stage[1].u.ctl.u.u` (node 43274) from `ulink_n_falseResult_11.many.stage[0].u.ctl.u.u` (node 43515), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1501 + 1`, then C rises at `τC`, U falls at `τU` at least 15417 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X1Y28.CQ'] at 0 in walk 2; none at 1 and ['SLICE_X1Y28.CQ'] at 0 in walk 3), the data sources are constant from their settle times, `16404 <= t0` and `τF + 13007 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 11816 / 12156 / 12483 / 12812. -/
+/-- **Capture before close**, latch `ulink_n_falseResult_11.many.stage[1].u.lat.pair[6].u$LUT5` of stage `ulink_n_falseResult_11.many.stage[1].u.ctl.u.u` (node 43274) from `ulink_n_falseResult_11.many.stage[0].u.ctl.u.u` (node 43515), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1501 + 1`, then C rises at `τC`, U falls at `τU` at least 15417 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X1Y28.CQ'] at 0 in walk 2; none at 1 and ['SLICE_X1Y28.CQ'] at 0 in walk 3), the data sources are constant from their settle times, `16404 <= t0` and `τF + 13007 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 12029 / 12338 / 12644 / 12945. -/
 theorem capture_c25 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c25, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c25.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c25.KA1 → x I_c25.nU t = false)
@@ -7235,7 +7286,7 @@ def pc_c27_2 : List PinChain := [⟨22533, [g70347, g70346, g70345, g70344, g500
 def pc_c27_3 : List PinChain := [⟨20755, [g83579, g83578, g21237, g21236, g21235, g19678, g19691]⟩, ⟨80162, [g83581, g83580]⟩, ⟨80162, [g83583, g83582]⟩, ⟨80162, [g83585, g83584]⟩, ⟨80162, [g83587, g83586]⟩, ⟨80162, [g83589, g83588]⟩]
 def pc_c27_4 : List PinChain := [⟨20755, [g83563, g83562, g21237, g21236, g21235, g19678, g19691]⟩, ⟨80162, [g83565, g83564]⟩, ⟨80162, [g83567, g83566]⟩, ⟨80162, [g83569, g83568]⟩, ⟨85357, [g83572, g83571, g83570, g83573]⟩, ⟨80162, [g83575, g83574]⟩]
 def pc_c27_5 : List PinChain := [⟨80054, [g78274, g78273, g78272, g78271, g78275]⟩, ⟨79992, [g78279, g78278, g78277, g78276, g78280]⟩, ⟨80060, [g78283, g78282, g78281]⟩, ⟨22533, [g78287, g78286, g78285, g78232, g69668, g69430, g69429, g49047, g49046, g21426, g21425, g21424, g21423, g21422, g21421, g21433]⟩, ⟨8657, [g78289, g78288, g7946, g7956]⟩, ⟨80060, [g78292, g78291, g78290]⟩]
-def pc_c27_6 : List PinChain := [⟨72043, [g70371, g70370, g70248, g70252]⟩, ⟨72168, [g70377, g70376, g70375, g70374, g70373, g70372, g70378]⟩, ⟨72175, [g70383, g70382, g70381, g70380, g70379, g70384]⟩, ⟨72061, [g70386, g70385, g70265, g70269]⟩, ⟨20755, [g70388, g70387, g19678, g19691]⟩]
+def pc_c27_6 : List PinChain := [⟨43735, [g42270, g42269, g42268, g42267, g42271]⟩, ⟨43744, [g42278, g42277, g42276, g42275, g42274, g42273, g42272, g42279]⟩, ⟨20755, [g42282, g42281, g42280, g32165, g21238, g21237, g21236, g21235, g19678, g19691]⟩, ⟨43754, [g42287, g42286, g42285, g42284, g42283, g42288]⟩, ⟨43759, [g42291, g42290, g42289, g42292]⟩]
 
 def I_c27 : CRInst where
   kn := 1
@@ -7320,29 +7371,29 @@ def I_c27 : CRInst where
     [],
     [],
     []]
-  rootsS := [{ node := 72175, val := none, ao := 3292 }]
-  nD := 72175
-  lg := g70393
+  rootsS := [{ node := 43735, val := none, ao := 2990 }]
+  nD := 43735
+  lg := g42297
   lpcs := pc_c27_6
-  le := 4
-  ld := 2
-  lj := 0
+  le := 2
+  ld := 0
+  lj := 1
   pe := false
   pd := false
   held := []
   lconst := []
   Smax := 14354
-  We := [587, 603, 618, 634]
-  Wd := [983, 1008, 1035, 1060]
-  Hh := [717, 733, 753, 771]
-  aA := [0, 0, 0, 0]
-  aM := [328, 337, 346, 356]
-  aAG := 0
+  We := [1006, 1034, 1057, 1083]
+  Wd := [548, 566, 580, 594]
+  Hh := [1091, 1118, 1144, 1171]
+  aA := [85, 84, 87, 88]
+  aM := [0, 0, 0, 0]
+  aAG := 88
   HhG := 1566
 
 theorem hI_c27 : instOK I_c27 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n7.many.stage[1].u.lat.pair[0].u$LUT5` of stage `ulink_n7.many.stage[1].u.ctl.u.u` (node 20755) from `ulink_n7.many.stage[0].u.ctl.u.u` (node 8657), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1802 + 1`, then C rises at `τC`, U falls at `τU` at least 1803 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X1Y28.CQ'] at 0 in walk 2; none at 1 and ['SLICE_X1Y28.CQ'] at 0 in walk 3), the data sources are constant from their settle times, `14354 <= t0` and `τF + 1566 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 1548 / 1624 / 1699 / 1775. -/
+/-- **Capture before close**, latch `ulink_n7.many.stage[1].u.lat.pair[18].u$LUT5` of stage `ulink_n7.many.stage[1].u.ctl.u.u` (node 20755) from `ulink_n7.many.stage[0].u.ctl.u.u` (node 8657), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1802 + 1`, then C rises at `τC`, U falls at `τU` at least 1803 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X1Y28.CQ'] at 0 in walk 2; none at 1 and ['SLICE_X1Y28.CQ'] at 0 in walk 3), the data sources are constant from their settle times, `14354 <= t0` and `τF + 1566 <= E`, then the latch shows one value on `[τF + 88, E]`. Margins per slice (ps): 1559 / 1595 / 1638 / 1675. -/
 theorem capture_c27 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c27, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c27.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c27.KA1 → x I_c27.nU t = false)
@@ -7525,15 +7576,15 @@ def I_c28 : CRInst where
   zeros3 := [22533]
   KA3 := 6391
   UX3 := 1965
-  rowsS := [[{ gate := g70114, pcs := pc_c28_11, ss := [0, 1, 2, 3, 4], ks := [], ao := 6526, rk := 1 }],
-    [{ gate := g70114, pcs := pc_c28_11, ss := [0, 1, 2, 3, 4], ks := [], ao := 6541, rk := 1 }],
-    [{ gate := g70114, pcs := pc_c28_11, ss := [0, 1, 2, 3, 4], ks := [], ao := 6554, rk := 1 }],
-    [{ gate := g70114, pcs := pc_c28_11, ss := [0, 1, 2, 3, 4], ks := [], ao := 6567, rk := 1 }]]
+  rowsS := [[{ gate := g70114, pcs := pc_c28_11, ss := [0, 1, 2, 3, 4], ks := [], ao := 5955, rk := 1 }],
+    [{ gate := g70114, pcs := pc_c28_11, ss := [0, 1, 2, 3, 4], ks := [], ao := 5970, rk := 1 }],
+    [{ gate := g70114, pcs := pc_c28_11, ss := [0, 1, 2, 3, 4], ks := [], ao := 5983, rk := 1 }],
+    [{ gate := g70114, pcs := pc_c28_11, ss := [0, 1, 2, 3, 4], ks := [], ao := 5996, rk := 1 }]]
   rootsS := [{ node := 63369, val := none, ao := 4540 },
     { node := 71856, val := none, ao := 4540 },
     { node := 71868, val := none, ao := 4540 },
-    { node := 71888, val := none, ao := 5986 },
-    { node := 71895, val := none, ao := 5986 }]
+    { node := 71888, val := none, ao := 5415 },
+    { node := 71895, val := none, ao := 5408 }]
   nD := 71906
   lg := g70221
   lpcs := pc_c28_12
@@ -7743,13 +7794,13 @@ def I_c29 : CRInst where
   zeros3 := [22533]
   KA3 := 6318
   UX3 := 1965
-  rowsS := [[{ gate := g70114, pcs := pc_c29_11, ss := [0, 1, 2, 3, 4], ks := [], ao := 6035, rk := 1 }],
-    [{ gate := g70114, pcs := pc_c29_11, ss := [0, 1, 2, 3, 4], ks := [], ao := 6051, rk := 1 }],
-    [{ gate := g70114, pcs := pc_c29_11, ss := [0, 1, 2, 3, 4], ks := [], ao := 6066, rk := 1 }],
-    [{ gate := g70114, pcs := pc_c29_11, ss := [0, 1, 2, 3, 4], ks := [], ao := 6079, rk := 1 }]]
+  rowsS := [[{ gate := g70114, pcs := pc_c29_11, ss := [0, 1, 2, 3, 4], ks := [], ao := 5603, rk := 1 }],
+    [{ gate := g70114, pcs := pc_c29_11, ss := [0, 1, 2, 3, 4], ks := [], ao := 5619, rk := 1 }],
+    [{ gate := g70114, pcs := pc_c29_11, ss := [0, 1, 2, 3, 4], ks := [], ao := 5634, rk := 1 }],
+    [{ gate := g70114, pcs := pc_c29_11, ss := [0, 1, 2, 3, 4], ks := [], ao := 5647, rk := 1 }]]
   rootsS := [{ node := 63369, val := none, ao := 4354 },
-    { node := 71856, val := none, ao := 5433 },
-    { node := 71868, val := none, ao := 5433 },
+    { node := 71856, val := none, ao := 5001 },
+    { node := 71868, val := none, ao := 4995 },
     { node := 71888, val := none, ao := 4354 },
     { node := 71895, val := none, ao := 4354 }]
   nD := 71906
@@ -8484,13 +8535,13 @@ def I_c36 : CRInst where
   zeros3 := [22533]
   KA3 := 6155
   UX3 := 1687
-  rowsS := [[{ gate := g78597, pcs := pc_c36_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 6404, rk := 1 }],
-    [{ gate := g78597, pcs := pc_c36_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 6418, rk := 1 }],
-    [{ gate := g78597, pcs := pc_c36_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 6433, rk := 1 }],
-    [{ gate := g78597, pcs := pc_c36_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 6446, rk := 1 }]]
+  rowsS := [[{ gate := g78597, pcs := pc_c36_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 5371, rk := 1 }],
+    [{ gate := g78597, pcs := pc_c36_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 5385, rk := 1 }],
+    [{ gate := g78597, pcs := pc_c36_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 5400, rk := 1 }],
+    [{ gate := g78597, pcs := pc_c36_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 5413, rk := 1 }]]
   rootsS := [{ node := 72954, val := none, ao := 4573 },
-    { node := 80338, val := none, ao := 5878 },
-    { node := 80344, val := none, ao := 5878 },
+    { node := 80338, val := none, ao := 4845 },
+    { node := 80344, val := none, ao := 4846 },
     { node := 80363, val := none, ao := 4573 },
     { node := 80378, val := none, ao := 4573 }]
   nD := 80201
@@ -8699,15 +8750,15 @@ def I_c37 : CRInst where
   zeros3 := [22533]
   KA3 := 6471
   UX3 := 1680
-  rowsS := [[{ gate := g78597, pcs := pc_c37_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 7008, rk := 1 }],
-    [{ gate := g78597, pcs := pc_c37_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 7024, rk := 1 }],
-    [{ gate := g78597, pcs := pc_c37_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 7041, rk := 1 }],
-    [{ gate := g78597, pcs := pc_c37_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 7059, rk := 1 }]]
+  rowsS := [[{ gate := g78597, pcs := pc_c37_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 5750, rk := 1 }],
+    [{ gate := g78597, pcs := pc_c37_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 5766, rk := 1 }],
+    [{ gate := g78597, pcs := pc_c37_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 5782, rk := 1 }],
+    [{ gate := g78597, pcs := pc_c37_12, ss := [0, 1, 2, 3, 4], ks := [], ao := 5800, rk := 1 }]]
   rootsS := [{ node := 72954, val := none, ao := 4792 },
     { node := 80338, val := none, ao := 4792 },
     { node := 80344, val := none, ao := 4792 },
-    { node := 80363, val := none, ao := 6324 },
-    { node := 80378, val := none, ao := 6324 }]
+    { node := 80363, val := none, ao := 5064 },
+    { node := 80378, val := none, ao := 5066 }]
   nD := 80201
   lg := g78430
   lpcs := pc_c37_13
@@ -9134,7 +9185,7 @@ def pc_c40_2 : List PinChain := [⟨80713, [g83970, g83969]⟩, ⟨80713, [g8397
 def pc_c40_3 : List PinChain := [⟨72871, [g78926, g78925, g71077, g71076, g71075, g71083]⟩, ⟨80713, [g78928, g78927]⟩, ⟨80724, [g78931, g78930, g78929, g78932]⟩, ⟨80713, [g78934, g78933]⟩, ⟨80713, [g78936, g78935]⟩, ⟨80713, [g78938, g78937]⟩]
 def pc_c40_4 : List PinChain := [⟨80713, [g83984, g83983]⟩, ⟨80731, [g83987, g83986, g83985, g83988]⟩, ⟨80713, [g83990, g83989]⟩, ⟨80713, [g83992, g83991]⟩, ⟨72871, [g83995, g83994, g83993, g71077, g71076, g71075, g71083]⟩, ⟨80713, [g83997, g83996]⟩]
 def pc_c40_5 : List PinChain := [⟨80608, [g78878, g78877, g78876, g78875, g78874, g78879]⟩, ⟨80673, [g78882, g78881, g78880]⟩, ⟨80681, [g78886, g78885, g78884, g78887]⟩, ⟨22533, [g78889, g78888, g75176, g75175, g75174, g75173, g75172, g50004, g49046, g21426, g21425, g21424, g21423, g21422, g21421, g21433]⟩, ⟨34772, [g78891, g78890, g33415, g33426]⟩, ⟨80673, [g78894, g78893, g78892]⟩]
-def pc_c40_6 : List PinChain := [⟨80330, [g78545, g78544, g78543, g78542, g78541, g78546]⟩, ⟨80338, [g78552, g78551, g78550, g78549, g78548, g78547, g78553]⟩, ⟨80344, [g78557, g78556, g78555, g78554, g78558]⟩, ⟨80351, [g78563, g78562, g78561, g78560, g78559, g78564]⟩, ⟨72871, [g78566, g78565, g71075, g71083]⟩]
+def pc_c40_6 : List PinChain := [⟨34757, [g71433, g71432, g71431, g71430, g33407, g33412]⟩, ⟨73185, [g71437, g71436, g71435, g71434, g71383, g71386]⟩, ⟨73199, [g71442, g71441, g71440, g71439, g71438, g71395, g71398]⟩, ⟨34777, [g71446, g71445, g71444, g71443, g33427, g33430]⟩, ⟨72871, [g71448, g71447, g71199, g71198, g71078, g71077, g71076, g71075, g71083]⟩]
 
 def I_c40 : CRInst where
   kn := 1
@@ -9215,9 +9266,9 @@ def I_c40 : CRInst where
     [],
     [],
     []]
-  rootsS := [{ node := 80330, val := none, ao := 2780 }]
-  nD := 80330
-  lg := g78571
+  rootsS := [{ node := 34757, val := none, ao := 2658 }]
+  nD := 34757
+  lg := g71452
   lpcs := pc_c40_6
   le := 4
   ld := 0
@@ -9227,17 +9278,17 @@ def I_c40 : CRInst where
   held := []
   lconst := []
   Smax := 14182
-  We := [587, 604, 618, 635]
-  Wd := [1065, 1094, 1121, 1150]
-  Hh := [732, 751, 770, 788]
-  aA := [0, 0, 0, 0]
-  aM := [333, 343, 351, 362]
-  aAG := 0
+  We := [747, 763, 783, 801]
+  Wd := [614, 629, 647, 667]
+  Hh := [867, 886, 907, 925]
+  aA := [120, 123, 124, 124]
+  aM := [0, 0, 0, 0]
+  aAG := 124
   HhG := 1073
 
 theorem hI_c40 : instOK I_c40 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_0.many.stage[1].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_0.many.stage[1].u.ctl.u.u` (node 72871) from `ulink_n_trueResult_0.many.stage[0].u.ctl.u.u` (node 34772), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1233 + 1`, then C rises at `τC`, U falls at `τU` at least 1234 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X1Y28.CQ'] at 0 in walk 2; none at 1 and ['SLICE_X1Y28.CQ'] at 0 in walk 3), the data sources are constant from their settle times, `14182 <= t0` and `τF + 1073 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 237 / 274 / 322 / 362. -/
+/-- **Capture before close**, latch `ulink_n_trueResult_0.many.stage[1].u.lat.pair[4].u$LUT5` of stage `ulink_n_trueResult_0.many.stage[1].u.ctl.u.u` (node 72871) from `ulink_n_trueResult_0.many.stage[0].u.ctl.u.u` (node 34772), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1233 + 1`, then C rises at `τC`, U falls at `τU` at least 1234 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X1Y28.CQ'] at 0 in walk 2; none at 1 and ['SLICE_X1Y28.CQ'] at 0 in walk 3), the data sources are constant from their settle times, `14182 <= t0` and `τF + 1073 <= E`, then the latch shows one value on `[τF + 124, E]`. Margins per slice (ps): 810 / 861 / 918 / 967. -/
 theorem capture_c40 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c40, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c40.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c40.KA1 → x I_c40.nU t = false)
@@ -9269,7 +9320,7 @@ def pc_c41_3 : List PinChain := [⟨80409, [g78619, g78618, g78617, g78616, g786
 def pc_c41_4 : List PinChain := [⟨80425, [g86723, g86722, g79124, g79123, g78632, g78635]⟩, ⟨88447, [g86725, g86724]⟩, ⟨88447, [g86727, g86726]⟩, ⟨88447, [g86729, g86728]⟩, ⟨88447, [g86731, g86730]⟩, ⟨88447, [g86733, g86732]⟩]
 def pc_c41_5 : List PinChain := [⟨80469, [g86703, g86702, g86701, g86704]⟩, ⟨22533, [g86707, g86706, g86705, g50004, g49046, g21426, g21425, g21424, g21423, g21422, g21421, g21433]⟩, ⟨88468, [g86709, g86708, g86696]⟩, ⟨88464, [g86712, g86711, g86710, g86713]⟩, ⟨88503, [g86716, g86715, g86714, g86717]⟩, ⟨88468, [g86719, g86718, g86682]⟩]
 def pc_c41_6 : List PinChain := [⟨72900, [g78671, g78670, g71104, g71110]⟩, ⟨80469, [g78676, g78675, g78674, g78673, g78672, g78677]⟩, ⟨80417, [g78679, g78678, g78636]⟩, ⟨22533, [g78681, g78680, g50006, g50005, g50004, g49046, g21426, g21425, g21424, g21423, g21422, g21421, g21433]⟩, ⟨80177, [g78686, g78685, g78684, g78683, g78682, g78394, g78393, g78397]⟩, ⟨80417, [g78688, g78687, g78628]⟩]
-def pc_c41_7 : List PinChain := [⟨80434, [g78643, g78642, g78641, g78644]⟩, ⟨80444, [g78652, g78651, g78650, g78649, g78648, g78647, g78646, g78645, g78653]⟩, ⟨80450, [g78657, g78656, g78655, g78654, g78658]⟩, ⟨80455, [g78661, g78660, g78659, g78662]⟩, ⟨80425, [g78664, g78663, g78632, g78635]⟩, ⟨80458, [g78666, g78665]⟩]
+def pc_c41_7 : List PinChain := [⟨82401, [g80662, g80661, g80660, g80659, g80658, g80579, g80584]⟩, ⟨82022, [g80667, g80666, g80665, g80664, g80663, g80210, g80216]⟩, ⟨82009, [g80672, g80671, g80670, g80669, g80668, g80198, g80202]⟩, ⟨80425, [g80676, g80675, g80674, g80673, g79125, g79124, g79123, g78632, g78635]⟩, ⟨82407, [g80678, g80677, g80585, g80589]⟩]
 
 def I_c41 : CRInst where
   kn := 1
@@ -9374,29 +9425,29 @@ def I_c41 : CRInst where
     [],
     [],
     []]
-  rootsS := [{ node := 80444, val := none, ao := 4178 }]
-  nD := 80444
-  lg := g78668
+  rootsS := [{ node := 82022, val := none, ao := 3883 }]
+  nD := 82022
+  lg := g80683
   lpcs := pc_c41_7
-  le := 4
+  le := 3
   ld := 1
-  lj := 3
+  lj := 0
   pe := false
   pd := false
-  held := [(5, true)]
-  lconst := [g78667]
+  held := []
+  lconst := []
   Smax := 16256
-  We := [339, 351, 359, 368]
-  Wd := [1140, 1171, 1198, 1226]
-  Hh := [1044, 1070, 1096, 1121]
-  aA := [0, 0, 0, 0]
-  aM := [96, 101, 102, 105]
-  aAG := 0
+  We := [885, 906, 930, 949]
+  Wd := [619, 634, 651, 665]
+  Hh := [1178, 1205, 1235, 1263]
+  aA := [293, 299, 305, 314]
+  aM := [0, 0, 0, 0]
+  aAG := 314
   HhG := 2006
 
 theorem hI_c41 : instOK I_c41 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n31__0_folink.lat.pair[0].u$LUT6` of stage `ulink_n31__0_folink.ctl.u.u` (node 80425) from `ulink_n12__1.ctl.u.u` (node 72900), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2334 + 1`, then C rises at `τC`, U falls at `τU` at least 2303 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X1Y28.CQ'] at 0 in walk 2; none at 1 and ['SLICE_X1Y28.CQ'] at 0 in walk 3), the data sources are constant from their settle times, `16256 <= t0` and `τF + 2006 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 2254 / 2353 / 2458 / 2558. -/
+/-- **Capture before close**, latch `ulink_n31__0_folink.lat.pair[22].u$LUT5` of stage `ulink_n31__0_folink.ctl.u.u` (node 80425) from `ulink_n12__1.ctl.u.u` (node 72900), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2334 + 1`, then C rises at `τC`, U falls at `τU` at least 2303 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X1Y28.CQ'] at 0 in walk 2; none at 1 and ['SLICE_X1Y28.CQ'] at 0 in walk 3), the data sources are constant from their settle times, `16256 <= t0` and `τF + 2006 <= E`, then the latch shows one value on `[τF + 314, E]`. Margins per slice (ps): 2486 / 2549 / 2609 / 2672. -/
 theorem capture_c41 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c41, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c41.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c41.KA1 → x I_c41.nU t = false)
@@ -9581,16 +9632,16 @@ def I_c42 : CRInst where
   KA3 := 6286
   UX3 := 1791
   rowsS := [[{ gate := g80205, pcs := [], ss := [], ks := [], ao := 0, rk := 0 },
-      { gate := g80259, pcs := pc_c42_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 6520, rk := 1 }],
+      { gate := g80259, pcs := pc_c42_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 6257, rk := 1 }],
     [{ gate := g80205, pcs := [], ss := [], ks := [], ao := 0, rk := 0 },
-      { gate := g80259, pcs := pc_c42_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 6536, rk := 1 }],
+      { gate := g80259, pcs := pc_c42_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 6273, rk := 1 }],
     [{ gate := g80205, pcs := [], ss := [], ks := [], ao := 0, rk := 0 },
-      { gate := g80259, pcs := pc_c42_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 6550, rk := 1 }],
+      { gate := g80259, pcs := pc_c42_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 6287, rk := 1 }],
     [{ gate := g80205, pcs := [], ss := [], ks := [], ao := 0, rk := 0 },
-      { gate := g80259, pcs := pc_c42_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 6565, rk := 1 }]]
+      { gate := g80259, pcs := pc_c42_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 6302, rk := 1 }]]
   rootsS := [{ node := 72954, val := none, ao := 4600 },
-    { node := 73491, val := none, ao := 5905 },
-    { node := 73507, val := none, ao := 5905 },
+    { node := 73491, val := none, ao := 5642 },
+    { node := 73507, val := none, ao := 5640 },
     { node := 82046, val := none, ao := 4600 },
     { node := 82053, val := none, ao := 4600 }]
   nD := 82030
@@ -9800,18 +9851,18 @@ def I_c43 : CRInst where
   KA3 := 6609
   UX3 := 1791
   rowsS := [[{ gate := g80205, pcs := [], ss := [], ks := [], ao := 0, rk := 0 },
-      { gate := g80259, pcs := pc_c43_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 7062, rk := 1 }],
+      { gate := g80259, pcs := pc_c43_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 6831, rk := 1 }],
     [{ gate := g80205, pcs := [], ss := [], ks := [], ao := 0, rk := 0 },
-      { gate := g80259, pcs := pc_c43_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 7080, rk := 1 }],
+      { gate := g80259, pcs := pc_c43_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 6849, rk := 1 }],
     [{ gate := g80205, pcs := [], ss := [], ks := [], ao := 0, rk := 0 },
-      { gate := g80259, pcs := pc_c43_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 7097, rk := 1 }],
+      { gate := g80259, pcs := pc_c43_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 6866, rk := 1 }],
     [{ gate := g80205, pcs := [], ss := [], ks := [], ao := 0, rk := 0 },
-      { gate := g80259, pcs := pc_c43_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 7115, rk := 1 }]]
+      { gate := g80259, pcs := pc_c43_12, ss := [0, 1, 2, 3, 4], ks := [(5, true)], ao := 6884, rk := 1 }]]
   rootsS := [{ node := 72954, val := none, ao := 4819 },
     { node := 73491, val := none, ao := 4819 },
     { node := 73507, val := none, ao := 4819 },
-    { node := 82046, val := none, ao := 6351 },
-    { node := 82053, val := none, ao := 6351 }]
+    { node := 82046, val := none, ao := 6120 },
+    { node := 82053, val := none, ao := 6119 }]
   nD := 82030
   lg := g80232
   lpcs := pc_c43_13
@@ -10088,7 +10139,7 @@ def pc_c45_3 : List PinChain := [⟨79788, [g79039, g79038, g79037, g79036, g790
 def pc_c45_4 : List PinChain := [⟨88447, [g86662, g86661]⟩, ⟨88447, [g86665, g86664]⟩, ⟨88447, [g86667, g86666]⟩, ⟨88447, [g86669, g86668]⟩, ⟨80800, [g86675, g86674, g86673, g86672, g86671, g86670, g79003, g79007]⟩, ⟨88447, [g86677, g86676]⟩]
 def pc_c45_5 : List PinChain := [⟨80469, [g86703, g86702, g86701, g86704]⟩, ⟨22533, [g86707, g86706, g86705, g50004, g49046, g21426, g21425, g21424, g21423, g21422, g21421, g21433]⟩, ⟨88468, [g86709, g86708, g86696]⟩, ⟨88464, [g86712, g86711, g86710, g86713]⟩, ⟨88503, [g86716, g86715, g86714, g86717]⟩, ⟨88468, [g86719, g86718, g86682]⟩]
 def pc_c45_6 : List PinChain := [⟨72900, [g78671, g78670, g71104, g71110]⟩, ⟨80469, [g78676, g78675, g78674, g78673, g78672, g78677]⟩, ⟨80417, [g78679, g78678, g78636]⟩, ⟨22533, [g78681, g78680, g50006, g50005, g50004, g49046, g21426, g21425, g21424, g21423, g21422, g21421, g21433]⟩, ⟨80177, [g78686, g78685, g78684, g78683, g78682, g78394, g78393, g78397]⟩, ⟨80417, [g78688, g78687, g78628]⟩]
-def pc_c45_7 : List PinChain := [⟨80444, [g79062, g79061, g79060, g78646, g78645, g78653]⟩, ⟨80863, [g79068, g79067, g79066, g79065, g79064, g79063, g79069]⟩, ⟨80869, [g79073, g79072, g79071, g79070, g79074]⟩, ⟨80434, [g79079, g79078, g79077, g79076, g79075, g78641, g78644]⟩, ⟨80800, [g79081, g79080, g79051, g79054]⟩, ⟨80877, [g79083, g79082]⟩]
+def pc_c45_7 : List PinChain := [⟨73117, [g80027, g80026, g80025, g71316, g71319]⟩, ⟨72886, [g80031, g80030, g80029, g80028, g79946, g79945, g71093, g71098]⟩, ⟨81846, [g80038, g80037, g80036, g80035, g80034, g80033, g80032, g80039]⟩, ⟨80800, [g80042, g80041, g80040, g79901, g79580, g79003, g79007]⟩, ⟨81855, [g80046, g80045, g80044, g80043, g80047]⟩, ⟨81769, [g80049, g80048]⟩]
 
 def I_c45 : CRInst where
   kn := 1
@@ -10201,29 +10252,29 @@ def I_c45 : CRInst where
     [],
     [],
     []]
-  rootsS := [{ node := 80444, val := none, ao := 4168 }]
-  nD := 80444
-  lg := g79085
+  rootsS := [{ node := 72886, val := none, ao := 3241 }]
+  nD := 72886
+  lg := g80050
   lpcs := pc_c45_7
-  le := 4
-  ld := 0
-  lj := 1
+  le := 3
+  ld := 1
+  lj := 2
   pe := false
   pd := false
   held := [(5, true)]
-  lconst := [g79084]
+  lconst := [g79965]
   Smax := 17926
-  We := [638, 658, 674, 690]
-  Wd := [1229, 1263, 1293, 1326]
-  Hh := [831, 852, 872, 894]
+  We := [949, 971, 997, 1022]
+  Wd := [915, 937, 962, 987]
+  Hh := [843, 864, 887, 908]
   aA := [0, 0, 0, 0]
-  aM := [398, 411, 421, 432]
+  aM := [140, 143, 147, 151]
   aAG := 0
   HhG := 1995
 
 theorem hI_c45 : instOK I_c45 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n31__1.lat.pair[0].u$LUT6` of stage `ulink_n31__1.ctl.u.u` (node 80800) from `ulink_n12__1.ctl.u.u` (node 72900), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2324 + 1`, then C rises at `τC`, U falls at `τU` at least 2293 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X1Y28.CQ'] at 0 in walk 2; none at 1 and ['SLICE_X1Y28.CQ'] at 0 in walk 3), the data sources are constant from their settle times, `17926 <= t0` and `τF + 1995 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 2411 / 2512 / 2617 / 2722. -/
+/-- **Capture before close**, latch `ulink_n31__1.lat.pair[16].u$LUT6` of stage `ulink_n31__1.ctl.u.u` (node 80800) from `ulink_n12__1.ctl.u.u` (node 72900), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 2324 + 1`, then C rises at `τC`, U falls at `τU` at least 2293 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X1Y28.CQ'] at 0 in walk 2; none at 1 and ['SLICE_X1Y28.CQ'] at 0 in walk 3), the data sources are constant from their settle times, `17926 <= t0` and `τF + 1995 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 2677 / 2744 / 2807 / 2874. -/
 theorem capture_c45 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c45, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c45.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c45.KA1 → x I_c45.nU t = false)
@@ -10253,7 +10304,7 @@ def pc_c46_1 : List PinChain := [⟨22533, [g86739, g86738, g86737, g86736, g751
 def pc_c46_2 : List PinChain := [⟨92558, [g91530, g91529]⟩, ⟨92558, [g91532, g91531]⟩, ⟨92558, [g91534, g91533]⟩, ⟨92558, [g91536, g91535]⟩, ⟨73082, [g91538, g91537, g90850, g71280, g71279, g71278, g71286]⟩, ⟨92558, [g91540, g91539]⟩]
 def pc_c46_3 : List PinChain := [⟨92558, [g90848, g90847]⟩, ⟨73082, [g90852, g90851, g90850, g71280, g71279, g71278, g71286]⟩, ⟨92568, [g90855, g90854, g90853, g90856]⟩, ⟨92558, [g90858, g90857]⟩, ⟨92558, [g90860, g90859]⟩, ⟨92558, [g90862, g90861]⟩]
 def pc_c46_4 : List PinChain := [⟨22533, [g86814, g86813, g86812, g86811, g78232, g69668, g69430, g69429, g49047, g49046, g21426, g21425, g21424, g21423, g21422, g21421, g21433]⟩, ⟨88597, [g86817, g86816, g86815]⟩, ⟨88607, [g86823, g86822, g86821, g86820, g86819, g86824]⟩, ⟨80555, [g86828, g86827, g86826, g86825, g86829]⟩, ⟨73367, [g86831, g86830, g71560, g71569]⟩, ⟨88597, [g86834, g86833, g86832]⟩]
-def pc_c46_5 : List PinChain := [⟨80378, [g86760, g86759, g78586, g78591]⟩, ⟨88550, [g86764, g86763, g86762, g86761, g86765]⟩, ⟨88557, [g86770, g86769, g86768, g86767, g86766, g86771]⟩, ⟨80363, [g86773, g86772, g78572, g78577]⟩, ⟨73082, [g86775, g86774, g71278, g71286]⟩]
+def pc_c46_5 : List PinChain := [⟨73082, [g84136, g84135, g84134, g84133, g84132, g79243, g71281, g71280, g71279, g71278, g71286]⟩, ⟨85896, [g84138, g84137, g84124, g84123, g84122, g84127]⟩, ⟨81220, [g84143, g84142, g84141, g84140, g84139, g79414, g79419]⟩, ⟨81213, [g84145, g84144, g79406, g79413]⟩, ⟨85877, [g84147, g84146, g84104, g84109]⟩]
 
 def I_c46 : CRInst where
   kn := 1
@@ -10330,29 +10381,29 @@ def I_c46 : CRInst where
     [],
     [],
     []]
-  rootsS := [{ node := 88557, val := none, ao := 3059 }]
-  nD := 88557
-  lg := g86780
+  rootsS := [{ node := 85896, val := none, ao := 2728 }]
+  nD := 85896
+  lg := g84151
   lpcs := pc_c46_5
-  le := 4
-  ld := 2
-  lj := 0
+  le := 0
+  ld := 1
+  lj := 2
   pe := false
   pd := false
   held := []
   lconst := []
   Smax := 15904
-  We := [587, 603, 618, 634]
-  Wd := [955, 979, 1005, 1030]
-  Hh := [623, 638, 655, 670]
-  aA := [0, 0, 0, 0]
-  aM := [332, 341, 350, 360]
-  aAG := 0
-  HhG := 1251
+  We := [1047, 1073, 1097, 1124]
+  Wd := [476, 490, 501, 515]
+  Hh := [1201, 1229, 1258, 1287]
+  aA := [154, 156, 161, 163]
+  aM := [0, 0, 0, 0]
+  aAG := 163
+  HhG := 1287
 
 theorem hI_c46 : instOK I_c46 = true := by decide +kernel
 
-/-- **Capture before close**, latch `ulink_n_trueResult_8.many.stage[1].u.lat.pair[0].u$LUT5` of stage `ulink_n_trueResult_8.many.stage[1].u.ctl.u.u` (node 73082) from `ulink_n_trueResult_8.many.stage[0].u.ctl.u.u` (node 73367), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1578 + 1`, then C rises at `τC`, U falls at `τU` at least 1230 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X1Y28.CQ'] at 0 in walk 2; none at 1 and ['SLICE_X1Y28.CQ'] at 0 in walk 3), the data sources are constant from their settle times, `15904 <= t0` and `τF + 1251 <= E`, then the latch shows one value on `[τF + 0, E]`. Margins per slice (ps): 432 / 482 / 524 / 573. -/
+/-- **Capture before close**, latch `ulink_n_trueResult_8.many.stage[1].u.lat.pair[12].u$LUT5` of stage `ulink_n_trueResult_8.many.stage[1].u.ctl.u.u` (node 73082) from `ulink_n_trueResult_8.many.stage[0].u.ctl.u.u` (node 73367), 4 slices, kappa 1/20: if the four-phase waveform holds (U rises at `t0 + 1578 + 1`, then C rises at `τC`, U falls at `τU` at least 1230 ps after its rise, C falls at `τF`), the walks' storage gates hold their walk values before each event, the premise roots hold on their own windows (none at 0 in walk 1; ['SLICE_X1Y28.CQ'] at 0 in walk 2; none at 1 and ['SLICE_X1Y28.CQ'] at 0 in walk 3), the data sources are constant from their settle times, `15904 <= t0` and `τF + 1287 <= E`, then the latch shows one value on `[τF + 163, E]`. Margins per slice (ps): 968 / 994 / 1018 / 1043. -/
 theorem capture_c46 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem : ∀ g ∈ coneOf I_c46, g ∈ N.gates)
     (t0 τC τU τF E : Nat) (hS : I_c46.Smax ≤ t0)
     (hU0 : ∀ t, t0 ≤ t → t ≤ t0 + I_c46.KA1 → x I_c46.nU t = false)

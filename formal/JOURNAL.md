@@ -4065,3 +4065,7 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 ### progress 12:47 -- A65: the capture rework. Per-root premise windows (fixing A62 / A64), close_safe_m for muxes and merges, mux select premise in walk 3, latch-direct data. 665 of 736 pairs in Lean (check.sh 103736 + 17220 decls); A62's set regenerated with the same margins; 49 pairs not reached (arbiters)
 * Generator fixes this round, each caught by instOK = false: HhG did not cover walk 1's premise windows.
 * Item 47 v13 c24 / c25 need 25 GB each and are killed when 8+ compile at once; compiled alone.
+### progress 13:28 -- A66: each upstream latch enters the data side with its own enable delay. 669 of 736 capture pairs in Lean (check.sh 103985 + 17160 decls); thinnest 181 ps; the old "7 ps" stage is 713 ps and in simx breaks only with +24 ns injected
+* Re-read 13:12: PROGRAM.md unchanged; FOR-FORMAL has no ask after 08:36; the board has nothing after items 45-47.
+* Next: 622 of the 669 have the U-high requirement already guaranteed by walks 1 + 2 in every slice. A theorem
+  variant (close_safe_a / close_safe_ma, check autoU) derives it instead of assuming it.
