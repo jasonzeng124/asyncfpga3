@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""vec_slope.py LOG [LOG2] [--trips odata|FILE] [--fclk-ps 12000] [--min-trips N] -- ns per loop iteration from a vector
+"""vec_slope.py LOG [LOG2] [--trips odata|FILE] [--fclk-ps 12000 (only for lines without fclk_ps)] [--min-trips N] -- ns per loop iteration from a vector
 run (cells/hw/xsdb_bench_vec.tcl on the board, or a GLS run.log of the same vectors): the least-squares slope of each
 call's latency (BENCHRES latmin, host cycles x fclk) on its iteration count.
 
@@ -24,7 +24,8 @@ def calls(path, trips, fclk):
             continue
         b = int(d["batch"])
         t = int(d["odata"], 16) if trips == "odata" else trips[b]
-        out[b] = (t, int(d["latmin"]) * fclk / 1000.0)   # last line of a batch wins (the bench repeats each call)
+        f = float(d.get("fclk_ps", fclk))                  # the line's own host clock when it says (board and GLS do)
+        out[b] = (t, int(d["latmin"]) * f / 1000.0)      # last line of a batch wins (the bench repeats each call)
     return out
 
 
