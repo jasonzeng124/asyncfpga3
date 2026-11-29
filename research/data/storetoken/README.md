@@ -137,3 +137,12 @@ These are upper bounds (deleted arcs; the real constructions add a latch and a j
 that decides runs locally: mul_example s1 under flow v14 + BDC_STORE_LOOPTOKEN=2 + BDC_MEM_TOKLINK=1 against the farm's
 flow v14 result for the same seed (P 55289 ps). The RAW negative control above is unaffected (it is an ordering
 check, not a speed measure).
+
+## Routed A/B in flow v14 (2026-11-29): fill s1 -22.7 %
+
+flow v14 (suite13t_s5a_v14_1a's body and environment, run locally by research/tools/suite/local_part.sh), seed 1,
+with and without BDC_STORE_LOOPTOKEN=1: both PASS 4 / 4 (m36 draws, every array right, no runt), rule-CLEAN,
+EQUIVALENT, ffmux-clean; both shipped from the search phase with the same seven fork-output latches. P at our flow
+column 28772 -> 22239 ps (-22.7 %); at the measured band 28264 -> 21899 (-22.5 %); at SLOW_MAX 55454 -> 43558
+(-21.5 %); latency summed over the 5 calls 2580 -> 2178 ns; LUTs 1993 -> 2065. The bound on fill's v10 graph was -29.9 %.
+Correctness at the token level: formal A70 / A71 (claude/formal). At scale: farm suite13t_s5a_v14st2.

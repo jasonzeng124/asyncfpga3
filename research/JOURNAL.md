@@ -11434,3 +11434,20 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   P_slowmax 28671 / P_meas 14401 (v14 26568 / 13373). Against v14's same seed: +5.5 %; the search found nothing to add
   (1.000x). The 14:46 prediction (within +-10 %: collatz's merged cells sit in parallel more than in series) holds.
   One pair inside the +-10 % scatter between flows; the farm's v14fc8 (15 kernels x 4 seeds) measures the cap.
+### progress 16:31 (RESULT: the store token in flow v14 on fill s1 -- PASS 4 / 4 both, P 28772 -> 22239 ps (-22.7 %), at the measured band -22.5 %; cap 8 RTL-correct on all 15 kernels)
+| fill s1, flow v14 (suite13t_s5a_v14_1a's body, local) | control (v14ctl) | + BDC_STORE_LOOPTOKEN=1 (v14slt) | change |
+|---|---|---|---|
+| status | PASS draws 4/4, rule-CLEAN it 12, EQUIVALENT, ffmux-clean | PASS draws 4/4, rule-CLEAN it 11, EQUIVALENT, ffmux-clean | |
+| P at our flow column (ps) | 28772 (untrimmed 33144) | 22239 (untrimmed 25455) | -22.7 % |
+| P at the measured band / SLOW_MAX | 28264 / 55454 | 21899 / 43558 | -22.5 % / -21.5 % |
+| latency, sum over the 5 calls (median per call) | 2580 ns (258) | 2178 ns (240) | -15.6 % |
+| kernel LUTs | 1993 | 2065 | +3.6 % |
+| shipped structure | search phase, BDC_FORK_OUT_LINK=n15__1,n20__0,n35__0,n35__1,n41,n43__0,n44 | the same seven latches | |
+- Prediction (13:24 of the earlier start: the join off the loop worth -27 % on fill's v10 graph; today's bound on the
+  same graph -29.9 %): -22.7 % in the flow, inside the bound. Against Dynamatic both at the measured band (9.08 ns):
+  fill 3.11x (v14) -> 2.41x. One seed of one kernel; the draws were the m36 model's 4 (every array right, no runt);
+  formal A71 / A70 give the token-level argument. The farm's suite13t_s5a_v14st2 (=2 + MEM_TOKLINK, 13 kernels x 4
+  seeds, waiting behind v14) measures it at scale; on the three other store-only kernels the RTL and the graph bounds
+  predict less (loop_path -9.1 % bound; single_loop / if_convert are load-bound).
+- BDC_MAX_FUSE_NODES=8, RTL: collatz64 PASS 18 / 18 too -- **all 15 kernels the cap changes PASS** (results, and arrays
+  for the memory ones, against the C).
