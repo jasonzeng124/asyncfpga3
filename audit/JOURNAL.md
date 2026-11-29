@@ -3895,3 +3895,8 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   restatement lands (only collatz s1 / xorshift s1 have own simulations so far: board / model 1.015 / 1.012).
 - T196: item 46's halves rebuilt = spec (unpadded e82284b6 / 77d4a54c; padded 2361eec8 / 5fcd82f8, 110 trims 0
   refused); GLS at meas and c0 running.
+### progress 07:36
+- Board 1715b862ac, items 45 / 46 / 47 all CONFIRMED: rebuild lines = specs; own oracles (gcc harness for the guarded
+  trio 18 / 10 / 13; own flatten_array oracle 1 / 1 per half; own quadrec oracle 10 / 10 per route); latency ratio 0.582
+  recomputed from the raw logs (T186 predicted 0.57-0.58). Item 47's README table swaps the two routes' md5s (the
+  per-route rebuild files are right). Rows added.
