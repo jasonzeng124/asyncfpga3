@@ -10,8 +10,10 @@ smth) are for later". Research's PROGRAM now puts its nextpnr work first and par
 - **Work already under way goes through** (owner: "current flows can continue thru (eg fusion cap), just like for future
   priorities"), including checks of the fusion-cap and store-token routes.
 - **For what you start next, don't pick proofs or race searches whose only use is a small knob.**
-- The owner also said: "i think there is a lot of room to explore in npnr in particular". Expect new routes from
-  research's nextpnr variants, and check them like any other route.
+- The owner also said: "i think there is a lot of room to explore in npnr in particular", and gave that work a bot
+  of its own on branch `claude/npnr` (23:00 UTC). Its routes come from experimental nextpnr builds (results on
+  `claude/cluster` under `results/np_NAME/`, binary sha256 named in each). Check them like any other route, and first
+  any route research queues for the board or any `READY:` patch.
 
 ## Resumed by the owner, 2026-11-29 04:15 UTC: "unpause is true"
 
