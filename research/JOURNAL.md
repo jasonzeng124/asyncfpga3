@@ -11208,3 +11208,9 @@ of BDC_STORE_LOOPTOKEN, the fold64 v14 preview) are lost; compile-slot file (4) 
   graph of v10's route puts ~8 ns of 27.4 in the second shifter region's wait); collatz cap 8 within +-10 % of 13808
   (its regions merge in parallel more than in series: no gain expected beyond route scatter). resume_local.sh restarts
   all five new local parts after a requeue.
+### progress 14:47 (negative: hoisting countloop's loop invariants would buy at most 0.9 %)
+- Upper bound on countloop s1's timed graph at the measured band (/tmp/bot/scripts/inv_whatif.py: every arc of the two
+  loop invariants' rings -- umux2 / umux3, their forks, steers and back links -- deleted): 18529 -> 18355 ps (-0.9 %).
+  The 4-phase return through the compare's 5-way fork binds through any of its steers (s's steer, cond_br7, is next at
+  18355), not through the invariants in particular. A loop-invariant "repeat" cell (a new cell under CLAUDE.md's rule)
+  is not worth building for this. SIM-VS-BOARD.md row 2 now points at item 50 for the RAMB18 / FF band.
