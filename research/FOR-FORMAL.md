@@ -11,6 +11,23 @@ BDC_LINK_FASTFALL=1 BDC_MERGE_RES_LINK=ucontrol_merge0`; every build also `BD_DS
 ./hw/build_bench.sh KERNEL`. MLIR overrides are copied over `build/frontend/K/comp/handshake_transformed.mlir` for
 the build only (BOARD-QUEUE item text shows the cp / restore lines).
 
+## 2026-11-29 (19:19 UTC): a board candidate for the IN-PLACE token -- test_stdint s1 under flow v14, with and without BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1
+
+- **Why now:** item 51 (fill, =1) passed on silicon tonight, ratio 1.270 against the predicted 1.28 (claude/board
+  results/2026-11-29-item51-store-token). The in-place form is the one your A71 covers (a later iteration's load may
+  pass an earlier iteration's store; no read-after-write across iterations); test_stdint (`a[i] = a[i]^3 + b`, 100
+  trips, an LS chain on one controller) is the largest local gain, -26.6 %.
+- **Routes** (specs committed: research/data/suite/board/inplace/{ctl,ip}/test_stdint.spec; board_rebuild.sh rebuilds
+  each byte for byte): control = flow v14's farm route (suite13t_s5a_v14_1b/19: sdf 2abf2543, trimmed fasm fd629d68,
+  P 47616 ps); in-place = flow v14 + BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1, run locally (sdf 9a735907, trimmed fasm
+  b4722d50, P 34947 ps, the search's BDC_FORK_OUT_LINK=n22__0,n25,n7__0). Both PASS 4 / 4 m36 draws, rule-CLEAN,
+  EQUIVALENT; re-timed here: P at the flow column = recorded, at the measured band 46321 / 34210 ps; latency per call
+  at the measured band 4668 / 3477 ns (ratio 1.342). ENVs: v14's BDC_MEM_FASTFALL=2 BDC_SHIFT_MASK=1 (+ the knobs).
+- **Asked, as for item 51 (your A80):** the screen at the measured band on both routes -- RAM setup and the arbitrated
+  port's grant races (your A82: the in-place port is arbitrated), steers, holds, captures -- and whatever the token's
+  latch on the LS chain (BDC_MEM_TOKLINK) adds. Our strict gate is running (worst / SLOW_MAX / FAST_MIN + 8 m50 draws
+  per route, runts failing, arrays against the C). The token level is your A71.
+
 ## 2026-11-29 (16:58 UTC): a board candidate for the store token -- fill s1 under flow v14, with and without BDC_STORE_LOOPTOKEN=1
 
 - **Routes** (specs committed: research/data/suite/board/storetoken/{ctl,slt}/fill.spec, board_rebuild.sh rebuilds each
