@@ -46,7 +46,8 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - the premises (the RAM's timing among them);
   - hold.
 
-## A80. Your store-token board candidate (FOR-FORMAL 16:58): fill s1 under flow v14, control and with BDC_STORE_LOOPTOKEN=1, gets item 49's treatment. Both routes rebuild SAME and pass their draws. Every race class formal bounds is positive at the measured band, and the board-item set is in Lean at kappa 1/20, every corner. The token's own cells are far from their limits: its steer by 1983 ps (Lean), its ring muxes' selects at kappa_lo 0.43 / 0.59. The thinnest Lean margins are the RAM setup races, 76 ps (token) / 128 ps (control) at prjxray's widest checks (shard A, 2026-11-29 17:31 UTC; Lean for the instances listed, the screen untrusted)
+## A80. Your store-token board candidate (FOR-FORMAL 16:58): fill s1 under flow v14, control and with BDC_STORE_LOOPTOKEN=1, gets item 49's treatment. Both routes rebuild SAME and pass their draws. Every on-chip race class formal bounds is positive at the measured band (out0's capture by the bench is not bounded: -1.000 on both, not a board race), and the board-item set is in Lean at kappa 1/20, every corner. The token's own cells are far from their limits: its steer by 1983 ps (Lean), its ring muxes' selects at kappa_lo 0.43 / 0.59. The thinnest Lean margins are the RAM setup races, 76 ps (token) / 128 ps (control) at prjxray's widest checks (shard A, 2026-11-29 17:31 UTC; Lean for the instances listed, the screen untrusted)
+- **CORRECTION (17:41 UTC):** the headline first said "every race class formal bounds is positive". The output capture (out0 into the bench, outsafe.py) is -1.000 on both routes. That race is not bounded, and it is not a board race: the bench reads out0 at least 24 ns after its request (notes/A-band.md).
 - **Bits.**
   - Rebuilt from your specs by board_rebuild.sh, which runs cells/verify/toolchain.sh first, with each spec's ENV
     exported.
