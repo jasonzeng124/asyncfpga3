@@ -9,7 +9,7 @@ A check that cannot fail is worth nothing: does it reject the instance when the 
 does not apply?
 
 **Proved** (each on the kappa = 1/20 instance unless said otherwise):
-- `control_su`: a setup time 149 ps longer (the instance's margin is 148 ps): `instOK = false`.
+- `control_su`: every setup time 149 ps longer (the instance's margin is 148 ps): `instOK = false`.
 - `control_host`: in corner slice 0, address pin ADDRARDADDR6's mux LUT (`SLICE_X9Y14.CLUT`) without the premise
   that the host port's request (its pin 1) is 0: `instOK = false`. With the host request free, the host's address
   bit (pin 4) can reach the RAM, so the LUT is not forced to the port's address bit.
@@ -23,7 +23,7 @@ namespace Formal.Band.Inst.Dot2X0Y11Controls
 open Formal.Target Formal.Band.TabTree Formal.Band.RamSetup
 
 open Formal.Band.Inst.Dot2X0Y11 in
-def cSu : Inst := { I with su := I.su + 149 }
+def cSu : Inst := { I with su := I.su.map (· + 149) }
 
 theorem control_su : instOK cSu = false := by decide +kernel
 

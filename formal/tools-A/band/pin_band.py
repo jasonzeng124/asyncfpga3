@@ -32,6 +32,10 @@ for g in N["gates"]:
         if k is None:
             new.append({"fmin": fmin, "fmax": smax, "smin": fmin, "smax": smax}); continue
         c = B["classes"][k]; d = lambda p: fmin + p * (smax - fmin)
+        if c.get("mode") == "range":   # the class anywhere in [lo, hi] at EVERY corner, independent of the others' c
+            lo, hi = c["range"]
+            f0, f1 = math.floor(d(lo)), math.ceil(d(hi))
+            new.append({"fmin": f0, "fmax": f1, "smin": f0, "smax": f1}); continue
         lo = d(c["tonight"][0])
         hi = F * d(c["tonight"][1]) if c["august"] == "scale" else d(c["august"][1])
         if c.get("also_scale"): hi = max(hi, F * d(c["tonight"][1]))   # band_1129b: both August models (audit T191)

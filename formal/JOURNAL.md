@@ -3926,3 +3926,15 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 * test_int16: the decoder's boundary step fails (no bnd.json), as on 11-22.
 * Running: items 38 and 40 (queued board items, flow v3 automatic ipow / collatz64) rebuilt at research HEAD
   c32d3c91ed, for the measured-band screen they have never had (B22 cleared them at the whole band).
+### progress 07:20 -- job 2: A49, board items 38 / 40 rebuilt SAME (81bbe268 / 9585dde4) and screened at the measured band: steers 0.121 / 0.138, adversary none to 0.20 (item 38's whole band fails at 0.20, like item 37's); research's new FOR-FORMAL ask (flow v14 m36 preview) prepared
+* Item 38 whole band: steer bound 0.038, race-only adversary MISMATCH at 0.20 (both corners); research's bands: pulses
+  at x = 0.12, wrong result at x = 0.25. Item 40: 0.056, none.
+* Research FOR-FORMAL (06:5x): flow v14 (CA_CELL_BAND=m36) shortens the delay lines that cover carry chains. Asked
+  for: when the collatz s1 preview spec lands, bandscreen at the measured band and over m36's carry range
+  [0.305, 0.482], against item 42's same races.
+  * Prepared: pin_band.py "range" mode, tools-A/band/band_m36carry.json.
+  * Item 42's route is item 44's collatz (trimmed fasm 6ef8e077). Baseline: ucond_br6 (ucmpi2.uz_n36) +1401 /
+    +1554 ps, kappa_lo 0.146, the same with the m36 carry range; uaddi1's capture is not tied by capsafe (no bound).
+* Generator: one file per route (--all, shared gate and pin-chain defs), per-pin setup times (RamSetup.su is a
+  list), and pins forced to constants through LUTs of the other claims. A 23-route batch (board items 44 / 46
+  memory routes, 135 ports) is being checked.

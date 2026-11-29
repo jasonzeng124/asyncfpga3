@@ -24,7 +24,8 @@ well-formed net `N`, `x` is a behaviour of `N`, and
 - `Smax <= t0` (the gates' start times) and `t0 + Eclk <= t1`,
 
 then at every time `te` in `[t0 + aClkG, t1]` at which the RAM's clock pin is 1, every listed payload pin `i` shows
-`vs i` throughout `[te - su, te]`: it has its new value for the whole setup window before any clock rise.
+`vs i` throughout `[te - su i, te]` (`su i`: that pin's setup time): it has its new value for the whole setup window
+before any clock rise.
 `instOK` also checks that in every slice the clock pin is proved 0 at `t0 + aClkG` (not needed for soundness): so the
 range of `te` holds every clock rise the claim causes.
 
@@ -52,7 +53,7 @@ structure Inst where
   aClkG : Nat
   Smax : Nat
   Eclk : Nat
-  su : Nat
+  su : List Nat
   rowsA : List (List (List Row))
   rootsA : List (List Root)
   onesA : List (List Nat)
@@ -101,7 +102,7 @@ def tabAOK (I : Inst) (k i : Nat) : Bool :=
   chk (bd I k) (rA I k i) (I.rootsA.getD i []) (valA I i true) I.Smax &&
   chk (bd I k) (rA I k i) (I.rootsA.getD i []) (valA I i false) I.Smax &&
   isRow (rA I k i) (I.apin.getD i 0) &&
-  decide ((rowOf (rA I k i) (I.apin.getD i 0)).ao + I.su ≤ bClk I k + 1)
+  decide ((rowOf (rA I k i) (I.apin.getD i 0)).ao + I.su.getD i 0 ≤ bClk I k + 1)
 
 def sliceOK (I : Inst) (k : Nat) : Bool :=
   chk (bd I k) (rC I k) I.rootsC (valC I) I.Smax && chkEnd (bd I k) (rC I k) I.rootsC &&
@@ -187,7 +188,7 @@ theorem ram_setup (I : Inst) (hI : instOK I = true) (N : Net) (x : Beh) (hN : N.
     (hzero : ∀ u ∈ I.zeros, ∀ t, t0 + I.aoZ ≤ t → t ≤ t1 → x u t = false)
     (hdat : ∀ i, i < I.nA → ∀ t, t0 + I.aoD.getD i 0 ≤ t → t ≤ t1 → x (I.dsrc.getD i 0) t = vs i)
     (te : Nat) (hte0 : t0 + I.aClkG ≤ te) (hte1 : te ≤ t1) (hclk : x I.nClk te = true) :
-    ∀ i, i < I.nA → ∀ t, te - I.su ≤ t → t ≤ te → x (I.apin.getD i 0) t = vs i := by
+    ∀ i, i < I.nA → ∀ t, te - I.su.getD i 0 ≤ t → t ≤ te → x (I.apin.getD i 0) t = vs i := by
   obtain ⟨c, hc0, hc1, hall⟩ := hb
   simp only [instOK, Bool.and_eq_true, Bool.not_eq_true', List.all_eq_true, List.mem_range,
     decide_eq_true_eq] at hI

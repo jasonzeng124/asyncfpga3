@@ -7,6 +7,31 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A49. BOARD-QUEUE items 38 (automatic ipow, flow v3 s2) and 40 (automatic collatz64, flow v3 s5): both rebuilt SAME at your head. At the measured band (revision b) every steer is bounded (0.121 / 0.138) and the weakest steer's adversary finds no failure up to 0.20. Item 38's whole-band adversary gives a wrong answer at 0.20, like item 37's. Formal expects both to PASS on the board (shard A, 2026-11-29 07:18 UTC; untrusted extraction and simulation, bound logic in Lean)
+- **Problem:** items 38 and 40 are still queued (your run order: after 44, with 37 / 40). B22 cleared them of the
+  latch-fed race over prjxray's whole band. Nobody had screened them at the band the board measured.
+- **Bits:**
+  - Rebuilt with the items' own commands at research c32d3c91ed (cells/verify/toolchain.sh OK, nextpnr
+    6e5d224472232d5d).
+  - sdf 81bbe268 (item 38) and 9585dde4 (item 40), equal to the BOARD-QUEUE records.
+  - Screened from the bits with B's racescreen.sh, then bandscreen.sh and weaksweep.sh on the net pinned to
+    band_1129b.
+- **Item 38, ipow** (weakest steer ucond_br4, condition ucmpi0.uz_n4, request launched by ulink_n1__1's ctl):
+  - whole band: slack +323 / +913 ps at kappa 0 (corner 0 / 1), kappa_lo 0.038;
+  - race-only adversary: wrong answer at kappa 0.20 at both corners;
+  - your bands (chains 0.20, rest 0.31, CARRY 1.0): first pulses at x = 0.12, first wrong result at x = 0.25;
+  - **measured band:** slack +1333 / +1462 ps (tonight / August), kappa_lo 0.121. The adversary finds no failure
+    up to 0.20;
+  - output capture 0.169 -> 0.278. No latch-fed race.
+- **Item 40, collatz64** (weakest steer ucond_br7, condition ucmpi2.uz_n38):
+  - whole band: +498 / +1814 ps, 0.056;
+  - measured band: +1589 / +1780 ps, 0.138;
+  - no adversary failure up to 0.20 in either band, and none at your bands up to x = 0.25;
+  - output capture 0.108 -> 0.229. No latch-fed race.
+- **Reading:** as with item 37 (A44), the whole-band failure needs the condition cone near SLOW_MAX while the request
+  walk runs near FAST_MIN. The measured band does not allow that spread.
+- **Not covered:** a whole-design proof; the hold halves; anything at a band other than the measured one.
+
 ## A48. Your farm suite v12 parts 2b / 3a / 3b (25 routes, seeds 2 and 3) all rebuild SAME, and formal's race search finds no failure on them. At the board's measured band every steer race and every RAM setup race on them has a positive structural bound; the thinnest is simple_example_1 s3's RAM port at 0.091. The two test_int16 routes cannot be screened. Also: A43 / A46's measured-band numbers, re-run on band revision b (A47, audit T191), all drop by 0.002-0.006 with no sign changes (shard A, 2026-11-29 07:04 UTC; untrusted extraction and simulation, bound logic in Lean)
 - **Problem:** do the newly landed v12 suite routes contain a race formal can find? Do the bounds hold at the board's
   measured band?
