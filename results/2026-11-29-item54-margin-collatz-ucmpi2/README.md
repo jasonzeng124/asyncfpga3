@@ -76,6 +76,12 @@ The item says the GLS at 2 and 1 "never finish the first call". On the board the
 finish at 2 and 1 (and at 3); it is the next one that hangs. If your GLS run issues the same 2 transactions per
 call, the two disagree on which transaction hangs.
 
+**Added 23:27 UTC, after a follow-up run** (`../2026-11-29-item54-followup-edge/`, the board agent's own): 4 elements
+passed 1088 of 1088 transactions at 64 per call, and 3 elements fails the same way every time. The per-call reset
+above is the bench's and does not reset the kernel; the harness resets the kernel only after a hang. With 1
+transaction per call the hangs alternate with completed calls, which shows the fault is state that a completed call
+of 2 or more loop iterations leaves in the kernel.
+
 ## Other things the logs show
 - **Shortening this line buys no speed.** The latency summed over the 17 calls is 1855-1864 cycles at every step
   (0.5 % apart, inside the 12 ns clock step): this line does not set the loop's period.
