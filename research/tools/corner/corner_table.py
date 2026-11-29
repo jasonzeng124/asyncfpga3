@@ -61,7 +61,7 @@ def dyn_execs():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ours", nargs="+", default=[])
-    ap.add_argument("--fit", default=None)
+    ap.add_argument("--fit", nargs="*", default=[], help="directories with pc/K_S_CORNER.out of VEC=all runs")
     ap.add_argument("--dyn", nargs="+", default=[])
     ap.add_argument("--kernels", default="")
     ap.add_argument("--once", default="digitsum", help="kernels left out of the 'counted once' mean (same circuit)")
@@ -72,6 +72,7 @@ def main():
     ours = collections.defaultdict(list)       # K -> [(seed, recorded, {corner: P ns})]
     dropped = []                               # (K, seed, why): routes left out, printed after the table
     skipped = []                               # (K, seed): routes not timed (no ratio in the headline)
+    twice = []                                 # (K, seed): routes timed twice with equal results (kept once)
     for f in a.ours:
         for l in open(f):
             t = l.rstrip("\n").split("\t")
@@ -100,11 +101,20 @@ def main():
             if t[2].isdigit() and not ("worst" in d and d["worst"].isdigit()):
                 dropped.append((t[0], t[1], "no P at the flow column (%s)" % d.get("worst", "-")))
                 continue
+            # the same route timed twice (the local run and the farm's corner_v10a / b overlap on purpose): kept once,
+            # and the two must agree to the ps -- a disagreement is printed with the left-out routes
+            prev = [r for r in ours[t[0]] if r[0] == t[1]]
+            if prev:
+                if prev[0][2] != ps:
+                    dropped.append((t[0], t[1], "timed twice and the two disagree: %s vs %s" % (prev[0][2], ps)))
+                else:
+                    twice.append((t[0], t[1]))
+                continue
             ours[t[0]].append((t[1], t[2], ps))
     execs = dyn_execs()
     fitted = collections.defaultdict(dict)     # (K, seed) -> {corner: slope ns} from the --fit runs
     if a.fit:
-        for out in sorted(glob.glob(os.path.join(a.fit, "pc", "*_*_*.out"))):
+        for out in sorted(f for d in a.fit for f in glob.glob(os.path.join(d, "pc", "*_*_*.out"))):
             m = re.match(r"(.+)_(\d+)_(worst|slowmax|meas)\.out$", os.path.basename(out))
             if not m:
                 continue
@@ -177,6 +187,7 @@ def main():
             nm, gmean(v), len(v), gmean(v1), len(v1), "/".join(sorted(once)) or "-"))
     print("routes not timed (kernels with no ratio in the headline): %d, %s" % (
         len(skipped), ", ".join(sorted(set(k for k, _ in skipped))) or "-"))
+    print("routes timed twice (local and farm), equal to the ps, counted once: %d" % len(twice))
     print("routes left out: %d" % len(dropped))
     for k, s, why in sorted(dropped):
         print("  %s seed %s: %s" % (k, s, why))
