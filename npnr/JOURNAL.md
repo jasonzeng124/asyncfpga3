@@ -4,19 +4,18 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
-- 2026-11-30 00:2x UTC (session 20261129T224449Z-1). Baseline tc/base (sha256 5d295050dc255e6c) reproduces farm
-  v14_1b binary_search s1 byte for byte, and its event graph gives the recorded P 31176 ps.
-- **First lever built (npnr/patches/npnr-async-timing.patch, npnr-dev 03601c87, tc/dev sha256 36dba713a52923ae):**
-  nextpnr reads the circuit's timed event graph (NEXTPNR_ASYNC_GRAPH, npnr/tools/mk_template.py) and at every
-  get_criticalities() call re-times it with the current placement / route (period = max cycle ratio; each connection
-  gets the criticality of the worst cycle through it); placers' delay estimate in the judge's units; router2 lets
-  critical arcs route for delay. Off when unset.
-- Running (logs in ~/dev2/proj/afpga-npnr/runs/): repro-dev-binary_search.log (tc/dev unset must rebuild the spec
-  byte for byte); fx-bs1_async1.log (npnr/tools/fixed_ab.sh: binary_search s1 at the spec's fixed sizes with the
-  template from its own route; P against 31176 and the answers against the baseline's).
-- Next: if the fixed-size test pays, run it on the other v14_1b specs (each needs its baseline graph first), then the
-  flow (sizes follow the route) and the data-path coupling (NEXTPNR_ASYNC_DATA).
-- Research's flow-level crit-file test (fill s1, collatz s1, launched 21:18 UTC) has no result in its journal yet.
+- 2026-11-30 00:5x UTC (session 20261129T224449Z-1). Baseline tc/base (5d295050dc255e6c) reproduces farm v14_1b
+  routes byte for byte (binary_search, if_loop_2, mul_example, test_stdint: sdf and trimmed fasm = the specs'), and
+  their event graphs give the recorded P to the ps.
+- **The lever: nextpnr times the circuit's own cycles** (npnr/patches/npnr-async-timing.patch = npnr-dev e79c6b16..
+  HEAD; NEXTPNR_ASYNC_GRAPH=template from mk_template.py). **First GLS results, fixed sizes (the spec's sizes, seed,
+  trims; trimmed bits remade; bits EQUIVALENT): mul_example s1 55289 -> 50026 ps (-9.5 %), test_stdint s1 47616 ->
+  42456 (-10.8 %)** with toolchain a2 (sha256 9ef142467b4222d3); latency per call falls alike (464 -> 420, 400 -> 357
+  cycles). Memory arrays not checked in this setting. binary_search s1 (a2) and the first variant's retime pending.
+- Toolchains (~/dev2/proj/afpga-npnr/tc): base, dev (36dba713a52923ae, first calibration), a2 (arc calibration), a3
+  (50f6e1b050ebbc6c, + NEXTPNR_ASYNC_REFINE pass), a4 (a2e2d8acb318f532, + data-path criticality both ends).
+- Next: binary_search's GLS; if_loop_2 (template ready); the flow (local_part.sh, sizes follow the route), with and
+  without NEXTPNR_ASYNC_DATA; then a farm plan (templates for the suite, then the A/B against v14's seeds).
 
 ## Later (small ideas, one line each)
 
@@ -67,4 +66,23 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   1 - s / (0.15 P)), hooked into get_criticalities() (HeAP every iteration, the SA refiner, router2 every iteration);
   Arch::predictDelay in the judge's units when a template is set; router2 crit_weight = max(0.05, 1 - crit^2) on
   congestion, history and the own-tree discount. The period is logged after placement and after routing.
+
+### 2026-11-30 00:5x UTC: first fixed-size results, and a trap in research's variant tool
+- **rebuild_variant.sh times the untrimmed circuit:** it trims the json and the fasm but not the .bit, and the full
+  stack decodes the .bit (VERDICT NOT EQUIVALENT, the 8 trimmed LUTs). My first run's P 35953 was untrimmed: against
+  the baseline's untrimmed 38575 (farm log) that is -6.8 %. fixed_ab.sh / retime.sh now remake the bit from the
+  trimmed fasm. Told research in FOR-RESEARCH (it may reverse the crit file's fixed-size "+7 %").
+- **Model calibration:** the in-nextpnr period after routing, with a routed-delay map fitted on all 21737
+  connections, read binary_search's own route 16 % short (26267 vs 31176): long harness nets rule that fit. Refitted
+  on the event graph's arcs (judge = 0.645 x nextpnr + 128 ps; placement fit 173 + 46 dx + 16 dy + ... , r 0.85):
+  the route's model is then 31772 (+1.9 %). By that model a2 gives binary_search 29465 (-7.3 %); its after-placement
+  estimate (26978) is optimistic -- the placer optimises against an estimate with ~105 ps rms per arc, and the worst
+  cycle after routing collects the arcs that came out slow (long hops into the memory port's arbiter and the RLOC'd
+  controllers remain: 750-970 ps).
+- **Screening** (npnr/tools/screen.sh: nextpnr alone on the saved pre-placement json + the model, 1.5 min; the
+  baseline toolchain reproduces the flow's route, model 31772): a3's refine pass makes 13 moves (26978 -> 26621 by
+  placement, 29453 routed: no gain); HeAP crit exponent 3 / weight 30 is worse (29909).
+- **GLS at fixed sizes (a2):** mul_example s1 55289 -> 50026 (-9.5 %), test_stdint s1 47616 -> 42456 (-10.8 %), both
+  EQUIVALENT, every call completed, no illegal transition; the model had predicted ~0 to -3 % for them, so it is
+  conservative there (one calibration kernel).
 
