@@ -11625,3 +11625,28 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   memory kernels (0 .. -0.4 %).
 - After the local previews end: restore tracked research/data/eventgraph/graphs/su_* dirs they overwrote and delete
   the untracked ones (git status lists them).
+### progress 18:38 (BOARD, 2026-11-29 17:55-18:19 UTC, claude/board c1712b0b94: items 48, 49, 50 PASS. RAM y 0.30 / 0.30, FF y 0.36 / 0.46; v14 collatz 1.078x item 42 on silicon; the August kernel did not move with the rings)
+- Conditions: the August ring route in the same session 0.9238 (18:06) / 0.9237 (18:16) of August, last night 0.9229;
+  board agent's native nextpnr 6460a0773a673b7d (same source and patches, every fingerprint ok); BOARD-QUEUE as of
+  research 58e6b377bd -- **so item 50 ran the SECOND build (63f90db4 / 1cd9e70e, predicted 6755d7ba / 5a017f85)**, the one
+  whose start race was +44 ps at FAST_MIN and >= 408 ps at the measured band (it started on silicon: every ring turned).
+- **Item 50: PASS on both routes. RAMB18 CLK -> DO (write-first) y = 0.30 +- 0.01 on BOTH (slope fits 0.30), slice FF
+  C -> Q y = 0.36 +- 0.04 / 0.46 +- 0.04 (slopes 0.39 / 0.43), LUT x 0.229 / 0.228.** Prediction (RAM 0.25-0.50, FF
+  0.2-0.6, x ~0.23): all inside. The RAM's clock-to-out at this die: 585 + 0.30 x 1869 = 1146 ps, not the 2454 rule C
+  prices (formal A79: T_CO priced at y_r keeps a proved margin while the reads' true y <= y_r + 0.28; the measured
+  path is write-first, the reads' arc is the same in prjxray but not measured).
+- **Item 49: both PASS 17 / 17; flow v14 collatz s1 13.248 +- 0.015 ns per iteration against item 42 (flow v10) 14.287
+  +- 0.021: ratio 1.078** (predicted 1.057, range 1.02-1.09: inside, 2.0 % above the point). Model at the measured band
+  14.131 / 13.365: item 42 +1.1 %, item 49 -0.9 % -- pricing CARRY4 / F7 at item 36's band works on silicon.
+- **Item 48: PASS 19 / 19; the August collatz bitstream's loop time is 1.0005 x August's while the August rings are at
+  0.9238** -> the written prediction "R ~ 1.01 if August's rings and kernels sat at different operating points" holds,
+  "R = RING if a kernel moves with the die" does not. And the kernel at the measured band was simulated at 93.61 ns per
+  step against 93.2 on the board (-0.4 %). So the August gap between rings (0.288) and kernels (0.21-0.225) was the
+  sessions', not a chains-vs-logic band difference: within a session chains and logic share one band. That is what
+  flow v15's CA_CHAIN_BAND_REL=0.02 + DRAW_MODEL=m36s assumed (staged, gain small statically: collatz 0 %, fold64 -3 %).
+- Board agent's notes for the queue: a failed rebuild should stop an item (board_suite.sh, item 51's driver, already
+  prints "NOT RUN (rebuild ...)" and skips the kernel); the ring re-measure should say RO_FORCE=1 (BOARD-QUEUE updated);
+  XRAY_DB must be set (item 51 now says so).
+- Next from these: (1) the RAM-band rule and an FF / RAMB draw model at this band (m50), staged in new files now, the
+  rule's T_CO in cells/verify/tighten.py applied when no v14 part is in flight; (2) v15 = v14 + chain band + RAM band
+  (+ store token / fusion cap 8 if their farm A/Bs say so), filed when the v14 parts are in.

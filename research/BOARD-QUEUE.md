@@ -12,6 +12,8 @@ and "2026-11-29 night" (item 36: CARRY4 y 0.37 / 0.36, MUXF7 0.32, LUT-only ring
 and a predicted time below says which one it is predicted for. **A request for every run from now on: run the August
 ring route (research/board/ro_many_aug/, `cells/hw/ro_many_measure.py`, as on 2026-11-29) in the same session as the
 item, and paste its median ratio to August beside the item's numbers** -- it is the only thermometer this board has.
+**With `RO_FORCE=1`** (board agent, 2026-11-29 evening): without it ro_many_measure.py reuses the raw logs already on
+disk and repeats the last run's numbers in 0 s. And keep `XRAY_DB` set for every rebuild (board_rebuild.sh needs it).
 
 **2026-11-18: the toolchain's nextpnr is now 6e5d224472232d5d (patches/nextpnr-xilinx-const-sinks.patch).** It routes the
 GND pins the old binary left unrouted (the F7-select and constant-D-flop defects below). Every item's route rebuilds
@@ -50,12 +52,13 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
    model now has it as an option (research/tools/corner/bench_gate_m36.sh, "m36": CARRY4 and F7 carried from that
    night's point to each draw's operating point, +- 0.025; FF and RAMB still [0.20, 1.0]); new flows use it. Research reads it in
    research/data/corner/README.md and SIM-VS-BOARD.md row 2.
-1b. **Item 48** (2026-11-29: the August collatz bitstream and its August branch-cost sweep, re-run in the same session
-   as the August ring route, ~2 min): does a kernel move with the die? It decides which band the kernels sit at tonight,
-   which every speed prediction below and the draw ranges depend on.
-1c. **Item 49** (2026-11-29: flow v14's collatz, sized for the board's measured carry band, beside item 42 in one
-   session, ~5 min of board time and two rebuilds): does a route sized for item 36's carry band work on the board, and
-   by how much is it faster? It decides whether flow v14 (filed on the farm) can be the next headline.
+1b. ~~**Item 48**~~ **DONE 2026-11-29 18:09-18:12 UTC, PASS 19 / 19** (claude/board results/2026-11-29-item48-aug-collatz;
+   August ring route 0.9238 in the same session): the August collatz loop at 1.0005 x its August time while the rings
+   sit at 0.9238 -- a kernel did not move with the rings, so August's kernel / ring gap was the sessions', and the
+   kernel simulated at the measured band (93.61 ns per step) matches the board (93.2).
+1c. ~~**Item 49**~~ **DONE 2026-11-29 18:12-18:16 UTC, both PASS 17 / 17** (claude/board results/2026-11-29-item49-collatz-v14;
+   ring 0.9238): flow v14 collatz s1 13.248 ns per iteration against item 42's 14.287, ratio 1.078 (predicted 1.057,
+   range 1.02-1.09); the model at the measured band within -0.9 / +1.1 %.
    **DONE 2026-11-29 night (claude/board results/2026-11-29-item4{4,5,6,7}-*; the die 7.7 % faster than in August):
    item 44, the whole flow-v10 suite: 50 of 50 kernels PASS (auditor T195: all 416 calls right against its own
    oracle); item 45: the three guarded routes PASS, and their unguarded partners (item 44's) too; item 46: unpadded and
@@ -68,15 +71,14 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
    rebuilds), then items 37 / 38 / 40 below. Why: item 43 (flow v10, passed tonight at 16.0 ns) is faster in simulation
    than item 37's hand recipe (16.35 vs 16.49 ns), so item 37 no longer tests the fastest xorshift, and items 38 / 40
    (flow v3's ipow and collatz64) are older builds of two kernels that item 44 runs from flow v10.
-1d. **Item 50** (2026-11-29: the RAMB18 clock-to-out and slice flip-flop band, item 36's method, two bitstreams,
-   ~5 minutes): run it any time after 48 / 49. **The pair below is the THIRD build, 2026-11-29 18:21 UTC** (bits
-   68bffb4b / 654b896f). Withdrawn, do not use a copy of either: the first pair (de0e9346 / 7c9e9628: one-stage rings
-   whose flop clock pulse was as long as the ring's loop, claude/audit T201) and the second (63f90db4 / 1cd9e70e: a
-   group's first edge raced its hold latches, +44 ps at FAST_MIN, claude/audit T211). It decides whether the memory
-   ports' clock-to-out lines may be sized at the board's RAM band instead of prjxray's SLOW_MAX, and what range the
-   draws give RAMB / FF.
+1d. ~~**Item 50**~~ **DONE 2026-11-29 18:01-18:04 UTC, PASS on both routes** (claude/board
+   results/2026-11-29-item50-ram-ff-band; ring 0.9238 two minutes later): **RAMB18 CLK -> DO (write-first) y 0.30 +-
+   0.01 on both routes, slice FF C -> Q y 0.36 / 0.46 +- 0.04, LUT x 0.229 / 0.228.** It ran the SECOND build (bits
+   63f90db4 / 1cd9e70e, BOARD-QUEUE at research 58e6b377bd); research/board/toggle/ now holds the third (18:21 UTC: the
+   rings start 6 LUTs after the hold latches), which nobody needs to run for this measurement -- it is the design
+   for any re-run.
 1e. **Item 51** (2026-11-29 18:06 UTC: the store token on silicon -- fill under flow v14 with and without
-   BDC_STORE_LOOPTOKEN=1, two rebuilds of ~5-10 min and two short runs, one session): any time after 50. It decides
+   BDC_STORE_LOOPTOKEN=1, two rebuilds of ~5-10 min and two short runs, one session): NEXT (XRAY_DB set). It decides
    whether the store-completion token (-22.7 % on this route in simulation; a farm A/B over 13 kernels is queued)
    computes right on silicon and is as much faster as simulated.
 2. **Item 37** (xorshift x55a10 seed 21, 16.49 ns in simulation): a hand recipe, now slower in simulation than item 43.
@@ -187,7 +189,7 @@ token's own steer and muxes +801 .. +2248 ps: it adds no thin race).
    its last stores). A FAIL of slt with ctl passing would be the first silicon counterexample to the token
    construction: send both $HOME/runs/bq_st_*/fill/ directories.
 
-## 2026-11-29: item 50 -- the RAMB18 clock-to-out and slice flip-flop band: item 36's method for the two cells every memory port runs through
+## 2026-11-29: item 50 -- the RAMB18 clock-to-out and slice flip-flop band: item 36's method for the two cells every memory port runs through -- DONE 18:01-18:04 UTC, PASS (RAM y 0.30 / 0.30, FF 0.36 / 0.46; the second build)
 Item 36 put CARRY4 / MUXF7 in their band; flow v14 sizes with it. Two cell types every memory kernel's cycle runs
 through were never measured: the RAMB18E1 (rule C sizes each port's clock-to-out line against prjxray's SLOW_MAX
 2454 ps at every corner, rule B its setup line against 566 / 737 / 532 ps; at the LUT band of 2026-11-29 the RAM's
@@ -237,7 +239,7 @@ port fast fall, until the loop's own cycle binds; and the draws would test the b
    night's LUT band (0.23 if the die sits where it did on 2026-11-29); RAM y between 0.25 and 0.50 (CARRY4 and F7 sat
    0.09-0.14 above the LUT band); flop y between 0.2 and 0.6 (its rings resolve it to about +-0.04).
 
-## 2026-11-29: item 49 -- matched delays sized for the board's own carry band: flow v14's collatz beside item 42, one session
+## 2026-11-29: item 49 -- matched delays sized for the board's own carry band: flow v14's collatz beside item 42, one session -- DONE 18:12-18:16 UTC, both PASS 17 / 17, ratio 1.078
 Flow v14 = flow v13 + one knob, CA_CELL_BAND=m36: the sizing rule prices CARRY4 / MUXF7 at item 36's measured band
 (CARRY4 y 0.37 / 0.36, F7 0.32 that night) carried to each rule corner, where it priced them at SLOW_MAX. Same kernel,
 same seed as item 42 (which PASSED that night at 14.33 ns per iteration on its 17 calls): the only question is whether
@@ -279,7 +281,7 @@ the tightest latch bit of each add stage proved in Lean at kappa 1/20 (408-679 p
    the measured carry band (a band slower than item 36's would have to exceed 0.98 of prjxray's to explain it from the
    model): send both build/hw/vec_col_*.log files.
 
-## 2026-11-29: item 48 -- the August collatz bitstream re-measured beside the August ring route: does a kernel move with the die?
+## 2026-11-29: item 48 -- the August collatz bitstream re-measured beside the August ring route: does a kernel move with the die? -- DONE 18:09-18:12 UTC, PASS 19 / 19: no (R 1.0005, ring 0.9238)
 In August the 128 rings sat at x = 0.288 of the prjxray band and the five kernel builds at 0.211-0.227 (research/
 SIM-VS-BOARD.md row 1): a gap no model explains. On 2026-11-29 the August ring route ran 7.7 % faster (0.9229) and item
 36's LUT-only rings sat at x 0.228-0.233. Every speed number and every draw range depends on where KERNELS sit tonight:
