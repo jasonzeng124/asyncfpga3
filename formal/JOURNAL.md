@@ -4531,3 +4531,8 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   (unproved at the widest DI check, never fired in simulation) did not show on the board; that is consistent, not a
   proof.
 - research: nextpnr criticality-file flow test launched (fill, collatz). audit: T217 rebuilds = spec, GLS running.
+### progress 21:41 -- binary_search s2 (v14_2b): an a0 grant race that occurs, -27 ps at 4 slices, proved at 16 (+27 ps)
+- 285 of the RAM's 544 accesses in simx are a0 launches (two loads on one port). Worst-mix simulation: ADDR setup +327
+  beyond the widest check. In Lean with 16 corner slices: all 10 races, thinnest +27. The in-place a0 (A88) stays
+  negative even at 64 slices (-54).
+- v14_1b_r1 complete (11 of 12 tasks; task 21 no result); horner s1 (v14_1a) SAME, no RAM.

@@ -99,13 +99,23 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - C-element and join hazard freedom;
   - the premises on the board.
 
-## A87. Your flow-v14 farm parts as they land: v14_2b (14 routes so far), v14_1b_r1 (11) and v14_1a (10), screened as A83. All 35 routes rebuild SAME and pass their draws (test_int16 s2: no bench boundary). At the measured band the thinnest bounds are RAM setup on single_loop s1 (0.066; in Lean at +22 ps), mul_example s2 (0.069: the host's grant race, +44 ps in Lean) and memsum s1 (0.074; in Lean at +72 ps), and a steer on while_loop_3 s2 (0.081; the adversary finds no failure up to 0.20). Every arbitrated port's grant race (A82) is positive and proved in Lean. v14_1a's collatz s1 and fill s1 are board items 49's and 51's (control) exact bits.
+## A87. Your flow-v14 farm parts as they land: v14_2b (15 routes so far), v14_1b_r1 (complete: 11 of its 12 tasks have a result) and v14_1a (11), screened as A83. All 37 routes rebuild SAME and pass their draws (test_int16 s2: no bench boundary). At the measured band the thinnest bounds are RAM setup on single_loop s1 (0.066; in Lean at +22 ps), mul_example s2 (0.069: the host's grant race, +44 ps in Lean) and memsum s1 (0.074; +72 ps in Lean), and a steer on while_loop_3 s2 (0.081; the adversary finds no failure up to 0.20). Every arbitrated port's grant race (A82) is proved in Lean; binary_search s2's needed 16 corner slices (one of its races occurs on half of the RAM's accesses).
 - **Bits:** B's specs from the finished tasks; rebuilt with the parts' exports (CA_CELL_BAND=m36 among them) by
   `tools-A/race/screen_part.sh` (new: the whole of A83's procedure, with memory specs' paths made absolute). The sdf
-  equals the farm's on all 35. Tables: `formal/tools-A/race/parts/v14_2b_partial_band_1129b.tsv`,
-  `v14_1b_r1_partial_band_1129b.tsv`, `v14_1a_partial_band_1129b.tsv`; v14_1a so far: 10 routes.
+  equals the farm's on all 37. Tables: `formal/tools-A/race/parts/v14_2b_partial_band_1129b.tsv`,
+  `v14_1b_r1_band_1129b.tsv`, `v14_1a_partial_band_1129b.tsv`; v14_1a so far: 11 routes.
 - **v14_2b** (s2): test_bitint, test_bool_array, test_int16, test_loop_free, unused_arg, test_memory_2, mul_example,
-  simple_example_1, test_stdint, if_loop_1, test_memory_1, while_loop_3, if_convert, test_flatten_array.
+  simple_example_1, test_stdint, if_loop_1, test_memory_1, while_loop_3, if_convert, test_flatten_array,
+  binary_search.
+  - binary_search s2: two loads share an arbitrated port. Its a0 race on X1Y16 (uload1 again while q already favours
+    it) bounds at -27 ps with 4 corner slices, at kappa 1/20 against the widest ADDR check. It binds on
+    ADDRARDADDR9 through the grant select; +348 at kappa 0, +459 at y = 0.5.
+    - It occurs: in two simx runs (mid-band; every arc fastest), 285 of the RAM's 544 clock rises are a0 launches.
+    - A worst-mix run on its paths gives ADDR setup +327 ps beyond the widest check, and no violation.
+    - The bound tightens with finer slicing: +11 ps at 8 slices, +27 at 16, +36 at 32. The Lean file
+      `RamArb/V14B2BinarySearchS2` uses 16 slices: all 10 races proved, thinnest +27 ps.
+    - Steers 0.160 at the measured band, where the adversary finds no failure up to 0.20 (the whole-band adversary
+      gave a NO-VERDICT at 0.20); RAM 0.114.
   - if_convert s2: steers 0.100, RAM 0.088 at the measured band (RAM in Lean: 8 pairs, thinnest +191 ps).
     test_flatten_array s2: RAM 0.087 (in Lean: 8 pairs, +138 ps). Its adversary first fails at 0.20 over the whole
     band; at the measured band there is no failure up to 0.20 (weakest 0.231).
@@ -132,9 +142,11 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 - **Lean for the three arbitrated routes** (A82's `RamArb.arb_setup`, kappa 1/20, 4 slices, measured band, widest
   checks): `Formal/Band/Inst/RamArb/V14R1VectorRescaleS1`, `V14R1IirS1`, `V14B2TestBoolArrayS2`,
   `V14B2TestMemory2S2`, `V14B2MulExampleS2`, `V14B2TestStdintS2`, `V14B2TestMemory1S2`, `V14R1ImageResizeS1`,
-  `V14R1SpmvS1`, `V14R1ShareTest1S1`. All 100 races are proved, thinnest +44 ps (mul_example s2's host race), then
-  +117 (vector_rescale s1, b0). check.sh: 25932 declarations, standard axioms.
-- **v14_1a** (s1): straight, brhash, lfsrfind, collatz, collatz64, divmodu, fill, memsum, sqrtsub, xorshift.
+  `V14R1SpmvS1`, `V14R1ShareTest1S1`, `V14B2BinarySearchS2` (16 slices). All 110 races are proved, thinnest +27 ps
+  (binary_search s2's a0, 16 slices), then +44 (mul_example s2's host race). check.sh: 28316 declarations, standard
+  axioms.
+- **v14_1a** (s1): straight, brhash, lfsrfind, collatz, collatz64, divmodu, fill, memsum, sqrtsub, xorshift, horner
+  (horner: no RAM, steers 0.227).
   - collatz s1 is board item 49's route (sdf 2a5c5247, trimmed fasm 90341a4b; A55 / A69's Lean set).
   - fill s1 is item 51's control (sdf a3f199c9, trimmed fasm 1af00e60; A80's Lean set).
   - Steers at the measured band: collatz64 0.134, brhash 0.138, lfsrfind 0.144, collatz 0.145, sqrtsub 0.151, the
