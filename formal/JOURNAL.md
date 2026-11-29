@@ -4382,3 +4382,11 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   - board items 48 / 49 / 51 results;
   - research's in-place mul_example candidate, if it comes (its arbitrated port gets A82's five cases).
 - **Next:** the two-hour re-read at ~20:1x; lock every 45 min.
+### progress 18:45 -- A82's premises hold on simulated runs (non-vacuity)
+- arb_premcheck.py (new) checks each A82 race's premises on a simx dump. It finds each RAM clock rise's launch (the
+  claim's last change to !pc) and tests the launch's old value for KA, the zeros, the clock-window zeros and the
+  holds up to the clock rise.
+- mul_example s1 (v14), three runs (mid-band; every arc fastest at kappa 1/20; every arc slowest): 1200 / 1200 clock
+  rises covered in each (b0 300, b1 299, a1 1 per RAM). Tightest: the causal requestor hold, 3-4 ps of slack at
+  every arc fastest (never negative). q old for >= 21.6 ns; the other requestor low >= 12 ns before t0.
+- Not checked: the host's race (simx preloads memory) and other routes.

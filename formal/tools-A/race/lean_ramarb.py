@@ -22,6 +22,8 @@ ap = argparse.ArgumentParser()
 ap.add_argument("mdir"); ap.add_argument("sites", nargs="+", help="RAMB18 sites whose port has a bd_arbiter claim")
 ap.add_argument("--cases", default="", help="comma list of a0,a1,b0,b1,host (default: all)")
 ap.add_argument("--report-only", action="store_true")
+ap.add_argument("--dump-params", default=None, help="JSON of every race's premise windows (claim node, pc, KA, holds, "
+                "aoZ / aoO / Eclk / EclkC, clock node, aClkG): for checking the premises on a simulated run")
 ap.add_argument("--dump-classes", default=None, help="simx --classes JSON for the first race and its binding pin: the "
                 "data side's arcs S (slow), the clock side's F (fast); for an untrusted worst-mix simulation")
 ap.add_argument("--out", default=None); ap.add_argument("--ns", default=None)
@@ -506,6 +508,13 @@ for site, c, s in jobs:
         print("%s case %s%s: NOT EMITTED: negative margin %d ps" % (site, c, "" if s is None else s, P["worst"]))
         skipped.append((site, c, s, "negative margin %d ps" % P["worst"])); continue
     done.append((site, c, s, P))
+if A.dump_params:
+    json.dump([{"site": site, "case": c + ("" if sd is None else str(sd)), "claim": P["claimnode"], "pc": P["pc"], "KA": P["KA"],
+                "zeros": P["zeros"], "zerosC": P["zerosC"], "hones": P["hones"], "aoZ": P["aoZ"], "aoO": P["aoO"],
+                "Eclk": P["Eclk"], "EclkC": P["EclkC"], "clk": P["clk"], "aClkG": P["aClkG"],
+                "names": {str(u): names[u] for u in [P["claimnode"], P["clk"]] + P["zeros"] + P["zerosC"] + P["hones"]}}
+               for site, c, sd, P in done], open(A.dump_params, "w"), indent=1)
+    print("params of %d races -> %s" % (len(done), A.dump_params))
 if A.dump_classes:
     allr = [(site, c, sd, P) for site, c, sd, P in done] + [(site, c, sd, None) for site, c, sd, w in skipped]
     # rerun the first job (emitted or not) to get its tables

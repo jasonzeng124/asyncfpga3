@@ -120,6 +120,15 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - mul_example s1 (v14) X1Y21 b0: **+897 ps** in simulation (bound +248);
   - share_test_2 s2 (v13) X0Y23 b0: **+661 ps** in simulation (bound +41).
   No RAM setup or hold check fails in either run. With the mix reversed, the margins are +1422 / +1129.
+- **Premises on a run** (`tools-A/race/arb_premcheck.py`, untrusted; `arb/premcheck_mul_example_s1.txt`). Three
+  simx runs of mul_example s1 (v14) on its own vectors: every arc mid-band; every arc fastest at kappa 1/20; every
+  arc slowest. Every one of the 1200 RAM clock rises in each run is covered by a race whose premises all hold on the
+  waveform: b0 300, b1 299, a1 1 per RAM.
+  - q sat at its old value for at least 21.6 ns before turning (KA is about 1.2 ns).
+  - The other requestor was low from at least 12 ns before t0.
+  - The tightest premise is the causal hold: the requestor rose 3-4 ps before its required start with every arc
+    fastest, and 26-63 ps before it otherwise. That is not negative, as causality requires.
+  - The host's race does not occur in these runs: simx preloads the memory.
 - **Where the margins sit:** the thinnest case per port is b0 on 32 of the 80 ports, a0 on 27, the host's race on
   15, a1 on 6.
 - **Correction note (18:42).** The 18:25 version held the requestor up only from q's turn on. That let its arc into
@@ -128,11 +137,8 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   the causal bound above, about 0.5 ns before the turn. The theorem is unchanged. The same three races are +248 /
   +41 / +254 ps; the simulations above did not depend on this premise.
 - **Not covered:**
-  - the premises themselves:
-    - the launch's waveform, including q at its old value for KA before it turns, with the other requestor
-      already low;
-    - the holds;
-    - the data sources' stability, which is the requestors' own bundling;
+  - the premises on any route but mul_example s1, and on the board;
+  - the data sources' stability, which is the requestors' own bundling;
   - the arbiter's metastability (bd_arb.v: only hardware measures it);
   - RAM hold and clock-to-out on these ports;
   - simulation of all but the two races above.
