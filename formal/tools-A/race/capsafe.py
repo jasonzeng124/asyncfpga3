@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tools-A/race/capsafe.py MDIR [--top N] [--cross | --joins]  (shard A, 2026-11-29; UNTRUSTED extraction + arithmetic)
+"""tools-A/race/capsafe.py MDIR [--top N] [--cross | --joins] [--perbit]  (shard A, 2026-11-29; UNTRUSTED extraction + arithmetic)
 
 A lower bound (kappa_lo) for the CAPTURE race of every Muller link stage fed by another link stage (research's rule I,
 from the bits): the stage must close only after the data its upstream stage launched has arrived at its latches.
@@ -23,7 +23,10 @@ pair's), and when the return walks (2) / (3) do not tie, the OPEN bound: the lat
 "close >= A + (1) + the enable arc" -- the matched-delay criterion (the stage opens only after its data has
 settled; research's rule A at the latch). For a pipe-internal stage (stage i from stage i-1 of one link) the library
 lets the request lead its data by one latch arc (cells/docs/LIBRARY.md), so an OPEN row there is NOT that stage's
-design rule and a negative one is not a finding; for an operator's output link it is the operator's matched delay."""
+design rule and a negative one is not a finding; for an operator's output link it is the operator's matched delay.
+--perbit (2026-11-29): each latch's own enable against its own data, the least over the latches. Without it the bound
+pairs the earliest-enabled latch with the latest data bit, which may be another latch's: sound, but on a 32-bit stage
+whose enable fan-out spans ~1 ns it understates the race (A57's correction)."""
 import collections, json, re, sys
 M = sys.argv[1]; TOP = int(sys.argv[sys.argv.index("--top") + 1]) if "--top" in sys.argv else 12
 N = json.load(open(M + "/net.json")); G = N["gates"]; names = N["nodes"]; idx = {n: i for i, n in enumerate(names)}
@@ -74,6 +77,7 @@ def pin_route(u, c, mx):
         t += (amax if mx else amin)(G[gi]["arcs"][0], c); u = G[gi]["ins"][0]
     return u, t
 JOINS = "--joins" in sys.argv
+PERBIT = "--perbit" in sys.argv
 CROSS = "--cross" in sys.argv or JOINS
 PREM = set(); OPEN = [False]; OPENS = set()
 def walk(u, v, src, vsrc, c, depth=0):
@@ -171,6 +175,7 @@ for C in ctls:
             if r1 is None or (None in (r2, r3) and not JOINS): per.append(None); continue
             OPEN[0] = None in (r2, r3)
             close = r1 + (0 if OPEN[0] else r2 + r3) + min(pin_route(G[gi]["ins"][p], c, False)[1] + amin(G[gi]["arcs"][p], c) for gi, p in L)
+            base = r1 + (0 if OPEN[0] else r2 + r3)
             # data: U rises at A -> its latch enables -> latch outputs -> cone -> pins (max arcs), other sources stable
             memo = {}
             def lp(u, d=0):
@@ -192,14 +197,18 @@ for C in ctls:
                         t += amax(g["arcs"][p], c)
                         if best is None or t > best: best = t
                 memo[u] = best; return best
-            data = None
+            data = None; worst = None
+            enb = {gi: pin_route(G[gi]["ins"][p], c, False)[1] + amin(G[gi]["arcs"][p], c) for gi, p in L}
             for gi, q in pins:
                 t = lp(G[gi]["ins"][q])
                 if t is not None:
                     t += amax(G[gi]["arcs"][q], c)
                     if data is None or t > data: data = t
+                    if PERBIT and gi in enb:   # this latch's own enable against this latch's own data
+                        cl = base + enb[gi]; kk = (cl - t) / (cl + t)
+                        if worst is None or kk < worst[2]: worst = (cl, t, kk)
             if data is None: per.append(None); continue
-            per.append((close, data, (close - data) / (close + data)))
+            per.append(worst if PERBIT and worst is not None else (close, data, (close - data) / (close + data)))
             if OPEN[0]: OPENS.add((lname(C), U))
         res.append((U, per))
     if not res: continue

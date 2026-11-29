@@ -4001,3 +4001,12 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   sizes), item 42's 10: different routes. Corrected in place.
 * Not done: Lean for the open bound (SteerRace's statement has the right shape: reader = the latch, request pin =
   enable, condition = data pin); the uaddi0 stage's close trace; m36 for uaddi0's screen.
+### progress 09:46 -- CORRECTION to A57 (09:37): "loses below kappa 0.10" was WRONG
+* A57's bound paired the earliest-enabled latch of the stage with the latest-settling data bit, which is another
+  latch's. That is sound but not the race; a 32-bit stage's enable fan-out spans about 1 ns.
+* Per latch (capsafe --joins --perbit, new): v14's add stages are at 0.125-0.154, item 42's at 0.27-0.36. All clear
+  rule A's guard (about 0.091).
+* Found by the Lean generator (lean_caprace.py, A58 to come), which pairs each latch with its own data: at kappa 1/20
+  it gave margins above capsafe's at kappa 0.
+* The simulation half of A57 stands.
+* A57's headline and table rewritten with a correction note; A55's "superseded" note and notes/A-band.md updated.
