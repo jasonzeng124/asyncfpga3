@@ -4400,3 +4400,16 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   the rule (reads at SLOW_MAX: if the margin survives, the read path's y stops mattering for that route).
 - Board (claude/board c1712b0b94): items 48, 49 and 50 pass. Item 49 is v14 collatz (A69's Lean set): 17/17 on
   silicon, 13.25 ns per iteration. Item 50: RAMB18 y 0.30 on both routes, slice FF 0.36 / 0.46.
+### progress 18:59 -- farm parts v14_2b (5 of 31 tasks) and v14_1b_r1 (3 of 12) screened so far
+- tools-A/race/screen_part.sh (new) does a part end to end: archive the finished tasks; B's specs, with the memory
+  specs' paths made absolute; the rebuilds with the part's exports from a safe cwd; the A78-style table; A82's
+  arbiter report.
+- v14_2b: test_bitint, test_bool_array, test_int16, test_loop_free, unused_arg (s2). All SAME, draws pass
+  (test_int16: no bench boundary). Measured band: steers >= 0.296, RAM >= 0.261. test_bool_array s2's arbitrated
+  port: +1274 to +1788 ps. Three of the five have the v13_2b sdf exactly (m36 changes nothing there).
+- v14_1b_r1: if_loop_1, stencil_2d, vector_rescale (s1). All SAME, draws pass.
+  - Measured band: if_loop_1 steer 0.160, stencil_2d 0.180; RAM vector_rescale 0.136.
+  - vector_rescale s1's arbitrated ports: +117 to +1205 ps.
+  - if_loop_1 s1's adversary fails at kappa 0.15 over the whole band and at 0.20 at the measured band (weakest
+    steer ucond_br4, bound 0.160 there): consistent with the bound, as A68's four 0.20 failures were.
+- A82's table: 83 ports, 415 races, all positive. FOR-RESEARCH entry when more of these parts land.
