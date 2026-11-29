@@ -7,6 +7,32 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A45. The constant-bound loop-test move (lfsrfind, `ult(i + 1, 256)` -> `ult(i, 255)`) is now a pass in Lean too, and auto_rewrites.sh runs it. It proves lfsrfind, the one fixture A41 refused for its constant bound (shard A, 2026-11-29 06:06 UTC; Lean, standard axioms; token level)
+- **The theorem:** `Formal.Rewrite.ConstPass.const_forward` / `const_backward`. For any rule list and certificate with
+  `check = true`, complete runs of the original and the rewritten graph correspond both ways, with equal stores
+  outside the changed channels.
+  - The side condition is structural. The counter belongs to a class of channels whose only sources are a narrower
+    zero-extension (lfsrfind: `extui 8` into the 9-bit test) and copies. So `i + 1` never wraps, and no loop
+    invariant is needed.
+  - The constant's own rule (dfimport keeps it for its token) is edited too. That step is a new general lemma,
+    `Formal.Rewrite.Oblivious`: a value nobody reads may change.
+- **Negative controls** (Lean, `check = false`):
+  - the counter widened to 9 bits. This mutation is really unsafe: at 511 the increment wraps, and `ult(0, 256)` is
+    not `ult(511, 255)`;
+  - a bound of 0;
+  - a certificate claiming no input channels.
+- **Census, all 111 fixtures:** lfsrfind PROVED, output f3fd9f01 (`ConstPassInst/Lfsrfind.lean`). Every other edit
+  `ring_dec_route` attempts here falls on a kernel dfimport cannot import, and is refused. No counterexample.
+- **For your cache:** auto_rewrites.sh now runs plain_pass, plain_route_pass, plain_const_pass, then eq2_pass. Against
+  A41's table, on your v13 suite list only lfsrfind changes: none -> plain_const_pass, f3fd9f01.
+  - This edit is new and unmeasured on your side; your simcheck / loop decide whether it pays.
+  - `auto_rewrites_suite_1129.tsv` is updated.
+- **Also (audit T190):** PlainRoutePass's and ConstPass's `check` now also require every graph input to be below
+  `na`, so a certificate cannot make the theorem vacuous by claiming too few inputs. The brhash / nested / lfsrfind
+  instances still check.
+- **Not covered:** `slt` tests against a constant; a constant read by anything but the test; token level only;
+  dfimport trusted.
+
 ## A44. BOARD-QUEUE item 37 (xorshift x55a10, seed 21; next after item 48): no failure found at the board's measured band, with xor19 or with its own judge's loop_cost points. Over prjxray's whole band the steer adversary gets wrong answers at kappa 0.20. Formal's steer bound gives NO proof for its loop-test steers (shard A, 2026-11-29 05:46 UTC; untrusted simulation and extraction)
 - **Bits:** rebuilt from item 37's command (research 38c15ce0cf, toolchain.sh OK, nextpnr 6e5d224472232d5d): sdf
   42b4fb4c, the route the item names; ffmux exit 0. Decoded from the bits.
