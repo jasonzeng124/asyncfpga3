@@ -22,11 +22,11 @@ namespace Formal.Rewrite.StoreGraph
 open Formal.Rewrite.StoreToken
 
 inductive Kind where
-  | fork | join | steer | other
+  | fork | join | steer | mux | other
   deriving DecidableEq, Repr
 
 /-- One node of bdc's graph at the token level. A steer (cond_br) has `ins = [condition, data]` and
-`outs = [true side, false side]`. -/
+`outs = [true side, false side]`; a mux has `ins = select :: data inputs` and one output. -/
 structure Node where
   kind : Kind
   ins : List Nat
@@ -39,7 +39,9 @@ def Sem (g : List Node) (ch : Nat → Ch) : Prop :=
   (∀ n ∈ g, n.kind = .fork → ∀ i ∈ n.ins, ∀ o ∈ n.outs, Copies (ch o) (ch i)) ∧
   (∀ n ∈ g, n.kind = .join → ∀ o ∈ n.outs, ∀ i ∈ n.ins, Waits (ch o) (ch i)) ∧
   (∀ n ∈ g, n.kind = .steer → ∀ c d t f, n.ins = [c, d] → n.outs = [t, f] →
-    SteerOut (ch t) true (ch c) (ch d) ∧ SteerOut (ch f) false (ch c) (ch d))
+    SteerOut (ch t) true (ch c) (ch d) ∧ SteerOut (ch f) false (ch c) (ch d)) ∧
+  (∀ n ∈ g, n.kind = .mux → ∀ sl zs o, n.ins = sl :: zs → n.outs = [o] →
+    Mux (ch o) (ch sl) (fun p => ch (zs.getD p 0)))
 
 /-- The witness ptcheck finds: channel ids and node positions. -/
 structure WitD where
@@ -94,7 +96,7 @@ theorem getElem?_mem {g : List Node} {i : Nat} {n : Node} (h : g[i]? = some n) :
 /-- **The ring and the direct exit, from the graph.** -/
 theorem ringOK_of (g : List Node) (ch : Nat → Ch) (hS : Sem g ch) (w : WitD) (hw : shapeD g w = true) :
     (ringOf ch w).OK ∧ Waits (ch w.ctrlEnd') (ch w.cExit) := by
-  obtain ⟨hOrd, hFork, hJoin, hSteer⟩ := hS
+  obtain ⟨hOrd, hFork, hJoin, hSteer, -⟩ := hS
   simp only [shapeD, Bool.and_eq_true, beq_iff_eq] at hw
   obtain ⟨⟨⟨htap, hjn⟩, hst⟩, hej⟩ := hw
   -- the nodes
@@ -150,6 +152,107 @@ theorem memEnd_after_stores_g (g : List Node) (ch : Nat → Ch) (hS : Sem g ch) 
     (ch (w.comps.get s)).ex j ∧ (ch (w.comps.get s)).t j < memEnd.t k := by
   obtain ⟨hR, hE⟩ := ringOK_of g ch hS w hw
   exact memEnd_after_stores_d (ringOf ch w) ⟨ch w.ctrlEnd', memEnd⟩ hR ⟨hE, hmem⟩ hk he hc s hj
+
+/-- The merge exit (fill, test_memory_1 / 2): the loop's exit x is one operand (position `px`) of a control_merge M;
+a fork of M's index selects a mux whose input `px` is the ring's exit; the exit join reads the mux. -/
+structure WitM where
+  d : WitD
+  idx : Nat
+  idx1 : Nat
+  zs : List Nat
+  px : Nat
+  cFin : Nat
+  itap : Nat
+  mx : Nat
+
+def shapeM (g : List Node) (w : WitM) : Bool :=
+  -- the ring as in shapeD, with the exit join reading c_fin instead of the ring's exit
+  (match g[w.d.tap]? with
+   | some n => n.kind == .fork && n.ins == [w.d.cond] && n.outs.contains w.d.condS
+   | none => false) &&
+  (match g[w.d.jn]? with
+   | some n => n.kind == .join && n.outs == [w.d.cNext] && w.d.comps.all (fun c => n.ins.contains c)
+   | none => false) &&
+  (g[w.d.st]? == some ⟨.steer, [w.d.condS, w.d.cNext], if w.d.xb then [w.d.cExit, w.d.other] else [w.d.other, w.d.cExit]⟩) &&
+  (match g[w.d.ej]? with
+   | some n => n.kind == .join && n.outs == [w.d.ctrlEnd'] && n.ins.contains w.cFin
+   | none => false) &&
+  (match g[w.itap]? with
+   | some n => n.kind == .fork && n.ins == [w.idx] && n.outs.contains w.idx1
+   | none => false) &&
+  (g[w.mx]? == some ⟨.mux, w.idx1 :: w.zs, [w.cFin]⟩) && (w.zs.getD w.px 0 == w.d.cExit)
+
+/-- **memEnd after every store, merge exit, on bdc's graph.** With the node semantics, the shape decided, the memEnd
+join reading the exit join and memEnd four-phase (`hmem`, `hordM`: bdc's Verilog): for every call k' <= k that left
+through the loop (M's index at k' is x's position), memEnd's k-th token is offered after completions 0..e of every
+store, e being that run's last execution. -/
+theorem memEnd_after_stores_gM (g : List Node) (ch : Nat → Ch) (hS : Sem g ch) (w : WitM) (hw : shapeM g w = true)
+    (memEnd : Ch) (hmem : Waits memEnd (ch w.d.ctrlEnd')) (hordM : memEnd.Ord)
+    {k : Nat} (hk : memEnd.ex k) {k' : Nat} (hk' : k' ≤ k) (hx : (ch w.idx).v k' = w.px)
+    {e : Nat} (he : side (ch w.d.cond) w.d.xb e = true)
+    (hc : cnt (side (ch w.d.cond) w.d.xb) e = cnt (isP (ch w.idx) w.px) k')
+    (s : Fin w.d.comps.length) {j : Nat} (hj : j ≤ e) :
+    (ch (w.d.comps.get s)).ex j ∧ (ch (w.d.comps.get s)).t j < memEnd.t k := by
+  obtain ⟨hOrd, hFork, hJoin, hSteer, hMux⟩ := hS
+  simp only [shapeM, Bool.and_eq_true, beq_iff_eq] at hw
+  obtain ⟨⟨⟨⟨⟨⟨htap, hjn⟩, hst⟩, hej⟩, hit⟩, hmx⟩, hzx⟩ := hw
+  -- the ring's premises: as in ringOK_of, from the same four nodes (the exit join's input is c_fin here)
+  have mst := getElem?_mem hst
+  cases htv : g[w.d.tap]? with
+  | none => simp [htv] at htap
+  | some nt =>
+  rw [htv] at htap
+  simp only [Bool.and_eq_true, beq_iff_eq] at htap
+  obtain ⟨⟨htk, hti⟩, hto⟩ := htap
+  have mtap := getElem?_mem htv
+  cases hjv : g[w.d.jn]? with
+  | none => simp [hjv] at hjn
+  | some nj =>
+  rw [hjv] at hjn
+  simp only [Bool.and_eq_true, beq_iff_eq, List.all_eq_true] at hjn
+  obtain ⟨⟨hjk, hjo⟩, hjc⟩ := hjn
+  have mjn := getElem?_mem hjv
+  cases hev : g[w.d.ej]? with
+  | none => simp [hev] at hej
+  | some ne =>
+  rw [hev] at hej
+  simp only [Bool.and_eq_true, beq_iff_eq] at hej
+  obtain ⟨⟨hek, heo⟩, hec⟩ := hej
+  have mej := getElem?_mem hev
+  cases hiv : g[w.itap]? with
+  | none => simp [hiv] at hit
+  | some ni =>
+  rw [hiv] at hit
+  simp only [Bool.and_eq_true, beq_iff_eq] at hit
+  obtain ⟨⟨hik, hii⟩, hio⟩ := hit
+  have mit := getElem?_mem hiv
+  have mmx := getElem?_mem hmx
+  have hR : (ringOf ch w.d).OK := by
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · exact hFork _ mtap htk w.d.cond (by rw [hti]; simp) w.d.condS (List.contains_iff_mem.mp hto)
+    · exact hOrd _ mtap w.d.condS (List.mem_append_right _ (List.contains_iff_mem.mp hto))
+    · intro s
+      exact hOrd _ mjn _ (List.mem_append_left _ (List.contains_iff_mem.mp (hjc _ (List.get_mem _ _))))
+    · intro s
+      have hout : w.d.cNext ∈ nj.outs := by rw [hjo]; simp
+      exact hJoin _ mjn hjk _ hout _ (List.contains_iff_mem.mp (hjc _ (List.get_mem _ _)))
+    · have h := hSteer _ mst rfl w.d.condS w.d.cNext (if w.d.xb then w.d.cExit else w.d.other)
+        (if w.d.xb then w.d.other else w.d.cExit) rfl (by cases w.d.xb <;> rfl)
+      cases hx : w.d.xb
+      · simpa [ringOf, hx] using h.2
+      · simpa [ringOf, hx] using h.1
+  have hE : ExitM.OK (ringOf ch w.d)
+      -- (M's operands, `ins`, are not used by ExitM.OK)
+      ⟨ch w.idx, ch w.idx1, fun _ => ch 0, fun p => ch (w.zs.getD p 0), w.px, ch w.cFin, ch w.d.ctrlEnd', memEnd⟩ := by
+    refine ⟨?_, ?_, ?_, ?_, ?_, hmem, hordM⟩
+    · exact hFork _ mit hik w.idx (by rw [hii]; simp) w.idx1 (List.contains_iff_mem.mp hio)
+    · exact hOrd _ mit w.idx1 (List.mem_append_right _ (List.contains_iff_mem.mp hio))
+    · show ch (w.zs.getD w.px 0) = ch w.d.cExit
+      rw [hzx]
+    · exact hMux _ mmx rfl w.idx1 w.zs w.cFin rfl rfl
+    · have hout : w.d.ctrlEnd' ∈ ne.outs := by rw [heo]; simp
+      exact hJoin _ mej hek _ hout _ (List.contains_iff_mem.mp hec)
+  exact memEnd_after_stores (ringOf ch w.d) _ hR hE hk hk' hx he hc s hj
 
 /-- **=2's nests, on bdc's graph.** The exit join (`ctrlEnd'` here names its output, `join(x, c_exit)` in x's place):
 its m-th token is offered after completions 0..e of every store, e being the m-th exit. -/

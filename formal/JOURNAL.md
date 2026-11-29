@@ -4574,3 +4574,12 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - ptcheck.py --lean writes one instance per direct-exit / nest controller from bdc's graph. 10 files, check.sh OK;
   negative controls (completion dropped, steer outputs swapped) refuted by decide.
 - Remaining Python: the 3 merge-exit controllers (fill, test_memory_1 / 2).
+### progress 23:02 -- A92 extended: the 3 merge-exit controllers (fill, test_memory_1 / 2) in Lean; 13 of 13
+- StoreGraph: a mux kind (StoreToken.Mux semantics in Sem), WitM / shapeM (the ring, the index tap, the mux with the
+  ring's exit at x's position px, the exit join reading the mux), memEnd_after_stores_gM via
+  StoreToken.memEnd_after_stores.
+- ptcheck.py --lean now also writes ExitM records. All 111 fixtures regenerated: the 10 A92 files byte-identical,
+  3 new, verdicts unchanged. check.sh OK on StoreGraph and all 13. Fill controls (mux inputs swapped, select from
+  the condition copy, exit join on the zero path) refuted by decide.
+- bdc/ unchanged from 8952cc3bbb to research head 9d4c7092e5, so the 13 files describe the current bdc.
+- Research head: item 53b PASS on the board (11 of 11). Next: read it against A90, then the 22:48 farm screens.
