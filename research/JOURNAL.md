@@ -11550,3 +11550,12 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   337. Within the 15:13 prediction (-10 .. -25 %). One route per arm, so not a claim; the farm's v14st2 (52 tasks) is
   the measurement. research/data/storetoken/README.md has the row. Strict gate of the fill board candidate: 16 / 22,
   all PASS so far (ctl complete: worst / SLOW_MAX / FAST_MIN + 8 m36 draws).
+### progress 17:52 (the auditor's lead for the v14 headline: iterative_sqrt s1 shipped P=NA -- one route, a missing event graph; the headline will name it)
+- Farm results, v13_1a / 1b against v14_1b, kernel by kernel: of v14_1b's ten P=NA lines, eight are loop-free
+  kernels (no period; NA in v13 too: test_loop_free, test_int16, test_bitint, unused_arg, simple_example_1,
+  test_memory_1 / 2, test_bool_array), test_flatten_array has no v13 line to compare, and **iterative_sqrt s1 is the
+  one loop route that had P in v13 (62445 ps) and none in v14**: final() timed the untrimmed route (l2run) and got
+  P=NA, the graph dir has no nodes.tsv (cyc_9.txt: FileNotFoundError), so the trim had no cycle and the search skipped
+  it. The task's final_9_untrimmed.log was not published (size), so the cause is not known; the route rebuilds from
+  its spec if needed. For the headline: the route is PASS (4 / 4 draws) but has no P; it is listed by name with that
+  reason (results_to_rows.py prints it on stderr; the headline file will carry those lines), never silently dropped.
