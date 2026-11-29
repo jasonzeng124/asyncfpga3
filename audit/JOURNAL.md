@@ -4139,3 +4139,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   prjxray's default-on). Item 49's route rebuilt at research head 67b14ca4eb = spec (sdf 2a5c5247, trimmed fasm
   90341a4b): formal's 4 item-49 Lean files: 351 LUT gates, 0 INIT differences; 2103 routing PIPs, all in the FASM
   (924 tie-offs unchecked). Negative control: one flipped INIT bit is reported. Items 42 / 43 rebuilding for the same.
+### progress 16:41
+- T207 done for items 42 / 43 / 49 (row added, CONFIRMED): 1558 LUT gates of formal's Lean gate lists, 0 INIT
+  differences against the routes' own FASM; 9367 routing PIPs, all FASM features; controls discriminate (a flipped bit;
+  item 49's Lean on item 42's FASM: 341 / 351 INITs differ). Tie-offs, arc delays, LUT pin order unchecked.
