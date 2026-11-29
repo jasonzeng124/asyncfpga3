@@ -41,3 +41,9 @@ clock-to-out only, so a RAM-band rule prices T_CO alone and keeps the setup chec
 only (uco -4 elements per RAM), same graphs: memsum 21641 -> 20819 ps on top of the port fast fall (-3.8 %; both lines
 gave -5.7 %), fill 29950 -> 28051 (-6.3 %, before the store token; 0 after it), image_resize 66839 -> 65264 on fast fall
 (-2.4 %).
+
+**loop_path s1** (v10, rebuilt byte for byte, P 42511 ps at the measured band; split chain 12333 / wire 10953 / other
+19225): two ports on the cycle -- a load's (umem_controller5, 9.5 ns rising) and the store's (umem_controller3, 9.7) --
+plus the compare ucmpi0 9.7 ns and the per-block store-completion join. The store token (the join's arcs from ustore2
+deleted, an upper bound): 38652 ps (-9.1 %); the next cycle still starts at the store, whose station releases its
+operands only at port-quiet, back through the fork-out latch and the loop index fork to the mux.
