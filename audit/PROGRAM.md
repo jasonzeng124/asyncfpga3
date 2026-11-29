@@ -19,12 +19,13 @@ their code as the thing under test, not as a reference. Assume every claim
 is wrong until you have reproduced it. A claim you could not check is
 **UNVERIFIED**, not passed.
 
-## PAUSED by the owner, 2026-11-22T16:25Z: "can you pause evt for the rest of week"
+## Resumed by the owner, 2026-11-29 04:15 UTC: "unpause is true"
 
-**Stop now.** Finish the step you are in (at most 15 minutes), push, write the state of play in
-the journal, CLEAR your lock, and end the session. Start nothing new: no new builds, no farm
-requests, no subagents. A session that starts while this section is here stops at once after
-reading it, without changes. Only the owner (or the session that relays him) removes this section.
+The pause of 2026-11-22 is over; the quota section below (1 helper) still holds. First checks:
+1. research's restated Dynamatic headline: both sides must be timed at the same corner (nextpnr-xilinx times Dynamatic at
+   SLOW_MAX: xilinx/python/xilinx_device.py:417; our numbers use the fitted band 0.288). Reproduce the ratio both ways.
+2. Board results now land on branch `claude/board` (raw logs + the judge's output). Audit them like any other claim:
+   re-run the judge offline on the raw logs where the harness allows it (e.g. RO_OFFLINE=1 for the ring harness).
 
 ## Quota (owner, 2026-11-20 15:00 UTC): "can you chill on claude usage a bit"
 
