@@ -11541,7 +11541,7 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   8 groups at FAST_MIN, SLOW_MAX, (0.288, 0.2 / 0.6 / 1.0), (0.22, 0.2), (0.23, 0.35), (0.2, 0.2): **512 ring-runs per
   route, 0 dead, period = walk within 1 ps per arc** (gls_vs_walk.txt). Fit: an unmodelled fixed cost per B ring of
   650 ps or more FAILS, 600 ps passes with yr +0.06 (500 ps: +0.045) -- so a fixed cost up to ~600 ps lands in yr unseen
-  (journal 17:2x said ~+0.05; +0.06 is the measured edge). Board script offline end to end PASS on both, negative exit 2.
+  (the 17:41 note said ~+0.05; +0.06 is the measured edge). Board script offline end to end PASS on both, negative exit 2.
 - BOARD-QUEUE: run-order 1d restored with the rebuild noted (bits named, "do not use a copy of the first pair"); item 50
   names the new bits, the pulse check and the all-group GLS among its checks. Prediction unchanged (both PASS; x as
   the night's LUT band; RAM y 0.25-0.50; flop y 0.2-0.6).
