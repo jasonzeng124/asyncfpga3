@@ -3672,7 +3672,7 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   the subagent slot after T188. formal A40: race search on item 47's two bitstreams, no failure (compare with T186).
 - research c0ab3989be: BOARD-QUEUE item 36 marked done -- text matches the board results and my fit; DRAW_MODEL=m36
   opt-in (to audit when a headline uses it); "every run with the August ring route as thermometer" request.
-### progress 05:20
+### progress 05:10
 - T187 DSP side question: nextpnr gives every registered DSP48E1 no timing (TMG_IGNORE), so Dynamatic's routed SDFs
   carry the DSP cells with no arcs, and xray_delay.py none either: the multiplier paths are in no period (research's
   dyn_sta.py inherits this; its README does not mention DSPs). Own bound (audit/tools/dsp_extra.py: prjxray-db's DSP_L
