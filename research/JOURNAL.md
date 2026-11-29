@@ -11356,3 +11356,11 @@ keys the rule memos) and item 50 has run.
   on top; if they are LUT / wire races, they are the guard's business and the RAM band does not touch them.
 - Expected (timed graphs): memsum -5.7 % on top of the port fast fall, fill -8.6 % (before the store token; 0 after it),
   image_resize -3.6 % on fast fall alone, more once the token lever makes the port bind.
+### progress 15:26 (v14 preview fold64 s1: PASS 4 / 4, P 25594 ps = v13's 25576 on the same seed; v15's rule being checked statically on this route)
+- local_part.sh suite13t_s5a_v13_1a fold64 v14p_m36 (= flow v14): status=PASS draws=4/4 P=25594 (untrimmed 30261, 57
+  trims), rule-CLEAN it 11, EQUIVALENT, ffmux-clean, 3087 LUTs, P_slowmax 50204 / P_meas 25394. The farm's v13 same seed:
+  25576 / meas 25480 -> v14 / v13 1.001. Its static m36 estimate on v10's route was -9.6 %; on fold64 the carry band
+  did not reach the shipped route's cycle. The v10 route was 21348: both v13 and v14 sit ~20 % above it on this seed.
+- The shipped route re-timed here at the flow column (p_corner.sh on hw/su_fold64_1_11t5): P 25594 = the recorded P.
+  rule_static_route.sh on it now (m36 = v14's rule, both = v15's): which lines v15 shortens and whether any is on the
+  cycle -- the check the previous start asked for before any farm time for v15.
