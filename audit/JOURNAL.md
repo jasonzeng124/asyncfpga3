@@ -3817,3 +3817,12 @@ shard A from now on; bitstream theorem parked), board 8341695231.
 - T192 (A45 ConstPass) done in the main thread: CONFIRMED at token level -- own build / axioms; regeneration with
   formal's plain_const_pass.py reproduces output f3fd9f01 and the committed Lean (header / namespace aside); brhash and
   nested still check after the na tightening. Row added.
+### progress 06:16
+- STATE OF PLAY (for a fresh session): done this session -- board results 1 (item 36, ring re-run), items 42 and 43
+  (rows), T186 item 47 (all corners), T187 Dynamatic at one corner (top row; findings/T187.md), T188 A39, T190 A41,
+  T192 A45, BandPin, T184 closed, item 36 terms re-derived. Running: T191 (helper: formal A43 measured-band races),
+  item 43 SLOW_MAX GLS (audit/t189/after_i43.sh), from-source Mathlib build ($HOME/audit-mathlib/mathlib-src,
+  src_build.log). Waiting for: research's corner restatement (research/data/corner/; compare per kernel with
+  audit/t187/t187_summary.tsv and our side with findings/T187.md's spot table), board items 48 (pre-registered fit:
+  audit/board3/fit_branch.py), 46 / 45 / 47 / 44 (own GLS evidence in t182 / t186 / earlier rows). Paths on this
+  cluster: worktrees /tmp/bot/wt-*, GLS work /tmp/bot/t65, builds /tmp/bot/t186_out, t189_out (lost with /tmp).
