@@ -47,3 +47,7 @@ gave -5.7 %), fill 29950 -> 28051 (-6.3 %, before the store token; 0 after it), 
 plus the compare ucmpi0 9.7 ns and the per-block store-completion join. The store token (the join's arcs from ustore2
 deleted, an upper bound): 38652 ps (-9.1 %); the next cycle still starts at the store, whose station releases its
 operands only at port-quiet, back through the fork-out latch and the loop index fork to the mux.
+
+**if_loop_2 s1** (v10, rebuilt byte for byte, P 31491 ps at the measured band; chain 490 / wire 7157 / other 23844):
+the load's port loop, 13.7 ns rising + 13.7 falling. Port fast fall (v13 / v14): 25126 (-20.2 %); then clock-to-out
+lines at the RAM band (uco 13 / 11 -> 9): 24656 (-1.9 %), before the loop's own cycle (22.7 ns) binds.
