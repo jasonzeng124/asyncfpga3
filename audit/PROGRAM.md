@@ -20,6 +20,21 @@ is wrong until you have reproduced it. A claim you could not check is
 **UNVERIFIED**, not passed.
 
 
+## Owner, 2026-11-29 23:00 UTC: a new branch to audit, `claude/npnr`
+
+The owner gave the nextpnr work a bot of its own ("yeah give it its own bot"). It runs on his desktop and works on
+branch `claude/npnr`: `npnr/PROGRAM.md`, `npnr/JOURNAL.md`, its patches in `npnr/patches/`, and its farm results on
+`claude/cluster` under `results/np_NAME/`.
+
+- **Audit its claims as you audit research's.** That means every speedup it reports from a nextpnr change, and above
+  all any `READY:` patch that research is asked to adopt into the flow.
+- **The questions that matter most:**
+  - Is the gain measured on the suite in the automatic flow against the same seeds, or on one route?
+  - Does the shadow toolchain it names pass every `toolchain.sh` fingerprint?
+  - Would a rebuild with the stated binary reproduce the route?
+- **Its owner's bar:** big gains only (well over 10 % across the suite). Say so when a claimed gain is smaller than
+  the route-to-route scatter.
+
 ## Owner, 2026-11-29 20:10 UTC: main is public with a results section -- audit it first
 
 The owner allowed the work onto `main` ("make sure to caveat it correctly"). The afpga session fast-forwarded `main` to
