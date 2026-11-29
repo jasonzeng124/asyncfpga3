@@ -10844,3 +10844,20 @@ twoloops the largest gains, memory kernels unchanged, no kernel losing PASS.
   (two die-shifts, two previews' draws, the two corner workers, the item-49 band runs, a countloop rebuild) passed the
   ceiling. Casualty found: the countloop meas run's compile ("run.vvp: Unable to open input file", P=NA) -- rerun. No
   kill message in any corner run of /tmp/bot/cr, the die-shifts (all verdicts present) or the previews' draws.
+### progress 09:58 (a lead: the shipped routes carry 6-20 % of P in critical-cycle elements above what the rule proposes on that same route)
+- countloop s1 (v10, rebuilt here byte for byte: sdf dde0ff09, trimmed fasm 81cb3e2f) at the measured band: P 18529 ps;
+  its critical cycle (36 arcs) spends 5.7 ns in ONE line, the loop compare ucmpi1's 15-element chain (shipped
+  UCMPI1 = 14; no trim recorded: the flow's trim at it 11 said "the rule moves no line on the critical cycle"). The rule
+  run statically on that same route proposes UCMPI1 14 -> 9 in its rebuild mode (bound by E at ucond_br6, 157 ps left)
+  but keeps 14 in its trim mode (CA_TRIM=1: at 0.20 bound by F, the drain, 85 ps left; each shorter step's verify adds
+  one back for A at ucmpi1 / A'j at uaddi1). The two modes disagree by 5 elements, ~1.9 ns of 18.5.
+- Over the 12 seed-1 routes with a local event graph: the lines of the critical cycle carry, above the rebuild-mode
+  proposal on their own route, collatz 7 elements / 2.90 ns (20.0 % of P), branchloop 7 / 2.64 (18.5 %), share_test_2
+  32 / 13.6 (14.1 %), collatz64 7 / 2.50 (11.6 %), lfsrfind 6 / 2.43 (11.5 %), loop_path 6.0 %, nested_loop 5.4 %, sqrtsub
+  4.2 %, test_stdint 1.4 %, mul_example 0.6 %, memsum / quadrec 0. That is the ratchet (a line ever lengthened stays at
+  its longest) minus what the INIT-only trim could take back with exact pricing.
+- What it does not show: that those elements can go. A trim enters a chain through a side net and loses more than an
+  element's mean step (research/data/trim/README.md; xorshift s1 it 9: the rebuild proposal applied as trims opened 16
+  short constraints), and a rebuild at the proposal re-places everything (the loop's own reason for the ratchet). The
+  test is a route built at the proposal and judged by the draws. Next: read what trim / overbuild / AUTO_PLACE_KEEP
+  already established, then decide whether a "shrink after CLEAN" phase is a lead.
