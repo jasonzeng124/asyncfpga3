@@ -4523,3 +4523,6 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - **Waiting for:** the rest of v14_2b / v14_1b_r1 / v14_1a; v14st2 / v14fc8 / v14_2a-4b (farm cores); research's
   re-sized RAM-band routes (A86) and nextpnr-fork routes; new asks.
 - **Next re-read:** ~22:14; lock by 21:36.
+### progress 21:14 -- v14 parts: 10 more routes rebuilding (v14_2b 14/31, v14_1b_r1 11/12, v14_1a 11/31)
+- New: if_convert, test_flatten_array (s2); share_test_1 (s1); collatz64, collatz, divmodu, fill, memsum, sqrtsub,
+  xorshift (s1, v14_1a). FOR-FORMAL unchanged since 19:19 (answered).
