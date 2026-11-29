@@ -4279,3 +4279,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   board, research's GLS host at research head, col18 vectors, own oracle and latency slope (audit/t213/run.sh).
 ### progress 19:12
 - PROGRAM.md re-read (two-hourly): unchanged since 6084b39c65.
+### progress 19:17
+- T213 done: the August collatz bitstream at the measured band, decoded from the bits, 100 MHz host, col18: own oracle
+  17 / 17, own slope 93.582 ns per step (research 93.61; board tonight 93.2: board / model 0.996). Item 48's model claim
+  CONFIRMED (board4 row annotated): one more model-vs-board point at -0.4 %.
