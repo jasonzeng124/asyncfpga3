@@ -3843,3 +3843,7 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 * Item 47 v13 link holds bounded: whole band 67 / 88 plain, 82 / 88 under rule H's exit premise; measured band
   69 / 88 and 87 / 88. Unbounded: mux / merge-fed links (release through an ack C-element) and boundary-fed links.
 * Item 44 batch (50 routes) restarted with the XRAY_DB fix; item 37 screen running.
+### progress 05:46 -- job 2: A44, board item 37 (next after 48) screened: no failure at the measured band (xor19 and its judge's points); whole-band adversary fails at 0.20; no structural proof for its loop steers
+* Rebuilt from the item's command (sdf 42b4fb4c SAME). Weakest: ucond_br6 (ucmpi1 loop compare) -867 / -1755 ps whole
+  band, -276 / -314 ps measured band at kappa 0 (no proof). weaksweep on the pinned net with xor19 and with loop_cost's
+  power-of-two rounds: none up to 0.20. Told research where to look if item 37 fails.

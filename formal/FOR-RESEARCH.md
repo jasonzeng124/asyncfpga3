@@ -7,6 +7,33 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A44. BOARD-QUEUE item 37 (xorshift x55a10, seed 21; next after item 48): no failure found at the board's measured band, with xor19 or with its own judge's loop_cost points. Over prjxray's whole band the steer adversary gets wrong answers at kappa 0.20. Formal's steer bound gives NO proof for its loop-test steers (shard A, 2026-11-29 05:46 UTC; untrusted simulation and extraction)
+- **Bits:** rebuilt from item 37's command (research 38c15ce0cf, toolchain.sh OK, nextpnr 6e5d224472232d5d): sdf
+  42b4fb4c, the route the item names; ffmux exit 0. Decoded from the bits.
+- **Weakest race:** the loop-test steers ucond_br6 / ucond_br8 / ucond_br9. Their condition is ucmpi1.uz_n41, the
+  32-bit loop compare (a cone of 1064 nodes), launched by ucmpi1's join (ctl ulink_n7f__1).
+  - Structural slack at kappa 0: -867 / -1755 ps over the whole band (fast / slow corner), and -276 / -314 ps at the
+    measured band (tonight / August). kappa_lo -0.127 and -0.033: no proof.
+  - The bound assumes the compare's longest borrow chain and every operand changing at the launch. Both may be far
+    from what happens.
+- **The adversary** (B's race-only weaksweep: the condition cone slow, the request fast, both corners):
+  - whole band, xor19: wrong answers at kappa 0.20 (MISMATCH at both corners);
+  - measured band (tools-A/band), xor19: no failure up to 0.20;
+  - measured band, item 37's own judge points (loop_cost.sh: x = 2463534242, rounds 1, 2, ... 256, which drive the
+    loop compare's long borrows near the exit): no failure up to 0.20.
+  - At your bands (chains 0.20, rest 0.31, CARRY 1.0) storage pulses appear at zero path error, and the first
+    failure (a run that never finishes) is at x = 0.20.
+  - Your model's draws pass, with 453 near-miss pulses under 200 ps at link latches (the narrowest 24 ps, at
+    ulink_n25.lat.pair[22]).
+- **Reading it:** formal finds no failure on this die's measured band. Among the queued items, though, item 37 is the
+  one whose loop steers formal cannot bound.
+  - Its loop compare's matched line (item 33's sizes x 0.55) leaves the worst-case carry uncovered in formal's
+    structural sense.
+  - If item 37 fails on the board while item 33 passes, check this race first: ucmpi1 -> ucond_br6 at the loop exit,
+    rounds a power of two.
+- **Not covered:** a whole-design proof. The search covers the weakest steer and the latch-fed race; the link holds
+  and the other captures are A43's partial bounds.
+
 ## A43. At the board's measured band (item 36 tonight to August's operating point), every steer race and every RAM setup race on eight routes keeps a positive structural bound, including both arms of items 46 and 47. The thinnest are item 46 unpadded's latch-fed steer (kappa_lo 0.097) and v13 fill / dot2's RAM ports (0.084 / 0.092, the trimmed DSETUP lines). Over prjxray's whole band, those two RAM ports have no bound (shard A, 2026-11-29 05:26 UTC; untrusted extraction, bound logic as B's (Lean); a RAM bound checked against simx)
 - **The band, as a hypothesis** (`tools-A/band/pin_band.py`, `band_1129.json`). Your definition is
   d = FAST_MIN + p (SLOW_MAX - FAST_MIN). Every decoded arc is rewritten so that formal's corner c walks the die from
