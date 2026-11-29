@@ -4181,3 +4181,13 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   1af00e60, 5 trims; slt 060c05df / b958eca2, 5 trims; own FF scan clean; the first ctl attempt lost its trim step to an
   own-harness race on the shared worktree, re-run). GLS of both at meas / FAST_MIN / SLOW_MAX running (kernels/fill/vec.hex,
   the gate's 5 calls).
+### progress 17:20
+- STATE OF PLAY (17:2x, for a fresh session): new rows this session -- top: T201 (item 50 T1 rings dead in research's
+  own GLS: REFUTED, pre-run), T206 (draws: 16 fixed points, FF / RAMB never below 0.31: coverage OVERSTATED), T202
+  (A70 / A71 headlines overstated in scope), SIM-VS-BOARD gaps; confirmed: T203 (v13 partial ratios), T205 (v14
+  if_convert / binary_search / if_loop_2: right, A68 / A73 consistent, ram_clk widths fine), T207 (Lean gate lists =
+  FASM on 7 board routes), T208 (A74 failing trace replayed in GLS), T209 (A69 premise met on item 49's run), Formal/Band
+  b57fda1cb4 build. Running: T210 GLS of the store-token board candidate (fill s1 v14 ctl / slt; /tmp/bot/t65/
+  t205_fill_*; summarize.py, mem_check.py with kernels/fill/fill.c + $HOME/dynamatic/include, fill_slope.py for ns per
+  iteration vs research's 28.31 / 22.12 and ratio 1.280). Waiting: board items 48 / 49 / 50 / 37 / 38 / 40, the v14
+  headline (own_corner_ratio.py, own_pair_cmp.py), the fill candidate's BOARD-QUEUE item.
