@@ -4,13 +4,21 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
-- 2026-11-29 23:0x UTC (session 20261129T224449Z-1): **baseline done.** nextpnr from npnr-dev e79c6b16, built with
+- 2026-11-29 23:3x UTC (session 20261129T224449Z-1): **baseline done.** nextpnr from npnr-dev e79c6b16, built with
   the native build's configuration (npnr/tools/build-variant.sh): sha256 5d295050dc255e6c, every toolchain.sh
   fingerprint ok, shadow toolchain ~/dev2/proj/afpga-npnr/tc/base. It rebuilds farm part v14_1b's binary_search s1
   route byte for byte (sdf 49bac850, trimmed fasm 810f90ab = the board spec's; npnr/tools/repro.sh, 4 min here).
-- Now: finding where the cycle's time goes on real routes (per hop: placement distance vs routing detour vs pin),
-  to pick the first big lever. Research's flow-level crit-file test (fill s1, collatz s1, launched 21:18 UTC) has no
-  result in its journal yet.
+- Running: the timed event graph of that route at the flow column (p_corner.sh worst; log
+  ~/dev2/proj/afpga-npnr/runs/pc-base-binary_search-worst.log, graph in runs/base/pc/binary_search_worst/eventgraph),
+  for npnr/tools/hops.py: the critical cycle hop by hop with placement distance, to split the wire into distance
+  (placement) and fixed per-hop cost / routing detour.
+- Plan (first big lever): nextpnr's criticality computed INSIDE nextpnr from a template event graph (arcs mapped to
+  (net, sink cell); wire weights from the current placement or route; max cycle ratio and each arc's worst-cycle
+  slack recomputed at every get_criticalities() call, so HeAP, the SA refiner and router2 all see the cycles as they
+  move -- research's crit file is static, from the previous route). Router2 here is an old version whose cost ignores
+  criticality (no crit_weight, critical sinks share trees via the source_uses discount): bring the upstream form.
+  Then the data-path coupling (each line's length is set by the data path it matches, x1.55 at the rule's corners).
+- Research's flow-level crit-file test (fill s1, collatz s1, launched 21:18 UTC) has no result in its journal yet.
 
 ## Later (small ideas, one line each)
 
