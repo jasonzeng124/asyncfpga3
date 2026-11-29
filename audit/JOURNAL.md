@@ -4277,3 +4277,5 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   (93.2)") -- GLS of the August collatz bench bitstream (research/board/aug/builds, bit 6f62bf4a = item 48's) decoded
   from the bits, at the measured band (0.2305, CARRY4 0.365, F7 0.32, FF / RAMB 0.2305), host clock 100 MHz as on the
   board, research's GLS host at research head, col18 vectors, own oracle and latency slope (audit/t213/run.sh).
+### progress 19:12
+- PROGRAM.md re-read (two-hourly): unchanged since 6084b39c65.
