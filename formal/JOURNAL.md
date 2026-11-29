@@ -4266,3 +4266,7 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   nothing), "for every graph the knob builds" (the Lean covers the pattern; bdc's graphs are checked by Python), and
   the nests' step to memEnd (A76's bounded search, not Lean).
 - Audit T208 CONFIRMED A74 by an independent GLS replay. Formal/Band re-checked at 01e8df98ab (3299 theorems).
+### progress 17:41 -- headlines corrected in place
+- A80 and A63 said "every (structural) race bound is positive", but out0's capture by the bench (outsafe.py) is
+  negative on both A80 routes and on 17 of A63's. It is not a board race (the bench reads out0 at least 24 ns late).
+- A81's T_CO tolerance figure 0.08 belonged to dot2 X0Y16, not X0Y21.
