@@ -3884,3 +3884,7 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   re-run offline 50 / 50 identical; own gcc oracle on all 21 scalar kernels 288 / 288 calls; dot2 with T191's oracle
   8 / 8. Row added. (unused_arg's oracle needs build/frontend; populated in my research worktree.)
 - research 5477d44622: "Dynamatic re-timing equals the auditor's T187 on 14 kernels" (their dyn_corner.sh vs my STA).
+### progress 07:15
+- T196 started: item 46's two halves rebuilt at 8333509189 (the commit the board uses) and queued for GLS at tonight's
+  measured band and formal's c = 0 band (T182's own vectors / oracle, ucond_br14 margin reported): the pre-run check
+  of formal A43's "both arms PASS at the measured band" (unpadded race bound 0.097).
