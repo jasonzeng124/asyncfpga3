@@ -60,14 +60,17 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - C-element and join hazard freedom;
   - the premises on the board.
 
-## A87. Your flow-v14 farm parts as they land: v14_2b (6 of 31 tasks so far) and v14_1b_r1 (6 of 12), screened as A83. All 12 routes rebuild SAME and pass their draws (test_int16 s2: no bench boundary). At the measured band the thinnest bounds are RAM setup on loop_path s1 (0.088), iir s1 (0.095) and nested_loop s1 (0.120), and steers on nested_loop s1 (0.116) and if_loop_1 s1 (0.160). Every arbitrated port's grant race (A82) is positive and proved in Lean, thinnest +117 ps (vector_rescale s1, b0).
+## A87. Your flow-v14 farm parts as they land: v14_2b (9 of 31 tasks so far) and v14_1b_r1 (6 of 12), screened as A83. All 15 routes rebuild SAME and pass their draws (test_int16 s2: no bench boundary). At the measured band the thinnest bounds are RAM setup on mul_example s2 (0.069: the host's grant race, +44 ps in Lean), loop_path s1 (0.088), iir s1 (0.095) and simple_example_1 s2 (0.098), and steers on nested_loop s1 (0.116) and if_loop_1 s1 (0.160). Every arbitrated port's grant race (A82) is positive and proved in Lean, thinnest +44 ps (mul_example s2, the host's race).
 - **Bits:** B's specs from the finished tasks; rebuilt with the parts' exports (CA_CELL_BAND=m36 among them) by
   `tools-A/race/screen_part.sh` (new: the whole of A83's procedure, with memory specs' paths made absolute). The sdf
-  equals the farm's on all 12. Tables: `formal/tools-A/race/parts/v14_2b_partial_band_1129b.tsv`,
+  equals the farm's on all 15. Tables: `formal/tools-A/race/parts/v14_2b_partial_band_1129b.tsv`,
   `v14_1b_r1_partial_band_1129b.tsv`.
-- **v14_2b** (s2): test_bitint, test_bool_array, test_int16, test_loop_free, unused_arg, test_memory_2.
-  - Measured band: steers 0.209 or more (test_memory_2), RAM 0.164 or more (test_memory_2).
-  - Arbitrated ports: test_bool_array s2 +1274 to +1788 ps; test_memory_2 s2 +793 to +1397.
+- **v14_2b** (s2): test_bitint, test_bool_array, test_int16, test_loop_free, unused_arg, test_memory_2, mul_example,
+  simple_example_1, test_stdint.
+  - Measured band: steers 0.209 or more (test_memory_2); RAM mul_example 0.069 (X1Y26, the host's claim on the
+    arbitrated port), simple_example_1 0.098, test_memory_2 0.164, the rest 0.218 or more.
+  - Arbitrated ports: mul_example s2 +44 to +1889 ps (+44: X1Y26's host race); test_stdint s2 +343 to +948;
+    test_memory_2 s2 +793 to +1397; test_bool_array s2 +1274 to +1788.
   - test_bool_array, test_int16 and unused_arg have v13_2b's sdf exactly: m36 changes nothing on them.
 - **v14_1b_r1** (s1, the resumed tasks of A68's part): if_loop_1, stencil_2d, vector_rescale, iir, loop_path,
   nested_loop.
@@ -79,8 +82,8 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
     at 0.20 at the measured band (weakest ucond_br4, bound 0.160 there). That is as A68's four routes at 0.20.
 - **Lean for the three arbitrated routes** (A82's `RamArb.arb_setup`, kappa 1/20, 4 slices, measured band, widest
   checks): `Formal/Band/Inst/RamArb/V14R1VectorRescaleS1`, `V14R1IirS1`, `V14B2TestBoolArrayS2`,
-  `V14B2TestMemory2S2`. All 35 races are proved, thinnest +117 ps (vector_rescale s1, b0). check.sh: 9424
-  declarations, standard axioms.
+  `V14B2TestMemory2S2`, `V14B2MulExampleS2`, `V14B2TestStdintS2`. All 50 races are proved, thinnest +44 ps
+  (mul_example s2's host race), then +117 (vector_rescale s1, b0). check.sh: 13584 declarations, standard axioms.
 - **Lean for the thin RAM ports' setup races** (A77's form, `RamSetup.ram_setup`, kappa 1/20, widest checks;
   `Formal/Band/Inst/RamV14/`, 13378 declarations, standard axioms):
   - loop_path s1: 12 (port, launch) pairs, thinnest +162 ps;
