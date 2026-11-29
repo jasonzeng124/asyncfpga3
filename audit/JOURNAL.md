@@ -3732,3 +3732,12 @@ shard A from now on; bitstream theorem parked), board 8341695231.
 - Item 48 groundwork (audit/board3/fit_branch.py, own oracle for even / odd / steps from n): the August collatz sweep
   (19 points, 100 MHz) fits 92.19 / 93.65 ns per even / odd step on latmin (94.03 / 93.11 latmax), = SIM-VS-BOARD's
   92.73 ns / iteration. Tonight's file will be fitted the same way when the board result lands.
+### progress 05:24
+- T186 corners (own GLS on own rebuilds of item 47's two routes, own vectors + oracle; latency slope on trips 0-256,
+  audit/t186/cluster/slopes.txt): ns / iteration
+    v10      FAST_MIN 28.25  P convention 40.99 (research P 41.03)  meas 39.57 (14 calls)  SLOW_MAX 77.33
+    v13local FAST_MIN 15.73  P convention 22.44 (research P 22.43)  meas 22.12 (14 calls)  SLOW_MAX 43.67
+  every finished call right (15 / 15 at FAST_MIN, P convention, SLOW_MAX), 0 runts. Ours moves x1.89 / x1.95 from the
+  flow column to SLOW_MAX and x0.97 / x0.99 to meas; Dynamatic (T187, 34 kernels) x1.535 and x0.877. So with both sides
+  at one corner the ratio rises from the flow column to meas to SLOW_MAX (roughly 1.08 / 1.19 / 1.33 x 0.92 /0.92...).
+- research's job was requeued with a fresh /tmp (journal c1fc3cef26): its corner runs restart.

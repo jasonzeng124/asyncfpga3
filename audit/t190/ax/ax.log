@@ -1,0 +1,60 @@
+'Formal.Rewrite.PlainRoutePass.route_forward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Formal.Rewrite.PlainRoutePass.route_backward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Formal.Rewrite.PlainRoutePass.parts' depends on axioms: [propext, Quot.sound]
+'Formal.Rewrite.PlainRoutePass.inv_rs2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Formal.Rewrite.ClassMap.forward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Formal.Rewrite.ClassMap.backward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Formal.Rewrite.ClassMap.fire_compat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Formal.Rewrite.ClassMap.lock_compat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Formal.Rewrite.PlainRoutePassInst.Brhash.hcheck' depends on axioms: [propext, Quot.sound]
+'Formal.Rewrite.PlainRoutePassInst.Brhash.hRen' depends on axioms: [propext]
+'Formal.Rewrite.PlainRoutePassInst.Brhash.out_kept' depends on axioms: [propext, Quot.sound]
+'Formal.Rewrite.PlainRoutePassInst.Brhash.pass_forward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Formal.Rewrite.PlainRoutePassInst.Brhash.pass_backward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Formal.Rewrite.PlainRoutePassInst.Nested.hcheck' depends on axioms: [propext, Quot.sound]
+'Formal.Rewrite.PlainRoutePassInst.Nested.hRen' depends on axioms: [propext]
+'Formal.Rewrite.PlainRoutePassInst.Nested.out_kept' depends on axioms: [propext, Quot.sound]
+'Formal.Rewrite.PlainRoutePassInst.Nested.pass_forward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Formal.Rewrite.PlainRoutePassInst.Nested.pass_backward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Formal.Rewrite.PlainRoutePassInst.Controls.control_guard_ne' depends on axioms: [propext, Quot.sound]
+'Formal.Rewrite.PlainRoutePassInst.Controls.control_guard_ne_values' depends on axioms: [propext]
+'Formal.Rewrite.PlainRoutePassInst.Controls.control_class_drop' depends on axioms: [propext, Quot.sound]
+'Formal.Rewrite.PlainRoutePassInst.Controls.control_compute' depends on axioms: [propext, Quot.sound]
+'Formal.Rewrite.PlainRoutePassInst.Controls.control_ok' depends on axioms: [propext, Quot.sound]
+@Formal.Rewrite.PlainRoutePass.route_forward : ∀ {rules : List Formal.Net.GcdHw.Rule}
+  {X : Formal.Rewrite.PlainRoutePass.Cert},
+  Formal.Rewrite.PlainRoutePass.check rules X = true →
+    ∀ {σ0 t : Formal.Net.Kahn.Store Nat Nat} {n : Nat},
+      (∀ (ch : Nat), X.na ≤ ch → σ0 ch = []) →
+        Formal.Net.Kahn.Run (Formal.Net.Kahn.step (Formal.Net.GcdHw.graph rules)) σ0 n t →
+          Formal.Net.Kahn.Terminal (Formal.Net.Kahn.step (Formal.Net.GcdHw.graph rules)) t →
+            ∃ t' m,
+              Formal.Net.Kahn.Run
+                  (Formal.Net.Kahn.step (Formal.Net.GcdHw.graph (Formal.Rewrite.PlainRoutePass.rs2p rules X))) σ0 m t' ∧
+                Formal.Net.Kahn.Terminal
+                    (Formal.Net.Kahn.step (Formal.Net.GcdHw.graph (Formal.Rewrite.PlainRoutePass.rs2p rules X))) t' ∧
+                  ∀ (ch : Nat), ¬ch ∈ Formal.Rewrite.PlainRoutePass.changed X → t' ch = t ch
+@Formal.Rewrite.PlainRoutePass.route_backward : ∀ {rules : List Formal.Net.GcdHw.Rule}
+  {X : Formal.Rewrite.PlainRoutePass.Cert},
+  Formal.Rewrite.PlainRoutePass.check rules X = true →
+    ∀ {σ0 t' : Formal.Net.Kahn.Store Nat Nat} {n : Nat},
+      (∀ (ch : Nat), X.na ≤ ch → σ0 ch = []) →
+        Formal.Net.Kahn.Run (Formal.Net.Kahn.step (Formal.Net.GcdHw.graph (Formal.Rewrite.PlainRoutePass.rs2p rules X)))
+            σ0 n t' →
+          Formal.Net.Kahn.Terminal
+              (Formal.Net.Kahn.step (Formal.Net.GcdHw.graph (Formal.Rewrite.PlainRoutePass.rs2p rules X))) t' →
+            ∃ t m,
+              Formal.Net.Kahn.Run (Formal.Net.Kahn.step (Formal.Net.GcdHw.graph rules)) σ0 m t ∧
+                Formal.Net.Kahn.Terminal (Formal.Net.Kahn.step (Formal.Net.GcdHw.graph rules)) t ∧
+                  ∀ (ch : Nat), ¬ch ∈ Formal.Rewrite.PlainRoutePass.changed X → t ch = t' ch
+def Formal.Rewrite.PlainRoutePass.changed : Formal.Rewrite.PlainRoutePass.Cert → List Nat :=
+fun X => X.K ++ [X.ne, X.ne', X.s, X.y, X.e0, X.e1]
+def Formal.Net.Kahn.Terminal : {S L : Type} → (S → L → Option S) → S → Prop :=
+fun {S L} step s => ∀ (l : L), step s l = none
+inductive Formal.Net.Kahn.Run : {S L : Type} → (S → L → Option S) → S → Nat → S → Prop
+number of parameters: 3
+constructors:
+Formal.Net.Kahn.Run.refl : ∀ {S L : Type} {step : S → L → Option S} (s : S), Formal.Net.Kahn.Run step s 0 s
+Formal.Net.Kahn.Run.cons : ∀ {S L : Type} {step : S → L → Option S} {s s' t : S} {n : Nat} (l : L),
+  step s l = some s' → Formal.Net.Kahn.Run step s' n t → Formal.Net.Kahn.Run step s (n + 1) t
+rc=0
