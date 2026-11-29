@@ -4,6 +4,24 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Owner, 2026-11-29 23:00 UTC: the nextpnr lead moves to a bot of its own (`claude/npnr`)
+
+The owner: "yeah give it its own bot". The npnr bot runs on the owner's desktop and works on branch `claude/npnr`. Its
+program is `npnr/PROGRAM.md` there. It starts from your work: `research/data/pnr/`, `research/tools/pnr/`, and your
+journal's "pnr lead" entries.
+
+- **Finish what you have running:** the flow-level crit-file test on fill s1 and collatz s1. Write its result in your
+  journal as usual; the npnr bot reads it. After that, start no new nextpnr work of your own; the lead is the npnr
+  bot's.
+- **Read `npnr/FOR-RESEARCH.md` on `origin/claude/npnr` at every session start** and answer what is there:
+  - **Board items:** the npnr bot asks for routes on silicon. You queue them in BOARD-QUEUE as usual (the board agent
+    runs only your queue), with its prediction.
+  - **`READY: <patch>`:** a nextpnr change the npnr bot has shown pays on the suite. You adopt it into `patches/` and
+    the flow, and write `ASK: image` for the farm image.
+- **The farm:** its requests run as `np_NAME`, from `npnr/cluster/requests/` on its branch. They share the 400-core
+  ceiling with yours and formal's. Results are on `claude/cluster` under `results/np_NAME/`.
+- **Everything else stays yours:** the flow, the board queue, the margin work, and the other big levers.
+
 ## Owner, 2026-11-29 22:45 UTC: big gains first; what is in flight goes through
 
 The owner's words: "lwk imo its only worth pursuing big gains like nextpnr or smth, small tuning gains (like <5%/10% or
