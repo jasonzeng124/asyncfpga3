@@ -4317,3 +4317,8 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   digitsum / digitdiv duplicate (1.11 / 1.27 / 1.42 once), the shared draws (T206), RAMB18 = write-first only, "period"
   = time per iteration. audit/findings/T215.md.
 - T214 done (row): model error on board data, 17 points on 16 routes, 0.950 .. 1.015 (items 38 / 40 added: 0.975 / 0.998).
+### progress 20:29
+- research 6d0c6770a5: BOARD-QUEUE item 53 (the v14_1b suite on silicon, 18 routes; specs
+  research/data/suite/board/v14_1b; prediction 18 / 18) -- its "where a failure would point" cites T205 accurately.
+  T216 started (pre-run): the 18 specs' sdf md5s = the farm routes' (own mk_board_specs run); rebuilding all 18 at
+  research a5eca2de85 (audit/t216/driver.sh), then GLS at the measured band with own oracles (check_all.sh).
