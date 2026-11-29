@@ -13,10 +13,10 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   prjxray's whole band and at the measured band (item 36 tonight to the August ring route, A43).
 - **Measured band, thinnest first** (kappa_lo; whole band in brackets):
   - steers: isprime 0.042 (0.035); iterative_sqrt 0.072 (0.112); lfsrfind 0.099 (-0.008); collatz64 0.099 (0.003);
-    share_test_1 0.112 (0.007); if_convert 0.118; nested_loop 0.122; dot2 0.122. All 46 routes that have steers are
+    share_test_1 0.112 (0.007); if_convert 0.118; nested_loop 0.122; dot2 0.122. All 45 routes that have steers are
     positive.
   - RAM port setup: iir 0.089 (-0.036); loop_path 0.096 (-0.023); nested_loop 0.111 (-0.008); dot2 0.125;
-    binary_search 0.134. All 29 memory routes are positive. Over the whole band, iir, loop_path and nested_loop have
+    binary_search 0.134. All 28 memory routes are positive. Over the whole band, iir, loop_path and nested_loop have
     no bound.
   - Item 45's guarded trio: steers 0.221 / 0.170 / 0.258 (collatz64 / lfsrfind / sqrtsub).
 - **isprime:** its weakest steer is ucond_br16. The condition is ucmpi2 (a 2203-node cone, with DSP48), launched by
