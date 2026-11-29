@@ -3833,3 +3833,6 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   SDF (decode differences; signs unchanged); band transcription right with minor slips; FFs have no arcs in formal's
   net; CARRY4 / MUXF7 August ends extrapolated. Row added (CONFIRMED for the row checked; other rows UNVERIFIED).
 - research's job requeued a third time (fresh /tmp, e70cf47944): its restatement keeps restarting.
+### progress 06:27
+- T189 item 43 at SLOW_MAX: 30.678 ns (x1.877; 19 / 19, 0 runts). T189 complete (items 42 / 39 / 43 at the P
+  convention, meas and SLOW_MAX); our-side factors over 5 routes: meas x0.973, SLOW_MAX x1.912 (T187 text updated).
