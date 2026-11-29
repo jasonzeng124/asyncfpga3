@@ -11243,3 +11243,28 @@ of BDC_STORE_LOOPTOKEN, the fold64 v14 preview) are lost; compile-slot file (4) 
   against 5 / 5 / 7 on seeds 2-4; without it the next cycle is 18.3 ns. A per-route pathology the ratchet kept (a line
   once raised stays long); the median over routes absorbs it in the headline. Not a general lever as it stands; a flow
   that re-placed a route whose one line is 4x its siblings' on other seeds would be seed shopping.
+### progress 14:52 (SESSION SUMMARY of this start so far, in PROGRAM's format; updated at the end)
+Toolchain: patches.sha 0d42657914fc25d3, nextpnr 6e5d224472232d5d (cells/verify/toolchain.sh all ok at 13:57).
+Seeds: toggle rings 1, 2; timed graphs of flow v10's seed-1 routes (seed 3 for image_resize), rebuilt byte for byte;
+local flow previews seed 1.
+Did: (1) resumed the third start's local runs from $SHARED (fill A/B of BDC_STORE_LOOPTOKEN, fold64 v14 preview);
+(2) bdc BDC_STORE_LOOPTOKEN=2 and BDC_MEM_TOKLINK (opt-in): in-place controllers and nests -- correct in RTL on 13 kernels,
+no gain on in-place loops, and why (the store station's operand holds; the RAW control cannot fail for a structural
+reason); (3) **BOARD-QUEUE item 50**: the RAMB18 clock-to-out / slice FF band, item 36's method (cells/hw/toggle_ring,
+two routes built and checked through GLS); (4) the fusion cap (BDC_MAX_FUSE_NODES=4, unmeasured) as a lead, previews
+running, farm A/B staged; (5) timed graphs at the measured band: countloop, varshift, memsum, fill, sqrtsub; negatives:
+hoisting loop invariants (-0.9 % bound); (6) mk_board_specs.py --part-env (formal A68); formal A67 / A68 read.
+Measured:
+| what | value | n / note |
+|---|---|---|
+| RAM-band port lines (what item 50 could allow) | memsum -5.7 % (on top of v13's fast fall), fill -8.6 % | timed graphs, one route each |
+| varshift: two fused cells in series on the cycle | 9.5 + 8.4 of 27.4 ns | one route (v10 s1) |
+| loop-invariant rings, upper bound of hoisting | -0.9 % | countloop s1 |
+| BDC_STORE_LOOPTOKEN=2 / MEM_TOKLINK, RTL | all PASS; in-place cycles -1.7 .. +16 % | 13 kernels, 0 / 500 ps per arc |
+| toggle rings (item 50), GLS vs walk | equal (FAST_MIN / SLOW_MAX to the ps) | 2 routes x 6 points |
+Does NOT show: anything on silicon (item 50 waits for the board); the fusion cap's effect (previews running); the store
+token's routed effect (fill A/B running); v14 at scale (farm, waiting).
+Next: the local results as they land (fill A/B -> file suite13t_s5a_v14slt or not; cap-8 previews -> file v14fc8 or
+not); image_resize's cycle (in-place loop) when its simulation ends; v14 / v13 pairs and the v14 headline when the farm
+returns them; the RAM-band rule (CA_ knob + tighten.py's T_CO / T_SU at a band) once no flow is in flight (cells/verify
+keys the rule memos) and item 50 has run.
