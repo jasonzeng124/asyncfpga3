@@ -4468,3 +4468,15 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
     adversary found no failure up to 0.20. The silicon pass agrees with the adversary; the proof gap stands.
   - Items 38 / 40: A49 (every steer bounded at the measured band, 0.121 / 0.138).
 - v14_2b's new routes (mul_example, simple_example_1, test_stdint s2) are rebuilding.
+### progress 20:14 -- two-hour re-read; BOARD-QUEUE item 53 (v14_1b's 18 routes on silicon): if_loop_2's trims differ from my rebuild
+- Re-read: formal/PROGRAM.md unchanged since 04:22 UTC; research FOR-FORMAL last at 19:19 (answered, A88). Main now
+  carries research's history plus the owner's README status section and a research PROGRAM direction (a nextpnr
+  fork aimed at async circuits; better board modelling). That is research's lead, not formal's job list.
+- Item 53 puts A68's farm part v14_1b on silicon. Its specs (research/data/suite/board/v14_1b/) record each route's
+  sdf and trimmed fasm. Against my rebuilds:
+  - 16 / 18 match both.
+  - **if_loop_2 s1 matches the sdf (31f3107b) but not the trimmed fasm: mine 561a6913, the spec's 7767e4a3.** My
+    if_loop_2 decode is from the first v14 run (v14s2), which the export rerun skipped because its sdf was already
+    SAME. A68 judged SAME on the sdf alone. A73 / A77 (RamY IfLoop2*) and A81 (RamOpen IfLoop2*) are about that decode.
+    Rebuilding from item 53's spec now to see whether the bits differ in a way the races see.
+  - test_int16 s1 (v14) was never rebuilt by me; rebuilding now.
