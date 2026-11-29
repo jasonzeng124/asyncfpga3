@@ -11831,3 +11831,11 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 - suite13t_s5a_v14_1b_r1 (done 21:2x UTC): 11 PASS routes (fir, if_loop_1, iir, image_resize, loop_path, nested_loop,
   share_test_1, single_loop, spmv, stencil_2d, vector_rescale); corner answers 32 calls right, 0 wrong. Specs in
   research/data/suite/board/v14_1b_r1/, all rebuilt here (recorded sdf, trimmed fasm written in).
+### progress 22:22 (in-place A/B, share_test_2 s1: =2 + MEM_TOKLINK PASS 4 / 4 at 74813 ps vs flow v14's 92755 (-19.3 %); 3 of 3 in-place kernels gained; margin GLS: v14 collatz UCMPI2 passes down to 3 of its 9 elements and hangs at 2, collatz64 UCMPI2 passes at 13 and 12)
+- share_test_2: within the 16:43 prediction (5-20 %). research/data/storetoken/README.md has the row.
+- Margin item (owner's "make it fail on purpose"), GLS at the measured band with every answer against the C: v14
+  collatz s1's loop-exit compare line UCMPI2 (shipped 9): 9 / 7 / 5 / 3 PASS 17 / 17, 2 and 1 never finish the first
+  call (collatz(27)) -- a hang; its add lines UADDI0 / UADDI1 (shipped 5) pass down to 1 (the add stages live on the
+  latch staying open, formal A60). collatz64 s1 (v10, item 44's route) UCMPI2 (shipped 13, formal B30's +29 ps steer):
+  13 / 12 PASS 18 / 18; 11 / 10 / 9 / 7 running with a 150 us batch bound (margin_gate.sh now bounds a batch at 60 us
+  by default, so a hang is reported in minutes).

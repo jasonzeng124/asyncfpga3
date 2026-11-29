@@ -169,3 +169,8 @@ suite13t_s5a_v14_1b seed 1: both PASS 4 / 4 (arrays against the C), rule-CLEAN, 
 (-26.1 %), SLOW_MAX 92569 -> 68289 (-26.2 %); latency per call (median) 4704 -> 3504 ns (-25.5 %); LUTs 409 -> 463.
 The prediction written before the route (journal 16:43): 5-20 % below -- MISSED on the good side (the port bound
 less than the arm's latch could take off). One seed: a preview; the farm A/B decides.
+
+**In-place, share_test_2 s1 (2026-11-29): -19.3 %.** Same harness (=2 + MEM_TOKLINK) against flow v14_1b's seed 1:
+both PASS 4 / 4 (arrays against the C), rule-CLEAN, EQUIVALENT. P 92755 -> 74813 ps; measured band -> 74348; latency
+per call (median) -> 7590 ns. One seed: a preview. With mul_example (-18.3 %) and test_stdint (-26.6 %; 1.394x on
+silicon, item 52) the in-place pair has gained on 3 of 3 kernels run.
