@@ -4229,3 +4229,8 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   thinnest point: the start-up race of a group's first edge against the hold latch closing (en -> uenn -> latch select),
   same-corner FAST_MIN: s1 g5.b7 T4 stage 0 +44 ps, g5.b2 T8 +230 ps (x 0.23: >= 408 ps; s2 >= 887 ps) -- rings the fix
   did not touch. GLS of all 8 groups x 4 band points on both routes running (audit/t201/gls_grp.sh).
+### progress 17:59
+- T211 done: the fixed item-50 design (own builds at research f692247cd1): 512 / 512 ring-runs live in GLS (all 8
+  groups x 4 band points x both routes), = the walk within 0.12 %; clock-low >= 2561 ps. Thinnest new point: start-up
+  race s1 g5.b7 T4 stage 0 +44 ps at FAST_MIN (starts in GLS). Row added (CONFIRMED for the source; redo on the
+  committed pair when research commits it).
