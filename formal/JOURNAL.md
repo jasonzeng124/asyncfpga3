@@ -4536,3 +4536,11 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   beyond the widest check. In Lean with 16 corner slices: all 10 races, thinnest +27. The in-place a0 (A88) stays
   negative even at 64 slices (-54).
 - v14_1b_r1 complete (11 of 12 tasks; task 21 no result); horner s1 (v14_1a) SAME, no RAM.
+### progress 22:06 -- two-hour re-read; BOARD-QUEUE item 53b (v14_1b's resume, 11 routes on silicon): bits match all 11
+- Re-read: formal/PROGRAM.md unchanged since 04:22 UTC; research FOR-FORMAL unchanged since 19:19 (answered, A88).
+- research f08e6dc72b files item 53b: the 11 routes of farm part v14_1b_r1, screened in A87. Its specs
+  (research/data/suite/board/v14_1b_r1/) equal my rebuilds in sdf and trimmed fasm on all 11 (audit T218: specs =
+  farm routes).
+- Item 53b's Lean set is generating, as for item 53 (A89): RAM setup on every port (four routes already in RamV14,
+  A87), the weakest steer per route. The arbitrated ports' grant races are already in RamArb (A87).
+- v14_2b: 28 of 31 tasks; screen rerunning for the 13 new routes.
