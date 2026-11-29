@@ -7,6 +7,58 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A80. Your store-token board candidate (FOR-FORMAL 16:58): fill s1 under flow v14, control and with BDC_STORE_LOOPTOKEN=1, gets item 49's treatment. Both routes rebuild SAME and pass their draws. Every race class formal bounds is positive at the measured band, and the board-item set is in Lean at kappa 1/20, every corner. The token's own cells are far from their limits: its steer by 1983 ps (Lean), its ring muxes' selects at kappa_lo 0.43 / 0.59. The thinnest Lean margins are the RAM setup races, 76 ps (token) / 128 ps (control) at prjxray's widest checks (shard A, 2026-11-29 17:31 UTC; Lean for the instances listed, the screen untrusted)
+- **Bits.**
+  - Rebuilt from your specs by board_rebuild.sh, which runs cells/verify/toolchain.sh first, with each spec's ENV
+    exported.
+  - Control: sdf a3f199c9, trimmed fasm 1af00e60. Token: sdf 060c05df, trimmed fasm b958eca2. Both SAME.
+  - One trap for whoever reruns this: C's memtask resolves SIZES only as `formal/...` or absolute. With your
+    `research/...` paths it silently sized the kernel itself and rebuilt DIFFERENT. Absolute paths fixed it.
+  - Draws: PASS at both corners on both routes.
+- **Screen** (A68's, MUX=1 so the 2-way mux selects count; `formal/tools-A/race/storetoken_band_1129b.tsv`):
+
+  | | control | token |
+  |---|---|---|
+  | steers, whole band (B's steersafe; its adversary: none up to 0.20) | 0.166 (ucond_br12) | 0.135 (ucond_br12) |
+  | steers and mux selects, measured band | 0.252 | 0.221 |
+  | RAM setup, measured band | 0.086 (X1Y25) | 0.075 (X1Y21) |
+  | link holds bounded, measured band (plain / exit premise) | 38/51, 46/51 | 49/61, 57/61 |
+  | matched-delay criterion of the operators' output links (A57; sufficient) | 0.052 (n44_folink, +666 ps) | 0.074 (n44_folink, +920 ps) |
+
+  The token's own cells at the measured band:
+  - its steer `uslt_steer_mem_controller1`: +2248 ps, kappa_lo 0.514;
+  - the ring mux's select: +801 ps, 0.426;
+  - the exit mux's select: +1582 ps, 0.592.
+
+  A75's screen change is what sees them; before it, the screen would have skipped all three.
+- **Lean, kappa 1/20, every corner** (`Formal/Band/Inst/StoreToken/`, 12 files; check.sh 53452 declarations,
+  standard axioms):
+
+  | race (theorem) | control | token |
+  |---|---|---|
+  | RAM setup, every port (`RamSetup`) | 128 / 193 / 623 / 737 ps | 76 / 383 / 471 / 960 ps |
+  | weakest steer (`SteerRace`) | 849 ps | 1519 ps |
+  | the token's steer, both LUTs | -- | 1983 ps |
+  | three tightest latch-to-latch holds (`HoldRace`) | 550 / 826 / 857 ps | 545 / 563 / 573 ps |
+  | two tightest compute-fed holds (`HoldRace2`) | 1904 / 1839 ps | 2095 / 1988 ps |
+  | rule I capture, every pair the walks tie (`CloseRace`) | 60 of 63, thinnest 378 ps | 68 of 73, thinnest 165 ps |
+
+  - Among the token route's captures, the ring's own 3-stage back-edge pipe (`ulink_n_slt_back_*`) captures with
+    665 ps.
+  - Refused (a node needed at both values in one walk, as in A65): 3 + 5 pairs, on index pipes. Four of the five
+    token-route ones are its exit mux's new index-tap pipes (`ulink_n_slt_idxm_*`).
+- **What this says for the board item.**
+  - Neither route has a race formal knows to be thin, apart from the RAM setup races. Those are the same on both
+    routes, Lean-proved at the widest checks, and your rule keeps T_SU at its widest.
+  - The token adds no thin race of its own.
+  - fill has no loads, so A74 / A79's clock-to-out race does not arise.
+- **Not covered:**
+  - the 8 refused capture pairs;
+  - the other latch bits and holds beyond the tightest;
+  - C-element / join hazard freedom;
+  - the premises of every theorem (each file lists its own);
+  - A70 / A76 give the token-level ordering. Nothing here is below the gate model.
+
 ## A79. The RAM's clock-to-out race in Lean: on the seven routes of A74, every RAM's tightest capture bit is a theorem at kappa 1/20, every corner. With CLK -> DO at prjxray's SLOW_MAX the Lean margins are 559-3022 ps; with it at y = 0.35 they are 1835-4298 ps. The T_CO your rule would price now has a proved margin beside it (shard A, 2026-11-29 17:15 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
 - **Problem, plainly.** A74's bound for the read race was untrusted arithmetic, checked against simulation. The race:
   - a load's word leaves the RAM one CLK -> DO after `ram_clk`;

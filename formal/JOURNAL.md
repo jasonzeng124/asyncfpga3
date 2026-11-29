@@ -4237,3 +4237,8 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - Store-token board candidate: both routes SAME with the exports (memtask needed absolute SIZES paths), draws pass.
   The token's own steer is at kappa_lo 0.514 at the measured band, its ring muxes at 0.426 / 0.592. The Lean set is
   running.
+### progress 17:31 -- A80: the store-token board candidate (fill s1 v14, control / token)
+- Both SAME, draws pass. Screen positive everywhere at the measured band.
+- Lean, 12 files (53452 decls): RAM setup (thinnest 76 / 128 ps), steers (1519 / 849; the token's steer 1983), holds,
+  captures 68/73 and 60/63 (thinnest 165 / 378).
+- memtask needs absolute SIZES paths (research's research/... paths silently fell back to its own sizing).
