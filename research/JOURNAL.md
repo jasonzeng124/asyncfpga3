@@ -10919,3 +10919,13 @@ twoloops the largest gains, memory kernels unchanged, no kernel losing PASS.
   in research/data/eventgraph/graphs (tracked su_collatz_1_4 overwritten, four untracked dirs) restored / removed.
 - (11:24) Die-shift seed 2 on item 44's three routes: collatz64 18 / 18 (cycles 13486 / 18100), lfsrfind 10 / 10, sqrtsub
   13 / 13 at x 0.15 and 0.40: **12 / 12 points PASS** (BOARD-QUEUE item 44 note). Prediction held.
+### progress 11:57 (the farm runs v14 already: first 12 results all PASS; video_filter does not build under v13's environment)
+- The runner backfills by core fit, not strictly by name: v14_1b was submitted at 09:11 (commit 6884aacc: the
+  regenerated v14 = amended v13 + CA_CELL_BAND=m36), v13_1a at 09:46 and v13_1b at 11:09 (both after the amendment:
+  m36 draws, SUITE_CORNERS), v12_4b at 08:32. **v14_1b's first 12 results: every kernel PASS 4 / 4** but video_filter, and
+  the farm's result lines carry P_slowmax / P_meas (SUITE_CORNERS works there): binary_search 31176 (v12 31794, v10 31606),
+  mul_example 55289 (62222 / 56032), test_stdint 47616 (52170 / 53275); 8 loop-free kernels PASS with no P.
+- **video_filter s1: BUILD-FAILED at it 0 in v13 AND v14** (both 1b parts), reproduced here: nextpnr "ERROR:
+  post-placement validity check failed for Bel 'SLICE_X0Y12/A5FF' (no cell) ... Placing design failed", not seed noise.
+  v10 shipped it (PASS 4 / 4, 72.73 ns). Suspect: BDC_MEM_FASTFALL=2 (new in v13: bd_mem_ff flops on every memory port;
+  the netlist has 1956 flops). Testing v12's environment (no MEM_FASTFALL) on the same kernel and seed now.
