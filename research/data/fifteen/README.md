@@ -3,10 +3,10 @@ auditor T187: the 0.92 below mixed two corners).** Flow v10's headline restated 
 122 judged routes re-simulated at each corner, every P at the flow column equal to the recorded one; Dynamatic's 248
 routes re-timed with the prjxray calculator our simulation uses). Geometric mean of ours / Dynamatic's on-merges
 circuit, 38 kernels (digitsum counted once, 37):
-**both at our flow column 1.08 (1.11); both at the board's measured band of 2026-11-29 1.23 (1.26); both at prjxray's
-SLOW_MAX 1.38 (1.42)** -- at any one corner the automatic column is slower than Dynamatic's on-merges circuit, not
-faster. As published, ours at our flow column against Dynamatic at nextpnr's SLOW_MAX: 0.92 (0.95), reproduced from
-the same data. Named apart: ours at the measured band against Dynamatic at nextpnr's sign-off clock ("deployed") 0.91.
+**both at our flow column 1.079 (1.111); both at the board's measured band of 2026-11-29 1.228 (1.265); both at
+prjxray's SLOW_MAX 1.382 (1.422)** -- at any one corner the automatic column is slower than Dynamatic's on-merges circuit, not
+faster. As published, ours at our flow column against Dynamatic at nextpnr's SLOW_MAX: 0.923 (0.951), reproduced from
+the same data. Named apart: ours at the measured band against Dynamatic at nextpnr's sign-off clock ("deployed") 0.914.
 Every ratio below is the published two-corner one (ours at our flow column / Dynamatic at nextpnr's SLOW_MAX).
 
 **In flight (2026-11-22 15:40 UTC; the table below is still flow v10's, the last flow whose parts are all in):** flow v11
