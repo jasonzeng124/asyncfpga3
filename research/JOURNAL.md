@@ -11602,3 +11602,26 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   ports included, same placement): fill s1 v14 ctl 28264 -> 28264, slt 0.0 %, memsum s1 (v10) 24410 -> 24410 and
   21641 -> 21547 (-0.4 %) on top of the port fast fall, image_resize s3 (v10) 0.0 % with and without it. The memory
   kernels' cycles run through rising phases and the ports; the links' falls are off them. Not pursued.
+### progress 18:27 (STATE OF PLAY, for a fresh session)
+- **Board tonight (BOARD-QUEUE run order):** 1b item 48 (August collatz + branch sweep: are chains and logic one band
+  within a session? decides flow v15's CA_CHAIN_BAND_REL), 1c item 49 (flow v14 collatz beside item 42), **1d item 50
+  (RAM / flop band: THIRD build, bits 68bffb4b / 654b896f; the first two withdrawn after claude/audit T201 / T211)**,
+  **1e item 51 (the store token on silicon: fill s1 v14 +- BDC_STORE_LOOPTOKEN=1; strict gate 22 / 22, audit T210 and
+  formal A80 clean)**, then 37 / 38 / 40. Results land on claude/board (results/<date>-<what>/).
+- **When item 50 lands:** RAM y and FF y -> (1) the RAM-band rule: rule C's T_CO = 585 + 1869 y carried to each rule
+  corner (cells/verify/tighten.py's constant; memo key: only once no AUTO_CKPT flow is in flight), T_SU stays widest
+  (formal A73 / A77; A79 / A81 give T_CO at y_r proved margins while the true y <= y_r + 0.28); (2) a draw model with
+  FF / RAMB at the measured band, stratified per route with a kernel term (audit T206: today's draws put FF / RAMB at 16
+  fixed points 0.310-0.997). **When item 48 lands:** v15 (CA_CHAIN_BAND_REL=0.02 + DRAW_MODEL=m36s, staged) or not.
+  **When item 51 lands:** with farm A/B suite13t_s5a_v14st2 (13 kernels x 4 seeds), whether the store token goes in v15.
+- **Farm:** flow v14 parts 1b done (+ retry 1b_r1 running, 12 tasks), 2b submitted 18:01 UTC, 1a / 2a / 3a / 3b / 4a / 4b
+  waiting behind vz12 retries; A/Bs v14st2 (store token) and v14fc8 (fusion cap 8) waiting. Flow code is FROZEN
+  (research/tools/eventgraph, cells/gls, cells/verify, corner_audit.py, rule() / draw() text) until every part is in.
+  The v14 headline: suite_table.py over parts and resumes, results_to_rows.py -> corner_table.py (name every route
+  without P: e.g. iterative_sqrt s1 "no steady state"), pair_cmp v13 -> v14 and v10 -> v14, if_convert s1's steer (A68).
+- **Local previews (one seed each, not claims):** fill s1 store token -22.7 %; mul_example s1 in-place (=2 + TOKLINK)
+  -18.3 %; test_stdint / share_test_2 in-place still running; fusion cap 8: varshift s1 -7.5 % (prediction 15-30 %
+  missed), collatz s1 +5.5 %. Negative today: nextpnr --no-tmdriv (+4.4 %), invariant hoisting, link fast fall on
+  memory kernels (0 .. -0.4 %).
+- After the local previews end: restore tracked research/data/eventgraph/graphs/su_* dirs they overwrote and delete
+  the untracked ones (git status lists them).
