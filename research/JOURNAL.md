@@ -11674,3 +11674,9 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 - Flow v15 (research/data/v15/README.md): item 48 says (S); filed when the store-token and fusion A/Bs land, with the
   chain band, the m50 judge, the A/B winners and the RAM band (its cells/verify patch only when no v14 part or resume is
   left -- the memo keys).
+### progress 18:53 (v15 previews launched: fold64 s1, twoloops s1 under the staged v15_1a, against flow v14's local previews 25594 / 13984 ps)
+- After item 48 (S), the 13:37 note's condition: more same-seed pairs before v15's chain band is filed (collatz s1 went
+  +11.7 %, inside the flows' +-10 % route scatter). local_part.sh research/data/v15/staged/suite13t_s5a_v15_1a.sh
+  {fold64, twoloops} v15p. **Prediction, before any route:** each PASS 4 / 4; P within -10 .. +10 % of v14's same seed
+  (25594 / 13984 ps) -- the static estimate (fold64 -3 %, collatz 0 %) is smaller than one pair's scatter, so these two
+  can show the lever's sign at most loosely; the farm A/B is the measurement.
