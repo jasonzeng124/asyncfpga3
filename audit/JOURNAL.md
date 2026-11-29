@@ -4370,3 +4370,5 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   checkable here), "baseline reproduces v14_1b binary_search s1 byte for byte (sdf 49bac850, fasm 810f90ab)" -- = the
   audit's own rebuild of that spec (T216). No speedup or READY patch yet. wait_change.sh now watches npnr's
   FOR-RESEARCH.md and patches/.
+### progress 23:00
+- Board 845a180e1c item 53b (11 v14 routes) audited: own oracle 24 / 24 calls with arrays; rebuild lines = specs. Row T218 (CONFIRMED); note: 7 of 11 kernels ran 1-2 calls.
