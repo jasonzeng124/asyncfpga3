@@ -16,11 +16,13 @@ for l in open(sdf):
         src = mm.group(1).replace('\\', ''); dst = mm.group(2).replace('\\', '')
         k = (src.rsplit('/', 1)[0], dst.rsplit('/', 1)[0])
         npr[k] = max(npr.get(k, 0), int(mm.group(5)))
-names = []; arcs = []
+names = []; arcs = []; drv = {}
 for l in open(tmpl):
     f = l.rstrip('\n').split('\t')
     if f[0] == 'N':
         names.append(f[2:])
+    elif f[0] == 'C':
+        drv[int(f[1])] = f[2]
     elif f[0] == 'A':
         arcs.append(f)
 # a node's net driver: the cell feeding the template's sinks from that net -- take it from the SDF by sink cell and the
@@ -30,8 +32,7 @@ for l in open(tmpl):
 by_sink = {}
 for (sc, dc), d in npr.items():
     by_sink.setdefault(dc, []).append((sc, d))
-drv = {}
-if len(sys.argv) > 5:
+if len(sys.argv) > 5 and not drv:
     import csv
     for n in csv.DictReader(open(sys.argv[5]), delimiter='\t'):
         drv[int(n['id'])] = n['cell']

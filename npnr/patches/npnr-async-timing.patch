@@ -1,29 +1,9 @@
-From 03601c878334c551985291d7d918893ef32cb900 Mon Sep 17 00:00:00 2001
-From: afpga-npnr bot <noreply@anthropic.com>
-Date: Sun, 29 Nov 2026 18:17:57 -0500
-Subject: [PATCH 1/2] async timing: cycle-time criticality from an event-graph
- template (NEXTPNR_ASYNC_GRAPH); judge-unit predictDelay; router2 crit_weight
-
-Off unless NEXTPNR_ASYNC_GRAPH (or NEXTPNR_ROUTER_CRITW / NEXTPNR_ASYNC_PREDICT) is set.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
----
- common/async_timing.cc | 470 +++++++++++++++++++++++++++++++++++++++++
- common/async_timing.h  |  37 ++++
- common/router2.cc      |  30 ++-
- common/timing.cc       |   4 +
- xilinx/arch.cc         |  27 +++
- xilinx/arch.h          |   1 +
- 6 files changed, 567 insertions(+), 2 deletions(-)
- create mode 100644 common/async_timing.cc
- create mode 100644 common/async_timing.h
-
 diff --git a/common/async_timing.cc b/common/async_timing.cc
 new file mode 100644
-index 00000000..072c171e
+index 00000000..12d6f81e
 --- /dev/null
 +++ b/common/async_timing.cc
-@@ -0,0 +1,470 @@
+@@ -0,0 +1,751 @@
 +/*
 + *  asyncfpga3 npnr: cycle-time timing for bundled-data asynchronous circuits (see async_timing.h).
 + *
@@ -50,7 +30,7 @@ index 00000000..072c171e
 + *  Environment: NEXTPNR_ASYNC_GRAPH (the template; unset = off), NEXTPNR_ASYNC_SCALE (criticality window, default 0.15
 + *  of P), NEXTPNR_ASYNC_KEEP_STA=1 (keep the analyser's criticality on kernel nets the graph does not name; default 0:
 + *  every net driven inside the kernel, bridge_i.udut.*, gets the graph's criticality or 0), NEXTPNR_ASYNC_DATA=k
-+ *  (default 0: off): every kernel connection into a unit with a matched delay gets k x the criticality of that delay's
++ *  (default 0: off): every kernel connection into or out of a unit with a matched delay gets k x the criticality of that delay's
 + *  arcs -- the data path a line matches sets its length in the flow.
 + */
 +
@@ -205,11 +185,12 @@ index 00000000..072c171e
 +    return S.ok;
 +}
 +
-+// the judge's delay from one of nextpnr's (a routed delay or predictDelay), at a band
++// the judge's delay from one of nextpnr's (a routed delay or predictDelay), fitted on the event graph's own arcs of
++// v14 binary_search s1 (541 control connections; 0.642 d + 126 into delay elements, 0.650 d + 130 elsewhere, r 0.87):
++// a fit over every routed connection (0.94 d - 69) is ruled by long harness nets and reads the cycle 16 % short
 +double from_npnr(double d, double band)
 +{
-+    double fmin = 0.9203 * d - 247.6, smax = 0.9905 * d + 374.1;
-+    return std::max(30.0, fmin + band * (smax - fmin));
++    return std::max(150.0, (0.642 + 0.1 * (band - 0.21)) * d + 126 + 51 * (band - 0.21));
 +}
 +
 +bool slice_xy(const Context *ctx, BelId bel, int &x, int &y)
@@ -244,10 +225,11 @@ index 00000000..072c171e
 +// maximum cycle ratio by cycle improvement: Bellman-Ford longest paths at the current ratio; a positive cycle has a
 +// larger ratio, so take it and repeat.  Leaves the potentials (longest paths at the final ratio) in d.
 +double max_cycle_ratio(int n, const std::vector<AArc> &A, const std::vector<double> &w, std::vector<double> &d,
-+                       std::vector<int> &cyc)
++                       std::vector<int> &cyc, double lam_start = 0)
 +{
 +    std::vector<int> pred;
-+    double lam = 0;
++    double lam = lam_start;
++    std::vector<int> keep = cyc;
 +    cyc.clear();
 +    for (int round = 0; round < 200; round++) {
 +        d.assign(n, 0.0);
@@ -266,8 +248,11 @@ index 00000000..072c171e
 +            if (last == -1)
 +                break;
 +        }
-+        if (last == -1)
++        if (last == -1) {
++            if (cyc.empty())
++                cyc = keep;
 +            return lam;
++        }
 +        int x = last;
 +        for (int i = 0; i < n && x != -1; i++)
 +            x = pred[x] == -1 ? -1 : A[pred[x]].u;
@@ -378,14 +363,16 @@ index 00000000..072c171e
 +        return -1;
 +    int x0, y0, x1, y1;
 +    if (slice_xy(ctx, dc->bel, x0, y0) && slice_xy(ctx, sc->bel, x1, y1)) {
++        // fitted on the event graph's own arcs of v14 binary_search s1 (541 control connections, r 0.848, rms 105 ps):
++        // ~350 ps in one CLB at the flow column, ~49 ps per row for the first three and 16 after, ~71 per CLB column
++        // for the first two and 46 after; a fit over every connection is ruled by harness nets and reads short hops
++        // long
 +        double dx = std::abs(x0 / 2 - x1 / 2), dy = std::abs(y0 - y1);
 +        double same = (x0 == x1 && y0 == y1) ? 1 : 0;
 +        double lf = std::log2(std::max<size_t>(1, ni->users.size()));
-+        double fmin = 204.7 + 93.2 * dx + 29.1 * dy - 14.8 * std::min(dy, 3.0) - 87.6 * std::min(dx, 2.0) -
-+                      54.8 * same + 48.7 * lf - 2.12 * dx * dy;
-+        double smax = 663.4 + 194.7 * dx + 60.8 * dy - 18.9 * std::min(dy, 3.0) - 184.6 * std::min(dx, 2.0) -
-+                      106.2 * same + 76.6 * lf - 4.37 * dx * dy;
-+        return std::max(60.0, fmin + band * (smax - fmin));
++        double e = 172.7 + 45.6 * dx + 16.1 * dy + 33.0 * std::min(dy, 3.0) + 25.7 * std::min(dx, 2.0) - 47.7 * same +
++                   20.3 * lf + 616.7 * band;
++        return std::max(150.0, e);
 +    }
 +    return from_npnr(ctx->predictDelayNative(ni, usr), band);
 +}
@@ -464,17 +451,25 @@ index 00000000..072c171e
 +            auto &nc = (*net_crit)[n.first];
 +            if (nc.criticality.size() != ni->users.size())
 +                nc.criticality.resize(ni->users.size(), 0.0f);
++            // the unit a non-delay kernel cell belongs to, and that unit's delay criticality (0 if none)
++            auto unit_of = [&](const CellInfo *c) -> float {
++                if (c == nullptr)
++                    return 0;
++                const std::string &cn = c->name.str(ctx);
++                if (cn.compare(0, 14, "bridge_i.udut.") != 0 || cn.find(".chain.g[") != std::string::npos)
++                    return 0;
++                auto it = unit_crit.find(cn.substr(0, cn.find('.', 14)));
++                return it == unit_crit.end() ? 0 : it->second;
++            };
++            float dc = unit_of(ni->driver.cell);
 +            for (size_t i = 0; i < ni->users.size(); i++) {
 +                const CellInfo *sc = ni->users.at(i).cell;
 +                if (sc == nullptr)
 +                    continue;
-+                const std::string &cn = sc->name.str(ctx);
-+                if (cn.compare(0, 14, "bridge_i.udut.") != 0 || cn.find(".chain.g[") != std::string::npos)
++                float uc = std::max(dc, unit_of(sc));
++                if (uc <= 0)
 +                    continue;
-+                auto it = unit_crit.find(cn.substr(0, cn.find('.', 14)));
-+                if (it == unit_crit.end())
-+                    continue;
-+                float c = float(S.data_k) * it->second;
++                float c = float(S.data_k) * uc;
 +                if (c > nc.criticality.at(i)) {
 +                    nc.criticality.at(i) = c;
 +                    dset++;
@@ -493,364 +488,6 @@ index 00000000..072c171e
 +    return true;
 +}
 +
-+NEXTPNR_NAMESPACE_END
-diff --git a/common/async_timing.h b/common/async_timing.h
-new file mode 100644
-index 00000000..193f6cba
---- /dev/null
-+++ b/common/async_timing.h
-@@ -0,0 +1,37 @@
-+/*
-+ *  asyncfpga3 npnr: cycle-time timing for bundled-data asynchronous circuits.
-+ *
-+ *  Our circuits are rings of handshakes with no clock; nextpnr runs with --ignore-loops, which cuts every ring, so its
-+ *  timing analysis (and every criticality the placers and the router read) says nothing about the cycle that sets
-+ *  the period.  NEXTPNR_ASYNC_GRAPH=FILE gives nextpnr the circuit's timed event graph (npnr/tools/mk_template.py,
-+ *  from research/tools/eventgraph/eventgraph.py on a route of the same netlist): which net's event enables which,
-+ *  through which cell, with how many tokens.  Every call to get_criticalities() then puts the current placement's (or
-+ *  route's) wire delay on each arc, computes the period -- the graph's maximum cycle ratio -- and gives each
-+ *  connection the criticality of the worst cycle through it.  Unset: nothing here runs.
-+ */
-+
-+#ifndef ASYNC_TIMING_H
-+#define ASYNC_TIMING_H
-+
-+#include "nextpnr.h"
-+#include "timing.h"
-+
-+NEXTPNR_NAMESPACE_BEGIN
-+
-+// True when NEXTPNR_ASYNC_GRAPH names a template (it is loaded on first use).
-+bool async_timing_requested();
-+
-+// Replace the criticality of every kernel connection with the cycle-time criticality (see above).  Returns false when
-+// no template is set.
-+bool async_criticalities(Context *ctx, NetCriticalityMap *net_crit);
-+
-+// The period (ps, in the judge's units) at the current placement / route; -1 when no template is set.
-+double async_period(Context *ctx, const char *stage);
-+
-+// A placement-time estimate of a connection's wire delay in the judge's units (prjxray Elmore at the flow column's
-+// band 0.288), fitted on a routed v14 kernel (npnr/tools/fit_wire.py); -1 when either end is unplaced.
-+double async_wire_estimate(const Context *ctx, const NetInfo *net, const PortRef &sink, double band = 0.288);
-+
-+NEXTPNR_NAMESPACE_END
-+
-+#endif
-diff --git a/common/router2.cc b/common/router2.cc
-index a67c6029..3beec757 100644
---- a/common/router2.cc
-+++ b/common/router2.cc
-@@ -27,6 +27,7 @@
-  */
- 
- #include "router2.h"
-+#include "async_timing.h"
- #include <algorithm>
- #include <chrono>
- #include <deque>
-@@ -375,14 +376,30 @@ struct Router2
-         ad.routed = false;
-     }
- 
-+    // asyncfpga3 npnr: a critical arc routes for its own delay (upstream router2's crit_weight form): congestion,
-+    // history and the discount for reusing its net's own wires all scale by 1 - crit^2 (at least 0.05, so two
-+    // critical arcs that want one wire still settle).  On only with NEXTPNR_ROUTER_CRITW=1, or by default with an
-+    // event-graph template (NEXTPNR_ASYNC_GRAPH); off, every cost is exactly as before.
-+    bool critw_on = false;
-+    float crit_weight(const PerNetData &nd, size_t user) const
-+    {
-+        if (!critw_on)
-+            return 1.0f;
-+        float c = nd.arcs.at(user).arc_crit;
-+        return std::max(0.05f, 1.0f - c * c);
-+    }
-+
-     float score_wire_for_arc(NetInfo *net, size_t user, WireId wire, PipId pip)
-     {
-         auto &wd = wire_data(wire);
-         auto &nd = nets.at(net->udata);
-+        float cw = crit_weight(nd, user);
-         float base_cost = ctx->getDelayNS(ctx->getPipDelay(pip).maxDelay() + ctx->getWireDelay(wire).maxDelay() +
-                                           ctx->getDelayEpsilon());
-         float present_cost = present_wire_cost(wd, net->udata);
-         float hist_cost = wd.hist_cong_cost;
-+        if (cw != 1.0f)
-+            hist_cost = 1.0f + cw * (hist_cost - 1.0f);
-         float bias_cost = 0;
-         int source_uses = 0;
-         if (wd.bound_nets.count(net->udata))
-@@ -396,12 +413,14 @@ struct Router2
-                 present_cost *= 1.5;
-             }
-         }
-+        if (cw != 1.0f)
-+            present_cost = 1.0f + cw * (present_cost - 1.0f);
-         if (pip != PipId()) {
-             Loc pl = ctx->getPipLocation(pip);
-             bias_cost = cfg.bias_cost_factor * (base_cost / int(net->users.size())) *
-                         ((std::abs(pl.x - nd.cx) + std::abs(pl.y - nd.cy)) / float(nd.hpwl));
-         }
--        return base_cost * hist_cost * present_cost / (1 + source_uses) + bias_cost;
-+        return base_cost * hist_cost * present_cost / (1 + source_uses * cw) + bias_cost;
-     }
- 
-     float get_togo_cost(NetInfo *net, size_t user, int wire, WireId sink)
-@@ -411,7 +430,8 @@ struct Router2
-         if (wd.bound_nets.count(net->udata))
-             source_uses = wd.bound_nets.at(net->udata).first;
-         // FIXME: timing/wirelength balance?
--        return (ctx->getDelayNS(ctx->estimateDelay(wd.w, sink)) / (1 + source_uses)) + cfg.ipin_cost_adder;
-+        float cw = crit_weight(nets.at(net->udata), user);
-+        return (ctx->getDelayNS(ctx->estimateDelay(wd.w, sink)) / (1 + source_uses * cw)) + cfg.ipin_cost_adder;
-     }
- 
-     bool check_arc_routing(NetInfo *net, size_t usr)
-@@ -1468,6 +1488,12 @@ struct Router2
-         }
- 
-         timing_driven = ctx->setting<bool>("timing_driven");
-+        {
-+            const char *e = getenv("NEXTPNR_ROUTER_CRITW");
-+            critw_on = timing_driven && (e != nullptr ? atoi(e) != 0 : async_timing_requested());
-+            if (critw_on)
-+                log_info("router2: critical arcs route for delay (crit_weight = max(0.05, 1 - crit^2))\n");
-+        }
-         log_info("Running main router loop...\n");
-         do {
-             ctx->sorted_shuffle(route_queue);
-diff --git a/common/timing.cc b/common/timing.cc
-index 21364f39..23782c7e 100644
---- a/common/timing.cc
-+++ b/common/timing.cc
-@@ -19,6 +19,7 @@
-  */
- 
- #include "timing.h"
-+#include "async_timing.h"
- #include <algorithm>
- #include <cstdio>
- #include <boost/range/adaptor/reversed.hpp>
-@@ -1141,6 +1142,9 @@ void get_criticalities(Context *ctx, NetCriticalityMap *net_crit)
-     net_crit->clear();
-     Timing timing(ctx, true, true, &crit_paths, nullptr, net_crit);
-     timing.walk_paths();
-+    // asyncfpga3 npnr: NEXTPNR_ASYNC_GRAPH set -- every kernel connection takes the criticality of the worst handshake
-+    // cycle through it, from the circuit's timed event graph at the current placement / route (async_timing.cc)
-+    async_criticalities(ctx, net_crit);
- }
- 
- NEXTPNR_NAMESPACE_END
-diff --git a/xilinx/arch.cc b/xilinx/arch.cc
-index 74f2c839..8ac4b069 100644
---- a/xilinx/arch.cc
-+++ b/xilinx/arch.cc
-@@ -27,6 +27,7 @@
- #include <queue>
- #include "log.h"
- #include "nextpnr.h"
-+#include "async_timing.h"
- #include "placer1.h"
- #include "placer_heap.h"
- #include "router1.h"
-@@ -820,6 +821,24 @@ delay_t Arch::getWireRipupDelayPenalty(WireId wire) const
- }
- 
- delay_t Arch::predictDelay(const NetInfo *net_info, const PortRef &sink) const
-+{
-+    // asyncfpga3 npnr: with an event-graph template (NEXTPNR_ASYNC_GRAPH) the placers' delay estimate is the judge's
-+    // (prjxray Elmore at the flow column, fitted on the distance between slices and the fanout; async_timing.cc), so
-+    // the SA refiner's timing cost and the cycle-time criticality price a move alike.  NEXTPNR_ASYNC_PREDICT=0 keeps
-+    // the native estimate.
-+    static const bool async_predict = []() {
-+        const char *p = getenv("NEXTPNR_ASYNC_PREDICT");
-+        return p != nullptr ? atoi(p) != 0 : async_timing_requested();
-+    }();
-+    if (async_predict) {
-+        double e = async_wire_estimate(getCtx(), net_info, sink);
-+        if (e >= 0)
-+            return delay_t(e);
-+    }
-+    return predictDelayNative(net_info, sink);
-+}
-+
-+delay_t Arch::predictDelayNative(const NetInfo *net_info, const PortRef &sink) const
- {
-     if (net_info->driver.cell == nullptr || net_info->driver.cell->bel == BelId() || sink.cell->bel == BelId())
-         return 0;
-@@ -857,6 +876,12 @@ bool Arch::place()
-     if (placer == "heap") {
-         PlacerHeapCfg cfg(getCtx());
-         cfg.criticalityExponent = 7;
-+        // asyncfpga3 npnr: NEXTPNR_HEAP_CRIT_EXP / NEXTPNR_HEAP_TIMING_WEIGHT (defaults 7 / 10): a B2B arc's weight is
-+        // multiplied by 1 + weight * crit^exp
-+        if (const char *e = getenv("NEXTPNR_HEAP_CRIT_EXP"))
-+            cfg.criticalityExponent = atoi(e);
-+        if (const char *e = getenv("NEXTPNR_HEAP_TIMING_WEIGHT"))
-+            cfg.timingWeight = atoi(e);
-         cfg.ioBufTypes.insert(id("IOB_IBUFCTRL"));
-         cfg.ioBufTypes.insert(id("IOB_OUTBUF"));
-         cfg.ioBufTypes.insert(id_PSEUDO_GND);
-@@ -897,6 +922,7 @@ bool Arch::place()
-         cfg.cellGroups.back().insert(id_CARRY8);
-         if (!placer_heap(getCtx(), cfg))
-             return false;
-+        async_period(getCtx(), "after placement");
-     } else if (placer == "sa") {
-         if (!placer1(getCtx(), Placer1Cfg(getCtx())))
-             return false;
-@@ -2551,6 +2577,7 @@ bool Arch::route()
-     if (router == "router2")
-         timing_analysis(getCtx(), true /* slack_histogram */, true /* print_fmax */, true /* print_path */,
-                         false /* warn_on_failure */);
-+    async_period(getCtx(), "after routing");
-     getCtx()->settings[getCtx()->id("route")] = 1;
-     archInfoToAttributes();
-     return result;
-diff --git a/xilinx/arch.h b/xilinx/arch.h
-index 6ddb3dff..ab1b1aac 100644
---- a/xilinx/arch.h
-+++ b/xilinx/arch.h
-@@ -1516,6 +1516,7 @@ struct Arch : BaseCtx
-     mutable IdString gnd_glbl, gnd_row, vcc_glbl, vcc_row;
-     delay_t estimateDelay(WireId src, WireId dst, bool debug = false) const;
-     delay_t predictDelay(const NetInfo *net_info, const PortRef &sink) const;
-+    delay_t predictDelayNative(const NetInfo *net_info, const PortRef &sink) const;
-     ArcBounds getRouteBoundingBox(WireId src, WireId dst) const;
-     delay_t getBoundingBoxCost(WireId src, WireId dst, int distance) const;
-     delay_t getDelayEpsilon() const { return 20; }
--- 
-2.43.0
-
-
-From 155cafb6fc6123db78859be8655f8eb81cf4ab19 Mon Sep 17 00:00:00 2001
-From: afpga-npnr bot <noreply@anthropic.com>
-Date: Sun, 29 Nov 2026 18:49:44 -0500
-Subject: [PATCH 2/2] async timing: judge-unit calibration on control arcs;
- cycle-time refinement pass (NEXTPNR_ASYNC_REFINE); data-path criticality both
- ends (NEXTPNR_ASYNC_DATA)
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
----
- common/async_timing.cc | 317 ++++++++++++++++++++++++++++++++++++++---
- common/async_timing.h  |   5 +
- xilinx/arch.cc         |   1 +
- 3 files changed, 305 insertions(+), 18 deletions(-)
-
-diff --git a/common/async_timing.cc b/common/async_timing.cc
-index 072c171e..12d6f81e 100644
---- a/common/async_timing.cc
-+++ b/common/async_timing.cc
-@@ -24,7 +24,7 @@
-  *  Environment: NEXTPNR_ASYNC_GRAPH (the template; unset = off), NEXTPNR_ASYNC_SCALE (criticality window, default 0.15
-  *  of P), NEXTPNR_ASYNC_KEEP_STA=1 (keep the analyser's criticality on kernel nets the graph does not name; default 0:
-  *  every net driven inside the kernel, bridge_i.udut.*, gets the graph's criticality or 0), NEXTPNR_ASYNC_DATA=k
-- *  (default 0: off): every kernel connection into a unit with a matched delay gets k x the criticality of that delay's
-+ *  (default 0: off): every kernel connection into or out of a unit with a matched delay gets k x the criticality of that delay's
-  *  arcs -- the data path a line matches sets its length in the flow.
-  */
- 
-@@ -179,11 +179,12 @@ bool load(Context *ctx)
-     return S.ok;
- }
- 
--// the judge's delay from one of nextpnr's (a routed delay or predictDelay), at a band
-+// the judge's delay from one of nextpnr's (a routed delay or predictDelay), fitted on the event graph's own arcs of
-+// v14 binary_search s1 (541 control connections; 0.642 d + 126 into delay elements, 0.650 d + 130 elsewhere, r 0.87):
-+// a fit over every routed connection (0.94 d - 69) is ruled by long harness nets and reads the cycle 16 % short
- double from_npnr(double d, double band)
- {
--    double fmin = 0.9203 * d - 247.6, smax = 0.9905 * d + 374.1;
--    return std::max(30.0, fmin + band * (smax - fmin));
-+    return std::max(150.0, (0.642 + 0.1 * (band - 0.21)) * d + 126 + 51 * (band - 0.21));
- }
- 
- bool slice_xy(const Context *ctx, BelId bel, int &x, int &y)
-@@ -218,10 +219,11 @@ double net_wire(const Context *ctx, const NetInfo *ni, size_t user, double band,
- // maximum cycle ratio by cycle improvement: Bellman-Ford longest paths at the current ratio; a positive cycle has a
- // larger ratio, so take it and repeat.  Leaves the potentials (longest paths at the final ratio) in d.
- double max_cycle_ratio(int n, const std::vector<AArc> &A, const std::vector<double> &w, std::vector<double> &d,
--                       std::vector<int> &cyc)
-+                       std::vector<int> &cyc, double lam_start = 0)
- {
-     std::vector<int> pred;
--    double lam = 0;
-+    double lam = lam_start;
-+    std::vector<int> keep = cyc;
-     cyc.clear();
-     for (int round = 0; round < 200; round++) {
-         d.assign(n, 0.0);
-@@ -240,8 +242,11 @@ double max_cycle_ratio(int n, const std::vector<AArc> &A, const std::vector<doub
-             if (last == -1)
-                 break;
-         }
--        if (last == -1)
-+        if (last == -1) {
-+            if (cyc.empty())
-+                cyc = keep;
-             return lam;
-+        }
-         int x = last;
-         for (int i = 0; i < n && x != -1; i++)
-             x = pred[x] == -1 ? -1 : A[pred[x]].u;
-@@ -352,14 +357,16 @@ double async_wire_estimate(const Context *ctx, const NetInfo *ni, const PortRef
-         return -1;
-     int x0, y0, x1, y1;
-     if (slice_xy(ctx, dc->bel, x0, y0) && slice_xy(ctx, sc->bel, x1, y1)) {
-+        // fitted on the event graph's own arcs of v14 binary_search s1 (541 control connections, r 0.848, rms 105 ps):
-+        // ~350 ps in one CLB at the flow column, ~49 ps per row for the first three and 16 after, ~71 per CLB column
-+        // for the first two and 46 after; a fit over every connection is ruled by harness nets and reads short hops
-+        // long
-         double dx = std::abs(x0 / 2 - x1 / 2), dy = std::abs(y0 - y1);
-         double same = (x0 == x1 && y0 == y1) ? 1 : 0;
-         double lf = std::log2(std::max<size_t>(1, ni->users.size()));
--        double fmin = 204.7 + 93.2 * dx + 29.1 * dy - 14.8 * std::min(dy, 3.0) - 87.6 * std::min(dx, 2.0) -
--                      54.8 * same + 48.7 * lf - 2.12 * dx * dy;
--        double smax = 663.4 + 194.7 * dx + 60.8 * dy - 18.9 * std::min(dy, 3.0) - 184.6 * std::min(dx, 2.0) -
--                      106.2 * same + 76.6 * lf - 4.37 * dx * dy;
--        return std::max(60.0, fmin + band * (smax - fmin));
-+        double e = 172.7 + 45.6 * dx + 16.1 * dy + 33.0 * std::min(dy, 3.0) + 25.7 * std::min(dx, 2.0) - 47.7 * same +
-+                   20.3 * lf + 616.7 * band;
-+        return std::max(150.0, e);
-     }
-     return from_npnr(ctx->predictDelayNative(ni, usr), band);
- }
-@@ -438,17 +445,25 @@ bool async_criticalities(Context *ctx, NetCriticalityMap *net_crit)
-             auto &nc = (*net_crit)[n.first];
-             if (nc.criticality.size() != ni->users.size())
-                 nc.criticality.resize(ni->users.size(), 0.0f);
-+            // the unit a non-delay kernel cell belongs to, and that unit's delay criticality (0 if none)
-+            auto unit_of = [&](const CellInfo *c) -> float {
-+                if (c == nullptr)
-+                    return 0;
-+                const std::string &cn = c->name.str(ctx);
-+                if (cn.compare(0, 14, "bridge_i.udut.") != 0 || cn.find(".chain.g[") != std::string::npos)
-+                    return 0;
-+                auto it = unit_crit.find(cn.substr(0, cn.find('.', 14)));
-+                return it == unit_crit.end() ? 0 : it->second;
-+            };
-+            float dc = unit_of(ni->driver.cell);
-             for (size_t i = 0; i < ni->users.size(); i++) {
-                 const CellInfo *sc = ni->users.at(i).cell;
-                 if (sc == nullptr)
-                     continue;
--                const std::string &cn = sc->name.str(ctx);
--                if (cn.compare(0, 14, "bridge_i.udut.") != 0 || cn.find(".chain.g[") != std::string::npos)
-+                float uc = std::max(dc, unit_of(sc));
-+                if (uc <= 0)
-                     continue;
--                auto it = unit_crit.find(cn.substr(0, cn.find('.', 14)));
--                if (it == unit_crit.end())
--                    continue;
--                float c = float(S.data_k) * it->second;
-+                float c = float(S.data_k) * uc;
-                 if (c > nc.criticality.at(i)) {
-                     nc.criticality.at(i) = c;
-                     dset++;
-@@ -467,4 +482,270 @@ bool async_criticalities(Context *ctx, NetCriticalityMap *net_crit)
-     return true;
- }
- 
 +
 +// ---------------------------------------------------------------------------------------------------------------------
 +// async_refine: a cycle-time detailed placement (NEXTPNR_ASYNC_REFINE=rounds).
@@ -1117,35 +754,235 @@ index 072c171e..12d6f81e 100644
 +    log_info("async-refine: done: %d moves, period %.0f -> %.0f ps\n", total_moves, lam_first, S.lam);
 +}
 +
- NEXTPNR_NAMESPACE_END
++NEXTPNR_NAMESPACE_END
 diff --git a/common/async_timing.h b/common/async_timing.h
-index 193f6cba..0381d16a 100644
---- a/common/async_timing.h
+new file mode 100644
+index 00000000..0381d16a
+--- /dev/null
 +++ b/common/async_timing.h
-@@ -28,6 +28,11 @@ bool async_criticalities(Context *ctx, NetCriticalityMap *net_crit);
- // The period (ps, in the judge's units) at the current placement / route; -1 when no template is set.
- double async_period(Context *ctx, const char *stage);
- 
+@@ -0,0 +1,42 @@
++/*
++ *  asyncfpga3 npnr: cycle-time timing for bundled-data asynchronous circuits.
++ *
++ *  Our circuits are rings of handshakes with no clock; nextpnr runs with --ignore-loops, which cuts every ring, so its
++ *  timing analysis (and every criticality the placers and the router read) says nothing about the cycle that sets
++ *  the period.  NEXTPNR_ASYNC_GRAPH=FILE gives nextpnr the circuit's timed event graph (npnr/tools/mk_template.py,
++ *  from research/tools/eventgraph/eventgraph.py on a route of the same netlist): which net's event enables which,
++ *  through which cell, with how many tokens.  Every call to get_criticalities() then puts the current placement's (or
++ *  route's) wire delay on each arc, computes the period -- the graph's maximum cycle ratio -- and gives each
++ *  connection the criticality of the worst cycle through it.  Unset: nothing here runs.
++ */
++
++#ifndef ASYNC_TIMING_H
++#define ASYNC_TIMING_H
++
++#include "nextpnr.h"
++#include "timing.h"
++
++NEXTPNR_NAMESPACE_BEGIN
++
++// True when NEXTPNR_ASYNC_GRAPH names a template (it is loaded on first use).
++bool async_timing_requested();
++
++// Replace the criticality of every kernel connection with the cycle-time criticality (see above).  Returns false when
++// no template is set.
++bool async_criticalities(Context *ctx, NetCriticalityMap *net_crit);
++
++// The period (ps, in the judge's units) at the current placement / route; -1 when no template is set.
++double async_period(Context *ctx, const char *stage);
++
 +// NEXTPNR_ASYNC_REFINE=R (default 0: off): after the placer, R rounds of a cycle-time detailed placement -- every
 +// movable cell on a critical arc tries the bels around its critical neighbours and keeps the move only if the period
 +// (exact, from the graph) improves, a criticality-weighted delay sum breaking ties, wirelength guarding the rest.
 +void async_refine(Context *ctx);
 +
- // A placement-time estimate of a connection's wire delay in the judge's units (prjxray Elmore at the flow column's
- // band 0.288), fitted on a routed v14 kernel (npnr/tools/fit_wire.py); -1 when either end is unplaced.
- double async_wire_estimate(const Context *ctx, const NetInfo *net, const PortRef &sink, double band = 0.288);
++// A placement-time estimate of a connection's wire delay in the judge's units (prjxray Elmore at the flow column's
++// band 0.288), fitted on a routed v14 kernel (npnr/tools/fit_wire.py); -1 when either end is unplaced.
++double async_wire_estimate(const Context *ctx, const NetInfo *net, const PortRef &sink, double band = 0.288);
++
++NEXTPNR_NAMESPACE_END
++
++#endif
+diff --git a/common/router2.cc b/common/router2.cc
+index a67c6029..3beec757 100644
+--- a/common/router2.cc
++++ b/common/router2.cc
+@@ -27,6 +27,7 @@
+  */
+ 
+ #include "router2.h"
++#include "async_timing.h"
+ #include <algorithm>
+ #include <chrono>
+ #include <deque>
+@@ -375,14 +376,30 @@ struct Router2
+         ad.routed = false;
+     }
+ 
++    // asyncfpga3 npnr: a critical arc routes for its own delay (upstream router2's crit_weight form): congestion,
++    // history and the discount for reusing its net's own wires all scale by 1 - crit^2 (at least 0.05, so two
++    // critical arcs that want one wire still settle).  On only with NEXTPNR_ROUTER_CRITW=1, or by default with an
++    // event-graph template (NEXTPNR_ASYNC_GRAPH); off, every cost is exactly as before.
++    bool critw_on = false;
++    float crit_weight(const PerNetData &nd, size_t user) const
++    {
++        if (!critw_on)
++            return 1.0f;
++        float c = nd.arcs.at(user).arc_crit;
++        return std::max(0.05f, 1.0f - c * c);
++    }
++
+     float score_wire_for_arc(NetInfo *net, size_t user, WireId wire, PipId pip)
+     {
+         auto &wd = wire_data(wire);
+         auto &nd = nets.at(net->udata);
++        float cw = crit_weight(nd, user);
+         float base_cost = ctx->getDelayNS(ctx->getPipDelay(pip).maxDelay() + ctx->getWireDelay(wire).maxDelay() +
+                                           ctx->getDelayEpsilon());
+         float present_cost = present_wire_cost(wd, net->udata);
+         float hist_cost = wd.hist_cong_cost;
++        if (cw != 1.0f)
++            hist_cost = 1.0f + cw * (hist_cost - 1.0f);
+         float bias_cost = 0;
+         int source_uses = 0;
+         if (wd.bound_nets.count(net->udata))
+@@ -396,12 +413,14 @@ struct Router2
+                 present_cost *= 1.5;
+             }
+         }
++        if (cw != 1.0f)
++            present_cost = 1.0f + cw * (present_cost - 1.0f);
+         if (pip != PipId()) {
+             Loc pl = ctx->getPipLocation(pip);
+             bias_cost = cfg.bias_cost_factor * (base_cost / int(net->users.size())) *
+                         ((std::abs(pl.x - nd.cx) + std::abs(pl.y - nd.cy)) / float(nd.hpwl));
+         }
+-        return base_cost * hist_cost * present_cost / (1 + source_uses) + bias_cost;
++        return base_cost * hist_cost * present_cost / (1 + source_uses * cw) + bias_cost;
+     }
+ 
+     float get_togo_cost(NetInfo *net, size_t user, int wire, WireId sink)
+@@ -411,7 +430,8 @@ struct Router2
+         if (wd.bound_nets.count(net->udata))
+             source_uses = wd.bound_nets.at(net->udata).first;
+         // FIXME: timing/wirelength balance?
+-        return (ctx->getDelayNS(ctx->estimateDelay(wd.w, sink)) / (1 + source_uses)) + cfg.ipin_cost_adder;
++        float cw = crit_weight(nets.at(net->udata), user);
++        return (ctx->getDelayNS(ctx->estimateDelay(wd.w, sink)) / (1 + source_uses * cw)) + cfg.ipin_cost_adder;
+     }
+ 
+     bool check_arc_routing(NetInfo *net, size_t usr)
+@@ -1468,6 +1488,12 @@ struct Router2
+         }
+ 
+         timing_driven = ctx->setting<bool>("timing_driven");
++        {
++            const char *e = getenv("NEXTPNR_ROUTER_CRITW");
++            critw_on = timing_driven && (e != nullptr ? atoi(e) != 0 : async_timing_requested());
++            if (critw_on)
++                log_info("router2: critical arcs route for delay (crit_weight = max(0.05, 1 - crit^2))\n");
++        }
+         log_info("Running main router loop...\n");
+         do {
+             ctx->sorted_shuffle(route_queue);
+diff --git a/common/timing.cc b/common/timing.cc
+index 21364f39..23782c7e 100644
+--- a/common/timing.cc
++++ b/common/timing.cc
+@@ -19,6 +19,7 @@
+  */
+ 
+ #include "timing.h"
++#include "async_timing.h"
+ #include <algorithm>
+ #include <cstdio>
+ #include <boost/range/adaptor/reversed.hpp>
+@@ -1141,6 +1142,9 @@ void get_criticalities(Context *ctx, NetCriticalityMap *net_crit)
+     net_crit->clear();
+     Timing timing(ctx, true, true, &crit_paths, nullptr, net_crit);
+     timing.walk_paths();
++    // asyncfpga3 npnr: NEXTPNR_ASYNC_GRAPH set -- every kernel connection takes the criticality of the worst handshake
++    // cycle through it, from the circuit's timed event graph at the current placement / route (async_timing.cc)
++    async_criticalities(ctx, net_crit);
+ }
+ 
+ NEXTPNR_NAMESPACE_END
 diff --git a/xilinx/arch.cc b/xilinx/arch.cc
-index 8ac4b069..19930f17 100644
+index 74f2c839..19930f17 100644
 --- a/xilinx/arch.cc
 +++ b/xilinx/arch.cc
-@@ -922,6 +922,7 @@ bool Arch::place()
+@@ -27,6 +27,7 @@
+ #include <queue>
+ #include "log.h"
+ #include "nextpnr.h"
++#include "async_timing.h"
+ #include "placer1.h"
+ #include "placer_heap.h"
+ #include "router1.h"
+@@ -820,6 +821,24 @@ delay_t Arch::getWireRipupDelayPenalty(WireId wire) const
+ }
+ 
+ delay_t Arch::predictDelay(const NetInfo *net_info, const PortRef &sink) const
++{
++    // asyncfpga3 npnr: with an event-graph template (NEXTPNR_ASYNC_GRAPH) the placers' delay estimate is the judge's
++    // (prjxray Elmore at the flow column, fitted on the distance between slices and the fanout; async_timing.cc), so
++    // the SA refiner's timing cost and the cycle-time criticality price a move alike.  NEXTPNR_ASYNC_PREDICT=0 keeps
++    // the native estimate.
++    static const bool async_predict = []() {
++        const char *p = getenv("NEXTPNR_ASYNC_PREDICT");
++        return p != nullptr ? atoi(p) != 0 : async_timing_requested();
++    }();
++    if (async_predict) {
++        double e = async_wire_estimate(getCtx(), net_info, sink);
++        if (e >= 0)
++            return delay_t(e);
++    }
++    return predictDelayNative(net_info, sink);
++}
++
++delay_t Arch::predictDelayNative(const NetInfo *net_info, const PortRef &sink) const
+ {
+     if (net_info->driver.cell == nullptr || net_info->driver.cell->bel == BelId() || sink.cell->bel == BelId())
+         return 0;
+@@ -857,6 +876,12 @@ bool Arch::place()
+     if (placer == "heap") {
+         PlacerHeapCfg cfg(getCtx());
+         cfg.criticalityExponent = 7;
++        // asyncfpga3 npnr: NEXTPNR_HEAP_CRIT_EXP / NEXTPNR_HEAP_TIMING_WEIGHT (defaults 7 / 10): a B2B arc's weight is
++        // multiplied by 1 + weight * crit^exp
++        if (const char *e = getenv("NEXTPNR_HEAP_CRIT_EXP"))
++            cfg.criticalityExponent = atoi(e);
++        if (const char *e = getenv("NEXTPNR_HEAP_TIMING_WEIGHT"))
++            cfg.timingWeight = atoi(e);
+         cfg.ioBufTypes.insert(id("IOB_IBUFCTRL"));
+         cfg.ioBufTypes.insert(id("IOB_OUTBUF"));
+         cfg.ioBufTypes.insert(id_PSEUDO_GND);
+@@ -897,6 +922,8 @@ bool Arch::place()
          cfg.cellGroups.back().insert(id_CARRY8);
          if (!placer_heap(getCtx(), cfg))
              return false;
 +        async_refine(getCtx());
-         async_period(getCtx(), "after placement");
++        async_period(getCtx(), "after placement");
      } else if (placer == "sa") {
          if (!placer1(getCtx(), Placer1Cfg(getCtx())))
--- 
-2.43.0
-
+             return false;
+@@ -2551,6 +2578,7 @@ bool Arch::route()
+     if (router == "router2")
+         timing_analysis(getCtx(), true /* slack_histogram */, true /* print_fmax */, true /* print_path */,
+                         false /* warn_on_failure */);
++    async_period(getCtx(), "after routing");
+     getCtx()->settings[getCtx()->id("route")] = 1;
+     archInfoToAttributes();
+     return result;
+diff --git a/xilinx/arch.h b/xilinx/arch.h
+index 6ddb3dff..ab1b1aac 100644
+--- a/xilinx/arch.h
++++ b/xilinx/arch.h
+@@ -1516,6 +1516,7 @@ struct Arch : BaseCtx
+     mutable IdString gnd_glbl, gnd_row, vcc_glbl, vcc_row;
+     delay_t estimateDelay(WireId src, WireId dst, bool debug = false) const;
+     delay_t predictDelay(const NetInfo *net_info, const PortRef &sink) const;
++    delay_t predictDelayNative(const NetInfo *net_info, const PortRef &sink) const;
+     ArcBounds getRouteBoundingBox(WireId src, WireId dst) const;
+     delay_t getBoundingBoxCost(WireId src, WireId dst, int distance) const;
+     delay_t getDelayEpsilon() const { return 20; }

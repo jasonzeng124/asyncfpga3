@@ -9,6 +9,8 @@ from the placement it is making or the route it has, and keeps the recorded wire
 Lines (tab separated):
   P   <period ps> <nodes> <arcs> <source>
   N   <id> <net name> [<alias> ...]            one per node: the net whose edge it is
+  C   <id> <cell>                               the cell that drives that net (for npnr/tools/model_p.py; nextpnr
+                                                skips C lines)
   A   <u> <v> <tokens> <cell ps> <wire ps> <band> <sink cell>
       u's net enters <sink cell> (the cell that drives v's net); <cell ps> is the cell's own arc, at the band the
       graph was timed at; <band> is the band of the wire into <sink cell> (0.21 into a matched-delay element, the
@@ -34,6 +36,7 @@ def main():
             assert int(n["id"]) == i
             names = [n["name"]] + [a for a in (n.get("aliases") or "").split(",") if a and a != n["name"]]
             f.write("N\t%d\t%s\n" % (i, "\t".join(names)))
+            f.write("C\t%d\t%s\n" % (i, n["cell"] or "-"))
         for a in arcs:
             v = int(a["v"])
             cell = nodes[v]["cell"] or "-"
