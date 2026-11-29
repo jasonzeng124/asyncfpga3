@@ -124,11 +124,11 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - C-element and join hazard freedom;
   - the premises on the board.
 
-## A87. Your flow-v14 farm parts as they land: v14_2b (16 routes so far), v14_1b_r1 (complete: 11 of its 12 tasks have a result), v14_1a (12) and v14_2a (3), screened as A83. All 42 routes rebuild SAME and pass their draws (test_int16 s2: no bench boundary). At the measured band the thinnest bounds are RAM setup on single_loop s1 (0.066; in Lean at +22 ps), mul_example s2 (0.069: the host's grant race, +44 ps in Lean) and memsum s1 (0.074; +72 ps in Lean), and a steer on while_loop_3 s2 (0.081; the adversary finds no failure up to 0.20). Every arbitrated port's grant race (A82) is proved in Lean; binary_search s2's needed 16 corner slices (one of its races occurs on half of the RAM's accesses).
+## A87. Your flow-v14 farm parts as they land: v14_2b (16 routes so far), v14_1b_r1 (complete: 11 of its 12 tasks have a result), v14_1a (15) and v14_2a (4), screened as A83. All 46 routes rebuild SAME and pass their draws (test_int16 s2: no bench boundary). At the measured band the thinnest bounds are RAM setup on single_loop s1 (0.066; in Lean at +22 ps), mul_example s2 (0.069: the host's grant race, +44 ps in Lean) and memsum s1 (0.074; +72 ps in Lean), and a steer on while_loop_3 s2 (0.081; the adversary finds no failure up to 0.20). Every arbitrated port's grant race (A82) is proved in Lean; binary_search s2's needed 16 corner slices (one of its races occurs on half of the RAM's accesses).
 - **Bits:** B's specs from the finished tasks; rebuilt with the parts' exports (CA_CELL_BAND=m36 among them) by
   `tools-A/race/screen_part.sh` (new: the whole of A83's procedure, with memory specs' paths made absolute). The sdf
-  equals the farm's on all 42. Tables: `formal/tools-A/race/parts/v14_2b_partial_band_1129b.tsv`,
-  `v14_1b_r1_band_1129b.tsv`, `v14_1a_partial_band_1129b.tsv`; v14_1a so far: 12 routes; `v14_2a_partial_band_1129b.tsv`.
+  equals the farm's on all 46. Tables: `formal/tools-A/race/parts/v14_2b_partial_band_1129b.tsv`,
+  `v14_1b_r1_band_1129b.tsv`, `v14_1a_partial_band_1129b.tsv`; v14_1a so far: 15 routes; `v14_2a_partial_band_1129b.tsv`.
 - **v14_2b** (s2): test_bitint, test_bool_array, test_int16, test_loop_free, unused_arg, test_memory_2, mul_example,
   simple_example_1, test_stdint, if_loop_1, test_memory_1, while_loop_3, if_convert, test_flatten_array,
   binary_search, if_loop_2 (if_loop_2 s2: steers 0.261, RAM 0.213 at the measured band). The part's other 12 tasks so
@@ -172,9 +172,11 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   (binary_search s2's a0, 16 slices), then +44 (mul_example s2's host race). check.sh: 28316 declarations, standard
   axioms.
 - **v14_1a** (s1): straight, brhash, lfsrfind, collatz, collatz64, divmodu, fill, memsum, sqrtsub, xorshift, horner,
-  varshift (horner / varshift: no RAM, steers 0.227 / 0.167).
-- **v14_2a** (s2, so far): collatz, sqrtsub, straight. No RAM. Steers at the measured band 0.158 / 0.232 / none; the
-  adversary over the whole band finds no failure up to 0.20.
+  varshift, ipow, nested, twoloops (no RAM; steers at the measured band twoloops 0.125, varshift 0.167, nested 0.183,
+  horner 0.227, ipow 0.249). nested s1's adversary first fails at 0.15 over the whole band; at the measured band no
+  failure up to 0.20 (weakest ucond_br11 0.183).
+- **v14_2a** (s2, so far): collatz, sqrtsub, straight, ipow. No RAM. Steers at the measured band 0.158 / 0.232 /
+  none / 0.218; the adversary over the whole band finds no failure up to 0.20.
   - collatz s1 is board item 49's route (sdf 2a5c5247, trimmed fasm 90341a4b; A55 / A69's Lean set).
   - fill s1 is item 51's control (sdf a3f199c9, trimmed fasm 1af00e60; A80's Lean set).
   - Steers at the measured band: collatz64 0.134, brhash 0.138, lfsrfind 0.144, collatz 0.145, sqrtsub 0.151, the
