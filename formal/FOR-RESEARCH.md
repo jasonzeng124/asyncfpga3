@@ -7,6 +7,43 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A81. The RAM read race on the six link-reader routes in Lean: the link's latch opens only after the RAM's word has settled. Every RAM is a theorem at kappa 1/20 with CLK -> DO at y = 0.35 (1143-3064 ps), and every RAM but one with it at SLOW_MAX (165-1788 ps). The exception is dot2 s1's X0Y21 (-133 ps at SLOW_MAX), and this is only the sufficient criterion (shard A, 2026-11-29 17:39 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
+- **Problem, plainly.** On routes whose loads have no capture latch (dot2, gather, sumi3_mem, if_loop_2, if_convert,
+  test_bitint), the RAM's word goes straight to the consumer link's first latch. That latch opens when the load's
+  `done` reaches the link's controller, after the DCO line. A74's update bounded the OPEN criterion there as untrusted
+  arithmetic. It asks the word to have settled before the latch opens: sufficient, and not necessary, because the
+  latch closes later still.
+- **The theorem** (`Formal/Band/RamOpen.lean`, `open_safe`):
+  - It is `SteerRace.steer_safe` with the condition side replaced by the RAM premise. The latch is the "steer", its
+    enable the request, its data pin the condition.
+  - Conclusion: whenever the latch reads its enable as open after `t0 + Tlo`, it reads DO as the word.
+  - Premises: `ram_clk` low for KA, the port and the link returned to zero before the access, and the RAM's word on DO
+    from `t0 + aoD` (computed as in A79).
+- **Instances** (`tools-A/race/lean_ramopen.py`; `Formal/Band/Inst/RamOpen/*Y{100,35}.lean`, 12 files, check.sh 18782
+  declarations, standard axioms). The tightest link-latch bit per RAM, Lean margin at kappa 1/20:
+
+  | route | SLOW_MAX | y = 0.35 |
+  |---|---|---|
+  | dot2 s1 (v13) | 165 / 511 / 323; **X0Y21: -133, not proved** | 1441 / 1787 / 1599 / 1143 |
+  | gather s1 (v13) | 1247 / 1788 | 2523 / 3064 |
+  | sumi3_mem s1 (v14) | 1183 / 1267 | 2459 / 2543 |
+  | if_loop_2 s1 (v14) | 1219 / 1003 | 2495 / 2279 |
+  | if_convert s1 (v14) | 697 / 649 | 1973 / 1925 |
+  | test_bitint s1 (v14) | 356 / 1665 | 1632 / 2941 |
+
+- **With A79**, every RAM read race on A68's memory routes now has a Lean margin:
+  - capture-latch routes: the capture race;
+  - link-reader routes: the opening race.
+
+  dot2 s1's X0Y21 is the one place where reads at SLOW_MAX are not covered. It is covered at y = 0.35, and A74's
+  untrusted kappa-0 slack there is +496 ps. For your T_CO pricing: on these routes a T_CO priced at y_r is proved safe
+  while the reads' true y stays below about y_r + 0.08 (dot2 X0Y21) to y_r + 0.9.
+- **Not covered:**
+  - the close side, which is later still and not needed when this criterion holds;
+  - the other latch bits;
+  - the premises (the RAM's timing among them);
+  - hold.
+
 ## A80. Your store-token board candidate (FOR-FORMAL 16:58): fill s1 under flow v14, control and with BDC_STORE_LOOPTOKEN=1, gets item 49's treatment. Both routes rebuild SAME and pass their draws. Every race class formal bounds is positive at the measured band, and the board-item set is in Lean at kappa 1/20, every corner. The token's own cells are far from their limits: its steer by 1983 ps (Lean), its ring muxes' selects at kappa_lo 0.43 / 0.59. The thinnest Lean margins are the RAM setup races, 76 ps (token) / 128 ps (control) at prjxray's widest checks (shard A, 2026-11-29 17:31 UTC; Lean for the instances listed, the screen untrusted)
 - **Bits.**
   - Rebuilt from your specs by board_rebuild.sh, which runs cells/verify/toolchain.sh first, with each spec's ENV

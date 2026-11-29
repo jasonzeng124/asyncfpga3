@@ -4257,3 +4257,7 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   48-50; audit T208 (A74 in GLS).
 - **Corrections today:** the A55-A64 list, plus A61 (capclose's capture convention, from A74's simulation check).
   capsafe / capclose now carry the feedback window.
+### progress 17:39 -- A81: RAM reads by link stages in Lean (RamOpen.open_safe, the OPEN criterion)
+- Six routes, SLOW_MAX and y = 0.35; 12 files, 18782 decls.
+- All proved except dot2 s1's X0Y21 at SLOW_MAX (-133 ps at kappa 1/20).
+- The v13_2b screen is running (18 routes).

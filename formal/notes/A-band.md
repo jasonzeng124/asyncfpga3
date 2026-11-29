@@ -31,7 +31,7 @@ All five tools are untrusted extraction plus arithmetic; the race logic is B's L
 | RAM port setup | tools-A/race/ramsafe.py | dot2 s2: bound +513 ps, simx 517 ps. The first version missed the BRAM clock routing (~1 ns); simx caught it |
 | link hold (rule H) | tools-A/race/holdsafe.py | item 47 v13, 88 stages: no data-side violation. Enable side 2-3 ps under simx (simx clamps zero hops to 1 ps). A walk crossing C-elements was unsound (~290 ps); removed |
 | link capture (rule I) | tools-A/race/capsafe.py | item 47 v13, 2616 events: data <= 4 ps late (the clamp); close never later than simx. Its capture condition omits the latch's feedback window, which A74 showed matters (up to one loop optimistic); the Lean CloseRace instances carry it |
-| RAM clock-to-out (load capture latch; Lean: `RamCo.co_safe`, A79) | tools-A/race/ramco.py (A74), lean_ramco.py (A79) | 7 routes, injection on CLK -> DO under the bound's worst mix (cocheck.sh): first failure 34 ps to 1.4 ns above the bound. The first version (no feedback window) failed 17-43 ps INSIDE its bound on share_test_2 s1; fixed |
+| RAM clock-to-out (load capture latch; Lean: `RamCo.co_safe`, A79; link readers: `RamOpen.open_safe`, A81) | tools-A/race/ramco.py (A74), lean_ramco.py (A79), lean_ramopen.py (A81) | 7 routes, injection on CLK -> DO under the bound's worst mix (cocheck.sh): first failure 34 ps to 1.4 ns above the bound. The first version (no feedback window) failed 17-43 ps INSIDE its bound on share_test_2 s1; fixed |
 
 `tools-A/race/bandscreen.sh MDIR OUT` runs them all on a decoded route, whole band and measured band.
 
