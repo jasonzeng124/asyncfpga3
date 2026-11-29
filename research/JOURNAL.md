@@ -11684,3 +11684,11 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 - One route per arm (not a claim). With mul_example s1's -18.3 % the in-place pair goes the same way on both kernels
   run so far; share_test_2 s1 still in its loop (it 10). research/data/storetoken/README.md has the row. The farm A/B
   (suite13t_s5a_v14st2) decides.
+### progress 18:57 (the flows' corner runs were never judged: now they are -- 1070 calls right, 0 wrong, at the measured band and SLOW_MAX on every v13 / v14 route so far; out0 only)
+- suite_one.sh's SUITE_CORNERS (v13 on) runs each judged route on its period vector at slowmax and at meas (the
+  measured band, slice FF and RAMB18 at 0.2305: the fast side the draws never reached, claude/audit T206) and keeps
+  only P; the calls' results were printed and never compared. research/tools/corner/corner_answers.py (new) compares
+  every call's out0 with the gate's C oracle on the same period vector, plus the bench's flags (completed, mism_st).
+- Farm parts v13_1a / 1b / 1b_pr / 2a / 2a_k / 2b, v14_1b / 1b_pr: **182 (route, corner) runs, 1070 calls right, 0
+  wrong, 0 flagged; 220 calls of void kernels unchecked** (arrays are not dumped in a corner run: out0 only, and a
+  memory kernel's arrays are not checked). research/data/corner/answers/. To be run on every part as it lands.
