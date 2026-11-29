@@ -11214,3 +11214,15 @@ of BDC_STORE_LOOPTOKEN, the fold64 v14 preview) are lost; compile-slot file (4) 
   The 4-phase return through the compare's 5-way fork binds through any of its steers (s's steer, cond_br7, is next at
   18355), not through the invariants in particular. A loop-invariant "repeat" cell (a new cell under CLAUDE.md's rule)
   is not worth building for this. SIM-VS-BOARD.md row 2 now points at item 50 for the RAMB18 / FF band.
+### progress 14:50 (formal A67 / A68 read: v14 / v13 farm routes rebuild SAME and pass draws; thinnest at the measured band v14's if_convert s1 steer kappa 0.047; RAM ports 0.06-0.09)
+- Formal A68 (claude/formal c0bddacb32, read at 14:49 UTC): all 37 routes of farm parts v14_1b / v13_1a
+  rebuild SAME from their specs once the part's global exports are set (BDC_MEM_FASTFALL=2, BDC_SHIFT_MASK=1,
+  CA_CELL_BAND=m36 -- the specs do not carry them: **any board item built from a v13 / v14 route must export them**),
+  and all pass their draws. At the measured band: thinnest steer **v14's if_convert s1, kappa 0.047** (a latch-held
+  condition; its adversary's first wrong answer at kappa 0.20); then brhash s1 0.142, collatz s1 0.152; **RAM ports
+  below 0.10 on gather s1 0.062, share_test_2 s1 (v14) 0.073, fill s1 0.079, dot2 s1 0.084, binary_search / if_loop_2 /
+  if_convert s1 0.087-0.088.** No counterexample at a realistic split (the adversary needs kappa 0.20, ten times the
+  rings' measured scatter), so nothing to replay; two consequences: (1) the v14 suite's board item (when v14 lands)
+  flags if_convert s1 or takes another seed; (2) **item 50's lever pulls the other way from these RAM-port margins**:
+  pricing the RAM at a measured band shortens exactly the lines whose races formal finds thinnest, so a rule that uses
+  item 50 must keep a guard sized from formal's RAM-port kappas, not only from the band.
