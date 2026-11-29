@@ -10649,3 +10649,16 @@ binary of both earlier starts, of flow v10's suite and of Dynamatic's 248 routes
   weight on the ring's nets did not shorten the cycle: mean +0.68 ns over 8 routes). So per iteration our period is
   hops x wire per hop: fewer hops (shorter matched delays: the sizing-rule levers above; fewer handshake cells) or
   shorter hops (a hard relative placement of a ring, RLOC_GROUP -- the one placement idea not yet tested as a rule).
+### progress 07:02 (farm: corner_v10a / corner_v10b filed -- the restatement's 122 routes, ahead of the waiting flow parts)
+- Locally the restatement is CPU-bound: ~13+ min per route per worker under the node's load (binary_search s1's three
+  corners ran 25+ min: no period vector, so the whole gate file), 6-8 h for all 122 routes. The farm submits waiting
+  requests in file-name order when cores free up, so **corner_v10a / corner_v10b** (20 tasks each, task = one kernel,
+  2 cores, 16G, 240 min) run before fm_c_* and the waiting suite13t parts (v12_4b, v13): the owner's first job first.
+  Each task runs research/tools/corner/corner_routes.sh -- the local script -- on every judged route of its kernel
+  (research/data/corner/specs_v10), branchloop / brhash again with VEC=all, and copies rows / P per corner / rebuild logs
+  to OUT after each route. Control flow checked with a stub in place of corner_routes.sh (tasks 2 and 3: both seeds,
+  then the VEC=all pass, files where expected). The local workers go on (seed 1 of every kernel first): where both
+  have a route, the two must agree to the ps.
+- Running locally since 06:5x: the die-shift check on item 42's route (sdf 0f050078 / fasm 6ef8e077, x 0.15 and 0.40,
+  two scatter seeds each, two simulations at a time). Dynamatic side: my re-timing equals the auditor's T187 table to the
+  ps on binary_search, branchloop, collatz (SLOW_MAX, meas, flow column, FAST_MIN means over 4 routes).
