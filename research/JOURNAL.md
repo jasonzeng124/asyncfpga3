@@ -11874,3 +11874,12 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 - fir, if_loop_1, iir, image_resize, loop_path, nested_loop, share_test_1, single_loop, spmv, stencil_2d,
   vector_rescale: every call and array right (claude/board 2026-11-29-item53b-suite-v14-1b-r1). With item 53, all 29 judged routes of
   flow v14's part 1b (seed 1, the suite's kernels 32-62) have run on silicon and passed.
+### progress 23:04 (a big-lever candidate for in-place memory kernels, from graph surgery: the store token's ring still runs in step with the loop; decoupled AND given its own RAM port, up to -36.6 % on test_stdint on top of item 52's 1.394x)
+- The kernels where ours trails Dynamatic most at one corner are loops it runs at one cycle per iteration (image_resize
+  6.49x, quadrec 4.21, fill 3.28, varshift 2.98 ...). On test_stdint's in-place route (=2 + TOKLINK), the critical
+  cycle runs load access -> add -> store access (same port) -> the token ring -> the next load's token. Upper bounds
+  (research/data/storetoken/README.md, last section): second port alone 0 %; ring off the loop -16.3 %; both -36.6 %
+  (34210 -> 21675 ps); fill (=1) ring off the loop -7.3 %. A big lever by the owner's rule (a large factor on the
+  in-place class), not built yet: the ring needs a buffered view of the loop's condition / index and the load a token
+  that does not wait for the previous store; the second port needs a new cell and rule-B / C support (cells/verify:
+  after the v14 parts). Next: read _store_looptoken's construction for where the load's token comes from.

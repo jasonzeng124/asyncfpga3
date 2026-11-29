@@ -174,3 +174,25 @@ less than the arm's latch could take off). One seed: a preview; the farm A/B dec
 both PASS 4 / 4 (arrays against the C), rule-CLEAN, EQUIVALENT. P 92755 -> 74813 ps; measured band -> 74348; latency
 per call (median) -> 7590 ns. One seed: a preview. With mul_example (-18.3 %) and test_stdint (-26.6 %; 1.394x on
 silicon, item 52) the in-place pair has gained on 3 of 3 kernels run.
+
+## The next lever on in-place loops: the store token still paces the loop (2026-11-29, graph surgery, upper bounds)
+
+test_stdint s1 with =2 + MEM_TOKLINK (P 34210 ps at the measured band; 1.394x per call on silicon, item 52). Its
+critical cycle: the load's port access (7.6 ns) -> the add (7.0) -> the store's port access on the SAME port (0.5 ns
+arbiter flip + 7.3 ns) -> the store token's join / steer / back edge -> the next load's token (uload0_uztok) -> the
+loop index fork -> the load. What-ifs on that graph (arcs removed: each an upper bound):
+
+| change (what-if) | P | vs as built |
+|---|---|---|
+| the store latches its operands at issue + its own RAM port (port B; bd_mem leaves it off) | 33417 | -2.3 % |
+| the store token's ring no longer gates the loop (its 10 arcs into the loop's merge index, compare fork and the load's token cut) | 28617 | **-16.3 %** |
+| both | **21675** | **-36.6 %** |
+| link stages on the two loop channels the ring reads (the compare fork's n26__2, the merge index n_index), alone | 34210 | 0 % |
+
+On fill s1 (=1, store-only) the ring cut alone gives -7.3 %, then the loop's own recurrence binds. So: the store token
+removed the per-block join from the loop, but its ring still runs in step with the loop -- the ring reads the loop's
+condition and index through 4-phase forks, and the in-place load takes its token from the ring's back edge -- and the
+store's access shares the load's port. Taking both away is worth up to a third of an in-place loop's period. Not
+built: the ring would need its own buffered view of the loop's condition / index (a FIFO, so the loop runs ahead of
+its stores) and the in-place load a token that does not wait for the previous store's completion (formal A71's
+reordering, as proved); the second port is a new cell (cells/rtl/optin) and new lines the sizing rules must learn.
