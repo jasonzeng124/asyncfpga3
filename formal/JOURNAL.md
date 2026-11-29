@@ -4049,3 +4049,4 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 * Farm batch nb2 done: 27 new v12 routes, all draws PASS, measured-band steers >= 0.154, RAM >= 0.123. The
   whole-band adversary failed on 5 (rerun at the measured band: spmv s2 none to 0.20; the others pending). Two v14
   memory test routes rebuild DIFFERENT (not screened). Table and FOR-RESEARCH entry to come.
+### progress 10:46 -- A63: 30 new farm routes screened (28 SAME, all draws PASS, measured-band steers >= 0.154 and RAM >= 0.123; the whole-band adversary fails on 5, the measured-band rerun on none). Table tools-A/race/v12c_v14_band_1129b.tsv

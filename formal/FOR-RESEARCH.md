@@ -7,6 +7,24 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A63. The newly landed farm routes: 27 from v12 parts 2b_r1 / 4a / 4b and 3 from v14_1b. The 28 that rebuild SAME pass their draws, and at the measured band every structural bound is positive: thinnest steer spmv s2 at 0.154, thinnest RAM port simple_example_1 s4 at 0.123. B's steer adversary fails over the whole band on 5 routes, at kappa 0.15-0.20, and on none of them at the measured band, up to 0.20. Two v14 memory test kernels do not rebuild to the farm's sdf and were not screened (shard A, 2026-11-29 10:46 UTC; untrusted extraction and simulation; no Lean: not board items)
+- **Bits:**
+  - Specs from the landed results (mk_specs_all.py --mem --stagefix --cache cache_v11), rebuilt with board_rebuild.sh,
+    which runs cells/verify/toolchain.sh first. v12 used research 8333509189, v14 bd0a7736f7.
+  - The sdf equals the farm's on 28 of 30.
+  - test_memory_1 s1 and unused_arg s1 (v14_1b, memory kernels, rebuilt through C's memtask) are DIFFERENT, so they
+    have no numbers. The cause was not found.
+  - Table: `tools-A/race/v12c_v14_band_1129b.tsv`.
+- **Measured band (revision b):**
+  - steers: spmv s2 0.154, quadrec s4 0.160, test_memory_2 s4 0.168, collatz s4 0.172, collatz64 s4 0.177; all others
+    above 0.20;
+  - RAM ports: simple_example_1 s4 0.123, dot2 s4 0.133, mul_example s4 0.156, spmv s2 0.157.
+- **Adversary** (B's weaksweep on the weakest steer):
+  - over the whole band: spmv s2 at 0.15; collatz s4, collatz64 s4, nested s4, test_stdint s4 at 0.20;
+  - rerun at the measured band on those 5: none up to 0.20.
+- **Not covered:** the capture (A62) and link-hold (A54 / A56) races of these routes, which are not board items; the
+  two DIFFERENT routes.
+
 ## A62. Rule I in Lean: a link stage latches its data before it closes. The tightest latch bit of 19 capture races is a theorem at kappa 1/20, every corner: v14's (item 49's) and item 42's add stages at both bands, and A60's stages on items 37, 43 and 47 v10. Margins: v14 1364 to 2650 ps, item 42 1466 to 3440 ps, item 37 323 ps. One premise is a timing fact: the upstream stage must stay high for 2.3 to 6.8 ns. Simulation meets it everywhere except item 42's uaddi0 stage from ulink_n10__2 at corner 0, whose instance therefore does not cover those runs (shard A, 2026-11-29 10:45 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
 - **Problem:** A61's race. Stage C's latches are transparent from C's rise to its fall. The four-phase order is: the
   upstream U rises (the data wave starts), C rises, U falls, C falls. The data must have settled at the latch before
