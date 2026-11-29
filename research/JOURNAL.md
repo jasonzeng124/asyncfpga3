@@ -11680,3 +11680,7 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   {fold64, twoloops} v15p. **Prediction, before any route:** each PASS 4 / 4; P within -10 .. +10 % of v14's same seed
   (25594 / 13984 ps) -- the static estimate (fold64 -3 %, collatz 0 %) is smaller than one pair's scatter, so these two
   can show the lever's sign at most loosely; the farm A/B is the measurement.
+### progress 18:53 (in-place A/B, test_stdint s1: =2 + MEM_TOKLINK PASS 4 / 4 at 34947 ps vs flow v14's 47616 (-26.6 %; measured band -26.1 %, latency per call -25.5 %); prediction 5-20 % missed on the good side)
+- One route per arm (not a claim). With mul_example s1's -18.3 % the in-place pair goes the same way on both kernels
+  run so far; share_test_2 s1 still in its loop (it 10). research/data/storetoken/README.md has the row. The farm A/B
+  (suite13t_s5a_v14st2) decides.

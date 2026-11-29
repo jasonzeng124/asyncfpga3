@@ -154,3 +154,10 @@ the arm shipped from the search phase, BDC_FORK_OUT_LINK=n17__0,n20,n6__0), at t
 (-17.7 %), at SLOW_MAX 107818 -> 89553 (-16.9 %); latency per call (median) 5574 -> 4566 ns (-18.1 %); LUTs 337 -> 376.
 Prediction written before the route (journal 15:13): -10 .. -25 %. ONE seed each: a preview, not a claim; the farm A/B
 (suite13t_s5a_v14st2: 13 kernels x 4 seeds) decides. share_test_2 s1 / test_stdint s1 (=2 + TOKLINK) still running.
+
+**In-place, test_stdint s1 (2026-11-29): -26.6 %.** Same harness and knobs (=2 + MEM_TOKLINK) against flow v14's
+suite13t_s5a_v14_1b seed 1: both PASS 4 / 4 (arrays against the C), rule-CLEAN, EQUIVALENT, ffmux-clean. P 47616 ->
+34947 ps (the arm shipped from the search phase, BDC_FORK_OUT_LINK=n22__0,n25,n7__0), measured band 46321 -> 34210
+(-26.1 %), SLOW_MAX 92569 -> 68289 (-26.2 %); latency per call (median) 4704 -> 3504 ns (-25.5 %); LUTs 409 -> 463.
+The prediction written before the route (journal 16:43): 5-20 % below -- MISSED on the good side (the port bound
+less than the arm's latch could take off). One seed: a preview; the farm A/B decides.
