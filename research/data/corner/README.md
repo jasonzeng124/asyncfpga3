@@ -17,8 +17,8 @@ nextpnr's SLOW_MAX.** Table and method below; research/JOURNAL.md 2026-11-29 has
 |---|---|---|
 | as published: ours at our flow column / Dynamatic at nextpnr's SLOW_MAX (two corners) | 0.923 | 0.951 |
 | **both at our flow column** (LUT / routing 0.288, chains 0.21, CARRY4 / F7F8 / FF at SLOW_MAX) | **1.079** | 1.111 |
-| **both at the board's measured band** (2026-11-29: 0.2305, CARRY4 0.365, F7 0.32) | **1.228** | 1.264 |
-| **both at prjxray's SLOW_MAX** | **1.381** | 1.422 |
+| **both at the board's measured band** (2026-11-29: 0.2305, CARRY4 0.365, F7 0.32) | **1.228** | 1.265 |
+| **both at prjxray's SLOW_MAX** | **1.382** | 1.422 |
 | deployed (named apart): ours at the measured band / Dynamatic at nextpnr's sign-off period | 0.914 | 0.941 |
 
 - The first row reproduces the published 0.92 from the same data (our P at the flow column is the P the flow recorded,
@@ -37,10 +37,10 @@ nextpnr's SLOW_MAX.** Table and method below; research/JOURNAL.md 2026-11-29 has
   Dynamatic's critical path is wire 0.76 / cells 0.21 / flop 0.03.
 
 Routes: ours 122 timed (of flow v10's 171 judged clean routes; the 49 of the 13 kernels with no ratio in the headline
-are not timed), every one's P at the flow column equal to the recorded P to the ps (none refused); 43 timed both here
-and on the farm (corner_v10a / corner_v10b), equal to the ps. Missing: loop_path s4 (the farm task's 240-min limit),
-single_loop s2-s4 (its farm task was still running at 12:30; the kernel's figure rests on s1), iterative_sqrt s1 / s2
-(no P on either route, as recorded). Dynamatic: 248 routes, every recorded seed's Fmax reproduced to the digit.
+are not timed), every one's P at the flow column equal to the recorded P to the ps (none refused); timed both here
+and on the farm (corner_v10a / corner_v10b): see below. Missing: loop_path s4 and single_loop s4 (their farm
+tasks reached the 240-min limit after three routes each; both kernels' figures are medians of three), iterative_sqrt
+s1 / s2 (no P on either route, as recorded). 44 routes timed both here and on the farm, equal to the ps (12:4x). Dynamatic: 248 routes, every recorded seed's Fmax reproduced to the digit.
 isprime (the headline's "not a ratio yet") and stencil_2d stay out of every mean, as in the headline; test_stdint has
 no measured Dynamatic figure. Regenerate: `python3 research/tools/corner/corner_table.py --ours
 research/data/corner/data/local/rows_*.tsv research/data/corner/data/farm/*/*/rows.tsv --fit
@@ -78,7 +78,7 @@ research/data/corner/data/local/fit research/data/corner/data/farm/*/*/fit --dyn
 | quadrec | 3 | 39.48 / 74.21 / 38.06 | 4, 1.00 | 11.58 / 15.24 / 9.03 / 10.20 | 3.41 | 4.87 | 4.21 | 3.87 |
 | share_test_1 | 1 | 27.09 / 54.81 / 26.95 | 4, 6.00 | 62.63 / 85.46 / 46.51 / 53.87 | 0.43 | 0.64 | 0.58 | 0.50 |
 | share_test_2 | 4 | 96.96 / 189.00 / 95.73 | 4, 8.92 | 77.76 / 106.17 / 57.44 / 66.05 | 1.25 | 1.78 | 1.67 | 1.47 |
-| single_loop | 1 | 48.16 / 94.54 / 48.02 | 4, 6.00 | 51.41 / 65.15 / 39.22 / 43.42 | 0.94 | 1.45 | 1.22 | 1.11 |
+| single_loop | 3 | 48.53 / 94.94 / 48.37 | 4, 6.00 | 51.41 / 65.15 / 39.22 / 43.42 | 0.94 | 1.46 | 1.23 | 1.12 |
 | sqrtsub | 4 | 20.59 / 40.41 / 20.42 | 4, 1.00 | 12.11 / 15.29 / 8.97 / 10.32 | 1.70 | 2.64 | 2.28 | 2.00 |
 | sumi3_mem | 4 | 25.61 / 50.58 / 25.43 | 4, 9.99 | 84.60 / 117.96 / 63.00 / 74.88 | 0.30 | 0.43 | 0.40 | 0.34 |
 | test_stdint | 4 | 51.99 / 101.39 / 50.74 | 4, - | - / - / - / - | - | - | - | - |
