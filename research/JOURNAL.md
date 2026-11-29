@@ -10807,8 +10807,8 @@ local + farm corner_v10b / corner_v10c rs.cmp):
 | horner | 20926 | 0.0 | -1.8 | -3.7 | | fill | 30397 | -2.7 | 0.0 | -2.7 |
 | if_convert | 55127 | -0.7 | -1.3 | -2.6 | | nested_loop | 47768 | -0.9 | -0.9 | -1.8 |
 | mul_example | 56032 | 0.0 | -1.5 | -1.5 | | dot2 / gather / memsum | | 0.0 | 0.0 | 0.0 |
-(brhash s2: no comparison -- its worst run's eventgraph dir was cleaned before the estimate in corner_v10b; iterative_sqrt
-s1 has no P.) Median m36 -2 %, both -4 %; the memory kernels' cycles run through ports the rule does not size. The one
+(brhash s2: no comparison -- its event graph has no period, the reason its headline figure is a latency fit, so there
+is no critical cycle to compare on; iterative_sqrt s1 has no P either.) Median m36 -2 %, both -4 %; the memory kernels' cycles run through ports the rule does not size. The one
 flow A/B (collatz, -17 %) is larger than its static bound (-12.3 %): the static number is on v10's unguarded route and
 does not see the loop converging differently or the trim taking more; read these as a ranking, not a prediction of
 the flow. PREDICTION for v14 against v13 (same seeds 1-2): P geomean 0.93-0.98, collatz / fold64 / if_loop_1 /
