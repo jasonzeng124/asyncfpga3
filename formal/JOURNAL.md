@@ -4423,3 +4423,9 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   0.058-0.060. Item 44's thinnest is 0.10. 103 races exceed 0.30. The thin farm races are proved at 1/20 and not at
   the 8.5 % median ring scatter.
 - lake build of the 22 Formal/Band/Inst/RamArb modules: 933 jobs, success.
+### progress 19:15 -- board: item 51 passes (A80's pair on silicon); item 50's third build passes
+- claude/board 60111b3a0f: item 51, both arms rebuilt byte for byte, 5/5. fill runs 27.37 (ctl) vs 21.55 (slt) ns
+  per iteration, ratio 1.270 (predicted 1.28). These are A80's routes (hashes in A85). A80's Lean set (RAM setup,
+  steers incl. the token's own, holds, captures at kappa 1/20) is about bits that now compute right on silicon.
+- Item 50's third build: RAMB18 y 0.30 / 0.31, FF 0.44 / 0.45, LUT x 0.226 / 0.225.
+- Screens rerunning for the newly finished tasks: v14_2b + test_memory_2 s2; v14_1b_r1 + loop_path s1, nested_loop s1.
