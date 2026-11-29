@@ -90,6 +90,8 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
 1g. ~~**Item 52**~~ **DONE 2026-11-29 21:22-21:26 UTC, both PASS 4 / 4** (claude/board 2026-11-29-item52-inplace-token):
    the in-place store token runs test_stdint 1.394x faster per call (predicted 1.34, range 1.25-1.43), every array
    right.
+1h. **Item 53b** (2026-11-29 22:01 UTC: the 11 more flow-v14 routes of part 1b's resume, unattended like item 53,
+   ~1-2 hours of rebuilds): NEXT.
 2. ~~**Item 37**~~ **DONE 2026-11-29 18:55-19:01 UTC, PASS 19 / 19: 15.89 ns per iteration, 1.147 x item 33** (claude/board
    results/2026-11-29-item37-xorshift-x55a10; ring 0.9237). (Was: xorshift x55a10 seed 21, 16.49 ns in simulation: a hand
    recipe, now slower in simulation than item 43.)
@@ -166,6 +168,26 @@ negative control fails). Run it before the speed items.
    measured.tsv + raw/) back. Simulated: C32 is 11.1 ns at y = 0.2 and 15.5 ns at y = 1.0 (x 0.288), F16 16.2 / 21.3
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
+
+## 2026-11-29: item 53b -- flow v14 part 1b's resumed routes: 11 more kernels on silicon, one unattended run
+Item 53 put flow v14's 18 first-finished routes of farm part v14_1b on silicon: 18 of 18 PASS. Eleven more of that
+part's kernels finished in its resume part (suite13t_s5a_v14_1b_r1, the tasks that hit the old 240-min limit): fir,
+if_loop_1, iir, image_resize (an in-place memory kernel with a load and a store per iteration), loop_path, nested_loop,
+share_test_1, single_loop, spmv, stencil_2d, vector_rescale (seed 1 each; PASS 4 / 4 m36 draws, rule-CLEAN,
+EQUIVALENT, ffmux-clean; their corner runs' answers right at the measured band and at SLOW_MAX). Specs
+research/data/suite/board/v14_1b_r1/ (mk_board_specs.py --stagefix --part-env), every one rebuilt here: the recorded
+sdf on all 11, trimmed fasm md5s written in.
+
+53b. **The v14_1b resumed routes on the board** -- unattended, as item 53. `XRAY_DB` set. From the repo root:
+
+        cells/verify/toolchain.sh    # must pass
+        BQ_OUT=$HOME/runs/bq_v14_1b_r1 research/tools/suite/board_suite.sh research/data/suite/board/v14_1b_r1 2>&1 | tee ~/board_suite_v14_1b_r1.log; echo "exit $?"
+
+    plus the August ring route in the same session (RO_FORCE=1). **Pass: the last line `board_suite: 11 of 11 kernels
+    PASS`, exit 0.** Please send ~/board_suite_v14_1b_r1.log and $HOME/runs/bq_v14_1b_r1/*/{board.log,judge.txt} back.
+    **Prediction, written 2026-11-29 before any run: 11 of 11 PASS.** Dry run here (BQ_MOCK=1 BQ_SKIP_REBUILD=1): 11 of
+    11 PASS; with a corrupted result (MOCK_CORRUPT=1) fir FAILS. stencil_2d is the largest (its route's P 470 ns per
+    iteration at the flow column, 105 trims) and spmv the one with no period (latency only).
 
 ## 2026-11-29: item 52 -- the IN-PLACE store token on silicon: test_stdint under flow v14, with and without BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1, one session -- DONE 21:22-21:26 UTC, both PASS 4 / 4, ratio 1.394
 Item 51 put the store token on silicon for a store-only loop (fill, 1.270x). The in-place form is the one that lets a

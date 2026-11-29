@@ -11827,3 +11827,7 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 - With item 51 (=1 on fill, 1.270x): both forms of the store token have passed on silicon. Their farm A/B
   (suite13t_s5a_v14st2, 13 kernels x 4 seeds, now with 720 min) decides how much they give across the suite; both go
   into flow v15 unless it shows a loss.
+### progress 22:01 (BOARD-QUEUE item 53b queued: the 11 routes of v14_1b's resume part; mock 11 / 11, a corrupted result FAILS)
+- suite13t_s5a_v14_1b_r1 (done 21:2x UTC): 11 PASS routes (fir, if_loop_1, iir, image_resize, loop_path, nested_loop,
+  share_test_1, single_loop, spmv, stencil_2d, vector_rescale); corner answers 32 calls right, 0 wrong. Specs in
+  research/data/suite/board/v14_1b_r1/, all rebuilt here (recorded sdf, trimmed fasm written in).
