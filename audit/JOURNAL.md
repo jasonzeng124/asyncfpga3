@@ -3926,3 +3926,7 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   calls incl. every array; with the 21 scalar kernels, 416 / 416 calls of the 50 kernels confirmed by own C oracles.
   The bench runs each call twice without refilling the arrays; in-place kernels match only with two applications
   (research's ORACLE_RUNS=2 models the same). Row updated.
+### progress 08:58
+- formal A52 / A54 (74dd0dea08): all 89 Formal/Band modules build at head, 541 theorems standard axioms; item 46
+  unpadded's latch-fed steer bound +71 ps vs own GLS 253 / 251 ps (consistent). Row added. A53 (35 farm routes
+  screened, untrusted tools) noted, not re-run.
