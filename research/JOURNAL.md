@@ -10976,3 +10976,12 @@ twoloops the largest gains, memory kernels unchanged, no kernel losing PASS.
   placed on bench designs (journal 2026-11-0x: v8 "Unable to find legal placement"); soft weights on the ring's nets did
   not help (research/data/suite/ringplace: mean +0.68 ns over 8 routes). A ring-compact placement that keeps every
   stage's bank beside its controller is a project, not a knob. Lead, not started.
+### progress 12:28 (flow v15 staged for after item 48: chains sized and drawn at the rest's band; a local preview on collatz)
+- research/tools/corner/bench_gate_m36s.sh (new): m36's draw K (the same rest / FF / carry / F7 numbers) with the chains at
+  the rest's band + U(-0.02, +0.02) (a second stream); research/tools/suite/suite_one.sh DRAW_MODEL=m36s (opt-in, its own
+  draw(); unset and m36 draw() texts byte-identical to HEAD: 8ab3453c / 3bcf4ab4; m36s c69b1609).
+- research/data/v15/staged/ (README there): v14's parts + CA_CHAIN_BAND_REL=0.02 AUTO_RULE_CORNERS="0.21 0.32" +
+  DRAW_MODEL=m36s, state_v15. **Filed only if item 48 returns reading (S).**
+- Local preview (12:27): collatz s1 under v15 (local_part.sh on the staged 1a). **PREDICTION:** rule-CLEAN, PASS 4 / 4
+  under m36s draws, P 5-10 % below v14's 13.81 ns on the same seed (static estimate of rel on v10's route: -7.1 %; with
+  m36 together -15.9 % against m36 alone -12.3 %), i.e. 12.4-13.1 ns.
