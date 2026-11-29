@@ -11559,3 +11559,13 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   it. The task's final_9_untrimmed.log was not published (size), so the cause is not known; the route rebuilds from
   its spec if needed. For the headline: the route is PASS (4 / 4 draws) but has no P; it is listed by name with that
   reason (results_to_rows.py prints it on stderr; the headline file will carry those lines), never silently dropped.
+### progress 18:07 (BOARD-QUEUE item 51 queued: the store token on silicon, fill s1 flow v14 +- BDC_STORE_LOOPTOKEN=1; strict gate 22 / 22 PASS)
+- Strict gate (research/tools/eventgraph/bench_gate.sh, and bench_gate_m36.sh for the draws, on the two routes rebuilt
+  from research/data/suite/board/storetoken/{ctl,slt}/fill.spec = the recorded sdf / trimmed fasm): worst, SLOW_MAX,
+  FAST_MIN and m36 draws 51101-51108 (chains 0.21-0.30, rest 0.20-0.30, FF / RAMB 0.28-0.84, CARRY4 0.31-0.46, F7
+  0.31-0.42) per route, GATE_RUNTS=fail, out0 and every call's array against the C (GATE_MEMEXP from the C): **22 / 22
+  PASS 5 / 5**, all EQUIVALENT, 0 runts; narrowest pulse 2987 ps (ctl), 1234 ps (slt, FAST_MIN). Host cycles per run
+  ctl 368-876, slt 320-754 (every column faster on slt).
+- research/BOARD-QUEUE.md: item 51 (section before item 50's; run order 1e, after 50): the two board_suite.sh runs and
+  vec_slope.py on their logs; pass = both "fill: PASS 5/5", exit 0; prediction both PASS, per-iteration ratio ctl /
+  slt 1.28 (1.20-1.36). claude/audit T210 is running its own GLS of both routes.

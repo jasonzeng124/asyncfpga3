@@ -74,6 +74,10 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
    (claude/audit T201, pre-run); if a copy of those bits is around, do not use it. It decides whether the memory
    ports' clock-to-out lines may be sized at the board's RAM band instead of prjxray's SLOW_MAX, and what range the
    draws give RAMB / FF.
+1e. **Item 51** (2026-11-29 18:06 UTC: the store token on silicon -- fill under flow v14 with and without
+   BDC_STORE_LOOPTOKEN=1, two rebuilds of ~5-10 min and two short runs, one session): any time after 50. It decides
+   whether the store-completion token (-22.7 % on this route in simulation; a farm A/B over 13 kernels is queued)
+   computes right on silicon and is as much faster as simulated.
 2. **Item 37** (xorshift x55a10 seed 21, 16.49 ns in simulation): a hand recipe, now slower in simulation than item 43.
 3. **Items 38 / 39 / 40 / 41** (ipow 22.71, collatz 18.99, collatz64 23.71, xorshift 20.11 ns in simulation): the
    automatic flow (BDC_AUTO=1, its own sizes, nothing set per kernel), each 35 or more judgments passing. A failure
@@ -145,6 +149,34 @@ negative control fails). Run it before the speed items.
    measured.tsv + raw/) back. Simulated: C32 is 11.1 ns at y = 0.2 and 15.5 ns at y = 1.0 (x 0.288), F16 16.2 / 21.3
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
+
+## 2026-11-29: item 51 -- the store token on silicon: flow v14's fill and its BDC_STORE_LOOPTOKEN=1 sibling, one session
+fill (kernels/fill: a loop that writes memory) under flow v14, with and without one bdc knob: BDC_STORE_LOOPTOKEN=1, a
+store's completion carried round the loop as its own token instead of joined into the loop's control
+(research/data/storetoken/; formal A70 / A71: memEnd after every store completion, at the token level). Same kernel,
+seed, flow and search structure; only the knob differs. The question: does the token route compute right on silicon
+(every array read back against the C), and is it as much faster as the simulation says?
+Evidence (research/JOURNAL.md 2026-11-29): both routes PASS 4 / 4 m36 draws in the flow, rule-CLEAN, EQUIVALENT,
+ffmux-clean; rebuilt from their specs byte for byte, P at the flow column = the recorded 28772 / 22239 ps, at that
+night's measured band 28264 / 21899; the strict gate on both rebuilt routes, run here (GLS_MODEL=fid on the netlist decoded from the bits): worst, SLOW_MAX, FAST_MIN and 8 draws of the measured-band model (m36, draws 51101-51108: chains 0.21-0.30, rest 0.20-0.30, FF / RAMB 0.28-0.84, CARRY4 0.31-0.46, F7 0.31-0.42), GATE_RUNTS=fail, out0 and the array after every call checked against the C: **22 / 22 PASS 5 / 5** (11 per route), all EQUIVALENT, no pulse under 1000 ps (narrowest 2987 ps ctl, 1234 ps slt).
+
+51. **fill s1, flow v14 (ctl: sdf a3f199c9, trimmed fasm 1af00e60) and flow v14 + BDC_STORE_LOOPTOKEN=1 (slt: sdf
+   060c05df, trimmed fasm b958eca2), in the same session** -- from the repo root:
+
+       cells/verify/toolchain.sh    # must pass (sha256 6e5d224472232d5d)
+       BQ_OUT=$HOME/runs/bq_st_ctl research/tools/suite/board_suite.sh research/data/suite/board/storetoken/ctl fill; echo "exit $?"
+       BQ_OUT=$HOME/runs/bq_st_slt research/tools/suite/board_suite.sh research/data/suite/board/storetoken/slt fill; echo "exit $?"
+       python3 research/tools/suite/vec_slope.py $HOME/runs/bq_st_ctl/fill/board.log $HOME/runs/bq_st_slt/fill/board.log \
+         --trips research/data/suite/board/storetoken/fill_trips.txt --min-trips 1
+
+   plus the August ring route in the same session (the standing request at the top). **Pass: both board_suite.sh runs
+   print `fill: PASS 5/5` and exit 0** (the gate's 5 calls, out0 and the array after every call against the C). Then
+   paste vec_slope.py's three lines and the ring ratio. **Prediction, written 2026-11-29 before any run:** both PASS;
+   per-iteration ratio ctl / slt = **1.28** (both routes simulated on these calls at that night's measured band: 28.31 /
+   22.12 ns per iteration), within 1.20-1.36 (the night's per-route spread of silicon around the model, -5.0 .. +1.5 %,
+   on each side); the slt route ~25 ns slower per call outside the loop (54.7 -> 79.5 ns fixed: the call ends only after
+   its last stores). A FAIL of slt with ctl passing would be the first silicon counterexample to the token
+   construction: send both $HOME/runs/bq_st_*/fill/ directories.
 
 ## 2026-11-29: item 50 -- the RAMB18 clock-to-out and slice flip-flop band: item 36's method for the two cells every memory port runs through
 Item 36 put CARRY4 / MUXF7 in their band; flow v14 sizes with it. Two cell types every memory kernel's cycle runs
