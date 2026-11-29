@@ -3857,3 +3857,9 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   BandPin / SteerSettleMulti / A45 axiom checks identical there. Provenance caveat resolved (rows updated).
 - T193 item 37 on xor19: advA_ns 19 / 19 (16.51 ns, min steer 1175 ps ucond_br9), advC_ns 19 / 19 (15.67, 1349),
   worst 19 / 19 (15.97, 1049); 0 runts, 0 latch violations so far.
+### progress 06:53
+- T194 (formal A47, main thread): Dot2X0Y11.setup builds in the from-source Mathlib project, standard axioms, 3 controls
+  false; statement read (covers clock-high times >= claim rise + 2875 ps; the "no earlier rise" is prose); consistent
+  with T191's GLS (3044 >= 2876 clock, 1960 <= 2236 address). Row added.
+- research's restatement producing rows (32ebd1a740: collatz s1 both at meas 1.50, "deployed" 1.02 -- = my numbers:
+  14.13 / 9.445, 14.13 / 13.79); flow v14 staged with m36 draws (not filed).
