@@ -68,7 +68,11 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
    rebuilds), then items 37 / 38 / 40 below. Why: item 43 (flow v10, passed tonight at 16.0 ns) is faster in simulation
    than item 37's hand recipe (16.35 vs 16.49 ns), so item 37 no longer tests the fastest xorshift, and items 38 / 40
    (flow v3's ipow and collatz64) are older builds of two kernels that item 44 runs from flow v10.
-1d. **Item 50** (2026-11-29: the RAMB18 clock-to-out and slice flip-flop band, item 36's method, two bitstreams,
+1d. ~~**Item 50**~~ **ON HOLD (2026-11-29 17:24 UTC): DO NOT RUN the bitstreams below.** The auditor (claude/audit T201)
+   found the T1 rings' clock pulse as long as their loop: the flop's clock-low time is -226 to +374 ps (s1 g5.b5 negative),
+   s1 g5.b5 dead in the GLS at every band point, s2 g1.b1 / g5.b5 at some; the script would exit 2. Research's GLS had
+   run group 0 only. A rebuilt pair with a pulse-width check replaces them here; until then skip to item 37.
+   (Was: 2026-11-29: the RAMB18 clock-to-out and slice flip-flop band, item 36's method, two bitstreams,
    ~5 minutes): run it any time after 48 / 49. It decides whether the memory ports' setup and clock-to-out lines may be
    sized at the board's RAM band instead of prjxray's SLOW_MAX, and what range the draws give RAMB / FF.
 2. **Item 37** (xorshift x55a10 seed 21, 16.49 ns in simulation): a hand recipe, now slower in simulation than item 43.
@@ -153,7 +157,9 @@ a ring through them can. What it would buy (research/JOURNAL.md 2026-11-29): on 
 at that night's band) the port lines a RAM-band rule would give take the cycle 21.6 -> 20.4 ns (-5.7 %) on top of v13's
 port fast fall, until the loop's own cycle binds; and the draws would test the band the board has instead of all of it.
 
-50. **The RAM / flop band (toggle_ro_top): 64 rings per bitstream on item 36's JTAG harness** --
+50. **ON HOLD 2026-11-29 17:24 UTC -- DO NOT RUN these two bitstreams (audit T201: the T1 rings' flop clock pulse is as
+   long as the ring's loop; clock-low -226..+374 ps; s1 g5.b5 dead in GLS; expected exit 2). A rebuilt pair replaces
+   them.** The RAM / flop band (toggle_ro_top): 64 rings per bitstream on item 36's JTAG harness --
    cells/hw/toggle_ring/ (README there), two routes: research/board/toggle/s1/ (bit de0e9346, predicted.tsv b2583680)
    and s2/ (bit 7c9e9628, predicted.tsv 7e712bef), committed before any run. Kinds L8 / L16 (LUT rings: pin x again),
    B1 / B2 / B4 (1 / 2 / 4 RAM toggle stages: RAMB18E1 in bd_mem's configuration, write-first, CLKARDCLK -> DOADO once

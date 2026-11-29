@@ -11480,3 +11480,13 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   (54.7 -> 79.5 ns fixed: the call now ends after its last stores, which the loop no longer waited for). Strict gate
   running locally (worst / SLOW_MAX / FAST_MIN + 8 m36 draws per route, GATE_RUNTS=fail, arrays against the C);
   formal asked for its screen (FOR-FORMAL 16:58). The BOARD-QUEUE item follows when the gate is in.
+### progress 17:24 (item 50 ON HOLD: the auditor's T201 -- the T1 rings' flop clock pulse is as long as their loop; my GLS ran group 0 only)
+- claude/audit T201 (15:33-15:49, pre-run): a toggle stage's clock is a XOR a-delayed-by-8-LUT1s, high ~8 hops after every
+  edge; a T1 ring's whole loop (5 LUT1 + NAND + XOR + FF + XNOR) is ~8 hops too, so the flop's clock-low time is the
+  difference: s1 g5.b5 -226 ps (negative: the next edge arrives before the pulse ends), the other T1 rings 62-374 ps.
+  In the auditor's one-group GLS (research's simulator) s1 g5.b5 is dead at every band point and s2 g1.b1 / g5.b5 at
+  some; toggle_measure.py then exits 2 on both routes. Every other ring kind has >= 1.1 ns of clock-low time.
+  **My check missed it: toggle_gls.sh simulated group 0 only, and nothing checked pulse widths.** BOARD-QUEUE item 50
+  marked ON HOLD (run order 1d and the item). Fix next: a toggle stage whose clock pulse is bounded below the ring's
+  loop by construction, a pulse-width check in the build that fails on these two routes (the negative control), and the
+  GLS of all 8 groups at the band points before the item is queued again.
