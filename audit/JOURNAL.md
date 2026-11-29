@@ -4359,3 +4359,5 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   UCMPI2 = L): fasm md5s 90341a4b / 3e3743a6 / d9cf5439 / 84777eb8 / 7d8d47f0 / d2fb5452 / 631fdbf0 = the item's list,
   4 LUT-INIT lines each vs the judged bits, nothing else (audit/t219/steps.txt). GLS of all seven at the measured band
   on col18 running (own oracle) -- where is the model's edge?
+### progress 22:59
+- T219 done (pre-run, item 54): own GLS edge between UCMPI2 = 3 (17 / 17) and 2 (hang; ucond_br6 steer violations) = research's; formal A91 consistent. Row added; board prediction pre-registered.
