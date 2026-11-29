@@ -167,7 +167,7 @@ for l, d0 in lines(sys.argv[1:]):
     rows[t[0]] = [r for r in rows[t[0]] if r["seed"] != t[1]]
     rows[t[0]].append(dict(seed=t[1], _l=l, _dir=d0, **d))
 DY = dyn_ref(); HD = hand_ref(); DL = dyn_lat()
-print("| kernel | status | routes judged (rule-clean + NOT CLEAN) / built | draws passing (clean; not clean) | ns per iteration (P) on clean routes, median (range) [on NOT CLEAN routes] | worst latency per call, ns | kernel LUTs | Dynamatic, ns per iteration | ratio | hand recipe's best, ns | latency per call, ns: ours, mean over the calls, median (range) over routes | Dynamatic, latency per call, ns | latency ratio |")
+print("| kernel | status | routes judged (rule-clean + NOT CLEAN) / built | draws passing (clean; not clean) | ns per iteration (P) on clean routes, median (range) [on NOT CLEAN routes] | worst latency per call, ns | kernel LUTs | Dynamatic, ns per iteration (nextpnr's own timing: SLOW_MAX) | ratio (TWO CORNERS: ours at our flow column, Dynamatic at nextpnr's SLOW_MAX; research/data/corner/ has both at one corner) | hand recipe's best, ns | latency per call, ns: ours, mean over the calls, median (range) over routes | Dynamatic, latency per call, ns | latency ratio |")
 print("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
 npass, nunf, ratios, lratios, nfit, hostP, notes_k, runty = 0, 0, [], [], 0, [], {}, []
 # P against the bench (2026-11-19, research/data/suite/pslope/p_vs_slope.txt): on all 19 single-loop kernels with a varying
@@ -332,7 +332,9 @@ gm_m = gmean([r for r, m, _ in ratios if m]); gm_a = gmean([r for r, _, _ in rat
 gm_l = gmean([r for r, _ in lratios])
 print()
 print("%d of %d kernels attempted pass (a kernel passes when it has a judged rule-CLEAN route and every draw on every judged route, clean or not, returned every right answer; ns per iteration, latency and the ratios are over rule-CLEAN routes only, the NOT CLEAN routes' figures in brackets); %d more pass every draw only on routes the sizing loop left NOT CLEAN (UNFINISHED: the rule names a short constraint on each, and such a route can pass 4 draws and fail the model a third of the time, formal C68), not counted; geometric mean of the ratio (ns per iteration / Dynamatic's) over passing kernels with a "
-      "MEASURED Dynamatic figure (n = %d): %s; including ESTIMATED figures (n = %d%s): %s. Our ns are the simulation's "
+      "MEASURED Dynamatic figure (n = %d): %s -- TWO CORNERS: ours at our flow's column (LUT / routing 0.288, chains 0.21, "
+      "CARRY4 / F7F8 / FF at SLOW_MAX), Dynamatic's at nextpnr's own timing (SLOW_MAX in nextpnr's delay model); both at "
+      "one corner: research/data/corner/README.md (owner, 2026-11-29); including ESTIMATED figures (n = %d%s): %s. Our ns are the simulation's "
       "(about 8 %% slower per iteration than the August board on the same bitstreams, research/SIM-VS-BOARD.md); "
       "Dynamatic's measured figures are routed static timing (nextpnr's Fmax with --ignore-loops, an I/O wrapper "
       "without BRAM, mean of 4 placer seeds) x dynamatic_est.py's simulated cycles, not board runs: the two sides are "

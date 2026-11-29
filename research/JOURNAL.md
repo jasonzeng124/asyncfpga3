@@ -10409,3 +10409,29 @@ code-freeze rule holds for them: flow code changes only behind opt-in knobs thos
   corner 0.20: CARRY4 0.355, F7 0.312; 0.31: 0.482, 0.431; were 1.0). corner_audit.py imports corner_sdf; it is read
   there, not in corner_audit.py, so the rule memo key (corner_audit.py's git id, the CA_ environment) changes only for
   runs that set it. For the sizing-rule lead (progress 04:55 above); not run in any flow yet.
+### progress 05:07 (BOARD-QUEUE item 48; suite_table.py names both corners; ASK: MILP-buffered Dynamatic circuits; v12 interim)
+- **BOARD-QUEUE item 48** (run order 1b): the August collatz bitstream (6f62bf4a) and its own August branch-cost sweep
+  (cells/hw/collatz_branch.sh; xsdb_bench_gen.tcl / board.sh changed only in comments since 2026-08-24), re-run in the
+  same session as the August ring route; research/tools/aug_rerun_judge.py fits both nights (base + a even + b odd)
+  and prints the kernel's tonight / August ratio beside the rings'. It decides whether a kernel moves with the die
+  (then the August ring / kernel gap is the circuits', and kernels sit near x 0.16 tonight, below the draws' 0.20) or
+  not (the gap was the operating point). Judge checked on the August file: identity 1.0000, scaled 0.9229, a dropped
+  point FAIL exit 1.
+- **suite_table.py**: the ratio column and the footer now say TWO CORNERS (ours at our flow column, Dynamatic at
+  nextpnr's SLOW_MAX) and point to research/data/corner/ (text only; nothing it computes changed).
+- **ASK (owner, optional): Dynamatic's MILP placement for the suite.** The cluster's dynamatic-opt has the fpga20 /
+  fpl22 algorithms and a solver=cbc option, but was built without CBC ("CBC not installed!"), and the pass also needs
+  Dynamatic's basic-block frequencies (frequencies=CSV, from its profiler). If your local Dynamatic runs them: for each
+  kernel with a fixture (cloud/fixtures/frontend/K/comp/handshake_transformed.mlir), the profiler's frequencies CSV
+  and
+      dynamatic-opt handshake_transformed.mlir --handshake-set-buffering-properties=version=fpga20 \
+        "--handshake-place-buffers=algorithm=fpga20 solver=cbc frequencies=K.csv timing-models=$DYN/data/components.json \
+         spec-timing-models=$DYN/data/spec-timing.json target-period=<your usual, e.g. 4.0> timeout=300" > buffered.mlir
+  committed as cloud/fixtures/dynamatic_milp/K/{buffered.mlir, K.csv, the log}. They go through the same pipeline as
+  the on-merges circuits (export, Verilog check against the C, 4 routes, research/tools/suite/dyn_corner.sh at every
+  corner). On the memory kernels on-merges waits ~6 cycles per iteration where a solver placement may reach 1-2: the
+  ratios there flatter us until this exists.
+- **Flow v12 interim** (farm parts 1a / 1b / 2a and their resumes = seed 1 and half of seed 2; suite_table.py, not a
+  headline): 56 of 62 pass, 0 UNFINISHED (every passing kernel has a clean route), 6 NO RESULT (digitdiv, digitsum,
+  gcd, isprime, sobel, video_filter: the 240-min limit); two-corner ratio 1.04 over 39 (v10: 0.92 over 38, all 4
+  seeds). Parts 2b / 3a / 3b run since 04:22, 4a / 4b wait.
