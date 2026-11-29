@@ -10468,3 +10468,30 @@ binary of the first start, of flow v10's suite and of Dynamatic's 248 routes.   
   unwritable lock still exits 77 with the permissions message).
 - Items 39 / 41 (tonight's base builds) rebuilt in a separate worktree for P at the measured band: item 39 sdf c56def07 =
   the item's, ffmux exit 0; item 41 building.
+### progress 05:36 (PREDICTIONS, written before the runs return: the August ring / kernel gap, board item 48, the die-shift check)
+- **Reading of tonight's board numbers.** At the measured band (LUT / routing / chains 0.2305, CARRY4 0.365, F7 0.32) the
+  first start simulated item 42's route at P 14.13 ns; the board's 17 long calls give 14.34 (auditor board2): the board is
+  1.5 % SLOWER than the model at tonight's measured point, i.e. tonight a kernel sits at about the rings' band. In August
+  the kernels sat at x 0.222 and the rings at 0.288 (a gap "no model explains"); tonight's rings are at 0.2306, 1.3 % in
+  delay from August's kernels. Two readings: (S) the August ring session was ~8-10 % warmer than the August kernel
+  sessions and tonight: the gap was the sessions, and within one session kernels and rings agree; (C) the gap is the
+  circuits' and a kernel moves with the rings, so tonight's kernels should sit near x 0.17 -- but then items 42 / 43
+  should run ~8 % below their meas-band simulation, and item 42 runs 1.5 % above it. Tonight's own numbers favour (S).
+- **PREDICTION for BOARD-QUEUE item 48** (the August collatz bitstream tonight): under (S), R = tonight / August = the
+  ratio of the August build's simulated period at tonight's band to August's (bandfit table A: linear in x, 65.16 +
+  123.60 x ns per iteration; at 0.2305 93.65 ns vs 92.73 measured in August), R = 1.01 +- 0.02, beside RING 0.92;
+  under (C), R = RING = 0.92 +- 0.01 (the item's own text). A direct simulation of that bitstream at the meas band is
+  running (research/data/bandfit/run1.sh collatz 0.2305 0.365) and replaces the 93.65 when it returns.
+- **If (S) holds, a general speed lead opens (not taken before item 48 returns):** the draws put chains and "the rest"
+  in independent bands over [0.20, 0.31] because August's rings and kernels disagreed (bench_gate.sh draw:K's own
+  comment), and the sizing rule checks chains at 0.20 against data at 0.31 (auto_size.sh AUTO_RULE_CORNERS) -- in delay
+  terms a ~14 % guard on every matched delay against a data path of LUTs (rho 0.363). Same-session data (tonight: the
+  August ring route 0.2306, item 36's LUT-only rings 0.233 / 0.228) puts chains and LUT + wire within ~0.005 of each
+  other. A common band per draw with a split of +- 0.01 would leave ~2 % of that guard; expected effect, before any
+  build: matched delays -10 %, P -3 to -6 % on datapath-bound loops, nothing on handshake-bound ones.
+- **Die-shift check (research/tools/corner/dieshift.sh, new):** the board routes at a band outside the draws' range,
+  whole die at once (x 0.15: 7.7 % faster than the draws' bottom, below (C)'s 0.17; x 0.40: ~10 % slower than their
+  top), CARRY4 / F7 carried there from item 36's point, FF / RAMB at x, setting M scatter, runt monitor on, two scatter
+  seeds each. PREDICTION: PASS at every point on items 42 / 43 (a uniform shift keeps a bundled-data race's sign; the
+  classes' different FAST_MIN / SLOW_MAX ratios move it by tens of ps, and these routes' thinnest steer has ~600 ps
+  (formal B29: collatz_v10_s1 min kappa_lo 0.061)). Running on item 42's route.
