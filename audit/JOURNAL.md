@@ -4304,3 +4304,5 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - Board 47c6b39426 (items 37 / 38 / 40, queue run to the end) audited: own C oracle 19 / 19, 17 / 17, 18 / 18 on the full
   vectors; every loop-cost point of items and bases right (result + 200-run signature); own slopes = the board's; item 37
   -2.5 % against T193's pre-run 16.3 ns. Row added (CONFIRMED).
+### progress 19:32
+- research 1aaefa630a (items 37 / 38 / 40 done-marks) re-read: accurate.
