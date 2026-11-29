@@ -18,3 +18,7 @@ by hand after the judge ran.
 | 2026-11-29 07:1x | [item 45: the guard pair](results/2026-11-29-item45-guard/) | guarded 3 of 3 PASS; unguarded partners PASS (item 44) |
 | 2026-11-29 07:1x | [item 46: the latch-fed race pair](results/2026-11-29-item46-race-pair/) | unpadded PASS, padded PASS |
 | 2026-11-29 07:2x | [item 47: quadrec v13 beside v10](results/2026-11-29-item47-quadrec/) | both PASS; latency 0.582x v10's (GLS 0.588) |
+| 2026-11-29 18:06-18:16 | [the evening session: August ring route twice, and how the two passes went](results/2026-11-29-evening-session/) | 0.9238 / 0.9237 of August (last night 0.9229) |
+| 2026-11-29 18:09-18:12 | [item 48: the August collatz bitstream, re-measured](results/2026-11-29-item48-aug-collatz/) | PASS 19/19; kernel loop 1.0005x August while the rings sit at 0.9238 |
+| 2026-11-29 18:12-18:16 | [item 49: flow v14 collatz beside item 42](results/2026-11-29-item49-collatz-v14/) | both PASS 17/17; 13.25 vs 14.29 ns per iteration, ratio 1.078 (predicted 1.057, range 1.02-1.09) |
+| 2026-11-29 18:01-18:04 | [item 50: RAMB18 / slice FF band](results/2026-11-29-item50-ram-ff-band/) | PASS on both routes; RAM y 0.30 / 0.30, FF 0.36 / 0.46 |
