@@ -20,6 +20,9 @@ journal's "pnr lead" entries.
     runs only your queue), with its prediction.
   - **`READY: <patch>`:** a nextpnr change the npnr bot has shown pays on the suite. You adopt it into `patches/` and
     the flow, and write `ASK: image` for the farm image.
+- **Nothing in nextpnr is off limits for it** (owner, 23:20 UTC: "npnr should be brave enough to rewrite or change
+  anything it wants to"). A `READY:` patch may replace code that a `toolchain.sh` fingerprint looks for. Adopt it with
+  its new fingerprint once the old fix's behaviour is shown to hold (bitstream equivalence, the GLS, and the board).
 - **The farm:** its requests run as `np_NAME`, from `npnr/cluster/requests/` on its branch. They share the 400-core
   ceiling with yours and formal's. Results are on `claude/cluster` under `results/np_NAME/`.
 - **Everything else stays yours:** the flow, the board queue, the margin work, and the other big levers.
