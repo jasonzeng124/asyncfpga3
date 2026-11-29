@@ -159,7 +159,15 @@ seed, flow and search structure; only the knob differs. The question: does the t
 (every array read back against the C), and is it as much faster as the simulation says?
 Evidence (research/JOURNAL.md 2026-11-29): both routes PASS 4 / 4 m36 draws in the flow, rule-CLEAN, EQUIVALENT,
 ffmux-clean; rebuilt from their specs byte for byte, P at the flow column = the recorded 28772 / 22239 ps, at that
-night's measured band 28264 / 21899; the strict gate on both rebuilt routes, run here (GLS_MODEL=fid on the netlist decoded from the bits): worst, SLOW_MAX, FAST_MIN and 8 draws of the measured-band model (m36, draws 51101-51108: chains 0.21-0.30, rest 0.20-0.30, FF / RAMB 0.28-0.84, CARRY4 0.31-0.46, F7 0.31-0.42), GATE_RUNTS=fail, out0 and the array after every call checked against the C: **22 / 22 PASS 5 / 5** (11 per route), all EQUIVALENT, no pulse under 1000 ps (narrowest 2987 ps ctl, 1234 ps slt).
+night's measured band 28264 / 21899; the strict gate on both rebuilt routes, run here (GLS_MODEL=fid on the netlist
+decoded from the bits): worst, SLOW_MAX, FAST_MIN and 8 draws of the measured-band model (m36, draws 51101-51108:
+chains 0.21-0.30, rest 0.20-0.30, FF / RAMB 0.28-0.84, CARRY4 0.31-0.46, F7 0.31-0.42), GATE_RUNTS=fail, out0 and the
+array after every call checked against the C: **22 / 22 PASS 5 / 5** (11 per route), all EQUIVALENT, no pulse under
+1000 ps (narrowest 2987 ps ctl, 1234 ps slt). Checked by the other agents before any run: claude/audit T210 (own
+rebuilds = spec, own GLS at FAST_MIN / measured band / SLOW_MAX with its own C oracle: every call right, per-iteration
+ratio 1.266 at the measured band) and claude/formal A80 (both routes rebuild SAME; every on-chip race class formal
+bounds positive at the measured band; RAM setup, steers, holds and captures in Lean at kappa 1/20 at every corner; the
+token's own steer and muxes +801 .. +2248 ps: it adds no thin race).
 
 51. **fill s1, flow v14 (ctl: sdf a3f199c9, trimmed fasm 1af00e60) and flow v14 + BDC_STORE_LOOPTOKEN=1 (slt: sdf
    060c05df, trimmed fasm b958eca2), in the same session** -- from the repo root:
