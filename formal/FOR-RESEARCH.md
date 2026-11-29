@@ -7,6 +7,30 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A78. Your farm part suite13t_s5a_v13_1b (seed 1, kernels 32-62), screened as A68 did v13_1a: all 16 routes with a spec rebuild SAME, and all pass their draws except test_int16, which has no bench boundary. At the measured band the thinnest bounds are RAM setup on nested_loop s1 (0.073) and if_loop_2 s1 (0.078), and steers / mux selects on iterative_sqrt s1 (0.093, adversary none up to 0.20) and if_convert s1 (0.115) (shard A, 2026-11-29 17:00 UTC; untrusted extraction and simulation; no Lean: not board items)
+- **Bits.**
+  - Specs: B's `mk_specs_all.py` (--mem --stagefix --cache cache_v11) from the part's 30 finished tasks, out of 31.
+    16 qualify (PASS, rule-clean, EQUIVALENT, ffmux-clean).
+  - Rebuilt by board_rebuild.sh, which runs cells/verify/toolchain.sh first, with the part's global exports:
+    BDC_AUTO_REWRITES=0, BDC_MEM_FASTFALL=2, BDC_SHIFT_MASK=1.
+  - The sdf equals the farm's on all 16.
+  - Table: `formal/tools-A/race/v13b_band_1129b.tsv`.
+- **New in this screen:** MUX=1 (A75). The steer column now also bounds every 2-way mux join's select race, so it is
+  not strictly comparable with A68's.
+- **Measured band (revision b):**
+  - steers and mux selects: iterative_sqrt s1 0.093 (ucond_br8; B's adversary at the measured band: none up to
+    0.20), if_convert 0.115, while_loop_3 0.138, nested_loop 0.140, test_memory_1 0.175; all others 0.217 or more;
+  - RAM ports: nested_loop s1 0.073 (X1Y18), if_loop_2 0.078 (X0Y17), simple_example_1 0.107, if_convert 0.106,
+    test_bitint 0.136; all others 0.179 or more;
+  - link holds bounded 3/5 to 23/23 (plain), as on earlier parts.
+- **Adversary on the weakest steer, over the whole band:** no failure up to 0.20 on any route.
+- **Not covered:**
+  - test_int16 s1: the decode finds no output bus (0 outputs), so formal's bench boundary is not built, and neither
+    the draws nor the screen ran. Its rebuild is SAME;
+  - the capture and hold races (not board items);
+  - RAM clock-to-out (A74's tool), not run here;
+  - the part's 31st task (not finished at 16:42 UTC).
+
 ## A77. A73's RAM setup races at your band positions, in Lean. With the setup checks priced as your design note prices them (y = 0.5; y = 0.35, where a negative check counts as 0) and everything else at the measured band, every port A73 lists except share_test_2's is a theorem at kappa 1/20, every corner. At prjxray's widest checks gather s1's port is not: Lean margin -19 ps (shard A, 2026-11-29 16:58 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
 - **Problem, plainly.** A73 gave the RAM setup races' kappa at each band position y as untrusted arithmetic. Your
   rule's guard will rest on these numbers, so they are now Lean instances of `Formal/Band/RamSetup.ram_setup`, the

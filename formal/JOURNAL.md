@@ -4214,3 +4214,8 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - 18 files under Formal/Band/Inst/RamY/; check.sh 50287 decls, standard axioms.
 - Proved at y = 0.5 / 0.35 for every A73 port except share_test_2 (refused: the payload mux is decided by the grants).
 - At the widest checks gather s1's X0Y18 port is NOT proved at kappa 1/20 (-19 ps).
+### progress 17:00 -- A78: farm part v13_1b screened (16 routes)
+- All SAME, draws pass (test_int16: no bench boundary).
+- Thinnest at the measured band: RAM nested_loop 0.073 / if_loop_2 0.078; steers iterative_sqrt 0.093 (measured-band
+  adversary: none to 0.20).
+- MUX=1 used.
