@@ -3806,3 +3806,10 @@ shard A from now on; bitstream theorem parked), board 8341695231.
 - formal d54e6061df / 25b15c2d10 A45: ConstPass -- the constant-bound loop-test move as a pass (lfsrfind); queued as
   T192 for the helper slot after T191.
 - research ee3d705820: corner_decomp.py (where an iteration's time goes, both sides at one corner) -- tool.
+### progress 06:15
+- T189 item 43 at the measured band: 15.896 ns / iteration (19 / 19, 0 runts); silicon 16.08 = 1.012 x. Tonight's
+  measured-band model vs silicon: item 42 +1.5 %, item 43 +1.2 %, item 39 -3 to -4 % (base slope +-0.9 ns). Rows updated.
+- A45 (formal ConstPass, d54e6061df / 25b15c2d10) being audited in the main thread (no helper): own lake build of
+  ConstPass / Oblivious / ConstPassInst + the PlainRoutePass instances at formal head 37208b2548: OK; #print axioms of
+  const_forward / const_backward / Oblivious.forward / backward / Lfsrfind pass_* / out_kept / hcheck / 4 controls /
+  brhash and nested hcheck after the na tightening: standard only; keyword grep clean (one comment).
