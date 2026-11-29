@@ -36,9 +36,9 @@ echo "persist loop pid $!"
 nohup "$R/research/tools/corner/rule_static_all.sh" "$CR" "$CR/rs" 1 > "$CR/rs_all.log" 2>&1 &
 echo "rule_static_all pid $!"
 fi
-# LOCAL_PARTS: "REQUEST:KERNEL:NAME:VAR=V,VAR=V ..." (default: the v14 previews on collatz / collatz64 / fold64 / twoloops s1 and flow v13 on collatz s1; a part that
+# LOCAL_PARTS: "REQUEST:KERNEL:NAME:VAR=V,VAR=V ..." (default: the v14 previews on collatz / collatz64 / fold64 / twoloops s1, flow v13 on collatz s1, and (2026-11-29 14:46) the fill s1 A/B of BDC_STORE_LOOPTOKEN and the BDC_MAX_FUSE_NODES=8 previews on varshift / collatz s1; a part that
 # already ended is skipped by local_part.sh, from its result line on $SHARED)
-for p in ${LOCAL_PARTS-suite13t_s5a_v13_1a:collatz:v14p_m36:DRAW_MODEL=m36,CA_CELL_BAND=m36 suite13t_s5a_v13_1a:collatz64:v14p_m36:DRAW_MODEL=m36,CA_CELL_BAND=m36 suite13t_s5a_v13_1a:collatz:v13loc: suite13t_s5a_v13_1a:fold64:v14p_m36:DRAW_MODEL=m36,CA_CELL_BAND=m36 suite13t_s5a_v13_1a:twoloops:v14p_m36:DRAW_MODEL=m36,CA_CELL_BAND=m36}; do
+for p in ${LOCAL_PARTS-suite13t_s5a_v13_1a:collatz:v14p_m36:DRAW_MODEL=m36,CA_CELL_BAND=m36 suite13t_s5a_v13_1a:collatz64:v14p_m36:DRAW_MODEL=m36,CA_CELL_BAND=m36 suite13t_s5a_v13_1a:collatz:v13loc: suite13t_s5a_v13_1a:fold64:v14p_m36:DRAW_MODEL=m36,CA_CELL_BAND=m36 suite13t_s5a_v13_1a:twoloops:v14p_m36:DRAW_MODEL=m36,CA_CELL_BAND=m36 suite13t_s5a_v14_1a:fill:v14ctl: suite13t_s5a_v14_1a:fill:v14slt:BDC_STORE_LOOPTOKEN=1 suite13t_s5a_v14_1a:varshift:v14loc: suite13t_s5a_v14_1a:varshift:v14cap8:BDC_MAX_FUSE_NODES=8 suite13t_s5a_v14_1a:collatz:v14cap8:BDC_MAX_FUSE_NODES=8}; do
   IFS=: read -r req k name kv <<< "$p"
   nohup "$R/research/tools/suite/local_part.sh" "$req" "$k" "$name" ${kv//,/ } > "/tmp/bot/lp_${k}_$name.log" 2>&1 &
   echo "local_part $req $k $name pid $!"

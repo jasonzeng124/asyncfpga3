@@ -11192,3 +11192,19 @@ of BDC_STORE_LOOPTOKEN, the fold64 v14 preview) are lost; compile-slot file (4) 
   two shifters never needed the first's result, but BDC_MAX_FUSE_NODES=4 split the expression so that they wait for it.
   Regions cut by arrival ([shli0 + shrui1 + xori0] beside [xori1 + shrsi0], then a small XOR) would take ~8 ns off the
   cycle (~30 %): a lead for the fusion pass (which inputs arrive late is what the flow's event graph knows).
+### progress 14:46 (the fusion cap BDC_MAX_FUSE_NODES=4 is a fixed bound nobody measured; 15 suite kernels change at 8; local previews on varshift / collatz s1 launched, prediction first)
+- bdc/emit.py's own comment on MAX_FUSE_NODES (commit 66c22795, 2026-08-23): "A FIXED bound, not a measured one ... picks
+  a small conservative bound instead and leaves closing it on measurement for later. 4 covers every region actually seen
+  in xorshift and collatz (2 ops each)". PROGRAM's "No blanket rules" asks for exactly these. It is a speed heuristic,
+  not a correctness rule (a region of any size gets one matched delay sized by the same rule and judged by the same
+  draws). With BDC_MAX_FUSE_NODES=8 the flow's emission changes on 15 suite kernels (xorshift, collatz, collatz64,
+  nest3, brhash, quadrec, fold64, varshift, factorial, if_loop_1, share_test_2, sobel, stencil_2d, loop_path,
+  nested_loop: fewer regions each). Bigger is not always better: a region starts when ALL its inputs have arrived, so
+  merging two regions that sat in parallel on the cycle can make the merged one wait; merging two in SERIES (varshift)
+  takes one off.
+- Local previews (local_part.sh on suite13t_s5a_v14_1a, i.e. flow v14 exactly, +- the knob): varshift s1 control
+  (v14loc) and BDC_MAX_FUSE_NODES=8 (v14cap8); collatz s1 with the knob (its control is v14's own collatz s1, P 13808,
+  the v14p_m36 run). **PREDICTION** (before any route): varshift cap 8 P 15-30 % below its v14 control (the timed
+  graph of v10's route puts ~8 ns of 27.4 in the second shifter region's wait); collatz cap 8 within +-10 % of 13808
+  (its regions merge in parallel more than in series: no gain expected beyond route scatter). resume_local.sh restarts
+  all five new local parts after a requeue.
