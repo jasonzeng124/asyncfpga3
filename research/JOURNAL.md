@@ -10814,3 +10814,13 @@ does not see the loop converging differently or the trim taking more; read these
 the flow. PREDICTION for v14 against v13 (same seeds 1-2): P geomean 0.93-0.98, collatz / fold64 / if_loop_1 /
 twoloops the largest gains, memory kernels unchanged, no kernel losing PASS.
 - Dynamatic side: all 62 kernels re-timed (dyn_corner.sh); 14 checked equal to the auditor's T187 table to the ps.
+### progress 09:21 (die-shift PASS on item 43 at all four points; the v14 route's strict gate 16 / 16 so far, slow-carry draws included; predicted board ratio for item 49: 1.057)
+- **Die-shift, item 43** (xorshift v10 s1): x 0.15 seeds 1 / 2 and x 0.40 seeds 1 / 2 PASS 19 / 19, EQUIVALENT, 0 runts
+  (BOARD-QUEUE item 43 note). With item 42's, the two silicon-passed flow-v10 routes keep every answer with the die
+  moved 7.7 % beyond the draws' fast end and ~10 % beyond their slow end.
+- **v14 collatz route:** farm strict_v14c 4 / 10 tasks: 12 m36 draws and all 4 slow-carry draws (carry 0.84 / 0.86 /
+  0.97 / 0.98) PASS 17 / 17 under GATE_RUNTS=fail; die-shift x 0.15 / 0.40 seed 1 PASS.
+- **The speed prediction for the board pair** (same 17 vectors, both routes at that night's measured band, ns per
+  iteration by research/tools/suite/vec_slope.py, the method the auditor used on item 42's board log): item 42's route
+  14.131, v14's 13.365, **ratio 1.057**; item 42 ran 14.326 on the board (board / model 1.014), so v14's route is expected
+  at ~13.55 ns (13.0-14.1 with the -3.7 .. +1.5 % route-to-route spread of that night's four builds).

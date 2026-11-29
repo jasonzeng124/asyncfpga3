@@ -293,6 +293,10 @@ gate's rules: every call's result = the C's, the runs agreed, every run complete
     at kappa 0.10 for both race kinds.
 
 ## 2026-11-21: item 43 -- flow v10's xorshift (formal's proved plain loop-test move, the post-route trim): 16.35 ns, one command to rebuild
+**2026-11-29 (DONE on the board that night, PASS, 16.00 ns). Margin beyond the die's move (research, simulation):** the
+same route (sdf fd959b30, trimmed fasm 78aa6ac3, rebuilt byte for byte) with the whole die at x 0.15 and at x 0.40
+(research/tools/corner/dieshift.sh; CARRY4 / F7 carried from item 36's point, setting M scatter, two scatter seeds each):
+**PASS 19 / 19 at all four points, EQUIVALENT, no pulse under 1 ns.**
 Flow v10 on 4 seeds, every route rule-CLEAN and PASS 4 / 4 draws: **xorshift P 16.35 / 15.22 / 16.36 / 15.07 ns (seeds
 1-4, mean 15.75)**; item 41 (flow v3) is 20.11, the hand recipe (item 37) 16.49. Rebuilt as item 42 (board_rebuild.sh,
 see there); nextpnr 6e5d224472232d5d.
