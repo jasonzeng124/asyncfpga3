@@ -4194,3 +4194,10 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 ### progress 17:25
 - T207 complete: items 37 / 38 / 40 rebuilt by their commands = judged sdf; formal's Lean gate lists for all 10 board
   routes match the routes' FASM (6395 LUT INITs, 41567 PIPs, 37242 LUT pin positions; 0 exceptions). Row updated.
+### progress 17:27
+- Process slip (T210): the first six fill GLS runs pointed at research/data/suite/vec/fill.hex, which does not exist
+  (one.sh looked for kernels/ in the private build copy, which has none); killed after ~6 min with no BENCHRES, not a
+  result. one.sh now takes VECO (explicit vector file) and refuses a missing one; relaunched on kernels/fill/vec.hex
+  (the suite gate's own: 5 calls, n = 32, 40, 7, 1, 0). Earlier T205 runs unaffected (Dynamatic kernels: their
+  research/data/suite/vec files exist and are what T195's oracle names). A `pkill -f` pattern matched its own shell
+  once; processes are now stopped by PID.

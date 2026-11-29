@@ -9,7 +9,8 @@ source $A/t186/cluster/env.sh
 export RWT=/tmp/bot/t205_bld/$NAME; HH=t205_$NAME
 mkdir -p $G/$HH; cp -n $O/$T.sdf $O/$T.fasm $O/$T.bit $O/${T}_routed.json $G/$HH/ 2>/dev/null
 cp $RWT/cells/build/hw/$T/${K}_kernel_bench.v $G/$HH/ 2>/dev/null
-V=$RWT/research/data/suite/vec/$K.hex; [ -f $RWT/kernels/$K/vec.hex ] && V=$RWT/kernels/$K/vec.hex
+V=$RWT/research/data/suite/vec/$K.hex; [ -f $RWT/kernels/$K/vec.hex ] && V=$RWT/kernels/$K/vec.hex; V=${VECO:-$V}   # VECO: explicit vector file (the private build copy has no kernels/)
+[ -f "$V" ] || { echo "one.sh: no vector file $V"; exit 2; }
 export PS_MON_GEN=$A/t205/mon_all.py
 HWD=$HH GLS_SDF_FIELD=$FLD VECF=$V BAND_CHAIN=$C BAND_REST=$RR BAND_CELL_SPEC=$CS SCAT=$SC REGION=$RG TBATCH=4000000 \
   timeout 30000 bash $A/t186/cluster/gate_mem.sh $K $TG
