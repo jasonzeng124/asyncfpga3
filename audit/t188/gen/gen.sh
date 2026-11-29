@@ -10,7 +10,7 @@
 set -euo pipefail
 ARM=$1; O=$2
 G=/tmp/bot/t188/gen; RS=$G/rs; H=$G/fs/formal/tools-A/rewrite
-M=/tmp/bot/wt-r188/research/data/autorw/quadrec.mlir
+M=${MLIR:-/tmp/bot/wt-r188/research/data/autorw/quadrec.mlir}   # MLIR=... overrides (mutation runs)
 FX=$(mktemp -d $G/fx.XXXX); mkdir -p $FX/quadrec/comp; cp $M $FX/quadrec/comp/handshake_transformed.mlir
 REL=$(python3 -c "import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))" $FX $RS/cloud/fixtures)
 FO="BDC_FORK_OUT_LINK=n20__0,n23__0,n25__0,n27__0"

@@ -3672,3 +3672,17 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   the subagent slot after T188. formal A40: race search on item 47's two bitstreams, no failure (compare with T186).
 - research c0ab3989be: BOARD-QUEUE item 36 marked done -- text matches the board results and my fit; DRAW_MODEL=m36
   opt-in (to audit when a headline uses it); "every run with the August ring route as thermometer" request.
+### progress 05:20
+- T187 DSP side question: nextpnr gives every registered DSP48E1 no timing (TMG_IGNORE), so Dynamatic's routed SDFs
+  carry the DSP cells with no arcs, and xray_delay.py none either: the multiplier paths are in no period (research's
+  dyn_sta.py inherits this; its README does not mention DSPs). Own bound (audit/tools/dsp_extra.py: prjxray-db's DSP_L
+  model by register config -- clk -> P / PCOUT, PCIN cascades; sta_band.py --extra): on all 12 DSP kernels so far
+  (35 seeds) NO period changes at any corner (t187/dsp_check.txt); ipow's longest DSP-launched path at prjxray SLOW_MAX
+  5.75 ns vs its 12.33 ns period (all 256 DSP output pins connect into the graph). So the omission is immaterial here.
+- T189 rebuilds: item 42 = sdf 0f050078 / trimmed fasm 6ef8e077 (5 trims, 0 refused); item 39 = sdf c56def07. GLS of
+  both on col18 at the P convention / meas / SLOW_MAX started.
+- T187 batch restarted (killing gcd / divmods -- not in the ratio -- made xargs stop launching; now wrapped).
+- research's corner README (bb8616dd6f): method as mine; "prjxray SLOW_MAX 1.15-1.45x nextpnr's" (mine 1.21-1.45x);
+  results pending; adds a "deployed" row (ours at the board's band vs Dynamatic at sign-off) as a separate, named row.
+  research 1190b2bc4d: BOARD-QUEUE item 48 re-runs the August collatz bitstream beside the ring route -- the test that
+  separates the operating point from per-build model error raised by items 42 / 43.

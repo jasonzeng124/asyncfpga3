@@ -90,9 +90,25 @@ def main():
     ap.add_argument("--cell", default="")
     ap.add_argument("--setup-band", default="arc", help="'arc' = setup like the cell's arcs; or a number")
     ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("--extra", default="", help="dsp_extra.py output: launch / arc / setup lines added to the graph")
     a = ap.parse_args()
     cellb = {k: float(v) for k, v in (kv.split("=") for kv in filter(None, a.cell.split(",")))}
     arcs, setup, clk_pins = parse(a.sdf)
+    extra_launch = []
+    if a.extra:
+        for ln in open(a.extra):
+            f = ln.split()
+            if not f or f[0].startswith("#"):
+                continue
+            if f[0] == "launch":
+                extra_launch.append((f[1], tuple(float(x) for x in f[2:5])))
+            elif f[0] == "arc":
+                arcs.append((f[1], f[2], tuple(float(x) for x in f[3:6]), "io", "DSP48E1_DSP48E1"))
+            elif f[0] == "setup":
+                tr = tuple(float(x) for x in f[2:5])
+                old = setup.get(f[1])
+                if old is None or tr[2] > old[0][2]:
+                    setup[f[1]] = (tr, f[1].rsplit("/", 1)[0] + "/CLK", "DSP48E1_DSP48E1")
 
     def val(tr, ct, kind):
         lo, mid, hi = tr
@@ -120,6 +136,9 @@ def main():
         if is_clk(dst) and kind == "ic":
             continue  # clock tree: not timed
         succ[src].append((dst, d, kind, ct))
+    for pin, tr in extra_launch:
+        launch[pin] = max(launch.get(pin, -1e18), val(tr, "DSP48E1_DSP48E1", "io"))
+        n_launch_arcs += 1
     # longest arrival from launch points, iterative DFS with back-edge cut
     arr = dict(launch)
     pred = {}
