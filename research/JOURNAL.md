@@ -11940,3 +11940,11 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 - The edge is sharp: at UCMPI2 = 4 every one of 1088 transactions right; at 3 every run fails. So the board's margin
   on that race at this operating point lies between 4 and 3 elements, with no marginal band a few hundred
   transactions would show; the GLS's edge (between 3 and 2) is one element optimistic.
+### progress 23:45 (pnr lead, flow-level test 1 of 2 -- collatz s1: the flow with the event-graph criticality ships P 15443 vs flow v14's 13808 (+11.8 %; measured band +10.4 %); prediction 0 .. +8 % missed on the bad side. For the npnr bot)
+- local_part.sh suite13t_s5a_v14_1a collatz v14crit, TC = the shadow toolchain (patched nextpnr, merge mode), the crit
+  file from flow v14's own route of this seed (research/tools/pnr/crit_from_graph.py: 131 connections, 29 at 1):
+  PASS 4 / 4, rule-CLEAN, EQUIVALENT; shipped it 6 (v14: it 8), P_untrimmed 15921 (v14 16384), 1 trim (v14 3).
+  The search phase found nothing lower and kept the loop's route. One seed; but with the fixed-size test (+7 %) the
+  static, previous-route criticality has not helped in either form. Fill s1's flow-level run is still going.
+- Handed over (owner, 23:00 UTC): this was the last nextpnr work started here; research/data/pnr/ holds the patch, the
+  tool and these numbers for claude/npnr, which has since built its own cycle-time criticality patch.
