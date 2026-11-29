@@ -28,10 +28,20 @@ def sizes(p):
     return d
 
 
-def line_of(inst, kind):
-    """the size macro (without BD_SZ_BRIDGE_I_UDUT_) a chain element belongs to"""
+RE_STAGE = re.compile(r"^(.+)\.many\.stage\[(\d+)\]\.u$")
+
+
+def line_of(inst, kind, last=None):
+    """the size macro (without BD_SZ_BRIDGE_I_UDUT_) a chain element belongs to.  A pipe (bd_pipe, N stages:
+    <inst>.many.stage[i].u) has DELAY on its last stage's request (<INST>), SDELAY on every internal one
+    (<INST>_SDELAY) and DACK on every stage's acknowledge (<INST>_UACK); LAST maps a pipe to its last stage index."""
+    m = RE_STAGE.match(inst)
+    if m:
+        base = m.group(1).upper().replace(".", "_")
+        if kind == "uack":
+            return base + "_UACK"
+        return base if last is not None and int(m.group(2)) == last.get(m.group(1), -1) else base + "_SDELAY"
     base = inst.upper().replace(".", "_")
-    base = re.sub(r"_G\[\d+\]", "", base)  # a pipe's stage g[i] shares the pipe's macros
     if kind == "uack":
         return base + "_UACK"
     if kind in ("us", "sdly"):
@@ -45,13 +55,19 @@ def cycle_lines(gdir):
     from cycle_wire import load
     nodes, arcs, P = load(gdir)
     lam, cyc = maxplus.mcr(len(nodes), arcs)
+    last = {}
+    for nd in nodes:
+        m = CH.match(nd["cell"])
+        mm = RE_STAGE.match(m.group(1)) if m else None
+        if mm:
+            last[mm.group(1)] = max(last.get(mm.group(1), -1), int(mm.group(2)))
     out = {}
     for i in cyc:
         a = arcs[i]
         m = CH.match(nodes[a["v"]]["cell"])
         if not m:
             continue
-        ln = line_of(m.group(1), m.group(2))
+        ln = line_of(m.group(1), m.group(2), last)
         e, ps = out.get(ln, (0, 0))
         out[ln] = (e + 1, ps + a["wire"] + a["arc"])
     return out, P
