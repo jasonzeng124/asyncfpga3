@@ -11921,3 +11921,10 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   needs at least one element of allowance, and a shortened line is only safe with the GLS passing it with more than
   that; (3) formal A55's Lean bound for this steer, +733 ps at kappa 1/20 on the 9-element route, is consistent (it
   is a lower bound on a margin the board puts at ~5 elements). collatz64's steps (the second route) are being gated.
+### progress 23:23 (farm: suite13t_s5a_v14_1a_r1 filed -- v14_1a's 11 tasks that hit the old 240-min limit, resumed with 720 min)
+- v14_1a (seed 1, kernels 1-31; submitted at 1749cd199c with time=240, before the limit was raised): 19 PASS lines,
+  11 TIMEOUT (tasks 5, 6, 8, 10, 16, 20, 21, 22, 24, 30, 31), task 18 still running. mk_resume.py --running-ok made the
+  resume (same body, same $SHARED state, 4 cores), time raised to 720. Every memo-keyed path (research/tools/eventgraph,
+  cells/gls, cells/verify, corner_audit.py, ca_fast.py, merge_rules.py, lane2_run.sh, ffmux_scan.py, band_inst_list.py,
+  compile_slot.sh, auto_size.sh, suite_one.sh) has the same git tree id at HEAD as at 1749cd199c, so the resumes find
+  their memos. Its 19 PASS routes' corner runs: 326 calls right, 0 wrong.
