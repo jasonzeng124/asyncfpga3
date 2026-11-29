@@ -55,7 +55,7 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
    which every speed prediction below and the draw ranges depend on.
    **Order after 1b (2026-11-29):** the items that test the model's thinnest spots first -- **item 46** (formal's
    thinnest race, +1 ps, beside its padded rebuild), **item 45** (the steer guard: three guarded routes beside their
-   unguarded partners; it needs item 44's unguarded builds, or run its partners from item 44's list alone), **item 47**
+   unguarded partners, run from item 44's specs by the command in item 45), **item 47**
    (the compiler's storage search, two short runs) -- then **item 44** (the whole flow-v10 suite, 50 kernels: hours of
    rebuilds), then items 37 / 38 / 40 below. Why: item 43 (flow v10, passed tonight at 16.0 ns) is faster in simulation
    than item 37's hand recipe (16.35 vs 16.49 ns), so item 37 no longer tests the fastest xorshift, and items 38 / 40
@@ -222,8 +222,12 @@ byte: the run's sdf and its trimmed fasm).
         cells/verify/toolchain.sh    # must pass (sha256 6e5d224472232d5d)
         BQ_RUNS=~/runs/bq_guard_routes BQ_OUT=~/runs/bq_guard research/tools/suite/board_suite.sh research/data/suite/board/guard_g10 2>&1 | tee ~/board_guard.log; echo "exit $?"
 
-    Pass: `board_suite: 3 of 3 kernels PASS`, exit 0. **Reading it with item 44:** item 44's collatz64 / sqrtsub /
-    lfsrfind lines are the unguarded partners. Both pass: the 3 % guard sufficed on this die and the adversary's corner
+    **Run before item 44 (2026-11-29 order):** the three unguarded partners alone, from item 44's own specs:
+
+        BQ_RUNS=~/runs/bq_guard_partner_routes BQ_OUT=~/runs/bq_guard_partners research/tools/suite/board_suite.sh research/data/suite/board/suite_v10 collatz64 sqrtsub lfsrfind 2>&1 | tee ~/board_guard_partners.log; echo "exit $?"
+
+    Pass: `board_suite: 3 of 3 kernels PASS`, exit 0 (each run). **Reading it with item 44:** item 44's collatz64 / sqrtsub /
+    lfsrfind lines (or the partner run above) are the unguarded partners. Both pass: the 3 % guard sufficed on this die and the adversary's corner
     was not reached (no evidence for the wider guard from this board). Unguarded FAIL, guarded PASS: the strongest
     evidence for AUTO_GUARD_E this project can get. A guarded FAIL: a defect the guard does not address -- send the log.
     Strict gate here (GATE_RUNTS=fail, worst / SLOW_MAX / FAST_MIN + 16 draws each, the kernels' own suite vectors):
