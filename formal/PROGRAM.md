@@ -1,13 +1,17 @@
 # Formal-model feasibility program
 
-## Owner, 2026-11-29 22:45 UTC: big gains only; small tuning waits
+## Owner, 2026-11-29 22:45 UTC: big gains first for new work; what is in flight goes through
 
 The owner told research: "its only worth pursuing big gains like nextpnr or smth, small tuning gains (like <5%/10% or
 smth) are for later". Research's PROGRAM now puts its nextpnr work first and parks knob tuning. For you:
 - **Spend effort where a big change needs it:** the store token's proofs (it goes into the suite), routes the nextpnr
   work produces, and any new structure research builds.
 - **Check board routes before they run, as now.**
-- **Don't start new proofs or race searches whose only use is a small knob**, for example fusion caps or band tweaks.
+- **Work already under way goes through** (owner: "current flows can continue thru (eg fusion cap), just like for future
+  priorities"), including checks of the fusion-cap and store-token routes.
+- **For what you start next, don't pick proofs or race searches whose only use is a small knob.**
+- The owner also said: "i think there is a lot of room to explore in npnr in particular". Expect new routes from
+  research's nextpnr variants, and check them like any other route.
 
 ## Resumed by the owner, 2026-11-29 04:15 UTC: "unpause is true"
 
