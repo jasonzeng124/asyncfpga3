@@ -4564,3 +4564,7 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   bdc's 13 store-token controllers to StoreToken.lean's Ring.OK / Exit*.OK (audit T202's point). A Lean graph bridge
   would carry that: per-op token semantics as one premise, a decidable shape check, the theorem per kernel. Started
   in formal/lean/Wip/.
+### progress 22:47 -- the owner's 23:00 addition: an npnr bot (branch claude/npnr), its routes on claude/cluster results/np_*
+- Check them like any other route; first any route research queues for the board, and any route built with a
+  `READY:` patch. Order from now: board routes, then READY npnr routes, then in-flight farm screens, then the
+  store-token Lean bridge.
