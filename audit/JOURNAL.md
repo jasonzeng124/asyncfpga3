@@ -3972,3 +3972,7 @@ shard A from now on; bitstream theorem parked), board 8341695231.
 - research fc1d1f2321, THE CORNER RESTATEMENT: CONFIRMED (T200). Dynamatic rows = own STA exactly (242 / 242, 0 ps);
   our-side P at the three corners = own GLS within 0.2 % on 7 routes; table entries = route medians; geomeans recomputed
   from the table: 0.923 / 1.079 / 1.228 / 1.381, deployed 0.914. Row added; T187's top row annotated.
+### progress 13:05
+- Formal/Band re-checked at formal head 4cb492c66a (A65): 154 modules, 2257 theorems, standard axioms, no forbidden
+  keyword. research dab453cdf9: the restated ratios at the top of the headline README (1.079 / 1.228 / 1.382) -- as
+  verified in T200 (third-decimal rounding only).
