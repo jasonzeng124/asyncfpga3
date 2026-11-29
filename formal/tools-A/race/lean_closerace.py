@@ -292,12 +292,12 @@ for gi, g in enumerate(G):
     if not any(through(u) == CN for u in g["ins"]): continue
     ds = data_side(gi)
     if ds is None: print("  latch %s: shape / cone not handled" % lname(g["out"])); continue
-    if ds[5] not in ds[6]: print("  latch %s: data straight from storage (not a cone)" % lname(g["out"])); continue
     nums = latch_nums(gi, ds)
     cands.append((min(n["margin"] for n in nums), gi, ds, nums))
 cands.sort(key=lambda c: c[0])
 print("latches tried %d; margins min %s max %s" % (len(cands), cands[0][0] if cands else "-", cands[-1][0] if cands else "-"))
-if not cands or (cands[0][0] < 0 and not A.force): sys.exit("NOT EMITTED: negative margin")
+if not cands: sys.exit("NOT EMITTED: no candidate latch")
+if cands[0][0] < 0 and not A.force: sys.exit("NOT EMITTED: negative margin")
 
 # ---- emit ---------------------------------------------------------------------------------------------------------
 used = set(); pcs_defs = {}
