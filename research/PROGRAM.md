@@ -4,6 +4,59 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Owner, 2026-11-29 20:30 UTC: nextpnr aimed at our circuits; better board modelling; bold ideas welcome
+
+The owner's words. On 11-23, during the pause: "i feel like writing a pnr cant be that hard ... all we need to do is
+reconfigure the optimizatoin and objectives off of nextpnr right, bcuz npnr isnt really opt for the right goal anyway",
+"surely just fork nextpnr", "i think this will give nontrivial gains", "forking nextpnr lets have more fine grain control
+over such things as delay matching". On 11-29: "def try 1" (that one), "better board modelling would be good in
+general", "feel free to do such thigns as (1) which are unconventional but potentially high return". This never reached
+you before; it is your lead after flow v14's headline.
+
+1. **nextpnr aimed at asynchronous circuits.**
+   - Why the stock tool fits us badly: nextpnr's placer and router weigh each connection by a criticality taken from
+     clocked STA. Our rings are combinational loops that `--ignore-loops` cuts, so nothing is critical and both mostly
+     minimise wirelength.
+   - What exists: PLACE_WEIGHT (2026-09-20) only multiplies a net's wirelength term. Your `--no-tmdriv` run today
+     was +4.4 % slower, so the existing timing terms help a little.
+   - Candidates, in the order you judge best:
+     - a per-connection criticality from the event-graph model (the critical cycle and its slack), read by both the
+       placer and the router in place of nextpnr's own (a crit file, or a net / port attribute);
+     - delay matching inside the tool:
+       - place each matched delay line in the region of the data path it matches, so local variation moves both
+         together;
+       - build the delay from routing rather than LUTs;
+       - give the router a minimum-delay objective so a request path stays longer than its bundle;
+     - something larger, such as our own placer for the control cells, if the numbers call for it.
+   - How to work:
+     - Predict first: on existing routes, how many ns of each kernel's cycle is wire that placement could move.
+     - Judge on the suite in the automatic flow, not on one kernel.
+   - Where patches go:
+     - Patches go in `patches/` with a fingerprint, as before, and `cells/verify/toolchain.sh` must know it.
+     - The farm image has to be rebuilt to carry a new patch: write `ASK: image` in the journal with the patch name,
+       and the afpga session rebuilds it.
+     - The owner's fork, jasonzeng124/nextpnr-xilinx, mirrors `patches/` as commits. The afpga session pushes it;
+       you keep working in `patches/`.
+2. **Better board modelling.**
+   - The board decides; the model is how work goes on between board runs.
+   - Measured so far:
+     - the LUT / routing band (rings);
+     - CARRY4 / F7 (item 36) and RAMB18 / FF (item 50);
+     - the die moving 7.7 % between August and November;
+     - kernels not moving with the rings across sessions (item 48);
+     - silicon -5.0 .. +1.5 % of the measured-band model over 7 routes.
+   - Find where the remaining model error lives: cell type, route length, local variation, rise against fall, the
+     operating point. There is no temperature sensor; the ring ratio is the thermometer.
+   - Queue the measurement that shrinks the biggest unknown as a board item. The board agent runs it.
+   - The owner was unsure about per-link delay taps and an on-chip heater: not a priority, but allowed when they are
+     the cheapest answer to a modelling question.
+3. **Unconventional ideas with a large possible return are welcome.** Give each one a cheap first test and a written
+   prediction, and drop it quickly when the test says no.
+4. **Parked, the owner is unsure:** the decoupled latch controller, and the gcd bitstream proof.
+5. **Main branch.** The owner allowed the work onto `main`, caveated. The afpga session does it: it merges
+   `claude/research` into `main` and writes main's README. You still push only `claude/research`. Keep the headline's
+   caveats in `research/data/fifteen/README.md` current, because main's README quotes them.
+
 ## Resumed by the owner, 2026-11-29 04:15 UTC: "unpause is true"
 
 The pause of 2026-11-22 is over; the quota section below (2 helpers) still holds. New since you stopped:
