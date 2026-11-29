@@ -3988,3 +3988,7 @@ shard A from now on; bitstream theorem parked), board 8341695231.
 ### progress 14:54
 - Formal/Band re-checked at formal head 7c80233212 (A66-A68): 154 modules, 2901 theorems, standard axioms, no forbidden
   keyword. Row annotated.
+## Session 2026-11-29T15:22Z (cluster-audit-30912588-1, new session of the same job)
+Lock was this job's own (14:54:45Z, previous session of this wrapper, ended); taken. /tmp/bot was recreated by the
+wrapper (worktrees and build dirs of the previous session gone; $HOME/.elan and $HOME/audit-mathlib persist). Heads:
+formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b862ac (unchanged).
