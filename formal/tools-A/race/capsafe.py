@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tools-A/race/capsafe.py MDIR [--top N]  (shard A, 2026-11-29; UNTRUSTED extraction + arithmetic)
+"""tools-A/race/capsafe.py MDIR [--top N] [--cross | --joins]  (shard A, 2026-11-29; UNTRUSTED extraction + arithmetic)
 
 A lower bound (kappa_lo) for the CAPTURE race of every Muller link stage fed by another link stage (research's rule I,
 from the bits): the stage must close only after the data its upstream stage launched has arrived at its latches.
@@ -15,7 +15,15 @@ from the bits): the stage must close only after the data its upstream stage laun
   the longest path of max arcs (every other source of the cone stable: premise), plus the data pin's own arc.
   kappa_lo = (Close - Data) / (Close + Data) per corner, min over c in {0, 1}; the slack Close - Data at kappa 0.
 NOT covered: stages whose upstream is reached only through a C-element (a join, a fork, a mux's ack): reported
-"not tied"; the hold half (holdsafe.py); decoupled controllers."""
+"not tied"; the hold half (holdsafe.py); decoupled controllers.
+
+--cross: the walks cross C-elements (joins AND other link controllers) holding the source's old value: premise "no
+token in flight", printed. --joins (2026-11-29): the same, but never through a link controller (its token is not this
+pair's), and when the return walks (2) / (3) do not tie, the OPEN bound: the latches close after they opened, so
+"close >= A + (1) + the enable arc" -- the matched-delay criterion (the stage opens only after its data has
+settled; research's rule A at the latch). For a pipe-internal stage (stage i from stage i-1 of one link) the library
+lets the request lead its data by one latch arc (cells/docs/LIBRARY.md), so an OPEN row there is NOT that stage's
+design rule and a negative one is not a finding; for an operator's output link it is the operator's matched delay."""
 import collections, json, re, sys
 M = sys.argv[1]; TOP = int(sys.argv[sys.argv.index("--top") + 1]) if "--top" in sys.argv else 12
 N = json.load(open(M + "/net.json")); G = N["gates"]; names = N["nodes"]; idx = {n: i for i, n in enumerate(names)}
@@ -65,8 +73,9 @@ def pin_route(u, c, mx):
         if gi is None or G[gi]["kind"] not in ("pip", "hop"): return u, t
         t += (amax if mx else amin)(G[gi]["arcs"][0], c); u = G[gi]["ins"][0]
     return u, t
-CROSS = "--cross" in sys.argv
-PREM = set()
+JOINS = "--joins" in sys.argv
+CROSS = "--cross" in sys.argv or JOINS
+PREM = set(); OPEN = [False]; OPENS = set()
 def walk(u, v, src, vsrc, c, depth=0):
     """u holds v until at least the returned time after src stops holding vsrc; combinational gates only."""
     if depth > 80: return None
@@ -83,6 +92,7 @@ def walk(u, v, src, vsrc, c, depth=0):
         # cross a C-element only when the value it must hold is the source's value before its transition: on the
         # path between two neighbouring controllers no token is in flight (premise, printed)
         if not CROSS or v != vsrc: return None
+        if JOINS and ".ctl." in cellof(g): return None   # --joins: never a link controller (its token is not this pair's)
         fb = fbpins(g); PREM.add("%s = %d (no token in flight)" % (lname(u)[:40], v))
     best = None
     for q, x in enumerate(g["ins"]):
@@ -158,8 +168,9 @@ for C in ctls:
             r1 = held(C, 0, U, 0, c)      # C stays 0 until U's rise reaches it (U was 0 before A)
             r2 = held(U, 1, C, 0, c)      # U stays 1 until C's rise reaches it
             r3 = held(C, 1, U, 1, c)      # C stays 1 until U's fall reaches it
-            if None in (r1, r2, r3): per.append(None); continue
-            close = r1 + r2 + r3 + min(pin_route(G[gi]["ins"][p], c, False)[1] + amin(G[gi]["arcs"][p], c) for gi, p in L)
+            if r1 is None or (None in (r2, r3) and not JOINS): per.append(None); continue
+            OPEN[0] = None in (r2, r3)
+            close = r1 + (0 if OPEN[0] else r2 + r3) + min(pin_route(G[gi]["ins"][p], c, False)[1] + amin(G[gi]["arcs"][p], c) for gi, p in L)
             # data: U rises at A -> its latch enables -> latch outputs -> cone -> pins (max arcs), other sources stable
             memo = {}
             def lp(u, d=0):
@@ -189,6 +200,7 @@ for C in ctls:
                     if data is None or t > data: data = t
             if data is None: per.append(None); continue
             per.append((close, data, (close - data) / (close + data)))
+            if OPEN[0]: OPENS.add((lname(C), U))
         res.append((U, per))
     if not res: continue
     tied = [(U, per) for U, per in res if all(x is not None for x in per)]
@@ -199,8 +211,8 @@ for k, nm, nl, res, pm in rows[:TOP]:
     parts = []
     for U, per in res:
         if any(x is None for x in per): parts.append("from %s: not tied" % lname(U)[:38]); continue
-        parts.append("from %s: close >= A + %.0f / %.0f ps, data <= A + %.0f / %.0f ps, slack %+.0f / %+.0f, kappa_lo %.3f" % (
-            lname(U)[:38], per[0][0], per[1][0], per[0][1], per[1][1], per[0][0] - per[0][1], per[1][0] - per[1][1], min(per[0][2], per[1][2])))
+        parts.append("from %s: %s >= A + %.0f / %.0f ps, data <= A + %.0f / %.0f ps, slack %+.0f / %+.0f, kappa_lo %.3f" % (
+            lname(U)[:38], "OPEN (C rises; r2 / r3 not tied)" if (nm, U) in OPENS else "close", per[0][0], per[1][0], per[0][1], per[1][1], per[0][0] - per[0][1], per[1][0] - per[1][1], min(per[0][2], per[1][2])))
     print("%-45s %2d latches: %s%s" % (nm[:45], nl, "; ".join(parts), ("; premises: " + ", ".join(pm)) if pm else ""))
 b = [r for r in rows if r[0] is not None]
 print("premises: reset deasserted; four-phase order at the two controllers; other cone sources stable")

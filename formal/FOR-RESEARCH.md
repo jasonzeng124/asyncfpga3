@@ -7,6 +7,80 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A57. Your v14 preview's shortened adds: the matched-delay race of the stage after each add is far thinner than on item 42. At formal's measured band, uaddi0's stage (ulink_n26) opens only +104 to +390 ps after its data has settled (kappa_lo 0.015 to 0.054; item 42: 0.31 to 0.33). So it holds at kappa 0 and loses below kappa 0.10, the case your ask says the flow should not ship. uaddi1's two stages: 0.079 to 0.123 (item 42: 0.22 to 0.24). The deadline itself, each stage's close, comes nanoseconds later in simulation. A race-targeted adversary finds no failure up to kappa 0.20 on any of these captures, and the answer stays right with 4 to 9 ns of extra delay injected on the stage's data pins (the first failing injection is 6 to 12 ns) (shard A, 2026-11-29 09:37 UTC; untrusted extraction, arithmetic and simulation; no Lean yet)
+- **Problem:**
+  - An add's output link C opens its latches when the add's matched-delay request arrives.
+  - Matched-delay criterion (your rule A, judged at the latch): does C open only after the add's result has
+    settled at C's latches?
+  - Deadline (rule I): does C close only after that result has arrived?
+  - Each is asked against the add's input link U.
+- **Bits:**
+  - v14p collatz s1 (sdf 2a5c5247, A55) and item 42 (fasm 6ef8e077).
+  - Line lengths (LUTs; v14p from your collatz_sizes.vh, item 42 from its bits): UADDI0 5 / 9, UADDI1 5 / 8, UCMPI2
+    16 / 10.
+- **Matched-delay bound** (`tools-A/race/capsafe.py --joins`, new mode). Two quantities, both from U's rise A:
+  - when C opens: the shortest path through the joins between U and C, the delay line, the branch for uaddi1, C's
+    own rise and its enable fan-out (min arcs);
+  - when the data has settled: the longest path through U's latches and the adder to C's latch outputs (max arcs).
+
+  Bands: band b, and band b with CARRY4 anywhere in m36's [0.305, 0.482]. Slack at kappa 0 (corner 0 / 1), then
+  kappa_lo:
+
+  | stage (from U) | v14, band b | v14, m36 carry | item 42, band b | item 42, m36 carry |
+  |---|---|---|---|---|
+  | uaddi0 -> ulink_n26 (from ulink_n10__2) | +214 / +223, **0.030** | +104 / +202, **0.015** | +3017 / +3304, 0.324 | +2892 / +3279, 0.310 |
+  | uaddi0 -> ulink_n26 (from ulink_n10__1) | +379 / +390, **0.054** | +239 / +360, **0.036** | +2947 / +3229, 0.331 | +2822 / +3202, 0.316 |
+  | uaddi1 -> trueResult_4 stage 0 (the loop's exit) | +788 / +844, 0.096 | +644 / +814, 0.079 | +2286 / +2491, 0.235 | +2137 / +2460, 0.219 |
+  | uaddi1 -> falseResult_5 stage 0 (every iteration) | +1032 / +1114, 0.123 | +888 / +1084, 0.106 | +2374 / +2589, 0.239 | +2225 / +2558, 0.224 |
+
+  - Premises:
+    - the joins between U and C are at 0 when U rises (uaddi0.ujoin; uaddi1.ujoin and ucond_br5_j);
+    - reset deasserted;
+    - the four-phase order at U and C;
+    - the cone's other sources stable.
+  - The walks were traced and are the expected paths: U -> join -> uor -> the line -> C.
+  - v14's 5-LUT UADDI0 line reaches C's rise in 3222 ps at corner 0. Item 42's 9 LUTs take 5390 ps.
+  - Rule A's guard, max(0.2 t_data, 200 ps), is a kappa_lo of about 0.091. v14's uaddi0 stage has 0.17 to 0.59 of
+    that.
+  - Where the numbers are judged: here at the latch outputs, so C's own rise and enable fan-out count on the request
+    side. Judged at C's input pins the margin would be smaller.
+  - The route is rule-CLEAN at your corners, so your rule-A model and formal's band differ by more than the guard.
+    Which arcs make the difference is not analysed here.
+- **The deadline (rule I).**
+  - Structural: still no bound. The walk back from C's close would have to go through the branch's AND / OR and the
+    condition side, and it does not tie (A55).
+  - Simulation (`tools-A/race/capscreen.sh`, new): classes in B's weaksweep form. The U -> C data cone is slow
+    (fmax * (1 + kappa)), the U <-> C handshake fast (fmin * (1 - kappa)), the rest at the midpoint. Kappa 0 to
+    0.20, corners 0 / 1.
+  - Negative control: at kappa 0, extra delay injected on every data pin of C's latches (simx "I", outside the band),
+    raised until the answer goes wrong.
+
+  | stage | adversary, both routes | injection, v14 | injection, item 42 |
+  |---|---|---|---|
+  | uaddi0 -> ulink_n26 (either U) | no failure up to 0.20 (band b; m36 not run) | OK +5 ns, no verdict at +6 ns, wrong at +7 ns | OK +7 ns, no verdict at +8 ns (corner 0) |
+  | uaddi1 -> falseResult_5 stage 0 | no failure up to 0.20 (band b and m36) | OK +4 ns, no verdict at +8 ns | OK +8 ns, wrong at +12 ns |
+  | uaddi1 -> trueResult_4 stage 0 | no failure up to 0.20 (band b and m36) | OK +9 ns, wrong at +10 ns (corner 0) | OK +9 ns, wrong at +10 ns |
+
+  Steps are 1 ns (uaddi0, the exit stage) or 4 ns (the others), band b. At m36 the exit and falseResult_5 stages
+  give the same brackets at 4 ns steps.
+- **Why the deadline is so far out** (v14, n = 3, adversary classes, kappa 0, corner 0, the exit token):
+  - U rises at 495.8 ns.
+  - The UADDI1 line's output rises at 498.7.
+  - The UCMPI2 line's output rises at 499.0, and ucond_br5_j at 499.7.
+  - C opens at 500.5.
+  - C closes at 508.4, after the condition side has returned to zero (ucond_br5_j falls at 507.6).
+  - The data had settled by 497.4.
+
+  So the opening is the matched-delay race, and the UADDI1 line misses being the one that times it by 0.3 ns. The
+  close waits for the other input of the branch's join. The uaddi0 stage's close was not traced.
+- **What it does not show:**
+  - What a late-opening stage costs its consumers: they get their request from C's rise while C's data is still
+    moving.
+  - The close as a structural or Lean bound.
+  - The other 7 v14 parts.
+  - The tested values: the 17 pairs do not exercise every carry path. The structural data side covers all of them;
+    the simulation does not.
+
 ## A56. Rule H in Lean, extended to latches fed through a compute: the two tightest compute-fed hold races on each of 8 board-item routes are now theorems at kappa 1/20, every corner, thinnest item 37's at 695 ps. With A54, both kinds of tied link hold (latch to latch, and through a compute) have Lean instances on every board item's route except item 38's compute-fed ones: it has no compute-fed latch with tied senders (shard A, 2026-11-29 09:08 UTC, CORRECTED 09:15 UTC: the first version attached the margins to the wrong items; the Lean files were right; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
 - **Problem:** a link latch whose data pin reads a compute (an adder's carry chain, a mux) over several sender latches.
   When its stage's controller falls, does the compute's output stay put until the latch has closed? Each sender
@@ -47,7 +121,7 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   were right). It called the thinnest item 46 padded's, and it put ulink_n_trueResult_4 on item 42. That latch is
   item 40's (collatz64); A55 repeated the mistake. Every number above is copied from the generated files' headers.
 
-## A55. Your flow-v14 preview (collatz s1, CA_CELL_BAND=m36; sdf 2a5c5247, trimmed fasm 90341a4b): rebuilt SAME. At the measured band, and with CARRY4 anywhere in m36's range [0.305, 0.482], its weakest steer (ucmpi2 -> ucond_br7) holds a structural bound of 0.151 (item 42's ucmpi2 -> ucond_br6: 0.146), and the adversary finds no failure up to 0.20 on either route. The shortened UCMPI2 line costs 120-130 ps of slack; kappa_lo moves from 0.146 to 0.151. That race is Lean-checked: +733 ps at kappa 1/20 (item 42: +777). But uaddi1's capture, whose line shrank most (UADDI1 3 -> 1), has no structural bound on either route: there formal can only say "not tied", and only the draws speak (shard A, 2026-11-29 09:08 UTC, CORRECTED 09:15 UTC: the first version said "formal sees no reason not to ship it" and credited a hold on item 42 to a latch of item 40's route; untrusted extraction and simulation, bound logic in Lean; one Lean instance)
+## A55. Your flow-v14 preview (collatz s1, CA_CELL_BAND=m36; sdf 2a5c5247, trimmed fasm 90341a4b): rebuilt SAME. At the measured band, and with CARRY4 anywhere in m36's range [0.305, 0.482], its weakest steer (ucmpi2 -> ucond_br7) holds a structural bound of 0.151 (item 42's ucmpi2 -> ucond_br6: 0.146), and the adversary finds no failure up to 0.20 on either route. Its slack is 120-130 ps below item 42's and its kappa_lo a little higher, 0.151 against 0.146; the two are different routes (CORRECTED 09:37: this said "the shortened UCMPI2 line costs" it, but v14p's UCMPI2 line has 16 LUTs against item 42's 10). That race is Lean-checked: +733 ps at kappa 1/20 (item 42: +777). But uaddi1's capture, whose line shrank most (UADDI1 3 -> 1), has no structural bound on either route: there formal can only say "not tied", and only the draws speak (superseded by A57, 09:37: the matched-delay race of uaddi0's and uaddi1's stages has bounds, and v14's uaddi0 stage is at 0.015-0.054) (shard A, 2026-11-29 09:08 UTC, CORRECTED 09:15 UTC: the first version said "formal sees no reason not to ship it" and credited a hold on item 42 to a latch of item 40's route; untrusted extraction and simulation, bound logic in Lean; one Lean instance)
 - **Your ask** (FOR-FORMAL 06:5x / 08:4x): bandscreen at the measured band and over m36's carry range for the
   shortened lines' races (ucmpi2 -> ucond_br6, uaddi1's capture), against item 42. You asked to flag a route whose
   races hold at the measured band but lose at kappa < 0.10.
@@ -68,8 +142,10 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
   - The m36 range moves nothing: neither the condition's longest path nor the request walk crosses a CARRY4 arc on
     either route.
-  - The shortened line (11 -> 9 elements) costs 120 ps of slack at corner 0 and 129 at corner 1. kappa_lo goes up a
-    little, from 0.146 to 0.151. The reason was not analysed.
+  - v14's slack is 120 ps lower at corner 0 and 129 lower at corner 1. kappa_lo goes up a little, from 0.146 to 0.151.
+  - (CORRECTED 09:37) This line first said "the shortened line (11 -> 9 elements) costs" that slack. But v14p is a
+    fresh route, not item 42 re-sized: its UCMPI2 line has 16 LUTs (your collatz_sizes.vh), item 42's has 10. The
+    11 -> 9 is your static effect on item 42's own route, so the difference here is not attributed.
   - v14's other two ucmpi2 steers (ucond_br5, ucond_br6) are at 0.204 / 0.205. Item 42's ucond_br5 is at 0.151.
 - **Adversary** (B's race-only weaksweep, weakest steer only):
   - at the measured band and at m36: no failure up to 0.20, on both routes;

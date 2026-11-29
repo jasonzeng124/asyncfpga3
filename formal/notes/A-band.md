@@ -63,6 +63,10 @@ All five tools are untrusted extraction plus arithmetic; the race logic is B's L
     - A56, a latch fed through a compute with tied senders (TabStable for the cone): the two tightest on 8 board
       routes; item 38 has none. Thinnest: item 37, 695 ps.
     - Not handled: latches with an untied sender, several data pins, or cones that reach a boundary or a DSP48.
+  - **Untrusted, not in Lean: matched delay at an operator's output link** (`tools-A/race/capsafe.py --joins`, A57):
+    the stage opens only after its data has settled; the walk crosses the joins between the two controllers under
+    "no token in flight". v14p collatz's uaddi0 stage is at 0.015-0.054, item 42's at 0.31-0.33. The close
+    deadline: simulation only (`tools-A/race/capscreen.sh`, targeted adversary + injected-delay negative control).
   - **Not yet in Lean:**
     - link captures (rule I);
     - the output capture;

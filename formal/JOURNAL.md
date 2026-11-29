@@ -3988,3 +3988,16 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 * A55 / A56 rewritten in place with CORRECTED marks and a correction note. notes/A-band.md: link holds moved from
   "not yet in Lean" to the Lean-checked list.
 * Lesson: the entry's numbers were typed from memory of a grep, not copied from the files. They are now copied.
+### progress 09:38 -- A57: v14's shortened adds. Matched-delay bound (capsafe --joins, new): v14 uaddi0 stage 0.015-0.054 (item 42 0.31-0.33), uaddi1's stages 0.079-0.123 (0.22-0.24). Close deadline: targeted adversary none to 0.20, injected-delay negative controls fail at 6-12 ns. A55's line-length attribution corrected
+* Tools: capsafe.py --joins (crosses joins, never link controllers; falls back to the open bound when the return
+  walks do not tie). capadv.py (simx classes for one capture: data cone S, handshake F). capsweep.sh / capscreen.sh
+  (the kappa sweep plus the injection ladder). Plain capsafe output is unchanged (v14: bounded 6, min 0.188).
+* The first injection negative control did not fail: +8 ns still OK on both routes. It was raised to +40 ns and
+  bisected: failures at 6-12 ns depending on the stage. So the harness does see this race; its simulated slack is
+  ns.
+* Waveform (v14, n = 3): the exit stage opens 0.8 ns after the UADDI1 line, which comes 0.3 ns before the UCMPI2
+  line, and closes 7.9 ns later, behind the condition side's return to zero. That is why the close has ns of slack.
+* A55: "the shortened UCMPI2 line (11 -> 9) costs 120 ps" was unfounded. v14p's UCMPI2 line is 16 LUTs (research's
+  sizes), item 42's 10: different routes. Corrected in place.
+* Not done: Lean for the open bound (SteerRace's statement has the right shape: reader = the latch, request pin =
+  enable, condition = data pin); the uaddi0 stage's close trace; m36 for uaddi0's screen.
