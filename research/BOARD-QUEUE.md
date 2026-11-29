@@ -68,13 +68,12 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
    rebuilds), then items 37 / 38 / 40 below. Why: item 43 (flow v10, passed tonight at 16.0 ns) is faster in simulation
    than item 37's hand recipe (16.35 vs 16.49 ns), so item 37 no longer tests the fastest xorshift, and items 38 / 40
    (flow v3's ipow and collatz64) are older builds of two kernels that item 44 runs from flow v10.
-1d. ~~**Item 50**~~ **ON HOLD (2026-11-29 17:24 UTC): DO NOT RUN the bitstreams below.** The auditor (claude/audit T201)
-   found the T1 rings' clock pulse as long as their loop: the flop's clock-low time is -226 to +374 ps (s1 g5.b5 negative),
-   s1 g5.b5 dead in the GLS at every band point, s2 g1.b1 / g5.b5 at some; the script would exit 2. Research's GLS had
-   run group 0 only. A rebuilt pair with a pulse-width check replaces them here; until then skip to item 37.
-   (Was: 2026-11-29: the RAMB18 clock-to-out and slice flip-flop band, item 36's method, two bitstreams,
-   ~5 minutes): run it any time after 48 / 49. It decides whether the memory ports' setup and clock-to-out lines may be
-   sized at the board's RAM band instead of prjxray's SLOW_MAX, and what range the draws give RAMB / FF.
+1d. **Item 50** (2026-11-29: the RAMB18 clock-to-out and slice flip-flop band, item 36's method, two bitstreams,
+   ~5 minutes): run it any time after 48 / 49. **The pair below was REBUILT 2026-11-29 17:49 UTC** (bits 63f90db4 /
+   1cd9e70e): the first pair (de0e9346 / 7c9e9628) had one-stage rings whose flop clock pulse was as long as the ring's loop
+   (claude/audit T201, pre-run); if a copy of those bits is around, do not use it. It decides whether the memory
+   ports' clock-to-out lines may be sized at the board's RAM band instead of prjxray's SLOW_MAX, and what range the
+   draws give RAMB / FF.
 2. **Item 37** (xorshift x55a10 seed 21, 16.49 ns in simulation): a hand recipe, now slower in simulation than item 43.
 3. **Items 38 / 39 / 40 / 41** (ipow 22.71, collatz 18.99, collatz64 23.71, xorshift 20.11 ns in simulation): the
    automatic flow (BDC_AUTO=1, its own sizes, nothing set per kernel), each 35 or more judgments passing. A failure
@@ -157,13 +156,13 @@ a ring through them can. What it would buy (research/JOURNAL.md 2026-11-29): on 
 at that night's band) the port lines a RAM-band rule would give take the cycle 21.6 -> 20.4 ns (-5.7 %) on top of v13's
 port fast fall, until the loop's own cycle binds; and the draws would test the band the board has instead of all of it.
 
-50. **ON HOLD 2026-11-29 17:24 UTC -- DO NOT RUN these two bitstreams (audit T201: the T1 rings' flop clock pulse is as
-   long as the ring's loop; clock-low -226..+374 ps; s1 g5.b5 dead in GLS; expected exit 2). A rebuilt pair replaces
-   them.** The RAM / flop band (toggle_ro_top): 64 rings per bitstream on item 36's JTAG harness --
-   cells/hw/toggle_ring/ (README there), two routes: research/board/toggle/s1/ (bit de0e9346, predicted.tsv b2583680)
-   and s2/ (bit 7c9e9628, predicted.tsv 7e712bef), committed before any run. Kinds L8 / L16 (LUT rings: pin x again),
-   B1 / B2 / B4 (1 / 2 / 4 RAM toggle stages: RAMB18E1 in bd_mem's configuration, write-first, CLKARDCLK -> DOADO once
-   per stage) and T1 / T4 / T8 (flop toggle stages, C -> Q), 8 placements each. About 2-3 minutes per bitstream, as
+50. **The RAM / flop band (toggle_ro_top): 64 rings per bitstream on item 36's JTAG harness** --
+   cells/hw/toggle_ring/ (README there), two routes: research/board/toggle/s1/ (bit 63f90db4, predicted.tsv 6755d7ba)
+   and s2/ (bit 1cd9e70e, predicted.tsv 5a017f85), committed before any run (REBUILT 17:49 UTC; the first pair,
+   de0e9346 / 7c9e9628, is withdrawn: its T1 rings' flop clock was low for -443 .. +1038 ps, claude/audit T201).
+   Kinds L8 / L16 (LUT rings: pin x again), B1 / B2 / B4 (1 / 2 / 4 RAM toggle stages: RAMB18E1 in bd_mem's
+   configuration, write-first, CLKARDCLK -> DOADO once per stage) and T1 / T4 / T8 (flop toggle stages, C -> Q), 8
+   placements each; the one-stage rings (B1, T1) have 17 lead-in LUTs, the others 5. About 2-3 minutes per bitstream, as
    item 36. From cells/:
 
        for s in s1 s2; do
@@ -179,8 +178,13 @@ port fast fall, until the loop's own cycle binds; and the draws would test the b
    them (and build/hw/toggle_ro_top_s*/measured.tsv + raw/) back, with the August ring route's ratio that session.
    Checks before the run: both routes fasm_audit PASS, decoded bits EQUIVALENT to the routed netlist, every ring's
    stages present and every RAM in bd_mem's configuration in the decoded bits (check_toggles.py, which fails on item
-   36's netlist), the walk equal to gen.py's reading and to the event GLS of the decoded netlist at six band points
-   (FAST_MIN / SLOW_MAX to the ps), the fit recovering a synthetic band and failing its negative control.
+   36's netlist and on the first pair), every toggle stage's clock high and low for >= 1250 ps and every RAM clocked
+   at a period >= 2576 ps at the band's four corners (toggle_pulse.py: minimum high 1542, low 2561, period 5288 ps;
+   it FAILS the first pair, 9 / 8 stages), the walk equal to gen.py's reading and to the event GLS of the decoded
+   netlist, ALL EIGHT groups at eight band points (FAST_MIN / SLOW_MAX to the ps; no ring dead; the first pair's
+   s1 grp[5].ro[5] is dead in the same bench), the fit recovering a synthetic band and failing its negative
+   control (an unmodelled 650 ps or more on every B ring FAILS; 600 ps passes with RAM y +0.06: a fixed cost up to
+   ~600 ps per B ring is not seen), and the board script end to end offline on item 36's raw logs.
    **What a B ring times is the RAM's WRITE-FIRST clock-to-out** (prjxray has one CLK -> DO arc for reads and writes;
    a read toggle needs RAM contents, which neither the bitstream decoder nor the GLS RAM model handles yet). A rule
    that prices loads on it will say so. Nor does it measure the RAM's setup checks (formal A73, 2026-11-29: the thin

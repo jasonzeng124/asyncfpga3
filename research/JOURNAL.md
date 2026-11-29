@@ -11534,3 +11534,14 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   row 12, clock minimum pulse widths (the GLS checks none; item 50's first build; toggle_pulse.py; bd_mem_ff's widths
   from formal A42 and the auditor's T205); new row 13, the GLS RAM model's limits (one CLK -> DO arc for reads and
   write-first, contents start at 0, bd_mem's configuration only).
+### progress 17:49 (item 50 back in the queue: the rebuilt pair passes the GLS of all 64 rings at 8 band points, 0 dead; BOARD-QUEUE updated)
+- research/board/toggle/s1, s2 replaced by the rebuilt routes (bits 63f90db4 / 1cd9e70e, predicted.tsv 6755d7ba /
+  5a017f85; the first pair de0e9346 / 7c9e9628 withdrawn, in git history at dcde79c1b4). fullstack.sh with GLS=1 on
+  each: fasm_audit PASS, EQUIVALENT, check_toggles PASS, --check-gen 0 ps, toggle_pulse PASS, and the event GLS of all
+  8 groups at FAST_MIN, SLOW_MAX, (0.288, 0.2 / 0.6 / 1.0), (0.22, 0.2), (0.23, 0.35), (0.2, 0.2): **512 ring-runs per
+  route, 0 dead, period = walk within 1 ps per arc** (gls_vs_walk.txt). Fit: an unmodelled fixed cost per B ring of
+  650 ps or more FAILS, 600 ps passes with yr +0.06 (500 ps: +0.045) -- so a fixed cost up to ~600 ps lands in yr unseen
+  (journal 17:2x said ~+0.05; +0.06 is the measured edge). Board script offline end to end PASS on both, negative exit 2.
+- BOARD-QUEUE: run-order 1d restored with the rebuild noted (bits named, "do not use a copy of the first pair"); item 50
+  names the new bits, the pulse check and the all-group GLS among its checks. Prediction unchanged (both PASS; x as
+  the night's LUT band; RAM y 0.25-0.50; flop y 0.2-0.6).

@@ -3,6 +3,12 @@
 Written 2026-11-29 for research (research/JOURNAL.md that day), on board item 36's pattern (cells/hw/carry_ring/).
 Untrusted until a board run: everything below is simulation and construction checks.
 
+**Rebuilt 2026-11-29 evening (the first pair, bits de0e9346 / 7c9e9628, was never run).** claude/audit T201 found,
+before any run, that a one-stage toggle ring's loop was about as long as its stage's clock pulse: the T1 flops' clock
+was low for -443 .. +1038 ps at the band's corners, and s1's grp[5].ro[5] is dead in the GLS (the old bench ran group 0
+only; nothing checked pulse widths). The one-stage rings (T1, B1) now have 17 lead-in LUTs; `toggle_pulse.py` checks
+every stage's clock and fails the first pair; the GLS runs all eight groups. Section "The pulse" below.
+
 ## Why
 Board item 36 placed CARRY4 and MUXF7 in their band (0.37 / 0.36 and 0.32, 2026-11-29), and the sizing rule and the
 draws now use it (flow v14). Two cell types every memory kernel's cycle runs through were never measured:
@@ -26,8 +32,8 @@ Every ring closes through ro_many's NAND (`fb = ~(z & en)`).
 | kind | loop | what it adds over the L rings |
 |---|---|---|
 | L8, L16 | fb -> 8 / 16 LUT1 buffers -> NAND | reference: pins x on this bitstream |
-| B1, B2, B4 | fb -> 5 LUT1 -> 1 / 2 / 4 RAM toggle stages -> NAND | the RAM's CLKARDCLK -> DOADO once per stage |
-| T1, T4, T8 | fb -> 5 LUT1 -> 1 / 4 / 8 flop toggle stages -> NAND | the flop's C -> Q once per stage |
+| B1, B2, B4 | fb -> 17 / 5 / 5 LUT1 -> 1 / 2 / 4 RAM toggle stages -> NAND | the RAM's CLKARDCLK -> DOADO once per stage |
+| T1, T4, T8 | fb -> 17 / 5 / 5 LUT1 -> 1 / 4 / 8 flop toggle stages -> NAND | the flop's C -> Q once per stage |
 
 **A toggle stage** turns every edge of its input into one edge of its output: `clk = a ^ delay8(a)` (a LUT2 XOR of
 the input and a copy 8 LUT1 hops late: a pulse on every edge, its rising edge through the XOR's direct input); the
@@ -36,6 +42,15 @@ RAM (bd_mem's own configuration: TDP, x18, DOA_REG 0, WRITE_FIRST; address 0, wr
 latch on a LUT (`p = en_n ? q : p`, bd_latch's form) follows the output while the group is parked, and the stage
 output is `~(q ^ p)`: 1 while parked, one edge per toggle while running. So the parked ring is all ones and selecting
 the group releases exactly ONE edge, whatever state the RAMs and flops were left in.
+
+**The pulse.** A stage's clock is high for the delay line (8 LUT1 hops) after each edge of its input and low for the
+rest of the ring's loop, until the next edge one loop later; a RAM's clock period is the loop. `toggle_pulse.py` reads
+all three per stage from the route's prjxray SDF at the band's four corners (x, y in {0, 1}; every term is linear) and
+requires high >= 1250 ps, low >= 1250 ps, RAM period >= 2576 ps. DS187 has no pulse-width row for the slice FF or the
+block RAM; 1250 ps is its largest CLB row (distributed RAM, T_MPW_LRAM) and 2576 ps is F_MAX_BRAM_WF_NC at -1
+(claude/audit's reading). The first pair failed it on every T1 ring (low -443 .. +1038 ps) and on one B1 (1103 ps).
+With 17 lead-in LUTs on T1 / B1 the minimum over every stage and corner is high 1542 ps, low 2561 ps, RAM period
+5288 ps (both routes).
 
 **What a B ring times is the write-first path.** bd_mem's loads use the read path. prjxray has one CLK -> DO arc for
 both; a read toggle needs RAM contents, and neither cells/gls/fid/fasm2net.py (it refuses any INIT feature: "RAMB18
@@ -55,41 +70,48 @@ against T8 for the consistency test).
 |---|---|
 | `toggle_ro_top.v` | the design |
 | `build.sh OUTDIR SEED [FREQ]` | carry_ring/build.sh's recipe, toolchain.sh first, `--seed`, `--freq` |
-| `fullstack.sh BUILDDIR` | xray_delay -> fasm2net --bit -> fasm_equiv -> check_toggles -> toggle_predict --check-gen; `GLS=1` adds the event GLS |
+| `fullstack.sh BUILDDIR` | xray_delay -> fasm2net --bit -> fasm_equiv -> check_toggles -> toggle_predict --check-gen -> toggle_pulse; `GLS=1` adds the event GLS of all eight groups at eight band points (`GLS_PAR` at a time) and fails on a dead ring |
 | `check_toggles.py` | every ring's stages present (routed names), every RAM decoded FROM THE BITS in bd_mem's configuration; fails on carry_ro_top's netlist (checked) |
 | `toggle_predict.py` | ring walk on the prjxray SDF (the XOR's direct input; never the pulse-delay LUTs or the hold latch) -> per-ring LO / R / B / F (`predicted.tsv`); `--check-gen`, `--summary`, `--compare-gls` |
-| `toggle_gls.sh`, `tb_toggle.v` | event GLS (GLS_MODEL=fid) of group 0 on the decoded netlist at one band point |
+| `toggle_pulse.py` | every toggle stage's clock high / low time and every RAM's clock period at the band's four corners, against the limits (`pulse.tsv`); exit 1 below them |
+| `toggle_gls.sh`, `tb_toggle.v` | event GLS (GLS_MODEL=fid) on the decoded netlist at one band point: one compile, one vvp run per group in `TOGGLE_GROUPS` (default all eight; the bench forces hold[9:6] as the board's JTAG sets it) |
 | `toggle_measure.py` | board run: hw/ro_many_measure.py's harness (imported), readback checks, `measured.tsv`, then the fit |
 | `toggle_fit.py` | the fit and its self-judging verdict; `--selftest x yr yf sigma [b_offset_ps]` on synthetic rings |
 | `replay_test.py` | item 36's raw logs with synthetic counts of this design: toggle_measure.py end to end, offline |
 
 ## Builds and checks (2026-11-29, before any board run)
-`TC=... cells/hw/toggle_ring/build.sh OUT SEED 100` then `GLS=1 cells/hw/toggle_ring/fullstack.sh OUT`. nextpnr
-6e5d224472232d5d (toolchain.sh all ok, toolchain.txt in each dir), source md5 64bfbdcb. 56 RAMB18E1, 104 toggle flops.
+`TC=... cells/hw/toggle_ring/build.sh OUT SEED 100` then `GLS=1 GLS_PAR=3 cells/hw/toggle_ring/fullstack.sh OUT`. nextpnr
+6e5d224472232d5d (toolchain.sh all ok, toolchain.txt in each dir), source md5 0d77f782. 56 RAMB18E1, 104 toggle flops.
 Board copies (bits and predictions committed before any run): `research/board/toggle/s1/`, `research/board/toggle/s2/`.
 
-| route | seed / --freq | .bit md5 | predicted.tsv md5 | fasm_audit | bits vs routed JSON | check_toggles | rings off prjxray | event GLS vs walk (6 points) |
+| route | seed / --freq | .bit md5 | predicted.tsv md5 | fasm_audit | bits vs routed JSON | check_toggles | toggle_pulse (min high / low / RAM period) | event GLS vs walk |
 |---|---|---|---|---|---|---|---|---|
-| s1 | 1 / 100 | de0e9346 | b2583680 | PASS | EQUIVALENT | PASS | 0 of 64 | AGREE (worst 0 ps beyond 1 ps / arc) |
-| s2 | 2 / 100 | 7c9e9628 | 7e712bef | PASS | EQUIVALENT | PASS | 0 of 64 | AGREE (worst 0 ps beyond 1 ps / arc) |
+| s1 | 1 / 100 | 63f90db4 | 6755d7ba | PASS | EQUIVALENT | PASS | PASS (1553 / 2960 / 5288 ps) | 512 ring-runs (8 groups x 8 band points), 0 dead, AGREE (0 ps beyond 1 ps / arc) |
+| s2 | 2 / 100 | 1cd9e70e | 5a017f85 | PASS | EQUIVALENT | PASS | PASS (1542 / 2561 / 5500 ps) | 512 ring-runs, 0 dead, AGREE (0 ps beyond 1 ps / arc) |
+| first pair, withdrawn | 1, 2 / 100 | de0e9346, 7c9e9628 | b2583680, 7e712bef | PASS | EQUIVALENT | (16 rings with 5 lead-in LUTs: FAIL now) | **FAIL: 9 / 8 stages** (T1 low down to -443 ps) | group 0 only: AGREE; all groups (2026-11-29 evening): s1 grp[5].ro[5] DEAD at FAST_MIN |
+
+The band points of the GLS: FAST_MIN, SLOW_MAX and (x, y) = (0.288, 0.2), (0.288, 0.6), (0.288, 1.0), (0.22, 0.2),
+(0.23, 0.35) (2026-11-29's measured LUT band with a RAM / FF guess), (0.2, 0.2).
 
 - **Walk** (toggle_predict.py, s1 medians over the 8 placements of each kind): the RAM adds 3738 ps per B stage per
-  period (2 x (2454 - 585)), so B1 / B2 / B4 move 25 / 33 / 38 % between y 0.2 and 1.0 (x 0.288); the flop adds 424 ps
-  per T stage, T1 / T4 / T8 move 4 / 8 / 9 %. `--check-gen`: gen.py's own SDF reading gives the same periods (0 ps
+  period (2 x (2454 - 585)), so B1 / B2 / B4 move 14 / 32 / 38 % between y 0.2 and 1.0 (x 0.288; B1 25 % on the first
+  pair, before its 12 extra lead-in LUTs); the flop adds 424 ps per T stage, T1 / T4 / T8 move 2 / 8 / 9 %. `--check-gen`: gen.py's own SDF reading gives the same periods (0 ps
   beyond rounding) at three (x, y) points, on both routes.
-- **Event GLS** of group 0 (one ring of each kind) on the netlist decoded from the bits, GLS_MODEL=fid, at FAST_MIN,
-  SLOW_MAX and (x, y) = (0.288, 0.2), (0.288, 0.6), (0.288, 1.0), (0.22, 0.2): every ring oscillates and its period
-  equals the walk's within 1 ps per arc (FAST_MIN and SLOW_MAX to the ps): gls.tsv, gls_vs_walk.txt.
+- **Event GLS** of all eight groups (every ring) on the netlist decoded from the bits, GLS_MODEL=fid, at the eight
+  band points above: every ring oscillates and its period equals the walk's within 1 ps per arc (FAST_MIN and
+  SLOW_MAX to the ps): gls.tsv, gls_vs_walk.txt.
 - **Fit self-test** (`toggle_fit.py PRED --selftest x yr yf 0.01`, synthetic rings with 1 % scatter): recovers yr to
-  +-0.01 and yf to +-0.03 (pulls over 30 noise seeds: sd 1.12 / 0.91); the negative control (`... 500`: an unmodelled
-  500 ps on every B ring) FAILS on the slope-fit criterion, on both routes' terms.
+  +-0.01 and yf to +-0.03 (first pair: pulls over 30 noise seeds sd 1.12 / 0.91). **Negative control** (`... C`: an
+  unmodelled C ps on every B ring): FAILS on the slope-fit criterion for C >= 650 on both routes; C = 600 PASSES with
+  yr biased +0.06, C = 500 with +0.045 (on the first pair 500 failed, by 0.005). So a fixed cost up to ~600 ps per B
+  ring is not seen and lands in yr; criteria unchanged.
 - **The construction check can fail**: check_toggles.py on carry_ro_top's routed netlist reports 48 of 64 rings wrong,
   exit 1.
 - **The board-side script end to end, offline** (`replay_test.py`: board item 36's own raw group logs -- the same
   instrument, so constants, echo, liveness samples, poison reads and windows are real -- with every COUNT replaced by
   the count a ring of this design would give at a planted band; then `RO_OFFLINE=1 toggle_measure.py`): s1 at x 0.23 /
   RAM 0.35 / FF 0.40, 0.5 % scatter -> fit 0.229 / 0.35 / 0.41, PASS, exit 0; s2 at 0.25 / 0.50 / 0.30, 1 % scatter ->
-  0.249 / 0.49 / 0.29, PASS, exit 0. **Negative:** item 36's real carry-ring counts fed to this design -> "41 ring(s)
-  outside every band position", exit 2.
+  0.248 / 0.51 / 0.33, PASS, exit 0 (first pair: 0.229 / 0.35 / 0.41 and 0.249 / 0.49 / 0.29). **Negative:** item 36's
+  real carry-ring counts fed to this design -> "49 ring(s) outside every band position", exit 2.
 - Two dead ends on the way, kept in the source comments: a slice LDCE as the hold latch left one constant SR sink
   unroutable (the const-sinks patch refused the bitstream); a read toggle needs RAM contents that fasm2net refuses.
