@@ -10903,3 +10903,12 @@ twoloops the largest gains, memory kernels unchanged, no kernel losing PASS.
   byte-identical to item 44's specs), x 0.15 / 0.40, scatter seeds 1 then 2. PREDICTION: PASS at every point (a uniform
   shift keeps a race's sign); a FAIL at 0.40 would be the first evidence in this model that the guard protects
   something a slower die exposes.
+### progress 10:47 (die-shift on item 44's three thinnest routes: PASS at x 0.15 and 0.40, scatter seed 1; corner_v10b's iterative_sqrt task failed on the farm, run here)
+- collatz64 s1 (18 / 18; cycles 13078 / 17566), lfsrfind s1 (10 / 10), sqrtsub s1 (13 / 13), each at x 0.15 and 0.40,
+  EQUIVALENT, 0 pulses under 1 ns (narrowest 2.7 / 3.5 / 3.3 ns). The routes formal's adversary breaks at kappa
+  0.06-0.10 keep every answer with the whole die moved past both ends of the draws' range in this model. Seed 2 running.
+  The prediction (PASS everywhere) holds so far; with the board's item 44 / 45 this weakens the case for the 10 % guard,
+  but a uniform shift is not the adversary's case (a split between two paths of one race), which only a warm board or
+  formal's own split corners test.
+- corner_v10b task 2 (iterative_sqrt) FAILED on the farm after 3 s (status table; no output): its one route with a P
+  (s3, P 60090) runs here as worker 7.
