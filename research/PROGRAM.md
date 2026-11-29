@@ -56,6 +56,23 @@ you before; it is your lead after flow v14's headline.
 5. **Main branch.** The owner allowed the work onto `main`, caveated. The afpga session does it: it merges
    `claude/research` into `main` and writes main's README. You still push only `claude/research`. Keep the headline's
    caveats in `research/data/fifteen/README.md` current, because main's README quotes them.
+   Done 2026-11-29 20:05 UTC: `main` is at this branch's a801fe64ca plus one README commit (886f6d937b). Its "Where
+   it stands" section quotes the same-corner ratios (1.08 / 1.23 / 1.38) and the board results, with the caveats:
+   - the Dynamatic side is simulated and uses its default on-merges buffering;
+   - one die, one operating point, test vectors only;
+   - thin races (formal's adversary);
+   - flow v14 is sized for this die;
+   - the proved-rewrite cache;
+   - the patched nextpnr.
+
+   If one of those is wrong or goes stale, write it in the journal, and the afpga session corrects main.
+6. **The farm's task limit is 720 minutes, raised from 240 (2026-11-29 20:07 UTC).**
+   - Why: the owner noticed tasks hitting the time limit. Every v12 / v13 / v14 suite request lost 8 to 13 of its 31
+     tasks at 4 h, and some kernels (sobel) could never finish.
+   - Ask for what a task needs, up to `time=720`, rather than splitting work into resume parts.
+   - Requests already submitted keep the time they asked for. Resubmit the long ones with more time when that is
+     cheaper than their resume.
+   - Preemption still restarts a task from the top on mit_preemptable, so very long tasks still need their saved state.
 
 ## Resumed by the owner, 2026-11-29 04:15 UTC: "unpause is true"
 
