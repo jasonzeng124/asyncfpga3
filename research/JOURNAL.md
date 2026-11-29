@@ -11907,3 +11907,17 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   UCMPI2 13 / 12 / 11 / 10 / 9 / 7 PASS 18 / 18 -- the simulated margin is at least 6 of the 13 elements, far beyond
   formal's sufficient bound (the steer's latch stays open long enough, formal A60's point). Steps 5 / 3 / 2 / 1 in GLS
   now (150 us batch bound); the second margin route goes to the board once its edge is found.
+### progress 23:22 (BOARD 23:04-23:13 UTC, claude/board 458fd4fdea: ITEM 54 -- the first FAIL on silicon, the one asked for: v14 collatz's loop-exit compare line passes at 9 / 7 / 5 / 4 elements and fails at 3 / 2 / 1; the GLS edge was between 3 and 2)
+- Ring 0.9237 before, 0.9240 after. Every step's fasm as listed (only the line's 4 LUT INITs differ). PASS 17 / 17 at
+  9 / 7 / 5 / 4; FAIL 2 / 17 at 3 / 2 / 1 -- every call's first run returned the C's result and the second run hung
+  (19 of 34 transactions): the exit steer's condition late on the exit iteration, a token sent the wrong way, the
+  next run deadlocked. The judged bits again after the failing steps: PASS 17 / 17 (nothing lasting).
+- **The margin on this die:** of the shipped 9 elements, 5 can go; the 6th cannot. **The model at the measured band
+  is optimistic by one element on this race** (GLS passes 3, the board does not) -- one element of this line is
+  ~0.3-0.4 ns, a few percent of the race's paths: inside the model's -5.0 .. +1.5 % per-route error, in the direction
+  where silicon's compare path is slower than modelled relative to its matched line.
+- What it calibrates: (1) the flow's guard on this line is ~5 elements (~1.5-2 ns) at this operating point, far above
+  rule A's 3 %; (2) a GLS at the measured band can be off by one element at an edge -- so a margin read from the GLS
+  needs at least one element of allowance, and a shortened line is only safe with the GLS passing it with more than
+  that; (3) formal A55's Lean bound for this steer, +733 ps at kappa 1/20 on the 9-element route, is consistent (it
+  is a lower bound on a margin the board puts at ~5 elements). collatz64's steps (the second route) are being gated.

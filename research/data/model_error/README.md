@@ -31,3 +31,10 @@ ports' matched lines (LUT chains sized for the RAM at SLOW_MAX), not through the
 - The in-place arm's -4.5 % against its control's -0.8 % on the same kernel: the routes differ (another placement);
   per-route decomposition of the cycle into wire classes (local, long, BRAM-column) against each route's error is the
   next analysis.
+
+**The first failure on silicon (BOARD-QUEUE item 54, 2026-11-29 23:04-23:13 UTC):** v14 collatz s1's loop-exit
+compare line shortened in steps by LUT INITs only: the board passes 9 / 7 / 5 / 4 elements and fails at 3 (the exit
+steer's condition late; the second run of each call hangs); the GLS at the measured band passes 3 and fails at 2. So
+at an edge the model is optimistic by one element of that line (~0.3-0.4 ns), within its per-route error band, and in
+the direction where the compare's data path is slower on silicon than modelled relative to the LUT chain that
+matches it. A second route (collatz64's exit compare, formal B30's thinnest steer) is being gated for the next item.

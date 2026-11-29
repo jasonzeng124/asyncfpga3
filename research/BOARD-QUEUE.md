@@ -92,9 +92,10 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
    right.
 1h. ~~**Item 53b**~~ **DONE 2026-11-29: 11 of 11 kernels PASS** (claude/board 2026-11-29-item53b-suite-v14-1b-r1): flow v14 part 1b's
    resumed routes on silicon; with item 53 all 29 judged routes of that part have passed.
-1i. **Item 54** (2026-11-29 22:23 UTC: make it fail on purpose -- item 49's v14 collatz route with its loop-exit
-   compare's line shortened in steps, bits only, ~10 min): after 53b (or before it: they are independent). It finds
-   where this die's margin on that line really is, against the model's edge (between 3 and 2 of 9 elements).
+1i. ~~**Item 54**~~ **DONE 2026-11-29 23:04-23:13 UTC: the first FAIL, as asked** (claude/board
+   results/2026-11-29-item54-margin-collatz-ucmpi2; ring 0.9237 / 0.9240): v14 collatz's loop-exit compare line
+   passes at 9 / 7 / 5 / 4 elements, fails at 3 / 2 / 1 (the GLS edge: 3 / 2) -- silicon one element short of the
+   model on this race; 5 of the shipped 9 elements are margin.
 2. ~~**Item 37**~~ **DONE 2026-11-29 18:55-19:01 UTC, PASS 19 / 19: 15.89 ns per iteration, 1.147 x item 33** (claude/board
    results/2026-11-29-item37-xorshift-x55a10; ring 0.9237). (Was: xorshift x55a10 seed 21, 16.49 ns in simulation: a hand
    recipe, now slower in simulation than item 43.)
@@ -172,7 +173,7 @@ negative control fails). Run it before the speed items.
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
 
-## 2026-11-29: item 54 -- make it fail on purpose: one thin line shortened in steps until the board gets answers wrong
+## 2026-11-29: item 54 -- make it fail on purpose: one thin line shortened in steps until the board gets answers wrong -- DONE: passes at 4, FAILS at 3 (GLS: at 2)
 Owner, PROGRAM.md 2026-11-29 20:40 UTC: "looks like nothing ever fails". Every board item so far has passed, so no
 measurement has shown where this die's edge is. This item takes a route the board has already passed and a matched-delay
 line formal calls thin, and shortens ONLY that line in steps -- the trim step moves the line's entry by LUT INITs, nothing
