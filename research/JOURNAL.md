@@ -11545,3 +11545,8 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 - BOARD-QUEUE: run-order 1d restored with the rebuild noted (bits named, "do not use a copy of the first pair"); item 50
   names the new bits, the pulse check and the all-group GLS among its checks. Prediction unchanged (both PASS; x as
   the night's LUT band; RAM y 0.25-0.50; flop y 0.2-0.6).
+### progress 17:50 (in-place A/B, mul_example s1 done: =2 + MEM_TOKLINK PASS 4 / 4 at 45156 ps vs flow v14's 55289 (-18.3 %; measured band -17.7 %, latency per call -18.1 %); one seed: a preview)
+- The arm's draws all PASS (every array against the C); P_meas 44771 vs 54384, P_slowmax 89553 vs 107818, LUTs 376 vs
+  337. Within the 15:13 prediction (-10 .. -25 %). One route per arm, so not a claim; the farm's v14st2 (52 tasks) is
+  the measurement. research/data/storetoken/README.md has the row. Strict gate of the fill board candidate: 16 / 22,
+  all PASS so far (ctl complete: worst / SLOW_MAX / FAST_MIN + 8 m36 draws).

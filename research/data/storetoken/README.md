@@ -146,3 +146,11 @@ EQUIVALENT, ffmux-clean; both shipped from the search phase with the same seven 
 column 28772 -> 22239 ps (-22.7 %); at the measured band 28264 -> 21899 (-22.5 %); at SLOW_MAX 55454 -> 43558
 (-21.5 %); latency summed over the 5 calls 2580 -> 2178 ns; LUTs 1993 -> 2065. The bound on fill's v10 graph was -29.9 %.
 Correctness at the token level: formal A70 / A71 (claude/formal). At scale: farm suite13t_s5a_v14st2.
+
+**In-place, mul_example s1 (2026-11-29): -18.3 %.** Same harness, BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1 on flow
+v14's suite13t_s5a_v14_1b, seed 1, against the farm's flow v14 route of the same seed (results/suite13t_s5a_v14_1b):
+both PASS 4 / 4 (every array right against the C), rule-CLEAN, EQUIVALENT, ffmux-clean. P 55289 -> 45156 ps (-18.3 %;
+the arm shipped from the search phase, BDC_FORK_OUT_LINK=n17__0,n20,n6__0), at the measured band 54384 -> 44771
+(-17.7 %), at SLOW_MAX 107818 -> 89553 (-16.9 %); latency per call (median) 5574 -> 4566 ns (-18.1 %); LUTs 337 -> 376.
+Prediction written before the route (journal 15:13): -10 .. -25 %. ONE seed each: a preview, not a claim; the farm A/B
+(suite13t_s5a_v14st2: 13 kernels x 4 seeds) decides. share_test_2 s1 / test_stdint s1 (=2 + TOKLINK) still running.
