@@ -3686,3 +3686,11 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   results pending; adds a "deployed" row (ours at the board's band vs Dynamatic at sign-off) as a separate, named row.
   research 1190b2bc4d: BOARD-QUEUE item 48 re-runs the August collatz bitstream beside the ring route -- the test that
   separates the operating point from per-build model error raised by items 42 / 43.
+### progress 05:13
+- Own band fit of tonight's ring re-run (T16's tools, same route): x median 0.2259 (p05-p95 0.214-0.239) vs August
+  0.2877 -- equal to item 36's LUT-only rings (0.228-0.233); tonight's rings sit where August's kernels sat (0.211-0.227).
+- T186 own latency-slope method validated against research's P: quadrec v10 s3 at the P convention (no scatter) 40.95
+  ns / iteration (research P 41.03), v13local 22.44 (22.43). Partial SLOW_MAX (12 of 15 calls): 76.97 / 43.61 ns, so
+  ours scales x1.88 / x1.94 from the P convention to prjxray SLOW_MAX; Dynamatic (T187 geomean) x1.53. FAST_MIN 28.25 /
+  15.73. Both routes right on every finished call.
+- research SIM-VS-BOARD.md: unchanged since the pause (no row for tonight's 7.7 % move or items 42 / 43 vs prediction).
