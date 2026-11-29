@@ -4146,3 +4146,9 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 ### progress 16:41
 - T207 pin order: lean_pinorder_check.py -- every LUT input i in formal's item 42 / 43 / 49 files (8986 inputs) comes
   from the physical pin <L>(i+1) of the same LUT, 0 exceptions. Row updated.
+### progress 16:42
+- formal A74 (RAM read clock-to-out race bound, ramco.py; simx first failure per route) / A75 (store-token screen
+  coverage, tooling) read. T208 started: GLS replay of A74's binary_search s1 row (X0Y24: slack +1835 at SLOW_MAX CLK ->
+  DO; simx first failure +1869-1895 ps) on the own rebuild at the measured band with the RAM band pushed past 1.0
+  (gen.py extrapolates linearly): RAMB y 1.90 / 2.00 / 2.05 / 2.10 / 2.30 = +1682 / +1869 / +1962 / +2056 / +2430 ps over
+  SLOW_MAX; wrong answers expected from ~+1870 if A74 and the GLS agree.
