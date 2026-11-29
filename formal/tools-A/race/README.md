@@ -41,3 +41,7 @@
   1-ps clamp on zero hops), and the close side is always >= 3.5 ns conservative.
   Coverage there: 8 of 75 stages (consecutive stages of one pipe). A stage reached through a join / fork / mux
   C-element is "not tied".
+  `--cross` (2026-11-29): the walk may cross a C-element between the two controllers if the value it must hold is the
+  source's value before its transition. The premise is that no token is in flight on that path; it is printed per
+  row. On item 47 v13 this gives 12 of 75 stages. Checked on 2616 simulated events: data at most 4 ps late (the
+  clamp), the bound's close never later than the simulated one (closest 37 ps).

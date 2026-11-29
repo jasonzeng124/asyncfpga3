@@ -65,6 +65,8 @@ def pin_route(u, c, mx):
         if gi is None or G[gi]["kind"] not in ("pip", "hop"): return u, t
         t += (amax if mx else amin)(G[gi]["arcs"][0], c); u = G[gi]["ins"][0]
     return u, t
+CROSS = "--cross" in sys.argv
+PREM = set()
 def walk(u, v, src, vsrc, c, depth=0):
     """u holds v until at least the returned time after src stops holding vsrc; combinational gates only."""
     if depth > 80: return None
@@ -75,12 +77,18 @@ def walk(u, v, src, vsrc, c, depth=0):
     if g["kind"] in ("pip", "hop"):
         r = walk(g["ins"][0], v, src, vsrc, c, depth + 1)
         return None if r is None else r + amin(g["arcs"][0], c)
-    if g["kind"] not in ("lut5", "lut6") or u in storage: return None
+    if g["kind"] not in ("lut5", "lut6"): return None
+    fb = set()
+    if u in storage:
+        # cross a C-element only when the value it must hold is the source's value before its transition: on the
+        # path between two neighbouring controllers no token is in flight (premise, printed)
+        if not CROSS or v != vsrc: return None
+        fb = fbpins(g); PREM.add("%s = %d (no token in flight)" % (lname(u)[:40], v))
     best = None
     for q, x in enumerate(g["ins"]):
-        if constval(x) is not None: continue
+        if constval(x) is not None or q in fb: continue
         for vv in (0, 1):
-            if forces(g, q, vv, v):
+            if forces(g, q, vv, v, fb):
                 r = walk(x, vv, src, vsrc, c, depth + 1)
                 if r is not None:
                     r += amin(g["arcs"][q], c)
@@ -185,15 +193,15 @@ for C in ctls:
     if not res: continue
     tied = [(U, per) for U, per in res if all(x is not None for x in per)]
     k = min((min(x[2] for x in per) for U, per in tied), default=None)
-    rows.append((k, lname(C), len(L), res))
+    rows.append((k, lname(C), len(L), res, sorted(PREM)[:3])); PREM.clear()
 rows.sort(key=lambda r: (r[0] if r[0] is not None else 9))
-for k, nm, nl, res in rows[:TOP]:
+for k, nm, nl, res, pm in rows[:TOP]:
     parts = []
     for U, per in res:
         if any(x is None for x in per): parts.append("from %s: not tied" % lname(U)[:38]); continue
         parts.append("from %s: close >= A + %.0f / %.0f ps, data <= A + %.0f / %.0f ps, slack %+.0f / %+.0f, kappa_lo %.3f" % (
             lname(U)[:38], per[0][0], per[1][0], per[0][1], per[1][1], per[0][0] - per[0][1], per[1][0] - per[1][1], min(per[0][2], per[1][2])))
-    print("%-45s %2d latches: %s" % (nm[:45], nl, "; ".join(parts)))
+    print("%-45s %2d latches: %s%s" % (nm[:45], nl, "; ".join(parts), ("; premises: " + ", ".join(pm)) if pm else ""))
 b = [r for r in rows if r[0] is not None]
 print("premises: reset deasserted; four-phase order at the two controllers; other cone sources stable")
 print("stages %d (fed by a link stage), bounded %d, min kappa_lo %s" % (len(rows), len(b), ("%.3f" % min(r[0] for r in b)) if b else "-"))
