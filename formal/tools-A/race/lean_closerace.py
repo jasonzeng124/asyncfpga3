@@ -59,12 +59,14 @@ Cs = [u for u in ctls if lname(u).startswith(A.ctl)]; Us = [u for u in ctls if l
 if len(Cs) != 1 or len(Us) != 1: sys.exit("CTL matches %d, U matches %d" % (len(Cs), len(Us)))
 CN, UN = Cs[0], Us[0]
 BR = re.compile(r"ucond_br\d+\.(u\$LUT[56]|uack)$")
+BR3 = re.compile(r"(ucond_br\d+\.(u\$LUT[56]|uack)|umux\d+\.uj\d+)$")   # walk 3: also a mux arm's select value held
+MUXRE = re.compile(r"(umux\d+\.uor|ucontrol_merge\d+\.u\w*|umerge\d+\.u\w*)$")   # walk 1: the other arm / input idle
 lerp = lambda a, b, c: a + (b - a) * c
 def dmin(gi, pcs, q): return sum(lerp(e["fmin"], e["smin"], 0) for e in [G[gi]["arcs"][q]] + [G[c2]["arcs"][0] for c2 in pcs[q][1]])
 
 # ---- a walk: the forcing DAG with the largest least-time ------------------------------------------------------------
 RSTN = (idx[BB["boundary"]["rst"]] if isinstance(BB["boundary"]["rst"], str) else BB["boundary"]["rst"]) if "rst" in BB.get("boundary", {}) else None
-def build_walk(target, tv, src, sv, prem_val, allow_rst):
+def build_walk(target, tv, src, sv, prem_val, allow_rst, prem_re=None):
     """target holds tv after src stops holding sv. Returns (rows {node: (gi, pcs, ps, fb, val)}, premise roots
     {node: val}, consts {node: gi}) or None. Storage: joins and target only. Branch gates: one premise pin."""
     memo = {}; choice = {}
@@ -85,7 +87,7 @@ def build_walk(target, tv, src, sv, prem_val, allow_rst):
         rst = [q for q in range(len(g["ins"])) if allow_rst and pcs[q][0] == RSTN and q not in cp and q not in fb]
         free = [q for q in range(len(g["ins"])) if q not in cp and q not in fb and q not in rst]
         base = dict(cp); base.update({f: v for f in fb}); base.update({q: 0 for q in rst})
-        isbr = bool(BR.search(cellof(g)))
+        isbr = bool((prem_re or BR).search(cellof(g)))
         best = None
         sets = [((q, b),) for q in free for b in (0, 1)] + [((q, b), (p, d)) for q, p in itertools.combinations(free, 2) for b in (0, 1) for d in (0, 1)]
         for S in sets:
@@ -134,9 +136,9 @@ def build_walk(target, tv, src, sv, prem_val, allow_rst):
             if s in drv and G[drv[s]]["kind"] == "const": consts[s] = drv[s]
     return t, rows, prem, consts
 
-W1 = build_walk(CN, 0, UN, 0, None, False)
+W1 = build_walk(CN, 0, UN, 0, 0, False, MUXRE)
 W2 = build_walk(UN, 1, CN, 0, 0, True)
-W3 = build_walk(CN, 1, UN, 1, (0, 1), True)
+W3 = build_walk(CN, 1, UN, 1, (0, 1), True, BR3)
 for nm, w in (("walk 1", W1), ("walk 2", W2), ("walk 3", W3)):
     if w is None: sys.exit("NOT TIED: %s" % nm)
     print("%s: %.0f ps at corner 0 (min), %d rows, premise roots %s" % (nm, w[0], len(w[1]), {lname(u): b for u, b in w[2].items()}))
@@ -191,11 +193,15 @@ def premise_x(w):
 X3 = premise_x(W3)
 KA1, PB1 = fit(W1, UN, CN); KA2, PB2 = fit(W2, CN, UN); KA3, PB3 = fit(W3, UN, CN, X3)
 if X3 > KA1 + 1: X3 = KA1 + 1; KA3, PB3 = fit(W3, UN, CN, X3)
-if W1[2]: sys.exit("walk 1 needs a premise root: not handled")
 sl1 = [walk_windows(W1, UN, k, KA1, PB1) for k in range(NS)]
 sl2 = [walk_windows(W2, CN, k, KA2, PB2) for k in range(NS)]
 sl3 = [walk_windows(W3, UN, k, KA3, PB3, X3) for k in range(NS)]
-b1 = [sl1[k][CN][1] for k in range(NS)]; b2 = [sl2[k][UN][1] for k in range(NS)]; b3 = [sl3[k][CN][1] for k in range(NS)]
+b1 = [sl1[k][CN][1] for k in range(NS)]
+deficit = max(KA2 - b1[k] for k in range(NS))
+if deficit > 0:   # walk 2's quiet window must start after t0: lengthen walk 1's (U low for longer before it rises)
+    KA1 += deficit; sl1 = [walk_windows(W1, UN, k, KA1, PB1) for k in range(NS)]; b1 = [sl1[k][CN][1] for k in range(NS)]
+    if X3 > KA1 + 1: X3 = KA1 + 1
+b2 = [sl2[k][UN][1] for k in range(NS)]; b3 = [sl3[k][CN][1] for k in range(NS)]
 print("KA %d / %d / %d (U root of walk 3 from %d: U high >= %d ps); b1 %s, b2 %s, b3 %s" % (KA1, KA2, KA3, X3, KA3 - X3 + 1, b1, b2, b3))
 
 # ---- the latches of C and their data cones ---------------------------------------------------------------------------
@@ -336,6 +342,8 @@ for i, (m, gi, ds, nums) in enumerate(cands[:A.top]):
     r2, ro2, on2 = walk_lean(W2, sl2, KA2, PB2, CN)
     r3, ro3, on3 = walk_lean(W3, sl3, KA3, PB3, UN, X3)
     if UN not in on3: on3 = sorted(set(on3) | {UN})
+    zeros1 = sorted(p_ for p_, b in W1[2].items() if b == 0)
+    if any(b != 0 for b in W1[2].values()): sys.exit("REFUSED: walk 1 premise at 1")
     zeros2 = sorted(p_ for p_, b in W2[2].items() if b == 0)
     highs3 = sorted(p_ for p_, b in W3[2].items() if b == 1); zeros3 = sorted(p_ for p_, b in W3[2].items() if b == 0)
     rowsS = []
@@ -350,10 +358,10 @@ for i, (m, gi, ds, nums) in enumerate(cands[:A.top]):
     held = sorted(cp.items()); lconst = sorted({drv[pcs[j][0]] for j in cp})
     allg = [r_[0] for w in (W1, W2, W3) for r_ in w[1].values()] + [crow[u][0] for u in crow]
     Smax = max([2 * cStartN(g2, pcs_of(g2)) for g2 in allg] + [2 * cStartN(gi, pcs), 0])
-    HhG = max([n["Hh"] for n in nums] + [PB2 - KA2, PB3 - KA3, 0])
+    HhG = max([n["Hh"] for n in nums] + [PB2 - KA2, PB3 - KA3, (PB1 - KA1) if W1[2] else 0, 0])
     aAG = max(n["aA"] for n in nums)
     body = ["def I_%d : CRInst where" % i, "  kn := %d" % KN, "  kd := %d" % KD, "  n := %d" % NS, "  nU := %d" % UN, "  nC := %d" % CN,
-            "  rows1 := [" + ",\n    ".join(r1) + "]", "  roots1 := [" + ", ".join(ro1) + "]", "  ones1 := %s" % on1, "  KA1 := %d" % KA1,
+            "  rows1 := [" + ",\n    ".join(r1) + "]", "  roots1 := [" + ", ".join(ro1) + "]", "  ones1 := %s" % on1] + (["  zeros1 := %s" % zeros1] if zeros1 else []) + ["  KA1 := %d" % KA1,
             "  rows2 := [" + ",\n    ".join(r2) + "]", "  roots2 := [" + ", ".join(ro2) + "]", "  ones2 := %s" % on2,
             "  zeros2 := %s" % zeros2, "  KA2 := %d" % KA2,
             "  rows3 := [" + ",\n    ".join(r3) + "]", "  roots3 := [" + ", ".join(ro3) + "]", "  ones3 := %s" % on3,
@@ -366,10 +374,10 @@ for i, (m, gi, ds, nums) in enumerate(cands[:A.top]):
             "  aA := %s" % [n["aA"] for n in nums], "  aM := %s" % [n["aM"] for n in nums], "  aAG := %d" % aAG, "  HhG := %d" % HhG]
     doc = ("/-- **Capture before close**, latch `%s` of stage `%s` (node %d) from `%s` (node %d), %d slices, kappa %d/%d: "
            "if the four-phase waveform holds (U rises at `t0 + %d + 1`, then C rises at `τC`, U falls at `τU` at least %d ps after its rise, C falls at `τF`), "
-           "the walks' storage gates hold their walk values before each event, the premise roots hold (%s at 0 in walk 2; %s at 1 and "
+           "the walks' storage gates hold their walk values before each event, the premise roots hold (%s at 0 in walk 1; %s at 0 in walk 2; %s at 1 and "
            "%s at 0 in walk 3) on `[t0, E]`, the data sources are constant from their settle times, `%d <= t0` and `τF + %d <= E`, "
            "then the latch shows one value on `[τF + %d, E]`. Margins per slice (ps): %s. -/") % (
-           lname(G[gi]["out"]), lname(CN), CN, lname(UN), UN, NS, KN, KD, KA1, KA3 - X3 + 1, [lname(z) for z in zeros2] or "none",
+           lname(G[gi]["out"]), lname(CN), CN, lname(UN), UN, NS, KN, KD, KA1, KA3 - X3 + 1, [lname(z) for z in zeros1] or "none", [lname(z) for z in zeros2] or "none",
            [lname(h) for h in highs3] or "none", [lname(z) for z in zeros3] or "none", Smax, HhG, aAG, " / ".join(str(n["margin"]) for n in nums))
     thm = """
 theorem hI_@i@ : instOK @I@ = true := by decide +kernel
@@ -388,14 +396,19 @@ theorem capture_@i@ (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk @KN@ @KD@)
     (hst3 : ∀ k, k < @I@.n → ∀ r ∈ @I@.store3 k, ∀ f, r.fb = some f → ∀ t, τU + r.ao ≤ t + r.U (@I@.bd k) f + @I@.KA3 + 1 →
       t + @I@.KA3 + 1 < τU + r.ao → x r.gate.out t = @I@.val3 r.gate.out)
     (hUlong : t0 + @I@.KA1 + @I@.KA3 + 2 ≤ τU + @I@.UX3)
+    (hz1 : ∀ z ∈ @I@.zeros1, ∀ t, t0 ≤ t → t ≤ E → x z t = false)
     (hz2 : ∀ z ∈ @I@.zeros2, ∀ t, t0 ≤ t → t ≤ E → x z t = false)
     (hh3 : ∀ h ∈ @I@.highs3, ∀ t, t0 ≤ t → t ≤ E → x h t = true)
     (hz3 : ∀ z ∈ @I@.zeros3, ∀ t, t0 ≤ t → t ≤ E → x z t = false)
     (hstab : ∀ q ∈ @I@.rootsS, ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
     (hE : τF + @I@.HhG ≤ E) :
     ∃ v : Bool, ∀ s, τF + @I@.aAG ≤ s → s ≤ E → x @I@.lg.out s = v :=
-  close_safe @I@ hI_@i@ N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz2 hh3 hz3 hstab hE
+  close_safe @I@ hI_@i@ N x hN hb hmem t0 τC τU τF E hS hU0 hU1 hUf hC0 hCr hC1 hCf hord hst1 hst2 hst3 hUlong hz1 hz2 hh3 hz3 hstab hE
 """.replace("@I@", "I_%d" % i).replace("@i@", str(i)).replace("@KN@", str(KN)).replace("@KD@", str(KD)).replace("@doc@", doc)
+    if zeros1:
+        thm = thm.replace("instOK I_%d = true" % i, "instOKm I_%d = true" % i).replace("close_safe I_%d" % i, "close_safe_m I_%d" % i)
+    else:
+        thm = thm.replace("    (hz1 : ∀ z ∈ I_%d.zeros1, ∀ t, t0 ≤ t → t ≤ E → x z t = false)\n" % i, "").replace(" hUlong hz1 hz2 ", " hUlong hz2 ")
     if m < 0:
         thm = "\n/-- CONTROL (negative margin %d ps): these tables do NOT check. -/\ntheorem hI_%d_fails : instOK I_%d = false := by decide +kernel\n" % (m, i, i)
     res.append(("\n".join(body), thm, m, lname(G[gi]["out"])))
