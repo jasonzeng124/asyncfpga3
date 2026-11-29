@@ -4378,3 +4378,15 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - Formal/Band re-checked at formal head 5ec987224d: 308 modules, 4905 theorems, standard axioms only, no forbidden keyword.
 ### progress 23:18
 - claude/npnr 2c009361c1: an async-timing patch (cycle-time criticality in nextpnr's placer / router, npnr/patches/npnr-async-timing.patch) built; analysis notes (binary_search s1's cycle 87 % wire; nextpnr's routed delays vs the judge r 0.983). No speedup claimed, no READY patch: nothing to audit yet.
+### progress 23:28
+- Board item 54 (458fd4fdea) audited: md5s, own oracle (17/17 at 9/7/5/4/9-again; 2/17 at 3/2/1, every first-transaction
+  result right), own slope 13.17-13.26 ns (0.986-0.993 of own GLS), own ring decode 0.9237 / 0.9240 (board8/). Silicon's
+  edge is one element earlier than the GLS (own GLS passes 3 with 44 ps on ucond_br5): my pre-registered PASS at 3 was wrong.
+- Which race: own GLS margins per steer show UCMPI2 moves ucond_br5 / br6 (both violate at 2), NOT ucond_br7 (1948 ps at
+  every step); netlist: br7's join also waits on n27_req (uselect0's line). research's FOR-FORMAL (7fecd10b32) attributes
+  the failure to A55's ucond_br7 and asks formal to calibrate that bound against silicon: not supported by the GLS; A91's
+  Lean covers br7 only. Row added (top of CONFIRMED, with the NOT SUPPORTED parts in its verdict).
+- GLS at 2/1: the first transaction of call 0 runs all 111 iterations, then nothing moves -- same as the board, so no
+  "which transaction hangs" disagreement for the audit's GLS. Short re-run (t219/fm.sh: 27, 1, 2, 4, TBATCH 30 us) running
+  to compare the per-input pattern (board: 1 and 2 complete both transactions, 4 does not).
+- New: npnr 2c009361c1 (async-timing patch) -- next after this commit.
