@@ -11463,3 +11463,9 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   the placement, as in research/data/suite/ringplace (placer weights, 2026-11-18). Caveat: the sizes were made for the
   timing-driven placements; a flow run with the option would size its own. Not pursued: the timing-driven placer,
   loops cut arbitrarily or not, is not what keeps the handshake hops long. BD_PNR_EXTRA stays as a hook.
+### progress 16:43 (two more in-place A/B arms: share_test_2 s1 and test_stdint s1, against v14_1b's farm results 92755 / 47616 ps)
+- local_part.sh suite13t_s5a_v14_1b {share_test_2, test_stdint} v14ip BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1, beside
+  mul_example's (control 55289). Controls: the farm's flow v14 same seed, share_test_2 92755 ps, test_stdint 47616 ps
+  (both PASS 4 / 4). PREDICTION (before any route): each PASS 4 / 4 and P 5-20 % below its control (image_resize's graph
+  bound is -25 % beyond fast fall; these loops compute more per iteration, so the port binds less). resume_local.sh
+  restarts all three after a requeue.
