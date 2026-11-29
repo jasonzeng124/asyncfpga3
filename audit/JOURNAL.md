@@ -3911,3 +3911,6 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   the from-source Mathlib project; 89 theorems standard axioms. Row added.
 - T196 so far: item 46 unpadded right at meas (3 / 3, ucond_br14 253 ps) and at formal's c = 0 band (3 / 3, 251 ps),
   0 runts; padded pending. research d2daf4c482: flow v14 filed (v13 + CA_CELL_BAND=m36).
+### progress 08:36
+- T196 done: item 46 at tonight's measured band and formal's c = 0 band, both halves 3 / 3 (own oracle), unpadded
+  ucond_br14 253 / 251 ps, padded 1959 / 1940 ps, 0 runts -- consistent with the board's PASS and formal A43. Row updated.
