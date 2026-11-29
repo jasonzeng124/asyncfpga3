@@ -3889,3 +3889,33 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 * Not covered: unswitched payload pins (premise), hold, clock-to-out, that the clock rises, the premises, that the
   records are the route's (net.json, untrusted). One port of one route.
 * The two-hour time box (from 06:15) is met. The generic part is reusable for any port of this shape.
+### progress 07:02 -- A47 REVISED after audit T191: band revision b (LUT / wire August end = max(research's fit, tonight x 1.0835); outward rounding); on it the one-table check fails (-6 ps); per-corner-slice tables: kappa 1/20 (4 slices) 148 ps, kappa 2/25 (8 slices) 5 ps
+* Audit read at 07:02: T191 CONFIRMED A43's dot2 row with its own GLS: min address setup slack +518 ps against our bound
+  +513, and its negative control matched ours. Two caveats:
+  * the bounds are relative to formal's own decode (3-10 ps on two host-write races);
+  * band_1129 has two flaws. pin_band rounded the c = 0 maximum down. The LUT / wire August end was research's
+    position fit 0.294, while tonight x 1.0835 (the measured ring movement) gives more delay on most arcs.
+* T192 (A45 ConstPass) CONFIRMED at token level.
+* Fixes:
+  * pin_band.py rounds each end to [floor, ceil];
+  * band_1129b.json (revision b) uses the larger August end per arc;
+  * bandscreen.sh defaults to revision b and has BANDONLY / BANDDIR.
+* The 06:47 A47 table (kappa 1/20, one corner-free table, 45 ps on band_1129) fails on revision b by 6 ps. It is
+  replaced, not kept.
+* New Lean (check.sh OK, 1255 decls, standard axioms):
+  * TabTree: slice bounds floor((1 - kappa) lerp(fmin, smin, k / n)) and ceil((1 + kappa) lerp(fmax, smax, (k + 1) / n))
+    for any kappa = kn / kd (lo_le_adm / adm_le_hi);
+  * RamSetup: one table per slice, global premises; slice_of puts every corner in a slice; instOK also checks that
+    every slice's clock is proved 0 at the te range's start, so every claim-caused clock rise is covered.
+
+  On revision b: kappa 1/20 with 4 slices leaves 148 ps (ADDR6, tonight's end); kappa 2/25 with 8 slices leaves
+  5 ps. With 16 slices the largest kappa is about 0.083 (ramsafe, one corner: 0.089).
+* Controls (instOK = false):
+  * setup +149 ps;
+  * host request not held at ADDR6's mux;
+  * delay line element held by the wrong pin;
+  * the 2/25 tables at kappa 9/100.
+* A development error, caught before commit: with KA chosen per slice, clock rises in the fast slice before the
+  global te start were outside the theorem's range. KA now covers every slice, and instOK checks it.
+* The measured-band screens (87 outputs: A43's 8, item 44 / 45's 53, item 37, the v12 25, ...) are being re-run on
+  revision b in the background.

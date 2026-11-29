@@ -14,7 +14,8 @@ pips, CARRY4 and MUXF7, tonight and in August). This rewrites a decoded net (for
 The output is a valid Spec net (fmin <= fmax, smin <= smax, fmin <= smin, fmax <= smax). Every Lean lemma that is
 generic in the net's arcs (B's SettleAll / ChainHold / SteerSettle, used by steersafe.py / outsafe.py) then speaks
 about the measured band: H_BAND(g, kappa) := the die's delays are admissible for the PINNED arcs at some c in [0, 1].
-Prints a per-class count. Rounding: lo down, hi up (integer ps), so the pinned window contains the real one."""
+Prints a per-class count. Rounding: each end's point d is widened to [floor(d), ceil(d)] (integer ps), so the pinned
+window contains the real one at every corner."""
 import json, math, re, sys
 net, band, out = sys.argv[1:4]
 N = json.load(open(net)); B = json.load(open(band)); F = B["august_factor"]
@@ -31,10 +32,14 @@ for g in N["gates"]:
         if k is None:
             new.append({"fmin": fmin, "fmax": smax, "smin": fmin, "smax": smax}); continue
         c = B["classes"][k]; d = lambda p: fmin + p * (smax - fmin)
-        lo = math.floor(d(c["tonight"][0]))
-        hi = math.ceil(F * d(c["tonight"][1])) if c["august"] == "scale" else math.ceil(d(c["august"][1]))
-        hi = max(hi, lo)
-        new.append({"fmin": lo, "fmax": lo, "smin": hi, "smax": hi})
+        lo = d(c["tonight"][0])
+        hi = F * d(c["tonight"][1]) if c["august"] == "scale" else d(c["august"][1])
+        if c.get("also_scale"): hi = max(hi, F * d(c["tonight"][1]))   # band_1129b: both August models (audit T191)
+        # each end is the window [floor, ceil] of its real point (audit T191, 2026-11-29: before 07:10 UTC both c = 0
+        # bounds were floor and both c = 1 bounds ceil, so max delays at c = 0 were rounded DOWN, < 1 ps per arc)
+        f0, f1, s0, s1 = math.floor(lo), math.ceil(lo), math.floor(hi), math.ceil(hi)
+        s0, s1 = max(s0, f0), max(s1, f1)
+        new.append({"fmin": f0, "fmax": f1, "smin": s0, "smax": s1})
     g["arcs"] = new
 N.setdefault("fidelity", []).append("pin_band.py: arcs pinned to %s" % B["name"]) if isinstance(N.get("fidelity"), list) else None
 json.dump(N, open(out, "w"))

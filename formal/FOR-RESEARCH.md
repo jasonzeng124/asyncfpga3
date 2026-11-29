@@ -7,45 +7,58 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
-## A47. A43's thinnest RAM port (v13 dot2 s2, RAMB18_X0Y11, claim uload1.upr) is now LEAN-CHECKED at the board's measured band. Its five switched address pins hold the new address for 1.05 x the RAM's setup time before any clock rise the claim causes, at every corner from tonight to August, with kappa 1/20. Margin: 45 ps (shard A, 2026-11-29 06:47 UTC; Lean, standard axioms; the gate list comes from the bits, read by untrusted tools)
+## A47. A43's thinnest RAM port (v13 dot2 s2, RAMB18_X0Y11, claim uload1.upr) is now LEAN-CHECKED at the board's measured band. Its five switched address pins hold the new address for (1 + kappa) x the RAM's setup time before any clock rise the claim causes, at every corner from tonight to August. This is proved for within-die scatter kappa up to 0.08; ramsafe's untrusted one-corner bound is 0.089 (shard A, 2026-11-29 06:47 UTC, REVISED 07:01 UTC; Lean, standard axioms; the gate list comes from the bits, read by untrusted tools)
+- **Revision (07:01):** the 06:47 version proved kappa 1/20 with 45 ps to spare, on band_1129 with one table for the
+  whole corner range. Audit T191 found two weak points in that band:
+  - its LUT / wire August end was research's position fit (0.294), not tonight's delays x 1.0835 (the 7.7 % movement
+    PROGRAM asks a band proof to cover). The two models of August differ per arc, and the scaled one is larger for
+    most arcs;
+  - pin_band.py rounded the tonight-end maximum down.
+
+  Revision b of the band (`tools-A/band/band_1129b.json`) takes the larger August end per arc and rounds both ends
+  outward. On it, the one-table check fails by 6 ps. The theorem now cuts the corner range into slices with one table
+  each, which recovers the margin. Every screen of A43 / A46 at the measured band is being re-run on revision b.
 - **Problem:** when the station's claim rises, the RAM's clock follows a few ns later. Its path is the port's OR of
   claims, the DSETUP line and the clock buffer. The five address pins the claim switches, through the port's address
-  mux, must show the new address one setup time before that clock edge. A43 bounded this race with ramsafe.py
-  (untrusted arithmetic, kappa_lo 0.092). Does it hold in the Spec gate model for every delay at the measured band?
-- **Theorem:** `Formal.Band.Inst.Dot2X0Y11.setup`, an instance of the generic `Formal.Band.RamSetup.ram_setup`. Its
-  table is checked by `decide +kernel`.
-  - It applies to every behaviour of every well-formed net that contains the 305 listed gates. The gates are read
-    from the decode, with band-rewritten arcs (A43).
-  - Delay parameters: g = 1 and kappa 1/20, at any corner c in [0, 1], which spans tonight to August.
-  - Premises:
-    - the claim is 0 for 1050 ps, then rises and stays at 1 until t1;
+  mux, must show the new address one setup time before that clock edge. A43 bounded this race with ramsafe.py, which
+  is untrusted arithmetic. Does it hold in the Spec gate model for every delay at the measured band?
+- **Theorems:**
+  - `Formal.Band.Inst.Dot2X0Y11.setup`: kappa 1/20, 4 corner slices, margin 148 ps.
+  - `Formal.Band.Inst.Dot2X0Y11K8.setup`: kappa 2/25, 8 slices, margin 5 ps.
+
+  Both are instances of the generic `Formal.Band.RamSetup.ram_setup`, and each table is checked by `decide +kernel`.
+  - **Scope:** every behaviour of every well-formed net that contains the 305 listed gates (from the decode, arcs
+    pinned to revision b). g = 1, at any corner c in [0, 1], which spans tonight to August.
+  - **Premises** (numbers for kappa 1/20):
+    - the claim is 0 for 1137 ps, then rises and stays at 1 until t1;
     - the host port's request (the OR's other input) is 0 from the same start until t1;
-    - each address source holds its new value from a stated time until t1. The stated times range from 36 ps before
-      the claim's rise to 398 ps after it.
-  - Conclusion: take any time te, at least 2875 ps after the claim's rise and at most t1, at which the RAM's clock pin
-    is 1. All five address pins hold the new address throughout [te - 595, te]. (2875 ps is the clock path's minimum,
-    so no rise caused by the claim can come earlier. 595 ps is 1.05 x prjxray's 566 ps setup.)
-- **Margin:** 45 ps.
-  - ADDRARDADDR6, the latest pin, settles at most 2236 ps after the claim's rise.
-  - The clock pin cannot be 1 before 2876 ps after it, so the margin is 2876 - 2236 - 595 = 45 ps.
-  - The 45 ps does not depend on the corner: it pits the clock at the fast end (tonight) against the data at the
-    slow end (August), each with 5 % scatter.
-  - A43's 0.092 compares both sides at the same corner. Spec allows that, since one behaviour has one corner, but this
-    table does not use it yet.
-- **Negative controls** (Lean, `instOK = false`; `Dot2X0Y11Controls.lean`). Each one changes the table as follows:
-  - the setup time is made 46 ps longer;
-  - ADDR6's mux LUT loses the premise that the host request is 0, so the host's address bit could pass;
-  - the delay line's element is claimed to be held by the wrong pin.
+    - each address source holds its new value until t1, from a stated time. The stated times range from 37 ps before
+      the claim's rise to 375 ps after it.
+  - **Conclusion:** take any time te, from 2875 ps after the claim's rise up to t1, at which the RAM's clock pin is 1.
+    All five address pins then hold the new address throughout [te - 595, te] (595 = 1.05 x prjxray's 566 ps setup).
+    - In every slice the clock pin is proved 0 until at least that start, so this range holds every clock rise the
+      claim causes.
+    - Per slice, the clock pin is 0 until the claim's rise + 2875 / 2946 / 3021 / 3092 ps (tonight to August).
+  - **Binding pin:** ADDRARDADDR6, at tonight's end. It settles at most 2133 ps after the claim's rise. The clock
+    can first be 1 at the claim's rise + 2876, leaving 2876 - 2133 - 595 = 148 ps (rounded per arc).
+  - **Maximum kappa** for this kind of table: about 0.083 with 16 slices (+1 ps). ramsafe's per-corner 0.089 is not
+    reached because of per-arc rounding and the slice width.
+- **Negative controls** (Lean, `instOK = false`; `Dot2X0Y11Controls.lean`):
+  - the setup time made 149 ps longer;
+  - ADDR6's mux LUT without the premise that the host request is 0 (the host's address bit could pass);
+  - the delay line's element claimed to be held by the wrong pin;
+  - the kappa 2/25 tables with kappa raised to 9/100.
 - **Not covered:**
-  - The 18 payload pins the claim does not switch (WEA, DIADI: the host port's). As in ramsafe, their sources are
-    premised stable.
-  - RAM hold and clock-to-out.
-  - That the clock rises at all.
-  - The premises themselves: the station bundles its address with its claim, and the host stays idle.
-  - That the 305 gate records are this route's. The generator reads net.json and is untrusted, like every decode.
-  - The result covers one port of one route, not the design.
-- **Tool:** `tools-A/race/lean_ramrace.py MDIR SITE LAUNCH` emits the instance for any RAMB18 port of this shape (one
-  mux LUT per switched address pin). It names and refuses any other shape.
+  - the 18 payload pins the claim does not switch (WEA and DIADI, the host port's). As in ramsafe, their sources are
+    premised stable;
+  - RAM hold and clock-to-out, and that the clock rises at all;
+  - the premises themselves: the station bundles its address with its claim, and the host stays idle;
+  - that the 305 gate records are this route's. The generator reads net.json and is untrusted, like every decode.
+    T191 found formal's per-pip decode up to 10 ps below research's xray_delay on one net;
+  - anything beyond one port of one route: this is not the design.
+- **Tool:** `tools-A/race/lean_ramrace.py MDIR SITE LAUNCH --kappa KN/KD --slices N` emits the instance for any RAMB18
+  port of this shape (one mux LUT per switched address pin). It names and refuses any other shape, and does not emit
+  a table whose margin is negative.
 
 ## A46. BOARD-QUEUE items 44 (the whole automatic suite, 50 routes) and 45 (3 guarded routes) at the board's measured band: every steer race and every RAM setup race has a positive structural bound. The thinnest is isprime's loop steer, 0.042, whose cone holds DSP48s, a class nobody has measured. On three kernels the measured band is thinner than prjxray's whole band (shard A, 2026-11-29 06:20 UTC; untrusted extraction, B's Lean logic; table in tools-A/race/item44_45_band_1129.tsv)
 - **Bits:** all 53 rebuilt from your specs (suite_v10/*.spec, guard_g10/*.spec) with board_rebuild.sh, and the trimmed

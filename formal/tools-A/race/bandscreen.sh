@@ -4,19 +4,22 @@
 #
 # Every structural race bound formal has, on one decoded route, twice: over prjxray's whole band (Spec.Adm's corners
 # c in {0, 1}: the fast and slow corners) and at the board's MEASURED band (tools-A/band/pin_band.py with BAND.json,
-# default tools-A/band/band_1129.json: c = 0 tonight's operating point, c = 1 August's). MDIR is a decode dir as
+# default tools-A/band/band_1129b.json (revision b, audit T191): c = 0 tonight's operating point, c = 1 August's). MDIR is a decode dir as
 # racescreen.sh (j/w/m) or memtask.sh (mt/w/m) leaves it: net.json, bnd.json, routed.json.
 #   steers: B's steersafe.py --auto (every ucond_br steer: condition settled before the request)
 #   output: B's outsafe.py (out0's data before out0's request)
 #   rams:   ramsafe.py (every RAMB18 port's setup race from each claim), only if the route has RAMs
 #   holds:  holdsafe.py (every Muller link stage's hold race, research's rule H), plain and with --exit (rule H's premise)
 # Prints one line: route | full band: steers / output / rams min kappa_lo | measured band: the same; details in OUT/.
+# BANDONLY=1: the measured band only (the full-band column says "not run"); BANDDIR=NAME: its output dir (default band),
+# and the line goes to OUT/bandscreen_NAME.txt.
 set -uo pipefail
 M=$(readlink -f "$1"); O=$(mkdir -p "$2" && readlink -f "$2"); H=$(cd "$(dirname "$0")" && pwd); F=$(cd "$H/../.." && pwd)
-B=${3:-$F/tools-A/band/band_1129.json}
-mkdir -p "$O/full" "$O/band/m"
-for f in "$M"/*; do b=$(basename "$f"); [ "$b" = net.json ] || ln -sf "$(readlink -f "$f")" "$O/band/m/$b"; done
-python3 "$H/../band/pin_band.py" "$M/net.json" "$B" "$O/band/m/net.json" > "$O/band/pin.txt" 2>&1 || { echo "$(basename "$M") | pin_band failed"; exit 1; }
+B=${3:-$F/tools-A/band/band_1129b.json}
+BD=${BANDDIR:-band}
+mkdir -p "$O/full" "$O/$BD/m"
+for f in "$M"/*; do b=$(basename "$f"); [ "$b" = net.json ] || ln -sf "$(readlink -f "$f")" "$O/$BD/m/$b"; done
+python3 "$H/../band/pin_band.py" "$M/net.json" "$B" "$O/$BD/m/net.json" > "$O/$BD/pin.txt" 2>&1 || { echo "$(basename "$M") | pin_band failed"; exit 1; }
 ln -sfn "$M" "$O/full/m"
 row() {   # $1 = dir with m/
   local d=$1 ss os rs
@@ -40,5 +43,7 @@ for f in sys.argv[1:]:
 " "$d/holdsafe.txt" "$d/holdsafe_exit.txt")
   echo "steers ${ss:-?} / output ${os:-none} / ${rs:-ramsafe failed} / link holds bounded ${hp:-?}(plain / exit premise)"
 }
-full=$(row "$O/full"); band=$(row "$O/band")
-echo "${NAME:-$(basename "$O")} | full band: $full | measured band ($(basename "$B" .json)): $band" | tee "$O/bandscreen.txt"
+if [ -n "${BANDONLY:-}" ]; then full="not run"; else full=$(row "$O/full"); fi
+band=$(row "$O/$BD")
+TXT="$O/bandscreen.txt"; [ "$BD" = band ] || TXT="$O/bandscreen_$BD.txt"
+echo "${NAME:-$(basename "$O")} | full band: $full | measured band ($(basename "$B" .json)): $band" | tee "$TXT"
