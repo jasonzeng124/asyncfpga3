@@ -10917,3 +10917,5 @@ twoloops the largest gains, memory kernels unchanged, no kernel losing PASS.
   248 v14 tasks. local_part.sh now keeps each ended part's result line on $SHARED (local_parts/NAME/K_S.result) and
   does not rerun it after a requeue (the request deletes its own state when it ends). The local flows' graph files
   in research/data/eventgraph/graphs (tracked su_collatz_1_4 overwritten, four untracked dirs) restored / removed.
+- (11:24) Die-shift seed 2 on item 44's three routes: collatz64 18 / 18 (cycles 13486 / 18100), lfsrfind 10 / 10, sqrtsub
+  13 / 13 at x 0.15 and 0.40: **12 / 12 points PASS** (BOARD-QUEUE item 44 note). Prediction held.

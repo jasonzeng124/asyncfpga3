@@ -296,6 +296,12 @@ byte: the run's sdf and its trimmed fasm).
     (32.24), lfsrfind 21.05 (21.14); one seed each, local runs (research/data/guardx/README.md).
 
 ## 2026-11-21: item 44 -- the automatic flow's whole suite on the board: 50 kernels, one route each, one self-judging loop
+**2026-11-29: DONE that night, 50 of 50 kernels PASS (claude/board results/2026-11-29-item44-suite-v10; auditor T195
+confirmed all 416 calls against its own oracle). Margin beyond the die's move (research, simulation):** the three routes
+formal's adversary breaks at kappa 0.06-0.10 -- collatz64 s1 (sdf de88e329 / fasm 9b93469d), lfsrfind s1 (7d3fde12 /
+4e3ef6be), sqrtsub s1 (9c9da593 / bd1eb34e), rebuilt byte for byte -- with the whole die at x 0.15 and 0.40
+(research/tools/corner/dieshift.sh, two scatter seeds each): **PASS at all 12 points, EQUIVALENT, no pulse under 1 ns**.
+A uniform shift is not the adversary's split between two paths of one race; that case stays with formal and a warm board.
 Flow v10 (BDC_AUTO=1, nothing set per kernel) judged 50 of the 62 suite kernels PASS on rule-CLEAN routes in
 simulation (draws of the delay model, the runt monitor, the C's answers). This item puts one route of each of those
 kernels on the board, with the SAME vectors and the SAME judging rules as the simulation gate: a silicon check of the
