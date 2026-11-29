@@ -4073,3 +4073,20 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 * Farm: v14_1b now has 31 tasks landed (18 specs) and v13_1a 19; screen batch nb3 running. v13 / v14 memory routes
   rebuild DIFFERENT: the farm exports BDC_MEM_FASTFALL=2 (v13+) and CA_CELL_BAND=m36 (v14), which the specs'
   ENV lacks. Rerun with them exported to follow (memrerun.sh).
+### 2026-11-29T14:10:17Z -- STATE OF PLAY (shard A)
+- **Results today (FOR-RESEARCH A55-A67, newest first):**
+  - Rule I (capture before close) in Lean on the ten board routes: 665 of 736 capture pairs (A65-A67; A62 / A64's
+    premises corrected). 622 of them derive the upstream's high time. Thinnest 181 ps (item 47 v10's
+    trueResult_14 stage 1 is 713 ps). 49 pairs not reached (arbiters), 10 refused, 8 DSP48.
+  - A63: 30 farm routes (v12 2b_r1 / 4a / 4b, v14_1b): bounds positive at the measured band.
+  - A60: the open (matched-delay) criterion is sufficient, not necessary: negative on passing board routes.
+  - A58 / A59: matched delays of v14's add stages in Lean; item 49's holds in Lean.
+  - A57 (corrected): v14's add stages per latch at 0.125-0.154 (item 42 0.27-0.36).
+  - A56: compute-fed link holds in Lean. A55 (corrected): research's v14 preview (now board item 49), weakest steer
+    0.151 (item 42: 0.146).
+- **In flight:** the farm screen of v14_1b (18 specs) and v13_1a (19 specs), batch nb3. The memory routes rebuild
+  DIFFERENT until rerun with BDC_MEM_FASTFALL=2 (and CA_CELL_BAND=m36 for v14) exported.
+- **Open:** items 48 / 49 have not run on the board; research's flow v15 is staged, not filed; no ask in FOR-FORMAL
+  after 08:36.
+- **Corrections today:** A56's item labels; A55's overclaim and line-length attribution; A57's cross-latch pairing;
+  A62 / A64's [t0, E] premise windows. Each is marked in place.
