@@ -10889,3 +10889,12 @@ twoloops the largest gains, memory kernels unchanged, no kernel losing PASS.
 - (10:10) **v14 preview, collatz64 s1: status=PASS draws=4/4** (m36), P 21378 (P_untrimmed 26990, 2 trims), rule-CLEAN it 7,
   EQUIVALENT, ffmux-clean, 1790 LUTs, latency median 3123 / sum 89070 ns over 18 calls. v10's same seed: P 21528. No
   same-seed v13 here (the farm's v13_1a will give it). corner_v10b: 13 / 20 tasks, its last 7 kernels have long vectors.
+- (10:1x) Auditor T199: item 49 CONFIRMED in simulation before the run (own rebuild = the spec; own GLS 17 / 17 at
+  FAST_MIN / the P convention / worst / meas / SLOW_MAX, 0 runts; 13.803 / 13.358 ns per iteration at the P convention /
+  meas against ours 13.808 / 13.365; predicted ratio 1.057, ours).
+- **A question for v15, not acted on (one night of evidence):** item 44 passed every route formal's adversary breaks at
+  kappa 0.06-0.10 (collatz64, lfsrfind, sqrtsub, twoloops, test_bitint), and item 45 found no evidence for the 10 %
+  rule-E guard that v12 / v13 / v14 carry (+2.4 % P geomean v12 / v10 over 88 pairs). The die was 7.7 % fast that night
+  (the direction away from these races' corner); the die-shift runs say the unguarded items 42 / 43 keep every answer at
+  x 0.40 too. Before the guard leaves a flow: the same routes on a warm board, or the die-shift on the thinnest routes
+  of item 44 (collatz64 s1, lfsrfind s1, sqrtsub s1).
