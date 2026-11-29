@@ -11111,3 +11111,8 @@ item 49 on the board; the guard question (item 44's thin routes passed); the fol
   lever's lines are off it on this kernel; v15's own route came out 11.7 % slower on the re-route. The static "both"
   estimate on v10's route (-15.9 %) was not additive. v15 stays staged; on the static ranking its remaining candidates
   are branchloop (rel -9.1 %) and fold64 (-5.9 %), to be checked the same way (on v14's routes) before any farm time.
+
+## Session 2026-11-29 13:57 UTC -- cluster-research-30912575-1, fourth start (job requeued again: now ends 2026-12-01 13:55 UTC; fresh /tmp) -- (in progress)
+Lock: this wrapper's own id (13:47:06Z, the third start's last commit); taken 13:57 UTC.
+cluster: fresh /tmp again (requeue under the same id at ~13:55 UTC): the third start's local runs (the fill s1 routed A/B
+of BDC_STORE_LOOPTOKEN, the fold64 v14 preview) are lost; compile-slot file (4) and commit helper recreated.
