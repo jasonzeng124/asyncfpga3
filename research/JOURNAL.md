@@ -11364,3 +11364,20 @@ keys the rule memos) and item 50 has run.
 - The shipped route re-timed here at the flow column (p_corner.sh on hw/su_fold64_1_11t5): P 25594 = the recorded P.
   rule_static_route.sh on it now (m36 = v14's rule, both = v15's): which lines v15 shortens and whether any is on the
   cycle -- the check the previous start asked for before any farm time for v15.
+### progress 15:29 (SESSION SUMMARY, updated: the state of play for whoever reads next)
+Toolchain: patches.sha 0d42657914fc25d3, nextpnr 6e5d224472232d5d (toolchain.sh all ok at 13:57).
+Did since 14:52: item 50's board script tested end to end on item 36's real log format (planted bands recovered; the
+wrong design's counts refused); the RAW negative control decoupled as far as the knobs go (still ordered: the loop's
+lockstep) -- and the in-place verdict CORRECTED (the RTL totals were host time; on image_resize's routed graph the
+store token + token latch bound is -25 % beyond the port fast fall); a routed A/B on mul_example launched; the
+store-token farm A/B restaged as v14st2 (=2 + MEM_TOKLINK, 13 kernels) and FILED with the fusion-cap A/B v14fc8 (15
+kernels), both behind v14; fold64's v14 preview PASS at v13's period; v14 / v13 pairs 0.965 over 9; flow v13 partial
+at one corner 1.069 / 1.210 / 1.373 (results_to_rows.py); research/data/corner/cycles.md (six timed cycles, levers);
+FOR-FORMAL asks (RAM-port races vs the RAM band; =2 / MEM_TOKLINK token properties); mk_board_specs --part-env;
+rtl_bench RTL_OPTIN; a design note for the RAM-band rule.
+In flight (local): fill s1 A/B of the store token (untrimmed 29860 vs 36211 ps), mul_example s1 in-place A/B, cap-8
+previews (varshift s1 + control, collatz s1), cap-8 RTL correctness on the 15 kernels (6 PASS so far), v15's rule on
+fold64's v14 route, loop_path / if_loop_2 timings. Farm: v13 control parts finishing, then v14 (8 parts), then v14fc8 /
+v14st2. Board (tonight, owner's side): items 48, 49, 50 queued.
+Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if against); v14's headline when it lands
+(steps written in the 15:22 note above); item 50 -> the RAM-band rule at a quiet farm; item 48 -> v15.
