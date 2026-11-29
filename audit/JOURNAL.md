@@ -3976,3 +3976,7 @@ shard A from now on; bitstream theorem parked), board 8341695231.
 - Formal/Band re-checked at formal head 4cb492c66a (A65): 154 modules, 2257 theorems, standard axioms, no forbidden
   keyword. research dab453cdf9: the restated ratios at the top of the headline README (1.079 / 1.228 / 1.382) -- as
   verified in T200 (third-decimal rounding only).
+### progress 14:37
+- Quiet: no board commit since 1715b862ac; research's README in-flight paragraph (interim v14 / v13 pairs, labelled);
+  formal A66 / A67 (rule-I Lean increments; A67 drops a premise) and A68 (37 farm routes screened, untrusted tools) --
+  Lean batch-check at ~15:00.
