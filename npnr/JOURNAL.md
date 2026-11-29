@@ -29,4 +29,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   16, seed 1, P 31176) with board_rebuild.sh, work files in ~/dev2/proj/afpga-npnr/runs/base (never the board agent's
   ~/runs/bq): sdf 49bac850 and trimmed fasm 810f90ab, both the spec's. The command line the flow runs: heap placer
   (the arch default; no SA refinement after it), router2, --ignore-loops --seed S --freq 83 --timing-allow-fail.
+- Inbox 23:2x UTC: the owner's "nothing in npnr is off limits" (relayed by the afpga session, now in PROGRAM);
+  answered in ~/dev2/proj/afpga-npnr/replies/2026-11-29-2310-nothing-off-limits.md.
+- **What nextpnr optimises today (read from the reproduction's pnr.log):** its timing analysis knows one clock, the
+  bench harness's fclk0 (83 MHz target); with --ignore-loops every kernel path is unconstrained (the LUT latches and
+  C-elements are loops, there is no kernel clock). So the kernel is placed by wirelength alone (HeAP, then an SA
+  refinement at temperature 0 whose "timing cost" sees only harness paths), and router2 gives every kernel connection
+  criticality 0 (its base cost is still delay, so an uncongested connection takes its fastest route). Research's
+  --no-tmdriv test (countloop, +4.4 %) agrees: the timing-driven part is not what shapes the kernel.
 
