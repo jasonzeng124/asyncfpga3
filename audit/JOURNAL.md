@@ -4010,3 +4010,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   clock-low pulse is far below any slice-FF minimum pulse width. Research's GLS checked group 0 only (its T1 g0.b2 has
   705 / 421 ps). Running: own one-group GLS (research's simulator, own testbench audit/t201/tb_toggle_grp.v) of all 8
   groups x 4 band points on both routes.
+### progress 15:52
+- Formal/Band re-checked at formal head b57fda1cb4 (A69: rule I through the control merges, 49 instances): 164 modules
+  build, 3045 theorems, all standard axioms (1179 full, 14 propext + Quot.sound, 1852 propext), no forbidden keyword.
+  A69's new premise (the merge's other input idle on its window, "trust the arbiter") is a premise, not shown on runs.

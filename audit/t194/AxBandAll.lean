@@ -83,15 +83,25 @@ import Formal.Band.Inst.Cap.Cap42N26U2M36
 import Formal.Band.Inst.Cap.Cap42Tr4
 import Formal.Band.Inst.Cap.Cap42Tr4M36
 import Formal.Band.Inst.Capture.Item37Capture
+import Formal.Band.Inst.Capture.Item37CaptureArb
 import Formal.Band.Inst.Capture.Item38Capture
+import Formal.Band.Inst.Capture.Item38CaptureArb
 import Formal.Band.Inst.Capture.Item40Capture
+import Formal.Band.Inst.Capture.Item40CaptureArb
 import Formal.Band.Inst.Capture.Item42Capture
+import Formal.Band.Inst.Capture.Item42CaptureArb
 import Formal.Band.Inst.Capture.Item43Capture
+import Formal.Band.Inst.Capture.Item43CaptureArb
 import Formal.Band.Inst.Capture.Item46PaddedCapture
+import Formal.Band.Inst.Capture.Item46PaddedCaptureArb
 import Formal.Band.Inst.Capture.Item46UnpaddedCapture
+import Formal.Band.Inst.Capture.Item46UnpaddedCaptureArb
 import Formal.Band.Inst.Capture.Item47V10Capture
+import Formal.Band.Inst.Capture.Item47V10CaptureArb
 import Formal.Band.Inst.Capture.Item47V13Capture
+import Formal.Band.Inst.Capture.Item47V13CaptureArb
 import Formal.Band.Inst.Capture.Item49Capture
+import Formal.Band.Inst.Capture.Item49CaptureArb
 import Formal.Band.Inst.Close.Close14Fr5
 import Formal.Band.Inst.Close.Close14M36Fr5
 import Formal.Band.Inst.Close.Close14M36N26U1
@@ -971,6 +981,18 @@ import Formal.Band.TabTree
 #print axioms Formal.Band.Inst.Capture.Item37Capture.hI_c38
 #print axioms Formal.Band.Inst.Capture.Item37Capture.hA_c38
 #print axioms Formal.Band.Inst.Capture.Item37Capture.capture_c38
+#print axioms Formal.Band.Inst.Capture.Item37CaptureArb.hI_c9
+#print axioms Formal.Band.Inst.Capture.Item37CaptureArb.hA_c9
+#print axioms Formal.Band.Inst.Capture.Item37CaptureArb.capture_c9
+#print axioms Formal.Band.Inst.Capture.Item37CaptureArb.hI_c10
+#print axioms Formal.Band.Inst.Capture.Item37CaptureArb.hA_c10
+#print axioms Formal.Band.Inst.Capture.Item37CaptureArb.capture_c10
+#print axioms Formal.Band.Inst.Capture.Item37CaptureArb.hI_c11
+#print axioms Formal.Band.Inst.Capture.Item37CaptureArb.hA_c11
+#print axioms Formal.Band.Inst.Capture.Item37CaptureArb.capture_c11
+#print axioms Formal.Band.Inst.Capture.Item37CaptureArb.hI_c12
+#print axioms Formal.Band.Inst.Capture.Item37CaptureArb.hA_c12
+#print axioms Formal.Band.Inst.Capture.Item37CaptureArb.capture_c12
 #print axioms Formal.Band.Inst.Capture.Item38Capture.hI_c0
 #print axioms Formal.Band.Inst.Capture.Item38Capture.hA_c0
 #print axioms Formal.Band.Inst.Capture.Item38Capture.capture_c0
@@ -1077,6 +1099,12 @@ import Formal.Band.TabTree
 #print axioms Formal.Band.Inst.Capture.Item38Capture.hI_c46
 #print axioms Formal.Band.Inst.Capture.Item38Capture.hA_c46
 #print axioms Formal.Band.Inst.Capture.Item38Capture.capture_c46
+#print axioms Formal.Band.Inst.Capture.Item38CaptureArb.hI_c31
+#print axioms Formal.Band.Inst.Capture.Item38CaptureArb.hA_c31
+#print axioms Formal.Band.Inst.Capture.Item38CaptureArb.capture_c31
+#print axioms Formal.Band.Inst.Capture.Item38CaptureArb.hI_c34
+#print axioms Formal.Band.Inst.Capture.Item38CaptureArb.hA_c34
+#print axioms Formal.Band.Inst.Capture.Item38CaptureArb.capture_c34
 #print axioms Formal.Band.Inst.Capture.Item40Capture.hI_c0
 #print axioms Formal.Band.Inst.Capture.Item40Capture.hA_c0
 #print axioms Formal.Band.Inst.Capture.Item40Capture.capture_c0
@@ -1176,6 +1204,13 @@ import Formal.Band.TabTree
 #print axioms Formal.Band.Inst.Capture.Item40Capture.hI_c37
 #print axioms Formal.Band.Inst.Capture.Item40Capture.hA_c37
 #print axioms Formal.Band.Inst.Capture.Item40Capture.capture_c37
+#print axioms Formal.Band.Inst.Capture.Item40CaptureArb.hI_c23
+#print axioms Formal.Band.Inst.Capture.Item40CaptureArb.capture_c23
+#print axioms Formal.Band.Inst.Capture.Item40CaptureArb.hI_c24
+#print axioms Formal.Band.Inst.Capture.Item40CaptureArb.hA_c24
+#print axioms Formal.Band.Inst.Capture.Item40CaptureArb.capture_c24
+#print axioms Formal.Band.Inst.Capture.Item40CaptureArb.hI_c28
+#print axioms Formal.Band.Inst.Capture.Item40CaptureArb.capture_c28
 #print axioms Formal.Band.Inst.Capture.Item42Capture.hI_c0
 #print axioms Formal.Band.Inst.Capture.Item42Capture.hA_c0
 #print axioms Formal.Band.Inst.Capture.Item42Capture.capture_c0
@@ -1287,6 +1322,15 @@ import Formal.Band.TabTree
 #print axioms Formal.Band.Inst.Capture.Item42Capture.hI_c40
 #print axioms Formal.Band.Inst.Capture.Item42Capture.hA_c40
 #print axioms Formal.Band.Inst.Capture.Item42Capture.capture_c40
+#print axioms Formal.Band.Inst.Capture.Item42CaptureArb.hI_c4
+#print axioms Formal.Band.Inst.Capture.Item42CaptureArb.hA_c4
+#print axioms Formal.Band.Inst.Capture.Item42CaptureArb.capture_c4
+#print axioms Formal.Band.Inst.Capture.Item42CaptureArb.hI_c5
+#print axioms Formal.Band.Inst.Capture.Item42CaptureArb.hA_c5
+#print axioms Formal.Band.Inst.Capture.Item42CaptureArb.capture_c5
+#print axioms Formal.Band.Inst.Capture.Item42CaptureArb.hI_c6
+#print axioms Formal.Band.Inst.Capture.Item42CaptureArb.hA_c6
+#print axioms Formal.Band.Inst.Capture.Item42CaptureArb.capture_c6
 #print axioms Formal.Band.Inst.Capture.Item43Capture.hI_c0
 #print axioms Formal.Band.Inst.Capture.Item43Capture.hA_c0
 #print axioms Formal.Band.Inst.Capture.Item43Capture.capture_c0
@@ -1395,6 +1439,18 @@ import Formal.Band.TabTree
 #print axioms Formal.Band.Inst.Capture.Item43Capture.hI_c40
 #print axioms Formal.Band.Inst.Capture.Item43Capture.hA_c40
 #print axioms Formal.Band.Inst.Capture.Item43Capture.capture_c40
+#print axioms Formal.Band.Inst.Capture.Item43CaptureArb.hI_c8
+#print axioms Formal.Band.Inst.Capture.Item43CaptureArb.hA_c8
+#print axioms Formal.Band.Inst.Capture.Item43CaptureArb.capture_c8
+#print axioms Formal.Band.Inst.Capture.Item43CaptureArb.hI_c9
+#print axioms Formal.Band.Inst.Capture.Item43CaptureArb.hA_c9
+#print axioms Formal.Band.Inst.Capture.Item43CaptureArb.capture_c9
+#print axioms Formal.Band.Inst.Capture.Item43CaptureArb.hI_c10
+#print axioms Formal.Band.Inst.Capture.Item43CaptureArb.hA_c10
+#print axioms Formal.Band.Inst.Capture.Item43CaptureArb.capture_c10
+#print axioms Formal.Band.Inst.Capture.Item43CaptureArb.hI_c20
+#print axioms Formal.Band.Inst.Capture.Item43CaptureArb.hA_c20
+#print axioms Formal.Band.Inst.Capture.Item43CaptureArb.capture_c20
 #print axioms Formal.Band.Inst.Capture.Item46PaddedCapture.hI_c0
 #print axioms Formal.Band.Inst.Capture.Item46PaddedCapture.hA_c0
 #print axioms Formal.Band.Inst.Capture.Item46PaddedCapture.capture_c0
@@ -1754,6 +1810,12 @@ import Formal.Band.TabTree
 #print axioms Formal.Band.Inst.Capture.Item46PaddedCapture.hI_c125
 #print axioms Formal.Band.Inst.Capture.Item46PaddedCapture.hA_c125
 #print axioms Formal.Band.Inst.Capture.Item46PaddedCapture.capture_c125
+#print axioms Formal.Band.Inst.Capture.Item46PaddedCaptureArb.hI_c97
+#print axioms Formal.Band.Inst.Capture.Item46PaddedCaptureArb.hA_c97
+#print axioms Formal.Band.Inst.Capture.Item46PaddedCaptureArb.capture_c97
+#print axioms Formal.Band.Inst.Capture.Item46PaddedCaptureArb.hI_c116
+#print axioms Formal.Band.Inst.Capture.Item46PaddedCaptureArb.hA_c116
+#print axioms Formal.Band.Inst.Capture.Item46PaddedCaptureArb.capture_c116
 #print axioms Formal.Band.Inst.Capture.Item46UnpaddedCapture.hI_c0
 #print axioms Formal.Band.Inst.Capture.Item46UnpaddedCapture.hA_c0
 #print axioms Formal.Band.Inst.Capture.Item46UnpaddedCapture.capture_c0
@@ -2112,6 +2174,12 @@ import Formal.Band.TabTree
 #print axioms Formal.Band.Inst.Capture.Item46UnpaddedCapture.hI_c125
 #print axioms Formal.Band.Inst.Capture.Item46UnpaddedCapture.hA_c125
 #print axioms Formal.Band.Inst.Capture.Item46UnpaddedCapture.capture_c125
+#print axioms Formal.Band.Inst.Capture.Item46UnpaddedCaptureArb.hI_c89
+#print axioms Formal.Band.Inst.Capture.Item46UnpaddedCaptureArb.hA_c89
+#print axioms Formal.Band.Inst.Capture.Item46UnpaddedCaptureArb.capture_c89
+#print axioms Formal.Band.Inst.Capture.Item46UnpaddedCaptureArb.hI_c124
+#print axioms Formal.Band.Inst.Capture.Item46UnpaddedCaptureArb.hA_c124
+#print axioms Formal.Band.Inst.Capture.Item46UnpaddedCaptureArb.capture_c124
 #print axioms Formal.Band.Inst.Capture.Item47V10Capture.hI_c0
 #print axioms Formal.Band.Inst.Capture.Item47V10Capture.hA_c0
 #print axioms Formal.Band.Inst.Capture.Item47V10Capture.capture_c0
@@ -2411,6 +2479,45 @@ import Formal.Band.TabTree
 #print axioms Formal.Band.Inst.Capture.Item47V10Capture.hI_c117
 #print axioms Formal.Band.Inst.Capture.Item47V10Capture.hA_c117
 #print axioms Formal.Band.Inst.Capture.Item47V10Capture.capture_c117
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.hI_c68
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.hA_c68
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.capture_c68
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.hI_c69
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.hA_c69
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.capture_c69
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.hI_c70
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.hA_c70
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.capture_c70
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.hI_c71
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.hA_c71
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.capture_c71
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.hI_c103
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.hA_c103
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.capture_c103
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.hI_c104
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.hA_c104
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.capture_c104
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.hI_c105
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.hA_c105
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.capture_c105
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.hI_c106
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.hA_c106
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.capture_c106
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.hI_c107
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.hA_c107
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.capture_c107
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.hI_c108
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.hA_c108
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.capture_c108
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.hI_c114
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.hA_c114
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.capture_c114
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.hI_c115
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.hA_c115
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.capture_c115
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.hI_c116
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.hA_c116
+#print axioms Formal.Band.Inst.Capture.Item47V10CaptureArb.capture_c116
 #print axioms Formal.Band.Inst.Capture.Item47V13Capture.hI_c0
 #print axioms Formal.Band.Inst.Capture.Item47V13Capture.hA_c0
 #print axioms Formal.Band.Inst.Capture.Item47V13Capture.capture_c0
@@ -2725,6 +2832,45 @@ import Formal.Band.TabTree
 #print axioms Formal.Band.Inst.Capture.Item47V13Capture.hI_c117
 #print axioms Formal.Band.Inst.Capture.Item47V13Capture.hA_c117
 #print axioms Formal.Band.Inst.Capture.Item47V13Capture.capture_c117
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.hI_c85
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.hA_c85
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.capture_c85
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.hI_c91
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.hA_c91
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.capture_c91
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.hI_c92
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.hA_c92
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.capture_c92
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.hI_c93
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.hA_c93
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.capture_c93
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.hI_c98
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.hA_c98
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.capture_c98
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.hI_c99
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.hA_c99
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.capture_c99
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.hI_c100
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.hA_c100
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.capture_c100
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.hI_c102
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.hA_c102
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.capture_c102
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.hI_c103
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.hA_c103
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.capture_c103
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.hI_c104
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.hA_c104
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.capture_c104
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.hI_c118
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.hA_c118
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.capture_c118
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.hI_c119
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.hA_c119
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.capture_c119
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.hI_c120
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.hA_c120
+#print axioms Formal.Band.Inst.Capture.Item47V13CaptureArb.capture_c120
 #print axioms Formal.Band.Inst.Capture.Item49Capture.hI_c0
 #print axioms Formal.Band.Inst.Capture.Item49Capture.hA_c0
 #print axioms Formal.Band.Inst.Capture.Item49Capture.capture_c0
@@ -2829,6 +2975,14 @@ import Formal.Band.TabTree
 #print axioms Formal.Band.Inst.Capture.Item49Capture.hI_c37
 #print axioms Formal.Band.Inst.Capture.Item49Capture.hA_c37
 #print axioms Formal.Band.Inst.Capture.Item49Capture.capture_c37
+#print axioms Formal.Band.Inst.Capture.Item49CaptureArb.hI_c1
+#print axioms Formal.Band.Inst.Capture.Item49CaptureArb.capture_c1
+#print axioms Formal.Band.Inst.Capture.Item49CaptureArb.hI_c2
+#print axioms Formal.Band.Inst.Capture.Item49CaptureArb.hA_c2
+#print axioms Formal.Band.Inst.Capture.Item49CaptureArb.capture_c2
+#print axioms Formal.Band.Inst.Capture.Item49CaptureArb.hI_c5
+#print axioms Formal.Band.Inst.Capture.Item49CaptureArb.hA_c5
+#print axioms Formal.Band.Inst.Capture.Item49CaptureArb.capture_c5
 #print axioms Formal.Band.Inst.Close.Close14Fr5.hI_0
 #print axioms Formal.Band.Inst.Close.Close14Fr5.hA_0
 #print axioms Formal.Band.Inst.Close.Close14Fr5.capture_0
