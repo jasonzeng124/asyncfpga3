@@ -10662,3 +10662,9 @@ binary of both earlier starts, of flow v10's suite and of Dynamatic's 248 routes
 - Running locally since 06:5x: the die-shift check on item 42's route (sdf 0f050078 / fasm 6ef8e077, x 0.15 and 0.40,
   two scatter seeds each, two simulations at a time). Dynamatic side: my re-timing equals the auditor's T187 table to the
   ps on binary_search, branchloop, collatz (SLOW_MAX, meas, flow column, FAST_MIN means over 4 routes).
+### progress 07:03 (die-shift check stopped for memory; to rerun when the farm has the restatement)
+- The job's cgroup reached 57.8 GB peak (55.0 now) with the restatement's 4 workers + fit worker (up to 15 simulations),
+  Dynamatic's re-timing, the rule variants, the v14 preview and the die-shift's 2 simulations; up to ~19 simulations at
+  2.5-2.8 GB plus 4 compiles at up to 4.6 could pass 64 GB. The die-shift runs (item 42's route, x 0.15 / 0.40, ~10 min
+  in) were stopped by PID tree (no result taken from them); they rerun when the farm's corner_v10a / b take the
+  restatement and the local workers are cut back.
