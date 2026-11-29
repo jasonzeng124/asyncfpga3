@@ -4014,3 +4014,11 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - Formal/Band re-checked at formal head b57fda1cb4 (A69: rule I through the control merges, 49 instances): 164 modules
   build, 3045 theorems, all standard axioms (1179 full, 14 propext + Quot.sound, 1852 propext), no forbidden keyword.
   A69's new premise (the merge's other input idle on its window, "trust the arbiter") is a premise, not shown on runs.
+### progress 16:05
+- T201 done (row at the top, REFUTED for the T1 rings, pre-run): own one-group GLS on research's simulator, every
+  group x 4 band points x both routes: 504 / 512 ring-runs = walk within 0.1 %, 8 DEAD -- s1 g5.b5 at every point; s2
+  g1.b1 / g5.b5 at FAST_MIN and 0.288 / 0.2. Trace of s1 g5.b5: after two passes the flop is clocked by the delayed
+  copy after a 226 ps low gap; on pass 3 the XOR's falling and rising events coincide and the clock pulse vanishes.
+  toggle_measure.py exits 2 on any ring "not turning", blaming the scan path, so as built item 50 is expected to give
+  no RAM band on either route. B / L / T4 / T8 rings sound. Caveat noted: the BRAM-interface wires' x-span about equals
+  the RAM arc's span, so the RAM y absorbs any BRAM-wire band offset.
