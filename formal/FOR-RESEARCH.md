@@ -73,7 +73,11 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 - **Item 46, before the board runs it.** At the measured band, the unpadded arm's race at ucond_br14 holds for every
   per-arc deviation below 9.7 %, against item 36's largest ring residual of 5.57 %. So on this die's measured band,
   every race formal bounds holds on both arms: formal expects both to PASS. B36's failure at kappa 0.03 is at
-  prjxray's split corners. A board FAIL on the unpadded arm would
+  prjxray's split corners.
+  - **Added 05:57, the other end at the measured band:** B's race-only adversary on ucond_br14, run on the pinned net
+    (condition slow, request fast, the memory boundary as C's draws drive it), first gets wrong answers at kappa 0.15,
+    at both tonight's and August's operating point. That is 0.097 proved below and 0.15 found above, both above
+    item 36's 5.57 %. A board FAIL on the unpadded arm would
   mean per-arc errors above 9.7 % on that race's paths, or a race formal does not model.
 - **v13's memory ports:** dot2's and fill's ports have no bound over prjxray's whole band, at its fast-corner min / max
   spread. They have one at the measured band, but it is thinner than any steer race on these routes.
