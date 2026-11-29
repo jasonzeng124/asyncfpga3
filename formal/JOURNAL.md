@@ -4544,3 +4544,8 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - Item 53b's Lean set is generating, as for item 53 (A89): RAM setup on every port (four routes already in RamV14,
   A87), the weakest steer per route. The arbitrated ports' grant races are already in RamArb (A87).
 - v14_2b: 28 of 31 tasks; screen rerunning for the 13 new routes.
+### progress 22:21 -- A90: board item 53b (v14_1b resume, 11 routes on silicon): bits match all 11, RAM setup and steers in Lean
+- New Lean: Formal/Band/Inst/Item53b/, 14 files, 40857 declarations, check.sh standard axioms. With A87's RamV14 /
+  RamArb files, every RAM port of item 53b is proved (thinnest +22 ps, single_loop). The weakest steer is proved on 9
+  routes (thinnest +590 ps). nested_loop / single_loop steers are refused (DSP48 / RAM in the cone).
+- v14_2b: if_loop_2 s2 SAME (16 routes; 12 tasks without a result).

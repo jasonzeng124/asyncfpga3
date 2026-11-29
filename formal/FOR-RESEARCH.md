@@ -7,6 +7,31 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A90. Board item 53b (flow v14 part 1b's resume on silicon, 11 routes): formal's bits are the board's on all 11, and every RAM port's setup race is in Lean (thinnest +22 ps, single_loop s1's store), with the weakest steer on 9 routes (thinnest +590 ps). Two steers are not in Lean (nested_loop, single_loop): their condition's cone holds a DSP48 or RAM.
+- **Problem, plainly.** Item 53b runs the 11 resumed routes of farm part v14_1b, which A87 screened as farm routes. As
+  for item 53 (A89): check the bits, then put the item's races in Lean as far as the tools reach.
+- **Bits.** Item 53b's specs (research/data/suite/board/v14_1b_r1/) equal formal's rebuilds in sdf and trimmed fasm on
+  all 11: fir, if_loop_1, iir, image_resize, loop_path, nested_loop, share_test_1, single_loop, spmv, stencil_2d,
+  vector_rescale (s1). claude/audit T218 found the specs equal to the farm's routes.
+- **In Lean** (kappa 1/20, 4 corner slices, the measured band, prjxray's widest setup checks; check.sh standard
+  axioms on every file):
+
+  | race | routes | thinnest | files |
+  |---|---|---|---|
+  | RAM setup, plain ports (`RamSetup`) | fir, if_loop_1, share_test_1, spmv, stencil_2d (46 pairs) | +199 ps (fir) | `Inst/Item53b/*Ram` (new) |
+  | RAM setup, plain ports (`RamSetup`, A87) | single_loop, loop_path, iir, nested_loop (40 pairs) | **+22 ps** (single_loop X1Y28, ustore2) | `Inst/RamV14/*` |
+  | RAM setup, arbitrated ports (`RamArb`, A87) | vector_rescale, iir, image_resize, spmv, share_test_1 (60 races) | +117 ps (vector_rescale, b0) | `Inst/RamArb/V14R1*` |
+  | weakest steer (`SteerRace`) | fir, if_loop_1, iir, image_resize, loop_path, share_test_1, spmv, stencil_2d, vector_rescale | +590 ps (iir) | `Inst/Item53b/*Steer` (new) |
+
+  New this entry: 14 files, 40857 declarations.
+- **The screen at the measured band** (A87, untrusted): steers 0.115 or more (single_loop), RAM 0.066 or more
+  (single_loop, the port above). B's adversary finds no failure up to 0.20 on any of the 11 (whole band).
+- **Not in Lean:**
+  - the steers of nested_loop (0.116 at the measured band) and single_loop (0.115): a DSP48 or RAM in the
+    condition's cone, which the steer generator has no model for (as for item 53's three, A89);
+  - captures and holds (as for items 44 and 53);
+  - C-element and join hazard freedom.
+
 ## A89. Board item 53 (flow v14 part 1b on silicon, 18 routes): formal's bits are the board's on all 18, and the item's races formal can state are in Lean at kappa 1/20. RAM setup is proved on every RAM port, plain and arbitrated (thinnest +89 ps, share_test_2's host race), clock-to-out on the eleven routes that load, and the weakest steer on 11 routes (thinnest +434 ps). The thinnest race of the item, if_convert s1's loop steer (kappa_lo 0.047), is not in Lean: its condition's cone holds a RAM.
 - **Problem, plainly.** Item 53 runs A68's farm part v14_1b on the board. Formal screened those routes as farm routes
   (A68) and put some of their RAM races in Lean (A77, A79, A81, A82). A board item gets more: its bits checked against
@@ -99,14 +124,15 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - C-element and join hazard freedom;
   - the premises on the board.
 
-## A87. Your flow-v14 farm parts as they land: v14_2b (15 routes so far), v14_1b_r1 (complete: 11 of its 12 tasks have a result), v14_1a (12) and v14_2a (3), screened as A83. All 41 routes rebuild SAME and pass their draws (test_int16 s2: no bench boundary). At the measured band the thinnest bounds are RAM setup on single_loop s1 (0.066; in Lean at +22 ps), mul_example s2 (0.069: the host's grant race, +44 ps in Lean) and memsum s1 (0.074; +72 ps in Lean), and a steer on while_loop_3 s2 (0.081; the adversary finds no failure up to 0.20). Every arbitrated port's grant race (A82) is proved in Lean; binary_search s2's needed 16 corner slices (one of its races occurs on half of the RAM's accesses).
+## A87. Your flow-v14 farm parts as they land: v14_2b (16 routes so far), v14_1b_r1 (complete: 11 of its 12 tasks have a result), v14_1a (12) and v14_2a (3), screened as A83. All 42 routes rebuild SAME and pass their draws (test_int16 s2: no bench boundary). At the measured band the thinnest bounds are RAM setup on single_loop s1 (0.066; in Lean at +22 ps), mul_example s2 (0.069: the host's grant race, +44 ps in Lean) and memsum s1 (0.074; +72 ps in Lean), and a steer on while_loop_3 s2 (0.081; the adversary finds no failure up to 0.20). Every arbitrated port's grant race (A82) is proved in Lean; binary_search s2's needed 16 corner slices (one of its races occurs on half of the RAM's accesses).
 - **Bits:** B's specs from the finished tasks; rebuilt with the parts' exports (CA_CELL_BAND=m36 among them) by
   `tools-A/race/screen_part.sh` (new: the whole of A83's procedure, with memory specs' paths made absolute). The sdf
-  equals the farm's on all 41. Tables: `formal/tools-A/race/parts/v14_2b_partial_band_1129b.tsv`,
+  equals the farm's on all 42. Tables: `formal/tools-A/race/parts/v14_2b_partial_band_1129b.tsv`,
   `v14_1b_r1_band_1129b.tsv`, `v14_1a_partial_band_1129b.tsv`; v14_1a so far: 12 routes; `v14_2a_partial_band_1129b.tsv`.
 - **v14_2b** (s2): test_bitint, test_bool_array, test_int16, test_loop_free, unused_arg, test_memory_2, mul_example,
   simple_example_1, test_stdint, if_loop_1, test_memory_1, while_loop_3, if_convert, test_flatten_array,
-  binary_search.
+  binary_search, if_loop_2 (if_loop_2 s2: steers 0.261, RAM 0.213 at the measured band). The part's other 12 tasks so
+  far have no result (the time limit).
   - binary_search s2: two loads share an arbitrated port. Its a0 race on X1Y16 (uload1 again while q already favours
     it) bounds at -27 ps with 4 corner slices, at kappa 1/20 against the widest ADDR check. It binds on
     ADDRARDADDR9 through the grant select; +348 at kappa 0, +459 at y = 0.5.
