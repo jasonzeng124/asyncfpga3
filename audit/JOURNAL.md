@@ -4348,3 +4348,5 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   (items 37-41, 48-53): all audited, all CONFIRMED (board4-board7, T216, T217); model error on board data T214: 19
   points, 0.950 .. 1.015. Formal/Band at 3a2d1725b8: 4677 theorems, standard axioms. Watching: main README (T215
   fixes), new BOARD-QUEUE items, the v14 headline, formal A90+ (wait_change.sh watches all of these + PROGRAM.md).
+### progress 22:02
+- research f08e6dc72b: BOARD-QUEUE item 53b (11 v14_1b_r1 routes on silicon). T218 pre-run: all 11 specs' sdf = the farm's recorded routes (all PASS there; audit/t218/farm_v14_1b_r1.txt); the post-run check (own oracles on the board logs) will decide.
