@@ -11298,7 +11298,7 @@ keys the rule memos) and item 50 has run.
   loop_path s1, if_loop_2 s1 (specs in research/data/corner/specs_v10/), and the flow-column timing of fold64's v14 route
   for the v15 check (p_corner.sh on the route rebuilt from the preview's sizes; the preview's route dir is in /tmp).
 ### progress 15:14 (CORRECTION: the in-place store-token lever is not a null -- RTL bench totals are mostly host time; on image_resize's routed graph the bound is -25 % beyond the port fast fall; routed A/B on mul_example launched)
-- **Correction of the 14:10 and 14:13 notes above:** "=2 / MEM_TOKLINK: no gain on in-place loops" was read from rtl_bench.sh's
+- **Correction of the 14:13 and 14:18 notes above (repeated in the 14:52 summary and the 14:59 note):** "=2 / MEM_TOKLINK: no gain on in-place loops" was read from rtl_bench.sh's
   host cycles, which for memory kernels are mostly the host's array fills and read-backs: with the flow's port fast
   fall (RTL_OPTIN=1, new opt-in in rtl_bench.sh: cells/rtl/optin/ compiled too) the totals do not move at all, though
   the fast fall takes 13 % off image_resize's routed period. The RTL runs stand as correctness evidence (every array
