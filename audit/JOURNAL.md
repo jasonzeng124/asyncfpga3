@@ -3787,3 +3787,7 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   56a005855e; caveat: lake update unpacked Mathlib's cached oleans from the shared ~/.cache (not rebuilt from source;
   audit/lean_band/README.md). First use: formal BandPin.lean (0bbc75b57e) builds, standard axioms, statement read --
   CONFIRMED (row). SteerSettleMulti (T184, "build UNVERIFIED: needs Mathlib") can now be built too.
+### progress 05:57
+- T184 closed: SteerSettleMulti (formal B, 6657959cfe; md5 e1c628bc = head) builds in the Mathlib project, standard
+  axioms; row updated.
+- T189 SLOW_MAX: item 42's route 27.991 ns / iteration (17 / 17 right, 0 runts): x1.933 from the flow column.
