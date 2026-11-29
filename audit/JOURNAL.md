@@ -3906,3 +3906,8 @@ shard A from now on; bitstream theorem parked), board 8341695231.
 ### progress 08:00
 - PROGRAM re-read (two-hourly): unchanged since 6084b39c65. T196 item 46 at meas / c0: unpadded 2 of 3 calls, padded 1
   of 3 so far, no steer violation, no hang.
+### progress 08:34
+- formal A51 (c33165ae77): steer-race instances (items 38 / 40 / 42 / 43 / 47 and 21 item-44 / 45 routes) build in
+  the from-source Mathlib project; 89 theorems standard axioms. Row added.
+- T196 so far: item 46 unpadded right at meas (3 / 3, ucond_br14 253 ps) and at formal's c = 0 band (3 / 3, 251 ps),
+  0 runts; padded pending. research d2daf4c482: flow v14 filed (v13 + CA_CELL_BAND=m36).
