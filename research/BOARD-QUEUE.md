@@ -84,10 +84,9 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
    BDC_STORE_LOOPTOKEN=1, two rebuilds of ~5-10 min and two short runs, one session.) It decides
    whether the store-completion token (-22.7 % on this route in simulation; a farm A/B over 13 kernels is queued)
    computes right on silicon and is as much faster as simulated.
-1f. **Item 53** (2026-11-29 20:01 UTC: flow v14 on silicon -- the 18 judged routes of farm part v14_1b, seed 1,
-   kernels 32-62, mostly memory kernels; unattended like item 44, ~2-3 hours of rebuilds, minutes of board time): NEXT.
-   It decides whether flow v14's memory ports (bd_mem_ff on every port, the port trims, the arbitrated in-place ports)
-   compute right on silicon -- one route of them has so far (item 51's control).
+1f. ~~**Item 53**~~ **DONE 2026-11-29 20:15-20:59 UTC: 18 of 18 kernels PASS** (claude/board results/2026-11-29-item53-suite-
+   v14-1b; ring 0.9239 / 0.9238): flow v14 part 1b on silicon, 95 calls right, every array of the 15 memory kernels
+   right; every route the item named as thin passed.
 2. ~~**Item 37**~~ **DONE 2026-11-29 18:55-19:01 UTC, PASS 19 / 19: 15.89 ns per iteration, 1.147 x item 33** (claude/board
    results/2026-11-29-item37-xorshift-x55a10; ring 0.9237). (Was: xorshift x55a10 seed 21, 16.49 ns in simulation: a hand
    recipe, now slower in simulation than item 43.)
@@ -165,7 +164,7 @@ negative control fails). Run it before the speed items.
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
 
-## 2026-11-29: item 53 -- flow v14 on silicon: the farm part v14_1b (seed 1, the suite's kernels 32-62, mostly memory kernels), one unattended run
+## 2026-11-29: item 53 -- flow v14 on silicon: the farm part v14_1b (seed 1, the suite's kernels 32-62, mostly memory kernels), one unattended run -- DONE 20:15-20:59 UTC, 18 of 18 PASS
 Flow v14 (= v13's memory-port fast fall BDC_MEM_FASTFALL=2 with the port trims, BDC_SHIFT_MASK, the search's keep-depth,
 plus CA_CELL_BAND=m36: matched delays sized at item 36's carry band) has had two kernels on silicon: collatz s1 (item
 49, PASS) and fill s1 (item 51's control, PASS). Its memory kernels -- bd_mem_ff on every port, the arbitrated in-place

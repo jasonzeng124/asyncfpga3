@@ -11794,3 +11794,11 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   If the August host was a VM / WSL guest, a rate error is plausible; if it was the same desktop, it is not. A board
   check of TONIGHT's host clock against the chip (xsdb: host microseconds around a long FCLK0-counted call) is cheap
   and is queued below with the margin items; it can only rule tonight's harness in, not August's.
+### progress 21:11 (BOARD 20:15-20:59 UTC, claude/board 76e110915b: ITEM 53 PASS -- flow v14 part 1b, 18 of 18 kernels on silicon, 95 calls right, every array of the 15 memory kernels right)
+- The August ring route 0.9239 before, 0.9238 after. All 18 rebuilds reproduced their specs' sdf and trimmed fasm;
+  ffmux-clean; no hang, no id mismatch. The routes the item named as thin all PASS: if_convert's loop steer (formal
+  A68, kappa 0.047), the RAM setup races of binary_search / if_loop_2 / if_convert (A77), share_test_2's arbitrated
+  port (A82), bd_mem_ff on every one of the 15 memory kernels' ports (A42). Flow v14's memory lowering now has 19
+  routes on silicon (with item 51's control), every one right.
+- Still not shown: margins (every board item so far passes; the owner's "make it fail on purpose" is the next item:
+  v14 collatz's UCMPI2 line in steps -- GLS at the measured band PASSes 9 / 7 / 5 so far).
