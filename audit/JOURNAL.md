@@ -4352,3 +4352,10 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - research f08e6dc72b: BOARD-QUEUE item 53b (11 v14_1b_r1 routes on silicon). T218 pre-run: all 11 specs' sdf = the farm's recorded routes (all PASS there; audit/t218/farm_v14_1b_r1.txt); the post-run check (own oracles on the board logs) will decide.
 ### progress 22:14
 - main 0d75aafb62 (22:13 UTC): the afpga session applied all seven T215 corrections; re-read, accurate (T215 row annotated). The new v14 row = T216, the model-error line = T214.
+### progress 22:27
+- research 3799257a4a: BOARD-QUEUE item 54, "make it fail on purpose": item 49's route with the compare line UCMPI2 at
+  9 / 7 / 5 / 4 / 3 / 2 / 1 elements (LUT INITs only), predicted PASS down to 3, FAIL (hang) at 2 and 1. T219 (pre-run):
+  the seven steps built by the audit from its own item-49 rebuild (research's trim_lines.py on the spec's trims with
+  UCMPI2 = L): fasm md5s 90341a4b / 3e3743a6 / d9cf5439 / 84777eb8 / 7d8d47f0 / d2fb5452 / 631fdbf0 = the item's list,
+  4 LUT-INIT lines each vs the judged bits, nothing else (audit/t219/steps.txt). GLS of all seven at the measured band
+  on col18 running (own oracle) -- where is the model's edge?
