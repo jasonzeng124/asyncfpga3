@@ -4122,3 +4122,10 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - T205 extended: v14 binary_search s1 / if_loop_2 s1 rebuilt SAME (49bac850 / 31f3107b) and run at the measured band:
   own C oracle 7 / 7 and 8 / 8; formal A73's ports X0Y23 DI +649 (bound +613), X1Y25 WE +659 (bound +636): the bound
   sits 23-36 ps under the simulated race on all three routes checked. ram_clk low >= 13.5 ns. Row updated.
+### progress 16:35
+- research 67b14ca4eb (headline README in-flight paragraph, 16:31): v14 / v13 pairs 0.965 over 9 (the 5 farm pairs =
+  own own_pair_cmp.py; collatz / twoloops / collatz64 are local previews, unchecked); its "loop kernels ... if_loop_2
+  0.906" puts an array kernel among the loop kernels (research splits by where the critical cycle runs, not by arrays);
+  fill s1 store token -22.7 % is a local A/B (no committed routes / result lines; the farm A/B v14st2 will be checkable);
+  "formal A70 / A71 prove the token constructions" holds for fill's shape (T202: memEnd_after_stores, non-vacuous on
+  fill). Labelled in flight; no row. formal c8c719ad21 (ramco.py / cocheck.sh, RAM read clock-to-out bound) in progress.
