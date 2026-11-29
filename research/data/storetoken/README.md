@@ -115,3 +115,25 @@ no configuration buildable with today's knobs reorders it. The check (arrays rea
 BDC_MEM_NEG_STORE controls show it -- but this kernel cannot be made to exercise the hazard. A kernel whose stored value
 feeds nothing else in the loop would be the next negative control; not pursued (the in-place lever it would guard
 gives -1 .. -8 % in RTL).
+
+## CORRECTION (2026-11-29, later the same day): the RTL "no gain on in-place loops" rested on a metric that cannot show it
+
+The RTL tables above report rtl_bench.sh's host cycles for the whole bench. For a memory kernel those are mostly the
+host's own work (filling every array through the PS host port before each call and reading it back after), so a
+change in the kernel's loop barely moves them: with the flow's port fast fall (BDC_MEM_FASTFALL=2, rtl_bench.sh
+RTL_OPTIN=1) the totals are **identical** to the runs without it (mul_example 7728 / 7668, test_stdint 6976 / 6856,
+vector_rescale 76648 / 75408 for base / =2 + MEM_TOKLINK), although on a routed graph the fast fall alone takes
+image_resize 13 % off. The routed timed graph is the measure; on it the levers are not small:
+
+| image_resize s3 (flow v10's route, measured band, timed event graph) | P (ps) | |
+|---|---|---|
+| as routed | 76829 | the port 32.6 ns rising + 32.8 falling of the cycle (two accesses per iteration) |
+| + port fast fall (v13 / v14 have it) | 66839 | -13.0 % |
+| + the store's completion join off the loop (=2 on this nest; upper bound: its arcs removed) | 60352 | -9.7 % more |
+| + the store no longer holding the load's token (BDC_MEM_TOKLINK; upper bound) | 49976 | -25.2 % against fast fall alone |
+| + latches on the store's operands | 49976 | no more: the port's own load-then-store sequence binds |
+
+These are upper bounds (deleted arcs; the real constructions add a latch and a join of their own). The routed A/B
+that decides runs locally: mul_example s1 under flow v14 + BDC_STORE_LOOPTOKEN=2 + BDC_MEM_TOKLINK=1 against the farm's
+flow v14 result for the same seed (P 55289 ps). The RAW negative control above is unaffected (it is an ordering
+check, not a speed measure).
