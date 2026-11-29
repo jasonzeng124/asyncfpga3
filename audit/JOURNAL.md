@@ -3813,3 +3813,7 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   ConstPass / Oblivious / ConstPassInst + the PlainRoutePass instances at formal head 37208b2548: OK; #print axioms of
   const_forward / const_backward / Oblivious.forward / backward / Lfsrfind pass_* / out_kept / hcheck / 4 controls /
   brhash and nested hcheck after the na tightening: standard only; keyword grep clean (one comment).
+### progress 06:16
+- T192 (A45 ConstPass) done in the main thread: CONFIRMED at token level -- own build / axioms; regeneration with
+  formal's plain_const_pass.py reproduces output f3fd9f01 and the committed Lean (header / namespace aside); brhash and
+  nested still check after the na tightening. Row added.
