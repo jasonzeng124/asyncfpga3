@@ -10460,7 +10460,7 @@ binary of the first start, of flow v10's suite and of Dynamatic's 248 routes.   
   first rebuild every path pointed at "research/tools/suite/oracle.sh K/..." and the rest of its list failed at once.
   Now the block is evaluated in a subshell (V, PV only; checked on collatz / binary_search / fir), children read
   /dev/null, and the worker resumes (a route with a row, a rebuild with its OK line and the spec's sdf, a corner with a
-  numeric P are kept). launch.sh SIDES=ours relaunched our side at 05:4x; the Dynamatic side was not affected.
+  numeric P are kept). launch.sh SIDES=ours relaunched our side at 05:29:55 UTC (file times; "05:4x" here at first was an estimate, corrected 05:40); the Dynamatic side was not affected.
 - **Board harness** (the board agent's two notes on item 42): cells/hw/loop_cost.sh committed executable (BOARD-QUEUE
   calls it as hw/loop_cost.sh; exit 126 on the board); cells/hw/board.sh's lock open was `exec 9>"$LOCK" 2>/dev/null`,
   which kept stderr on /dev/null for the wrapped command too (xsdb errors printed nothing) -- now `{ exec 9>"$LOCK"; }
@@ -10493,5 +10493,7 @@ binary of the first start, of flow v10's suite and of Dynamatic's 248 routes.   
   whole die at once (x 0.15: 7.7 % faster than the draws' bottom, below (C)'s 0.17; x 0.40: ~10 % slower than their
   top), CARRY4 / F7 carried there from item 36's point, FF / RAMB at x, setting M scatter, runt monitor on, two scatter
   seeds each. PREDICTION: PASS at every point on items 42 / 43 (a uniform shift keeps a bundled-data race's sign; the
-  classes' different FAST_MIN / SLOW_MAX ratios move it by tens of ps, and these routes' thinnest steer has ~600 ps
-  (formal B29: collatz_v10_s1 min kappa_lo 0.061)). Running on item 42's route.
+  classes' different FAST_MIN / SLOW_MAX ratios move it by tens of ps). Running on item 42's route. [Corrected 05:40:
+  this note first said "these routes' thinnest steer has ~600 ps (formal B29: min kappa_lo 0.061)"; kappa_lo is the
+  path error at which formal's adversary can break the steer, not a slack in ps, and B29 gives no ps figure. collatz
+  v10 s1's weakest steer, ucond_br6, breaks at kappa 0.061: about a 6 % path error.]

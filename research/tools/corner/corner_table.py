@@ -63,15 +63,36 @@ def main():
     ap.add_argument("--dyn", nargs="+", default=[])
     ap.add_argument("--kernels", default="")
     ap.add_argument("--once", default="digitsum", help="kernels left out of the 'counted once' mean (same circuit)")
+    ap.add_argument("--no-ratio", default="isprime,stencil_2d",
+                    help="kernels kept out of every mean, as the headline's suite_table.py --no-ratio (flow v10: isprime, "
+                         "whose ratio the README calls 'not a ratio yet', and stencil_2d)")
     a = ap.parse_args()
     ours = collections.defaultdict(list)       # K -> [(seed, recorded, {corner: P ns})]
+    dropped = []                               # (K, seed, why): routes left out, printed after the table
     for f in a.ours:
         for l in open(f):
             t = l.rstrip("\n").split("\t")
             if len(t) < 4 or "REBUILD-FAILED" in l:
+                if len(t) >= 2:
+                    dropped.append((t[0], t[1], "rebuild failed"))
                 continue
             d = dict(x.split("=", 1) for x in t[3:] if "=" in x)
             ps = {c: int(v) / 1000.0 for c, v in d.items() if v.isdigit()}
+            # the check that makes a rebuild the judged route (README "How each side is measured"; 121 of the 171
+            # specs name no judged fasm): P at the flow's own column must equal the P the flow recorded, to the ps
+            # (2026-11-29: it was described there but not applied here).  A kernel whose recorded P is not a number
+            # (a fit) is re-fitted from --fit and not checked here.
+            if t[2].isdigit() and "worst" in d and d["worst"].isdigit() and abs(int(d["worst"]) - int(t[2])) > 1:
+                dropped.append((t[0], t[1], "P at the flow column %s ps, the flow recorded %s" % (d["worst"], t[2])))
+                continue
+            if "worst" in d and d["worst"].isdigit() and int(d["worst"]) % 12000 == 0:
+                # suite_table.py's rule: a P that is a multiple of the host clock is a marker clocked by the host (the
+                # memory's host port during the array fill), not the kernel's loop; the headline refused it
+                dropped.append((t[0], t[1], "P at the flow column %s ps = a multiple of the host clock" % d["worst"]))
+                continue
+            if t[2].isdigit() and not ("worst" in d and d["worst"].isdigit()):
+                dropped.append((t[0], t[1], "no P at the flow column (%s)" % d.get("worst", "-")))
+                continue
             ours[t[0]].append((t[1], t[2], ps))
     execs = dyn_execs()
     if a.fit:
@@ -108,6 +129,7 @@ def main():
           " column | ratio headline (two corners) | ratio both SLOW_MAX | ratio both measured | ratio both flow column |")
     print("|---|---|---|---|---|---|---|---|---|")
     R4 = collections.defaultdict(list)
+    noratio = set(a.no_ratio.split(",")) - {""}
     for k in ks:
         rs = ours.get(k, [])
         med = {c: st.median([r[2][c] for r in rs if c in r[2]]) if any(c in r[2] for r in rs) else None for c in CORNERS}
@@ -123,7 +145,7 @@ def main():
                med["meas"] / dm[2] if med["meas"] and dm[2] else None,
                med["worst"] / dm[3] if med["worst"] and dm[3] else None]
         for i, x in enumerate(rat):
-            if x:
+            if x and k not in noratio:
                 R4[i].append((k, x))
         fm = lambda v: "%.2f" % v if v else "-"
         print("| %s | %d | %s / %s / %s | %d, %s | %s / %s / %s / %s | %s | %s | %s | %s |" % (
@@ -137,6 +159,9 @@ def main():
         v1 = [x for k, x in R4[i] if k not in once]
         print("geomean %-50s %.3f over %d kernels; %.3f over %d with %s counted once" % (
             nm, gmean(v), len(v), gmean(v1), len(v1), "/".join(sorted(once)) or "-"))
+    print("routes left out: %d" % len(dropped))
+    for k, s, why in sorted(dropped):
+        print("  %s seed %s: %s" % (k, s, why))
 
 
 if __name__ == "__main__":
