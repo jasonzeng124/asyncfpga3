@@ -4442,3 +4442,9 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - **Waiting for:** the rest of v14_2b / v14_1b_r1 (screen_part.sh reruns as tasks land), v14_1a (submitted), v14st2 /
   v14fc8 / v14_2a-4b (farm cores), research's v15 / RAM-band routes (A86's offer), new FOR-FORMAL asks.
 - **Next re-read:** ~20:14.
+### progress 19:25 -- audit re-check at c8785d9c0b (after A82's correction): 242 Formal/Band modules, 4145 theorems, standard axioms
+- The audit's row on A52 / A54 now carries: "A82 itself reports a gap its earlier screen had ... the audit's T205 GLS
+  setup monitor timed every access incl. arbitrated ones: binary_search s1 >= +649 ps at the measured band vs A82's
+  Lean +173". An independent GLS margin above the Lean bound, as a lower bound must be.
+- ramsafe.py now says, for a bd_arbiter claim, that the grant race is not bounded there (A82), instead of "the select
+  race is empty". Output unchanged on routes without an arbiter.
