@@ -1,5 +1,10 @@
 # A store's completion off the loop's cycle: BDC_STORE_LOOPTOKEN (2026-11-29, opt-in)
 
+**ON SILICON (BOARD-QUEUE item 51, 2026-11-29 18:47-18:52 UTC, claude/board results/2026-11-29-item51-store-token; the
+August ring route at 0.9237 of August):** fill s1 under flow v14 without and with BDC_STORE_LOOPTOKEN=1, both PASS
+5 / 5 (out0 and the array after every call = the C): 27.374 vs 21.553 ns per iteration, **ratio 1.270** (predicted
+1.28 from the simulation at the measured band, range 1.20-1.36).
+
 **Why.** research/data/suite/stores.md's lowering joins every store's completion into its block's outgoing control
 token: a call returns only after every store has landed, by construction, with no counter -- and a block's successor
 cannot start until its stores have landed. On fill s1 at the board's measured band that join puts the memory port
