@@ -22,11 +22,15 @@ for c in range(len(words) // per):
         s = (s + a[i] * b[i]) & 0xffffffff
     calls.append((n, a, b, s, w[1:1 + N], w[1 + N:]))
 got, mem, ram, hang = {}, {}, 0, 0
-for ln in open(log):
+# own monitor lines (rammon.py, $display) can land inside the host's BENCHMEM $write sequence: drop them first
+txt = re.sub(r"RAMMON(?:HDR)? ram=[^\n]*\n", "", open(log, errors="replace").read())
+for ln in txt.splitlines(True):
     if ln.startswith("BENCHRES"):
         d = dict(re.findall(r"(\w+)=(\S+)", ln)); got[int(d["batch"])] = (d, ln.rstrip().endswith("DONE"))
     elif ln.startswith("BENCHMEM ") and "data=" in ln:
-        d = dict(re.findall(r"(\w+)=(\S+)", ln)); mem[(int(d["batch"]), int(d["mem"]))] = [int(x, 16) for x in d["data"].split(",")]
+        d = dict(re.findall(r"(\w+)=(\S+)", ln)); ws = d["data"].split(",")
+        if all(re.fullmatch(r"[0-9a-fA-FxXzZ]{8}", x) for x in ws):   # an unfinished line (run still going) is skipped
+            mem[(int(d["batch"]), int(d["mem"]))] = [int(x, 16) if re.fullmatch(r"[0-9a-fA-F]{8}", x) else -1 for x in ws]
     elif ln.startswith("RAMB18 "):
         ram += 1
 ok = 0

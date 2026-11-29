@@ -8,6 +8,12 @@ attributed to the launch (RAMMON_LAUNCH) that is high at the edge and rose last;
 of the class - launch rise (payload settling after the claim; '<0' = the class did not change after the claim)."""
 import re, sys
 log, nl = sys.argv[1:3]; TOP = int(sys.argv[3]) if len(sys.argv) > 3 else 5
+# PORTMAP (argv[4]): which launches belong to which memory port, e.g. "umem_controller2=0,2;umem_controller3=1,3"
+# (an edge is attributed only to its own port's claims; without it, to any launch)
+PM = {}
+if len(sys.argv) > 4:
+    for kv in sys.argv[4].split(";"):
+        k, v = kv.split("="); PM[k] = [int(x) for x in v.split(",")]
 hdr, edges, xclk = {}, {}, {}
 for ln in open(log):
     if ln.startswith("RAMMONHDR"):
@@ -42,7 +48,8 @@ for k in sorted(hdr):
     su = {"A": T.get("TSU_ADDR", 0), "W": T.get("TSU_WE", 0), "D": T.get("TSU_DI", 0)}
     rows = {}   # (launch, class) -> list of (slack, t, pin, R, D)
     for (t, we, en, addr, ls, la) in edges.get(k, []):
-        hi = [(tl, j) for j, (tl, v) in enumerate(la) if v == "1" and 0 < tl <= t]
+        own = [j for k2, js in PM.items() if k2 in cell for j in js] or list(range(len(la)))
+        hi = [(tl, j) for j, (tl, v) in enumerate(la) if j in own and v == "1" and 0 < tl <= t]
         lj = max(hi)[1] if hi else -1
         tl = la[lj][0] if lj >= 0 else None
         for c, idx in cls.items():

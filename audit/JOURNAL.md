@@ -3800,3 +3800,9 @@ shard A from now on; bitstream theorem parked), board 8341695231.
 - T189 item 43 at the P convention (own rebuild, xor19, own oracle 19 / 19, 0 runts): 16.341 ns / iteration (research P
   16.35); board 16.08 = 0.984 x. meas and SLOW_MAX next.
 - formal e37ec66b53: A39 corrected for T188 (the one proof line; accepted) -- re-read, accurate; noted in the row.
+### progress 06:13
+- T186 complete: item 47's two routes right at all 7 corners (15 / 15 each, 0 runts, 0 latch violations); thinnest
+  steers v10 ucond_br12 3065-8707 ps, v13local ucond_br2 2785-8619 ps; summed latency ratio 0.55-0.60. Row updated.
+- formal d54e6061df / 25b15c2d10 A45: ConstPass -- the constant-bound loop-test move as a pass (lfsrfind); queued as
+  T192 for the helper slot after T191.
+- research ee3d705820: corner_decomp.py (where an iteration's time goes, both sides at one corner) -- tool.
