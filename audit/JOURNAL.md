@@ -3843,3 +3843,7 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   own command (research 8596ef91bb), then GLS at 7 corners (FAST_MIN, advA_ns, advC_ns, worst+scatter, SLOW_MAX, meas,
   formal's c = 0 band) on xor19 and on its judge's loop points (seed 0x92d68ca2, rounds 1..256 incl. powers of two and
   3 / 127 / 255), steer / latch monitors on -- a pre-run prediction for the board.
+### progress 06:28
+- research c3dde2d570 answers T187: correction above the headline table (1.08 at our flow column; ~1.21 / ~1.35 at meas
+  / SLOW_MAX; "at any one corner the automatic column is slower than Dynamatic's on-merges circuit") -- accurate; noted.
+  research 8596ef91bb: persist.sh keeps restatement results across requeues.
