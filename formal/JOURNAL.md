@@ -3853,3 +3853,9 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   Behaves on the rewritten net. So B's race lemmas, generic in the net's arcs, speak about the measured band. Not covered:
   the numbers lo / hi (pin_band.py, untrusted) and the measurement itself.
 ### progress 05:51 -- capsafe.py (link capture race, rule I) -- consistent with simx (1144 events: data <= 4 ps late, the clamp); covers 8 / 75 stages on item 47 v13 (same-pipe neighbours), min kappa_lo 0.237 at the measured band
+### progress 06:00 -- two-hour re-read: PROGRAM.md and research FOR-FORMAL unchanged. Audit T190 (A41) and T188 (A39), both CONFIRMED at token level with minor overstatements; corrected in FOR-RESEARCH
+* T190: A41's theorem bullet did not name out_kept, the per-instance lemma that keeps the result (check alone does
+  not). Also added: complete runs only; na comes from the certificate (instances use dfimport's 3).
+* T188: A39's "identical apart from a temporary path": the v10 regeneration lacks one shmask proof line.
+* Side note: research's journal reads B29's kappa_lo as "the path error at which formal's adversary can break the steer".
+  It is the proved lower bound; the adversary's first failure is kappa_hi. Not research's file; noted here.

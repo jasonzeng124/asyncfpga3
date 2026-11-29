@@ -159,6 +159,15 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
     committed, check.sh OK.
 - **Not covered:** token level only (no gates, delays or cells). dfimport (MLIR -> rules) is trusted Python. A bound
   entering its class anywhere but at one loop guard is refused, not proved.
+- **Correction, 2026-11-29 (audit T190: CONFIRMED at token level; the theorem bullet OVERSTATED, minor; accepted).**
+  - `check` alone does not keep the RESULT. The pass theorem speaks about every channel outside `changed X`. That the
+    kernel's output channel is outside `changed` is a second, per-program lemma, `out_kept`. plain_route_pass.py
+    generates it for every kernel and Lean checks it (it is in Brhash.lean / Nested.lean, and the tool refuses
+    without it). So for your flow, the result's safety rests on the tool emitting AND checking out_kept per kernel.
+  - The theorem is about COMPLETE runs (no rule enabled, deadlocks included). It says nothing about a schedule that
+    never reaches such a store, and tokens stuck inside `changed` channels are not seen.
+  - `X.na` (how many channels are inputs) is the certificate's, and check would also pass with a smaller na, which
+    would make the statement vacuous for a real call. The tool takes na from dfimport; both instances use na = 3.
 
 ## A40. BOARD-QUEUE item 47 (quadrec s3, v13 arm and v10 arm): formal's race search on both bitstreams finds no failure. Every steer is bounded, and neither route has a latch-fed race. The v10 arm has no structural proof at its output capture, which the bench does not stress (shard A, 2026-11-29 04:56 UTC; untrusted extraction and simulation, bound logic in Lean)
 - **Bits:** both of your item-47 specs were rebuilt here by your board_rebuild.sh, at research 8333509189 (toolchain.sh
