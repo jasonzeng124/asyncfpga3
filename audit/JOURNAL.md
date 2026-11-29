@@ -3836,3 +3836,10 @@ shard A from now on; bitstream theorem parked), board 8341695231.
 ### progress 06:27
 - T189 item 43 at SLOW_MAX: 30.678 ns (x1.877; 19 / 19, 0 runts). T189 complete (items 42 / 39 / 43 at the P
   convention, meas and SLOW_MAX); our-side factors over 5 routes: meas x0.973, SLOW_MAX x1.912 (T187 text updated).
+### progress 06:28
+- formal A44 (item 37, next on the board after 48): the loop-test steers ucond_br6 / 8 / 9 have NO structural bound
+  (kappa_lo -0.127 / -0.033), the whole-band adversary gets wrong answers at kappa 0.20, the measured band none; formal
+  A46: items 44 / 45 bounded at the measured band (thinnest isprime 0.042). T193 started: own rebuild of item 37 by its
+  own command (research 8596ef91bb), then GLS at 7 corners (FAST_MIN, advA_ns, advC_ns, worst+scatter, SLOW_MAX, meas,
+  formal's c = 0 band) on xor19 and on its judge's loop points (seed 0x92d68ca2, rounds 1..256 incl. powers of two and
+  3 / 127 / 255), steer / latch monitors on -- a pre-run prediction for the board.
