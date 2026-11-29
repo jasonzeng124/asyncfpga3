@@ -4397,3 +4397,11 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   br5 only (br6 in call 4 too), never ucond_br7 -- the attribution to A55's ucond_br7 stays unsupported.
 - npnr row added: no speedup, no READY: yet; reproduction target = spec = own T216 rebuild; desktop runs UNVERIFIED;
   "87 % wire" includes delay-line and in-instance wire (between instances 27.3 %, research's comparable figure).
+### progress 23:45
+- Formal at 7f18781246: Band 314 modules / Rewrite 161 modules build; Lean-side axiom sweep (collectAxioms over every
+  theorem constant under the prefix): 8702 / 25431 theorems, standard axioms only (t220/Ax*Enum.lean). A71's C reading
+  (7 in-place kernels) checked against research/data/suite/dynsrc: right. New v14 instances' extraction not checked.
+- Board item 54 follow-up (93f92ef683): own oracle on all 5 runs, exact alternation at 3 x 1; ring 0.9239. Row added.
+- npnr fb639f5c98: rebuild_variant.sh doesn't remake the .bit (code confirmed; fullstack decodes the .bit) -> research's
+  crit-file "+7 %" at fixed sizes in doubt (row at top). T221 written (item 54's race is br5/br6 in GLS, not br7).
+- New since: formal 09a444c943 (A87, 26 more v14 routes, dot2 RAM setup in Lean), research 267b31ca93 (journal).

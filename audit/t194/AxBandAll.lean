@@ -222,6 +222,8 @@ import Formal.Band.Inst.RamArb.V14B2TestBoolArrayS2
 import Formal.Band.Inst.RamArb.V14B2TestMemory1S2
 import Formal.Band.Inst.RamArb.V14B2TestMemory2S2
 import Formal.Band.Inst.RamArb.V14B2TestStdintS2
+import Formal.Band.Inst.RamArb.V14B3TestBoolArrayS3
+import Formal.Band.Inst.RamArb.V14B4TestBoolArrayS4
 import Formal.Band.Inst.RamArb.V14BinarySearchS1
 import Formal.Band.Inst.RamArb.V14MulExampleS1
 import Formal.Band.Inst.RamArb.V14MulExampleS1Y50
@@ -260,10 +262,14 @@ import Formal.Band.Inst.RamOpen.Sumi3MemY100
 import Formal.Band.Inst.RamOpen.Sumi3MemY35
 import Formal.Band.Inst.RamOpen.TestBitintY100
 import Formal.Band.Inst.RamOpen.TestBitintY35
+import Formal.Band.Inst.RamV14.FillS2
+import Formal.Band.Inst.RamV14.FillS2Store
+import Formal.Band.Inst.RamV14.GatherS1
 import Formal.Band.Inst.RamV14.IfConvertS2
 import Formal.Band.Inst.RamV14.IirS1
 import Formal.Band.Inst.RamV14.LoopPathS1
 import Formal.Band.Inst.RamV14.MemsumS1
+import Formal.Band.Inst.RamV14.MemsumS3
 import Formal.Band.Inst.RamV14.NestedLoopS1
 import Formal.Band.Inst.RamV14.SingleLoopS1
 import Formal.Band.Inst.RamV14.TestFlattenArrayS2
@@ -4069,6 +4075,26 @@ import Formal.Band.TabTree
 #print axioms Formal.Band.Inst.RamArb.V14B2TestStdintS2.setup_3
 #print axioms Formal.Band.Inst.RamArb.V14B2TestStdintS2.hI_4
 #print axioms Formal.Band.Inst.RamArb.V14B2TestStdintS2.setup_4
+#print axioms Formal.Band.Inst.RamArb.V14B3TestBoolArrayS3.hI_0
+#print axioms Formal.Band.Inst.RamArb.V14B3TestBoolArrayS3.setup_0
+#print axioms Formal.Band.Inst.RamArb.V14B3TestBoolArrayS3.hI_1
+#print axioms Formal.Band.Inst.RamArb.V14B3TestBoolArrayS3.setup_1
+#print axioms Formal.Band.Inst.RamArb.V14B3TestBoolArrayS3.hI_2
+#print axioms Formal.Band.Inst.RamArb.V14B3TestBoolArrayS3.setup_2
+#print axioms Formal.Band.Inst.RamArb.V14B3TestBoolArrayS3.hI_3
+#print axioms Formal.Band.Inst.RamArb.V14B3TestBoolArrayS3.setup_3
+#print axioms Formal.Band.Inst.RamArb.V14B3TestBoolArrayS3.hI_4
+#print axioms Formal.Band.Inst.RamArb.V14B3TestBoolArrayS3.setup_4
+#print axioms Formal.Band.Inst.RamArb.V14B4TestBoolArrayS4.hI_0
+#print axioms Formal.Band.Inst.RamArb.V14B4TestBoolArrayS4.setup_0
+#print axioms Formal.Band.Inst.RamArb.V14B4TestBoolArrayS4.hI_1
+#print axioms Formal.Band.Inst.RamArb.V14B4TestBoolArrayS4.setup_1
+#print axioms Formal.Band.Inst.RamArb.V14B4TestBoolArrayS4.hI_2
+#print axioms Formal.Band.Inst.RamArb.V14B4TestBoolArrayS4.setup_2
+#print axioms Formal.Band.Inst.RamArb.V14B4TestBoolArrayS4.hI_3
+#print axioms Formal.Band.Inst.RamArb.V14B4TestBoolArrayS4.setup_3
+#print axioms Formal.Band.Inst.RamArb.V14B4TestBoolArrayS4.hI_4
+#print axioms Formal.Band.Inst.RamArb.V14B4TestBoolArrayS4.setup_4
 #print axioms Formal.Band.Inst.RamArb.V14BinarySearchS1.hI_0
 #print axioms Formal.Band.Inst.RamArb.V14BinarySearchS1.setup_0
 #print axioms Formal.Band.Inst.RamArb.V14BinarySearchS1.hI_1
@@ -4411,6 +4437,34 @@ import Formal.Band.TabTree
 #print axioms Formal.Band.Inst.RamOpen.TestBitintY35.open_0
 #print axioms Formal.Band.Inst.RamOpen.TestBitintY35.hI_1
 #print axioms Formal.Band.Inst.RamOpen.TestBitintY35.open_1
+#print axioms Formal.Band.Inst.RamV14.FillS2.hI_0
+#print axioms Formal.Band.Inst.RamV14.FillS2.setup_0
+#print axioms Formal.Band.Inst.RamV14.FillS2.hI_1
+#print axioms Formal.Band.Inst.RamV14.FillS2.setup_1
+#print axioms Formal.Band.Inst.RamV14.FillS2.hI_2
+#print axioms Formal.Band.Inst.RamV14.FillS2.setup_2
+#print axioms Formal.Band.Inst.RamV14.FillS2.hI_3
+#print axioms Formal.Band.Inst.RamV14.FillS2.setup_3
+#print axioms Formal.Band.Inst.RamV14.FillS2Store.hI_0
+#print axioms Formal.Band.Inst.RamV14.FillS2Store.setup_0
+#print axioms Formal.Band.Inst.RamV14.FillS2Store.hI_1
+#print axioms Formal.Band.Inst.RamV14.FillS2Store.setup_1
+#print axioms Formal.Band.Inst.RamV14.GatherS1.hI_0
+#print axioms Formal.Band.Inst.RamV14.GatherS1.setup_0
+#print axioms Formal.Band.Inst.RamV14.GatherS1.hI_1
+#print axioms Formal.Band.Inst.RamV14.GatherS1.setup_1
+#print axioms Formal.Band.Inst.RamV14.GatherS1.hI_2
+#print axioms Formal.Band.Inst.RamV14.GatherS1.setup_2
+#print axioms Formal.Band.Inst.RamV14.GatherS1.hI_3
+#print axioms Formal.Band.Inst.RamV14.GatherS1.setup_3
+#print axioms Formal.Band.Inst.RamV14.GatherS1.hI_4
+#print axioms Formal.Band.Inst.RamV14.GatherS1.setup_4
+#print axioms Formal.Band.Inst.RamV14.GatherS1.hI_5
+#print axioms Formal.Band.Inst.RamV14.GatherS1.setup_5
+#print axioms Formal.Band.Inst.RamV14.GatherS1.hI_6
+#print axioms Formal.Band.Inst.RamV14.GatherS1.setup_6
+#print axioms Formal.Band.Inst.RamV14.GatherS1.hI_7
+#print axioms Formal.Band.Inst.RamV14.GatherS1.setup_7
 #print axioms Formal.Band.Inst.RamV14.IfConvertS2.hI_0
 #print axioms Formal.Band.Inst.RamV14.IfConvertS2.setup_0
 #print axioms Formal.Band.Inst.RamV14.IfConvertS2.hI_1
@@ -4467,6 +4521,14 @@ import Formal.Band.TabTree
 #print axioms Formal.Band.Inst.RamV14.MemsumS1.setup_2
 #print axioms Formal.Band.Inst.RamV14.MemsumS1.hI_3
 #print axioms Formal.Band.Inst.RamV14.MemsumS1.setup_3
+#print axioms Formal.Band.Inst.RamV14.MemsumS3.hI_0
+#print axioms Formal.Band.Inst.RamV14.MemsumS3.setup_0
+#print axioms Formal.Band.Inst.RamV14.MemsumS3.hI_1
+#print axioms Formal.Band.Inst.RamV14.MemsumS3.setup_1
+#print axioms Formal.Band.Inst.RamV14.MemsumS3.hI_2
+#print axioms Formal.Band.Inst.RamV14.MemsumS3.setup_2
+#print axioms Formal.Band.Inst.RamV14.MemsumS3.hI_3
+#print axioms Formal.Band.Inst.RamV14.MemsumS3.setup_3
 #print axioms Formal.Band.Inst.RamV14.NestedLoopS1.hI_0
 #print axioms Formal.Band.Inst.RamV14.NestedLoopS1.setup_0
 #print axioms Formal.Band.Inst.RamV14.NestedLoopS1.hI_1
