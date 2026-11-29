@@ -124,6 +124,16 @@ def main(argv=None):
     elif cb:
         sys.exit("corner_sdf: CA_CELL_BAND=%s: unknown (m36 or unset)" % cb)
     ib = inst_bands(a)
+    # CA_CHAIN_BAND_REL=D (opt-in, 2026-11-29; unset: the --inst-rx / --inst-file bands as given): every per-instance band
+    # (the sizing rule's delay chains) is put at --band - D instead, so the chains sit D below the rest at EVERY corner
+    # of the rule rather than at one fixed band (auto_size.sh's rule(): chains at 0.20 against the rest at 0.20 and at
+    # 0.31). For the lead of research/JOURNAL.md 2026-11-29 05:36: if BOARD-QUEUE item 48 says August's ring / kernel gap
+    # was the sessions', chains and LUT + wire share one band within a session (that night: within ~0.005), and the
+    # fixed split over-guards every matched delay by ~14 % in delay. Read here, like CA_CELL_BAND, so only a run that
+    # sets it changes (its value is in the rule memo key through the CA_ environment).
+    rel = os.environ.get("CA_CHAIN_BAND_REL", "")
+    if rel:
+        ib = {n: max(0.0, round(a.band - float(rel), 4)) for n in ib}
     n = collections.Counter()
     seen_inst = set()
     ct = inst = None

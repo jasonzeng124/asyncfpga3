@@ -10541,3 +10541,20 @@ binary of the first start, of flow v10's suite and of Dynamatic's 248 routes.   
 - **Item 48, pre-registered** (BOARD-QUEUE item 48 text, 06:07): (S) the August gap was the sessions' -> R = 1.01,
   within 0.97-1.02 (the board / model spread of items 39 / 41 / 42 that night: 0.963-1.015); (C) a kernel moves with
   the die -> R = RING = 0.92 +- 0.01. The 05:36 note's "1.01 +- 0.02" stands.
+### progress 06:10 (two sizing-rule leads measured statically on item 42's route: board item 36's carry band, and chains at the rest's band)
+- **Where the cycle goes, at the measured band** (research/tools/corner/corner_decomp.py, new; the event graph's critical
+  cycle as research/tools/eventgraph/cycdecomp.py splits it): collatz s1 chains 0.44 / wire between cells 0.46 / cells
+  0.10; branchloop s1 0.44 / 0.46 / 0.10; fold64 s1 0.65 / 0.22 / 0.12; horner s1 0.68 / 0.23 / 0.09; binary_search s1
+  0.38 / 0.21 / 0.41. Dynamatic's critical paths on the same calculator: collatz wire 0.78 / cells 0.19 / flop 0.03
+  (4 routes; 9.03-10.13 ns), branchloop 0.75 / 0.21, binary_search 0.82 / 0.15, countloop 0.74 / 0.23. On collatz
+  our wire per iteration (~6.5 ns) is about Dynamatic's whole wire share (~7.1 ns); the matched delay lines (~6.2 ns per
+  iteration) are the difference. The lines are the lever, not the handshake.
+- **Two rule changes, static estimate on collatz s1** (item 42's route, untrimmed, sizes as shipped; the flow's rule()
+  with its defaults; merged by merge_rules.py; elements summed over the 72 lines; the shipped route carries 124 after
+  the ratchet, 5 lines trimmed after routing): the rule as the flow runs it proposes 81; with CARRY4 / F7 at board item
+  36's band (CA_CELL_BAND=m36) 77 (UADDI0 3 -> 2, UADDI1 3 -> 1, UCMPI0 10 -> 9); with the chains at the rest's band
+  minus 0.02 at corners 0.21 / 0.32 (CA_CHAIN_BAND_REL=0.02, new in research/tools/corner_sdf.py, opt-in; unset its
+  output is byte-identical to HEAD's on collatz s1's xray SDF, and set it equals the explicit chain band) 78 (UCMPI0
+  10 -> 9, UCMPI2 7 -> 6, UMUX1 3 -> 2). UCMPI2 and UMUX1 are on the critical cycle (~0.38 ns per element at the
+  measured band): ~0.7 ns of 14.1, ~5 %. Both stay out of every flow until their evidence is in (item 48 for the
+  chains; draws with m36 for the carry band) and until v12 / v13's parts and resumes are done.
