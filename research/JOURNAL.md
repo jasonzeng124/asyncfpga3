@@ -10912,3 +10912,8 @@ twoloops the largest gains, memory kernels unchanged, no kernel losing PASS.
   formal's own split corners test.
 - corner_v10b task 2 (iterative_sqrt) FAILED on the farm after 3 s (status table; no output): its one route with a P
   (s3, P 60090) runs here as worker 7.
+- (10:48) Two more v14 previews (the amended v13_1a request = v14's env, so SUITE_CORNERS runs too): fold64 s1 (static
+  m36 bound -9.6 %) and twoloops s1 (-5.2 %), mainly to catch an m36-sized route that fails its draws before the farm's
+  248 v14 tasks. local_part.sh now keeps each ended part's result line on $SHARED (local_parts/NAME/K_S.result) and
+  does not rerun it after a requeue (the request deletes its own state when it ends). The local flows' graph files
+  in research/data/eventgraph/graphs (tracked su_collatz_1_4 overwritten, four untracked dirs) restored / removed.

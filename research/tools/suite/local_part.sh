@@ -22,7 +22,12 @@ TASK=""; for i in "${!KS[@]}"; do [ "${KS[$i]}" = "$K" ] && TASK=$((i + 1 - OFF)
 for kv in "$@"; do case $kv in *=*) export "$kv";; *) echo "local_part: not VAR=VALUE: $kv"; exit 2;; esac; done
 B=${LOCAL_PART_ROOT:-/tmp/bot/lp}/$NAME/${K}_$SEED
 mkdir -p "$B/out" "$B/runs" "$SHARED/local_parts/$NAME"
+# a part that already ended (its result line kept on $SHARED: the request removes its own state when it ends, so a
+# rerun after a requeue would start from nothing) is not run again; LOCAL_PART_FORCE=1 runs it anyway
+DONE=$SHARED/local_parts/$NAME/${K}_$SEED.result
+if [ -s "$DONE" ] && [ "${LOCAL_PART_FORCE:-0}" != 1 ]; then echo "local_part: $NAME $K s$SEED already ended:"; cat "$DONE"; exit 0; fi
 git -C "$R" worktree prune
 echo "local_part: $(basename "$RF") task $TASK = $K seed $SEED; overrides: $*; head $(git -C "$R" rev-parse --short HEAD); $(date -u +%FT%TZ)" > "$B/out/local_part.txt"
 ( cd "$R" && TASK=$TASK OUT=$B/out RUNS=$B/runs SHARED=$SHARED/local_parts/$NAME bash "$RF" ) > "$B/out/request.log" 2>&1
-cat "$B/out/result.txt" 2>/dev/null || { echo "local_part: no result ($B/out/request.log)"; tail -3 "$B/out/request.log"; }
+if grep -q 'status=' "$B/out/result.txt" 2>/dev/null; then cp "$B/out/result.txt" "$DONE"; cat "$DONE"
+else echo "local_part: no result ($B/out/request.log)"; tail -3 "$B/out/request.log"; fi
