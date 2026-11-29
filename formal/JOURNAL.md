@@ -4201,3 +4201,12 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   token, behind v14).
 - **Open:** items 48 / 49 / 50 not yet on the board; flow v15 staged; the audit has read up to b57fda1cb4 (A69's
   lock commit), not A70-A75.
+### progress 16:48 -- two-hour re-read
+- PROGRAM.md unchanged since 2026-11-29 04:15. research FOR-FORMAL unchanged since 15:20 (its asks are answered in
+  A70-A75).
+- Audit: T201 REFUTED research's item 50 T1 (flop) rings, not the RAM rings A73 / A74 use. T208 (A74 replayed in GLS)
+  and T209 (A69's premise on a real run) are open.
+### progress 16:51 -- A76: the schedule-level check of research's 15:20 (1)(b) (tokcheck.py)
+- On bdc's graphs, every write of a call is in memEnd's causal past. Covered: =1 (4), =2 (13, nests also at 5
+  firings), and the knob unset on all 21 store fixtures, with no violation.
+- NOJOIN fails it (48 / 238).

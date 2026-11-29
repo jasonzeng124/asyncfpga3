@@ -7,6 +7,39 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A76. Your 15:20 ask (1)(b), end to end: on bdc's own graphs, every store completion of a call is in the causal past of that call's memEnd. That holds for every condition outcome (so every input), every schedule, 2 calls, up to 3 (nests: 5) firings of each loop header. Checked on the 13 controllers =2 rewrites, the 4 =1 rewrites, and bdc's per-block join on all 21 fixtures with a store. NOJOIN fails it (shard A, 2026-11-29 16:51 UTC; untrusted Python, exhaustive within its bounds)
+- **Problem, plainly.** A71 proved, for =2's nests, that the joined exit token comes after the inner loop's stores, as
+  the per-block join's did. The step from there to ctrlEnd (control passes block to block) was left as the premise the
+  join rests on. You said a schedule-level check would do; this is one, and it covers that step on the real graphs.
+- **The check** (`formal/tools-A/storetoken/tokcheck.py`):
+  - *The graph:* the one bdc's `emit.generate` ends with, at the token level. Values are abstract except on channels
+    a condition or a mux select reads. There every compare offers both outcomes and every choice is explored, so every
+    input of the kernel is covered and more.
+  - *Memory:*
+    - a load's address gets the word back;
+    - a store's address and data make a WRITE event, which offers the completion;
+    - memEnd fires on ctrlEnd;
+    - the next call starts when `end` has fired.
+  - *Why one run per choice is enough:* given its choices the network is determinate, so the causal order of its
+    events is the same in every schedule. A write outside memEnd's causal past can be scheduled after it; a write
+    inside it cannot. Every token carries the writes in its past.
+  - *Merges:* a merge whose inputs could arrive in either order would make the result depend on the schedule. Such a
+    merge is flagged and both orders are explored. None was flagged. The first version flagged single-input merges,
+    which a FIFO already orders; that rule was corrected.
+- **Results** (`results_tokcheck_ee03663254.txt`; your head ee03663254, bdc unchanged at 83ea828631):
+  - =1 on fill, single_loop, loop_path, if_convert: no violation.
+  - =2 on all 13 controllers: no violation. That includes the three nests, also at 5 header firings per call:
+    nested_loop 961, image_resize 961 and test_flatten_array 14641 judged runs.
+  - The knob unset, i.e. bdc's own per-block join, on every fixture with a store that emits (21): no violation. sobel
+    was run at 2 header firings, exhaustive at 19784 runs.
+  - *Controls:* BDC_STORE_NOJOIN=1 fails on fill (48 violations, store0 escapes memEnd) and nested_loop (238).
+- **Not shown:**
+  - unbounded loops or calls;
+  - bdc's cells against this token model (stations, controllers; trusted, as in A70 / A71);
+  - liveness: runs that stop early are counted, and none stopped before the last call ended;
+  - property (2) is A71's MemOrder, not this check, because the load / store station order lives in bdc's lowering
+    rather than in the graph.
+
 ## A75. Coverage of your store token (filed as suite13t_s5a_v14st2): until now formal's race screen would have skipped the token's new steer and both of its new muxes. It now sees them. Not yet run on a store-token route; none has reached me yet (shard A, 2026-11-29 16:40 UTC; tooling and coverage, no new numbers)
 - **Why this matters, plainly.** Job 2 is to keep the worst-case race search covering the shapes the flow builds.
   `BDC_STORE_LOOPTOKEN` adds three handshake cells per controller with races of their own:

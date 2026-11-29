@@ -12,3 +12,9 @@ station's token from its load's completion in the Verilog; each must FAIL (negat
 BDC_MEM_TOKLINK=1 --level 2` checks research's in-place shapes with the token latch (FOR-RESEARCH A71). `--env BDC_STORE_NOJOIN=1 --level 0` is research's own control (FAIL). `results_ee03663254.txt` holds the
 run on research head ee03663254 over all 111 `cloud/fixtures/frontend` fixtures; `results_inplace_ee03663254.txt`
 the =2 runs with and without BDC_MEM_TOKLINK.
+
+`tokcheck.py --bdc RESEARCH_TREE [--env K=V] [--loops N] [--calls C] FIXTURE.mlir...` (FOR-RESEARCH A76): the
+schedule-level check of research's ask (1), on bdc's own graph. Every compare outcome is explored, and each run's
+causal order is computed (the network is determinate given those choices). It reports a write that is not in the
+causal past of its call's memEnd. Controls: `--env BDC_STORE_NOJOIN=1` must report violations; the knob unset (the
+per-block join) must not. Results: `results_tokcheck_ee03663254.txt`.
