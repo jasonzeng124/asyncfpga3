@@ -4240,3 +4240,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   T211 (512 / 512 rings live in GLS, clock-low >= 2561 ps) covers the board's bitstreams. Pre-registration for the
   board run: both PASS expected; the thinnest start-up race (s1 g5.b7 T4 +44 ps at FAST_MIN, >= 408 at x 0.23) would
   show as "not turning" if it bit. research 58e6b377bd: v14 iterative_sqrt P=NA "headline will name it" (my lead).
+### progress 18:30
+- Formal/Band re-checked at formal head ec661ac5a3 (A80 store-token candidate instances, A81 RamOpen): 222 modules
+  build, 3777 theorems, standard axioms only (1491 full, 15 propext + Quot.sound, 2271 propext), no forbidden keyword.
+  A80's screen agrees with T210 (row annotated).
