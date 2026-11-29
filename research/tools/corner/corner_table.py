@@ -16,6 +16,8 @@ Prints one markdown table row per kernel and the geometric means of four ratios:
   slowmax    both at SLOW_MAX, both through the prjxray delay calculator
   meas       both at the measured band (board item 36, 2026-11-29)
   worst      both at our flow's column
+and, named apart (not a one-corner ratio): deployed = ours at the measured band / Dynamatic's nextpnr period (its
+sign-off clock: a clocked circuit is run at the period it was signed off for, an asynchronous one at its silicon's speed).
 """
 import argparse, collections, glob, math, os, re, statistics as st, sys
 
@@ -152,7 +154,11 @@ def main():
         rat = [med["worst"] / dm[0] if med["worst"] and dm[0] else None,
                med["slowmax"] / dm[1] if med["slowmax"] and dm[1] else None,
                med["meas"] / dm[2] if med["meas"] and dm[2] else None,
-               med["worst"] / dm[3] if med["worst"] and dm[3] else None]
+               med["worst"] / dm[3] if med["worst"] and dm[3] else None,
+               # deployed (named apart, never the headline): ours at the board's measured band against Dynamatic at the
+               # period nextpnr signs off (a clocked circuit runs at its sign-off clock on every board; ours runs at
+               # whatever its silicon does)
+               med["meas"] / dm[0] if med["meas"] and dm[0] else None]
         for i, x in enumerate(rat):
             if x and k not in noratio:
                 R4[i].append((k, x))
@@ -161,7 +167,8 @@ def main():
             k, len(rs), fm(med["worst"]), fm(med["slowmax"]), fm(med["meas"]), len(dr), fm(cyc),
             fm(dm[0]), fm(dm[1]), fm(dm[2]), fm(dm[3]), fm(rat[0]), fm(rat[1]), fm(rat[2]), fm(rat[3])))
     names = ("headline (ours flow column / Dynamatic nextpnr)", "both at SLOW_MAX (prjxray)",
-             "both at the measured band", "both at our flow column")
+             "both at the measured band", "both at our flow column",
+             "deployed (ours measured band / Dynamatic nextpnr sign-off)")
     once = set(a.once.split(",")) - {""}
     for i, nm in enumerate(names):
         v = [x for _, x in R4[i]]
