@@ -10766,3 +10766,8 @@ the other kernels.
   farm, equal to the ps): geomean both at the measured band 1.07, both at SLOW_MAX 1.22, both at our flow column 0.94,
   deployed 0.80 (headline as published 0.81 on these 19: a subset, not the result). Per kernel at the measured band:
   collatz 1.61, collatz64 1.86, countloop 1.97, fill 3.28 ... digitdiv 0.42, horner 0.44.
+- (08:52) **The v14 collatz route under the OLD draw model:** draws 10107 / 10108 (carry / F7 / FF 0.31 / 0.41) and the
+  slow-carry draws 10105 / 10106 (DRAW_CARRY=0.8,1.0: carry 0.89 / 0.86) all PASS 17 / 17, EQUIVALENT, 0 pulses under
+  1 ns (narrowest 2.8-3.0 ns). So on this route the m36 sizing does not rest on item 36's carry figure: it survives a
+  carry band twice as slow as the one the rule now assumes (the rule's other guards -- chains 0.20 against the rest at
+  0.31, the 10 % rule-E guard, the ratchet -- cover it). One route, two slow draws: the farm's strict_v14c adds four.
