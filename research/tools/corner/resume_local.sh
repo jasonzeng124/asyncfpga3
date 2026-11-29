@@ -15,6 +15,9 @@ if ps -eo args | grep -q '[c]orner/corner_routes.sh'; then echo "resume_local: c
 git -C "$R" worktree prune
 CR=${CR:-/tmp/bot/cr}
 mkdir -p "$CR"
+# 2026-11-29 12:3x: the corner restatement is DONE (research/data/corner/README.md, the rows in research/data/corner/data);
+# its local workers, persist loop and rule variants start again only with RESUME_CORNER=1
+if [ "${RESUME_CORNER:-0}" = 1 ]; then
 "$R/research/tools/corner/persist.sh" restore "$CR" v10
 # 2026-11-29 07:05: the farm runs our side (corner_v10a: binary_search..ipow; corner_v10b: isprime..xorshift), so locally
 # only two workers over corner_v10b's kernels (seed 1 first) while it waits, and the Dynamatic side (launch.sh SIDES=dyn,
@@ -32,6 +35,7 @@ nohup "$R/research/tools/corner/persist.sh" loop "$CR" v10 > "$CR/persist.log" 2
 echo "persist loop pid $!"
 nohup "$R/research/tools/corner/rule_static_all.sh" "$CR" "$CR/rs" 1 > "$CR/rs_all.log" 2>&1 &
 echo "rule_static_all pid $!"
+fi
 # LOCAL_PARTS: "REQUEST:KERNEL:NAME:VAR=V,VAR=V ..." (default: the v14 previews on collatz / collatz64 / fold64 / twoloops s1 and flow v13 on collatz s1; a part that
 # already ended is skipped by local_part.sh, from its result line on $SHARED)
 for p in ${LOCAL_PARTS-suite13t_s5a_v13_1a:collatz:v14p_m36:DRAW_MODEL=m36,CA_CELL_BAND=m36 suite13t_s5a_v13_1a:collatz64:v14p_m36:DRAW_MODEL=m36,CA_CELL_BAND=m36 suite13t_s5a_v13_1a:collatz:v13loc: suite13t_s5a_v13_1a:fold64:v14p_m36:DRAW_MODEL=m36,CA_CELL_BAND=m36 suite13t_s5a_v13_1a:twoloops:v14p_m36:DRAW_MODEL=m36,CA_CELL_BAND=m36}; do
