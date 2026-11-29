@@ -4143,3 +4143,6 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - T207 done for items 42 / 43 / 49 (row added, CONFIRMED): 1558 LUT gates of formal's Lean gate lists, 0 INIT
   differences against the routes' own FASM; 9367 routing PIPs, all FASM features; controls discriminate (a flipped bit;
   item 49's Lean on item 42's FASM: 341 / 351 INITs differ). Tie-offs, arc delays, LUT pin order unchecked.
+### progress 16:41
+- T207 pin order: lean_pinorder_check.py -- every LUT input i in formal's item 42 / 43 / 49 files (8986 inputs) comes
+  from the physical pin <L>(i+1) of the same LUT, 0 exceptions. Row updated.
