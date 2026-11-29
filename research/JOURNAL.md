@@ -10385,3 +10385,15 @@ code-freeze rule holds for them: flow code changes only behind opt-in knobs thos
 - Corner restatement: the first launch oversubscribed the node (13 nextpnr at ~25 threads each on 32 hyperthreads) and
   would have hit build_bench.sh's 420 s nextpnr limit; killed and relaunched with at most 3 rebuilds at once
   (corner_routes.sh RB_SLOTS) and PNR_TIMEOUT=3600 as suite_one.sh sets it.
+### progress 04:59 (CORRECTION to the two commits above: research/tools/eventgraph restored byte for byte -- the farm's resume memos are keyed on its git tree)
+- auto_size.sh's AUTO_CKPT stack memo (stk_key) and suite_one.sh's draw memo (dck_key) include the git tree id of
+  research/tools/eventgraph. My opt-in edits to fullstack_dump.sh (DUMP_BAND*) and bench_gate.sh (DRAW_MODEL=m36) did not
+  change any run, but they changed that tree id, so every resume part filed from cca8b82a1 on would have missed the
+  memos its earlier parts wrote (v12_2b / 3a / 3b run now at 7c11ebc8e) and redone final() -- the hours AUTO_CKPT exists
+  to save. Both files are back to 7c11ebc8e's blobs (tree dd017a20 again); the same knobs now live outside every memo
+  key: research/tools/corner/fullstack_bands.sh (fullstack_dump.sh plus the band settings; p_corner.sh calls it) and
+  research/tools/corner/bench_gate_m36.sh (one m36 draw through bench_gate.sh's existing env column; the same draws as
+  the reverted DRAW_MODEL=m36, checked on K 10101 / 10102). Rule for the rest of v12 / v13: no edit under
+  research/tools/eventgraph, cells/gls, research/tools/fifteen/lane2_run.sh, ffmux_scan.py, band_inst_list.py,
+  compile_slot.sh, corner_audit.py, ca_fast.py, auto/merge_rules.py, cells/verify, nor to auto_size.sh's rule() or
+  suite_one.sh's draw() text.

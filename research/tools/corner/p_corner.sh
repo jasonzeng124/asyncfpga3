@@ -27,7 +27,7 @@ esac
 mkdir -p "$W"; W=$(cd "$W" && pwd)
 D=${K}_bench_gen
 DUMP_BAND=$B DUMP_BAND_CELL=$CELL DUMP_BAND_CHAIN=$CH \
-  "$R/research/tools/eventgraph/fullstack_dump.sh" "$HW" "$D" "$W" "$VEC" > "$W/../$(basename "$W").run.log" 2>&1 || true
+  "$R/research/tools/corner/fullstack_bands.sh" "$HW" "$D" "$W" "$VEC" > "$W/../$(basename "$W").run.log" 2>&1 || true
 python3 "$R/research/tools/eventgraph/eventgraph.py" "$W" auto --rj "$HW/${D}_routed.json" \
     --kv "$HW/${K}_kernel_bench.v" > "$W/eventgraph.log" 2>&1 || true
 ST=1
