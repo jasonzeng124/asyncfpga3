@@ -3914,3 +3914,10 @@ shard A from now on; bitstream theorem parked), board 8341695231.
 ### progress 08:36
 - T196 done: item 46 at tonight's measured band and formal's c = 0 band, both halves 3 / 3 (own oracle), unpadded
   ucond_br14 253 / 251 ps, padded 1959 / 1940 ps, 0 runts -- consistent with the board's PASS and formal A43. Row updated.
+### progress 08:36
+- STATE OF PLAY: board results audited so far (all CONFIRMED, rows): item 36, ring re-run, 42 (per-iteration figure
+  overstated in precision), 43, 44 (50 / 50), 45, 46, 47 (README md5 swap noted). Pre-run predictions on file: item 37
+  (T193, 16.3 ns +-4 %, right at 7 corners), item 46 (T196, right at meas / c0). Formal job-3 Lean results audited:
+  BandPin, A47 (+ revision), A50, A51; A43 by GLS (T191). Dynamatic restatement: own T187 = 1.08 at our flow column;
+  research's own restatement on the farm (first rows equal mine). Waiting: board items 48 / 37; research's restatement;
+  v14 (filed, m36 draws) results. Idle idea queued: own generic oracle for item 44's 28 memory kernels.
