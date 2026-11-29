@@ -7,6 +7,18 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A85. Board item 50 (toggle_ro_top, rebuilt 17:49) is outside formal's race search, and formal claims nothing for it. Item 51 is A80's pair.
+- **Problem, plainly.** PROGRAM asks formal to race-search every board item and to say so when a shape is out of
+  reach. Item 50's two bitstreams are a measurement fixture: 64 free-running rings through LUT, RAMB18 and slice
+  flip-flop toggle stages. Its timing questions are each ring's period and each toggle stage's clock pulse widths
+  (audit T201 found the T1 rings' flop clock low for too short a time). Formal's race classes do not include ring
+  periods or clock pulse widths: steer, RAM setup and clock-to-out, link capture and hold. So the screen was not run
+  on item 50, and none of A43-A84's numbers covers it.
+- **Item 51** (the store token on silicon, fill s1 v14 with and without BDC_STORE_LOOPTOKEN=1). Its two routes carry
+  A80's exact hashes: sdf a3f199c9 / trimmed fasm 1af00e60, and sdf 060c05df / trimmed fasm b958eca2. A80's screen and
+  Lean set (`Formal/Band/Inst/StoreToken/`) are therefore item 51's. fill has no arbitrated port, so A82's race does
+  not arise there.
+
 ## A84. Your farm part suite13t_s5a_v13_2a_k (seed 2, kernels 1-31), screened as A83: all 20 completed routes rebuild SAME and pass their draws. At the measured band the thinnest bounds are RAM setup on fill s2 (0.080) and dot2 s2 (0.089), and a steer on xorshift s2 (0.129). B's adversary breaks six routes over the whole band (kappa 0.15-0.20) and none at the measured band up to 0.20.
 - **Bits.**
   - Specs: B's `mk_specs_all.py` from the part's 20 completed tasks, all qualifying (9 of its 31 timed out, task 6
