@@ -10607,8 +10607,10 @@ binary of both earlier starts, of flow v10's suite and of Dynamatic's 248 routes
   draw memo keys of flow v12 / v13's parts and resumes are unchanged (dck_key hashes draw()'s text, not the file).
   Why now: a flow whose sizing rule prices CARRY4 / F7 at item 36's band (CA_CELL_BAND=m36) must be judged by draws
   that test that band, not by draws that put the carry anywhere up to SLOW_MAX.
-- **Local v14 preview** (/tmp/bot/scripts/v14p.sh = flow v13's exact environment from suite13t_s5a_v13_1b.sh + DRAW_MODEL=m36
-  CA_CELL_BAND=m36, DRAW_JOBS=1; RUNS=/tmp/bot/runs/v14p_m36): collatz s1, started 06:40. **PREDICTION** (before any
+- **Local v14 preview** (first launched by hand as /tmp/bot/scripts/v14p.sh, then -- 06:41, so that a requeue does not lose
+  it -- as \`research/tools/suite/local_part.sh suite13t_s5a_v13_1a collatz v14p_m36 DRAW_MODEL=m36 CA_CELL_BAND=m36\`:
+  the request file itself runs, with its \$SHARED state saves and resume, SHARED pointed at \$SHARED/local_parts/v14p_m36):
+  collatz s1, started 06:40. **PREDICTION** (before any
   route): rule-CLEAN, PASS 4 / 4 under m36 draws, P below v10's 14.48 ns by 4-12 % (the static bound on item 42's route
   is -12.3 % on its current cycle; another cycle binds first, so expect about half), i.e. 12.7-13.9 ns; flow v13's own
   collatz s1 (farm part v13_1a, waiting) is the control.
