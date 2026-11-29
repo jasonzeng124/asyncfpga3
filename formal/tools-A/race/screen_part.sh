@@ -10,7 +10,7 @@ set -uo pipefail
 PART=$1; TAG=$2; EXPORTS=${3:-}
 A=/tmp/a-work; CL=$A/cl_$TAG; SP=$A/spec_$TAG; OUT=$A/out_$TAG
 mkdir -p $CL $SP $OUT $A/run_$TAG
-( cd /tmp/bot/repo && git fetch -q origin claude/cluster && git archive origin/claude/cluster results/$PART | tar -x -C $CL )
+( flock /tmp/a-work/.git_fetch.lock bash -c "cd /tmp/bot/repo && git fetch -q origin claude/cluster && git archive origin/claude/cluster results/$PART | tar -x -C $CL" )
 python3 /tmp/bot/repo/formal/tools-B/auto/suite/mk_specs_all.py $A/rs14 $SP --mem --stagefix --cache research/data/autorw/cache_v11.tsv $CL/results/$PART > $A/run_$TAG/specs.log 2>&1
 for s in $(grep -l '^MEM=1' $SP/*.spec 2>/dev/null); do
   sed -i -e "s#^SIZES=\.\./\.\./a-work/#SIZES=$A/#" -e "s#^TRIMS=\.\./\.\./a-work/#TRIMS=$A/#" $s

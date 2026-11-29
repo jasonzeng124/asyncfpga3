@@ -4502,3 +4502,8 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   constant count as races if they are write enables or switch (value known before the launch and different).
   Constant pins now take their own role's setup check. The arbiter cases' numbers are unchanged (share_test_2 s1 and
   mul_example s1 X1Y21 re-run).
+### progress 20:30 -- screen_part.sh: parallel runs collided on git fetch (stale task lists); fixed with a lock
+- Three screen_part.sh runs started together fetched origin/claude/cluster at once. v14_1a's archive came out
+  empty, and v14_1b_r1 kept its older task list, so fir s1 and image_resize s1 were missed. The fetch and archive
+  now run under flock. Rerun: v14_1b_r1 has 8 specs, v14_1a 1 (straight s1). v14_1a builds from research 1749cd199c,
+  which differs from rs14 only in research/tools/suite/suite_one.sh (draw model), not in the build.
