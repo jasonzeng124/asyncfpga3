@@ -11,9 +11,9 @@ su = {"ADDR": 566, "DI": 737, "WE": 532}
 clk, setup, steer = {}, {}, {}
 for l in L:
     if l.startswith("RAMCLKMON"):
-        w = l.split(); clk[w[3]] = dict(x.split("=") for x in w[4:])
+        w = l.split(); clk[w[3]] = dict(x.split("=") for x in w[4:] if "=" in x)
     elif l.startswith("RAMSETUPMON"):
-        w = l.split(); setup[w[3]] = {k.split("_")[0]: int(v) for k, v in (x.split("=") for x in w[4:])}
+        w = l.split(); setup[w[3]] = {k.split("_")[0]: int(v) for k, v in (x.split("=") for x in w[4:] if "=" in x and x.split("=")[1].lstrip("-").isdigit())}
     elif l.startswith("STEERMON t="):
         m = re.search(r"udut\.(\S+) rises=(\d+) min_rise_margin_ps=(-?\d+) violations=(\d+)", l)
         if m:

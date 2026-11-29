@@ -4109,3 +4109,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   is missing (auto/cyc_9.txt: cycdecomp FileNotFoundError .../graphs/su_iterative_sqrt_1_9/nodes.tsv; it_8 P=NORUN),
   while v13's same seed has P=62445. A loop kernel that loses its P to a tool failure drops out of the ratios
   (results_to_rows.py names it on stderr only). Check how the headline counts such routes when v14 lands.
+### progress 16:25
+- T206 addendum: suite_one.sh:9-10 says "K = 10000 + 100 * SEED + j: a different model point on every route" -- false as
+  coded (K has no kernel term: every kernel's route of one placer seed shares its 4 band points; only the scatter
+  pattern differs). bench_gate.sh draw:K (v10) puts CARRY4 / F7F8 / FF / RAMB18 all at the one XK. Row updated.
