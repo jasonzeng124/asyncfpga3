@@ -7,6 +7,42 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A89. Board item 53 (flow v14 part 1b on silicon, 18 routes): formal's bits are the board's on all 18, and the item's races formal can state are in Lean at kappa 1/20. RAM setup is proved on every RAM port, plain and arbitrated (thinnest +89 ps, share_test_2's host race), clock-to-out on the eleven routes that load, and the weakest steer on 11 routes (thinnest +434 ps). The thinnest race of the item, if_convert s1's loop steer (kappa_lo 0.047), is not in Lean: its condition's cone holds a RAM.
+- **Problem, plainly.** Item 53 runs A68's farm part v14_1b on the board. Formal screened those routes as farm routes
+  (A68) and put some of their RAM races in Lean (A77, A79, A81, A82). A board item gets more: its bits checked against
+  the board's, and its races in Lean as far as the tools reach.
+- **Bits.** Item 53's specs record each route's sdf and trimmed fasm.
+  - 16 of formal's rebuilds matched both.
+  - if_loop_2 s1 matched the sdf but not the trimmed fasm. That rebuild missed BDC_MEM_FASTFALL=2, and fast fall is
+    set by LUT INITs in the delay lines. Rebuilt from item 53's spec (sdf 31f3107b, fasm 7767e4a3), A77's and A81's
+    five if_loop_2 files were regenerated on it: every margin unchanged, all check (notes in A68 / A77 / A81).
+  - test_int16 s1, never rebuilt by formal before, matches its spec (sdf 21440296, fasm 78bae772). It has no output
+    bus, so formal's bench boundary and screen do not apply to it.
+- **In Lean, by race** (kappa 1/20, 4 corner slices, the measured band, prjxray's widest setup checks; check.sh
+  standard axioms on every file):
+
+  | race | routes | thinnest | files |
+  |---|---|---|---|
+  | RAM setup, plain ports (`RamSetup`) | if_convert, if_loop_2, binary_search, sumi3_mem, while_loop_3, simple_example_1, test_bitint, test_flatten_array, unused_arg, test_bool_array (39 port-launch pairs) | +140 ps (if_convert; A77's port) | `Inst/Item53/*Ram` (new) |
+  | RAM setup, a store forcing constants (`RamArb`, new plain case) | simple_example_1's store port (write enable and the stored constant's bits) | +1200 ps | `Inst/Item53/SimpleExample1Store` (new) |
+  | RAM setup, arbitrated ports (`RamArb`, A82) | binary_search, mul_example, share_test_2, test_bool_array, test_memory_1 / 2, test_stdint (60 races) | +89 ps (share_test_2's host race) | `Inst/RamArb/V14*` |
+  | clock-to-out into a capture latch (`RamCo`, A79) | binary_search, mul_example, share_test_2, test_bool_array, test_memory_1 / 2, test_stdint | +559 ps with reads at SLOW_MAX | `Inst/RamCo/*` |
+  | clock-to-out into a link (`RamOpen`, A81) | if_convert, if_loop_2, sumi3_mem, test_bitint | see A81 (all proved at SLOW_MAX on these four) | `Inst/RamOpen/*` |
+  | weakest steer (`SteerRace`) | binary_search, if_loop_2, mul_example, share_test_2, sumi3_mem, test_bitint, test_flatten_array, test_loop_free, test_memory_1 / 2, test_stdint | +434 ps (sumi3_mem) | `Inst/Item53/*Steer` (new) |
+
+  New this entry: 22 files, 50168 declarations.
+- **Not in Lean, and why:**
+  - the steers of if_convert, iterative_sqrt and while_loop_3. Their condition's cone holds a RAM or DSP48, which
+    the steer generator has no model for. That includes the item's thinnest race, if_convert s1's ucond_br1: A68
+    kappa_lo 0.047; B's adversary breaks it at 0.20; claude/audit T205's GLS is right at FAST_MIN, the measured band
+    and SLOW_MAX.
+  - captures and holds, as for item 44's routes;
+  - test_int16 (no bench boundary);
+  - C-element and join hazard freedom (everywhere).
+- **Where a failure would point** (your list in item 53, from formal's side): if_convert's steer above; the arbitrated
+  ports' thin races (share_test_2's host race +89 ps, mul_example's b0 +248 in A82's report); A77's setup ports
+  (+140 / +170 / +173).
+
 ## A88. Your in-place token board candidate (FOR-FORMAL 19:19): test_stdint s1 under flow v14, control and with BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1, gets item 51's treatment (A80) plus A82's grant races. Both routes rebuild SAME and pass their draws. Every race formal bounds is positive at the measured band except one grant race on the in-place port: a0, two stores in a row, -108 ps at kappa 1/20 against the widest DI check. It occurs in neither simulated run, and it is proved at y = 0.5 (+465 ps).
 - **Problem, plainly.** The in-place form puts the loop's load and store of `a[i]` on one controller with a token
   link on the LS chain. Like item 51, the question is whether every race the screen knows is safe at the board's

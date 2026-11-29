@@ -4490,3 +4490,15 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - So all 18 of item 53's routes have a rebuild equal to the spec in sdf and trimmed fasm. Item 53's Lean set (RAM
   setup on every port, the weakest steer per route) is generating.
 - Not checked: the v13 routes' trimmed fasm against the farm's (A68's v13_1a, A78, A83, A84 judged SAME by sdf only).
+### progress 20:28 -- A89: board item 53 (v14_1b on silicon) -- bits matched on all 18, its RAM / steer races in Lean
+- New Lean: Formal/Band/Inst/Item53/, 22 files, 50168 declarations, check.sh standard axioms each:
+  - RAM setup on every plain port (39 pairs, thinnest +140 ps);
+  - simple_example_1's store port by RamArb's new plain case (+1200 ps);
+  - the weakest steer on 11 routes (thinnest +434).
+- With A77 / A79 / A81 / A82, every RAM race formal can state on item 53 is in Lean.
+- Not in Lean: three steers whose condition cone holds a RAM / DSP (if_convert's 0.047 among them); captures and
+  holds; test_int16.
+- lean_ramarb.py: a plain case (--cases plain --launch NAME) for ports with no arbiter. Payload pins forced to a
+  constant count as races if they are write enables or switch (value known before the launch and different).
+  Constant pins now take their own role's setup check. The arbiter cases' numbers are unchanged (share_test_2 s1 and
+  mul_example s1 X1Y21 re-run).

@@ -20,7 +20,10 @@ import argparse, json, re, sys
 class Refused(Exception): pass
 ap = argparse.ArgumentParser()
 ap.add_argument("mdir"); ap.add_argument("sites", nargs="+", help="RAMB18 sites whose port has a bd_arbiter claim")
-ap.add_argument("--cases", default="", help="comma list of a0,a1,b0,b1,host (default: all)")
+ap.add_argument("--cases", default="", help="comma list of a0,a1,b0,b1,host (default: all); or plain (with --launch)")
+ap.add_argument("--launch", default=None, help="case plain: a port with no bd_arbiter; the claim at the OR whose cell name "
+                "contains this (as lean_ramrace.py), the other claims held at 0. Payload pins the claim forces to a constant "
+                "(a store's write enable, a constant data bit) become constant pins")
 ap.add_argument("--report-only", action="store_true")
 ap.add_argument("--dump-params", default=None, help="JSON of every race's premise windows (claim node, pc, KA, holds, "
                 "aoZ / aoO / Eclk / EclkC, clock node, aClkG): for checking the premises on a simulated run")
@@ -134,10 +137,16 @@ def port(site, case, side):
             walk.append((gi, pcs, [q] + sorted(cp)))
             u = pcs[q][0]; continue
         ws = [q for q in range(k) if q not in cp]
-        arbq = [q for q in ws if "uarb.ustate" in lname(pcs[q][0])]
-        if len(arbq) != 1: raise Refused("OR %s: %d arbiter claims among %s" % (g["name"], len(arbq), [lname(pcs[q][0]) for q in ws]))
         asg = dict(cp); asg.update({q: 0 for q in ws})
         if not forces(g, asg, 0): raise Refused("OR %s: all claims at 0 do not force 0" % g["name"])
+        if case == "plain":
+            hits = [q for q in ws if A.launch == lname(pcs[q][0])] or [q for q in ws if A.launch in lname(pcs[q][0])]
+            if len(hits) != 1: raise Refused("OR %s: launch %r matches %d of its claims %s" % (g["name"], A.launch, len(hits), [lname(pcs[q][0]) for q in ws]))
+            R0 = pcs[hits[0]][0]; others = [pcs[q][0] for q in ws if q != hits[0]]
+            walk.append((gi, pcs, ws + sorted(cp)))
+            break
+        arbq = [q for q in ws if "uarb.ustate" in lname(pcs[q][0])]
+        if len(arbq) != 1: raise Refused("OR %s: %d arbiter claims among %s" % (g["name"], len(arbq), [lname(pcs[q][0]) for q in ws]))
         R0 = pcs[arbq[0]][0]
         others = [pcs[q][0] for q in ws if q != arbq[0]]
         walk.append((gi, pcs, ws + sorted(cp)))
@@ -145,48 +154,53 @@ def port(site, case, side):
     else:
         raise Refused("clock walk too long")
 
-    # ---- the arbiter: R0 = r_1 . q + r_0 . ~q (bd_arbiter's ustate O5), q its O6, the grants its ugrant LUT ------------
-    gR = drv[R0]; gRg = G[gR]; pR = pcs_of(gR); kR = len(gRg["ins"]); srcR = [p[0] for p in pR]
-    cpR = {j: constval(gRg["ins"][j]) for j in range(kR) if constval(gRg["ins"][j]) is not None}
-    qj = [j for j in range(kR) if j not in cpR and lname(srcR[j]).endswith("uarb.ustate$LUT6")]
-    if len(qj) != 1: raise Refused("R0 %s: %d inputs are the arbiter's q" % (lname(R0), len(qj)))
-    qj = qj[0]; qn = srcR[qj]
-    def decides(j, v):
-        b = upd(dict(cpR), qj, v)
-        return forces(gRg, upd(b, j, 0), 0) and forces(gRg, upd(b, j, 1), 1)
-    reqj = {}
-    for v in (0, 1):
-        c = [j for j in range(kR) if j not in cpR and j != qj and decides(j, v)]
-        if len(c) != 1: raise Refused("R0 %s: with q = %d, %d inputs decide it" % (lname(R0), v, len(c)))
-        reqj[v] = c[0]
-    pref = lname(R0).split("uarb.ustate")[0] + "uarb.ugrant"
-    grants = sorted(G[gi2]["out"] for gi2, g2 in enumerate(G) if g2["kind"] in ("lut5", "lut6") and cellof(g2).replace("bridge_i.udut.", "").startswith(pref))
-    zeros, zerosC, hones = list(others), [], []
-    pc = 0; aoO = 0
-    if case == "a":
-        claimnode = srcR[reqj[side]]
-        if side == 1: hones.append(qn)
-        else: zeros.append(qn)
-        psR = [reqj[side], qj] + sorted(cpR)
-        if not forces(gRg, upd(upd(dict(cpR), reqj[side], 0), qj, side), 0): raise Refused("R0 not forced 0 (case a)")
-        walk.append((gR, pR, psR))
-        for j in cpR: consts[srcR[j]] = drv[srcR[j]]
-        what = "requestor %s rises with q held at %d" % (lname(claimnode), side)
-    elif case == "b":
-        claimnode = qn; pc = 1 - side
-        hones.append(srcR[reqj[side]]); zerosC.append(srcR[reqj[1 - side]])
-        psR = [qj, reqj[1 - side]] + sorted(cpR)
-        if not forces(gRg, upd(upd(dict(cpR), qj, 1 - side), reqj[1 - side], 0), 0): raise Refused("R0 not forced 0 (case b)")
-        walk.append((gR, pR, psR))
-        for j in cpR: consts[srcR[j]] = drv[srcR[j]]
-        what = "q %s to %d with %s up (held from before the turn, by causality through q's own LUT) and %s down (over the clock side's window)" % (
-            "rises" if side else "falls", side, lname(srcR[reqj[side]]), lname(srcR[reqj[1 - side]]))
-    elif case == "host":
-        if len(others) != 1: raise Refused("host case: %d other claims" % len(others))
-        claimnode = others[0]; zeros = [R0] + grants
-        what = "the host's claim %s rises with R0 and the grants %s held at 0" % (lname(claimnode), [lname(z) for z in grants])
+    if case == "plain":
+        zeros, zerosC, hones = list(others), [], []
+        pc = 0; aoO = 0; claimnode = R0
+        what = "plain port: the claim %s rises with the port's other claims %s held at 0" % (lname(claimnode), [lname(z) for z in others])
     else:
-        raise Refused("unknown case " + case)
+        # ---- the arbiter: R0 = r_1 . q + r_0 . ~q (bd_arbiter's ustate O5), q its O6, the grants its ugrant LUT ------------
+        gR = drv[R0]; gRg = G[gR]; pR = pcs_of(gR); kR = len(gRg["ins"]); srcR = [p[0] for p in pR]
+        cpR = {j: constval(gRg["ins"][j]) for j in range(kR) if constval(gRg["ins"][j]) is not None}
+        qj = [j for j in range(kR) if j not in cpR and lname(srcR[j]).endswith("uarb.ustate$LUT6")]
+        if len(qj) != 1: raise Refused("R0 %s: %d inputs are the arbiter's q" % (lname(R0), len(qj)))
+        qj = qj[0]; qn = srcR[qj]
+        def decides(j, v):
+            b = upd(dict(cpR), qj, v)
+            return forces(gRg, upd(b, j, 0), 0) and forces(gRg, upd(b, j, 1), 1)
+        reqj = {}
+        for v in (0, 1):
+            c = [j for j in range(kR) if j not in cpR and j != qj and decides(j, v)]
+            if len(c) != 1: raise Refused("R0 %s: with q = %d, %d inputs decide it" % (lname(R0), v, len(c)))
+            reqj[v] = c[0]
+        pref = lname(R0).split("uarb.ustate")[0] + "uarb.ugrant"
+        grants = sorted(G[gi2]["out"] for gi2, g2 in enumerate(G) if g2["kind"] in ("lut5", "lut6") and cellof(g2).replace("bridge_i.udut.", "").startswith(pref))
+        zeros, zerosC, hones = list(others), [], []
+        pc = 0; aoO = 0
+        if case == "a":
+            claimnode = srcR[reqj[side]]
+            if side == 1: hones.append(qn)
+            else: zeros.append(qn)
+            psR = [reqj[side], qj] + sorted(cpR)
+            if not forces(gRg, upd(upd(dict(cpR), reqj[side], 0), qj, side), 0): raise Refused("R0 not forced 0 (case a)")
+            walk.append((gR, pR, psR))
+            for j in cpR: consts[srcR[j]] = drv[srcR[j]]
+            what = "requestor %s rises with q held at %d" % (lname(claimnode), side)
+        elif case == "b":
+            claimnode = qn; pc = 1 - side
+            hones.append(srcR[reqj[side]]); zerosC.append(srcR[reqj[1 - side]])
+            psR = [qj, reqj[1 - side]] + sorted(cpR)
+            if not forces(gRg, upd(upd(dict(cpR), qj, 1 - side), reqj[1 - side], 0), 0): raise Refused("R0 not forced 0 (case b)")
+            walk.append((gR, pR, psR))
+            for j in cpR: consts[srcR[j]] = drv[srcR[j]]
+            what = "q %s to %d with %s up (held from before the turn, by causality through q's own LUT) and %s down (over the clock side's window)" % (
+                "rises" if side else "falls", side, lname(srcR[reqj[side]]), lname(srcR[reqj[1 - side]]))
+        elif case == "host":
+            if len(others) != 1: raise Refused("host case: %d other claims" % len(others))
+            claimnode = others[0]; zeros = [R0] + grants
+            what = "the host's claim %s rises with R0 and the grants %s held at 0" % (lname(claimnode), [lname(z) for z in grants])
+        else:
+            raise Refused("unknown case " + case)
     after = 1 - pc
     walk.reverse()   # the first gate after the roots first
     holdsC = set(zeros) | set(zerosC) | set(hones)
@@ -213,6 +227,31 @@ def port(site, case, side):
             if asg and forces(g, asg, v): res = (v, rows + [(gi, pcs, sorted(asg), v)]); break
         fmemo[(s, depth)] = res
         return res
+    bmemo = {}
+    def forced_before(s, depth):
+        """Node s's value before the launch (the claim at pc, the zeros and clock-window zeros at 0, the holds at 1 when
+        they hold from t0), or None. Untrusted bookkeeping: it only decides which constant pins count as switched."""
+        if s == claimnode: return pc
+        if s in zeros or s in zerosC: return 0
+        if s in hones: return 1 if aoO == 0 else None
+        gi = drv.get(s)
+        if gi is not None and G[gi]["kind"] == "const": return int(G[gi]["init"]) & 1
+        if gi is None or G[gi]["kind"] not in ("lut5", "lut6") or depth == 0 or s in storage: return None
+        if (s, depth) in bmemo: return bmemo[(s, depth)]
+        bmemo[(s, depth)] = None
+        g = G[gi]; pcs = pcs_of(gi); asg = {}
+        for j in range(len(g["ins"])):
+            r = forced_before(pcs[j][0], depth - 1)
+            if r is not None: asg[j] = r
+        res = 1 if forces(g, asg, 1) else 0 if forces(g, asg, 0) else None
+        bmemo[(s, depth)] = res
+        return res
+    def before_val(lut, pcs, srcs):
+        g = G[lut]; asg = {}
+        for j in range(len(g["ins"])):
+            r = forced_before(srcs[j], 3)
+            if r is not None: asg[j] = r
+        return 1 if forces(g, asg, 1) else 0 if forces(g, asg, 0) else None
     derived = {claimnode} | {G[gi2]["out"] for gi2, g2 in enumerate(G) if g2["kind"] in ("lut5", "lut6") and claimnode in [chain(v)[0] for v in g2["ins"]]}
     for pn in pins:
         gi = drv.get(pn)
@@ -237,7 +276,10 @@ def port(site, case, side):
         for j in cp: consts[pcs[j][0]] = drv[pcs[j][0]]
         cval = 1 if forces(g, base, 1) else 0 if forces(g, base, 0) else None
         if cval is not None:
-            if role(names[pn]) == "W":
+            # a pin forced to a constant is this access's race if it is a write enable, or if its value before the launch
+            # is known and different (a store's constant data bit, forced 0 -> 1 by the claim); otherwise it does not switch
+            bval = before_val(lut, pcs, srcs)
+            if role(names[pn]) == "W" or (bval is not None and bval != cval):
                 ctabs.append({"pin": pn, "fgi": gi, "fpcs": fpcs, "lut": lut, "pcs": pcs, "ps": sorted(base), "cval": cval, "sub": sub})
             else:
                 notsw.append("%s=%d" % (names[pn].split("_")[-1], cval))
@@ -331,9 +373,10 @@ def port(site, case, side):
                 aoN[G[gi]["out"]] = a; subao.append(a)
             a = max(aoN[d["pcs"][j][0]] + Up(k, d["lut"], d["pcs"], j) for j in d["ps"])
             d["ao_lut"].append(a); d["ao_sub"].append(subao); d["ao_pin"].append(a + Up(k, d["fgi"], d["fpcs"], 0))
-        sraw = setup["W"]
+        rl = role(names[d["pin"]]); sraw = setup[rl]
         if A.ram_y is not None:
-            sraw = max(0, -(-(-197 * 1000 + round(A.ram_y * 1000) * (532 + 197)) // 1000))
+            lo_, hi_ = {"A": (-360, 566), "W": (-197, 532), "D": (-667, 737)}[rl]
+            sraw = max(0, -(-(lo_ * 1000 + round(A.ram_y * 1000) * (hi_ - lo_)) // 1000))
         d["su"] = A.su if A.su is not None else -(-(KD + KN) * sraw // KD)
     Smax = max([2 * cStartN(d["lut"], d["pcs"]) for d in ctabs] + [2 * cStartN(d["fgi"], d["fpcs"]) for d in ctabs] +
                [2 * cStartN(gi, pcs) for d in ctabs for (gi, pcs, ps, v) in d["sub"]] +
@@ -344,7 +387,7 @@ def port(site, case, side):
     marginK = {(k, i): slC[k][-1][4] + 1 - d["su"] - d["ao_pin"][k] for k in range(NS) for i, d in enumerate(ctabs)}
 
     # ---- report --------------------------------------------------------------------------------------------------
-    out("site %s, case %s%s: %s" % (site, case, "" if case == "host" else " side %d" % side, what))
+    out("site %s, case %s%s: %s" % (site, case, "" if side is None else " side %d" % side, what))
     out("  claim %s (node %d), %s; zeros %s; clock-window zeros %s; held at 1 %s" % (lname(claimnode), claimnode, "falls" if pc else "rises",
         [lname(z) for z in zeros], [lname(z) for z in zerosC], [lname(z) for z in hones]))
     out("  kappa %d/%d, %d slice(s); clock side %d gates: %s" % (KN, KD, NS, len(walk), " -> ".join(G[w[0]]["name"].split()[-1][:28] for w in walk)))
@@ -491,7 +534,7 @@ theorem setup%s (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk %d %d) N x) (h
     return "\n".join(body), thm
 
 # ---- main ----------------------------------------------------------------------------------------------------
-CASES = [("a", 0), ("a", 1), ("b", 0), ("b", 1), ("host", None)]
+CASES = [("a", 0), ("a", 1), ("b", 0), ("b", 1), ("host", None)] + ([("plain", None)] if A.launch else [])
 jobs = []
 for site in A.sites:
     for c, s in CASES:
