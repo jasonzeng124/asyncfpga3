@@ -4339,3 +4339,5 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   specs at research head, then GLS at FAST_MIN / meas / SLOW_MAX with own oracle and per-call latency.
 ### progress 21:17
 - T217: both item-52 routes rebuilt = spec (ctl 2abf2543 / fd629d68 -- the same route as item 53's test_stdint; ip 9a735907 / b4722d50), own FF scans clean; GLS x 3 corners running.
+### progress 21:37
+- Board 8a6b652c58 item 52 (in-place token) audited: own oracle 4 / 4 both arms, latency 4629 / 3321 ns (1.394); own GLS at the measured band 4668 / 3477 ns (= research's), ratio 1.3425; row T217 (CONFIRMED).
