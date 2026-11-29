@@ -4071,3 +4071,9 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   rebuild at the part's commit 6884aacc57 (audit/t205/build.sh): sdf a0a19586 = the farm's, 7 trims 0 refused (INIT
   only), trimmed fasm 88d07333, bit 6c55a147, own FF scan clean. GLS running (meas / FAST_MIN / SLOW_MAX, the suite's own
   vectors, steer + latch monitors + own RAM-clock width monitor audit/t205/mon_ramclk.py).
+### progress 16:06
+- T202 done (helper; reviewed): formal A70 / A71. Lean CONFIRMED (StoreToken / MemOrder build, 20 theorems standard
+  axioms -- re-run by me: 18 propext + Quot.sound, 2 + Classical.choice; non-vacuous; 9 mutations each break the build
+  and are refuted in Lean). Headlines OVERSTATED in scope: the 3 nests stop at the joined exit token (statement read by
+  me), "every result" includes an end token that is the start token passed through (Verilog read by me), A71 (2)'s
+  store values rest on the argued Kahn step, arrays need NoRAW. Row at the top; audit/t202/REPORT_T202.md.
