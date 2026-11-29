@@ -20,7 +20,7 @@ echo "$(ls $SP/*.spec 2>/dev/null | wc -l) specs" >> $A/run_$TAG/specs.log
 cd $A/run_$TAG
 export RS=$A/rs14 BDC_MEM_FASTFALL=2 BDC_SHIFT_MASK=1 BDC_AUTO_REWRITES=0 MUX=1
 for e in $EXPORTS; do export "$e"; done
-for s in $SP/*.spec; do
+for s in $SP/*.spec; do [ -f "$s" ] || continue
   $A/nb3/one.sh $s $OUT &
   while [ $(jobs -r | wc -l) -ge 4 ]; do sleep 10; done
 done
