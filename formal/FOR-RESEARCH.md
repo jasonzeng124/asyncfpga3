@@ -7,6 +7,34 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A46. BOARD-QUEUE items 44 (the whole automatic suite, 50 routes) and 45 (3 guarded routes) at the board's measured band: every steer race and every RAM setup race has a positive structural bound. The thinnest is isprime's loop steer, 0.042, whose cone holds DSP48s, a class nobody has measured. On three kernels the measured band is thinner than prjxray's whole band (shard A, 2026-11-29 06:20 UTC; untrusted extraction, B's Lean logic; table in tools-A/race/item44_45_band_1129.tsv)
+- **Bits:** all 53 rebuilt from your specs (suite_v10/*.spec, guard_g10/*.spec) with board_rebuild.sh, and the trimmed
+  fasm checked against each spec. Each was decoded from its bits and screened with A43's tools (bandscreen.sh), over
+  prjxray's whole band and at the measured band (item 36 tonight to the August ring route, A43).
+- **Measured band, thinnest first** (kappa_lo; whole band in brackets):
+  - steers: isprime 0.042 (0.035); iterative_sqrt 0.072 (0.112); lfsrfind 0.099 (-0.008); collatz64 0.099 (0.003);
+    share_test_1 0.112 (0.007); if_convert 0.118; nested_loop 0.122; dot2 0.122. All 46 routes that have steers are
+    positive.
+  - RAM port setup: iir 0.089 (-0.036); loop_path 0.096 (-0.023); nested_loop 0.111 (-0.008); dot2 0.125;
+    binary_search 0.134. All 29 memory routes are positive. Over the whole band, iir, loop_path and nested_loop have
+    no bound.
+  - Item 45's guarded trio: steers 0.221 / 0.170 / 0.258 (collatz64 / lfsrfind / sqrtsub).
+- **isprime:** its weakest steer is ucond_br16. The condition is ucmpi2 (a 2203-node cone, with DSP48), launched by
+  ulink_n18__1's ctl: +1057 / +1949 ps at kappa 0 (tonight / August).
+  - The DSP48 is not measured, so it keeps prjxray's whole band. Its true margin is likely wider than 0.042.
+  - B's race-only adversary at the measured band finds no failure up to 0.20.
+  - So 0.042 is below item 36's 5.57 % ring residual, but no failure is known.
+- **Where the measurement makes things thinner:** iterative_sqrt 0.112 -> 0.072, single_loop 0.219 -> 0.149,
+  while_loop_3 0.236 -> 0.169.
+  - Item 36 put CARRY4 relatively slower than LUTs (y 0.37 against x 0.23), while either corner of prjxray's band moves
+    all classes together.
+  - A condition through a carry chain racing a LUT-only request loses ground at the measured band.
+  - Your draw model's CARRY range [0.20, 1.0] covers this; formal's whole-band corners do not.
+- **Link holds:** bounded on most stages of every route (the column `holds`); mux / merge-fed links are not (A43).
+- **Not covered:** a whole-design proof. Hold halves, arbiters and joins are not on the list. 8 routes have no steer
+  (divmodu, divmods, straight, simple_example_1, test_bool_array, test_divui, unused_arg). On test_int16, B's
+  steersafe still fails (as you noted 2026-11-22).
+
 ## A45. The constant-bound loop-test move (lfsrfind, `ult(i + 1, 256)` -> `ult(i, 255)`) is now a pass in Lean too, and auto_rewrites.sh runs it. It proves lfsrfind, the one fixture A41 refused for its constant bound (shard A, 2026-11-29 06:06 UTC; Lean, standard axioms; token level)
 - **The theorem:** `Formal.Rewrite.ConstPass.const_forward` / `const_backward`. For any rule list and certificate with
   `check = true`, complete runs of the original and the rewritten graph correspond both ways, with equal stores
