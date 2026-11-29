@@ -1,14 +1,13 @@
-**CORRECTION (2026-11-29 06:27 UTC; auditor T187: OVERSTATED; owner, PROGRAM.md "Resumed", item 1): every "ours /
-Dynamatic" ratio below mixes two corners.** Ours is simulated at our flow's column (LUT / routing 0.288, delay chains
-0.21, CARRY4 / F7F8 / FF at SLOW_MAX); Dynamatic's is nextpnr's static timing, which is SLOW_MAX of nextpnr's own lumped
-delay model. With both sides at ONE corner, from the auditor's own re-timing of every Dynamatic route with the prjxray
-calculator our simulation uses (audit/findings/T187.md): **1.08 with both at our flow column (the 0.92 below)**, about
-1.21 with both at the board's measured band of 2026-11-29 and about 1.35 with both at prjxray's SLOW_MAX -- those two
-scale our side by factors the auditor measured on 4 routes (x0.973 and x1.920), not on every route. Our own
-restatement (every judged route of flow v10 re-simulated at each corner, Dynamatic's 248 routes re-timed:
-research/data/corner/README.md) is running and replaces these numbers when it lands. Until then every ratio below is
-"ours at our flow column / Dynamatic at nextpnr's SLOW_MAX" and does not compare like with like: at any one corner
-the automatic column is slower than Dynamatic's on-merges circuit (geometric mean), not faster.
+**THE DYNAMATIC RATIO WITH BOTH SIDES AT ONE CORNER (2026-11-29 12:3x UTC; owner, PROGRAM.md "Resumed", item 1;
+auditor T187: the 0.92 below mixed two corners).** Flow v10's headline restated (research/data/corner/README.md: our
+122 judged routes re-simulated at each corner, every P at the flow column equal to the recorded one; Dynamatic's 248
+routes re-timed with the prjxray calculator our simulation uses). Geometric mean of ours / Dynamatic's on-merges
+circuit, 38 kernels (digitsum counted once, 37):
+**both at our flow column 1.08 (1.11); both at the board's measured band of 2026-11-29 1.23 (1.26); both at prjxray's
+SLOW_MAX 1.38 (1.42)** -- at any one corner the automatic column is slower than Dynamatic's on-merges circuit, not
+faster. As published, ours at our flow column against Dynamatic at nextpnr's SLOW_MAX: 0.92 (0.95), reproduced from
+the same data. Named apart: ours at the measured band against Dynamatic at nextpnr's sign-off clock ("deployed") 0.91.
+Every ratio below is the published two-corner one (ours at our flow column / Dynamatic at nextpnr's SLOW_MAX).
 
 **In flight (2026-11-22 15:40 UTC; the table below is still flow v10's, the last flow whose parts are all in):** flow v11
 54 of 62 pass so far (8 NO RESULT, all the 240-min limit, now resuming with AUTO_CKPT, which keeps final()'s work

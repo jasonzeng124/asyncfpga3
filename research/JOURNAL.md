@@ -10944,3 +10944,20 @@ twoloops the largest gains, memory kernels unchanged, no kernel losing PASS.
   v14_1a / 2a / 2b / 3a / 3b / 4a / 4b get AUTO_PNR_RETRY=1 (it changes only builds that would fail). **Filed:**
   suite13t_s5a_v13_1b_pr / v14_1b_pr (array=31: video_filter s1 again, the parts' own body + the retry). Seeds 3-4
   of the 1b parts' other kernels are unaffected. A board item built from such a route names its seed (seed_I.txt).
+### progress 12:24 (THE CORNER RESTATEMENT: both at our flow column 1.08, both at the measured band 1.23, both at SLOW_MAX 1.38; published 0.92 reproduced)
+- research/data/corner/README.md "Result" (table, method, routes, regeneration command; the raw rows committed in
+  research/data/corner/data/): geomean ours / Dynamatic on-merges over the headline's 38 kernels (digitsum once, 37):
+  | comparison | 38 | 37 |
+  |---|---|---|
+  | as published (ours flow column / Dynamatic nextpnr SLOW_MAX) | 0.923 | 0.951 |
+  | both at our flow column | 1.079 | 1.111 |
+  | both at the measured band (2026-11-29) | 1.228 | 1.264 |
+  | both at prjxray SLOW_MAX | 1.381 | 1.422 |
+  | deployed: ours measured band / Dynamatic nextpnr sign-off | 0.914 | 0.941 |
+  The published row reproduces 0.92 from the same data; the flow-column row equals the auditor's T187 (1.080); the
+  auditor's factor estimates (~1.21 / ~1.35) were within 1.5 % / 2.3 %. The owner's ~1.7x projection is not borne out.
+  Our side scales x1.96 from the flow column to SLOW_MAX, Dynamatic's x1.53 (our cycle is 42 % delay chains, at 0.21 in
+  the flow column). Routes: 122 timed, none refused by the P check, 43 timed twice (local + farm) equal to the ps;
+  missing loop_path s4 (farm limit) and single_loop s2-s4 (its farm task still running).
+- **research/data/fifteen/README.md**: the top paragraph now states the restated numbers (ours, replacing the auditor's
+  interim ones); every ratio below it is named as the two-corner one.
