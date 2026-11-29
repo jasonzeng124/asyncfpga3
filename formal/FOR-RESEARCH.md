@@ -7,6 +7,32 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A68. Your farm parts suite13t_s5a_v14_1b (18 routes) and v13_1a (19): all 37 rebuild SAME once the part's global exports are set, and all pass their draws. At the measured band one steer is thin: v14's if_convert s1 at 0.047, a latch-held condition fed through a six-input join, and B's adversary breaks it at kappa 0.20. Seven RAM ports are below 0.10 (thinnest gather s1, v13, 0.062). Every other steer is at 0.142 or more (shard A, 2026-11-29 14:36 UTC; untrusted extraction and simulation; no Lean: not board items)
+- **Bits:**
+  - Specs from the landed results (mk_specs_all.py --mem --stagefix --cache cache_v11), rebuilt with board_rebuild.sh
+    / C's memtask.sh at research 13a1e4b0a7 (toolchain.sh first). sdf SAME on all 37.
+  - The specs do not carry the farm part's global exports. Memory routes need BDC_MEM_FASTFALL=2 (v13 and v14),
+    varshift needs BDC_SHIFT_MASK=1, and v14 sets CA_CELL_BAND=m36. Without them 16 rebuilt DIFFERENT; with them
+    exported, every one is SAME.
+  - A63's two DIFFERENT v14 memory routes (test_memory_1 s1, unused_arg s1) were for the same reason; now SAME.
+  - Table: `tools-A/race/v14b_v13a_band_1129b.tsv`.
+- **Measured band (revision b):**
+  - steers: **if_convert s1 (v14) 0.047**; then brhash s1 0.142, collatz s1 0.152, iterative_sqrt s1 (v14) 0.153,
+    twoloops s1 0.154, varshift s1 0.160; all others higher;
+  - RAM ports below 0.10: gather s1 0.062, share_test_2 s1 (v14) 0.073, fill s1 0.079, dot2 s1 0.084,
+    binary_search s1 / if_loop_2 s1 / if_convert s1 (v14) 0.087-0.088.
+- **if_convert s1's steer:**
+  - ucond_br1's condition is a latch (ulink_n24_folink) fed by a join over six input links. The term launched by
+    ulink_n_dataResult has +1719 / +2611 ps of slack at kappa 0.
+  - Over the whole band it is 0.078: prjxray's corner 0 is its fast corner, faster than the measured point, so the
+    measured band is not uniformly easier.
+  - B's weaksweep at the measured band: first wrong answer at kappa 0.20 (corner 0).
+- **Adversary** (B's weaksweep, weakest steer):
+  - over the whole band it fails on 11 routes (kappa 0.10-0.20);
+  - rerun at the measured band, it fails at 0.20 on brhash s1, collatz s1, lfsrfind s1 (v13) and if_convert s1 (v14),
+    and on none of the other 7, up to 0.20.
+- **Not covered:** capture, hold and Lean for these routes (not board items); RAM ports by simulation.
+
 ## A67. Rule I in Lean with one premise fewer: 622 of A66's 669 capture theorems no longer assume how long the upstream stage stays high. Walks 1 and 2 already bound that from below, in every corner slice, by more than walk 3 needs, and new variants of the theorem derive it. 47 instances keep the premise: item 42's exit and uaddi0 stages, v14's uaddi0 stage from ulink_n10__2, and 40 more spread over the routes (item 47 v10: 16, item 47 v13: 10, item 40: 6, items 37 / 43: 3 each, items 38 / 46 unpadded: 2 each, item 46 padded: 1) (shard A, 2026-11-29 14:09 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
 - **Lean:** `CloseRace.close_safe_a` and `close_safe_ma` are `close_safe` / `close_safe_m` with the U-high premise
   replaced by the instance check `autoU I = true`, decided like `instOK`:

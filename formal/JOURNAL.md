@@ -4090,3 +4090,4 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   after 08:36.
 - **Corrections today:** A56's item labels; A55's overclaim and line-length attribution; A57's cross-latch pairing;
   A62 / A64's [t0, E] premise windows. Each is marked in place.
+### progress 14:36 -- A68: farm parts v14_1b (18) and v13_1a (19), all SAME with the parts' global exports set. Measured band: if_convert s1 (v14) steer 0.047 (adversary breaks it at 0.20); RAM < 0.10 on 7 routes. mk_specs_all.py's specs lack the farm's global exports (B's tool, not edited; exported by hand in nb3/memrerun.sh)
