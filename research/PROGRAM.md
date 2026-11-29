@@ -4,6 +4,34 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Owner, 2026-11-29 22:45 UTC: chase big gains only; small tuning waits
+
+The owner's words: "lwk imo its only worth pursuing big gains like nextpnr or smth, small tuning gains (like <5%/10% or
+smth) are for later, plus they'll change when we do big changes anyway". This overrides the order in the section below
+("your lead after flow v14's headline"): **the nextpnr lead is first now.**
+
+- **What counts as small:** a change whose expected gain across the suite is under about 10 %. Knob sweeps, band
+  tweaks, caps, per-rule margins. Don't start new ones. Write each idea in one line under "Later" in the journal and
+  move on: its value changes once a big change lands.
+- **What counts as big:** a change that could plausibly give well over 10 % across the suite, or a large factor on a
+  whole class of kernels. The nextpnr work, and structural changes like the store token (1.27x / 1.39x per call on
+  silicon, items 51 / 52), are the examples so far.
+- **What is in flight:**
+  - flow v14's parts already running (1a, 2a, 2b, 3a, 3b, 4a, 4b): let them finish. They are the baseline a big change
+    is measured against. Do not build a v15 out of small knobs.
+  - suite13t_s5a_v14fc8 (fusion cap 8, -7.5 % on one route) is small: withdraw it by deleting its request file unless
+    you have a reason the owner would accept.
+  - suite13t_s5a_v14st2 (the store token across 13 kernels x 4 seeds) is big: keep it.
+  - The chain band was going out anyway.
+  - The board work (the margin item, "make it fail on purpose") is board modelling, not tuning: keep it.
+- **The nextpnr lead, at the owner's ambition:**
+  - Your first flow-level test (event-graph criticality fed to nextpnr) predicts 0 to +8 %. If it shows nothing, that
+    tests one hook, not the idea: the owner's point is that the tool optimises the wrong objective.
+  - Go after what an async-aware tool could change at the root: where the matched delays sit relative to the paths they
+    match, what they are built from, and what the placer minimises (the event graph's cycle, not wirelength). Then judge
+    on the suite in the automatic flow.
+  - Budget the farm for these tests first.
+
 ## Owner, 2026-11-29 20:30 UTC: nextpnr aimed at our circuits; better board modelling; bold ideas welcome
 
 The owner's words. On 11-23, during the pause: "i feel like writing a pnr cant be that hard ... all we need to do is
