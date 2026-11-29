@@ -68,6 +68,9 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
    rebuilds), then items 37 / 38 / 40 below. Why: item 43 (flow v10, passed tonight at 16.0 ns) is faster in simulation
    than item 37's hand recipe (16.35 vs 16.49 ns), so item 37 no longer tests the fastest xorshift, and items 38 / 40
    (flow v3's ipow and collatz64) are older builds of two kernels that item 44 runs from flow v10.
+1d. **Item 50** (2026-11-29: the RAMB18 clock-to-out and slice flip-flop band, item 36's method, two bitstreams,
+   ~5 minutes): run it any time after 48 / 49. It decides whether the memory ports' setup and clock-to-out lines may be
+   sized at the board's RAM band instead of prjxray's SLOW_MAX, and what range the draws give RAMB / FF.
 2. **Item 37** (xorshift x55a10 seed 21, 16.49 ns in simulation): a hand recipe, now slower in simulation than item 43.
 3. **Items 38 / 39 / 40 / 41** (ipow 22.71, collatz 18.99, collatz64 23.71, xorshift 20.11 ns in simulation): the
    automatic flow (BDC_AUTO=1, its own sizes, nothing set per kernel), each 35 or more judgments passing. A failure
@@ -139,6 +142,44 @@ negative control fails). Run it before the speed items.
    measured.tsv + raw/) back. Simulated: C32 is 11.1 ns at y = 0.2 and 15.5 ns at y = 1.0 (x 0.288), F16 16.2 / 21.3
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
+
+## 2026-11-29: item 50 -- the RAMB18 clock-to-out and slice flip-flop band: item 36's method for the two cells every memory port runs through
+Item 36 put CARRY4 / MUXF7 in their band; flow v14 sizes with it. Two cell types every memory kernel's cycle runs
+through were never measured: the RAMB18E1 (rule C sizes each port's clock-to-out line against prjxray's SLOW_MAX
+2454 ps at every corner, rule B its setup line against 566 / 737 / 532 ps; at the LUT band of 2026-11-29 the RAM's
+clock-to-out would be ~1.0 ns) and the slice flip-flop (bd_mem_ff under BDC_MEM_FASTFALL=2). The draws spread both
+over [0.20, 1.0]. No kernel latency can place them (the acknowledge comes from the matched line, not from the RAM);
+a ring through them can. What it would buy (research/JOURNAL.md 2026-11-29): on memsum s1 (flow v10's route, timed
+at that night's band) the port lines a RAM-band rule would give take the cycle 21.6 -> 20.4 ns (-5.7 %) on top of v13's
+port fast fall, until the loop's own cycle binds; and the draws would test the band the board has instead of all of it.
+
+50. **The RAM / flop band (toggle_ro_top): 64 rings per bitstream on item 36's JTAG harness** --
+   cells/hw/toggle_ring/ (README there), two routes: research/board/toggle/s1/ (bit de0e9346, predicted.tsv b2583680)
+   and s2/ (bit 7c9e9628, predicted.tsv 7e712bef), committed before any run. Kinds L8 / L16 (LUT rings: pin x again),
+   B1 / B2 / B4 (1 / 2 / 4 RAM toggle stages: RAMB18E1 in bd_mem's configuration, write-first, CLKARDCLK -> DOADO once
+   per stage) and T1 / T4 / T8 (flop toggle stages, C -> Q), 8 placements each. About 2-3 minutes per bitstream, as
+   item 36. From cells/:
+
+       for s in s1 s2; do
+         hw/board.sh python3 hw/toggle_ring/toggle_measure.py ../research/board/toggle/$s/toggle_ro_top.bit \
+           ../research/board/toggle/$s/predicted.tsv build/hw/toggle_ro_top_$s; echo "measure $s exit $?"
+       done
+
+   (xsdb / hw_server from VIVADO_LAB as for item 36; the script programs the device itself on the first group.)
+   **Pass: exit 0 and `=== PASS ===` on both routes.** Exit 2 = the readback failed its own checks or a ring is not
+   the ring asked for: nothing is a measurement. Exit 1 = the band model does not explain these arcs (residual > 3 %,
+   B2 vs B4 or T4 vs T8 disagree, or the slope fit disagrees with the absolute fit); the line says which. The answer is
+   the three lines before the verdict: `RAM_BAND y=... +-...`, `FF_BAND y=... +-...`, `LUT_BAND x=...`; please paste
+   them (and build/hw/toggle_ro_top_s*/measured.tsv + raw/) back, with the August ring route's ratio that session.
+   Checks before the run: both routes fasm_audit PASS, decoded bits EQUIVALENT to the routed netlist, every ring's
+   stages present and every RAM in bd_mem's configuration in the decoded bits (check_toggles.py, which fails on item
+   36's netlist), the walk equal to gen.py's reading and to the event GLS of the decoded netlist at six band points
+   (FAST_MIN / SLOW_MAX to the ps), the fit recovering a synthetic band and failing its negative control.
+   **What a B ring times is the RAM's WRITE-FIRST clock-to-out** (prjxray has one CLK -> DO arc for reads and writes;
+   a read toggle needs RAM contents, which neither the bitstream decoder nor the GLS RAM model handles yet). A rule
+   that prices loads on it will say so. **Prediction, written 2026-11-29 before any run:** both PASS; x as that
+   night's LUT band (0.23 if the die sits where it did on 2026-11-29); RAM y between 0.25 and 0.50 (CARRY4 and F7 sat
+   0.09-0.14 above the LUT band); flop y between 0.2 and 0.6 (its rings resolve it to about +-0.04).
 
 ## 2026-11-29: item 49 -- matched delays sized for the board's own carry band: flow v14's collatz beside item 42, one session
 Flow v14 = flow v13 + one knob, CA_CELL_BAND=m36: the sizing rule prices CARRY4 / MUXF7 at item 36's measured band

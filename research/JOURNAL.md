@@ -11161,3 +11161,34 @@ of BDC_STORE_LOOPTOKEN, the fold64 v14 preview) are lost; compile-slot file (4) 
   value rings themselves wait for every store. A latch on every store operand would be the structural lever (and the
   place where Dynamatic's analysis starts to carry the RAW order); in RTL a latch on fill's store address changes nothing,
   so nothing says it binds yet. Both knobs stay opt-in and out of every flow; research/data/storetoken/README.md.
+### progress 14:44 (BOARD-QUEUE item 50: the RAMB18 clock-to-out and slice flip-flop band, item 36's method -- two routes built and checked; what it would buy: memsum -5.7 % on top of the port fast fall)
+- **Why:** rules B / C size every memory port's setup and clock-to-out lines against prjxray's SLOW_MAX RAM numbers
+  (cells/verify/tighten.py T_CO 2454 ps, T_SU 566 / 737 / 532) at every corner, and the draws spread RAMB and the slice
+  FF over [0.20, 1.0]: the two cells item 36 did not measure. At that night's LUT band the RAM's CLK -> DO would be
+  ~1.0 ns. **What it would buy**, on a timed graph (memsum s1, flow v10's route rebuilt byte for byte, at the measured
+  band, 24410 ps: the whole critical cycle is the load's port loop, the port 9.4 ns rising + 9.4 falling): the port
+  lines a RAM-band rule would give (uco -4, usetup -2 elements per RAM: margin +1.29 / +0.78 ns at the rule's 0.31
+  corner, ~350 ps per element) take it 24410 -> 20417 ps (-16.4 %); with v13's port fast fall already applied
+  (21641, -11.3 %) the lines add -5.7 % before the loop's own cycle binds (/tmp/bot/scripts/portwhatif.py, sizewhatif's
+  chain editor on the port's usetup / uco chains).
+- **cells/hw/toggle_ring/** (new; README there): carry_ring's harness with toggle stages instead of carry chains --
+  `clk = a ^ delay8(a)` turns every input edge into one clock pulse; a RAMB18E1 in bd_mem's configuration (write-first,
+  DI = ~DO) or an FDCE (D = ~Q) toggles its output once per edge; a LUT hold latch makes every parked stage output 1, so
+  selecting a group releases exactly one edge. Kinds L8 / L16 / B1 / B2 / B4 / T1 / T4 / T8, 8 placements each; 56 RAMs.
+  Two dead ends kept in comments: a slice LDCE hold latch left a constant SR sink unroutable (the const-sinks patch
+  refused the bitstream); a READ toggle needs RAM contents, and fasm2net refuses any INIT feature ("outside bd_mem's")
+  while the GLS RAM model starts at 0 -- both under cells/gls, memo-keyed while flows run, so the read path waits.
+- **Checks, both routes (s1 bit de0e9346, s2 7c9e9628; nextpnr 6e5d224472232d5d):** fasm_audit PASS; decoded bits
+  EQUIVALENT; check_toggles.py PASS (and it reports 48 / 64 rings wrong on item 36's netlist: it can fail); 0 of 64 rings
+  with a non-prjxray arc; toggle_predict's walk = gen.py's reading (0 ps) = the event GLS of the decoded netlist at six
+  band points (FAST_MIN / SLOW_MAX to the ps); toggle_fit --selftest recovers yr +-0.01, yf +-0.03 (pulls sd 1.12 / 0.91
+  over 30 noise seeds) and FAILS its negative control (500 ps unmodelled per B ring) on both routes' terms.
+- **BOARD-QUEUE item 50** (run order 1d, after 48 / 49): the measure command, pass criterion, the write-first caveat,
+  and the prediction (RAM y 0.25-0.50, flop y 0.2-0.6, x as that night's).
+- Side analyses at the measured band (v10 routes rebuilt byte for byte): **countloop s1** 18529 ps -- the loop compare
+  ucmpi1 alone 8.4 ns of it (6.7 rising through its 15-element line), and the 4-phase return through the compare's 5-way
+  fork (via the loop-invariant `a`'s steer) +2.0 ns over the rising-only floor 16.6; **varshift s1** 27372 ps, all rising:
+  two fused regions in series, [xori1 + shrsi0] 9.5 ns then [shli0 + shrui1 + xori0 + xori2] 8.4 ns -- the second region's
+  two shifters never needed the first's result, but BDC_MAX_FUSE_NODES=4 split the expression so that they wait for it.
+  Regions cut by arrival ([shli0 + shrui1 + xori0] beside [xori1 + shrsi0], then a small XOR) would take ~8 ns off the
+  cycle (~30 %): a lead for the fusion pass (which inputs arrive late is what the flow's event graph knows).
