@@ -3767,3 +3767,12 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   does not look at the output channel -- result preservation needs the per-instance out_kept lemma, which the tool
   emits and Lean checks but the bullet omits; infinite schedules not covered; na is the certificate's (instances
   na = 3, non-vacuous). Row at the top.
+### progress 05:44
+- T189 at the measured band (LUT / wire / chains / FF 0.2305, CARRY4 0.365, F7 0.32, no scatter; board's col18 vectors,
+  own oracle 17 / 17 each): item 42's route 14.123 ns / iteration (research's P at meas 14.13), item 39's 18.314.
+  Board / model at tonight's band: item 42 14.34 / 14.12 = 1.015 (silicon 1.5 % slower); item 39 17.66-17.83 / 18.31 =
+  0.964-0.974 (3-4 % faster; base slope +-0.9 ns). So the measured band predicts tonight's kernels within ~+-4 %, in
+  both directions; the BOARD-QUEUE predictions (0.288 simulation - 8 %) missed by +1 to +8 %. Item 43 pending.
+- research 82ac4708e7: predictions written before the runs (item 48: R ~1.01 under reading S "the August gap was the
+  sessions", 0.92 under C); de311cd8ff: 13 kernels with no v10 ratio (49 routes) not timed in the restatement.
+- formal 8fa73f2a25: holdsafe.py (rule-H link hold race bounded from the bits) -- tool; later.
