@@ -8,6 +8,16 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 ## A64. Rule I in Lean on every board item's route: of the 736 (stage, upstream) capture pairs on the ten routes, 311 are theorems at kappa 1/20, every corner (the tightest latch bit of each), and 4 more hold at kappa 1/40 but not 1/20. The thinnest is item 47 v10's trueResult_14 stage 1 at 7 ps; every other route's thinnest is 165 to 740 ps. 403 pairs are not reached: the walk from the stage back to its upstream passes a mux or a merge, which needs a premise formal has not added yet (shard A, 2026-11-29 11:42 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
+- **CORRECTION (11:56 UTC): a premise is too strong, so some of these instances say nothing about the real runs.**
+  - `close_safe` requires each walk's premise roots (reset, a branch's condition, its other side's acknowledge) on
+    all of `[t0, E]`, and t0 lies several ns before U rises.
+  - A branch condition is the compare's output for the CURRENT token, so before that token arrives it still shows
+    the previous one. On the exit token (trueResult_4's stage) the condition goes from 0 to 1 as the token arrives,
+    so "condition = 1 on [t0, E]" is false there. For those instances the theorem is true but empty.
+  - The fix, in progress: each premise root is required only on its own table window. That window starts after C
+    has risen, where the steer race (A55) has the condition settled.
+  - Every instance is being regenerated. The margins above are those of the old tables; read them as untrusted
+    until the replacement entry.
 - **Problem:** A62's race, on every link stage of every board route that latches data from another link stage.
 - **Method:**
   - `tools-A/race/lean_closerace.py` on every (C, U) pair whose data cone reaches U's latches.
@@ -63,6 +73,16 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   two DIFFERENT routes.
 
 ## A62. Rule I in Lean: a link stage latches its data before it closes. The tightest latch bit of 19 capture races is a theorem at kappa 1/20, every corner: v14's (item 49's) and item 42's add stages at both bands, and A60's stages on items 37, 43 and 47 v10. Margins: v14 1364 to 2650 ps, item 42 1466 to 3440 ps, item 37 323 ps. One premise is a timing fact: the upstream stage must stay high for 2.3 to 6.8 ns. Simulation meets it everywhere except item 42's uaddi0 stage from ulink_n10__2 at corner 0, whose instance therefore does not cover those runs (shard A, 2026-11-29 10:45 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
+- **CORRECTION (11:56 UTC): a premise is too strong, so some of these instances say nothing about the real runs.**
+  - `close_safe` requires each walk's premise roots (reset, a branch's condition, its other side's acknowledge) on
+    all of `[t0, E]`, and t0 lies several ns before U rises.
+  - A branch condition is the compare's output for the CURRENT token, so before that token arrives it still shows
+    the previous one. On the exit token (trueResult_4's stage) the condition goes from 0 to 1 as the token arrives,
+    so "condition = 1 on [t0, E]" is false there. For those instances the theorem is true but empty.
+  - The fix, in progress: each premise root is required only on its own table window. That window starts after C
+    has risen, where the steer race (A55) has the condition settled.
+  - Every instance is being regenerated. The margins above are those of the old tables; read them as untrusted
+    until the replacement entry.
 - **Problem:** A61's race. Stage C's latches are transparent from C's rise to its fall. The four-phase order is: the
   upstream U rises (the data wave starts), C rises, U falls, C falls. The data must have settled at the latch before
   it closes.

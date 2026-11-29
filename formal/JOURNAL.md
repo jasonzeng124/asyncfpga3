@@ -4057,3 +4057,8 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 * The two largest instances (item 47 v13 c25 / c26) need 25 GB each; they were killed when 12 ran at once, then
   compiled alone.
 * Re-read 11:3x: PROGRAM.md unchanged; FOR-FORMAL has no ask after 08:36.
+### progress 11:56 -- CORRECTION to A62 / A64: close_safe's premise roots were required on [t0, E]; a branch condition changes value when the current token arrives (the exit stage's goes 0 -> 1), so those instances are empty for such runs. Rework: per-root windows relative to each walk's event, roots starting as late as their readers allow; every instance to be regenerated
+* Found while adding a mux select premise to walk 3: the select latch, like a branch condition, holds the previous
+  token's value before U rises.
+* Also: walk 1 premises at muxes / merges (zeros1, close_safe_m) reach 236 more pairs; walk 3 with a mux select
+  premise reaches more. Both will come with the reworked theorem.
