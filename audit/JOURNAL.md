@@ -3992,3 +3992,21 @@ shard A from now on; bitstream theorem parked), board 8341695231.
 Lock was this job's own (14:54:45Z, previous session of this wrapper, ended); taken. /tmp/bot was recreated by the
 wrapper (worktrees and build dirs of the previous session gone; $HOME/.elan and $HOME/audit-mathlib persist). Heads:
 formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b862ac (unchanged).
+### progress 15:45
+- T201 (board item 50 pre-run, research 73ed626e17; s1 bit de0e9346 / predicted b2583680, s2 7c9e9628 / 7e712bef):
+  own rebuilds of both routes (build.sh 1 / 2, --freq 100, toolchain.sh all ok) = research's fasm, nextpnr sdf and
+  bitstream PAYLOAD byte for byte (from the sync word on); the .bit md5s differ only in the header (frames-file path and
+  build time are written into it), so the whole-file md5 is not reproducible by anyone. Own ring walk
+  (audit/tools/toggle_walk_own.py, paths built from the design, no research code) = predicted.tsv on all 64 rings of
+  both routes, 0 ps in LO / R / B / F.
+- FINDING (pre-run): the T1 rings' clock pulse is nearly as long as their loop. A toggle stage's clock is
+  a XOR a-delayed-by-8-LUT1: high for the 8-hop delay after each edge, then low until the next edge one loop later. On a
+  T1 ring (5 LUT1 + NAND + XOR + FF + XNOR) the loop is ~8 hops too: clock-low time = loop - pulse = s1 g5.b5 -226 ps
+  (FAST_MIN) / -223 (SLOW_MAX) / -225 (x 0.23) -- NEGATIVE, the next edge arrives before the pulse ends; s1 g7.b3 211,
+  g6.b4 284, g3.b7 308, g1.b1 374 ps; s2 g1.b1 62, g5.b5 64 ps (FAST_MIN; 89-93 at x 0.23). Every other kind >= 1.1 ns
+  (B1 min 1103 ps). Own event sim of the ring (audit/tools/t1_ring_sim.py, at x 0.23): with transport delays (research's
+  GLS model) s1 g5.b5 runs +3.1 % slow against the walk (period 7404 vs 7179 ps); if the clock pin drops pulses under
+  200 ps, s1 g5.b5 and s2 g1.b1 / g5.b5 lose their edge (ring dead); under 500 ps also s1 g7.b3 / g6.b4. A 62-226 ps
+  clock-low pulse is far below any slice-FF minimum pulse width. Research's GLS checked group 0 only (its T1 g0.b2 has
+  705 / 421 ps). Running: own one-group GLS (research's simulator, own testbench audit/t201/tb_toggle_grp.v) of all 8
+  groups x 4 band points on both routes.
