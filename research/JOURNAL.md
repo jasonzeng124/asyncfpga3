@@ -11729,3 +11729,22 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 - Board, 19:30-19:39 UTC (claude/board bf399febd2): the board agent ran items 39 (collatz, automatic flow v3: 17 / 17,
   17.66 ns per iteration) and 41 (xorshift, automatic: 19 / 19, 19.37 ns) on its own -- both PASS.
 - Item 52 (the in-place token, test_stdint s1) follows when its strict gate is in (3 / 22 so far, all PASS).
+### progress 20:03 (owner's PROGRAM update, 20:30 UTC: nextpnr aimed at our circuits, better board modelling, bold ideas -- read; the prediction the owner asks for first: wire between cells is a median 32.9 % of the cycle, ~18 % above a short-hop floor)
+- PROGRAM.md "Owner, 2026-11-29 20:30 UTC" (pushed by the owner during this session): (1) nextpnr aimed at
+  asynchronous circuits -- my lead after flow v14's headline; (2) better board modelling; (3) unconventional ideas
+  with a cheap first test and a written prediction; (4) parked: the decoupled latch controller, the gcd bitstream
+  proof; (5) main gets claude/research through the afpga session; research/data/fifteen/README.md's caveats are quoted
+  there (updated this hour with tonight's board results and the model-error caveat).
+- **Predict first (research/tools/corner/wire_share.py, new; research/data/pnr/wire_share_v13.txt):** the flow's own
+  critical-cycle decomposition of 49 shipped v13 routes (28 kernels; cycdecomp at the flow column): wire between cells
+  is a **median 32.9 % of the cycle** over kernels (collatz 67 %, dot2 62 %, fold64 / memsum 47 %, xorshift 45 %;
+  divmodu 0.2 %). Above a floor of 362 ps per hop (the 10th percentile of the 577 hops the placer already achieves):
+  **17.9 % median movable**; if every movable ps went, geomean P x0.81. An estimate, not a bound: chains sized to
+  shorter data paths would also shrink (upside); pulling one cycle together can stretch another (the region lever's
+  lesson, 2026-11-2x: downside), which is why a criticality from the event graph over ALL near-critical arcs, read by
+  placer and router, is the candidate (owner's first item), not a box around one cycle.
+- First design for it (to build after the v14 headline, as the owner orders it): from each route's timed event graph,
+  every arc's slack against the max cycle ratio (Howard's potentials: slack = lambda* t(e) + pi(u) - pi(v) - w(e)),
+  mapped to (net, sink cell, sink port), written as a crit file; a nextpnr patch that reads it in place of its own
+  criticality (HeAP's timing term and router2's cost); a second placement of the same netlist with it; A/B in the
+  automatic flow on the suite. The nextpnr source is not on this node: build feasibility being checked.
