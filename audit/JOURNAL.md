@@ -3965,3 +3965,6 @@ shard A from now on; bitstream theorem parked), board 8341695231.
 - research ed8e1ce066: die-shift (x 0.15 / 0.40, two scatter seeds) on item 44's collatz64 / lfsrfind / sqrtsub s1 routes,
   12 / 12 PASS -- consistent with T198 (collatz64 / lfsrfind s1 right at the P convention, meas and SLOW_MAX); the note
   itself says a uniform shift is not the adversary's split. No board commit since 1715b862ac.
+### progress 12:05
+- Formal/Band re-checked at formal head 21f12dbf68 (A63 / A64, rule I on every board route): 153 modules, 1546
+  theorems, standard axioms, 0 files with forbidden keywords (/tmp/bot/band_check.sh = the reusable check).
