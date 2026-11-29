@@ -3847,3 +3847,8 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 * Rebuilt from the item's command (sdf 42b4fb4c SAME). Weakest: ucond_br6 (ucmpi1 loop compare) -867 / -1755 ps whole
   band, -276 / -314 ps measured band at kappa 0 (no proof). weaksweep on the pinned net with xor19 and with loop_cost's
   power-of-two rounds: none up to 0.20. Told research where to look if item 37 fails.
+### progress 05:48 -- Formal/Target/BandPin.lean: the measured band as Spec.Adm on rewritten arcs (check.sh OK, 202 decls, standard axioms)
+* pin lo hi / full e; adm_pin (Adm on a pinned arc = the measured window at operating point c, kappa and g around it);
+  adm_full (unmeasured arcs: prjxray's whole band at every corner); wf_rearc (rewriting arcs keeps Net.WF); HBand :=
+  Behaves on the rewritten net. So B's race lemmas, generic in the net's arcs, speak about the measured band. Not covered:
+  the numbers lo / hi (pin_band.py, untrusted) and the measurement itself.
