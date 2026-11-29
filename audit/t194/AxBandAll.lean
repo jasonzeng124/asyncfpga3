@@ -202,6 +202,8 @@ import Formal.Band.Inst.Item53b.SpmvSteer
 import Formal.Band.Inst.Item53b.Stencil2dRam
 import Formal.Band.Inst.Item53b.Stencil2dSteer
 import Formal.Band.Inst.Item53b.VectorRescaleSteer
+import Formal.Band.Inst.Item54.Ucmpi2Step7Steer
+import Formal.Band.Inst.Item54.Ucmpi2Step9Steer
 import Formal.Band.Inst.RamArb.Item44BinarySearch
 import Formal.Band.Inst.RamArb.Item44Iir
 import Formal.Band.Inst.RamArb.Item44ImageResize
@@ -3723,6 +3725,10 @@ import Formal.Band.TabTree
 #print axioms Formal.Band.Inst.Item53b.VectorRescaleSteer.setup_0
 #print axioms Formal.Band.Inst.Item53b.VectorRescaleSteer.hI_1
 #print axioms Formal.Band.Inst.Item53b.VectorRescaleSteer.setup_1
+#print axioms Formal.Band.Inst.Item54.Ucmpi2Step7Steer.hI
+#print axioms Formal.Band.Inst.Item54.Ucmpi2Step7Steer.setup
+#print axioms Formal.Band.Inst.Item54.Ucmpi2Step9Steer.hI
+#print axioms Formal.Band.Inst.Item54.Ucmpi2Step9Steer.setup
 #print axioms Formal.Band.Inst.RamArb.Item44BinarySearch.hI_0
 #print axioms Formal.Band.Inst.RamArb.Item44BinarySearch.setup_0
 #print axioms Formal.Band.Inst.RamArb.Item44BinarySearch.hI_1

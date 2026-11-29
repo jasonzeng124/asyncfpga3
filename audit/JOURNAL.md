@@ -4374,3 +4374,5 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - Board 845a180e1c item 53b (11 v14 routes) audited: own oracle 24 / 24 calls with arrays; rebuild lines = specs. Row T218 (CONFIRMED); note: 7 of 11 kernels ran 1-2 calls.
 ### progress 23:04
 - T220: formal A92 (StoreGraph in Lean, 13 instances) CONFIRMED as Lean -- own build, 31 theorems standard axioms, statement read, 3 own mutations of fill's graph refuted by decide (control compiles). T202 row annotated.
+### progress 23:15
+- Formal/Band re-checked at formal head 5ec987224d: 308 modules, 4905 theorems, standard axioms only, no forbidden keyword.
