@@ -4220,3 +4220,12 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   12's "-443" is research's own corner value, not T201's -226). research e48c931a3b rebuilt item 50's design (one-stage
   rings: 17 lead-in LUTs; toggle_pulse.py fails the old pair; GLS of all 8 groups) -- new bits 63f90db4 / 1cd9e70e not
   committed yet. T211 started: own build of the fixed design (research f692247cd1, source md5 0d77f782) seeds 1 / 2.
+### progress 17:53
+- T211 (item 50's fixed design, pre-run, before research commits the new pair): own builds of toggle_ro_top at
+  research f692247cd1 (source md5 0d77f782; seeds 1 / 2, --freq 100; own bits 45446027 / 205a2a89 -- research reports
+  63f90db4 / 1cd9e70e, headers differ by construction). Own walk (toggle_walk_own.py --pre1 17) = research's
+  toggle_predict.py on all 64 rings of both routes (0 ps). Clock-low (loop - pulse) min over stages: s1 2960 / 4124 /
+  8013 ps, s2 2561 / 3686 / 7455 (FAST_MIN / x 0.23 / SLOW_MAX) -- s2's 2561 = research's toggle_pulse minimum. New
+  thinnest point: the start-up race of a group's first edge against the hold latch closing (en -> uenn -> latch select),
+  same-corner FAST_MIN: s1 g5.b7 T4 stage 0 +44 ps, g5.b2 T8 +230 ps (x 0.23: >= 408 ps; s2 >= 887 ps) -- rings the fix
+  did not touch. GLS of all 8 groups x 4 band points on both routes running (audit/t201/gls_grp.sh).
