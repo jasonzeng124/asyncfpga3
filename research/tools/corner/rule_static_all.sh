@@ -1,13 +1,9 @@
 #!/usr/bin/env bash
 # rule_static_all.sh CRROOT OUTROOT [SEED] -- the sizing-rule variants of research/tools/corner/rule_static.sh on every
 # route of the corner restatement (research/tools/corner/launch.sh's CRROOT) with placer seed SEED (default 1), as each
-# route's flow-column run finishes: base = the flow's rule with flow v13's environment (AUTO_GUARD_E=0.90,1.10), then
-#   m36   CA_CELL_BAND=m36 (CARRY4 / F7F8 at board item 36's band, carried to each rule corner; was SLOW_MAX)
-#   rel   CA_CHAIN_BAND_REL=0.02 at AUTO_RULE_CORNERS "0.21 0.32" (the chains 0.02 below the rest at every corner,
-#         where the rule now puts them at 0.20 against the rest at 0.20 and 0.31)
-#   both  the two together
-# and research/tools/corner/rule_static_cmp.py against the route's critical cycle at the flow column
-# (CRROOT/pc/K_S_worst/eventgraph: the P the headline reports).  One OUTROOT/K_S.cmp per route; copied to
+# route's flow-column run finishes: research/tools/corner/rule_static_route.sh (the four variants base / m36 / rel /
+# both and their comparison against the route's critical cycle at the flow column, CRROOT/pc/K_S_worst/eventgraph:
+# the P the headline reports).  One OUTROOT/K_S.cmp per route; copied to
 # $SHARED/local_corner/rs_s$SEED when set (a requeue wipes /tmp).  Polls until every route of that seed has one, or
 # its row says the route failed.  Builds nothing.
 set -uo pipefail
@@ -30,21 +26,8 @@ while :; do
     if ! { grep -q 'period P = [0-9]' "$G/check.txt" 2>/dev/null && [ -s "$X" ] && [ -f "$H/${K}_bench_gen_routed.json" ]; }; then
       left=$((left + 1)); continue
     fi
-    W=$OUT/w/$KS; rm -rf "$W"; mkdir -p "$W"
-    AUTO_GUARD_E=0.90,1.10 "$R/research/tools/corner/rule_static.sh" "$spec" "$H" "$X" "$W/base" > "$W/base.log" 2>&1
-    AUTO_GUARD_E=0.90,1.10 CA_CELL_BAND=m36 "$R/research/tools/corner/rule_static.sh" "$spec" "$H" "$X" "$W/m36" > "$W/m36.log" 2>&1
-    AUTO_GUARD_E=0.90,1.10 CA_CHAIN_BAND_REL=0.02 AUTO_RULE_CORNERS="0.21 0.32" \
-      "$R/research/tools/corner/rule_static.sh" "$spec" "$H" "$X" "$W/rel" > "$W/rel.log" 2>&1
-    AUTO_GUARD_E=0.90,1.10 CA_CELL_BAND=m36 CA_CHAIN_BAND_REL=0.02 AUTO_RULE_CORNERS="0.21 0.32" \
-      "$R/research/tools/corner/rule_static.sh" "$spec" "$H" "$X" "$W/both" > "$W/both.log" 2>&1
-    if [ -s "$W/base/o/rule_0.vh" ]; then
-      python3 "$R/research/tools/corner/rule_static_cmp.py" "$W/base/o/rule_0.vh" "$W/m36/o/rule_0.vh" "$W/rel/o/rule_0.vh" \
-        "$W/both/o/rule_0.vh" --graph "$G" --name "$KS" > "$OUT/$KS.cmp.tmp" 2>&1 && mv "$OUT/$KS.cmp.tmp" "$OUT/$KS.cmp"
-    else
-      echo "# $KS: the base rule failed ($(tail -n1 "$W/base.log" | cut -c1-150))" > "$OUT/$KS.cmp"
-    fi
+    "$R/research/tools/corner/rule_static_route.sh" "$spec" "$H" "$X" "$G" "$OUT/$KS.cmp"
     [ -n "$SH" ] && cp "$OUT/$KS.cmp" "$SH/" 2>/dev/null
-    rm -rf "$W"/*/ca "$W"/*/hw "$W"/*/r
   done
   [ "$left" = 0 ] && break
   sleep 120

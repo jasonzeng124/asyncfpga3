@@ -10668,3 +10668,16 @@ binary of both earlier starts, of flow v10's suite and of Dynamatic's 248 routes
   2.5-2.8 GB plus 4 compiles at up to 4.6 could pass 64 GB. The die-shift runs (item 42's route, x 0.15 / 0.40, ~10 min
   in) were stopped by PID tree (no result taken from them); they rerun when the farm's corner_v10a / b take the
   restatement and the local workers are cut back.
+### progress 07:11 (the farm runs corner_v10a since 07:04; local workers cut to two on corner_v10b's kernels; the static rule estimate goes to the farm too)
+- **corner_v10a submitted at 07:04** (commit 822eb0a4; 20 kernels binary_search..ipow, every seed); corner_v10b waits
+  for 40 free cores. Local: the four workers and the fit worker stopped cleanly (SIGSTOP first, so no worker wrote a
+  REBUILD-FAILED row; none in any rows file), replaced by two workers over corner_v10b's 20 kernels (66 routes, seed 1
+  first): they give an early view of those kernels while v10b waits, and overlap with it later as a cross-check.
+  Done locally before the cut: branchloop / collatz / collatz64 s1.
+- **The suite-wide static estimate of the sizing-rule change** needs each kernel's route, and the farm sends none back:
+  research/tools/corner/rule_static_route.sh (new; the four variants on one built route + the comparison; rule_static_all.sh
+  now calls it) runs inside corner_v10b on each kernel's first route (**v10b amended before its submission**: rs.cmp in
+  OUT) and in **corner_v10c** (new, after v10b by name: v10a's 20 kernels, first route rebuilt, the flow column only, then
+  the four variants). Checked here on collatz s1: the same table as before (-12.3 % / -7.1 % / -15.9 %), 4.5 min.
+- research/tools/corner/resume_local.sh follows the split (two workers over v10b's kernels, the Dynamatic side; launch.sh
+  first, since it rewrites lists/w_*.txt).

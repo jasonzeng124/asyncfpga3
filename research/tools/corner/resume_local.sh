@@ -16,7 +16,18 @@ git -C "$R" worktree prune
 CR=${CR:-/tmp/bot/cr}
 mkdir -p "$CR"
 "$R/research/tools/corner/persist.sh" restore "$CR" v10
-RB_SLOTS=3 "$R/research/tools/corner/launch.sh" "$CR" 4 2
+# 2026-11-29 07:05: the farm runs our side (corner_v10a: binary_search..ipow; corner_v10b: isprime..xorshift), so locally
+# only two workers over corner_v10b's kernels (seed 1 first) while it waits, and the Dynamatic side (launch.sh SIDES=dyn,
+# first: launch.sh rewrites lists/w_*.txt, so the workers' own lists are made after it)
+SIDES=dyn "$R/research/tools/corner/launch.sh" "$CR" 4 2
+KB="isprime iterative_sqrt lfsrfind loop_path memsum mul_example nested_loop quadrec share_test_1 share_test_2 single_loop sqrtsub sumi3_mem test_stdint twoloops varshift vector_rescale video_filter while_loop_3 xorshift"
+mkdir -p "$CR/lists"; : > "$CR/lists/b_all.txt"
+for s in 1 2 3 4; do for k in $KB; do f=$R/research/data/corner/specs_v10/${k}_s$s.spec; [ -f "$f" ] && echo "$f" >> "$CR/lists/b_all.txt"; done; done
+awk 'NR%2==1' "$CR/lists/b_all.txt" > "$CR/lists/w_5.txt"; awk 'NR%2==0' "$CR/lists/b_all.txt" > "$CR/lists/w_6.txt"
+for w in 5 6; do
+  BQ_FASM_REPORT=1 RB_SLOTS=3 nohup "$R/research/tools/corner/corner_routes.sh" "$CR/lists/w_$w.txt" $w "$CR" worst slowmax meas > "$CR/worker_$w.log" 2>&1 &
+  echo "ours worker $w pid $!"
+done
 nohup "$R/research/tools/corner/persist.sh" loop "$CR" v10 > "$CR/persist.log" 2>&1 &
 echo "persist loop pid $!"
 nohup "$R/research/tools/corner/rule_static_all.sh" "$CR" "$CR/rs" 1 > "$CR/rs_all.log" 2>&1 &
