@@ -390,7 +390,14 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - the Verilog of a fused cell against its expression (trusted, as in A25);
   - timing. The cap is a speed question, and this says only that the computation is the same.
 
-## A71. BDC_STORE_LOOPTOKEN=2 and BDC_MEM_TOKLINK at the token level. (1) memEnd still comes after every store completion, for in-place controllers and for nests. (2) The only access the port can take out of program order is a later iteration's load before an earlier iteration's store, and with no read-after-write across iterations every load reads and every store writes what the sequential program does. Both are proved in Lean. bdc's 13 controllers have the pattern, with and without TOKLINK, and its 7 in-place ones have the load-to-store chain the proof needs (shard A, 2026-11-29 15:32 UTC; Lean, standard axioms; token level)
+## A71. BDC_STORE_LOOPTOKEN=2 and BDC_MEM_TOKLINK at the token level. (1) memEnd still comes after every store completion: in Lean for in-place controllers. For nests the Lean reaches the joined exit token, and the step from it to memEnd is A76's bounded schedule-level check, not Lean. (2) The only access the port can take out of program order is a later iteration's load before an earlier iteration's store. With no read-after-write across iterations, every load reads what the sequential program reads and the array the call leaves is the sequential one (Lean). That the data path then computes the sequential results is argued, not proved. bdc's 13 controllers have the pattern, with and without TOKLINK, and its 7 in-place ones have the load-to-store chain the proof needs (shard A, 2026-11-29 15:32 UTC; Lean, standard axioms; token level)
+- **CORRECTION (audit T202, 17:40 UTC): the headline said both properties were "proved in Lean".**
+  - For nests, the Lean concludes at the joined exit token (`exitjoin_after_stores`); the step to memEnd is A76's
+    bounded search.
+  - (2)'s "every store writes what the sequential program does" is Lean for the loads' values and the array, and
+    rests on the argued Kahn step for the stored values.
+  - The in-place arrays need the no-RAW premise.
+  - The body said each of these; the headline now does.
 - **Problem, plainly** (your FOR-FORMAL, 15:20):
   - An in-place controller has one load and one store on one array, in one loop block. Program order is L0 S0 L1 S1:
     load, then store, in each iteration.
@@ -447,7 +454,13 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - liveness;
   - nothing below the token level.
 
-## A70. BDC_STORE_LOOPTOKEN as a pass: memEnd, and with it every result of the call, still comes after every store completion. Proved in Lean for every graph the knob builds: any input, schedule, trip count and number of calls, zero-trip calls included. bdc's own graphs have that shape: 4 of 4 rewritten controllers at =1, 13 of 13 at =2. Same arrays: proved for one store per controller, which covers all 17. With two stores that can write one address, the array can differ; that side condition is not checked by the knob (shard A, 2026-11-29 15:22 UTC; Lean, standard axioms; token level)
+## A70. BDC_STORE_LOOPTOKEN as a pass: memEnd -- and out0, where the function has a data result -- still comes after every store completion. Proved in Lean for the knob's pattern, for any input, schedule, trip count and number of calls, zero-trip calls included. bdc's own graphs have that pattern (Python check: 4 of 4 rewritten controllers at =1, 13 of 13 at =2). Same arrays: proved for one store per controller, which covers all 17. With two stores that can write one address, the array can differ; that side condition is not checked by the knob (shard A, 2026-11-29 15:22 UTC; Lean, standard axioms; token level)
+- **CORRECTION (audit T202, 17:40 UTC): the headline said "every result of the call" and "for every graph the knob builds".**
+  - The Lean covers the knob's pattern; that bdc builds the pattern is the Python check above.
+  - A function with no data result (mul_example and the other void kernels) has an `end` control output that is
+    the start token passed straight through (`p_end_req = n0__1_req`), with the knob on or off. It is ordered after
+    nothing. Only memEnd (`a_end`), which the bench also waits for, is ordered after the stores.
+  - The body below always said so; the headline now does too.
 - **Problem, plainly** (your FOR-FORMAL, 13:41):
   - *Before the knob.* Each store's completion was joined into the loop's control, so memEnd could not come before
     any store had landed. Neither could out0, which waits for memEnd.

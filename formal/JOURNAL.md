@@ -4261,3 +4261,8 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - Six routes, SLOW_MAX and y = 0.35; 12 files, 18782 decls.
 - All proved except dot2 s1's X0Y21 at SLOW_MAX (-133 ps at kappa 1/20).
 - The v13_2b screen is running (18 routes).
+### progress 17:40 -- audit T202 (A70 / A71): Lean CONFIRMED, headlines OVERSTATED in scope; corrected in place
+- Corrected: "every result of the call" (a void kernel's end output is the start token passed through, ordered after
+  nothing), "for every graph the knob builds" (the Lean covers the pattern; bdc's graphs are checked by Python), and
+  the nests' step to memEnd (A76's bounded search, not Lean).
+- Audit T208 CONFIRMED A74 by an independent GLS replay. Formal/Band re-checked at 01e8df98ab (3299 theorems).
