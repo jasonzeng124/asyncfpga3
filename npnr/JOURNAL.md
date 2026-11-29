@@ -4,12 +4,13 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
-- 2026-11-29 22:5x UTC (session 20261129T224449Z-1): baseline nextpnr built from npnr-dev e79c6b16 with the native
-  build's cmake configuration (npnr/tools/build-variant.sh): **sha256 5d295050dc255e6c, every toolchain.sh fingerprint
-  ok**; shadow toolchain ~/dev2/proj/afpga-npnr/tc/base (its own export.sh: the installed one hard-codes TC and PATH,
-  and lane2.sh sources it). Reproduction of a farm route running: v14_1b binary_search s1 (spec sdf 49bac850, trimmed
-  fasm 810f90ab) via npnr/tools/repro.sh, log ~/dev2/proj/afpga-npnr/runs/repro-base-binary_search.log.
-- Research's flow-level crit-file test (fill s1, collatz s1, launched 21:18 UTC) has no result in its journal yet.
+- 2026-11-29 23:0x UTC (session 20261129T224449Z-1): **baseline done.** nextpnr from npnr-dev e79c6b16, built with
+  the native build's configuration (npnr/tools/build-variant.sh): sha256 5d295050dc255e6c, every toolchain.sh
+  fingerprint ok, shadow toolchain ~/dev2/proj/afpga-npnr/tc/base. It rebuilds farm part v14_1b's binary_search s1
+  route byte for byte (sdf 49bac850, trimmed fasm 810f90ab = the board spec's; npnr/tools/repro.sh, 4 min here).
+- Now: finding where the cycle's time goes on real routes (per hop: placement distance vs routing detour vs pin),
+  to pick the first big lever. Research's flow-level crit-file test (fill s1, collatz s1, launched 21:18 UTC) has no
+  result in its journal yet.
 
 ## Later (small ideas, one line each)
 
@@ -24,4 +25,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   but for __pycache__); toolchain.sh: all ten fingerprints ok.
 - Trap found: $TC/openxc7/export.sh hard-codes the installed toolchain's TC and PATH, and lane2.sh sources it; a
   shadow toolchain that symlinks it runs the INSTALLED nextpnr. build-variant.sh writes each variant its own.
+
+
+- **Reproduction: PASS.** tc/base rebuilt research/data/suite/board/v14_1b/binary_search.spec (farm part v14_1b task
+  16, seed 1, P 31176) with board_rebuild.sh, work files in ~/dev2/proj/afpga-npnr/runs/base (never the board agent's
+  ~/runs/bq): sdf 49bac850 and trimmed fasm 810f90ab, both the spec's. The command line the flow runs: heap placer
+  (the arch default; no SA refinement after it), router2, --ignore-loops --seed S --freq 83 --timing-allow-fail.
 
