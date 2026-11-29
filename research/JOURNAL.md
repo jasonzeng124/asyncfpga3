@@ -10322,3 +10322,17 @@ v13s against v13 pair by pair; v11 / v12 headlines when their resumes are in; it
 - quadrec s2's v12 route is the late-phase route my local v13 + KEEPDEPTH run also shipped when its search failed (50.06
   ns both). v13 adds AUTO_SEARCH_OVERBUILD for exactly the first two rows (quadrec s3 locally: 22.43 ns); memsum's
   port lines get v13's BDC_MEM_FASTFALL=2 + AUTO_TRIM_PORTS (local previews 25.74 / dot2 25.01, 12:xx yesterday).
+
+## Session 2026-11-29 04:32 UTC -- cluster-research-30912575-1 (new job, ends 2026-12-01 04:32 UTC; fresh /tmp) -- (in progress)
+Lock: empty at start (the owner cleared it with the pause); taken 04:32 UTC.
+cluster: fresh /tmp (new job); compile-slot file and commit helper recreated.
+Toolchain: patches.sha 0d42657914fc25d3, nextpnr 6e5d224472232d5d (cells/verify/toolchain.sh all ok, 04:36 UTC) -- the
+same binary as flow v10's suite and as Dynamatic's 248 routes.   Seeds: per item
+Owner (PROGRAM.md, 2026-11-29 04:15 UTC, "unpause is true"): FIRST restate the headline's Dynamatic ratio with both
+sides at one corner (both at SLOW_MAX, and both at the measured band), and from now on name both sides' corner with
+every Dynamatic ratio; then replace the draw model's uniform [0.20, 1.0] for CARRY4 / MUXF7 with item 36's board values
+(y 0.37 / 0.36 +- 0.01 and 0.32 +- 0.01, LUT-only rings x 0.233 / 0.228 tonight); the August ring route runs 7.7 %
+faster tonight (0.9229), so every board number carries its conditions.
+Farm (04:35): resumed by its runner at 7c11ebc8ef: v12_2b / 3a / 3b submitted; v12_4a / 4b, v13_1a..4b (+2a_k), sibb,
+fm_c_v12a / v12b / v13a waiting. v13s_1..4 and the v11 / v12 resume parts finished before the pause's end. The
+code-freeze rule holds for them: flow code changes only behind opt-in knobs those parts do not set.
