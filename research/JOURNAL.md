@@ -10397,3 +10397,15 @@ code-freeze rule holds for them: flow code changes only behind opt-in knobs thos
   research/tools/eventgraph, cells/gls, research/tools/fifteen/lane2_run.sh, ffmux_scan.py, band_inst_list.py,
   compile_slot.sh, corner_audit.py, ca_fast.py, auto/merge_rules.py, cells/verify, nor to auto_size.sh's rule() or
   suite_one.sh's draw() text.
+### progress 05:02 (corner runs relaunched: the farm records no trimmed-fasm md5 for 118 of the 168 judged routes; rebuilt with the md5 reported, and P at the flow column must reproduce the recorded P; CA_CELL_BAND=m36 for the sizing rule, opt-in)
+- board_rebuild.sh refuses a spec whose FASM is the placeholder (mk_board_specs.py writes it: the farm's result line has
+  the route's sdf, not the trimmed fasm), so the first relaunch rebuilt nothing usable. BQ_FASM_REPORT=1 (opt-in) now
+  builds such a spec with the trimmed fasm's md5 reported, not checked; the sdf check and "every recorded trim applies"
+  stay. 50 of the 171 specs got their judged fasm from research/data/suite/board/suite_v10 (same kernel, seed and
+  sdf) and are checked as before. For the rest the check is end to end: corner_routes.sh runs the flow's own column
+  (worst) beside SLOW_MAX and the measured band, and a route counts only if its P there equals the P the flow recorded.
+- research/tools/corner_sdf.py CA_CELL_BAND=m36 (opt-in; unset, its output is byte-identical to HEAD's -- checked on
+  collatz s1's xray SDF): where --cell names CARRY4 / SELMUX2_1, they take the top of the m36 range at that --band (rule
+  corner 0.20: CARRY4 0.355, F7 0.312; 0.31: 0.482, 0.431; were 1.0). corner_audit.py imports corner_sdf; it is read
+  there, not in corner_audit.py, so the rule memo key (corner_audit.py's git id, the CA_ environment) changes only for
+  runs that set it. For the sizing-rule lead (journal 05:5x); not run in any flow yet.

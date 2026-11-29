@@ -32,7 +32,7 @@ of instances listed vs found -- compare with the GLS_SDF_BAND_INST / GLS_SDF_BAN
 generate.log (those count the decoded netlist, whose interconnect is split differently, so INTERCONNECT counts differ;
 IOPATH counts per cell type should be close).
 """
-import argparse, collections, json, re, sys
+import argparse, collections, json, os, re, sys
 
 RE_CT = re.compile(r'\(CELLTYPE "([^"]*)"\)')
 RE_INST = re.compile(r"\(INSTANCE\s+(\S*?)\)")
@@ -107,6 +107,22 @@ def collapse(line, band):
 def main(argv=None):
     a = parse_args(sys.argv[1:] if argv is None else argv)
     cellband = {k: float(v) for k, v in (kv.split("=") for kv in filter(None, a.cell.split(",")))}
+    # CA_CELL_BAND=m36 (opt-in, 2026-11-29; unset: --cell exactly as given): a CARRY4 / SELMUX2_1 band that --cell names
+    # is replaced by board item 36's at this corner's --band -- the top of research/tools/corner/bench_gate_m36.sh's
+    # range there: item 36's point (x0 0.2305, CARRY4 0.365, F7 0.32) carried to --band by one ring delay scale (rho
+    # 0.314; CARRY4 rho 0.30, F7 0.296), + 0.025. At the sizing rule's two corners: 0.20 -> CARRY4 0.355, F7 0.312;
+    # 0.31 -> 0.482, 0.431 (was 1.0, "never measured"). Read here, not in corner_audit.py, so the farm's rule memo keys
+    # (auto_size.sh rck_key: corner_audit.py's git id, the CA_ environment) change only for a run that sets it.
+    cb = os.environ.get("CA_CELL_BAND", "")
+    if cb == "m36":
+        s = (0.314 + 0.686 * a.band) / (0.314 + 0.686 * 0.2305)
+        top = {"CARRY4": (s * (0.30 + 0.365 * 0.70) - 0.30) / 0.70 + 0.025,
+               "SELMUX2_1": (s * (0.296 + 0.32 * 0.704) - 0.296) / 0.704 + 0.025}
+        for k, v in top.items():
+            if k in cellband:
+                cellband[k] = round(v, 4)
+    elif cb:
+        sys.exit("corner_sdf: CA_CELL_BAND=%s: unknown (m36 or unset)" % cb)
     ib = inst_bands(a)
     n = collections.Counter()
     seen_inst = set()

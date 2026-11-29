@@ -6,4 +6,4 @@ TRIMS=research/data/corner/specs_v10/isprime_s4_trims.txt
 MLIR=-
 ENV=
 SDF=88f99e71
-FASM=00000000
+FASM=24f4fa8a

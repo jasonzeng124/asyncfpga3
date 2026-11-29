@@ -47,7 +47,17 @@ if [ "$TR" != - ] && [ -n "$TR" ]; then
   grep -q '^REFUSED' "$H/trim.log" && { echo "board_rebuild: $(grep -c '^REFUSED' "$H/trim.log") recorded trim(s) refused (see $H/trim.log): NOT the bits judged"; exit 1; }
 fi
 fa=$(md5sum < "$H/$D.fasm" | cut -c1-8)
-[ "$fa" = "$WF" ] || { echo "board_rebuild: trimmed fasm $fa, not $WF: NOT the bits judged (do not use them)"; exit 1; }
+# BQ_FASM_REPORT=1 (opt-in, 2026-11-29; unset: unchanged): a spec whose FASM is the placeholder 00000000 (the farm records
+# no trimmed-fasm md5; mk_board_specs.py --all writes one spec per judged route) is built anyway, with the md5 reported,
+# not checked: the route is still checked by its sdf and every recorded trim must apply. Not for the board: a caller
+# must check the bits another way (research/tools/corner/: P at the flow's own column must equal the recorded P).
+if [ "$fa" != "$WF" ]; then
+  if [ "$WF" = 00000000 ] && [ "${BQ_FASM_REPORT:-0}" = 1 ]; then
+    echo "board_rebuild: trimmed fasm $fa NOT CHECKED (the spec names no judged fasm; BQ_FASM_REPORT=1)"
+  else
+    echo "board_rebuild: trimmed fasm $fa, not $WF: NOT the bits judged (do not use them)"; exit 1
+  fi
+fi
 P=xc7z010clg400-1; DB=$TC/openxc7/share/nextpnr/prjxray-db/zynq7; PX=$TC/openxc7-src/prjxray
 PYTHONPATH="$PX:$TC/openxc7/lib/python" python3 "$PX/utils/fasm2frames.py" --db-root "$DB" --part "$P" "$H/$D.fasm" \
   > "$H/$D.frames" 2> "$H/frames.log" &&

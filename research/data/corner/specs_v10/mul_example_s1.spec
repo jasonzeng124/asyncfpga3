@@ -6,4 +6,4 @@ TRIMS=research/data/corner/specs_v10/mul_example_s1_trims.txt
 MLIR=-
 ENV=
 SDF=caf0d146
-FASM=00000000
+FASM=680827d4

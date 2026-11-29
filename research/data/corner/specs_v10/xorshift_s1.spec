@@ -6,4 +6,4 @@ TRIMS=research/data/corner/specs_v10/xorshift_s1_trims.txt
 MLIR=research/data/autorw/xorshift.mlir
 ENV=BDC_FORK_OUT_LINK=n11__0,n32__2
 SDF=fd959b30
-FASM=00000000
+FASM=78aa6ac3

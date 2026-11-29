@@ -6,4 +6,4 @@ TRIMS=research/data/corner/specs_v10/collatz64_s1_trims.txt
 MLIR=research/data/autorw/collatz64.mlir
 ENV=BDC_FORK_OUT_LINK=n19__0,n33__0
 SDF=de88e329
-FASM=00000000
+FASM=9b93469d

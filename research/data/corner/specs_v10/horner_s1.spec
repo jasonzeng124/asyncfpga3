@@ -6,4 +6,4 @@ TRIMS=research/data/corner/specs_v10/horner_s1_trims.txt
 MLIR=research/data/autorw/horner.mlir
 ENV=BDC_FORK_OUT_LINK=n15__0,n27__3
 SDF=a7d13290
-FASM=00000000
+FASM=48d1cb03
