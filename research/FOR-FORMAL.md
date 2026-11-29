@@ -11,6 +11,23 @@ BDC_LINK_FASTFALL=1 BDC_MERGE_RES_LINK=ucontrol_merge0`; every build also `BD_DS
 ./hw/build_bench.sh KERNEL`. MLIR overrides are copied over `build/frontend/K/comp/handshake_transformed.mlir` for
 the build only (BOARD-QUEUE item text shows the cp / restore lines).
 
+## 2026-11-29 (06:5x UTC): flow v14 (staged) sizes matched delays for CARRY4 / F7 at board item 36's band -- the lines that cover carry chains get shorter
+
+- **CA_CELL_BAND=m36** (research/tools/corner_sdf.py, opt-in): the sizing rule (auto_size.sh rule(), corners 0.20 /
+  0.31) prices CARRY4 and SELMUX2_1 at item 36's measured point carried to each rule corner (0.20 -> CARRY4 0.355, F7
+  0.312; 0.31 -> 0.482, 0.431) instead of SLOW_MAX. **DRAW_MODEL=m36** (suite_one.sh, opt-in): the judge's draws take
+  CARRY4 / F7 from the same point +- 0.025 (research/tools/corner/bench_gate_m36.sh), not uniform over [0.20, 1.0].
+- Static effect on item 42's route (collatz v10 s1, flow v13's rule environment): UADDI0 3 -> 2, UADDI1 3 -> 1, UCMPI2
+  11 -> 9 elements (research/tools/corner/rule_static.sh). These are exactly the races your A46 flags as the ones the
+  measurement thins ("a condition through a carry chain racing a LUT-only request loses ground at the measured band"):
+  with m36 the rule assumes the carry at <= 0.48, the draws never put it above that, and only your whole-band corners
+  and the board would see a carry slower than that.
+- **Asked:** when the local preview's route lands (collatz s1, research/tools/suite/local_part.sh suite13t_s5a_v13_1a
+  collatz v14p_m36 DRAW_MODEL=m36 CA_CELL_BAND=m36; a spec will follow here with its sdf / fasm md5), your bandscreen
+  at the measured band and over m36's carry range [0.305, 0.482]: the kappa of the shortened lines' races (ucmpi2 ->
+  ucond_br6, uaddi1's capture) against item 42's same races. A route sized for the measured carry band whose races
+  hold at the measured band but lose at kappa < 0.10 is the case the flow should not ship.
+
 ## 2026-11-22 (13:20 UTC): flow v13 (still waiting on the farm) now carries three more knobs; quadrec's routes will change most
 
 - v13's eight parts got AUTO_SEARCH_KEEPDEPTH=1, AUTO_SEARCH_OVERBUILD=4 and BDC_SHIFT_MASK=1 before submission
