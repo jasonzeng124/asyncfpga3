@@ -4144,3 +4144,11 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   dfimport.
 - check.sh MemOrder + StoreToken: 280 decls, standard axioms.
 - Research's 15:08 ask (A68's RAM ports against the RAM's own band) is next.
+### progress 15:49 -- A73: research's 15:08 RAM-band question
+- A68's seven thin RAM ports are all setup races: R - D (LUT / wire) is 1003-1364 ps, su (the RAM's setup check) 532-737
+  ps, slack 455-636 ps at corner 0.
+- With the check at y (prjxray min + y (max - min)), kappa is 0.14-0.25 at y = 0.5, against 0.06-0.09 at y = 1.
+- Pricing T_SU at item 50's y is an extrapolation: item 50 times CLK -> DO, not the checks. Each 0.1 of y error costs
+  140 / 93 / 73 ps (DI / ADDR / WE).
+- ramsafe.py gains --ram-y and --detail; ramband.py tabulates.
+- Next: a structural clock-to-out bound (A74), the race item 50's arc sets directly.

@@ -20,6 +20,14 @@ make that a question of the station's release, which this does not walk); clock-
 ramslack.py measures its consequence slack in simulation); the host port's own writes (C's hostrace.py)."""
 import collections, json, re, sys
 M = sys.argv[1]
+# --ram-y Y (FOR-RESEARCH A73): price the RAM's setup checks at band position Y instead of their widest value. prjxray
+# gives each check one (min::max) pair (BRAM_L.sdf, RAMB18 TDP write-first and the RAMBFIFO36E1 base cell): an SDF
+# timing-check triple's min and max are its values at the min and max delay corners, so position Y is
+# min + Y (max - min), the same reading as an arc's FAST_MIN + p (SLOW_MAX - FAST_MIN). Y = 1 is the widest (the default).
+# --detail: also print the clock side's elements (claim OR, DSETUP line, buffer, routing) with their delays.
+RAMY = float(sys.argv[sys.argv.index("--ram-y") + 1]) if "--ram-y" in sys.argv else None
+DETAIL = "--detail" in sys.argv
+SETUP_MINMAX = {"A": (-360, 566), "W": (-197, 532), "D": (-667, 737)}
 N = json.load(open(M + "/net.json")); G = N["gates"]; names = N["nodes"]; idx = {n: i for i, n in enumerate(names)}
 BB = json.load(open(M + "/bnd.json")); nid = lambda v: idx[v] if isinstance(v, str) else v
 env = {nid(v) for v in BB.get("env", [])}
@@ -94,12 +102,16 @@ def claims(clk):
     whose pins does: the port's OR of claims. Returns (the OR's non-constant inputs, the min-delay sum from each OR
     input to the clock pin per corner, the chain). A single-claim port (no OR) returns the walk's last node."""
     u = clk; chain = []; acc = [0.0, 0.0]   # from the pin itself: the clock net's routing to the BRAM counts
+    parts = []                              # (element, delay at c = 0, delay at c = 1), for --detail
     for _ in range(200):
         gi = drv.get(u)
         if gi is None or u in env: return [u], {u: tuple(acc)}, chain
         g = G[gi]
         if g["kind"] in ("pip", "hop"):
-            for c in (0, 1): acc[c] += lerp(g["arcs"][0]["fmin"], g["arcs"][0]["smin"], c)
+            dd = [lerp(g["arcs"][0]["fmin"], g["arcs"][0]["smin"], c) for c in (0, 1)]
+            for c in (0, 1): acc[c] += dd[c]
+            if parts and parts[-1][0] == "routing": parts[-1] = ("routing", parts[-1][1] + dd[0], parts[-1][2] + dd[1])
+            else: parts.append(("routing", dd[0], dd[1]))
             u = g["ins"][0]; continue
         if u in storage and chain: return [u], {u: tuple(acc)}, chain
         single = [q for q in range(len(g["ins"])) if constval(g["ins"][q]) is None and through(g["ins"][q]) != u and forces0(g, q)]
@@ -115,7 +127,7 @@ def claims(clk):
                     for c in (0, 1): r[c] += lerp(G[gv]["arcs"][0]["fmin"], G[gv]["arcs"][0]["smin"], c)
                     v = G[gv]["ins"][0]
                 R[v] = tuple(r); W.append(v)
-            chain.append(lname(u)); return W, R, chain
+            chain.append(lname(u)); claims.parts = parts + [("OR " + lname(u), None, None)]; return W, R, chain
         # the longest forcing pin (the line's previous element rather than its fast-fall input)
         best = None
         for q in single:
@@ -124,7 +136,9 @@ def claims(clk):
             score = (1 if "chain" in lname(vv) else 0, -q)
             if best is None or score > best[0]: best = (score, q)
         q = best[1]; chain.append(lname(u))
-        for c in (0, 1): acc[c] += lerp(g["arcs"][q]["fmin"], g["arcs"][q]["smin"], c)
+        dd = [lerp(g["arcs"][q]["fmin"], g["arcs"][q]["smin"], c) for c in (0, 1)]
+        for c in (0, 1): acc[c] += dd[c]
+        parts.append((lname(u), dd[0], dd[1]))
         u = g["ins"][q]
     return [], {}, chain
 su = max(max(d["setup"].values()) for d in sites.values())
@@ -192,12 +206,18 @@ for s, d in sites.items():
             def role(u):
                 n = names[u]
                 return "A" if "ADDR" in n else "W" if "WE" in n else "D"
-            per = [(L(u, c) + d["setup"][role(u)], u) for u in outs if L(u, c) is not None]
-            Dsu, uw = max(per); su_w = d["setup"][role(uw)]; D = Dsu - su_w
+            sut = (lambda r: d["setup"][r]) if RAMY is None else (lambda r: SETUP_MINMAX[r][0] + RAMY * (SETUP_MINMAX[r][1] - SETUP_MINMAX[r][0]))
+            per = [(L(u, c) + sut(role(u)), u) for u in outs if L(u, c) is not None]
+            Dsu, uw = max(per); su_w = sut(role(uw)); D = Dsu - su_w
             k = (R - Dsu) / (R + Dsu); ks.append(k)
-            txt.append("corner %d: clock >= A + %.0f ps, payload <= A + %.0f ps (%s), setup %d ps: slack %+.0f ps at kappa 0, kappa_lo %.3f" % (c, R, D, names[uw].split('_')[-1], su_w, R - Dsu, k))
+            txt.append("corner %d: clock >= A + %.0f ps, payload <= A + %.0f ps (%s), setup %.0f ps: slack %+.0f ps at kappa 0, kappa_lo %.3f" % (c, R, D, names[uw].split('_')[-1], su_w, R - Dsu, k))
         nx = sum(1 for u in outs if V(u) == 'X')
         print("%s (%s), launch %s (%d of %d payload pins change with it): %s" % (s, cellname, lname(w), nx, len(outs), "; ".join(txt)))
+        if DETAIL:
+            pr = getattr(claims, "parts", [])
+            print("    clock side, pin back to the claim OR: " + " | ".join(
+                "%s %s" % (nm, "" if a is None else "%.0f/%.0f" % (a, b)) for nm, a, b in pr)
+                  + " | OR input from %s %.0f/%.0f (ps at c = 0 / 1, min delays)" % (lname(w), Rw[w][0] - sum(a for _, a, _ in pr if a is not None), Rw[w][1] - sum(b for _, _, b in pr if b is not None)))
         if ks:
             m = min(ks)
             if worst is None or m < worst[0]: worst = (m, s, lname(w))

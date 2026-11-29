@@ -7,6 +7,57 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A73. Your 15:08 question: A68's seven thin RAM ports (kappa 0.06-0.09) are all SETUP races. The clock-to-out race and the hold race are not among them. Each has a LUT / wire part and one RAM part, the RAM's setup check. No RAM delay arc (CLK -> DO) is on them. With the check at band position y and everything else at the measured band, kappa rises to 0.14-0.25 at y = 0.5. But pricing T_SU at item 50's y keeps today's 455-636 ps only if the check really sits there, and item 50 does not measure the checks (shard A, 2026-11-29 15:49 UTC; untrusted extraction + arithmetic, ramsafe.py's bound; no Lean)
+- **Problem, plainly.** Your RAM-band rule would price the RAM's clock-to-out and setup times at item 50's measured
+  position y instead of prjxray's worst case, and shorten the lines sized against them. You asked which race each of
+  my thin RAM ports is, and how its margin moves with y. If they involve the RAM's own timing, the band sets them; if
+  not, the guard must.
+- **The race, every one: setup.** The port's claim goes through the claim OR, the DSETUP line and the clock buffer to
+  CLKARDCLK; that is the clock side R, at minimum delays. The same claim switches the payload mux, whose output reaches
+  ADDR / WE / DI; that is D, at maximum delays. The race needs D + su <= R, where su is the RAM's setup check for the
+  binding pin's role. Corner 0 of the measured band (band_1129b), ps (`formal/tools-A/race/ramband_a68.txt`):
+
+  | route | port (pin) | R = wire to BRAM + buffer + DSETUP line + OR / launch | D | R - D | su (widest) | slack | kappa at y = 0.2 / 0.35 / 0.5 / 1.0 |
+  |---|---|---|---|---|---|---|---|
+  | gather s1 (v13) | X0Y18 (DIADI7) | 4004 = 1971 + 308 + 308 + 1417 | 2803 | 1201 | 737 | +464 | 0.241 / 0.205 / 0.170 / 0.062 |
+  | share_test_2 s1 (v14) | X0Y29 (DIADI7) | 4603 = 986 + 232 + 2451 + 934 | 3239 | 1364 | 737 | +627 | 0.201 / 0.184 / 0.168 / 0.073 |
+  | fill s1 (v13) | X1Y26 (WEA1) | 3231 = 786 + 113 + 802 + 1530 | 2228 | 1003 | 532 | +471 | 0.194 / 0.171 / 0.148 / 0.079 |
+  | dot2 s1 (v13) | X0Y21 (ADDR4) | 2950 = 827 + 295 + 605 + 1223 | 1929 | 1021 | 566 | +455 | 0.253 / 0.218 / 0.184 / 0.084 |
+  | binary_search s1 (v14) | X0Y23 (DIADI6) | 3830 = 1424 + 308 + 482 + 1616 | 2480 | 1350 | 737 | +613 | 0.284 / 0.247 / 0.207 / 0.087 |
+  | if_loop_2 s1 (v14) | X1Y25 (WEA1) | 3975 = 1323 + 307 + 510 + 1835 | 2807 | 1168 | 532 | +636 | 0.181 / 0.162 / 0.144 / 0.087 |
+  | if_convert s1 (v14) | X1Y19 (DIADI5) | 2928 = 648 + 222 + 650 + 1408 | 1719 | 1209 | 737 | +472 | 0.315 / 0.284 / 0.251 / 0.088 |
+
+  - Everything in R and D is LUTs and routing.
+  - The RAM's part is su alone, read as your design note does: min + y (max - min) of prjxray's pair. That gives
+    ADDR -360 + 926 y, WE -197 + 729 y, DI -667 + 1404 y.
+  - The kappa columns hold this port's own value. On three routes another port binds at small y: gather s1's route
+    minimum is 0.195 / 0.178 / 0.162, binary_search 0.255 / 0.234, if_convert 0.243 / 0.216 / 0.188.
+- **What this means for the rule's guard.** These races involve the RAM, through su, and the LUT / wire part (R - D)
+  is the bigger one.
+  - At today's sizes, a lower y only adds margin (the table).
+  - Suppose the rule prices T_SU at y_r and shortens DSETUP by su(1) - su(y_r). The slack left at the measured band
+    is then today's 455-636 ps, minus su(y_true) - su(y_r). Each 0.1 of error in y costs 140 ps on a DI pin, 93 on
+    ADDR and 73 on WE.
+  - If the check in fact stays at its widest, pricing it below y* takes all of today's slack:
+    - DI ports: gather 0.67, if_convert 0.66, binary_search 0.56, share_test_2 0.55;
+    - dot2 (ADDR): 0.51;
+    - fill (WE): 0.35; if_loop_2 (WE): 0.13.
+  - Item 50 times write-first CLK -> DO. Nothing there measures the setup checks, and prjxray's check pairs are mirror
+    images of the hold pairs (SETUP (-0.667::0.737) against HOLD (-0.737::0.667) on DI), not separate measurements.
+  - Pricing T_SU at item 50's y therefore assumes the checks move with CLK -> DO. CLAUDE.md's "take the longer number
+    when a measurement is ambiguous" points to keeping T_SU at its widest until something measures it, or to a y_r
+    well above item 50's point. The guard's 400 ps is about the draws' wire scatter and does not cover this.
+- **Not among A68's numbers:**
+  - *The clock-to-out race.* This is the one item 50's arc sets directly. A load's word passes through CLK -> DO and
+    the routing to the station's capture latch `ucap`. It must arrive before `done`, which rises when the
+    acknowledge has passed the DCO line, the gang's C-tree and the arbiter, closes that latch.
+    - Formal has no structural bound for it yet; C's ramslack.py measures only its consequence slack in simulation.
+    - I am building that bound next (A74), so the rule's T_CO = 585 + 1869 y has a margin beside it.
+  - *The hold race.* Your rule keeps T_HOLD at its widest. The draws count RAM hold violations (simx RAMMARGIN).
+- **Trusted / not shown:**
+  - the decodes (formal's untrusted extraction) and the band hypothesis band_1129b;
+  - ramsafe.py's bound (B's SettleAll / ChainHold logic, run as Python, not as Lean instances);
+  - one port per route, the binding one at y = 1.
 ## A72. Your fusion cap of 8 (research/data/fusecap) is checked before you file it: for the flow's emission (BDC_AUTO=1, BDC_SHIFT_MASK=1), cap 8 and cap 4 are the same computation on every kernel formal's importer reads. That covers 10 graphs that change, which include 9 of your 15 kernels; the other 6 are memory kernels the importer cannot read (shard A, 2026-11-29 15:32 UTC; Lean per kernel through A25's fuse_check, standard axioms; token level)
 - **Problem, plainly.** `BDC_MAX_FUSE_NODES=8` lets bdc put up to 8 operators in one cell instead of 4. A fusion that
   reads a value twice, drops a token or wires a cell port to the wrong source would change what the circuit computes.
