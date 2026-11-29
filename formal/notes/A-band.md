@@ -63,7 +63,10 @@ All five tools are untrusted extraction plus arithmetic; the race logic is B's L
     - A56, a latch fed through a compute with tied senders (TabStable for the cone): the two tightest on 8 board
       routes; item 38 has none. Thinnest: item 37, 695 ps.
     - Not handled: latches with an untied sender, several data pins, or cones that reach a boundary or a DSP48.
-  - **Untrusted, not in Lean: matched delay at an operator's output link** (`tools-A/race/capsafe.py --joins`, A57):
+  - **Matched delay at an operator's output link, rule A at the latch** (`SteerRace.steer_safe` with a latch LUT as
+    the reader, `tools-A/race/lean_caprace.py`, A58): the tightest latch bit of v14's and item 42's add stages, 16
+    instances; thinnest v14 uaddi0 from ulink_n10__1 with m36 carry, 408 ps. Control at kappa 1/5: instOK = false.
+  - **Untrusted: the same race over all bits** (`tools-A/race/capsafe.py --joins`, A57):
     the stage opens only after its data has settled; the walk crosses the joins between the two controllers under
     "no token in flight". Per latch (`--perbit`: each latch's enable against its own data), v14p collatz's add stages are at 0.125-0.154, item
     42's at 0.27-0.36; the tightest bits are Lean-checked (A58). The close

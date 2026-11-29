@@ -4010,3 +4010,10 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   it gave margins above capsafe's at kappa 0.
 * The simulation half of A57 stands.
 * A57's headline and table rewritten with a correction note; A55's "superseded" note and notes/A-band.md updated.
+### progress 09:52 -- A58: the matched-delay race of the add stages in Lean (16 instances plus a control), via SteerRace.steer_safe with a latch LUT as the reader
+* lean_caprace.py: lean_steerrace's build_term. The request walk is stopped at link controllers other than the stage
+  itself; candidates are every (latch, data pin); the tightest is emitted. --force writes a control with instOK =
+  false.
+* check.sh on Formal/Band/Inst/Cap/*.lean: 17092 decls, standard axioms, OK (4 min 18 s).
+* Margins (kappa 1/20, tightest bit): v14 408-679 ps, item 42 2183-2652 ps. Control (v14 uaddi0 at kappa 1/5,
+  -565 ps): instOK = false proved.

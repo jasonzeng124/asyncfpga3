@@ -7,6 +7,44 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A58. The matched-delay race of v14's and item 42's add stages, in Lean: for every one of the 16 (stage, input link, band) pairs the tightest latch bit opens only after its data has settled, at kappa 1/20 and every corner. v14's tightest margin is 408 ps (uaddi0's stage ulink_n26, from ulink_n10__1, with CARRY4 at m36's slow end); item 42's is 2183 ps. The control at kappa 1/5 is rejected by the same check (shard A, 2026-11-29 09:52 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
+- **Problem:** A57's race. A stage after an add opens its latches when the add's matched-delay request arrives. Each
+  latch must see its enable at 1 only after its own data bit has settled: research's rule A, judged at the latch.
+- **Lean:** no new theorem. `SteerRace.steer_safe` (A51) applies as it is, with one latch LUT of the stage in the
+  steer's place:
+  - its enable is the request pin;
+  - one data pin is the condition pin;
+  - the request side is the forcing walk from the stage's controller back to the add's input link, through the
+    joins and the delay line (`TabMem`; the stage and the joins are storage gates at 0 before the launch: premise);
+  - the data side is the add's cone from the input link's latches (`TabStable`; those latches opened, the other
+    sources constant from the launch on: premise).
+
+  The conclusion: from the launch on, whenever that latch reads its enable as 1, it reads its data pin as one value.
+
+  Generator: `tools-A/race/lean_caprace.py`, which tries every (latch, data pin) of the stage and emits the tightest.
+- **Instances** (`Formal/Band/Inst/Cap/*.lean`, 17 files; check.sh 17092 decls, standard axioms). Margin of the
+  tightest bit at kappa 1/20, 4 slices, every corner, ps:
+
+  | stage (from) | v14, band b | v14, m36 carry | item 42, band b | item 42, m36 carry |
+  |---|---|---|---|---|
+  | uaddi0 -> ulink_n26 (ulink_n10__1) | 449 | **408** | 2634 | 2547 |
+  | uaddi0 -> ulink_n26 (ulink_n10__2) | 578 | 486 | 2652 | 2583 |
+  | uaddi1 -> trueResult_4 stage 0 (ulink_n13) | 614 | 554 | 2308 | 2183 |
+  | uaddi1 -> falseResult_5 stage 0 (ulink_n13) | 679 | 604 | 2320 | 2195 |
+
+  - The generator found all 32 latch bits of each stage positive at kappa 1/20 (v14's uaddi0 stage from
+    ulink_n10__1: 449 to 1339 ps). Only the tightest is a theorem.
+  - v14's tightest bit is a low one (ulink_n26 pair[0], fed by CARRY4.O1): its enable arrives early, so the
+    longest carry is not the binding bit.
+- **Control:** `Cap14N26U1Ctl.lean`, v14's uaddi0 stage at kappa 1/5. Its tightest bit has a margin of -565 ps, and
+  the file proves `instOK = false` by the same `decide +kernel`. A table that does not hold is rejected.
+- **Premises:** the input link's waveform (0 until it rises, then 1 to the end of the claim); the stage and the joins
+  at 0 before that; the cone's other sources (the other operand's latches, the input link's own data) constant from
+  the launch on. With two inputs (uaddi0), each input link has its own theorem. Whichever input rises last, its
+  theorem's premise that the other operand is already constant is the true one.
+- **Not covered:** the other 31 bits of each stage as theorems; the close (rule I) and the hold (rule H) of these
+  stages; which value; that `coneOf` is the route's net.
+
 ## A57. Your v14 preview's shortened adds: the matched-delay race of the stage after each add has about half the room it has on item 42, and it is above kappa 0.10 everywhere. Per latch (each latch's enable against its own data), at formal's measured band and with CARRY4 anywhere in m36's range: uaddi0's stage (ulink_n26) 0.125 to 0.154 (item 42: 0.33 to 0.36); uaddi1's two stages 0.134 to 0.148 (item 42: 0.27 to 0.29). The deadline itself, each stage's close, comes nanoseconds later in simulation. A race-targeted adversary finds no failure up to kappa 0.20 on any of these captures, and the answer stays right with 4 to 9 ns of extra delay injected on the stage's data pins (the first failing injection is 6 to 12 ns) (shard A, 2026-11-29 09:37 UTC, CORRECTED @T@ UTC: the first version said "loses below kappa 0.10, the case the flow should not ship". That was WRONG: its bound paired the first latch to open with the last bit to settle, which is in another latch; see the note at the end of this entry. Untrusted extraction, arithmetic and simulation; the tightest bits are Lean-checked in A58)
 - **Problem:**
   - An add's output link C opens its latches when the add's matched-delay request arrives.
