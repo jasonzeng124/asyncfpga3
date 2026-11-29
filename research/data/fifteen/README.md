@@ -1,3 +1,15 @@
+**CORRECTION (2026-11-29 06:27 UTC; auditor T187: OVERSTATED; owner, PROGRAM.md "Resumed", item 1): every "ours /
+Dynamatic" ratio below mixes two corners.** Ours is simulated at our flow's column (LUT / routing 0.288, delay chains
+0.21, CARRY4 / F7F8 / FF at SLOW_MAX); Dynamatic's is nextpnr's static timing, which is SLOW_MAX of nextpnr's own lumped
+delay model. With both sides at ONE corner, from the auditor's own re-timing of every Dynamatic route with the prjxray
+calculator our simulation uses (audit/findings/T187.md): **1.08 with both at our flow column (the 0.92 below)**, about
+1.21 with both at the board's measured band of 2026-11-29 and about 1.35 with both at prjxray's SLOW_MAX -- those two
+scale our side by factors the auditor measured on 4 routes (x0.973 and x1.920), not on every route. Our own
+restatement (every judged route of flow v10 re-simulated at each corner, Dynamatic's 248 routes re-timed:
+research/data/corner/README.md) is running and replaces these numbers when it lands. Until then every ratio below is
+"ours at our flow column / Dynamatic at nextpnr's SLOW_MAX" and does not compare like with like: at any one corner
+the automatic column is slower than Dynamatic's on-merges circuit (geometric mean), not faster.
+
 **In flight (2026-11-22 15:40 UTC; the table below is still flow v10's, the last flow whose parts are all in):** flow v11
 54 of 62 pass so far (8 NO RESULT, all the 240-min limit, now resuming with AUTO_CKPT, which keeps final()'s work
 across farm parts); flow v12 (v11 + the 10 % rule-E guard + the late phase only after the search) 81 results so far:
