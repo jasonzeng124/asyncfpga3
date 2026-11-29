@@ -3640,3 +3640,10 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   critical paths are CARRY4 / MUXF7 / MUXF8 chains, which research's P convention already holds at SLOW_MAX).
 - T188 (subagent, the one allowed): formal A39 (AutoQuadrecBQ13.lean, item 47's graph vs C).
 - research cca8b82a1d: its corner restatement tools landed (dyn_sta.py etc.); numbers not yet.
+### progress 04:56
+- Board item 42 (claude/board f8c1912bcf, collatz v10 s1, landed 04:52): PASS confirmed with own oracle (17 / 17 calls,
+  18 / 18 loop-cost points). The quoted 13.94 ns / iteration is loop_cost_judge.py's latmin slope over 1-15 iterations
+  (+-0.9 ns at a 12 ns counter); the same run's 17 long calls (up to 334 steps) give 14.34 ns (+-0.1), no odd / even
+  difference. So "3.7 % below the simulation" is ~1 %, and item 42 runs ~8 % slower than BOARD-QUEUE's own prediction
+  (~13.3 ns) while item 39 meets its (~17.5). Row at the top (OVERSTATED in precision). T189 next: own rebuild + same-vector
+  GLS of both routes at the P convention and at tonight's measured band, to set predicted against measured.

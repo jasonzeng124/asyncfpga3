@@ -1,0 +1,33 @@
+'Formal.Net.AutoQuadrecBQ13.auto_computes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Formal.Net.AutoQuadrecBQ13.witness' depends on axioms: [propext]
+'Formal.Net.AutoQuadrecBQ13.reach_kC' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Formal.Net.AutoQuadrecBQ13.hM' depends on axioms: [propext, Quot.sound]
+'Formal.Net.AutoQuadrecBQ13.cover' depends on axioms: [propext]
+'Formal.Net.QuadrecBQ13Hw.seg0' depends on axioms: [propext, Quot.sound]
+'Formal.Net.QuadrecBQ13Hw.seg1' depends on axioms: [propext, Quot.sound]
+'Formal.Net.QuadrecBQ13Hw.seg2' depends on axioms: [propext, Quot.sound]
+'Formal.Net.QuadrecBQ13Hw.seg3' depends on axioms: [propext, Quot.sound]
+'Formal.Net.GcdHw.determinate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Formal.Net.GcdHw.no_longer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Formal.Net.Auto.sim_call' depends on axioms: [propext, Quot.sound]
+@auto_computes : ∀ {fuel x₀ n₀ r : Nat},
+  kC fuel x₀ n₀ = some r →
+    (∃ n,
+        Formal.Net.Kahn.Run (Formal.Net.Kahn.step G) (St Formal.Net.QuadrecBQ13Hw.T0 [x₀, n₀]) n
+          (St Formal.Net.QuadrecBQ13Hw.T2 [r])) ∧
+      (∀ (m : Nat) (t : Formal.Net.Kahn.Store Nat Nat),
+          Formal.Net.Kahn.Run (Formal.Net.Kahn.step G) (St Formal.Net.QuadrecBQ13Hw.T0 [x₀, n₀]) m t →
+            Formal.Net.Kahn.Terminal (Formal.Net.Kahn.step G) t → t = St Formal.Net.QuadrecBQ13Hw.T2 [r]) ∧
+        ∃ n,
+          ∀ (m : Nat) (u : Formal.Net.Kahn.Store Nat Nat),
+            Formal.Net.Kahn.Run (Formal.Net.Kahn.step G) (St Formal.Net.QuadrecBQ13Hw.T0 [x₀, n₀]) m u → m ≤ n
+def Formal.Net.AutoQuadrecBQ13.kC : Nat → Nat → Nat → Option Nat :=
+fun fuel x₀ n₀ => P.call fuel [x₀, n₀]
+def Formal.Net.AutoQuadrecBQ13.St : List (List Formal.Net.GcdHw.E) → List Nat → Formal.Net.Kahn.Store Nat Nat :=
+fun t env => Formal.Net.GcdHw.ofL (Formal.Net.GcdHw.lmap env t)
+@[reducible] def Formal.Net.AutoQuadrecBQ13.G : Nat → Formal.Net.Kahn.Node Nat Nat :=
+Formal.Net.GcdHw.graph Formal.Net.QuadrecBQ13Hw.rules
+
+real	0m1.034s
+user	0m0.435s
+sys	0m0.420s
