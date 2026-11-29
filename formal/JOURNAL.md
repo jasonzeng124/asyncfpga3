@@ -4278,3 +4278,31 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - The memory specs of v13_2b and v13_2a_k now carry absolute SIZES / TRIMS paths (the originals are kept as
   *.spec.rel). The 16 bad rows are set aside, not reported. The rerun has started; v13_2a_k (nb7) had not yet reached
   its 4 memory specs.
+### progress 18:03 -- the arbitrated RAM port's grant race: a hole in formal's own screen, now measured
+- **The hole.** ramsafe.py reports every bd_arbiter claim (`uarb.ustate$LUT5`, the port's R0) as "0 of N payload pins
+  change with it (the select race is empty)". That is on every arbitrated port it has screened: 40 routes,
+  including item 44's binary_search, iir, image_resize, mul_example, share_test_1 / 2, test_bool_array,
+  test_memory_1 / 2, test_stdint and vector_rescale.
+  - The payload mux selects on the GRANTS (bd_arb.v's ugrant: g1 = r1.q, g2 = r2.~q). They are computed beside R0
+    (= r1.q + r2.~q), from the same three wires. The premise ramsafe printed ("every other payload source is stable
+    from before the claim rises") is therefore false for the grants by construction, and the race was never
+    measured.
+  - research's rule B (tighten.py) takes every storage node that reaches both the RAM clock and the payload, q
+    included, so the flow's own sizing should see this race. The hole is in formal's screen.
+- **The race, now.** `tools-A/race/lean_ramarb.py` (new; derived from lean_ramrace.py) walks the clock side past the
+  OR into R0. It has five launch cases:
+  - a0 / a1: a requestor rises with q already favouring it;
+  - b0 / b1: q turns to the requestor, which is held up from the flip, while the other requestor is held down over
+    the clock side's window;
+  - host: the host's claim, with R0 and both grants held at 0. These are A77's refused ports.
+  The write enable is forced to a constant by the grant: 1 for stores, 0 for loads.
+- **Margins** (kappa 1/20, measured band, widest setup checks; `tools-A/race/arb/arb_screen_band_1129b.tsv`,
+  untrusted arithmetic):
+  - 350 races on 70 ports of 40 routes, all positive except one.
+  - item 44's routes: minimum +103 ps (binary_search X1Y28, b0).
+  - **mul_example s1 (flow v14) X1Y21, b0: -150 ps** (DIADI13, data from the DSP). Its four other cases are
+    positive. Under other pricing the same race is +268 at kappa 0, and +587 / +624 with the setup checks priced at
+    y = 0.5 / 0.35. Not proved at the widest checks; no simulation of it yet.
+  - The q-turn cases (b0 / b1) are the thinnest on most ports.
+- **Lean.** `Wip/RamArb.lean` (`arb_setup`: a launch that may fall, nodes held at 1 and clock-window zeros, constant
+  pins) compiles with no errors or warnings. Instances and the move to Formal/Band come next.
