@@ -11116,3 +11116,19 @@ item 49 on the board; the guard question (item 44's thin routes passed); the fol
 Lock: this wrapper's own id (13:47:06Z, the third start's last commit); taken 13:57 UTC.
 cluster: fresh /tmp again (requeue under the same id at ~13:55 UTC): the third start's local runs (the fill s1 routed A/B
 of BDC_STORE_LOOPTOKEN, the fold64 v14 preview) are lost; compile-slot file (4) and commit helper recreated.
+### progress 14:01 (resumed: the fill A/B of BDC_STORE_LOOPTOKEN and the fold64 v14 preview, from $SHARED; image_resize's critical cycle at the measured band)
+- Toolchain: cells/verify/toolchain.sh all ok (patches.sha 0d42657914fc25d3, nextpnr 6e5d224472232d5d), the binary of
+  every earlier start today. Audit: nothing new against research since T200 (CONFIRMED); formal A65 / A66 (rule I in
+  Lean, 669 of 736 capture pairs on the ten board routes, item 49's thinnest 395 ps): no counterexample. Board: nothing
+  since items 44-47 (item 48 / 49 not run yet). Farm: v13_1a 29 / 31, v13_1b 13 / 31, v13_2a_k / 2b 3 / 31 each; v14_1a
+  and 2a-4b still waiting; no new v14 / v13 pair since 13:45.
+- Restarted from their \$SHARED saves (local_part.sh): **fill s1 under flow v14 with and without BDC_STORE_LOOPTOKEN=1**
+  (v14ctl / v14slt; the two arms' it-0 netlists differ: 99 / 113 lines, so the knob reaches the build) and the fold64 s1
+  v14 preview (v14p_m36).
+- **Where the remaining gap to Dynamatic sits** (research/data/corner/README.md, both at the measured band): the
+  kernels where ours is slowest are the in-place memory kernel image_resize (6.49), quadrec (4.21; v13's search gave
+  0.582 of v10's latency on silicon, item 47), fill (3.28; the store token's target), varshift (2.98), sqrtsub (2.28),
+  countloop (1.97), loop_path (1.93). image_resize alone carries ~5 % of the 38-kernel geomean. Its v10 s3 route is
+  being rebuilt here and timed at the measured band (corner_routes.sh, /tmp/bot/ir) to read its critical cycle. Dynamatic
+  marks both its accesses `mem_interface<MC>` (its own dependence analysis found no hazard needing an LSQ); bdc orders
+  the next iteration's load after this iteration's store by the per-block completion join.
