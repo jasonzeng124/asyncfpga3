@@ -10771,3 +10771,17 @@ the other kernels.
   1 ns (narrowest 2.8-3.0 ns). So on this route the m36 sizing does not rest on item 36's carry figure: it survives a
   carry band twice as slow as the one the rule now assumes (the rule's other guards -- chains 0.20 against the rest at
   0.31, the 10 % rule-E guard, the ratchet -- cover it). One route, two slow draws: the farm's strict_v14c adds four.
+### progress 08:53 (A/B on collatz s1: flow v13 16.70 ns, flow v14 13.81 ns -- the board's carry band in the sizing rule is worth 17 % here)
+Same kernel, seed, flow and judge-independent route choice; the only difference in the sizing loop is CA_CELL_BAND=m36
+(local_part.sh runs of suite13t_s5a_v13_1a, both locally, nextpnr 6e5d224472232d5d):
+| | loop | loop's route untrimmed / trimmed | search structure (both BDC_FORK_OUT_LINK=n17__0) untrimmed / trimmed | shipped P |
+|---|---|---|---|---|
+| v13 (control) | CLEAN at it 8 | 18676 / 18391 ps | it 9: 16980 / 16703 | **16703 ps** |
+| v14 (CA_CELL_BAND=m36) | CLEAN at it 4 | 18053 / 16234 | it 8: 16384 / 13808 | **13808 ps (-17.3 %)** |
+- Where it comes from: the trim (whose rule runs carry the same CA_CELL_BAND) takes 2.6 ns off v14's search route and
+  0.3 ns off v13's; the loop converges in 4 iterations instead of 8. More than the static bound on v10's route (-12.3 %):
+  v13's routes carry the 10 % rule-E guard, and the guard's lines are the ones the carry band shortens.
+- **v13 against v10 on this seed: 16.70 vs 14.48 ns (+15 %).** v12's interim was +5 % on average for the same guard; on
+  collatz it is three times that. v14 recovers it and more (13.81 < 14.48) while keeping the guard.
+- Not shown: one seed of one kernel; v13's draws still running (its verdict); the farm's v13 / v14 parts give 4 seeds x
+  62 kernels. collatz64's v14 preview is in its trim.
