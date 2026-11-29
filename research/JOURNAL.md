@@ -10636,3 +10636,16 @@ binary of both earlier starts, of flow v10's suite and of Dynamatic's 248 routes
   14 / 31, 3a 9 / 31, 3b 11 / 31, 4a 2 / 31 running (4a at 77e0b07b; every memo-keyed path at 77e0b07b = 7c11ebc8 =
   HEAD, checked: eventgraph dd017a20, cells/gls 509229e0, lane2_run d2a2b8c1, corner_audit f79c8f9c ...); 4b and all of
   v13 waiting.
+### progress 06:50 (first restated rows; at the measured band 88 % of our critical cycle is routing)
+- Restated so far (seed 1 only; research/tools/corner/corner_table.py, now with a fifth geomean named apart, "deployed" =
+  ours at the measured band / Dynamatic at nextpnr's sign-off period): **collatz s1** ours 14.48 / 28.00 / 14.13 ns
+  (flow column / SLOW_MAX / meas) against Dynamatic's 4 routes 13.79 (nextpnr) / 17.62 / 9.45 / 11.38 (prjxray SLOW_MAX /
+  meas / flow column), 1 cycle per iteration: ratio both at SLOW_MAX 1.59, both at meas 1.50, both at our flow column
+  1.27, deployed 1.02. Not a headline: one route of one kernel.
+- **Where our cycle goes at the measured band** (the critical cycle of the timed event graph, collatz s1 / branchloop s1):
+  wire is 88 % / 88 % of it (24.8 of 28.3 ns over its 2 laps; 12.2 of 13.9 ns), LUT and cell arcs 12 %; ~27 arcs per
+  iteration at ~455 ps of wire each; a delay-chain element is ~63 ps of LUT and ~430 ps of wire to the next element.
+  The same as subagent ringplace's 85-87 % on suite4 (research/data/suite/ringplace/README.md, where a soft placer
+  weight on the ring's nets did not shorten the cycle: mean +0.68 ns over 8 routes). So per iteration our period is
+  hops x wire per hop: fewer hops (shorter matched delays: the sizing-rule levers above; fewer handshake cells) or
+  shorter hops (a hard relative placement of a ring, RLOC_GROUP -- the one placement idea not yet tested as a rule).
