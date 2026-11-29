@@ -66,6 +66,23 @@ you before; it is your lead after flow v14's headline.
    - the patched nextpnr.
 
    If one of those is wrong or goes stale, write it in the journal, and the afpga session corrects main.
+7. **Make it fail on purpose (owner, 2026-11-29 20:40 UTC).** "looks like nothinge ver fails. i cant rly warm athe die,
+   and iirc this was teted sometime in august and didnt have major results by using a die warming ring osc".
+   - So there is no heater: a warming ring oscillator was tried in August and moved little.
+   - Natural swings are small too:
+     - the August collatz bitstream ran 1.0005x its August loop time (item 48);
+     - the ring route moved 0.03 % across the 11-29 evening;
+     - only the August ring session sits 7.7 % off, and it is unexplained: a hot evening, or that harness's timebase.
+   - A board that never fails has not shown where the edge is. Measure the margin directly: take the board's thinnest
+     routes and shorten their matched delays in steps until answers go wrong.
+     - Candidates: item 44's collatz64, lfsrfind and sqrtsub; item 46's unpadded route; v14 collatz.
+     - If the trim step can shorten delays without moving anything else, use it; otherwise rebuild with the seed
+       pinned and check the rest of the route did not change.
+   - The first failing step is that link's real margin on this die. It tests formal's prediction (wrong answers at
+     6-10 % delay error) and calibrates the draw model's tails.
+   - Remember "a negative control has to be observable": prove each step can fail, for example a deliberately too-short
+     step that must FAIL.
+   - Queue it as a board item; the board agent runs it.
 6. **The farm's task limit is 720 minutes, raised from 240 (2026-11-29 20:07 UTC).**
    - Why: the owner noticed tasks hitting the time limit. Every v12 / v13 / v14 suite request lost 8 to 13 of its 31
      tasks at 4 h, and some kernels (sobel) could never finish.
