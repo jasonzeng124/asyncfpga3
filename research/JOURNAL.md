@@ -11900,3 +11900,10 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   **Predictions, before any route:** test_stdint 3-16 % below 34947 (the graph ceiling for the ring off the loop is
   -16.3 %; real stages cost some of it); fill 0-7 % below 22239 (ceiling -7.3 %); image_resize 15-40 % below 54301 (the
   in-place token and the ring off the loop together, never routed on it); every draw PASS.
+### progress 23:21 (margin GLS: v14 collatz UCMPI2 = 2 and 1 FAIL (2 / 17 calls right) -- item 54's predicted edge holds in GLS; collatz64's loop-exit line passes down to 7 of 13 elements, its edge is lower)
+- v14 collatz s1 at the measured band, every answer against the C: UCMPI2 9 / 7 / 5 / 3 PASS 17 / 17, 2 / 1 FAIL 2 / 17
+  (the rest hang): the edge between 3 and 2, as item 54 says.
+- collatz64 s1 (v10, item 44's route; formal B30's thinnest steer, structural slack +29 ps at the fast corner):
+  UCMPI2 13 / 12 / 11 / 10 / 9 / 7 PASS 18 / 18 -- the simulated margin is at least 6 of the 13 elements, far beyond
+  formal's sufficient bound (the steer's latch stays open long enough, formal A60's point). Steps 5 / 3 / 2 / 1 in GLS
+  now (150 us batch bound); the second margin route goes to the board once its edge is found.
