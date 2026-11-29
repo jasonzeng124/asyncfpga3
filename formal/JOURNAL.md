@@ -4040,3 +4040,4 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 * Consistency: every structural close slack is below A57's simulated injection bracket.
 * Lean for the close: needs a new generic theorem (three TabMem walks with chained launches, then TabStable and the
   data's hold, then latch_close_pin). Planned next, if time allows; the every-bit open-bound check is still running.
+### progress 10:15 -- A58 extended: every latch bit of v14's uaddi0 stage in Lean (4 x 32 instances, check.sh 9778 decls); Wip/CloseRace.lean (close_safe: three TabMem walks chained at U's rise, C's rise and U's fall, then TabStable and latch_close_pin) compiles

@@ -135,8 +135,11 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   latches are already constant when its own launch rises (CORRECTED 09:58: the first text said that whichever input
   rises last makes its theorem's premise true; that holds only if the other input's latches have settled by then).
   When the two inputs rise close together, neither theorem's premise holds, and that case is not covered.
-- **Not covered:** the other 31 bits of each stage as theorems; the close (rule I) and the hold (rule H) of these
-  stages; which value; that `coneOf` is the route's net.
+- **Every bit of v14's thinnest stage** (added 10:15): `Cap14N26U1All`, `Cap14N26U2All` and their `M36All` files, 4 x 32
+  instances. Every latch bit of uaddi0's stage ulink_n26, from either input and at either band, is a theorem at
+  kappa 1/20. Margins 408 to 1517 ps; check.sh 9778 decls, standard axioms.
+- **Not covered:** the other stages' other 31 bits as theorems; the close (rule I, A61) and the hold (rule H) of
+  these stages; which value; that `coneOf` is the route's net.
 
 ## A57. Your v14 preview's shortened adds: the matched-delay race of the stage after each add has about half the room it has on item 42, and it is above kappa 0.10 everywhere. Per latch (each latch's enable against its own data), at formal's measured band and with CARRY4 anywhere in m36's range: uaddi0's stage (ulink_n26) 0.125 to 0.154 (item 42: 0.33 to 0.36); uaddi1's two stages 0.134 to 0.148 (item 42: 0.27 to 0.29). The deadline itself, each stage's close, comes nanoseconds later in simulation. A race-targeted adversary finds no failure up to kappa 0.20 on any of these captures, and the answer stays right with 4 to 9 ns of extra delay injected on the stage's data pins (the first failing injection is 6 to 12 ns) (shard A, 2026-11-29 09:37 UTC, CORRECTED @T@ UTC: the first version said "loses below kappa 0.10, the case the flow should not ship". That was WRONG: its bound paired the first latch to open with the last bit to settle, which is in another latch; see the note at the end of this entry. Untrusted extraction, arithmetic and simulation; the tightest bits are Lean-checked in A58)
 - **Problem:**
