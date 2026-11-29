@@ -3813,3 +3813,18 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   RAM port setup / clock-to-out / hold: station ports only in C's random draws (min RAM setup margin), host port only
   by hostrace.py's static path sums at one band point. bd_mem_ff's fast falls (v13's BDC_MEM_FASTFALL=2 on every memory
   kernel) are new and no formal tool checks bd_mem_ff.v's no-obligation argument. Next: a structural RAM setup bound.
+### progress 05:17 -- job 3 started (band proofs) + job 2 (RAM ports): band pinner, measured-band bounds on item 47, a RAM setup bound checked against simx
+* Band hypothesis made explicit: tools-A/band/pin_band.py + band_1129.json (item 36 tonight + ring128 August; research's
+  definition d = FAST_MIN + p (SLOW_MAX - FAST_MIN)). Every measured arc is pinned so that Spec.Adm's corner c walks
+  tonight (c = 0) -> August (c = 1); kappa = within-die scatter; MUXF8 / FF / DSP / RAM keep the full band. B's Lean
+  race lemmas are generic in the net's arcs, so B's bounds on the pinned net are bounds under that band (untrusted
+  extraction, Lean logic).
+* Item 47 at the measured band: steers min kappa_lo 0.291 (v13) / 0.267 (v10), against 0.199 / 0.176 over the full band;
+  output capture 0.415 (v13), still no bound on v10.
+* tools-A/race/ramsafe.py (new): the RAM setup race from each port claim (clock: CLKARDCLK back through ubuf / DSETUP
+  / OR; payload: claim -> mux -> ADDR, sensitized). First version under-counted the clock (skipped the BRAM clock
+  routing, ~1 ns): found by simx disagreeing (517 ps margin vs a static -83 ps), fixed; now within 4-10 ps of a
+  deterministic simx run on the same bits and delays. dot2 s2 v13: all 4 RAMs bounded at the measured band, min
+  kappa_lo 0.092 (RAMB18_X0Y11, +513 ps), not over the full band (-2 ps). Negative control (+700 ps on the pin): bound
+  -187 ps, simx 79 violations at 383 ps. Item 36's fit residual per ring: median 0.89 %, p90 3.15 %, max 5.57 %.
+* Screens of item 46 (both arms) and v13 fill / gather / memsum s2 running for the RAM bound.
