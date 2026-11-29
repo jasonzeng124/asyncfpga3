@@ -265,6 +265,9 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - simulation of all but the two races above.
 
 ## A81. The RAM read race on the six link-reader routes in Lean: the link's latch opens only after the RAM's word has settled. Every RAM is a theorem at kappa 1/20 with CLK -> DO at y = 0.35 (1143-3064 ps), and every RAM but one with it at SLOW_MAX (165-1788 ps). The exception is dot2 s1's X0Y21 (-133 ps at SLOW_MAX), and this is only the sufficient criterion (shard A, 2026-11-29 17:39 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
+- (Note 2026-11-29 20:19, A89: `RamOpen/IfLoop2Y{100,35}` are regenerated on the bits board item 53 runs (trimmed fasm
+  7767e4a3; the first decode lacked the fast-fall INITs). Margins unchanged (1219 / 1003 and 2495 / 2279 ps);
+  check.sh OK.)
 - **Problem, plainly.** On routes whose loads have no capture latch (dot2, gather, sumi3_mem, if_loop_2, if_convert,
   test_bitint), the RAM's word goes straight to the consumer link's first latch. That latch opens when the load's
   `done` reaches the link's controller, after the DCO line. A74's update bounded the OPEN criterion there as untrusted
@@ -435,6 +438,8 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - the part's 31st task (not finished at 16:42 UTC).
 
 ## A77. A73's RAM setup races at your band positions, in Lean. With the setup checks priced as your design note prices them (y = 0.5; y = 0.35, where a negative check counts as 0) and everything else at the measured band, every port A73 lists except share_test_2's is a theorem at kappa 1/20, every corner. At prjxray's widest checks gather s1's port is not: Lean margin -19 ps (shard A, 2026-11-29 16:58 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
+- (Note 2026-11-29 20:19, A89: the if_loop_2 files `RamY/IfLoop2Y{100,50,35}` are regenerated on the bits board item 53
+  runs (trimmed fasm 7767e4a3; the first decode lacked the fast-fall INITs). Every margin is unchanged; check.sh OK.)
 - **Problem, plainly.** A73 gave the RAM setup races' kappa at each band position y as untrusted arithmetic. Your
   rule's guard will rest on these numbers, so they are now Lean instances of `Formal/Band/RamSetup.ram_setup`, the
   same theorem as the board items' RAM ports.
@@ -835,6 +840,9 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   premises (the arbiter grants one input at a time, the other input idle on its window); other latch bits.
 
 ## A68. Your farm parts suite13t_s5a_v14_1b (18 routes) and v13_1a (19): all 37 rebuild SAME once the part's global exports are set, and all pass their draws. At the measured band one steer is thin: v14's if_convert s1 at 0.047, a latch-held condition fed through a six-input join, and B's adversary breaks it at kappa 0.20. Seven RAM ports are below 0.10 (thinnest gather s1, v13, 0.062). Every other steer is at 0.142 or more (shard A, 2026-11-29 14:36 UTC; untrusted extraction and simulation; no Lean: not board items)
+- (Note 2026-11-29 20:19, A89: board item 53 runs if_loop_2 s1 with trimmed fasm 7767e4a3. The rebuild screened here had
+  561a6913: same sdf, but its delay lines lacked BDC_MEM_FASTFALL=2's fast-fall INITs, an export that run missed.
+  Rebuilt from item 53's spec: steers 0.172 at the measured band (was 0.177), RAM 0.087 (unchanged).)
 - (A82, 2026-11-29) The RAM numbers below exclude the arbitrated ports' grant races, which ramsafe did not
   measure. On this part's v14 routes all 60 are proved in Lean (thinnest share_test_2 s1's host race, +89 ps).
 - **Bits:**

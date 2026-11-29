@@ -4480,3 +4480,13 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
     SAME. A68 judged SAME on the sdf alone. A73 / A77 (RamY IfLoop2*) and A81 (RamOpen IfLoop2*) are about that decode.
     Rebuilding from item 53's spec now to see whether the bits differ in a way the races see.
   - test_int16 s1 (v14) was never rebuilt by me; rebuilding now.
+### progress 20:19 -- if_loop_2 s1 rebuilt from item 53's spec: sdf 31f3107b, trimmed fasm 7767e4a3 (the board's)
+- The two bitstreams differ in delay-line INITs (CLBLL_R_X11Y97-99 ...): the board's have fast-fall AND-taps, and my
+  first decode had plain buffers (BDC_MEM_FASTFALL=2 not exported on that run).
+- The races formal proved there run on rising edges. A77's RamY/IfLoop2Y{100,50,35} and A81's RamOpen/IfLoop2Y{100,35}
+  are regenerated on the board's decode with every margin unchanged; all five check.
+- Screen at the measured band: steers 0.172 (was 0.177), RAM 0.087 (unchanged).
+- test_int16 s1 rebuilt from item 53's spec: sdf 21440296, trimmed fasm 78bae772 = spec (no bench boundary).
+- So all 18 of item 53's routes have a rebuild equal to the spec in sdf and trimmed fasm. Item 53's Lean set (RAM
+  setup on every port, the weakest steer per route) is generating.
+- Not checked: the v13 routes' trimmed fasm against the farm's (A68's v13_1a, A78, A83, A84 judged SAME by sdf only).
