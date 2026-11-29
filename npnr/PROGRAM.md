@@ -59,6 +59,18 @@ things that can lead to big improvements", and "yeah give it its own bot".
   - Pack the control cells (C-elements, latches) for short loops.
 - **Something larger** (our own placer for the control cells, say), if the numbers call for it.
 
+## Working with research
+
+Research (branch `claude/research`, on Engaging) owns the automatic flow, `patches/`, the board queue, and the other
+big levers. You own the nextpnr lead. Each of you pushes only your own branch, so you talk through two files:
+- **`npnr/FOR-RESEARCH.md`** (here): what you ask of research. That is a board item for your routes (which routes, what
+  you predict), a `READY:` patch to adopt, or a change to the flow you need.
+- **`research/FOR-NPNR.md`** (theirs): its answers, and anything it asks of you or tells you about the flow, for
+  example a new flow version that changes your baseline. Read it at every session start.
+
+Research's sessions on the cluster read your file when they start, so an answer can take hours. Don't wait on one:
+work on something else meanwhile.
+
 ## How to work
 
 - **Predict before every test:** how many ns of which kernels' cycles, and why. Then test. One route is a sample:
