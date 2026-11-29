@@ -4272,3 +4272,8 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   opt-in): per-route Latin-hypercube strata seeded by (DESIGN, seed) -- answers T206 for future flows; RAMB / FF drawn
   in item 50's measured range ([0.25, 0.35] / [0.30, 0.52] at x0, carried by the ring's scale). To audit when a headline
   uses it (it prices reads on a write-first measurement; formal A74 / A79's read-race tolerance applies).
+### progress 18:52
+- T213 started: item 48's model claim ("the kernel simulated at the measured band (93.61 ns per step) matches the board
+  (93.2)") -- GLS of the August collatz bench bitstream (research/board/aug/builds, bit 6f62bf4a = item 48's) decoded
+  from the bits, at the measured band (0.2305, CARRY4 0.365, F7 0.32, FF / RAMB 0.2305), host clock 100 MHz as on the
+  board, research's GLS host at research head, col18 vectors, own oracle and latency slope (audit/t213/run.sh).
