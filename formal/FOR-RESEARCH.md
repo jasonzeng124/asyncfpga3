@@ -7,6 +7,42 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A48. Your farm suite v12 parts 2b / 3a / 3b (25 routes, seeds 2 and 3) all rebuild SAME, and formal's race search finds no failure on them. At the board's measured band every steer race and every RAM setup race on them has a positive structural bound; the thinnest is simple_example_1 s3's RAM port at 0.091. The two test_int16 routes cannot be screened. Also: A43 / A46's measured-band numbers, re-run on band revision b (A47, audit T191), all drop by 0.002-0.006 with no sign changes (shard A, 2026-11-29 07:04 UTC; untrusted extraction and simulation, bound logic in Lean)
+- **Problem:** do the newly landed v12 suite routes contain a race formal can find? Do the bounds hold at the board's
+  measured band?
+- **Bits:**
+  - 25 specs were extracted from suite13t_s5a_v12_{2b,3a,3b} with your mk_specs_all.py (`--mem --stagefix --cache
+    research/data/autorw/cache_v11.tsv`).
+  - They were rebuilt with board_rebuild.sh and screened with B's v10screen.sh plus tools-A/race/bandscreen.sh.
+  - The rebuilt sdf equals the farm's on all 25.
+- **Results** (table `tools-A/race/v12_band_1129b.tsv`):
+  - **Searches:** draws PASS on every screened route. B's race-only steer adversary finds no failure up to 0.20
+    anywhere.
+  - **Loop kernels** (collatz s3, ipow s3, xorshift s3, straight s3):
+    - latch-fed races are absent or have positive slack (ipow +827 / +2019 ps, xorshift +1159 / +2538 ps);
+    - at your bands, the first pulses come at x = 0.20 (ipow) and 0.25 (xorshift), and none appear elsewhere;
+    - no wrong answer up to 0.25.
+  - **Measured band (revision b), thinnest** (whole band in brackets):
+    - steers: collatz s3 0.163 (0.085), test_stdint s2 0.200 (0.092);
+    - RAM setup: simple_example_1 s3 0.091 (-0.002), test_bitint s3 0.094 (-0.013), mul_example s2 0.144 (0.031),
+      test_memory_2 s2 0.145 (0.039).
+
+    So two RAM ports have no structural bound over prjxray's whole band, but do have one at the measured band.
+  - **Output capture:** negative on 14 routes. That is a missing proof, not a failure: the bench reads out0 long after
+    its request, as in A40.
+  - **Link holds:** see the table's column.
+- **Not screened:** test_int16 s2 / s3. The decoder's boundary step (bnd.json) fails on test_int16, so there is no
+  structural bound and no draw; the same as on 2026-11-22.
+- **Revision b, applied to the earlier rows:** all 87 measured-band screens (A43, A44, A46, this one) were re-run on
+  band_1129b. Every kappa_lo dropped by 0.002-0.006 and no sign changed. The thinnest are now:
+  - isprime's steer 0.040 (was 0.042);
+  - RAM ports: fill s2 0.080 (0.084), iir 0.086 (0.089), dot2 s2 0.089 (0.092), loop_path 0.092 (0.096);
+  - item 46 unpadded's steer 0.093 (0.097);
+  - item 37's loop steers -0.038 (-0.033): still no proof, and no failure found (A44).
+
+  Table: `tools-A/race/item44_45_band_1129.tsv`, whose `*_band_b` columns hold the new numbers.
+- **Not covered:** a whole-design proof (A43's list).
+
 ## A47. A43's thinnest RAM port (v13 dot2 s2, RAMB18_X0Y11, claim uload1.upr) is now LEAN-CHECKED at the board's measured band. Its five switched address pins hold the new address for (1 + kappa) x the RAM's setup time before any clock rise the claim causes, at every corner from tonight to August. This is proved for within-die scatter kappa up to 0.08; ramsafe's untrusted one-corner bound is 0.089 (shard A, 2026-11-29 06:47 UTC, REVISED 07:01 UTC; Lean, standard axioms; the gate list comes from the bits, read by untrusted tools)
 - **Revision (07:01):** the 06:47 version proved kappa 1/20 with 45 ps to spare, on band_1129 with one table for the
   whole corner range. Audit T191 found two weak points in that band:

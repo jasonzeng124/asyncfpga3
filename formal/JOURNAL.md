@@ -3919,3 +3919,10 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   global te start were outside the theorem's range. KA now covers every slice, and instOK checks it.
 * The measured-band screens (87 outputs: A43's 8, item 44 / 45's 53, item 37, the v12 25, ...) are being re-run on
   revision b in the background.
+### progress 07:04 -- job 2: A48, research's farm suite v12 parts 2b / 3a / 3b (25 routes) screened; all SAME, no failure; measured band (rev b) thinnest RAM simple_example_1 s3 0.091, steers collatz s3 0.163; test_int16 x2 not screenable; every A43 / A46 measured-band number re-run on revision b (-0.002..-0.006, no sign change)
+* Table tools-A/race/v12_band_1129b.tsv. Item 44 / 45 table gained band_b columns.
+* Two RAM ports (simple_example_1 s3, test_bitint s3) have no bound over the whole band but are bounded at the
+  measured band.
+* test_int16: the decoder's boundary step fails (no bnd.json), as on 11-22.
+* Running: items 38 and 40 (queued board items, flow v3 automatic ipow / collatz64) rebuilt at research HEAD
+  c32d3c91ed, for the measured-band screen they have never had (B22 cleared them at the whole band).
