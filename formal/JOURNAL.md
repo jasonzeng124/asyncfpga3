@@ -4093,3 +4093,22 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 ### progress 14:36 -- A68: farm parts v14_1b (18) and v13_1a (19), all SAME with the parts' global exports set. Measured band: if_convert s1 (v14) steer 0.047 (adversary breaks it at 0.20); RAM < 0.10 on 7 routes. mk_specs_all.py's specs lack the farm's global exports (B's tool, not edited; exported by hand in nb3/memrerun.sh)
 ### progress 14:58 -- A69: the 49 capture pairs behind control merges are reached with a walk-1 premise at the merge's OR / arbiter gates (the other input idle). 718 of 736 now in Lean (Item*CaptureArb.lean, check.sh 36974 decls); margins >= 4545 ps
 ### progress 15:11 -- two-hour re-read (PROGRAM.md unchanged since 2026-11-29 04:15; research FOR-FORMAL has one new ask, 13:41 UTC: BDC_STORE_LOOPTOKEN, a token-level check that the rewrite keeps the results and arrays and that memEnd -- and every result of the call -- comes after every store completion). Audit re-checked Formal/Band at 7c80233212 (2901 theorems, standard axioms); no new REFUTED / OVERSTATED row on A. Taking the new ask (job 1).
+### progress 15:23 -- A70: research's BDC_STORE_LOOPTOKEN as a pass (job 1)
+- Lean (Formal/Rewrite/StoreToken.lean, check.sh 214 decls, standard axioms), token level, any graph the knob builds:
+  - memEnd, and anything waiting for it (out0 via bdc's end join), comes after completions 0..e of every store, where e
+    is the last execution of every loop run consumed so far. Covered: fill's merge-with-mux shape, the direct shape,
+    and =2's nest join.
+  - The proof uses only the ring's join, the steer reading a fork copy of T's test, the exit side, and in-order
+    channels; the ring's mux and its taps are not used.
+  - Lean controls: drop the completion from the join, give the steer another test, or let ctrlEnd skip the ring:
+    each gives an early memEnd. nonvacuous_fill: a two-call trace that meets every premise.
+- Arrays (property 1): with one store per controller (all 17 rewritten), or no address written by two stores, the
+  array is program order's. Two stores writing one address in different executions can leave the older value; the
+  knob's shape test does not check deps for store-only controllers. Suggested to research: refuse unless MC-marked
+  without deps.
+- ptcheck.py on bdc's own graphs (research ee03663254, 111 fixtures):
+  - =1: 4 / 4 PATTERN; =2: 13 / 13 PATTERN.
+  - Its four graph mutants and NOJOIN FAIL; unset gives KEPT.
+  - The same 46 fixtures are refused with and without the knob.
+- Not shown: liveness, the return value (argued), loads (RAW) for =2's in-place controllers, nothing below the token
+  level.

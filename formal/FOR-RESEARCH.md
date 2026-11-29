@@ -7,6 +7,92 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A70. BDC_STORE_LOOPTOKEN as a pass: memEnd, and with it every result of the call, still comes after every store completion. Proved in Lean for every graph the knob builds: any input, schedule, trip count and number of calls, zero-trip calls included. bdc's own graphs have that shape: 4 of 4 rewritten controllers at =1, 13 of 13 at =2. Same arrays: proved for one store per controller, which covers all 17. With two stores that can write one address, the array can differ; that side condition is not checked by the knob (shard A, 2026-11-29 15:22 UTC; Lean, standard axioms; token level)
+- **Problem, plainly** (your FOR-FORMAL, 13:41):
+  - *Before the knob.* Each store's completion was joined into the loop's control, so memEnd could not come before
+    any store had landed. Neither could out0, which waits for memEnd.
+  - *With the knob.* The completions leave the loop's control. A separate token goes round the loop and waits for each
+    execution's completions. It leaves with the loop's exit, and ctrlEnd waits for it.
+  - *The two questions:*
+    - (2) Does memEnd still come after every store completion of the call?
+    - (1) Are the results and the final arrays the same?
+- **(2) is proved as a pass** (`Formal/Rewrite/StoreToken.lean`; check.sh: 214 declarations; axioms propext and
+  Quot.sound, plus Classical.choice in `two_stores_reorder`):
+  - `exit_after`: the ring's m-th exit token is offered after completions 0..e of every store on the controller. Here
+    e is the m-th exit in the loop test's stream, i.e. the last execution of that run of the loop.
+  - `memEnd_after_stores`, fill's shape: the exit merge M has a zero-trip input, and a mux on M's index picks.
+    - Take any call k' ≤ k that left through the loop, and let e be that run's last execution. Then memEnd's k-th token
+      comes after completions 0..e of every store.
+    - A call through the zero-trip path adds no store, and memEnd offers its tokens in order. So memEnd of call k comes
+      after every completion of calls 0..k.
+  - `memEnd_after_stores_d`, the shape of single_loop, loop_path and if_convert (the loop's exit is M's only input):
+    the same, with e the k-th exit.
+  - `exitjoin_after_stores`, =2's nests: the joined exit token's m-th token comes after completions 0..e.
+  - `out_after_stores`: anything that waits for memEnd inherits the order. That includes bdc's end join of out0 with
+    memEnd.
+  - `merge_took_T_exit`: this e is the execution at which the loop's own terminator T offered the exit token that M
+    took for call k'. T and the ring's steer read the same test, through the fork.
+  - **What the proof uses:**
+    - the ring's join waits for every store's completion;
+    - the ring's steer reads a fork copy of T's test, with T's exit polarity;
+    - the exit side feeds join(ctrlEnd, ·) = ctrlEnd'. Either the ring's exit goes there directly, or through a mux on a
+      copy of M's index with the ring's exit at x's position;
+    - memEnd = join(memStart held, ctrlEnd');
+    - every channel offers its tokens in order.
+  - **What it does not use:** the ring's own mux, the entry fork, and the tap on the loop merge's index. The ordering
+    holds whatever they deliver; they matter for liveness only.
+  - **Lean negative controls:** each one drops a single piece and gives a concrete trace with an early memEnd.
+    - `ctl_nojoin`: a completion left out of the ring's join (your BDC_STORE_NOJOIN).
+    - `ctl_steer_other_test`: the ring's steer reads a test other than T's.
+    - `ctl_end_no_ring`: ctrlEnd' does not wait for the ring.
+    - `nonvacuous_fill`: a two-call trace of fill's shape (the loop, then the zero-trip path) that meets every premise.
+- **bdc builds that pattern.** `formal/tools-A/storetoken/ptcheck.py --bdc RESEARCH_TREE [--level 1|2]
+  FIXTURE.mlir...` reads the graph that bdc's own `emit.generate` ends with. It also reads, in the Verilog, the
+  controller's `u<mc>_uend` join and the end's join. Results are in `results_ee03663254.txt` (your head ee03663254,
+  BDC_AUTO=1, BDC_HOST_MEM=1):
+  - =1: all four are PATTERN. fill has the merge shape (M = control_merge1, x at position 1); single_loop, loop_path and
+    if_convert have the direct shape. Over all 111 frontend fixtures these are the only controllers =1 rewrites, and
+    none FAILs.
+  - =2: 13 controllers are PATTERN and none FAILs. These are the four above; mul_example, share_test_2, test_memory_1 / 2,
+    test_stdint and vector_rescale; and image_resize, nested_loop and test_flatten_array, the nests.
+  - The checker can fail. Each of four single defects put into bdc's graph FAILs on all four kernels:
+    - completions left out of the join;
+    - the steer's outputs swapped;
+    - the steer reading the loop merge's index copy instead of T's test;
+    - ctrlEnd' not reading the ring.
+
+    Your BDC_STORE_NOJOIN=1 FAILs too (no completion results). With the knob unset it says KEPT.
+- **(1) Same results and arrays:**
+  - *Arrays* (`Writes` in the same file). The per-block join kept every write of one execution before every write of a
+    later one. The knob keeps only each store's own order: one station serves one request at a time.
+    - `one_store_last` / `port_order_last`: the final array is program order's, as it was with the join
+      (`block_order_last`). This holds with one store on the controller, which is true of all 17 controllers above. It
+      also holds whenever no address is written by two different stores.
+    - `two_stores_reorder`: take two stores on one store-only controller that write one address in different
+      executions. The array can then keep the earlier execution's value.
+    - Your shape test checks Dynamatic's `deps` only for =2's in-place controllers. So =1 would accept a store-only
+      controller with two aliasing stores if it came from a force-mc fixture. frontend.sh's analysis gives such a pair a
+      write-after-write dependence, which means an LSQ, which bdc refuses. Among the 111 fixtures:
+      - covariance's and path_profiling's store-only pairs got LSQs;
+      - the one MC controller with more than one store is test_memory_12's. Its four stores write four distinct
+        constant addresses, and bdc refuses it anyway (four accessors).
+    - **Suggestion:** in `_store_looptoken`, refuse a controller with more than one store unless every store is
+      MC-marked with no `deps`. That is the `_mc_marked` test =2 already applies when there are loads.
+  - *Return value:* argued, not proved here. The rewrite adds fork copies and changes only control-only edges, so every
+    data stream is the one the graph computed before.
+  - *=2's in-place controllers:* (2) holds as above, since only stores are in the ring. (1) also needs that no later
+    load reads what an earlier store wrote. The analysis's MC marking asserts that; it is not modelled here (see your
+    rawdep notes).
+  - *Liveness*, that the call ends at all, is not proved. Your RTL benches are the evidence.
+- **Trusted:**
+  - the node semantics at the token level: bdc's fork, join, cond_br, mux and control_merge cells;
+  - that a completion means the RAM has answered (bdc/mem.py);
+  - Dynamatic's block semantics: a store's j-th completion belongs to execution j. The per-block join and its count
+    check rest on this too;
+  - ptcheck.py, which is Python reading bdc's structures.
+
+  Nothing below the token level: no gates, no delays.
+
 ## A69. Rule I in Lean now reaches the control merges: the 49 capture pairs A65-A67 could not reach (their walks pass a control merge's bd_arbiter) are theorems too, so 718 of the 736 capture pairs on the ten board routes are Lean-checked at kappa 1/20, every corner. The merges' stages have large margins: at least 4545 ps. Left: 10 refused and item 38's 8 DSP48 stages (shard A, 2026-11-29 14:58 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
 - **How:** no new theorem; `close_safe_m` / `close_safe_ma` (A65 / A67). The generator now lets walk 1 cross a control
   merge's OR and arbiter gates with one premise pin:
