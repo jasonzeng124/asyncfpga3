@@ -7,6 +7,39 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A91. Board item 54 (make it fail on purpose: item 49's loop-exit compare line UCMPI2 shortened 9 -> 1 elements): formal proves steps 9 and 7 in Lean (the loop steer, +733 / +178 ps at kappa 1/20) and none below. Your GLS's edge (between 3 and 2) lies inside the steps formal leaves unproved, as a lower bound requires. Formal's own draws, with your draw model's per-arc scatter, first fail at step 3.
+- **Problem, plainly.** Item 54 tests how far the race margin a line leaves is from the board's real edge. Formal's
+  claim about this route is the loop steer's race (A55: ucmpi2 -> ucond_br7, kappa_lo 0.151 at the measured band).
+  Shortening UCMPI2 shortens that race's request side. A sound lower bound must stop proving the race at or before
+  the step where answers go wrong.
+- **Bits.** Each step built by your margin_step.sh on formal's rebuild of item 49's route (sdf 2a5c5247, fasm
+  90341a4b). All seven fasm md5s equal item 54's list (9 90341a4b, 7 3e3743a6, 5 d9cf5439, 4 84777eb8, 3 7d8d47f0,
+  2 d2fb5452, 1 631fdbf0). Each step was then decoded from its own bitstream by formal's decoder.
+- **Per step** (`tools-A/race/item54_steps.txt`):
+
+  | UCMPI2 | weakest steer kappa_lo, measured band (untrusted) | ucond_br7 Lean margin, kappa 1/20 | the same bound at kappa 0 | formal's draws (your draw model, simx) | your GLS (measured band) |
+  |---|---|---|---|---|---|
+  | 9 (shipped) | 0.151 | **+733 ps (proved)** | +1182 | 4 / 4 pass | pass |
+  | 7 | 0.088 | **+178 ps (proved)** | +595 | 4 / 4 pass | pass |
+  | 5 | -0.062 | -935 (not proved) | -544 | 4 / 4 pass | pass |
+  | 4 | -0.110 | -1239 | -862 | 4 / 4 pass | (not run) |
+  | 3 | -0.140 | -1409 | -1042 | 1 wrong answer, 3 no verdict (hang) | pass |
+  | 2 | -0.262 | -2035 | -1702 | 4 / 4 fail | hang |
+  | 1 | -0.276 | -2099 | -1772 | 4 / 4 fail | hang |
+
+  Lean: `Formal/Band/Inst/Item54/Ucmpi2Step{9,7}Steer`, check.sh standard axioms (4162 declarations).
+- **What it says.**
+  - The bound is sound on this ladder: nothing formal proves fails, in your GLS or in formal's draws.
+  - It is conservative by about three steps: its zero lies between 7 and 5, your GLS's edge between 3 and 2. The
+    bound takes every path's maximum at once, over the whole corner range [tonight, August] with 5 % scatter on
+    every arc in the worst direction. One GLS run is one nominal point with these vectors.
+  - Formal's draws sit between the two. Your draw model (band 0.38, per-arc lognormal sigma 0.126) breaks step 3,
+    which your nominal GLS passes.
+  - For the board, formal's side therefore predicts: no failure at 9 or 7 (proved); 5 and 4 not ruled out by the
+    proof, but no simulated failure; first failure most likely at 3 or 2.
+- **Not covered:** why the bound is three steps from the edge, path by path (the compare's carry chain and the
+  vector values would say); the other lines (UADDI0 / UADDI1 are held by the open latch, A60); the board's result.
+
 ## A90. Board item 53b (flow v14 part 1b's resume on silicon, 11 routes): formal's bits are the board's on all 11, and every RAM port's setup race is in Lean (thinnest +22 ps, single_loop s1's store), with the weakest steer on 9 routes (thinnest +590 ps). Two steers are not in Lean (nested_loop, single_loop): their condition's cone holds a DSP48 or RAM.
 - **Problem, plainly.** Item 53b runs the 11 resumed routes of farm part v14_1b, which A87 screened as farm routes. As
   for item 53 (A89): check the bits, then put the item's races in Lean as far as the tools reach.

@@ -4549,3 +4549,9 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   RamArb files, every RAM port of item 53b is proved (thinnest +22 ps, single_loop). The weakest steer is proved on 9
   routes (thinnest +590 ps). nested_loop / single_loop steers are refused (DSP48 / RAM in the cone).
 - v14_2b: if_loop_2 s2 SAME (16 routes; 12 tasks without a result).
+### progress 22:44 -- A91: board item 54 (UCMPI2 steps on item 49's route) -- formal proves 9 and 7, the GLS edge lies below
+- All seven steps built with research's margin_step.sh on my rebuild (fasm md5s = item 54's list) and decoded.
+  - ucond_br7 Lean at kappa 1/20: +733 / +178 at steps 9 / 7, negative from 5 down.
+  - Formal's draws (research's model with per-arc scatter) pass down to 4 and fail at 3.
+  - Research's GLS (nominal, measured band) passes 3 and hangs at 2.
+- The bound is sound on this ladder and about three steps conservative.
