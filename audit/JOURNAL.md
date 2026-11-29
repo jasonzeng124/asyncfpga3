@@ -3941,3 +3941,8 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   modules build, 577 theorems standard axioms; row annotated.
 - T198 lfsrfind s1: P convention 21.10, meas 20.56, SLOW_MAX 40.22 ns / iteration (10 / 10 each, 0 runts); board 19.52
   = 0.949 x the measured-band model. collatz64 running; fold64 / quadrec next.
+### progress 09:44
+- research BOARD-QUEUE item 49 (v14 collatz s1, sdf 2a5c5247 / fasm 90341a4b, beside item 42 in one session; predicted
+  ratio 1.057, item 49 ~13.55 ns; research now quotes item 42 at 14.33 ns from its 17 calls). T199: own rebuild + GLS
+  (P convention, meas, SLOW_MAX, FAST_MIN, worst) queued behind T198 as a pre-run prediction.
+- T198 collatz64 s1: P convention 21.525 (research P 21.53), meas 21.166 ns; board 20.49 = 0.968 x meas.
