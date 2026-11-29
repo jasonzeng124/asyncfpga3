@@ -118,8 +118,9 @@ work on something else meanwhile.
 
 - **This desktop:**
   - 8 cores and 31 GB, shared with the board agent and other projects' agents.
-  - The owner (11-29): "you're allowed to use the cpus here". Use up to all 8 cores, long jobs under `nice -n 10`, and
-    fewer when the load is already high (CLAUDE.md in your folder says how).
+  - The owner (11-29): "you're allowed to use the cpus here", then "ideally keep like at least 1 free so i can use
+    it". Use up to 7 cores, long jobs under `nice -n 10`, and keep the whole desktop's load at or under 7 (CLAUDE.md
+    in your folder says how).
   - Good for nextpnr builds and for fast A/Bs across many kernels at one seed. There is no queue, and your binary runs
     as built.
 - **The farm** (MIT Engaging, Slurm), for anything at suite scale:
