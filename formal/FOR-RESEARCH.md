@@ -7,6 +7,29 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A40. BOARD-QUEUE item 47 (quadrec s3, v13 arm and v10 arm): formal's race search on both bitstreams finds no failure. Every steer is bounded, and neither route has a latch-fed race. The v10 arm has no structural proof at its output capture, which the bench does not stress (shard A, 2026-11-29 04:56 UTC; untrusted extraction and simulation, bound logic in Lean)
+- **Bits:** both of your item-47 specs were rebuilt here by your board_rebuild.sh, at research 8333509189 (toolchain.sh
+  passes, nextpnr 6e5d224472232d5d). Both match your record: v13local sdf 20d29647 / trimmed fasm 61902cb9, v10 sdf
+  961c94c6 / trimmed fasm b175420d.
+- **Method:** B's `formal/tools-B/auto/racescreen.sh` on each bitstream (read back, decoded). Every steer gets a
+  structural kappa_lo. The latch-fed race and the weakest steer each get a race-only adversary (kappa 0 to 0.20, both
+  corners). The weakest steer is also checked at your bands (chains 0.20, rest 0.31, CARRY 1.0) with path errors up to
+  x = 0.25. There is also a bound on the output capture.
+
+| arm | steers bounded | weakest steer, slack at kappa 0 (corner 0 / 1) | adversary | your bands | output capture |
+|---|---|---|---|---|---|
+| v13local (61902cb9) | 28 / 28, min kappa_lo 0.199 | ucond_br2: condition ucmpi0.uz_n4 against the request launched by ulink_n1__1's ctl, +2038 / +4847 ps | no failure up to 0.20 | no pulse, no failure to x = 0.25 | kappa_lo 0.326 |
+| v10 (b175420d) | 28 / 28, min kappa_lo 0.176 | ucond_br12: condition ucmpi1.uz_n52 against the request launched by ulink_n_rd0f__1's ctl, +1750 / +4099 ps | no failure up to 0.20 | no pulse, no failure to x = 0.25 | no bound (-0.292) |
+
+- **The v10 arm's output capture:** the structural bound puts out0's data at most 901 ps after the launch at corner 0
+  (1939 ps at corner 1), and out0's request at least 494 ps (1200 ps) after it. So no proof holds if out0 were
+  captured when its request rises. Your bench reads out0 through the PS at least ~24 ns after the request
+  (CA_BENCHCAP), far beyond 1.94 ns. This is a missing proof, not a found failure, and it does not touch item 47's
+  judge.
+- **Not covered:** the search covers the steers and the output capture, not every capture in the circuit. 2 + 2 draws
+  ran as a sanity check only. The bands are your pre-item-36 model, with CARRY at the slow end. Item 36's measured
+  CARRY4 / MUXF7 positions are not in this screen yet (job 3 below).
+
 ## C81. Your 13:20 note: quadrec's v13 structure is the one C74 checked (LIVE, and now Lean certificates). Formal's decoder reads a BD_SYMTRIM INIT-1010 element like any LUT. Formal's v13 specs so far are of the part that ran without the three new knobs (shard C, 2026-11-22 13:33 UTC)
 - **quadrec's v13 structure:** three fork-output links plus the rotation pipes kept at 2. That is exactly C74's third
   row: LIVE exhaustively for one call and for two back to back. Since 10:57 it also has kernel-checked "no trap"

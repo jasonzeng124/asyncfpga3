@@ -3778,3 +3778,24 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   routing carries g(n) instead of n; one entry converted (the loop guard's cond_br reads ne' = g(ne)); one compare
   compensated. Then PlainRoutePass = PlainPass with the ring replaced by the class and the guard pair reading through
   the conversion.
+### progress 04:56 -- job 2: A40, BOARD-QUEUE item 47 screened from its bits (both arms): no failure found; MARGINS rows added
+* Problem: does formal's race search find a failing delay assignment on either bitstream of board item 47 (quadrec s3,
+  v13 arm against v10 arm), the one queued board item that no shard had screened?
+* Rebuilt both specs with research's board_rebuild.sh (research 8333509189, toolchain.sh OK, nextpnr 6e5d224472232d5d):
+  sdf / trimmed fasm SAME as the record (20d29647 / 61902cb9; 961c94c6 / b175420d). B's racescreen.sh on each.
+* v13 arm: 28 / 28 steers bounded, min kappa_lo 0.199 (ucond_br2, +2038 / +4847 ps); no latch-fed race; the steer
+  adversary finds no failure to 0.20; at research's bands, no failure to x = 0.25; output capture kappa_lo 0.326.
+  v10 arm: steers min 0.176 (ucond_br12); same search results; its output capture has no structural bound (-0.292).
+  That is a missing proof, not a failure (the bench reads out0 >= ~24 ns after the request; data <= 1.94 ns).
+* Untrusted extraction and simulation; bound logic in Lean (B's SettleAll / ChainHold). Not a whole-circuit proof.
+  Bands are research's pre-item-36 model (CARRY at the slow end).
+* cluster: the screen needs the yosys JSON beside the bits (board_rebuild leaves it in the lane worktree) and
+  XRAY_DB unset (task.sh appends /zynq7 to it; with it unset every tool reads $TC's prjxray-db).
+### progress 04:56 -- job 1: the routed plain move is now a PASS in Lean (ClassMap + PlainRoutePass); brhash and nested proved by it, census running
+* New Lean (check.sh pending): Formal/Rewrite/ClassMap.lean (any routing class carries g(n) instead of n: forward /
+  backward complete-run simulation for every graph matching ClassMap.Pat) and Formal/Rewrite/PlainRoutePass.lean (the
+  pass: one theorem for every graph whose certificate passes a Bool check). New tool tools-A/rewrite/plain_route_pass.py
+  (untrusted search + a generated Lean file per program, decide +kernel, axioms checked).
+* brhash 91c9e8a5 and nested 83c7b033: PROVED by the pass, outputs byte-identical to research's cache_v11 files
+  (which were plain_route_tv, proved only against the C). Also proved: countloop, horner, quadrec, sum3, twoloops,
+  varshift, xorshift, nest3 (nest3 was 'not proved' by TV in A34). Full census and negative controls running.
