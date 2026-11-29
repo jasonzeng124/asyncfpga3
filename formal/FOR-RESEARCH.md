@@ -28,6 +28,11 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   checks): `Formal/Band/Inst/RamArb/V14R1VectorRescaleS1`, `V14R1IirS1`, `V14B2TestBoolArrayS2`,
   `V14B2TestMemory2S2`. All 35 races are proved, thinnest +117 ps (vector_rescale s1, b0). check.sh: 9424
   declarations, standard axioms.
+- **Lean for the thin RAM ports' setup races** (A77's form, `RamSetup.ram_setup`, kappa 1/20, widest checks;
+  `Formal/Band/Inst/RamV14/`, 13378 declarations, standard axioms):
+  - loop_path s1: 12 (port, launch) pairs, thinnest +162 ps;
+  - iir s1: 4, thinnest +223 ps (its arbitrated ports' launches are A82's, above);
+  - nested_loop s1: 12, thinnest +361 ps.
 - **Not covered:** the parts' unfinished tasks (this entry grows as they land); captures and holds (not board items);
   Lean for these routes' other races.
 
