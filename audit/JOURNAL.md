@@ -3980,3 +3980,8 @@ shard A from now on; bitstream theorem parked), board 8341695231.
 - Quiet: no board commit since 1715b862ac; research's README in-flight paragraph (interim v14 / v13 pairs, labelled);
   formal A66 / A67 (rule-I Lean increments; A67 drops a premise) and A68 (37 farm routes screened, untrusted tools) --
   Lean batch-check at ~15:00.
+### progress 14:44
+- research 73ed626e17: BOARD-QUEUE item 50 (RAMB18 clock-to-out / slice-FF band rings, toggle_ro_top; s1 bit de0e9346 /
+  predicted.tsv b2583680, s2 7c9e9628 / 7e712bef -- md5s checked = the item's). Pre-registered for when it runs: judge
+  re-run offline on the raw logs, own decode + own fit on predicted.tsv's terms (as item 36), and an own walk of a few
+  rings' terms if the ring structure allows (toggle stages pass through RAM / FF clock pins).
