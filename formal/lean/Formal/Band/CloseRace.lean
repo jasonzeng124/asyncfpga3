@@ -115,7 +115,7 @@ def sliceOK (I : CRInst) (k : Nat) : Bool :=
   -- the chain of events (see close_safe): each walk's quiet window starts after the previous event
   decide (I.KA2 ≤ I.b1 k) && decide (I.KA2 + 1 ≤ I.b2 k) && decide (I.KA3 + 1 ≤ I.b3 k) &&
   -- the data
-  chkS (I.bd k) (I.rS k) I.rootsS I.Smax && isSRow (I.rS k) I.nD &&
+  chkS (I.bd k) (I.rS k) I.rootsS I.Smax && (isSRow (I.rS k) I.nD || isKRoot I.rootsS I.nD) &&
   -- the latch: pins ordered and bounded, the windows of latch_close_pin
   (List.range I.lg.k).all (fun i => ordB (pinArcs I.lg I.lpcs i) && decide (I.hi k i ≤ I.Hh.getD k 0)) &&
   decide (1 ≤ I.lo k I.lj) &&
@@ -124,7 +124,7 @@ def sliceOK (I : CRInst) (k : Nat) : Bool :=
   decide (I.aA.getD k 0 + I.hi k I.lj ≤ I.lo k I.le + I.aM.getD k 0) &&
   decide (I.aM.getD k 0 ≤ I.b1 k) &&
   -- the margin: the close comes after the data settled plus the latch's data window
-  decide ((sRowOf (I.rS k) I.nD).ao + I.Wd.getD k 0 ≤ I.b1 k + 1 + (I.b2 k - I.KA2) + (I.b3 k - I.KA3)) &&
+  decide (aoS (I.rS k) I.rootsS I.nD + I.Wd.getD k 0 ≤ I.b1 k + 1 + (I.b2 k - I.KA2) + (I.b3 k - I.KA3)) &&
   -- the enable is open on the window before the close
   decide (I.We.getD k 0 ≤ (I.b2 k - I.KA2) + (I.b3 k - I.KA3)) &&
   decide (I.Hh.getD k 0 ≤ I.HhG) && decide (I.aA.getD k 0 ≤ I.aAG)
@@ -338,9 +338,24 @@ theorem close_safe (I : CRInst) (hI : instOK I = true) (N : Net) (x : Beh) (hN :
       simp only [beq_iff_eq] at this
       rw [this] at hbv; cases hbv)
     (fun q hq _ => hstab q hq)
-  obtain ⟨hDm, hDo⟩ := sRowOf_mem hDrow
-  obtain ⟨wD, hwD⟩ := hDt _ hDm
-  rw [hDo] at hwD
+  have hDv : ∃ wD, ∀ t, t0 + aoS (I.rS k) I.rootsS I.nD ≤ t → t ≤ E → x I.nD t = wD := by
+    by_cases hrow : isSRow (I.rS k) I.nD = true
+    · obtain ⟨hDm, hDo⟩ := sRowOf_mem hrow
+      obtain ⟨wD, hwD⟩ := hDt _ hDm
+      refine ⟨wD, fun t h1 h2 => ?_⟩
+      simp only [aoS, hrow, if_true] at h1
+      have := hwD t h1 h2
+      rwa [hDo] at this
+    · have hrowF : isSRow (I.rS k) I.nD = false := by simpa using hrow
+      have hroot : isKRoot I.rootsS I.nD = true := by
+        rw [hrowF, Bool.false_or] at hDrow; exact hDrow
+      obtain ⟨hqm, hqo⟩ := kRootOf_mem hroot
+      obtain ⟨wD, hwD⟩ := hstab _ hqm
+      refine ⟨wD, fun t h1 h2 => ?_⟩
+      simp only [aoS, hrowF, Bool.false_eq_true, if_false] at h1
+      have := hwD t h1 h2
+      rwa [hqo] at this
+  obtain ⟨wD, hwD⟩ := hDv
   ---------------------------------------------------------------- the latch
   have hLg := hcgSub mem_cone_L hpins
   have hbands : CBands (pk I.kn I.kd) c I.lg.k (pinArcs I.lg I.lpcs) (I.lo k) (I.hi k) := by
@@ -355,7 +370,6 @@ theorem close_safe (I : CRInst) (hI : instOK I = true) (N : Net) (x : Beh) (hN :
     have h3 := hw q.1 (hheldk q hq) (by simp only [List.any_eq_true, beq_iff_eq]; exact ⟨q, hq, rfl⟩)
     rw [h3, hlookq q hq]; rfl
   have hchain : t0 + I.b1 k + 1 + (I.b2 k - I.KA2) + (I.b3 k - I.KA3) ≤ τF := by omega
-  have hmarg' : (sRowOf (I.rS k) I.nD).ao + I.Wd.getD k 0 ≤ I.b1 k + 1 + (I.b2 k - I.KA2) + (I.b3 k - I.KA3) := hmarg
   have hCF : τC + (I.b2 k - I.KA2) + (I.b3 k - I.KA3) ≤ τF := by omega
   refine ⟨wD ^^ I.pd, fun s h1 h2 => ?_⟩
   exact latch_close_pin (src := fun i => (I.lpcs.getD i ⟨0, []⟩).src) hLg hbands hle hld hlj hed hej hdj hfbj
