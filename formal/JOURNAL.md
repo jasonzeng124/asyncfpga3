@@ -4175,3 +4175,7 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   instances are unaffected.
 - In y terms, the setup race (A73) is the thinner one for the RAM-band rule's guard.
 - Not covered: loads read by link stages directly (6 routes).
+### progress 16:40 -- A75: race-screen coverage of the store token's new cells
+- steersafe --auto now takes uslt_steer_* (B's tool, one line, marked).
+- bandscreen.sh has MUX=1 for the ring's mux selects.
+- To be run on suite13t_s5a_v14st2 when it lands.

@@ -25,7 +25,9 @@ to the capture; listed with the roots' cells).
 kappa_lo = min over corners c in {0, 1} of (R - D) / (R + D), with both sides' pin arcs into the steer LUT included."""
 import json, re, sys, collections
 AUTO = "--auto" in sys.argv
-M, STEER, COND, LAUNCH = (sys.argv[1], r"ucond_br\d+\.u\$LUT[56]", None, None) if AUTO else sys.argv[1:5]; CLS = sys.argv[sys.argv.index("--classes") + 1] if "--classes" in sys.argv else None
+# shard A, 2026-11-29 (FOR-RESEARCH A75): --auto also takes research's BDC_STORE_LOOPTOKEN steer (bdc names it
+# uslt_steer_<controller>; the same bd_steer cell as a cond_br), which the ucond_br pattern alone missed
+M, STEER, COND, LAUNCH = (sys.argv[1], r"(ucond_br\d+|uslt_steer_\w+)\.u\$LUT[56]", None, None) if AUTO else sys.argv[1:5]; CLS = sys.argv[sys.argv.index("--classes") + 1] if "--classes" in sys.argv else None
 N = json.load(open(M + "/net.json")); G = N["gates"]; names = N["nodes"]
 BB = json.load(open(M + "/bnd.json")); idx = {n: i for i, n in enumerate(names)}
 env = {idx[v] if isinstance(v, str) else v for v in BB["env"]}

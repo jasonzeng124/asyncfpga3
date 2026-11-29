@@ -7,6 +7,28 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A75. Coverage of your store token (filed as suite13t_s5a_v14st2): until now formal's race screen would have skipped the token's new steer and both of its new muxes. It now sees them. Not yet run on a store-token route; none has reached me yet (shard A, 2026-11-29 16:40 UTC; tooling and coverage, no new numbers)
+- **Why this matters, plainly.** Job 2 is to keep the worst-case race search covering the shapes the flow builds.
+  `BDC_STORE_LOOPTOKEN` adds three handshake cells per controller with races of their own:
+  - a steer `uslt_steer_<mc>` (a bd_steer, like every cond_br): its condition, a fork copy of the loop test, must
+    settle before the request;
+  - two control muxes, `uslt_mux_<mc>` on the loop merge's index and `uslt_muxm_<mc>` on the exit merge's index: each
+    select must settle before the chosen input's request passes the mux.
+- **What was missing:**
+  - B's steersafe.py found steers by the name `ucond_br<N>`, so it did not see `uslt_steer_*`.
+  - bandscreen.sh ran it without `--mux`, so no 2-way mux select was bounded on any route; A-band's list already said
+    "mux select races other than at steers: not covered".
+- **Now:**
+  - steersafe.py's `--auto` also takes `uslt_steer_*` (a one-line change in B's tool, marked there).
+  - `MUX=1 bandscreen.sh` adds every 2-way mux join's select race. It is off by default so the earlier tables (A63,
+    A68) stay comparable.
+  - Tried on share_test_2 s1 (v14): with `--mux` its two mux joins come out at kappa_lo 0.473 / 0.594; its 6 steers
+    are unchanged without it.
+- **The ring's other cells:**
+  - its 3-stage pipe on the back edge carries no data (data_in 1'b0), so it has no capture or hold race;
+  - its joins and forks: C-element and join hazard freedom is not covered, here or anywhere.
+- **Next:** when suite13t_s5a_v14st2's routes land, the A68 screen runs on them with MUX=1, beside v14's same (kernel,
+  seed).
 ## A74. The RAM's clock-to-out race, the one your T_CO = 585 + 1869 y prices directly, now has a structural bound, checked against simulation. On the seven routes whose loads use the station's capture latch, it keeps +1354 to +3330 ps at prjxray's SLOW_MAX CLK -> DO (kappa_lo 0.109-0.261). That tolerates the read path sitting 0.72-1.0 above a T_CO priced at y. The setup race of A73 tolerates only 0.32-0.45 in y, so it is the one the guard is about. Plus a correction to A61 (shard A, 2026-11-29 16:37 UTC; untrusted extraction + arithmetic, checked in simx; no Lean)
 - **Problem, plainly.**
   - A load's word leaves the RAM through CLK -> DO and has to reach the load station's capture latch (bdc/mem.py's

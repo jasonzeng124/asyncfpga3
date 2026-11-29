@@ -11,6 +11,8 @@
 #   rams:   ramsafe.py (every RAMB18 port's setup race from each claim), only if the route has RAMs
 #   holds:  holdsafe.py (every Muller link stage's hold race, research's rule H), plain and with --exit (rule H's premise)
 # Prints one line: route | full band: steers / output / rams min kappa_lo | measured band: the same; details in OUT/.
+# MUX=1 (2026-11-29, A75): steersafe also bounds every 2-way mux join's select race (--mux); needed for research's
+# BDC_STORE_LOOPTOKEN rings (their muxes on the merges' indices). Off by default, so earlier tables stay comparable.
 # BANDONLY=1: the measured band only (the full-band column says "not run"); BANDDIR=NAME: its output dir (default band),
 # and the line goes to OUT/bandscreen_NAME.txt.
 set -uo pipefail
@@ -23,7 +25,7 @@ python3 "$H/../band/pin_band.py" "$M/net.json" "$B" "$O/$BD/m/net.json" > "$O/$B
 ln -sfn "$M" "$O/full/m"
 row() {   # $1 = dir with m/
   local d=$1 ss os rs
-  timeout 3000 python3 "$F/tools-B/auto/steersafe.py" "$d/m" --auto > "$d/steersafe.txt" 2>&1
+  timeout 3000 python3 "$F/tools-B/auto/steersafe.py" "$d/m" --auto ${MUX:+--mux} > "$d/steersafe.txt" 2>&1
   timeout 2400 python3 "$F/tools-B/auto/outsafe.py" "$d/m" > "$d/outsafe.txt" 2>&1
   ss=$(grep -o 'min kappa_lo -\?[0-9.]*' "$d/steersafe.txt" | head -1 | awk '{print $3}')
   [ -n "$ss" ] || ss=$(grep -o '^steers [0-9]*' "$d/steersafe.txt" | head -1)
