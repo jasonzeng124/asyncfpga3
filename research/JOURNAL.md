@@ -10681,3 +10681,13 @@ binary of both earlier starts, of flow v10's suite and of Dynamatic's 248 routes
   the four variants). Checked here on collatz s1: the same table as before (-12.3 % / -7.1 % / -15.9 %), 4.5 min.
 - research/tools/corner/resume_local.sh follows the split (two workers over v10b's kernels, the Dynamatic side; launch.sh
   first, since it rewrites lists/w_*.txt).
+### progress 07:12 (Dynamatic side: 14 of 62 re-timed, every one equal to the auditor's T187 where both timed the route)
+- research/tools/suite/dyn_corner.sh against audit/t187/t187_summary.tsv (means over routes of nextpnr's period and of
+  prjxray SLOW_MAX / meas / flow column / FAST_MIN): 13 of 14 kernels equal to the ps; divmods differs only because the
+  auditor timed seed 1 alone (its row "1(-2,3,4)"), and seed 1 is equal (7.376 / 9.016 / 5.300 / 5.723 / 4.187 ns).
+  Two STA implementations on one delay calculator agree, so the Dynamatic side of the restatement is settled; ours is
+  what is running (farm corner_v10a since 07:04).
+- v14 preview (collatz s1): the sizing loop reached it 4 with nothing raised, nothing negative (CLEAN likely); final
+  stack, trims, search and draws next.
+- Die-shift check relaunched on item 42's route (x 0.15 / 0.40, scatter seeds 1 then 2), now that the local corner
+  workers are two.
