@@ -137,6 +137,9 @@ def inplace_note(nodes, prod, mc, stores, vtext):
     return None if ch is None else f"; in-place, LS chain {ch} (MemOrder)"
 
 
+LEANREC = []   # (--lean) the ring and its exit join for each ExitD / exitjoin PATTERN controller
+
+
 def check(g, vtext):
     nodes = g["nodes"]
     prod, cons = {}, {}
@@ -262,6 +265,10 @@ def check(g, vtext):
                             out.append(("FAIL", mname, "in-place: not one load and one store whose token is the "
                                         "load's completion (MemOrder's chain)"))
                         else:
+                            LEANREC.append({"kind": "exitjoin", "mname": mname, "F": F, "J": JN, "ST": ST, "E": E,
+                                            "cond": F["ops"][0], "condS": condS, "cnext": cnext, "cexit": cexit,
+                                            "other": ST["res"][1 - ix], "xb": ix == 0, "ctrl": E["res"][0],
+                                            "dones": dones, "x": x, "stores": [nodes[s]["name"] for s in stores]})
                             out.append(("PATTERN", mname, f"exitjoin {E['name']} (x={x}) -> exitjoin_after_stores "
                                         f"(orig_exit_after: the per-block join's guarantee at x's reader); stores="
                                         f"{[nodes[s]['name'] for s in stores]} T={T['name']}{ip}"))
@@ -303,9 +310,87 @@ def check(g, vtext):
                             "(MemOrder's chain)"))
                 continue
             note += ip
+            if shape[0] == "ExitD":
+                LEANREC.append({"kind": "ExitD", "mname": mname, "F": F, "J": JN, "ST": ST, "E": E,
+                                "cond": F["ops"][0], "condS": condS, "cnext": cnext, "cexit": cexit,
+                                "other": ST["res"][1 - ix], "xb": ix == 0, "ctrl": E["res"][0], "dones": dones,
+                                "memend": memend, "x": x, "stores": [nodes[s]["name"] for s in stores]})
             out.append(("PATTERN", mname, f"{shape[0]} {shape[1]} -> {shape[2]}; stores="
                         f"{[nodes[s]['name'] for s in stores]} T={T['name']} x={x} xb_pos={ix}{note}"))
     return out
+
+
+def lean_inst(kname, r, level, bdcrev):
+    """One Lean file: bdc's ring and exit join for one controller, the shape decided, the theorem applied."""
+    names = []
+    def cid(v):
+        if v not in names: names.append(v)
+        return names.index(v)
+    def node(kind, n):
+        return "⟨.%s, %s, %s⟩" % (kind, [cid(v) for v in n["ops"]], [cid(v) for v in n["res"]])
+    gl = [node("fork", r["F"]), node("join", r["J"]), node("steer", r["ST"]), node("join", r["E"])]
+    w = ("{ cond := %d, condT := %d, condS := %d, comps := %s, cNext := %d, cExit := %d, other := %d, xb := %s, "
+         "ctrlEnd' := %d, tap := 0, jn := 1, st := 2, ej := 3 }" % (
+             cid(r["cond"]), cid(r["condS"]), cid(r["condS"]), [cid(d) for d in r["dones"]], cid(r["cnext"]),
+             cid(r["cexit"]), cid(r["other"]), "true" if r["xb"] else "false", cid(r["ctrl"])))
+    mod = re.sub(r"(^|_)([a-z0-9])", lambda m: m.group(2).upper(), kname) + re.sub(r"(^|_)([a-z0-9])", lambda m: m.group(2).upper(), r["mname"])
+    chans = "\n".join("- %d: `%s`" % (i, v) for i, v in enumerate(names))
+    nodesdoc = "\n".join("- %d: %s `%s`" % (i, k, n["name"]) for i, (k, n) in enumerate(
+        [("fork (the tap)", r["F"]), ("join (the completions)", r["J"]), ("cond_br (the ring steer)", r["ST"]),
+         ("join (the exit)", r["E"])]))
+    if r["kind"] == "ExitD":
+        thm = """/-- **%s, controller %s: memEnd after every store completion.** In every behaviour of bdc's nodes above (their
+token semantics, `Sem`), with the controller's memEnd join reading the exit join (`hmem`: `u%s_uend` reads `%s` in bdc's
+Verilog), memEnd's k-th token is offered after completions 0..e of every store, e being the k-th exit of the loop test.
+Stores: %s. -/
+theorem memEnd_after_stores (ch : Nat → Ch) (hS : Sem g ch) (memEnd : Ch) (hmem : Waits memEnd (ch %d))
+    {k : Nat} (hk : memEnd.ex k) {e : Nat} (he : side (ch %d) %s e = true) (hc : cnt (side (ch %d) %s) e = k)
+    (s : Fin w.comps.length) {j : Nat} (hj : j ≤ e) :
+    (ch (w.comps.get s)).ex j ∧ (ch (w.comps.get s)).t j < memEnd.t k :=
+  memEnd_after_stores_g g ch hS w hw memEnd hmem hk he hc s hj
+""" % (kname, r["mname"], re.sub(r"[^A-Za-z0-9_]", "_", r["mname"]), r["ctrl"], ", ".join(r["stores"]), cid(r["ctrl"]),
+       cid(r["cond"]), "true" if r["xb"] else "false", cid(r["cond"]), "true" if r["xb"] else "false")
+    else:
+        thm = """/-- **%s, controller %s (a nest): the joined exit after every store completion.** In every behaviour of
+bdc's nodes above, the exit join `join(x, c_exit)` (in x = `%s`'s place) offers its m-th token after completions 0..e
+of every store, e being the m-th exit of the loop test; the per-block join gave x the same guarantee
+(`StoreToken.orig_exit_after`). Stores: %s. -/
+theorem exitjoin_after_stores (ch : Nat → Ch) (hS : Sem g ch)
+    {m : Nat} (hm : (ch %d).ex m) {e : Nat} (he : side (ch %d) %s e = true) (hc : cnt (side (ch %d) %s) e = m)
+    (s : Fin w.comps.length) {j : Nat} (hj : j ≤ e) :
+    (ch (w.comps.get s)).ex j ∧ (ch (w.comps.get s)).t j < (ch %d).t m :=
+  exitjoin_after_stores_g g ch hS w hw hm he hc s hj
+""" % (kname, r["mname"], r["x"], ", ".join(r["stores"]), cid(r["ctrl"]), cid(r["cond"]), "true" if r["xb"] else "false",
+       cid(r["cond"]), "true" if r["xb"] else "false", cid(r["ctrl"]))
+    txt = """import Formal.Rewrite.StoreGraph
+
+/-!
+# Formal.Rewrite.StoreGraph.Inst.%s -- GENERATED by formal/tools-A/storetoken/ptcheck.py --lean (shard A)
+
+bdc's graph for kernel `%s` with BDC_STORE_LOOPTOKEN=%s (research %s), controller `%s`: the four nodes the store
+token's argument walks, as bdc's final graph has them (extracted by ptcheck.py, untrusted; channel ids below). The
+shape is decided by `decide`; the theorem is `StoreGraph`'s.
+
+Channels:
+%s
+
+Nodes:
+%s
+-/
+
+namespace Formal.Rewrite.StoreGraph.Inst.%s
+open Formal.Rewrite.StoreToken Formal.Rewrite.StoreGraph
+
+def g : List Node := [%s]
+
+def w : WitD := %s
+
+theorem hw : shapeD g w = true := by decide
+
+%s
+end Formal.Rewrite.StoreGraph.Inst.%s
+""" % (mod, kname, level, bdcrev, r["mname"], chans, nodesdoc, mod, ",\n  ".join(gl), w, thm, mod)
+    return mod, txt
 
 
 def main():
@@ -316,6 +401,8 @@ def main():
     ap.add_argument("--tmp", default="/tmp/ptcheck")
     ap.add_argument("--mutate", choices=["nojoin", "polarity", "cond", "end", "chain"],
                     help="negative control: put one defect into bdc's graph before checking (must FAIL)")
+    ap.add_argument("--lean", default=None, help="write one Lean file per ExitD / exitjoin PATTERN controller here")
+    ap.add_argument("--rev", default="?", help="the research revision named in the Lean files")
     ap.add_argument("fixtures", nargs="+")
     a = ap.parse_args()
     env = {"BDC_AUTO": "1", "BDC_HOST_MEM": "1"}
@@ -336,7 +423,14 @@ def main():
             continue
         if a.mutate == "chain":   # the store station's token cut from the load's completion (Verilog)
             v = re.sub(r"(bdc_store_seq_\w+\s+\w+\s*\([^;]*?\.c_req\()(\w+)", r"\1n_cut_req", v, flags=re.S)
+        LEANREC.clear()
         res = check(mutate(g, a.mutate) if a.mutate and a.mutate != "chain" else g, v)
+        if a.lean and not a.mutate:
+            os.makedirs(a.lean, exist_ok=True)
+            for r in LEANREC:
+                mod, txt = lean_inst(k, r, a.level, a.rev)
+                open(os.path.join(a.lean, mod + ".lean"), "w").write(txt)
+                print(f"{k}: {r['mname']}: wrote {mod}.lean")
         if not res:
             print(f"{k}: no controller with a store")
         for st, mname, msg in res:

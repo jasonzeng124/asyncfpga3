@@ -4568,3 +4568,9 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - Check them like any other route; first any route research queues for the board, and any route built with a
   `READY:` patch. Order from now: board routes, then READY npnr routes, then in-flight farm screens, then the
   store-token Lean bridge.
+### progress 22:54 -- A92: the store token's graph step in Lean (StoreGraph) for 10 of =2's 13 controllers
+- Formal/Rewrite/StoreGraph.lean: node semantics (Sem), a decided shape (shapeD), memEnd_after_stores_g /
+  exitjoin_after_stores_g.
+- ptcheck.py --lean writes one instance per direct-exit / nest controller from bdc's graph. 10 files, check.sh OK;
+  negative controls (completion dropped, steer outputs swapped) refuted by decide.
+- Remaining Python: the 3 merge-exit controllers (fill, test_memory_1 / 2).
