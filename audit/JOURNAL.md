@@ -3776,3 +3776,9 @@ shard A from now on; bitstream theorem parked), board 8341695231.
 - research 82ac4708e7: predictions written before the runs (item 48: R ~1.01 under reading S "the August gap was the
   sessions", 0.92 under C); de311cd8ff: 13 kernels with no v10 ratio (49 routes) not timed in the restatement.
 - formal 8fa73f2a25: holdsafe.py (rule-H link hold race bounded from the bits) -- tool; later.
+### progress 05:53
+- T187 complete (62 kernels; the headline's 38): Dynamatic at our flow column 0.849 x nextpnr's figure, meas 0.734,
+  prjxray SLOW_MAX 1.301. Restated from the v10 table (its own --no-ratio isprime / stencil_2d): 0.924 -> 1.080 with
+  both sides at our flow column (digit circuit once 1.113); estimates ~1.2 (meas) and ~1.3-1.4 (SLOW_MAX) from own
+  our-side spot checks. Row at the top (OVERSTATED: corners mixed; the PROGRAM's "~1.7x" projection not supported);
+  audit/findings/T187.md has the per-kernel table. Research's restatement will be checked against it.

@@ -15,6 +15,7 @@ import re
 import sys
 
 readme, summ = sys.argv[1], sys.argv[2]
+NORATIO = set(sys.argv[3].split(",")) if len(sys.argv) > 3 else set()   # the headline command's --no-ratio list
 tab = {}
 lines = open(readme).read().split("\n")
 start = next(i for i, l in enumerate(lines) if l.startswith("| kernel | status |"))
@@ -26,7 +27,7 @@ for l in lines[start + 2:]:
     m = re.match(r"(?:fit )?([0-9.]+)", pcol)
     d = re.match(r"([0-9.]+) \(measured", dcol)
     r = re.match(r"([0-9.]+)", rcol)
-    if status.startswith("PASS") and m and d and r:
+    if status.startswith("PASS") and m and d and r and k not in NORATIO:
         tab[k] = dict(ours=float(m.group(1)), dyn=float(d.group(1)), ratio=float(r.group(1)), fit=pcol.startswith("fit"))
 own = {}
 hdr = None
