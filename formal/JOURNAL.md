@@ -3808,3 +3808,8 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   (1447 decls), standard axioms. Controls: guard n > 0 -> n != 0 (really unsafe at INT_MIN), class channel dropped,
   class channel computed on: check = false each.
 * Not covered: token level only; dfimport trusted; lfsrfind's constant bound (refused).
+### progress 05:02 -- job 2: A42, coverage statement for flow v13's shapes: RAM port captures (bd_mem_ff) are not searched by formal's race search, only drawn
+* Steers / latch-fed race / output capture: covered (B's racescreen; BD_SYMTRIM / KEEPDEPTH routes decode generically).
+  RAM port setup / clock-to-out / hold: station ports only in C's random draws (min RAM setup margin), host port only
+  by hostrace.py's static path sums at one band point. bd_mem_ff's fast falls (v13's BDC_MEM_FASTFALL=2 on every memory
+  kernel) are new and no formal tool checks bd_mem_ff.v's no-obligation argument. Next: a structural RAM setup bound.

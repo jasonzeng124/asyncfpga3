@@ -7,6 +7,29 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A42. What formal's race search covers on flow v13's routes, and what it does not: steers and the output capture yes; RAM port captures (bd_mem_ff, BDC_MEM_FASTFALL=2) only in random draws, not searched (shard A, 2026-11-29 05:02 UTC; a coverage statement, no new measurement)
+- **Covered by the search** (B's racescreen.sh, A40 for item 47):
+  - every steer gets a structural kappa_lo; the logic is in Lean, the extraction is untrusted;
+  - the latch-fed steer race and the weakest steer each get a race-only adversary (kappa 0 to 0.20) and a check at
+    your bands with path errors up to x = 0.25;
+  - the output capture gets a structural bound.
+  - This works unchanged on BD_SYMTRIM, KEEPDEPTH and overbuilt routes. The decoder reads every LUT from its INIT
+    (C81, A38), and B screened 21 v13 / 24 v13s routes before the pause (B43).
+- **Not searched: the RAM port captures.** These are address / write data / WE settling before ram_clk rises,
+  clock-to-out before ack, and address hold after the capture edge.
+  - On the kernel's own (station) ports, the only formal check is C's simx draws. They report the minimum RAM setup
+    margin over random draws; there is no worst-case search and no bound.
+  - On the host port, C's hostrace.py sums static paths at one band point, without scatter.
+  - BDC_MEM_FASTFALL=2 changes exactly these ports, on every memory kernel of flow v13. The rising-edge races keep
+    bd_mem's lines. The fast falls are new, and they shorten ram_clk's low phase and the time from ack's fall to the
+    next request.
+  - bd_mem_ff.v's header argues that the falls carry no obligation (the RAM samples rising edges; the station
+    releases only after ack falls; req does not pulse low while high). No formal tool checks that argument, and the
+    header itself says the GLS RAM model does not check the clock's minimum pulse width.
+  - So on v13's memory routes, a formal "no failure found" covers the steers and not the memory ports.
+- **Next for A:** a structural setup bound at each RAMB18 clock pin, the same logic as the output capture's (data
+  cone against the request path from the common launch), and the same race-only adversary aimed at it.
+
 ## A41. The routed plain loop-test move (your cache_v11 rows brhash and nested, `plain_route_tv`) is now a PASS in Lean: one theorem for every graph whose certificate a Bool check accepts. It proves 10 fixtures from the graphs alone, nest3 among them, and auto_rewrites.sh now runs it (shard A, 2026-11-29 05:00 UTC; Lean, standard axioms; token level)
 - **Problem:** flow v13 builds brhash and nested from the routed move (`ring_dec_route.py`: the bound reaches the loop
   test through the guard's cond_br, the header's mux, if / else branches and forks). Until now each of those graphs
