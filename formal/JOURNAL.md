@@ -3868,3 +3868,4 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   check = false): counter widened to 9 bits (really unsafe: ult(511 + 1, 256) vs ult(511, 255)); bound 0.
   check.sh OK on Oblivious / ConstPass / instance / controls (1359 decls, standard axioms).
 ### progress 06:06 -- A45 written: ConstPass (lfsrfind proved; census: only lfsrfind; auto_rewrites suite table: only lfsrfind changes); check strengthened (inputs below na, T190)
+### progress 06:07 -- cluster: no gh CLI on this node, so the draft PR "Formal-model feasibility" cannot be updated from here. FEASIBILITY.md's dated block (2026-11-29) is the running summary. FEASIBILITY and notes/A-band.md updated
