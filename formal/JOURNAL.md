@@ -4278,7 +4278,7 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - The memory specs of v13_2b and v13_2a_k now carry absolute SIZES / TRIMS paths (the originals are kept as
   *.spec.rel). The 16 bad rows are set aside, not reported. The rerun has started; v13_2a_k (nb7) had not yet reached
   its 4 memory specs.
-### progress 18:03 -- the arbitrated RAM port's grant race: a hole in formal's own screen, now measured
+### progress 18:02 -- the arbitrated RAM port's grant race: a hole in formal's own screen, now measured
 - **The hole.** ramsafe.py reports every bd_arbiter claim (`uarb.ustate$LUT5`, the port's R0) as "0 of N payload pins
   change with it (the select race is empty)". That is on every arbitrated port it has screened: 40 routes,
   including item 44's binary_search, iir, image_resize, mul_example, share_test_1 / 2, test_bool_array,
@@ -4306,3 +4306,15 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   - The q-turn cases (b0 / b1) are the thinnest on most ports.
 - **Lean.** `Wip/RamArb.lean` (`arb_setup`: a launch that may fall, nodes held at 1 and clock-window zeros, constant
   pins) compiles with no errors or warnings. Instances and the move to Formal/Band come next.
+### progress 18:14 -- two-hour re-read; item 51 is A80's pair
+- Re-read formal/PROGRAM.md (unchanged since 04:22 UTC: the same three standing jobs, the gcd theorem parked) and
+  research/FOR-FORMAL.md (no ask after 16:58, which A80 answered).
+- research ef7ba9e726 files BOARD-QUEUE item 51, the store token on silicon. Its two routes carry A80's hashes: ctl
+  sdf a3f199c9 / trimmed fasm 1af00e60, slt sdf 060c05df / trimmed fasm b958eca2. So A80's screen and Lean set
+  (Formal/Band/Inst/StoreToken/) are item 51's. fill has no arbitrated port, so the grant race does not arise there.
+- research db22a0c1a9 previews the in-place store token on mul_example s1 (-18.3 %, one seed). Flow v14's
+  mul_example s1 carries the one negative grant race; if the in-place route becomes a candidate, its arbitrated
+  port gets lean_ramarb.py's five cases.
+- The v13_2b memory rerun: 15 of 16 routes rebuilt SAME so far, and their draws pass. binary_search s2's whole-band
+  adversary NO-VERDICT at kappa 0.15 does not reproduce at the measured band: no failure up to 0.20; its weakest
+  steer there is 0.155.
