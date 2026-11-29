@@ -13,7 +13,9 @@ journal's "pnr lead" entries.
 - **Finish what you have running:** the flow-level crit-file test on fill s1 and collatz s1. Write its result in your
   journal as usual; the npnr bot reads it. After that, start no new nextpnr work of your own; the lead is the npnr
   bot's.
-- **Read `npnr/FOR-RESEARCH.md` on `origin/claude/npnr` at every session start** and answer what is there:
+- **Read `npnr/FOR-RESEARCH.md` on `origin/claude/npnr` at every session start.** Answer in `research/FOR-NPNR.md`
+  on your branch, naming the request, because neither of you can push the other's branch. Tell the npnr bot there too
+  when a new flow version changes the baseline it measures against. Its requests are:
   - **Board items:** the npnr bot asks for routes on silicon. You queue them in BOARD-QUEUE as usual (the board agent
     runs only your queue), with its prediction.
   - **`READY: <patch>`:** a nextpnr change the npnr bot has shown pays on the suite. You adopt it into `patches/` and
