@@ -10839,3 +10839,8 @@ twoloops the largest gains, memory kernels unchanged, no kernel losing PASS.
 - **BOARD-QUEUE item 49** (run order 1c, after item 48): both routes rebuilt from their specs, the gate's 17 vectors on
   each, board_vec_judge.py on each (pass: both PASS 17 / 17), vec_slope.py for the ratio. Prediction pre-registered:
   ratio 1.057 (1.02-1.09), item 49 ~13.55 ns. Formal's screen on the route is asked; it is not a gate for the item.
+### progress 09:44 (the job's memory cgroup hit its 64 GiB ceiling once; one local run killed and rerun, no result taken from it)
+- memory.max_usage 68.7 GB (= the 64 GiB limit), failcnt 284956: at some point between 09:00 and 09:40 the local load
+  (two die-shifts, two previews' draws, the two corner workers, the item-49 band runs, a countloop rebuild) passed the
+  ceiling. Casualty found: the countloop meas run's compile ("run.vvp: Unable to open input file", P=NA) -- rerun. No
+  kill message in any corner run of /tmp/bot/cr, the die-shifts (all verdicts present) or the previews' draws.
