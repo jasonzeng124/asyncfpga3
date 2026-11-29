@@ -3958,3 +3958,12 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   detB now has a fast path for rows that assign every pin, with forcesP_mono + B's forcesP_all as its proof.
 * Next: the latch-held kind (B29 / B30) is drafted. Generated for 41 routes; the thinnest is item 46 unpadded's
   ucond_br14 at +71 ps. 6 routes have DSP48s in the weakest steer's cone.
+### progress 08:54 -- A52 (latch-held steers in Lean: 41 of 47 board-item routes' weakest steers; item 46 unpadded's B36 race +71 ps), A53 (35 new farm routes, all SAME, measured-band bounds positive; measured-band adversary fails only brhash s3 / lfsrfind s3 at 0.20), A54 (link holds, rule H, in Lean: HoldRace.hold_safe; the 2-3 tightest latch-to-latch holds on every board item's route; thinnest item 38 +93 ps)
+* Lean: SteerRace gains highS (a condition latch's own ctl known high, premise) and the generator follows
+  steersafe's latch terms (CUTONLY). All steer instances regenerated; check.sh 68833 decls, standard axioms.
+* HoldRace: TabMem (ack walk to the sender's controller, sender latch held by its feedback, both values of its bit)
+  + B's latch_close_pin (restated, same proof). check.sh: hold files 2676 decls; with controls 1048 decls.
+  Controls: kappa 1/4, sender without feedback, enable active-low: instOK = false.
+* Farm batch: two launch failures before it ran (XRAY_DB unset breaks xray_delay in lane2.sh; stale worktree
+  registrations), then 35 / 35 SAME. Whole-band adversary failures on 8 routes; re-run at the measured band.
+* Audit T194 (A47 / A50 CONFIRMED; scope: clock-high times from aClkG on) noted in FOR-RESEARCH.

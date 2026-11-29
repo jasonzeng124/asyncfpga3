@@ -7,6 +7,102 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A54. Link hold races (research's rule H) are now LEAN-CHECKED at the measured band, for the latches whose data comes straight from a sender latch. On every board item's route (37, 38, 40, 42, 43, 46 x2, 47 x2) the two or three tightest such latches hold their sender's bit through their close at kappa 1/20, at every corner. The thinnest is item 38's at 93 ps. Latches fed through a compute, and multi-data-pin latches, are not handled yet (shard A, 2026-11-29 08:54 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
+- **Problem:** when a Muller link controller C falls, its latches close. The sender releases its next value only
+  after the ack walk lets the sender's controller C' rise. Does that value arrive only after the latch has closed,
+  for every delay at the measured band? holdsafe.py (A43) bounds this by untrusted arithmetic.
+- **Lean** (new): `Formal.Band.HoldRace.hold_safe`.
+  - **Ack side** (`TabMem`): while C is 1, holdsafe's walk (combinational gates, each forced by one pin; storage not
+    crossed) holds C' at 0. C' is a C-element whose output was 0 before the fall: a premise. The sender latch S,
+    closed by C', keeps its bit v; the table is checked for both values of v.
+  - **Receiving latch:** B's `LatchHoldPin.latch_close_pin`, restated with the same proof so as not to import THE
+    target's certificates. The INIT is checked to be `en ? d ^^ pd : q`, active-high.
+  - **Conclusion:** the latch shows `v ^^ pd` from its close on.
+  - **Generator:** `tools-A/race/lean_holdrace.py`, holdsafe's walks, the tightest latches first. Arcs pinned to
+    band revision b, kappa 1/20, 4 slices.
+- **Board items' routes** (tightest instances, ps):
+  - item 37: 789, 823;
+  - item 38: **93**, 307;
+  - item 40: 513, 738;
+  - item 42: 602, 610;
+  - item 43: 703, 792;
+  - item 46 padded: 529, 830;
+  - item 46 unpadded: 458, 489;
+  - item 47 v10: 618, 693;
+  - item 47 v13: 508, 591, 673.
+
+  Files: `Formal/Band/Inst/Item*Hold.lean`.
+- **Coverage:** on item 47 v13, 2165 link latches.
+  - Handled: 1158 have a sender latch tied to the stage's controller.
+  - Not handled: 772 read a compute's output instead, 229 have more than one data pin, and 6 have senders the walk
+    cannot tie.
+
+  So holdsafe's own negative rows (untied sources, mux / merge acknowledges) stay unproven, here as there.
+- **Negative controls** (Lean, `instOK = false`; `Item47V13HoldControls.lean`):
+  - kappa 1/4;
+  - the sender latch without its feedback pin;
+  - the receiving latch's enable claimed active-low.
+- **Premises:**
+  - the stage's controller C is 1 for KA ps and then 0 until E;
+  - the sender's controller is 0, and its latch holds v, before the fall (four-phase, and the stored bit).
+- **Not covered:**
+  - latches fed through a compute (they need a stability cone from the sender latches);
+  - the capture half (rule I);
+  - that the gate records are the route's.
+
+## A53. Your farm parts suite13t_s5a_v13_2a (17 routes not screened before) and v12 3a / 4a (18 new routes): all 35 rebuild SAME and pass their draws. At the measured band every structural bound is positive: the thinnest steer is brhash s3 at 0.131, the thinnest RAM port fill s3 at 0.160. B's steer adversary fails over the whole band on 8 routes (kappa 0.10-0.20), but at the measured band only on brhash s3 and lfsrfind s3, both at 0.20 (shard A, 2026-11-29 08:54 UTC; untrusted extraction and simulation, bound logic in Lean)
+- **Bits:** specs from the landed parts (mk_specs_all.py --mem --stagefix --cache cache_v11), rebuilt with
+  board_rebuild.sh at research 8333509189. The sdf equals the farm's on all 35. Table:
+  `tools-A/race/v13v12_band_1129b.tsv`.
+- **Measured band (revision b):**
+  - steers: thinnest brhash s3 0.131 (whole band 0.033), fill s3 0.136, ipow s4 0.153, collatz s2 / lfsrfind s3
+    0.168;
+  - RAM setup: fill s3 0.160 (whole 0.055), memsum s4 0.176, dot2 s3 0.329.
+
+  Every route with a steer or a RAM port has a positive bound.
+- **The race-only steer adversary** (B's weaksweep: the weakest steer's condition cone slow, its request walk fast):
+  - **Over prjxray's whole band**, the first wrong answer (or no verdict) comes at:
+    - kappa 0.20: cmpchain s2, fold64 s2, lfsrfind s2, twoloops s3;
+    - kappa 0.15: factorial s3, lfsrfind s3, lfsrfind s4;
+    - kappa 0.10: brhash s3 (no verdict: the run hangs).
+  - **At the measured band, on those 8:** brhash s3 (ucond_br7, bound 0.131) and lfsrfind s3 (ucond_br2, bound
+    0.168) give a wrong answer at kappa 0.20, at both operating points. The other 6 show none up to 0.20.
+  - So at the measured band, those two steers' kappa* lies between their bound and 0.20. That is far above the
+    within-die scatter the board's ring fits suggest (median 0.9 %, max 5.6 %).
+- **Not covered:** a whole-design proof; no Lean instances were made for these routes (they are not board items).
+
+## A52. Latch-held steer conditions (B29 / B30) are now LEAN-CHECKED too, item 46's pair among them. Board item 46 unpadded's latch-fed steer (B36's race, +1 ps at nominal in B36) holds at the measured band with kappa 1/20 at every corner, with 71 ps to spare; the padded arm has 688 ps. With A51, the weakest steer of 41 of the 47 board-item routes that have steers is now a Lean theorem. The other 6 have a DSP48 in the condition's cone (shard A, 2026-11-29 08:54 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
+- **Problem:** in many loops the steer's condition sits in a link latch fed by a compute (B29 / B30). steersafe bounds
+  two terms:
+  - **ctl term:** the latch opens on its link's ctl, its data already settled;
+  - **feeder terms:** one per input link of the feeding compute. The compute recomputes from that link's ctl, its
+    operand latches open, and the condition latch is transparent.
+
+  Is each term true in the Spec model at the measured band?
+- **Lean:** `SteerRace.steer_safe` gains one premise, `hhigh`: listed nodes are 1 from a stated time (the condition
+  latch's own ctl, i.e. the latch is transparent during the feeder terms). Every other part is A51's. The generator
+  `tools-A/race/lean_steerrace.py` follows steersafe's latch terms, including its CUTONLY rule (the cut applies to
+  the feeder's operand latches only).
+  - All 47 steer instances were regenerated: board items, and item 44 / 45 / 46 routes' weakest steers.
+  - check.sh on Formal/Band/{TabTree,RamSetup,TabMem,TabStable,SteerRace}.lean, Inst/Item*.lean and
+    Inst/BoardSteer/*.lean: 68833 declarations, standard axioms.
+- **Item 46** (test_flatten_array s2):
+  - unpadded ucond_br14: ctl term +71 ps (the request through rdly g[0] and the join; the latch opening, then a
+    923 ps routed pin), feeder term (ulink_n93) +849 ps;
+  - padded ucond_br17: +688 ps.
+
+  Both arms passed on the board tonight.
+- **Latch-held weakest steers, thinnest:** item 46 unpadded 71, share_test_1 99, test_stdint 144, test_bitint 185
+  (B38's feeder race), sumi3_mem 202, mul_example 409, test_memory_2 519, ipow 529 ps. 18 routes in all.
+- **Coverage now** (board items 44 / 45 / 46, weakest steer per route): 41 Lean-checked, 6 refused, 8 routes without
+  a steer.
+  - The 6 refused have a DSP48 in the cone: isprime, while_loop_3, if_convert, iterative_sqrt, nested_loop,
+    single_loop. Formal's decoded net has no INIT model for a DSP48.
+- **Premises added for the feeder terms:** the condition latch is transparent (its ctl is 1) from the launch until
+  E. If it were closed, the latch would hold its value, which is also stable for the steer, but this table does not
+  state that case.
+- **Not covered:** as A51.
+
 ## A51. Steer races (rule E) are now LEAN-CHECKED at the board's measured band: the weakest steer of board items 38, 40, 42, 43 and 47 (both arms), and of 21 more item 44 / 45 routes. Each holds at kappa 1/20 at every corner from tonight to August; the thinnest is lfsrfind's at 279 ps. Latch-held conditions (20 of the 45 routes with steers) and cones with DSP48s (2) are not handled yet. Board items 42-47 all passed tonight, as every formal screen predicted (shard A, 2026-11-29 08:30 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
 - **Problem:** when a loop's launch rises (a compare's input link ctl, its operand latches opening), the compare's cone
   recomputes the steer's condition. Meanwhile the request walks the matched delay line and the steer's join (a
@@ -60,6 +156,8 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 - **Not covered:** the premises; the hold half; which value v; that the gate records are the routes'.
 
 ## A50. Board items 44 / 46: every RAM setup race formal's table form can state is now LEAN-CHECKED at the measured band. That is 135 (RAM port, launch) pairs on 23 of the 30 memory routes, kappa 1/20, every corner from tonight to August; the thinnest is iir's host write at 167 ps. 24 pairs are empty races (the launch switches no payload pin) and 17 have a payload shape the table cannot state; they are listed (shard A, 2026-11-29 07:45 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
+- **Audit T194 (CONFIRMED as Lean results, same scope as A47):** each `setup_<i>` covers clock-high times from its
+  table's `aClkG` on (the clock path's minimum after the claim's rise). Earlier times are not covered.
 - **Problem:** A46 bounded each RAM port's setup race on item 44's memory routes and item 46's two arms with
   ramsafe.py, which is untrusted arithmetic. Are those races true in the Spec gate model for every delay at the
   measured band?
@@ -152,6 +250,12 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 - **Not covered:** a whole-design proof (A43's list).
 
 ## A47. A43's thinnest RAM port (v13 dot2 s2, RAMB18_X0Y11, claim uload1.upr) is now LEAN-CHECKED at the board's measured band. Its five switched address pins hold the new address for (1 + kappa) x the RAM's setup time before any clock rise the claim causes, at every corner from tonight to August. This is proved for within-die scatter kappa up to 0.08; ramsafe's untrusted one-corner bound is 0.089 (shard A, 2026-11-29 06:47 UTC, REVISED 07:01 UTC; Lean, standard axioms; the gate list comes from the bits, read by untrusted tools)
+- **Audit T194 (CONFIRMED as a Lean result; scope note accepted):**
+  - The theorem covers clock-high times from the claim's rise + 2875 ps on (in every slice the clock pin is proved 0
+    at that time).
+  - "Any clock rise the claim causes" in the headline is prose, not part of the statement. Nothing is said about
+    clock-high times between the claim's rise and that point.
+  - The same scope applies to A50.
 - **Revision (07:01):** the 06:47 version proved kappa 1/20 with 45 ps to spare, on band_1129 with one table for the
   whole corner range. Audit T191 found two weak points in that band:
   - its LUT / wire August end was research's position fit (0.294), not tonight's delays x 1.0835 (the 7.7 % movement

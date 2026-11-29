@@ -2856,6 +2856,8 @@ def I_0 : SInst where
     { node := 93612, val := none, ao := 7281 }]
   Smax := 14736
   Tlo := 7851
+  highS := []
+  aoH := 7281
 
 theorem hI_0 : instOK I_0 = true := by decide +kernel
 
@@ -2865,14 +2867,15 @@ theorem setup_0 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hm
     (hl0 : ∀ t, t0 ≤ t → t ≤ t0 + 7280 → x 48388 t = false)
     (hl1 : ∀ t, t0 + 7280 + 1 ≤ t → t ≤ E → x 48388 t = true)
     (hstore : ∀ k, k < 4 → ∀ r ∈ I_0.storeR k, ∀ t, t0 ≤ t → t ≤ t0 + 7280 → x r.gate.out t = false)
-    (hstab : ∀ q ∈ I_0.rootsS, q.val = none → ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v) :
+    (hstab : ∀ q ∈ I_0.rootsS, q.val = none → ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
+    (hhigh : ∀ u ∈ ([] : List Nat), ∀ t, t0 + 7281 ≤ t → t ≤ E → x u t = true) :
     ∃ c : ℚ, 0 ≤ c ∧ c ≤ 1 ∧ ∃ F : Nat → Nat → Nat,
       (∀ t, cStart (pk 1 20) I_0.sg I_0.spcs ≤ t →
         (∀ i, i < I_0.sg.k → F i t ≤ t ∧ SumAdm (pk 1 20) c (pinArcs I_0.sg I_0.spcs i) (t - F i t)) ∧
         x I_0.sg.out t = I_0.sg.init.testBit (addr I_0.sg.k fun i => x (I_0.srcOf i) (F i t))) ∧
       ∃ v : Bool, ∀ t, t0 + 7851 ≤ t → t ≤ E → x 62518 (F 2 t) = true → x 62508 (F 0 t) = v :=
   steer_safe I_0 hI_0 N x hN hb hmem t0 E hS (by simp only [I_0]; omega) hl0 hl1 hstore
-    (fun u hu => by simp [I_0] at hu) hstab
+    (fun u hu => by simp [I_0] at hu) hstab hhigh
 
 
 /-- The tables of `setup_1` (generated). -/
@@ -3418,6 +3421,8 @@ def I_1 : SInst where
     { node := 86658, val := none, ao := 7410 }]
   Smax := 14736
   Tlo := 7980
+  highS := []
+  aoH := 7410
 
 theorem hI_1 : instOK I_1 = true := by decide +kernel
 
@@ -3427,13 +3432,14 @@ theorem setup_1 (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hm
     (hl0 : ∀ t, t0 ≤ t → t ≤ t0 + 7409 → x 62727 t = false)
     (hl1 : ∀ t, t0 + 7409 + 1 ≤ t → t ≤ E → x 62727 t = true)
     (hstore : ∀ k, k < 4 → ∀ r ∈ I_1.storeR k, ∀ t, t0 ≤ t → t ≤ t0 + 7409 → x r.gate.out t = false)
-    (hstab : ∀ q ∈ I_1.rootsS, q.val = none → ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v) :
+    (hstab : ∀ q ∈ I_1.rootsS, q.val = none → ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
+    (hhigh : ∀ u ∈ ([] : List Nat), ∀ t, t0 + 7410 ≤ t → t ≤ E → x u t = true) :
     ∃ c : ℚ, 0 ≤ c ∧ c ≤ 1 ∧ ∃ F : Nat → Nat → Nat,
       (∀ t, cStart (pk 1 20) I_1.sg I_1.spcs ≤ t →
         (∀ i, i < I_1.sg.k → F i t ≤ t ∧ SumAdm (pk 1 20) c (pinArcs I_1.sg I_1.spcs i) (t - F i t)) ∧
         x I_1.sg.out t = I_1.sg.init.testBit (addr I_1.sg.k fun i => x (I_1.srcOf i) (F i t))) ∧
       ∃ v : Bool, ∀ t, t0 + 7980 ≤ t → t ≤ E → x 62518 (F 2 t) = true → x 62508 (F 0 t) = v :=
   steer_safe I_1 hI_1 N x hN hb hmem t0 E hS (by simp only [I_1]; omega) hl0 hl1 hstore
-    (fun u hu => by simp [I_1] at hu) hstab
+    (fun u hu => by simp [I_1] at hu) hstab hhigh
 
 end Formal.Band.Inst.Item43Br6

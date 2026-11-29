@@ -1666,6 +1666,8 @@ def I : SInst where
     { node := 73341, val := none, ao := 6510 }]
   Smax := 15048
   Tlo := 6884
+  highS := []
+  aoH := 6510
 
 theorem hI : instOK I = true := by decide +kernel
 
@@ -1675,13 +1677,14 @@ theorem setup (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk 1 20) N x) (hmem
     (hl0 : ∀ t, t0 ≤ t → t ≤ t0 + 6509 → x 48504 t = false)
     (hl1 : ∀ t, t0 + 6509 + 1 ≤ t → t ≤ E → x 48504 t = true)
     (hstore : ∀ k, k < 4 → ∀ r ∈ I.storeR k, ∀ t, t0 ≤ t → t ≤ t0 + 6509 → x r.gate.out t = false)
-    (hstab : ∀ q ∈ I.rootsS, q.val = none → ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v) :
+    (hstab : ∀ q ∈ I.rootsS, q.val = none → ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
+    (hhigh : ∀ u ∈ ([] : List Nat), ∀ t, t0 + 6510 ≤ t → t ≤ E → x u t = true) :
     ∃ c : ℚ, 0 ≤ c ∧ c ≤ 1 ∧ ∃ F : Nat → Nat → Nat,
       (∀ t, cStart (pk 1 20) I.sg I.spcs ≤ t →
         (∀ i, i < I.sg.k → F i t ≤ t ∧ SumAdm (pk 1 20) c (pinArcs I.sg I.spcs i) (t - F i t)) ∧
         x I.sg.out t = I.sg.init.testBit (addr I.sg.k fun i => x (I.srcOf i) (F i t))) ∧
       ∃ v : Bool, ∀ t, t0 + 6884 ≤ t → t ≤ E → x 79322 (F 2 t) = true → x 62952 (F 3 t) = v :=
   steer_safe I hI N x hN hb hmem t0 E hS (by simp only [I]; omega) hl0 hl1 hstore
-    (fun u hu => by simp [I] at hu) hstab
+    (fun u hu => by simp [I] at hu) hstab hhigh
 
 end Formal.Band.Inst.BoardSteer.Gather

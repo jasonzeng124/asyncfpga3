@@ -27,6 +27,8 @@ of `N` at `pk kn kd`, and
 - the listed storage gates of the request side are 0 on `[t0, t0 + KA]` (four-phase: returned to zero),
 - the request side's other held-0 sources are 0 on `[t0 + aoZ, t0 + Ez]`, each stable root of the cone holds some
   value on `[t0 + ao, E]` (the operands, settled: the link's own bundling),
+- the listed known-high nodes (`highS`: a latch-held condition's own link ctl, i.e. the condition latch is
+  transparent) are 1 on `[t0 + aoH, E]`,
 - `Smax <= t0`, `t0 + Ez <= E`,
 then in the steer's own gate relation (read times `F` at the behaviour's corner) there is a value `v` such that at
 every `t` in `[t0 + Tlo, E]` at which the steer reads its request pin as 1, it reads its condition pin as `v`.
@@ -59,6 +61,8 @@ structure SInst where
   rootsS : List KRoot
   Smax : Nat
   Tlo : Nat
+  highS : List Nat := []
+  aoH : Nat := 0
 
 def SInst.bd (I : SInst) (k : Nat) : Bd := ⟨I.kn, I.kd, k, k + 1, I.n⟩
 def SInst.rR (I : SInst) (k : Nat) : List MRow := I.rowsR.getD k []
@@ -81,9 +85,11 @@ def rootROK (I : SInst) (q : Root) : Bool :=
   (q.node == I.nLaunch && decide (q.bo ≤ I.KA)) ||
   (I.zerosR.contains q.node && decide (I.aoZ ≤ q.ao) && decide (q.bo ≤ I.Ez))
 
-/-- Condition-side roots: the launch at 1 (an opened latch's enable) from KA + 1, or a stable root. -/
+/-- Condition-side roots: the launch at 1 (an opened latch's enable) from KA + 1, a node held at 1 by premise (a
+transparent condition latch's own ctl, `highS`) from `aoH`, or a stable root. -/
 def rootSOK (I : SInst) (q : KRoot) : Bool :=
-  (q.node == I.nLaunch && q.val == some true && decide (I.KA + 1 ≤ q.ao)) || q.val == none
+  (q.node == I.nLaunch && q.val == some true && decide (I.KA + 1 ≤ q.ao)) ||
+  (I.highS.contains q.node && q.val == some true && decide (I.aoH ≤ q.ao)) || q.val == none
 
 def sliceOK (I : SInst) (k : Nat) : Bool :=
   chkM (I.bd k) (I.rR k) I.rootsR I.valR I.Smax && chkS (I.bd k) (I.rS k) I.rootsS I.Smax &&
@@ -123,7 +129,8 @@ theorem steer_safe (I : SInst) (hI : instOK I = true) (N : Net) (x : Beh) (hN : 
     (hl1 : ∀ t, t0 + I.KA + 1 ≤ t → t ≤ E → x I.nLaunch t = true)
     (hstore : ∀ k, k < I.n → ∀ r ∈ I.storeR k, ∀ t, t0 ≤ t → t ≤ t0 + I.KA → x r.gate.out t = false)
     (hzero : ∀ u ∈ I.zerosR, ∀ t, t0 + I.aoZ ≤ t → t ≤ t0 + I.Ez → x u t = false)
-    (hstab : ∀ q ∈ I.rootsS, q.val = none → ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v) :
+    (hstab : ∀ q ∈ I.rootsS, q.val = none → ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
+    (hhigh : ∀ u ∈ I.highS, ∀ t, t0 + I.aoH ≤ t → t ≤ E → x u t = true) :
     ∃ c : ℚ, 0 ≤ c ∧ c ≤ 1 ∧ ∃ F : Nat → Nat → Nat,
       (∀ t, cStart (pk I.kn I.kd) I.sg I.spcs ≤ t →
         (∀ i, i < I.sg.k → F i t ≤ t ∧ SumAdm (pk I.kn I.kd) c (pinArcs I.sg I.spcs i) (t - F i t)) ∧
@@ -202,9 +209,11 @@ theorem steer_safe (I : SInst) (hI : instOK I = true) (N : Net) (x : Beh) (hN : 
     (fun q hq t h1 h2 b hbv => by
       have hq' := hrS q hq
       simp only [rootSOK, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hq'
-      rcases hq' with ⟨⟨hn', hv⟩, ha⟩ | hv
+      rcases hq' with (⟨⟨hn', hv⟩, ha⟩ | ⟨⟨hh, hv⟩, ha⟩) | hv
       · rw [hbv] at hv; cases hv
         rw [hn']; exact hl1 t (by omega) h2
+      · rw [hbv] at hv; cases hv
+        exact hhigh _ (List.contains_iff_mem.mp hh) t (by omega) h2
       · rw [hbv] at hv; cases hv)
     (fun q hq hv => hstab q hq hv)
   obtain ⟨hcm, hco⟩ := sRowOf_mem hcondR

@@ -6,9 +6,12 @@ Emits a Lean instance of Formal.Band.SteerRace.steer_safe for ONE branch steer (
 (for the board's measured band: the net rewritten by tools-A/band/pin_band.py). The walks are B's steersafe.py's:
   - the steer: the LUT whose cell matches STEER (e.g. 'ucond_br4\\.u\\$LUT5'); request pin = the one read from its
     join (`<steer>_j`), condition pin = the other non-constant pin;
-  - condition kinds handled: a compare / compute output (launch = its `.ujoin`), and a joinless compare (launch = its
-    input link's ctl, whose operand latches open on the launch: expanded with their feedback / ignored pins left out,
-    enable known at 1, data pins roots settled at A). Latch-held conditions and cones with DSP48s are refused;
+  - condition kinds handled (steersafe's terms): a compare with a join (one term per input link: that link's ctl,
+    its operand latches opened, the other links' latches settled), a joinless compare (the input link's ctl, its
+    operand latches opened), and a latch-held condition (B29 / B30: the ctl term, the condition latch opening with
+    its data settled; and one feeder term per input link of the feeding compute, the condition latch transparent:
+    its ctl a known-high root, premise). Opened latches: feedback / ignored pins left out, enable known at 1.
+    Cones with DSP48s are refused;
   - request side: the forcing walk from the steer's request pin back to the launch with the largest sum of minimum
     delays (steersafe's R), through the steer's join (a storage gate: premise 0 before the launch);
   - condition side: steersafe's cone (stopped at storage / boundary nodes = stable roots).
@@ -67,7 +70,8 @@ cp = [p for p, s in enumerate(src) if p not in rp and constval(sg["ins"][p]) is 
 if len(rp) != 1 or len(cp) != 1: sys.exit("request pins %s condition pins %s" % (rp, cp))
 pr, pc = rp[0], cp[0]; cs = src[pc]; cc = ncell(cs)
 m1 = re.match(r"^(.*)\.uz_n\d+$", cc) or (None if cs in storage else re.match(r"^(bridge_i\.udut\.(?!ulink)[A-Za-z0-9_]+)\.", cc))
-if not m1: sys.exit("condition from %s: kind not handled (latch-held or other)" % cc)
+m2 = re.match(r"^(.*)\.lat\.[a-z]+(\[\d+\])?\.u(\$LUT[56])?$", cc)
+if not m1 and not (m2 and cs in storage): sys.exit("condition from %s: kind not handled" % cc)
 FBM = {}
 def fbpins(u):
     if u in FBM: return FBM[u]
@@ -82,6 +86,7 @@ def fbpins(u):
             if all(((init >> ad) & 1) == ((init >> (ad ^ (1 << i))) & 1) for ad in range(1 << k) if ok(ad)): fb.add(i)
     FBM[u] = fb; return fb
 CUT = set()
+CUTONLY = [None]   # a set: the CUT rule applies to these opened latches only (steersafe's CUTONLY)
 def cone(u0, opened=frozenset()):
     isl, roots, stk = set(), set(), [u0]
     while stk:
@@ -92,47 +97,86 @@ def cone(u0, opened=frozenset()):
         isl.add(u); fb = fbpins(u) if u in opened else set()
         for i, w in enumerate(G[gi]["ins"]):
             if i in fb: continue
-            if u in opened and CUT and through(w) not in CUT: roots.add(w); continue
+            if u in opened and CUT and (CUTONLY[0] is None or u in CUTONLY[0]) and through(w) not in CUT: roots.add(w); continue
             stk.append(w)
     return isl, roots
-inst = m1.group(1)
-joinL = {G[j]["out"] for j in range(len(G)) if G[j]["kind"] in ("lut5", "lut6") and G[j]["out"] in storage
-         and re.search(re.escape(inst) + r"\.ujoin", cellof(G[j]))}
-TERMS = []   # (name, launch set, opened latches, CUT, cone island, roots, rset: roots that change at the launch)
-if joinL:   # a compare with a join: one term per input link, launch = that link's ctl (steersafe's FIX 2026-11-20)
-    kind = "compare"
-    Ls = sorted({through(w) for j in joinL for w in G[drv[j]]["ins"] if re.search(r"\.ctl\.", ncell(through(w)))})
-    if not Ls: sys.exit("compare's join reads no link ctl: not handled")
+TERMS = []   # (name, launch set, opened latches, CUT, CUTONLY, cone island, roots, rset, highS)
+if not m1:   # a latch-held condition (B29 / B30): the ctl term and one feeder term per input link of the feeder
+    kind = "latch"; CUT.clear(); CUTONLY[0] = None
+    isl0, roots0 = cone(sg["ins"][pc], frozenset([cs]))
+    ctlr = {r for r in roots0 if re.search(r"\.ctl\.", ncell(r))}
+    if len(ctlr) != 1: sys.exit("latch-held condition: %d ctl roots" % len(ctlr))
+    # the ctl term: the condition latch opens on its ctl; its data is settled (steersafe counts only paths from the ctl),
+    # so the cone is cut at the latch's other pins (they become stable roots)
+    CUT.clear(); CUT.update(ctlr); CUTONLY[0] = None
+    iclt, rclt = cone(sg["ins"][pc], frozenset([cs]))
+    TERMS.append(("ctl " + lname(next(iter(ctlr))), set(ctlr), frozenset([cs]), set(ctlr), None, iclt, rclt, set(ctlr), set()))
+    CUT.clear()
+    own = m2.group(1).replace("bridge_i.udut.", "")
+    insts = sorted({mm.group(1) for u in isl0 for mm in [re.match(r"^bridge_i\.udut\.([A-Za-z0-9_]+)\.", ncell(u))] if mm
+                    and not mm.group(1).startswith("ulink")} - {own})
+    joins = {G[j]["out"] for j in range(len(G)) if G[j]["kind"] in ("lut5", "lut6") and G[j]["out"] in storage
+             and any(re.search(r"bridge_i\.udut\.%s\.ujoin" % re.escape(i_), cellof(G[j])) for i_ in insts)}
+    if joins: Ls = sorted({through(w) for j in joins for w in G[drv[j]]["ins"] if re.search(r"\.ctl\.", ncell(through(w)))})
+    else:
+        Ls = set()
+        for i_ in insts:
+            for gg in G:
+                if gg["kind"] in ("lut5", "lut6") and cellof(gg) == "bridge_i.udut." + i_ + ".uor":
+                    Ls |= {through(w) for w in gg["ins"] if constval(w) is None and through(w) in storage}
+        Ls = sorted(Ls)
     for Lc in Ls:
-        CUT.clear(); CUT.add(Lc); opn = frozenset()
+        CUT.clear(); CUT.add(Lc); op2 = frozenset([cs]); CUTONLY[0] = set()
+        for _ in range(4):
+            i2, r2 = cone(sg["ins"][pc], op2)
+            add = {r for r in r2 if r in storage and re.search(r"\.lat\.", ncell(r)) and r != cs and
+                   any(through(w) == Lc for i, w in enumerate(G[drv[r]]["ins"]) if i not in fbpins(r))}
+            if add <= set(op2): break
+            op2 = frozenset(set(op2) | add); CUTONLY[0] = set(op2) - {cs}
+        CUTONLY[0] = set(op2) - {cs}; i2, r2 = cone(sg["ins"][pc], op2)
+        rs_ = ({r for r in r2 if not (r in storage and re.search(r"\.lat\.", ncell(r)))} - ctlr) | {Lc}
+        TERMS.append(("feeder " + lname(Lc), {Lc}, op2, {Lc}, set(op2) - {cs}, i2, r2, rs_, set(ctlr)))
+    CUT.clear(); CUTONLY[0] = None
+    inst = None
+else:
+    inst = m1.group(1)
+    joinL = {G[j]["out"] for j in range(len(G)) if G[j]["kind"] in ("lut5", "lut6") and G[j]["out"] in storage
+             and re.search(re.escape(inst) + r"\.ujoin", cellof(G[j]))}
+    if joinL:   # a compare with a join: one term per input link, launch = that link's ctl (steersafe's FIX 2026-11-20)
+        kind = "compare"
+        Ls = sorted({through(w) for j in joinL for w in G[drv[j]]["ins"] if re.search(r"\.ctl\.", ncell(through(w)))})
+        if not Ls: sys.exit("compare's join reads no link ctl: not handled")
+        for Lc in Ls:
+            CUT.clear(); CUT.add(Lc); opn = frozenset()
+            for _ in range(3):
+                il, rl = cone(sg["ins"][pc], opn)
+                new_opn = set(opn) | {r for r in rl if r in storage and re.search(r"\.lat\.", ncell(r)) and
+                                      any(through(w) == Lc for i, w in enumerate(G[drv[r]]["ins"]) if i not in fbpins(r))}
+                if new_opn == set(opn): break
+                opn = frozenset(new_opn)
+            rs_ = {r for r in rl if not (r in storage and re.search(r"\.lat\.", ncell(r)))}
+            TERMS.append(("ctl " + lname(Lc), {Lc}, opn, {Lc}, None, il, rl, rs_, set()))
+        CUT.clear()
+    else:   # joinless compare: the input link's ctl, its operand latches opened, every root changes at the launch
+        uor = [G[j] for j in range(len(G)) if G[j]["kind"] in ("lut5", "lut6") and cellof(G[j]) == inst + ".uor"]
+        launch = {through(w) for gg in uor for w in gg["ins"] if constval(w) is None and through(w) in storage}
+        if not launch: sys.exit("no launch found for %s" % inst)
+        kind = "compare*"; CUT.clear(); CUT.update(launch); opened = frozenset()
+        isl, roots = cone(sg["ins"][pc], opened)
         for _ in range(3):
-            il, rl = cone(sg["ins"][pc], opn)
-            new_opn = set(opn) | {r for r in rl if r in storage and re.search(r"\.lat\.", ncell(r)) and
-                                  any(through(w) == Lc for i, w in enumerate(G[drv[r]]["ins"]) if i not in fbpins(r))}
-            if new_opn == set(opn): break
-            opn = frozenset(new_opn)
-        rs_ = {r for r in rl if not (r in storage and re.search(r"\.lat\.", ncell(r)))}
-        TERMS.append(("ctl " + lname(Lc), {Lc}, opn, {Lc}, il, rl, rs_))
-    CUT.clear()
-else:   # joinless compare: the input link's ctl, its operand latches opened, every root changes at the launch
-    uor = [G[j] for j in range(len(G)) if G[j]["kind"] in ("lut5", "lut6") and cellof(G[j]) == inst + ".uor"]
-    launch = {through(w) for gg in uor for w in gg["ins"] if constval(w) is None and through(w) in storage}
-    if not launch: sys.exit("no launch found for %s" % inst)
-    kind = "compare*"; CUT.clear(); CUT.update(launch); opened = frozenset()
-    isl, roots = cone(sg["ins"][pc], opened)
-    for _ in range(3):
-        opn = set(opened)
-        for r in roots:
-            if r in storage and re.search(r"\.lat\.", ncell(r)):
-                L = G[drv[r]]; fb = fbpins(r)
-                if any(through(w) in launch for i, w in enumerate(L["ins"]) if i not in fb): opn.add(r)
-        if opn == set(opened): break
-        opened = frozenset(opn); isl, roots = cone(sg["ins"][pc], opened)
-    TERMS.append(("ctl " + "|".join(lname(u) for u in launch), launch, opened, set(launch), isl, roots, set(roots)))
-    CUT.clear()
+            opn = set(opened)
+            for r in roots:
+                if r in storage and re.search(r"\.lat\.", ncell(r)):
+                    L = G[drv[r]]; fb = fbpins(r)
+                    if any(through(w) in launch for i, w in enumerate(L["ins"]) if i not in fb): opn.add(r)
+            if opn == set(opened): break
+            opened = frozenset(opn); isl, roots = cone(sg["ins"][pc], opened)
+        TERMS.append(("ctl " + "|".join(lname(u) for u in launch), launch, opened, set(launch), None, isl, roots, set(roots), set()))
+        CUT.clear()
 
-def build_term(tname, launch, opened, cutset, isl, roots, rset, sfx):
-  CUT.clear(); CUT.update(cutset)
+
+def build_term(tname, launch, opened, cutset, cutonly, isl, roots, rset, highS, sfx):
+  CUT.clear(); CUT.update(cutset); CUTONLY[0] = cutonly
   rset_t = {through(r) for r in rset}
   if len(launch) != 1: sys.exit("launch set %s: one node needed" % [lname(u) for u in launch])
   nL = next(iter(launch))
@@ -184,7 +228,7 @@ def build_term(tname, launch, opened, cutset, isl, roots, rset, sfx):
           if j in fb: continue
           s = pcs[j][0]
           if s in drv and G[drv[s]]["kind"] == "const": cconst[s] = drv[s]; ks.append((j, bool(int(G[drv[s]]["init"]) & 1))); continue
-          if u in opened and s in launch: ks.append((j, True)); continue
+          if u in opened and (s in launch or s in highS): ks.append((j, True)); continue
           ss.append(j)
       crow[u] = (gi, pcs, sorted(ss), ks)
   if nCond not in crow: sys.exit("the condition source is not a gate of the cone")
@@ -193,6 +237,7 @@ def build_term(tname, launch, opened, cutset, isl, roots, rset, sfx):
       for j in ss:
           s = pcs[j][0]
           if s not in crow and s not in cconst: sroots.add(s)
+  sroots -= set(highS)
   if nL in sroots: sys.exit("the launch is read as a stable root (not an opened latch's enable): kind not handled")
   # ranks
   rk = {}
@@ -236,6 +281,7 @@ def build_term(tname, launch, opened, cutset, isl, roots, rset, sfx):
       ao = {}
       for s in sroots: ao[s] = KA + 1 if s in rset_t else 0
       ao[nL] = KA + 1
+      for h in highS: ao[h] = KA + 1
       for c2 in cconst: ao[c2] = 0
       res = {}
       for u in sorted(crow, key=lambda u: rk[u]):
@@ -280,6 +326,7 @@ def build_term(tname, launch, opened, cutset, isl, roots, rset, sfx):
       rowsS.append("[" + ",\n      ".join(rs) + "]")
   rootsR = ["{ node := %d, ao := 0, bo := %d }" % (nL, KA)]
   rootsS = ["{ node := %d, val := some true, ao := %d }" % (nL, KA + 1)] if any(ks2 and any(pcs2[j][0] == nL for j, _ in ks2) for (gi2, pcs2, ss2, ks2) in crow.values()) else []
+  rootsS += ["{ node := %d, val := some true, ao := %d }" % (h, KA + 1) for h in sorted(highS)]
   rootsS += ["{ node := %d, val := none, ao := %d }" % (s2, KA + 1 if s2 in rset_t else 0) for s2 in sorted(sroots)]
   body = ["/-- The tables of `setup%s` (generated). -/" % sfx, "def I%s : SInst where" % sfx,
           "  kn := %d" % KN, "  kd := %d" % KD, "  n := %d" % NS,
@@ -289,7 +336,7 @@ def build_term(tname, launch, opened, cutset, isl, roots, rset, sfx):
           "  onesR := %s" % onesR, "  nLaunch := %d" % nL, "  KA := %d" % KA, "  zerosR := []", "  aoZ := 0", "  Ez := 0",
           "  rowsS := [" + ",\n    ".join(rowsS) + "]",
           "  rootsS := [" + ",\n    ".join(rootsS) + "]",
-          "  Smax := %d" % Smax, "  Tlo := %d" % Tlo]
+          "  Smax := %d" % Smax, "  Tlo := %d" % Tlo, "  highS := %s" % sorted(highS), "  aoH := %d" % (KA + 1)]
   stores = [lname(G[gi]["out"]) for gi, pcs, ps, f in walk if f is not None]
   nset = sum(1 for s2 in sroots if s2 in rset_t)
   doc = ("/-- **Term `%s`**: launch `%s` (node %d), %d slices, kappa %d/%d. If the launch is 0 on `[t0, t0 + %d]` and 1 on "
@@ -307,15 +354,16 @@ theorem setup%s (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk %d %d) N x) (h
     (hl0 : ∀ t, t0 ≤ t → t ≤ t0 + %d → x %d t = false)
     (hl1 : ∀ t, t0 + %d + 1 ≤ t → t ≤ E → x %d t = true)
     (hstore : ∀ k, k < %d → ∀ r ∈ I%s.storeR k, ∀ t, t0 ≤ t → t ≤ t0 + %d → x r.gate.out t = false)
-    (hstab : ∀ q ∈ I%s.rootsS, q.val = none → ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v) :
+    (hstab : ∀ q ∈ I%s.rootsS, q.val = none → ∃ v, ∀ t, t0 + q.ao ≤ t → t ≤ E → x q.node t = v)
+    (hhigh : ∀ u ∈ (%s : List Nat), ∀ t, t0 + %d ≤ t → t ≤ E → x u t = true) :
     ∃ c : ℚ, 0 ≤ c ∧ c ≤ 1 ∧ ∃ F : Nat → Nat → Nat,
       (∀ t, cStart (pk %d %d) I%s.sg I%s.spcs ≤ t →
         (∀ i, i < I%s.sg.k → F i t ≤ t ∧ SumAdm (pk %d %d) c (pinArcs I%s.sg I%s.spcs i) (t - F i t)) ∧
         x I%s.sg.out t = I%s.sg.init.testBit (addr I%s.sg.k fun i => x (I%s.srcOf i) (F i t))) ∧
       ∃ v : Bool, ∀ t, t0 + %d ≤ t → t ≤ E → x %d (F %d t) = true → x %d (F %d t) = v :=
   steer_safe I%s hI%s N x hN hb hmem t0 E hS (by simp only [I%s]; omega) hl0 hl1 hstore
-    (fun u hu => by simp [I%s] at hu) hstab
-""" % (sfx, sfx, doc, sfx, KN, KD, sfx, Smax, KA, nL, KA, nL, NS, sfx, KA, sfx, KN, KD, sfx, sfx, sfx, KN, KD, sfx, sfx,
+    (fun u hu => by simp [I%s] at hu) hstab hhigh
+""" % (sfx, sfx, doc, sfx, KN, KD, sfx, Smax, KA, nL, KA, nL, NS, sfx, KA, sfx, sorted(highS), KA + 1, KN, KD, sfx, sfx, sfx, KN, KD, sfx, sfx,
        sfx, sfx, sfx, sfx, Tlo, nReq, pr, nCond, pc, sfx, sfx, sfx, sfx)
   return {"body": "\n".join(body), "thm": thm, "margin": min(margin), "name": tname, "launch": lname(nL), "cone": len(crow)}
 
@@ -335,9 +383,9 @@ def gate_lean(gi):
         gi, json.dumps(g["name"]), len(g["ins"]), int(g["init"]), list(g["ins"]), arcs, g["out"])
 nReq = src[pr]; nCond = src[pc]
 res = []
-for i, (tname, launch, opened, cutset, isl, roots, rset) in enumerate(TERMS):
+for i, (tname, launch, opened, cutset, cutonly, isl, roots, rset, highS) in enumerate(TERMS):
     print("== term %s" % tname)
-    r = build_term(tname, launch, opened, cutset, isl, roots, rset, "" if len(TERMS) == 1 else "_%d" % i)
+    r = build_term(tname, launch, opened, cutset, cutonly, isl, roots, rset, highS, "" if len(TERMS) == 1 else "_%d" % i)
     if r is None: sys.exit("NOT EMITTED: term %s has a negative margin" % tname)
     res.append(r)
 gates = [gate_lean(gi) for gi in sorted(used)]
