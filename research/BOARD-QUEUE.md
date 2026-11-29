@@ -87,6 +87,10 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
 1f. ~~**Item 53**~~ **DONE 2026-11-29 20:15-20:59 UTC: 18 of 18 kernels PASS** (claude/board results/2026-11-29-item53-suite-
    v14-1b; ring 0.9239 / 0.9238): flow v14 part 1b on silicon, 95 calls right, every array of the 15 memory kernels
    right; every route the item named as thin passed.
+1g. **Item 52** (2026-11-29 21:14 UTC: the IN-PLACE store token on silicon -- test_stdint under flow v14 with and
+   without BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1, two rebuilds and two short runs, one session): NEXT. It decides
+   whether loads may pass earlier iterations' stores on silicon as formal A71 proves at the token level, and how
+   much faster (simulated 1.34 per call).
 2. ~~**Item 37**~~ **DONE 2026-11-29 18:55-19:01 UTC, PASS 19 / 19: 15.89 ns per iteration, 1.147 x item 33** (claude/board
    results/2026-11-29-item37-xorshift-x55a10; ring 0.9237). (Was: xorshift x55a10 seed 21, 16.49 ns in simulation: a hand
    recipe, now slower in simulation than item 43.)
@@ -163,6 +167,40 @@ negative control fails). Run it before the speed items.
    measured.tsv + raw/) back. Simulated: C32 is 11.1 ns at y = 0.2 and 15.5 ns at y = 1.0 (x 0.288), F16 16.2 / 21.3
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
+
+## 2026-11-29: item 52 -- the IN-PLACE store token on silicon: test_stdint under flow v14, with and without BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1, one session
+Item 51 put the store token on silicon for a store-only loop (fill, 1.270x). The in-place form is the one that lets a
+later iteration's LOAD go before an earlier iteration's STORE on the same RAM (formal A71: correct when no
+read-after-write crosses iterations, which Dynamatic's own dependence analysis says for these kernels): the store no
+longer holds the load's token (BDC_MEM_TOKLINK) and the per-block completion join leaves the loop (=2). test_stdint
+(`a[i] = a[i]^3 + b` over 100 bytes, in place, one controller with a load then a store) is where it gained most
+(-26.6 % in the flow, one seed). The question: does an in-place loop whose RAM sees loads and stores reordered compute
+right on silicon -- every array read back against the C -- and is it as much faster as simulated?
+Evidence (research/JOURNAL.md 2026-11-29): control = farm part v14_1b's route (suite13t_s5a_v14_1b/19), in-place = the
+local run of the same flow with the two knobs; both PASS 4 / 4 m36 draws, rule-CLEAN, EQUIVALENT, ffmux-clean; both
+rebuilt from their specs byte for byte (ctl sdf 2abf2543 / trimmed fasm fd629d68; ip 9a735907 / b4722d50), P at the
+flow column = the recorded 47616 / 34947 ps, at that night's measured band 46321 / 34210; the strict gate on both
+rebuilt routes, run here (GLS_MODEL=fid on the netlist decoded from the bits): worst, SLOW_MAX, FAST_MIN and 8 draws
+of the m50 model (every class the board measured at its band: CARRY4 / F7 from item 36, chains with the rest (item
+48), RAMB / FF from item 50; per-route strata), GATE_RUNTS=fail, every call's array against the C: **22 / 22 PASS 4 /
+4** (11 per route), all EQUIVALENT, no pulse under 1000 ps (narrowest 3422 ps ctl, 1281 ps ip). Formal was asked for
+its A80 treatment (FOR-FORMAL, 2026-11-29).
+
+52. **test_stdint s1, flow v14 (ctl) and flow v14 + BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1 (ip), in the same session**
+   -- from the repo root, `XRAY_DB` set:
+
+       cells/verify/toolchain.sh    # must pass
+       BQ_OUT=$HOME/runs/bq_ip_ctl research/tools/suite/board_suite.sh research/data/suite/board/inplace/ctl test_stdint; echo "exit $?"
+       BQ_OUT=$HOME/runs/bq_ip_ip research/tools/suite/board_suite.sh research/data/suite/board/inplace/ip test_stdint; echo "exit $?"
+       python3 research/tools/suite/lat_ratio.py $HOME/runs/bq_ip_ctl/test_stdint/board.log $HOME/runs/bq_ip_ip/test_stdint/board.log
+
+   plus the August ring route in the same session (RO_FORCE=1). **Pass: both board_suite.sh runs print
+   `test_stdint: PASS 4/4` and exit 0** (the gate's 4 calls; test_stdint returns nothing, so the check is the array
+   after every call against the C). Then paste lat_ratio.py's three lines (every call runs the same 100 trips, so the
+   figure is latency per call, not a slope) and the ring ratio. **Prediction, written 2026-11-29 before any run:** both
+   PASS; per-call ratio ctl / ip = **1.34** (both simulated on these calls at that night's measured band: 4668 / 3477
+   ns), within 1.25-1.43 (silicon's -5.0 .. +1.5 % per route around the model, on each side). A FAIL of ip with ctl
+   passing is the first silicon counterexample to the in-place reordering: send both $HOME/runs/bq_ip_*/test_stdint/.
 
 ## 2026-11-29: item 53 -- flow v14 on silicon: the farm part v14_1b (seed 1, the suite's kernels 32-62, mostly memory kernels), one unattended run -- DONE 20:15-20:59 UTC, 18 of 18 PASS
 Flow v14 (= v13's memory-port fast fall BDC_MEM_FASTFALL=2 with the port trims, BDC_SHIFT_MASK, the search's keep-depth,

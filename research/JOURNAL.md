@@ -11802,3 +11802,7 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   routes on silicon (with item 51's control), every one right.
 - Still not shown: margins (every board item so far passes; the owner's "make it fail on purpose" is the next item:
   v14 collatz's UCMPI2 line in steps -- GLS at the measured band PASSes 9 / 7 / 5 so far).
+### progress 21:14 (BOARD-QUEUE item 52 queued: the in-place token on silicon, test_stdint s1; strict gate 22 / 22 PASS)
+- worst / SLOW_MAX / FAST_MIN + m50 draws 51101-51108 per route, GATE_RUNTS=fail, arrays against the C: 22 / 22 PASS
+  4 / 4, all EQUIVALENT, no runt (narrowest 3422 / 1281 ps). Prediction in the item: both PASS, per-call ratio 1.34
+  (1.25-1.43), measured with research/tools/suite/lat_ratio.py on the two board logs.
