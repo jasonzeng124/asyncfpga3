@@ -11650,3 +11650,13 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 - Next from these: (1) the RAM-band rule and an FF / RAMB draw model at this band (m50), staged in new files now, the
   rule's T_CO in cells/verify/tighten.py applied when no v14 part is in flight; (2) v15 = v14 + chain band + RAM band
   (+ store token / fusion cap 8 if their farm A/Bs say so), filed when the v14 parts are in.
+### progress 18:43 (item 50's band put to use, staged: CA_RAM_BAND=m50 in corner_sdf.py, a tighten.py T_CO patch (not applied: frozen), and the m50 draw model with strata)
+- research/data/ramband/README.md: rule C's T_CO from the corner SDF (BD_RAM_TCO_SDF=1, tighten_tco.patch, applied
+  when no v14 part is in flight), the corner SDF's RAMB / FF at item 50's band + guard (CA_RAM_BAND=m50: RAMB y 0.40,
+  FF 0.52 at x0, carried: 0.20 -> CLK -> DO 1277 ps, 0.31 -> 1491 ps, was 2454). Unset: corner_sdf.py output
+  byte-identical (fill s1 at 0.31); the patched tighten without the knob prints what HEAD prints. With both on fill s1's
+  route: rule C t_co 1491, margin 3146 ps (was 2183).
+- research/tools/corner/bench_gate_m50.sh + suite_one.sh DRAW_MODEL=m50 (new branch, written by replace; m36 / m36s
+  draw() texts untouched): rest in [0.20, 0.31], chains = rest +- 0.02 (item 48), CARRY4 / F7 as m36, RAMB y0 [0.25,
+  0.35] and FF [0.30, 0.52] at x0 0.2285 carried to the draw's point; each route's 4 draws take the 4 quarters of rest,
+  RAMB and FF in a per-(kernel, seed) shuffled order (claude/audit T206's fix). Two test draws on fill s1 running.

@@ -212,7 +212,28 @@ draw() { local k=$1 g key="" A=$RUNS/auto/$N
     cp "$O/benchres_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_bench.txt"
     cp "$O/draw_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_draw.txt"
   fi; }
-elif [ -n "${DRAW_MODEL:-}" ]; then fin "status=BAD-ENV (DRAW_MODEL=$DRAW_MODEL: m36, m36s or unset)"; fi
+# DRAW_MODEL=m50 (opt-in, 2026-11-29 evening): research/tools/corner/bench_gate_m50.sh -- every cell class the board has
+# measured at its measured band (item 36's CARRY4 / F7, item 48's one band for chains and logic, item 50's RAMB18 and
+# slice FF), and a route's draws spread over each band by strata with a kernel term (claude/audit T206). Its own draw()
+# below, so m36's / m36s's texts (and their memo keys) are unchanged.
+elif [ "${DRAW_MODEL:-}" = m50 ]; then
+draw() { local k=$1 g key="" A=$RUNS/auto/$N
+  if [ "${AUTO_CKPT:-0}" = 1 ]; then
+    key=$( { dck_key "$k"; git -C "$R" rev-parse "HEAD:research/tools/corner/bench_gate_m50.sh" 2>/dev/null || echo "?"; } | md5sum | cut -c1-16)
+    if [ -s "$A/dck_${key}_draw.txt" ]; then
+      cp "$A/dck_${key}_draw.txt" "$O/draw_$k.txt"; cp "$A/dck_${key}_bench.txt" "$O/benchres_$k.txt" 2>/dev/null || : > "$O/benchres_$k.txt"
+      echo "ckpt: draw $k from memo $key" >> "$A/log.txt"; return 0
+    fi
+  fi
+  g=$(GATE_RUNTS=${GATE_RUNTS-1} "$R/research/tools/corner/bench_gate_m50.sh" "$HW" "$D" "$RUNS/g/$RT/d$k" "$R/$V" "$O/exp.txt" "$k" 2>&1 | tail -1)
+  echo "draw $k $(cut -d' ' -f3-8 "$RUNS/g/$RT/d$k/draw_$k.txt" 2>/dev/null) $(grep -o 'model m50 .*' "$RUNS/g/$RT/d$k/draw_$k.txt" 2>/dev/null) :: ${g:-none}" > "$O/draw_$k.txt"
+  grep '^BENCHRES' "$RUNS/g/$RT/d$k/env/run.log" 2>/dev/null | sed 's/sig=[0-9a-f]* //' > "$O/benchres_$k.txt"
+  rm -rf "$RUNS/g/$RT/d$k/env" 2>/dev/null
+  if [ -n "$key" ] && grep -qE ' cycles [1-9]' "$O/draw_$k.txt" && ! grep -q 'NO MONITOR OUTPUT' "$O/draw_$k.txt"; then
+    cp "$O/benchres_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_bench.txt"
+    cp "$O/draw_$k.txt" "$A/.dck.$k" && mv -f "$A/.dck.$k" "$A/dck_${key}_draw.txt"
+  fi; }
+elif [ -n "${DRAW_MODEL:-}" ]; then fin "status=BAD-ENV (DRAW_MODEL=$DRAW_MODEL: m36, m36s, m50 or unset)"; fi
 mkdir -p "$RUNS/g/$RT"; [ -f "$RD/xray.sdf" ] && for j in $(seq 1 "$ND"); do k=$((10000 + 100 * S + j)); mkdir -p "$RUNS/g/$RT/d$k"; cp "$RD/xray.sdf" "$RUNS/g/$RT/d$k/xray.sdf"; done
 for j in $(seq 1 "$ND"); do
   draw $((10000 + 100 * S + j)) &

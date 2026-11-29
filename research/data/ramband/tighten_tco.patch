@@ -1,0 +1,38 @@
+--- a/cells/verify/tighten.py	2026-11-29 08:56:24.230025745 -0500
++++ b/cells/verify/tighten.py	2026-11-29 13:42:31.227962145 -0500
+@@ -95,7 +95,7 @@
+ 
+ import heapq
+ import json
+-import math, re, statistics, sys, pathlib
++import math, os, re, statistics, sys, pathlib
+ from collections import defaultdict
+ 
+ ROOT = pathlib.Path(__file__).resolve().parent.parent
+@@ -2512,7 +2512,16 @@
+         if best is None:
+             print(f"  {base}: no path from the RAM clock to the acknowledge")
+             continue
+-        margin = best - T_CO - SLACK
++        # BD_RAM_TCO_SDF=1 (opt-in, 2026-11-29 evening; unset: T_CO, prjxray's SLOW_MAX at every corner): this RAM's own
++        # CLKARDCLK -> DO arcs in the SDF this pass reads -- a corner SDF priced at board item 50's measured band by
++        # research/tools/corner_sdf.py CA_RAM_BAND=m50 (research/data/ramband/README.md).  Only the clock-to-out moves:
++        # rule B's T_SU and the hold bound stay prjxray's widest (formal A73: the thin RAM races are setup races).
++        t_co = T_CO
++        if os.environ.get("BD_RAM_TCO_SDF", "0") == "1":
++            arcs = [d for z, d in edges.get(f"{ram}/CLKARDCLK", ()) if pin_split(z)[1].startswith("DO")]
++            if arcs:
++                t_co = max(arcs)
++        margin = best - t_co - SLACK
+         want, per, how = rule_c_links(len(links), margin, link_ps.get(base),
+                                       list(link_ps.values()), best)
+         state = "ok" if margin >= 0 else "VIOLATION"
+@@ -2520,7 +2529,7 @@
+             problems += 1
+         sized[base] = want
+         print(f"  {base}: {len(links)} links, ack trails the clock edge by "
+-              f"{best} ps, t_co {T_CO} -> margin {margin} ps  {state}")
++              f"{best} ps, t_co {t_co} -> margin {margin} ps  {state}")
+         print(f"  {'':<{len(base)}}  sized for this route: {want} links "
+               f"(one link is {per:.0f} ps here, {how})")
+ 

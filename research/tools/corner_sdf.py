@@ -123,6 +123,25 @@ def main(argv=None):
                 cellband[k] = round(v, 4)
     elif cb:
         sys.exit("corner_sdf: CA_CELL_BAND=%s: unknown (m36 or unset)" % cb)
+    # CA_RAM_BAND=m50 (opt-in, 2026-11-29 evening; unset: --cell exactly as given): a RAMB18E1 / SLICE_FFX band that
+    # --cell names is replaced by board item 50's (claude/board results/2026-11-29-item50-ram-ff-band: RAMB18 CLK -> DO,
+    # write-first, y 0.30 +- 0.01 on both routes; slice FF C -> Q 0.36 / 0.46 +- 0.04; LUT-only rings x0 0.2285) with a
+    # guard, carried to this corner's --band by one ring delay scale (rho 0.314, as m36) at each class's own rho (RAMB
+    # 585 / 2454, FF 102 / 322): RAMB at y 0.40 (0.30 + 0.10: the read path is not what item 50 timed; formal A79 / A81
+    # prove T_CO priced at y_r keeps margin while the reads' true y <= y_r + 0.28), FF at 0.52 (the routes' band's top).
+    # At the rule's corners: 0.20 -> RAMB 0.370 (CLK -> DO 1277 ps), FF 0.479; 0.31 -> RAMB 0.485 (1491 ps), FF 0.637.
+    # (Was 1.0 at every corner: 2454 ps.) cells/verify/tighten.py's rule C reads its T_CO from this SDF only with
+    # BD_RAM_TCO_SDF=1 (research/data/ramband/); without it rule C keeps 2454 and only the RAM / FF arcs move.
+    rb = os.environ.get("CA_RAM_BAND", "")
+    if rb == "m50":
+        s50 = (0.314 + 0.686 * a.band) / (0.314 + 0.686 * 0.2285)
+        def carry(y0, rho):
+            return round(max(0.0, (s50 * (rho + y0 * (1 - rho)) - rho) / (1 - rho)), 4)
+        for k, v in (("RAMB18E1_RAMB18E1", carry(0.40, 585.0 / 2454.0)), ("SLICE_FFX", carry(0.52, 102.0 / 322.0))):
+            if k in cellband:
+                cellband[k] = v
+    elif rb:
+        sys.exit("corner_sdf: CA_RAM_BAND=%s: unknown (m50 or unset)" % rb)
     ib = inst_bands(a)
     # CA_CHAIN_BAND_REL=D (opt-in, 2026-11-29; unset: the --inst-rx / --inst-file bands as given): every per-instance band
     # (the sizing rule's delay chains) is put at --band - D instead, so the chains sit D below the rest at EVERY corner
