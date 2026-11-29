@@ -10710,3 +10710,18 @@ binary of both earlier starts, of flow v10's suite and of Dynamatic's 248 routes
   07:40), so the A/B does not wait for the farm's v13_1a. The v14 collatz preview: loop CLEAN at it 4 (P 16.23 ns
   untrimmed, before the search), search chose a fast-rise stage at n12 (graph 1.098x) with BDC_FORK_OUT_LINK=n17__0,
   raise-only iterations converging. resume_local.sh restarts all three after a requeue.
+### progress 07:51 (static estimate of the sizing-rule levers on five seed-1 routes: m36 alone is small except on collatz)
+dP_cyc = what the route's current critical cycle loses at the flow column (an upper bound on the gain; flow v13's rule
+environment; research/tools/corner/rule_static_route.sh):
+| route (v10 s1) | P ps | m36 (item 36's carry band) | rel (chains 0.02 below the rest) | both |
+|---|---|---|---|---|
+| collatz | 14483 | -12.3 % (UADDI1 3->1, UCMPI2 11->9) | -7.1 % | -15.9 % |
+| branchloop | 14275 | -2.5 % | -9.1 % | -11.6 % |
+| collatz64 | 21528 | -3.2 % | 0.0 % (off-cycle lines only) | -4.9 % |
+| lfsrfind | 21143 | 0.0 % (nothing changes) | -3.9 % | -5.7 % |
+| memsum | 24560 | 0.0 % (3 lines off the cycle) | 0.0 % | 0.0 % (the cycle is 1 line: the memory port) |
+| iterative_sqrt | NA | (its seed 1 has no P at the flow column: the recorded P is NA too) | | |
+So the measured carry band (the lever v14 carries) moves the cycle only where a carry-chain race sizes a line on it;
+the chain-band alignment (waits for item 48) is the larger of the two on three of five. The farm's corner_v10b / c add
+the other kernels.
+- v14 collatz preview: final it 8 untrimmed P 16384 ps (the search's structure), trims under way.
