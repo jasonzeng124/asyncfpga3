@@ -11590,3 +11590,8 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   script offline PASS on both, item 36's counts exit 2.
 - research/board/toggle/s1, s2 = the third build (bits 68bffb4b / 654b896f, predicted.tsv b97cf799 / dc05f1ce); the
   second pair withdrawn (git history 53371f2dc7). BOARD-QUEUE 1d and item 50 name it and both withdrawn pairs.
+### progress 18:23 (fusion cap 8, local previews done: varshift s1 -7.5 % (predicted 15-30 %: MISSED, about half), collatz s1 +5.5 % (within +-10 %); one seed each, the farm A/B decides)
+- varshift s1: cap 8 P 17902 vs the cap-4 control's 19360 (both PASS 4 / 4, rule-CLEAN, EQUIVALENT; measured band
+  18973 -> 17343, -8.6 %; latency over the calls -7.7 %; LUTs 2294 -> 2291). collatz s1: 14573 vs flow v14's 13808.
+  research/data/fusecap/README.md has the table and why the prediction overshot (it priced removing a cell; the
+  merged cell keeps the combined path's matched delay). suite13t_s5a_v14fc8 stays filed.

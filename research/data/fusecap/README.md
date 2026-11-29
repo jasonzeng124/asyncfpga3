@@ -33,3 +33,16 @@ flow v14's same (kernel, seed)), to be filed if the previews show a gain.
 **The general form, if the previews say the cut matters:** cut fused regions by arrival, not by a node count -- a cell
 should not mix a heavy subtree whose inputs arrive early with an input that arrives late. Which inputs arrive late is
 what the flow's timed event graph knows; a static proxy is "an input that is another delay-bearing cell's output".
+
+**Previews done (2026-11-29, one seed each, flow v14 locally, same seed):**
+
+| kernel s1 | cap 4 (control) | cap 8 | change | P at the measured band | latency summed over the calls |
+|---|---|---|---|---|---|
+| varshift | 19360 (v14loc, PASS 4 / 4) | 17902 (PASS 4 / 4, 2291 LUTs vs 2294) | **-7.5 %** | 18973 -> 17343 (-8.6 %) | 8298 -> 7656 ns (-7.7 %) |
+| collatz | 13808 (flow v14's) | 14573 (PASS 4 / 4) | +5.5 % | -> 14401 | -> 24516 ns |
+
+The prediction for varshift (15-30 % below) MISSED: the gain is real but about half the smallest predicted. The
+prediction came from the two fused cells' series delay on the v10 graph (9.5 + 8.4 ns); one cell still carries the
+combined path's matched delay, so the saving is the handshake and the line rounding between the two cells, not a
+cell's worth. collatz moved within its predicted +-10 % (a different route; a single seed says nothing about the sign).
+The farm A/B (suite13t_s5a_v14fc8, 15 kernels x 4 seeds) stays filed: it decides.
