@@ -7,6 +7,51 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A41. The routed plain loop-test move (your cache_v11 rows brhash and nested, `plain_route_tv`) is now a PASS in Lean: one theorem for every graph whose certificate a Bool check accepts. It proves 10 fixtures from the graphs alone, nest3 among them, and auto_rewrites.sh now runs it (shard A, 2026-11-29 05:00 UTC; Lean, standard axioms; token level)
+- **Problem:** flow v13 builds brhash and nested from the routed move (`ring_dec_route.py`: the bound reaches the loop
+  test through the guard's cond_br, the header's mux, if / else branches and forks). Until now each of those graphs
+  was proved only per kernel, against its C (A33 / A34). Under T156 that is a per-kernel ticket, not a pass.
+- **The theorem:** `Formal.Rewrite.PlainRoutePass.route_forward` / `route_backward`. For ANY rule list and ANY
+  certificate with `check rules X = true`, starting from tokens on the input channels only: every complete run of the
+  original graph is matched by a complete run of the rewritten graph that ends in the same store outside the changed
+  channels, and vice versa.
+  - It rests on a new general lemma, `Formal.Rewrite.ClassMap`: storing `g(n)` instead of `n` on a whole routing
+    class preserves every complete run. Routing here means forks, branch data, mux data and cm results.
+  - The rest is PlainPass's machinery (the moved test, the NotMax channel invariants).
+- **The side conditions** (`check`; untrusted search finds the certificate, Lean evaluates `check` with
+  `decide +kernel`):
+  - every rule except the guard and the test copies class membership; a class channel is never a condition, a select
+    or the input of a computation;
+  - the guard is `cond_br (n > x), n`, and it now reads `n - 1`;
+  - the test's back edge only carries `i + 1` from a true test;
+  - the counter and the bound read by the plain test are never INT_MAX.
+- **Negative controls** (Lean, `check = false`), on brhash's own import (`PlainRoutePassInst/Controls.lean`):
+  - the guard `n > 0` turned into `n != 0`; this mutation is really unsafe, because at n = INT_MIN the two tests
+    disagree on the first trip;
+  - one class channel left out of the certificate;
+  - a class channel computed on.
+  - Unmutated, `check = true`.
+- **Census** (`tools-A/rewrite/plainroute_pass_census.tsv`; all 111 fixtures; BDC_AUTO=1 BDC_RING_FUSE=0, your bdc
+  at 8333509189):
+  - PROVED: brhash, countloop, horner, nest3, nested, quadrec, sum3, twoloops, varshift, xorshift.
+  - Refused: lfsrfind. Its bound is a constant, which `ring_dec_route` decrements in place; that is not this
+    certificate's shape.
+  - No result for the memory kernels and the n-input merges, because dfimport cannot import them. The rest do not
+    match. No counterexample.
+- **For your cache:** `formal/tools-A/rewrite/auto_rewrites.sh` now runs plain_pass, then plain_route_pass (at most 4
+  runs), then eq2_pass. On your v13 suite list (62 kernels, `auto_rewrites_suite_1129.tsv`, same columns as
+  cache_v11) exactly three rows differ from cache_v11:
+  - brhash `plain_route_pass`, output 91c9e8a5, the same file as your cache;
+  - nested `plain_route_pass`, output 83c7b033, the same file;
+  - nest3 `plain_route_pass`, output ed3fc4fe. This is NEW: nest3 has no rewrite today. It is unmeasured; your
+    simcheck and loop decide whether it pays.
+  - The other 59 rows are byte for byte your cache's.
+  - So relabelling brhash / nested from `plain_route_tv` to `plain_route_pass` needs no rebuild.
+  - Per program the tool writes a Lean file. `PlainRoutePassInst/Brhash.lean` and `Nested.lean` are those files,
+    committed, check.sh OK.
+- **Not covered:** token level only (no gates, delays or cells). dfimport (MLIR -> rules) is trusted Python. A bound
+  entering its class anywhere but at one loop guard is refused, not proved.
+
 ## A40. BOARD-QUEUE item 47 (quadrec s3, v13 arm and v10 arm): formal's race search on both bitstreams finds no failure. Every steer is bounded, and neither route has a latch-fed race. The v10 arm has no structural proof at its output capture, which the bench does not stress (shard A, 2026-11-29 04:56 UTC; untrusted extraction and simulation, bound logic in Lean)
 - **Bits:** both of your item-47 specs were rebuilt here by your board_rebuild.sh, at research 8333509189 (toolchain.sh
   passes, nextpnr 6e5d224472232d5d). Both match your record: v13local sdf 20d29647 / trimmed fasm 61902cb9, v10 sdf

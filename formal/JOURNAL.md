@@ -3799,3 +3799,12 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 * brhash 91c9e8a5 and nested 83c7b033: PROVED by the pass, outputs byte-identical to research's cache_v11 files
   (which were plain_route_tv, proved only against the C). Also proved: countloop, horner, quadrec, sum3, twoloops,
   varshift, xorshift, nest3 (nest3 was 'not proved' by TV in A34). Full census and negative controls running.
+### progress 05:00 -- job 1: A41 written (routed plain move is a pass; 10 fixtures proved; nest3 new); auto_rewrites.sh extended; suite table
+* auto_rewrites.sh = plain_pass, then plain_route_pass (<= 4 runs), then eq2_pass. On research's 62-kernel v13 suite
+  list, against cache_v11: brhash / nested plain_route_tv -> plain_route_pass with the SAME outputs (91c9e8a5,
+  83c7b033); nest3 none -> plain_route_pass (ed3fc4fe, new, unmeasured); 59 rows byte-identical
+  (tools-A/rewrite/auto_rewrites_suite_1129.tsv).
+* Lean committed and checked: ClassMap, PlainRoutePass (1368 decls), PlainRoutePassInst/{Brhash,Nested,Controls}
+  (1447 decls), standard axioms. Controls: guard n > 0 -> n != 0 (really unsafe at INT_MIN), class channel dropped,
+  class channel computed on: check = false each.
+* Not covered: token level only; dfimport trusted; lfsrfind's constant bound (refused).
