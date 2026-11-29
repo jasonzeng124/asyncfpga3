@@ -8,8 +8,12 @@
 #      as the source asks (RAM contents, output register off; flop kind)
 #   4. toggle_predict.py --check-gen: per-ring P = LO + x R + yr B + yf F
 #      (predicted.tsv), cross-checked against gen.py's own SDF reading
-#   5. (GLS=1) toggle_gls.sh: event GLS of group 0 on the decoded netlist at
-#      FAST_MIN, SLOW_MAX and band points; gls.tsv
+#   5. toggle_pulse.py: every toggle stage's clock high / low time and every
+#      RAM's clock period at the band's four corners, against the limits there
+#      (pulse.tsv); fails the build below them (claude/audit T201, 2026-11-29)
+#   6. (GLS=1) toggle_gls.sh: event GLS of ALL EIGHT groups on the decoded
+#      netlist at FAST_MIN, SLOW_MAX and band points (the measured band of
+#      2026-11-29 among them); gls.tsv; no ring may be DEAD
 #
 #   cells/hw/toggle_ring/fullstack.sh BUILDDIR
 set -euo pipefail
@@ -56,16 +60,23 @@ echo "== toggle_predict =="
 python3 "$HERE/toggle_predict.py" "$H/xray.sdf" --check-gen > "$H/predicted.tsv"
 python3 "$HERE/toggle_predict.py" --summary "$H/predicted.tsv"
 
+echo "== toggle_pulse =="
+python3 "$HERE/toggle_pulse.py" "$H/xray.sdf" --tsv "$H/pulse.tsv"
+
 if [ "${GLS:-0}" = 1 ]; then
-    echo "== event GLS of group 0, decoded netlist =="
-    printf "field\tx\ty\tslot\tperiod_ps\tedges\n" > "$H/gls.tsv"
-    for pt in "min - -" "max - -" "band 0.288 0.2" "band 0.288 0.6" "band 0.288 1.0" "band 0.22 0.2"; do
-        set -- $pt
-        "$HERE/toggle_gls.sh" "$H/fid" "$H/gls_work" "$1" "$2" "$3" > "$H/gls_last.log" 2>&1 || { cat "$H/gls_last.log"; exit 1; }
-        grep "^RING" "$H/gls_last.log" | awk -v f="$1" -v x="$2" -v y="$3" '{print f"\t"x"\t"y"\t"$2"\t"$3"\t"$4}' >> "$H/gls.tsv"
-        echo "  $pt done"
+    echo "== event GLS of all eight groups, decoded netlist =="
+    # one work dir per band point, GLS_PAR of them at a time (default 1)
+    PTS=("min - -" "max - -" "band 0.288 0.2" "band 0.288 0.6" "band 0.288 1.0" "band 0.22 0.2" "band 0.23 0.35" "band 0.2 0.2")
+    for i in "${!PTS[@]}"; do echo "$i ${PTS[$i]}"; done | xargs -P "${GLS_PAR:-1}" -L 1 sh -c \
+        '"$0" "$1/fid" "$1/gls_work_$2" "$3" "$4" "$5" > "$1/gls_$2.log" 2>&1; echo "  $3 $4 $5 exit $? ($(grep -c DEAD "$1/gls_$2.log") dead)"' \
+        "$HERE/toggle_gls.sh" "$H"
+    printf "field\tx\ty\tgroup\tslot\tperiod_ps\tedges\n" > "$H/gls.tsv"
+    for i in "${!PTS[@]}"; do
+        set -- ${PTS[$i]}
+        [ "$(grep -c '^RING' "$H/gls_$i.log")" = 64 ] || { echo "GLS point $i (${PTS[$i]}): not 64 rings"; tail -5 "$H/gls_$i.log"; exit 1; }
+        grep "^RING" "$H/gls_$i.log" | awk -v f="$1" -v x="$2" -v y="$3" '{print f"\t"x"\t"y"\t"$2"\t"$3"\t"$4"\t"$5}' >> "$H/gls.tsv"
+        rm -rf "$H/gls_work_$i"
     done
-    rm -rf "$H/gls_work"
     python3 "$HERE/toggle_predict.py" --compare-gls "$H/predicted.tsv" "$H/gls.tsv"
 fi
 echo "fullstack.sh PASS"

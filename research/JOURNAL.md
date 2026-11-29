@@ -11490,3 +11490,28 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   marked ON HOLD (run order 1d and the item). Fix next: a toggle stage whose clock pulse is bounded below the ring's
   loop by construction, a pulse-width check in the build that fails on these two routes (the negative control), and the
   GLS of all 8 groups at the band points before the item is queued again.
+### progress 17:41 (item 50 rebuilt: one-stage rings get 17 lead-in LUTs; a pulse-width check that fails the old pair; the GLS now runs all eight groups -- GLS of the new pair running)
+- cells/hw/toggle_ring/toggle_pulse.py (new): per toggle stage, from the route's prjxray SDF, the clock's high time (the
+  delay line minus the XOR's direct path), its low time (one ring loop minus that) and a RAM's clock period (the loop),
+  at the band's four corners (every term is linear in x and y). Limits: high, low >= 1250 ps (DS187 lists no pulse
+  width for the slice FF or the block RAM; 1250 is its largest CLB row, the distributed RAM's T_MPW_LRAM), RAM period
+  >= 2576 ps (F_MAX_BRAM_WF_NC, -1). **Negative control, the queued pair: FAIL, 9 stages on s1 / 8 on s2** -- every T1
+  ring, low -443 .. +1038 ps (s1 g7.b3 211, g6.b4 284, g3.b7 308, g1.b1 374 ps at FAST_MIN: the auditor's numbers to the
+  ps), and s1's B1 g4.b5 at 1103 ps.
+- toggle_ro_top.v: PRE1 = 17 lead-in LUTs on the one-stage rings (T1, B1), PRE 5 on the others (unchanged). Rebuilt
+  seeds 1 / 2 (--freq 100, nextpnr 6e5d224472232d5d, toolchain.sh all ok; bits 63f90db4 / 1cd9e70e): fasm_audit PASS,
+  bits EQUIVALENT, check_toggles PASS (and FAILS on the old route: 16 rings with 5 lead-in LUTs), --check-gen 0 ps,
+  **toggle_pulse PASS on both: minimum over every stage and corner high 1542 ps, low 2561 ps, RAM period 5288 ps**.
+- tb_toggle.v / toggle_gls.sh: the bench forces hold[9:6] to any group (+GROUP=g; one netlist compile per band point,
+  TOGGLE_GROUPS -- not GROUPS, which bash keeps for the user's group ids: my first run selected group 100259286).
+  It reproduces the old bench's group 0 to the ps (FAST_MIN 4508 / 8216 / 5792 / ... on the old s1), and on the old s1
+  it shows g5.b5 DEAD at FAST_MIN with the rest of group 5 running (the auditor's T201 again). fullstack.sh: the pulse
+  check gates the build; GLS=1 runs 8 groups x 8 band points (the measured band 0.23 / 0.35 among them) and fails on
+  any DEAD ring.
+- Fit on the new terms: self-test recovers the planted band; the 500 ps negative control (an unmodelled cost on every B
+  ring) now PASSES with yr +0.045 (on the old terms it failed by 0.005: 0.063 vs tolerance 0.058). 750 and 1000 ps
+  FAIL on both routes. So the fit hides a fixed cost up to ~600 ps per B ring (yr bias up to ~+0.05; formal A79 gives
+  T_CO priced at y_r a proved margin while the reads' true y <= y_r + 0.28). Recorded, criteria unchanged.
+- Board script end to end offline (replay_test.py, item 36's raw logs): s1 planted 0.23 / 0.35 / 0.40 at 0.5 % ->
+  0.229 / 0.35 / 0.41, PASS, exit 0; s2 0.25 / 0.50 / 0.30 at 1 % -> 0.248 / 0.51 / 0.33, PASS, exit 0; item 36's real
+  carry counts -> 49 rings outside every band position, exit 2.

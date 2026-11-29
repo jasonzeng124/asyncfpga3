@@ -225,12 +225,16 @@ def summary(path):
 
 
 def compare_gls(pred, gls):
-    """event GLS periods (group 0) against the linear terms at the same point"""
+    """event GLS periods against the linear terms at the same point (gls.tsv's group column; files written before
+    2026-11-29 evening have none: group 0)"""
     P = {(int(r["g"]), int(r["b"])): r for r in read_tsv(pred)}
     worst = 0
-    print("field  x      y     slot kind  GLS_ps  walk_ps  diff")
+    print("field  x      y     ring  kind  GLS_ps  walk_ps  diff")
+    dead = 0
     for r in read_tsv(gls):
-        t = P[(0, int(r["slot"]))]
+        g = int(r.get("group") or 0)
+        t = P[(g, int(r["slot"]))]
+        ring = "g%d.b%s" % (g, r["slot"])
         if r["field"] == "min":
             x = y = 0.0
         elif r["field"] == "max":
@@ -240,15 +244,17 @@ def compare_gls(pred, gls):
         w = float(t["lo_ps"]) + x * float(t["R_ps"]) + y * (float(t["C_ps"]) + float(t["F_ps"]))
         if r["period_ps"] == "DEAD":
             d = float("inf")
-            print("%-5s %-6s %-5s %4s %-5s DEAD" % (r["field"], r["x"], r["y"], r["slot"], t["kind"] + t["n"]))
+            dead += 1
+            print("%-5s %-6s %-5s %5s %-5s DEAD" % (r["field"], r["x"], r["y"], ring, t["kind"] + t["n"]))
         else:
             d = float(r["period_ps"]) - w
-            print("%-5s %-6s %-5s %4s %-5s %7s %8.0f %+5.0f" % (r["field"], r["x"], r["y"], r["slot"],
+            print("%-5s %-6s %-5s %5s %-5s %7s %8.0f %+5.0f" % (r["field"], r["x"], r["y"], ring,
                                                                t["kind"] + t["n"], r["period_ps"], w, d))
         # the GLS mean period is an integer-ps average; the walk rounds per arc
         worst = max(worst, abs(d) - int(t["arcs"]))
     ok = worst <= 2
-    print("GLS vs walk: worst |diff| beyond 1 ps/arc: %.0f ps -> %s" % (max(worst, 0), "AGREE" if ok else "DISAGREE"))
+    print("GLS vs walk: %d ring-runs, %d DEAD; worst |diff| beyond 1 ps/arc: %.0f ps -> %s"
+          % (len(read_tsv(gls)), dead, max(worst, 0) if not dead else float("inf"), "AGREE" if ok else "DISAGREE"))
     return 0 if ok else 1
 
 

@@ -26,6 +26,7 @@
 //   L8, L16  reference: fb -> 8 / 16 LUT1 buffers -> z (ro_many's ring).
 //   Bn       fb -> PRE LUT1 buffers -> n RAM TOGGLE STAGES -> z.
 //   Tn       fb -> PRE LUT1 buffers -> n FLIP-FLOP TOGGLE STAGES -> z.
+//            (PRE = 5 for n = 2, 4, 8; PRE1 = 17 for n = 1: THE PULSE below)
 //
 // A TOGGLE STAGE turns every edge of its input a (either direction) into one
 // edge of its output y:
@@ -47,11 +48,19 @@
 //                           edge per toggle while running
 // So parked (en = 0) every stage output is 1, z = 1 and fb = 1; selecting the
 // group drops fb: exactly ONE edge enters the ring, whatever state the RAMs
-// and flops were left in.  The pulse (PW = 8 hops: >= ~1.2 ns at FAST_MIN,
-// ~3 ns at x 0.29) is far shorter than a pass (the next edge of a), and longer
-// than a RAM or flop clock pulse needs.  The address / D feedback changes a
-// clock-to-out plus a LUT after the edge (>= 585 ps + a LUT at FAST_MIN for
-// the RAM), past the RAM's data-in hold and the flop's.
+// and flops were left in.  The address / D feedback changes a clock-to-out
+// plus a LUT after the edge (>= 585 ps + a LUT at FAST_MIN for the RAM), past
+// the RAM's data-in hold and the flop's.
+//
+// THE PULSE.  A stage's clock is HIGH for the delay line (PW hops) after each
+// edge of a and LOW for the rest of the ring's loop, until the next edge of a
+// one loop later; a RAM's clock period is the loop.  toggle_pulse.py checks all
+// three on the route's prjxray delays at the band's four corners (high, low
+// >= 1250 ps; RAM period >= 2576 ps).  The first build (2026-11-29, PRE 5 on
+// every ring) failed it: a one-stage ring's loop is about as long as the delay
+// line, so a T1 flop's clock was low for -443 .. +1038 ps and one T1 ring died
+// in the GLS (claude/audit T201 found it; research's GLS had run group 0 only).
+// So the one-stage rings (T1, B1) get PRE1 = 17 lead-in LUTs, the others keep 5.
 //
 // WHAT IS MEASURED.  Per ring the period is linear in the band, as gen.py
 // annotates it (GLS_SDF_FIELD=band, GLS_SDF_BAND=x,
@@ -71,7 +80,8 @@ module toggle_ro_top (output wire led_red, output wire led_green);
     localparam integer G   = 8;          // groups, scanned one at a time
     localparam integer K   = G * B;      // 64 rings
     localparam integer W   = 48;         // DR width -- do not widen (ro_many)
-    localparam integer PRE = 5;          // LUT buffers ahead of every toggle chain
+    localparam integer PRE = 5;          // LUT buffers ahead of a 2-, 4- or 8-stage toggle chain
+    localparam integer PRE1 = 17;        // ... ahead of a one-stage chain (T1, B1): THE PULSE
     localparam integer PW  = 8;          // LUT buffers in each stage's pulse delay
     localparam [7:0]   TAG = 8'hA5;
 
@@ -146,13 +156,14 @@ module toggle_ro_top (output wire led_red, output wire led_green);
             end
 
             if (KC != 0) begin : tring
-                (* keep *) wire [PRE:0] s;
+                localparam integer NP = (N == 1) ? PRE1 : PRE;
+                (* keep *) wire [NP:0] s;
                 assign s[0] = fb;
-                for (i = 0; i < PRE; i = i + 1) begin : lk
+                for (i = 0; i < NP; i = i + 1) begin : lk
                     (* keep *) LUT1 #(.INIT(2'h2)) u (.I0(s[i]), .O(s[i+1]));
                 end
                 (* keep *) wire [N:0] t;           // t[k] = output of toggle stage k-1
-                assign t[0] = s[PRE];
+                assign t[0] = s[NP];
                 for (i = 0; i < N; i = i + 1) begin : st
                     // the pulse: clk = a ^ (a delayed by PW LUT1 buffers)
                     (* keep *) wire [PW:0] d;

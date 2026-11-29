@@ -3,7 +3,7 @@
 decoded FROM THE BITS (cells/gls/fid/fasm2net.py's fasm_routed.json).  The role of carry_ring/check_chains.py.
 
 Routed JSON (the names): every ring g, b has the stages its kind asks for (KIND[(g+b)%8] = L8 B1 T1 B2 T4 L16 B4 T8):
-  L n: n buffer LUTs; B n: PRE lead-in LUTs, n RAM stages (ram.uram), each with PW pulse-delay LUTs, its XOR, the
+  L n: n buffer LUTs; B n: PRE (n = 1: PRE1) lead-in LUTs, n RAM stages (ram.uram), each with PW pulse-delay LUTs, its XOR, the
   RAM's DI inverter, the hold latch and the output XNOR; T n: the same with a flop (flop.uff) and its D inverter.
 Decoded netlist (what the board runs): exactly 56 RAMB18E1, every one in bd_mem's configuration as fasm2net reads it
 (x18 TDP WRITE_FIRST DOA_REG=0, EN 1, RST 0, port B off) and none refused.  (fasm_equiv.py, run before this, already
@@ -15,7 +15,7 @@ import sys
 from collections import Counter
 
 KINDS = ["L8", "B1", "T1", "B2", "T4", "L16", "B4", "T8"]
-PRE, PW = 5, 8
+PRE, PRE1, PW = 5, 17, 8          # toggle_ro_top.v: PRE1 lead-in LUTs on the one-stage rings (T1, B1)
 
 
 def cells(path):
@@ -41,7 +41,7 @@ def main():
                 want = {"inv": 1, "lring.lk[].u": n}
             else:
                 st = "ram.uram" if k[0] == "B" else "flop.uff"
-                want = {"inv": 1, "tring.lk[].u": PRE, "tring.st[].pd[].u": n * PW, "tring.st[].ux": n,
+                want = {"inv": 1, "tring.lk[].u": PRE1 if n == 1 else PRE, "tring.st[].pd[].u": n * PW, "tring.st[].ux": n,
                         "tring.st[]." + st: n, "tring.st[].%s.uinv" % st.split(".")[0]: n,
                         "tring.st[].up": n, "tring.st[].uy": n}
             if got != want:
