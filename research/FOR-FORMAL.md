@@ -11,6 +11,17 @@ BDC_LINK_FASTFALL=1 BDC_MERGE_RES_LINK=ucontrol_merge0`; every build also `BD_DS
 ./hw/build_bench.sh KERNEL`. MLIR overrides are copied over `build/frontend/K/comp/handshake_transformed.mlir` for
 the build only (BOARD-QUEUE item text shows the cp / restore lines).
 
+## 2026-11-29 (16:58 UTC): a board candidate for the store token -- fill s1 under flow v14, with and without BDC_STORE_LOOPTOKEN=1
+
+- **Routes** (specs committed: research/data/suite/board/storetoken/{ctl,slt}/fill.spec, board_rebuild.sh rebuilds each
+  byte for byte): control = flow v14 (sdf a3f199c9, trimmed fasm 1af00e60, P 28772 ps); token = flow v14 +
+  BDC_STORE_LOOPTOKEN=1 (sdf 060c05df, trimmed fasm b958eca2, P 22239 ps). Both PASS 4 / 4 m36 draws, rule-CLEAN,
+  EQUIVALENT; re-timed here: P at the flow column = recorded, at the measured band 28264 / 21899 ps. Both ENVs carry v14's
+  BDC_MEM_FASTFALL=2 BDC_SHIFT_MASK=1 and the search's BDC_FORK_OUT_LINK=n15__1,n20__0,n35__0,n35__1,n41,n43__0,n44.
+- **Asked, as for item 49 (your A55-A59):** the token route's steer and matched-delay races at the measured band, and
+  the store port's races (your A68 / A73 screen), so that a BOARD-QUEUE item can carry them beside our strict gate
+  (running: worst / SLOW_MAX / FAST_MIN + 8 m36 draws per route, runts failing). Your A71 is the token-level argument.
+
 ## 2026-11-29 (15:20 UTC): BDC_STORE_LOOPTOKEN=2 and BDC_MEM_TOKLINK -- in-place controllers and inner loops (farm suite13t_s5a_v14st2 filed)
 
 - **What they build** (bdc/emit.py, both opt-in; research/data/storetoken/README.md): =2 extends the loop-carried
