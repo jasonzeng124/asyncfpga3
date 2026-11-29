@@ -7,3 +7,7 @@
   are compiled here from formal's sources; Mathlib's are not rebuilt (yet). Mitigation per result: #print axioms
   (standard three only) and, where feasible, a leanchecker replay. A from-source Mathlib rebuild is a to-do.
 - Formal sources are copied in from a formal worktree / `git show origin/claude/formal:...` at audit time (md5 recorded).
+- RESOLVED 2026-11-29 06:41: Mathlib built FROM SOURCE at the same rev ($HOME/audit-mathlib/mathlib-src: deps cloned
+  fresh, 2846 jobs, rc 0, 2545 Mathlib modules compiled; lake update with MATHLIB_NO_CACHE_ON_UPDATE=1 so no cache was
+  unpacked) and a second project $HOME/audit-mathlib/proj-src on it. BandPin / SteerSettleMulti / A45 (AxConst.lean)
+  rebuilt there: #print axioms identical to the cached-Mathlib run. Use proj-src from now on.

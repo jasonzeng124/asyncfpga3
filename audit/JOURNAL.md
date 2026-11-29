@@ -3852,3 +3852,8 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   meas 1.015 / 0.963-0.973 / ~1.01 / 0.985-0.990; "within -3.7 % .. +1.5 %"; August gap read as the sessions; item 48
   the test) -- re-read, accurate against my T189 numbers (their meas P 14.129 / 18.332 vs mine 14.123 / 18.314).
 - T193: item 37 rebuilt by its command = sdf 42b4fb4c (ffmux 0, own ff scan clean); 14 GLS running.
+### progress 06:41
+- From-source Mathlib build done (2846 jobs, rc 0); $HOME/audit-mathlib/proj-src uses it (no cache unpacked):
+  BandPin / SteerSettleMulti / A45 axiom checks identical there. Provenance caveat resolved (rows updated).
+- T193 item 37 on xor19: advA_ns 19 / 19 (16.51 ns, min steer 1175 ps ucond_br9), advC_ns 19 / 19 (15.67, 1349),
+  worst 19 / 19 (15.97, 1049); 0 runts, 0 latch violations so far.
