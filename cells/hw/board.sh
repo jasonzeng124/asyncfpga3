@@ -23,7 +23,9 @@ WAIT=${BOARD_WAIT:-3600}
 # leaves it root-owned and unwritable, `exec 9>` fails, flock then fails with
 # "Bad file descriptor", and the old code blamed a nonexistent other session --
 # a 3600-second wait message for what is really a chmod.
-if ! exec 9>"$LOCK" 2>/dev/null; then
+# (the 2>/dev/null applies to the group only: `exec 9>"$LOCK" 2>/dev/null` made it permanent and every later
+# stderr of the wrapped command, xsdb's errors included, vanished -- board agent, 2026-11-29, item 42's README)
+if ! { exec 9>"$LOCK"; } 2>/dev/null; then
     echo "board.sh: cannot open $LOCK for writing." >&2
     ls -l "$LOCK" >&2 2>/dev/null || true
     echo "board.sh: this is a PERMISSIONS problem, not contention." >&2
