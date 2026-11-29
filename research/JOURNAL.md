@@ -10731,3 +10731,16 @@ the other kernels.
   is next (queued behind it; rebuilt byte for byte here).
 - v14 preview, collatz s1: the trim's round 1 took P 16384 -> 13808 ps on the search's structure (v10's shipped s1:
   14483); round 2 running, then the draws.
+### progress 08:26 (flow v13 amended before any part ran: the m36 draws and P at both corners; the v14 collatz preview at 13.81 ns)
+- **v14 preview, collatz s1** (v13 + DRAW_MODEL=m36 + CA_CELL_BAND=m36): shipped route su_collatz_1_8 (search structure
+  BDC_FORK_OUT_LINK=n17__0, trimmed), **P 13808 ps at the flow column** (v10's same seed 14483: -4.7 %; prediction
+  12.7-13.9 ns: inside), draws 10101 / 10102 PASS 17 / 17 under m36 (carry 0.449 / 0.349, F7 0.361 / 0.313), no pulse
+  under 1 ns (narrowest 3.0 / 2.6 ns); 10103 / 10104 running. **SUITE_CORNERS checked end to end on that route** (its
+  block's own commands, the route's xray SDF reused): P_slowmax 26568, P_meas 13373 ps (v10 s1: 28000 / 14129, so
+  -5.1 % / -5.4 % at the other two corners too). The control (flow v13 locally, same seed) is running.
+- **Flow v13 amended** (every part still waiting, checked twice; the 8 files replaced, not edited in place -- the three
+  local runs of v13_1a keep their own copies): DRAW_MODEL=m36 (the owner's "replace the draw model's uniform [0.20, 1.0]
+  for these cells", now in the next headline flow rather than a day later) and SUITE_CORNERS="slowmax meas" (the
+  headline names both corners from the flow's own results). Neither touches the sizing loop or a route; every memo-keyed
+  path is unchanged (default draw() text identical; the m36 draw() keys its own memos). v12 (the control) keeps the old
+  draws: PASS counts differ in judge, P does not. Flow v14 = this v13 + CA_CELL_BAND=m36 only (staged files regenerated).
