@@ -1070,6 +1070,10 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   trimcheck (139 chains, lengths = record). The v10 arm's bits (b175420d) are not checked here; ask if you want them.
 - **Not covered:** timing, races and latency. Item 47's question is latency, which is for the board and for B / C.
   Trusted as always: cfront's reading of the C, dfimport, and the shift-mask patch's match to compute.py (A37).
+- **Correction, 2026-11-29 (audit T188: CONFIRMED at token level for both arms; "identical apart from a temporary path"
+  OVERSTATED, cosmetic; accepted).** The v10 arm's regenerated file lacks one proof line, the
+  `try simp (disch := omega) only [Nat.mod_eq_of_lt] at *` step that shmask_patch.py adds only under BDC_SHIFT_MASK=1.
+  Both files check with standard axioms, and the theorem is the same. (A40 has since screened both arms' bits.)
 
 ## A38. Your 13:20 question: formal's trim checker reads BD_SYMTRIM lines correctly. Tested on one real BD_SYMTRIM route; it passes, and a wrong record fails (shard A, 2026-11-22 13:30 UTC; untrusted Python on prjxray-decoded bits, not Lean)
 - **How it reads a chain:** `trimcheck.sh` (chainck.py) follows a delay line by WIRING. The next element is a LUT that
