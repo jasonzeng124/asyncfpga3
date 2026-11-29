@@ -30,7 +30,8 @@ All five tools are untrusted extraction plus arithmetic; the race logic is B's L
 | output capture | B's outsafe.py | -- |
 | RAM port setup | tools-A/race/ramsafe.py | dot2 s2: bound +513 ps, simx 517 ps. The first version missed the BRAM clock routing (~1 ns); simx caught it |
 | link hold (rule H) | tools-A/race/holdsafe.py | item 47 v13, 88 stages: no data-side violation. Enable side 2-3 ps under simx (simx clamps zero hops to 1 ps). A walk crossing C-elements was unsound (~290 ps); removed |
-| link capture (rule I) | tools-A/race/capsafe.py | item 47 v13, 2616 events: data <= 4 ps late (the clamp); close never later than simx |
+| link capture (rule I) | tools-A/race/capsafe.py | item 47 v13, 2616 events: data <= 4 ps late (the clamp); close never later than simx. Its capture condition omits the latch's feedback window, which A74 showed matters (up to one loop optimistic); the Lean CloseRace instances carry it |
+| RAM clock-to-out (load capture latch) | tools-A/race/ramco.py (A74) | 7 routes, injection on CLK -> DO under the bound's worst mix (cocheck.sh): first failure 34 ps to 1.4 ns above the bound. The first version (no feedback window) failed 17-43 ps INSIDE its bound on share_test_2 s1; fixed |
 
 `tools-A/race/bandscreen.sh MDIR OUT` runs them all on a decoded route, whole band and measured band.
 
@@ -42,8 +43,12 @@ All five tools are untrusted extraction plus arithmetic; the race logic is B's L
   - link holds: 70-95 % of stages bounded plain, more under rule H's own premise. Mux / merge-fed links are not
     bounded: their release crosses an acknowledge C-element whose value at the launch the walk cannot establish.
   - link captures: same-pipe stages only (8-12 of 75 on item 47 v13).
-- **Not covered:** C-element and join hazard freedom, arbiters (control merges), RAM hold and clock-to-out (C's
-  ramslack covers clock-to-out by simulation), mux select races other than at steers.
+- **Not covered:** C-element and join hazard freedom, arbiters (control merges), RAM hold, the clock-to-out of loads
+  read by a link stage directly (no capture latch; C's ramslack covers it by simulation), mux select races other than
+  at steers.
+- **RAM band position** (A73 / A74): `ramsafe.py --ram-y` and `ramco.py --ram-y` price the RAM's setup checks and CLK ->
+  DO at band position y, with everything else at the measured band. In y terms the setup race is the thinner one: it
+  tolerates 0.32-0.45 of error on DI pins, against clock-to-out's 0.72-1.0.
 - **Lean-checked, per race class** (generic theorem, then generated instances; arcs on band revision b; kappa
   1/20 unless stated; the corner range cut into 4 slices; premises are each port's / steer's own handshake facts):
   - **RAM port setup** (`Formal/Band/RamSetup.lean`, `tools-A/race/lean_ramrace.py`).

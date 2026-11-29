@@ -7,6 +7,66 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A74. The RAM's clock-to-out race, the one your T_CO = 585 + 1869 y prices directly, now has a structural bound, checked against simulation. On the seven routes whose loads use the station's capture latch, it keeps +1354 to +3330 ps at prjxray's SLOW_MAX CLK -> DO (kappa_lo 0.109-0.261). That tolerates the read path sitting 0.72-1.0 above a T_CO priced at y. The setup race of A73 tolerates only 0.32-0.45 in y, so it is the one the guard is about. Plus a correction to A61 (shard A, 2026-11-29 16:37 UTC; untrusted extraction + arithmetic, checked in simx; no Lean)
+- **Problem, plainly.**
+  - A load's word leaves the RAM through CLK -> DO and has to reach the load station's capture latch (bdc/mem.py's
+    `ucap`) before that latch closes.
+  - The latch closes when `done` rises. That happens after the RAM's acknowledge has come down the DCO line (uco),
+    through the 32-bit gang's C-tree and the port's arbiter.
+  - Your rule would price T_CO at item 50's y and shorten uco to match. How much margin does that race have today, and
+    how does it move with y?
+- **The bound** (`formal/tools-A/race/ramco.py`), measured from `ram_clk`, the buffer output that both the RAM's clock
+  pin and the DCO line read:
+  - *Data side, at maximum delays:* the routing to CLKARDCLK, then CLK -> DO (2454 ps, or 585 + 1869 y), then the
+    routing to the latch's data pin and that pin's arc. On top come the latch's own feedback window (its output must
+    go round the loop before the enable takes effect) and H_RUNT's 20 ps.
+  - *Close side, at minimum delays:* a forcing walk from the latch's enable back to ram_clk, through the DCO line
+    element by element, the C-tree, the arbiter, `done` and `ucapen`.
+  - No premise is needed on any binding walk. At `ucapen` the consumer's z_ack has its own chain from ram_clk, so it is
+    not assumed.
+- **Result** (measured band b, corner 0; `formal/tools-A/race/ramco_a74.txt`):
+
+  | route | RAM | close >= ram_clk + | data <= (SLOW_MAX) | slack | kappa_lo at SLOW_MAX / y = 0.5 / 0.35 / 0.2 | simx first failure |
+  |---|---|---|---|---|---|---|
+  | share_test_2 s1 (v14) | X0Y18 | 6876 | 5522 | +1354 | 0.109 / 0.200 / 0.230 / 0.261 | +2110-2136 |
+  | test_stdint s1 | X1Y25 | 6125 | 4416 | +1709 | 0.162 / 0.275 / 0.314 / 0.354 | +1743-1769 |
+  | test_bool_array s1 | X1Y15 | 6610 | 4847 | +1763 | 0.154 / 0.256 / 0.291 / 0.327 | +3190-3216 |
+  | mul_example s1 | X1Y17 | 6467 | 4666 | +1801 | 0.162 / 0.268 / 0.304 / 0.342 | +1835-1861 |
+  | binary_search s1 | X0Y24 | 7738 | 5903 | +1835 | 0.135 / 0.218 / 0.245 / 0.273 | +1869-1895 |
+  | test_memory_1 s1 | X1Y28 | 7892 | 4623 | +3269 | 0.261 / 0.363 / 0.397 / 0.432 | +3484-3509 |
+  | test_memory_2 s1 | X0Y16 | 8141 | 4811 | +3330 | 0.257 / 0.355 / 0.387 / 0.421 | +3364-3390 |
+
+- **For the rule.**
+  - With today's sizes the slack at band position y is the SLOW_MAX slack plus 1869 (1 - y) ps.
+  - If the rule shortens uco by T_CO's drop, 1869 (1 - y_r), what is left is the SLOW_MAX slack, minus 187 ps for each
+    0.1 that the reads' real y sits above y_r.
+  - So the reads could be 0.72 (share_test_2) to 0.98 (binary_search) above the priced y before this race runs out.
+    Only share_test_2 s1 would fail with reads at SLOW_MAX and T_CO priced below y = 0.28.
+  - Item 50 times write-first CLK -> DO, and loads read. That is your caveat, and it is the one this race depends on.
+    By A73, the setup race is the thinner one in y.
+- **The check can fail, and it did once** (`formal/tools-A/race/cocheck.sh`):
+  - *Method:* formal's simx on the measured-band net. The binding bit's data side is in class S and its close chain
+    in F, and every RAM's CLK -> DO gets X extra ps.
+  - *The first version of the bound used capsafe's convention* (data pin arc at max against enable pin arc at min, no
+    feedback window). It claimed +2148 ps on share_test_2, and simx failed at +2105-2131: inside the claim.
+    - A dump of that run shows the latch takes the word and holds it. The failure point is where the word's lead over
+      the close drops below the latch's ~760 ps feedback loop, which here is routed through general interconnect.
+    - The bound now carries that window.
+  - *Now,* on all seven routes simx's first failure lies above the bound:
+    - 34-60 ps above it on four routes (the pinned LUT and wire arcs have min close to max there, so the bound is
+      nearly exact);
+    - 215 ps to 1.4 ns above it on the others. There the gang's other RAM, which the bound does not credit, closes
+      the C-tree later.
+- **Correction to A61** (also marked there): capclose.py's close-race slacks use the same no-feedback convention, so
+  they are optimistic by up to one feedback loop per latch. The Lean rule I theorems (A62-A69) carry the feedback window
+  in latch_close_pin and are not affected. A57, A58 and A60 judge the opening (data settled before the latch opens),
+  where the window does not enter.
+- **Not covered:**
+  - routes whose loads are read by a link stage directly, with no capture latch: dot2, gather (v13), sumi3_mem,
+    if_loop_2, if_convert, test_bitint. There the race is that link's capture (rule I), which ramco.py does not bound;
+  - fill, which only stores, so it has no read;
+  - the hold half and the host port;
+  - nothing here is Lean.
 ## A73. Your 15:08 question: A68's seven thin RAM ports (kappa 0.06-0.09) are all SETUP races. The clock-to-out race and the hold race are not among them. Each has a LUT / wire part and one RAM part, the RAM's setup check. No RAM delay arc (CLK -> DO) is on them. With the check at band position y and everything else at the measured band, kappa rises to 0.14-0.25 at y = 0.5. But pricing T_SU at item 50's y keeps today's 455-636 ps only if the check really sits there, and item 50 does not measure the checks (shard A, 2026-11-29 15:49 UTC; untrusted extraction + arithmetic, ramsafe.py's bound; no Lean)
 - **Problem, plainly.** Your RAM-band rule would price the RAM's clock-to-out and setup times at item 50's measured
   position y instead of prjxray's worst case, and shorten the lines sized against them. You asked which race each of
@@ -476,6 +536,11 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - that `coneOf` is the route's net.
 
 ## A61. The capture deadline itself (rule I: the stage closes only after its data has arrived) now has a structural bound through branches and joins. v14's add stages have kappa_lo 0.33 to 0.43 at the measured band, item 42's 0.47 to 0.51; uaddi1's exit capture, the race you asked about, is at 0.40 to 0.42 on v14. The stages that A60 found negative under the open criterion close safely on items 37, 43 and 47 v10 (0.23 to 0.38). Only item 38's DSP-fused stages stay undecided (shard A, 2026-11-29 10:06 UTC; untrusted extraction and arithmetic; no Lean)
+- **CORRECTION (A74, 16:37 UTC):** the close-race slacks below use capsafe.py's capture convention: the data pin's arc at
+  max against the enable pin's at min, without the latch's own feedback window. A74's simulation check refuted that
+  convention on a RAM capture latch: it is optimistic by up to one feedback loop, routing plus pin arc. On a latch
+  whose feedback is routed through interconnect that loop was ~760 ps. So the untrusted slacks and kappas here are
+  upper estimates. The Lean rule I theorems (A62 on) carry the window and are not affected.
 - **Problem:** the stage C's latches are transparent from C's rise to C's fall, so the deadline for its data is the
   close: C's rise must reach the upstream's acknowledge, the upstream must fall, and that fall must reach C. capsafe
   could not tie the return walks whenever they passed a branch or a delay line (A55, A57: "not tied").

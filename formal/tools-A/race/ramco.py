@@ -16,8 +16,9 @@ closes it. The word has to reach the latch before the latch closes.
   Close side, a lower bound: a forcing walk (B's ChainHold logic, as ramsafe.py's request side). Walk back from the
   latch's enable pin, which holds the value that keeps the latch transparent, through gates where one pin, at its own
   old value, holds the gate's output at its old value. A storage node's feedback pin counts at the node's own old
-  value. If no single pin forces, the gate's other pins are taken at 0 as a printed premise (e.g. the consumer's z_ack
-  before done rises). The walk ends at ram_clk (old value 0). Close = the largest sum of minimum delays over such
+  value. Only at the capture latch's own enable gate (ucapen = ~done & ~z_ack) may pins force jointly: the bound there
+  is the least of their bounds, and a pin with no bound of its own is a printed premise (the consumer's z_ack stays
+  low until done has risen, which closes the latch first). The walk ends at ram_clk (old value 0). Close = the largest sum of minimum delays over such
   chains, plus the enable pin's arc; any one chain is a valid bound. Through bd_mem's DCO line this follows the line
   element by element: an element's fast-fall input (ram_clk itself) also holds it at 0, but a chain through the
   line's previous element is longer, and the largest is taken.
@@ -143,7 +144,7 @@ def close_walk(C, c, PREM, allow):
     bound. Each step is a forcing argument checked on the gate's INIT:
       * pins that ALONE hold the output at w (a storage node's feedback pin at w): the output cannot change until
         every one of them has changed, so the largest of their bounds;
-      * otherwise, at gates `allow` admits (the load station's own cells), a pin q and the gate's other pins at 0 that
+      * otherwise, at gates `allow` admits (the capture latch's enable gate ucapen), a pin q and the gate's other pins at 0 that
         TOGETHER hold it: the output can change when the first of them changes, so the smallest of their bounds. A
         pin there with no bound of its own is a premise (printed): assumed to stay 0 for the whole window."""
     memo, onst = {}, set()
@@ -291,6 +292,7 @@ def main():
       C = through(clkpin)
       cell = G[gis[0]]["ram"].get("json_cell", s).replace("bridge_i.udut.", "")
       PREM = set()
+      PST, linkread = {}, set()
       walks = {}
       rows = []   # (y-label, corner, close, data, latch)
       uncaptured = 0
@@ -318,8 +320,14 @@ def main():
               if not ens:
                   continue
               st = cellof(L).split(".")[0] + "."          # the load station's instance prefix, e.g. 'uload0.'
+              if ".ucap." not in cellof(L):
+                  linkread.add(cellof(L).split(".")[0])     # a link stage reads DO directly: not this tool's race
+                  continue
               if st not in walks:
-                  walks[st] = [close_walk(C, c, PREM, lambda nm, st=st: nm.startswith(st)) for c in (0, 1)]
+                  PST[st] = set()
+                  # joint forcing only at the capture latch's own enable gate (the premise there: the consumer's
+                  # z_ack stays low until done has risen, which closes the latch first)
+                  walks[st] = [close_walk(C, c, PST[st], lambda nm, st=st: nm == st + "ucapen") for c in (0, 1)]
               walk = walks[st]
               for ylab, y in [("widest", None)] + [("y=%g" % y, y) for y in YS]:
                   for c in (0, 1):
@@ -339,7 +347,9 @@ def main():
                       rows.append((ylab, c, close, data, cellof(L), g["name"].split(".")[-1], rc or 0.0, co, d[c],
                                    (gi, lg, p, qen, ven, st)))
       if not rows:
-          print("%s (%s): no capture latch reads its DO bits (%d bits read by logic only)" % (s, cell, uncaptured)); continue
+          print("%s (%s): no load station's capture latch reads its DO bits%s" % (s, cell,
+                "; read directly by link stage(s) %s: that link's capture (rule I), not bounded here" % sorted(linkread)
+                if linkread else " (%d bits read by logic only)" % uncaptured)); continue
       out = []
       for ylab in ["widest"] + ["y=%g" % y for y in YS]:
           best = None
@@ -356,8 +366,10 @@ def main():
       print("%s (%s), launch %s, %d latch bits%s: %s" % (s, cell, names[C], len({r[4] + r[5] for r in rows}),
                                                           ", %d DO bits not latched here" % uncaptured if uncaptured else "",
                                                           "; ".join(out)))
-      if PREM:
-          print("    premises: " + "; ".join(sorted(PREM)))
+      wst = min(rows, key=lambda r: (r[2] - r[3]) / (r[2] + r[3]))[9][5]
+      print("    premises of %s's walk: %s" % (wst.rstrip("."), "; ".join(sorted(PST[wst])) or "none"))
+      if linkread:
+          print("    also read directly by link stage(s) %s: not bounded here" % sorted(linkread))
       for c in (0, 1):
           rr = [r for r in rows if r[0] == "widest" and r[1] == c]
           w = min(rr, key=lambda r: (r[2] - r[3]) / (r[2] + r[3]))

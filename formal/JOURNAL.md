@@ -4167,3 +4167,11 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   over the close drops below the ~760 ps loop.
 - capsafe.py's untrusted rule I numbers use the same no-feedback convention. The Lean CloseRace instances do not
   (latch_close_pin carries the window).
+### progress 16:37 -- A74: the RAM clock-to-out race bounded (ramco.py), checked in simx (cocheck.sh)
+- On seven capture-latch routes: +1354 to +3330 ps at SLOW_MAX CLK -> DO (kappa 0.109-0.261), with no premise on any
+  binding walk.
+- simx's first failure is above the bound on all seven (34 ps to 1.4 ns).
+- The no-feedback capture convention was refuted by this check; correction note added in A61. The Lean rule I
+  instances are unaffected.
+- In y terms, the setup race (A73) is the thinner one for the RAM-band rule's guard.
+- Not covered: loads read by link stages directly (6 routes).
