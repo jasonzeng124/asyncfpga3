@@ -21,18 +21,27 @@ while read -r SPEC; do
   # at most RB_SLOTS rebuilds at once on the machine (default 3, slot = WID mod RB_SLOTS, a lock under RB_LOCKDIR): nextpnr
   # runs as many threads as the machine has, so a dozen at once never finish inside build_bench.sh's per-seed limit;
   # that limit is raised as suite_one.sh raises it
-  SL=$(( WID % ${RB_SLOTS:-3} )); LD=${RB_LOCKDIR:-/tmp/bot/rb_locks}; mkdir -p "$LD"
-  ( cd "$R" && PNR_TIMEOUT=${PNR_TIMEOUT:-3600} BQ_RUNS=$OR/bq BQ_LANE=cw_$WID \
-      flock "$LD/rb_$SL.lock" research/tools/suite/board_rebuild.sh "$SPEC" ) > "$OR/bq/${K}_$S.rebuild.txt" 2>&1
+  # resume (2026-11-29): a route with a row in any rows_*.tsv is done; a rebuild whose log says OK and whose sdf still
+  # has the spec's md5 is kept; a corner whose .out has a numeric P is kept
+  grep -qP "^\Q$K\E\t$S\t" "$OR"/rows_*.tsv 2>/dev/null && continue
+  HW=$OR/bq/hw/bq_${K}_$S; WS=$(sed -n 's/^SDF=//p' "$SPEC" | head -1)
+  if ! { grep -q "board_rebuild: $K seed $S OK" "$OR/bq/${K}_$S.rebuild.txt" 2>/dev/null &&
+         [ "$(md5sum < "$HW/${K}_bench_gen.sdf" 2>/dev/null | cut -c1-8)" = "$WS" ]; }; then
+    SL=$(( WID % ${RB_SLOTS:-3} )); LD=${RB_LOCKDIR:-/tmp/bot/rb_locks}; mkdir -p "$LD"
+    ( cd "$R" && PNR_TIMEOUT=${PNR_TIMEOUT:-3600} BQ_RUNS=$OR/bq BQ_LANE=cw_$WID \
+        flock "$LD/rb_$SL.lock" research/tools/suite/board_rebuild.sh "$SPEC" ) > "$OR/bq/${K}_$S.rebuild.txt" 2>&1 < /dev/null
+  fi
   if ! grep -q "board_rebuild: $K seed $S OK" "$OR/bq/${K}_$S.rebuild.txt"; then
     printf '%s\t%s\t%s\tREBUILD-FAILED %s\n' "$K" "$S" "$PR" "$(tail -1 "$OR/bq/${K}_$S.rebuild.txt" | cut -c1-120)" >> "$OR/rows_$WID.tsv"
     continue
   fi
-  eval "$CASE"
+  # suite_one.sh's block assigns V, PV and OR (its oracle command): evaluated in a subshell, so that it cannot overwrite
+  # this script's OR (the output root; until 2026-11-29 it did, and every route after a worker's first went nowhere)
+  read -r V PV <<< "$(eval "$CASE"; echo "$V $PV")"
   VF=$PV; [ "${VEC:-period}" = all ] && VF=$V
-  HW=$OR/bq/hw/bq_${K}_$S
   for C in "${CORNERS[@]}"; do
-    ( cd "$R" && research/tools/corner/p_corner.sh "$HW" "$K" "$OR/pc/${K}_${S}_$C" "$R/$VF" "$C" ) > "$OR/pc/${K}_${S}_$C.out" 2>&1 &
+    grep -qE '^P=[0-9]' "$OR/pc/${K}_${S}_$C.out" 2>/dev/null && continue
+    ( cd "$R" && research/tools/corner/p_corner.sh "$HW" "$K" "$OR/pc/${K}_${S}_$C" "$R/$VF" "$C" ) > "$OR/pc/${K}_${S}_$C.out" 2>&1 < /dev/null &
   done
   wait
   row="$K\t$S\t$PR"

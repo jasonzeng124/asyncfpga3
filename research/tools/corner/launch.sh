@@ -8,6 +8,8 @@
 #              (default 2) at a time, rows in OUTROOT/dyn/K.tsv.
 # BQ_FASM_REPORT=1 for the specs with no judged-fasm md5 (corner_routes.sh then needs P at worst = the recorded P).
 # Rebuilds are serialized to RB_SLOTS (default 3) at once machine-wide.  Prints the PIDs; each worker logs to OUTROOT.
+# SIDES=ours|dyn (default both): launch one side only.  corner_routes.sh resumes (finished rows, rebuilds and corners
+# are kept), so a second launch on the same OUTROOT continues where the first stopped.
 set -uo pipefail
 OR=$1; NW=${2:-6}; ND=${3:-2}
 R=$(cd "$(dirname "$0")/../../.." && pwd)
@@ -17,6 +19,7 @@ ls "$R"/research/data/corner/specs_v10/*.spec | awk -F/ '{f=$NF; s=f; sub(/\.spe
   sd=s; sub(/.*_s/,"",sd); print sd "\t" n "\t" $0}' | sort -k1,1n -k2,2 | cut -f3 > "$OR/lists/all.txt"
 rm -f "$OR"/lists/w_*.txt
 awk -v nw="$NW" -v d="$OR/lists" '{print > (d "/w_" ((NR-1) % nw) ".txt")}' "$OR/lists/all.txt"
+if [ "${SIDES:-both}" != dyn ]; then
 for w in $(seq 0 $((NW - 1))); do
   BQ_FASM_REPORT=1 nohup "$R/research/tools/corner/corner_routes.sh" "$OR/lists/w_$w.txt" "$w" "$OR" worst slowmax meas \
     > "$OR/worker_$w.log" 2>&1 &
@@ -26,6 +29,8 @@ grep -E '/(branchloop|brhash)_s[0-9]+\.spec$' "$OR/lists/all.txt" > "$OR/lists/f
 VEC=all BQ_FASM_REPORT=1 nohup "$R/research/tools/corner/corner_routes.sh" "$OR/lists/fit.txt" "$NW" "$OR/fit" \
   worst slowmax meas > "$OR/worker_fit.log" 2>&1 &
 echo "fit worker pid $! ($(wc -l < "$OR/lists/fit.txt") routes)"
+fi
+[ "${SIDES:-both}" = ours ] && exit 0
 find "$R/research/data/suite/dynamatic/routed" -mindepth 2 -maxdepth 2 -name route.txt | awk -F/ '{print $(NF-1)}' | sort > "$OR/lists/dyn.txt"
 nohup bash -c "xargs -P $ND -I{} sh -c '\"$R/research/tools/suite/dyn_corner.sh\" {} \"$OR/dyn/work\" > \"$OR/dyn/{}.tsv\" 2>&1' \
   < \"$OR/lists/dyn.txt\"; echo done > \"$OR/dyn/ALL.done\"" > "$OR/dyn.log" 2>&1 &

@@ -10454,3 +10454,17 @@ binary of the first start, of flow v10's suite and of Dynamatic's 248 routes.   
   so the board sits 1-2 % below the simulation tonight, while the same night's August ring route runs 7.7 % faster than
   in August and the August kernels sat 8-10 % below their simulation. A kernel does not seem to move with the rings:
   BOARD-QUEUE item 48 (the August collatz bitstream re-run beside the ring route) is the test, queued.
+### progress 05:30 (corner_routes.sh fixed: every route after a worker's first went nowhere; relaunched with resume; board.sh / loop_cost.sh fixed)
+- **Bug, research/tools/corner/corner_routes.sh (2026-11-29 first start, never produced a row):** it evals suite_one.sh's
+  vector block, which assigns OR (the oracle command), and OR was also this script's output root, so after a worker's
+  first rebuild every path pointed at "research/tools/suite/oracle.sh K/..." and the rest of its list failed at once.
+  Now the block is evaluated in a subshell (V, PV only; checked on collatz / binary_search / fir), children read
+  /dev/null, and the worker resumes (a route with a row, a rebuild with its OK line and the spec's sdf, a corner with a
+  numeric P are kept). launch.sh SIDES=ours relaunched our side at 05:4x; the Dynamatic side was not affected.
+- **Board harness** (the board agent's two notes on item 42): cells/hw/loop_cost.sh committed executable (BOARD-QUEUE
+  calls it as hw/loop_cost.sh; exit 126 on the board); cells/hw/board.sh's lock open was `exec 9>"$LOCK" 2>/dev/null`,
+  which kept stderr on /dev/null for the wrapped command too (xsdb errors printed nothing) -- now `{ exec 9>"$LOCK"; }
+  2>/dev/null`; checked on a copy both ways (old: an error of the wrapped command prints nothing; new: it prints; an
+  unwritable lock still exits 77 with the permissions message).
+- Items 39 / 41 (tonight's base builds) rebuilt in a separate worktree for P at the measured band: item 39 sdf c56def07 =
+  the item's, ffmux exit 0; item 41 building.
