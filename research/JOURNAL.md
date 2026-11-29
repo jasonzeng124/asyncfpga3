@@ -11313,3 +11313,12 @@ keys the rule memos) and item 50 has run.
   BDC_MEM_TOKLINK=1 (v14ip); control = the farm's flow v14 mul_example s1, P 55289 ps, PASS 4 / 4. PREDICTION (before
   any route): rule-CLEAN, PASS 4 / 4, P 10-25 % below 55289 (image_resize's bound is -25 %; mul_example's loop also
   computes more per iteration); a gain under 5 % would mean the constructions' own latch and join eat the bound.
+### progress 15:15 (filed: suite13t_s5a_v14st2 (store token =2 + MEM_TOKLINK, 13 kernels x 4 seeds) and suite13t_s5a_v14fc8 (BDC_MAX_FUSE_NODES=8, 15 kernels x 4 seeds); both queue behind every v14 part by name)
+- Both are flow v14's body and environment (every export line identical to suite13t_s5a_v14_1a's) plus one knob set,
+  on exactly the suite kernels whose emission that knob changes; the control is v14's own (kernel, seed), so the pair
+  differs in the knob only (a kernel the knob does not change emits the same netlist and the flow is deterministic:
+  v14's result stands for it). Filed now because the farm is the bottleneck and these sort after every v14 part
+  ("v14_" < "v14f" < "v14s") and before the superseded v12 resumes; withdrawn before submission if the local routed
+  A/Bs (fill s1: untrimmed 29860 vs 36211 ps so far; mul_example s1: running; varshift / collatz s1 at cap 8: running)
+  come out against them. Together with v14 they give flow v16 = v14 + both knobs without re-running unaffected kernels
+  (loop_path, reached by both, would need one more pair).
