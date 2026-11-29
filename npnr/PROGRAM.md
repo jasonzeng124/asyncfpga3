@@ -19,6 +19,26 @@ things that can lead to big improvements", and "yeah give it its own bot".
 - **Small** means under about 10 %, such as a knob setting. Don't spend your time on small ones: put each in one line
   under "Later" in the journal.
 
+## Owner, 2026-11-29 23:20 UTC: nothing in nextpnr is off limits
+
+His words: "btw *nothing* in npnr is off limits. npnr should be brave enough to rewrite or change anything it wants
+to".
+
+- **Every part of the tool is yours to change, replace or delete:** the placers (HeAP, SA), the router, the packer,
+  timing analysis and its criticality, the objectives, the chipdb handling, the bitstream (fasm) writer, the
+  command-line flow, or the whole thing.
+  - A new placer or router written from scratch is in scope.
+  - So is a pass of your own, in nextpnr or beside it, that does what nextpnr does badly for our circuits.
+  - Don't shrink an idea to fit the existing code; change the code to fit the idea.
+- **What must still hold is correctness, not code:** a change can't make the bitstream wrong.
+  - The flow's own checks stay the judge of that: bitstream equivalence (`bits=EQUIVALENT`), the gate-level
+    simulation's right answers, and in the end the board.
+  - `patches/` fixes nextpnr bugs that wrote silently wrong bitstreams (LUT pin maps, constant DSP pins, GND site
+    pins, and others). If your rewrite replaces code that a `toolchain.sh` fingerprint looks for, keep the fix's
+    behaviour, change the fingerprint on this branch, and say why in the `READY:` note.
+- **This desktop's installed toolchain is still off limits.** That is machine safety, not a limit on nextpnr: the
+  board agent depends on it. Your builds stay under `tc/`.
+
 ## What exists (read these first)
 
 - **Research's start on this lead** (branch `claude/research`), in `research/data/pnr/README.md` and the tail of
@@ -57,7 +77,8 @@ things that can lead to big improvements", and "yeah give it its own bot".
 - **Pins and packing:**
   - LUT input pins differ in delay, so the cycle's arcs can take the fast pins.
   - Pack the control cells (C-elements, latches) for short loops.
-- **Something larger** (our own placer for the control cells, say), if the numbers call for it.
+- **Something larger:** our own placer for the control cells, a router that builds delays to order, or a rewrite of
+  whatever part limits us. The owner has said nothing is off limits.
 
 ## Working with research
 
