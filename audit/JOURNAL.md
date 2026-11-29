@@ -4262,3 +4262,6 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - T212 done: item 50's third pair -- 512 / 512 ring-runs live in GLS (all groups x 4 band points x both routes), = walk
   within 0.10 %; start race >= 2943 ps, clock-low >= 2771 ps at FAST_MIN. Row added (CONFIRMED). formal A82 (arbitrated
   RAM port grant race, a self-found screen gap; 169 Lean) / A83 (v13_2b screen) read; Formal/Band re-check due.
+### progress 18:51
+- Formal/Band re-checked at formal head c8785d9c0b (A82 RamArb): 242 modules, 4145 theorems, standard axioms only (1672
+  full, 18 propext + Quot.sound, 2455 propext), no forbidden keyword. Row annotated.
