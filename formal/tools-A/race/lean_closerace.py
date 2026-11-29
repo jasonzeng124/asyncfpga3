@@ -60,7 +60,7 @@ if len(Cs) != 1 or len(Us) != 1: sys.exit("CTL matches %d, U matches %d" % (len(
 CN, UN = Cs[0], Us[0]
 BR = re.compile(r"ucond_br\d+\.(u\$LUT[56]|uack)$")
 BR3 = re.compile(r"(ucond_br\d+\.(u\$LUT[56]|uack)|umux\d+\.uj\d+)$")   # walk 3: also a mux arm's select value held
-MUXRE = re.compile(r"(umux\d+\.uor|ucontrol_merge\d+\.u\w*|umerge\d+\.u\w*)$")   # walk 1: the other arm / input idle
+MUXRE = re.compile(r"(umux\d+\.uor|ucontrol_merge\d+\.u[\w.$\[\]]*|umerge\d+\.u[\w.$\[\]]*)$")   # walk 1: the other arm / input idle
 lerp = lambda a, b, c: a + (b - a) * c
 def dmin(gi, pcs, q): return sum(lerp(e["fmin"], e["smin"], 0) for e in [G[gi]["arcs"][q]] + [G[c2]["arcs"][0] for c2 in pcs[q][1]])
 

@@ -7,6 +7,20 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A69. Rule I in Lean now reaches the control merges: the 49 capture pairs A65-A67 could not reach (their walks pass a control merge's bd_arbiter) are theorems too, so 718 of the 736 capture pairs on the ten board routes are Lean-checked at kappa 1/20, every corner. The merges' stages have large margins: at least 4545 ps. Left: 10 refused and item 38's 8 DSP48 stages (shard A, 2026-11-29 14:58 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
+- **How:** no new theorem; `close_safe_m` / `close_safe_ma` (A65 / A67). The generator now lets walk 1 cross a control
+  merge's OR and arbiter gates with one premise pin:
+  - mostly the merge's other input idle (the other branch output `ucond_br*.u$LUT*` at 0, or the other input link's
+    controller at 0);
+  - and, in walk 2, the other grant's acknowledge at 0.
+
+  Each premise is required only on its own window. This is "trust the arbiter" in premise form: one grant at a time.
+- **Files:** `Formal/Band/Inst/Capture/Item*CaptureArb.lean`, 49 instances, check.sh 36974 decls, standard axioms.
+- **Per route:** items 37 / 43: 4 each; 38 / 46 x2: 2 each; 40 / 42 / 49: 3 each; 47 v10 / v13: 13 each.
+  Thinnest 4545 ps (item 49, ulink_n_index_11 stage 0).
+- **Not covered:** the 10 refused pairs (a node needed at both values in one walk); item 38's DSP48 stages; the
+  premises (the arbiter grants one input at a time, the other input idle on its window); other latch bits.
+
 ## A68. Your farm parts suite13t_s5a_v14_1b (18 routes) and v13_1a (19): all 37 rebuild SAME once the part's global exports are set, and all pass their draws. At the measured band one steer is thin: v14's if_convert s1 at 0.047, a latch-held condition fed through a six-input join, and B's adversary breaks it at kappa 0.20. Seven RAM ports are below 0.10 (thinnest gather s1, v13, 0.062). Every other steer is at 0.142 or more (shard A, 2026-11-29 14:36 UTC; untrusted extraction and simulation; no Lean: not board items)
 - **Bits:**
   - Specs from the landed results (mk_specs_all.py --mem --stagefix --cache cache_v11), rebuilt with board_rebuild.sh
