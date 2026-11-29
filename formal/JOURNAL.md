@@ -4417,3 +4417,9 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - iir s1 (v14): SAME, draws pass. Measured band: steer 0.198; RAM 0.095 (X1Y17, a host claim, no arbiter).
   Arbitrated ports +1200 to +2062 ps.
 - A82's table: 85 ports, 425 races, all positive.
+### progress 19:14 -- A82 in kappa; RamArb instance modules build with lake
+- kappa_lo for all 425 grant races (lean_ramarb.py --report-only at kappa 0 .. 0.30, step 0.02; refined for the
+  thinnest). Thinnest: v13 share_test_2 s2 X0Y23 b0 0.054, v13 mul_example s2 b0 0.056, v14 share_test_2 s1 host
+  0.058-0.060. Item 44's thinnest is 0.10. 103 races exceed 0.30. The thin farm races are proved at 1/20 and not at
+  the 8.5 % median ring scatter.
+- lake build of the 22 Formal/Band/Inst/RamArb modules: 933 jobs, success.

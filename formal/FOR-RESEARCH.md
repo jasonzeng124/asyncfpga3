@@ -159,6 +159,15 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - Thinnest: share_test_2 s2 (v13) X0Y23 b0 +41 ps and its host race +46; mul_example s2 (v13) X0Y15 b0 +55;
     v13 mul_example s1 X1Y20 b0 +81; share_test_2 s1 (v14) host +89.
   - By part: item 44 +430; v12 +196; v13_1b +81; v13_2b +41; v14_1b +89.
+- **In kappa** (`arb/kappa_lo_band_1129b.tsv`: the largest within-die scatter at which each race's bound stays >= 0;
+  untrusted, step 0.02, refined to 0.002 for the thinnest):
+  - The thinnest are farm routes:
+    - v13 share_test_2 s2 X0Y23: b0 0.054, host 0.056;
+    - v13 mul_example s2 X0Y15 b0: 0.056;
+    - v14 share_test_2 s1 X0Y29, the host's race: 0.058-0.060.
+    They are proved at kappa 1/20 and would not be at CLAUDE.md's 8.5 % median ring scatter.
+  - item 44's thinnest is 0.10 (binary_search X1Y28, a0).
+  - 103 of the 425 races tolerate more than 0.30.
 - **Simulation of two races** (formal's simx, untrusted; the route's own vectors at the measured band, corner 0,
   kappa 1/20; the race's data side slow and its clock side fast, everything else mid-band). The tightest DI setup
   margin beyond prjxray's widest check, against the structural bound:
