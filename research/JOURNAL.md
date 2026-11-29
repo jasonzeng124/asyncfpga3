@@ -11660,3 +11660,17 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   draw() texts untouched): rest in [0.20, 0.31], chains = rest +- 0.02 (item 48), CARRY4 / F7 as m36, RAMB y0 [0.25,
   0.35] and FF [0.30, 0.52] at x0 0.2285 carried to the draw's point; each route's 4 draws take the 4 quarters of rest,
   RAMB and FF in a per-(kernel, seed) shuffled order (claude/audit T206's fix). Two test draws on fill s1 running.
+### progress 18:52 (m50 judge runs end to end; formal A82 / A83 read; v15 waits for the A/Bs)
+- bench_gate_m50.sh on fill s1 v14 (the item-51 control route), draw 10101: rest 0.2023, chains 0.2145, CARRY4 0.344,
+  F7 0.313, RAMB 0.309, FF 0.309, strata 0/3/0 (= the offline computation): **PASS 5 / 5, EQUIVALENT, no runt**
+  (arrays against the C). Draw 10104 running.
+- formal A82: the arbitrated RAM port's grant race (the grant that selects an access's payload rises with the request
+  that clocks the RAM) was outside formal's screen; now 400 races on 80 ports all positive at kappa 1/20 at the widest
+  setup checks (thinnest +41 ps, v13 share_test_2 s2), 180 in Lean (item 44's 110 of 110, v14_1b's 60 of 60, thinnest
+  +89 ps). Formal reads tighten.py's rule B as covering it (the arbiter's state LUT is a storage node). A83: v13_2b's
+  thinnest bounds RAM setup share_test_2 s2 0.069, if_convert s2 0.091. For the headline: the thin RAM-setup ports
+  (formal A77 gather s1 -19 ps at kappa 1/20 at the widest checks; A78 / A83 0.069-0.078) pass every draw; a relative
+  guard in rule B (5 % of the path, not only 400 ps) is a candidate for the rule change that goes in with the RAM band.
+- Flow v15 (research/data/v15/README.md): item 48 says (S); filed when the store-token and fusion A/Bs land, with the
+  chain band, the m50 judge, the A/B winners and the RAM band (its cells/verify patch only when no v14 part or resume is
+  left -- the memo keys).
