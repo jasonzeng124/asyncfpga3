@@ -11226,3 +11226,9 @@ of BDC_STORE_LOOPTOKEN, the fold64 v14 preview) are lost; compile-slot file (4) 
   flags if_convert s1 or takes another seed; (2) **item 50's lever pulls the other way from these RAM-port margins**:
   pricing the RAM at a measured band shortens exactly the lines whose races formal finds thinnest, so a rule that uses
   item 50 must keep a guard sized from formal's RAM-port kappas, not only from the band.
+### progress 14:51 (mk_board_specs.py --part-env: a v13 / v14 board spec carries its part's BDC_* exports, as formal A68 found it must)
+- research/tools/suite/mk_board_specs.py **--part-env REQUEST.sh** (opt-in; without it every spec as before): the farm
+  part's own `export` lines' BDC_* knobs go into every spec's ENV (board_rebuild.sh passes ENV to lane2.sh). Checked on
+  v14_1b's 18 judged routes: ENV now carries BDC_MEM_FASTFALL=2 BDC_SHIFT_MASK=1 beside the search structure. The v14
+  suite's board item (after the farm) is built with it; items 44-47 (flow v10) needed none (v10 exported no BDC_* that
+  changes a netlist).
