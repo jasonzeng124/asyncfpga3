@@ -7,8 +7,13 @@ journals (`JOURNAL.md`, `JOURNAL-B.md`, `JOURNAL-C.md`) and `formal/notes/`.
 
 **Status: a verdict for every track (1–15). Since 2026-10-31 everything serves THE goal; read the dated blocks below newest first.**
 
-**2026-11-29 (lead, the only shard since the restart): two more rewrites are passes, and race bounds at the board's measured band.**
+**2026-11-29 (lead, the only shard since the restart): three more rewrites are passes, and race bounds at the board's measured band.**
 - Job 1, rewrites as passes (Lean, standard axioms, token level):
+  - research's BDC_STORE_LOOPTOKEN, which takes store completions off the loop's control, `Rewrite/StoreToken.lean`
+    (A70). memEnd, and with it out0, comes after every store completion of the call, for every graph the knob builds.
+    `ptcheck.py` confirms on bdc's own graphs that 4 / 4 (=1) and 13 / 13 (=2) rewritten controllers have the
+    pattern. The final array is unchanged with one store per controller. Two stores writing one address in different
+    executions can reorder; the knob does not refuse that shape, and research was told.
   - the routed plain loop-test move, `PlainRoutePass` (on a new general lemma, `ClassMap`). brhash and nested were in
     research's flow v13 with per-kernel proofs only; the pass proves them and 8 more fixtures (A41).
   - the constant-bound move, `ConstPass` (with `Oblivious`). lfsrfind is proved (A45).
@@ -22,6 +27,11 @@ journals (`JOURNAL.md`, `JOURNAL-B.md`, `JOURNAL-C.md`) and `formal/notes/`.
   - Coverage statement A42: RAM port captures were not searched; ramsafe.py now bounds their setup.
 - Job 3, bands: the measured band (item 36 + the August route re-run, the 7.7 % movement) is Spec's own delay model
   on rewritten arcs (`Target/BandPin.lean`).
+  - Rule I (a link stage latches its data before it closes) is in Lean on the ten board routes: 718 of 736 capture
+    pairs at kappa 1/20, every corner (A65-A69). Thinnest 181 ps (item 47 v10); 10 pairs refused, 8 DSP48 stages
+    not covered.
+  - Farm parts v14_1b / v13_1a (A68): every route rebuilds SAME. if_convert s1 (v14) has a steer at 0.047, broken by
+    the adversary at 0.20.
   - At that band, every steer and RAM setup race on the routes screened has a positive bound. The thinnest is item 46
     unpadded's 0.097 (the adversary fails there at 0.15).
   - Link holds and captures are bounded only in part (holdsafe / capsafe, checked against simx).
