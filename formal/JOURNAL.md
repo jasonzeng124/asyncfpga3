@@ -4030,3 +4030,9 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   negative row this way before reporting.
 * Farm batch nb2 (27 new v12 routes, 3 v14_1b routes) running; every-bit Lean for v14's uaddi0 stage (4 x 32
   instances) under check.sh.
+### progress 10:03 -- A60: the open (matched-delay) criterion over every board route's operator stages: 7 stages negative on items 37 / 38 / 43 / 47 v10, 6 more below the guard (all four routes pass on the board). So it is sufficient, not necessary; A57 / A58 are room under a stricter criterion
+* Filter: operator stages only (C and U on different links; truncated names handled). Items 40 / 42 / 46 x2 / 49 all
+  at 0.10 or more (item 49's lowest 0.102, falseResult_9 <- ulink_n11).
+* Traced shapes: 1-LUT add line into a branch whose join waits for a 12-15 LUT compare line (items 43, 47 v10); a DSP
+  multiply fused into uselect0 (item 38: the walk ties 8 of 23 line elements); item 37's x0.55 route (-103 ps).
+* Next: a structural close bound through a branch (r2 / r3 under steer premises, per latch), then Lean.

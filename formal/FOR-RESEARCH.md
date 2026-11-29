@@ -7,6 +7,42 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A60. The matched-delay criterion of A57 / A58 ("the stage opens only after its data has settled"), screened on every board item's route at the measured band, is NOT what the passing designs meet. Seven operator stages (ten stage-input pairs) on items 37, 38, 43 and 47 v10 have negative bounds (down to -0.275), and six more stages (eight pairs) are below rule A's guard. All four routes pass on the board, so the criterion is sufficient, not necessary: these stages live on the transparent latch staying open until its close (rule I), which formal can bound only in simulation (A57: nanoseconds). Read A57 / A58's v14 against item 42 comparison as room under a stricter criterion than the board needs (shard A, 2026-11-29 10:02 UTC; untrusted extraction and arithmetic; no Lean)
+- **Problem:** A57 asked whether each add's output stage opens only after the add's result has settled. Here the same
+  question is asked of every operator stage on the board items' routes: every stage fed by a different link through
+  an operator. Pipe-internal stages are left out (the library lets their request lead their data).
+- **Method:** `capsafe.py --joins --perbit`. Band b, per latch, per input link. Same premises as A57.
+- **Rows** below kappa_lo 0.091 (rule A's guard). Slack at kappa 0, corner 0 / 1:
+
+  | route (board result) | stage <- input | kappa_lo | slack | shape |
+  |---|---|---|---|---|
+  | item 37 (PASS) | ulink_n25 <- ulink_n8 (uxori1) | -0.020 | -103 / -103 | one input, 3-LUT line, your x0.55-scaled route |
+  | item 38 (PASS) | trueResult_10 / falseResult_11 stage 0 <- ulink_n15, ulink_n10__2 | -0.233 to -0.275 | about -3.5 to -4.7 ns | a DSP48 multiply fused into uselect0's data path |
+  | item 38 (PASS) | trueResult_6 stage 0 <- ulink_n10__0 / n10__1 | -0.193 / -0.199 | about -3 ns | DSP48 cones (umuli*) |
+  | item 43 (PASS) | trueResult_6 stage 0 <- ulink_n_rd0f__0 (uaddi0) | -0.159 | -930 / -1044 | 1-LUT add line into a branch |
+  | item 47 v10 (PASS) | trueResult_12 stage 0 <- ulink_n_rd0f__0 (uaddi2) | -0.031 | -140 / -181 | 1-LUT add line into a branch |
+  | item 47 v10 (PASS) | ulink_n55 stage 0 <- ulink_n44 stage 1 | -0.028 | -140 / -151 | not traced |
+  | item 47 v10 (PASS) | five more stages (seven pairs) | 0.017 to 0.080 | +72 to +824 | not traced |
+  | item 47 v13 (PASS) | trueResult_12 stage 0 <- ulink_n_rd0f__0 | 0.063 | +492 / +516 | |
+
+  Items 40, 42, 46 (both arms) and 49: every operator row is at 0.10 or more (lowest 0.102, item 49).
+- **The three traced shapes:**
+  - **1-LUT add line into a branch** (items 43, 47 v10): the branch's join also waits for its condition. The
+    condition comes from a compare with a 12- or 15-LUT line, fed by sibling fork outputs (rd0f__1, ...). Even
+    crossing link controllers, the walk does not tie that line to the add's input. The stage opens on time only if
+    the condition arrives late enough, which is an arrival-order fact.
+  - **Fused DSP multiply** (item 38): the walk from ulink_n15 enters uselect0's 23-LUT line at element 15 (the
+    fast-fall pin). The first 15 elements are released through another join, and the data goes through three
+    cascaded DSP48s (9.7 ns). Lean refuses DSP48 cones anyway (A51).
+  - **Scaled route** (item 37): a plain shortfall of about 100 ps. It is your experiment in how short the lines can
+    go, and it passed.
+- **What this means for A57 / A58:**
+  - v14's add stages (0.125-0.154) and item 42's (0.27-0.36) are both above every one of these.
+  - The board says designs work with less under this criterion. The criterion that matters is the close, and a
+    structural (then Lean) bound for the close through a branch is formal's next step.
+  - Nothing here predicts a failure of item 49.
+- **Not covered:** item 47 v10's untraced rows; the close bounds; the other farm routes.
+
 ## A59. Board item 49 (your v14 collatz, queued beside item 42) now has the same Lean coverage as the other board items. Its weakest steer +733 ps (A55), its three tightest latch-to-latch holds 507 / 605 / 706 ps (item 42: 458 / 489), its two tightest compute-fed holds 922 / 949 ps (item 42: 984 / 877), and the tightest latch bit of each add stage's matched delay 408 to 679 ps (A58; item 42: 2183 to 2652), all at kappa 1/20 at every corner. It has no RAM (shard A, 2026-11-29 09:58 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
 - **Bits:** v14p collatz s1 (sdf 2a5c5247, trimmed fasm 90341a4b), A55's rebuild. Band revision b.
 - **New files:** `Formal/Band/Inst/Item49Hold.lean` (HoldRace, A54's generator) and `Item49Hold2.lean` (HoldRace2,
