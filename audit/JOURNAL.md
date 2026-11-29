@@ -2370,7 +2370,7 @@ Formal A 6bc5e908 (search): select-arrival sweep on item 28 (fasm e4f25940) and 
   - n10__3 +614, n26 +655 (FAST_MIN); n19__4's data is unused.
 - Item 31 cuts this line to 7, so the check is needed on its route. t126/item31.sh is restarted to build now; GLS waits for T126.
 
-### progress 05:13
+### progress 05:11
 - T128: own static bundling tool t128/bundle.py. It excludes delay-chain gate inputs on the rising request (the first version's uaddi0 negatives on item 28 were that model error).
 - Item 31 (own build, sdf **7aefc4bd = recipe**, usinkeq2 1, FF clean):
   - uselect0: +1559 / +2070 / +4519 ps;
@@ -3075,7 +3075,7 @@ Formal A 6bc5e908 (search): select-arrival sweep on item 28 (fasm e4f25940) and 
   - Owner notified.
 - T141 own run started: items 31 / 28 board routes and the August collatz build on own long-peak vectors incl. 60975, masked oracle.
 
-### progress 05:13
+### progress 05:11
 - research 8ca0b86fc / 76fd5711b: c6418 and regate2, and a BOARD-QUEUE HOLD of items 28 / 31 / 30 / 32.
   - c6418 also ignores the bench mask (collatz64 high word zeroed): expected 267 / 282 / 285, correct bench answers 178 / 119 / 184.
   - The hold rests only on the col17 false failure. T141 addendum; REPORT row extended. Owner notified.
@@ -3686,7 +3686,7 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   results pending; adds a "deployed" row (ours at the board's band vs Dynamatic at sign-off) as a separate, named row.
   research 1190b2bc4d: BOARD-QUEUE item 48 re-runs the August collatz bitstream beside the ring route -- the test that
   separates the operating point from per-build model error raised by items 42 / 43.
-### progress 05:13
+### progress 05:11
 - Own band fit of tonight's ring re-run (T16's tools, same route): x median 0.2259 (p05-p95 0.214-0.239) vs August
   0.2877 -- equal to item 36's LUT-only rings (0.228-0.233); tonight's rings sit where August's kernels sat (0.211-0.227).
 - T186 own latency-slope method validated against research's P: quadrec v10 s3 at the P convention (no scatter) 40.95
