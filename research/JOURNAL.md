@@ -10929,3 +10929,18 @@ twoloops the largest gains, memory kernels unchanged, no kernel losing PASS.
   post-placement validity check failed for Bel 'SLICE_X0Y12/A5FF' (no cell) ... Placing design failed", not seed noise.
   v10 shipped it (PASS 4 / 4, 72.73 ns). Suspect: BDC_MEM_FASTFALL=2 (new in v13: bd_mem_ff flops on every memory port;
   the netlist has 1956 flops). Testing v12's environment (no MEM_FASTFALL) on the same kernel and seed now.
+### progress 12:22 (video_filter's build failure fixed in the flow, opt-in AUTO_PNR_RETRY; the waiting v13 / v14 parts amended; two one-task reruns filed)
+- **Cause, found here:** BDC_MEM_FASTFALL=2 (new in v13) turns the memory ports' 108 setup / clock-to-out line elements
+  from LUT1 into LUT2 (the only netlist difference: 367 / 1631 LUT1 / LUT2 against 475 / 1523), and nextpnr's placer
+  then leaves SLICE_X0Y12 in a state its own post-placement validity check rejects ("A5FF (no cell)"). v13 minus
+  BDC_MEM_FASTFALL builds it 0 (sdf 0f0941a2, = v12's it-0 route); v13 minus BDC_SHIFT_MASK still fails. The same defect
+  is already noted in cells/hw/build_bench.sh as seed-dependent (collatz64_null, SLICE_X8Y79/A5FF), but the flow pins
+  the seed, so a build gets one attempt.
+- **research/tools/auto/auto_size.sh AUTO_PNR_RETRY=1** (opt-in; unset, build() is as before; rule()'s text unchanged,
+  md5 c720677f both): that failure is retried on seed S + 100 / S + 200 like a missed bench clock. Checked: v13_1b's
+  video_filter s1 with it -> "it 0: seed 1 hit nextpnr's placement validity defect (Bel 'SLICE_X0Y12/A5FF'); next seed",
+  then it 0 built on seed 101 (102df0ed) and the loop goes on.
+- **Amended before submission** (statuses read first: v13_2a_k had just been submitted and is left as is): v13_2b and
+  v14_1a / 2a / 2b / 3a / 3b / 4a / 4b get AUTO_PNR_RETRY=1 (it changes only builds that would fail). **Filed:**
+  suite13t_s5a_v13_1b_pr / v14_1b_pr (array=31: video_filter s1 again, the parts' own body + the retry). Seeds 3-4
+  of the 1b parts' other kernels are unaffected. A board item built from such a route names its seed (seed_I.txt).

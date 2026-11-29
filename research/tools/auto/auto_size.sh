@@ -240,7 +240,18 @@ build() {  # build I SIZES: the route and its prjxray SDF only (LANE_NORUN=1); f
       echo "$s" > "$O/seed_$i.txt"; [ "${AUTO_PLACE_KEEP:-0}" = 1 ] && place_dump "$i"
       return 0
     fi
-    grep -q "TIMING FAILED" "$HWI/build.log" 2>/dev/null || return 1
+    # AUTO_PNR_RETRY=1 (opt-in, 2026-11-29; unset: only a missed bench clock is retried, as before): nextpnr's own
+    # "post-placement validity check failed for Bel ... (no cell)" is retried the same way -- a placer defect that
+    # another seed walks past (cells/hw/build_bench.sh's note: collatz64_null at SLICE_X8Y79/A5FF); with NEXTPNR_SEED
+    # pinned the build gets one attempt, and flow v13 / v14 lost video_filter s1 at it 0 to it (SLICE_X0Y12/A5FF,
+    # BDC_MEM_FASTFALL=2's LUT2 port lines; research/JOURNAL.md 2026-11-29).
+    if ! grep -q "TIMING FAILED" "$HWI/build.log" 2>/dev/null; then
+      if [ "${AUTO_PNR_RETRY:-0}" = 1 ] && grep -q "post-placement validity check failed" "$HWI/build.log" 2>/dev/null; then
+        echo "it $i: seed $s hit nextpnr's placement validity defect ($(grep -m1 -o "Bel '[^']*'" "$HWI/build.log")); next seed" >> "$O/log.txt"
+        continue
+      fi
+      return 1
+    fi
     echo "it $i: seed $s missed the bench clock ($(grep -o 'TIMING FAILED: [0-9.]* MHz' "$HWI/build.log" | head -1)); next seed" >> "$O/log.txt"
   done
   return 1
