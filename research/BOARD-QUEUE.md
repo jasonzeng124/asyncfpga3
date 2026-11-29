@@ -57,8 +57,12 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
 3. **Items 38 / 39 / 40 / 41** (ipow 22.71, collatz 18.99, collatz64 23.71, xorshift 20.11 ns in simulation): the
    automatic flow (BDC_AUTO=1, its own sizes, nothing set per kernel), each 35 or more judgments passing. A failure
    here, with its hand-item partner passing, is the most informative result this list can return.
-3b. **Items 42 / 43** (2026-11-21: collatz 14.48 / xorshift 16.35 ns in simulation, flow v10 with formal's proved
-   rewrites and the trim): each right after item 39 / 41, its judge's base.
+3b. ~~**Items 42 / 43**~~ **DONE 2026-11-29 (night), both PASS** (claude/board results/2026-11-29-item42-collatz-v10,
+   -item43-xorshift-v10; same night as the ring re-run, August ring route at 0.9229 of August): item 42 17 / 17 vectors,
+   14.34 ns per iteration from the 17 long calls (the loop-cost slope 13.94 spans 1-15 iterations, +- ~0.9: auditor
+   board2), simulated 14.48; item 43 19 / 19 vectors, 16.00 ns (vector run 16.08), simulated 16.35. Their judge bases
+   ran too: item 39 (collatz) 17.66-17.83 ns, simulated 18.99; item 41 (xorshift) 19.38-19.5, simulated 20.11; every
+   loop-cost point right on all four builds. Items 39 / 41's own full-vector check (3d) has not run.
 3c. **Item 44** (2026-11-21: the whole automatic suite, 50 kernels, one self-judging loop; unattended, hours of
    rebuilds and minutes of board time): any time after item 36.
 3c'. **Item 45** (the steer guard's silicon test: three guarded routes beside their unguarded partners in item 44):
@@ -76,8 +80,14 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
        python3 ../research/tools/suite/board_vec_judge.py ../research/data/eventgraph/gate/$V.exp build/hw/vec_$K.log; echo "exit $?"
    Pass: `PASS n/n`, exit 0. (The GLS ran exactly these vectors on each of these routes: 35+ runs each, all PASS.)
 4. Then the list "Board list, in order" further down (older items; several superseded by the ones above).
-The simulation runs ~8 % slower per iteration than the August board (research/SIM-VS-BOARD.md), so expect each ns
-figure above about 8 % lower on the board.
+~~The simulation runs ~8 % slower per iteration than the August board, so expect each ns figure above about 8 % lower
+on the board.~~ **Not so on 2026-11-29 night** (claude/board results/2026-11-29-item4{2,3}-*; auditor board2): the four
+kernels run that night came in 1-7 % below their simulated figure, not 8-10 % (item 42 collatz 14.34 ns from its 17 long
+calls against 14.48 simulated, -1 %; item 43 xorshift 16.00-16.08 against 16.35, -2 %; item 39 17.66-17.83 against
+18.99, -6 %; item 41 19.38-19.5 against 20.11, -3 %), while the August ring route ran 7.7 % faster than in August. At
+that night's measured band (research/data/corner/README.md "meas") the model put item 42 at 14.13 ns: the board 1.5 %
+slower. Until item 48 says why the August figure does not carry over, read each simulated ns figure below as the
+board's within about +-7 %, and record the August ring route's ratio with every run.
 
 **Coming, not items yet (updated 2026-11-21 06:06 UTC):** collatz and xorshift with formal's proved rewrites are now
 **items 42 and 43**. collatz64 v10 seed 1 (21.53 ns) is NOT coming: formal's screen puts pulses at a path error of
