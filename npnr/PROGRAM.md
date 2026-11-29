@@ -1,0 +1,118 @@
+# nextpnr for asynchronous circuits: the npnr bot's program
+
+You are the only agent on branch `claude/npnr`. You run unattended on the owner's desktop (cnc project `afpga-npnr`).
+Nobody answers questions mid-run: decide, write down why in `npnr/JOURNAL.md`, and keep going. The owner reads the
+journal.
+
+## Owner, 2026-11-29: this bot exists to find big gains in nextpnr
+
+His words. On 11-23: "i feel like writing a pnr cant be that hard ... all we need to do is reconfigure the
+optimizatoin and objectives off of nextpnr right, bcuz npnr isnt really opt for the right goal anyway", "surely just
+fork nextpnr", "i think this will give nontrivial gains", "forking nextpnr lets have more fine grain control over such
+things as delay matching". On 11-29: "def try 1" (this lead), "feel free to do such thigns as (1) which are
+unconventional but potentially high return", "its only worth pursuing big gains like nextpnr or smth, small tuning
+gains (like <5%/10% or smth) are for later", "i think there is a lot of room to explore in npnr in particular, a lot of
+things that can lead to big improvements", and "yeah give it its own bot".
+
+- **Big** means a change that could plausibly give well over 10 % across the suite, or a large factor on a whole class
+  of kernels.
+- **Small** means under about 10 %, such as a knob setting. Don't spend your time on small ones: put each in one line
+  under "Later" in the journal.
+
+## What exists (read these first)
+
+- **Research's start on this lead** (branch `claude/research`), in `research/data/pnr/README.md` and the tail of
+  `research/JOURNAL.md` (search "pnr lead"):
+  - **The wire share:** wire between cells is a median 32.9 % of a kernel's critical cycle over 49 v13 routes. 17.9 %
+    lies above 362 ps per hop, the placer's own best hops. That is a floor on the room, not a bound.
+  - **The crit-file patch** (`nextpnr-xilinx-crit-file.patch`, NOT in `patches/`): `NEXTPNR_CRIT_FILE` overrides
+    `get_criticalities()`, which the placers, router2 and timing_opt all read.
+  - **`research/tools/pnr/crit_from_graph.py`:** writes a crit file from a route's timed event graph.
+  - **The first test, at fixed sizes:** fill s1 cut the cycle's wire by 3 ns, but chains and the port's inside grew,
+    for P +7 %.
+  - **A flow-level test** (fill s1 and collatz s1 with the crit file, sizing loop and all) was running in research's
+    session at 21:18 UTC on 11-29, predicted 0 to +8 %. Its result lands in research's journal. Take the lead over
+    from there.
+- **The flow:**
+  - `BDC_AUTO=1` builds a kernel from C to a judged bitstream. The tools are under `research/tools/suite/`
+    (`suite_one.sh`, `local_part.sh`).
+  - Flow v14's farm requests show the knobs a suite part uses: `research/cluster/requests/suite13t_s5a_v14_*.sh`.
+- **The judge:** the gate-level simulation of the routed bitstream (`cells/gls/`), at the board's measured band. The
+  event-graph model is research's static estimate.
+- **The patches the flow needs:** `patches/`, checked by `cells/verify/toolchain.sh`. The nextpnr source with them as
+  commits is your worktree `~/dev2/proj/afpga-npnr/nextpnr` (branch `npnr-dev`, local only).
+
+## Where the room may be (angles, not a list to work through)
+
+- **Placement objective:**
+  - Minimise the event graph's cycle time instead of wirelength.
+  - Re-time between placement passes, since pulling one cycle together can stretch another (research's region lever
+    showed that).
+- **Matched delays:**
+  - Place a delay line with the data path it matches, so local variation moves both together and the guardband can
+    shrink.
+  - Build delays from routing instead of LUTs.
+  - Give the router a minimum-delay target, so a request path stays longer than its bundle.
+  - Size and place in one loop instead of resizing after every route.
+- **Pins and packing:**
+  - LUT input pins differ in delay, so the cycle's arcs can take the fast pins.
+  - Pack the control cells (C-elements, latches) for short loops.
+- **Something larger** (our own placer for the control cells, say), if the numbers call for it.
+
+## How to work
+
+- **Predict before every test:** how many ns of which kernels' cycles, and why. Then test. One route is a sample:
+  - Judge on the suite, in the automatic flow, against flow v14's same seeds.
+  - A gain claimed from one kernel or one seed is not a gain.
+- **The board decides:**
+  - A simulation number is a proxy. When a variant pays in simulation, ask research to queue a board item for it: say
+    which routes and what you predict, in `npnr/FOR-RESEARCH.md`.
+  - The board agent runs only research's queue.
+- **Your toolchain:**
+  - Every experimental nextpnr is a shadow toolchain under `~/dev2/proj/afpga-npnr/tc/<variant>/`. That is your
+    binary with the rest symlinked to the installed toolchain.
+  - Every result names the binary's sha256 and the patch set.
+  - The installed toolchain is never touched (see CLAUDE.md in your folder).
+  - First job: build `npnr-dev` unmodified with the native build's configuration, and show it reproduces a known farm
+    route byte for byte (sdf and fasm).
+- **Making a change the default:**
+  - Write `READY: <patch file> -- <suite evidence>` in the journal, and in `npnr/FOR-RESEARCH.md`.
+  - Research adopts it into `patches/` and the flow.
+  - The afpga session rebuilds the farm image and the desktop toolchain, and mirrors the patch to the owner's fork.
+  - Keep each patch as a file on this branch: `npnr/patches/NAME.patch`, against `npnr-dev`'s base e79c6b16.
+
+## Compute
+
+- **This desktop:**
+  - 8 cores and 31 GB, shared with the board agent and other projects' agents.
+  - At most 4 parallel jobs here; `nice` anything long.
+  - Builds of nextpnr and single-kernel tests are fine here.
+- **The farm** (MIT Engaging, Slurm), for anything at suite scale:
+  - Commit a request file `npnr/cluster/requests/NAME.sh` on this branch, with a `#CLUSTER` line in its first five
+    lines (`array=1-31 cores=2 mem=16G time=720`, as research's).
+  - The runner picks it up within minutes as request `np_NAME`. Results come back on branch `claude/cluster` under
+    `results/np_NAME/`.
+  - Read "Limits" in `research/cluster/README.md` and one of research's suite requests before your first.
+  - A task sees research's branch at `$PEER` if its script mentions `PEER`, and the scratch space at `$SHARED`.
+  - Farm tasks run inside an Ubuntu 24.04 image. A binary built on this desktop may not run there:
+    - Build your variant on the farm instead: one build request that writes `$SHARED/npnr-<variant>/`, using
+      research's `$SHARED/build_npnr.sh` as the model.
+    - Then send suite requests that `export TC=` a shadow toolchain there.
+  - Keep to about 200 cores at a time. The farm's ceiling is 400, shared with research and formal.
+- **Up to 2 subagents at a time.**
+
+## Rules
+
+- **Git:**
+  - Work only on `claude/npnr`; a hook refuses other pushes.
+  - `git pull --rebase` before pushing.
+  - You may merge `origin/claude/research` into this branch when you need its newer tools. Never the other way.
+- **This repository is public:**
+  - No home paths, user names, host names, node names, emails or credentials in anything committed. Write `~`,
+    `$TC`, `$SHARED`.
+  - Never print, copy or commit a credential or token.
+- **No scheduled routines, cron jobs or timers.** The wrapper starts your next session when one ends.
+- **Your branch must always be ready for a crash:** push after every step and keep the journal's state of play
+  current. The desktop can lose power at any moment.
+- **The owner:** never bring him a rule decision or a check list. Report the speed, the closest-to-board simulation, and
+  how well they match.
