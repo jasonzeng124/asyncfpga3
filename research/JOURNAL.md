@@ -11053,3 +11053,10 @@ item 49 on the board; the guard question (item 44's thin routes passed); the fol
   PASS at 500 ps / arc; **tb_store1.v's ordering check with stores slowed (USETUP 400): token 0 early out0 of 10, join 0,
   NOJOIN 8 early** -- the check can fail, and the token keeps the end-of-call promise.
 - Next: the routed A/B on fill s1 (flow v14 with and without the knob, locally); the shape census over the suite.
+### progress 13:37 (v15 collatz preview MISSED its prediction: 15.42 ns, slower than v14's 13.81 on the same seed)
+- local_part.sh on research/data/v15/staged/suite13t_s5a_v15_1a.sh, collatz s1: status=PASS draws=4/4 (m36s), P 15421
+  (untrimmed 16857, 4 trims), rule-CLEAN it 8, latency sum 26046 ns (v14 23010). **Prediction was 12.4-13.1 ns: wrong**
+  -- the chains-at-the-rest's-band rule gave a slower shipped route here (+11.7 % against v14's same seed). One pair,
+  inside the +-10 % route scatter between flows, so not a measurement of the lever; but the static estimate (-7.1 % on
+  v10's route) did not show up in the flow. v15 stays unfiled (it waits for item 48 anyway); before it is filed, more
+  pairs locally (fold64, twoloops) to see whether the lever pays in the flow at all.
