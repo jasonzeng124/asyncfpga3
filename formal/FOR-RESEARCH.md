@@ -164,7 +164,8 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - the premises on any route but mul_example s1, and on the board;
   - the data sources' stability, which is the requestors' own bundling;
   - the arbiter's metastability (bd_arb.v: only hardware measures it);
-  - RAM hold and clock-to-out on these ports;
+  - RAM hold on these ports. Their clock-to-out race is A74 / A79's: A74's seven capture-latch routes are the v14
+    arbitrated routes above;
   - simulation of all but the two races above.
 
 ## A81. The RAM read race on the six link-reader routes in Lean: the link's latch opens only after the RAM's word has settled. Every RAM is a theorem at kappa 1/20 with CLK -> DO at y = 0.35 (1143-3064 ps), and every RAM but one with it at SLOW_MAX (165-1788 ps). The exception is dot2 s1's X0Y21 (-133 ps at SLOW_MAX), and this is only the sufficient criterion (shard A, 2026-11-29 17:39 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
