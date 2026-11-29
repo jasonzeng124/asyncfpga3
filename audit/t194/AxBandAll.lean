@@ -262,6 +262,8 @@ import Formal.Band.Inst.RamOpen.Sumi3MemY100
 import Formal.Band.Inst.RamOpen.Sumi3MemY35
 import Formal.Band.Inst.RamOpen.TestBitintY100
 import Formal.Band.Inst.RamOpen.TestBitintY35
+import Formal.Band.Inst.RamV14.Dot2S1
+import Formal.Band.Inst.RamV14.Dot2S2
 import Formal.Band.Inst.RamV14.FillS2
 import Formal.Band.Inst.RamV14.FillS2Store
 import Formal.Band.Inst.RamV14.GatherS1
@@ -4437,6 +4439,38 @@ import Formal.Band.TabTree
 #print axioms Formal.Band.Inst.RamOpen.TestBitintY35.open_0
 #print axioms Formal.Band.Inst.RamOpen.TestBitintY35.hI_1
 #print axioms Formal.Band.Inst.RamOpen.TestBitintY35.open_1
+#print axioms Formal.Band.Inst.RamV14.Dot2S1.hI_0
+#print axioms Formal.Band.Inst.RamV14.Dot2S1.setup_0
+#print axioms Formal.Band.Inst.RamV14.Dot2S1.hI_1
+#print axioms Formal.Band.Inst.RamV14.Dot2S1.setup_1
+#print axioms Formal.Band.Inst.RamV14.Dot2S1.hI_2
+#print axioms Formal.Band.Inst.RamV14.Dot2S1.setup_2
+#print axioms Formal.Band.Inst.RamV14.Dot2S1.hI_3
+#print axioms Formal.Band.Inst.RamV14.Dot2S1.setup_3
+#print axioms Formal.Band.Inst.RamV14.Dot2S1.hI_4
+#print axioms Formal.Band.Inst.RamV14.Dot2S1.setup_4
+#print axioms Formal.Band.Inst.RamV14.Dot2S1.hI_5
+#print axioms Formal.Band.Inst.RamV14.Dot2S1.setup_5
+#print axioms Formal.Band.Inst.RamV14.Dot2S1.hI_6
+#print axioms Formal.Band.Inst.RamV14.Dot2S1.setup_6
+#print axioms Formal.Band.Inst.RamV14.Dot2S1.hI_7
+#print axioms Formal.Band.Inst.RamV14.Dot2S1.setup_7
+#print axioms Formal.Band.Inst.RamV14.Dot2S2.hI_0
+#print axioms Formal.Band.Inst.RamV14.Dot2S2.setup_0
+#print axioms Formal.Band.Inst.RamV14.Dot2S2.hI_1
+#print axioms Formal.Band.Inst.RamV14.Dot2S2.setup_1
+#print axioms Formal.Band.Inst.RamV14.Dot2S2.hI_2
+#print axioms Formal.Band.Inst.RamV14.Dot2S2.setup_2
+#print axioms Formal.Band.Inst.RamV14.Dot2S2.hI_3
+#print axioms Formal.Band.Inst.RamV14.Dot2S2.setup_3
+#print axioms Formal.Band.Inst.RamV14.Dot2S2.hI_4
+#print axioms Formal.Band.Inst.RamV14.Dot2S2.setup_4
+#print axioms Formal.Band.Inst.RamV14.Dot2S2.hI_5
+#print axioms Formal.Band.Inst.RamV14.Dot2S2.setup_5
+#print axioms Formal.Band.Inst.RamV14.Dot2S2.hI_6
+#print axioms Formal.Band.Inst.RamV14.Dot2S2.setup_6
+#print axioms Formal.Band.Inst.RamV14.Dot2S2.hI_7
+#print axioms Formal.Band.Inst.RamV14.Dot2S2.setup_7
 #print axioms Formal.Band.Inst.RamV14.FillS2.hI_0
 #print axioms Formal.Band.Inst.RamV14.FillS2.setup_0
 #print axioms Formal.Band.Inst.RamV14.FillS2.hI_1

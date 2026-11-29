@@ -4405,3 +4405,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - npnr fb639f5c98: rebuild_variant.sh doesn't remake the .bit (code confirmed; fullstack decodes the .bit) -> research's
   crit-file "+7 %" at fixed sizes in doubt (row at top). T221 written (item 54's race is br5/br6 in GLS, not br7).
 - New since: formal 09a444c943 (A87, 26 more v14 routes, dot2 RAM setup in Lean), research 267b31ca93 (journal).
+### progress 23:52
+- t219/fm1.sh (GLS step 2, 1 transaction per call, board's first 9 calls): the board's 3 x 1 alternation call for call
+  (27 / 1 done, 97 HANG, 871 done, 6171 HANG, 703 done, 2 HANG, 4 done, 16 HANG); violations br5 / br6 only. So the
+  GLS shows the board's fault exactly, one element later. T221 and the follow-up row updated.
