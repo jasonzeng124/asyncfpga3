@@ -4322,3 +4322,5 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   research/data/suite/board/v14_1b; prediction 18 / 18) -- its "where a failure would point" cites T205 accurately.
   T216 started (pre-run): the 18 specs' sdf md5s = the farm routes' (own mk_board_specs run); rebuilding all 18 at
   research a5eca2de85 (audit/t216/driver.sh), then GLS at the measured band with own oracles (check_all.sh).
+### progress 20:39
+- T216: all 18 item-53 routes rebuilt at research a5eca2de85 = their specs (sdf and trimmed fasm md5s; own FF scans); GLS at the measured band starting.
