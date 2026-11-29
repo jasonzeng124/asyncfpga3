@@ -4166,3 +4166,9 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - T208 done: A74's binary_search s1 row replayed in GLS (own rebuild, measured band, RAM CLK -> DO pushed past SLOW_MAX):
   +1682 / +1869 ps: 7 / 7 right; +1962 / +2056: 6 / 7; +2430: 1 / 7 (own C oracle). Threshold in (+1869, +1962]: formal's
   simx first failure (+1869, +1895] inside, its bound +1835 below. Row added (CONFIRMED).
+### progress 17:12
+- research a222fc6ea1 / 357fdaef05: board candidate for the store token (not yet a BOARD-QUEUE item): fill s1 v14 with
+  and without BDC_STORE_LOOPTOKEN=1 (research/data/suite/board/storetoken/{ctl,slt}/fill.spec: sdf a3f199c9 / 060c05df,
+  trimmed fasm 1af00e60 / b958eca2), predicted board ratio 1.280 (28.31 vs 22.12 ns per iteration at the measured band
+  on the gate's 5 calls). T210 started: own rebuilds at research 8952cc3bbb, then GLS at meas / FAST_MIN / SLOW_MAX
+  with own oracle and own latency slope. Items 46 / 47 rebuilding for T207's transcription check.

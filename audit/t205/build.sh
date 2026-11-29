@@ -8,8 +8,10 @@ PDB=$TC/openxc7/share/nextpnr/prjxray-db/zynq7; PART=xc7z010clg400-1
 [ -d $W ] || git -C /tmp/bot/repo worktree add -q --detach $W $RC
 SD=$(dirname $SPF)
 get() { sed -n "s/^$1=//p" $SPF | head -1; }
-M=$(get MLIR); K=$(get K); S=$(get SEED); Z=$SD/$(basename $(get SIZES)); TR=$(get TRIMS); XE=$(get ENV); WS=$(get SDF); WF=$(get FASM)
-[ "$TR" != - ] && TR=$SD/$(basename $TR)
+M=$(get MLIR); K=$(get K); S=$(get SEED); Z=$(get SIZES); TR=$(get TRIMS); XE=$(get ENV); WS=$(get SDF); WF=$(get FASM)
+# SIZES / TRIMS: relative to the research tree if they exist there, else beside the spec
+if [ -f "$W/$Z" ]; then Z=$W/$Z; else Z=$SD/$(basename $Z); fi
+if [ "$TR" != - ]; then if [ -f "$W/$TR" ]; then TR=$W/$TR; else TR=$SD/$(basename $TR); fi; fi
 T=${K}_bench_gen; B=/tmp/bot/t205_bld/$NAME; rm -rf $B; mkdir -p $B
 # a private copy of the tree's cells/ + build/frontend per route (several builds in parallel at one commit)
 cp -r $W/cells $B/cells; cp -r $W/bdc $B/bdc; mkdir -p $B/build $B/research; cp -r $W/cloud $B/cloud
