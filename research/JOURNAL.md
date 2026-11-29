@@ -11339,3 +11339,20 @@ keys the rule memos) and item 50 has run.
   mul_example 1.067, test_stdint 1.078; geomean 0.961 over these 8 (median -2.5 %); with fold64 s1 (local v14 preview
   25594 vs v13 25576: 1.001) 0.965 over 9. The 09:0x prediction (0.93-0.98, loop kernels the gainers, memory kernels
   unchanged) holds so far; one seed, and each pair carries the +-10 % route scatter between flows.
+### progress 15:24 (design note: the RAM-band rule, for when item 50 has run and no AUTO_CKPT flow is in flight)
+- cells/verify/tighten.py: T_CO / T_SU from an opt-in band (BD_RAM_BAND=y; unset = the SLOW_MAX constants, byte for
+  byte): T_CO = 585 + y x 1869 ps (prjxray CLKARDCLK -> DOADO, DOA_REG 0: (0.585::1.098)(1.353::2.454)); T_SU from the
+  setup triples, ADDR -360 + y x 926, DI -667 + y x 1404, WE -197 + y x 729 ps; T_HOLD stays at its SLOW_MAX values (the
+  larger hold is the safe side). Rule B keeps BD_RAM_GUARD_PS=400 (it is the draws' two-wire scatter, not the RAM).
+- The band at each rule corner: item 50's measured y carried from that night's x to the corner by the ring delay
+  scale, + 0.025 -- corner_sdf.py's m36 computation (CA_CELL_BAND), extended to RAMB18E1 (and SLICE_FFX for bd_mem_ff);
+  auto_size.sh passes it through the CA_ environment (rule memo key) rather than a new rule() text.
+- The draws: RAMB / FF at item 50's point +- 0.025 (bench_gate_m36.sh's model, extended), not [0.20, 1.0] -- the judge
+  must test the band the rule now assumes, as for v14. A read-path ring (item 50 times write-first) needs INIT support
+  in cells/gls/fid/fasm2net.py and gls/gen.py + prims.v's RAM model; until it runs, loads are priced on the write-first
+  band and the item text says so.
+- The guard against formal's RAM-port kappas (A68: 0.06-0.09 at the measured band on 7 routes; asked 15:08 how they
+  depend on the RAM's band): if those races involve the RAM's own arcs, the rule's band carries item 50's sigma x 3
+  on top; if they are LUT / wire races, they are the guard's business and the RAM band does not touch them.
+- Expected (timed graphs): memsum -5.7 % on top of the port fast fall, fill -8.6 % (before the store token; 0 after it),
+  image_resize -3.6 % on fast fall alone, more once the token lever makes the port bind.
