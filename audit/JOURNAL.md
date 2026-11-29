@@ -4191,3 +4191,6 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   t205_fill_*; summarize.py, mem_check.py with kernels/fill/fill.c + $HOME/dynamatic/include, fill_slope.py for ns per
   iteration vs research's 28.31 / 22.12 and ratio 1.280). Waiting: board items 48 / 49 / 50 / 37 / 38 / 40, the v14
   headline (own_corner_ratio.py, own_pair_cmp.py), the fill candidate's BOARD-QUEUE item.
+### progress 17:25
+- T207 complete: items 37 / 38 / 40 rebuilt by their commands = judged sdf; formal's Lean gate lists for all 10 board
+  routes match the routes' FASM (6395 LUT INITs, 41567 PIPs, 37242 LUT pin positions; 0 exceptions). Row updated.
