@@ -25,8 +25,6 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   but for __pycache__); toolchain.sh: all ten fingerprints ok.
 - Trap found: $TC/openxc7/export.sh hard-codes the installed toolchain's TC and PATH, and lane2.sh sources it; a
   shadow toolchain that symlinks it runs the INSTALLED nextpnr. build-variant.sh writes each variant its own.
-
-
 - **Reproduction: PASS.** tc/base rebuilt research/data/suite/board/v14_1b/binary_search.spec (farm part v14_1b task
   16, seed 1, P 31176) with board_rebuild.sh, work files in ~/dev2/proj/afpga-npnr/runs/base (never the board agent's
   ~/runs/bq): sdf 49bac850 and trimmed fasm 810f90ab, both the spec's. The command line the flow runs: heap placer
