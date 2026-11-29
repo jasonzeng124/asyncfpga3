@@ -3694,3 +3694,10 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   ours scales x1.88 / x1.94 from the P convention to prjxray SLOW_MAX; Dynamatic (T187 geomean) x1.53. FAST_MIN 28.25 /
   15.73. Both routes right on every finished call.
 - research SIM-VS-BOARD.md: unchanged since the pause (no row for tonight's 7.7 % move or items 42 / 43 vs prediction).
+### progress 05:12
+- Pre-registered for BOARD-QUEUE item 48 (August collatz bitstream re-run): bitstream md5 6f62bf4a = the August build
+  (checked from research's xz); when the board result lands: own fit of latency = base + a*even + b*odd on both nights
+  (August file research/board/aug/logs/collatz_branch_collatz.tsv, 19 points), R = tonight / August against the same
+  session's ring ratio, own oracle on all 19 points.
+- T187 interim (28 of the 38 ratio kernels): the tabled geomean 0.956 over them becomes 1.116 with Dynamatic re-timed at
+  our column's own corner (x1.167); collatz re-run with all 4 recorded seeds (only seed 1 so far).
