@@ -10408,4 +10408,4 @@ code-freeze rule holds for them: flow code changes only behind opt-in knobs thos
   collatz s1's xray SDF): where --cell names CARRY4 / SELMUX2_1, they take the top of the m36 range at that --band (rule
   corner 0.20: CARRY4 0.355, F7 0.312; 0.31: 0.482, 0.431; were 1.0). corner_audit.py imports corner_sdf; it is read
   there, not in corner_audit.py, so the rule memo key (corner_audit.py's git id, the CA_ environment) changes only for
-  runs that set it. For the sizing-rule lead (journal 05:5x); not run in any flow yet.
+  runs that set it. For the sizing-rule lead (progress 04:55 above); not run in any flow yet.
