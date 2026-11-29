@@ -21,4 +21,7 @@ by hand after the judge ran.
 | 2026-11-29 18:06-18:16 | [the evening session: August ring route twice, and how the two passes went](results/2026-11-29-evening-session/) | 0.9238 / 0.9237 of August (last night 0.9229) |
 | 2026-11-29 18:09-18:12 | [item 48: the August collatz bitstream, re-measured](results/2026-11-29-item48-aug-collatz/) | PASS 19/19; kernel loop 1.0005x August while the rings sit at 0.9238 |
 | 2026-11-29 18:12-18:16 | [item 49: flow v14 collatz beside item 42](results/2026-11-29-item49-collatz-v14/) | both PASS 17/17; 13.25 vs 14.29 ns per iteration, ratio 1.078 (predicted 1.057, range 1.02-1.09) |
-| 2026-11-29 18:01-18:04 | [item 50: RAMB18 / slice FF band](results/2026-11-29-item50-ram-ff-band/) | PASS on both routes; RAM y 0.30 / 0.30, FF 0.36 / 0.46 |
+| 2026-11-29 18:01-18:04 | [item 50: RAMB18 / slice FF band, second pair](results/2026-11-29-item50-ram-ff-band/) | PASS on both routes; RAM y 0.30 / 0.30, FF 0.36 / 0.46. Research withdrew these bits at 18:21; see the third build below |
+| 2026-11-29 18:41-18:55 | [the late session: August ring route around items 50, 51, 37, 38, 40](results/2026-11-29-late-session/) | 0.9237 / 0.9237 of August |
+| 2026-11-29 18:44-18:47 | [item 50, third build: RAMB18 / slice FF band](results/2026-11-29-item50-ram-ff-band-build3/) | PASS on both routes; RAM y 0.30 / 0.31, FF 0.44 / 0.45, LUT x 0.226 / 0.225 |
+| 2026-11-29 18:47-18:52 | [item 51: the store token, fill v14 with and without it](results/2026-11-29-item51-store-token/) | both PASS 5/5; 27.37 vs 21.55 ns per iteration, ratio 1.270 (predicted 1.28, range 1.20-1.36) |
