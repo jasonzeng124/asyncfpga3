@@ -3955,3 +3955,6 @@ shard A from now on; bitstream theorem parked), board 8341695231.
 - Formal/Band re-checked at formal head d07dd24594 (A57-A60 for item 49's route): 118 modules build, 620 theorems
   standard axioms. research f2004962a4 (items 44-47 read; SIM-VS-BOARD) quotes T195 / T198 accurately.
 - T199 item 49 at FAST_MIN: 17 / 17, 9.42 ns / iteration; other corners running.
+### progress 10:07
+- T199 done (item 49 pre-run): own rebuild = spec; 17 / 17 at 5 corners, 0 runts; P convention 13.803 / meas 13.358 ns
+  (research 13.808 / 13.365); predicted ratio item 42 / item 49 1.057 (= research's). Row added.
