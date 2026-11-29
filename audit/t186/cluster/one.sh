@@ -2,7 +2,7 @@
 # T186 GLS of one item-47 route: own bits (build.sh), research-head GLS host, own vectors + own oracle
 # (oracle_quadrec.py, from quadrec.c, = gcc 15/15), own steer/latch monitors, 5 corners (2 at a time).
 set -u
-HALF=$1; source $(dirname $0)/env.sh; A=$AUD; K=quadrec; T=${K}_bench_gen; H=t186_$HALF; L=$A/t186/cluster/${HALF}_gls.log
+HALF=$1; source $(dirname $0)/env.sh; A=$AUD; K=quadrec; T=${K}_bench_gen; H=t186_$HALF${HSUF:-}; L=$A/t186/cluster/${HALF}_gls.log
 export RWT=$WTB/wt-t186-$HALF; O=$OUTB/$HALF
 mkdir -p $G/$H; rm -f $G/$H/*; cp $O/$T.sdf $O/$T.fasm $O/$T.bit $G/$H/
 cp $RWT/cells/build/hw/$T/${T}_routed.json $G/$H/

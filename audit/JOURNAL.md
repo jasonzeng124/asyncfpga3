@@ -3068,7 +3068,7 @@ Formal A 6bc5e908 (search): select-arrival sweep on item 28 (fasm e4f25940) and 
 - 04:17 research cba702162: lock only.
 - 04:47 research 35e63f4c1: the farm is slow; local collatz x0.55 col17 check in progress. No claim.
 
-### progress 05:10
+### progress 04:39
 - research 66a0e9268: "collatz x0.55 FAILS on col17". REFUTED (T141).
   - The bench masks n to 16 bits; the 'wrong' answers are the correct step counts of the masked inputs; col17.exp ignores the mask.
   - The true collatz full-range maximum peak is n = 60975 (593,279,152).
@@ -3611,7 +3611,7 @@ fingerprints ok, nextpnr 6e5d224472232d5d = research's cluster binary), Lean 4.3
 PROGRAM 6084b39c65: pause over; quota 1 subagent; first checks (1) research's Dynamatic headline restated at one corner,
 (2) board results on claude/board. Heads: research 7c11ebc8ef (PROGRAM only since the pause), formal c632632ec9 (only
 shard A from now on; bitstream theorem parked), board 8341695231.
-### progress 05:10
+### progress 04:39
 - nextpnr's corner (PROGRAM check 1, first half): in the installed chipdb exporter ($TC/openxc7/lib/python, identical to
   openXC7/nextpnr-xilinx bfdeaf7c) PIP max_delay = max(SLOW_MIN, SLOW_MAX) (xilinx_device.py:417, site pins :434) and
   cell max = max(fast max, slow max) of prjxray's (fast)(slow) SDF pairs (nextpnr_structs.py:131); arch.h getPipDelay
@@ -3621,3 +3621,22 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   own decoder + own fits reproduce every number (item 36: x 0.233 / 0.228, yc 0.365 / 0.360, yf 0.324 / 0.321; ring
   re-run: 0.9229 median, p05-p95 0.9223-0.9235, a pure scale: tonight = 0.92278 x August + 1.4 ps). Rows added.
 - T186 (item 47) restarted on the cluster: audit/t186/cluster/ (paths moved; same steps). Both rebuilds running.
+### progress 04:53
+- gcd target (formal c632632ec9, theorem parked): bits 594bd861 / aa83c8b7, sdf 6f8b99e6 / cbdbea3a, fasm 1a3909f6 /
+  2dbf962d all = formal/target/README.md; Spec.lean diff since 0c66d040e empty.
+- T186 rebuilds on the cluster: both = spec (v10 sdf 961c94c6, trimmed fasm b175420d, 7 trims 0 refused; v13local sdf
+  20d29647, fasm 61902cb9, 105 trims 0 refused, 26 refused without the spec ENV). Own bits differ from the cloud
+  session's (cc727bd7 / a2a492b6 vs 036cbefd / bc11da26: other prjxray / db; the fasm is identical). 5-corner GLS queue
+  running (2 at a time), plus a "bandP" corner (chains 0.21, rest 0.288, CARRY4 / F7F8 / FF 1.0, no wire scatter =
+  research's P convention, fullstack_dump.sh) in separate dirs, to measure ns / iteration by latency slope at the P
+  convention and at SLOW_MAX on the same route (our side of the corner question). Process slip: my first bandP launch
+  shared the queue's per-route dir (one.sh wipes it); killed within minutes, rerun with HSUF dirs; no result affected.
+- T187 (Dynamatic at matched corners, own STA audit/tools/sta_band.py): rebuild of Dynamatic's circuits exactly as
+  dyn_all.sh / dyn_route.sh (hw.mlir md5 = research's record), --sdf and routed JSON kept, xray_delay.py SDF, own
+  STA at nextpnr / prjxray max / research's P band convention / uniform 0.288 / fast min. First 13 seeds: Fmax =
+  research's on every seed, own STA on nextpnr's SDF = nextpnr's period to 1 ps; Dynamatic at the P convention is
+  0.78-0.95 x nextpnr's figure, prjxray SLOW_MAX 1.2-1.4 x. So nextpnr's number is NOT the SLOW_MAX of the delay model
+  our side uses (its RC model is lighter), and Dynamatic's period moves far less than 2x between the corners (its
+  critical paths are CARRY4 / MUXF7 / MUXF8 chains, which research's P convention already holds at SLOW_MAX).
+- T188 (subagent, the one allowed): formal A39 (AutoQuadrecBQ13.lean, item 47's graph vs C).
+- research cca8b82a1d: its corner restatement tools landed (dyn_sta.py etc.); numbers not yet.
