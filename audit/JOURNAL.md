@@ -4059,3 +4059,8 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   minimum pulse widths (the GLS checks none; bd_mem_ff.v's header and T201), none for the GLS RAM model's known gaps
   (one CLK -> DO arc for read and write-first; contents start at 0), and row 11's "Kernels here have no memories" is
   stale (item 44: 29 memory kernels on silicon).
+### progress 15:49
+- T201 consequence checked with research's own judge, offline (toggle_measure.py at research head 7e6b4be80d,
+  RO_OFFLINE=1, item 36's real raw logs, counts planted by own audit/t201/replay_dead.py at x 0.23 / RAM 0.35 / FF
+  0.40): all rings live -> PASS exit 0 (fit 0.231 / 0.35 / 0.38); only g5.b5 stopped -> "not turning ... === FAIL ===
+  the scan path does not read back what the design holds; nothing is a measurement", exit 2. Row updated.
