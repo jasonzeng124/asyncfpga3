@@ -4152,3 +4152,9 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   DO; simx first failure +1869-1895 ps) on the own rebuild at the measured band with the RAM band pushed past 1.0
   (gen.py extrapolates linearly): RAMB y 1.90 / 2.00 / 2.05 / 2.10 / 2.30 = +1682 / +1869 / +1962 / +2056 / +2430 ps over
   SLOW_MAX; wrong answers expected from ~+1870 if A74 and the GLS agree.
+### progress 16:44
+- T209 started (non-vacuity of A69 / rule-I Lean premises on a real run, PROGRAM 1): item 49's capture_c1
+  (Item49CaptureArb.lean) assumes hUlong: t0 + KA1 + KA3 + 2 <= tauU + UX3, i.e. the upstream node nU (output of
+  SLICE_X16Y38/C6LUT = bridge_i.udut.ulink_n1__1.ctl.u.u by the routed JSON) stays high >= KA3 + 1 - UX3 = 11205 ps.
+  GLS of the own item-49 rebuild on the board's col18 vectors at the measured band and FAST_MIN with an own LUT-output
+  width monitor (audit/t205/mon_netwidth.py) on nU and the stage's nC (SLICE_X16Y28/A6LUT).
