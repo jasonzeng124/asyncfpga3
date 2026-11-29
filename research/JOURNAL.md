@@ -11928,3 +11928,11 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   cells/gls, cells/verify, corner_audit.py, ca_fast.py, merge_rules.py, lane2_run.sh, ffmux_scan.py, band_inst_list.py,
   compile_slot.sh, auto_size.sh, suite_one.sh) has the same git tree id at HEAD as at 1749cd199c, so the resumes find
   their memos. Its 19 PASS routes' corner runs: 326 calls right, 0 wrong.
+### progress 23:24 (formal A86 read: the RAM-band README overstated its guard -- A79 / A81 prove routes as built, not routes re-sized by the rule; corrected)
+- research/data/ramband/README.md: the guard is an engineering margin (0.10 above the write-first measurement), not a
+  proof; formal's lean_ramco / lean_ramopen on a route built with the rule would prove or price it (A86 offers to run
+  them on the first one). The rule stays staged under "Later".
+- Also read: A88 (item 52's pair screened: every race positive at the measured band except one grant race, a0, not
+  proved at the widest DI check -- the board passed it), A89 / A90 (items 53 / 53b's races in Lean, thinnest +22 ps),
+  A91 (item 54: formal proves steps 9 and 7, none below; the GLS edge lies inside what it leaves unproved), A92 (the
+  store token on bdc's own graphs in Lean). npnr: an async-timing patch built on claude/npnr, no READY yet.
