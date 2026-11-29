@@ -34,6 +34,11 @@ SLOW_MAX). Each build rebuilt byte for byte from its BOARD-QUEUE command (sdf an
 | item 43, xorshift v10 s1 (sdf fd959b30) | 16.00-16.10 (latmin / mean over 1-256 trips; vectors 16.08) | 16.35 | (corner run pending; auditor's own GLS: board 1.012 x the model) | ~1.01 |
 | item 41, xorshift v3 s8 (sdf 3497ca67) | 19.38-19.49 | 20.112 | 19.684 | 0.985-0.990 |
 
+- **Auditor T198 (audit/findings/T198.md, its own GLS of item 44's routes on the board's vectors):** silicon / measured-
+  band model collatz 1.015, xorshift 1.013, collatz64 0.968, lfsrfind 0.950, fold64 0.969, quadrec 0.994; with item 39,
+  **-5.0 % .. +1.5 % over 7 routes**. Item 47 (quadrec v10 s3 / v13 s3, 10 calls): latency ratio 0.582 on the board
+  against 0.588 in GLS on the same draw point, each build ~4.6 % below GLS in absolute latency. Item 44: all 50 kernels
+  right on silicon (correctness only; one operating point; the gate's vectors, not the full input ranges).
 - At the night's own measured band the model is within -3.7 % .. +1.5 % of the board on four builds. The spread between
   builds (~5 %) is wider than the rings' 0.76 % residual: route-to-route model error on kernels is a few percent.
 - In August the kernels sat 8-10 % below their 0.288 simulation while the rings sat at 0.288. Tonight's kernels do not

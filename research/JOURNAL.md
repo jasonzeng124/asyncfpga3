@@ -10870,3 +10870,19 @@ twoloops the largest gains, memory kernels unchanged, no kernel losing PASS.
   at 8 -- if F's drain is priced differently for a trimmed line than for a built one, one of the two is wrong; (2) the
   trim README's own "size by the draws" option (PROGRAM: "Sizes may be chosen by this simulation"), not taken yet. Neither
   is started now: v14 and the restatement come first.
+### progress 10:00 (the board ran items 44-47: the whole v10 suite, 50 of 50 kernels, right on silicon; formal bounds item 49's route)
+- **Board, 2026-11-29 05:06-07:20 UTC** (claude/board 1715b862ac): **item 44 -- flow v10's automatic suite, 50 of 50
+  kernels PASS** on silicon, every rebuild reproducing its recorded route (auditor T195: CONFIRMED, all 416 calls against
+  its own oracle compiled from the C). Item 45: the three 10 %-guarded routes PASS, and their unguarded partners too.
+  Item 46: formal's +1 ps latch-fed race pair, unpadded and padded, both PASS. Item 47: quadrec, both PASS, **latency
+  ratio v13-search / v10 = 0.582 on silicon against 0.588 predicted from GLS** (each build ~4.6 % below GLS). All at one
+  operating point (the die 7.7 % faster than in August). Item 48 has not run yet. BOARD-QUEUE run order updated.
+- What it shows: on this die, tonight, every rule-CLEAN route of flow v10 that passed its draws also computes right on
+  silicon, including the routes formal's adversary breaks at kappa 0.06-0.10; formal's adversary and the 10 % guard
+  are pessimistic here at this operating point. What it does not show: a slower or warmer die (the direction that
+  thins these races), the full input ranges, or any timing margin.
+- **Formal on item 49's route (A57-A59):** every steer and the add stages' matched-delay races bounded; the shortened adds
+  keep about half item 42's room (kappa_lo 0.125-0.154 against 0.27-0.36, above 0.10); the tightest latch bit of each
+  add stage is a Lean theorem at kappa 1/20 (408-679 ps); holds 507 / 605 / 706 ps (item 42 458 / 489). BOARD-QUEUE item
+  49 carries it.
+- SIM-VS-BOARD: the auditor's T198 (silicon / measured-band model over 7 routes: -5.0 % .. +1.5 %) and item 47's ratio.

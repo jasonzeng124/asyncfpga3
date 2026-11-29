@@ -56,6 +56,11 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
 1c. **Item 49** (2026-11-29: flow v14's collatz, sized for the board's measured carry band, beside item 42 in one
    session, ~5 min of board time and two rebuilds): does a route sized for item 36's carry band work on the board, and
    by how much is it faster? It decides whether flow v14 (filed on the farm) can be the next headline.
+   **DONE 2026-11-29 night (claude/board results/2026-11-29-item4{4,5,6,7}-*; the die 7.7 % faster than in August):
+   item 44, the whole flow-v10 suite: 50 of 50 kernels PASS (auditor T195: all 416 calls right against its own
+   oracle); item 45: the three guarded routes PASS, and their unguarded partners (item 44's) too; item 46: unpadded and
+   padded PASS (formal's +1 ps race did not bite tonight); item 47: both PASS, latency ratio 0.582 (GLS predicted
+   0.588; the item's range 0.55-0.65).** Still to run: 48, 49, then 37 / 38 / 40.
    **Order after 1b (2026-11-29):** the items that test the model's thinnest spots first -- **item 46** (formal's
    thinnest race, +1 ps, beside its padded rebuild), **item 45** (the steer guard: three guarded routes beside their
    unguarded partners, run from item 44's specs by the command in item 45), **item 47**
@@ -145,7 +150,10 @@ Evidence (research/JOURNAL.md 2026-11-29): rule-CLEAN, EQUIVALENT, ffmux-clean; 
 strict_v14c, GATE_RUNTS=fail: worst, SLOW_MAX, FAST_MIN, 32 draws of the m36 model, and 4 draws of the OLD model with
 CARRY4 / F7 / FF at 0.84-0.98 -- twice the carry band the sizing now assumes -- all 17 / 17, no pulse under 1 ns,
 narrowest 2.1 ns); 4 more old-model draws here 4 / 4; **die-shift** (the whole die at x 0.15 and 0.40, two scatter seeds)
-4 / 4; formal's bandscreen asked (research/FOR-FORMAL.md 2026-11-29). P 13808 ps at the flow column (item 42: 14483).
+4 / 4; **formal A57-A59 (claude/formal 63c51fbad4): every steer and the add stages' matched-delay races bounded --
+the shortened adds keep about half item 42's room (kappa_lo 0.125-0.154 against 0.27-0.36, above formal's 0.10 line),
+the tightest latch bit of each add stage proved in Lean at kappa 1/20 (408-679 ps), the tightest holds 507 / 605 / 706 ps
+(item 42: 458 / 489)**. P 13808 ps at the flow column (item 42: 14483).
 
 49. **collatz, flow v14 seed 1 (sdf 2a5c5247, trimmed fasm 90341a4b), and item 42's route, in the same session** --
    from the repo root:
