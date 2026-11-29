@@ -22,7 +22,12 @@ minimum composite pin delays over such paths from LAUNCH (any path is a valid bo
 Condition side: the backward cone of the condition pin, stopped at storage LUTs / boundary nodes, acyclic; D = longest
 path of maximum delays, every root counted as settled at A (PREMISE: the compare's operand latches hold from before A
 to the capture; listed with the roots' cells).
-kappa_lo = min over corners c in {0, 1} of (R - D) / (R + D), with both sides' pin arcs into the steer LUT included."""
+kappa_lo = min over corners c in {0, 1} of (R - D) / (R + D), with both sides' pin arcs into the steer LUT included.
+
+--srcroot (shard A, 2026-11-29, FOR-RESEARCH A93): an opened latch's cut data pin is rooted at its copy chain's SOURCE,
+changing at A, with the routing between counted: the premise formal's Lean extraction (tools-A/race/lean_steerrace.py)
+states. Without it the pin itself is taken as settled at A, which bd_link.v's req-leads-data does not guarantee on a
+link-to-link chain. Default output is unchanged."""
 import json, re, sys, collections
 AUTO = "--auto" in sys.argv
 # shard A, 2026-11-29 (FOR-RESEARCH A75): --auto also takes research's BDC_STORE_LOOPTOKEN steer (bdc names it
@@ -102,20 +107,32 @@ def fbpins(u):
             if all(((init >> ad) & 1) == ((init >> (ad ^ (1 << i))) & 1) for ad in range(1 << k) if ok(ad)): fb.add(i)
     FBM[u] = fb; return fb
 CUT = set()   # launch nodes: an opened latch's pins NOT read from one of these are roots (settled at A: the link's bundling)
+# --srcroot (shard A, 2026-11-29 23:55): a cut pin's root is its copy chain's SOURCE (through(w)), changing at A, with the
+# chain's routing counted -- the premise formal's Lean extraction (lean_steerrace.py) states. bd_link.v: a link's req_out
+# LEADS its data_out, so "the opened latch's data pin is settled at A" can fail on a link-to-link chain.
+SRCROOT = "--srcroot" in sys.argv
+LASTSRC = set()
 CUTONLY = None   # if a set: the CUT rule applies to these opened latches only (others are expanded through every pin)
 def cone(u0, opened=frozenset()):
     """backward cone of u0 stopped at storage / env (roots), except storage nodes in `opened`, which are expanded
     with their feedback pins left out (a latch whose output is the condition)."""
     isl, roots, st = set(), set(), [u0]
+    LASTSRC.clear()
     while st:
         u = st.pop()
         if u in isl or u in roots: continue
         gi = drv.get(u)
-        if gi is None or (u in storage and u not in opened) or u in env: roots.add(u); continue
+        if gi is None or (u in storage and u not in opened) or u in env or u in LASTSRC: roots.add(u); continue
         isl.add(u); fb = fbpins(u) if u in opened else set()
         for i, w in enumerate(G[gi]["ins"]):
             if i in fb: continue
-            if u in opened and CUT and (CUTONLY is None or u in CUTONLY) and through(w) not in CUT: roots.add(w); continue
+            if u in opened and CUT and (CUTONLY is None or u in CUTONLY) and through(w) not in CUT:
+                if SRCROOT:
+                    s0 = through(w); LASTSRC.add(s0); x = w
+                    while x != s0: isl.add(x); x = G[drv[x]]["ins"][0]
+                    roots.add(s0)
+                else: roots.add(w)
+                continue
             st.append(w)
     order, state = [], {}
     def visit(u):
@@ -127,7 +144,7 @@ def cone(u0, opened=frozenset()):
         fb = fbpins(u) if u in opened else set()
         for i, v in enumerate(G[drv[u]]["ins"]):
             if i in fb: continue
-            if u in opened and CUT and (CUTONLY is None or u in CUTONLY) and through(v) not in CUT: continue
+            if u in opened and CUT and (CUTONLY is None or u in CUTONLY) and through(v) not in CUT and not SRCROOT: continue
             if not visit(v): return False
         state[u] = 2; order.append(u); return True
     return isl, roots, order, visit(u0)
@@ -237,6 +254,7 @@ def auto():
                     if opn == set(opened): break
                     opened = frozenset(opn); isl, roots, order, acyc = cone(g["ins"][q], opened)
                 if not acyc: rows.append((None, name, "condition cone cyclic")); continue
+        SRC2 = {}
         jl = None   # 2026-11-21 (B29 / B30): a latch-held condition fed by a compute. The feeder's operand latches are
         # transparent while their link's ctl is high (the B27 lesson, until now applied to compare-with-join steers only),
         # so the data term is one term per input link of the feeder: launch = that link's ctl (read by the feeder's .ujoin,
@@ -265,7 +283,7 @@ def auto():
                            any(through(w) == Lc for i, w in enumerate(G[drv[r]]["ins"]) if i not in fbpins(r))}
                     if add <= set(op2): break
                     op2 = frozenset(set(op2) | add); CUTONLY = set(op2) - {cs}
-                CUTONLY = set(op2) - {cs}; i2, r2, o2, a2 = cone(g["ins"][q], op2); CUT.clear(); CUTONLY = None
+                CUTONLY = set(op2) - {cs}; i2, r2, o2, a2 = cone(g["ins"][q], op2); SRC2[Lc] = set(LASTSRC); CUT.clear(); CUTONLY = None
                 if not a2: jl = None; break
                 jl.append((Lc, i2, r2, o2, op2))
             if jl is None: rows.append((None, name, "condition cone cyclic (feeder term)")); continue
@@ -304,7 +322,7 @@ def auto():
                     if new_opn == set(opn): break
                     opn = frozenset(new_opn)
                 if not al: parts = None; break
-                rs_ = {r for r in rl if not (r in storage and re.search(r"\.lat\.", ncell(r)))}
+                rs_ = {r for r in rl if not (r in storage and re.search(r"\.lat\.", ncell(r)))} | (set(LASTSRC) & rl)
                 parts.append(("ctl " + ncell(Lc).replace(".ctl.u.u", ""), {Lc}, rs_, ol, rl, opn)); ISL_L.append(il)
             CUT.clear()
             if parts is None: rows.append((None, name, "condition cone cyclic")); continue
@@ -315,7 +333,7 @@ def auto():
             parts = [("ctl", ctl, ctl)]
             for Lc, i2, r2, o2, op2 in (jl or []):
                 isl = isl | i2
-                rs_ = {r for r in r2 if not (r in storage and re.search(r"\.lat\.", ncell(r)))} - ctl
+                rs_ = ({r for r in r2 if not (r in storage and re.search(r"\.lat\.", ncell(r)))} | (SRC2.get(Lc, set()) & r2)) - ctl
                 parts.append(("feeder " + ncell(Lc).replace(".ctl.u.u", "").replace("bridge_i.udut.", ""), {Lc}, rs_ | {Lc}, o2, r2, op2))
         res, txt = [], []
         for pt in parts:

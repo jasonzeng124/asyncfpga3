@@ -24,8 +24,11 @@ for f in "$M"/*; do b=$(basename "$f"); [ "$b" = net.json ] || ln -sf "$(readlin
 python3 "$H/../band/pin_band.py" "$M/net.json" "$B" "$O/$BD/m/net.json" > "$O/$BD/pin.txt" 2>&1 || { echo "$(basename "$M") | pin_band failed"; exit 1; }
 ln -sfn "$M" "$O/full/m"
 row() {   # $1 = dir with m/
-  local d=$1 ss os rs
+  local d=$1 ss os rs sr
   timeout 3000 python3 "$F/tools-B/auto/steersafe.py" "$d/m" --auto ${MUX:+--mux} > "$d/steersafe.txt" 2>&1
+  # A93: the same screen under the Lean extraction's premise (an opened latch's data rooted at its source, routing counted)
+  timeout 3000 python3 "$F/tools-B/auto/steersafe.py" "$d/m" --auto ${MUX:+--mux} --srcroot > "$d/steersafe_src.txt" 2>&1
+  sr=$(grep -o 'min kappa_lo -\?[0-9.]*' "$d/steersafe_src.txt" | head -1 | awk '{print $3}')
   timeout 2400 python3 "$F/tools-B/auto/outsafe.py" "$d/m" > "$d/outsafe.txt" 2>&1
   ss=$(grep -o 'min kappa_lo -\?[0-9.]*' "$d/steersafe.txt" | head -1 | awk '{print $3}')
   [ -n "$ss" ] || ss=$(grep -o '^steers [0-9]*' "$d/steersafe.txt" | head -1)
@@ -43,7 +46,7 @@ for f in sys.argv[1:]:
     ks=[min([float(x) for x in re.findall(r'kappa_lo (-?[0-9.]+)', l)] or [9.0]) for l in open(f) if 'latches:' in l]   # 'never': no data can change
     print('%d/%d' % (sum(1 for k in ks if k > 0), len(ks)), end=' ')
 " "$d/holdsafe.txt" "$d/holdsafe_exit.txt")
-  echo "steers ${ss:-?} / output ${os:-none} / ${rs:-ramsafe failed} / link holds bounded ${hp:-?}(plain / exit premise)"
+  echo "steers ${ss:-?} / output ${os:-none} / ${rs:-ramsafe failed} / link holds bounded ${hp:-?}(plain / exit premise) / steers, Lean's premise ${sr:-?}"
 }
 if [ -n "${BANDONLY:-}" ]; then full="not run"; else full=$(row "$O/full"); fi
 band=$(row "$O/$BD")

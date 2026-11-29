@@ -3,7 +3,7 @@
 #   1. its finished tasks from origin/claude/cluster (git archive) -> /tmp/a-work/cl_TAG
 #   2. specs (B's mk_specs_all.py --mem --stagefix --cache cache_v11) -> /tmp/a-work/spec_TAG; memory specs get ABSOLUTE
 #      SIZES / TRIMS paths (A83's process note: memtask resolves them against the cwd)
-#   3. nb3/one.sh per spec (board_rebuild / memtask, which run cells/verify/toolchain.sh; decode; draws; bandscreen),
+#   3. screen_one.sh per spec (board_rebuild / memtask, which run cells/verify/toolchain.sh; decode; draws; bandscreen),
 #      4 at a time, the part's global exports set, from a directory two levels below /tmp
 #   4. the table (mktable.py) and A82's arbiter report on every arbitrated port
 set -uo pipefail
@@ -21,11 +21,11 @@ cd $A/run_$TAG
 export RS=$A/rs14 BDC_MEM_FASTFALL=2 BDC_SHIFT_MASK=1 BDC_AUTO_REWRITES=0 MUX=1
 for e in $EXPORTS; do export "$e"; done
 for s in $SP/*.spec; do [ -f "$s" ] || continue
-  $A/nb3/one.sh $s $OUT &
+  bash /tmp/bot/repo/formal/tools-A/race/screen_one.sh $s $OUT &
   while [ $(jobs -r | wc -l) -ge 4 ]; do sleep 10; done
 done
 wait
-python3 $A/mktable.py $OUT $SP > $A/run_$TAG/table.tsv
+python3 /tmp/bot/repo/formal/tools-A/race/mktable.py $OUT $SP > $A/run_$TAG/table.tsv
 for r in $OUT/*; do f=$r/bs/band/ramsafe.txt; [ -f $f ] && grep -q 'launch .*uarb' $f || continue
   sites=$(grep -o '^RAMB18_X[0-9]*Y[0-9]* .*launch [^ ]*uarb' $f | awk '{print $1}' | sort -u | tr '\n' ' ')
   python3 /tmp/bot/repo/formal/tools-A/race/lean_ramarb.py $r/bs/band/m $sites --kappa 1/20 --slices 4 --report-only > $A/run_$TAG/arb_$(basename $r).txt 2>&1

@@ -4599,7 +4599,7 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   Item53/SimpleExample1Store regenerated (docstring only; check.sh OK).
 - sqrtsub_s3's whole-band adversary first fails at 0.15; at the measured band none up to 0.20 (weakest 0.178).
 - A92: the 13 files are byte-identical with BDC_MEM_TOKLINK=1 (v14st2 / v15's configuration).
-### progress 23:45 -- A87: 26 more v14 routes (72 in all), all SAME; branchloop s2's steer fails B's adversary at 0.15 at the measured band
+### progress 23:40 -- A87: 26 more v14 routes (72 in all), all SAME; branchloop s2's steer fails B's adversary at 0.15 at the measured band
 - The 7 timed-out rebuilds reran with PNR_TIMEOUT=3600: all SAME. New tasks screened: v14_1a dot2; v14_2a branchloop,
   brhash, collatz64, dot2, horner, varshift. Every route SAME, draws pass.
 - Lean (RamV14, check.sh OK): Dot2S1 (+139), Dot2S2 (+224), besides 23:16's GatherS1 / FillS2 / FillS2Store / MemsumS3.
@@ -4609,3 +4609,15 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   kappa 0): its extraction is ~400 ps looser than steersafe here. Recorded as unproved.
 - quadrec s1's whole-band weakest element is a mux select latch at -5 ps (kappa 0, corner 0); +150 at the measured band.
 - test_divui s1: not a spec (rule=not-clean-unfixable).
+### progress 23:55 -- A93: the steer screen's operand premise is stronger than the Lean extraction's; measured on 61 v14 routes
+- Why branchloop s2's steer is unproved in Lean while the screen says 0.120: steersafe roots an opened latch's cut
+  data pin at the launch (the pin settled at A); lean_steerrace's copy-chain collapse roots it at the chain's source
+  (the upstream link's latch) changing at the launch and counts the routing. bd_link.v: req_out leads data_out, so
+  the screen's premise is not given by the cells.
+- steersafe --srcroot (new, default output byte-identical) reproduces Lean's margins (branchloop +246 vs +224, brhash
+  s3 +680 vs +655 at kappa 0). Sweep over 61 v14 routes: 18 drop; 4 below 0.10 (1 before); branchloop s2 0.047.
+- Adversary with the source-premise island on branchloop s2: still first fails at 0.15 (passes 0.10). No simulation
+  contradicts the screen's premise there.
+- bandscreen runs both; mktable / screen_one.sh / wsband.sh now committed (screen_part.sh had depended on uncommitted
+  /tmp/a-work copies).
+- v14_3a now 11 routes (collatz, collatz64, countloop, xorshift s3 landed; all SAME); A87 counts 76.
