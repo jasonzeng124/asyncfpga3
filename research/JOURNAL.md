@@ -11085,3 +11085,8 @@ item 49 on the board; the guard question (item 44's thin routes passed); the fol
   v12_2b's second resume drops tasks 1 and 20 (its first resume, this morning, finished both: PASS): array 9, 21, 23-28,
   30, 31. The five v12 resumes are filed as **suite13t_s5a_vz12_{2b_r2, 3a_r1, 3b_r1, 4a_r1, 4b_r1}**: the farm submits
   waiting requests by name, and v12 (superseded) should not hold v14 back; bodies unchanged (state_v12).
+### progress 13:44 (v14_1b against v12 / v10 on the same seeds: 0.919 / 0.925 geomean over 8 kernels -- v13's knobs, not m36, on these)
+- seed 1, kernels 32-62 (mostly memory kernels), both PASS with a P: v14 / v12 geomean 0.919 (median 0.913, 0.831-1.006,
+  8 pairs; if_convert 55127 -> 45809); v14 / v10 0.925 (median 0.986, 8 pairs). Against v13 (the same knobs but m36) the
+  three pairs so far are 1.027-1.078: on memory kernels the gain over v12 is v13's (BDC_MEM_FASTFALL=2, the port trims),
+  as the static estimate said (m36 moves no line on their cycles). The m36 lever's test is the loop kernels of parts a.
