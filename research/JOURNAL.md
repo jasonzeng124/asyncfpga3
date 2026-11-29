@@ -11891,3 +11891,12 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   ulink_n_slt_idx_*__1. The graph-surgery ceiling for the ring off the loop: -16.3 % on test_stdint, -7.3 % on fill.
 - Identity (emit_ident.sh: every fixture x default / BDC_AUTO=1 / BDC_HOST_MEM=1 against HEAD 30b2c2bff8): knob unset
   195 / 195 identical; with BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1 and the FIFO unset, 195 / 195.
+### progress 23:18 (the FIFO knob: RTL 26 / 26 PASS (13 kernels the token reaches x 0 / 500 ps per arc, arrays against the C); routed previews launched with predictions)
+- RTL (rtl_bench.sh, BDC_AUTO=1, =2 + TOKLINK + FIFO=3): fill, if_convert, image_resize, loop_path, mul_example,
+  nested_loop, share_test_2, single_loop, test_flatten_array, test_memory_1 / 2, test_stdint, vector_rescale -- every
+  call and array right at both arc delays.
+- local_part.sh, flow v14 + the knobs, seed 1: test_stdint (=2 + TOKLINK + FIFO=3) against the in-place arm 34947 ps;
+  fill (=1 + FIFO=3) against the token arm 22239; image_resize (=2 + TOKLINK + FIFO=3) against flow v14's 54301.
+  **Predictions, before any route:** test_stdint 3-16 % below 34947 (the graph ceiling for the ring off the loop is
+  -16.3 %; real stages cost some of it); fill 0-7 % below 22239 (ceiling -7.3 %); image_resize 15-40 % below 54301 (the
+  in-place token and the ring off the loop together, never routed on it); every draw PASS.
