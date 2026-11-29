@@ -213,11 +213,16 @@ theorem safeR_ok (r : Rule) (h : safeR X r = true) : RuleSafe (Q X) r := by
 
 def internal : List Nat := [X.e, X.s, X.y, X.e0, X.e1, X.s0, X.c]
 
+/-- Every channel some rule reads but no rule writes (a graph input) is one of the `na` input channels: a certificate
+with too small an `na` (which would make the theorems vacuous for a real call) fails `check` (audit T190). -/
+def inputsBelow (rs : List Rule) (na : Nat) : Bool :=
+  (rs.flatMap Rule.insL).all (fun ch => decide (ch < na) || decide (ch ∈ rs.flatMap Rule.outsL))
+
 def check : Bool :=
   chkTest rules X && chkObl rules X &&
   allL (rs2 rules X) (fun _ r => safeR X r) &&
   mem X.e1 X.cls && !mem X.k X.cls && decide (X.kw < X.w) && decide (1 ≤ X.cst) && decide (X.cst < 2 ^ X.w) &&
-  (List.range X.na).all (fun ch => !mem ch X.cls) &&
+  (List.range X.na).all (fun ch => !mem ch X.cls) && inputsBelow rules X.na &&
   (internal X ++ X.cls).all (fun ch => decide (X.na ≤ ch))
 
 structure Parts : Prop where
@@ -235,7 +240,7 @@ structure Parts : Prop where
 theorem parts (h : check rules X = true) : Parts rules X := by
   simp only [check, Bool.and_eq_true, Bool.not_eq_true', mem, decide_eq_false_iff_not, decide_eq_true_eq,
     and_assoc] at h
-  obtain ⟨h1, h0, h2, h3, h4, h5, h6, h7, h8, h9⟩ := h
+  obtain ⟨h1, h0, h2, h3, h4, h5, h6, h7, h8, -, h9⟩ := h
   refine ⟨h1, h0, h2, h3, h4, h5, h6, h7, fun ch hch => ?_, fun ch hch => ?_⟩
   · have := List.all_eq_true.mp h8 ch (List.mem_range.mpr hch)
     simpa [mem] using this

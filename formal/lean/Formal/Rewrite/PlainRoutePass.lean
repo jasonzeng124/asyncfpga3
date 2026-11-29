@@ -333,6 +333,11 @@ theorem safeR_ok (r : Rule) (h : safeR X r = true) : RuleSafe (Q X) r := by
 
 /-! ## The whole check -/
 
+/-- Every channel some rule reads but no rule writes (a graph input) is one of the `na` input channels: a certificate
+with too small an `na` (which would make the theorems vacuous for a real call) fails `check` (audit T190). -/
+def inputsBelow (rs : List Rule) (na : Nat) : Bool :=
+  (rs.flatMap Rule.insL).all (fun ch => decide (ch < na) || decide (ch ∈ rs.flatMap Rule.outsL))
+
 def check : Bool :=
   chkClass rules X && chkTest rules X && chkPair (rs2 rules X) (pG rules X) && chkPair (rs2 rules X) (pT X) &&
   allL (rs2 rules X) (fun l r => l == X.El || l == X.tB || safeR X r) &&
@@ -341,8 +346,8 @@ def check : Bool :=
   (cls X X.tt == 0 || cls X X.tt == 1) && cls X X.tf == 0 &&
   -- the plain test reads two NotMax channels
   cls X X.e1 == 1 && cls X X.k == 1 &&
-  -- the arguments carry no constraint
-  (List.range X.na).all (fun ch => cls X ch == 0) &&
+  -- the arguments carry no constraint, and every graph input is an argument
+  (List.range X.na).all (fun ch => cls X ch == 0) && inputsBelow rules X.na &&
   -- internal channels start empty
   (X.K ++ [X.ne, X.ne', X.s, X.y, X.e0, X.e1, X.gx, X.gc, X.cb, X.s0, X.c, X.tcb]).all (fun ch => decide (X.na ≤ ch))
 
@@ -369,7 +374,7 @@ structure Parts : Prop where
 
 theorem parts (h : check rules X = true) : Parts rules X := by
   simp only [check, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, and_assoc] at h
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := h
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, -, h13⟩ := h
   refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, fun ch hch => ?_, fun ch hch => ?_⟩
   · have := List.all_eq_true.mp h12 ch (List.mem_range.mpr hch)
     simpa using this

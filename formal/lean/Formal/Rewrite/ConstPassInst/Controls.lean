@@ -10,6 +10,7 @@ import Formal.Rewrite.ConstPassInst.Lfsrfind
   `extui 9`): `check = false`. The mutation is really unsafe (`control_wide_values`): a 9-bit counter can hold 511,
   where `ult(511 + 1, 256)` (the increment wraps to 0) is true and `ult(511, 255)` is false.
 - `control_cst0`: the certificate claiming a bound of 0: `check = false` (`c - 1` would wrap).
+- `control_na0`: a certificate claiming no input channels fails `check`.
 - `control_ok`: the unmutated pair passes.
 -/
 
@@ -27,6 +28,10 @@ theorem control_wide_values :
 def cZero : Cert := { Lfsrfind.cX with cst := 0 }
 
 theorem control_cst0 : check Lfsrfind.rulesIn cZero = false := by decide +kernel
+
+def cNa0 : Cert := { Lfsrfind.cX with na := 0 }
+
+theorem control_na0 : check Lfsrfind.rulesIn cNa0 = false := by decide +kernel
 
 theorem control_ok : check Lfsrfind.rulesIn Lfsrfind.cX = true := Lfsrfind.hcheck
 

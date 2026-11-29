@@ -17,7 +17,8 @@ with one defect, and Lean evaluates `check` on it.
   rule would then mix mapped and unmapped tokens).
 - `control_compute`: brhash with the sink of the guard's false output replaced by a computation on it (a class
   channel computed on, so `n - 1` would become observable): `check = false`.
-- `control_ok`: the unmutated pair passes (`check = true`), so the three failures come from the defects.
+- `control_na0` (added after audit T190): a certificate claiming no input channels fails `check`.
+- `control_ok`: the unmutated pair passes (`check = true`), so the failures come from the defects.
 
 **Not covered:** these are three defects, not every possible one; the pass's soundness is the theorem
 `PlainRoutePass.route_forward` / `route_backward`, not these controls.
@@ -49,6 +50,11 @@ def rulesCompute : List Rule :=
   Brhash.rulesIn.set 11 (.comp [22] 95 (.bin .addi 32 (.var 0) (.lit 1)))
 
 theorem control_compute : check rulesCompute Brhash.cX = false := by decide +kernel
+
+/-- The certificate claiming no input channels (which would make the theorems vacuous): `check = false` (T190). -/
+def cNa0 : Cert := { Brhash.cX with na := 0 }
+
+theorem control_na0 : check Brhash.rulesIn cNa0 = false := by decide +kernel
 
 theorem control_ok : check Brhash.rulesIn Brhash.cX = true := Brhash.hcheck
 
