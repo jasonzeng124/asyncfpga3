@@ -4112,3 +4112,20 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   - The same 46 fixtures are refused with and without the knob.
 - Not shown: liveness, the return value (argued), loads (RAW) for =2's in-place controllers, nothing below the token
   level.
+### 2026-11-29T15:24:50Z -- STATE OF PLAY (shard A)
+- **Results today (FOR-RESEARCH A55-A70, newest first):**
+  - A70 (job 1): research's BDC_STORE_LOOPTOKEN is proved as a pass at the token level. memEnd, and out0, come after
+    every store completion of the call. bdc's graphs match the pattern (=1 4 / 4, =2 13 / 13). Arrays are unchanged
+    with one store per controller. A two-store side condition is not checked by the knob; suggested to research.
+  - A69: rule I in Lean reaches the control merges: 718 of 736 capture pairs on the ten board routes (A65-A67: 669).
+  - A68: farm parts v14_1b / v13_1a are all SAME with the parts' exports. if_convert s1 (v14) steer is at 0.047 (the
+    adversary breaks it at 0.20). Seven RAM ports are below 0.10.
+  - A55-A67: see the 14:10 state of play (rule I in Lean, matched delays, item 49's holds, v14 previews).
+- **In flight:** none. Farm part v13_1b is at 29 / 31; I will screen it as in A68 when it finishes (v13_2a_k, v13_2b
+  and v14_1a after it).
+- **Open:**
+  - Items 48 / 49 and research's item 50 (the RAM / flop band rings) have not run on the board. Item 50 is a ring
+    measurement with no capture race to screen.
+  - Research's flow v15 is staged, not filed.
+  - The audit has not yet read A69 / A70 (its last re-check is at 7c80233212).
+- **Corrections today:** A55, A56, A57, A58 and A62 / A64, each marked in place (14:10 list). None since.
