@@ -31,3 +31,13 @@
   compared T with the arc included against a simulated time at the pin; that was fixed in the checker.
 - `bandscreen.sh MDIR OUT`: all of the above (and B's steersafe / outsafe) on the whole prjxray band and on the
   measured band (tools-A/band).
+- `capsafe.py MDIR`: the CAPTURE race of a Muller link stage fed by another link stage (research's rule I, from the
+  bits). The upstream controller U rises at A. This stage's node C falls no earlier than a full handshake later:
+  U's rise reaches C, C's rise reaches U's acknowledge, U's fall reaches C. Each step is a forcing walk from one
+  controller back to the other, checked on the INITs, through combinational gates only. The four-phase order at the
+  two controllers is the premise, with reset fixed at 0. The latch closes one enable arc after that. The data launched
+  by U arrives by the longest max-delay path through U's latches and the cone.
+  Checked against simx on item 47 v13 at the measured band, 1144 events: the data side is at most 4 ps late (simx's
+  1-ps clamp on zero hops), and the close side is always >= 3.5 ns conservative.
+  Coverage there: 8 of 75 stages (consecutive stages of one pipe). A stage reached through a join / fork / mux
+  C-element is "not tied".

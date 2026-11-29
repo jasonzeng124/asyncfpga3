@@ -3852,3 +3852,4 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   adm_full (unmeasured arcs: prjxray's whole band at every corner); wf_rearc (rewriting arcs keeps Net.WF); HBand :=
   Behaves on the rewritten net. So B's race lemmas, generic in the net's arcs, speak about the measured band. Not covered:
   the numbers lo / hi (pin_band.py, untrusted) and the measurement itself.
+### progress 05:51 -- capsafe.py (link capture race, rule I) -- consistent with simx (1144 events: data <= 4 ps late, the clamp); covers 8 / 75 stages on item 47 v13 (same-pipe neighbours), min kappa_lo 0.237 at the measured band
