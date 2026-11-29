@@ -3859,3 +3859,11 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 * T188: A39's "identical apart from a temporary path": the v10 regeneration lacks one shmask proof line.
 * Side note: research's journal reads B29's kappa_lo as "the path error at which formal's adversary can break the steer".
   It is the proved lower bound; the adversary's first failure is kappa_hi. Not research's file; noted here.
+### progress 06:04 -- job 1: the constant-bound loop-test move is a pass (ConstPass + Oblivious, Lean); lfsrfind PROVED; auto_rewrites.sh runs it
+* ConstPass: `ult(i + 1, c)` -> `ult(i, c - 1)` for any graph whose certificate passes check: IncCmp2's move with the
+  exact correction (identity by definition), then a swap justified by a channel class "< 2^kw" whose only sources are
+  `extui kw` (kw < w) and copies, so i + 1 never wraps; no loop invariant. Oblivious: the constant's own rule (dfimport
+  keeps it for its token) may change its literal because its only reader, the test, ignores the value.
+* lfsrfind (A34's "refused, constant bound"): PROVED, output f3fd9f01 (ConstPassInst/Lfsrfind.lean). Controls (Lean,
+  check = false): counter widened to 9 bits (really unsafe: ult(511 + 1, 256) vs ult(511, 255)); bound 0.
+  check.sh OK on Oblivious / ConstPass / instance / controls (1359 decls, standard axioms).
