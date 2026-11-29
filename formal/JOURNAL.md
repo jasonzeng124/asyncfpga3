@@ -4152,3 +4152,18 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   140 / 93 / 73 ps (DI / ADDR / WE).
 - ramsafe.py gains --ram-y and --detail; ramband.py tabulates.
 - Next: a structural clock-to-out bound (A74), the race item 50's arc sets directly.
+### progress 16:23 -- A74 in progress: a structural bound for the RAM clock-to-out race
+- tools-A/race/ramco.py measures the race from ram_clk: the load station's capture latch must close after the word
+  arrives. The word arrives through CLK -> DO; the latch closes when done rises after the acknowledge (DCO line, the
+  gang's C-tree, the arbiter).
+- The close side is a forcing walk. Single-pin forcing takes the max over pins; joint forcing, only in the station's
+  own cells, takes the min over the set.
+- tools-A/race/cocheck.sh checks it in simx with the binding bit's data side in S and its close chain in F, plus extra
+  delay on every RAM's CLK -> DO.
+- The first version used capsafe's convention (no feedback window) and was REFUTED on share_test_2 s1: simx failed at
+  +2105-2131 ps against a claimed +2148.
+- With the latch's feedback window (route plus pin arc, max) and H_RUNT's 20 ps: bound +1354 ps, simx's first failure
+  at +2110-2136. A dump shows the latch takes the word and holds it, and that simx's failure is where the word's lead
+  over the close drops below the ~760 ps loop.
+- capsafe.py's untrusted rule I numbers use the same no-feedback convention. The Lean CloseRace instances do not
+  (latch_close_pin carries the window).
