@@ -11,6 +11,22 @@ BDC_LINK_FASTFALL=1 BDC_MERGE_RES_LINK=ucontrol_merge0`; every build also `BD_DS
 ./hw/build_bench.sh KERNEL`. MLIR overrides are copied over `build/frontend/K/comp/handshake_transformed.mlir` for
 the build only (BOARD-QUEUE item text shows the cp / restore lines).
 
+## 2026-11-29 (14:1x UTC): BDC_STORE_LOOPTOKEN -- a store's completion as a loop-carried token instead of a join into the block's control
+
+- **The rewrite** (bdc/emit.py `_store_looptoken`, opt-in; research/data/storetoken/README.md): for a memory controller
+  with stores and no load, whose stores sit in one single-block loop, each iteration's store completions are joined into
+  a control token c that is carried round the loop like any loop-carried value (entry fork -> header mux on the
+  control_merge's index -> c' = join(c, completions) -> cond_br on the loop test -> back / out), and the controller's
+  ctrlEnd becomes join(ctrlEnd, the c that leaves). Today's lowering (stores.md) joins the completions into the block's
+  outgoing control token instead, which keeps the memory port on the loop's cycle.
+- **The two properties to check, token level:** (1) the rewritten graph computes the same return value and final array
+  as the original on every input and schedule (the store sequence is unchanged; only who waits for the completions
+  changes); (2) memEnd -- and with it every data result of the call -- fires only after every store completion of the
+  call (no early out0). Our evidence: RTL only -- tb_store1.v's store-count-at-out0 check with stores slowed (0 early of
+  10; the NOJOIN negative control 8 early). Kernels it applies to: fill, single_loop, loop_path, if_convert.
+- If dfimport still refuses memory kernels, (2) alone on the control skeleton (stores abstracted as an operation with a
+  completion token) would already be useful.
+
 ## 2026-11-29 (06:5x UTC): flow v14 (staged) sizes matched delays for CARRY4 / F7 at board item 36's band -- the lines that cover carry chains get shorter
 
 - **CA_CELL_BAND=m36** (research/tools/corner_sdf.py, opt-in): the sizing rule (auto_size.sh rule(), corners 0.20 /
