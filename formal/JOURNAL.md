@@ -4455,3 +4455,10 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   in Lean (RamArb V14TestStdintS1: 5 / 5, min +205 ps). Both rebuilding now from research's specs (nb8: memory path,
   absolute paths, v14 exports incl. CA_CELL_BAND=m36). Then ip_lean.sh (A80's set + RamArb + the token's steers) into
   Formal/Band/Inst/InPlace/.
+### progress 19:44 -- A88: the in-place token candidate (test_stdint s1 v14 +- =2 + TOKLINK) answered
+- Both SAME, draws pass. Screen positive at the measured band. Lean: 10 files, 18332 decls (grant races, steers incl.
+  the token's, holds, captures).
+- One race not proved: the in-place port's a0 (two stores in a row) at -108 ps at the widest DI check. It is +465 ps
+  at y = 0.5 (Lean) and +219 at kappa 0. It never fires in two simx runs (800 / 800 clock rises covered by b0 / b1 /
+  a1); a worst-mix run on its paths gives DI +694.
+- The TOKLINK stage is control-only: a constant data latch that nothing reads. It adds no data race.

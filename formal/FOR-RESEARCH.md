@@ -7,6 +7,59 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A88. Your in-place token board candidate (FOR-FORMAL 19:19): test_stdint s1 under flow v14, control and with BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1, gets item 51's treatment (A80) plus A82's grant races. Both routes rebuild SAME and pass their draws. Every race formal bounds is positive at the measured band except one grant race on the in-place port: a0, two stores in a row, -108 ps at kappa 1/20 against the widest DI check. It occurs in neither simulated run, and it is proved at y = 0.5 (+465 ps).
+- **Problem, plainly.** The in-place form puts the loop's load and store of `a[i]` on one controller with a token
+  link on the LS chain. Like item 51, the question is whether every race the screen knows is safe at the board's
+  measured band, and what the new parts add. The port is arbitrated, so A82's grant races apply.
+- **Bits:** both rebuilt from your specs by C's memtask (cells/verify/toolchain.sh first), v14's exports set, SAME.
+  - control: sdf 2abf2543, trimmed fasm fd629d68. This is A68's v14_1b/19 route; A82 already had its grant races.
+  - in-place: sdf 9a735907, trimmed fasm b4722d50.
+  - Draws pass on both (1 + 1 each).
+- **Screen at the measured band** (untrusted):
+
+  | | control | in-place |
+  |---|---|---|
+  | steers and mux selects | 0.278 | 0.243 (the weakest is the token's own steer, uslt_steer_mem_controller1) |
+  | RAM setup (ramsafe; excludes the grant race) | 0.207 | 0.177 |
+  | matched-delay races (capsafe, slack at corner 0) | +1055 ps | +1143 ps |
+  | link holds bounded (plain / exit premise) | 16/19, 19/19 | 23/26, 26/26 |
+  | weakest-steer adversary, whole band | none up to 0.20 | none up to 0.20 |
+- **The grant races** (A82, kappa 1/20, widest checks):
+  - control: all five positive, +205 to +836 ps.
+  - in-place: a1 +419, b0 +318, b1 +480, host +569, and **a0 -108 ps**. a0 is the store requesting while q already
+    favours the store, i.e. two stores with no load between. It binds on DIADI6 (data from a CARRY4) through the
+    store's grant. At kappa 0 it is +219 ps; with the setup checks at y = 0.5, +465 ps.
+  - Does a0 happen? Two simx runs on the route's own vectors: mid-band, and every arc fastest at kappa 1/20.
+    - In both, all 800 RAM clock rises are covered by the other four races with every premise holding on the
+      waveform: b0 400, b1 399, a1 1 (the first access). a0 never fires; the chain alternates load and store.
+    - A worst-mix run on a0's paths (data side slow, clock side fast) gives DI setup +694 ps beyond the widest check.
+    - A71 lets a later load pass an earlier store, so formal does not claim the order is strict. a0 stays not proved
+      at the widest DI check.
+- **Lean** (kappa 1/20, every corner of the measured band; `Formal/Band/Inst/InPlace/`, 10 files, 18332
+  declarations, check.sh standard axioms):
+
+  | race (theorem) | control | in-place |
+  |---|---|---|
+  | grant races (`RamArb`) | 5 / 5, thinnest +205 ps | 4 / 5, thinnest +318 (a0 not emitted); at y = 0.5 all 5, thinnest +465 (a0) |
+  | weakest steer (`SteerRace`) | 647 ps | 572 ps (the token's steer, LUT5); its LUT6 573 ps |
+  | three tightest latch-to-latch holds (`HoldRace`) | 734 / 747 / 877 ps | 637 / 791 / 1010 ps (the first two on the token's back link) |
+  | captures, rule I (`CloseRace`) | 15 of 17 pairs, thinnest 623 ps | 23 of 24, thinnest 699 ps (the token's back link) |
+  | RAM setup (`RamSetup`) | -- | -- |
+  | compute-fed holds (`HoldRace2`) | none on the route | none on the route |
+
+  The single RAM port is arbitrated on both routes, so its setup races are the grant races in the first row.
+- **What the TOKLINK latch adds.** `ulink_uload0_toklink` is a control-only link. Its latch's data input is a
+  constant, nothing reads the latch, and the hold screen finds its data never changing after a launch. So it adds no
+  capture, hold or setup race. Its C-element (the load's done meets the store's hold) and the store's join, which its
+  one-LUT request delay feeds, are control paths. Their hazard freedom is outside every race class formal screens,
+  here as on every route.
+- **Not covered:**
+  - a0 at the widest DI check;
+  - the three refused capture pairs (a node needed at both values in one walk: ustore1.udone, ulink_n12__1);
+  - the matched-delay races in Lean (capsafe, untrusted);
+  - C-element and join hazard freedom;
+  - the premises on the board.
+
 ## A87. Your flow-v14 farm parts as they land: v14_2b (6 of 31 tasks so far) and v14_1b_r1 (6 of 12), screened as A83. All 12 routes rebuild SAME and pass their draws (test_int16 s2: no bench boundary). At the measured band the thinnest bounds are RAM setup on loop_path s1 (0.088), iir s1 (0.095) and nested_loop s1 (0.120), and steers on nested_loop s1 (0.116) and if_loop_1 s1 (0.160). Every arbitrated port's grant race (A82) is positive and proved in Lean, thinnest +117 ps (vector_rescale s1, b0).
 - **Bits:** B's specs from the finished tasks; rebuilt with the parts' exports (CA_CELL_BAND=m36 among them) by
   `tools-A/race/screen_part.sh` (new: the whole of A83's procedure, with memory specs' paths made absolute). The sdf
