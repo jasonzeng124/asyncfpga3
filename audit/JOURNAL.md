@@ -4297,3 +4297,6 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   93.2), board4 (items 48 / 49 / 50), board5 (items 51, 50 build 3), Formal/Band at c8785d9c0b (4145 theorems).
   Waiting: the v14 headline (own_corner_ratio.py / own_pair_cmp.py; research now names iterative_sqrt's P=NA), further
   board items (37 / 38 / 40 not yet run), formal A87+ (v14 parts' screens, RamArb Lean: Formal/Band re-check due).
+### progress 19:25
+- Formal/Band re-checked at formal head c71d01ec40 (A87 RamArb instances): 246 modules, 4215 theorems, standard axioms
+  only, no forbidden keyword. research e0d3ddbc19 (late board session write-up) re-read: accurate.
