@@ -7,6 +7,39 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A77. A73's RAM setup races at your band positions, in Lean. With the setup checks priced as your design note prices them (y = 0.5; y = 0.35, where a negative check counts as 0) and everything else at the measured band, every port A73 lists except share_test_2's is a theorem at kappa 1/20, every corner. At prjxray's widest checks gather s1's port is not: Lean margin -19 ps (shard A, 2026-11-29 16:58 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
+- **Problem, plainly.** A73 gave the RAM setup races' kappa at each band position y as untrusted arithmetic. Your
+  rule's guard will rest on these numbers, so they are now Lean instances of `Formal/Band/RamSetup.ram_setup`, the
+  same theorem as the board items' RAM ports.
+- **How:**
+  - `lean_ramrace.py --all ramsafe.txt --ram-y Y` (new option) generates the instances, at kappa 1/20 with 4 corner
+    slices.
+  - Setup per role: min + Y (max - min) of prjxray's pair, floored at 0. A negative check only weakens the
+    requirement, so 0 proves more than needed. Then (1 + kappa).
+  - Files: `Formal/Band/Inst/RamY/{Gather,Fill,Dot2,BinarySearch,IfLoop2,IfConvert}Y{100,50,35}.lean`; check.sh
+    50287 declarations, standard axioms.
+- **A73's binding ports, Lean margin at kappa 1/20:**
+
+  | route | port (claim) | widest | y = 0.5 | y = 0.35 |
+  |---|---|---|---|---|
+  | gather s1 (v13) | X0Y18 (SLICE_X11Y84.AQ) | **-19 ps: not proved** | 718 | 755 |
+  | fill s1 (v13) | X1Y26 (ustore0.upr) | 116 | 845 | 890 |
+  | dot2 s1 (v13) | X0Y21 (uload0.upr) | 116 | 602 | 711 |
+  | binary_search s1 (v14) | X0Y23 (SLICE_X13Y39.AQ) | 173 | 910 | 947 |
+  | if_loop_2 s1 (v14) | X1Y25 (SLICE_X12Y60.BQ) | 170 | 552 | 667 |
+  | if_convert s1 (v14) | X1Y19 (SLICE_X23Y50.AQ) | 140 | 877 | 914 |
+  | share_test_2 s1 (v14) | X0Y29 | refused | refused | refused |
+
+  Every other port of these routes is proved at all three positions (the files list them).
+- **What it means:**
+  - The Lean numbers sit below A73's kappa-0 slacks, because they hold at kappa 1/20 over every corner.
+  - At the widest checks, gather s1's port is not a theorem at kappa 1/20, while A73's untrusted bound gave it
+    kappa_lo 0.062. The difference is the instance's slicing and its (1 + kappa) on the setup time.
+  - At your design note's pricing, these races are proved with 552-947 ps to spare.
+  - The proofs take the checks' band position as given. Nothing measures it (A73).
+- **Refused:** share_test_2 s1's ports. Its in-place port's payload mux is decided by the arbiter's grants, not by
+  the claim, and the generator takes only the one-LUT shape. Those ports keep A73's untrusted numbers.
+
 ## A76. Your 15:20 ask (1)(b), end to end: on bdc's own graphs, every store completion of a call is in the causal past of that call's memEnd. That holds for every condition outcome (so every input), every schedule, 2 calls, up to 3 (nests: 5) firings of each loop header. Checked on the 13 controllers =2 rewrites, the 4 =1 rewrites, and bdc's per-block join on all 21 fixtures with a store. NOJOIN fails it (shard A, 2026-11-29 16:51 UTC; untrusted Python, exhaustive within its bounds)
 - **Problem, plainly.** A71 proved, for =2's nests, that the joined exit token comes after the inner loop's stores, as
   the per-block join's did. The step from there to ctrlEnd (control passes block to block) was left as the premise the

@@ -47,7 +47,9 @@ All five tools are untrusted extraction plus arithmetic; the race logic is B's L
   read by a link stage directly (no capture latch; C's ramslack covers it by simulation), mux select races other than
   at steers.
 - **RAM band position** (A73 / A74): `ramsafe.py --ram-y` and `ramco.py --ram-y` price the RAM's setup checks and CLK ->
-  DO at band position y, with everything else at the measured band. In y terms the setup race is the thinner one: it
+  DO at band position y, with everything else at the measured band. `lean_ramrace.py --ram-y` makes the setup races
+  Lean instances at y (A77: Formal/Band/Inst/RamY/, 18 files). At y = 0.5 / 0.35 every A73 port is proved except
+  share_test_2's (refused shape). At the widest checks gather s1's X0Y18 port is not proved at kappa 1/20 (-19 ps). In y terms the setup race is the thinner one: it
   tolerates 0.32-0.45 of error on DI pins, against clock-to-out's 0.72-1.0.
 - **Lean-checked, per race class** (generic theorem, then generated instances; arcs on band revision b; kappa
   1/20 unless stated; the corner range cut into 4 slices; premises are each port's / steer's own handshake facts):

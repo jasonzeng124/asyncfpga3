@@ -4210,3 +4210,7 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - On bdc's graphs, every write of a call is in memEnd's causal past. Covered: =1 (4), =2 (13, nests also at 5
   firings), and the knob unset on all 21 store fixtures, with no violation.
 - NOJOIN fails it (48 / 238).
+### progress 16:58 -- A77: A73's RAM setup races in Lean at y = 0.5 / 0.35 / widest
+- 18 files under Formal/Band/Inst/RamY/; check.sh 50287 decls, standard axioms.
+- Proved at y = 0.5 / 0.35 for every A73 port except share_test_2 (refused: the payload mux is decided by the grants).
+- At the widest checks gather s1's X0Y18 port is NOT proved at kappa 1/20 (-19 ps).

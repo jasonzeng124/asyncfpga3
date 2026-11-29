@@ -23,6 +23,9 @@ ap.add_argument("mdir"); ap.add_argument("site", nargs="?"); ap.add_argument("la
 ap.add_argument("--all", default=None, help="ramsafe.txt of this decode: every (site, launch) it lists, one file")
 ap.add_argument("--out", required=True); ap.add_argument("--ns", required=True)
 ap.add_argument("--su", type=int, default=None)
+ap.add_argument("--ram-y", type=float, default=None, help="A77: the RAM's setup checks at band position Y: min + Y (max - min) "
+                "of prjxray's (min::max) pair per role (ADDR -360::566, WE -197::532, DI -667::737 ps), floored at 0 "
+                "(a negative check only weakens the requirement, so 0 proves more than needed)")
 ap.add_argument("--desc", default="")
 ap.add_argument("--kappa", default="1/20", help="within-die scatter kn/kd")
 ap.add_argument("--slices", type=int, default=1, help="cut the corner range [0, 1] into this many slices")
@@ -264,6 +267,9 @@ def port(site, launch):
             a, subao = data_ao(d, k)
             d["ao_lut"].append(a); d["ao_sub"].append(subao); d["ao_pin"].append(a + Up(k, d["fgi"], d["fpcs"], 0))
         sraw = setup[role(names[d["pin"]])]
+        if A.ram_y is not None:
+            lo_, hi_ = {"A": (-360, 566), "W": (-197, 532), "D": (-667, 737)}[role(names[d["pin"]])]
+            sraw = max(0, -(-(lo_ * 1000 + round(A.ram_y * 1000) * (hi_ - lo_)) // 1000))   # ceil, integer ps
         d["su"] = A.su if A.su is not None else -(-(KD + KN) * sraw // KD)   # ceil((1 + kappa) setup)
     su = max(d["su"] for d in dtabs)   # the largest (report only); each pin is checked against its own
     Smax = max([2 * cStartN(gi, pcs) for gi, pcs, ps in walk] +
