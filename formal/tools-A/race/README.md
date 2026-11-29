@@ -45,3 +45,12 @@
   source's value before its transition. The premise is that no token is in flight on that path; it is printed per
   row. On item 47 v13 this gives 12 of 75 stages. Checked on 2616 simulated events: data at most 4 ps late (the
   clamp), the bound's close never later than the simulated one (closest 37 ps).
+- `lean_ramrace.py MDIR SITE LAUNCH --out FILE --ns NAME` (2026-11-29): emits a LEAN instance of
+  `Formal.Band.RamSetup.ram_setup` for one RAMB18 port's setup race. It takes the same walks as ramsafe.py: the clock
+  side from CLKARDCLK back to the port's OR of claims (LAUNCH picks the claim), and the data side for every payload pin
+  whose driving LUT reads the claim and is decided by one pin (the port's address bit) once the claim is 1 and the other
+  claims are 0. Lean checks the whole table with `decide +kernel` (`instOK`): forcing, ranks, copy chains, windows and
+  the setup margin. The arcs are bounded at p5 = (g 1, kappa 1/20) for every corner, using `floor(0.95 fmin)` and
+  `ceil(1.05 smax)`, so the margin is corner-free and smaller than ramsafe's, which compares at one corner.
+  Pins the claim does not switch are listed. A switched pin of another shape is REFUSED and named. First instance:
+  `Formal/Band/Inst/Dot2X0Y11.lean` (v13 dot2 s2, margin 45 ps); its controls are in `Dot2X0Y11Controls.lean`.

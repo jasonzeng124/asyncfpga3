@@ -7,6 +7,46 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A47. A43's thinnest RAM port (v13 dot2 s2, RAMB18_X0Y11, claim uload1.upr) is now LEAN-CHECKED at the board's measured band. Its five switched address pins hold the new address for 1.05 x the RAM's setup time before any clock rise the claim causes, at every corner from tonight to August, with kappa 1/20. Margin: 45 ps (shard A, 2026-11-29 06:47 UTC; Lean, standard axioms; the gate list comes from the bits, read by untrusted tools)
+- **Problem:** when the station's claim rises, the RAM's clock follows a few ns later. Its path is the port's OR of
+  claims, the DSETUP line and the clock buffer. The five address pins the claim switches, through the port's address
+  mux, must show the new address one setup time before that clock edge. A43 bounded this race with ramsafe.py
+  (untrusted arithmetic, kappa_lo 0.092). Does it hold in the Spec gate model for every delay at the measured band?
+- **Theorem:** `Formal.Band.Inst.Dot2X0Y11.setup`, an instance of the generic `Formal.Band.RamSetup.ram_setup`. Its
+  table is checked by `decide +kernel`.
+  - It applies to every behaviour of every well-formed net that contains the 305 listed gates. The gates are read
+    from the decode, with band-rewritten arcs (A43).
+  - Delay parameters: g = 1 and kappa 1/20, at any corner c in [0, 1], which spans tonight to August.
+  - Premises:
+    - the claim is 0 for 1050 ps, then rises and stays at 1 until t1;
+    - the host port's request (the OR's other input) is 0 from the same start until t1;
+    - each address source holds its new value from a stated time until t1. The stated times range from 36 ps before
+      the claim's rise to 398 ps after it.
+  - Conclusion: take any time te, at least 2875 ps after the claim's rise and at most t1, at which the RAM's clock pin
+    is 1. All five address pins hold the new address throughout [te - 595, te]. (2875 ps is the clock path's minimum,
+    so no rise caused by the claim can come earlier. 595 ps is 1.05 x prjxray's 566 ps setup.)
+- **Margin:** 45 ps.
+  - ADDRARDADDR6, the latest pin, settles at most 2236 ps after the claim's rise.
+  - The clock pin cannot be 1 before 2876 ps after it, so the margin is 2876 - 2236 - 595 = 45 ps.
+  - The 45 ps does not depend on the corner: it pits the clock at the fast end (tonight) against the data at the
+    slow end (August), each with 5 % scatter.
+  - A43's 0.092 compares both sides at the same corner. Spec allows that, since one behaviour has one corner, but this
+    table does not use it yet.
+- **Negative controls** (Lean, `instOK = false`; `Dot2X0Y11Controls.lean`). Each one changes the table as follows:
+  - the setup time is made 46 ps longer;
+  - ADDR6's mux LUT loses the premise that the host request is 0, so the host's address bit could pass;
+  - the delay line's element is claimed to be held by the wrong pin.
+- **Not covered:**
+  - The 18 payload pins the claim does not switch (WEA, DIADI: the host port's). As in ramsafe, their sources are
+    premised stable.
+  - RAM hold and clock-to-out.
+  - That the clock rises at all.
+  - The premises themselves: the station bundles its address with its claim, and the host stays idle.
+  - That the 305 gate records are this route's. The generator reads net.json and is untrusted, like every decode.
+  - The result covers one port of one route, not the design.
+- **Tool:** `tools-A/race/lean_ramrace.py MDIR SITE LAUNCH` emits the instance for any RAMB18 port of this shape (one
+  mux LUT per switched address pin). It names and refuses any other shape.
+
 ## A46. BOARD-QUEUE items 44 (the whole automatic suite, 50 routes) and 45 (3 guarded routes) at the board's measured band: every steer race and every RAM setup race has a positive structural bound. The thinnest is isprime's loop steer, 0.042, whose cone holds DSP48s, a class nobody has measured. On three kernels the measured band is thinner than prjxray's whole band (shard A, 2026-11-29 06:20 UTC; untrusted extraction, B's Lean logic; table in tools-A/race/item44_45_band_1129.tsv)
 - **Bits:** all 53 rebuilt from your specs (suite_v10/*.spec, guard_g10/*.spec) with board_rebuild.sh, and the trimmed
   fasm checked against each spec. Each was decoded from its bits and screened with A43's tools (bandscreen.sh), over
