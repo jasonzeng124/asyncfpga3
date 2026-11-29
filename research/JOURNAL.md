@@ -11766,3 +11766,11 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   the owner's a5eca2de85, v14_2b running 12 / 31, v14_1b_r1 9 / 12; **v14_3a / 3b / 4a / 4b, v14st2, v14fc8 still
   waiting: their #CLUSTER lines changed time=240 -> 720** (nothing else; the parts already submitted keep 240 and
   their resumes stay as they are).
+### progress 20:48 (owner's "make it fail on purpose": the first route -- v14 collatz s1 (item 49), its loop-exit compare's line UCMPI2 (formal A55's weakest steer) at 9 (shipped) / 7 / 5 / 3 / 2 / 1 elements, bits only; GLS predictions running)
+- research/tools/margin/margin_step.sh (new): the spec's route rebuilt byte for byte (board_rebuild.sh), then ONE line
+  set to LEN by the trim step on top of the spec's recorded trims (LUT INITs only: nothing placed or routed again), the
+  bitstream made, and a check that nothing else moved. On v14 collatz s1 (sdf 2a5c5247): UCMPI2 = 9 reproduces the
+  judged fasm 90341a4b (0 lines differ); 7 / 5 / 3 / 2 / 1 each differ in exactly 4 fasm lines, all LUT INITs.
+- research/tools/margin/margin_gate.sh (new): bench_gate.sh on a step's bits at the board's measured band (LUT /
+  routing / chains 0.2305, CARRY4 0.365, F7 0.32, RAMB 0.30, FF 0.40), answers against the C. Running on the six steps;
+  the board item gets the steps around the GLS edge plus one step the GLS fails as the control that must FAIL.
