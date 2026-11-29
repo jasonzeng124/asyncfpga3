@@ -11692,3 +11692,15 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 - Farm parts v13_1a / 1b / 1b_pr / 2a / 2a_k / 2b, v14_1b / 1b_pr: **182 (route, corner) runs, 1070 calls right, 0
   wrong, 0 flagged; 220 calls of void kernels unchecked** (arrays are not dumped in a corner run: out0 only, and a
   memory kernel's arrays are not checked). research/data/corner/answers/. To be run on every part as it lands.
+### progress 19:02 (BOARD, late session 18:41-18:55 UTC, claude/board 60111b3a0f: ITEM 51 PASS -- the store token on silicon, fill 1.270x faster per iteration; item 50's third build PASS, RAM y 0.30 / 0.31, FF 0.44 / 0.45)
+- Conditions: the August ring route 0.9237 at 18:41 and 18:52 (both sides of the items); board agent's native nextpnr
+  6460a0773a673b7d; BOARD-QUEUE at research 58cacb8250.
+- **Item 51: both arms rebuild byte for byte and pass 5 / 5 (out0 and the array after every call = the C): flow v14
+  fill s1 27.374 +- 0.073 ns per iteration, + BDC_STORE_LOOPTOKEN=1 21.553 +- 0.079: ratio 1.270** (prediction 1.28,
+  range 1.20-1.36: inside, 0.8 % under the point). Against the model at the measured band (28.31 / 22.12): -3.3 / -2.6 %.
+  Fixed cost per call 58.5 -> 75.9 ns (+17.4 +- 3.9; predicted +24.8: two sigma low, not settled by four calls of 1-40
+  trips). **The store-completion token computes right on silicon and is as much faster as simulated.**
+- **Item 50, third build (68bffb4b / 654b896f): PASS on both routes; RAMB18 y 0.30 / 0.31 +- 0.01, slice FF y 0.44 /
+  0.45 +- 0.03, LUT x 0.226 / 0.225** -- the RAM as the second pair measured (0.30 / 0.30), the FF at the top of the
+  second pair's two values (0.36 / 0.46). FF y over the four routes: 0.36-0.46; the m50 model's FF range at x0 [0.30,
+  0.52] covers it, the rule's guard 0.52 too.

@@ -77,8 +77,11 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
    63f90db4 / 1cd9e70e, BOARD-QUEUE at research 58e6b377bd); research/board/toggle/ now holds the third (18:21 UTC: the
    rings start 6 LUTs after the hold latches), which nobody needs to run for this measurement -- it is the design
    for any re-run.
-1e. **Item 51** (2026-11-29 18:06 UTC: the store token on silicon -- fill under flow v14 with and without
-   BDC_STORE_LOOPTOKEN=1, two rebuilds of ~5-10 min and two short runs, one session): NEXT (XRAY_DB set). It decides
+1e. ~~**Item 51**~~ **DONE 2026-11-29 18:47-18:52 UTC, both PASS 5 / 5** (claude/board results/2026-11-29-item51-store-token;
+   ring 0.9237): fill s1 27.374 (flow v14) vs 21.553 ns per iteration (+ BDC_STORE_LOOPTOKEN=1), ratio 1.270 (predicted
+   1.28, range 1.20-1.36). Item 50's third build ran just before it: PASS, RAM y 0.30 / 0.31, FF 0.44 / 0.45.
+   (Was: the store token on silicon -- fill under flow v14 with and without
+   BDC_STORE_LOOPTOKEN=1, two rebuilds of ~5-10 min and two short runs, one session.) It decides
    whether the store-completion token (-22.7 % on this route in simulation; a farm A/B over 13 kernels is queued)
    computes right on silicon and is as much faster as simulated.
 2. **Item 37** (xorshift x55a10 seed 21, 16.49 ns in simulation): a hand recipe, now slower in simulation than item 43.
@@ -153,7 +156,7 @@ negative control fails). Run it before the speed items.
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
 
-## 2026-11-29: item 51 -- the store token on silicon: flow v14's fill and its BDC_STORE_LOOPTOKEN=1 sibling, one session
+## 2026-11-29: item 51 -- the store token on silicon: flow v14's fill and its BDC_STORE_LOOPTOKEN=1 sibling, one session -- DONE 18:47-18:52 UTC, both PASS 5 / 5, ratio 1.270
 fill (kernels/fill: a loop that writes memory) under flow v14, with and without one bdc knob: BDC_STORE_LOOPTOKEN=1, a
 store's completion carried round the loop as its own token instead of joined into the loop's control
 (research/data/storetoken/; formal A70 / A71: memEnd after every store completion, at the token level). Same kernel,
