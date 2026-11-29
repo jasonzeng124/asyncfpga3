@@ -44,7 +44,7 @@ event fails, GATE_RUNTS=fail: any pulse under 1 ns on a kernel handshake net fai
 rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh draws each (K 402xx / 406xx / 405xx /
 408xx) -- every run PASS, 0 pulses under 1 ns, no x; narrowest pulse 2.1-4.1 ns.
 
-## Run order now (2026-11-18 18:00 UTC; 3b-3d added 2026-11-21; each item below judges itself)
+## Run order now (2026-11-18 18:00 UTC; 3b-3d added 2026-11-21; reordered 2026-11-29 -- see the note under 1b; each item below judges itself)
 1. ~~**Item 36**~~ **DONE 2026-11-29 (night), PASS on both routes** (claude/board results/2026-11-29-item36-carry):
    CARRY4 y 0.37 / 0.36 +- 0.01, MUXF7 0.32 +- 0.01, LUT-only rings x 0.233 / 0.228, that night's conditions. The draw
    model now has it as an option (research/tools/corner/bench_gate_m36.sh, "m36": CARRY4 and F7 carried from that
@@ -53,7 +53,14 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
 1b. **Item 48** (2026-11-29: the August collatz bitstream and its August branch-cost sweep, re-run in the same session
    as the August ring route, ~2 min): does a kernel move with the die? It decides which band the kernels sit at tonight,
    which every speed prediction below and the draw ranges depend on.
-2. **Item 37** (xorshift x55a10 seed 21, 16.49 ns in simulation): the fastest xorshift, a hand recipe.
+   **Order after 1b (2026-11-29):** the items that test the model's thinnest spots first -- **item 46** (formal's
+   thinnest race, +1 ps, beside its padded rebuild), **item 45** (the steer guard: three guarded routes beside their
+   unguarded partners; it needs item 44's unguarded builds, or run its partners from item 44's list alone), **item 47**
+   (the compiler's storage search, two short runs) -- then **item 44** (the whole flow-v10 suite, 50 kernels: hours of
+   rebuilds), then items 37 / 38 / 40 below. Why: item 43 (flow v10, passed tonight at 16.0 ns) is faster in simulation
+   than item 37's hand recipe (16.35 vs 16.49 ns), so item 37 no longer tests the fastest xorshift, and items 38 / 40
+   (flow v3's ipow and collatz64) are older builds of two kernels that item 44 runs from flow v10.
+2. **Item 37** (xorshift x55a10 seed 21, 16.49 ns in simulation): a hand recipe, now slower in simulation than item 43.
 3. **Items 38 / 39 / 40 / 41** (ipow 22.71, collatz 18.99, collatz64 23.71, xorshift 20.11 ns in simulation): the
    automatic flow (BDC_AUTO=1, its own sizes, nothing set per kernel), each 35 or more judgments passing. A failure
    here, with its hand-item partner passing, is the most informative result this list can return.
