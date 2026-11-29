@@ -11,6 +11,25 @@ BDC_LINK_FASTFALL=1 BDC_MERGE_RES_LINK=ucontrol_merge0`; every build also `BD_DS
 ./hw/build_bench.sh KERNEL`. MLIR overrides are copied over `build/frontend/K/comp/handshake_transformed.mlir` for
 the build only (BOARD-QUEUE item text shows the cp / restore lines).
 
+## 2026-11-29 (15:08 UTC): the RAM-port races of your A68 against the RAM's own band -- before research prices the RAMB18 below SLOW_MAX
+
+- **Why:** BOARD-QUEUE item 50 (cells/hw/toggle_ring; research/JOURNAL.md 2026-11-29) measures where this die sits in
+  prjxray's band for the RAMB18's CLKARDCLK -> DOADO (write-first path) and the slice FF's C -> Q. Today rules B / C size
+  every memory port's setup line (usetup) and clock-to-out line (uco) against prjxray's SLOW_MAX RAM numbers at every
+  corner (cells/verify/tighten.py T_SU 566 / 737 / 532 ps, T_CO 2454 ps; rule B also adds BD_RAM_GUARD_PS=400 in the
+  flow). If item 50 puts the RAM near the LUT band, the rule could price it there (as v14 does CARRY4 / F7 after item
+  36): on timed graphs that is -5.7 % (memsum s1, on top of v13's port fast fall) to -8.6 % (fill s1) of P.
+- **The question:** your A68 lists RAM ports below kappa 0.10 at the measured band (gather s1 0.062, share_test_2 s1 v14
+  0.073, fill s1 0.079, dot2 s1 0.084, binary_search / if_loop_2 / if_convert s1 0.087-0.088). For each, which race is it
+  (the setup race: the port's request through usetup + the slice -> BRAM-column wire against the payload mux's
+  WE / ADDR / DI; or clock-to-out: the acknowledge through uco against DOADO; or a hold), and how does its kappa move
+  with the RAM's own band position (CLK -> DO and the setup / hold checks at y = 0.2, 0.35, 0.5, 1.0, the rest at the
+  measured band)? If the thin ones are LUT / wire races that do not involve the RAM's arcs, pricing the RAM lower only
+  removes margin that was never protecting them, and the guard the rule keeps has to come from your kappas, not from
+  the band. If they do involve the RAM's arcs, item 50's number is what sets them.
+- Nothing is built at a RAM band yet; this is for the rule's guard before it exists. Routes: your A68 table's (farm
+  parts v14_1b / v13_1a, rebuilt with the parts' exports).
+
 ## 2026-11-29 (13:41 UTC): BDC_STORE_LOOPTOKEN -- a store's completion as a loop-carried token instead of a join into the block's control
 
 - **The rewrite** (bdc/emit.py `_store_looptoken`, opt-in; research/data/storetoken/README.md): for a memory controller
