@@ -53,6 +53,9 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
 1b. **Item 48** (2026-11-29: the August collatz bitstream and its August branch-cost sweep, re-run in the same session
    as the August ring route, ~2 min): does a kernel move with the die? It decides which band the kernels sit at tonight,
    which every speed prediction below and the draw ranges depend on.
+1c. **Item 49** (2026-11-29: flow v14's collatz, sized for the board's measured carry band, beside item 42 in one
+   session, ~5 min of board time and two rebuilds): does a route sized for item 36's carry band work on the board, and
+   by how much is it faster? It decides whether flow v14 (filed on the farm) can be the next headline.
    **Order after 1b (2026-11-29):** the items that test the model's thinnest spots first -- **item 46** (formal's
    thinnest race, +1 ps, beside its padded rebuild), **item 45** (the steer guard: three guarded routes beside their
    unguarded partners, run from item 44's specs by the command in item 45), **item 47**
@@ -131,6 +134,45 @@ negative control fails). Run it before the speed items.
    measured.tsv + raw/) back. Simulated: C32 is 11.1 ns at y = 0.2 and 15.5 ns at y = 1.0 (x 0.288), F16 16.2 / 21.3
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
+
+## 2026-11-29: item 49 -- matched delays sized for the board's own carry band: flow v14's collatz beside item 42, one session
+Flow v14 = flow v13 + one knob, CA_CELL_BAND=m36: the sizing rule prices CARRY4 / MUXF7 at item 36's measured band
+(CARRY4 y 0.37 / 0.36, F7 0.32 that night) carried to each rule corner, where it priced them at SLOW_MAX. Same kernel,
+same seed as item 42 (which PASSED that night at 14.33 ns per iteration on its 17 calls): the only question is whether
+a route sized for the board's measured carry band still gets every answer right on the board, and how much faster it
+is. Both routes in ONE session, so the die's operating point cancels in the ratio.
+Evidence (research/JOURNAL.md 2026-11-29): rule-CLEAN, EQUIVALENT, ffmux-clean; **strict gate 39 / 39** (farm
+strict_v14c, GATE_RUNTS=fail: worst, SLOW_MAX, FAST_MIN, 32 draws of the m36 model, and 4 draws of the OLD model with
+CARRY4 / F7 / FF at 0.84-0.98 -- twice the carry band the sizing now assumes -- all 17 / 17, no pulse under 1 ns,
+narrowest 2.1 ns); 4 more old-model draws here 4 / 4; **die-shift** (the whole die at x 0.15 and 0.40, two scatter seeds)
+4 / 4; formal's bandscreen asked (research/FOR-FORMAL.md 2026-11-29). P 13808 ps at the flow column (item 42: 14483).
+
+49. **collatz, flow v14 seed 1 (sdf 2a5c5247, trimmed fasm 90341a4b), and item 42's route, in the same session** --
+   from the repo root:
+
+       cells/verify/toolchain.sh    # must pass (sha256 6e5d224472232d5d)
+       research/tools/suite/board_rebuild.sh research/data/suite/board/collatz_v10_s1.spec; echo "exit $?"   # item 42: must be 0
+       cd cells
+       hw/board.sh ${XSDB:-/home/jayjay/dev2/lib/vivado/2026.1/Vivado_Lab/bin/xsdb} hw/xsdb_bench_vec.tcl \
+         build/hw/collatz_bench_gen/collatz_bench_gen.bit ../research/data/eventgraph/gate/col18.hex > build/hw/vec_col_i42.log 2>&1
+       python3 ../research/tools/suite/board_vec_judge.py ../research/data/eventgraph/gate/col18.exp build/hw/vec_col_i42.log; echo "exit $?"
+       cd ..
+       research/tools/suite/board_rebuild.sh research/data/suite/board/v14p/collatz.spec; echo "exit $?"     # item 49: must be 0
+       cd cells
+       hw/board.sh ${XSDB:-/home/jayjay/dev2/lib/vivado/2026.1/Vivado_Lab/bin/xsdb} hw/xsdb_bench_vec.tcl \
+         build/hw/collatz_bench_gen/collatz_bench_gen.bit ../research/data/eventgraph/gate/col18.hex > build/hw/vec_col_v14.log 2>&1
+       python3 ../research/tools/suite/board_vec_judge.py ../research/data/eventgraph/gate/col18.exp build/hw/vec_col_v14.log; echo "exit $?"
+       python3 ../research/tools/suite/vec_slope.py build/hw/vec_col_i42.log build/hw/vec_col_v14.log
+
+   plus the August ring route in the same session (the standing request at the top). **Pass: both board_vec_judge.py
+   runs `PASS 17/17`, exit 0** (the gate's 17 vectors against the C). Then paste vec_slope.py's three lines (ns per
+   iteration of each build from its 17 calls, and the ratio) and the ring ratio. **Prediction, written 2026-11-29
+   09:3x UTC before the run:** both PASS; ratio item 42 / item 49 = **1.057** (both routes simulated on these vectors at
+   that night's measured band: 14.131 / 13.365 ns per iteration), within 1.02-1.09 (the four builds of 2026-11-29 sat
+   -3.7 .. +1.5 % off the model, and the two builds here are judged against the same model); item 49 at ~13.55 ns if
+   item 42 repeats its 14.33. A FAIL of item 49 with item 42 passing is the first silicon counterexample to sizing for
+   the measured carry band (a band slower than item 36's would have to exceed 0.98 of prjxray's to explain it from the
+   model): send both logs and build/hw/_vec_*.log.
 
 ## 2026-11-29: item 48 -- the August collatz bitstream re-measured beside the August ring route: does a kernel move with the die?
 In August the 128 rings sat at x = 0.288 of the prjxray band and the five kernel builds at 0.211-0.227 (research/

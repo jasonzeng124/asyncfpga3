@@ -10833,3 +10833,9 @@ twoloops the largest gains, memory kernels unchanged, no kernel losing PASS.
   1.40). Every flow builds new routes, so one pair carries the whole placement scatter. The collatz s1 A/B (v14 / v13
   0.827) is one such pair: it says the lever works on that route, not that it is worth 17 %. The farm's v13 seeds 1-2
   against v14 seeds 1-2 (124 pairs) measures it; the 09:0x prediction (P geomean 0.93-0.98) stands.
+### progress 09:35 (BOARD-QUEUE item 49: flow v14's collatz beside item 42 in one session; strict gate 39 / 39, die-shift 4 / 4)
+- strict_v14c done: 39 / 39 PASS 17 / 17 (worst, SLOW_MAX, FAST_MIN, 32 m36 draws, 4 slow-carry draws at carry 0.84-0.98),
+  GATE_RUNTS=fail, narrowest pulse 2.1 ns (FAST_MIN). Die-shift on the route: x 0.15 / 0.40 x seeds 1 / 2 all PASS.
+- **BOARD-QUEUE item 49** (run order 1c, after item 48): both routes rebuilt from their specs, the gate's 17 vectors on
+  each, board_vec_judge.py on each (pass: both PASS 17 / 17), vec_slope.py for the ratio. Prediction pre-registered:
+  ratio 1.057 (1.02-1.09), item 49 ~13.55 ns. Formal's screen on the route is asked; it is not a gate for the item.
