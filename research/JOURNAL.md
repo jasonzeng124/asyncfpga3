@@ -11883,3 +11883,11 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   in-place class), not built yet: the ring needs a buffered view of the loop's condition / index and the load a token
   that does not wait for the previous store; the second port needs a new cell and rule-B / C support (cells/verify:
   after the v14 parts). Next: read _store_looptoken's construction for where the load's token comes from.
+### progress 23:12 (BDC_STORE_LOOPTOKEN_FIFO=N, opt-in: N link stages where the store token's ring reads the loop and on each store's completion -- the token ring off the loop's step; unset byte-identical, 195 / 195 both without and with the token knobs; RTL running)
+- bdc/emit.py: _store_looptoken records the ring's taps of the loop merge's index and of the loop's condition, and each
+  store's completion channel; Emitter.__init__ links them (after BDC_NO_LINK, before ring_depths) with LINK_DEPTHS N --
+  the ordinary bd_pipe path, so the sizing rule and the ring-depth floor see ordinary links. On test_stdint / fill /
+  mul_example (BDC_AUTO=1, =2 + TOKLINK, FIFO=3): 3 stages on ulink_n_addressResult_0_stdone, ulink_n_slt_cond_*__1,
+  ulink_n_slt_idx_*__1. The graph-surgery ceiling for the ring off the loop: -16.3 % on test_stdint, -7.3 % on fill.
+- Identity (emit_ident.sh: every fixture x default / BDC_AUTO=1 / BDC_HOST_MEM=1 against HEAD 30b2c2bff8): knob unset
+  195 / 195 identical; with BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1 and the FIFO unset, 195 / 195.

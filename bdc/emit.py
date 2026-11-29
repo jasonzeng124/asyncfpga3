@@ -2591,6 +2591,16 @@ STORE_NOJOIN = os.environ.get("BDC_STORE_NOJOIN", "0") == "1"
 # force-mc would carry MC markings the analysis did not give -- never feed one to =2.
 STORE_LOOPTOKEN = os.environ.get("BDC_STORE_LOOPTOKEN", "0") in ("1", "2")
 STORE_LOOPTOKEN_EXT = os.environ.get("BDC_STORE_LOOPTOKEN", "0") == "2"
+# BDC_STORE_LOOPTOKEN_FIFO=N (opt-in, 2026-11-29; unset or 0: nothing below runs, the output is byte-identical): with
+# BDC_STORE_LOOPTOKEN, N link stages on each channel by which the completion token's ring reads the loop -- its tap of
+# the loop merge's index (the ring mux's select), its tap of the loop's condition (the ring steer's) -- and on each
+# store's completion channel into the ring's join. Without them every one of those is a four-phase handshake the loop
+# waits on: the loop's index fork completes only when the ring mux takes the select, and a store station releases its
+# operands (the load's data, the index) only when the ring's join takes its completion -- so the loop runs in step
+# with its stores. Graph surgery on test_stdint s1 (=2 + MEM_TOKLINK, research/data/storetoken/README.md): the ring off
+# the loop is worth up to -16 %, -37 % with a second RAM port. N stages let the loop run up to N iterations ahead.
+STORE_LOOPTOKEN_FIFO = int(os.environ.get("BDC_STORE_LOOPTOKEN_FIFO", "0") or 0)
+SLT_FIFO_VALS = {}      # func name -> the channels above, filled by _store_looptoken, linked in Emitter.__init__
 
 
 def _rebuild_index(func):
@@ -2979,6 +2989,8 @@ def _store_looptoken(func, nodes, per_mc, done_of, by_bb, producer, taken, hname
         ins = [c_back if k == pos_back else c_in for k in range(2)]
         c_cur = mux(idx, ins, bbB, f"slt_mux_{name}")
         c_next = join([c_cur] + [done_of[s] for s in sorted(stores)], bbB, f"slt_join_{name}")
+        if STORE_LOOPTOKEN_FIFO:
+            SLT_FIFO_VALS.setdefault(func.name, set()).update([idx, cond] + [done_of[s] for s in sorted(stores)])
         st_t, st_f = steer(cond, c_next, bbB, f"slt_steer_{name}")
         c_exit = st_f if back == T.results[0] else st_t
         loop_res = st_t if back == T.results[0] else st_f
@@ -3086,6 +3098,17 @@ class Emitter:
                 raise EmitError(f"{func.name}: BDC_NO_LINK names links that do not exist: "
                                 f"{sorted(NO_LINK - {f'ulink_{vname(v)}' for v in gone})}")
             self.linked = set(self.linked) - gone
+        if STORE_LOOPTOKEN_FIFO and SLT_FIFO_VALS.get(func.name):
+            # BDC_STORE_LOOPTOKEN_FIFO (see the knob): the ring's reads of the loop and the stores' completions become
+            # links of N stages; a channel absorbed into a memory station (no net) cannot carry one and is said so
+            add = {v for v in SLT_FIFO_VALS[func.name] if v in self.ch and v not in self.mem_absorbed}
+            for v in sorted(SLT_FIFO_VALS[func.name] - add):
+                print(f"emit: BDC_STORE_LOOPTOKEN_FIFO: {func.name}: no link on %{v} (no channel)", file=sys.stderr)
+            self.linked = set(self.linked) | add
+            for v in add:
+                LINK_DEPTHS[f"ulink_{vname(v)}"] = max(LINK_DEPTHS.get(f"ulink_{vname(v)}", 0), STORE_LOOPTOKEN_FIFO)
+            print(f"emit: BDC_STORE_LOOPTOKEN_FIFO: {func.name}: {STORE_LOOPTOKEN_FIFO} stage(s) on "
+                  f"{sorted('ulink_' + vname(v) for v in add)}", file=sys.stderr)
         # ...and how many stages each of those links is, which is 1 everywhere
         # except on the short cycles that would otherwise sit under the floor.
         self.depth = ring_depths(func, self.linked, exclude=self.mem_absorbed)
