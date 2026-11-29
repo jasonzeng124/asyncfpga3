@@ -12,3 +12,22 @@
   gives +513 ps on RAMB18_X0Y11's address, and the simulation measures 517 ps. Negative control: +700 ps on that pin's
   last hop gives a bound of -187 ps, and the simulation reports 79 setup violations at 383 ps.
   NOT covered: the hold half, clock-to-out (C's ramslack.py), the host port's own write race (C's hostrace.py).
+
+- `holdsafe.py MDIR [--exit]`: the HOLD race of every Muller link stage (research's rule H, from the bits). When a
+  stage's controller node falls (A), its latches close by E = the latest enable arrival + the latch LUT's arc (max
+  delays). The released next value reaches a data pin no earlier than T, a lower bound: a sender latch can change only
+  after its controller rises, which is held at 0 by our acknowledge along a forcing chain checked on the INITs (the DACK
+  line, the ack fork). Storage elements are NOT crossed by that chain, because their value at A cannot be established.
+  A source the chain cannot tie to A counts as changing at A (plain), or with `--exit` no earlier than the stage's
+  acknowledge leaves its uack line (rule H's own premise for such sources, stated per row).
+  Validated against formal's simx on item 47's v13 route (the measured band, every arc fixed). On all 88 stages the
+  static data-side bound never exceeds the simulated earliest change. The enable side is 2-3 ps below the simulation,
+  because simx clamps every zero-delay hop to 1 ps (simx.cpp:524).
+  Coverage on that route: at the measured band, 69 of 88 stages are bounded plain and 87 of 88 with --exit. The rest
+  are links fed through a mux / merge acknowledge (a C-element on the release path) or from the boundary. The
+  simulation gives them >= 1.3 ns of real slack, but the bound cannot see it.
+  Two errors found during development, both caught by the simx comparison: (1) a walk that crossed C-elements under an
+  assumed value took a false branch and overestimated T by ~290 ps; it no longer crosses storage. (2) the checker
+  compared T with the arc included against a simulated time at the pin; that was fixed in the checker.
+- `bandscreen.sh MDIR OUT`: all of the above (and B's steersafe / outsafe) on the whole prjxray band and on the
+  measured band (tools-A/band).

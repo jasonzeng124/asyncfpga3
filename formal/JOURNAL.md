@@ -3835,3 +3835,11 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   fill 0.112 -> 0.201 / -0.034 -> 0.084; gather 0.152 -> 0.240 / 0.011 -> 0.109; memsum 0.093 -> 0.188 / 0.112 -> 0.206.
 * Screens rebuilt SAME (sdf) and reproduce B36 / B43 (item 46 unpadded adversary 0.03, fill 0.20, memsum 0.20 no verdict).
 * Not a whole-design proof; untrusted extraction; the band's per-arc spread is unmeasured (rings average it).
+### progress 05:43 -- holdsafe.py (link hold race, rule H, from the bits) validated against simx; bandscreen.sh runs it
+* Development caught two errors by comparing with a deterministic simx dump of item 47 v13 at the measured band. A
+  forcing walk crossing C-elements under assumed values overestimated T by ~290 ps on one stage (unsound), and is now
+  stopped at storage. A checker / tool arc mismatch was fixed. Now 0 data-side violations on 88 stages; the enable side
+  is 2-3 ps under the simulation (simx clamps zero hops to 1 ps).
+* Item 47 v13 link holds bounded: whole band 67 / 88 plain, 82 / 88 under rule H's exit premise; measured band
+  69 / 88 and 87 / 88. Unbounded: mux / merge-fed links (release through an ack C-element) and boundary-fed links.
+* Item 44 batch (50 routes) restarted with the XRAY_DB fix; item 37 screen running.

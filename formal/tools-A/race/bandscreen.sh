@@ -9,6 +9,7 @@
 #   steers: B's steersafe.py --auto (every ucond_br steer: condition settled before the request)
 #   output: B's outsafe.py (out0's data before out0's request)
 #   rams:   ramsafe.py (every RAMB18 port's setup race from each claim), only if the route has RAMs
+#   holds:  holdsafe.py (every Muller link stage's hold race, research's rule H), plain and with --exit (rule H's premise)
 # Prints one line: route | full band: steers / output / rams min kappa_lo | measured band: the same; details in OUT/.
 set -uo pipefail
 M=$(readlink -f "$1"); O=$(mkdir -p "$2" && readlink -f "$2"); H=$(cd "$(dirname "$0")" && pwd); F=$(cd "$H/../.." && pwd)
@@ -28,7 +29,16 @@ row() {   # $1 = dir with m/
     timeout 2400 python3 "$H/ramsafe.py" "$d/m" > "$d/ramsafe.txt" 2>&1
     rs=$(grep -o '^rams.*' "$d/ramsafe.txt" | head -1)
   else rs="no RAM"; fi
-  echo "steers ${ss:-?} / output ${os:-none} / ${rs:-ramsafe failed}"
+  timeout 2400 python3 "$H/holdsafe.py" "$d/m" --top 400 > "$d/holdsafe.txt" 2>&1
+  timeout 2400 python3 "$H/holdsafe.py" "$d/m" --top 400 --exit > "$d/holdsafe_exit.txt" 2>&1
+  hs=$(grep -o '^stages.*' "$d/holdsafe.txt" | sed 's/stages \([0-9]*\) (with latches), bounded [0-9]*, min kappa_lo/\1 stages, min/')
+  hp=$(python3 -c "
+import re,sys
+for f in sys.argv[1:]:
+    ks=[min([float(x) for x in re.findall(r'kappa_lo (-?[0-9.]+)', l)] or [9.0]) for l in open(f) if 'latches:' in l]   # 'never': no data can change
+    print('%d/%d' % (sum(1 for k in ks if k > 0), len(ks)), end=' ')
+" "$d/holdsafe.txt" "$d/holdsafe_exit.txt")
+  echo "steers ${ss:-?} / output ${os:-none} / ${rs:-ramsafe failed} / link holds bounded ${hp:-?}(plain / exit premise)"
 }
 full=$(row "$O/full"); band=$(row "$O/band")
 echo "${NAME:-$(basename "$O")} | full band: $full | measured band ($(basename "$B" .json)): $band" | tee "$O/bandscreen.txt"
