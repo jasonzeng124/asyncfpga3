@@ -10785,3 +10785,12 @@ Same kernel, seed, flow and judge-independent route choice; the only difference 
   collatz it is three times that. v14 recovers it and more (13.81 < 14.48) while keeping the guard.
 - Not shown: one seed of one kernel; v13's draws still running (its verdict); the farm's v13 / v14 parts give 4 seeds x
   62 kernels. collatz64's v14 preview is in its trim.
+### progress 09:04 (v13's seeds 3-4 withdrawn before they ran; v14 brought ~5-6 farm-hours forward; collatz64 v14 preview 21.38 ns; item 43 die-shift PASS at seed 1)
+- **Withdrawn** (all four still waiting, checked): suite13t_s5a_v13_3a / 3b / 4a / 4b -> research/data/v13/withdrawn/
+  (README there). v13's seeds 1-2 stay as v14's control; v14 runs seeds 1-4. Reason: v14 differs from v13 in one knob
+  and won the only same-seed A/B so far by 17 % (collatz s1); four more v13 parts would hold v14 back ~5-6 h.
+- **collatz64 s1, v14 preview:** search structure BDC_FORK_OUT_LINK=n19__0, shipped it 7 P 21378 ps (untrimmed 26990;
+  the loop's own route 25359); v10's same seed 21528 (-0.7 %). No local v13 control for it: the farm's v13_1a gives one.
+  Draws under way.
+- **Die-shift, item 43** (xorshift v10 s1, sdf fd959b30 / fasm 78aa6ac3): x 0.15 and x 0.40, scatter seed 1, PASS 19 / 19
+  each, EQUIVALENT, no runt; seed 2 running.
