@@ -87,10 +87,9 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
 1f. ~~**Item 53**~~ **DONE 2026-11-29 20:15-20:59 UTC: 18 of 18 kernels PASS** (claude/board results/2026-11-29-item53-suite-
    v14-1b; ring 0.9239 / 0.9238): flow v14 part 1b on silicon, 95 calls right, every array of the 15 memory kernels
    right; every route the item named as thin passed.
-1g. **Item 52** (2026-11-29 21:14 UTC: the IN-PLACE store token on silicon -- test_stdint under flow v14 with and
-   without BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1, two rebuilds and two short runs, one session): NEXT. It decides
-   whether loads may pass earlier iterations' stores on silicon as formal A71 proves at the token level, and how
-   much faster (simulated 1.34 per call).
+1g. ~~**Item 52**~~ **DONE 2026-11-29 21:22-21:26 UTC, both PASS 4 / 4** (claude/board 2026-11-29-item52-inplace-token):
+   the in-place store token runs test_stdint 1.394x faster per call (predicted 1.34, range 1.25-1.43), every array
+   right.
 2. ~~**Item 37**~~ **DONE 2026-11-29 18:55-19:01 UTC, PASS 19 / 19: 15.89 ns per iteration, 1.147 x item 33** (claude/board
    results/2026-11-29-item37-xorshift-x55a10; ring 0.9237). (Was: xorshift x55a10 seed 21, 16.49 ns in simulation: a hand
    recipe, now slower in simulation than item 43.)
@@ -168,7 +167,7 @@ negative control fails). Run it before the speed items.
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
 
-## 2026-11-29: item 52 -- the IN-PLACE store token on silicon: test_stdint under flow v14, with and without BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1, one session
+## 2026-11-29: item 52 -- the IN-PLACE store token on silicon: test_stdint under flow v14, with and without BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1, one session -- DONE 21:22-21:26 UTC, both PASS 4 / 4, ratio 1.394
 Item 51 put the store token on silicon for a store-only loop (fill, 1.270x). The in-place form is the one that lets a
 later iteration's LOAD go before an earlier iteration's STORE on the same RAM (formal A71: correct when no
 read-after-write crosses iterations, which Dynamatic's own dependence analysis says for these kernels): the store no

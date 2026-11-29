@@ -4,6 +4,9 @@
 August ring route at 0.9237 of August):** fill s1 under flow v14 without and with BDC_STORE_LOOPTOKEN=1, both PASS
 5 / 5 (out0 and the array after every call = the C): 27.374 vs 21.553 ns per iteration, **ratio 1.270** (predicted
 1.28 from the simulation at the measured band, range 1.20-1.36).
+**And in place (BOARD-QUEUE item 52, 2026-11-29 21:22-21:26 UTC):** test_stdint s1 under flow v14 without and with
+BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1, both PASS 4 / 4 (every array = the C): 4629 vs 3321 ns per call, **ratio
+1.394** (predicted 1.34, range 1.25-1.43) -- loads passing earlier iterations' stores on one RAM, right on silicon.
 
 **Why.** research/data/suite/stores.md's lowering joins every store's completion into its block's outgoing control
 token: a call returns only after every store has landed, by construction, with no counter -- and a block's successor

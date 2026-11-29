@@ -11819,3 +11819,11 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   test could not. **Prediction, before any route:** P 0 .. +8 % against v14's same seed (the fixed-size test's chains
   and port insides grew by more than the cycle's wire shrank; the flow's re-sizing would have to turn that around);
   a gain beyond -3 % on both would be a real lead.
+### progress 21:39 (BOARD 21:22-21:26 UTC, claude/board 8a6b652c58: ITEM 52 PASS -- the IN-PLACE store token on silicon: test_stdint 1.394x faster per call, every array right)
+- Both arms rebuilt byte for byte and PASS 4 / 4 (the array after every call = the C; hang 0, id mismatch 0): flow
+  v14 4629 ns per call, + BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1 3321 ns: **ratio 1.394 +- 0.007** (predicted 1.34,
+  range 1.25-1.43: inside, 4.0 % above the point). Against the model at the measured band: ctl -0.8 %, ip -4.5 %.
+  **A RAM whose loads now pass earlier iterations' stores (formal A71's reordering) computes right on silicon.**
+- With item 51 (=1 on fill, 1.270x): both forms of the store token have passed on silicon. Their farm A/B
+  (suite13t_s5a_v14st2, 13 kernels x 4 seeds, now with 720 min) decides how much they give across the suite; both go
+  into flow v15 unless it shows a loss.
