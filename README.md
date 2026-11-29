@@ -32,3 +32,4 @@ by hand after the judge ran.
 | 2026-11-29 19:36-19:39 | [item 41: xorshift, automatic, its own judge and vectors (board agent's addition)](results/2026-11-29-item41-xorshift-auto/) | PASS; vectors 19/19; 19.37 ns per iteration (item 33: 18.22), ratio 0.941 (predicted 0.93) |
 | 2026-11-29 20:15-20:59 | [item 53: flow v14 part 1b, 18 kernels (15 with memories)](results/2026-11-29-item53-suite-v14-1b/) | **18 of 18 kernels PASS**, 95 calls; ring 0.9239 before, 0.9238 after |
 | 2026-11-29 21:22-21:26 | [item 52: the in-place store token, test_stdint v14 with and without it](results/2026-11-29-item52-inplace-token/) | both PASS 4/4; 4629 vs 3321 ns per call, ratio 1.394 (predicted 1.34, range 1.25-1.43); ring 0.9244 / 0.9244 |
+| 2026-11-29 22:19-22:56 | [item 53b: flow v14 part 1b's resumed routes, 11 memory kernels](results/2026-11-29-item53b-suite-v14-1b-r1/) | **11 of 11 kernels PASS**, 24 calls; ring 0.9241 before, 0.9238 after |
