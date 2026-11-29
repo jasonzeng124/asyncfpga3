@@ -195,12 +195,14 @@ theorem na0_empty (σ0 : Store Nat Nat) (h0 : ∀ ch, ({ Brhash.cX with na := 0 
 /-! ## 3(iii). Terminal includes a deadlock: no start token; the run stops after one firing with tokens stuck -/
 theorem dl_len : dl_l0.length = 92 := by decide +kernel
 theorem dl_run : Run (step (graph Brhash.rulesIn)) (ofL dl_l0) dl_is.length (ofL dl_lF) :=
-  execL_run bh_bounded dl_is dl_len (execL_of_chainOK (by decide +kernel))
+  execL_run bh_bounded dl_is dl_len (execL_of_chainOK (ms := dl_ms) (by decide +kernel))
 theorem dl_term : Terminal (step (graph Brhash.rulesIn)) (ofL dl_lF) := terminal_of_dead _ _ (by decide +kernel)
 theorem dl_stuck : ofL dl_lF 0 = [5] ∧ ofL dl_lF 8 = [2] ∧ ofL dl_lF 90 = [] := by decide +kernel
 theorem dl_h0 : ∀ ch, Brhash.cX.na ≤ ch → ofL dl_l0 ch = [] := h0_of dl_l0 Brhash.cX.na 92 dl_len (by decide +kernel)
 /-- the theorem applies to the deadlocked run as well (a "complete run" is any run to a Terminal store). -/
-theorem dl_applied := route_forward Brhash.hcheck dl_h0 dl_run dl_term
+theorem dl_applied : ∃ t' m, Run (step (graph (rs2p Brhash.rulesIn Brhash.cX))) (ofL dl_l0) m t' ∧
+    Terminal (step (graph (rs2p Brhash.rulesIn Brhash.cX))) t' ∧ ∀ ch, ch ∉ changed Brhash.cX → t' ch = ofL dl_lF ch :=
+  route_forward Brhash.hcheck dl_h0 dl_run dl_term
 
 /-! ## 3(i). check does not look at the output: an output channel inside the class is allowed, and then differs -/
 def rulesX : List Rule := Brhash.rulesIn.set 11 (.fork 22 [95])
@@ -210,10 +212,10 @@ theorem ox_in_changed : 95 ∈ changed cK := by decide +kernel
 theorem ox_len : ox_l0.length = 96 := by decide +kernel
 theorem ox2_len : ox2_l0.length = 96 := by decide +kernel
 theorem ox_run : Run (step (graph rulesX)) (ofL ox_l0) ox_is.length (ofL ox_lF) :=
-  execL_run (N := 96) (by decide +kernel) ox_is ox_len (execL_of_chainOK (by decide +kernel))
+  execL_run (N := 96) (by decide +kernel) ox_is ox_len (execL_of_chainOK (ms := ox_ms) (by decide +kernel))
 theorem ox_term : Terminal (step (graph rulesX)) (ofL ox_lF) := terminal_of_dead _ _ (by decide +kernel)
 theorem ox2_run : Run (step (graph (rs2p rulesX cK))) (ofL ox2_l0) ox2_is.length (ofL ox2_lF) :=
-  execL_run (N := 96) (by decide +kernel) ox2_is ox2_len (execL_of_chainOK (by decide +kernel))
+  execL_run (N := 96) (by decide +kernel) ox2_is ox2_len (execL_of_chainOK (ms := ox2_ms) (by decide +kernel))
 theorem ox2_term : Terminal (step (graph (rs2p rulesX cK))) (ofL ox2_lF) := terminal_of_dead _ _ (by decide +kernel)
 theorem ox_same_start : ox_l0 = ox2_l0 := by decide +kernel
 /-- n = 0: the original leaves n = 0 on channel 95, the rewritten graph n - 1 = 4294967295 (= -1): the theorem's

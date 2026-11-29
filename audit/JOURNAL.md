@@ -3748,3 +3748,12 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   P 18.99) per iteration. Board (same vectors for 42; loop-cost points for 39): 14.34 ns = 0.990 x the simulation;
   17.66-17.83 = 0.930-0.939 x. Meas and SLOW_MAX corners running next.
 - research 38c15ce0cf: loop_cost.sh executable (the board README's note on item 42) -- answered.
+### progress 05:27
+- formal 88526eb96f A43 (job 3): at the pinned measured band (LUT / wire c-walk 0.222 tonight .. 0.294 August, CARRY4 /
+  MUXF7 from item 36 x 1/0.9229), every steer and RAM-setup race on 8 routes keeps a positive structural kappa bound;
+  item 46 unpadded's ucond_br14 race 0.000 -> 0.097 ("formal expects both arms to PASS"); v13 dot2 / fill RAM ports have
+  no bound over prjxray's whole band, 0.092 / 0.084 at the measured band; ramsafe.py (new) checked against formal's own
+  simx. Consistent with my item-46 GLS (T182: both arms pass every uniform corner, the unpadded fails only at the 1.0 /
+  0.0 split, which is outside "one c for the die + kappa"). Queued for an own check after T190: the band transcription
+  (matches my fits: union of item 36's +-2 sigma is 0.222-0.239; only the 0.222 low end and August's 0.294 enter the
+  pinned arcs), and ramsafe's dot2 s2 RAM-port bound against an independent GLS at the measured band.
