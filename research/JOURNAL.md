@@ -11393,3 +11393,9 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 - BDC_MAX_FUSE_NODES=8, RTL correctness (zero wire delay, the flow's BDC_AUTO=1 emission, results / arrays against the
   C): quadrec, varshift, factorial, nest3, brhash, if_loop_1, stencil_2d, fold64, loop_path, nested_loop, share_test_2,
   sobel, xorshift, collatz PASS; collatz64 running. No emission or simulation failure at cap 8.
+### progress 16:00 (fill s1, store token in flow v14: 22239 vs 28772 ps (-22.7 %), both routes from the search phase; draws running)
+- local_part.sh suite13t_s5a_v14_1a fill, v14ctl (flow v14) against v14slt (+ BDC_STORE_LOOPTOKEN=1), seed 1: the loop
+  phase's routes 32182 vs 26922 ps after trims (-16.3 %); the search phase chose the same seven fork-output latches in
+  both arms (BDC_FORK_OUT_LINK=n15__1,n20__0,n35__0,n35__1,n41,n43__0,n44) and shipped them: **28772 vs 22239 ps
+  (-22.7 %)**. The prediction of the earlier start (13:37: the join off the loop worth -27 % on fill's v10 graph) and
+  today's bound on the same graph (-29.9 %) frame it. Draws on both shipped routes next; the result line decides.
