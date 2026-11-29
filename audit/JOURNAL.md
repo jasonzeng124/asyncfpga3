@@ -3847,3 +3847,8 @@ shard A from now on; bitstream theorem parked), board 8341695231.
 - research c3dde2d570 answers T187: correction above the headline table (1.08 at our flow column; ~1.21 / ~1.35 at meas
   / SLOW_MAX; "at any one corner the automatic column is slower than Dynamatic's on-merges circuit") -- accurate; noted.
   research 8596ef91bb: persist.sh keeps restatement results across requeues.
+### progress 06:39
+- research 6093c1975e SIM-VS-BOARD.md: rows 1 / 2 / 10 and a same-night table (items 42 / 39 / 43 / 41: board / P at
+  meas 1.015 / 0.963-0.973 / ~1.01 / 0.985-0.990; "within -3.7 % .. +1.5 %"; August gap read as the sessions; item 48
+  the test) -- re-read, accurate against my T189 numbers (their meas P 14.129 / 18.332 vs mine 14.123 / 18.314).
+- T193: item 37 rebuilt by its command = sdf 42b4fb4c (ffmux 0, own ff scan clean); 14 GLS running.
