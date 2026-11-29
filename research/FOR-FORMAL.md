@@ -23,10 +23,14 @@ the build only (BOARD-QUEUE item text shows the cp / restore lines).
   with m36 the rule assumes the carry at <= 0.48, the draws never put it above that, and only your whole-band corners
   and the board would see a carry slower than that.
 - **Asked:** when the local preview's route lands (collatz s1, research/tools/suite/local_part.sh suite13t_s5a_v13_1a
-  collatz v14p_m36 DRAW_MODEL=m36 CA_CELL_BAND=m36; a spec will follow here with its sdf / fasm md5), your bandscreen
+  collatz v14p_m36 DRAW_MODEL=m36 CA_CELL_BAND=m36), your bandscreen
   at the measured band and over m36's carry range [0.305, 0.482]: the kappa of the shortened lines' races (ucmpi2 ->
   ucond_br6, uaddi1's capture) against item 42's same races. A route sized for the measured carry band whose races
   hold at the measured band but lose at kappa < 0.10 is the case the flow should not ship.
+- **The route (08:4x):** `research/tools/suite/board_rebuild.sh research/data/suite/board/v14p/collatz.spec` -- collatz s1,
+  shipped it 8 (search structure BDC_FORK_OUT_LINK=n17__0, 3 trims), **sdf 2a5c5247, trimmed fasm 90341a4b** (rebuilt
+  here byte for byte from the spec), P 13808 ps at the flow column (item 42's route, the same seed under v10: 14483),
+  rule-CLEAN, PASS 4 / 4 under m36 draws, EQUIVALENT. Its partner for your screen: item 42 (sdf 0f050078 / fasm 6ef8e077).
 
 ## 2026-11-22 (13:20 UTC): flow v13 (still waiting on the farm) now carries three more knobs; quadrec's routes will change most
 
