@@ -11569,3 +11569,11 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 - research/BOARD-QUEUE.md: item 51 (section before item 50's; run order 1e, after 50): the two board_suite.sh runs and
   vec_slope.py on their logs; pass = both "fill: PASS 5/5", exit 0; prediction both PASS, per-iteration ratio ctl /
   slt 1.28 (1.20-1.36). claude/audit T210 is running its own GLS of both routes.
+### progress 18:18 (v14 iterative_sqrt s1's P=NA explained: the event graph finds no steady state on this route -- at most 7 equal loop intervals per call, 12 needed; not a broken run)
+- Rebuilt here from a spec made by mk_board_specs.py --part-env on the farm part (sdf 9cac1e35 = the farm's), timed
+  with p_corner.sh at the measured band: every call right (12 vectors), and eventgraph.py's check.txt says "NO STEADY
+  STATE: marker bridge_i.udut.n28__3_req, 77 rises; longest run of equal intervals 7 < 12 (mode 120260 ps); intervals
+  min 120260 / median 120260 / max 7259527 ps"; the stride-2 retry finds none either. So the P=NA of the farm's line
+  (and of its pc_meas / pc_slowmax) is the measurement's limit on this kernel's short, data-dependent loops, met on
+  this route and not on v13's: no tool failure. The route's latency per call (lat_call_med_ns 186) stands. The
+  headline lists it by name ("no steady state"), as every route without a P.
