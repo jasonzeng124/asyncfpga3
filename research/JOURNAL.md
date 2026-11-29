@@ -10744,3 +10744,13 @@ the other kernels.
   headline names both corners from the flow's own results). Neither touches the sizing loop or a route; every memo-keyed
   path is unchanged (default draw() text identical; the m36 draw() keys its own memos). v12 (the control) keeps the old
   draws: PASS counts differ in judge, P does not. Flow v14 = this v13 + CA_CELL_BAND=m36 only (staged files regenerated).
+### progress 08:32 (v14 preview collatz s1 PASS 4 / 4 at 13.81 ns; flow v14 filed)
+- **collatz s1, v13 + m36 draws + CA_CELL_BAND=m36:** status=PASS draws=4/4 P=13808 (P_untrimmed 16384, 3 trims),
+  rule-CLEAN it 8, EQUIVALENT, ffmux-clean, 1214 LUTs, latency median 264 ns per call; the four m36 draws (carry 0.34-0.45,
+  F7 0.31-0.36) 17 / 17 each, no pulse under 1 ns. Against v10's same seed (item 42's route): P 13.81 vs 14.48 (-4.7 %),
+  at SLOW_MAX 26.57 vs 28.00, at the measured band 13.37 vs 14.13. The v13 control (same seed, locally) is still in its
+  loop; v13 carries the 10 % rule-E guard that cost v12 ~5 % against v10, so the lever's own share is expected to be
+  larger than the -4.7 % against v10.
+- **Flow v14 filed** (research/cluster/requests/suite13t_s5a_v14_{1a..4b}.sh; research/data/v14/README.md): they wait
+  behind v12_4b and v13's eight parts. Withdrawn before submission if the v13 control or the collatz64 preview says
+  otherwise.
