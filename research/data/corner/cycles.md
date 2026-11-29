@@ -35,3 +35,9 @@ the memory port's own setup / clock-to-out lines fall here, not under chain):
 | memsum s1 | 24410 | 829 | 6184 | 17397 (the port) |
 | fill s1 | 29950 | 10005 | 8072 | 11873 (the port) |
 | image_resize s3 | 76829 | 4590 | 6355 | 65884 (the port, two accesses) |
+
+**Revised after formal A73 (2026-11-29):** A68's thin RAM ports are setup races, and item 50 measures the RAM's
+clock-to-out only, so a RAM-band rule prices T_CO alone and keeps the setup checks at their widest. Clock-to-out lines
+only (uco -4 elements per RAM), same graphs: memsum 21641 -> 20819 ps on top of the port fast fall (-3.8 %; both lines
+gave -5.7 %), fill 29950 -> 28051 (-6.3 %, before the store token; 0 after it), image_resize 66839 -> 65264 on fast fall
+(-2.4 %).
