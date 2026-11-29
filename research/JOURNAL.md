@@ -11105,3 +11105,9 @@ item 49 on the board; the guard question (item 44's thin routes passed); the fol
   STA exactly (242 / 242, 0 ps); our side's P at the three corners = its own GLS within 0.2 % on 7 routes; table entries =
   route medians; geomeans recomputed 0.923 / 1.079 / 1.228 / 1.381, deployed 0.914. The owner's first job is done and
   checked.
+- (13:47) **Why v15 did not pay on collatz:** the v14 and v15 rules run statically on v14's own shipped route
+  (su_collatz_1_8, P 13808): v15's proposal is 3 elements shorter (UCMPI0 9 -> 8, UCMPI2 9 -> 8, UMUX2 5 -> 4) and **none
+  of them is on the critical cycle** (dP_cyc 0). After m36 shortened the cycle's carry-covered lines, the chain-band
+  lever's lines are off it on this kernel; v15's own route came out 11.7 % slower on the re-route. The static "both"
+  estimate on v10's route (-15.9 %) was not additive. v15 stays staged; on the static ranking its remaining candidates
+  are branchloop (rel -9.1 %) and fold64 (-5.9 %), to be checked the same way (on v14's routes) before any farm time.
