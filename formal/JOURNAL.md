@@ -4462,3 +4462,9 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   at y = 0.5 (Lean) and +219 at kappa 0. It never fires in two simx runs (800 / 800 clock rises covered by b0 / b1 /
   a1); a worst-mix run on its paths gives DI +694.
 - The TOKLINK stage is control-only: a constant data latch that nothing reads. It adds no data race.
+### progress 19:45 -- board items 37 / 38 / 40 pass (research 1aaefa630a); v14_2b screen rerunning (9/31)
+- Items 37 / 38 / 40 pass on silicon: 15.89 / 21.66 / 22.88 ns per iteration, ratios as predicted.
+  - Item 37 is the route A44 left without a structural proof for its loop steers (-0.033 at the measured band); the
+    adversary found no failure up to 0.20. The silicon pass agrees with the adversary; the proof gap stands.
+  - Items 38 / 40: A49 (every steer bounded at the measured band, 0.121 / 0.138).
+- v14_2b's new routes (mul_example, simple_example_1, test_stdint s2) are rebuilding.
