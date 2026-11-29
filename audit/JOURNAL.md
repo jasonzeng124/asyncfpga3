@@ -4324,3 +4324,5 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   research a5eca2de85 (audit/t216/driver.sh), then GLS at the measured band with own oracles (check_all.sh).
 ### progress 20:39
 - T216: all 18 item-53 routes rebuilt at research a5eca2de85 = their specs (sdf and trimmed fasm md5s; own FF scans); GLS at the measured band starting.
+### progress 20:50
+- T216: the reruns of if_convert / binary_search / if_loop_2 (identical routes, already right at the measured band in T205) stopped to free cores; the other 15 continue.
