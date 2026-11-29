@@ -3951,3 +3951,10 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 * The new farm batch (v13_2a 17 routes, v12 3a / 4a 18 routes) is running. The first launch failed because the
   batch script unset XRAY_DB, which research's xray_delay.py needs inside lane2.sh; a relaunch then failed on stale
   worktree registrations (git worktree prune); the third launch runs.
+### progress 08:30 -- job 3: A51, steer races Lean-checked at the measured band (SteerRace = TabMem + TabStable + B's steer_reads_settled): board items 38 / 40 / 42 / 43 / 47x2 and 21 item-44 / 45 routes' weakest steers, kappa 1/20, 4 slices; thinnest lfsrfind 279 ps; item 37 none (-994 ps)
+* check.sh: 47760 decls, standard axioms (TabTree, RamSetup, TabMem, TabStable, SteerRace, Inst/Item*.lean,
+  Inst/BoardSteer/*.lean). Controls on item 38 (kappa 1/4, join without its feedback, enable at 0): instOK = false.
+* The kernel ran out of memory on two-term tables (comparator LUT6 rows enumerated 2^6 assignments x 4 slices).
+  detB now has a fast path for rows that assign every pin, with forcesP_mono + B's forcesP_all as its proof.
+* Next: the latch-held kind (B29 / B30) is drafted. Generated for 41 routes; the thinnest is item 46 unpadded's
+  ucond_br14 at +71 ps. 6 routes have DSP48s in the weakest steer's cone.

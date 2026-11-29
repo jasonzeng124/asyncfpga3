@@ -7,6 +7,58 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A51. Steer races (rule E) are now LEAN-CHECKED at the board's measured band: the weakest steer of board items 38, 40, 42, 43 and 47 (both arms), and of 21 more item 44 / 45 routes. Each holds at kappa 1/20 at every corner from tonight to August; the thinnest is lfsrfind's at 279 ps. Latch-held conditions (20 of the 45 routes with steers) and cones with DSP48s (2) are not handled yet. Board items 42-47 all passed tonight, as every formal screen predicted (shard A, 2026-11-29 08:30 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
+- **Problem:** when a loop's launch rises (a compare's input link ctl, its operand latches opening), the compare's cone
+  recomputes the steer's condition. Meanwhile the request walks the matched delay line and the steer's join (a
+  C-element) to the steer. Rule E: the condition must settle at the steer before the request arrives. B's
+  steersafe.py bounds this by untrusted arithmetic. Is it true in the Spec gate model for every delay at the measured
+  band?
+- **Lean** (new, generic): `Formal.Band.SteerRace.steer_safe`, built from three pieces:
+  - `TabMem`: B's forcing tree through C-elements, using B's `CtlChain.hold_mem`. This is the request side: 0
+    until the launch's 0 has walked the line, given that the join returned to 0 before the launch (a premise).
+  - `TabStable`: once the launch is 1 and the operands are stable, every gate of the cone holds a constant. No
+    valuation is assumed; each gate's INIT is checked to be determined by its stable and known pins.
+  - B's `SteerSettle.steer_reads_settled`, which turns the two windows into the steer property.
+
+  Generator: `tools-A/race/lean_steerrace.py`, which takes steersafe's own walks. A compare with a join gets one term
+  per input link, as steersafe's 2026-11-20 fix does. Arcs are pinned to band revision b, kappa 1/20, 4 corner
+  slices.
+- **Statement** (per instance): assume
+  - the launch is 0 for KA ps, then 1;
+  - the request walk's C-elements were 0 before the launch;
+  - the cone's operand roots hold some value from the launch on.
+
+  Then, in the steer's own gate relation, there is a value v such that whenever the steer reads its request pin as
+  1 (up to E), it reads its condition pin as v.
+- **Board items** (margin = the request's earliest arrival at the steer pin minus the condition settled plus its pin
+  delay, minimum over the corner slices):
+  - item 38 ucond_br4 +616 ps;
+  - item 40 ucond_br7 +850 ps;
+  - item 42 ucond_br6 +777 ps;
+  - item 43 ucond_br6 +1349 ps (2 terms);
+  - item 47 v13 ucond_br2 +2973 ps;
+  - item 47 v10 ucond_br12 +2572 ps (2 terms).
+
+  Files: `Formal/Band/Inst/Item{38Br4,40Br7,42Br6,43Br6,47V13Br2,47V10Br12}.lean`.
+- **Item 44 / 45, each route's weakest steer** (`Formal/Band/Inst/BoardSteer/*.lean`, 21 files), thinnest:
+  lfsrfind 279, sqrtsub 307, collatz64 366, binary_search 534, dot2 573, horner 896, twoloops 923, quadrec 979 ps.
+- **Not handled:**
+  - **Latch-held conditions** (B29 / B30: the condition sits in a link latch fed by a compute). This is the weakest
+    steer of 20 routes, item 46's pair among them; their steersafe bounds stand, untrusted. The table would need the
+    condition latch's own ctl as a second known-high root.
+  - **Cones with DSP48s:** isprime and while_loop_3 (no INIT model for a DSP48).
+  - **Item 37:** the table's margin is -994 ps at kappa 1/20, so there is no proof, as in A44 (no failure found
+    either).
+- **Negative controls** (Lean, `instOK = false`; `Item38Br4Controls.lean`):
+  - kappa raised to 1/4;
+  - the steer's join treated as a plain gate (no hold through its own output);
+  - one opened operand latch claimed with its enable at 0.
+- **Board tonight** (claude/board 1715b862ac / db972253f6): item 44 50 of 50 PASS; item 45 3 of 3 (and partners)
+  PASS; item 46 both arms PASS; item 47 both PASS; items 42 / 43 PASS. Formal's screens found no failure on any of
+  them at the measured band (A40, A43, A46, A49). No formal-flagged race was contradicted, but none was tested near
+  its bound either: the board ran one die at one temperature.
+- **Not covered:** the premises; the hold half; which value v; that the gate records are the routes'.
+
 ## A50. Board items 44 / 46: every RAM setup race formal's table form can state is now LEAN-CHECKED at the measured band. That is 135 (RAM port, launch) pairs on 23 of the 30 memory routes, kappa 1/20, every corner from tonight to August; the thinnest is iir's host write at 167 ps. 24 pairs are empty races (the launch switches no payload pin) and 17 have a payload shape the table cannot state; they are listed (shard A, 2026-11-29 07:45 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
 - **Problem:** A46 bounded each RAM port's setup race on item 44's memory routes and item 46's two arms with
   ramsafe.py, which is untrusted arithmetic. Are those races true in the Spec gate model for every delay at the
