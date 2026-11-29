@@ -11577,3 +11577,16 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   (and of its pc_meas / pc_slowmax) is the measurement's limit on this kernel's short, data-dependent loops, met on
   this route and not on v13's: no tool failure. The route's latency per call (lat_call_med_ns 186) stands. The
   headline lists it by name ("no steady state"), as every route without a P.
+### progress 18:22 (item 50 third build: each group's rings start 6 LUTs after its hold latches close -- the auditor's T211 start race (+44 ps at FAST_MIN) gone; bits 68bffb4b / 654b896f)
+- claude/audit T211 (pre-run, on the second pair 63f90db4 / 1cd9e70e): 512 / 512 rings live, but a new thinnest point
+  -- when a group is selected its first edge must reach each stage's hold latch after the latch closed (en -> uenn ->
+  select), and on s1 grp[5].ro[7] (T4 stage 0) that was +44 ps at FAST_MIN (g5.b2 T8 +230; >= 408 ps at x 0.23).
+  toggle_pulse.py now computes that race per stage from the en LUT's output (both paths, the four corners; limit 500 ps)
+  and reproduces the auditor's +44 / +230 ps on s1 and 887 ps on s2 (s1 FAILS).
+- toggle_ro_top.v: the NANDs take en through EN_DLY = 6 LUT1s (per group), the latches directly. Third build, seeds 1 /
+  2: build PASS, EQUIVALENT, check_toggles PASS, --check-gen 0 ps, **toggle_pulse PASS: start race >= 2943 ps, high >=
+  1415, low >= 2771, RAM period >= 5046 ps; GLS of all 8 groups x 8 band points: 512 ring-runs per route, 0 dead, walk
+  = GLS within 1 ps per arc**; fit self-test PASS, negative control FAILS from 650 ps (600 passes, yr +0.05-0.06), board
+  script offline PASS on both, item 36's counts exit 2.
+- research/board/toggle/s1, s2 = the third build (bits 68bffb4b / 654b896f, predicted.tsv b97cf799 / dc05f1ce); the
+  second pair withdrawn (git history 53371f2dc7). BOARD-QUEUE 1d and item 50 name it and both withdrawn pairs.

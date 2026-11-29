@@ -69,9 +69,10 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
    than item 37's hand recipe (16.35 vs 16.49 ns), so item 37 no longer tests the fastest xorshift, and items 38 / 40
    (flow v3's ipow and collatz64) are older builds of two kernels that item 44 runs from flow v10.
 1d. **Item 50** (2026-11-29: the RAMB18 clock-to-out and slice flip-flop band, item 36's method, two bitstreams,
-   ~5 minutes): run it any time after 48 / 49. **The pair below was REBUILT 2026-11-29 17:49 UTC** (bits 63f90db4 /
-   1cd9e70e): the first pair (de0e9346 / 7c9e9628) had one-stage rings whose flop clock pulse was as long as the ring's loop
-   (claude/audit T201, pre-run); if a copy of those bits is around, do not use it. It decides whether the memory
+   ~5 minutes): run it any time after 48 / 49. **The pair below is the THIRD build, 2026-11-29 18:21 UTC** (bits
+   68bffb4b / 654b896f). Withdrawn, do not use a copy of either: the first pair (de0e9346 / 7c9e9628: one-stage rings
+   whose flop clock pulse was as long as the ring's loop, claude/audit T201) and the second (63f90db4 / 1cd9e70e: a
+   group's first edge raced its hold latches, +44 ps at FAST_MIN, claude/audit T211). It decides whether the memory
    ports' clock-to-out lines may be sized at the board's RAM band instead of prjxray's SLOW_MAX, and what range the
    draws give RAMB / FF.
 1e. **Item 51** (2026-11-29 18:06 UTC: the store token on silicon -- fill under flow v14 with and without
@@ -189,12 +190,14 @@ at that night's band) the port lines a RAM-band rule would give take the cycle 2
 port fast fall, until the loop's own cycle binds; and the draws would test the band the board has instead of all of it.
 
 50. **The RAM / flop band (toggle_ro_top): 64 rings per bitstream on item 36's JTAG harness** --
-   cells/hw/toggle_ring/ (README there), two routes: research/board/toggle/s1/ (bit 63f90db4, predicted.tsv 6755d7ba)
-   and s2/ (bit 1cd9e70e, predicted.tsv 5a017f85), committed before any run (REBUILT 17:49 UTC; the first pair,
-   de0e9346 / 7c9e9628, is withdrawn: its T1 rings' flop clock was low for -443 .. +1038 ps, claude/audit T201).
+   cells/hw/toggle_ring/ (README there), two routes: research/board/toggle/s1/ (bit 68bffb4b, predicted.tsv b97cf799)
+   and s2/ (bit 654b896f, predicted.tsv dc05f1ce), committed before any run (third build, 18:21 UTC; withdrawn: the
+   first pair de0e9346 / 7c9e9628, T1 flop clock low -443 .. +1038 ps, claude/audit T201; the second 63f90db4 /
+   1cd9e70e, start race +44 ps at FAST_MIN, claude/audit T211).
    Kinds L8 / L16 (LUT rings: pin x again), B1 / B2 / B4 (1 / 2 / 4 RAM toggle stages: RAMB18E1 in bd_mem's
    configuration, write-first, CLKARDCLK -> DOADO once per stage) and T1 / T4 / T8 (flop toggle stages, C -> Q), 8
-   placements each; the one-stage rings (B1, T1) have 17 lead-in LUTs, the others 5. About 2-3 minutes per bitstream, as
+   placements each; the one-stage rings (B1, T1) have 17 lead-in LUTs, the others 5; each group's rings take its enable
+   through 6 LUT1s, its hold latches directly. About 2-3 minutes per bitstream, as
    item 36. From cells/:
 
        for s in s1 s2; do
@@ -211,8 +214,9 @@ port fast fall, until the loop's own cycle binds; and the draws would test the b
    Checks before the run: both routes fasm_audit PASS, decoded bits EQUIVALENT to the routed netlist, every ring's
    stages present and every RAM in bd_mem's configuration in the decoded bits (check_toggles.py, which fails on item
    36's netlist and on the first pair), every toggle stage's clock high and low for >= 1250 ps and every RAM clocked
-   at a period >= 2576 ps at the band's four corners (toggle_pulse.py: minimum high 1542, low 2561, period 5288 ps;
-   it FAILS the first pair, 9 / 8 stages), the walk equal to gen.py's reading and to the event GLS of the decoded
+   at a period >= 2576 ps, and every stage's hold latch closed >= 500 ps before the group's first edge reaches it, at
+   the band's four corners (toggle_pulse.py: minimum high 1415, low 2771, period 5046, start 2943 ps; it FAILS the
+   first pair, 9 / 8 stages, and the second's s1, start +44 / +230 ps), the walk equal to gen.py's reading and to the event GLS of the decoded
    netlist, ALL EIGHT groups at eight band points (FAST_MIN / SLOW_MAX to the ps; no ring dead; the first pair's
    s1 grp[5].ro[5] is dead in the same bench), the fit recovering a synthetic band and failing its negative
    control (an unmodelled 650 ps or more on every B ring FAILS; 600 ps passes with RAM y +0.06: a fixed cost up to

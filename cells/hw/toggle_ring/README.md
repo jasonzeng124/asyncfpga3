@@ -3,11 +3,14 @@
 Written 2026-11-29 for research (research/JOURNAL.md that day), on board item 36's pattern (cells/hw/carry_ring/).
 Untrusted until a board run: everything below is simulation and construction checks.
 
-**Rebuilt 2026-11-29 evening (the first pair, bits de0e9346 / 7c9e9628, was never run).** claude/audit T201 found,
-before any run, that a one-stage toggle ring's loop was about as long as its stage's clock pulse: the T1 flops' clock
-was low for -443 .. +1038 ps at the band's corners, and s1's grp[5].ro[5] is dead in the GLS (the old bench ran group 0
-only; nothing checked pulse widths). The one-stage rings (T1, B1) now have 17 lead-in LUTs; `toggle_pulse.py` checks
-every stage's clock and fails the first pair; the GLS runs all eight groups. Section "The pulse" below.
+**Rebuilt twice on 2026-11-29 (neither earlier pair was run).** claude/audit T201 found, before any run, that a
+one-stage toggle ring's loop was about as long as its stage's clock pulse: the T1 flops' clock was low for -443 ..
++1038 ps at the band's corners, and s1's grp[5].ro[5] is dead in the GLS (the old bench ran group 0 only; nothing
+checked pulse widths). The one-stage rings (T1, B1) got 17 lead-in LUTs, `toggle_pulse.py` checks every stage's clock,
+the GLS runs all eight groups. On that second pair claude/audit T211 found the start race thin: a group's first edge
+reached s1 grp[5].ro[7]'s first hold latch only +44 ps after the latch closed, at FAST_MIN. So each group's rings now
+take their enable through 6 LUT1s and the latches directly, and `toggle_pulse.py` checks that race too. Sections "The
+pulse" and "The start" below.
 
 ## Why
 Board item 36 placed CARRY4 and MUXF7 in their band (0.37 / 0.36 and 0.32, 2026-11-29), and the sizing rule and the
@@ -49,8 +52,14 @@ all three per stage from the route's prjxray SDF at the band's four corners (x, 
 requires high >= 1250 ps, low >= 1250 ps, RAM period >= 2576 ps. DS187 has no pulse-width row for the slice FF or the
 block RAM; 1250 ps is its largest CLB row (distributed RAM, T_MPW_LRAM) and 2576 ps is F_MAX_BRAM_WF_NC at -1
 (claude/audit's reading). The first pair failed it on every T1 ring (low -443 .. +1038 ps) and on one B1 (1103 ps).
-With 17 lead-in LUTs on T1 / B1 the minimum over every stage and corner is high 1542 ps, low 2561 ps, RAM period
-5288 ps (both routes).
+With 17 lead-in LUTs on T1 / B1 the minimum over every stage and corner is high 1415 ps, low 2771 ps, RAM period
+5046 ps (both routes of the third build; the second: 1542 / 2561 / 5288).
+
+**The start.** Selecting a group raises `en`. Every stage's hold latch must close (en -> uenn -> the latch's select
+pin) before the group's first edge reaches the latch's data pin, or that edge is swallowed and the ring never starts
+(toggle_measure.py would see it "not turning" and exit 2). The NANDs take `en` through `EN_DLY` = 6 LUT1s (`en_d`), the
+latches take it directly. `toggle_pulse.py` computes the race per stage, both paths from the en LUT's output, at the
+band's four corners, and requires >= 500 ps: the second pair had +44 ps (s1) and fails; the third has >= 2943 ps.
 
 **What a B ring times is the write-first path.** bd_mem's loads use the read path. prjxray has one CLK -> DO arc for
 both; a read toggle needs RAM contents, and neither cells/gls/fid/fasm2net.py (it refuses any INIT feature: "RAMB18
@@ -81,20 +90,21 @@ against T8 for the consistency test).
 
 ## Builds and checks (2026-11-29, before any board run)
 `TC=... cells/hw/toggle_ring/build.sh OUT SEED 100` then `GLS=1 GLS_PAR=3 cells/hw/toggle_ring/fullstack.sh OUT`. nextpnr
-6e5d224472232d5d (toolchain.sh all ok, toolchain.txt in each dir), source md5 0d77f782. 56 RAMB18E1, 104 toggle flops.
+6e5d224472232d5d (toolchain.sh all ok, toolchain.txt in each dir), source md5 ae97e21f. 56 RAMB18E1, 104 toggle flops.
 Board copies (bits and predictions committed before any run): `research/board/toggle/s1/`, `research/board/toggle/s2/`.
 
 | route | seed / --freq | .bit md5 | predicted.tsv md5 | fasm_audit | bits vs routed JSON | check_toggles | toggle_pulse (min high / low / RAM period) | event GLS vs walk |
 |---|---|---|---|---|---|---|---|---|
-| s1 | 1 / 100 | 63f90db4 | 6755d7ba | PASS | EQUIVALENT | PASS | PASS (1553 / 2960 / 5288 ps) | 512 ring-runs (8 groups x 8 band points), 0 dead, AGREE (0 ps beyond 1 ps / arc) |
-| s2 | 2 / 100 | 1cd9e70e | 5a017f85 | PASS | EQUIVALENT | PASS | PASS (1542 / 2561 / 5500 ps) | 512 ring-runs, 0 dead, AGREE (0 ps beyond 1 ps / arc) |
+| s1 | 1 / 100 | 68bffb4b | b97cf799 | PASS | EQUIVALENT | PASS | PASS (1415 / 2955 / 5719 ps; start 2943) | 512 ring-runs (8 groups x 8 band points), 0 dead, AGREE (0 ps beyond 1 ps / arc) |
+| s2 | 2 / 100 | 654b896f | dc05f1ce | PASS | EQUIVALENT | PASS | PASS (1449 / 2771 / 5046 ps; start 3004) | 512 ring-runs, 0 dead, AGREE (0 ps beyond 1 ps / arc) |
+| second pair, withdrawn | 1, 2 / 100 | 63f90db4, 1cd9e70e | 6755d7ba, 5a017f85 | PASS | EQUIVALENT | PASS | **start race: s1 FAIL (+44, +230 ps), s2 887 ps**; pulses 1542 / 2561 / 5288 | 512 ring-runs each, 0 dead |
 | first pair, withdrawn | 1, 2 / 100 | de0e9346, 7c9e9628 | b2583680, 7e712bef | PASS | EQUIVALENT | (16 rings with 5 lead-in LUTs: FAIL now) | **FAIL: 9 / 8 stages** (T1 low down to -443 ps) | group 0 only: AGREE; all groups (2026-11-29 evening): s1 grp[5].ro[5] DEAD at FAST_MIN |
 
 The band points of the GLS: FAST_MIN, SLOW_MAX and (x, y) = (0.288, 0.2), (0.288, 0.6), (0.288, 1.0), (0.22, 0.2),
 (0.23, 0.35) (2026-11-29's measured LUT band with a RAM / FF guess), (0.2, 0.2).
 
 - **Walk** (toggle_predict.py, s1 medians over the 8 placements of each kind): the RAM adds 3738 ps per B stage per
-  period (2 x (2454 - 585)), so B1 / B2 / B4 move 14 / 32 / 38 % between y 0.2 and 1.0 (x 0.288; B1 25 % on the first
+  period (2 x (2454 - 585)), so B1 / B2 / B4 move 13 / 31 / 38 % between y 0.2 and 1.0 (x 0.288; B1 25 % on the first
   pair, before its 12 extra lead-in LUTs); the flop adds 424 ps per T stage, T1 / T4 / T8 move 2 / 8 / 9 %. `--check-gen`: gen.py's own SDF reading gives the same periods (0 ps
   beyond rounding) at three (x, y) points, on both routes.
 - **Event GLS** of all eight groups (every ring) on the netlist decoded from the bits, GLS_MODEL=fid, at the eight

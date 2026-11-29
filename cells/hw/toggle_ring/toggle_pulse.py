@@ -18,6 +18,15 @@ at the four corners of the band (x, y) in {0, 1}^2, x = LUT / wire / site-pip ar
 y = RAM and flop arcs; every term is linear in (x, y), so the four corners bound every band point.  The clock net
 from ux.O to the RAM / flop pin carries both edges of the pulse, so it cancels (transport delays, as the GLS).
 
+START RACE (claude/audit T211, 2026-11-29, pre-run): selecting a group raises en; the hold latches of its stages
+must close (en -> uenn -> each latch's select pin) before the group's first edge reaches the latch's data pin (en ->
+[the rings' start delay] -> NAND -> lead-in LUTs -> stages -> q).  Both paths start at the en LUT's output; per stage
+
+    start(f) = (en -> ... -> NAND -> ... -> q -> latch data pin) - (en -> uenn -> latch select pin)
+
+at the same four corners (the RAM / flop arc on the first path at y).  The rebuilt pair of 2026-11-29 17:49 had +44 ps
+at FAST_MIN on s1 grp[5].ro[7] (T4 stage 0).  Limit: start >= 500 ps.
+
 Limits (DS187 v1.21 as read by claude/audit 15:47: no minimum pulse width row for the slice flip-flop or for the
 block RAM; the largest CLB pulse-width row is the distributed RAM's T_MPW_LRAM 1.25 ns; F_MAX_BRAM_WF_NC 388.20 MHz
 at -1 = 2.576 ns): high >= 1250 ps and low >= 1250 ps for every stage, and L >= 2576 ps for every RAM stage, at every
@@ -33,7 +42,7 @@ spec = importlib.util.spec_from_file_location("toggle_predict", os.path.join(HER
 tp = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(tp)
 
-H_MIN, L_MIN, RAM_PERIOD_MIN = 1250, 1250, 2576
+H_MIN, L_MIN, RAM_PERIOD_MIN, START_MIN = 1250, 1250, 2576, 500
 CORNERS = [(0.0, 0.0), (0.0, 1.0), (1.0, 0.0), (1.0, 1.0)]
 
 
@@ -85,10 +94,68 @@ def iop(E, s, d):
     return w[0]
 
 
+def walk_back(R, pin, through):
+    """arcs from the first driver outside instances containing `through` to `pin` (IC + IOPATH, driver first)"""
+    arcs = []
+    while True:
+        drv, w = R[pin]
+        arcs.append((w, "rest"))
+        inst = drv.rpartition("/")[0]
+        if through not in inst:
+            return drv, arcs[::-1]
+        return_pin = None
+        for s, lst in E_GLOBAL.items():
+            if s.startswith(inst + "/") and any(d == drv for d, _, _ in lst):
+                return_pin = s
+                arcs.append(([w2 for d2, w2, _ in E_GLOBAL[s] if d2 == drv][0], "rest"))
+                break
+        if return_pin is None:
+            raise ValueError("%s: no input" % inst)
+        pin = return_pin
+
+
+def start_race(E, R, t, pref, g, i):
+    """-> (edge arcs, close arcs) for stage i: both from the en LUT's output, as (triple, class) lists"""
+    inv = pref + "inv"
+    ins = [s for s in E if s.startswith(inv + "/") and any(d == inv + "/O6" for d, _, _ in E[s])]
+    en_pin = [p for p in ins if not R[p][0].startswith(pref)]
+    if len(en_pin) != 1:
+        raise ValueError("%s: %d enable inputs" % (inv, len(en_pin)))
+    root, arcs_e = walk_back(R, en_pin[0], ".edl[")
+    arcs_e.append((iop(E, en_pin[0], inv + "/O6"), "rest"))
+    up = "%string.st[%d].up" % (pref, i)
+    upins = [s for s in E if s.startswith(up + "/") and any(d == up + "/O6" for d, _, _ in E[s])]
+    drv = {p: R.get(p, ("", None))[0] for p in upins}           # the latch's own feedback pin is not in R
+    data = [p for p in upins if (".flop.uff/" in drv[p] or ".ram.uram/" in drv[p])]
+    sel = [p for p in upins if drv[p] == "grp[%d].uenn/O6" % g]
+    if len(data) != 1 or len(sel) != 1:
+        raise ValueError("%s: data %d / select %d pins" % (up, len(data), len(sel)))
+    q = R[data[0]][0]
+    for s_, d_, w_, c_ in t["path"]:
+        arcs_e.append((w_, c_))
+        if d_ == q:
+            break
+    else:
+        raise ValueError("%s: q %s not on the ring's cycle" % (up, q))
+    arcs_e.append((R[data[0]][1], "rest"))
+    uenn = "grp[%d].uenn" % g
+    uin = [s for s in E if s.startswith(uenn + "/") and any(d == uenn + "/O6" for d, _, _ in E[s])]
+    if len(uin) != 1 or R[uin[0]][0] != root:
+        raise ValueError("%s: its input is not driven by %s" % (uenn, root))
+    arcs_c = [(R[uin[0]][1], "rest"), (iop(E, uin[0], uenn + "/O6"), "rest"), (R[sel[0]][1], "rest")]
+    return arcs_e, arcs_c
+
+
+def at2(arcs, x, y):
+    return sum(at(w, y if c in ("carry", "f7") else x) for w, c in arcs)
+
+
 def main():
     sdf = sys.argv[1]
     tsv = sys.argv[sys.argv.index("--tsv") + 1] if "--tsv" in sys.argv else None
     E = tp.parse(sdf)
+    global E_GLOBAL
+    E_GLOBAL = E
     R = {}
     for s, lst in E.items():
         for d, w, _ in lst:
@@ -115,8 +182,14 @@ def main():
             lmin = min(tp.period(t, x, y, y) / 2.0 - (sum(at(w, x) for w in ap) - sum(at(w, x) for w in ad))
                        for x, y in CORNERS)
             Lmin = min(tp.period(t, x, y, y) / 2.0 for x, y in CORNERS)
+            try:
+                ae, ac = start_race(E, R, t, pref, g, i)
+                smin = min(at2(ae, x, y) - at2(ac, x, y) for x, y in CORNERS)
+            except (ValueError, KeyError) as e:
+                broken.append("g%d.b%d st%d start race: %s" % (g, b, i, e))
+                continue
             r = dict(ring="g%d.b%d" % (g, b), kind=k, stage=i, pw_hops=hops, high_min=hmin, low_min=lmin,
-                     loop_min=Lmin)
+                     loop_min=Lmin, start_min=smin)
             rows.append(r)
             why = []
             if hmin < H_MIN:
@@ -125,22 +198,26 @@ def main():
                 why.append("low %.0f < %d" % (lmin, L_MIN))
             if k[0] == "B" and Lmin < RAM_PERIOD_MIN:
                 why.append("RAM clock period %.0f < %d" % (Lmin, RAM_PERIOD_MIN))
+            if smin < START_MIN:
+                why.append("start race %.0f < %d" % (smin, START_MIN))
             if why:
                 fails.append("%s %s st%d: %s" % (r["ring"], k, i, ", ".join(why)))
     if tsv:
         with open(tsv, "w") as f:
-            f.write("ring\tkind\tstage\tpw_hops\thigh_min_ps\tlow_min_ps\tloop_min_ps\n")
+            f.write("ring\tkind\tstage\tpw_hops\thigh_min_ps\tlow_min_ps\tloop_min_ps\tstart_min_ps\n")
             for r in rows:
-                f.write("%s\t%s\t%d\t%d\t%.0f\t%.0f\t%.0f\n" % (r["ring"], r["kind"], r["stage"], r["pw_hops"],
-                                                              r["high_min"], r["low_min"], r["loop_min"]))
+                f.write("%s\t%s\t%d\t%d\t%.0f\t%.0f\t%.0f\t%.0f\n" % (r["ring"], r["kind"], r["stage"], r["pw_hops"],
+                                                                  r["high_min"], r["low_min"], r["loop_min"],
+                                                                  r["start_min"]))
     by = {}
     for r in rows:
         by.setdefault(r["kind"], []).append(r)
-    print("kind  stages  high_min(ps)  low_min(ps)  loop_min(ps)   [minimum over stages and the band's 4 corners]")
+    print("kind  stages  high_min(ps)  low_min(ps)  loop_min(ps)  start_min(ps)   [minimum over stages and the band's 4 corners]")
     for k in sorted(by, key=lambda k: ("BT".index(k[0]), int(k[1:]))):
         v = by[k]
-        print("%-4s  %6d  %12.0f  %11.0f  %12.0f" % (k, len(v), min(r["high_min"] for r in v),
-                                                   min(r["low_min"] for r in v), min(r["loop_min"] for r in v)))
+        print("%-4s  %6d  %12.0f  %11.0f  %12.0f  %13.0f" % (k, len(v), min(r["high_min"] for r in v),
+                                                          min(r["low_min"] for r in v), min(r["loop_min"] for r in v),
+                                                          min(r["start_min"] for r in v)))
     for s in broken:
         print("WALK FAILED " + s)
     for s in fails:
@@ -148,8 +225,8 @@ def main():
     if broken:
         print("toggle_pulse: %d stage(s) could not be walked -> BROKEN" % len(broken))
         return 2
-    print("toggle_pulse: %d stages, %d below the limits (high, low >= %d / %d ps; RAM clock period >= %d ps) -> %s"
-          % (len(rows), len(fails), H_MIN, L_MIN, RAM_PERIOD_MIN, "FAIL" if fails else "PASS"))
+    print("toggle_pulse: %d stages, %d below the limits (high, low >= %d / %d ps; RAM clock period >= %d ps; start race "
+          ">= %d ps) -> %s" % (len(rows), len(fails), H_MIN, L_MIN, RAM_PERIOD_MIN, START_MIN, "FAIL" if fails else "PASS"))
     return 1 if fails else 0
 
 

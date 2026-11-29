@@ -62,6 +62,14 @@
 // in the GLS (claude/audit T201 found it; research's GLS had run group 0 only).
 // So the one-stage rings (T1, B1) get PRE1 = 17 lead-in LUTs, the others keep 5.
 //
+// THE START.  Selecting a group raises en; every stage's hold latch must close
+// (en -> uenn -> the latch's select) before the group's first edge reaches the
+// latch's data pin, or the edge is swallowed and the ring never starts.  The
+// rebuilt pair had +44 ps of that at FAST_MIN (s1 grp[5].ro[7], claude/audit
+// T211; >= 408 ps at the measured band).  So the rings' NANDs take en through
+// EN_DLY LUT1s (en_d) and the latches take it directly: the latches close first
+// by EN_DLY hops.  toggle_pulse.py checks this race too (>= 500 ps).
+//
 // WHAT IS MEASURED.  Per ring the period is linear in the band, as gen.py
 // annotates it (GLS_SDF_FIELD=band, GLS_SDF_BAND=x,
 // GLS_SDF_BAND_CELL=RAMB18E1_RAMB18E1=yr,SLICE_FFX=yf):
@@ -82,6 +90,7 @@ module toggle_ro_top (output wire led_red, output wire led_green);
     localparam integer W   = 48;         // DR width -- do not widen (ro_many)
     localparam integer PRE = 5;          // LUT buffers ahead of a 2-, 4- or 8-stage toggle chain
     localparam integer PRE1 = 17;        // ... ahead of a one-stage chain (T1, B1): THE PULSE
+    localparam integer EN_DLY = 6;       // LUT1s between en and the group's NANDs: THE START
     localparam integer PW  = 8;          // LUT buffers in each stage's pulse delay
     localparam [7:0]   TAG = 8'hA5;
 
@@ -130,12 +139,19 @@ module toggle_ro_top (output wire led_red, output wire led_green);
     // ---- the rings ---------------------------------------------------------
     wire [K-1:0] ring_fb;
 
-    genvar g, b, i, j;
+    genvar g, b, i, j, e;
     generate for (g = 0; g < G; g = g + 1) begin : grp
         wire en = (hold_group == g[3:0]);
         // the toggle stages' hold latches are transparent while the group is parked
         (* keep *) wire en_n;
         (* keep *) LUT1 #(.INIT(2'h1)) uenn (.I0(en), .O(en_n));
+        // the rings start EN_DLY hops after the hold latches close (THE START)
+        (* keep *) wire [EN_DLY:0] ed;
+        assign ed[0] = en;
+        for (e = 0; e < EN_DLY; e = e + 1) begin : edl
+            (* keep *) LUT1 #(.INIT(2'h2)) u (.I0(ed[e]), .O(ed[e+1]));
+        end
+        wire en_d = ed[EN_DLY];
 
         for (b = 0; b < B; b = b + 1) begin : ro
             localparam integer KC = kcls(g, b);
@@ -143,7 +159,7 @@ module toggle_ro_top (output wire led_red, output wire led_green);
             wire z, fb;
 
             // the closing inversion, ro_many's NAND (INIT 4'h7 = ~(I1 & I0))
-            (* keep *) LUT2 #(.INIT(4'h7)) inv (.I0(z), .I1(en), .O(fb));
+            (* keep *) LUT2 #(.INIT(4'h7)) inv (.I0(z), .I1(en_d), .O(fb));
             assign ring_fb[g * B + b] = fb;
 
             if (KC == 0) begin : lring
