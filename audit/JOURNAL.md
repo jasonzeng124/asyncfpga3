@@ -3647,3 +3647,16 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   difference. So "3.7 % below the simulation" is ~1 %, and item 42 runs ~8 % slower than BOARD-QUEUE's own prediction
   (~13.3 ns) while item 39 meets its (~17.5). Row at the top (OVERSTATED in precision). T189 next: own rebuild + same-vector
   GLS of both routes at the P convention and at tonight's measured band, to set predicted against measured.
+### progress 05:00
+- formal aa5ee3e337 accepts T183 and corrects A31 (no Lean committed; A24 / A26 do not compose; the audit's
+  Chain.build_computes is the proof of record; no bounded-runs part; token level) -- re-read, accurate; noted in the row.
+- research cca8b82a1d / its journal 04:48: corner tools (dyn_sta.py = nextpnr on its own SDF; dyn_corner.sh; p_corner.sh
+  with corners worst = the P convention, slowmax, meas = item 36 tonight: LUT / routing / chains / FF / RAMB 0.2305,
+  CARRY4 0.365, F7F8 0.32). First numbers (collatz Dynamatic, 4 routes): nextpnr 13.79, prjxray SLOW_MAX 17.62, meas
+  9.45, worst 11.39, FAST_MIN 6.79 ns; ours collatz s1 P 14483 worst / 14129 meas. Their STA leaves out pins on or after
+  a combinational loop; mine cuts back edges; my 22 routes so far have 0 back edges, so it cannot matter there.
+- T187: 16 / 62 kernels done; every seed's Fmax = research's record, own STA = nextpnr's period (<= 1 ps). Geomean over
+  16 kernels: Dynamatic at the P convention 0.854 x nextpnr's figure, at meas 0.745 x, at prjxray SLOW_MAX 1.308 x.
+- T189 queued: own rebuilds of items 42 (spec) and 39 (its command) at 8333509189, then GLS on col18 at the P convention,
+  meas and SLOW_MAX (latency slope = the simulated ns / iteration on the board's own vectors). T186 adds meas and
+  SLOW_MAX on both quadrec routes.
