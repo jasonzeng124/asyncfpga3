@@ -3718,3 +3718,13 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   predicted.tsv on all 128 rings (s1 and s2), 0 ps; and xray_delay.py on the committed routed JSON + nextpnr SDF
   regenerates the committed xray SDFs byte for byte (dc74fd91 / cadce3e3). So item 36's y values rest on the route's
   own model terms (added to the item-36 row).
+### progress 05:18
+- T187: Dynamatic collatz with all 4 recorded seeds, own STA: nextpnr 13.789, prjxray SLOW_MAX 17.619, P convention
+  11.382, meas 9.445, FAST_MIN 6.787 ns -- research's journal (04:48): 13.79 / 17.62 / 11.39 / 9.45 / 6.79. Agree.
+- formal 1afc6075e5 (job 3 start, tools only): pin_band.py / band_1129.json pin LUT + wire arcs to [0.222, 0.236]
+  tonight .. [0.282, 0.294] August (item 36 L-ring fits +-2 sigma; ring128's August 0.288 +-0.006), CARRY4 / MUXF7 from
+  item 36 scaled by 1/0.9229 to August. Lead for when job 3 claims a design correct "for the measured bands": the
+  pinned range contains the rings but not where August's KERNEL fits sat (x 0.211-0.227, gcd 0.213: SIM-VS-BOARD
+  table A), and tonight's kernels (items 39 / 41 / 42 / 43) sit 1-7 % under the 0.288 simulation, i.e. not at the
+  rings' 0.226 either: the ring-derived band is not yet shown to be where kernel arcs sit (item 48 tests this).
+- T190 (subagent): formal A41 PlainRoutePass audit started (brief audit/t190/BRIEF.md).
