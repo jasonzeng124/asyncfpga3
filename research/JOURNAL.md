@@ -10961,3 +10961,18 @@ twoloops the largest gains, memory kernels unchanged, no kernel losing PASS.
   missing loop_path s4 (farm limit) and single_loop s2-s4 (its farm task still running).
 - **research/data/fifteen/README.md**: the top paragraph now states the restated numbers (ours, replacing the auditor's
   interim ones); every ratio below it is named as the two-corner one.
+### progress 12:26 (a bound on placement: short handshake hops would be worth 14-23 %; the prior placement work explains why it is not a quick lever)
+- countloop s1 at the measured band (P 18529 ps): the critical cycle's long hops are the loop's control path -- the
+  compare's request to the two steers' joins (995 / 1113 ps, one net), fork -> link -> join (554 / 808 ps), even the
+  compare cell's own join -> OR (865 ps): each handshake LUT sits by the 32-bit latch bank it drives. What-if on the
+  timed event graph (every inter-instance handshake hop off the chains capped, chains and datapath unchanged):
+  | route | cap 600 ps | 400 | 300 | 200 |
+  |---|---|---|---|---|
+  | countloop s1 | -7 % | -13 % | -18 % | -23 % |
+  | collatz s1 | 0 % | -9 % | -15 % | -21 % |
+  | branchloop s1 | -4 % | -9 % | -14 % | -20 % |
+- Why it is not quick: cells/hw/rloc_stamp.py's variants put each link's controller beside its own latch bank (v1-v4:
+  the enable net is on the cycle too), and the variants that pull the stages together (v5-v10 "spine") could not be
+  placed on bench designs (journal 2026-11-0x: v8 "Unable to find legal placement"); soft weights on the ring's nets did
+  not help (research/data/suite/ringplace: mean +0.68 ns over 8 routes). A ring-compact placement that keeps every
+  stage's bank beside its controller is a project, not a knob. Lead, not started.
