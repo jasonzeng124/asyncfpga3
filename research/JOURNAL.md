@@ -11806,3 +11806,8 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 - worst / SLOW_MAX / FAST_MIN + m50 draws 51101-51108 per route, GATE_RUNTS=fail, arrays against the C: 22 / 22 PASS
   4 / 4, all EQUIVALENT, no runt (narrowest 3422 / 1281 ps). Prediction in the item: both PASS, per-call ratio 1.34
   (1.25-1.43), measured with research/tools/suite/lat_ratio.py on the two board logs.
+### progress 21:18 (v15 preview, twoloops s1: P 14577 vs flow v14's 13984 (+4.2 %); with collatz's +11.7 % the chain band has not paid in the flow on 2 of 2 seeds; fold64 pending)
+- Within the written prediction (-10 .. +10 %), but the same sign as collatz. The static estimate was 0 .. -3 %. Unless
+  fold64 shows a gain, flow v15 goes WITHOUT CA_CHAIN_BAND_REL (item 48 says the band is physically right; the flow
+  does not turn it into speed, and its farm time is better spent on the store token, the fusion cap and the RAM
+  band). DRAW_MODEL=m50 (the judge at every measured band) stays in v15 either way.
