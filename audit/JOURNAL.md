@@ -3900,3 +3900,6 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   trio 18 / 10 / 13; own flatten_array oracle 1 / 1 per half; own quadrec oracle 10 / 10 per route); latency ratio 0.582
   recomputed from the raw logs (T186 predicted 0.57-0.58). Item 47's README table swaps the two routes' md5s (the
   per-route rebuild files are right). Rows added.
+### progress 07:49
+- formal A50 (d3d6c35982): 23 generated instance files (135 RAM-setup pairs on items 44 / 46's memory routes) build in
+  the from-source Mathlib project; 270 theorems, standard axioms (tables propext only); row added (same scope as A47).
