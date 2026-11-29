@@ -11,6 +11,28 @@ BDC_LINK_FASTFALL=1 BDC_MERGE_RES_LINK=ucontrol_merge0`; every build also `BD_DS
 ./hw/build_bench.sh KERNEL`. MLIR overrides are copied over `build/frontend/K/comp/handshake_transformed.mlir` for
 the build only (BOARD-QUEUE item text shows the cp / restore lines).
 
+## 2026-11-29 (15:20 UTC): BDC_STORE_LOOPTOKEN=2 and BDC_MEM_TOKLINK -- in-place controllers and inner loops (farm suite13t_s5a_v14st2 filed)
+
+- **What they build** (bdc/emit.py, both opt-in; research/data/storetoken/README.md): =2 extends the loop-carried
+  completion token of =1 (entry below) to (a) in-place controllers -- one load and one store on the controller, LS (the
+  load's completion is the store's program-order token), every accessor marked `mem_interface<MC>` with no
+  `handshake.deps` by Dynamatic's dependence analysis, all in the loop's block -- and (b) loops that exit into an
+  enclosing loop (the exit token joins the completion token). BDC_MEM_TOKLINK puts a bd_link on the LS chain's token, so
+  the store station's port-quiet acknowledge no longer holds the load station.
+- **The reordering they allow, and the claim:** with the token latch and the completion join off the loop, the load of
+  iteration k+1 may reach the port before the store of iteration k (they meet at the arbiter in either order). Everything
+  else stays ordered by structure: one station per access serves its iterations in order (store after store, load after
+  load), and within an iteration the store waits for the load's completion. So the only order given up is store(k) ->
+  load(k+1): a read-after-write across iterations, which Dynamatic's analysis rules out for MC-marked accessors (else it
+  gives the array an LSQ and a deps list, and =2 refuses: checked on kernels/rawdep under force-mc).
+- **Asked, token level:** (1) memEnd -- and every data result of the call -- after every store completion of the call,
+  for (a) and (b); (2) that the only reordering of a controller's accesses the constructions permit is a load of a later
+  iteration before a store of an earlier one, so that a kernel with no read-after-write across iterations computes the
+  sequential result and final array. A schedule-level check would do; our evidence is RTL only (arrays right on 13
+  kernels, kernels/rawdep's ordering held by the loop's lockstep: it could not be made to fail with today's knobs).
+- **Why it matters:** on image_resize's routed graph (measured band) the two constructions together are worth up to
+  -25 % beyond the port fast fall (upper bound); a routed A/B on mul_example s1 is running locally.
+
 ## 2026-11-29 (15:08 UTC): the RAM-port races of your A68 against the RAM's own band -- before research prices the RAMB18 below SLOW_MAX
 
 - **Why:** BOARD-QUEUE item 50 (cells/hw/toggle_ring; research/JOURNAL.md 2026-11-29) measures where this die sits in
