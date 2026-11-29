@@ -10558,3 +10558,8 @@ binary of the first start, of flow v10's suite and of Dynamatic's 248 routes.   
   10 -> 9, UCMPI2 7 -> 6, UMUX1 3 -> 2). UCMPI2 and UMUX1 are on the critical cycle (~0.38 ns per element at the
   measured band): ~0.7 ns of 14.1, ~5 %. Both stay out of every flow until their evidence is in (item 48 for the
   chains; draws with m36 for the carry band) and until v12 / v13's parts and resumes are done.
+
+## Session 2026-11-29 06:24 UTC -- cluster-research-30912575-1, third start (job requeued again: now ends 2026-12-01 06:23 UTC; fresh /tmp) -- (in progress)
+Lock: this wrapper's own id (06:12:30Z, the second start's last commit); taken 06:24 UTC.
+cluster: fresh /tmp again (requeue under the same id): the second start's corner runs (/tmp/bot/cr), the die-shift
+check and the Dynamatic re-timing are lost and get relaunched; compile-slot file (4) and commit helper recreated.
