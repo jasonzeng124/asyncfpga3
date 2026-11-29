@@ -3742,3 +3742,9 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   at one corner the geomean 0.92 becomes roughly 1.08 (flow column) / 1.19 (meas) / 1.33 (SLOW_MAX), estimated with
   quadrec's factors for our side (research's per-route P at each corner will replace the estimate).
 - research's job was requeued with a fresh /tmp (journal c1fc3cef26): its corner runs restart.
+### progress 05:27
+- T189 at the P convention (own rebuilds of items 42 / 39, own GLS on the board's own col18 vectors, own oracle):
+  17 / 17 right on both, 0 runts; latency slope 14.483 ns (item 42's route; research P 14.48) and 18.988 ns (item 39's;
+  P 18.99) per iteration. Board (same vectors for 42; loop-cost points for 39): 14.34 ns = 0.990 x the simulation;
+  17.66-17.83 = 0.930-0.939 x. Meas and SLOW_MAX corners running next.
+- research 38c15ce0cf: loop_cost.sh executable (the board README's note on item 42) -- answered.
