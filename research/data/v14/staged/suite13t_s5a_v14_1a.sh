@@ -1,18 +1,21 @@
 #!/bin/bash
 #CLUSTER array=1-31 cores=2 mem=16G time=240
-# flow v14 = flow v13 (below, unchanged) + three opt-in knobs, all general (no kernel named) -- research/JOURNAL.md
-# 2026-11-29:
+# flow v14 = flow v13 as amended 2026-11-29 (below: DRAW_MODEL=m36, SUITE_CORNERS) + ONE opt-in knob, general (no
+# kernel named) -- research/JOURNAL.md 2026-11-29:
 #   * CA_CELL_BAND=m36: the sizing rule prices CARRY4 / MUXF7-F8 at board item 36's band (claude/board
 #     results/2026-11-29-item36-carry: CARRY4 y 0.37 / 0.36, F7 0.32, with LUT-only rings at x 0.233 / 0.228 the same
 #     night), carried to each rule corner (0.20 -> CARRY4 0.355, F7 0.312; 0.31 -> 0.482, 0.431), where it priced them
-#     at SLOW_MAX ("never measured"). Static estimate on item 42's route: -5 elements, the current critical cycle -12.3 %
-#     (research/tools/corner/rule_static.sh; the suite-wide estimate in research/data/corner/).
-#   * DRAW_MODEL=m36: the draws take CARRY4 / F7F8 from the same measured point (research/tools/corner/bench_gate_m36.sh,
-#     +- 0.025 around it at each draw's operating point), not uniform over [0.20, 1.0]: the judge tests the band the
-#     rule assumed. Chains, the rest, FF / RAMB and the scatter are drawn as before.
-#   * SUITE_CORNERS="slowmax meas": the judged route's P also at SLOW_MAX and at the board's measured band, on the
-#     result line (P_slowmax=, P_meas=), so the headline names both sides' corner from the flow's own results.
-# Control: flow v13's same (kernel, seed).
+#     at SLOW_MAX ("never measured"). The judge (v13's m36 draws) tests exactly that band. Static estimate on the current
+#     critical cycle (research/tools/corner/rule_static_route.sh, five v10 seed-1 routes): collatz -12.3 %, collatz64
+#     -3.2 %, branchloop -2.5 %, lfsrfind and memsum 0. Local preview, collatz s1: P 13.81 ns (v10's same seed 14.48).
+# Control: flow v13's same (kernel, seed) -- the same judge, so PASS counts and P compare directly.
+# AMENDED 2026-11-29 (before this part was submitted; every v13 part was still waiting -- research/JOURNAL.md that day):
+# DRAW_MODEL=m36 -- the owner (PROGRAM.md, 2026-11-29: "Replace the draw model's uniform [0.20, 1.0] for these cells"):
+# the draws take CARRY4 / MUXF7-F8 from board item 36's measured point (research/tools/corner/bench_gate_m36.sh) -- and
+# SUITE_CORNERS="slowmax meas" -- every Dynamatic ratio names both sides' corner: the judged route's P also at SLOW_MAX
+# and at the measured band on the result line. Neither changes the sizing loop or a route (P at the flow column is as
+# before); only the draws' CARRY4 / F7 band and two extra timing runs at the end. Flow v12 (the control) keeps the old
+# draws, so PASS counts are compared with that in mind; P is compared as before.
 # Added 2026-11-22 (research/JOURNAL.md that day), before this part was submitted: AUTO_SEARCH_KEEPDEPTH=1
 # AUTO_SEARCH_OVERBUILD=4 BDC_SHIFT_MASK=1. KEEPDEPTH builds the search's structure with the base route's link depths
 # (bdc's token floor lowered them, so the search's predictions failed on quadrec only: census of v10's 89 search
@@ -53,7 +56,7 @@ set -uo pipefail
 KS=(xorshift collatz collatz64 ipow gcd isprime straight countloop sqrtsub nest3 twoloops brhash lfsrfind quadrec horner fold64 varshift cmpchain nested branchloop digitsum digitdiv divmodu divmods test_divui memsum dot2 gather fill factorial iterative_division iterative_sqrt test_loop_free test_int16 test_bitint unused_arg if_loop_1 if_loop_2 sumi3_mem fir simple_example_1 while_loop_3 if_convert test_memory_1 test_memory_2 test_bool_array binary_search mul_example share_test_2 test_stdint spmv sobel test_flatten_array image_resize vector_rescale stencil_2d iir share_test_1 single_loop loop_path nested_loop video_filter)
 NK=${#KS[@]}
 K=${KS[$(( TASK - 1 + 0 ))]}; S=1
-export CA_JOBS=2 DRAW_JOBS=2 PNR_TIMEOUT=3600 BDC_AUTO_REWRITES=0 CA_BENCHCAP=1 AUTO_TRIM=1 AUTO_TRIM_SCOPE=cycle AUTO_RACE_Z=4.5 AUTO_PROVED_RW=cache AUTO_OVERBUILD=3 AUTO_OVERBUILD_LATE=4 TRIM_STAGEFIX=1 AUTO_RACE_KEEP=1 AUTO_PROVED_RW_CACHE=research/data/autorw/cache_v11.tsv AUTO_LATE_AFTER_SEARCH=1 AUTO_GUARD_E=0.90,1.10 AUTO_RACE_KAPPA=0.13 BDC_MEM_FASTFALL=2 AUTO_TRIM_PORTS=1 AUTO_CKPT=1 AUTO_SEARCH_KEEPDEPTH=1 AUTO_SEARCH_OVERBUILD=4 BDC_SHIFT_MASK=1 DRAW_MODEL=m36 CA_CELL_BAND=m36 SUITE_CORNERS="slowmax meas"
+export CA_JOBS=2 DRAW_JOBS=2 PNR_TIMEOUT=3600 BDC_AUTO_REWRITES=0 CA_BENCHCAP=1 AUTO_TRIM=1 AUTO_TRIM_SCOPE=cycle AUTO_RACE_Z=4.5 AUTO_PROVED_RW=cache AUTO_OVERBUILD=3 AUTO_OVERBUILD_LATE=4 TRIM_STAGEFIX=1 AUTO_RACE_KEEP=1 AUTO_PROVED_RW_CACHE=research/data/autorw/cache_v11.tsv AUTO_LATE_AFTER_SEARCH=1 AUTO_GUARD_E=0.90,1.10 AUTO_RACE_KAPPA=0.13 BDC_MEM_FASTFALL=2 AUTO_TRIM_PORTS=1 AUTO_CKPT=1 AUTO_SEARCH_KEEPDEPTH=1 AUTO_SEARCH_OVERBUILD=4 BDC_SHIFT_MASK=1 DRAW_MODEL=m36 SUITE_CORNERS="slowmax meas" CA_CELL_BAND=m36
 echo "suite13t_s5a_v14 kernel $K seed $S (flow v14)" > "$OUT/task.txt"
 mkdir -p "$OUT/auto"
 # $SHARED state (added 2026-11-20 15:45 UTC, before this request started; the flow is unchanged): suite13t lost ~30 % of

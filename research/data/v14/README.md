@@ -1,8 +1,9 @@
-# Flow v14 (staged, not filed): flow v13 + the board's carry band in the rule and the draws + P at two more corners
+# Flow v14 (staged, not filed): flow v13 + the board's carry band in the sizing rule
 
-`staged/` holds the eight farm parts (seeds 1-4, kernels 1-31 / 32-62), made from flow v13's parts by one script
-(research/JOURNAL.md 2026-11-29): the same body, the same environment, plus `DRAW_MODEL=m36 CA_CELL_BAND=m36
-SUITE_CORNERS="slowmax meas"`, and their own state directory (`$SHARED/state_v14`). They are filed (moved to
+`staged/` holds the eight farm parts (seeds 1-4, kernels 1-31 / 32-62), made from flow v13's parts (as amended
+2026-11-29 before any of them ran: `DRAW_MODEL=m36 SUITE_CORNERS="slowmax meas"`) by one script (research/JOURNAL.md
+2026-11-29): the same body, the same environment, plus `CA_CELL_BAND=m36` alone, and their own state directory
+(`$SHARED/state_v14`). So v14 against v13 is one change, judged by the same draws. They are filed (moved to
 research/cluster/requests/) when the local preview on collatz s1 (research/tools/suite/local_part.sh
 suite13t_s5a_v13_1a collatz v14p_m36 DRAW_MODEL=m36 CA_CELL_BAND=m36) has passed, and not before every part of
 flow v13 has been submitted: a waiting part checks out the branch head when the farm submits it, so v14's parts start
