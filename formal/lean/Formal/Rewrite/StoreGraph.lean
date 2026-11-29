@@ -180,7 +180,7 @@ def shapeM (g : List Node) (w : WitM) : Bool :=
   (match g[w.itap]? with
    | some n => n.kind == .fork && n.ins == [w.idx] && n.outs.contains w.idx1
    | none => false) &&
-  (g[w.mx]? == some ⟨.mux, w.idx1 :: w.zs, [w.cFin]⟩) && (w.zs.getD w.px 0 == w.d.cExit)
+  (g[w.mx]? == some ⟨.mux, w.idx1 :: w.zs, [w.cFin]⟩) && decide (w.px < w.zs.length) && (w.zs.getD w.px 0 == w.d.cExit)
 
 /-- **memEnd after every store, merge exit, on bdc's graph.** With the node semantics, the shape decided, the memEnd
 join reading the exit join and memEnd four-phase (`hmem`, `hordM`: bdc's Verilog): for every call k' <= k that left
@@ -195,7 +195,7 @@ theorem memEnd_after_stores_gM (g : List Node) (ch : Nat → Ch) (hS : Sem g ch)
     (ch (w.d.comps.get s)).ex j ∧ (ch (w.d.comps.get s)).t j < memEnd.t k := by
   obtain ⟨hOrd, hFork, hJoin, hSteer, hMux⟩ := hS
   simp only [shapeM, Bool.and_eq_true, beq_iff_eq] at hw
-  obtain ⟨⟨⟨⟨⟨⟨htap, hjn⟩, hst⟩, hej⟩, hit⟩, hmx⟩, hzx⟩ := hw
+  obtain ⟨⟨⟨⟨⟨⟨⟨htap, hjn⟩, hst⟩, hej⟩, hit⟩, hmx⟩, -⟩, hzx⟩ := hw
   -- the ring's premises: as in ringOK_of, from the same four nodes (the exit join's input is c_fin here)
   have mst := getElem?_mem hst
   cases htv : g[w.d.tap]? with
