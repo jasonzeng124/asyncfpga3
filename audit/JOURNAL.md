@@ -3946,3 +3946,8 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   ratio 1.057, item 49 ~13.55 ns; research now quotes item 42 at 14.33 ns from its 17 calls). T199: own rebuild + GLS
   (P convention, meas, SLOW_MAX, FAST_MIN, worst) queued behind T198 as a pre-run prediction.
 - T198 collatz64 s1: P convention 21.525 (research P 21.53), meas 21.166 ns; board 20.49 = 0.968 x meas.
+### progress 09:54
+- T198 complete (findings/T198.md): own GLS of item 44's collatz64 / lfsrfind / fold64 / quadrec s1 routes on the board's
+  vectors at the P convention / meas / SLOW_MAX, all calls right, 0 runts. Silicon / measured-band model over 7 routes
+  -5.0 % .. +1.5 % (lfsrfind 0.950 lowest, collatz 1.015 highest). Our-side factors over 9 routes: meas x0.975, SLOW_MAX
+  x1.915 (T187 row updated: the matched-corner estimates stand at ~1.21 / ~1.35). Item 44 row updated.
