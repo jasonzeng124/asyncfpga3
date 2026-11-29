@@ -4341,3 +4341,10 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - T217: both item-52 routes rebuilt = spec (ctl 2abf2543 / fd629d68 -- the same route as item 53's test_stdint; ip 9a735907 / b4722d50), own FF scans clean; GLS x 3 corners running.
 ### progress 21:37
 - Board 8a6b652c58 item 52 (in-place token) audited: own oracle 4 / 4 both arms, latency 4629 / 3321 ns (1.394); own GLS at the measured band 4668 / 3477 ns (= research's), ratio 1.3425; row T217 (CONFIRMED).
+### progress 21:49
+- research fea9749ed3 (item 52 done-mark) re-read: accurate.
+- STATE OF PLAY (21:5x): since 20:10 the owner's main-README audit is done (T215: numbers right; 2 overstated, 4
+  caveats missing -- not yet fixed on main, which only added links at 8c1b86cd1d). The board ran the whole queue tonight
+  (items 37-41, 48-53): all audited, all CONFIRMED (board4-board7, T216, T217); model error on board data T214: 19
+  points, 0.950 .. 1.015. Formal/Band at 3a2d1725b8: 4677 theorems, standard axioms. Watching: main README (T215
+  fixes), new BOARD-QUEUE items, the v14 headline, formal A90+ (wait_change.sh watches all of these + PROGRAM.md).
