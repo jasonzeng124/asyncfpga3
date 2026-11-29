@@ -12,3 +12,4 @@ by hand after the judge ran.
 |---|---|---|
 | 2026-11-29 04:0x | [item 36: CARRY4 / MUXF7 band](results/2026-11-29-item36-carry/) | PASS on both routes |
 | 2026-11-29 04:1x | [August 128-ring route, re-measured](results/2026-11-29-ring128-aug-rerun/) | every ring 7.7 % faster than in August |
+| 2026-11-29 04:3x-04:5x | [item 42: flow v10 collatz, judged against item 39](results/2026-11-29-item42-collatz-v10/) | PASS: 13.94 ns per iteration (item 39: 17.66) |
