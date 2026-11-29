@@ -223,6 +223,8 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - Thinnest: share_test_2 s2 (v13) X0Y23 b0 +41 ps and its host race +46; mul_example s2 (v13) X0Y15 b0 +55;
     v13 mul_example s1 X1Y20 b0 +81; share_test_2 s1 (v14) host +89.
   - By part: item 44 +430; v12 +196; v13_1b +81; v13_2b +41; v14_1b +89.
+  - (Later entries add to the table: A87's v14 routes, all positive; A88's in-place candidate, whose a0 race is
+    -108 ps at the widest DI check.)
 - **In kappa** (`arb/kappa_lo_band_1129b.tsv`: the largest within-die scatter at which each race's bound stays >= 0;
   untrusted, step 0.02, refined to 0.002 for the thinnest):
   - The thinnest are farm routes:
