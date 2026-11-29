@@ -10691,3 +10691,9 @@ binary of both earlier starts, of flow v10's suite and of Dynamatic's 248 routes
   stack, trims, search and draws next.
 - Die-shift check relaunched on item 42's route (x 0.15 / 0.40, scatter seeds 1 then 2), now that the local corner
   workers are two.
+- (07:12) Second v14 preview: collatz64 s1 (64-bit adds and compares on its loop: a carry-heavy case for CA_CELL_BAND=m36),
+  local_part.sh suite13t_s5a_v13_1a collatz64 v14p_m36 DRAW_MODEL=m36 CA_CELL_BAND=m36. Checked in the running collatz
+  preview that the knobs reach the rule: at corner 0.31 corner_sdf prints CARRY4 0.4817 / SELMUX2_1 0.4305 / FF 1.0.
+  **PREDICTION** (collatz64 s1; v10's route: P 21.53 ns at the flow column): rule-CLEAN, PASS 4 / 4 under m36 draws, P
+  5-12 % below v13's same seed (control: farm part v13_1a), i.e. below ~20 ns if v13 lands near v10. resume_local.sh
+  restarts both previews after a requeue.
