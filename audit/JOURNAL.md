@@ -4288,3 +4288,12 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   own 4-call slopes 27.374 / 21.553 ns = board, ratio 1.2701; board / own T210 model 0.968 / 0.972; ring 0.9237 by own
   decode) and item 50's third pair (offline judge = board; own fit RAM 0.2991 / 0.3112, FF 0.4444 / 0.4533, x 0.226 /
   0.225). RAM y over the four item-50 bitstreams 0.296-0.311.
+### progress 19:18
+- STATE OF PLAY (for a fresh session): this session's rows -- top: T201 (item 50 first pair REFUTED pre-run; answered:
+  held, rebuilt), T206 (draws coverage OVERSTATED; answered: m50 strata planned / filed), T202 (A70 / A71 scope;
+  answered: corrected), SIM-VS-BOARD gaps (answered: rows 11-13). Confirmed: T203, T205, T207 (Lean gate lists = FASM,
+  all 10 board routes), T208 (A74 failing trace in GLS), T209 (A69 premise on a run), T210 / T211 / T212 (pre-runs:
+  fill store-token pair; item 50 second and third pairs), T213 (August collatz at the measured band 93.58 vs board
+  93.2), board4 (items 48 / 49 / 50), board5 (items 51, 50 build 3), Formal/Band at c8785d9c0b (4145 theorems).
+  Waiting: the v14 headline (own_corner_ratio.py / own_pair_cmp.py; research now names iterative_sqrt's P=NA), further
+  board items (37 / 38 / 40 not yet run), formal A87+ (v14 parts' screens, RamArb Lean: Formal/Band re-check due).
