@@ -3938,3 +3938,9 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 * Generator: one file per route (--all, shared gate and pin-chain defs), per-pin setup times (RamSetup.su is a
   list), and pins forced to constants through LUTs of the other claims. A 23-route batch (board items 44 / 46
   memory routes, 135 ports) is being checked.
+### progress 07:45 -- job 3: A50, every RAM setup race of the board items' memory routes that the table form can state is Lean-checked (135 pairs, 23 routes, kappa 1/20, 4 slices, band rev b; thinnest iir host write 167 ps); 24 empty races, 17 shape-refused (listed)
+* check.sh on Formal/Band/Inst/Board/*.lean (23 files) + TabTree / RamSetup: 62086 decls, standard axioms. The first
+  batch (an earlier generator version) was stopped at 11 / 25 and regenerated so that the committed files equal the
+  committed generator's output.
+* Refusals: several stable sources decide the payload LUT (the host write through an arbiter's selects). A
+  multi-source table form would cover them; not done.
