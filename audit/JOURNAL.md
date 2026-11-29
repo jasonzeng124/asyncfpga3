@@ -4244,3 +4244,9 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - Formal/Band re-checked at formal head ec661ac5a3 (A80 store-token candidate instances, A81 RamOpen): 222 modules
   build, 3777 theorems, standard axioms only (1491 full, 15 propext + Quot.sound, 2271 propext), no forbidden keyword.
   A80's screen agrees with T210 (row annotated).
+### progress 18:32
+- Board session c1712b0b94 (2026-11-29 17:55-18:19 UTC) audited, three rows (CONFIRMED): item 50 (the rebuilt pair
+  T211 checked; judge re-run offline = board; own decode + own fit: s1 x 0.2288 / RAM 0.3022 / FF 0.3609, s2 0.2285 /
+  0.2957 / 0.4624; every ring turned), item 49 (own oracle 17 / 17 both, own slopes 14.305 / 13.262, ratio 1.0786; board /
+  own measured-band model 1.013 / 0.993), item 48 (pre-registered fit: R 1.0005 on the cycle totals, oracle 19 / 19 both
+  nights; rings 0.9238 / 0.9237 by own decode). Pass 1's stale ring logs and failed item-49 rebuilds are rightly unused.
