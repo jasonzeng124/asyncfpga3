@@ -3709,3 +3709,12 @@ shard A from now on; bitstream theorem parked), board 8341695231.
 - formal A40 (item 47 race search): its weakest steers (v10 ucond_br12, v13local ucond_br2) are exactly the steers my
   T186 FAST_MIN GLS found thinnest (3065 / 2785 ps). Row when T186 completes.
 - T190 brief (formal A41 PlainRoutePass) written (audit/t190/BRIEF.md); starts when T188's helper returns.
+### progress 05:17
+- T188 done (subagent): formal A39 CONFIRMED at token level for both item-47 arms; "identical apart from a temporary
+  path" OVERSTATED (cosmetic: the v10 regeneration lacks one shift-mask proof line; with the v10 spec ENV verbatim one
+  rule shows (.var 1) for the folded (.lit 0)). Re-checked by me: target md5 b30e24e9 = formal head's file; #print axioms
+  on the built oleans = standard three; the regeneration diffs. Row at the top.
+- Own carry-ring loop walk (audit/tools/carry_walk_own.py) on item 36's routes: LO / R / C / F = carry_predict.py's
+  predicted.tsv on all 128 rings (s1 and s2), 0 ps; and xray_delay.py on the committed routed JSON + nextpnr SDF
+  regenerates the committed xray SDFs byte for byte (dc74fd91 / cadce3e3). So item 36's y values rest on the route's
+  own model terms (added to the item-36 row).
