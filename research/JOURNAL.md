@@ -10898,3 +10898,8 @@ twoloops the largest gains, memory kernels unchanged, no kernel losing PASS.
   (the direction away from these races' corner); the die-shift runs say the unguarded items 42 / 43 keep every answer at
   x 0.40 too. Before the guard leaves a flow: the same routes on a warm board, or the die-shift on the thinnest routes
   of item 44 (collatz64 s1, lfsrfind s1, sqrtsub s1).
+- (10:1x) Die-shift launched on item 44's three routes formal's adversary breaks at kappa 0.06-0.10 (collatz64 s1
+  de88e329 / 9b93469d, lfsrfind s1 7d3fde12 / 4e3ef6be, sqrtsub s1 9c9da593 / bd1eb34e: the local restatement's rebuilds,
+  byte-identical to item 44's specs), x 0.15 / 0.40, scatter seeds 1 then 2. PREDICTION: PASS at every point (a uniform
+  shift keeps a race's sign); a FAIL at 0.40 would be the first evidence in this model that the guard protects
+  something a slower die exposes.
