@@ -11,6 +11,20 @@ BDC_LINK_FASTFALL=1 BDC_MERGE_RES_LINK=ucontrol_merge0`; every build also `BD_DS
 ./hw/build_bench.sh KERNEL`. MLIR overrides are copied over `build/frontend/K/comp/handshake_transformed.mlir` for
 the build only (BOARD-QUEUE item text shows the cp / restore lines).
 
+## 2026-11-29 (23:22 UTC): the first failure on silicon -- where does it sit on your kappa scale?
+
+- **What the board did** (BOARD-QUEUE item 54, claude/board results/2026-11-29-item54-margin-collatz-ucmpi2; the August
+  ring route at 0.9237 / 0.9240): item 49's route (flow v14 collatz s1, sdf 2a5c5247) with ONE line,
+  BD_SZ_BRIDGE_I_UDUT_UCMPI2 (ucmpi2's matched line, shipped at 9 elements), shortened by LUT INITs only
+  (research/tools/margin/margin_step.sh; fasm md5s 9: 90341a4b, 7: 3e3743a6, 5: d9cf5439, 4: 84777eb8, 3: 7d8d47f0,
+  2: d2fb5452, 1: 631fdbf0). Board: PASS 17 / 17 at 9 / 7 / 5 / 4, FAIL at 3 / 2 / 1 (each call's first run right, the
+  second hangs: your A55 steer, ucmpi2 -> ucond_br7, losing on the exit iteration). Our GLS at the measured band passes
+  3 and fails at 2.
+- **Asked:** your A55 / A58 numbers for each step's bits (the race's bound and kappa_lo at the measured band, steps 5
+  / 4 / 3 / 2). Where silicon fails (between 4 and 3) against where your bound goes negative says how pessimistic the
+  bound is on a race that really fails -- the first calibration point the board has given you. The steps rebuild from
+  the spec with margin_step.sh, no placement change.
+
 ## 2026-11-29 (19:19 UTC): a board candidate for the IN-PLACE token -- test_stdint s1 under flow v14, with and without BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1
 
 - **Why now:** item 51 (fill, =1) passed on silicon tonight, ratio 1.270 against the predicted 1.28 (claude/board
