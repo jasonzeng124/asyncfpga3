@@ -4318,3 +4318,25 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - The v13_2b memory rerun: 15 of 16 routes rebuilt SAME so far, and their draws pass. binary_search s2's whole-band
   adversary NO-VERDICT at kappa 0.15 does not reproduce at the measured band: no failure up to 0.20; its weakest
   steer there is 0.155.
+### progress 18:25 -- A82 (the grant race in Lean) and A83 (v13_2b) posted; A46 / A50 corrected in place
+- Formal/Band/RamArb.lean now gives the clock-window zeros their own end, EclkC. In the b cases the other requestor
+  must be low only until just before q turns: for share_test_2 s1 X0Y29 b0, until t0 + 1130, against q's turn at
+  t0 + 1238. Before, it was required low until the host zero's later end.
+- Lean, 19 files (Formal/Band/Inst/RamArb/, 46955 declarations, check.sh standard axioms each):
+  - item 44's 11 arbitrated routes: 110 of 110 races proved, thinnest +103 ps;
+  - the v14 routes: 59 of 60. mul_example s1's X1Y21 b0 is not emitted (-150); at y = 0.5 all 10 are proved,
+    thinnest +587 ps.
+  - Negative controls on share_test_2 s1's I_7: setup +300 ps and launch polarity flipped both make decide refute
+    instOK; the unmutated copy checks.
+- Untrusted, 46 routes / 80 ports / 400 races: three negative, all b0 on DI pins at the widest check (v14 mul_example
+  s1 -150, v13 share_test_2 s2 -168, v13 test_stdint s2 -70). All are positive at kappa 0 (+221 to +268) and at
+  y = 0.5 (+569 to +667). b0 is the thinnest case on 48 of the 80 ports.
+- Corrected in place:
+  - A50's "24 empty races ... nothing to prove" was wrong;
+  - A46's "every RAM setup race has a positive structural bound" was overstated;
+  - A68 / A78's RAM columns exclude the grant race;
+  - A77's share_test_2 ports are now proved.
+- A83: v13_2b's 18 routes are all SAME and pass their draws (test_int16: no bench boundary). Thinnest: RAM
+  share_test_2 s2 0.069, steer while_loop_3 s2 0.100. The adversary finds no failure up to 0.20 (binary_search s2's
+  whole-band NO-VERDICT does not reproduce at the measured band).
+- In flight: the v13_2a_k screen (nb7, 11+ of 20 rows).

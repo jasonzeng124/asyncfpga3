@@ -265,21 +265,22 @@ def port(site, case, side):
             b = min((bo[pcs[j][0]] + Lp(k, gi, pcs, j)) for j in ps if bo[pcs[j][0]] is not None)
             ao[G[gi]["out"]] = a; bo[G[gi]["out"]] = b
             rows.append((gi, pcs, ps, a, b))
-        zend = 0
+        zend = 0; zendC = 0
         for gi, pcs, ps, a, b in rows:
             for j in ps:
-                if pcs[j][0] in holdsC: zend = max(zend, b - Lp(k, gi, pcs, j))
-        return rows, zend
+                if pcs[j][0] in zerosC: zendC = max(zendC, b - Lp(k, gi, pcs, j))
+                elif pcs[j][0] in holdsC: zend = max(zend, b - Lp(k, gi, pcs, j))
+        return rows, zend, zendC
     aCk, sLk = [], []
     for k in range(NS):
-        rr, _ = clock_windows(k, 0)
+        rr, _, _ = clock_windows(k, 0)
         aCk.append(rr[-1][3]); sLk.append(rr[-1][4])
     KA = max(0, max(aCk) - min(sLk))
     if case == "b": aoO = KA + 1
-    slC = []; Eclk = 0
+    slC = []; Eclk = 0; EclkC = 0
     for k in range(NS):
-        rows, zend = clock_windows(k, KA)
-        slC.append(rows); Eclk = max(Eclk, zend)
+        rows, zend, zendC = clock_windows(k, KA)
+        slC.append(rows); Eclk = max(Eclk, zend); EclkC = max(EclkC, zendC)
     aClkG = max(r[-1][3] for r in slC)
     role = lambda n: "A" if "ADDR" in n else "W" if "WE" in n else "D"
     def data_ao(d, k, aoD):
@@ -336,7 +337,7 @@ def port(site, case, side):
     out("  claim %s (node %d), %s; zeros %s; clock-window zeros %s; held at 1 %s" % (lname(claimnode), claimnode, "falls" if pc else "rises",
         [lname(z) for z in zeros], [lname(z) for z in zerosC], [lname(z) for z in hones]))
     out("  kappa %d/%d, %d slice(s); clock side %d gates: %s" % (KN, KD, NS, len(walk), " -> ".join(G[w[0]]["name"].split()[-1][:28] for w in walk)))
-    out("  KA %d, aClkG %d, Eclk %d, aoZ %d, aoO %d, Smax %d, su %s" % (KA, aClkG, Eclk, aoZ, aoO, Smax, sorted({d["su"] for d in dtabs})))
+    out("  KA %d, aClkG %d, Eclk %d, EclkC %d, aoZ %d, aoO %d, Smax %d, su %s" % (KA, aClkG, Eclk, EclkC, aoZ, aoO, Smax, sorted({d["su"] for d in dtabs})))
     worst = min(list(margin.values()) + list(marginK.values()))
     for i, d in enumerate(ctabs):
         mk = min(range(NS), key=lambda k: marginK[(k, i)])
@@ -371,87 +372,111 @@ def gate_lean(gi):
         gi, json.dumps(g["name"]), len(g["ins"]), int(g["init"]), list(g["ins"]), arcs, g["out"])
 
 def emit_port(P, sfx):
-    """Lean text for one port: the table I<sfx>, hI<sfx>, setup<sfx> with its docstring."""
-    consts, slC, claimnode, zeros, KA, aoZ, Eclk = P["consts"], P["slC"], P["claimnode"], P["zeros"], P["KA"], P["aoZ"], P["Eclk"]
-    dtabs, cnodes, clk, aClkG, Smax, margin, worst = P["dtabs"], P["cnodes"], P["clk"], P["aClkG"], P["Smax"], P["margin"], P["worst"]
-    BIG = P["BIG"]
+    """Lean text for one race: the table I<sfx>, hI<sfx>, setup<sfx> (RamArb.arb_setup) with its docstring."""
+    consts, slC, claimnode, KA, aoZ, aoO, Eclk, EclkC = P["consts"], P["slC"], P["claimnode"], P["KA"], P["aoZ"], P["aoO"], P["Eclk"], P["EclkC"]
+    zeros, zerosC, hones, pc = P["zeros"], P["zerosC"], P["hones"], P["pc"]
+    dtabs, ctabs, cnodes, clk, aClkG, Smax = P["dtabs"], P["ctabs"], P["cnodes"], P["clk"], P["aClkG"], P["Smax"]
+    margin, marginK, worst, BIG = P["margin"], P["marginK"], P["worst"], P["BIG"]
+    one = lambda c: int(G[consts[c]]["init"]) & 1
     crow = [row_lean(cg, [], [], 0, BIG, 0) for c, cg in sorted(consts.items())]
     rowsC_l = []
     for k in range(NS):
         rs = list(crow) + [row_lean(gi, pcs, ps, a, b, i + 1) for i, (gi, pcs, ps, a, b) in enumerate(slC[k])]
         rowsC_l.append("[" + ",\n      ".join(rs) + "]")
-    rootsC_l = ["{ node := %d, ao := 0, bo := %d }" % (claimnode, KA)] + ["{ node := %d, ao := %d, bo := %d }" % (z, aoZ, Eclk) for z in zeros]
-    onesC = sorted(c for c in consts if int(G[consts[c]]["init"]) & 1)
-    rowsA_l = []
+    readC = {pcs[j][0] for gi, pcs, ps in P["walk"] for j in ps}
+    rootsC_l = ["{ node := %d, ao := 0, bo := %d }" % (claimnode, KA)] + \
+               ["{ node := %d, ao := %d, bo := %d }" % (z, aoZ, Eclk) for z in zeros if z in readC] + \
+               ["{ node := %d, ao := %d, bo := %d }" % (z, aoZ, EclkC) for z in zerosC if z in readC] + \
+               ["{ node := %d, ao := %d, bo := %d }" % (o, aoO, Eclk) for o in hones if o in readC]
+    onesC = sorted(set([c for c in consts if one(c)] + hones + ([claimnode] if pc else [])))
+    def side_rows(d, k, tail):
+        """const rows, derived rows, the LUT and its route to the pin, for table d in slice k; and the nodes read."""
+        used_c = {d["pcs"][j][0] for j in d["ps"]} | {pcs[j][0] for (gi, pcs, ps, v) in d["sub"] for j in ps}
+        rs = [row_lean(consts[c], [], [], 0, 0, 0) for c in sorted(used_c & cnodes)]
+        rank = {}
+        for i2, (gi, pcs, ps, v) in enumerate(d["sub"]):
+            r2 = 1 + max([rank.get(pcs[j][0], 0) for j in ps] + [0])
+            rank[G[gi]["out"]] = r2
+            rs.append(row_lean(gi, pcs, ps, d["ao_sub"][k][i2], 0, r2))
+        rl = 1 + max([rank.get(d["pcs"][j][0], 0) for j in d["ps"]] + [0])
+        rs.append(row_lean(d["lut"], d["pcs"], d["ps"], d["ao_lut"][k], 0, rl))
+        rs.append(row_lean(d["fgi"], d["fpcs"], [0], d["ao_pin"][k], 0, rl + 1))
+        return rs, used_c
+    def side_roots(d, extra):
+        read = {d["pcs"][j][0] for j in d["ps"]} | {pcs[j][0] for (gi, pcs, ps, v) in d["sub"] for j in ps}
+        rq = ["{ node := %d, ao := %d, bo := 0 }" % (claimnode, KA + 1)] if claimnode in read else []
+        rq += ["{ node := %d, ao := %d, bo := 0 }" % (z, aoZ) for z in zeros if z in read]
+        rq += ["{ node := %d, ao := %d, bo := 0 }" % (o, aoO) for o in hones if o in read]
+        return rq + extra
+    def side_ones(d):
+        return sorted(set([c for c in cnodes if one(c)] + [G[gi]["out"] for (gi, pcs, ps, v) in d["sub"] if v == 1] + hones +
+                          ([claimnode] if not pc else [])))
+    rowsA_l, rowsK_l = [], []
     for k in range(NS):
-        per = []
-        for d in dtabs:
-            used_c = {d["pcs"][j][0] for j in d["ps"]} | {pcs[j][0] for (gi, pcs, ps, v) in d["sub"] for j in ps}
-            rs = [row_lean(consts[c], [], [], 0, 0, 0) for c in sorted(used_c & cnodes)]
-            rank = {}
-            for i2, (gi, pcs, ps, v) in enumerate(d["sub"]):
-                r2 = 1 + max([rank.get(pcs[j][0], 0) for j in ps] + [0])
-                rank[G[gi]["out"]] = r2
-                rs.append(row_lean(gi, pcs, ps, d["ao_sub"][k][i2], 0, r2))
-            rl = 1 + max([rank.get(d["pcs"][j][0], 0) for j in d["ps"]] + [0])
-            rs.append(row_lean(d["lut"], d["pcs"], d["ps"], d["ao_lut"][k], 0, rl))
-            rs.append(row_lean(d["fgi"], d["fpcs"], [0], d["ao_pin"][k], 0, rl + 1))
-            per.append("[" + ",\n        ".join(rs) + "]")
-        rowsA_l.append("[" + ",\n      ".join(per) + "]")
-    rootsA_l, onesA_l, datA_l = [], [], []
-    for d in dtabs:
-        zs = {d["pcs"][j][0] for j in d["zpins"]} | {pcs[j][0] for (gi, pcs, ps, v) in d["sub"] for j in ps if pcs[j][0] in zeros}
-        rq = ["{ node := %d, ao := %d, bo := 0 }" % (claimnode, KA + 1)] + \
-             ["{ node := %d, ao := %d, bo := 0 }" % (z, aoZ) for z in zeros if z in zs] + \
-             ["{ node := %d, ao := %d, bo := 0 }" % (d["dsrc"], d["aoD"])]
-        rootsA_l.append("[" + ", ".join(rq) + "]")
-        onesA_l.append(sorted([claimnode] + [c for c in cnodes if int(G[consts[c]]["init"]) & 1] +
-                              [G[gi]["out"] for (gi, pcs, ps, v) in d["sub"] if v == 1]))
-        datA_l.append(sorted([d["dsrc"], G[d["lut"]]["out"], d["pin"]]))
+        rowsA_l.append("[" + ",\n      ".join("[" + ",\n        ".join(side_rows(d, k, None)[0]) + "]" for d in dtabs) + "]")
+        rowsK_l.append("[" + ",\n      ".join("[" + ",\n        ".join(side_rows(d, k, None)[0]) + "]" for d in ctabs) + "]")
+    rootsA_l = ["[" + ", ".join(side_roots(d, ["{ node := %d, ao := %d, bo := 0 }" % (d["dsrc"], d["aoD"])])) + "]" for d in dtabs]
+    onesA_l = [side_ones(d) for d in dtabs]
+    datA_l = [sorted([d["dsrc"], G[d["lut"]]["out"], d["pin"]]) for d in dtabs]
+    rootsK_l = ["[" + ", ".join(side_roots(d, [])) + "]" for d in ctabs]
+    onesK_l = [sorted(set(side_ones(d) + ([G[d["lut"]]["out"], d["pin"]] if d["cval"] else []))) for d in ctabs]
+    lb = lambda v: "true" if v else "false"
     body = ["/-- The table of `setup%s` (generated). -/" % sfx, "def I%s : Inst where" % sfx,
             "  kn := %d" % KN, "  kd := %d" % KD, "  n := %d" % NS,
             "  rowsC := [" + ",\n    ".join(rowsC_l) + "]",
             "  rootsC := [" + ", ".join(rootsC_l) + "]",
-            "  onesC := %s" % onesC, "  nClaim := %d" % claimnode, "  zeros := %s" % zeros, "  aoZ := %d" % aoZ,
+            "  onesC := %s" % onesC, "  nClaim := %d" % claimnode, "  pc := %s" % lb(pc),
+            "  zeros := %s" % zeros, "  zerosC := %s" % zerosC, "  hones := %s" % hones,
+            "  aoZ := %d" % aoZ, "  aoO := %d" % aoO,
             "  KA := %d" % KA, "  nClk := %d" % clk, "  aClkG := %d" % aClkG, "  Smax := %d" % Smax, "  Eclk := %d" % Eclk,
+            "  EclkC := %d" % EclkC,
             "  su := %s" % [d["su"] for d in dtabs],
             "  rowsA := [" + ",\n    ".join(rowsA_l) + "]",
             "  rootsA := [" + ",\n    ".join(rootsA_l) + "]",
             "  onesA := %s" % onesA_l, "  datA := %s" % datA_l,
             "  dsrc := %s" % [d["dsrc"] for d in dtabs], "  aoD := %s" % [d["aoD"] for d in dtabs],
-            "  apin := %s" % [d["pin"] for d in dtabs]]
-    nA = len(dtabs)
-    pinlist = "\n".join("- %d `%s`: source %d `%s`, from `t0 + %d` (%+d ps from the claim's rise); setup %d ps; worst slice %d, margin %d ps." % (
-        d["pin"], names[d["pin"]], d["dsrc"], lname(d["dsrc"]), d["aoD"], d["aoD"] - KA - 1, d["su"],
-        min(range(NS), key=lambda k: margin[(k, i)]), min(margin[(k, i)] for k in range(NS))) for i, d in enumerate(dtabs))
-    slicelist = "; ".join("[%d/%d, %d/%d]: clock 0 until the claim's rise + %d" % (k, NS, k + 1, NS, slC[k][-1][4] - KA - 1) for k in range(NS))
-    zl = ", ".join("`%s` (node %d)" % (lname(z), z) for z in zeros) or "none"
-    r0 = P["r0"]
-    doc = """/-- **RAMB18 %s (`%s`), claim `%s` (node %d): %d switched payload pins, margin %d ps** (kappa %d/%d, %d corner slice(s)).
-In every behaviour `x` of every well-formed net containing `coneOf I%s`: if the claim is 0 on `[t0, t0 + %d]` and 1 on
-`[t0 + %d, t1]`, the other claims (%s) are 0 on `[t0 + %d, t1]`, each payload source holds its value from its start
-on until `t1`, `%d <= t0` and `t0 + %d <= t1`, then at every time `te` in `[t0 + %d, t1]` at which the clock pin
-(node %d) is 1, every listed payload pin shows its source's value during `[te - su i, te]` (`su i` = (1 + kappa) x
-prjxray's setup time for the pin's role). Slices: %s.
+            "  apin := %s" % [d["pin"] for d in dtabs],
+            "  suK := %s" % [d["su"] for d in ctabs],
+            "  rowsK := [" + ",\n    ".join(rowsK_l) + "]",
+            "  rootsK := [" + ",\n    ".join(rootsK_l) + "]",
+            "  onesK := %s" % onesK_l,
+            "  cpin := %s" % [d["pin"] for d in ctabs],
+            "  cval := [%s]" % ", ".join(lb(d["cval"]) for d in ctabs)]
+    nA, nK = len(dtabs), len(ctabs)
+    pinlist = "\n".join("- %d `%s`: source %d `%s` from `t0 + %d`; setup %d ps; margin %d ps." % (
+        d["pin"], names[d["pin"]].split("/")[-1], d["dsrc"], lname(d["dsrc"]), d["aoD"], d["su"],
+        min(margin[(k, i)] for k in range(NS))) for i, d in enumerate(dtabs))
+    clist = "\n".join("- %d `%s`: forced to %d by the launch; setup %d ps; margin %d ps." % (
+        d["pin"], names[d["pin"]].split("/")[-1], d["cval"], d["su"], min(marginK[(k, i)] for k in range(NS))) for i, d in enumerate(ctabs))
+    nm = lambda us: ", ".join("`%s` (%d)" % (lname(u), u) for u in us) or "none"
+    doc = """/-- **RAMB18 %s, %s: %d data pins and %d constant pins, margin %d ps** (kappa %d/%d, %d corner slice(s)).
+Launch `%s` (node %d) shows %s on `[t0, t0 + %d]` and %s on `[t0 + %d, t1]`; held at 0 on `[t0 + %d, t1]`: %s; held at 0 on
+`[t0 + %d, t0 + %d]`: %s; held at 1 on `[t0 + %d, t1]`: %s. Then every RAM clock rise in `[t0 + %d, t1]` (clock pin, node %d)
+finds each listed pin settled for its setup window.
 %s
-%s -/""" % (P["site"], r0["ram"].get("json_cell", P["site"]).replace("bridge_i.udut.", ""), lname(claimnode), claimnode, nA, worst,
-            KN, KD, NS, sfx, KA, KA + 1, zl, aoZ, Smax, Eclk, aClkG, clk, slicelist, pinlist,
-            ("Pins of this port refused (shape): " + "; ".join("%s (%s)" % (n.split("/")[-1], w) for n, w in P["refused"])) if P["refused"] else "")
+%s -/""" % (P["site"], P["what"], nA, nK, worst, KN, KD, NS, lname(claimnode), claimnode, lb(pc), KA, lb(not pc), KA + 1,
+            aoZ, nm(zeros), aoZ, EclkC, nm(zerosC), aoO, nm(hones), aClkG, clk, pinlist, clist)
     thm = """
 theorem hI%s : instOK I%s = true := by decide +kernel
 
 %s
 theorem setup%s (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk %d %d) N x) (hmem : ∀ g ∈ coneOf I%s, g ∈ N.gates)
     (t0 t1 : Nat) (hS : %d ≤ t0) (h01 : t0 + %d ≤ t1) (vs : Nat → Bool)
-    (hcl0 : ∀ t, t0 ≤ t → t ≤ t0 + %d → x %d t = false)
-    (hcl1 : ∀ t, t0 + %d + 1 ≤ t → t ≤ t1 → x %d t = true)
+    (hcl0 : ∀ t, t0 ≤ t → t ≤ t0 + %d → x %d t = %s)
+    (hcl1 : ∀ t, t0 + %d + 1 ≤ t → t ≤ t1 → x %d t = %s)
     (hzero : ∀ u ∈ (%s : List Nat), ∀ t, t0 + %d ≤ t → t ≤ t1 → x u t = false)
+    (hzeroC : ∀ u ∈ (%s : List Nat), ∀ t, t0 + %d ≤ t → t ≤ t0 + %d → x u t = false)
+    (hone : ∀ u ∈ (%s : List Nat), ∀ t, t0 + %d ≤ t → t ≤ t1 → x u t = true)
     (hdat : ∀ i, i < %d → ∀ t, t0 + (%s : List Nat).getD i 0 ≤ t → t ≤ t1 → x ((%s : List Nat).getD i 0) t = vs i)
     (te : Nat) (hte0 : t0 + %d ≤ te) (hte1 : te ≤ t1) (hclk : x %d te = true) :
-    ∀ i, i < %d → ∀ t, te - (%s : List Nat).getD i 0 ≤ t → t ≤ te → x ((%s : List Nat).getD i 0) t = vs i :=
-  ram_setup I%s hI%s N x hN hb hmem t0 t1 hS h01 vs hcl0 hcl1 hzero hdat te hte0 hte1 hclk
-""" % (sfx, sfx, doc, sfx, KN, KD, sfx, Smax, Eclk, KA, claimnode, KA, claimnode, zeros, aoZ, nA, [d["aoD"] for d in dtabs],
-       [d["dsrc"] for d in dtabs], aClkG, clk, nA, [d["su"] for d in dtabs], [d["pin"] for d in dtabs], sfx, sfx)
+    (∀ i, i < %d → ∀ t, te - (%s : List Nat).getD i 0 ≤ t → t ≤ te → x ((%s : List Nat).getD i 0) t = vs i) ∧
+    (∀ j, j < %d → ∀ t, te - (%s : List Nat).getD j 0 ≤ t → t ≤ te → x ((%s : List Nat).getD j 0) t = ([%s] : List Bool).getD j false) :=
+  arb_setup I%s hI%s N x hN hb hmem t0 t1 hS h01 vs hcl0 hcl1 hzero hzeroC hone hdat te hte0 hte1 hclk
+""" % (sfx, sfx, doc, sfx, KN, KD, sfx, Smax, Eclk, KA, claimnode, lb(pc), KA, claimnode, lb(not pc),
+       zeros, aoZ, zerosC, aoZ, EclkC, hones, aoO,
+       nA, [d["aoD"] for d in dtabs], [d["dsrc"] for d in dtabs], aClkG, clk,
+       nA, [d["su"] for d in dtabs], [d["pin"] for d in dtabs],
+       nK, [d["su"] for d in ctabs], [d["pin"] for d in ctabs], ", ".join(lb(d["cval"]) for d in ctabs), sfx, sfx)
     return "\n".join(body), thm
 
 # ---- main ----------------------------------------------------------------------------------------------------
@@ -473,4 +498,43 @@ for site, c, s in jobs:
         skipped.append((site, c, s, "negative margin %d ps" % P["worst"])); continue
     done.append((site, c, s, P))
 if A.report_only or not done: sys.exit(0 if done else "nothing emitted")
-EMIT_PLACEHOLDER
+if not A.out or not A.ns: sys.exit("--out and --ns are needed to emit")
+texts = [emit_port(P, "_%d" % i) for i, (site, c, s, P) in enumerate(done)]
+gates = [gate_lean(gi) for gi in sorted(used)]
+summary = "\n".join("- `setup_%d`: %s, %s: %d data pins, %d constant pins, margin %d ps." % (i, site, P["what"], len(P["dtabs"]), len(P["ctabs"]), P["worst"])
+                    for i, (site, c, s, P) in enumerate(done))
+skiplist = "\n".join("- %s, case %s%s: %s" % (s, c, "" if sd is None else sd, w[:200]) for s, c, sd, w in skipped) or "- none"
+hdr = """import Formal.Band.RamArb
+
+/-!
+# %s -- GENERATED by formal/tools-A/race/lean_ramarb.py (shard A)
+
+%s
+
+**Problem, plainly.** This port is shared by two of the kernel's accesses through a bd_arbiter, and by the host. The
+RAM's clock comes from the arbiter's request R0 (and the host's claim) through the port's setup delay. The payload mux
+selects on the arbiter's grants, computed beside R0 from the same wires. So when an access starts, the grant that
+selects its address, data and write enable rises together with the request that clocks the RAM. Each payload pin
+must still settle, for the RAM's setup time, before the clock can rise. Five launches per port: a requestor rising
+while q already favours it (a0 / a1), q turning to it (b0 / b1), and the host's claim. Delays: the band-rewritten
+net, every arc anywhere in its band at any corner `c` in `[0, 1]`, within-die scatter %d/%d (`pk %d %d`), the corner
+range cut into %d slice(s).
+
+**Proved** (each `setup_*` from `RamArb.arb_setup` and its `hI_*` by `decide +kernel`; statements in the docstrings):
+%s
+
+**Not proved here** (no table emitted):
+%s
+
+**Not covered:** payload pins a launch leaves unswitched (the load's data pins, forced to 0); RAM hold and
+clock-to-out; that the clock does rise; the premises (the launch's waveform, the holds, the data sources' stability:
+the arbiter's and the requestors' own protocol, and the arbiter's metastability, which only hardware can measure);
+that `coneOf` really is the route's net (the generator reads net.json; untrusted).
+-/
+
+namespace %s
+open Formal.Target Formal.Timing.SpecChain Formal.Band.TabTree Formal.Band.RamArb
+""" % (A.ns, A.desc, KN, KD, KN, KD, NS, summary, skiplist, A.ns)
+pcsl = ["def %s : List PinChain := %s" % (nm, t) for t, nm in sorted(pcs_defs.items(), key=lambda kv: int(kv[1][2:]))]
+open(A.out, "w").write(hdr + "\n" + "\n".join(gates) + "\n\n" + "\n".join(pcsl) + "\n\n" + "\n\n".join(b + "\n" + t for b, t in texts) + "\nend %s\n" % A.ns)
+print("wrote %s: %d races, %d gates, %d skipped" % (A.out, len(done), len(used), len(skipped)))

@@ -24,7 +24,7 @@ This file generalises it in three ways:
 cut into `n` slices with one table each), suppose `instOK I = true`, the listed gates are gates of a well-formed net
 `N`, and `x` is a behaviour of `N`. Suppose also:
 - the launch node shows `pc` on `[t0, t0 + KA]` and `!pc` on `[t0 + KA + 1, t1]`;
-- `zeros` are 0 on `[t0 + aoZ, t1]`, `zerosC` are 0 on `[t0 + aoZ, t0 + Eclk]`, `hones` are 1 on
+- `zeros` are 0 on `[t0 + aoZ, t1]`, `zerosC` are 0 on `[t0 + aoZ, t0 + EclkC]`, `hones` are 1 on
   `[t0 + aoO, t1]`;
 - payload pin `i`'s data source shows `vs i` on `[t0 + aoD i, t1]`;
 - `Smax <= t0` and `t0 + Eclk <= t1`.
@@ -64,6 +64,7 @@ structure Inst where
   aClkG : Nat
   Smax : Nat
   Eclk : Nat
+  EclkC : Nat
   su : List Nat
   rowsA : List (List (List Row))
   rootsA : List (List Root)
@@ -105,7 +106,8 @@ def bClk (I : Inst) (k : Nat) : Nat := (rowOf (rC I k) I.nClk).bo
 
 def rootCOK (I : Inst) (q : Root) : Bool :=
   (q.node == I.nClaim && decide (q.bo ≤ I.KA)) ||
-  ((I.zeros.contains q.node || I.zerosC.contains q.node) && decide (I.aoZ ≤ q.ao) && decide (q.bo ≤ I.Eclk)) ||
+  (I.zeros.contains q.node && decide (I.aoZ ≤ q.ao) && decide (q.bo ≤ I.Eclk)) ||
+  (I.zerosC.contains q.node && decide (I.aoZ ≤ q.ao) && decide (q.bo ≤ I.EclkC)) ||
   (I.hones.contains q.node && decide (I.aoO ≤ q.ao) && decide (q.bo ≤ I.Eclk))
 
 def rootAOK (I : Inst) (i : Nat) (q : Root) : Bool :=
@@ -215,7 +217,7 @@ theorem arb_setup (I : Inst) (hI : instOK I = true) (N : Net) (x : Beh) (hN : N.
     (hcl0 : ∀ t, t0 ≤ t → t ≤ t0 + I.KA → x I.nClaim t = I.pc)
     (hcl1 : ∀ t, t0 + I.KA + 1 ≤ t → t ≤ t1 → x I.nClaim t = !I.pc)
     (hzero : ∀ u ∈ I.zeros, ∀ t, t0 + I.aoZ ≤ t → t ≤ t1 → x u t = false)
-    (hzeroC : ∀ u ∈ I.zerosC, ∀ t, t0 + I.aoZ ≤ t → t ≤ t0 + I.Eclk → x u t = false)
+    (hzeroC : ∀ u ∈ I.zerosC, ∀ t, t0 + I.aoZ ≤ t → t ≤ t0 + I.EclkC → x u t = false)
     (hone : ∀ u ∈ I.hones, ∀ t, t0 + I.aoO ≤ t → t ≤ t1 → x u t = true)
     (hdat : ∀ i, i < I.nA → ∀ t, t0 + I.aoD.getD i 0 ≤ t → t ≤ t1 → x (I.dsrc.getD i 0) t = vs i)
     (te : Nat) (hte0 : t0 + I.aClkG ≤ te) (hte1 : te ≤ t1) (hclk : x I.nClk te = true) :
@@ -243,21 +245,20 @@ theorem arb_setup (I : Inst) (hI : instOK I = true) (N : Net) (x : Beh) (hN : N.
     (fun q hq t h1 h2 => by
       have hq' := hrC q hq
       simp only [rootCOK, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hq'
-      rcases hq' with (⟨hn', hb'⟩ | ⟨⟨hz, ha⟩, hb'⟩) | ⟨⟨ho, ha⟩, hb'⟩
+      rcases hq' with ((⟨hn', hb'⟩ | ⟨⟨hz, ha⟩, hb'⟩) | ⟨⟨hz, ha⟩, hb'⟩) | ⟨⟨ho, ha⟩, hb'⟩
       · rw [hn']
         have : valC I I.nClaim = I.pc := by simpa [valC] using hcC
         rw [this]; exact hcl0 t (by omega) (by omega)
-      · rcases hz with hz | hz
-        · have hz' : q.node ∈ I.zeros := List.contains_iff_mem.mp hz
-          have : valC I q.node = false := by
-            have := hzC q.node hz'
-            simpa [valC] using this
-          rw [this]; exact hzero _ hz' t (by omega) (by omega)
-        · have hz' : q.node ∈ I.zerosC := List.contains_iff_mem.mp hz
-          have : valC I q.node = false := by
-            have := hzcC q.node hz'
-            simpa [valC] using this
-          rw [this]; exact hzeroC _ hz' t (by omega) (by omega)
+      · have hz' : q.node ∈ I.zeros := List.contains_iff_mem.mp hz
+        have : valC I q.node = false := by
+          have := hzC q.node hz'
+          simpa [valC] using this
+        rw [this]; exact hzero _ hz' t (by omega) (by omega)
+      · have hz' : q.node ∈ I.zerosC := List.contains_iff_mem.mp hz
+        have : valC I q.node = false := by
+          have := hzcC q.node hz'
+          simpa [valC] using this
+        rw [this]; exact hzeroC _ hz' t (by omega) (by omega)
       · have ho' : q.node ∈ I.hones := List.contains_iff_mem.mp ho
         have : valC I q.node = true := by
           have := hoC q.node ho'
