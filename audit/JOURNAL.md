@@ -4077,3 +4077,11 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   and are refuted in Lean). Headlines OVERSTATED in scope: the 3 nests stop at the joined exit token (statement read by
   me), "every result" includes an end token that is the start token passed through (Verilog read by me), A71 (2)'s
   store values rest on the argued Kahn step, arrays need NoRAW. Row at the top; audit/t202/REPORT_T202.md.
+### progress 16:07
+- T205 partial (first of 3 calls x 2 runs, all right so far, 0 hangs / violations): v14 if_convert s1, 4 RAMs.
+  RAM clock (own monitor at the CLKARDCLK pin): min high 4.5 / 6.4 / 12.6 ns, min low 26 / 37 / 75 ns, min period
+  31.9 / 45.4 / 90.6 ns at FAST_MIN / meas / SLOW_MAX (period = the loop's P) -- nowhere near DS187's 2.576 ns: the
+  fast-fall lead is closed for this route. Setup side (last pin change before a clock rise minus prjxray's constant
+  check): thinnest RAMB18_X1Y19 DI +132 / +501 / +1733 ps -- formal A73's port (X1Y19 DIADI5, bound +472 at the
+  measured band's corner 0): GLS +501, consistent. Thinnest steer ucond_br1 667 / 943 / 1867 ps (formal A68: kappa
+  0.047 -- ~4.7 % of a ~20 ns path, consistent).
