@@ -11065,3 +11065,10 @@ item 49 on the board; the guard question (item 44's thin routes passed); the fol
   rest in research/data/storetoken/README.md). Unset still byte-identical (333 / 333). RTL with / without: all PASS,
   arrays right; cycles fill 406 / 460, if_convert 2720 / 2754, single_loop and loop_path equal (their loads bind at
   zero wire delay). Routed A/B on fill s1 (v14 env) running.
+### progress 13:41 (first v14 / v13 farm pairs: v14 SLOWER on all three, +2.7 .. +7.8 % -- against the 0.93-0.98 prediction; three memory kernels)
+- Same seed, same flow but CA_CELL_BAND=m36 (v13_1b vs v14_1b, both PASS, both rule-CLEAN): mul_example s1 51793 ->
+  55289 (+6.7 %), test_stdint s1 44163 -> 47616 (+7.8 %), while_loop_3 s1 28394 -> 29156 (+2.7 %); geomean 1.057.
+  These are memory kernels, where the static estimate gave m36 nothing (their cycles run through ports the rule does not
+  size), so what moves P here is the re-route; three pairs inside the +-10 % scatter between flows. But all three in the
+  same direction, and the prediction said 0.93-0.98: not borne out so far. Reading waits for the loop kernels' pairs
+  (collatz s1 was 0.827 locally).
