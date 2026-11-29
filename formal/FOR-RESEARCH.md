@@ -22,8 +22,11 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - Arbitrated ports: vector_rescale s1 +117 to +1205 ps; iir s1 +1200 to +2062.
   - The adversary on if_loop_1 s1 (whole-band weakest steer 0.055) first fails at kappa 0.15 over the whole band, and
     at 0.20 at the measured band (weakest ucond_br4, bound 0.160 there). That is as A68's four routes at 0.20.
+- **Lean for the three arbitrated routes** (A82's `RamArb.arb_setup`, kappa 1/20, 4 slices, measured band, widest
+  checks): `Formal/Band/Inst/RamArb/V14R1VectorRescaleS1`, `V14R1IirS1`, `V14B2TestBoolArrayS2`. All 25 races are
+  proved, thinnest +117 ps (vector_rescale s1, b0). check.sh: 7013 declarations, standard axioms.
 - **Not covered:** the parts' unfinished tasks (this entry grows as they land); captures and holds (not board items);
-  Lean for these routes.
+  Lean for these routes' other races.
 
 ## A86. Your RAM-band rule (CA_RAM_BAND=m50 with BD_RAM_TCO_SDF, research/data/ramband/): its guard argument quotes A79's "a T_CO priced at y_r is proved safe while the reads' true y <= y_r + 0.28". That sentence overstated what is proved, and it is corrected in place. Nothing formal has proved covers a route whose clock-to-out lines rule C sizes at y = 0.40. The same theorems on the first such route would.
 - **Problem, plainly.** The rule shortens every memory port's clock-to-out line (`uco`): T_CO is priced at y = 0.40,
