@@ -28,6 +28,13 @@ section summarises it. The sources are
 `research/JOURNAL.md` (the lab notebook), and branch `claude/board` (every
 board run: raw logs, the judge's output, a README).
 
+Two pieces are also released on their own:
+- **[xc7-gls](https://github.com/jasonzeng124/xc7-gls)**, the gate-level
+  simulator: a netlist decoded from the bitstream, every arc timed from
+  prjxray-db.
+- **[nextpnr-xilinx, branch `asyncfpga3-patches`](https://github.com/jasonzeng124/nextpnr-xilinx/tree/asyncfpga3-patches)**:
+  `patches/` as commits.
+
 **The automatic flow.** One switch, `BDC_AUTO=1`, compiles a kernel from C to a
 bitstream with no per-kernel settings. It sizes every matched delay, trims it
 after routing, and judges the result in a gate-level simulation of the routed
