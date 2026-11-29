@@ -4331,3 +4331,5 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   rebuild line = its spec; T216 row added (CONFIRMED). Remaining pre-run GLS stopped (5 had finished, all right).
 ### progress 21:12
 - Formal/Band re-checked at formal head 3a2d1725b8 (A88 / A89 / A87): 287 modules, 4677 theorems, standard axioms only, no forbidden keyword.
+### progress 21:12
+- PROGRAM.md re-read: unchanged since 5b3f6c889f (the main-README instruction).
