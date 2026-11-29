@@ -22,3 +22,16 @@ return; the memory kernels by their ports -- each access's setup and clock-to-ou
 port's fast fall, plus whatever the loop waits for at the port (the per-block completion join; in an in-place loop the
 store holding the load's token). Two of the levers above need a board number first: the RAM-band port lines (BOARD-QUEUE
 item 50) and anything that moves the chains against the rest (item 48, flow v15).
+
+**The same cycles split** (research/tools/eventgraph/cycdecomp.py: "chain" = matched-delay elements of operators and
+links with their wiring; "wire" = wire between kernel instances; "other" = cells, LUT logic, wire inside an instance --
+the memory port's own setup / clock-to-out lines fall here, not under chain):
+
+| kernel | P (ps) | chain | wire between cells | other |
+|---|---|---|---|---|
+| countloop s1 | 18529 | 7570 (41 %; ucmpi1's 15 elements 5724) | 8299 (45 %, ~1 ns per hop) | 2660 |
+| varshift s1 | 27372 | 17111 (63 %) | 7450 | 2811 |
+| sqrtsub s1 | 32516 | 26974 (83 %; one 28-element fork-out line) | 4902 | 640 |
+| memsum s1 | 24410 | 829 | 6184 | 17397 (the port) |
+| fill s1 | 29950 | 10005 | 8072 | 11873 (the port) |
+| image_resize s3 | 76829 | 4590 | 6355 | 65884 (the port, two accesses) |
