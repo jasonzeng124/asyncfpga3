@@ -4599,3 +4599,13 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   Item53/SimpleExample1Store regenerated (docstring only; check.sh OK).
 - sqrtsub_s3's whole-band adversary first fails at 0.15; at the measured band none up to 0.20 (weakest 0.178).
 - A92: the 13 files are byte-identical with BDC_MEM_TOKLINK=1 (v14st2 / v15's configuration).
+### progress 23:45 -- A87: 26 more v14 routes (72 in all), all SAME; branchloop s2's steer fails B's adversary at 0.15 at the measured band
+- The 7 timed-out rebuilds reran with PNR_TIMEOUT=3600: all SAME. New tasks screened: v14_1a dot2; v14_2a branchloop,
+  brhash, collatz64, dot2, horner, varshift. Every route SAME, draws pass.
+- Lean (RamV14, check.sh OK): Dot2S1 (+139), Dot2S2 (+224), besides 23:16's GatherS1 / FillS2 / FillS2Store / MemsumS3.
+- Measured-band adversary (wsband.sh: B's weaksweep on bs/band/m's net): quadrec s1, nested s2, brhash s2 / s3,
+  lfsrfind s3, sqrtsub s3 none up to 0.20; lfsrfind s2 fails at 0.20 (bound 0.183); branchloop s2 at 0.15 (bound
+  0.120; passes 0.10). lean_steerrace cannot prove branchloop's ucond_br16 at kappa 1/20 (-41 ps at 64 slices; +175 at
+  kappa 0): its extraction is ~400 ps looser than steersafe here. Recorded as unproved.
+- quadrec s1's whole-band weakest element is a mux select latch at -5 ps (kappa 0, corner 0); +150 at the measured band.
+- test_divui s1: not a spec (rule=not-clean-unfixable).

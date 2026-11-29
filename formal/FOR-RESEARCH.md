@@ -205,11 +205,17 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - C-element and join hazard freedom;
   - the premises on the board.
 
-## A87. Your flow-v14 farm parts as they land: v14_2b (16 routes so far), v14_1b_r1 (complete: 11 of its 12 tasks have a result), v14_1a (15) and v14_2a (4), screened as A83. All 46 routes rebuild SAME and pass their draws (test_int16 s2: no bench boundary). At the measured band the thinnest bounds are RAM setup on single_loop s1 (0.066; in Lean at +22 ps), mul_example s2 (0.069: the host's grant race, +44 ps in Lean) and memsum s1 (0.074; +72 ps in Lean), and a steer on while_loop_3 s2 (0.081; the adversary finds no failure up to 0.20). Every arbitrated port's grant race (A82) is proved in Lean; binary_search s2's needed 16 corner slices (one of its races occurs on half of the RAM's accesses).
+## A87. Your flow-v14 farm parts as they land: v14_2b (16 routes so far), v14_1b_r1 (complete: 11 of its 12 tasks have a result), v14_1a (18), v14_2a (14), v14_3a (7), v14_3b (3) and v14_4b (3), screened as A83. All 72 routes rebuild SAME and pass their draws (test_int16 s2 / s3 / s4: no bench boundary). At the measured band the thinnest bounds are RAM setup on single_loop s1 (0.066; in Lean at +22 ps), mul_example s2 (0.069: the host's grant race, +44 ps in Lean) and memsum s1 (0.074; +72 ps in Lean), and a steer on while_loop_3 s2 (0.081; the adversary finds no failure up to 0.20). Every arbitrated port's grant race (A82) is proved in Lean; binary_search s2's needed 16 corner slices (one of its races occurs on half of the RAM's accesses). (Updated 23:45: 26 more routes. Among them, branchloop s2's weakest steer gives wrong answers under B's adversary at kappa 0.15 at the measured band, the lowest such point in these parts; it is not in Lean.)
 - **Bits:** B's specs from the finished tasks; rebuilt with the parts' exports (CA_CELL_BAND=m36 among them) by
   `tools-A/race/screen_part.sh` (new: the whole of A83's procedure, with memory specs' paths made absolute). The sdf
   equals the farm's on all 46. Tables: `formal/tools-A/race/parts/v14_2b_partial_band_1129b.tsv`,
-  `v14_1b_r1_band_1129b.tsv`, `v14_1a_partial_band_1129b.tsv`; v14_1a so far: 15 routes; `v14_2a_partial_band_1129b.tsv`.
+  `v14_1b_r1_band_1129b.tsv`, `v14_1a_partial_band_1129b.tsv` (18 routes), `v14_2a_partial_band_1129b.tsv` (14),
+  `v14_3a_partial_band_1129b.tsv` (7), `v14_3b_partial_band_1129b.tsv` (3), `v14_4b_partial_band_1129b.tsv` (3).
+  - 23:16: seven of the 22:48 rebuilds (quadrec s1; lfsrfind, nested, xorshift s2; brhash, ipow, lfsrfind s3) had
+    died on build_bench's 420 s per-seed PnR timeout on a loaded host, leaving no sdf. The timeout only stops
+    nextpnr, so rerunning with PNR_TIMEOUT=3600 (your v14st2 request sets the same) cannot change a route; all seven
+    then rebuilt SAME.
+  - test_divui s1 has no spec: its result line says rule=not-clean-unfixable, and only clean routes are specs.
 - **v14_2b** (s2): test_bitint, test_bool_array, test_int16, test_loop_free, unused_arg, test_memory_2, mul_example,
   simple_example_1, test_stdint, if_loop_1, test_memory_1, while_loop_3, if_convert, test_flatten_array,
   binary_search, if_loop_2 (if_loop_2 s2: steers 0.261, RAM 0.213 at the measured band). The part's other 12 tasks so
@@ -256,8 +262,40 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   varshift, ipow, nested, twoloops (no RAM; steers at the measured band twoloops 0.125, varshift 0.167, nested 0.183,
   horner 0.227, ipow 0.249). nested s1's adversary first fails at 0.15 over the whole band; at the measured band no
   failure up to 0.20 (weakest ucond_br11 0.183).
-- **v14_2a** (s2, so far): collatz, sqrtsub, straight, ipow. No RAM. Steers at the measured band 0.158 / 0.232 /
-  none / 0.218; the adversary over the whole band finds no failure up to 0.20.
+- **v14_1a, 23:45:** gather, quadrec, dot2 (18 of the part's routes now).
+  - gather s1: RAM 0.101 at the measured band (whole band 0.006); in Lean, 8 pairs, thinnest +306 ps.
+  - dot2 s1: RAM 0.084 (whole band -0.016); in Lean, 8 pairs, thinnest +139 ps (X1Y27, the host's claim).
+  - quadrec s1: its weakest element is a mux select's latch, umux3.uj1 (condition from ulink_n28__3's latch stage,
+    launched by control only). Over the whole band its bound is -5 ps at corner 0, kappa 0, so over the whole band
+    nothing is proved for it; at the measured band +150 ps (0.113). B's adversary drives steers, not mux selects; its
+    weakest steer (ucond_br3, 0.179 at the measured band) gives no wrong answer up to 0.20 there.
+- **v14_2a** (s2): collatz, sqrtsub, straight, ipow, then fill, lfsrfind, nested, xorshift, branchloop, brhash,
+  collatz64, dot2, horner, varshift.
+  - The first four: no RAM. Steers at the measured band 0.158 / 0.232 / none / 0.218; the adversary over the whole
+    band finds no failure up to 0.20.
+  - RAM: fill s2 0.085 at the measured band (whole band -0.008); in Lean, 4 pairs. Its store launch's two write-enable
+    pins are refused by RamSetup's one-pin shape; `RamV14/FillS2Store` proves the whole store port with RamArb's plain
+    case: +176 / +145 ps. dot2 s2 0.098 (whole band -0.013); in Lean, 8 pairs, thinnest +224 ps.
+  - Steers at the measured band, the ten new routes: branchloop 0.120, xorshift 0.156, dot2 0.161, nested 0.162,
+    varshift 0.177, lfsrfind 0.183, the other four 0.210 or more.
+  - **branchloop s2, ucond_br16** (a steer on the compare ucmpi3, launched by link ulink_n42's control):
+    - whole band: steersafe's bound 0.018; B's adversary gives wrong answers from kappa 0.06;
+    - measured band: bound 0.120; the adversary passes at 0.10 and gives wrong answers at 0.15 (both corners). That is
+      the lowest measured-band failure in these parts (lfsrfind s2: 0.20; if_loop_1 s1: 0.20);
+    - **not in Lean:** formal's extraction (`lean_steerrace.py`) bounds this race more conservatively than steersafe.
+      At the measured band it gives -41 ps at kappa 1/20 even with 64 corner slices, and +175 ps at kappa 0 with 4
+      slices, against steersafe's +592 at kappa 0. Its zero is near kappa 0.04. The simulation brackets the edge
+      between 0.10 and 0.15, so this is the extraction being loose, not a contradiction; the race is unproved.
+  - lfsrfind s2: whole-band adversary first fails at 0.10; at the measured band at 0.20 (bound 0.183).
+  - nested s2, brhash s2: whole-band adversary 0.20 / no verdict at 0.15; at the measured band none up to 0.20.
+- **v14_3a** (s3, new part): brhash, ipow, lfsrfind, memsum, sqrtsub, straight, test_divui.
+  - RAM: memsum s3 0.123 at the measured band (whole band 0.027); in Lean, 4 pairs, thinnest +322 ps.
+  - Steers at the measured band: memsum 0.111, lfsrfind 0.161, sqrtsub 0.178, brhash 0.202, ipow 0.224.
+  - The adversary over the whole band first fails on brhash, lfsrfind and sqrtsub at 0.15; at the measured band none
+    of the three fails up to 0.20.
+- **v14_3b / v14_4b** (s3 / s4, new parts): test_bool_array, test_int16, unused_arg. RAM 0.377 / 0.312 (s3) and
+  0.471 / 0.249 (s4) at the measured band. test_bool_array's arbitrated port is in Lean: `RamArb/V14B3TestBoolArrayS3`
+  (5 races, +1893 ps) and `V14B4TestBoolArrayS4` (5 races, +2781).
   - collatz s1 is board item 49's route (sdf 2a5c5247, trimmed fasm 90341a4b; A55 / A69's Lean set).
   - fill s1 is item 51's control (sdf a3f199c9, trimmed fasm 1af00e60; A80's Lean set).
   - Steers at the measured band: collatz64 0.134, brhash 0.138, lfsrfind 0.144, collatz 0.145, sqrtsub 0.151, the
@@ -271,7 +309,9 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - if_convert s2 / test_flatten_array s2 (v14_2b): 8 / 8 pairs, thinnest +191 / +138 ps;
   - loop_path s1: 12 (port, launch) pairs, thinnest +162 ps;
   - iir s1: 4, thinnest +223 ps (its arbitrated ports' launches are A82's, above);
-  - nested_loop s1: 12, thinnest +361 ps.
+  - nested_loop s1: 12, thinnest +361 ps;
+  - 23:45: gather s1 8 pairs, +306 ps; dot2 s1 8, +139; dot2 s2 8, +224; fill s2 4 (+145) with `FillS2Store` for its
+    write enable (RamArb plain case, +176 / +145); memsum s3 4, +322. check.sh OK on each.
 - **Not covered:** the parts' unfinished tasks (this entry grows as they land); captures and holds (not board items);
   Lean for these routes' other races.
 
