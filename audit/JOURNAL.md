@@ -4337,3 +4337,5 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - research db3302c6f0: BOARD-QUEUE item 52 (the in-place token on silicon: test_stdint s1 v14 ctl vs =2 + MEM_TOKLINK;
   prediction per-call ratio 1.34, 4668 / 3477 ns at the measured band). T217 started (pre-run): own rebuilds of both
   specs at research head, then GLS at FAST_MIN / meas / SLOW_MAX with own oracle and per-call latency.
+### progress 21:17
+- T217: both item-52 routes rebuilt = spec (ctl 2abf2543 / fd629d68 -- the same route as item 53's test_stdint; ip 9a735907 / b4722d50), own FF scans clean; GLS x 3 corners running.
