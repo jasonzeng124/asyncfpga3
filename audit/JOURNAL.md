@@ -4283,3 +4283,8 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - T213 done: the August collatz bitstream at the measured band, decoded from the bits, 100 MHz host, col18: own oracle
   17 / 17, own slope 93.582 ns per step (research 93.61; board tonight 93.2: board / model 0.996). Item 48's model claim
   CONFIRMED (board4 row annotated): one more model-vs-board point at -0.4 %.
+### progress 19:18
+- Board late session 60111b3a0f audited (two rows, CONFIRMED): item 51 (store token on fill: own oracle 5 / 5 both arms,
+  own 4-call slopes 27.374 / 21.553 ns = board, ratio 1.2701; board / own T210 model 0.968 / 0.972; ring 0.9237 by own
+  decode) and item 50's third pair (offline judge = board; own fit RAM 0.2991 / 0.3112, FF 0.4444 / 0.4533, x 0.226 /
+  0.225). RAM y over the four item-50 bitstreams 0.296-0.311.
