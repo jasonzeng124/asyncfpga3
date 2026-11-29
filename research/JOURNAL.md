@@ -10440,3 +10440,17 @@ code-freeze rule holds for them: flow code changes only behind opt-in knobs thos
 Lock: this wrapper's own id (05:07:18Z, the first start's last commit); taken 05:22 UTC.
 cluster: fresh /tmp again (requeue under the same id): the first start's local corner runs (/tmp/bot/cr, /tmp/bot/dc2) are
 lost and get relaunched; compile-slot file (4) and commit helper recreated.
+Toolchain: patches.sha 0d42657914fc25d3, nextpnr 6e5d224472232d5d (cells/verify/toolchain.sh all ok, 05:23 UTC): the
+binary of the first start, of flow v10's suite and of Dynamatic's 248 routes.   Seeds: per item
+### progress 05:25 (the corner restatement relaunched; tonight's board results read)
+- **Relaunched** (research/tools/corner/launch.sh, new: the first start's launch, written down): ours = the 171 specs of
+  research/data/corner/specs_v10, 6 corner_routes.sh workers, seed 1 of every kernel first, corners worst / slowmax /
+  meas, BQ_FASM_REPORT=1 (a route counts only if P at worst = the recorded P); branchloop / brhash again with VEC=all
+  for the fit; Dynamatic = dyn_corner.sh over the 62 routed kernels, 2 at a time. Work in /tmp/bot/cr.
+- **Board, 2026-11-29 night** (claude/board, results/2026-11-29-*; audit rows board1 / board2): items 42 (collatz v10 s1)
+  and 43 (xorshift v10 s1) PASS on silicon, 17 / 17 and 19 / 19 vectors, loop-cost judges PASS. Per iteration: item 43
+  16.00 ns (vector run 16.08), item 42 14.34 ns from the 17 long calls (the README's 13.94 is the loop-cost slope over
+  1-15 iterations, +- ~0.9 ns: the auditor's correction, accepted). Their simulated P at our flow column: 16.35 / 14.48 ns,
+  so the board sits 1-2 % below the simulation tonight, while the same night's August ring route runs 7.7 % faster than
+  in August and the August kernels sat 8-10 % below their simulation. A kernel does not seem to move with the rings:
+  BOARD-QUEUE item 48 (the August collatz bitstream re-run beside the ring route) is the test, queued.

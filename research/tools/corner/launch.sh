@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# launch.sh OUTROOT [NWORKERS] [NDYN] -- the corner restatement's local run (research/data/corner/README.md), both sides:
+#   ours:      every spec in research/data/corner/specs_v10 (one per judged clean route of flow v10), dealt round robin
+#              over NWORKERS (default 6) research/tools/corner/corner_routes.sh workers, seed 1 of every kernel first
+#              (so each kernel has a route early), at the corners worst / slowmax / meas; the kernels whose headline
+#              figure is a fit of call latency on trip count (branchloop, brhash) again with VEC=all (OUTROOT/fit);
+#   Dynamatic: research/tools/suite/dyn_corner.sh on every kernel of research/data/suite/dynamatic/routed, NDYN
+#              (default 2) at a time, rows in OUTROOT/dyn/K.tsv.
+# BQ_FASM_REPORT=1 for the specs with no judged-fasm md5 (corner_routes.sh then needs P at worst = the recorded P).
+# Rebuilds are serialized to RB_SLOTS (default 3) at once machine-wide.  Prints the PIDs; each worker logs to OUTROOT.
+set -uo pipefail
+OR=$1; NW=${2:-6}; ND=${3:-2}
+R=$(cd "$(dirname "$0")/../../.." && pwd)
+mkdir -p "$OR/lists" "$OR/dyn" "$OR/fit"; OR=$(cd "$OR" && pwd)
+git -C "$R" worktree prune
+ls "$R"/research/data/corner/specs_v10/*.spec | awk -F/ '{f=$NF; s=f; sub(/\.spec$/,"",s); n=s; sub(/_s[0-9]+$/,"",n);
+  sd=s; sub(/.*_s/,"",sd); print sd "\t" n "\t" $0}' | sort -k1,1n -k2,2 | cut -f3 > "$OR/lists/all.txt"
+rm -f "$OR"/lists/w_*.txt
+awk -v nw="$NW" -v d="$OR/lists" '{print > (d "/w_" ((NR-1) % nw) ".txt")}' "$OR/lists/all.txt"
+for w in $(seq 0 $((NW - 1))); do
+  BQ_FASM_REPORT=1 nohup "$R/research/tools/corner/corner_routes.sh" "$OR/lists/w_$w.txt" "$w" "$OR" worst slowmax meas \
+    > "$OR/worker_$w.log" 2>&1 &
+  echo "ours worker $w pid $! ($(wc -l < "$OR/lists/w_$w.txt") routes)"
+done
+grep -E '/(branchloop|brhash)_s[0-9]+\.spec$' "$OR/lists/all.txt" > "$OR/lists/fit.txt"
+VEC=all BQ_FASM_REPORT=1 nohup "$R/research/tools/corner/corner_routes.sh" "$OR/lists/fit.txt" "$NW" "$OR/fit" \
+  worst slowmax meas > "$OR/worker_fit.log" 2>&1 &
+echo "fit worker pid $! ($(wc -l < "$OR/lists/fit.txt") routes)"
+find "$R/research/data/suite/dynamatic/routed" -mindepth 2 -maxdepth 2 -name route.txt | awk -F/ '{print $(NF-1)}' | sort > "$OR/lists/dyn.txt"
+nohup bash -c "xargs -P $ND -I{} sh -c '\"$R/research/tools/suite/dyn_corner.sh\" {} \"$OR/dyn/work\" > \"$OR/dyn/{}.tsv\" 2>&1' \
+  < \"$OR/lists/dyn.txt\"; echo done > \"$OR/dyn/ALL.done\"" > "$OR/dyn.log" 2>&1 &
+echo "dynamatic pid $! ($(wc -l < "$OR/lists/dyn.txt") kernels, $ND at a time)"
