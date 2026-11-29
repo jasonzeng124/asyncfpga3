@@ -11132,3 +11132,23 @@ of BDC_STORE_LOOPTOKEN, the fold64 v14 preview) are lost; compile-slot file (4) 
   being rebuilt here and timed at the measured band (corner_routes.sh, /tmp/bot/ir) to read its critical cycle. Dynamatic
   marks both its accesses `mem_interface<MC>` (its own dependence analysis found no hazard needing an LSQ); bdc orders
   the next iteration's load after this iteration's store by the per-block completion join.
+### progress 14:13 (BDC_STORE_LOOPTOKEN=2: in-place controllers and nests -- correct in RTL on 13 kernels, but in-place loops do not gain; the RAW negative control cannot fail, for a structural reason)
+- **bdc/emit.py BDC_STORE_LOOPTOKEN=2** (opt-in; unset and =1 byte-identical to HEAD on every fixture x three modes,
+  195 / 195 each): =1 plus in-place controllers (one load, one store; every accessor marked `mem_interface<MC>` with no
+  `handshake.deps` by Dynamatic's dependence analysis) and loops that exit into an enclosing loop (the exit token joins
+  the completion token). Reaches 13 of the suite's 20 store kernels (=1: 4).
+- RTL (the flow's BDC_AUTO=1 emission, arrays read back after every call against the C): **every kernel PASS in both arms**
+  at 0 and 500 ps per arc. Speed (host cycles at 500 ps / arc): fill -14.5 % (=1's shape), nested_loop -2.1 %,
+  test_flatten_array / single_loop / loop_path / mul_example / vector_rescale / test_stdint unchanged, test_memory_1 / 2
+  +16 / +14 % (short calls: the token's end join and zero mux are a fixed cost per call). research/data/storetoken/README.md.
+- **The RAW negative control cannot fail, and that explains the null result.** kernels/rawdep (new; NOT a suite kernel:
+  `a[i] = a[i-1] * 3 + i`, a read-after-write through memory across iterations): Dynamatic's analysis gives it an LSQ
+  and a deps list; under dyn_forcemc.sh it gets an MC and keeps the deps list, and =2 refuses it on that (checked). With
+  the deps list stripped, =2 takes it -- and it still PASSES 7 / 7 at 0 and 500 ps. In bdc's LS chain the store's token is
+  the load's completion, and the store station acknowledges its operands (that token included) only at its own
+  port-quiet, so iteration k+1's load waits for iteration k's store with or without the per-block join. The join ordered
+  nothing the chain did not; removing it frees nothing an in-place loop's data path can use. Taking the chain apart (a
+  latch between the load's completion and the store's operands, so the next load can be issued while this store
+  waits) would be the lever on in-place kernels, and the one place Dynamatic's analysis would be needed: not built.
+- So the store token pays where a store-only controller's loop control waited for its stores (fill); the rest of the
+  store kernels are bound elsewhere in RTL. The routed fill A/B (flow v14, both arms) is the test that decides =1.

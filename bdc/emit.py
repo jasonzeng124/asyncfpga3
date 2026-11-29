@@ -2554,7 +2554,22 @@ STORE_NOJOIN = os.environ.get("BDC_STORE_NOJOIN", "0") == "1"
 # timed graph's period falls 29950 -> 21935 ps and the port's own store loop binds (research/JOURNAL.md 2026-11-29). The
 # ordering the join gave is not needed there: no access of that controller reads after the store. Anything that does
 # not have this shape keeps the per-block join.
-STORE_LOOPTOKEN = os.environ.get("BDC_STORE_LOOPTOKEN", "0") == "1"
+# BDC_STORE_LOOPTOKEN=2 (opt-in, 2026-11-29; =1 above is unchanged by it): =1 plus two shapes. (a) An in-place controller
+# (a load and a store, LS: bdc's token chain orders the store after the load within an iteration) whose every accessor
+# Dynamatic's dependence analysis marked `#handshake.mem_interface<MC>` with no `deps` attribute (bdc/frontend.sh step 5,
+# mem-dep-analysis, then --mark-memory-interfaces: an access with a dependence it cannot rule out gets an LSQ and a deps
+# list, and bdc lowers no LSQ), all of them in the loop's block. What the token gives up is the order of a store of
+# iteration k before a load of a later iteration (the per-block join made every access of iteration k+1 wait for every
+# store of iteration k): a read-after-write across iterations, which that analysis reports whenever it cannot rule it
+# out. Every other order stays structural: one station per access serves its iterations in order (store after store,
+# load after load), and within an iteration the load's completion is the store's token, so every load of iteration k
+# precedes every store of iteration k' >= k (no write-after-read is lost). (b) A loop whose exit does not lead to the
+# controller's ctrlEnd (the inner loop of a nest): the loop's exit token waits for the completion token (a join), so
+# everything after the loop is after the loop's stores, as with the per-block join, and the stores leave the loop's
+# own cycle. Rests on the MLIR coming from bdc/frontend.sh (its analysis decides MC); a fixture made with Dynamatic's
+# force-mc would carry MC markings the analysis did not give -- never feed one to =2.
+STORE_LOOPTOKEN = os.environ.get("BDC_STORE_LOOPTOKEN", "0") in ("1", "2")
+STORE_LOOPTOKEN_EXT = os.environ.get("BDC_STORE_LOOPTOKEN", "0") == "2"
 
 
 def _rebuild_index(func):
@@ -2881,15 +2896,30 @@ def _store_looptoken(func, nodes, per_mc, done_of, by_bb, producer, taken, hname
               file=sys.stderr)
 
     bb_stores = collections.Counter(_bb(nodes[s]) for _, ss in per_mc for s in ss)
+
+    def mc_marked(p):
+        a = nodes[p].attrs.get("handshake.mem_interface")
+        # the dependence list is `handshake.deps` (Dynamatic's MemDependenceArrayAttr); a force-mc fixture keeps it
+        # beside an MC marking (kernels/rawdep under research/tools/suite/dyn_forcemc.sh), so it refuses on its own
+        return (getattr(a, "raw", None) == "#handshake.mem_interface<MC>"
+                and not any(k.split(".")[-1] == "deps" for k in nodes[p].attrs))
+
     for mi, stores in per_mc:
         mc = nodes[mi]
         accs = [producer.get(v) for v in mc.operands[2:-1]]
-        if any(p is not None and nodes[p].op == "load" for p in accs):
+        loads = [p for p in accs if p is not None and nodes[p].op == "load"]
+        if loads and not STORE_LOOPTOKEN_EXT:
             why(mc, "it has a load accessor"); continue
         bbs = {_bb(nodes[s]) for s in stores}
         if len(bbs) != 1:
             why(mc, f"its stores sit in blocks {sorted(bbs)}"); continue
         b = bbs.pop()
+        if loads:
+            bad = [nodes[p].attrs.get("handshake.name") for p in loads + list(stores) if not mc_marked(p)]
+            if bad:
+                why(mc, f"accessors {bad} are not marked MC with no deps by Dynamatic's dependence analysis"); continue
+            if any(_bb(nodes[p]) != b for p in loads):
+                why(mc, f"a load of it sits outside block {b}"); continue
         if bb_stores[b] != len(stores):
             why(mc, f"block {b} also holds another controller's store"); continue
         hs = [n for n in nodes if n.op == "control_merge" and _bb(n) == b]
@@ -2914,9 +2944,10 @@ def _store_looptoken(func, nodes, per_mc, done_of, by_bb, producer, taken, hname
                 return (p is not None and depth < 8 and nodes[p].op == "fork"
                         and from_fork_of(nodes[p].operands[0], root, depth + 1))
             ms = [n for n in nodes if n.op == "control_merge" and x in n.operands and from_fork_of(ctrl_end, n.results[0])]
-            if len(ms) != 1:
+            if len(ms) != 1 and not STORE_LOOPTOKEN_EXT:
                 why(mc, "the loop's exit token is not the controller's ctrlEnd nor an input of the merge that makes it"); continue
-            M = ms[0]
+            M = ms[0] if len(ms) == 1 else "exit"   # "exit" (=2 only): the loop's exit token waits for the token
+        x_user = consumer(x) if M == "exit" else None   # read before any new node consumes x
         name = re.sub(r"[^A-Za-z0-9_]", "_", str(mc.attrs.get("handshake.name") or f"mc{mi}"))
         bbB = bbattr(T)
         # the token's start: a copy of the loop's entry control (H's operand that is not the back edge)
@@ -2934,7 +2965,14 @@ def _store_looptoken(func, nodes, per_mc, done_of, by_bb, producer, taken, hname
         loop_res = st_t if back == T.results[0] else st_f
         # rename the steer's back-edge output to the name the mux already reads
         new_nodes[-1].results[new_nodes[-1].results.index(loop_res)] = c_back
-        if M is None:
+        if M == "exit":
+            # =2, a loop that exits into an enclosing loop (or anything else that is not ctrlEnd's merge): its exit
+            # token waits for the completion token, so the block that follows -- and with it ctrlEnd, down the single
+            # control token's chain -- is after every store of this loop, as with the per-block join
+            x_join = join([x, c_exit], bbB, f"slt_exit_{name}")
+            _replace_operand(x_user, x, x_join)
+            end_tok = None
+        elif M is None:
             end_tok = join([ctrl_end, c_exit], bbB, f"slt_end_{name}")
         else:
             bbM = bbattr(M)
@@ -2948,13 +2986,17 @@ def _store_looptoken(func, nodes, per_mc, done_of, by_bb, producer, taken, hname
                 idxM = tap(M.results[1], isig, bbM, f"slt_idxm_{name}")
                 c_fin = mux(idxM, zins, bbM, f"slt_muxm_{name}")
             end_tok = join([ctrl_end, c_fin], bbM, f"slt_end_{name}")
-        _replace_operand(mc, ctrl_end, end_tok)
+        if end_tok is not None:
+            _replace_operand(mc, ctrl_end, end_tok)
         by_bb[b] = [(m, s) for m, s in by_bb[b] if m != mi]
         if not by_bb[b]:
             del by_bb[b]
         plan.append((b, c_next, "looptoken", [nodes[s].attrs.get("handshake.name") for s in stores]))
+        via = ("ctrlEnd" if M is None else "the loop's exit token (a join)" if M == "exit"
+               else M.attrs.get("handshake.name"))
         print(f"emit: BDC_STORE_LOOPTOKEN: {func.name}: {name}: stores {[nodes[s].attrs.get('handshake.name') for s in stores]} "
-              f"of block {b} complete into a loop-carried token (exit via {'ctrlEnd' if M is None else M.attrs.get('handshake.name')})",
+              f"of block {b} complete into a loop-carried token (exit via {via}"
+              f"{'; in-place, loads ' + str([nodes[p].attrs.get('handshake.name') for p in loads]) if loads else ''})",
               file=sys.stderr)
 
 

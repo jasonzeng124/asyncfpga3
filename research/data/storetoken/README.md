@@ -36,3 +36,46 @@ the routed graph decides.
 **Not shown yet:** a routed route, the draws, the speed in the flow (the local A/B against flow v14 on fill s1 is
 running), formal's token-level proof of the rewrite, kernels other than fill (the shape test reports which qualify).
 Logs here: tb_store1_*_slowstores.log, rtl_*.txt.
+
+## BDC_STORE_LOOPTOKEN=2 (2026-11-29, opt-in; =1 and unset unchanged): in-place controllers and nests -- correct, but no RTL gain on in-place loops
+
+**What it adds** (bdc/emit.py, the knob's comment): (a) in-place controllers (one load and one store, LS) whose every
+accessor Dynamatic's dependence analysis marked `mem_interface<MC>` with no `handshake.deps`, all in the loop's block;
+(b) a loop whose exit does not lead to ctrlEnd (the inner loop of a nest): its exit token waits for the completion token
+(a join), so everything after the loop is still after its stores. Reach in the suite: the four of =1 plus image_resize,
+mul_example, vector_rescale, share_test_2, test_stdint, test_memory_1 / 2 (in-place) and nested_loop,
+test_flatten_array (nests): 13 of the 20 store kernels. Not reached: iir (a load outside the loop's block), video_filter
+(three controllers' stores in one block), while_loop_3 / stencil_2d / sobel / spmv / simple_example_1 (shapes).
+
+**Byte-identity** (2026-11-29, finished 14:10 UTC, HEAD worktree against the working tree, every fixture in build/frontend x {default,
+BDC_AUTO=1, BDC_HOST_MEM=1}): unset 195 / 195 identical (138 fail the same way in both), =1 195 / 195 identical.
+
+**RTL** (rtl_bench.sh, the flow's BDC_AUTO=1 emission, arrays read back after every call against oracle_mem.sh's C;
+ext2/*.txt): every kernel PASS in both arms at 0 and 500 ps per arc. Host cycles for the whole bench, base / =2:
+
+| kernel | 0 ps | 500 ps | shape |
+|---|---|---|---|
+| fill | 460 / 406 | 1902 / 1626 (-14.5 %) | store-only (=1's) |
+| nested_loop | 7206 / 7066 | 32296 / 31620 (-2.1 %) | nest |
+| test_flatten_array | 4640 / 4636 | 20852 / 20848 | nest |
+| single_loop | 7406 / 7410 | 33480 / 33478 | store-only (=1's) |
+| loop_path | 6926 / 6930 | 33266 / 33274 | store-only (=1's) |
+| mul_example | 1716 / 1716 | 7728 / 7734 | in-place |
+| vector_rescale | 17128 / 17128 | 76648 / 76648 | in-place |
+| test_stdint | 1624 / 1624 | 6976 / 6984 | in-place |
+| test_memory_1 | 154 / 156 | 310 / 360 | in-place |
+| test_memory_2 | 184 / 192 | 395 / 452 | in-place |
+
+**Why the in-place loops do not move -- and why the RAW negative control cannot fail.** kernels/rawdep (new, not a suite
+kernel: `a[i] = a[i-1] * 3 + i`, a read-after-write through memory across iterations) gets an LSQ and a deps list from
+Dynamatic's analysis; under research/tools/suite/dyn_forcemc.sh it gets an MC and keeps the deps list, and =2 refuses it
+on that (checked: "accessors ['store1'] are not marked MC with no deps"). With the deps list stripped, =2 takes it --
+and it still PASSES 7 / 7 at 0 and 500 ps (rawdep_slt2_nodeps_*.txt). The order is structural: in bdc's LS chain the
+store's token is the load's completion, and the store station acknowledges its operands, that token included, only at
+its own port-quiet (bdc/mem.py: `hold` rises on the store's own completion acknowledge). So the load's completion of
+iteration k is acknowledged after the store of iteration k has landed, and the load station takes iteration k+1's
+address only after that. The next iteration's load is behind this iteration's store with or without the per-block
+join: the join ordered nothing the chain did not, and removing it frees nothing the loop's data path can use (its next
+address waits on the same station). An in-place loop is serialized through its port by the chain itself: load, compute,
+store, next load. Taking that apart (a latch between the load's completion and the store's operands, so the next load
+can be issued while this store waits) is where Dynamatic's analysis would be needed, and it is not built.
