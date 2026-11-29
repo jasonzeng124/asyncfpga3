@@ -4,11 +4,12 @@ An asynchronous backend for Dynamatic. It takes dataflow programs and emits
 FPGA circuits with **no clock in the datapath**, built entirely on an open
 toolchain and measured on real silicon.
 
-The short version, as of November 2026: it works, automatically, on a suite of
-62 C kernels. All 50 of those kernels that were run on the board got every
-answer right. With both compilers timed at the same delay corner, it is
-**1.08x to 1.38x slower** than Dynamatic's clocked circuits (geometric mean,
-38 kernels). In August, three hand-built kernels sat 3.7x to 6.5x behind it.
+The short version, as of November 2026: from a suite of 62 C kernels, it
+automatically builds 53 that pass its checks. All 50 of those kernels that were
+run on the board got every answer right. With both compilers timed at the same
+delay corner, it takes **1.1x to 1.4x as long per loop iteration** as
+Dynamatic's clocked circuits (geometric mean over 37 distinct circuits). In
+August, three hand-built kernels sat 3.7x to 6.5x behind it.
 Read the caveats below before quoting any of these numbers.
 
 The sections after "Where it stands" are the August 2026 write-up, kept as it
@@ -40,7 +41,13 @@ bitstream with no per-kernel settings. It sizes every matched delay, trims it
 after routing, and judges the result in a gate-level simulation of the routed
 bitstream (`cells/gls/`), timed from prjxray's database.
 - The suite has 62 kernels. Flow v10 passes 53 of them: each has a clean route,
-  and every one of four random delay draws gave every right answer.
+  and every one of four delay draws gave every right answer.
+  - The draws are shared, not independent per route: every kernel routed with
+    the same placer seed is judged at the same four points (16 in the whole
+    suite).
+  - The flip-flop and RAM delays (in v10 also CARRY4 and MUXF7) were never drawn
+    below 0.31, so the draws did not test the fast end of the band, where this
+    board's RAM (0.30) sits.
 - 8 more get right answers only on routes the sizing loop left unfinished, so
   they are not counted. 1 (sobel) ran out of time on the build farm.
 
@@ -49,19 +56,25 @@ bitstream (`cells/gls/`), timed from prjxray's database.
 | what | result |
 |---|---|
 | flow v10, every kernel it had passed by 11-21 | **50 of 50 PASS**: every call right against an oracle compiled from the C (416 calls) |
+| flow v14, the first 18 kernels (15 with memories) | **18 of 18 PASS** (95 calls, every array checked against the C); the rest are queued |
 | collatz, ns per iteration | flow v10 14.3; flow v14 13.25 (same session, ratio 1.078). August: 92.7 |
-| xorshift, ns per iteration | flow v10 16.0. August: 49.6 |
-| simulation vs silicon | silicon within -5.0 % to +1.5 % of the simulation at the measured delay band (7 routes) |
-| delay bands of this die | LUTs and routing x = 0.23, CARRY4 0.37, MUXF7 0.32, RAMB18 0.30, slice FF 0.36 to 0.46 (0 = prjxray's fastest, 1 = its slowest) |
+| xorshift, ns per iteration | flow v10 16.0. August: 49.6 (its archived bitstream matches no board log, so that figure cannot be re-run; collatz's can, and gave 93.2) |
+| simulation vs silicon | silicon within -5.0 % to +1.5 % of the simulation at the measured delay band (17 measurements on 16 routes; median -2.5 %, so the simulation is mostly slightly pessimistic) |
+| delay bands of this die | LUTs and routing x = 0.23, CARRY4 0.37, MUXF7 0.32, RAMB18 0.30 (clock to output while writing, write-first; reads not measured), slice FF 0.36 to 0.46 (0 = prjxray's fastest, 1 = its slowest) |
 
-**Against Dynamatic.** Geometric mean of our period over Dynamatic's, 38
-kernels, both sides timed with the same delay calculator at the same corner:
+**Against Dynamatic.** Geometric mean of our time per loop iteration over
+Dynamatic's, both sides timed with the same delay calculator at the same corner.
+Dynamatic's time per iteration is its clock period times its simulated cycles
+per iteration, which is more than one cycle on most kernels.
+- digitsum and digitdiv compile to the same circuit (the frontend rewrites one
+  into the other), so the 38-kernel mean counts one circuit twice.
+- The 37-circuit column counts it once and is the fairer figure.
 
-| corner | ours / Dynamatic |
-|---|---|
-| our simulation's corner | 1.08 |
-| this board's measured band | 1.23 |
-| prjxray's slowest corner (SLOW_MAX) | 1.38 |
+| corner | ours / Dynamatic, 37 circuits | 38 kernels |
+|---|---|---|
+| our simulation's corner | 1.11 | 1.08 |
+| this board's measured band | 1.27 | 1.23 |
+| prjxray's slowest corner (SLOW_MAX) | 1.42 | 1.38 |
 
 An earlier headline said **0.92x, faster than Dynamatic. That was wrong.** It
 timed our circuits at our corner and Dynamatic's at nextpnr's worst case.
@@ -80,9 +93,12 @@ timed our circuits at our corner and Dynamatic's at nextpnr's worst case.
 - **Margins are thin on some routes.**
   - Formal's worst-case search gets wrong answers from collatz64, lfsrfind and
     sqrtsub at a delay error of 6 % to 10 %. They passed on this die.
-  - A slower, warmer die moves toward those races.
-- **A board PASS covers the kernel's test vectors, not every input.** That is a
-  few dozen calls per kernel, with expected results derived from the C.
+  - Those races need one path of a pair to be slower than the other, which is
+    variation within the die. A uniformly slower or faster die does not create
+    them: research shifted the whole die's delays to x 0.15 and to x 0.40 on
+    those three routes, and all 12 runs passed.
+- **A board PASS covers the kernel's test vectors, not every input.** That is
+  1 to 24 calls per kernel (median 7), with expected results derived from the C.
 - **Flow v14 is sized for this die.** It prices CARRY4 and MUXF7 at the band
   this board measured. Another chip needs its own measurement first: the ring
   harnesses in `cells/hw/` do it over JTAG.
@@ -228,8 +244,8 @@ inside it. Optimising the delay column is not a throughput model.
 ## What it cost in August 2026
 
 *Superseded by "Where it stands": with both sides at one corner, the automatic
-flow is now 1.08x to 1.38x Dynamatic's period. The Dynamatic column below is
-nextpnr's worst-case timing, while the async columns were measured on the
+flow now takes 1.1x to 1.4x Dynamatic's time per iteration. The Dynamatic
+column below is nextpnr's worst-case timing, while the async columns were measured on the
 board, so these ratios also mix corners, in Dynamatic's disfavour. The term
 model below was fitted to August's circuits. The flow now runs below the model's
 floor of about 1.8x, so the model no longer describes these circuits.*
@@ -469,7 +485,7 @@ variable-latency advantage async is usually measured against.
 *November 2026: the first paragraph below still holds, and now covers an
 automatic flow and 50 kernels on silicon. The second was written when the gap
 was 3.7x to 6.5x and has not held up: on this FPGA, at one corner, the gap to
-Dynamatic's default buffering is now 1.08x to 1.38x. That is still not faster,
+Dynamatic's default buffering is now 1.1x to 1.4x. That is still not faster,
 and still not compared with its MILP buffering. The August text follows.*
 
 
