@@ -79,3 +79,22 @@ join: the join ordered nothing the chain did not, and removing it frees nothing 
 address waits on the same station). An in-place loop is serialized through its port by the chain itself: load, compute,
 store, next load. Taking that apart (a latch between the load's completion and the store's operands, so the next load
 can be issued while this store waits) is where Dynamatic's analysis would be needed, and it is not built.
+
+## BDC_MEM_TOKLINK=1 (2026-11-29, opt-in): a latch on the in-place chain's token -- 1-2 % in RTL; the store's other operands still hold the loop
+
+bdc/emit.py (knob comment there): a bd_link between the load's completion fork and the store's token input, for an LS
+controller whose both accessors are MC-marked with no deps list (refused otherwise: checked on rawdep's force-mc fixture,
+"no latch"). RTL, 500 ps per arc, base / latch / latch + =2 (ext2/*_tl_*, *_slt2tl_*), every run PASS with arrays right:
+mul_example 7728 / 7668 / 7668, vector_rescale 76648 / 75400 / 75408, test_stdint 6976 / 6856 / 6856, share_test_2
+18840 / 18714 / 18840, test_memory_1 310 / 310 / 358, test_memory_2 395 / 401 / 458 (host cycles). rawdep with its deps
+list stripped still PASSES under latch + =2 (7 / 7 at 0 and 500 ps).
+
+Why so little: a store station acknowledges ALL its operands at its own port-quiet, and its address (and often its
+data) comes straight from a fork of a loop-carried value with no latch (rawdep: the fork of i feeds the store's address,
+so the i ring cannot produce the next iteration's i until this store has landed; fill: the fork of j). So the loop's
+value rings, not only its control and the token chain, wait for every store. The structural lever would be a latch on
+every operand of a store station (address, data, token), so that the rings are released when the latches close and
+the next iteration's load can meet this iteration's store at the arbiter -- the point where Dynamatic's analysis would
+carry the read-after-write order, and where rawdep's stripped fixture should start to fail. Not built: in RTL a latch on
+fill's store address (BDC_FORK_OUT_LINK=n15__1 with =1) changed nothing (406 / 1626 cycles either way: ext2/fill_fo_*),
+so the RTL does not show that these holds bind; the routed graphs decide.

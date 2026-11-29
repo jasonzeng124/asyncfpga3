@@ -11152,3 +11152,12 @@ of BDC_STORE_LOOPTOKEN, the fold64 v14 preview) are lost; compile-slot file (4) 
   waits) would be the lever on in-place kernels, and the one place Dynamatic's analysis would be needed: not built.
 - So the store token pays where a store-only controller's loop control waited for its stores (fill); the rest of the
   store kernels are bound elsewhere in RTL. The routed fill A/B (flow v14, both arms) is the test that decides =1.
+### progress 14:18 (BDC_MEM_TOKLINK: a latch on the in-place chain's token -- RTL -0.7 .. -1.7 %; the store station's operand holds keep the loop's value rings waiting)
+- bdc/emit.py **BDC_MEM_TOKLINK=1** (opt-in; unset byte-identical -- identity rerun pending): a bd_link on the LS chain's
+  token, MC-marked controllers only (rawdep's force-mc fixture: refused on its deps list). RTL at 500 ps / arc, every run
+  PASS with arrays right: mul_example -0.8 %, vector_rescale -1.6 %, test_stdint -1.7 %, share_test_2 -0.7 %; with =2 on
+  top no more. rawdep (deps stripped) still PASSES with latch + =2: a store station acknowledges all its operands at its
+  own port-quiet, and its address comes straight from a fork of the loop's i (rawdep) / j (fill) with no latch, so the
+  value rings themselves wait for every store. A latch on every store operand would be the structural lever (and the
+  place where Dynamatic's analysis starts to carry the RAW order); in RTL a latch on fill's store address changes nothing,
+  so nothing says it binds yet. Both knobs stay opt-in and out of every flow; research/data/storetoken/README.md.

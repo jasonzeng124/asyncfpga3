@@ -195,6 +195,27 @@ HOST_MEM = os.environ.get("BDC_HOST_MEM", "0") == "1"
 # BDC_MEM_NOCAP=1: a load on an arbitrated port WITHOUT its capture latch (bdc/mem.py CAPTURE) -- the negative
 # control of the load-first lowering (_resolve_mem_accessors), never for a build anyone believes.
 MEM_NOCAP = os.environ.get("BDC_MEM_NOCAP", "0") == "1"
+# BDC_MEM_TOKLINK=1 (opt-in, 2026-11-29; unset: byte-identical): a bd_link on the program-order token of a load-first
+# chain (LS: the load's completion is the store's token), for a controller whose both accessors Dynamatic's dependence
+# analysis marked `mem_interface<MC>` with no `handshake.deps` (see _mc_marked). Without it the store station
+# acknowledges that token only at its own port-quiet (bdc/mem.py `hold`), so the load station takes the next address only
+# after this iteration's store has landed: an in-place loop runs load, compute, store, next load, one after the other,
+# whatever its control does (research/data/storetoken/README.md, "=2"). With the latch the load's completion is taken when
+# the latch closes; the next load may then be issued while this store waits for the port, and the two meet at the
+# arbiter in either order. Which order they take is what the analysis vouches for: a store of iteration k and a load of
+# iteration k+1 touch different words (else it reports a dependence and the array gets an LSQ, which bdc refuses).
+# The latch holds one token, so a load can run at most one iteration ahead of its store (the load of k+2 waits for the
+# store of k). Nothing here helps unless the loop's control stops waiting for the store too (BDC_STORE_LOOPTOKEN=2).
+# Negative control: kernels/rawdep (a read-after-write across iterations) with its deps list stripped.
+MEM_TOKLINK = os.environ.get("BDC_MEM_TOKLINK", "0") == "1"
+
+
+def _mc_marked(node):
+    """True when Dynamatic's dependence analysis marked this access `mem_interface<MC>` and gave it no dependence list
+    (`handshake.deps`, its MemDependenceArrayAttr; a force-mc fixture keeps the list beside an MC marking)."""
+    a = node.attrs.get("handshake.mem_interface")
+    return (getattr(a, "raw", None) == "#handshake.mem_interface<MC>"
+            and not any(k.split(".")[-1] == "deps" for k in node.attrs))
 
 
 # Verilog keywords that a Dynamatic argName/resName can collide with.  `end`
@@ -2898,11 +2919,9 @@ def _store_looptoken(func, nodes, per_mc, done_of, by_bb, producer, taken, hname
     bb_stores = collections.Counter(_bb(nodes[s]) for _, ss in per_mc for s in ss)
 
     def mc_marked(p):
-        a = nodes[p].attrs.get("handshake.mem_interface")
         # the dependence list is `handshake.deps` (Dynamatic's MemDependenceArrayAttr); a force-mc fixture keeps it
         # beside an MC marking (kernels/rawdep under research/tools/suite/dyn_forcemc.sh), so it refuses on its own
-        return (getattr(a, "raw", None) == "#handshake.mem_interface<MC>"
-                and not any(k.split(".")[-1] == "deps" for k in nodes[p].attrs))
+        return _mc_marked(nodes[p])
 
     for mi, stores in per_mc:
         mc = nodes[mi]
@@ -3351,6 +3370,11 @@ class Emitter:
                 }
                 if chained and k == 0 and load_first:
                     info["z_fork"] = (tok_req, tok_ack)   # _op_load: z -> {its consumer, the token}
+                    if MEM_TOKLINK and all(_mc_marked(nodes[i]) for i in ordered):
+                        info["z_fork_link"] = True        # BDC_MEM_TOKLINK: a latch on that token
+                    elif MEM_TOKLINK:
+                        print(f"emit: BDC_MEM_TOKLINK: {mc_inst}: no latch (an accessor is not MC with no deps)",
+                              file=sys.stderr)
                 elif arb and k == 0 and not load_first:
                     info["z_req_net"] = tok_req
                     info["z_ack_net"] = tok_ack
@@ -3958,8 +3982,23 @@ class Emitter:
             tok_req, tok_ack = info["z_fork"]
             zr, za = f"{inst}_zf_req", f"{inst}_zf_ack"
             self.emit(f"    wire {zr}, {za};")
-            self.emit(f"    bd_fork #(.N(2)) {inst}_uztok (.rst(rst), .req({zr}), .ack({za}),")
-            self.emit(f"        .req_out({{{tok_req}, {self.oreq(z)}}}), .ack_in({{{tok_ack}, {self.oack(z)}}}));")
+            if info.get("z_fork_link"):
+                # BDC_MEM_TOKLINK: the token goes through a latch (control: no data, no acknowledge pad)
+                li = f"ulink_{inst}_toklink"
+                lr, la = f"{inst}_tl_req", f"{inst}_tl_ack"
+                d = self.delay(li, STAGE_PAD)
+                a = self.delay(f"{li}_uack", 0)
+                self.emit(f"    wire {lr}, {la};")
+                self.emit(f"    bd_fork #(.N(2)) {inst}_uztok (.rst(rst), .req({zr}), .ack({za}),")
+                self.emit(f"        .req_out({{{lr}, {self.oreq(z)}}}), .ack_in({{{la}, {self.oack(z)}}}));")
+                self.emit(f"    bd_link #(.W(1), .DELAY({d}), .DACK({a})) {li} (")
+                self.emit(f"        .rst(rst),")
+                self.emit(f"        .req_in({lr}), .ack_in({la}), .data_in(1'b0),")
+                self.emit(f"        .req_out({tok_req}), .ack_out({tok_ack}), .data_out());")
+                print(f"emit: BDC_MEM_TOKLINK: {inst}: a latch on its program-order token ({li})", file=sys.stderr)
+            else:
+                self.emit(f"    bd_fork #(.N(2)) {inst}_uztok (.rst(rst), .req({zr}), .ack({za}),")
+                self.emit(f"        .req_out({{{tok_req}, {self.oreq(z)}}}), .ack_in({{{tok_ack}, {self.oack(z)}}}));")
         self.emit(f"    {name} {inst} (")
         self.emit(f"        .rst(rst),")
         if seq:
