@@ -3875,3 +3875,7 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   axioms, 4 controls false; T194 row annotated. (A43 / A46 numbers are still on the old band until formal re-runs.)
 - T193 item 37: xor19 SLOW_MAX 19 / 19 (32.67 ns, steer 3110), lc advA_ns / advC_ns 12 / 12; 4 runs left.
 - research 0063c6394b: the restatement's 122 routes moved to the farm (corner_v10a / b) to survive requeues.
+### progress 07:10
+- T193 done: item 37 right at all 7 corners on xor19 and on its judge's loop points, 0 runts, 0 latch violations,
+  thinnest steer ~1.05 ns; prediction for the board tonight-like: 16.3 ns / iteration +-4 % (measured-band model).
+  Row added (pre-run). formal 171a88c7ee A48: v12 parts 2b / 3a / 3b (25 routes) rebuilt SAME, no failure found.
