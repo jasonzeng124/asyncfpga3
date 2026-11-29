@@ -156,7 +156,40 @@ import Formal.Band.Inst.Item47V13Hold2
 import Formal.Band.Inst.Item47V13HoldControls
 import Formal.Band.Inst.Item49Hold
 import Formal.Band.Inst.Item49Hold2
+import Formal.Band.Inst.RamCo.BinarySearchY100
+import Formal.Band.Inst.RamCo.BinarySearchY35
+import Formal.Band.Inst.RamCo.MulExampleY100
+import Formal.Band.Inst.RamCo.MulExampleY35
+import Formal.Band.Inst.RamCo.ShareTest2Y100
+import Formal.Band.Inst.RamCo.ShareTest2Y35
+import Formal.Band.Inst.RamCo.TestBoolArrayY100
+import Formal.Band.Inst.RamCo.TestBoolArrayY35
+import Formal.Band.Inst.RamCo.TestMemory1Y100
+import Formal.Band.Inst.RamCo.TestMemory1Y35
+import Formal.Band.Inst.RamCo.TestMemory2Y100
+import Formal.Band.Inst.RamCo.TestMemory2Y35
+import Formal.Band.Inst.RamCo.TestStdintY100
+import Formal.Band.Inst.RamCo.TestStdintY35
+import Formal.Band.Inst.RamY.BinarySearchY100
+import Formal.Band.Inst.RamY.BinarySearchY35
+import Formal.Band.Inst.RamY.BinarySearchY50
+import Formal.Band.Inst.RamY.Dot2Y100
+import Formal.Band.Inst.RamY.Dot2Y35
+import Formal.Band.Inst.RamY.Dot2Y50
+import Formal.Band.Inst.RamY.FillY100
+import Formal.Band.Inst.RamY.FillY35
+import Formal.Band.Inst.RamY.FillY50
+import Formal.Band.Inst.RamY.GatherY100
+import Formal.Band.Inst.RamY.GatherY35
+import Formal.Band.Inst.RamY.GatherY50
+import Formal.Band.Inst.RamY.IfConvertY100
+import Formal.Band.Inst.RamY.IfConvertY35
+import Formal.Band.Inst.RamY.IfConvertY50
+import Formal.Band.Inst.RamY.IfLoop2Y100
+import Formal.Band.Inst.RamY.IfLoop2Y35
+import Formal.Band.Inst.RamY.IfLoop2Y50
 import Formal.Band.Inst.V14pCollatzBr7
+import Formal.Band.RamCo
 import Formal.Band.RamSetup
 import Formal.Band.SteerRace
 import Formal.Band.TabMem
@@ -3165,8 +3198,262 @@ import Formal.Band.TabTree
 #print axioms Formal.Band.Inst.Item49Hold2.hold_0
 #print axioms Formal.Band.Inst.Item49Hold2.hI_1
 #print axioms Formal.Band.Inst.Item49Hold2.hold_1
+#print axioms Formal.Band.Inst.RamCo.BinarySearchY100.hI_0
+#print axioms Formal.Band.Inst.RamCo.BinarySearchY100.co_0
+#print axioms Formal.Band.Inst.RamCo.BinarySearchY100.hI_1
+#print axioms Formal.Band.Inst.RamCo.BinarySearchY100.co_1
+#print axioms Formal.Band.Inst.RamCo.BinarySearchY35.hI_0
+#print axioms Formal.Band.Inst.RamCo.BinarySearchY35.co_0
+#print axioms Formal.Band.Inst.RamCo.BinarySearchY35.hI_1
+#print axioms Formal.Band.Inst.RamCo.BinarySearchY35.co_1
+#print axioms Formal.Band.Inst.RamCo.MulExampleY100.hI_0
+#print axioms Formal.Band.Inst.RamCo.MulExampleY100.co_0
+#print axioms Formal.Band.Inst.RamCo.MulExampleY100.hI_1
+#print axioms Formal.Band.Inst.RamCo.MulExampleY100.co_1
+#print axioms Formal.Band.Inst.RamCo.MulExampleY35.hI_0
+#print axioms Formal.Band.Inst.RamCo.MulExampleY35.co_0
+#print axioms Formal.Band.Inst.RamCo.MulExampleY35.hI_1
+#print axioms Formal.Band.Inst.RamCo.MulExampleY35.co_1
+#print axioms Formal.Band.Inst.RamCo.ShareTest2Y100.hI_0
+#print axioms Formal.Band.Inst.RamCo.ShareTest2Y100.co_0
+#print axioms Formal.Band.Inst.RamCo.ShareTest2Y100.hI_1
+#print axioms Formal.Band.Inst.RamCo.ShareTest2Y100.co_1
+#print axioms Formal.Band.Inst.RamCo.ShareTest2Y35.hI_0
+#print axioms Formal.Band.Inst.RamCo.ShareTest2Y35.co_0
+#print axioms Formal.Band.Inst.RamCo.ShareTest2Y35.hI_1
+#print axioms Formal.Band.Inst.RamCo.ShareTest2Y35.co_1
+#print axioms Formal.Band.Inst.RamCo.TestBoolArrayY100.hI_0
+#print axioms Formal.Band.Inst.RamCo.TestBoolArrayY100.co_0
+#print axioms Formal.Band.Inst.RamCo.TestBoolArrayY35.hI_0
+#print axioms Formal.Band.Inst.RamCo.TestBoolArrayY35.co_0
+#print axioms Formal.Band.Inst.RamCo.TestMemory1Y100.hI_0
+#print axioms Formal.Band.Inst.RamCo.TestMemory1Y100.co_0
+#print axioms Formal.Band.Inst.RamCo.TestMemory1Y100.hI_1
+#print axioms Formal.Band.Inst.RamCo.TestMemory1Y100.co_1
+#print axioms Formal.Band.Inst.RamCo.TestMemory1Y35.hI_0
+#print axioms Formal.Band.Inst.RamCo.TestMemory1Y35.co_0
+#print axioms Formal.Band.Inst.RamCo.TestMemory1Y35.hI_1
+#print axioms Formal.Band.Inst.RamCo.TestMemory1Y35.co_1
+#print axioms Formal.Band.Inst.RamCo.TestMemory2Y100.hI_0
+#print axioms Formal.Band.Inst.RamCo.TestMemory2Y100.co_0
+#print axioms Formal.Band.Inst.RamCo.TestMemory2Y100.hI_1
+#print axioms Formal.Band.Inst.RamCo.TestMemory2Y100.co_1
+#print axioms Formal.Band.Inst.RamCo.TestMemory2Y35.hI_0
+#print axioms Formal.Band.Inst.RamCo.TestMemory2Y35.co_0
+#print axioms Formal.Band.Inst.RamCo.TestMemory2Y35.hI_1
+#print axioms Formal.Band.Inst.RamCo.TestMemory2Y35.co_1
+#print axioms Formal.Band.Inst.RamCo.TestStdintY100.hI_0
+#print axioms Formal.Band.Inst.RamCo.TestStdintY100.co_0
+#print axioms Formal.Band.Inst.RamCo.TestStdintY35.hI_0
+#print axioms Formal.Band.Inst.RamCo.TestStdintY35.co_0
+#print axioms Formal.Band.Inst.RamY.BinarySearchY100.hI_0
+#print axioms Formal.Band.Inst.RamY.BinarySearchY100.setup_0
+#print axioms Formal.Band.Inst.RamY.BinarySearchY100.hI_1
+#print axioms Formal.Band.Inst.RamY.BinarySearchY100.setup_1
+#print axioms Formal.Band.Inst.RamY.BinarySearchY35.hI_0
+#print axioms Formal.Band.Inst.RamY.BinarySearchY35.setup_0
+#print axioms Formal.Band.Inst.RamY.BinarySearchY35.hI_1
+#print axioms Formal.Band.Inst.RamY.BinarySearchY35.setup_1
+#print axioms Formal.Band.Inst.RamY.BinarySearchY50.hI_0
+#print axioms Formal.Band.Inst.RamY.BinarySearchY50.setup_0
+#print axioms Formal.Band.Inst.RamY.BinarySearchY50.hI_1
+#print axioms Formal.Band.Inst.RamY.BinarySearchY50.setup_1
+#print axioms Formal.Band.Inst.RamY.Dot2Y100.hI_0
+#print axioms Formal.Band.Inst.RamY.Dot2Y100.setup_0
+#print axioms Formal.Band.Inst.RamY.Dot2Y100.hI_1
+#print axioms Formal.Band.Inst.RamY.Dot2Y100.setup_1
+#print axioms Formal.Band.Inst.RamY.Dot2Y100.hI_2
+#print axioms Formal.Band.Inst.RamY.Dot2Y100.setup_2
+#print axioms Formal.Band.Inst.RamY.Dot2Y100.hI_3
+#print axioms Formal.Band.Inst.RamY.Dot2Y100.setup_3
+#print axioms Formal.Band.Inst.RamY.Dot2Y100.hI_4
+#print axioms Formal.Band.Inst.RamY.Dot2Y100.setup_4
+#print axioms Formal.Band.Inst.RamY.Dot2Y100.hI_5
+#print axioms Formal.Band.Inst.RamY.Dot2Y100.setup_5
+#print axioms Formal.Band.Inst.RamY.Dot2Y100.hI_6
+#print axioms Formal.Band.Inst.RamY.Dot2Y100.setup_6
+#print axioms Formal.Band.Inst.RamY.Dot2Y100.hI_7
+#print axioms Formal.Band.Inst.RamY.Dot2Y100.setup_7
+#print axioms Formal.Band.Inst.RamY.Dot2Y35.hI_0
+#print axioms Formal.Band.Inst.RamY.Dot2Y35.setup_0
+#print axioms Formal.Band.Inst.RamY.Dot2Y35.hI_1
+#print axioms Formal.Band.Inst.RamY.Dot2Y35.setup_1
+#print axioms Formal.Band.Inst.RamY.Dot2Y35.hI_2
+#print axioms Formal.Band.Inst.RamY.Dot2Y35.setup_2
+#print axioms Formal.Band.Inst.RamY.Dot2Y35.hI_3
+#print axioms Formal.Band.Inst.RamY.Dot2Y35.setup_3
+#print axioms Formal.Band.Inst.RamY.Dot2Y35.hI_4
+#print axioms Formal.Band.Inst.RamY.Dot2Y35.setup_4
+#print axioms Formal.Band.Inst.RamY.Dot2Y35.hI_5
+#print axioms Formal.Band.Inst.RamY.Dot2Y35.setup_5
+#print axioms Formal.Band.Inst.RamY.Dot2Y35.hI_6
+#print axioms Formal.Band.Inst.RamY.Dot2Y35.setup_6
+#print axioms Formal.Band.Inst.RamY.Dot2Y35.hI_7
+#print axioms Formal.Band.Inst.RamY.Dot2Y35.setup_7
+#print axioms Formal.Band.Inst.RamY.Dot2Y50.hI_0
+#print axioms Formal.Band.Inst.RamY.Dot2Y50.setup_0
+#print axioms Formal.Band.Inst.RamY.Dot2Y50.hI_1
+#print axioms Formal.Band.Inst.RamY.Dot2Y50.setup_1
+#print axioms Formal.Band.Inst.RamY.Dot2Y50.hI_2
+#print axioms Formal.Band.Inst.RamY.Dot2Y50.setup_2
+#print axioms Formal.Band.Inst.RamY.Dot2Y50.hI_3
+#print axioms Formal.Band.Inst.RamY.Dot2Y50.setup_3
+#print axioms Formal.Band.Inst.RamY.Dot2Y50.hI_4
+#print axioms Formal.Band.Inst.RamY.Dot2Y50.setup_4
+#print axioms Formal.Band.Inst.RamY.Dot2Y50.hI_5
+#print axioms Formal.Band.Inst.RamY.Dot2Y50.setup_5
+#print axioms Formal.Band.Inst.RamY.Dot2Y50.hI_6
+#print axioms Formal.Band.Inst.RamY.Dot2Y50.setup_6
+#print axioms Formal.Band.Inst.RamY.Dot2Y50.hI_7
+#print axioms Formal.Band.Inst.RamY.Dot2Y50.setup_7
+#print axioms Formal.Band.Inst.RamY.FillY100.hI_0
+#print axioms Formal.Band.Inst.RamY.FillY100.setup_0
+#print axioms Formal.Band.Inst.RamY.FillY100.hI_1
+#print axioms Formal.Band.Inst.RamY.FillY100.setup_1
+#print axioms Formal.Band.Inst.RamY.FillY100.hI_2
+#print axioms Formal.Band.Inst.RamY.FillY100.setup_2
+#print axioms Formal.Band.Inst.RamY.FillY100.hI_3
+#print axioms Formal.Band.Inst.RamY.FillY100.setup_3
+#print axioms Formal.Band.Inst.RamY.FillY35.hI_0
+#print axioms Formal.Band.Inst.RamY.FillY35.setup_0
+#print axioms Formal.Band.Inst.RamY.FillY35.hI_1
+#print axioms Formal.Band.Inst.RamY.FillY35.setup_1
+#print axioms Formal.Band.Inst.RamY.FillY35.hI_2
+#print axioms Formal.Band.Inst.RamY.FillY35.setup_2
+#print axioms Formal.Band.Inst.RamY.FillY35.hI_3
+#print axioms Formal.Band.Inst.RamY.FillY35.setup_3
+#print axioms Formal.Band.Inst.RamY.FillY50.hI_0
+#print axioms Formal.Band.Inst.RamY.FillY50.setup_0
+#print axioms Formal.Band.Inst.RamY.FillY50.hI_1
+#print axioms Formal.Band.Inst.RamY.FillY50.setup_1
+#print axioms Formal.Band.Inst.RamY.FillY50.hI_2
+#print axioms Formal.Band.Inst.RamY.FillY50.setup_2
+#print axioms Formal.Band.Inst.RamY.FillY50.hI_3
+#print axioms Formal.Band.Inst.RamY.FillY50.setup_3
+#print axioms Formal.Band.Inst.RamY.GatherY100.hI_0
+#print axioms Formal.Band.Inst.RamY.GatherY100.setup_0
+#print axioms Formal.Band.Inst.RamY.GatherY100.hI_1
+#print axioms Formal.Band.Inst.RamY.GatherY100.setup_1
+#print axioms Formal.Band.Inst.RamY.GatherY100.hI_2
+#print axioms Formal.Band.Inst.RamY.GatherY100.setup_2
+#print axioms Formal.Band.Inst.RamY.GatherY100.hI_3
+#print axioms Formal.Band.Inst.RamY.GatherY100.setup_3
+#print axioms Formal.Band.Inst.RamY.GatherY100.hI_4
+#print axioms Formal.Band.Inst.RamY.GatherY100.setup_4
+#print axioms Formal.Band.Inst.RamY.GatherY100.hI_5
+#print axioms Formal.Band.Inst.RamY.GatherY100.setup_5
+#print axioms Formal.Band.Inst.RamY.GatherY100.hI_6
+#print axioms Formal.Band.Inst.RamY.GatherY100.setup_6
+#print axioms Formal.Band.Inst.RamY.GatherY35.hI_0
+#print axioms Formal.Band.Inst.RamY.GatherY35.setup_0
+#print axioms Formal.Band.Inst.RamY.GatherY35.hI_1
+#print axioms Formal.Band.Inst.RamY.GatherY35.setup_1
+#print axioms Formal.Band.Inst.RamY.GatherY35.hI_2
+#print axioms Formal.Band.Inst.RamY.GatherY35.setup_2
+#print axioms Formal.Band.Inst.RamY.GatherY35.hI_3
+#print axioms Formal.Band.Inst.RamY.GatherY35.setup_3
+#print axioms Formal.Band.Inst.RamY.GatherY35.hI_4
+#print axioms Formal.Band.Inst.RamY.GatherY35.setup_4
+#print axioms Formal.Band.Inst.RamY.GatherY35.hI_5
+#print axioms Formal.Band.Inst.RamY.GatherY35.setup_5
+#print axioms Formal.Band.Inst.RamY.GatherY35.hI_6
+#print axioms Formal.Band.Inst.RamY.GatherY35.setup_6
+#print axioms Formal.Band.Inst.RamY.GatherY35.hI_7
+#print axioms Formal.Band.Inst.RamY.GatherY35.setup_7
+#print axioms Formal.Band.Inst.RamY.GatherY50.hI_0
+#print axioms Formal.Band.Inst.RamY.GatherY50.setup_0
+#print axioms Formal.Band.Inst.RamY.GatherY50.hI_1
+#print axioms Formal.Band.Inst.RamY.GatherY50.setup_1
+#print axioms Formal.Band.Inst.RamY.GatherY50.hI_2
+#print axioms Formal.Band.Inst.RamY.GatherY50.setup_2
+#print axioms Formal.Band.Inst.RamY.GatherY50.hI_3
+#print axioms Formal.Band.Inst.RamY.GatherY50.setup_3
+#print axioms Formal.Band.Inst.RamY.GatherY50.hI_4
+#print axioms Formal.Band.Inst.RamY.GatherY50.setup_4
+#print axioms Formal.Band.Inst.RamY.GatherY50.hI_5
+#print axioms Formal.Band.Inst.RamY.GatherY50.setup_5
+#print axioms Formal.Band.Inst.RamY.GatherY50.hI_6
+#print axioms Formal.Band.Inst.RamY.GatherY50.setup_6
+#print axioms Formal.Band.Inst.RamY.GatherY50.hI_7
+#print axioms Formal.Band.Inst.RamY.GatherY50.setup_7
+#print axioms Formal.Band.Inst.RamY.IfConvertY100.hI_0
+#print axioms Formal.Band.Inst.RamY.IfConvertY100.setup_0
+#print axioms Formal.Band.Inst.RamY.IfConvertY100.hI_1
+#print axioms Formal.Band.Inst.RamY.IfConvertY100.setup_1
+#print axioms Formal.Band.Inst.RamY.IfConvertY100.hI_2
+#print axioms Formal.Band.Inst.RamY.IfConvertY100.setup_2
+#print axioms Formal.Band.Inst.RamY.IfConvertY100.hI_3
+#print axioms Formal.Band.Inst.RamY.IfConvertY100.setup_3
+#print axioms Formal.Band.Inst.RamY.IfConvertY100.hI_4
+#print axioms Formal.Band.Inst.RamY.IfConvertY100.setup_4
+#print axioms Formal.Band.Inst.RamY.IfConvertY100.hI_5
+#print axioms Formal.Band.Inst.RamY.IfConvertY100.setup_5
+#print axioms Formal.Band.Inst.RamY.IfConvertY100.hI_6
+#print axioms Formal.Band.Inst.RamY.IfConvertY100.setup_6
+#print axioms Formal.Band.Inst.RamY.IfConvertY100.hI_7
+#print axioms Formal.Band.Inst.RamY.IfConvertY100.setup_7
+#print axioms Formal.Band.Inst.RamY.IfConvertY35.hI_0
+#print axioms Formal.Band.Inst.RamY.IfConvertY35.setup_0
+#print axioms Formal.Band.Inst.RamY.IfConvertY35.hI_1
+#print axioms Formal.Band.Inst.RamY.IfConvertY35.setup_1
+#print axioms Formal.Band.Inst.RamY.IfConvertY35.hI_2
+#print axioms Formal.Band.Inst.RamY.IfConvertY35.setup_2
+#print axioms Formal.Band.Inst.RamY.IfConvertY35.hI_3
+#print axioms Formal.Band.Inst.RamY.IfConvertY35.setup_3
+#print axioms Formal.Band.Inst.RamY.IfConvertY35.hI_4
+#print axioms Formal.Band.Inst.RamY.IfConvertY35.setup_4
+#print axioms Formal.Band.Inst.RamY.IfConvertY35.hI_5
+#print axioms Formal.Band.Inst.RamY.IfConvertY35.setup_5
+#print axioms Formal.Band.Inst.RamY.IfConvertY35.hI_6
+#print axioms Formal.Band.Inst.RamY.IfConvertY35.setup_6
+#print axioms Formal.Band.Inst.RamY.IfConvertY35.hI_7
+#print axioms Formal.Band.Inst.RamY.IfConvertY35.setup_7
+#print axioms Formal.Band.Inst.RamY.IfConvertY50.hI_0
+#print axioms Formal.Band.Inst.RamY.IfConvertY50.setup_0
+#print axioms Formal.Band.Inst.RamY.IfConvertY50.hI_1
+#print axioms Formal.Band.Inst.RamY.IfConvertY50.setup_1
+#print axioms Formal.Band.Inst.RamY.IfConvertY50.hI_2
+#print axioms Formal.Band.Inst.RamY.IfConvertY50.setup_2
+#print axioms Formal.Band.Inst.RamY.IfConvertY50.hI_3
+#print axioms Formal.Band.Inst.RamY.IfConvertY50.setup_3
+#print axioms Formal.Band.Inst.RamY.IfConvertY50.hI_4
+#print axioms Formal.Band.Inst.RamY.IfConvertY50.setup_4
+#print axioms Formal.Band.Inst.RamY.IfConvertY50.hI_5
+#print axioms Formal.Band.Inst.RamY.IfConvertY50.setup_5
+#print axioms Formal.Band.Inst.RamY.IfConvertY50.hI_6
+#print axioms Formal.Band.Inst.RamY.IfConvertY50.setup_6
+#print axioms Formal.Band.Inst.RamY.IfConvertY50.hI_7
+#print axioms Formal.Band.Inst.RamY.IfConvertY50.setup_7
+#print axioms Formal.Band.Inst.RamY.IfLoop2Y100.hI_0
+#print axioms Formal.Band.Inst.RamY.IfLoop2Y100.setup_0
+#print axioms Formal.Band.Inst.RamY.IfLoop2Y100.hI_1
+#print axioms Formal.Band.Inst.RamY.IfLoop2Y100.setup_1
+#print axioms Formal.Band.Inst.RamY.IfLoop2Y100.hI_2
+#print axioms Formal.Band.Inst.RamY.IfLoop2Y100.setup_2
+#print axioms Formal.Band.Inst.RamY.IfLoop2Y100.hI_3
+#print axioms Formal.Band.Inst.RamY.IfLoop2Y100.setup_3
+#print axioms Formal.Band.Inst.RamY.IfLoop2Y35.hI_0
+#print axioms Formal.Band.Inst.RamY.IfLoop2Y35.setup_0
+#print axioms Formal.Band.Inst.RamY.IfLoop2Y35.hI_1
+#print axioms Formal.Band.Inst.RamY.IfLoop2Y35.setup_1
+#print axioms Formal.Band.Inst.RamY.IfLoop2Y35.hI_2
+#print axioms Formal.Band.Inst.RamY.IfLoop2Y35.setup_2
+#print axioms Formal.Band.Inst.RamY.IfLoop2Y35.hI_3
+#print axioms Formal.Band.Inst.RamY.IfLoop2Y35.setup_3
+#print axioms Formal.Band.Inst.RamY.IfLoop2Y50.hI_0
+#print axioms Formal.Band.Inst.RamY.IfLoop2Y50.setup_0
+#print axioms Formal.Band.Inst.RamY.IfLoop2Y50.hI_1
+#print axioms Formal.Band.Inst.RamY.IfLoop2Y50.setup_1
+#print axioms Formal.Band.Inst.RamY.IfLoop2Y50.hI_2
+#print axioms Formal.Band.Inst.RamY.IfLoop2Y50.setup_2
+#print axioms Formal.Band.Inst.RamY.IfLoop2Y50.hI_3
+#print axioms Formal.Band.Inst.RamY.IfLoop2Y50.setup_3
 #print axioms Formal.Band.Inst.V14pCollatzBr7.hI
 #print axioms Formal.Band.Inst.V14pCollatzBr7.setup
+#print axioms Formal.Band.RamCo.mem_cone_r
+#print axioms Formal.Band.RamCo.mem_cone_L
+#print axioms Formal.Band.RamCo.mem_cone_const
+#print axioms Formal.Band.RamCo.co_safe
 #print axioms Formal.Band.RamSetup.chain_mem
 #print axioms Formal.Band.RamSetup.cg_of
 #print axioms Formal.Band.RamSetup.pins_of_chk

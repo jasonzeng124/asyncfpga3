@@ -4207,3 +4207,6 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   completion on bdc's =1 / =2 graphs incl. nests, <= 5 header firings, 2 calls; Python, not Lean) noted on the T202 row;
   A77 / A79 (Lean: A73's setup races and A74's clock-to-out race at research's band positions) and A78 (v13_1b screen)
   read; Formal/Band build check at the new head running.
+### progress 17:32
+- Formal/Band re-checked at formal head 01e8df98ab (A77 / A79 in Lean): 197 modules build, 3299 theorems, standard
+  axioms only (1305 full, 15 propext + Quot.sound, 1979 propext), no forbidden keyword. Row annotated.
