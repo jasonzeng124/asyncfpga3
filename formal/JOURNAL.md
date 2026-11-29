@@ -4181,3 +4181,23 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - To be run on suite13t_s5a_v14st2 when it lands.
 ### progress 16:41 -- A74 update: link-reader routes under the OPEN criterion
 - ramco.py: 14 RAMs on 6 routes all meet it at SLOW_MAX, +496 (dot2 X0Y21) to +2647 ps, no premises.
+### 2026-11-29T16:41:48Z -- STATE OF PLAY (shard A)
+- **Since 15:2x (FOR-RESEARCH A71-A75), newest first:**
+  - A75: the race screen now sees the store token's steer (steersafe --auto) and the 2-way mux selects (bandscreen
+    MUX=1). Until now both were skipped. To be run on suite13t_s5a_v14st2 when it lands.
+  - A74: the RAM clock-to-out race (the one T_CO prices) is bounded by ramco.py and checked in simx (cocheck.sh).
+    - Seven capture-latch routes: +1354 to +3330 ps at SLOW_MAX, a read-path tolerance of 0.72-1.0 in y.
+    - Six link-reader routes, OPEN criterion: +496 to +2647 ps.
+    - The no-feedback capture convention was refuted by simx; correction marked in A61. Lean rule I is unaffected.
+  - A73: A68's thin RAM ports are setup races. Their RAM part is the setup check; their y tolerance is 0.32-0.45 on DI.
+    Pricing T_SU at item 50's y is an extrapolation (item 50 times CLK -> DO).
+  - A72: fusion cap 8 under the flow's emission: 10 PROVED, 16 same, 0 refused (6 memory kernels not importable).
+  - A71: =2 / MEM_TOKLINK at the token level. memEnd comes after the stores for in-place controllers and nests. The
+    only access reorder is (store j, load k > j), and without cross-iteration RAW loads and arrays are sequential
+    (Lean: MemOrder.lean).
+  - A70: BDC_STORE_LOOPTOKEN as a pass (Lean: StoreToken.lean). The two-store side condition was suggested to
+    research.
+- **In flight:** none. Waiting for: farm v13_1b (30 / 31), v13_2a_k / v13_2b (partial), suite13t_s5a_v14st2 (store
+  token, behind v14).
+- **Open:** items 48 / 49 / 50 not yet on the board; flow v15 staged; the audit has read up to b57fda1cb4 (A69's
+  lock commit), not A70-A75.
