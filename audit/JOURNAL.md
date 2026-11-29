@@ -4129,3 +4129,6 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   fill s1 store token -22.7 % is a local A/B (no committed routes / result lines; the farm A/B v14st2 will be checkable);
   "formal A70 / A71 prove the token constructions" holds for fill's shape (T202: memEnd_after_stores, non-vacuous on
   fill). Labelled in flight; no row. formal c8c719ad21 (ramco.py / cocheck.sh, RAM read clock-to-out bound) in progress.
+### progress 16:35
+- Pre-headline scan of every landed v13 / v14 farm result line (audit/t206/v13v14_results.txt, 142 lines): 140 PASS,
+  2 BUILD-FAILED (video_filter s1 in v13_1b and v14_1b: PNR failed at it 0); no wrong answer so far.
