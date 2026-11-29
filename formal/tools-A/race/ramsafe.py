@@ -201,6 +201,10 @@ for s, d in sites.items():
             Ds = [L(u, c) for u in outs]; Ds = [x for x in Ds if x is not None]
             R = Rw[w][c]
             if not Ds:
+                if "uarb.ustate" in lname(w):   # A82: a bd_arbiter's R0; the payload mux selects on its grants, which rise
+                    # beside R0 from the same wires -- the race is real and NOT bounded here (lean_ramarb.py bounds it)
+                    txt.append("corner %d: bd_arbiter claim: the payload mux selects on the grants, not on R0; that race is NOT "
+                               "bounded here (formal A82: tools-A/race/lean_ramarb.py): clock >= A + %.0f ps" % (c, R)); continue
                 txt.append("corner %d: no payload pin changes with the claim (the select race is empty): clock >= A + %.0f ps" % (c, R)); continue
             # each changing pin against its own setup window (prjxray's widest per role: A / W / D)
             def role(u):
@@ -221,6 +225,7 @@ for s, d in sites.items():
         if ks:
             m = min(ks)
             if worst is None or m < worst[0]: worst = (m, s, lname(w))
-print("premises: the other claims on the port OR are 0 (one-hot claims); every other payload source (operand latches, the host port's payload) is stable from before the claim rises until the capture")
+print("premises: the other claims on the port OR are 0 (one-hot claims); every other payload source (operand latches, the host port's payload) is stable from before the claim rises until the capture"
+      " -- NOT true of a bd_arbiter's grants, which rise with its R0 (formal A82); lean_ramarb.py bounds arbitrated ports")
 if worst is None: print("rams %d, no select race bounded" % len(sites))
 else: print("rams %d, min kappa_lo %.3f (%s, launch %s)" % (len(sites), worst[0], worst[1], worst[2]))
