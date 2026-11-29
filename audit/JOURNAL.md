@@ -4101,3 +4101,11 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   headline parts: 896 / 896; v14_1b m36: 72 / 72). But K = 10000 + 100 x placer seed + j: the whole suite is judged
   at 16 fixed points (4 per seed, shared by every kernel), and the FF / RAMB band (v10: also CARRY4 / F7) is drawn only
   at 0.310-0.997 -- never in the fast third [0.20, 0.31) the documents describe. Row at the top (coverage OVERSTATED).
+### progress 16:23
+- own_pair_cmp.py (audit/tools, for the v14 headline's same-seed pairs): v13 (1a / 1b / 1b_pr) vs v14 (1b / 1b_pr), seed
+  1, farm only: if_convert 0.978, if_loop_2 0.906, mul_example 1.067, test_stdint 1.078, while_loop_3 1.027 = research's
+  journal 15:23 exactly (its collatz / twoloops / collatz64 pairs are local v14 previews, not on the farm: unchecked).
+- Lead for the v14 headline: v14_1b iterative_sqrt s1 shipped "PASS draws=4/4 P=NA" -- the final iteration's event graph
+  is missing (auto/cyc_9.txt: cycdecomp FileNotFoundError .../graphs/su_iterative_sqrt_1_9/nodes.tsv; it_8 P=NORUN),
+  while v13's same seed has P=62445. A loop kernel that loses its P to a tool failure drops out of the ratios
+  (results_to_rows.py names it on stderr only). Check how the headline counts such routes when v14 lands.
