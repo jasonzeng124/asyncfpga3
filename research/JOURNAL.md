@@ -10518,3 +10518,18 @@ binary of the first start, of flow v10's suite and of Dynamatic's 248 routes.   
   this; item 48 is still the test.
 - Compile slots 4 -> 6 (/tmp/eventgraph_compile.slots): ~20 jobs were queued on four; these kernels' compiles peak at
   ~2.6 GB.
+### progress 06:05 (items 39 / 41 at tonight's band; four corner runs killed out of memory by my compile-slot change, rerun)
+- **Items 39 / 41** (rebuilt byte for byte from their BOARD-QUEUE commands: sdf c56def07 / 3497ca67, ffmux exit 0) at
+  the flow column / meas / SLOW_MAX: item 39 collatz 18.993 / 18.332 / 36.389 ns, item 41 xorshift 20.112 / 19.684 /
+  39.275 (flow column = the items' recorded 18.99 / 20.11). **Board / meas** (that night): item 39 0.963-0.973
+  (17.66-17.83), item 41 0.985-0.990 (19.38-19.49), item 42 1.015 (14.34 / 14.13); item 43 waits for its rebuild in the
+  restatement. At the night's measured band the model is within -3.7 % .. +1.5 % of the board on three builds; the
+  spread between builds (~5 %) is wider than the rings' 0.76 % residual.
+- **OUT OF MEMORY (my error):** the job's cgroup limit is 64 GB (memory.limit_in_bytes of
+  /sys/fs/cgroup/memory/slurm/uid_*/job_30912575; peak hit 64, failcnt in the millions). Each GLS (vvp) holds ~2.4 GB and
+  a compile (ivl) up to 4.6 GB; with ~14 simulations running, my raise of the compile slots 4 -> 6 at 05:4x let four
+  compiles be SIGKILLed: collatz64 s1 at the flow column and SLOW_MAX, and the fit runs' SLOW_MAX of branchloop s1 and
+  brhash s2 (run.log "Killed", "run.vvp: Unable to open input file"). Slots back to 4; the die-shift check (4 more
+  simulations) stopped, to rerun when the restatement's extra workers end; the four corners rerun (workers 9, fit 10);
+  corner_routes.sh now keeps a corner only if its run log shows no kill (and, for the fit runs, by their BENCHRES lines,
+  since their P is NA). No result was taken from a killed run.

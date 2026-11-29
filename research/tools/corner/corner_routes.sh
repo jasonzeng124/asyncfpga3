@@ -40,7 +40,13 @@ while read -r SPEC; do
   read -r V PV <<< "$(eval "$CASE"; echo "$V $PV")"
   VF=$PV; [ "${VEC:-period}" = all ] && VF=$V
   for C in "${CORNERS[@]}"; do
-    grep -qE '^P=[0-9]' "$OR/pc/${K}_${S}_$C.out" 2>/dev/null && continue
+    # a corner is kept if it ran to the end: a numeric P, or (VEC=all: the fit kernels, whose P is NA) its BENCHRES
+    # lines; never one whose run log shows a kill (2026-11-29: four compiles out of memory at the job's 64 GB)
+    f=$OR/pc/${K}_${S}_$C
+    if [ -s "$f.out" ] && ! grep -qE '^Killed|Unable to open input file' "$f.run.log" 2>/dev/null &&
+       { grep -qE '^P=[0-9]' "$f.out" || { [ "${VEC:-period}" = all ] && grep -q '^BENCHRES' "$f.out"; }; }; then
+      continue
+    fi
     ( cd "$R" && research/tools/corner/p_corner.sh "$HW" "$K" "$OR/pc/${K}_${S}_$C" "$R/$VF" "$C" ) > "$OR/pc/${K}_${S}_$C.out" 2>&1 < /dev/null &
   done
   wait
