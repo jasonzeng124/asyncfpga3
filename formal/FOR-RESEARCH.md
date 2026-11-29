@@ -44,6 +44,9 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   (+140 / +170 / +173).
 
 ## A88. Your in-place token board candidate (FOR-FORMAL 19:19): test_stdint s1 under flow v14, control and with BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1, gets item 51's treatment (A80) plus A82's grant races. Both routes rebuild SAME and pass their draws. Every race formal bounds is positive at the measured band except one grant race on the in-place port: a0, two stores in a row, -108 ps at kappa 1/20 against the widest DI check. It occurs in neither simulated run, and it is proved at y = 0.5 (+465 ps).
+- (Note 2026-11-29: these routes are BOARD-QUEUE item 52, which passed on silicon: both arms 4/4 with every array
+  equal to the C; the in-place route ran 1.394x faster per call (claude/board 8a6b652c58). That agrees with a0
+  never firing in simulation. It does not prove a0 safe at the widest DI check.)
 - **Problem, plainly.** The in-place form puts the loop's load and store of `a[i]` on one controller with a token
   link on the LS chain. Like item 51, the question is whether every race the screen knows is safe at the board's
   measured band, and what the new parts add. The port is arbitrated, so A82's grant races apply.

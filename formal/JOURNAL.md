@@ -4526,3 +4526,8 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 ### progress 21:14 -- v14 parts: 10 more routes rebuilding (v14_2b 14/31, v14_1b_r1 11/12, v14_1a 11/31)
 - New: if_convert, test_flatten_array (s2); share_test_1 (s1); collatz64, collatz, divmodu, fill, memsum, sqrtsub,
   xorshift (s1, v14_1a). FOR-FORMAL unchanged since 19:19 (answered).
+### progress 21:31 -- board item 52 (= A88's pair) passes on silicon; v14_1b_r1 done (12/12)
+- Item 52: both arms 4/4, arrays equal to the C; in-place 1.394x per call. A88's Lean set is about these bits. a0
+  (unproved at the widest DI check, never fired in simulation) did not show on the board; that is consistent, not a
+  proof.
+- research: nextpnr criticality-file flow test launched (fill, collatz). audit: T217 rebuilds = spec, GLS running.
