@@ -4390,3 +4390,10 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   "which transaction hangs" disagreement for the audit's GLS. Short re-run (t219/fm.sh: 27, 1, 2, 4, TBATCH 30 us) running
   to compare the per-input pattern (board: 1 and 2 complete both transactions, 4 does not).
 - New: npnr 2c009361c1 (async-timing patch) -- next after this commit.
+### progress 23:30
+- t219/fm.sh done (step 2, calls 27 / 1 / 2 / 4): every BENCHRES field = the board's step-2 lines (27 and 4 complete one
+  transaction with the right result then hang; 1 and 2 complete both). The GLS reproduces the board's failure mode; the
+  board README's "the two disagree on which transaction hangs" is refuted for the audit's GLS. Violations: ucond_br6 /
+  br5 only (br6 in call 4 too), never ucond_br7 -- the attribution to A55's ucond_br7 stays unsupported.
+- npnr row added: no speedup, no READY: yet; reproduction target = spec = own T216 rebuild; desktop runs UNVERIFIED;
+  "87 % wire" includes delay-line and in-instance wire (between instances 27.3 %, research's comparable figure).
