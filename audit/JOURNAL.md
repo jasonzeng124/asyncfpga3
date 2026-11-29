@@ -3961,3 +3961,7 @@ shard A from now on; bitstream theorem parked), board 8341695231.
 ### progress 10:51
 - Formal/Band re-checked at formal head 0bf36450c5 (A61 / A62: rule I in Lean): 143 modules build, 924 theorems
   standard axioms. No new board commit since 1715b862ac (items 48 / 49 / 37 / 38 / 40 still to run).
+### progress 11:25
+- research ed8e1ce066: die-shift (x 0.15 / 0.40, two scatter seeds) on item 44's collatz64 / lfsrfind / sqrtsub s1 routes,
+  12 / 12 PASS -- consistent with T198 (collatz64 / lfsrfind s1 right at the P convention, meas and SLOW_MAX); the note
+  itself says a uniform shift is not the adversary's split. No board commit since 1715b862ac.
