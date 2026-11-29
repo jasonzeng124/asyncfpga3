@@ -3958,3 +3958,6 @@ shard A from now on; bitstream theorem parked), board 8341695231.
 ### progress 10:07
 - T199 done (item 49 pre-run): own rebuild = spec; 17 / 17 at 5 corners, 0 runts; P convention 13.803 / meas 13.358 ns
   (research 13.808 / 13.365); predicted ratio item 42 / item 49 1.057 (= research's). Row added.
+### progress 10:51
+- Formal/Band re-checked at formal head 0bf36450c5 (A61 / A62: rule I in Lean): 143 modules build, 924 theorems
+  standard axioms. No new board commit since 1715b862ac (items 48 / 49 / 37 / 38 / 40 still to run).

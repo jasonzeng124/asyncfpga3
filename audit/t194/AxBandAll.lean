@@ -1,3 +1,4 @@
+import Formal.Band.CloseRace
 import Formal.Band.HoldRace
 import Formal.Band.HoldRace2
 import Formal.Band.Inst.Board.BinarySearch
@@ -63,10 +64,14 @@ import Formal.Band.Inst.BoardSteer.VectorRescale
 import Formal.Band.Inst.Cap.Cap14Fr5
 import Formal.Band.Inst.Cap.Cap14Fr5M36
 import Formal.Band.Inst.Cap.Cap14N26U1
+import Formal.Band.Inst.Cap.Cap14N26U1All
 import Formal.Band.Inst.Cap.Cap14N26U1Ctl
 import Formal.Band.Inst.Cap.Cap14N26U1M36
+import Formal.Band.Inst.Cap.Cap14N26U1M36All
 import Formal.Band.Inst.Cap.Cap14N26U2
+import Formal.Band.Inst.Cap.Cap14N26U2All
 import Formal.Band.Inst.Cap.Cap14N26U2M36
+import Formal.Band.Inst.Cap.Cap14N26U2M36All
 import Formal.Band.Inst.Cap.Cap14Tr4
 import Formal.Band.Inst.Cap.Cap14Tr4M36
 import Formal.Band.Inst.Cap.Cap42Fr5
@@ -77,6 +82,26 @@ import Formal.Band.Inst.Cap.Cap42N26U2
 import Formal.Band.Inst.Cap.Cap42N26U2M36
 import Formal.Band.Inst.Cap.Cap42Tr4
 import Formal.Band.Inst.Cap.Cap42Tr4M36
+import Formal.Band.Inst.Close.Close14Fr5
+import Formal.Band.Inst.Close.Close14M36Fr5
+import Formal.Band.Inst.Close.Close14M36N26U1
+import Formal.Band.Inst.Close.Close14M36N26U2
+import Formal.Band.Inst.Close.Close14M36Tr4
+import Formal.Band.Inst.Close.Close14N26U1
+import Formal.Band.Inst.Close.Close14N26U2
+import Formal.Band.Inst.Close.Close14Tr4
+import Formal.Band.Inst.Close.Close14Tr4Ctl
+import Formal.Band.Inst.Close.Close37N25
+import Formal.Band.Inst.Close.Close42Fr5
+import Formal.Band.Inst.Close.Close42M36Fr5
+import Formal.Band.Inst.Close.Close42M36N26U1
+import Formal.Band.Inst.Close.Close42M36N26U2
+import Formal.Band.Inst.Close.Close42M36Tr4
+import Formal.Band.Inst.Close.Close42N26U1
+import Formal.Band.Inst.Close.Close42N26U2
+import Formal.Band.Inst.Close.Close42Tr4
+import Formal.Band.Inst.Close.Close43Tr6
+import Formal.Band.Inst.Close.Close47Tr12
 import Formal.Band.Inst.Dot2X0Y11
 import Formal.Band.Inst.Dot2X0Y11Controls
 import Formal.Band.Inst.Dot2X0Y11K8
@@ -116,6 +141,15 @@ import Formal.Band.SteerRace
 import Formal.Band.TabMem
 import Formal.Band.TabStable
 import Formal.Band.TabTree
+#print axioms Formal.Band.CloseRace.mem_cone_r1
+#print axioms Formal.Band.CloseRace.mem_cone_r2
+#print axioms Formal.Band.CloseRace.mem_cone_r3
+#print axioms Formal.Band.CloseRace.mem_cone_rS
+#print axioms Formal.Band.CloseRace.mem_cone_L
+#print axioms Formal.Band.CloseRace.mem_cone_const
+#print axioms Formal.Band.CloseRace.pins_of_chkM
+#print axioms Formal.Band.CloseRace.pins_of_chkS
+#print axioms Formal.Band.CloseRace.close_safe
 #print axioms Formal.Band.HoldRace.latch_close_pin
 #print axioms Formal.Band.HoldRace.latchB_sound
 #print axioms Formal.Band.HoldRace.valH_one
@@ -538,13 +572,269 @@ import Formal.Band.TabTree
 #print axioms Formal.Band.Inst.Cap.Cap14Fr5M36.opens_0
 #print axioms Formal.Band.Inst.Cap.Cap14N26U1.hI_0
 #print axioms Formal.Band.Inst.Cap.Cap14N26U1.opens_0
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_0
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_0
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_1
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_1
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_2
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_2
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_3
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_3
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_4
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_4
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_5
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_5
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_6
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_6
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_7
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_7
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_8
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_8
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_9
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_9
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_10
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_10
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_11
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_11
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_12
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_12
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_13
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_13
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_14
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_14
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_15
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_15
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_16
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_16
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_17
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_17
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_18
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_18
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_19
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_19
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_20
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_20
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_21
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_21
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_22
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_22
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_23
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_23
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_24
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_24
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_25
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_25
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_26
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_26
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_27
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_27
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_28
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_28
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_29
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_29
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_30
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_30
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.hI_31
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1All.opens_31
 #print axioms Formal.Band.Inst.Cap.Cap14N26U1Ctl.hI_0_fails
 #print axioms Formal.Band.Inst.Cap.Cap14N26U1M36.hI_0
 #print axioms Formal.Band.Inst.Cap.Cap14N26U1M36.opens_0
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_0
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_0
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_1
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_1
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_2
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_2
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_3
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_3
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_4
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_4
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_5
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_5
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_6
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_6
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_7
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_7
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_8
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_8
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_9
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_9
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_10
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_10
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_11
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_11
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_12
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_12
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_13
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_13
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_14
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_14
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_15
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_15
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_16
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_16
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_17
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_17
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_18
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_18
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_19
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_19
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_20
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_20
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_21
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_21
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_22
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_22
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_23
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_23
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_24
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_24
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_25
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_25
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_26
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_26
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_27
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_27
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_28
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_28
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_29
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_29
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_30
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_30
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.hI_31
+#print axioms Formal.Band.Inst.Cap.Cap14N26U1M36All.opens_31
 #print axioms Formal.Band.Inst.Cap.Cap14N26U2.hI_0
 #print axioms Formal.Band.Inst.Cap.Cap14N26U2.opens_0
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_0
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_0
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_1
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_1
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_2
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_2
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_3
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_3
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_4
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_4
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_5
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_5
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_6
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_6
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_7
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_7
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_8
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_8
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_9
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_9
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_10
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_10
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_11
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_11
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_12
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_12
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_13
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_13
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_14
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_14
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_15
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_15
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_16
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_16
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_17
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_17
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_18
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_18
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_19
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_19
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_20
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_20
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_21
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_21
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_22
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_22
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_23
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_23
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_24
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_24
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_25
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_25
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_26
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_26
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_27
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_27
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_28
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_28
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_29
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_29
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_30
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_30
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.hI_31
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2All.opens_31
 #print axioms Formal.Band.Inst.Cap.Cap14N26U2M36.hI_0
 #print axioms Formal.Band.Inst.Cap.Cap14N26U2M36.opens_0
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_0
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_0
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_1
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_1
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_2
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_2
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_3
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_3
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_4
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_4
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_5
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_5
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_6
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_6
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_7
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_7
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_8
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_8
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_9
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_9
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_10
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_10
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_11
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_11
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_12
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_12
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_13
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_13
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_14
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_14
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_15
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_15
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_16
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_16
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_17
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_17
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_18
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_18
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_19
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_19
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_20
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_20
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_21
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_21
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_22
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_22
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_23
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_23
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_24
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_24
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_25
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_25
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_26
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_26
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_27
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_27
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_28
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_28
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_29
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_29
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_30
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_30
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.hI_31
+#print axioms Formal.Band.Inst.Cap.Cap14N26U2M36All.opens_31
 #print axioms Formal.Band.Inst.Cap.Cap14Tr4.hI_0
 #print axioms Formal.Band.Inst.Cap.Cap14Tr4.opens_0
 #print axioms Formal.Band.Inst.Cap.Cap14Tr4M36.hI_0
@@ -565,6 +855,45 @@ import Formal.Band.TabTree
 #print axioms Formal.Band.Inst.Cap.Cap42Tr4.opens_0
 #print axioms Formal.Band.Inst.Cap.Cap42Tr4M36.hI_0
 #print axioms Formal.Band.Inst.Cap.Cap42Tr4M36.opens_0
+#print axioms Formal.Band.Inst.Close.Close14Fr5.hI_0
+#print axioms Formal.Band.Inst.Close.Close14Fr5.capture_0
+#print axioms Formal.Band.Inst.Close.Close14M36Fr5.hI_0
+#print axioms Formal.Band.Inst.Close.Close14M36Fr5.capture_0
+#print axioms Formal.Band.Inst.Close.Close14M36N26U1.hI_0
+#print axioms Formal.Band.Inst.Close.Close14M36N26U1.capture_0
+#print axioms Formal.Band.Inst.Close.Close14M36N26U2.hI_0
+#print axioms Formal.Band.Inst.Close.Close14M36N26U2.capture_0
+#print axioms Formal.Band.Inst.Close.Close14M36Tr4.hI_0
+#print axioms Formal.Band.Inst.Close.Close14M36Tr4.capture_0
+#print axioms Formal.Band.Inst.Close.Close14N26U1.hI_0
+#print axioms Formal.Band.Inst.Close.Close14N26U1.capture_0
+#print axioms Formal.Band.Inst.Close.Close14N26U2.hI_0
+#print axioms Formal.Band.Inst.Close.Close14N26U2.capture_0
+#print axioms Formal.Band.Inst.Close.Close14Tr4.hI_0
+#print axioms Formal.Band.Inst.Close.Close14Tr4.capture_0
+#print axioms Formal.Band.Inst.Close.Close14Tr4Ctl.hI_0_fails
+#print axioms Formal.Band.Inst.Close.Close37N25.hI_0
+#print axioms Formal.Band.Inst.Close.Close37N25.capture_0
+#print axioms Formal.Band.Inst.Close.Close42Fr5.hI_0
+#print axioms Formal.Band.Inst.Close.Close42Fr5.capture_0
+#print axioms Formal.Band.Inst.Close.Close42M36Fr5.hI_0
+#print axioms Formal.Band.Inst.Close.Close42M36Fr5.capture_0
+#print axioms Formal.Band.Inst.Close.Close42M36N26U1.hI_0
+#print axioms Formal.Band.Inst.Close.Close42M36N26U1.capture_0
+#print axioms Formal.Band.Inst.Close.Close42M36N26U2.hI_0
+#print axioms Formal.Band.Inst.Close.Close42M36N26U2.capture_0
+#print axioms Formal.Band.Inst.Close.Close42M36Tr4.hI_0
+#print axioms Formal.Band.Inst.Close.Close42M36Tr4.capture_0
+#print axioms Formal.Band.Inst.Close.Close42N26U1.hI_0
+#print axioms Formal.Band.Inst.Close.Close42N26U1.capture_0
+#print axioms Formal.Band.Inst.Close.Close42N26U2.hI_0
+#print axioms Formal.Band.Inst.Close.Close42N26U2.capture_0
+#print axioms Formal.Band.Inst.Close.Close42Tr4.hI_0
+#print axioms Formal.Band.Inst.Close.Close42Tr4.capture_0
+#print axioms Formal.Band.Inst.Close.Close43Tr6.hI_0
+#print axioms Formal.Band.Inst.Close.Close43Tr6.capture_0
+#print axioms Formal.Band.Inst.Close.Close47Tr12.hI_0
+#print axioms Formal.Band.Inst.Close.Close47Tr12.capture_0
 #print axioms Formal.Band.Inst.Dot2X0Y11.hI
 #print axioms Formal.Band.Inst.Dot2X0Y11.setup
 #print axioms Formal.Band.Inst.Dot2X0Y11Controls.control_su
