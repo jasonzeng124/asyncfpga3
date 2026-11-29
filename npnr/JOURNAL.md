@@ -4,18 +4,24 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
-- 2026-11-30 00:5x UTC (session 20261129T224449Z-1). Baseline tc/base (5d295050dc255e6c) reproduces farm v14_1b
-  routes byte for byte (binary_search, if_loop_2, mul_example, test_stdint: sdf and trimmed fasm = the specs'), and
-  their event graphs give the recorded P to the ps.
-- **The lever: nextpnr times the circuit's own cycles** (npnr/patches/npnr-async-timing.patch = npnr-dev e79c6b16..
-  HEAD; NEXTPNR_ASYNC_GRAPH=template from mk_template.py). **First GLS results, fixed sizes (the spec's sizes, seed,
-  trims; trimmed bits remade; bits EQUIVALENT): mul_example s1 55289 -> 50026 ps (-9.5 %), test_stdint s1 47616 ->
-  42456 (-10.8 %)** with toolchain a2 (sha256 9ef142467b4222d3); latency per call falls alike (464 -> 420, 400 -> 357
-  cycles). Memory arrays not checked in this setting. binary_search s1 (a2) and the first variant's retime pending.
-- Toolchains (~/dev2/proj/afpga-npnr/tc): base, dev (36dba713a52923ae, first calibration), a2 (arc calibration), a3
-  (50f6e1b050ebbc6c, + NEXTPNR_ASYNC_REFINE pass), a4 (a2e2d8acb318f532, + data-path criticality both ends).
-- Next: binary_search's GLS; if_loop_2 (template ready); the flow (local_part.sh, sizes follow the route), with and
-  without NEXTPNR_ASYNC_DATA; then a farm plan (templates for the suite, then the A/B against v14's seeds).
+- 2026-11-30 01:0x UTC (session 20261129T224449Z-1). Baseline tc/base (5d295050dc255e6c) reproduces farm v14_1b
+  routes byte for byte (binary_search, if_loop_2, mul_example, test_stdint) and their event graphs give the recorded P.
+- **The lever: nextpnr times the circuit's own cycles** (npnr/patches/npnr-async-timing.patch, one diff against
+  e79c6b16 = npnr-dev HEAD 155cafb6; NEXTPNR_ASYNC_GRAPH=template from mk_template.py). **GLS at fixed sizes (the
+  spec's sizes, seed and trims; trimmed bits remade; bits EQUIVALENT), seed 1: binary_search 31176 -> 27911 ps
+  (-10.5 %, same answers), mul_example 55289 -> 50026 (-9.5 %), test_stdint 47616 -> 42456 (-10.8 %).**
+- Running here (logs ~/dev2/proj/afpga-npnr/runs/): the flow itself with toolchain a2 (sizes follow the route):
+  lp-np_a2-mul_example.log, lp-np_a2-test_stdint.log (npnr/tools/lp.sh -> local_part.sh, outputs runs/lp/np_a2/);
+  against v14's same seeds 55289 / 47616. fx-bs1_a2.log (a2 on binary_search, fixed sizes).
+- **Farm (pushed fc4cbf1036):** np_build_a4 (the patch built on the image -> $SHARED/npnr/tc/a4, must rebuild v14
+  binary_search s1 byte for byte) and np_tmpl_v14s1 (templates for v14's 46 judged seed-1 routes ->
+  $SHARED/npnr/tmpl/v14s1, and in results). Results: claude/cluster results/np_np_build_a4, results/np_np_tmpl_v14s1.
+- Next: when both land, the A/B request: v14 parts 1a/1b/1b_r1's flow + TC=$SHARED/npnr/tc/a4 +
+  NEXTPNR_ASYNC_GRAPH=$SHARED/npnr/tmpl/v14s1/K_s1.tsv, against v14's seed-1 results. Locally: if_loop_2 (template
+  ready), then NEXTPNR_ASYNC_DATA in the flow.
+- Toolchains (~/dev2/proj/afpga-npnr/tc): base; dev (36dba713a52923ae, first calibration); a2 (9ef142467b4222d3, arc
+  calibration); a3 (50f6e1b050ebbc6c, + refine pass); a4 (a2e2d8acb318f532, + data option; with no new knob its route
+  is a2's to the byte).
 
 ## Later (small ideas, one line each)
 
@@ -85,4 +91,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 - **GLS at fixed sizes (a2):** mul_example s1 55289 -> 50026 (-9.5 %), test_stdint s1 47616 -> 42456 (-10.8 %), both
   EQUIVALENT, every call completed, no illegal transition; the model had predicted ~0 to -3 % for them, so it is
   conservative there (one calibration kernel).
+- binary_search's first variant, retimed with its trimmed bits (npnr/tools/retime.sh): 27911 ps, EQUIVALENT, the
+  baseline's answers: -10.5 % against 31176 (the model's -7 % was conservative here too).
+- Farm plan written and pushed: specs for every judged seed-1 v14 route (46: mk_board_specs.py --all --stagefix
+  --part-env), np_build_a4, np_tmpl_v14s1 (both scrub $TC, $SHARED, $RUNS and the checkout path from what returns).
 
