@@ -11215,7 +11215,7 @@ of BDC_STORE_LOOPTOKEN, the fold64 v14 preview) are lost; compile-slot file (4) 
   18355), not through the invariants in particular. A loop-invariant "repeat" cell (a new cell under CLAUDE.md's rule)
   is not worth building for this. SIM-VS-BOARD.md row 2 now points at item 50 for the RAMB18 / FF band.
 ### progress 14:50 (formal A67 / A68 read: v14 / v13 farm routes rebuild SAME and pass draws; thinnest at the measured band v14's if_convert s1 steer kappa 0.047; RAM ports 0.06-0.09)
-- Formal A68 (claude/formal c0bddacb32, read at 14:49 UTC): all 37 routes of farm parts v14_1b / v13_1a
+- Formal A68 (claude/formal 7c80233212, read at 14:49 UTC): all 37 routes of farm parts v14_1b / v13_1a
   rebuild SAME from their specs once the part's global exports are set (BDC_MEM_FASTFALL=2, BDC_SHIFT_MASK=1,
   CA_CELL_BAND=m36 -- the specs do not carry them: **any board item built from a v13 / v14 route must export them**),
   and all pass their draws. At the measured band: thinnest steer **v14's if_convert s1, kappa 0.047** (a latch-held
