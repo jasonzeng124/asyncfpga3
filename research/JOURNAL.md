@@ -11704,3 +11704,12 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   0.45 +- 0.03, LUT x 0.226 / 0.225** -- the RAM as the second pair measured (0.30 / 0.30), the FF at the top of the
   second pair's two values (0.36 / 0.46). FF y over the four routes: 0.36-0.46; the m50 model's FF range at x0 [0.30,
   0.52] covers it, the rule's guard 0.52 too.
+### progress 19:20 (a board candidate for the IN-PLACE token: test_stdint s1 under flow v14 +- BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1; routes verified, strict gate running, formal asked)
+- Specs (research/data/suite/board/inplace/{ctl,ip}/test_stdint.spec, made by mk_board_specs.py --stagefix --part-env
+  from the farm part v14_1b and from the local run): both rebuild byte for byte (ctl sdf 2abf2543 / trimmed fasm
+  fd629d68, ip 9a735907 / b4722d50), P at the flow column = the recorded 47616 / 34947, at the measured band 46321 /
+  34210 ps. Latency per call at the measured band on the gate's 4 calls (100 trips each, so a per-call ratio:
+  research/tools/suite/lat_ratio.py, new): 4668 / 3477 ns, **ratio 1.342**.
+- Strict gate running (worst / SLOW_MAX / FAST_MIN + m50 draws 51101-51108 per route, GATE_RUNTS=fail, arrays against
+  the C; test_stdint returns nothing, so the arrays are the check). FOR-FORMAL asks for the A80 treatment (A82's grant
+  race included: the in-place port is arbitrated). The BOARD-QUEUE item follows the gate.
