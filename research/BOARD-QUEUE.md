@@ -175,7 +175,7 @@ the tightest latch bit of each add stage proved in Lean at kappa 1/20 (408-679 p
    plus the August ring route in the same session (the standing request at the top). **Pass: both board_vec_judge.py
    runs `PASS 17/17`, exit 0** (the gate's 17 vectors against the C). Then paste vec_slope.py's three lines (ns per
    iteration of each build from its 17 calls, and the ratio) and the ring ratio. **Prediction, written 2026-11-29
-   09:3x UTC before the run:** both PASS; ratio item 42 / item 49 = **1.057** (both routes simulated on these vectors at
+   09:35 UTC before the run:** both PASS; ratio item 42 / item 49 = **1.057** (both routes simulated on these vectors at
    that night's measured band: 14.131 / 13.365 ns per iteration), within 1.02-1.09 (the four builds of 2026-11-29 sat
    -3.7 .. +1.5 % off the model, and the two builds here are judged against the same model); item 49 at ~13.55 ns if
    item 42 repeats its 14.33. A FAIL of item 49 with item 42 passing is the first silicon counterexample to sizing for

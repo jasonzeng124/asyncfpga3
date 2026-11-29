@@ -10861,7 +10861,7 @@ twoloops the largest gains, memory kernels unchanged, no kernel losing PASS.
   short constraints), and a rebuild at the proposal re-places everything (the loop's own reason for the ratchet). The
   test is a route built at the proposal and judged by the draws. Next: read what trim / overbuild / AUTO_PLACE_KEEP
   already established, then decide whether a "shrink after CLEAN" phase is a lead.
-- (10:0x) **Read against research/data/trim/README.md (2026-11-20): mostly known, not new slack.** The rebuild-mode
+- (09:58) **Read against research/data/trim/README.md (2026-11-20): mostly known, not new slack.** The rebuild-mode
   proposal prices a removed element at the line's mean step; a trim enters the chain through a side net and loses more,
   so applying the rebuild proposal as trims opened 16 short rows on xorshift s1, and the exact trim mode (CA_TRIM=1, what
   the flow's trim runs) "leaves little rule-clean slack on the lines that matter". So the 6-20 % above is the gap between
@@ -10889,7 +10889,7 @@ twoloops the largest gains, memory kernels unchanged, no kernel losing PASS.
 - (10:10) **v14 preview, collatz64 s1: status=PASS draws=4/4** (m36), P 21378 (P_untrimmed 26990, 2 trims), rule-CLEAN it 7,
   EQUIVALENT, ffmux-clean, 1790 LUTs, latency median 3123 / sum 89070 ns over 18 calls. v10's same seed: P 21528. No
   same-seed v13 here (the farm's v13_1a will give it). corner_v10b: 13 / 20 tasks, its last 7 kernels have long vectors.
-- (10:1x) Auditor T199: item 49 CONFIRMED in simulation before the run (own rebuild = the spec; own GLS 17 / 17 at
+- (10:11) Auditor T199: item 49 CONFIRMED in simulation before the run (own rebuild = the spec; own GLS 17 / 17 at
   FAST_MIN / the P convention / worst / meas / SLOW_MAX, 0 runts; 13.803 / 13.358 ns per iteration at the P convention /
   meas against ours 13.808 / 13.365; predicted ratio 1.057, ours).
 - **A question for v15, not acted on (one night of evidence):** item 44 passed every route formal's adversary breaks at
@@ -10898,7 +10898,7 @@ twoloops the largest gains, memory kernels unchanged, no kernel losing PASS.
   (the direction away from these races' corner); the die-shift runs say the unguarded items 42 / 43 keep every answer at
   x 0.40 too. Before the guard leaves a flow: the same routes on a warm board, or the die-shift on the thinnest routes
   of item 44 (collatz64 s1, lfsrfind s1, sqrtsub s1).
-- (10:1x) Die-shift launched on item 44's three routes formal's adversary breaks at kappa 0.06-0.10 (collatz64 s1
+- (10:11) Die-shift launched on item 44's three routes formal's adversary breaks at kappa 0.06-0.10 (collatz64 s1
   de88e329 / 9b93469d, lfsrfind s1 7d3fde12 / 4e3ef6be, sqrtsub s1 9c9da593 / bd1eb34e: the local restatement's rebuilds,
   byte-identical to item 44's specs), x 0.15 / 0.40, scatter seeds 1 then 2. PREDICTION: PASS at every point (a uniform
   shift keeps a race's sign); a FAIL at 0.40 would be the first evidence in this model that the guard protects
@@ -11072,3 +11072,10 @@ item 49 on the board; the guard question (item 44's thin routes passed); the fol
   size), so what moves P here is the re-route; three pairs inside the +-10 % scatter between flows. But all three in the
   same direction, and the prediction said 0.93-0.98: not borne out so far. Reading waits for the loop kernels' pairs
   (collatz s1 was 0.827 locally).
+### progress 13:42 (CORRECTION: hand-typed times in today's notes, set to their commits' minutes)
+- Seven stamps were typed by hand instead of taken from `date -u` (my memory note forbids exactly this): FOR-FORMAL
+  "06:5x" -> 06:47, "08:4x" -> 08:36, "14:1x" -> 13:41; corner README and fifteen README "12:3x" -> 12:24 (and "12:4x"
+  -> 12:49); storetoken README "14:0x" -> 13:41 (it was 13:41 when written); journal "10:0x" -> 09:58 (and "10:1x" ->
+  10:11). BOARD-QUEUE item 49's "09:3x" -> 09:35. Each from `git log --date=format-local` of the commit that wrote it.
+  The request files' "12:2x" (AUTO_PNR_RETRY amendment, 12:22) are consistent and stay as written (parts of them are
+  on the farm).

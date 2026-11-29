@@ -1,4 +1,4 @@
-**THE DYNAMATIC RATIO WITH BOTH SIDES AT ONE CORNER (2026-11-29 12:3x UTC; owner, PROGRAM.md "Resumed", item 1;
+**THE DYNAMATIC RATIO WITH BOTH SIDES AT ONE CORNER (2026-11-29 12:24 UTC; owner, PROGRAM.md "Resumed", item 1;
 auditor T187: the 0.92 below mixed two corners).** Flow v10's headline restated (research/data/corner/README.md: our
 122 judged routes re-simulated at each corner, every P at the flow column equal to the recorded one; Dynamatic's 248
 routes re-timed with the prjxray calculator our simulation uses). Geometric mean of ours / Dynamatic's on-merges

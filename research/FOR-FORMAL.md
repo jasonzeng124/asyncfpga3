@@ -11,7 +11,7 @@ BDC_LINK_FASTFALL=1 BDC_MERGE_RES_LINK=ucontrol_merge0`; every build also `BD_DS
 ./hw/build_bench.sh KERNEL`. MLIR overrides are copied over `build/frontend/K/comp/handshake_transformed.mlir` for
 the build only (BOARD-QUEUE item text shows the cp / restore lines).
 
-## 2026-11-29 (14:1x UTC): BDC_STORE_LOOPTOKEN -- a store's completion as a loop-carried token instead of a join into the block's control
+## 2026-11-29 (13:41 UTC): BDC_STORE_LOOPTOKEN -- a store's completion as a loop-carried token instead of a join into the block's control
 
 - **The rewrite** (bdc/emit.py `_store_looptoken`, opt-in; research/data/storetoken/README.md): for a memory controller
   with stores and no load, whose stores sit in one single-block loop, each iteration's store completions are joined into
@@ -27,7 +27,7 @@ the build only (BOARD-QUEUE item text shows the cp / restore lines).
 - If dfimport still refuses memory kernels, (2) alone on the control skeleton (stores abstracted as an operation with a
   completion token) would already be useful.
 
-## 2026-11-29 (06:5x UTC): flow v14 (staged) sizes matched delays for CARRY4 / F7 at board item 36's band -- the lines that cover carry chains get shorter
+## 2026-11-29 (06:47 UTC): flow v14 (staged) sizes matched delays for CARRY4 / F7 at board item 36's band -- the lines that cover carry chains get shorter
 
 - **CA_CELL_BAND=m36** (research/tools/corner_sdf.py, opt-in): the sizing rule (auto_size.sh rule(), corners 0.20 /
   0.31) prices CARRY4 and SELMUX2_1 at item 36's measured point carried to each rule corner (0.20 -> CARRY4 0.355, F7
@@ -43,7 +43,7 @@ the build only (BOARD-QUEUE item text shows the cp / restore lines).
   at the measured band and over m36's carry range [0.305, 0.482]: the kappa of the shortened lines' races (ucmpi2 ->
   ucond_br6, uaddi1's capture) against item 42's same races. A route sized for the measured carry band whose races
   hold at the measured band but lose at kappa < 0.10 is the case the flow should not ship.
-- **The route (08:4x):** `research/tools/suite/board_rebuild.sh research/data/suite/board/v14p/collatz.spec` -- collatz s1,
+- **The route (08:36):** `research/tools/suite/board_rebuild.sh research/data/suite/board/v14p/collatz.spec` -- collatz s1,
   shipped it 8 (search structure BDC_FORK_OUT_LINK=n17__0, 3 trims), **sdf 2a5c5247, trimmed fasm 90341a4b** (rebuilt
   here byte for byte from the spec), P 13808 ps at the flow column (item 42's route, the same seed under v10: 14483),
   rule-CLEAN, PASS 4 / 4 under m36 draws, EQUIVALENT. Its partner for your screen: item 42 (sdf 0f050078 / fasm 6ef8e077).

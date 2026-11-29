@@ -24,7 +24,7 @@ completion: the promise holds by construction. Any other shape keeps the per-blo
   BDC_STORE_NOJOIN (the negative control: no ordering at all) **8 early** -- the check fails on a broken design and
   passes this one. The gate's read-back cannot see the difference (NOJOIN passes it): this check is the one that can.
 
-**Which kernels it reaches** (2026-11-29 14:0x, after the exit side was generalized: a merge with any number of inputs,
+**Which kernels it reaches** (2026-11-29 13:41, after the exit side was generalized: a merge with any number of inputs,
 ctrlEnd reached from it through forks): of the suite's store kernels, **fill, single_loop, loop_path, if_convert**. Kept on
 the per-block join: in-place controllers (a load on the same controller: image_resize, mul_example, share_test_2, iir,
 test_memory_1 / 2 ...), stores in an inner loop of a nest (nested_loop, test_flatten_array: the exit leads to the outer

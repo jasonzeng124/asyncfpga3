@@ -6,7 +6,7 @@ column is simulated with the delay bands fitted to the board. The headline's "ou
 the two. This directory restates it with both sides at one corner, twice: both at SLOW_MAX, and both at the band the
 board was measured at. From now on every Dynamatic ratio names the corner of each side.
 
-**Result (2026-11-29 12:3x UTC; flow v10's headline, 38 kernels with a ratio): with both sides at one corner the
+**Result (2026-11-29 12:24 UTC; flow v10's headline, 38 kernels with a ratio): with both sides at one corner the
 automatic column is slower than Dynamatic's on-merges circuit -- 1.08x at our flow column, 1.23x at the board's
 measured band, 1.38x at prjxray's SLOW_MAX. The published 0.92 compared ours at our flow column with Dynamatic at
 nextpnr's SLOW_MAX.** Table and method below; research/JOURNAL.md 2026-11-29 has the run.
@@ -40,7 +40,7 @@ Routes: ours 122 timed (of flow v10's 171 judged clean routes; the 49 of the 13 
 are not timed), every one's P at the flow column equal to the recorded P to the ps (none refused); timed both here
 and on the farm (corner_v10a / corner_v10b): see below. Missing: loop_path s4 and single_loop s4 (their farm
 tasks reached the 240-min limit after three routes each; both kernels' figures are medians of three), iterative_sqrt
-s1 / s2 (no P on either route, as recorded). 44 routes timed both here and on the farm, equal to the ps (12:4x). Dynamatic: 248 routes, every recorded seed's Fmax reproduced to the digit.
+s1 / s2 (no P on either route, as recorded). 44 routes timed both here and on the farm, equal to the ps (12:49). Dynamatic: 248 routes, every recorded seed's Fmax reproduced to the digit.
 isprime (the headline's "not a ratio yet") and stencil_2d stay out of every mean, as in the headline; test_stdint has
 no measured Dynamatic figure. Regenerate: `python3 research/tools/corner/corner_table.py --ours
 research/data/corner/data/local/rows_*.tsv research/data/corner/data/farm/*/*/rows.tsv --fit
