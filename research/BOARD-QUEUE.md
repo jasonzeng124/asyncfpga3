@@ -90,8 +90,8 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
 1g. ~~**Item 52**~~ **DONE 2026-11-29 21:22-21:26 UTC, both PASS 4 / 4** (claude/board 2026-11-29-item52-inplace-token):
    the in-place store token runs test_stdint 1.394x faster per call (predicted 1.34, range 1.25-1.43), every array
    right.
-1h. **Item 53b** (2026-11-29 22:01 UTC: the 11 more flow-v14 routes of part 1b's resume, unattended like item 53,
-   ~1-2 hours of rebuilds): NEXT.
+1h. ~~**Item 53b**~~ **DONE 2026-11-29: 11 of 11 kernels PASS** (claude/board 2026-11-29-item53b-suite-v14-1b-r1): flow v14 part 1b's
+   resumed routes on silicon; with item 53 all 29 judged routes of that part have passed.
 1i. **Item 54** (2026-11-29 22:23 UTC: make it fail on purpose -- item 49's v14 collatz route with its loop-exit
    compare's line shortened in steps, bits only, ~10 min): after 53b (or before it: they are independent). It finds
    where this die's margin on that line really is, against the model's edge (between 3 and 2 of 9 elements).
@@ -216,7 +216,7 @@ the shipped 9 has ~6 elements of margin at this band. (The route's add lines UAD
    line, so the board's first failing step should be 2 (3 if its compare path is a little slower than modelled). A
    PASS at 2 would say this die has more margin than the model gives it; a FAIL at 4 or above, much less.
 
-## 2026-11-29: item 53b -- flow v14 part 1b's resumed routes: 11 more kernels on silicon, one unattended run
+## 2026-11-29: item 53b -- flow v14 part 1b's resumed routes: 11 more kernels on silicon, one unattended run -- DONE, 11 of 11 PASS
 Item 53 put flow v14's 18 first-finished routes of farm part v14_1b on silicon: 18 of 18 PASS. Eleven more of that
 part's kernels finished in its resume part (suite13t_s5a_v14_1b_r1, the tasks that hit the old 240-min limit): fir,
 if_loop_1, iir, image_resize (an in-place memory kernel with a load and a store per iteration), loop_path, nested_loop,

@@ -11870,3 +11870,7 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
     RAM ring (INIT support in fasm2net and the GLS model).
   - **Flow v15** = v14 + the A/B winners (store token, fusion cap 8) + DRAW_MODEL=m50 (the judge at every band the board
     measured; correctness, not speed).
+### progress 23:01 (BOARD, claude/board 845a180e1c: ITEM 53b PASS -- the 11 resumed routes of flow v14 part 1b, 11 of 11 on silicon)
+- fir, if_loop_1, iir, image_resize, loop_path, nested_loop, share_test_1, single_loop, spmv, stencil_2d,
+  vector_rescale: every call and array right (claude/board 2026-11-29-item53b-suite-v14-1b-r1). With item 53, all 29 judged routes of
+  flow v14's part 1b (seed 1, the suite's kernels 32-62) have run on silicon and passed.
