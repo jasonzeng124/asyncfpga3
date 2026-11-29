@@ -11333,3 +11333,9 @@ keys the rule memos) and item 50 has run.
   BDC_MEM_FASTFALL=2 BDC_SHIFT_MASK=1); flag v14's if_convert s1 (formal A68: steer kappa 0.047) or take its next seed.
   After the local previews end: `git status research/data/eventgraph/graphs` -- restore any tracked su_* graph a local
   flow overwrote (su_collatz_1_4 is tracked) and remove the untracked ones.
+### progress 15:23 (v14 / v13 same-seed pairs: 8 + fold64 -> geomean 0.965; loop kernels gain, memory kernels do not, as the static estimate ranked them)
+- Farm v13_1a / 1b (+_pr) against v14_1b (+_pr) and the local v14 previews, seed 1, both PASS and rule-clean (pair_cmp
+  --clean): collatz 0.827, twoloops 0.861, if_loop_2 0.906, collatz64 0.973, if_convert 0.978 | while_loop_3 1.027,
+  mul_example 1.067, test_stdint 1.078; geomean 0.961 over these 8 (median -2.5 %); with fold64 s1 (local v14 preview
+  25594 vs v13 25576: 1.001) 0.965 over 9. The 09:0x prediction (0.93-0.98, loop kernels the gainers, memory kernels
+  unchanged) holds so far; one seed, and each pair carries the +-10 % route scatter between flows.
