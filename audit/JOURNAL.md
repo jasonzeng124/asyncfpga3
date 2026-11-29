@@ -3888,3 +3888,10 @@ shard A from now on; bitstream theorem parked), board 8341695231.
 - T196 started: item 46's two halves rebuilt at 8333509189 (the commit the board uses) and queued for GLS at tonight's
   measured band and formal's c = 0 band (T182's own vectors / oracle, ucond_br14 margin reported): the pre-run check
   of formal A43's "both arms PASS at the measured band" (unpadded race bound 0.097).
+### progress 07:17
+- Item 44 board side of a predicted-vs-measured table (t195/board_slopes.py, trips from the C): ns / iteration tonight
+  collatz s1 14.335 (= item 42's 14.34, separate run), collatz64 s1 20.49, lfsrfind s1 19.52, xorshift s1 16.10 (= item
+  43's 16.08), quadrec s1 37.60, fold64 s1 20.52. To set against research's per-route P at the measured band when the
+  restatement lands (only collatz s1 / xorshift s1 have own simulations so far: board / model 1.015 / 1.012).
+- T196: item 46's halves rebuilt = spec (unpadded e82284b6 / 77d4a54c; padded 2361eec8 / 5fcd82f8, 110 trims 0
+  refused); GLS at meas and c0 running.
