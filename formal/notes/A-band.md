@@ -71,8 +71,12 @@ All five tools are untrusted extraction plus arithmetic; the race logic is B's L
     "no token in flight". Per latch (`--perbit`: each latch's enable against its own data), v14p collatz's add stages are at 0.125-0.154, item
     42's at 0.27-0.36; the tightest bits are Lean-checked (A58). The close
     deadline: simulation only (`tools-A/race/capscreen.sh`, targeted adversary + injected-delay negative control).
+  - **Link captures, rule I** (`Formal/Band/CloseRace.lean`, `tools-A/race/lean_closerace.py`, A62): three TabMem walks
+    chained at the four-phase events, then TabStable and latch_close_pin. The tightest bit of 19 stages (v14 and item
+    42's add stages; items 37, 43, 47 v10). Thinnest: item 37, 323 ps. It carries a premise on the upstream's high
+    time, which item 42's uaddi0 stage from ulink_n10__2 misses at corner 0 in simx.
   - **Not yet in Lean:**
-    - link captures (rule I);
+    - link captures with the data straight from a latch; DSP-fused stages;
     - the output capture;
     - arbiters and joins.
 - So no route is PROVED correct at the band. What exists is: every race formal can bound, bounded, with the thinnest

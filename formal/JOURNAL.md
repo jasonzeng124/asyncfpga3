@@ -4041,3 +4041,11 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 * Lean for the close: needs a new generic theorem (three TabMem walks with chained launches, then TabStable and the
   data's hold, then latch_close_pin). Planned next, if time allows; the every-bit open-bound check is still running.
 ### progress 10:15 -- A58 extended: every latch bit of v14's uaddi0 stage in Lean (4 x 32 instances, check.sh 9778 decls); Wip/CloseRace.lean (close_safe: three TabMem walks chained at U's rise, C's rise and U's fall, then TabStable and latch_close_pin) compiles
+### progress 10:45 -- A62: rule I in Lean (CloseRace.close_safe; 19 instances plus a control, check.sh 17009 decls). A U-high premise appeared, was cut by 0.7-1.2 ns (premise roots start earlier) and checked against simx: met except item 42 n26 <- n10__2 at corner 0
+* Generator bugs caught by instOK = false before anything was claimed: constant pins left out of the rows' pin sets
+  (the forcing check took GND / VCC as free); walk 3's window could not fit U's high phase. Also fixed: hst3 was stated
+  over the whole quiet window, which C cannot satisfy, so the theorem would have been vacuous. It is now per row,
+  the window tab_mem actually uses.
+* Farm batch nb2 done: 27 new v12 routes, all draws PASS, measured-band steers >= 0.154, RAM >= 0.123. The
+  whole-band adversary failed on 5 (rerun at the measured band: spmv s2 none to 0.20; the others pending). Two v14
+  memory test routes rebuild DIFFERENT (not screened). Table and FOR-RESEARCH entry to come.

@@ -7,6 +7,60 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A62. Rule I in Lean: a link stage latches its data before it closes. The tightest latch bit of 19 capture races is a theorem at kappa 1/20, every corner: v14's (item 49's) and item 42's add stages at both bands, and A60's stages on items 37, 43 and 47 v10. Margins: v14 1364 to 2650 ps, item 42 1466 to 3440 ps, item 37 323 ps. One premise is a timing fact: the upstream stage must stay high for 2.3 to 6.8 ns. Simulation meets it everywhere except item 42's uaddi0 stage from ulink_n10__2 at corner 0, whose instance therefore does not cover those runs (shard A, 2026-11-29 10:45 UTC; Lean, standard axioms; the gate lists come from the bits, read by untrusted tools)
+- **Problem:** A61's race. Stage C's latches are transparent from C's rise to its fall. The four-phase order is: the
+  upstream U rises (the data wave starts), C rises, U falls, C falls. The data must have settled at the latch before
+  it closes.
+- **Lean** (new): `Formal.Band.CloseRace.close_safe`. Three forcing tables (`TabMem`), each rooted at the previous
+  event:
+  - walk 1: after U rises, C stays 0, through the joins and the delay line;
+  - walk 2: after C rises, U stays 1, while C's acknowledge travels back;
+  - walk 3: after U falls, C stays 1. The delay line's fast fall is a conjunction in the table.
+
+  Then `TabStable` (the data cone settles) and B's `latch_close_pin` (the latch keeps the settled value after its
+  close). The conclusion: the latch shows one value from just after C's fall on. Generator:
+  `tools-A/race/lean_closerace.py` (every latch bit tried, the tightest emitted).
+- **Instances** (`Formal/Band/Inst/Close/*.lean`; check.sh 17009 decls, standard axioms). For each, the margin of the
+  tightest latch bit, the U-high premise, and U's shortest high phase in simx under that race's own adversary (the
+  data cone slow, the handshake fast, kappa 0, all 17 pairs, corner 0 / 1):
+
+  | stage <- U | route, band | margin | U high needed | U high in simx |
+  |---|---|---|---|---|
+  | trueResult_4 stage 0 <- ulink_n13 (uaddi1, exit) | v14, b and m36 | 2646 ps | 4824 ps | 5550 / 6128 ps |
+  | falseResult_5 stage 0 <- ulink_n13 (uaddi1) | v14, b and m36 | 2650 ps | 4950 ps | 5550 / 6128 ps |
+  | ulink_n26 <- ulink_n10__1 (uaddi0) | v14, b / m36 | 1459 / 1423 ps | 3784 ps | 4427 / 4884 ps |
+  | ulink_n26 <- ulink_n10__2 (uaddi0) | v14, b and m36 | 1364 ps | 3800 ps | 4427 / 4884 ps |
+  | trueResult_4 stage 0 <- ulink_n13 | item 42, b and m36 | 2842 ps | 6671 ps | 6972 / 7686 ps |
+  | falseResult_5 stage 0 <- ulink_n13 | item 42, b and m36 | 3440 ps | 6825 ps | 6972 / 7686 ps |
+  | ulink_n26 <- ulink_n10__1 | item 42, b and m36 | 1466 ps | 6325 ps | 6654 / 7344 ps |
+  | ulink_n26 <- ulink_n10__2 | item 42, b and m36 | 1547 ps | 6605 ps | **6420** / 7088 ps |
+  | ulink_n25 <- ulink_n8 (uxori1) | item 37, b | 323 ps | 2333 ps | 6084 / 6705 ps |
+  | trueResult_6 stage 0 <- ulink_n_rd0f__0 (uaddi0) | item 43, b | 822 ps | 2443 ps | 8659 / 9542 ps |
+  | trueResult_12 stage 0 <- ulink_n_rd0f__0 (uaddi2) | item 47 v10, b | 1658 ps | 2304 ps | 11922 / 13173 ps |
+
+- **The U-high premise.** Walk 3 has to re-establish, from U's high window, that the joins and every element of the
+  delay line are at 1. At maximum delays that takes the line's whole rise; walks 1 and 2 bound U's high phase only
+  at minimum delays. Physically the line rose before C did, but a forward forcing table cannot use that. So the
+  theorem asks for it.
+  - One fix is already in: walk 3's premise roots (reset, the branch condition) start their windows before U's, which
+    took 0.7 to 1.2 ns off the requirement.
+  - Item 42's longer lines make it tight: 150 to 330 ps of room, and short by 185 ps for ulink_n10__2 at corner 0.
+- **Other premises:**
+  - the four-phase order;
+  - each walk's storage gates (joins, U, C) at their walk value on the short window just before their own table
+    window (no token in flight);
+  - reset at 0; the branch condition at its selecting value and the other side's acknowledge at 0, both until the
+    close;
+  - the data sources (U's latches, the other operand's) constant from their settle times. That premise is U's own
+    capture and hold (A54 / A56 for the latter).
+- **Control:** `Close14Tr4Ctl.lean`, v14's exit stage at kappa 1/2. Margin -2718 ps; the file proves `instOK = false`.
+- **Not covered:**
+  - the other 31 bits of each stage;
+  - item 47 v10's ulink_n55, whose data comes straight from a latch (the data side needs a cone row; to do);
+  - item 38's DSP-fused stages;
+  - a per-corner-slice U-high premise, which would loosen item 42's;
+  - that `coneOf` is the route's net.
+
 ## A61. The capture deadline itself (rule I: the stage closes only after its data has arrived) now has a structural bound through branches and joins. v14's add stages have kappa_lo 0.33 to 0.43 at the measured band, item 42's 0.47 to 0.51; uaddi1's exit capture, the race you asked about, is at 0.40 to 0.42 on v14. The stages that A60 found negative under the open criterion close safely on items 37, 43 and 47 v10 (0.23 to 0.38). Only item 38's DSP-fused stages stay undecided (shard A, 2026-11-29 10:06 UTC; untrusted extraction and arithmetic; no Lean)
 - **Problem:** the stage C's latches are transparent from C's rise to C's fall, so the deadline for its data is the
   close: C's rise must reach the upstream's acknowledge, the upstream must fall, and that fall must reach C. capsafe
@@ -48,8 +102,8 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - the cone's other sources stable from U's rise until the close.
 
   The condition premise is the steer's own hold race (rule H for the select), which this does not check.
-- **Not covered:** Lean (the close chains three walks with different launches plus the data's settle and hold: a
-  new generic theorem); item 38; the other operator stages of the board routes (only those of A57 and A60 were run).
+- **Not covered:** Lean (done in A62, 10:45, with an extra U-high premise); item 38; the other operator stages of the board
+  routes (only those of A57 and A60 were run).
 
 ## A60. The matched-delay criterion of A57 / A58 ("the stage opens only after its data has settled"), screened on every board item's route at the measured band, is NOT what the passing designs meet. Seven operator stages (ten stage-input pairs) on items 37, 38, 43 and 47 v10 have negative bounds (down to -0.275), and six more stages (eight pairs) are below rule A's guard. All four routes pass on the board, so the criterion is sufficient, not necessary: these stages live on the transparent latch staying open until its close (rule I), which formal can bound only in simulation (A57: nanoseconds). Read A57 / A58's v14 against item 42 comparison as room under a stricter criterion than the board needs (shard A, 2026-11-29 10:02 UTC; untrusted extraction and arithmetic; no Lean)
 - **Problem:** A57 asked whether each add's output stage opens only after the add's result has settled. Here the same
