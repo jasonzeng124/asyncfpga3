@@ -4036,3 +4036,7 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 * Traced shapes: 1-LUT add line into a branch whose join waits for a 12-15 LUT compare line (items 43, 47 v10); a DSP
   multiply fused into uselect0 (item 38: the walk ties 8 of 23 line elements); item 37's x0.55 route (-103 ps).
 * Next: a structural close bound through a branch (r2 / r3 under steer premises, per latch), then Lean.
+### progress 10:06 -- A61: structural close bound (rule I) through branches and joins (capclose.py: conjunction forcing, branch premises, per latch): v14's add stages 0.33-0.43, item 42's 0.47-0.51; A60's negative stages close safely (0.23-0.38) except item 38 (DSP: third walk untied)
+* Consistency: every structural close slack is below A57's simulated injection bracket.
+* Lean for the close: needs a new generic theorem (three TabMem walks with chained launches, then TabStable and the
+  data's hold, then latch_close_pin). Planned next, if time allows; the every-bit open-bound check is still running.

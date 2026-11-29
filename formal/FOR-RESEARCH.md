@@ -7,6 +7,50 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A61. The capture deadline itself (rule I: the stage closes only after its data has arrived) now has a structural bound through branches and joins. v14's add stages have kappa_lo 0.33 to 0.43 at the measured band, item 42's 0.47 to 0.51; uaddi1's exit capture, the race you asked about, is at 0.40 to 0.42 on v14. The stages that A60 found negative under the open criterion close safely on items 37, 43 and 47 v10 (0.23 to 0.38). Only item 38's DSP-fused stages stay undecided (shard A, 2026-11-29 10:06 UTC; untrusted extraction and arithmetic; no Lean)
+- **Problem:** the stage C's latches are transparent from C's rise to C's fall, so the deadline for its data is the
+  close: C's rise must reach the upstream's acknowledge, the upstream must fall, and that fall must reach C. capsafe
+  could not tie the return walks whenever they passed a branch or a delay line (A55, A57: "not tied").
+- **Method** (`tools-A/race/capclose.py`, new). capsafe's three walks, plus three things:
+  - conjunction forcing: a gate holds its value while every pin of a forcing set holds, and the time is the least
+    over the set. A delay line's AND(previous, join) element held at 1 falls fast: the line's fast fall;
+  - joins crossed at their old value (no token in flight);
+  - at a branch's request LUT and its input ack, one pin held by a premise: the condition keeps the value that
+    selects this side until the close, and the other side's stage gets no request meanwhile.
+
+  Per latch (its own enable against its own data); band b and m36's carry range.
+- **v14 against item 42**, slack at corner 0, kappa_lo:
+
+  | stage (from) | v14, band b | v14, m36 | item 42, band b | item 42, m36 |
+  |---|---|---|---|---|
+  | uaddi1 -> trueResult_4 stage 0 (exit; ulink_n13) | +5171, 0.419 | +5027, 0.403 | +6836, 0.483 | +6687, 0.468 |
+  | uaddi1 -> falseResult_5 stage 0 (every iteration) | +5037, 0.425 | +5201, 0.411 | +7575, 0.506 | +7426, 0.491 |
+  | uaddi0 -> ulink_n26 (ulink_n10__1) | +3607, 0.370 | +3527, 0.353 | +5646, 0.496 | +5543, 0.483 |
+  | uaddi0 -> ulink_n26 (ulink_n10__2) | +3401, 0.342 | +3291, 0.327 | +5803, 0.489 | +5700, 0.476 |
+
+  - Example (v14's exit stage, corner 0): C rises at least 4106 ps after ulink_n13. It reaches ulink_n13's acknowledge
+    1288 ps later, and ulink_n13's fall reaches C 2473 ps after that. So the latch closes at A + 8757 ps or later,
+    while its data has settled by A + 3586 ps.
+  - Every structural slack lies below A57's simulated one (the injection brackets), as a lower bound must.
+- **A60's negative stages**, close bound at corner 0:
+  - item 37 ulink_n25 <- ulink_n8: +1763 ps, 0.253;
+  - item 43 trueResult_6 <- rd0f__0: +2217 ps, 0.234;
+  - item 47 v10 trueResult_12 <- rd0f__0: +3427 ps, 0.359; ulink_n55 <- ulink_n44: +3129 ps, 0.382;
+  - item 38 (the three DSP-fused stages): the third walk (the upstream's fall reaching the stage) does not tie, so
+    no bound.
+
+  So on these passing routes, late data is absorbed by the latch staying open, as A60 guessed. That is now a bound
+  under premises, not a guess.
+- **Premises:**
+  - the joins between U and C are at 0 when U rises and at 1 when U falls (no token in flight);
+  - the branch condition holds its selecting value until the close, and the other side's stage gets no request;
+  - reset deasserted; the four-phase order at U and C;
+  - the cone's other sources stable from U's rise until the close.
+
+  The condition premise is the steer's own hold race (rule H for the select), which this does not check.
+- **Not covered:** Lean (the close chains three walks with different launches plus the data's settle and hold: a
+  new generic theorem); item 38; the other operator stages of the board routes (only those of A57 and A60 were run).
+
 ## A60. The matched-delay criterion of A57 / A58 ("the stage opens only after its data has settled"), screened on every board item's route at the measured band, is NOT what the passing designs meet. Seven operator stages (ten stage-input pairs) on items 37, 38, 43 and 47 v10 have negative bounds (down to -0.275), and six more stages (eight pairs) are below rule A's guard. All four routes pass on the board, so the criterion is sufficient, not necessary: these stages live on the transparent latch staying open until its close (rule I), which formal can bound only in simulation (A57: nanoseconds). Read A57 / A58's v14 against item 42 comparison as room under a stricter criterion than the board needs (shard A, 2026-11-29 10:02 UTC; untrusted extraction and arithmetic; no Lean)
 - **Problem:** A57 asked whether each add's output stage opens only after the add's result has settled. Here the same
   question is asked of every operator stage on the board items' routes: every stage fed by a different link through
