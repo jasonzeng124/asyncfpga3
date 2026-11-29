@@ -11232,3 +11232,14 @@ of BDC_STORE_LOOPTOKEN, the fold64 v14 preview) are lost; compile-slot file (4) 
   v14_1b's 18 judged routes: ENV now carries BDC_MEM_FASTFALL=2 BDC_SHIFT_MASK=1 beside the search structure. The v14
   suite's board item (after the farm) is built with it; items 44-47 (flow v10) needed none (v10 exported no BDC_* that
   changes a netlist).
+### progress 14:52 (more timed graphs at the measured band: fill's RAM-band port lines -8.6 %; sqrtsub s1's 32.5 ns is one 28-element fork-out line, 5-7 on its other seeds)
+- fill s1 (v10 route, 29950 ps at the measured band): the port lines a RAM-band rule would give (uco 13 / 11 -> 8,
+  usetup 5 -> 3 per RAM) take it to 27373 ps (-8.6 %; the port's fall is not on its cycle, so v13's fast fall adds
+  nothing there); the cycle stays the store's port + its per-block completion join, which BDC_STORE_LOOPTOKEN removes
+  (its routed A/B is running). With memsum's -5.7 % (on top of fast fall): item 50's lever is worth ~5-9 % where a port
+  binds, before formal's RAM-port kappas (A68) set its guard.
+- sqrtsub s1 (v10, 32516 ps at the measured band; the kernel's median over 4 routes is 20.4 ns): 26.6 of it is ONE line,
+  ulink_n22__0_folink (a fork-out link on the fused compare's 32-bit second result), 28 elements (31 before the trim)
+  against 5 / 5 / 7 on seeds 2-4; without it the next cycle is 18.3 ns. A per-route pathology the ratchet kept (a line
+  once raised stays long); the median over routes absorbs it in the headline. Not a general lever as it stands; a flow
+  that re-placed a route whose one line is 4x its siblings' on other seeds would be seed shopping.
