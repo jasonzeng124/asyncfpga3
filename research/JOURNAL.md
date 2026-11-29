@@ -11079,3 +11079,9 @@ item 49 on the board; the guard question (item 44's thin routes passed); the fol
   10:11). BOARD-QUEUE item 49's "09:3x" -> 09:35. Each from `git log --date=format-local` of the commit that wrote it.
   The request files' "12:2x" (AUTO_PNR_RETRY amendment, 12:22) are consistent and stay as written (parts of them are
   on the farm).
+### progress 13:44 (resume parts for the timed-out tasks: v14_1b_r1 (12 tasks); flow v12's five resumes filed under names that queue after v14)
+- v12_2b / 3a / 3b / 4a / 4b and v14_1b are done with 10 / 12 / 13 / 9 / 11 / 12 tasks at the 240-min limit (AUTO_CKPT
+  state on $SHARED). research/tools/suite/mk_resume.py made the parts; **suite13t_s5a_v14_1b_r1** filed as is.
+  v12_2b's second resume drops tasks 1 and 20 (its first resume, this morning, finished both: PASS): array 9, 21, 23-28,
+  30, 31. The five v12 resumes are filed as **suite13t_s5a_vz12_{2b_r2, 3a_r1, 3b_r1, 4a_r1, 4b_r1}**: the farm submits
+  waiting requests by name, and v12 (superseded) should not hold v14 back; bodies unchanged (state_v12).
