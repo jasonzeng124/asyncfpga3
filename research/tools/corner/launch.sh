@@ -41,7 +41,9 @@ VEC=all BQ_FASM_REPORT=1 nohup "$R/research/tools/corner/corner_routes.sh" "$OR/
 echo "fit worker pid $! ($(wc -l < "$OR/lists/fit.txt") routes)"
 fi
 [ "${SIDES:-both}" = ours ] && exit 0
-find "$R/research/data/suite/dynamatic/routed" -mindepth 2 -maxdepth 2 -name route.txt | awk -F/ '{print $(NF-1)}' | sort > "$OR/lists/dyn.txt"
-nohup bash -c "xargs -P $ND -I{} sh -c '\"$R/research/tools/suite/dyn_corner.sh\" {} \"$OR/dyn/work\" > \"$OR/dyn/{}.tsv\" 2>&1' \
+# a kernel with OUTROOT/dyn/K.done finished in an earlier launch (persist.sh restore brings those back after a requeue)
+find "$R/research/data/suite/dynamatic/routed" -mindepth 2 -maxdepth 2 -name route.txt | awk -F/ '{print $(NF-1)}' | sort |
+  while read -r k; do [ -f "$OR/dyn/$k.done" ] || echo "$k"; done > "$OR/lists/dyn.txt"
+nohup bash -c "xargs -P $ND -I{} sh -c '\"$R/research/tools/suite/dyn_corner.sh\" {} \"$OR/dyn/work\" > \"$OR/dyn/{}.tsv\" 2>&1 && touch \"$OR/dyn/{}.done\"' \
   < \"$OR/lists/dyn.txt\"; echo done > \"$OR/dyn/ALL.done\"" > "$OR/dyn.log" 2>&1 &
 echo "dynamatic pid $! ($(wc -l < "$OR/lists/dyn.txt") kernels, $ND at a time)"

@@ -10563,3 +10563,15 @@ binary of the first start, of flow v10's suite and of Dynamatic's 248 routes.   
 Lock: this wrapper's own id (06:12:30Z, the second start's last commit); taken 06:24 UTC.
 cluster: fresh /tmp again (requeue under the same id): the second start's corner runs (/tmp/bot/cr), the die-shift
 check and the Dynamatic re-timing are lost and get relaunched; compile-slot file (4) and commit helper recreated.
+Toolchain: patches.sha 0d42657914fc25d3, nextpnr 6e5d224472232d5d (cells/verify/toolchain.sh all ok, 06:27 UTC): the
+binary of both earlier starts, of flow v10's suite and of Dynamatic's 248 routes.   Seeds: per item
+### progress 06:27 (the corner restatement relaunched a third time, now kept on $SHARED across requeues)
+- The job was requeued at 05:21 and 06:23 UTC, and each requeue took the local corner runs with it (/tmp is wiped).
+  research/tools/corner/persist.sh (new): a loop copies the runs' small result files (route rows, P per corner, rebuild
+  logs, Dynamatic rows and timed paths; never route builds) to $SHARED/local_corner/v10 every 120 s; "restore" brings
+  them back into a fresh OUTROOT (REBUILD-FAILED rows dropped so the route is retried; a Dynamatic kernel without
+  dyn/K.done -- launch.sh now writes it when dyn_corner.sh exits 0 and skips such kernels -- runs again). Checked on a
+  dummy tree (sync, then restore into an empty root: the failed row and the unfinished kernel dropped, the rest kept).
+- Relaunched at 06:27 UTC: research/tools/corner/launch.sh /tmp/bot/cr 4 2 (4 workers over our 171 specs, the fit worker
+  for branchloop / brhash, Dynamatic 2 kernels at a time); 4 workers, not 6, to stay under the job's 64 GB (at most
+  15 simulations + 4 compiles ~ 48 GB). On a requeue: persist.sh restore /tmp/bot/cr v10, then the same launch.
