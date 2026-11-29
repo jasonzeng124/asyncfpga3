@@ -3728,3 +3728,7 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   table A), and tonight's kernels (items 39 / 41 / 42 / 43) sit 1-7 % under the 0.288 simulation, i.e. not at the
   rings' 0.226 either: the ring-derived band is not yet shown to be where kernel arcs sit (item 48 tests this).
 - T190 (subagent): formal A41 PlainRoutePass audit started (brief audit/t190/BRIEF.md).
+### progress 05:19
+- Item 48 groundwork (audit/board3/fit_branch.py, own oracle for even / odd / steps from n): the August collatz sweep
+  (19 points, 100 MHz) fits 92.19 / 93.65 ns per even / odd step on latmin (94.03 / 93.11 latmax), = SIM-VS-BOARD's
+  92.73 ns / iteration. Tonight's file will be fitted the same way when the board result lands.
