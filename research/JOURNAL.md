@@ -11013,3 +11013,11 @@ Does NOT show: v14 at scale (running); anything about a slower or warmer die tha
 band (item 48 pending); placement (a 14-23 % bound, not a lever yet).
 Next: v14 / v13 pairs as the farm returns them (prediction: P geomean 0.93-0.98); item 48 -> file or withdraw v15;
 item 49 on the board; the guard question (item 44's thin routes passed); the fold64 / twoloops / v15 collatz previews.
+### progress 12:49 (restatement final; v14 twoloops preview PASS 4 / 4 at 13.98 ns)
+- corner_v10b done: loop_path s4 and single_loop s4 lost to the farm's 240-min limit (three routes each; the farm's
+  iterative_sqrt task failed in 3 s and ran here). Final over 38 kernels: 1.079 / 1.228 / 1.382 (37: 1.111 / 1.265 /
+  1.422), published 0.923 reproduced, deployed 0.914; 44 routes timed twice equal to the ps. README table, raw rows and
+  the headline's top paragraph updated.
+- **v14 preview, twoloops s1: status=PASS draws=4/4** (m36), P 13984 (untrimmed 17766, 6 trims), P_slowmax 27387, P_meas
+  13680 (SUITE_CORNERS on the line), rule-CLEAN it 7; v10's same seed 14708 (-4.9 %). fold64 s1 and the v15 collatz
+  preview still running.
