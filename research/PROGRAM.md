@@ -73,6 +73,10 @@ you before; it is your lead after flow v14's headline.
      - the August collatz bitstream ran 1.0005x its August loop time (item 48);
      - the ring route moved 0.03 % across the 11-29 evening;
      - only the August ring session sits 7.7 % off, and it is unexplained: a hot evening, or that harness's timebase.
+     - Owner, 20:55 UTC: "the heat sink doesnt feel hot at all rn". The die runs near room temperature, and 7.7 % is
+       tens of degrees' worth of delay, so a thermal cause for the August ring session is unlikely. Check the August
+       ring harness's timebase (its reference clock and window as the August scripts set them) against today's
+       before blaming temperature.
    - A board that never fails has not shown where the edge is. Measure the margin directly: take the board's thinnest
      routes and shorten their matched delays in steps until answers go wrong.
      - Candidates: item 44's collatz64, lfsrfind and sqrtsub; item 46's unpadded route; v14 collatz.
