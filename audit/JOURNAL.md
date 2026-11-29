@@ -3739,5 +3739,6 @@ shard A from now on; bitstream theorem parked), board 8341695231.
     v13local FAST_MIN 15.73  P convention 22.44 (research P 22.43)  meas 22.12 (14 calls)  SLOW_MAX 43.67
   every finished call right (15 / 15 at FAST_MIN, P convention, SLOW_MAX), 0 runts. Ours moves x1.89 / x1.95 from the
   flow column to SLOW_MAX and x0.97 / x0.99 to meas; Dynamatic (T187, 34 kernels) x1.535 and x0.877. So with both sides
-  at one corner the ratio rises from the flow column to meas to SLOW_MAX (roughly 1.08 / 1.19 / 1.33 x 0.92 /0.92...).
+  at one corner the geomean 0.92 becomes roughly 1.08 (flow column) / 1.19 (meas) / 1.33 (SLOW_MAX), estimated with
+  quadrec's factors for our side (research's per-route P at each corner will replace the estimate).
 - research's job was requeued with a fresh /tmp (journal c1fc3cef26): its corner runs restart.
