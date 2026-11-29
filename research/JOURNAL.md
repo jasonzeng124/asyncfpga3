@@ -10886,3 +10886,6 @@ twoloops the largest gains, memory kernels unchanged, no kernel losing PASS.
   add stage is a Lean theorem at kappa 1/20 (408-679 ps); holds 507 / 605 / 706 ps (item 42 458 / 489). BOARD-QUEUE item
   49 carries it.
 - SIM-VS-BOARD: the auditor's T198 (silicon / measured-band model over 7 routes: -5.0 % .. +1.5 %) and item 47's ratio.
+- (10:10) **v14 preview, collatz64 s1: status=PASS draws=4/4** (m36), P 21378 (P_untrimmed 26990, 2 trims), rule-CLEAN it 7,
+  EQUIVALENT, ffmux-clean, 1790 LUTs, latency median 3123 / sum 89070 ns over 18 calls. v10's same seed: P 21528. No
+  same-seed v13 here (the farm's v13_1a will give it). corner_v10b: 13 / 20 tasks, its last 7 kernels have long vectors.
