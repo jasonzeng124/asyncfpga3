@@ -11289,3 +11289,11 @@ keys the rule memos) and item 50 has run.
   harness. s1: planted x 0.23 / RAM 0.35 / FF 0.40 -> 0.229 / 0.35 / 0.41, PASS (exit 0); s2: 0.25 / 0.50 / 0.30 ->
   0.249 / 0.49 / 0.29, PASS. Item 36's own counts against this design: 41 rings outside every band position, exit 2.
   The auditor pre-registered item 50 (claude/audit a3aaf50bd6: md5s checked, own decode and fit planned).
+### progress 15:10 (if the job is requeued: what restarts by itself and what does not)
+- After a requeue (fresh /tmp): `echo 4 > /tmp/eventgraph_compile.slots`, recreate the commit helper, then
+  `research/tools/corner/resume_local.sh` -- it restarts, from their $SHARED saves, the fill s1 A/B of
+  BDC_STORE_LOOPTOKEN (v14ctl / v14slt), the fold64 v14 preview, and the BDC_MAX_FUSE_NODES=8 previews (varshift s1
+  v14loc / v14cap8, collatz s1 v14cap8); a part that already ended is not rerun (its result line is on $SHARED). Not
+  restarted by it (relaunch by hand: corner_routes.sh LIST WID OUT meas): the measured-band timings of image_resize s3,
+  loop_path s1, if_loop_2 s1 (specs in research/data/corner/specs_v10/), and the flow-column timing of fold64's v14 route
+  for the v15 check (p_corner.sh on the route rebuilt from the preview's sizes; the preview's route dir is in /tmp).
