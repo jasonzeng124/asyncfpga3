@@ -10794,3 +10794,23 @@ Same kernel, seed, flow and judge-independent route choice; the only difference 
   Draws under way.
 - **Die-shift, item 43** (xorshift v10 s1, sdf fd959b30 / fasm 78aa6ac3): x 0.15 and x 0.40, scatter seed 1, PASS 19 / 19
   each, EQUIVALENT, no runt; seed 2 running.
+### progress 09:05 (static estimate of the two sizing-rule levers on 18 seed-1 routes: m36 small except where a carry race sizes a cycle line; the Dynamatic side complete)
+dP_cyc in % of P on the route's current critical cycle (an upper bound; v10's routes, flow v13's rule environment;
+local + farm corner_v10b / corner_v10c rs.cmp):
+| route s1 | P ps | m36 | rel | both | | route s1 | P ps | m36 | rel | both |
+|---|---|---|---|---|---|---|---|---|---|---|
+| collatz | 14483 | -12.3 | -7.1 | -15.9 | | fold64 | 21348 | -9.6 | -5.9 | -19.0 |
+| branchloop | 14275 | -2.5 | -9.1 | -11.6 | | if_loop_1 | 26132 | -5.2 | -1.3 | -9.4 |
+| twoloops | 14708 | -5.2 | -2.6 | -7.8 | | ipow | 19867 | -2.9 | -4.9 | -7.8 |
+| collatz64 | 21528 | -3.2 | 0.0 | -4.9 | | lfsrfind | 21143 | 0.0 | -3.9 | -5.7 |
+| countloop | 19116 | -1.9 | 0.0 | -3.9 | | loop_path | 42862 | -2.0 | -1.0 | -3.9 |
+| horner | 20926 | 0.0 | -1.8 | -3.7 | | fill | 30397 | -2.7 | 0.0 | -2.7 |
+| if_convert | 55127 | -0.7 | -1.3 | -2.6 | | nested_loop | 47768 | -0.9 | -0.9 | -1.8 |
+| mul_example | 56032 | 0.0 | -1.5 | -1.5 | | dot2 / gather / memsum | | 0.0 | 0.0 | 0.0 |
+(brhash s2: no comparison -- its worst run's eventgraph dir was cleaned before the estimate in corner_v10b; iterative_sqrt
+s1 has no P.) Median m36 -2 %, both -4 %; the memory kernels' cycles run through ports the rule does not size. The one
+flow A/B (collatz, -17 %) is larger than its static bound (-12.3 %): the static number is on v10's unguarded route and
+does not see the loop converging differently or the trim taking more; read these as a ranking, not a prediction of
+the flow. PREDICTION for v14 against v13 (same seeds 1-2): P geomean 0.93-0.98, collatz / fold64 / if_loop_1 /
+twoloops the largest gains, memory kernels unchanged, no kernel losing PASS.
+- Dynamatic side: all 62 kernels re-timed (dyn_corner.sh); 14 checked equal to the auditor's T187 table to the ps.
