@@ -3782,3 +3782,8 @@ shard A from now on; bitstream theorem parked), board 8341695231.
   both sides at our flow column (digit circuit once 1.113); estimates ~1.2 (meas) and ~1.3-1.4 (SLOW_MAX) from own
   our-side spot checks. Row at the top (OVERSTATED: corners mixed; the PROGRAM's "~1.7x" projection not supported);
   audit/findings/T187.md has the per-kernel table. Research's restatement will be checked against it.
+### progress 05:57
+- Audit Lean project with Mathlib set up under $HOME/audit-mathlib (persists across jobs): mathlib at formal's rev
+  56a005855e; caveat: lake update unpacked Mathlib's cached oleans from the shared ~/.cache (not rebuilt from source;
+  audit/lean_band/README.md). First use: formal BandPin.lean (0bbc75b57e) builds, standard axioms, statement read --
+  CONFIRMED (row). SteerSettleMulti (T184, "build UNVERIFIED: needs Mathlib") can now be built too.
