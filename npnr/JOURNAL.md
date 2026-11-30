@@ -4,25 +4,25 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
-- 2026-11-30 02:38 UTC. **The lever is the DATA path.** The flow sizes every delay line so that its whole request path (the C
-  node's fork / join hops, the line's entry, the line, its exit) covers the data path from the same C node (rule A /
-  A', one band, guard max(3 %, 50 ps)). So ~70-75 % of a period is data-path delay in disguise (cycle_mix.py on 27
-  v14 routes: inside lines 41 %, into lines 14 %, out of lines 14 %, control 30 %), and a faster request hop only buys
-  line elements. What a route can keep: faster data paths, and faster free arcs (acknowledges, arbiters).
-- Evidence, local full flow (flow v14 + knobs, seed 1, one kernel each):
-  - test_stdint (v14 52206 untrimmed / 47616 shipped): template only 46209 / 43977 (-7.6 %); pins + A6 + template
-    49734 / 43987 (-7.6 %, PASS 4/4; lines 70 -> 102 elements); **+ DPATH: 41691 / 41158 (-13.6 %), PASS 4/4,
-    P_meas -13.1 %, lines 78.**
-  - binary_search (v14 38575 / 31176): pins + A6 + template 39675 untrimmed (+2.9 %; lines 276 -> 328); pending.
-  - At fixed sizes the pins gave -20..-25 % (bs, mul, std), mostly faster line elements: not what the flow keeps.
-- Toolchains (~/dev2/proj/afpga-npnr/tc): a6 = pins (NEXTPNR_LUT_PIN_DELAY), A6 pass (NEXTPNR_LUT_A6), template
-  (NEXTPNR_ASYNC_GRAPH); a7b = a6 + DPATH (NEXTPNR_ASYNC_DPATH: the data cones of lines on critical cycles, timed as
-  DAGs; the connections on the path that sets each line get the line's criticality). In progress (npnr-dev, not
-  built): template-free DPATH (NEXTPNR_ASYNC_DPATH_ALL) for the 17 kernels the event graph cannot time.
-- **Farm, waiting for cores (filed 01:47 / 02:04 / 03:48 UTC):** np_v14ab_p (pins), np_v14ab_pat (+ A6 + template),
-  np_v14ab_patd (+ DPATH), np_v14ab_tfc (pins + A6 + template-free DPATH + CTRL 0.95, tc/a10 after np_build_a10;
-  it supersedes np_v14ab_tf, which now only says so): 46 judged seed-1 kernels each against v14's own results. Score: `python3
-  npnr/tools/ab_table.py np_np_v14ab_p np_np_v14ab_pat np_np_v14ab_patd` after `git fetch origin claude/cluster`.
+- 2026-11-30 04:45 UTC. **The lever is the DATA path, plus the falling edges.** The flow sizes every line so its whole
+  request path covers the data path from the same C node, so the rising half of a cycle (~74 %, test_stdint) is
+  data-path delay in disguise; the falling half (~26 %) and the acks are kept as they come. Three levers, each aimed at
+  one of those:
+  1. **DPATH** (nextpnr: the data cones of lines timed as DAGs; their longest paths get the line's criticality). Local
+     flow v14 + pins + A6 + template + DPATH: test_stdint s1 **41158 (-13.6 %), PASS 4/4**. binary_search running.
+  2. **Template-free mode** (no event-graph template: 17 judged kernels, and every new netlist, e.g. research's store
+     token): DPATH_ALL alone left the handshake arcs at 0 and collatz built +19 % untrimmed; **NEXTPNR_ASYNC_CTRL=0.95**
+     (every handshake connection) takes the falling part to the template's level in screens (3 seeds, -12.8 %).
+     Local np_a10tfc collatz running; store token + tf on test_stdint running (v14st2's own: 34947).
+  3. **BD_NOCARRY** (synthesis: fused regions without carry chains where a hop model in the judge's units says the
+     data path is shorter): test_stdint uaddi0 4880 -> 2410 ps, binary_search ucmpi1 / 3 2600 -> 1840; 32-bit adds keep
+     their chains, so it reaches few kernels (scan: runs/nc_scan.log). Local flow next.
+- Toolchains (~/dev2/proj/afpga-npnr/tc): a7b = pins + A6 + template + DPATH; a8 = + DPATH_ALL; a10 = npnr-dev
+  81a905ad (+ DPATH_EN, CTRL, traces, placer knobs; patch c095eed9dae17d53). All knobs off when unset.
+- **Farm** (waiting for cores behind research's v14 parts): np_v14ab_p (pins), np_v14ab_pat (+ A6 + template),
+  np_v14ab_patd (+ DPATH), np_build_a10, np_v14ab_tfc (pins + A6 + DPATH_ALL + CTRL 0.95; np_v14ab_tf superseded, a
+  no-op). Score: `python3 npnr/tools/ab_table.py np_np_v14ab_p np_np_v14ab_pat np_np_v14ab_patd np_np_v14ab_tfc` after
+  `git fetch origin claude/cluster`.
 
 ## Later (small ideas, one line each)
 - The SA refinement after HeAP annealed from temperature 5e-5 (NEXTPNR_REFINE_TEMP, npnr-dev): kernel wirelength
