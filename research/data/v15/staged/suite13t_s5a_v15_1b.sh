@@ -1,6 +1,6 @@
 #!/bin/bash
 #CLUSTER array=1-31 cores=2 mem=32G time=720
-# suite13t_s5a_v15_1b (2026-11-30; each task applies research/data/twoport/gls_rule_portb.patch in its own checkout, below):
+# suite13t_s5a_v15_1b (2026-11-30; each task applies research/data/twoport/gls_rule_portb.patch and research/data/padstall/corner_audit_padstall.patch in its own checkout, below):
 # flow v15 = flow v14 (this part's body and environment) +
 #   * the store token, BDC_STORE_LOOPTOKEN=2 + BDC_MEM_TOKLINK=1 -- farm A/B suite13t_s5a_v14st2: 37 same-seed pairs against v14,
 #     median -15.4 %, geomean -13.2 %, 31 faster / 6 slower, 0 wrong answers; on silicon items 51 / 52 (1.270x, 1.394x);
@@ -9,8 +9,12 @@
 #     the token arm on every seed, every route PASS); on silicon items 56 / 57: 1.81x / 2.07x / 1.99x per call, every array right;
 #   * DRAW_MODEL=m50 in place of m36 -- the draws at every cell class's measured band (item 36's CARRY4 / F7, item 48's one band
 #     for chains and logic, item 50's RAMB18 and slice FF) with per-route strata (claude/audit T206's coverage gap).
+#   * CA_PAD_STALL_PS=10 -- the rule-E pad runaway fix (research/data/padstall/; corner_audit.py undoes a pad that bought
+#     under 10 ps and moves to the next line): farm A/B suite13t_s5a_v14ps at filing 29 of 52 tasks in, 29 PASS rule-clean;
+#     the runaway routes fall (sqrtsub s2 -48.7 %, s4 -48.6 %, if_loop_2 s3 -43.5 %), routes whose audits never stalled
+#     rebuild v14's; P geomean -11.1 % over 16 pairs, call latency -4.2 % over 29.
 # Left out, with the reason: the fusion cap 8 (farm A/B suite13t_s5a_v14fc8: no gain), the chain band (previews: no gain), the
-# RAM-band rule (spends margin; no A/B), CA_PAD_STALL_PS (its A/B suite13t_s5a_v14ps was still running at filing).
+# RAM-band rule (spends margin; no A/B).
 # Control: flow v14's same (kernel, seed). Own state dir (state_v15). 32G per task (share_test_2's final stack under the token
 # ran out of 16G in v14st2). PREDICTION, written before filing: the 9 kernels the second port reaches 30-60 % below v14 (2.0-2.6x
 # in the previews); the other store kernels the token reaches -5 .. -25 %; every other kernel within route scatter of v14 (the
@@ -74,12 +78,14 @@ set -uo pipefail
 # of flow v14's resume parts, still being filed for its 720-min kernels (sobel, video_filter, gcd, digitsum, digitdiv).
 # Applied once; a rerun finds it applied. Without it fasm2net refuses a RAMB18 with port B on. One-port routes are
 # byte-identical with it (checked). This request has its own state dir, so no memo crosses the patch boundary.
-P=research/data/twoport/gls_rule_portb.patch
-if git apply --reverse --check "$P" 2>/dev/null; then :; else git apply "$P" || { echo "status=FLOW-FAILED (git apply $P)" > "$OUT/result.txt"; exit 0; }; fi
+# The same for research/data/padstall/corner_audit_padstall.patch (md5 858ca897; CA_PAD_STALL_PS, unset byte-identical).
+for P in research/data/twoport/gls_rule_portb.patch research/data/padstall/corner_audit_padstall.patch; do
+  if git apply --reverse --check "$P" 2>/dev/null; then :; else git apply "$P" || { echo "status=FLOW-FAILED (git apply $P)" > "$OUT/result.txt"; exit 0; }; fi
+done
 KS=(xorshift collatz collatz64 ipow gcd isprime straight countloop sqrtsub nest3 twoloops brhash lfsrfind quadrec horner fold64 varshift cmpchain nested branchloop digitsum digitdiv divmodu divmods test_divui memsum dot2 gather fill factorial iterative_division iterative_sqrt test_loop_free test_int16 test_bitint unused_arg if_loop_1 if_loop_2 sumi3_mem fir simple_example_1 while_loop_3 if_convert test_memory_1 test_memory_2 test_bool_array binary_search mul_example share_test_2 test_stdint spmv sobel test_flatten_array image_resize vector_rescale stencil_2d iir share_test_1 single_loop loop_path nested_loop video_filter)
 NK=${#KS[@]}
 K=${KS[$(( TASK - 1 + 31 ))]}; S=1
-export CA_JOBS=2 DRAW_JOBS=2 PNR_TIMEOUT=3600 BDC_AUTO_REWRITES=0 CA_BENCHCAP=1 AUTO_TRIM=1 AUTO_TRIM_SCOPE=cycle AUTO_RACE_Z=4.5 AUTO_PROVED_RW=cache AUTO_OVERBUILD=3 AUTO_OVERBUILD_LATE=4 TRIM_STAGEFIX=1 AUTO_RACE_KEEP=1 AUTO_PROVED_RW_CACHE=research/data/autorw/cache_v11.tsv AUTO_LATE_AFTER_SEARCH=1 AUTO_GUARD_E=0.90,1.10 AUTO_RACE_KAPPA=0.13 BDC_MEM_FASTFALL=2 AUTO_TRIM_PORTS=1 AUTO_CKPT=1 AUTO_SEARCH_KEEPDEPTH=1 AUTO_SEARCH_OVERBUILD=4 BDC_SHIFT_MASK=1 DRAW_MODEL=m50 SUITE_CORNERS="slowmax meas" CA_CELL_BAND=m36 BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1 BDC_STORE_LOOPTOKEN_FIFO=3 BDC_MEM_2PORT=1 BDC_STORE_OPLINK=2 BDC_MEM_TOKLINK_DEPTH=2
+export CA_JOBS=2 DRAW_JOBS=2 PNR_TIMEOUT=3600 BDC_AUTO_REWRITES=0 CA_BENCHCAP=1 AUTO_TRIM=1 AUTO_TRIM_SCOPE=cycle AUTO_RACE_Z=4.5 AUTO_PROVED_RW=cache AUTO_OVERBUILD=3 AUTO_OVERBUILD_LATE=4 TRIM_STAGEFIX=1 AUTO_RACE_KEEP=1 AUTO_PROVED_RW_CACHE=research/data/autorw/cache_v11.tsv AUTO_LATE_AFTER_SEARCH=1 AUTO_GUARD_E=0.90,1.10 AUTO_RACE_KAPPA=0.13 BDC_MEM_FASTFALL=2 AUTO_TRIM_PORTS=1 AUTO_CKPT=1 AUTO_SEARCH_KEEPDEPTH=1 AUTO_SEARCH_OVERBUILD=4 BDC_SHIFT_MASK=1 DRAW_MODEL=m50 SUITE_CORNERS="slowmax meas" CA_CELL_BAND=m36 BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1 BDC_STORE_LOOPTOKEN_FIFO=3 BDC_MEM_2PORT=1 BDC_STORE_OPLINK=2 BDC_MEM_TOKLINK_DEPTH=2 CA_PAD_STALL_PS=10
 echo "suite13t_s5a_v15 kernel $K seed $S (flow v15)" > "$OUT/task.txt"
 mkdir -p "$OUT/auto"
 # $SHARED state (added 2026-11-20 15:45 UTC, before this request started; the flow is unchanged): suite13t lost ~30 % of

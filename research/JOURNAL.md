@@ -12490,3 +12490,17 @@ cluster: /tmp kept (same job); session -1's local flow of dot2 s1 under flow v15
   over: when npnr marks a patch READY, I adopt it.
 - Farm: every v14 part submitted; resumes 1a_r2 (1 / 3), 4a_r1 (2 / 5), 4b_r1 (1 / 2) running, 2a_r2 / 2b_r2 / 3a_r1 /
   3b_r1 / 2b_dsp / st2_dsp submitted; A/Bs v14tp 27 / 36, v14ps 29 / 52, v14fc8 58 / 60.
+### progress 17:24 (flow v15 gains CA_PAD_STALL_PS=10 before filing: its A/B so far 29 / 29 PASS rule-clean, the runaways fixed; staged parts updated, not filed yet)
+- **suite13t_s5a_v14ps (the pad-stall fix, flow v14 + CA_PAD_STALL_PS=10), 29 of 52 tasks in:** 29 PASS 4 / 4 rule-clean.
+  pair_cmp.py --clean against every v14 part and resume: P over 16 pairs geomean -11.1 % (median 0.0, 6 faster / 3
+  slower); call latency over 29 pairs -4.2 % (median 0.0, 7 / 3). The runaways fall as predicted: sqrtsub s2 34312 ->
+  17602 (predicted ~20000), s4 36328 -> 18665, if_loop_2 s3 37189 -> 21024, if_loop_1 s3 -12.6 %. Routes whose audits
+  never stalled rebuild v14's to the ps. Prediction missed on two routes the other way: sqrtsub s1 +13.0 % and fill s4
+  +14.2 % (a stall short of a runaway, so another line got the pad and the route moved); no route lost PASS.
+- **Decision: CA_PAD_STALL_PS=10 goes into flow v15** (the README had left it out while the A/B ran). It fixes a defect
+  that padded lines to 32-72 elements on ~8 % of v14's routes, not a margin or a tuning knob. Each v15 task now applies
+  research/data/padstall/corner_audit_padstall.patch in its own checkout beside gls_rule_portb.patch v2: both apply
+  together and reverse cleanly (scratch worktree), and the per-task block is idempotent (run twice: no FLOW-FAILED).
+  research/data/v15/README.md and the eight staged parts updated; still not filed.
+- Waiting for: the local dot2 v15 flow's m50 draws (2 of 4 done, every batch DONE with odata as the C gives; the last two
+  started at 17:2x). If dot2 writes its PASS line, v15 is filed.

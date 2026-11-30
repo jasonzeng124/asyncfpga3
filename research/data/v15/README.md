@@ -1,11 +1,20 @@
 # Flow v15 (staged, NOT filed)
 
+**2026-11-30 17:23 UTC: CA_PAD_STALL_PS=10 added** (the rule-E pad runaway fix, research/data/padstall/; each task applies
+corner_audit_padstall.patch in its own checkout, beside gls_rule_portb.patch; the two apply together and each reverses
+cleanly, checked in a scratch worktree, and the per-task block is idempotent). Its farm A/B (suite13t_s5a_v14ps, 29 of 52
+tasks in at this time): 29 of 29 PASS rule-clean; the runaway routes fall (sqrtsub s2 34312 -> 17602, s4 36328 -> 18665,
+if_loop_2 s3 37189 -> 21024, if_loop_1 s3 -12.6 %); routes whose audits never stalled rebuild v14's to the ps; two moved
+the other way (sqrtsub s1 +13.0 %, fill s4 +14.2 %: a stall short of a runaway, then another line). P geomean -11.1 % over
+16 pairs, call latency -4.2 % over 29 (pair_cmp.py --clean against every v14 part and resume). It fixes a defect that
+padded lines to 32-72 elements on ~8 % of v14's routes, so it goes in now rather than in a later flow.
+
 **2026-11-30 13:2x UTC, the definition that will be filed** (staged/ rewritten from flow v14's eight parts): flow v14 +
 the store token (=2 + TOKLINK; farm A/B v14st2: geomean -13.2 % over 37 pairs) + the second RAM port (FIFO=3 + 2PORT +
 OPLINK=2 + TOKLINK_DEPTH=2; farm A/B v14tp running, items 56 / 57 on silicon at 1.81-2.07x) + DRAW_MODEL=m50.
 - Each part's body is v14's, except: the export line (the six knobs, m50), the task label, state_v15, time 720, 32G.
 - Left out: the fusion cap 8 (A/B: no gain), the chain band (previews: no gain), the RAM-band rule (spends margin, no
-  A/B), CA_PAD_STALL_PS (its A/B is still running).
+  A/B). (CA_PAD_STALL_PS was left out here at 13:2x; added since, above.)
 - Filed when no v14 part or resume is left to submit, after gls_rule_portb.patch (and corner_audit_padstall.patch) are
   committed.
 - Before that, the m50 draw path through suite_one.sh is being run once end to end (local v15m50 straight / dot2).
