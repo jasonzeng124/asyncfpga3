@@ -65,6 +65,24 @@ that was just a suggestion".
     don't collide. That is a heads-up, not a request for permission.
   - When something pays, mark it `READY:` with what the flow should do differently.
 
+## Owner, 2026-11-30 17:4x UTC: relative placement; don't thin the safety margin
+
+His words: "also another idea is to fix the relative positoins of some logic elements if useful", and, on board
+modelling, "try not to push the safety margin too much". Suggestions, yours to judge:
+- **Relative placement is a tool you own now.**
+  - What exists: the flow's `BD_RLOC=v2` (since 2026-08-21) puts each link's C node in the same slice as its latch.
+    `cells/hw/rloc_stamp.py` writes `RLOC_GROUP` on the netlist; nextpnr's packer (`pack_rloc_groups`) turns each
+    group into a floating cluster.
+  - What research saw: the C node's hop to its latch got about 9x shorter, but kernels only 7.4 % faster. Bigger groups
+    on xorshift (`BD_RLOC=v4`, `BD_PLACE_WEIGHT=8`) were mixed by seed, and `v8` did not place
+    (research/data/fifteen/README.md, lever 4).
+  - Room that is untried: a delay line placed beside the data path it matches (shorter and better matched under local
+    variation), a ring's stages kept together, a join's C-element tree, or a placer that treats such groups as soft
+    shapes rather than fixed ones.
+- **Margins:** your changes should make the circuit faster, not leave it closer to failing. The sizing rule's guard,
+  its band, the draws and the corners stay as research has them. If a change of yours would thin them, say by how much
+  and why it is enough.
+
 ## What exists (read these first)
 
 - **Research's start on this lead** (branch `claude/research`), in `research/data/pnr/README.md` and the tail of
