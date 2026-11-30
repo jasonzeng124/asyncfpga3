@@ -126,3 +126,26 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 - Local flows (a2, the full v14 flow): test_stdint clean at it 6 (finish phase running); mul_example at it 7 (still
   raising, raise-only phase). v14 shipped mul_example at it 5.
 
+### 2026-11-30 00:27 UTC: LUT input pins -- nextpnr routes blind to a 0.27 ns per-pin difference the judge charges
+- At equal distance the judge's wire delay into a LUT depends on the pin: median 455 ps into A1/A2, 338 into A3/A4,
+  247 into A5 (fanout-1, dy <= 1 arcs of three v14 routes). Cause: prjxray-db gives every SLICE input pin its own
+  site-pin delay (SLICEL, FAST_MIN / SLOW_MAX ns: A1 .172/.516, A2 .170/.507, A3 .107/.344, A4 .086/.284,
+  A5 .033/.112, A6 .002/.005; the LUT's own A_i -> O6 arcs are equal), so at the flow's band 0.288 A1 costs 271 ps
+  and A6 3 ps. That is physics, not a model artefact: the LUT is a mux tree and A6 drives its last stage.
+- nextpnr routes into a LUT through permutation pips (xilinx: PIP_LUT_PERMUTATION; fixupRouting renames the pins and
+  permutes the INIT) and charges every one a flat 25 ps, so its router picks the physical pin blind. On the v14 routes
+  **no critical-cycle arc enters on A6**; site-pin delays are ~40 % of every period (mul_example 21.9 of 55.3 ns,
+  test_stdint 20.0 of 47.6, binary_search 12.6 of 31.2).
+- npnr/tools/pin_whatif.py (the graph's arcs given the fastest free pins per LUT, in order of slack, A6 only where the
+  LUT is alone in its slot, routes otherwise unchanged): all arcs -31..-36 %; **control arcs only (the delay chains
+  keep their pins, as the flow's sizing would take a chain's own speed-up back): mul_example -15.5 %, test_stdint
+  -19.8 %, binary_search -12.7 %, if_loop_2 -7.7 %**, at fixed sizes. The data paths' pins come on top in the flow
+  (a chain is sized to its data).
+- Building a5 = npnr-dev + NEXTPNR_LUT_PIN_DELAY=1 (default off, byte-identical): a permutation pip from physical
+  A_i costs 25 ps + A_i's SLOW_MAX site-pin delay, and physical A6 is closed to a site whose 5LUT is used (a 5LUT
+  cannot see A6; a fractured LUT6_2 needs A6 = 1, and its VCC tie is routed after the signals, so a cheap A6 would
+  otherwise be taken by a signal). With a template, router2's crit_weight lets the cycle's arcs win the fast pins.
+- Prediction (fixed sizes, seed 1, GLS): a5 + pin delay alone -6..-12 % (pins go to whichever arc routes first);
+  with the template -12..-20 %, bits EQUIVALENT. In the flow somewhat less than the control-only what-if, since
+  the chains also speed up and get re-sized.
+
