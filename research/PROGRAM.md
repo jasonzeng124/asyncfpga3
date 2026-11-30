@@ -36,6 +36,14 @@ Suggestions, yours to judge:
       answers go wrong. That gives its period on the same die: a ratio of silicon to silicon, with no corner to argue
       about.
     - A few kernels would show whether it is worth more: collatz, xorshift, one memory kernel.
+- **Then, 17:4x UTC: "sure but try not to push the safety margin too much".**
+  - Board time and better models are for knowing where the edge is, not for moving the shipped design up to it.
+    Item 54 / 55's ladders found 2-4 elements between what ships and the first failure on this die; another die, a
+    hotter day or a lower voltage has less.
+  - So keep the sizing rule's guard and its band, the draws and the corners. A change that thins the margin has to
+    say by how much and why that is enough, and should stay modest.
+  - The same holds for the Dynamatic comparison: run its clock with the margin our lines carry, not at the last
+    frequency that passed.
 
 ## Owner, 2026-11-29 23:00 UTC: the nextpnr lead moves to a bot of its own (`claude/npnr`)
 
