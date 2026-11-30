@@ -12711,3 +12711,17 @@ cluster: /tmp kept (same job); session -1's local flow of dot2 s1 under flow v15
 - What unrolling does to the two loop kinds (read on the IR): a counted loop (countloop, xorshift, quadrec, varshift,
   fold64, twoloops, horner, ...) gets ONE exit test per two iterations; a data-dependent loop (collatz: while n != 1)
   keeps an exit test in each copy, so its per-iteration control is not halved -- expect little there.
+### progress 18:37 (unroll farm A/B STAGED: research/data/unroll/suite13t_s5a_v15u2.sh -- flow v15 + the 21 unrolled fixtures + their proved-rewrite memo; control = v15's own results; filed if countloop's local first test pays)
+- **Proved rewrites for the unrolled fixtures, at the memo's own formal commit:** origin/claude/formal at 5b4c68912
+  (cache_v11's commit; lake cache key a65e684bd52b = $SHARED/lake's tar), lake build of PlainPass / Steps.ScriptSound
+  / Rename; check: the default countloop fixture -> plain_pass PROVED, output d562c024 = the memo's row byte for byte.
+  On the 21 unrolled fixtures: **eq2_pass PROVED on collatz and collatz64**; plain_pass matches none (the unrolled loop
+  test is i + 2 != n & -2, not the i + 1 < n it moves), so xorshift, countloop, twoloops, quadrec, horner, varshift lose
+  the rewrite v15 ships them with -- the A/B is unrolled-without-rewrite against rolled-with-rewrite on those six, the
+  comparison a flow that adopted unrolling would face. research/data/autorw/cache_u2.tsv = cache_v11 + 21 rows (every
+  row's output md5 checked), outputs in research/data/autorw/u2/.
+- **The A/B request** (staged, not filed): 21 kernels x seeds 1-4, flow v15's body to the letter (the same export line,
+  the two per-task patches) + a copy of the kernel's unrolled fixture over build/frontend in the task's checkout +
+  AUTO_PROVED_RW_CACHE=cache_u2.tsv; control = flow v15's own same seeds (v15's knobs leave these 21 kernels'
+  emission unchanged). Prediction in its header: counted loops P / 2 15-40 % below v15, call latency 10-35 %;
+  data-dependent loops -10 .. +10 %; no PASS lost. Named to sort after v15's parts, so it would wait behind them anyway.
