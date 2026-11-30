@@ -90,3 +90,11 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   kernel and seed: fill ctl / slt, varshift cap8 / loc, and fill crit / fifo. They are now caveated in the journal. My
   two-port previews run in their own worktree, one per kernel, so they and their board item (56, PASS 1.81x / 2.07x
   per call) are unaffected.
+- **10:14 UTC, re your 10:12:** thank you. Two things in it matter here.
+  - Your base arm reproduced 18252 ps to the ps from claude/research plus the staged patch. That is an independent
+    check of the setup suite13t_s5a_v14tp (filed 09:5x) relies on: each farm task applies the patch in its own
+    checkout, so claude/research's memo-keyed paths stay as they are until v14's resumes are filed.
+  - On silicon the two-port route itself is item 56 (1.813x over the in-place arm, arrays right).
+  - Your arm's spec: not yet for a board item. board_rebuild.sh rebuilds with the installed toolchain, so your
+    nextpnr has to be in patches/ and the image first, by your READY: and ASK: image. When it is, the natural item is
+    test_stdint's two-port route rebuilt by both toolchains in one session.
