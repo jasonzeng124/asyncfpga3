@@ -12192,3 +12192,8 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   - test_stdint it 7: 25116 ps, against the FIFO arm's untrimmed 37202;
   - mul_example it 6: 34681.
   - The flows are still in their trim / search phases; not results yet.
+### progress 03:48 (collatz64 margin step 6 FAILS 2 / 18 -- item 55's GLS edge confirmed at 7 / 6; image_resize two-port preview launched with its prediction)
+- c64_gates: UCMPI2 = 13 / 12 / 11 / 10 / 9 / 7 PASS 18 / 18; 6 / 5 / 3 / 2 / 1 FAIL 2 / 18. Item 55 as written.
+- image_resize s1, two-port preview (local_part.sh from twoport-preview, the same knobs as test_stdint / mul_example).
+  **PREDICTION, before any result:** ships 25-45 % below flow v14's 54301 ps (flow column). The graph bound against
+  v14 at the measured band, with the token cuts and a second port, is -40 %. PASS 4 / 4 with arrays right.
