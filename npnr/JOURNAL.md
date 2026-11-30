@@ -245,3 +245,18 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   So **52 % of the suite's period is wire on hops that no sizing takes back** (entry, exit, control; ~545 ps per hop
   on average, floors ~250-330 ps). The wire above each kernel's per-class floor is 27 % of P. That is the prize for
   placement and pins; the lines' own elements are not (their speed only changes the element count).
+
+### 2026-11-30 02:34 UTC: why the flow takes the pins back: a request path is tied to its data
+- The sizing rule (corner_audit, CA_SIZERULE=1) measures rule A / A' from the upstream link's C node: the request
+  path (the C node's fork / join hops, the line's ENTRY, the line, its EXIT, up to the consumer) against the data
+  path (C node -> latch enable -> latch -> operator -> consumer), both at one band, guard max(3 %, 50 ps). So a
+  faster entry, exit or line element only buys elements: **in the flow the whole request path is pinned to its data
+  path's delay**. cycle_mix's line + entry + exit = 70 % of the suite's period; with the request-side joins, about
+  three quarters of a period is data-path delay in disguise, and the rest (acknowledges, arbiters, controllers' own
+  hops) is the only part a faster hop keeps.
+- So the lever is the DATA path, and the free arcs. Consistent so far: pins + A6 + template, test_stdint s1, flow:
+  lines 70 -> 102 elements and no gain over the template alone; binary_search s1 (same arm): lines 276 (v14) -> 328,
+  untrimmed 39675 (v14 38575, +2.9 %; trimmed and draws still running).
+- **+ DPATH (toolchain a7b), test_stdint s1, flow: untrimmed 41691 (v14 52206: -20.1 %; template only 46209; pins +
+  A6 + template 49734), lines 78 elements.** Trims, search and draws still running. One kernel, one seed.
+

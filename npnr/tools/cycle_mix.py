@@ -9,7 +9,9 @@ Each arc u -> v of the cycle (u's net enters v's driver cell) is put in one clas
   exit      out of a matched-delay element into a non-element (the line's output into its latch / controller)
   ctrl      everything else (controllers, latches, joins, forks, memory ports)
 and the wire of each class is split into the part above a 'short hop' (the cycle's own shortest wire into that class,
-a floor for what placement can do) and the rest.  Prints one row per kernel and the suite's totals."""
+a floor for what placement can do) and the rest.  Prints one row per kernel and the suite's totals; CYCLE_LIST=1 also
+lists each cycle's arcs (class, wire, cell, the arc's net and sink cell)."""
+import os
 import re
 import sys
 
@@ -17,16 +19,18 @@ CH = re.compile(r"^(.*)\.chain\.g\[(\d+)\]\.u$")
 
 
 def load(path):
-    P, cell, arcs = None, {}, []
+    P, cell, arcs, nets = None, {}, [], {}
     for l in open(path):
         f = l.rstrip("\n").split("\t")
         if f[0] == "P":
             P = int(f[1])
+        elif f[0] == "N":
+            nets[int(f[1])] = f[2]
         elif f[0] == "C":
             cell[int(f[1])] = f[2]
         elif f[0] == "A":
             arcs.append((int(f[1]), int(f[2]), int(f[3]), int(f[4]), int(f[5]), f[7]))
-    return P, cell, arcs
+    return P, cell, arcs, nets
 
 
 def pos_cycle(n, arcs, lam):
@@ -86,7 +90,7 @@ def main():
     tP = 0
     print("%-22s %6s %6s | %s" % ("kernel", "P", "P*", "  ".join("%-26s" % ("%s n cell wire >floor" % k) for k in K)))
     for path in sys.argv[1:]:
-        P, cell, arcs = load(path)
+        P, cell, arcs, nets = load(path)
         n = 1 + max(max(a[0], a[1]) for a in arcs)
         lam = mcr(n, arcs, P)
         cyc = pos_cycle(n, arcs, lam - 1.0)
@@ -103,6 +107,11 @@ def main():
             s[k][2] += arcs[i][4]
             s[k][3].append(arcs[i][4])
         name = re.sub(r"_s\d+\.tsv$", "", path.rsplit("/", 1)[-1])
+        if os.environ.get("CYCLE_LIST"):
+            for i in cyc:
+                u, v, t, c, w, sink = arcs[i]
+                print("  %-5s wire %5d cell %4d tok %d  %s -> %s" % (classify(cell, arcs[i]), w, c, t,
+                                                               nets.get(u, "?"), sink))
         cols = []
         for k in K:
             fl = min(s[k][3]) if s[k][3] else 0
