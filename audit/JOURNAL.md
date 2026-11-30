@@ -4658,3 +4658,10 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 ### progress 16:01
 - fc8 (fusion cap 8) farm A/B: 41 same-seed pairs, geomean +0.4 % (19 / 22) -- no gain; research's v15 staging leaves
   fc8 out (7ba152c224), consistent. Its varshift s1 "-7.5 %" preview was caveated (29c1aa518a).
+### progress 17:22
+- npnr READY (b8e033661f, 17:18 UTC): npnr-async-timing.patch sha256 007a56666e53a509 + knobs NEXTPNR_LUT_PIN_DELAY=1
+  NEXTPNR_LUT_A6=1 NEXTPNR_ASYNC_DPATH=1 NEXTPNR_ASYNC_DPATH_ALL=1 NEXTPNR_ASYNC_CTRL=0.95; evidence arm TFC. Owner
+  e2167df576: "10 % is not a hard bar". T242 started: own same-seed evaluation reproduces P 0.936 over 19 (12 / 7) and
+  latency 0.920 over 12 (summed call latency; 0.912 by median); 31 / 46 judged (15 timeouts). Own build of the patch
+  (sha256 e85ee0daa723a036): 10 fingerprints ok, new literal NEXTPNR_ASYNC_DPATH 5 vs 0 installed. Rebuilds (off-path
+  binary_search; dot2 / fill / test_memory_1 / while_loop_3 with the knobs) running.
