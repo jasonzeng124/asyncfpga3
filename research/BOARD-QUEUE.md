@@ -96,6 +96,9 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
    results/2026-11-29-item54-margin-collatz-ucmpi2; ring 0.9237 / 0.9240): v14 collatz's loop-exit compare line
    passes at 9 / 7 / 5 / 4 elements, fails at 3 / 2 / 1 (the GLS edge: 3 / 2) -- silicon one element short of the
    model on this race; 5 of the shipped 9 elements are margin.
+1j. **Item 53c** (2026-11-29 00:05 UTC: flow v14 part 1a on silicon -- 18 loop / memory-loop routes of seed 1,
+   unattended like 53 / 53b, ~2 hours of rebuilds): NEXT. With 53 / 53b it puts every judged seed-1 route of flow v14
+   so far on the board.
 2. ~~**Item 37**~~ **DONE 2026-11-29 18:55-19:01 UTC, PASS 19 / 19: 15.89 ns per iteration, 1.147 x item 33** (claude/board
    results/2026-11-29-item37-xorshift-x55a10; ring 0.9237). (Was: xorshift x55a10 seed 21, 16.49 ns in simulation: a hand
    recipe, now slower in simulation than item 43.)
@@ -172,6 +175,29 @@ negative control fails). Run it before the speed items.
    measured.tsv + raw/) back. Simulated: C32 is 11.1 ns at y = 0.2 and 15.5 ns at y = 1.0 (x 0.288), F16 16.2 / 21.3
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
+
+## 2026-11-29: item 53c -- flow v14 part 1a on silicon: the loop kernels of seed 1 (18 routes), one unattended run
+Items 53 / 53b put all 29 judged routes of flow v14's part 1b (seed 1, the suite's kernels 32-62, mostly memory
+kernels) on silicon: every one PASS. Part 1a is the suite's first 31 kernels on the same seed -- the loop kernels the
+headline leans on (xorshift, collatz, collatz64, ipow, quadrec, varshift, sqrtsub, lfsrfind, twoloops, fold64 ... and
+the memory loops dot2, gather, memsum, fill). 18 of its routes are judged (PASS 4 / 4 m36 draws, rule-CLEAN,
+EQUIVALENT, ffmux-clean; their corner runs' answers right at the measured band and at SLOW_MAX): brhash, collatz,
+collatz64, divmodu, dot2, fill, gather, horner, ipow, lfsrfind, memsum, nested, quadrec, sqrtsub, straight, twoloops,
+varshift, xorshift; 11 more are on the farm's resume part (v14_1a_r1) and test_divui's route is not rule-CLEAN. Specs:
+research/data/suite/board/v14_1a/ (mk_board_specs.py --stagefix --part-env, the proved rewrites from cache_v11.tsv as
+the flow used them), every one rebuilt here: the recorded sdf on all 18, trimmed fasm md5s written in (collatz's 90341a4b = item 49's judged bits).
+
+53c. **The v14_1a routes on the board** -- unattended, as items 53 / 53b. `XRAY_DB` set. From the repo root:
+
+        cells/verify/toolchain.sh    # must pass
+        BQ_OUT=$HOME/runs/bq_v14_1a research/tools/suite/board_suite.sh research/data/suite/board/v14_1a 2>&1 | tee ~/board_suite_v14_1a.log; echo "exit $?"
+
+    plus the August ring route in the same session (RO_FORCE=1). **Pass: the last line `board_suite: 18 of 18 kernels
+    PASS`, exit 0.** Please send ~/board_suite_v14_1a.log and $HOME/runs/bq_v14_1a/*/{board.log,judge.txt} back.
+    **Prediction, written 2026-11-29 before any run: 18 of 18 PASS.** Dry run here (BQ_MOCK=1 BQ_SKIP_REBUILD=1): 18 of 18 PASS; with a
+    corrupted result (MOCK_CORRUPT=1) collatz FAILS. The thin spots formal's screens name on
+    this part (A87): the RAM setup races of fill / dot2 and the steers formal's adversary can break over the whole band
+    -- every one positive at the measured band.
 
 ## 2026-11-29: item 54 -- make it fail on purpose: one thin line shortened in steps until the board gets answers wrong -- DONE: passes at 4, FAILS at 3 (GLS: at 2)
 Owner, PROGRAM.md 2026-11-29 20:40 UTC: "looks like nothing ever fails". Every board item so far has passed, so no

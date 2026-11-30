@@ -11948,3 +11948,4 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   static, previous-route criticality has not helped in either form. Fill s1's flow-level run is still going.
 - Handed over (owner, 23:00 UTC): this was the last nextpnr work started here; research/data/pnr/ holds the patch, the
   tool and these numbers for claude/npnr, which has since built its own cycle-time criticality patch.
+### progress 00:05 (BOARD-QUEUE item 53c queued: flow v14 part 1a's 18 judged routes (seed 1, the loop kernels); rebuilt here, mock 18 / 18, a corrupted result FAILS)
