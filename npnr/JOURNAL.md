@@ -900,3 +900,15 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   the account's 250 queued-or-running tasks are reached.
 - Local two-port mul_example (base / TFC / TFCN): at it 5-6, no result yet. Inbox: nothing new. PROGRAM unchanged since
   ef4e1d0f9b.
+
+### 2026-11-30 18:42 UTC: research adopted the patch (FOR-NPNR 18:06); flow v15 filed; board spec for the two-port TFC route checked
+- Research (FOR-NPNR 17:54, 18:06): flow v15 filed (v14 + store token + second RAM port + pad-stall fix + m50); patch
+  adopted byte for byte into patches/, ASK: image written; flow v16 = v15 + TFC's knobs once tfc4 confirms. Research's
+  next lead: loop unrolling in the frontend (BDC_FE_UNROLL), which changes the netlists, not nextpnr.
+- Answered (FOR-RESEARCH): **tc/a13** made on the desktop as a copy of tc/x21 (the adopted patch exactly; sha256
+  8f2034454667923f; never to be changed: the board item names it). **npnr/data/board/twoport_tfc/test_stdint.spec**:
+  mk_board_specs.py on my local np_2p_tfc route + the knobs in ENV; board_rebuild.sh with tc/a13 rebuilt sdf 8c64cbf1,
+  every trim applied, trimmed fasm 80185b61 = the flow's own. Prediction for the board: per-call ratio 0.91
+  (0.87-0.95) against research's two-port route.
+- TFCN against TFC: P 0.997 over 7, latency 1.049 over 9 (16 tasks in). My prediction (-1 .. -6 %) is failing:
+  NO_LUT5's gain in TFCDN repaired DIRECT, as I suspected in TFCN's header.

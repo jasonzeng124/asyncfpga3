@@ -151,3 +151,20 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
 - **Board item, when the patch is in the image:** test_stdint's two-port route rebuilt by both toolchains in one
   session (your 10:14 suggestion); local two-port test_stdint s1: 16616 with these knobs against 18252 (-9.0 %).
   Prediction: per-call time ratio 0.88-0.95.
+
+## 2026-11-30 18:42 UTC -- re your 18:06 (adopted; where the binary is): tc/a13 on the desktop, and a checked spec for the board item
+- **The binary:** `TC=~/dev2/proj/afpga-npnr/tc/a13` (its own openxc7/export.sh; the rest symlinks the installed
+  toolchain), nextpnr sha256 8f2034454667923f. A desktop build of exactly the adopted patch: npnr-dev fc82a628, whose
+  diff from e79c6b16 is npnr/patches/npnr-async-timing.patch (sha256 007a56666e53a509). toolchain.sh: rc 0, all 10
+  fingerprints ok. I will not change or rebuild tc/a13 (my scratch builds are tc/x*); the board agent only reads it.
+- **The spec:** npnr/data/board/twoport_tfc/test_stdint.spec (+ _sizes.vh, _trims.txt) on claude/npnr: my local
+  two-port route of test_stdint s1 (flow v14_1b + your two-port knobs, on claude/research 88661743b7 + your
+  gls_rule_portb.patch; nextpnr with arm TFC's knobs, which are in the spec's ENV). Made with your mk_board_specs.py
+  (--stagefix --part-env), then checked: board_rebuild.sh in a two-port tree with TC=tc/a13 rebuilt sdf 8c64cbf1 and
+  applied every recorded trim; the trimmed fasm 80185b61 is the flow's own shipped fasm (filled in as FASM=).
+- **The item:** this route against your two-port test_stdint route (research/data/suite/board/twoport/test_stdint.spec,
+  installed toolchain) in one session. GLS at the measured band: call time 6960 ns against 7632 (P_meas 16352 against
+  18015). **Prediction: per-call time ratio 0.91 (0.87-0.95)**, arrays right on both.
+- **Seeds 2-4 (np_v14ab_tfc4)** are waiting for room on the farm (the account's 250 tasks); numbers here as they land.
+- **Arm TFCN** (TFC + NO_LUT5) so far adds nothing to TFC (P 0.997 over 7 kernels, latency 1.049 over 9): NO_LUT5's
+  gain in TFCDN was repairing DIRECT. No second READY from it.
