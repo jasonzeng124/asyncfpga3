@@ -46,6 +46,29 @@ event fails, GATE_RUNTS=fail: any pulse under 1 ns on a kernel handshake net fai
 rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh draws each (K 402xx / 406xx / 405xx /
 408xx) -- every run PASS, 0 pulses under 1 ns, no x; narrowest pulse 2.1-4.1 ns.
 
+## Idle-time list (owner, 2026-11-30 17:3x UTC: "use the board more"; added 18:17 UTC)
+Run one of these whenever nothing in the run order below is runnable. Each is bounded (how many times, how far apart)
+and judges itself exactly as the item it repeats. **Every run of any of them: the August ring route in the same session
+(RO_FORCE=1), and its median ratio to August pasted beside the result** -- these repeats exist to see what moves with
+the die's operating point (the ring ratio is the only thermometer this board has; it sat at 0.9229-0.9244 on every run
+of 11-29 / 11-30).
+
+- **I1. The two margin ladders again, at another operating point** (items 54 and 55, their commands as written there,
+  rebuilt the same way; at most 3 repeats of each, at least 4 hours apart). Item 54's line (collatz v14 s1, UCMPI2)
+  passed at 4 and failed at 3 of 9; item 55's (collatz64 v10 s1, UCMPI2) passed at 7 and failed at 6 of 13. **What a
+  repeat shows:** whether the first failing step moves with the ring ratio. **Prediction, written now:** at a ring
+  ratio within 0.5 % of 11-29's the edges do not move; a step's delay is ~0.2 ns, so moving one step needs the die
+  about 3-4 % slower or faster than on 11-29, which a room-temperature day does not give. Please paste the "STEP ...
+  exit" lines and the ring ratio each time.
+- **I2. Flow v14's seed-1 suite again** (items 53, 53b, 53c, 53d, their commands as written there; at most 2 repeats,
+  at least 6 hours apart): 55 routes, every call against the C. **What a repeat shows:** that the routes pass at
+  another operating point, and each kernel's per-call time against the ring ratio (does a kernel move with the rings
+  within a day -- item 48 asked it across months). **Prediction:** 55 / 55 PASS; each kernel's per-call time within
+  +-1 % of its 11-29 / 11-30 value times the ring ratio's change.
+- More are coming as their rebuilds finish here: flow v14 seeds 2-4 (171 routes, specs in
+  research/data/suite/board/v14s234/, waiting for their trimmed-bit md5s from farm request bqfill_v14s234), and the
+  two-port A/B's 24 other routes (item 59, being prepared).
+
 ## Run order now (2026-11-18 18:00 UTC; 3b-3d added 2026-11-21; reordered 2026-11-29 -- see the note under 1b; each item below judges itself)
 1. ~~**Item 36**~~ **DONE 2026-11-29 (night), PASS on both routes** (claude/board results/2026-11-29-item36-carry):
    CARRY4 y 0.37 / 0.36 +- 0.01, MUXF7 0.32 +- 0.01, LUT-only rings x 0.233 / 0.228, that night's conditions. The draw
