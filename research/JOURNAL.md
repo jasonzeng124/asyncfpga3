@@ -12874,3 +12874,9 @@ GLS, lfsrfind's compare ladders); the commit helper now writes this session's id
 - **Later: unroll factor 4** on the counted loops, once x2's A/B is in (area grows ~2.3x per doubling on countloop).
 - **Later: the margin a line on the cycle carries** (item 61: 4 elements, 2.07 ns, 9.8 % of lfsrfind's iteration on this
   die): the owner keeps the guard; recorded only so that a future model of other dies can say how much of it they use.
+### progress 22:49 (the model on 28 memory routes it never saw: silicon per call a median 2.3 % faster than the measured-band GLS; every GLS run PASS)
+- Item 59's 24 non-anchor routes, GLS at the 11-29 measured band with port B (all PASS, EQUIVALENT), against the board's
+  per-call cycles (claude/board 2026-11-30-item59-twoport-26-routes): **median -2.3 %, range -4.7 .. +2.1 %** (16 routes
+  without test_memory's 6-21-cycle calls: median -2.4 %, -3.9 .. +2.1 %); item 60's four: -0.6 .. -4.4 %. Silicon faster
+  on 25 of 28. Table: research/data/twoport/item59_board_vs_gls.txt; SIM-VS-BOARD row 1's kernel-timing list gains the
+  line. A bias of ~2 % on memory kernels, inside the -5.0 .. +1.5 % of the 7 August-to-November routes; not fitted.

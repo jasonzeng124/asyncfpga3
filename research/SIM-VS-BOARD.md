@@ -42,6 +42,7 @@ SLOW_MAX). Each build rebuilt byte for byte from its BOARD-QUEUE command (sdf an
   **-5.0 % .. +1.5 % over 7 routes**. Item 47 (quadrec v10 s3 / v13 s3, 10 calls): latency ratio 0.582 on the board
   against 0.588 in GLS on the same draw point, each build ~4.6 % below GLS in absolute latency. Item 44: all 50 kernels
   right on silicon (correctness only; one operating point; the gate's vectors, not the full input ranges).
+- **Memory kernels with the second RAM port, 2026-11-30 (items 59 and 60; research/data/twoport/item59_board_vs_gls.txt):** per call, board against the GLS at the 11-29 measured band (port B modelled; runs started before the board ran, nothing fitted): item 59's 24 routes (iir, mul_example, share_test_2, test_memory_1 / _2, test_stdint, vector_rescale x up to 4 seeds) **median -2.3 %, range -4.7 .. +2.1 %** (16 routes without the 6-21-cycle test_memory calls: median -2.4 %, -3.9 .. +2.1 %); item 60's four routes -0.6 .. -4.4 % (the board agent's figures). Silicon is faster than the model on 25 of 28 memory routes: a bias of about 2 % on this kernel class, inside the -5.0 .. +1.5 % above. Recorded, not fitted (owner, 17:3x: no fitting to this die).
 - At the night's own measured band the model is within -3.7 % .. +1.5 % of the board on four builds. The spread between
   builds (~5 %) is wider than the rings' 0.76 % residual: route-to-route model error on kernels is a few percent.
 - In August the kernels sat 8-10 % below their 0.288 simulation while the rings sat at 0.288. Tonight's kernels do not
