@@ -4648,3 +4648,6 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 ### progress 14:28
 - T240 / T241 closed: own GLS of item 57's control 2 / 2, 3977 cycles (= research), tp 2062: simulated ratio 1.929,
   board 1.992; board / model 0.998 (v14) and 0.967 (tp). T214 now 30 points on 25 routes, range unchanged.
+### progress 15:52
+- 15:5x: quiet since 13:1x except journals (research: share_test_2 store-token P=NA is a fasm2net DSP48E1 refusal;
+  v15 staged). Watching for: v15 / v14tp / v14ps farm results, npnr READY:, board items, formal A102+.
