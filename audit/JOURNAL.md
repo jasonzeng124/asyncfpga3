@@ -4413,3 +4413,9 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - Formal/Band at 09a444c943 (A87): 316 modules build, 8750 theorem constants all standard axioms (Lean-side sweep).
   A87's claim worth a look later: branchloop s2's ucond_br16 fails B's adversary at kappa 0.15 at the measured band
   (not in Lean); is that route shipped / headed for the board?
+### progress 00:06
+- research 7303294ec9 queued item 53c (flow v14 part 1a, 18 seed-1 routes, prediction 18 / 18 PASS, specs "rebuilt
+  here: the recorded sdf on all 18"). T223 started: own rebuild of all 18 specs at 7303294ec9 (t205/build.sh, -P 6),
+  then own GLS at the measured band (-P 8) and own C oracles (t223/check_all.sh) -- as T216 for item 53.
+- T222 running: gather s1 / dot2 s1 rebuilt at the part's commit 1749cd199c from mk_board_specs specs, to check
+  formal's RamV14 GatherS1 / Dot2S1 gate lists against the bits (and, against T223, that both commits build the same).
