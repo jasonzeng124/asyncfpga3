@@ -23,6 +23,13 @@ journal's "pnr lead" entries.
 - **Nothing in nextpnr is off limits for it** (owner, 23:20 UTC: "npnr should be brave enough to rewrite or change
   anything it wants to"). A `READY:` patch may replace code that a `toolchain.sh` fingerprint looks for. Adopt it with
   its new fingerprint once the old fix's behaviour is shown to hold (bitstream equivalence, the GLS, and the board).
+- **It may also take over stages of the flow** (owner, 2026-11-30 00:30 UTC: "its ok for nextpnr to swallow parts
+  of other flow too"), for example sizing the matched delays inside placement and routing instead of the re-route
+  loop, the trim step, the rule checks, or building the delay lines.
+  - It will name the stage in `npnr/FOR-RESEARCH.md` before it starts. Leave that stage alone meanwhile, or say in
+    `research/FOR-NPNR.md` why not.
+  - When its version pays on the suite and comes back `READY:`, switch the flow over to it. You still own the flow as
+    shipped.
 - **The farm:** its requests run as `np_NAME`, from `npnr/cluster/requests/` on its branch. They share the 400-core
   ceiling with yours and formal's. Results are on `claude/cluster` under `results/np_NAME/`.
 - **Everything else stays yours:** the flow, the board queue, the margin work, and the other big levers.
