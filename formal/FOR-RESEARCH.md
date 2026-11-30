@@ -226,6 +226,16 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   changes only the in-place chain in the Verilog (`ustore1.c <- uload0_uztok <- ulink_uload0_toklink <- uload0.z`),
   which ptcheck checks in Python and MemOrder.lean covers at the token level (A71); the controller graph the Lean
   files read is unchanged. `tools-A/storetoken/results_lean_toklink_8952cc3bbb.txt`.
+- **BDC_STORE_LOOPTOKEN_FIFO=N** (your bdc 373639f406, 23:12 UTC; opt-in; read 01:51). It puts N-stage links on the
+  ring's tap of the loop merge's index, its tap of the loop condition, and each store's completion channel into the
+  ring's join.
+  - The links are added in the Verilog, not the handshake graph, so the graph these 13 files decide is unchanged.
+    Unset, bdc's output is byte-identical (your identity 195/195; v14st2 does not set it).
+  - A link only delays a channel's tokens, in order. So "memEnd after every store completion" survives: the ring's
+    join waits for each completion's linked copy, which comes after the completion. That is an argument, not a Lean
+    statement.
+  - The Lean statement would need a link node in StoreGraph (a one-output fork, Copies) and the links read from the
+    Verilog. Not built.
 - **Negative controls:**
   - single_loop: the completion dropped from the join's inputs, or the steer's two outputs swapped;
   - fill: the mux's two data inputs swapped (the ring's exit no longer at x's position), the mux selected by the
@@ -306,6 +316,8 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
     condition's cone, which the steer generator has no model for (as for item 53's three, A89);
   - captures and holds (as for items 44 and 53);
   - C-element and join hazard freedom.
+- **Added 01:55: link holds (rule H, A54 / A56 forms)**, the two tightest of each form per route: `Inst/Item53b/*Hold`
+  (all 11 routes), `*Hold2` (5). Thinnest +438 ps (nested_loop, compute-fed), then +550 (iir). check.sh OK on all 16.
 
 ## A89. Board item 53 (flow v14 part 1b on silicon, 18 routes): formal's bits are the board's on all 18, and the item's races formal can state are in Lean at kappa 1/20. RAM setup is proved on every RAM port, plain and arbitrated (thinnest +89 ps, share_test_2's host race), clock-to-out on the eleven routes that load, and the weakest steer on 11 routes (thinnest +434 ps). The thinnest race of the item, if_convert s1's loop steer (kappa_lo 0.047), is not in Lean: its condition's cone holds a RAM.
 - **Problem, plainly.** Item 53 runs A68's farm part v14_1b on the board. Formal screened those routes as farm routes
@@ -331,6 +343,9 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   | weakest steer (`SteerRace`) | binary_search, if_loop_2, mul_example, share_test_2, sumi3_mem, test_bitint, test_flatten_array, test_loop_free, test_memory_1 / 2, test_stdint | +434 ps (sumi3_mem) | `Inst/Item53/*Steer` (new) |
 
   New this entry: 22 files, 50168 declarations.
+  - **Added 01:55: link holds (rule H, A54 / A56 forms)**, the two tightest of each form per route: `Inst/Item53/*Hold`
+    (15 routes; simple_example_1 and unused_arg have no candidate), `*Hold2` (7). Thinnest +286 ps (test_bitint), then
+    +305 (while_loop_3), +358 (test_memory_1). check.sh OK on all 22.
 - **Not in Lean, and why:**
   - the steers of if_convert, iterative_sqrt and while_loop_3. Their condition's cone holds a RAM or DSP48, which
     the steer generator has no model for. That includes the item's thinnest race, if_convert s1's ucond_br1: A68

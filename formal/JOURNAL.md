@@ -4697,3 +4697,9 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - IfLoop2S4 (+44, 16 slices; 0.062 the new thinnest RAM bound), IfConvertS4 (+99) + Store, IfLoop1S4 (+129),
   WhileLoop3S3 (+153) + Store, IfLoop1S3 (+209), Dot2S3 (+425): check.sh OK.
 - Measured-band adversary: test_flatten_array s4 at 0.20, cmpchain s3 no verdict at 0.20, the rest none up to 0.20.
+### progress 01:55 -- items 53 / 53b's tightest link holds in Lean (38 files); A92: BDC_STORE_LOOPTOKEN_FIFO read; v14st2 screening
+- Item53/*Hold(2): 22 files, thinnest +286 (test_bitint). Item53b/*Hold(2): 16 files, thinnest +438 (nested_loop).
+- research bdc 373639f406 (23:12): BDC_STORE_LOOPTOKEN_FIFO=N, opt-in links on the ring's reads and the stores'
+  completions; Verilog-level, graph unchanged; A92 notes the argument (links only delay) and what a Lean version needs.
+- v14st2 (the store-token A/B: =2 + TOKLINK) started on the farm: 9 tasks done, screening with the knobs exported.
+- npnr filed its suite A/B (np_v14ab_p / _pat, 46 tasks); screening those needs its variant binary.
