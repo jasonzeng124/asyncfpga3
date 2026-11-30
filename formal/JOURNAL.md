@@ -4670,3 +4670,8 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   negative even at kappa 0 under the Lean premise (the select latch's data from the previous pipe stage, plus a GND
   pin's routing counted as a changing source). The screen's latch term counts only the control's paths.
 - A93: --srcroot never touched latch-held terms; correction note added.
+### progress 00:53 -- batch C read: 30 more v14 routes (106 in all), all SAME; 14 Lean files
+- RamArb V14B3 / V14B4 x {MulExample, TestMemory1, TestMemory2, TestStdint}: 70 races, thinnest +50 (mul_example s4).
+- RamV14 FillS3 / FillS4 (+135 / +380) and their stores with the write enable (+482 / +380).
+- lfsrfind s4: the measured-band adversary fails at 0.15 (as branchloop s2), but Lean proves its steer (+804 ps).
+- Audit T222 confirmed A87's earlier instances (own rebuilds of 34 of the routes, all SAME).
