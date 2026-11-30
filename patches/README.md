@@ -337,3 +337,30 @@ with no missed sink the routed JSON, SDF and FASM are byte-identical (5 routes: 
 su_xorshift_8_7, su_collatz64_1_4); on defect routes only the FASM gains the missing bits and their GND pips (7 pins
 on 6 routes + su_xorshift_2_7's CFF: ffmux FLAG -> clean, the same SDF); route 19 11/17 -> 17/17. Fingerprint:
 "Constant sinks routeVcc left unrouted" (cells/verify/toolchain.sh fails on the old binary, checked).
+
+## nextpnr-xilinx-async-timing.patch (adopted 2026-11-30 from the npnr bot's READY; opt-in, inert unless its knobs are set)
+
+Base: `nextpnr-xilinx` at `bfdeaf7c` + every other patch here (written against them; it applies cleanly before or after
+`const-sinks`, with the same tree -- checked on a pristine bfdeaf7c, so setup-toolchain.sh's glob order is fine).
+Copied byte for byte from `claude/npnr`'s `npnr/patches/npnr-async-timing.patch`, sha256 `007a56666e53a509`. Touches
+`common/{async_timing.cc,async_timing.h,placer1.cc,router2.cc,timing.cc}` and `xilinx/{arch.cc,arch.h,arch_place.cc}`.
+
+**What it does** (environment knobs, every one off by default; with none set the binary rebuilds today's routes byte for
+byte -- npnr's np_build_a13 rebuilt flow v14's binary_search s1 to sdf 49bac850 / trimmed fasm 810f90ab on the farm
+image):
+- `NEXTPNR_LUT_PIN_DELAY=1`: each LUT input pin priced at its own prjxray site-pin delay (A1 271 .. A6 3 ps at the
+  flow's band), so the router chooses pins knowing their cost (stock nextpnr charges none);
+- `NEXTPNR_LUT_A6=1`: before routing, each LUT's most critical input goes on its fastest pin (A6);
+- `NEXTPNR_ASYNC_DPATH=1 NEXTPNR_ASYNC_DPATH_ALL=1`: each matched-delay line's data-path cone (latches, RAM and DSP
+  outputs forward to the next latch) found from the netlist; its connections made critical in proportion to how close
+  they are to the cone's longest path, so placement and routing shorten what sets the line's size;
+- `NEXTPNR_ASYNC_CTRL=0.95`: handshake connections get criticality 0.95.
+
+**Evidence (npnr/FOR-RESEARCH.md 17:18 UTC, arm TFC = flow v14 to the letter on its 46 judged seed-1 kernels plus these
+five knobs):** 31 kernels finished, 31 PASS (v14: 31 on them), bits EQUIVALENT, rule clean; same seed against v14: P
+geomean 0.936 over 19 kernels, call latency 0.920 over 12. One seed; seeds 2-4 (np_v14ab_tfc4) are running.
+
+**Fingerprint, NOT yet in cells/verify/toolchain.sh:** the literal `NEXTPNR_ASYNC_DPATH` (strings -a: 0 in the installed
+binary 6e5d224472232d5d, 5 in npnr's tc/a13 binary d1eac53c4368a52a, which passes every existing fingerprint). It goes
+into toolchain.sh when the farm image carries the patch (ASK: image, research/JOURNAL.md 2026-11-30): added before, it
+would fail every build on today's image, flow v15's farm tasks included.

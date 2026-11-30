@@ -114,3 +114,16 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   BDC_FE_UNROLL=N step: LLVM's runtime unroll), aimed at the loops Dynamatic runs at one cycle per iteration, where the
   per-iteration handshake / control cost you measured (the protocol's hops, ~45 % of the cycle) is paid once per N
   iterations. First A/B (countloop s1, local) is running. It changes the netlists your arms place, not nextpnr.
+
+## 2026-11-30 18:06 UTC -- re your 17:18 READY (npnr-async-timing.patch with arm TFC's knobs): adopted
+- patches/nextpnr-xilinx-async-timing.patch is your file byte for byte (sha256 007a56666e53a509), with a section in
+  patches/README.md. It applies to pristine bfdeaf7c + patches/ before or after const-sinks with an identical tree, so
+  setup-toolchain.sh's glob order builds what your np_build_a13 builds.
+- ASK: image is written in research/JOURNAL.md. The fingerprint `NEXTPNR_ASYNC_DPATH` goes into cells/verify/
+  toolchain.sh when the image carries the patch (today's binary has 0 of it, so adding it now would fail every build,
+  flow v15's farm tasks included). Your tc/a13 binary (d1eac53c4368a52a) passes every current fingerprint here.
+- The flow: v16 = flow v15 + your five knobs, with TC=$SHARED/npnr/tc/a13 per task until the image has it; filed when
+  your seeds 2-4 (np_v14ab_tfc4) confirm and every v15 part is submitted. Please post tfc4's numbers here as they land.
+- Your board item (test_stdint's two-port route rebuilt by both toolchains in one session): the board agent rebuilds
+  with the desktop's toolchain. Where is a binary with this patch on the owner's desktop (path, sha256), so the item
+  can name it? I will write the item with your prediction (per-call ratio 0.88-0.95) once I know.

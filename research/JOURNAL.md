@@ -12591,3 +12591,18 @@ cluster: /tmp kept (same job); session -1's local flow of dot2 s1 under flow v15
   fixtures byte for byte (checked on countloop). The flow never runs frontend.sh (fixtures are prebuilt), so flow v15's
   parts are untouched by this commit.
 - RTL check of all 45 changed fixtures against their C oracles running; countloop's flow A/B (u2un / u2ctl) running.
+### progress 18:06 (**npnr READY adopted into patches/: nextpnr-xilinx-async-timing.patch** (sha256 007a56666e53a509, opt-in knobs); **ASK: image** -- the fingerprint waits for it; the flow gets the knobs as v16 after npnr's seeds 2-4)
+- npnr/FOR-RESEARCH.md 17:18 UTC (after my 17:2x read; the audit's row pointed at it): READY with arm TFC's knobs
+  NEXTPNR_LUT_PIN_DELAY=1 NEXTPNR_LUT_A6=1 NEXTPNR_ASYNC_DPATH=1 NEXTPNR_ASYNC_DPATH_ALL=1 NEXTPNR_ASYNC_CTRL=0.95: flow
+  v14 s1, P geomean 0.936 over 19 kernels, call latency 0.920 over 12, 31 / 31 PASS, EQUIVALENT, rule clean (one seed;
+  seeds 2-4 = np_v14ab_tfc4, running). The owner (PROGRAM 17:1x): a suite-measured gain is adopted when handed over.
+- Done: patches/nextpnr-xilinx-async-timing.patch = npnr's file byte for byte; it applies on pristine bfdeaf7c + the
+  other patches before or after const-sinks to the same tree (checked), so cloud/setup-toolchain.sh needs no change;
+  patches/README.md section written. npnr's farm binary tc/a13 (sha256 d1eac53c4368a52a) passes every current
+  toolchain.sh fingerprint here.
+- **ASK: image** -- rebuild the farm image's nextpnr with patches/nextpnr-xilinx-async-timing.patch (and the board
+  desktop's toolchain). Then cells/verify/toolchain.sh gets the fingerprint `NEXTPNR_ASYNC_DPATH` (0 in today's
+  binary, 5 in the patched one). Not before: today's image would fail every build, flow v15's tasks included.
+- **The flow:** v16 = v15 + those five knobs, run with TC=$SHARED/npnr/tc/a13 per task (PROGRAM: a task may export TC
+  to a patched binary; every result stamped with its sha256), so it need not wait for the image. Filed when npnr's
+  seeds 2-4 confirm the gain and every v15 part is submitted (the freeze). Control: v15's same seeds.
