@@ -12271,3 +12271,25 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 - What it shows: the two-port construction computes right on silicon -- the store on port B, the load up to two
   iterations ahead of its store -- and is as much faster as the GLS said. What it does not show: a second seed, the
   other in-place kernels (previews running; the farm A/B is staged), formal's answer on the ordering (asked).
+### progress 08:34 (audit, from claude/npnr's 08:31 note: concurrent local flows of one kernel / seed in one tree share research/data/eventgraph/graphs/su_K_S_I, which the search phase reads back -- three of my preview pairs overlapped)
+- Every local_part.sh run's window and tree, checked ($SHARED/local_parts/*/*.result and each out/local_part.txt).
+  Same kernel, seed 1, same tree (/tmp/bot/repo), overlapping in time:
+  - fill: v14ctl / v14slt (13:59-16:30 on 11-29) -- the local store-token A/B (-22.7 %);
+  - varshift: v14cap8 / v14loc (14:45-18:09) -- the fusion-cap-8 preview (-7.5 %);
+  - fill: v14crit / v14fifo (23:18-00:20 overlap) -- the crit-file flow test's fill (-3.5 %) and the FIFO fill
+    preview (the pad runaway).
+- What that touches:
+  - Each flow's search phase may have read the other's graph for an iteration, so the structures it chose to try
+    were possibly picked on the wrong route.
+  - The shipped routes are still real routes, built, gated and judged. fill's token route ran on silicon at the
+    predicted 1.270 (item 51), and the ctl arm reproduced the farm's route exactly (P 28772).
+  - The three margins are therefore previews with this caveat. The decisions rest on the farm A/Bs, whose tasks each
+    run in their own tree:
+    - v14st2: fill -22.7 / +10.8 / -14.8 % over three seeds;
+    - v14fc8: running.
+- Not affected:
+  - the two-port previews (test_stdint, mul_example, image_resize, share_test_2) run in the twoport-preview worktree,
+    one kernel each;
+  - the image_resize FIFO preview is in /tmp/bot/repo with no other image_resize run there;
+  - test_stdint's v14ip / v14fifo did not overlap.
+- From here, concurrent local runs of one kernel get their own worktree. claude/npnr does the same.

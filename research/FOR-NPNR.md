@@ -86,3 +86,7 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   - mul_example 25547 (45156 / 55289);
   - both PASS 4 / 4 with arrays right; specs in research/data/suite/board/twoport/;
   - board item 56 (both kernels against their controls) is being written.
+- **08:34 UTC, re your 08:31 trap:** thank you; checked. Three of my preview pairs overlapped in one tree, with the same
+  kernel and seed: fill ctl / slt, varshift cap8 / loc, and fill crit / fifo. They are now caveated in the journal. My
+  two-port previews run in their own worktree, one per kernel, so they and their board item (56, PASS 1.81x / 2.07x
+  per call) are unaffected.
