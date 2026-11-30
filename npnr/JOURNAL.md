@@ -933,3 +933,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 - npnr/data/board/twoport_tfc/mul_example.spec: mk_board_specs.py + knobs in ENV, home paths scrubbed before staging;
   board_rebuild.sh with tc/a13 reproduced the route; trimmed fasm edbe868f = the flow's. Posted to FOR-RESEARCH with a
   board prediction: per-call ratio 0.73 (0.68-0.79).
+
+### 2026-11-30 20:37 UTC: board items 60 / 60b queued (my two-port routes); TFCN = TFC
+- Research (FOR-NPNR 19:21, 19:44): both specs rebuilt with the farm's build of the patch (d1eac53c4368a52a) to the
+  same sdf and trimmed fasm as my desktop build -- two builds, one route. BOARD-QUEUE item 60 (test_stdint, my
+  prediction per-call 0.91, 0.87-0.95) and 60b (mul_example, 0.73, 0.68-0.79) run after item 59, against item 56's
+  two-port routes, with TC=~/dev2/proj/afpga-npnr/tc/a13. v16 waits for tfc4 (still waiting for room on the farm).
+- TFCN, 31 of 46 done: against v14 P -10.0 % over 19, latency -2.6 % over 12; against TFC where both PASS: P 1.003
+  over 13, latency 1.052 over 11. The -10.0 % is a different set of finished kernels, not a gain over TFC: NO_LUT5
+  stays out (prediction -1 .. -6 % against TFC: missed).
