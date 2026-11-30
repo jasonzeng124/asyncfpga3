@@ -7,6 +7,7 @@
 # become critical). Why: in the flow a line's whole request path is sized to its data path (rule A / A'), so most of a
 # period is data-path delay; DPATH with a template (arm PATD, test_stdint s1 locally -13.6 %) reaches only the 27
 # kernels that have one, and a template needs a prior route's event graph.
+# Exports: v14_1b's plus AUTO_PNR_RETRY=1 (v14_1a's: a placer validity defect is retried with the next seed).
 # Controls: flow v14's own seed-1 results; arm PATD (template kernels: template vs none; the other 17: pins only).
 # PREDICTION (before any task): geomean P (or call latency) / v14 -5 .. -12 % over the 46, PASS counts unchanged;
 # on the 17 without a template -3 .. -10 %; on the 27 with one, within +-3 % of arm PATD.
@@ -22,7 +23,7 @@ grep -aq "async-dpath: template-free" "$NT/openxc7/bin/nextpnr-xilinx" || { echo
 export TC=$NT
 for kv in $KNOBS; do export "$kv"; done
 unset NEXTPNR_ASYNC_GRAPH
-export CA_JOBS=2 DRAW_JOBS=2 PNR_TIMEOUT=3600 BDC_AUTO_REWRITES=0 CA_BENCHCAP=1 AUTO_TRIM=1 AUTO_TRIM_SCOPE=cycle AUTO_RACE_Z=4.5 AUTO_PROVED_RW=cache AUTO_OVERBUILD=3 AUTO_OVERBUILD_LATE=4 TRIM_STAGEFIX=1 AUTO_RACE_KEEP=1 AUTO_PROVED_RW_CACHE=research/data/autorw/cache_v11.tsv AUTO_LATE_AFTER_SEARCH=1 AUTO_GUARD_E=0.90,1.10 AUTO_RACE_KAPPA=0.13 BDC_MEM_FASTFALL=2 AUTO_TRIM_PORTS=1 AUTO_CKPT=1 AUTO_SEARCH_KEEPDEPTH=1 AUTO_SEARCH_OVERBUILD=4 BDC_SHIFT_MASK=1 DRAW_MODEL=m36 SUITE_CORNERS="slowmax meas" CA_CELL_BAND=m36
+export CA_JOBS=2 DRAW_JOBS=2 PNR_TIMEOUT=3600 BDC_AUTO_REWRITES=0 CA_BENCHCAP=1 AUTO_TRIM=1 AUTO_TRIM_SCOPE=cycle AUTO_RACE_Z=4.5 AUTO_PROVED_RW=cache AUTO_OVERBUILD=3 AUTO_OVERBUILD_LATE=4 TRIM_STAGEFIX=1 AUTO_RACE_KEEP=1 AUTO_PROVED_RW_CACHE=research/data/autorw/cache_v11.tsv AUTO_LATE_AFTER_SEARCH=1 AUTO_GUARD_E=0.90,1.10 AUTO_RACE_KAPPA=0.13 BDC_MEM_FASTFALL=2 AUTO_TRIM_PORTS=1 AUTO_CKPT=1 AUTO_SEARCH_KEEPDEPTH=1 AUTO_SEARCH_OVERBUILD=4 BDC_SHIFT_MASK=1 DRAW_MODEL=m36 SUITE_CORNERS="slowmax meas" CA_CELL_BAND=m36 AUTO_PNR_RETRY=1
 echo "npnr A/B arm $ARM: kernel $K seed $S (flow v14 + tc/a8, $KNOBS)" > "$OUT/task.txt"
 mkdir -p "$OUT/auto"
 # results come back on a public branch: no farm path, user or node name in anything left in $OUT

@@ -283,3 +283,15 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 - Filed np_build_a8 (the farm's $SHARED/npnr/tc/a8, same proof). Staged npnr/cluster/staged/np_v14ab_tf.sh (pins + A6
   + template-free DPATH on all 46, no template; prediction in its header), to be filed when the build has landed.
 
+### 2026-11-30 02:54 UTC: DPATH_EN (toolchain a9): the latch enable is part of every data path
+- The rule launches at the upstream link's C node, so a data path is C node -> latch enable (the bank's fan-out) ->
+  en->q -> operator -> consumer. DPATH started its cones at the latch outputs. On v14's test_stdint route the C node
+  -> latch enable wires are median 437, max 725 ps at the flow column, some on A1 / A2 (271 / 267 ps of site pin).
+  npnr-dev 4906393e: **NEXTPNR_ASYNC_DPATH_EN=1** starts a latch-fed cone input at the enable's arrival (wire + en->q)
+  and gives the enable connection the path's criticality (92 of 92 kernel latch cells on test_stdint have a C-node
+  enable; D grows ~0.5-0.8 ns per unit as it should). Patch sha256 303643b5c4fa5cb5 (applies on e79c6b16); local
+  tc/a9 584768c75b7bb5cc. Opt-in: no knob, no change (the farm's np_build_a8, still waiting, builds the patch as it
+  is when it runs, so its a8 carries the knob too; the build logs the patch sha).
+- The farm is full (research's v14 seeds): even the one-task build waits. Local runs carry the evidence for now:
+  started np_a7patd binary_search (02:54 UTC).
+
