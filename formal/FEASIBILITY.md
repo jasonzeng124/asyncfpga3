@@ -67,6 +67,13 @@ journals (`JOURNAL.md`, `JOURNAL-B.md`, `JOURNAL-C.md`) and `formal/notes/`.
     - A92: the store token's step from bdc's graph to the ring premises is in Lean (`Rewrite/StoreGraph.lean`)
       for all 13 of =2's controllers, byte-identical with BDC_MEM_TOKLINK. Audit T220 confirmed it.
     - A71's no-RAW premise read from the 7 in-place kernels' C. This is a reading, not a proof.
+    - A96: the store-token A/B (v14st2) as it lands: 16 routes, every one SAME. In Lean: 139 of 140 grant races (the
+      other is A88's known a0), the token steer on all 16, 22 of 24 ring mux selects. The in-place token latch adds no
+      race.
+    - A97: the fusion-cap A/B (v14fc8): its first 5 routes SAME, nothing thin at the measured band.
+    - A98: research's 2-port / deeper-TOKLINK questions, answered before it builds them. A71's no-RAW premise covers
+      every distance. The same-iteration read-to-write collision window is a new race to bound once its number is
+      fixed. MemOrder needs a two-port restatement.
   - Job 2, board items:
     - 51 / 52 / 53 / 53b / 53c all passed on silicon (A80, A88, A89, A90, A95). Formal's bits were the board's on every
       route, with Lean sets at kappa 1/20.
@@ -76,7 +83,7 @@ journals (`JOURNAL.md`, `JOURNAL-B.md`, `JOURNAL-C.md`) and `formal/notes/`.
     - Item 54 failed on purpose at 3 elements. Corrected per audit T221: the races are ucond_br5 / br6, which Lean
       proves at 9 and 7. On them the bound is 211-378 ps pessimistic at kappa 0 (A94).
   - Job 3:
-    - A87: the flow-v14 farm parts (127+ routes) rebuild SAME. Every thin plain RAM port and every arbitrated port
+    - A87: the flow-v14 farm parts (139 routes) rebuild SAME. Every thin plain RAM port and every arbitrated port
       is in Lean (RamV14, RamArb).
     - A93: the steer screen takes an opened operand latch's data pin as settled at the launch. The Lean extraction
       takes only the pin's source as stable and counts the routing. bd_link.v's req-leads-data means the cells do not

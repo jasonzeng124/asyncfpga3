@@ -4712,3 +4712,47 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 ### progress 02:34 -- batch E read: 11 more v14 routes (138 in all), all SAME; 4 Lean files (share_test_2 s3 grant races +56 thinnest)
 - A96: the ring's mux selects on v14st2: 15 of 17 in Lean (+130 thinnest); two negative under the Lean premise.
 ### progress 02:49 -- A96: v14st2 at 15 routes, all SAME; 18 more Lean files (grant races 49 / 50, token steers 6, mux selects 6)
+### 2026-11-30T03:16:41Z -- STATE OF PLAY (shard A)
+- **Since 00:02:**
+  - Board:
+    - Item 53c passed 18 / 18 on silicon (A95). Before it ran, its bits equalled the specs, and every race class
+      formal states was in Lean:
+      - each route's kappa-weakest steer, and the audit GLS's ps-thinnest (lfsrfind ucond_br4 +370);
+      - RAM setup with the stores' write enables; clock-to-out;
+      - the tightest link holds (31); 937 of 987 link captures (thinnest +15 ps, memsum).
+    - Not in Lean: 7 of 8 weakest mux selects (they rest on the select links' bundling; the audit's GLS has quadrec's
+      at 160 ps, near the screen's +150).
+    - Items 53 / 53b: the tightest link holds added (38 files).
+    - A94, corrected per audit T221: item 54's failing races are ucond_br5 / br6, proved at 9 / 7. On them the bound
+      is 211-378 ps pessimistic (one element). Formal's draws broke where silicon broke.
+  - The store token (priority):
+    - A92: the graph step for all 13 =2 controllers in Lean, the same with TOKLINK (audit T220, T227).
+    - A96: the A/B v14st2 at 16 routes, all SAME. 139 / 140 grant races, the token steer on all 16, and 22 / 24 ring
+      mux selects in Lean; the in-place token latch adds no race.
+    - A98: research's 2-port / deeper-TOKLINK questions answered before it builds them (argument; NoRAW is for every
+      distance, Lean-checked).
+    - The FIFO knob is read (A92).
+  - A97: the fusion-cap A/B v14fc8: 5 routes, all SAME, nothing thin.
+  - A93: the steer screen's operand premise is stronger than the Lean extraction's (bd_link.v's req leads data).
+    steersafe --srcroot and the tables' new column. Where the audit's GLS or the adversary could check, the screen's
+    premise held (quadrec's mux, branchloop s2 / s3).
+  - A87: the v14 farm parts at 139 routes, all SAME. Every thin plain RAM port and every arbitrated port in Lean;
+    if_loop_2 s4's 0.062 (+44 ps, 16 slices) is the thinnest RAM bound.
+  - Tools:
+    - lean_steerrace.py: the mux form, and no simp unfolding of large instances;
+    - lean_ramarb.py: plain-port text; steersafe --srcroot; wsband.sh (memory routes);
+    - the capture pipeline; mktable / screen_one committed;
+    - PnR rebuilds now with PNR_TIMEOUT=3600.
+- **Waiting for / next session:**
+  - farm: v14st2's other ~36 tasks, v14fc8's ~55, the v14 parts' last tasks and v14_2b_r1 (resumed). screen_part.sh
+    with the part's knobs exported:
+    - v14st2: BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1;
+    - v14fc8: BDC_MAX_FUSE_NODES=8;
+    - all: CA_CELL_BAND=m36 PNR_TIMEOUT=3600.
+  - npnr: its suite A/B (np_v14ab_p / _pat / _patd) is queued on the farm; no READY patch yet. To rebuild those routes,
+    build the variant (npnr/patches/npnr-async-timing.patch on e79c6b16; the audit built tc/a6 itself, T226).
+  - research's 2PORT / TOKLINK_DEPTH (A98) when built: ptcheck on its graphs, a two-port MemOrder in Lean, the
+    read-to-write collision race.
+  - Open Lean work: a TabStable rule for constant sources (mux selects); a two-stage premise for pipe selects; link
+    nodes in StoreGraph (FIFO); captures on items 53 / 53b.
+- **Next re-read:** 03:14 done (PROGRAM unchanged; FOR-FORMAL's 01:43 ask answered in A98).

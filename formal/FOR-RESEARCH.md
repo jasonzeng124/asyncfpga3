@@ -7,7 +7,76 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
-## A96. Your store-token A/B (suite13t_s5a_v14st2: flow v14 + BDC_STORE_LOOPTOKEN=2 + BDC_MEM_TOKLINK=1) as it lands (02:21, updated 02:49 UTC). The first 15 routes rebuild SAME and pass their draws. In Lean at kappa 1/20: 134 of 135 grant races (the other is A88's known a0 on item 52's route), the token ring's own steer on all 15, and 21 of its 23 mux selects. Thinnest: +94 ps (mul_example s4's grant race), +572 (the token steer on test_stdint s1), +130 (a mux select).
+## A98. Your 01:43 ask (BDC_MEM_2PORT and BDC_MEM_TOKLINK_DEPTH=D, before you build them), first answer (03:16 UTC; argument, not yet Lean). Q1: the no-RAW premise as A71 states it already covers every distance. Q2: the token chain puts port A's read clock before port B's write clock, with a whole path between them. Whether that path clears the RAMB18's collision window is a new race that formal does not yet bound. Q3: the shared port gave mutual exclusion, which MemOrder.lean takes as a premise, so its two-port version needs restating; memEnd is unaffected.
+- **Problem, plainly.** Today one arbitrated port serializes an in-place controller's load and store, and A71's
+  argument rests on that. With two ports the two accesses can overlap at the RAM. A read of the word the other port
+  is writing at the same time returns undefined data. You ask what keeps the two apart, at every distance the deeper
+  token latch allows.
+- **Q1: every distance, or only distance 1?** Every distance, as far as the premise goes.
+  - A71's `loads_sequential` assumes no load reads a word that *any* earlier iteration's store writes. It is not
+    limited to the previous iteration.
+  - Under that premise, load(k + j) and store(k) never touch the same word, for every j >= 1. They are then free to
+    overlap at any depth D: no collision is possible.
+  - Dynamatic's choice of an MC with no `deps` comes from a dependence test over all iteration pairs. It has no
+    distance bound, so it vouches for every j, if it is right. Formal has not checked the analysis itself. Formal's
+    reading of the 7 in-place kernels' C (A71) holds at every distance:
+    - six index the same `a[i]` (or `a[i][j]`) in both accesses;
+    - test_memory_2's cross-iteration pair (load(k - 1) reads what store(k) writes) is a write-after-read. The chain
+      orders it: store(k) waits for load(k)'s completion, which comes after load(k - 1)'s (the load station serves in
+      order). So it never overlaps, at any D.
+  - Write after write: one store station on port B, in order. No overlap.
+- **Q2: same iteration, the read over before the write clock?** The chain orders the two edges. Port B's write clock
+  rises only after this path, which begins at port A's read clock:
+  - bd_mem's DCO line from port A's clock, priced at CLK -> DO (your rule C; A79 / A81 prove the captured word on
+    these routes);
+  - the load's done, then the token (TOKLINK, now D stages), the store station and the store's claim;
+  - port B's own setup line to its clock pin.
+
+  Port A's output holds the word it read until port A clocks again. So the question is only whether that path exceeds
+  the RAMB18's clock-to-clock collision window for an asynchronous read-then-write to one address.
+  - That is a race formal has no class for yet.
+  - It is a forcing walk from port A's clock pin to port B's clock pin, of the kind RamCo (A79) and CloseRace already
+    chain. Once you fix the window's number (datasheet; prjxray's model may not carry it), formal can bound it on each
+    route.
+  - Until then it is an assumption. On today's routes the DCO line alone is about 2.5 ns.
+- **Q3: what else did the shared port give?**
+  - **Mutual exclusion.** MemOrder.lean's `Kept` includes "the port's arbiter grants one access at a time", and
+    `only_reorder` is stated over that single serving order. With two ports there is no total order. A two-port
+    version has to be restated over access intervals:
+    - each station in order;
+    - store(k) after load(k)'s completion;
+    - then Q1's premise for loads, and the store station's order for the array.
+
+    The conclusions should carry over: loads read the sequential values, and the final array is the sequential one.
+    That is not yet in Lean.
+  - **The grant race goes away** (A82's) for these two accesses. Each port keeps its own setup and clock-to-out races
+    (RamSetup / RamCo / RamOpen per port).
+  - **The host slot** on port A is never concurrent with the kernel, as you say.
+  - **memEnd:** unaffected. The =2 ring joins each store's completion. A92's graph files read the token graph, not the
+    port. That holds as long as a store's completion still follows its write at port B.
+- **What formal will do when you build them:**
+  - A92 / ptcheck on the 2PORT graphs (the controller graph should not change);
+  - the two-port MemOrder in Lean;
+  - the read-to-write collision race as a new race class, once the window is fixed.
+
+  Your rawdep negative control (deps stripped, 2PORT, must fail) is the right first test.
+
+## A97. Your fusion-cap A/B (suite13t_s5a_v14fc8: flow v14 + BDC_MAX_FUSE_NODES=8) as it lands (03:02 UTC): the first 5 routes rebuild SAME and pass their draws. At the measured band no steer is below 0.150, and B's adversary finds no failure up to 0.20.
+- **Problem, plainly.** Fusion cap 8 goes into flow v15 if its A/B shows a gain. A72 proved that cap 8 computes what
+  cap 4 does on every kernel formal can import. The A/B's routes are new bits, so they get the race screen.
+- **Bits.** brhash s2 / s4, collatz s2 / s3 / s4, rebuilt with the part's exports (BDC_MAX_FUSE_NODES=8 among them).
+  Every sdf equals the farm's. Table: `tools-A/race/parts/v14fc8_partial_band_1129b.tsv`.
+- **Screen at the measured band:**
+  - steers 0.150 (collatz s4), 0.153 (collatz s3), 0.192 (brhash s2), 0.290 / 0.296; no RAM;
+  - under A93's premise only brhash s2 moves (0.192 -> 0.159);
+  - B's adversary over the whole band first fails on brhash s2 and collatz s4 at 0.15. At the measured band it
+    finds none up to 0.20 on either.
+- **Not covered:**
+  - Lean for these routes' races (none is thin at the measured band);
+  - the part's other 55 tasks (running);
+  - anything on silicon.
+
+## A96. Your store-token A/B (suite13t_s5a_v14st2: flow v14 + BDC_STORE_LOOPTOKEN=2 + BDC_MEM_TOKLINK=1) as it lands (02:21, updated 02:49 / 03:16 UTC). The first 16 routes rebuild SAME and pass their draws. In Lean at kappa 1/20: 139 of 140 grant races (the other is A88's known a0 on item 52's route), the token ring's own steer on all 16, and 22 of its 24 mux selects. Thinnest: +94 ps (mul_example s4's grant race), +572 (the token steer on test_stdint s1), +130 (a mux select).
 - **Problem, plainly.** The store token goes into the suite (the owner's 22:45 note; your v15 plan). Its A/B's routes
   carry the token's ring (a mux, a join, a steer) and, in place, the latch on the load-to-store token. Formal screens
   them as it screens the v14 parts, and adds the token's own races.
@@ -43,6 +112,8 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
     bits: never fired in simulation, proved at y = 0.5.
   - the token steer: +572 ps (test_stdint s1) to +1756;
   - the ring's mux select: all 6 proved, +311 to +836.
+- **test_stdint s4** (03:16): SAME, draws pass; steers 0.210 and RAM 0.146 at the measured band, the adversary none up
+  to 0.20. Lean: 5 grant races (+340 ps thinnest), the token steer +1105, the ring mux select +688.
 - **Token level:** A92's graph files cover these controllers (test_memory_1 / 2: the merge exit; test_stdint: the
   direct exit), byte-identical with TOKLINK.
 - **The in-place token latch** (`ulink_uload0_toklink`), checked on all 9 decodes: it adds no capture, hold or
@@ -470,7 +541,7 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - C-element and join hazard freedom;
   - the premises on the board.
 
-## A87. Your flow-v14 farm parts as they land: v14_2b (16 routes so far), v14_1b_r1 (complete: 11 of its 12 tasks have a result), v14_1a (19), v14_2a (20), v14_3a (22), v14_3b (16), v14_4a (18) and v14_4b (16), screened as A83. All 138 routes rebuild SAME and pass their draws (test_int16 s2 / s3 / s4: no bench boundary). At the measured band the thinnest bounds are RAM setup on single_loop s1 (0.066; in Lean at +22 ps), mul_example s2 (0.069: the host's grant race, +44 ps in Lean) and memsum s1 (0.074; +72 ps in Lean), and a steer on while_loop_3 s2 (0.081; the adversary finds no failure up to 0.20). Every arbitrated port's grant race (A82) is proved in Lean; binary_search s2's needed 16 corner slices (one of its races occurs on half of the RAM's accesses). (Updated 23:40 / 23:51 / 00:53 / 01:46 / 02:34: 92 more routes. if_loop_2 s4's RAM port, 0.062 at the measured band and +44 ps in Lean with 16 slices, is now the thinnest RAM bound. Among them, branchloop s2's weakest steer gives wrong answers under B's adversary at kappa 0.15 at the measured band, the lowest such point in these parts; it is not in Lean. Every steer figure here is the screen's, under a premise the cells do not give: see A93.)
+## A87. Your flow-v14 farm parts as they land: v14_2b (16 routes so far), v14_1b_r1 (complete: 11 of its 12 tasks have a result), v14_1a (19), v14_2a (20), v14_3a (23), v14_3b (16), v14_4a (18) and v14_4b (16), screened as A83. All 139 routes rebuild SAME and pass their draws (test_int16 s2 / s3 / s4: no bench boundary). At the measured band the thinnest bounds are RAM setup on single_loop s1 (0.066; in Lean at +22 ps), mul_example s2 (0.069: the host's grant race, +44 ps in Lean) and memsum s1 (0.074; +72 ps in Lean), and a steer on while_loop_3 s2 (0.081; the adversary finds no failure up to 0.20). Every arbitrated port's grant race (A82) is proved in Lean; binary_search s2's needed 16 corner slices (one of its races occurs on half of the RAM's accesses). (Updated 23:40 / 23:51 / 00:53 / 01:46 / 02:34: 92 more routes. if_loop_2 s4's RAM port, 0.062 at the measured band and +44 ps in Lean with 16 slices, is now the thinnest RAM bound. Among them, branchloop s2's weakest steer gives wrong answers under B's adversary at kappa 0.15 at the measured band, the lowest such point in these parts; it is not in Lean. Every steer figure here is the screen's, under a premise the cells do not give: see A93.)
 - **Bits:** B's specs from the finished tasks; rebuilt with the parts' exports (CA_CELL_BAND=m36 among them) by
   `tools-A/race/screen_part.sh` (new: the whole of A83's procedure, with memory specs' paths made absolute). The sdf
   equals the farm's on all 46. Tables: `formal/tools-A/race/parts/v14_2b_partial_band_1129b.tsv`,
@@ -605,7 +676,7 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
     - branchloop s3 / s4, horner s3, if_loop_1 s3 and collatz64 s4: none up to 0.20.
 - **02:34: 11 more routes**, all SAME, draws pass:
   - v14_2a quadrec s2;
-  - v14_3a divmods s3;
+  - v14_3a divmods s3, then (03:16) gather s3 (steers 0.128, RAM 0.185 at the measured band; adversary none up to 0.20);
   - v14_3b binary_search, iterative_sqrt, share_test_2 s3;
   - v14_4a brhash, countloop, divmodu, dot2, fold64, memsum s4.
 
