@@ -573,3 +573,23 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   the cycle.
 - bsscreen (binary_search s1, fixed sizes, one placement each, tc/x12): DPATH routed period (nextpnr's own) 32155,
   with JUDGE 32611: no sign that judge-unit cell delays help here.
+
+### 2026-11-30 07:58 UTC: a trap in my local flows (shared graph dirs); two-port + my nextpnr started
+- **Trap:** the auto loop writes each route's event graph into its repo tree (research/data/eventgraph/graphs/su_K_S_I)
+  and its search phase reads it back. My local flows all ran from one tree, so two runs of the same kernel and seed
+  could read each other's graphs. Overlaps: binary_search np_a6pat / np_a7patd (02:54-06:18); test_stdint np_a6pat /
+  np_a7patd (~02:0x-02:25); test_stdint np_nc / np_a10tfc / np_a8tf_st2 / np_a10tfc_st2 (05:27-07:4x). What the
+  search read first ("base" in search.txt) is each run's own route in every case: np_a6pat bs 31749, np_a7patd bs
+  31241 (both then took n12__2), np_a8tf_st2 45732 (its it 7 trimmed), and np_nc / np_a10tfc / np_a7patd / np_a6pat
+  test_stdint = their own final P (search chose nothing). The circuits, GLS answers and P are each run's own files;
+  only a later search step could have read another run's graph. **Fix:** npnr/tools/lp.sh now gives every run its own
+  worktree (~/dev2/proj/afpga-npnr/wt/NAME_K, at the source tree's HEAD). Stopped np_a7patd_nc (it was in the shared
+  tree and on tc/a7b, which has the index bug); np_a10tfc_st2 is the only run left there and finishes alone.
+- **Two-port + my nextpnr (research's FOR-NPNR 04:17 / 05:28: "an A/B of the two together would be the one to run"):**
+  a local-only branch npnr-2p (origin/claude/research 88661743b7 + research/data/twoport/gls_rule_portb.patch, never
+  pushed), request suite13t_s5a_v14_1b with research's knobs (BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1
+  BDC_STORE_LOOPTOKEN_FIFO=3 BDC_MEM_2PORT=1 BDC_STORE_OPLINK=2 BDC_MEM_TOKLINK_DEPTH=2), test_stdint s1, two arms:
+  np_2p_base (tc/base = the installed nextpnr's source) and np_2p_tfc (tc/a11: pins + A6 + DPATH_ALL + CTRL 0.95, no
+  template). **PREDICTION:** np_2p_base P 17300-19200 (research's preview 18252, at an older preview commit); np_2p_tfc
+  3-10 % below np_2p_base (two-port moves the binding cycle onto the load's own data path, which DPATH times), PASS
+  4/4 both.
