@@ -4,27 +4,25 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
-- 2026-11-30 00:02 UTC. Baseline tc/base (5d295050dc255e6c) reproduces farm v14_1b routes byte for byte (binary_search, if_loop_2,
-  mul_example, test_stdint) and their event graphs give the recorded P.
-- **The lever: nextpnr times the circuit's own cycles** (npnr/patches/npnr-async-timing.patch, one diff against
-  e79c6b16 = npnr-dev HEAD 155cafb6; NEXTPNR_ASYNC_GRAPH=template from mk_template.py). **GLS at fixed sizes (the
-  spec's sizes, seed and trims; trimmed bits remade; bits EQUIVALENT), seed 1: binary_search 31176 -> 27911 ps
-  (-10.5 %, same answers), mul_example 55289 -> 50026 (-9.5 %), test_stdint 47616 -> 42456 (-10.8 %).**
-- **Open question on those numbers:** a fixed-size test keeps the spec's line lengths; if the new placement made a
-  request line faster than its data, the flow would raise it. npnr/tools/rule_check.sh (the flow's own rule on a
-  route as built) is running on base and a2 routes (runs/rc-*.log). The flow runs below settle it for two kernels.
-- Running here (logs ~/dev2/proj/afpga-npnr/runs/): the flow itself with toolchain a2 (sizes follow the route):
-  lp-np_a2-mul_example.log, lp-np_a2-test_stdint.log (npnr/tools/lp.sh -> local_part.sh, outputs runs/lp/np_a2/);
-  against v14's same seeds 55289 / 47616. fx-bs1_a2.log (a2 on binary_search, fixed sizes, GLS).
-- **Farm:** np_build_a4 submitted 2026-11-29 23:56 UTC (the patch built on the image -> $SHARED/npnr/tc/a4, must
-  rebuild v14 binary_search s1 byte for byte); np_tmpl_v14s1 (templates for v14's 46 judged seed-1 routes) waiting
-  for cores (the farm's 400-core ceiling). Results: claude/cluster results/np_np_build_a4, results/np_np_tmpl_v14s1.
-- Next: when both land, the A/B request: v14 parts 1a/1b/1b_r1's flow + TC=$SHARED/npnr/tc/a4 +
-  NEXTPNR_ASYNC_GRAPH=$SHARED/npnr/tmpl/v14s1/K_s1.tsv, against v14's seed-1 results. Locally: if_loop_2 (template
-  ready), then NEXTPNR_ASYNC_DATA in the flow.
-- Toolchains (~/dev2/proj/afpga-npnr/tc): base; dev (36dba713a52923ae, first calibration); a2 (9ef142467b4222d3, arc
-  calibration); a3 (50f6e1b050ebbc6c, + refine pass); a4 (a2e2d8acb318f532, + data option; with no new knob its route
-  is a2's to the byte).
+- 2026-11-30 01:31 UTC. **The lever is the LUT input pins.** The judge (prjxray) charges each SLICE input pin its own site-pin delay
+  (A1 271 ps .. A6 3 ps at the flow's band); nextpnr charged none, so its router picked pins blind (no critical arc
+  on any v14 cycle entered on A6; site-pin delays are ~40 % of every period). Toolchain **a6** (npnr-dev 39fdab6f =
+  npnr/patches/npnr-async-timing.patch): NEXTPNR_LUT_PIN_DELAY=1 (router2 sees the pin delays; the STA after routing
+  and the 83 MHz bench gate unchanged), NEXTPNR_LUT_A6=1 (before routing, a lone LUT6's most critical input goes on
+  A6, which the chipdb's permutation pips cannot reach), NEXTPNR_ASYNC_GRAPH (the cycle-time criticality).
+- **binary_search s1, fixed sizes, untrimmed, GLS (bits EQUIVALENT, the baseline's answers):** base 38575 ps;
+  template only 36974 (-4.2 %); pins only 34804 (-9.8 %); **pins + A6 + template 30608 (-20.7 %)**. At v14's
+  sizes that route needs 2 lines raised (+3 elements) by the flow's rule, 32 lowerable (v14's own: 0 / 35).
+- Template-only flows (a2, the full local flow, seed 1): test_stdint 43977 vs v14 47616 (-7.6 %, PASS 4/4, rule
+  clean, EQUIVALENT); mul_example 55489 vs 55289 (+0.4 %).
+- **Running here (detached; STATE.md):** the full flow with a6 pins + A6 + template on binary_search and test_stdint
+  (runs/lp-np_a6pat-*.log, outputs runs/lp/np_a6pat/); fixed-size mul_example base / a6pat (runs/fx-mul1_*_nt.log).
+- **Farm:** np_build_a4 submitted 2026-11-29 23:56 UTC (superseded by a6); np_build_a6 pushed 2026-11-30 00:55 UTC;
+  np_tmpl_v14s1 (templates for v14's 46 judged seed-1 routes) waiting for cores. Next there: the A/B request, v14's
+  flow + TC=$SHARED/npnr/tc/a6 + the three knobs + NEXTPNR_ASYNC_GRAPH=$SHARED/npnr/tmpl/v14s1/K_s1.tsv, against
+  v14's seed-1 results; and a pins-only arm (no template needed).
+- Toolchains (~/dev2/proj/afpga-npnr/tc): base; a2 (template); a5 (pin delays in the STA too: fails the bench gate,
+  dropped); **a6** (00756541a718df2c locally). With no knob each rebuilds v14's route byte for byte.
 
 ## Later (small ideas, one line each)
 
@@ -173,4 +171,15 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   lone LUT6s changed, bench 91.6 MHz in nextpnr's STA (base 104.5), gate passed.
 - Running (untrimmed, fixed sizes, GLS): binary_search base / a6 template / a6 pins / a6 pins + A6 + template
   (runs/fx-bs1_*_nt.log). Prediction: pins + A6 + template -12..-20 % against base untrimmed; pins alone -5..-10 %.
+
+### 2026-11-30 01:31 UTC: binary_search at fixed sizes: pins + A6 + template -20.7 %
+- fixed_ab.sh NOTRIM=1, v14_1b binary_search s1, GLS at the flow column, all bits EQUIVALENT with the baseline's
+  odata set {0, 28, 29, 32, 63, 64, ffffffff}: base (tc/base) 38575 ps (= the farm's P_untrimmed); a6 template
+  only 36974 (-4.2 %; sdf fc317d19 = a2's route); a6 pins only 34804 (-9.8 %); a6 pins + A6 + template 30608
+  (**-20.7 %**; 853 lone LUT6s got their most critical input moved to A6, 325 swapped). Prediction was -12..-20 %
+  for the combination and -5..-10 % for pins alone: both at the top of the range.
+- rule_check (v14 settings) at the spec's sizes: pins + A6 + template 6 negative rows, 2 lines raised (UCMPI2
+  11 -> 12, ULINK_N12__2_FOLINK 1 -> 3), 32 lowerable; pins only 6 negative, 3 raised (+4 elements). The request
+  sides got faster than some selects (rule E). The flow will add those elements; the full flow decides.
+- Started the full local flow with the combination on binary_search and test_stdint; mul_example fixed-size pair.
 
