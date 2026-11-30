@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# T226: the audit's own build of npnr's tc/a6 nextpnr (claude/npnr 00572c67f: np_build_a6b's recipe, rewritten here):
+# T242: the audit's own build of npnr's READY patch (claude/npnr b8e033661f, npnr/patches/npnr-async-timing.patch sha256 007a56666e53a509), after T226's recipe:
 # upstream openXC7/nextpnr-xilinx at bfdeaf7c4d674b683bc12c6b90473db7d2061f73, the npnr checkout's patches/ in
 # cloud/setup-toolchain.sh's order, then npnr/patches/npnr-async-timing.patch (sha256 f8d2787de619ae55); cmake as
 # setup-toolchain.sh. Then a shadow toolchain /tmp/bot/tc_a6 (the installed one as symlinks, this binary, its own
@@ -23,7 +23,7 @@ sed -i 's/foreach (PyVer 3 36 37 38 39 310 311 312)/foreach (PyVer 3 36 37 38 39
 PYPIN="-DPython3_EXECUTABLE=/usr/bin/python3.12 -DPython3_INCLUDE_DIR=/usr/include/python3.12 -DPython3_LIBRARY=$(python3.12 -c 'import sysconfig, os; print(os.path.join(sysconfig.get_config_var("LIBDIR"), sysconfig.get_config_var("LDLIBRARY")))')"
 rm -rf $S/build; cmake -S $S -B $S/build -DCMAKE_INSTALL_PREFIX=/tmp/bot/npnr_inst -DARCH=xilinx $PYPIN -DUSE_OPENMP=ON -DBUILD_GUI=OFF -DBUILD_TESTS=OFF > $O/cmake.txt 2>&1 || { log "cmake FAILED"; tail -20 $O/cmake.txt; exit 1; }
 nice -n 10 make -C $S/build -j$J nextpnr-xilinx > $O/make.txt 2>&1 || { log "make FAILED"; tail -30 $O/make.txt | tee -a $O/build.txt; exit 1; }
-log "built: sha256 $(sha256sum < $S/build/nextpnr-xilinx | cut -c1-16) (npnr's farm a6: af6ae571fde1f0a9)"
+log "built: sha256 $(sha256sum < $S/build/nextpnr-xilinx | cut -c1-16) (READY patch build)"
 T=/tmp/bot/tc_ready; rm -rf $T; mkdir -p $T/openxc7/bin
 for f in $TC/openxc7/*; do b=$(basename $f); [ $b = bin ] || [ $b = export.sh ] || ln -s $f $T/openxc7/$b; done
 ln -s $TC/openxc7/.patches.sha $T/openxc7/.patches.sha 2>/dev/null
