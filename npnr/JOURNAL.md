@@ -11,8 +11,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   line elements. What a route can keep: faster data paths, and faster free arcs (acknowledges, arbiters).
 - Evidence, local full flow (flow v14 + knobs, seed 1, one kernel each):
   - test_stdint (v14 52206 untrimmed / 47616 shipped): template only 46209 / 43977 (-7.6 %); pins + A6 + template
-    49734 / 43987 (-7.6 %; lines 70 -> 102 elements); **+ DPATH: 41691 untrimmed (-20.1 %), lines 78; shipped P,
-    draws pending.**
+    49734 / 43987 (-7.6 %, PASS 4/4; lines 70 -> 102 elements); **+ DPATH: 41691 / 41158 (-13.6 %), PASS 4/4,
+    P_meas -13.1 %, lines 78.**
   - binary_search (v14 38575 / 31176): pins + A6 + template 39675 untrimmed (+2.9 %; lines 276 -> 328); pending.
   - At fixed sizes the pins gave -20..-25 % (bs, mul, std), mostly faster line elements: not what the flow keeps.
 - Toolchains (~/dev2/proj/afpga-npnr/tc): a6 = pins (NEXTPNR_LUT_PIN_DELAY), A6 pass (NEXTPNR_LUT_A6), template
@@ -333,4 +333,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 - So DPATH's weight has not pulled a fused 32-bit operator's stages together: each stage is a column (carry chains,
   mux trees) and the critical bit snakes between them. A bit-aligned datapath layout would make those hops ~1 column
   (~300 ps). If data paths are ~70 % of a period and ~60 % of a data path is wire, that is the next big room.
+
+### 2026-11-30 03:39 UTC: DPATH test_stdint PASS 4/4: -13.6 % P, -13.1 % at the measured band
+- np_a7patd test_stdint s1 (local flow v14 + a7b: pins + A6 + template + DPATH): **status=PASS draws=4/4 P=41158**
+  (v14 47616: -13.6 %) P_untrimmed=41691 **P_meas=40255 (v14 46321: -13.1 %)** P_slowmax=79352 (v14 92569: -14.3 %)
+  call latency 16608 ns (v14 18816: -11.7 %) rule=clean it=5 bits=EQUIVALENT luts=409 (= v14). One kernel, one seed:
+  binary_search (same arm) and collatz (template-free, a8) are running; the farm's patd arm is the suite test.
+- npnr/tools/lp_table.py tabulates the local A/B against v14's result lines.
 
