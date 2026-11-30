@@ -648,3 +648,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 - **Farm filed:** np_build_a12 (same proof as a11) and two arms on it: **np_v14ab_tpdd** (= TPD + DIRECT, template
   kernels) and **np_v14ab_tfcd** (= TFC + DIRECT, all 46). Predictions in their headers: -3 .. -9 % geomean against
   TPD / TFC. Local flows with DIRECT next (test_stdint, binary_search), and binary_search screens (queued).
+
+### 2026-11-30 08:30 UTC: queued: the direct-pip flow A/B on test_stdint s1 (one binary, one template)
+- np_x16d (tc/x16: pins + A6 + template + DPATH + NEXTPNR_DIRECT=1) and np_x16t (the same, DIRECT off), flow v14_1b,
+  each in its own worktree, started when the desktop's load is below 7. **PREDICTION:** np_x16d's P 3-9 % below
+  np_x16t's, both PASS 4/4 with bits EQUIVALENT.
