@@ -891,3 +891,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   hops per data path (logic on the slice's dedicated paths: MUXF7/F8, carry chains, LUT -> FF without leaving the
   slice), which is synthesis plus packing, not placement.
 - Margins: nothing of mine changes the guard, band, draws or corners.
+
+### 2026-11-30 17:53 UTC: check: RDISC dropped (TPDDR / TPDD 1.124 over 10, one kernel lost); TPDD -5.8 %; TFCN 3 tasks in
+- Farm (npnr/tools/ab_seeds.py, arm_cmp.py): TPDDR against v14 +6.6 % over 10 kernels, PASS 10 of 11 where v14 has
+  11; against TPDD 1.124 over 10. **RDISC is dropped** (my prediction -3 .. -9 % against TPDD failed; the reason as at
+  17:05: discounted request paths outgrow their data paths and the lines shrink to nothing). TPDD -5.8 % over 14
+  (TPDD / TPD 0.988 over 11). TFCN: 3 latency kernels in, 1.063 against TFC (too few to read). np_v14ab_tfc4 waits:
+  the account's 250 queued-or-running tasks are reached.
+- Local two-port mul_example (base / TFC / TFCN): at it 5-6, no result yet. Inbox: nothing new. PROGRAM unchanged since
+  ef4e1d0f9b.
