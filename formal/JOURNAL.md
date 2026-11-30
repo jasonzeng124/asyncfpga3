@@ -4656,3 +4656,11 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - **Waiting for:** v14st2 and v14fc8 (0 tasks); npnr routes (none; would need the variant binary to rebuild); new board
   items (queue ends at 54); audit rows on A93 / A94.
 - **Next re-read:** ~01:53. Lock: refresh by ~00:45.
+### progress 00:36 -- A95: board item 53c (v14_1a's 18 routes) checked before it runs
+- Bits: all 18 rebuilds = item 53c's specs (sdf, trimmed fasm).
+- Lean (Item53c, 19 new files, check.sh OK): weakest steer of 15 routes (thinnest sqrtsub +708; collatz's are A91 /
+  A94's), FillStore (+501, write enable), RamOpen clock-to-out dot2 / gather / memsum (+279 / +1222 / +808). RAM setup
+  already in RamV14 / FillCtlRam (+72 memsum).
+- Not in Lean: mux selects (the weakest element on 8 routes; quadrec's umux3.uj1 0.113, -5 ps over the whole band).
+- lean_steerrace.py: hE / hzero discharged without unfolding the instance (sqrtsub's 4-term file broke simp).
+- Batch C: v14_3a 13, v14_3b 10 done; v14_4a / v14_4b running.

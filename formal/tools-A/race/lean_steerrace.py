@@ -361,10 +361,10 @@ theorem setup%s (N : Net) (x : Beh) (hN : N.WF) (hb : Behaves (pk %d %d) N x) (h
         (∀ i, i < I%s.sg.k → F i t ≤ t ∧ SumAdm (pk %d %d) c (pinArcs I%s.sg I%s.spcs i) (t - F i t)) ∧
         x I%s.sg.out t = I%s.sg.init.testBit (addr I%s.sg.k fun i => x (I%s.srcOf i) (F i t))) ∧
       ∃ v : Bool, ∀ t, t0 + %d ≤ t → t ≤ E → x %d (F %d t) = true → x %d (F %d t) = v :=
-  steer_safe I%s hI%s N x hN hb hmem t0 E hS (by simp only [I%s]; omega) hl0 hl1 hstore
-    (fun u hu => by simp [I%s] at hu) hstab hhigh
+  steer_safe I%s hI%s N x hN hb hmem t0 E hS (by show t0 + 0 ≤ E; omega) hl0 hl1 hstore
+    (fun u hu => by cases hu) hstab hhigh
 """ % (sfx, sfx, doc, sfx, KN, KD, sfx, Smax, KA, nL, KA, nL, NS, sfx, KA, sfx, sorted(highS), KA + 1, KN, KD, sfx, sfx, sfx, KN, KD, sfx, sfx,
-       sfx, sfx, sfx, sfx, Tlo, nReq, pr, nCond, pc, sfx, sfx, sfx, sfx)
+       sfx, sfx, sfx, sfx, Tlo, nReq, pr, nCond, pc, sfx, sfx)
   return {"body": "\n".join(body), "thm": thm, "margin": min(margin), "name": tname, "launch": lname(nL), "cone": len(crow)}
 
 # ---- emit: every term of the steer ------------------------------------------------------------------------------

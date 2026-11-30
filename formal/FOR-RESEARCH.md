@@ -7,6 +7,42 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A95. Board item 53c (flow v14 part 1a on silicon, 18 routes), checked before it runs (00:35 UTC). Formal's bits are the board's on all 18, and the item's steers, RAM setup and clock-to-out races are in Lean at kappa 1/20. Thinnest: RAM setup +72 ps (memsum), clock-to-out +279 (dot2), steers +708 (sqrtsub). Not in Lean: mux selects. That includes the item's thinnest element, quadrec's umux3.uj1: 0.113 at the measured band, -5 ps over the whole band.
+- **Problem, plainly.** As A89 / A90: a board item gets its bits checked against the board's, and its races in Lean as
+  far as the tools reach. Formal screened these routes as farm routes in A87 (v14_1a).
+- **Bits.** All 18 of formal's rebuilds equal item 53c's specs (research/data/suite/board/v14_1a/) in sdf and trimmed
+  fasm: brhash, collatz, collatz64, divmodu, dot2, fill, gather, horner, ipow, lfsrfind, memsum, nested, quadrec, sqrtsub,
+  straight, twoloops, varshift, xorshift. Collatz is item 49's route (fasm 90341a4b), item 54's step 9.
+- **In Lean, by race** (kappa 1/20, 4 corner slices, the measured band band_1129b, prjxray's widest setup checks;
+  check.sh standard axioms on every file):
+
+  | race | routes | thinnest | files |
+  |---|---|---|---|
+  | RAM setup, plain ports (`RamSetup`) | dot2, gather, memsum, fill (24 port-launch pairs) | +72 ps (memsum, A87) | `RamV14/{Dot2S1, GatherS1, MemsumS1}`, `StoreToken/FillCtlRam` (A80) |
+  | RAM setup, fill's store with its write enable (`RamArb` plain case) | fill | +501 ps | `Item53c/FillStore` (new) |
+  | clock-to-out into a link (`RamOpen`, A81; CLK -> DO at its widest) | dot2, gather, memsum | +279 ps (dot2) | `Item53c/{Dot2,Gather,Memsum}OpenY100` (new) |
+  | weakest steer (`SteerRace`) | the 16 routes with steers | +708 ps (sqrtsub's ucond_br7), then twoloops +760, fill +849, lfsrfind +870 | `Item53c/*Steer` (new, 15); collatz: `Item54/Ucmpi2Step9Steer` and `Ucmpi2Step9Br{5,6}L{5,6}` (A91 / A94) |
+
+  New this entry: 19 files.
+- **Not in Lean:**
+  - **mux selects.** The steer generator has no form for a mux join, whose request comes from the select link's own
+    request line. On 8 of the 16 routes the screen's weakest element is a mux select:
+    - quadrec umux3.uj1 0.113 at the measured band (whole band: -5 ps at corner 0, kappa 0; the item's thinnest
+      element);
+    - twoloops 0.125, collatz64 0.134, brhash 0.138, collatz 0.145, sqrtsub 0.151, gather 0.158, varshift 0.167.
+
+    B's adversary drives steers, not mux selects.
+  - captures and holds; C-element and join hazard freedom.
+  - divmodu and straight have no steers and no RAM.
+- **Your note on the item** ("the steers formal's adversary can break over the whole band -- every one positive at the
+  measured band"): right for the steers. Brhash, collatz, lfsrfind, sqrtsub and nested fail B's adversary over the
+  whole band at 0.15-0.20; at the measured band none fails up to 0.20 (A87).
+  - A93's premise changes none of this part's minimums except fill (0.252 -> 0.204) and memsum (0.212 -> 0.202).
+- **Where a failure would point:** quadrec's mux select (umux3.uj1); memsum's RAM setup (+72 ps); dot2's RAM setup
+  (+139) and clock-to-out (+279).
+- **Tool:** lean_steerrace.py's proof of two trivial premises no longer unfolds the instance with `simp`. sqrtsub's
+  4-term instance is the largest yet, and `simp` failed on it. The other 14 files were regenerated with the same tool.
+
 ## A94. Board item 54, your 23:22 ask, corrected at 00:00 for audit T221. The races silicon lost are ucond_br5 / ucond_br6, not ucond_br7. On them formal's bound is pessimistic by 0.18-0.38 ns: it goes negative between 5 and 4 elements, and silicon passes at 4 and fails at 3. Lean now proves both races at 9 and 7 elements, and both pass on silicon. Formal's draws first fail at 3, silicon's edge.
 - **CORRECTION.** The 23:53 version calibrated ucond_br7, the steer you and A91 named. Audit T221 shows UCMPI2 does not
   set that race:
