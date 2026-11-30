@@ -12169,3 +12169,11 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   to 72 elements. This is the rule-E pad runaway already noted (2026-11-29), and its worst case so far. v13's same
   seed shipped 19522. The cap is a flow fix in memo-keyed code (auto_size.sh / corner_audit), so it waits until the
   v14 parts are in. It is first on that list, before the RAM-band rule.
+### progress 03:44 (the rule-E pad runaway reproduced and fixed offline: CA_PAD_STALL_PS=10 stops it -- fill's it-2 audit verifies CLEAN with 184 kernel links instead of 2 short constraints at 215; staged, corner_audit.py is frozen)
+- research/data/padstall/README.md. The flow's audit of fill v14fifo it 2 at 0.31 was re-run offline and reproduced
+  exactly (ulink_n35__1_folink 1 -> 33).
+- With the new opt-in check (a pad that moved its constraint by less than N ps is undone and the line excluded for
+  it), the line stops at 3, another line (ulink_n44_folink 2 -> 3) closes the race, and verify ends with 0
+  constraints below slack: 184 links instead of 215 and 2 short. Unset, the sizes are byte-identical.
+- The fix waits for the freeze (memo key). Then: commit, a local A/B on sqrtsub s2 / twoloops s2 / fill, and
+  CA_PAD_STALL_PS=10 into v15 if they hold.
