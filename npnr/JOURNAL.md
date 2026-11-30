@@ -4,27 +4,26 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
-- 2026-11-30 08:26 UTC. **New lead: the CLB's direct pips.** A LUT -> LUT hop inside one slice costs the judge 85 ps or 700 ps
-  depending on the two LUTs' positions and the pin: each CLB output reaches 6 LUT pins of its CLB through one switch
-  pip (LOGIC_OUTS -> IMUX), everything else bounces out and back. nextpnr's placer could not see it. npnr-dev 3fe4fce4
-  (scratch tc/x16, **NEXTPNR_DIRECT=1**): the direct pips (found in the routing graph) priced in the placement estimate
-  at the judge's per-pin delays, and the A6 pass direct-aware. First screen, test_stdint s1 at v14's sizes, one seed:
-  nextpnr's routed period 54662 -> 49341 ps (-9.7 %); 510 critical LUT inputs can take a direct pip. Seed screens
-  running (scratch/dirscreen.sh), then the flow.
-- **What the flow shows so far (local, seed 1, against flow v14's s1; v14's own 4 seeds move a kernel +-5-10 %):**
-  test_stdint: template + DPATH 41158 (-13.6 %), BD_NOCARRY alone 44153 (-7.3 %), template-free + CTRL 44906 (-5.7 %);
-  binary_search: template + DPATH 29268 (-6.1 %), template 29388 (-5.7 %); collatz template-free + CTRL 14835 (+7.4 %).
-  The template mode had a bug in all those runs (stale user indices after the A6 pass; fixed in a11, npnr-dev
-  256fd35d).
-- **Farm** (suite, flow v14 s1, waits behind research's parts): arms P (pins), TF (template-free, no CTRL), PAT, PATD
-  (template, with the bug), TFC (template-free + CTRL 0.95, tc/a10), TPD (PATD on the fixed a11; np_build_a11 filed
-  07:47). Partials: TF 28/46 +0.6 % geomean over 16 period kernels (-2.3 % vs v14's seed means); P 20/46 +0.1 %.
-  Template-free alone is not a gain. Score: `python3 npnr/tools/ab_table.py np_np_v14ab_p np_np_v14ab_pat
-  np_np_v14ab_patd np_np_v14ab_tf np_np_v14ab_tfc np_np_v14ab_tpd` after `git fetch origin claude/cluster`.
-- **Running locally:** two-port (research's knobs, local-only branch npnr-2p) test_stdint s1 with the base nextpnr
-  and with tc/a11 template-free + CTRL (research asked for the combined A/B); v14st2 + tf + CTRL test_stdint.
-- Toolchains (~/dev2/proj/afpga-npnr/tc): a11 = the fixed template mode (bc5c9c2105707fd3); x14 = + RDISC; x16 = +
-  DIRECT. All knobs off when unset (x15 without knobs rebuilt x14's screen route byte for byte).
+- 2026-11-30 09:51 UTC. **Main lead: the CLB's direct pips (NEXTPNR_DIRECT=1, npnr-dev 3fe4fce4, farm tc/a12).** Each CLB output
+  reaches 6 LUT pins of its own CLB through one switch pip; the judge charges ~85-160 ps on one against ~270-410 for
+  any other hop. Priced in the placement estimate and the A6 pass. Fixed sizes: test_stdint -7.9 .. -9.8 % (3 seeds),
+  binary_search -12.9 / -8.2 %. Flow (local, test_stdint s1, one binary and template, DIRECT on / off): search bases
+  42003 vs 45201 ps (-7.1 %), draws running. On that cycle 46 of 108 arcs are still "far" hops (~407 ps, 45 % of P).
+- **Farm** (suite, flow v14 s1; ab_table.py, against v14's s1 / v14's 4-seed means): P (pins) +0.6 % / -3.9 % over 18;
+  PAT (template, with the stale-index bug) -6.1 % / -9.9 % over 14; PATD -6.0 % / -6.9 % over 7; TF +4.1 % / +0.1 %
+  over 18; TFC (template-free + CTRL) -1.8 % / -10.1 % over 4; TFCD (+ DIRECT) running; TPD (bug fixed, tc/a11) and
+  TPDD (+ DIRECT, tc/a12) waiting. np_build_a11 failed on the farm side; np_build_a11b filed (09:44). Score:
+  `python3 npnr/tools/ab_table.py np_np_v14ab_p np_np_v14ab_pat np_np_v14ab_patd np_np_v14ab_tf np_np_v14ab_tfc
+  np_np_v14ab_tpd np_np_v14ab_tpdd np_np_v14ab_tfcd` after `git fetch origin claude/cluster`. READY needs the suite.
+- **Local flows (seed 1, against v14's s1):** test_stdint template + DPATH 41158 (-13.6 %, with the bug), BD_NOCARRY
+  alone 44153 (-7.3 %), template-free + CTRL 44906 (-5.7 %); binary_search template + DPATH 29268 (-6.1 %). Running:
+  two-port (research's knobs, local branch npnr-2p) test_stdint with the base nextpnr (search 18252) and with
+  template-free + CTRL (16616); np_x16d / np_x16t (above).
+- **Now:** why nextpnr's placement estimate of the cycle is ~29 % below its routed period (35022 vs 49341 ps on
+  test_stdint): per-arc dump (NEXTPNR_ASYNC_ARCDUMP, npnr-dev d6da94be, scratch tc/x19). Refinement knobs
+  (NEXTPNR_REFINE_LAMBDA 0.8, CRIT_EXP 4) screened: +0.5 / +1.6 % against DIRECT alone, no help.
+- Toolchains (~/dev2/proj/afpga-npnr/tc): a11 = the fixed template mode (bc5c9c2105707fd3); x16 = + RDISC + DIRECT
+  (= farm a12's source); x19 = + the arc dump. All knobs off when unset.
 
 ## Later (small ideas, one line each)
 - DPATH's cell delays are 0.6 x nextpnr's for every type; the judge charges CARRY4 / MUXF7-8 at SLOW_MAX (~1.0 x) and
