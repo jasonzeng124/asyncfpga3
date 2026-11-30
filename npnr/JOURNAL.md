@@ -295,3 +295,18 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 - The farm is full (research's v14 seeds): even the one-task build waits. Local runs carry the evidence for now:
   started np_a7patd binary_search (02:54 UTC).
 
+### 2026-11-30 03:00 UTC: test_stdint's shipped cycles, split: the pins cut control 38 %, the lines took most of it back
+- p_corner worst on the two flows' shipped routes reproduces their P (template only 43977, pins + A6 + template
+  43987); cycle_mix.py on their event graphs, against v14's (47616), ps (cell + wire per class):
+
+  | route | inside lines | into lines | out of lines | control |
+  |---|---|---|---|---|
+  | v14 | 16523 (41 arcs) | 4300 | 5630 | 21163 (39 arcs) |
+  | template only | 15398 (40) | 5022 | 5537 | 18020 (38) |
+  | pins + A6 + template | **19862 (63)** | 5755 | 5315 | **13055 (33)** |
+
+- So the pins did what they do at fixed sizes on the control arcs (-8.1 ns, -38 %), and the re-sized lines and their
+  entries gave back 4.8 ns of it: the request-side control is pinned to the data, and the data got no faster (the
+  template pulls the control together, not the data). DPATH is the missing half; its route is queued for the same
+  split (runs/split/run_patd.sh, starts when the load drops below 6).
+
