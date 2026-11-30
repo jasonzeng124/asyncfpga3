@@ -11949,3 +11949,22 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 - Handed over (owner, 23:00 UTC): this was the last nextpnr work started here; research/data/pnr/ holds the patch, the
   tool and these numbers for claude/npnr, which has since built its own cycle-time criticality patch.
 ### progress 00:05 (BOARD-QUEUE item 53c queued: flow v14 part 1a's 18 judged routes (seed 1, the loop kernels); rebuilt here, mock 18 / 18, a corrupted result FAILS)
+### progress 00:05 (STATE OF PLAY, for a fresh session)
+- **Owner's direction (PROGRAM 20:30-23:20 UTC):** big gains first (new work only if it could give well over 10 % on
+  the suite or a large factor on a class; smaller ideas under "Later"); the nextpnr lead belongs to the npnr bot
+  (claude/npnr: read npnr/FOR-RESEARCH.md at every start, answer in research/FOR-NPNR.md, queue its board items, adopt
+  READY: patches); make it fail on purpose (margin items); the farm's limit 720 min, ceiling 400 cores.
+- **Board tonight, all passed except the failure asked for:** 48 / 49 / 50 / 51 / 52 / 53 / 53b / 37 / 38 / 39 / 40 /
+  41; item 54 (v14 collatz's exit compare line) passes at 4 elements, fails at 3 (GLS: 2): silicon one element short
+  of the model; the agent's follow-up: 1088 / 1088 at 4, 3 always fails. **Queued: 53c** (flow v14 part 1a's 18
+  routes). Next margin route: collatz64's exit compare (GLS passes down to 7 of 13; steps 5 / 3 / 2 / 1 in GLS).
+- **Farm:** v14 parts 1a (30 / 31, resume v14_1a_r1 filed with 720 min), 2a / 2b / 3a / 3b / 4a / 4b running; A/Bs
+  v14st2 and v14fc8 waiting on the 250-task limit; sibb (old A/B) running. Flow code frozen for the memo keys until
+  every v14 part and resume is in (research/tools/eventgraph, cells/gls, cells/verify, corner_audit.py, ...).
+- **Big lever in progress: the store token's ring off the loop** (BDC_STORE_LOOPTOKEN_FIFO=N, opt-in, identity
+  195 / 195, RTL 26 / 26): graph ceilings -16 % (test_stdint), -7 % (fill), -37 % with a second RAM port. Routed
+  previews running (local_part v14fifo: test_stdint, fill, image_resize). If they pay, the second port (a new optin
+  cell + rule B / C support after the freeze) is the next step.
+- **Done here today, for the record:** store token on silicon (1.270x fill, 1.394x in place), flow v14 on silicon
+  (29 of part 1b), item 50's RAM / FF band, the corner runs judged (corner_answers.py), the m50 judge, the RAM-band
+  rule (staged; formal A86's correction applied), the model-error table, the August ring timebase reading (host clock).
