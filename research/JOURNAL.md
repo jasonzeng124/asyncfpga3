@@ -12227,3 +12227,17 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   (15-40 % below 45156) missed on the good side.
 - Two of two in-place kernels at about -44 % on one seed each. image_resize's preview is in its loop (it 8). The
   test_stdint board item (56) waits on its strict gate, running now.
+### progress 06:26 (my error, caught before the board: the first strict gate on the two-port routes ran on UNTRIMMED bits -- 22 runs voided, rerunning; board_rebuild.sh no longer leaves an untrimmed .bit behind a refusal)
+- I ran board_rebuild.sh on the new twoport specs while FASM was still the placeholder 00000000. It refused at the
+  fasm check ("NOT the bits judged") before making the bit from the trimmed fasm, and the hw dir kept the build's
+  untrimmed .bit. I then filled FASM and started the strict gate on that dir without rebuilding.
+- All 22 runs (test_stdint and mul_example, 11 columns each) PASSED with arrays right, but every provenance said NOT
+  EQUIVALENT: 8 LUT FUNCTION DIFFERS on the trimmed lines' entry LUTs. Untrimmed bits against a trimmed json -- the
+  error claude/npnr found in rebuild_variant.sh this morning, again.
+  - The runs are kept as /tmp/bot/b56/strict_UNTRIMMED_BITS_void; they say only that the untrimmed circuits pass.
+- Fix: board_rebuild.sh now moves the build's .bit to .untrimmed.bit right after the build. A .bit is left only by a
+  rebuild that passed every check, and the bit is always made again from the checked trimmed fasm.
+- Both routes rebuilt from the filled specs: OK (test_stdint sdf 08b2f362, fasm afd16cff; mul_example sdf 5285cadc,
+  fasm d25a8808). The strict gate is running again on those bits. Item 56 waits for it, with every verdict required
+  EQUIVALENT.
+- Rule for my records: a gate's line counts only if its provenance says EQUIVALENT (as for p_corner, 01:4x).

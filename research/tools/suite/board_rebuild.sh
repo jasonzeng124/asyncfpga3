@@ -35,6 +35,11 @@ env LANE_NORUN=1 BDC_AUTO_REWRITES=0 research/tools/fifteen/lane2.sh "${BQ_LANE:
 sdf=$(md5sum < "$H/$D.sdf" | cut -c1-8)
 [ "$sdf" = "$WS" ] || { echo "board_rebuild: sdf $sdf, not $WS: NOT the route judged (do not use it)"; exit 1; }
 cp "$H/${D}_routed.json" "$H/${D}_routed.untrimmed.json"; cp "$H/$D.fasm" "$H/$D.untrimmed.fasm"
+# The build's .bit is the UNTRIMMED circuit's: moved out of the way here, so that a .bit is left in $H only by a rebuild
+# that passed every check below (the bit is always made again from the checked trimmed fasm). 2026-11-30: after a refusal
+# at the fasm check, a strict GLS gate ran on the untrimmed .bit left here, against the trimmed json, and judged circuits
+# the board would never run (research/JOURNAL.md 2026-11-30).
+[ -f "$H/$D.bit" ] && mv "$H/$D.bit" "$H/$D.untrimmed.bit"
 if [ "$TR" != - ] && [ -n "$TR" ]; then
   # the trims see the spec's ENV, as the flow's trim step saw the flow's: trim_lines.py names a multi-stage link's
   # _SDELAY line by the stage-aware rule only under TRIM_STAGEFIX=1 / AUTO_OVERBUILD / BD_SYMTRIM (flows v11 on), and
