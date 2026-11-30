@@ -526,3 +526,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 - Inside the seed spread, and below my prediction (-5 .. -12 %). Without a weight on the handshake arcs, as on v14
   (arm TF's test_stdint +7.1 %). The same with CTRL 0.95 (np_a10tfc_st2) is running.
 
+### 2026-11-30 07:27 UTC: BD_NOCARRY alone, test_stdint: PASS 44153 (-7.3 %), with v14's own nextpnr
+- np_nc test_stdint s1 (local flow v14_1b + BD_NOCARRY=auto, tc/base = the installed nextpnr's source; the chooser
+  took uaddi0 only): **status=PASS draws=4/4 P=44153** (v14 47616: -7.3 %; v14's 4-seed mean 47635: -7.3 %)
+  P_untrimmed=47037 (52206: -9.9 %) **P_meas=42832 (46321: -7.5 %)** P_slowmax=83614 (92569: -9.7 %) call latency 17424
+  (18816: -7.4 %) rule=clean it=5 bits=EQUIVALENT **luts=344 (409: -16 %)**. Prediction was 43500-46500: inside.
+- A synthesis-only gain: the 8-bit cube-plus-add as LUT7 / LUT8 slices instead of full adders and two carry chains,
+  so uaddi0's line is shorter. It reaches the 6-7 kernels the scan found (most by less: 190-1000 ps a region).
+- Running: np_a7patd_nc (template + DPATH + BD_NOCARRY) on test_stdint, to see the two stack (patd alone: 41158).
+
