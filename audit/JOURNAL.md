@@ -4595,3 +4595,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   3 / 3 at 218 -> ratios 1.85 / 2.09 with own controls = the prediction; negative control (USETUP_B 1 element) 1237
   setup violations, 0 / 4; closest same-word cross-port pair 16.1 ns (UG473's window 3 ns). The patch's collision
   window (TCLK_DO) is narrower than UG473's -- moot here, noted for future routes. strip_mon.py now also strips RAMXMON.
+### progress 08:33
+- Board item 56 (76b3e0b156) audited: own oracles 4/4, 4/4, 3/3, 3/3 (arrays); md5s = specs = own rebuilds; ratios
+  1.813 / 2.071 from the logs; ring 0.9242 / 0.9245; board / own GLS 0.952-0.994 (T214 now 28 points, range same).
+  CONFIRMED. The two-port RAM is right on silicon on both kernels.
