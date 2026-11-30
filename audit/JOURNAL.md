@@ -4670,3 +4670,8 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   of dot2 / fill / test_memory_1 / while_loop_3 with the five knobs (sdf 0c0ae80c / 17d58c64 / f1c11f9e / 9f18ca58).
   The LUT_A6 pass moved / swapped inputs on ~1300-1600 LUTs per route; every chain VERDICT EQUIVALENT. GLS answers:
   fill, test_memory_1 done; dot2, while_loop_3 finishing.
+### progress 17:49
+- T242 done: npnr's READY (async-timing patch + TFC knobs) CONFIRMED on the owner's five questions for what it claims:
+  same-seed -6.4 % P over 19 / -8.0 % latency over 12 reproduce; own build 10 fingerprints + new literal; off-path
+  byte-identical; 4 TFC routes byte for byte with the knobs; LUT_A6 rewiring EQUIVALENT and right in own GLS. Limits:
+  seed 1 only, 31 / 46 kernels (15 timeouts), no silicon yet.
