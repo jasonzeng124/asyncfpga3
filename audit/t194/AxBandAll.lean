@@ -455,6 +455,18 @@ import Formal.Band.Inst.StoreToken.FillSltRam
 import Formal.Band.Inst.StoreToken.FillSltSteer
 import Formal.Band.Inst.StoreToken.FillSltTokenSteer5
 import Formal.Band.Inst.StoreToken.FillSltTokenSteer6
+import Formal.Band.Inst.StoreTokenV14.MulExampleS1Arb
+import Formal.Band.Inst.StoreTokenV14.MulExampleS1TokenMuxJ0
+import Formal.Band.Inst.StoreTokenV14.MulExampleS1TokenSteer
+import Formal.Band.Inst.StoreTokenV14.MulExampleS2Arb
+import Formal.Band.Inst.StoreTokenV14.MulExampleS2TokenMuxJ1
+import Formal.Band.Inst.StoreTokenV14.MulExampleS2TokenSteer
+import Formal.Band.Inst.StoreTokenV14.MulExampleS3Arb
+import Formal.Band.Inst.StoreTokenV14.MulExampleS3TokenMuxJ1
+import Formal.Band.Inst.StoreTokenV14.MulExampleS3TokenSteer
+import Formal.Band.Inst.StoreTokenV14.MulExampleS4Arb
+import Formal.Band.Inst.StoreTokenV14.MulExampleS4TokenMuxJ0
+import Formal.Band.Inst.StoreTokenV14.MulExampleS4TokenSteer
 import Formal.Band.Inst.StoreTokenV14.TestMemory1S1Arb
 import Formal.Band.Inst.StoreTokenV14.TestMemory1S1TokenMuxMJ1
 import Formal.Band.Inst.StoreTokenV14.TestMemory1S1TokenSteer
@@ -485,9 +497,18 @@ import Formal.Band.Inst.StoreTokenV14.TestMemory2S4Arb
 import Formal.Band.Inst.StoreTokenV14.TestMemory2S4TokenMuxJ1
 import Formal.Band.Inst.StoreTokenV14.TestMemory2S4TokenMuxMJ1
 import Formal.Band.Inst.StoreTokenV14.TestMemory2S4TokenSteer
+import Formal.Band.Inst.StoreTokenV14.TestStdintS1Arb
+import Formal.Band.Inst.StoreTokenV14.TestStdintS1TokenMuxJ1
+import Formal.Band.Inst.StoreTokenV14.TestStdintS1TokenSteer
 import Formal.Band.Inst.StoreTokenV14.TestStdintS2Arb
 import Formal.Band.Inst.StoreTokenV14.TestStdintS2TokenMuxJ0
 import Formal.Band.Inst.StoreTokenV14.TestStdintS2TokenSteer
+import Formal.Band.Inst.StoreTokenV14.TestStdintS3Arb
+import Formal.Band.Inst.StoreTokenV14.TestStdintS3TokenMuxJ1
+import Formal.Band.Inst.StoreTokenV14.TestStdintS3TokenSteer
+import Formal.Band.Inst.StoreTokenV14.TestStdintS4Arb
+import Formal.Band.Inst.StoreTokenV14.TestStdintS4TokenMuxJ0
+import Formal.Band.Inst.StoreTokenV14.TestStdintS4TokenSteer
 import Formal.Band.Inst.V14pCollatzBr7
 import Formal.Band.RamArb
 import Formal.Band.RamCo
@@ -8880,6 +8901,110 @@ import Formal.Band.TabTree
 #print axioms Formal.Band.Inst.StoreToken.FillSltTokenSteer6.setup_1
 #print axioms Formal.Band.Inst.StoreToken.FillSltTokenSteer6.hI_2
 #print axioms Formal.Band.Inst.StoreToken.FillSltTokenSteer6.setup_2
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS1Arb.hI_0
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS1Arb.setup_0
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS1Arb.hI_1
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS1Arb.setup_1
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS1Arb.hI_2
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS1Arb.setup_2
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS1Arb.hI_3
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS1Arb.setup_3
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS1Arb.hI_4
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS1Arb.setup_4
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS1Arb.hI_5
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS1Arb.setup_5
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS1Arb.hI_6
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS1Arb.setup_6
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS1Arb.hI_7
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS1Arb.setup_7
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS1Arb.hI_8
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS1Arb.setup_8
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS1Arb.hI_9
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS1Arb.setup_9
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS1TokenMuxJ0.hI
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS1TokenMuxJ0.setup
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS1TokenSteer.hI_0
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS1TokenSteer.setup_0
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS1TokenSteer.hI_1
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS1TokenSteer.setup_1
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS2Arb.hI_0
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS2Arb.setup_0
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS2Arb.hI_1
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS2Arb.setup_1
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS2Arb.hI_2
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS2Arb.setup_2
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS2Arb.hI_3
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS2Arb.setup_3
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS2Arb.hI_4
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS2Arb.setup_4
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS2Arb.hI_5
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS2Arb.setup_5
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS2Arb.hI_6
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS2Arb.setup_6
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS2Arb.hI_7
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS2Arb.setup_7
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS2Arb.hI_8
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS2Arb.setup_8
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS2Arb.hI_9
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS2Arb.setup_9
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS2TokenMuxJ1.hI
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS2TokenMuxJ1.setup
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS2TokenSteer.hI_0
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS2TokenSteer.setup_0
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS2TokenSteer.hI_1
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS2TokenSteer.setup_1
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS3Arb.hI_0
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS3Arb.setup_0
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS3Arb.hI_1
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS3Arb.setup_1
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS3Arb.hI_2
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS3Arb.setup_2
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS3Arb.hI_3
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS3Arb.setup_3
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS3Arb.hI_4
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS3Arb.setup_4
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS3Arb.hI_5
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS3Arb.setup_5
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS3Arb.hI_6
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS3Arb.setup_6
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS3Arb.hI_7
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS3Arb.setup_7
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS3Arb.hI_8
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS3Arb.setup_8
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS3Arb.hI_9
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS3Arb.setup_9
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS3TokenMuxJ1.hI
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS3TokenMuxJ1.setup
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS3TokenSteer.hI_0
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS3TokenSteer.setup_0
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS3TokenSteer.hI_1
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS3TokenSteer.setup_1
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS4Arb.hI_0
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS4Arb.setup_0
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS4Arb.hI_1
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS4Arb.setup_1
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS4Arb.hI_2
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS4Arb.setup_2
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS4Arb.hI_3
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS4Arb.setup_3
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS4Arb.hI_4
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS4Arb.setup_4
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS4Arb.hI_5
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS4Arb.setup_5
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS4Arb.hI_6
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS4Arb.setup_6
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS4Arb.hI_7
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS4Arb.setup_7
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS4Arb.hI_8
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS4Arb.setup_8
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS4Arb.hI_9
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS4Arb.setup_9
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS4TokenMuxJ0.hI
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS4TokenMuxJ0.setup
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS4TokenSteer.hI_0
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS4TokenSteer.setup_0
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS4TokenSteer.hI_1
+#print axioms Formal.Band.Inst.StoreTokenV14.MulExampleS4TokenSteer.setup_1
 #print axioms Formal.Band.Inst.StoreTokenV14.TestMemory1S1Arb.hI_0
 #print axioms Formal.Band.Inst.StoreTokenV14.TestMemory1S1Arb.setup_0
 #print axioms Formal.Band.Inst.StoreTokenV14.TestMemory1S1Arb.hI_1
@@ -9116,6 +9241,20 @@ import Formal.Band.TabTree
 #print axioms Formal.Band.Inst.StoreTokenV14.TestMemory2S4TokenSteer.setup_1
 #print axioms Formal.Band.Inst.StoreTokenV14.TestMemory2S4TokenSteer.hI_2
 #print axioms Formal.Band.Inst.StoreTokenV14.TestMemory2S4TokenSteer.setup_2
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS1Arb.hI_0
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS1Arb.setup_0
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS1Arb.hI_1
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS1Arb.setup_1
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS1Arb.hI_2
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS1Arb.setup_2
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS1Arb.hI_3
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS1Arb.setup_3
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS1TokenMuxJ1.hI
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS1TokenMuxJ1.setup
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS1TokenSteer.hI_0
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS1TokenSteer.setup_0
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS1TokenSteer.hI_1
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS1TokenSteer.setup_1
 #print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS2Arb.hI_0
 #print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS2Arb.setup_0
 #print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS2Arb.hI_1
@@ -9132,6 +9271,38 @@ import Formal.Band.TabTree
 #print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS2TokenSteer.setup_0
 #print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS2TokenSteer.hI_1
 #print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS2TokenSteer.setup_1
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS3Arb.hI_0
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS3Arb.setup_0
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS3Arb.hI_1
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS3Arb.setup_1
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS3Arb.hI_2
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS3Arb.setup_2
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS3Arb.hI_3
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS3Arb.setup_3
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS3Arb.hI_4
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS3Arb.setup_4
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS3TokenMuxJ1.hI
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS3TokenMuxJ1.setup
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS3TokenSteer.hI_0
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS3TokenSteer.setup_0
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS3TokenSteer.hI_1
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS3TokenSteer.setup_1
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS4Arb.hI_0
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS4Arb.setup_0
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS4Arb.hI_1
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS4Arb.setup_1
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS4Arb.hI_2
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS4Arb.setup_2
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS4Arb.hI_3
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS4Arb.setup_3
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS4Arb.hI_4
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS4Arb.setup_4
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS4TokenMuxJ0.hI
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS4TokenMuxJ0.setup
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS4TokenSteer.hI_0
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS4TokenSteer.setup_0
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS4TokenSteer.hI_1
+#print axioms Formal.Band.Inst.StoreTokenV14.TestStdintS4TokenSteer.setup_1
 #print axioms Formal.Band.Inst.V14pCollatzBr7.hI
 #print axioms Formal.Band.Inst.V14pCollatzBr7.setup
 #print axioms Formal.Band.RamArb.valA_one

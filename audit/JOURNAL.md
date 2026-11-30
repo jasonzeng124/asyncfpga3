@@ -4523,3 +4523,9 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - Board item 55 (f11ba3e75d) audited: step md5s = own builds; own per-call check of all 8 steps + 5 additions
   reproduces every count, incl. the one wrong value (step 3, call 0: 0xffffffff vs 0x6f); ring 0.9243 / 0.9240.
   Silicon's edge = the GLS's (7 passes, 6 fails): item 54's offset not repeated. Row added; own step GLS still running.
+### progress 05:06
+- T229 GLS so far (measured band, c6419): steps 13 / 11 / 9 18 / 18 right; 8 and 7 16 calls done, no hang; 6 / 5 / 3
+  hang. The steer monitor sees ucond_br6 select changes while its request is high from step 9 on (step 9: one glitch
+  pair in call 15, answers right), so a rule-E violation in simulation is not yet a failure on this route. Formal's
+  six step-13 Lean files = own step-13 bits. Band build at bb9d7e0bef (544 modules) running; two earlier full builds
+  lost a module each to load (each builds alone).
