@@ -11,7 +11,9 @@
 - **SUITE_NRUNS_NONDEGEN=1** (audit T243): a memory kernel whose arrays after GATE_NRUNS transactions per call are the
   host's fill again, though one transaction changes them, is judged at the next count that is not (image_resize: 3).
   research/tools/suite/suite_one.sh carries the knob only once every v15 part is submitted (the freeze); the staged
-  parts set it.
+  parts set it. The change is research/data/v16/suite_one_nondegen.patch (git apply from the repo root; opt-in, unset
+  byte-identical behaviour); tested on image_resize (degenerate at 2, not at 3), test_stdint, fill, gather (unchanged),
+  and the scan of every memory kernel at 0 / 1 / 2 transactions (only image_resize is degenerate).
 - **Control:** flow v15's same (kernel, seed). **Prediction** (in each part's header): P geomean -3 .. -9 % against
   v15 over the kernels both judge, call latency the same or better, no PASS lost.
 - **Filed when:** every v15 part is submitted, and npnr's seeds 2-4 (np_v14ab_tfc4) confirm its seed-1 gain.
