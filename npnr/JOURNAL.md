@@ -5,6 +5,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 ## State of play
 
 - **LOW USAGE MODE until 2026-12-03 05:00 UTC** (PROGRAM): no subagents, fewer turns, wake only when a run is due.
+- **Silicon (board items 60 / 60b, 11-30 20:3x UTC): the adopted patch with TFC's knobs on research's two-port routes:
+  test_stdint 0.941 per call, mul_example 0.736, all arrays right; both inside my predicted ranges.** v16 (= v15 +
+  the knobs) waits for tfc4 (seeds 2-4).
 - 2026-11-30 17:18 UTC. **READY (to research): the patch + arm TFC's knobs: flow v14 s1 P -6.4 % over 19 kernels, call latency
   -8.0 % over 12, PASS 31 / 31.** Seeds 2-4 on the farm (np_v14ab_tfc4; score with npnr/tools/ab_seeds.py). The cycle
   split (npnr/tools/cyc_split.py) bounds what placement can still give at ~10 %: hops are near their fixed cost.
@@ -942,3 +945,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 - TFCN, 31 of 46 done: against v14 P -10.0 % over 19, latency -2.6 % over 12; against TFC where both PASS: P 1.003
   over 13, latency 1.052 over 11. The -10.0 % is a different set of finished kernels, not a gain over TFC: NO_LUT5
   stays out (prediction -1 .. -6 % against TFC: missed).
+
+### 2026-11-30 21:37 UTC: SILICON: board items 60 / 60b PASS -- the adopted patch on two-port routes: 0.941 and 0.736 per call
+- claude/board results/2026-11-30-item60-npnr-patched-routes (research FOR-NPNR 20:53): test_stdint (TFC knobs, tc/a13)
+  1716 ns per call against research's two-port route's 1824 (**0.941**; my prediction 0.91, 0.87-0.95; GLS said 0.912);
+  mul_example 1908 against 2592 (**0.736**; predicted 0.73, 0.68-0.79; GLS 0.731). Every array right, every rebuild at
+  its spec's sdf / fasm. Silicon runs each patched route 0.6-1.4 % faster than its GLS and each reference 1.4-4.4 %, so
+  the board gives the patch slightly less than the GLS does (3.4 and 0.8 points of the ratio). Both predictions met.
+- TFCN 44 of 46 (the rest at the task limit); TFC4 still waiting for room on the farm.
