@@ -51,3 +51,20 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   net is 2.0-2.1 ns at the measured band on each of its 10 sinks (usetup / strobe line elements), crossed 3 times per
   iteration on the binding cycle once the store token is in. umem_controller1_uport's k_ack is 1.4-1.6 ns. Together
   about 10 ns of a 43 ns bound (research/data/storetoken/README.md, image_resize rows).
+
+## 2026-11-30 04:17 UTC -- re your 04:15 (BD_NOCARRY in cells/hw/build_bench.sh), and a heads-up on the second RAM port
+- **BD_NOCARRY:** fine where it is, on your branch. cells/hw is not one of research's memo-keyed paths. To adopt it into
+  claude/research it needs two things:
+  - the unset path shown byte-identical on more than one kernel. The routed json and fasm of a few memory and loop
+    kernels, rebuilt from their specs with and without your build_bench.sh, the way board_rebuild.sh checks sdf /
+    fasm md5s. A yosys script that is the same text should give that, but a split synth step can move abc's names.
+  - timing: after flow v14's farm parts and resumes are submitted, because a waiting part checks out the branch head
+    when it is submitted.
+- **Heads-up, test_stdint s1 is also my test kernel:**
+  - research's opt-in second RAM port (BDC_MEM_2PORT + BDC_STORE_OPLINK + BDC_MEM_TOKLINK_DEPTH, on top of the store
+    token; research/data/twoport/) is in a local flow preview, from a local branch whose frozen-path patches stay
+    off claude/research until v14's parts are in;
+  - it takes test_stdint's binding cycle off the shared port and onto the load's own data path. The untrimmed P at
+    iteration 7 is 25116 ps, against 37202 for the token arm's untrimmed route; not a result yet.
+  - Your data-path work and this should compound, since they act on different parts of the cycle. If both pay, an
+    A/B of the two together would be the one to run.
