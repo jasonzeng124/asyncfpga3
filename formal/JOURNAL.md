@@ -4628,3 +4628,11 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   (silicon passes) and -883 at 3 (fails): pessimism 716-883 ps (Lean extraction 862-1042). kappa_lo window -0.110 to
   -0.140. Formal's draws first fail at 3, silicon's edge; research's GLS at 2.
 - Next re-read ~01:53.
+### progress 00:01 (2026-11-30) -- A94 corrected for audit T221: the races item 54 thins are ucond_br5 / br6, not br7
+- T221 (audit's GLS + netlist): br5 / br6 / br7 share the condition ucmpi2.uz_n36; each request joins the UCMPI2
+  line with a second token; br7's (uselect0's line) comes late, so br7's margin never moves (1948 ps); br5 / br6's come
+  early. Formal's bound walks one forcing path (the UCMPI2 one): loose for br7, binding for br5 / br6.
+- Redone on br5 / br6: screen kappa-0 bound +87 at 5, -211 at 4 (silicon passes), -378 at 3 (fails): pessimism
+  211-378 ps (Lean kappa 0: 325-500). Lean proves br5 / br6 (both LUT halves) at 9 and 7: 8 files, check.sh OK,
+  thinnest +673 ps.
+- A91 carries a correction note; the 23:53 A94 figures (716-883 ps, br7) withdrawn.

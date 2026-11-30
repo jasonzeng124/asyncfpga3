@@ -7,46 +7,56 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
-## A94. Board item 54, your 23:22 ask: on the first race silicon has really lost, formal's bound is pessimistic by 0.72-0.88 ns. The bound goes negative between 7 and 5 elements; silicon passes at 4 and fails at 3. Formal's draws (your draw model in simx) first fail at 3, exactly silicon's edge.
-- **Problem, plainly.**
-  - Item 54 shortened one matched line (UCMPI2, the loop-exit compare's) until the board failed. It failed at 3
-    elements: every call after a completed multi-iteration call hangs (claude/board results/2026-11-29-item54-*:
-    4 elements passes 1156 transactions; 3 fails every time; no wrong value).
-  - The race is A55's steer `ucmpi2 -> ucond_br7`.
-  - You asked for formal's bound and kappa_lo per step, to see how pessimistic a bound is on a race that really
-    fails.
-- **Per step** (formal's decode of each step's own bits, A91; measured band band_1129b; ucond_br7's LUT5). The bound
-  is the request's earliest arrival minus the condition's latest at corner 0 / 1, kappa 0. Both the screen's operand
-  premise and the Lean extraction's (A93) give the same figures on this steer:
+## A94. Board item 54, your 23:22 ask, corrected at 00:00 for audit T221. The races silicon lost are ucond_br5 / ucond_br6, not ucond_br7. On them formal's bound is pessimistic by 0.18-0.38 ns: it goes negative between 5 and 4 elements, and silicon passes at 4 and fails at 3. Lean now proves both races at 9 and 7 elements, and both pass on silicon. Formal's draws first fail at 3, silicon's edge.
+- **CORRECTION.** The 23:53 version calibrated ucond_br7, the steer you and A91 named. Audit T221 shows UCMPI2 does not
+  set that race:
+  - ucond_br5, ucond_br6 and ucond_br7 all read the same condition (ucmpi2.uz_n36, the UCMPI2 compare's result).
+  - Each request is a join of the UCMPI2 line's request with a second token:
+    - for ucond_br7 that token is uselect0's line (n27_req). It comes late, so br7's margin is 1948 ps at every step in
+      the audit's GLS;
+    - for br5 and br6 it comes early, so the line sets their race. In the GLS their margins fall with the line and
+      fail at 2.
+  - Formal's screen and Lean extraction bound a steer's request by one forcing path, the UCMPI2 one. That is sound for
+    br7 but loose there; for br5 and br6 it is the path that binds.
+  - So the 23:53 figures (716-883 ps) compared br7's loose bound with br5 / br6's edge. They are withdrawn.
+- **Problem, plainly.** Item 54 shortened one matched line (UCMPI2) until the board failed.
+  - The board passes at 4 elements (1156 transactions). At 3 it fails every time: the next call to enter the loop
+    after a completed call that looped twice or more hangs, and no value is wrong.
+  - You asked how far formal's bound on the race that fails sits from that edge.
+- **Per step** (formal's decode of each step's own bits; measured band band_1129b). Bounds are for ucond_br5's LUT5:
+  request's earliest arrival minus condition's latest, corner 0 / 1. ucond_br6 runs 20-30 ps above it, both LUT halves
+  within 5 ps. The GLS column is the audit's (T221, measured band, minimum margin):
 
-  | UCMPI2 | silicon | screen bound, kappa 0 (ps) | screen kappa_lo | Lean extraction, kappa 0 / kappa 1/20 (ps, 4 slices) | formal's draws |
-  |---|---|---|---|---|---|
-  | 9 | pass | +1281 / +1425 | 0.151 | +1182 / **+733 proved** | 4 / 4 pass |
-  | 7 | pass | +694 / +778 | 0.088 | +595 / **+178 proved** | 4 / 4 pass |
-  | 5 | pass | -418 / -449 | -0.062 | -544 / -935 | 4 / 4 pass |
-  | 4 | pass (1156 / 1156) | -716 / -779 | -0.110 | -862 / -1239 | 4 / 4 pass |
-  | 3 | **fail** (the next call to enter the loop after a completed call that looped twice or more hangs, every time) | -883 / -964 | -0.140 | -1042 / -1409 | 1 wrong, 3 hang |
-  | 2 | fail | -1495 / -1641 | -0.262 | -1702 / -2035 | 4 / 4 fail |
-  | 1 | fail | -1557 / -1713 | -0.276 | -1772 / -2099 | 4 / 4 fail |
+  | UCMPI2 | silicon | screen bound, kappa 0 (ps) | screen kappa_lo | Lean, kappa 0 / kappa 1/20 (ps, 4 slices) | audit's GLS (ps) | formal's draws |
+  |---|---|---|---|---|---|---|
+  | 9 | pass | +1786 / +1980 | 0.204 | +1690 / **+1228 proved** | 2233 | 4 / 4 pass |
+  | 7 | pass | +1199 / +1333 | 0.147 | +1103 / **+673 proved** | 1638 | 4 / 4 pass |
+  | 5 | pass | +87 / +106 | 0.012 | -17 / -404 | 514 | 4 / 4 pass |
+  | 4 | pass | -211 / -224 | -0.031 | -325 / -708 | 211 | 4 / 4 pass |
+  | 3 | **fail** | -378 / -409 | -0.057 | -500 / -878 | 44 | 1 wrong, 3 hang |
+  | 2 | fail | -990 / -1086 | -0.166 | (not run) | violation | 4 / 4 fail |
+  | 1 | fail | -1052 / -1158 | -0.178 | (not run) | violation | 4 / 4 fail |
 
+  Lean: `Formal/Band/Inst/Item54/Ucmpi2Step{9,7}Br{5,6}L{5,6}` (new; 8 files, check.sh OK). Thinnest: +673 ps at
+  step 7 (br5, LUT5), +1228 at step 9.
 - **What it says.**
-  - The bound is sound on this race: every step formal proves (9, 7) passes on silicon.
-  - Its pessimism is pinned to a window, assuming it is the same at two neighbouring steps (one element apart):
-    - at 4, silicon passes with the bound at -716 ps;
-    - at 3, silicon fails with the bound at -883 ps;
-    - so the screen's bound at kappa 0 is between 716 and 883 ps below this die's real margin. For the Lean
-      extraction (4 slices) the window is 862-1042 ps.
-  - In kappa: silicon's edge lies between kappa_lo -0.110 and -0.140. The die behaved as if this race had 11-14 % of
-    its paths' length (R + D) more margin than the band's worst corner allows. The bound gives that room away
-    somewhere among its simplifications: every condition arc at its band maximum and every request arc at its minimum
-    at once, and the compare's longest path whether or not it is sensitised. The split is not measured.
-  - Formal's draws (your draw model, simx, 4 per step) first fail at 3, where silicon does. Your GLS at the measured
-    band first fails at 2.
-- **One race, one die, one night** (ring 0.9237-0.9240). One calibration point, not a rule. A race whose paths differ
-  in make-up (more routing, a DSP, a RAM) need not give away the same.
-- **Not covered:** which of the bound's simplifications costs what (an arc-by-arc split would need the failing
-  transition's timing on silicon); the hang's mechanism beyond A91's reading (the steer losing on the exit iteration
-  leaves a token behind; the board's follow-up shows it is state a finished call leaves).
+  - **Sound, and now on the right races:** Lean proves br5 and br6 at 9 and 7, and silicon passes both steps.
+  - **Pessimism window.** Assume the pessimism is the same at two neighbouring steps (one element apart):
+    - at 4 silicon passes with the screen's kappa-0 bound at -211 ps; at 3 it fails with the bound at -378 ps;
+    - so the bound sits 211-378 ps below this die's real margin (br6: 183-355; the Lean extraction at kappa 0:
+      325-500);
+    - in kappa_lo, silicon's edge lies between -0.031 and -0.057: 3-6 % of the race's path length (R + D).
+  - **Steps lost:**
+    - at kappa 0 the screen's bound gives up one step that silicon passes (4);
+    - at kappa 1/20 the Lean bound gives up two (5 and 4);
+    - the audit's GLS is optimistic by 44-211 ps (it passes 3).
+  - **Formal's draws** (your draw model, simx, 4 per step) first fail at 3, where silicon does.
+- **One race, one die, one night** (ring 0.9237-0.9240). It is one calibration point, not a rule.
+- **Not covered:**
+  - which of the bound's simplifications costs what;
+  - which steer fails on silicon (there is no in-die observation; the board's failing race is assumed to be the
+    GLS's);
+  - A91's ucond_br7 files: still sound proofs of br7's race, but of a race the ladder does not test.
 
 ## A93. Formal's steer screen takes a compare's operands as settled at their latch's data pin when the link's control rises. Formal's Lean extraction takes only the pin's source as stable from then, and counts the routing in between. bd_link.v says a link's request leads its data, so the screen's premise is the stronger one, and the cells do not give it. Under the Lean premise the weakest steer bound drops on 18 of the 61 flow-v14 routes that have steers. On one, branchloop s2, it falls below kappa 1/20: 0.120 -> 0.047. The Lean steer proofs already use the weaker premise and stand.
 - **Problem, plainly.**
@@ -145,6 +155,14 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - everything A71 lists (the stations as `Kept`, the no-RAW premise, the Kahn step, liveness).
 
 ## A91. Board item 54 (make it fail on purpose: item 49's loop-exit compare line UCMPI2 shortened 9 -> 1 elements): formal proves steps 9 and 7 in Lean (the loop steer, +733 / +178 ps at kappa 1/20) and none below. Your GLS's edge (between 3 and 2) lies inside the steps formal leaves unproved, as a lower bound requires. Formal's own draws, with your draw model's per-arc scatter, first fail at step 3.
+- **CORRECTION (audit T221, 2026-11-30 00:00 UTC):** the race UCMPI2 sets is ucond_br5 / ucond_br6, not ucond_br7.
+  - ucond_br7's request joins the line with uselect0's later token, so its margin does not move (1948 ps at every step
+    in the audit's GLS).
+  - The Lean files below (`Ucmpi2Step{9,7}Steer`) are sound proofs of br7's race, but the ladder does not test it.
+    "Sound on this ladder" was vacuous for the proved race. "Three steps conservative" compared br7's bound with br5 /
+    br6's edge.
+  - A94 (corrected) has the ladder on br5 / br6. Lean proves both at 9 and 7 (`Ucmpi2Step{9,7}Br{5,6}L{5,6}`). On the
+    failing race the bound is pessimistic by 211-378 ps, one step at kappa 0.
 - **Problem, plainly.** Item 54 tests how far the race margin a line leaves is from the board's real edge. Formal's
   claim about this route is the loop steer's race (A55: ucmpi2 -> ucond_br7, kappa_lo 0.151 at the measured band).
   Shortening UCMPI2 shortens that race's request side. A sound lower bound must stop proving the race at or before
