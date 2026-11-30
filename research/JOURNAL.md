@@ -12327,3 +12327,9 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 ### progress 10:31 (farm: flow v14 part 4b done -- 29 of 31, sobel s4 / video_filter s4 at the 720-min limit; resume suite13t_s5a_v14_4b_r1 filed; corner runs 142 right, 0 wrong)
 - research/data/corner/answers/v14_4b.txt. Both seeds' sobel / video_filter tasks outlast 720 min; the resumes carry
   them on from $SHARED.
+### progress 10:53 (**image_resize s1 with a second RAM port: P 27037 ps, -50.2 % against flow v14 (2.01x), -33.2 % against the FIFO arm -- PASS 4 / 4, arrays right, rule-CLEAN, EQUIVALENT**; the third preview)
+- research/data/twoport/README.md. The prediction (25-45 % below 54301) missed on the good side.
+- So far: test_stdint 2.61x, mul_example 2.16x and image_resize 2.01x flow v14 (flow column, one seed each); two of
+  them on silicon (item 56, the GLS's ratios to 1-2 %).
+- Next: an image_resize board spec (rebuild checked byte for byte), its strict gate, and board item 57 against item
+  53b's flow v14 route (on silicon). share_test_2's preview is in its search phase.

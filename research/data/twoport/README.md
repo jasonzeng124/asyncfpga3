@@ -215,3 +215,18 @@ Same harness and knobs. Shipped su_mul_example_1_9 (sdf 5285cadc). The search to
 
 Prediction (02:58 UTC): 15-40 % below 45156. Missed on the good side. Two kernels, one seed each: test_stdint -44.7 %
 against its FIFO arm, mul_example -43.4 % against its in-place arm.
+
+## image_resize s1, the flow preview: P 27037 ps, -50.2 % against flow v14, -33.2 % against the FIFO arm (2026-11-30 10:50 UTC)
+
+Same harness and knobs. Shipped su_image_resize_1_8 (sdf 40dcb1d6; the search found nothing better; 7 trims):
+- **status PASS, draws 4 / 4** (each 2 / 2 calls, every 32 x 32 array right, no runt);
+- rule-CLEAN, EQUIVALENT, ffmux-clean; LUTs 2669.
+
+| image_resize s1 | P flow column | P measured band | P SLOW_MAX | median latency per call |
+|---|---|---|---|---|
+| flow v14 (farm v14_1b_r1; item 53b on silicon) | 54301 | 58719 | -- | -- |
+| + =2 + TOKLINK + FIFO=3 (local) | 40497 | 39617 | 77759 | 36816 ns |
+| **two ports (+ OPLINK=2 + TOKLINK_DEPTH=2)** | **27037** | **26603** | **51685** | **25071 ns** |
+
+Prediction (03:48 UTC): 25-45 % below 54301. Missed on the good side. Three in-place kernels, one seed each, at 2.0-2.6x
+flow v14 in the flow's own column.
