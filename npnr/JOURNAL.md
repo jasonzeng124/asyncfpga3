@@ -4,18 +4,21 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
-- 2026-11-30 01:0x UTC (session 20261129T224449Z-1). Baseline tc/base (5d295050dc255e6c) reproduces farm v14_1b
-  routes byte for byte (binary_search, if_loop_2, mul_example, test_stdint) and their event graphs give the recorded P.
+- 2026-11-30 00:02 UTC. Baseline tc/base (5d295050dc255e6c) reproduces farm v14_1b routes byte for byte (binary_search, if_loop_2,
+  mul_example, test_stdint) and their event graphs give the recorded P.
 - **The lever: nextpnr times the circuit's own cycles** (npnr/patches/npnr-async-timing.patch, one diff against
   e79c6b16 = npnr-dev HEAD 155cafb6; NEXTPNR_ASYNC_GRAPH=template from mk_template.py). **GLS at fixed sizes (the
   spec's sizes, seed and trims; trimmed bits remade; bits EQUIVALENT), seed 1: binary_search 31176 -> 27911 ps
   (-10.5 %, same answers), mul_example 55289 -> 50026 (-9.5 %), test_stdint 47616 -> 42456 (-10.8 %).**
+- **Open question on those numbers:** a fixed-size test keeps the spec's line lengths; if the new placement made a
+  request line faster than its data, the flow would raise it. npnr/tools/rule_check.sh (the flow's own rule on a
+  route as built) is running on base and a2 routes (runs/rc-*.log). The flow runs below settle it for two kernels.
 - Running here (logs ~/dev2/proj/afpga-npnr/runs/): the flow itself with toolchain a2 (sizes follow the route):
   lp-np_a2-mul_example.log, lp-np_a2-test_stdint.log (npnr/tools/lp.sh -> local_part.sh, outputs runs/lp/np_a2/);
-  against v14's same seeds 55289 / 47616. fx-bs1_a2.log (a2 on binary_search, fixed sizes).
-- **Farm (pushed fc4cbf1036):** np_build_a4 (the patch built on the image -> $SHARED/npnr/tc/a4, must rebuild v14
-  binary_search s1 byte for byte) and np_tmpl_v14s1 (templates for v14's 46 judged seed-1 routes ->
-  $SHARED/npnr/tmpl/v14s1, and in results). Results: claude/cluster results/np_np_build_a4, results/np_np_tmpl_v14s1.
+  against v14's same seeds 55289 / 47616. fx-bs1_a2.log (a2 on binary_search, fixed sizes, GLS).
+- **Farm:** np_build_a4 submitted 2026-11-29 23:56 UTC (the patch built on the image -> $SHARED/npnr/tc/a4, must
+  rebuild v14 binary_search s1 byte for byte); np_tmpl_v14s1 (templates for v14's 46 judged seed-1 routes) waiting
+  for cores (the farm's 400-core ceiling). Results: claude/cluster results/np_np_build_a4, results/np_np_tmpl_v14s1.
 - Next: when both land, the A/B request: v14 parts 1a/1b/1b_r1's flow + TC=$SHARED/npnr/tc/a4 +
   NEXTPNR_ASYNC_GRAPH=$SHARED/npnr/tmpl/v14s1/K_s1.tsv, against v14's seed-1 results. Locally: if_loop_2 (template
   ready), then NEXTPNR_ASYNC_DATA in the flow.
@@ -40,8 +43,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   16, seed 1, P 31176) with board_rebuild.sh, work files in ~/dev2/proj/afpga-npnr/runs/base (never the board agent's
   ~/runs/bq): sdf 49bac850 and trimmed fasm 810f90ab, both the spec's. The command line the flow runs: heap placer
   (the arch default; no SA refinement after it), router2, --ignore-loops --seed S --freq 83 --timing-allow-fail.
-- Inbox 23:2x UTC: the owner's "nothing in npnr is off limits" (relayed by the afpga session, now in PROGRAM);
-  answered in ~/dev2/proj/afpga-npnr/replies/2026-11-29-2310-nothing-off-limits.md.
+- Inbox 22:5x UTC: the owner's "nothing in npnr is off limits" (relayed by the afpga session, now in PROGRAM);
+  answered in ~/dev2/proj/afpga-npnr/replies/2026-11-29-2254-nothing-off-limits.md.
 - **What nextpnr optimises today (read from the reproduction's pnr.log):** its timing analysis knows one clock, the
   bench harness's fclk0 (83 MHz target); with --ignore-loops every kernel path is unconstrained (the LUT latches and
   C-elements are loops, there is no kernel clock). So the kernel is placed by wirelength alone (HeAP, then an SA
@@ -49,7 +52,7 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   criticality 0 (its base cost is still delay, so an uncongested connection takes its fastest route). Research's
   --no-tmdriv test (countloop, +4.4 %) agrees: the timing-driven part is not what shapes the kernel.
 
-### 2026-11-30 00:2x UTC: where binary_search s1's cycle goes, and the cycle-time timing in nextpnr
+### 2026-11-29 23:1x UTC: where binary_search s1's cycle goes, and the cycle-time timing in nextpnr
 - **The critical cycle, hop by hop** (npnr/tools/hops.py on the route's own event graph, P 31176 = the farm's): 62
   arcs, **wire 27186 ps, cells 3990 ps -- 87 % of the cycle is wire.** Inside matched delays 11094 ps over 32 hops
   (a delay line is mostly wire too: 62 ps per LUT, 263-616 ps per hop); between instances 8512 (16 hops, mean 532);
@@ -73,7 +76,7 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   Arch::predictDelay in the judge's units when a template is set; router2 crit_weight = max(0.05, 1 - crit^2) on
   congestion, history and the own-tree discount. The period is logged after placement and after routing.
 
-### 2026-11-30 00:5x UTC: first fixed-size results, and a trap in research's variant tool
+### 2026-11-29 23:4x UTC: first fixed-size results, and a trap in research's variant tool
 - **rebuild_variant.sh times the untrimmed circuit:** it trims the json and the fasm but not the .bit, and the full
   stack decodes the .bit (VERDICT NOT EQUIVALENT, the 8 trimmed LUTs). My first run's P 35953 was untrimmed: against
   the baseline's untrimmed 38575 (farm log) that is -6.8 %. fixed_ab.sh / retime.sh now remake the bit from the
@@ -95,4 +98,14 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   baseline's answers: -10.5 % against 31176 (the model's -7 % was conservative here too).
 - Farm plan written and pushed: specs for every judged seed-1 v14 route (46: mk_board_specs.py --all --stagefix
   --part-env), np_build_a4, np_tmpl_v14s1 (both scrub $TC, $SHARED, $RUNS and the checkout path from what returns).
+
+### 2026-11-30 00:02 UTC: times corrected; inbox; research's flow-level crit test
+- Inbox (relayed by the afpga session): my journal stamps were estimated, not read (00:2x / 00:5x / 01:0x UTC were
+  really 23:1x / 23:4x / 23:55 UTC on 11-29, from the commit times); corrected above, and the reply file is now
+  replies/2026-11-29-2254-nothing-off-limits.md (its real time). Times come from `date -u` from now on.
+- Inbox: the owner lets the bot use the desktop's CPUs, keeping one free: at most 7 jobs, total load at most 7.
+- research (journal 23:45 UTC): its static crit file (the previous route's event-graph criticality) in the full flow on
+  collatz s1 shipped 15443 vs v14's 13808 (+11.8 %). A static, one-route criticality has not helped in either form
+  there; mine recomputes the cycle on every timing call, so it is a different test, but the flow-level risk is the
+  same: sizes follow the route.
 
