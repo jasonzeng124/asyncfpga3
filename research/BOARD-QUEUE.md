@@ -129,6 +129,7 @@ of 11-29 / 11-30).
 1n. ~~**Item 57**~~ **DONE 2026-11-30 12:57-13:04 UTC: both PASS 2/2, 1.992x per call** (claude/board 2026-11-30-item57-twoport-image-resize). Was: the second RAM port on image_resize s1 (32 x 32 in place), against item 53b's flow v14 route, one session, ~20 min. Predicted per-call ratio 1.93.
 1o. **Item 59** (2026-11-30): the second RAM port on 26 more routes (5 kernels x up to 4 seeds + 2 latency-only kernels), one unattended board_suite.sh run (below). Before the idle-time list.
 1p. **Item 60** (2026-11-30): the npnr bot's nextpnr on silicon -- test_stdint's two-port route by the adopted patch against the installed toolchain's, one session (below); **60b** (added 19:44 UTC) the same for mul_example in the same session.
+1q. **Item 61** (2026-11-30): make it fail on purpose, a third line -- lfsrfind s1's found test (UCMPI0 11 -> 3, GLS edge 7 | 6): one rebuild, eight trims of ~30 s, eight short runs (below).
 2. ~~**Item 37**~~ **DONE 2026-11-29 18:55-19:01 UTC, PASS 19 / 19: 15.89 ns per iteration, 1.147 x item 33** (claude/board
    results/2026-11-29-item37-xorshift-x55a10; ring 0.9237). (Was: xorshift x55a10 seed 21, 16.49 ns in simulation: a hand
    recipe, now slower in simulation than item 43.)
@@ -205,6 +206,48 @@ negative control fails). Run it before the speed items.
    measured.tsv + raw/) back. Simulated: C32 is 11.1 ns at y = 0.2 and 15.5 ns at y = 1.0 (x 0.288), F16 16.2 / 21.3
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
+
+## 2026-11-30: item 61 -- make it fail on purpose, a third line and a third loop shape: lfsrfind's found test (a search that leaves by `break`), shortened in steps until the board gets answers wrong
+Items 54 and 55 put silicon's edge beside the GLS's on two `while` loops' exit compares: silicon failed one element
+before the GLS on collatz v14's 32-bit test (passes 4, fails 3; GLS 3 | 2) and at the GLS's own edge on collatz64 v10's
+64-bit test (7 | 6); the idle-time repeat I1 moved neither. This item asks it of a third line on a different loop
+shape. **Route: flow v14's lfsrfind s1, item 53c's route** (passed on the board there; spec
+research/data/suite/board/v14_1a/lfsrfind.spec, judged bits fasm e45bd3df). lfsrfind steps a 16-bit LFSR until it
+equals the key (`break`) or 256 steps pass. **The line: `BD_SZ_BRIDGE_I_UDUT_UCMPI0`**, the matched delay of the found
+test `x == k` (a 32-bit equality, cmpi0); the flow shipped 11 elements. **GLS at the board's measured band**
+(research/tools/margin/margin_gate.sh, 60 us batch bound; kernels/lfsrfind/vec.hex, 10 calls of 2 runs, every answer
+against kernels/lfsrfind/vec.exp from the C; research 2026-11-30): UCMPI0 = 11 / 9 / 8 / 7 PASS 10 / 10; **6 FAIL 2 / 10,
+5 / 4 / 3 FAIL 1 / 10, 1 FAIL 0 / 10**. At 6, the calls that leave by `break` return the right value but the loop then
+never takes the second run of the call (HANG), the call with seed == key (found before the first step) returns X and
+hangs, and the 256-step call that leaves by the bound (seed 0) completes. board_vec_judge.py reads the GLS's run.log of
+step 6 as `FAIL 2/10 | 0: 0/2 runs completed, HANG; 1: 1/2 runs completed, HANG; ...` and step 11's as `PASS 10/10`.
+The other compare on the loop, the bound `i < 256` (UCMPI2, 9 bits), passes the GLS at 4 / 2 / 1 elements: like gather's
+RAM setup line, more slack than the whole line, so no ladder there.
+
+61. **The margin steps** -- from the repo root, `XRAY_DB` set, the August ring route in the same session (RO_FORCE=1):
+
+       cells/verify/toolchain.sh    # must pass
+       BQ_RUNS=$HOME/runs/mg_lf research/tools/suite/board_rebuild.sh research/data/suite/board/v14_1a/lfsrfind.spec; echo "base exit $?"   # must be 0: item 53c's route
+       for L in 11 9 8 7 6 5 4 3; do
+         research/tools/margin/margin_step.sh research/data/suite/board/v14_1a/lfsrfind.spec $HOME/runs/mg_lf BD_SZ_BRIDGE_I_UDUT_UCMPI0 $L $HOME/runs/mg_lf_$L | tail -1
+         ( cd cells && hw/board.sh ${XSDB:-/home/jayjay/dev2/lib/vivado/2026.1/Vivado_Lab/bin/xsdb} hw/xsdb_bench_vec.tcl \
+             $HOME/runs/mg_lf_$L/hw/bq_lfsrfind_1/lfsrfind_bench_gen.bit ../kernels/lfsrfind/vec.hex ) > $HOME/runs/mg_lf_$L.log 2>&1
+         python3 research/tools/suite/board_vec_judge.py kernels/lfsrfind/vec.exp $HOME/runs/mg_lf_$L.log; echo "STEP UCMPI0=$L exit $?"
+       done
+
+   Each margin_step.sh line must print the step's fasm md5 as below and "0 not a LUT INIT" (else stop: the step is not
+   the bits predicted): UCMPI0=11 e45bd3df (the judged bits; 0 lines differ), 9 66e140a0, 8 82c99afd, 7 25dd9463,
+   6 4aa8680d, 5 9403b2c3, 4 a1f09300, 3 8e787f37 (each 2 LUT INIT lines from the judged bits; built here with the same
+   commands). A call that does not finish shows as HANG after ~2 s of polling.
+
+   **Pass (the item judges itself): every step runs, the judged bits (11) PASS, and the step marked "must FAIL" (3,
+   three elements below the GLS's first failure) FAILS** -- otherwise the experiment could not have shown a failure
+   (send the logs). Please paste the "STEP ... exit" lines and the ring ratio. **Prediction, written 2026-11-30 20:37
+   UTC before any run:** 11 / 9 / 8 PASS 10 / 10; 6 / 5 / 4 / 3 FAIL, by HANGs after `break` exits; the first failing
+   step is 6 (no offset, as item 55) or 7 (one element, as item 54), and the GLS gives no reason to prefer either. A
+   PASS at 6 would put silicon above the GLS on this line; a FAIL at 8 or above, two or more elements below it.
+   **What it shows:** a third point for "how far is silicon from the measured-band GLS at an edge" (54: one element
+   short; 55: none), on an equality compare and a `break` exit, which neither earlier line had.
 
 ## 2026-11-30: item 60 -- the npnr bot's nextpnr on silicon: test_stdint's (and, 60b, mul_example's) two-port route rebuilt by the adopted patch, against the installed toolchain's, one session
 The npnr bot's READY patch (patches/nextpnr-xilinx-async-timing.patch, sha256 007a56666e53a509; adopted today, ASK:

@@ -12787,3 +12787,14 @@ GLS, lfsrfind's compare ladders); the commit helper now writes this session's id
   1 / 1, mul_example s2-s4 PASS 3 / 3, all EQUIVALENT. Per-call cycle predictions go under item 59 when all 26 are in.
 - lfsrfind found-test ladder: step 6 has run 42 min where passing steps take ~5 (hangs are timed out batch by batch);
   its line and step 4's come next.
+### progress 20:37 (BOARD-QUEUE item 61: a third margin ladder -- lfsrfind s1's found test, GLS edge 7 | 6, failing by HANGs after `break` exits)
+- lfsrfind s1 v14 (item 53c's route), UCMPI0 (the found test x == k, a 32-bit equality) at the measured band:
+  11 (shipped) / 9 / 8 / 7 PASS 10 / 10; 6 FAIL 2 / 10; 5 / 4 / 3 FAIL 1 / 10; 1 FAIL 0 / 10. Steps 8 / 6 / 11 built this
+  session with margin_step.sh (2 / 2 / 0 LUT INIT lines from the judged bits; step 11 = fasm e45bd3df, the judged bits).
+  **How it fails:** a call that leaves by `break` answers right, then the loop never takes the call's second run
+  (HANG); seed == key (found before the first step) returns X; the 256-step call that leaves by the bound completes.
+  So the line too short leaves a token behind on the `break` exit -- observable on the board as a HANG, which
+  board_vec_judge.py flags (checked on the GLS run.logs: base PASS 10 / 10, step 6 FAIL 2 / 10 with HANGs).
+- **Item 61 queued:** steps 11 / 9 / 8 / 7 / 6 / 5 / 4 / 3 with their fasm md5s, must-FAIL step 3, the ring
+  thermometer. Prediction: 8 and above PASS, 6 and below FAIL; the first failure at 6 (as item 55) or 7 (as item 54).
+  4 elements of the shipped 11 are margin in the GLS.
