@@ -12348,3 +12348,13 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   hang. As predicted.
 - With items 53 / 53b / 53c, every judged seed-1 route of flow v14 has run on silicon and passed. Still outstanding:
   gcd / digitsum / digitdiv (second resume), and test_divui, whose route is not rule-CLEAN.
+### progress 12:25 (flow v14 against v13, seeds 1-4 so far, rule-clean pairs only: 65 pairs over 27 kernels, median -2.2 %, geomean -2.7 %, 37 faster / 26 slower -- a partial headline; resumes still running)
+- pair_cmp.py --clean, every v13 part against every v14 part and resume in so far. Per-kernel medians:
+  - best: twoloops -26.6 %, branchloop -19.9 %, if_loop_1 -11.4 %, horner -11.3 %, countloop -9.4 %, collatz -8.8 %;
+  - worst: sqrtsub +27.6 % (rule-E pad runaways on s2 / s4; the staged CA_PAD_STALL_PS A/B targets them), ipow +11.4 %,
+    mul_example +9.6 %, test_stdint +5.1 %. The last two are the in-place kernels the store token and the second
+    port take to 2.1-2.6x.
+- So flow v14's own change (CARRY4 / F7 priced at the board's band) is worth a few percent over the suite, as its
+  preview said (0.965 on seed 1). The large factors are in the A/Bs and the second port.
+- Farm: suite13t_s5a_v14tp 10 of 36 done; suite13t_s5a_v14ps waiting on the 400-core ceiling; st2 51 / 52, fc8
+  53 / 60; v14 resumes 3b_r1 / 4a_r1 / 4b_r1 / 1a_r2 submitted, 2a_r1 7 / 10, 2b_r1 12 / 14, 3a 30 / 31.
