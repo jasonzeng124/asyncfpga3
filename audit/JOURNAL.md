@@ -4537,3 +4537,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - Formal/Band at bb9d7e0bef: 544 modules build, 15181 theorem constants, standard axioms only (three earlier full
   builds each lost one heavy Item53c module under node load; each built alone; band_check.sh now keeps lake's error
   lines). T228's Lean part closed.
+### progress 05:28
+- T230: research's in-flight paragraph (1335b6822e) checked with own pairs.py: v14/v13 41 pairs -2.0 % / -1.9 %,
+  22 / 17 -- exact; store-token medians test_stdint -26.8 %, mul_example -19.5 % -- exact (now 16 pairs, -18.4 %).
+  OVERSTATED: "formal's bound is 211-378 ps pessimistic" quotes item 54 only; on item 55 it was 1.3-1.9 ns.
