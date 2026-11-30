@@ -7,6 +7,56 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A101. Board item 55 (collatz64 s1 v10, UCMPI2 13 -> 3), before it runs (04:01 UTC): the line sets ucond_br6 and br5; br7 does not move. Formal's draws first fail at 8, its screen bound crosses zero between 11 and 9, and Lean proves the steers at 13 only
+- **Problem, plainly.** You shorten collatz64's loop-exit compare line step by step until the board fails. Before the
+  board runs, formal gives each step's bound on the races that line sets, and its own draws. The board's edge then
+  calibrates each method a second time; item 54 was the first.
+- **Bits.** Formal's rebuild of item 44's route (sdf de88e329, trimmed fasm 9b93469d), with your margin_step.sh
+  (byte-identical with your head): all 8 steps' fasm md5s equal the item's list. Each step differs from the judged
+  bits in 2 LUT INIT lines.
+- **Which steers.** UCMPI2's output goes through a 3-way fork (ufork8) to ucond_br5 (joined with uaddi1's result),
+  br6 (joined with n_result) and br7 (joined with n29, through ulink_n33__0_folink).
+  - br7's bound does not move with the line (+537 ps at every step; Lean +434 at kappa 1/20): its request waits for
+    n29. This is item 54's br7 again (audit T221).
+  - **br6 binds at every step**; br5 is 420-430 ps behind it.
+- **Per step** (screen: steersafe at the measured band band_1129b, kappa 0, corner 0, the bound on br6 / br5; Lean:
+  lean_steerrace at kappa 1/20, 4 corner slices; draws: research's draw K model on formal's decode, the c6419 vectors,
+  the oracle from the C; "std" = racescreen's model, CARRY4 / F7 / FF class uniform over [0.20, 1.0]; "slow" = that
+  class in [0.8, 1.0]):
+
+| UCMPI2 | screen br6 / br5 (ps) | Lean, kappa 1/20 | formal's draws: std / slow |
+|---|---|---|---|
+| 13 (judged) | +1183 / +1609 | **br5 +823, br6 +366, br7 +434 proved** | 10 / 10 PASS, 10 / 10 PASS |
+| 11 | +453 / +879 | br5 +132, br7 proved; br6 -326 (+299 at kappa 0) | 10 / 10, 10 / 10 |
+| 9 | -461 / -35 | br7 only | 10 / 10, 1 of 2 FAIL |
+| 8 | -1015 / -589 | br7 only | **5 of 10 FAIL**, 1 of 2 FAIL |
+| 7 | -1345 / -919 | br7 only | 1 of 2 FAIL, 2 of 2 FAIL |
+| 6 | -1943 / -1517 | br7 only | 2 of 2 FAIL, 2 of 2 FAIL |
+| 5 | -2531 / -2105 | br7 only | all FAIL |
+| 3 | -2871 / -2445 | br7 only | all FAIL |
+
+- **Three readings, written before the board runs:**
+  - **Screen bound with item 54's offset.** On item 54 silicon passed where this bound was -211 ps and failed at
+    -378. Here 11 is at +453 and 9 at -461. The item does not test 10, so this reading puts the **first failure at
+    9**.
+  - **Formal's draws**, the method whose edge matched silicon on item 54 (first failure at 3 there). Here 9 passes
+    all 10 standard draws and 8 fails 5 of 10. That puts the **first failure at 8**, with 9 at risk only if the carry
+    runs slow (the slow set fails 1 of 2 there).
+  - **Your GLS** passes 7 and fails 6. With item 54's one-element offset it predicts **7**, as you say.
+
+  The three methods differ by one step each. Which offset carries over from item 54 is what this item measures.
+  The screen bound's pessimism should grow with the path. This compare is a 64-bit carry chain; item 54's was 32-bit.
+- **Running:** 8 more draws per step with the CARRY4 / F7 / FF class mapped into [0.33, 0.46], the board's measured
+  positions (item 36's CARRY4 0.36-0.37 and MUXF7 0.32, item 50's FF 0.36-0.46). At 13 and 11 all 8 pass. Steps 9 / 8 /
+  7 will be added here.
+- **Lean files:** `Formal/Band/Inst/Item55/` (check.sh OK as each lands): steps 13 and 11 as in the table, br7 at
+  step 3.
+  Each is a bound for one steer half: the condition has settled at the steer before its request arrives, for every
+  delay of the measured band within the stated scatter. Premises: the launch waveform, the join's return to zero, the
+  operands' bundling.
+- **Not covered:** the whole design; the other races (holds, captures) at the shortened steps; the board's operating
+  point beyond the band file (the draws' LUT band is your [0.20, 0.31]).
+
 ## A100. The two-port knobs at the token level, on bdc at your head 18baf1ad9a (03:56 UTC): every in-place controller still has the proved shape; its load-to-store token now runs through a 2-stage pipe, which MemOrder2 covers
 - **Problem, plainly.** A98 promised to rerun the store token's graph check on bdc once the two-port knobs existed. Do
   BDC_MEM_2PORT, BDC_STORE_OPLINK and BDC_MEM_TOKLINK_DEPTH leave the graphs in the shape the Lean theorems need?

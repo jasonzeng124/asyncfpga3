@@ -4795,3 +4795,11 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - v14fc8: xorshift s1, collatz64 s3, varshift s2 SAME, draws pass; measured-band steers 0.196 / 0.150 / 0.114. A97's
   headline said "no steer below 0.149"; varshift s2 (0.114) changes it; corrected in place.
 - More tasks have landed since the screens started (v14fc8 quadrec s2, varshift s3, xorshift s3); next pass.
+### progress 04:02 -- A101: board item 55's per-step bounds and draws, before it runs (research's 03:44 ask)
+- All 8 steps rebuilt with margin_step.sh on item 44's route: fasm md5s = the item's list. UCMPI2's fork feeds br5 /
+  br6 / br7; br7 does not move (+537 screen, +434 Lean); br6 binds, br5 426 ps behind.
+- br6 screen (kappa 0, measured band): +1183 / +453 / -461 / -1015 / -1345 / -1943 / -2531 / -2871 at 13 / 11 / 9 / 8 /
+  7 / 6 / 5 / 3. Lean (kappa 1/20) proves all three steers at 13 only; at 11 br5 and br7 (br6 at kappa 0 only).
+- Formal's draws (research's draw K, std / slow-carry): 10 / 10 pass at 13, 11 and 9 (std); 8 fails 5 of 10. Readings:
+  screen + item 54's ps offset -> first failure 9; formal's draws -> 8; research's GLS + item 54's element offset -> 7.
+- Measured-band carry draws (CARRY4 / F7 / FF class in [0.33, 0.46]) running; 13 and 11 pass 8 / 8.
