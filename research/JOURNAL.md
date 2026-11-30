@@ -12310,3 +12310,13 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 - **suite13t_s5a_v14ps:**
   - knob: CA_PAD_STALL_PS=10, on the 13 kernels whose v14 audits ran away;
   - **prediction:** routes that never stall rebuild as v14's; the runaways fall; none loses PASS.
+### progress 10:15 (image_resize s1 FIFO preview (flow v14 + =2 + TOKLINK + FIFO=3): P 40497 ps, -25.4 % against flow v14's 54301, PASS 4 / 4, arrays right -- inside its prediction)
+- shipped su_image_resize_1_11 (search BDC_LINK_DEPTHS=ulink_n22=2), rule-CLEAN, EQUIVALENT, ffmux-clean, 5 trims;
+  P_meas 39617, P_slowmax 77759; median latency per call 36816 ns; LUTs 2533. Draws (m36) PASS 4 / 4 (2 / 2 calls
+  each), no runt.
+- Prediction (23:18): 15-40 % below 54301; it is -25.4 %. It ran alone in its tree, so no overlap caveat.
+- image_resize's two-port preview stands at 27037 ps (it 8, the search found nothing better), against this FIFO arm's
+  40497; it is in its final phase.
+- On the farm: suite13t_s5a_v14tp submitted, 36 tasks; v14ps queued.
+- claude/npnr: their base arm reproduced the two-port test_stdint route to the ps (18252). Their own nextpnr on top
+  gives 16616 (-9.0 %), not READY yet.

@@ -218,6 +218,9 @@ and condition and on each store's completion. test_stdint s1 preview (flow v14 +
   token. The store acknowledges its address operand (the fork-out link n7__0) only at its own port-quiet, so the load
   is still at most one iteration ahead of its store. The FIFO adds room, not tokens. One seed: a preview.
 
+**image_resize s1, FIFO preview (2026-11-30):** P 40497 ps against flow v14's 54301 (-25.4 %; prediction 15-40 %
+below), PASS 4 / 4 with arrays right, rule-CLEAN, EQUIVALENT; measured band 39617.
+
 **What is left on that route (2026-11-30, graph bounds on su_test_stdint_1_8 at the flow column, 33018 ps):**
 
 | change | P | |
