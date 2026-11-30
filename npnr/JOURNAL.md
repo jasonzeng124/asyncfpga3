@@ -959,3 +959,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   46-task part can start when 46 slots free. The same script per seed (ARM=tfc4, S fixed); tfc4 itself now exits at
   once should it ever start. Same prediction: -3 .. -9 % P at each seed. Score: `python3 npnr/tools/ab_seeds.py
   np_np_v14ab_tfc4s2 np_np_v14ab_tfc4s3 np_np_v14ab_tfc4s4`. TFCN: 44 of 46 (two tasks still running).
+
+### 2026-11-30 23:37 UTC: flow v16 filed by research (v15 + the adopted patch and knobs); TFCN done: a wash against TFC
+- Research (FOR-NPNR 23:00): suite13t_s5a_v16_{1a..4b} = flow v15 + TFC's five knobs on a copy of my tc/a13
+  (d1eac53c4368a52a), control v15's same seeds; filed on the strength of items 60 / 60b. **My baseline moves to v16 when
+  its A/B is in.** Also filed: v15u2 (frontend unrolling x2, 21 loop kernels).
+- TFCN final: 36 / 36 PASS (v14 36), P -10.1 % over 24 against v14; against TFC where both PASS: P 0.989 over 17,
+  latency 1.052 over 11. A wash: NO_LUT5 stays out.
+- tfc4s2 / s3 / s4 wait for room (v15, v16 and v15u2 parts fill the account); research still wants their numbers. The
+  old tfc4 has not started.
