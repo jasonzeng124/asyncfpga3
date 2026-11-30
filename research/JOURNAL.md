@@ -12635,3 +12635,6 @@ cluster: /tmp kept (same job); session -1's local flow of dot2 s1 under flow v15
 - Timing: every v15 video_filter task is in parts 1b / 2b / 3b / 4b, none submitted yet, so v15 judges video_filter
   on the new call throughout; v14's video_filter routes were judged on the identity call (their PASS says nothing about
   stores). RTL run of the default fixture on the new call running.
+- Correction to the timing above: v15_1b (seed 1, with video_filter) was submitted at the filing commit 8d11af4ef6, a
+  minute before this push, so **v15's video_filter s1 runs on the old identity call**; s2-s4 (parts 2b / 3b / 4b, still
+  waiting) get the new one. When s1's route is in, it is re-judged here: a GLS of its shipped bits on the new call.
