@@ -25,6 +25,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   source. All knobs off when unset (checked byte for byte at each step).
 
 ## Later (small ideas, one line each)
+- Relative placement (owner 11-30): request-path groups (line + join) are absorbed by sizing; data-cone bit-slicing
+  ~2-3 % on test_stdint's uaddi0 (3 long hops of 11). Hop cost, not distance, dominates.
 - DPATH's cell delays are 0.6 x nextpnr's for every type; the judge charges CARRY4 / MUXF7-8 at SLOW_MAX (~1.0 x) and
   DSP48E1 at 0.288 (~0.45 x nextpnr's 5400 ps): per-type factors would put DPATH's longest path where the judge's is.
 - The SA refinement after HeAP annealed from temperature 5e-5 (NEXTPNR_REFINE_TEMP, npnr-dev): kernel wirelength
@@ -872,3 +874,20 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   seed, latency -3 .. -10 %, PASS within 2 of v14's.
 - Local (detached): two-port mul_example s1, base / TFC / TFCN (tc/base, tc/x20), for a second compounding point
   (research's base 25547).
+
+### 2026-11-30 17:46 UTC: the owner's relative-placement idea, judged against the cycle split
+- Inbox 17:50 UTC (afpga relay; PROGRAM 1b6b415acc / ef4e1d0f9b): "fix the relative positions of some logic elements
+  if useful"; margins stay as research has them; the board has spare time. No reply needed.
+- **Where grouping can pay, from the split above.** A request path (join, delay line, link controller) is sized to its
+  data path: while its line has elements, a faster request path only buys more elements (the flow's re-size takes it
+  back; the fixed-size screens' trap). So grouping a line with its join (test_stdint's 1180 ps join -> first element
+  hop, dy 21) or packing lines tighter changes LUT counts, not P. What pays: (1) the data-path cones (their D sets the
+  lines: ~43 % of P), (2) arcs no line absorbs (acks, controllers, request paths whose line is already at zero
+  elements). Both are near the per-hop floor already: uaddi0's critical path is 11 hops (3 at 3-5 apart: 508-684
+  nextpnr ps; same-CLB ones 412-586), so a bit-sliced layout of that cone (each bit's latch, LUTs and carry in one
+  row) would take its 3 long hops to same-CLB cost: ~300 of 6076 ps of D, ~2-3 % of P on that line.
+- **Judgement:** relative placement is a small lever here (single percent), because the hop's fixed cost, not
+  distance, is most of every hop. Not pursued now; one line under Later. A bigger lever on D is fewer general-routing
+  hops per data path (logic on the slice's dedicated paths: MUXF7/F8, carry chains, LUT -> FF without leaving the
+  slice), which is synthesis plus packing, not placement.
+- Margins: nothing of mine changes the guard, band, draws or corners.
