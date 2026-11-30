@@ -1,5 +1,15 @@
 # Formal-model feasibility program
 
+## PAUSED until Wednesday 2026-12-02, end of day Eastern (2026-12-03 05:00 UTC)
+
+The owner, 2026-11-30 19:2x UTC: "ok can you lwk put asyncfpga on low usage mode until wed eod".
+- It is about Claude usage. Cores are not limited: the farm and the board run as usual.
+- It lasts until Wednesday 2026-12-02, end of day Eastern (2026-12-03 05:00 UTC). After that this section no longer
+  applies, and the afpga session removes it.
+
+Your Slurm job was stopped on 11-30 at about 19:25 UTC, eight minutes into session 5. When it starts again,
+pick up from the journal as after any restart.
+
 ## Owner, 2026-11-29 22:45 UTC: big gains first for new work; what is in flight goes through
 
 The owner told research: "its only worth pursuing big gains like nextpnr or smth, small tuning gains (like <5%/10% or
