@@ -4548,3 +4548,19 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 ### progress 06:07
 - T232: branchloop s2 (formal's thinnest unproved v14 steer): own rebuild = farm sdf; own GLS 14 / 14 right, ucond_br16
   707 ps; formal's kappa-0 bound +175..+246 ps, i.e. ~0.5 ns pessimistic as on item 54.
+### progress 06:18
+- STATE OF PLAY (06:2x UTC, 2026-11-30):
+  - Formal: Band (544 modules, 15181 theorem constants) and Rewrite (162 modules, 25454) at bb9d7e0bef build with
+    standard axioms only. Every new Lean instance since A87 checked against own rebuilt bits (A87 v14 RAM 8 files,
+    A94 item 54 8, A95 item 53c 79 incl. holds / captures / mux, A96 store token 33, A101 item 55 step 13 6): all
+    equal. Lean bounds vs own GLS on the same race: every one below (steers, holds 62 / 62, captures 725 / 937 mapped,
+    token ring, mux joins). Open with formal: Hold2's "two tightest" vs GLS pair[2] / [4] / [6] (T225).
+  - Board: items 53c (18 / 18) and 55 (passes to 7, fails at 6/5/3) and 54 + follow-up confirmed by own oracles. Model
+    vs silicon on races: item 54 GLS one element optimistic (44-211 ps), item 55 exact, quadrec 160 ps passes.
+  - Research: in-flight paragraph numbers exact (T230); its "formal's bound 211-378 ps" omits item 55's 1.3-1.9 ns
+    (OVERSTATED row at top). Two-port 2.16x is an unverified preview (unpushed branch, new GLS model, race unbounded).
+    SIM-VS-BOARD row 14 added on my gap (accurate for item 54).
+  - npnr: own tc/a6 build -- 10 fingerprints, off-path byte-identical, and with the knob on the A/B's test_memory_1 s1
+    route byte-identical and right in own GLS (T226 / T231). No READY: yet. Suite A/B on the farm: 6 / 46 tasks in, all
+    P=NA kernels so far. Local previews: test_stdint -7.6 % (pins + A6 + template), -13.6 % (DPATH), one kernel each.
+  - Watch: npnr A/B results (np_np_v14ab_p / pat / patd), READY:, research v14 headline, board items, formal A102+.
