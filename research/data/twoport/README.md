@@ -80,3 +80,37 @@ right: the analysis's no-deps, the premise the knobs rest on, holds where Dynama
 
 The GLS and rule paths are memo-keyed and frozen while flow v14's farm parts run, so routed previews will run from a
 local preview branch with those changes as patches, never on the farm until they are committed.
+
+## Routed, from a local preview branch (2026-11-30, under way)
+
+- **nextpnr routes it.** test_stdint s1 under flow v14's bdc knobs + =2 + TOKLINK + FIFO=3 + 2PORT + OPLINK=2 +
+  TOKLINK_DEPTH=2, the FIFO route's sizes (lane2.sh LANE_NORUN=1 from the local branch twoport-preview, not pushed):
+  - placed and routed, 108.65 MHz bench clock against the 83 MHz target, bitstream written;
+  - the fasm configures port B (RAMB18_Y1.READ_WIDTH_B_18 / WRITE_WIDTH_B_18, ZINV_CLKBWRCLK, ZINV_ENBWREN);
+  - nextpnr ties WEBWE0-3 high and leaves WEBWE4-7 low; the store's we is a constant 1.
+- **Port B's payload is now masked by its request, as port A's is** (bdc/mem.py). Unmasked, tighten.py's rule B found
+  "no common source between the clock and the payload": the setup window would have been nobody's check. Masked, the
+  request is the common source of both, and rule B times port B end to end. The RTL runs are being redone on the
+  masked port.
+- **GLS and rule B for port B: gls_rule_portb.patch** (here; for cells/gls and cells/verify, which are memo-keyed and
+  frozen while flow v14's farm parts run, so it lives on the preview branch until then):
+  - prims.v: RAMB18E1_RAMB18E1 gains port B's pins behind a PORTB parameter (default 0: a bd_mem netlist leaves them
+    unconnected and simulates as before). The PORTB block has port A's discipline: setup / hold windows, poisoning on
+    a dirty edge or a missed window, and a same-word overlap with port A (RAMB18 COLLISION, port A's output poisoned).
+  - fasm2net.py: a RAMB18 with READ/WRITE_WIDTH_B_18 is decoded with port B's pins. It is refused unless port B's
+    enable is a constant 1, its clock a net, RSTRAMB 0 and its address tie-highs high; everything else is refused as
+    before.
+  - gen.py: READ/WRITE_WIDTH_B 0/0 or 18/18 only; for 18/18, port B's pins, .PORTB(1) and the setup / hold classes
+    ADDRB / DIB / WEB / ENB.
+  - xray_delay.py: port B's SETUPHOLD rows from prjxray BRAM_L.sdf (ADDRBU / WEBU / ENBWRENU / DIBDIU against
+    CLKBWRCLKU), written only for a RAM with port B on.
+  - fasm_equiv.py: port B's clock, reset, write mode and pin drivers compared, json against bits.
+  - tighten.py rule B: a second pass per RAM whose CLKBWRCLK has a non-constant driver (port B's windows, usetup_b).
+- **Checks so far:**
+  - tighten.py on item 51's one-port fill route gives byte-identical output with and without the patch, compared at
+    PYTHONHASHSEED=0. The unpatched tighten.py is not byte-stable run to run: a tie between equal "latest peers" is
+    broken by set order.
+  - On the two-port route the GLS netlist carries .PORTB(1) with port B's windows, and the SDF has 75 CLKBWRCLK
+    checks; fasm_equiv says EQUIVALENT.
+  - Running: the whole GLS chain on a one-port route against its old outputs (must be byte-identical), the masked
+    two-port route, and a GLS negative control for port B's setup.

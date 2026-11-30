@@ -12116,3 +12116,14 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   test_memory_2 PASS at 0 and 500 ps with arrays right. image_resize and vector_rescale are running.
 - Next: a routed build from a local preview branch (twoport-preview, not pushed). nextpnr's handling of port B is
   being checked now. Then port B in the GLS (fasm2net / prims / gen / fasm_equiv, as patches), then rule B for port B.
+### progress 02:37 (second port, routed: nextpnr places / routes / bit-streams a two-port RAMB18; GLS + rule B for port B written as a patch on a local preview branch; port B's payload now masked by its request so rule B can time it)
+- research/data/twoport/README.md (new section) and gls_rule_portb.patch (cells/gls: prims.v, fasm2net.py, gen.py,
+  xray_delay.py, fasm_equiv.py; cells/verify/tighten.py rule B). The patch stays off claude/research while the
+  memo-keyed paths are frozen. Previews run from the local branch twoport-preview, which is not pushed and never
+  used for a farm part.
+- Found on the way:
+  - (1) Unmasked, port B's setup window had no common source with its clock, so rule B could not check it. Fixed by
+    masking port B's payload with its request, as port A's is.
+  - (2) tighten.py's output varies run to run in tie-breaks (set order). Byte comparisons need PYTHONHASHSEED=0.
+- Collatz64 margin (item 55, being written): UCMPI2 13 / 12 / 11 / 10 / 9 / 7 PASS 18 / 18, 5 / 3 FAIL 2 / 18 (GLS at
+  the measured band). 6 / 2 / 1 are running.

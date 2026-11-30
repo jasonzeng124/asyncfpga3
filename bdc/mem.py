@@ -782,8 +782,8 @@ endmodule
 # per slot, p_rdata), so the stations are wired exactly as there. Port A's two requesters (the load, the host) are
 # one-hot by the bench's obligation (host accesses only between calls), checked in simulation as on the arbitrated
 # port's host slot, and hphase splits port A's acknowledge between them as there (HOST ARB above). Port B has one
-# requester: its payload goes to the RAM unmuxed (the station holds it while it requests; the RAM samples it only at
-# port B's rising clock edge). One pair of lines per RAM per port: DSETUP_k / DCO_k (port A, the keys every port has)
+# requester; its payload is masked by its request as port A's is, so rule B times payload and clock from one source
+# (the request). One pair of lines per RAM per port: DSETUP_k / DCO_k (port A, the keys every port has)
 # and DSETUP_B_k / DCO_B_k (port B: umemK.usetup_b / uco_b).
 def emit_port_2p(aw, dw, host=False):
     check(aw, dw)
@@ -800,9 +800,12 @@ def emit_port_2p(aw, dw, host=False):
         terms = " |\n                    ".join(f"({{{w}{{s_req[{k}]}}}} & s_{sig}[{w}*{k} +: {w}])" for k in asl)
         mux.append(f"    wire [{w - 1}:0] a_{sig} = {terms};")
     mux.append("    wire a_we = " + " | ".join(f"(s_req[{k}] & s_we[{k}])" for k in asl) + ";")
-    mux.append(f"    wire [{aw - 1}:0] b_addr = s_addr[{aw}*1 +: {aw}];")
-    mux.append(f"    wire [{dw - 1}:0] b_wdata = s_wdata[{dw}*1 +: {dw}];")
-    mux.append("    wire b_we = s_we[1];")
+    # port B's payload masked by its request, as port A's: the RAM's address / data / we then change only after the
+    # request rises, so rule B times them and the clock from ONE source (the request) -- unmasked, tighten.py finds
+    # "no common source between the clock and the payload" and the setup window would be nobody's check (2026-11-30)
+    mux.append(f"    wire [{aw - 1}:0] b_addr = {{{aw}{{s_req[1]}}}} & s_addr[{aw}*1 +: {aw}];")
+    mux.append(f"    wire [{dw - 1}:0] b_wdata = {{{dw}{{s_req[1]}}}} & s_wdata[{dw}*1 +: {dw}];")
+    mux.append("    wire b_we = s_req[1] & s_we[1];")
     rams = []
     for i in range(n):
         lo = i * RAM_DW
