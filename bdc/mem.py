@@ -773,6 +773,119 @@ endmodule
 """
 
 
+
+# THE TWO-PORT VARIANT (BDC_MEM_2PORT=1, opt-in 2026-11-30; bdc/emit.py says when it is chosen): an in-place
+# controller's load (slot 0) and the bench's host slot (slot 2, when there is one) on RAMB18 port A, its store (slot 1)
+# on port B (cells/rtl/optin/bd_mem2p.v), and NO arbiter between the load and the store: their ordering is the token
+# chain's and Dynamatic's dependence analysis's (bd_mem2p.v's header says what the cell does not give; formal asked,
+# research/FOR-FORMAL.md 2026-11-30). The interface is the arbitrated port's (s_req / s_addr / s_wdata / s_we / s_ack
+# per slot, p_rdata), so the stations are wired exactly as there. Port A's two requesters (the load, the host) are
+# one-hot by the bench's obligation (host accesses only between calls), checked in simulation as on the arbitrated
+# port's host slot, and hphase splits port A's acknowledge between them as there (HOST ARB above). Port B has one
+# requester: its payload goes to the RAM unmuxed (the station holds it while it requests; the RAM samples it only at
+# port B's rising clock edge). One pair of lines per RAM per port: DSETUP_k / DCO_k (port A, the keys every port has)
+# and DSETUP_B_k / DCO_B_k (port B: umemK.usetup_b / uco_b).
+def emit_port_2p(aw, dw, host=False):
+    check(aw, dw)
+    n = ram_count(dw)
+    slots = 3 if host else 2
+    name = f"bdc_memport_2p{'_host' if host else ''}_{aw}_{dw}_{slots}"
+    dpad = " " * max(0, 7 - len(str(dw - 1)))
+    parlist = ",\n                ".join(
+        f"parameter DSETUP_{k} = {DEFAULT_DSETUP}, parameter DCO_{k} = {DEFAULT_DCO}, "
+        f"parameter DSETUP_B_{k} = {DEFAULT_DSETUP}, parameter DCO_B_{k} = {DEFAULT_DCO}" for k in range(n))
+    asl = [0, 2] if host else [0]
+    mux = []
+    for sig, w in (("addr", aw), ("wdata", dw)):
+        terms = " |\n                    ".join(f"({{{w}{{s_req[{k}]}}}} & s_{sig}[{w}*{k} +: {w}])" for k in asl)
+        mux.append(f"    wire [{w - 1}:0] a_{sig} = {terms};")
+    mux.append("    wire a_we = " + " | ".join(f"(s_req[{k}] & s_we[{k}])" for k in asl) + ";")
+    mux.append(f"    wire [{aw - 1}:0] b_addr = s_addr[{aw}*1 +: {aw}];")
+    mux.append(f"    wire [{dw - 1}:0] b_wdata = s_wdata[{dw}*1 +: {dw}];")
+    mux.append("    wire b_we = s_we[1];")
+    rams = []
+    for i in range(n):
+        lo = i * RAM_DW
+        hi = min(dw, lo + RAM_DW) - lo
+        wa_ = (f"a_wdata[{lo + hi - 1}:{lo}]" if hi == RAM_DW
+               else f"{{{RAM_DW - hi}'b0, a_wdata[{lo + hi - 1}:{lo}]}}")
+        wb_ = (f"b_wdata[{lo + hi - 1}:{lo}]" if hi == RAM_DW
+               else f"{{{RAM_DW - hi}'b0, b_wdata[{lo + hi - 1}:{lo}]}}")
+        if hi == RAM_DW:
+            rd = f"p_rdata[{lo + hi - 1}:{lo}]"
+        else:
+            rams.append(f"    wire [{RAM_DW - hi - 1}:0] rd_hi{i};")
+            rd = f"{{rd_hi{i}, p_rdata[{lo + hi - 1}:{lo}]}}"
+        rams += [
+            f"    bd_mem2p #(.AW({aw}), .DW({RAM_DW}),",
+            f"             .DSETUP(DSETUP_{i}), .DCO(DCO_{i}), .DSETUP_B(DSETUP_B_{i}), .DCO_B(DCO_B_{i}),",
+            f"             .USE_BUFG(0)) umem{i} (",
+            f"        .req(a_req), .ack(a_ram_ack[{i}]),",
+            f"        .addr(a_addr), .wdata({wa_}), .we(a_we),",
+            f"        .rdata({rd}),",
+            f"        .req_b(b_req), .ack_b(b_ram_ack[{i}]),",
+            f"        .addr_b(b_addr), .wdata_b({wb_}), .we_b(b_we));",
+        ]
+    if n == 1:
+        joinacks = "    assign a_ack = a_ram_ack[0];\n    assign b_ack = b_ram_ack[0];"
+    else:
+        joinacks = (f"    bd_ctree #(.N({n})) uackj (.a(a_ram_ack), .rst(rst), .q(a_ack));\n"
+                    f"    bd_ctree #(.N({n})) uackj_b (.a(b_ram_ack), .rst(rst), .q(b_ack));")
+    if host:
+        reqblock = "\n".join([
+            "    wire a_ack, b_ack, hphase;",
+            "    (* keep *) LUT6 #(.INIT(64'h00EA_00EA_00EA_00EA)) uhphase (",
+            "        .I0(s_req[2]), .I1(a_ack), .I2(hphase), .I3(rst), .I4(1'b0), .I5(1'b0),",
+            "        .O(hphase));",
+            "    wire a_req = s_req[0] | s_req[2];",
+            "    assign s_ack[0] = a_ack & ~hphase;",
+            "    assign s_ack[2] = a_ack & hphase;",
+            "    wire b_req = s_req[1];",
+            "    assign s_ack[1] = b_ack;"])
+        check_ = "\n".join([
+            "`ifndef SYNTHESIS",
+            "    always @(s_req[0] or s_req[2])",
+            "        if (s_req[0] === 1'b1 && s_req[2] === 1'b1)",
+            f'            $display("  FAIL {name}: the host slot and the load live at once at %0t -- port A is one-hot by the bench\'s obligation", $time);',
+            "`endif"])
+    else:
+        reqblock = "\n".join([
+            "    wire a_ack, b_ack;",
+            "    wire a_req = s_req[0];",
+            "    assign s_ack[0] = a_ack;",
+            "    wire b_req = s_req[1];",
+            "    assign s_ack[1] = b_ack;"])
+        check_ = ""
+    sw = lambda v: " " * max(0, 7 - len(str(v)))
+    return f"""
+// memory port, {aw}-bit address, {dw}-bit word, TWO RAM ports: slot 0 (the load){" and slot 2 (the host)" if host else ""} on
+// port A, slot 1 (the store) on port B. Generated by bdc/mem.py (TWO-PORT, BDC_MEM_2PORT=1) -- do not edit.
+// No arbiter between the load and the store: their order is the token chain's and the dependence analysis's
+// (cells/rtl/optin/bd_mem2p.v's header). DSETUP / DCO (port A) and DSETUP_B / DCO_B (port B): placeholders, sized
+// post-route; rule B for port B's lines is NOT written yet (bd_mem2p.v: RTL only until it is).
+`default_nettype none
+(* keep_hierarchy *)
+module {name} #({parlist})
+    (input  wire             rst,
+     input  wire [{slots - 1}:0]{sw(slots - 1)}s_req,
+     input  wire [{aw * slots - 1}:0]{sw(aw * slots - 1)}s_addr,
+     input  wire [{dw * slots - 1}:0]{sw(dw * slots - 1)}s_wdata,
+     input  wire [{slots - 1}:0]{sw(slots - 1)}s_we,
+     output wire [{slots - 1}:0]{sw(slots - 1)}s_ack,
+     output wire [{dw - 1}:0]{dpad}p_rdata);
+
+{reqblock}
+{chr(10).join(mux)}
+
+    wire [{n - 1}:0] a_ram_ack, b_ram_ack;
+{chr(10).join(rams)}
+
+{joinacks}
+{check_}
+endmodule
+`default_nettype wire
+"""
+
 def emit_proto_top(aw=10, dw=32, module="bdc_mem_top", arb=False):
     """A two-pin top that routes the port and both stations.
 

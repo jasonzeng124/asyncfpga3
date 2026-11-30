@@ -208,6 +208,30 @@ MEM_NOCAP = os.environ.get("BDC_MEM_NOCAP", "0") == "1"
 # store of k). Nothing here helps unless the loop's control stops waiting for the store too (BDC_STORE_LOOPTOKEN=2).
 # Negative control: kernels/rawdep (a read-after-write across iterations) with its deps list stripped.
 MEM_TOKLINK = os.environ.get("BDC_MEM_TOKLINK", "0") == "1"
+# BDC_MEM_2PORT=1 (opt-in, 2026-11-30; unset: byte-identical): an arbitrated controller whose slot 0 is a load and
+# slot 1 a store, both `mem_interface<MC>` with no `handshake.deps` (_mc_marked), gets bdc/mem.py's TWO-PORT port: the
+# load (and the bench's host slot) on RAMB18 port A, the store on port B (cells/rtl/optin/bd_mem2p.v), no arbiter
+# between them. Why: under BDC_STORE_LOOPTOKEN=2 + BDC_MEM_TOKLINK an in-place loop is bound by its one port's
+# load-then-store sequence (graph bounds, research/data/storetoken/README.md 2026-11-30: test_stdint's FIFO route -31 %
+# with three links one stage deeper, image_resize v14 -40 %). The ordering the arbiter gave for free is then the
+# token chain's (the store's token is its own load's completion) and the analysis's (a store of k and a load of k+j
+# touch different words); a same-word overlap at the RAM is what would break, and cells/sim/bd_prims_sim.v reports it
+# (RAMB18 COLLISION). Formal asked (research/FOR-FORMAL.md 2026-11-30). Rule B for port B's lines and port B in the GLS
+# RAM model are not written yet: RTL only until they are.
+MEM_2PORT = os.environ.get("BDC_MEM_2PORT", "0") == "1"
+# BDC_STORE_OPLINK=N (opt-in, 2026-11-30; unset / 0: byte-identical): N link stages on the address and data operands of
+# the store of an in-place LS controller whose both accessors are MC with no deps (the BDC_MEM_TOKLINK shape). A store
+# station acknowledges its operands only at its own port-quiet (bdc/mem.py `hold`), so without a latch the loop's value
+# rings that feed it (rawdep / fill: a fork of i straight into the store's address) wait for every store to land; with
+# one they are released when the latch closes. Graph bound on test_stdint's FIFO route: the store acknowledging at issue
+# -11.7 %, -37 % with a second port (research/data/storetoken/README.md). The order this gives up -- a load of k+1
+# reaching the RAM before the store of k -- is the analysis's to vouch for (no deps), as for TOKLINK; formal asked
+# (research/FOR-FORMAL.md 2026-11-30). Negative control: kernels/rawdep2 with its deps list stripped.
+STORE_OPLINK = int(os.environ.get("BDC_STORE_OPLINK", "0") or 0)
+# BDC_MEM_TOKLINK_DEPTH=D (opt-in, 2026-11-30; default 1: byte-identical): the BDC_MEM_TOKLINK latch becomes a D-stage
+# bd_pipe, so a load may run up to D iterations ahead of its store (at 1 the load of k+2 waits for the store of k). The
+# premise is TOKLINK's at distance D (formal asked, research/FOR-FORMAL.md 2026-11-30).
+MEM_TOKLINK_DEPTH = int(os.environ.get("BDC_MEM_TOKLINK_DEPTH", "1") or 1)
 
 
 def _mc_marked(node):
@@ -3109,6 +3133,14 @@ class Emitter:
                 LINK_DEPTHS[f"ulink_{vname(v)}"] = max(LINK_DEPTHS.get(f"ulink_{vname(v)}", 0), STORE_LOOPTOKEN_FIFO)
             print(f"emit: BDC_STORE_LOOPTOKEN_FIFO: {func.name}: {STORE_LOOPTOKEN_FIFO} stage(s) on "
                   f"{sorted('ulink_' + vname(v) for v in add)}", file=sys.stderr)
+        if STORE_OPLINK and self.store_oplink:
+            # BDC_STORE_OPLINK (see the knob): the in-place store's operands become links of N stages
+            add = {v for v in self.store_oplink if v in self.ch and v not in self.mem_absorbed}
+            self.linked = set(self.linked) | add
+            for v in add:
+                LINK_DEPTHS[f"ulink_{vname(v)}"] = max(LINK_DEPTHS.get(f"ulink_{vname(v)}", 0), STORE_OPLINK)
+            print(f"emit: BDC_STORE_OPLINK: {func.name}: {STORE_OPLINK} stage(s) on "
+                  f"{sorted('ulink_' + vname(v) for v in add)}", file=sys.stderr)
         # ...and how many stages each of those links is, which is 1 everywhere
         # except on the short cycles that would otherwise sit under the floor.
         self.depth = ring_depths(func, self.linked, exclude=self.mem_absorbed)
@@ -3240,6 +3272,7 @@ class Emitter:
         self.mem_absorbed = set()
         self.accessor_info = {}
         self.mc_info = {}
+        self.store_oplink = set()
 
         for mc_idx, node in enumerate(nodes):
             if node.op != "mem_controller":
@@ -3391,6 +3424,9 @@ class Emitter:
                     "p_we": f"{mc_inst}_s{k}_we",
                     "p_rdata": f"{mc_inst}_rdata",
                 }
+                if (STORE_OPLINK and chained and load_first and k == 1 and acc.op == "store"
+                        and all(_mc_marked(nodes[i]) for i in ordered)):
+                    self.store_oplink.update(acc.operands[:2])   # BDC_STORE_OPLINK: the store's address and data
                 if chained and k == 0 and load_first:
                     info["z_fork"] = (tok_req, tok_ack)   # _op_load: z -> {its consumer, the token}
                     if MEM_TOKLINK and all(_mc_marked(nodes[i]) for i in ordered):
@@ -3426,6 +3462,7 @@ class Emitter:
                 "inst": mc_inst, "accessors": accessors_desc,
                 "memstart": memstart, "ctrlend": ctrlend,
                 "memref": memref_ssa, "counts": counts,
+                "mc_marked": all(_mc_marked(nodes[i]) for i in ordered),
             }
 
     def width(self, ssa):
@@ -4014,7 +4051,11 @@ class Emitter:
                 self.emit(f"    wire {lr}, {la};")
                 self.emit(f"    bd_fork #(.N(2)) {inst}_uztok (.rst(rst), .req({zr}), .ack({za}),")
                 self.emit(f"        .req_out({{{lr}, {self.oreq(z)}}}), .ack_in({{{la}, {self.oack(z)}}}));")
-                self.emit(f"    bd_link #(.W(1), .DELAY({d}), .DACK({a})) {li} (")
+                if MEM_TOKLINK_DEPTH > 1:   # BDC_MEM_TOKLINK_DEPTH: D stages, a load up to D iterations ahead
+                    sd = self.delay(f"{li}_sdelay", STAGE_PAD)
+                    self.emit(f"    bd_pipe #(.W(1), .N({MEM_TOKLINK_DEPTH}), .DELAY({d}), .SDELAY({sd}), .DACK({a})) {li} (")
+                else:
+                    self.emit(f"    bd_link #(.W(1), .DELAY({d}), .DACK({a})) {li} (")
                 self.emit(f"        .rst(rst),")
                 self.emit(f"        .req_in({lr}), .ack_in({la}), .data_in(1'b0),")
                 self.emit(f"        .req_out({tok_req}), .ack_out({tok_ack}), .data_out());")
@@ -4131,7 +4172,17 @@ class Emitter:
             self.host_wired.add(info["memref"])
         nport = n + (1 if host else 0)
 
-        if arb and host:
+        two = False
+        if MEM_2PORT and arb:
+            kinds = [op for op, _ in accessors]
+            two = kinds == ["load", "store"] and info.get("mc_marked", False)
+            print(f"emit: BDC_MEM_2PORT: {inst}: " + ("the load on RAM port A, the store on port B" if two else
+                  f"one port (slots {kinds}{'' if info.get('mc_marked') else ', an accessor not MC with no deps'})"),
+                  file=sys.stderr)
+        if two:
+            pname = f"bdc_memport_2p{'_host' if host else ''}_{aw}_{dw}_{nport}"
+            self.units.setdefault(pname, mem.emit_port_2p(aw, dw, host=bool(host)))
+        elif arb and host:
             pname = f"bdc_memport_arb_host_{aw}_{dw}_{nport}"
             self.units.setdefault(pname, mem.emit_port(aw, dw, slots=nport, arb=True, host=True))
         else:
@@ -4150,6 +4201,9 @@ class Emitter:
             dco = self.delay(f"{inst}_umem{k}_uco", mem.DEFAULT_DCO)
             parms.append(f".DSETUP_{k}({dset})")
             parms.append(f".DCO_{k}({dco})")
+            if two:
+                parms.append(f".DSETUP_B_{k}({self.delay(f'{inst}_umem{k}_usetup_b', mem.DEFAULT_DSETUP)})")
+                parms.append(f".DCO_B_{k}({self.delay(f'{inst}_umem{k}_uco_b', mem.DEFAULT_DCO)})")
 
         aw1, dw1 = max(aw, 1), max(dw, 1)
         for k in range(n):

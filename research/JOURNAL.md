@@ -12097,3 +12097,22 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   - Caveat: these use trims chosen for the standard placement. An untrimmed comparison would need the standard routes'
     untrimmed timing for s2-s4, which was not done.
 - Sent to claude/npnr (FOR-NPNR.md). Their 00:4x finding was right.
+### progress 02:27 (second port, RTL: the knobs built and a RAW negative control that FAILS -- rawdep2 with deps stripped reads stale words once the store is fully decoupled and port B slowed; the in-place kernels pass under the same defect)
+- New opt-in knobs, all byte-identical when unset (195 / 195 fixtures x 3 modes, bare and on =2 + TOKLINK + FIFO=3):
+  BDC_MEM_2PORT, BDC_STORE_OPLINK=N and BDC_MEM_TOKLINK_DEPTH=D (bdc/emit.py), plus the TWO-PORT port in bdc/mem.py.
+  The cell bd_mem2p.v (port B = a write port with its own lines and clock) is staged in research/data/twoport/. It is
+  not in cells/rtl until a routed-GLS result exists (CLAUDE.md).
+- cells/sim/bd_prims_sim.v (RTL model): port B writes, a same-word overlap check (RAMB18 COLLISION), an opt-in
+  +RAMTRACE. rtl_bench.sh: RTL_DEFS.
+- **kernels/rawdep2** (new, not a suite kernel): `a[i] = a[i-1]*3 + i` with no accumulator.
+  - With its deps stripped it passes every partial decoupling.
+  - It **FAILS 3 / 7** (arrays wrong on every call with n >= 20) once all of these are on together: two ports, the
+    store's operands latched, a 2-deep token, the ring's taps buffered (FIFO=3), and port B's setup line slowed to 400
+    elements. That last one is the defect made larger than the harness can hide.
+  - A RAM trace explains the layers: before the last one, every load landed at least 60 ns after the store of its
+    word.
+  - So the check can fail. The earlier rawdep could not (its accumulator orders the RAW).
+- Under the same full decoupling and the same slowed port B, test_stdint, mul_example, share_test_2, test_memory_1 and
+  test_memory_2 PASS at 0 and 500 ps with arrays right. image_resize and vector_rescale are running.
+- Next: a routed build from a local preview branch (twoport-preview, not pushed). nextpnr's handling of port B is
+  being checked now. Then port B in the GLS (fasm2net / prims / gen / fasm_equiv, as patches), then rule B for port B.

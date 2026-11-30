@@ -197,6 +197,34 @@ built: the ring would need its own buffered view of the loop's condition / index
 its stores) and the in-place load a token that does not wait for the previous store's completion (formal A71's
 reordering, as proved); the second port is a new cell (cells/rtl/optin) and new lines the sizing rules must learn.
 
+**BDC_STORE_LOOPTOKEN_FIFO=3 (2026-11-29, opt-in; bdc/emit.py): 3 link stages where the ring reads the loop's index
+and condition and on each store's completion. test_stdint s1 preview (flow v14 + =2 + TOKLINK + FIFO=3, local_part.sh,
+2026-11-30):** PASS 4 / 4 (m36 draws, arrays right, no runt), rule-CLEAN, EQUIVALENT, ffmux-clean.
+- Shipped su_test_stdint_1_8 (search BDC_FORK_OUT_LINK=n22__0,n25,n7__0).
+- Against the in-place arm, the same seed and harness:
+  - flow column 34947 -> 33018 ps (-5.5 %);
+  - measured band 34210 -> 32508 (-5.0 %);
+  - SLOW_MAX 68289 -> 64928 (-4.9 %);
+  - median latency per call 3504 -> 3360 ns (-4.1 %).
+- Prediction (journal 23:18): 3-16 % below, so this is inside it, at the low end. About a third of the -16.3 % bound
+  for taking the ring off the loop.
+- Why not more: on the shipped route the binding cycle runs from the store's completion back into the next load's
+  token. The store acknowledges its address operand (the fork-out link n7__0) only at its own port-quiet, so the load
+  is still at most one iteration ahead of its store. The FIFO adds room, not tokens. One seed: a preview.
+
+**What is left on that route (2026-11-30, graph bounds on su_test_stdint_1_8 at the flow column, 33018 ps):**
+
+| change | P | |
+|---|---|---|
+| the store acknowledges its operands at issue (arcs from its completion into its operand acks cut) | 29147 | -11.7 % |
+| + a second port | 20773 | -37.1 % |
+| buildable: the operand fork-out link, the TOKLINK latch and the load's data link each one stage deeper (whatif depth) | 30595 | -7.3 % |
+| + a second port | **22716** | **-31.2 %** |
+| a second port alone | 33018 | 0 % |
+
+So the second port pays only once the load can run more than one iteration ahead of its store. That needs a TOKLINK
+deeper than one, and formal's word on distance-D reordering (research/FOR-FORMAL.md 2026-11-30).
+
 **image_resize s1, flow v14 (item 53b's route, silicon PASS; P 58719 ps at the measured band; 2026-11-30, same
 method, cumulative arc cuts, upper bounds):** the cycle runs the address add -> the load's port access (12.7 ns) -> the
 subtract -> the store's access on the same port -> the store's completion join -> the branch -> the return to zero

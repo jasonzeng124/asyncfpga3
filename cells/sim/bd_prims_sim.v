@@ -301,8 +301,10 @@ module BUFG (output O, input I);
 endmodule
 
 // ---------------------------------------------------------------------------
-// Minimal RAMB18E1 -- port A only, TDP x18, no output register.  Enough for
-// bd_mem's protocol test; not a substitute for the real macro.
+// Minimal RAMB18E1 -- port A read / write, port B write only (2026-11-30, for
+// rtl/optin/bd_mem2p.v; bd_mem ties port B off, so nothing of port B fires for
+// it), TDP x18, no output register.  Enough for bd_mem's protocol test; not a
+// substitute for the real macro.
 //
 // The setup checks are the one place in this library where simulation can see
 // a bundling violation, because the numbers on the far side of the boundary
@@ -359,7 +361,52 @@ module RAMB18E1 (
     end
     endtask
 
+    // PORT B and the SAME-WORD OVERLAP check (2026-11-30).  On a RAMB18 a read
+    // of the word the other port is writing returns undefined data, not the old
+    // or the new word.  So a port-A access of the word port B wrote, or a port-B
+    // write of the word port A read, less than T_COLLIDE apart prints a
+    // "RAMB18 COLLISION" line (the gate's verdict counts "RAMB18 " lines as RAM
+    // timing events and fails the run) and poisons port A's output.  T_COLLIDE is
+    // the read's clock-to-out: port A's data is in flight that long.
+    localparam integer T_COLLIDE = `BD_RAM_TCO;
+    time    t_addrb, t_dib, t_web, t_wb, t_ra;
+    reg [9:0] last_wb, last_ra;
+    reg       col_a;
+    initial begin t_addrb = 0; t_dib = 0; t_web = 0; t_wb = 0; t_ra = 0;
+                  last_wb = 10'h0; last_ra = 10'h0; col_a = 1'b0; end
+    always @(ADDRBWRADDR) t_addrb = $time;
+    always @(DIBDI)       t_dib   = $time;
+    always @(WEBWE)       t_web   = $time;
+    wire [9:0] wb = ADDRBWRADDR[13:4];
+
+    task collide(input [127:0] what, input [9:0] word, input integer apart);
+    begin
+        violations = violations + 1;
+        $display("RAMB18 COLLISION %0s on word %0h, %0d ps apart (< %0d) at %0t", what, word, apart, T_COLLIDE, $time);
+    end
+    endtask
+
+    always @(posedge CLKBWRCLK) if (ENBWREN && |WEBWE) begin
+        if ($time - t_addrb < T_SETUP_ADDR)
+            setup_fail("ADDRB", $time - t_addrb, T_SETUP_ADDR);
+        if ($time - t_dib < T_SETUP_DI)
+            setup_fail("DIB", $time - t_dib, T_SETUP_DI);
+        if ($time - t_web < T_SETUP_WE)
+            setup_fail("WEB", $time - t_web, T_SETUP_WE);
+        if (t_ra != 0 && wb == last_ra && $time - t_ra < T_COLLIDE) begin
+            collide("port B write after port A read", wb, $time - t_ra);
+            doa <= 16'bx;
+        end
+        mem[wb] <= DIBDI;
+        last_wb = wb; t_wb = $time;
+        if ($test$plusargs("RAMTRACE")) $display("RAMTRACE B %m %0t write %0h", $time, wb);
+    end
+
     always @(posedge CLKARDCLK) if (ENARDEN) begin
+        col_a = (t_wb != 0 && wa == last_wb && $time - t_wb < T_COLLIDE);
+        if ($test$plusargs("RAMTRACE")) $display("RAMTRACE A %m %0t %0s %0h", $time, |WEA ? "write" : "read", wa);
+        if (col_a) collide("port A access after port B write", wa, $time - t_wb);
+        last_ra = wa; t_ra = $time;
         if ($time - t_addr < T_SETUP_ADDR)
             setup_fail("ADDR", $time - t_addr, T_SETUP_ADDR);
         if (|WEA && ($time - t_di < T_SETUP_DI))
@@ -373,6 +420,7 @@ module RAMB18E1 (
         end else begin
             doa     <= mem[wa];
         end
+        if (col_a) doa <= 16'bx;
     end
 
     assign #(T_CO) DOADO = doa;
