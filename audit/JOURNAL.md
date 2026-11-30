@@ -4541,3 +4541,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - T230: research's in-flight paragraph (1335b6822e) checked with own pairs.py: v14/v13 41 pairs -2.0 % / -1.9 %,
   22 / 17 -- exact; store-token medians test_stdint -26.8 %, mul_example -19.5 % -- exact (now 16 pairs, -18.4 %).
   OVERSTATED: "formal's bound is 211-378 ps pessimistic" quotes item 54 only; on item 55 it was 1.3-1.9 ns.
+### progress 05:58
+- T231: npnr's suite A/B arm p, task test_memory_1 s1 (sdf 297f7e46): rebuilt with the audit's own tc/a6 +
+  NEXTPNR_LUT_PIN_DELAY=1 -> sdf 297f7e46 byte for byte (knob active, route differs from v14's 7fe23409); own GLS 6 / 6
+  right. Owner's npnr questions 3 and (partly) 5 hold with the knob on. A/B has 6 of 46 tasks in, all P=NA so far.
