@@ -24,6 +24,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   npnr/tools/ab_table.py np_np_v14ab_p np_np_v14ab_pat np_np_v14ab_patd` after `git fetch origin claude/cluster`.
 
 ## Later (small ideas, one line each)
+- nextpnr's SA placer from scratch (NEXTPNR_PLACER=sa, npnr-dev) with DPATH: still at its first iteration after 8.5
+  minutes on test_stdint; too slow for a flow that places a kernel ~10 times. Dropped.
 
 - HeAP knobs against data-path length (test_stdint s1 screens, routed DPATH D per unit, one placement each): timing
   weight 30 (uaddi0 6964 vs 6464 ps at 10), density beta 0.8 (uaddi0 7015, model P 68210 vs 52012): neither helps.
