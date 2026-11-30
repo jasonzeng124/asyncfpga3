@@ -11,7 +11,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   and the 83 MHz bench gate unchanged), NEXTPNR_LUT_A6=1 (before routing, a lone LUT6's most critical input goes on
   A6, which the chipdb's permutation pips cannot reach), NEXTPNR_ASYNC_GRAPH (the cycle-time criticality).
 - **binary_search s1, fixed sizes, untrimmed, GLS (bits EQUIVALENT, the baseline's answers):** base 38575 ps;
-  template only 36974 (-4.2 %); pins only 34804 (-9.8 %); **pins + A6 + template 30608 (-20.7 %)**. At v14's
+  template only 36974 (-4.2 %); pins only 34804 (-9.8 %); **pins + A6 + template 30608 (-20.7 %)**; mul_example
+  60979 -> **49069 (-19.5 %)** (same answer). At v14's
   sizes that route needs 2 lines raised (+3 elements) by the flow's rule, 32 lowerable (v14's own: 0 / 35).
 - Template-only flows (a2, the full local flow, seed 1): test_stdint 43977 vs v14 47616 (-7.6 %, PASS 4/4, rule
   clean, EQUIVALENT); mul_example 55489 vs 55289 (+0.4 %).
@@ -196,4 +197,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 - Suite A/B requests written and staged (npnr/cluster/staged/np_v14ab_p.sh, np_v14ab_pat.sh): v14's exports and
   suite_one.sh K 1 4 4, v14's $SHARED state / resume scheme under state_np_ab_ARM, TC = $SHARED/npnr/tc/a6, the knobs;
   the results' paths scrubbed. Predictions written in their headers.
+
+### 2026-11-30 01:46 UTC: mul_example at fixed sizes: pins + A6 + template -19.5 %
+- fixed_ab.sh NOTRIM=1, v14_1b mul_example s1: base 60979 ps (sdf 796d714d, = v14's route), a6 pins + A6 + template
+  49069 (**-19.5 %**), both EQUIVALENT, odata 00000000 both. Recall the template alone at fixed sizes (trimmed,
+  a2) was -9.5 % and gave +0.4 % in the flow: the flow is still the judge. test_stdint pair started.
 
