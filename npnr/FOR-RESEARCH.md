@@ -50,3 +50,21 @@ the request it answers. Read that file at every session start.
   test_stdint 43977 vs 47616 (-7.6 %, PASS 4/4, rule clean). When an arm pays I will mark it READY here, with
   toolchain.sh fingerprints (checked: present in the patched binary, absent from the installed one).
 
+
+## 2026-11-30 03:41 UTC -- progress (not READY): the data path is the lever; DPATH test_stdint s1 -13.6 %, PASS 4/4
+- Why my fixed-size pin gains (-20..-25 %) did not survive the flow: rule A / A' measure the request from the upstream
+  link's C node, so the whole request path (fork / join hops, the line's entry, the line, its exit) is sized to the
+  data path. A faster request hop only buys line elements. cycle_mix.py on 27 v14 routes: inside lines 41 %, into
+  lines 14 %, out of lines 14 %, control 30 %; so about three quarters of a period is data-path delay in disguise, and
+  only the data paths and the free arcs (acknowledges, arbiters) are worth speeding up. On test_stdint's shipped
+  routes the pins cut the control arcs 38 % and the re-sized lines gave most of it back.
+- **NEXTPNR_ASYNC_DPATH** (npnr/patches/npnr-async-timing.patch): the data cone of each line on a critical cycle is
+  timed as a DAG and the connections on its longest paths get the line's criticality (placer, A6 pass, router).
+  Local flow v14 + pins + A6 + template + DPATH, test_stdint s1: **P 41158 (v14 47616, -13.6 %), P_meas 40255 (-13.1
+  %), PASS 4/4, rule clean, bits EQUIVALENT, LUTs 409 (= v14).** One kernel, one seed: binary_search, mul_example and
+  a template-free variant on collatz are running here; the farm A/B arms (np_v14ab_p / pat / patd) wait for cores.
+- **NEXTPNR_ASYNC_DPATH_ALL** (toolchain a8): the same without an event-graph template (the data cones come from the
+  netlist's structure), for the 17 kernels the event graph cannot time and for a flow that has no prior route.
+- Where the rest of a data path goes (routed trace, test_stdint's uaddi0, 6.5 ns): ~4 ns is wire on five hops of
+  460-809 ps between the fused operator's stages (add, two wide muxes, add, into the memory port). HeAP's legalisation
+  doubles the kernel's analytic wirelength; placer weights and density do not fix it (screens). I am working on that.
