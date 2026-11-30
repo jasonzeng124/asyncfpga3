@@ -39,26 +39,24 @@ to".
 - **This desktop's installed toolchain is still off limits.** That is machine safety, not a limit on nextpnr: the
   board agent depends on it. Your builds stay under `tc/`.
 
-## Owner, 2026-11-30 00:30 UTC: nextpnr may swallow parts of the rest of the flow
+## Owner, 2026-11-30 00:30 UTC: you can do literally whatever you want
 
-His words: "its ok for nextpnr to swallow parts of other flow too".
+His words: "its ok for nextpnr to swallow parts of other flow too", then "well it can do literally whatever it wants,
+that was just a suggestion".
 
-- **Any stage around nextpnr may move into it, or be replaced by your own code beside it**, when doing it there is
-  better. Examples:
-  - the sizing loop that re-places and re-routes until every matched delay covers its path;
-  - the trim step after routing;
-  - the timing-rule checks;
-  - building the delay lines themselves (cells, chains, taps);
-  - the packing and placement constraints bdc emits.
-  Sizing delays while placing and routing, in one tool and one pass, is the obvious first candidate: today the flow
-  routes about 8 times per kernel to converge.
-- **The bar is unchanged:** the flow's results must stay right (bitstream equivalence, the gate-level simulation's
-  answers, the board), and a gain is measured on the suite.
-- **Research still owns the flow as shipped.**
-  - Before you take a stage over, say which one in `npnr/FOR-RESEARCH.md`, so research does not change it underneath
-    you.
-  - When yours pays, mark it `READY:` with what the flow should stop doing and what it should call instead. Research
-    switches the flow over.
+- **Your scope is whatever gets the big gain.** That can be nextpnr, the rest of the flow (bdc, the sizing loop, the
+  trim, the rule checks, how delay lines are built), a tool of your own, or something nobody has suggested. Every
+  idea in this file, the owner's included, is a suggestion, not a plan. Pick your own.
+- **What stays fixed is about safety and honesty, not scope:**
+  - Results must be right: bitstream equivalence, the gate-level simulation's answers, the board.
+  - Gains are measured on the suite.
+  - The desktop's installed toolchain stays untouched, because the board agent depends on it.
+  - You push only your branch, and you scrub what you commit.
+- **Research ships the flow everyone runs.** Your branch can change anything, but your changes reach the shipped flow
+  when research adopts them.
+  - When you start changing a part research also works on, say so in `npnr/FOR-RESEARCH.md` so your work and theirs
+    don't collide. That is a heads-up, not a request for permission.
+  - When something pays, mark it `READY:` with what the flow should do differently.
 
 ## What exists (read these first)
 
