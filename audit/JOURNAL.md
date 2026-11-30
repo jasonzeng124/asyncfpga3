@@ -4419,3 +4419,6 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   then own GLS at the measured band (-P 8) and own C oracles (t223/check_all.sh) -- as T216 for item 53.
 - T222 running: gather s1 / dot2 s1 rebuilt at the part's commit 1749cd199c from mk_board_specs specs, to check
   formal's RamV14 GatherS1 / Dot2S1 gate lists against the bits (and, against T223, that both commits build the same).
+### progress 00:07
+- T222 done: gather s1 / dot2 s1 rebuilt from the farm save at 1749cd199c = farm sdf and = 53c's spec fasm (97d57fc1 /
+  91ece31e); formal's GatherS1 / Dot2S1 Lean gate lists match the bits (LUT INITs, INT PIPs, pin order: 0 mismatches).
