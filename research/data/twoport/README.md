@@ -230,3 +230,20 @@ Same harness and knobs. Shipped su_image_resize_1_8 (sdf 40dcb1d6; the search fo
 
 Prediction (03:48 UTC): 25-45 % below 54301. Missed on the good side. Three in-place kernels, one seed each, at 2.0-2.6x
 flow v14 in the flow's own column.
+
+## share_test_2 s1, the flow preview: P 35170 ps, -53.0 % against the in-place arm, 2.64x flow v14 (2026-11-30 12:50 UTC)
+
+Same harness and knobs. Shipped su_share_test_2_1_8 (sdf 16f63084; the search took BDC_LINK_DEPTHS=ulink_n49__0=2,
+ulink_n8__0=3 and BDC_FORK_OUT_LINK=n86__0,n89,n8__1; 10 trims):
+- **status PASS, draws 4 / 4** (each 3 / 3 calls, arrays right, no runt);
+- rule-CLEAN, EQUIVALENT, ffmux-clean; LUTs 2834.
+
+| share_test_2 s1 | P flow column | P measured band | P SLOW_MAX | median latency per call |
+|---|---|---|---|---|
+| flow v14 (farm) | 92755 | -- | -- | -- |
+| + =2 + TOKLINK (in-place arm) | 74813 | 74348 | -- | 7590 ns |
+| **two ports** | **35170** | **34812** | **68170** | **3618 ns** |
+
+Prediction (07:5x UTC): 25-45 % below 74813. Missed on the good side. Four in-place kernels previewed (test_stdint,
+mul_example, image_resize, share_test_2), each 2.0-2.6x flow v14, one seed each. The farm A/B confirms test_stdint
+and mul_example on every seed run so far.

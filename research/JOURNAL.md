@@ -12388,3 +12388,6 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   gate passes them in every column: worst, SLOW_MAX, FAST_MIN and 2 m50 draws. The 6 other draws were cut, at
   ~2.5 h per GLS run.
 - Predicted 3977 / 2062 = 1.93 bench cycles per call, range 1.81-2.06.
+### progress 12:52 (**share_test_2 s1 with a second RAM port: P 35170 ps, -53.0 % against the in-place arm, 2.64x flow v14 -- PASS 4 / 4, arrays right, rule-CLEAN, EQUIVALENT**; the fourth preview)
+- research/data/twoport/README.md. The prediction (25-45 %) missed on the good side. Four of four in-place kernels
+  previewed are at 2.0-2.6x flow v14.
