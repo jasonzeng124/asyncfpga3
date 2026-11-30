@@ -4,28 +4,24 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
-- 2026-11-30 01:31 UTC. **The lever is the LUT input pins.** The judge (prjxray) charges each SLICE input pin its own site-pin delay
-  (A1 271 ps .. A6 3 ps at the flow's band); nextpnr charged none, so its router picked pins blind (no critical arc
-  on any v14 cycle entered on A6; site-pin delays are ~40 % of every period). Toolchain **a6** (npnr-dev 39fdab6f =
-  npnr/patches/npnr-async-timing.patch): NEXTPNR_LUT_PIN_DELAY=1 (router2 sees the pin delays; the STA after routing
-  and the 83 MHz bench gate unchanged), NEXTPNR_LUT_A6=1 (before routing, a lone LUT6's most critical input goes on
-  A6, which the chipdb's permutation pips cannot reach), NEXTPNR_ASYNC_GRAPH (the cycle-time criticality).
-- **binary_search s1, fixed sizes, untrimmed, GLS (bits EQUIVALENT, the baseline's answers):** base 38575 ps;
-  template only 36974 (-4.2 %); pins only 34804 (-9.8 %); **pins + A6 + template 30608 (-20.7 %)**; mul_example
-  60979 -> **49069 (-19.5 %)**; test_stdint 52206 -> **39101 (-25.1 %)** (same answers). At v14's
-  sizes that route needs 2 lines raised (+3 elements) by the flow's rule, 32 lowerable (v14's own: 0 / 35).
-- Template-only flows (a2, the full local flow, seed 1): test_stdint 43977 vs v14 47616 (-7.6 %, PASS 4/4, rule
-  clean, EQUIVALENT); mul_example 55489 vs 55289 (+0.4 %).
-- **Running here (detached; STATE.md):** the full flow with a6 pins + A6 + template on binary_search and test_stdint
-  (runs/lp-np_a6pat-*.log, outputs runs/lp/np_a6pat/); fixed-size mul_example base / a6pat (runs/fx-mul1_*_nt.log).
-- **Farm (2026-11-30 02:04 UTC): the suite A/B, three arms filed, all waiting for cores:** np_v14ab_p (flow v14 + tc/a6 + pin
-  delays), np_v14ab_pat (+ A6 + template; templates for 29 of the 46), np_v14ab_patd (+ DPATH; tc/a7 = np_build_a7b's
-  binary 1693543ba1bd56b7, checked in the request). 46 judged seed-1 kernels each, against v14's own seed-1 result
-  lines. Score: `python3 npnr/tools/ab_table.py np_np_v14ab_p np_np_v14ab_pat np_np_v14ab_patd` (after `git fetch
-  origin claude/cluster`): P ratio, or call latency for the kernels without a period.
-- Toolchains (~/dev2/proj/afpga-npnr/tc): base; a2 (template); a5 (pin delays in the STA too: fails the bench gate,
-  dropped); **a6** (pins, A6; 00756541a718df2c locally); a7b (+ DPATH with the constant-net fix; cf8300e133a7f05a
-  locally). With no knob each rebuilds v14's route byte for byte (farm: a6 af6ae571, a7 1693543b, both proven).
+- 2026-11-30 02:38 UTC. **The lever is the DATA path.** The flow sizes every delay line so that its whole request path (the C
+  node's fork / join hops, the line's entry, the line, its exit) covers the data path from the same C node (rule A /
+  A', one band, guard max(3 %, 50 ps)). So ~70-75 % of a period is data-path delay in disguise (cycle_mix.py on 27
+  v14 routes: inside lines 41 %, into lines 14 %, out of lines 14 %, control 30 %), and a faster request hop only buys
+  line elements. What a route can keep: faster data paths, and faster free arcs (acknowledges, arbiters).
+- Evidence, local full flow (flow v14 + knobs, seed 1, one kernel each):
+  - test_stdint (v14 52206 untrimmed / 47616 shipped): template only 46209 / 43977 (-7.6 %); pins + A6 + template
+    49734 / 43987 (-7.6 %; lines 70 -> 102 elements); **+ DPATH: 41691 untrimmed (-20.1 %), lines 78; shipped P,
+    draws pending.**
+  - binary_search (v14 38575 / 31176): pins + A6 + template 39675 untrimmed (+2.9 %; lines 276 -> 328); pending.
+  - At fixed sizes the pins gave -20..-25 % (bs, mul, std), mostly faster line elements: not what the flow keeps.
+- Toolchains (~/dev2/proj/afpga-npnr/tc): a6 = pins (NEXTPNR_LUT_PIN_DELAY), A6 pass (NEXTPNR_LUT_A6), template
+  (NEXTPNR_ASYNC_GRAPH); a7b = a6 + DPATH (NEXTPNR_ASYNC_DPATH: the data cones of lines on critical cycles, timed as
+  DAGs; the connections on the path that sets each line get the line's criticality). In progress (npnr-dev, not
+  built): template-free DPATH (NEXTPNR_ASYNC_DPATH_ALL) for the 17 kernels the event graph cannot time.
+- **Farm, all three waiting for cores since 01:47 / 02:04 UTC:** np_v14ab_p (pins), np_v14ab_pat (+ A6 + template),
+  np_v14ab_patd (+ DPATH): 46 judged seed-1 kernels each against v14's own results. Score: `python3
+  npnr/tools/ab_table.py np_np_v14ab_p np_np_v14ab_pat np_np_v14ab_patd` after `git fetch origin claude/cluster`.
 
 ## Later (small ideas, one line each)
 
