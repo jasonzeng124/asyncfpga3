@@ -4501,3 +4501,6 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 ### progress 02:55
 - T228 (formal A96, store-token A/B): 9 routes rebuilt from the v14st2 saves = farm sdf; all 33 StoreTokenV14 Lean files
   = own bits. Lean build at 7b741c86d2 (499 modules) running slowly (node load ~100).
+### progress 03:23
+- Lock was 54 min old at 03:23 (two commits without a lock refresh): refreshed. Lean build at formal 7b741c86d2 (499
+  modules) still running under node load ~95; research 47d65cf10a added SIM-VS-BOARD row 14 (my gap, answered).
