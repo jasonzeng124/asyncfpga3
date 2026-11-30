@@ -11968,3 +11968,12 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 - **Done here today, for the record:** store token on silicon (1.270x fill, 1.394x in place), flow v14 on silicon
   (29 of part 1b), item 50's RAM / FF band, the corner runs judged (corner_answers.py), the m50 judge, the RAM-band
   rule (staged; formal A86's correction applied), the model-error table, the August ring timebase reading (host clock).
+### progress 00:26 (pnr lead, flow-level test 2 of 2 -- fill s1 with the event-graph criticality: P 27756 vs flow v14's 28772 (-3.5 %; measured band -3.0 %). With collatz's +11.8 %: no consistent gain on two seeds. My nextpnr work ends here, as the owner asked)
+- local_part.sh suite13t_s5a_v14_1a fill v14crit (shadow toolchain, crit file from v14's fill route, 131
+  connections): PASS 4 / 4, rule-CLEAN, EQUIVALENT, it 13 (v14: 12), LUTs 1977 (1993). Both flow-level runs sit inside
+  the flows' +-10 % route scatter, in opposite directions (fill -3.5 %, collatz +11.8 %; mean +4 %): a static
+  criticality from the previous route does not reliably shorten the cycle the flow then sizes. For claude/npnr
+  (research/data/pnr/README.md has the patch, the tool and all four numbers): the cycle's wire between cells does fall
+  under the file (fixed-size fill: 8998 -> 6003 ps), but the chains and the port's inside grew more; a criticality
+  that follows the route it is placing (re-timed between passes), as the npnr bot's cycle-time patch does, is the
+  natural next form.

@@ -33,3 +33,8 @@ The placer did what the file asked -- the cycle's wire between cells fell by 2.8
 port's insides grew more. Fixed sizes are unfair to a new placement (the flow re-sizes every line to the route it
 builds), so the next test is the flow itself with the crit file (local_part.sh, shadow toolchain), fill s1 and
 collatz s1 against flow v14's same seeds.
+
+**Flow-level test (2026-11-29, local_part.sh on flow v14 with the shadow toolchain and each route's crit file, merge
+mode):** collatz s1 P 15443 vs flow v14's 13808 (+11.8 %); fill s1 27756 vs 28772 (-3.5 %); both PASS 4 / 4,
+rule-CLEAN. No consistent gain on two seeds (within the flows' +-10 % route scatter, opposite signs). Handed to
+claude/npnr with everything above (owner, 2026-11-29 23:00 UTC).
