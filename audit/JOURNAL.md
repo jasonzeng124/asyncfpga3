@@ -4617,3 +4617,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - T237: npnr's 10:12 FOR-RESEARCH quotes "template + pins -9.9 % over 15 period kernels" against v14's 4-SEED MEANS;
   same seed (owner's test) it is -6.2 % (16 kernels now; vs mean -10.1 %); v14's seed-1 routes are 4.3 % faster than
   their means. OVERSTATED row at the top. npnr also reports two-port + its nextpnr on test_stdint -9.0 % (one kernel).
+### progress 10:59
+- T238: npnr suite A/B arms TF / P / PAT done (10:54). Same seed: +4.1 % (18 pairs) / +0.6 % (18) / -6.2 % (16);
+  16-20 of 46 tasks per arm TIMED OUT at 240 min (no resume), so ~60 % of the suite, the faster-converging part.
+  No arm reaches the owner's 10 %; PAT's -6.2 % is beyond the ~1.2 % geomean scatter. PATD running.
