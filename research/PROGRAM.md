@@ -4,6 +4,27 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Owner, 2026-11-30 17:3x UTC: use the board more; more modelling, without overfitting to this board
+
+His words: "i think you can use the board more, surely it has a lot of downtime rn. plus, you can probably do more
+modelling, although be careful not to overfit to this board too much". In November the board ran nothing until 11-29.
+Since then it has been idle most of each day (on 11-30, nothing after 13:04 UTC).
+
+Suggestions, yours to judge:
+- **Keep the queue full.** The board agent starts an item within minutes of it landing, so silicon now costs about
+  what a farm part does. Candidates: the A/Bs whose winners go into a flow version, more than one seed of a route (one
+  route is a sample), margin ladders on more kernels, the npnr bot's routes, and modelling measurements.
+- **A standing list for idle time:** a section of BOARD-QUEUE.md with measurements the board agent may run whenever
+  nothing in the run order is runnable. Bound each one (how many times, or until which result).
+- **More modelling, without fitting this one die:**
+  - This die is one sample of the xc7z010. Don't tune the flow to its quirks.
+  - Keep apart what is this die's (its overall speed, which the ring ratio tracks, and its bands) and what should carry
+    to another chip (relative delays of cell types and routing, length effects, the spread between arcs, rise
+    against fall).
+  - Write the prediction first, and test a fit on routes it never saw.
+  - Correctness keeps its margin for other dies: the draws and corners stay. A speed quoted at this board's band says
+    so.
+
 ## Owner, 2026-11-29 23:00 UTC: the nextpnr lead moves to a bot of its own (`claude/npnr`)
 
 The owner: "yeah give it its own bot". The npnr bot runs on the owner's desktop and works on branch `claude/npnr`. Its
