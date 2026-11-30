@@ -63,7 +63,8 @@ FIFO=3 + 2PORT + OPLINK=2 + TOKLINK_DEPTH=2; RTL with BDC_AUTO=1; arrays checked
 | share_test_2 | PASS 3 / 3 | PASS 3 / 3 |
 | test_memory_1 | PASS 6 / 6 | PASS 6 / 6 |
 | test_memory_2 | PASS 7 / 7 | PASS 7 / 7 |
-| image_resize, vector_rescale | running | running |
+| image_resize | 3 of 4 calls done, arrays right on all 3 (stopped by the 2-h job limit) | not judged: with port B slowed 400 elements a call outlasts the RTL batch bound (second runs time out) |
+| vector_rescale | 3 of 4 calls done, arrays right on all 3 (stopped by the 2-h job limit) | not judged (the same) |
 
 Every one of these took all three knobs (emit.log: 2PORT "the load on RAM port A, the store on port B", OPLINK on the
 store's address and data, the TOKLINK pipe). The same decoupling that makes rawdep2 read a stale word leaves them
