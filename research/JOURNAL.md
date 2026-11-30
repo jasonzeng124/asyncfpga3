@@ -12336,3 +12336,5 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 ### progress 11:21 (farm: flow v14 part 4a done -- 26 of 31, 5 at the 720-min limit (gcd, isprime, nest3, digitsum, digitdiv, seed 4); resume suite13t_s5a_v14_4a_r1 filed; corner runs 530 calls right, 0 wrong)
 - research/data/corner/answers/v14_4a.txt. These five kernels also needed resumes on seeds 1-2; 720 min is not
   enough for them in one task.
+### progress 11:31 (farm: resume v14_1a_r1 done -- 8 of 11 PASS 4 / 4 (isprime, countloop, nest3, fold64, branchloop, divmods, factorial, iterative_division, seed 1); gcd / digitsum / digitdiv timed out again: resume suite13t_s5a_v14_1a_r2 filed; corner runs 196 right, 0 wrong)
+- research/data/corner/answers/v14_1a_r1.txt. The body is identical to 1a_r1's (state_v14 / K_S, saved every 5 min).
