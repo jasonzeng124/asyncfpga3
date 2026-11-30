@@ -12423,3 +12423,6 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   -5 .. -25 %; the rest within route scatter; no PASS lost.
 - Test before filing: the m50 draw path through suite_one.sh has never run in a flow. Two local v15 flows of straight
   and dot2 (no port-B kernels, so the unpatched tree serves) run it end to end now.
+### progress 14:08 (farm: resume v14_2a_r1 done -- 8 of 10 PASS (gcd, isprime, nest3, twoloops, fold64, divmods, gather, iterative_division, seed 2); digitsum / digitdiv s2 again at 720 min: suite13t_s5a_v14_2a_r2 filed; corner runs 166 right, 0 wrong)
+- research/data/corner/answers/v14_2a_r1.txt. The v15 filing waits for this request and 2b_r1's follow-up to be
+  submitted, then commits the frozen-path patches.
