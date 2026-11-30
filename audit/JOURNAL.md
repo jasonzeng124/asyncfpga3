@@ -4610,3 +4610,6 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   13 x 4); each task applies its staged frozen-path patch in its own tree. To audit when results land (pairs.py /
   ab_eval.py against v14 same seeds). The UG473 source of T235's collision window: UG473 v1.14 (Xilinx 7 series memory
   resources), "Conflict Avoidance", Table 1-5.
+### progress 10:01
+- npnr A/B interim (10:0x): arm PAT 15 pairs geomean -6.3 % (11 / 4), beyond the geomean's ~1.2 % seed scatter, below
+  10 %; TF +4.1 %, P +0.6 %. Final verdict when the arms finish.
