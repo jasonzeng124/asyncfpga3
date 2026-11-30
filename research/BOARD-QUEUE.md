@@ -127,6 +127,7 @@ of 11-29 / 11-30).
 1l. ~~**Item 56**~~ **DONE 2026-11-30 08:08-08:21 UTC: all four PASS, test_stdint 1.813x, mul_example 2.071x per call** (claude/board 2026-11-30-item56-twoport-ram). Was: a second RAM port on silicon -- test_stdint s1 (against item 52's in-place route) and mul_example s1 (against item 53's flow v14 route), one session, ~15 min. Predicted per-call ratios 1.85 and 2.09.
 1m. ~~**Item 53d**~~ **DONE 2026-11-30 11:59-12:20 UTC: 8 of 8 kernels PASS** (claude/board 2026-11-30-item53d-suite-v14-1a-r1). Was: flow v14 part 1a's 8 resumed seed-1 routes, unattended, ~40 min. Predicted 8 of 8 PASS.
 1n. ~~**Item 57**~~ **DONE 2026-11-30 12:57-13:04 UTC: both PASS 2/2, 1.992x per call** (claude/board 2026-11-30-item57-twoport-image-resize). Was: the second RAM port on image_resize s1 (32 x 32 in place), against item 53b's flow v14 route, one session, ~20 min. Predicted per-call ratio 1.93.
+1o. **Item 59** (2026-11-30): the second RAM port on 26 more routes (5 kernels x up to 4 seeds + 2 latency-only kernels), one unattended board_suite.sh run (below). Before the idle-time list.
 2. ~~**Item 37**~~ **DONE 2026-11-29 18:55-19:01 UTC, PASS 19 / 19: 15.89 ns per iteration, 1.147 x item 33** (claude/board
    results/2026-11-29-item37-xorshift-x55a10; ring 0.9237). (Was: xorshift x55a10 seed 21, 16.49 ns in simulation: a hand
    recipe, now slower in simulation than item 43.)
@@ -203,6 +204,32 @@ negative control fails). Run it before the speed items.
    measured.tsv + raw/) back. Simulated: C32 is 11.1 ns at y = 0.2 and 15.5 ns at y = 1.0 (x 0.288), F16 16.2 / 21.3
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
+
+## 2026-11-30: item 59 -- the second RAM port across seeds and kernels: 26 routes of the farm A/B suite13t_s5a_v14tp, one unattended run
+The second RAM port (research/data/twoport/) goes into flow v15 (filed today). On silicon it has run on one route per
+kernel: items 56 / 57, test_stdint s1, mul_example s1, image_resize s1, every array right. One route is a sample: this
+item runs the farm A/B's other routes -- iir s1 / s2 / s4, mul_example s1-s4, share_test_2 s1-s4, test_memory_1 s1-s4,
+test_memory_2 s1-s4, test_stdint s1-s4, vector_rescale s2-s4 (test_stdint s1 and mul_example s1 are item 56's routes,
+run again as same-session anchors; image_resize is left out: its 2-per-call array check is blind, audit T243, and the
+board agent already ran its two-port route at 1 and 3 per call). On the farm every one is PASS 4 / 4 draws with port
+B in the GLS (research/data/twoport/gls_rule_portb.patch), rule-CLEAN including rule B on port B, EQUIVALENT,
+ffmux-clean; against flow v14's same seeds the A/B's P is 22 of 22 pairs faster, geomean -50.8 %. Specs:
+research/data/suite/board/v14tp/ (mk_board_specs.py --all --stagefix --part-env); **every one rebuilt here to its
+recorded sdf, trimmed fasm md5s written in** (2026-11-30, 19:00 UTC).
+
+59. **The two-port routes on the board** -- unattended, as items 53-53d (board_suite.sh now takes per-seed specs,
+    K_sS.spec: the kernel's own vectors and oracle). `XRAY_DB` set. From the repo root:
+
+        cells/verify/toolchain.sh    # must pass
+        BQ_OUT=$HOME/runs/bq_v14tp research/tools/suite/board_suite.sh research/data/suite/board/v14tp iir_s1 iir_s2 iir_s4 mul_example_s1 mul_example_s2 mul_example_s3 mul_example_s4 share_test_2_s1 share_test_2_s2 share_test_2_s3 share_test_2_s4 test_memory_1_s1 test_memory_1_s2 test_memory_1_s3 test_memory_1_s4 test_memory_2_s1 test_memory_2_s2 test_memory_2_s3 test_memory_2_s4 test_stdint_s1 test_stdint_s2 test_stdint_s3 test_stdint_s4 vector_rescale_s2 vector_rescale_s3 vector_rescale_s4 2>&1 | tee ~/board_suite_v14tp.log; echo "exit $?"
+
+    plus the August ring route in the same session (RO_FORCE=1). **Pass: the last line `board_suite: 26 of 26 kernels
+    PASS`, exit 0.** Please send ~/board_suite_v14tp.log and $HOME/runs/bq_v14tp/*/{board.log,judge.txt} back.
+    **Prediction, written 2026-11-30 19:00 UTC before any run: 26 of 26 PASS, every array right.** A FAIL on a route
+    whose seed-1 sibling passed would be the first silicon counterexample to the two-port construction: send that
+    route's directory. Dry run here (BQ_MOCK=1 BQ_SKIP_REBUILD=1): 26 of 26 PASS; with a corrupted result
+    (MOCK_CORRUPT=1) 3 of 26 (the three one-call kernels have no call 1 to corrupt). Per-call latency predictions (the
+    GLS at the measured band, with port B) are added below as they finish here, each with its time.
 
 ## 2026-11-30: item 57 -- the second RAM port on a third kernel: image_resize s1, flow v14's route (item 53b's) against its two-port route, one session -- DONE, both PASS, 1.992x per call (predicted 1.93)
 Item 56 put the two-port construction on silicon for test_stdint and mul_example: 1.813x and 2.071x per call, every
