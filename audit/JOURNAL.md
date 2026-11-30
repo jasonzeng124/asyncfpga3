@@ -4480,3 +4480,6 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   re-run); suite A/B filed on 46 seed-1 kernels (np_v14ab_p / _pat). Watch claude/cluster for its results.
 - Mux-join monitor written (t225/mon_muxjoin.py); collatz (CollatzMux +4 ps in Lean) and quadrec (umux3.uj1, the
   item's thinnest, not in Lean) GLS running with it.
+### progress 02:21
+- Mux joins (own monitor): collatz umux0.uj1 317 ps (Lean CollatzMux +4: sound); quadrec umux3.uj1 160 ps (not in
+  Lean), passed on silicon -> a second race calibration point (silicon not >= 160 ps worse there). T225 / T214 updated.
