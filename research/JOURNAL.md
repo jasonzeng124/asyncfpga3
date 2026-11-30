@@ -12644,3 +12644,16 @@ cluster: /tmp kept (same job); session -1's local flow of dot2 s1 under flow v15
   read position. The filed copies (research/cluster/requests/suite13t_s5a_v15_*.sh) pass bash -n and each farm task runs
   its own checkout, so v15 is unaffected; the run's purpose (the m50 draws on a memory kernel, 4 / 4 PASS) was met
   before it died. From now on a long local run gets a /tmp copy of its request file.
+### progress 18:14 (scoped, deferred: Dynamatic's own circuits on silicon -- a day's work; the queue items and the unroll A/B come first)
+- The owner's suggestion (unsure): run Dynamatic's exported circuits on the board and sweep the clock to the first wrong
+  answer, for a silicon-to-silicon ratio. What exists: dyn_export.py / dyn_vsim.py (export + iverilog check against the
+  C), dyn_route.sh, cells/hw/dyn_wrap.py (an I/O-bound wrapper for place-and-route only, no host). What it needs:
+  - a shim in the kernel's own clock domain between the bench's 4-phase channels (cells/hw/gen_bench.py: arg / start /
+    out0 / end req-ack-data, all built for an async DUT) and Dynamatic's valid / ready ports: 2-flop synchronizers on
+    every incoming req and ack, data held by the 4-phase protocol -- the same CDC the bench already does for our kernels;
+  - the kernel clock on FCLK1 (PS7 output + BUFG; xsdb sets FPGA1_CLK_CTRL per sweep point: IO / ARM / DDR PLL over
+    integer divisors gives ~4-5 % steps near 100-200 MHz). Sweeping FCLK0 instead would clock the AXI host port and the
+    bench FSM too and confound the edge;
+  - FCLK1 in the GLS host (cells/gls/ps) for a pre-board simulation, and a self-judging sweep script.
+  The owner's margin note applies: quote Dynamatic at its edge period times the margin our shipped lines carry, not at
+  its last passing frequency. Deferred behind the board items in preparation and the unroll A/B.
