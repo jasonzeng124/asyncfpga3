@@ -4422,3 +4422,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 ### progress 00:07
 - T222 done: gather s1 / dot2 s1 rebuilt from the farm save at 1749cd199c = farm sdf and = 53c's spec fasm (97d57fc1 /
   91ece31e); formal's GatherS1 / Dot2S1 Lean gate lists match the bits (LUT INITs, INT PIPs, pin order: 0 mismatches).
+### progress 00:08
+- PROGRAM's every-session gcd target check (formal 09a444c943, from a git archive): all md5 / sha256 = target README;
+  Spec.lean unchanged since 0c66d040e; target changes since: MARGINS / STATUS only. PROGRAM.md re-read 00:1x (no change
+  since 5b1f67b87d).
