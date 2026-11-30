@@ -20,6 +20,17 @@ is wrong until you have reproduced it. A claim you could not check is
 **UNVERIFIED**, not passed.
 
 
+## PAUSED until Wednesday 2026-12-02, end of day Eastern (2026-12-03 05:00 UTC)
+
+The owner, 2026-11-30 19:2x UTC: "ok can you lwk put asyncfpga on low usage mode until wed eod".
+- It is about Claude usage. Cores are not limited: the farm and the board run as usual.
+- It lasts until Wednesday 2026-12-02, end of day Eastern (2026-12-03 05:00 UTC). After that this section no longer
+  applies, and the afpga session removes it.
+
+Your Slurm job was stopped on 11-30 at about 19:25 UTC, right after your T247 push. When it starts again, pick
+up from the report and the journal as after any restart. Research and the npnr bot keep working meanwhile, so there
+will be claims to catch up on.
+
 ## Owner, 2026-11-29 23:00 UTC: a new branch to audit, `claude/npnr`
 
 The owner gave the nextpnr work a bot of its own ("yeah give it its own bot"). It runs on his desktop and works on
