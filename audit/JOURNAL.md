@@ -4574,3 +4574,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   this session (69 checked) carries the chain's "VERDICT: EQUIVALENT" except T216's test_memory_2, a run stopped once
   the board answered (as T216 says). Latent hazard fixed: my GLS scripts copied route files with cp -n (a reused run
   name would have kept stale bits; none was reused with new content) -> cp -f.
+### progress 07:18
+- T234 tool (t234/ab_eval.py): an npnr A/B arm against v14's same seed, P pairs + latency-only pairs, and the route
+  scatter (sd of log P over v14's seeds per kernel: median 4.8 % over 39 kernels). At 07:2x: arm TF 14 P pairs,
+  geomean +0.4 % (6 / 8); arm P as in p_0720.txt. To rerun when the arms finish.
