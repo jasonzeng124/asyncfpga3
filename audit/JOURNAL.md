@@ -4599,3 +4599,9 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - Board item 56 (76b3e0b156) audited: own oracles 4/4, 4/4, 3/3, 3/3 (arrays); md5s = specs = own rebuilds; ratios
   1.813 / 2.071 from the logs; ring 0.9242 / 0.9245; board / own GLS 0.952-0.994 (T214 now 28 points, range same).
   CONFIRMED. The two-port RAM is right on silicon on both kernels.
+### progress 08:44
+- research 29c1aa518a caveats its local fill-token and varshift fusion-cap previews (arms ran concurrently in one tree,
+  npnr's trap). Its fill citation "farm A/B ... -22.7 / +10.8 / -14.8 % over three seeds" omits s3 (-20.5 %, in the
+  farm results) -- an understatement. Store-token farm A/B now (own pairs, t230/st2_vs_v14_0845.txt): 34 pairs,
+  geomean -14.2 %, median -16.0 %, 29 faster / 5 slower (the 04:20 paragraph's "12 pairs, -19.2 %" was early).
+- npnr A/B arms at 08:44 (t234): TF 18 P pairs geomean +4.1 % (7 / 11); P 16 pairs +1.1 % (8 / 8). No gain.
