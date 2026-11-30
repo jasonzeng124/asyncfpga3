@@ -12836,3 +12836,8 @@ GLS, lfsrfind's compare ladders); the commit helper now writes this session's id
   untrimmed P 20753 at it 13 (the graph's polarity-free floor was 20757) and is in its trim. Its final line (draws,
   call sums) decides; the control's call sum is 8142 ns.
 - Farm: v15 2b submitted 20:32, 3a 21:12; **3b and 4b not yet: the freeze holds.** Item 59's GLS: 10 of 26 lines.
+### progress 22:26 (unroll: after its storage search the unrolled countloop's trip of two iterations is P 18786 against the rolled control's 19365 for one -- -51 % per iteration, past the predicted -25 .. -45 %; final draws and call sums running)
+- The unrolled arm's search added 2 lines (BDC_FORK_OUT_LINK=n37__0,n40,n54__0,n57__0,n70__0,n71) and its trim took it
+  13 to P 18786 (EQUIVALENT, every answer of the 10 vectors right in the sizing loop). The control's own search had
+  taken it to 19365. One seed, one kernel, the period only: the call sum (odd trip counts run the remainder) and the
+  4 draws are next; the farm A/B over 21 kernels x 4 seeds is what would decide the lever.
