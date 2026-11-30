@@ -4727,12 +4727,12 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
       is 211-378 ps pessimistic (one element). Formal's draws broke where silicon broke.
   - The store token (priority):
     - A92: the graph step for all 13 =2 controllers in Lean, the same with TOKLINK (audit T220, T227).
-    - A96: the A/B v14st2 at 16 routes, all SAME. 139 / 140 grant races, the token steer on all 16, and 22 / 24 ring
-      mux selects in Lean; the in-place token latch adds no race.
+    - A96: the A/B v14st2 at 20 routes, all SAME (fill s1 = item 51's token route). In Lean: 139 / 140 grant races,
+      the token steer on all 20, 22 / 24 ring mux selects (on 16); the in-place token latch adds no race.
     - A98: research's 2-port / deeper-TOKLINK questions answered before it builds them. NoRAW is for every
       distance. The two-port token-level argument has been in Lean since 03:18 (MemOrder2).
     - The FIFO knob is read (A92).
-  - A97: the fusion-cap A/B v14fc8: 5 routes, all SAME, nothing thin.
+  - A97: the fusion-cap A/B v14fc8: 10 routes, all SAME, nothing thin.
   - A93: the steer screen's operand premise is stronger than the Lean extraction's (bd_link.v's req leads data).
     steersafe --srcroot and the tables' new column. Where the audit's GLS or the adversary could check, the screen's
     premise held (quadrec's mux, branchloop s2 / s3).
@@ -4760,3 +4760,4 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - Formal/Rewrite/MemOrder2.lean: Acc2 (access intervals per port), Kept (stations in order, store after its load's
   completion), store_after_load / no_collision / loads_sequential2 / stores_in_order, negative control
   collision_without_noRAW. check.sh OK (37 declarations, standard axioms). Q2's timing race stays open.
+### progress 03:40 -- last sweep read: v14fc8 at 10 routes (A97), v14st2 at 20 (A96; 6 more Lean files); state of play above updated
