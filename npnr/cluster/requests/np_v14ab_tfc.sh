@@ -4,13 +4,13 @@
 # K S 4 4) on its 46 judged seed-1 kernels, with nextpnr = $SHARED/npnr/tc/a10 (np_build_a10) and NO event-graph
 # template: LUT pin delays + the A6 pass + template-free DPATH (NEXTPNR_ASYNC_DPATH=1 NEXTPNR_ASYNC_DPATH_ALL=1: the
 # connections on the path that sets each line's length are critical) + NEXTPNR_ASYNC_CTRL=0.95 (every handshake
-# connection gets criticality 0.95). Supersedes arm TF (the same without CTRL), which never ran. Why CTRL: the falling
+# connection gets criticality 0.95). Arm TF (the same without CTRL, tc/a8) is its control. Why CTRL: the falling
 # edges and the acknowledges are on the cycle every iteration and no line is sized against them (26 % of test_stdint's
 # DPATH cycle), and without a template nothing else gives them a weight: locally, TF on collatz s1 built an untrimmed
 # P of 19517 ps against v14's 16384 (+19 %); screens on test_stdint s1 (seeds 1, 2) cut the falling part 1.7-2.0 ns
 # with CTRL 0.95, to the template's level.
 # Exports: v14_1b's plus AUTO_PNR_RETRY=1 (v14_1a's: a placer validity defect is retried with the next seed).
-# Controls: flow v14's own seed-1 results; arm PATD (template kernels: template vs CTRL).
+# Controls: flow v14's own seed-1 results; arm TF (CTRL off); arm PATD (template kernels: template vs CTRL).
 # PREDICTION (before any task): geomean P (or call latency) / v14 -4 .. -10 % over the 46, PASS counts unchanged; no
 # kernel worse than +8 %; on the 27 with a template within +-4 % of arm PATD.
 set -uo pipefail
