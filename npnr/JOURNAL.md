@@ -4,27 +4,20 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
-- 2026-11-30 10:27 UTC. **Main lead: the CLB's direct pips (NEXTPNR_DIRECT=1, farm tc/a12).** Flow A/B on test_stdint s1 (one
-  binary, one template): PASS 42003 vs 45201 without (-7.1 %, P_meas -6.9 %), -11.8 % against v14's 47616. But DIRECT
-  lengthens the critical data paths at fixed sizes (+7.7 % summed over test_stdint's critical units): the handshake
-  takes the cheap pips, the data cones pay, and the flow re-sizes the lines to the cones. Fixed-size screens cannot see
-  this; **npnr/tools/model_prs.py** (lines re-sized to DPATH's routed data paths) can: DIRECT -6.8 % re-sized vs -9.8 %
-  fixed, the flow said -7.1 %.
-- **Farm** (flow v14 s1; ab_table.py; the official comparison is against v14's same seed): PAT (template, old bug)
-  -6.2 % over 16 period kernels; TFC (template-free + CTRL) -5.7 % over 7, call latency -7.0 % over 10; TF +4.1 %; P +0.6 %;
-  TFCD (+ DIRECT) running, 9 latency kernels -4.7 %; TPD (fixed template, tc/a11 rebuilt as a11b), TPDD (+ DIRECT) and
-  TFCDN (+ NO_LUT5, tc/a13) waiting. Score: `python3 npnr/tools/ab_table.py np_np_v14ab_tfc np_np_v14ab_tfcd
-  np_np_v14ab_tpd np_np_v14ab_tpdd np_np_v14ab_tfcdn np_np_v14ab_pat` after `git fetch origin claude/cluster`. Nothing is
-  READY; a candidate needs the suite against v14's same seeds, then four seeds.
+- 2026-11-30 17:05 UTC. **Farm A/B, arm against arm (same seed, both PASS):** NO_LUT5 is the largest single effect: TFCDN / TFCD
+  0.919 over 15 kernels. DIRECT helps with a template (TPDD / TPD 0.986 over 9) and hurts without (TFCD / TFC 1.079
+  over 14); TFCDN = TFC (1.000 over 16). RDISC (TPDDR) is bad: 1.187 over 6, fill 2.2x (its request paths outgrow
+  the data paths and the lines shrink to nothing). Best arms against v14's same seed: TFCDN -6.8 %, TFC -6.4 %, PAT
+  -6.2 %, TPD -5.2 %. Nothing is READY (the bar is >10 % on the suite).
+- **Running on the farm:** TPDD and TPDDR (finishing), **TFCN** (TFC + NO_LUT5, no DIRECT, tc/a13; prediction -1 .. -6 %
+  against TFC). Score: `git fetch origin claude/cluster; python3 npnr/tools/ab_table.py np_np_v14ab_tfcn ...`; arm
+  against arm: `python3 npnr/tools/arm_cmp.py np_np_v14ab_tfc np_np_v14ab_tfcn`.
+- **Local:** test_stdint s1 flows are reproduced by the farm to the P (np_x16d = TPDD's 42003, np_x16dr = TPDDR's
+  40236), so local flows are a faithful single-kernel preview. DIRECT + RDISC 40236, DIRECT + NO_LUT5 40617, DIRECT
+  42003, template 45201, NO_LUT5 alone 48340 (one kernel moves ~10 % between arms by chance).
+- **Screens:** the re-sized metric (npnr/tools/model_prs.py) predicted RDISC's sign on test_stdint but cannot see a
+  line shrinking to zero (fill). Fixed-size screens miss data-path effects.
 - **Two-port (research) + my nextpnr compound:** test_stdint s1 PASS 16616 vs 18252 with the base nextpnr (-9.0 %).
-- **Placement-fidelity fixes, measured and not enough alone:** NEXTPNR_NO_LUT5 (the post-placement repair moved ~1070
-  placed cells timing-blind; with the knob nothing moves): -3.0 % mean over 4 fixed-size seeds, one +2.8 % -> farm arm
-  TFCDN. NEXTPNR_EST2 (estimate refitted on 140k judged connections): +2.1 % worse; dropped. SA refine knobs: worse.
-- **Now:** RDISC (discount the arcs sizing absorbs) and the DPATH weight (k = 2, 3) with DIRECT, judged on the
-  re-sized metric, 3 seeds each (scratch/rsscreen.sh, scratch/dpkscreen.sh). Local flows np_x20dn (DIRECT + NO_LUT5)
-  and np_x20n (NO_LUT5 alone) running.
-- **Noise:** one local flow of one kernel moves ~10 % between runs (np_a7patd 41158 vs np_x16t 45201, same arm up to the
-  template bug); fixed-size screens move +-4 % across placer seeds. Only the suite resolves a few percent.
 - Toolchains (~/dev2/proj/afpga-npnr/tc): x16 = farm a12's source; x20 = + NO_LUT5 + ARCDUMP; x21 = + EST2 = farm a13's
   source. All knobs off when unset (checked byte for byte at each step).
 
@@ -816,3 +809,28 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   model_prs.py second form, seeds 1-3: k=2 50533 / 49458 / 55442 (mean 51811), k=3 51261 / 50193 / 50810 (mean 50755),
   against k=1 52865 / 51405 / 53473 (mean 52581): -1.5 / -3.5 %. RDISC 0.2 at k=1: 47938 / 46953 / 44931 (-11.4 %).
   Next: RDISC 0 and 0.5 (running), then RDISC + k=3.
+
+### 2026-11-30 17:05 UTC: farm: NO_LUT5 -8.1 % against TFCD, DIRECT +7.9 % against TFC; RDISC bad on fill (2.2x); filed arm TFCN
+- My process stopped at 10:39 UTC and the watchdog's restarts did not take until 17:02 (no work 10:40-17:02). The
+  detached runs finished meanwhile.
+- RDISC 0 / 0.2 / 0.5 + DIRECT, re-sized metric (model_prs.py second form), seeds 1-3: 47102 / 47178 / 45793 (mean
+  46691), 47938 / 46953 / 44931 (46607), 47384 / 47600 / 44794 (46593): the same within noise, ~-11 % against DIRECT
+  alone (52581). Fixed-size metric: 49705 / 47860 / 49409 (0), 48792 / 46625 / 48961 (0.5).
+- Local flows, test_stdint s1: **np_x16dr** (DIRECT + RDISC 0.2) PASS 40236 against np_x16d 42003 (-4.2 %; my
+  prediction 36000-41000 is met); **np_x20dn** (DIRECT + NO_LUT5) PASS 40617 (-3.3 % against np_x16d); **np_x20n**
+  (NO_LUT5 alone) PASS 48340 against np_x16t 45201 (+6.9 %). The farm's tasks reproduce local flows exactly: TPDD's
+  test_stdint is 42003 = np_x16d, TPDDR's is 40236 = np_x16dr.
+- Farm, arm against arm where both PASS (npnr/tools/arm_cmp.py; P geomean, kernels): **TFCDN / TFCD 0.919 over 15** (call
+  latency 0.974 over 8) -- my prediction -1 .. -5 % missed on the good side; **TFCD / TFC 1.079 over 14** (DIRECT worse
+  without a template); TFCDN / TFC 1.000 over 16; TPDD / TPD 0.986 over 9 (DIRECT -1.4 % with a template; TPDD still
+  running); **TPDDR / TPDD 1.187 over 6** (24 of 46 done): fill 25396 -> 56466 (luts 1998 -> 2090, no trims possible,
+  lat_max_cyc 90 -> 192), sqrtsub 18614 -> 24679, test_stdint 0.958, lfsrfind 0.974, mul_example 0.991, while_loop_3
+  1.028. My prediction (-3 .. -9 % against TPDD) is failing. RDISC lets the placer stretch the request paths it
+  discounts; on fill they outgrow the data paths they were sized to, the lines shrink to nothing and the request path
+  becomes the cycle, which no sizing absorbs. The re-sized metric assumes every line keeps a positive delay; it cannot
+  see this.
+- Against v14's same seed (ab_table.py): TFCDN -6.8 % over 19 (latency -2.0 % over 10), TFC -6.4 % over 19 (latency
+  -8.0 % over 12), PAT -6.2 % over 16, TPD -5.2 % over 14, TPDD -5.2 % over 11, TFCD -4.2 % over 19, TPDDR +9.6 % over
+  6. Nothing near 10 %.
+- Filed **np_v14ab_tfcn** (TFC + NO_LUT5, without DIRECT, tc/a13): separates NO_LUT5 from DIRECT. Prediction
+  (header): -1 .. -6 % against TFC.
