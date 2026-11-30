@@ -12606,3 +12606,19 @@ cluster: /tmp kept (same job); session -1's local flow of dot2 s1 under flow v15
 - **The flow:** v16 = v15 + those five knobs, run with TC=$SHARED/npnr/tc/a13 per task (PROGRAM: a task may export TC
   to a patched binary; every result stamped with its sha256), so it need not wait for the image. Filed when npnr's
   seeds 2-4 confirm the gain and every v15 part is submitted (the freeze). Control: v15's same seeds.
+### progress 18:07 (audit T243 CONFIRMED and answered: image_resize's array check at 2 transactions per call is blind -- c - (c - a) = a; the board agent's odd counts settle silicon; the flow fix is staged for v16)
+- **The finding** (claude/board 885f74af59, the board agent's own idle-time run; audit T243 CONFIRMED): image_resize is
+  a[i][j] = c - a[i][j], an involution, so after the suite's 2 transactions per call the right array IS the host's
+  fill; a route on which no store landed would PASS. Affected: items 53b and 57 on the board, the strict-gate GLS of
+  item 57 (GATE_NRUNS=2), and the flow's own draws of image_resize in every flow (v14, v14tp, and the v15 parts now
+  running).
+- **On silicon it is settled:** the board agent ran both routes (v14 and two-port) at 1, 2, 3, 8 and 64 per call: at 1
+  and 3 the arrays equal c - fill, 20 / 20 runs PASS (audit's own oracle agrees). So items 53b / 57 stand; their check
+  was weaker than it read. Every other in-place kernel's update (x^3 + b, x * c, a + 5, ...) is not its own inverse,
+  so its 2-per-call check is sound (T243).
+- **For v15's image_resize routes:** before one goes on the board, a GLS at 3 per call (GATE_NRUNS=3 and
+  ORACLE_RUNS=3) on its bits.
+- **The general fix (flow code: staged for v16, after every v15 part is submitted):** suite_one.sh computes the memory
+  oracle at 1 and at GATE_NRUNS runs per call; where some call's arrays differ from the fill at 1 run but equal it at
+  GATE_NRUNS, the check is degenerate, and that kernel is judged at the next odd count (3) -- oracle and gate alike.
+  Nothing names a kernel. (The same test over the suite's in-place kernels: only image_resize is an involution today.)
