@@ -4409,3 +4409,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - t219/fm1.sh (GLS step 2, 1 transaction per call, board's first 9 calls): the board's 3 x 1 alternation call for call
   (27 / 1 done, 97 HANG, 871 done, 6171 HANG, 703 done, 2 HANG, 4 done, 16 HANG); violations br5 / br6 only. So the
   GLS shows the board's fault exactly, one element later. T221 and the follow-up row updated.
+### progress 00:03
+- Formal/Band at 09a444c943 (A87): 316 modules build, 8750 theorem constants all standard axioms (Lean-side sweep).
+  A87's claim worth a look later: branchloop s2's ucond_br16 fails B's adversary at kappa 0.15 at the measured band
+  (not in Lean); is that route shipped / headed for the board?
