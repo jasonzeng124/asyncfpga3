@@ -18,6 +18,10 @@ things that can lead to big improvements", and "yeah give it its own bot".
   of kernels.
 - **Small** means under about 10 %, such as a knob setting. Don't spend your time on small ones: put each in one line
   under "Later" in the journal.
+- **Owner, 2026-11-30 17:1x UTC, on reading "Nothing is READY (the bar is >10 % on the suite)": "i mean 10% is not a
+  hard bar ..."** The 10 % is a rough guide to where new effort goes, never a gate on shipping. A gain you have
+  measured across the suite, such as the best arm's -6.8 % against v14, is worth handing to research as `READY:` now,
+  and the next change can build on it. Your call which arm, and when.
 
 ## Owner, 2026-11-29 23:20 UTC: nothing in nextpnr is off limits
 
