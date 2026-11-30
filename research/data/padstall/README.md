@@ -29,3 +29,14 @@ So on this route the runaway was not only bloat. It kept the audit from finding 
 the stall check the corner verifies CLEAN with 31 fewer elements. One route, one corner: the flow-level test (a
 local_part.sh A/B, then a farm A/B) comes after the v14 parts are in and the patch can be committed. Files:
 fill_v14fifo_it2_0.31_{orig,unset,stall10}.txt and _sizes.vh.
+
+**How often (scan of every v14 farm result's corner audits, 2026-11-30 08:0x UTC): 19 distinct routes ran away** (a
+>= 3-step chain of +1 pads on one line for one constraint), about 8 % of the judged routes. Most stopped at the
+30-step limit, 1 -> 32-38 elements; iterative_sqrt s4 reached 71 over three audits:
+- divmods s1; factorial s1; spmv s1; cmpchain s2 / s3; nested s2 / s3; digitsum s2; digitdiv s2;
+- sqrtsub s2 / s4; test_memory_2 s2 / s3 (and st2's s3 / s4); fill s3 / s4; if_loop_1 s3; if_loop_2 s3;
+- iterative_sqrt s4.
+
+The ratchet keeps a runaway into the shipped route, as on sqrtsub s2 (+76 % against v13). The farm A/B on those 13
+kernels x 4 seeds is staged here (suite13t_s5a_v14ps.sh), to file once the patch is committed. Its prediction: routes
+whose audits never stall rebuild as v14's (same P); the runaway routes fall; none loses PASS.
