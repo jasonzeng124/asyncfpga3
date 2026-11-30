@@ -4664,3 +4664,9 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - Not in Lean: mux selects (the weakest element on 8 routes; quadrec's umux3.uj1 0.113, -5 ps over the whole band).
 - lean_steerrace.py: hE / hzero discharged without unfolding the instance (sqrtsub's 4-term file broke simp).
 - Batch C: v14_3a 13, v14_3b 10 done; v14_4a / v14_4b running.
+### progress 00:40 -- A95: mux selects via lean_steerrace's new mux form; A93 corrected (latch-held terms not compared)
+- lean_steerrace.py handles a 2-way mux join (select latch vs the select link's request line), pins as steersafe --mux.
+- Item 53c's 8 weakest mux selects: Lean proves collatz's (+4 ps, 16 slices: Item53c/CollatzMux); the other 7 are
+  negative even at kappa 0 under the Lean premise (the select latch's data from the previous pipe stage, plus a GND
+  pin's routing counted as a changing source). The screen's latch term counts only the control's paths.
+- A93: --srcroot never touched latch-held terms; correction note added.

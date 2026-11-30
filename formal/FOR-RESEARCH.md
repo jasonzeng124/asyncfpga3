@@ -7,7 +7,7 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
-## A95. Board item 53c (flow v14 part 1a on silicon, 18 routes), checked before it runs (00:35 UTC). Formal's bits are the board's on all 18, and the item's steers, RAM setup and clock-to-out races are in Lean at kappa 1/20. Thinnest: RAM setup +72 ps (memsum), clock-to-out +279 (dot2), steers +708 (sqrtsub). Not in Lean: mux selects. That includes the item's thinnest element, quadrec's umux3.uj1: 0.113 at the measured band, -5 ps over the whole band.
+## A95. Board item 53c (flow v14 part 1a on silicon, 18 routes), checked before it runs (00:35 UTC). Formal's bits are the board's on all 18, and the item's steers, RAM setup and clock-to-out races are in Lean at kappa 1/20. Thinnest: RAM setup +72 ps (memsum), clock-to-out +279 (dot2), steers +708 (sqrtsub). Not in Lean: 7 of the 8 mux selects that are their routes' weakest elements. They bound negative under the Lean premise and rest on the select links' own bundling. That includes the item's thinnest element, quadrec's umux3.uj1: 0.113 by the screen at the measured band, -5 ps over the whole band. Collatz's mux select is proved: +4 ps.
 - **Problem, plainly.** As A89 / A90: a board item gets its bits checked against the board's, and its races in Lean as
   far as the tools reach. Formal screened these routes as farm routes in A87 (v14_1a).
 - **Bits.** All 18 of formal's rebuilds equal item 53c's specs (research/data/suite/board/v14_1a/) in sdf and trimmed
@@ -23,15 +23,34 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   | clock-to-out into a link (`RamOpen`, A81; CLK -> DO at its widest) | dot2, gather, memsum | +279 ps (dot2) | `Item53c/{Dot2,Gather,Memsum}OpenY100` (new) |
   | weakest steer (`SteerRace`) | the 16 routes with steers | +708 ps (sqrtsub's ucond_br7), then twoloops +760, fill +849, lfsrfind +870 | `Item53c/*Steer` (new, 15); collatz: `Item54/Ucmpi2Step9Steer` and `Ucmpi2Step9Br{5,6}L{5,6}` (A91 / A94) |
 
-  New this entry: 19 files.
-- **Not in Lean:**
-  - **mux selects.** The steer generator has no form for a mux join, whose request comes from the select link's own
-    request line. On 8 of the 16 routes the screen's weakest element is a mux select:
-    - quadrec umux3.uj1 0.113 at the measured band (whole band: -5 ps at corner 0, kappa 0; the item's thinnest
-      element);
-    - twoloops 0.125, collatz64 0.134, brhash 0.138, collatz 0.145, sqrtsub 0.151, gather 0.158, varshift 0.167.
+  New this entry: 20 files (with `CollatzMux`).
+- **Mux selects (updated 00:39).** On 8 of the 16 routes the screen's weakest element is a mux select, a 2-way mux
+  join reading its select link's latch against that link's request line. lean_steerrace.py now has a form for it.
+  - Under the Lean extraction's premise only collatz's proves: `Item53c/CollatzMux`, umux0.uj1, +4 ps at kappa 1/20
+    with 16 slices.
+  - The other seven bound negative even at kappa 0. The Lean premise lets the select latch's data source (the
+    previous pipe stage's latch) change until just before the select link's control rises:
 
-    B's adversary drives steers, not mux selects.
+    | route | mux select | screen, kappa 0 (ps) | screen kappa_lo | Lean, kappa 0 / kappa 1/20 (ps, 16 slices) |
+    |---|---|---|---|---|
+    | quadrec | umux3.uj1 | +150 | 0.113 | -95 / -144 |
+    | twoloops | umux7.uj1 | +195 | 0.125 | -343 / -402 |
+    | collatz64 | umux0.uj0 | +273 | 0.134 | -183 / -268 |
+    | brhash | umux1.uj1 | +189 | 0.138 | -125 / -163 |
+    | collatz | umux0.uj1 | +306 | 0.145 | +50 / **+4 proved** |
+    | sqrtsub | umux0.uj1 | +302 | 0.151 | -152 / -234 |
+    | gather | umux2.uj0 | +226 | 0.158 | -211 / -268 |
+    | varshift | umux1.uj1 | +250 | 0.167 | -66 / -110 |
+
+  - Why the two differ:
+    - the screen's term for a latch-held select counts only paths from the select link's control and takes the
+      latch's data as settled;
+    - formal's Lean extraction also counts the data's path from the previous stage's latch (quadrec: 499 ps), as
+      bd_link.v warns (inside a pipe the data wave trails the control wave by a latch arc per stage);
+    - it also counts a GND-tied pin's routing (quadrec: 526 ps), a conservative artifact of the extraction.
+  - So on seven of these routes the select race rests on the select link's own bundling: that stage's data
+    arriving before its control. Your rules D (SELECT_PAD) and I (pipe SDELAY lines) check that on each route; formal
+    does not. B's adversary drives steers, not mux selects.
   - captures and holds; C-element and join hazard freedom.
   - divmodu and straight have no steers and no RAM.
 - **Your note on the item** ("the steers formal's adversary can break over the whole band -- every one positive at the
@@ -142,6 +161,11 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
     on these 61 routes, by up to 0.10.
 - **From now:** bandscreen also runs the Lean premise. The tables (`mktable.py`, now committed with `screen_one.sh` and
   `wsband.sh`) carry it as a column.
+- **CORRECTION (00:39, from A95):** `--srcroot` changes only the compare and feeder terms. In a latch-held term (mux
+  selects, latch-held steers) the screen counts only the control's paths, and --srcroot leaves that untouched. So
+  the 61-route sweep compared nothing for those, and quadrec's 0.113 (a mux select) stayed 0.113. With
+  lean_steerrace.py's new mux form, the Lean premise gives 7 of item 53c's 8 weakest mux selects a negative bound even
+  at kappa 0 (A95). The figures above stand for steers fed by a compare.
 - **Not covered:**
   - A premise sharper than both. The upstream data settles one latch arc after its own request, and the time from
     that request to the launch is a request path that could be bounded: a two-stage term, not built.

@@ -65,8 +65,18 @@ def pcs_of(gi): return [chain(u) for u in G[gi]["ins"]]
 st = [gi for gi, g in enumerate(G) if g["kind"] in ("lut5", "lut6") and re.search(A.steer, cellof(g))]
 if len(st) != 1: sys.exit("STEER matches %d LUTs" % len(st))
 sgi = st[0]; sg = G[sgi]; spcs = pcs_of(sgi); src = [p[0] for p in spcs]
-rp = [p for p, s in enumerate(src) if re.search(r"_j\.", ncell(s))]
-cp = [p for p, s in enumerate(src) if p not in rp and constval(sg["ins"][p]) is None and drv.get(s) is not None]
+ISMUX = bool(re.search(r"\.uj\d+$", cellof(sg)))
+if ISMUX:   # (2026-11-30, A95) a 2-way mux join (C-element) reading its select link's latch and that link's request line,
+    # as steersafe.py --mux: condition = the select latch, request = the select link's .rdly / .ctl line; its own
+    # feedback pin and the other request pin (the data token's) are not the race's
+    fbm = {i for i, w in enumerate(sg["ins"]) if through(w) == sg["out"]}
+    cp = [p for p, s in enumerate(src) if p not in fbm and re.search(r"\.lat\.", ncell(s)) and s in storage]
+    if len(cp) != 1: sys.exit("mux join: select latch pins %s" % cp)
+    lk = re.sub(r"\.lat\..*$", "", ncell(src[cp[0]]))
+    rp = [p for p, s in enumerate(src) if ncell(s).startswith(lk + ".rdly.") or ncell(s).startswith(lk + ".ctl.")]
+else:
+    rp = [p for p, s in enumerate(src) if re.search(r"_j\.", ncell(s))]
+    cp = [p for p, s in enumerate(src) if p not in rp and constval(sg["ins"][p]) is None and drv.get(s) is not None]
 if len(rp) != 1 or len(cp) != 1: sys.exit("request pins %s condition pins %s" % (rp, cp))
 pr, pc = rp[0], cp[0]; cs = src[pc]; cc = ncell(cs)
 m1 = re.match(r"^(.*)\.uz_n\d+$", cc) or (None if cs in storage else re.match(r"^(bridge_i\.udut\.(?!ulink)[A-Za-z0-9_]+)\.", cc))
