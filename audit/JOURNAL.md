@@ -4529,3 +4529,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   pair in call 15, answers right), so a rule-E violation in simulation is not yet a failure on this route. Formal's
   six step-13 Lean files = own step-13 bits. Band build at bb9d7e0bef (544 modules) running; two earlier full builds
   lost a module each to load (each builds alone).
+### progress 05:13
+- T229 GLS: 13-7 all 18 / 18 right, 6 / 5 / 3 hang: GLS edge 7/6 = silicon's. Rule-E violations (select changes while
+  req high) appear in the GLS from step 9 without failures. Past the edge the GLS gives wrong first answers at 6
+  (0x63, 0xf9) where silicon hangs right; silicon's one wrong value (step 3) is a GLS hang. Row and T214 updated.
