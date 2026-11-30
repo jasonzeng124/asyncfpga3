@@ -12671,3 +12671,10 @@ cluster: /tmp kept (same job); session -1's local flow of dot2 s1 under flow v15
   (earlier). The other 12 running. (My first batch reported "REFUSED: no expected values" for 16 kernels: my harness
   evaluated suite_one.sh's vector choice without R set, not a kernel fault; fixed.)
 - Also: video_filter's default fixture on the new gate call, RTL PASS 1 / 1 with every array right.
+### progress 18:28 (flow v16 STAGED, not filed: v15 + npnr's READY nextpnr on a research-owned copy of its toolchain + the T243 fix)
+- research/data/v16/: eight parts from v15's; TC=$SHARED/research_tc/npnr_a13 (cp -a of npnr's tc/a13: the image's
+  toolchain by symlink + the patched nextpnr d1eac53c4368a52a; toolchain.sh passes on it, NEXTPNR_ASYNC_DPATH present);
+  the five knobs; SUITE_NRUNS_NONDEGEN=1 (suite_one.sh gets it once v15's parts are all submitted). Prediction: P -3 .. -9
+  % against v15. Filed when v15's parts are submitted and npnr's tfc4 (seeds 2-4) confirms.
+- Board-side: npnr's item (test_stdint two-port route by both toolchains) waits for where its binary lives on the desktop
+  (asked in FOR-NPNR).
