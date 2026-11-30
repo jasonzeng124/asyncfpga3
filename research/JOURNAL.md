@@ -12361,3 +12361,16 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 ### progress 12:30 (farm: flow v14 part 3a done -- 28 of 31, gcd / digitsum / digitdiv seed 3 at the 720-min limit; resume suite13t_s5a_v14_3a_r1 filed; corner runs 556 calls right, 0 wrong)
 - research/data/corner/answers/v14_3a.txt. All four seeds of gcd / digitsum / digitdiv now need a resume past 720 min.
   Every v14 part's first run is in; only resumes remain.
+### progress 12:32 (**farm A/B suite13t_s5a_v14st2 DONE: the store token (=2 + TOKLINK) against flow v14, 37 same-seed pairs over 10 kernels -- median -15.4 %, geomean -13.2 %, 31 faster / 6 slower; 49 of 52 PASS rule-CLEAN, 0 wrong answers** -- into v15)
+- pair_cmp.py v14 (every part and resume) -> v14st2, median per kernel over its seeds:
+  - test_stdint -26.8 % (4 / 4 seeds faster), mul_example -19.5 % (4 / 4), vector_rescale -19.4 % (4 / 4),
+    share_test_2 -19.3 % (s1), fill -17.7 % (3 / 4), image_resize -14.8 % (3 / 4), if_convert -8.3 % (4 / 4),
+    nested_loop -7.6 % (4 / 4);
+  - single_loop +0.8 % and loop_path +0.1 %: their loops' time sits in their load ports, as the RTL said.
+- 52 of 52 tasks completed: 49 PASS rule-CLEAN. share_test_2 s2 / s3 / s4 ended NOT-A-BOARD-ROUTE, P=NA: the final
+  full stack left no run.log, likely the 16G task limit on this kernel's stack. They are filed again with 32G / 4
+  cores (suite13t_s5a_v14st2_r1); the task had removed its state, so they start over.
+- corner_answers.py: 40 calls right, 0 wrong, 254 void (in-place kernels return nothing, and corner runs dump no
+  arrays); research/data/corner/answers/v14st2.txt.
+- On silicon: items 51 / 52 (1.270x fill, 1.394x test_stdint). The token's place in v15 is decided. The second port
+  (suite13t_s5a_v14tp, running) builds on it.

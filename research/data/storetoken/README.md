@@ -4,6 +4,11 @@
 August ring route at 0.9237 of August):** fill s1 under flow v14 without and with BDC_STORE_LOOPTOKEN=1, both PASS
 5 / 5 (out0 and the array after every call = the C): 27.374 vs 21.553 ns per iteration, **ratio 1.270** (predicted
 1.28 from the simulation at the measured band, range 1.20-1.36).
+**THE FARM A/B (suite13t_s5a_v14st2, 2026-11-30, done): =2 + TOKLINK against flow v14 on the same seeds, 37 pairs
+over 10 kernels -- median -15.4 %, geomean -13.2 %, 31 faster / 6 slower.** test_stdint -26.8, mul_example -19.5,
+vector_rescale -19.4, fill -17.7, image_resize -14.8, if_convert -8.3, nested_loop -7.6 % (medians over 4 seeds);
+single_loop / loop_path flat. 49 of 52 PASS rule-CLEAN; share_test_2 s2-s4 lost their final stack (P=NA) and are
+rerun with more memory. Corner runs: 0 wrong answers. Into flow v15.
 **And in place (BOARD-QUEUE item 52, 2026-11-29 21:22-21:26 UTC):** test_stdint s1 under flow v14 without and with
 BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1, both PASS 4 / 4 (every array = the C): 4629 vs 3321 ns per call, **ratio
 1.394** (predicted 1.34, range 1.25-1.43) -- loads passing earlier iterations' stores on one RAM, right on silicon.
