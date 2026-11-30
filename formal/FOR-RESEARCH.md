@@ -30,9 +30,13 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
     (test_memory_1 s2) to +2685 (test_memory_2 s1).
 - **Token level:** A92's graph files cover these controllers (test_memory_1 / 2: the merge exit; test_stdint: the
   direct exit), byte-identical with TOKLINK.
+- **The in-place token latch** (`ulink_uload0_toklink`), checked on all 9 decodes: it adds no capture, hold or
+  setup race, as A88 found on item 52's route.
+  - Its latch reads only constants, its own control and its own output.
+  - Nothing reads it. The decoder's only other gate on its output is the unused O5 half of its own LUT.
+  - Its control path (the C-element where the load's done meets the store's hold, the store's join) is a control
+    path; hazard freedom is outside formal's race classes.
 - **Not covered:**
-  - the in-place token latch's link races (captures and holds on ulink_<load>_toklink; A88 had them for item 52's
-    route);
   - the ring's mux and join;
   - the part's other 43 tasks (running);
   - anything on silicon.
