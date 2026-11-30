@@ -756,3 +756,23 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   +2.8 %), and the mechanism (the repair's timing-blind moves of ~1000 placed cells). EST2 + NO_LUT5 seed 1: 47663,
   worse than NO_LUT5 alone (45174): EST2 stays out.
 - Not filed: N5 (v14 + NO_LUT5 alone; no timing-driven placement for the repair to undo there, seed 1 +1.6 %).
+
+### 2026-11-30 10:24 UTC: DIRECT lengthens the critical data paths at fixed sizes (+7.7 %); a re-sized screen metric; np_x16t 45201
+- **np_x16t** (test_stdint s1, tc/x16: fixed template + DPATH + pins + A6, no DIRECT): status=PASS draws=4/4
+  **P=45201** P_untrimmed=48461 P_meas=44418 it=7 bits=EQUIVALENT luts=435 (v14 47616: -5.1 %). The same arm with the
+  template bug (np_a7patd, 07:27) had 41158: **one local flow of one kernel moves ~10 %** with no change that should
+  matter. np_x16d (+ DIRECT; search base 42003) is in its last step.
+- **DPATH's routed data paths, with / without DIRECT, the dirB_s1 / dirD_s1 routes** (NEXTPNR_ASYNC_DPATH_LOG=3 only
+  logs: both routes rebuilt byte for byte; npnr/tools/dlog_cmp.py): uaddi0 5808 -> 6076 (+4.6 %), ucmpi0 3025 -> 3412
+  (+12.8 %), the memory port 1565 -> 1653 (+5.6 %), umux0 1279 -> 1440 (+12.6 %); **+7.7 % over the critical units**.
+  DIRECT buys the handshake its cheap pips and the data cones pay for it. At fixed sizes that is invisible (the lines
+  keep v14's lengths); in the flow every ps of data path comes back through its line.
+- **npnr/tools/model_prs.py**: model_p.py's period with every line arc of unit U scaled by D_U / D_U,ref (DPATH's
+  routed D of this route over a reference route's), a first-order stand-in for the sizing loop. dirD_s1 against
+  dirB_s1: fixed sizes 49300 vs 54630 (-9.8 %), **re-sized 50940 vs 54630 (-6.8 %)**; the flow's search bases said
+  -7.1 % (42003 vs 45201).
+- So the template's crit-1.0 on every cycle arc spends placement on request-path arcs the flow absorbs. Screening
+  NEXTPNR_ASYNC_RDISC=0.2 (rising arcs into / out of / inside lines of >= 3 elements discounted; e7b174e6, judged
+  "small" at 05:5x on a fixed-size screen, which cannot see its point) with DIRECT, on the re-sized metric, seeds 1-3
+  (scratch/rsscreen.sh). **PREDICTION:** DIRECT + RDISC re-sized P 1-5 % below DIRECT alone's on the seed mean, the
+  critical units' D below DIRECT alone's.
