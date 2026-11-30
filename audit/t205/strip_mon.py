@@ -4,5 +4,5 @@ newline) from a GLS log, wherever it starts, so that BENCHMEM dumps the monitors
     strip_mon.py IN OUT [header line to prepend]"""
 import re, sys
 t = open(sys.argv[1]).read()
-t = re.sub(r"(TOKSTEERMON|TOKMUXJMON|MUXJMON|LATCHBIT|LATCHMON|STEERMON|RAMCLKMON|RAMSETUPMON)[^\n]*\n", "", t)  # T228: + token-ring / mux-join / per-bit monitors
+t = re.sub(r"(TOKSTEERMON|TOKMUXJMON|MUXJMON|LATCHBIT|RAMXMON|LATCHMON|STEERMON|RAMCLKMON|RAMSETUPMON)[^\n]*\n", "", t)  # T228 / T235: + token-ring / mux-join / per-bit / cross-port monitors
 open(sys.argv[2], "w").write((sys.argv[3] + "\n" if len(sys.argv) > 3 else "") + t)

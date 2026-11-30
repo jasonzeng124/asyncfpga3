@@ -4590,3 +4590,8 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   fall within "the lesser of 3000ps or of the two clock periods"; port A's read then returns X (Table 1-5). The patch's
   collision window is TCLK_DO (max CLK->DO from the banded SDF), narrower than 3 ns. New own monitor t235/mon_ramx.py
   measures the same-word port-A / port-B edge separations in the GLS; runs going.
+### progress 08:33
+- T235 done (item 56 pre-run): own GLS (research's port-B patch) test_stdint tp 4 / 4 at 157 cycles, mul_example tp
+  3 / 3 at 218 -> ratios 1.85 / 2.09 with own controls = the prediction; negative control (USETUP_B 1 element) 1237
+  setup violations, 0 / 4; closest same-word cross-port pair 16.1 ns (UG473's window 3 ns). The patch's collision
+  window (TCLK_DO) is narrower than UG473's -- moot here, noted for future routes. strip_mon.py now also strips RAMXMON.
