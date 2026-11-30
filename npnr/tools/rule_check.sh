@@ -5,7 +5,9 @@
 # Why: a fixed-size test (fixed_ab.sh) keeps the spec's line lengths on a new placement; if the placement made a request
 # line faster than its data, the flow would raise that line, and the fixed-size period is not a design the flow ships.
 # auto_size's clean test is "no negative row".  Prints: negative rows, the merged proposal's raised / lowered lines (in
-# elements, not ps) and the worst negative row.  Work files: OUT.
+# elements, not ps) and the worst negative row.  Work files: OUT.  The flow's own settings come from the environment as
+# in auto_size.sh: AUTO_GUARD_E=LO,HI, and corner_audit's CA_* (flow v14: CA_BENCHCAP=1 CA_CELL_BAND=m36
+# AUTO_GUARD_E=0.90,1.10; research/cluster/requests/suite13t_s5a_v14_1b.sh).
 set -uo pipefail
 RD=$(readlink -f "$1"); K=$2; S=$3; Z=$(readlink -f "$4"); O=$5
 R=$HOME/dev2/proj/afpga-npnr/repo; T=$R/research/tools/auto
@@ -17,11 +19,12 @@ J=$H/${D}_routed.untrimmed.json; [ -f "$J" ] || J=$H/${D}_routed.json
 rm -rf "$O"; mkdir -p "$O/seed1/pnr"; O=$(readlink -f "$O")
 ln -sf "$X" "$O/seed1/pnr/soak_xray.sdf"; ln -sf "$J" "$O/seed1/pnr/soak_routed.json"; cp "$Z" "$O/seed1/pnr/sizes.vh"
 cd "$R"
+GE=""; [ -n "${AUTO_GUARD_E:-}" ] && GE="--guard-lo ${AUTO_GUARD_E%,*} --guard-hi ${AUTO_GUARD_E#*,}"
 for c in 0.20 0.31; do
   BD_SKEW_MUXN=1 BD_SKEW_E_JOIN= BD_SKEW_E_JOIN_DEPTH=1 PYTHONHASHSEED=1 CA_FAST=1 BD_RAM_GUARD_PS=400 \
   BD_SKEW_STEER_SELF=1 CA_JOINAWARE=1 BD_SKEW_AND_JOIN=1 CA_SIZERULE=1 \
     nice -n 10 python3 research/tools/corner_audit.py "$O/seed1" --prefix bridge_i.udut. \
-      --band "$c" --inst-rx '\.chain\.g\[\d+\]\.u$:0.20' --out "$O/rule_$c" > "$O/ca_$c.txt" 2>&1 &
+      --band "$c" --inst-rx '\.chain\.g\[\d+\]\.u$:0.20' $GE --out "$O/rule_$c" > "$O/ca_$c.txt" 2>&1 &
 done; wait
 python3 "$T/merge_rules.py" "$O/rule" "$O/rule_0.20" "$O/rule_0.31" > "$O/merge.txt" 2>&1 || { echo "rule_check: merge FAILED"; exit 1; }
 neg=$(tail -n +2 "$O/rule/negative_sized.tsv" 2>/dev/null | grep -c .)

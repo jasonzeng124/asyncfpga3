@@ -109,3 +109,20 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   there; mine recomputes the cycle on every timing call, so it is a different test, but the flow-level risk is the
   same: sizes follow the route.
 
+### 2026-11-30 00:17 UTC: are the fixed-size gains designs the flow could ship?
+- npnr/tools/rule_check.sh: the flow's sizing rule (corner_audit CA_SIZERULE=1 at 0.20 / 0.31, merged; flow v14's
+  settings CA_BENCHCAP=1 CA_CELL_BAND=m36 AUTO_GUARD_E=0.90,1.10) on a route as built at the spec's sizes (untrimmed).
+  The v14 routes are clean (negative 0; 7 / 10 / 35 lines could be lowered: the overbuild its trims take back).
+  a2's routes at the same sizes: **test_stdint clean** (negative 0, 9 lowerable); **mul_example 1 negative** (C -50 ps
+  on umem1.uco, the memory port's clock-to-out line, +1 element; that line is on the critical cycle, so the flow would
+  give back ~0.4-0.5 ns of the 5.3 ns); **binary_search 2 negative** (E -61 at ucond_br5, +1 element on the fork link
+  ulink_n12__2_folink). So the fixed-size numbers are close to shippable, not artefacts of chains made too fast.
+- npnr/tools/cycle_split.py: where the critical cycle's time goes, base -> a2 (fixed sizes). mul_example: hops into
+  delay-chain elements 30.8 -> 27.8 ns (wire -3.0 ns), the rest 24.5 -> 22.3 ns (wire -2.2 ns). test_stdint: chain
+  20.8 -> 20.3 ns, the rest 26.8 -> 22.1 ns (wire -4.7 ns). Chains are ~45-60 % of every cycle (binary_search 61 %).
+  In the flow a chain is sized to cover its data, so the period's chain share follows the DATA paths' delay, not the
+  chain's own hops: the next lever is to give the chain arcs' criticality to the data their lines cover (a4's
+  NEXTPNR_ASYNC_DATA does this crudely, by unit) and stop paying placement effort for the chains' own hops.
+- Local flows (a2, the full v14 flow): test_stdint clean at it 6 (finish phase running); mul_example at it 7 (still
+  raising, raise-only phase). v14 shipped mul_example at it 5.
+
