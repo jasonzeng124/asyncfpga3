@@ -32,10 +32,13 @@ for l in open(tmpl):
 by_sink = {}
 for (sc, dc), d in npr.items():
     by_sink.setdefault(dc, []).append((sc, d))
-if len(sys.argv) > 5 and not drv:
+edge = {}
+if len(sys.argv) > 5:
     import csv
     for n in csv.DictReader(open(sys.argv[5]), delimiter='\t'):
-        drv[int(n['id'])] = n['cell']
+        edge[int(n['id'])] = n.get('edge', '?')
+        if int(n['id']) not in drv:
+            drv[int(n['id'])] = n['cell']
 A = []; miss = 0
 for f in arcs:
     u, v, o, cell, wire0, band, sink = int(f[1]), int(f[2]), int(f[3]), float(f[4]), float(f[5]), float(f[6]), f[7]
@@ -46,4 +49,18 @@ for f in arcs:
         w = wire0; miss += 1
     A.append(dict(u=u, v=v, w=int(round(cell + w)), o=o))
 lam, cyc = maxplus.mcr(len(names), A)
-print("model P %.0f ps (a=%.3f b=%.0f), arcs on template wire %d of %d" % (lam, a_, b_, miss, len(A)))
+rf = ""
+if edge and cyc:
+    # the critical cycle's weight by the edge each arc makes (R / F): a falling edge is never what a line is sized
+    # against, so the F share is what a faster route keeps after the flow re-sizes its lines
+    try:
+        tot = {}
+        for e in cyc:
+            a = A[e] if isinstance(e, int) else e
+            k = edge.get(a["v"], "?")
+            tot[k] = tot.get(k, 0) + a["w"]
+        W = sum(tot.values())
+        rf = ", cycle " + " ".join("%s %d" % (k, tot[k]) for k in sorted(tot)) + " (F %.1f %%)" % (100.0 * tot.get("F", 0) / max(W, 1))
+    except Exception as ex:  # noqa
+        rf = ", cycle split n/a (%s)" % ex
+print("model P %.0f ps (a=%.3f b=%.0f), arcs on template wire %d of %d%s" % (lam, a_, b_, miss, len(A), rf))

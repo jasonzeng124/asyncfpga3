@@ -368,3 +368,23 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   seed-1 kernels with tc/a8 (sha checked), pins + A6 + template-free DPATH, no template. Prediction in its header:
   geomean -5 .. -12 % over the 46; on the 27 with a template within +-3 % of arm patd.
 
+### 2026-11-30 04:00 UTC: what a route can still keep: the falling edges (26 % of DPATH's cycle); a handshake criticality for tf
+- The DPATH test_stdint route's critical cycle by the edge each arc makes (its own event graph, 113 arcs, 41158 ps):
+  **rising 30403 ps (73.9 %), falling 10755 (26.1 %)**; pins + A6 + template's route: the same 73.9 / 26.1. By class:
+  lines R 34.0 %, entries R 8.6 %, exits R 8.0 %, control R 23.2 %; control F 15.7 %, lines F 4.4 % (lines whose fall
+  ripples: a link's rdly, umux0's udly), entries / exits F 6.0 %. The return-to-zero half is crossed every iteration and
+  no line is sized against it, so a faster falling arc is kept by the flow; most rising arcs are re-sized away (the
+  request path is pinned to its data).
+- Where uaddi0's data path sits (DPATH route, routed): latch X28Y64 -> LUT X28Y70 (6 rows, 809 ps) -> X26Y70 (408) ->
+  CARRY4 -> mux slice X24Y66 (721) -> mux slice X26Y68 (595) -> X23Y66 (682) -> X22Y66 (same CLB, 460) -> CARRY4 ->
+  memory port X23Y66 (322). All inside 6 x 6 CLBs; the floor is ~350 ps a hop, so about 1.5 ns of 6.5 is placement
+  room, not 4 ns. A bit-aligned layout is worth less than I wrote at 03:15.
+- Template mode gives the falling arcs their cycle criticality; template-free mode (arm tf) gives every handshake
+  connection 0. npnr-dev 81a905ad: **NEXTPNR_ASYNC_CTRL=c** (tf mode: every kernel connection whose driver is not data
+  -- not in the data closure, not a latch, not a memory / DSP port -- gets criticality c), and refine knobs
+  NEXTPNR_REFINE_LAMBDA / NEXTPNR_REFINE_CRIT_EXP. Scratch toolchain tc/x11 (4f49095bdcc17eff). npnr/tools/model_p.py
+  now prints the cycle's R / F split when given the graph's nodes.tsv. Screens next when the desktop's load allows.
+- Research's store token (v14st2, likely v15) is -19 % on the 12 pairs so far; its netlists do not match v14's
+  templates, so template-free DPATH is the mode that can stack on it. Local test planned: test_stdint s1, v14st2 + tf
+  (v14st2's own s1: 34947 ps).
+
