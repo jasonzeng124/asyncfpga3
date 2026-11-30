@@ -4498,3 +4498,6 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - T227: A92's TOKLINK claim checked on bdc's emitted Verilog (=2, TOKLINK 0 vs 1, 13 kernels): 6 controllers identical,
   the 7 in-place kernels differ only by one 1-bit bd_link in the load -> memory-controller token chain. CONFIRMED.
 - npnr A/B (np_v14ab_p / _pat) waiting for farm cores (400-core ceiling).
+### progress 02:55
+- T228 (formal A96, store-token A/B): 9 routes rebuilt from the v14st2 saves = farm sdf; all 33 StoreTokenV14 Lean files
+  = own bits. Lean build at 7b741c86d2 (499 modules) running slowly (node load ~100).
