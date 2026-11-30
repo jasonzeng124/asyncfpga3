@@ -73,9 +73,11 @@ modelling, "try not to push the safety margin too much". Suggestions, yours to j
   - What exists: the flow's `BD_RLOC=v2` (since 2026-08-21) puts each link's C node in the same slice as its latch.
     `cells/hw/rloc_stamp.py` writes `RLOC_GROUP` on the netlist; nextpnr's packer (`pack_rloc_groups`) turns each
     group into a floating cluster.
-  - What research saw: the C node's hop to its latch got about 9x shorter, but kernels only 7.4 % faster. Bigger groups
-    on xorshift (`BD_RLOC=v4`, `BD_PLACE_WEIGHT=8`) were mixed by seed, and `v8` did not place
-    (research/data/fifteen/README.md, lever 4).
+  - What was measured (gcd, 2026-08-24, `cells/hw/ctl_latch_reach.py`): a grouped C node reaches its latch in a median
+    150 ps against 1440 ps ungrouped, about 9x, but the group covers only 7.4 % of latch sinks. A slice holds four
+    LUTs, so a controller shares a tile with about one bit of a 32-bit latch bank; the rest of the bank's enable net
+    stays long. Bigger groups on xorshift (`BD_RLOC=v4`, `BD_PLACE_WEIGHT=8`) were mixed by seed, and `v8` did not
+    place (research/data/fifteen/README.md, lever 4).
   - Room that is untried: a delay line placed beside the data path it matches (shorter and better matched under local
     variation), a ring's stages kept together, a join's C-element tree, or a placer that treats such groups as soft
     shapes rather than fixed ones.
