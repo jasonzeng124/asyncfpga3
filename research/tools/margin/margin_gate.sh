@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # margin_gate.sh STEP_HWDIR KERNEL VECFILE EXPFILE WORK [CORNER] -- the GLS judge (research/tools/eventgraph/bench_gate.sh,
 # the bits decoded from the step's bitstream, every answer against EXPFILE from the C, runts reported) of one margin step
-# at CORNER (a batch not done within GATE_TBATCH ns, default 60000 here -- 60 us, ~12x the longest collatz call -- is a HANG, so a step that breaks the loop is reported in minutes, not after the gate default 1.2 ms of simulated time): meas (default: the board's measured band of 2026-11-29 -- LUT / routing / chains 0.2305, CARRY4 0.365,
+# at CORNER. A batch not done within GATE_TBATCH ns is a HANG: default 60000 here (60 us) so a step that breaks the
+# loop is reported in minutes, not after bench_gate.sh's 1.2 ms of simulated time. A batch is GATE_NRUNS (2) runs of
+# one call: set GATE_TBATCH above twice the longest call plus margin (collatz: ~9 us a batch; collatz64: ~41 us --
+# 1678 host cycles at 12 ns, twice -- so 60 us there), or a correct step is flagged HANG. CORNER: meas (default: the board's measured band of 2026-11-29 -- LUT / routing / chains 0.2305, CARRY4 0.365,
 # F7 0.32, FF / RAMB at 0.30 / 0.40 as item 50 measured) or min / worst / max. Prints bench_gate.sh's verdict line.
 set -uo pipefail
 R=$(cd "$(dirname "$0")/../../.." && pwd)
