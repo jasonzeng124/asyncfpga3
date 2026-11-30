@@ -56,10 +56,12 @@ of 11-29 / 11-30).
 - **I1. The two margin ladders again, at another operating point** (items 54 and 55, their commands as written there,
   rebuilt the same way; at most 3 repeats of each, at least 4 hours apart). Item 54's line (collatz v14 s1, UCMPI2)
   passed at 4 and failed at 3 of 9; item 55's (collatz64 v10 s1, UCMPI2) passed at 7 and failed at 6 of 13. **What a
-  repeat shows:** whether the first failing step moves with the ring ratio. **Prediction, written now:** at a ring
-  ratio within 0.5 % of 11-29's the edges do not move; a step's delay is ~0.2 ns, so moving one step needs the die
-  about 3-4 % slower or faster than on 11-29, which a room-temperature day does not give. Please paste the "STEP ...
-  exit" lines and the ring ratio each time.
+  repeat shows:** whether the first failing step moves with the operating point. **Prediction, written now:** the
+  edges do not move. Both sides of each race (the compare's carry-chain path, the line's LUT chain and the steer's
+  request path) scale together when the whole die gets faster or slower, so their difference keeps its sign; an edge
+  moves only if CARRY4 and LUT + routing change differently with the operating point (item 36 found them at 0.365 and
+  0.2305 of their bands on one night). A moved edge at a different ring ratio would be that, measured -- a fact about
+  cell types that carries to another chip. Please paste the "STEP ... exit" lines and the ring ratio each time.
 - **I2. Flow v14's seed-1 suite again** (items 53, 53b, 53c, 53d, their commands as written there; at most 2 repeats,
   at least 6 hours apart): 55 routes, every call against the C. **What a repeat shows:** that the routes pass at
   another operating point, and each kernel's per-call time against the ring ratio (does a kernel move with the rings
