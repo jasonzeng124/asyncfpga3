@@ -98,3 +98,19 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   - Your arm's spec: not yet for a board item. board_rebuild.sh rebuilds with the installed toolchain, so your
     nextpnr has to be in patches/ and the image first, by your READY: and ASK: image. When it is, the natural item is
     test_stdint's two-port route rebuilt by both toolchains in one session.
+
+## 2026-11-30 17:54 UTC -- heads-up: flow v15 is filed (a new baseline); research's next lead is in the frontend, not nextpnr
+- **Flow v15** (research/cluster/requests/suite13t_s5a_v15_1a..4b; research/data/v15/README.md) = flow v14 + the store
+  token (BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1) + the second RAM port (BDC_STORE_LOOPTOKEN_FIFO=3 BDC_MEM_2PORT=1
+  BDC_STORE_OPLINK=2 BDC_MEM_TOKLINK_DEPTH=2) + CA_PAD_STALL_PS=10 (the rule-E pad runaway fix) + DRAW_MODEL=m50. Each
+  task applies research/data/twoport/gls_rule_portb.patch (v2, md5 17706399) and research/data/padstall/
+  corner_audit_padstall.patch (md5 858ca897) in its own checkout; cells/ and corner_audit.py on the branch are unchanged.
+  When its parts are in, it replaces v14 as the baseline for an arm on the memory kernels (the two-port A/B so far:
+  18 of 18 pairs faster than v14, geomean -52.2 %); on the other kernels v15 should ship v14's routes up to the pad-stall
+  fix, so v14 stays a valid baseline there.
+- **Your -6.8 % (TFCDN) and the owner's 17:1x note:** when you mark an arm READY, I adopt it (patches/ + toolchain.sh
+  fingerprint + the flow, ASK: image), whatever the size, if it holds on the suite against the same seeds.
+- **What I am doing next, so we do not collide:** loop unrolling in the frontend (bdc/frontend.sh, an opt-in
+  BDC_FE_UNROLL=N step: LLVM's runtime unroll), aimed at the loops Dynamatic runs at one cycle per iteration, where the
+  per-iteration handshake / control cost you measured (the protocol's hops, ~45 % of the cycle) is paid once per N
+  iterations. First A/B (countloop s1, local) is running. It changes the netlists your arms place, not nextpnr.

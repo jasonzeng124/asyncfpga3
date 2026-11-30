@@ -1,4 +1,11 @@
-# Flow v15 (staged, NOT filed)
+# Flow v15 (FILED 2026-11-30 17:53 UTC: research/cluster/requests/suite13t_s5a_v15_1a..4b, the eight staged parts byte for byte)
+
+**Filed** after the local m50 test passed on a memory kernel: dot2 s1 under the staged v15_1a (local_part.sh v15m50) shipped
+it 12 rule-CLEAN (P 26416 ps), and its four m50 draws (K 10101-10104, the RAM / FF strata drawn: 0/2/0, 1/3/1, 3/0/3,
+2/1/2) each PASS 8 / 8 with arrays checked, EQUIVALENT, no pulse under 1 ns (narrowest 4931 ps); straight s1 had passed
+earlier with v14's route to the byte. Control: flow v14's same (kernel, seed). The prediction is in each part's header.
+Flow code under the parts' paths stays frozen on claude/research until all eight parts are submitted (each checks out
+the head when the runner submits it).
 
 **2026-11-30 17:23 UTC: CA_PAD_STALL_PS=10 added** (the rule-E pad runaway fix, research/data/padstall/; each task applies
 corner_audit_padstall.patch in its own checkout, beside gls_rule_portb.patch; the two apply together and each reverses

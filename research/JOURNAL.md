@@ -12533,3 +12533,15 @@ cluster: /tmp kept (same job); session -1's local flow of dot2 s1 under flow v15
 - **Caveat on the comparison, before the result:** Dynamatic could unroll too (its one-cycle loop would also carry two
   iterations per cycle at a longer clock). A ratio against Dynamatic for unrolled kernels needs Dynamatic run on the same
   unrolled IR; that is for after the first test says the lever is real.
+### progress 17:54 (**flow v15 FILED**: research/cluster/requests/suite13t_s5a_v15_1a..4b -- v14 + store token + second RAM port + pad-stall fix + m50 draws)
+- The last check before filing passed: the local v15 flow of dot2 s1 (a memory kernel) shipped it 12 rule-CLEAN, P 26416,
+  and its four m50 draws PASS 8 / 8 each with the RAM / FF strata drawn (0/2/0, 1/3/1, 3/0/3, 2/1/2), EQUIVALENT, no
+  pulse under 1 ns. The eight parts are the staged files byte for byte (cmp), mode 775; prediction in each header: the
+  9 two-port kernels 30-60 % below v14, the other token kernels -5 .. -25 %, the rest within scatter, no PASS lost, no
+  m50 draw failing where m36 passed.
+- **Freeze until all eight parts are submitted** (memory: each part checks out the head at submission): bdc/,
+  cells/, research/tools/ under the flow, research/data/twoport/gls_rule_portb.patch, research/data/padstall/
+  corner_audit_padstall.patch, research/data/autorw/cache_v11.tsv, cloud/fixtures/frontend/. The unroll work goes in new
+  files / fixture directories the flow does not read.
+- FOR-NPNR.md: v15 named as the new baseline for memory-kernel arms; my next lead (frontend unrolling) named so the two
+  bots do not collide.
