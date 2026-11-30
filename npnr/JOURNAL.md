@@ -149,3 +149,28 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   with the template -12..-20 %, bits EQUIVALENT. In the flow somewhat less than the control-only what-if, since
   the chains also speed up and get re-sized.
 
+### 2026-11-30 00:52 UTC: the pin lever, built (a6); the template-only flow; a trap in fixed-size tests
+- **The template-only flow (a2, the whole v14 flow locally, seed 1):** test_stdint final 43977 ps vs v14 47616
+  (**-7.6 %**), mul_example 55489 vs 55289 (+0.4 %), both EQUIVALENT (search phase still running). As cycle_split
+  said: mul_example's fixed-size gain was in the chains' own hops, which the sizing takes back; test_stdint's was in
+  the control wires, which it keeps.
+- **Fixed-size trap:** fixed_ab.sh applied the spec's recorded trims to a NEW placement; binary_search's trims cut the
+  RAM setup lines (USETUP 1 and 2) to what v14's route needed, and on a2's route the GLS saw 180 RAMB18 write-enable
+  setup violations and the kernel hung (killed after 50 min). The rule check on the untrimmed route was clean (rule B
+  margins +1006 / +1664 ps), so the trims were the cause. fixed_ab.sh NOTRIM=1 now builds and times the route
+  untrimmed; comparisons are against the baseline's untrimmed route (same command with tc/base).
+- **Pins, first try (a5):** the site-pin delay on the permutation pip changed nothing: router2 never revisits a
+  visited wire, so the first permutation pip to reach the sink wins whatever it costs. Moved to the physical pin's
+  site wire (getWireDelay, a per-tile-type table of the 192 LUT input pin wires): A5 use rose, A1/A2 fell. But the
+  chipdb has **no permutation pip from physical A6** (0 of them), so only logical I5 ever reaches A6, and with the
+  pin delays in nextpnr's own STA the bench clock read 76-79 MHz and build_bench.sh refused the routes (83 MHz gate;
+  nextpnr never counted site-pin delays, and the gate was set on its STA).
+- **a6** (npnr-dev 39fdab6f, patch regenerated): the pin delays act only while router2 runs (the STA after routing,
+  the gate and nextpnr's SDF as before); NEXTPNR_LUT_A6=1: before routing, every LUT alone in its LUT6 slot (no 5LUT
+  beside it, not memory / SRL) gets its most critical input (get_criticalities: the cycle-time criticality with a
+  template) on logical A6, moved or swapped, X_ORIG_PORT moving with the net so the INIT is the same function
+  (trim_lines.py and fasm_audit encode through X_ORIG_PORT over all six pins). binary_search s1 screen: 1178 of 4297
+  lone LUT6s changed, bench 91.6 MHz in nextpnr's STA (base 104.5), gate passed.
+- Running (untrimmed, fixed sizes, GLS): binary_search base / a6 template / a6 pins / a6 pins + A6 + template
+  (runs/fx-bs1_*_nt.log). Prediction: pins + A6 + template -12..-20 % against base untrimmed; pins alone -5..-10 %.
+

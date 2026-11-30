@@ -7,6 +7,15 @@
 set -uo pipefail
 D=$HOME/dev2/proj/afpga-npnr
 V=$1; SPEC=$(readlink -f "$2"); NAME=$3; shift 3
+# NOTRIM=1: build and time the route UNTRIMMED (the spec's trims were chosen on the spec's own route: on another
+# placement a recorded trim can cut a line below what that route needs -- binary_search's USETUP=1/2 trims gave a2's
+# route 180 RAM write-enable setup violations in GLS and a hung kernel).  Compare with the baseline toolchain's
+# untrimmed route (fixed_ab.sh base SPEC NAME with NOTRIM=1).
+if [ "${NOTRIM:-0}" = 1 ]; then
+  mkdir -p "$HOME/dev2/proj/afpga-npnr/runs/fx/$NAME"
+  T=$HOME/dev2/proj/afpga-npnr/runs/fx/$NAME/notrim.spec
+  sed 's/^TRIMS=.*/TRIMS=-/' "$SPEC" > "$T"; SPEC=$T
+fi
 . ~/.venvs/afpga/bin/activate
 export XRAY_DB=$HOME/dev2/lib/xray/prjxray-db/zynq7 TC=$D/tc/$V
 export BD_TOOLCHAIN_LOG=$D/runs/fx/toolchain.log

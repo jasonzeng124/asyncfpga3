@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""pin_whatif.py GRAPHDIR ROUTED_JSON [BAND]   (PIN_WHATIF_NOCHAIN=1: the delay chains keep their pins) -- the period a route would have if every LUT's event-graph inputs entered
+"""pin_whatif.py GRAPHDIR ROUTED_JSON [BAND]   (PIN_WHATIF_NOCHAIN=1: the delay chains keep their pins;
+PIN_WHATIF_NOA6=1: no arc moves onto A6 -- the chipdb has no permutation pip from physical A6, so the router alone
+cannot put an input there) -- the period a route would have if every LUT's event-graph inputs entered
 on the fastest pins it has free, the routes otherwise unchanged: the judge's site-pin delay (prjxray-db SLICEL,
 fast_min + band (slow_max - fast_min)) of each arc's pin is swapped for the pin it would get.  Per sink LUT, its graph
 arcs take pins in order of slack (critical first): A6 when the LUT sits alone in its site's LUT6 slot (no 5LUT used
@@ -45,6 +47,7 @@ def main():
     g, rj = sys.argv[1], sys.argv[2]
     band = float(sys.argv[3]) if len(sys.argv) > 3 else 0.288
     nochain = os.environ.get("PIN_WHATIF_NOCHAIN") == "1"   # leave the delay chains' pins as routed
+    noa6 = os.environ.get("PIN_WHATIF_NOA6") == "1"         # A6 not available (the router alone: no A6 permutation)
     J = {p: 1000 * (FMIN[p] + band * (SMAX[p] - FMIN[p])) for p in FMIN}
     Jc = {p: 1000 * (FMIN[p] + 0.21 * (SMAX[p] - FMIN[p])) for p in FMIN}
     nodes = list(csv.DictReader(open(os.path.join(g, "nodes.tsv")), delimiter="\t"))
@@ -64,7 +67,7 @@ def main():
         mm = re.match(r"(.*)/([A-D])([56])LUT$", b)
         if not mm or (nochain and CH.search(cell)):
             continue
-        alone6 = mm.group(3) == "6" and ("%s/%s5LUT" % (mm.group(1), mm.group(2))) not in used
+        alone6 = mm.group(3) == "6" and ("%s/%s5LUT" % (mm.group(1), mm.group(2))) not in used and not noa6
         order = (["A6"] if alone6 else []) + ["A5", "A4", "A3", "A2", "A1"]
         # one pin per distinct driving net (several graph arcs can share a net: rise and fall edges)
         nets = []
