@@ -4632,3 +4632,8 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - Board item 53d (9da02d4a1c): 8 / 8 PASS; own C oracles 115 / 115 calls on every board.log; rebuild lines = specs =
   own T239 rebuilds; own ring 0.9237 / 0.9239. CONFIRMED. With 53 / 53b / 53c: 55 seed-1 v14 routes on silicon, all
   audited.
+### progress 12:48
+- npnr PATD arm done: 13 same-seed pairs -6.0 % (20 timeouts) -- T238 final: no arm at 10 %.
+- research f2131af1a2 queued item 57 (two-port image_resize s1 vs item 53b's v14 route; prediction 1.93, 1.81-2.06;
+  port B's setup lines at 1 element on this route). T240 pre-run: own rebuild running; mon_ramx.py now also measures
+  port B's setup slack per write edge (ADDRB / DIB / WEB last change before the edge).
