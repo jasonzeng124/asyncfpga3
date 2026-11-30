@@ -4621,3 +4621,6 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - T238: npnr suite A/B arms TF / P / PAT done (10:54). Same seed: +4.1 % (18 pairs) / +0.6 % (18) / -6.2 % (16);
   16-20 of 46 tasks per arm TIMED OUT at 240 min (no resume), so ~60 % of the suite, the faster-converging part.
   No arm reaches the owner's 10 %; PAT's -6.2 % is beyond the ~1.2 % geomean scatter. PATD running.
+### progress 11:21
+- 11:2x: quiet. research c279174450: twoport image_resize s1 local flow preview -50.2 % vs flow v14 (a preview; the
+  farm A/B suite13t_s5a_v14tp decides). npnr: DPATH weight / DIRECT local re-sized previews (one kernel).
