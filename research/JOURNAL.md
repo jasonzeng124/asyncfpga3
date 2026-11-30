@@ -12638,3 +12638,9 @@ cluster: /tmp kept (same job); session -1's local flow of dot2 s1 under flow v15
 - Correction to the timing above: v15_1b (seed 1, with video_filter) was submitted at the filing commit 8d11af4ef6, a
   minute before this push, so **v15's video_filter s1 runs on the old identity call**; s2-s4 (parts 2b / 3b / 4b, still
   waiting) get the new one. When s1's route is in, it is re-judged here: a GLS of its shipped bits on the new call.
+### progress 18:13 (the local v15 dot2 run: its 4 m50 draws had passed, but the run then died in the staged request script, edited while it ran -- no effect on the filed parts)
+- local_part.sh v15m50 dot2 s1 ended "syntax error near unexpected token `)'" at the staged script's line 106, after
+  suite_one.sh returned: the staged file had been changed while bash, parked 5 h in suite_one.sh, still had its old
+  read position. The filed copies (research/cluster/requests/suite13t_s5a_v15_*.sh) pass bash -n and each farm task runs
+  its own checkout, so v15 is unaffected; the run's purpose (the m50 draws on a memory kernel, 4 / 4 PASS) was met
+  before it died. From now on a long local run gets a /tmp copy of its request file.
