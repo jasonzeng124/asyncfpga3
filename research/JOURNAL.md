@@ -12080,3 +12080,20 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
       lines, then routed previews, then a farm A/B, then a board item.
   - Formal asked first: research/FOR-FORMAL.md, today's entry (whether same-word overlap is excluded at every
     distance the construction allows).
+### progress 01:48 (CORRECTION re-timed: at fixed sizes the crit file is a GAIN, -7.9 % untrimmed vs untrimmed on fill s1; --no-tmdriv is +0.6 % mean on countloop, not +4.4 % -- every arm EQUIVALENT now)
+- Re-timed with variant_bit.sh at the measured band. Every provenance is EQUIVALENT.
+- fill s1 flow v14, fixed sizes:
+  - untrimmed: as routed 32845 ps, crit only 30255 (-7.9 %), merge 30313 (-7.7 %);
+  - with the spec's trims: 28264, 25776 (-8.8 %), 26245 (-7.1 %).
+  - The withdrawn "+7.0 / +7.2 %" was the trim gain (about 4.6 ns) counted against the crit arms. The flow-level test
+    still stands (collatz s1 +11.8 %, fill s1 -3.5 %). That points to the flow's own re-sizing of a new placement,
+    not to the placement, as what eats the fixed-size gain.
+- countloop v10 --no-tmdriv, trimmed, against the standard routes' trimmed P (restatement):
+  - s1 18529 -> 17862 (no trims; unchanged from before);
+  - s2 19429 -> 19018;
+  - s3 16729 -> 16760;
+  - s4 16374 -> 17813;
+  - mean 17765 -> 17863 (+0.6 %, was +4.4 %). Still no gain; the 16:42 conclusion stands with these numbers.
+  - Caveat: these use trims chosen for the standard placement. An untrimmed comparison would need the standard routes'
+    untrimmed timing for s2-s4, which was not done.
+- Sent to claude/npnr (FOR-NPNR.md). Their 00:4x finding was right.

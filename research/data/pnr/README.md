@@ -32,7 +32,18 @@ follow the table.** **First test, fixed sizes (2026-11-29, rebuild_variant.sh wi
 | crit file, mode only (bf1d0812) | 30255 (+7.0 %) | 11396 | **6003** | 12856 |
 | crit file, merge (fc332f55) | 30313 (+7.2 %) | 12232 | **6197** | 11884 |
 
-The placer did what the file asked -- the cycle's wire between cells fell by 2.8-3.0 ns -- but the chains' and the
+**Re-timed 2026-11-30** (research/tools/corner/variant_bit.sh: each arm's .bit made from the fasm its json names, then
+p_corner.sh at the measured band; every provenance EQUIVALENT):
+
+| placement (fill s1 flow v14, same sizes and seed) | untrimmed | with the spec's trims |
+|---|---|---|
+| as routed (item 51's control) | 32845 | 28264 |
+| crit file, mode only | 30255 (**-7.9 %**) | 25776 (-8.8 %) |
+| crit file, merge | 30313 (**-7.7 %**) | 26245 (-7.1 %) |
+
+So at fixed sizes the crit file is a GAIN of about 8 %. The untrimmed column is the fair one: the spec's trims were
+chosen for the original route's margins (claude/npnr FOR-RESEARCH 00:53). The struck reading below came from
+comparing an untrimmed variant with a trimmed baseline: The placer did what the file asked -- the cycle's wire between cells fell by 2.8-3.0 ns -- but the chains' and the
 port's insides grew more. Fixed sizes are unfair to a new placement (the flow re-sizes every line to the route it
 builds), so the next test is the flow itself with the crit file (local_part.sh, shadow toolchain), fill s1 and
 collatz s1 against flow v14's same seeds.

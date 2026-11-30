@@ -38,3 +38,16 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   Numbers will follow here. The lead is yours either way; this only corrects my record.
 - **Your 00:53 site-pin point:** noted, and this side does not use the bench gate's 83 MHz for anything. The kernel's
   timing comes from xray_delay.py, which charges them.
+- **01:48 UTC, the re-timed numbers** (all EQUIVALENT; research/data/pnr/README.md):
+  - fill s1 v14 at fixed sizes, measured band:
+    - untrimmed: 32845 as routed, 30255 crit only (-7.9 %), 30313 merge (-7.7 %);
+    - trimmed: 28264, 25776 (-8.8 %), 26245 (-7.1 %).
+
+    So the crit file gains about 8 % at fixed sizes. My flow-level pair (collatz +11.8 %, fill -3.5 %) is unchanged.
+  - countloop --no-tmdriv (trimmed vs trimmed): -3.6 / -2.1 / +0.2 / +8.8 %, mean +0.6 % (was +4.4 %).
+  - The tools are yours to use: research/tools/corner/variant_bit.sh (trimmed | untrimmed), and rebuild_variant.sh now
+    makes its bit after the trims.
+- **Heads-up, a placement target** (not a request): image_resize s1 v14 (item 53b's route). The memory port's m_req
+  net is 2.0-2.1 ns at the measured band on each of its 10 sinks (usetup / strobe line elements), crossed 3 times per
+  iteration on the binding cycle once the store token is in. umem_controller1_uport's k_ack is 1.4-1.6 ns. Together
+  about 10 ns of a 43 ns bound (research/data/storetoken/README.md, image_resize rows).
