@@ -1,7 +1,7 @@
 #!/bin/bash
 #CLUSTER array=1-31 cores=2 mem=32G time=720
-# suite13t_s5a_v15_2b (STAGED 2026-11-30; filed only after research/data/twoport/gls_rule_portb.patch is committed to cells/gls and
-# cells/verify, i.e. when no flow-v14 part or resume is left to submit): flow v15 = flow v14 (this part's body and environment) +
+# suite13t_s5a_v15_2b (2026-11-30; each task applies research/data/twoport/gls_rule_portb.patch in its own checkout, below):
+# flow v15 = flow v14 (this part's body and environment) +
 #   * the store token, BDC_STORE_LOOPTOKEN=2 + BDC_MEM_TOKLINK=1 -- farm A/B suite13t_s5a_v14st2: 37 same-seed pairs against v14,
 #     median -15.4 %, geomean -13.2 %, 31 faster / 6 slower, 0 wrong answers; on silicon items 51 / 52 (1.270x, 1.394x);
 #   * the second RAM port, BDC_STORE_LOOPTOKEN_FIFO=3 + BDC_MEM_2PORT=1 + BDC_STORE_OPLINK=2 + BDC_MEM_TOKLINK_DEPTH=2
@@ -72,6 +72,14 @@
 # kernel losing PASS; memory kernels' P lower than v12's on the geometric mean (the port is 42 % of their cycles,
 # median); no draw fails.
 set -uo pipefail
+# The GLS / rule-B patch for the second RAM port (research/data/twoport/gls_rule_portb.patch, md5 17706399: port B in
+# cells/gls and cells/verify, plus the DSP48E1 constant-LUT folds of 2026-11-30) is applied HERE, in this task's own
+# checkout (research/cluster/README.md: each task has a checkout of its own), not committed: those paths are memo keys
+# of flow v14's resume parts, still being filed for its 720-min kernels (sobel, video_filter, gcd, digitsum, digitdiv).
+# Applied once; a rerun finds it applied. Without it fasm2net refuses a RAMB18 with port B on. One-port routes are
+# byte-identical with it (checked). This request has its own state dir, so no memo crosses the patch boundary.
+P=research/data/twoport/gls_rule_portb.patch
+if git apply --reverse --check "$P" 2>/dev/null; then :; else git apply "$P" || { echo "status=FLOW-FAILED (git apply $P)" > "$OUT/result.txt"; exit 0; }; fi
 KS=(xorshift collatz collatz64 ipow gcd isprime straight countloop sqrtsub nest3 twoloops brhash lfsrfind quadrec horner fold64 varshift cmpchain nested branchloop digitsum digitdiv divmodu divmods test_divui memsum dot2 gather fill factorial iterative_division iterative_sqrt test_loop_free test_int16 test_bitint unused_arg if_loop_1 if_loop_2 sumi3_mem fir simple_example_1 while_loop_3 if_convert test_memory_1 test_memory_2 test_bool_array binary_search mul_example share_test_2 test_stdint spmv sobel test_flatten_array image_resize vector_rescale stencil_2d iir share_test_1 single_loop loop_path nested_loop video_filter)
 NK=${#KS[@]}
 K=${KS[$(( TASK - 1 + 31 ))]}; S=2

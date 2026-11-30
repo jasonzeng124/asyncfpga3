@@ -12441,3 +12441,22 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   with arrays against the C.
 - This also matters for v15 (share_test_2 is one of its two-port kernels) and for suite13t_s5a_v14tp's share_test_2
   tasks, which run without the fix.
+### progress 15:37 (the share_test_2 fix verified: the failing store-token route now builds a netlist, P 104581 at the measured band, gate PASS 3 / 3 arrays right, EQUIVALENT; the GLS patch is v2 (md5 17706399) with the DSP folds; v15 will apply it per task, as the A/Bs do)
+- Three places needed the fold, each now accepting a DSP48E1 control pin tied through a LUT whose INIT is all 0 / 1:
+  - fasm2net.py check_dsp (it refused);
+  - fasm_equiv.py dsp_words (it flagged "DSP CONFIGURATION DIFFERS");
+  - gen.py dsp_config (it refused).
+- On the failing route (sdf 046ba428, rebuilt from the farm's sizes and seed): p_corner P 104581, EQUIVALENT;
+  margin_gate PASS 3 / 3 with arrays right against the C.
+- Regression on a DSP route the decoder already accepted (item 53's share_test_2 s1 rebuild): netlist.v, xray.sdf,
+  annot.sdf, the timed graph and P (98163) identical with and without the folds.
+- My error, no result affected: two of the debug gate runs were launched as `cd X && (A) & (B) &`. The cd belonged to
+  the first job only, so the gate ran from /tmp/bot/repo's unpatched tree. The rerun with the cd inside the job is
+  the one recorded above.
+- The patch is now v2 (port B + the DSP folds), regenerated from the twoport-preview branch (7642601f2f); it applies
+  cleanly to claude/research's HEAD. suite13t_s5a_v14tp's tasks run v1 (their checkout predates it), so its
+  share_test_2 tasks can still lose a route to the refusal.
+- v15 no longer waits for the frozen paths. Its parts apply patch v2 per task, like the A/Bs. v14's 720-min kernels
+  (sobel, video_filter, gcd, digitsum, digitdiv) keep needing resumes, and their memo keys stay valid because nothing
+  under cells/ is committed. v15 is filed once the m50 draw path has passed with a RAM (dot2's local v15 flow is in
+  its last iterations; straight already passed with v14's route to the byte).
