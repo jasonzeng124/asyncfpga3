@@ -12622,3 +12622,16 @@ cluster: /tmp kept (same job); session -1's local flow of dot2 s1 under flow v15
   oracle at 1 and at GATE_NRUNS runs per call; where some call's arrays differ from the fill at 1 run but equal it at
   GATE_NRUNS, the check is degenerate, and that kernel is judged at the next odd count (3) -- oracle and gate alike.
   Nothing names a kernel. (The same test over the suite's in-place kernels: only image_resize is an involution today.)
+### progress 18:11 (a second blind check of T243's class found and fixed: video_filter's only gate call was the identity -- offset 0, scale 16, ((p - 0) * 16) >> 4 = p; now offset 42, scale 19)
+- Scan of every memory kernel's vectors (oracle at 0 = the fill, 1 and 2 transactions per call): only image_resize is
+  degenerate at 2 (T243), but **video_filter** (void) writes NOTHING in its one call: Dynamatic's main's operands
+  (offset 0, scale 16) make the update the identity, so its arrays never change and a route that dropped every store
+  would PASS at any count -- the gate never checked video_filter at all. Every other kernel that writes nothing on
+  its vectors returns a value (the result is checked); test_bool_array's 4 calls cover all inputs.
+- research/data/suite/vec/video_filter.hex and _rtl.hex: the call is now offset 0x2a, scale 0x13 (no pixel 0..255 is a
+  fixed point: ((p - 42) * 19) >> 4 = p needs p in 266..271; no overflow), with a note in the call's comment. All
+  900 words of each of the 3 arrays change after 1 and after 2 transactions (oracle_mem.sh). Its period vector is the
+  same file (suite_one.sh's default PV), so the sizing loop sees it too.
+- Timing: every v15 video_filter task is in parts 1b / 2b / 3b / 4b, none submitted yet, so v15 judges video_filter
+  on the new call throughout; v14's video_filter routes were judged on the identity call (their PASS says nothing about
+  stores). RTL run of the default fixture on the new call running.
