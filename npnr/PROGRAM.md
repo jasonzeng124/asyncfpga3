@@ -47,6 +47,9 @@ that was just a suggestion".
 - **Your scope is whatever gets the big gain.** That can be nextpnr, the rest of the flow (bdc, the sizing loop, the
   trim, the rule checks, how delay lines are built), a tool of your own, or something nobody has suggested. Every
   idea in this file, the owner's included, is a suggestion, not a plan. Pick your own.
+- **yosys too:** "lwk yosys is up for changing too if needed, but i dont anticipate this being as useful". It is open
+  to you; the owner expects less from it than from nextpnr. A changed yosys is a shadow toolchain under `tc/` like your
+  nextpnr: the installed one stays as it is.
 - **What stays fixed is about safety and honesty, not scope:**
   - Results must be right: bitstream equivalence, the gate-level simulation's answers, the board.
   - Gains are measured on the suite.
