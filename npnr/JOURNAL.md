@@ -229,3 +229,19 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 - Local flows now: np_a6pat binary_search (it 3) and test_stdint (it 7), np_a6pat mul_example and np_a7patd
   test_stdint (tc/a7b = a7 + fix) started.
 
+### 2026-11-30 02:25 UTC: test_stdint flow, pins + A6 + template: = template only; where the suite's cycles go
+- **Local flow v14 + a6 pins + A6 + template, test_stdint s1:** untrimmed 49734, trimmed **43987** (v14 52206 / 47616;
+  template only a2 46209 / 43977): -7.6 %, the same as the template alone (draws still running). The fixed-size
+  -25.1 % did not survive the sizing loop. **Its lines grew from 70 elements (a2; v14 78) to 102**: uaddi0 16 -> 22,
+  umem0 uco 10 -> 15, usetup 4 -> 8, ucontrol_merge0 1 -> 5, umux0 2 -> 5. A chain element whose chain input is on A6 is
+  faster, so the loop adds elements until each line covers its data again. Timing both flow routes for a cycle split.
+- **What a critical cycle is made of, suite-wide** (npnr/tools/cycle_mix.py on the 27 v14 seed-1 templates of
+  np_tmpl_v14s1; the cycle recomputed from the template's arcs; sum of P 974 ns):
+  - inside delay lines (g[i-1] -> g[i]): 41.4 % (cell 6.6, wire 34.8); sized to their data by the loop;
+  - into a line (the request, or the trimmed entry through the side-tap tree): 14.3 % (wire 12.9);
+  - out of a line (into its latch / controller): 13.9 % (wire 12.3);
+  - everything else (controllers, latches, joins, memory ports): 30.3 % (wire 26.9).
+
+  So **52 % of the suite's period is wire on hops that no sizing takes back** (entry, exit, control; ~545 ps per hop
+  on average, floors ~250-330 ps). The wire above each kernel's per-class floor is 27 % of P. That is the prize for
+  placement and pins; the lines' own elements are not (their speed only changes the element count).
