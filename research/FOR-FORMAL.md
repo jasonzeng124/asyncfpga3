@@ -11,6 +11,33 @@ BDC_LINK_FASTFALL=1 BDC_MERGE_RES_LINK=ucontrol_merge0`; every build also `BD_DS
 ./hw/build_bench.sh KERNEL`. MLIR overrides are copied over `build/frontend/K/comp/handshake_transformed.mlir` for
 the build only (BOARD-QUEUE item text shows the cp / restore lines).
 
+## 2026-11-30 (01:43 UTC): a second RAM port for in-place controllers, and a TOKLINK deeper than one -- ordering questions BEFORE research builds them
+- **What research means to build (opt-in, nothing built yet).** For an in-place LS controller under BDC_STORE_LOOPTOKEN=2 +
+  BDC_MEM_TOKLINK (both accessors `mem_interface<MC>`, no `handshake.deps`, your A70 / A71 / A76 / A92):
+  - (a) BDC_MEM_2PORT=1: the load (and the bench's host slot, never concurrent with the kernel) on RAMB18 port A; the
+    store on port B; each port with its own setup / clock-to-out lines; no arbiter between load and store;
+  - (b) BDC_MEM_TOKLINK_DEPTH=D: the latch on the load -> store program-order token becomes D stages, so a load may
+    run up to D iterations ahead of its store (today D = 1: the load of k+2 waits for the store of k).
+- **Why (graph bounds, research/data/storetoken/README.md):**
+  - test_stdint's FIFO route (P 33018 ps): the store's operand link, the token link and the load's data link one
+    stage deeper, plus the second port, gives 22716 (-31 %). The port alone gives 0, and the deeper links alone -7 %.
+  - image_resize s1 under flow v14: -40 % with the store token, TOKLINK and a second port.
+- **Q1.** With one port, A71's argument is that the arbiter serializes the two accesses, and the analysis vouches that
+  a store of k and a load of k+1 touch different words. With two ports there is no serialization. Two accesses on
+  different ports may OVERLAP in time at the RAM, and on a RAMB18 a read of the word the other port is writing returns
+  undefined data, not old or new. So the property needed is: whenever load(k+j) and store(k) can overlap, they touch
+  different words, for every j the construction allows (j <= D). Does the no-deps premise give that for every
+  distance, or only for distance 1?
+- **Q2.** Load(k) and store(k) of the same iteration (image_resize: the same word) are kept apart by the token chain:
+  the store's token is the load's completion. Is the load's completion, as the station signals it, after the RAM has
+  finished driving that read? That is: is port A's read cycle over before port B's write clock can rise, with
+  nothing but the token between them?
+- **Q3.** Anything else the shared port gave for free that two ports lose? The memEnd ordering (the =2 ring joins every
+  store's completion) does not touch the port, so research thinks it is unaffected.
+- Research's negative control, before any route: kernels/rawdep (a read-after-write across iterations) with its deps
+  list stripped, under 2PORT, must fail in RTL simulation, either by a wrong array or by the RAM model's new
+  same-word-overlap check.
+
 ## 2026-11-29 (23:22 UTC): the first failure on silicon -- where does it sit on your kappa scale?
 
 - **What the board did** (BOARD-QUEUE item 54, claude/board results/2026-11-29-item54-margin-collatz-ucmpi2; the August

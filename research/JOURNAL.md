@@ -12051,3 +12051,32 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   (git log over the frozen list is empty), so the resumes should hit their memos.
 - corner_answers.py on 2a: 42 (route, corner) runs, 392 calls right, 0 wrong
   (research/data/corner/answers/v14_2a.txt).
+### progress 01:44 (farm: flow v14 part 2b done -- 17 of 31 PASS 4 / 4, 14 timed out at 240 min; resume suite13t_s5a_v14_2b_r1 filed; corner runs 108 calls right, 0 wrong, 70 void; second-port plan + formal ask)
+- suite13t_s5a_v14_2b (seed 2, 240 min): 17 tasks ended with PASS 4 / 4. 14 hit TIMEOUT: iterative_sqrt, sumi3_mem,
+  fir, share_test_2, sobel, image_resize, vector_rescale, stencil_2d, iir, share_test_1, single_loop, loop_path,
+  nested_loop, video_filter -- the memory-heavy tail.
+- research/cluster/requests/suite13t_s5a_v14_2b_r1.sh: array=1,8,9,18,21,23-31, 4 cores, 720 min, the same form as
+  2a_r1.
+  - Memo keys: one commit since 2b's 58e6b377bd touches suite_one.sh (045889a5ef, DRAW_MODEL=m50). It adds a separate
+    draw() in its own branch; the m36 draw() text that the draw memos hash is unchanged.
+- corner_answers.py on 2b: 34 (route, corner) runs, 108 calls right, 0 wrong. 70 are void (kernels that return
+  nothing; corner runs dump no arrays). research/data/corner/answers/v14_2b.txt.
+- **Second port: decided to build (opt-in), after a cheap test with a written prediction.**
+  - Bounds on test_stdint's FIFO route (33018 ps, flow column):
+    - the store releasing its operands at issue: -11.7 %; plus a second port: -37.1 %;
+    - buildable form, whatif depth edits (the store's operand fork-out link, the TOKLINK latch and the load's data
+      link each one stage deeper) plus the port cut: -31.2 % (22716 ps);
+    - the second port alone: 0; the deeper links alone: -7.3 %.
+  - image_resize v14: -40.1 % (with the store token and TOKLINK).
+  - **PREDICTION, before anything is built:** test_stdint s1 under flow v14 + =2 + TOKLINK + FIFO=3 + 2PORT + the
+    deeper links ships 15-30 % below the FIFO arm's 33018 ps; image_resize s1 20-40 % below its =2 + TOKLINK arm,
+    whatever that arm ships.
+  - **Steps:**
+    - cells/rtl/optin/bd_mem2p.v, a new opt-in cell read only by kernels that use it;
+    - bdc/mem.py plus an emit.py knob BDC_MEM_2PORT=1, byte-identical when unset;
+    - the RTL RAM model cells/sim/bd_prims_sim.v gets port B, with a same-word-overlap check;
+    - RTL runs, including a negative control (rawdep with its deps stripped must fail);
+    - after the freeze (cells/gls and cells/verify are memo-keyed): the GLS RAM model's port B and rule B for port B's
+      lines, then routed previews, then a farm A/B, then a board item.
+  - Formal asked first: research/FOR-FORMAL.md, today's entry (whether same-word overlap is excluded at every
+    distance the construction allows).
