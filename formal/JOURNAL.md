@@ -4686,3 +4686,10 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   is in Lean (kappa-weakest), and on 6 routes the GLS's ps-thinnest is another. Those 6 (+ both halves of lfsrfind's
   br4) now proved: +370 / +374 (lfsrfind br4, GLS 480), +878, +1038, +1068, +1152, +1717.
 - Capture sweep for 53c (987 pairs) running; batch D running.
+### progress 01:39 -- board item 53c PASS (18 / 18, A95); re-read (PROGRAM / FOR-FORMAL unchanged); capture sweep checking
+- Item 53c: 18 of 18 on silicon (bcf09a8cbf). A95 notes it; nothing formal proved failed, and the unproved mux selects
+  held on this die.
+- Re-read 01:36: formal PROGRAM unchanged since 23:00 (30d353ff8e); FOR-FORMAL's last ask is 23:22 (A94). Next ~03:36.
+- Capture sweep (rule I) for 53c: 937 of 987 pairs emitted, all positive; merged per route; quadrec split in 4 (its
+  whole file was OOM-killed at 31.5 GB); divmodu needed maxRecDepth 20000. Checks still running.
+- Batch D: 16 more routes SAME so far; measured-band adversary none below 0.20; branchloop s3 0.009 under A93's premise.

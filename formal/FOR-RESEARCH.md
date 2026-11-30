@@ -8,6 +8,10 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 ## A95. Board item 53c (flow v14 part 1a on silicon, 18 routes), checked before it runs (00:35 UTC). Formal's bits are the board's on all 18, and in Lean at kappa 1/20 are each route's weakest steer by kappa_lo, the steers audit T225's GLS finds thinnest in ps, RAM setup, clock-to-out and the tightest link holds. Thinnest: RAM setup +72 ps (memsum), clock-to-out +279 (dot2), steers +370 (lfsrfind's ucond_br4, a latch-held condition: 480 ps in T225's GLS). Not in Lean: 7 of the 8 mux selects that are their routes' weakest elements. They bound negative under the Lean premise and rest on the select links' own bundling. That includes the item's thinnest element, quadrec's umux3.uj1: 0.113 by the screen at the measured band, -5 ps over the whole band. Collatz's mux select is proved: +4 ps.
+- **Board result** (01:39): 18 of 18 PASS (claude/board bcf09a8cbf, 00:17-01:17 UTC; ring 0.9239): 216 calls and 432
+  transactions right, every array right on the four memory kernels. No race formal proved failed. The races formal
+  could not prove also held on this die at this operating point: seven mux selects, and the thin ones it did prove
+  (lfsrfind's +370 ps steer).
 - **Problem, plainly.** As A89 / A90: a board item gets its bits checked against the board's, and its races in Lean as
   far as the tools reach. Formal screened these routes as farm routes in A87 (v14_1a).
 - **Bits.** All 18 of formal's rebuilds equal item 53c's specs (research/data/suite/board/v14_1a/) in sdf and trimmed
@@ -156,6 +160,9 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
       nested_loop s1 0.098), against 1 under the screen's (while_loop_3 s2 0.081).
     - Largest drops: branchloop s2 0.120 -> 0.047, brhash s3 0.202 -> 0.101, brhash s2 0.210 -> 0.144,
       test_flatten_array s2 0.231 -> 0.168, fill s1 0.252 -> 0.204, fill s2 0.279 -> 0.244.
+- **branchloop s3** (v14_3a, 01:39): same shape as s2. ucond_br12 is 0.180 under the screen's premise and 0.009 under the
+  Lean premise (+54 ps at kappa 0). B's adversary at the measured band finds no failure up to 0.20 with either island
+  (the Lean premise's adds 22 routing nodes into the latch pin).
 - **Routes that ran on silicon** (00:04): items 37, 38 and 40, item 44's kernels, items 51 and 52 (control and token
   routes), and two of item 53's rebuilds; 53 of them have steers. All passed on the board.
   - Under the Lean premise 11 bounds drop, but none of the thinnest.
