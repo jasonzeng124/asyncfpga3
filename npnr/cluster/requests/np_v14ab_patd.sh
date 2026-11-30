@@ -17,6 +17,9 @@ KS=(binary_search cmpchain collatz collatz64 divmodu dot2 fill fir gather horner
 K=${KS[$(( TASK - 1 + 0 ))]}; S=1
 NT=$SHARED/npnr/tc/a7
 [ -x "$NT/openxc7/bin/nextpnr-xilinx" ] || { echo "npnr A/B $ARM: no toolchain at \$SHARED/npnr/tc/a7 (np_build_a7 not done)" > "$OUT/task.txt"; exit 1; }
+# tc/a7 must be np_build_a7b's binary (the DPATH constant-net fix), not np_build_a7's
+NSHA=$(sha256sum "$NT/openxc7/bin/nextpnr-xilinx" | cut -c1-16)
+[ "$NSHA" = 1693543ba1bd56b7 ] || { echo "npnr A/B $ARM: tc/a7 nextpnr is $NSHA, not np_build_a7b's 1693543ba1bd56b7" >> "$OUT/task.txt"; exit 1; }
 export TC=$NT
 for kv in $KNOBS; do export "$kv"; done
 G=$SHARED/npnr/tmpl/v14s1/${K}_s1.tsv
