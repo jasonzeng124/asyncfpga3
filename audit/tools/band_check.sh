@@ -4,7 +4,7 @@ cd $HOME/audit-mathlib/proj-src && export PATH=$HOME/.elan/bin:$PATH
 git -C /tmp/bot/repo fetch -q origin; F=$(git -C /tmp/bot/repo rev-parse origin/claude/formal); echo "F=$F"
 rm -rf Formal Formal.lean && git -C /tmp/bot/repo archive $F formal/lean/Formal formal/lean/Formal.lean | tar -x --strip-components=2
 MODS="$(find Formal/Band -name '*.lean' | sed 's#/#.#g; s#\.lean$##' | sort | tr '\n' ' ')"; echo "modules $(echo $MODS | wc -w)"
-nice -n 5 lake build $MODS 2>&1 | grep -v '^warning' | tail -1
+nice -n 5 lake build $MODS > /tmp/bot/lake_band_last.log 2>&1; grep -E "^error|✖|exit code|Killed|signal" /tmp/bot/lake_band_last.log | head -8; tail -1 /tmp/bot/lake_band_last.log
 { for f in $(find Formal/Band -name '*.lean' | sort); do echo "import $(echo $f | sed 's#/#.#g; s#\.lean$##')"; done
   for f in $(find Formal/Band -name '*.lean' | sort); do ns=$(grep -m1 '^namespace' $f | awk '{print $2}'); [ -n "$ns" ] && grep -h '^theorem' $f | awk -v ns=$ns '{print "#print axioms " ns "." $2}'; done; } > AuditT/AxBandAll.lean
 echo "theorems $(grep -c '#print' AuditT/AxBandAll.lean)"

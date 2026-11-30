@@ -4533,3 +4533,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - T229 GLS: 13-7 all 18 / 18 right, 6 / 5 / 3 hang: GLS edge 7/6 = silicon's. Rule-E violations (select changes while
   req high) appear in the GLS from step 9 without failures. Past the edge the GLS gives wrong first answers at 6
   (0x63, 0xf9) where silicon hangs right; silicon's one wrong value (step 3) is a GLS hang. Row and T214 updated.
+### progress 05:26
+- Formal/Band at bb9d7e0bef: 544 modules build, 15181 theorem constants, standard axioms only (three earlier full
+  builds each lost one heavy Item53c module under node load; each built alone; band_check.sh now keeps lake's error
+  lines). T228's Lean part closed.
