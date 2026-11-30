@@ -790,3 +790,23 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   data-path finding above (DIRECT lengthens the critical cones, the lines grow back), the handshake gain survives where
   the trims can cash it. One kernel, one seed, and this arm moved ~10 % between two runs: the farm arms TPDD / TFCD
   are the measurement.
+
+### 2026-11-30 10:30 UTC: RDISC + DIRECT: -11.4 % on the re-sized metric (3 seeds), +5.6 % at fixed sizes; filed np_tmpl_v14s1e + arm TPDDR
+- npnr/tools/model_prs.py, second form: each line's arcs (entry, elements, exit) set to the reference route's total
+  for that line times D_U / D_U,ref, so a route's own line-hop speed drops out (the flow would just use more or fewer
+  elements); the first form scaled the route's own line delays and so still charged slow line hops. Reference: dlogB_s1.
+- test_stdint s1 at v14's sizes, tc/x16, pins + A6 + template + DPATH (+ DPATH_LOG=3), seeds 1-3 (scratch/rsscreen.sh):
+
+  | arm | fixed sizes | re-sized (2nd form) |
+  |---|---|---|
+  | no DIRECT | 54630 / 50803 / 52208 | 54630 / 55633 / 55186 |
+  | DIRECT | 49300 / 45965 / 48105 | 52865 / 51405 / 53473 (mean -4.7 %) |
+  | DIRECT + RDISC 0.2 | 52920 / 49138 / 49285 | **47938 / 46953 / 44931 (mean -11.4 % against DIRECT)** |
+
+  My 10:2x prediction (1-5 % better re-sized) is met on the second form and failed on the first (+7.0 / +8.0 %); the
+  metric decides the sign, so **np_x16dr** (local flow, DIRECT + RDISC 0.2, test_stdint s1; control np_x16d 42003) is
+  the arbiter. PREDICTION for it: P 36000-41000 (2-14 % below np_x16d).
+- Filed, since the farm takes hours: **np_tmpl_v14s1e** (np_tmpl_v14s1 again with today's mk_template.py: the same
+  templates plus the E lines RDISC needs, to $SHARED/npnr/tmpl/v14s1e; the farm's old templates have none, checked on
+  test_stdint: identical P / N / C / A lines) and **np_v14ab_tpddr** (TPDD + RDISC 0.2 on those templates, tc/a12).
+  Its prediction (header): -3 .. -9 % against TPDD.
