@@ -594,7 +594,7 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   3-10 % below np_2p_base (two-port moves the binding cycle onto the load's own data path, which DPATH times), PASS
   4/4 both.
 
-### 2026-11-30 08:26 UTC: the CLB's direct pips: a same-slice hop is 85 ps or 700 ps depending on the LUT positions
+### 2026-11-30 08:12 UTC: the CLB's direct pips: a same-slice hop is 85 ps or 700 ps depending on the LUT positions
 - **Rising-arc discount (npnr-dev e7b174e6, scratch tc/x14 ee86d3ef895f619b, NEXTPNR_ASYNC_RDISC=x):** the template's
   rising arcs into / out of / inside lines of >= 3 elements get x times their criticality (the flow re-sizes those
   lines, so the hops are absorbed); needs E (edge) lines, which npnr/tools/mk_template.py now writes. Screen, test_stdint
