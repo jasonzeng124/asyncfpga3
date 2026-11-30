@@ -4613,3 +4613,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 ### progress 10:01
 - npnr A/B interim (10:0x): arm PAT 15 pairs geomean -6.3 % (11 / 4), beyond the geomean's ~1.2 % seed scatter, below
   10 %; TF +4.1 %, P +0.6 %. Final verdict when the arms finish.
+### progress 10:13
+- T237: npnr's 10:12 FOR-RESEARCH quotes "template + pins -9.9 % over 15 period kernels" against v14's 4-SEED MEANS;
+  same seed (owner's test) it is -6.2 % (16 kernels now; vs mean -10.1 %); v14's seed-1 routes are 4.3 % faster than
+  their means. OVERSTATED row at the top. npnr also reports two-port + its nextpnr on test_stdint -9.0 % (one kernel).
