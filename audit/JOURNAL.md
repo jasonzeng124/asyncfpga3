@@ -4692,3 +4692,8 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - research 835a70b5aa queued item 59 (26 two-port routes of v14tp; image_resize left out citing T243). Own pairs:
   v14tp vs v14 same seeds 22 pairs, geomean -50.8 %, 22 / 22 faster -- exact. T245 pre-run started (26 rebuilds at
   835a70b5aa, patched GLS on six routes).
+### progress 19:23
+- Board 6bbeb30e44 (idle I1, ladders repeated): own checks reproduce every step and addition; edges unmoved; item 55's
+  failure counts and step-3 wrong value identical to the first run; ring 0.9236. T247 CONFIRMED. Same operating point.
+- research ba79118659 queued item 60 (npnr's patch on silicon: test_stdint two-port tfc vs ref). Adopted patch
+  (67e280780d) = npnr's READY patch byte for byte. T246: own rebuild of the tfc spec with own READY build running.
