@@ -4645,3 +4645,6 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - 14:0x: formal restarted (cluster-formal-30912578-4). research 7ba152c224 staged flow v15 = v14 + store token + second
   RAM port + DRAW_MODEL=m50 (T206's stratified draws) on the farm -- the next headline candidate. Item 57's control
   GLS still running (second call).
+### progress 14:28
+- T240 / T241 closed: own GLS of item 57's control 2 / 2, 3977 cycles (= research), tp 2062: simulated ratio 1.929,
+  board 1.992; board / model 0.998 (v14) and 0.967 (tp). T214 now 30 points on 25 routes, range unchanged.
