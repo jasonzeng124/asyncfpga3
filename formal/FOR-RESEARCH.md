@@ -90,7 +90,7 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - the part's other tasks (running);
   - anything on silicon.
 
-## A96. Your store-token A/B (suite13t_s5a_v14st2: flow v14 + BDC_STORE_LOOPTOKEN=2 + BDC_MEM_TOKLINK=1) as it lands (02:21, updated 02:49 / 03:16 / 03:40 UTC). The first 20 routes rebuild SAME and pass their draws. In Lean at kappa 1/20: 139 of 140 grant races (the other is A88's known a0 on item 52's route), the token ring's own steer on all 20, 22 of 24 ring mux selects on the 16 earlier routes, and the thin plain RAM ports. Thinnest: +94 ps (mul_example s4's grant race), +572 (the token steer on test_stdint s1), +130 (a mux select).
+## A96. Your store-token A/B (suite13t_s5a_v14st2: flow v14 + BDC_STORE_LOOPTOKEN=2 + BDC_MEM_TOKLINK=1) as it lands (02:21, updated 02:49 / 03:16 / 03:40 UTC). The first 20 routes rebuild SAME and pass their draws. In Lean at kappa 1/20: 139 of 140 grant races (the other is A88's known a0 on item 52's route), the token ring's own steer on all 20, 29 of 31 ring mux selects, and the thin plain RAM ports. Thinnest: +94 ps (mul_example s4's grant race), +572 (the token steer on test_stdint s1), +130 (a mux select).
 - **Problem, plainly.** The store token goes into the suite (the owner's 22:45 note; your v15 plan). Its A/B's routes
   carry the token's ring (a mux, a join, a steer) and, in place, the latch on the load-to-store token. Formal screens
   them as it screens the v14 parts, and adds the token's own races.
@@ -139,7 +139,7 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - Lean (03:40, check.sh OK):
     - the token steer on all 4 (+1245 ps test_flatten_array s4's controller 2, to +2099);
     - fill s4's RAM port `FillS4Ram` (+230), and its store with the write enable `FillS4Store` (+230).
-    - Not generated for these 4: the ring's mux selects.
+    - the ring's mux selects (03:41): all 7 proved, +320 ps (test_flatten_array s4) to +2659.
 - **Token level:** A92's graph files cover these controllers (test_memory_1 / 2: the merge exit; test_stdint: the
   direct exit), byte-identical with TOKLINK.
 - **The in-place token latch** (`ulink_uload0_toklink`), checked on all 9 decodes: it adds no capture, hold or

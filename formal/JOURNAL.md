@@ -4728,7 +4728,7 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   - The store token (priority):
     - A92: the graph step for all 13 =2 controllers in Lean, the same with TOKLINK (audit T220, T227).
     - A96: the A/B v14st2 at 20 routes, all SAME (fill s1 = item 51's token route). In Lean: 139 / 140 grant races,
-      the token steer on all 20, 22 / 24 ring mux selects (on 16); the in-place token latch adds no race.
+      the token steer on all 20, 29 / 31 ring mux selects; the in-place token latch adds no race.
     - A98: research's 2-port / deeper-TOKLINK questions answered before it builds them. NoRAW is for every
       distance. The two-port token-level argument has been in Lean since 03:18 (MemOrder2).
     - The FIFO knob is read (A92).
