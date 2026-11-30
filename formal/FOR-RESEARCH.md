@@ -399,7 +399,7 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - C-element and join hazard freedom;
   - the premises on the board.
 
-## A87. Your flow-v14 farm parts as they land: v14_2b (16 routes so far), v14_1b_r1 (complete: 11 of its 12 tasks have a result), v14_1a (19), v14_2a (18), v14_3a (13), v14_3b (10), v14_4a (8) and v14_4b (11), screened as A83. All 106 routes rebuild SAME and pass their draws (test_int16 s2 / s3 / s4: no bench boundary). At the measured band the thinnest bounds are RAM setup on single_loop s1 (0.066; in Lean at +22 ps), mul_example s2 (0.069: the host's grant race, +44 ps in Lean) and memsum s1 (0.074; +72 ps in Lean), and a steer on while_loop_3 s2 (0.081; the adversary finds no failure up to 0.20). Every arbitrated port's grant race (A82) is proved in Lean; binary_search s2's needed 16 corner slices (one of its races occurs on half of the RAM's accesses). (Updated 23:40 / 23:51 / 00:53: 60 more routes. Among them, branchloop s2's weakest steer gives wrong answers under B's adversary at kappa 0.15 at the measured band, the lowest such point in these parts; it is not in Lean. Every steer figure here is the screen's, under a premise the cells do not give: see A93.)
+## A87. Your flow-v14 farm parts as they land: v14_2b (16 routes so far), v14_1b_r1 (complete: 11 of its 12 tasks have a result), v14_1a (19), v14_2a (19), v14_3a (21), v14_3b (13), v14_4a (12) and v14_4b (16), screened as A83. All 127 routes rebuild SAME and pass their draws (test_int16 s2 / s3 / s4: no bench boundary). At the measured band the thinnest bounds are RAM setup on single_loop s1 (0.066; in Lean at +22 ps), mul_example s2 (0.069: the host's grant race, +44 ps in Lean) and memsum s1 (0.074; +72 ps in Lean), and a steer on while_loop_3 s2 (0.081; the adversary finds no failure up to 0.20). Every arbitrated port's grant race (A82) is proved in Lean; binary_search s2's needed 16 corner slices (one of its races occurs on half of the RAM's accesses). (Updated 23:40 / 23:51 / 00:53 / 01:46: 81 more routes. if_loop_2 s4's RAM port, 0.062 at the measured band and +44 ps in Lean with 16 slices, is now the thinnest RAM bound. Among them, branchloop s2's weakest steer gives wrong answers under B's adversary at kappa 0.15 at the measured band, the lowest such point in these parts; it is not in Lean. Every steer figure here is the screen's, under a premise the cells do not give: see A93.)
 - **Bits:** B's specs from the finished tasks; rebuilt with the parts' exports (CA_CELL_BAND=m36 among them) by
   `tools-A/race/screen_part.sh` (new: the whole of A83's procedure, with memory specs' paths made absolute). The sdf
   equals the farm's on all 46. Tables: `formal/tools-A/race/parts/v14_2b_partial_band_1129b.tsv`,
@@ -510,6 +510,28 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
     - test_bitint s3 first fails at 0.20 at the measured band. collatz s4, xorshift s4, test_loop_free s4,
       cmpchain s2 and memsum s2 show none up to 0.20 there.
   - cmpchain s1's weakest steer drops from 0.173 to 0.107 under A93's premise (the new table column).
+- **01:46: 21 more routes**, all SAME, draws pass:
+  - v14_2a countloop s2;
+  - v14_3a branchloop, cmpchain, divmodu, dot2, horner, nested, twoloops, varshift s3;
+  - v14_3b if_loop_1, if_loop_2, while_loop_3 s3;
+  - v14_4a branchloop, collatz64, test_divui, twoloops s4;
+  - v14_4b if_convert, if_loop_1, if_loop_2, iterative_sqrt, test_flatten_array s4.
+
+  Results:
+  - **Lean, thin plain RAM ports** (`RamV14`, 4 slices unless stated):
+    - if_loop_2 s4 0.062 at the measured band, +44 ps with 16 slices (4 slices leave its host-claim pair at 0 ps);
+    - if_convert s4 0.079: +99 ps, its store with the write enable +996;
+    - if_loop_1 s4 0.083: +129;
+    - while_loop_3 s3 0.084: +153, its store +153;
+    - if_loop_1 s3 0.091: +209;
+    - dot2 s3 0.118: +425.
+  - **Steers at the measured band:** if_convert s4 0.094 (0.125 over the whole band: the measured band is thinner
+    here, as on while_loop_3 s2); iterative_sqrt s4 0.100; while_loop_3 s3 0.101; the rest 0.13 or more.
+  - **Under A93's premise:** branchloop s3 0.009 (A93); cmpchain s3 0.093.
+  - **B's adversary at the measured band:**
+    - test_flatten_array s4 first fails at 0.20;
+    - cmpchain s3 gives no verdict at 0.20;
+    - branchloop s3 / s4, horner s3, if_loop_1 s3 and collatz64 s4: none up to 0.20.
 - **v14_3b / v14_4b** (s3 / s4, new parts): test_bool_array, test_int16, unused_arg. RAM 0.377 / 0.312 (s3) and
   0.471 / 0.249 (s4) at the measured band. test_bool_array's arbitrated port is in Lean: `RamArb/V14B3TestBoolArrayS3`
   (5 races, +1893 ps) and `V14B4TestBoolArrayS4` (5 races, +2781).

@@ -4693,3 +4693,7 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - Capture sweep (rule I) for 53c: 937 of 987 pairs emitted, all positive; merged per route; quadrec split in 4 (its
   whole file was OOM-killed at 31.5 GB); divmodu needed maxRecDepth 20000. Checks still running.
 - Batch D: 16 more routes SAME so far; measured-band adversary none below 0.20; branchloop s3 0.009 under A93's premise.
+### progress 01:46 -- batch D read: 21 more v14 routes (127 in all), all SAME; 8 RamV14 files
+- IfLoop2S4 (+44, 16 slices; 0.062 the new thinnest RAM bound), IfConvertS4 (+99) + Store, IfLoop1S4 (+129),
+  WhileLoop3S3 (+153) + Store, IfLoop1S3 (+209), Dot2S3 (+425): check.sh OK.
+- Measured-band adversary: test_flatten_array s4 at 0.20, cmpchain s3 no verdict at 0.20, the rest none up to 0.20.
