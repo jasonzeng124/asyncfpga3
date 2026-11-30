@@ -4651,3 +4651,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 ### progress 15:52
 - 15:5x: quiet since 13:1x except journals (research: share_test_2 store-token P=NA is a fasm2net DSP48E1 refusal;
   v15 staged). Watching for: v15 / v14tp / v14ps farm results, npnr READY:, board items, formal A102+.
+### progress 16:01
+- Farm A/B snapshots (own pairs.py against every v14 part, same seed): v14tp (two-port, 9 in-place kernels x 4 seeds,
+  23 / 36 tasks in): 15 pairs, geomean -53.2 %, all faster -- the in-place class only (t230/tp_vs_v14_1610.txt).
+  fc8 (fusion cap 8) snapshot in t230/fc8_vs_v14_1610.txt. To check against research's headline when it quotes them.
