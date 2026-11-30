@@ -4675,3 +4675,9 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - RamV14 FillS3 / FillS4 (+135 / +380) and their stores with the write enable (+482 / +380).
 - lfsrfind s4: the measured-band adversary fails at 0.15 (as branchloop s2), but Lean proves its steer (+804 ps).
 - Audit T222 confirmed A87's earlier instances (own rebuilds of 34 of the routes, all SAME).
+### progress 00:56 -- npnr's first farm results; batch D started; 53c's holds in Lean running
+- results/np_np_tmpl_v14s1 (42 / 46 tasks): the npnr bot rebuilds the v14_1b routes byte for byte with the baseline
+  toolchain (binary_search s1 sdf 49bac850, item 53's) to build event-graph templates. No new route; nothing to screen.
+  np_np_build_a4 / a6: variant builds. No READY patch yet.
+- Batch D: v14_2a +2, v14_3a +8, v14_3b +2, v14_4a +3 tasks landed since batch C.
+### progress 01:00 -- A95: item 53c's tightest link holds in Lean (31 files; thinnest +192 ps, twoloops)
