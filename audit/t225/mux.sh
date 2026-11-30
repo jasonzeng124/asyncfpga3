@@ -6,7 +6,7 @@ set -u
 K=$1; VEC=$2; NAME=v14a1_$K; TG=mux; A=/tmp/bot/repo/audit; T=${K}_bench_gen; O=/tmp/bot/t205_out/$NAME
 source $A/t186/cluster/env.sh
 export RWT=/tmp/bot/t205_bld/$NAME; HH=t205_$NAME
-mkdir -p $G/$HH; cp -n $O/$T.sdf $O/$T.fasm $O/$T.bit $O/${T}_routed.json $G/$HH/ 2>/dev/null
+mkdir -p $G/$HH; cp -f $O/$T.sdf $O/$T.fasm $O/$T.bit $O/${T}_routed.json $G/$HH/ 2>/dev/null
 cp $RWT/cells/build/hw/$T/${K}_kernel_bench.v $G/$HH/ 2>/dev/null
 export PS_MON_GEN=$A/t225/mon_mux_all.py
 HWD=$HH GLS_SDF_FIELD=band VECF=$VEC BAND_CHAIN=0.2305 BAND_REST=0.2305 \

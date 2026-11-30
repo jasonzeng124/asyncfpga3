@@ -6,7 +6,7 @@ R=$1; K=$(echo $R | sed 's/_s[1-4]$//'); NAME=st2_$R; TG=tok; A=/tmp/bot/repo/au
 VEC=/tmp/bot/wt-t205-718a521f76/research/data/suite/vec/$K.hex
 source $A/t186/cluster/env.sh
 export RWT=/tmp/bot/t205_bld/$NAME; HH=t205_$NAME
-mkdir -p $G/$HH; cp -n $O/$T.sdf $O/$T.fasm $O/$T.bit $O/${T}_routed.json $G/$HH/ 2>/dev/null
+mkdir -p $G/$HH; cp -f $O/$T.sdf $O/$T.fasm $O/$T.bit $O/${T}_routed.json $G/$HH/ 2>/dev/null
 cp $RWT/cells/build/hw/$T/${K}_kernel_bench.v $G/$HH/ 2>/dev/null
 export PS_MON_GEN=$A/t228/mon_tok_all.py
 HWD=$HH GLS_SDF_FIELD=band VECF=$VEC BAND_CHAIN=0.2305 BAND_REST=0.2305 \

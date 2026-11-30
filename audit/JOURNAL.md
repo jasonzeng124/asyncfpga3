@@ -4569,3 +4569,8 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   +16.7 % -- = npnr's figures; no suite gain yet. npnr's local notes now add "vs v14's 4-seed mean"; same-seed is the
   owner's test. research 88661743b7: its own untrimmed-bit error on the twoport strict gate, caught before the board,
   22 runs voided; item 56 (two-port routes) is coming.
+### progress 06:49
+- Self-check after research's untrimmed-bit error: my build.sh makes the bit from the trimmed fasm; every GLS log of
+  this session (69 checked) carries the chain's "VERDICT: EQUIVALENT" except T216's test_memory_2, a run stopped once
+  the board answered (as T216 says). Latent hazard fixed: my GLS scripts copied route files with cp -n (a reused run
+  name would have kept stale bits; none was reused with new content) -> cp -f.

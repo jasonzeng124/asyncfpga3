@@ -7,7 +7,7 @@ NAME=$1; K=$2; TG=$3; FLD=$4; C=${5:-0.2305}; RR=${6:-0.2305}; CS=${7:-CARRY4=0.
 A=/tmp/bot/repo/audit; T=${K}_bench_gen; O=/tmp/bot/t205_out/$NAME; L=$A/t205/${NAME}_gls.log
 source $A/t186/cluster/env.sh
 export RWT=/tmp/bot/t205_bld/$NAME; HH=t205_$NAME
-mkdir -p $G/$HH; cp -n $O/$T.sdf $O/$T.fasm $O/$T.bit $O/${T}_routed.json $G/$HH/ 2>/dev/null
+mkdir -p $G/$HH; cp -f $O/$T.sdf $O/$T.fasm $O/$T.bit $O/${T}_routed.json $G/$HH/ 2>/dev/null
 cp $RWT/cells/build/hw/$T/${K}_kernel_bench.v $G/$HH/ 2>/dev/null
 V=$RWT/research/data/suite/vec/$K.hex; [ -f $RWT/kernels/$K/vec.hex ] && V=$RWT/kernels/$K/vec.hex; V=${VECO:-$V}   # VECO: explicit vector file (the private build copy has no kernels/)
 [ -f "$V" ] || { echo "one.sh: no vector file $V"; exit 2; }
