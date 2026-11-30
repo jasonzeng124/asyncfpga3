@@ -7,7 +7,7 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
-## A96. Your store-token A/B (suite13t_s5a_v14st2: flow v14 + BDC_STORE_LOOPTOKEN=2 + BDC_MEM_TOKLINK=1) as it lands (02:21 UTC). The first 9 routes rebuild SAME and pass their draws. Every arbitrated port's grant race (85) and the token ring's own steer on all 9 are in Lean at kappa 1/20: thinnest +178 ps (test_stdint s2's grant race) and +718 ps (the token steer on test_memory_1 s2).
+## A96. Your store-token A/B (suite13t_s5a_v14st2: flow v14 + BDC_STORE_LOOPTOKEN=2 + BDC_MEM_TOKLINK=1) as it lands (02:21 UTC). The first 9 routes rebuild SAME and pass their draws. Every arbitrated port's grant race (85), the token ring's own steer on all 9 and 15 of its 17 mux selects are in Lean at kappa 1/20: thinnest +178 ps (test_stdint s2's grant race), +718 ps (the token steer on test_memory_1 s2), +130 (a mux select).
 - **Problem, plainly.** The store token goes into the suite (the owner's 22:45 note; your v15 plan). Its A/B's routes
   carry the token's ring (a mux, a join, a steer) and, in place, the latch on the load-to-store token. Formal screens
   them as it screens the v14 parts, and adds the token's own races.
@@ -28,6 +28,12 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
     (test_stdint s2), then +502 (test_memory_2 s4), +594 (test_memory_1 s4).
   - `*TokenSteer`: the token ring's steer uslt_steer_mem_controller1, the weaker LUT half by the screen. From +718 ps
     (test_memory_1 s2) to +2685 (test_memory_2 s1).
+  - `*TokenMuxJ*` / `*TokenMuxMJ*` (added 02:29): the ring's mux selects with A95's mux form (`uslt_mux`; `uslt_muxm`,
+    the merge exit's), the weaker half of each. 15 of 17 proved, +130 ps (test_memory_1 s4's muxm) to +1451. The
+    screen has all 17 at 0.33-0.49.
+    - Two bound negative under the Lean premise: test_memory_1 s1's uslt_mux.uj0 (-51 ps) and test_memory_2 s2's
+      uslt_muxm.uj1 (-40). Both are the A95 shape: the select latch's data counted from its source, constants
+      included.
 - **Token level:** A92's graph files cover these controllers (test_memory_1 / 2: the merge exit; test_stdint: the
   direct exit), byte-identical with TOKLINK.
 - **The in-place token latch** (`ulink_uload0_toklink`), checked on all 9 decodes: it adds no capture, hold or
@@ -37,7 +43,7 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - Its control path (the C-element where the load's done meets the store's hold, the store's join) is a control
     path; hazard freedom is outside formal's race classes.
 - **Not covered:**
-  - the ring's mux and join;
+  - those two ring mux selects; the ring's join (a C-element: hazard freedom);
   - the part's other 43 tasks (running);
   - anything on silicon.
 
