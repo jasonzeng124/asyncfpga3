@@ -12725,3 +12725,14 @@ cluster: /tmp kept (same job); session -1's local flow of dot2 s1 under flow v15
   AUTO_PROVED_RW_CACHE=cache_u2.tsv; control = flow v15's own same seeds (v15's knobs leave these 21 kernels'
   emission unchanged). Prediction in its header: counted loops P / 2 15-40 % below v15, call latency 10-35 %;
   data-dependent loops -10 .. +10 %; no PASS lost. Named to sort after v15's parts, so it would wait behind them anyway.
+### progress 18:49 (NEGATIVE, a ladder that cannot fail: gather s1's RAM setup line passes the measured-band GLS down to 1 element -- not queued for the board)
+- gather s1 v14 (item 53c's route, rebuilt byte for byte), umem_controller3 station 0 (the kernel's load of a[b[i]]),
+  USETUP 12 (shipped) -> 10 / 8 / 7 / 6 / 5 / 4 / 3 / 2 / 1 by margin_step.sh (4 LUT INIT lines each, nothing else):
+  margin_gate.sh at the measured band PASS 9 / 9 at 8, 6, 5, 4, 3, 2 and 1, EQUIVALENT, and every call takes the same
+  1284 bench cycles at every step. So this line is off the critical cycle and its setup race has more slack than the
+  whole line: the RAM's clock here waits on something other than this line (its address is long settled), and rule B's
+  12 elements are pessimism that costs no time. A board ladder on it could not show an edge (no step the model fails,
+  so no negative control): not queued. A RAM-setup ladder needs a port line on the cycle (memsum's or fill's, already
+  trimmed to 1-3 elements by the flow); left for later.
+- lfsrfind's two compare ladders (UCMPI0 11 -> 1, UCMPI2 7 -> 1; steer races like items 54 / 55, on a search loop with
+  a data-dependent exit) are in their GLS now.
