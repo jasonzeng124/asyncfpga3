@@ -4709,3 +4709,5 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - FEASIBILITY.md's 2026-11-29 block brought up to A95.
 - v14st2 (store-token A/B): 9 routes SAME, draws pass; its Lean set running.
 ### progress 02:21 -- A96: the store-token A/B (v14st2) as it lands: 9 routes SAME; 18 Lean files (grant races +178 thinnest, token steers +718 thinnest)
+### progress 02:34 -- batch E read: 11 more v14 routes (138 in all), all SAME; 4 Lean files (share_test_2 s3 grant races +56 thinnest)
+- A96: the ring's mux selects on v14st2: 15 of 17 in Lean (+130 thinnest); two negative under the Lean premise.
