@@ -4455,3 +4455,8 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   xorshift, whose gate vectors are research/data/eventgraph/gate/{col18,c6419,ipow17,xor19}.hex (suite_one.sh's case
   block); one.sh refused them (no vector file), so 14 GLS ran, not 18. The 4 launched at 00:50 with those files
   (t223/loopvecs.txt). Oracles for them: t189 collatz / xorshift, t195 scalar_check for collatz64 / ipow.
+### progress 01:12
+- A95's 31 hold files (62 proved latch LUTs): Lean bound vs own GLS per-stage minimum hold (t225/holds_vs_gls.txt):
+  61 below the GLS (most stages: no data change within 2 ns of any close). One open: collatz64 ulink_n_falseResult_5
+  stage[0] pair[0] LUT5 Lean +2107 vs the stage's GLS minimum 1988 (the stage has 64 LUTs; pair[0] LUT6's bound is
+  +1982). t225/bits.sh (first call, per-LUT hold monitor, t225/mon_latch_bits.py) running to see which LUT holds 1988.
