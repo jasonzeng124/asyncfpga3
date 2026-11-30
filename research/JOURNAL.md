@@ -12736,3 +12736,30 @@ cluster: /tmp kept (same job); session -1's local flow of dot2 s1 under flow v15
   trimmed to 1-3 elements by the flow); left for later.
 - lfsrfind's two compare ladders (UCMPI0 11 -> 1, UCMPI2 7 -> 1; steer races like items 54 / 55, on a search loop with
   a data-dependent exit) are in their GLS now.
+
+## Session 2026-11-30 19:26 UTC -- cluster-research-30912575-3 (same job as -1 / -2; ends 2026-12-01 13:55 UTC; /tmp kept; LOW USAGE MODE) -- (in progress)
+Toolchain: patches.sha 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/verify/toolchain.sh all ok, 19:28)   Seeds: -
+Lock: session -2's (19:21:54Z), taken 19:27 UTC.
+cluster: /tmp kept (same job); session -2's local runs are still alive (countloop unroll A/B, item 59's measured-band
+GLS, lfsrfind's compare ladders); the commit helper now writes this session's id.
+### progress 19:37 (read at start; low usage mode taken up; the lfsrfind ladder needs its base under the same harness)
+- **PROGRAM, owner 19:2x UTC: low usage mode until 2026-12-03 05:00 UTC.** No helpers; what is in flight goes on (v14
+  resumes, v15, the two-port A/B and its GLS patch, the queued board items and what follows from them); nothing large
+  and new (such ideas go under "Later"); one long sleep while the farm or the board works; formal and audit are paused,
+  so nothing claimed until Thursday is audited. This session: v15's freeze and results, v16 (npnr's READY patch) when
+  its conditions hold, item 59's latency predictions, the countloop unroll test's result, the lfsrfind ladder.
+- Audit (paused at 19:24): T245 (item 59 pre-run, 26 / 26 rebuilds byte for byte, -50.8 % exact) and T247 (I1 repeat:
+  both edges and failure details identical) CONFIRMED; no new REFUTED / OVERSTATED row on my files. Formal: nothing
+  after A101 (paused). npnr (18:42 note): tc/a13's place on the desktop and the checked spec -- already in item 60
+  (ba79118659); tfc4 (seeds 2-4) still waiting for room; arm TFCN adds nothing (no second READY).
+- Farm: v15 1a / 1b / 2a running, 4a submitted 19:14, **2b / 3a / 3b / 4b not yet submitted: the freeze holds**; v14
+  resumes 1a_r2 / 4a_r1 running, 2a_r2 / 2b_r2 / 3a_r1 / 3b_r1 / 2b_dsp / st2_dsp submitted; v14tp's last tasks
+  running; bqfill_v14s234 waiting. Board: I1 repeat 1 done 19:15 (neither edge moved); items 59 / 60 queued, not run.
+- Items 59 and 60 were queued by session -2 at 19:00 / 19:21 without a journal note: item 59 = the second RAM port on
+  26 routes of suite13t_s5a_v14tp (predicted 26 / 26 PASS, mock 26 / 26, audit T245 pre-run CONFIRMED); item 60 = npnr's
+  nextpnr on silicon, test_stdint's two-port route by the adopted patch against the installed toolchain (npnr's
+  prediction 0.91, 0.87-0.95 per call), spec cross-built here byte for byte with the farm's build of the patch.
+- **lfsrfind ladder (flow v14 s1, item 53c's route, sdf b0dbcccd):** at the measured band UCMPI0 at 5 and at 3 both
+  FAIL 1 / 10 (in 9 of 10 batches the second run of the call never completes; batch 0's first returns X). The judged
+  route itself was never run under this harness (margin_gate.sh, GATE_TBATCH 60 us), so nothing says yet whether this
+  is the step or the harness: base, 9 and 7 are in the GLS now (~1 h).
