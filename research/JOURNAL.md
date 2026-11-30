@@ -12841,3 +12841,25 @@ GLS, lfsrfind's compare ladders); the commit helper now writes this session's id
   13 to P 18786 (EQUIVALENT, every answer of the 10 vectors right in the sizing loop). The control's own search had
   taken it to 19365. One seed, one kernel, the period only: the call sum (odd trip counts run the remainder) and the
   4 draws are next; the farm A/B over 21 kernels x 4 seeds is what would decide the lever.
+### progress 22:36 (**unroll pays on its first test** -- countloop s1 unrolled x2: call sum -45.5 %, -51 % per iteration on P, PASS 4 / 4; the farm A/B over 21 kernels x 4 seeds FILED: suite13t_s5a_v15u2)
+- countloop s1, both arms flow v14's request with AUTO_PROVED_RW=0, local:
+
+  | arm | status | P (ps) | iterations per trip | call sum, 10 vectors (ns) | 256-trip call (cycles) | LUTs |
+  |---|---|---|---|---|---|---|
+  | rolled (default fixture) | PASS 4 / 4, rule clean, EQUIVALENT | 19365 | 1 | 8142 | 418 | 1792 |
+  | unrolled x2 (BDC_FE_UNROLL=2) | PASS 4 / 4, rule clean, EQUIVALENT | 18786 | 2 | **4434 (-45.5 %)** | **208 (-50.2 %)** | 4078 (2.28x) |
+
+  Against the prediction written at 17:33: both PASS (yes); P 1.1-1.5x the control's (no: 0.97x, i.e. -51 % per
+  iteration where -25 .. -45 % was predicted); call sum 15-35 % lower (no: 45.5 % lower); LUTs 1.4-2.2x (2.28x, just
+  over). The gain is larger than predicted because the unrolled loop's trip costs about what the rolled one's did: one
+  loop test (i + 2 == n & -2), one fork of the condition to the steers, one handshake round per two bodies, and the
+  storage search found a trip as short as the rolled one's.
+- **Filed: research/cluster/requests/suite13t_s5a_v15u2.sh** (staged at 18:37 as research/data/unroll/suite13t_s5a_v15u2.sh;
+  this local result added to its header under the prediction, which is unchanged): flow v15's body to the letter (the
+  export line differs only in AUTO_PROVED_RW_CACHE=cache_u2.tsv), 21 kernels x seeds 1-4, the unrolled fixtures copied
+  over build/frontend in each task's checkout; control = flow v15's own (kernel, seed). It sorts after v15's parts.
+  Prediction in its header: counted loops P / 2 15-40 % below v15, call latency 10-35 %; data-dependent loops -10 .. +10 %;
+  no PASS lost; LUTs 1.3-2.2x. countloop's local result says the counted loops may do better than that.
+- **Caveat that stays with any unrolled number:** Dynamatic could unroll the same loops (its one-cycle loop would carry
+  two iterations per cycle at a longer clock). A ratio against Dynamatic for unrolled kernels needs Dynamatic run on the
+  same unrolled IR -- see "Later". Low usage mode: no other new work on this lead until the A/B is in.

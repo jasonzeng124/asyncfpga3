@@ -12,6 +12,10 @@
 # quadrec, varshift, fold64, twoloops, horner, ...) P / 2 15-40 % below v15's P on the same seed and the call latency
 # 10-35 % below; on the data-dependent loops (an exit test in every copy: collatz, collatz64, sqrtsub, lfsrfind, gcd,
 # isprime, ...) -10 .. +10 %; no kernel loses PASS; LUTs 1.3-2.2x.
+# LOCAL FIRST TEST (2026-11-30 22:36 UTC, after the prediction above; both arms flow v14's request with
+# AUTO_PROVED_RW=0, seed 1, /tmp/bot/lp): countloop rolled PASS 4/4, P 19365, call sum 8142 ns, 1792 LUTs; unrolled x2
+# PASS 4/4, P 18786 per trip of two iterations (-51 % per iteration), call sum 4434 ns (-45.5 %), 4078 LUTs (2.28x),
+# rule clean, EQUIVALENT. One kernel, one seed: past the predicted range on time and area; this A/B decides.
 set -uo pipefail
 # The GLS / rule-B patch for the second RAM port (research/data/twoport/gls_rule_portb.patch, md5 17706399: port B in
 # cells/gls and cells/verify, plus the DSP48E1 constant-LUT folds of 2026-11-30) is applied HERE, in this task's own
