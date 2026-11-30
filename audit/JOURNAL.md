@@ -4450,3 +4450,8 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   axioms); all 20 files = own T223 bits; every Lean steer bound below own GLS margin of the same steer (12 routes).
   Note: one steer per route is in Lean (weakest by kappa); the GLS's thinnest-in-ps steer differs on 6 routes
   (lfsrfind br4 480 ps, latch-held, not in Lean). Row added.
+### progress 00:50
+- T223: the driver's vector choice (kernels/K/vec.hex or research/data/suite/vec) missed collatz / collatz64 / ipow /
+  xorshift, whose gate vectors are research/data/eventgraph/gate/{col18,c6419,ipow17,xor19}.hex (suite_one.sh's case
+  block); one.sh refused them (no vector file), so 14 GLS ran, not 18. The 4 launched at 00:50 with those files
+  (t223/loopvecs.txt). Oracles for them: t189 collatz / xorshift, t195 scalar_check for collatz64 / ipow.
