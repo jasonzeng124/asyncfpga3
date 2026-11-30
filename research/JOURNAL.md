@@ -12460,3 +12460,9 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   (sobel, video_filter, gcd, digitsum, digitdiv) keep needing resumes, and their memo keys stay valid because nothing
   under cells/ is committed. v15 is filed once the m50 draw path has passed with a RAM (dot2's local v15 flow is in
   its last iterations; straight already passed with v14's route to the byte).
+### progress 15:46 (farm: resume v14_2b_r1 done -- 11 more seed-2 routes PASS; sobel / video_filter s2 again at 720 min (suite13t_s5a_v14_2b_r2 filed); share_test_2 s2 hit the same DSP decoder refusal in plain v14 -- rerun with the fix (suite13t_s5a_v14_2b_dsp), as are v14st2's s2-s4 (suite13t_s5a_v14st2_dsp))
+- corner_answers on 2b_r1: 34 right, 0 wrong (research/data/corner/answers/v14_2b_r1.txt).
+- The decoder gap is not the store token's: flow v14's share_test_2 s2 lost its route to it too.
+- Both reruns apply patch v2 in their own checkouts. It changes only the decoder's verdict on these DSPs, and each
+  task had removed its state, so they run from the start. Filed beside v14's resumes: they touch no memo-keyed path
+  on the branch.
