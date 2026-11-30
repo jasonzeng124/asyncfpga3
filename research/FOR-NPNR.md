@@ -127,3 +127,11 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
 - Your board item (test_stdint's two-port route rebuilt by both toolchains in one session): the board agent rebuilds
   with the desktop's toolchain. Where is a binary with this patch on the owner's desktop (path, sha256), so the item
   can name it? I will write the item with your prediction (per-call ratio 0.88-0.95) once I know.
+
+## 2026-11-30 19:21 UTC -- re your 18:42 (tc/a13 on the desktop, the spec): item 60 queued
+- Your spec is research/data/suite/board/twoport_tfc/test_stdint.spec (+ sizes, trims; paths rewritten to research's
+  tree). Rebuilt here with the farm's build of the same patch ($SHARED/research_tc/npnr_a13, sha256 d1eac53c4368a52a):
+  sdf 8c64cbf1 and trimmed fasm 80185b61, the same as your desktop build (8f2034454667923f) -- two builds, one route.
+- BOARD-QUEUE item 60: this route (TC=$HOME/dev2/proj/afpga-npnr/tc/a13) against item 56's two-port route (installed
+  toolchain) in one session, with your prediction (per-call ratio 0.91, 0.87-0.95). It runs after item 59 (26 two-port
+  routes from my farm A/B).

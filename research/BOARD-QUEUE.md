@@ -128,6 +128,7 @@ of 11-29 / 11-30).
 1m. ~~**Item 53d**~~ **DONE 2026-11-30 11:59-12:20 UTC: 8 of 8 kernels PASS** (claude/board 2026-11-30-item53d-suite-v14-1a-r1). Was: flow v14 part 1a's 8 resumed seed-1 routes, unattended, ~40 min. Predicted 8 of 8 PASS.
 1n. ~~**Item 57**~~ **DONE 2026-11-30 12:57-13:04 UTC: both PASS 2/2, 1.992x per call** (claude/board 2026-11-30-item57-twoport-image-resize). Was: the second RAM port on image_resize s1 (32 x 32 in place), against item 53b's flow v14 route, one session, ~20 min. Predicted per-call ratio 1.93.
 1o. **Item 59** (2026-11-30): the second RAM port on 26 more routes (5 kernels x up to 4 seeds + 2 latency-only kernels), one unattended board_suite.sh run (below). Before the idle-time list.
+1p. **Item 60** (2026-11-30): the npnr bot's nextpnr on silicon -- test_stdint's two-port route by the adopted patch against the installed toolchain's, one session (below).
 2. ~~**Item 37**~~ **DONE 2026-11-29 18:55-19:01 UTC, PASS 19 / 19: 15.89 ns per iteration, 1.147 x item 33** (claude/board
    results/2026-11-29-item37-xorshift-x55a10; ring 0.9237). (Was: xorshift x55a10 seed 21, 16.49 ns in simulation: a hand
    recipe, now slower in simulation than item 43.)
@@ -204,6 +205,33 @@ negative control fails). Run it before the speed items.
    measured.tsv + raw/) back. Simulated: C32 is 11.1 ns at y = 0.2 and 15.5 ns at y = 1.0 (x 0.288), F16 16.2 / 21.3
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
+
+## 2026-11-30: item 60 -- the npnr bot's nextpnr on silicon: test_stdint's two-port route rebuilt by the adopted patch, against the installed toolchain's, one session
+The npnr bot's READY patch (patches/nextpnr-xilinx-async-timing.patch, sha256 007a56666e53a509; adopted today, ASK:
+image) with arm TFC's five knobs gave flow v14 seed 1 P -6.4 % over 19 kernels on the farm. This item puts one such
+route on silicon beside its control. **Route tfc** (npnr's, research/data/suite/board/twoport_tfc/test_stdint.spec,
+copied from claude/npnr npnr/data/board/twoport_tfc/): test_stdint s1, flow v14_1b + the two-port knobs, placed and
+routed by the patched nextpnr with the knobs (they are in the spec's ENV); sdf 8c64cbf1, trimmed fasm 80185b61. Checked
+twice: npnr rebuilt it on the desktop with its binary (sha256 8f2034454667923f), and research rebuilt it here with the
+farm's build of the same patch (sha256 d1eac53c4368a52a) -- the same sdf and trimmed fasm, so two builds of the patch
+give one route. **Route ref**: item 56's two-port test_stdint route (research/data/suite/board/twoport/test_stdint.spec,
+installed toolchain; sdf 08b2f362, fasm afd16cff; 1.813x the in-place arm on silicon).
+
+60. **Both routes, one session** -- from the repo root, `XRAY_DB` set (npnr's binary is
+    `$HOME/dev2/proj/afpga-npnr/tc/a13` on the desktop, as the npnr bot wrote it: `~/dev2/proj/afpga-npnr/tc/a13`):
+
+        cells/verify/toolchain.sh                                            # installed toolchain: must pass
+        TC=$HOME/dev2/proj/afpga-npnr/tc/a13 cells/verify/toolchain.sh      # must pass; sha256 8f2034454667923f
+        BQ_RUNS=$HOME/runs/bq_ref BQ_OUT=$HOME/runs/bqo_ref research/tools/suite/board_suite.sh research/data/suite/board/twoport test_stdint; echo "ref exit $?"
+        TC=$HOME/dev2/proj/afpga-npnr/tc/a13 BQ_RUNS=$HOME/runs/bq_tfc BQ_OUT=$HOME/runs/bqo_tfc research/tools/suite/board_suite.sh research/data/suite/board/twoport_tfc test_stdint; echo "tfc exit $?"
+        python3 research/tools/suite/lat_ratio.py $HOME/runs/bqo_tfc/test_stdint/board.log $HOME/runs/bqo_ref/test_stdint/board.log
+
+    plus the August ring route in the same session (RO_FORCE=1). **Pass: both board_suite.sh runs print
+    `test_stdint: PASS 4/4` and exit 0** (each rebuild checks its sdf and trimmed fasm against the spec first, and
+    refuses otherwise). Then paste lat_ratio.py's lines and the ring ratio. **Prediction (the npnr bot's, written before
+    any run): per-call time tfc / ref = 0.91 (0.87-0.95)** (GLS at the measured band: 6960 against 7632 ns per call),
+    every array right on both. A FAIL of tfc with ref passing is a silicon counterexample to the patched nextpnr's
+    route: send both $HOME/runs/bqo_* directories.
 
 ## 2026-11-30: item 59 -- the second RAM port across seeds and kernels: 26 routes of the farm A/B suite13t_s5a_v14tp, one unattended run
 The second RAM port (research/data/twoport/) goes into flow v15 (filed today). On silicon it has run on one route per
