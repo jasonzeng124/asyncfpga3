@@ -12293,3 +12293,20 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   - the image_resize FIFO preview is in /tmp/bot/repo with no other image_resize run there;
   - test_stdint's v14ip / v14fifo did not overlap.
 - From here, concurrent local runs of one kernel get their own worktree. claude/npnr does the same.
+### progress 09:01 (farm: two A/Bs FILED without lifting the freeze -- each task applies its staged frozen-path patch in its own checkout: suite13t_s5a_v14tp (the second RAM port, 9 kernels x 4 seeds) and suite13t_s5a_v14ps (the pad-stall fix, 13 kernels x 4 seeds))
+- research/cluster/README.md: each task has a checkout of its own, deleted with it. So a request can `git apply` a
+  staged patch there, and claude/research's cells/gls, cells/verify and corner_audit.py -- memo keys of flow v14's
+  resumes still to be filed -- stay as they are.
+  - The step is idempotent: a rerun finds the patch applied (dry run checked in a scratch checkout: applied once,
+    "already applied" on the second pass, exactly the 7 expected files modified).
+  - Patch md5s: gls_rule_portb.patch b8bdd43a, corner_audit_padstall.patch 858ca897.
+  - Each request has its own state dir, so no memo crosses the patch boundary.
+- **suite13t_s5a_v14tp:**
+  - knobs: =2 + TOKLINK + FIFO=3 + 2PORT + OPLINK=2 + TOKLINK_DEPTH=2;
+  - kernels: test_stdint, mul_example, share_test_2, image_resize, vector_rescale, test_memory_1, test_memory_2, iir,
+    video_filter;
+  - **prediction:** on the 7 =2 kernels 25-45 % below v14st2's same seeds; iir / video_filter 0-20 % below v14;
+    every route PASS with arrays right. Item 56 put two of these on silicon at 1.81x / 2.07x.
+- **suite13t_s5a_v14ps:**
+  - knob: CA_PAD_STALL_PS=10, on the 13 kernels whose v14 audits ran away;
+  - **prediction:** routes that never stall rebuild as v14's; the runaways fall; none loses PASS.
