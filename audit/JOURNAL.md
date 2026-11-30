@@ -4514,3 +4514,8 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   "every call right" before the oracles ran; now backed).
 - Lean build at 7b741c86d2 failed on Item53c.DivmoduCapture (no .olean) under node load ~100; that module alone builds
   (184 s): resource, not formal. Full rebuild at c56e6ff8ca running.
+### progress 04:23
+- research 019eebd7f1 queued item 55 (collatz64 s1 v10 UCMPI2 13 -> 3; GLS edge 7/6; prediction: 7 decides). T229
+  pre-run: own rebuild of item 44's route = spec (de88e329 / 9b93469d); the 8 steps built with trim_lines --partial =
+  the item's md5 list (2 INIT lines each). Own GLS of all 8 steps at the measured band running (c6419, steer monitors).
+  Formal A101 (pre-run): br6 / br5 are the line's races, br7 does not move; three predictions 9 / 8 / 7.
