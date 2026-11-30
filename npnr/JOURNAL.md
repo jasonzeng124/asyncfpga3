@@ -17,10 +17,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   clean, EQUIVALENT); mul_example 55489 vs 55289 (+0.4 %).
 - **Running here (detached; STATE.md):** the full flow with a6 pins + A6 + template on binary_search and test_stdint
   (runs/lp-np_a6pat-*.log, outputs runs/lp/np_a6pat/); fixed-size mul_example base / a6pat (runs/fx-mul1_*_nt.log).
-- **Farm:** np_build_a4 submitted 2026-11-29 23:56 UTC (superseded by a6); np_build_a6 pushed 2026-11-30 00:55 UTC;
-  np_tmpl_v14s1 (templates for v14's 46 judged seed-1 routes) waiting for cores. Next there: the A/B request, v14's
-  flow + TC=$SHARED/npnr/tc/a6 + the three knobs + NEXTPNR_ASYNC_GRAPH=$SHARED/npnr/tmpl/v14s1/K_s1.tsv, against
-  v14's seed-1 results; and a pins-only arm (no template needed).
+- **Farm (2026-11-30 01:35 UTC):** np_tmpl_v14s1 done: templates for 29 of the 46 judged v14 seed-1 routes in
+  $SHARED/npnr/tmpl/v14s1 (the other 17 "NO GRAPH": eventgraph.py found no period; to diagnose locally). np_build_a4
+  and np_build_a6 failed: the image has no nextpnr source (cloud/toolchain-cache.sh keeps none); np_build_a6b
+  (clone upstream at bfdeaf7c) pushed 01:33 UTC. Staged (npnr/cluster/staged/, not read by the runner): the suite
+  A/B np_v14ab_p (pins only) and np_v14ab_pat (pins + A6 + template), flow v14 to the letter + tc/a6, 46 kernels
+  seed 1; they move to requests/ when $SHARED/npnr/tc/a6 exists.
 - Toolchains (~/dev2/proj/afpga-npnr/tc): base; a2 (template); a5 (pin delays in the STA too: fails the bench gate,
   dropped); **a6** (00756541a718df2c locally). With no knob each rebuilds v14's route byte for byte.
 
@@ -182,4 +184,16 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   11 -> 12, ULINK_N12__2_FOLINK 1 -> 3), 32 lowerable; pins only 6 negative, 3 raised (+4 elements). The request
   sides got faster than some selects (rule E). The flow will add those elements; the full flow decides.
 - Started the full local flow with the combination on binary_search and test_stdint; mul_example fixed-size pair.
+
+### 2026-11-30 01:35 UTC: farm round 1
+- np_tmpl_v14s1 ran (46 tasks): 29 templates MATCH (the rebuilt route's graph gives the recorded P), 17 NO GRAPH
+  (cmpchain, collatz, collatz64, ipow, iterative_sqrt, simple_example_1, spmv, straight, test_bitint,
+  test_bool_array, test_flatten_array, test_int16, test_loop_free, test_memory_1, test_memory_2, unused_arg,
+  xorshift): p_corner's eventgraph.py found no period, stride 1 or 2; the request kept no eventgraph.log.
+- np_build_a4 / np_build_a6: "no git tree at $TC/openxc7-src/nextpnr-xilinx". The image's toolchain is restored from
+  cloud/toolchain-cache.sh, which packs openxc7 and prjxray only. np_build_a6b clones upstream nextpnr-xilinx at
+  bfdeaf7c4d67 (the binary needs none of its submodules), then the same patches, build and byte-for-byte proof.
+- Suite A/B requests written and staged (npnr/cluster/staged/np_v14ab_p.sh, np_v14ab_pat.sh): v14's exports and
+  suite_one.sh K 1 4 4, v14's $SHARED state / resume scheme under state_np_ab_ARM, TC = $SHARED/npnr/tc/a6, the knobs;
+  the results' paths scrubbed. Predictions written in their headers.
 
