@@ -4581,3 +4581,12 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 ### progress 07:48
 - 07:5x: all branches quiet since ~06:30 (npnr local experiments only: BD_NOCARRY alone test_stdint -7.3 %, one
   kernel). npnr A/B arms TF / P still running; interim same-seed evaluations re-run (t234). Lock refreshed.
+### progress 08:04
+- research c03277d87a queued item 56 (two-port RAM: test_stdint tp vs item 52's ip; mul_example tp vs v14), prediction
+  ratios 1.85 / 2.09. T235 pre-run: both two-port specs rebuilt byte for byte at c03277d87a (08b2f362 / afd16cff,
+  5285cadc / d25a8808; port B configured in the fasm). The GLS port-B support is NOT committed (research's staged
+  gls_rule_portb.patch); applied to my private copies; the chain decodes port B, EQUIVALENT.
+- UG473 v1.14 "Conflict Avoidance": independently clocked ports collide when the addresses match and the clock edges
+  fall within "the lesser of 3000ps or of the two clock periods"; port A's read then returns X (Table 1-5). The patch's
+  collision window is TCLK_DO (max CLK->DO from the banded SDF), narrower than 3 ns. New own monitor t235/mon_ramx.py
+  measures the same-word port-A / port-B edge separations in the GLS; runs going.
