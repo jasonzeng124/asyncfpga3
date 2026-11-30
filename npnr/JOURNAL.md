@@ -667,3 +667,16 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   **P=34031** (v14st2's own s1 34947: -2.6 %; its 4-seed mean 34924: -2.6 %) P_untrimmed=40462 P_meas=33430 (-2.3 %)
   call latency 13728 (14016: -2.1 %) it=6 bits=EQUIVALENT luts=477. Prediction was 31000-34000: missed by 31 ps, on the
   wrong side. With no CTRL (np_a8tf_st2) it was 34458: the handshake weight bought 1.2 %.
+
+### 2026-11-30 09:44 UTC: np_build_a11 failed on the farm (1 s, empty log): filed np_build_a11b; farm partials
+- np_build_a11's one task FAILED at 07:51 after 1 s, with an empty log and no summary line: the script never wrote its
+  first line, so the farm, not the script. np_build_a12 (the same script, another V) built at 08:35: binary_search s1
+  rebuilt byte for byte without knobs (sdf 49bac850, trimmed fasm 810f90ab), toolchain.sh 10 ok.
+- Arm TPD (np_v14ab_tpd, waiting since 07:47) needs $SHARED/npnr/tc/a11; its tasks wait up to an hour for it, then
+  fail. Filed **np_build_a11b**: the same build from the a11 patch kept as npnr/patches/a11/npnr-async-timing.patch
+  (sha256 4de67306 = npnr-dev 256fd35d against e79c6b16; the branch's npnr/patches/npnr-async-timing.patch is a12's).
+  Its name sorts before the A/B arms, so it should run before TPD starts.
+- Farm partials (ab_table.py, against flow v14's s1 / v14's seed means):
+  P 26/46: +0.6 % over 18 period kernels (-3.9 % vs means); PAT 27/46: -6.1 % over 14 (-9.9 %), PASS 25 vs v14's 27
+  (the two template-bug aborts); PATD 18/46: -6.0 % over 7 (-6.9 %); TF 30/46: +4.1 % over 18 (+0.1 %); TFC 13/46:
+  -1.8 % over 4 (-10.1 %), call latency -6.5 % over 9; TFCD 4/46 (no period kernel yet). TPD, TPDD waiting.
