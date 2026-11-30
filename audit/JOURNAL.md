@@ -4641,3 +4641,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - Board item 57 (321d854177): image_resize two-port vs v14, both 2 / 2 right (own oracle on the 32 x 32 arrays),
   md5s = specs = own rebuilds, ratio 1.992 from the logs, ring 0.9240 / 0.9239. CONFIRMED (T241). Own GLS of both arms
   (tp with port-B setup slack) running for the margin number.
+### progress 14:02
+- 14:0x: formal restarted (cluster-formal-30912578-4). research 7ba152c224 staged flow v15 = v14 + store token + second
+  RAM port + DRAW_MODEL=m50 (T206's stratified draws) on the farm -- the next headline candidate. Item 57's control
+  GLS still running (second call).
