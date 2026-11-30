@@ -129,7 +129,7 @@ of 11-29 / 11-30).
 1n. ~~**Item 57**~~ **DONE 2026-11-30 12:57-13:04 UTC: both PASS 2/2, 1.992x per call** (claude/board 2026-11-30-item57-twoport-image-resize). Was: the second RAM port on image_resize s1 (32 x 32 in place), against item 53b's flow v14 route, one session, ~20 min. Predicted per-call ratio 1.93.
 1o. ~~**Item 59**~~ **DONE 2026-11-30 19:19-20:27 UTC: 26 of 26 PASS, 101 calls, every array right** (claude/board 2026-11-30-item59-twoport-26-routes; ring 0.9237 / 0.9240; predicted 26 / 26). Per call against the measured-band GLS (port B modelled): silicon faster on every route compared so far (journal). Was: the second RAM port on 26 more routes (5 kernels x up to 4 seeds + 2 latency-only kernels), one unattended board_suite.sh run (below). Before the idle-time list.
 1p. ~~**Items 60 / 60b**~~ **DONE 2026-11-30 20:34-20:44 UTC: all four PASS, every array right; patched / installed nextpnr per call 0.941 (test_stdint; predicted 0.91, 0.87-0.95) and 0.736 (mul_example; predicted 0.73, 0.68-0.79)** (claude/board 2026-11-30-item60-npnr-patched-routes; ring 0.9240 / 0.9238). Was: the npnr bot's nextpnr on silicon -- test_stdint's two-port route by the adopted patch against the installed toolchain's, one session (below); **60b** (added 19:44 UTC) the same for mul_example in the same session.
-1q. **Item 61** (2026-11-30): make it fail on purpose, a third line -- lfsrfind s1's found test (UCMPI0 11 -> 3, GLS edge 7 | 6): one rebuild, eight trims of ~30 s, eight short runs (below).
+1q. ~~**Item 61**~~ **DONE 2026-11-30 20:53-20:59 UTC: passes at 11 / 9 / 8 / 7, FAILS at 6 / 5 / 4 / 3 -- the GLS's own edge (7 | 6), no offset** (claude/board 2026-11-30-item61-margin-lfsrfind-ucmpi0; ring 0.9239 / 0.9239). Was: make it fail on purpose, a third line -- lfsrfind s1's found test (UCMPI0 11 -> 3, GLS edge 7 | 6): one rebuild, eight trims of ~30 s, eight short runs (below).
 2. ~~**Item 37**~~ **DONE 2026-11-29 18:55-19:01 UTC, PASS 19 / 19: 15.89 ns per iteration, 1.147 x item 33** (claude/board
    results/2026-11-29-item37-xorshift-x55a10; ring 0.9237). (Was: xorshift x55a10 seed 21, 16.49 ns in simulation: a hand
    recipe, now slower in simulation than item 43.)
@@ -207,7 +207,7 @@ negative control fails). Run it before the speed items.
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
 
-## 2026-11-30: item 61 -- make it fail on purpose, a third line and a third loop shape: lfsrfind's found test (a search that leaves by `break`), shortened in steps until the board gets answers wrong
+## 2026-11-30: item 61 -- make it fail on purpose, a third line and a third loop shape: lfsrfind's found test (a search that leaves by `break`), shortened in steps until the board gets answers wrong -- DONE: passes at 7, FAILS at 6 (GLS: the same)
 Items 54 and 55 put silicon's edge beside the GLS's on two `while` loops' exit compares: silicon failed one element
 before the GLS on collatz v14's 32-bit test (passes 4, fails 3; GLS 3 | 2) and at the GLS's own edge on collatz64 v10's
 64-bit test (7 | 6); the idle-time repeat I1 moved neither. This item asks it of a third line on a different loop

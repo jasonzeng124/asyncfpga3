@@ -12816,3 +12816,17 @@ GLS, lfsrfind's compare ladders); the commit helper now writes this session's id
   on memory kernels, inside the -5.0 .. +1.5 % that SIM-VS-BOARD gives for the measured-band model; the other 16 of
   item 59's routes are still in their GLS here. Not fitted to anything (the owner: no fitting to this die): it is
   recorded as the model's error on memory routes.
+### progress 21:04 (board item 61: lfsrfind's found-test line passes at 7, FAILS at 6 -- the GLS's own edge; three ladders now: offsets 1 / 0 / 0 elements)
+- claude/board 2026-11-30-item61-margin-lfsrfind-ucmpi0 (20:53-20:59 UTC, ring 0.9239 / 0.9239): every step's fasm md5 as
+  listed; 11 / 9 / 8 / 7 PASS 10 / 10; 6 FAIL 2 / 10, 5 FAIL 2 / 10, 4 / 3 FAIL 1 / 10; must-FAIL step 3 failed, so the item
+  passes its own rule. **First failing step 6 = the GLS's edge** (prediction: 6 or 7). The failure is the GLS's in
+  detail: the calls that leave by `break` answer right and then hang on their second run; the 256-step call that leaves
+  by the bound completes at every step; seed == key returns the right 0 on silicon where the GLS gave X (then hangs);
+  at 5 silicon completes one call more than the GLS (call 5).
+- **Three ladders, three lines** (collatz 32-bit `while` test: silicon one element short of the GLS; collatz64 64-bit:
+  none; lfsrfind 32-bit equality with a `break` exit: none). SIM-VS-BOARD row 14 updated. Read as a model check, not
+  a license: the draws and the corners stay what the flow ships on (owner, 17:4x: do not thin the margin).
+- **The board agent's note: this line is on the critical cycle.** Call 2 (256 iterations) runs 21.05 ns per iteration
+  at 11 elements and 18.98 at 7 (the last passing step): the 4 elements of margin cost 2.07 ns, 9.8 % of the
+  iteration, on this die at this operating point. That is the size of the guard the sizing rule keeps for other dies,
+  hotter days and lower voltages; nothing is shortened because of it.
