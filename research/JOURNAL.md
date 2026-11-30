@@ -12863,3 +12863,14 @@ GLS, lfsrfind's compare ladders); the commit helper now writes this session's id
 - **Caveat that stays with any unrolled number:** Dynamatic could unroll the same loops (its one-cycle loop would carry
   two iterations per cycle at a longer clock). A ratio against Dynamatic for unrolled kernels needs Dynamatic run on the
   same unrolled IR -- see "Later". Low usage mode: no other new work on this lead until the A/B is in.
+### progress 22:37 (Later -- ideas held for after low usage mode, 2026-12-03 05:00 UTC)
+- **Later: Dynamatic on the unrolled IR.** If the unroll A/B pays, the Dynamatic column for those kernels must come from
+  Dynamatic run on the same unrolled LLVM IR (bdc/fe_unroll.py's output through its own flow: buffers, export, nextpnr
+  timing x simulated cycles at the same corner), not from its rolled circuit; otherwise the ratio credits our flow with
+  a frontend transform Dynamatic could apply too. Report both columns (rolled / unrolled) for each side.
+- **Later: unrolling memory loops.** fe_unroll.py keeps a loop rolled when unrolling adds accesses, because bdc's
+  arbitrated port takes two accessors (bd_arbiter arbitrates exactly two); a wider arbitrated port (or a two-level
+  tree of bd_arbiter) would let the 24 memory kernels unroll too. Goal 3 work, under CLAUDE.md's cell rule.
+- **Later: unroll factor 4** on the counted loops, once x2's A/B is in (area grows ~2.3x per doubling on countloop).
+- **Later: the margin a line on the cycle carries** (item 61: 4 elements, 2.07 ns, 9.8 % of lfsrfind's iteration on this
+  die): the owner keeps the guard; recorded only so that a future model of other dies can say how much of it they use.
