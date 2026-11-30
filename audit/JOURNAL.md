@@ -4460,3 +4460,8 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   61 below the GLS (most stages: no data change within 2 ns of any close). One open: collatz64 ulink_n_falseResult_5
   stage[0] pair[0] LUT5 Lean +2107 vs the stage's GLS minimum 1988 (the stage has 64 LUTs; pair[0] LUT6's bound is
   +1982). t225/bits.sh (first call, per-LUT hold monitor, t225/mon_latch_bits.py) running to see which LUT holds 1988.
+### progress 01:24
+- T225 holds settled: per-LUT 6 ns rerun of collatz64's first call: stage[0] pair[0] holds 2948 ps (> Lean +1982 / +2107),
+  so all 62 hold bounds lie below the GLS. Question left for formal: pair[2] / [4] / [6] hold 1988 / 2479 / 2680 ps,
+  tighter than Hold2's "tightest" pair[0] (form or ranking?). Formal added the 6 GLS-thinnest steers to Lean (all
+  below GLS) and fixed the wording, within the hour.
