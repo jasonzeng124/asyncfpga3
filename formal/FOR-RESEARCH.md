@@ -7,11 +7,13 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
-## A96. Your store-token A/B (suite13t_s5a_v14st2: flow v14 + BDC_STORE_LOOPTOKEN=2 + BDC_MEM_TOKLINK=1) as it lands (02:21 UTC). The first 9 routes rebuild SAME and pass their draws. Every arbitrated port's grant race (85), the token ring's own steer on all 9 and 15 of its 17 mux selects are in Lean at kappa 1/20: thinnest +178 ps (test_stdint s2's grant race), +718 ps (the token steer on test_memory_1 s2), +130 (a mux select).
+## A96. Your store-token A/B (suite13t_s5a_v14st2: flow v14 + BDC_STORE_LOOPTOKEN=2 + BDC_MEM_TOKLINK=1) as it lands (02:21, updated 02:49 UTC). The first 15 routes rebuild SAME and pass their draws. In Lean at kappa 1/20: 134 of 135 grant races (the other is A88's known a0 on item 52's route), the token ring's own steer on all 15, and 21 of its 23 mux selects. Thinnest: +94 ps (mul_example s4's grant race), +572 (the token steer on test_stdint s1), +130 (a mux select).
 - **Problem, plainly.** The store token goes into the suite (the owner's 22:45 note; your v15 plan). Its A/B's routes
   carry the token's ring (a mux, a join, a steer) and, in place, the latch on the load-to-store token. Formal screens
   them as it screens the v14 parts, and adds the token's own races.
-- **Bits.** The routes are test_memory_1 s1-s4, test_memory_2 s1-s4 and test_stdint s2.
+- **Bits.** The routes are test_memory_1 s1-s4, test_memory_2 s1-s4 and test_stdint s2, then (02:49) mul_example s1-s4
+  and test_stdint s1 / s3. test_stdint s1 is item 52's in-place route byte for byte (sdf 9a735907), which passed on
+  silicon.
   - Rebuilt with the part's exports: the two token knobs plus v14's.
   - Every sdf equals the farm's, and every draw passes.
   - Formal's research checkout (8952cc3bbb) lacks the opt-in BDC_STORE_LOOPTOKEN_FIFO code (373639f406). This part
@@ -34,6 +36,13 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
     - Two bound negative under the Lean premise: test_memory_1 s1's uslt_mux.uj0 (-51 ps) and test_memory_2 s2's
       uslt_muxm.uj1 (-40). Both are the A95 shape: the select latch's data counted from its source, constants
       included.
+- **The 6 later routes** (02:49; Lean in the same directory, check.sh OK):
+  - screen at the measured band: steers 0.243-0.319, RAM 0.136-0.208, the adversary none up to 0.20;
+  - grant races 49 of 50 proved, thinnest +94 ps (mul_example s4), +102 (mul_example s2). Not emitted:
+    test_stdint s1's a0 (two stores in a row) at -108 ps against the widest DI check. It is A88's race on the same
+    bits: never fired in simulation, proved at y = 0.5.
+  - the token steer: +572 ps (test_stdint s1) to +1756;
+  - the ring's mux select: all 6 proved, +311 to +836.
 - **Token level:** A92's graph files cover these controllers (test_memory_1 / 2: the merge exit; test_stdint: the
   direct exit), byte-identical with TOKLINK.
 - **The in-place token latch** (`ulink_uload0_toklink`), checked on all 9 decodes: it adds no capture, hold or
@@ -47,7 +56,7 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - the part's other 43 tasks (running);
   - anything on silicon.
 
-## A95. Board item 53c (flow v14 part 1a on silicon, 18 routes), checked before it runs (00:35 UTC). Formal's bits are the board's on all 18, and in Lean at kappa 1/20 are each route's weakest steer by kappa_lo, the steers audit T225's GLS finds thinnest in ps, RAM setup, clock-to-out and the tightest link holds. Thinnest: RAM setup +72 ps (memsum), clock-to-out +279 (dot2), steers +370 (lfsrfind's ucond_br4, a latch-held condition: 480 ps in T225's GLS). Not in Lean: 7 of the 8 mux selects that are their routes' weakest elements. They bound negative under the Lean premise and rest on the select links' own bundling. That includes the item's thinnest element, quadrec's umux3.uj1: 0.113 by the screen at the measured band, -5 ps over the whole band. Collatz's mux select is proved: +4 ps.
+## A95. Board item 53c (flow v14 part 1a on silicon, 18 routes), checked before it ran (00:35 UTC); it passed 18 of 18 (00:17-01:17 UTC). Formal's bits are the board's on all 18, and in Lean at kappa 1/20 are each route's weakest steer by kappa_lo, the steers audit T225's GLS finds thinnest in ps, RAM setup, clock-to-out and the tightest link holds. Thinnest: RAM setup +72 ps (memsum), clock-to-out +279 (dot2), steers +370 (lfsrfind's ucond_br4, a latch-held condition: 480 ps in T225's GLS). Not in Lean: 7 of the 8 mux selects that are their routes' weakest elements. They bound negative under the Lean premise and rest on the select links' own bundling. That includes the item's thinnest element, quadrec's umux3.uj1: 0.113 by the screen at the measured band, -5 ps over the whole band. Collatz's mux select is proved: +4 ps.
 - **Board result** (01:39): 18 of 18 PASS (claude/board bcf09a8cbf, 00:17-01:17 UTC; ring 0.9239): 216 calls and 432
   transactions right, every array right on the four memory kernels. No race formal proved failed. The races formal
   could not prove also held on this die at this operating point: seven mux selects, and the thin ones it did prove
