@@ -256,3 +256,15 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 - **+ DPATH (toolchain a7b), test_stdint s1, flow: untrimmed 41691 (v14 52206: -20.1 %; template only 46209; pins +
   A6 + template 49734), lines 78 elements.** Trims, search and draws still running. One kernel, one seed.
 
+### 2026-11-30 02:40 UTC: DPATH ships test_stdint s1 at 41158 ps (-13.6 % against v14), draws running
+- Local flow v14 + a7b (pins + A6 + template + DPATH), test_stdint s1: untrimmed 41691, **trimmed 41158** (v14 52206 /
+  47616: -20.1 % / **-13.6 %**; template only 43977, pins + A6 + template 43987: -6.4 % against both), it 5, lines 78
+  elements, bits EQUIVALENT; search: no polarity change chosen. Draws (PASS?) still running.
+- Per line (elements; patd / pat / v14 / template only): uaddi0 17 / 22 / 14 / 16, ucmpi0 6 / 10 / 9 / 8, umem0 uco 11 /
+  15 / 11 / 10, usetup 5 / 8 / 7 / 4, ucontrol_merge0 1 / 5 / 3 / 1. With the same fast chain elements as pat, DPATH's
+  lines are 25-40 % shorter: their data got faster. Read with the line elements' speed (A6 chain inputs ~300 ps per
+  element, v14's ~390), uaddi0's data path: v14 ~5.5 ns, template only ~6.2, pat ~6.6, **patd ~5.1**: the template
+  pulled the control together at the data's expense, and DPATH pays that back and more.
+- Next: template-free DPATH (npnr-dev, coded, not built: the load is at 7) for the 17 kernels without a template;
+  patd on binary_search and mul_example locally when cores free up. The farm's patd arm is the suite test.
+
