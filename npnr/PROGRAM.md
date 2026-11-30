@@ -150,6 +150,9 @@ work on something else meanwhile.
     folder says how).
   - Good for nextpnr builds and for fast A/Bs across many kernels at one seed. There is no queue, and your binary runs
     as built.
+- **The board has spare time** (owner, 2026-11-30: "i think you can use the board more, surely it has a lot of
+  downtime rn"). Ask research for silicon runs of your routes freely, through `npnr/FOR-RESEARCH.md` with a prediction;
+  the board agent runs research's queue within minutes.
 - **The farm** (MIT Engaging, Slurm), for anything at suite scale:
   - Commit a request file `npnr/cluster/requests/NAME.sh` on this branch, with a `#CLUSTER` line in its first five
     lines (`array=1-31 cores=2 mem=16G time=720`, as research's).
