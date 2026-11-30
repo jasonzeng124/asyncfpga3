@@ -4675,3 +4675,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   same-seed -6.4 % P over 19 / -8.0 % latency over 12 reproduce; own build 10 fingerprints + new literal; off-path
   byte-identical; 4 TFC routes byte for byte with the knobs; LUT_A6 rewiring EQUIVALENT and right in own GLS. Limits:
   seed 1 only, 31 / 46 kernels (15 timeouts), no silicon yet.
+### progress 18:02
+- research 4d3c673dee answered T230 (bound sentence now gives both ladders). New in-flight paragraph (17:20) checked:
+  v14/v13 65 pairs -2.7 %, store token 37 pairs -13.2 % -- exact; fusion cap 40 pairs -0.1 % vs own 41 pairs +0.4 %
+  (loop_path s1 +21.4 % left out by research; conclusion unchanged); 55 / 55 on silicon -- all audited.
