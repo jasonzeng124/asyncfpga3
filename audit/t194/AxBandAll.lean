@@ -202,6 +202,25 @@ import Formal.Band.Inst.Item53b.SpmvSteer
 import Formal.Band.Inst.Item53b.Stencil2dRam
 import Formal.Band.Inst.Item53b.Stencil2dSteer
 import Formal.Band.Inst.Item53b.VectorRescaleSteer
+import Formal.Band.Inst.Item53c.BrhashSteer
+import Formal.Band.Inst.Item53c.Collatz64Steer
+import Formal.Band.Inst.Item53c.Dot2OpenY100
+import Formal.Band.Inst.Item53c.Dot2Steer
+import Formal.Band.Inst.Item53c.FillSteer
+import Formal.Band.Inst.Item53c.FillStore
+import Formal.Band.Inst.Item53c.GatherOpenY100
+import Formal.Band.Inst.Item53c.GatherSteer
+import Formal.Band.Inst.Item53c.HornerSteer
+import Formal.Band.Inst.Item53c.IpowSteer
+import Formal.Band.Inst.Item53c.LfsrfindSteer
+import Formal.Band.Inst.Item53c.MemsumOpenY100
+import Formal.Band.Inst.Item53c.MemsumSteer
+import Formal.Band.Inst.Item53c.NestedSteer
+import Formal.Band.Inst.Item53c.QuadrecSteer
+import Formal.Band.Inst.Item53c.SqrtsubSteer
+import Formal.Band.Inst.Item53c.TwoloopsSteer
+import Formal.Band.Inst.Item53c.VarshiftSteer
+import Formal.Band.Inst.Item53c.XorshiftSteer
 import Formal.Band.Inst.Item54.Ucmpi2Step7Br5L5
 import Formal.Band.Inst.Item54.Ucmpi2Step7Br5L6
 import Formal.Band.Inst.Item54.Ucmpi2Step7Br6L5
@@ -3741,6 +3760,86 @@ import Formal.Band.TabTree
 #print axioms Formal.Band.Inst.Item53b.VectorRescaleSteer.setup_0
 #print axioms Formal.Band.Inst.Item53b.VectorRescaleSteer.hI_1
 #print axioms Formal.Band.Inst.Item53b.VectorRescaleSteer.setup_1
+#print axioms Formal.Band.Inst.Item53c.BrhashSteer.hI_0
+#print axioms Formal.Band.Inst.Item53c.BrhashSteer.setup_0
+#print axioms Formal.Band.Inst.Item53c.BrhashSteer.hI_1
+#print axioms Formal.Band.Inst.Item53c.BrhashSteer.setup_1
+#print axioms Formal.Band.Inst.Item53c.Collatz64Steer.hI
+#print axioms Formal.Band.Inst.Item53c.Collatz64Steer.setup
+#print axioms Formal.Band.Inst.Item53c.Dot2OpenY100.hI_0
+#print axioms Formal.Band.Inst.Item53c.Dot2OpenY100.open_0
+#print axioms Formal.Band.Inst.Item53c.Dot2OpenY100.hI_1
+#print axioms Formal.Band.Inst.Item53c.Dot2OpenY100.open_1
+#print axioms Formal.Band.Inst.Item53c.Dot2OpenY100.hI_2
+#print axioms Formal.Band.Inst.Item53c.Dot2OpenY100.open_2
+#print axioms Formal.Band.Inst.Item53c.Dot2OpenY100.hI_3
+#print axioms Formal.Band.Inst.Item53c.Dot2OpenY100.open_3
+#print axioms Formal.Band.Inst.Item53c.Dot2Steer.hI_0
+#print axioms Formal.Band.Inst.Item53c.Dot2Steer.setup_0
+#print axioms Formal.Band.Inst.Item53c.Dot2Steer.hI_1
+#print axioms Formal.Band.Inst.Item53c.Dot2Steer.setup_1
+#print axioms Formal.Band.Inst.Item53c.Dot2Steer.hI_2
+#print axioms Formal.Band.Inst.Item53c.Dot2Steer.setup_2
+#print axioms Formal.Band.Inst.Item53c.FillSteer.hI_0
+#print axioms Formal.Band.Inst.Item53c.FillSteer.setup_0
+#print axioms Formal.Band.Inst.Item53c.FillSteer.hI_1
+#print axioms Formal.Band.Inst.Item53c.FillSteer.setup_1
+#print axioms Formal.Band.Inst.Item53c.FillSteer.hI_2
+#print axioms Formal.Band.Inst.Item53c.FillSteer.setup_2
+#print axioms Formal.Band.Inst.Item53c.FillStore.hI_0
+#print axioms Formal.Band.Inst.Item53c.FillStore.setup_0
+#print axioms Formal.Band.Inst.Item53c.FillStore.hI_1
+#print axioms Formal.Band.Inst.Item53c.FillStore.setup_1
+#print axioms Formal.Band.Inst.Item53c.GatherOpenY100.hI_0
+#print axioms Formal.Band.Inst.Item53c.GatherOpenY100.open_0
+#print axioms Formal.Band.Inst.Item53c.GatherOpenY100.hI_1
+#print axioms Formal.Band.Inst.Item53c.GatherOpenY100.open_1
+#print axioms Formal.Band.Inst.Item53c.GatherSteer.hI_0
+#print axioms Formal.Band.Inst.Item53c.GatherSteer.setup_0
+#print axioms Formal.Band.Inst.Item53c.GatherSteer.hI_1
+#print axioms Formal.Band.Inst.Item53c.GatherSteer.setup_1
+#print axioms Formal.Band.Inst.Item53c.GatherSteer.hI_2
+#print axioms Formal.Band.Inst.Item53c.GatherSteer.setup_2
+#print axioms Formal.Band.Inst.Item53c.HornerSteer.hI
+#print axioms Formal.Band.Inst.Item53c.HornerSteer.setup
+#print axioms Formal.Band.Inst.Item53c.IpowSteer.hI
+#print axioms Formal.Band.Inst.Item53c.IpowSteer.setup
+#print axioms Formal.Band.Inst.Item53c.LfsrfindSteer.hI_0
+#print axioms Formal.Band.Inst.Item53c.LfsrfindSteer.setup_0
+#print axioms Formal.Band.Inst.Item53c.LfsrfindSteer.hI_1
+#print axioms Formal.Band.Inst.Item53c.LfsrfindSteer.setup_1
+#print axioms Formal.Band.Inst.Item53c.MemsumOpenY100.hI_0
+#print axioms Formal.Band.Inst.Item53c.MemsumOpenY100.open_0
+#print axioms Formal.Band.Inst.Item53c.MemsumOpenY100.hI_1
+#print axioms Formal.Band.Inst.Item53c.MemsumOpenY100.open_1
+#print axioms Formal.Band.Inst.Item53c.MemsumSteer.hI_0
+#print axioms Formal.Band.Inst.Item53c.MemsumSteer.setup_0
+#print axioms Formal.Band.Inst.Item53c.MemsumSteer.hI_1
+#print axioms Formal.Band.Inst.Item53c.MemsumSteer.setup_1
+#print axioms Formal.Band.Inst.Item53c.MemsumSteer.hI_2
+#print axioms Formal.Band.Inst.Item53c.MemsumSteer.setup_2
+#print axioms Formal.Band.Inst.Item53c.NestedSteer.hI
+#print axioms Formal.Band.Inst.Item53c.NestedSteer.setup
+#print axioms Formal.Band.Inst.Item53c.QuadrecSteer.hI
+#print axioms Formal.Band.Inst.Item53c.QuadrecSteer.setup
+#print axioms Formal.Band.Inst.Item53c.SqrtsubSteer.hI_0
+#print axioms Formal.Band.Inst.Item53c.SqrtsubSteer.setup_0
+#print axioms Formal.Band.Inst.Item53c.SqrtsubSteer.hI_1
+#print axioms Formal.Band.Inst.Item53c.SqrtsubSteer.setup_1
+#print axioms Formal.Band.Inst.Item53c.SqrtsubSteer.hI_2
+#print axioms Formal.Band.Inst.Item53c.SqrtsubSteer.setup_2
+#print axioms Formal.Band.Inst.Item53c.SqrtsubSteer.hI_3
+#print axioms Formal.Band.Inst.Item53c.SqrtsubSteer.setup_3
+#print axioms Formal.Band.Inst.Item53c.TwoloopsSteer.hI_0
+#print axioms Formal.Band.Inst.Item53c.TwoloopsSteer.setup_0
+#print axioms Formal.Band.Inst.Item53c.TwoloopsSteer.hI_1
+#print axioms Formal.Band.Inst.Item53c.TwoloopsSteer.setup_1
+#print axioms Formal.Band.Inst.Item53c.TwoloopsSteer.hI_2
+#print axioms Formal.Band.Inst.Item53c.TwoloopsSteer.setup_2
+#print axioms Formal.Band.Inst.Item53c.VarshiftSteer.hI
+#print axioms Formal.Band.Inst.Item53c.VarshiftSteer.setup
+#print axioms Formal.Band.Inst.Item53c.XorshiftSteer.hI
+#print axioms Formal.Band.Inst.Item53c.XorshiftSteer.setup
 #print axioms Formal.Band.Inst.Item54.Ucmpi2Step7Br5L5.hI
 #print axioms Formal.Band.Inst.Item54.Ucmpi2Step7Br5L5.setup
 #print axioms Formal.Band.Inst.Item54.Ucmpi2Step7Br5L6.hI

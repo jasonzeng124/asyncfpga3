@@ -4445,3 +4445,8 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 ### progress 00:47
 - T223 GLS 13 / 18 done, all calls right (gls_meas_oracle.txt). Formal A95 (item 53c in Lean, 20 files at ccd6fa5dbd):
   all 20 gate lists = own T223 bits (t225/extraction.txt); Band build at ccd6fa5dbd running (343 modules).
+### progress 00:49
+- T225 (formal A95, item 53c in Lean): Band at ccd6fa5dbd builds (343 modules, 8902 theorem constants, standard
+  axioms); all 20 files = own T223 bits; every Lean steer bound below own GLS margin of the same steer (12 routes).
+  Note: one steer per route is in Lean (weakest by kappa); the GLS's thinnest-in-ps steer differs on 6 routes
+  (lfsrfind br4 480 ps, latch-held, not in Lean). Row added.
