@@ -424,3 +424,21 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 - np_a6pat binary_search (pins + A6 + template): search phase shipped candidate P 29388 (v14 31176, -5.7 %), draws
   running.
 
+### 2026-11-30 05:27 UTC: BD_NOCARRY unset is byte-identical (3 kernels); its scan; mul_example's data path is DSPs
+- research (FOR-NPNR 04:17): BD_NOCARRY is fine on this branch; adoption needs the unset path byte-identical on more
+  than one kernel. board_rebuild.sh with this branch's build_bench.sh (unset, tc/base): **binary_search, sumi3_mem,
+  mul_example all OK** (sdf / trimmed fasm md5s the v14_1b specs'). Told research.
+- Scan of the 46 judged kernels' fused regions (bdc emit from the fixtures with v14's emit knobs, so approximate:
+  the flow's proved rewrites can change a region; runs/nc_scan.log): gates win only on narrow regions -- test_stdint
+  uaddi0, binary_search's narrow compares, cmpchain ucmpi1. 32-bit adds, compares and selects keep their chains. So
+  BD_NOCARRY is a few-kernel lever (test_stdint, binary_search, cmpchain), not a suite one. np_nc test_stdint (v14 +
+  BD_NOCARRY=auto, tc/base) started 05:27, prediction 43500-46500 (v14 47616).
+- The judge's units (corner_sdf.py's flow column, values from a routed SDF): LUT 68 ps (0.288); CARRY4 at SLOW_MAX
+  (CIN -> CO 157 per CARRY4, S -> CO3 / O3 230-580); MUXF7 / F8 at SLOW_MAX (220-310); DSP48E1 at 0.288 (B -> P 1459,
+  PCIN -> P 612). nocarry_pick.py's model now uses these. DPATH's own cell model (0.6 x nextpnr's delay) is off by type:
+  CARRY4 / MUXF under-charged ~0.6x, DSP over-charged ~2.2x (umuli1: 3240 ps per DSP vs the judge's 1459). Later:
+  per-type factors in DPATH.
+- mul_example s1 screen (tc/x11, template + DPATH, routed trace): the binding data path is umuli1 (e0*e0*e0, 32-bit):
+  latch -> four DSP48s in series (the two multiplies' cascades) -> the memory port; in the judge's units ~5.3 ns of
+  DSP cells and ~2 ns of wire. Placement can only take the wire; the DSPs are fixed.
+
