@@ -12763,7 +12763,7 @@ GLS, lfsrfind's compare ladders); the commit helper now writes this session's id
   FAIL 1 / 10 (in 9 of 10 batches the second run of the call never completes; batch 0's first returns X). The judged
   route itself was never run under this harness (margin_gate.sh, GATE_TBATCH 60 us), so nothing says yet whether this
   is the step or the harness: base, 9 and 7 are in the GLS now (~1 h).
-### progress 19:51 (lfsrfind ladders: the found test's line has an edge at 7 | 5, the bound's line cannot fail; npnr's mul_example spec cross-built byte for byte and queued as item 60b)
+### progress 19:44 (lfsrfind ladders: the found test's line has an edge at 7 | 5, the bound's line cannot fail; npnr's mul_example spec cross-built byte for byte and queued as item 60b)
 - **lfsrfind s1 v14 (item 53c's route, sdf b0dbcccd), GLS at the measured band** (margin_gate.sh, 10 vectors against the
   C): the judged route PASS 10 / 10 (so the harness is sound). **UCMPI0, the found test x == k (a 32-bit equality):** 11
   (shipped) / 9 / 7 PASS 10 / 10; 5 and 3 FAIL 1 / 10, 1 FAIL 0 / 10 -- in 9 of 10 batches the first call answers right

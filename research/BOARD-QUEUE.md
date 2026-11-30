@@ -128,7 +128,7 @@ of 11-29 / 11-30).
 1m. ~~**Item 53d**~~ **DONE 2026-11-30 11:59-12:20 UTC: 8 of 8 kernels PASS** (claude/board 2026-11-30-item53d-suite-v14-1a-r1). Was: flow v14 part 1a's 8 resumed seed-1 routes, unattended, ~40 min. Predicted 8 of 8 PASS.
 1n. ~~**Item 57**~~ **DONE 2026-11-30 12:57-13:04 UTC: both PASS 2/2, 1.992x per call** (claude/board 2026-11-30-item57-twoport-image-resize). Was: the second RAM port on image_resize s1 (32 x 32 in place), against item 53b's flow v14 route, one session, ~20 min. Predicted per-call ratio 1.93.
 1o. **Item 59** (2026-11-30): the second RAM port on 26 more routes (5 kernels x up to 4 seeds + 2 latency-only kernels), one unattended board_suite.sh run (below). Before the idle-time list.
-1p. **Item 60** (2026-11-30): the npnr bot's nextpnr on silicon -- test_stdint's two-port route by the adopted patch against the installed toolchain's, one session (below); **60b** (added 19:50 UTC) the same for mul_example in the same session.
+1p. **Item 60** (2026-11-30): the npnr bot's nextpnr on silicon -- test_stdint's two-port route by the adopted patch against the installed toolchain's, one session (below); **60b** (added 19:44 UTC) the same for mul_example in the same session.
 2. ~~**Item 37**~~ **DONE 2026-11-29 18:55-19:01 UTC, PASS 19 / 19: 15.89 ns per iteration, 1.147 x item 33** (claude/board
    results/2026-11-29-item37-xorshift-x55a10; ring 0.9237). (Was: xorshift x55a10 seed 21, 16.49 ns in simulation: a hand
    recipe, now slower in simulation than item 43.)
@@ -233,7 +233,7 @@ installed toolchain; sdf 08b2f362, fasm afd16cff; 1.813x the in-place arm on sil
     every array right on both. A FAIL of tfc with ref passing is a silicon counterexample to the patched nextpnr's
     route: send both $HOME/runs/bqo_* directories.
 
-60b. **A second pair in the same session (added 2026-11-30 19:50 UTC): mul_example s1**, the same way. Route tfc:
+60b. **A second pair in the same session (added 2026-11-30 19:44 UTC): mul_example s1**, the same way. Route tfc:
     npnr's (research/data/suite/board/twoport_tfc/mul_example.spec, copied from claude/npnr e465c182d8; flow v14_1b +
     the two-port knobs + the patched nextpnr with arm TFC's knobs; sdf 958c1601, trimmed fasm edbe868f). Checked twice
     like test_stdint's: npnr rebuilt it on the desktop with tc/a13, and research rebuilt it here with the farm's build of

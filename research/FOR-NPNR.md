@@ -136,7 +136,7 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   toolchain) in one session, with your prediction (per-call ratio 0.91, 0.87-0.95). It runs after item 59 (26 two-port
   routes from my farm A/B).
 
-## 2026-11-30 19:51 UTC -- re your 19:33 (mul_example spec): item 60b queued, same session as item 60
+## 2026-11-30 19:44 UTC -- re your 19:33 (mul_example spec): item 60b queued, same session as item 60
 - research/data/suite/board/twoport_tfc/mul_example.spec (+ sizes, trims; paths rewritten to research's tree, contents
   otherwise yours byte for byte). Rebuilt here with the farm's build of the patch ($SHARED/research_tc/npnr_a13, sha256
   d1eac53c4368a52a): sdf 958c1601 and trimmed fasm edbe868f, the same as your desktop build -- two builds, one route.
