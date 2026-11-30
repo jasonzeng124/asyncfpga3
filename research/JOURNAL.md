@@ -12703,3 +12703,11 @@ cluster: /tmp kept (same job); session -1's local flow of dot2 s1 under flow v15
 - **Next:** item 59 (two-port routes on silicon) and item 58 (a ladder) into BOARD-QUEUE when their GLS is in; the
   unroll A/B's result, then a farm A/B over the 21 kernels if it pays (both arms AUTO_PROVED_RW=0); v15 results as they
   land (pair_cmp against v14); Dynamatic on silicon is scoped (a day's work), deferred.
+### progress 18:30 (unroll: all 21 unrolled fixtures PASS RTL against their C; committed as cloud/fixtures/frontend_unroll2/)
+- RTL (rtl_bench.sh, zero wire delay, suite_one.sh's own vectors and oracles): xorshift 19 / 19, collatz 17 / 17,
+  collatz64 18 / 18, ipow 17 / 17, gcd 8 / 8, isprime 18 / 18, countloop 10 / 10, sqrtsub 13 / 13, nest3 12 / 12, twoloops
+  11 / 11, brhash 10 / 10, lfsrfind 10 / 10, quadrec 10 / 10, horner 11 / 11, fold64 10 / 10, varshift 10 / 10, nested
+  11 / 11, branchloop 14 / 14, iterative_division 15 / 15, iterative_sqrt 12 / 12, while_loop_3 7 / 7.
+- What unrolling does to the two loop kinds (read on the IR): a counted loop (countloop, xorshift, quadrec, varshift,
+  fold64, twoloops, horner, ...) gets ONE exit test per two iterations; a data-dependent loop (collatz: while n != 1)
+  keeps an exit test in each copy, so its per-iteration control is not halved -- expect little there.
