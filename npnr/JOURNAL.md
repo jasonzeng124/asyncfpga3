@@ -622,3 +622,29 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   hops too. That needs placement that knows the direct pips (driver and sink in one CLB at matching positions) and a
   pin assignment that puts each critical input on the pin its driver reaches directly. Next: the direct-pip table in
   nextpnr (from the routing graph), a pin pass on it, then a placement pass.
+
+### 2026-11-30 08:30 UTC: direct pips priced in nextpnr: test_stdint -7.9 .. -9.8 % at v14's sizes on 3 seeds; farm a12 + arms TPDD / TFCD filed
+- **npnr-dev 3fe4fce4, NEXTPNR_DIRECT=1** (patch npnr/patches/npnr-async-timing.patch = `git diff e79c6b16 3fe4fce4`,
+  sha256 d36fa3fbd7df495c, applies on e79c6b16; local scratch tc/x16 b03efc3833997486). For a cell output, a search
+  in the routing graph: the site's exit pip, the CLB -> switch tile pip (intent OUTPUT -> OUTBOUND), ONE switch pip
+  LOGIC_OUTS -> IMUX (OUTBOUND -> PINFEED), the IMUX -> CLB pip, the LUT's permutation pips: the (sink LUT bel, logical
+  pin, physical pin) it reaches directly (e.g. slice X12Y40's BQ reaches A4 of X13Y40's A LUT and A2 of X12Y40's A and B
+  LUTs). The placement estimate (async_wire_estimate, which the SA refinement after HeAP uses with crit^8) prices a
+  connection that has one at the judge's per-physical-pin delay (A6 100, A5 160, A4 230, A3 265, A2 390, A1 400 ps);
+  the A6 pass gives A6 to the input with the largest crit x (delay off A6 - delay on A6), direct pips counted.
+  Knob off: x15 rebuilt x14's screen route byte for byte (routed json cmp).
+- **Screens** (scratch/dirscreen.sh: test_stdint s1, v14's netlist and sizes, untrimmed, pins + A6 + template + DPATH,
+  the template graph timed with the routed delays in the judge's units; placer seeds 1-3):
+
+  | seed | without | with DIRECT | change | rising | falling |
+  |---|---|---|---|---|---|
+  | 1 | 54630 | 49300 | -9.8 % | 41393 -> 36999 | 13237 -> 12301 |
+  | 2 | 50803 | 45965 | -9.5 % | 38631 -> 33647 | 12172 -> 12318 |
+  | 3 | 52208 | 48105 | -7.9 % | 39863 -> 36148 | 12345 -> 11957 |
+
+  Of v14's 100 critical-cycle arcs, 38 sit on a direct pip in the seed-1 route with DIRECT, 12 without; 510 of 6409
+  critical LUT inputs can take one after the A6 pass. Most of the gain is on rising arcs, part of which the flow
+  absorbs by re-sizing lines: the flow decides.
+- **Farm filed:** np_build_a12 (same proof as a11) and two arms on it: **np_v14ab_tpdd** (= TPD + DIRECT, template
+  kernels) and **np_v14ab_tfcd** (= TFC + DIRECT, all 46). Predictions in their headers: -3 .. -9 % geomean against
+  TPD / TFC. Local flows with DIRECT next (test_stdint, binary_search), and binary_search screens (queued).
