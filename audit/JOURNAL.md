@@ -4578,3 +4578,6 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - T234 tool (t234/ab_eval.py): an npnr A/B arm against v14's same seed, P pairs + latency-only pairs, and the route
   scatter (sd of log P over v14's seeds per kernel: median 4.8 % over 39 kernels). At 07:2x: arm TF 14 P pairs,
   geomean +0.4 % (6 / 8); arm P as in p_0720.txt. To rerun when the arms finish.
+### progress 07:48
+- 07:5x: all branches quiet since ~06:30 (npnr local experiments only: BD_NOCARRY alone test_stdint -7.3 %, one
+  kernel). npnr A/B arms TF / P still running; interim same-seed evaluations re-run (t234). Lock refreshed.
