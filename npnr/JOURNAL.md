@@ -491,3 +491,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 - Queued: the split of np_a6pat binary_search's own final route (runs/split/run_bs.sh) and DPATH trace screens of
   binary_search (scratch/bsscreen.sh: what its data paths are made of; JUDGE off / on).
 
+### 2026-11-30 06:30 UTC: collatz, template-free + CTRL 0.95: PASS 14835 (+7.4 % vs seed 1, +0.5 % vs v14's mean); trims
+- np_a10tfc collatz s1 (local flow v14_1a + tc/a10: pins + A6 + template-free DPATH + CTRL 0.95): **status=PASS
+  draws=4/4 P=14835** (v14 s1 13808: +7.4 %; v14's mean over 4 seeds 14761: +0.5 %) **P_untrimmed=15317 (v14 16384:
+  -6.5 %; tf without CTRL 19517)** P_meas=14374 (+7.5 %) call latency +6.4 % rule=clean it=8 bits=EQUIVALENT luts=1221.
+- So CTRL undid tf's collatz regression in the route (-21.5 % untrimmed against tf alone) and the loop ended below
+  v14's untrimmed route; v14's seed 1 then gained 16 % in its trims (3 lines) and this one 3 % (1 line). The trims
+  shorten lines on the cycle whose request now arrives earlier than needed; how much they find depends on the route.
+  One seed: inside v14's own seed spread (13620-16425).
+
