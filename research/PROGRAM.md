@@ -4,6 +4,22 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## LOW USAGE MODE until Wednesday 2026-12-02, end of day Eastern (2026-12-03 05:00 UTC)
+
+The owner, 2026-11-30 19:2x UTC: "ok can you lwk put asyncfpga on low usage mode until wed eod".
+- It is about Claude usage. Cores are not limited: the farm and the board run as usual.
+- It lasts until Wednesday 2026-12-02, end of day Eastern (2026-12-03 05:00 UTC). After that this section no longer
+  applies, and the afpga session removes it.
+
+- **No helpers (subagents)** until then.
+- **What is in flight goes on:** the v14 resumes, flow v15, the two-port A/B and its GLS patch, the board items already
+  queued, and the items that follow from their results.
+- **Start nothing large and new;** write such ideas under "Later" in the journal. The board and modelling suggestions
+  below wait until Thursday, except where they serve the work in flight.
+- **Fewer, longer steps:** while the farm or the board works, wait in one long sleep rather than checking often.
+- **formal and audit are paused** for the same period (their Slurm jobs are stopped), so nothing you claim is audited
+  or screened until Thursday.
+
 ## Owner, 2026-11-30 17:3x UTC: use the board more; more modelling, without overfitting to this board
 
 His words: "i think you can use the board more, surely it has a lot of downtime rn. plus, you can probably do more
