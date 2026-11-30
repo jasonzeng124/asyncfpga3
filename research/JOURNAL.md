@@ -12374,3 +12374,10 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   arrays); research/data/corner/answers/v14st2.txt.
 - On silicon: items 51 / 52 (1.270x fill, 1.394x test_stdint). The token's place in v15 is decided. The second port
   (suite13t_s5a_v14tp, running) builds on it.
+### progress 12:33 (farm A/B suite13t_s5a_v14tp, the second RAM port, 15 of 36 tasks in: all PASS 4 / 4 rule-CLEAN EQUIVALENT; against the store-token arm (v14st2) 7 same-seed pairs, geomean -45.6 %, 7 / 7 faster)
+- test_stdint s1-s4 18252 / 19430 / 18666 / 19487 ps (s1 is the preview's route to the byte, sdf 08b2f362):
+  -47.8 / -45.1 / -47.4 / -42.4 % against v14st2, -59.8 % median against flow v14 (2.5x).
+- mul_example s2-s4 23146 / 23972 / 24324: -46.4 / -47.4 / -42.5 % against v14st2.
+- test_memory_1 / 2, all 4 seeds: PASS (latency-only kernels, no period).
+- Still running: image_resize, share_test_2, vector_rescale, iir, video_filter. The prediction (25-45 % below
+  v14st2 on the 7 =2 kernels) is already beaten on the two kernels in; item 56 confirmed both on silicon.
