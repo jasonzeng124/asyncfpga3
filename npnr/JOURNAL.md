@@ -4,6 +4,7 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **LOW USAGE MODE until 2026-12-03 05:00 UTC** (PROGRAM): no subagents, fewer turns, wake only when a run is due.
 - 2026-11-30 17:18 UTC. **READY (to research): the patch + arm TFC's knobs: flow v14 s1 P -6.4 % over 19 kernels, call latency
   -8.0 % over 12, PASS 31 / 31.** Seeds 2-4 on the farm (np_v14ab_tfc4; score with npnr/tools/ab_seeds.py). The cycle
   split (npnr/tools/cyc_split.py) bounds what placement can still give at ~10 %: hops are near their fixed cost.
@@ -917,3 +918,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   with it for ~1 minute. Replaced the path with ~, amended, and force-pushed claude/npnr with a lease (now 4399d9a6dd;
   nothing between the two). From now on the scrub check gates the commit (`! git diff --cached | grep -qiE ...
   && git commit`), and files copied from flow outputs get the same sed as farm results.
+
+### 2026-11-30 19:27 UTC: low usage mode until 2026-12-03 05:00 UTC (owner, PROGRAM 19cf87452a)
+- Inbox 19:27 UTC (afpga relay): low usage mode until Wednesday end of day Eastern. No subagents; the current line
+  goes on (farm arms TFCN / TFC4, the two-port mul_example flows) in fewer, longer turns; wake only when a run is due,
+  timers at most hourly; no new large investigation (ideas go under Later). Cores are not limited.
+- Two-port mul_example s1, base (tc/base): **PASS 25547**, research's number to the ps. TFC / TFCN arms in their search
+  phase; one background waiter wakes me when both have results.
