@@ -511,3 +511,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   weight on its handshake arcs it is +7..+17 %. The handshake weight (template, or CTRL without one) is not optional.
   Arms PAT / PATD (template) and TFC (CTRL) are the tests; np_a10tfc test_stdint locally will say first.
 
+### 2026-11-30 06:32 UTC: binary_search's data paths (DPATH trace, v14's netlist, tc/x12)
+- Routed DPATH D per unit, 0.6 x nextpnr units / the judge's (NEXTPNR_ASYNC_DPATH_JUDGE=1), one placement each:
+  ucmpi1 3469 / 4102, ucmpi0 3206 / 3909, umem_controller1_uport 1570 / 1845, umux0 1264 / 1391, ucontrol_merge0 795 /
+  809 ps. The compares set the long lines (ucmpi0: a 32-bit LUT tree, 3 levels + MUXF; ucmpi1: LUT + 2 CARRY4, which
+  BD_NOCARRY maps to 1 LUT level + MUXF in the flow's netlist). Template model P 34533 / 33387 (fixed sizes, one seed:
+  not a comparison).
+
