@@ -518,3 +518,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   BD_NOCARRY maps to 1 LUT level + MUXF in the flow's netlist). Template model P 34533 / 33387 (fixed sizes, one seed:
   not a comparison).
 
+### 2026-11-30 06:51 UTC: store token + template-free DPATH (no CTRL), test_stdint: PASS 34458 (-1.4 % vs v14st2)
+- np_a8tf_st2 test_stdint s1 (local flow v14st2 = v14 + BDC_STORE_LOOPTOKEN=2 + BDC_MEM_TOKLINK=1, tc/a8: pins + A6 +
+  template-free DPATH): **status=PASS draws=4/4 P=34458** (v14st2's own s1 34947: -1.4 %; its 4 seeds 34947 / 35420 /
+  35498 / 33831, mean 34924: -1.3 %) P_untrimmed=36040 (37615: -4.2 %) P_meas=33920 (34210: -0.8 %) call latency
+  13848 (14016: -1.2 %) rule=clean it=10 bits=EQUIVALENT luts=476 (463).
+- Inside the seed spread, and below my prediction (-5 .. -12 %). Without a weight on the handshake arcs, as on v14
+  (arm TF's test_stdint +7.1 %). The same with CTRL 0.95 (np_a10tfc_st2) is running.
+
