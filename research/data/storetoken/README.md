@@ -148,6 +148,12 @@ check, not a speed measure).
 
 ## Routed A/B in flow v14 (2026-11-29): fill s1 -22.7 %
 
+**Caveat (2026-11-30 audit):** the two arms ran at the same time in one repo tree, and the search phase reads
+research/data/eventgraph/graphs/su_fill_1_I back. Each arm's search may have read the other's graph, so the margin is a
+preview. Both routes are real: the token route ran on silicon at the predicted 1.270x (item 51), and the control
+reproduced the farm's route exactly. The farm A/B (suite13t_s5a_v14st2, one tree per task) gives fill -22.7 / +10.8 /
+-14.8 % over three seeds.
+
 flow v14 (suite13t_s5a_v14_1a's body and environment, run locally by research/tools/suite/local_part.sh), seed 1,
 with and without BDC_STORE_LOOPTOKEN=1: both PASS 4 / 4 (m36 draws, every array right, no runt), rule-CLEAN,
 EQUIVALENT, ffmux-clean; both shipped from the search phase with the same seven fork-output latches. P at our flow
