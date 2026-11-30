@@ -4637,3 +4637,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - research f2131af1a2 queued item 57 (two-port image_resize s1 vs item 53b's v14 route; prediction 1.93, 1.81-2.06;
   port B's setup lines at 1 element on this route). T240 pre-run: own rebuild running; mon_ramx.py now also measures
   port B's setup slack per write edge (ADDRB / DIB / WEB last change before the edge).
+### progress 13:08
+- Board item 57 (321d854177): image_resize two-port vs v14, both 2 / 2 right (own oracle on the 32 x 32 arrays),
+  md5s = specs = own rebuilds, ratio 1.992 from the logs, ring 0.9240 / 0.9239. CONFIRMED (T241). Own GLS of both arms
+  (tp with port-B setup slack) running for the margin number.

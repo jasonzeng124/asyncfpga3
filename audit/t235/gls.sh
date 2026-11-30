@@ -12,7 +12,7 @@ mkdir -p $G/$HH; cp -f $O/$T.sdf $O/$T.fasm $O/$T.bit $O/${T}_routed.json $G/$HH
 cp $RWT/cells/build/hw/$T/${K}_kernel_bench.v $G/$HH/ 2>/dev/null
 rm -f $G/$HH/${T}_xray_band.sdf   # the patched xray_delay.py writes port B's SETUPHOLD rows
 export PS_MON_GEN=$A/t235/mon_tp_all.py
-HWD=$HH GLS_SDF_FIELD=band VECF=/tmp/bot/wt-r235/research/data/suite/vec/$K.hex BAND_CHAIN=0.2305 BAND_REST=0.2305 \
+HWD=$HH GLS_SDF_FIELD=band VECF=${VECDIR:-/tmp/bot/wt-r235}/research/data/suite/vec/$K.hex BAND_CHAIN=0.2305 BAND_REST=0.2305 \
   BAND_CELL_SPEC=CARRY4=0.365,SELMUX2_1=0.32,SLICE_FFX=0.2305,RAMB18E1_RAMB18E1=0.2305 SCAT=0 REGION=0 TBATCH=4000000 \
   timeout 9000 bash $A/t186/cluster/gate_mem.sh $K $TG
 echo DONE > $A/t235/gls_${NAME}_$TG.done
