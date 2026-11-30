@@ -310,3 +310,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   template pulls the control together, not the data). DPATH is the missing half; its route is queued for the same
   split (runs/split/run_patd.sh, starts when the load drops below 6).
 
+### 2026-11-30 03:04 UTC: inbox; the desktop's cores
+- Inbox: two notes from the afpga session (02:50 and 02:58 UTC, no reply needed): at 02:50 my niced simulations had the
+  desktop at 8.4 against the then limit of 7 (I had paused two of them at 02:39 and 02:48); then the owner's newer word,
+  now in PROGRAM (64b44d416e) and my CLAUDE.md: all 8 cores may be used, niced, the whole desktop's load about 8, and
+  1 core left to afpga-board while it holds the board lease. Batches are sized to that from now on.
+- PROGRAM re-read (03:05 UTC): unchanged apart from the cores.
+
