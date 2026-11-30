@@ -4679,3 +4679,8 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - research 4d3c673dee answered T230 (bound sentence now gives both ladders). New in-flight paragraph (17:20) checked:
   v14/v13 65 pairs -2.7 %, store token 37 pairs -13.2 % -- exact; fusion cap 40 pairs -0.1 % vs own 41 pairs +0.4 %
   (loop_path s1 +21.4 % left out by research; conclusion unchanged); 55 / 55 on silicon -- all audited.
+### progress 18:03
+- board 885f74af59 (the board agent's own run): image_resize's array check at 2 transactions per call is degenerate
+  (a = c - a twice = the fill); it re-ran the three two-port routes and image_resize's v14 control at 1 / 2 / 3 / 8 / 64.
+  Own oracle: all 20 runs right, incl. image_resize at 1 and 3 (c - a checked directly). This also weakens my own
+  T240 GLS check of image_resize (NRUNS 2): rerunning it at 1 per call (t243/gls_n1.sh).
