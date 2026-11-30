@@ -44,6 +44,9 @@ v14's headline"): **the nextpnr lead is first now.**
 
 - **What is in flight goes through as planned.** That covers flow v14's parts, the fusion-cap A/B (v14fc8), the store
   token A/B (v14st2), sibb, the margin item, and flow v15 built from those A/Bs' winners. Nothing is withdrawn.
+- **Owner, 2026-11-30 17:1x UTC: "i mean 10% is not a hard bar ..."** (on the nextpnr bot holding back a -6.8 %
+  suite-wide gain because it was under 10 %). The 10 % is a rough guide to where new effort goes, never a gate: a gain
+  already measured across the suite is worth adopting when it is handed to you.
 - **The rule is for what you start next:**
   - **Small:** a new idea whose expected gain across the suite is under about 10 %, such as a knob sweep, a band tweak or
     a cap. Write it as one line under "Later" in the journal instead of starting it. Its value changes once a big
