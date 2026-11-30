@@ -4435,3 +4435,10 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   bits (INITs / PIPs / pins), right steers and sites; bounds below own GLS margins at every step. CONFIRMED. A93 read
   (screen premise correction toward caution).
 - T222 part 2 (fill s2, dot2 s2, memsum s3, test_bool_array s3 / s4 rebuilds) and T223 GLS (18 routes) running.
+### progress 00:28
+- T222 part 2 done: all 8 new v14 Lean instances = own rebuilt bits (row updated).
+- research 718a521f76: flow-level crit-file test fill -3.5 % / collatz +11.8 % ("no consistent gain"); its fixed-size
+  "+7 %" (likely untrimmed, npnr's finding) still stands in its README.
+- npnr fixed-size A/B (3 kernels, s1): -9.5 .. -10.8 %; baselines = specs; variants not reproducible (desktop tc, no
+  md5s); below every v14 seed's P on all three (5.6 / 8.4 / 10.5 % under the best seed). Row added; not the owner's
+  bar yet (suite, flow). Watch for np_build_a4 / np_tmpl_v14s1 on claude/cluster.
