@@ -11981,3 +11981,13 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 - fold64 matched its static estimate (-3 %); collatz and twoloops went the other way, inside the flows' route scatter.
   Item 48 says the band is physically right; the flow does not turn it into speed on these seeds. research/data/v15/
   README.md's plan already drops it; flow v15 = v14 + the A/B winners + DRAW_MODEL=m50.
+### progress 01:18 (FIFO preview, fill s1: P 29348 vs the token arm's 22239 -- but not because of the FIFO: rule E's padding ran away on one line (1 -> 33 elements for a -24 ps deficit that never closed), the same pathology as sqrtsub s1's 28-element line; the FIFO's effect on fill is unmeasured. test_stdint's FIFO arm: search route 33018 vs 34947 (-5.5 %), draws running)
+- fill v14fifo (=1 + FIFO=3): shipped it 8, PASS 4 / 4; its critical cycle is one fork-out line, ulink_n35__1_folink,
+  24.3 of 29.3 ns. auto/ca_2_0.31.txt: "PAD 1->3 for E ucond_br9 (-251 ps); PAD 3->4 (-24 ps); PAD 4->5 (-24 ps); ..."
+  up to 33 -- every element added left the same -24 ps, so the rule kept padding; the ratchet kept the 33. The token
+  ring is not on that cycle. The FIFO changed the netlist enough to land on this route; that is all it says.
+- **Flow defect noted (affects headlines and A/Bs, not correctness):** rule E's pad loop can run away when padding a
+  line moves both sides of the steer race (sqrtsub s1: 28 elements, P 32.5 vs 18.3 ns without it; this fill route:
+  33). A cap, or a fix-point check that stops when an added element buys nothing, would bound it -- cells/verify /
+  corner_audit (frozen until the v14 parts are in). Under "Later"; how often it bites over the suite is a farm-results
+  query (the largest single line on each shipped cycle).
