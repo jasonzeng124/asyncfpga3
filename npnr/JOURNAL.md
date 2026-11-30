@@ -25,6 +25,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## Later (small ideas, one line each)
 
+- HeAP knobs against data-path length (test_stdint s1 screens, routed DPATH D per unit, one placement each): timing
+  weight 30 (uaddi0 6964 vs 6464 ps at 10), density beta 0.8 (uaddi0 7015, model P 68210 vs 52012): neither helps.
+
 ## Log
 
 ### 2026-11-29 22:5x UTC: first session -- baseline build
