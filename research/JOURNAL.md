@@ -12777,3 +12777,13 @@ GLS, lfsrfind's compare ladders); the commit helper now writes this session's id
 - v15 so far (17 routes of 1a / 1b / 2a): all PASS 4 / 4, rule-clean but test_divui (not-clean-unfixable, as before);
   the non-memory kernels rebuild v14's routes to the ps (lfsrfind / twoloops / varshift / while_loop_3: P +0.0 %),
   mul_example s1 -53.8 % (= item 56's route, 5285cadc); call latency over 16 pairs geomean -5.5 % (test_memory_2 -21 %).
+### progress 20:21 (unroll first test: the rolled control is in; the unrolled arm's untrimmed P is 1.24x the control's for two iterations a trip)
+- countloop s1, flow v14's request with AUTO_PROVED_RW=0 in both arms (local, /tmp/bot/lp): **control (default
+  fixture) PASS 4 / 4, rule clean, EQUIVALENT, P 19365 (untrimmed 20878), call sum 8142 ns over the 10 vectors, 1792
+  LUTs** (it 12). The unrolled x2 arm's sizing loop finished at it 9: untrimmed P 25854 for one ring trip = two
+  iterations, 1.24x the control's untrimmed (prediction: 1.1-1.5x); its trim and storage search are running. Per
+  iteration that is -38 % before trimming; the call sum (the remainder and the extra blocks included) decides.
+- Item 59's measured-band GLS (port B modelled), 9 of 26 routes in: test_stdint s2-s4 PASS 4 / 4, iir s1 / s2 / s4 PASS
+  1 / 1, mul_example s2-s4 PASS 3 / 3, all EQUIVALENT. Per-call cycle predictions go under item 59 when all 26 are in.
+- lfsrfind found-test ladder: step 6 has run 42 min where passing steps take ~5 (hangs are timed out batch by batch);
+  its line and step 4's come next.
