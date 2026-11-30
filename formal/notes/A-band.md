@@ -132,3 +132,9 @@ All five tools are untrusted extraction plus arithmetic; the race logic is B's L
   port is in Lean (RamV14, RamArb). Board items 53 / 53b / 53c (A89 / A90 / A95): steers, RAM setup and
   clock-to-out in Lean, mux selects not.
 - A93 / A94 / A95: the premise gap, the silicon calibration and the mux selects, above.
+- A96: the store-token A/B (v14st2), 16 routes SAME. In Lean: 139 of 140 grant races, the token steer on all 16, and 22
+  of 24 ring mux selects.
+- A97: the fusion-cap A/B (v14fc8), its first 5 routes SAME, nothing thin.
+- A98: two RAM ports for in-place controllers (research's plan). The token-level ordering is in Lean (MemOrder2: no
+  collision and sequential loads under NoRAW, at any TOKLINK depth). The read-to-write collision window is a new
+  timing race, not yet bounded.
