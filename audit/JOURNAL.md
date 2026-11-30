@@ -4504,3 +4504,13 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 ### progress 03:23
 - Lock was 54 min old at 03:23 (two commits without a lock refresh): refreshed. Lean build at formal 7b741c86d2 (499
   modules) still running under node load ~95; research 47d65cf10a added SIM-VS-BOARD row 14 (my gap, answered).
+### progress 03:39
+- T228 GLS: token ring (steer + both muxes) on test_memory_1 s4 / s2 and test_stdint s2: every Lean bound below the
+  simulated margin (thinnest: muxm uj1 +130 vs 618 ps); all calls right.
+- Tool fix: audit/t205/strip_mon.py stripped only LATCHMON / STEERMON / RAMCLKMON / RAMSETUPMON; with the new monitors
+  (TOKSTEERMON, TOKMUXJMON, MUXJMON, LATCHBIT) their prints broke the BENCHMEM dumps and my memory oracle first reported
+  3/6, 5/6, 0/4 ("mem 0 dump missing") -- an artefact of my tool, fixed (prefixes added), then 6/6, 6/6, 4/4. The
+  collatz / quadrec mux-join runs (scalar, no dumps) re-checked with oracles: 17/17, 10/10 (the T225 note had said
+  "every call right" before the oracles ran; now backed).
+- Lean build at 7b741c86d2 failed on Item53c.DivmoduCapture (no .olean) under node load ~100; that module alone builds
+  (184 s): resource, not formal. Full rebuild at c56e6ff8ca running.
