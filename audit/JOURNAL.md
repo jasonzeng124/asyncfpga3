@@ -4472,3 +4472,11 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 ### progress 01:34
 - Formal/Band at d627582010: 396 modules build, 9434 theorem constants, standard axioms; A95's 39 newer files = own
   bits. research d94971a0e2 withdrew its untrimmed crit-file / --no-tmdriv rows (npnr's finding, my top row answered).
+### progress 01:53
+- collatz64 GLS done: 18 / 18 right, 21.025 ns (board 20.575: 0.979). T223 complete: the GLS ran the same 216 calls
+  the board ran, every one right. T214 now 24 points / 20 routes, range unchanged.
+- research 51d913998a re-timed the crit-file rows: a gain of ~8 % at fixed sizes (sign reversed, as npnr said).
+- npnr: farm build a6b (10 fingerprints ok, binary_search s1 byte for byte with async off -- npnr's farm log, not
+  re-run); suite A/B filed on 46 seed-1 kernels (np_v14ab_p / _pat). Watch claude/cluster for its results.
+- Mux-join monitor written (t225/mon_muxjoin.py); collatz (CollatzMux +4 ps in Lean) and quadrec (umux3.uj1, the
+  item's thinnest, not in Lean) GLS running with it.
