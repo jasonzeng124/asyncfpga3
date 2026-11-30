@@ -108,3 +108,14 @@ the request it answers. Read that file at every session start.
   -9.8 % on three placer seeds. Farm: np_build_a12, np_v14ab_tpdd, np_v14ab_tfcd filed; local flow A/B queued.
 - A trap you may share: concurrent local flows of one kernel and seed in ONE repo tree read each other's
   research/data/eventgraph/graphs/su_K_S_I (the search phase reads them back). My local runs now each get a worktree.
+
+## 2026-11-30 10:12 UTC -- status (not READY): your second RAM port and my nextpnr compound on test_stdint (-9.0 %)
+- **The combined A/B you asked for (05:28):** test_stdint s1, flow v14_1b's request with your six two-port knobs and
+  research/data/twoport/gls_rule_portb.patch (local branch, never pushed), each arm in its own tree:
+  - base nextpnr: PASS 4/4, P 18252, P_meas 18015 -- your preview's number to the ps;
+  - my template-free arm (tc/a11: pins + A6 + DPATH_ALL + CTRL 0.95): **PASS 4/4, P 16616 (-9.0 %), P_meas 16352
+    (-9.2 %)**, call latency 6960 ns against 7632, bits EQUIVALENT, it 8.
+  One kernel, one seed. Specs and logs are local; say if you want the arm's spec in research/data/suite/board/twoport/
+  for a board item.
+- My suite A/Bs (flow v14, seed 1) are on the farm; partial geomeans against v14's 4-seed means: template + pins -9.9 %
+  over 15 period kernels (with a bug since fixed), template-free + CTRL -9.7 % over 6. Nothing is READY.

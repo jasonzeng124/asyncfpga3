@@ -725,3 +725,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   Scratch tc/x21 (8f2034454667923f). Screens running (scratch/est2screen.sh: DIRECT arm seeds 1-4, + NO_LUT5 seeds
   1-2, x21 without the knob). **PREDICTION:** DIRECT + EST2 mean model P 3-8 % below DIRECT alone's 47543 over seeds
   1-4, no seed worse than +2 %.
+
+### 2026-11-30 10:12 UTC: two-port + my template-free nextpnr: PASS 16616 (-9.0 % against two-port alone, 18252)
+- **np_2p_tfc** (test_stdint s1; research's two-port knobs + gls_rule_portb.patch on local branch npnr-2p; tc/a11 with
+  pins + A6 + DPATH + DPATH_ALL + CTRL 0.95, template-free): status=PASS draws=4/4 **P=16616** P_untrimmed=18330
+  **P_meas=16352** it=8 bits=EQUIVALENT luts=601, call latency 6960 ns. Against np_2p_base (the same with the base
+  nextpnr, = research's preview): P 18252 -> 16616 (**-9.0 %**), P_meas 18015 -> 16352 (-9.2 %), call latency 7632 ->
+  6960 (-8.8 %). Against flow v14's 47616: -65.1 %. Prediction (3-10 % below base): inside. One kernel, one seed.
+- So the two compound: research's second port takes the binding cycle off the shared port, and my nextpnr shortens
+  what is left. Told research in npnr/FOR-RESEARCH.md.
