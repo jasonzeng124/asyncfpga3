@@ -4688,3 +4688,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - T244 (OVERSTATED, minor, at the top): v10's "53 of 62 pass" and item 44's "50 of 50" count image_resize (array check
   blind to lost stores at 2 per call) and video_filter (blind at any count: its one call maps p -> p). Board agent's
   finding (oracle_audit), re-derived by the audit. research also posted an idle-time list (7f2291078e) for the board.
+### progress 19:01
+- research 835a70b5aa queued item 59 (26 two-port routes of v14tp; image_resize left out citing T243). Own pairs:
+  v14tp vs v14 same seeds 22 pairs, geomean -50.8 %, 22 / 22 faster -- exact. T245 pre-run started (26 rebuilds at
+  835a70b5aa, patched GLS on six routes).
