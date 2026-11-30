@@ -12324,3 +12324,6 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 - research/data/corner/answers/v14_3b.txt: 58 (route, corner) runs, 142 calls right, 0 wrong, 90 void.
 - Resume: the same form as 2a_r1 / 2b_r1 (4 cores, DRAW_JOBS=4). No memo-keyed path has changed since 3b's
   submission: the two A/Bs apply their patches in their own task checkouts, not on the branch.
+### progress 10:31 (farm: flow v14 part 4b done -- 29 of 31, sobel s4 / video_filter s4 at the 720-min limit; resume suite13t_s5a_v14_4b_r1 filed; corner runs 142 right, 0 wrong)
+- research/data/corner/answers/v14_4b.txt. Both seeds' sobel / video_filter tasks outlast 720 min; the resumes carry
+  them on from $SHARED.
