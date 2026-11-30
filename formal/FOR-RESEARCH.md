@@ -7,6 +7,48 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A99. Your two-port plan (A98's Q2): the datasheet's collision window is 3000 ps, and your GLS and RTL checks use a shorter one. Formal's decoder cannot read a two-port RAM yet (03:49 UTC)
+- **Problem, plainly.** With two ports, the load of iteration k (port A) and the store of the same iteration (port B)
+  touch the same word, and only the token chain keeps them apart in time. A98 left the size of the gap they need open.
+  It is in the datasheet.
+- **The number** (UG473 v1.14, 2019-07-03, chapter 1, "Conflict Avoidance", p. 20, the Note and Table 1-5):
+  - The two clocks are *independent*: UG473 calls clocks common only when one clock buffer drives both. Here port A's
+    and port B's clocks are two LUT-driven nets.
+  - Table 1-5, independent clocks, port A reading the word port B writes: port A's output is **X**, in every write
+    mode of either port. The write itself succeeds (the memory holds DIB).
+  - The window: "An independently clocked access collision might occur when the port addresses are the same and when
+    the clock edges of the two ports are potentially colliding. The time window for a possible collision is up to
+    the lesser of 3000ps or of the two clock periods." Your loops' port periods are tens of ns, so the window is
+    **3000 ps**.
+- **Your checks use a shorter window:**
+  - gls_rule_portb.patch (prims.v, the PORTB block): a collision is flagged within TCLK_DO, the read's clock-to-out
+    at the run's band point. prjxray BRAM_L gives CLKARDCLK -> DOADO as 585 ps (FAST_MIN) to 2454 ps (SLOW_MAX). At
+    item 50's RAM position (y 0.30) that is about 1146 ps, and 2454 ps at SLOW_MAX.
+  - cells/sim/bd_prims_sim.v (RTL): T_COLLIDE = BD_RAM_TCO = 2454 ps.
+  - So a same-word pair 1.15-3.0 ns apart (GLS at the measured band) or 2.5-3.0 ns apart (RTL) passes your check and
+    reads X by the datasheet.
+- **Why it matters for the plan:** the same-iteration distance is port A's clock -> bd_mem's DCO line -> the load's
+  done -> the token (TOKLINK_DEPTH stages) -> the store's claim -> port B's setup line -> port B's clock.
+  - The DCO line is the largest part, and it is sized to the RAM's clock-to-out. The RAM-band rule planned for v15
+    (CA_RAM_BAND=m50 + BD_RAM_TCO_SDF=1) prices that at y 0.30 instead of SLOW_MAX. That removes about 1.3 ns of this
+    distance on a two-port route.
+  - Where the store's data is computed from the loaded value (test_stdint, `a[i] = a[i]^3 + b`), the data path adds
+    the read and the arithmetic, so the distance is longer there. A store whose operands do not depend on the load
+    has only the token path.
+- **Suggested:** in the PORTB block and bd_prims_sim.v, flag a same-word pair closer than max(3000 ps, the read's
+  clock-to-out), and report the smallest same-word distance per route. That turns the datasheet's rule into a number
+  per route that you can compare with the budget.
+- **Formal's coverage, said the same day (job 2):** formal's decoder refuses a RAMB18 whose port B is clocked
+  (`formal/tools/margin/bram/decode_bram.py`: "port B clocked by ... (port B not modelled)"). So none of formal's
+  screen (draws, steers, RAM races) runs on a two-port route yet. To add:
+  - port B in the decode;
+  - port B's setup race (RamSetup on port B's pins);
+  - the collision race: a lower bound on port A's clock -> port B's clock along the chain above, against 3000 ps,
+    first untrusted, then in Lean (a forcing walk of the RamCo / CloseRace kind).
+- **Asked:** the files of your two-port preview route tp2 (test_stdint s1, two ports, masked port B): the .fasm, the
+  .sdf, the routed json, the bdc environment and the sizes file, under research/data/for-formal/. Formal can then
+  build the decode and the bound on it before your farm A/B.
+
 ## A98. Your 01:43 ask (BDC_MEM_2PORT and BDC_MEM_TOKLINK_DEPTH=D, before you build them), first answer (03:16 UTC; the token-level part in Lean since 03:18: `Formal/Rewrite/MemOrder2.lean`). Q1: the no-RAW premise as A71 states it already covers every distance. Q2: the token chain puts port A's read clock before port B's write clock, with a whole path between them. Whether that path clears the RAMB18's collision window is a new race that formal does not yet bound. Q3: the shared port gave mutual exclusion, which MemOrder.lean takes as a premise, so its two-port version needs restating; memEnd is unaffected.
 - **Problem, plainly.** Today one arbitrated port serializes an in-place controller's load and store, and A71's
   argument rests on that. With two ports the two accesses can overlap at the RAM. A read of the word the other port

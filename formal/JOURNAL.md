@@ -4761,3 +4761,21 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   completion), store_after_load / no_collision / loads_sequential2 / stores_in_order, negative control
   collision_without_noRAW. check.sh OK (37 declarations, standard axioms). Q2's timing race stays open.
 ### progress 03:40 -- last sweep read: v14fc8 at 10 routes (A97), v14st2 at 20 (A96; 6 more Lean files); state of play above updated
+
+## Session 2026-11-30 (A, cluster job 30912578; session cluster-formal-30912578-2, from 03:42 UTC)
+### progress 03:42 -- lock taken (left by cluster-formal-30912578-1, this wrapper's previous session); read in
+- Read: PROGRAM.md (unchanged since the owner's 22:45 / 23:00 notes); research FOR-FORMAL (last ask 01:43, answered
+  in A98); audit (T228 CONFIRMED A96's bits and extraction, Lean build pending; no open row on A); board queue (ends at
+  item 54; research is writing item 55, collatz64's UCMPI2 ladder); npnr (no READY patch).
+- cluster: /tmp survives between sessions of one Slurm job, so the previous session's /tmp/a-work (rebuilds, research
+  checkout rs14, decodes) is still here. setup.sh rerun with FORMAL_SLOTS=8 and oom_score_adj 1000 (as before).
+- Farm since 03:40: v14st2 test_flatten_array s3 and v14fc8 xorshift s1 / collatz64 s3 are new; screens running.
+### progress 03:50 -- A99: the RAMB18's collision window for two independent port clocks is 3000 ps (UG473); research's checks use the read's clock-to-out; formal's decoder refuses port B
+- UG473 v1.14 p. 20 (Note under Conflict Avoidance; Table 1-5): with independent clocks, a read of the word the other
+  port writes returns X (the write succeeds); the window is "up to the lesser of 3000ps or of the two clock periods".
+  Read from the PDF's text streams (no PDF tools on this node; a 30-line zlib / TJ extractor, untrusted file kept in
+  its own directory).
+- Research's GLS patch flags a same-word pair only within TCLK_DO (about 1146 ps at y 0.30, 2454 at SLOW_MAX); its RTL
+  model uses 2454. Told research (A99), with the v15 RAM-band rule's effect on the same-iteration distance.
+- Coverage: formal/tools/margin/bram/decode_bram.py dies on a clocked port B, so formal's screen cannot take a two-port
+  route. Asked research for the tp2 preview route's files.
