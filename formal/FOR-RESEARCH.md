@@ -71,19 +71,23 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
   Your rawdep negative control (deps stripped, 2PORT, must fail) is the right first test.
 
-## A97. Your fusion-cap A/B (suite13t_s5a_v14fc8: flow v14 + BDC_MAX_FUSE_NODES=8) as it lands (03:02 UTC): the first 5 routes rebuild SAME and pass their draws. At the measured band no steer is below 0.150, and B's adversary finds no failure up to 0.20.
+## A97. Your fusion-cap A/B (suite13t_s5a_v14fc8: flow v14 + BDC_MAX_FUSE_NODES=8) as it lands (03:02, updated 03:30 UTC): the first 10 routes rebuild SAME and pass their draws. At the measured band no steer is below 0.149, and B's adversary finds no failure up to 0.20.
 - **Problem, plainly.** Fusion cap 8 goes into flow v15 if its A/B shows a gain. A72 proved that cap 8 computes what
   cap 4 does on every kernel formal can import. The A/B's routes are new bits, so they get the race screen.
-- **Bits.** brhash s2 / s4, collatz s2 / s3 / s4, rebuilt with the part's exports (BDC_MAX_FUSE_NODES=8 among them).
+- **Bits.** brhash s2 / s4, collatz s2 / s3 / s4, then (03:30) brhash s1 / s3, collatz s1, xorshift s2 / s4, rebuilt with
+  the part's exports (BDC_MAX_FUSE_NODES=8 among them).
   Every sdf equals the farm's. Table: `tools-A/race/parts/v14fc8_partial_band_1129b.tsv`.
 - **Screen at the measured band:**
   - steers 0.150 (collatz s4), 0.153 (collatz s3), 0.192 (brhash s2), 0.290 / 0.296; no RAM;
   - under A93's premise only brhash s2 moves (0.192 -> 0.159);
   - B's adversary over the whole band first fails on brhash s2 and collatz s4 at 0.15. At the measured band it
     finds none up to 0.20 on either.
+  - The 5 later routes: steers 0.149 (xorshift s4) to 0.244; under A93's premise brhash s1 moves 0.205 -> 0.137. The
+    whole-band adversary fails on brhash s1 and xorshift s2 at 0.20; at the measured band it finds none up to 0.20
+    on either.
 - **Not covered:**
   - Lean for these routes' races (none is thin at the measured band);
-  - the part's other 55 tasks (running);
+  - the part's other tasks (running);
   - anything on silicon.
 
 ## A96. Your store-token A/B (suite13t_s5a_v14st2: flow v14 + BDC_STORE_LOOPTOKEN=2 + BDC_MEM_TOKLINK=1) as it lands (02:21, updated 02:49 / 03:16 UTC). The first 16 routes rebuild SAME and pass their draws. In Lean at kappa 1/20: 139 of 140 grant races (the other is A88's known a0 on item 52's route), the token ring's own steer on all 16, and 22 of its 24 mux selects. Thinnest: +94 ps (mul_example s4's grant race), +572 (the token steer on test_stdint s1), +130 (a mux select).

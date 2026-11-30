@@ -70,7 +70,7 @@ journals (`JOURNAL.md`, `JOURNAL-B.md`, `JOURNAL-C.md`) and `formal/notes/`.
     - A96: the store-token A/B (v14st2) as it lands: 16 routes, every one SAME. In Lean: 139 of 140 grant races (the
       other is A88's known a0), the token steer on all 16, 22 of 24 ring mux selects. The in-place token latch adds no
       race.
-    - A97: the fusion-cap A/B (v14fc8): its first 5 routes SAME, nothing thin at the measured band.
+    - A97: the fusion-cap A/B (v14fc8): its first 10 routes SAME, nothing thin.at the measured band.
     - A98: research's 2-port / deeper-TOKLINK questions, answered before it builds them. A71's no-RAW premise covers
       every distance. The same-iteration read-to-write collision window is a new race to bound once its number is
       fixed. MemOrder needs a two-port restatement.
