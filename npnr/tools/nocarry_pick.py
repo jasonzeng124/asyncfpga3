@@ -14,10 +14,12 @@ feeding a chain) before abc sees the logic, and abc cannot collapse across those
 gates.  A wide add stays on its chain: collatz's 32-bit 3n+1 is 1 LUT + 8 CARRY4s, 7 LUT levels as gates.  Bundled
 data sizes every line to its data path, so a shorter data path is a shorter line and a shorter period.
 
-Model (judge units at the flow column, from the routed DPATH traces of test_stdint s1, npnr/JOURNAL.md 2026-11-30):
-a LUT 575 ps (a routed hop ~500 + the LUT), a MUXF7 / MUXF8 210 (the slice-local wire + the mux), a CARRY4 350 when
-entered from a LUT of its slice and 100 from the chain below (CI), a DSP48E1 2500.  Inputs are the region's *data*
-ports at 0; the result is the worst *data* output.  The hop out of the region is the same both ways and not counted.
+Model (the judge's units, cells/gls corner_sdf.py's flow column: LUTs and wires at band 0.288, CARRY4 and MUXF7 /
+MUXF8 at SLOW_MAX, the rest at 0.288; values from a routed SDF of this chipdb): a LUT 570 ps (a routed hop ~500 + the
+LUT's 68), a MUXF7 / MUXF8 350 (slice-local wire + 220-310), a CARRY4 600 entered from a LUT of its slice (S / DI:
+230-580 to CO3 / O3 + the local wire) and 160 from the chain below (CIN -> CO 157), a DSP48E1 1460 from A / B (B -> P
+571:1310:3656) and 610 from the cascade (PCIN -> P 246:567:1518).  Inputs are the region's *data* ports at 0; the
+result is the worst *data* output.  The hop out of the region is the same both ways and not counted.
 
 Cache: BD_NOCARRY_CACHE (default /tmp/bd_nocarry_cache-UID), one file per (region text, yosys binary, DSPOPT, this
 script), written by rename."""
@@ -29,7 +31,7 @@ import subprocess
 import sys
 import tempfile
 
-W_LUT, W_MUXF, W_CARRY, W_CARRY_CI, W_DSP = 575, 210, 350, 100, 2500
+W_LUT, W_MUXF, W_CARRY, W_CARRY_CI, W_DSP, W_DSP_CASC = 570, 350, 600, 160, 1460, 610
 
 
 def regions(src):
@@ -83,7 +85,7 @@ def worst_path(js, top):
                 elif t == "CARRY4":
                     w = W_CARRY_CI if p in ("CI", "CYINIT") else W_CARRY
                 elif t.startswith("DSP48"):
-                    w = W_DSP
+                    w = W_DSP_CASC if p.startswith(("PCIN", "ACIN", "BCIN", "CARRYCASCIN")) else W_DSP
                 else:
                     w = 0
                 if best is None or a + w > best:
