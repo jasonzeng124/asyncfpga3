@@ -12320,3 +12320,7 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 - On the farm: suite13t_s5a_v14tp submitted, 36 tasks; v14ps queued.
 - claude/npnr: their base arm reproduced the two-port test_stdint route to the ps (18252). Their own nextpnr on top
   gives 16616 (-9.0 %), not READY yet.
+### progress 10:29 (farm: flow v14 part 3b done -- 29 of 31 finished, 2 hit the 720-min limit (sobel s3, video_filter s3); resume suite13t_s5a_v14_3b_r1 filed; corner runs 142 calls right, 0 wrong)
+- research/data/corner/answers/v14_3b.txt: 58 (route, corner) runs, 142 calls right, 0 wrong, 90 void.
+- Resume: the same form as 2a_r1 / 2b_r1 (4 cores, DRAW_JOBS=4). No memo-keyed path has changed since 3b's
+  submission: the two A/Bs apply their patches in their own task checkouts, not on the branch.
