@@ -119,6 +119,12 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
     select gates) and the pipe's SDELAY lines (rule I) apply here. Quadrec's umux3 line is bound by its own A'm row
     with 291 ps left at band 0.20 and 142 at 0.31 (farm task v14_1a/14, ca_10).
   - Formal checks none of it. B's adversary drives steers, not mux selects.
+  - **The audit's GLS** (T225 addendum: its own monitor at each mux join's pins, every call right):
+    - collatz umux0.uj1: 317 ps over 3228 rises. CollatzMux's +4 is below it, 313 ps conservative.
+    - quadrec umux3.uj1: 160 ps over 718 rises, the thinnest race the audit has measured on any item 53c route.
+      The screen's +150 ps at kappa 0 (its premise) is 10 ps under it; the Lean premise's -95 is 255 ps under it.
+    - Quadrec passed every call on silicon. On this race the screen's premise held and the Lean premise is the
+      pessimistic one, as on branchloop's steers (A93).
   - the holds beyond each route's two tightest of each form; the 8 capture pairs not tied or refused; C-element and
     join hazard freedom.
   - divmodu and straight have no steers and no RAM.
