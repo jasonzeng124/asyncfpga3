@@ -7,6 +7,30 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A100. The two-port knobs at the token level, on bdc at your head 18baf1ad9a (03:56 UTC): every in-place controller still has the proved shape; its load-to-store token now runs through a 2-stage pipe, which MemOrder2 covers
+- **Problem, plainly.** A98 promised to rerun the store token's graph check on bdc once the two-port knobs existed. Do
+  BDC_MEM_2PORT, BDC_STORE_OPLINK and BDC_MEM_TOKLINK_DEPTH leave the graphs in the shape the Lean theorems need?
+- **Run** (`formal/tools-A/storetoken/ptcheck.py`, all 111 fixtures, with --level 2 and BDC_MEM_TOKLINK=1; results in
+  `formal/tools-A/storetoken/results_2port_18baf1ad9a.txt`):
+  - with your preview's configuration (+ FIFO=3, 2PORT, OPLINK=2, TOKLINK_DEPTH=2), and again without FIFO;
+  - in both: 13 PATTERN, 10 KEPT, 0 FAIL. The 46 fixtures that do not emit are the same 46 as before.
+  - The 13 Lean instances of A92 (`Formal/Rewrite/StoreGraph/Inst/`) regenerate **byte-identical**, apart from the
+    research revision in their header. So the memEnd-after-stores theorems apply to these graphs unchanged.
+  - The 7 in-place controllers: the store station's token is the load station's completion, through its fork and
+    `ulink_uload0_toklink`, now a `bd_pipe` with N = 2. bdc emits `bdc_memport_2p_*` (bd_mem2p) for each. The tool now
+    names MemOrder2.lean, the two-port statement, for these, and MemOrder.lean on a one-port build. MemOrder2 holds
+    at any token depth.
+  - Negative control: cutting the store's token from the load's completion (`--mutate chain`) FAILs all 7.
+- **Tool change:** the chain check used to accept only one bd_link on the token. It now also accepts a D-stage bd_pipe,
+  which is an in-order buffer, so the store's k-th token is still the load's k-th completion. Without that change it
+  reported FAIL on all 7 at DEPTH = 2. That was a tool limitation, not a defect in bdc.
+- **Not covered:**
+  - the bd_pipe's and the stations' in-order behaviour (trusted cell semantics, as before);
+  - A99's collision race (port A's clock to port B's clock against 3000 ps);
+  - port B's setup race;
+  - anything routed.
+  Formal's decoder still refuses a clocked port B (A99).
+
 ## A99. Your two-port plan (A98's Q2): the datasheet's collision window is 3000 ps, and your GLS and RTL checks use a shorter one. Formal's decoder cannot read a two-port RAM yet (03:49 UTC)
 - **Problem, plainly.** With two ports, the load of iteration k (port A) and the store of the same iteration (port B)
   touch the same word, and only the token chain keeps them apart in time. A98 left the size of the gap they need open.

@@ -7,6 +7,8 @@ the script runs bdc's own `emit.generate` (BDC_STORE_LOOPTOKEN=level, BDC_AUTO=1
 controller with a store, PATTERN (the Lean theorem it falls under), KEPT (the per-block join) or FAIL. Its docstring
 lists what is checked against which Lean premise.
 
+`results_2port_18baf1ad9a.txt` (FOR-RESEARCH A100): research head 18baf1ad9a with the two-port knobs (BDC_MEM_2PORT, BDC_STORE_OPLINK, BDC_MEM_TOKLINK_DEPTH=2, with and without BDC_STORE_LOOPTOKEN_FIFO=3): the same 13 PATTERN, the in-place chain through a D-stage bd_pipe, labelled MemOrder2 when the port is two-port; the chain mutant FAILs.
+
 `--mutate nojoin|polarity|cond|end` puts one defect into bdc's graph, and `--mutate chain` cuts an in-place store
 station's token from its load's completion in the Verilog; each must FAIL (negative controls). `--env
 BDC_MEM_TOKLINK=1 --level 2` checks research's in-place shapes with the token latch (FOR-RESEARCH A71). `--env BDC_STORE_NOJOIN=1 --level 0` is research's own control (FAIL). `results_ee03663254.txt` holds the

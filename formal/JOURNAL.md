@@ -4779,3 +4779,12 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   model uses 2454. Told research (A99), with the v15 RAM-band rule's effect on the same-iteration distance.
 - Coverage: formal/tools/margin/bram/decode_bram.py dies on a clocked port B, so formal's screen cannot take a two-port
   route. Asked research for the tp2 preview route's files.
+### progress 03:56 -- A100: ptcheck on bdc 18baf1ad9a with the two-port knobs; the 13 StoreGraph instances byte-identical; the chain through a D-stage bd_pipe
+- Research worktree rs18 at 18baf1ad9a (read-only). ptcheck --level 2 with TOKLINK + 2PORT + OPLINK=2 + DEPTH=2, with and
+  without FIFO=3: 13 PATTERN / 10 KEPT / 0 FAIL / the same 46 not emitting; --lean output equal to A92's 13 files
+  apart from the revision string.
+- First run: FAIL on all 7 in-place controllers at DEPTH=2. Cause: ls_chain matched only bd_link; DEPTH > 1 emits
+  bd_pipe #(.N(D)). Fixed (bd_pipe accepted, depth reported); 2PORT alone and OPLINK alone had passed. The chain mutant
+  still FAILs all 7. The tool now names MemOrder2 when the controller's port is bdc_memport_2p_*.
+- Item 55 (collatz64 v10 s1, UCMPI2 13 -> 3): research asked at 03:44 for per-step bounds before the board runs it;
+  item55_step.sh (br5 / br6 / br7, both halves, screen + Lean emit + formal's draws) running on all 8 steps.

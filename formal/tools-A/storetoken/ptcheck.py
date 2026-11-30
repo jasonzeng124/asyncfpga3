@@ -32,7 +32,9 @@ What is checked, against the Lean structures (Formal/Rewrite/StoreToken.lean, Fo
                      (exitjoin_after_stores; orig_exit_after: the per-block join gave x the same guarantee).
   MemOrder.Acc.Kept chain   (=2 in-place controllers, Verilog) one load and one store on the controller, and the store
                      station's program-order token (bdc_store_seq_*'s c) is the load station's completion, through
-                     its fork and, with BDC_MEM_TOKLINK, one bd_link (`--mutate chain` cuts it: must FAIL).
+                     its fork and, with BDC_MEM_TOKLINK, one bd_link, or with BDC_MEM_TOKLINK_DEPTH=D > 1 one D-stage
+                     bd_pipe (`--mutate chain` cuts it: must FAIL). With BDC_MEM_2PORT=1 (the controller's port is
+                     bdc_memport_2p_*) the line names MemOrder2.lean, the two-port statement, instead of MemOrder.lean.
 Not checked, because no theorem uses it: the ring's mux, the entry fork, the tap on the loop merge's index.
 Trusted: the node semantics in the Lean header (bdc's fork / join / cond_br / mux / control_merge cells at the
 token level). This script reads bdc's data structures; it does not re-derive them.
@@ -112,10 +114,14 @@ def ls_chain(vtext, store, load):
     if not m:
         return None
     tok, via = m.group(1), []
-    lk = re.search(r"bd_link\s*#\([^;]*?\)\s*(\w+)\s*\(\s*\.rst\(rst\),\s*\.req_in\((\w+)\)[^;]*?\.req_out\("
-                   + re.escape(tok) + r"\)", vtext, re.S)
+    # BDC_MEM_TOKLINK: one bd_link; BDC_MEM_TOKLINK_DEPTH=D > 1 (research 37f9d18aa4): a D-stage bd_pipe. Either is an
+    # in-order buffer, so the store's k-th token is still the load's k-th completion (MemOrder2's Kept, any depth).
+    lk = re.search(r"\b(bd_link|bd_pipe)\s*#\(([^;]*?)\)\s*(\w+)\s*\(\s*\.rst\(rst\),\s*\.req_in\((\w+)\)[^;]*?"
+                   r"\.req_out\(" + re.escape(tok) + r"\)", vtext, re.S)
     if lk:
-        via.append(lk.group(1)); tok = lk.group(2)
+        n = re.search(r"\.N\((\d+)\)", lk.group(2))
+        via.append(lk.group(3) + (f" (bd_pipe N={n.group(1) if n else '?'})" if lk.group(1) == "bd_pipe" else ""))
+        tok = lk.group(4)
     for fk in re.finditer(r"bd_fork\s*#\(\.N\(\d+\)\)\s*(\w+)\s*\(\.rst\(rst\),\s*\.req\((\w+)\)[^;]*?"
                           r"\.req_out\(\{([^}]*)\}", vtext, re.S):
         if tok in [x.strip() for x in fk.group(3).split(",")]:
@@ -134,7 +140,13 @@ def inplace_note(nodes, prod, mc, stores, vtext):
     if len(loads) != 1 or len(stores) != 1:
         return None
     ch = ls_chain(vtext, nodes[stores[0]]["name"], nodes[loads[0]]["name"])
-    return None if ch is None else f"; in-place, LS chain {ch} (MemOrder)"
+    if ch is None:
+        return None
+    # BDC_MEM_2PORT=1 (research 37f9d18aa4): the controller's port is bdc_memport_2p_* (load on port A, store on port B,
+    # no arbiter between them). MemOrder.lean's Kept assumes the arbiter's single serving order; MemOrder2.lean is the
+    # two-port statement (access intervals, no total order).
+    two = re.search(r"\bbdc_memport_2p\w*\s*(?:#\([^;]*?\))?\s*u" + re.escape(mc["name"]) + r"_uport\s*\(", vtext, re.S)
+    return f"; in-place, LS chain {ch} " + ("(MemOrder2: two ports)" if two else "(MemOrder)")
 
 
 LEANREC = []   # (--lean) the ring and its exit join for each ExitD / ExitM / exitjoin PATTERN controller
