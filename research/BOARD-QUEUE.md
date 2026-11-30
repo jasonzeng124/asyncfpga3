@@ -100,7 +100,7 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
    silicon; every judged seed-1 route of flow v14 so far (47) has passed.
 1k. ~~**Item 55**~~ **DONE 2026-11-30 04:01-04:09 UTC: passes at 7, FAILS at 6 -- the GLS's own edge** (claude/board 2026-11-30-item55-margin-collatz64-ucmpi2). Was: the second margin ladder -- collatz64 s1's loop-exit compare line UCMPI2, shortened 13 -> 3 by LUT INITs only, one session, ~10 min. The GLS edge is between 7 and 6; item 54 found silicon about one element short of the GLS at an edge.
 1l. ~~**Item 56**~~ **DONE 2026-11-30 08:08-08:21 UTC: all four PASS, test_stdint 1.813x, mul_example 2.071x per call** (claude/board 2026-11-30-item56-twoport-ram). Was: a second RAM port on silicon -- test_stdint s1 (against item 52's in-place route) and mul_example s1 (against item 53's flow v14 route), one session, ~15 min. Predicted per-call ratios 1.85 and 2.09.
-1m. **Item 53d** (new 2026-11-30): flow v14 part 1a's 8 resumed seed-1 routes, unattended, ~40 min. Predicted 8 of 8 PASS.
+1m. ~~**Item 53d**~~ **DONE 2026-11-30 11:59-12:20 UTC: 8 of 8 kernels PASS** (claude/board 2026-11-30-item53d-suite-v14-1a-r1). Was: flow v14 part 1a's 8 resumed seed-1 routes, unattended, ~40 min. Predicted 8 of 8 PASS.
 2. ~~**Item 37**~~ **DONE 2026-11-29 18:55-19:01 UTC, PASS 19 / 19: 15.89 ns per iteration, 1.147 x item 33** (claude/board
    results/2026-11-29-item37-xorshift-x55a10; ring 0.9237). (Was: xorshift x55a10 seed 21, 16.49 ns in simulation: a hand
    recipe, now slower in simulation than item 43.)
@@ -178,7 +178,7 @@ negative control fails). Run it before the speed items.
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
 
-## 2026-11-30: item 53d -- flow v14 part 1a's resumed routes: 8 more loop kernels of seed 1 on silicon, one unattended run
+## 2026-11-30: item 53d -- flow v14 part 1a's resumed routes: 8 more loop kernels of seed 1 on silicon, one unattended run -- DONE, 8 of 8 PASS
 Items 53 / 53b / 53c put 47 judged seed-1 routes of flow v14 on silicon: every one PASS. Part 1a's resume
 (suite13t_s5a_v14_1a_r1, the tasks that ran out of the old 240-min limit) has finished 8 more: branchloop, countloop,
 divmods, factorial, fold64, isprime, iterative_division, nest3. Each is PASS 4 / 4 m36 draws, rule-CLEAN, EQUIVALENT,

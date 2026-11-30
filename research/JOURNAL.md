@@ -12342,3 +12342,9 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 - research/data/suite/board/v14_1a_r1/: branchloop, countloop, divmods, factorial, fold64, isprime,
   iterative_division, nest3. Made by mk_board_specs.py --stagefix --part-env --cache cache_v11.tsv; every one rebuilt
   to its recorded sdf, with the trimmed fasm md5s filled. Dry run 8 / 8, with the corrupted control 0 / 8.
+### progress 12:23 (BOARD, claude/board 9da02d4a1c: ITEM 53d PASS -- 8 of 8; flow v14 seed 1 on silicon now 55 of 55 judged routes)
+- claude/board results/2026-11-30-item53d-suite-v14-1a-r1: branchloop, countloop, divmods, factorial, fold64, isprime, iterative_division and nest3. All 8
+  rebuilt to their specs' sdf / fasm, ffmux-clean. 115 calls and 230 transactions, every one right against the C; no
+  hang. As predicted.
+- With items 53 / 53b / 53c, every judged seed-1 route of flow v14 has run on silicon and passed. Still outstanding:
+  gcd / digitsum / digitdiv (second resume), and test_divui, whose route is not rule-CLEAN.
