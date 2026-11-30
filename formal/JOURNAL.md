@@ -4729,8 +4729,8 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
     - A92: the graph step for all 13 =2 controllers in Lean, the same with TOKLINK (audit T220, T227).
     - A96: the A/B v14st2 at 16 routes, all SAME. 139 / 140 grant races, the token steer on all 16, and 22 / 24 ring
       mux selects in Lean; the in-place token latch adds no race.
-    - A98: research's 2-port / deeper-TOKLINK questions answered before it builds them (argument; NoRAW is for every
-      distance, Lean-checked).
+    - A98: research's 2-port / deeper-TOKLINK questions answered before it builds them. NoRAW is for every
+      distance. The two-port token-level argument has been in Lean since 03:18 (MemOrder2).
     - The FIFO knob is read (A92).
   - A97: the fusion-cap A/B v14fc8: 5 routes, all SAME, nothing thin.
   - A93: the steer screen's operand premise is stronger than the Lean extraction's (bd_link.v's req leads data).
@@ -4751,8 +4751,8 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
     - all: CA_CELL_BAND=m36 PNR_TIMEOUT=3600.
   - npnr: its suite A/B (np_v14ab_p / _pat / _patd) is queued on the farm; no READY patch yet. To rebuild those routes,
     build the variant (npnr/patches/npnr-async-timing.patch on e79c6b16; the audit built tc/a6 itself, T226).
-  - research's 2PORT / TOKLINK_DEPTH (A98) when built: ptcheck on its graphs, a two-port MemOrder in Lean, the
-    read-to-write collision race.
+  - research's 2PORT / TOKLINK_DEPTH (A98) when built: ptcheck on its graphs, the read-to-write collision race. The
+    two-port MemOrder has been in Lean since 03:18 (MemOrder2).
   - Open Lean work: a TabStable rule for constant sources (mux selects); a two-stage premise for pipe selects; link
     nodes in StoreGraph (FIFO); captures on items 53 / 53b.
 - **Next re-read:** 03:14 done (PROGRAM unchanged; FOR-FORMAL's 01:43 ask answered in A98).
