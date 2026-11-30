@@ -4708,3 +4708,4 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   divmodu's needed maxRecDepth 20000. tools-A/race/capture/ holds the pipeline (pairs / run1 / merge), now committed.
 - FEASIBILITY.md's 2026-11-29 block brought up to A95.
 - v14st2 (store-token A/B): 9 routes SAME, draws pass; its Lean set running.
+### progress 02:21 -- A96: the store-token A/B (v14st2) as it lands: 9 routes SAME; 18 Lean files (grant races +178 thinnest, token steers +718 thinnest)
