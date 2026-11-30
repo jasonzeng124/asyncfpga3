@@ -12566,3 +12566,11 @@ cluster: /tmp kept (same job); session -1's local flow of dot2 s1 under flow v15
     route, rebuilt here byte for byte: sdf e1f03ed6, fasm 97d57fc1), the kernel's load port on array a (a[b[i]]),
     umem_controller3 station 0's setup line USETUP 12 -> 10 / 8 / 7 / 6 / 5 / 4 / 3 / 2 / 1 (margin_step.sh: 4 LUT INIT
     lines per step, nothing else). GLS at the measured band running on 8 / 6 / 5 / 4 / 3.
+### progress 17:59 (board_suite.sh runs per-seed specs: K_sS.spec takes K's vectors / oracle / bit directory; mock 3 / 3 and 1 / 1, a flipped result and a hung call FAIL)
+- mk_board_specs.py --all writes one spec per (kernel, seed) as K_sS.spec, and board_suite.sh used the spec's name as
+  the kernel's (vectors, oracle, bit directory), so no multi-seed item could run. Now a name ending in _sN is split:
+  K for the vectors / oracle / cells/build/hw/K_bench_gen, K_sN for the spec, the work directory and the verdict line;
+  a plain K.spec runs exactly as before.
+- Mock bench (BQ_MOCK=1 BQ_SKIP_REBUILD=1): v14tp test_stdint_s2 / iir_s1 / share_test_2_s3 PASS 4/4, 1/1, 3/3; twoport
+  test_stdint (a plain spec) PASS 4/4. Negative controls: MOCK_CORRUPT=0 on iir_s2 -> "FAIL 0/1 | 0: odata 00a7e7a6,
+  the C says 00a7e7a7", exit 1; MOCK_HANG=1 on mul_example_s3 -> "FAIL 2/3 | 1: array 0 after the call differs".
