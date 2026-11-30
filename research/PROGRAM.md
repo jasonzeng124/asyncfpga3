@@ -24,6 +24,18 @@ Suggestions, yours to judge:
   - Write the prediction first, and test a fit on routes it never saw.
   - Correctness keeps its margin for other dies: the draws and corners stay. A speed quoted at this board's band says
     so.
+- **Then, 17:4x UTC: "also maybe time things on the board, or dynamatic kernels on board too idk".** He is unsure
+  ("idk"); judge the value.
+  - **Time parts, not only whole kernels.** For example: a ring through one route's own delay line or request path, a
+    carry-chain time-to-digital converter in the bench, the memory port's round trip, one handshake stage. Each gives
+    a silicon delay to check the model against, one part at a time, where a kernel's ns per iteration only checks the
+    sum.
+  - **Dynamatic's own circuits on the board.** Today the Dynamatic side of every ratio is nextpnr's static timing
+    times a simulated cycle count, while ours is silicon or the GLS at the measured band.
+    - Run its exported Verilog (dyn_export.py; already routed) in a bench of its own, and sweep its clock until
+      answers go wrong. That gives its period on the same die: a ratio of silicon to silicon, with no corner to argue
+      about.
+    - A few kernels would show whether it is worth more: collatz, xorshift, one memory kernel.
 
 ## Owner, 2026-11-29 23:00 UTC: the nextpnr lead moves to a bot of its own (`claude/npnr`)
 
