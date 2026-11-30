@@ -24,6 +24,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   npnr/tools/ab_table.py np_np_v14ab_p np_np_v14ab_pat np_np_v14ab_patd` after `git fetch origin claude/cluster`.
 
 ## Later (small ideas, one line each)
+- The SA refinement after HeAP annealed from temperature 5e-5 (NEXTPNR_REFINE_TEMP, npnr-dev): kernel wirelength
+  70.9k vs ~87k, refinement 48 s vs 9 s, but uaddi0's routed D 6820 vs 6464 and nextpnr's routed period 50561 vs
+  49221 (test_stdint screen): compaction overall does not shorten the critical data paths.
 - nextpnr's SA placer from scratch (NEXTPNR_PLACER=sa, npnr-dev) with DPATH: still at its first iteration after 8.5
   minutes on test_stdint; too slow for a flow that places a kernel ~10 times. Dropped.
 
@@ -342,4 +345,17 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   call latency 16608 ns (v14 18816: -11.7 %) rule=clean it=5 bits=EQUIVALENT luts=409 (= v14). One kernel, one seed:
   binary_search (same arm) and collatz (template-free, a8) are running; the farm's patd arm is the suite test.
 - npnr/tools/lp_table.py tabulates the local A/B against v14's result lines.
+
+### 2026-11-30 03:47 UTC: test_stdint's four shipped cycles, split (v14, template, pins + A6 + template, + DPATH)
+
+  | route | P | inside lines | into lines | out of lines | control |
+  |---|---|---|---|---|---|
+  | v14 | 47616 | 16523 (41 arcs) | 4300 | 5630 | 21163 (39) |
+  | template only | 43977 | 15398 (40) | 5022 | 5537 | 18020 (38) |
+  | pins + A6 + template | 43987 | 19862 (63) | 5755 | 5315 | 13055 (33) |
+  | **+ DPATH** | **41158** | **15818 (55)** | 4686 | 4643 | 16011 (38) |
+
+- DPATH brought the lines back to v14's length in ps (with faster elements, so more of them) and kept most of the
+  pins' control gain (-5.2 ns against v14). The longest non-line hops left on its cycle are 400-610 ps (memory port's
+  setup line entry, ulink_n12__0's C node, uaddi0's join, the store's hold), most crossed twice per iteration.
 
