@@ -20,6 +20,8 @@ NT=$SHARED/npnr/tc/a8
 [ -x "$NT/openxc7/bin/nextpnr-xilinx" ] || { echo "npnr A/B $ARM: no toolchain at \$SHARED/npnr/tc/a8 (np_build_a8 not done)" > "$OUT/task.txt"; exit 1; }
 # tc/a8 must carry the template-free DPATH (np_build_a8's binary)
 grep -aq "async-dpath: template-free" "$NT/openxc7/bin/nextpnr-xilinx" || { echo "npnr A/B $ARM: tc/a8 has no template-free DPATH" > "$OUT/task.txt"; exit 1; }
+NSHA=$(sha256sum "$NT/openxc7/bin/nextpnr-xilinx" | cut -c1-16)
+[ "$NSHA" = d1f2959c933c8b31 ] || { echo "npnr A/B $ARM: tc/a8 nextpnr is $NSHA, not np_build_a8's d1f2959c933c8b31" > "$OUT/task.txt"; exit 1; }
 export TC=$NT
 for kv in $KNOBS; do export "$kv"; done
 unset NEXTPNR_ASYNC_GRAPH

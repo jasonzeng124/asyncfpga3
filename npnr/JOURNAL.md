@@ -19,8 +19,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   (NEXTPNR_ASYNC_GRAPH); a7b = a6 + DPATH (NEXTPNR_ASYNC_DPATH: the data cones of lines on critical cycles, timed as
   DAGs; the connections on the path that sets each line get the line's criticality). In progress (npnr-dev, not
   built): template-free DPATH (NEXTPNR_ASYNC_DPATH_ALL) for the 17 kernels the event graph cannot time.
-- **Farm, all three waiting for cores since 01:47 / 02:04 UTC:** np_v14ab_p (pins), np_v14ab_pat (+ A6 + template),
-  np_v14ab_patd (+ DPATH): 46 judged seed-1 kernels each against v14's own results. Score: `python3
+- **Farm, waiting for cores (filed 01:47 / 02:04 / 03:48 UTC):** np_v14ab_p (pins), np_v14ab_pat (+ A6 + template),
+  np_v14ab_patd (+ DPATH), np_v14ab_tf (pins + A6 + template-free DPATH, tc/a8 d1f2959c): 46 judged seed-1 kernels
+  each against v14's own results. Score: `python3
   npnr/tools/ab_table.py np_np_v14ab_p np_np_v14ab_pat np_np_v14ab_patd` after `git fetch origin claude/cluster`.
 
 ## Later (small ideas, one line each)
@@ -358,4 +359,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 - DPATH brought the lines back to v14's length in ps (with faster elements, so more of them) and kept most of the
   pins' control gain (-5.2 ns against v14). The longest non-line hops left on its cycle are 400-610 ps (memory port's
   setup line entry, ulink_n12__0's C node, uaddi0's join, the store's hold), most crossed twice per iteration.
+
+### 2026-11-30 03:48 UTC: farm: np_build_a8 done; arm tf filed
+- np_build_a8 (submitted 02:54, done 03:03 UTC): patch 211283ec32fc914b (template-free DPATH; not yet DPATH_EN), source
+  the image's own tree bfdeaf7c + patches/, **binary d1f2959c933c8b31, toolchain.sh 10 ok, no-knob proof OK (sdf
+  49bac850, trimmed fasm 810f90ab)**. $SHARED/npnr/tc/a8 is ready.
+- Filed **np_v14ab_tf** (npnr/cluster/requests/np_v14ab_tf.sh): flow v14 (+ AUTO_PNR_RETRY=1) on the 46 judged
+  seed-1 kernels with tc/a8 (sha checked), pins + A6 + template-free DPATH, no template. Prediction in its header:
+  geomean -5 .. -12 % over the 46; on the 27 with a template within +-3 % of arm patd.
 
