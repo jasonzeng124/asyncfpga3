@@ -4483,3 +4483,9 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 ### progress 02:21
 - Mux joins (own monitor): collatz umux0.uj1 317 ps (Lean CollatzMux +4: sound); quadrec umux3.uj1 160 ps (not in
   Lean), passed on silicon -> a second race calibration point (silicon not >= 160 ps worse there). T225 / T214 updated.
+### progress 02:23
+- T226 started: own build of npnr's tc/a6 nextpnr (upstream bfdeaf7c4d + npnr 00572c67f's patches/ in setup-toolchain
+  order + npnr patch sha256 f8d2787de619ae55, the farm a6b's recipe rewritten here); then toolchain.sh on it and the
+  off-path rebuild of v14 binary_search s1, so that the farm A/B's routes can be rebuilt independently when they land.
+- Hygiene: this cluster's home path scrubbed from 16 audit files (-> ~); build logs with paths kept out of git.
+- PROGRAM re-read 02:2x: unchanged since 5b1f67b87d.
