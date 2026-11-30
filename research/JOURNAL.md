@@ -12504,3 +12504,32 @@ cluster: /tmp kept (same job); session -1's local flow of dot2 s1 under flow v15
   research/data/v15/README.md and the eight staged parts updated; still not filed.
 - Waiting for: the local dot2 v15 flow's m50 draws (2 of 4 done, every batch DONE with odata as the C gives; the last two
   started at 17:2x). If dot2 writes its PASS line, v15 is filed.
+### progress 17:33 (NEW LEAD, big by the owner's test: loop unrolling in the frontend -- never tried here; first test on countloop launched with its prediction)
+- **Why:** after v15's memory levers, the class furthest from Dynamatic is the loops Dynamatic runs at one cycle per
+  iteration. Flow v14 at the measured band against Dynamatic's on-merges circuit (same corner; v14's farm results, P_meas
+  median over seeds, against research/data/corner/README.md's Dynamatic column): quadrec 2.28, varshift 2.27, fold64
+  2.02, countloop 1.97, xorshift 1.97, twoloops 1.94, lfsrfind 1.83, collatz64 1.66, collatz 1.49 (and image_resize 4.47,
+  fill 3.27, sqrtsub 2.92 before v15's token / two-port / pad-stall fixes); v14's geomean at the measured band is ~1.16
+  over 35 kernels (v10's restated 1.228 over 37; a preview, not the headline). On those loops each iteration pays a
+  fixed handshake / control cost: the npnr bot's hop count (claude/npnr 17:12) puts the protocol's hops at ~45 % of the
+  cycle, and on countloop s1 the loop test alone (ucmpi1, 15 elements, 5.7 ns) plus the condition's fork to every steer
+  is the critical cycle (research/data/corner/cycles.md). Unrolling by N pays that once per N iterations. grep finds no
+  unrolling anywhere in the journal, PROGRAM or bdc (frontend.sh's clang -funroll-loops is a no-op at -O0).
+- **What:** bdc/frontend.sh step 4d, opt-in BDC_FE_UNROLL=N (in a scratch worktree, not committed yet): LLVM 18's
+  loop-unroll with -unroll-runtime -unroll-count=N, then instcombine + indvars (32-bit-only data layout, as step 4b) +
+  simplifycfg; an undef the unroller leaves in an integer phi becomes 0. On countloop: ONE counter stepping by 2, the
+  exit test an equality (i + 2 == n & -2), two copies of the body, the odd remainder folded to a select after the loop.
+  Dynamatic's frontend takes it to handshake (49 -> 127 lines: 6 blocks, 11 muxes). LLVM's transform is exact by
+  construction; the flow's draws check it against the C anyway.
+- **Correctness first (RTL, cells/sim models, zero wire delay):** countloop unrolled x2 PASS 10 / 10 against the C
+  (kernels/countloop/vec.hex: n = 0, 1, 2, 3, 5, 17, 40, 64, 256 and a negative n -- odd and even trip counts); the
+  default fixture PASS 10 / 10. The scratch frontend reproduces the committed default fixture byte for byte unset.
+- **Running (local, same seed 1, flow v14's request with AUTO_PROVED_RW=0 in both arms, since the unrolled fixture has
+  no proved-rewrite memo; separate trees so the graph files cannot mix):** u2ctl = default fixture, u2un = unrolled x2.
+  **PREDICTION (written 17:33, before any route):** both PASS 4 / 4; the unrolled route's P (one ring trip = two iterations)
+  is 1.1-1.5x the control's, so per iteration 25-45 % lower; lat_call_sum_ns over the 10 vectors 15-35 % lower (the
+  remainder and the extra blocks cost a little per call); LUTs 1.4-2.2x. If per-iteration gain is under 10 %, the lead
+  is written off for this class.
+- **Caveat on the comparison, before the result:** Dynamatic could unroll too (its one-cycle loop would also carry two
+  iterations per cycle at a longer clock). A ratio against Dynamatic for unrolled kernels needs Dynamatic run on the same
+  unrolled IR; that is for after the first test says the lever is real.
