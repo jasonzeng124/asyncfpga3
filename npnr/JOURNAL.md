@@ -734,3 +734,13 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   6960 (-8.8 %). Against flow v14's 47616: -65.1 %. Prediction (3-10 % below base): inside. One kernel, one seed.
 - So the two compound: research's second port takes the binding cycle off the shared port, and my nextpnr shortens
   what is left. Told research in npnr/FOR-RESEARCH.md.
+
+### 2026-11-30 10:16 UTC: the refitted estimate (NEXTPNR_EST2) is worse at fixed sizes: +2.1 % mean over 4 seeds
+- scratch/est2screen.sh (tc/x21, test_stdint s1 at v14's sizes, DIRECT arm + NEXTPNR_EST2): seeds 1-4 47453 / 48245 /
+  50138 / 48382 against DIRECT alone's 49300 / 45965 / 48105 / 46803 (-3.7 / +5.0 / +4.2 / +3.4 %, mean **+2.1 %**).
+  Prediction (3-8 % better, no seed worse than +2 %) **missed**. A fit to where routes land under the old estimate is not
+  what the placer needs under a new one, and the template arcs that matter get faster pins than the mean connection
+  (same-slice, no direct pip: 454 ps on template arcs, 499 over all). EST2 stays off; not in any farm arm.
+- Both fixes of this hour move fixed-size screens by less than one seed moves them (+-4 %); a fixed-size screen also
+  rewards faster line hops, which the flow takes back, and cannot see shorter data paths, which it keeps. A few-percent
+  change needs the suite.
