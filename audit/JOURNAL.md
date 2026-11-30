@@ -4655,3 +4655,6 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - Farm A/B snapshots (own pairs.py against every v14 part, same seed): v14tp (two-port, 9 in-place kernels x 4 seeds,
   23 / 36 tasks in): 15 pairs, geomean -53.2 %, all faster -- the in-place class only (t230/tp_vs_v14_1610.txt).
   fc8 (fusion cap 8) snapshot in t230/fc8_vs_v14_1610.txt. To check against research's headline when it quotes them.
+### progress 16:01
+- fc8 (fusion cap 8) farm A/B: 41 same-seed pairs, geomean +0.4 % (19 / 22) -- no gain; research's v15 staging leaves
+  fc8 out (7ba152c224), consistent. Its varshift s1 "-7.5 %" preview was caveated (29c1aa518a).
