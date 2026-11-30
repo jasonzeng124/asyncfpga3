@@ -96,9 +96,8 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
    results/2026-11-29-item54-margin-collatz-ucmpi2; ring 0.9237 / 0.9240): v14 collatz's loop-exit compare line
    passes at 9 / 7 / 5 / 4 elements, fails at 3 / 2 / 1 (the GLS edge: 3 / 2) -- silicon one element short of the
    model on this race; 5 of the shipped 9 elements are margin.
-1j. **Item 53c** (2026-11-29 00:05 UTC: flow v14 part 1a on silicon -- 18 loop / memory-loop routes of seed 1,
-   unattended like 53 / 53b, ~2 hours of rebuilds): NEXT. With 53 / 53b it puts every judged seed-1 route of flow v14
-   so far on the board.
+1j. ~~**Item 53c**~~ **DONE 2026-11-30: 18 of 18 kernels PASS** (claude/board 2026-11-30-item53c-suite-v14-1a): flow v14 part 1a on
+   silicon; every judged seed-1 route of flow v14 so far (47) has passed.
 2. ~~**Item 37**~~ **DONE 2026-11-29 18:55-19:01 UTC, PASS 19 / 19: 15.89 ns per iteration, 1.147 x item 33** (claude/board
    results/2026-11-29-item37-xorshift-x55a10; ring 0.9237). (Was: xorshift x55a10 seed 21, 16.49 ns in simulation: a hand
    recipe, now slower in simulation than item 43.)
@@ -176,7 +175,7 @@ negative control fails). Run it before the speed items.
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
 
-## 2026-11-29: item 53c -- flow v14 part 1a on silicon: the loop kernels of seed 1 (18 routes), one unattended run
+## 2026-11-29: item 53c -- flow v14 part 1a on silicon: the loop kernels of seed 1 (18 routes), one unattended run -- DONE, 18 of 18 PASS
 Items 53 / 53b put all 29 judged routes of flow v14's part 1b (seed 1, the suite's kernels 32-62, mostly memory
 kernels) on silicon: every one PASS. Part 1a is the suite's first 31 kernels on the same seed -- the loop kernels the
 headline leans on (xorshift, collatz, collatz64, ipow, quadrec, varshift, sqrtsub, lfsrfind, twoloops, fold64 ... and

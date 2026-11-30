@@ -12000,3 +12000,10 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   halving them buys ~7 %. Item 54's 5 spare elements of 9 were on a line off the cycle. **Later:** sizing at the
   measured band (with item 54's one-element allowance) -- ~10 % on chain-bound cycles, and it trades the band the
   flow is safe over for one operating point; the rule E pad cap (above) first, since it is a defect, not a margin.
+### progress 01:24 (BOARD, claude/board bcf09a8cbf: ITEM 53c PASS -- flow v14 part 1a, 18 of 18 kernels on silicon; all 47 judged seed-1 routes of flow v14 so far have passed)
+- brhash, collatz, collatz64, divmodu, dot2, fill, gather, horner, ipow, lfsrfind, memsum, nested, quadrec, sqrtsub,
+  straight, twoloops, varshift, xorshift: every call (and array) right (claude/board 2026-11-30-item53c-suite-v14-1a). With items 53 /
+  53b: flow v14 seed 1 on silicon, 47 of 47 judged routes (the 11 resumed 1a tasks and test_divui's unfinished route
+  not yet).
+- image_resize s1 v14 (item 53b's route) timed at the measured band: P 58719 ps, the shared port 26.8 ns (46 %), the
+  operators' lines 9.7, wire 16.8 -- the class the token ring + second-port lever is aimed at; its FIFO preview runs.
