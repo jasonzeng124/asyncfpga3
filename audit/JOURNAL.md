@@ -4469,3 +4469,6 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - Board item 53c (bcf09a8cbf) audited: own C oracles 216 / 216 calls on 18 kernels; rebuild md5s = specs = own; own
   ring 0.9238 / 0.9238; own slopes collatz 13.169 (0.986 of own GLS), xorshift 15.067 (1.004), collatz64 20.575.
   CONFIRMED; T214 gets two points (23 on 19 routes, range unchanged). collatz64's GLS still running (9 / 18).
+### progress 01:34
+- Formal/Band at d627582010: 396 modules build, 9434 theorem constants, standard axioms; A95's 39 newer files = own
+  bits. research d94971a0e2 withdrew its untrimmed crit-file / --no-tmdriv rows (npnr's finding, my top row answered).
