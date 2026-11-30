@@ -810,3 +810,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   templates plus the E lines RDISC needs, to $SHARED/npnr/tmpl/v14s1e; the farm's old templates have none, checked on
   test_stdint: identical P / N / C / A lines) and **np_v14ab_tpddr** (TPDD + RDISC 0.2 on those templates, tc/a12).
   Its prediction (header): -3 .. -9 % against TPDD.
+
+### 2026-11-30 10:33 UTC: DPATH weight k = 2 / 3 with DIRECT: -1.5 / -3.5 % on the re-sized metric (RDISC 0.2: -11.4 %)
+- scratch/dpkscreen.sh (test_stdint s1 at v14's sizes, tc/x16, template + pins + A6 + DIRECT, NEXTPNR_ASYNC_DPATH=k),
+  model_prs.py second form, seeds 1-3: k=2 50533 / 49458 / 55442 (mean 51811), k=3 51261 / 50193 / 50810 (mean 50755),
+  against k=1 52865 / 51405 / 53473 (mean 52581): -1.5 / -3.5 %. RDISC 0.2 at k=1: 47938 / 46953 / 44931 (-11.4 %).
+  Next: RDISC 0 and 0.5 (running), then RDISC + k=3.
