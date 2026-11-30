@@ -574,7 +574,7 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 - bsscreen (binary_search s1, fixed sizes, one placement each, tc/x12): DPATH routed period (nextpnr's own) 32155,
   with JUDGE 32611: no sign that judge-unit cell delays help here.
 
-### 2026-11-30 07:58 UTC: a trap in my local flows (shared graph dirs); two-port + my nextpnr started
+### 2026-11-30 07:56 UTC: a trap in my local flows (shared graph dirs); two-port + my nextpnr started
 - **Trap:** the auto loop writes each route's event graph into its repo tree (research/data/eventgraph/graphs/su_K_S_I)
   and its search phase reads it back. My local flows all ran from one tree, so two runs of the same kernel and seed
   could read each other's graphs. Overlaps: binary_search np_a6pat / np_a7patd (02:54-06:18); test_stdint np_a6pat /
