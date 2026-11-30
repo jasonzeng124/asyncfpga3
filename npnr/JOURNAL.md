@@ -535,3 +535,41 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   so uaddi0's line is shorter. It reaches the 6-7 kernels the scan found (most by less: 190-1000 ps a region).
 - Running: np_a7patd_nc (template + DPATH + BD_NOCARRY) on test_stdint, to see the two stack (patd alone: 41158).
 
+
+### 2026-11-30 07:46 UTC: the template mode's stale user indices (fixed: a11); binary_search + DPATH 29268; tf + CTRL 44906
+- **Bug.** Arms PAT and PATD ended lfsrfind and divmodu as "PNR-TIMEOUT" after ~1.5 min. Reproduced locally
+  (scratch/repro_lfsr.sh: lfsrfind s1 rebuilt, then tc/a6 + its template): nextpnr aborts, `std::out_of_range:
+  vector::_M_range_check: __n (which is 1) >= this->size() (which is 1)`, rc 134. Cause: the template mode kept, per
+  arc, the index of the arc's sink among its net's users, found once when the template is loaded; the A6 pass
+  (Arch::assignCriticalA6, after placement, before routing) moves LUT inputs with disconnect_port / connect_port,
+  which reorders the users of every net it touches. After it an index can name another sink of the same net (the
+  router's criticality went to the wrong connection, and the right one got none) or point past the end (the abort).
+  **Fix (npnr-dev 256fd35d):** the indices are found again from the sink cell's name at every evaluation; an arc whose
+  sink left the net is weighed by its cell delay and first wire only. Local tc/x13 (bc5c9c2105707fd3) routes lfsrfind
+  with its template: rc 0, "after routing: period 24483".
+- **What it touched:** every run with a template AND NEXTPNR_LUT_A6=1, in routing only (placement runs before the A6
+  pass and saw the right sinks): local np_a6pat (binary_search 29388, test_stdint), np_a7patd (test_stdint 41158,
+  binary_search below), np_a7patd_nc (running), the fixed-size screens with A6, farm arms PAT and PATD. Their results
+  stand as results of that binary (bits EQUIVALENT, GLS, rule clean); what the fix is worth is the next A/B.
+  Template-free runs (tf, tfc, a8 / a10 without NEXTPNR_ASYNC_GRAPH) never kept indices: untouched.
+- **Patch** npnr/patches/npnr-async-timing.patch = `git diff e79c6b16 256fd35d`, sha256 4de6730644574bab (a10 + the
+  fix + NEXTPNR_ASYNC_DPATH_JUDGE, opt-in: judge-unit cell delays in DPATH). **Filed np_build_a11** (same proof as
+  a10: every fingerprint, and with no knob v14's binary_search s1 byte for byte) and **np_v14ab_tpd** (= PATD on
+  tc/a11, the 29 kernels with a template; the others exit at once). PREDICTION in its header: no aborts; geomean P
+  within -4 .. +1 % of PATD's where both PASS; lfsrfind and divmodu PASS.
+- **binary_search s1, pins + A6 + template + DPATH (np_a7patd, tc/a7b, with the bug):** status=PASS draws=4/4
+  **P=29268** (v14 31176: -6.1 %; v14's 4-seed mean 33388: -12.3 %) P_untrimmed=34441 P_meas=28930 (v14 -6.0 %) call
+  latency 17682 rule=clean it=10 bits=EQUIVALENT luts=1725 (v14 1707). Without DPATH (np_a6pat): P 29388, untrimmed
+  38778. DPATH cut the untrimmed period 11 %; the trims took nearly all of it back (-0.4 % shipped). No prediction was
+  written for this run before it started.
+- **Its cycle (runs/split/run_bs.log, np_a6pat's final route vs v14's):** both 100 % rising edges, as v14's. ctrl
+  6289 -> 5598 ps, line entries 5407 -> 3987, line exits 4396 -> 3316, lines 13078 -> 14495 (32 -> 43 elements): the
+  pins and placement shortened every hop between lines, and the lines grew back by 1.4 ns, since each still has to
+  cover its compare (ucmpi0 / ucmpi1, 3.2-4.1 ns of data path).
+- **test_stdint s1, template-free + CTRL 0.95 (np_a10tfc, tc/a10: pins + A6 + DPATH_ALL + CTRL):** status=PASS
+  draws=4/4 **P=44906** (v14 47616: -5.7 %) P_untrimmed=48574 P_meas=43726 rule=clean it=8 bits=EQUIVALENT luts=424.
+  Prediction was P 41000-45000 and within +-5 % of the template's 41158: the first held, the second did not (+9.1 %).
+  On test_stdint the template is worth ~9 % over a uniform handshake weight: it knows which handshake arcs are on
+  the cycle.
+- bsscreen (binary_search s1, fixed sizes, one placement each, tc/x12): DPATH routed period (nextpnr's own) 32155,
+  with JUDGE 32611: no sign that judge-unit cell delays help here.
