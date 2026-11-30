@@ -12466,3 +12466,27 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 - Both reruns apply patch v2 in their own checkouts. It changes only the decoder's verdict on these DSPs, and each
   task had removed its state, so they run from the start. Filed beside v14's resumes: they touch no memo-keyed path
   on the branch.
+
+## Session 2026-11-30 17:19 UTC -- cluster-research-30912575-2 (same job as -1, which ended at ~17:1x; job ends 2026-12-01 13:55 UTC; /tmp kept) -- (in progress)
+Toolchain: patches.sha 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/verify/toolchain.sh all ok, 17:2x)   Seeds: -
+Lock: session -1's (15:46:05Z), taken 17:17 UTC.
+cluster: /tmp kept (same job); session -1's local flow of dot2 s1 under flow v15 (local_part.sh v15m50) is still running
+(it 12 CLEAN, P 26416, in its m50 draws); the commit helper now writes this session's id.
+### progress 17:20 (read at start: audit T230 answered; formal A101 read; npnr nothing READY; farm)
+- **Audit T230 (OVERSTATED, research/data/fifteen/README.md's in-flight paragraph, the one main's README quotes):** "formal's
+  bound is 211-378 ps pessimistic (A94)" was item 54's figure only. On item 55's 64-bit compare formal's screen bound on
+  ucond_br6 is -1345 ps at 7 elements (silicon passes) and -1943 at 6 (silicon fails): 1.3-1.9 ns pessimistic; its
+  standard draws first fail at 8 (5 of 10), two steps before silicon (formal A101, pre-run). Corrected in the paragraph
+  (now restated at this time with the numbers that have come in since 04:20: v14 vs v13 65 pairs, 55 / 55 seed-1 routes on
+  silicon, the token A/B's final -13.2 %, fc8 flat, item 57) and in SIM-VS-BOARD row 14. **For the afpga session:** main's
+  README quotes the old sentence; the corrected one is in research/data/fifteen/README.md line 12.
+- Formal A101 (item 55 before it ran) read now: three pre-registered readings (screen + item 54's offset: first failure at
+  9; formal's draws: 8; my GLS with item 54's one-element offset: 7). Silicon failed first at 6, the GLS's own edge, so of
+  the three only the GLS without an offset was right; the screen bound's pessimism grew with the carry chain (32 -> 64
+  bits), as A101 itself expected.
+- npnr/FOR-RESEARCH.md (claude/npnr, last note 10:12 UTC): nothing READY. Its suite arms on the farm: template + pins -6.2 %
+  against v14's same seed over 16 period kernels (audit T237/T238: under 10 %, beyond route scatter, ~60 % coverage). The
+  owner's 17:1x note in PROGRAM ("10 % is not a hard bar") says a suite-measured gain is worth adopting once it is handed
+  over: when npnr marks a patch READY, I adopt it.
+- Farm: every v14 part submitted; resumes 1a_r2 (1 / 3), 4a_r1 (2 / 5), 4b_r1 (1 / 2) running, 2a_r2 / 2b_r2 / 3a_r1 /
+  3b_r1 / 2b_dsp / st2_dsp submitted; A/Bs v14tp 27 / 36, v14ps 29 / 52, v14fc8 58 / 60.

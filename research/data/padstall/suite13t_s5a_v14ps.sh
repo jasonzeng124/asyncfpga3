@@ -8,6 +8,13 @@
 # seed). Own state dir (state_v14ps). PREDICTION, written before filing: a route whose audits never stall rebuilds exactly as
 # v14's (same P); the runaway routes fall (sqrtsub s2 34312 -> ~20000, its v13 19522); no route loses PASS or turns NOT CLEAN.
 set -uo pipefail
+# CA_PAD_STALL_PS: the frozen-path patch is applied HERE, in this task's own checkout (research/cluster/README.md: each task has a
+# checkout of its own, deleted with it), not committed -- research/tools/eventgraph, cells/gls, cells/verify and
+# research/tools/corner_audit.py are memo keys of flow v14's farm parts, whose resumes are still to be filed. Applied once
+# (a rerun of the task finds it applied). The memo keys this task computes from HEAD do not see the patch; this request
+# has its own state dir, so no memo crosses the patch boundary. Patch md5 858ca897.
+P=research/data/padstall/corner_audit_padstall.patch
+if git apply --reverse --check "$P" 2>/dev/null; then :; else git apply "$P" || { echo "status=FLOW-FAILED (git apply $P)" > "$OUT/result.txt"; exit 0; }; fi
 KS=(divmods factorial spmv cmpchain nested digitsum digitdiv sqrtsub test_memory_2 fill if_loop_1 if_loop_2 iterative_sqrt)
 K=${KS[$(( (TASK - 1) % 13 ))]}; S=$(( (TASK - 1) / 13 + 1 ))
 export CA_PAD_STALL_PS=10

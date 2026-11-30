@@ -10,6 +10,13 @@
 # PREDICTION, written before filing: on the 7 =2 kernels 25-45 % below v14st2's same seeds (geometric mean), every route
 # PASS with arrays right; iir and video_filter (=2 does not reach them: the per-block join stays) 0-20 % below flow v14.
 set -uo pipefail
+# GLS / rule B for port B: the frozen-path patch is applied HERE, in this task's own checkout (research/cluster/README.md: each task has a
+# checkout of its own, deleted with it), not committed -- research/tools/eventgraph, cells/gls, cells/verify and
+# research/tools/corner_audit.py are memo keys of flow v14's farm parts, whose resumes are still to be filed. Applied once
+# (a rerun of the task finds it applied). The memo keys this task computes from HEAD do not see the patch; this request
+# has its own state dir, so no memo crosses the patch boundary. Patch md5 b8bdd43a.
+P=research/data/twoport/gls_rule_portb.patch
+if git apply --reverse --check "$P" 2>/dev/null; then :; else git apply "$P" || { echo "status=FLOW-FAILED (git apply $P)" > "$OUT/result.txt"; exit 0; }; fi
 KS=(test_stdint mul_example share_test_2 image_resize vector_rescale test_memory_1 test_memory_2 iir video_filter)
 K=${KS[$(( (TASK - 1) % 9 ))]}; S=$(( (TASK - 1) / 9 + 1 ))
 export BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1 BDC_STORE_LOOPTOKEN_FIFO=3 BDC_MEM_2PORT=1 BDC_STORE_OPLINK=2 BDC_MEM_TOKLINK_DEPTH=2
