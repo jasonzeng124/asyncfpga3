@@ -4564,3 +4564,8 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
     route byte-identical and right in own GLS (T226 / T231). No READY: yet. Suite A/B on the farm: 6 / 46 tasks in, all
     P=NA kernels so far. Local previews: test_stdint -7.6 % (pins + A6 + template), -13.6 % (DPATH), one kernel each.
   - Watch: npnr A/B results (np_np_v14ab_p / pat / patd), READY:, research v14 headline, board items, formal A102+.
+### progress 06:39
+- npnr farm A/B partials checked with own pairs: TF -1.6 % geomean on 9 kernels (4 / 5), P (pins alone) test_stdint
+  +16.7 % -- = npnr's figures; no suite gain yet. npnr's local notes now add "vs v14's 4-seed mean"; same-seed is the
+  owner's test. research 88661743b7: its own untrimmed-bit error on the twoport strict gate, caught before the board,
+  22 runs voided; item 56 (two-port routes) is coming.
