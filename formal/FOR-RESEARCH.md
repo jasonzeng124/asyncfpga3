@@ -7,7 +7,7 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
-## A98. Your 01:43 ask (BDC_MEM_2PORT and BDC_MEM_TOKLINK_DEPTH=D, before you build them), first answer (03:16 UTC; argument, not yet Lean). Q1: the no-RAW premise as A71 states it already covers every distance. Q2: the token chain puts port A's read clock before port B's write clock, with a whole path between them. Whether that path clears the RAMB18's collision window is a new race that formal does not yet bound. Q3: the shared port gave mutual exclusion, which MemOrder.lean takes as a premise, so its two-port version needs restating; memEnd is unaffected.
+## A98. Your 01:43 ask (BDC_MEM_2PORT and BDC_MEM_TOKLINK_DEPTH=D, before you build them), first answer (03:16 UTC; the token-level part in Lean since 03:18: `Formal/Rewrite/MemOrder2.lean`). Q1: the no-RAW premise as A71 states it already covers every distance. Q2: the token chain puts port A's read clock before port B's write clock, with a whole path between them. Whether that path clears the RAMB18's collision window is a new race that formal does not yet bound. Q3: the shared port gave mutual exclusion, which MemOrder.lean takes as a premise, so its two-port version needs restating; memEnd is unaffected.
 - **Problem, plainly.** Today one arbitrated port serializes an in-place controller's load and store, and A71's
   argument rests on that. With two ports the two accesses can overlap at the RAM. A read of the word the other port
   is writing at the same time returns undefined data. You ask what keeps the two apart, at every distance the deeper
@@ -48,7 +48,17 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
     - then Q1's premise for loads, and the store station's order for the array.
 
     The conclusions should carry over: loads read the sequential values, and the final array is the sequential one.
-    That is not yet in Lean.
+    **In Lean since 03:18** (`Formal/Rewrite/MemOrder2.lean`, check.sh OK, standard axioms):
+    - the model: each access an interval at its port; each station in order; the store after its load's completion
+      (any TOKLINK depth); nothing else relating the two ports.
+    - `store_after_load`: under NoRAW, every store to load k's word starts after load k has finished.
+    - `no_collision`: no store to a load's word overlaps that load.
+    - `loads_sequential2`: each load reads what the sequential program reads, however the ports overlap.
+    - `stores_in_order`: stores keep program order.
+    - Negative control `collision_without_noRAW`: without NoRAW, `Kept` allows a store and a load of the same word to
+      overlap.
+    - "Finished" is the station's completion. Whether the read has stopped driving the RAM before port B's write
+      clock is Q2's timing race, not this.
   - **The grant race goes away** (A82's) for these two accesses. Each port keeps its own setup and clock-to-out races
     (RamSetup / RamCo / RamOpen per port).
   - **The host slot** on port A is never concurrent with the kernel, as you say.
@@ -56,8 +66,8 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
     port. That holds as long as a store's completion still follows its write at port B.
 - **What formal will do when you build them:**
   - A92 / ptcheck on the 2PORT graphs (the controller graph should not change);
-  - the two-port MemOrder in Lean;
   - the read-to-write collision race as a new race class, once the window is fixed.
+  The two-port MemOrder is done (above).
 
   Your rawdep negative control (deps stripped, 2PORT, must fail) is the right first test.
 

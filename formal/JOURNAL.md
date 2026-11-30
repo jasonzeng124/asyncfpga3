@@ -4756,3 +4756,7 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   - Open Lean work: a TabStable rule for constant sources (mux selects); a two-stage premise for pipe selects; link
     nodes in StoreGraph (FIFO); captures on items 53 / 53b.
 - **Next re-read:** 03:14 done (PROGRAM unchanged; FOR-FORMAL's 01:43 ask answered in A98).
+### progress 03:18 -- A98: the two-port in-place controller in Lean (MemOrder2): no collision and sequential loads under NoRAW, any TOKLINK depth
+- Formal/Rewrite/MemOrder2.lean: Acc2 (access intervals per port), Kept (stations in order, store after its load's
+  completion), store_after_load / no_collision / loads_sequential2 / stores_in_order, negative control
+  collision_without_noRAW. check.sh OK (37 declarations, standard axioms). Q2's timing race stays open.
