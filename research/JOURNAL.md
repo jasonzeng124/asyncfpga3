@@ -12021,3 +12021,33 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   - item 51's control, untrimmed;
   - countloop s2-s4 --no-tmdriv, trimmed.
 - Lesson, kept as a check: a p_corner number goes in the record only with its provenance verdict beside it.
+### progress 01:38 (image_resize v14 bounds: store token + TOKLINK -26.4 %, then a second port -40.1 %; test_stdint FIFO preview ships 33018 ps, 4 / 4 draws PASS -- -5.5 % against the in-place arm, inside the prediction)
+- image_resize s1 under flow v14 (item 53b's route, silicon PASS; P 58719 ps at the measured band), cumulative arc cuts
+  (research/data/storetoken/README.md, new rows; all upper bounds):
+  - the store's completion join off the loop: 52514 (-10.6 %);
+  - + the load's token not waiting for the store: 43219 (-26.4 %);
+  - + a second port: 35174 (-40.1 %).
+
+  The second port alone, or with only the join cut, is worth 0. After the first two cuts the port's own sequence binds:
+  load access, subtract, store access, then the store's return to zero before the next load's grant.
+- Inside that cycle, the port's m_req net is 2.0-2.1 ns on each of its 10 sinks at the measured band, crossed three
+  times per iteration (about 6 ns of the 43). The k_ack wires are 1.4-1.6 ns. Flagged to claude/npnr as a placement
+  target.
+- test_stdint s1, FIFO preview (flow v14 + =2 + TOKLINK + BDC_STORE_LOOPTOKEN_FIFO=3, local_part.sh):
+  - shipped su_test_stdint_1_8 (search BDC_FORK_OUT_LINK=n22__0,n25,n7__0): P 33018 ps at the flow column, rule-CLEAN,
+    EQUIVALENT, ffmux-clean;
+  - draws (m36) PASS 4 / 4, arrays right, no runt;
+  - against the in-place arm's 34947: **-5.5 %**. Prediction (23:18): 3-16 % below, so inside it, at its low end;
+  - the graph bound for taking the ring off the loop was -16.3 %, so the FIFO takes about a third of it;
+  - measured-band and SLOW_MAX timings are running. One seed: a preview.
+### progress 01:40 (farm: flow v14 part 2a done -- 21 of 31 tasks PASS 4 / 4, 10 ran out of its 240-min limit; resume suite13t_s5a_v14_2a_r1 filed, 720 min; corner runs judged 392 / 392 right)
+- suite13t_s5a_v14_2a (seed 2; submitted before the 720-min change):
+  - 21 tasks ended with PASS 4 / 4. Every one is rule-clean, EQUIVALENT and ffmux-clean, except test_divui:
+    rule=not-clean-unfixable at it 1, PASS by the draws. That matches its seed 1; the headline will name it.
+  - 10 tasks hit TIMEOUT at 240 min: gcd, isprime, nest3, twoloops, fold64, digitsum, digitdiv, divmods, gather,
+    iterative_division. Their state is in $SHARED/state_v14.
+- research/cluster/requests/suite13t_s5a_v14_2a_r1.sh is 2a's body with array=5,6,10,11,16,21,22,24,28,31, 4 cores,
+  32G, 720 min and DRAW_JOBS=4, the same form as 1a_r1. No memo-keyed path has changed since 2a's commit a5eca2de85
+  (git log over the frozen list is empty), so the resumes should hit their memos.
+- corner_answers.py on 2a: 42 (route, corner) runs, 392 calls right, 0 wrong
+  (research/data/corner/answers/v14_2a.txt).

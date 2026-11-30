@@ -196,3 +196,26 @@ store's access shares the load's port. Taking both away is worth up to a third o
 built: the ring would need its own buffered view of the loop's condition / index (a FIFO, so the loop runs ahead of
 its stores) and the in-place load a token that does not wait for the previous store's completion (formal A71's
 reordering, as proved); the second port is a new cell (cells/rtl/optin) and new lines the sizing rules must learn.
+
+**image_resize s1, flow v14 (item 53b's route, silicon PASS; P 58719 ps at the measured band; 2026-11-30, same
+method, cumulative arc cuts, upper bounds):** the cycle runs the address add -> the load's port access (12.7 ns) -> the
+subtract -> the store's access on the same port -> the store's completion join -> the branch -> the return to zero
+back through the store's and the load's token to the next index.
+
+| cut (cumulative) | P | vs as built |
+|---|---|---|
+| the store's completion join off the loop (what =2 removes; 2 arcs) | 52514 | -10.6 % |
+| + the load's token no longer waits for the store (what MEM_TOKLINK removes; 2 arcs) | 43219 | -26.4 % |
+| + a second port: the store's access no longer arbitrates with the load's (the 4 arbiter arcs between them) | **35174** | **-40.1 %** |
+| a second port alone, or with the join cut only | 58719 / 52514 | 0 % |
+
+With all three cut, the loop's own recurrence binds (index mux -> compare -> branch -> shift -> add -> load -> subtract
+-> store). After the join and token cuts the binding cycle is the port's own sequence: the load's access, the
+subtract, the store's access, and the store's return to zero before the next load's grant. Inside it, one net of the
+port costs about 2.0-2.1 ns on each of its 10 sinks at the measured band (`m_req`, the port's request to its line
+elements), and it is crossed three times per iteration. The k_ack wires are 1.4-1.6 ns. That is a placement matter,
+flagged to claude/npnr.
+
+So on in-place loops the second port is worth as much as the store token again, but only after the token: about -19 %
+relative here and -24 % on test_stdint. It is a large factor on the in-place class (image_resize, mul_example,
+share_test_2, test_stdint, ...). It is not built yet; see the journal for the plan and what blocks it.
