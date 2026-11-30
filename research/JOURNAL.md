@@ -12358,3 +12358,6 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   preview said (0.965 on seed 1). The large factors are in the A/Bs and the second port.
 - Farm: suite13t_s5a_v14tp 10 of 36 done; suite13t_s5a_v14ps waiting on the 400-core ceiling; st2 51 / 52, fc8
   53 / 60; v14 resumes 3b_r1 / 4a_r1 / 4b_r1 / 1a_r2 submitted, 2a_r1 7 / 10, 2b_r1 12 / 14, 3a 30 / 31.
+### progress 12:30 (farm: flow v14 part 3a done -- 28 of 31, gcd / digitsum / digitdiv seed 3 at the 720-min limit; resume suite13t_s5a_v14_3a_r1 filed; corner runs 556 calls right, 0 wrong)
+- research/data/corner/answers/v14_3a.txt. All four seeds of gcd / digitsum / digitdiv now need a resume past 720 min.
+  Every v14 part's first run is in; only resumes remain.
