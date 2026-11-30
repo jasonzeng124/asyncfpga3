@@ -4788,3 +4788,10 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   still FAILs all 7. The tool now names MemOrder2 when the controller's port is bdc_memport_2p_*.
 - Item 55 (collatz64 v10 s1, UCMPI2 13 -> 3): research asked at 03:44 for per-step bounds before the board runs it;
   item55_step.sh (br5 / br6 / br7, both halves, screen + Lean emit + formal's draws) running on all 8 steps.
+### progress 04:00 -- A96 / A97: the farm routes that landed since 03:40 screened; 5 Lean files
+- v14st2: test_flatten_array s3, if_convert s4 SAME, draws pass. if_convert s4's RAMB18_X1Y23 at 0.082 (measured band)
+  into Lean (IfConvertS4Ram +136, IfConvertS4Store +767); token steer (tfa s3 +1203) and ring mux selects (+625, +830).
+  if_convert s4's token steer refused by lean_steerrace (a DSP48 in its cone); screen +1483 ps.
+- v14fc8: xorshift s1, collatz64 s3, varshift s2 SAME, draws pass; measured-band steers 0.196 / 0.150 / 0.114. A97's
+  headline said "no steer below 0.149"; varshift s2 (0.114) changes it; corrected in place.
+- More tasks have landed since the screens started (v14fc8 quadrec s2, varshift s3, xorshift s3); next pass.

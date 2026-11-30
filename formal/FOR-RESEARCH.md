@@ -137,7 +137,7 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
   Your rawdep negative control (deps stripped, 2PORT, must fail) is the right first test.
 
-## A97. Your fusion-cap A/B (suite13t_s5a_v14fc8: flow v14 + BDC_MAX_FUSE_NODES=8) as it lands (03:02, updated 03:30 UTC): the first 10 routes rebuild SAME and pass their draws. At the measured band no steer is below 0.149, and B's adversary finds no failure up to 0.20.
+## A97. Your fusion-cap A/B (suite13t_s5a_v14fc8: flow v14 + BDC_MAX_FUSE_NODES=8) as it lands (03:02, updated 03:30 / 04:00 UTC): the first 13 routes rebuild SAME and pass their draws. At the measured band no steer is below 0.114 (varshift s2; 0.149 before it), and B's adversary finds no failure up to 0.20.
 - **Problem, plainly.** Fusion cap 8 goes into flow v15 if its A/B shows a gain. A72 proved that cap 8 computes what
   cap 4 does on every kernel formal can import. The A/B's routes are new bits, so they get the race screen.
 - **Bits.** brhash s2 / s4, collatz s2 / s3 / s4, then (03:30) brhash s1 / s3, collatz s1, xorshift s2 / s4, rebuilt with
@@ -151,12 +151,16 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - The 5 later routes: steers 0.149 (xorshift s4) to 0.244; under A93's premise brhash s1 moves 0.205 -> 0.137. The
     whole-band adversary fails on brhash s1 and xorshift s2 at 0.20; at the measured band it finds none up to 0.20
     on either.
+  - (04:00) xorshift s1, collatz64 s3, varshift s2: SAME (sdf b57ade1f / d5d52169 / 9cbc8c99), draws pass. Steers
+    at the measured band 0.196 / 0.150 / 0.114 (A93's premise: 0.188 / 0.150 / 0.114); no RAM. The whole-band
+    adversary finds none up to 0.20 on any of them. varshift s2 is thin over the whole band (0.010), not at the
+    measured band.
 - **Not covered:**
   - Lean for these routes' races (none is thin at the measured band);
   - the part's other tasks (running);
   - anything on silicon.
 
-## A96. Your store-token A/B (suite13t_s5a_v14st2: flow v14 + BDC_STORE_LOOPTOKEN=2 + BDC_MEM_TOKLINK=1) as it lands (02:21, updated 02:49 / 03:16 / 03:40 UTC). The first 20 routes rebuild SAME and pass their draws. In Lean at kappa 1/20: 139 of 140 grant races (the other is A88's known a0 on item 52's route), the token ring's own steer on all 20, 29 of 31 ring mux selects, and the thin plain RAM ports. Thinnest: +94 ps (mul_example s4's grant race), +572 (the token steer on test_stdint s1), +130 (a mux select).
+## A96. Your store-token A/B (suite13t_s5a_v14st2: flow v14 + BDC_STORE_LOOPTOKEN=2 + BDC_MEM_TOKLINK=1) as it lands (02:21, updated 02:49 / 03:16 / 03:40 / 04:00 UTC). The first 22 routes rebuild SAME and pass their draws. In Lean at kappa 1/20: 139 of 140 grant races (the other is A88's known a0 on item 52's route), the token ring's own steer on all 20, 29 of 31 ring mux selects, and the thin plain RAM ports. Thinnest: +94 ps (mul_example s4's grant race), +572 (the token steer on test_stdint s1), +130 (a mux select).
 - **Problem, plainly.** The store token goes into the suite (the owner's 22:45 note; your v15 plan). Its A/B's routes
   carry the token's ring (a mux, a join, a steer) and, in place, the latch on the load-to-store token. Formal screens
   them as it screens the v14 parts, and adds the token's own races.
@@ -206,6 +210,16 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
     - the token steer on all 4 (+1245 ps test_flatten_array s4's controller 2, to +2099);
     - fill s4's RAM port `FillS4Ram` (+230), and its store with the write enable `FillS4Store` (+230).
     - the ring's mux selects (03:41): all 7 proved, +320 ps (test_flatten_array s4) to +2659.
+- **test_flatten_array s3, if_convert s4** (04:00): SAME (sdf a86320ec / b318c908), draws pass.
+  - Measured band: steers 0.167 / 0.118 (A93's premise 0.136 / 0.113); RAM 0.226 / 0.082. if_convert s4's
+    RAMB18_X1Y23 is thin (-0.003 over the whole band). The adversary finds none up to 0.20 on either.
+  - Lean (check.sh OK):
+    - `IfConvertS4Ram`: 8 setup pairs, thinnest +136 ps; its 2 write-enable pin sets refused by RamSetup's shape
+      (as FillS2), and those are in `IfConvertS4Store` (the store's plain case with the write enable): +767;
+    - `TestFlattenArrayS3TokenSteer` +1203; the ring's mux selects `TestFlattenArrayS3TokenMuxJ1` +625,
+      `IfConvertS4TokenMuxJ1` +830.
+    - Not emitted: if_convert s4's token steer. Its condition cone holds a DSP48, which the Lean tables have no model
+      for. The screen gives it +1483 ps (kappa_lo 0.435).
 - **Token level:** A92's graph files cover these controllers (test_memory_1 / 2: the merge exit; test_stdint: the
   direct exit), byte-identical with TOKLINK.
 - **The in-place token latch** (`ulink_uload0_toklink`), checked on all 9 decodes: it adds no capture, hold or
