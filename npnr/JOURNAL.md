@@ -834,3 +834,22 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   6. Nothing near 10 %.
 - Filed **np_v14ab_tfcn** (TFC + NO_LUT5, without DIRECT, tc/a13): separates NO_LUT5 from DIRECT. Prediction
   (header): -1 .. -6 % against TFC.
+
+### 2026-11-30 17:12 UTC: where the shipped cycles go (suite): lines 52-54 %, wire between instances 27-30 %, inside 17-21 %
+- **npnr/tools/cyc_split.py ARM** (new): each PASS task's shipped critical cycle (auto/cyc_*.txt with the result's P)
+  split into delay-line chains, wire between instances, and the rest (cells and arcs inside instances); shares of the
+  cycle's sum. Means: TFCDN (20 kernels) chain 54.3 % / wire 28.2 % / inside 17.5 % (memory ports 9.6 % of it); TFC
+  (19) 51.5 / 29.8 / 18.7 (10.7); PAT (17) 51.8 / 27.2 / 21.0 (11.6). Memory kernels: the port is 30-44 % of the cycle
+  (test_stdint, mul_example, if_loop_1, gather 61 % inside): on test_stdint's cycle the one port is crossed twice (load
+  and store serialised through its arbiter), each time through usetup (5 elements) and uco (12). Research's two-port
+  removes that (np_2p_base 18252 against v14's 47616).
+- **The hop view** (npnr/tools/hops.py on np_x20dn's shipped test_stdint route, P_meas 39967): 118 hops, wire 32531 +
+  cells 7436 ps, ~340 ps a hop. Most hops are already tight: 52 same slice, 20 same CLB, 29 at 1-2 columns or rows;
+  only 17 hops are 3+ apart (8.6 ns, e.g. uaddi0's join to its first delay element 21 rows away, 1180 ps). The lines are
+  sized at ~1.2 x their data paths (uaddi0: chain 6803 ps for D 5566, the rule's 1.10 / 0.90 corners).
+- **What that means for this lead.** The cycle is a count of hops times a fixed cost per hop. nextpnr sets the cost (and
+  the data paths' D, which sets how many line hops there are); the circuit sets the count. Bringing the 17 long hops to
+  1-2 apart is worth ~4 ns of 40 here (~10 %); a 20 % shorter D is worth ~9 % (lines are ~53 % of the cycle). That is
+  what is left for placement and routing, and the arms are at -4 .. -7 % of it now. The big shares nextpnr does not set:
+  the protocol's hops per stage (inter + intra, ~45 % of the cycle), the memory port's serialised accesses (~10 % on
+  average, 30-44 % on memory kernels: two-port), and the 1.22 guard (~9 % of P: lines at 1.10 / 0.90 of D).
