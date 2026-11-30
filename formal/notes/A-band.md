@@ -45,9 +45,22 @@ All five tools are untrusted extraction plus arithmetic; the race logic is B's L
   - link holds: 70-95 % of stages bounded plain, more under rule H's own premise. Mux / merge-fed links are not
     bounded: their release crosses an acknowledge C-element whose value at the launch the walk cannot establish.
   - link captures: same-pipe stages only (8-12 of 75 on item 47 v13).
-- **Not covered:** C-element and join hazard freedom, arbiters (control merges), RAM hold, the clock-to-out of loads
-  read by a link stage directly (no capture latch; C's ramslack covers it by simulation), mux select races other than
-  at steers.
+- **Not covered:** C-element and join hazard freedom, arbiters (control merges), RAM hold. (Loads read by a link stage
+  directly are in Lean since A81, `RamOpen`.)
+- **Mux selects** (A95, 2026-11-30 00:55 UTC): lean_steerrace.py states a 2-way mux join's select race (select latch against the
+  select link's request line). Under the Lean premise most bound negative even at kappa 0: 7 of item 53c's 8
+  weakest, with collatz s1's proved at +4 ps. The Lean premise lets the select latch's data source (the previous pipe
+  stage's latch) change until just before the control rises. So these races rest on the select link's own bundling,
+  which research's corner audit checks (tighten.py rules D / E / I). The screen's latch-held term counts only the
+  control's paths.
+- **The steer screen's premise** (A93): steersafe.py takes an opened operand latch's data PIN as settled at the launch;
+  lean_steerrace.py takes the pin's SOURCE as stable from the launch and counts the routing. bd_link.v's
+  req-leads-data means the cells do not give the screen's premise. `steersafe.py --srcroot` runs the screen under
+  the Lean premise (compare and feeder terms only). On 61 v14 routes, 18 bounds drop; one, branchloop s2, falls below
+  kappa 1/20.
+- **Calibration on silicon** (A94, board item 54): on the races silicon lost (ucond_br5 / br6, per audit T221's
+  GLS), the steer screen's kappa-0 bound sits 211-378 ps below the die's margin (one line element), and the Lean
+  bound at kappa 1/20 two elements. Formal's draws (research's draw model) broke at the step silicon broke.
 - **RAM band position** (A73 / A74): `ramsafe.py --ram-y` and `ramco.py --ram-y` price the RAM's setup checks and CLK ->
   DO at band position y, with everything else at the measured band. `lean_ramrace.py --ram-y` makes the setup races
   Lean instances at y (A77: Formal/Band/Inst/RamY/, 18 files). At y = 0.5 / 0.35 every A73 port is proved except
@@ -115,3 +128,7 @@ All five tools are untrusted extraction plus arithmetic; the race logic is B's L
 - A44: board item 37 has no structural proof for its loop steers (-0.033 at the measured band). The adversary finds
   no failure up to 0.20 there, with xor19 or with its own judge's points.
 - Item 44 (50 routes) and the newly landed v12 routes: in progress.
+- A87 (flow v14 farm parts, 106 routes): every route rebuilt SAME. Every thin plain RAM port and every arbitrated
+  port is in Lean (RamV14, RamArb). Board items 53 / 53b / 53c (A89 / A90 / A95): steers, RAM setup and
+  clock-to-out in Lean, mux selects not.
+- A93 / A94 / A95: the premise gap, the silicon calibration and the mux selects, above.
