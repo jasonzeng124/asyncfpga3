@@ -12210,3 +12210,14 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 - What it says for the flow: the shipped 13 elements carried 6 of spare, and item 54's 9 carried 5. The flow's guard
   on these exit compares is about 5-6 elements at this operating point, far above rule A's 3 %. Sizing at the
   measured band stays parked ("Later"); it would spend this margin, and only two lines are measured.
+### progress 05:02 (**test_stdint s1 with a second RAM port: P 18252 ps, -44.7 % against the FIFO arm, 2.61x flow v14 -- PASS 4 / 4, arrays right, rule-CLEAN, EQUIVALENT**; a preview from the local branch, one seed)
+- research/data/twoport/README.md, last section. P at the measured band is 18015, against 32508 for the FIFO arm and
+  34210 for the in-place arm (1.394x on silicon, item 52). Median latency per call is 1908 ns, against 3504 for the
+  in-place arm.
+- The prediction (15-30 % below 33018) missed on the good side. The fixed-size bound (22279) was not a bound for a
+  flow that re-sizes and searches the new structure.
+- Next:
+  1. commit cells/rtl/optin/bd_mem2p.v to claude/research, now that a routed-GLS result exists (CLAUDE.md);
+  2. a board spec for this route, checked to rebuild byte-identical from claude/research;
+  3. board item 56: this route against the in-place arm in one session. The predicted per-call ratio from the GLS
+     latencies is 3504 / 1908 = 1.84.

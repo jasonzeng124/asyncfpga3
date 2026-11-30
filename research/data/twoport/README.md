@@ -160,3 +160,30 @@ FIFO). The flow's search phase already takes every link depth +1 the graph predi
 - mul_example: 15-40 % below the in-place arm's 45156; PASS 3 / 3 with arrays right; rule-CLEAN.
 - A FAIL of any draw, or arrays wrong, means a construction error, not scatter: the RTL negative controls say the
   harness would catch a reorder.
+
+## test_stdint s1, the flow preview: P 18252 ps, -44.7 % against the FIFO arm, 2.61x flow v14 (2026-11-30 05:00 UTC)
+
+local_part.sh from twoport-preview (491a96ac1a), flow v14 1b's body, seed 1, knobs =2 + TOKLINK + FIFO=3 + 2PORT +
+OPLINK=2 + TOKLINK_DEPTH=2. Shipped su_test_stdint_1_8 (sdf 08b2f362; search BDC_FORK_OUT_LINK=n22__0,n25,n7__1;
+4 trims):
+- **status PASS, draws 4 / 4** (m36; every array right against the C; no runt: the narrowest pulse on 169 nets is
+  2237 ps);
+- rule-CLEAN, including rule B on port B;
+- bits EQUIVALENT (fasm2net decodes port B), ffmux-clean; LUTs 547.
+
+| test_stdint s1 | P flow column | P measured band | P SLOW_MAX | median latency per call |
+|---|---|---|---|---|
+| flow v14 (farm) | 47616 | 46321 | 92569 | 4704 ns |
+| + =2 + TOKLINK (in-place arm; item 52: 1.394x on silicon) | 34947 | 34210 | 68289 | 3504 ns |
+| + FIFO=3 | 33018 | 32508 | 64928 | 3360 ns |
+| **+ 2PORT + OPLINK=2 + TOKLINK_DEPTH=2** | **18252** | **18015** | **35439** | **1908 ns** |
+| against the FIFO arm | -44.7 % | -44.6 % | -45.4 % | -43.2 % |
+| against flow v14 | -61.7 % (2.61x) | -61.1 % | -61.7 % | -59.4 % |
+
+- **Prediction** (written 02:58 UTC, before any result): 15-30 % below 33018. **Missed on the good side**, and even
+  below the fixed-size graph bound (22279 at the measured band). The bound held the FIFO route's sizes; the flow
+  re-sized the new structure and its search took another fork-out link (n7__1).
+- **One seed, a preview from a branch with the GLS / rule-B patch applied; not a claim.** Next:
+  - the board (the in-place arm, which is on silicon, against this route in one session);
+  - mul_example and image_resize previews (running);
+  - the farm A/B once the patch can be committed.
