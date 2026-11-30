@@ -1,9 +1,9 @@
 diff --git a/common/async_timing.cc b/common/async_timing.cc
 new file mode 100644
-index 00000000..96df9ebc
+index 00000000..e04f41ef
 --- /dev/null
 +++ b/common/async_timing.cc
-@@ -0,0 +1,1193 @@
+@@ -0,0 +1,1312 @@
 +/*
 + *  asyncfpga3 npnr: cycle-time timing for bundled-data asynchronous circuits (see async_timing.h).
 + *
@@ -593,12 +593,19 @@ index 00000000..96df9ebc
 +        auto it = arr.find(ni);
 +        return it == arr.end() ? 0 : it->second;
 +    };
++    struct Pred
++    {
++        const NetInfo *in = nullptr;
++        double w = 0, cd = 0;
++    };
++    std::unordered_map<const NetInfo *, Pred> pred; // the input that sets each cone output net's arrival (for the log)
 +    for (const CellInfo *c : order) {
 +        int u = unit_of.at(c);
 +        for (auto &op : c->ports) {
 +            if (op.second.type != PORT_OUT || op.second.net == nullptr)
 +                continue;
 +            double a = 0;
++            Pred pr;
 +            for (auto &ip : c->ports) {
 +                if (ip.second.type != PORT_IN || ip.second.net == nullptr || is_const(ip.second.net))
 +                    continue;
@@ -608,9 +615,14 @@ index 00000000..96df9ebc
 +                int i = user_index(ip.second.net, c, ip.first);
 +                if (i < 0)
 +                    continue;
-+                a = std::max(a, src_arr(ip.second.net, u) + wire(ip.second.net, i) + cd);
++                double w = wire(ip.second.net, i), t = src_arr(ip.second.net, u) + w + cd;
++                if (t > a) {
++                    a = t;
++                    pr = Pred{ip.second.net, w, cd};
++                }
 +            }
 +            arr[op.second.net] = a;
++            pred[op.second.net] = pr;
 +        }
 +    }
 +    // depth: the longest path from a cone cell's output net to the cone's exits
@@ -687,8 +699,13 @@ index 00000000..96df9ebc
 +            }
 +        }
 +    }
-+    static int dbg_calls = 0;
-+    if (getenv("NEXTPNR_ASYNC_DPATH_LOG") != nullptr && (dbg_calls++ < 2)) {
++    static int dbg_calls = 0, dbg_routed = 0;
++    const char *dlog = getenv("NEXTPNR_ASYNC_DPATH_LOG");
++    bool routed_now = !conns.empty() && !conns.front().ni->wires.empty();
++    bool dbg = dlog != nullptr && (dbg_calls++ < 2 || (atoi(dlog) >= 3 && routed_now && dbg_routed++ < 1));
++    if (dbg) {
++        if (routed_now)
++            log_info("async-dpath: (routed delays)\n");
 +        std::vector<std::string> uname(uc.size());
 +        for (auto &e : uidx)
 +            uname[e.second] = e.first;
@@ -707,6 +724,75 @@ index 00000000..96df9ebc
 +                     top.empty() ? "-" : top[0]->ni->users.at(top[0]->i).cell->name.c_str(ctx),
 +                     top.empty() ? 0.0 : top[0]->path,
 +                     top.size() > 1 ? stringf(", next %.0f", top[1]->path).c_str() : "");
++            // NEXTPNR_ASYNC_DPATH_LOG=3: the top path, hop by hop, back from its last connection
++            if (!top.empty() && atoi(getenv("NEXTPNR_ASYNC_DPATH_LOG")) >= 3) {
++                // forward: from the top connection's sink along the deepest outputs to the cone's exit
++                {
++                    const NetInfo *fn = top[0]->ni;
++                    size_t fi = top[0]->i;
++                    for (int hop = 0; hop < 64; hop++) {
++                        const CellInfo *c = fn->users.at(fi).cell;
++                        IdString ip = fn->users.at(fi).port;
++                        if (!in_cone(c, int(u))) {
++                            log_info("async-dpath:   fwd  exit into %s (%s)\n", c->name.c_str(ctx) + 14, c->type.c_str(ctx));
++                            break;
++                        }
++                        const NetInfo *bo = nullptr;
++                        double best = -1, bcd = 0;
++                        for (auto &op : c->ports) {
++                            if (op.second.type != PORT_OUT || op.second.net == nullptr)
++                                continue;
++                            double cd = cell_d(c, ip, op.first);
++                            if (cd < 0)
++                                continue;
++                            auto it = dep.find(op.second.net);
++                            double t = cd + (it == dep.end() ? 0 : it->second);
++                            if (t > best) {
++                                best = t;
++                                bo = op.second.net;
++                                bcd = cd;
++                            }
++                        }
++                        if (bo == nullptr)
++                            break;
++                        size_t bi = 0;
++                        double bw = -1, bt = -1;
++                        for (size_t k = 0; k < bo->users.size(); k++) {
++                            const CellInfo *sc = bo->users.at(k).cell;
++                            if (sc == nullptr)
++                                continue;
++                            double w = wire(bo, k);
++                            double t = w + (in_cone(sc, int(u)) ? tail(sc, bo->users.at(k).port, int(u)) : 0);
++                            if (t > bt) {
++                                bt = t;
++                                bi = k;
++                                bw = w;
++                            }
++                        }
++                        log_info("async-dpath:   fwd  cell %4.0f %s (%s); wire %4.0f\n", bcd, c->name.c_str(ctx) + 14,
++                                 c->type.c_str(ctx), bw);
++                        fn = bo;
++                        fi = bi;
++                    }
++                }
++                const NetInfo *n = top[0]->ni;
++                log_info("async-dpath:   end  wire %4.0f into %s\n", wire(n, top[0]->i),
++                         n->users.at(top[0]->i).cell->name.c_str(ctx) + 14);
++                for (int hop = 0; hop < 64 && n != nullptr; hop++) {
++                    auto it = pred.find(n);
++                    const CellInfo *dcell = n->driver.cell;
++                    if (it == pred.end() || it->second.in == nullptr) {
++                        log_info("async-dpath:   from %s (%s), arrival %.0f\n",
++                                 dcell ? dcell->name.c_str(ctx) + 14 : "-", dcell ? dcell->type.c_str(ctx) : "-",
++                                 dcell ? src_arr(n, int(u)) : 0.0);
++                        break;
++                    }
++                    log_info("async-dpath:   cell %4.0f %s (%s); wire %4.0f from net %s\n", it->second.cd,
++                             dcell ? dcell->name.c_str(ctx) + 14 : "-", dcell ? dcell->type.c_str(ctx) : "-",
++                             it->second.w, it->second.in->name.c_str(ctx));
++                    n = it->second.in;
++                }
++            }
 +        }
 +    }
 +    int nset = 0;
@@ -772,14 +858,47 @@ index 00000000..96df9ebc
 +                nc.slack.assign(ni->users.size(), 0);
 +        }
 +    }
++    // NEXTPNR_ASYNC_CTRL=c: every handshake connection (a kernel net whose driver is not data: not in the data
++    // closure, not a latch, not a memory or DSP port) gets criticality c.  Without a template nothing says which
++    // handshake arcs are on the critical cycle; the falling edges and the acknowledges are on it in every iteration and
++    // no line is sized against them (test_stdint's DPATH route: 26 % of the cycle is falling edges), so a uniform weight
++    // on all of them is the template-free stand-in for the cycle's own criticality.
++    static const double ctrl_c = env_d("NEXTPNR_ASYNC_CTRL", 0);
++    int nctrl = 0;
++    if (ctrl_c > 0) {
++        const auto &dcl = data_closure(ctx);
++        const IdString gnd = ctx->id("$PACKER_GND_NET"), vcc = ctx->id("$PACKER_VCC_NET");
++        for (auto &n : ctx->nets) {
++            NetInfo *ni = n.second.get();
++            const CellInfo *d = ni->driver.cell;
++            if (d == nullptr || ni->name == gnd || ni->name == vcc || !is_kernel(d->name, ctx) || dcl.count(d->name))
++                continue;
++            const std::string &dn = d->name.str(ctx);
++            const std::string ty = d->type.str(ctx);
++            if (dn.find(".lat.") != std::string::npos || ty.find("RAMB") != std::string::npos ||
++                ty.find("DSP") != std::string::npos)
++                continue;
++            auto &nc = (*net_crit)[n.first];
++            if (nc.criticality.size() != ni->users.size())
++                nc.criticality.assign(ni->users.size(), 0.0f);
++            if (nc.slack.size() != ni->users.size())
++                nc.slack.assign(ni->users.size(), 0);
++            for (size_t i = 0; i < ni->users.size(); i++)
++                if (ni->users[i].cell != nullptr && is_kernel(ni->users[i].cell->name, ctx)) {
++                    nc.criticality[i] = std::max(nc.criticality[i], float(ctrl_c));
++                    nctrl++;
++                }
++        }
++    }
 +    std::unordered_map<std::string, float> unit_crit;
 +    for (auto &u : line_units(ctx))
 +        unit_crit[u] = float(S.dpath_all);
 +    int pset = data_path_crit(ctx, net_crit, unit_crit);
 +    if (calls <= 3 || (calls % 10) == 0)
 +        log_info("async-dpath: template-free: call %d: %d units with a delay line, data closure %d cells, %d "
-+                 "data-path connections at %.2f x %.2f\n",
-+                 calls, int(unit_crit.size()), int(data_closure(ctx).size()), pset, S.dpath_k, S.dpath_all);
++                 "data-path connections at %.2f x %.2f, %d handshake connections at %.2f\n",
++                 calls, int(unit_crit.size()), int(data_closure(ctx).size()), pset, S.dpath_k, S.dpath_all, nctrl,
++                 ctrl_c);
 +    return true;
 +}
 +
@@ -1245,6 +1364,37 @@ index 00000000..0381d16a
 +NEXTPNR_NAMESPACE_END
 +
 +#endif
+diff --git a/common/placer1.cc b/common/placer1.cc
+index 516cc5bb..5f696b96 100644
+--- a/common/placer1.cc
++++ b/common/placer1.cc
+@@ -339,6 +339,26 @@ class SAPlacer
+ 
+         int n_no_progress = 0;
+         temp = refine ? 1e-7 : cfg.startTemp;
++        // asyncfpga3 npnr: NEXTPNR_REFINE_TEMP=t anneals the refinement after HeAP from temperature t instead of running it
++        // greedily at 1e-7 (legalisation leaves HeAP's critical structures stretched; a short anneal can pull them back)
++        if (refine)
++            if (const char *e = getenv("NEXTPNR_REFINE_TEMP"))
++                if (atof(e) > 0) {
++                    temp = atof(e);
++                    log_info("SA refinement annealed from temperature %g (NEXTPNR_REFINE_TEMP)\n", temp);
++                }
++        // asyncfpga3 npnr: NEXTPNR_REFINE_LAMBDA (default 0.5: the timing cost's share of a move's cost) and
++        // NEXTPNR_REFINE_CRIT_EXP (default 8: a connection's timing cost is crit^exp x delay) for the refinement
++        if (refine) {
++            if (const char *e = getenv("NEXTPNR_REFINE_LAMBDA"))
++                if (*e)
++                    lambda = float(atof(e));
++            if (const char *e = getenv("NEXTPNR_REFINE_CRIT_EXP"))
++                if (*e)
++                    crit_exp = float(atof(e));
++            if (getenv("NEXTPNR_REFINE_LAMBDA") || getenv("NEXTPNR_REFINE_CRIT_EXP"))
++                log_info("SA refinement: lambda %.2f, criticality exponent %.1f\n", lambda, crit_exp);
++        }
+ 
+         // Main simulated annealing loop
+         for (int iter = 1;; iter++) {
 diff --git a/common/router2.cc b/common/router2.cc
 index a67c6029..3beec757 100644
 --- a/common/router2.cc
@@ -1350,7 +1500,7 @@ index 21364f39..23782c7e 100644
  
  NEXTPNR_NAMESPACE_END
 diff --git a/xilinx/arch.cc b/xilinx/arch.cc
-index 74f2c839..8f408fb5 100644
+index 74f2c839..fa015112 100644
 --- a/xilinx/arch.cc
 +++ b/xilinx/arch.cc
 @@ -27,6 +27,7 @@
@@ -1386,7 +1536,15 @@ index 74f2c839..8f408fb5 100644
  {
      if (net_info->driver.cell == nullptr || net_info->driver.cell->bel == BelId() || sink.cell->bel == BelId())
          return 0;
-@@ -857,6 +876,12 @@ bool Arch::place()
+@@ -853,10 +872,20 @@ bool Arch::getBudgetOverride(const NetInfo *net_info, const PortRef &sink, delay
+ bool Arch::place()
+ {
+     std::string placer = str_or_default(settings, id("placer"), defaultPlacer);
++    // asyncfpga3 npnr: NEXTPNR_PLACER=heap|sa overrides the command line's placer (the flow's command line is fixed)
++    if (const char *e = getenv("NEXTPNR_PLACER"))
++        if (*e)
++            placer = e;
+ 
      if (placer == "heap") {
          PlacerHeapCfg cfg(getCtx());
          cfg.criticalityExponent = 7;
@@ -1399,7 +1557,7 @@ index 74f2c839..8f408fb5 100644
          cfg.ioBufTypes.insert(id("IOB_IBUFCTRL"));
          cfg.ioBufTypes.insert(id("IOB_OUTBUF"));
          cfg.ioBufTypes.insert(id_PSEUDO_GND);
-@@ -897,6 +922,8 @@ bool Arch::place()
+@@ -897,6 +926,8 @@ bool Arch::place()
          cfg.cellGroups.back().insert(id_CARRY8);
          if (!placer_heap(getCtx(), cfg))
              return false;
@@ -1408,7 +1566,7 @@ index 74f2c839..8f408fb5 100644
      } else if (placer == "sa") {
          if (!placer1(getCtx(), Placer1Cfg(getCtx())))
              return false;
-@@ -2479,9 +2506,157 @@ void Arch::findSourceSinkLocations()
+@@ -2479,9 +2510,157 @@ void Arch::findSourceSinkLocations()
  #endif
  }
  
@@ -1566,7 +1724,7 @@ index 74f2c839..8f408fb5 100644
      std::string router = str_or_default(settings, id("router"), defaultRouter);
      // Route dedicated clocks BEFORE the Vcc flood.  The packer ties BUFGCTRL
      // CE0/S0/S1/IGNORE to $PACKER_VCC_NET, and routeVcc()'s uphill BFS to reach
-@@ -2528,7 +2703,9 @@ bool Arch::route()
+@@ -2528,7 +2707,9 @@ bool Arch::route()
          cfg.bb_margin_y = 4;
          cfg.backwards_max_iter = 200;
          cfg.perf_profile = true;
@@ -1576,11 +1734,18 @@ index 74f2c839..8f408fb5 100644
          result = true;
      } else {
          log_error("Xilinx architecture does not support router '%s'\n", router.c_str());
-@@ -2551,6 +2728,7 @@ bool Arch::route()
+@@ -2551,6 +2732,14 @@ bool Arch::route()
      if (router == "router2")
          timing_analysis(getCtx(), true /* slack_histogram */, true /* print_fmax */, true /* print_path */,
                          false /* warn_on_failure */);
 +    async_period(getCtx(), "after routing");
++    // NEXTPNR_ASYNC_DPATH_LOG=3: one more criticality pass on the routed delays, so DPATH logs each unit's longest data
++    // path as routed (during routing it is computed once, before any net has wires)
++    if (const char *e = getenv("NEXTPNR_ASYNC_DPATH_LOG"))
++        if (atoi(e) >= 3) {
++            NetCriticalityMap tmp;
++            get_criticalities(getCtx(), &tmp);
++        }
      getCtx()->settings[getCtx()->id("route")] = 1;
      archInfoToAttributes();
      return result;

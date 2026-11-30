@@ -20,8 +20,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   DAGs; the connections on the path that sets each line get the line's criticality). In progress (npnr-dev, not
   built): template-free DPATH (NEXTPNR_ASYNC_DPATH_ALL) for the 17 kernels the event graph cannot time.
 - **Farm, waiting for cores (filed 01:47 / 02:04 / 03:48 UTC):** np_v14ab_p (pins), np_v14ab_pat (+ A6 + template),
-  np_v14ab_patd (+ DPATH), np_v14ab_tf (pins + A6 + template-free DPATH, tc/a8 d1f2959c): 46 judged seed-1 kernels
-  each against v14's own results. Score: `python3
+  np_v14ab_patd (+ DPATH), np_v14ab_tfc (pins + A6 + template-free DPATH + CTRL 0.95, tc/a10 after np_build_a10;
+  it supersedes np_v14ab_tf, which now only says so): 46 judged seed-1 kernels each against v14's own results. Score: `python3
   npnr/tools/ab_table.py np_np_v14ab_p np_np_v14ab_pat np_np_v14ab_patd` after `git fetch origin claude/cluster`.
 
 ## Later (small ideas, one line each)
@@ -387,4 +387,22 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 - Research's store token (v14st2, likely v15) is -19 % on the 12 pairs so far; its netlists do not match v14's
   templates, so template-free DPATH is the mode that can stack on it. Local test planned: test_stdint s1, v14st2 + tf
   (v14st2's own s1: 34947 ps).
+
+### 2026-11-30 04:18 UTC: collatz template-free: +19 % untrimmed; arm TF superseded by TFC (+ handshake criticality); BD_NOCARRY
+- np_a8tf collatz s1 (local flow v14 + a8: pins + A6 + template-free DPATH, no template): the loop shipped it 9 with an
+  **untrimmed P of 19517 ps against v14's 16384 (+19.1 %)**; trims and draws still running. Collatz has no template
+  (its iteration count follows the data), so its cycle cannot be split here. The mechanism I expect: in tf mode the
+  data paths get criticality 1 (HeAP weight x11) and every handshake connection 0, so the falling edges and acks --
+  which the flow keeps -- are left to wirelength while the data cells pull together.
+- Screens on test_stdint s1 (tc/x11 = npnr-dev 81a905ad, template model, seeds 1 / 2): tf alone falling part 14886 /
+  14130 ps; **tf + NEXTPNR_ASYNC_CTRL=0.95: 12904 / 12470** (template + DPATH: 13011 at seed 1); CTRL 0.8 mixed.
+- So arm TF (queued, not started) is superseded: np_v14ab_tf.sh now only writes "superseded" per task, and
+  **np_v14ab_tfc** (tc/a10, + CTRL 0.95) takes its place; prediction in its header (geomean -4 .. -10 %, no kernel
+  worse than +8 %). **np_build_a10** filed: patch c095eed9dae17d53 = npnr-dev 81a905ad (a8 + DPATH_EN + CTRL + traces +
+  placer knobs, all opt-in), same proof as a8's. Local tc/a10 = the x11 binary (4f49095bdcc17eff, toolchain.sh ok).
+- **BD_NOCARRY** (cells/hw/build_bench.sh, opt-in, script text unchanged when unset; npnr/tools/nocarry_pick.py): fused
+  regions synthesized without carry chains where a hop model says the worst data path is shorter. test_stdint uaddi0
+  (8-bit e0^3 + e1): 5 LUT levels + 2 CARRY4 -> 3 LUT levels, 85 -> 49 LUTs (model 3995 -> 2145 ps); binary_search
+  ucmpi1 / ucmpi3 2020 -> 1570; collatz unchanged (32-bit adds keep their chains). Heads-up in FOR-RESEARCH. A scan of
+  the suite's regions (runs/nc_scan.log) and a local flow are next.
 
