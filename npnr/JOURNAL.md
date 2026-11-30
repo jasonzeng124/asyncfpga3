@@ -702,3 +702,26 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   agree, nothing is stranded. Screens running (scratch/no5screen.sh): with the DIRECT arm on seeds 1-3, alone against
   no knob, and x20 without the knob against dirD_s1 (must match). **PREDICTION:** relocations ~0; DIRECT arm model P
   5-12 % below DIRECT alone (49300 / 45965) at fixed sizes; the knob alone 2-8 % below no knob.
+
+### 2026-11-30 10:10 UTC: NO_LUT5 over 4 seeds: -3.0 % mean, one seed +2.8 %; the placement estimate refitted (NEXTPNR_EST2)
+- **NEXTPNR_NO_LUT5 screens** (tc/x20, test_stdint s1 at v14's sizes, model P; nothing stranded with the knob, 1070
+  relocations without): DIRECT arm seeds 1-4: 45174 / 47259 / 45895 / 46066 against 49300 / 45965 / 48105 / 46803
+  (-8.4 / **+2.8** / -4.6 / -1.6 %, mean -3.0 %); the knob alone seed 1: 48467 against 47709 (+1.6 %). My prediction
+  (DIRECT arm -5 .. -12 %, alone -2 .. -8 %) **missed**: seed 1's -8.4 % was the lucky end. Forbidding 5LUT bels also
+  halves the placer's LUT positions, so it trades the repair's damage for a looser placement. x20 without the knob
+  rebuilt dirD_s1's route byte for byte. Farm arms N5 / TFCDN drafted, **not filed**.
+- **The estimate's own error, measured** (scratch/sdf_conn.py + scratch/fit_est.py: every kernel LUT-input connection
+  of 61 local flow routes made with pin delays + A6 (+ DIRECT) -- np_x16d, np_x16t, np_a7patd test_stdint /
+  binary_search, np_a6pat binary_search -- against the judge's xray.sdf at band 0.288; 140k connections):
+  - through a direct pip, by physical pin: A1 462, A2 407, A3 321, A4 250, A5 184, A6 126 ps (fanout ~3 ps a
+    doubling); the table priced 400 / 390 / 265 / 230 / 160 / 100.
+  - **without one, in the driver's own slice: 499 ps (27.6k connections); the fit said 344** -- below a hop one row away
+    (440 judged, 442 fitted). So the placer packed critical sinks into their driver's slice, where most cannot have a
+    direct pip, and paid ~500. Same CLB other slice 385 (fit 379); farther hops fit within ~30 ps up to 2 columns,
+    then the fit reads short (3 columns: 818-1245 vs 685-1037).
+  - Least-squares refit of the non-direct model: 306.1 + 93.8 same-slice + 9.1 same-CLB + 74.7 dx + 26.0 dy + 10.0
+    min(dy,3) - 33.0 min(dx,2) + 49.1 log2(fanout) (+ the band term), rms 147 ps against the old fit's 174.
+- npnr-dev (local) **NEXTPNR_EST2=1**: both, and the estimate is the cheaper of the direct pip and the general route.
+  Scratch tc/x21 (8f2034454667923f). Screens running (scratch/est2screen.sh: DIRECT arm seeds 1-4, + NO_LUT5 seeds
+  1-2, x21 without the knob). **PREDICTION:** DIRECT + EST2 mean model P 3-8 % below DIRECT alone's 47543 over seeds
+  1-4, no seed worse than +2 %.
