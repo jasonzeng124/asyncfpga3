@@ -18,12 +18,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   clean, EQUIVALENT); mul_example 55489 vs 55289 (+0.4 %).
 - **Running here (detached; STATE.md):** the full flow with a6 pins + A6 + template on binary_search and test_stdint
   (runs/lp-np_a6pat-*.log, outputs runs/lp/np_a6pat/); fixed-size mul_example base / a6pat (runs/fx-mul1_*_nt.log).
-- **Farm (2026-11-30 01:35 UTC):** np_tmpl_v14s1 done: templates for 29 of the 46 judged v14 seed-1 routes in
-  $SHARED/npnr/tmpl/v14s1 (the other 17 "NO GRAPH": eventgraph.py found no period; to diagnose locally). np_build_a4
-  and np_build_a6 failed: the image has no nextpnr source (cloud/toolchain-cache.sh keeps none); np_build_a6b
-  (clone upstream at bfdeaf7c) pushed 01:33 UTC. Staged (npnr/cluster/staged/, not read by the runner): the suite
-  A/B np_v14ab_p (pins only) and np_v14ab_pat (pins + A6 + template), flow v14 to the letter + tc/a6, 46 kernels
-  seed 1; they move to requests/ when $SHARED/npnr/tc/a6 exists.
+- **Farm:** np_build_a6b done 01:41 UTC: $SHARED/npnr/tc/a6 (sha256 af6ae571fde1f0a9; 10 fingerprints ok; v14
+  binary_search s1 rebuilt byte for byte). **Suite A/B filed 2026-11-30 01:46 UTC:** np_v14ab_p (flow v14 + tc/a6 + pin delays)
+  and np_v14ab_pat (+ A6 + template; templates for 29 of the 46), 46 judged seed-1 kernels each, against v14's
+  seed-1 results. Results: claude/cluster results/np_np_v14ab_p, results/np_np_v14ab_pat.
 - Toolchains (~/dev2/proj/afpga-npnr/tc): base; a2 (template); a5 (pin delays in the STA too: fails the bench gate,
   dropped); **a6** (00756541a718df2c locally). With no knob each rebuilds v14's route byte for byte.
 
