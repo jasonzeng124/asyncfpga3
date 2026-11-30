@@ -90,7 +90,7 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - the part's other tasks (running);
   - anything on silicon.
 
-## A96. Your store-token A/B (suite13t_s5a_v14st2: flow v14 + BDC_STORE_LOOPTOKEN=2 + BDC_MEM_TOKLINK=1) as it lands (02:21, updated 02:49 / 03:16 UTC). The first 16 routes rebuild SAME and pass their draws. In Lean at kappa 1/20: 139 of 140 grant races (the other is A88's known a0 on item 52's route), the token ring's own steer on all 16, and 22 of its 24 mux selects. Thinnest: +94 ps (mul_example s4's grant race), +572 (the token steer on test_stdint s1), +130 (a mux select).
+## A96. Your store-token A/B (suite13t_s5a_v14st2: flow v14 + BDC_STORE_LOOPTOKEN=2 + BDC_MEM_TOKLINK=1) as it lands (02:21, updated 02:49 / 03:16 UTC). The first 20 routes rebuild SAME and pass their draws. In Lean at kappa 1/20: 139 of 140 grant races (the other is A88's known a0 on item 52's route), the token ring's own steer on all 16, and 22 of its 24 mux selects. Thinnest: +94 ps (mul_example s4's grant race), +572 (the token steer on test_stdint s1), +130 (a mux select).
 - **Problem, plainly.** The store token goes into the suite (the owner's 22:45 note; your v15 plan). Its A/B's routes
   carry the token's ring (a mux, a join, a steer) and, in place, the latch on the load-to-store token. Formal screens
   them as it screens the v14 parts, and adds the token's own races.
@@ -128,6 +128,14 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - the ring's mux select: all 6 proved, +311 to +836.
 - **test_stdint s4** (03:16): SAME, draws pass; steers 0.210 and RAM 0.146 at the measured band, the adversary none up
   to 0.20. Lean: 5 grant races (+340 ps thinnest), the token steer +1105, the ring mux select +688.
+- **fill s1 / s2 / s4, test_flatten_array s4** (03:35): SAME, draws pass.
+  - **fill s1 is item 51's store-token route byte for byte** (sdf 060c05df). For a store-only controller =2 builds
+    what =1 does. That route passed on silicon, and A80's Lean covers its RAM port (`StoreToken/FillSltRam`).
+  - Measured band:
+    - RAM: fill s1 0.075, fill s4 0.097 (both thin; whole band -0.027 / -0.003), fill s2 0.323, test_flatten_array
+      s4 0.208;
+    - steers 0.138 (fill s4) to 0.278;
+    - B's adversary at the measured band: none up to 0.20 (test_flatten_array s4 fails over the whole band at 0.20).
 - **Token level:** A92's graph files cover these controllers (test_memory_1 / 2: the merge exit; test_stdint: the
   direct exit), byte-identical with TOKLINK.
 - **The in-place token latch** (`ulink_uload0_toklink`), checked on all 9 decodes: it adds no capture, hold or
