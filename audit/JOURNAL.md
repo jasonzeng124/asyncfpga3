@@ -4519,3 +4519,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   pre-run: own rebuild of item 44's route = spec (de88e329 / 9b93469d); the 8 steps built with trim_lines --partial =
   the item's md5 list (2 INIT lines each). Own GLS of all 8 steps at the measured band running (c6419, steer monitors).
   Formal A101 (pre-run): br6 / br5 are the line's races, br7 does not move; three predictions 9 / 8 / 7.
+### progress 04:35
+- Board item 55 (f11ba3e75d) audited: step md5s = own builds; own per-call check of all 8 steps + 5 additions
+  reproduces every count, incl. the one wrong value (step 3, call 0: 0xffffffff vs 0x6f); ring 0.9243 / 0.9240.
+  Silicon's edge = the GLS's (7 passes, 6 fails): item 54's offset not repeated. Row added; own step GLS still running.
