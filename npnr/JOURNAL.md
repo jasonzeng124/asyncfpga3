@@ -653,3 +653,17 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 - np_x16d (tc/x16: pins + A6 + template + DPATH + NEXTPNR_DIRECT=1) and np_x16t (the same, DIRECT off), flow v14_1b,
   each in its own worktree, started when the desktop's load is below 7. **PREDICTION:** np_x16d's P 3-9 % below
   np_x16t's, both PASS 4/4 with bits EQUIVALENT.
+
+### 2026-11-30 08:39 UTC: direct pips on binary_search too (-12.9 / -8.2 % at fixed sizes); direct-pip SA moves worse; store token + tf + CTRL -2.6 %
+- **binary_search s1 at v14's sizes** (scratch/dirscreen_bs.sh, pins + A6 + template + DPATH, tc/x16): without / with
+  NEXTPNR_DIRECT, model P seed 1 34393 -> 29944 (-12.9 %), seed 2 33810 -> 31050 (-8.2 %); its cycle is all rising
+  edges, so the gain is on control and data hops.
+- **NEXTPNR_DIRECT_MOVES=1** (npnr-dev 405b84ea, scratch tc/x17: the SA refinement also proposes, per LUT, a bel its
+  critical input's driver reaches through a direct pip): test_stdint s1 seeds 1-3, 50727 / 46281 / 49042 against
+  DIRECT alone 49300 / 45965 / 48105 (+2.9 / +0.7 / +1.9 %). nextpnr's own placement estimate drops (34694 vs 35022
+  ...), the routes do not follow: the estimate counts every direct pip as available, and a LUT's pins are shared by
+  its inputs. Dropped (knob stays off). x17 without the knob rebuilt x16's route (same json but its creator line).
+- **np_a10tfc_st2 test_stdint s1** (v14st2 = store token, tc/a10 template-free + CTRL 0.95): status=PASS draws=4/4
+  **P=34031** (v14st2's own s1 34947: -2.6 %; its 4-seed mean 34924: -2.6 %) P_untrimmed=40462 P_meas=33430 (-2.3 %)
+  call latency 13728 (14016: -2.1 %) it=6 bits=EQUIVALENT luts=477. Prediction was 31000-34000: missed by 31 ps, on the
+  wrong side. With no CTRL (np_a8tf_st2) it was 34458: the handshake weight bought 1.2 %.
