@@ -12250,3 +12250,10 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   - one session. Predicted per-call ratios 1.85 (1.73-1.98) and 2.09 (1.96-2.23), from the measured-band
     latencies.
 - Formal asked for A80's treatment (FOR-FORMAL, this hour).
+### progress 07:51 (image_resize previews in flight: the FIFO arm's search route 40497 ps (-25.4 % against flow v14's 54301), the two-port arm at it 8 27037 untrimmed; share_test_2 two-port preview launched)
+- share_test_2 s1, two-port preview (same knobs). **PREDICTION:** 25-45 % below the in-place arm's 74813 ps; PASS
+  with arrays right.
+- Two A/B requests are staged for when the freeze lifts:
+  - research/data/twoport/suite13t_s5a_v14tp.sh: 9 kernels x 4 seeds, the second port;
+  - research/data/padstall/suite13t_s5a_v14ps.sh: 13 kernels x 4 seeds, the pad-stall fix. The v14 audit scan found
+    19 runaway routes, about 8 %.
