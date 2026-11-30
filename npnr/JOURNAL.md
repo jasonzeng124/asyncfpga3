@@ -406,3 +406,21 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   ucmpi1 / ucmpi3 2020 -> 1570; collatz unchanged (32-bit adds keep their chains). Heads-up in FOR-RESEARCH. A scan of
   the suite's regions (runs/nc_scan.log) and a local flow are next.
 
+### 2026-11-30 04:35 UTC: screens: CTRL 0.95 takes the falling part to the template's level (3 seeds)
+- test_stdint s1's v14 netlist, nextpnr alone (tc/x11), placer seeds 1-3; the template's model at the routed delays
+  (not a result: fixed sizes, no trims, no GLS). Falling part of the critical cycle (what the flow keeps) / model P:
+
+  | seed | tf | tf + CTRL 0.8 | tf + CTRL 0.95 | template + DPATH |
+  |---|---|---|---|---|
+  | 1 | 14886 / 54302 | 13980 / 53201 | 12904 / 52373 | 13011 / 54105 |
+  | 2 | 14130 / 52832 | 14772 / 54263 | 12470 / 52800 | 12168 / 50881 |
+  | 3 | 14182 / 52192 | 14083 / 56020 | 12289 / 52936 | 12521 / 52189 |
+  | mean | 14399 | 14278 | **12554 (-12.8 %)** | 12567 |
+
+  The data-path D's (sum over units, routed) are unchanged by CTRL 0.95 (14271 / 14064 / 14123 vs 14659 / 13857 /
+  13635). So CTRL 0.95 gives the falling edges, without a template, what the template gives them.
+- np_a8tf collatz stopped at its search phase (its +19 % untrimmed was the point); **np_a10tfc collatz** (tc/a10, + CTRL
+  0.95) started in its place, prediction in STATE.md: untrimmed 15500-17500, shipped -5 .. +8 % of v14's 13808.
+- np_a6pat binary_search (pins + A6 + template): search phase shipped candidate P 29388 (v14 31176, -5.7 %), draws
+  running.
+
