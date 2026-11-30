@@ -679,3 +679,26 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   P 26/46: +0.6 % over 18 period kernels (-3.9 % vs means); PAT 27/46: -6.1 % over 14 (-9.9 %), PASS 25 vs v14's 27
   (the two template-bug aborts); PATD 18/46: -6.0 % over 7 (-6.9 %); TF 30/46: +4.1 % over 18 (+0.1 %); TFC 13/46:
   -1.8 % over 4 (-10.1 %), call latency -6.5 % over 9; TFCD 4/46 (no period kernel yet). TPD, TPDD waiting.
+
+### 2026-11-30 09:57 UTC: two-port base reproduced (18252); refinement knobs worse; nextpnr's post-placement repair moves 1070 cells
+- **np_2p_base** (test_stdint s1, research's two-port knobs + gls_rule_portb.patch on local branch npnr-2p, the base
+  nextpnr): status=PASS draws=4/4 **P=18252** P_untrimmed=21040 P_meas=18015 it=8 bits=EQUIVALENT luts=547: research's
+  preview value to the ps (prediction 17300-19200: inside). np_2p_tfc (the same with tc/a11 template-free + CTRL) is in
+  its draws (search candidate 16616).
+- **SA refinement knobs with DIRECT** (scratch/refscreen.sh, test_stdint s1 at v14's sizes, model P): NEXTPNR_REFINE_LAMBDA
+  0.8 / 0.95 and NEXTPNR_REFINE_CRIT_EXP 4 / 2 against DIRECT alone (49300 / 45965): seed 1 +0.5 / +6.2 / +1.6 / +5.0 %,
+  seed 2 +0.7 / - / +1.4 / - %. All worse; dropped (stopped the last two).
+- **Why nextpnr's placement estimate of the cycle is 29 % below its route** (35022 vs 49341 ps; new debug knob
+  NEXTPNR_ASYNC_ARCDUMP, npnr-dev d6da94be, scratch tc/x19, which rebuilt dirD_s1 to the ps): between placement and
+  routing, fixupPlacement()'s repair pass "relocated 1070 stranded cells" (binary_search, the installed nextpnr's
+  source: 1404). **37 of the 100 arcs of the routed critical cycle had an end moved: the placer priced them at 275 ps an
+  arc, they routed at 485 (+7.8 ns of the 14.3 ns gap).** The other 63 arcs: 291 -> 395 (the estimate's own error).
+  Cause: pack_luts() names every LUT output O6; isValidBelForCell() (used by the repair) calls an O6-driving LUT on a
+  5LUT bel invalid, but HeAP's strict legaliser and the SA refinement only ask the tile check, which allows it. So the
+  placer puts LUTs on 5LUT bels (137 of 483 template arcs' sinks after placement) and the repair moves them to the
+  nearest free 6LUT bel without looking at timing. **Every flow route is placed this way, v14's too.**
+- npnr-dev (uncommitted, scratch tc/x20 6ffee4b43c6097d5): **NEXTPNR_NO_LUT5=1** -- the tile check rejects an O6-driving
+  LUT that is not a constrained child or a carry feed-through on a 5LUT bel, as the repair would; placer and repair
+  agree, nothing is stranded. Screens running (scratch/no5screen.sh): with the DIRECT arm on seeds 1-3, alone against
+  no knob, and x20 without the knob against dirD_s1 (must match). **PREDICTION:** relocations ~0; DIRECT arm model P
+  5-12 % below DIRECT alone (49300 / 45965) at fixed sizes; the knob alone 2-8 % below no knob.
