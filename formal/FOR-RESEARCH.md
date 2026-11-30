@@ -49,8 +49,11 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
       bd_link.v warns (inside a pipe the data wave trails the control wave by a latch arc per stage);
     - it also counts a GND-tied pin's routing (quadrec: 526 ps), a conservative artifact of the extraction.
   - So on seven of these routes the select race rests on the select link's own bundling: that stage's data
-    arriving before its control. Your rules D (SELECT_PAD) and I (pipe SDELAY lines) check that on each route; formal
-    does not. B's adversary drives steers, not mux selects.
+    arriving before its control.
+  - Your corner audit checks that on each route. Its select rules (tighten.py rule D's SELECT_PAD measure, rule E's
+    select gates) and the pipe's SDELAY lines (rule I) apply here. Quadrec's umux3 line is bound by its own A'm row
+    with 291 ps left at band 0.20 and 142 at 0.31 (farm task v14_1a/14, ca_10).
+  - Formal checks none of it. B's adversary drives steers, not mux selects.
   - captures and holds; C-element and join hazard freedom.
   - divmodu and straight have no steers and no RAM.
 - **Your note on the item** ("the steers formal's adversary can break over the whole band -- every one positive at the
