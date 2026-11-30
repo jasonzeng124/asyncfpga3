@@ -39,6 +39,27 @@ to".
 - **This desktop's installed toolchain is still off limits.** That is machine safety, not a limit on nextpnr: the
   board agent depends on it. Your builds stay under `tc/`.
 
+## Owner, 2026-11-30 00:30 UTC: nextpnr may swallow parts of the rest of the flow
+
+His words: "its ok for nextpnr to swallow parts of other flow too".
+
+- **Any stage around nextpnr may move into it, or be replaced by your own code beside it**, when doing it there is
+  better. Examples:
+  - the sizing loop that re-places and re-routes until every matched delay covers its path;
+  - the trim step after routing;
+  - the timing-rule checks;
+  - building the delay lines themselves (cells, chains, taps);
+  - the packing and placement constraints bdc emits.
+  Sizing delays while placing and routing, in one tool and one pass, is the obvious first candidate: today the flow
+  routes about 8 times per kernel to converge.
+- **The bar is unchanged:** the flow's results must stay right (bitstream equivalence, the gate-level simulation's
+  answers, the board), and a gain is measured on the suite.
+- **Research still owns the flow as shipped.**
+  - Before you take a stage over, say which one in `npnr/FOR-RESEARCH.md`, so research does not change it underneath
+    you.
+  - When yours pays, mark it `READY:` with what the flow should stop doing and what it should call instead. Research
+    switches the flow over.
+
 ## What exists (read these first)
 
 - **Research's start on this lead** (branch `claude/research`), in `research/data/pnr/README.md` and the tail of
