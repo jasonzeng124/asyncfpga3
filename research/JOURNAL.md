@@ -12177,3 +12177,18 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   constraints below slack: 184 links instead of 215 and 2 short. Unset, the sizes are byte-identical.
 - The fix waits for the freeze (memo key). Then: commit, a local A/B on sqrtsub s2 / twoloops s2 / fill, and
   CA_PAD_STALL_PS=10 into v15 if they hold.
+### progress 03:45 (farm A/B suite13t_s5a_v14st2, flow v14 + =2 + TOKLINK, 21 of 52 tasks: 12 pairs against v14's same seeds, geomean -19.2 %, 11 faster / 1 slower; test_stdint and mul_example on all 4 seeds)
+- pair_cmp.py v14 (all parts so far) -> v14st2:
+  - test_stdint s1-s4 -26.6 / -26.9 / -23.4 / -29.6 % (median -26.8 %);
+  - mul_example s1-s4 -18.3 / -26.3 / -18.8 / -20.3 % (median -19.5 %);
+  - fill s1 / s2 / s4 -22.7 / +10.8 / -14.8 %;
+  - if_convert s4 -6.2 %.
+  - formal A96 checks these routes as they land: SAME rebuilds, draws pass, Lean grant races.
+- On 4 seeds the store token is a clear winner where it applies. v15 takes it unless the remaining 31 tasks turn. The
+  two-port previews build on it.
+- Collatz64 margin GLS: step 6 FAILS (calls hang on their second run; call 0 returns 0x63 where the C gives 0x6f).
+  The edge is between 7 and 6. Board item 55 is queued with the prediction.
+- Two-port previews, untrimmed P at the flow column:
+  - test_stdint it 7: 25116 ps, against the FIFO arm's untrimmed 37202;
+  - mul_example it 6: 34681.
+  - The flows are still in their trim / search phases; not results yet.
