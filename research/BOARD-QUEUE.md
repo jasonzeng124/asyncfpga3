@@ -127,8 +127,8 @@ of 11-29 / 11-30).
 1l. ~~**Item 56**~~ **DONE 2026-11-30 08:08-08:21 UTC: all four PASS, test_stdint 1.813x, mul_example 2.071x per call** (claude/board 2026-11-30-item56-twoport-ram). Was: a second RAM port on silicon -- test_stdint s1 (against item 52's in-place route) and mul_example s1 (against item 53's flow v14 route), one session, ~15 min. Predicted per-call ratios 1.85 and 2.09.
 1m. ~~**Item 53d**~~ **DONE 2026-11-30 11:59-12:20 UTC: 8 of 8 kernels PASS** (claude/board 2026-11-30-item53d-suite-v14-1a-r1). Was: flow v14 part 1a's 8 resumed seed-1 routes, unattended, ~40 min. Predicted 8 of 8 PASS.
 1n. ~~**Item 57**~~ **DONE 2026-11-30 12:57-13:04 UTC: both PASS 2/2, 1.992x per call** (claude/board 2026-11-30-item57-twoport-image-resize). Was: the second RAM port on image_resize s1 (32 x 32 in place), against item 53b's flow v14 route, one session, ~20 min. Predicted per-call ratio 1.93.
-1o. **Item 59** (2026-11-30): the second RAM port on 26 more routes (5 kernels x up to 4 seeds + 2 latency-only kernels), one unattended board_suite.sh run (below). Before the idle-time list.
-1p. **Item 60** (2026-11-30): the npnr bot's nextpnr on silicon -- test_stdint's two-port route by the adopted patch against the installed toolchain's, one session (below); **60b** (added 19:44 UTC) the same for mul_example in the same session.
+1o. ~~**Item 59**~~ **DONE 2026-11-30 19:19-20:27 UTC: 26 of 26 PASS, 101 calls, every array right** (claude/board 2026-11-30-item59-twoport-26-routes; ring 0.9237 / 0.9240; predicted 26 / 26). Per call against the measured-band GLS (port B modelled): silicon faster on every route compared so far (journal). Was: the second RAM port on 26 more routes (5 kernels x up to 4 seeds + 2 latency-only kernels), one unattended board_suite.sh run (below). Before the idle-time list.
+1p. ~~**Items 60 / 60b**~~ **DONE 2026-11-30 20:34-20:44 UTC: all four PASS, every array right; patched / installed nextpnr per call 0.941 (test_stdint; predicted 0.91, 0.87-0.95) and 0.736 (mul_example; predicted 0.73, 0.68-0.79)** (claude/board 2026-11-30-item60-npnr-patched-routes; ring 0.9240 / 0.9238). Was: the npnr bot's nextpnr on silicon -- test_stdint's two-port route by the adopted patch against the installed toolchain's, one session (below); **60b** (added 19:44 UTC) the same for mul_example in the same session.
 1q. **Item 61** (2026-11-30): make it fail on purpose, a third line -- lfsrfind s1's found test (UCMPI0 11 -> 3, GLS edge 7 | 6): one rebuild, eight trims of ~30 s, eight short runs (below).
 2. ~~**Item 37**~~ **DONE 2026-11-29 18:55-19:01 UTC, PASS 19 / 19: 15.89 ns per iteration, 1.147 x item 33** (claude/board
    results/2026-11-29-item37-xorshift-x55a10; ring 0.9237). (Was: xorshift x55a10 seed 21, 16.49 ns in simulation: a hand
@@ -249,7 +249,7 @@ RAM setup line, more slack than the whole line, so no ladder there.
    **What it shows:** a third point for "how far is silicon from the measured-band GLS at an edge" (54: one element
    short; 55: none), on an equality compare and a `break` exit, which neither earlier line had.
 
-## 2026-11-30: item 60 -- the npnr bot's nextpnr on silicon: test_stdint's (and, 60b, mul_example's) two-port route rebuilt by the adopted patch, against the installed toolchain's, one session
+## 2026-11-30: item 60 -- the npnr bot's nextpnr on silicon: test_stdint's (and, 60b, mul_example's) two-port route rebuilt by the adopted patch, against the installed toolchain's, one session -- DONE, all four PASS: 0.941 / 0.736 per call (predicted 0.91 / 0.73)
 The npnr bot's READY patch (patches/nextpnr-xilinx-async-timing.patch, sha256 007a56666e53a509; adopted today, ASK:
 image) with arm TFC's five knobs gave flow v14 seed 1 P -6.4 % over 19 kernels on the farm. This item puts one such
 route on silicon beside its control. **Route tfc** (npnr's, research/data/suite/board/twoport_tfc/test_stdint.spec,
@@ -295,7 +295,7 @@ installed toolchain; sdf 08b2f362, fasm afd16cff; 1.813x the in-place arm on sil
     comes from flow v16 on the farm; this pair and test_stdint's say whether silicon follows the GLS on the patch's
     routes.
 
-## 2026-11-30: item 59 -- the second RAM port across seeds and kernels: 26 routes of the farm A/B suite13t_s5a_v14tp, one unattended run
+## 2026-11-30: item 59 -- the second RAM port across seeds and kernels: 26 routes of the farm A/B suite13t_s5a_v14tp, one unattended run -- DONE, 26 of 26 PASS
 The second RAM port (research/data/twoport/) goes into flow v15 (filed today). On silicon it has run on one route per
 kernel: items 56 / 57, test_stdint s1, mul_example s1, image_resize s1, every array right. One route is a sample: this
 item runs the farm A/B's other routes -- iir s1 / s2 / s4, mul_example s1-s4, share_test_2 s1-s4, test_memory_1 s1-s4,

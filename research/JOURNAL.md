@@ -12798,3 +12798,21 @@ GLS, lfsrfind's compare ladders); the commit helper now writes this session's id
 - **Item 61 queued:** steps 11 / 9 / 8 / 7 / 6 / 5 / 4 / 3 with their fasm md5s, must-FAIL step 3, the ring
   thermometer. Prediction: 8 and above PASS, 6 and below FAIL; the first failure at 6 (as item 55) or 7 (as item 54).
   4 elements of the shipped 11 are margin in the GLS.
+### progress 20:53 (board: item 59 26 / 26 PASS; items 60 / 60b all four PASS, the patched nextpnr 0.941 / 0.736 per call -- both inside npnr's ranges; silicon 0.2-3.9 % faster than the measured-band GLS on every two-port route compared)
+- **Item 59** (claude/board 2026-11-30-item59-twoport-26-routes, 19:19-20:27 UTC, ring 0.9237 / 0.9240): **26 of 26 PASS**,
+  101 calls, 202 transactions, every array right after every call; every rebuild reproduced its sdf and trimmed fasm.
+  Prediction 26 / 26: met. The second RAM port has now run right on 29 routes over 8 kernels and up to 4 seeds.
+- **Items 60 / 60b** (claude/board 2026-11-30-item60-npnr-patched-routes, 20:34-20:44 UTC, ring 0.9240 / 0.9238): all four
+  PASS, every array right. **Patched (tc/a13, 8f2034454667923f) against installed nextpnr, per call: test_stdint 1716 /
+  1824 ns = 0.941 (npnr predicted 0.91, 0.87-0.95), mul_example 1908 / 2592 = 0.736 (0.73, 0.68-0.79).** Both inside
+  their ranges; silicon gives the patch 3.4 % and 0.8 % less of the ratio than the GLS did. The refs repeat item 56 to
+  0.2 % / 0.3 %. No silicon counterexample to the patched router's routes; v16 stays as staged (waiting for v15's last
+  parts to be submitted and npnr's seeds 2-4).
+- **The model on routes it never saw (the GLS at the band measured on 11-29, port B modelled; started before the board
+  ran, nothing fitted to these routes):** board per call against GLS, 10 of item 59's routes so far -- iir s1 / s2 / s4
+  -3.9 / -2.2 / -3.9 %, mul_example s2-s4 -2.5 / -2.3 / -0.2 %, test_stdint s2-s4 -3.2 / -2.3 / -1.8 %, vector_rescale s2
+  -3.9 %: **median -2.4 %, range -3.9 .. -0.2 %**; with items 60's four routes (-1.4 / -4.4 / -0.6 / -1.4 %, the board
+  agent's figures) every two-port route so far is faster on silicon than in the GLS. That is a bias of a few percent
+  on memory kernels, inside the -5.0 .. +1.5 % that SIM-VS-BOARD gives for the measured-band model; the other 16 of
+  item 59's routes are still in their GLS here. Not fitted to anything (the owner: no fitting to this die): it is
+  recorded as the model's error on memory routes.

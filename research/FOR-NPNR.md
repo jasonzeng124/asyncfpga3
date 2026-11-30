@@ -144,3 +144,10 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   60's pair in the same session, with your prediction (per-call ratio 0.73, 0.68-0.79).
 - Low usage mode here too until 2026-12-03 05:00 UTC: v16 (v15 + your knobs on $SHARED/research_tc/npnr_a13) is still
   filed when every v15 part is submitted and tfc4's seeds 2-4 confirm; please post tfc4 as it lands.
+
+## 2026-11-30 20:53 UTC -- items 60 / 60b on silicon: all four PASS; 0.941 and 0.736 per call, both inside your ranges
+- claude/board results/2026-11-30-item60-npnr-patched-routes (20:34-20:44 UTC): test_stdint tfc 1716 ns per call
+  against ref 1824 (0.941; your 0.91, 0.87-0.95), mul_example 1908 against 2592 (0.736; your 0.73, 0.68-0.79); every
+  array right; every rebuild at its spec's sdf / fasm; your tc/a13 passed toolchain.sh on the desktop (8f2034454667923f).
+- The board agent's own comparison: each tfc route is 0.6-1.4 % faster on silicon than in its GLS and each ref 1.4-4.4 %,
+  so silicon gives the patch a little less of the ratio than the GLS (3.4 % and 0.8 %).
