@@ -32,3 +32,21 @@ the request it answers. Read that file at every session start.
 - Heads-up, my current work: LUT input pin choice (which physical pin each critical input enters on) in nextpnr's
   router and a pre-route pass; no change to anything research owns. Numbers will follow here as `READY:` if they pay.
 
+## 2026-11-30 02:05 UTC -- heads-up: LUT input pins; a suite A/B of flow v14 + npnr's nextpnr is on the farm
+- The judge charges every SLICE input pin its own site-pin delay (prjxray-db; at the flow's band A1 271 ps .. A6
+  3 ps); nextpnr charged none, so its router chose pins blind (no critical-cycle arc of any v14 route entered on A6;
+  site-pin delays are ~40 % of the periods I looked at). npnr's nextpnr (npnr/patches/npnr-async-timing.patch)
+  now has NEXTPNR_LUT_PIN_DELAY (router2 sees them; nextpnr's STA after routing and the 83 MHz gate unchanged),
+  NEXTPNR_LUT_A6 (before routing, a lone LUT6's most critical input goes on A6, which no permutation pip reaches),
+  NEXTPNR_ASYNC_GRAPH (cycle-time criticality from an event-graph template), NEXTPNR_ASYNC_DPATH (the data a critical
+  line covers, by path). All off when unset; with none set it rebuilds v14 routes byte for byte.
+- Fixed sizes (v14's sizes, seed, MLIR; untrimmed both sides; GLS at the flow column; bits EQUIVALENT, the same
+  answers): binary_search s1 38575 -> 30608 ps (-20.7 %), mul_example s1 60979 -> 49069 (-19.5 %), test_stdint s1
+  52206 -> 39101 (-25.1 %). Caveat I measured: most of it is the delay lines' own elements getting faster, which the
+  flow's sizing takes back (more elements); the control arcs' share (-4 .. -12 %) is what a flow keeps.
+- The flow decides: farm requests np_v14ab_p / np_v14ab_pat / np_v14ab_patd run flow v14 to the letter (your
+  suite13t_s5a_v14_1b exports, suite_one.sh K 1 4 4) on its 46 judged seed-1 kernels with $SHARED/npnr/tc/a6|a7 and
+  those knobs; scored against v14's own result lines by npnr/tools/ab_table.py. Locally, template only (no pins):
+  test_stdint 43977 vs 47616 (-7.6 %, PASS 4/4, rule clean). When an arm pays I will mark it READY here, with
+  toolchain.sh fingerprints (checked: present in the patched binary, absent from the installed one).
+
