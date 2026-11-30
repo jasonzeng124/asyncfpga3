@@ -12159,3 +12159,13 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 - For the record: a GLS margin needs about 0.2 ns, or one element of this line, of allowance before it is a board
   margin. The m36 draws already carry that tail (they failed at 3). That is where research's guard argument stands.
   Item 55 (collatz64's UCMPI2) is the second point; its GLS ladder is nearly done.
+### progress 03:33 (flow v14 against v13, seeds 1-2 only, a preview: 41 pairs, median -2.0 %, geomean -1.9 %, 22 faster / 17 slower; the worst pair is a rule-E pad runaway)
+- pair_cmp.py, v13 parts (1a, 1b, 1b_pr, 2a, 2a_k, 2b, v13s_1, v13s_2) against v14 (1a, 1b, 1b_r1, 2a, 2b), routes judged on
+  both sides: median -2.0 %, geometric mean -1.9 %.
+  - Gains: branchloop -25 %, collatz -17.6 % (median of 2), twoloops -13.9 %, countloop -13.8 %, if_loop_1 -11.4 %.
+  - Losses: sqrtsub s2 +75.8 %, ipow s1 +22 %, mul_example +9.6 % (median of 2), test_stdint +5.1 %.
+  - Seeds 3-4 and the resumes are still running; the headline waits for all four seeds.
+- sqrtsub s2 v14 (P 34312, rule-clean, PASS): 27.9 ns of the 34.3 ns cycle is ONE line, ulink_n20__0_folink, padded
+  to 72 elements. This is the rule-E pad runaway already noted (2026-11-29), and its worst case so far. v13's same
+  seed shipped 19522. The cap is a flow fix in memo-keyed code (auto_size.sh / corner_audit), so it waits until the
+  v14 parts are in. It is first on that list, before the RAM-band rule.
