@@ -1,6 +1,6 @@
 #!/bin/bash
 #CLUSTER array=1-31 cores=2 mem=32G time=720
-# suite13t_s5a_v16_4a (STAGED 2026-11-30, not filed): flow v16 = flow v15 (below, unchanged) +
+# suite13t_s5a_v16_4a (FILED 2026-11-30 23:00 UTC): flow v16 = flow v15 (below, unchanged) +
 #   * the npnr bot's READY nextpnr (patches/nextpnr-xilinx-async-timing.patch, sha256 007a56666e53a509) with its five
 #     knobs NEXTPNR_LUT_PIN_DELAY=1 NEXTPNR_LUT_A6=1 NEXTPNR_ASYNC_DPATH=1 NEXTPNR_ASYNC_DPATH_ALL=1 NEXTPNR_ASYNC_CTRL=0.95,
 #     run with TC=$SHARED/research_tc/npnr_a13 (a copy of npnr's tc/a13: the image's toolchain + that patch; nextpnr
@@ -10,8 +10,10 @@
 #     judged at an odd count (only image_resize today).
 # Control: flow v15's same (kernel, seed). PREDICTION, written before filing: P geomean -3 .. -9 % against v15 over the
 # kernels both judge; call latency the same or better; no PASS lost; image_resize judged at 3 transactions.
-# Filed only when every v15 part is submitted (suite_one.sh's SUITE_NRUNS_NONDEGEN is committed then) and npnr's seeds
-# 2-4 (np_v14ab_tfc4) confirm the gain.
+# Filed when every v15 part was submitted (22:58 UTC; suite_one.sh's SUITE_NRUNS_NONDEGEN committed with this file),
+# without waiting for npnr's seeds 2-4 (np_v14ab_tfc4, not started at filing): two of the patch's routes ran on silicon
+# first (BOARD-QUEUE items 60 / 60b: both PASS, per call 0.941 and 0.736, inside npnr's ranges), and this request is
+# itself the 4-seed suite measurement on the flow that would ship it.
 # (v15 header follows) suite13t_s5a_v15_4a (2026-11-30; each task applies research/data/twoport/gls_rule_portb.patch and research/data/padstall/corner_audit_padstall.patch in its own checkout, below):
 # flow v15 = flow v14 (this part's body and environment) +
 #   * the store token, BDC_STORE_LOOPTOKEN=2 + BDC_MEM_TOKLINK=1 -- farm A/B suite13t_s5a_v14st2: 37 same-seed pairs against v14,

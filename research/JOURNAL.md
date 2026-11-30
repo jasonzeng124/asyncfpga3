@@ -12880,3 +12880,18 @@ GLS, lfsrfind's compare ladders); the commit helper now writes this session's id
   without test_memory's 6-21-cycle calls: median -2.4 %, -3.9 .. +2.1 %); item 60's four: -0.6 .. -4.4 %. Silicon faster
   on 25 of 28. Table: research/data/twoport/item59_board_vs_gls.txt; SIM-VS-BOARD row 1's kernel-timing list gains the
   line. A bias of ~2 % on memory kernels, inside the -5.0 .. +1.5 % of the 7 August-to-November routes; not fitted.
+### progress 23:00 (**flow v16 FILED**: suite13t_s5a_v16_1a..4b -- v15 + npnr's adopted nextpnr with its five knobs on $SHARED/research_tc/npnr_a13 + SUITE_NRUNS_NONDEGEN; suite_one.sh gets the knob in the same commit)
+- Every v15 part was submitted by 22:58 (4b last), so the freeze for v15 is over. research/tools/suite/suite_one.sh now
+  carries SUITE_NRUNS_NONDEGEN (research/data/v16/suite_one_nondegen.patch, opt-in: unset, nothing changes; outside
+  draw(), so no draw memo key moves -- the key covers draw()'s text and the gate trees only).
+- **v16 filed without waiting for npnr's seeds 2-4** (np_v14ab_tfc4: queued since 17:19, not started). Why: items 60 /
+  60b put two of the patch's routes on silicon (both PASS, 0.941 / 0.736 per call, inside npnr's ranges), and v16 is the
+  4-seed suite measurement on the flow that would ship the patch; tfc4 would add the same on v14. The eight parts are
+  the staged files plus the filing note (cmp: request = staged copy); each checks toolchain.sh on npnr_a13 (passes all
+  10 fingerprints here, nextpnr sha256 d1eac53c4368a52a, carries NEXTPNR_ASYNC_DPATH) and stamps the sha256.
+  Prediction (in each header, unchanged): P geomean -3 .. -9 % against v15's same seeds, call latency the same or
+  better, no PASS lost, image_resize judged at 3 transactions.
+- **Freeze again, until every v16 part and suite13t_s5a_v15u2 are submitted:** bdc/, cells/, the flow's tools,
+  research/data/twoport/gls_rule_portb.patch, research/data/padstall/corner_audit_padstall.patch, the autorw caches,
+  cloud/fixtures/ (both frontend trees).
+- ASK: image (patches/nextpnr-xilinx-async-timing.patch) still stands; until then v16 runs on research's copy.

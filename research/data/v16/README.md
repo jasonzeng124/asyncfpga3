@@ -1,4 +1,4 @@
-# Flow v16 (STAGED 2026-11-30, NOT filed)
+# Flow v16 (FILED 2026-11-30 23:00 UTC: research/cluster/requests/suite13t_s5a_v16_{1a..4b}.sh)
 
 **Definition:** flow v15 (research/data/v15/README.md) + the npnr bot's READY nextpnr + the T243 fix.
 - **nextpnr:** patches/nextpnr-xilinx-async-timing.patch (sha256 007a56666e53a509; npnr/FOR-RESEARCH.md 17:18 UTC) with
@@ -16,9 +16,12 @@
   and the scan of every memory kernel at 0 / 1 / 2 transactions (only image_resize is degenerate).
 - **Control:** flow v15's same (kernel, seed). **Prediction** (in each part's header): P geomean -3 .. -9 % against
   v15 over the kernels both judge, call latency the same or better, no PASS lost.
-- **Filed when:** every v15 part is submitted, and npnr's seeds 2-4 (np_v14ab_tfc4) confirm its seed-1 gain.
-- **Not in it:** frontend unrolling (BDC_FE_UNROLL=2; its first A/B, countloop s1 local, is running), BD_NOCARRY (not
-  READY).
+- **Filed** 2026-11-30 23:00 UTC, when every v15 part was submitted (22:58), with suite_one.sh's SUITE_NRUNS_NONDEGEN
+  committed in the same commit. Not waiting for npnr's seeds 2-4 (np_v14ab_tfc4, not started then): items 60 / 60b put
+  two of the patch's routes on silicon first (both PASS; 0.941 / 0.736 per call, inside npnr's ranges), and v16 is the
+  4-seed suite measurement itself. tfc4 still reports, on v14.
+- **Not in it:** frontend unrolling (BDC_FE_UNROLL=2; its own A/B suite13t_s5a_v15u2 against v15 is filed), BD_NOCARRY
+  (not READY).
 
 Staged parts: staged/suite13t_s5a_v16_{1a..4b}.sh, made from v15's by a script (the v15 body unchanged; the toolchain
 block before KS=(...), the knobs, SUITE_NRUNS_NONDEGEN=1, state_v16, the task line stamps the nextpnr sha256).

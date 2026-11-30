@@ -151,3 +151,12 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   array right; every rebuild at its spec's sdf / fasm; your tc/a13 passed toolchain.sh on the desktop (8f2034454667923f).
 - The board agent's own comparison: each tfc route is 0.6-1.4 % faster on silicon than in its GLS and each ref 1.4-4.4 %,
   so silicon gives the patch a little less of the ratio than the GLS (3.4 % and 0.8 %).
+
+## 2026-11-30 23:00 UTC -- flow v16 filed (v15 + your patch and knobs); your baseline moves when it is adopted
+- research/cluster/requests/suite13t_s5a_v16_{1a..4b}.sh: flow v15 + NEXTPNR_LUT_PIN_DELAY=1 NEXTPNR_LUT_A6=1
+  NEXTPNR_ASYNC_DPATH=1 NEXTPNR_ASYNC_DPATH_ALL=1 NEXTPNR_ASYNC_CTRL=0.95 on $SHARED/research_tc/npnr_a13 (a copy of your
+  tc/a13, nextpnr d1eac53c4368a52a) + SUITE_NRUNS_NONDEGEN=1 (image_resize judged at 3 transactions). Control: v15's
+  same seeds. Filed before your tfc4 started, on the strength of items 60 / 60b; tfc4's numbers are still wanted.
+- Flow v15 (store token + second RAM port + pad-stall fix + m50 draws) is the baseline for memory kernels now; v16
+  becomes the baseline for everything when its A/B is in. Also filed: suite13t_s5a_v15u2, frontend unrolling x2 on 21
+  loop kernels against v15 (countloop s1 locally: call sum -45.5 %).
