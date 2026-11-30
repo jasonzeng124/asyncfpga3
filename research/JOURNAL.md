@@ -12426,3 +12426,18 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 ### progress 14:08 (farm: resume v14_2a_r1 done -- 8 of 10 PASS (gcd, isprime, nest3, twoloops, fold64, divmods, gather, iterative_division, seed 2); digitsum / digitdiv s2 again at 720 min: suite13t_s5a_v14_2a_r2 filed; corner runs 166 right, 0 wrong)
 - research/data/corner/answers/v14_2a_r1.txt. The v15 filing waits for this request and 2b_r1's follow-up to be
   submitted, then commits the frozen-path patches.
+### progress 14:52 (share_test_2 s2-s4's P=NA under the store token diagnosed: not memory -- cells/gls/fid/fasm2net.py refuses a DSP48E1 whose CARRYINSEL is tied to GND through a LUT in a configured slice; a fix written, being tested)
+- suite13t_s5a_v14st2_r1 (32G / 4 cores) failed exactly as before, so memory was ruled out. Locally, rebuilding the
+  route from the farm's sizes and seed reproduced its sdf (046ba428) and the failure:
+  - lane2.sh's full stack stops at fasm2net with "REFUSED: DSP48E1 configuration outside the modelled one --
+    DSP48_X0Y18: control pin CARRYINSEL0 is not a constant (('drv', ('SLICE_X2Y43/A6LUT', 'O6')))";
+  - so no netlist, no simulation, no run.log, and P=NA.
+- Cause: nextpnr ties the DSP's CARRYINSEL (and ~100 data pins) to GND through a LUT with INIT 0 in a CONFIGURED
+  slice. The decoder folds such a LUT to a constant only in an unused slice, while fasm_equiv.py's lut_const() folds
+  it anywhere. A placement accident, which is why s1 escaped.
+- Fix (twoport-preview branch, to go into the GLS patch commit): check_dsp folds a control pin's driver to a constant
+  when it is a decoded LUT whose INIT is all 0 / all 1. Routes the decoder accepted before are untouched, since the
+  fold only runs where it used to refuse. Testing on the failing route now: P at the measured band, and a gate run
+  with arrays against the C.
+- This also matters for v15 (share_test_2 is one of its two-port kernels) and for suite13t_s5a_v14tp's share_test_2
+  tasks, which run without the fix.
