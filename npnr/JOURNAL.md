@@ -469,3 +469,14 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   29268; np_a8tf_st2 test_stdint 34458 (v14st2's own s1 34947: -1.4 %); np_a10tfc collatz 14835 (v14 13808: +7.4 %;
   its mean 14761: +0.5 %; tf without CTRL had built 19517 untrimmed).
 
+### 2026-11-30 06:20 UTC: BD_NOCARRY's reach (scan, 46 kernels); DPATH in the judge's units (npnr-dev 59cc851b)
+- nocarry_pick auto on the fused regions of all 46 judged kernels (bdc emit from the fixtures with v14's emit knobs;
+  the flow's proved rewrites can differ): gates win on **test_stdint uaddi0 (4880 -> 2410 ps)**, cmpchain ucmpi1 (2175
+  -> 1150), test_memory_2 uaddi1 (1170 -> 570), stencil_2d uaddi6, test_bitint uaddi1, test_flatten_array uaddi4
+  (760 -> 570 each); binary_search's flow netlist also has two (ucmpi1 / 3, 2600 -> 1840). Every 32-bit add, compare,
+  select and multiply keeps its chain or DSP. A few-kernel lever; np_nc test_stdint will say what it is worth there.
+- npnr-dev 59cc851b: **NEXTPNR_ASYNC_DPATH_JUDGE=1** times DPATH's cone cells in the judge's units (LUT 68, CARRY4 157
+  from CIN / 450 otherwise, MUXF7-8 260, DSP48E1 612 from a cascade / 1459 otherwise) instead of 0.6 x nextpnr's delay.
+  Scratch tc/x12 (5992a0dd6635ec85). Not screened: its effect is on which path DPATH calls longest, which a fixed-size
+  screen does not price; a flow test when there is a slot.
+
