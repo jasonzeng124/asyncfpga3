@@ -4545,3 +4545,6 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - T231: npnr's suite A/B arm p, task test_memory_1 s1 (sdf 297f7e46): rebuilt with the audit's own tc/a6 +
   NEXTPNR_LUT_PIN_DELAY=1 -> sdf 297f7e46 byte for byte (knob active, route differs from v14's 7fe23409); own GLS 6 / 6
   right. Owner's npnr questions 3 and (partly) 5 hold with the knob on. A/B has 6 of 46 tasks in, all P=NA so far.
+### progress 06:07
+- T232: branchloop s2 (formal's thinnest unproved v14 steer): own rebuild = farm sdf; own GLS 14 / 14 right, ucond_br16
+  707 ps; formal's kappa-0 bound +175..+246 ps, i.e. ~0.5 ns pessimistic as on item 54.
