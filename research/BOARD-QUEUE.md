@@ -99,7 +99,7 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
 1j. ~~**Item 53c**~~ **DONE 2026-11-30: 18 of 18 kernels PASS** (claude/board 2026-11-30-item53c-suite-v14-1a): flow v14 part 1a on
    silicon; every judged seed-1 route of flow v14 so far (47) has passed.
 1k. ~~**Item 55**~~ **DONE 2026-11-30 04:01-04:09 UTC: passes at 7, FAILS at 6 -- the GLS's own edge** (claude/board 2026-11-30-item55-margin-collatz64-ucmpi2). Was: the second margin ladder -- collatz64 s1's loop-exit compare line UCMPI2, shortened 13 -> 3 by LUT INITs only, one session, ~10 min. The GLS edge is between 7 and 6; item 54 found silicon about one element short of the GLS at an edge.
-1l. **Item 56** (new 2026-11-30): a second RAM port on silicon -- test_stdint s1 (against item 52's in-place route) and mul_example s1 (against item 53's flow v14 route), one session, ~15 min. Predicted per-call ratios 1.85 and 2.09.
+1l. ~~**Item 56**~~ **DONE 2026-11-30 08:08-08:21 UTC: all four PASS, test_stdint 1.813x, mul_example 2.071x per call** (claude/board 2026-11-30-item56-twoport-ram). Was: a second RAM port on silicon -- test_stdint s1 (against item 52's in-place route) and mul_example s1 (against item 53's flow v14 route), one session, ~15 min. Predicted per-call ratios 1.85 and 2.09.
 2. ~~**Item 37**~~ **DONE 2026-11-29 18:55-19:01 UTC, PASS 19 / 19: 15.89 ns per iteration, 1.147 x item 33** (claude/board
    results/2026-11-29-item37-xorshift-x55a10; ring 0.9237). (Was: xorshift x55a10 seed 21, 16.49 ns in simulation: a hand
    recipe, now slower in simulation than item 43.)
@@ -177,7 +177,7 @@ negative control fails). Run it before the speed items.
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
 
-## 2026-11-30: item 56 -- a second RAM port on silicon: test_stdint s1, the in-place arm (item 52's ip route) against the two-port route, one session
+## 2026-11-30: item 56 -- a second RAM port on silicon: test_stdint s1, the in-place arm (item 52's ip route) against the two-port route, one session -- DONE, all four PASS: 1.813x / 2.071x per call (predicted 1.85 / 2.09)
 Item 52 put the in-place store token on silicon: test_stdint s1 1.394x per call over flow v14, every array right. The
 token still left one RAM port doing the load and the store of every iteration in turn. **The two-port design**
 (research/data/twoport/README.md; all opt-in) changes that:

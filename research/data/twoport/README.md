@@ -1,4 +1,14 @@
-# A second RAM port for in-place loads and stores (2026-11-30, opt-in, RTL only so far)
+# A second RAM port for in-place loads and stores (2026-11-30, opt-in)
+
+**ON SILICON (BOARD-QUEUE item 56, 2026-11-30 08:08-08:21 UTC, claude/board results/2026-11-30-item56-twoport-ram; ring
+0.9243 / 0.9245 of August):** all four routes PASS, with every array after every call equal to the C.
+- test_stdint s1, the in-place arm against the two-port route: 3312.0 vs 1827.0 ns per call, **1.813x** (predicted
+  1.85, range 1.73-1.98).
+- mul_example s1, flow v14 against the two-port route: 5384.0 vs 2600.0 ns, **2.071x** (predicted 2.09, range
+  1.96-2.23).
+- Against item 52's flow v14 test_stdint (4629 ns, another session at the same ring ratio): 2.53x per call.
+- Model against silicon -0.6 .. -4.7 % per route. One seed per kernel; the farm A/B (9 kernels x 4 seeds,
+  suite13t_s5a_v14tp.sh here) is staged for when the GLS patch can be committed.
 
 **Why.** Under the store token (BDC_STORE_LOOPTOKEN=2) and BDC_MEM_TOKLINK, an in-place loop is bound by its one
 port's load-then-store sequence (research/data/storetoken/README.md, the graph bounds of 2026-11-30):

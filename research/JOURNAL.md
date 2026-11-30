@@ -12257,3 +12257,17 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   - research/data/twoport/suite13t_s5a_v14tp.sh: 9 kernels x 4 seeds, the second port;
   - research/data/padstall/suite13t_s5a_v14ps.sh: 13 kernels x 4 seeds, the pad-stall fix. The v14 audit scan found
     19 runaway routes, about 8 %.
+### progress 08:27 (**BOARD, claude/board 76b3e0b156: ITEM 56 -- a second RAM port on silicon, all four routes PASS: test_stdint 1.813x over the in-place arm (predicted 1.85), mul_example 2.071x over flow v14 (predicted 2.09); test_stdint now 2.53x flow v14 per call on silicon**)
+- claude/board results/2026-11-30-item56-twoport-ram. The four routes rebuilt to their specs' sdf / fasm, ffmux-clean. Every batch completed 2 of 2, with
+  no hang. **The 100-word array after every call equals the C on all four.** Ring 0.9243 / 0.9245, the die speed of
+  items 52 / 55.
+- Per call:
+  - test_stdint in-place arm 3312.0 ns, two-port 1827.0 ns: **1.813** (range 1.73-1.98; call by call 1.804-1.829);
+  - mul_example flow v14 5384.0 ns, two-port 2600.0 ns: **2.071** (range 1.96-2.23).
+  - Against item 52's flow v14 control of test_stdint (4629 ns, another session at the same ring ratio), the two-port
+    route is 2.53x.
+- Model against silicon at the measured band: -4.7 / -3.0 % (test_stdint ip / tp), -1.6 / -0.6 % (mul_example v14 /
+  tp), all inside -5.0 .. +1.5 %.
+- What it shows: the two-port construction computes right on silicon -- the store on port B, the load up to two
+  iterations ahead of its store -- and is as much faster as the GLS said. What it does not show: a second seed, the
+  other in-place kernels (previews running; the farm A/B is staged), formal's answer on the ordering (asked).
