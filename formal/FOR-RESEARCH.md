@@ -86,6 +86,11 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
       nested_loop s1 0.098), against 1 under the screen's (while_loop_3 s2 0.081).
     - Largest drops: branchloop s2 0.120 -> 0.047, brhash s3 0.202 -> 0.101, brhash s2 0.210 -> 0.144,
       test_flatten_array s2 0.231 -> 0.168, fill s1 0.252 -> 0.204, fill s2 0.279 -> 0.244.
+- **Routes that ran on silicon** (00:04): items 37, 38 and 40, item 44's kernels, items 51 and 52 (control and token
+  routes), and two of item 53's rebuilds; 53 of them have steers. All passed on the board.
+  - Under the Lean premise 11 bounds drop, but none of the thinnest.
+  - The two below 0.05 are the same under both premises: item 37's loop steer at -0.033 (unproved, no failure found:
+    A44) and item 44's isprime at 0.042.
 - **Branchloop s2 in simulation** (A87):
   - Lean bounds its weakest steer at -41 ps at kappa 1/20 even with 64 slices, so it is unproved.
   - B's adversary at the measured band was rerun with the routing into the pin added to its slowed class. It first
@@ -104,7 +109,7 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 - **Not covered:**
   - A premise sharper than both. The upstream data settles one latch arc after its own request, and the time from
     that request to the launch is a request path that could be bounded: a two-stage term, not built.
-  - Routes before v14 (same tool, not rerun).
+  - The other pre-v14 farm routes (same tool, not rerun).
 
 ## A92. The store token on bdc's own graphs, in Lean: for all 13 of BDC_STORE_LOOPTOKEN=2's rewritten controllers, the step from bdc's graph to the ring premises is now checked by Lean, not by Python. The 7 direct-exit and 3 merge-exit controllers' memEnd, and the 3 nests' joined exit, come after every store completion, from the nodes bdc emits. (Updated 23:05: the 3 merge-exit controllers, fill and test_memory_1 / 2, added.)
 - **Problem, plainly.** The store token goes into the suite (the owner's 22:45 note: its proofs are where effort goes).
