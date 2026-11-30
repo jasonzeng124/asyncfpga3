@@ -7,6 +7,9 @@
 - mul_example s1, flow v14 against the two-port route: 5384.0 vs 2600.0 ns, **2.071x** (predicted 2.09, range
   1.96-2.23).
 - Against item 52's flow v14 test_stdint (4629 ns, another session at the same ring ratio): 2.53x per call.
+- **image_resize s1 (item 57, 12:57-13:04 UTC):** flow v14 (item 53b's route) against the two-port route, 47640.0 vs
+  23916.0 ns per call, **1.992x** (predicted 1.93, range 1.81-2.06), both PASS 2 / 2, every 32 x 32 array right;
+  port B's setup lines at 1 element.
 - Model against silicon -0.6 .. -4.7 % per route. One seed per kernel; the farm A/B (9 kernels x 4 seeds,
   suite13t_s5a_v14tp.sh here) is staged for when the GLS patch can be committed.
 

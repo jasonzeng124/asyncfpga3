@@ -12391,3 +12391,15 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 ### progress 12:52 (**share_test_2 s1 with a second RAM port: P 35170 ps, -53.0 % against the in-place arm, 2.64x flow v14 -- PASS 4 / 4, arrays right, rule-CLEAN, EQUIVALENT**; the fourth preview)
 - research/data/twoport/README.md. The prediction (25-45 %) missed on the good side. Four of four in-place kernels
   previewed are at 2.0-2.6x flow v14.
+### progress 13:08 (**BOARD, claude/board 321d854177: ITEM 57 -- image_resize's two-port route PASS 2 / 2 on silicon, 1.992x flow v14 per call (predicted 1.93, range 1.81-2.06)**; three kernels on silicon now)
+- claude/board results/2026-11-30-item57-twoport-image-resize:
+  - v14 (item 53b's route) 47640.0 ns per call, two-port 23916.0 ns: **1.992** (call by call 1.9935 / 1.9905);
+  - both PASS 2 / 2, every 32 x 32 array right; no hang;
+  - port B's setup lines at 1 element hold on silicon.
+- Model against silicon: v14 -0.2 %, tp -3.3 %. Over the three kernels the two-port routes run 3.0 / 0.6 / 3.3 %
+  faster than simulated and the controls 4.7 / 1.6 / 0.2 %, all inside -5.0 .. +1.5 %.
+- **The second RAM port on silicon:**
+  - test_stdint 1.813x over the in-place arm (2.53x over flow v14, across sessions);
+  - mul_example 2.071x over flow v14;
+  - image_resize 1.992x over flow v14;
+  - every array right.
