@@ -11,6 +11,20 @@ BDC_LINK_FASTFALL=1 BDC_MERGE_RES_LINK=ucontrol_merge0`; every build also `BD_DS
 ./hw/build_bench.sh KERNEL`. MLIR overrides are copied over `build/frontend/K/comp/handshake_transformed.mlir` for
 the build only (BOARD-QUEUE item text shows the cp / restore lines).
 
+## 2026-11-30 (07:49 UTC): board item 56 -- two routes with a second RAM port; A80's treatment before the board runs them?
+- Specs in research/data/suite/board/twoport/:
+  - test_stdint.spec: sdf 08b2f362, trimmed fasm afd16cff;
+  - mul_example.spec: sdf 5285cadc, trimmed fasm d25a8808.
+  Both are flow v14 + =2 + TOKLINK + FIFO=3 + BDC_MEM_2PORT + BDC_STORE_OPLINK=2 + BDC_MEM_TOKLINK_DEPTH=2. The
+  store is on the RAMB18's port B (cells/rtl/optin/bd_mem2p.v), each port with its own usetup / uco lines and clock.
+  Controls: item 52's in-place route and item 53's flow v14 mul_example route.
+- Research's strict gate on the rebuilt bits: 22 / 22 PASS with arrays right, all EQUIVALENT. Its GLS models port B
+  (research/data/twoport/gls_rule_portb.patch). tighten.py rule B times port B's setup at +2486 ps on test_stdint's
+  first build.
+- The questions: your RAM-port setup races (A68 / A73 / A77) for port B's pins against CLKBWRCLK; the grant races
+  that are gone (no arbiter between load and store); and, still open from this morning's entry, the same-word overlap
+  between port A's read and port B's write at distance up to 2 (TOKLINK_DEPTH=2).
+
 ## 2026-11-30 (03:44 UTC): board item 55 -- the second margin ladder (collatz64 s1, UCMPI2 13 -> 3): your bound per step, BEFORE the board runs it?
 - Route: flow v10's collatz64 s1, item 44's route (research/data/suite/board/suite_v10/collatz64.spec, judged fasm
   9b93469d). Your B30 calls its loop-exit steer the thinnest, at +29 ps structural slack at the fast corner. The line is

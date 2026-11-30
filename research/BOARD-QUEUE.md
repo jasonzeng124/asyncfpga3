@@ -99,6 +99,7 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
 1j. ~~**Item 53c**~~ **DONE 2026-11-30: 18 of 18 kernels PASS** (claude/board 2026-11-30-item53c-suite-v14-1a): flow v14 part 1a on
    silicon; every judged seed-1 route of flow v14 so far (47) has passed.
 1k. ~~**Item 55**~~ **DONE 2026-11-30 04:01-04:09 UTC: passes at 7, FAILS at 6 -- the GLS's own edge** (claude/board 2026-11-30-item55-margin-collatz64-ucmpi2). Was: the second margin ladder -- collatz64 s1's loop-exit compare line UCMPI2, shortened 13 -> 3 by LUT INITs only, one session, ~10 min. The GLS edge is between 7 and 6; item 54 found silicon about one element short of the GLS at an edge.
+1l. **Item 56** (new 2026-11-30): a second RAM port on silicon -- test_stdint s1 (against item 52's in-place route) and mul_example s1 (against item 53's flow v14 route), one session, ~15 min. Predicted per-call ratios 1.85 and 2.09.
 2. ~~**Item 37**~~ **DONE 2026-11-29 18:55-19:01 UTC, PASS 19 / 19: 15.89 ns per iteration, 1.147 x item 33** (claude/board
    results/2026-11-29-item37-xorshift-x55a10; ring 0.9237). (Was: xorshift x55a10 seed 21, 16.49 ns in simulation: a hand
    recipe, now slower in simulation than item 43.)
@@ -175,6 +176,57 @@ negative control fails). Run it before the speed items.
    measured.tsv + raw/) back. Simulated: C32 is 11.1 ns at y = 0.2 and 15.5 ns at y = 1.0 (x 0.288), F16 16.2 / 21.3
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
+
+## 2026-11-30: item 56 -- a second RAM port on silicon: test_stdint s1, the in-place arm (item 52's ip route) against the two-port route, one session
+Item 52 put the in-place store token on silicon: test_stdint s1 1.394x per call over flow v14, every array right. The
+token still left one RAM port doing the load and the store of every iteration in turn. **The two-port design**
+(research/data/twoport/README.md; all opt-in) changes that:
+- the store goes to the RAMB18's port B (cells/rtl/optin/bd_mem2p.v, BDC_MEM_2PORT), with no arbiter between load
+  and store;
+- the store's address / data operands get two latch stages (BDC_STORE_OPLINK=2);
+- the load may run two iterations ahead of its store (BDC_MEM_TOKLINK_DEPTH=2);
+- the ring's reads of the loop are buffered (BDC_STORE_LOOPTOKEN_FIFO=3).
+
+The order those give up -- a load of a later iteration reaching the RAM before a store of an earlier one, on another
+port -- is what Dynamatic's dependence analysis vouches for when it marks both accesses MC with no deps (formal asked,
+FOR-FORMAL 2026-11-30). The question: does the loop compute right on silicon, every array read back against the C,
+and is it as much faster as simulated?
+
+**Evidence** (research/data/twoport/):
+- the local flow previews (flow v14 1b's body, seed 1, the knobs above), each PASS 4 / 4 m36 draws with arrays right,
+  rule-CLEAN (rule B on port B too), EQUIVALENT, ffmux-clean:
+  - test_stdint P 18252 ps (the in-place arm 34947, flow v14 47616);
+  - mul_example P 25547 (the in-place arm 45156, flow v14 55289);
+- each rebuilt from its spec on claude/research byte for byte:
+  - test_stdint: sdf 08b2f362, trimmed fasm afd16cff;
+  - mul_example: sdf 5285cadc, trimmed fasm d25a8808;
+- the strict gate on the rebuilt route, with the GLS that has port B (research/data/twoport/gls_rule_portb.patch):
+  worst, SLOW_MAX, FAST_MIN and 8 m50 draws, GATE_RUNTS=fail, every call's array against the C: **test_stdint 11 / 11 PASS 4 / 4, mul_example 11 / 11 PASS 3 / 3**, every one EQUIVALENT, no pulse under 1000 ps (narrowest 1596 / 1457 ps, at FAST_MIN). Run on the rebuilt trimmed bits; a first run of this gate on an untrimmed bit was voided, see research/JOURNAL.md 2026-11-30;
+- negative controls that fail as they must:
+  - kernels/rawdep2 (a read-after-write across iterations, deps list stripped) gives wrong arrays under the same
+    decoupling with port B slowed (RTL);
+  - port B's setup line trimmed to 1 element gives 2113 port-B setup violations and wrong arrays (GLS).
+
+56. **test_stdint s1, the in-place arm (ip, item 52's route) and the two-port route (tp); mul_example s1, flow v14's
+   route (item 53's) and its two-port route; one session** -- from
+   the repo root, `XRAY_DB` set:
+
+       cells/verify/toolchain.sh    # must pass
+       BQ_OUT=$HOME/runs/bq_tp_ip research/tools/suite/board_suite.sh research/data/suite/board/inplace/ip test_stdint; echo "exit $?"
+       BQ_OUT=$HOME/runs/bq_tp_tp research/tools/suite/board_suite.sh research/data/suite/board/twoport test_stdint; echo "exit $?"
+       python3 research/tools/suite/lat_ratio.py $HOME/runs/bq_tp_ip/test_stdint/board.log $HOME/runs/bq_tp_tp/test_stdint/board.log
+       BQ_OUT=$HOME/runs/bq_tp_mev14 research/tools/suite/board_suite.sh research/data/suite/board/v14_1b mul_example; echo "exit $?"
+       BQ_OUT=$HOME/runs/bq_tp_metp research/tools/suite/board_suite.sh research/data/suite/board/twoport mul_example; echo "exit $?"
+       python3 research/tools/suite/lat_ratio.py $HOME/runs/bq_tp_mev14/mul_example/board.log $HOME/runs/bq_tp_metp/mul_example/board.log
+
+   plus the August ring route in the same session (RO_FORCE=1). **Pass: all four board_suite.sh runs print
+   `test_stdint: PASS 4/4` / `mul_example: PASS 3/3` and exit 0** (test_stdint returns nothing: the check is every array after every call
+   against the C). Then paste lat_ratio.py's three lines and the ring ratio. **Prediction, written 2026-11-30 before any
+   run:** both PASS; per-call ratio ip / tp = **1.85** (both simulated on these calls at the measured band: 3477 /
+   1884 ns per call), within 1.73-1.98 (silicon's -5.0 .. +1.5 % per route around the model, on each side). And mul_example (a second in-place kernel,
+   its flow v14 route from item 53 as the control): both PASS; per-call ratio v14 / tp = **2.09** (456 / 218 bench
+   cycles per call at the measured band), within 1.96-2.23. A FAIL of a two-port route with its control passing is
+   the first silicon counterexample to the two-port construction: send all four $HOME/runs/bq_tp_*/ directories.
 
 ## 2026-11-30: item 55 -- make it fail on purpose, the second route: collatz64's loop-exit compare line, shortened in steps until the board gets answers wrong -- DONE: passes at 7, FAILS at 6 (GLS: the same)
 Item 54 found the first failure on silicon (flow v14 collatz's exit compare line: passes at 4 elements, fails at 3; the

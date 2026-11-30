@@ -12241,3 +12241,12 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   fasm d25a8808). The strict gate is running again on those bits. Item 56 waits for it, with every verdict required
   EQUIVALENT.
 - Rule for my records: a gate's line counts only if its provenance says EQUIVALENT (as for p_corner, 01:4x).
+### progress 07:49 (strict gate on the two-port routes' trimmed bits: 22 / 22 PASS, all EQUIVALENT, arrays right -- BOARD-QUEUE item 56 filed: test_stdint and mul_example with a second RAM port, against their controls, predicted 1.85x and 2.09x per call)
+- test_stdint 11 / 11 PASS 4 / 4 and mul_example 11 / 11 PASS 3 / 3, in the worst, SLOW_MAX and FAST_MIN columns and
+  8 m50 draws, with GATE_RUNTS=fail. Every verdict EQUIVALENT; narrowest pulse 1596 / 1457 ps.
+- Item 56 (run order 1l):
+  - test_stdint's two-port route against item 52's in-place route (on silicon, 3321 ns per call);
+  - mul_example's two-port route against item 53's flow v14 route (on silicon, PASS);
+  - one session. Predicted per-call ratios 1.85 (1.73-1.98) and 2.09 (1.96-2.23), from the measured-band
+    latencies.
+- Formal asked for A80's treatment (FOR-FORMAL, this hour).
