@@ -49,6 +49,27 @@ def v14():
     return out
 
 
+def v14_seeds():
+    """kernel -> {seed: P} over every flow v14 part on the cluster branch (suite13t_s5a_v14_<s><a|b>[_r1|_pr]), PASS
+    lines with a period only; a resume part's line wins over its part's"""
+    out = {}
+    parts = [l.rsplit("/", 1)[-1] for l in git("ls-tree", "--name-only", REF, "results/").split()]
+    parts = sorted(p for p in parts if re.match(r"suite13t_s5a_v14_\d[ab](_r1|_pr)?$", p))
+    for part in parts:
+        for t in [l.rsplit("/", 1)[-1] for l in git("ls-tree", "--name-only", REF, "results/%s/" % part).split()]:
+            if not t.isdigit():
+                continue
+            res = git("show", "%s:results/%s/%s/result.txt" % (REF, part, t)).strip()
+            line = res.splitlines()[-1] if res else ""
+            f = line.split()
+            if len(f) < 3 or field(line, "status") != "PASS":
+                continue
+            pv = field(line, "P")
+            if pv and pv.isdigit() and f[1].isdigit():
+                out.setdefault(f[0], {})[int(f[1])] = int(pv)
+    return out
+
+
 def results(req):
     rows = {}
     tasks = [l.rsplit("/", 1)[-1] for l in git("ls-tree", "--name-only", REF, "results/%s/" % req).split()]
@@ -70,11 +91,12 @@ def results(req):
 
 def main():
     ref = v14()
+    seeds = v14_seeds()
     for req in sys.argv[1:]:
         rows = results(req)
         print("== %s: %d of %d tasks with a result" % (req, sum(1 for r in rows.values() if r["status"] not in
                                                                 ("RUNNING/LOST",)), len(ref)))
-        lr, ll = [], []
+        lr, ll, lm = [], [], []
         npass = nv = 0
         for k in sorted(ref):
             pv, sv, lv = ref[k]
@@ -86,8 +108,14 @@ def main():
             lat = int(r["lat"]) if r["lat"] and r["lat"].isdigit() else None
             ratio = "%.3f" % (p / pv) if p and pv else "-"
             lratio = "%.3f" % (lat / lv) if lat and lv else "-"
-            print("  %-22s v14 P %6s lat %7s %s | %-6s P %6s (%s) lat %7s (%s) rule %s bits %s draws %s it %s" % (
-                k, pv, lv, sv, r["status"], r["P"], ratio, r["lat"], lratio, r["rule"], r["bits"], r["draws"], r["it"]))
+            sp = seeds.get(k, {})
+            mean = sum(sp.values()) / len(sp) if sp else None
+            mratio = "%.3f" % (p / mean) if p and mean else "-"
+            print("  %-22s v14 P %6s lat %7s %s | %-6s P %6s (%s; v14 mean of %d seeds %s: %s) lat %7s (%s) rule %s bits %s "
+                  "draws %s it %s" % (k, pv, lv, sv, r["status"], r["P"], ratio, len(sp), "%.0f" % mean if mean else "-",
+                                      mratio, r["lat"], lratio, r["rule"], r["bits"], r["draws"], r["it"]))
+            if r["status"] == "PASS" and p and mean:
+                lm.append(math.log(p / mean))
             if r["status"] != "RUNNING/LOST":
                 npass += r["status"] == "PASS"
                 nv += sv == "PASS"
@@ -101,6 +129,9 @@ def main():
         if lr:
             print("  geomean P / P_v14 over %d kernels both PASS with a period: %.3f (%+.1f %%)" % (
                 len(lr), gm(lr), 100 * (gm(lr) - 1)))
+        if lm:
+            print("  geomean P / (v14's mean over its seeds) over %d kernels: %.3f (%+.1f %%)" % (
+                len(lm), gm(lm), 100 * (gm(lm) - 1)))
         if ll:
             print("  geomean call latency / v14's over %d kernels both PASS without one: %.3f (%+.1f %%)" % (
                 len(ll), gm(ll), 100 * (gm(ll) - 1)))

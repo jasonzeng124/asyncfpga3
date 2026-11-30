@@ -456,3 +456,16 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   (+3.8 %); nine call-latency kernels geomean -2.9 % (straight -16.7 %, test_memory_2 -6.3 %, test_bitint -4.2 %,
   test_memory_1 +2.5 %, five unchanged).
 
+### 2026-11-30 06:18 UTC: binary_search pins + A6 + template PASS -5.7 % (-12.0 % against v14's 4-seed mean); seed spread
+- **v14's own seed spread** (its parts 1-4, PASS, P): binary_search 31176 / 34596 / 33083 / 34695 (seed 1 is its best:
+  mean 33388); collatz 13808 / 13620 / 16425 / 15192 (mean 14761); ipow 24852 / 22336 / 21028 / 23487 (seed 1 its
+  worst: mean 22926); mul_example 55289 / 58555 / 56146 / 53015 (mean 55751); test_stdint 47616 / 48476 / 46369 / 48078
+  (mean 47635). So one kernel at one seed moves +-5-10 % by the draw alone; ab_table.py and lp_table.py now also give
+  each P against v14's mean over its seeds (the suite geomean over 46 kernels is what decides).
+- np_a6pat binary_search s1 (local flow v14 + pins + A6 + template): **status=PASS draws=4/4 P=29388** (v14 31176:
+  -5.7 %; v14's mean 33388: -12.0 %) P_untrimmed=38778 P_meas=29154 (v14 -5.4 %) rule=clean it=10 bits=EQUIVALENT
+  luts=1791 (v14 1707).
+- Search-phase candidates of the flows still in their last steps (trimmed P, not results): np_a7patd binary_search
+  29268; np_a8tf_st2 test_stdint 34458 (v14st2's own s1 34947: -1.4 %); np_a10tfc collatz 14835 (v14 13808: +7.4 %;
+  its mean 14761: +0.5 %; tf without CTRL had built 19517 untrimmed).
+

@@ -36,6 +36,7 @@ def num(line, key):
 
 def main():
     ref = v14_lines()
+    seeds = ab_table.v14_seeds()
     arms = sys.argv[1:] or sorted(os.listdir(LP))
     for arm in arms:
         d = os.path.join(LP, arm)
@@ -53,6 +54,10 @@ def main():
             pm, pmv = num(line, "P_meas"), num(v, "P_meas")
             la, lav = num(line, "lat_call_sum_ns"), num(v, "lat_call_sum_ns")
             r = "%.3f" % (p / pv) if p and pv else "-"
+            sp = seeds.get(k, {})
+            mean = sum(sp.values()) / len(sp) if sp else None
+            if p and mean:
+                r += " (v14 mean of %d seeds %.0f: %.3f)" % (len(sp), mean, p / mean)
             rm = "%.3f" % (pm / pmv) if pm and pmv else "-"
             rl = "%.3f" % (la / lav) if la and lav else "-"
             print("%-10s %-16s %-5s draws %-4s P %6s / v14 %6s = %s  untrimmed %6s  meas %6s (%s)  lat %s  rule %s it %s "
