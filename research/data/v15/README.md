@@ -18,3 +18,7 @@ suite13t_s5a_v14st2 (store token) and suite13t_s5a_v14fc8 (fusion cap 8) show, +
 ramband: CA_RAM_BAND=m50 + BD_RAM_TCO_SDF=1, whose cells/verify patch goes in only when no v14 part or resume is left
 to submit -- the memo keys). Filed when those A/Bs have landed (they queue ahead of v15 on the farm anyway); the staged
 files here are rewritten then.
+
+**Previews done (2026-11-29 / 30, flow v14 vs the staged v15_1a, seed 1, local):** collatz 13808 -> 15421 (+11.7 %),
+twoloops 13984 -> 14577 (+4.2 %), fold64 25594 -> 24638 (-3.7 %); all PASS 4 / 4. No consistent gain: the chain band
+is left out of flow v15 ("Later" in the journal).

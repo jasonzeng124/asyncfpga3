@@ -11977,3 +11977,7 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   under the file (fixed-size fill: 8998 -> 6003 ps), but the chains and the port's inside grew more; a criticality
   that follows the route it is placing (re-timed between passes), as the npnr bot's cycle-time patch does, is the
   natural next form.
+### progress 00:57 (v15 preview, fold64 s1: P 24638 vs flow v14's 25594 (-3.7 %; measured band -3.9 %); the chain band over three seeds: +11.7 / +4.2 / -3.7 % -- no consistent gain, stays under "Later", out of flow v15)
+- fold64 matched its static estimate (-3 %); collatz and twoloops went the other way, inside the flows' route scatter.
+  Item 48 says the band is physically right; the flow does not turn it into speed on these seeds. research/data/v15/
+  README.md's plan already drops it; flow v15 = v14 + the A/B winners + DRAW_MODEL=m50.
