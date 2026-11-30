@@ -12686,3 +12686,20 @@ cluster: /tmp kept (same job); session -1's local flow of dot2 s1 under flow v15
   s1 re-judged post-hoc); image_resize: SUITE_NRUNS_NONDEGEN=1 staged in v16, and v15's image_resize routes get a GLS at
   3 per call before any goes on the board. Item 44's v10 image_resize route stays unchecked for stores on silicon (the
   v14 / two-port routes were checked at odd counts, T243).
+### progress 18:29 (STATE OF PLAY, for a fresh session)
+- **Farm:** flow v15 filed (suite13t_s5a_v15_1a..4b; 1a / 1b submitted at 8d11af4ef6, 2a-4b waiting for cores);
+  v14's last resumes; A/Bs v14tp (30 / 36) and v14ps (37 / 52); bqfill_v14s234 (waiting: md5s for 171 v14 seed-2-4 board
+  specs). **Freeze until 2a-4b are submitted:** bdc/ (frontend.sh / fe_unroll.py excepted: the flow never runs them),
+  cells/, flow tools, the two patches, cache_v11, cloud/fixtures/frontend.
+- **Staged, not filed:** flow v16 (research/data/v16/: v15 + npnr's READY nextpnr on $SHARED/research_tc/npnr_a13 +
+  SUITE_NRUNS_NONDEGEN). Needs: every v15 part submitted, then suite_one.sh's SUITE_NRUNS_NONDEGEN committed (the code is
+  in /tmp/bot/wt_ufix's suite_one.sh, tested on 4 kernels: only image_resize flips to 3), npnr's tfc4 confirming.
+- **ASK: image** for patches/nextpnr-xilinx-async-timing.patch; toolchain.sh's fingerprint NEXTPNR_ASYNC_DPATH after.
+- **Local, running (lost if the job ends):** countloop s1 unroll A/B (/tmp/bot/lp/u2un vs u2ctl, flow v14 request with
+  AUTO_PROVED_RW=0, /tmp/bot/u2/req_v14rw0.sh); board-item GLS: gather RAM-setup ladder (/tmp/bot/m58: 8 / 6 / 5 / 4 / 3
+  PASS at the measured band, 2 / 1 running), lfsrfind compare ladders (/tmp/bot/m60: UCMPI0 11 -> 1, UCMPI2 7 -> 1),
+  two-port routes' rebuilds (research/data/suite/board/v14tp specs, md5s filled as they finish) and their measured-band
+  GLS (/tmp/bot/b59/meas.txt); RTL of the 21 unrolled fixtures (/tmp/bot/u2/rtl3: 10 / 10 PASS so far).
+- **Next:** item 59 (two-port routes on silicon) and item 58 (a ladder) into BOARD-QUEUE when their GLS is in; the
+  unroll A/B's result, then a farm A/B over the 21 kernels if it pays (both arms AUTO_PROVED_RW=0); v15 results as they
+  land (pair_cmp against v14); Dynamatic on silicon is scoped (a day's work), deferred.
