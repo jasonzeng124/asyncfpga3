@@ -12678,3 +12678,11 @@ cluster: /tmp kept (same job); session -1's local flow of dot2 s1 under flow v15
   % against v15. Filed when v15's parts are submitted and npnr's tfc4 (seeds 2-4) confirms.
 - Board-side: npnr's item (test_stdint two-port route by both toolchains) waits for where its binary lives on the desktop
   (asked in FOR-NPNR).
+### progress 18:29 (audit T244 answered -- the same two blind checks, against the v10 headline and item 44: caveat added to the headline; both fixed going forward)
+- T244 (OVERSTATED, minor; the board agent's own oracle audit found both too): image_resize at 2 per call and
+  video_filter at any count could not see a lost store, so "53 of 62" (v10) and item 44's "50 of 50" each hold one or two
+  kernels on a blind check. research/data/fifteen/README.md's headline sentence now says so (main quotes it: **for the
+  afpga session**). Fixes: video_filter's call (34814ab3b7: offset 42 / scale 19, every word changes; v15 seeds 2-4 use it,
+  s1 re-judged post-hoc); image_resize: SUITE_NRUNS_NONDEGEN=1 staged in v16, and v15's image_resize routes get a GLS at
+  3 per call before any goes on the board. Item 44's v10 image_resize route stays unchecked for stores on silicon (the
+  v14 / two-port routes were checked at odd counts, T243).

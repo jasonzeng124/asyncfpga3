@@ -18,7 +18,10 @@ formal B25), the latch-fed steer race check (AUTO_RACE_Z=4.5, formal B21 / B28),
 rewrites applied from a memo (AUTO_PROVED_RW=cache, research/data/autorw/cache.tsv: formal's plain move or eq2 pass on 8
 kernels -- collatz, collatz64, countloop, horner, quadrec, twoloops, varshift, xorshift). Placer seeds 1-4, every route judged by 4 draws with the runt monitor; nextpnr 6e5d224472232d5d. **53 of 62
 kernels pass** (a judged rule-CLEAN route; every draw on every judged route right; no pulse under 1 ns on a clean route
-counted). **8 UNFINISHED** (draws pass, but only on routes the loop left NOT CLEAN): cmpchain, factorial, gcd,
+counted). *(2026-11-30 18:29 UTC, audit T244: two of the 53 had array checks blind to a store that never lands --
+image_resize at the suite's 2 transactions per call (a = c - a twice is the identity) and video_filter at any count (its
+one call, offset 0 / scale 16, maps every pixel to itself). On silicon image_resize's v14 and two-port routes are right
+at 1 and 3 per call (T243); video_filter's gate call is now offset 42 / scale 19, and flow v16 judges image_resize at 3.)* **8 UNFINISHED** (draws pass, but only on routes the loop left NOT CLEAN): cmpchain, factorial, gcd,
 iterative_division, nest3, nested, spmv, stencil_2d -- flow v11's late overbuild phase (running) targets exactly these.
 **1 NO RESULT**: sobel -- its final stack, trim and draws exceed the farm's 240-min task limit, and a resume redoes the
 final stack (research/JOURNAL.md 2026-11-21 09:01). digitsum s2, digitdiv s2 and video_filter s1 hit the same limit and
