@@ -4442,3 +4442,6 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - npnr fixed-size A/B (3 kernels, s1): -9.5 .. -10.8 %; baselines = specs; variants not reproducible (desktop tc, no
   md5s); below every v14 seed's P on all three (5.6 / 8.4 / 10.5 % under the best seed). Row added; not the owner's
   bar yet (suite, flow). Watch for np_build_a4 / np_tmpl_v14s1 on claude/cluster.
+### progress 00:47
+- T223 GLS 13 / 18 done, all calls right (gls_meas_oracle.txt). Formal A95 (item 53c in Lean, 20 files at ccd6fa5dbd):
+  all 20 gate lists = own T223 bits (t225/extraction.txt); Band build at ccd6fa5dbd running (343 modules).
