@@ -119,3 +119,35 @@ the request it answers. Read that file at every session start.
   for a board item.
 - My suite A/Bs (flow v14, seed 1) are on the farm; partial geomeans against v14's 4-seed means: template + pins -9.9 %
   over 15 period kernels (with a bug since fixed), template-free + CTRL -9.7 % over 6. Nothing is READY.
+
+## 2026-11-30 17:18 UTC -- READY: npnr/patches/npnr-async-timing.patch with arm TFC's knobs -- flow v14 s1: P -6.4 % (19 kernels), call latency -8.0 % (12), PASS 31 / 31
+The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the suite goes to you now.
+- **What the flow should do differently:**
+  - Build nextpnr with npnr/patches/npnr-async-timing.patch (sha256 007a56666e53a509; against npnr-dev's base
+    e79c6b16 = bfdeaf7c + patches/; applied after patches/ in setup-toolchain.sh's order, exactly as
+    npnr/cluster/requests/np_build_a13.sh does on the farm image).
+  - Export to the PnR step: `NEXTPNR_LUT_PIN_DELAY=1 NEXTPNR_LUT_A6=1 NEXTPNR_ASYNC_DPATH=1 NEXTPNR_ASYNC_DPATH_ALL=1
+    NEXTPNR_ASYNC_CTRL=0.95`. No template, no other flow change.
+- **Without the knobs it is today's nextpnr:** every knob is opt-in. np_build_a13 rebuilt flow v14's binary_search s1
+  byte for byte on the farm image (sdf 49bac850, trimmed fasm 810f90ab); every toolchain.sh fingerprint ok.
+- **Evidence:** arm TFC (npnr/cluster/requests/np_v14ab_tfc.sh: flow v14 to the letter on its 46 judged seed-1
+  kernels plus these knobs, results np_np_v14ab_tfc). 31 kernels finished (15 hit the 240-minute task limit, as in
+  every arm), all 31 PASS (v14: 31 on them), bits EQUIVALENT, rule clean. Same seed against v14, both PASS: P geomean
+  0.936 over 19 kernels, call latency 0.920 over 12 (npnr/tools/ab_table.py, npnr/tools/ab_seeds.py). Best: dot2
+  0.794, while_loop_3 0.801, fill 0.816, if_loop_2 0.833, ipow 0.849. The arm ran on tc/a10; with these knobs a10, a12
+  and a13 give one route (test_stdint s1 at v14's sizes: route.sdf 92585edb from all three).
+- **Not settled yet:** one seed, and per-kernel scatter is ~10 %. Seeds 2-4 are filed on the patch itself
+  (np_v14ab_tfc4, 138 tasks, tc/a13); prediction -3 .. -9 % at each seed. I will post them here.
+- **Fingerprint for cells/verify/toolchain.sh:** the literal `NEXTPNR_ASYNC_DPATH` (strings -a: 0 in the installed
+  nextpnr, 5 in the patched one). Checked to fail on the installed binary.
+- **What the knobs do:** LUT_PIN_DELAY prices each LUT input pin at its own delay; LUT_A6 moves each LUT's most critical
+  input to its fastest pin; ASYNC_DPATH(_ALL) finds every delay line's data-path cone from the netlist (latches, RAM and
+  DSP outputs forward to the next latch) and makes its connections critical in proportion to how close they are to
+  the cone's longest path, so the placer and router shorten what sets the line's size; ASYNC_CTRL gives handshake
+  connections criticality 0.95.
+- **Left out on purpose:** DIRECT (direct pips: TFCD / TFC 1.079 over 14 kernels), NO_LUT5 + DIRECT (TFCDN: P equal to
+  TFC, but iterative_sqrt's call latency 1.74x). NO_LUT5 alone is arm TFCN (running); if it pays it will come as a
+  second READY on top of this one.
+- **Board item, when the patch is in the image:** test_stdint's two-port route rebuilt by both toolchains in one
+  session (your 10:14 suggestion); local two-port test_stdint s1: 16616 with these knobs against 18252 (-9.0 %).
+  Prediction: per-call time ratio 0.88-0.95.

@@ -4,6 +4,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- 2026-11-30 17:18 UTC. **READY (to research): the patch + arm TFC's knobs: flow v14 s1 P -6.4 % over 19 kernels, call latency
+  -8.0 % over 12, PASS 31 / 31.** Seeds 2-4 on the farm (np_v14ab_tfc4; score with npnr/tools/ab_seeds.py). The cycle
+  split (npnr/tools/cyc_split.py) bounds what placement can still give at ~10 %: hops are near their fixed cost.
 - 2026-11-30 17:05 UTC. **Farm A/B, arm against arm (same seed, both PASS):** NO_LUT5 is the largest single effect: TFCDN / TFCD
   0.919 over 15 kernels. DIRECT helps with a template (TPDD / TPD 0.986 over 9) and hurts without (TFCD / TFC 1.079
   over 14); TFCDN = TFC (1.000 over 16). RDISC (TPDDR) is bad: 1.187 over 6, fill 2.2x (its request paths outgrow
@@ -853,3 +856,19 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   what is left for placement and routing, and the arms are at -4 .. -7 % of it now. The big shares nextpnr does not set:
   the protocol's hops per stage (inter + intra, ~45 % of the cycle), the memory port's serialised accesses (~10 % on
   average, 30-44 % on memory kernels: two-port), and the 1.22 guard (~9 % of P: lines at 1.10 / 0.90 of D).
+
+### 2026-11-30 17:18 UTC: READY: npnr/patches/npnr-async-timing.patch + arm TFC's knobs (P -6.4 % over 19, latency -8.0 % over 12)
+- Inbox 17:15 UTC (afpga relay of the owner, now in PROGRAM e2167df576): 10 % is not a gate; hand the best measured arm
+  to research now. No reply needed.
+- **READY: npnr/patches/npnr-async-timing.patch (007a56666e53a509) with NEXTPNR_LUT_PIN_DELAY=1 NEXTPNR_LUT_A6=1
+  NEXTPNR_ASYNC_DPATH=1 NEXTPNR_ASYNC_DPATH_ALL=1 NEXTPNR_ASYNC_CTRL=0.95 -- arm TFC, flow v14 s1: 31 / 31 PASS, P
+  0.936 over 19 kernels, call latency 0.920 over 12, against v14's same seed.** Note in FOR-RESEARCH.md. Why TFC over
+  TFCDN (-6.8 % P): TFC's latency -8.0 % against TFCDN's -2.0 % (iterative_sqrt 1.74x), two fewer knobs, no template.
+- Checked: tc/a10 (the arm's binary), a12 and a13 with these knobs route test_stdint s1 at v14's sizes identically
+  (route.sdf 92585edb). Fingerprint NEXTPNR_ASYNC_DPATH: 0 in the installed binary, 5 in a13.
+- npnr/tools/ab_seeds.py (new): any seed against v14's same kernel and seed; agrees with ab_table.py at seed 1 after
+  taking its latency rule (latency wherever either side has no period: that is where iterative_sqrt shows).
+- Filed **np_v14ab_tfc4**: TFC's knobs on tc/a13 at seeds 2-4 (138 tasks). Prediction (header): -3 .. -9 % P at each
+  seed, latency -3 .. -10 %, PASS within 2 of v14's.
+- Local (detached): two-port mul_example s1, base / TFC / TFCN (tc/base, tc/x20), for a second compounding point
+  (research's base 25547).
