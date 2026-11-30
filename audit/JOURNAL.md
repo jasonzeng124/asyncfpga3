@@ -4465,3 +4465,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   so all 62 hold bounds lie below the GLS. Question left for formal: pair[2] / [4] / [6] hold 1988 / 2479 / 2680 ps,
   tighter than Hold2's "tightest" pair[0] (form or ranking?). Formal added the 6 GLS-thinnest steers to Lean (all
   below GLS) and fixed the wording, within the hour.
+### progress 01:25
+- Board item 53c (bcf09a8cbf) audited: own C oracles 216 / 216 calls on 18 kernels; rebuild md5s = specs = own; own
+  ring 0.9238 / 0.9238; own slopes collatz 13.169 (0.986 of own GLS), xorshift 15.067 (1.004), collatz64 20.575.
+  CONFIRMED; T214 gets two points (23 on 19 routes, range unchanged). collatz64's GLS still running (9 / 18).
