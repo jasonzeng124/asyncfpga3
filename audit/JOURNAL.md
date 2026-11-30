@@ -4494,3 +4494,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   rebuilds v14 binary_search s1 byte for byte (49bac850 / 810f90ab). Owner's npnr questions 2 / 3 answered for a6.
   Next on npnr: when np_v14ab_p / _pat land, rebuild a few variant routes with this binary + the knobs (md5s), and an
   own LUT-pin equivalence check (the A6 pass touches the lut-pinmap machinery).
+### progress 02:29
+- T227: A92's TOKLINK claim checked on bdc's emitted Verilog (=2, TOKLINK 0 vs 1, 13 kernels): 6 controllers identical,
+  the 7 in-place kernels differ only by one 1-bit bd_link in the load -> memory-controller token chain. CONFIRMED.
+- npnr A/B (np_v14ab_p / _pat) waiting for farm cores (400-core ceiling).
