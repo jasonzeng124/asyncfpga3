@@ -11991,3 +11991,12 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   33). A cap, or a fix-point check that stops when an added element buys nothing, would bound it -- cells/verify /
   corner_audit (frozen until the v14 parts are in). Under "Later"; how often it bites over the suite is a farm-results
   query (the largest single line on each shipped cycle).
+### progress 01:20 (checked and parked: "size the lines for the measured operating point" -- about 10 % at most, and it spends the guard item 54 just measured; under "Later")
+- Scan of 97 shipped v13 / v14 routes' cycles (cyc files): on 30 one line of >= 15 elements takes > 30 % of P. Most
+  are operators' own lines over fused expressions (horner s1 uaddi0 30 el, while_loop_3 ucmpi0 45, sumi3_mem uaddi0
+  35 -- a DSP multiply or a long fused chain under them); a few are rule E pad runaways (twoloops s2's
+  ulink_n58_folink 66 el, 26 of 35 ns; the FIFO fill route's 33; sqrtsub s1 v10's 28).
+- collatz s1 v14's cycle: chains 5.5 of 13.4 ns over lines of 1-5 elements, already trimmed to the rule's need;
+  halving them buys ~7 %. Item 54's 5 spare elements of 9 were on a line off the cycle. **Later:** sizing at the
+  measured band (with item 54's one-element allowance) -- ~10 % on chain-bound cycles, and it trades the band the
+  flow is safe over for one operating point; the rule E pad cap (above) first, since it is a defect, not a margin.
