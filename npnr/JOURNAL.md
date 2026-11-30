@@ -593,3 +593,30 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   template). **PREDICTION:** np_2p_base P 17300-19200 (research's preview 18252, at an older preview commit); np_2p_tfc
   3-10 % below np_2p_base (two-port moves the binding cycle onto the load's own data path, which DPATH times), PASS
   4/4 both.
+
+### 2026-11-30 08:26 UTC: the CLB's direct pips: a same-slice hop is 85 ps or 700 ps depending on the LUT positions
+- **Rising-arc discount (npnr-dev e7b174e6, scratch tc/x14 ee86d3ef895f619b, NEXTPNR_ASYNC_RDISC=x):** the template's
+  rising arcs into / out of / inside lines of >= 3 elements get x times their criticality (the flow re-sizes those
+  lines, so the hops are absorbed); needs E (edge) lines, which npnr/tools/mk_template.py now writes. Screen, test_stdint
+  s1 at v14's sizes, pins + A6 + template + DPATH, one placement each: RDISC 0.2 model P 53756 (F 12345) vs 54630 (F
+  13237) without; DPATH's routed D per unit the same (uaddi0 8581 vs 8625, ucmpi0 4135 vs 4231). Small; not pursued.
+- **The judge's LUT -> LUT delay by placement** (scratch/lut_hops.py: every LUT -> LUT connection of np_a7patd's
+  test_stdint route, prjxray SDF at the flow column min + 0.288 (max - min)): same slice n 620 median 337 ps (min 78,
+  p90 563); same CLB 216, median 356; adjacent CLB 456, median 437; farther 2356, median 775. **Inside one slice the
+  delay is set by the LUT positions and the pin**: B6 -> C on A6 85 ps, B6 -> D A6 86, C6 -> B A6 87, C6 -> A A6 88,
+  D6 -> C A5 134, A6 -> B A5 160, ... C6 -> D A6 294, D6 -> A A6 398, A5 -> A A1 702.
+- **Why:** each switch tile has 144 direct pips LOGIC_OUTS -> IMUX (prjxray tile_type_INT_L): every LUT / mux / flop
+  output of the CLB reaches 6 LUT input pins of the same CLB in one pip (e.g. LOGIC_OUTS_L13 = slice M's B -> IMUX_L35 =
+  slice M's C6 pin A6: 54:135:161 ps in the SDF, 76 ps at band 0.21). Any other connection leaves the tile and comes
+  back (NL1BEG -> FAN_ALT -> FAN_BOUNCE -> IMUX: C6 -> D6 on A6, 334 ps). nextpnr's placer prices every same-tile
+  connection alike (its estimate is by tile distance), and the A6 pass puts the most critical input on A6 whether or
+  not its driver reaches A6 directly. So whether a critical hop costs 85 or 400 ps is left to chance.
+- **test_stdint's critical cycle on that route (113 arcs, scratch/cycle_rel.py):** within one slice 44 arcs (37 on a
+  direct pip, mean wire 179; 7 not, mean 325); same CLB 16 (7 direct but on slow pins, mean 423; 9 not, mean 219);
+  adjacent CLB 14 (mean 270); farther 39 (16.2 ns of wire, mean 417). The control arcs (C nodes, joins, forks,
+  holds, acks) are mostly the far ones: a unit's control sits by its data and lines, and the cycle walks unit to unit.
+- **What it could be worth (an estimate, not a result):** the cycle's free half (control and falling arcs, ~20 ns of
+  41.2) at ~120 ps of wire a hop instead of ~300-420 would be ~8 ns (-20 %); the data paths (the pinned half) are LUT
+  hops too. That needs placement that knows the direct pips (driver and sink in one CLB at matching positions) and a
+  pin assignment that puts each critical input on the pin its driver reaches directly. Next: the direct-pip table in
+  nextpnr (from the routing graph), a pin pass on it, then a placement pass.
