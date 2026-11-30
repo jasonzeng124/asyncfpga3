@@ -4681,3 +4681,8 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   np_np_build_a4 / a6: variant builds. No READY patch yet.
 - Batch D: v14_2a +2, v14_3a +8, v14_3b +2, v14_4a +3 tasks landed since batch C.
 ### progress 01:00 -- A95: item 53c's tightest link holds in Lean (31 files; thinnest +192 ps, twoloops)
+### progress 01:11 -- A95 per audit T225: the GLS's ps-thinnest steers added (7 files; lfsrfind ucond_br4 +370 ps); wording fixed
+- T225 CONFIRMED A95 (bits, extraction, every Lean steer bound below its GLS margin); its point: one steer per route
+  is in Lean (kappa-weakest), and on 6 routes the GLS's ps-thinnest is another. Those 6 (+ both halves of lfsrfind's
+  br4) now proved: +370 / +374 (lfsrfind br4, GLS 480), +878, +1038, +1068, +1152, +1717.
+- Capture sweep for 53c (987 pairs) running; batch D running.

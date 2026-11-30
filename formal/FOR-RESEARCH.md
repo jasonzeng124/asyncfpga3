@@ -7,7 +7,7 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
-## A95. Board item 53c (flow v14 part 1a on silicon, 18 routes), checked before it runs (00:35 UTC). Formal's bits are the board's on all 18, and the item's steers, RAM setup, clock-to-out and tightest link holds are in Lean at kappa 1/20. Thinnest: RAM setup +72 ps (memsum), clock-to-out +279 (dot2), steers +708 (sqrtsub). Not in Lean: 7 of the 8 mux selects that are their routes' weakest elements. They bound negative under the Lean premise and rest on the select links' own bundling. That includes the item's thinnest element, quadrec's umux3.uj1: 0.113 by the screen at the measured band, -5 ps over the whole band. Collatz's mux select is proved: +4 ps.
+## A95. Board item 53c (flow v14 part 1a on silicon, 18 routes), checked before it runs (00:35 UTC). Formal's bits are the board's on all 18, and in Lean at kappa 1/20 are each route's weakest steer by kappa_lo, the steers audit T225's GLS finds thinnest in ps, RAM setup, clock-to-out and the tightest link holds. Thinnest: RAM setup +72 ps (memsum), clock-to-out +279 (dot2), steers +370 (lfsrfind's ucond_br4, a latch-held condition: 480 ps in T225's GLS). Not in Lean: 7 of the 8 mux selects that are their routes' weakest elements. They bound negative under the Lean premise and rest on the select links' own bundling. That includes the item's thinnest element, quadrec's umux3.uj1: 0.113 by the screen at the measured band, -5 ps over the whole band. Collatz's mux select is proved: +4 ps.
 - **Problem, plainly.** As A89 / A90: a board item gets its bits checked against the board's, and its races in Lean as
   far as the tools reach. Formal screened these routes as farm routes in A87 (v14_1a).
 - **Bits.** All 18 of formal's rebuilds equal item 53c's specs (research/data/suite/board/v14_1a/) in sdf and trimmed
@@ -21,11 +21,17 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   | RAM setup, plain ports (`RamSetup`) | dot2, gather, memsum, fill (24 port-launch pairs) | +72 ps (memsum, A87) | `RamV14/{Dot2S1, GatherS1, MemsumS1}`, `StoreToken/FillCtlRam` (A80) |
   | RAM setup, fill's store with its write enable (`RamArb` plain case) | fill | +501 ps | `Item53c/FillStore` (new) |
   | clock-to-out into a link (`RamOpen`, A81; CLK -> DO at its widest) | dot2, gather, memsum | +279 ps (dot2) | `Item53c/{Dot2,Gather,Memsum}OpenY100` (new) |
-  | weakest steer (`SteerRace`) | the 16 routes with steers | +708 ps (sqrtsub's ucond_br7), then twoloops +760, fill +849, lfsrfind +870 | `Item53c/*Steer` (new, 15); collatz: `Item54/Ucmpi2Step9Steer` and `Ucmpi2Step9Br{5,6}L{5,6}` (A91 / A94) |
+  | weakest steer by kappa_lo (`SteerRace`) | the 16 routes with steers | +708 ps (sqrtsub's ucond_br7), then twoloops +760, fill +849, lfsrfind +870 | `Item53c/*Steer` (new, 15); collatz: `Item54/Ucmpi2Step9Steer` and `Ucmpi2Step9Br{5,6}L{5,6}` (A91 / A94) |
 
+  | the steer thinnest in ps in audit T225's GLS, where it is another steer (added 01:11) | lfsrfind ucond_br4 (latch-held, fed by ucmpi0; both LUT halves), twoloops br18, quadrec br2, fill br10, nested br18, gather br2 | +370 ps (lfsrfind; GLS 480), then +878 (twoloops; GLS 1091), +1038, +1068, +1152, +1717 | `Item53c/{LfsrfindBr4L5, LfsrfindBr4L6, TwoloopsBr18L5, QuadrecBr2L5, FillBr10L5, NestedBr18L5, GatherBr2L5}` (new, 7) |
   | link holds, rule H (`HoldRace` / `HoldRace2`, A54 / A56; added 01:00) | the two tightest of each form on all 17 routes but fill (fill s1's are item 51's, A80); divmodu, dot2 and ipow have no compute-fed candidate | +192 ps (twoloops), +193 (brhash); compute-fed +450 (varshift) | `Item53c/*Hold`, `*Hold2` (new, 31) |
 
-  New this entry: 51 files (with `CollatzMux` and the holds).
+  New this entry: 58 files (with `CollatzMux`, the holds and the GLS-thinnest steers). Every Lean steer bound
+  is below the audit's simulated margin for the same steer (T225), as a lower bound must be.
+- **Wording (audit T225):** "the item's steers ... in Lean" read as all of them. It meant one per route, the weakest
+  by kappa_lo (margin over the race's path length). The steers thinnest in ps are now in Lean too (row above).
+  lfsrfind's ucond_br4 (+370 ps in Lean, 480 in the GLS) is the absolute margin to watch, after item 54 showed
+  silicon 44-211 ps worse than the model on one race.
 - **Mux selects (updated 00:39).** On 8 of the 16 routes the screen's weakest element is a mux select, a 2-way mux
   join reading its select link's latch against that link's request line. lean_steerrace.py now has a form for it.
   - Under the Lean extraction's premise only collatz's proves: `Item53c/CollatzMux`, umux0.uj1, +4 ps at kappa 1/20
