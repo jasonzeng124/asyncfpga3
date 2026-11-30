@@ -12574,3 +12574,20 @@ cluster: /tmp kept (same job); session -1's local flow of dot2 s1 under flow v15
 - Mock bench (BQ_MOCK=1 BQ_SKIP_REBUILD=1): v14tp test_stdint_s2 / iir_s1 / share_test_2_s3 PASS 4/4, 1/1, 3/3; twoport
   test_stdint (a plain spec) PASS 4/4. Negative controls: MOCK_CORRUPT=0 on iir_s2 -> "FAIL 0/1 | 0: odata 00a7e7a6,
   the C says 00a7e7a7", exit 1; MOCK_HANG=1 on mul_example_s3 -> "FAIL 2/3 | 1: array 0 after the call differs".
+### progress 18:02 (the unroll knob committed, opt-in: bdc/frontend.sh step 4d BDC_FE_UNROLL=N + bdc/fe_unroll.py -- innermost loops only; census x2: 45 of 62 kernels change, 17 do not, none fails)
+- **bdc/fe_unroll.py** (called by step 4d): the kernel's loop tree from `opt -passes=internalize,globaldce,print<loops>`
+  (only the kernel kept); every loop that contains another gets llvm.loop.unroll.disable on its latch (unrolling an
+  outer loop only copies its inner loops, which run one after another: area, no time -- sobel went 312 -> 23613 MLIR
+  lines with every level unrolled); loop-unroll -unroll-runtime -unroll-count=N, indvars, simplifycfg, dce (no
+  instcombine: on unrolled code it makes llvm.smin / llvm.abs, which translate-llvm-to-std rejects -- gcd /
+  iterative_division failed that way); integer undefs -> 0; min / max / abs intrinsics (SCEV's trip count of a loop
+  with two exit bounds, i < n && i < N) -> icmp + select. Refused, kernel unchanged with the reason printed: a new
+  divider (a runtime trip count with a step k != 1 is a udiv by k: digitsum, digitdiv, factorial) or another new
+  intrinsic. Nothing unrolled (the unroller's own YAML remarks, per function): unchanged.
+- **Census BDC_FE_UNROLL=2, all 62 suite kernels** (scratch tree, the owner's Dynamatic frontend): 45 change; 17 do
+  not -- 3 refused for the divider, 14 with nothing the unroller takes (no loop: straight, cmpchain, divmodu, divmods,
+  test_divui, test_loop_free, test_int16, unused_arg, simple_example_1; a do-while whose exit depends on a store or a
+  load: if_convert, test_bool_array, single_loop, loop_path, nested_loop). Unset, the frontend reproduces the committed
+  fixtures byte for byte (checked on countloop). The flow never runs frontend.sh (fixtures are prebuilt), so flow v15's
+  parts are untouched by this commit.
+- RTL check of all 45 changed fixtures against their C oracles running; countloop's flow A/B (u2un / u2ctl) running.
