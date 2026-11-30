@@ -268,3 +268,18 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 - Next: template-free DPATH (npnr-dev, coded, not built: the load is at 7) for the 17 kernels without a template;
   patd on binary_search and mul_example locally when cores free up. The farm's patd arm is the suite test.
 
+### 2026-11-30 02:48 UTC: template-free DPATH (toolchain a8) for the 17 kernels without a template
+- 17 of the 46 judged kernels have no event-graph template (no steady state), so DPATH never reached them. npnr-dev
+  cafcc117 (npnr/patches/npnr-async-timing.patch, sha256 211283ec32fc914b): **NEXTPNR_ASYNC_DPATH_ALL=c** with no
+  NEXTPNR_ASYNC_GRAPH times the data cone of every unit that owns a delay line and gives the path that sets each line
+  k x c x the slack term; with a template it is a floor on every line unit's criticality. The cones come from the
+  netlist alone: the kernel cells reached forward from latches, RAM and DSP outputs, stopping at delay elements,
+  latches and state nodes (a cell feeding its own input: C nodes, arbiters). The harness is not a source (its start /
+  end requests reach the merges' arbiters; the first build counted them). NEXTPNR_ASYNC_DPATH_LOG=2 lists the cells.
+- Screen, test_stdint s1 (template removed): 19 units with a line, 189 data cells (uaddi0 127, the memory port 16,
+  umux1 8, umux0 7, ucmpi0 5, the steers' select gates), ~550 data-path connections per call.
+- **Proof: with no knob a8 rebuilds v14's binary_search s1 byte for byte** (board_rebuild.sh: sdf 49bac850, trimmed
+  fasm 810f90ab; local tc/a8 c35665ec472e2713). The patch applies on e79c6b16 (bfdeaf7c + patches/).
+- Filed np_build_a8 (the farm's $SHARED/npnr/tc/a8, same proof). Staged npnr/cluster/staged/np_v14ab_tf.sh (pins + A6
+  + template-free DPATH on all 46, no template; prediction in its header), to be filed when the build has landed.
+
