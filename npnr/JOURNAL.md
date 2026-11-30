@@ -20,8 +20,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 - Toolchains (~/dev2/proj/afpga-npnr/tc): a7b = pins + A6 + template + DPATH; a8 = + DPATH_ALL; a10 = npnr-dev
   81a905ad (+ DPATH_EN, CTRL, traces, placer knobs; patch c095eed9dae17d53). All knobs off when unset.
 - **Farm** (waiting for cores behind research's v14 parts): np_v14ab_p (pins), np_v14ab_pat (+ A6 + template),
-  np_v14ab_patd (+ DPATH), np_build_a10, np_v14ab_tfc (pins + A6 + DPATH_ALL + CTRL 0.95; np_v14ab_tf superseded, a
-  no-op). Score: `python3 npnr/tools/ab_table.py np_np_v14ab_p np_np_v14ab_pat np_np_v14ab_patd np_np_v14ab_tfc` after
+  np_v14ab_patd (+ DPATH), np_v14ab_tfc (pins + A6 + DPATH_ALL + CTRL 0.95, tc/a10 built adf18914). Running: np_v14ab_p
+  (since 04:56), np_v14ab_tf (since 04:02; as first filed, no CTRL: the control for TFC). Score: `python3 npnr/tools/ab_table.py np_np_v14ab_p np_np_v14ab_pat np_np_v14ab_patd np_np_v14ab_tfc` after
   `git fetch origin claude/cluster`.
 
 ## Later (small ideas, one line each)
@@ -441,4 +441,16 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 - mul_example s1 screen (tc/x11, template + DPATH, routed trace): the binding data path is umuli1 (e0*e0*e0, 32-bit):
   latch -> four DSP48s in series (the two multiplies' cascades) -> the memory port; in the judge's units ~5.3 ns of
   DSP cells and ~2 ns of wire. Placement can only take the wire; the DSPs are fixed.
+
+### 2026-11-30 05:28 UTC: correction: arm TF was already running when I "superseded" it; a10 built; first farm rows
+- **Correction to 04:32:** np_v14ab_tf was submitted at 04:02:23 UTC from commit 1168f7841c, before I turned its file
+  into a no-op (pushed ~04:32). The farm checks a request out at submission, so **TF runs as first filed** (tc/a8,
+  pins + A6 + template-free DPATH, no CTRL). Its file is restored to that text, so the branch says what ran. TF is now
+  the no-CTRL control for TFC.
+- **np_build_a10 done** (04:22-04:28 UTC): patch c095eed9dae17d53 on the image's tree bfdeaf7c + patches/, **binary
+  adf18914bd9ec303, toolchain.sh 10 ok, no-knob proof OK (sdf 49bac850, trimmed fasm 810f90ab)**. TFC waits for cores.
+- np_v14ab_p submitted 04:55:56 UTC (commit 8140883c8b, which carries the BD_NOCARRY hook unset: byte-identical).
+- TF so far (11 of 46, all PASS, bits EQUIVALENT): **ipow 21753 vs 24852 (-12.5 %)**, mul_example 57372 vs 55289
+  (+3.8 %); nine call-latency kernels geomean -2.9 % (straight -16.7 %, test_memory_2 -6.3 %, test_bitint -4.2 %,
+  test_memory_1 +2.5 %, five unchanged).
 
