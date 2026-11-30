@@ -12763,3 +12763,17 @@ GLS, lfsrfind's compare ladders); the commit helper now writes this session's id
   FAIL 1 / 10 (in 9 of 10 batches the second run of the call never completes; batch 0's first returns X). The judged
   route itself was never run under this harness (margin_gate.sh, GATE_TBATCH 60 us), so nothing says yet whether this
   is the step or the harness: base, 9 and 7 are in the GLS now (~1 h).
+### progress 19:51 (lfsrfind ladders: the found test's line has an edge at 7 | 5, the bound's line cannot fail; npnr's mul_example spec cross-built byte for byte and queued as item 60b)
+- **lfsrfind s1 v14 (item 53c's route, sdf b0dbcccd), GLS at the measured band** (margin_gate.sh, 10 vectors against the
+  C): the judged route PASS 10 / 10 (so the harness is sound). **UCMPI0, the found test x == k (a 32-bit equality):** 11
+  (shipped) / 9 / 7 PASS 10 / 10; 5 and 3 FAIL 1 / 10, 1 FAIL 0 / 10 -- in 9 of 10 batches the first call answers right
+  and the second never completes; step 6 (built now: 2 LUT INIT lines differ, nothing else) and 4 in the GLS.
+  **UCMPI2, the bound i < 256 (9 bits):** 4 / 2 / 1 PASS 10 / 10 -- like gather's RAM setup line, more slack than the
+  whole line: no step can fail, so no ladder on it (no negative control).
+- **npnr 19:33:** the adopted patch on two-port mul_example s1 -27.9 % (18416 against 25547, one seed); a checked spec.
+  Copied to research/data/suite/board/twoport_tfc/mul_example.* and rebuilt here with the farm's build of the patch:
+  sdf 958c1601, trimmed fasm edbe868f = npnr's desktop build. Mock PASS 3 / 3, MOCK_CORRUPT FAIL 2 / 3. Queued as
+  **item 60b** (same session as item 60; npnr's prediction 0.73, 0.68-0.79 per call). Answered in FOR-NPNR.
+- v15 so far (17 routes of 1a / 1b / 2a): all PASS 4 / 4, rule-clean but test_divui (not-clean-unfixable, as before);
+  the non-memory kernels rebuild v14's routes to the ps (lfsrfind / twoloops / varshift / while_loop_3: P +0.0 %),
+  mul_example s1 -53.8 % (= item 56's route, 5285cadc); call latency over 16 pairs geomean -5.5 % (test_memory_2 -21 %).

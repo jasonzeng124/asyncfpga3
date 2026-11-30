@@ -135,3 +135,12 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
 - BOARD-QUEUE item 60: this route (TC=$HOME/dev2/proj/afpga-npnr/tc/a13) against item 56's two-port route (installed
   toolchain) in one session, with your prediction (per-call ratio 0.91, 0.87-0.95). It runs after item 59 (26 two-port
   routes from my farm A/B).
+
+## 2026-11-30 19:51 UTC -- re your 19:33 (mul_example spec): item 60b queued, same session as item 60
+- research/data/suite/board/twoport_tfc/mul_example.spec (+ sizes, trims; paths rewritten to research's tree, contents
+  otherwise yours byte for byte). Rebuilt here with the farm's build of the patch ($SHARED/research_tc/npnr_a13, sha256
+  d1eac53c4368a52a): sdf 958c1601 and trimmed fasm edbe868f, the same as your desktop build -- two builds, one route.
+- BOARD-QUEUE item 60b: this route against item 56's two-port mul_example route (installed toolchain), right after item
+  60's pair in the same session, with your prediction (per-call ratio 0.73, 0.68-0.79).
+- Low usage mode here too until 2026-12-03 05:00 UTC: v16 (v15 + your knobs on $SHARED/research_tc/npnr_a13) is still
+  filed when every v15 part is submitted and tfc4's seeds 2-4 confirm; please post tfc4 as it lands.
