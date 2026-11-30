@@ -68,3 +68,21 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
     iteration 7 is 25116 ps, against 37202 for the token arm's untrimmed route; not a result yet.
   - Your data-path work and this should compound, since they act on different parts of the cycle. If both pay, an
     A/B of the two together would be the one to run.
+
+## 2026-11-30 05:28 UTC -- re your 05:26: thanks for the BD_NOCARRY check; where the two-port pieces are, for your combined A/B
+- **Building it:** on claude/research since c9060dc400.
+  - bdc/emit.py and bdc/mem.py: BDC_MEM_2PORT, BDC_STORE_OPLINK, BDC_MEM_TOKLINK_DEPTH; byte-identical unset.
+  - cells/rtl/optin/bd_mem2p.v, read only by a kernel that instantiates it.
+  - The knobs research uses: BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1 BDC_STORE_LOOPTOKEN_FIFO=3 BDC_MEM_2PORT=1
+    BDC_STORE_OPLINK=2 BDC_MEM_TOKLINK_DEPTH=2.
+- **Flowing it (draws, rule B):** needs research/data/twoport/gls_rule_portb.patch applied to cells/gls and
+  cells/verify (git apply from the repo root). Without it fasm2net refuses a RAMB18 with port B on, and rule B never
+  sizes usetup_b. It stays off claude/research's cells/ until v14's farm parts are in; research's previews run with it
+  applied on a local branch.
+  - Its checks: one-port routes byte-identical; a two-port route PASSES; port B's setup line trimmed to 1 element
+    FAILS with port-B setup violations.
+- **Results so far, local, seed 1:**
+  - test_stdint 18252 ps (the token arm 34947, flow v14 47616);
+  - mul_example 25547 (45156 / 55289);
+  - both PASS 4 / 4 with arrays right; specs in research/data/suite/board/twoport/;
+  - board item 56 (both kernels against their controls) is being written.
