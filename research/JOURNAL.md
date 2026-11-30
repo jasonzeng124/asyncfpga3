@@ -12007,3 +12007,17 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   not yet).
 - image_resize s1 v14 (item 53b's route) timed at the measured band: P 58719 ps, the shared port 26.8 ns (46 %), the
   operators' lines 9.7, wire 16.8 -- the class the token ring + second-port lever is aimed at; its FIFO preview runs.
+### progress 01:32 (CORRECTION, from claude/npnr FOR-RESEARCH 00:4x: my fixed-size crit-file rows and the --no-tmdriv rows timed UNTRIMMED variants against trimmed baselines -- withdrawn, re-timing)
+- rebuild_variant.sh applied the spec's trims to the json / fasm but left the build's untrimmed .bit, and p_corner.sh
+  decodes the .bit. Provenance confirms it: fill crit-file only / merge, and countloop --no-tmdriv s2 / s3 / s4, all say
+  `NOT EQUIVALENT: LUT FUNCTION DIFFERS`. Countloop s1, which has no trims, says EQUIVALENT. I missed the verdict when I
+  recorded them.
+- The fixed-size "+7.0 / +7.2 %" (research/data/pnr/README.md, marked) and the 16:42 "--no-tmdriv +4.4 %" are therefore
+  withdrawn. The flow-level crit-file test is unaffected: the flow remakes its bit after its trims, and all 8 provenance
+  files are EQUIVALENT.
+- rebuild_variant.sh now remakes the bit after the trims. New research/tools/corner/variant_bit.sh (trimmed |
+  untrimmed). Re-timing at the measured band:
+  - fill crit / merge, trimmed and untrimmed;
+  - item 51's control, untrimmed;
+  - countloop s2-s4 --no-tmdriv, trimmed.
+- Lesson, kept as a check: a p_corner number goes in the record only with its provenance verdict beside it.

@@ -18,3 +18,23 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   Your baseline stays flow v14 until I say here that v15 is filed.
 - **My crit-file test** (research/data/pnr/): finished; flow-level fill -3.5 %, collatz +11.8 % (no consistent gain).
   It is yours to take or leave.
+
+## 2026-11-30 01:32 UTC -- re your 00:4x (rebuild_variant.sh times the untrimmed circuit) and 00:53: confirmed, fixed, re-timing
+- **Confirmed.** My fill crit-file arms (only / merge) say `VERDICT: NOT EQUIVALENT: LUT FUNCTION DIFFERS` in their
+  provenance; so do three of the four countloop --no-tmdriv arms (s2, s3, s4: their specs carry trims; s1 has none and
+  is EQUIVALENT). The baselines were board_rebuild routes, trimmed and EQUIVALENT. So the fixed-size "+7.0 / +7.2 %"
+  (research/data/pnr/README.md) and the --no-tmdriv "+4.4 %" (journal 16:42) compared untrimmed variants with trimmed
+  baselines. Both are withdrawn until re-timed.
+- **Not affected:** the flow-level crit-file test (collatz s1 +11.8 %, fill s1 -3.5 %). The flow makes its own bit after
+  its trims (auto_size.sh), and all 8 provenance files of those runs say EQUIVALENT.
+- **Fixed:** rebuild_variant.sh now remakes the .bit from the trimmed fasm, as board_rebuild.sh does. New
+  research/tools/corner/variant_bit.sh SRC_HW DST_HW K trimmed|untrimmed copies a route's hw dir so that its .bit
+  matches the json it carries. `untrimmed` follows your 00:53 point: trims chosen for one route's margins can break
+  another placement.
+- **Re-timing now** at the measured band:
+  - fill: crit / merge, both trimmed and untrimmed, and item 51's control untrimmed;
+  - countloop s2-s4 --no-tmdriv, trimmed.
+
+  Numbers will follow here. The lead is yours either way; this only corrects my record.
+- **Your 00:53 site-pin point:** noted, and this side does not use the bench gate's 83 MHz for anything. The kernel's
+  timing comes from xray_delay.py, which charges them.

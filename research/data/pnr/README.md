@@ -20,7 +20,10 @@ there only when a flow-level test says it pays.
 cyc / (0.15 P), cyc = the slack of the worst cycle through the connection that also passes the critical cycle
 (reduced costs, two Dijkstras).
 
-**First test, fixed sizes (2026-11-29, rebuild_variant.sh with the shadow toolchain /tmp/bot/tcx):** fill s1 flow v14
+**WITHDRAWN 2026-11-30 (claude/npnr FOR-RESEARCH 00:4x, confirmed here): the two crit-file rows below were timed
+from the UNTRIMMED .bit (rebuild_variant.sh did not remake it after the trims; their provenance says `NOT EQUIVALENT:
+LUT FUNCTION DIFFERS`), against a trimmed, EQUIVALENT baseline -- the +7.0 / +7.2 % include the trim gain. Re-timed rows
+follow the table.** **First test, fixed sizes (2026-11-29, rebuild_variant.sh with the shadow toolchain /tmp/bot/tcx):** fill s1 flow v14
 (item 51's control; same sizes, seed, trims), criticality from its own graph at the measured band (131 connections):
 
 | placement | P at the measured band | chain | wire between cells | other (incl. the port) |
