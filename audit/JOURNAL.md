@@ -4624,3 +4624,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 ### progress 11:21
 - 11:2x: quiet. research c279174450: twoport image_resize s1 local flow preview -50.2 % vs flow v14 (a preview; the
   farm A/B suite13t_s5a_v14tp decides). npnr: DPATH weight / DIRECT local re-sized previews (one kernel).
+### progress 11:44
+- research 0adac09fea queued item 53d (v14_1a resumed: branchloop, countloop, divmods, factorial, fold64, isprime,
+  iterative_division, nest3; prediction 8 / 8). T239 pre-run started: own rebuilds at 0adac09fea + own GLS on the gate
+  vectors suite_one.sh picks (driver mirrors its case block).
