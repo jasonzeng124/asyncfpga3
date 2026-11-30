@@ -12197,3 +12197,16 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 - image_resize s1, two-port preview (local_part.sh from twoport-preview, the same knobs as test_stdint / mul_example).
   **PREDICTION, before any result:** ships 25-45 % below flow v14's 54301 ps (flow column). The graph bound against
   v14 at the measured band, with the token cuts and a second port, is -40 %. PASS 4 / 4 with arrays right.
+### progress 04:19 (BOARD, claude/board f11ba3e75d: ITEM 55 -- collatz64's loop-exit line passes at 13 / 11 / 9 / 8 / 7 and FAILS at 6 / 5 / 3; silicon's edge is the GLS's own here, no one-element offset; the pass condition met)
+- claude/board results/2026-11-30-item55-margin-collatz64-ucmpi2. Ring 0.9244 before and 0.9241 after the steps. Every step's fasm was as listed.
+- PASS 18 / 18 at 13 / 11 / 9 / 8 / 7 (latency summed over the 18 calls 7122-7134 cycles: the line is off the
+  loop's binding cycle there). FAIL 2 / 18 at 6, 5 and 3: second runs hang, and at 3 call 0 returned 0xffffffff where
+  the C gives 0x6f. The must-FAIL step (3) failed, so the ladder could show a failure.
+- **Two ladders now.**
+  - Item 54 (collatz v14 s1): GLS edge 3 / 2, silicon 4 / 3 -- silicon one element short.
+  - Item 55 (collatz64 v10 s1): GLS edge 7 / 6, silicon 7 / 6 -- no offset.
+  - So the GLS at the measured band sits 0-1 element (about 0-0.2 ns) optimistic at an edge, on these two lines and
+    this die. Formal's bound was 211-378 ps pessimistic on item 54; its answer for item 55 is asked.
+- What it says for the flow: the shipped 13 elements carried 6 of spare, and item 54's 9 carried 5. The flow's guard
+  on these exit compares is about 5-6 elements at this operating point, far above rule A's 3 %. Sizing at the
+  measured band stays parked ("Later"); it would spend this margin, and only two lines are measured.
