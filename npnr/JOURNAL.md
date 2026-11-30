@@ -25,6 +25,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   `git fetch origin claude/cluster`.
 
 ## Later (small ideas, one line each)
+- DPATH's cell delays are 0.6 x nextpnr's for every type; the judge charges CARRY4 / MUXF7-8 at SLOW_MAX (~1.0 x) and
+  DSP48E1 at 0.288 (~0.45 x nextpnr's 5400 ps): per-type factors would put DPATH's longest path where the judge's is.
 - The SA refinement after HeAP annealed from temperature 5e-5 (NEXTPNR_REFINE_TEMP, npnr-dev): kernel wirelength
   70.9k vs ~87k, refinement 48 s vs 9 s, but uaddi0's routed D 6820 vs 6464 and nextpnr's routed period 50561 vs
   49221 (test_stdint screen): compaction overall does not shorten the critical data paths.
