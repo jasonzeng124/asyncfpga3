@@ -201,3 +201,17 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   49069 (**-19.5 %**), both EQUIVALENT, odata 00000000 both. Recall the template alone at fixed sizes (trimmed,
   a2) was -9.5 % and gave +0.4 % in the flow: the flow is still the judge. test_stdint pair started.
 
+### 2026-11-30 01:52 UTC: where the -20 % sits, and what the flow will keep; DPATH
+- Critical cycle split, base -> pins + A6 + template, untrimmed fixed sizes: binary_search chain hops 23985 -> 17666 ps
+  (37 of 58 chain-element inputs now on A6), control arcs 14590 -> 12942; mul_example chain 35467 -> 25885 (60 of 82
+  on A6), control 25512 -> 23184. **Most of the fixed-size gain is the delay lines' own elements getting faster**
+  (a line's LUT2 sits alone in its slot, so its chain input goes on A6). In the flow a line is sized to cover its
+  data: a faster element only means more elements, so that part will mostly be taken back; the control arcs' part
+  (~4-6 %) stays, and so does whatever the DATA paths gain. Prediction for the running pat flows revised: -4..-10 %.
+- So the data has to get faster. **NEXTPNR_ASYNC_DPATH=k** (npnr-dev defe8207, toolchain a7): for each unit whose
+  line has a critical arc, its data cone (the unit's cells minus line elements, latches and handshake cells) is timed
+  as a DAG (wires: routed or the placement estimate; cells: nextpnr's arcs x 0.6), and every connection into, in or
+  out of it gets k x the line's criticality x max(0, 1 - slack / (0.25 D)): the path that sets the line's length.
+  binary_search screen: 213-293 data-path connections raised per call; the A6 pass then moves 868 / swaps 320.
+  Its effect shows only where lines are re-sized: the flow. np_build_a7 filed; arm np_v14ab_patd staged.
+
