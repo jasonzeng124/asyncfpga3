@@ -12657,3 +12657,17 @@ cluster: /tmp kept (same job); session -1's local flow of dot2 s1 under flow v15
   - FCLK1 in the GLS host (cells/gls/ps) for a pre-board simulation, and a self-judging sweep script.
   The owner's margin note applies: quote Dynamatic at its edge period times the margin our shipped lines carry, not at
   its last passing frequency. Deferred behind the board items in preparation and the unroll A/B.
+### progress 18:26 (unroll: memory loops stay rolled for now -- bdc's port takes 2 accessors and an unrolled loop's copies + remainder make 3+; census x2 now 21 kernels, all non-memory loops; RTL 9 / 9 PASS so far)
+- RTL of the first census's fixtures: if_loop_1 / 2 "EMIT FAILED": mem_controller with 3 accessors ("only 1 (plain
+  port) or 2 (arbitrated port -- bd_arbiter arbitrates exactly two) is implemented", bdc/emit.py). Every unrolled
+  memory loop hits this: two copies of the access plus the remainder's. bdc/fe_unroll.py now leaves a kernel rolled
+  when unrolling adds loads / stores (general; a wider arbitrated port would lift it -- goal 3, later).
+- Census BDC_FE_UNROLL=2 again: **21 kernels unrolled** -- xorshift collatz collatz64 ipow gcd isprime countloop
+  sqrtsub nest3 twoloops brhash lfsrfind quadrec horner fold64 varshift nested branchloop iterative_division
+  iterative_sqrt while_loop_3; 24 memory kernels kept rolled; 17 as before (no loop, or none the unroller takes, or
+  a divider).
+- RTL against the C so far: ipow 17 / 17, xorshift 19 / 19, collatz 17 / 17, collatz64 18 / 18, gcd 8 / 8, isprime
+  18 / 18, iterative_division 15 / 15, iterative_sqrt 12 / 12, test_bitint 6 / 6 (now kept rolled); countloop 10 / 10
+  (earlier). The other 12 running. (My first batch reported "REFUSED: no expected values" for 16 kernels: my harness
+  evaluated suite_one.sh's vector choice without R set, not a kernel fault; fixed.)
+- Also: video_filter's default fixture on the new gate call, RTL PASS 1 / 1 with every array right.
