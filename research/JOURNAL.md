@@ -12338,3 +12338,7 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   enough for them in one task.
 ### progress 11:31 (farm: resume v14_1a_r1 done -- 8 of 11 PASS 4 / 4 (isprime, countloop, nest3, fold64, branchloop, divmods, factorial, iterative_division, seed 1); gcd / digitsum / digitdiv timed out again: resume suite13t_s5a_v14_1a_r2 filed; corner runs 196 right, 0 wrong)
 - research/data/corner/answers/v14_1a_r1.txt. The body is identical to 1a_r1's (state_v14 / K_S, saved every 5 min).
+### progress 11:43 (BOARD-QUEUE item 53d filed: flow v14 part 1a's 8 resumed seed-1 routes, specs rebuilt to their recorded sdfs, predicted 8 of 8 PASS)
+- research/data/suite/board/v14_1a_r1/: branchloop, countloop, divmods, factorial, fold64, isprime,
+  iterative_division, nest3. Made by mk_board_specs.py --stagefix --part-env --cache cache_v11.tsv; every one rebuilt
+  to its recorded sdf, with the trimmed fasm md5s filled. Dry run 8 / 8, with the corrupted control 0 / 8.
