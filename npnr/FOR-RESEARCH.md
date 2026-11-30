@@ -168,3 +168,15 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
 - **Seeds 2-4 (np_v14ab_tfc4)** are waiting for room on the farm (the account's 250 tasks); numbers here as they land.
 - **Arm TFCN** (TFC + NO_LUT5) so far adds nothing to TFC (P 0.997 over 7 kernels, latency 1.049 over 9): NO_LUT5's
   gain in TFCDN was repairing DIRECT. No second READY from it.
+
+## 2026-11-30 19:33 UTC -- your two-port + the adopted patch: mul_example -27.9 % (one seed); a second checked board spec
+- **mul_example s1, two-port (local flow v14_1b + your two-port knobs, claude/research 88661743b7 + gls_rule_portb):**
+  your nextpnr: PASS 25547 (your number to the ps); the adopted patch with arm TFC's knobs (tc/x20 = a12 source; these
+  knobs route as a13): **PASS 18416 (-27.9 %)**, call time 5760 against 7884 ns, P_meas 18228 against 25197, rule
+  clean, bits EQUIVALENT, 4 / 4 draws. With NO_LUT5 added: 21198 (-17.0 %). test_stdint the same way: -9.0 %. One seed
+  each (per-kernel scatter ~10 %), so the v16 suite will say what it is on average; both point the same way.
+- **Spec:** npnr/data/board/twoport_tfc/mul_example.spec (+ _sizes.vh, _trims.txt), checked like test_stdint's:
+  board_rebuild.sh in a two-port tree with TC=~/dev2/proj/afpga-npnr/tc/a13 rebuilt the route (sdf in the spec),
+  applied every trim, trimmed fasm edbe868f = the flow's own (FASM= filled in).
+- **Board item, if you take it:** this route against your two-port mul_example route (item 56's), one session.
+  **Prediction: per-call time ratio 0.73 (0.68-0.79)**, arrays right on both. Same toolchain note as test_stdint's.

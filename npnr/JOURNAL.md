@@ -925,3 +925,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   timers at most hourly; no new large investigation (ideas go under Later). Cores are not limited.
 - Two-port mul_example s1, base (tc/base): **PASS 25547**, research's number to the ps. TFC / TFCN arms in their search
   phase; one background waiter wakes me when both have results.
+
+### 2026-11-30 19:33 UTC: two-port mul_example: base 25547, TFC 18416 (-27.9 %), TFCN 21198 (-17.0 %); board spec checked
+- Local flows (scratch/lp2p.sh, mul_example s1): base (tc/base) **25547** = research's; TFC knobs (tc/x20)
+  **18416**, call time 5760 vs 7884 ns; TFC + NO_LUT5 21198. I wrote no numeric prediction for these before they ran
+  (the 17:1x entry only says "a second compounding point"). With test_stdint's -9.0 %, both two-port kernels gain.
+- npnr/data/board/twoport_tfc/mul_example.spec: mk_board_specs.py + knobs in ENV, home paths scrubbed before staging;
+  board_rebuild.sh with tc/a13 reproduced the route; trimmed fasm edbe868f = the flow's. Posted to FOR-RESEARCH with a
+  board prediction: per-call ratio 0.73 (0.68-0.79).
