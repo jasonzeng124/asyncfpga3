@@ -40,6 +40,7 @@ import Formal.Rewrite.IncCmpArith
 import Formal.Rewrite.IncCmpGraph
 import Formal.Rewrite.IncCmpLib
 import Formal.Rewrite.MemOrder
+import Formal.Rewrite.MemOrder2
 import Formal.Rewrite.Oblivious
 import Formal.Rewrite.Plain.CountloopOrig
 import Formal.Rewrite.Plain.CountloopPlain
@@ -2363,6 +2364,11 @@ import Formal.Rewrite.XorshiftPredecHwSeg
 #print axioms Formal.Rewrite.MemOrder.loads_sequential
 #print axioms Formal.Rewrite.MemOrder.stores_sequential
 #print axioms Formal.Rewrite.MemOrder.raw_reorders
+#print axioms Formal.Rewrite.MemOrder2.store_after_load
+#print axioms Formal.Rewrite.MemOrder2.no_collision
+#print axioms Formal.Rewrite.MemOrder2.loads_sequential2
+#print axioms Formal.Rewrite.MemOrder2.stores_in_order
+#print axioms Formal.Rewrite.MemOrder2.collision_without_noRAW
 #print axioms Formal.Rewrite.Oblivious.heads_rel
 #print axioms Formal.Rewrite.Oblivious.lock
 #print axioms Formal.Rewrite.Oblivious.fwd_step
