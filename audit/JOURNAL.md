@@ -4489,3 +4489,8 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   off-path rebuild of v14 binary_search s1, so that the farm A/B's routes can be rebuilt independently when they land.
 - Hygiene: this cluster's home path scrubbed from 16 audit files (-> ~); build logs with paths kept out of git.
 - PROGRAM re-read 02:2x: unchanged since 5b1f67b87d.
+### progress 02:27
+- T226 done: own build of npnr's tc/a6 (sha256 a4c90ce3a88eac10) passes all 10 fingerprints and, with no knob set,
+  rebuilds v14 binary_search s1 byte for byte (49bac850 / 810f90ab). Owner's npnr questions 2 / 3 answered for a6.
+  Next on npnr: when np_v14ab_p / _pat land, rebuild a few variant routes with this binary + the knobs (md5s), and an
+  own LUT-pin equivalence check (the A6 pass touches the lut-pinmap machinery).
