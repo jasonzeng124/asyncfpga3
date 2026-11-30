@@ -480,3 +480,14 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   Scratch tc/x12 (5992a0dd6635ec85). Not screened: its effect is on which path DPATH calls longest, which a fixed-size
   screen does not price; a flow test when there is a slot.
 
+### 2026-11-30 06:21 UTC: v14's binary_search cycle is all rising edges; test_stdint 27 % falling, mul_example 23 %
+- scratch rf_split (each v14 route's own event graph, its critical cycle by the edge each arc makes):
+  - **binary_search s1 (31176): rising 100 %** -- 62 arcs: lines 41.9 %, entries 19.1 % (9 arcs, 663 ps each: the
+    side-tap trees of trimmed lines), exits 16.1 %, control 22.9 %. The returns to zero overlap the next request, so
+    every arc is a request path the flow sizes to its data: only shorter data paths (and the few free rising arcs:
+    acks) can lower it. That is why the template / CTRL add little there and pins + A6 (-5.7 %) came from data LUTs.
+  - test_stdint s1 (47616): rising 72.9 %, falling 27.1 % (control F 16.7 %).
+  - mul_example s1 (55289): rising 76.6 %, falling 23.4 %; lines R 40.2 % (its data path is DSP-bound, 15:31 entry).
+- Queued: the split of np_a6pat binary_search's own final route (runs/split/run_bs.sh) and DPATH trace screens of
+  binary_search (scratch/bsscreen.sh: what its data paths are made of; JUDGE off / on).
+
