@@ -4605,3 +4605,8 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   farm results) -- an understatement. Store-token farm A/B now (own pairs, t230/st2_vs_v14_0845.txt): 34 pairs,
   geomean -14.2 %, median -16.0 %, 29 faster / 5 slower (the 04:20 paragraph's "12 pairs, -19.2 %" was early).
 - npnr A/B arms at 08:44 (t234): TF 18 P pairs geomean +4.1 % (7 / 11); P 16 pairs +1.1 % (8 / 8). No gain.
+### progress 09:04
+- research 3440bafb71 filed farm A/Bs suite13t_s5a_v14tp (two-port, 9 kernels x 4 seeds) and v14ps (pad-stall fix,
+  13 x 4); each task applies its staged frozen-path patch in its own tree. To audit when results land (pairs.py /
+  ab_eval.py against v14 same seeds). The UG473 source of T235's collision window: UG473 v1.14 (Xilinx 7 series memory
+  resources), "Conflict Avoidance", Table 1-5.
