@@ -12403,3 +12403,11 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   - mul_example 2.071x over flow v14;
   - image_resize 1.992x over flow v14;
   - every array right.
+### progress 13:08 (farm A/B suite13t_s5a_v14fc8 (fusion cap 8 ops), 53 of 60 in: NO gain -- 40 same-seed pairs over 11 kernels, median +0.6 %, geomean -0.1 %, 19 faster / 21 slower; stays out of v15)
+- pair_cmp.py v14 -> v14fc8, medians per kernel:
+  - quadrec -4.8 % (4 / 4 faster), varshift -3.9 %, share_test_2 -5.1 % (2 seeds);
+  - collatz +9.4 %, nested_loop +5.9 %, collatz64 +3.9 %, loop_path +3.1 %;
+  - the rest within scatter, with single routes swinging +-15-60 % (if_loop_1 s1 +61.5 %, s3 -40.1 %).
+  - The varshift preview's -7.5 % (caveated: its arms shared a tree) is -3.9 % on the farm.
+- A larger fused region shortens some data paths and lengthens others, and the route scatter is as large as the
+  effect. Not a lever at this size. research/data/fusecap/README.md gets the verdict.
