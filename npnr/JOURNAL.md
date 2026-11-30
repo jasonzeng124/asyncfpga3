@@ -776,3 +776,14 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   "small" at 05:5x on a fixed-size screen, which cannot see its point) with DIRECT, on the re-sized metric, seeds 1-3
   (scratch/rsscreen.sh). **PREDICTION:** DIRECT + RDISC re-sized P 1-5 % below DIRECT alone's on the seed mean, the
   critical units' D below DIRECT alone's.
+
+### 2026-11-30 10:26 UTC: DIRECT in the flow, test_stdint s1: PASS 42003 against 45201 without (-7.1 %); -11.8 % against v14
+- **np_x16d** (tc/x16: fixed template + DPATH + pins + A6 + NEXTPNR_DIRECT=1): status=PASS draws=4/4 **P=42003**
+  P_untrimmed=48902 trims=4 **P_meas=41339** it=8 bits=EQUIVALENT luts=428, call latency 16848 ns.
+- Against **np_x16t** (the same binary and template, DIRECT off; 45201, untrimmed 48461, trims 2, P_meas 44418, call
+  latency 18072): P **-7.1 %**, P_meas -6.9 %, call latency -6.8 %. Prediction (3-9 % below): inside. Against flow
+  v14's s1 (47616 / P_meas 46321): -11.8 % / -10.8 %.
+- The untrimmed periods are level (48902 vs 48461): the difference came through the trims (4 vs 2) -- with the
+  data-path finding above (DIRECT lengthens the critical cones, the lines grow back), the handshake gain survives where
+  the trims can cash it. One kernel, one seed, and this arm moved ~10 % between two runs: the farm arms TPDD / TFCD
+  are the measurement.
