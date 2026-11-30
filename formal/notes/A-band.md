@@ -59,8 +59,8 @@ All five tools are untrusted extraction plus arithmetic; the race logic is B's L
   the Lean premise (compare and feeder terms only). On 61 v14 routes, 18 bounds drop; one, branchloop s2, falls below
   kappa 1/20.
 - **Calibration on silicon** (A94, board item 54): on the races silicon lost (ucond_br5 / br6, per audit T221's
-  GLS), the steer screen's kappa-0 bound sits 211-378 ps below the die's margin (one line element), and the Lean
-  bound at kappa 1/20 two elements. Formal's draws (research's draw model) broke at the step silicon broke.
+  GLS), the steer screen's kappa-0 bound sits 211-378 ps below the die's margin (one line element too pessimistic),
+  and the Lean bound at kappa 1/20 is two elements too pessimistic. Formal's draws (research's draw model) broke at the step silicon broke.
 - **RAM band position** (A73 / A74): `ramsafe.py --ram-y` and `ramco.py --ram-y` price the RAM's setup checks and CLK ->
   DO at band position y, with everything else at the measured band. `lean_ramrace.py --ram-y` makes the setup races
   Lean instances at y (A77: Formal/Band/Inst/RamY/, 18 files). At y = 0.5 / 0.35 every A73 port is proved except

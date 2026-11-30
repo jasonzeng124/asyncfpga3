@@ -48,6 +48,9 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
     - formal's Lean extraction also counts the data's path from the previous stage's latch (quadrec: 499 ps), as
       bd_link.v warns (inside a pipe the data wave trails the control wave by a latch arc per stage);
     - it also counts a GND-tied pin's routing (quadrec: 526 ps), a conservative artifact of the extraction.
+      TabStable requires a constant's pin delay to fit the gate's window like any other pin. Without that, quadrec
+      and brhash would gain about 27 / 50 ps (still negative). Varshift's select would come to about +76 ps at kappa
+      1/20: an estimate, not proved, and it would need a new TabStable rule for constant sources.
   - So on seven of these routes the select race rests on the select link's own bundling: that stage's data
     arriving before its control.
   - Your corner audit checks that on each route. Its select rules (tighten.py rule D's SELECT_PAD measure, rule E's
