@@ -744,3 +744,15 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 - Both fixes of this hour move fixed-size screens by less than one seed moves them (+-4 %); a fixed-size screen also
   rewards faster line hops, which the flow takes back, and cannot see shorter data paths, which it keeps. A few-percent
   change needs the suite.
+
+### 2026-11-30 10:20 UTC: filed np_build_a13 (+ NO_LUT5, EST2, ARCDUMP; all opt-in) and arm TFCDN (TFCD + NO_LUT5, 46 kernels)
+- npnr/patches/npnr-async-timing.patch is now a13's: npnr-dev fc82a628 against e79c6b16, sha256 007a56666e53a509 (a12's
+  kept as npnr/patches/a12/npnr-async-timing.patch, d36fa3fbd7df495c; a11's in npnr/patches/a11/). Locally (scratch
+  tc/x21 = fc82a628): without NO_LUT5 / EST2 it rebuilt dirD_s1's route byte for byte (route.sdf identical to tc/x16's),
+  so arm TFCD on a12 is the control for TFCDN on a13.
+- **np_v14ab_tfcdn**: arm TFCD (template-free + CTRL 0.95 + DPATH_ALL + pins + A6 + DIRECT) + NEXTPNR_NO_LUT5=1, flow
+  v14 on its 46 judged seed-1 kernels. **PREDICTION** (in its header): geomean P (or call latency) -1 .. -5 % against
+  TFCD where both PASS, PASS counts unchanged, no kernel worse than +8 %. Evidence: 4 fixed-size seeds -3.0 % mean (one
+  +2.8 %), and the mechanism (the repair's timing-blind moves of ~1000 placed cells). EST2 + NO_LUT5 seed 1: 47663,
+  worse than NO_LUT5 alone (45174): EST2 stays out.
+- Not filed: N5 (v14 + NO_LUT5 alone; no timing-driven placement for the repair to undo there, seed 1 +1.6 %).

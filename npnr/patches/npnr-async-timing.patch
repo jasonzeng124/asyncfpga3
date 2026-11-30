@@ -1,9 +1,9 @@
 diff --git a/common/async_timing.cc b/common/async_timing.cc
 new file mode 100644
-index 00000000..5a65962d
+index 00000000..00ddccb6
 --- /dev/null
 +++ b/common/async_timing.cc
-@@ -0,0 +1,1548 @@
+@@ -0,0 +1,1651 @@
 +/*
 + *  asyncfpga3 npnr: cycle-time timing for bundled-data asynchronous circuits (see async_timing.h).
 + *
@@ -1006,13 +1006,16 @@ index 00000000..5a65962d
 +// direct_hops(bel, pin): the (sink LUT bel, logical pin, physical pin) a cell output reaches that way: a search from the
 +// output's bel pin wire through the site's exit pips, one LOGIC_OUTS -> IMUX pip, the site entry and the LUT's
 +// permutation pips (physical pin A_i -> logical pin; A6 has none: physical A6 is logical A6).
-+struct DirectHop
++static const double direct_ps1[6] = {400, 390, 265, 230, 160, 100};
++// NEXTPNR_EST2=1: the judge's own means over 61 local flow routes (kernel LUT inputs entered through a direct pip,
++// ~38k connections, flow column at band 0.288; fanout moves them ~3 ps a doubling): A1 462 .. A6 126
++static const double direct_ps2[6] = {462, 407, 321, 250, 184, 126};
++bool est2_on()
 +{
-+    BelId bel;
-+    IdString pin;
-+    int phys;
-+};
-+static const double direct_ps[6] = {400, 390, 265, 230, 160, 100};
++    static const bool on = env_d("NEXTPNR_EST2", 0) > 0;
++    return on;
++}
++static const double *const direct_ps = est2_on() ? direct_ps2 : direct_ps1;
 +bool direct_on()
 +{
 +    static const bool on = env_d("NEXTPNR_DIRECT", 0) > 0;
@@ -1126,6 +1129,52 @@ index 00000000..5a65962d
 +            best = direct_ps[h.phys];
 +    return best;
 +}
++// after routing (NEXTPNR_DIRECT): of the LUT -> LUT connections whose driver reaches the pin they are on through a direct
++// pip, how many the router put on it (the route into the sink: one switch pip OUTBOUND -> PINFEED and no other)
++void direct_report(Context *ctx)
++{
++    if (!direct_on())
++        return;
++    NetCriticalityMap crit;
++    get_criticalities(ctx, &crit);
++    static const int i_outbound = ctx->id("OUTBOUND").index, i_output = ctx->id("OUTPUT").index,
++                     i_pinfeed = ctx->id("PINFEED").index;
++    int poss[2] = {0, 0}, real[2] = {0, 0}, a6[2] = {0, 0};
++    for (auto &np : ctx->nets) {
++        NetInfo *ni = np.second.get();
++        if (ni->wires.empty() || ni->driver.cell == nullptr)
++            continue;
++        auto fc = crit.find(ni->name);
++        for (size_t i = 0; i < ni->users.size(); i++) {
++            const PortRef &u = ni->users.at(i);
++            if (direct_delay(ctx, ni, u) < 0)
++                continue;
++            int k = (fc != crit.end() && i < fc->second.criticality.size() && fc->second.criticality.at(i) >= 0.5) ? 1 : 0;
++            poss[k]++;
++            a6[k] += u.port == id_A6;
++            WireId w = ctx->getNetinfoSinkWire(ni, u);
++            bool direct = false, other = false;
++            for (int hop = 0; hop < 64 && w != WireId() && ni->wires.count(w); hop++) {
++                PipId p = ni->wires.at(w).pip;
++                if (p == PipId())
++                    break;
++                const auto &pd = ctx->locInfo(p).pip_data[p.index];
++                if (pd.flags == PIP_TILE_ROUTING) {
++                    int si = ctx->wireIntent(ctx->getPipSrcWire(p)), di = ctx->wireIntent(ctx->getPipDstWire(p));
++                    if (si == i_outbound && di == i_pinfeed)
++                        direct = true;
++                    else if (!(si == i_output && di == i_outbound) && si != i_pinfeed)
++                        other = true;
++                }
++                w = ctx->getPipSrcWire(p);
++            }
++            real[k] += direct && !other;
++        }
++    }
++    log_info("direct pips after routing: critical (>= 0.5) LUT connections that can take one: %d (%d on A6), on one: "
++             "%d; the rest: %d can, %d do\n", poss[1], a6[1], real[1], poss[0], real[0]);
++}
++
 +// for the A6 pass: the judge's delay of a direct pip from the net's driver into physical A6 of the LUT at sink_bel (-1 if
 +// none), and into the best of physical A1-A5 reaching logical pin `as` (-1 if none)
 +double direct_delay_to(const Context *ctx, const NetInfo *ni, BelId sink_bel, IdString as)
@@ -1145,12 +1194,28 @@ index 00000000..5a65962d
 +    const CellInfo *dc = ni->driver.cell, *sc = usr.cell;
 +    if (dc == nullptr || sc == nullptr || dc->bel == BelId() || sc->bel == BelId())
 +        return -1;
++    double dd = -1;
 +    if (allow_direct && direct_on()) {
-+        double dd = direct_delay(ctx, ni, usr);
-+        if (dd >= 0)
++        dd = direct_delay(ctx, ni, usr);
++        if (dd >= 0 && !est2_on())
 +            return dd;
 +    }
 +    int x0, y0, x1, y1;
++    if (est2_on() && slice_xy(ctx, dc->bel, x0, y0) && slice_xy(ctx, sc->bel, x1, y1)) {
++        // NEXTPNR_EST2=1: refitted on the judge's wire of ~105k kernel LUT inputs NOT entered through a direct pip, 61
++        // local flow routes made with pin delays + A6 (+ DIRECT), least squares, rms 147 ps (the fit below: 174 on the
++        // same data). A same-slice hop without a direct pip bounces out of the CLB and back, onto whatever pin is left:
++        // the judge's mean 499 ps, where the fit below says 344 -- cheaper than a hop one row away (440). The cheaper of
++        // this and the direct pip (the router can take either).
++        double dx = std::abs(x0 / 2 - x1 / 2), dy = std::abs(y0 - y1);
++        double ss = (x0 == x1 && y0 == y1) ? 1 : 0;
++        double sc2 = (ss == 0 && x0 / 2 == x1 / 2 && y0 == y1) ? 1 : 0;
++        double lf = std::log2(std::max<size_t>(1, ni->users.size()));
++        double e = 306.1 + 93.8 * ss + 9.1 * sc2 + 74.7 * dx + 26.0 * dy + 10.0 * std::min(dy, 3.0) -
++                   33.0 * std::min(dx, 2.0) + 49.1 * lf + 616.7 * (band - 0.288);
++        e = std::max(150.0, e);
++        return dd >= 0 ? std::min(dd, e) : e;
++    }
 +    if (slice_xy(ctx, dc->bel, x0, y0) && slice_xy(ctx, sc->bel, x1, y1)) {
 +        // fitted on the event graph's own arcs of v14 binary_search s1 (541 control connections, r 0.848, rms 105 ps):
 +        // ~350 ps in one CLB at the flow column, ~49 ps per row for the first three and 16 after, ~71 per CLB column
@@ -1182,6 +1247,44 @@ index 00000000..5a65962d
 +    log_info("async-timing: %s: period %.0f ps (template %.0f), critical cycle %d arcs (wire %.0f, cells %.0f), "
 +             "%d arcs above criticality 0.5\n",
 +             stage, S.lam, S.P0, int(S.cyc.size()), wire, cell, ncrit);
++    // NEXTPNR_ASYNC_ARCDUMP=prefix (debug): every mapped arc to prefix.<stage>.tsv: arc, tokens, cell, the wire this
++    // evaluation used (routed when the sink is routed), the placement estimate at the same placement (direct pips
++    // included when NEXTPNR_DIRECT), its criticality, on the critical cycle or not, driver / sink cells, bels, ports
++    if (const char *pre = getenv("NEXTPNR_ASYNC_ARCDUMP")) {
++        std::string st(stage);
++        for (auto &ch : st)
++            if (!isalnum((unsigned char)ch))
++                ch = '_';
++        std::string fn = std::string(pre) + "." + st + ".tsv";
++        FILE *f = fopen(fn.c_str(), "w");
++        if (f != nullptr) {
++            std::vector<char> oncyc(S.arcs.size(), 0);
++            for (int e : S.cyc)
++                oncyc[e] = 1;
++            fprintf(f, "arc\tu\tv\ttok\tcell\twire\test\tcrit\tcyc\tdriver\tsink\tdrv_bel\tsink_bel\tport\n");
++            for (size_t e = 0; e < S.arcs.size(); e++) {
++                const auto &a = S.arcs[e];
++                if (a.ni == nullptr || a.users.empty())
++                    continue;
++                double est = -1;
++                std::string port;
++                for (size_t u : a.users) {
++                    const PortRef &usr = a.ni->users.at(u);
++                    est = std::max(est, async_wire_estimate(ctx, a.ni, usr, a.band));
++                    port += (port.empty() ? "" : ",") + std::string(usr.port.c_str(ctx));
++                }
++                const CellInfo *dc = a.ni->driver.cell;
++                const CellInfo *sc = a.ni->users.at(a.users.front()).cell;
++                fprintf(f, "%d\t%d\t%d\t%d\t%.0f\t%.0f\t%.0f\t%.3f\t%d\t%s\t%s\t%s\t%s\t%s\n", int(e), a.u, a.v, a.o,
++                        a.cell, S.w[e] - a.cell, est, S.crit[e], int(oncyc[e]), dc ? dc->name.c_str(ctx) : "-",
++                        sc ? sc->name.c_str(ctx) : "-",
++                        (dc && dc->bel != BelId()) ? ctx->getBelName(dc->bel).c_str(ctx) : "-",
++                        (sc && sc->bel != BelId()) ? ctx->getBelName(sc->bel).c_str(ctx) : "-", port.c_str());
++            }
++            fclose(f);
++            log_info("async-timing: %s: arcs written to %s\n", stage, fn.c_str());
++        }
++    }
 +    return S.lam;
 +}
 +
@@ -1554,10 +1657,10 @@ index 00000000..5a65962d
 +NEXTPNR_NAMESPACE_END
 diff --git a/common/async_timing.h b/common/async_timing.h
 new file mode 100644
-index 00000000..b8f7e5eb
+index 00000000..ecfc0b72
 --- /dev/null
 +++ b/common/async_timing.h
-@@ -0,0 +1,49 @@
+@@ -0,0 +1,61 @@
 +/*
 + *  asyncfpga3 npnr: cycle-time timing for bundled-data asynchronous circuits.
 + *
@@ -1602,16 +1705,36 @@ index 00000000..b8f7e5eb
 +// pass.  direct_on(): the knob; direct_delay_to(): the judge's delay (ps, flow column) of a direct pip from the net's
 +// driver into logical pin `as` of the LUT at sink_bel, -1 if there is none.
 +bool direct_on();
++bool est2_on();
 +double direct_delay_to(const Context *ctx, const NetInfo *net, BelId sink_bel, IdString as);
++// the (sink LUT bel, logical pin, physical pin 0..5 = A1..A6) a cell output (bel, bel pin) reaches through one direct
++// pip (cached)
++struct DirectHop
++{
++    BelId bel;
++    IdString pin;
++    int phys;
++};
++const std::vector<DirectHop> &direct_hops(const Context *ctx, BelId src, IdString src_pin);
++// after routing: how many connections that can take a direct pip do (log)
++void direct_report(Context *ctx);
 +
 +NEXTPNR_NAMESPACE_END
 +
 +#endif
 diff --git a/common/placer1.cc b/common/placer1.cc
-index 516cc5bb..5f696b96 100644
+index 516cc5bb..10c67e84 100644
 --- a/common/placer1.cc
 +++ b/common/placer1.cc
-@@ -339,6 +339,26 @@ class SAPlacer
+@@ -39,6 +39,7 @@
+ #include <stdlib.h>
+ #include <string.h>
+ #include <vector>
++#include "async_timing.h"
+ #include "log.h"
+ #include "place_common.h"
+ #include "timing.h"
+@@ -339,6 +340,30 @@ class SAPlacer
  
          int n_no_progress = 0;
          temp = refine ? 1e-7 : cfg.startTemp;
@@ -1634,10 +1757,81 @@ index 516cc5bb..5f696b96 100644
 +                    crit_exp = float(atof(e));
 +            if (getenv("NEXTPNR_REFINE_LAMBDA") || getenv("NEXTPNR_REFINE_CRIT_EXP"))
 +                log_info("SA refinement: lambda %.2f, criticality exponent %.1f\n", lambda, crit_exp);
++            if (const char *e = getenv("NEXTPNR_DIRECT_MOVES"))
++                direct_moves = direct_on() && atoi(e) > 0;
++            if (direct_moves)
++                log_info("SA refinement: direct-pip moves (NEXTPNR_DIRECT_MOVES)\n");
 +        }
  
          // Main simulated annealing loop
          for (int iter = 1;; iter++) {
+@@ -359,6 +384,13 @@ class SAPlacer
+                     // the new position is valid/worthwhile
+                     if (try_bel != BelId() && try_bel != cell->bel)
+                         try_swap_position(cell, try_bel);
++                    // asyncfpga3 npnr: NEXTPNR_DIRECT_MOVES=1 (refinement, with NEXTPNR_DIRECT): also try a bel that the
++                    // driver of one of this LUT's critical inputs reaches through a direct pip
++                    if (direct_moves) {
++                        BelId db = direct_bel_for_cell(cell);
++                        if (db != BelId() && db != cell->bel)
++                            try_swap_position(cell, db);
++                    }
+                 }
+                 // Also try swapping chains, if applicable
+                 for (auto cb : chain_basis) {
+@@ -477,6 +509,8 @@ class SAPlacer
+ 
+         auto saplace_end = std::chrono::high_resolution_clock::now();
+         log_info("SA placement time %.02fs\n", std::chrono::duration<float>(saplace_end - saplace_start).count());
++        if (direct_moves)
++            log_info("SA refinement: %d direct-pip moves proposed\n", n_direct_tries);
+ 
+         // Final post-pacement validitiy check
+         extern bool dbg_validity_runtime;
+@@ -855,6 +889,43 @@ class SAPlacer
+         return l.x >= excl_x0 && l.x <= excl_x1 && l.y >= excl_y0 && l.y <= excl_y1;
+     }
+ 
++    // asyncfpga3 npnr: a bel in the CLB of the driver of one of this LUT's inputs with criticality >= 0.5 (chosen at
++    // random among them) that the driver reaches through a direct LOGIC_OUTS -> IMUX pip on the same logical pin, the
++    // bel of the same kind (6LUT / 5LUT) as the cell's; BelId() if none
++    bool direct_moves = false;
++    int n_direct_tries = 0;
++    BelId direct_bel_for_cell(CellInfo *cell)
++    {
++        if (cell->type != id_SLICE_LUTX || cell->bel == BelId())
++            return BelId();
++        std::vector<std::pair<const NetInfo *, IdString>> crit_in;
++        for (auto &port : cell->ports) {
++            NetInfo *ni = port.second.net;
++            if (port.second.type != PORT_IN || ni == nullptr || ni->driver.cell == nullptr ||
++                ni->driver.cell->bel == BelId())
++                continue;
++            auto f = net_crit.find(ni->name);
++            if (f == net_crit.end())
++                continue;
++            for (size_t i = 0; i < ni->users.size(); i++)
++                if (ni->users.at(i).cell == cell && ni->users.at(i).port == port.first &&
++                    i < f->second.criticality.size() && f->second.criticality.at(i) >= 0.5f)
++                    crit_in.emplace_back(ni, port.first);
++        }
++        if (crit_in.empty())
++            return BelId();
++        auto &pick = crit_in.at(ctx->rng(int(crit_in.size())));
++        int kind = ctx->getBelLocation(cell->bel).z & 0xF;
++        std::vector<BelId> cand;
++        for (auto &h : direct_hops(ctx, pick.first->driver.cell->bel, pick.first->driver.port))
++            if (h.pin == pick.second && h.bel != cell->bel && (ctx->getBelLocation(h.bel).z & 0xF) == kind)
++                cand.push_back(h.bel);
++        if (cand.empty())
++            return BelId();
++        n_direct_tries++;
++        return cand.at(ctx->rng(int(cand.size())));
++    }
++
+     BelId random_bel_for_cell(CellInfo *cell, int force_z = -1)
+     {
+         IdString targetType = cell->type;
 diff --git a/common/router2.cc b/common/router2.cc
 index a67c6029..3beec757 100644
 --- a/common/router2.cc
@@ -1743,7 +1937,7 @@ index 21364f39..23782c7e 100644
  
  NEXTPNR_NAMESPACE_END
 diff --git a/xilinx/arch.cc b/xilinx/arch.cc
-index 74f2c839..264ecaf7 100644
+index 74f2c839..86912443 100644
 --- a/xilinx/arch.cc
 +++ b/xilinx/arch.cc
 @@ -27,6 +27,7 @@
@@ -2054,11 +2248,12 @@ index 74f2c839..264ecaf7 100644
          result = true;
      } else {
          log_error("Xilinx architecture does not support router '%s'\n", router.c_str());
-@@ -2551,6 +2809,14 @@ bool Arch::route()
+@@ -2551,6 +2809,15 @@ bool Arch::route()
      if (router == "router2")
          timing_analysis(getCtx(), true /* slack_histogram */, true /* print_fmax */, true /* print_path */,
                          false /* warn_on_failure */);
 +    async_period(getCtx(), "after routing");
++    direct_report(getCtx());
 +    // NEXTPNR_ASYNC_DPATH_LOG=3: one more criticality pass on the routed delays, so DPATH logs each unit's longest data
 +    // path as routed (during routing it is computed once, before any net has wires)
 +    if (const char *e = getenv("NEXTPNR_ASYNC_DPATH_LOG"))
@@ -2158,3 +2353,34 @@ index 6ddb3dff..3f834540 100644
      ArcBounds getRouteBoundingBox(WireId src, WireId dst) const;
      delay_t getBoundingBoxCost(WireId src, WireId dst, int distance) const;
      delay_t getDelayEpsilon() const { return 20; }
+diff --git a/xilinx/arch_place.cc b/xilinx/arch_place.cc
+index d062b45a..2fe8cf18 100644
+--- a/xilinx/arch_place.cc
++++ b/xilinx/arch_place.cc
+@@ -420,6 +420,16 @@ bool Arch::xc7_logic_tile_valid(IdString tileType, LogicTileStatus &lts) const
+         if (in_used > 5 || l5->lutInfo.output_count == 2 ||
+             get_net_or_empty(l5, id_A6) != nullptr)
+             return false;
++        // asyncfpga3 npnr: NEXTPNR_NO_LUT5=1 -- a LUT whose output is still named O6 (every LUT pack_luts() made; the
++        // O5 half of a LUT6_2 pair and the carry DI feed-throughs are renamed or constrained) is not legal on a 5LUT
++        // bel here either.  isValidBelForCell() already says so, and fixupPlacement()'s repair pass moves every such
++        // cell to the nearest free valid bel without looking at timing (test_stdint: ~1070 cells, 37 of the 100 arcs
++        // of the critical cycle); HeAP's legaliser and the SA refinement only ask this tile check, so they placed LUTs
++        // where they could not stay.  Constrained children (carry, LUT6_2, MUXF trees) keep their own rules.
++        static const bool no_lut5 = getenv("NEXTPNR_NO_LUT5") != nullptr && atoi(getenv("NEXTPNR_NO_LUT5")) > 0;
++        if (no_lut5 && l5->constr_parent == nullptr && !l5->lutInfo.only_drives_carry &&
++            get_net_or_empty(l5, id_O6) != nullptr)
++            return false;
+     }
+     // Per-position site-exit (OUTMUX) budget, run UNCONDITIONALLY.  Each
+     // letter position has exactly ONE selectable output pin ([A-D]MUX: O5,
+@@ -1349,6 +1359,9 @@ void Arch::fixupPlacement()
+         }
+         if (fixed)
+             log_info("post-place repair: relocated %d stranded cluster(s)/cell(s) to valid bels\n", fixed);
++        if (getenv("NEXTPNR_NO_LUT5") != nullptr && atoi(getenv("NEXTPNR_NO_LUT5")) > 0)
++            log_info("post-place repair: %d stranded (NEXTPNR_NO_LUT5: no O6-driving LUT placed on a 5LUT bel)\n",
++                     int(roots.size()));
+     }
+     for (auto &ts : tileStatus) {
+         if (ts.lts == nullptr)
