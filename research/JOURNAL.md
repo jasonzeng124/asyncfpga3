@@ -12895,3 +12895,18 @@ GLS, lfsrfind's compare ladders); the commit helper now writes this session's id
   research/data/twoport/gls_rule_portb.patch, research/data/padstall/corner_audit_padstall.patch, the autorw caches,
   cloud/fixtures/ (both frontend trees).
 - ASK: image (patches/nextpnr-xilinx-async-timing.patch) still stands; until then v16 runs on research's copy.
+### progress 23:42 (flow v15, 108 routes in: all PASS; P geomean -8.9 % over 69 clean pairs against v14; call latency must be read on changed routes only -- the draw model moved it +-5 % on identical ones)
+- suite13t_s5a_v15_*: 108 routes, **108 PASS** (draws 4 / 4 each, m50). pair_cmp.py --clean against every v14 part and
+  resume: **P geomean -8.9 % over 69 pairs** (30 kernels; median 0.0: most kernels rebuild v14's route to the ps; 9
+  faster, 4 slower).
+- **A measurement fact, before reading call latencies across flows:** lat_call_* is the median over the draws of each
+  call's latmin (suite_one.sh), and v14 drew with m36 while v15 draws with m50. On the 85 routes v15 rebuilt with
+  the same sdf, the call sum moved -3.6 .. +5.3 % (median 0.00 %; the large ones on seed-1 routes: memsum +5.3,
+  divmodu +4.9, iterative_sqrt +4.8, dot2 +4.7) with nothing changed but the draw points. Within one draw model (v15
+  vs v15u2, v15 vs v16) the draws are the same (k = 10000 + 100 S + j) and this noise cancels.
+- **On the 23 routes v15 changed:** call sum geomean -23.5 %, median -8.1 % (12 faster, 8 slower): mul_example s1 / s2
+  -51 / -58 %, share_test_2 s1 -60 %, test_stdint s1 / s2 -58 %, image_resize s1 -47 %, sqrtsub s2 / s4 -47 % (the
+  pad-stall fix); slower: test_flatten_array s1 +21.8 %, fill s2 +15.2 % (P +9.4 %), sqrtsub s1 +12.4 % (P +13 %, the
+  pad moving to another line, as in v14ps), test_memory_1 s2 +9.3 %, factorial +6.0 %, if_convert +4.6 % -- inside
+  route scatter plus the draw-model noise except test_flatten_array, which the other seeds will say more about.
+- Waiting: v16 / v15u2 submission (freeze), bqfill_v14s234, npnr tfc4, the board (idle-time list only).
