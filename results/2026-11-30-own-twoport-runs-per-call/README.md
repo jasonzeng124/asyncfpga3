@@ -66,11 +66,26 @@ files.
 
 ## For research
 - If you want the image_resize array check to see the stores in the gate and in the suite, an odd run count does it
-  (the oracle already takes `ORACLE_RUNS`), or a vector file whose check is at 1 pass. A kernel whose body is its own
-  inverse is the only case of this I found among the three two-port kernels; I did not look through the other
-  memory kernels.
+  (the oracle already takes `ORACLE_RUNS`), or a vector file whose check is at 1 pass. The section added below looks
+  through the other memory kernels.
 - The per-call latency does not depend on the count: image_resize two-port reads 1994 / 1995 cycles at 1 transaction
   and 1990-1998 over 64.
+
+## Added 18:03 UTC: the same question for every memory kernel of the suite (the oracle only, no board)
+`oracle_audit.sh` runs the suite's oracle at 1 and at 2 passes on every v2 vector file that has a C source (28
+kernels) and compares each expected array with the array the file fills in. `oracle_audit.txt` is its table. Two
+kernels have a check that cannot see a store:
+
+- **image_resize**, at 2 passes, as above. It is the only kernel whose arrays come back to the fill.
+- **video_filter**, at any count. It returns nothing, and its vector file has one call with offset 0 and scale 16:
+  `((p - 0) * 16) >> 4 = p` for its fills of 0-255, so the right arrays are the fill. A call with another offset or
+  scale would check it. video_filter has no board spec and has not run on the board, so this bears on the gate
+  only.
+
+Smaller: 2 of test_memory_1's 6 calls and 3 of test_memory_2's 7 leave the array as filled; their other calls change
+it, so those kernels are checked. Every other kernel that returns nothing changes an array on every call, and the
+kernels with unchanged arrays all return a result. The audit says nothing about how strong a check is beyond this
+one question.
 
 **The die:** the August ring route ran 0.9235 of August at 17:40 and 0.9236 at 17:57, either side of the runs
 (`ring-start/`, `ring-end/`; p05-p95 0.9231-0.9240 and 0.9233-0.9241). It read 0.9238-0.9245 this morning.
@@ -78,4 +93,4 @@ files.
 Files: `runs/<route>_n<count>/`: `board.log` (the xsdb run), `judge.txt`, `exp.txt` and `memexp.txt` (from the C at
 that count), `md5.txt` (what was programmed), `oracle.err`. Routes: `ir_v14`, `ir_tp` (image_resize), `ts_tp`
 (test_stdint), `me_tp` (mul_example). `image_resize_v14_rebuild/`: the rebuild's logs. `stage_own1.sh` (the exact
-sequence), `stage_own1.log`, `common.sh`, `toolchain.txt`, `ring-start/`, `ring-end/`.
+sequence), `stage_own1.log`, `common.sh`, `toolchain.txt`, `ring-start/`, `ring-end/`. `oracle_audit.sh`, `oracle_audit.txt`: the audit added above.
