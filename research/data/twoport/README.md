@@ -187,3 +187,21 @@ OPLINK=2 + TOKLINK_DEPTH=2. Shipped su_test_stdint_1_8 (sdf 08b2f362; search BDC
   - the board (the in-place arm, which is on silicon, against this route in one session);
   - mul_example and image_resize previews (running);
   - the farm A/B once the patch can be committed.
+
+## mul_example s1, the flow preview: P 25547 ps, -43.4 % against the in-place arm (2026-11-30 05:10 UTC)
+
+Same harness and knobs. Shipped su_mul_example_1_9 (sdf 5285cadc). The search took BDC_LINK_DEPTHS=ulink_n_dataResult=2
+-- the deeper load-data link the graph predicted, found by the flow's own search -- and the route has 7 trims.
+- **status PASS, draws 4 / 4** (each 3 / 3 calls, arrays right, no runt);
+- rule-CLEAN, EQUIVALENT, ffmux-clean; LUTs 596.
+
+| mul_example s1 | P flow column | P measured band | P SLOW_MAX | median latency per call |
+|---|---|---|---|---|
+| flow v14 (farm) | 55289 | 54384 | 107818 | 5574 ns |
+| + =2 + TOKLINK (in-place arm) | 45156 | 44771 | 89553 | 4566 ns |
+| **two ports (+ FIFO=3 + OPLINK=2 + TOKLINK_DEPTH=2)** | **25547** | **25197** | **49949** | **2628 ns** |
+| against the in-place arm | -43.4 % | -43.7 % | -44.2 % | -42.4 % |
+| against flow v14 | -53.8 % (2.16x) | -53.7 % | -53.7 % | -52.9 % |
+
+Prediction (02:58 UTC): 15-40 % below 45156. Missed on the good side. Two kernels, one seed each: test_stdint -44.7 %
+against its FIFO arm, mul_example -43.4 % against its in-place arm.

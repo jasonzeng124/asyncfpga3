@@ -12221,3 +12221,9 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   2. a board spec for this route, checked to rebuild byte-identical from claude/research;
   3. board item 56: this route against the in-place arm in one session. The predicted per-call ratio from the GLS
      latencies is 3504 / 1908 = 1.84.
+### progress 05:12 (**mul_example s1 with a second RAM port: P 25547 ps, -43.4 % against the in-place arm, 2.16x flow v14 -- PASS 4 / 4, arrays right, rule-CLEAN, EQUIVALENT**; the second preview, the same lever)
+- research/data/twoport/README.md. The flow's own search took the deeper load-data link the graph had predicted
+  (ulink_n_dataResult=2). Measured band 25197 against 44771; median per call 2628 ns against 4566. The prediction
+  (15-40 % below 45156) missed on the good side.
+- Two of two in-place kernels at about -44 % on one seed each. image_resize's preview is in its loop (it 8). The
+  test_stdint board item (56) waits on its strict gate, running now.
