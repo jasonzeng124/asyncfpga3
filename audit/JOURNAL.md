@@ -4684,3 +4684,7 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   (a = c - a twice = the fill); it re-ran the three two-port routes and image_resize's v14 control at 1 / 2 / 3 / 8 / 64.
   Own oracle: all 20 runs right, incl. image_resize at 1 and 3 (c - a checked directly). This also weakens my own
   T240 GLS check of image_resize (NRUNS 2): rerunning it at 1 per call (t243/gls_n1.sh).
+### progress 18:18
+- T244 (OVERSTATED, minor, at the top): v10's "53 of 62 pass" and item 44's "50 of 50" count image_resize (array check
+  blind to lost stores at 2 per call) and video_filter (blind at any count: its one call maps p -> p). Board agent's
+  finding (oracle_audit), re-derived by the audit. research also posted an idle-time list (7f2291078e) for the board.
