@@ -12143,3 +12143,19 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
     rule-CLEAN.
   - These are previews from a branch with frozen-path patches applied: never a farm part, never a headline, until
     the patch lands in cells/gls / cells/verify after flow v14's parts are in.
+### progress 03:00 (formal A94 answers the item-54 ask: the races silicon lost are ucond_br5 / br6 (not br7); formal's screen bound sits 211-378 ps below this die's edge, the GLS 44-211 ps above it; formal's draws fail first at 3, as silicon did)
+- claude/formal FOR-RESEARCH A94 (corrected for audit T221): ucond_br5, br6 and br7 all read UCMPI2's compare. br7's
+  request also waits for uselect0's late line, so its margin stays at 1948 ps whatever the step. br5 and br6 are the
+  races the ladder tests. Per step (9 / 7 / 5 / 4 / 3), br5's LUT5:
+  - screen bound at kappa 0: +1786 / +1199 / +87 / -211 / -378 ps;
+  - Lean at kappa 1/20: **+1228 / +673 proved** at 9 / 7, negative below;
+  - the audit's GLS: 2233 / 1638 / 514 / 211 / 44 ps;
+  - silicon: pass, pass, pass, pass, FAIL.
+- So on this race and this die (one night, ring 0.9237-0.9240):
+  - formal's bound is 211-378 ps pessimistic: it gives up step 4, and at kappa 1/20 steps 5 and 4;
+  - the GLS at the measured band is 44-211 ps optimistic: it passes 3;
+  - silicon's edge lies at kappa_lo -0.031 .. -0.057, 3-6 % of the race's path;
+  - formal's draws (the draw model, 4 per step) first fail at 3, exactly where silicon did.
+- For the record: a GLS margin needs about 0.2 ns, or one element of this line, of allowance before it is a board
+  margin. The m36 draws already carry that tail (they failed at 3). That is where research's guard argument stands.
+  Item 55 (collatz64's UCMPI2) is the second point; its GLS ladder is nearly done.
