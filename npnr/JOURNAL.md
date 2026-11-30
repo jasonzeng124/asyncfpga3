@@ -317,3 +317,17 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   1 core left to afpga-board while it holds the board lease. Batches are sized to that from now on.
 - PROGRAM re-read (03:05 UTC): unchanged apart from the cores.
 
+### 2026-11-30 03:15 UTC: pins + A6 + template, test_stdint: PASS 4/4; what a DPATH data path is made of
+- np_a6pat test_stdint s1 (local flow): **status=PASS draws=4/4 P=43987** P_untrimmed=49734 rule=clean it=8
+  bits=EQUIVALENT luts=433 P_meas=43354 (v14 46321, -6.4 %) P_slowmax=85938 (v14 92569, -7.2 %).
+- npnr-dev: NEXTPNR_ASYNC_DPATH_LOG=3 traces each unit's longest data path, backward to its source and forward to its
+  exit, and once more after routing on the routed delays. test_stdint s1 screen (pins + A6 + template + DPATH + EN,
+  v14's sizes), routed, judge units: **uaddi0's D 6464 ps** = latch enable 396 + wire 809 + LUT + wire 408 + LUT + 150 +
+  CARRY4 (first add, a 3-operand add through a full-adder layer) + wire 721 + LUT/MUXF7/MUXF8 + wire 595 +
+  LUT/MUXF7/MUXF8 (two wide muxes) + wire 682 + LUT + wire 460 + LUT + CARRY4 (a second add) + wire 322 into the
+  memory port. **~4 ns of the 6.5 is wire, on five hops of 460-809 ps between the fused operator's stages** (bdc fuses
+  add, muxes and add under one line). ucmpi0's D 3624: latch + wire 673 + LUT + carry + LUT + 413 + LUT + 418.
+- So DPATH's weight has not pulled a fused 32-bit operator's stages together: each stage is a column (carry chains,
+  mux trees) and the critical bit snakes between them. A bit-aligned datapath layout would make those hops ~1 column
+  (~300 ps). If data paths are ~70 % of a period and ~60 % of a data path is wire, that is the next big room.
+
