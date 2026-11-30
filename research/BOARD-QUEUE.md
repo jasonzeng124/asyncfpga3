@@ -98,6 +98,7 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
    model on this race; 5 of the shipped 9 elements are margin.
 1j. ~~**Item 53c**~~ **DONE 2026-11-30: 18 of 18 kernels PASS** (claude/board 2026-11-30-item53c-suite-v14-1a): flow v14 part 1a on
    silicon; every judged seed-1 route of flow v14 so far (47) has passed.
+1k. **Item 55** (new 2026-11-30): the second margin ladder -- collatz64 s1's loop-exit compare line UCMPI2, shortened 13 -> 3 by LUT INITs only, one session, ~10 min. The GLS edge is between 7 and 6; item 54 found silicon about one element short of the GLS at an edge.
 2. ~~**Item 37**~~ **DONE 2026-11-29 18:55-19:01 UTC, PASS 19 / 19: 15.89 ns per iteration, 1.147 x item 33** (claude/board
    results/2026-11-29-item37-xorshift-x55a10; ring 0.9237). (Was: xorshift x55a10 seed 21, 16.49 ns in simulation: a hand
    recipe, now slower in simulation than item 43.)
@@ -174,6 +175,39 @@ negative control fails). Run it before the speed items.
    measured.tsv + raw/) back. Simulated: C32 is 11.1 ns at y = 0.2 and 15.5 ns at y = 1.0 (x 0.288), F16 16.2 / 21.3
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
+
+## 2026-11-30: item 55 -- make it fail on purpose, the second route: collatz64's loop-exit compare line, shortened in steps until the board gets answers wrong
+Item 54 found the first failure on silicon (flow v14 collatz's exit compare line: passes at 4 elements, fails at 3; the
+GLS at the measured band put the edge one element lower, at 2). This item asks the same question of a second route and
+a second line, so that "silicon is one element short of the GLS at an edge" is either seen twice or not.
+**Route B: flow v10's collatz64 s1, item 44's route** (passed on the board in item 44; spec
+research/data/suite/board/suite_v10/collatz64.spec, its judged bits fasm 9b93469d). The line: `BD_SZ_BRIDGE_I_UDUT_UCMPI2`,
+the loop-exit compare's matched delay, whose output steers the loop (formal B30: this route's thinnest steer, structural
+slack +29 ps at the fast corner). The flow shipped 13 elements. **GLS at the board's measured band**
+(research/tools/margin/margin_gate.sh, 60 us batch bound; every answer against the C, vectors c6419): UCMPI2 = 13 / 12 / 11 / 10 / 9 / 7 PASS 18 / 18 (8 not simulated; it lies between two passing steps); **6, 5, 3, 2 and 1 FAIL** -- at 6 most calls return the C's value on their first run and hang on the second (the item-54 signature), and call 0 returns 0x63 where the C gives 0x6f. So the model puts this line's edge between 7 and 6: of the shipped 13 elements, 6 can go. Item 54 / formal A94 found the GLS at the measured band 44-211 ps optimistic at its edge (silicon failed one step above the GLS's first failure); one element of this line is ~0.3-0.4 ns.
+
+55. **The margin steps** -- from the repo root, `XRAY_DB` set, the August ring route in the same session (RO_FORCE=1):
+
+       cells/verify/toolchain.sh    # must pass
+       BQ_RUNS=$HOME/runs/mg_c64 research/tools/suite/board_rebuild.sh research/data/suite/board/suite_v10/collatz64.spec; echo "base exit $?"   # must be 0: item 44's route
+       for L in 13 11 9 8 7 6 5 3; do
+         research/tools/margin/margin_step.sh research/data/suite/board/suite_v10/collatz64.spec $HOME/runs/mg_c64 BD_SZ_BRIDGE_I_UDUT_UCMPI2 $L $HOME/runs/mg_c64_$L | tail -1
+         ( cd cells && hw/board.sh ${XSDB:-/home/jayjay/dev2/lib/vivado/2026.1/Vivado_Lab/bin/xsdb} hw/xsdb_bench_vec.tcl \
+             $HOME/runs/mg_c64_$L/hw/bq_collatz64_1/collatz64_bench_gen.bit ../research/data/eventgraph/gate/c6419.hex ) > $HOME/runs/mg_c64_$L.log 2>&1
+         python3 research/tools/suite/board_vec_judge.py research/data/eventgraph/gate/c6419.exp $HOME/runs/mg_c64_$L.log; echo "STEP UCMPI2=$L exit $?"
+       done
+
+   Each margin_step.sh line must print the step's fasm md5 as below and "0 not a LUT INIT" (else stop: the step is not
+   the bits predicted): UCMPI2=13 9b93469d (the judged bits), 11 35c85f56, 9 f21d9a46, 8 5c7e31d9, 7 c528cdfc,
+   6 f657630f, 5 87e23aae, 3 96cad263. A call that does not finish shows as HANG after ~2 s of polling.
+
+   **Pass (the item judges itself): every step runs, the judged bits (13) PASS, and the step marked "must FAIL" (3, three
+   elements below the GLS's first failure) FAILS** -- otherwise the experiment could not have shown a failure (send the
+   logs). Please paste the "STEP ... exit" lines and the ring ratio. **Prediction, written 2026-11-30 before any run:**
+   13 / 11 / 9 / 8 PASS 18 / 18; 5 and 3 FAIL; 6 FAILS (the GLS fails it). Step 7 is the one in question: the GLS passes
+   it, and if silicon sits about one element short of the GLS at an edge, as in item 54, it FAILS here. That makes the
+   board's first failing step 7 (a repeat of item 54's offset) or 6 (no offset on this route). A PASS at 6 would put
+   silicon above the GLS here. A FAIL at 9 or above would put silicon much below it.
 
 ## 2026-11-29: item 53c -- flow v14 part 1a on silicon: the loop kernels of seed 1 (18 routes), one unattended run -- DONE, 18 of 18 PASS
 Items 53 / 53b put all 29 judged routes of flow v14's part 1b (seed 1, the suite's kernels 32-62, mostly memory

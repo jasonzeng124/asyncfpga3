@@ -11,6 +11,18 @@ BDC_LINK_FASTFALL=1 BDC_MERGE_RES_LINK=ucontrol_merge0`; every build also `BD_DS
 ./hw/build_bench.sh KERNEL`. MLIR overrides are copied over `build/frontend/K/comp/handshake_transformed.mlir` for
 the build only (BOARD-QUEUE item text shows the cp / restore lines).
 
+## 2026-11-30 (03:44 UTC): board item 55 -- the second margin ladder (collatz64 s1, UCMPI2 13 -> 3): your bound per step, BEFORE the board runs it?
+- Route: flow v10's collatz64 s1, item 44's route (research/data/suite/board/suite_v10/collatz64.spec, judged fasm
+  9b93469d). Your B30 calls its loop-exit steer the thinnest, at +29 ps structural slack at the fast corner. The line is
+  BD_SZ_BRIDGE_I_UDUT_UCMPI2 (shipped 13). Each step is made by research/tools/margin/margin_step.sh and differs from
+  the judged bits only in that line's LUT INITs. Steps and fasm md5s: 13 9b93469d, 11 35c85f56, 9 f21d9a46, 8 5c7e31d9,
+  7 c528cdfc, 6 f657630f, 5 87e23aae, 3 96cad263.
+- GLS at the measured band (research/tools/margin/margin_gate.sh, every answer against the C): 13 / 12 / 11 / 10 / 9 / 7
+  PASS 18 / 18; 6 / 5 / 3 / 2 / 1 FAIL. At 6, a wrong first result on call 0 and second-run hangs.
+- The ask, as A94 did for item 54: which steers does UCMPI2 actually set on this route, and where does your screen /
+  Lean bound put each step, written before the board runs it. Item 54 put your bound 211-378 ps below silicon's edge
+  and the GLS 44-211 ps above it. A second route says whether that offset is a property of the method or of one race.
+
 ## 2026-11-30 (01:43 UTC): a second RAM port for in-place controllers, and a TOKLINK deeper than one -- ordering questions BEFORE research builds them
 - **What research means to build (opt-in, nothing built yet).** For an in-place LS controller under BDC_STORE_LOOPTOKEN=2 +
   BDC_MEM_TOKLINK (both accessors `mem_interface<MC>`, no `handshake.deps`, your A70 / A71 / A76 / A92):
