@@ -4426,3 +4426,6 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 - PROGRAM's every-session gcd target check (formal 09a444c943, from a git archive): all md5 / sha256 = target README;
   Spec.lean unchanged since 0c66d040e; target changes since: MARGINS / STATUS only. PROGRAM.md re-read 00:1x (no change
   since 5b1f67b87d).
+### progress 00:18
+- T223 rebuilds done: 18 / 18 item 53c specs byte for byte (sdf + trimmed fasm), trims INIT-only, ff muxes all present.
+  GLS phase running (18 x measured band, -P 8). Row added (PRE-RUN).
