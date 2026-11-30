@@ -953,3 +953,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   its spec's sdf / fasm. Silicon runs each patched route 0.6-1.4 % faster than its GLS and each reference 1.4-4.4 %, so
   the board gives the patch slightly less than the GLS does (3.4 and 0.8 points of the ratio). Both predictions met.
 - TFCN 44 of 46 (the rest at the task limit); TFC4 still waiting for room on the farm.
+
+### 2026-11-30 22:38 UTC: tfc4 split into np_v14ab_tfc4s2 / s3 / s4 (46 tasks each)
+- np_v14ab_tfc4 (138 tasks) waited 5 h: the account's 250 queued-or-running tasks are flow v15's 8 parts (248). A
+  46-task part can start when 46 slots free. The same script per seed (ARM=tfc4, S fixed); tfc4 itself now exits at
+  once should it ever start. Same prediction: -3 .. -9 % P at each seed. Score: `python3 npnr/tools/ab_seeds.py
+  np_np_v14ab_tfc4s2 np_np_v14ab_tfc4s3 np_np_v14ab_tfc4s4`. TFCN: 44 of 46 (two tasks still running).

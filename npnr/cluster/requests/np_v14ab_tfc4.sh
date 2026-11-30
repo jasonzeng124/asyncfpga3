@@ -8,6 +8,9 @@
 # own results at the same seed (suite13t_s5a_v14_<s><a|b> and their resumes; npnr/tools/ab_seeds.py).
 # PREDICTION (before any task): geomean P / P_v14 (same kernel, same seed, both PASS) -3 .. -9 % at each of seeds 2, 3,
 # 4 (seed 1: -6.4 % over 19 kernels); call latency -3 .. -10 %; PASS counts within 2 of v14's.
+# 2026-11-30 22:4x UTC: SUPERSEDED by np_v14ab_tfc4s2 / s3 / s4 (the same tasks in 46-task parts, which can start
+# sooner: this request waited 5 h for 138 free slots). Should it still start, every task exits at once.
+echo "np_v14ab_tfc4: superseded by np_v14ab_tfc4s2 / s3 / s4" > "$OUT/task.txt"; exit 0
 set -uo pipefail
 ARM=tfc4
 KNOBS="NEXTPNR_LUT_PIN_DELAY=1 NEXTPNR_LUT_A6=1 NEXTPNR_ASYNC_DPATH=1 NEXTPNR_ASYNC_DPATH_ALL=1 NEXTPNR_ASYNC_CTRL=0.95"

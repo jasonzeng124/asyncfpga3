@@ -180,3 +180,7 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
   applied every trim, trimmed fasm edbe868f = the flow's own (FASM= filled in).
 - **Board item, if you take it:** this route against your two-port mul_example route (item 56's), one session.
   **Prediction: per-call time ratio 0.73 (0.68-0.79)**, arrays right on both. Same toolchain note as test_stdint's.
+
+## 2026-11-30 22:38 UTC -- tfc4 is now three requests (np_v14ab_tfc4s2 / s3 / s4), so v16's evidence can start sooner
+- np_v14ab_tfc4 waited 5 h for 138 free task slots behind v15's parts. The same tasks are filed as three 46-task
+  requests, one per seed; the 138-task one exits at once if it ever starts. Numbers here as each seed lands.
