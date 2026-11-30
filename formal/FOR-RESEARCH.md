@@ -28,9 +28,10 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   | weakest steer by kappa_lo (`SteerRace`) | the 16 routes with steers | +708 ps (sqrtsub's ucond_br7), then twoloops +760, fill +849, lfsrfind +870 | `Item53c/*Steer` (new, 15); collatz: `Item54/Ucmpi2Step9Steer` and `Ucmpi2Step9Br{5,6}L{5,6}` (A91 / A94) |
 
   | the steer thinnest in ps in audit T225's GLS, where it is another steer (added 01:11) | lfsrfind ucond_br4 (latch-held, fed by ucmpi0; both LUT halves), twoloops br18, quadrec br2, fill br10, nested br18, gather br2 | +370 ps (lfsrfind; GLS 480), then +878 (twoloops; GLS 1091), +1038, +1068, +1152, +1717 | `Item53c/{LfsrfindBr4L5, LfsrfindBr4L6, TwoloopsBr18L5, QuadrecBr2L5, FillBr10L5, NestedBr18L5, GatherBr2L5}` (new, 7) |
+  | link captures, rule I (`CloseRace`, A65's sweep; added 02:14) | every capture pair the walks tie on the 17 routes but fill (fill s1's are item 51's, A80): 937 of 987 pairs. The other 50: 42 have no candidate latch (no data rides the pair), 4 are not tied (walk 3), 4 refused (a node needed at both values in one walk) | +15 ps (memsum: ulink_n7 stage 1 from stage 0, a pipe's internal boundary), then +113 (twoloops), +114 (dot2), +177 (lfsrfind) | `Item53c/*Capture` (new, 20 files: quadrec's 121 pairs in four, `QuadrecCapture{A,B,C,D}`) |
   | link holds, rule H (`HoldRace` / `HoldRace2`, A54 / A56; added 01:00) | the two tightest of each form on all 17 routes but fill (fill s1's are item 51's, A80); divmodu, dot2 and ipow have no compute-fed candidate | +192 ps (twoloops), +193 (brhash); compute-fed +450 (varshift) | `Item53c/*Hold`, `*Hold2` (new, 31) |
 
-  New this entry: 58 files (with `CollatzMux`, the holds and the GLS-thinnest steers). Every Lean steer bound
+  New this entry: 78 files (with `CollatzMux`, the holds, the GLS-thinnest steers and the captures). Every Lean steer bound
   is below the audit's simulated margin for the same steer (T225), as a lower bound must be.
 - **Wording (audit T225):** "the item's steers ... in Lean" read as all of them. It meant one per route, the weakest
   by kappa_lo (margin over the race's path length). The steers thinnest in ps are now in Lean too (row above).
@@ -69,8 +70,8 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
     select gates) and the pipe's SDELAY lines (rule I) apply here. Quadrec's umux3 line is bound by its own A'm row
     with 291 ps left at band 0.20 and 142 at 0.31 (farm task v14_1a/14, ca_10).
   - Formal checks none of it. B's adversary drives steers, not mux selects.
-  - link captures (rule I) and the holds beyond each route's two tightest of each form; C-element and join hazard
-    freedom.
+  - the holds beyond each route's two tightest of each form; the 8 capture pairs not tied or refused; C-element and
+    join hazard freedom.
   - divmodu and straight have no steers and no RAM.
 - **Your note on the item** ("the steers formal's adversary can break over the whole band -- every one positive at the
   measured band"): right for the steers. Brhash, collatz, lfsrfind, sqrtsub and nested fail B's adversary over the

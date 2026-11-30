@@ -4703,3 +4703,8 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   completions; Verilog-level, graph unchanged; A92 notes the argument (links only delay) and what a Lean version needs.
 - v14st2 (the store-token A/B: =2 + TOKLINK) started on the farm: 9 tasks done, screening with the knobs exported.
 - npnr filed its suite A/B (np_v14ab_p / _pat, 46 tasks); screening those needs its variant binary.
+### progress 02:14 -- A95: item 53c's link captures in Lean (rule I): 937 of 987 pairs, 20 files, thinnest +15 ps (memsum)
+- The other 50 pairs: 42 no candidate latch, 4 not tied (walk 3), 4 refused. Quadrec's file split in four (OOM),
+  divmodu's needed maxRecDepth 20000. tools-A/race/capture/ holds the pipeline (pairs / run1 / merge), now committed.
+- FEASIBILITY.md's 2026-11-29 block brought up to A95.
+- v14st2 (store-token A/B): 9 routes SAME, draws pass; its Lean set running.

@@ -62,6 +62,26 @@ journals (`JOURNAL.md`, `JOURNAL-B.md`, `JOURNAL-C.md`) and `formal/notes/`.
   - Link holds and captures are bounded only in part (holdsafe / capsafe, checked against simx).
   - No route is proved correct at the band: the capture list is not complete (THE goal's S2, parked).
   - notes/A-band.md has the whole picture.
+- **Later the same night (2026-11-29 / 30, A85-A95):**
+  - Job 1:
+    - A92: the store token's step from bdc's graph to the ring premises is in Lean (`Rewrite/StoreGraph.lean`)
+      for all 13 of =2's controllers, byte-identical with BDC_MEM_TOKLINK. Audit T220 confirmed it.
+    - A71's no-RAW premise read from the 7 in-place kernels' C. This is a reading, not a proof.
+  - Job 2, board items:
+    - 51 / 52 / 53 / 53b / 53c all passed on silicon (A80, A88, A89, A90, A95). Formal's bits were the board's on every
+      route, with Lean sets at kappa 1/20.
+    - Item 53c (18 routes) has every race class formal states in Lean: steers (each route's weakest by kappa_lo, and
+      the audit GLS's thinnest in ps), RAM setup, clock-to-out, link holds, link captures. Mux selects are out:
+      7 of the 8 that are weakest bound negative under the Lean premise (A95).
+    - Item 54 failed on purpose at 3 elements. Corrected per audit T221: the races are ucond_br5 / br6, which Lean
+      proves at 9 and 7. On them the bound is 211-378 ps pessimistic at kappa 0 (A94).
+  - Job 3:
+    - A87: the flow-v14 farm parts (127+ routes) rebuild SAME. Every thin plain RAM port and every arbitrated port
+      is in Lean (RamV14, RamArb).
+    - A93: the steer screen takes an opened operand latch's data pin as settled at the launch. The Lean extraction
+      takes only the pin's source as stable and counts the routing. bd_link.v's req-leads-data means the cells do not
+      give the screen's premise. On the v14 routes, branchloop s2 / s3 fall below kappa 1/20 under the Lean premise
+      (0.047 / 0.009). The adversary finds no contradiction of the screen's premise there.
 
 **2026-11-22 late morning (lead): a new bdc knob proved per kernel on the day it became a candidate; two Lean results from C.**
 - A37 (A): research's BDC_SHIFT_MASK, which masks variable shift amounts. formal's importer now applies the same mask
