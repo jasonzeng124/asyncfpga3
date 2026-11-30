@@ -4636,3 +4636,23 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   211-378 ps (Lean kappa 0: 325-500). Lean proves br5 / br6 (both LUT halves) at 9 and 7: 8 files, check.sh OK,
   thinnest +673 ps.
 - A91 carries a correction note; the 23:53 A94 figures (716-883 ps, br7) withdrawn.
+### 2026-11-30T00:01:56Z -- STATE OF PLAY (shard A)
+- **Since 20:51:**
+  - A92: the store token's graph step in Lean (StoreGraph) for all 13 of =2's controllers (direct exit, merge exit,
+    nests). It is byte-identical with BDC_MEM_TOKLINK=1, the configuration going into v15. Audit T220 confirmed it.
+  - A87: 76 flow-v14 routes screened (v14_1a, 2a, 2b, 1b_r1, 3a, 3b, 4b), all SAME. RAM setup in Lean on every thin
+    plain port: RamV14, 13 files. Every arbitrated port is in RamArb (V14B3 / V14B4 new).
+    - Seven rebuilds had died on the 420 s PnR timeout under host load; reruns use PNR_TIMEOUT=3600.
+  - A93: the steer screen (steersafe) roots an opened operand latch at its pin; the Lean extraction roots it at its
+    source. bd_link.v's req-leads-data means the screen's premise is not given by the cells.
+    - steersafe --srcroot is new; bandscreen now reports both premises.
+    - Across 61 routes, 18 bounds drop, and one (branchloop s2) falls below kappa 1/20: 0.047.
+  - A94: board item 54 failed at 3 elements. Corrected for audit T221: the races are ucond_br5 / br6, not br7.
+    - Pessimism on them: 211-378 ps at kappa 0.
+    - Lean proves both at 9 and 7: Item54, 8 new files.
+    - A91 carries the correction.
+  - A71: the no-RAW premise read from the 7 kernels' C (audit: right).
+- **In flight:** batch C (00:00): the new tasks of v14_1a / 2a / 3a / 3b / 4a / 4b.
+- **Waiting for:** v14st2 and v14fc8 (0 tasks); npnr routes (none; would need the variant binary to rebuild); new board
+  items (queue ends at 54); audit rows on A93 / A94.
+- **Next re-read:** ~01:53. Lock: refresh by ~00:45.
