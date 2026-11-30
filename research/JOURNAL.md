@@ -12545,3 +12545,24 @@ cluster: /tmp kept (same job); session -1's local flow of dot2 s1 under flow v15
   files / fixture directories the flow does not read.
 - FOR-NPNR.md: v15 named as the new baseline for memory-kernel arms; my next lead (frontend unrolling) named so the two
   bots do not collide.
+### progress 17:56 (owner, PROGRAM 17:3x-17:4x UTC, read and taken up: use the board more, a standing idle-time list, model without fitting this die, keep the margin; board items in preparation)
+- Read: keep the board queue full (A/B winners going into a flow, more than one seed of a route, margin ladders, npnr's
+  routes, modelling measurements); a bounded idle-time list in BOARD-QUEUE.md; keep apart this die's numbers and what
+  should carry to another chip, predict first, test fits on unseen routes, a speed at this board's band says so;
+  "time parts" on the board and Dynamatic's own circuits on silicon (owner unsure: judge the value); and **do not thin
+  the margin**: board time and models are for knowing the edge, not for moving the design up to it -- the rule's guard
+  and band, the draws and the corners stay. The unroll lead does not touch any of that (it changes the circuit, not the
+  sizing).
+- **In preparation, for the queue:**
+  - **The two-port A/B's routes** (suite13t_s5a_v14tp, the second RAM port that goes into v15): 27 specs in
+    research/data/suite/board/v14tp/ (mk_board_specs.py --all --stagefix --part-env); the 3 already on silicon (items 56
+    / 57) filled from their specs (the farm's routes = the local previews', sdf 08b2f362 / 5285cadc / 40dcb1d6); the 24
+    others rebuilding here (2 at a time) for their trimmed md5s.
+  - **Flow v14 seeds 2-4** (seed 1 is 55 / 55 on silicon): 171 specs in research/data/suite/board/v14s234/; their
+    md5s come from farm request **bqfill_v14s234** (filed now: 57 tasks x 3 rebuilds, BQ_FASM_REPORT=1; it judges
+    nothing, it names the bits). For the idle-time list.
+  - **A margin ladder on a new race type, a RAMB18 setup line** (the owner's "make it fail on purpose" on more
+    kernels; the RAM's setup has never been measured -- item 50 measured its clock-to-out): gather s1 v14 (item 53c's
+    route, rebuilt here byte for byte: sdf e1f03ed6, fasm 97d57fc1), the kernel's load port on array a (a[b[i]]),
+    umem_controller3 station 0's setup line USETUP 12 -> 10 / 8 / 7 / 6 / 5 / 4 / 3 / 2 / 1 (margin_step.sh: 4 LUT INIT
+    lines per step, nothing else). GLS at the measured band running on 8 / 6 / 5 / 4 / 3.
