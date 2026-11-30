@@ -500,3 +500,14 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   shorten lines on the cycle whose request now arrives earlier than needed; how much they find depends on the route.
   One seed: inside v14's own seed spread (13620-16425).
 
+### 2026-11-30 06:31 UTC: farm, partial: arm TF (no CTRL) -1.6 % on 9 period kernels; arm P (pins alone) test_stdint +16.7 %
+- **TF** (tc/a8, pins + A6 + template-free DPATH, no handshake weight), 18 of 46 tasks, all PASS 4/4, bits EQUIVALENT:
+  geomean P / v14 -1.6 % over 9 period kernels (-1.7 % against v14's 4-seed means); call latency -2.9 % over 9.
+  while_loop_3 -13.7 %, ipow -12.5 %, lfsrfind -9.9 %, fill -4.2 %; horner +3.3 %, mul_example +3.8 %, xorshift +5.3 %,
+  **test_stdint +7.1 % (51011)**, collatz +9.6 % (15128; locally TF built 19517 untrimmed before I stopped it).
+- **P** (tc/a6, pins only: no A6 pass, no criticality), 10 of 46: mul_example -4.2 %, sqrtsub +0.5 %, **test_stdint
+  +16.7 % (55557)**; latency -0.5 % over 7.
+- Read with the local runs: test_stdint was -7.6 % with pins + A6 + template and -13.6 % with + DPATH; without any
+  weight on its handshake arcs it is +7..+17 %. The handshake weight (template, or CTRL without one) is not optional.
+  Arms PAT / PATD (template) and TFC (CTRL) are the tests; np_a10tfc test_stdint locally will say first.
+
