@@ -12830,3 +12830,9 @@ GLS, lfsrfind's compare ladders); the commit helper now writes this session's id
   at 11 elements and 18.98 at 7 (the last passing step): the 4 elements of margin cost 2.07 ns, 9.8 % of the
   iteration, on this die at this operating point. That is the size of the guard the sizing rule keeps for other dies,
   hotter days and lower voltages; nothing is shortened because of it.
+### progress 21:45 (waiting: the unrolled arm's storage search found its floor; v15 3b / 4b still unsubmitted)
+- countloop unrolled x2 (local): trimmed P 23492 at it 9 for two iterations a trip (control 19365 for one: -39 % per
+  iteration, inside the predicted -25 .. -45 %); the storage search (BDC_FORK_OUT_LINK with 2 new lines) reached
+  untrimmed P 20753 at it 13 (the graph's polarity-free floor was 20757) and is in its trim. Its final line (draws,
+  call sums) decides; the control's call sum is 8142 ns.
+- Farm: v15 2b submitted 20:32, 3a 21:12; **3b and 4b not yet: the freeze holds.** Item 59's GLS: 10 of 26 lines.
