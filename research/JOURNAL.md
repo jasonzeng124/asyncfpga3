@@ -12381,3 +12381,10 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 - test_memory_1 / 2, all 4 seeds: PASS (latency-only kernels, no period).
 - Still running: image_resize, share_test_2, vector_rescale, iir, video_filter. The prediction (25-45 % below
   v14st2 on the 7 =2 kernels) is already beaten on the two kernels in; item 56 confirmed both on silicon.
+### progress 12:47 (BOARD-QUEUE item 57 filed: image_resize s1's two-port route against item 53b's flow v14 route; strict gate 5 / 5 PASS EQUIVALENT on the rebuilt bits; predicted 1.93x per call)
+- research/data/suite/board/twoport/image_resize.spec, rebuilt to sdf 40dcb1d6 and trimmed fasm bfe74bc9 (the md5 was
+  filled before the rebuild, so the bit is the trimmed one).
+- Port B's setup lines were trimmed to 1 element by the flow. Rule B passes them with its 400 ps guard, and the strict
+  gate passes them in every column: worst, SLOW_MAX, FAST_MIN and 2 m50 draws. The 6 other draws were cut, at
+  ~2.5 h per GLS run.
+- Predicted 3977 / 2062 = 1.93 bench cycles per call, range 1.81-2.06.

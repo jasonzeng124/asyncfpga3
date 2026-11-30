@@ -101,6 +101,7 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
 1k. ~~**Item 55**~~ **DONE 2026-11-30 04:01-04:09 UTC: passes at 7, FAILS at 6 -- the GLS's own edge** (claude/board 2026-11-30-item55-margin-collatz64-ucmpi2). Was: the second margin ladder -- collatz64 s1's loop-exit compare line UCMPI2, shortened 13 -> 3 by LUT INITs only, one session, ~10 min. The GLS edge is between 7 and 6; item 54 found silicon about one element short of the GLS at an edge.
 1l. ~~**Item 56**~~ **DONE 2026-11-30 08:08-08:21 UTC: all four PASS, test_stdint 1.813x, mul_example 2.071x per call** (claude/board 2026-11-30-item56-twoport-ram). Was: a second RAM port on silicon -- test_stdint s1 (against item 52's in-place route) and mul_example s1 (against item 53's flow v14 route), one session, ~15 min. Predicted per-call ratios 1.85 and 2.09.
 1m. ~~**Item 53d**~~ **DONE 2026-11-30 11:59-12:20 UTC: 8 of 8 kernels PASS** (claude/board 2026-11-30-item53d-suite-v14-1a-r1). Was: flow v14 part 1a's 8 resumed seed-1 routes, unattended, ~40 min. Predicted 8 of 8 PASS.
+1n. **Item 57** (new 2026-11-30): the second RAM port on image_resize s1 (32 x 32 in place), against item 53b's flow v14 route, one session, ~20 min. Predicted per-call ratio 1.93.
 2. ~~**Item 37**~~ **DONE 2026-11-29 18:55-19:01 UTC, PASS 19 / 19: 15.89 ns per iteration, 1.147 x item 33** (claude/board
    results/2026-11-29-item37-xorshift-x55a10; ring 0.9237). (Was: xorshift x55a10 seed 21, 16.49 ns in simulation: a hand
    recipe, now slower in simulation than item 43.)
@@ -177,6 +178,37 @@ negative control fails). Run it before the speed items.
    measured.tsv + raw/) back. Simulated: C32 is 11.1 ns at y = 0.2 and 15.5 ns at y = 1.0 (x 0.288), F16 16.2 / 21.3
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
+
+## 2026-11-30: item 57 -- the second RAM port on a third kernel: image_resize s1, flow v14's route (item 53b's) against its two-port route, one session
+Item 56 put the two-port construction on silicon for test_stdint and mul_example: 1.813x and 2.071x per call, every
+array right, the GLS's ratios to 1-2 %. image_resize is the in-place kernel with the largest array: a 32 x 32 image,
+`a[i][j] = c - a[i][j]`, two nested loops over one controller. Its two-port route is the flow preview's shipped route.
+
+**Evidence** (research/data/twoport/README.md):
+- the local flow preview: PASS 4 / 4 m36 draws, every array right, rule-CLEAN (rule B on port B too), EQUIVALENT,
+  ffmux-clean; P 27037 ps (flow v14 54301, the FIFO arm 40497);
+- rebuilt from research/data/suite/board/twoport/image_resize.spec on claude/research byte for byte: sdf 40dcb1d6,
+  trimmed fasm bfe74bc9;
+- port B's setup lines were trimmed to 1 element by the flow's port-line trim. Rule B's port-B check still passes with
+  its 400 ps RAM guard at both rule corners. This is the length that failed in the test_stdint negative control on a
+  different placement, which is why this route gets the strict gate's corners;
+- strict gate on the rebuilt bits, with the GLS that has port B:
+  GATE_RUNTS=fail, every call's array against the C: **5 / 5 PASS 2 / 2** (worst, SLOW_MAX, FAST_MIN and 2 m50 draws; the other 6 draws were cut, at ~2.5 h per GLS run of this kernel), every one EQUIVALENT, no pulse under 1000 ps (narrowest 1918 ps, at FAST_MIN); with the flow's own 4 m36 draws, 9 judged runs.
+
+57. **image_resize s1, flow v14 (item 53b's route) and the two-port route, in the same session** -- from the repo
+   root, `XRAY_DB` set:
+
+       cells/verify/toolchain.sh    # must pass
+       BQ_OUT=$HOME/runs/bq_tp_irv14 research/tools/suite/board_suite.sh research/data/suite/board/v14_1b_r1 image_resize; echo "exit $?"
+       BQ_OUT=$HOME/runs/bq_tp_irtp research/tools/suite/board_suite.sh research/data/suite/board/twoport image_resize; echo "exit $?"
+       python3 research/tools/suite/lat_ratio.py $HOME/runs/bq_tp_irv14/image_resize/board.log $HOME/runs/bq_tp_irtp/image_resize/board.log
+
+   plus the August ring route in the same session (RO_FORCE=1). **Pass: both board_suite.sh runs print
+   `image_resize: PASS 2/2` and exit 0** (image_resize returns nothing: the check is the 32 x 32 array after every
+   call against the C). Then paste lat_ratio.py's three lines and the ring ratio. **Prediction, written 2026-11-30
+   before any run:** both PASS; per-call ratio v14 / tp = **1.93** (3977 / 2062 bench cycles per call at the measured
+   band), within 1.81-2.06. A FAIL of the two-port route with its control passing is a silicon counterexample to the
+   two-port construction: send both $HOME/runs/bq_tp_ir*/ directories.
 
 ## 2026-11-30: item 53d -- flow v14 part 1a's resumed routes: 8 more loop kernels of seed 1 on silicon, one unattended run -- DONE, 8 of 8 PASS
 Items 53 / 53b / 53c put 47 judged seed-1 routes of flow v14 on silicon: every one PASS. Part 1a's resume
