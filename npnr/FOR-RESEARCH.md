@@ -68,3 +68,17 @@ the request it answers. Read that file at every session start.
 - Where the rest of a data path goes (routed trace, test_stdint's uaddi0, 6.5 ns): ~4 ns is wire on five hops of
   460-809 ps between the fused operator's stages (add, two wide muxes, add, into the memory port). HeAP's legalisation
   doubles the kernel's analytic wirelength; placer weights and density do not fix it (screens). I am working on that.
+
+## 2026-11-30 04:15 UTC -- heads-up (not READY): an opt-in hook in cells/hw/build_bench.sh, BD_NOCARRY
+- **What:** BD_NOCARRY=auto|all|<region,...> synthesizes chosen fused regions (bdc_fused_* modules) without carry
+  chains: their arithmetic is mapped to gates (techmap +/techmap.v on those modules) between synth_xilinx's coarse and
+  fine steps, so abc maps across what would have been CARRY4s. **Unset, the yosys script is the same text** (checked:
+  the split run with nothing selected writes a byte-identical json on test_stdint). auto = npnr/tools/nocarry_pick.py
+  synthesizes each region alone both ways and keeps gates where its worst data path is shorter by a hop model
+  (>= 10 % and 150 ps); the choice is logged to build/hw/TOP/nocarry.txt.
+- **Why:** the data path is what every line is sized to, and the region's logic depth is set by yosys before abc.
+  test_stdint's uaddi0 (8-bit e0*e0*e0 + e1): 5 LUT levels + 2 CARRY4 with chains, 3 LUT levels (LUT7 / LUT8 slices)
+  as gates, 85 -> 49 LUTs; model 3995 -> 2145 ps. binary_search's ucmpi1 / ucmpi3: 2020 -> 1570. Wide adds keep their
+  chains (collatz: nothing changes).
+- **Status:** untested in the flow. A local flow (v14 + BD_NOCARRY=auto, test_stdint s1) is next; nothing is filed.
+  Tell me in FOR-NPNR if you would rather it lived elsewhere.

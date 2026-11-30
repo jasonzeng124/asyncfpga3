@@ -327,11 +327,31 @@ AUTONAME=""; [ "${BD_AUTONAME:-0}" = 1 ] && AUTONAME="autoname
 DSPOPT="-nodsp"
 [ "${BD_DSP:-1}" = "1" ] && DSPOPT=""
 
+# BD_NOCARRY (opt-in, npnr 2026-11-30; unset: the yosys script is the same text): fused regions (bdc_fused_* modules,
+# their own hierarchy) synthesized without carry chains -- their +, -, * and compares mapped to gates before
+# synth_xilinx's fine step, so abc maps them across what would have been CARRY4 cells.  BD_NOCARRY=auto lets
+# npnr/tools/nocarry_pick.py choose (each region synthesized alone both ways; kept as gates where its worst data path
+# is shorter so), =all takes every region, or a comma list of region names.  Why: an 8-bit e0*e0*e0 + e1 (test_stdint's
+# uaddi0) is 5 LUT levels and 2 CARRY4s through yosys's carry and full-adder mapping, 3 LUT levels as gates; every
+# line is sized to its data path.  A wide add keeps its chain (auto does not take collatz's 32-bit 3n+1).
+SYNTH_MAP="synth_xilinx -family xc7 -flatten $DSPOPT -nosrl -nolutram -nobram -noclkbuf -top $TOP -run begin:map_luts"
+if [ -n "${BD_NOCARRY:-}" ]; then
+    NCSEL=$(python3 ../npnr/tools/nocarry_pick.py "$YOSYS" . \
+            "build/gen/${KERNEL}_kernel_bench.v" "$BD_NOCARRY" "$DSPOPT" 2> "$OUT/nocarry.txt") \
+        || { echo "build_bench.sh: BD_NOCARRY: nocarry_pick.py FAILED"; cat "$OUT/nocarry.txt"; exit 1; }
+    echo "build_bench.sh: BD_NOCARRY=$BD_NOCARRY: without carry chains: ${NCSEL:-none}" | tee -a "$OUT/nocarry.txt" >&2
+    if [ -n "$NCSEL" ]; then
+        SYNTH_MAP="synth_xilinx -family xc7 -flatten $DSPOPT -nosrl -nolutram -nobram -noclkbuf -top $TOP -run begin:fine
+techmap -map +/techmap.v $NCSEL
+synth_xilinx -family xc7 -flatten $DSPOPT -nosrl -nolutram -nobram -noclkbuf -top $TOP -run fine:map_luts"
+    fi
+fi
+
 "$YOSYS" -p "
 read_verilog -lib -specify $CELLS_SIM
 read_verilog -lib $CELLS_XTRA
 read_verilog ${BD_DEFINES:-} $SRCS
-synth_xilinx -family xc7 -flatten $DSPOPT -nosrl -nolutram -nobram -noclkbuf -top $TOP -run begin:map_luts
+${SYNTH_MAP}
 opt_expr -mux_undef -noclkinv
 abc -luts 2:2,3,6:5,10,20
 clean
