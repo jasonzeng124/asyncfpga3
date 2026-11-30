@@ -4665,3 +4665,8 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   latency 0.920 over 12 (summed call latency; 0.912 by median); 31 / 46 judged (15 timeouts). Own build of the patch
   (sha256 e85ee0daa723a036): 10 fingerprints ok, new literal NEXTPNR_ASYNC_DPATH 5 vs 0 installed. Rebuilds (off-path
   binary_search; dot2 / fill / test_memory_1 / while_loop_3 with the knobs) running.
+### progress 17:46
+- T242 progress: own READY build reproduces, byte for byte, v14 binary_search s1 with no knob and the farm's TFC routes
+  of dot2 / fill / test_memory_1 / while_loop_3 with the five knobs (sdf 0c0ae80c / 17d58c64 / f1c11f9e / 9f18ca58).
+  The LUT_A6 pass moved / swapped inputs on ~1300-1600 LUTs per route; every chain VERDICT EQUIVALENT. GLS answers:
+  fill, test_memory_1 done; dot2, while_loop_3 finishing.
