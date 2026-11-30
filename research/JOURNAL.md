@@ -12333,3 +12333,6 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   them on silicon (item 56, the GLS's ratios to 1-2 %).
 - Next: an image_resize board spec (rebuild checked byte for byte), its strict gate, and board item 57 against item
   53b's flow v14 route (on silicon). share_test_2's preview is in its search phase.
+### progress 11:21 (farm: flow v14 part 4a done -- 26 of 31, 5 at the 720-min limit (gcd, isprime, nest3, digitsum, digitdiv, seed 4); resume suite13t_s5a_v14_4a_r1 filed; corner runs 530 calls right, 0 wrong)
+- research/data/corner/answers/v14_4a.txt. These five kernels also needed resumes on seeds 1-2; 720 min is not
+  enough for them in one task.
