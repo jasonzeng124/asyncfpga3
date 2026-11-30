@@ -202,7 +202,15 @@ import Formal.Band.Inst.Item53b.SpmvSteer
 import Formal.Band.Inst.Item53b.Stencil2dRam
 import Formal.Band.Inst.Item53b.Stencil2dSteer
 import Formal.Band.Inst.Item53b.VectorRescaleSteer
+import Formal.Band.Inst.Item54.Ucmpi2Step7Br5L5
+import Formal.Band.Inst.Item54.Ucmpi2Step7Br5L6
+import Formal.Band.Inst.Item54.Ucmpi2Step7Br6L5
+import Formal.Band.Inst.Item54.Ucmpi2Step7Br6L6
 import Formal.Band.Inst.Item54.Ucmpi2Step7Steer
+import Formal.Band.Inst.Item54.Ucmpi2Step9Br5L5
+import Formal.Band.Inst.Item54.Ucmpi2Step9Br5L6
+import Formal.Band.Inst.Item54.Ucmpi2Step9Br6L5
+import Formal.Band.Inst.Item54.Ucmpi2Step9Br6L6
 import Formal.Band.Inst.Item54.Ucmpi2Step9Steer
 import Formal.Band.Inst.RamArb.Item44BinarySearch
 import Formal.Band.Inst.RamArb.Item44Iir
@@ -3733,8 +3741,24 @@ import Formal.Band.TabTree
 #print axioms Formal.Band.Inst.Item53b.VectorRescaleSteer.setup_0
 #print axioms Formal.Band.Inst.Item53b.VectorRescaleSteer.hI_1
 #print axioms Formal.Band.Inst.Item53b.VectorRescaleSteer.setup_1
+#print axioms Formal.Band.Inst.Item54.Ucmpi2Step7Br5L5.hI
+#print axioms Formal.Band.Inst.Item54.Ucmpi2Step7Br5L5.setup
+#print axioms Formal.Band.Inst.Item54.Ucmpi2Step7Br5L6.hI
+#print axioms Formal.Band.Inst.Item54.Ucmpi2Step7Br5L6.setup
+#print axioms Formal.Band.Inst.Item54.Ucmpi2Step7Br6L5.hI
+#print axioms Formal.Band.Inst.Item54.Ucmpi2Step7Br6L5.setup
+#print axioms Formal.Band.Inst.Item54.Ucmpi2Step7Br6L6.hI
+#print axioms Formal.Band.Inst.Item54.Ucmpi2Step7Br6L6.setup
 #print axioms Formal.Band.Inst.Item54.Ucmpi2Step7Steer.hI
 #print axioms Formal.Band.Inst.Item54.Ucmpi2Step7Steer.setup
+#print axioms Formal.Band.Inst.Item54.Ucmpi2Step9Br5L5.hI
+#print axioms Formal.Band.Inst.Item54.Ucmpi2Step9Br5L5.setup
+#print axioms Formal.Band.Inst.Item54.Ucmpi2Step9Br5L6.hI
+#print axioms Formal.Band.Inst.Item54.Ucmpi2Step9Br5L6.setup
+#print axioms Formal.Band.Inst.Item54.Ucmpi2Step9Br6L5.hI
+#print axioms Formal.Band.Inst.Item54.Ucmpi2Step9Br6L5.setup
+#print axioms Formal.Band.Inst.Item54.Ucmpi2Step9Br6L6.hI
+#print axioms Formal.Band.Inst.Item54.Ucmpi2Step9Br6L6.setup
 #print axioms Formal.Band.Inst.Item54.Ucmpi2Step9Steer.hI
 #print axioms Formal.Band.Inst.Item54.Ucmpi2Step9Steer.setup
 #print axioms Formal.Band.Inst.RamArb.Item44BinarySearch.hI_0

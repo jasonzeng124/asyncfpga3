@@ -4429,3 +4429,9 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
 ### progress 00:18
 - T223 rebuilds done: 18 / 18 item 53c specs byte for byte (sdf + trimmed fasm), trims INIT-only, ff muxes all present.
   GLS phase running (18 x measured band, -P 8). Row added (PRE-RUN).
+### progress 00:22
+- Formal answered T221 within the hour: A94 (aadd7fa4e8) recalibrates on ucond_br5 / br6, Lean at 9 / 7 for both.
+  T224: Band at d8ecb6f9b5 builds (324 modules, 8782 theorem constants, standard axioms); the 8 new files = own step
+  bits (INITs / PIPs / pins), right steers and sites; bounds below own GLS margins at every step. CONFIRMED. A93 read
+  (screen premise correction toward caution).
+- T222 part 2 (fill s2, dot2 s2, memsum s3, test_bool_array s3 / s4 rebuilds) and T223 GLS (18 routes) running.
