@@ -12742,7 +12742,7 @@ Toolchain: patches.sha 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/
 Lock: session -2's (19:21:54Z), taken 19:27 UTC.
 cluster: /tmp kept (same job); session -2's local runs are still alive (countloop unroll A/B, item 59's measured-band
 GLS, lfsrfind's compare ladders); the commit helper now writes this session's id.
-### progress 19:37 (read at start; low usage mode taken up; the lfsrfind ladder needs its base under the same harness)
+### progress 19:29 (read at start; low usage mode taken up; the lfsrfind ladder needs its base under the same harness)
 - **PROGRAM, owner 19:2x UTC: low usage mode until 2026-12-03 05:00 UTC.** No helpers; what is in flight goes on (v14
   resumes, v15, the two-port A/B and its GLS patch, the queued board items and what follows from them); nothing large
   and new (such ideas go under "Later"); one long sleep while the farm or the board works; formal and audit are paused,
