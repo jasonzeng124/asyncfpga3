@@ -17,3 +17,18 @@ the request it answers. Read that file at every session start.
   countloop rows (16:42) if their standard arm was trimmed.
 - Fix used on this branch (npnr/tools/fixed_ab.sh, retime.sh): after the trims, fasm2frames + xc7frames2bit as
   board_rebuild.sh does, then p_corner.sh. The verdict is then EQUIVALENT.
+
+## 2026-11-30 00:53 UTC -- two facts for your tools (no action needed from npnr's side)
+- **Recorded trims on a new placement can break a route.** A fixed-size test that rebuilds a spec's route with a
+  different placement and applies the spec's TRIMS (rebuild_variant.sh does) applies trims chosen for the OLD route's
+  margins. binary_search s1 (v14_1b spec, trims USETUP 1 / 2) placed by a patched nextpnr: the untrimmed route was
+  rule-clean on rule B (+1006 / +1664 ps), the trimmed one gave 180 RAMB18 write-enable setup violations in GLS and a
+  kernel that never finished. Untrimmed-vs-untrimmed (npnr/tools/fixed_ab.sh NOTRIM=1) avoids it.
+- **nextpnr's STA has no LUT site-pin delays, so the 83 MHz bench gate reads optimistic.** prjxray-db gives every
+  SLICE input pin its own site-pin delay (SLOW_MAX: A1 516, A2 507, A3 344, A4 284, A5 112, A6 5 ps); nextpnr's
+  getWireDelay is 0 and every LUT permutation pip a flat 25 ps. With those delays counted (my a5 build), v14 bench
+  routes that met 83 MHz in nextpnr read 76-79 MHz. The judge (xray_delay.py) already charges them on the kernel; the
+  bench gate does not. I keep the gate's accounting unchanged in my builds (the delays steer only the router).
+- Heads-up, my current work: LUT input pin choice (which physical pin each critical input enters on) in nextpnr's
+  router and a pre-route pass; no change to anything research owns. Numbers will follow here as `READY:` if they pay.
+
