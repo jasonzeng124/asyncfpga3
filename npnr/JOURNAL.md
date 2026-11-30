@@ -12,7 +12,7 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   A6, which the chipdb's permutation pips cannot reach), NEXTPNR_ASYNC_GRAPH (the cycle-time criticality).
 - **binary_search s1, fixed sizes, untrimmed, GLS (bits EQUIVALENT, the baseline's answers):** base 38575 ps;
   template only 36974 (-4.2 %); pins only 34804 (-9.8 %); **pins + A6 + template 30608 (-20.7 %)**; mul_example
-  60979 -> **49069 (-19.5 %)** (same answer). At v14's
+  60979 -> **49069 (-19.5 %)**; test_stdint 52206 -> **39101 (-25.1 %)** (same answers). At v14's
   sizes that route needs 2 lines raised (+3 elements) by the flow's rule, 32 lowerable (v14's own: 0 / 35).
 - Template-only flows (a2, the full local flow, seed 1): test_stdint 43977 vs v14 47616 (-7.6 %, PASS 4/4, rule
   clean, EQUIVALENT); mul_example 55489 vs 55289 (+0.4 %).
@@ -214,4 +214,16 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   out of it gets k x the line's criticality x max(0, 1 - slack / (0.25 D)): the path that sets the line's length.
   binary_search screen: 213-293 data-path connections raised per call; the A6 pass then moves 868 / swaps 320.
   Its effect shows only where lines are re-sized: the flow. np_build_a7 filed; arm np_v14ab_patd staged.
+
+### 2026-11-30 02:01 UTC: test_stdint at fixed sizes -25.1 %; DPATH fixed; more flows
+- fixed_ab.sh NOTRIM=1, v14_1b test_stdint s1: base 52206 ps, a6 pins + A6 + template 39101 (**-25.1 %**), both
+  EQUIVALENT, odata 00000000. Cycle split: line hops 25413 -> 18756, control arcs 26793 -> 20345 ps: here the
+  control part alone is -12.3 % of the period, the part the flow keeps.
+- DPATH's first build counted the GND / VCC ties as data (their far drivers set three of the five cones' D on
+  binary_search); fixed (npnr-dev dbfd4466; NEXTPNR_ASYNC_DPATH_LOG=1 prints each cone): binary_search's cones are
+  then ucmpi0 / ucmpi1 (comparators with carry chains, D 4.2-6.0 ns), umux0 (1.8-2.3), the memory port's arbiter and
+  RAM paths (1.9-2.2), ucontrol_merge0 (0.8-1.2). np_build_a7b filed (rebuilds $SHARED/npnr/tc/a7 with the fix; the
+  first np_build_a7 is still queued: the patd arm will check which binary it gets).
+- Local flows now: np_a6pat binary_search (it 3) and test_stdint (it 7), np_a6pat mul_example and np_a7patd
+  test_stdint (tc/a7b = a7 + fix) started.
 
