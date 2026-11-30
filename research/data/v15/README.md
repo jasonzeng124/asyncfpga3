@@ -1,4 +1,16 @@
-# Flow v15 (staged, NOT filed): flow v14 + the delay chains sized and drawn at the rest's band
+# Flow v15 (staged, NOT filed)
+
+**2026-11-30 13:2x UTC, the definition that will be filed** (staged/ rewritten from flow v14's eight parts): flow v14 +
+the store token (=2 + TOKLINK; farm A/B v14st2: geomean -13.2 % over 37 pairs) + the second RAM port (FIFO=3 + 2PORT +
+OPLINK=2 + TOKLINK_DEPTH=2; farm A/B v14tp running, items 56 / 57 on silicon at 1.81-2.07x) + DRAW_MODEL=m50.
+- Each part's body is v14's, except: the export line (the six knobs, m50), the task label, state_v15, time 720, 32G.
+- Left out: the fusion cap 8 (A/B: no gain), the chain band (previews: no gain), the RAM-band rule (spends margin, no
+  A/B), CA_PAD_STALL_PS (its A/B is still running).
+- Filed when no v14 part or resume is left to submit, after gls_rule_portb.patch (and corner_audit_padstall.patch) are
+  committed.
+- Before that, the m50 draw path through suite_one.sh is being run once end to end (local v15m50 straight / dot2).
+
+## The earlier plan (2026-11-29): flow v14 + the delay chains sized and drawn at the rest's band
 
 `staged/` holds eight farm parts made from flow v14's (as amended: AUTO_PNR_RETRY=1) with three changes: the sizing rule
 puts the chains 0.02 below the rest at every corner (CA_CHAIN_BAND_REL=0.02, AUTO_RULE_CORNERS="0.21 0.32"), the draws

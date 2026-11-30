@@ -12411,3 +12411,15 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   - The varshift preview's -7.5 % (caveated: its arms shared a tree) is -3.9 % on the farm.
 - A larger fused region shortens some data paths and lengthens others, and the route scatter is as large as the
   effect. Not a lever at this size. research/data/fusecap/README.md gets the verdict.
+### progress 13:10 (flow v15 defined and staged: v14 + the store token + the second RAM port + DRAW_MODEL=m50; filed when v14's last resumes are submitted and the GLS / rule-B patch is committed)
+- research/data/v15/README.md and staged/: eight parts from v14's, each differing in the export line, the task label,
+  state_v15, time 720 and 32G only.
+- Why each knob is in or out:
+  - in: the store token (A/B -13.2 % geomean); the two-port package (A/B -42 .. -48 % against the token arm so far,
+    3 kernels on silicon); m50 draws (T206's coverage fix, the measured bands);
+  - out: fc8 (no gain), the chain band (no gain), the RAM-band rule (no A/B, spends margin), CA_PAD_STALL_PS (A/B
+    running).
+- **Prediction (in each part's header):** the second port's 9 kernels 30-60 % below v14; the other store kernels
+  -5 .. -25 %; the rest within route scatter; no PASS lost.
+- Test before filing: the m50 draw path through suite_one.sh has never run in a flow. Two local v15 flows of straight
+  and dot2 (no port-B kernels, so the unpatched tree serves) run it end to end now.
