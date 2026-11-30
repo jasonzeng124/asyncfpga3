@@ -12127,3 +12127,19 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
   - (2) tighten.py's output varies run to run in tie-breaks (set order). Byte comparisons need PYTHONHASHSEED=0.
 - Collatz64 margin (item 55, being written): UCMPI2 13 / 12 / 11 / 10 / 9 / 7 PASS 18 / 18, 5 / 3 FAIL 2 / 18 (GLS at
   the measured band). 6 / 2 / 1 are running.
+### progress 02:59 (second port: the GLS for port B validated -- one-port byte-identical, two-port route PASS with arrays right, port-B setup negative control FAILS; first routed P -13 / -17 % vs the FIFO arm on old sizes; flow previews launched with predictions)
+- research/data/twoport/README.md, "The GLS for port B validated":
+  1. One-port routes are untouched by the patch: every output file and P 28264 are identical.
+  2. The two-port test_stdint route: EQUIVALENT; GLS at the measured band PASS 4 / 4, arrays right, no RAM event;
+     rule B times port B at +2486 ps.
+  3. With port B's setup line trimmed to 1 element, GLS FAILS 0 / 4 with 2113 port-B setup violations.
+  4. RTL on the masked port: test_stdint PASS; rawdep2 (deps stripped) FAILS.
+- Routed, the FIFO route's sizes (nothing re-sized): P at the measured band 26886 (unmasked) / 28172 (masked)
+  against the FIFO arm's 32508 (-17 / -13 %). Bound 22279. The binding cycle is now the load's own data path plus
+  the index ring.
+- mul_example's bound on its in-place route: -11.3 % with the ring off the loop, -49.4 % with a second port.
+- Flow previews (local_part.sh from twoport-preview, seed 1): test_stdint and mul_example.
+  - **Predictions:** test_stdint 15-30 % below 33018; mul_example 15-40 % below 45156; both PASS with arrays right,
+    rule-CLEAN.
+  - These are previews from a branch with frozen-path patches applied: never a farm part, never a headline, until
+    the patch lands in cells/gls / cells/verify after flow v14's parts are in.

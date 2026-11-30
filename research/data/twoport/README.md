@@ -114,3 +114,48 @@ local preview branch with those changes as patches, never on the farm until they
     checks; fasm_equiv says EQUIVALENT.
   - Running: the whole GLS chain on a one-port route against its old outputs (must be byte-identical), the masked
     two-port route, and a GLS negative control for port B's setup.
+
+## The GLS for port B validated, and the first routed numbers (2026-11-30 02:40-03:00 UTC; preview branch 491a96ac1a)
+
+**Validation of gls_rule_portb.patch, before any flow run:**
+1. **A one-port route is untouched.** Item 51's fill control (one RAM port, bd_mem) went through the patched chain at
+   the measured band. netlist.v, xray.sdf, annot.sdf, routed.sdf, names.map, nets.map, the timed graph (arcs.tsv)
+   and every BENCHRES line are byte-identical to the unpatched run, and P is 28264 both ways. tighten.py's output is
+   identical too (at PYTHONHASHSEED=0; see below).
+2. **A two-port route passes.** test_stdint s1, two ports, masked port B, FIFO route's sizes (port B's lines at their
+   8 / 12 placeholders), lane2.sh build:
+   - EQUIVALENT (fasm2net decodes port B; fasm_equiv compares its pins);
+   - GLS at the measured band PASS 4 / 4, arrays right against the C, no RAMB18 timing event;
+   - tighten.py rule B: port B margin +2486 ps, timed from the store's join, sized 3 links.
+3. **The port-B negative control fails.** The same route with port B's setup line trimmed 8 -> 1 element (LUT INITs
+   only, 2 fasm lines differ) gives GLS FAIL 0 / 4, arrays wrong in every call, and 2113 RAMB18 timing events. The
+   first ones are "SETUP VIOLATION ... DIB (input moved 736 ps before the edge, needs 737 ps)" and "WEB 478 ps,
+   needs 532 ps". So the check sees a port-B setup miss of even 1 ps.
+4. **The RTL results hold on the masked port** (a new port module): test_stdint PASS 4 / 4 at 0 / 500 ps with port B
+   slowed; rawdep2 with its deps stripped FAILS 3 / 7 at 0 / 500 ps.
+
+**Routed, the measured band, single routes on the FIFO route's sizes (nothing re-sized; the flow has not run):**
+
+| test_stdint s1 | P at the measured band | |
+|---|---|---|
+| in-place arm (=2 + TOKLINK), flow-sized | 34210 | |
+| FIFO arm (+ FIFO=3), flow-sized | 32508 | |
+| two ports + OPLINK 2 + TOKLINK_DEPTH 2, port B unmasked (route tp) | 26886 | -17.3 % vs FIFO |
+| the same, port B masked (route tp2) | 28172 | -13.3 % vs FIFO |
+| graph bound: FIFO route + deeper links + a second port | 22279 | -31.5 % |
+
+What binds on these routes is the load's own data path and the index ring: load -> data link -> add -> the store's
+data pipe -> the load's token -> the index fork -> mux. One stage more on the load's data link predicts 24386 (-25 % vs
+FIFO). The flow's search phase already takes every link depth +1 the graph predicts to gain >= 300 ps.
+
+**mul_example s1, graph bounds on its in-place route (44771 at the measured band):**
+- the =2 ring off the loop: 39726 (-11.3 %);
+- plus the store acknowledging at issue: no further change;
+- plus a second port: 22649 (-49.4 %).
+
+**Flow previews launched 02:58 UTC** (local_part.sh from the preview branch, flow v14 1b's body, seed 1, knobs
+=2 + TOKLINK + FIFO=3 + 2PORT + OPLINK=2 + TOKLINK_DEPTH=2). **PREDICTIONS, written before any result:**
+- test_stdint: 15-30 % below the FIFO arm's 33018 ps (flow column); PASS 4 / 4 with arrays right; rule-CLEAN.
+- mul_example: 15-40 % below the in-place arm's 45156; PASS 3 / 3 with arrays right; rule-CLEAN.
+- A FAIL of any draw, or arrays wrong, means a construction error, not scatter: the RTL negative controls say the
+  harness would catch a reorder.
