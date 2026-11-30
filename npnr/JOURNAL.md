@@ -912,3 +912,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   (0.87-0.95) against research's two-port route.
 - TFCN against TFC: P 0.997 over 7, latency 1.049 over 9 (16 tasks in). My prediction (-1 .. -6 %) is failing:
   NO_LUT5's gain in TFCDN repaired DIRECT, as I suspected in TFCN's header.
+- 2026-11-30 18:43 UTC: **scrub miss, fixed.** The spec's _sizes.vh (copied from the flow's output) carried the flow's own comment
+  line with an absolute home path. My scrub grep printed it, but it did not stop the commit, so 0f2693303d went out
+  with it for ~1 minute. Replaced the path with ~, amended, and force-pushed claude/npnr with a lease (now 4399d9a6dd;
+  nothing between the two). From now on the scrub check gates the commit (`! git diff --cached | grep -qiE ...
+  && git commit`), and files copied from flow outputs get the same sed as farm results.
