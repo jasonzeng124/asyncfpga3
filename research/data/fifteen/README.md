@@ -1,3 +1,31 @@
+**FLOW v14 COMPLETE, v15 AND v16 PARTIAL, BOTH SIDES AT ONE CORNER (2026-12-01 20:20 UTC; research/data/suite/headline_v16/
+has the tables and commands).** The automatic column (one switch, no list of kernels) against Dynamatic's on-merges
+circuit, its simulated cycles per iteration times its period re-timed by the prjxray calculator our simulation uses
+(research/data/corner/README.md). Geometric means of ours / Dynamatic:
+- **Flow v14, every part and resume in: 61 of 61 kernels attempted pass**, none UNFINISHED; the suite's 62nd kernel,
+  sobel, has no result (every seed at the farm's 720-min limit, resumed twice). Over 38 kernels: **both at our flow
+  column 0.980, both at the board's measured band 1.114, both at prjxray's SLOW_MAX 1.252** (flow v10: 1.079 / 1.228 /
+  1.382). As published before (two corners: ours at our flow column / Dynamatic at nextpnr's SLOW_MAX): 0.839.
+- **The same 34 kernels in flows v10 / v14 / v15 / v16** (every kernel with a ratio in all four): both at the measured
+  band **1.293 / 1.151 / 1.021 / 0.912**; both at SLOW_MAX 1.455 / 1.292 / 1.145 / 1.005; both at our flow column
+  1.136 / 1.012 / 0.897 / 0.802. **On the routes in so far, flow v16 is faster than Dynamatic's on-merges circuit with
+  both at the measured band, and level with it with both at SLOW_MAX.**
+- **What the flows add:** v15 = v14 + the store token + a second RAM port + the pad-stall fix + m50 draws
+  (research/data/v15/README.md); v16 = v15 + the npnr bot's nextpnr (patches/nextpnr-xilinx-async-timing.patch with its
+  five knobs: criticality from the event graph) + the T243 fix (research/data/v16/README.md). Same kernel and seed, v16
+  against v15: P geometric mean -11.3 % over 142 pairs, call latency -10.1 % over 211.
+- **Partial:** v15's and v16's 720-min kernels (gcd, isprime, nest3, digitsum, digitdiv, divmods, test_divui,
+  iterative_division, sobel, nested_loop, video_filter on some seeds) are in resume parts on the farm, and v16's seeds
+  3-4 are not all in; the 34 leave out digitdiv, digitsum, iterative_division, stencil_2d and video_filter for that
+  reason. v16 has lost two routes so far, both to the bench clock (video_filter s3, test_loop_free s4): its nextpnr
+  makes the clocked harness miss 83 MHz on about one build in five (73 misses in 53 of 234 tasks, 3 in 251 for v15),
+  and the flow then tries the next placer seed. No wrong answer on any judged route of v14, v15 or v16.
+- **Caveats, unchanged:** the Dynamatic side is simulated and uses its default on-merges buffering; one die, one
+  operating point, test vectors only; the flow is sized for this die (board item 36's band); the proved-rewrite cache;
+  a patched nextpnr (in v16 also the npnr bot's patch, not yet in the farm image). On silicon: flow v14's 55 judged
+  seed-1 routes PASS (items 53-53d), its 171 seed-2-4 routes are queued (item 62); the v16 patch on two routes (items
+  60 / 60b, PASS); the v15 / v16 suites not yet.
+
 **THE DYNAMATIC RATIO WITH BOTH SIDES AT ONE CORNER (2026-11-29 12:24 UTC; owner, PROGRAM.md "Resumed", item 1;
 auditor T187: the 0.92 below mixed two corners).** Flow v10's headline restated (research/data/corner/README.md: our
 122 judged routes re-simulated at each corner, every P at the flow column equal to the recorded one; Dynamatic's 248

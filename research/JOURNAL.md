@@ -13106,3 +13106,15 @@ cluster: /tmp kept (same job): slots file (4), commit helper (SID updated), farm
   pairs are different routes (~5 % scatter each), the medians over 142 / 211 pairs are what to read. Not on silicon
   (items 60 / 60b put two of the patch's routes there: both PASS).
 ### progress 20:06 (waiting, written by the session's watcher: v16 parts done 5 / 8; v15 resumes submitted 8 / 8; v15u2 running)
+### progress 20:20 (**the headline rebuilt: flow v14 complete, 61 / 61 attempted pass, one-corner ratio 0.980 / 1.114 / 1.252 (flow column / measured band / SLOW_MAX; v10 1.079 / 1.228 / 1.382); on the 34 kernels common to v10 / v14 / v15 / v16 at the measured band 1.293 / 1.151 / 1.021 / 0.912** -- v16 partial is under 1 against Dynamatic at one corner)
+- From the farm's own result lines (P, P_slowmax, P_meas since v13), no re-timing: suite_table.py, results_to_rows.py,
+  corner_table.py --dyn research/data/corner/data/dyn/*.tsv; files and commands in research/data/suite/headline_v16/;
+  research/data/fifteen/README.md's top paragraph replaced the 11-30 "in flight" one as the headline (kept below it).
+- v14: 62 kernels listed, 61 with a result, all PASS; sobel none (720-min limit at every seed after two resumes). v15
+  partial 57 / 57; v16 partial 59 / 60 (video_filter: its only finished seed lost to the bench clock).
+- **Does NOT show:** final v15 / v16 figures (resumes running; the 34-kernel set leaves out five slow-to-size kernels);
+  silicon for v15 / v16 suites; Dynamatic with its MILP buffering. Main's README quotes this file: the afpga session
+  should restate "Where it stands" from v10's 1.08 / 1.23 / 1.38 to v14's 0.98 / 1.11 / 1.25 (complete), with v16's
+  partial 0.91 at the measured band named as partial.
+- Next: v16 complete -> its table replaces v14's as the headline; a board item for v16's seed-1 routes (bqfill specs
+  with TC=$SHARED/research_tc/npnr_a13) once its seed 1 is complete.
