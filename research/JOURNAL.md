@@ -13087,3 +13087,4 @@ cluster: /tmp kept (same job): slots file (4), commit helper (SID updated), farm
   four-seed tfc4 against v14 is -4.3 .. -5.5 % P per seed, so expect the four-seed number to land nearer that. Seeds
   2-4 when 2a-4b are in.
 ### progress 17:33 (watcher: suite13t_s5a_v16_2a: 4 unfinished -> research/cluster/requests/suite13t_s5a_v16_2a_r1.sh)
+### progress 18:13 (waiting, written by the session's watcher: v16 parts done 3 / 8; v15 resumes submitted 8 / 8; v15u2 running)
