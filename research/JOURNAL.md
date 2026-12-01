@@ -13078,3 +13078,11 @@ cluster: /tmp kept (same job): slots file (4), commit helper (SID updated), farm
 - Every v15 resume part is submitted now (1a / 3a running, the rest submitted); v16 1a_r1 / 1b_r1 submitted, 2a-4b at
   17-29 / 31. The freeze holds until v16's last resumes are submitted. v15_3a task 5 (gcd s3) is RUNNING again (1 h 10 m,
   a restart that resumes from $SHARED by itself); if it times out it gets its own resume.
+### progress 17:13 (v16 against v15, seed 1 only, partial: P geomean -9.7 % over 38 pairs (28 faster, 8 slower), call latency sum -10.3 % over 55 (42 / 9); every finished v16 s1 task PASS)
+- research/tools/suite/pair_cmp.py on farm results (v15 1a / 1b + their _r1 so far, against v16 1a / 1b): P median
+  -10.2 %, geomean -9.7 %; lat_call_sum_ns median -9.9 %, geomean -10.3 %. Largest moves: while_loop_3 -19.9 % P,
+  vector_rescale -9.6 %, test_stdint -9.0 %; slower: twoloops +22.3 %, xorshift +10.3 % (P), +11.7 % (calls).
+- v16 seed 1: 57 PASS, 0 FAIL, 5 TIMEOUT (all five in 1a_r1 / 1b_r1). v15 seed 1: 55 PASS so far (its resumes run).
+- **Does NOT show:** one route per kernel (route-to-route scatter is ~5 % on P, so single pairs mean little); npnr's
+  four-seed tfc4 against v14 is -4.3 .. -5.5 % P per seed, so expect the four-seed number to land nearer that. Seeds
+  2-4 when 2a-4b are in.
