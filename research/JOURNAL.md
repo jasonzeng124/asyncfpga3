@@ -13004,3 +13004,4 @@ cluster: fresh /tmp (new job 31144284): compile slots recreated (4), commit help
 - Farm 06:27: v15 parts 18-30 of 31 tasks each (the 720-min kernels left), v16 1a-2b running, 3a / 3b submitted, 4a /
   4b waiting (the freeze holds), v15u2 and bqfill_v14s234 waiting. Next: v15's last tasks -> its table and the
   headline; v15u2 (the unroll A/B); v16 against v15. One watcher until then.
+### progress 07:08 (waiting, written by the session's watcher: v15 parts complete 0 / 8; v16 3a-4b submitted 2 / 4; v15u2 waiting)
