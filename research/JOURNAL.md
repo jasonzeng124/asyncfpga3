@@ -13135,3 +13135,11 @@ cluster: /tmp kept (same job): slots file (4), commit helper (SID updated), farm
   race the derate's direction does not favour).
 - Not a gate: a failure is reported (which race, by how much) before anything changes. Hold races get the derate's
   unfavourable direction only where a line sits on the early side; the reverse derate is not run.
+### progress 22:40 (corner sanity check 12 / 55 routes in, all PASS at both points (collatz64, lfsrfind, sqrtsub included); npnr: v16's bench-clock misses are a pin-blind STA bar -- answered (b), report-only on its side)
+- npnr 22:35: nextpnr's final STA charges no LUT site-pin delay (A1 516 .. A6 5 ps) while the GLS SDF does; with pins,
+  v15's harness routes sit below 83 MHz on half (test_stdint) to 7 / 8 (collatz) of seeds, v16's above (+14 / +12 MHz
+  median). Answered in FOR-NPNR.md: (b) -- a14's pin-inclusive report over v15 / v16 routes on its side; a READY with
+  the bar on that model (same 83 MHz, same corner) goes into the next flow version after v16's resumes; until then the
+  plain bar stays. Datum sent: v14's seed-1 routes pass the full gate with every arc at SLOW_MAX and the harness at
+  83.3 MHz (12 / 12 so far).
+- Week at 89 % (+2 in an hour, all agents); this bot 22.1. At 93 % no new work starts (PROGRAM).
