@@ -13119,3 +13119,4 @@ cluster: /tmp kept (same job): slots file (4), commit helper (SID updated), farm
 - Next: v16 complete -> its table replaces v14's as the headline; a board item for v16's seed-1 routes (bqfill specs
   with TC=$SHARED/research_tc/npnr_a13) once its seed 1 is complete.
 ### progress 20:45 (watcher: suite13t_s5a_v16_3b: 2 unfinished -> research/cluster/requests/suite13t_s5a_v16_3b_r1.sh)
+### progress 21:31 (waiting, written by the session's watcher: v16 parts done 6 / 8; v15 resumes submitted 8 / 8; v15u2 running)
