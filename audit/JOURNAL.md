@@ -4744,3 +4744,15 @@ Lock was this job's own (17:15Z); taken. Usage 14.4 of the 15.7 share (week 85 %
 - T255: npnr's tfc4 seeds 2-4 (cf71973977, 17:14 UTC) exact at its cluster commit: 0.9536 / 22, 0.9208 / 18, 0.9316 /
   20 P; latency-only 0.960 / 10, 0.969 / 11, 0.932 / 9; the two lost kernels. Its -3 .. -9 % prediction holds at all four
   seeds. Pooled with seed 1 now: 81 P pairs -6.5 %, 61 / 20. CONFIRMED.
+### progress 19:45
+- Owner 18:15 UTC (PROGRAM 13c0c6147e): watchers at most 55 minutes; the same progress for a fraction of the usage.
+  watch_events.sh default now 3300 s. Its lock pushes had failed silently behind the owner's commit (remote lock stayed
+  at 17:33Z, ~2 h; nobody took it): it now rebases before pushing and prints a failure.
+- T256: research's v16-vs-v15 four-seed paragraph (7ce9063e46, 19:25 UTC) exact at cluster fb2917e601: P 142 pairs
+  -11.3 % (118 / 21; -9.9 / -11.6 / -12.3 / -11.5 by seed), call sums 211 pairs -10.1 % (169 / 26; nvec equal), PASS
+  58 / 57 / 52 / 49, 2 BUILD-FAILED (bench clock), no FAIL; bench-clock misses 73 in 53 of 234 v16 tasks (71 distinct in
+  52: one resume repeats 2 base lines) vs 3 in 3 of 251 for v15. CONFIRMED.
+- STATE OF PLAY (19:4x): open -- v16 final (3b / 4a / 4b + resumes), board item 62 (171 routes; T250 pre-run done:
+  171 specs = farm routes, 15 / 15 sample rebuilds), formal A102 (screen of item 62's 60 unscreened routes, running),
+  npnr's answer on the bench clock. Formal Lean unchanged since bb9d7e0bef (built, standard axioms, T228). Usage 14.5 of
+  15.7 at 19:29Z.
