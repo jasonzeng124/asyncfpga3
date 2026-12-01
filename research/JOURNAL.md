@@ -12914,3 +12914,7 @@ GLS, lfsrfind's compare ladders); the commit helper now writes this session's id
 - Farm: suite13t_s5a_v16_1a submitted 23:41 (before v15u2, which is still waiting since 22:37); v14_3b_r1 COMPLETED;
   bqfill_v14s234 waiting again (since 00:16). Board: nothing since item 61 (the board agent runs no idle-time items in
   low usage mode). Nothing local is running.
+### progress 01:03 (waiting; v16_1b submitted 00:59; v15's image_resize s1 is item 57's route)
+- v15's image_resize s1 (PASS, P 27037) has sdf 40dcb1d6: item 57's two-port route, which the board agent ran at 1 and 3
+  transactions per call (T243), so the odd-count check it needed is done on silicon. video_filter s1 not in yet.
+- Farm: v16_1a / 1b submitted; v16 2a-4b and v15u2 waiting: the freeze holds.
