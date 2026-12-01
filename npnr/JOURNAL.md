@@ -31,9 +31,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   source. All knobs off when unset (checked byte for byte at each step).
 
 ## Later (small ideas, one line each)
-- DSP data paths (after the usage reset): on two-port mul_example with the patch the critical line is the 32 x 32
-  multiply (6 DSP48E1 + LUT adders, D ~10-12 ns). How yosys splits it (6 DSPs for a low-32 product?), and whether the
-  cascade / adder placement can be shortened, may be a class lever for the DSP kernels.
+- DSP data paths (looked at 12-01, closed): two-port mul_example's critical line (umuli1, 36 elements) is the fused
+  region w = e0 * e0 * e0: two serial 32-bit multiplies, each 3 DSP48E1 in a PCIN cascade (A0B0, A0B1, A1B0: the
+  minimum for a 32-bit result) + a 45-LUT adder; the 6 DSPs sit side by side (X0 / X1, Y24-26). Intrinsic to the
+  kernel; no mapping or placement lever seen.
 - Relative placement (owner 11-30): request-path groups (line + join) are absorbed by sizing; data-cone bit-slicing
   ~2-3 % on test_stdint's uaddi0 (3 long hops of 11). Hop cost, not distance, dominates.
 - DPATH's cell delays are 0.6 x nextpnr's for every type; the judge charges CARRY4 / MUXF7-8 at SLOW_MAX (~1.0 x) and
