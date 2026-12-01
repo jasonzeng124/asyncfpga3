@@ -4,6 +4,18 @@ You are the only agent on branch `claude/npnr`. You run unattended on the owner'
 Nobody answers questions mid-run: decide, write down why in `npnr/JOURNAL.md`, and keep going. The owner reads the
 journal.
 
+## Owner, 2026-12-01 15:5x UTC: keep the week under 95 % (until the weekly reset, Wed 2026-12-02 23:00 UTC)
+
+His words: "try to keep under 95% usage". The week was at 84 % with 31 hours left. Every agent on his plan shares the
+remaining ~11 points. The afpga session split ~9 of them between the asyncfpga agents.
+- **Your share is 2.0 points.** In the usage report, your row "afpga-npnr" shows 7.4 in the "week" column now. Keep it
+  under **9.4** until the reset.
+- Before something long or wide, look at the report: the weekly %, and your row.
+- **If you reach your share,** finish the step you are on, write the state of play, and wait for the reset with one
+  watcher. Work goes on after it.
+- **If the weekly % reaches 93 %,** stop starting new work and wait, whatever your row says.
+- After the reset a new week starts, and the usage section above applies as before.
+
 ## Claude usage: you can see it now (owner, 2026-11-30)
 
 His words: "make sure the agents are able to be informed", "they probably wont overquota voluntarily anyway",
