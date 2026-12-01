@@ -4726,3 +4726,10 @@ bulk scripts, background watchers, few replies.
   fasms = the programmed md5s, one LUT INIT each. npnr's "two kernels lost" lines checked on the farm (tfc4s3/40 FAIL
   draws 3/4; tfc4s4/37 bench clock). Running: own GLS of item 61 steps 11 / 7 / 6 / 5 (T249), own GLS of 4 item-59
   routes (T252), 15 item-62 sample rebuilds (T250).
+### progress 17:25
+- T249: own GLS of item 61's steps (own bits; the first try lacked the step bits -- build_ps.sh reads the netlist back
+  from the bit -- fixed with fasm2frames / xc7frames2bit as T229): 11 / 7 10 / 10, 6 2 / 9 (8 hangs), 5 1 / 9: the GLS
+  edge 7 / 6 = research's = silicon's. Call 2: GLS 470 / 429 cycles vs board 449 / 405.
+- T252 (new row): research's item-59 board-vs-GLS table CONFIRMED -- own GLS of iir s1, share_test_2 s4, test_stdint
+  s2, vector_rescale s4 = research's GLS cycles exactly; own oracle right on every GLS call.
+- T250: 15 / 15 own sample rebuilds of item 62's specs byte for byte. Usage row 14.4 of 15.7.

@@ -6,11 +6,16 @@
 set -u
 A=/tmp/bot/repo/audit; K=lfsrfind; T=${K}_bench_gen; R=/tmp/bot/wt-t205-0e3a2cbe03
 while [ ! -f /tmp/bot/t248/all.done ]; do sleep 60; done
+rm -rf /tmp/bot/t65/t205_lfmg_* /tmp/bot/t65/work_t205_lfmg_*
 one() { local L=$1 NAME=lfmg_$1; local O=/tmp/bot/t205_out/$NAME
   mkdir -p $O; cp -f /tmp/bot/t205_out/t249_lfbase/$T.sdf $O/; cp -f /tmp/bot/t248/lf_$L/$T.fasm /tmp/bot/t248/lf_$L/${T}_routed.json $O/
   ln -sfn /tmp/bot/t205_bld/t249_lfbase /tmp/bot/t205_bld/$NAME
+  # the GLS netlist is read back from the bit (build_ps.sh ... bit): the step's own bit from its fasm, as T229
+  local DB=$TC/openxc7/share/nextpnr/prjxray-db/zynq7 PX=$TC/openxc7-src/prjxray PT=xc7z010clg400-1
+  PYTHONPATH=$PX:$TC/openxc7/lib/python python3 $PX/utils/fasm2frames.py --db-root $DB --part $PT $O/$T.fasm > $O/$T.frames 2> $O/frames.log
+  $TC/openxc7/bin/xc7frames2bit --part_file $DB/$PT/part.yaml --part_name $PT --frm_file $O/$T.frames --output_file $O/$T.bit > $O/bit.log 2>&1
   ( source $A/t186/cluster/env.sh; export RWT=/tmp/bot/t205_bld/$NAME; HH=t205_$NAME
-    mkdir -p $G/$HH; cp -f $O/$T.sdf $O/$T.fasm $O/${T}_routed.json $G/$HH/; cp $RWT/cells/build/hw/$T/${K}_kernel_bench.v $G/$HH/ 2>/dev/null
+    mkdir -p $G/$HH; cp -f $O/$T.sdf $O/$T.fasm $O/$T.bit $O/${T}_routed.json $G/$HH/; cp $RWT/cells/build/hw/$T/${K}_kernel_bench.v $G/$HH/ 2>/dev/null
     export PS_MON_GEN=$A/t205/mon_all.py
     HWD=$HH GLS_SDF_FIELD=band VECF=$R/kernels/lfsrfind/vec.hex BAND_CHAIN=0.2305 BAND_REST=0.2305 \
       BAND_CELL_SPEC=CARRY4=0.365,SELMUX2_1=0.32,SLICE_FFX=0.40,RAMB18E1_RAMB18E1=0.30 SCAT=0 REGION=0 TBATCH=60000 \
