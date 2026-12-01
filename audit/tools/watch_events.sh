@@ -15,7 +15,7 @@ while :; do
     g=$(git log --format=%s $r0..$r | grep -iE 'headline|BOARD-QUEUE|board item|item 6[0-9]|v16.*(PASS|%)|v15u2.*(PASS|%)' | head -2 | tr '\n' ';')
     [ -n "$ch$g" ] && ev="$ev | research: $ch $g"; fi
   if [ "$n" != "$n0" ]; then g=$(git log --format=%s $n0..$n | grep -E 'READY' | head -1); [ -n "$g" ] && ev="$ev | npnr: $g"; fi
-  if [ "$f" != "$f0" ]; then g=$(git log --format=%s $f0..$f | grep -v -E '^PROGRAM|: lock \(' | head -1); [ -n "$g" ] && ev="$ev | formal: $g"; fi
+  if [ "$f" != "$f0" ]; then g=$(git log --format=%s $f0..$f | grep -v -E '^PROGRAM|: lock \(|waiting' | head -1); [ -n "$g" ] && ev="$ev | formal: $g"; fi
   [ -n "$ev" ] && { echo "EVENT $(date -u +%H:%M)$ev"; exit 0; }
   now=$(date +%s)
   if [ $((now-last)) -ge 2400 ]; then echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $SID" > audit/LOCK
