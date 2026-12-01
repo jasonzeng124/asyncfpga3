@@ -12910,3 +12910,7 @@ GLS, lfsrfind's compare ladders); the commit helper now writes this session's id
   pad moving to another line, as in v14ps), test_memory_1 s2 +9.3 %, factorial +6.0 %, if_convert +4.6 % -- inside
   route scatter plus the draw-model noise except test_flatten_array, which the other seeds will say more about.
 - Waiting: v16 / v15u2 submission (freeze), bqfill_v14s234, npnr tfc4, the board (idle-time list only).
+### progress 00:23 (waiting; v16_1a submitted 23:41, v15u2 and v16 1b-4b not yet: the freeze holds)
+- Farm: suite13t_s5a_v16_1a submitted 23:41 (before v15u2, which is still waiting since 22:37); v14_3b_r1 COMPLETED;
+  bqfill_v14s234 waiting again (since 00:16). Board: nothing since item 61 (the board agent runs no idle-time items in
+  low usage mode). Nothing local is running.
