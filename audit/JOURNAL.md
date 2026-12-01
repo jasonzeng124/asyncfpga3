@@ -4756,3 +4756,10 @@ Lock was this job's own (17:15Z); taken. Usage 14.4 of the 15.7 share (week 85 %
   171 specs = farm routes, 15 / 15 sample rebuilds), formal A102 (screen of item 62's 60 unscreened routes, running),
   npnr's answer on the bench clock. Formal Lean unchanged since bb9d7e0bef (built, standard axioms, T228). Usage 14.5 of
   15.7 at 19:29Z.
+### progress 20:5x
+- T257: research's headline (0a1b35a948, 20:20 UTC; cluster 16b06e49eb) recomputed from the raw farm lines with own
+  code and own Dynamatic STA: v14 61 / 61 kernels with a clean PASS, no FAIL in any v14 / v15 / v16 part; v14 over 38
+  0.980 / 1.114 / 1.252, the four flows over the 34 exact, per-kernel figures equal at every corner. CONFIRMED, with a
+  missing caveat: the means drop isprime and stencil_2d (corner_table.py default, carried from v10, not restated;
+  headline_v16/README wrongly puts stencil_2d in the 38). Research's units reason holds in kind; at an outer-loop
+  ratio (estimate) ours is slower on both, and the means would be ~1-1.5 % worse (v16 over 35: 0.923 meas, 1.019 SM).
