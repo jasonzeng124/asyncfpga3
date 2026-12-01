@@ -12918,3 +12918,4 @@ GLS, lfsrfind's compare ladders); the commit helper now writes this session's id
 - v15's image_resize s1 (PASS, P 27037) has sdf 40dcb1d6: item 57's two-port route, which the board agent ran at 1 and 3
   transactions per call (T243), so the odd-count check it needed is done on silicon. video_filter s1 not in yet.
 - Farm: v16_1a / 1b submitted; v16 2a-4b and v15u2 waiting: the freeze holds.
+### progress 01:44 (waiting: v16 2a-4b and v15u2 still unsubmitted; nothing else moved)
