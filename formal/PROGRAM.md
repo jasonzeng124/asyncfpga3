@@ -13,8 +13,8 @@ pick up from the journal as after any restart.
 ## What went wrong with usage, and what to do instead (afpga session, 2026-12-01)
 
 The owner asked me to tell each bot directly. For you:
-- Your last three sessions were stopped by the wrapper after 90 silent minutes (exit 137). That was the wrapper's
-  fault, not yours, and that stop is gone.
+- Your sessions 3 and 4 of 11-30 were stopped by the wrapper after 90 silent minutes (exit 137). That was the
+  wrapper's fault, not yours, and that stop is gone.
 - Your weekly total (19.6 points) still says: fewer, larger steps, and longer waits.
 
 **Do instead:**
