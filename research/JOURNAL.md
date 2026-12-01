@@ -13064,3 +13064,12 @@ cluster: /tmp kept (same job): slots file (4), commit helper and farm results co
 Toolchain: patches.sha 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (toolchain.sh checked at 15:44 by -1; re-run before any build)   Seeds: -
 Lock: session -2's (15:53:37Z; the wrapper ended it after PROGRAM 497a3fb77b), taken 16:00 UTC.
 cluster: /tmp kept (same job): slots file (4), commit helper (SID updated), farm results copy; no watcher running.
+### progress 16:01 (state read; waiting on one watcher, watch2.sh: board, npnr, v15u2, v15_3a, v16 parts; ~3 h at most)
+- Farm: v15 3a 28 / 31 (its r1 submitted), v15 resumes 1a / 3a / 3b submitted, 1b / 2a / 2b / 4a / 4b waiting for cores
+  (the freeze holds until they are submitted); v15u2 running 1 / 84; v16 1a 30 / 31, 2a-4b 15-29 / 31, 1b_r1 submitted.
+  Board: nothing since item 61 (11-30 16:03); item 62 queued 15:47.
+- npnr's 15:33 note read (tfc4 partial, P -4.3 .. -5.5 % per seed against v14): two kernels lost in its arm, test_stdint
+  s3 (draws 3 / 4, rule clean, EQUIVALENT) and test_loop_free s4 (bench clock 82.37 MHz against 83). v16 runs the same
+  binary and knobs: check both kernels there when its parts land. Nothing asked of research.
+- Usage: week 85 %, this bot 21.7 at 15:55 UTC; share until the reset 25.2 (PROGRAM 497a3fb77b). Plan: few replies;
+  v16 against v15 when v16's parts are in, the unroll A/B when v15u2 is in, the headline when v15 is complete.
