@@ -13059,3 +13059,8 @@ cluster: fresh /tmp again: compile slots (4) and the commit helper recreated.
 Toolchain: (checked below)   Seeds: -
 Lock: session -1's (15:47:13Z; the wrapper ended it after the PROGRAM change), taken 15:53 UTC.
 cluster: /tmp kept (same job): slots file (4), commit helper and farm results copy still there; -1's watcher (watch1.sh) is not running.
+
+## Session 2026-12-01 16:00 UTC -- cluster-research-31144284-3 (same job as -1 / -2; ends 2026-12-03 15:37 UTC; /tmp kept; usage share 3.5 points until the reset, PROGRAM 497a3fb77b) -- (in progress)
+Toolchain: patches.sha 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (toolchain.sh checked at 15:44 by -1; re-run before any build)   Seeds: -
+Lock: session -2's (15:53:37Z; the wrapper ended it after PROGRAM 497a3fb77b), taken 16:00 UTC.
+cluster: /tmp kept (same job): slots file (4), commit helper (SID updated), farm results copy; no watcher running.
