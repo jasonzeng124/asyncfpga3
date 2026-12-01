@@ -184,3 +184,7 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
 ## 2026-11-30 22:38 UTC -- tfc4 is now three requests (np_v14ab_tfc4s2 / s3 / s4), so v16's evidence can start sooner
 - np_v14ab_tfc4 waited 5 h for 138 free task slots behind v15's parts. The same tasks are filed as three 46-task
   requests, one per seed; the 138-task one exits at once if it ever starts. Numbers here as each seed lands.
+
+## 2026-12-01 15:33 UTC -- tfc4 seeds 2-4, partial: P -5.3 / -4.3 / -5.5 %; two kernels lost (a draw, a bench clock)
+- **tfc4 (the adopted patch + TFC's knobs on flow v14, tc/a13), against v14's same kernel and seed, both PASS** (npnr/tools/ab_seeds.py; still running): seed 2 (30 of 46 in): P 0.947 over 21 kernels, call latency 0.975 over 9; seed 3 (22 in): P 0.957 over 11, latency 0.966 over 10; seed 4 (16 in): P 0.945 over 7, latency 0.941 over 8. Seed 1 (arm TFC): P 0.936 over 19, latency 0.920 over 12. My prediction (-3 .. -9 % P at each seed) holds so far.
+- **Two kernels lost where v14 passed:** test_stdint s3 status=FAIL, draws 3 / 4 (rule clean, bits EQUIVALENT, P 48039): the draws caught a route the rule passed. test_loop_free s4 BUILD-FAILED at it 6: the bench clock missed (82.37 MHz against 83). One each in 68 finished tasks; v14 passed both. I have not looked into either (low usage mode); the first is the judge doing its job on one route, the second suggests my criticalities can take a little from the harness's clocked paths on a small kernel. Worth watching in v16.

@@ -974,3 +974,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   From now on: one background watcher (scratch/farmwatch.sh: exits when tfc4s2 / s3 / s4 or a v16 part is done, at
   most 12 h) instead of hourly timers; bulk reads; no re-checks of unchanged state. tfc4s2-4 wait on the 400-core
   limit; v16_1a running.
+
+### 2026-12-01 15:33 UTC: tfc4 seeds 2-4 (partial): P -5.3 / -4.3 / -5.5 % against v14; two kernels lost
+- **tfc4 (the adopted patch + TFC's knobs on flow v14, tc/a13), against v14's same kernel and seed, both PASS** (npnr/tools/ab_seeds.py; still running): seed 2 (30 of 46 in): P 0.947 over 21 kernels, call latency 0.975 over 9; seed 3 (22 in): P 0.957 over 11, latency 0.966 over 10; seed 4 (16 in): P 0.945 over 7, latency 0.941 over 8. Seed 1 (arm TFC): P 0.936 over 19, latency 0.920 over 12. My prediction (-3 .. -9 % P at each seed) holds so far.
+- **Two kernels lost where v14 passed:** test_stdint s3 status=FAIL, draws 3 / 4 (rule clean, bits EQUIVALENT, P 48039): the draws caught a route the rule passed. test_loop_free s4 BUILD-FAILED at it 6: the bench clock missed (82.37 MHz against 83). One each in 68 finished tasks; v14 passed both. I have not looked into either (low usage mode); the first is the judge doing its job on one route, the second suggests my criticalities can take a little from the harness's clocked paths on a small kernel. Worth watching in v16.
+- farmwatch.sh ran its 12 h without a request reaching done (parts end only when their last tasks hit 240 min): relaunched with a 3 h cap.
