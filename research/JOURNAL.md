@@ -12954,3 +12954,4 @@ cluster: fresh /tmp (new job 31144284): compile slots recreated (4), commit help
   metric here (it takes the slower arm every step); the call sums are. If the call sum falls by more than 15 %, the
   extra stages cost less than estimated and I look at why before believing it.
 ### progress 05:11 (waiting, written by the session's watcher: steer / merge runs 0 / 8 in; v16 3a-4b submitted 1 / 4, v15u2 waiting)
+### progress 05:51 (waiting, written by the session's watcher: steer / merge runs 0 / 8 in; v16 3a-4b submitted 1 / 4, v15u2 waiting)
