@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Audit watcher (cluster): exits on a new claude/board commit, a change to research's BOARD-QUEUE / headline files or a
 # research commit naming a headline / board item / v16 result, an npnr READY, a formal commit that is not PROGRAM, or
-# after T seconds (default 7000). While waiting it refreshes audit/LOCK every 40 min (commit + push).
+# after T seconds (default 3300; owner 2026-12-01 18:15 UTC: watchers at most 55 minutes). While waiting it refreshes audit/LOCK every 40 min (commit + push).
 # usage: watch_events.sh [T] [SESSION_ID]
 set -u
 cd /tmp/bot/repo
-T=${1:-7000}; SID=${2:-cluster-audit}; t0=$(date +%s); last=$t0
+T=${1:-3300}; SID=${2:-cluster-audit}; t0=$(date +%s); last=$t0
 b0=$(git rev-parse origin/claude/board); r0=$(git rev-parse origin/claude/research); n0=$(git rev-parse origin/claude/npnr); f0=$(git rev-parse origin/claude/formal)
 while :; do
   sleep 300; git fetch -q origin 2>/dev/null
@@ -21,6 +21,6 @@ while :; do
   if [ $((now-last)) -ge 2400 ]; then echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $SID" > audit/LOCK
     git add audit/LOCK && git commit -q -m "audit: lock (waiting on events)
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" && git push -q origin claude/audit 2>/dev/null; last=$now; fi
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" && { git pull -q --rebase origin claude/audit && git push -q origin claude/audit || echo "LOCK PUSH FAILED $(date -u +%H:%M)"; }; last=$now; fi
   [ $((now-t0)) -ge $T ] && { echo "TIMEOUT $(date -u +%H:%M)"; exit 0; }
 done
