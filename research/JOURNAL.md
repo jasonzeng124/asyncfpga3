@@ -12995,3 +12995,12 @@ cluster: fresh /tmp (new job 31144284): compile slots recreated (4), commit help
     uselect0 and ulink_n19__2, which its netlist does not have. Harmless when P = NA (nothing reads it), but
     auto_size.sh should clear the directory before lane2_run.sh; flow code, so after the freeze.
 - Side fact: without the proved eq2 rewrite, collatz s1's call sum is 1.58x the shipped v15 route's (36912 / 23334 ns).
+### progress 06:27 (die-shift recorded in SIM-VS-BOARD row 10: 24 / 24 points PASS on six board routes, 2026-11-29; waiting)
+- The owner's 12-01 note asks to finish research/tools/corner/dieshift.sh once and record it: it was run to the end on
+  2026-11-29 (items 42 / 43 / 49 and item 44's three routes formal breaks at kappa 0.06-0.10; x 0.15 and 0.40, scatter
+  seeds 1 / 2: 24 / 24 PASS, EQUIVALENT, no pulse under 1 ns) but SIM-VS-BOARD row 10 still said "not yet run to the
+  end". Recorded there now. The split-corner check (slow and fast corner, 5-10 % derate between a race's two paths) is
+  not run: after the low usage mode, on v15's or v16's seed-1 routes.
+- Farm 06:27: v15 parts 18-30 of 31 tasks each (the 720-min kernels left), v16 1a-2b running, 3a / 3b submitted, 4a /
+  4b waiting (the freeze holds), v15u2 and bqfill_v14s234 waiting. Next: v15's last tasks -> its table and the
+  headline; v15u2 (the unroll A/B); v16 against v15. One watcher until then.
