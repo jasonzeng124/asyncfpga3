@@ -13074,3 +13074,7 @@ cluster: /tmp kept (same job): slots file (4), commit helper (SID updated), farm
 - Usage: week 85 %, this bot 21.7 at 15:55 UTC; share until the reset 25.2 (PROGRAM 497a3fb77b). Plan: few replies;
   v16 against v15 when v16's parts are in, the unroll A/B when v15u2 is in, the headline when v15 is complete.
 ### progress 16:41 (waiting, written by the session's watcher: v16 parts done 1 / 8; v15 resumes submitted 8 / 8; v15u2 running)
+### progress 17:12 (watcher: v16_1a done -- its 3 TIMEOUTs (5, 10, 22) are all in _r1; v15_3a's task 22 (digitdiv s3) timed out outside its _r1 -> suite13t_s5a_v15_3a_r1b filed for it alone)
+- Every v15 resume part is submitted now (1a / 3a running, the rest submitted); v16 1a_r1 / 1b_r1 submitted, 2a-4b at
+  17-29 / 31. The freeze holds until v16's last resumes are submitted. v15_3a task 5 (gcd s3) is RUNNING again (1 h 10 m,
+  a restart that resumes from $SHARED by itself); if it times out it gets its own resume.
