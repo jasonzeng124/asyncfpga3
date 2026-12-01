@@ -37,6 +37,25 @@ agent usage and total usage".
 - **The section above** (low usage mode, or the pause) holds until it ends on Thursday 2026-12-03 05:00 UTC. After
   that, pacing is your own judgment, with this report in hand.
 
+## Owner, 2026-12-01: an occasional corner sanity check, not a gate
+
+Context: the afpga session told the owner what industry does instead of calibrating to one board: time every race at
+both the slow and the fast corner with an on-chip-variation derate between the two paths, and cover the voltage and
+temperature range. His words: "i mean 1,2 are ok to do, probably not worth doing every run tho. but perhaps do it
+once in a while to make sure things make sense? idk lol", and "based on what i see it looks like it'd pass 1,2 tests
+anyway". (A third idea, self-calibrating delay lines, he rejected: "3 is not real". Don't pursue it.)
+
+Suggestion, yours to schedule (after the low usage mode, unless it is cheap):
+- **Once in a while, for example once per flow version on its seed-1 routes,** check every race of the shipped
+  routes at prjxray's slow corner and at its fast corner. Time both racing paths at the same corner, and put a derate
+  of about 5-10 % between them (the data path slower, the delay line faster). This shows whether the races hold when
+  carries, LUTs, wires and RAM scale differently from how they scale on this die. The cases most likely to fail are
+  data paths made mostly of carry chains, DSPs or RAM, matched by LUT delay lines.
+- **Finish `research/tools/corner/dieshift.sh`** (a uniform shift of the whole die to x 0.15 and 0.40) once and
+  record what it finds.
+- It is a check that things make sense, not a gate. Write the result in the journal and in SIM-VS-BOARD.md. If a race
+  fails there, say which one and by how much before changing anything.
+
 ## Owner, 2026-11-30 17:3x UTC: use the board more; more modelling, without overfitting to this board
 
 His words: "i think you can use the board more, surely it has a lot of downtime rn. plus, you can probably do more
