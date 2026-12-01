@@ -13035,3 +13035,12 @@ cluster: fresh /tmp again (requeue at 15:25 UTC): compile slots (4) and the comm
 Toolchain: (checked below)   Seeds: -
 Lock: this wrapper's own (15:30:30Z, the second start, which the requeue ended after its heading), taken 15:43 UTC.
 cluster: fresh /tmp again: compile slots (4) and the commit helper recreated.
+### progress 15:44 (v15u2 submitted at 15:34 -> v15's 26 resumes filed; v16 1a / 1b's 5 too; toolchain all ok)
+- Toolchain: cells/verify/toolchain.sh all ok (patches.sha 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d).
+- Farm at 15:44: **v15u2 submitted 15:34:56Z at d84b92ea80** (84 tasks); v15 7 / 8 parts done, 3a's tasks 5 / 22 / 31
+  still running; v16 1b done, 1a-4b running; bqfill_v14s234 done (57 / 57, not yet read).
+- **Resumes filed** (mk_resume.py, time=720 now its default -- it wrote 240, the limit of before 2026-11-29): v15
+  1a / 1b / 2a / 2b / 3a / 3b / 4a / 4b _r1 (26 tasks: the 720-min kernels; 3a's three running tasks left out) and v16
+  1a / 1b _r1 (5 tasks). Their memo paths are unchanged since v15's first part (8d11af4ef6: only bdc/frontend.sh,
+  bdc/fe_unroll.py and new fixtures moved, none of which the flow runs). **The freeze goes on until these are
+  submitted** (memo keys are tree ids), and the rest of v16's resumes follow as its parts finish.
