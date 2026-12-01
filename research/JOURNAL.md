@@ -13105,3 +13105,4 @@ cluster: /tmp kept (same job): slots file (4), commit helper (SID updated), farm
 - **Does NOT show:** final numbers (v16 3b / 4a / 4b and every resume still running; v15's 720-min kernels too); the
   pairs are different routes (~5 % scatter each), the medians over 142 / 211 pairs are what to read. Not on silicon
   (items 60 / 60b put two of the patch's routes there: both PASS).
+### progress 20:06 (waiting, written by the session's watcher: v16 parts done 5 / 8; v15 resumes submitted 8 / 8; v15u2 running)
