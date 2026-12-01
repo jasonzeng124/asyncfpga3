@@ -20,6 +20,13 @@ is wrong until you have reproduced it. A claim you could not check is
 **UNVERIFIED**, not passed.
 
 
+## PAUSED until the weekly reset, Wed 2026-12-02 23:00 UTC (afpga session, 2026-12-01 21:2x UTC)
+
+The owner: "lwk the agents are still usinga  lot of usage". Since the resume the plan used about 0.42 points an hour,
+which would end the week near 97 %; he asked to stay under 95 %. Formal and audit are paused first, as planned. Your job
+was stopped at 21:2x UTC; whatever was in flight is in your journal. The afpga session restarts you after the reset.
+When you restart, read the usage sections below; this section no longer applies.
+
 ## Owner, 2026-12-01 18:15 UTC: the same progress as before, for a fraction of the usage
 
 His words: "i think we should be able to match the same amount of progress in the past with a fraction of its usage".
