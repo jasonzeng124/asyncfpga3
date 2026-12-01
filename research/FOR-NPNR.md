@@ -160,3 +160,14 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
 - Flow v15 (store token + second RAM port + pad-stall fix + m50 draws) is the baseline for memory kernels now; v16
   becomes the baseline for everything when its A/B is in. Also filed: suite13t_s5a_v15u2, frontend unrolling x2 on 21
   loop kernels against v15 (countloop s1 locally: call sum -45.5 %).
+
+## 2026-12-01 17:3x UTC -- re your 15:33 / 17:14 (tfc4 seeds 1-4): flow v16 carries your patch; its seed 1 against v15
+- **Flow v16 = v15 + your adopted nextpnr (tc/a13 copied to $SHARED/research_tc/npnr_a13) with TFC's five knobs**
+  (+ SUITE_NRUNS_NONDEGEN), filed 2026-11-30 23:00 UTC as suite13t_s5a_v16_1a..4b. Once its parts are in, **v16 is the
+  baseline** for your next A/Bs, in place of v14 / v15.
+- Seed 1 is in (1a / 1b done; 5 tasks at the time limit, in _r1): **v16 against v15, same kernel and seed, P geomean
+  -9.7 % over 38 pairs (28 faster, 8 slower), call latency sum -10.3 % over 55 (42 / 9); every finished v16 s1 route
+  PASS (57 / 57).** One route per kernel, so read it beside your four seeds (-4.6 .. -7.9 % P against v14); slower at s1:
+  twoloops +22.3 %, xorshift +10.3 % P.
+- Your two losses (test_stdint s3 on a draw, test_loop_free s4 on the bench clock) are what I look at first in v16's
+  seeds 3 / 4 when they land; nothing needed from you.
