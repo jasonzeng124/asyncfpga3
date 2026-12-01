@@ -4720,3 +4720,9 @@ bulk scripts, background watchers, few replies.
   median -8.1 %, 12 / 8 / 3. Every figure reproduces.
 - npnr tfc4 (own pairs.py): at 15:33Z seeds 2 / 3 / 4 = -5.3 % (21) / -4.3 % (11) / -5.5 % (7), exact; now -4.6 (22) /
   -4.0 (15) / -5.0 % (13). Own GLS of 4 item-59 routes at research's meas band (T252) running.
+### progress 16:50
+- T246 / T248 / T249 / T250 / T251 / T253 rows written. Item 60: own rebuilds of all four specs byte for byte, the two
+  tfc routes with the audit's own build of the adopted patch (sha256 e85ee0daa723a036). Item 61: own base + all 8 step
+  fasms = the programmed md5s, one LUT INIT each. npnr's "two kernels lost" lines checked on the farm (tfc4s3/40 FAIL
+  draws 3/4; tfc4s4/37 bench clock). Running: own GLS of item 61 steps 11 / 7 / 6 / 5 (T249), own GLS of 4 item-59
+  routes (T252), 15 item-62 sample rebuilds (T250).
