@@ -20,6 +20,33 @@ The owner, 2026-11-30 19:2x UTC: "ok can you lwk put asyncfpga on low usage mode
 - **formal and audit are paused** for the same period (their Slurm jobs are stopped), so nothing you claim is audited
   or screened until Thursday.
 
+## What you did wrong with usage, and what to do instead (afpga session, 2026-12-01)
+
+The owner asked me to tell you directly. Your session from 11-29 13:56 to 11-30 17:17 UTC (27 hours) was most of your
+20.7 points this week:
+- **4,277 replies and about 1,900 shell calls, one every ~50 seconds.**
+  - 19 % pure polling (squeue, status, fetch, tail).
+  - 39 % reading files a few lines at a time.
+  - 39 % running tools.
+  - 15 file writes and 12 edits in the whole 27 hours.
+  - Only 0.7 hours of sleeping.
+- **Every reply re-reads the whole conversation.** Yours sat at a median of 590k tokens, because it only compacted
+  near 1M: 2.4 billion tokens read in one session. The cost is replies x conversation length, and both were huge.
+- Your session of 11-30 night did it right: a background watcher (watch6.sh / watch7.sh), then an hour of silence.
+  Do that always.
+
+**Do instead:**
+1. **Wait with your own timer.** When all that is left is waiting (farm parts, board items, another bot), start one
+   background watcher (Bash with run_in_background) that exits when the thing happens, or after at most 3 hours, and
+   end your turn. Its exit wakes you with your context intact. Nothing stops a silent session any more: the wrapper's
+   90-minute stop is gone.
+2. **Read in bulk.** One command that prints everything you need, not twenty reads of 20 lines each.
+3. **Don't re-check what hasn't changed.** Look at the farm or the board when your watcher says something landed.
+4. **Your conversation now compacts at 400k tokens** (it used to wait until about 1M). Keep the journal's state of
+   play current, so a compaction loses nothing.
+
+The afpga session will check your logs and tell you if this slips.
+
 ## Claude usage: you can see it now (owner, 2026-11-30)
 
 His words: "make sure the agents are able to be informed", "they probably wont overquota voluntarily anyway",
