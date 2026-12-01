@@ -13024,3 +13024,4 @@ cluster: fresh /tmp (new job 31144284): compile slots recreated (4), commit help
 - **The headline (research/data/fifteen/README.md) still shows flow v10.** Rebuilding it at one corner for v15 means
   reproducing research/data/corner/'s method; usage 83 % of the week with 33 h left (pace ends near 98 %), so it waits
   for v15 complete and the end of the low usage mode (2026-12-03 05:00 UTC). Noted for the next session.
+### progress 14:42 (waiting, written by the session's watcher: v16 3a-4b submitted 4 / 4; v15u2 waiting)
