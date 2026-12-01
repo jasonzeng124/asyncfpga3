@@ -13120,3 +13120,18 @@ cluster: /tmp kept (same job): slots file (4), commit helper (SID updated), farm
   with TC=$SHARED/research_tc/npnr_a13) once its seed 1 is complete.
 ### progress 20:45 (watcher: suite13t_s5a_v16_3b: 2 unfinished -> research/cluster/requests/suite13t_s5a_v16_3b_r1.sh)
 ### progress 21:31 (waiting, written by the session's watcher: v16 parts done 6 / 8; v15 resumes submitted 8 / 8; v15u2 running)
+### progress 21:44 (the owner's corner sanity check started, local: flow v14's 55 seed-1 routes, both racing paths at one prjxray corner, delay lines 10 % faster; research/tools/corner/splitcorner.sh)
+- PROGRAM 2026-12-01 ("an occasional corner sanity check, not a gate"): each route rebuilt byte for byte from its board
+  spec (research/data/suite/board/v14_1a / 1b and their _r1), then two full-stack gate runs (bench_gate.sh env: decoded
+  bits, prjxray SDF, fid, gate vectors, C oracle, runt monitor) with every cell type at one band and no scatter:
+  **slow** = everything at SLOW_MAX (band 1.0), the bd_delay chain LUTs and the wires into them at band 0.854 (0.900 of
+  their slow-max delay); **fast** = everything at band 0.046 (1.10 x FAST_MIN), the chains at FAST_MIN. A 10 % derate,
+  the owner's upper end. Toolchain: toolchain.sh all ok (patches.sha 0d42657914fc25d3, nextpnr 6e5d224472232d5d).
+- **PREDICTION (written before any result):** at least 53 of 55 routes PASS at each point. Reason: from the sizing
+  rule's corners (bands 0.21 / 0.32, CARRY4 / F7 at item 36's band carried there) to SLOW_MAX, LUT and wire delays
+  grow ~1.9x and CARRY4 ~1.6x, so the LUT lines gain on carry data paths even after 10 %; at the fast corner the
+  carries shrink more than the LUTs, again in the lines' favour. If something fails, my guess is a route formal found
+  thin (item 44's collatz64, lfsrfind, sqrtsub at kappa 0.06-0.10) or a RAM port race at the fast corner (a hold-type
+  race the derate's direction does not favour).
+- Not a gate: a failure is reported (which race, by how much) before anything changes. Hold races get the derate's
+  unfavourable direction only where a line sits on the early side; the reverse derate is not run.
