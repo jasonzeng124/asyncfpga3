@@ -6,4 +6,4 @@ TRIMS=research/data/suite/board/v14s234/binary_search_s3_trims.txt
 MLIR=-
 ENV=BDC_AUTO_REWRITES=0 BDC_MEM_FASTFALL=2 BDC_SHIFT_MASK=1 BDC_FORK_OUT_LINK=n12__2,n22__0,n25,n40__1,n42__0,n57__0,n60,n7__1,n9__0 TRIM_STAGEFIX=1
 SDF=07dc4dae
-FASM=00000000
+FASM=affd4e41

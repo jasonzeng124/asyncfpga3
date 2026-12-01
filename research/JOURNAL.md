@@ -13044,3 +13044,13 @@ cluster: fresh /tmp again: compile slots (4) and the commit helper recreated.
   1a / 1b _r1 (5 tasks). Their memo paths are unchanged since v15's first part (8d11af4ef6: only bdc/frontend.sh,
   bdc/fe_unroll.py and new fixtures moved, none of which the flow runs). **The freeze goes on until these are
   submitted** (memo keys are tree ids), and the rest of v16's resumes follow as its parts finish.
+### progress 15:47 (board item 62 queued: flow v14 seeds 2-4, 171 judged routes, three unattended runs; prediction 171 / 171)
+- bqfill_v14s234 (57 tasks) rebuilt all 171 v14 seed-2-4 specs on the farm image to their recorded sdf (171 / 171 OK);
+  the trimmed fasm md5s are now in research/data/suite/board/v14s234/*.spec. Every spec is PASS 4 / 4 m36 draws,
+  rule-CLEAN, EQUIVALENT, ffmux-clean on the farm.
+- Mock run here (BQ_MOCK=1 BQ_SKIP_REBUILD=1): 171 of 171 PASS (472 / 479 / 480 calls by seed); negative control
+  MOCK_CORRUPT=1 on collatz_s2 / fill_s3 / xorshift_s4 / gather_s2: 0 of 4.
+- **Item 62** in BOARD-QUEUE (run order 1r, before the idle-time list): one board_suite.sh run per seed (56 / 57 / 58
+  routes). Prediction 171 of 171 PASS. Afterwards: per-call time against each route's measured-band GLS
+  (board_lat_cmp.py) -- four seeds of one kernel on silicon separate the route's share of the model error from the
+  kernel's.

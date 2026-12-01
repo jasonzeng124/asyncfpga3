@@ -6,4 +6,4 @@ TRIMS=research/data/suite/board/v14s234/quadrec_s3_trims.txt
 MLIR=research/data/autorw/quadrec.mlir
 ENV=BDC_AUTO_REWRITES=0 BDC_MEM_FASTFALL=2 BDC_SHIFT_MASK=1 BDC_FORK_OUT_LINK=n20__0,n23__0,n25__0,n27__0 BDC_LINK_DEPTHS=ulink_n_trueResult_16=2,ulink_n_trueResult_18=2,ulink_n_trueResult_20=2 BD_DEFINES=-DBD_SYMTRIM TRIM_STAGEFIX=1
 SDF=1312e8df
-FASM=00000000
+FASM=5bf240cb

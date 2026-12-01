@@ -6,4 +6,4 @@ TRIMS=research/data/suite/board/v14s234/collatz64_s2_trims.txt
 MLIR=research/data/autorw/collatz64.mlir
 ENV=BDC_AUTO_REWRITES=0 BDC_MEM_FASTFALL=2 BDC_SHIFT_MASK=1 BDC_FORK_OUT_LINK=n19__0 TRIM_STAGEFIX=1
 SDF=273aaba4
-FASM=00000000
+FASM=7490e441

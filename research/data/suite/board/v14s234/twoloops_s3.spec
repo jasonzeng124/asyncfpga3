@@ -6,4 +6,4 @@ TRIMS=research/data/suite/board/v14s234/twoloops_s3_trims.txt
 MLIR=research/data/autorw/twoloops.mlir
 ENV=BDC_AUTO_REWRITES=0 BDC_MEM_FASTFALL=2 BDC_SHIFT_MASK=1 BD_DEFINES=-DBD_SYMTRIM TRIM_STAGEFIX=1
 SDF=db95d5d8
-FASM=00000000
+FASM=a69dc3db

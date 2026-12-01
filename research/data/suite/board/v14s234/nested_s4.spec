@@ -6,4 +6,4 @@ TRIMS=research/data/suite/board/v14s234/nested_s4_trims.txt
 MLIR=research/data/autorw/nested.mlir
 ENV=BDC_AUTO_REWRITES=0 BDC_MEM_FASTFALL=2 BDC_SHIFT_MASK=1 BD_DEFINES=-DBD_SYMTRIM TRIM_STAGEFIX=1
 SDF=788c05b1
-FASM=00000000
+FASM=86cbd9d0

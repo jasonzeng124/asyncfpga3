@@ -6,4 +6,4 @@ TRIMS=research/data/suite/board/v14s234/iterative_sqrt_s3_trims.txt
 MLIR=-
 ENV=BDC_AUTO_REWRITES=0 BDC_MEM_FASTFALL=2 BDC_SHIFT_MASK=1 TRIM_STAGEFIX=1
 SDF=5dd24594
-FASM=00000000
+FASM=dccede11

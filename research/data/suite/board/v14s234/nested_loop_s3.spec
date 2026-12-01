@@ -6,4 +6,4 @@ TRIMS=research/data/suite/board/v14s234/nested_loop_s3_trims.txt
 MLIR=-
 ENV=BDC_AUTO_REWRITES=0 BDC_MEM_FASTFALL=2 BDC_SHIFT_MASK=1 TRIM_STAGEFIX=1
 SDF=dba5c6a8
-FASM=00000000
+FASM=67fb49ec

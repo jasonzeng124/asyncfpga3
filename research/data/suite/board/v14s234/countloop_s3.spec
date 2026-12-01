@@ -6,4 +6,4 @@ TRIMS=research/data/suite/board/v14s234/countloop_s3_trims.txt
 MLIR=research/data/autorw/countloop.mlir
 ENV=BDC_AUTO_REWRITES=0 BDC_MEM_FASTFALL=2 BDC_SHIFT_MASK=1 BDC_FORK_OUT_LINK=n13__0,n15__0 TRIM_STAGEFIX=1
 SDF=7253572b
-FASM=00000000
+FASM=74f8984b

@@ -67,9 +67,7 @@ of 11-29 / 11-30).
   another operating point, and each kernel's per-call time against the ring ratio (does a kernel move with the rings
   within a day -- item 48 asked it across months). **Prediction:** 55 / 55 PASS; each kernel's per-call time within
   +-1 % of its 11-29 / 11-30 value times the ring ratio's change.
-- More are coming as their rebuilds finish here: flow v14 seeds 2-4 (171 routes, specs in
-  research/data/suite/board/v14s234/, waiting for their trimmed-bit md5s from farm request bqfill_v14s234), and the
-  two-port A/B's 24 other routes (item 59, being prepared).
+- Flow v14 seeds 2-4 (171 routes) are now item 62 in the run order (2026-12-01); the two-port A/B's routes ran as item 59.
 
 ## Run order now (2026-11-18 18:00 UTC; 3b-3d added 2026-11-21; reordered 2026-11-29 -- see the note under 1b; each item below judges itself)
 1. ~~**Item 36**~~ **DONE 2026-11-29 (night), PASS on both routes** (claude/board results/2026-11-29-item36-carry):
@@ -130,6 +128,7 @@ of 11-29 / 11-30).
 1o. ~~**Item 59**~~ **DONE 2026-11-30 19:19-20:27 UTC: 26 of 26 PASS, 101 calls, every array right** (claude/board 2026-11-30-item59-twoport-26-routes; ring 0.9237 / 0.9240; predicted 26 / 26). Per call against the measured-band GLS (port B modelled): silicon faster on every route compared so far (journal). Was: the second RAM port on 26 more routes (5 kernels x up to 4 seeds + 2 latency-only kernels), one unattended board_suite.sh run (below). Before the idle-time list.
 1p. ~~**Items 60 / 60b**~~ **DONE 2026-11-30 20:34-20:44 UTC: all four PASS, every array right; patched / installed nextpnr per call 0.941 (test_stdint; predicted 0.91, 0.87-0.95) and 0.736 (mul_example; predicted 0.73, 0.68-0.79)** (claude/board 2026-11-30-item60-npnr-patched-routes; ring 0.9240 / 0.9238). Was: the npnr bot's nextpnr on silicon -- test_stdint's two-port route by the adopted patch against the installed toolchain's, one session (below); **60b** (added 19:44 UTC) the same for mul_example in the same session.
 1q. ~~**Item 61**~~ **DONE 2026-11-30 20:53-20:59 UTC: passes at 11 / 9 / 8 / 7, FAILS at 6 / 5 / 4 / 3 -- the GLS's own edge (7 | 6), no offset** (claude/board 2026-11-30-item61-margin-lfsrfind-ucmpi0; ring 0.9239 / 0.9239). Was: make it fail on purpose, a third line -- lfsrfind s1's found test (UCMPI0 11 -> 3, GLS edge 7 | 6): one rebuild, eight trims of ~30 s, eight short runs (below).
+1r. **Item 62** (2026-12-01): flow v14 seeds 2 / 3 / 4, 171 judged routes, three unattended board_suite.sh runs (below). Before the idle-time list.
 2. ~~**Item 37**~~ **DONE 2026-11-29 18:55-19:01 UTC, PASS 19 / 19: 15.89 ns per iteration, 1.147 x item 33** (claude/board
    results/2026-11-29-item37-xorshift-x55a10; ring 0.9237). (Was: xorshift x55a10 seed 21, 16.49 ns in simulation: a hand
    recipe, now slower in simulation than item 43.)
@@ -206,6 +205,31 @@ negative control fails). Run it before the speed items.
    measured.tsv + raw/) back. Simulated: C32 is 11.1 ns at y = 0.2 and 15.5 ns at y = 1.0 (x 0.288), F16 16.2 / 21.3
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
+
+## 2026-12-01: item 62 -- flow v14 seeds 2-4 on silicon: 171 more judged routes, three unattended runs (one route is a sample)
+Items 53 / 53b / 53c / 53d put every judged seed-1 route of flow v14 on silicon: 55 of 55 PASS. The owner (PROGRAM
+2026-11-30): "use the board more", and more than one seed of a route. Seeds 2-4 are the same flow and the same kernels on
+other placements: 171 judged routes (56 / 57 / 58 by seed), each PASS 4 / 4 m36 draws on the farm, rule-CLEAN, bits
+EQUIVALENT, ffmux-clean. Specs: research/data/suite/board/v14s234/ (mk_board_specs.py --all --stagefix --part-env, from
+the farm's v14 parts 2a-4b and their resumes). Every one was rebuilt on the farm image (request bqfill_v14s234,
+board_rebuild.sh with BQ_FASM_REPORT=1) to its recorded sdf, and its trimmed fasm md5 is written in. Nothing here is
+new code: the same board_suite.sh loop as items 53-53d, only more routes.
+
+62. **Flow v14 seeds 2 / 3 / 4 on the board** -- three unattended runs, one per seed, in any order, any time the run
+    order has nothing else (each ~2.5 h by items 53-59's pace: a rebuild of a few minutes and a short run per route).
+    `XRAY_DB` set. From the repo root, for S in 2, 3, 4:
+
+        cells/verify/toolchain.sh    # must pass
+        S=2; BQ_OUT=$HOME/runs/bq_v14s$S research/tools/suite/board_suite.sh research/data/suite/board/v14s234 $(ls research/data/suite/board/v14s234/*_s$S.spec | xargs -n1 basename | sed 's/\.spec$//') 2>&1 | tee ~/board_suite_v14s$S.log; echo "exit $?"
+
+    plus the August ring route in the same session as each run (RO_FORCE=1), its median ratio pasted beside the result.
+    **Pass: the last line `board_suite: 56 of 56 kernels PASS` (seed 2), `57 of 57` (seed 3), `58 of 58` (seed 4), exit
+    0.** Please send each ~/board_suite_v14s$S.log and $HOME/runs/bq_v14s$S/*/{board.log,judge.txt} back.
+    **Prediction, written 2026-12-01 before any run: 171 of 171 PASS** (472 / 479 / 480 calls). Dry run here
+    (BQ_MOCK=1 BQ_SKIP_REBUILD=1, all 171): 171 of 171 PASS; with a corrupted result (MOCK_CORRUPT=1) on collatz_s2,
+    fill_s3, xorshift_s4 and gather_s2: 0 of 4. Research compares each route's per-call time with its measured-band GLS
+    afterwards (board_lat_cmp.py): four seeds of one kernel on silicon say how much of the model's error is the route
+    and how much the kernel.
 
 ## 2026-11-30: item 61 -- make it fail on purpose, a third line and a third loop shape: lfsrfind's found test (a search that leaves by `break`), shortened in steps until the board gets answers wrong -- DONE: passes at 7, FAILS at 6 (GLS: the same)
 Items 54 and 55 put silicon's edge beside the GLS's on two `while` loops' exit compares: silicon failed one element

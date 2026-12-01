@@ -6,4 +6,4 @@ TRIMS=research/data/suite/board/v14s234/xorshift_s4_trims.txt
 MLIR=research/data/autorw/xorshift.mlir
 ENV=BDC_AUTO_REWRITES=0 BDC_MEM_FASTFALL=2 BDC_SHIFT_MASK=1 BDC_FORK_OUT_LINK=n11__0,n32__2 TRIM_STAGEFIX=1
 SDF=66a956de
-FASM=00000000
+FASM=29832231

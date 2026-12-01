@@ -6,4 +6,4 @@ TRIMS=research/data/suite/board/v14s234/horner_s2_trims.txt
 MLIR=research/data/autorw/horner.mlir
 ENV=BDC_AUTO_REWRITES=0 BDC_MEM_FASTFALL=2 BDC_SHIFT_MASK=1 BDC_LINK_DEPTHS=ulink_n_trueResult_10=4 BDC_FORK_OUT_LINK=n15__0,n27__3 TRIM_STAGEFIX=1
 SDF=81f507b5
-FASM=00000000
+FASM=ffbb3a67
