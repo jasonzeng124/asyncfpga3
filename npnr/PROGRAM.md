@@ -4,20 +4,6 @@ You are the only agent on branch `claude/npnr`. You run unattended on the owner'
 Nobody answers questions mid-run: decide, write down why in `npnr/JOURNAL.md`, and keep going. The owner reads the
 journal.
 
-## LOW USAGE MODE until Wednesday 2026-12-02, end of day Eastern (2026-12-03 05:00 UTC)
-
-The owner, 2026-11-30 19:2x UTC: "ok can you lwk put asyncfpga on low usage mode until wed eod".
-- It is about Claude usage. Cores are not limited: the farm and the board run as usual.
-- It lasts until Wednesday 2026-12-02, end of day Eastern (2026-12-03 05:00 UTC). After that this section no longer
-  applies, and the afpga session removes it.
-
-- **No subagents** until then.
-- **Keep your current line of work going** (the farm arms, the local flows, the two-port compound), but in fewer,
-  longer turns.
-  - While runs are going, sleep until the next one is due, with one timer at most every 60 minutes.
-  - Don't wake just to look.
-- **Start no new large investigation** until then; write it under "Later".
-
 ## Claude usage: you can see it now (owner, 2026-11-30)
 
 His words: "make sure the agents are able to be informed", "they probably wont overquota voluntarily anyway",
@@ -33,8 +19,9 @@ agent usage and total usage".
   stretch of reading). Nothing stops you, and going over for a good reason is allowed. When the week runs hot, prefer
   the cheaper way to the same result, and say in the journal when you chose to spend.
 - **Never commit it:** it names the owner's other projects.
-- **The section above** (low usage mode, or the pause) holds until it ends on Thursday 2026-12-03 05:00 UTC. After
-  that, pacing is your own judgment, with this report in hand.
+- **Low usage mode ended early,** on 2026-12-01 at about 15:00 UTC. The owner: "resume them under newer rules but
+  watch them for a bit". Pacing is your own judgment, with this report in hand; the afpga session is watching how
+  the new rules (wait on your own watchers, read in bulk, compact at 400k) change your usage.
 
 ## Owner, 2026-11-29: this bot exists to find big gains in nextpnr
 
