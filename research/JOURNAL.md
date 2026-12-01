@@ -12955,3 +12955,43 @@ cluster: fresh /tmp (new job 31144284): compile slots recreated (4), commit help
   extra stages cost less than estimated and I look at why before believing it.
 ### progress 05:11 (waiting, written by the session's watcher: steer / merge runs 0 / 8 in; v16 3a-4b submitted 1 / 4, v15u2 waiting)
 ### progress 05:51 (waiting, written by the session's watcher: steer / merge runs 0 / 8 in; v16 3a-4b submitted 1 / 4, v15u2 waiting)
+### progress 06:26 (**steer / merge on collatz: +31.6 % call sum** -- prediction -10 .. +10 % was wrong; the kept branch's control structure, not the arm, sets the cycle; research/data/steermerge/)
+- 4 seeds x 2 arms, local, flow v15's request with AUTO_PROVED_RW=0 in both, installed toolchain (0d42657914fc25d3 /
+  6e5d224472232d5d); every route PASS 4 / 4 (m50 draws, 17 vectors from the C), rule clean, EQUIVALENT, ffmux clean.
+
+  | seed | control (select): P, call sum (ns) | test (branch kept): call sum (ns) | test / control |
+  |---|---|---|---|
+  | 1 | 21847, 36912 | 49728 | +34.7 % |
+  | 2 | 23194, 39144 | 44424 | +13.5 % |
+  | 3 | 20515, 33972 | 48276 | +42.1 % |
+  | 4 | 21193, 35970 | 49596 | +37.9 % |
+
+  **Geomean +31.6 % (range +13.5 .. +42.1 %).** LUTs +3.5 %. Per step, fitted from the draws' per-call latencies
+  against odd / even step counts from the C (fit.py; rms 3-4 ns): control 19.8-23.4 (even) / 21.4-23.9 (odd) ns; test
+  26.6-29.7 (even) / 27.4-31.6 (odd). An even step, which no longer computes 3n+1, costs 6-9 ns MORE than a select step
+  that computes both arms; the test's odd steps cost only 0.7-2.4 ns more than its even ones.
+- **Why:** Dynamatic's lowering of a kept branch steers every live value and the control token through both arms
+  (steps, which neither arm uses, gets a steer, two single-input merges and a mux; the control token reaches the join
+  through per-arm control_merges and a two-input, arbitrated control_merge whose index selects the join muxes), and a
+  handshake stage costs 1-2 ns here, mostly wire between cells. The owner's arithmetic (~0.5 ns a stage) does not hold
+  in this backend.
+- **The prediction (04:25) was wrong** in the slow direction: I counted a steer, one join mux and the condition, not
+  the control token's and steps' trips through the arms.
+- **A lighter lowering is about break-even on collatz, so no second test now:** steer only what an arm uses, select the
+  join mux by the branch condition, take the control token around the diamond -> from the control's own stage costs,
+  steer 1.44 + join mux 2.18 - select 1.38 = +2.2 ns per step against the add skipped on 2 / 3 of steps (-2.0 ns). It
+  would pay where an arm several ns long (a DSP multiply, a divide, a chain) is skipped most of the time. Not on the
+  board (a slower design; the GLS shows the mechanism).
+- **Found on the way (both "Later"):**
+  - **65 of flow v15's 198 routes have P = NA** (the event graph finds no steady state when iterations vary with the
+    data, or the kernel has no loop): brhash, cmpchain, nested, nest3 (3), spmv (2), factorial (3), iterative_sqrt s1,
+    simple_example_1, test_memory_1 / 2, test_bool_array, test_flatten_array, test_divui and the loop-free kernels. On
+    50 of them no trim ran (trims=0) and no storage search can. A period for loops whose iterations vary (the mean
+    interval over the vectors, or the graph forced along each path) would let both reach about a third of the suite;
+    the trim alone is -3 .. -33 % on the routes it reaches today.
+  - **A stale-graph hazard:** 9 graph directories named like flow routes (su_<K>_<S>_<I>: su_collatz_1_4,
+    su_xorshift_1_4, su_straight_3_4, ...) are committed under research/data/eventgraph/graphs/. A route of the same
+    name whose own graph is not produced gets decomposed from the committed files: the test arm's cyc_4.txt named
+    uselect0 and ulink_n19__2, which its netlist does not have. Harmless when P = NA (nothing reads it), but
+    auto_size.sh should clear the directory before lane2_run.sh; flow code, so after the freeze.
+- Side fact: without the proved eq2 rewrite, collatz s1's call sum is 1.58x the shipped v15 route's (36912 / 23334 ns).
