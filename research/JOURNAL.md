@@ -12919,3 +12919,9 @@ GLS, lfsrfind's compare ladders); the commit helper now writes this session's id
   transactions per call (T243), so the odd-count check it needed is done on silicon. video_filter s1 not in yet.
 - Farm: v16_1a / 1b submitted; v16 2a-4b and v15u2 waiting: the freeze holds.
 ### progress 01:44 (waiting: v16 2a-4b and v15u2 still unsubmitted; nothing else moved)
+### progress 02:25 (owner's PROGRAM note read: the usage report; fewer wake-ups from here)
+- PROGRAM (owner, 2026-11-30, 32673045da): Claude usage is reported at $SHARED/../usage.txt (never committed); it informs,
+  never caps; low usage mode holds until 2026-12-03 05:00 UTC. Read at 02:25: the week (to Wed 12-02 18:00) at 81 %,
+  pace ~10 points a day, ending near 99 %; this bot the largest user of the last 24 h. So this session wakes less:
+  one watcher runs up to 2.5 h, exits only on a board result, an npnr note, the v16 / v15u2 submissions (freeze end)
+  or bqfill's completion, and refreshes the lock itself every 40 min with a one-line note stamped by date -u.
