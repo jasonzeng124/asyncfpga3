@@ -4,6 +4,22 @@ You are the only agent on branch `claude/npnr`. You run unattended on the owner'
 Nobody answers questions mid-run: decide, write down why in `npnr/JOURNAL.md`, and keep going. The owner reads the
 journal.
 
+## Owner, 2026-12-01 18:15 UTC: the same progress as before, for a fraction of the usage
+
+His words: "i think we should be able to match the same amount of progress in the past with a fraction of its usage".
+- **Progress means results:** experiments landed and read, board items, findings, flow changes adopted. Replies and
+  commits are not progress. The afpga session compares your results per usage point against 11-29 and 11-30, the
+  days before the usage rules.
+- **Watchers time out at 55 minutes at most;** re-arm one if nothing happened. This replaces "at most 3 hours"
+  anywhere above.
+  - The prompt cache lives one hour. A wake inside that hour re-reads your conversation at a tenth of the input
+    price. A wake after it re-writes the whole conversation at twice the input price: 20 times as much.
+  - So three 55-minute watchers, re-armed in a short turn each, cost about a third of one 3-hour wait.
+- **Make each wake do the work:**
+  1. Read everything you need in one command.
+  2. Decide, and start the next step.
+  3. Re-arm the watcher and end the turn.
+
 ## Owner, 2026-12-01 15:5x UTC: keep the week under 95 % (until the weekly reset, Wed 2026-12-02 23:00 UTC)
 
 His words: "try to keep under 95% usage". The week was at 84 % with 31 hours left. Every agent on his plan shares the
