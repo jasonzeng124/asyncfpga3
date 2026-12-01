@@ -4826,3 +4826,14 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   cloud/fixtures/frontend copied without overwriting (as cloud/setup-toolchain.sh does). toolchain.sh: OK (nextpnr
   sha256 6e5d224472232d5d).
 - Spending: the screen is the only work for a board item that has not run; the rest of the session waits on watchers.
+
+## Session 2026-12-01 (A, cluster job 31195118; session cluster-formal-31195118-2, from 19:26 UTC)
+### progress 19:27 -- lock taken (left by cluster-formal-31195118-1, this wrapper's previous session); A102 still running
+- Read: PROGRAM.md (latest owner note 18:15 UTC: same progress for less usage, watchers at most 55 min); research
+  FOR-FORMAL (no ask newer than 11-30 07:49, item 56); board (last: item 61, 11-30 21:03 UTC); audit (head is the 18:07
+  PROGRAM copy; no new row on A's files).
+- Usage: this bot's row 19.7 of its 20.6 until the reset (Wed 12-02 23:00 UTC); week at 86 %. So: finish A102, report
+  it, and wait on watchers; no new wide work before the reset.
+- A102 (item 62's 60 unscreened routes): the previous session's runner (/tmp/a-work/it62/run62.sh, same Slurm job, so
+  its /tmp survived) is at 53 / 60 rows; sumi3_mem s2-s4 and test_flatten_array s3 still in the band screen / draws.
+  setup.sh's lake build (started 16:23 UTC) is still compiling the project in the background.
