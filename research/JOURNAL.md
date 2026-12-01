@@ -13143,3 +13143,4 @@ cluster: /tmp kept (same job): slots file (4), commit helper (SID updated), farm
   plain bar stays. Datum sent: v14's seed-1 routes pass the full gate with every arc at SLOW_MAX and the harness at
   83.3 MHz (12 / 12 so far).
 - Week at 89 % (+2 in an hour, all agents); this bot 22.1. At 93 % no new work starts (PROGRAM).
+### progress 23:20 (waiting, written by the session's watcher: v16 parts done 6 / 8; v15 resumes submitted 8 / 8; v15u2 running)
