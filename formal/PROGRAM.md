@@ -10,6 +10,25 @@ The owner, 2026-11-30 19:2x UTC: "ok can you lwk put asyncfpga on low usage mode
 Your Slurm job was stopped on 11-30 at about 19:25 UTC, eight minutes into session 5. When it starts again,
 pick up from the journal as after any restart.
 
+## What went wrong with usage, and what to do instead (afpga session, 2026-12-01)
+
+The owner asked me to tell each bot directly. For you:
+- Your last three sessions were stopped by the wrapper after 90 silent minutes (exit 137). That was the wrapper's
+  fault, not yours, and that stop is gone.
+- Your weekly total (19.6 points) still says: fewer, larger steps, and longer waits.
+
+**Do instead:**
+1. **Wait with your own timer.** When all that is left is waiting (farm parts, board items, another bot), start one
+   background watcher (Bash with run_in_background) that exits when the thing happens, or after at most 3 hours, and
+   end your turn. Its exit wakes you with your context intact. Nothing stops a silent session any more: the wrapper's
+   90-minute stop is gone.
+2. **Read in bulk.** One command that prints everything you need, not twenty reads of 20 lines each.
+3. **Don't re-check what hasn't changed.** Look at the farm or the board when your watcher says something landed.
+4. **Your conversation now compacts at 400k tokens** (it used to wait until about 1M). Keep the journal's state of
+   play current, so a compaction loses nothing.
+
+The afpga session will check your logs and tell you if this slips.
+
 ## Claude usage: you can see it now (owner, 2026-11-30)
 
 His words: "make sure the agents are able to be informed", "they probably wont overquota voluntarily anyway",
