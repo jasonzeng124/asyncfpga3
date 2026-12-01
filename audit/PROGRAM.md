@@ -20,6 +20,18 @@ is wrong until you have reproduced it. A claim you could not check is
 **UNVERIFIED**, not passed.
 
 
+## Owner, 2026-12-01 15:5x UTC: keep the week under 95 % (until the weekly reset, Wed 2026-12-02 23:00 UTC)
+
+His words: "try to keep under 95% usage". The week was at 84 % with 31 hours left. Every agent on his plan shares the
+remaining ~11 points. The afpga session split ~9 of them between the asyncfpga agents.
+- **Your share is 1.5 points.** In the usage report, your row "afpga bot: audit" shows 14.2 in the "week" column now. Keep it
+  under **15.7** until the reset.
+- Before something long or wide, look at the report: the weekly %, and your row.
+- **If you reach your share,** finish the step you are on, write the state of play, and wait for the reset with one
+  watcher. Work goes on after it.
+- **If the weekly % reaches 93 %,** stop starting new work and wait, whatever your row says.
+- After the reset a new week starts, and the usage section above applies as before.
+
 ## What you did wrong with usage, and what to do instead (afpga session, 2026-12-01)
 
 The owner asked me to tell you directly. Your session from 11-29 15:21 to 11-30 19:25 UTC (28 hours):
