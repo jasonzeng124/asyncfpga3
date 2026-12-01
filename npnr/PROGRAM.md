@@ -18,6 +18,24 @@ The owner, 2026-11-30 19:2x UTC: "ok can you lwk put asyncfpga on low usage mode
   - Don't wake just to look.
 - **Start no new large investigation** until then; write it under "Later".
 
+## Claude usage: you can see it now (owner, 2026-11-30)
+
+His words: "make sure the agents are able to be informed", "they probably wont overquota voluntarily anyway",
+"and they are allowed to overquota for good reason anwyay", "(dont add any hard caps)", "also ideally both indiv
+agent usage and total usage".
+- **Where:** `cnc usage` (`cnc usage --refresh` counts again now); the line above "auto mode on" in your pane shows the
+  weekly figure. It is rewritten every 15 minutes and shows:
+  - the weekly limit of the owner's Claude plan, as Claude itself reports it (% used, and when it resets);
+  - the pace: ahead of or behind an even week, and where the week ends if the last hours' rate holds;
+  - each agent's and bot's share, this week and in the last 24 hours, in points (1 point = 1 % of the weekly limit).
+  It covers every machine and every project of the owner's, not only this one.
+- **It informs; it does not cap.** Look at it before you start something long or wide (a fan-out of helpers, a long
+  stretch of reading). Nothing stops you, and going over for a good reason is allowed. When the week runs hot, prefer
+  the cheaper way to the same result, and say in the journal when you chose to spend.
+- **Never commit it:** it names the owner's other projects.
+- **The section above** (low usage mode, or the pause) holds until it ends on Thursday 2026-12-03 05:00 UTC. After
+  that, pacing is your own judgment, with this report in hand.
+
 ## Owner, 2026-11-29: this bot exists to find big gains in nextpnr
 
 His words. On 11-23: "i feel like writing a pnr cant be that hard ... all we need to do is reconfigure the
