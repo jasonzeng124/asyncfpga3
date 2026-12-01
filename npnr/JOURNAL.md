@@ -4,6 +4,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **Flow v16 (research: v15 + the adopted patch) s1 against v15: P -9.7 % over 38 pairs, latency -10.3 % over 55, 57 / 57
+  PASS. v16 is the baseline for any next A/B.**
 - **Usage budget until 12-02 23:00 UTC** (PROGRAM 567d07129a): row under 9.4; one watcher, few turns, no new investigation.
 - **Silicon (board items 60 / 60b, 11-30 20:3x UTC): the adopted patch with TFC's knobs on research's two-port routes:
   test_stdint 0.941 per call, mul_example 0.736, all arrays right; both inside my predicted ranges.** v16 (= v15 +
@@ -991,3 +993,6 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 ### 2026-12-01 17:14 UTC: tfc4 seeds 2-4 near final: P -4.6 / -7.9 / -6.8 %; prediction met at all four seeds
 - **tfc4 at seeds 2-4 (flow v14 + the adopted patch with TFC's knobs, tc/a13), against v14's same kernel and seed, both PASS** (npnr/tools/ab_seeds.py; s2 45 / s3 40 / s4 30 of 46 tasks finished): seed 2: P 0.954 over 22 kernels, call latency 0.960 over 10, PASS 32 / 32; seed 3: P 0.921 over 18, latency 0.969 over 11, PASS 29 of v14's 30; seed 4: P 0.932 over 20, latency 0.932 over 9, PASS 29 of 30. With seed 1 (arm TFC: 0.936 over 19, latency 0.920 over 12): **P -4.6 .. -7.9 % at every seed, latency -3.1 .. -8.0 %**; my prediction (-3 .. -9 %, PASS within 2) is met at all four. The two kernels lost are those of my 17:1x note (test_stdint s3: a draw; test_loop_free s4: the bench clock after 3 seeds; over 67 TFC-family routes the harness reaches a median 97.4 MHz, min 83.5, so not a systematic cost of the knobs).
 - v16_1a is done (research scores v16 against v15). Next wake: when tfc4s4 is done (one watcher).
+
+### 2026-12-01 18:58 UTC: flow v16 (v15 + the adopted patch) seed 1 against v15: P -9.7 % over 38 pairs, latency -10.3 % over 55
+- Research (FOR-NPNR 17:3x): v16 s1 against v15 s1, same kernel: P geomean -9.7 % (28 faster, 8 slower; twoloops +22.3 %, xorshift +10.3 %), call latency sum -10.3 % over 55 (42 / 9); 57 / 57 finished routes PASS. Larger than against v14 (-4.6 .. -7.9 % at four seeds): on the two-port flow the memory port no longer dominates, so more of the cycle is what the patch shortens (as two-port mul_example -27.9 %, test_stdint -9.0 %). v16 is my baseline from now on.
