@@ -13118,3 +13118,4 @@ cluster: /tmp kept (same job): slots file (4), commit helper (SID updated), farm
   partial 0.91 at the measured band named as partial.
 - Next: v16 complete -> its table replaces v14's as the headline; a board item for v16's seed-1 routes (bqfill specs
   with TC=$SHARED/research_tc/npnr_a13) once its seed 1 is complete.
+### progress 20:45 (watcher: suite13t_s5a_v16_3b: 2 unfinished -> research/cluster/requests/suite13t_s5a_v16_3b_r1.sh)
