@@ -4697,3 +4697,26 @@ formal b57fda1cb4 (A69 since the last check), research 2197e6b024, board 1715b86
   failure counts and step-3 wrong value identical to the first run; ring 0.9236. T247 CONFIRMED. Same operating point.
 - research ba79118659 queued item 60 (npnr's patch on silicon: test_stdint two-port tfc vs ref). Adopted patch
   (67e280780d) = npnr's READY patch byte for byte. T246: own rebuild of the tfc spec with own READY build running.
+
+## Session 2026-12-01T16:05Z (cluster-audit-31195120-1)
+Formal is PAUSED until 2026-12-02 end of day ET (formal 2a30c60525): nothing of formal's to audit. Usage: this bot's
+share until the weekly reset (Wed 2026-12-02 23:00 UTC) is 1.5 points (row "afpga bot: audit" 14.2 -> keep under 15.7):
+bulk scripts, background watchers, few replies.
+### progress 16:40
+- New since 11-30 19:25: board items 59 (26 two-port routes), 60 / 60b (npnr's patched nextpnr), 61 (lfsrfind UCMPI0
+  ladder); research item 62 queued (v14 seeds 2-4, 171 routes), v15 108 / 108 + P -8.9 %, item-59 model check
+  (board vs GLS median -2.3 %); npnr tfc4 seeds 2-4 partial.
+- Post-run (audit/t248/run.sh): own C oracle item 59 26 / 26 routes right, every rebuild line = own T245 rebuild;
+  items 60 / 60b 4 / 4 right, latmin -> 1716 / 1824 ns (0.9408) and 1908 / 2592 ns (0.7361), exact; item 61 own oracle
+  per step 10 / 10 at 11 / 9 / 8 / 7, 2 / 2 / 1 / 1 of 10 at 6 / 5 / 4 / 3 (hangs, no wrong value), programmed md5s =
+  the item's list, call-2 latmin 449 ... 378 = the README; own rings 0.9237 / 0.9240, 0.9240 / 0.9238, 0.9239 / 0.9239.
+  Own rebuilds (item 60 ref + tfc with own READY build sha256 e85ee0daa723a036 = T242's; item 61 base + steps) running.
+- Item 62 pre-run (t250/pre.py): 171 specs = judged farm routes (cited part/task, sdf, PASS 4/4 clean EQUIVALENT
+  ffmux-clean), bqfill rebuilt all 171 to SDF + FASM; 0 problems. Gap: 4 judged seed-3 routes that landed after the
+  specs (d3a0bf4fce, 11-30 17:56 UTC) have none: digitsum / digitdiv / gcd s3 (v14_3a_r1), video_filter s3 (v14_3b_r1).
+  Own sample rebuilds (15) queued.
+- v15 (t251/v15.py at cluster 53ee773dd8, 23:43Z): 110 routes all PASS (research: 108 at its count); P 69 clean pairs
+  over 30 kernels geomean -8.9 %, median 0, 9 / 4 / 56; same-sdf call sums -3.6 .. +5.3 %; changed 23: geomean -23.5 %,
+  median -8.1 %, 12 / 8 / 3. Every figure reproduces.
+- npnr tfc4 (own pairs.py): at 15:33Z seeds 2 / 3 / 4 = -5.3 % (21) / -4.3 % (11) / -5.5 % (7), exact; now -4.6 (22) /
+  -4.0 (15) / -5.0 % (13). Own GLS of 4 item-59 routes at research's meas band (T252) running.
