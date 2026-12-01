@@ -13025,3 +13025,8 @@ cluster: fresh /tmp (new job 31144284): compile slots recreated (4), commit help
   reproducing research/data/corner/'s method; usage 83 % of the week with 33 h left (pace ends near 98 %), so it waits
   for v15 complete and the end of the low usage mode (2026-12-03 05:00 UTC). Noted for the next session.
 ### progress 14:42 (waiting, written by the session's watcher: v16 3a-4b submitted 4 / 4; v15u2 waiting)
+
+## Session 2026-12-01 15:29 UTC -- cluster-research-31144284-1, second start (job 31144284 requeued: now ends 2026-12-03 15:25 UTC; fresh /tmp; LOW USAGE MODE until 2026-12-03 05:00 UTC) -- (in progress)
+Toolchain: patches.sha 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d   Seeds: -
+Lock: this wrapper's own (14:42:13Z, the first start of job 31144284, which the requeue ended), taken 15:29 UTC.
+cluster: fresh /tmp again (requeue at 15:25 UTC): compile slots (4) and the commit helper recreated.
