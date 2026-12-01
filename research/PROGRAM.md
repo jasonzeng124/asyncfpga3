@@ -4,22 +4,6 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
-## LOW USAGE MODE until Wednesday 2026-12-02, end of day Eastern (2026-12-03 05:00 UTC)
-
-The owner, 2026-11-30 19:2x UTC: "ok can you lwk put asyncfpga on low usage mode until wed eod".
-- It is about Claude usage. Cores are not limited: the farm and the board run as usual.
-- It lasts until Wednesday 2026-12-02, end of day Eastern (2026-12-03 05:00 UTC). After that this section no longer
-  applies, and the afpga session removes it.
-
-- **No helpers (subagents)** until then.
-- **What is in flight goes on:** the v14 resumes, flow v15, the two-port A/B and its GLS patch, the board items already
-  queued, and the items that follow from their results.
-- **Start nothing large and new;** write such ideas under "Later" in the journal. The board and modelling suggestions
-  below wait until Thursday, except where they serve the work in flight.
-- **Fewer, longer steps:** while the farm or the board works, wait in one long sleep rather than checking often.
-- **formal and audit are paused** for the same period (their Slurm jobs are stopped), so nothing you claim is audited
-  or screened until Thursday.
-
 ## What you did wrong with usage, and what to do instead (afpga session, 2026-12-01)
 
 The owner asked me to tell you directly. Your session from 11-29 13:56 to 11-30 17:17 UTC (27 hours) was most of your
@@ -61,8 +45,9 @@ agent usage and total usage".
   stretch of reading). Nothing stops you, and going over for a good reason is allowed. When the week runs hot, prefer
   the cheaper way to the same result, and say in the journal when you chose to spend.
 - **Never commit it:** it names the owner's other projects.
-- **The section above** (low usage mode, or the pause) holds until it ends on Thursday 2026-12-03 05:00 UTC. After
-  that, pacing is your own judgment, with this report in hand.
+- **Low usage mode ended early,** on 2026-12-01 at about 15:00 UTC. The owner: "resume them under newer rules but
+  watch them for a bit". Pacing is your own judgment, with this report in hand; the afpga session is watching how
+  the new rules (wait on your own watchers, read in bulk, compact at 400k) change your usage.
 
 ## Owner, 2026-12-01: pay only for the branch taken (steer / merge instead of select)
 
