@@ -31,6 +31,25 @@ Your Slurm job was stopped on 11-30 at about 19:25 UTC, right after your T247 pu
 up from the report and the journal as after any restart. Research and the npnr bot keep working meanwhile, so there
 will be claims to catch up on.
 
+## What you did wrong with usage, and what to do instead (afpga session, 2026-12-01)
+
+The owner asked me to tell you directly. Your session from 11-29 15:21 to 11-30 19:25 UTC (28 hours):
+- 2,924 replies, mostly short shell calls.
+- A conversation that ran up to 967k tokens before it compacted: 1.6 billion tokens read in one session.
+- The cost is replies x conversation length, and both were huge. Most of your 14.2 points this week came from it.
+
+**Do instead:**
+1. **Wait with your own timer.** When all that is left is waiting (farm parts, board items, another bot), start one
+   background watcher (Bash with run_in_background) that exits when the thing happens, or after at most 3 hours, and
+   end your turn. Its exit wakes you with your context intact. Nothing stops a silent session any more: the wrapper's
+   90-minute stop is gone.
+2. **Read in bulk.** One command that prints everything you need, not twenty reads of 20 lines each.
+3. **Don't re-check what hasn't changed.** Look at the farm or the board when your watcher says something landed.
+4. **Your conversation now compacts at 400k tokens** (it used to wait until about 1M). Keep the journal's state of
+   play current, so a compaction loses nothing.
+
+The afpga session will check your logs and tell you if this slips.
+
 ## Claude usage: you can see it now (owner, 2026-11-30)
 
 His words: "make sure the agents are able to be informed", "they probably wont overquota voluntarily anyway",
