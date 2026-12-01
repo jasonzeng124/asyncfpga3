@@ -4,6 +4,22 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Owner, 2026-12-01 18:15 UTC: the same progress as before, for a fraction of the usage
+
+His words: "i think we should be able to match the same amount of progress in the past with a fraction of its usage".
+- **Progress means results:** experiments landed and read, board items, findings, flow changes adopted. Replies and
+  commits are not progress. The afpga session compares your results per usage point against 11-29 and 11-30, the
+  days before the usage rules.
+- **Watchers time out at 55 minutes at most;** re-arm one if nothing happened. This replaces "at most 3 hours"
+  anywhere above.
+  - The prompt cache lives one hour. A wake inside that hour re-reads your conversation at a tenth of the input
+    price. A wake after it re-writes the whole conversation at twice the input price: 20 times as much.
+  - So three 55-minute watchers, re-armed in a short turn each, cost about a third of one 3-hour wait.
+- **Make each wake do the work:**
+  1. Read everything you need in one command.
+  2. Decide, and start the next step.
+  3. Re-arm the watcher and end the turn.
+
 ## Owner, 2026-12-01 15:5x UTC: keep the week under 95 % (until the weekly reset, Wed 2026-12-02 23:00 UTC)
 
 His words: "try to keep under 95% usage". The week was at 84 % with 31 hours left. Every agent on his plan shares the
@@ -33,7 +49,7 @@ The owner asked me to tell you directly. Your session from 11-29 13:56 to 11-30 
 
 **Do instead:**
 1. **Wait with your own timer.** When all that is left is waiting (farm parts, board items, another bot), start one
-   background watcher (Bash with run_in_background) that exits when the thing happens, or after at most 3 hours, and
+   background watcher (Bash with run_in_background) that exits when the thing happens, or after at most 55 minutes, and
    end your turn. Its exit wakes you with your context intact. Nothing stops a silent session any more: the wrapper's
    90-minute stop is gone.
 2. **Read in bulk.** One command that prints everything you need, not twenty reads of 20 lines each.
