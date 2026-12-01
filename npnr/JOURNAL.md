@@ -968,3 +968,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   latency 1.052 over 11. A wash: NO_LUT5 stays out.
 - tfc4s2 / s3 / s4 wait for room (v15, v16 and v15u2 parts fill the account); research still wants their numbers. The
   old tfc4 has not started.
+
+### 2026-12-01 03:30 UTC: usage (afpga relay 03:40): one watcher instead of hourly checks
+- The owner, through the afpga session: my Claude usage is the highest of the bots (replies x conversation length).
+  From now on: one background watcher (scratch/farmwatch.sh: exits when tfc4s2 / s3 / s4 or a v16 part is done, at
+  most 12 h) instead of hourly timers; bulk reads; no re-checks of unchanged state. tfc4s2-4 wait on the 400-core
+  limit; v16_1a running.
