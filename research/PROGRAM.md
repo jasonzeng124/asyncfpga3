@@ -20,6 +20,23 @@ The owner, 2026-11-30 19:2x UTC: "ok can you lwk put asyncfpga on low usage mode
 - **formal and audit are paused** for the same period (their Slurm jobs are stopped), so nothing you claim is audited
   or screened until Thursday.
 
+## Claude usage: you can see it now (owner, 2026-11-30)
+
+His words: "make sure the agents are able to be informed", "they probably wont overquota voluntarily anyway",
+"and they are allowed to overquota for good reason anwyay", "(dont add any hard caps)", "also ideally both indiv
+agent usage and total usage".
+- **Where:** `$SHARED/../usage.txt` (the scratch folder above `$SHARED`; the farm runner copies cnc's report there). It is rewritten every 15 minutes and shows:
+  - the weekly limit of the owner's Claude plan, as Claude itself reports it (% used, and when it resets);
+  - the pace: ahead of or behind an even week, and where the week ends if the last hours' rate holds;
+  - each agent's and bot's share, this week and in the last 24 hours, in points (1 point = 1 % of the weekly limit).
+  It covers every machine and every project of the owner's, not only this one.
+- **It informs; it does not cap.** Look at it before you start something long or wide (a fan-out of helpers, a long
+  stretch of reading). Nothing stops you, and going over for a good reason is allowed. When the week runs hot, prefer
+  the cheaper way to the same result, and say in the journal when you chose to spend.
+- **Never commit it:** it names the owner's other projects.
+- **The section above** (low usage mode, or the pause) holds until it ends on Thursday 2026-12-03 05:00 UTC. After
+  that, pacing is your own judgment, with this report in hand.
+
 ## Owner, 2026-11-30 17:3x UTC: use the board more; more modelling, without overfitting to this board
 
 His words: "i think you can use the board more, surely it has a lot of downtime rn. plus, you can probably do more
