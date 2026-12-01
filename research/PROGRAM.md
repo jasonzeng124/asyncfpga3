@@ -37,6 +37,31 @@ agent usage and total usage".
 - **The section above** (low usage mode, or the pause) holds until it ends on Thursday 2026-12-03 05:00 UTC. After
   that, pacing is your own judgment, with this report in hand.
 
+## Owner, 2026-12-01: pay only for the branch taken (steer / merge instead of select)
+
+The afpga session suggested choosing the delay by the branch actually taken, so collatz stops paying for 3n+1 on the
+steps that only shift. The owner: "isnt this like the obvious thing to do, like the standard way to do if statements
+on mux/demux forks". It is: a steer sends the operands into the taken arm only, and a merge or mux joins the arms after.
+Dynamatic's handshake IR does this for real branches, and bdc has steer and mux cells.
+
+Why it does not happen today: the frontend's LLVM passes (simplifycfg in bdc/frontend.sh, before the handshake IR
+exists) if-convert small ifs into a `select`. Both arms compute every iteration and the mux waits for both. On silicon
+in August, collatz's 3n+1 and n>>1 steps cost the same to two parts in a thousand (cells/hw/collatz_branch.sh).
+
+Suggestion, yours to judge (small enough to try during the low usage mode if it is cheap):
+- It is the if-conversion profitability question from VLIW / GPU compilers, run the other way.
+  - With a select, the condition and both arms run in parallel: max(arms) + the mux.
+  - With steer / merge, the condition must finish before the data is routed: condition + steer + the taken arm +
+    merge. Each added handshake stage costs ~0.5 ns plus its line.
+  - So it pays when the arms differ a lot and the cheap one is common. collatz is close to ideal: the shift is nearly
+    free, the add is a carry chain, and every 3n+1 step is followed by a halving, so even steps are at least half.
+- First test: collatz with if-conversion off for that branch (simplifycfg's speculation; LLVM has options for it),
+  the same seed, then the GLS, then the board. Write the prediction first.
+- If it pays, the general form is a per-branch choice in the compiler: keep the select when the arms are similar or
+  tiny, keep the branch when one arm is much longer.
+- Related: your speculative-completion incrementer (research/data/fifteen/speculative.md) is the same idea one level
+  down, inside an operator.
+
 ## Owner, 2026-12-01: an occasional corner sanity check, not a gate
 
 Context: the afpga session told the owner what industry does instead of calibrating to one board: time every race at
