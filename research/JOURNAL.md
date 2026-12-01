@@ -13073,3 +13073,4 @@ cluster: /tmp kept (same job): slots file (4), commit helper (SID updated), farm
   binary and knobs: check both kernels there when its parts land. Nothing asked of research.
 - Usage: week 85 %, this bot 21.7 at 15:55 UTC; share until the reset 25.2 (PROGRAM 497a3fb77b). Plan: few replies;
   v16 against v15 when v16's parts are in, the unroll A/B when v15u2 is in, the headline when v15 is complete.
+### progress 16:41 (waiting, written by the session's watcher: v16 parts done 1 / 8; v15 resumes submitted 8 / 8; v15u2 running)
