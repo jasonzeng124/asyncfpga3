@@ -1,0 +1,60 @@
+build_bench.sh: MODE=BD_NO_TIGHTEN -- building stencil_2d_bench_gen directly, select channels at bdc/emit.py's unmeasured SELECT_PAD estimate
+auto: MLIR rewrites off (BDC_AUTO_REWRITES=1 applies the three md5-keyed proven rewrites)
+auto: stencil_2d: merge out/res links ['ucontrol_merge0', 'ucontrol_merge1', 'ucontrol_merge2'] / ['ucontrol_merge0', 'ucontrol_merge1', 'ucontrol_merge2']; fork out links []; link fast fall 0; const data 1; ring counts olinks 1
+wrote build/gen/stencil_2d_kernel_bench.v: module bdc_stencil_2d, 177 matched delay(s)
+wrote build/gen/stencil_2d_bench_gen.v: module stencil_2d_bench_gen (real DUT for stencil_2d)
+build_bench.sh: applying 177 measured  delay size(s) from research/data/suite/board/v14s234/stencil_2d_s2_sizes.vh
+  ok      nextpnr-xilinx-lut-pinmap.patch        131 LUTs written into the bitstream with permuted pins
+  ok      nextpnr-xilinx-dsp-areg.patch          DSP cascade register mode encoded wrong
+  ok      nextpnr-xilinx-dsp-constpins.patch     8 DSP48E1 pins with no route got no bit (INMODE gated A to zero)
+  ok      nextpnr-xilinx-rloc-group.patch        RLOC_GROUP relative placement (bd_link C node next to its latch)
+  ok      nextpnr-xilinx-rloc-group.patch        RLOC_GROUP columns as tall as the device (whole latch bank, delay chain, a whole pipeline)
+  ok      nextpnr-xilinx-rloc-group.patch        RLOC_SLOT/RLOC_COL slot-ordered, multi-column groups (spine v5+)
+  ok      nextpnr-xilinx-place-weight.patch      PLACE_WEIGHT net weighting in both placers
+  ok      nextpnr-xilinx-ff-timing.patch         slice FF CK->Q/setup/hold from the chipdb, not 100 ps placeholders
+  ok      nextpnr-xilinx-lut-perm-sink.patch     SDF INTERCONNECT to a permuted LUT pin was the placer's estimate (0 ps in-slice), not the route
+  ok      nextpnr-xilinx-const-sinks.patch       GND sinks routeVcc's 50k-wire BFS missed stayed unrouted (F7/F8 select read 1, constant-D flop had no FFMUX)
+  binary  $TC/openxc7/bin/nextpnr-xilinx
+  sha256  6460a0773a673b7d
+== synthesis (stencil_2d_bench_gen) ==
+             34 link/stage bank(s) that ARE one LUT (W<=2), 46 wider bank(s) where only the named bit is constrained
+             521 latch LUT(s) across those banks, 80 of them grouped (15.4%)
+             10 group(s) also hold their select consumer's LUTs
+        1   BUFG
+       75   CARRY4
+      999   FDCE
+       42   FDPE
+     1044   FDRE
+        6   LUT1
+      549   LUT2
+      190   LUT3
+      290   LUT4
+      142   LUT5
+     1133   LUT6
+        2   OBUF
+        1   BUFG
+      122   CARRY4
+      999   FDCE
+       42   FDPE
+     1044   FDRE
+      168   LUT1
+     1393   LUT2
+      225   LUT3
+      417   LUT4
+      143   LUT5
+     1398   LUT6
+      576   LUT6_2
+        2   OBUF
+
+== place and route ==
+routed. (attempt 1/1: 88.32 MHz)
+TIMING: fclk0_bufg closes at 88.32 MHz (target 83 MHz)
+FASM:  5900 occupied LUT sites, 42 global buffer lines
+
+== bitstream ==
+2083888 bytes -> build/hw/stencil_2d_bench_gen/stencil_2d_bench_gen.bit
+routed SDF -> build/hw/stencil_2d_bench_gen/stencil_2d_bench_gen.sdf
+BD_DSP=1
+BD_RLOC=v2
+
+build_bench.sh PASS
