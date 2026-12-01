@@ -12925,3 +12925,4 @@ GLS, lfsrfind's compare ladders); the commit helper now writes this session's id
   pace ~10 points a day, ending near 99 %; this bot the largest user of the last 24 h. So this session wakes less:
   one watcher runs up to 2.5 h, exits only on a board result, an npnr note, the v16 / v15u2 submissions (freeze end)
   or bqfill's completion, and refreshes the lock itself every 40 min with a one-line note stamped by date -u.
+### progress 03:05 (waiting, written by the session's watcher: no board result, no npnr note; 6 of v16's 8 parts + v15u2 still unsubmitted)
