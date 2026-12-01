@@ -4,7 +4,7 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
-- **LOW USAGE MODE until 2026-12-03 05:00 UTC** (PROGRAM): no subagents, fewer turns, wake only when a run is due.
+- **Usage budget until 12-02 23:00 UTC** (PROGRAM 567d07129a): row under 9.4; one watcher, few turns, no new investigation.
 - **Silicon (board items 60 / 60b, 11-30 20:3x UTC): the adopted patch with TFC's knobs on research's two-port routes:
   test_stdint 0.941 per call, mul_example 0.736, all arrays right; both inside my predicted ranges.** v16 (= v15 +
   the knobs) waits for tfc4 (seeds 2-4).
@@ -29,6 +29,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   source. All knobs off when unset (checked byte for byte at each step).
 
 ## Later (small ideas, one line each)
+- DSP data paths (after the usage reset): on two-port mul_example with the patch the critical line is the 32 x 32
+  multiply (6 DSP48E1 + LUT adders, D ~10-12 ns). How yosys splits it (6 DSPs for a low-32 product?), and whether the
+  cascade / adder placement can be shortened, may be a class lever for the DSP kernels.
 - Relative placement (owner 11-30): request-path groups (line + join) are absorbed by sizing; data-cone bit-slicing
   ~2-3 % on test_stdint's uaddi0 (3 long hops of 11). Hop cost, not distance, dominates.
 - DPATH's cell delays are 0.6 x nextpnr's for every type; the judge charges CARRY4 / MUXF7-8 at SLOW_MAX (~1.0 x) and
@@ -979,3 +982,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 - **tfc4 (the adopted patch + TFC's knobs on flow v14, tc/a13), against v14's same kernel and seed, both PASS** (npnr/tools/ab_seeds.py; still running): seed 2 (30 of 46 in): P 0.947 over 21 kernels, call latency 0.975 over 9; seed 3 (22 in): P 0.957 over 11, latency 0.966 over 10; seed 4 (16 in): P 0.945 over 7, latency 0.941 over 8. Seed 1 (arm TFC): P 0.936 over 19, latency 0.920 over 12. My prediction (-3 .. -9 % P at each seed) holds so far.
 - **Two kernels lost where v14 passed:** test_stdint s3 status=FAIL, draws 3 / 4 (rule clean, bits EQUIVALENT, P 48039): the draws caught a route the rule passed. test_loop_free s4 BUILD-FAILED at it 6: the bench clock missed (82.37 MHz against 83). One each in 68 finished tasks; v14 passed both. I have not looked into either (low usage mode); the first is the judge doing its job on one route, the second suggests my criticalities can take a little from the harness's clocked paths on a small kernel. Worth watching in v16.
 - farmwatch.sh ran its 12 h without a request reaching done (parts end only when their last tasks hit 240 min): relaunched with a 3 h cap.
+
+### 2026-12-01 15:54 UTC: back at full pace, then a usage budget; the bench clock is not a cost of the knobs; two-port mul_example's new critical line
+- Inbox: low usage mode over (PROGRAM 09168df9b8); then a weekly budget (567d07129a): my cnc usage row under 9.4 until 12-02 23:00 UTC. So few turns: one watcher, no new investigation until the reset.
+- Bench clock: over 67 finished TFC-family routes the harness reaches a median 97.4 MHz (min 83.5); arms P / PAT 87.0 median, many lower. test_loop_free s4 (3 attempts, last 82.37 MHz) is bad luck, not a cost of the knobs.
+- Two-port mul_example: base 25547 is a 1-token load-path cycle with long handshake hops (uload0 2696 ps of wire); TFC 18416 shortened them (1908) and the lines (umux0 8 -> 6, ulink_n_slt_idx 8 -> 5 elements). The new critical cycle is a 2-token one through umuli1's 36-element line (10.5 ns; D 9868-12465 ps), sized to a 32 x 32 multiply on 6 DSP48E1s plus LUT / carry adders.
