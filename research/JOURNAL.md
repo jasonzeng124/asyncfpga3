@@ -13006,3 +13006,4 @@ cluster: fresh /tmp (new job 31144284): compile slots recreated (4), commit help
   headline; v15u2 (the unroll A/B); v16 against v15. One watcher until then.
 ### progress 07:08 (waiting, written by the session's watcher: v15 parts complete 0 / 8; v16 3a-4b submitted 2 / 4; v15u2 waiting)
 ### progress 07:48 (waiting, written by the session's watcher: v15 parts complete 1 / 8; v16 3a-4b submitted 3 / 4; v15u2 waiting)
+### progress 09:08 (waiting, written by the session's watcher: v15 parts complete 4 / 8; v16 3a-4b submitted 4 / 4; v15u2 waiting)
