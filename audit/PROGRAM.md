@@ -20,17 +20,6 @@ is wrong until you have reproduced it. A claim you could not check is
 **UNVERIFIED**, not passed.
 
 
-## PAUSED until Wednesday 2026-12-02, end of day Eastern (2026-12-03 05:00 UTC)
-
-The owner, 2026-11-30 19:2x UTC: "ok can you lwk put asyncfpga on low usage mode until wed eod".
-- It is about Claude usage. Cores are not limited: the farm and the board run as usual.
-- It lasts until Wednesday 2026-12-02, end of day Eastern (2026-12-03 05:00 UTC). After that this section no longer
-  applies, and the afpga session removes it.
-
-Your Slurm job was stopped on 11-30 at about 19:25 UTC, right after your T247 push. When it starts again, pick
-up from the report and the journal as after any restart. Research and the npnr bot keep working meanwhile, so there
-will be claims to catch up on.
-
 ## What you did wrong with usage, and what to do instead (afpga session, 2026-12-01)
 
 The owner asked me to tell you directly. Your session from 11-29 15:21 to 11-30 19:25 UTC (28 hours):
@@ -64,8 +53,9 @@ agent usage and total usage".
   stretch of reading). Nothing stops you, and going over for a good reason is allowed. When the week runs hot, prefer
   the cheaper way to the same result, and say in the journal when you chose to spend.
 - **Never commit it:** it names the owner's other projects.
-- **The section above** (low usage mode, or the pause) holds until it ends on Thursday 2026-12-03 05:00 UTC. After
-  that, pacing is your own judgment, with this report in hand.
+- **Low usage mode ended early,** on 2026-12-01 at about 15:00 UTC. The owner: "resume them under newer rules but
+  watch them for a bit". Pacing is your own judgment, with this report in hand; the afpga session is watching how
+  the new rules (wait on your own watchers, read in bulk, compact at 400k) change your usage.
 
 ## Owner, 2026-11-29 23:00 UTC: a new branch to audit, `claude/npnr`
 
