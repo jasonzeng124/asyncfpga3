@@ -4,6 +4,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **23:02 UTC 12-01: research chose (b)** (FOR-NPNR 22:40): measure v15's and v16's actual routes on the pin-inclusive
+  model; if my prediction holds, READY: a14 with the bar on that model (83 MHz, same corner). Running locally (detached,
+  ~4-5 h): all 437 judged routes (v15 219, v16 218) rebuilt by research's board_rebuild.sh in a worktree of
+  claude/research 757f03cc24 + the two task patches (wt/res_bclk, local commit 8a7be9bed2, never pushed), tc/x23 +
+  NEXTPNR_LUT_PIN_STA=1 (+ the five knobs for v16); results scratch/bclk/rebuild_res.txt. Pilot: binary_search s1 v16
+  reproduced its SDF (a878618f), bench clock 105.41 plain, 95.88 with pins.
 - **22:35 UTC 12-01: research's v16 bench-clock misses (73 in 53 of 234 tasks; v15 3) explained.** nextpnr's final STA
   charges no LUT pin delay; NEXTPNR_LUT_PIN_DELAY routes to the cheap pins at some wire. Counting the pins (new
   report-only NEXTPNR_LUT_PIN_STA, tc/x23 local, np_build_a14 filed): TFC's bench clock 97.9 / 90.2 MHz median against
