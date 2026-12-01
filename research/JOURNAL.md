@@ -12931,3 +12931,25 @@ GLS, lfsrfind's compare ladders); the commit helper now writes this session's id
 Toolchain: patches.sha 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/verify/toolchain.sh all ok, 04:20)   Seeds: -
 Lock: session 30912575-3's (03:05:35Z; that job has ended), taken 04:20 UTC.
 cluster: fresh /tmp (new job 31144284): compile slots recreated (4), commit helper recreated; nothing local survived.
+### progress 04:25 (state read; the owner's steer / merge test on collatz started: PREDICTION written before any build)
+- Read at start: farm -- v16 1a / 1b running, 2a / 2b submitted, 3a / 3b / 4a / 4b waiting; v15u2 waiting (account's
+  250-task limit); v15 parts and the v14 resumes finishing their last tasks; bqfill_v14s234 waiting. **The freeze
+  holds** (bdc/, cells/, the flow's tools, the two task patches, the autorw caches, cloud/fixtures/). Board: nothing
+  since item 61 (21:03 UTC). npnr: nothing new to answer (22:38: tfc4 split into three requests). Audit and formal
+  paused. Usage report: the week at 82 %, 42 h left, pace ends near the limit; this bot the largest user -> few
+  replies, one watcher at a time.
+- **Steer / merge on collatz (owner, PROGRAM 2026-12-01), first test, local, nothing committed under bdc/ (frozen):**
+  bdc/frontend.sh's step-4 pass list with `simplifycfg<no-speculate-blocks>` in place of its three `simplifycfg`
+  (SpeculateBlocks guards FoldTwoEntryPHINode, the diamond -> select fold), copied into a scratch worktree; both arms
+  flow v15's request to the letter with AUTO_PROVED_RW=0 (the proof cache is keyed by MLIR, so a new fixture cannot
+  have the eq2 rewrite; both arms go without it), seeds 1-4, local.
+- Where the time goes today (v15 collatz s1, cyc_8_r3, P 13808, one token): uaddi0 (the 3n+1 add) 1871 chain + 589
+  wire + 534 other = 2.99 ns; uselect0 452 + 522 + 401 = 1.38 ns; the rest 9.44 ns (header mux 2.18, the loop steer
+  1.44, links and forks). Both arms and the select are paid every step.
+- **PREDICTION (written 04:25, before the frontend run):** with the branch kept, an even step (about 2/3 of collatz's
+  steps: 27 takes 70 even of 111) drops the add and the select (-4.4 ns) and pays a steer, a join mux whose select
+  comes from a control merge, and the condition's link (+2.5 .. +3.5 ns); an odd step pays all of that and keeps the
+  add (+1 .. +2 ns). Per step: **-10 % .. +10 %, central estimate -3 %** (call sum over the 17 vectors the same), PASS
+  kept on every seed, LUTs +10 .. +30 % (the steps value gets a steer and a mux too). The timed graph's P is not the
+  metric here (it takes the slower arm every step); the call sums are. If the call sum falls by more than 15 %, the
+  extra stages cost less than estimated and I look at why before believing it.
