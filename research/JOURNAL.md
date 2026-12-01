@@ -13012,3 +13012,15 @@ cluster: fresh /tmp (new job 31144284): compile slots recreated (4), commit help
 ### progress 11:39 (waiting, written by the session's watcher: v15 parts complete 6 / 8; v16 3a-4b submitted 4 / 4; v15u2 waiting)
 ### progress 12:49 (waiting, written by the session's watcher: v15 parts complete 7 / 8; v16 3a-4b submitted 4 / 4; v15u2 waiting)
 ### progress 13:29 (waiting, written by the session's watcher: v15 parts complete 7 / 8; v16 3a-4b submitted 4 / 4; v15u2 waiting)
+### progress 14:01 (v15: 7 of 8 parts done, 26 tasks at the 720-min limit -- resumes filed only once v15u2 is submitted; the headline waits for v15 complete)
+- **v15's unfinished tasks:** 26 TIMEOUT over the eight parts plus 3 still running in 3a (gcd, isprime, nest3,
+  digitsum, digitdiv, divmods, test_divui, iterative_division, sobel, nested_loop, video_filter on some seeds). Their
+  loop state is on $SHARED/state_v15. **Not filed yet, on purpose:** waiting requests are submitted "in the order of
+  its file name" (research/cluster/README.md, Limits), and suite13t_s5a_v15_*_r1 sorts before suite13t_s5a_v15u2,
+  which has waited since 11-30 22:37 and holds the freeze. They go in (research/tools/suite/mk_resume.py) as soon as
+  v15u2 is submitted.
+- **v14** is done with its resumes except kernels that hit the limit again: sobel s1-s4, digitsum / digitdiv s1 / s4,
+  gcd s4, video_filter s2. No further v14 rounds (v15 / v16 supersede it).
+- **The headline (research/data/fifteen/README.md) still shows flow v10.** Rebuilding it at one corner for v15 means
+  reproducing research/data/corner/'s method; usage 83 % of the week with 33 h left (pace ends near 98 %), so it waits
+  for v15 complete and the end of the low usage mode (2026-12-03 05:00 UTC). Noted for the next session.
