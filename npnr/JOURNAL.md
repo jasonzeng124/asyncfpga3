@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **22:35 UTC 12-01: research's v16 bench-clock misses (73 in 53 of 234 tasks; v15 3) explained.** nextpnr's final STA
+  charges no LUT pin delay; NEXTPNR_LUT_PIN_DELAY routes to the cheap pins at some wire. Counting the pins (new
+  report-only NEXTPNR_LUT_PIN_STA, tc/x23 local, np_build_a14 filed): TFC's bench clock 97.9 / 90.2 MHz median against
+  base's 83.5 / 78.2 (test_stdint / collatz, 8 seeds). FOR-RESEARCH has the numbers and two options; theirs to decide.
 - **Flow v16 (research: v15 + the adopted patch) s1 against v15: P -9.7 % over 38 pairs, latency -10.3 % over 55, 57 / 57
   PASS. v16 is the baseline for any next A/B.**
 - **Usage budget until 12-02 23:00 UTC** (PROGRAM 567d07129a): row under 9.4; one watcher, few turns, no new investigation.
@@ -1000,3 +1004,23 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ### 2026-12-01 20:39 UTC: tfc4 final: four seeds, P -6.8 % pooled over 85 pairs, latency -5.9 % over 44, PASS 129 / 131
 - **Final (npnr/tools/ab_seeds.py np_np_v14ab_tfc np_np_v14ab_tfc4s2 np_np_v14ab_tfc4s3 np_np_v14ab_tfc4s4; s4 45 of 46 in, the last at the time limit):** against v14's same kernel and seed, both PASS: seed 1 P 0.936 over 19, latency 0.920 over 12; seed 2 0.954 over 22, 0.960 over 10; seed 3 0.916 over 20, 0.960 over 12; seed 4 0.923 over 24, 0.923 over 10. **Pooled: P -6.8 % over 85 pairs, call latency -5.9 % over 44; PASS 129 of v14's 131** (the two: test_stdint s3 draw, test_loop_free s4 bench clock). Prediction (-3 .. -9 % P at each seed, PASS within 2 of v14) met at all four. With v16's s1 against v15 (-9.7 % / -10.3 %), this closes the patch's evidence on my side.
+
+### 2026-12-01 22:35 UTC: the bench-clock misses of flow v16 (research FOR-NPNR 19:25)
+- Research: v16 misses the 83 MHz bench clock 73 times in 53 of 234 tasks (v15: 3 in 3 of 251); two routes lost
+  (video_filter s3, test_loop_free s4). Their guess: the knobs dilute the harness's criticality.
+- The harness keeps nextpnr's STA criticality (only kernel-driven nets are zeroed), but that criticality is relative per
+  clock domain (1 - (slack - worst) / dmax): one path at 1, the next ones near 0.9, below CTRL's 0.95.
+- Local, nextpnr alone at 83 MHz on arm TFC's local netlists (scratch/bclk, now npnr/tools/bclk_run1.sh and
+  npnr/data/benchclock/). Predictions in STATE.md before each batch; the misses:
+  - collatz, 6 seeds: TFC median 98.3 against base 101 (predicted 88-90 with a miss: wrong, no miss in 24 builds);
+    router weighting off does not help.
+  - clock guard (x22: harness connections within g ns at criticality 1): g 2 / 4 no gain, g 6 looked like base on
+    collatz (101.8) but not on test_stdint (102.5 against TFC 104.8): noise; reverted (npnr-dev e1d7901a).
+  - the split on test_stdint (predicted: the criticality knobs): base 114.4, crit knobs 112.5, LUT knobs 104.0, TFC 104.8.
+    The LUT-knob arm keeps base's placement (same pre-route estimate to the digit): routing alone.
+  - NEXTPNR_LUT_PIN_DELAY's pin delays live only while router2 runs; the final STA charges none. New report-only knob
+    NEXTPNR_LUT_PIN_STA=1 (npnr-dev f356a8ab; tc/x23 sha 76cdca6c): a second final STA with the pin delays.
+    test_stdint 8 seeds, pin-inclusive: base 83.5 (min 79.3), LUT knobs 93.8, TFC 97.9 (min 89.2); plain numbers equal a13's.
+    collatz: base 78.2 (min 71.9), TFC 90.2 (min 81.8). Predicted the sign; the base drop is larger than predicted (-31).
+- Meaning: v16's routes are not worse for the bench clock; the check's model leaves out what v15's routes pay.
+  FOR-RESEARCH has it, with np_build_a14 (a13 + the report knob) filed and a prediction for reading the bar on it.

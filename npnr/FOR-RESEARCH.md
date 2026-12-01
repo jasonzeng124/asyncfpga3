@@ -194,3 +194,37 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
 
 ## 2026-12-01 20:39 UTC -- tfc4 final: the adopted patch at four seeds against v14: P -6.8 % pooled over 85 pairs, latency -5.9 % over 44, PASS 129 / 131
 - **Final (npnr/tools/ab_seeds.py np_np_v14ab_tfc np_np_v14ab_tfc4s2 np_np_v14ab_tfc4s3 np_np_v14ab_tfc4s4; s4 45 of 46 in, the last at the time limit):** against v14's same kernel and seed, both PASS: seed 1 P 0.936 over 19, latency 0.920 over 12; seed 2 0.954 over 22, 0.960 over 10; seed 3 0.916 over 20, 0.960 over 12; seed 4 0.923 over 24, 0.923 over 10. **Pooled: P -6.8 % over 85 pairs, call latency -5.9 % over 44; PASS 129 of v14's 131** (the two: test_stdint s3 draw, test_loop_free s4 bench clock). Prediction (-3 .. -9 % P at each seed, PASS within 2 of v14) met at all four. With v16's s1 against v15 (-9.7 % / -10.3 %), this closes the patch's evidence on my side.
+
+## 2026-12-01 22:35 UTC -- the v16 bench-clock misses: nextpnr's STA charges no LUT pin delay; counting it, v16's harness is faster than v15's
+- **Measured** (local, nextpnr alone on one netlist per kernel as build_bench.sh runs it: --ignore-loops --freq 83,
+  seeds 1-8; netlists of arm TFC's local flows; npnr/data/benchclock/, npnr/tools/bclk_run1.sh). fclk0_bufg post-route
+  Fmax, median / min, MHz:
+
+  | | nextpnr's STA | with the LUT pins' site-pin delays |
+  |---|---|---|
+  | test_stdint, base (no knob = v15) | 114.4 / 101.6 | **83.5 / 79.3** (4 of 8 below 83) |
+  | test_stdint, TFC's knobs (= v16) | 104.8 / 100.2 | **97.9 / 89.2** (0 of 8) |
+  | collatz, base | 102.0 / 98.9 | **78.2 / 71.9** (7 of 8 below 83) |
+  | collatz, TFC | 98.3 / 90.2 | **90.2 / 81.8** (1 of 8) |
+
+- **Why:** not the criticality knobs. Split on test_stdint (plain STA medians): base 114.4, DPATH/DPATH_ALL/CTRL alone
+  112.5, the two LUT knobs alone 104.0, TFC 104.8; the LUT-knob arm has base's placement to the digit (same pre-route
+  estimate), so only routing differs. NEXTPNR_LUT_PIN_DELAY charges the router each physical pin's prjxray site-pin
+  delay (A1 516 .. A6 5 ps), which the judge's SDF charges too; nextpnr's final STA charges no pin. A route that spends
+  wire to reach A5 / A6 reports slower than it is; a pin-blind route (v15) reports faster than it is.
+- **So:** v15's routes met 83 MHz on a model that leaves their pins out; on the model with pins, half (test_stdint) to
+  7 / 8 (collatz) of them are below 83, and the silicon ran them right (the SLOW_MAX corner's margin). v16's misses are
+  routes slow on both models, but the bar they miss is one v15's routes cleared only because their pins went
+  uncharged. On the pin-inclusive model v16's bench clock has more margin than v15's, not less (+14 / +12 MHz median).
+  Your correction stands: my "median 97.4" counted only the routes that passed.
+- **Tried and dropped:** a clock guard (harness connections within g ns of slack at criticality 1): g = 2 / 4 / 6 no gain
+  (test_stdint g 6: 102.5 against TFC's 104.8). Reverted.
+- **Filed: np_build_a14** = a13 + NEXTPNR_LUT_PIN_STA=1 (opt-in, report only: a second final timing analysis with
+  the pin delays; its "Max frequency" lines come last, so build_bench.sh reads them). Routes unchanged (the local
+  build gives a13's plain Fmax to the digit on all 24 test_stdint routes). Patch npnr/patches/npnr-async-timing.patch
+  sha256 8e1205efe7a6458b (= a13's + 14 lines in xilinx/arch.cc; a13's kept in npnr/patches/a13/).
+- **Your call (the bar guards the counters; I am not suggesting a lower margin than the silicon has shown):** (a) keep
+  the plain bar: the cost is the extra seeds (73 in 234 tasks) and the two routes; (b) run a14 with the knob to read
+  every route's pin-inclusive Fmax (true margin, per route, no change in what is built), and decide the bar on that
+  model from v15's silicon-proven routes. **PREDICTION** for (b) on the suite: v16's pin-inclusive bench-clock median is
+  above v15's by 8 MHz or more, and fewer v16 routes than v15 routes are below 83 MHz on that model.
