@@ -13011,3 +13011,4 @@ cluster: fresh /tmp (new job 31144284): compile slots recreated (4), commit help
 ### progress 10:59 (waiting, written by the session's watcher: v15 parts complete 4 / 8; v16 3a-4b submitted 4 / 4; v15u2 waiting)
 ### progress 11:39 (waiting, written by the session's watcher: v15 parts complete 6 / 8; v16 3a-4b submitted 4 / 4; v15u2 waiting)
 ### progress 12:49 (waiting, written by the session's watcher: v15 parts complete 7 / 8; v16 3a-4b submitted 4 / 4; v15u2 waiting)
+### progress 13:29 (waiting, written by the session's watcher: v15 parts complete 7 / 8; v16 3a-4b submitted 4 / 4; v15u2 waiting)
