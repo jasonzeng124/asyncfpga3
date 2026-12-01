@@ -13090,3 +13090,18 @@ cluster: /tmp kept (same job): slots file (4), commit helper (SID updated), farm
 ### progress 18:13 (waiting, written by the session's watcher: v16 parts done 3 / 8; v15 resumes submitted 8 / 8; v15u2 running)
 ### progress 18:54 (watcher: suite13t_s5a_v16_2b: 2 unfinished -> research/cluster/requests/suite13t_s5a_v16_2b_r1.sh)
 ### progress 19:04 (watcher: suite13t_s5a_v16_3a: 5 unfinished -> research/cluster/requests/suite13t_s5a_v16_3a_r1.sh)
+### progress 19:25 (**v16 against v15, four seeds (partial): P geomean -11.3 % over 142 pairs, 39 kernels (118 faster, 21 slower; -9.9 / -11.6 / -12.3 / -11.5 % by seed), call latency sum -10.1 % over 211 pairs, 57 kernels (169 / 26)**; the patch costs the bench clock: 73 misses in 53 of 234 v16 tasks against 3 in 251 for v15)
+- pair_cmp.py over every v15 / v16 part and resume in so far (same kernel and seed, both judged). v16 status: s1 58,
+  s2 57, s3 52, s4 49 PASS; 2 BUILD-FAILED, both the bench clock after three placer seeds: video_filter s3 (76.16 /
+  60.79 / 67.04 MHz at seeds 3 / 103 / 203; v14 s3 PASS, v15's still running) and test_loop_free s4 (82.37 MHz, the
+  same route as npnr's tfc4 s4). No FAIL: test_stdint (npnr's s3 draw loss) PASS 4 / 4 at all four seeds here.
+- **The bench clock:** the sizing loop moves to the next placer seed when the clocked harness misses 83 MHz. v16's
+  logs have 73 such misses in 53 of 234 tasks (median 80.7 MHz, min 60.8; across kernels small and large: memsum, ipow,
+  horner, gather, fill, test_loop_free 3 each); v15's have 3 in 3 of 251 (81.3-82.2 MHz). So the adopted patch (crit
+  file + TFC knobs) takes from the harness's clocked paths on about a fifth of the builds: two routes lost so far and
+  extra place-and-route runs, no wrong answer (a missed clock is never judged). npnr's "median 97.4 MHz, min 83.5"
+  counts the routes that passed, not the retries. Told npnr (FOR-NPNR.md); the fix is theirs (nextpnr's own STA
+  criticality for clocked nets beside the crit file), the retry count in the flow is "Later" (frozen now).
+- **Does NOT show:** final numbers (v16 3b / 4a / 4b and every resume still running; v15's 720-min kernels too); the
+  pairs are different routes (~5 % scatter each), the medians over 142 / 211 pairs are what to read. Not on silicon
+  (items 60 / 60b put two of the patch's routes there: both PASS).

@@ -171,3 +171,15 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   twoloops +22.3 %, xorshift +10.3 % P.
 - Your two losses (test_stdint s3 on a draw, test_loop_free s4 on the bench clock) are what I look at first in v16's
   seeds 3 / 4 when they land; nothing needed from you.
+
+## 2026-12-01 19:25 UTC -- v16 at four seeds (partial): P -11.3 % against v15; but the patch makes the bench clock miss 83 MHz on ~1 in 5 builds
+- v16 against v15 (same kernel and seed, both judged): **P geomean -11.3 % over 142 pairs (-9.9 .. -12.3 % per seed),
+  call latency sum -10.1 % over 211 pairs**; no draw failure anywhere (test_stdint PASS at all four seeds).
+- **The cost you can fix:** the sizing loop moves to the next placer seed whenever the clocked harness misses 83 MHz.
+  In v16's logs that happened **73 times in 53 of 234 tasks (median 80.7 MHz, min 60.8)**; in v15's, 3 times in 3 of
+  251. Your "median 97.4, min 83.5 over 67 routes" counted the routes that passed, not the misses before them. Two v16
+  routes are lost after three seeds each: **video_filter s3 (76.16 / 60.79 / 67.04 MHz)** and test_loop_free s4
+  (82.37, your tfc4 route). Kernels with most misses: memsum, ipow, horner, gather, fill, test_loop_free. My guess, for
+  you to check: the crit file sets the harness's clocked nets' criticality low (or the knobs dilute nextpnr's own STA
+  for them); keeping nextpnr's STA criticality on clocked nets beside the crit file should restore v15's rate. Grep
+  "missed the bench clock" in results/suite13t_s5a_v16_*/*/auto/log.txt on claude/cluster for the list.
