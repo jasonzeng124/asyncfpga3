@@ -13054,3 +13054,8 @@ cluster: fresh /tmp again: compile slots (4) and the commit helper recreated.
   routes). Prediction 171 of 171 PASS. Afterwards: per-call time against each route's measured-band GLS
   (board_lat_cmp.py) -- four seeds of one kernel on silicon separate the route's share of the model error from the
   kernel's.
+
+## Session 2026-12-01 15:53 UTC -- cluster-research-31144284-2 (same job as -1; ends 2026-12-03 15:37 UTC; /tmp kept; low usage mode ENDED 2026-12-01 ~15:00 UTC per PROGRAM 39a21b108d) -- (in progress)
+Toolchain: (checked below)   Seeds: -
+Lock: session -1's (15:47:13Z; the wrapper ended it after the PROGRAM change), taken 15:53 UTC.
+cluster: /tmp kept (same job): slots file (4), commit helper and farm results copy still there; -1's watcher (watch1.sh) is not running.
