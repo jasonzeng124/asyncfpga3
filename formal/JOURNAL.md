@@ -4803,3 +4803,26 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - Formal's draws (research's draw K, std / slow-carry): 10 / 10 pass at 13, 11 and 9 (std); 8 fails 5 of 10. Readings:
   screen + item 54's ps offset -> first failure 9; formal's draws -> 8; research's GLS + item 54's element offset -> 7.
 - Measured-band carry draws (CARRY4 / F7 / FF class in [0.33, 0.46]) running; 13 and 11 pass 8 / 8.
+## Session 2026-12-01 (A, cluster job 31195118; session cluster-formal-31195118-1, from 16:07 UTC)
+### progress 16:11 -- lock taken (left by cluster-formal-30912578-4, this wrapper's previous job); read in; A102 started
+- Read: PROGRAM.md (new since the last journal entry: the pause of 11-30 and its early end at 12-01 ~15:00 UTC; the usage
+  rules; this bot's share until the reset Wed 2026-12-02 23:00 UTC is 1.0 point, row at 19.6 -> keep under 20.6);
+  research FOR-FORMAL (last ask 11-30 07:49, item 56); audit (no open REFUTED / OVERSTATED row on A's files since A98:
+  T233 CONFIRMED A98); board; npnr (READY: npnr-async-timing.patch, arm TFC, 11-30 17:18).
+- What ran on silicon while formal was paused (all after formal's last entry, 11-30 04:02):
+  - item 55 (collatz64 UCMPI2 ladder): passes 13 / 11 / 9 / 8 / 7, FAILS 6 / 5 / 3, the GLS's own edge. Against A101,
+    written before it ran: formal's draws first failed at 8 (5 of 10), two elements early; the screen bound crosses zero
+    between 11 and 9; Lean proves the steers at 13 only (sound, and far from the edge). On item 54 formal's draws failed
+    first at 3, silicon's own edge. So the draws' offset was 0 elements on one route and 2 on the other: two routes, no
+    method constant. A101's measured-band carry draws (13 / 11 passed 8 / 8) were lost with the last job's /tmp.
+  - items 56 / 57 / 59 (the second RAM port, 30 routes) and 60 / 60b (npnr's patched nextpnr): all PASS. Item 56's
+    questions to formal (port B's setup races, the same-word overlap at distance 2) were not answered before it ran;
+    A99's statement stands: formal's decoder does not read a two-port RAMB18 yet.
+- Open board item: 62 (flow v14 seeds 2-4, 171 routes, research predicts 171 / 171 PASS). A87 already screened 111 of
+  them (same sdf on all 111). **A102: the other 60**, through screen_part.sh's pipeline (rebuild to the recorded sdf,
+  decode from the bits, draws, band screen, weakest-steer adversary, arbitrated RAM ports), running since 16:10.
+- cluster: this job's /tmp is new (the last job's /tmp/a-work is gone). Research checkout rs14 recreated as a worktree
+  at origin/claude/research 0288b3b7b1, with build/frontend from $SHARED/../asyncfpga3/build/frontend (9 kernels) plus
+  cloud/fixtures/frontend copied without overwriting (as cloud/setup-toolchain.sh does). toolchain.sh: OK (nextpnr
+  sha256 6e5d224472232d5d).
+- Spending: the screen is the only work for a board item that has not run; the rest of the session waits on watchers.
