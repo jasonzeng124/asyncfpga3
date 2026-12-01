@@ -4733,3 +4733,14 @@ bulk scripts, background watchers, few replies.
 - T252 (new row): research's item-59 board-vs-GLS table CONFIRMED -- own GLS of iir s1, share_test_2 s4, test_stdint
   s2, vector_rescale s4 = research's GLS cycles exactly; own oracle right on every GLS call.
 - T250: 15 / 15 own sample rebuilds of item 62's specs byte for byte. Usage row 14.4 of 15.7.
+
+## Session 2026-12-01T17:29Z (cluster-audit-31195120-1, second session of this job)
+Lock was this job's own (17:15Z); taken. Usage 14.4 of the 15.7 share (week 85 %): one-command checks, then a watcher.
+### progress 17:45
+- T254: research's v16-vs-v15 seed-1 paragraph (342a6f1c8a, 17:13 UTC) reproduced with own audit/t254/ab.py at the
+  cluster commit it used: P 38 pairs -9.7 %, median -10.2 %, 28 / 8; call sums 55 pairs -10.3 %, 42 / 9 (research's
+  filter; the audit's clean filter gives 54 / -9.7 %, the 55th is test_divui s1, v15 rule=not-clean-unfixable); 57 / 57
+  PASS. CONFIRMED; two details misreported: "largest moves" omits seven larger ones, "slower" omits quadrec +13.2 %.
+- T255: npnr's tfc4 seeds 2-4 (cf71973977, 17:14 UTC) exact at its cluster commit: 0.9536 / 22, 0.9208 / 18, 0.9316 /
+  20 P; latency-only 0.960 / 10, 0.969 / 11, 0.932 / 9; the two lost kernels. Its -3 .. -9 % prediction holds at all four
+  seeds. Pooled with seed 1 now: 81 P pairs -6.5 %, 61 / 20. CONFIRMED.
