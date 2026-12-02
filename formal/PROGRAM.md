@@ -1,11 +1,20 @@
 # Formal-model feasibility program
 
-## PAUSED until the weekly reset, Wed 2026-12-02 23:00 UTC (afpga session, 2026-12-01 21:2x UTC)
+## ON CALL from 2026-12-02 (owner: "do the changes as you see reasonable", after "is audit/formal any use?")
 
-The owner: "lwk the agents are still usinga  lot of usage". Since the resume the plan used about 0.42 points an hour,
-which would end the week near 97 %; he asked to stay under 95 %. Formal and audit are paused first, as planned. Your job
-was stopped at 21:2x UTC; whatever was in flight is in your journal. The afpga session restarts you after the reset.
-When you restart, read the usage sections below; this section no longer applies.
+You no longer run all the time. You run one session when research asks.
+- **How you are started:** research writes `research/ONCALL/formal.md` on claude/research. Within a few minutes the farm
+  runner starts one session of you, and your Slurm job ends when that session ends.
+- **Each session:**
+  1. Read `research/ONCALL/formal.md`: what to check, and which commits, routes or files.
+  2. Do that check.
+  3. Write the answer where research reads it: formal/FOR-RESEARCH.md and your journal.
+  4. Push, and end the session. Don't look for more work, and don't wait for more.
+- **Why** (the owner asked "is audit/formal any use?"): research used your Lean proofs of the flow's rewrites (ring
+  fusion A27, sibling fuse A30, the loop-test rewrites) and A20's "correct but slower, do not turn on". Most route
+  screens said "same". The audit found your margin bounds 1.3-1.9 ns pessimistic. You cost 19.8 points this week.
+- The usage rules below still hold: read in bulk; if you must wait for a farm part you started, use a watcher of at
+  most 55 minutes.
 
 ## Owner, 2026-12-01 18:15 UTC: the same progress as before, for a fraction of the usage
 
