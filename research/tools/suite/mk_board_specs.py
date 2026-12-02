@@ -49,6 +49,7 @@ def main():
     allr = "--all" in args
     args = [a for a in args if a not in ("--stagefix", "--all")]
     # --part-env REQUEST.sh (2026-11-29, opt-in): the farm part's own BDC_* exports go into every spec's ENV. The flow's
+    # 2026-12-02: and NEXTPNR_* (flow v16 on: the adopted nextpnr patch's knobs place and route the netlist; a v14 part has none).
     # netlist depends on them (formal A68: v13 / v14 memory routes need BDC_MEM_FASTFALL=2, varshift BDC_SHIFT_MASK=1;
     # without them 16 of 37 routes rebuilt DIFFERENT), and the result lines do not carry them. Only BDC_* (bdc's knobs):
     # the rule's CA_* / AUTO_* knobs size the route, and its sizes are already in the spec's sizes file.
@@ -60,7 +61,7 @@ def main():
         kv = []
         for line in req.splitlines():
             if line.startswith("export "):
-                kv += [w for w in line.split()[1:] if re.match(r"BDC_\w+=", w)]
+                kv += [w for w in line.split()[1:] if re.match(r"(BDC|NEXTPNR)_\w+=", w)]
         part_env = " ".join(kv)
     out, parts = args[0], args[1:]
     memo = {}
