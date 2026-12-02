@@ -13158,3 +13158,4 @@ cluster: /tmp kept (same job): slots file (4), commit helper (SID updated), farm
   kernel's three seeds under 1.5 points for most kernels, smaller than the spread across kernels -- i.e. the model's
   error is mostly the kernel's (its cell mix), not the route's.
 - Corner sanity check: 27 / 55 routes in, all PASS at both points so far.
+### progress 00:43 (waiting, written by the session's watcher: v16 parts done 6 / 8; v15 resumes submitted 8 / 8; v15u2 running)
