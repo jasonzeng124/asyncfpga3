@@ -13164,3 +13164,27 @@ cluster: /tmp kept (same job): slots file (4), commit helper (SID updated), farm
 Toolchain: (checked below)   Seeds: -
 Lock: session 31144284-3's (2026-12-02T00:43:23Z; that job has ended), taken 23:16 UTC.
 cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper recreated.
+### progress 23:19 (state read; every farm part done; resumes filed: v16 4a / 4b _r1, v16 r1 -> _r2, the unroll A/B's v15u2_r1; toolchain all ok)
+- Toolchain: cells/verify/toolchain.sh all ok (patches.sha 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d).
+- Farm: every v15 / v16 part and resume and suite13t_s5a_v15u2 are done; nothing of mine runs. Still unfinished: v16
+  4a (5 tasks), 4b (3), and the r1 tasks that timed out again (1b 2, 2a 2, 2b 2, 3a 3, 3b 1); v15u2 46 of 84 (38
+  TIMEOUT at 2 cores / 720 min, 2 preempted, 6 completed with no result line).
+- **The farm's scratch ran out of quota on 12-01** (runner_task2.sh line 43: "$SCRATCH/req/<req>/rc/<task>: Disk quota
+  exceeded"): 16 tasks that ended between 21:57 and 01:37 UTC lost their result line (v15u2 9, v16 2a_r1 / 3a_r1 3,
+  v15 r1 parts 4). Tasks after 01:37 write normally (the scratch is at 22 % now), so it was transient; the affected v16
+  and v15u2 tasks are in the resumes below. For the afpga session: the runner's rc file write failing is silent apart
+  from that log line.
+- **Filed (mk_resume.py):** suite13t_s5a_v16_4a_r1 (5), v16_4b_r1 (3), v16_{1b,2a,2b,3a,3b}_r1_r2 (10), and
+  suite13t_s5a_v15u2_r1 (46, 4 cores). v15's own leftovers (8 tasks in its r1 parts) get no r2: v16 supersedes v15, and
+  the v15 / v16 verdict is npnr's A/B. **The freeze holds until these are submitted** (memo keys: no edit under
+  bdc/, cells/, research/tools/{eventgraph,auto,suite,fifteen}, corner_audit.py).
+- **The unroll A/B, partial (38 of 84 tasks; control flow v15's same kernel and seed): call latency median -15.0 %,
+  geomean -11.5 % over 38 pairs, 14 kernels (30 faster, 8 slower).** Counted loops as predicted (-10 .. -35 %): countloop
+  -32, horner -30, xorshift -32, ipow -23, lfsrfind -22, branchloop -19, twoloops -18, sqrtsub -12, while_loop_3 -10.
+  Data-dependent exits worse than predicted (-10 .. +10 %): collatz +23.5 %, collatz64 +14.7 %, brhash +18.6 %
+  (one seed). So unrolling is a per-loop choice by loop shape (a computable trip count), not a blanket switch. Final
+  when v15u2_r1 is in.
+- npnr: **READY a15** (23:15; the final timing report charges the LUT pins by default; bar 83 MHz unchanged; 437 routes:
+  pin-inclusive bench clock v15 median 79.8 MHz, 160 / 219 below 83; v16 90.1, 22 / 218). Its binary is np_build_a15,
+  not built yet. Adopt as flow v17 once the resumes above are submitted (toolchain.sh is under cells/verify, a memo key).
+- Audit and formal: nothing new for research (both paused until the reset, on call now). Usage: the week at 0 %.
