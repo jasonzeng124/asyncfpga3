@@ -13228,3 +13228,15 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   latency within +-2 % of v16; video_filter-like kernels may end BUILD-FAILED at more seeds (the bar working).
 - **Freeze** (memo keys; farm-parts-checkout-at-submit) until every v17 part is submitted: no edit under bdc/, cells/,
   research/tools/{eventgraph,auto,suite,fifteen}, corner_audit.py, ca_fast.py. New tools go in new directories.
+### progress 23:49 (bqfill_v16 done: 218 / 218 rebuilt to their sdf, fasm md5s in the specs (217 / 217 equal to npnr's independent rebuild); a farm-runner commit deleted one published v16 result; item 62's model check moved to the farm)
+- **bqfill_v16:** 73 / 73 tasks, 218 / 218 "OK -- sdf <recorded>"; trimmed fasm md5s written into research/data/suite/board/v16/.
+  Cross-check: npnr's 437-route bench-clock rebuild (npnr/data/benchclock/rebuild_v15_v16.txt, tc/x23 on the desktop)
+  got the same trimmed fasm on every v16 route both have (217 / 217). Mock board run (BQ_MOCK=1 BQ_SKIP_REBUILD=1): 218 /
+  218 PASS; MOCK_CORRUPT=1 on collatz_s2 / spmv_s3 / xorshift_s4 / test_stdint_s1: 0 of 4.
+- **Farm-side loss, for the afpga session:** claude/cluster commit b050635b74 (12-01 20:38, "np_np_build_a14: submitted")
+  deleted results/suite13t_s5a_v16_1a_r1/{5,22}/* (54 files; 22's result.txt is the only result line any commit since
+  11-28 deleted) and never published task 10. digitdiv s1 (task 22, PASS 4/4, sdf 79021934) is restored here from
+  0fd564238d and added as a spec (rebuilding here to fill its fasm); gcd s1 (task 5) was intact at HEAD; nest3 s1 (task
+  10) has its $SHARED state (277 files) and no result line: **suite13t_s5a_v16_1a_r1_r2 filed (task 10)**.
+- **Item 62's model check -> farm: mb_v14s234** (57 tasks x 3 routes: measband.sh = board_rebuild + margin_gate at the
+  measured band, rows to OUT/rows.tsv). The local run did ~1 route in 20 min per worker (~30 h for 171); killed.
