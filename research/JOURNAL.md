@@ -13215,3 +13215,16 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
 - Local (worktree /tmp/bot/wt_lp, the two task patches applied there, not in the clone): six trim-only runs with
   AUTO_TRIM_SCOPE=all from v16's finished state (brhash, cmpchain, nested, factorial, straight, spmv s1). A first launch
   raced six `git apply`s in one worktree and lacked build/frontend; relaunched 23:2x, all six in trim-only now.
+### progress 23:26 (**flow v17 FILED: v16 + npnr's a15** (the pin-inclusive bench-clock report), 8 parts x 31 tasks; freeze until all are submitted)
+- np_build_a15 done 23:24 (built 6c6bfd3cddc05cfc from db832116dc330abe; its own repro: binary_search s1 sdf 49bac850 /
+  fasm 810f90ab, bench clock 77.74 MHz pin-inclusive as npnr predicted). Copied to $SHARED/research_tc/npnr_a15; here:
+  toolchain.sh all ok with TC on it; `NEXTPNR_LUT_PIN_STA` in a15 (2), not in a13 or the installed binary (0);
+  `NEXTPNR_ASYNC_DPATH` in a13 and a15, not installed. So both literals can fail: they are the fingerprints for toolchain.sh
+  once the image carries a15 (ASK: image).
+- **suite13t_s5a_v17_1a .. 4b** = v16's parts to the letter, TC=npnr_a15, state_v17, and each task removes the 9
+  committed graph dirs named like flow routes (research/data/eventgraph/graphs/su_*) in its own checkout (the stale-graph
+  hazard of 12-01 06:26: lane2_run.sh copies a route's graph files only when they are produced). Prediction in the
+  header: ~1 build in 10 misses the bar at its first seed; every shipped route >= 83 MHz pin-inclusive; pooled P and call
+  latency within +-2 % of v16; video_filter-like kernels may end BUILD-FAILED at more seeds (the bar working).
+- **Freeze** (memo keys; farm-parts-checkout-at-submit) until every v17 part is submitted: no edit under bdc/, cells/,
+  research/tools/{eventgraph,auto,suite,fifteen}, corner_audit.py, ca_fast.py. New tools go in new directories.
