@@ -13188,3 +13188,20 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   pin-inclusive bench clock v15 median 79.8 MHz, 160 / 219 below 83; v16 90.1, 22 / 218). Its binary is np_build_a15,
   not built yet. Adopt as flow v17 once the resumes above are submitted (toolchain.sh is under cells/verify, a memo key).
 - Audit and formal: nothing new for research (both paused until the reset, on call now). Usage: the week at 0 %.
+### progress 23:22 (bqfill_v16 filed: board specs for v16's 218 judged routes; a new lead started: the trim on routes the event graph cannot time (P = NA), upper bound first)
+- **bqfill_v16** (73 tasks): rebuilds each v16 route with TC=$SHARED/research_tc/npnr_a13 and the five NEXTPNR_* knobs
+  (mk_board_specs.py --part-env now carries NEXTPNR_* too; a v14 part has none, so its specs are unchanged), checks the
+  recorded sdf, reports the trimmed fasm. Checked here first on collatz s1: sdf 25453421 as recorded, fasm 7401c82e.
+  Then a board item for flow v16 on silicon (two of its routes have run there: items 60 / 60b).
+- **Lead (goal 2): the trim on P = NA routes.** 68 of v16's 226 judged routes (19 kernels: brhash, cmpchain, factorial,
+  nested, nest3, spmv, test_flatten_array, test_memory_1 / 2, test_bool_array, test_divui, iterative_sqrt, divmods, and
+  the loop-free straight, test_loop_free, simple_example_1, unused_arg, test_int16, test_bitint) have no period: the
+  event graph needs a run of equal iterations. AUTO_TRIM_SCOPE=cycle then finds no cycle and trims nothing; only the
+  overbuild trim-back (size - 3) runs. **First test, the upper bound:** the same routes' trim with AUTO_TRIM_SCOPE=all
+  (every line the rule allows, as before formal B25), from the farm's finished state (AUTO_TRIM_ONLY: the shipped route
+  rebuilt by sdf, trimmed, judged by the m50 draws), flow v16 otherwise to the letter; local, seed 1, brhash, cmpchain,
+  nested, factorial, straight, spmv. Metric: lat_call_sum_ns against v16's own line (same route before the trim).
+- **PREDICTION (before any run):** call latency -2 .. -15 % per kernel, median about -6 %; every route still PASS 4 / 4.
+  If the median is under -3 % the lead stops (the trim-back already took most of it). If it is over -5 %, the next step
+  is a critical path for these routes (the last-arriving input traced back from each call's end), so that only lines
+  on it move -- the same margin policy as scope=cycle, not "all".
