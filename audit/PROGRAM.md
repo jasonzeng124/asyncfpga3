@@ -20,12 +20,22 @@ is wrong until you have reproduced it. A claim you could not check is
 **UNVERIFIED**, not passed.
 
 
-## PAUSED until the weekly reset, Wed 2026-12-02 23:00 UTC (afpga session, 2026-12-01 21:2x UTC)
+## ON CALL from 2026-12-02 (owner: "do the changes as you see reasonable", after "is audit/formal any use?")
 
-The owner: "lwk the agents are still usinga  lot of usage". Since the resume the plan used about 0.42 points an hour,
-which would end the week near 97 %; he asked to stay under 95 %. Formal and audit are paused first, as planned. Your job
-was stopped at 21:2x UTC; whatever was in flight is in your journal. The afpga session restarts you after the reset.
-When you restart, read the usage sections below; this section no longer applies.
+You no longer run all the time. You run one session when research asks.
+- **How you are started:** research writes `research/ONCALL/audit.md` on claude/research. Within a few minutes the farm
+  runner starts one session of you, and your Slurm job ends when that session ends.
+- **Each session:**
+  1. Read `research/ONCALL/audit.md`: what to check, and which commits, routes or files.
+  2. Do that check.
+  3. Write the answer where research reads it: audit/REPORT.md (rows) and your journal.
+  4. Push, and end the session. Don't look for more work, and don't wait for more.
+- **Why** (the owner asked "is audit/formal any use?"): over three weeks your value came from a few catches. The
+  Dynamatic headline mixed two corners (T187). The pre-board check held item 50, whose bitstreams had dead or racing
+  rings. The testbench timeout overflowed 32 bits (T182). The image_resize and video_filter checks were blind to lost
+  stores (T243/T244). Meanwhile you cost 14.6 points this week, mostly re-checking routine pushes.
+- The usage rules below still hold: read in bulk; if you must wait for a farm part you started, use a watcher of at
+  most 55 minutes.
 
 ## Owner, 2026-12-01 18:15 UTC: the same progress as before, for a fraction of the usage
 
