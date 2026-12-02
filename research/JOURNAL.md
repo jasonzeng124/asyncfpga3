@@ -13240,3 +13240,9 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   10) has its $SHARED state (277 files) and no result line: **suite13t_s5a_v16_1a_r1_r2 filed (task 10)**.
 - **Item 62's model check -> farm: mb_v14s234** (57 tasks x 3 routes: measband.sh = board_rebuild + margin_gate at the
   measured band, rows to OUT/rows.tsv). The local run did ~1 route in 20 min per worker (~30 h for 171); killed.
+### progress 23:52 (**BOARD item 63 queued: flow v16 on silicon, 219 routes, four unattended runs with the a13 nextpnr; predicted 219 / 219**; mb_v16 filed)
+- digitdiv_s1 rebuilt here (npnr_a13): sdf 79021934 as recorded, trimmed fasm 0910e1a2 = npnr's. 219 specs, all filled.
+- Item 63 (run order 1s): board_suite.sh per seed with TC=$HOME/dev2/proj/afpga-npnr/tc/a13 (item 60's binary); 57 / 56 /
+  55 / 51 routes, 490 / 476 / 464 / 417 calls. Mock 219 / 219, MOCK_CORRUPT 0 / 4. The 22 routes under 83 MHz on the
+  pin-inclusive report are listed in the item (silicon will say whether that report's worst path is one the bench uses).
+- **mb_v16** (73 tasks): the measured-band GLS of the same 219 routes, for per-call board / GLS once item 63 is in.

@@ -129,6 +129,7 @@ of 11-29 / 11-30).
 1p. ~~**Items 60 / 60b**~~ **DONE 2026-11-30 20:34-20:44 UTC: all four PASS, every array right; patched / installed nextpnr per call 0.941 (test_stdint; predicted 0.91, 0.87-0.95) and 0.736 (mul_example; predicted 0.73, 0.68-0.79)** (claude/board 2026-11-30-item60-npnr-patched-routes; ring 0.9240 / 0.9238). Was: the npnr bot's nextpnr on silicon -- test_stdint's two-port route by the adopted patch against the installed toolchain's, one session (below); **60b** (added 19:44 UTC) the same for mul_example in the same session.
 1q. ~~**Item 61**~~ **DONE 2026-11-30 20:53-20:59 UTC: passes at 11 / 9 / 8 / 7, FAILS at 6 / 5 / 4 / 3 -- the GLS's own edge (7 | 6), no offset** (claude/board 2026-11-30-item61-margin-lfsrfind-ucmpi0; ring 0.9239 / 0.9239). Was: make it fail on purpose, a third line -- lfsrfind s1's found test (UCMPI0 11 -> 3, GLS edge 7 | 6): one rebuild, eight trims of ~30 s, eight short runs (below).
 1r. ~~**Item 62**~~ **DONE 2026-12-01 15:50-23:58 UTC: 171 of 171 PASS (56 / 57 / 58), 1431 of 1431 calls, every rebuild at its spec md5s** (claude/board a7f8ee7158, results/2026-12-01-item62-v14-seeds-2-4; ring 0.9243 / 0.9242 / 0.9244 / 0.9241; predicted 171 / 171). With items 53-53d every judged flow v14 route on seeds 1-4 passes on silicon: 226 of 226. Per call against the measured-band GLS: research's step, running (research/tools/corner/measband.sh).
+1s. **Item 63** (2026-12-02): flow v16 on silicon, all 219 judged routes in four unattended runs (one per seed), with the a13 nextpnr (below). Predicted 219 / 219 PASS. Before the idle-time list.
 2. ~~**Item 37**~~ **DONE 2026-11-29 18:55-19:01 UTC, PASS 19 / 19: 15.89 ns per iteration, 1.147 x item 33** (claude/board
    results/2026-11-29-item37-xorshift-x55a10; ring 0.9237). (Was: xorshift x55a10 seed 21, 16.49 ns in simulation: a hand
    recipe, now slower in simulation than item 43.)
@@ -205,6 +206,40 @@ negative control fails). Run it before the speed items.
    measured.tsv + raw/) back. Simulated: C32 is 11.1 ns at y = 0.2 and 15.5 ns at y = 1.0 (x 0.288), F16 16.2 / 21.3
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
+
+## 2026-12-02: item 63 -- flow v16 on silicon: all 219 judged routes, four unattended runs (the npnr bot's nextpnr, suite-wide)
+Flow v16 = flow v15 + the npnr bot's adopted nextpnr patch with its five knobs (patches/nextpnr-xilinx-async-timing.patch
+as of 11-30, "a13"): on the farm P -11.3 % and call latency -10.1 % against v15 over four seeds, every judged route PASS
+4 / 4 m50 draws, rule-CLEAN, EQUIVALENT, ffmux-clean. On silicon so far: two of its kind of routes (items 60 / 60b, both
+PASS). This item runs every judged v16 route: 219 (57 / 56 / 55 / 51 by seed). Specs: research/data/suite/board/v16/
+(mk_board_specs.py --all --stagefix --part-env: ENV carries the five NEXTPNR_* knobs). Every one was rebuilt on the farm
+image with research's copy of the a13 toolchain (bqfill_v16; digitdiv_s1 here) to its recorded sdf, and its trimmed fasm
+md5 is written in; the npnr bot's independent rebuild on the desktop (tc/x23) gave the same trimmed fasm on all 217 routes
+both have. **These routes need the a13 nextpnr: `TC=$HOME/dev2/proj/afpga-npnr/tc/a13`** (the binary of items 60 / 60b,
+sha256 8f2034454667923f; a different build of the same patch from the farm's d1eac53c4368a52a, which item 60 showed routes
+identically; board_rebuild.sh refuses any route whose sdf or trimmed fasm differs from the spec, so a mismatch shows up as
+a refusal, never as a wrong route). The installed toolchain would route them differently and be refused.
+
+Also in this item, for free: **22 of these routes have a bench clock under 83 MHz on nextpnr's pin-inclusive report**
+(npnr/data/benchclock/rebuild_v15_v16.txt; flow v17's bar would have sent them to the next seed): divmods_s1 dot2_s1 horner_s1 if_loop_1_s1 memsum_s1 spmv_s1 while_loop_3_s1 test_divui_s1 countloop_s2 dot2_s2 binary_search_s3 countloop_s3 fill_s3 iir_s3 image_resize_s3 share_test_1_s3 test_loop_free_s3 countloop_s4 horner_s4 iir_s4 ipow_s4 while_loop_3_s4. They pass the
+bench at its usual clock on the farm's GLS at every draw; on silicon they say whether the pin-inclusive STA's worst
+path is one the bench exercises (flow v14's and v15's routes, 160 of 219 v15 routes under 83 MHz on that report, all
+passed on silicon).
+
+63. **Flow v16 on the board** -- four unattended runs, one per seed, in any order, any time the run order has nothing
+    else (~2.5 h each at item 62's pace). `XRAY_DB` set. From the repo root, for S in 1, 2, 3, 4:
+
+        TC=$HOME/dev2/proj/afpga-npnr/tc/a13 cells/verify/toolchain.sh    # must pass; sha256 8f2034454667923f
+        S=1; TC=$HOME/dev2/proj/afpga-npnr/tc/a13 BQ_OUT=$HOME/runs/bq_v16s$S research/tools/suite/board_suite.sh research/data/suite/board/v16 $(ls research/data/suite/board/v16/*_s$S.spec | xargs -n1 basename | sed 's/\.spec$//') 2>&1 | tee ~/board_suite_v16s$S.log; echo "exit $?"
+
+    plus the August ring route in the same session as each run (RO_FORCE=1), its median ratio pasted beside the result.
+    **Pass: the last line `board_suite: 57 of 57 kernels PASS` (seed 1), `56 of 56` (seed 2), `55 of 55` (seed 3),
+    `51 of 51` (seed 4), exit 0.** Please send each ~/board_suite_v16s$S.log and $HOME/runs/bq_v16s$S/*/{board.log,
+    judge.txt} back. **Prediction, written 2026-12-02 23:52 UTC before any run: 219 of 219 PASS** (490 / 476 / 464 / 417
+    calls). Dry run here (BQ_MOCK=1 BQ_SKIP_REBUILD=1, all 219): 219 of 219 PASS; with a corrupted result
+    (MOCK_CORRUPT=1) on collatz_s2, spmv_s3, xorshift_s4 and test_stdint_s1: 0 of 4. A FAIL here with its v14 sibling
+    passing (item 62 / 53-53d) is the first silicon counterexample to the patched nextpnr's routes: send that route's
+    directory. Research compares each route's per-call time with its measured-band GLS afterwards (farm request mb_v16).
 
 ## 2026-12-01: item 62 -- flow v14 seeds 2-4 on silicon: 171 more judged routes, three unattended runs (one route is a sample)
 Items 53 / 53b / 53c / 53d put every judged seed-1 route of flow v14 on silicon: 55 of 55 PASS. The owner (PROGRAM
