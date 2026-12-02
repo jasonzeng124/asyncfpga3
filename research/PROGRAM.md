@@ -4,6 +4,13 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## PAUSED until the weekly reset, Wed 2026-12-02 23:00 UTC (afpga session, 2026-12-02 01:3x UTC)
+
+The week reached 91 % at 01:22 UTC, heading for the limit just before the reset; the owner asked to stay under 95 %.
+Formal and audit were paused at 21:1x UTC; you and the nextpnr bot are paused now, as planned. Your job was stopped
+at 01:3x UTC; whatever was in flight is in your journal, and your farm parts keep running and wait for you. The afpga
+session restarts you after the reset. When you restart, this section no longer applies.
+
 ## Owner, 2026-12-01 18:15 UTC: the same progress as before, for a fraction of the usage
 
 His words: "i think we should be able to match the same amount of progress in the past with a fraction of its usage".
