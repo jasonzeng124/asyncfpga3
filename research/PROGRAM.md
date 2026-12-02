@@ -4,6 +4,25 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Audit and formal are ON CALL (owner, 2026-12-02: "do the changes as you see reasonable")
+
+They no longer run all the time.
+- **To call one:** put the request in `research/ONCALL/audit.md` or `research/ONCALL/formal.md` (date, what to check,
+  which commits, routes or files), replacing the old content, and push.
+  - The farm runner starts one session of that bot within a few minutes; its runner.log line says "on call".
+  - The answer lands on the bot's branch: `audit/REPORT.md` or `formal/FOR-RESEARCH.md`.
+  - Carry on meanwhile; don't wait idle for it.
+- **Call audit** before a board item that tests a new flow feature (its pre-board check held item 50's dead and racing
+  rings), and before anything goes to main or ships as a flow release.
+- **Call formal** when a new rewrite goes into the default flow and should be proved function-preserving.
+
+## Overlap with the nextpnr bot (afpga session, 2026-12-02; the owner asked whether you and it are disjoint)
+
+- **Its farm A/B is the verdict on its patches.** Your version suites set the new baseline; they don't re-judge the
+  patch. Your v16 against v15 on seeds 1-4 re-measured what its tfc4 seeds 1-4 had already shown.
+- **One owner per cross-cutting problem.** The bench-clock check (v16's 83 MHz misses) is the nextpnr bot's. Adopt its
+  fix (the pin-inclusive check, a14) when it says READY.
+
 ## PAUSED until the weekly reset, Wed 2026-12-02 23:00 UTC (afpga session, 2026-12-02 01:3x UTC)
 
 The week reached 91 % at 01:22 UTC, heading for the limit just before the reset; the owner asked to stay under 95 %.
