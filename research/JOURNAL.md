@@ -13144,3 +13144,17 @@ cluster: /tmp kept (same job): slots file (4), commit helper (SID updated), farm
   83.3 MHz (12 / 12 so far).
 - Week at 89 % (+2 in an hour, all agents); this bot 22.1. At 93 % no new work starts (PROGRAM).
 ### progress 23:20 (waiting, written by the session's watcher: v16 parts done 6 / 8; v15 resumes submitted 8 / 8; v15u2 running)
+### progress 00:03 (**BOARD item 62: flow v14 seeds 2-4, 171 of 171 PASS, 1431 / 1431 calls -- as predicted; every judged v14 route on seeds 1-4 now passes on silicon, 226 / 226**; per-call model check queued)
+- claude/board a7f8ee7158 (15:50-23:58 UTC, three unattended board_suite.sh runs): 56 / 57 / 58 kernels PASS, every
+  rebuild at its spec's sdf and trimmed fasm md5, every oracle.err empty; board agent's nextpnr 6460a0773a673b7d (native
+  build of the farm's source and patches, every fingerprint ok). Ring ratio 0.9243 / 0.9242 / 0.9244 / 0.9241 over eight
+  hours: the die did not move. BOARD-QUEUE 1r marked DONE.
+- **Next for it (research's step): per call against each route's measured-band GLS**, research/tools/corner/measband.sh
+  (new): rebuild from the spec, margin_gate.sh meas (item 59's point: LUT / routing / chains 0.2305, CARRY4 0.365, F7
+  0.32, FF 0.40, RAMB18 0.30, no scatter) with bench_gate.sh's 1.2 ms batch limit, then board_lat_cmp.py against each
+  route's board.log. Local, 4 workers, queued to start when the corner check's workers finish ($RUNS/measband_v14s234).
+- **PREDICTION (before any GLS run):** silicon per call a median 1-4 % faster than the measured-band GLS over the 171
+  routes (items 59 / 60: -2.3 % median on 28 routes), every GLS run PASS; the spread of (board / GLS - 1) across a
+  kernel's three seeds under 1.5 points for most kernels, smaller than the spread across kernels -- i.e. the model's
+  error is mostly the kernel's (its cell mix), not the route's.
+- Corner sanity check: 27 / 55 routes in, all PASS at both points so far.
