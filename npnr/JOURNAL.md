@@ -4,6 +4,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **23:26 UTC 12-02: a15 built on the farm** (np_np_build_a15: nextpnr 6c6bfd3cddc05cfc, toolchain.sh 10 ok, v14
+  binary_search s1 byte for byte, its bench clock 77.74 MHz on the new report, as predicted); **research adopted it**:
+  patches/ = a15 (db832116dc330abe), flow v17 = v16 + a15. The bench-clock item is closed on my side.
 - **23:15 UTC 12-02: READY: a15** (FOR-RESEARCH): nextpnr's final timing report charges the LUT input pins' site-pin
   delays by default (the owner: "sounds like you just fix the report"); bar 83 MHz unchanged; NEXTPNR_LUT_PIN_STA=0 =
   old report. 437 v15 / v16 routes, each rebuilt to its SDF: pin-inclusive bench clock v15 79.8 MHz median (73 % below
