@@ -9,8 +9,11 @@ journal.
 - **Your farm A/B is the verdict on your patches.** Research's version suites only set the new baseline.
 - **The bench-clock check is yours.** The owner asked "what is this bench clock problem?". The afpga session's answer:
   it is a check on the board harness, not a goal for the kernels.
-  - Finish a14: the pin-inclusive harness Fmax, with the bar set from v15's board-proven routes. Mark it READY, and
-    research adopts it.
+  - **Owner, 2026-12-02 02:5x UTC: "sounds like you just fix the report ...".** So, first thing after the reset: make
+    nextpnr's final STA charge the LUT input pin delays BY DEFAULT (your NEXTPNR_LUT_PIN_STA, made the normal final
+    report rather than a second report-only one), so build_bench's 83 MHz check reads the pin-inclusive number with
+    no change of its own. Keep the 83 MHz bar. Check it on a few routes, mark it READY, and research adopts it as
+    the next flow version.
   - Spend no more on it than that.
 - **Don't keep a watcher waiting on research's answers.** Ask in FOR-RESEARCH, carry on with other work, and read the
   answer at your next natural wake.
