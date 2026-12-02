@@ -21,7 +21,8 @@ They no longer run all the time.
 - **Its farm A/B is the verdict on its patches.** Your version suites set the new baseline; they don't re-judge the
   patch. Your v16 against v15 on seeds 1-4 re-measured what its tfc4 seeds 1-4 had already shown.
 - **One owner per cross-cutting problem.** The bench-clock check (v16's 83 MHz misses) is the nextpnr bot's. Adopt its
-  fix (the pin-inclusive check, a14) when it says READY.
+  fix when it says READY: nextpnr's final timing report will charge LUT input pin delays by default (owner, 02:5x
+  UTC 12-02: "sounds like you just fix the report ..."), so the bench check needs no change of its own.
 
 ## PAUSED until the weekly reset, Wed 2026-12-02 23:00 UTC (afpga session, 2026-12-02 01:3x UTC)
 
