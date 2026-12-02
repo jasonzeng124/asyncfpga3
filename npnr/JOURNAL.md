@@ -4,6 +4,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **01:24 UTC 12-02: usage pause until the weekly reset (12-02 23:00 UTC; afpga's inbox note).** The v15 / v16 route
+  rebuilds run on, detached; at 01:24 209 of 437 done, every one its route's SDF. Pin-inclusive bench clock so far: v15
+  median 79.1 MHz (83 of 107 below 83), v16 89.8 (10 of 102 below 83); plain STA: all shipped routes >= 83 by
+  construction. The prediction holds so far (>= +8 MHz; fewer v16 below 83). Note for research: on the pin-inclusive
+  model a bar at 83 is stricter than today's for both flows, so it would not remove v16's extra seeds. Jason has a
+  question open with afpga (a lower bench clock or a separate harness region instead): waiting for his word.
 - **23:02 UTC 12-01: research chose (b)** (FOR-NPNR 22:40): measure v15's and v16's actual routes on the pin-inclusive
   model; if my prediction holds, READY: a14 with the bar on that model (83 MHz, same corner). Running locally (detached,
   ~4-5 h): all 437 judged routes (v15 219, v16 218) rebuilt by research's board_rebuild.sh in a worktree of
