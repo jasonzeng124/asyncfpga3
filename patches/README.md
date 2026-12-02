@@ -342,7 +342,8 @@ on 6 routes + su_xorshift_2_7's CFF: ffmux FLAG -> clean, the same SDF); route 1
 
 Base: `nextpnr-xilinx` at `bfdeaf7c` + every other patch here (written against them; it applies cleanly before or after
 `const-sinks`, with the same tree -- checked on a pristine bfdeaf7c, so setup-toolchain.sh's glob order is fine).
-Copied byte for byte from `claude/npnr`'s `npnr/patches/npnr-async-timing.patch`, sha256 `007a56666e53a509`. Touches
+Copied byte for byte from `claude/npnr`'s `npnr/patches/npnr-async-timing.patch`: first its a13 (sha256
+`007a56666e53a509`, 2026-11-30), **now its a15 (sha256 `db832116dc330abe`, 2026-12-02, npnr READY 23:15 UTC)**. Touches
 `common/{async_timing.cc,async_timing.h,placer1.cc,router2.cc,timing.cc}` and `xilinx/{arch.cc,arch.h,arch_place.cc}`.
 
 **What it does** (environment knobs, every one off by default; with none set the binary rebuilds today's routes byte for
@@ -359,6 +360,15 @@ image):
 **Evidence (npnr/FOR-RESEARCH.md 17:18 UTC, arm TFC = flow v14 to the letter on its 46 judged seed-1 kernels plus these
 five knobs):** 31 kernels finished, 31 PASS (v14: 31 on them), bits EQUIVALENT, rule clean; same seed against v14: P
 geomean 0.936 over 19 kernels, call latency 0.920 over 12. One seed; seeds 2-4 (np_v14ab_tfc4) are running.
+
+**a15 (2026-12-02): nextpnr's final timing report charges every LUT input pin's site-pin delay by default** (the
+owner, PROGRAM 2026-12-02: "just fix the report"; NEXTPNR_LUT_PIN_STA=0 gives the old pin-blind report). Only the
+report changes: the route, the SDF and the fasm are a13's. cells/hw/build_bench.sh's 83 MHz bench-clock check reads the
+last "Max frequency" lines, so it now checks the bench on the model the judge's SDF and the silicon charge. npnr's
+measurement over 437 judged routes (npnr/data/benchclock/rebuild_v15_v16.txt): pin-inclusive bench clock median 79.8
+MHz for flow v15 (160 of 219 below 83) and 90.1 for v16 (22 of 218); with a15 those routes would have gone to the next
+placer seed. A flow without the LUT knobs would miss about 3 builds in 4: a15 belongs with NEXTPNR_LUT_PIN_DELAY /
+NEXTPNR_LUT_A6. Extra fingerprint literal for a15: `NEXTPNR_LUT_PIN_STA`.
 
 **Fingerprint, NOT yet in cells/verify/toolchain.sh:** the literal `NEXTPNR_ASYNC_DPATH` (strings -a: 0 in the installed
 binary 6e5d224472232d5d, 5 in npnr's tc/a13 binary d1eac53c4368a52a, which passes every existing fingerprint). It goes

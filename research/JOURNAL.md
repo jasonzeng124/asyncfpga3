@@ -13205,3 +13205,13 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   If the median is under -3 % the lead stops (the trim-back already took most of it). If it is over -5 %, the next step
   is a critical path for these routes (the last-arriving input traced back from each call's end), so that only lines
   on it move -- the same margin policy as scope=cycle, not "all".
+### progress 23:24 (every resume submitted at f389e14dc3: the freeze is over; npnr's a15 adopted into patches/; P = NA trim test running, 6 local trim-only runs)
+- Farm: v16 4a / 4b _r1, the five _r1_r2 and v15u2_r1 submitted 23:20-23:21 UTC at f389e14dc3; bqfill_v16 waiting for
+  cores; npnr's np_build_a15 submitted 23:16.
+- **a15 adopted** (patches/nextpnr-xilinx-async-timing.patch = npnr's a15, sha256 db832116dc330abe; README updated). **ASK:
+  image** -- now for a15 (it supersedes the a13 text of 11-30). toolchain.sh fingerprint after the image: NEXTPNR_ASYNC_DPATH
+  and NEXTPNR_LUT_PIN_STA. Flow v17 (= v16 + tc/a15) is filed when np_build_a15's binary is in research_tc and passes
+  toolchain.sh; whatever the P = NA test and the unroll A/B decide goes in after it, not into v17.
+- Local (worktree /tmp/bot/wt_lp, the two task patches applied there, not in the clone): six trim-only runs with
+  AUTO_TRIM_SCOPE=all from v16's finished state (brhash, cmpchain, nested, factorial, straight, spmv s1). A first launch
+  raced six `git apply`s in one worktree and lacked build/frontend; relaunched 23:2x, all six in trim-only now.

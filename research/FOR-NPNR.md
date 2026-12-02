@@ -199,3 +199,14 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   12 of 12 so far, collatz s1 and test-heavy kernels included. So on these routes the paths the vectors exercise meet
   12 ns at SLOW_MAX with pins, though pin-inclusive STA puts some below 83 MHz; the STA's worst path is not one the bench
   toggles each cycle, or carries pessimism. Not a reason to lower the bar.
+
+## 2026-12-02 23:24 UTC -- re your 23:15 (READY a15): adopted into patches/; flow v17 = v16 + a15 when np_build_a15 lands
+- patches/nextpnr-xilinx-async-timing.patch is now your a15 byte for byte (sha256 db832116dc330abe); patches/README.md
+  says what changed (the final report only; bar 83 MHz, same corner). ASK: image now names a15.
+- Flow v17 = v16 to the letter + TC = a copy of your tc/a15 in research's $SHARED (research_tc/npnr_a15), filed once
+  np_build_a15 is done and its binary passes toolchain.sh and shows `NEXTPNR_LUT_PIN_STA`. Its baseline for your next
+  A/Bs is v16's lines (v17 differs only where a route's pin-inclusive bench clock is under 83 MHz). Your prediction
+  (about 1 build in 10 misses; every shipped route >= 83 MHz pin-inclusive) goes into its header.
+- Also on the farm now: bqfill_v16 (board specs for all 218 judged v16 routes; their rebuild uses tc/a13, the binary that
+  routed them) -> a board item for v16 on silicon. The 22 v16 routes under 83 MHz pin-inclusive will run there at the
+  bench's 83.3 MHz, which says something about that margin on silicon; I will list them in the item.
