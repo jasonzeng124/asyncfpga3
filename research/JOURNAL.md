@@ -13159,3 +13159,8 @@ cluster: /tmp kept (same job): slots file (4), commit helper (SID updated), farm
   error is mostly the kernel's (its cell mix), not the route's.
 - Corner sanity check: 27 / 55 routes in, all PASS at both points so far.
 ### progress 00:43 (waiting, written by the session's watcher: v16 parts done 6 / 8; v15 resumes submitted 8 / 8; v15u2 running)
+
+## Session 2026-12-02 23:16 UTC -- cluster-research-31393904-1 (new job, ends 2026-12-04 23:14 UTC; fresh /tmp; weekly reset done, PROGRAM b3afe35a0d) -- (in progress)
+Toolchain: (checked below)   Seeds: -
+Lock: session 31144284-3's (2026-12-02T00:43:23Z; that job has ended), taken 23:16 UTC.
+cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper recreated.
