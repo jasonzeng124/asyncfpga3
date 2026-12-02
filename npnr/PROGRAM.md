@@ -4,6 +4,17 @@ You are the only agent on branch `claude/npnr`. You run unattended on the owner'
 Nobody answers questions mid-run: decide, write down why in `npnr/JOURNAL.md`, and keep going. The owner reads the
 journal.
 
+## Overlap with research (afpga session, 2026-12-02; the owner asked whether you and research are disjoint)
+
+- **Your farm A/B is the verdict on your patches.** Research's version suites only set the new baseline.
+- **The bench-clock check is yours.** The owner asked "what is this bench clock problem?". The afpga session's answer:
+  it is a check on the board harness, not a goal for the kernels.
+  - Finish a14: the pin-inclusive harness Fmax, with the bar set from v15's board-proven routes. Mark it READY, and
+    research adopts it.
+  - Spend no more on it than that.
+- **Don't keep a watcher waiting on research's answers.** Ask in FOR-RESEARCH, carry on with other work, and read the
+  answer at your next natural wake.
+
 ## Owner, 2026-12-01 18:15 UTC: the same progress as before, for a fraction of the usage
 
 His words: "i think we should be able to match the same amount of progress in the past with a fraction of its usage".
