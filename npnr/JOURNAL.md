@@ -4,6 +4,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **23:30 UTC 12-02: no big nextpnr lead left that I can measure; nothing of mine running.** Flow v16's 158 shipped
+  cycles (seeds 1-4): delay lines 58.7 %, wire between instances 29.6 %, inside 11.7 %. The part no line absorbs (rows
+  with a zero-element line): wire 14.8 %, their insides 13.4 %. Those hops are near the per-hop floor (11-30: 52 / 118
+  same slice, 20 same CLB, 29 one-two apart), so packing them is single percent; EST2, DIRECT without a template and
+  NO_LUT5 with TFC were measured and give nothing. The big shares are the protocol's hops per stage (generator), the
+  1.22 guard (the rule's margin) and the memory port (two-port, done). Small ideas under Later.
 - **23:26 UTC 12-02: a15 built on the farm** (np_np_build_a15: nextpnr 6c6bfd3cddc05cfc, toolchain.sh 10 ok, v14
   binary_search s1 byte for byte, its bench clock 77.74 MHz on the new report, as predicted); **research adopted it**:
   patches/ = a15 (db832116dc330abe), flow v17 = v16 + a15. The bench-clock item is closed on my side.
@@ -54,6 +60,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   source. All knobs off when unset (checked byte for byte at each step).
 
 ## Later (small ideas, one line each)
+- (12-02) Sub-element line tuning by pin: a delay-line LUT's input pin sets ~5-516 ps of its delay (A6 .. A1), so the
+  last element's pin could take the line to 1.22 D instead of rounding up to a whole element (~half an element per
+  line, ~6.5 lines a cycle: ~3-5 % of P). Needs the sizing rule to ask for a pin and nextpnr to honour it.
+- (12-02) Control-cell packing (the free 28 %): its hops are near the floor already; 1-3 % at best (cycle split above).
+- (12-02) Synthesis: abc -luts already maps for depth (`if`, delay first); abc9's box delays would move little of D.
 - DSP data paths (looked at 12-01, closed): two-port mul_example's critical line (umuli1, 36 elements) is the fused
   region w = e0 * e0 * e0: two serial 32-bit multiplies, each 3 DSP48E1 in a PCIN cascade (A0B0, A0B1, A1B0: the
   minimum for a 32-bit result) + a 45-LUT adder; the 6 DSPs sit side by side (X0 / X1, Y24-26). Intrinsic to the
@@ -1056,3 +1067,14 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 - Lessons: two wrong turns first (criticality dilution, the clock guard); the knob split on one netlist found the cause
   in three runs. A pkill by age was refused by the auto-mode check: one nextpnr was another agent's (~/runs/bq); I
   killed only my orphan, by PID, after tracing its parent.
+
+### 2026-12-02 23:30 UTC: what is left for nextpnr, measured on flow v16
+- npnr/tools/cyc_split.py over v16's PASS routes (158 cycles, seeds 1-4): chain 58.7 %, inter-instance wire 29.6 %,
+  inside 11.7 % (v16 s1: 22 kernels; collatz / countloop / quadrec ~45-54 % wire). Split by whether a row's line has
+  elements: wire on zero-element rows 14.8 % (median 15.3 %), their insides 13.4 %, wire into rows with a line 13.6 %
+  (absorbed by sizing). Top: quadrec s2 35.5 %, countloop s1 32.0 %, collatz64 s3 28.8 %.
+- A routed v16 quadrec (local rebuild): small control instances span two CLBs (cond_br, 3 cells), control_merge0 5
+  CLBs; but 11-30's hop view says the per-hop fixed cost is most of each hop, so tightening is worth 1-3 %.
+- Already measured and out: EST2 (+2.1 % at fixed sizes), DIRECT without a template (+7.9 %), NO_LUT5 with TFC (wash).
+- So the nextpnr lever is spent at the single-percent level; the remaining big shares are not nextpnr's. Three small
+  ideas in Later. Unless the owner or research points somewhere, I wait for v17's suite (research) and the inbox.
