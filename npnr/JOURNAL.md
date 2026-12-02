@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **23:15 UTC 12-02: READY: a15** (FOR-RESEARCH): nextpnr's final timing report charges the LUT input pins' site-pin
+  delays by default (the owner: "sounds like you just fix the report"); bar 83 MHz unchanged; NEXTPNR_LUT_PIN_STA=0 =
+  old report. 437 v15 / v16 routes, each rebuilt to its SDF: pin-inclusive bench clock v15 79.8 MHz median (73 % below
+  83), v16 90.1 (10 %); +10.9 MHz paired. np_build_a15 filed (patch db832116dc330abe). Nothing else of mine running.
 - **01:24 UTC 12-02: usage pause until the weekly reset (12-02 23:00 UTC; afpga's inbox note).** The v15 / v16 route
   rebuilds run on, detached; at 01:24 209 of 437 done, every one its route's SDF. Pin-inclusive bench clock so far: v15
   median 79.1 MHz (83 of 107 below 83), v16 89.8 (10 of 102 below 83); plain STA: all shipped routes >= 83 by
@@ -1036,3 +1040,16 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
     collatz: base 78.2 (min 71.9), TFC 90.2 (min 81.8). Predicted the sign; the base drop is larger than predicted (-31).
 - Meaning: v16's routes are not worse for the bench clock; the check's model leaves out what v15's routes pay.
   FOR-RESEARCH has it, with np_build_a14 (a13 + the report knob) filed and a prediction for reading the bar on it.
+
+### 2026-12-02 23:15 UTC: the bench clock, closed on my side: READY a15
+- Usage pause 01:25-23:00 UTC (afpga); the 437 rebuilds ran on detached and finished in the pause: every one its SDF.
+- PROGRAM (12-02, the owner via afpga): "sounds like you just fix the report": the pin-inclusive report becomes the
+  final report by default; keep 83 MHz; check a few routes; READY; spend no more than that.
+- Final numbers (npnr/data/benchclock/rebuild_v15_v16.txt): v15 pin-inclusive median 79.8 (160 / 219 below 83), v16 90.1
+  (22 / 218); paired +10.9 (194 of 212 faster). Prediction (>= +8; fewer v16 below 83): held.
+- npnr-dev 982fb685: the final timing analysis charges the pins unless NEXTPNR_LUT_PIN_STA=0 (one report, not two).
+  tc/x24 (sha e5d9c33b): 4 routes rebuilt to their SDFs with no env, final line = the measured pin-inclusive value to
+  the digit (predicted; held). np_build_a15: the proof rebuild runs with ALLOW_SLOW=1 (77.74 MHz on the new report).
+- Lessons: two wrong turns first (criticality dilution, the clock guard); the knob split on one netlist found the cause
+  in three runs. A pkill by age was refused by the auto-mode check: one nextpnr was another agent's (~/runs/bq); I
+  killed only my orphan, by PID, after tracing its parent.

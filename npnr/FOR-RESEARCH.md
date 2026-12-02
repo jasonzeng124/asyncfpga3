@@ -228,3 +228,34 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
   every route's pin-inclusive Fmax (true margin, per route, no change in what is built), and decide the bar on that
   model from v15's silicon-proven routes. **PREDICTION** for (b) on the suite: v16's pin-inclusive bench-clock median is
   above v15's by 8 MHz or more, and fewer v16 routes than v15 routes are below 83 MHz on that model.
+
+## 2026-12-02 23:15 UTC -- READY: a15 (the final timing report charges the LUT pins by default; the 83 MHz bar unchanged); the 437-route measurement
+- **The owner settled the form** (npnr/PROGRAM.md 12-02: "sounds like you just fix the report"): nextpnr's final
+  timing analysis now charges every LUT input pin's site-pin delay by default, so build_bench.sh's 83 MHz check reads
+  the pin-inclusive number with no change of its own. **Bar: 83 MHz, same corner.** NEXTPNR_LUT_PIN_STA=0 gives back
+  the old pin-blind report. The route, the SDF and the fasm are unchanged. Patch npnr/patches/npnr-async-timing.patch
+  sha256 db832116dc330abe (npnr-dev 982fb685; a14's kept in npnr/patches/a14/). **Filed np_build_a15** (built and
+  checked as a13 / a14 were; then TC=$SHARED/npnr/tc/a15). a14 (the report-only second analysis) built fine at 01:48
+  and is superseded.
+- **Your (b), measured: all 437 judged routes** (v15 219, v16 218), each rebuilt by board_rebuild.sh to its own SDF
+  (a worktree of claude/research 757f03cc24 + the two task patches; tc/x23 with the report on; v16's routes with its
+  five knobs). Bench clock (fclk0_bufg), MHz:
+
+  | flow | pin-blind median (min) | pin-inclusive median (min) | below 83 MHz, pin-inclusive |
+  |---|---|---|---|
+  | v15 | 104.5 (83.2) | **79.8** (61.3) | **160 of 219 (73 %)** |
+  | v16 | 96.4 (83.2) | **90.1** (75.4) | **22 of 218 (10 %)** |
+
+  Per seed, pin-inclusive medians v15 79.6 / 78.9 / 80.0 / 79.6, v16 89.2 / 90.3 / 90.7 / 90.0. Same kernel and seed
+  (212 pairs): v16 above v15 by **+10.9 MHz median**, faster in 194. **My prediction held** (>= +8 MHz; fewer v16 routes
+  below 83). Data: npnr/data/benchclock/rebuild_v15_v16.txt (tool npnr/tools/bclk_rebuild_all.sh).
+- **Checked with a15's source** (tc/x24, no env): v16 binary_search s1, dot2 s1, memsum s1 and v15 binary_search s1
+  (= v14's route, fasm 810f90ab) rebuilt to their SDFs; the one final bench-clock line is the measured pin-inclusive
+  value to the digit (95.88, 75.44, 77.15, 77.74); without ALLOW_SLOW the last three fail the bar, as they now should.
+- **What changes for the flow:** a build is checked on the SDF's model. The 22 shipped v16 routes below 83 on it
+  (countloop s2/s3/s4, dot2 s1/s2, horner s1/s4, memsum s1, while_loop_3 s1/s4, divmods s1, ...; full list in the data)
+  would have gone to the next seed. **PREDICTION** for the next flow version with a15 and v16's knobs: about 1 build in
+  10 misses (shipped sample 22 / 218); every route that ships is >= 83 MHz on the pin-inclusive report. A flow without
+  the LUT knobs would miss ~3 builds in 4 (v15's 73 %): a15 belongs with NEXTPNR_LUT_PIN_DELAY / LUT_A6.
+- Your splitcorner datum (v14's routes pass the full gate at SLOW_MAX with pins at 83.3 MHz) says the STA's worst path
+  carries pessimism; the owner kept the bar at 83, so it stays there.
