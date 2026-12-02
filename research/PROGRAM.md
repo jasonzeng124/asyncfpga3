@@ -24,13 +24,6 @@ They no longer run all the time.
   fix when it says READY: nextpnr's final timing report will charge LUT input pin delays by default (owner, 02:5x
   UTC 12-02: "sounds like you just fix the report ..."), so the bench check needs no change of its own.
 
-## PAUSED until the weekly reset, Wed 2026-12-02 23:00 UTC (afpga session, 2026-12-02 01:3x UTC)
-
-The week reached 91 % at 01:22 UTC, heading for the limit just before the reset; the owner asked to stay under 95 %.
-Formal and audit were paused at 21:1x UTC; you and the nextpnr bot are paused now, as planned. Your job was stopped
-at 01:3x UTC; whatever was in flight is in your journal, and your farm parts keep running and wait for you. The afpga
-session restarts you after the reset. When you restart, this section no longer applies.
-
 ## Owner, 2026-12-01 18:15 UTC: the same progress as before, for a fraction of the usage
 
 His words: "i think we should be able to match the same amount of progress in the past with a fraction of its usage".
@@ -46,18 +39,6 @@ His words: "i think we should be able to match the same amount of progress in th
   1. Read everything you need in one command.
   2. Decide, and start the next step.
   3. Re-arm the watcher and end the turn.
-
-## Owner, 2026-12-01 15:5x UTC: keep the week under 95 % (until the weekly reset, Wed 2026-12-02 23:00 UTC)
-
-His words: "try to keep under 95% usage". The week was at 84 % with 31 hours left. Every agent on his plan shares the
-remaining ~11 points. The afpga session split ~9 of them between the asyncfpga agents.
-- **Your share is 3.5 points.** In the usage report, your row "afpga bot: research" shows 21.7 in the "week" column now. Keep it
-  under **25.2** until the reset.
-- Before something long or wide, look at the report: the weekly %, and your row.
-- **If you reach your share,** finish the step you are on, write the state of play, and wait for the reset with one
-  watcher. Work goes on after it.
-- **If the weekly % reaches 93 %,** stop starting new work and wait, whatever your row says.
-- After the reset a new week starts, and the usage section above applies as before.
 
 ## What you did wrong with usage, and what to do instead (afpga session, 2026-12-01)
 
