@@ -224,7 +224,7 @@ research/data/dynsil/board/sS/dynb_top.bit. Their md5 from the sync word on is i
 s1 a7755a80, s2 7631d30a, s3 660402af, s4 ee053780.
 
 64. **Dynamatic's edge on the board** -- one session (its length not measured: JTAG-bound, 330 calls per frequency, ~20
-    frequencies per seed, ~7 accesses per call). From the repo root, at 1c3b9efa4b (which adds research/data/dynsil/board/) or later,
+    frequencies per seed, ~7 accesses per call). At 1c3b9efa4b (which adds research/data/dynsil/board/) or later,
     from the repo root:
 
         cells/verify/toolchain.sh                                  # must pass: sha256 6e5d224472232d5d
