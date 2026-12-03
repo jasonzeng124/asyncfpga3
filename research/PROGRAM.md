@@ -11,6 +11,50 @@ Whenever you wake from a wait, and at least once an hour, run
 `git fetch -q origin && git diff --stat HEAD origin/claude/research -- research/PROGRAM.md`. If it shows a change,
 pull and read only the new dated sections at the top. That is one command per wake; it needs no journal entry.
 
+## Owner, 2026-12-03 21:40 UTC: build collatz's loop with all its logic in one stage (the next big item)
+
+The owner's four hypotheses for why tight loops lose to Dynamatic:
+(1) we have hit a floor, (2) Dynamatic is inexplicably better, (3) Dynamatic emits circuits that are optimal for it but
+not for us, (4) the parts of Dynamatic we skip are very important.
+
+**The afpga session's reading: mostly 3 and 4, one mechanism.**
+- We skip buffer placement, and that step decides which operations share a clock stage.
+- Dynamatic chains the mux, forks, adders, select, exit test and steers as logic between one register (collatz: one
+  cycle per iteration). We make almost every operation its own handshake stage.
+- Your 12-01 breakdown of v15 collatz s1 (P 13.8 ns):
+  - computation: the adder 3.0 + the select 1.4 = 4.4 ns;
+  - stage overhead: the header mux 2.2, the steer 1.4, forks and links about 5.8 = about 9.4 ns.
+  The overhead alone is about Dynamatic's whole period (9.45 ns static at the measured band, about 7 ns on silicon,
+  item 64).
+
+**The test.** The owner: "this = building a single loop collatz", "i think this is a good idea".
+- Build collatz's loop with all its logic in one stage: the mux, n & 1, n >> 1, n + 2n + 1, the select, the exit test
+  and the steers as plain logic behind one delay chain sized for the worst path through them.
+  - A ring still needs its three storage stages (see the ring rule): put all the logic in one segment and leave the
+    other two empty.
+  - The state is n, steps and the control token. Entry and exit handshake outside the ring.
+  - Hand-written or emitted by bdc, whichever is quicker: this is a measurement, not yet the pass.
+- Route it with the current flow's nextpnr on 4 seeds and run the GLS. Compare per-iteration and per-call time with the
+  shipped collatz and with Dynamatic's.
+- Write the prediction first.
+- **If it lands near Dynamatic's cycle,** 3 and 4 hold. The next item is then a general stage-assignment pass: decide
+  which operations share one stage, and where storage goes, so that each loop's critical cycle is shortest. That is
+  the async counterpart of Dynamatic's buffer placement.
+  - See whether Dynamatic's own placement pass (handshake-place-buffers, its MILP; CBC is built) can be reused with our
+    delay model in place of a clock target. Changing the stack is fine.
+- **If it does not,** say where the time went (wire, the delay chain's granularity, the handshake). That answers
+  1 and 2.
+- **Order:** this before the simulation speed-up. That section's phase timing is cheap and can run alongside.
+
+**Dynamatic's side.** The owner: "spec is not doable here, but ftd and rs can be turned on here right?"
+- **Fast Token Delivery** (`--ftd-lower-cf-to-handshake --handshake-combine-steering-logic`) runs on our local
+  dynamatic-opt; the afpga session lowered collatz with it. On collatz the graph barely changes (6 steers, 4 muxes in
+  place of 3), because if-conversion left no real branch. It can matter where branches survive. Add it as a
+  Dynamatic-side column in the edge search on the kernels where it builds.
+- **Credit-based sharing** runs inside buffer placement. It shares units to save area, not time, so it matters only if
+  we compare area.
+- **Speculation** is out.
+
 ## Owner, 2026-12-03 21:10 UTC: the collatz shortcut is DROPPED -- do not do it
 
 The 21:00 section here (odd step = (3n + 1) >> 1, steps += 2) is withdrawn. The owner, a few minutes later: "not worth
