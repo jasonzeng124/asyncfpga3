@@ -4763,3 +4763,18 @@ Lock was this job's own (17:15Z); taken. Usage 14.4 of the 15.7 share (week 85 %
   missing caveat: the means drop isprime and stencil_2d (corner_table.py default, carried from v10, not restated;
   headline_v16/README wrongly puts stencil_2d in the 38). Research's units reason holds in kind; at an outer-loop
   ratio (estimate) ours is slower on both, and the means would be ~1-1.5 % worse (v16 over 35: 0.923 meas, 1.019 SM).
+
+## Session 2026-12-03T17:18Z (cluster-audit-31478491-1)
+On call: research/ONCALL/audit.md at 470a260c87 asks for every fork in bdc's emitted circuits whose order no sizing rule
+checks (after test_memory_2 s1 in place FAILed on the host split s0_ack = a_ack & ~hphase). Lock was cluster-audit-31195120-1
+(this wrapper's previous job): taken. Lean not needed (the pool file-limit tidy is for a Lean session).
+### progress 18:5x
+- T258 method (own code, audit/t258/): own synthesis of every frontend fixture under v17ip's and v14's emission variables
+  (65 build, every suite kernel; 46 non-suite fixtures refuse in emit), flattened; forks.py lists every LUT G with two inputs
+  x, y where x reaches y through 1-4 combinational cells, and keeps the forks where the order of arrival at G changes G's
+  output trace (state-consistent for C-elements, edge relation composed along the path). agg2.py folds them into templates
+  (audit/t258/templates.tsv). Depth-1 hits: the host split (2p_host and arb_host) and, new, every station's
+  p_req = joined & ~done (bdc/mem.py upr). Deeper: station udone vs stale p_ack; bd_arbiter's A0 RISE vs the served
+  client's withdrawal (rule J covers only A0's fall); latch-enable vs data forks (rule H's family); bd_mux / fork C-trees
+  (protocol-protected). Own routes (a15 + v17 knobs, estimate sizes) of 18 kernels + seeds 2-4 of three running, to measure
+  each fork's two paths.
