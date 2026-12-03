@@ -3,8 +3,10 @@
 
 **Data:** the critical-cycle decomposition (auto/cyc_IT.txt) of every PASS route of flow v16 (168 routes, the shipped
 iteration of each (kernel, seed), resumes superseding parts; origin/claude/cluster results/suite13t_s5a_v16_*).
-`cycle_shares.py DIR` (DIR = the cyc files, fetched by the loop in the journal entry of this date) ->
-cycle_shares_v16.txt: per operator type, on how many routes it is on the critical cycle, its mean share of the
+`cycle_shares.py DIR` -> cycle_shares_v16.txt, DIR made by: for each results/suite13t_s5a_v16_*/T whose result.txt
+says status=PASS, `git show origin/claude/cluster:results/R/T/auto/cyc_IT.txt > DIR/K_S.cyc` (IT = the line's it=;
+parts sorted by name, so a resume overwrites its part) ->
+per operator type, on how many routes it is on the critical cycle, its mean share of the
 cycle when there, and its chain (matched-delay) part.
 
 | on the cycle | routes | mean share when there | of it in delay chains |
