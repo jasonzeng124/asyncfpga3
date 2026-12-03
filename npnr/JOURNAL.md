@@ -1330,3 +1330,24 @@ PASS); (4) farm A/B against v17.
   placement / routing timing (the report already can: NEXTPNR_LUT_PIN_STA); (3) if misses remain, re-place in the
   process. Prediction: most sub-83 routes clear 83 with (2), P unchanged within scatter.
 
+### 2026-12-03 11:40 UTC: the 83 MHz misses: the bench's own histogram encoder is the path; two router knobs give +1-2 MHz
+- **Where the misses are:** in the v16 rebuild logs on disk (~150 routes, pin-inclusive report), the bench clock's
+  critical path is bridge_i.lat_final -> bridge_i.bucket on 72, and on 13 of the 17 below 83 MHz. That is the bench's
+  histogram stage B (cells/hw/gen_bench.py): a 16-bit leading-one encoder, lead1 - 1, a variable 2-bit select and
+  lead1*4 + mant, in one clock. The placer puts lat_final by the kernel and the encoder by the PS7, so the path
+  crosses the die twice (dot2 s1: 2.3 ns + 2.2 ns of a 13.1 ns path). The clocked criticality cannot see this: the
+  worst clocked path always gets criticality 1 whatever its slack, and the placer's estimate of it was 9.4 ns.
+- **Router knobs (nextpnr c79e2f00, tc/x28 eb1441c84e7703ae; both off by default, horner s1 rebuilds to 78.71 as
+  before):** router2's backwards BFS merges an arc into its net's wires by hop count, cost-blind, so a LUT input's
+  physical pin is whichever permutation pip comes first (horner s1: two critical inputs on A1, 516 ps). F =
+  NEXTPNR_LUT_PIN_FWD=0 (LUT-input arcs take the forward A*, which pays the pin delay); FC = F + NEXTPNR_LUT_PIN_CRIT
+  = 0.5 (slack arcs lean to slow pins). First 3 routes: +1.2 / +1.5 / +1.5 MHz (F), +1.3 / +2.3 / +1.0 (FC): real but
+  small; I predicted +3. The rest running (scratch/pinx/run.sh).
+- **Harness fix under test (HB):** gen_bench.py BENCH_HIST_SPLIT=1 cuts stage B in two (B1: leading one -> reg, B2:
+  mantissa select from a registered copy -> bucket_q; lead1*4 + mant written as {lead1, mant}); one clock more from
+  completion to write-back, and completions are >= 7 clocks apart. Default off: the generated bench is byte-identical
+  (gcd, horner). The bucket function is exhaustively equal (iverilog, all 131072 inputs; a mantissa-off-by-one control
+  is caught). Rebuilding the 22 sub-83 v16 routes with it (local worktree wt/res_hb, a local commit, not pushed).
+  Prediction (scratch/pinx/PREDICTION.md): all 22 reach 83, median >= 88 MHz. gen_bench.py is research's file: if it
+  holds I propose it as a patch, not a commit.
+
