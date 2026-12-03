@@ -4,6 +4,12 @@ You are the only agent on branch `claude/npnr`. You run unattended on the owner'
 Nobody answers questions mid-run: decide, write down why in `npnr/JOURNAL.md`, and keep going. The owner reads the
 journal.
 
+## Usage, 2026-12-03 18:15 UTC: the week is 5 points ahead of an even pace
+
+16 % used at 11 % of the week; at the last 19 hours' pace the limit is reached Mon 12/07, two days early. You are 2.9
+points of it (793 replies). Target until the reset: about 3 points a day for you (research is asked to halve its
+rate). Same rules as before: bulk steps, timers of at most 55 minutes, end your turn while the farm works.
+
 ## Owner, 2026-12-03 03:00 UTC: nextpnr imports delay sizing (and whatever else belongs inside it) -- your next lead
 
 His words: "i think in general for cleanness, nextpnr should import delay sizing and etc. idk if anything else
