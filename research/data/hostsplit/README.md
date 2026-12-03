@@ -1,4 +1,20 @@
-# BDC_MEM_HOSTSPLIT=1: the memory port's host split without an isochronic fork (2026-12-03)
+# The memory port's isochronic forks, fixed (2026-12-03)
+
+## What is in the code: one LUT6_2 per fork (4051a2b05b, unconditional; audit T258 fix (b1))
+
+The host split's kernel acknowledge (O5 = ack & ~hphase) and hphase (O6) are one fractured LUT site, and so are every
+memory station's claim (O5 = p_req = joined & ~done) and done (O6): the direct signal reaches both functions through one
+pin, so the derived one cannot overtake it at the gate. 32 of 62 kernels change, in those cells only (57 stations, 14
+host splits; lut62/fx_check.sh against 0784a9e2df).
+- RTL bench, old vs new code, the 32 kernels (lut62/rtl.txt, lut62/fx_rtl.sh): the same verdict on all 32 -- 31 PASS
+  both, while_loop_3 FAIL both (MEMORY wrong in every batch on its _rtl.hex vectors, with the old code too: not this
+  change; its routes PASS on the farm).
+- **test_memory_2 s1 and s2 in place on a16** (the A/B's requests v17ip_1b / 2b through local_part.sh, head 4051a2b05b,
+  nextpnr 8ea1dd8ebae975ea; lut62/inplace_s1, _s2): **PASS 4 / 4 each, runts 0 on 253 nets** (narrowest pulse
+  2050-2218 ps), call latency sum 816 ns each. Without the fix the same requests FAIL 0 / 4 with 65 runts.
+- Not shown: P on the suite (the next flow version's run is the A/B: the previous version's results are its control).
+
+## Superseded first design: BDC_MEM_HOSTSPLIT=1 (093b23059a, removed by 4051a2b05b)
 
 **Why.** In the in-place sizing A/B (suite13t_s5a_v17ip, nextpnr a16) test_memory_2 s1 and s2 FAIL every draw:
 runts of 59 / 39 ps on the kernel's acknowledge of a port with a host slot, on every host access

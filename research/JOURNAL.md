@@ -13570,7 +13570,7 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
 - Local in place (a16, the A/B's request + the knob): test_memory_2 s1 it 0 clean in 3 evaluations, 286 -> 159
   elements; the draws judge it. s2 running.
 - Not done: a rule check for forks like this one (audit's call, research/ONCALL/audit.md, not answered yet).
-### progress 18:50 (**memory-port forks fixed unconditionally (audit T258 (b1)): host split and every station's claim are one LUT6_2 each**; BDC_MEM_HOSTSPLIT removed per the owner (18:30); test_memory_2 s1 / s2 in place with the knob design: PASS 4 / 4 each, 0 runts; unrw helper stopped and its results in; suite13t_s5a_v15u2cs filed)
+### progress 18:31 (**memory-port forks fixed unconditionally (audit T258 (b1)): host split and every station's claim are one LUT6_2 each**; BDC_MEM_HOSTSPLIT removed per the owner (18:30); test_memory_2 s1 / s2 in place with the knob design: PASS 4 / 4 each, 0 runts; unrw helper stopped and its results in; suite13t_s5a_v15u2cs filed)
 - Owner 18:15 / 18:30 (PROGRAM): half the usage, one helper, no journal entry without news; a fix is just fixed, no knob.
 - Audit T258 (audit/REPORT.md): three forks no rule checks -- the host split (two forms; margin -12 / -6 / -98 ps on the
   in-place route), **every memory station's claim p_req = joined & ~done (66 ps worst on audit's own routes, every

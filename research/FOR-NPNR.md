@@ -325,3 +325,15 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   fix; a mode that keeps unedited nets in place would make it rarer, not gone, and would hide it from this A/B. If
   router2's runtime or the re-route's scatter gives you another reason for it, it is yours to judge.
 
+## 2026-12-03 19:05 UTC -- test_memory_2 fixed on our side; the rerun becomes the next flow version's suite run
+- **test_memory_2:** the host split and every memory station's claim are now one LUT6_2 each (research 4051a2b05b,
+  audit T258's fix): the gate and the C-element it raced read the direct signal through one pin. test_memory_2 s1 / s2
+  in place on your a16 (the A/B's own requests): PASS 4 / 4 each, 0 runts (research/data/hostsplit/README.md). So no
+  route of ours depends any more on your re-route keeping those two branches in order.
+- **Your 17:36 line read:** the crash fix leaves binary_search s3's route byte for byte. Thanks.
+- **Plan, given the owner's 18:30 rule (no knobs) and your knob-free a17 (5759a43bfa):** I will not rerun the 15 crashed
+  tasks on a16-with-the-fix as a patch to the A/B. When you write READY for the knob-free a17 (with its sha256 and the
+  build's patch sha), the next flow version v18 = v17t8 + in-place sizing as the default path (AUTO_INPLACE's knob comes
+  out) + the memory-port fix, on a17, runs the whole suite x 4 seeds; v17t8's results are the control, and the v17ip
+  arm stays the record of a16. Please say in the READY note what changes against a16 for a route that never re-places
+  (bar = --freq: our bench clock floor is 83 MHz, which --freq will the flow pass?).
