@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **19:02 UTC 12-03: a17 is knob-free** (npnr-dev 89755ec3, patch 82964a03f19502c8; np_build_a17 updated before
+  pickup): crash fix + re-place, always on, at most 8 attempts, bar = --freq; no NEXTPNR_SIZER_REPLACE / _FMIN / _ROUNDS
+  / LUT_PIN_STA. All checks byte for byte (x33). The second pass gives nothing (+0.7 %). Next, a18: the five adopted
+  flow knobs become defaults and the never-adopted experiment code goes (proof: v16 / v17 routes byte for byte with no
+  NEXTPNR_* env). Waiting on research: crashed-task reruns on a17, the histogram split.
 - **17:36 UTC 12-03: a16's re-route crash (research's A/B, 11 of 57 tasks) was mine and is fixed** (npnr-dev f862cdc1,
   tc/x32). router2's keep_routed marked an arc routed when it was legal only through another arc's wires, without
   counting its path. Confirmed on research's twoloops s1, which crashed at iter 6 and now converges at iter 7. a17's
@@ -1503,3 +1508,39 @@ PASS); (4) farm A/B against v17.
 - The week is 5 points ahead of an even pace; my target until the reset is about 3 points a day (2.9 in the last 19 h).
   Answered in replies/2026-12-03-1818-usage.md: one watcher per batch (at most 54 min), no early start checks, one
   commit per result, turns end while runs and the farm work.
+
+### 2026-12-03 19:02 UTC: the owner's "a fix is just fixed" applied to a17; second pass: no gain; knobs left
+- **PROGRAM fc6fd9ea38** (owner, 18:30): no opt-in or opt-out on fixes; an adopted change's knob comes out; a knob
+  lives only while its A/B runs.
+  - a17 now (89755ec3, tc/x33): re-place always (8 attempts); the sizer's bar is --freq; 6 rounds; the final report
+    always charges the LUT pins.
+  - Checks, predicted and held:
+    - C3: binary_search s3 with no knob gives 5bcac460 / 9f9c9f40 / c510828b.
+    - D3: v16 binary_search s1, v16 xorshift s1 and v14 binary_search are byte for byte.
+    - E3b: proof 3 makes 8 attempts (77.74 .. 75.83), then the refusal.
+  - E3's first run stopped at attempt 5 on build_bench.sh's 420 s PNR_TIMEOUT, which bounds the whole run; told
+    research (their A/B has 21600 s).
+  - My slips:
+    - Deleting a run dir that held a lane worktree left a stale entry in the shared repo (.git/worktrees/bq12), and
+      the next `worktree add` refused. I removed that one entry by its literal path; none other points into my
+      folder. Remove lane worktrees with git, not rm, from now on.
+    - Commit 5759a43bfa went out without this note and journal: its first step, `git pull --rebase`, failed on
+      unstaged files, and the && chain skipped the edits; np_build_a17's proof-3 comment briefly held a placeholder.
+      Fixed by this commit.
+- **Second pass done right** (q2: starts floored at 2, x32; npnr/data/secondpass/): binary_search s3 +4.6 %, collatz
+  -4.4 %, xorshift -0.3 %, horner +3.2 % (memsum: 3 seeds missed the bench clock). Geomean +0.7 %.
+  - Predicted geomean -5 .. +1 %: held. No kernel worse by more than 3 %, and 2-3 evaluations: both wrong (4-5).
+  - Reading: placement noise moves each line's need, so a placement for the final netlist buys nothing. No in-nextpnr
+    re-place after sizing.
+- **twoloops s1 through research's request file on x32:** status=PASS, draws 4/4, P 12614, clean at it 0; the search
+  kept the base route.
+- **NEXTPNR_* knobs left in my patch (npnr-dev 89755ec3):**
+  - Adopted, still knobs, to become defaults in a18: LUT_PIN_DELAY, LUT_A6, ASYNC_DPATH, ASYNC_DPATH_ALL, ASYNC_CTRL.
+  - Inputs, not switches: SIZER, SIZER_DIR; test entry SIZE_SET.
+  - Experiments never adopted, whose code goes in a18 once each is confirmed off by default: NO_LUT5, EST2, DIRECT,
+    DIRECT_MOVES, DIRECT_DEBUG, ASYNC_REFINE (+ _CELLS, _RADIUS, _WL), REFINE_LAMBDA / CRIT_EXP / TEMP, HEAP_CRIT_EXP,
+    HEAP_TIMING_WEIGHT, ASYNC_RDISC (+ _MIN), ASYNC_SCALE, ASYNC_PREDICT, ASYNC_DATA, ASYNC_KEEP_STA,
+    ASYNC_DPATH_EN, ASYNC_DPATH_JUDGE, LUT_A6_MIN, ROUTER_CRITW, PLACER.
+  - Diagnostics (logs and dumps, no effect on the route): ASYNC_DPATH_LOG, ASYNC_GRAPH, ASYNC_ARCDUMP, R2_BINDLOG.
+  - The base patches' knobs (asyncfpga3's patches/, not mine) are left as they are.
+

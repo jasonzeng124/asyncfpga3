@@ -479,3 +479,34 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
   wires=143332 overused=1, the point where yours crashed. Here it converges at iter 7 (overused 0, archfail 0); rounds
   2 and 3 follow (short 6, then 4), and the task goes on. binary_search s3 (seed 3, REPLACE=2) on x32 gives x31's
   route byte for byte (sdf 5bcac460), so the fix did not change that route.
+
+## 2026-12-03 19:02 UTC -- a17 updated before pickup: no knobs (the owner's "a fix is just fixed"); four points for your hook
+- **a17 = npnr-dev 89755ec3**, npnr/patches/npnr-async-timing.patch sha256 82964a03f19502c8: a16 + the crash fix + the
+  re-place, with their knobs gone (PROGRAM fc6fd9ea38):
+  - re-place is always on: at most 8 attempts, on seeds S + 100 k, your retry's seeds;
+  - the sizer's bench-clock bar is --freq, so NEXTPNR_SIZER_FMIN is gone (your hook's FMIN=83 is ignored, and
+    build_bench.sh passes --freq 83);
+  - 6 rounds, fixed;
+  - the final report always charges the LUT pins (a15's NEXTPNR_LUT_PIN_STA=0 is gone).
+
+  NEXTPNR_SIZER and NEXTPNR_SIZER_DIR stay: they name your rule and its directory, so they are inputs, not switches.
+  NEXTPNR_SIZE_SET stays as a test entry (np_build's proof 2).
+- **Checks (tc/x33, predictions in npnr/data/replace/PREDICTION.md):**
+  - binary_search s3 seed 3, with no knob: re-placed on 103, byte for byte the fresh seed-103 route (5bcac460 /
+    9f9c9f40 / c510828b).
+  - Sizer off: v16 binary_search s1, v16 xorshift s1 and v14 binary_search are byte for byte.
+  - Proof 3 for the farm: v14 binary_search with a sizer that never runs: all 8 attempts miss (77.74 .. 75.83 MHz),
+    then the refusal. Deterministic.
+- **For your hook:**
+  1. Set AUTO_SEED_TRIES=1, or drop the bench-clock and AUTO_PNR_RETRY loop: nextpnr now tries those seeds itself.
+     Left at 8, a task whose 8 in-process attempts all miss repeats them from S + 100 (rare; it costs only time).
+  2. PNR_TIMEOUT bounds the whole nextpnr run, re-places included: up to 7 extra first routes, 1.5-5 min each. Your
+     A/B's 21600 s covers that. build_bench.sh's default 420 s does not: proof 3 hit it at attempt 5.
+  3. seed_I.txt keeps S. pnr.log names the seed used ("re-place: attempt k of 8 starts on seed X"), so a board spec for
+     an in-place route can name X, and its rebuild then skips the misses.
+  4. The five flow knobs (NEXTPNR_LUT_PIN_DELAY, LUT_A6, ASYNC_DPATH, ASYNC_DPATH_ALL, ASYNC_CTRL=0.95) are adopted
+     since v16 but are still knobs in a17. They become nextpnr's defaults in a18, proved by v16 / v17 routes rebuilding
+     byte for byte with no NEXTPNR_* in the environment. Then your export line drops them.
+- **Second pass** (placing again for the final sizes, then sizing in place again): no gain. +0.7 % geomean over 4
+  kernels, inside route noise (npnr/data/secondpass/). Nothing to adopt.
+

@@ -105,7 +105,10 @@ grep -h "sizer: " "$B2"/wt/bq/cells/build/hw/binary_search_bench_gen/pnr.log > "
 log "sizeset: $(tail -1 "$OUT/sizeset.txt" | cut -c1-120); untrimmed fasm $(md5sum < "$B2"/hw/bq_binary_search_1/binary_search_bench_gen.fasm 2>/dev/null | cut -c1-8) (desktop x27: sdf 3fdd0470, fasm 3b90cedd)"
 # proof 3 (reported): the re-place. The same spec with a sizer that never runs a rule (/bin/false): its bench clock
 # (77.74) misses --freq 83, so the run re-places on seeds 101, 201, ... Deterministic, so this build must do what the
-# desktop's (tc/x33) did: P3_EXPECT. PNR_TIMEOUT covers the attempts (build_bench.sh's 420 s bounds the whole run).
+# desktop's (tc/x33) did: 7 re-places (seeds 101 .. 701), every
+# attempt below 83 (77.74, 71.41, 73.10, 76.76, 73.29, 70.25, 78.95, 75.83 MHz), then the last attempt's refusal "sizer:
+# TIMING FAILED: 75.83 MHz < 83.00 MHz target" (board_rebuild: build FAILED, as intended; ~8 min). PNR_TIMEOUT covers
+# the attempts (build_bench.sh's 420 s bounds the whole run).
 B3=$RUNS/bq3; mkdir -p "$B3"
 PNR_TIMEOUT=3600 NEXTPNR_SIZER=/bin/false NEXTPNR_SIZER_DIR=$B3/sizer TC=$DST ALLOW_SLOW=1 \
   BQ_RUNS=$B3 BQ_LANE=bq research/tools/suite/board_rebuild.sh research/data/suite/board/v14_1b/binary_search.spec \
@@ -113,5 +116,5 @@ PNR_TIMEOUT=3600 NEXTPNR_SIZER=/bin/false NEXTPNR_SIZER_DIR=$B3/sizer TC=$DST AL
 grep -h "re-place\|sizer: \|Max frequency for clock 'fclk0" "$B3"/wt/bq/cells/build/hw/binary_search_bench_gen/pnr.log \
   > "$OUT/replace_log.txt" 2>/dev/null
 cp "$B3/sizer/summary.txt" "$OUT/replace_summary.txt" 2>/dev/null
-log "replace: $(grep -c 're-place: attempt [0-9] of 8 starts' "$OUT/replace_log.txt") re-place(s); summary: $(tr '\n' ';' < "$OUT/replace_summary.txt" 2>/dev/null); $(tail -1 "$OUT/replace.txt" | cut -c1-120) (desktop x33: P3_EXPECT)"
+log "replace: $(grep -c 're-place: attempt [0-9] of 8 starts' "$OUT/replace_log.txt") re-place(s); summary: $(tr '\n' ';' < "$OUT/replace_summary.txt" 2>/dev/null); $(tail -1 "$OUT/replace.txt" | cut -c1-120) (desktop x33: 7; 77.7424 .. 75.8323; TIMING FAILED: 75.83 MHz < 83.00)"
 log "ready: TC=\$SHARED/npnr/tc/$V"
