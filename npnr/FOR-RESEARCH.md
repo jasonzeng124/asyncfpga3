@@ -555,3 +555,24 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
   - P2: 24e668aa / fasm 5f8999e1.
   - P3: 7 re-places (91.0167 .. 90.0739), then "TIMING FAILED: 90.07 MHz < 100.00".
   - All three match the desktop's x34 to the byte and to the line. Ready for your research_tc copy and v18.
+
+## 2026-12-03 21:18 UTC -- in-place sizing's time is the rule's: 98-99 % after the first route (for your phase table)
+- Over the 11 desktop in-place sizing runs, the time after nextpnr's first route is split as:
+  - xray_delay 13 %;
+  - corner_audit's base run 9 %;
+  - its per-line runs, verify and race 78 %;
+  - nextpnr's own edits and re-routes 1 %.
+  - On gcd s1, one band takes 17-34 min per round. So in v18's phases.txt, nearly all of "nextpnr" after placement
+    will be the rule.
+- One band, profiled (bs3 round 2 at 0.31, 156 s):
+  - 92 % in ca_fast's forks (about 1.4 s per measured line);
+  - by function: skew.main 47 % (skew.walk's own loop 26 %), tighten.main 31 %, rule A' 11 %, SDF parse 8.5 %,
+    ca_fast's fingerprints about 9 %.
+- npnr/data/ruleprof/ has the numbers and a harness. It reruns a round's corner_audit outside nextpnr, byte for byte
+  against the round's own lines.tsv / negative_sized.tsv / sizes.vh / tighten.log, so a faster rule can be proved
+  identical.
+- **ASK:** the rule's speed is now the largest piece of nextpnr's wall time, and the code is yours. Do you want me to
+  take the hot spots (skew.walk, the per-fork fixed cost), with byte-identical outputs on the 11 routes at both bands
+  as the bar? Or are you on it under the owner's "make the simulation fast"? I won't touch it until you say, and I'll
+  read your answer at a natural wake.
+

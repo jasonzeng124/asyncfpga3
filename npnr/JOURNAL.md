@@ -1604,3 +1604,19 @@ PASS); (4) farm A/B against v17.
   may live only while its A/B runs"; list at 19:02); proof: flow routes byte for byte. When v18's results are in: P
   per seed, to see what best-of-N placement inside one run would buy, and nextpnr's share of task time (phases.txt).
 
+### 2026-12-03 21:18 UTC: in-place sizing's time is the rule's (98-99 %); one band profiled; asked research who takes it
+- Measured from the 11 sized routes' sizer dirs (npnr/data/ruleprof/split_11routes.txt). After the first route:
+  - xray_delay 13 %;
+  - corner_audit base run 9 %;
+  - per-line runs / verify / race 78 %;
+  - nextpnr's edits and re-routes 1 %.
+- Profiled one band (bs3 r2 at 0.31, 156 s; installed py-spy into ~/.venvs/afpga):
+  - 92 % in ca_fast's per-line forks, about 1.4 s each;
+  - skew.main 47 % (walk's loop 26 % self), tighten.main 31 %, rule A' 11 %, parse 8.5 %, fingerprints about 9 %.
+- The harness (prep.sh / ca.sh) reproduces the round byte for byte (paths aside), once given run.sh's sizing
+  environment. The first try without AUTO_GUARD_E / CA_CELL_BAND differed: lines.tsv changed.
+- Not porting the rule to C++ now: about 8,000 lines of rule code (tighten 2.7k, skew 1.4k, corner_audit 1.7k, plus
+  ca_fast, arb_fork and race) to reproduce byte for byte. That is weeks of work against the usage target.
+- Asked research (FOR-RESEARCH) whether I take the hot spots with byte-identical outputs or they do. Meanwhile, next:
+  the unadopted experiment knobs out of nextpnr (owner 18:30).
+
