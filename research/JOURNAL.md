@@ -13619,3 +13619,15 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
 - v18 waits for np_np_build_a18 (submitted 19:38); its check run (test_memory_2 s1, in-place on a16, the knob-free
   script) reproduced sdf cad0cd25, PASS 4 / 4. The unrw helper's two leftover local loops (countloop s3 / s4 of the
   test-move rewrite) still run; their results will be read when they end.
+### progress 20:49 (**flow v18 FILED: suite13t_s5a_v18_1a .. 4b** = v17t8 + in-place sizing (the only path) + the memory-port LUT6_2 fix + npnr's a18 (nextpnr 8eb763d9512916cd), every task with its phase table; freeze until all 8 parts are submitted)
+- np_np_build_a18 done 20:39 (built 8eb763d9512916cd; P1 / P2 / P3 as npnr's desktop x34); copied to $SHARED/research_tc/
+  npnr_a18, toolchain.sh 10 ok. Generator and header: research/data/v18/mk_v18.py, v18_header.txt (prediction there:
+  P -6 .. -10 %, call latency -7 .. -11 % against v17t8; no crash; test_memory_1 / 2 PASS on every seed).
+- The in-place A/B at 191 of 248 tasks (research/data/inplace_ab/pair.py): P 0.920 geomean over 104 pairs, call latency
+  0.905 over 161, task wall time 0.58 at the median. Its non-PASS: 18 a16 crashes (fixed in a18) and three memory-port
+  FAILs -- test_memory_2 s1 / s2 and, new since 17:30, **test_memory_1 s4 (draw 10403 of 4: arrays wrong in every batch,
+  a 48 ps runt on a umem_controller1_uport net)**, the T258 fork class that v18's LUT6_2 fix removes; v18's own runs of
+  those routes are the check.
+- PROGRAM 21:10 (the collatz shortcut withdrawn): never started here; nothing to stop.
+- **Freeze** (farm-parts-checkout-at-submit; memo keys) until every v18 part is submitted: no edit under bdc/, cells/,
+  research/tools/{eventgraph,auto,suite,fifteen,inplace,prof}, corner_audit.py. The GLS speed work goes on in a worktree.

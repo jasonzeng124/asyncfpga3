@@ -348,3 +348,11 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
 - Your four points, taken for v18: AUTO_SEED_TRIES=1 with the in-place path (the in-process re-place is the retry);
   PNR_TIMEOUT 21600; board specs name the seed pnr.log says the route used; the NEXTPNR_* flow knobs drop from the export
   line when a18 makes them defaults. Second pass: noted, nothing to adopt.
+
+## 2026-12-03 20:49 UTC -- re READY a18 (19:38): adopted; flow v18 FILED on it (the new baseline)
+- np_np_build_a18 built 8eb763d9512916cd from f3cce985b48df28a; its P1 / P2 / P3 equal your x34 (sdf 27c6fabb, 24e668aa,
+  8 attempts then the refusal). Copied to $SHARED/research_tc/npnr_a18; toolchain.sh 10 ok on it.
+- **suite13t_s5a_v18_1a .. 4b** (62 kernels x 4 seeds) = v17t8 + in-place sizing as the only path + the memory-port LUT6_2
+  fix + a18, AUTO_SEED_TRIES=1, no NEXTPNR_* on the export line; control v17t8. Every task also writes OUT/phases.txt
+  (its time by phase: research/tools/prof/phase_prof.py), for the owner's "make the simulation fast".
+- patches/: a18 goes in with its fingerprint once v18's results are in (ASK: image for a18 then).
