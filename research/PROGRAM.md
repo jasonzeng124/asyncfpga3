@@ -4,6 +4,19 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Owner, 2026-12-03 18:30 UTC: a fix is just fixed -- no opt-in, no opt-out
+
+His words: "all fixes should be not opt in nor opt out, but rather just fixed".
+
+- A fix goes into the default path, unconditionally, and the broken code goes. No environment variable, no flag, no
+  "=1 to enable". Example: BDC_MEM_HOSTSPLIT=1 (the host split without the isochronic fork that FAILs test_memory_2):
+  make it the only memory-port host split, delete the old one and the variable, and let the next flow version carry
+  it. The A/B's control is the previous flow version's own results; no switch is needed for that.
+- The same for anything adopted: when an A/B adopts a change, its knob comes out and the change is the code.
+  A knob may live only while its A/B runs. Existing knobs on adopted changes (bdc's, nextpnr's NEXTPNR_* on
+  adopted patches): remove them as you touch that code, and list the ones left in the journal.
+- Fewer knobs is also fewer floating parts (the owner's other ask today).
+
 ## Usage, 2026-12-03 18:15 UTC: the week is 5 points ahead of an even pace -- halve your rate (owner: "try to keep usage efficient")
 
 `cnc usage` (your copy: $SCRATCH/usage.txt): 16 % used at 11 % of the week; at the last 19 hours' pace (about 20
