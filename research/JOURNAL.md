@@ -13405,3 +13405,21 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
 ### progress 07:44 (npnr's size_step.sh = auto_size.sh's rule, byte for byte on 4 of 4 clean routes; told npnr; waiting otherwise)
 - straight it 2, brhash it 10, cmpchain it 10, factorial it 9 (local v16 parts): merged proposal identical. Negative-row
   and race-pad paths not exercised yet (only shipped, clean routes are kept); a rebuilt non-clean route is next.
+### progress 07:58 (**board item 64 queued: Dynamatic's collatz at its edge on silicon**; routed GLS of the same four bitstreams: edge 0.80 x its STA period; npnr's size_step.sh = auto_size.sh's rule on 2 non-clean routes too)
+- **Helper "dynb" result (research/data/dynsil/board/README.md, tools research/tools/dynsil/board/):** collatz on PS7
+  FCLK1 (swept by xsdb over FPGA1_CLK_CTRL), AXI-lite host on FCLK0 at 100 MHz, crossings through synchronizers only
+  (cdc_check.py passes on all 4 routes; two broken variants caught), a PL counter measures FCLK1 (right on all 296 GLS
+  runs). nextpnr 6e5d224472232d5d, --freq 250, seeds 1-4, toolchain.sh before every build. Routed GLS from the bits at
+  the measured band, 0 nocell / lost arcs (names sanitized on copies), ANNOTATE 0 warnings. **GLS edge 8021 ps mean
+  (7900-8100), 124.7 MHz, = 0.804 x the STA period on the same routes (0.772-0.866)**, as on the dynsil routes (0.769).
+  Near the edge every failure is a hang. Negative controls: 0.5 x STA fails (2 / 33 right, counter right); a flipped
+  expected value fails exactly that call; the board script passes 17 / 17 against its mock (checked here). Every seed
+  re-routes from the committed sources to the same fasm and bits. A slip in the helper's run (two copies of two sweeps
+  wrote into one directory) was cleaned up and re-run; the README says so.
+- **Board item 64** (run order 1t, after 63): pass = DYNEDGE_PASS per seed (66.67 MHz reference right before and after
+  the sweep); the negative control must fail. **Prediction (07:56, before any run): edge_mhz / lowest_fail_mhz 121.21 /
+  125.00 (s1), 125.00 / 133.33 (s2), 121.21 / 125.00 (s3), 125.00 / 133.33 (s4); first failures hangs.** Two or more
+  grid steps lower on any seed = the GLS is optimistic for Dynamatic's circuits and its static column stays.
+- **npnr's size_step.sh:** also identical on the non-clean straight it 1 (2 short rows) and cmpchain it 0 (61 short
+  rows: proposal and negative rows identical; routes rebuilt to their logged SDF md5). brhash it 3 (seed 101) did not
+  rebuild to its logged SDF (a rebuild of mine, not size_step's), so not counted. Race-pad path: not exercised.

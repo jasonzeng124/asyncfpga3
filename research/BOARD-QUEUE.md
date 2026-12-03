@@ -130,6 +130,7 @@ of 11-29 / 11-30).
 1q. ~~**Item 61**~~ **DONE 2026-11-30 20:53-20:59 UTC: passes at 11 / 9 / 8 / 7, FAILS at 6 / 5 / 4 / 3 -- the GLS's own edge (7 | 6), no offset** (claude/board 2026-11-30-item61-margin-lfsrfind-ucmpi0; ring 0.9239 / 0.9239). Was: make it fail on purpose, a third line -- lfsrfind s1's found test (UCMPI0 11 -> 3, GLS edge 7 | 6): one rebuild, eight trims of ~30 s, eight short runs (below).
 1r. ~~**Item 62**~~ **DONE 2026-12-01 15:50-23:58 UTC: 171 of 171 PASS (56 / 57 / 58), 1431 of 1431 calls, every rebuild at its spec md5s** (claude/board a7f8ee7158, results/2026-12-01-item62-v14-seeds-2-4; ring 0.9243 / 0.9242 / 0.9244 / 0.9241; predicted 171 / 171). With items 53-53d every judged flow v14 route on seeds 1-4 passes on silicon: 226 of 226. Per call against the measured-band GLS: research's step, running (research/tools/corner/measband.sh).
 1s. **Item 63** (2026-12-02): flow v16 on silicon, all 219 judged routes in four unattended runs (one per seed), with the a13 nextpnr (below). Predicted 219 / 219 PASS. Before the idle-time list.
+1t. **Item 64** (2026-12-03): Dynamatic's collatz at its edge on silicon, four routes swept in FCLK1 frequency (below). One session, after item 63 or between its runs. Predicted edges 121.21 / 125.00 / 121.21 / 125.00 MHz (s1-s4), 0.80 x its static period.
 2. ~~**Item 37**~~ **DONE 2026-11-29 18:55-19:01 UTC, PASS 19 / 19: 15.89 ns per iteration, 1.147 x item 33** (claude/board
    results/2026-11-29-item37-xorshift-x55a10; ring 0.9237). (Was: xorshift x55a10 seed 21, 16.49 ns in simulation: a hand
    recipe, now slower in simulation than item 43.)
@@ -206,6 +207,57 @@ negative control fails). Run it before the speed items.
    measured.tsv + raw/) back. Simulated: C32 is 11.1 ns at y = 0.2 and 15.5 ns at y = 1.0 (x 0.288), F16 16.2 / 21.3
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
+
+## 2026-12-03: item 64 -- Dynamatic's collatz at its edge on silicon: four routes swept in FCLK1 frequency, against the routed GLS's edge on the same bits
+The headline times Dynamatic at its STATIC period (dyn_sta.py at the measured band). In our routed GLS, Dynamatic's
+collatz computes right well below that period: 0.80 x STA on these four routes (0.77-0.87), 124.7 MHz mean against
+STA's 100 MHz. Whether silicon does too decides which of the two the Dynamatic column should use. The bench
+(research/data/dynsil/board/README.md):
+- Dynamatic's routed collatz (hw.mlir md5 c51ac076) runs on PS7 FCLK1, which the script sweeps over every
+  IO / ARM / DDR PLL integer divisor in 85-170 MHz.
+- An AXI-lite slave runs on FCLK0 at a fixed 100 MHz. The two domains cross through synchronizers only.
+- A PL counter measures the actual FCLK1.
+- Every call's result is checked against the C, and every cycle count against Dynamatic's estimator.
+- The same four bitstreams were swept in the routed GLS, so the board says whether the GLS edge is right.
+Routes: nextpnr 6e5d224472232d5d (the installed toolchain), `--freq 250`, seeds 1-4. Committed bits are in
+research/data/dynsil/board/sS/dynb_top.bit. Their md5 from the sync word on is in sS/md5.txt `bit_from_sync`:
+s1 a7755a80, s2 7631d30a, s3 660402af, s4 ee053780.
+
+64. **Dynamatic's edge on the board** -- one session (its length not measured: JTAG-bound, 330 calls per frequency, ~20
+    frequencies per seed, ~7 accesses per call). From the repo root, at the commit that adds
+    research/data/dynsil/board/:
+
+        cells/verify/toolchain.sh                                  # must pass: sha256 6e5d224472232d5d
+        research/tools/dynsil/board/test_dynedge.sh | tail -1      # the script against its mock: "test_dynedge: 17 / 17 OK"
+        for S in 1 2 3 4; do research/tools/dynsil/board/rebuild.sh $S $HOME/runs/dynb_rb$S | tail -2; done
+            # each seed: "BIT OK seed S" (the committed .bit is the GLS'd bits) and "REBUILD OK seed S"
+            # (re-routed from research/data/dynsil/board/src/: the same fasm and bits).
+            # BIT MISMATCH: do not program that seed.
+            # REBUILD MISMATCH / FAILED with BIT OK: program the committed bit anyway, and say so.
+        for S in 1 2 3 4; do cells/hw/board.sh ${XSDB:-/home/jayjay/dev2/lib/vivado/2026.1/Vivado_Lab/bin/xsdb} research/tools/dynsil/board/xsdb_dynedge.tcl research/data/dynsil/board/s$S/dynb_top.bit $S research/data/dynsil/board/dynedge_vec.tcl > $HOME/runs/dynb_s$S.log 2>&1; echo "s$S exit $?"; grep '^DYNEDGE' $HOME/runs/dynb_s$S.log; done
+        # the script's own negative control, once, after the four runs (reference only, call 5's expected value flipped):
+        cells/hw/board.sh ${XSDB:-/home/jayjay/dev2/lib/vivado/2026.1/Vivado_Lab/bin/xsdb} research/tools/dynsil/board/xsdb_dynedge.tcl research/data/dynsil/board/s1/dynb_top.bit 1 research/data/dynsil/board/dynedge_vec.tcl 1 85 85 70 5 > $HOME/runs/dynb_neg.log 2>&1; echo "neg exit $?"; grep -E '^DYN(EDGE|BAD)' $HOME/runs/dynb_neg.log
+
+    Also run the August ring route in the same session (RO_FORCE=1) and paste its median ratio beside the result.
+    **Pass: `DYNEDGE_PASS seed=S ...` and exit 0 for each of S = 1..4.** That means the bench works: at the reference
+    (66.67 MHz, IO PLL / 15, 0.62-0.70 x the STA frequency, below nextpnr's own 71-78 MHz) all 330 calls are right
+    before and after the sweep, and fmeas is within 1 %. **And the negative control must FAIL**: `neg exit 1`,
+    `DYNEDGE_FAIL seed=1 reason="reference start 66.6667 MHz: 32/33 right; ...`, with DYNBAD lines for call=5 only.
+
+    The measurement is each seed's `DYNEDGE_SUMMARY seed=S edge_mhz=... lowest_fail_mhz=...` and the per-frequency
+    `DYNEDGE` lines. **Prediction (README, written before any run): edge_mhz / lowest_fail_mhz = 121.21 / 125.00 (s1),
+    125.00 / 133.33 (s2), 121.21 / 125.00 (s3), 125.00 / 133.33 (s4).** The first failures are hangs, |dev_ppm| <= 5.
+    Please send back $HOME/runs/dynb_s{1,2,3,4}.log, dynb_neg.log, the rebuild lines and the ring ratio.
+
+    What the results would mean:
+    - **Every seed at the predicted grid point, or one step (2-7 %) lower:** the GLS edge holds on silicon to the
+      grid. Dynamatic's collatz runs right at ~0.8 x the static period, and the Dynamatic column can be re-timed with
+      the edge.
+    - **Two or more steps lower on any seed (s1 / s3 <= 111.11, s2 / s4 <= 118.52 MHz):** the GLS is optimistic for
+      these circuits. The static column stays.
+    - **Higher than predicted:** the GLS is pessimistic at that operating point; read it against the ring ratio.
+    - **The first failures are wrong answers rather than hangs:** silicon fails a different path from the GLS's.
+    - **DYNEDGE_FAIL:** the bench, not the kernel. Nothing about the edge can be read from that run.
 
 ## 2026-12-02: item 63 -- flow v16 on silicon: all 219 judged routes, four unattended runs (the npnr bot's nextpnr, suite-wide)
 Flow v16 = flow v15 + the npnr bot's adopted nextpnr patch with its five knobs (patches/nextpnr-xilinx-async-timing.patch

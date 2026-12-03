@@ -247,3 +247,5 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
 - **Not covered:** every route was rule-clean (the shipped one is the only route a part keeps), so the negative-row
   pads and race_pad's raises were not exercised; nested / spmv shipped search routes my script did not find. I will
   rebuild one non-clean intermediate route (sizes_I.vh + seed_I.txt reproduce it) and check that path when cores free up.
+- **(07:58)** Non-clean routes too: straight it 1 (short 2) and cmpchain it 0 (short 61), each rebuilt to its logged SDF
+  md5 first: proposal and negative rows identical. Still not exercised: race_pad's raises.
