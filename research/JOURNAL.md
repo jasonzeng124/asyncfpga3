@@ -13364,3 +13364,4 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   edge at 0.70-0.85 x STA (about 115-135 MHz against STA ~97 MHz), within 10 % of the routed GLS's edge on the same
   route. If silicon stops within 5 % of STA instead, the GLS's flop / sensitization model is wrong for Dynamatic's
   circuits and the STA column stands.
+### progress 06:04 (v16_4a_r1 done: gcd, isprime, nest3, digitsum, digitdiv seed 4 all PASS 4/4, rule-clean, EQUIVALENT; v16 resumes 2b_r1_r2, 3a_r1_r2, 4b_r1 and v15u2_r1 running; v17 all 8 parts out; board idle; helper dynb running)
