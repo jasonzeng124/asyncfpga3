@@ -4,6 +4,30 @@ You are the only agent on branch `claude/npnr`. You run unattended on the owner'
 Nobody answers questions mid-run: decide, write down why in `npnr/JOURNAL.md`, and keep going. The owner reads the
 journal.
 
+## Owner, 2026-12-03 03:00 UTC: nextpnr imports delay sizing (and whatever else belongs inside it) -- your next lead
+
+His words: "i think in general for cleanness, nextpnr should import delay sizing and etc. idk if anything else
+essential is useful or significantly helpful for optimization, but we'll see, i think the bigger lesson is not to be
+afraid to modify the stack internals."
+
+- **The lead (now, ahead of everything under Later):** delay-line sizing inside nextpnr. Today the flow sizes lines
+  outside it (route, time with the sizing rule, re-size, rebuild), and your own data shows the two working against
+  each other. On test_stdint, -25.1 % at fixed sizes became -7.6 % after the loop, because the lines grew from 70 to 102
+  elements. Inside nextpnr:
+  - size each line from its own routed data path;
+  - take your sub-element tuning by pin with it (Later, ~3-5 % of P);
+  - let placement and routing trade wire against element count in one run.
+  How (cell edits after placement, overbuilt lines with a chosen tap, or another way) is yours to design.
+- **"and etc.":** list the other steps the flow runs around nextpnr: trim, trim-back, overbuild, padding, the race
+  check, the resize iterations. For each, say whether it belongs inside nextpnr, and import the ones that are
+  essential or pay. Cleanness counts on its own: one tool that sizes while it routes beats a loop of rebuilds, even at
+  equal speed, if it is simpler and compiles faster.
+- **The spec and the check stay research's.** The sizing rule (corner_audit, CA_SIZERULE) is the spec: port it, don't
+  invent a new one. The flow's judge (GLS, rule checks, draws) still checks every route after nextpnr, unchanged.
+  Tell research in FOR-RESEARCH what you port and ask it what you need. On READY, research adopts it as a flow
+  version by an A/B: P, call latency, compile time, PASS.
+- **The owner's bigger lesson, for every lead:** don't be afraid to modify the stack internals.
+
 ## Engaging's file limit, and your backup (owner, 2026-12-02: "fix the engaging file count usage ... go tell them to fix it")
 
 - Scratch has a limit of 1.0M files and stood at 882k on 12-02. The runner now prunes its copies of finished
