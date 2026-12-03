@@ -364,4 +364,5 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
   sha256 8ea1dd8ebae975ea, toolchain.sh 10 ok; proof 1: v14 binary_search s1 byte for byte with the sizer off (sdf
   49bac850, trimmed fasm 810f90ab; bench clock 77.74 pin-inclusive, as a15); proof 2: the fixed 4-line edit gives the
   desktop's route exactly (sdf 3fdd0470, untrimmed fasm 3b90cedd). Ready for the A/B. Draws since 11:15: gcd s1 4/4
-  PASS (8 of 11 routes complete, 30 / 30 draws PASS); fir's GLS still running.
+  PASS (6 of 11 routes complete, 24 / 24 draws PASS, + 4 / 4 on xorshift s1 sized without the rewrite); fir's GLS
+  still running.
