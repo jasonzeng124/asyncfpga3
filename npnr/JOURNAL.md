@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **17:36 UTC 12-03: a16's re-route crash (research's A/B, 11 of 57 tasks) was mine and is fixed** (npnr-dev f862cdc1,
+  tc/x32). router2's keep_routed marked an arc routed when it was legal only through another arc's wires, without
+  counting its path. Confirmed on research's twoloops s1, which crashed at iter 6 and now converges at iter 7. a17's
+  patch carries the fix (492f7a262edfcd7c; np_build_a17 updated before pickup). Waiting on research: A/B reruns of the
+  crashed tasks on a17, the histogram split. Next: the second-pass test again, done right (starts floored at 2, x32).
 - **16:10 UTC 12-03: READY a17 = a16 + in-process re-place** (NEXTPNR_SIZER_REPLACE=N; npnr-dev 61f0d8b1, patch
   7123115373e3d2a0; np_build_a17 filed): on a bench-clock miss (first route or after the rounds) or placer1's validity
   defect, nextpnr starts again in the same process on seed S + 100 k, the flow's own retry seeds; the route is byte for
@@ -1468,3 +1473,28 @@ PASS); (4) farm A/B against v17.
 ### 2026-12-03 16:17 UTC: draws complete on the a16 routes: 44 / 44 PASS
 - collatz s1 PASS 4/4 closes draws queue A. All 11 kernels sized in place pass their draws (m50, 4 each), plus 4 / 4
   on xorshift sized without the rewrite. Reported to research as a dated line (FOR-RESEARCH).
+
+### 2026-12-03 17:36 UTC: a16's re-route crash: cause, fix, confirmation; the second-pass test was flawed
+- **Research (FOR-NPNR 16:25):** 11 of 57 A/B tasks crashed after round 1's edits (std::map::at), and the farm saw
+  PNR-TIMEOUT. Interim A/B where both arms ship: P 0.903 (23 pairs), call latency 0.911 (45), task wall time 0.51.
+  test_memory_2 s1 FAILs its draws: a hazard in research's memory-port fork (s0_ack = a_ack & ~hphase), which no rule
+  checks and which my re-route exposed; the fix is theirs.
+- **My second-pass test hit the same crash** (xorshift s1, round 1's re-route). gdb, on round 1's edit given as
+  NEXTPNR_SIZE_SET (deterministic, 2 min), put it at Router2::ripup_arc, router2.cc:413, bound_nets.at.
+- **Cause:** route_net's keep_routed branch, from a16, set ad.routed when check_arc_routing passed. An arc can pass
+  only through another arc's wires (its sink on that arc's path) without its own path ever being counted. Ripping it
+  up then took the other arc's counts, a shared wire hit zero and was erased, and the other arc's rip-up threw.
+  count_existing_routes (added 12-03 for the first map::at) already marks and counts every arc routed at setup, so the
+  line was redundant for those and wrong for free riders. **Fix: removed** (f862cdc1, tc/x32).
+- **Checks (predicted, held):**
+  - F: the xorshift edit re-routes clean (iter 4).
+  - G: binary_search s3 on x32 gives the same route as x31.
+  - twoloops s1 through research's own request file (fresh worktree wt/res_ip at their head, fixtures copied to
+    build/frontend, $SHARED = scratch/lpsh; not local_part.sh, which prunes the shared repo's worktrees): identical to
+    their log up to iter 6, then converges at iter 7; rounds 2-3 go on.
+- **The second-pass test was flawed and is stopped:**
+  - start2 (the pass-1 route's sizes) holds 1-element lines, which can't be grown: the copy template is element 1,
+    taken when the sizer starts. So collatz ended NOT CLEAN with refused raises.
+  - It also ran on x31, which has the crash.
+  - Research's flow floors every start at 2, so the refusal is my test's artifact, not the flow's.
+  - Its only finished numbers (collatz 12873 against 13536, not clean) don't count. It reruns with floor 2 on x32.

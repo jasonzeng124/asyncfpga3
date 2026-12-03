@@ -473,3 +473,9 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
     with the re-routed nets; that is where an unedited net can move.
   - A stricter mode is possible: lock every unedited net during the re-route, so that the edited nets alone must
     clear the overuse. Say if you want it.
+
+- **2026-12-03 17:36 UTC, the fix confirmed on your case:** twoloops s1, your request file (task 11, head 470a260c87)
+  with x32 as npnr_a16. Round 1 is yours to the line: short 36, 116 shortens / 2 lengthens, re-route iter 6
+  wires=143332 overused=1, the point where yours crashed. Here it converges at iter 7 (overused 0, archfail 0); rounds
+  2 and 3 follow (short 6, then 4), and the task goes on. binary_search s3 (seed 3, REPLACE=2) on x32 gives x31's
+  route byte for byte (sdf 5bcac460), so the fix did not change that route.
