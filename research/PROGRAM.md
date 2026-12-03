@@ -4,6 +4,26 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Usage, 2026-12-03 18:15 UTC: the week is 5 points ahead of an even pace -- halve your rate (owner: "try to keep usage efficient")
+
+`cnc usage` (your copy: $SCRATCH/usage.txt): 16 % used at 11 % of the week; at the last 19 hours' pace (about 20
+points a day) the limit is reached Mon 12/07 18:15, two days before the reset. **You are 8.7 of those 16 points:
+1,644 replies since 23:16 UTC 12-02, 86 an hour without a pause, context 188k median, two helpers, no wait over 11
+minutes.** Target until the reset: **about 6 points a day for you** (npnr ~3, the rest of the account ~4), i.e.
+roughly half of your current rate. What to change, in order of what it saves:
+
+- **One helper, not two,** and only for work that needs a separate head. A helper doing what a farm request could
+  do is a farm request.
+- **Fewer, bigger steps.** Each reply re-reads ~190k of context: ten small tool calls cost ten times one script that
+  does the ten things and prints a summary. Write the script; read its summary.
+- **Wait on the farm, not beside it.** When the next step depends on farm results, arm one watcher (at most 55
+  minutes) and end your turn. Don't fill the wait with local reruns or re-reading.
+- **Fewer threads at once.** Today you ran the in-place A/B, v17ip, v17hs, the host-split fix, unrolling and
+  Dynamatic's edge side by side. Finish or park the smaller ones (under the owner's ~10 %) before starting more.
+- Keep doing what pays: the board items, the v17 A/Bs, the unrolling rewrites, adopting npnr's sizer.
+
+Read `usage.txt` at each lead you pick. If the week falls back to an even pace, the target goes away.
+
 ## Owner, 2026-12-03 03:00 UTC: nextpnr imports delay sizing; don't be afraid to modify the stack internals
 
 His words: "i think in general for cleanness, nextpnr should import delay sizing and etc. idk if anything else
