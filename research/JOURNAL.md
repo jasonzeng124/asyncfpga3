@@ -13476,3 +13476,16 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   MHz, 4.3 min of rule time; the loop's rule 0 on it: clean, no latch-fed race. binary_search s1 at round 3.
 - Request files suite13t_s5a_v17ip_1a .. 4b generated (v17 parts + a16 + AUTO_SEED_TRIES=8 + AUTO_INPLACE=1 +
   PNR_TIMEOUT=21600, state_v17ip), held in /tmp/bot/runs/inplace/req until both local runs have shipped and drawn.
+### progress 13:20 (**BOARD item 63: flow v16 on silicon, 219 of 219 PASS** (1847 calls; the 22 routes under 83 MHz pin-inclusive PASS too); **per call against the measured-band GLS: median 0.990 over 201 routes** (mb_v16 67 / 73 tasks); predictions held)
+- Item 63 (claude/board f65ec1ec60): four unattended runs 12-02 23:56 - 12-03 13:06, every rebuild at its spec's sdf /
+  trimmed fasm, ring 0.9241-0.9247. Predicted 219 / 219: exactly. BOARD-QUEUE 1s marked DONE; item 64 (Dynamatic's
+  edge) is next in the run order.
+- research/data/corner/measband_v16/: board / GLS median 0.990 (quartiles 0.981 / 1.000, range 0.930-1.015), board
+  faster on 140 of 201; v14 on the same 141 pairs 0.983. Prediction (board 1-4 % faster at the median): held at the
+  edge. SIM-VS-BOARD.md has the section. The 18 routes still in the GLS are added when mb_v16 ends.
+- For the 83 MHz question (FOR-NPNR 07:27, npnr's next item): the 22 v16 routes under 83 MHz on a15's pin-inclusive
+  report all pass on silicon, as did every v14 route; the bar's misses (18.8 % of v17's builds) are a pessimism of
+  that report on these routes, not a failure seen on the board.
+- Local in-place runs: xorshift s1 shipped it 0 to the search (P 18538 untrimmed = trimmed: the trim moved no line on
+  the cycle); the search took a fork-out link (predicts 14644 ps) and builds it in place. binary_search s1 it 0: 5
+  evaluations, clean, 386 -> 249 macro elements.

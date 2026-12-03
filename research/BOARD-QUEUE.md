@@ -129,7 +129,7 @@ of 11-29 / 11-30).
 1p. ~~**Items 60 / 60b**~~ **DONE 2026-11-30 20:34-20:44 UTC: all four PASS, every array right; patched / installed nextpnr per call 0.941 (test_stdint; predicted 0.91, 0.87-0.95) and 0.736 (mul_example; predicted 0.73, 0.68-0.79)** (claude/board 2026-11-30-item60-npnr-patched-routes; ring 0.9240 / 0.9238). Was: the npnr bot's nextpnr on silicon -- test_stdint's two-port route by the adopted patch against the installed toolchain's, one session (below); **60b** (added 19:44 UTC) the same for mul_example in the same session.
 1q. ~~**Item 61**~~ **DONE 2026-11-30 20:53-20:59 UTC: passes at 11 / 9 / 8 / 7, FAILS at 6 / 5 / 4 / 3 -- the GLS's own edge (7 | 6), no offset** (claude/board 2026-11-30-item61-margin-lfsrfind-ucmpi0; ring 0.9239 / 0.9239). Was: make it fail on purpose, a third line -- lfsrfind s1's found test (UCMPI0 11 -> 3, GLS edge 7 | 6): one rebuild, eight trims of ~30 s, eight short runs (below).
 1r. ~~**Item 62**~~ **DONE 2026-12-01 15:50-23:58 UTC: 171 of 171 PASS (56 / 57 / 58), 1431 of 1431 calls, every rebuild at its spec md5s** (claude/board a7f8ee7158, results/2026-12-01-item62-v14-seeds-2-4; ring 0.9243 / 0.9242 / 0.9244 / 0.9241; predicted 171 / 171). With items 53-53d every judged flow v14 route on seeds 1-4 passes on silicon: 226 of 226. Per call against the measured-band GLS: research's step, running (research/tools/corner/measband.sh).
-1s. **Item 63** (2026-12-02): flow v16 on silicon, all 219 judged routes in four unattended runs (one per seed), with the a13 nextpnr (below). Predicted 219 / 219 PASS. Before the idle-time list.
+1s. ~~**Item 63**~~ **DONE 2026-12-02 23:56 - 12-03 13:06 UTC: 219 of 219 PASS (57 / 56 / 55 / 51), 1847 of 1847 calls, every rebuild at its spec md5s; the 22 routes under 83 MHz pin-inclusive PASS too; ring 0.9241-0.9247** (claude/board f65ec1ec60, results/2026-12-02-item63-v16-all-seeds; predicted 219 / 219). Per call against the measured-band GLS: median 0.990 over 201 routes (research/data/corner/measband_v16/). Was: flow v16 on silicon, all 219 judged routes in four unattended runs, a13 nextpnr.
 1t. **Item 64** (2026-12-03): Dynamatic's collatz at its edge on silicon, four routes swept in FCLK1 frequency (below). One session, after item 63 or between its runs. Predicted edges 121.21 / 125.00 / 121.21 / 125.00 MHz (s1-s4), 0.80 x its static period.
 2. ~~**Item 37**~~ **DONE 2026-11-29 18:55-19:01 UTC, PASS 19 / 19: 15.89 ns per iteration, 1.147 x item 33** (claude/board
    results/2026-11-29-item37-xorshift-x55a10; ring 0.9237). (Was: xorshift x55a10 seed 21, 16.49 ns in simulation: a hand
@@ -259,7 +259,7 @@ s1 a7755a80, s2 7631d30a, s3 660402af, s4 ee053780.
     - **The first failures are wrong answers rather than hangs:** silicon fails a different path from the GLS's.
     - **DYNEDGE_FAIL:** the bench, not the kernel. Nothing about the edge can be read from that run.
 
-## 2026-12-02: item 63 -- flow v16 on silicon: all 219 judged routes, four unattended runs (the npnr bot's nextpnr, suite-wide)
+## 2026-12-02: item 63 -- flow v16 on silicon: all 219 judged routes, four unattended runs (the npnr bot's nextpnr, suite-wide) -- DONE 2026-12-03 13:06 UTC, 219 of 219 PASS
 Flow v16 = flow v15 + the npnr bot's adopted nextpnr patch with its five knobs (patches/nextpnr-xilinx-async-timing.patch
 as of 11-30, "a13"): on the farm P -11.3 % and call latency -10.1 % against v15 over four seeds, every judged route PASS
 4 / 4 m50 draws, rule-CLEAN, EQUIVALENT, ffmux-clean. On silicon so far: two of its kind of routes (items 60 / 60b, both
