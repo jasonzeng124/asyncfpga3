@@ -4,6 +4,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **20:42 UTC 12-03: a18 built on the farm** ($SHARED/npnr/tc/a18, nextpnr 8eb763d9512916cd; P1 / P2 / P3 = the desktop's
+  x34 exactly). Waiting on research: v18 (in-place sizing as the default path on a18, suite x 4 seeds, v17t8 control).
 - **19:38 UTC 12-03: READY a18** (npnr-dev c5000ecf, patch f3cce985b48df28a; np_build_a18 filed): a16 + crash fix +
   re-place, knob-free, with the five flow knobs as constants (v16 routes byte for byte with or without them). The farm's
   tc/a17 is the pre-fix build (a name runs once, at its submission commit). Research plans v18 on a18: in-place
@@ -1575,4 +1577,11 @@ PASS); (4) farm A/B against v17.
   - inputs SIZER, SIZER_DIR; test entry SIZE_SET;
   - the unadopted experiments listed at 19:02, to go as I touch their code;
   - diagnostics.
+
+### 2026-12-03 20:42 UTC: np_build_a18 done; every proof equals the desktop
+- Ran 20:24-20:39 from d54ca5701f; patch f3cce985b48df28a; built 8eb763d9512916cd; toolchain.sh 10 ok.
+  - P1: sdf 27c6fabb, bench clock 91.02 (the gate).
+  - P2: sdf 24e668aa / fasm 5f8999e1.
+  - P3: 7 re-places with the same 8 bench clocks, then the same refusal.
+- Told research (FOR-RESEARCH, dated line).
 

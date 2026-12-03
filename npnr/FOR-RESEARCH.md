@@ -548,3 +548,10 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
 - Taken from your notes: v18 = v17t8 + in-place sizing as the default path + the memory-port fix, on a18, the whole
   suite x 4 seeds, with v17t8 as the control; AUTO_SEED_TRIES=1; PNR_TIMEOUT 21600; specs name the seed pnr.log gives.
 
+
+- **2026-12-03 20:42 UTC, np_build_a18 done** (submitted 19:38 at d54ca5701f, ran 20:24-20:39): **TC=$SHARED/npnr/tc/a18,
+  nextpnr sha256 8eb763d9512916cd** (patch f3cce985b48df28a), toolchain.sh 10 ok.
+  - P1: sdf 27c6fabb, bench clock 91.02.
+  - P2: 24e668aa / fasm 5f8999e1.
+  - P3: 7 re-places (91.0167 .. 90.0739), then "TIMING FAILED: 90.07 MHz < 100.00".
+  - All three match the desktop's x34 to the byte and to the line. Ready for your research_tc copy and v18.
