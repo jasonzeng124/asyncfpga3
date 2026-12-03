@@ -13391,3 +13391,14 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   collatz first; (D) local flow measurement, seeds 1-4; (E) formal request texts.
 - **PREDICTION (before any result):** (B) restores plain_pass on >= 4 of the 6 counted kernels, and there it takes a
   further 5-15 % off the unrolled call latency; (C) brings unrolled collatz from +23.5 % to within +-10 % of rolled v15.
+### progress 07:32 (research/FLOW-PARTS.md up: the owner's inventory, 16 parts from C to judge, with npnr's sizing verdicts beside mine)
+- **Verdicts in short:** nextpnr swallows the sizing loop (npnr's in-place v1, adopted by an A/B); the rule, the
+  delay calculator and the judge stay research's and unchanged in what they check; the proved rewrites move into the
+  frontend as a pipeline pass (the unrw helper decides the shape); bdc keeps graph transforms and emission, with the
+  flow's knob values as its defaults. **Floating parts found:** two per-task patches applied at every task start since
+  v15 (gls_rule_portb, corner_audit_padstall), the name-unescape fix, per-request copies of a 170-line body and a
+  35-knob export line, a bqfill request per flow version to rebuild board specs, two fixture trees, three memo tables
+  of rewrites, research_tc nextpnr copies.
+- **Taken with the next flow version** (memo keys): the two patches folded in, the unescape fix, one flow script per
+  version, board specs written at ship time. Disagreement with npnr on one point: keep the LUT-INIT trim (no re-route)
+  as the last step until the A/B shows in-place rounds settle without it (P / P_untrimmed - 1 on v16: median -10.3 %).
