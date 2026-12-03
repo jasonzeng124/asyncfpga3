@@ -4,6 +4,49 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Owner, 2026-12-03 20:30 UTC: the Dynamatic comparison -- same model, same margin, same input; silicon checks the model
+
+His question: "is there a way we can do fair comparison without overoptimizing for margin on silicon". He said "yea"
+to this method; it is how the headline is computed from now on.
+
+- **The headline is ours / Dynamatic with each design at its simulated edge, through the same model.**
+  - Both routed designs go through the same back-annotated GLS: the same prjxray delay data, the same corner, and the
+    same pass test (every call of the kernel's call set right).
+  - Dynamatic's edge is the shortest clock period at which every call passes.
+  - Ours is the shortest delay lines at which every call passes, found as research/data/ouredge/ found collatz's
+    (LUT INIT trims of the same route, no re-route).
+  - The figure is per-call time with both at their edges, geomean over the suite. One column is at the measured band,
+    one at SLOW_MAX.
+- **The margin is the same on both sides, so it cancels.**
+  - Shipping either design means its edge times one guard factor, the same for both (our lines' 1.155 is the one in
+    use). An equal factor cannot move the ratio: trimming margins cannot improve the comparison; only structure can.
+  - Keep the shipped column beside it: what the flow delivers, and ship / edge, i.e. the margin our sizing leaves.
+    Do not call that column the headline.
+- **The input is the same.** A frontend or IR change that Dynamatic could take as well (unrolling, a source rewrite)
+  is compared with Dynamatic built from the same rewritten input, or with both without it. Say which in the table.
+  Rewrites that help us more than a clock does are the ones that move the ratio, and are worth naming as such.
+- **Silicon checks the model; it never sets the figure.**
+  - Board items measure how far the GLS is from silicon on each side. Item 64: Dynamatic's collatz runs 1.05-1.20 x
+    past its GLS edge. Item 65: ours, which stays queued as our side's model check.
+  - Report each side's model error beside the headline, with its size. If the two differ, that is the model's bias,
+    stated as such, never folded into the figure.
+  - Do not trim shipped lines toward a silicon knife edge to improve the ratio.
+- **The task:**
+  - Dynamatic's GLS edge on all 38 kernels of the v16 headline (two are done), and ours on the same 38, on the farm.
+  - Then the table, and the fifteen README's top block, in this form.
+  - Each later flow version that becomes the flow gets the same table. Only our side is re-run; Dynamatic's edges do
+    not change while its input does not.
+  - Wait for whole batches in the background, as the usage section below says.
+
+## Owner, 2026-12-03 20:25 UTC: the farm holds at most 200 cores
+
+His words: "can you set farm to 200 cores". The runner's ceiling is 200 (was 400) from 20:25 UTC.
+
+- Requests already running keep their throttles and finish; a new request waits until the farm is under 200. The
+  in-flight A/Bs bring it there within a few hours.
+- Size campaigns for 200: one suite-wide A/B at a time, with the Dynamatic edge search in the same queue. In-place
+  sizing's halved compile time makes 200 cores about what 400 were under v17.
+
 ## Owner, 2026-12-03 18:30 UTC: a fix is just fixed -- no opt-in, no opt-out
 
 His words: "all fixes should be not opt in nor opt out, but rather just fixed".
