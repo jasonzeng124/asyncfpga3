@@ -1,0 +1,191 @@
+corner_audit /tmp/task/runs/ca/su_video_filter_4_1/seed1
+  corner: corner_sdf: /tmp/task/runs/ca/su_video_filter_4_1/seed1/pnr/soak_xray.sdf -> /tmp/task/runs/ca/su_video_filter_4_1/rule_0.31/soak.sdf
+            band 0.31, cells {'CARRY4': 0.4817, 'SELMUX2_1': 0.4305, 'SLICE_FFX': 1.0}, 677 instance(s) listed (0.2), all in the SDF
+            INTERCONNECT default (0.31)                       59602 arcs
+            INTERCONNECT into listed instance (0.2)             996 arcs
+            IOPATH CARRY4 (0.4817)                             3012 arcs
+            IOPATH SELMUX2_1 (0.4305)                          1608 arcs
+            IOPATH SLICE_FFX (1)                               1958 arcs
+            IOPATH default (0.31)                            155828 arcs
+            IOPATH listed instance (0.2)                        996 arcs
+            SETUPHOLD (FAST_MIN, as gen.py)                   10230 arcs
+  nextpnr: UNSTAMPED
+  guards: rule E/J 0.900*req vs 1.100*sel; rule A/F/H/I/K/L guard max(0.030*t_data, 50 ps); slack 0
+  rule A data launches from constant drivers: DROPPED (a constant never transitions)
+  audits exit: tighten 1, skew 1, arb_fork 0
+  per-link cost at this corner: c_lo 130 ps (cheapest link-to-link step on the route), lut_lo 61 ps; chain mean steps 130-468 ps
+  sizing rule: CA_SIZERULE=1 (sizerule1): chains and LUT/wire at one band 0.31, CARRY4/F7F8/FF at --cell; shortened lines priced at own mean step; selects sized by E/M; floor file none
+  rule E: BD_SKEW_STEER_SELF=1: a latch launch at a select gate whose request C-element carries the select's own channel request is bounded by that request (research/data/sizerule/steerE.md)
+  rule E: BD_SKEW_MUXN=1: every bdc_muxnN's select decode sel[k] = ctl_req & (s == k) is a select gate too (its ctl_req pin against each index pin; tighten.py muxn_decode_sites(); research/data/muxsel/)
+  join-aware: CA_JOINAWARE=1: 8 operator(s) sized at their data's captures (A'j: latch data vs its enable, select vs its gate's request; C-elements wait for their last input; join credit), their A' rows reported as 'a'; 3 kept on A' (rows 'j' say why)
+  bench capture: CA_BENCHCAP=1: in A'j, a D / CE pin of a flip-flop on a BUFG clock is captured by that clock >= 19000 ps after the operator's request first reaches a flop on it (gen_bench.py's 2-flop synchronisers at <= 100 MHz, less 1 ns); an input of the operator's own join is not data
+negative at this corner: 64
+  a   -2496  bridge_i.udut.ushrsi1  18 links   4971 ps   req  5828  peak  8114  guard  210  margin  -2496   PAD to 27 -- VIOLATION
+            depends on: BRIDGE_I_UDUT_USHRSI1
+  a   -1776  bridge_i.udut.uaddi5    8 links   2043 ps   req  2737  peak  4405  guard  108  margin  -1776   PAD to 15 -- VIOLATION
+            depends on: BRIDGE_I_UDUT_UADDI5
+  a   -1771  bridge_i.udut.uaddi1    7 links   2174 ps   req  2668  peak  4335  guard  104  margin  -1771   PAD to 13 -- VIOLATION
+            depends on: BRIDGE_I_UDUT_UADDI1
+  a   -1401  bridge_i.udut.uaddi4    9 links   2270 ps   req  3047  peak  4341  guard  107  margin  -1401   PAD to 15 -- VIOLATION
+            depends on: BRIDGE_I_UDUT_UADDI4
+  a   -1300  bridge_i.udut.uaddi0    9 links   2418 ps   req  3058  peak  4255  guard  103  margin  -1300   PAD to 14 -- VIOLATION
+            depends on: BRIDGE_I_UDUT_UADDI0
+  a   -1251  bridge_i.udut.ushrsi2  22 links   6124 ps   req  6891  peak  7934  guard  208  margin  -1251   PAD to 27 -- VIOLATION
+            depends on: BRIDGE_I_UDUT_USHRSI2
+  a   -1184  bridge_i.udut.uaddi2    9 links   2384 ps   req  3259  peak  4334  guard  109  margin  -1184   PAD to 14 -- VIOLATION
+            depends on: BRIDGE_I_UDUT_UADDI2
+  a   -1106  bridge_i.udut.ushrsi1 18 links  from bridge_i.udut.ulink_n39__2.ctl.u.u/O6: req 6966 (1x)  data 7837 (1x, bridge_i.udut.ushrsi1.$mul$build/gen/video_f
+            depends on: BRIDGE_I_UDUT_USHRSI1
+  C   -1002  bridge_i.udut.umem_controller3_uport.umem0.uco: 11 links, ack trails the clock edge by 1452 ps, t_co 2454 -> margin -1002 ps  VIOLATION
+            depends on: BRIDGE_I_UDUT_UMEM_CONTROLLER3_UMEM0_UCO
+  a    -941  bridge_i.udut.ushrsi0  26 links   6530 ps   req  7452  peak  8177  guard  216  margin   -941   PAD to 30 -- VIOLATION
+            depends on: BRIDGE_I_UDUT_USHRSI0
+  A    -905  bridge_i.udut.ushrsi1 18 links joined: 32 capture(s); worst latch ulink_n128.many.stage[0].u.lat.pair[26].u$LUT6  launch ulink_n39__2.ctl.u.u: data 85
+            depends on: BRIDGE_I_UDUT_USHRSI1
+  D    -784  bridge_i.udut.ucond_br8 (bd_steer) req   380  sel  1114  guard   50  margin   -784   PAD by 3 bd_delay element(s) (295 ps ea) -- VIOLATION
+  B    -775  bridge_i.udut.umem_controller4_uport.umem1.uram: clk 3766 ps, latest payload ADDRARDADDR13 3575 ps, t_su 966 -> margin -775 ps  VIOLATION
+            depends on: BRIDGE_I_UDUT_UMEM_CONTROLLER4_UMEM1_USETUP
+  a    -768  bridge_i.udut.ucmpi0 4 links  from bridge_i.udut.ulink_n34.ctl.u.u/O6: req 1634 (0x)  data 2333 (1x, bridge_i.udut.ucmpi0.uz_n183)  guard 69  margin -
+            depends on: BRIDGE_I_UDUT_UCMPI0
+  a    -764  bridge_i.udut.ucmpi0    4 links   1015 ps   req  1634  peak  2343  guard   55  margin   -764   PAD to 7 -- VIOLATION
+            depends on: BRIDGE_I_UDUT_UCMPI0
+  B    -698  bridge_i.udut.umem_controller3_uport.umem0.uram port B: clk 2930 ps, latest payload DIBDI11 2491 ps, t_su 1137 -> margin -698 ps  VIOLATION
+            depends on: BRIDGE_I_UDUT_UMEM_CONTROLLER3_UMEM0_USETUP_B
+  D    -679  bridge_i.udut.ucond_br7 (bd_steer) req   379  sel  1008  guard   50  margin   -679   PAD by 3 bd_delay element(s) (295 ps ea) -- VIOLATION
+  D    -602  bridge_i.udut.ucond_br11 (bd_steer) req   380  sel   932  guard   50  margin   -602   PAD by 3 bd_delay element(s) (295 ps ea) -- VIOLATION
+  B    -596  bridge_i.udut.umem_controller5_uport.umem0.uram: clk 4196 ps, latest payload DIADI11 3655 ps, t_su 1137 -> margin -596 ps  VIOLATION
+            depends on: BRIDGE_I_UDUT_UMEM_CONTROLLER5_UMEM0_USETUP
+  D    -580  bridge_i.udut.ucond_br6 (bd_steer) req   380  sel   910  guard   50  margin   -580   PAD by 2 bd_delay element(s) (295 ps ea) -- VIOLATION
+  a    -568  bridge_i.udut.uaddi3   11 links   3117 ps   req  3698  peak  4165  guard  101  margin   -568   PAD to 13 -- VIOLATION
+            depends on: BRIDGE_I_UDUT_UADDI3
+  B    -555  bridge_i.udut.umem_controller4_uport.umem0.uram: clk 4226 ps, latest payload DIADI2 3644 ps, t_su 1137 -> margin -555 ps  VIOLATION
+            depends on: BRIDGE_I_UDUT_UMEM_CONTROLLER4_UMEM0_USETUP
+  a    -542  bridge_i.udut.uaddi1 7 links  from bridge_i.udut.ulink_n105.ctl.u.u/O6: req 3839 (2x)  data 4254 (1x, bridge_i.udut.uaddi1.$auto$maccmap.cc:240:synth$
+            depends on: BRIDGE_I_UDUT_UADDI1
+  a    -516  bridge_i.udut.ucmpi1    6 links   1690 ps   req  2219  peak  2679  guard   56  margin   -516   PAD to 8 -- VIOLATION
+            depends on: BRIDGE_I_UDUT_UCMPI1
+  A    -498  bridge_i.udut.uaddi4 9 links  from bridge_i.udut.ulink_n142.ctl.u.u/O6: req 3718 (2x)  data 4094 (1x, bridge_i.udut.uaddi4.$auto$maccmap.cc:240:synth$
+            depends on: BRIDGE_I_UDUT_UADDI4
+  j    -498  bridge_i.udut.uaddi4 joined: not applied, keeps A': its data reaches 20 input(s) that are not a latch's data or a select (umem_controller4_uport.umem0
+            depends on: BRIDGE_I_UDUT_UADDI4
+  A    -489  bridge_i.udut.ushrsi2 22 links joined: 32 capture(s); worst latch ulink_n155.many.stage[0].u.lat.pair[16].u$LUT6  launch ulink_n39__1.ctl.u.u: data 85
+            depends on: BRIDGE_I_UDUT_USHRSI2
+  A    -456  bridge_i.udut.ucmpi0 4 links joined: 7 capture(s); worst latch ulink_n172_folink.lat.odd.u  launch ulink_n34.ctl.u.u: data 2634 (1x: ulink_n34.ctl.u.u
+            depends on: BRIDGE_I_UDUT_UCMPI0
+  B    -455  bridge_i.udut.umem_controller4_uport.umem1.uram port B: clk 3115 ps, latest payload DIBDI14 2433 ps, t_su 1137 -> margin -455 ps  VIOLATION
+            depends on: BRIDGE_I_UDUT_UMEM_CONTROLLER4_UMEM1_USETUP_B
+  D    -453  bridge_i.udut.ucond_br12 (bd_steer) req   267  sel   670  guard   50  margin   -453   PAD by 2 bd_delay element(s) (295 ps ea) -- VIOLATION
+  a    -450  bridge_i.udut.ucmpi1 6 links  from bridge_i.udut.ulink_n177.ctl.u.u/O6: req 2219 (0x)  data 2592 (1x, bridge_i.udut.ucmpi1.uz_n216)  guard 77  margin 
+            depends on: BRIDGE_I_UDUT_UCMPI1
+  a    -419  bridge_i.udut.uaddi5 8 links  from bridge_i.udut.ulink_n157.ctl.u.u/O6: req 3846 (2x)  data 4141 (1x, bridge_i.udut.uaddi5.$auto$maccmap.cc:240:synth$
+            depends on: BRIDGE_I_UDUT_UADDI5
+  a    -405  bridge_i.udut.ushrsi2 22 links  from bridge_i.udut.ulink_n39__1.ctl.u.u/O6: req 7409 (1x)  data 7587 (1x, bridge_i.udut.ushrsi2.$mul$build/gen/video_f
+            depends on: BRIDGE_I_UDUT_USHRSI2
+  I    -394  bridge_i.udut.ulink_n_trueResult_18.many.stage[1].u.ctl.u.u  1 links   close  2322  data  2637  guard   79  margin   -394   PAD to 2 -- VIOLATION  [fr
+            depends on: BRIDGE_I_UDUT_ULINK_N_TRUERESULT_18_SDELAY, BRIDGE_I_UDUT_ULINK_N_TRUERESULT_18_UACK
+  D    -386  bridge_i.udut.ucond_br16 (bd_steer) req   260  sel   596  guard   50  margin   -386   PAD by 2 bd_delay element(s) (295 ps ea) -- VIOLATION
+  C    -357  bridge_i.udut.umem_controller3_uport.umem1.uco: 11 links, ack trails the clock edge by 2097 ps, t_co 2454 -> margin -357 ps  VIOLATION
+            depends on: BRIDGE_I_UDUT_UMEM_CONTROLLER3_UMEM1_UCO
+  D    -346  bridge_i.udut.ucond_br9 (bd_steer) req   272  sel   568  guard   50  margin   -346   PAD by 2 bd_delay element(s) (295 ps ea) -- VIOLATION
+  D    -340  bridge_i.udut.ucond_br3 (bd_steer) req   379  sel   669  guard   50  margin   -340   PAD by 2 bd_delay element(s) (295 ps ea) -- VIOLATION
+  D    -330  bridge_i.udut.ucond_br14 (bd_steer) req   365  sel   645  guard   50  margin   -330   PAD by 2 bd_delay element(s) (295 ps ea) -- VIOLATION
+  D    -310  bridge_i.udut.ucond_br13 (bd_steer) req   373  sel   633  guard   50  margin   -310   PAD by 2 bd_delay element(s) (295 ps ea) -- VIOLATION
+  D    -298  bridge_i.udut.ucond_br4 (bd_steer) req   380  sel   628  guard   50  margin   -298   PAD by 2 bd_delay element(s) (295 ps ea) -- VIOLATION
+  D    -294  bridge_i.udut.ucond_br5 (bd_steer) req   354  sel   598  guard   50  margin   -294   PAD by 1 bd_delay element(s) (295 ps ea) -- VIOLATION
+  D    -285  bridge_i.udut.ucond_br10 (bd_steer) req   380  sel   615  guard   50  margin   -285   PAD by 1 bd_delay element(s) (295 ps ea) -- VIOLATION
+  D    -264  bridge_i.udut.ucond_br2 (bd_steer) req   266  sel   480  guard   50  margin   -264   PAD by 1 bd_delay element(s) (295 ps ea) -- VIOLATION
+  D    -249  bridge_i.udut.ucond_br15 (bd_steer) req   379  sel   578  guard   50  margin   -249   PAD by 1 bd_delay element(s) (295 ps ea) -- VIOLATION
+  A    -217  bridge_i.udut.umux9 [peers no common source reaches: 5] 2 links  from bridge_i.udut.ulink_n21.ctl.u.u/O6: req 1275 (1x)  data 1442 (1x, bridge_i.udut.
+            depends on: BRIDGE_I_UDUT_UMUX9
+  A    -210  bridge_i.udut.umux3 [peers no common source reaches: 5] 1 links  from bridge_i.udut.ulink_n_trueResult.many.stage[1].u.ctl.u.u/O6: req 1249 (1x)  data
+            depends on: BRIDGE_I_UDUT_UMUX3
+  A    -198  bridge_i.udut.uaddi2 9 links  from bridge_i.udut.ulink_n115.ctl.u.u/O6: req 4150 (2x)  data 4222 (1x, bridge_i.udut.uaddi2.$auto$maccmap.cc:240:synth$
+            depends on: BRIDGE_I_UDUT_UADDI2
+  j    -198  bridge_i.udut.uaddi2 joined: not applied, keeps A': its data reaches 20 input(s) that are not a latch's data or a select (umem_controller3_uport.umem0
+            depends on: BRIDGE_I_UDUT_UADDI2
+  I    -173  bridge_i.udut.ulink_n_trueResult_32.many.stage[2].u.ctl.u.u  1 links   close  1854  data  1968  guard   59  margin   -173   PAD to 2 -- VIOLATION  [fr
+            depends on: BRIDGE_I_UDUT_ULINK_N_TRUERESULT_32_SDELAY, BRIDGE_I_UDUT_ULINK_N_TRUERESULT_32_UACK
+  E    -160  bd_mux bridge_i.udut.umux7 req bridge_i.udut.umux7.uj1/A3 850 ps (0 x) sel bridge_i.udut.umux7.uj1/A4 841 ps (1 x) launch bridge_i.udut.ulink_n65__0.c
+            depends on: BRIDGE_I_UDUT_ULINK_N65__0
+  B    -151  bridge_i.udut.umem_controller5_uport.umem1.uram: clk 4454 ps, latest payload DIADI14 3468 ps, t_su 1137 -> margin -151 ps  VIOLATION
+            depends on: BRIDGE_I_UDUT_UMEM_CONTROLLER5_UMEM1_USETUP
+  A    -133  bridge_i.udut.ucontrol_merge0  1 links     61 ps   req   787  peak   870  guard   50  margin   -133   PAD to 3 -- VIOLATION
+            depends on: BRIDGE_I_UDUT_UCONTROL_MERGE0
+  A    -133  bridge_i.udut.uaddi0 9 links  from bridge_i.udut.ulink_n93.ctl.u.u/O6: req 3888 (2x)  data 3904 (1x, bridge_i.udut.uaddi0.$auto$maccmap.cc:240:synth$2
+            depends on: BRIDGE_I_UDUT_UADDI0
+  j    -133  bridge_i.udut.uaddi0 joined: not applied, keeps A': its data reaches 20 input(s) that are not a latch's data or a select (umem_controller5_uport.umem0
+            depends on: BRIDGE_I_UDUT_UADDI0
+  A    -121  bridge_i.udut.uaddi5 8 links joined: 10 capture(s); worst latch ulink_n167.many.stage[0].u.lat.pair[6].u$LUT6  launch ulink_n157.ctl.u.u: data 4755 (1
+            depends on: BRIDGE_I_UDUT_UADDI5
+  A    -117  bridge_i.udut.ucmpi1 6 links joined: 7 capture(s); worst latch ulink_n185_folink.lat.odd.u  launch ulink_n177.ctl.u.u: data 3099 (1x: ulink_n177.ctl.u
+            depends on: BRIDGE_I_UDUT_UCMPI1
+  A     -86  bridge_i.udut.umux12 [peers no common source reaches: 5] 1 links  from bridge_i.udut.ulink_n_trueResult_32.many.stage[2].u.ctl.u.u/O6: req 1134 (1x)  
+            depends on: BRIDGE_I_UDUT_UMUX12
+  A     -52  bridge_i.udut.umux10 [peers no common source reaches: 5] 2 links  from bridge_i.udut.ulink_n22.ctl.u.u/O6: req 1431 (1x)  data 1433 (1x, bridge_i.udut
+            depends on: BRIDGE_I_UDUT_UMUX10
+  E     -50  bd_mux bridge_i.udut.umux10 req bridge_i.udut.umux10.uj1/A2 870 ps (0 x) sel bridge_i.udut.umux10.uj1/A3 758 ps (1 x) launch bridge_i.udut.ulink_n65__
+            depends on: BRIDGE_I_UDUT_ULINK_N65__3
+  E     -49  bd_mux bridge_i.udut.umux10 req bridge_i.udut.umux10.uj0/A2 876 ps (0 x) sel bridge_i.udut.umux10.uj0/A3 762 ps (1 x) launch bridge_i.udut.ulink_n65__
+            depends on: BRIDGE_I_UDUT_ULINK_N65__3
+  I     -41  bridge_i.udut.ulink_n_trueResult_24.many.stage[2].u.ctl.u.u  1 links   close  2077  data  2057  guard   61  margin    -41   PAD to 2 -- VIOLATION  [fr
+            depends on: BRIDGE_I_UDUT_ULINK_N_TRUERESULT_24_SDELAY, BRIDGE_I_UDUT_ULINK_N_TRUERESULT_24_UACK
+  B     -39  bridge_i.udut.umem_controller4_uport.umem0.uram port B: clk 3812 ps, latest payload DIBDI1 2714 ps, t_su 1137 -> margin -39 ps  VIOLATION
+            depends on: BRIDGE_I_UDUT_UMEM_CONTROLLER4_UMEM0_USETUP_B
+  E     -23  bd_mux bridge_i.udut.umux0 req bridge_i.udut.umux0.uj0/A5 882 ps (0 x) sel bridge_i.udut.umux0.uj0/A3 743 ps (1 x) launch bridge_i.udut.ulink_n11__0.c
+            depends on: BRIDGE_I_UDUT_ULINK_N11__0
+proposal: 54 line(s) changed, kernel links 640 -> 648; verify: 0 sized constraint(s) below slack
+  BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER3_UMEM0_USETUP   5 ->   2   bound by B bridge_i.udut.umem_controller3_uport.umem0.uram (274 ps left)
+  BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER3_UMEM0_UCO  11 ->  19   PAD 11->19 for C bridge_i.udut.umem_controller3_uport.umem0.uco (-1002 ps)
+  BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER3_UMEM0_USETUP_B   4 ->  10   PAD 4->10 for B bridge_i.udut.umem_controller3_uport.umem0.uram #2 (-698 ps)
+  BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER3_UMEM1_USETUP   5 ->   4   bound by B bridge_i.udut.umem_controller3_uport.umem1.uram (137 ps left)
+  BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER3_UMEM1_UCO  11 ->  14   PAD 11->14 for C bridge_i.udut.umem_controller3_uport.umem1.uco (-357 ps)
+  BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER3_UMEM1_USETUP_B   8 ->   7   bound by B bridge_i.udut.umem_controller3_uport.umem1.uram #2 (270 ps left)
+  BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER4_UMEM0_USETUP   5 ->  10   PAD 5->10 for B bridge_i.udut.umem_controller4_uport.umem0.uram (-555 ps)
+  BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER4_UMEM0_UCO  11 ->  10   bound by C bridge_i.udut.umem_controller4_uport.umem0.uco (65 ps left)
+  BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER4_UMEM0_USETUP_B   8 ->   9   PAD 8->9 for B bridge_i.udut.umem_controller4_uport.umem0.uram #2 (-39 ps)
+  BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER4_UMEM1_USETUP   2 ->   8   PAD 2->8 for B bridge_i.udut.umem_controller4_uport.umem1.uram (-775 ps)
+  BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER4_UMEM1_UCO  18 ->  10   bound by C bridge_i.udut.umem_controller4_uport.umem1.uco (100 ps left)
+  BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER4_UMEM1_USETUP_B   6 ->  10   PAD 6->10 for B bridge_i.udut.umem_controller4_uport.umem1.uram #2 (-455 ps)
+  BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER5_UMEM0_USETUP   1 ->   6   PAD 1->6 for B bridge_i.udut.umem_controller5_uport.umem0.uram (-596 ps)
+  BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER5_UMEM0_UCO  21 ->  11   bound by C bridge_i.udut.umem_controller5_uport.umem0.uco (59 ps left)
+  BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER5_UMEM0_USETUP_B  11 ->   7   bound by B bridge_i.udut.umem_controller5_uport.umem0.uram #2 (151 ps left)
+  BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER5_UMEM1_USETUP   3 ->   5   PAD 3->5 for B bridge_i.udut.umem_controller5_uport.umem1.uram (-151 ps)
+  BD_SZ_BRIDGE_I_UDUT_UMUX1                  7 ->   5   bound by A'm bridge_i.udut.umux1 (26 ps left)
+  BD_SZ_BRIDGE_I_UDUT_UMUX2                  4 ->   3   bound by A'm bridge_i.udut.umux2 (90 ps left)
+  BD_SZ_BRIDGE_I_UDUT_UCONTROL_MERGE0        1 ->   3   PAD 1->3 for A bridge_i.udut.ucontrol_merge0 (-133 ps)
+  BD_SZ_BRIDGE_I_UDUT_UMUX3                  1 ->   3   PAD 1->3 for A'm bridge_i.udut.umux3 (-210 ps)
+  BD_SZ_BRIDGE_I_UDUT_UMUX4                  5 ->   4   bound by A'm bridge_i.udut.umux4 (278 ps left)
+  BD_SZ_BRIDGE_I_UDUT_UMUX5                  4 ->   3   bound by A'm bridge_i.udut.umux5 (3 ps left)
+  BD_SZ_BRIDGE_I_UDUT_UMUX7                  3 ->   2   bound by A'm bridge_i.udut.umux7 (148 ps left)
+  BD_SZ_BRIDGE_I_UDUT_UMUX8                  2 ->   1   floor 1
+  BD_SZ_BRIDGE_I_UDUT_UMUX9                  2 ->   4   PAD 2->4 for A'm bridge_i.udut.umux9 (-217 ps)
+  BD_SZ_BRIDGE_I_UDUT_UMUX10                 2 ->   3   PAD 2->3 for A'm bridge_i.udut.umux10 (-52 ps)
+  BD_SZ_BRIDGE_I_UDUT_UMUX11                 3 ->   2   bound by A'm bridge_i.udut.umux11 (36 ps left)
+  BD_SZ_BRIDGE_I_UDUT_UMUX12                 1 ->   2   PAD 1->2 for A'm bridge_i.udut.umux12 (-86 ps)
+  BD_SZ_BRIDGE_I_UDUT_USHLI0                20 ->   1   floor 1
+  BD_SZ_BRIDGE_I_UDUT_UADDI0                 9 ->  11   PAD 9->11 for A' bridge_i.udut.uaddi0 (-133 ps)
+  BD_SZ_BRIDGE_I_UDUT_UADDI2                 9 ->  11   PAD 9->11 for A' bridge_i.udut.uaddi2 (-198 ps)
+  BD_SZ_BRIDGE_I_UDUT_USHRSI1               18 ->  26   PAD 18->25 for A'j bridge_i.udut.ushrsi1 (-905 ps); PAD 25->26 for A'j bridge_i.udut.ushrsi1 (-1 ps)
+  BD_SZ_BRIDGE_I_UDUT_UADDI3                11 ->   7   bound by A'j bridge_i.udut.uaddi3 (15 ps left)
+  BD_SZ_BRIDGE_I_UDUT_UADDI4                 9 ->  13   PAD 9->13 for A' bridge_i.udut.uaddi4 (-498 ps)
+  BD_SZ_BRIDGE_I_UDUT_USHRSI2               22 ->  26   PAD 22->26 for A'j bridge_i.udut.ushrsi2 (-489 ps)
+  BD_SZ_BRIDGE_I_UDUT_UADDI5                 8 ->   9   PAD 8->9 for A'j bridge_i.udut.uaddi5 (-121 ps)
+  BD_SZ_BRIDGE_I_UDUT_UCMPI0                 4 ->   8   PAD 4->8 for A'j bridge_i.udut.ucmpi0 (-456 ps)
+  BD_SZ_BRIDGE_I_UDUT_ULINK_N172_FOLINK      4 ->   2   bound by E bridge_i.udut.ucond_br8.u$LUT5/A1 (74 ps left)
+  BD_SZ_BRIDGE_I_UDUT_UCMPI1                 6 ->   7   PAD 6->7 for A'j bridge_i.udut.ucmpi1 (-117 ps)
+  BD_SZ_BRIDGE_I_UDUT_ULINK_N185_FOLINK      4 ->   2   bound by E bridge_i.udut.ucond_br16.u$LUT5/A5 (30 ps left)
+  BD_SZ_BRIDGE_I_UDUT_ULINK_N101_UACK        2 ->   1   floor 1
+  BD_SZ_BRIDGE_I_UDUT_ULINK_N11__0           2 ->   3   PAD 2->3 for E bridge_i.udut.umux0.uj0/A5 (-23 ps)
+  BD_SZ_BRIDGE_I_UDUT_ULINK_N11__1           3 ->   2   bound by E bridge_i.udut.umux1.uj0/A5 (110 ps left)
+  BD_SZ_BRIDGE_I_UDUT_ULINK_N11__2           4 ->   3   bound by E bridge_i.udut.umux2.uj0/A2 (216 ps left)
+  BD_SZ_BRIDGE_I_UDUT_ULINK_N167_SDELAY      3 ->   1   floor 1
+  BD_SZ_BRIDGE_I_UDUT_ULINK_N65__0           2 ->   4   PAD 2->4 for E bridge_i.udut.umux7.uj1/A3 (-160 ps)
+  BD_SZ_BRIDGE_I_UDUT_ULINK_N65__2           4 ->   2   bound by E bridge_i.udut.umux9.uj0/A1 (231 ps left)
+  BD_SZ_BRIDGE_I_UDUT_ULINK_N65__3           2 ->   3   PAD 2->3 for E bridge_i.udut.umux10.uj1/A2 (-50 ps)
+  BD_SZ_BRIDGE_I_UDUT_ULINK_N65__4           4 ->   3   bound by E bridge_i.udut.umux11.uj1/A2 (118 ps left)
+  BD_SZ_BRIDGE_I_UDUT_ULINK_N65__7           4 ->   3   bound by E bridge_i.udut.umux3.uj1/A2 (27 ps left)
+  BD_SZ_BRIDGE_I_UDUT_ULINK_N65__9           4 ->   2   bound by E bridge_i.udut.umux5.uj0/A3 (85 ps left)
+  BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_18_SDELAY   1 ->   3   PAD 1->5 for I bridge_i.udut.ulink_n_trueResult_18.many.stage[1].u.ctl.u.u (-394 ps); trimmed 5->3 by verify
+  BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_24_SDELAY   1 ->   2   PAD 1->2 for I bridge_i.udut.ulink_n_trueResult_24.many.stage[2].u.ctl.u.u (-41 ps)
+  BD_SZ_BRIDGE_I_UDUT_ULINK_N_TRUERESULT_32_SDELAY   1 ->   2   PAD 1->3 for I bridge_i.udut.ulink_n_trueResult_32.many.stage[2].u.ctl.u.u (-173 ps); trimmed 3->2 by verify
+wrote /tmp/task/runs/ca/su_video_filter_4_1/rule_0.31/{report.txt, lines.tsv, sizes.vh, verify.txt, soak.sdf}
