@@ -13510,3 +13510,18 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
 - The _bf1 retries (8 seeds): 1b / 2a / 2b / 4b_bf1 done, 13 of 14 ship PASS; video_filter s1 and s2 BUILD-FAILED again
   (it 2: 8 seeds at 75.5-79.8 MHz; it 5: 77.4 MHz) -- its harness, npnr's item. No _bf2.
 - Local in-place binary_search s1: the four m50 draws PASS 7 / 7 each (cycles 2547-2842, no runts); its corner runs going.
+### progress 15:25 (**BOARD item 64: Dynamatic's collatz on silicon computes right up to 133-148 MHz = 1.32-1.49 x its static frequency, 1.05-1.20 x its routed GLS's edge** (4 / 4 seeds; first failures hangs); the static column undersells Dynamatic; local in-place binary_search s1 PASS 4 / 4, P -8.6 %, call -10.3 %)
+- Item 64 (claude/board 45e1f95cde): bench, rebuilds and negative control as required; edges 148.15 / 133.33 / 142.86 /
+  133.33 MHz (next grid point fails). Prediction (121-125 MHz, the GLS edge): wrong, silicon higher on every seed by
+  1-4 grid steps -- the item's "higher than predicted" case.
+- What it does to the headline (fifteen README top block): with Dynamatic at its static period, v16 0.916 at the
+  measured band stands as the both-with-margin figure. With Dynamatic at its silicon knife edge (if collatz's 1.39
+  held suite-wide) ours / Dynamatic ~1.27; ~1.10 with our guard on its data paths. That compares Dynamatic with no
+  margin to ours with margin; the like-for-like figure needs OUR edge on the same die, not measured.
+- **Next measurement, proposed: our edge, like-for-like.** On a shipped route, the rule at the board's measured band
+  with no guard gives each line its knife-edge length; applied by LUT INIT (trim_lines.py, the same route, no re-route),
+  the GLS predicts and the board checks it, as item 64 did for Dynamatic. collatz v16 s1-s4 first (item 64's kernel).
+- SIM-VS-BOARD: the measured-band GLS is 5-20 % pessimistic on a clocked design's edge (a max over paths) where it is
+  1-2 % pessimistic on our per-call time; cause not found yet.
+- Local in-place binary_search s1 (the A/B's request file): PASS 4 / 4, P 26511 (v17 28994, -8.6 %), call sum 15822 vs
+  17640 ns (-10.3 %), LUTs 1668 vs 1723, CLEAN it=1 after the search; 2 h 12 min end to end (v17's farm task 4 h 00).

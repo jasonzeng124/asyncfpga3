@@ -1,5 +1,18 @@
 # Dynamatic's collatz at its edge, on the board: the bench, and its routed GLS on the same routes
 
+**RESULT (board item 64, claude/board 45e1f95cde, results/2026-12-03-item64-dynamatic-collatz-edge; 2026-12-03 13:07-13:38
+UTC, ring 0.9243 before and after).** The bench works on all four seeds (DYNEDGE_PASS x4, 330 / 330 calls at 66.67 MHz
+before and after each sweep; the negative control fails on call 5 only, as required; every rebuild at the GLS'd fasm).
+**Silicon's edge (highest all-right grid point / lowest failing): 148.15 / 152.38, 133.33 / 142.86, 142.86 / 148.15,
+133.33 / 142.86 MHz (s1-s4)** against the GLS's 123.5 / 124.8 / 123.8 / 126.6 MHz and the predicted grid points
+121.21-125.00: **edge / GLS edge 1.20 / 1.07 / 1.15 / 1.05 (mean 1.12), edge / STA 1.39 / 1.37 / 1.49 / 1.32 (mean
+1.39).** Every first failure is a hang, never a wrong answer (wrong = 0 at every frequency), as predicted. So the routed
+GLS at the measured band is PESSIMISTIC for a clocked design's edge by 5-20 % on this die (for our own circuits' per-call
+time it is 1-2 % pessimistic: research/data/corner/measband_v16/), and the static column undersells Dynamatic's collatz
+by ~1.4x at the knife edge. Why the GLS edge is low by that much is not established (the edge is a max over paths, which
+a per-call average is not; the band of the cells on collatz's worst path -- CARRY4 0.365, FF 0.40 -- is the first
+suspect). The grid steps are 3-7 %, so each edge is known to one step.
+
 (research subagent "dynb", 2026-12-03; tools in research/tools/dynsil/board/, scratch in /tmp/bot/runs/dynb/; built on
 research/data/dynsil/README.md, whose last section asked for this)
 

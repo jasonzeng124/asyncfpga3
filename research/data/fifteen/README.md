@@ -5,8 +5,13 @@ circuits in brackets, digitsum counted once): **both at the board's measured ban
 SLOW_MAX 0.961 (0.985), both at our flow column 0.784 (0.804); flow v14 on the same kernels 1.160 / 1.236 / 0.992.
 So v16 is faster than Dynamatic at both corners **with Dynamatic at its static period**. In our routed GLS
 Dynamatic's collatz runs right down to 0.80 x that period (4 + 4 routes; 0.89-0.93 x with our guard on its data
-paths); if that held suite-wide, v16 would be about level (~1.0) at the measured band. Board item 64 measures
-Dynamatic's edge on silicon. The partial tables below are kept as published.
+paths); if that held suite-wide, v16 would be about level (~1.0) at the measured band. **Board item 64 (2026-12-03): on
+silicon Dynamatic's collatz computes right up to 1.32-1.49 x its static frequency (mean 1.39; 1.05-1.20 x the GLS's
+edge), on 4 of 4 routes, failing by hangs.** If that factor held suite-wide, ours / Dynamatic at the measured band
+would be ~1.27 with Dynamatic at its knife edge on this die (~1.10 with our guard on its data paths) -- but that is
+Dynamatic with no margin against ours as shipped, with margin; our circuits' own edge (every line shortened on the
+same route until it fails) is not measured. Like-for-like, both with margin (ours as sized / Dynamatic at its
+static period) is the 0.916 above. research/data/dynsil/board/README.md. The partial tables below are kept as published.
 
 **FLOW v14 COMPLETE, v15 AND v16 PARTIAL, BOTH SIDES AT ONE CORNER (2026-12-01 20:20 UTC; research/data/suite/headline_v16/
 has the tables and commands).** The automatic column (one switch, no list of kernels) against Dynamatic's on-merges
