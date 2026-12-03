@@ -13379,3 +13379,15 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   03:15 asks (size_step.sh: it owns, I check against auto_size.sh's rule; FLOW-PARTS.md today; per-chain lengths: not now).
 - **Owner directives of 02:30 / 03:00 not yet acted on, now next:** research/FLOW-PARTS.md (the inventory) and the
   unrolling rewrites lead (rewrites that fire on unrolled IR; compare / exit-test rewrites unrolling calls for).
+### progress 07:30 (the unrolling-rewrites lead started: helper "unrw"; the unroll A/B at 66 pairs: call latency -13.2 %, data-dependent loops slower)
+- **Unroll A/B, partial (v15u2 + _r1 against v15, call latency sum, 66 rule-clean pairs, 20 kernels):** geomean
+  -13.2 %, 51 faster / 15 slower. Counted loops: countloop -35.9 %, xorshift -29.4, quadrec -28.8, ipow -22.8, lfsrfind
+  -22.2, horner -21.4, branchloop -19.1. Data-dependent: collatz +23.5 %, collatz64 +14.7, brhash +7.6, iterative_sqrt
+  +3.3. Proved rewrites on the unrolled fixtures: only collatz / collatz64 keep eq2_pass; plain_pass is lost on all six
+  of its kernels and brhash's translation-validated move too (cache_u2.tsv), so the counted loops gain DESPITE losing it.
+- **Helper "unrw"** (worktree /tmp/bot/wt_unrw, <= 6 cores, no commits; PROGRAM 02:30 "a current lead"): (A) why the
+  passes refuse the unrolled IR, per kernel; (B) make them fire there (generalised matcher, or rewrite before the unroll);
+  (C) exit-test speculation for unrolled data-dependent loops (both copies' updates, both tests in parallel, select), on
+  collatz first; (D) local flow measurement, seeds 1-4; (E) formal request texts.
+- **PREDICTION (before any result):** (B) restores plain_pass on >= 4 of the 6 counted kernels, and there it takes a
+  further 5-15 % off the unrolled call latency; (C) brings unrolled collatz from +23.5 % to within +-10 % of rolled v15.
