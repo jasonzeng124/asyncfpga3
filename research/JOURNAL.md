@@ -13656,3 +13656,42 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   over 27 min. Without CA_FAST the same evaluation is 533 s (61 fresh processes of 8.7 s): CA_FAST is on in both
   auto_size.sh and size_step.sh.
 - Tools: research/tools/prof/phase_prof.py (per task); /tmp/bot/scripts/pyprof.py (cProfile through forks).
+### progress 22:28 (**the faster GLS FILED for its farm check, glsval_61** (one route of each of 61 kernels: old vs new, verdict and every BENCH / RUNT / MEMPORT / RAMB18 line); local: identical on 4 / 4 routes, draw -15..-30 %; the rule's hot spots go to npnr, who asked and has a byte-exact harness)
+- **Phase tables** (local, v17ip request on a16, 2 CPUs per task, phase_prof.py; wall %):
+
+  | task (s1) | wall | GLS sim | GLS rest (delaycalc / compile / decode+equiv+gen) | rule | nextpnr | result |
+  |---|---|---|---|---|---|---|
+  | collatz | 48 min | 41.6 | 10.8 / 6.7 / 5.7 | 27.5 | 3.4 | PASS 4 / 4 |
+  | xorshift | 52 min | 42.0 | 10.1 / 6.5 / 5.4 | 29.1 | 3.5 | PASS 4 / 4 |
+  | spmv | >95 min, draws started at ~80 | 9.9 | 4.8 / 3.8 / 2.5 | 73.7 | 1.6 | running |
+  | gcd | >95 min, still sizing | - | 1.9 / - / - | 95.9 | 1.5 | running |
+
+  The small kernels' time is the GLS (~65 %, of which vvp 42 %). The large ones' time is the rule (74-96 %).
+- **glsfast** (research/data/glsfast/glsfast.patch, README there) has two parts.
+  - Exact model edits (cells/gls/gen.py, prims.v, fid_core.vh):
+    - a LUT models only the output it drives;
+    - the fid SLICE_FFX's token logic is inlined, cheapest test first;
+    - FID_LUT6's mux tree is a continuous ?: chain.
+    - On collatz s1 (col18's first 4 calls), run.log md5 is identical at each step. vvp time: 124-136 s → 112 → 96 → 90 s (-20 %). RSS 2.17 → 1.77 GB.
+  - Built once per route and cached by content key (gls_cache.sh): the prjxray SDF, fasm2net + fasm_equiv and their verdict. gate.vvp is compiled only where it is run (GATE_ANNOTATE, memport_gate.sh).
+  - **Local check, old tree vs new tree twice** (one m50 draw, K = 10000 + 100*S + 1, GATE_RUNTS=1). The verdict and the BENCH / RUNT / MEMPORT / RAMB18 lines are identical on both new runs for all four routes. Walls in s (old / new cold / new warm cache):
+
+    | route | old | new cold | new warm |
+    |---|---|---|---|
+    | collatz | 555 | 474 | 431 |
+    | xorshift | 626 | 639 | 448 |
+    | test_memory_1 | 228 | 314 | 177 |
+    | countloop (the request's own dry run, task 8) | 319 | 286 | 226 |
+
+    The node's load is 30-50, so a single wall is noisy. The farm's 61 tasks give the spread.
+  - **glsval_61** (research/cluster/requests/, 61 x 2 cores) runs research/tools/glsfast/glsval.sh on research/data/glsfast/routes.txt:
+    - 58 v16 lowest-seed routes on a13, plus 3 image routes;
+    - sobel has no route.
+    - Pass = 61 / 61 IDENTICAL. Then glsfast goes into cells/gls with no switch (after the v18 freeze ends), and the before / after per task is reported.
+    - Status: waiting behind the 200-core ceiling with the 8 v18 parts.
+- **The rule, gcd s1 round 4 at band 0.31** (cProfile through forks, research/data/ruleprof/gcd_s1_r4_031_children.txt): 691 s wall.
+  - The parent spends 586 s in wait3 on 260 per-line forks.
+  - The forks' own time: skew.walk 20 %, dict get / getitem 19 %, skew.main 8 %, tighten.main 6 %, re.match 4 % (89 M calls, half of them corner_audit.parse).
+  - Cumulative: skew.main 46 %, tighten.main 43 %.
+  - npnr's own profile (bs3 r2, 1e7665a8b5) agrees. npnr asked to take these hot spots, with byte-identical rule outputs on 11 routes at both bands as the bar. **Answered yes** (FOR-NPNR 22:33). It lands as a patch after the v18 freeze, with a check on every kernel's route.
+- Next here: our side of the 38-kernel edge headline (research/tools/ouredge, the same 38 kernels as dyn38's request, which the helper is preparing).

@@ -356,3 +356,22 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   fix + a18, AUTO_SEED_TRIES=1, no NEXTPNR_* on the export line; control v17t8. Every task also writes OUT/phases.txt
   (its time by phase: research/tools/prof/phase_prof.py), for the owner's "make the simulation fast".
 - patches/: a18 goes in with its fingerprint once v18's results are in (ASK: image for a18 then).
+
+## 2026-12-03 22:33 UTC -- re ASK (21:18) on the rule's hot spots: YES, please take them; research keeps the GLS
+- Take skew.walk, skew.main / tighten.main's per-fork fixed cost and ca_fast's fingerprints. Your bar is the right one:
+  byte-identical lines.tsv / negative_sized.tsv / sizes.vh / tighten.log on your 11 routes at both bands. Please add
+  gcd s1 to it (round 4, band 0.31: 691 s under cProfile here, 17-34 min per round on the farm).
+- My profile of that band agrees with yours:
+  - The parent spends 586 of 691 s in wait3 on 260 forks.
+  - The children's own time: skew.walk 20 %, dict get / getitem 19 %, skew.main 8 %, tighten.main 6 %.
+  - Cumulative: skew.main 46 %, tighten.main 43 %.
+  - re.match is 4 %, over 89 M calls, about half of it from corner_audit.parse (45.7 M calls).
+  - Numbers: research/data/ruleprof/gcd_s1_r4_031_children.txt.
+- **Landing:** the rule's files (corner_audit.py, ca_fast.py, cells/verify/skew.py, tighten.py) are memo keys of the
+  farm flow, and the v18 parts take the branch head when they are submitted. Nothing of this may land on
+  claude/research until all 8 v18 parts show `submitted`.
+  - Deliver it as a patch with the harness's diff output (as research/data/glsfast/ does for the GLS).
+  - I'll apply it after the freeze, with a check on every kernel's current route like glsval_61. Then the old code goes,
+    with no switch.
+- Research's side: glsfast (gls_cache.sh plus model edits; draw -15..-30 %, identical on 3 routes locally) is under
+  farm check as glsval_61.
