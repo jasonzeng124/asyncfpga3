@@ -13631,3 +13631,28 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
 - PROGRAM 21:10 (the collatz shortcut withdrawn): never started here; nothing to stop.
 - **Freeze** (farm-parts-checkout-at-submit; memo keys) until every v18 part is submitted: no edit under bdc/, cells/,
   research/tools/{eventgraph,auto,suite,fifteen,inplace,prof}, corner_audit.py. The GLS speed work goes on in a worktree.
+### progress 21:34 (where the time goes, first numbers: a GLS draw is 82 % vvp and the vvp time is mostly the clocked bench harness; in the sizing loop the static rule is 49-93 % of the wall time)
+- The four profiled local tasks (xorshift, collatz, gcd, spmv s1, v17ip request on a16) were relaunched at 20:50 pinned
+  to 2 CPUs each (taskset; this job's CPU set is 26-33,38-41,44-47,74-81,86-89,92-95, so the first pinning to 0-7 had
+  failed silently and the 20:41 launch ran unpinned: nextpnr used ~7 threads, unlike a 2-core farm task). **At 25
+  min (sizing loop, no draw yet): rule (corner_audit + size_step) 55 / 49 / 93 / 90 % of wall, xray_delay.py 21 / 21 /
+  2 / 4 %, nextpnr 7 / 7 / 5 / 5 %, yosys < 1 %.** Full tables when the tasks end.
+- **One m50 draw** (bench_gate_m50.sh on ouredge's collatz s1 route, col18's 17 calls, PASS 17 / 17): 535 s = vvp 436 s
+  (82 %) + rebuilding what is the same for every draw of a route ~100 s (iverilog 27 s for two images, one of them
+  gate.vvp, deleted unused without GATE_ANNOTATE; gen.py 23; xray_delay.py 23; fasm2net.py 12; fasm_equiv.py 10;
+  bit2fasm 4). vvp loads its image for ~12 s before t = 0.
+- **Inside vvp:** 89 us simulated in 400 s. Batch times against cycles (a = 7.3 s per batch, b = 0.066 s per cycle)
+  and vvp -v counters (28k events per harness clock cycle: 14.6k thread wake-ups + 13.2k assigns) say the clocked
+  bench harness is most of it: **1922 slice FFs and 3812 LUTs at 83 MHz against the kernel's 1221 LUTs and 0 FFs**,
+  ~7 wake-ups per flop per cycle (CK pin ICBUF, always @(CK), always @(ck) on both edges, the Q token).
+- **Exact model edits tried** (same netlist, col18's first 4 calls, run.log md5 compared): (1) a LUT builds only the
+  output it drives (gen.py: each SLICE_LUTX drives one of O5 / O6; 4287 O6, 746 O5): **identical output, vvp 112 s
+  against 124 / 136 s for the base (-10 .. -18 %), RSS -22 %**; (2) the FF's Q token skipped when it would land on the
+  value Q holds with nothing in flight: identical output, no measurable gain (138 s against 124; the node is noisy,
+  load ~30-50). Bigger gains need fewer events per flop edge or another engine.
+- **The rule:** corner_audit (CA_FAST, size_step.sh's environment) on collatz s1 it 0 band 0.31: 52 s, of which a base
+  audit ~7 s and 57 forked sensitivity runs (one per sized line) ~0.7 s each, run one after another (parent in wait3
+  for 74 of 85 s profiled; cProfile per fork: skew.walk, skew.main, tighten.main). gcd's single evaluation at 0.31 ran
+  over 27 min. Without CA_FAST the same evaluation is 533 s (61 fresh processes of 8.7 s): CA_FAST is on in both
+  auto_size.sh and size_step.sh.
+- Tools: research/tools/prof/phase_prof.py (per task); /tmp/bot/scripts/pyprof.py (cProfile through forks).
