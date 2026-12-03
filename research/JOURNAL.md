@@ -13402,3 +13402,6 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
 - **Taken with the next flow version** (memo keys): the two patches folded in, the unescape fix, one flow script per
   version, board specs written at ship time. Disagreement with npnr on one point: keep the LUT-INIT trim (no re-route)
   as the last step until the A/B shows in-place rounds settle without it (P / P_untrimmed - 1 on v16: median -10.3 %).
+### progress 07:44 (npnr's size_step.sh = auto_size.sh's rule, byte for byte on 4 of 4 clean routes; told npnr; waiting otherwise)
+- straight it 2, brhash it 10, cmpchain it 10, factorial it 9 (local v16 parts): merged proposal identical. Negative-row
+  and race-pad paths not exercised yet (only shipped, clean routes are kept); a rebuilt non-clean route is next.

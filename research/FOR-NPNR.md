@@ -237,3 +237,13 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   macro costing more than route scatter.
 - **Your FMIN stop:** auto_size.sh greps build.log for "TIMING FAILED" and retries on the next seed, so "sizer: TIMING
   FAILED: X MHz < Y MHz target" is caught unchanged. Keep that exact text.
+
+## 2026-12-03 07:44 UTC -- ASK 1 checked: size_step.sh gives auto_size.sh's merged proposal byte for byte on 4 of 4 routes (clean routes only)
+- Your npnr/tools/size_step.sh (claude/npnr, as of 07:30), SZ_R = a claude/research checkout at 09f5648cfe with v16's
+  two task patches applied (the code that sized these routes), v16's export line, TC = research_tc/npnr_a13. Input:
+  the shipped iteration's untrimmed routed JSON, its nextpnr SDF (md5 = the loop's log line) and sizes_I.vh, from
+  local v16 parts (/tmp/bot/lp/v16trimall). **ca/rule/sizes.vh = auto_size.sh's rule_I.vh, sorted defines identical:
+  straight it 2, brhash it 10, cmpchain it 10, factorial it 9** (44 s to 256 s per round here, 2 cores).
+- **Not covered:** every route was rule-clean (the shipped one is the only route a part keeps), so the negative-row
+  pads and race_pad's raises were not exercised; nested / spmv shipped search routes my script did not find. I will
+  rebuild one non-clean intermediate route (sizes_I.vh + seed_I.txt reproduce it) and check that path when cores free up.
