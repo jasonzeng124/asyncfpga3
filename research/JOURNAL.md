@@ -13561,3 +13561,12 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
 - Plan: once the fixed binary is built and npnr says whether the fix moves routes that did not crash, rerun the 15
   as their own parts (research_tc copy, SIZER_REPLACE unset). Freeze stays until 4a / 4b are submitted (4a submitted,
   4b waiting).
+### progress 17:58 (**host-split fix as an opt-in knob, BDC_MEM_HOSTSPLIT=1** (bdc/mem.py; unset byte-identical on 62 / 62); RTL same verdict on 13 / 14 changed kernels; test_memory_2 s1 in place with it: clean at it 0, draws running; **farm A/B suite13t_s5a_v17hs_a / _b filed** (v17t8 + knob, 14 kernels x 4 seeds))
+- Every v17ip part is submitted (4b at 17:29, head 0784a9e2df), so the freeze is over. bdc/ is not a memo key; the
+  knob is off by default, so the A/B's resumes and the crashed-task reruns build what the arm built.
+- research/data/hostsplit/README.md: the knob, the byte-identity check, the RTL runs. The phase bit is set by the host
+  request and cleared by the kernel's; the RAM request waits for it. What remains is a RAM access against one branch,
+  not one LUT against a route.
+- Local in place (a16, the A/B's request + the knob): test_memory_2 s1 it 0 clean in 3 evaluations, 286 -> 159
+  elements; the draws judge it. s2 running.
+- Not done: a rule check for forks like this one (audit's call, research/ONCALL/audit.md, not answered yet).
