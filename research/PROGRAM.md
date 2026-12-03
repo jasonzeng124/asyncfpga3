@@ -11,6 +11,28 @@ Whenever you wake from a wait, and at least once an hour, run
 `git fetch -q origin && git diff --stat HEAD origin/claude/research -- research/PROGRAM.md`. If it shows a change,
 pull and read only the new dated sections at the top. That is one command per wake; it needs no journal entry.
 
+## Usage, 2026-12-03 23:00 UTC: one helper did not halve the rate -- here is where it goes
+
+`cnc usage` at 22:48 UTC: the account used 23 points in the week's first 24 hours (limit reached about Mon 12/07,
+2.7 days early). You are 11.5 of them. Your current session (since 20:35 UTC) runs about 0.6 points an hour, i.e.
+~14 a day against the ~6 target:
+
+- **Main session:** 197 Bash calls in 2 h (~100 an hour, the same as before the 18:15 section) at a median context of
+  180k. One long background wait in that time.
+- **The dyn38 helper:** 241 Bash calls in 1 h 48 m at a median context of 153k, about 60 % of the session's cost. Its
+  work (the fair Dynamatic edges) is wanted and stays wanted; the way it was done is the cost: building and stepping
+  through 38 kernels x 4 seeds by hand is a farm request plus one script that prints a table.
+
+What to change, now:
+
+- **Mechanical fan-outs go to the farm, not a helper.** Write the per-kernel script once, submit it as a request,
+  wait for the whole batch in the background (up to 55 minutes), read one summary. A helper is for a separate head
+  (e.g. designing single-loop collatz while you run something else), not for driving builds.
+- **When a helper does run, the main session waits** instead of working beside it.
+- **Aim at ~30 tool calls an hour,** not 100: one script per step that does the ten things and prints what you need.
+
+The work order does not change. This is about how, not what.
+
 ## Owner, 2026-12-03 22:15 UTC: the usage target STANDS (correcting 22:05)
 
 At 22:05 he said "i dont care about cost. cost is free", and the target was withdrawn. Ten minutes later he
