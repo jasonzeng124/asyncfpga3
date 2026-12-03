@@ -21,9 +21,9 @@ size_step.sh was checked against auto_size.sh's rule before this (research/FOR-N
 same merged proposal and negative rows, line for line, on 4 clean and 2 non-clean v16 routes. Not exercised there:
 race_pad's raises.
 
-**The hook (research/tools/auto/auto_size.sh, AUTO_INPLACE=1; its header has the full text).** Unset, auto_size.sh
-builds, decides and writes exactly what it did (every change is behind the knob; rule() is unchanged, so no memo key
-moves). Set:
+**The hook (research/tools/auto/auto_size.sh; its header has the full text).** It was the opt-in AUTO_INPLACE=1 of
+the v17ip A/B; since flow v18 (2026-12-03, the owner's "a fix is just fixed") it is auto_size.sh's only path, and
+NEXTPNR_SIZER_FMIN is gone (a17 / a18 take the bar from build_bench.sh's --freq, 83 MHz). rule() is unchanged. What it does:
 - the start is start_sizes.py on sizes_est.vh (not x 0.3);
 - build I synthesises from start_I.vh (the sizes the loop asked for, every kernel line >= 2: npnr's sizer cannot grow a
   line it finds with one element), passes NEXTPNR_SIZER=research/tools/inplace/size_step.sh, NEXTPNR_SIZER_DIR=
