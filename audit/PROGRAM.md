@@ -20,6 +20,13 @@ is wrong until you have reproduced it. A claim you could not check is
 **UNVERIFIED**, not passed.
 
 
+## Engaging's pool file limit (owner, 2026-12-02: "fix the engaging file count usage ... go tell them to fix it")
+
+Your Lean setup in the pool holds 291k files: two mathlib trees (`audit-mathlib/mathlib` 143k, `mathlib-src` 60k,
+most of each in `.lake`), `proj-src` 22k and `.elan` 19k. In your next on-call session, if it needs Lean, keep ONE
+mathlib tree, fetch its build with `lake exe cache get` instead of building it, and delete the other tree. Say in
+your journal what you kept. Not urgent: pool is at 65 % of its file limit.
+
 ## ON CALL from 2026-12-02 (owner: "do the changes as you see reasonable", after "is audit/formal any use?")
 
 You no longer run all the time. You run one session when research asks.
