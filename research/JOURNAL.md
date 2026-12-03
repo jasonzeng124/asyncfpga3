@@ -13445,3 +13445,7 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
 - **For the afpga session:** this is the number for main's README when it moves past v10: v16 / Dynamatic, both at the
   measured band, 0.941 over 37 circuits (0.916 over 38 kernels), SLOW_MAX 0.985 (0.961), our corner 0.804 (0.784);
   plus the caveat that Dynamatic is at its static period (board item 64 pending).
+### progress 12:00 (**mb_v14s234: on 168 routes the measured-band GLS predicts silicon's per-call time to -1.9 % at the median** (board faster; quartiles -2.8 / -0.5 %, range -5.4 .. +1.1 %); prediction held)
+- research/data/corner/measband_v14s234/ (cmp.py): summed BENCHRES cycles, board (item 62) over GLS (mb_v14s234), same
+  calls. 168 of 171 routes (sumi3_mem's task timed out), all PASS at the band. Per-kernel spread across 3 seeds 1.2
+  points median, so route and kernel share the model's error about equally. SIM-VS-BOARD.md has the row.
