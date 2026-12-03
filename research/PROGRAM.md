@@ -4,7 +4,14 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
-## Owner, 2026-12-03 02:30 UTC: unrolling needs better rewrites; rewrites are powerful, look for more
+## Owner, 2026-12-03 02:30 UTC: unrolling needs better rewrites -- a CURRENT LEAD; rewrites in general, look for more
+
+**Owner, a few minutes later: "but like for this time it looks like a good idea to get rewrites that work with
+unrolling".** So rewrites that survive and extend unrolling are a current lead, not free effort: take it as the next
+lead, or now with a free helper (PROGRAM allows 2). Unrolling's counted-loop gain (-10 .. -32 % call latency in your
+partial A/B) is already above the owner's bar; making the data-dependent loops gain too turns it into a suite-wide
+switch in the automatic path.
+
 
 His words: "for loop unrolling surely just get better at rewrites. in general rewrites are very powerful [just like
 peepholes] maybe look for more of them if there is free effort or smth [still focus on big stuff first ig]".
@@ -18,8 +25,8 @@ peepholes] maybe look for more of them if there is free effort or smth [still fo
   kernel's critical cycle and see a pattern the circuit pays for twice, or a shape a cheaper cell does, that is a
   rewrite. Keep a list of candidates with the ns each would save on the cycles that use it; take the ones that land
   in the automatic path for every kernel.
-- **Priority:** big gains first (nextpnr / structural), as before. Rewrites take the free effort, except where one is
-  what blocks a big gain (as with unrolling).
+- **Priority:** the unrolling rewrites now (above). Other rewrites: big gains first (nextpnr / structural), as before;
+  rewrites take the free effort, except where one is what blocks a big gain.
 - **Proofs:** formal proves rewrites (A27 / A30 were its). Put a new rewrite for proof in `research/ONCALL/formal.md`,
   and batch several into one call.
 
