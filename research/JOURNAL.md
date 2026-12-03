@@ -13301,3 +13301,4 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   cycle (ucmpi2 3.07 ns / 9 el, ucmpi4 6.15 ns / 14 el) where the rolled one has none. So "data-dependent loops get
   slower" is partly "the unrolled IR lost its rewrite". Judge per loop shape only after v15u2_r1, and with this in mind.
 ### progress 02:48 (waiting: v17 1a-3a running, 4a submitted, 3b / 4b waiting; v15u2_r1 and v16 resumes running; mb / sc requests waiting for cores; board idle since 12-01 23:58, item 63 not started; the Dynamatic-edge helper running)
+### progress 03:45 (waiting: v17 4b, mb_v14s234 / mb_v16 / sc_v16s1 wait for cores; **the board has not started item 63, queued 23:52 -- idle since 12-01 23:58; for the owner / afpga session: is the board agent still paused from the 12-02 pause?**; the Dynamatic-edge helper running)
