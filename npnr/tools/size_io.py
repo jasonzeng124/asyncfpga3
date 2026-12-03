@@ -5,7 +5,8 @@ every cell of the pipe, as corner_audit computes it).
 
   size_io.py cur R ROUTED START OUT
       the sizes the routed design has, for corner_audit's sizes.vh: every macro of START in START's order; a macro
-      with chains in ROUTED gets their length (all chains of one macro have one length), any other keeps START's value
+      with chains in ROUTED gets their length (all chains of one macro have one length), any other keeps START's value;
+      a kernel line START does not set (built at the bench's default) is added at its length
   size_io.py chains R ROUTED PROPOSAL CUR [RAISE]
       stdout "<chain base> <elements>" for every kernel chain in ROUTED: its macro's size in PROPOSAL (else CUR's),
       at least 1; a macro listed in RAISE (one per line: the flow's race_lines.txt) never shorter than in CUR
@@ -56,6 +57,10 @@ if mode == "cur":
         f.write("// size_io.py: the sizes of the routed design (nextpnr's in-place line sizing)\n")
         for mac in order:
             f.write("`define %s %d\n" % (mac, by_mac.get(mac, vals[mac])))
+        # a line START does not set (synthesised at the bench's own default, emit.py's estimate) is sized too
+        for mac in sorted(set(by_mac) - set(vals)):
+            if mac.startswith("BD_SZ_BRIDGE_I_UDUT_"):
+                f.write("`define %s %d\n" % (mac, by_mac[mac]))
 elif mode == "chains":
     routed, prop, cur = sys.argv[3:6]
     raise_set = set()

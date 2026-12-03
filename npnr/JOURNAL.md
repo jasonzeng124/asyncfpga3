@@ -1188,7 +1188,7 @@ PASS); (4) farm A/B against v17.
   242 elements; the re-route then hit trap (2). Re-running with the fix now, then the full stack (P, fasm_equiv).
 
 ### 2026-12-03 04:35 UTC: in-place sizing works end to end: binary_search s1, P 26164 ps against v16's shipped 28994 (-9.8 %), one route
-- **Three more traps, fixed (nextpnr npnr-dev 11d4b2de, 09f8e865; tc/x25 now 26a4... see below):** router2 bound its
+- **Three more traps, fixed (nextpnr npnr-dev 11d4b2de, 09f8e865; tc/x25 sha256 d887dc02a747a10f):** router2 bound its
   result net by net while every other net still held its old route in the Arch API (19 arcs failed to bind; the loop
   stalled, the STA then read an unrouted arc): with keep_routed it now unbinds all old routes first. A new element's
   slot must also have its LUT pin wires free (a free slot can carry a route-through or a ground driver). A deleted
