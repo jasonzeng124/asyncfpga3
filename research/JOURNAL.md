@@ -13450,3 +13450,16 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   calls. 168 of 171 routes (sumi3_mem's task timed out), all PASS at the band. Per-kernel spread across 3 seeds 1.2
   points median, so route and kernel share the model's error about equally. SIM-VS-BOARD.md has the row.
 ### progress 12:36 (waiting: v15u2_r1 running; board idle; helper unrw running)
+### progress 12:47 (**unroll A/B final: call latency -14.0 % geomean over 69 pairs, 20 kernels**, 70 PASS, no FAIL; corner sanity check on v16: 57 / 57 seed-1 routes PASS at both points; npnr's a16 (sizing inside nextpnr) READY -> the hook and its A/B next)
+- **Unroll (v15u2 + r1 against v15, call latency sum, rule-clean pairs):** -14.0 % geomean, median -16.1 %, 54 faster /
+  15 slower. Counted loops -12 .. -36 % (countloop -35.9, quadrec -33.9, xorshift -29.4, nested -25.0, ipow -22.8,
+  lfsrfind -22.2, horner -21.4); slower: collatz +23.5, collatz64 +14.7, brhash +7.6, iterative_sqrt +3.3; varshift
+  mixed (-3.4). Prediction (11-30): counted loops' latency -10 .. -35 % -- held; data-dependent loops -10 .. +10 % --
+  wrong for collatz / collatz64 (+15 .. +24 %), right for lfsrfind / isprime / sqrtsub, which gained more than predicted.
+  Unfinished: gcd (all 4 seeds, 720 min), nest3 s1 / s2, twoloops s2 / s3 (TIMEOUT), brhash / quadrec / horner / fold64
+  s3 (FAILED after 3 s: a node fault, no log), 2 with no result -> suite13t_s5a_v15u2_r1_r2 (14 tasks, mk_resume.py).
+  Decision on the switch waits for the unrw helper (rewrites on unrolled IR) and gcd.
+- **sc_v16s1 (splitcorner.sh, the owner's corner sanity check, once per flow version):** 57 of 57 seed-1 v16 routes PASS
+  at both points (slow: x 1.0 with lines 0.854; fast: x 0.046 with lines 0). Runts, report only: image_resize 2700 and
+  share_test_2 500 pulses < 150 ps, each on one memory-controller port net at the slow point (not counted as failures
+  by the gate; both routes PASS).
