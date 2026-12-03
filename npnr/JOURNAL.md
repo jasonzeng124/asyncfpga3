@@ -7,7 +7,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 - **03:10 UTC 12-03: the owner's new lead: delay-line sizing inside nextpnr** (PROGRAM 082b1d0c9a + 158dcdf154).
   Design note in the log (03:10): size in place after routing, research's rule unchanged as the spec, cut and grow lines
   by local netlist edits, incremental route; the loop's ~11 rebuilds become one nextpnr run. Spec of today's flow:
-  npnr/data/sizing/flow_v17_sizing_spec.md. Building step (1) now: the cut / grow edits in nextpnr.
+  npnr/data/sizing/flow_v17_sizing_spec.md. 03:45: step 1 built (tc/x25): the cut / grow edits work (byte-for-byte
+  regression, a 4-edit test clean), npnr/tools/size_step.sh runs v17's rule per round (~3 min); first full sizing
+  run on binary_search s1 re-running after a router2 fix (log 03:45).
 - **23:30 UTC 12-02: no big nextpnr lead left that I can measure; nothing of mine running.** Flow v16's 158 shipped
   cycles (seeds 1-4): delay lines 58.7 %, wire between instances 29.6 %, inside 11.7 %. The part no line absorbs (rows
   with a zero-element line): wire 14.8 %, their insides 13.4 %. Those hops are near the per-hop floor (11-30: 52 / 118
@@ -1156,3 +1158,30 @@ incremental route; a test knob NEXTPNR_SIZE_SET="MACRO=n,..." applied after rout
 against a rebuild of the same sizes; (2) the rounds with NEXTPNR_SIZER (npnr/tools/size_step.sh, mirroring auto_size.sh's
 rule + race_check; research to check it); (3) local test, 3-4 kernels at seed 1 against v17's routes (P, compile time,
 PASS); (4) farm A/B against v17.
+
+### 2026-12-03 03:45 UTC: in-place sizing, step 1 built (tc/x25, nextpnr npnr-dev 9b987322 + router2 fix); first rounds
+- **nextpnr** (new xilinx/line_size.cc; arch.cc calls it after routeVcc / repairConstSinks, before fixupRouting):
+  NEXTPNR_SIZE_SET (one pass of edits) and NEXTPNR_SIZER (rounds). A cut deletes a line's last elements and hands its
+  output net to the new last element; a growth adds copies of the line's own element g[1] (LUT1, or LUT2 with its side
+  input) on the nearest free LUT site (6LUT and 5LUT free, isBelLocationValid); only the touched nets are ripped up.
+  Each round writes routed.json + nextpnr.sdf as they will ship (fixupRouting's LUT pin permutation applied to the cell
+  state, written, undone: fixupRouting(lut_perm_only)).
+- **Two router2 traps, fixed behind a new Router2Cfg::keep_routed (off = router2 unchanged):** (1) bind_and_check
+  re-binds only arcs it routed itself, so a second router2 call dropped every other route (first edit test: fasm
+  132k -> 30k lines, 2075 FFMUX lost, bench clock "182 MHz"); now an arc already legal is marked routed. (2) setup_wires
+  records a bound wire once, so ripping up one arc of a shared trunk erased it for the others (map::at in the rounds'
+  first re-route); now existing routes are counted per arc at setup.
+- **Checks so far:** sizer off, v16 binary_search s1 rebuilt byte for byte (SDF a878618f, 129 s). Four edits on it
+  (gated line 17 -> 20, 11 -> 9; symmetric 2 -> 4, 2 -> 1): 1.0 s with the re-route, ffmux-clean, fasm 132116 lines
+  (base 132103), bench clock 95.88 MHz (the route's pin-inclusive figure); research's rule on it reads the four lines
+  at 20 / 9 / 4 / 1 (npnr/tools/size_io.py cur) and finds it clean.
+- **npnr/tools/size_step.sh** (NEXTPNR_SIZER): xray_delay.py, corner_audit CA_SIZERULE=1 at 0.20 / 0.31 with
+  auto_size.sh's arguments and v17's knobs, merge_rules, race_find / race_kappa / race_pad on a clean route, race_lines
+  kept; npnr/tools/size_io.py maps macros <-> chains with corner_audit's own knob_of_base / macro. One round ~3.1 min
+  (8 cores busy ~2.5x). The rule runs from a research checkout with v17's two task patches applied (wt/res17s, local,
+  never pushed; padstall md5 858ca897).
+- **npnr/tools/start_sizes.py:** emit's estimate x the kind's v16 median, >= 2 (a line found with one element shows
+  neither its kind nor its side input, so it cannot be grown in place). binary_search s1: 149 lines, estimate 819 ->
+  start 391 elements (v16 shipped 299 before trims).
+- **First rounds (binary_search s1, v16's structure, seed 1):** round 1: the rule finds 24 short rows, proposes 391 ->
+  242 elements; the re-route then hit trap (2). Re-running with the fix now, then the full stack (P, fasm_equiv).
