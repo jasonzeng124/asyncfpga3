@@ -13525,3 +13525,16 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   1-2 % pessimistic on our per-call time; cause not found yet.
 - Local in-place binary_search s1 (the A/B's request file): PASS 4 / 4, P 26511 (v17 28994, -8.6 %), call sum 15822 vs
   17640 ns (-10.3 %), LUTs 1668 vs 1723, CLEAN it=1 after the search; 2 h 12 min end to end (v17's farm task 4 h 00).
+### progress 16:12 (**in-place A/B, interim (57 tasks of 248): P 0.903 geomean over 23 pairs, call latency 0.911 over 45, task wall time 0.51 at the median; BUT 11 builds crash in nextpnr and test_memory_2 s1 FAILs 4 / 4 draws**)
+- research/data/inplace_ab/pair.py (v17ip against v17t8 = the v17 part's line, or its _bf1's) -> pair_1610.txt. Of 57
+  finished: 45 PASS (v17t8 54 on the same tasks). Gains where it ships: xorshift s1 0.77, countloop s1 0.78, varshift s2
+  0.76, lfsrfind 0.81 / 0.82, if_loop_2 0.81; losses mul_example s1 1.12, memsum s1 1.10.
+- **11 tasks "PNR-TIMEOUT" within 2-11 minutes** (twoloops s1, varshift s1, while_loop_3 s1, xorshift s2,
+  iterative_division s2, test_bitint s2, sobel s2, video_filter s2, collatz s3, gcd s3, quadrec s3): it 0's build
+  failed and build_bench.sh printed its "no ERROR line" text, which suite_one.sh reads as a timeout. So nextpnr ended
+  abnormally with no ERROR line -- most likely inside the sizer. Reproducing twoloops s1 locally for its pnr.log.
+- **test_memory_2 s1 FAIL, 0 / 7 in every draw, memory wrong in every batch**, rule-clean, EQUIVALENT; 65 runts of 59
+  ps on ONE net inside umem_controller1_uport (v17's route: none). The sizer cut UMEM0's USETUP (the RAM clock's
+  setup line, fast-fall) 8 -> 2 and UMEM1's 8 -> 3 (v17 shipped 4 / 4). Whether the edit broke the line or the rule
+  misses this hazard at short setup lines is open; reproducing locally. The prediction "no draw FAILs" is already wrong.
+- Adoption is on hold until both are explained. The A/B keeps running (its PASS rows stand as measurements).
