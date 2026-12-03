@@ -13330,3 +13330,10 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   repaired: measured band -6.0 %, SLOW_MAX +3.6 %. So v16's "faster than Dynamatic at the measured band" leans on this
   defect by an unknown amount. Next: all 62 kernels re-timed with the fix (dyn_corner.sh in a worktree holding the
   two-line fix; cells/gls stays frozen on the branch until v17_4b is submitted, then the same fix is committed).
+### progress 04:56 (Dynamatic column re-timing with the unescape fix: 42 of 62 kernels in, all with 0 kept arcs and nextpnr's period unchanged; v17_4b submitted at d13685f3f0, so every v17 part is out)
+- The affected cells are ordered compares (`$gt` / `$lt` LUT + CARRY4) and multipliers (DSP48E1 from `$mul`), seen in
+  factorial's routed JSON. Kernels whose kept arcs are on the critical path: measured band -3.7 .. -9.5 %, SLOW_MAX
+  +0.5 .. +3.9 %; others (fir, mul_example, share_test_1/2, iir, ...) unchanged to the ps.
+- The fix stays off cells/gls on the branch for now: a v16 / v17 resume filed after it would miss its memo (cells/gls
+  is a key) and run a mixed flow. It goes in with the next flow version; meanwhile the re-timed column is made from a
+  worktree holding the two-line diff, which will be committed beside the data.
