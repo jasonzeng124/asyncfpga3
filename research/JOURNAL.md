@@ -13500,3 +13500,13 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
 - **Freeze** (farm-parts-checkout-at-submit; memo keys): no edit to research/tools/auto/auto_size.sh,
   research/tools/inplace/, research/tools/{eventgraph,suite,fifteen}, cells/, bdc/, corner_audit.py, ca_fast.py until
   all eight v17ip parts are submitted.
+### progress 15:05 (mb_v16 final: 207 of 219 routes, board / GLS median 0.990; v17 resumes filed (12 tasks, as v17t8); video_filter s1 / s2 BUILD-FAILED again on 8 seeds; binary_search s1 in place: draws 4 / 4 PASS)
+- mb_v16 done: tasks 16-19 (fill, fir, fold64, gather: 12 routes) ran out of 300 min; 207 routes, all PASS at the band,
+  median 0.990, board faster on 146 (measband_v16 README and SIM-VS-BOARD updated). No resume: 12 routes would not move it.
+- v17 parts done so far: 1a / 2a / 2b / 3a with 3 / 3 / 2 / 4 TIMEOUTs (gcd, nest3, digitsum, digitdiv, sobel,
+  stencil_2d) -> suite13t_s5a_v17_{1a,2a,2b,3a}_r1 (mk_resume.py; + AUTO_SEED_TRIES=8, so the control of the in-place
+  A/B is v17t8 throughout). No memo-key path changed since v17 was filed (git log empty), so their memos hold. They sort
+  before v17ip_3a .. 4b and take 48 cores ahead of them.
+- The _bf1 retries (8 seeds): 1b / 2a / 2b / 4b_bf1 done, 13 of 14 ship PASS; video_filter s1 and s2 BUILD-FAILED again
+  (it 2: 8 seeds at 75.5-79.8 MHz; it 5: 77.4 MHz) -- its harness, npnr's item. No _bf2.
+- Local in-place binary_search s1: the four m50 draws PASS 7 / 7 each (cycles 2547-2842, no runts); its corner runs going.
