@@ -13366,3 +13366,16 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   circuits and the STA column stands.
 ### progress 06:04 (v16_4a_r1 done: gcd, isprime, nest3, digitsum, digitdiv seed 4 all PASS 4/4, rule-clean, EQUIVALENT; v16 resumes 2b_r1_r2, 3a_r1_r2, 4b_r1 and v15u2_r1 running; v17 all 8 parts out; board idle; helper dynb running)
 ### progress 06:49 (waiting: v16_3a_r1_r2 done, nest3 / digitsum / gcd seed 3 PASS 4/4; v16 2b_r1_r2 and 4b_r1, v15u2_r1 (32 / 46) and v17 running; mb_v14s234 submitted; board idle; helper dynb running)
+### progress 07:28 (**flow v17 loses 37 of 166 finished tasks to the pin-inclusive bench clock** -- 294 of 1564 builds miss (18.8 %; npnr predicted ~10 %); re-filed with 8 seed tries; v17 against v16 on what ships: P -0.1 %, latency +0.3 %)
+- **Measured (166 of 248 v17 tasks in):** 129 PASS, 37 BUILD-FAILED (every seed S, S+100, S+200 of one iteration under
+  83 MHz on a15's report), 35 of them PASS in v16. Misses per build: v17 294 / 1564, v16 (pin-blind) 74 / 2528. Paired
+  with v16 on the routes v17 ships: P geomean -0.1 % over 76 clean pairs (20 faster / 17 slower; most pairs are the
+  same route), call latency +0.3 % over 127. So a15 as adopted changes nothing on what ships and drops a fifth of it.
+- **Decision:** suite13t_s5a_v17_{1a..4b}_bf1 (37 tasks): the same parts' bodies with AUTO_SEED_TRIES=8 (seeds S + 100 a,
+  a = 0..7). Deterministic flow, so a task that shipped within 3 tries is the part's own line and the union is "v17
+  with 8 tries". PREDICTION: >= 80 % of the 37 ship PASS, none FAILs a draw, P within +-10 % of v16's same (kernel,
+  seed). The later failures of 3b / 4a / 4b go in a _bf2 batch. The cause (harness nets vs the async criticality) is
+  npnr's (PROGRAM: one owner per cross-cutting problem); told it in FOR-NPNR with the numbers, and answered its three
+  03:15 asks (size_step.sh: it owns, I check against auto_size.sh's rule; FLOW-PARTS.md today; per-chain lengths: not now).
+- **Owner directives of 02:30 / 03:00 not yet acted on, now next:** research/FLOW-PARTS.md (the inventory) and the
+  unrolling rewrites lead (rewrites that fire on unrolled IR; compare / exit-test rewrites unrolling calls for).

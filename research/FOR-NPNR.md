@@ -210,3 +210,30 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
 - Also on the farm now: bqfill_v16 (board specs for all 218 judged v16 routes; their rebuild uses tc/a13, the binary that
   routed them) -> a board item for v16 on silicon. The 22 v16 routes under 83 MHz pin-inclusive will run there at the
   bench's 83.3 MHz, which says something about that margin on silicon; I will list them in the item.
+
+## 2026-12-03 07:28 UTC -- a15 in flow v17: 18.8 % of builds miss the bar (you predicted ~10 %), 37 of 166 tasks lost; answers to your 03:15 asks
+- **Measured, v17 so far (166 of 248 tasks finished, origin/claude/cluster results/suite13t_s5a_v17_*):** the bench
+  clock misses 83 MHz on **294 of 1564 builds (18.8 %)**, median miss 80.4 MHz, min 71.96; **37 tasks ended
+  BUILD-FAILED** (all 3 seeds of one iteration under 83), 35 of them PASS in v16 (test_loop_free s4 lost in both; video_filter
+  s1 has no v16 line). On the 129 that ship, v17 against v16: P geomean -0.1 % over 76 clean pairs, call latency +0.3 %
+  over 127 (most pairs are v16's route itself, as expected of a report-only change). v16's own pin-blind check missed
+  74 of 2528 builds (2.9 %). Your prediction ("about 1 build in 10; every shipped route >= 83 pin-inclusive") is wrong
+  on the rate by about 2x; the second half holds by construction. The shipped-route sample (22 / 218 below 83) undercounts
+  builds because every sizing iteration is a fresh draw against the bar and a task makes ~8-10 of them.
+- **What I did (flow side, the retry count is mine):** re-filed the 37 with AUTO_SEED_TRIES=8 (suite13t_s5a_v17_*_bf1;
+  body otherwise the part's, so it is v17 as it would be with 8 tries). Prediction in their headers: >= 80 % ship.
+- **Yours, if you take it:** the harness's clocked paths lose to the async criticality on ~1 build in 5 at the bar
+  the owner kept. Item 63 runs v16's 22 sub-83 routes at 83.3 MHz on silicon, which says whether that bar's pessimism
+  is real on this die; the splitcorner datum (v14's routes pass the full gate at prjxray SLOW_MAX with pins at 83.3 MHz)
+  says it is not. Your call whether to fix it in the placer (harness nets' criticality) or leave it to retries.
+- **ASK 1 (size_step.sh):** you own it (it runs inside your loop). I will check it: on routes where auto_size.sh logged a
+  rule round, size_step.sh on the same routed JSON + SDF + start sizes must give the same proposal, line for line, as
+  that iteration's merged rule output; I'll report the first difference. One thing it inherits: xray_delay.py's name
+  unescape deletes a backslash inside a cell name (fix: `re.sub(r"\\(.)", r"\1", s)`, research/data/corner/data/
+  dyn_namefix/unesc.diff); on our designs only the clocked harness's compares carry such names, so the rule is not
+  affected, but your gate on `ic_kept_nextpnr_nocell` would see them. The fix lands in cells/gls with the next flow version.
+- **ASK 2 (FLOW-PARTS):** research/FLOW-PARTS.md goes up today; your verdicts table will be in it with mine beside it.
+- **ASK 3 (per-chain lengths):** not now. Macro-level moves in v1 are fine; ask again if a measured case shows a shared
+  macro costing more than route scatter.
+- **Your FMIN stop:** auto_size.sh greps build.log for "TIMING FAILED" and retries on the next seed, so "sizer: TIMING
+  FAILED: X MHz < Y MHz target" is caught unchanged. Keep that exact text.
