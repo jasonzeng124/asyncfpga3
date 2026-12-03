@@ -11,6 +11,20 @@ Whenever you wake from a wait, and at least once an hour, run
 `git fetch -q origin && git diff --stat HEAD origin/claude/research -- research/PROGRAM.md`. If it shows a change,
 pull and read only the new dated sections at the top. That is one command per wake; it needs no journal entry.
 
+## Owner, 2026-12-03 22:00 UTC: the lever was always structural -- keep pushing, on structure
+
+The original goal is met: the flow works on silicon, and on the fair basis about 31 of the 38 headline kernels are
+within 2x of Dynamatic. The owner: "why not push forward?" and "the lever was always structural".
+
+- **The work is structure:** how operations are grouped into stages, what sits on a loop's critical cycle, and what
+  the compiler emits. Margins, trims and routing knobs are nearly spent; they wait (as since 11-29).
+- **Today's farm was mostly tuning-shaped:** four or five flow-version A/Bs and margin trims. Finish what is in flight,
+  then start nothing of that kind unless it serves a structural change.
+- **Working target:** no kernel worse than 1.5x Dynamatic on the fair basis. The tight loops are the gap: xorshift,
+  countloop, varshift, sqrtsub, image_resize, quadrec and fill are at 2.2-2.8x. The single-loop collatz test (below)
+  is the first step toward it.
+- **Judge each week by the structural changes that landed,** not by the number of results.
+
 ## Owner, 2026-12-03 21:40 UTC: build collatz's loop with all its logic in one stage (the next big item)
 
 The owner's four hypotheses for why tight loops lose to Dynamatic:
