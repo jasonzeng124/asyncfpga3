@@ -13570,3 +13570,24 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
 - Local in place (a16, the A/B's request + the knob): test_memory_2 s1 it 0 clean in 3 evaluations, 286 -> 159
   elements; the draws judge it. s2 running.
 - Not done: a rule check for forks like this one (audit's call, research/ONCALL/audit.md, not answered yet).
+### progress 18:50 (**memory-port forks fixed unconditionally (audit T258 (b1)): host split and every station's claim are one LUT6_2 each**; BDC_MEM_HOSTSPLIT removed per the owner (18:30); test_memory_2 s1 / s2 in place with the knob design: PASS 4 / 4 each, 0 runts; unrw helper stopped and its results in; suite13t_s5a_v15u2cs filed)
+- Owner 18:15 / 18:30 (PROGRAM): half the usage, one helper, no journal entry without news; a fix is just fixed, no knob.
+- Audit T258 (audit/REPORT.md): three forks no rule checks -- the host split (two forms; margin -12 / -6 / -98 ps on the
+  in-place route), **every memory station's claim p_req = joined & ~done (66 ps worst on audit's own routes, every
+  access, a loss = a pulse on the RAM request)**, and bd_arbiter A0's rise (rule J as a screen, not done). Its fix (b1):
+  the gate and the C-element it races as O5 / O6 of one LUT6_2, so both read the direct signal through one pin. Taken
+  for the host split and the station (4051a2b05b): 32 memory kernels change, only in those cells (57 stations, 14
+  splits). My request-gated knob design (093b23059a) is superseded; its two in-place seeds passed (s1 798 ns call sum,
+  s2 780 ns, 0 runts; research/data/hostsplit/) and its farm A/B v17hs (submitted 18:09 at 59e8cc81b3) runs as its
+  record only. Checking the LUT6_2 fix now: RTL old vs new on the 32 kernels, test_memory_2 s1 / s2 in place on a16.
+- Knobs left on adopted changes (owner: list them): bdc's BDC_MEM_FASTFALL, BDC_MEM_2PORT, BDC_STORE_LOOPTOKEN(_FIFO),
+  BDC_MEM_TOKLINK(_DEPTH), BDC_STORE_OPLINK, BDC_SHIFT_MASK; the auto_size / corner knobs of the flow's export line;
+  nextpnr's NEXTPNR_LUT_PIN_DELAY, _LUT_A6, _ASYNC_DPATH(_ALL), _ASYNC_CTRL. To fold into the next flow version.
+- **Unroll helper (stopped at the owner's ask), research/data/unrw/README.md:** formal's passes refuse unrolled loops
+  (LLVM's `cmpi ne (i+2), m` exit test); research's unproved rewrites (equality-test move, exit merge, const_split) PASS
+  RTL against the C with failing negative controls. Local routes (nextpnr 6e5d224472232d5d): collatz exit merge 4 seeds
+  call sum 23433 ns mean (20850-27156), -22.0 % vs v15u2, -5.2 % vs v15 (one seed worse); xorshift / countloop test
+  move: indications only (2-3 seeds), the moved compare still needs a 5-6 ns line. A shared constant 1 sits on
+  collatz's shipped cycle in 3 of 4 seeds -> **suite13t_s5a_v15u2cs filed** (collatz / collatz64 x 4 seeds with
+  const_split; its prediction in the header). Its judgement: unroll counted loops (v15u2's own A/B), not data-dependent
+  ones yet. Formal is NOT called yet: the proofs (formal_requests.md R1-R4) wait until a rewrite is shown to pay.
