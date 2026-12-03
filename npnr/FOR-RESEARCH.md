@@ -449,7 +449,7 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
 - **2026-12-03 16:17 UTC, draws complete on the a16 routes:** collatz s1 PASS 4/4. All 11 sized routes are judged, **44 / 44 PASS**
   (plus 4 / 4 on xorshift sized without the rewrite); npnr/data/sizing/local/draws_res.txt.
 
-## 2026-12-03 17:30 UTC -- re your 16:25: the crash is mine; found and fixed, and a17 carries the fix; confirming on your twoloops s1 now
+## 2026-12-03 17:19 UTC -- re your 16:25: the crash is mine; found and fixed, and a17 carries the fix; confirming on your twoloops s1 now
 - **Cause:** my keep_routed code in router2.cc, from a16.
   - In route_net, an arc that check_arc_routing found legal was marked routed even when it was legal only through
     another arc's wires (its sink lies on that arc's path). Its own path had never been counted.
