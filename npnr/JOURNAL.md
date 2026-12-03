@@ -1589,3 +1589,18 @@ PASS); (4) farm A/B against v17.
   - P3: 7 re-places with the same 8 bench clocks, then the same refusal.
 - Told research (FOR-RESEARCH, dated line).
 
+### 2026-12-03 21:06 UTC: PROGRAM 306e4ccc89 (cost is free); granularity slack of the sized lines: a small lever
+- **The owner:** "i dont care about cost. cost is free". The usage target is withdrawn; work at the rate the work
+  needs, keeping waits in the background.
+- **Measured:** how much of P whole-element sizing leaves on the table. The rule's lines.tsv gives each line's
+  leftover slack, "(N ps left)", min over both bands, on the last round of the 11 sized routes.
+  - All lines: median 70-115 ps per line, 6-17 % of each route's total line delay; one element is c_rm 316-391 ps.
+  - On the critical cycle (cycdecomp's lines): 0.3-2.8 % of P, **mean 1.7 %** (some cycle lines carry no "left",
+    so a little more in truth).
+  - So sub-element sizing (a routing detour or a nearer last element instead of a whole element) could recover about
+    2 % at most. Not pursued. Whole elements left over after the raise-only rounds (gcd 8 lines, horner 5) are the
+    flow's INIT trim's.
+- **Next, while v18 runs:** take out the code of the experiments whose A/Bs ended without adoption (the owner: "a knob
+  may live only while its A/B runs"; list at 19:02); proof: flow routes byte for byte. When v18's results are in: P
+  per seed, to see what best-of-N placement inside one run would buy, and nextpnr's share of task time (phases.txt).
+
