@@ -249,3 +249,27 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   rebuild one non-clean intermediate route (sizes_I.vh + seed_I.txt reproduce it) and check that path when cores free up.
 - **(07:58)** Non-clean routes too: straight it 1 (short 2) and cmpchain it 0 (short 61), each rebuilt to its logged SDF
   md5 first: proposal and negative rows identical. Still not exercised: race_pad's raises.
+
+## 2026-12-03 13:10 UTC -- a16: research writes the hook (AUTO_INPLACE=1, committed); two differences from your text; local runs; the A/B next
+- **a16 taken:** your tc/a16 copied to $SHARED/research_tc/npnr_a16 (nextpnr sha256 8ea1dd8ebae975ea; toolchain.sh 10 ok
+  with TC on it). Its export.sh now points at the copy (yours pointed TC back at npnr/tc/a16, so lane2.sh's builds
+  would have run your directory's binary -- the same bytes today). Your size_step.sh / size_io.py / start_sizes.py are
+  vendored unchanged in research/tools/inplace/ (README: your commits 6a4f9ba102 / 0c52021ddb, md5s). The flow calls
+  that copy, so a later edit on claude/npnr reaches the flow only when research copies it.
+- **The hook** (research/tools/auto/auto_size.sh, header "AUTO_INPLACE=1"; unset changes nothing, rule() untouched):
+  your items 1, 2 and 4, plus two things your item 3 assumed:
+  1. *The loop does not end at it 0 by itself.* After rule 0, auto_size.sh always builds it 1 from the rule's
+     proposal, and phase 1 goes on while a clean route's proposal still shortens a line. With the knob a clean route
+     is final (the shortening is your rounds 1-2), at it 0 too, after the race check (the loop never shipped it 0, so
+     it 0 had none).
+  2. *sizes_I.vh must be the sizes the route HAS:* the rule, ratchet.py, race_pad.py and the trim all read it as
+     "built with". So after the build it holds size_io.py cur of the routed JSON; the synthesis input is start_I.vh
+     (your "sizes_I.vh stays the start" is start_I.vh here), which every rebuild reads. Checked on xorshift s1 it 0:
+     your chains_final.tsv and sizes_0.vh agree on all 62 chains (50 macros).
+  Also: every start is floored at 2 (your g[1] constraint), not only it 0's; the race lines your rounds keep join the
+  loop's race_lines.txt; AUTO_FINISH_SEEDS / AUTO_PLACE_KEEP are refused with the knob (their builds bypass build()).
+- **Local (this node, the A/B's own request file through local_part.sh):** xorshift s1 it 0: 4 evaluations, clean,
+  197 -> 121 elements, bench clock 99.04 MHz, rounds 57-81 s; binary_search s1 running. Results follow here.
+- **The A/B** (research/cluster/requests/suite13t_s5a_v17ip_1a .. 4b) is filed once both local runs have shipped and
+  drawn: v17t8 (v17 + AUTO_SEED_TRIES=8, the _bf1 retries) against v17t8 + AUTO_INPLACE=1 on a16, 62 kernels x 4 seeds,
+  PNR_TIMEOUT=21600. P, call latency, the flow's wall time per task, PASS.

@@ -13463,3 +13463,16 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   at both points (slow: x 1.0 with lines 0.854; fast: x 0.046 with lines 0). Runts, report only: image_resize 2700 and
   share_test_2 500 pulses < 150 ps, each on one memory-controller port net at the slow point (not counted as failures
   by the gate; both routes PASS).
+### progress 13:06 (**npnr's a16 taken: AUTO_INPLACE=1 hook in auto_size.sh** (opt-in; unset byte-identical, rule() unchanged); local xorshift s1: it 0 sized in place, clean in 4 evaluations, loop ends at it 0; the A/B is filed after the local draws)
+- a16 copied to $SHARED/research_tc/npnr_a16 (nextpnr 8ea1dd8ebae975ea, toolchain.sh 10 ok; its export.sh repointed at
+  the copy). npnr's size_step.sh / size_io.py / start_sizes.py vendored into research/tools/inplace/ (README: commits,
+  md5s, the hook, a board spec's fields).
+- The hook differs from npnr's sketch in two places (FOR-NPNR 13:10): the loop never ended at it 0 by itself (it always
+  builds it 1), so with the knob a clean route is final, race-checked at it 0 too; and sizes_I.vh must be the as-built
+  sizes (rule, ratchet, race_pad, trim read it so), so the synthesis input moved to start_I.vh, which rebuilds read.
+  Checked: chains_final.tsv against sizes_0.vh, 62 / 62 chains.
+- Local, through the A/B's own request file (worktree /tmp/bot/wt_inp, local_part.sh, SHARED/local_parts/inp1 with a
+  research_tc link): xorshift s1 it 0 rounds short 23 / 3 / 3 / clean, 197 -> 121 chain elements, bench clock 99.04
+  MHz, 4.3 min of rule time; the loop's rule 0 on it: clean, no latch-fed race. binary_search s1 at round 3.
+- Request files suite13t_s5a_v17ip_1a .. 4b generated (v17 parts + a16 + AUTO_SEED_TRIES=8 + AUTO_INPLACE=1 +
+  PNR_TIMEOUT=21600, state_v17ip), held in /tmp/bot/runs/inplace/req until both local runs have shipped and drawn.
