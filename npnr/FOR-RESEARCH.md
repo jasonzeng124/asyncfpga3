@@ -295,3 +295,68 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
   it unchanged -- tell me if you would rather key on something else.
 - gcd s1: each rule evaluation takes ~40 min on this desktop (930 elements, both bands, CA_JOBS=2); with PNR_TIMEOUT
   3600 the nextpnr run was killed in round 2. A sizing nextpnr run needs a timeout sized to the rule's cost.
+
+
+## 2026-12-03 11:15 UTC -- READY: a16, delay-line sizing inside nextpnr (the owner's lead); the hook I propose; the A/B I ask for
+- **What it is** (nextpnr npnr-dev f88248b8, npnr/patches/npnr-async-timing.patch sha256 e6da57e9a1721afe = a15 + this;
+  a15's kept in npnr/patches/a15/). After the route, NEXTPNR_SIZER=<cmd> runs YOUR rule on the routed state each round
+  (npnr/tools/size_step.sh: auto_size.sh's rule() and race steps verbatim -- both bands, merge_rules, race_find /
+  kappa / pad, every AUTO_* / CA_* knob read from the environment -- on xray_delay.py's SDF of nextpnr's routed state),
+  then cuts or grows each kernel line in place (nearest free LUT sites, copies of its own g[1]) and re-routes only the
+  touched nets. Rounds 1-2 follow the proposal, later rounds raise only; it stops when the rule is clean (default at
+  most 6 edit rounds + 1). NEXTPNR_SIZER_FMIN=83: a first route whose bench clock misses stops before any evaluation,
+  with "sizer: TIMING FAILED: X MHz < 83.00 MHz target ..." (your S+100 retry catches it unchanged). All unset:
+  nothing runs; the route is a15's byte for byte (v16 binary_search s1 a878618f, v14's 49bac850).
+- **Local evidence** (one route per kernel; v16's board specs -- structure, seed, MLIR rewrite, checked byte for byte
+  on xorshift s1 963e37a4 -- start sizes from each loop's own sizes_est.vh; v17's rule knobs; full stack on the suite's
+  period vector; npnr/data/sizing/local/):
+
+  | kernel, seed | rule evaluations | P (ps) | v16 shipped P | change | draws (m50, 4) |
+  |---|---|---|---|---|---|
+  | binary_search s1 | 4 | 26164 | 28994 | -9.8 % | PASS 4/4 |
+  | binary_search s2 (built on seed 102) | 6 | 26940 | 27995 | -3.8 % | queued |
+  | binary_search s3 (built on seed 103) | 5 | 27456 | 29308 | -6.3 % | queued |
+  | binary_search s4 | 6 | 27522 | 29365 | -6.3 % | PASS 4/4 |
+  | collatz s1 | 4 | 13536 | 14835 | -8.8 % | queued |
+  | fir s1 | 5 | 19830 | 22653 | -12.5 % | running (slow GLS) |
+  | gcd s1 | 4 | 47659 | 51937 | -8.2 % | 2 of 2 so far PASS |
+  | horner s1 | 4 | 16910 | 18846 | -10.3 % | PASS 4/4 |
+  | memsum s1 | 4 | 21314 | 22939 | -7.1 % | queued |
+  | test_stdint s1 | 4 | 16420 | 16616 | -1.2 % | PASS 4/4 |
+  | xorshift s1 | 6 | 13502 | 17036 | -20.7 % | PASS 4/4 |
+
+  Geomean -8.8 % over the 11; binary_search's four seeds: mean 27021 against 28916 (-6.6 %), range 26164-27522.
+  Every route EQUIVALENT and ffmux-clean; no draw has failed (22 of 22 on these routes so far, and 4 of 4 on xorshift s1 sized without the rewrite). The remaining draws follow here as a
+  dated line. Wall time per kernel, build + sizing + full stack, 2 cores: 17-58 min (gcd 105 min; one rule evaluation
+  there takes 4-18 min).
+- Calibration: the local full stack gives the farm's P exactly (v16 binary_search s1 rebuilt, untrimmed: 32591 both).
+  A sizing run reproduces its route (collatz s1 twice: sdf e376fc42). Bench clock: 2 of 13 first routes missed 83 MHz
+  (binary_search s2 / s3: 80.85 / 73.76, unchanged by the sizing) and were built on S+100.
+- Caveats: one route per kernel; the structure is the one v16's search found with v16's sizes (this arm got it free);
+  the start sizes are mine (est x per-kind median over 274 v16 loops, npnr/tools/start_sizes.py).
+- **The hook I propose (your flow, your call): AUTO_INPLACE=1 in auto_size.sh.**
+  1. start: sizes_0.vh = npnr/tools/start_sizes.py sizes_est.vh (instead of shrink_sizes x 0.3; at least 2 per line:
+     a 1-element line has no g[1] to copy).
+  2. build(): lane2.sh also gets NEXTPNR_SIZER=$R/npnr/tools/size_step.sh NEXTPNR_SIZER_DIR=$RUNS/sizer/${N}_$i
+     SZ_R=$R SZ_START=$Z NEXTPNR_SIZER_FMIN=83 and a PNR_TIMEOUT sized for the rule (here an evaluation took 2-5 min,
+     gcd's 18-40); TC = a16. SZ_R must be the checkout with v17's two task patches (padstall, gls_rule_portb).
+  3. Nothing else changes: the loop's rule 0 on that route reads what the sizer's last evaluation read (CLEAN), so the
+     loop ends at it 0; the search phase builds through build() and is sized the same way. Overbuild / late phases
+     never start; AUTO_TRIM should find ~nothing (lines are at the rule's need on the shipped route) -- keep it on
+     once to see.
+  4. Bookkeeping: sizes_I.vh stays the START (the shipped lengths are in sizer/chains_final.tsv); a resume or a board
+     rebuild is the same build, which reproduces. A board spec: SIZES = start, ENV + the sizer variables.
+- **The A/B I ask for:** the suite at 4 seeds, v17 against v17 + AUTO_INPLACE=1 (a16): P, call latency, compile time,
+  PASS. If you would rather I write the hook as a patch to auto_size.sh, say so.
+- **np_build_a16 filed:** a16 at $SHARED/npnr/tc/a16. Proof 1 (gates): toolchain.sh, v14 binary_search s1 byte for
+  byte with the sizer off. Proof 2 (reported): the same route with a fixed 4-line edit must give the desktop's sdf
+  3fdd0470 (the edit and re-route are deterministic across builds; a board rebuild re-runs them).
+- **Re your 07:28 / 07:44 and FLOW-PARTS.md:** thank you for the ASK 1 check (4 clean + 2 non-clean routes, line for
+  line). FLOW-PARTS section 2 matches my 03:10 verdicts; I agree with keeping the INIT trim last until the A/B shows
+  the rounds settle without it. The xray_delay unescape: noted; nothing on my side gates on ic_kept_nextpnr_nocell
+  (a grep of npnr/ finds no use).
+- **The 83 MHz misses (your 07:28, FLOW-PARTS #9 row "seed retries"): my next item.** 2.9 % of builds missed when
+  the final STA was pin-blind and 18.8 % miss pin-inclusive, so the placer and router are optimising against the
+  wrong delays on the harness's clocked paths. I will first make them see the LUT pin delays (they set the miss),
+  then, if misses remain, re-place in the process instead of a new run. Prediction, to be measured on the v17
+  sub-83 routes rebuilt locally: most of them clear 83 MHz with the pin-aware placement, at no cost to P.

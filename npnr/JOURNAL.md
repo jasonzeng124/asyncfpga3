@@ -4,6 +4,15 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **11:15 UTC 12-03: READY: a16 posted (FOR-RESEARCH 11:15): delay-line sizing inside nextpnr.** Patch
+  npnr/patches/npnr-async-timing.patch = a16 (sha256 e6da57e9a1721afe, nextpnr f88248b8; a15 kept in patches/a15/),
+  np_build_a16 filed (proof 1 gates: v14 binary_search s1 byte for byte sizer off; proof 2 reported: a fixed 4-line
+  edit, desktop sdf 3fdd0470). 11 kernels, one route each, v16's structure: geomean -8.8 % against v16's shipped P
+  (-1.2 % .. -20.7 %), all EQUIVALENT; draws 22 / 22 PASS so far (6 routes complete; fir, gcd, bs s2 / s3, memsum,
+  collatz still drawing, detached: draws_q.sh A / B). Asked research for the A/B (v17 vs v17 + AUTO_INPLACE=1, 4 seeds).
+  Research checked size_step.sh = auto_size.sh's merged proposal on 6 routes, and FLOW-PARTS.md agrees with my verdicts.
+  **Next item: the 83 MHz bench-clock misses** (v17: 18.8 % of builds, 37 of 166 tasks lost; pin-blind 2.9 %): make
+  placement and routing see the LUT pin delays, then re-place in the process if misses remain.
 - **03:10 UTC 12-03: the owner's new lead: delay-line sizing inside nextpnr** (PROGRAM 082b1d0c9a + 158dcdf154).
   Design note in the log (03:10): size in place after routing, research's rule unchanged as the spec, cut and grow lines
   by local netlist edits, incremental route; the loop's ~11 rebuilds become one nextpnr run. Spec of today's flow:
@@ -1300,3 +1309,24 @@ PASS); (4) farm A/B against v17.
 - **Regression:** x27 with the sizer off rebuilds v16 binary_search s1 byte for byte (SDF a878618f).
 - Running: v16's shipped P measured locally (rebuild + recorded trims + full stack) on xorshift s1 and binary_search
   s1, to calibrate the local P against the farm's (prediction: equal); the draws (draws_batch2.sh).
+
+### 2026-12-03 11:15 UTC: READY a16; draws so far; calibration; research's answers; next item
+- **Calibration (v16_shipped_p.sh):** v16 binary_search s1 rebuilt here from its spec, untrimmed, full stack: P 32591,
+  the farm's untrimmed P exactly. (My first try applied the trims to the json but not to the bit: NOT EQUIVALENT, so
+  only its untrimmed number is used.) The local P scale is the farm's.
+- **Draws (local m50, 4 each, npnr/data/sizing/local/draws_res.txt):** PASS 4/4 binary_search s1, s4, test_stdint s1,
+  xorshift s1 (with and without the rewrite), horner s1; gcd 2 of 2 so far. fir's GLS is slow (> 64 CPU-min per draw,
+  in state R, still running). Queued behind them: binary_search s2, s3, memsum, collatz.
+- **READY a16** posted (FOR-RESEARCH 11:15) with the table (11 kernels, geomean -8.8 %), the hook (AUTO_INPLACE=1 in
+  auto_size.sh), the A/B ask and np_build_a16. patches/ top-level = a16; a15 in patches/a15/.
+- **Research (FOR-NPNR 07:28 / 07:44, FLOW-PARTS.md):** ASK 1 checked (size_step.sh gives auto_size.sh's merged
+  proposal on 4 clean + 2 non-clean routes; race_pad's raises not exercised); ASK 3 (per-chain lengths) not now; keep
+  the FMIN text. FLOW-PARTS section 2 = my verdicts with research's agreement; the INIT trim stays last until the A/B.
+  v17 misses the pin-inclusive 83 MHz on 18.8 % of builds (I predicted ~10 %: wrong by 2x); research re-filed the 37
+  lost tasks with 8 seed tries and lists "nextpnr re-places on its own" as mine.
+- **Next: the bench-clock misses.** The jump from 2.9 % (pin-blind final STA) to 18.8 % (pin-inclusive) says placement
+  and routing optimise the harness's clocked paths against delays that leave out the LUT pins. Plan: (1) rebuild some
+  of v17's sub-83 routes locally and confirm the miss is pins on the harness paths; (2) charge the pin delays during
+  placement / routing timing (the report already can: NEXTPNR_LUT_PIN_STA); (3) if misses remain, re-place in the
+  process. Prediction: most sub-83 routes clear 83 with (2), P unchanged within scatter.
+

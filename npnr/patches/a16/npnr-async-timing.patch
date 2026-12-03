@@ -1,0 +1,3258 @@
+diff --git a/common/async_timing.cc b/common/async_timing.cc
+new file mode 100644
+index 00000000..00ddccb6
+--- /dev/null
++++ b/common/async_timing.cc
+@@ -0,0 +1,1651 @@
++/*
++ *  asyncfpga3 npnr: cycle-time timing for bundled-data asynchronous circuits (see async_timing.h).
++ *
++ *  The model.  The template's graph has a node per periodic edge of a net and an arc u -> v per enabling relation:
++ *  u's net enters the cell that drives v's net, which takes cell_ps, and the edge happens tokens(e) iterations
++ *  later.  An arc's weight is cell_ps plus the wire from u's driver to that cell.  The period is the maximum cycle
++ *  ratio  max_C sum(w) / sum(tokens),  which is what eventgraph.py measures from the routed GLS (its check.txt), so
++ *  with the template's own wires this reproduces the route's P to the ps.
++ *
++ *  Criticality.  For every arc, the slack of the WORST cycle through it -- how much its wire can grow before the
++ *  period does: s(e) = r(e) + d_r(v -> u), with r the reduced costs at the period (longest-path potentials) and d_r
++ *  the shortest path in them.  criticality = max(0, 1 - s / (SCALE * P)).  Every cycle counts, not only those through
++ *  the critical one, so pulling one cycle together does not quietly stretch another (research's region lever,
++ *  2026-11-2x; the crit file of 2026-11-29 saw only cycles through the critical set).
++ *
++ *  Wire delays are in the judge's units (prjxray Elmore, cells/gls/fid/xray_delay.py, at the band the graph was timed
++ *  at: 0.21 into a matched-delay element, 0.288 elsewhere):
++ *   - routed connection: nextpnr's own route delay, mapped linearly (fitted on v14 binary_search s1's 21737 routed
++ *     connections, r = 0.983: fast_min = 0.9203 d - 247.6, slow_max = 0.9905 d + 374.1);
++ *   - placed, slice to slice: a fit of the judge's delay on the distance between the two slices (CLB columns and
++ *     rows), same slice, and the net's fanout (17032 connections, r = 0.888);
++ *   - otherwise nextpnr's predictDelay mapped as a routed delay; an unplaced end keeps the template's wire.
++ *
++ *  Environment: NEXTPNR_ASYNC_GRAPH (the template; unset = off), NEXTPNR_ASYNC_SCALE (criticality window, default 0.15
++ *  of P), NEXTPNR_ASYNC_KEEP_STA=1 (keep the analyser's criticality on kernel nets the graph does not name; default 0:
++ *  every net driven inside the kernel, bridge_i.udut.*, gets the graph's criticality or 0), NEXTPNR_ASYNC_DATA=k
++ *  (default 0: off): every kernel connection into or out of a unit with a matched delay gets k x the criticality of that delay's
++ *  arcs -- the data path a line matches sets its length in the flow.
++ */
++
++#include "async_timing.h"
++#include <algorithm>
++#include <cmath>
++#include <cstring>
++#include <cstdlib>
++#include <fstream>
++#include <limits>
++#include <queue>
++#include <sstream>
++#include <string>
++#include <unordered_map>
++#include <unordered_set>
++#include <unordered_map>
++#include <vector>
++#include "log.h"
++#include "nextpnr.h"
++#include "util.h"
++
++NEXTPNR_NAMESPACE_BEGIN
++
++namespace {
++
++struct AArc
++{
++    int u = 0, v = 0, o = 0;
++    double cell = 0, wire0 = 0, band = 0.288;
++    IdString sink;
++    NetInfo *ni = nullptr;
++    std::vector<size_t> users;
++};
++
++struct AState
++{
++    bool tried = false, ok = false;
++    std::string file;
++    double P0 = 0;
++    int n = 0;
++    std::vector<std::vector<std::string>> names;
++    std::vector<AArc> arcs;
++    int mapped = 0;
++    double scale = 0.15, data_k = 0, dpath_k = 0;
++    // NEXTPNR_ASYNC_DPATH_ALL=c: every unit with a delay line gets at least criticality c for DPATH (with a template:
++    // the units off the critical cycles too; without one, the only source of criticality: template-free DPATH)
++    double dpath_all = 0;
++    bool keep_sta = false;
++    // NEXTPNR_ASYNC_RDISC=x (< 1; needs the template's E / C lines): a rising arc into, out of or inside a delay line of
++    // at least NEXTPNR_ASYNC_RDISC_MIN (3) elements gets x times its cycle criticality on its connection.  The flow
++    // sizes every line so its whole request path covers its data, so a shorter rising hop on a line's path only buys
++    // the line more elements; the placement effort is worth more on what the flow keeps (control arcs, falling edges,
++    // and through DPATH the data paths).  DPATH's line criticality stays the arcs' own.  A line of 1-2 elements is at
++    // (or near) its floor and keeps its arcs' criticality.
++    double rdisc = 1;
++    int rdisc_min = 3;
++    std::vector<char> edge;               // per node: 'R', 'F' or '-' (E lines)
++    std::vector<std::string> cellname;    // per node: the cell that drives its net (C lines)
++    std::vector<char> absorbed;           // per arc
++    int calls = 0;
++    // results of the last evaluation
++    std::vector<double> w, crit;
++    double lam = -1;
++    std::vector<int> cyc;
++};
++
++AState S;
++
++double env_d(const char *n, double dflt)
++{
++    const char *e = getenv(n);
++    return (e != nullptr && *e) ? atof(e) : dflt;
++}
++
++std::vector<std::string> split_tab(const std::string &l)
++{
++    std::vector<std::string> f;
++    size_t a = 0;
++    while (true) {
++        size_t b = l.find('\t', a);
++        f.push_back(l.substr(a, b == std::string::npos ? std::string::npos : b - a));
++        if (b == std::string::npos)
++            break;
++        a = b + 1;
++    }
++    return f;
++}
++
++bool is_kernel(const IdString &name, const Context *ctx)
++{
++    const std::string &s = name.str(ctx);
++    return s.compare(0, 14, "bridge_i.udut.") == 0;
++}
++
++// template-free DPATH: NEXTPNR_ASYNC_DPATH > 0 and NEXTPNR_ASYNC_DPATH_ALL > 0 with no NEXTPNR_ASYNC_GRAPH
++bool tf_on()
++{
++    static const bool on = [] {
++        const char *f = getenv("NEXTPNR_ASYNC_GRAPH");
++        return (f == nullptr || !*f) && env_d("NEXTPNR_ASYNC_DPATH", 0) > 0 && env_d("NEXTPNR_ASYNC_DPATH_ALL", 0) > 0;
++    }();
++    return on;
++}
++
++bool load(Context *ctx)
++{
++    if (S.tried)
++        return S.ok;
++    S.tried = true;
++    const char *f = getenv("NEXTPNR_ASYNC_GRAPH");
++    if (f == nullptr || !*f)
++        return false;
++    S.file = f;
++    S.scale = env_d("NEXTPNR_ASYNC_SCALE", 0.15);
++    S.data_k = env_d("NEXTPNR_ASYNC_DATA", 0);
++    S.dpath_k = env_d("NEXTPNR_ASYNC_DPATH", 0);
++    S.dpath_all = env_d("NEXTPNR_ASYNC_DPATH_ALL", 0);
++    S.keep_sta = env_d("NEXTPNR_ASYNC_KEEP_STA", 0) != 0;
++    S.rdisc = env_d("NEXTPNR_ASYNC_RDISC", 1);
++    S.rdisc_min = int(env_d("NEXTPNR_ASYNC_RDISC_MIN", 3));
++    std::ifstream in(f);
++    if (!in)
++        log_error("async-timing: NEXTPNR_ASYNC_GRAPH %s: cannot open\n", f);
++    std::string line;
++    while (std::getline(in, line)) {
++        if (line.empty())
++            continue;
++        auto fl = split_tab(line);
++        if (fl[0] == "P" && fl.size() >= 4) {
++            S.P0 = atof(fl[1].c_str());
++            S.n = atoi(fl[2].c_str());
++            S.names.assign(S.n, {});
++            S.edge.assign(S.n, '-');
++            S.cellname.assign(S.n, "");
++        } else if (fl[0] == "N" && fl.size() >= 3) {
++            int id = atoi(fl[1].c_str());
++            if (id < 0 || id >= S.n)
++                log_error("async-timing: node id %d out of range\n", id);
++            S.names[id].assign(fl.begin() + 2, fl.end());
++        } else if (fl[0] == "C" && fl.size() >= 3) {
++            int id = atoi(fl[1].c_str());
++            if (id >= 0 && id < S.n)
++                S.cellname[id] = fl[2];
++        } else if (fl[0] == "E" && fl.size() >= 3) {
++            int id = atoi(fl[1].c_str());
++            if (id >= 0 && id < S.n && !fl[2].empty())
++                S.edge[id] = fl[2][0];
++        } else if (fl[0] == "A" && fl.size() >= 8) {
++            AArc a;
++            a.u = atoi(fl[1].c_str());
++            a.v = atoi(fl[2].c_str());
++            a.o = atoi(fl[3].c_str());
++            a.cell = atof(fl[4].c_str());
++            a.wire0 = atof(fl[5].c_str());
++            a.band = atof(fl[6].c_str());
++            a.sink = ctx->id(fl[7]);
++            if (a.u < 0 || a.u >= S.n || a.v < 0 || a.v >= S.n)
++                log_error("async-timing: arc %d -> %d out of range\n", a.u, a.v);
++            S.arcs.push_back(a);
++        }
++    }
++    for (auto &a : S.arcs) {
++        NetInfo *ni = nullptr;
++        for (auto &nm : S.names[a.u]) {
++            IdString id = ctx->id(nm);
++            auto it = ctx->nets.find(id);
++            if (it == ctx->nets.end()) {
++                auto al = ctx->net_aliases.find(id);
++                if (al != ctx->net_aliases.end())
++                    it = ctx->nets.find(al->second);
++            }
++            if (it != ctx->nets.end()) {
++                ni = it->second.get();
++                break;
++            }
++        }
++        if (ni == nullptr)
++            continue;
++        for (size_t i = 0; i < ni->users.size(); i++)
++            if (ni->users.at(i).cell != nullptr && ni->users.at(i).cell->name == a.sink)
++                a.users.push_back(i);
++        if (!a.users.empty()) {
++            a.ni = ni;
++            S.mapped++;
++        }
++    }
++    S.absorbed.assign(S.arcs.size(), 0);
++    if (S.rdisc < 1) {
++        // the delay line a cell belongs to ("X.chain.g[i].u" -> X), and each line's element count in this netlist
++        auto line_of = [](const std::string &cn) -> std::string {
++            size_t p = cn.find(".chain.g[");
++            return p == std::string::npos ? std::string() : cn.substr(0, p);
++        };
++        std::unordered_map<std::string, int> nel;
++        for (auto &c : ctx->cells) {
++            std::string x = line_of(c.first.str(ctx));
++            if (!x.empty())
++                nel[x]++;
++        }
++        int na = 0, nr = 0, nfloor = 0;
++        for (size_t e = 0; e < S.arcs.size(); e++) {
++            auto &a = S.arcs[e];
++            if (S.edge[a.v] != 'R')
++                continue;
++            nr++;
++            std::string x = line_of(a.sink.str(ctx));
++            if (x.empty())
++                x = line_of(S.cellname[a.u]);
++            if (x.empty())
++                continue;
++            auto it = nel.find(x);
++            if (it == nel.end() || it->second < S.rdisc_min) {
++                nfloor++;
++                continue;
++            }
++            S.absorbed[e] = 1;
++            na++;
++        }
++        log_info("async-timing: NEXTPNR_ASYNC_RDISC %.2f: %d of %d rising arcs into / out of / inside a delay line of >= "
++                 "%d elements get x%.2f on their connections (%d on shorter lines keep theirs); %d lines in the netlist\n",
++                 S.rdisc, na, nr, S.rdisc_min, S.rdisc, nfloor, int(nel.size()));
++    }
++    log_info("async-timing: template %s: P %.0f ps, %d nodes, %d arcs, %d mapped to (net, sink cell) connections; "
++             "window %.2f P%s%s%s\n",
++             f, S.P0, S.n, int(S.arcs.size()), S.mapped, S.scale, S.keep_sta ? ", analyser kept on unnamed nets" : "",
++             S.data_k > 0 ? stringf(", data paths at %.2f x their line", S.data_k).c_str() : "",
++             S.dpath_k > 0 ? stringf(", data paths by slack at %.2f x their line", S.dpath_k).c_str() : "");
++    S.ok = !S.arcs.empty();
++    return S.ok;
++}
++
++// the judge's delay from one of nextpnr's (a routed delay or predictDelay), fitted on the event graph's own arcs of
++// v14 binary_search s1 (541 control connections; 0.642 d + 126 into delay elements, 0.650 d + 130 elsewhere, r 0.87):
++// a fit over every routed connection (0.94 d - 69) is ruled by long harness nets and reads the cycle 16 % short
++double from_npnr(double d, double band)
++{
++    return std::max(150.0, (0.642 + 0.1 * (band - 0.21)) * d + 126 + 51 * (band - 0.21));
++}
++
++bool slice_xy(const Context *ctx, BelId bel, int &x, int &y)
++{
++    IdString t = ctx->getBelType(bel);
++    if (t != id_SLICE_LUTX && t != id_SLICE_FFX && t != id_CARRY4 && t != id_SELMUX2_1)
++        return false;
++    const auto &site = ctx->getBelSiteRef(bel);
++    const char *nm = site.name.get();
++    if (strncmp(nm, "SLICE_", 6) != 0)
++        return false;
++    x = site.site_x;
++    y = site.site_y;
++    return true;
++}
++
++double net_wire(const Context *ctx, const NetInfo *ni, size_t user, double band, double fallback)
++{
++    const PortRef &usr = ni->users.at(user);
++    const CellInfo *dc = ni->driver.cell, *sc = usr.cell;
++    if (dc == nullptr || sc == nullptr || dc->bel == BelId() || sc->bel == BelId())
++        return fallback;
++    if (!ni->wires.empty()) {
++        WireId dst = ctx->getNetinfoSinkWire(ni, usr);
++        if (dst != WireId() && ni->wires.count(dst))
++            return from_npnr(ctx->getNetinfoRouteDelay(ni, usr), band);
++    }
++    double e = async_wire_estimate(ctx, ni, usr, band);
++    return e >= 0 ? e : fallback;
++}
++
++// maximum cycle ratio by cycle improvement: Bellman-Ford longest paths at the current ratio; a positive cycle has a
++// larger ratio, so take it and repeat.  Leaves the potentials (longest paths at the final ratio) in d.
++double max_cycle_ratio(int n, const std::vector<AArc> &A, const std::vector<double> &w, std::vector<double> &d,
++                       std::vector<int> &cyc, double lam_start = 0)
++{
++    std::vector<int> pred;
++    double lam = lam_start;
++    std::vector<int> keep = cyc;
++    cyc.clear();
++    for (int round = 0; round < 200; round++) {
++        d.assign(n, 0.0);
++        pred.assign(n, -1);
++        int last = -1;
++        for (int it = 0; it <= n; it++) {
++            last = -1;
++            for (size_t e = 0; e < A.size(); e++) {
++                double nd = d[A[e].u] + w[e] - lam * A[e].o;
++                if (nd > d[A[e].v] + 1e-6) {
++                    d[A[e].v] = nd;
++                    pred[A[e].v] = int(e);
++                    last = A[e].v;
++                }
++            }
++            if (last == -1)
++                break;
++        }
++        if (last == -1) {
++            if (cyc.empty())
++                cyc = keep;
++            return lam;
++        }
++        int x = last;
++        for (int i = 0; i < n && x != -1; i++)
++            x = pred[x] == -1 ? -1 : A[pred[x]].u;
++        if (x == -1)
++            return lam;
++        std::vector<int> c;
++        int y = x;
++        do {
++            int e = pred[y];
++            if (e == -1)
++                return lam;
++            c.push_back(e);
++            y = A[e].u;
++        } while (y != x && int(c.size()) <= n);
++        double W = 0, O = 0;
++        for (int e : c) {
++            W += w[e];
++            O += A[e].o;
++        }
++        if (O <= 0) {
++            log_warning("async-timing: a cycle of %d arcs has no token (weight %.0f ps)\n", int(c.size()), W);
++            return lam;
++        }
++        double r = W / O;
++        if (r <= lam + 1e-9)
++            return lam;
++        lam = r;
++        std::reverse(c.begin(), c.end());
++        cyc = c;
++    }
++    return lam;
++}
++
++// evaluate the graph at the current placement / route: weights, period, worst-cycle criticality per arc
++void evaluate(Context *ctx)
++{
++    size_t m = S.arcs.size();
++    // A mapped arc's user indices are found again on every evaluation: the netlist changes between calls
++    // (NEXTPNR_LUT_A6 disconnects and reconnects LUT inputs, which reorders those nets' users), and an index kept from
++    // load() then names another sink or none (farm arms PAT / PATD: lfsrfind and divmodu died in users.at()).
++    for (auto &a : S.arcs) {
++        if (a.ni == nullptr)
++            continue;
++        a.users.clear();
++        for (size_t i = 0; i < a.ni->users.size(); i++)
++            if (a.ni->users.at(i).cell != nullptr && a.ni->users.at(i).cell->name == a.sink)
++                a.users.push_back(i);
++    }
++    S.w.assign(m, 0);
++    for (size_t e = 0; e < m; e++) {
++        auto &a = S.arcs[e];
++        double wire = a.wire0;
++        if (a.ni != nullptr && !a.users.empty()) {
++            double mx = -1;
++            for (size_t u : a.users)
++                mx = std::max(mx, net_wire(ctx, a.ni, u, a.band, a.wire0));
++            wire = mx;
++        }
++        S.w[e] = a.cell + wire;
++    }
++    std::vector<double> d;
++    S.lam = max_cycle_ratio(S.n, S.arcs, S.w, d, S.cyc);
++    // reduced costs and, from every arc's head, the shortest way back
++    std::vector<double> r(m);
++    std::vector<std::vector<std::pair<int, double>>> adj(S.n);
++    for (size_t e = 0; e < m; e++) {
++        auto &a = S.arcs[e];
++        r[e] = std::max(0.0, d[a.v] - d[a.u] - (S.w[e] - S.lam * a.o));
++        adj[a.u].emplace_back(a.v, r[e]);
++    }
++    std::vector<std::vector<size_t>> by_head(S.n);
++    for (size_t e = 0; e < m; e++)
++        by_head[S.arcs[e].v].push_back(e);
++    S.crit.assign(m, 0);
++    const double INF = std::numeric_limits<double>::infinity();
++    std::vector<double> dist(S.n);
++    double win = S.scale * S.lam;
++    for (int v = 0; v < S.n; v++) {
++        if (by_head[v].empty())
++            continue;
++        std::fill(dist.begin(), dist.end(), INF);
++        typedef std::pair<double, int> QE;
++        std::priority_queue<QE, std::vector<QE>, std::greater<QE>> q;
++        dist[v] = 0;
++        q.emplace(0, v);
++        while (!q.empty()) {
++            auto t = q.top();
++            q.pop();
++            if (t.first > dist[t.second] || t.first > win)
++                continue;
++            for (auto &nx : adj[t.second]) {
++                double nd = t.first + nx.second;
++                if (nd < dist[nx.first]) {
++                    dist[nx.first] = nd;
++                    q.emplace(nd, nx.first);
++                }
++            }
++        }
++        for (size_t e : by_head[v]) {
++            double s = r[e] + dist[S.arcs[e].u];
++            if (s < win)
++                S.crit[e] = std::max(0.0, 1.0 - s / win);
++        }
++    }
++}
++
++} // namespace
++
++namespace {
++
++// NEXTPNR_ASYNC_DPATH=k (default 0: off).  In the flow a matched delay line is sized to cover the data of its
++// operator, so the period's share of a critical line follows that DATA's delay, not the line's own hops (a faster line
++// just gets more elements).  For every unit whose delay line has a critical arc in the graph (criticality uc), its
++// data cone -- the unit's kernel cells that are neither delay-line elements, nor latches (".lat."), nor handshake cells
++// (the drivers of the graph's nodes) -- is timed as a DAG from the nets entering it (latch outputs, other units: time
++// 0) to the connections leaving it, with the current wire delays (net_wire: routed, else the placement estimate) and
++// nextpnr's own cell arcs (x 0.6, about the judge's band); D = the cone's longest path.  Each connection into, inside
++// or out of the cone gets k * uc * max(0, 1 - slack / (0.25 D)), its slack measured against D: the inputs on the path
++// that sets the line's length become critical, so the placer keeps them short and NEXTPNR_LUT_A6 / the pin delays
++// give them the fast LUT pins.  Returns the number of connections it raised.
++// Template-free DPATH's data cells (computed once): the kernel's combinational cells reached forward from a data
++// source -- a latch (.lat.), a RAM or DSP output -- without crossing a delay-line
++// element, a latch or a state node (a cell whose output feeds one of its own inputs: C nodes, arbiters).  What is not
++// reached is handshake (joins, forks, C nodes take only requests).  A steer's or a mux's select gate is reached: its
++// select is a data path, the one rule E sizes.
++const std::unordered_set<IdString> &data_closure(Context *ctx)
++{
++    static std::unordered_set<IdString> dc;
++    static bool done = false;
++    if (done)
++        return dc;
++    done = true;
++    auto is_state = [&](const CellInfo *c) {
++        for (auto &pp : c->ports)
++            if (pp.second.type == PORT_OUT && pp.second.net != nullptr)
++                for (auto &u : pp.second.net->users)
++                    if (u.cell == c)
++                        return true;
++        return false;
++    };
++    auto walkable = [&](const CellInfo *c) {
++        if (c == nullptr || !is_kernel(c->name, ctx))
++            return false;
++        const std::string &cn = c->name.str(ctx);
++        return cn.find(".chain.g[") == std::string::npos && cn.find(".lat.") == std::string::npos && !is_state(c);
++    };
++    auto is_source = [&](const CellInfo *d) {
++        // not the harness: its requests (start, end) enter the kernel's merges and arbiters, which are handshake
++        if (d == nullptr || !is_kernel(d->name, ctx))
++            return false;
++        const std::string &cn = d->name.str(ctx);
++        if (cn.find(".lat.") != std::string::npos)
++            return true;
++        const std::string ty = d->type.str(ctx);
++        return ty.find("RAMB") != std::string::npos || ty.find("DSP") != std::string::npos;
++    };
++    const IdString gnd = ctx->id("$PACKER_GND_NET"), vcc = ctx->id("$PACKER_VCC_NET");
++    std::vector<const CellInfo *> q;
++    for (auto &cp : ctx->cells) {
++        const CellInfo *c = cp.second.get();
++        if (!walkable(c))
++            continue;
++        for (auto &pp : c->ports)
++            if (pp.second.type == PORT_IN && pp.second.net != nullptr && pp.second.net->name != gnd &&
++                pp.second.net->name != vcc && is_source(pp.second.net->driver.cell)) {
++                if (dc.insert(c->name).second)
++                    q.push_back(c);
++                break;
++            }
++    }
++    while (!q.empty()) {
++        const CellInfo *c = q.back();
++        q.pop_back();
++        for (auto &pp : c->ports) {
++            if (pp.second.type != PORT_OUT || pp.second.net == nullptr)
++                continue;
++            for (auto &u : pp.second.net->users)
++                if (walkable(u.cell) && dc.insert(u.cell->name).second)
++                    q.push_back(u.cell);
++        }
++    }
++    if (const char *e = getenv("NEXTPNR_ASYNC_DPATH_LOG"))
++        if (atoi(e) >= 2) {
++            std::vector<std::string> v;
++            for (auto &n : dc)
++                v.push_back(n.str(ctx));
++            std::sort(v.begin(), v.end());
++            for (auto &n : v)
++                log_info("async-dpath: data cell %s\n", n.c_str() + 14);
++        }
++    return dc;
++}
++
++int data_path_crit(Context *ctx, NetCriticalityMap *net_crit, const std::unordered_map<std::string, float> &unit_crit)
++{
++    static std::unordered_set<IdString> hs; // handshake cells: the graph's sink cells and its nets' drivers
++    if (hs.empty()) {
++        for (auto &a : S.arcs) {
++            hs.insert(a.sink);
++            if (a.ni != nullptr && a.ni->driver.cell != nullptr)
++                hs.insert(a.ni->driver.cell->name);
++        }
++    }
++    // without a template, the data closure decides instead
++    const std::unordered_set<IdString> *dcl = S.ok ? nullptr : &data_closure(ctx);
++    // the cones: cell -> unit index; unit -> its line's criticality
++    std::unordered_map<const CellInfo *, int> unit_of;
++    std::vector<float> uc;
++    std::unordered_map<std::string, int> uidx;
++    for (auto &cp : ctx->cells) {
++        const CellInfo *ci = cp.second.get();
++        const std::string &cn = ci->name.str(ctx);
++        if (cn.compare(0, 14, "bridge_i.udut.") != 0 || cn.find(".chain.g[") != std::string::npos ||
++            cn.find(".lat.") != std::string::npos || (dcl == nullptr ? hs.count(ci->name) > 0 : !dcl->count(ci->name)))
++            continue;
++        std::string u = cn.substr(0, cn.find('.', 14));
++        auto it = unit_crit.find(u);
++        if (it == unit_crit.end() || it->second <= 0)
++            continue;
++        auto ins = uidx.emplace(u, int(uc.size()));
++        if (ins.second)
++            uc.push_back(it->second);
++        unit_of[ci] = ins.first->second;
++    }
++    if (unit_of.empty())
++        return 0;
++    // the constant nets are not data: their "wire" is a tie, and their far-away drivers would set every cone's D
++    const IdString gnd = ctx->id("$PACKER_GND_NET"), vcc = ctx->id("$PACKER_VCC_NET");
++    auto is_const = [&](const NetInfo *ni) { return ni->name == gnd || ni->name == vcc || ni->driver.cell == nullptr; };
++    auto in_cone = [&](const CellInfo *c, int u) {
++        auto it = unit_of.find(c);
++        return it != unit_of.end() && it->second == u;
++    };
++    // NEXTPNR_ASYNC_DPATH_JUDGE=1: a cell's delay as the judge charges it (corner_sdf.py's flow column: LUTs, DSPs at band
++    // 0.288, CARRY4 and MUXF7 / F8 at SLOW_MAX; values read off a routed SDF of this chipdb) where nextpnr's own model is
++    // off by type (CARRY4 / MUXF ~0.6x and DSP48E1 ~2-8x of the judge's); otherwise 0.6 x nextpnr's maximum delay
++    static const bool judge = env_d("NEXTPNR_ASYNC_DPATH_JUDGE", 0) > 0;
++    static const IdString t_carry = ctx->id("CARRY4"), t_mux = ctx->id("SELMUX2_1"), t_lut = ctx->id("SLICE_LUTX");
++    auto cell_d = [&](const CellInfo *c, IdString from, IdString to) -> double {
++        DelayInfo d;
++        if (!ctx->getCellDelay(c, from, to, d))
++            return -1;
++        if (judge) {
++            const std::string fs = from.str(ctx);
++            if (c->type == t_lut)
++                return 68;
++            if (c->type == t_carry)
++                return (fs == "CIN" || fs == "CI") ? 157 : 450;
++            if (c->type == t_mux)
++                return 260;
++            if (c->type.str(ctx).find("DSP48") != std::string::npos)
++                return (fs.compare(0, 4, "PCIN") == 0 || fs.compare(0, 4, "ACIN") == 0 || fs.compare(0, 4, "BCIN") == 0)
++                           ? 612
++                           : 1459;
++        }
++        return 0.6 * d.maxDelay();
++    };
++    // topological order of the cone cells (edges within one unit), Kahn
++    std::unordered_map<const CellInfo *, int> indeg;
++    for (auto &cu : unit_of) {
++        const CellInfo *c = cu.first;
++        int n = 0;
++        for (auto &pp : c->ports)
++            if (pp.second.type == PORT_IN && pp.second.net != nullptr && pp.second.net->driver.cell != nullptr &&
++                in_cone(pp.second.net->driver.cell, cu.second))
++                n++;
++        indeg[c] = n;
++    }
++    std::vector<const CellInfo *> order, q;
++    for (auto &d : indeg)
++        if (d.second == 0)
++            q.push_back(d.first);
++    while (!q.empty()) {
++        const CellInfo *c = q.back();
++        q.pop_back();
++        order.push_back(c);
++        int u = unit_of.at(c);
++        for (auto &pp : c->ports) {
++            if (pp.second.type != PORT_OUT || pp.second.net == nullptr)
++                continue;
++            for (auto &usr : pp.second.net->users)
++                if (usr.cell != nullptr && in_cone(usr.cell, u) && --indeg[usr.cell] == 0)
++                    q.push_back(usr.cell);
++        }
++    }
++    // (cells left with indegree > 0 sit on a combinational loop inside a cone: they keep arrival 0 / depth 0)
++    auto wire = [&](const NetInfo *ni, size_t i) { return net_wire(ctx, ni, i, 0.288, 300); };
++    std::unordered_map<const NetInfo *, double> arr; // arrival at a cone cell's output net (from the cone's inputs)
++    auto user_index = [&](const NetInfo *ni, const CellInfo *c, IdString port) -> int {
++        for (size_t i = 0; i < ni->users.size(); i++)
++            if (ni->users.at(i).cell == c && ni->users.at(i).port == port)
++                return int(i);
++        return -1;
++    };
++    // NEXTPNR_ASYNC_DPATH_EN=1: a latch's enable is part of the data path the rule measures (rule A / A' launch at the
++    // upstream link's C node: C node -> the latch's enable -> en->q -> the operator), so a cone input from a latch
++    // starts at the enable's arrival, and the enable connection takes the path's criticality.  The enable is the
++    // latch's input driven by a C node (a cell named *.ctl.u.u).
++    struct LatchEn
++    {
++        NetInfo *net = nullptr;
++        size_t idx = 0;
++        IdString port;
++    };
++    static const bool en_on = env_d("NEXTPNR_ASYNC_DPATH_EN", 0) > 0;
++    std::unordered_map<const CellInfo *, LatchEn> latch_en;
++    if (en_on) {
++        for (auto &cp : ctx->cells) {
++            const CellInfo *c = cp.second.get();
++            const std::string &cn = c->name.str(ctx);
++            if (cn.compare(0, 14, "bridge_i.udut.") != 0 || cn.find(".lat.") == std::string::npos)
++                continue;
++            for (auto &pp : c->ports) {
++                NetInfo *n = pp.second.net;
++                if (pp.second.type != PORT_IN || n == nullptr || n->driver.cell == nullptr)
++                    continue;
++                const std::string &dn = n->driver.cell->name.str(ctx);
++                static const std::string ctl = ".ctl.u.u";
++                if (dn.size() < ctl.size() || dn.compare(dn.size() - ctl.size(), ctl.size(), ctl) != 0)
++                    continue;
++                int i = user_index(n, c, pp.first);
++                if (i >= 0)
++                    latch_en[c] = LatchEn{n, size_t(i), pp.first};
++                break;
++            }
++        }
++    }
++    static bool en_logged = false;
++    if (en_on && !en_logged) {
++        en_logged = true;
++        int nl = 0;
++        for (auto &cp : ctx->cells)
++            nl += cp.second->name.str(ctx).find(".lat.") != std::string::npos && is_kernel(cp.second->name, ctx);
++        log_info("async-dpath: latch enables in the data paths: %d of %d kernel latch cells have a C-node enable\n",
++                 int(latch_en.size()), nl);
++    }
++    auto en_arr = [&](const CellInfo *l, IdString out_port) -> double {
++        auto it = latch_en.find(l);
++        if (it == latch_en.end())
++            return 0;
++        double cd = cell_d(l, it->second.port, out_port);
++        return net_wire(ctx, it->second.net, it->second.idx, 0.288, 300) + std::max(0.0, cd);
++    };
++    auto src_arr = [&](const NetInfo *ni, int u) -> double {
++        if (ni->driver.cell == nullptr)
++            return 0;
++        if (!in_cone(ni->driver.cell, u))
++            return en_on ? en_arr(ni->driver.cell, ni->driver.port) : 0;
++        auto it = arr.find(ni);
++        return it == arr.end() ? 0 : it->second;
++    };
++    struct Pred
++    {
++        const NetInfo *in = nullptr;
++        double w = 0, cd = 0;
++    };
++    std::unordered_map<const NetInfo *, Pred> pred; // the input that sets each cone output net's arrival (for the log)
++    for (const CellInfo *c : order) {
++        int u = unit_of.at(c);
++        for (auto &op : c->ports) {
++            if (op.second.type != PORT_OUT || op.second.net == nullptr)
++                continue;
++            double a = 0;
++            Pred pr;
++            for (auto &ip : c->ports) {
++                if (ip.second.type != PORT_IN || ip.second.net == nullptr || is_const(ip.second.net))
++                    continue;
++                double cd = cell_d(c, ip.first, op.first);
++                if (cd < 0)
++                    continue;
++                int i = user_index(ip.second.net, c, ip.first);
++                if (i < 0)
++                    continue;
++                double w = wire(ip.second.net, i), t = src_arr(ip.second.net, u) + w + cd;
++                if (t > a) {
++                    a = t;
++                    pr = Pred{ip.second.net, w, cd};
++                }
++            }
++            arr[op.second.net] = a;
++            pred[op.second.net] = pr;
++        }
++    }
++    // depth: the longest path from a cone cell's output net to the cone's exits
++    std::unordered_map<const NetInfo *, double> dep;
++    auto tail = [&](const CellInfo *c, IdString in_port, int u) -> double {
++        // from a cone cell's input pin through the cell to the exits
++        double t = -1;
++        for (auto &op : c->ports) {
++            if (op.second.type != PORT_OUT || op.second.net == nullptr)
++                continue;
++            double cd = cell_d(c, in_port, op.first);
++            if (cd < 0)
++                continue;
++            auto it = dep.find(op.second.net);
++            t = std::max(t, cd + (it == dep.end() ? 0 : it->second));
++        }
++        return t < 0 ? 0 : t;
++    };
++    for (auto it = order.rbegin(); it != order.rend(); ++it) {
++        const CellInfo *c = *it;
++        int u = unit_of.at(c);
++        for (auto &op : c->ports) {
++            if (op.second.type != PORT_OUT || op.second.net == nullptr)
++                continue;
++            const NetInfo *ni = op.second.net;
++            double d = 0;
++            for (size_t i = 0; i < ni->users.size(); i++) {
++                const CellInfo *sc = ni->users.at(i).cell;
++                if (sc == nullptr)
++                    continue;
++                double w = wire(ni, i);
++                d = std::max(d, w + (in_cone(sc, u) ? tail(sc, ni->users.at(i).port, u) : 0));
++            }
++            dep[ni] = d;
++        }
++    }
++    // each connection touching a cone: its path through the cone, the unit's longest, the criticality
++    struct Conn
++    {
++        NetInfo *ni;
++        size_t i;
++        int u;
++        double path;
++    };
++    std::vector<Conn> conns;
++    std::vector<double> D(uc.size(), 0);
++    for (auto &np : ctx->nets) {
++        NetInfo *ni = np.second.get();
++        if (is_const(ni))
++            continue;
++        const CellInfo *dc = ni->driver.cell;
++        int du = -1;
++        if (dc != nullptr) {
++            auto it = unit_of.find(dc);
++            if (it != unit_of.end())
++                du = it->second;
++        }
++        for (size_t i = 0; i < ni->users.size(); i++) {
++            const CellInfo *sc = ni->users.at(i).cell;
++            if (sc == nullptr)
++                continue;
++            auto it = unit_of.find(sc);
++            int su = it == unit_of.end() ? -1 : it->second;
++            int u = su >= 0 ? su : du; // into / inside a cone, else out of the driver's cone
++            if (u < 0)
++                continue;
++            double path = src_arr(ni, u) + wire(ni, i) + (su == u ? tail(sc, ni->users.at(i).port, u) : 0);
++            conns.push_back(Conn{ni, i, u, path});
++            D[u] = std::max(D[u], path);
++            if (en_on && su == u && dc != nullptr && du != u) {
++                auto le = latch_en.find(dc);
++                if (le != latch_en.end())
++                    conns.push_back(Conn{le->second.net, le->second.idx, u, path});
++            }
++        }
++    }
++    static int dbg_calls = 0, dbg_routed = 0;
++    const char *dlog = getenv("NEXTPNR_ASYNC_DPATH_LOG");
++    bool routed_now = !conns.empty() && !conns.front().ni->wires.empty();
++    bool dbg = dlog != nullptr && (dbg_calls++ < 2 || (atoi(dlog) >= 3 && routed_now && dbg_routed++ < 1));
++    if (dbg) {
++        if (routed_now)
++            log_info("async-dpath: (routed delays)\n");
++        std::vector<std::string> uname(uc.size());
++        for (auto &e : uidx)
++            uname[e.second] = e.first;
++        std::vector<int> ncell(uc.size(), 0);
++        for (auto &cu : unit_of)
++            ncell[cu.second]++;
++        for (size_t u = 0; u < uc.size(); u++) {
++            std::vector<const Conn *> top;
++            for (auto &c : conns)
++                if (c.u == int(u))
++                    top.push_back(&c);
++            std::sort(top.begin(), top.end(), [](const Conn *a, const Conn *b) { return a->path > b->path; });
++            log_info("async-dpath: %s: line crit %.2f, %d cone cells, %d connections, D %.0f ps; top: %s -> %s (%.0f)%s\n",
++                     uname[u].c_str() + 14, uc[u], ncell[u], int(top.size()), D[u],
++                     top.empty() ? "-" : top[0]->ni->name.c_str(ctx),
++                     top.empty() ? "-" : top[0]->ni->users.at(top[0]->i).cell->name.c_str(ctx),
++                     top.empty() ? 0.0 : top[0]->path,
++                     top.size() > 1 ? stringf(", next %.0f", top[1]->path).c_str() : "");
++            // NEXTPNR_ASYNC_DPATH_LOG=3: the top path, hop by hop, back from its last connection
++            if (!top.empty() && atoi(getenv("NEXTPNR_ASYNC_DPATH_LOG")) >= 3) {
++                // forward: from the top connection's sink along the deepest outputs to the cone's exit
++                {
++                    const NetInfo *fn = top[0]->ni;
++                    size_t fi = top[0]->i;
++                    for (int hop = 0; hop < 64; hop++) {
++                        const CellInfo *c = fn->users.at(fi).cell;
++                        IdString ip = fn->users.at(fi).port;
++                        if (!in_cone(c, int(u))) {
++                            log_info("async-dpath:   fwd  exit into %s (%s)\n", c->name.c_str(ctx) + 14, c->type.c_str(ctx));
++                            break;
++                        }
++                        const NetInfo *bo = nullptr;
++                        double best = -1, bcd = 0;
++                        for (auto &op : c->ports) {
++                            if (op.second.type != PORT_OUT || op.second.net == nullptr)
++                                continue;
++                            double cd = cell_d(c, ip, op.first);
++                            if (cd < 0)
++                                continue;
++                            auto it = dep.find(op.second.net);
++                            double t = cd + (it == dep.end() ? 0 : it->second);
++                            if (t > best) {
++                                best = t;
++                                bo = op.second.net;
++                                bcd = cd;
++                            }
++                        }
++                        if (bo == nullptr)
++                            break;
++                        size_t bi = 0;
++                        double bw = -1, bt = -1;
++                        for (size_t k = 0; k < bo->users.size(); k++) {
++                            const CellInfo *sc = bo->users.at(k).cell;
++                            if (sc == nullptr)
++                                continue;
++                            double w = wire(bo, k);
++                            double t = w + (in_cone(sc, int(u)) ? tail(sc, bo->users.at(k).port, int(u)) : 0);
++                            if (t > bt) {
++                                bt = t;
++                                bi = k;
++                                bw = w;
++                            }
++                        }
++                        log_info("async-dpath:   fwd  cell %4.0f %s (%s); wire %4.0f\n", bcd, c->name.c_str(ctx) + 14,
++                                 c->type.c_str(ctx), bw);
++                        fn = bo;
++                        fi = bi;
++                    }
++                }
++                const NetInfo *n = top[0]->ni;
++                log_info("async-dpath:   end  wire %4.0f into %s\n", wire(n, top[0]->i),
++                         n->users.at(top[0]->i).cell->name.c_str(ctx) + 14);
++                for (int hop = 0; hop < 64 && n != nullptr; hop++) {
++                    auto it = pred.find(n);
++                    const CellInfo *dcell = n->driver.cell;
++                    if (it == pred.end() || it->second.in == nullptr) {
++                        log_info("async-dpath:   from %s (%s), arrival %.0f\n",
++                                 dcell ? dcell->name.c_str(ctx) + 14 : "-", dcell ? dcell->type.c_str(ctx) : "-",
++                                 dcell ? src_arr(n, int(u)) : 0.0);
++                        break;
++                    }
++                    log_info("async-dpath:   cell %4.0f %s (%s); wire %4.0f from net %s\n", it->second.cd,
++                             dcell ? dcell->name.c_str(ctx) + 14 : "-", dcell ? dcell->type.c_str(ctx) : "-",
++                             it->second.w, it->second.in->name.c_str(ctx));
++                    n = it->second.in;
++                }
++            }
++        }
++    }
++    int nset = 0;
++    for (auto &c : conns) {
++        if (D[c.u] <= 0)
++            continue;
++        double slack = D[c.u] - c.path;
++        float cr = float(S.dpath_k * uc[c.u] * std::max(0.0, 1.0 - slack / (0.25 * D[c.u])));
++        if (cr <= 0)
++            continue;
++        auto &nc = (*net_crit)[c.ni->name];
++        if (nc.criticality.size() != c.ni->users.size())
++            nc.criticality.resize(c.ni->users.size(), 0.0f);
++        if (cr > nc.criticality.at(c.i)) {
++            nc.criticality.at(c.i) = std::min(cr, 1.0f);
++            nset++;
++        }
++    }
++    return nset;
++}
++
++// the units (first-level kernel instances) that own a delay line
++const std::vector<std::string> &line_units(Context *ctx)
++{
++    static std::vector<std::string> v;
++    static bool done = false;
++    if (done)
++        return v;
++    done = true;
++    std::unordered_set<std::string> seen;
++    for (auto &cp : ctx->cells) {
++        const std::string &cn = cp.second->name.str(ctx);
++        if (cn.compare(0, 14, "bridge_i.udut.") != 0 || cn.find(".chain.g[") == std::string::npos)
++            continue;
++        std::string u = cn.substr(0, cn.find('.', 14));
++        if (seen.insert(u).second)
++            v.push_back(u);
++    }
++    return v;
++}
++
++// template-free DPATH (NEXTPNR_ASYNC_DPATH=k NEXTPNR_ASYNC_DPATH_ALL=c, no NEXTPNR_ASYNC_GRAPH): with no event graph
++// there is no cycle to say which lines matter, so every line's data cone is timed and the connections on the path
++// that sets its length get k x c x the slack term.  In the flow a line is sized to its data, so this is the period's
++// (or a call's latency's) share that the data sets, on kernels the event graph cannot time (no steady state).
++bool tf_criticalities(Context *ctx, NetCriticalityMap *net_crit)
++{
++    static int calls = 0;
++    calls++;
++    if (S.dpath_k <= 0) {
++        S.dpath_k = env_d("NEXTPNR_ASYNC_DPATH", 0);
++        S.dpath_all = env_d("NEXTPNR_ASYNC_DPATH_ALL", 0);
++        S.keep_sta = env_d("NEXTPNR_ASYNC_KEEP_STA", 0) != 0;
++    }
++    if (!S.keep_sta) {
++        for (auto &n : ctx->nets) {
++            NetInfo *ni = n.second.get();
++            if (ni->driver.cell == nullptr || !is_kernel(ni->driver.cell->name, ctx))
++                continue;
++            auto &nc = (*net_crit)[n.first];
++            nc.criticality.assign(ni->users.size(), 0.0f);
++            if (nc.slack.size() != ni->users.size())
++                nc.slack.assign(ni->users.size(), 0);
++        }
++    }
++    // NEXTPNR_ASYNC_CTRL=c: every handshake connection (a kernel net whose driver is not data: not in the data
++    // closure, not a latch, not a memory or DSP port) gets criticality c.  Without a template nothing says which
++    // handshake arcs are on the critical cycle; the falling edges and the acknowledges are on it in every iteration and
++    // no line is sized against them (test_stdint's DPATH route: 26 % of the cycle is falling edges), so a uniform weight
++    // on all of them is the template-free stand-in for the cycle's own criticality.
++    static const double ctrl_c = env_d("NEXTPNR_ASYNC_CTRL", 0);
++    int nctrl = 0;
++    if (ctrl_c > 0) {
++        const auto &dcl = data_closure(ctx);
++        const IdString gnd = ctx->id("$PACKER_GND_NET"), vcc = ctx->id("$PACKER_VCC_NET");
++        for (auto &n : ctx->nets) {
++            NetInfo *ni = n.second.get();
++            const CellInfo *d = ni->driver.cell;
++            if (d == nullptr || ni->name == gnd || ni->name == vcc || !is_kernel(d->name, ctx) || dcl.count(d->name))
++                continue;
++            const std::string &dn = d->name.str(ctx);
++            const std::string ty = d->type.str(ctx);
++            if (dn.find(".lat.") != std::string::npos || ty.find("RAMB") != std::string::npos ||
++                ty.find("DSP") != std::string::npos)
++                continue;
++            auto &nc = (*net_crit)[n.first];
++            if (nc.criticality.size() != ni->users.size())
++                nc.criticality.assign(ni->users.size(), 0.0f);
++            if (nc.slack.size() != ni->users.size())
++                nc.slack.assign(ni->users.size(), 0);
++            for (size_t i = 0; i < ni->users.size(); i++)
++                if (ni->users[i].cell != nullptr && is_kernel(ni->users[i].cell->name, ctx)) {
++                    nc.criticality[i] = std::max(nc.criticality[i], float(ctrl_c));
++                    nctrl++;
++                }
++        }
++    }
++    std::unordered_map<std::string, float> unit_crit;
++    for (auto &u : line_units(ctx))
++        unit_crit[u] = float(S.dpath_all);
++    int pset = data_path_crit(ctx, net_crit, unit_crit);
++    if (calls <= 3 || (calls % 10) == 0)
++        log_info("async-dpath: template-free: call %d: %d units with a delay line, data closure %d cells, %d "
++                 "data-path connections at %.2f x %.2f, %d handshake connections at %.2f\n",
++                 calls, int(unit_crit.size()), int(data_closure(ctx).size()), pset, S.dpath_k, S.dpath_all, nctrl,
++                 ctrl_c);
++    return true;
++}
++
++} // namespace
++
++bool async_timing_requested()
++{
++    const char *f = getenv("NEXTPNR_ASYNC_GRAPH");
++    return (f != nullptr && *f) || tf_on();
++}
++
++// NEXTPNR_DIRECT=1: the CLB's direct pips.  Each switch tile has 144 pips LOGIC_OUTS -> IMUX: every LUT / mux / flop
++// output of a CLB reaches six LUT input pins of the same CLB through one switch-tile pip, where any other connection
++// leaves the tile and comes back (NL1BEG -> FAN_ALT -> FAN_BOUNCE -> IMUX).  The judge (prjxray SDF, flow column, LUT ->
++// LUT hops inside one CLB of test_stdint s1's route, npnr/tools/lut_hops.py): through a direct pip into physical A6
++// ~100 ps, A5 ~160, A4 ~230, A3 ~265, A2 ~390, A1 ~400; without one ~270-330 in the CLB, ~440 one CLB away.
++// direct_hops(bel, pin): the (sink LUT bel, logical pin, physical pin) a cell output reaches that way: a search from the
++// output's bel pin wire through the site's exit pips, one LOGIC_OUTS -> IMUX pip, the site entry and the LUT's
++// permutation pips (physical pin A_i -> logical pin; A6 has none: physical A6 is logical A6).
++static const double direct_ps1[6] = {400, 390, 265, 230, 160, 100};
++// NEXTPNR_EST2=1: the judge's own means over 61 local flow routes (kernel LUT inputs entered through a direct pip,
++// ~38k connections, flow column at band 0.288; fanout moves them ~3 ps a doubling): A1 462 .. A6 126
++static const double direct_ps2[6] = {462, 407, 321, 250, 184, 126};
++bool est2_on()
++{
++    static const bool on = env_d("NEXTPNR_EST2", 0) > 0;
++    return on;
++}
++static const double *const direct_ps = est2_on() ? direct_ps2 : direct_ps1;
++bool direct_on()
++{
++    static const bool on = env_d("NEXTPNR_DIRECT", 0) > 0;
++    return on;
++}
++const std::vector<DirectHop> &direct_hops(const Context *ctx, BelId src, IdString src_pin)
++{
++    static std::unordered_map<uint64_t, std::vector<DirectHop>> cache;
++    uint64_t key = (uint64_t(uint32_t(src.tile)) << 40) ^ (uint64_t(uint32_t(src.index)) << 20) ^ uint64_t(src_pin.index);
++    auto it = cache.find(key);
++    if (it != cache.end())
++        return it->second;
++    auto &out = cache[key];
++    WireId w0 = ctx->getBelPinWire(src, src_pin);
++    if (w0 == WireId())
++        return out;
++    auto record = [&](WireId w, int phys) {
++        for (auto bp : ctx->getWireBelPins(w)) {
++            if (ctx->getBelType(bp.bel) != id_SLICE_LUTX)
++                continue;
++            const std::string pn = bp.pin.str(ctx);
++            if (pn.size() != 2 || pn[0] != 'A' || pn[1] < '1' || pn[1] > '6')
++                continue;
++            int ph = phys >= 0 ? phys : pn[1] - '1';
++            bool dup = false;
++            for (auto &h : out)
++                if (h.bel == bp.bel && h.pin == bp.pin) {
++                    if (direct_ps[ph] < direct_ps[h.phys])
++                        h.phys = ph;
++                    dup = true;
++                }
++            if (!dup)
++                out.push_back(DirectHop{bp.bel, bp.pin, ph});
++        }
++    };
++    struct St
++    {
++        WireId w;
++        bool used;
++    };
++    std::vector<St> q{{w0, false}};
++    static int dbg_left = int(env_d("NEXTPNR_DIRECT_DEBUG", 0));
++    bool dbg = dbg_left > 0;
++    if (dbg) {
++        dbg_left--;
++        log_info("direct: search from %s pin %s (wire %s, intent %s)\n", ctx->getBelName(src).c_str(ctx),
++                 src_pin.c_str(ctx), ctx->getWireName(w0).c_str(ctx), IdString(ctx->wireIntent(w0)).c_str(ctx));
++    }
++    std::unordered_set<std::string> seen;
++    auto wkey = [](WireId w, bool u) { return std::to_string(w.tile) + "/" + std::to_string(w.index) + (u ? "u" : "n"); };
++    seen.insert(wkey(w0, false));
++    for (size_t qi = 0; qi < q.size() && q.size() < 20000; qi++) {
++        St st = q[qi];
++        if (st.used)
++            record(st.w, -1);
++        for (PipId p : ctx->getPipsDownhill(st.w)) {
++            const auto &pd = ctx->locInfo(p).pip_data[p.index];
++            WireId dw = ctx->getPipDstWire(p);
++            bool used = st.used;
++            if (dbg && qi < 40)
++                log_info("direct:   [%d%s] %s -> %s flags %d intents %s -> %s\n", int(qi), st.used ? " used" : "",
++                         ctx->getWireName(st.w).c_str(ctx), ctx->getWireName(dw).c_str(ctx), int(pd.flags),
++                         IdString(ctx->wireIntent(st.w)).c_str(ctx), IdString(ctx->wireIntent(dw)).c_str(ctx));
++            if (pd.flags == PIP_TILE_ROUTING) {
++                // the CLB's output into its switch tile (OUTPUT -> OUTBOUND, LOGIC_OUTS), one switch pip from LOGIC_OUTS
++                // straight to an IMUX (PINFEED), and the IMUX into the CLB; nothing else
++                // (debug: NEXTPNR_DIRECT_DEBUG=-1 follows every tile pip for two steps after LOGIC_OUTS, to read the intents)
++                int si = ctx->wireIntent(st.w), di = ctx->wireIntent(dw);
++                static const int i_outbound = ctx->id("OUTBOUND").index, i_output = ctx->id("OUTPUT").index,
++                                 i_pinfeed = ctx->id("PINFEED").index;
++                if (!used && si == i_output && di == i_outbound) {
++                } else if (!used && si == i_outbound && di == i_pinfeed) {
++                    used = true;
++                } else if (used && si == i_pinfeed) {
++                } else {
++                    if (dbg && qi < 40)
++                        log_info("direct:     (not followed)\n");
++                    continue;
++                }
++            } else if (pd.flags == PIP_LUT_PERMUTATION) {
++                if (used)
++                    record(dw, (pd.extra_data >> 4) & 0xF);
++                continue;
++            } else if (pd.flags != PIP_SITE_ENTRY && pd.flags != PIP_SITE_EXIT && pd.flags != PIP_SITE_INTERNAL) {
++                continue;
++            }
++            if (!seen.insert(wkey(dw, used)).second)
++                continue;
++            q.push_back(St{dw, used});
++        }
++    }
++    if (dbg) {
++        log_info("direct: %d wires searched, %d LUT pins reached\n", int(q.size()), int(out.size()));
++        for (auto &h : out)
++            log_info("direct:   -> %s pin %s physical A%d\n", ctx->getBelName(h.bel).c_str(ctx), h.pin.c_str(ctx),
++                     h.phys + 1);
++    }
++    return out;
++}
++// the judge's delay of the connection (net, user) through a direct pip into the pin it is on, or -1 if it has none
++double direct_delay(const Context *ctx, const NetInfo *ni, const PortRef &usr)
++{
++    const CellInfo *dc = ni->driver.cell, *sc = usr.cell;
++    if (dc == nullptr || sc == nullptr || dc->bel == BelId() || sc->bel == BelId() || sc->type != id_SLICE_LUTX)
++        return -1;
++    if (dc->bel.tile != sc->bel.tile)
++        return -1;
++    double best = -1;
++    for (auto &h : direct_hops(ctx, dc->bel, ni->driver.port))
++        if (h.bel == sc->bel && h.pin == usr.port && (best < 0 || direct_ps[h.phys] < best))
++            best = direct_ps[h.phys];
++    return best;
++}
++// after routing (NEXTPNR_DIRECT): of the LUT -> LUT connections whose driver reaches the pin they are on through a direct
++// pip, how many the router put on it (the route into the sink: one switch pip OUTBOUND -> PINFEED and no other)
++void direct_report(Context *ctx)
++{
++    if (!direct_on())
++        return;
++    NetCriticalityMap crit;
++    get_criticalities(ctx, &crit);
++    static const int i_outbound = ctx->id("OUTBOUND").index, i_output = ctx->id("OUTPUT").index,
++                     i_pinfeed = ctx->id("PINFEED").index;
++    int poss[2] = {0, 0}, real[2] = {0, 0}, a6[2] = {0, 0};
++    for (auto &np : ctx->nets) {
++        NetInfo *ni = np.second.get();
++        if (ni->wires.empty() || ni->driver.cell == nullptr)
++            continue;
++        auto fc = crit.find(ni->name);
++        for (size_t i = 0; i < ni->users.size(); i++) {
++            const PortRef &u = ni->users.at(i);
++            if (direct_delay(ctx, ni, u) < 0)
++                continue;
++            int k = (fc != crit.end() && i < fc->second.criticality.size() && fc->second.criticality.at(i) >= 0.5) ? 1 : 0;
++            poss[k]++;
++            a6[k] += u.port == id_A6;
++            WireId w = ctx->getNetinfoSinkWire(ni, u);
++            bool direct = false, other = false;
++            for (int hop = 0; hop < 64 && w != WireId() && ni->wires.count(w); hop++) {
++                PipId p = ni->wires.at(w).pip;
++                if (p == PipId())
++                    break;
++                const auto &pd = ctx->locInfo(p).pip_data[p.index];
++                if (pd.flags == PIP_TILE_ROUTING) {
++                    int si = ctx->wireIntent(ctx->getPipSrcWire(p)), di = ctx->wireIntent(ctx->getPipDstWire(p));
++                    if (si == i_outbound && di == i_pinfeed)
++                        direct = true;
++                    else if (!(si == i_output && di == i_outbound) && si != i_pinfeed)
++                        other = true;
++                }
++                w = ctx->getPipSrcWire(p);
++            }
++            real[k] += direct && !other;
++        }
++    }
++    log_info("direct pips after routing: critical (>= 0.5) LUT connections that can take one: %d (%d on A6), on one: "
++             "%d; the rest: %d can, %d do\n", poss[1], a6[1], real[1], poss[0], real[0]);
++}
++
++// for the A6 pass: the judge's delay of a direct pip from the net's driver into physical A6 of the LUT at sink_bel (-1 if
++// none), and into the best of physical A1-A5 reaching logical pin `as` (-1 if none)
++double direct_delay_to(const Context *ctx, const NetInfo *ni, BelId sink_bel, IdString as)
++{
++    const CellInfo *dc = ni->driver.cell;
++    if (dc == nullptr || dc->bel == BelId() || sink_bel == BelId() || dc->bel.tile != sink_bel.tile)
++        return -1;
++    double best = -1;
++    for (auto &h : direct_hops(ctx, dc->bel, ni->driver.port))
++        if (h.bel == sink_bel && h.pin == as && (best < 0 || direct_ps[h.phys] < best))
++            best = direct_ps[h.phys];
++    return best;
++}
++
++double async_wire_estimate(const Context *ctx, const NetInfo *ni, const PortRef &usr, double band, bool allow_direct)
++{
++    const CellInfo *dc = ni->driver.cell, *sc = usr.cell;
++    if (dc == nullptr || sc == nullptr || dc->bel == BelId() || sc->bel == BelId())
++        return -1;
++    double dd = -1;
++    if (allow_direct && direct_on()) {
++        dd = direct_delay(ctx, ni, usr);
++        if (dd >= 0 && !est2_on())
++            return dd;
++    }
++    int x0, y0, x1, y1;
++    if (est2_on() && slice_xy(ctx, dc->bel, x0, y0) && slice_xy(ctx, sc->bel, x1, y1)) {
++        // NEXTPNR_EST2=1: refitted on the judge's wire of ~105k kernel LUT inputs NOT entered through a direct pip, 61
++        // local flow routes made with pin delays + A6 (+ DIRECT), least squares, rms 147 ps (the fit below: 174 on the
++        // same data). A same-slice hop without a direct pip bounces out of the CLB and back, onto whatever pin is left:
++        // the judge's mean 499 ps, where the fit below says 344 -- cheaper than a hop one row away (440). The cheaper of
++        // this and the direct pip (the router can take either).
++        double dx = std::abs(x0 / 2 - x1 / 2), dy = std::abs(y0 - y1);
++        double ss = (x0 == x1 && y0 == y1) ? 1 : 0;
++        double sc2 = (ss == 0 && x0 / 2 == x1 / 2 && y0 == y1) ? 1 : 0;
++        double lf = std::log2(std::max<size_t>(1, ni->users.size()));
++        double e = 306.1 + 93.8 * ss + 9.1 * sc2 + 74.7 * dx + 26.0 * dy + 10.0 * std::min(dy, 3.0) -
++                   33.0 * std::min(dx, 2.0) + 49.1 * lf + 616.7 * (band - 0.288);
++        e = std::max(150.0, e);
++        return dd >= 0 ? std::min(dd, e) : e;
++    }
++    if (slice_xy(ctx, dc->bel, x0, y0) && slice_xy(ctx, sc->bel, x1, y1)) {
++        // fitted on the event graph's own arcs of v14 binary_search s1 (541 control connections, r 0.848, rms 105 ps):
++        // ~350 ps in one CLB at the flow column, ~49 ps per row for the first three and 16 after, ~71 per CLB column
++        // for the first two and 46 after; a fit over every connection is ruled by harness nets and reads short hops
++        // long
++        double dx = std::abs(x0 / 2 - x1 / 2), dy = std::abs(y0 - y1);
++        double same = (x0 == x1 && y0 == y1) ? 1 : 0;
++        double lf = std::log2(std::max<size_t>(1, ni->users.size()));
++        double e = 172.7 + 45.6 * dx + 16.1 * dy + 33.0 * std::min(dy, 3.0) + 25.7 * std::min(dx, 2.0) - 47.7 * same +
++                   20.3 * lf + 616.7 * band;
++        return std::max(150.0, e);
++    }
++    return from_npnr(ctx->predictDelayNative(ni, usr), band);
++}
++
++double async_period(Context *ctx, const char *stage)
++{
++    if (!load(ctx))
++        return -1;
++    evaluate(ctx);
++    double wire = 0, cell = 0;
++    for (int e : S.cyc) {
++        cell += S.arcs[e].cell;
++        wire += S.w[e] - S.arcs[e].cell;
++    }
++    int ncrit = 0;
++    for (double c : S.crit)
++        ncrit += c > 0.5;
++    log_info("async-timing: %s: period %.0f ps (template %.0f), critical cycle %d arcs (wire %.0f, cells %.0f), "
++             "%d arcs above criticality 0.5\n",
++             stage, S.lam, S.P0, int(S.cyc.size()), wire, cell, ncrit);
++    // NEXTPNR_ASYNC_ARCDUMP=prefix (debug): every mapped arc to prefix.<stage>.tsv: arc, tokens, cell, the wire this
++    // evaluation used (routed when the sink is routed), the placement estimate at the same placement (direct pips
++    // included when NEXTPNR_DIRECT), its criticality, on the critical cycle or not, driver / sink cells, bels, ports
++    if (const char *pre = getenv("NEXTPNR_ASYNC_ARCDUMP")) {
++        std::string st(stage);
++        for (auto &ch : st)
++            if (!isalnum((unsigned char)ch))
++                ch = '_';
++        std::string fn = std::string(pre) + "." + st + ".tsv";
++        FILE *f = fopen(fn.c_str(), "w");
++        if (f != nullptr) {
++            std::vector<char> oncyc(S.arcs.size(), 0);
++            for (int e : S.cyc)
++                oncyc[e] = 1;
++            fprintf(f, "arc\tu\tv\ttok\tcell\twire\test\tcrit\tcyc\tdriver\tsink\tdrv_bel\tsink_bel\tport\n");
++            for (size_t e = 0; e < S.arcs.size(); e++) {
++                const auto &a = S.arcs[e];
++                if (a.ni == nullptr || a.users.empty())
++                    continue;
++                double est = -1;
++                std::string port;
++                for (size_t u : a.users) {
++                    const PortRef &usr = a.ni->users.at(u);
++                    est = std::max(est, async_wire_estimate(ctx, a.ni, usr, a.band));
++                    port += (port.empty() ? "" : ",") + std::string(usr.port.c_str(ctx));
++                }
++                const CellInfo *dc = a.ni->driver.cell;
++                const CellInfo *sc = a.ni->users.at(a.users.front()).cell;
++                fprintf(f, "%d\t%d\t%d\t%d\t%.0f\t%.0f\t%.0f\t%.3f\t%d\t%s\t%s\t%s\t%s\t%s\n", int(e), a.u, a.v, a.o,
++                        a.cell, S.w[e] - a.cell, est, S.crit[e], int(oncyc[e]), dc ? dc->name.c_str(ctx) : "-",
++                        sc ? sc->name.c_str(ctx) : "-",
++                        (dc && dc->bel != BelId()) ? ctx->getBelName(dc->bel).c_str(ctx) : "-",
++                        (sc && sc->bel != BelId()) ? ctx->getBelName(sc->bel).c_str(ctx) : "-", port.c_str());
++            }
++            fclose(f);
++            log_info("async-timing: %s: arcs written to %s\n", stage, fn.c_str());
++        }
++    }
++    return S.lam;
++}
++
++bool async_criticalities(Context *ctx, NetCriticalityMap *net_crit)
++{
++    if (!load(ctx))
++        return tf_on() ? tf_criticalities(ctx, net_crit) : false;
++    evaluate(ctx);
++    S.calls++;
++    // kernel nets: the graph's criticality replaces the analyser's (it cut every ring)
++    if (!S.keep_sta) {
++        for (auto &n : ctx->nets) {
++            NetInfo *ni = n.second.get();
++            if (ni->driver.cell == nullptr || !is_kernel(ni->driver.cell->name, ctx))
++                continue;
++            auto &nc = (*net_crit)[n.first];
++            nc.criticality.assign(ni->users.size(), 0.0f);
++            if (nc.slack.size() != ni->users.size())
++                nc.slack.assign(ni->users.size(), 0);
++        }
++    }
++    int set = 0;
++    std::unordered_map<std::string, float> unit_crit; // a matched delay's unit -> its arcs' largest criticality
++    for (size_t e = 0; e < S.arcs.size(); e++) {
++        auto &a = S.arcs[e];
++        if (a.ni == nullptr)
++            continue;
++        auto &nc = (*net_crit)[a.ni->name];
++        if (nc.criticality.size() != a.ni->users.size())
++            nc.criticality.resize(a.ni->users.size(), 0.0f);
++        if (nc.slack.size() != a.ni->users.size())
++            nc.slack.resize(a.ni->users.size(), 0);
++        float c = float(S.crit[e]);
++        float cc = S.absorbed[e] ? c * float(S.rdisc) : c;
++        for (size_t u : a.users) {
++            if (cc > nc.criticality.at(u)) {
++                nc.criticality.at(u) = cc;
++                set++;
++            }
++        }
++        if ((S.data_k > 0 || S.dpath_k > 0) && c > 0) {
++            const std::string &cn = a.sink.str(ctx);
++            size_t p = cn.find(".chain.g[");
++            if (p != std::string::npos && cn.compare(0, 14, "bridge_i.udut.") == 0) {
++                size_t q = cn.find('.', 14);
++                std::string unit = cn.substr(0, q);
++                unit_crit[unit] = std::max(unit_crit[unit], c);
++            }
++        }
++    }
++    int dset = 0;
++    if (S.data_k > 0 && !unit_crit.empty()) {
++        for (auto &n : ctx->nets) {
++            NetInfo *ni = n.second.get();
++            if (ni->driver.cell == nullptr || !is_kernel(ni->driver.cell->name, ctx))
++                continue;
++            auto &nc = (*net_crit)[n.first];
++            if (nc.criticality.size() != ni->users.size())
++                nc.criticality.resize(ni->users.size(), 0.0f);
++            // the unit a non-delay kernel cell belongs to, and that unit's delay criticality (0 if none)
++            auto unit_of = [&](const CellInfo *c) -> float {
++                if (c == nullptr)
++                    return 0;
++                const std::string &cn = c->name.str(ctx);
++                if (cn.compare(0, 14, "bridge_i.udut.") != 0 || cn.find(".chain.g[") != std::string::npos)
++                    return 0;
++                auto it = unit_crit.find(cn.substr(0, cn.find('.', 14)));
++                return it == unit_crit.end() ? 0 : it->second;
++            };
++            float dc = unit_of(ni->driver.cell);
++            for (size_t i = 0; i < ni->users.size(); i++) {
++                const CellInfo *sc = ni->users.at(i).cell;
++                if (sc == nullptr)
++                    continue;
++                float uc = std::max(dc, unit_of(sc));
++                if (uc <= 0)
++                    continue;
++                float c = float(S.data_k) * uc;
++                if (c > nc.criticality.at(i)) {
++                    nc.criticality.at(i) = c;
++                    dset++;
++                }
++            }
++        }
++    }
++    if (S.dpath_k > 0 && S.dpath_all > 0)
++        for (auto &u : line_units(ctx))
++            unit_crit[u] = std::max(unit_crit[u], float(S.dpath_all));
++    int pset = 0;
++    if (S.dpath_k > 0 && !unit_crit.empty())
++        pset = data_path_crit(ctx, net_crit, unit_crit);
++    if (S.calls <= 3 || (S.calls % 10) == 0) {
++        int ncrit = 0;
++        for (double c : S.crit)
++            ncrit += c > 0.5;
++        log_info("async-timing: call %d: period %.0f ps, %d of %d arcs above criticality 0.5, %d connections set%s%s\n",
++                 S.calls, S.lam, ncrit, int(S.arcs.size()), set,
++                 S.data_k > 0 ? stringf(", %d data connections", dset).c_str() : "",
++                 S.dpath_k > 0 ? stringf(", %d data-path connections", pset).c_str() : "");
++    }
++    return true;
++}
++
++
++// ---------------------------------------------------------------------------------------------------------------------
++// async_refine: a cycle-time detailed placement (NEXTPNR_ASYNC_REFINE=rounds).
++namespace {
++
++struct RefineCtx
++{
++    Context *ctx;
++    std::vector<std::vector<int>> cell_arcs_v; // per candidate index
++    std::unordered_map<IdString, std::vector<int>> arcs_of; // cell name -> arcs it is an end of
++    std::vector<double> c2;                                 // per arc: crit^2 at the round's start
++    double c2sum = 0;
++    double mu = 1.0, nu = 2.0;
++};
++
++bool movable(const CellInfo *c)
++{
++    return c != nullptr && c->bel != BelId() && c->belStrength < STRENGTH_STRONG && c->constr_parent == nullptr &&
++           c->constr_children.empty();
++}
++
++double arc_weight(Context *ctx, const AArc &a)
++{
++    if (a.ni == nullptr || a.users.empty())
++        return a.cell + a.wire0;
++    double mx = -1;
++    for (size_t u : a.users)
++        mx = std::max(mx, net_wire(ctx, a.ni, u, a.band, a.wire0));
++    return a.cell + mx;
++}
++
++int net_hpwl(Context *ctx, const NetInfo *ni)
++{
++    if (ni == nullptr || ni->driver.cell == nullptr || ni->driver.cell->bel == BelId() || ni->users.size() > 64)
++        return 0;
++    Loc l = ctx->getBelLocation(ni->driver.cell->bel);
++    int x0 = l.x, x1 = l.x, y0 = l.y, y1 = l.y;
++    for (auto &u : ni->users) {
++        if (u.cell == nullptr || u.cell->bel == BelId())
++            continue;
++        Loc k = ctx->getBelLocation(u.cell->bel);
++        x0 = std::min(x0, k.x), x1 = std::max(x1, k.x), y0 = std::min(y0, k.y), y1 = std::max(y1, k.y);
++    }
++    return (x1 - x0) + (y1 - y0);
++}
++
++int cells_hpwl(Context *ctx, CellInfo *a, CellInfo *b)
++{
++    std::unordered_map<IdString, NetInfo *> nets;
++    for (CellInfo *c : {a, b}) {
++        if (c == nullptr)
++            continue;
++        for (auto &p : c->ports)
++            if (p.second.net != nullptr)
++                nets[p.second.net->name] = p.second.net;
++    }
++    int h = 0;
++    for (auto &n : nets)
++        h += net_hpwl(ctx, n.second);
++    return h;
++}
++
++} // namespace
++
++void async_refine(Context *ctx)
++{
++    int rounds = int(env_d("NEXTPNR_ASYNC_REFINE", 0));
++    if (rounds <= 0 || !load(ctx))
++        return;
++    int radius = int(env_d("NEXTPNR_ASYNC_REFINE_RADIUS", 3));
++    int max_cells = int(env_d("NEXTPNR_ASYNC_REFINE_CELLS", 300));
++    double nu = env_d("NEXTPNR_ASYNC_REFINE_WL", 2.0);
++    // slice bels by type and (CLB column, row)
++    std::unordered_map<IdString, std::unordered_map<int64_t, std::vector<BelId>>> grid;
++    for (auto bel : ctx->getBels()) {
++        int x, y;
++        if (slice_xy(ctx, bel, x, y))
++            grid[ctx->getBelType(bel)][(int64_t(x / 2) << 20) | y].push_back(bel);
++    }
++    evaluate(ctx);
++    double lam_first = S.lam;
++    log_info("async-refine: start: period %.0f ps; %d rounds, radius %d, up to %d cells per round\n", S.lam, rounds,
++             radius, max_cells);
++    int total_moves = 0;
++    for (int round = 0; round < rounds; round++) {
++        evaluate(ctx);
++        double lam0 = S.lam;
++        std::vector<int> cyc0 = S.cyc;
++        size_t m = S.arcs.size();
++        std::vector<double> c2(m), w = S.w;
++        double c2sum = 0;
++        for (size_t e = 0; e < m; e++) {
++            c2[e] = S.crit[e] * S.crit[e];
++            c2sum += c2[e];
++        }
++        if (c2sum <= 0)
++            break;
++        // arcs per cell (as the sink, or as the driver of the arc's net)
++        std::unordered_map<CellInfo *, std::vector<int>> cell_arcs;
++        for (size_t e = 0; e < m; e++) {
++            auto &a = S.arcs[e];
++            if (a.ni == nullptr)
++                continue;
++            if (a.ni->driver.cell != nullptr)
++                cell_arcs[a.ni->driver.cell].push_back(int(e));
++            for (size_t u : a.users)
++                cell_arcs[a.ni->users.at(u).cell].push_back(int(e));
++        }
++        // candidates: movable cells by their arcs' criticality-weighted delay
++        std::vector<std::pair<double, CellInfo *>> cand;
++        for (auto &ca : cell_arcs) {
++            if (!movable(ca.first))
++                continue;
++            double sc = 0;
++            for (int e : ca.second)
++                sc += c2[e] * w[e];
++            if (sc > 0)
++                cand.emplace_back(-sc, ca.first);
++        }
++        std::sort(cand.begin(), cand.end(),
++                  [](const std::pair<double, CellInfo *> &a, const std::pair<double, CellInfo *> &b) {
++                      return a.first < b.first || (a.first == b.first && a.second->name < b.second->name);
++                  });
++        if (int(cand.size()) > max_cells)
++            cand.resize(max_cells);
++        double soft = 0;
++        for (size_t e = 0; e < m; e++)
++            soft += c2[e] * w[e];
++        auto objective = [&](double lam, double soft_sum) { return lam + soft_sum / c2sum; };
++        double cur_lam = lam0, cur_soft = soft;
++        std::vector<int> cur_cyc = cyc0;
++        std::vector<double> d;
++        int moves = 0, tried = 0;
++        for (auto &cc : cand) {
++            CellInfo *cell = cc.second;
++            if (!movable(cell))
++                continue;
++            auto &arcs = cell_arcs[cell];
++            // the criticality-weighted position of the other ends
++            double sx = 0, sy = 0, sw = 0;
++            int x, y;
++            for (int e : arcs) {
++                auto &a = S.arcs[e];
++                if (c2[e] <= 0)
++                    continue;
++                CellInfo *other = nullptr;
++                if (a.ni->driver.cell == cell) {
++                    auto it = ctx->cells.find(a.sink);
++                    if (it != ctx->cells.end())
++                        other = it->second.get();
++                } else
++                    other = a.ni->driver.cell;
++                if (other == nullptr || other == cell || other->bel == BelId() || !slice_xy(ctx, other->bel, x, y))
++                    continue;
++                sx += c2[e] * (x / 2);
++                sy += c2[e] * y;
++                sw += c2[e];
++            }
++            if (sw <= 0)
++                continue;
++            int tx = int(std::lround(sx / sw)), ty = int(std::lround(sy / sw));
++            BelId old_bel = cell->bel;
++            IdString bt = ctx->getBelType(old_bel);
++            auto gt = grid.find(bt);
++            if (gt == grid.end())
++                continue;
++            // the arcs whose weight a move of this cell (and of the cell it swaps with) can change
++            double best_obj = objective(cur_lam, cur_soft);
++            BelId best_bel;
++            for (int ddx = -radius; ddx <= radius; ddx++)
++                for (int ddy = -radius; ddy <= radius; ddy++) {
++                    auto it = gt->second.find((int64_t(tx + ddx) << 20) | (ty + ddy));
++                    if (it == gt->second.end())
++                        continue;
++                    for (BelId nb : it->second) {
++                        if (nb == old_bel)
++                            continue;
++                        CellInfo *other = ctx->getBoundBelCell(nb);
++                        if (other != nullptr && !movable(other))
++                            continue;
++                        int hp0 = cells_hpwl(ctx, cell, other);
++                        ctx->unbindBel(old_bel);
++                        if (other != nullptr)
++                            ctx->unbindBel(nb);
++                        ctx->bindBel(nb, cell, STRENGTH_WEAK);
++                        if (other != nullptr)
++                            ctx->bindBel(old_bel, other, STRENGTH_WEAK);
++                        bool ok = ctx->isBelLocationValid(nb) && (other == nullptr || ctx->isBelLocationValid(old_bel));
++                        double obj = 0;
++                        if (ok) {
++                            tried++;
++                            std::vector<int> touched = arcs;
++                            if (other != nullptr) {
++                                auto oa = cell_arcs.find(other);
++                                if (oa != cell_arcs.end())
++                                    touched.insert(touched.end(), oa->second.begin(), oa->second.end());
++                            }
++                            std::vector<double> w2 = w;
++                            double soft2 = cur_soft;
++                            for (int e : touched) {
++                                double nw = arc_weight(ctx, S.arcs[e]);
++                                soft2 += c2[e] * (nw - w2[e]);
++                                w2[e] = nw;
++                            }
++                            std::vector<int> cyc2 = cur_cyc;
++                            double lr = 0, lo = 0;
++                            for (int e : cyc2) {
++                                lr += w2[e];
++                                lo += S.arcs[e].o;
++                            }
++                            double lam2 =
++                                    max_cycle_ratio(S.n, S.arcs, w2, d, cyc2, lo > 0 ? lr / lo - 1e-6 : 0);
++                            int hp1 = cells_hpwl(ctx, cell, other);
++                            obj = objective(lam2, soft2) + nu * (hp1 - hp0);
++                            if (obj < best_obj - 1e-6) {
++                                best_obj = obj;
++                                best_bel = nb;
++                            }
++                        }
++                        // undo
++                        ctx->unbindBel(nb);
++                        if (other != nullptr)
++                            ctx->unbindBel(old_bel);
++                        ctx->bindBel(old_bel, cell, STRENGTH_WEAK);
++                        if (other != nullptr)
++                            ctx->bindBel(nb, other, STRENGTH_WEAK);
++                    }
++                }
++            if (best_bel != BelId()) {
++                CellInfo *other = ctx->getBoundBelCell(best_bel);
++                ctx->unbindBel(old_bel);
++                if (other != nullptr)
++                    ctx->unbindBel(best_bel);
++                ctx->bindBel(best_bel, cell, STRENGTH_WEAK);
++                if (other != nullptr)
++                    ctx->bindBel(old_bel, other, STRENGTH_WEAK);
++                std::vector<int> touched = arcs;
++                if (other != nullptr) {
++                    auto oa = cell_arcs.find(other);
++                    if (oa != cell_arcs.end())
++                        touched.insert(touched.end(), oa->second.begin(), oa->second.end());
++                }
++                for (int e : touched) {
++                    double nw = arc_weight(ctx, S.arcs[e]);
++                    cur_soft += c2[e] * (nw - w[e]);
++                    w[e] = nw;
++                }
++                double lr = 0, lo = 0;
++                for (int e : cur_cyc) {
++                    lr += w[e];
++                    lo += S.arcs[e].o;
++                }
++                cur_lam = max_cycle_ratio(S.n, S.arcs, w, d, cur_cyc, lo > 0 ? lr / lo - 1e-6 : 0);
++                moves++;
++            }
++        }
++        total_moves += moves;
++        evaluate(ctx);
++        log_info("async-refine: round %d: %d moves of %d tried, period %.0f -> %.0f ps\n", round + 1, moves, tried, lam0,
++                 S.lam);
++        if (moves == 0)
++            break;
++    }
++    log_info("async-refine: done: %d moves, period %.0f -> %.0f ps\n", total_moves, lam_first, S.lam);
++}
++
++NEXTPNR_NAMESPACE_END
+diff --git a/common/async_timing.h b/common/async_timing.h
+new file mode 100644
+index 00000000..ecfc0b72
+--- /dev/null
++++ b/common/async_timing.h
+@@ -0,0 +1,61 @@
++/*
++ *  asyncfpga3 npnr: cycle-time timing for bundled-data asynchronous circuits.
++ *
++ *  Our circuits are rings of handshakes with no clock; nextpnr runs with --ignore-loops, which cuts every ring, so its
++ *  timing analysis (and every criticality the placers and the router read) says nothing about the cycle that sets
++ *  the period.  NEXTPNR_ASYNC_GRAPH=FILE gives nextpnr the circuit's timed event graph (npnr/tools/mk_template.py,
++ *  from research/tools/eventgraph/eventgraph.py on a route of the same netlist): which net's event enables which,
++ *  through which cell, with how many tokens.  Every call to get_criticalities() then puts the current placement's (or
++ *  route's) wire delay on each arc, computes the period -- the graph's maximum cycle ratio -- and gives each
++ *  connection the criticality of the worst cycle through it.  Unset: nothing here runs.
++ */
++
++#ifndef ASYNC_TIMING_H
++#define ASYNC_TIMING_H
++
++#include "nextpnr.h"
++#include "timing.h"
++
++NEXTPNR_NAMESPACE_BEGIN
++
++// True when NEXTPNR_ASYNC_GRAPH names a template (it is loaded on first use).
++bool async_timing_requested();
++
++// Replace the criticality of every kernel connection with the cycle-time criticality (see above).  Returns false when
++// no template is set.
++bool async_criticalities(Context *ctx, NetCriticalityMap *net_crit);
++
++// The period (ps, in the judge's units) at the current placement / route; -1 when no template is set.
++double async_period(Context *ctx, const char *stage);
++
++// NEXTPNR_ASYNC_REFINE=R (default 0: off): after the placer, R rounds of a cycle-time detailed placement -- every
++// movable cell on a critical arc tries the bels around its critical neighbours and keeps the move only if the period
++// (exact, from the graph) improves, a criticality-weighted delay sum breaking ties, wirelength guarding the rest.
++void async_refine(Context *ctx);
++
++// A placement-time estimate of a connection's wire delay in the judge's units (prjxray Elmore at the flow column's
++// band 0.288), fitted on a routed v14 kernel (npnr/tools/fit_wire.py); -1 when either end is unplaced.
++double async_wire_estimate(const Context *ctx, const NetInfo *net, const PortRef &sink, double band = 0.288,
++                           bool allow_direct = true);
++
++// NEXTPNR_DIRECT=1 (default off): the CLB's direct LOGIC_OUTS -> IMUX pips priced in the estimate above, and in the A6
++// pass.  direct_on(): the knob; direct_delay_to(): the judge's delay (ps, flow column) of a direct pip from the net's
++// driver into logical pin `as` of the LUT at sink_bel, -1 if there is none.
++bool direct_on();
++bool est2_on();
++double direct_delay_to(const Context *ctx, const NetInfo *net, BelId sink_bel, IdString as);
++// the (sink LUT bel, logical pin, physical pin 0..5 = A1..A6) a cell output (bel, bel pin) reaches through one direct
++// pip (cached)
++struct DirectHop
++{
++    BelId bel;
++    IdString pin;
++    int phys;
++};
++const std::vector<DirectHop> &direct_hops(const Context *ctx, BelId src, IdString src_pin);
++// after routing: how many connections that can take a direct pip do (log)
++void direct_report(Context *ctx);
++
++NEXTPNR_NAMESPACE_END
++
++#endif
+diff --git a/common/placer1.cc b/common/placer1.cc
+index 516cc5bb..10c67e84 100644
+--- a/common/placer1.cc
++++ b/common/placer1.cc
+@@ -39,6 +39,7 @@
+ #include <stdlib.h>
+ #include <string.h>
+ #include <vector>
++#include "async_timing.h"
+ #include "log.h"
+ #include "place_common.h"
+ #include "timing.h"
+@@ -339,6 +340,30 @@ class SAPlacer
+ 
+         int n_no_progress = 0;
+         temp = refine ? 1e-7 : cfg.startTemp;
++        // asyncfpga3 npnr: NEXTPNR_REFINE_TEMP=t anneals the refinement after HeAP from temperature t instead of running it
++        // greedily at 1e-7 (legalisation leaves HeAP's critical structures stretched; a short anneal can pull them back)
++        if (refine)
++            if (const char *e = getenv("NEXTPNR_REFINE_TEMP"))
++                if (atof(e) > 0) {
++                    temp = atof(e);
++                    log_info("SA refinement annealed from temperature %g (NEXTPNR_REFINE_TEMP)\n", temp);
++                }
++        // asyncfpga3 npnr: NEXTPNR_REFINE_LAMBDA (default 0.5: the timing cost's share of a move's cost) and
++        // NEXTPNR_REFINE_CRIT_EXP (default 8: a connection's timing cost is crit^exp x delay) for the refinement
++        if (refine) {
++            if (const char *e = getenv("NEXTPNR_REFINE_LAMBDA"))
++                if (*e)
++                    lambda = float(atof(e));
++            if (const char *e = getenv("NEXTPNR_REFINE_CRIT_EXP"))
++                if (*e)
++                    crit_exp = float(atof(e));
++            if (getenv("NEXTPNR_REFINE_LAMBDA") || getenv("NEXTPNR_REFINE_CRIT_EXP"))
++                log_info("SA refinement: lambda %.2f, criticality exponent %.1f\n", lambda, crit_exp);
++            if (const char *e = getenv("NEXTPNR_DIRECT_MOVES"))
++                direct_moves = direct_on() && atoi(e) > 0;
++            if (direct_moves)
++                log_info("SA refinement: direct-pip moves (NEXTPNR_DIRECT_MOVES)\n");
++        }
+ 
+         // Main simulated annealing loop
+         for (int iter = 1;; iter++) {
+@@ -359,6 +384,13 @@ class SAPlacer
+                     // the new position is valid/worthwhile
+                     if (try_bel != BelId() && try_bel != cell->bel)
+                         try_swap_position(cell, try_bel);
++                    // asyncfpga3 npnr: NEXTPNR_DIRECT_MOVES=1 (refinement, with NEXTPNR_DIRECT): also try a bel that the
++                    // driver of one of this LUT's critical inputs reaches through a direct pip
++                    if (direct_moves) {
++                        BelId db = direct_bel_for_cell(cell);
++                        if (db != BelId() && db != cell->bel)
++                            try_swap_position(cell, db);
++                    }
+                 }
+                 // Also try swapping chains, if applicable
+                 for (auto cb : chain_basis) {
+@@ -477,6 +509,8 @@ class SAPlacer
+ 
+         auto saplace_end = std::chrono::high_resolution_clock::now();
+         log_info("SA placement time %.02fs\n", std::chrono::duration<float>(saplace_end - saplace_start).count());
++        if (direct_moves)
++            log_info("SA refinement: %d direct-pip moves proposed\n", n_direct_tries);
+ 
+         // Final post-pacement validitiy check
+         extern bool dbg_validity_runtime;
+@@ -855,6 +889,43 @@ class SAPlacer
+         return l.x >= excl_x0 && l.x <= excl_x1 && l.y >= excl_y0 && l.y <= excl_y1;
+     }
+ 
++    // asyncfpga3 npnr: a bel in the CLB of the driver of one of this LUT's inputs with criticality >= 0.5 (chosen at
++    // random among them) that the driver reaches through a direct LOGIC_OUTS -> IMUX pip on the same logical pin, the
++    // bel of the same kind (6LUT / 5LUT) as the cell's; BelId() if none
++    bool direct_moves = false;
++    int n_direct_tries = 0;
++    BelId direct_bel_for_cell(CellInfo *cell)
++    {
++        if (cell->type != id_SLICE_LUTX || cell->bel == BelId())
++            return BelId();
++        std::vector<std::pair<const NetInfo *, IdString>> crit_in;
++        for (auto &port : cell->ports) {
++            NetInfo *ni = port.second.net;
++            if (port.second.type != PORT_IN || ni == nullptr || ni->driver.cell == nullptr ||
++                ni->driver.cell->bel == BelId())
++                continue;
++            auto f = net_crit.find(ni->name);
++            if (f == net_crit.end())
++                continue;
++            for (size_t i = 0; i < ni->users.size(); i++)
++                if (ni->users.at(i).cell == cell && ni->users.at(i).port == port.first &&
++                    i < f->second.criticality.size() && f->second.criticality.at(i) >= 0.5f)
++                    crit_in.emplace_back(ni, port.first);
++        }
++        if (crit_in.empty())
++            return BelId();
++        auto &pick = crit_in.at(ctx->rng(int(crit_in.size())));
++        int kind = ctx->getBelLocation(cell->bel).z & 0xF;
++        std::vector<BelId> cand;
++        for (auto &h : direct_hops(ctx, pick.first->driver.cell->bel, pick.first->driver.port))
++            if (h.pin == pick.second && h.bel != cell->bel && (ctx->getBelLocation(h.bel).z & 0xF) == kind)
++                cand.push_back(h.bel);
++        if (cand.empty())
++            return BelId();
++        n_direct_tries++;
++        return cand.at(ctx->rng(int(cand.size())));
++    }
++
+     BelId random_bel_for_cell(CellInfo *cell, int force_z = -1)
+     {
+         IdString targetType = cell->type;
+diff --git a/common/router2.cc b/common/router2.cc
+index a67c6029..01415608 100644
+--- a/common/router2.cc
++++ b/common/router2.cc
+@@ -27,6 +27,7 @@
+  */
+ 
+ #include "router2.h"
++#include "async_timing.h"
+ #include <algorithm>
+ #include <chrono>
+ #include <deque>
+@@ -345,6 +346,52 @@ struct Router2
+         }
+     }
+ 
++    // keep_routed (asyncfpga3 npnr): per-arc use counts for the routes that exist when router2 starts.  setup_wires
++    // records each bound wire once, so ripping up one arc of a trunk shared by several arcs would drop the trunk from
++    // the others (map::at in a later rip-up).  Count every legally routed arc's path, mark the arc routed, and forget
++    // wires no arc uses (bind_and_check_all unbinds them at the end).
++    void count_existing_routes()
++    {
++        const IdString gnd = ctx->id("$PACKER_GND_NET"), vcc = ctx->id("$PACKER_VCC_NET");
++        for (auto net : nets_by_udata) {
++            if (net->wires.empty() || net->name == gnd || net->name == vcc)
++                continue;
++            auto &nd = nets.at(net->udata);
++            for (auto &w : net->wires) {
++                if (w.first == nd.src_wire)
++                    continue;
++                auto &wd = wire_data(w.first);
++                auto it = wd.bound_nets.find(net->udata);
++                if (it != wd.bound_nets.end() && !wd.reserved_locked)
++                    it->second.first = 0;
++            }
++            for (size_t i = 0; i < net->users.size(); i++) {
++                if (!check_arc_routing(net, i))
++                    continue;
++                auto &ad = nd.arcs.at(i);
++                WireId cursor = ad.sink_wire;
++                while (cursor != nd.src_wire) {
++                    auto &wd = wire_data(cursor);
++                    auto &b = wd.bound_nets.at(net->udata);
++                    if (!wd.reserved_locked)
++                        ++b.first;
++                    if (b.second == PipId())
++                        break;
++                    cursor = ctx->getPipSrcWire(b.second);
++                }
++                ad.routed = true;
++            }
++            for (auto &w : net->wires) {
++                if (w.first == nd.src_wire)
++                    continue;
++                auto &wd = wire_data(w.first);
++                auto it = wd.bound_nets.find(net->udata);
++                if (it != wd.bound_nets.end() && it->second.first == 0)
++                    wd.bound_nets.erase(it);
++            }
++        }
++    }
++
+     void unbind_pip_internal(NetInfo *net, size_t user, WireId wire)
+     {
+         auto &b = wire_data(wire).bound_nets.at(net->udata);
+@@ -375,14 +422,30 @@ struct Router2
+         ad.routed = false;
+     }
+ 
++    // asyncfpga3 npnr: a critical arc routes for its own delay (upstream router2's crit_weight form): congestion,
++    // history and the discount for reusing its net's own wires all scale by 1 - crit^2 (at least 0.05, so two
++    // critical arcs that want one wire still settle).  On only with NEXTPNR_ROUTER_CRITW=1, or by default with an
++    // event-graph template (NEXTPNR_ASYNC_GRAPH); off, every cost is exactly as before.
++    bool critw_on = false;
++    float crit_weight(const PerNetData &nd, size_t user) const
++    {
++        if (!critw_on)
++            return 1.0f;
++        float c = nd.arcs.at(user).arc_crit;
++        return std::max(0.05f, 1.0f - c * c);
++    }
++
+     float score_wire_for_arc(NetInfo *net, size_t user, WireId wire, PipId pip)
+     {
+         auto &wd = wire_data(wire);
+         auto &nd = nets.at(net->udata);
++        float cw = crit_weight(nd, user);
+         float base_cost = ctx->getDelayNS(ctx->getPipDelay(pip).maxDelay() + ctx->getWireDelay(wire).maxDelay() +
+                                           ctx->getDelayEpsilon());
+         float present_cost = present_wire_cost(wd, net->udata);
+         float hist_cost = wd.hist_cong_cost;
++        if (cw != 1.0f)
++            hist_cost = 1.0f + cw * (hist_cost - 1.0f);
+         float bias_cost = 0;
+         int source_uses = 0;
+         if (wd.bound_nets.count(net->udata))
+@@ -396,12 +459,14 @@ struct Router2
+                 present_cost *= 1.5;
+             }
+         }
++        if (cw != 1.0f)
++            present_cost = 1.0f + cw * (present_cost - 1.0f);
+         if (pip != PipId()) {
+             Loc pl = ctx->getPipLocation(pip);
+             bias_cost = cfg.bias_cost_factor * (base_cost / int(net->users.size())) *
+                         ((std::abs(pl.x - nd.cx) + std::abs(pl.y - nd.cy)) / float(nd.hpwl));
+         }
+-        return base_cost * hist_cost * present_cost / (1 + source_uses) + bias_cost;
++        return base_cost * hist_cost * present_cost / (1 + source_uses * cw) + bias_cost;
+     }
+ 
+     float get_togo_cost(NetInfo *net, size_t user, int wire, WireId sink)
+@@ -411,7 +476,8 @@ struct Router2
+         if (wd.bound_nets.count(net->udata))
+             source_uses = wd.bound_nets.at(net->udata).first;
+         // FIXME: timing/wirelength balance?
+-        return (ctx->getDelayNS(ctx->estimateDelay(wd.w, sink)) / (1 + source_uses)) + cfg.ipin_cost_adder;
++        float cw = crit_weight(nets.at(net->udata), user);
++        return (ctx->getDelayNS(ctx->estimateDelay(wd.w, sink)) / (1 + source_uses * cw)) + cfg.ipin_cost_adder;
+     }
+ 
+     bool check_arc_routing(NetInfo *net, size_t usr)
+@@ -1006,8 +1072,11 @@ struct Router2
+         for (size_t i = 0; i < net->users.size(); i++) {
+             // Ripup failed arcs to start with
+             // Check if arc is already legally routed
+-            if (check_arc_routing(net, i))
++            if (check_arc_routing(net, i)) {
++                if (cfg.keep_routed)
++                    nets.at(net->udata).arcs.at(i).routed = true;
+                 continue;
++            }
+             auto &usr = net->users.at(i);
+             WireId dst_wire = ctx->getNetinfoSinkWire(net, usr);
+             // Case of arcs that were pre-routed strongly (e.g. clocks)
+@@ -1139,6 +1208,9 @@ struct Router2
+                 if (ctx->getBoundWireNet(cursor) == net)
+                     break; // hit the part of the net that is already bound
+                 else {
++                    if (getenv("NEXTPNR_R2_BINDLOG"))
++                        log_info("bind fail: net %s arc %d: wire %s bound to %s\n", ctx->nameOf(net), usr_idx,
++                                 ctx->nameOfWire(cursor), ctx->nameOf(ctx->getBoundWireNet(cursor)));
+                     success = false;
+                     break;
+                 }
+@@ -1151,6 +1223,9 @@ struct Router2
+             }
+             auto &p = wd.bound_nets.at(net->udata).second;
+             if (!ctx->checkPipAvail(p)) {
++                if (getenv("NEXTPNR_R2_BINDLOG"))
++                    log_info("bind fail: net %s arc %d: pip %s unavailable (bound to %s)\n", ctx->nameOf(net), usr_idx,
++                             ctx->nameOfPip(p), ctx->getBoundPipNet(p) ? ctx->nameOf(ctx->getBoundPipNet(p)) : "-");
+                 success = false;
+                 break;
+             } else {
+@@ -1176,6 +1251,19 @@ struct Router2
+     {
+         bool success = true;
+         std::vector<WireId> net_wires;
++        // keep_routed: every net still holds its old route in the Arch API, so unbind them all before binding any
++        // (net by net, a net that took a wire another net left would find it still bound to that net: archfail)
++        if (cfg.keep_routed)
++            for (auto net : nets_by_udata) {
++                if (net->name == ctx->id("$PACKER_GND_NET") || net->name == ctx->id("$PACKER_VCC_NET"))
++                    continue;
++                net_wires.clear();
++                for (auto &w : net->wires)
++                    if (w.second.strength <= STRENGTH_STRONG)
++                        net_wires.push_back(w.first);
++                for (auto w : net_wires)
++                    ctx->unbindWire(w);
++            }
+         for (auto net : nets_by_udata) {
+ #ifdef ARCH_ECP5
+             if (net->is_global)
+@@ -1431,6 +1519,8 @@ struct Router2
+         auto rstart = std::chrono::high_resolution_clock::now();
+         setup_nets();
+         setup_wires();
++        if (cfg.keep_routed)
++            count_existing_routes();
+         find_all_reserved_wires();
+         partition_nets();
+         curr_cong_weight = cfg.init_curr_cong_weight;
+@@ -1468,6 +1558,12 @@ struct Router2
+         }
+ 
+         timing_driven = ctx->setting<bool>("timing_driven");
++        {
++            const char *e = getenv("NEXTPNR_ROUTER_CRITW");
++            critw_on = timing_driven && (e != nullptr ? atoi(e) != 0 : async_timing_requested());
++            if (critw_on)
++                log_info("router2: critical arcs route for delay (crit_weight = max(0.05, 1 - crit^2))\n");
++        }
+         log_info("Running main router loop...\n");
+         do {
+             ctx->sorted_shuffle(route_queue);
+diff --git a/common/router2.h b/common/router2.h
+index fb11f92d..3dab939e 100644
+--- a/common/router2.h
++++ b/common/router2.h
+@@ -49,6 +49,10 @@ struct Router2Cfg
+ 
+     // Print additional performance profiling information
+     bool perf_profile = false;
++    // keep_routed: an arc already legally routed when router2 starts is kept AND re-bound at the end (bind_and_check
++    // re-binds only arcs marked routed, so without this a second router2 call on a routed design drops every arc it
++    // did not route itself).  asyncfpga3 npnr's in-place line sizing sets it; off, router2 is unchanged.
++    bool keep_routed = false;
+ };
+ 
+ void router2(Context *ctx, const Router2Cfg &cfg);
+diff --git a/common/timing.cc b/common/timing.cc
+index 21364f39..d98568fc 100644
+--- a/common/timing.cc
++++ b/common/timing.cc
+@@ -19,6 +19,7 @@
+  */
+ 
+ #include "timing.h"
++#include "async_timing.h"
+ #include <algorithm>
+ #include <cstdio>
+ #include <boost/range/adaptor/reversed.hpp>
+@@ -869,7 +870,8 @@ std::string Context::reportJson()
+     return json;
+ }
+ 
+-void timing_analysis(Context *ctx, bool print_histogram, bool print_fmax, bool print_path, bool warn_on_failure)
++void timing_analysis(Context *ctx, bool print_histogram, bool print_fmax, bool print_path, bool warn_on_failure,
++                     std::map<IdString, double> *fmax_out)
+ {
+     auto format_event = [ctx](const ClockEvent &e, int field_width = 0) {
+         std::string value;
+@@ -930,6 +932,8 @@ void timing_analysis(Context *ctx, bool print_histogram, bool print_fmax, bool p
+         if (clock_reports.empty()) {
+             log_warning("No clocks found in design\n");
+         }
++        if (fmax_out != nullptr)
++            *fmax_out = clock_fmax;
+ 
+         std::sort(xclock_paths.begin(), xclock_paths.end(), [ctx](const ClockPair &a, const ClockPair &b) {
+             if (a.start.clock.str(ctx) < b.start.clock.str(ctx))
+@@ -1141,6 +1145,9 @@ void get_criticalities(Context *ctx, NetCriticalityMap *net_crit)
+     net_crit->clear();
+     Timing timing(ctx, true, true, &crit_paths, nullptr, net_crit);
+     timing.walk_paths();
++    // asyncfpga3 npnr: NEXTPNR_ASYNC_GRAPH set -- every kernel connection takes the criticality of the worst handshake
++    // cycle through it, from the circuit's timed event graph at the current placement / route (async_timing.cc)
++    async_criticalities(ctx, net_crit);
+ }
+ 
+ NEXTPNR_NAMESPACE_END
+diff --git a/common/timing.h b/common/timing.h
+index f1d18e8a..ecdd3e67 100644
+--- a/common/timing.h
++++ b/common/timing.h
+@@ -29,8 +29,9 @@ void assign_budget(Context *ctx, bool quiet = false);
+ 
+ // Perform timing analysis and print out the fmax, and optionally the
+ //    critical path
++//    fmax_out: if given, receives each clock's fmax in MHz (needs print_fmax or print_path)
+ void timing_analysis(Context *ctx, bool slack_histogram = true, bool print_fmax = true, bool print_path = false,
+-                     bool warn_on_failure = false);
++                     bool warn_on_failure = false, std::map<IdString, double> *fmax_out = nullptr);
+ 
+ // Data for the timing optimisation algorithm
+ struct NetCriticalityInfo
+diff --git a/xilinx/arch.cc b/xilinx/arch.cc
+index 74f2c839..0700f9ed 100644
+--- a/xilinx/arch.cc
++++ b/xilinx/arch.cc
+@@ -27,6 +27,7 @@
+ #include <queue>
+ #include "log.h"
+ #include "nextpnr.h"
++#include "async_timing.h"
+ #include "placer1.h"
+ #include "placer_heap.h"
+ #include "router1.h"
+@@ -820,6 +821,24 @@ delay_t Arch::getWireRipupDelayPenalty(WireId wire) const
+ }
+ 
+ delay_t Arch::predictDelay(const NetInfo *net_info, const PortRef &sink) const
++{
++    // asyncfpga3 npnr: with an event-graph template (NEXTPNR_ASYNC_GRAPH) the placers' delay estimate is the judge's
++    // (prjxray Elmore at the flow column, fitted on the distance between slices and the fanout; async_timing.cc), so
++    // the SA refiner's timing cost and the cycle-time criticality price a move alike.  NEXTPNR_ASYNC_PREDICT=0 keeps
++    // the native estimate.
++    static const bool async_predict = []() {
++        const char *p = getenv("NEXTPNR_ASYNC_PREDICT");
++        return p != nullptr ? atoi(p) != 0 : async_timing_requested();
++    }();
++    if (async_predict) {
++        double e = async_wire_estimate(getCtx(), net_info, sink);
++        if (e >= 0)
++            return delay_t(e);
++    }
++    return predictDelayNative(net_info, sink);
++}
++
++delay_t Arch::predictDelayNative(const NetInfo *net_info, const PortRef &sink) const
+ {
+     if (net_info->driver.cell == nullptr || net_info->driver.cell->bel == BelId() || sink.cell->bel == BelId())
+         return 0;
+@@ -853,10 +872,20 @@ bool Arch::getBudgetOverride(const NetInfo *net_info, const PortRef &sink, delay
+ bool Arch::place()
+ {
+     std::string placer = str_or_default(settings, id("placer"), defaultPlacer);
++    // asyncfpga3 npnr: NEXTPNR_PLACER=heap|sa overrides the command line's placer (the flow's command line is fixed)
++    if (const char *e = getenv("NEXTPNR_PLACER"))
++        if (*e)
++            placer = e;
+ 
+     if (placer == "heap") {
+         PlacerHeapCfg cfg(getCtx());
+         cfg.criticalityExponent = 7;
++        // asyncfpga3 npnr: NEXTPNR_HEAP_CRIT_EXP / NEXTPNR_HEAP_TIMING_WEIGHT (defaults 7 / 10): a B2B arc's weight is
++        // multiplied by 1 + weight * crit^exp
++        if (const char *e = getenv("NEXTPNR_HEAP_CRIT_EXP"))
++            cfg.criticalityExponent = atoi(e);
++        if (const char *e = getenv("NEXTPNR_HEAP_TIMING_WEIGHT"))
++            cfg.timingWeight = atoi(e);
+         cfg.ioBufTypes.insert(id("IOB_IBUFCTRL"));
+         cfg.ioBufTypes.insert(id("IOB_OUTBUF"));
+         cfg.ioBufTypes.insert(id_PSEUDO_GND);
+@@ -897,6 +926,8 @@ bool Arch::place()
+         cfg.cellGroups.back().insert(id_CARRY8);
+         if (!placer_heap(getCtx(), cfg))
+             return false;
++        async_refine(getCtx());
++        async_period(getCtx(), "after placement");
+     } else if (placer == "sa") {
+         if (!placer1(getCtx(), Placer1Cfg(getCtx())))
+             return false;
+@@ -2479,9 +2510,234 @@ void Arch::findSourceSinkLocations()
+ #endif
+ }
+ 
++void Arch::setupLutPinWires()
++{
++    // NEXTPNR_LUT_PIN_DELAY: the source wire of every LUT permutation pip is the site wire of a physical input pin,
++    // and the pip's extra_data names it: (eight << 8) | (physical pin << 4) | logical pin
++    lut_pin_wire.assign(chip_info->num_tiletypes, {});
++    int n = 0, n_a6perm = 0;
++    for (int t = 0; t < chip_info->num_tiletypes; t++) {
++        auto &tt = chip_info->tile_types[t];
++        for (int i = 0; i < tt.num_pips; i++) {
++            auto &pd = tt.pip_data[i];
++            if (pd.flags != PIP_LUT_PERMUTATION)
++                continue;
++            int from = (pd.extra_data >> 4) & 0xF;
++            if (from > 5)
++                continue;
++            if (from == 5 && (pd.extra_data & 0xF) != 5)
++                ++n_a6perm;
++            auto &tbl = lut_pin_wire[t];
++            if (int(tbl.size()) < tt.num_wires)
++                tbl.resize(tt.num_wires, -1);
++            if (tbl[pd.src_index] < 0)
++                ++n;
++            tbl[pd.src_index] = int8_t(from);
++        }
++    }
++    // a pin wire that is part of a node in some tile instance is addressed by its node there
++    int nn = 0;
++    for (int ti = 0; ti < chip_info->num_tiles; ti++) {
++        auto &tin = chip_info->tile_insts[ti];
++        auto &tbl = lut_pin_wire[tin.type];
++        for (int w = 0; w < int(tbl.size()) && w < tin.num_tile_wires; w++) {
++            if (tbl[w] < 0 || tin.tile_wire_to_node[w] < 0)
++                continue;
++            if (lut_pin_node.empty())
++                lut_pin_node.assign(chip_info->num_nodes, -1);
++            lut_pin_node[tin.tile_wire_to_node[w]] = tbl[w];
++            ++nn;
++        }
++    }
++    log_info("LUT pin delays: %d LUT input pin wires (per tile type) and %d nodal ones carry their pin's site-pin "
++             "delay (A1 516 .. A6 5 ps); physical A6 closed to used 5LUT sites (NEXTPNR_LUT_PIN_DELAY); %d permutation pips "
++             "from A6 to another pin (per tile type)\n", n, nn, n_a6perm);
++}
++
++// asyncfpga3 npnr: NEXTPNR_LUT_A6=1 (default off).  The chipdb has no LUT permutation pip from physical A6, so the
++// router can only give an input A6 if the netlist already has it there (logical I5).  A6's site-pin delay is ~5 ps
++// against 112-516 ps for A1..A5 (see lutPinDelayOn), so before routing, every LUT alone in its LUT6 slot (no 5LUT beside
++// it: a fractured LUT6_2 needs A6 = 1; not a memory or SRL) gets its most critical input on A6: moved there when A6 is
++// free, swapped with what is there when that is less critical.  X_ORIG_PORT moves with the net, so the FASM's INIT is
++// the same logical function (fasm.cc evaluates the INIT through it).  Criticality: get_criticalities(), i.e. the
++// cycle-time criticality when NEXTPNR_ASYNC_GRAPH is set; an input below NEXTPNR_LUT_A6_MIN (default 0.05) stays.
++void Arch::assignCriticalA6()
++{
++    const char *e = getenv("NEXTPNR_LUT_A6");
++    if (e == nullptr || atoi(e) == 0)
++        return;
++    const char *em = getenv("NEXTPNR_LUT_A6_MIN");
++    float min_crit = em ? float(atof(em)) : 0.05f;
++    NetCriticalityMap crit;
++    get_criticalities(getCtx(), &crit);
++    auto crit_of = [&](CellInfo *ci, IdString port) -> float {
++        auto fnd = ci->ports.find(port);
++        if (fnd == ci->ports.end() || fnd->second.net == nullptr)
++            return -1;
++        NetInfo *ni = fnd->second.net;
++        auto fc = crit.find(ni->name);
++        if (fc == crit.end())
++            return 0;
++        for (size_t i = 0; i < ni->users.size(); i++)
++            if (ni->users.at(i).cell == ci && ni->users.at(i).port == port)
++                return i < fc->second.criticality.size() ? fc->second.criticality.at(i) : 0;
++        return 0;
++    };
++    IdString ports[6] = {id_A1, id_A2, id_A3, id_A4, id_A5, id_A6};
++    struct Move
++    {
++        CellInfo *ci;
++        IdString from;
++        bool swap;
++    };
++    std::vector<Move> moves;
++    int alone = 0, direct_a6 = 0;
++    for (auto &cp : cells) {
++        CellInfo *ci = cp.second.get();
++        if (ci->type != id_SLICE_LUTX || ci->bel == BelId() || ci->lutInfo.is_memory || ci->lutInfo.is_srl)
++            continue;
++        int z = locInfo(ci->bel).bel_data[ci->bel.index].z;
++        if ((z & 0xF) != BEL_6LUT)
++            continue;
++        auto *lts = tileStatus[ci->bel.tile].lts;
++        if (lts == nullptr || lts->cells[(z & ~0xF) | BEL_5LUT] != nullptr)
++            continue;
++        ++alone;
++        float best = min_crit;
++        int bi = -1;
++        for (int i = 0; i < 5; i++) {
++            float c = crit_of(ci, ports[i]);
++            NetInfo *ni = get_net_or_empty(ci, ports[i]);
++            if (ni == nullptr || ni->name == id("$PACKER_VCC_NET") || ni->name == id("$PACKER_GND_NET"))
++                continue;
++            if (c > best) {
++                best = c;
++                bi = i;
++            }
++        }
++        if (bi < 0)
++            continue;
++        NetInfo *n6 = get_net_or_empty(ci, id_A6);
++        if (n6 != nullptr && (n6->name == id("$PACKER_VCC_NET") || n6->name == id("$PACKER_GND_NET")))
++            continue;
++        if (direct_on()) {
++            // NEXTPNR_DIRECT: A6 goes to the input it helps most, crit x (its delay off A6 - its delay on A6), where an
++            // input whose driver reaches a pin of this LUT through a direct pip is priced at that pip (A6 ~100 ps; A5
++            // ~160 ...), and otherwise at the placement estimate, A6 saving ~100 ps of site-pin delay on it
++            auto gain = [&](int k) -> double {
++                NetInfo *ni = get_net_or_empty(ci, ports[k]);
++                if (ni == nullptr || ni->name == id("$PACKER_VCC_NET") || ni->name == id("$PACKER_GND_NET"))
++                    return -1;
++                size_t ui = 0;
++                for (; ui < ni->users.size(); ui++)
++                    if (ni->users.at(ui).cell == ci && ni->users.at(ui).port == ports[k])
++                        break;
++                if (ui == ni->users.size())
++                    return -1;
++                double gen = async_wire_estimate(getCtx(), ni, ni->users.at(ui), 0.288, false);
++                if (gen < 0)
++                    gen = 400;
++                double off = -1;
++                for (int j = 0; j < 5; j++) {
++                    double d = direct_delay_to(getCtx(), ni, ci->bel, ports[j]);
++                    if (d >= 0 && (off < 0 || d < off))
++                        off = d;
++                }
++                if (off < 0)
++                    off = gen;
++                double on = direct_delay_to(getCtx(), ni, ci->bel, id_A6);
++                if (on < 0)
++                    on = std::max(100.0, gen - 100);
++                return off - on;
++            };
++            double bs = 0;
++            int bk = -1;
++            for (int k = 0; k < 6; k++) {
++                float c = crit_of(ci, ports[k]);
++                if (c < min_crit)
++                    continue;
++                double g = gain(k);
++                if (g <= 0)
++                    continue;
++                if (c * g > bs) {
++                    bs = c * g;
++                    bk = k;
++                }
++            }
++            if (bk < 0 || bk == 5)
++                continue;
++            {
++                NetInfo *nk = get_net_or_empty(ci, ports[bk]);
++                if (nk != nullptr && direct_delay_to(getCtx(), nk, ci->bel, id_A6) >= 0)
++                    ++direct_a6;
++            }
++            moves.push_back(Move{ci, ports[bk], n6 != nullptr});
++            continue;
++        }
++        if (n6 != nullptr && crit_of(ci, id_A6) >= best)
++            continue;
++        moves.push_back(Move{ci, ports[bi], n6 != nullptr});
++    }
++    int moved = 0, swapped = 0;
++    for (auto &m : moves) {
++        CellInfo *ci = m.ci;
++        IdString xa = id("X_ORIG_PORT_" + m.from.str(this)), x6 = id("X_ORIG_PORT_A6");
++        NetInfo *na = get_net_or_empty(ci, m.from), *n6 = get_net_or_empty(ci, id_A6);
++        bool has_xa = ci->attrs.count(xa), has_x6 = ci->attrs.count(x6);
++        Property pa = has_xa ? ci->attrs.at(xa) : Property(), p6 = has_x6 ? ci->attrs.at(x6) : Property();
++        disconnect_port(getCtx(), ci, m.from);
++        if (!ci->ports.count(id_A6)) {
++            ci->ports[id_A6].name = id_A6;
++            ci->ports[id_A6].type = PORT_IN;
++        }
++        disconnect_port(getCtx(), ci, id_A6);
++        connect_port(getCtx(), na, ci, id_A6);
++        ci->attrs.erase(xa);
++        ci->attrs.erase(x6);
++        if (has_xa)
++            ci->attrs[x6] = pa;
++        if (m.swap && n6 != nullptr) {
++            connect_port(getCtx(), n6, ci, m.from);
++            if (has_x6)
++                ci->attrs[xa] = p6;
++            ++swapped;
++        } else {
++            ++moved;
++        }
++    }
++    log_info("LUT A6: %d LUTs alone in their LUT6 slot; most critical input moved to A6 on %d, swapped with A6's on %d "
++             "(NEXTPNR_LUT_A6, crit > %.2f)\n", alone, moved, swapped, min_crit);
++    if (direct_on()) {
++        // the critical connections into LUTs (crit >= min_crit) that sit on a direct pip after this pass
++        int nconn = 0, ndir = 0, ndir6 = 0;
++        for (auto &cp : cells) {
++            CellInfo *ci = cp.second.get();
++            if (ci->type != id_SLICE_LUTX || ci->bel == BelId())
++                continue;
++            for (int k = 0; k < 6; k++) {
++                NetInfo *ni = get_net_or_empty(ci, ports[k]);
++                if (ni == nullptr || crit_of(ci, ports[k]) < min_crit)
++                    continue;
++                ++nconn;
++                double d = direct_delay_to(getCtx(), ni, ci->bel, ports[k]);
++                if (d >= 0) {
++                    ++ndir;
++                    ndir6 += k == 5;
++                }
++            }
++        }
++        log_info("direct pips (NEXTPNR_DIRECT): A6 given to a direct-pip input on %d LUTs; %d of %d critical LUT inputs "
++                 "(crit > %.2f) can take a direct pip from their driver, %d of them on A6\n", direct_a6, ndir, nconn,
++                 min_crit, ndir6);
++    }
++}
++
+ bool Arch::route()
+ {
+     assign_budget(getCtx(), true);
++    if (lutPinDelayOn())
++        setupLutPinWires();
++    assignCriticalA6();
+     std::string router = str_or_default(settings, id("router"), defaultRouter);
+     // Route dedicated clocks BEFORE the Vcc flood.  The packer ties BUFGCTRL
+     // CE0/S0/S1/IGNORE to $PACKER_VCC_NET, and routeVcc()'s uphill BFS to reach
+@@ -2528,7 +2784,9 @@ bool Arch::route()
+         cfg.bb_margin_y = 4;
+         cfg.backwards_max_iter = 200;
+         cfg.perf_profile = true;
++        lut_pin_routing = !lut_pin_wire.empty(); // NEXTPNR_LUT_PIN_DELAY: the router's costs only
+         router2(getCtx(), cfg);
++        lut_pin_routing = false;
+         result = true;
+     } else {
+         log_error("Xilinx architecture does not support router '%s'\n", router.c_str());
+@@ -2541,6 +2799,10 @@ bool Arch::route()
+     // exited 255; as a post-router fill it only consumes leftover resources.
+     routeVcc();
+     repairConstSinks();
++    // asyncfpga3 npnr: size the kernel's delay lines in place on this route (xilinx/line_size.cc), before the LUT pin
++    // permutation is made final
++    if (router == "router2" && (getenv("NEXTPNR_SIZER") != nullptr || getenv("NEXTPNR_SIZE_SET") != nullptr))
++        sizeLines();
+     fixupRouting();
+     // router1 runs its own final timing analysis; the router2 flow
+     // historically ended without one, so the last "Max frequency" lines the
+@@ -2548,9 +2810,34 @@ bool Arch::route()
+     // placer1's refinement pass) presented as the result.  Analyse the
+     // actually-routed design: real net delays, per-clock Fmax, and the
+     // critical path breakdown.
+-    if (router == "router2")
++    // The final timing analysis charges every LUT input pin's site-pin delay (asyncfpga3 npnr, 2026-12-02, the owner:
++    // "just fix the report"): each physical pin's site wire carries its prjxray site-pin delay (A1 516 .. A6 5 ps, as
++    // NEXTPNR_LUT_PIN_DELAY charges the router), which the judge's SDF and the silicon charge; the stock report
++    // charged none, so a pin-blind route reported faster than it is and a pin-aware one slower (437 flow v15 / v16
++    // routes: pin-blind 104.5 / 96.4 MHz median bench clock, pin-inclusive 79.8 / 90.1).  Only this report: the
++    // route, the SDF and every later delay are as before.  NEXTPNR_LUT_PIN_STA=0: the old pin-blind report.
++    if (router == "router2") {
++        const char *e = getenv("NEXTPNR_LUT_PIN_STA");
++        const bool pins = e == nullptr || atoi(e) != 0;
++        if (pins) {
++            if (lut_pin_wire.empty())
++                setupLutPinWires();
++            log_info("Final timing analysis: each LUT input pin's site-pin delay charged (NEXTPNR_LUT_PIN_STA=0: not)\n");
++            lut_pin_routing = true;
++        }
+         timing_analysis(getCtx(), true /* slack_histogram */, true /* print_fmax */, true /* print_path */,
+                         false /* warn_on_failure */);
++        lut_pin_routing = false;
++    }
++    async_period(getCtx(), "after routing");
++    direct_report(getCtx());
++    // NEXTPNR_ASYNC_DPATH_LOG=3: one more criticality pass on the routed delays, so DPATH logs each unit's longest data
++    // path as routed (during routing it is computed once, before any net has wires)
++    if (const char *e = getenv("NEXTPNR_ASYNC_DPATH_LOG"))
++        if (atoi(e) >= 3) {
++            NetCriticalityMap tmp;
++            get_criticalities(getCtx(), &tmp);
++        }
+     getCtx()->settings[getCtx()->id("route")] = 1;
+     archInfoToAttributes();
+     return result;
+diff --git a/xilinx/arch.h b/xilinx/arch.h
+index 6ddb3dff..0e03bb1b 100644
+--- a/xilinx/arch.h
++++ b/xilinx/arch.h
+@@ -25,6 +25,7 @@
+ 
+ #include <boost/iostreams/device/mapped_file.hpp>
+ 
++#include <cstdlib>
+ #include <iostream>
+ 
+ NEXTPNR_NAMESPACE_BEGIN
+@@ -1054,8 +1055,31 @@ struct Arch : BaseCtx
+     {
+         DelayInfo delay;
+         delay.delay = 0;
++        if (lut_pin_routing) { // NEXTPNR_LUT_PIN_DELAY (see lutPinDelayOn), while router2 runs
++            static const delay_t site_pin_ps[6] = {516, 507, 344, 284, 112, 5};
++            int pin = -1;
++            if (wire.tile >= 0) {
++                auto &tbl = lut_pin_wire[chip_info->tile_insts[wire.tile].type];
++                if (wire.index < int(tbl.size()))
++                    pin = tbl[wire.index];
++            } else if (wire.index < int(lut_pin_node.size())) {
++                pin = lut_pin_node[wire.index];
++            }
++            if (pin >= 0)
++                delay.delay = site_pin_ps[pin];
++        }
+         return delay;
+     }
++    // the physical LUT input pin (0..5 = A1..A6) whose wire a wire is, or -1: per tile type and tile-local wire index,
++    // and per node for a pin wire that is nodal; empty unless NEXTPNR_LUT_PIN_DELAY (setupLutPinWires(), before routing)
++    std::vector<std::vector<int8_t>> lut_pin_wire;
++    std::vector<int8_t> lut_pin_node;
++    // true only while router2 runs: the pin delays steer the router, but the timing analysis after routing (the build's
++    // 83 MHz bench gate, the SDF) is computed as before -- with them in, a v14 bench route that met 83 MHz in nextpnr's
++    // own STA reads 76-79 MHz (nextpnr never counted site-pin delays; the gate was set on that STA)
++    bool lut_pin_routing = false;
++    void setupLutPinWires();
++    void assignCriticalA6();
+ 
+     TileWireRange getTileWireRange(WireId wire) const
+     {
+@@ -1209,6 +1233,9 @@ struct Arch : BaseCtx
+             const CellInfo *lut5 = lts->cells[(eight << 4) | BEL_5LUT];
+             if (lut5 != nullptr && (lut5->lutInfo.is_memory || lut5->lutInfo.is_srl))
+                 return true;
++            // NEXTPNR_LUT_PIN_DELAY: physical A6 (from == 5) feeds another logical pin only for a lone 6LUT
++            if (lut5 != nullptr && ((locInfo(pip).pip_data[pip.index].extra_data >> 4) & 0xF) == 5 && lutPinDelayOn())
++                return true;
+         } else if (locInfo(pip).pip_data[pip.index].flags == PIP_LUT_ROUTETHRU) {
+             int eight = (locInfo(pip).pip_data[pip.index].extra_data >> 8) & 0xF;
+             int dest = (locInfo(pip).pip_data[pip.index].extra_data) & 0x1;
+@@ -1393,6 +1420,26 @@ struct Arch : BaseCtx
+             return locInfo(wire).wire_data[wire.index].intent;
+     }
+ 
++    // asyncfpga3 npnr: NEXTPNR_LUT_PIN_DELAY=1 (default off: every delay and route as before).  A LUT's six inputs are
++    // not equal: prjxray-db gives each SLICE input pin its own site-pin delay (SLICEL, SLOW_MAX: A1 516, A2 507, A3 344,
++    // A4 284, A5 112, A6 5 ps -- the LUT is a mux tree and A6 drives its last stage; the LUT's own A_i -> O6 arcs are
++    // equal), which the judge (cells/gls/fid/xray_delay.py) and the silicon charge, but nextpnr charged none of it, so
++    // the router chose physical pins blind and no critical arc on the v14 routes entered on A6.  On, the site wire of
++    // physical pin A_i (the source of the LUT permutation pips, PIP_LUT_PERMUTATION) carries A_i's site-pin delay as
++    // its wire delay while router2 runs -- on the wire, not the permutation pip, because router2 never revisits a
++    // visited wire and so takes the first permutation pip that reaches the sink; charged on the pin's own wire, the
++    // cheaper pin is popped first.  The chipdb has no permutation pip FROM physical A6, so A6 is reached only by logical
++    // A6 (I5): NEXTPNR_LUT_A6 (assignCriticalA6) puts a LUT's most critical input there before routing.  And physical A6 is closed to a site whose 5LUT is used (a 5LUT cannot see A6, and a fractured LUT6_2
++    // needs A6 = 1: its VCC tie is routed after the signals, so a cheap A6 would otherwise be taken by a signal).
++    static bool lutPinDelayOn()
++    {
++        static const bool on = [] {
++            const char *p = getenv("NEXTPNR_LUT_PIN_DELAY");
++            return p != nullptr && atoi(p) != 0;
++        }();
++        return on;
++    }
++
+     DelayInfo getPipDelay(PipId pip) const
+     {
+         DelayInfo delay;
+@@ -1516,6 +1563,7 @@ struct Arch : BaseCtx
+     mutable IdString gnd_glbl, gnd_row, vcc_glbl, vcc_row;
+     delay_t estimateDelay(WireId src, WireId dst, bool debug = false) const;
+     delay_t predictDelay(const NetInfo *net_info, const PortRef &sink) const;
++    delay_t predictDelayNative(const NetInfo *net_info, const PortRef &sink) const;
+     ArcBounds getRouteBoundingBox(WireId src, WireId dst) const;
+     delay_t getBoundingBoxCost(WireId src, WireId dst, int distance) const;
+     delay_t getDelayEpsilon() const { return 20; }
+@@ -1663,7 +1711,11 @@ struct Arch : BaseCtx
+     void assignCellInfo(CellInfo *cell);
+ 
+     void fixupPlacement();
+-    void fixupRouting();
++    // lut_perm_only: only the LUT pin permutation (sizerWrite applies it to a copy of the cell state)
++    void fixupRouting(bool lut_perm_only = false);
++    // asyncfpga3 npnr: delay-line sizing in place after routing (xilinx/line_size.cc; NEXTPNR_SIZER, NEXTPNR_SIZE_SET)
++    void sizeLines();
++    double sizerWrite(const std::string &dir);
+ 
+     void routeVcc();
+     void repairConstSinks();
+diff --git a/xilinx/arch_place.cc b/xilinx/arch_place.cc
+index d062b45a..33ed9c53 100644
+--- a/xilinx/arch_place.cc
++++ b/xilinx/arch_place.cc
+@@ -420,6 +420,16 @@ bool Arch::xc7_logic_tile_valid(IdString tileType, LogicTileStatus &lts) const
+         if (in_used > 5 || l5->lutInfo.output_count == 2 ||
+             get_net_or_empty(l5, id_A6) != nullptr)
+             return false;
++        // asyncfpga3 npnr: NEXTPNR_NO_LUT5=1 -- a LUT whose output is still named O6 (every LUT pack_luts() made; the
++        // O5 half of a LUT6_2 pair and the carry DI feed-throughs are renamed or constrained) is not legal on a 5LUT
++        // bel here either.  isValidBelForCell() already says so, and fixupPlacement()'s repair pass moves every such
++        // cell to the nearest free valid bel without looking at timing (test_stdint: ~1070 cells, 37 of the 100 arcs
++        // of the critical cycle); HeAP's legaliser and the SA refinement only ask this tile check, so they placed LUTs
++        // where they could not stay.  Constrained children (carry, LUT6_2, MUXF trees) keep their own rules.
++        static const bool no_lut5 = getenv("NEXTPNR_NO_LUT5") != nullptr && atoi(getenv("NEXTPNR_NO_LUT5")) > 0;
++        if (no_lut5 && l5->constr_parent == nullptr && !l5->lutInfo.only_drives_carry &&
++            get_net_or_empty(l5, id_O6) != nullptr)
++            return false;
+     }
+     // Per-position site-exit (OUTMUX) budget, run UNCONDITIONALLY.  Each
+     // letter position has exactly ONE selectable output pin ([A-D]MUX: O5,
+@@ -1349,6 +1359,9 @@ void Arch::fixupPlacement()
+         }
+         if (fixed)
+             log_info("post-place repair: relocated %d stranded cluster(s)/cell(s) to valid bels\n", fixed);
++        if (getenv("NEXTPNR_NO_LUT5") != nullptr && atoi(getenv("NEXTPNR_NO_LUT5")) > 0)
++            log_info("post-place repair: %d stranded (NEXTPNR_NO_LUT5: no O6-driving LUT placed on a 5LUT bel)\n",
++                     int(roots.size()));
+     }
+     for (auto &ts : tileStatus) {
+         if (ts.lts == nullptr)
+@@ -1683,7 +1696,7 @@ void Arch::fixupPlacement()
+     }
+ }
+ 
+-void Arch::fixupRouting()
++void Arch::fixupRouting(bool lut_perm_only)
+ {
+     log_info("Running post-routing legalisation...\n");
+     /*
+@@ -1809,6 +1822,8 @@ void Arch::fixupRouting()
+         }
+     }
+     log_info("Recorded %d permuted LUT input pins as routed sink wires\n", permuted_pins);
++    if (lut_perm_only)
++        return;
+     /*
+      * Route PAD nets which won't have been routed due to inout issues
+      */
+diff --git a/xilinx/line_size.cc b/xilinx/line_size.cc
+new file mode 100644
+index 00000000..7295ae2d
+--- /dev/null
++++ b/xilinx/line_size.cc
+@@ -0,0 +1,640 @@
++/*
++ *  asyncfpga3 npnr: delay-line sizing in place, after routing.
++ *
++ *  A bundled-data delay line is a chain of LUT elements <base>.chain.g[0..n-1].u (asyncfpga3 cells/rtl/bd_latch.v:
++ *  bd_delay, bd_delay_gated): g[0] is a LUT1 on the line's input; g[k>=1] is a LUT1 (a symmetric line) or a LUT2 whose
++ *  I1 is the side input (the line's input, or the gate).  The flow sizes its lines outside nextpnr: route, time with
++ *  the sizing rule, re-size, rebuild (research/tools/auto/auto_size.sh: a median 11 routes per kernel and seed on flow
++ *  v16, every rebuild re-drawing every margin).  Here a line changes length in place on the routed design:
++ *   - shorter: its last elements are deleted, and the new last element drives the line's output net;
++ *   - longer: copies of the line's own element are chained at its tail, on the nearest free LUT sites;
++ *  and router2 routes only what an edit touched (it keeps every valid existing route), so every other net, and every
++ *  margin the rule measured on it, stays as it was.
++ *
++ *  Kernel lines only (bridge_i.udut.*).  A line found with one element has no element g[k>=1] to copy (its kind and
++ *  side input are not visible), so it is never lengthened: the flow starts every sized line at >= 2.
++ *
++ *  NEXTPNR_SIZE_SET=<file>: one pass of edits, lines "<chain base> <elements>" (a test of the edits).
++ *  NEXTPNR_SIZER=<cmd>: rounds; each writes the routed design as it will be written (the LUT pin permutation applied
++ *  to the cell state, then undone) to <dir>/r<round>/{routed.json,nextpnr.sdf}, runs "<cmd> <dir>/r<round> <round>",
++ *  which runs the flow's sizing rule unchanged and writes <dir>/r<round>/chains.tsv ("<chain base> <elements>") and
++ *  status.txt ("clean 0" or "short <rows>"), and applies the proposal.  Rounds 1-2 follow it; later rounds only
++ *  lengthen.  NEXTPNR_SIZER_ROUNDS (default 6) edit rounds, then one last evaluation; NEXTPNR_SIZER_DIR (default
++ *  ./sizer).
++ */
++
++#include <algorithm>
++#include <array>
++#include <set>
++#include <unordered_set>
++#include <chrono>
++#include <cstdlib>
++#include <fstream>
++#include <map>
++#include <regex>
++#include <sstream>
++#include "design_utils.h"
++#include "jsonwrite.h"
++#include "log.h"
++#include "nextpnr.h"
++#include "router2.h"
++#include "timing.h"
++#include "util.h"
++
++NEXTPNR_NAMESPACE_BEGIN
++
++namespace {
++
++struct ElemTemplate
++{
++    bool valid = false;
++    IdString type;
++    std::unordered_map<IdString, Property> params, attrs;
++    std::vector<std::pair<IdString, PortType>> ports;
++    std::unordered_map<IdString, IdString> pins;
++    IdString port_i0, port_i1; // the packed ports of logical I0 / I1
++};
++
++struct LineState
++{
++    ElemTemplate tmpl;     // what an added element is a copy of (an element g[k>=1] as found)
++    bool has_side = false; // LUT2 elements with a side input
++    IdString side;         // the side input's net
++};
++
++struct Chain
++{
++    std::string base;
++    std::vector<CellInfo *> el; // g[0..n-1]
++};
++
++// the port of a packed LUT (before fixupRouting) that carries logical input `l` ("I0", "I1")
++IdString logical_port(Context *ctx, const CellInfo *c, const std::string &l)
++{
++    std::vector<IdString> ports;
++    for (auto &p : c->ports)
++        ports.push_back(p.first);
++    std::sort(ports.begin(), ports.end(), [&](IdString a, IdString b) { return a.str(ctx) < b.str(ctx); });
++    for (auto p : ports) {
++        auto it = c->attrs.find(ctx->id("X_ORIG_PORT_" + p.str(ctx)));
++        if (it != c->attrs.end() && it->second.as_string() == l)
++            return p;
++    }
++    return IdString();
++}
++
++std::map<std::string, Chain> find_chains(Context *ctx)
++{
++    static const std::regex re("^(bridge_i\\.udut\\..*)\\.chain\\.g\\[([0-9]+)\\]\\.u$");
++    std::map<std::string, std::map<int, CellInfo *>> m;
++    for (auto &cp : ctx->cells) {
++        CellInfo *c = cp.second.get();
++        if (c->type != id_SLICE_LUTX)
++            continue;
++        const std::string &n = c->name.str(ctx);
++        if (n.compare(0, 14, "bridge_i.udut.") != 0 || n.find(".chain.g[") == std::string::npos)
++            continue;
++        std::smatch mm;
++        if (!std::regex_match(n, mm, re))
++            continue;
++        m[mm[1].str()][std::stoi(mm[2].str())] = c;
++    }
++    std::map<std::string, Chain> out;
++    for (auto &b : m) {
++        Chain ch;
++        ch.base = b.first;
++        int i = 0;
++        bool ok = true;
++        for (auto &e : b.second) {
++            if (e.first != i++) {
++                ok = false;
++                break;
++            }
++            ch.el.push_back(e.second);
++        }
++        if (!ok) {
++            log_warning("sizer: line %s is not g[0..n-1]; left alone\n", b.first.c_str());
++            continue;
++        }
++        out[b.first] = ch;
++    }
++    return out;
++}
++
++ElemTemplate capture(Context *ctx, const CellInfo *c)
++{
++    ElemTemplate t;
++    t.valid = true;
++    t.type = c->type;
++    t.params = c->params;
++    t.attrs = c->attrs;
++    for (auto a : {"NEXTPNR_BEL", "BEL_STRENGTH", "hdlname", "src"})
++        t.attrs.erase(ctx->id(a));
++    for (auto &p : c->ports)
++        t.ports.emplace_back(p.first, p.second.type);
++    std::sort(t.ports.begin(), t.ports.end(),
++              [&](const std::pair<IdString, PortType> &a, const std::pair<IdString, PortType> &b) {
++                  return a.first.str(ctx) < b.first.str(ctx);
++              });
++    t.pins = c->pins;
++    t.port_i0 = logical_port(ctx, c, "I0");
++    t.port_i1 = logical_port(ctx, c, "I1");
++    return t;
++}
++
++void delete_net(Context *ctx, NetInfo *ni)
++{
++    NPNR_ASSERT(ni->driver.cell == nullptr && ni->users.empty());
++    IdString name = ni->name;
++    std::vector<IdString> al = ni->aliases;
++    ctx->ripupNet(name);
++    for (auto a : al)
++        ctx->net_aliases.erase(a);
++    ctx->net_aliases.erase(name);
++    ctx->nets.erase(name);
++}
++
++IdString fresh_net(Context *ctx, const std::string &want)
++{
++    std::string n = want;
++    int k = 0;
++    while (ctx->nets.count(ctx->id(n)) || ctx->net_aliases.count(ctx->id(n)))
++        n = want + "$sz" + std::to_string(++k);
++    return ctx->id(n);
++}
++
++// unbind every wire of the net that no remaining sink's route passes through
++void prune_net(Context *ctx, NetInfo *ni)
++{
++    std::unordered_set<WireId> keep;
++    for (auto &u : ni->users) {
++        WireId w = ctx->getNetinfoSinkWire(ni, u);
++        while (w != WireId() && ni->wires.count(w) && keep.insert(w).second) {
++            PipId p = ni->wires.at(w).pip;
++            if (p == PipId())
++                break;
++            w = ctx->getPipSrcWire(p);
++        }
++    }
++    std::vector<WireId> drop;
++    for (auto &w : ni->wires)
++        if (!keep.count(w.first))
++            drop.push_back(w.first);
++    for (auto w : drop)
++        ctx->unbindWire(w);
++}
++
++bool pins_free(Context *ctx, BelId bel)
++{
++    for (IdString p : ctx->getBelPins(bel)) {
++        WireId w = ctx->getBelPinWire(bel, p);
++        if (w != WireId() && !ctx->checkWireAvail(w))
++            return false;
++    }
++    return true;
++}
++
++// the nearest LUT site (6LUT, its 5LUT free too, no route on their pins) to `at` that is legal for c; binds c there
++bool place_near(Context *ctx, CellInfo *c, Loc at, int maxr = 40)
++{
++    for (int r = 0; r <= maxr; r++) {
++        std::vector<std::pair<std::array<int, 3>, BelId>> cand;
++        for (int x = at.x - r; x <= at.x + r; x++)
++            for (int y = at.y - r; y <= at.y + r; y++) {
++                if (std::max(std::abs(x - at.x), std::abs(y - at.y)) != r)
++                    continue;
++                if (x < 0 || y < 0 || x >= ctx->getGridDimX() || y >= ctx->getGridDimY())
++                    continue;
++                for (BelId b : ctx->getBelsByTile(x, y)) {
++                    if (ctx->getBelType(b) != id_SLICE_LUTX)
++                        continue;
++                    Loc l = ctx->getBelLocation(b);
++                    if ((l.z & 0xF) != BEL_6LUT)
++                        continue;
++                    BelId b5 = ctx->getBelByLocation(Loc(l.x, l.y, (l.z & ~0xF) | BEL_5LUT));
++                    if (!ctx->checkBelAvail(b) || (b5 != BelId() && !ctx->checkBelAvail(b5)))
++                        continue;
++                    // a free slot may still carry a route: a LUT route-through or a ground driver uses its pin wires,
++                    // and binding a cell there makes that pip unavailable (router2 then fails to bind the arc)
++                    if (!pins_free(ctx, b) || (b5 != BelId() && !pins_free(ctx, b5)))
++                        continue;
++                    cand.push_back({{std::abs(x - at.x) + std::abs(y - at.y), x * 4096 + y, l.z}, b});
++                }
++            }
++        std::sort(cand.begin(), cand.end(),
++                  [](const std::pair<std::array<int, 3>, BelId> &a, const std::pair<std::array<int, 3>, BelId> &b) {
++                      return a.first < b.first;
++                  });
++        for (auto &cd : cand) {
++            ctx->bindBel(cd.second, c, STRENGTH_WEAK);
++            if (ctx->isBelLocationValid(cd.second))
++                return true;
++            ctx->unbindBel(cd.second);
++        }
++    }
++    return false;
++}
++
++struct EditCount
++{
++    int grown = 0, cut = 0, added = 0, removed = 0, refused = 0;
++};
++
++} // namespace
++
++// set chain `ch` to m elements in place; the nets an edit touched go to `rip` (route anew) or `prune` (lost sinks)
++static bool resize_line(Arch *arch, Chain &ch, LineState &ls, int m, std::set<IdString> &rip, std::set<IdString> &prune,
++                        EditCount &ec)
++{
++    Context *ctx = arch->getCtx();
++    int n = int(ch.el.size());
++    if (m == n)
++        return true;
++    if (m < 1) {
++        ec.refused++;
++        return false;
++    }
++    CellInfo *tail = ch.el.back();
++    NetInfo *z = get_net_or_empty(tail, id_O6);
++    if (z == nullptr) {
++        log_warning("sizer: line %s has no output net; left alone\n", ch.base.c_str());
++        ec.refused++;
++        return false;
++    }
++    if (m < n) {
++        disconnect_port(ctx, tail, id_O6);
++        for (int k = n - 1; k >= m; k--) {
++            CellInfo *c = ch.el[k];
++            std::vector<std::pair<IdString, NetInfo *>> conn;
++            for (auto &p : c->ports)
++                if (p.second.net != nullptr)
++                    conn.emplace_back(p.first, p.second.net);
++            for (auto &pn : conn)
++                disconnect_port(ctx, c, pn.first);
++            if (c->bel != BelId())
++                ctx->unbindBel(c->bel);
++            // a cluster the element heads (the packer pairs a LUT with the flip-flop it drives) or belongs to: after
++            // routing the placement stays, so the links just go
++            for (CellInfo *chld : c->constr_children) {
++                chld->constr_parent = nullptr;
++                chld->constr_x = chld->UNCONSTR;
++                chld->constr_y = chld->UNCONSTR;
++                chld->constr_z = chld->UNCONSTR;
++                chld->constr_abs_z = false;
++            }
++            c->constr_children.clear();
++            if (c->constr_parent != nullptr) {
++                auto &v = c->constr_parent->constr_children;
++                v.erase(std::remove(v.begin(), v.end(), c), v.end());
++                c->constr_parent = nullptr;
++            }
++            IdString cname = c->name;
++            ctx->cells.erase(cname);
++            for (auto &pn : conn) {
++                NetInfo *ni = pn.second;
++                if (ni->driver.cell == nullptr && ni->users.empty())
++                    delete_net(ctx, ni);
++                else
++                    prune.insert(ni->name);
++            }
++        }
++        CellInfo *nt = ch.el[m - 1];
++        NetInfo *s = get_net_or_empty(nt, id_O6);
++        if (s != nullptr) {
++            if (!s->users.empty())
++                log_error("sizer: %s drives more than the next element of its line\n", nt->name.c_str(ctx));
++            disconnect_port(ctx, nt, id_O6);
++            delete_net(ctx, s);
++        }
++        connect_port(ctx, z, nt, id_O6);
++        ch.el.resize(m);
++        ctx->assignCellInfo(nt);
++        rip.insert(z->name);
++        ec.cut++;
++        ec.removed += n - m;
++        return true;
++    }
++    // longer
++    if (!ls.tmpl.valid || ls.tmpl.port_i0 == IdString() || (ls.has_side && ls.tmpl.port_i1 == IdString())) {
++        log_warning("sizer: line %s: no element to copy (found with one element); not lengthened\n", ch.base.c_str());
++        ec.refused++;
++        return false;
++    }
++    NetInfo *side = nullptr;
++    if (ls.has_side) {
++        if (!ctx->nets.count(ls.side)) {
++            log_warning("sizer: line %s: side input net gone; not lengthened\n", ch.base.c_str());
++            ec.refused++;
++            return false;
++        }
++        side = ctx->nets.at(ls.side).get();
++    }
++    const ElemTemplate &t = ls.tmpl;
++    disconnect_port(ctx, tail, id_O6);
++    CellInfo *prev = tail;
++    for (int k = n; k < m; k++) {
++        IdString cn = ctx->id(ch.base + ".chain.g[" + std::to_string(k) + "].u");
++        if (ctx->cells.count(cn))
++            log_error("sizer: cell %s exists\n", cn.c_str(ctx));
++        std::unique_ptr<CellInfo> nc{new CellInfo};
++        nc->name = cn;
++        nc->type = t.type;
++        nc->params = t.params;
++        nc->attrs = t.attrs;
++        nc->pins = t.pins;
++        for (auto &p : t.ports) {
++            nc->ports[p.first].name = p.first;
++            nc->ports[p.first].type = p.second;
++            nc->ports[p.first].net = nullptr;
++        }
++        CellInfo *c = nc.get();
++        ctx->cells[cn] = std::move(nc);
++        NetInfo *s = ctx->createNet(fresh_net(ctx, ch.base + ".chain.s[" + std::to_string(k) + "]"));
++        connect_port(ctx, s, prev, id_O6);
++        connect_port(ctx, s, c, t.port_i0);
++        if (side != nullptr)
++            connect_port(ctx, side, c, t.port_i1);
++        ctx->assignCellInfo(prev);
++        ctx->assignCellInfo(c);
++        if (!place_near(ctx, c, ctx->getBelLocation(prev->bel)))
++            log_error("sizer: no free LUT site near %s for %s\n", prev->name.c_str(ctx), cn.c_str(ctx));
++        rip.insert(s->name);
++        ch.el.push_back(c);
++        prev = c;
++    }
++    connect_port(ctx, z, prev, id_O6);
++    ctx->assignCellInfo(prev);
++    rip.insert(z->name);
++    ec.grown++;
++    ec.added += m - n;
++    return true;
++}
++
++void Arch::sizeLines()
++{
++    Context *ctx = getCtx();
++    auto t0 = std::chrono::steady_clock::now();
++    std::map<std::string, Chain> chains = find_chains(ctx);
++    std::map<std::string, LineState> state;
++    for (auto &cp : chains) {
++        Chain &ch = cp.second;
++        LineState &ls = state[cp.first];
++        if (ch.el.size() >= 2) {
++            CellInfo *e = ch.el[1];
++            ls.tmpl = capture(ctx, e);
++            ls.has_side = str_or_default(e->attrs, id("X_ORIG_TYPE")) == "LUT2" && ls.tmpl.port_i1 != IdString();
++            if (ls.has_side) {
++                NetInfo *sn = get_net_or_empty(e, ls.tmpl.port_i1);
++                if (sn == nullptr)
++                    ls.has_side = false, ls.tmpl.valid = false;
++                else
++                    ls.side = sn->name;
++            }
++        }
++    }
++    int elems = 0;
++    for (auto &cp : chains)
++        elems += int(cp.second.el.size());
++    log_info("sizer: %d kernel delay lines, %d elements\n", int(chains.size()), elems);
++
++    auto reroute = [&](std::set<IdString> &rip, std::set<IdString> &prune) {
++        for (auto n : prune)
++            if (nets.count(n) && !rip.count(n))
++                prune_net(ctx, nets.at(n).get());
++        for (auto n : rip)
++            if (nets.count(n))
++                ctx->ripupNet(n);
++        // the constant nets are laid after the signal nets (route()'s fill pass, routeVcc), and router2 never moves
++        // one: a re-routed signal net that needs a wire GND holds cannot converge (memsum s1: INT_L_X14Y52/BYP_ALT4,
++        // core_o_req against $PACKER_GND_NET, 1 overused wire for 50 iterations).  Rip them and lay them again after.
++        for (auto cn : {id("$PACKER_GND_NET"), id("$PACKER_VCC_NET")})
++            if (nets.count(cn))
++                ctx->ripupNet(cn);
++        auto cfg = Router2Cfg(ctx);
++        cfg.bb_margin_x = 4;
++        cfg.bb_margin_y = 4;
++        cfg.backwards_max_iter = 200;
++        cfg.perf_profile = true;
++        cfg.keep_routed = true;
++        lut_pin_routing = !lut_pin_wire.empty();
++        router2(ctx, cfg);
++        lut_pin_routing = false;
++        routeVcc();
++        repairConstSinks();
++    };
++    auto apply = [&](const std::map<std::string, int> &tgt, bool raise_only, EditCount &ec) {
++        std::set<IdString> rip, prune;
++        for (auto &t : tgt) {
++            auto it = chains.find(t.first);
++            if (it == chains.end())
++                continue;
++            int n = int(it->second.el.size()), m = t.second;
++            if (raise_only)
++                m = std::max(m, n);
++            if (m != n)
++                resize_line(this, it->second, state[t.first], m, rip, prune, ec);
++        }
++        if (!rip.empty() || !prune.empty())
++            reroute(rip, prune);
++    };
++    auto read_targets = [&](const std::string &fn) {
++        std::map<std::string, int> tgt;
++        std::ifstream f(fn);
++        std::string base;
++        int m;
++        while (f >> base >> m)
++            tgt[base] = m;
++        return tgt;
++    };
++
++    if (const char *set = getenv("NEXTPNR_SIZE_SET")) {
++        EditCount ec;
++        double f0 = sizerWrite("");
++        apply(read_targets(set), false, ec);
++        double f1 = sizerWrite("");
++        int after = 0;
++        for (auto &cp : chains)
++            after += int(cp.second.el.size());
++        log_info("sizer: NEXTPNR_SIZE_SET %s: %d line(s) lengthened (+%d), %d shortened (-%d), %d refused; %d -> %d "
++                 "elements; bench clock %.2f -> %.2f MHz (%.1fs)\n",
++                 set, ec.grown, ec.added, ec.cut, ec.removed, ec.refused, elems, after, f0, f1,
++                 std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
++        return;
++    }
++    const char *sizer = getenv("NEXTPNR_SIZER");
++    if (sizer == nullptr)
++        return;
++    std::string dir = getenv("NEXTPNR_SIZER_DIR") ? getenv("NEXTPNR_SIZER_DIR") : "sizer";
++    int rounds = getenv("NEXTPNR_SIZER_ROUNDS") ? atoi(getenv("NEXTPNR_SIZER_ROUNDS")) : 6;
++    // NEXTPNR_SIZER_FMIN=<MHz>: a first route whose bench clock is below it fails here, before any rule evaluation, so
++    // the flow re-places at once instead of after the rounds (a route the rounds cannot speed up)
++    double fmin = getenv("NEXTPNR_SIZER_FMIN") ? atof(getenv("NEXTPNR_SIZER_FMIN")) : 0.0;
++    std::ofstream summary;
++    if (system(("mkdir -p '" + dir + "'").c_str()) == 0)
++        summary.open(dir + "/summary.txt");
++    for (int r = 1; r <= rounds + 1; r++) {
++        auto tr = std::chrono::steady_clock::now();
++        std::string rd = dir + "/r" + std::to_string(r);
++        if (system(("mkdir -p '" + rd + "'").c_str()) != 0)
++            log_error("sizer: cannot make %s\n", rd.c_str());
++        double fm = sizerWrite(rd);
++        if (r == 1 && fmin > 0 && fm < fmin) {
++            if (summary)
++                summary << "round 1 bench_clock " << fm << " below fmin " << fmin << "\n" << std::flush;
++            // worded as build_bench.sh's refusal ("TIMING FAILED: X MHz < Y MHz target"), which it copies from this
++            // ERROR line into build.log, so auto_size.sh's bench-clock retry (seed S+100, S+200) catches it unchanged
++            log_error("sizer: TIMING FAILED: %.2f MHz < %.2f MHz target (bench clock after the first route, "
++                      "NEXTPNR_SIZER_FMIN): re-place before any rule evaluation\n",
++                      fm, fmin);
++        }
++        std::string cmd = std::string(sizer) + " '" + rd + "' " + std::to_string(r) + " > '" + rd + "/sizer.log' 2>&1";
++        int rc = system(cmd.c_str());
++        std::string status = "none";
++        {
++            std::ifstream f(rd + "/status.txt");
++            std::getline(f, status);
++        }
++        if (rc != 0 || status.empty() || status == "none") {
++            log_warning("sizer: round %d: %s failed (rc %d); the route stays as it is\n", r, sizer, rc);
++            if (summary)
++                summary << "round " << r << " sizer failed rc " << rc << "\n";
++            break;
++        }
++        std::map<std::string, int> tgt = read_targets(rd + "/chains.tsv");
++        bool raise_only = r > 2;
++        int up = 0, down = 0;
++        for (auto &t : tgt) {
++            auto it = chains.find(t.first);
++            if (it == chains.end())
++                continue;
++            int n = int(it->second.el.size());
++            if (t.second > n)
++                up++;
++            else if (t.second < n && !raise_only)
++                down++;
++        }
++        double ts = std::chrono::duration<double>(std::chrono::steady_clock::now() - tr).count();
++        bool clean = status.compare(0, 5, "clean") == 0;
++        bool last = r == rounds + 1 || (up == 0 && down == 0);
++        EditCount ec;
++        if (!last)
++            apply(tgt, raise_only, ec);
++        int now = 0;
++        for (auto &cp : chains)
++            now += int(cp.second.el.size());
++        log_info("sizer: round %d: rule %s; proposal lengthens %d, shortens %d%s; applied +%d / -%d elements, %d "
++                 "refused; %d elements; bench clock %.2f MHz before the edits; %.1fs\n",
++                 r, status.c_str(), up, down, raise_only ? " (raise only)" : "", ec.added, ec.removed, ec.refused,
++                 now, fm, ts);
++        if (summary)
++            summary << "round " << r << " " << status << " up " << up << " down " << down << " added " << ec.added
++                    << " removed " << ec.removed << " refused " << ec.refused << " elements " << now << " seconds "
++                    << ts << " bench_clock " << fm << (last ? " final" : "") << "\n"
++                    << std::flush;
++        if (last) {
++            log_info("sizer: %s after %d evaluation(s): %d -> %d elements (%.1fs)\n", clean ? "CLEAN" : "NOT CLEAN", r,
++                     elems, now, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
++            break;
++        }
++    }
++    std::ofstream fin(dir + "/chains_final.tsv");
++    for (auto &cp : chains)
++        fin << cp.first << "\t" << cp.second.el.size() << "\n";
++}
++
++// write the routed design as nextpnr will write it (fixupRouting's LUT pin permutation applied), then undo the
++// permutation, so the rounds can edit and route on.  Returns the slowest clock's fmax (MHz) on that state, timed as
++// the final report times it (LUT input pin delays charged unless NEXTPNR_LUT_PIN_STA=0).  dir "": time only.
++double Arch::sizerWrite(const std::string &dir)
++{
++    Context *ctx = getCtx();
++    struct Snap
++    {
++        CellInfo *c;
++        std::vector<std::pair<IdString, PortType>> ports;
++        std::vector<NetInfo *> nets;
++        std::unordered_map<IdString, IdString> pins;
++        std::unordered_map<IdString, Property> attrs;
++    };
++    std::vector<Snap> snaps;
++    for (auto &cp : cells) {
++        CellInfo *c = cp.second.get();
++        if (c->type != id_SLICE_LUTX)
++            continue;
++        Snap s;
++        s.c = c;
++        for (auto &p : c->ports) {
++            s.ports.emplace_back(p.first, p.second.type);
++            s.nets.push_back(p.second.net);
++        }
++        s.pins = c->pins;
++        s.attrs = c->attrs;
++        snaps.push_back(std::move(s));
++    }
++    fixupRouting(true);
++    if (!dir.empty()) {
++        archInfoToAttributes();
++        {
++            std::string fn = dir + "/routed.json";
++            std::ofstream f(fn);
++            if (!write_json_file(f, fn, ctx))
++                log_error("sizer: writing %s failed\n", fn.c_str());
++        }
++        {
++            std::ofstream f(dir + "/nextpnr.sdf");
++            ctx->writeSDF(f, false);
++        }
++    }
++    double fmax = 0;
++    {
++        const char *e = getenv("NEXTPNR_LUT_PIN_STA");
++        bool old = lut_pin_routing;
++        if (e == nullptr || atoi(e) != 0) {
++            if (lut_pin_wire.empty())
++                setupLutPinWires();
++            lut_pin_routing = true;
++        }
++        std::map<IdString, double> fm;
++        timing_analysis(ctx, false /* slack_histogram */, true /* print_fmax */, false /* print_path */,
++                        false /* warn_on_failure */, &fm);
++        lut_pin_routing = old;
++        for (auto &c : fm)
++            if (fmax == 0 || c.second < fmax)
++                fmax = c.second;
++    }
++    int restored = 0;
++    for (auto &s : snaps) {
++        CellInfo *c = s.c;
++        bool same = c->ports.size() == s.ports.size() && c->pins == s.pins;
++        for (size_t i = 0; same && i < s.ports.size(); i++) {
++            auto it = c->ports.find(s.ports[i].first);
++            same = it != c->ports.end() && it->second.net == s.nets[i];
++        }
++        c->attrs = s.attrs;
++        if (same)
++            continue;
++        restored++;
++        std::vector<IdString> cur;
++        for (auto &p : c->ports)
++            if (p.second.net != nullptr)
++                cur.push_back(p.first);
++        for (auto p : cur)
++            disconnect_port(ctx, c, p);
++        c->ports.clear();
++        for (auto &p : s.ports) {
++            c->ports[p.first].name = p.first;
++            c->ports[p.first].type = p.second;
++            c->ports[p.first].net = nullptr;
++        }
++        for (size_t i = 0; i < s.ports.size(); i++)
++            if (s.nets[i] != nullptr)
++                connect_port(ctx, s.nets[i], c, s.ports[i].first);
++        c->pins = s.pins;
++        assignCellInfo(c);
++    }
++    log_info("sizer: wrote %s (%d LUT cells' pin permutation undone); bench clock %.2f MHz\n",
++             dir.empty() ? "nothing" : dir.c_str(), restored, fmax);
++    return fmax;
++}
++
++NEXTPNR_NAMESPACE_END
