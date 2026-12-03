@@ -18,7 +18,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   **08:45: valid so far (one route each, v16's structure): binary_search s1-s4 -9.8 / -3.8 / -6.3 / -6.3 %, gcd s1
   -8.2 %, fir s1 -12.5 %, test_stdint s1 -1.2 %; draws PASS 4/4 on the two judged.** CORRECTION: horner / xorshift /
   collatz were built without v16's MLIR rewrite (numbers void, re-running). memsum exposed a re-route bug (constant
-  nets), fixed in tc/x27 (log 08:45).
+  nets), fixed in tc/x27 (log 08:45). **09:45: collatz -8.8 %, xorshift -20.7 %, memsum
+  -7.1 % (v16's structure checked byte for byte); a sizing run reproduces its route (collatz twice: e376fc42).**
 - **23:30 UTC 12-02: no big nextpnr lead left that I can measure; nothing of mine running.** Flow v16's 158 shipped
   cycles (seeds 1-4): delay lines 58.7 %, wire between instances 29.6 %, inside 11.7 %. The part no line absorbs (rows
   with a zero-element line): wire 14.8 %, their insides 13.4 %. Those hops are near the per-hop floor (11-30: 52 / 118
@@ -1286,3 +1287,16 @@ PASS); (4) farm A/B against v17.
   router2 never moves a constant net; my re-route kept GND's old wires bound, so a re-routed signal needing one could
   not converge. Fix (nextpnr f88248b8, **tc/x27 sha256 a68cd00bd356a10b**): rip GND / VCC before each re-route, lay
   them again after (routeVcc, repairConstSinks), as route() does. memsum and the three MLIR re-runs use x27.
+
+### 2026-12-03 09:45 UTC: the three rewritten kernels and memsum; the sizing run is reproducible; v16's structure checked
+- **tc/x27, one route each, v16's structure (now with its MLIR rewrite), EQUIVALENT, ffmux-clean:**
+  collatz s1 P 13536 vs v16 14835 (-8.8 %, 4 evaluations, 101 elements); xorshift s1 13502 vs 17036 (-20.7 %, 6, 128);
+  memsum s1 21314 vs 22939 (-7.1 %, 4, 171: the constant-net fix holds). horner s1 still running.
+- **Structure check:** v16's xorshift s1 rebuilt here from its spec (sizes, seed, ENV, MLIR; sizer off) gives the spec's
+  SDF 963e37a4 byte for byte, and its kernel netlist is the sized run's (md5 6bbe7755): the comparison is like for like.
+- **Reproducible:** collatz s1's whole sizing run again (x27, same start, same seed): the same route, SDF e376fc42,
+  P 13536. So a board rebuild of an in-place route is "run the sizing nextpnr again" (same toolchain, same rule
+  scripts), not a sizes file.
+- **Regression:** x27 with the sizer off rebuilds v16 binary_search s1 byte for byte (SDF a878618f).
+- Running: v16's shipped P measured locally (rebuild + recorded trims + full stack) on xorshift s1 and binary_search
+  s1, to calibrate the local P against the farm's (prediction: equal); the draws (draws_batch2.sh).
