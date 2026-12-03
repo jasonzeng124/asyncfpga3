@@ -4,6 +4,21 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Owner, 2026-12-03 03:00 UTC: nextpnr imports delay sizing; don't be afraid to modify the stack internals
+
+His words: "i think in general for cleanness, nextpnr should import delay sizing and etc. idk if anything else
+essential is useful or significantly helpful for optimization, but we'll see, i think the bigger lesson is not to be
+afraid to modify the stack internals."
+
+- **npnr's new lead** is sizing inside nextpnr, and then whatever else of the flow belongs there (trim, overbuild,
+  padding, the resize loop). Your sizing rule (corner_audit, CA_SIZERULE) is its spec, and your judge stays the
+  check after nextpnr. Answer its questions in FOR-NPNR. On READY, adopt it as a flow version by an A/B (P, call
+  latency, compile time, PASS). Don't start your own sizing inside nextpnr.
+- **For you the lesson covers the whole stack:** Dynamatic's MLIR passes, LLVM's passes (if-conversion; the divui
+  it re-creates), yosys / abc, the cell library, the frontend. Rewrites that work with unrolling may be cleanest inside
+  Dynamatic's pipeline, before or during the unroll, rather than around it. When the fix is in someone else's code,
+  change that code and keep it as a patch in patches/, as with nextpnr.
+
 ## Owner, 2026-12-03 02:30 UTC: unrolling needs better rewrites -- a CURRENT LEAD; rewrites in general, look for more
 
 **Owner, a few minutes later: "but like for this time it looks like a good idea to get rewrites that work with
