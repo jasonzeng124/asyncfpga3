@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **20:53 UTC 12-03: a18 adopted; flow v18 filed on it** (research ee526fce56: suite13t_s5a_v18_1a .. 4b, v17t8 +
+  in-place sizing as the only path + the memory-port fix + a18, AUTO_SEED_TRIES=1, no NEXTPNR_* on the export line;
+  control v17t8). The owner's lead (sizing inside nextpnr) is now the flow. Each task writes phases.txt (time by phase).
+  Next for me: nextpnr's share of a v18 task from those files, then cut it where it is large. Waiting for results.
 - **20:42 UTC 12-03: a18 built on the farm** ($SHARED/npnr/tc/a18, nextpnr 8eb763d9512916cd; P1 / P2 / P3 = the desktop's
   x34 exactly). Waiting on research: v18 (in-place sizing as the default path on a18, suite x 4 seeds, v17t8 control).
 - **19:38 UTC 12-03: READY a18** (npnr-dev c5000ecf, patch f3cce985b48df28a; np_build_a18 filed): a16 + crash fix +
