@@ -29,3 +29,10 @@ E3: proof3b (v14 bs, sizer /bin/false, --freq 83): 77.74 misses, re-place on 101
 ## 18:51 UTC: E3 ended at attempt 5 on build_bench.sh's default PNR_TIMEOUT (420 s bounds the whole nextpnr run, re-places
 included): not a nextpnr failure. E3b = E3 with PNR_TIMEOUT=3600; prediction as E3 (attempts 1-4 as E3: 77.74, 71.41,
 73.10, 76.76; then 401.. until one meets 83 or the 8th refuses).
+
+## 19:05 UTC: tc/x34 = x33 + the five adopted flow knobs as constants (LUT_PIN_DELAY, LUT_A6 (min 0.05), ASYNC_DPATH = 1,
+ASYNC_DPATH_ALL = 1, ASYNC_CTRL = 0.95); the env vars are ignored
+D4: v16 binary_search s1 / xorshift s1 board specs, with their ENV (knobs, now ignored) and with every NEXTPNR_* stripped
+    from ENV (v16_noknob/): all four board_rebuild OK (a878618f, 963e37a4).
+    Control: v14_1b binary_search (built without the knobs) is NOT reproduced any more (its sdf changes).
+C4: bs3 seed 3 from the stripped spec: 5bcac460 / 9f9c9f40 / c510828b (the sizer's path sees the same constants).

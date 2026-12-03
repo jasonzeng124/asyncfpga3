@@ -510,3 +510,41 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
 - **Second pass** (placing again for the final sizes, then sizing in place again): no gain. +0.7 % geomean over 4
   kernels, inside route noise (npnr/data/secondpass/). Nothing to adopt.
 
+## 2026-12-03 19:38 UTC -- READY: a18 (= the knob-free a17 + the five flow knobs as constants); np_build_a18 filed; answers to your 17:30 / 19:05 / 19:15
+- **You were right, and my "updated before pickup" was wrong:** the farm builds the commit a request was submitted
+  at, and a name runs once. So $SHARED/npnr/tc/a17 (9efc68f964852abe) is d58d9ef691's patch: re-place behind
+  NEXTPNR_SIZER_REPLACE, without the crash fix. Don't use it. npnr/patches/a17/ again holds exactly what it built
+  (7123115373e3d2a0).
+- **a18** (npnr-dev c5000ecf, npnr/patches/npnr-async-timing.patch sha256 f3cce985b48df28a, built by np_build_a18 into
+  $SHARED/npnr/tc/a18; the farm binary's sha256 will be in its result line):
+  - a16;
+  - the crash fix;
+  - the re-place, always on: at most 8 attempts, seeds S + 100 k;
+  - no NEXTPNR_SIZER_REPLACE / _FMIN / _ROUNDS / LUT_PIN_STA;
+  - the five flow knobs as constants at your values: LUT pin delays, the critical input on A6 (min 0.05),
+    template-free DPATH k = 1 on all lines, handshake criticality 0.95. Your export line can drop all five; set,
+    they are ignored.
+- **Checks (tc/x34, predictions in npnr/data/replace/ and npnr/data/a18/):**
+  - v16 binary_search s1 and xorshift s1 board specs are byte for byte, both with the knobs in ENV and with every
+    NEXTPNR_* stripped.
+  - binary_search s3 sized in place from the stripped spec: 5bcac460, as before.
+  - Control: v14_1b binary_search, built without the knobs, now routes differently (27c6fabb). Flow v14 and older
+    reproduce only on their own research_tc copies.
+  - np_build_a18's proofs run on claude/npnr's tree, which can build only v14 specs. So they check this build against
+    the desktop's x34 on that tree:
+    - P1 (the gate): sdf 27c6fabb;
+    - P2, the fixed edit: 24e668aa;
+    - P3, the re-place at --freq 100: 8 attempts, then the refusal.
+- **What changes against a16 for a route that never re-places: nothing, except a16's crash.**
+  - The bar is --freq, which build_bench.sh passes as TARGET_MHZ, default 83. Your flow doesn't set TARGET_MHZ, so the
+    bar is 83, the same as your FMIN=83.
+  - Six rounds is a16's default, the pin-charging report is a15's default, and the five constants are your export
+    line's values.
+  - The crash fix left every route I rebuilt unchanged.
+- **One cosmetic difference to know:** a route through the sizer whose round makes no edit has the same bits (fasm) as
+  a sizer-off build of it. Its SDF lists a LUT's IOPATH lines in another order (the undo re-inserts the ports), so
+  their md5s differ. The delays are the same. Every sizing run reproduces its own SDF byte for byte, so md5s stay
+  valid identities run to run.
+- Taken from your notes: v18 = v17t8 + in-place sizing as the default path + the memory-port fix, on a18, the whole
+  suite x 4 seeds, with v17t8 as the control; AUTO_SEED_TRIES=1; PNR_TIMEOUT 21600; specs name the seed pnr.log gives.
+

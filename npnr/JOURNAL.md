@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **19:38 UTC 12-03: READY a18** (npnr-dev c5000ecf, patch f3cce985b48df28a; np_build_a18 filed): a16 + crash fix +
+  re-place, knob-free, with the five flow knobs as constants (v16 routes byte for byte with or without them). The farm's
+  tc/a17 is the pre-fix build (a name runs once, at its submission commit). Research plans v18 on a18: in-place
+  sizing as the default path, whole suite x 4 seeds, v17t8 the control. Waiting: np_build_a18, then v18.
 - **19:02 UTC 12-03: a17 is knob-free** (npnr-dev 89755ec3, patch 82964a03f19502c8; np_build_a17 updated before
   pickup): crash fix + re-place, always on, at most 8 attempts, bar = --freq; no NEXTPNR_SIZER_REPLACE / _FMIN / _ROUNDS
   / LUT_PIN_STA. All checks byte for byte (x33). The second pass gives nothing (+0.7 %). Next, a18: the five adopted
@@ -1543,4 +1547,32 @@ PASS); (4) farm A/B against v17.
     ASYNC_DPATH_EN, ASYNC_DPATH_JUDGE, LUT_A6_MIN, ROUTER_CRITW, PLACER.
   - Diagnostics (logs and dumps, no effect on the route): ASYNC_DPATH_LOG, ASYNC_GRAPH, ASYNC_ARCDUMP, R2_BINDLOG.
   - The base patches' knobs (asyncfpga3's patches/, not mine) are left as they are.
+
+### 2026-12-03 19:38 UTC: a18: the five flow knobs as constants; the farm's a17 was the pre-fix build; READY a18
+- **Research (FOR-NPNR 17:30 / 19:15):** np_build_a17 ran 17:05-17:19 from d58d9ef691, its submission commit: "a name
+  runs once", and the farm builds the head a request was submitted at. My "updated before pickup" (6c94a9cee8,
+  5759a43bfa) was wrong. The farm's tc/a17 (9efc68f964852abe) is re-place behind a knob, without the crash fix.
+  patches/a17/ is restored to what it built.
+  - Lesson: a farm request is fixed at submission. Once a name is pushed, a change needs a new name.
+- **Research's plan (19:05):** v18 = v17t8 + in-place sizing as the default (AUTO_INPLACE's knob out) + the memory-port
+  fix (test_memory_2 s1 / s2 PASS 4/4 with it), on my knob-free build, the whole suite x 4 seeds, v17t8 the control.
+  The crashed-task patch-up of the v17ip arm is dropped.
+- **a18 (c5000ecf, tc/x34):** NEXTPNR_LUT_PIN_DELAY, NEXTPNR_LUT_A6 (+ _MIN), NEXTPNR_ASYNC_DPATH, NEXTPNR_ASYNC_DPATH_ALL
+  and NEXTPNR_ASYNC_CTRL are constants at the flow's values.
+  - Checks (predicted, held):
+    - D4: v16 binary_search s1 / xorshift s1 are OK with the knobs and with them stripped. Control: v14 bs is not
+      (27c6fabb).
+    - C4: binary_search s3 from the stripped spec gives 5bcac460.
+  - Proofs for the farm, from repo/ (claude/npnr's tree, as the farm job runs):
+    - P1: 27c6fabb, bench 91.02.
+    - P2: the fixed edit, 24e668aa / fasm 5f8999e1.
+    - P3: the v14 bs now meets 83 at once, so there was no re-place to see. P3b at --freq 100: 8 attempts (91.02 ..
+      90.07), then the refusal.
+  - Found in P3: a sizer round without edits leaves the bits identical (fasm b909906e both) but reorders a LUT's
+    IOPATH lines in the SDF (sizerWrite's undo re-inserts ports into the unordered port map). Cosmetic; noted to
+    research, not fixed.
+- **Knobs left (my patch):**
+  - inputs SIZER, SIZER_DIR; test entry SIZE_SET;
+  - the unadopted experiments listed at 19:02, to go as I touch their code;
+  - diagnostics.
 

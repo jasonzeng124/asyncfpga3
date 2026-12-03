@@ -1,9 +1,9 @@
 diff --git a/common/async_timing.cc b/common/async_timing.cc
 new file mode 100644
-index 00000000..00ddccb6
+index 00000000..c130ec11
 --- /dev/null
 +++ b/common/async_timing.cc
-@@ -0,0 +1,1651 @@
+@@ -0,0 +1,1653 @@
 +/*
 + *  asyncfpga3 npnr: cycle-time timing for bundled-data asynchronous circuits (see async_timing.h).
 + *
@@ -125,12 +125,14 @@ index 00000000..00ddccb6
 +    return s.compare(0, 14, "bridge_i.udut.") == 0;
 +}
 +
-+// template-free DPATH: NEXTPNR_ASYNC_DPATH > 0 and NEXTPNR_ASYNC_DPATH_ALL > 0 with no NEXTPNR_ASYNC_GRAPH
++// template-free DPATH: always, unless NEXTPNR_ASYNC_GRAPH names a template (adopted with flow v16 as
++// NEXTPNR_ASYNC_DPATH=1 NEXTPNR_ASYNC_DPATH_ALL=1; constants since a17: k = 1, all lines)
++const double kDpathK = 1, kDpathAll = 1, kCtrlC = 0.95;
 +bool tf_on()
 +{
 +    static const bool on = [] {
 +        const char *f = getenv("NEXTPNR_ASYNC_GRAPH");
-+        return (f == nullptr || !*f) && env_d("NEXTPNR_ASYNC_DPATH", 0) > 0 && env_d("NEXTPNR_ASYNC_DPATH_ALL", 0) > 0;
++        return f == nullptr || !*f;
 +    }();
 +    return on;
 +}
@@ -146,8 +148,8 @@ index 00000000..00ddccb6
 +    S.file = f;
 +    S.scale = env_d("NEXTPNR_ASYNC_SCALE", 0.15);
 +    S.data_k = env_d("NEXTPNR_ASYNC_DATA", 0);
-+    S.dpath_k = env_d("NEXTPNR_ASYNC_DPATH", 0);
-+    S.dpath_all = env_d("NEXTPNR_ASYNC_DPATH_ALL", 0);
++    S.dpath_k = kDpathK;
++    S.dpath_all = kDpathAll;
 +    S.keep_sta = env_d("NEXTPNR_ASYNC_KEEP_STA", 0) != 0;
 +    S.rdisc = env_d("NEXTPNR_ASYNC_RDISC", 1);
 +    S.rdisc_min = int(env_d("NEXTPNR_ASYNC_RDISC_MIN", 3));
@@ -931,8 +933,8 @@ index 00000000..00ddccb6
 +    static int calls = 0;
 +    calls++;
 +    if (S.dpath_k <= 0) {
-+        S.dpath_k = env_d("NEXTPNR_ASYNC_DPATH", 0);
-+        S.dpath_all = env_d("NEXTPNR_ASYNC_DPATH_ALL", 0);
++        S.dpath_k = kDpathK;
++        S.dpath_all = kDpathAll;
 +        S.keep_sta = env_d("NEXTPNR_ASYNC_KEEP_STA", 0) != 0;
 +    }
 +    if (!S.keep_sta) {
@@ -946,12 +948,12 @@ index 00000000..00ddccb6
 +                nc.slack.assign(ni->users.size(), 0);
 +        }
 +    }
-+    // NEXTPNR_ASYNC_CTRL=c: every handshake connection (a kernel net whose driver is not data: not in the data
++    // c = 0.95 (adopted with flow v16 as NEXTPNR_ASYNC_CTRL=0.95; a constant since a17): every handshake connection (a kernel net whose driver is not data: not in the data
 +    // closure, not a latch, not a memory or DSP port) gets criticality c.  Without a template nothing says which
 +    // handshake arcs are on the critical cycle; the falling edges and the acknowledges are on it in every iteration and
 +    // no line is sized against them (test_stdint's DPATH route: 26 % of the cycle is falling edges), so a uniform weight
 +    // on all of them is the template-free stand-in for the cycle's own criticality.
-+    static const double ctrl_c = env_d("NEXTPNR_ASYNC_CTRL", 0);
++    static const double ctrl_c = kCtrlC;
 +    int nctrl = 0;
 +    if (ctrl_c > 0) {
 +        const auto &dcl = data_closure(ctx);
@@ -2223,7 +2225,7 @@ index f1d18e8a..ecdd3e67 100644
  // Data for the timing optimisation algorithm
  struct NetCriticalityInfo
 diff --git a/xilinx/arch.cc b/xilinx/arch.cc
-index 74f2c839..1307b8ba 100644
+index 74f2c839..f39ffb16 100644
 --- a/xilinx/arch.cc
 +++ b/xilinx/arch.cc
 @@ -27,6 +27,7 @@
@@ -2289,7 +2291,7 @@ index 74f2c839..1307b8ba 100644
      } else if (placer == "sa") {
          if (!placer1(getCtx(), Placer1Cfg(getCtx())))
              return false;
-@@ -2479,9 +2510,234 @@ void Arch::findSourceSinkLocations()
+@@ -2479,9 +2510,231 @@ void Arch::findSourceSinkLocations()
  #endif
  }
  
@@ -2346,11 +2348,8 @@ index 74f2c839..1307b8ba 100644
 +// cycle-time criticality when NEXTPNR_ASYNC_GRAPH is set; an input below NEXTPNR_LUT_A6_MIN (default 0.05) stays.
 +void Arch::assignCriticalA6()
 +{
-+    const char *e = getenv("NEXTPNR_LUT_A6");
-+    if (e == nullptr || atoi(e) == 0)
-+        return;
-+    const char *em = getenv("NEXTPNR_LUT_A6_MIN");
-+    float min_crit = em ? float(atof(em)) : 0.05f;
++    // adopted with flow v16 (was NEXTPNR_LUT_A6=1); always on since a17
++    const float min_crit = 0.05f;
 +    NetCriticalityMap crit;
 +    get_criticalities(getCtx(), &crit);
 +    auto crit_of = [&](CellInfo *ci, IdString port) -> float {
@@ -2524,7 +2523,7 @@ index 74f2c839..1307b8ba 100644
      std::string router = str_or_default(settings, id("router"), defaultRouter);
      // Route dedicated clocks BEFORE the Vcc flood.  The packer ties BUFGCTRL
      // CE0/S0/S1/IGNORE to $PACKER_VCC_NET, and routeVcc()'s uphill BFS to reach
-@@ -2528,7 +2784,9 @@ bool Arch::route()
+@@ -2528,7 +2781,9 @@ bool Arch::route()
          cfg.bb_margin_y = 4;
          cfg.backwards_max_iter = 200;
          cfg.perf_profile = true;
@@ -2534,7 +2533,7 @@ index 74f2c839..1307b8ba 100644
          result = true;
      } else {
          log_error("Xilinx architecture does not support router '%s'\n", router.c_str());
-@@ -2541,6 +2799,10 @@ bool Arch::route()
+@@ -2541,6 +2796,10 @@ bool Arch::route()
      // exited 255; as a post-router fill it only consumes leftover resources.
      routeVcc();
      repairConstSinks();
@@ -2545,7 +2544,7 @@ index 74f2c839..1307b8ba 100644
      fixupRouting();
      // router1 runs its own final timing analysis; the router2 flow
      // historically ended without one, so the last "Max frequency" lines the
-@@ -2548,9 +2810,30 @@ bool Arch::route()
+@@ -2548,9 +2807,30 @@ bool Arch::route()
      // placer1's refinement pass) presented as the result.  Analyse the
      // actually-routed design: real net delays, per-clock Fmax, and the
      // critical path breakdown.
@@ -2578,7 +2577,7 @@ index 74f2c839..1307b8ba 100644
      archInfoToAttributes();
      return result;
 diff --git a/xilinx/arch.h b/xilinx/arch.h
-index 6ddb3dff..0e03bb1b 100644
+index 6ddb3dff..009412da 100644
 --- a/xilinx/arch.h
 +++ b/xilinx/arch.h
 @@ -25,6 +25,7 @@
@@ -2631,7 +2630,7 @@ index 6ddb3dff..0e03bb1b 100644
          } else if (locInfo(pip).pip_data[pip.index].flags == PIP_LUT_ROUTETHRU) {
              int eight = (locInfo(pip).pip_data[pip.index].extra_data >> 8) & 0xF;
              int dest = (locInfo(pip).pip_data[pip.index].extra_data) & 0x1;
-@@ -1393,6 +1420,26 @@ struct Arch : BaseCtx
+@@ -1393,6 +1420,20 @@ struct Arch : BaseCtx
              return locInfo(wire).wire_data[wire.index].intent;
      }
  
@@ -2646,19 +2645,13 @@ index 6ddb3dff..0e03bb1b 100644
 +    // cheaper pin is popped first.  The chipdb has no permutation pip FROM physical A6, so A6 is reached only by logical
 +    // A6 (I5): NEXTPNR_LUT_A6 (assignCriticalA6) puts a LUT's most critical input there before routing.  And physical A6 is closed to a site whose 5LUT is used (a 5LUT cannot see A6, and a fractured LUT6_2
 +    // needs A6 = 1: its VCC tie is routed after the signals, so a cheap A6 would otherwise be taken by a signal).
-+    static bool lutPinDelayOn()
-+    {
-+        static const bool on = [] {
-+            const char *p = getenv("NEXTPNR_LUT_PIN_DELAY");
-+            return p != nullptr && atoi(p) != 0;
-+        }();
-+        return on;
-+    }
++    // adopted with flow v16 (was NEXTPNR_LUT_PIN_DELAY=1); always on since a17 (the owner: a fix is just fixed)
++    static bool lutPinDelayOn() { return true; }
 +
      DelayInfo getPipDelay(PipId pip) const
      {
          DelayInfo delay;
-@@ -1516,6 +1563,7 @@ struct Arch : BaseCtx
+@@ -1516,6 +1557,7 @@ struct Arch : BaseCtx
      mutable IdString gnd_glbl, gnd_row, vcc_glbl, vcc_row;
      delay_t estimateDelay(WireId src, WireId dst, bool debug = false) const;
      delay_t predictDelay(const NetInfo *net_info, const PortRef &sink) const;
@@ -2666,7 +2659,7 @@ index 6ddb3dff..0e03bb1b 100644
      ArcBounds getRouteBoundingBox(WireId src, WireId dst) const;
      delay_t getBoundingBoxCost(WireId src, WireId dst, int distance) const;
      delay_t getDelayEpsilon() const { return 20; }
-@@ -1663,7 +1711,11 @@ struct Arch : BaseCtx
+@@ -1663,7 +1705,11 @@ struct Arch : BaseCtx
      void assignCellInfo(CellInfo *cell);
  
      void fixupPlacement();
