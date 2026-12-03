@@ -13591,3 +13591,14 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   collatz's shipped cycle in 3 of 4 seeds -> **suite13t_s5a_v15u2cs filed** (collatz / collatz64 x 4 seeds with
   const_split; its prediction in the header). Its judgement: unroll counted loops (v15u2's own A/B), not data-dependent
   ones yet. Formal is NOT called yet: the proofs (formal_requests.md R1-R4) wait until a rewrite is shown to pay.
+### progress 20:05 (**board item 65 queued: our collatz at its knife edge** (ouredge helper, research/data/ouredge/): the GLS edge is 0.861 x ship per iteration (mean of 4 seeds, 0.829-0.927); ours / Dynamatic at both knife edges predicted 1.73; flow v18 prepared, waiting on npnr's a18 build)
+- Ladder of trims (LUT INIT only, the same routes, a13 nextpnr) on flow v16's four collatz routes, judged by the
+  measured-band GLS on item 64's 33 calls at META 0-2: edge rungs 0.927 / 0.829 / 0.830 / 0.858 x ship; every all1
+  (all trimmable lines at 1) FAILS. Ship reproduces mb_v16's GLS exactly. The sizing rule with every guard removed
+  gains only 5 % of the 14 %: it holds UADDI0 at 8 where the GLS passes 5-7. s1's edge is set by col_wide's 2^k - 1
+  calls, which hang only when first out of reset (order-dependent): the board item runs col_wide too (board_wide.sh).
+  First failures include wrong answers (Dynamatic's were hangs only).
+- Ours / Dynamatic for collatz: 1.73 at both knife edges, 1.45 both at margin, 1.59 at both GLS edges (1.64 against
+  item 64's own routes). Prediction and pass criterion in BOARD-QUEUE item 65 (ITEM65_PASS; all1 must FAIL).
+- v18: auto_size.sh's in-place path is the only one (217e8174eb); generator ready; a check run (test_memory_2 s1, the
+  knob-free script on a16) must reproduce sdf cad0cd25; filing waits for np_np_build_a18 and its sha256.
