@@ -386,7 +386,7 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
   FSM gives 7 (S_ACK / S_RTZ / S_NEXT / S_PREP). Completion to write-back is 5 clocks (was 3); bench_done comes >= 3
   clocks plus the RTZ synchroniser after a completion, and the host reads an AXI round trip after that. Nothing in the
   GLS reads the histogram, so the board check is the one that matters: a batch of n identical runs must sum to n in
-  the histogram (the check that found the 2025 bug).
+  the histogram (the check that found the original histogram bug, per gen_bench.py's comment).
 - **Measured** (flow v16's routes rebuilt by your board_rebuild.sh with their own sizes, seed, knobs; pin-inclusive
   bench clock; npnr/data/benchclk/summary.txt):
 
@@ -404,6 +404,6 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
   73.84 = runs_done + 1 >= n_runs -> FSM -> clock enables (4 nets of 2-3.5 ns; runs_done only moves at a completion,
   so the compare can be registered a clock ahead); share_test_2 s3 78.08 = the read mux: bucket_q[0] fans out over the
   64-word mux tree, 8.0 ns on one net (the histogram as one RAMB18 instead of 1024 flops and the mux would remove both
-  hist paths; the 2025 note warns against yosys inferring it, so an instance, port B for the AXI side).
+  hist paths; gen_bench.py's note warns against letting yosys infer it, so an instance, port B for the AXI side).
 - **Kernel P is not touched** (the kernel's netlist is the same; its placement changes, as with any seed). It changes
   every netlist, so it is a flow-version item for your memo keys.
