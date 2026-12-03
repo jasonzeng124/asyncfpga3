@@ -30,6 +30,11 @@ roughly half of your current rate. What to change, in order of what it saves:
   at the first new result, so each local result cost a reply at ~190k context. Instead: run the wait with
   run_in_background, for up to 55 minutes or until the whole batch you need is in (not the first file), and end your
   turn. Read a file whole once, or have one script print the parts you need.
+- **No journal entry when nothing changed.** Today 12 of your 45 entries were "waiting: nothing new" or a list of
+  what is still running; each is a write, a commit and a push. Write when a result, a decision or a problem arrives.
+  The owner, reading today's activity: "surely most of this is not that useful". Your results today were real (the
+  in-place sizing A/B, the unroll A/B, items 63 / 64, the GLS-to-silicon match, the memory-port hazard); the steps
+  around them are what he means.
 - **One helper, not two,** and only for work that needs a separate head. A helper doing what a farm request could
   do is a farm request.
 - **Fewer, bigger steps.** Each reply re-reads ~190k of context: ten small tool calls cost ten times one script that
