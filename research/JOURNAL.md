@@ -13246,3 +13246,24 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   55 / 51 routes, 490 / 476 / 464 / 417 calls. Mock 219 / 219, MOCK_CORRUPT 0 / 4. The 22 routes under 83 MHz on the
   pin-inclusive report are listed in the item (silicon will say whether that report's worst path is one the bench uses).
 - **mb_v16** (73 tasks): the measured-band GLS of the same 219 routes, for per-call board / GLS once item 63 is in.
+### progress 01:46 (P = NA trim, 5 of 6: upper bound small -- brhash -13.5 %, factorial -6.3 %, cmpchain -2.3 %, straight 0, nested 0; sc_v16s1 filed (the corner check on flow v16); mb_v16 fixed before it started)
+- Trim-only from v16's finished state with AUTO_TRIM_SCOPE=all, seed 1, every route PASS 4/4, rule clean, EQUIVALENT:
+
+  | kernel | lines trimmed (v16 -> all) | call latency sum (ns) | change |
+  |---|---|---|---|
+  | brhash | 0 -> 15 | 11916 -> 10308 | -13.5 % |
+  | factorial | 0 -> 17 | 1512 -> 1416 | -6.3 % |
+  | cmpchain | 0 -> 7 | 1536 -> 1500 | -2.3 % |
+  | straight | 0 -> 0 | 720 -> 720 | 0 |
+  | nested | 119 -> 119 (the trim-back had taken them all) | 11436 -> 11436 | 0 |
+  | spmv | 134 -> ? | running | |
+
+  Median so far -2.3 % (prediction: median about -6 %, range -2 .. -15 %: too high). Latency is in 12 ns host cycles,
+  so cmpchain's -2.3 % is 3 cycles over 16 calls. **Unless spmv is large this is a small lever (under the owner's ~10 %),
+  and only an upper bound:** a critical-path-scoped trim keeps less. Closed when spmv lands; one line under "Later".
+- **sc_v16s1 filed** (57 tasks, one seed-1 v16 route each): splitcorner.sh, both racing paths at one prjxray corner and
+  the delay lines 10 % faster, slow (SLOW_MAX) and fast (1.10 x FAST_MIN) points; TC = npnr_a13; the two task patches
+  applied first. Prediction in its header: >= 55 / 57 PASS at each point. v14's local run of 12-01 died with its job at 27 /
+  55, all PASS: v16 is the flow that ships now, so the check moves to it.
+- **mb_v16 fixed while still waiting:** it now applies the two task patches first (two-port routes need port B in the
+  GLS; fasm2net refuses a RAMB18 with port B on without it). mb_v14s234 needs none (v14 has no port B).
