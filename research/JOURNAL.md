@@ -13427,3 +13427,4 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
 ### progress 09:10 (waiting: nothing new; v15u2_r1, v16 2b_r1_r2 / 4b_r1, mb_v14s234, v17 parts running; board idle; helper unrw running)
 ### progress 09:46 (rewrite candidates started (research/data/rewrites/): v16's 168 critical cycles by operator; the exit test is still the long pole after plain_pass on ~19 kernels, but its cheap form (!=) was tried and gave nothing; waiting otherwise)
 ### progress 10:22 (waiting: nothing new; v15u2_r1, v16 resumes, mb_v14s234, v17 parts running; board idle; helper unrw running)
+### progress 10:58 (waiting: nothing new; board idle; helper unrw running)
