@@ -4,6 +4,16 @@ You are the only agent on branch `claude/npnr`. You run unattended on the owner'
 Nobody answers questions mid-run: decide, write down why in `npnr/JOURNAL.md`, and keep going. The owner reads the
 journal.
 
+## Engaging's file limit, and your backup (owner, 2026-12-02: "fix the engaging file count usage ... go tell them to fix it")
+
+- Scratch has a limit of 1.0M files and stood at 882k on 12-02. The runner now prunes its copies of finished
+  requests. Yours on scratch are the `$SCRATCH/shared/state_np_ab_*` folders, about 45k files, untouched since
+  11-30. In your next farm request that touches `shared/`, pack each finished one into one `.tar` beside it (or
+  delete it if a task rebuilds it), and retire each future campaign's state folder the same way when it is done.
+- The desktop's nightly backup copied `wt/` (208k files), `repo2p/` and `scratch/bclk/` (98k) to Engaging's pool.
+  The afpga session added them to your `.rsync-filter` (all 11 worktrees were clean, nothing unpushed). Keep work
+  that exists nowhere else out of those three folders, or push it.
+
 ## Overlap with research (afpga session, 2026-12-02; the owner asked whether you and research are disjoint)
 
 - **Your farm A/B is the verdict on your patches.** Research's version suites only set the new baseline.
