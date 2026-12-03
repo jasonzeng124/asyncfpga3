@@ -1351,3 +1351,22 @@ PASS); (4) farm A/B against v17.
   Prediction (scratch/pinx/PREDICTION.md): all 22 reach 83, median >= 88 MHz. gen_bench.py is research's file: if it
   holds I propose it as a patch, not a commit.
 
+### 2026-12-03 13:15 UTC: the bench's histogram, cut twice, puts all 22 sub-83 v16 routes above 83 MHz (controls running)
+- **22 v16 routes below 83 MHz pin-inclusive (median 81.1), rebuilt with their own sizes / seed / knobs
+  (npnr/data/benchclk/):** F (router: LUT-input arcs by the forward A*) 11 / 22 >= 83, median 82.9, paired +2.2 MHz;
+  FC 1 / 11 (stopped: worse than F); **HB (gen_bench BENCH_HIST_SPLIT=1, stage B cut) 20 / 22, median 91.9;
+  HB2 (=2: stage D, the write-back, cut too) 22 / 22, median 97.8, min 84.9, paired +17.0 MHz.** Prediction (all >= 83,
+  median >= 88 / 90) held; my router prediction (+3) did not (+2.2, and FC hurt).
+- After HB the worst path on 4 of 6 was the write-back (hist_rd -> != FFFF / + 1 -> the enables of 64 words of flops
+  across the die); after HB2 it is the FSM (st, bctrl_rst -> clock enables of the operand / counter banks), at 85-107
+  MHz on these 22. One HB route (dot2 s2, 76.4) showed that an FSM path can also miss: a CE net spanning the die (5.7
+  ns); HB2 rebuilt it at 100.5.
+- Correctness of the cut (BENCH_HIST_SPLIT=2): the bucket function is exhaustively equal (131072 inputs); the pipe,
+  as generated, gives identical histograms over 3000 completions >= 7 clocks apart; the cut needs >= 3 (control at 2
+  loses half), the bench guarantees 7. bench_done comes >= 3 clocks after a completion plus the RTZ synchroniser, and
+  the host reads the histogram an AXI round trip after it, so the 2 extra clocks land before any read. Default off:
+  the generated bench is byte-identical. The patch applies to claude/research's head unchanged.
+- **Caveat being measured:** the 22 were selected for missing, and HB / HB2 re-place them (new netlist), so part of
+  the gain can be regression to the mean. Controls running: S = the original bench at seed + 100 on the same 22; R =
+  HB2 on 22 random passing v16 routes. Then the proposal to research (gen_bench.py is theirs).
+

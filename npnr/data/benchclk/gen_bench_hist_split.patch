@@ -1,0 +1,122 @@
+diff --git a/cells/hw/gen_bench.py b/cells/hw/gen_bench.py
+index e710e06e7c..af7c20797c 100644
+--- a/cells/hw/gen_bench.py
++++ b/cells/hw/gen_bench.py
+@@ -848,35 +848,88 @@ def emit(kernel, is_null, top_name):
+     P("    reg [1:0]  mant;")
+     P("    reg [5:0]  bucket;")
+     P("    wire       lat_hi = |lat_final[31:16];  // above the top octave: saturate")
+-    P("    always @(*) begin")
+-    P("        found1 = 1\'b0;")
+-    P("        lead1  = 4\'d0;")
+-    P("        for (hi = 15; hi >= 0; hi = hi - 1)")
+-    P("            if (!found1 && lat_final[hi]) begin lead1 = hi[3:0]; found1 = 1\'b1; end")
+-    P("        if (lead1 >= 4\'d2)")
+-    P("            mant = lat_final[lead1-1 -: 2];")
+-    P("        else if (lead1 == 4\'d1)")
+-    P("            mant = {lat_final[0], 1\'b0};")
+-    P("        else")
+-    P("            mant = 2\'b00;")
+-    P("        bucket = lat_hi ? 6\'d63 : (lead1 * 6\'d4 + {4\'b0, mant});")
+-    P("    end")
++    # BENCH_HIST_SPLIT=1 (default off: the bench as before, byte for byte).  Stage B (lat_final -> 16-bit leading-one
++    # encoder -> lead1 - 1 -> 2-bit variable select -> lead1 * 4 + mant -> bucket_q) is the bench clock's critical path
++    # on most routes (72 of ~150 v16 rebuilds, 13 of the 17 below 83 MHz pin-inclusive): the placer puts lat_final by
++    # the kernel and the encoder by the PS7, and the path crosses the die twice.  Split, B1 registers the leading one
++    # (and a copy of the 16 bits and the saturate flag), B2 selects the mantissa from the copy; lead1 * 4 + mant is the
++    # concatenation {lead1, mant} (mant < 4).  One clock more from completion to write-back (4, not 3): completions are
++    # at least seven clocks apart (S_ACK/S_RTZ/S_NEXT/S_PREP), so every read still sees the previous write.
++    hsplit = os.environ.get("BENCH_HIST_SPLIT", "0") not in ("", "0")
++    # BENCH_HIST_SPLIT=2: stage D cut too.  With B split, the next path was the write-back (hist_rd -> != FFFF and + 1
++    # -> the enable and data of 64 words of flops spread over the die; dot2 s1 82.3 MHz, 11.2 ns of it routing): D1
++    # registers the increment, its enable and the address, D2 writes them (one clocked writer, as before).  Completion
++    # to write-back is 5 clocks; the next completion's read is >= 7 + 3 clocks after.
++    hsplit2 = os.environ.get("BENCH_HIST_SPLIT", "0") == "2"
++    if hsplit:
++        P("    reg [3:0]  lead1_q;                    // stage B1: leading one of lat_final -> reg")
++        P("    reg [15:0] lat_q;                      // stage B1: lat_final[15:0] -> reg")
++        P("    reg        lat_hi_q, hist_v1;")
++        if hsplit2:
++            P("    reg [15:0] hist_inc;                   // stage D1: hist_rd + 1 -> reg")
++            P("    reg        hist_we2;                   // stage D1: write enable (not saturated) -> reg")
++            P("    reg [5:0]  bucket_q3;")
++        P("    always @(*) begin")
++        P("        found1 = 1\'b0;")
++        P("        lead1  = 4\'d0;")
++        P("        for (hi = 15; hi >= 0; hi = hi - 1)")
++        P("            if (!found1 && lat_final[hi]) begin lead1 = hi[3:0]; found1 = 1\'b1; end")
++        P("    end")
++        P("    always @(*) begin")
++        P("        if (lead1_q >= 4\'d2)")
++        P("            mant = lat_q[lead1_q-1 -: 2];")
++        P("        else if (lead1_q == 4\'d1)")
++        P("            mant = {lat_q[0], 1\'b0};")
++        P("        else")
++        P("            mant = 2\'b00;")
++        P("        bucket = lat_hi_q ? 6\'d63 : {lead1_q, mant};")
++        P("    end")
++    else:
++      P("    always @(*) begin")
++      P("        found1 = 1\'b0;")
++      P("        lead1  = 4\'d0;")
++      P("        for (hi = 15; hi >= 0; hi = hi - 1)")
++      P("            if (!found1 && lat_final[hi]) begin lead1 = hi[3:0]; found1 = 1\'b1; end")
++      P("        if (lead1 >= 4\'d2)")
++      P("            mant = lat_final[lead1-1 -: 2];")
++      P("        else if (lead1 == 4\'d1)")
++      P("            mant = {lat_final[0], 1\'b0};")
++      P("        else")
++      P("            mant = 2\'b00;")
++      P("        bucket = lat_hi ? 6\'d63 : (lead1 * 6\'d4 + {4\'b0, mant});")
++      P("    end")
+     P("")
+     P("    // Stages B/C/D.  Deliberately NOT gated on bench_busy: a completion that")
+     P("    // lands on the last run of a batch still has to finish walking the pipe.")
+     P("    always @(posedge aclk or negedge aresetn) begin")
+     P("        if (!aresetn) begin")
+     P("            bucket_q <= 6\'b0; bucket_q2 <= 6\'b0;")
++    if hsplit:
++        P("            lead1_q <= 4\'b0; lat_q <= 16\'b0; lat_hi_q <= 1\'b0; hist_v1 <= 1\'b0;")
++        if hsplit2:
++            P("            hist_inc <= 16\'b0; hist_we2 <= 1\'b0; bucket_q3 <= 6\'b0;")
+     P("            hist_rd  <= 16\'b0; hist_v2 <= 1\'b0; hist_we <= 1\'b0;")
+     P("        end else begin")
+     P("            // Stage valids must track the DATA, not the completion event: the")
+     P("            // read mux is one stage behind the encoder, so hist_we is two")
+     P("            // stages behind hist_pend and not one.")
+-    P("            bucket_q  <= bucket;            // B: encoder      -> reg")
+-    P("            hist_v2   <= hist_pend;")
++    if hsplit:
++        P("            lead1_q   <= lead1;             // B1: leading one -> reg")
++        P("            lat_q     <= lat_final[15:0];")
++        P("            lat_hi_q  <= lat_hi;")
++        P("            hist_v1   <= hist_pend;")
++        P("            bucket_q  <= bucket;            // B2: mantissa select -> reg")
++        P("            hist_v2   <= hist_v1;")
++    else:
++        P("            bucket_q  <= bucket;            // B: encoder      -> reg")
++        P("            hist_v2   <= hist_pend;")
+     P("            bucket_q2 <= bucket_q;")
+     P("            hist_rd   <= hist_rd_comb;      // C: read mux -> reg")
+     P("            hist_we   <= hist_v2;           // D: read+1 written back, next cycle")
++    if hsplit2:
++        P("            hist_inc  <= hist_rd + 16\'d1;  // D1: increment and its enable -> reg")
++        P("            hist_we2  <= hist_we && hist_rd != 16\'hFFFF;")
++        P("            bucket_q3 <= bucket_q2;")
+     P("        end")
+     P("    end")
+     P("")
+@@ -911,8 +964,11 @@ def emit(kernel, is_null, top_name):
+     P("    // clocked writer, asynchronous readers) while still pipelining the mux.")
+     P("    always @(posedge aclk) begin")
+     P("        if (hist_clr_we)  hist[clr_addr]  <= 16\'b0;")
+-    P("        else if (hist_we && hist_rd != 16\'hFFFF)")
+-    P("                          hist[bucket_q2] <= hist_rd + 16\'d1;")
++    if hsplit2:
++        P("        else if (hist_we2)    hist[bucket_q3] <= hist_inc;   // D2")
++    else:
++        P("        else if (hist_we && hist_rd != 16\'hFFFF)")
++        P("                          hist[bucket_q2] <= hist_rd + 16\'d1;")
+     P("    end")
+     P("")
+     P("    always @(posedge aclk or negedge aresetn) begin")
