@@ -13425,3 +13425,4 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   rebuild to its logged SDF (a rebuild of mine, not size_step's), so not counted. Race-pad path: not exercised.
 ### progress 08:34 (waiting: v15u2_r1 35 / 46, v16 2b_r1_r2 / 4b_r1 running, mb_v14s234 41 / 57, v17 bf1 submitted; board idle; helper unrw running)
 ### progress 09:10 (waiting: nothing new; v15u2_r1, v16 2b_r1_r2 / 4b_r1, mb_v14s234, v17 parts running; board idle; helper unrw running)
+### progress 09:46 (rewrite candidates started (research/data/rewrites/): v16's 168 critical cycles by operator; the exit test is still the long pole after plain_pass on ~19 kernels, but its cheap form (!=) was tried and gave nothing; waiting otherwise)
