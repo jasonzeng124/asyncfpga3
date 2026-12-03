@@ -13449,3 +13449,4 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
 - research/data/corner/measband_v14s234/ (cmp.py): summed BENCHRES cycles, board (item 62) over GLS (mb_v14s234), same
   calls. 168 of 171 routes (sumi3_mem's task timed out), all PASS at the band. Per-kernel spread across 3 seeds 1.2
   points median, so route and kernel share the model's error about equally. SIM-VS-BOARD.md has the row.
+### progress 12:36 (waiting: v15u2_r1 running; board idle; helper unrw running)
