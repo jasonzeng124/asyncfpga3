@@ -25,6 +25,11 @@ points a day) the limit is reached Mon 12/07 18:15, two days before the reset. *
 minutes.** Target until the reset: **about 6 points a day for you** (npnr ~3, the rest of the account ~4), i.e.
 roughly half of your current rate. What to change, in order of what it saves:
 
+- **What your replies were, 12:00-18:30 UTC today** (532 Bash calls, 12 file edits): ~200 were reading in slices
+  (sed / cat / grep / ls / git show), 58 were `wait_res.sh 585` in the FOREGROUND -- a 10-minute wait that returns
+  at the first new result, so each local result cost a reply at ~190k context. Instead: run the wait with
+  run_in_background, for up to 55 minutes or until the whole batch you need is in (not the first file), and end your
+  turn. Read a file whole once, or have one script print the parts you need.
 - **One helper, not two,** and only for work that needs a separate head. A helper doing what a farm request could
   do is a farm request.
 - **Fewer, bigger steps.** Each reply re-reads ~190k of context: ten small tool calls cost ten times one script that
