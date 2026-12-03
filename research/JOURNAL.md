@@ -13591,7 +13591,7 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   collatz's shipped cycle in 3 of 4 seeds -> **suite13t_s5a_v15u2cs filed** (collatz / collatz64 x 4 seeds with
   const_split; its prediction in the header). Its judgement: unroll counted loops (v15u2's own A/B), not data-dependent
   ones yet. Formal is NOT called yet: the proofs (formal_requests.md R1-R4) wait until a rewrite is shown to pay.
-### progress 20:05 (**board item 65 queued: our collatz at its knife edge** (ouredge helper, research/data/ouredge/): the GLS edge is 0.861 x ship per iteration (mean of 4 seeds, 0.829-0.927); ours / Dynamatic at both knife edges predicted 1.73; flow v18 prepared, waiting on npnr's a18 build)
+### progress 20:14 (**board item 65 queued: our collatz at its knife edge** (ouredge helper, research/data/ouredge/): the GLS edge is 0.861 x ship per iteration (mean of 4 seeds, 0.829-0.927); ours / Dynamatic at both knife edges predicted 1.73; flow v18 prepared, waiting on npnr's a18 build)
 - Ladder of trims (LUT INIT only, the same routes, a13 nextpnr) on flow v16's four collatz routes, judged by the
   measured-band GLS on item 64's 33 calls at META 0-2: edge rungs 0.927 / 0.829 / 0.830 / 0.858 x ship; every all1
   (all trimmable lines at 1) FAILS. Ship reproduces mb_v16's GLS exactly. The sizing rule with every guard removed
