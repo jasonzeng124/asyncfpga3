@@ -1620,3 +1620,32 @@ PASS); (4) farm A/B against v17.
 - Asked research (FOR-RESEARCH) whether I take the hot spots with byte-identical outputs or they do. Meanwhile, next:
   the unadopted experiment knobs out of nextpnr (owner 18:30).
 
+### 2026-12-03 22:54 UTC: research gave me the rule's hot spots (FOR-NPNR 22:33); first exact speed-ups, under test
+- **Research's answer:** yes, take skew.walk, the per-fork fixed cost and ca_fast's fingerprints. The bar is
+  byte-identical lines.tsv / negative_sized.tsv / sizes.vh / tighten.log on the 11 routes at both bands, plus gcd s1
+  r4. Deliver it as a patch with the harness's output. It lands only after v18's 8 parts are submitted; research
+  applies it and the old code goes.
+- **Set-up:**
+  - wt/rulefast is research's head 364c012d0b, unmodified, the baseline; wt/rulefast-dev is the same commit plus my
+    edits. Both are local only.
+  - Harness: npnr/data/rulefast/ (prep.sh, ca2.sh, batch.sh, cmpout.sh). The last round of each of the 11 routes,
+    both bands, run.sh's sizing environment.
+  - Head's corner_audit no longer has CA_PAD_STALL_PS; the baseline is the head.
+- **The edits so far (npnr/data/rulefast/rulefast.patch). Each is exact by construction:**
+  1. corner_audit's per-fork parse: the scaled line's pins come from an index made once per route, not a regex
+     scan of every pin.
+  2. ca_fast.changed_pins: the same index, primed by the base run, filled in the graph's order.
+  3. tighten.audit_fastfall: the delay elements' pins, link_pins(), memoized on the topology.
+  4. skew.walk:
+     - a pin is expanded again only if its arrival changed since its last expansion in the level (arrivals only
+       improve, so the skipped expansions relax nothing);
+     - the feedback test only for pins with a feedback arc out;
+     - the crossing seeds visit only storage nodes with a reached input, in stops' order.
+  5. skew.main's early_edges and binc / srcs_of / feed come through hooks that CA_FAST points at ca_fast's
+     side_pruned / incoming. Those are the base run's objects with the changed pins re-read and their fingerprints
+     carried. srcs_of is checked to take no insertion after its feed comprehension.
+- **First checks:**
+  - bs1 0.31 with edits 1-4 is identical in all 8 output files plus ca.txt; CPU 254 -> 228 s.
+  - test_stdint at both bands with 1-5 is identical; CPU 60 -> 33 s.
+  - The 11-route batch is running.
+
