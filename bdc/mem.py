@@ -246,23 +246,6 @@ MEM_FASTFALL = os.environ.get("BDC_MEM_FASTFALL", "0") in ("1", "2")
 # bd_mem_ff's argument (its header) is about the RAM's own edges and the station's release, which this port shares.
 # =1 is left as it was: the mff A/B's resume parts still run under it.
 MEM_FASTFALL_ARB = os.environ.get("BDC_MEM_FASTFALL", "0") == "2"
-# BDC_MEM_HOSTSPLIT=1 (opt-in, 2026-12-03): the host split of an arbitrated / two-port port's acknowledge with no
-# race left between two branches of one fork (HOST ARB below has both forms).  The old split's phase bit held on the
-# RAM's acknowledge, `hphase = ~rst & (h_req | (hphase & ack))`, `k_ack = ack & ~hphase`: when a host access ended,
-# ack fell at the k_ack gate directly and hphase rose there one LUT later, and a route whose direct branch is the
-# slower one pulses the kernel's acknowledge (test_memory_2 s1 / s2 on nextpnr a16: 59 / 39 ps runts on every host
-# access, every draw FAIL; research/data/inplace_ab/hazard_test_memory_2_s1/).  No rule checks such a fork.
-# Under the knob the phase bit is set by the host request and cleared by the KERNEL's request,
-#     hphase = ~rst & (h_req | (hphase & ~k_req))            (LUT6 INIT 0x00BA, I0 h_req, I1 k_req, I2 hphase, I3 rst)
-# so it changes only when a new phase's request rises, while the RAM's acknowledge is low (the bench's obligation,
-# unchanged: the host and the kernel are never live at once), and the RAM's request waits for it,
-#     m_req = (k_req & ~hphase) | (h_req & hphase)           (LUT6 INIT 0xCA, I0 k_req, I1 h_req, I2 hphase)
-# so the acknowledge of that request can only rise after hphase has switched at the request's own gate.  What is
-# left is the order of hphase's two branches (into m_req, and into the k_ack / h_ack gates) against a whole RAM
-# access (setup line, RAM, clock-to-out line), not against one LUT.  A request that arrives with hphase already in
-# its phase (every access but the first of a phase) goes through the m_req LUT as before: the request reaches the RAM
-# no earlier than it did, the data path is unchanged.  Unset, every port is emitted byte for byte as before.
-HOSTSPLIT = os.environ.get("BDC_MEM_HOSTSPLIT", "0") == "1"
 
 # One RAMB18E1 in x18 mode: 1024 words of 16 data bits (plus 2 parity, unused).
 RAM_WORDS = 1024
@@ -470,11 +453,16 @@ module {name}
     // So the port sees one clean four-phase transaction per access and is free
     // again the moment the RAM answered, whatever the station's operands are
     // still waiting for downstream.
+    //
+    // done (O6) and p_req (O5) are ONE fractured LUT site.  As two LUTs, p_req = joined & ~done was an isochronic
+    // fork: on joined's fall the direct branch must beat joined -> udone -> done, and nothing held the two sinks
+    // together (audit T258 fork 2: margin 66 ps on its worst own route, the LUT's delay alone; a loss is a pulse on the
+    // port's request).  Here joined reaches both functions through one pin, so done can only fall after joined's fall
+    // is on it, and p_req stays 0.
     wire done;
-    (* keep *) LUT6 #(.INIT(64'h00C8_00C8_00C8_00C8)) udone (
-        .I0(p_ack), .I1(joined), .I2(done), .I3(rst), .I4(1'b0), .I5(1'b0),
-        .O(done));
-    (* keep *) LUT2 #(.INIT(4'h2)) upr (.I0(joined), .I1(done), .O(p_req));
+    (* keep *) LUT6_2 #(.INIT(64'h00C8_00C8_0C0C_0C0C)) udone (
+        .I0(p_ack), .I1(joined), .I2(done), .I3(rst), .I4(1'b0), .I5(1'b1),
+        .O5(p_req), .O6(done));
 
 {"    // BDC_MEM_NEG_STORE=" + NEG_STORE + ": THE NEGATIVE CONTROL, WRONG ON PURPOSE." + chr(10) if store and NEG_STORE else ""}    assign p_addr  = {"a_data ^ " + str(aw) + "'d1" if store and NEG_STORE == "addr" else "a_data"};
     assign p_wdata = {("d_data ^ " + str(dw) + "'d1" if NEG_STORE == "data" else "d_data") if store else f"{dw}'b0"};
@@ -705,26 +693,22 @@ endmodule
 # bit that is the station's own `hold` C-element (0x00EA):
 #     hphase = ~rst & (h_req | (hphase & m_ack))     rises with the host request, falls once the RAM has reset
 #     A0 = m_ack & ~hphase        h_ack = m_ack & hphase
+# hphase and A0 are one LUT6_2 (O6 / O5, _host_split): a separate A0 gate is an isochronic fork that FAILs on routes.
 # The obligation (never a host request while the arbiter's request is live, nor the reverse) is the plain port's,
 # on one slot: the simulation check below reports a violation, gen_memport_mon.py checks it on a routed netlist.
-def _host_split(h_req, k_req, ack, req):
-    """The phase bit and the RAM request of a port with a host slot (BDC_MEM_HOSTSPLIT above): the Verilog lines
-    that drive `hphase` and `req` (and, under the knob, declare both).  Unset, the text every port had before."""
-    if not HOSTSPLIT:
-        return "\n".join([
-            "    (* keep *) LUT6 #(.INIT(64'h00EA_00EA_00EA_00EA)) uhphase (",
-            f"        .I0({h_req}), .I1({ack}), .I2(hphase), .I3(rst), .I4(1'b0), .I5(1'b0),",
-            "        .O(hphase));",
-            f"    wire {req} = {k_req} | {h_req};"])
+def _host_split(h_req, k_ack, ack):
+    """uhphase: the phase bit (O6) and the kernel slot's acknowledge (O5) from ONE fractured LUT site.  The ack reaches
+    both functions through one physical pin, so hphase (O6, routed back to I2) can only fall after the ack's fall is
+    already on that pin, and O5 = ack & ~hphase stays 0 whatever the routes (the library's one assumption: a LUT does
+    not glitch on a single input change, as for every C-element and bd_arbiter's ustate / R0).  Before 2026-12-03 the
+    gate was a separate LUT, an isochronic fork no rule checks: on nextpnr a16's in-place routes of test_memory_2 s1 / s2
+    the direct branch lost by 6-98 ps and every host access pulsed the kernel's acknowledge (research/data/
+    inplace_ab/hazard_test_memory_2_s1/; audit T258 fork 1 / 1b, its fix (b1)).  The host's own h_ack = ack & hphase
+    needs nothing: both inputs fall at an access's end and rise at its start, and such an AND cannot pulse."""
     return "\n".join([
-        f"    wire hphase, {req};",
-        "    // BDC_MEM_HOSTSPLIT=1: hphase = ~rst & (h_req | (hphase & ~k_req)); the request waits for it",
-        "    (* keep *) LUT6 #(.INIT(64'h00BA_00BA_00BA_00BA)) uhphase (",
-        f"        .I0({h_req}), .I1({k_req}), .I2(hphase), .I3(rst), .I4(1'b0), .I5(1'b0),",
-        "        .O(hphase));",
-        "    (* keep *) LUT6 #(.INIT(64'h0000_0000_0000_00CA)) uhreq (",
-        f"        .I0({k_req}), .I1({h_req}), .I2(hphase), .I3(1'b0), .I4(1'b0), .I5(1'b0),",
-        f"        .O({req}));"])
+        "    (* keep *) LUT6_2 #(.INIT(64'h00EA_00EA_0C0C_0C0C)) uhphase (",
+        f"        .I0({h_req}), .I1({ack}), .I2(hphase), .I3(rst), .I4(1'b0), .I5(1'b1),",
+        f"        .O5({k_ack}), .O6(hphase));"])
 
 
 def _emit_port_arb_host(aw, dw):
@@ -759,7 +743,7 @@ def _emit_port_arb_host(aw, dw):
         ]
     joinacks = ("    assign m_ack = ram_ack[0];" if n == 1 else
                 f"    bd_ctree #(.N({n})) uackj (.a(ram_ack), .rst(rst), .q(m_ack));")
-    hsplit = ("" if HOSTSPLIT else "    wire hphase;\n") + _host_split("s_req[2]", "k_req", "m_ack", "m_req")
+    hsplit = "    wire hphase;\n" + _host_split("s_req[2]", "k_ack", "m_ack")
     return f"""
 // memory port, {aw}-bit address, {dw}-bit word, 2 arbitrated kernel slots + 1 host slot outside the arbiter.
 // Generated by bdc/mem.py (HOST ARB) -- do not edit.  DSETUP / DCO: as every bdc_memport.
@@ -785,7 +769,7 @@ module {name} #({parlist})
         .r2(s_req[1]), .A2(s_ack[1]),
         .R0(k_req), .A0(k_ack), .g1(g1), .g2(g2));
 {hsplit}
-    assign k_ack = m_ack & ~hphase;
+    wire m_req = k_req | s_req[2];
     assign s_ack[2] = m_ack & hphase;
 {chr(10).join(mux)}
 
@@ -870,9 +854,9 @@ def emit_port_2p(aw, dw, host=False):
                     f"    bd_ctree #(.N({n})) uackj_b (.a(b_ram_ack), .rst(rst), .q(b_ack));")
     if host:
         reqblock = "\n".join([
-            "    wire a_ack, b_ack;" if HOSTSPLIT else "    wire a_ack, b_ack, hphase;",
-            _host_split("s_req[2]", "s_req[0]", "a_ack", "a_req"),
-            "    assign s_ack[0] = a_ack & ~hphase;",
+            "    wire a_ack, b_ack, hphase;",
+            _host_split("s_req[2]", "s_ack[0]", "a_ack"),
+            "    wire a_req = s_req[0] | s_req[2];",
             "    assign s_ack[2] = a_ack & hphase;",
             "    wire b_req = s_req[1];",
             "    assign s_ack[1] = b_ack;"])

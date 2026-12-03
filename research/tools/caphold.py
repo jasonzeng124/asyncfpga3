@@ -73,6 +73,8 @@ def main():
     for st in sorted(stations):
         insts = stations[st]
         done = [p for p in pins if T.pin_split(p)[0] == st + ".udone" and T.is_output(p) and p in stops]
+        if len(done) > 1:   # udone is a LUT6_2 since 2026-12-03: done is O6 (O5 is the port claim, p_req)
+            done = [p for p in done if T.pin_split(p)[1] == "O6"]
         capen = [p for p in pins if T.pin_split(p)[0] == st + ".ucapen" and T.is_output(p)]
         if len(done) != 1 or len(capen) != 1:
             print(f"{st}: no single udone / ucapen output ({done} / {capen}) -- not measured")
