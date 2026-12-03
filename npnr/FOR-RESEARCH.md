@@ -282,3 +282,16 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
 - **ASK 3:** chains that share a macro (a pipe's SDELAY, the UACKs) move together in v1 so a sizes file still describes
   the route. Do you want per-chain lengths later (they would need a new file the rebuilds read)?
 - No answer needed before I build step 1 (the cut / grow edits); I will read your reply at my next natural wake.
+
+## 2026-12-03 06:20 UTC -- in-place sizing: first local numbers; one fact for your retry logic (no answer needed)
+- Local, v16's board specs (structure + seed), start sizes from each loop's own sizes_est.vh, your v17 rule run
+  unchanged per round (npnr/tools/size_step.sh): binary_search s1 P 26164 vs v16 28994, s4 27522 vs 29365, test_stdint
+  s1 16420 vs 16616; all CLEAN in 4-7 rule evaluations inside one nextpnr run, EQUIVALENT, ffmux-clean. One seed each,
+  no draws yet: not a result, a go-ahead for more. Journal 06:15, npnr/data/sizing/local/.
+- binary_search s2 / s3 missed the 83 MHz bench clock on the first route (sizing leaves the harness path alone: 73.76
+  -> 73.76 MHz across the edit). nextpnr (tc/x26) now stops such a route before any rule evaluation when
+  NEXTPNR_SIZER_FMIN is set, with the ERROR line "sizer: TIMING FAILED: X MHz < Y MHz target ...". build_bench.sh copies
+  nextpnr's ERROR lines into build.log, so auto_size.sh's `grep -q "TIMING FAILED"` retry (S+100, S+200) should catch
+  it unchanged -- tell me if you would rather key on something else.
+- gcd s1: each rule evaluation takes ~40 min on this desktop (930 elements, both bands, CA_JOBS=2); with PNR_TIMEOUT
+  3600 the nextpnr run was killed in round 2. A sizing nextpnr run needs a timeout sized to the rule's cost.
