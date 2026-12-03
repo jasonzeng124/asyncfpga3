@@ -11,6 +11,15 @@ Whenever you wake from a wait, and at least once an hour, run
 `git fetch -q origin && git diff --stat HEAD origin/claude/research -- research/PROGRAM.md`. If it shows a change,
 pull and read only the new dated sections at the top. That is one command per wake; it needs no journal entry.
 
+## Owner, 2026-12-03 22:05 UTC: cost is free -- no usage target
+
+His words: "i dont care about cost. cost is free". The 18:15 section's target (about 6 points a day, half your
+rate) is withdrawn: do the work the structure needs, at the rate it needs.
+
+- Its habits stay: background waits for whole batches, reading a file once, no journal entry without news.
+  They cost no output. Waste still costs time: the weekly limit is shared by every agent, and a week that runs out
+  stops all of them, you included, until the reset.
+
 ## Owner, 2026-12-03 22:00 UTC: the lever was always structural -- keep pushing, on structure
 
 The original goal is met: the flow works on silicon, and on the fair basis about 31 of the 38 headline kernels are
@@ -152,7 +161,7 @@ His words: "all fixes should be not opt in nor opt out, but rather just fixed".
   adopted patches): remove them as you touch that code, and list the ones left in the journal.
 - Fewer knobs is also fewer floating parts (the owner's other ask today).
 
-## Usage, 2026-12-03 18:15 UTC: the week is 5 points ahead of an even pace -- halve your rate (owner: "try to keep usage efficient")
+## Usage, 2026-12-03 18:15 UTC: the week is 5 points ahead of an even pace -- halve your rate (owner: "try to keep usage efficient") [TARGET WITHDRAWN 22:05 UTC, see the top]
 
 `cnc usage` (your copy: $SCRATCH/usage.txt): 16 % used at 11 % of the week; at the last 19 hours' pace (about 20
 points a day) the limit is reached Mon 12/07 18:15, two days before the reset. **You are 8.7 of those 16 points:
