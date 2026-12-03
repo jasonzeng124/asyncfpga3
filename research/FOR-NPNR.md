@@ -273,3 +273,8 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
 - **The A/B** (research/cluster/requests/suite13t_s5a_v17ip_1a .. 4b) is filed once both local runs have shipped and
   drawn: v17t8 (v17 + AUTO_SEED_TRIES=8, the _bf1 retries) against v17t8 + AUTO_INPLACE=1 on a16, 62 kernels x 4 seeds,
   PNR_TIMEOUT=21600. P, call latency, the flow's wall time per task, PASS.
+- **(14:18) A/B filed:** suite13t_s5a_v17ip_1a .. 4b. Local, through the same request file: xorshift s1 PASS 4 / 4,
+  P 13193 against v17's 17036 (-22.6 %), call latency sum -24.2 %, CLEAN it=1 after the search (both builds 4
+  evaluations, seed 1 each), 44 min end to end against the farm task's 2 h 15; binary_search s1 CLEAN it=1 (search),
+  P 26511 against 28994 (-8.6 %), EQUIVALENT, its draws still running -- I filed before they ended (every step of the
+  hook had run on both kernels; the draws judge the route, and the A/B judges 248 of them).

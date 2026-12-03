@@ -13489,3 +13489,14 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
 - Local in-place runs: xorshift s1 shipped it 0 to the search (P 18538 untrimmed = trimmed: the trim moved no line on
   the cycle); the search took a fork-out link (predicts 14644 ps) and builds it in place. binary_search s1 it 0: 5
   evaluations, clean, 386 -> 249 macro elements.
+### progress 14:18 (**the in-place sizing A/B FILED: suite13t_s5a_v17ip_1a .. 4b** (v17t8 + AUTO_INPLACE=1 on a16, 62 x 4); local: xorshift s1 P -22.6 % PASS 4 / 4, binary_search s1 P -8.6 % (draws running); **freeze until all 8 parts are submitted**)
+- Local (request file through local_part.sh): xorshift s1 CLEAN it=1 (the search's fork-out link, built and sized in
+  place), P 13193 vs v17 17036, call sum 25068 vs 33060 ns, PASS 4 / 4, 44 min; binary_search s1 it 0 P 29632, the
+  search's route it 1 P 26511 vs v17 28994, EQUIVALENT, rule-clean; draws running at filing. In both the trim moved
+  little (xorshift: nothing on the cycle; binary_search: 3 chains, -0.7 %): the sizer leaves lines at the rule's need.
+- Prediction (in the headers): P geomean -5 .. -10 % against v17t8 over the pairs both ship; call latency down about as
+  much; >= 85 % CLEAN at it 0 (before the search); no draw FAIL; PASS count within 2 of v17t8's per seed; wall time per
+  task lower at the median.
+- **Freeze** (farm-parts-checkout-at-submit; memo keys): no edit to research/tools/auto/auto_size.sh,
+  research/tools/inplace/, research/tools/{eventgraph,suite,fifteen}, cells/, bdc/, corner_audit.py, ca_fast.py until
+  all eight v17ip parts are submitted.
