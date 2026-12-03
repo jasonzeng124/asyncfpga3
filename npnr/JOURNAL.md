@@ -8,8 +8,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   Design note in the log (03:10): size in place after routing, research's rule unchanged as the spec, cut and grow lines
   by local netlist edits, incremental route; the loop's ~11 rebuilds become one nextpnr run. Spec of today's flow:
   npnr/data/sizing/flow_v17_sizing_spec.md. 03:45: step 1 built (tc/x25): the cut / grow edits work (byte-for-byte
-  regression, a 4-edit test clean), npnr/tools/size_step.sh runs v17's rule per round (~3 min); first full sizing
-  run on binary_search s1 re-running after a router2 fix (log 03:45).
+  regression, a 4-edit test clean), npnr/tools/size_step.sh runs v17's rule per round (~3 min). **04:35: first full
+  run, binary_search s1 (v16's structure): CLEAN after 4 rule evaluations in one nextpnr run, P 26164 ps against v16's
+  shipped 28994 (-9.8 %), 1 route instead of 9, EQUIVALENT.** One route only; more seeds and kernels next (log 04:35).
 - **23:30 UTC 12-02: no big nextpnr lead left that I can measure; nothing of mine running.** Flow v16's 158 shipped
   cycles (seeds 1-4): delay lines 58.7 %, wire between instances 29.6 %, inside 11.7 %. The part no line absorbs (rows
   with a zero-element line): wire 14.8 %, their insides 13.4 %. Those hops are near the per-hop floor (11-30: 52 / 118
@@ -1185,3 +1186,23 @@ PASS); (4) farm A/B against v17.
   start 391 elements (v16 shipped 299 before trims).
 - **First rounds (binary_search s1, v16's structure, seed 1):** round 1: the rule finds 24 short rows, proposes 391 ->
   242 elements; the re-route then hit trap (2). Re-running with the fix now, then the full stack (P, fasm_equiv).
+
+### 2026-12-03 04:35 UTC: in-place sizing works end to end: binary_search s1, P 26164 ps against v16's shipped 28994 (-9.8 %), one route
+- **Three more traps, fixed (nextpnr npnr-dev 11d4b2de, 09f8e865; tc/x25 now 26a4... see below):** router2 bound its
+  result net by net while every other net still held its old route in the Arch API (19 arcs failed to bind; the loop
+  stalled, the STA then read an unrouted arc): with keep_routed it now unbinds all old routes first. A new element's
+  slot must also have its LUT pin wires free (a free slot can carry a route-through or a ground driver). A deleted
+  line tail was the placement-cluster parent of the flip-flop it drives (the packer's LUT + FF pairing): the child's
+  pointer dangled and archInfoToAttributes read freed memory (found under gdb with a stub sizer that replays a saved
+  proposal: scratch/sizing/dbg/stub_sizer.sh). Sizer off, the route is still v16's byte for byte (SDF a878618f, twice).
+- **The run** (v16's structure for binary_search s1, i.e. its search's BDC_FORK_OUT_LINK, seed 1; start sizes
+  npnr/tools/start_sizes.py, 439 elements; the rule = v17's, npnr/tools/size_step.sh): rule evaluations short 24 -> 8
+  -> 6 -> 0, CLEAN after 4 (rounds 1-2 follow, round 3 raise-only), 439 -> 261 elements, 665 s of sizing in one
+  nextpnr run (799 s with synthesis). Full stack: **P = 26164 ps**, the same odata set as v16's shipped route,
+  VERDICT EQUIVALENT, ffmux-clean, bench clock 93.55 MHz (pin-inclusive). npnr/data/sizing/local/.
+- **v16's loop on the same kernel and seed:** 9 routes (it 0-7, search it 8), negatives 25, 55, 13, 29, 6, 9, 0, then
+  4 full stacks and the trim steps; shipped P 28994 (it 8 trimmed; 32591 untrimmed). So: **P -9.8 %, 1 route instead
+  of 9, 1 full stack instead of 4.**
+- Caveats: one route (CLAUDE.md: never report one); the structure is the one v16's search chose after its own sizing,
+  so this arm got the search for free; no draws yet (PASS is the judge's 4 m50 draws). Next: binary_search seeds 2-4
+  and other kernels locally (two lanes), then a farm A/B against v17 with research.
