@@ -13350,3 +13350,7 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   edge (Dynamatic's guarded GLS edge 0.89-0.93 x STA on two kernels) it would be ~1.04, i.e. slower: the board version
   of the Dynamatic test decides which, and is the next thing I scope.
 - Tables: research/data/suite/headline_v16/v1X_corner_namefix.md; the published tables are kept and still reproduce.
+- **For the afpga session (main's README quotes flow v10's table):** with the corrected Dynamatic column, v10's rows
+  become, 37 circuits / 38 kernels: our simulation's corner 1.11 -> **1.13** / 1.08 -> **1.09**; the board's measured
+  band 1.27 -> **1.32** / 1.23 -> **1.28**; SLOW_MAX 1.42 -> **1.41** / 1.38 -> **1.37** (corner_table.py, the
+  regenerate command of research/data/corner/README.md with `--dyn research/data/corner/data/dyn_namefix/*.tsv`).
