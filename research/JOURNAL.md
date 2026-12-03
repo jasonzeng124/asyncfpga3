@@ -13428,3 +13428,11 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
 ### progress 09:46 (rewrite candidates started (research/data/rewrites/): v16's 168 critical cycles by operator; the exit test is still the long pole after plain_pass on ~19 kernels, but its cheap form (!=) was tried and gave nothing; waiting otherwise)
 ### progress 10:22 (waiting: nothing new; v15u2_r1, v16 resumes, mb_v14s234, v17 parts running; board idle; helper unrw running)
 ### progress 10:58 (waiting: nothing new; board idle; helper unrw running)
+### progress 11:33 (v16's last resumes done: video_filter s2, share_test_1 s4 PASS; sobel s2 / s4 and video_filter s4 at the 720-min limit again, near the end -> resumed once more; v17 bf1: dot2 s1 / gather s1 now ship)
+- v16_2b_r1_r2: video_filter s2 PASS 4/4 (P 44265); sobel s2 TIMEOUT after "final it 11 after the trim-back". v16_4b_r1:
+  share_test_1 s4 PASS (P 20444); sobel s4 TIMEOUT at "final it 11 untrimmed", video_filter s4 at "final it 13 untrimmed"
+  (a search route). Filed suite13t_s5a_v16_2b_r1_r2_r3 (sobel s2) and suite13t_s5a_v16_4b_r1_r2 (sobel s4, video_filter
+  s4) with mk_resume.py; their $SHARED state is there (state_v16/{sobel_2,sobel_4,video_filter_4}). sobel has never
+  finished in any flow (v14: two resumes): if these time out too, no further resume, and sobel stays "no result".
+- v17 _bf1 (8 seed tries), first results: dot2 s1 PASS (P 22758, v16 20964, +8.6 %), gather s1 PASS (28162, v16 30094,
+  -6.4 %); 15 bench-clock misses before they shipped. Inside the prediction (+-10 %).
