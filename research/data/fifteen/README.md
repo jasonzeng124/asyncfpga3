@@ -1,3 +1,13 @@
+**FLOW v16 NEARLY COMPLETE, BOTH SIDES AT ONE CORNER, DYNAMATIC'S COLUMN CORRECTED (2026-12-03 11:34 UTC;
+research/data/suite/headline_v16/README.md).** 61 of 61 kernels attempted pass (sobel: no result yet, resumed).
+Ours / Dynamatic's on-merges circuit, geometric mean over the same 38 kernels as flow v14's complete table (37
+circuits in brackets, digitsum counted once): **both at the board's measured band 0.916 (0.941)**, both at prjxray's
+SLOW_MAX 0.961 (0.985), both at our flow column 0.784 (0.804); flow v14 on the same kernels 1.160 / 1.236 / 0.992.
+So v16 is faster than Dynamatic at both corners **with Dynamatic at its static period**. In our routed GLS
+Dynamatic's collatz runs right down to 0.80 x that period (4 + 4 routes; 0.89-0.93 x with our guard on its data
+paths); if that held suite-wide, v16 would be about level (~1.0) at the measured band. Board item 64 measures
+Dynamatic's edge on silicon. The partial tables below are kept as published.
+
 **FLOW v14 COMPLETE, v15 AND v16 PARTIAL, BOTH SIDES AT ONE CORNER (2026-12-01 20:20 UTC; research/data/suite/headline_v16/
 has the tables and commands).** The automatic column (one switch, no list of kernels) against Dynamatic's on-merges
 circuit, its simulated cycles per iteration times its period re-timed by the prjxray calculator our simulation uses

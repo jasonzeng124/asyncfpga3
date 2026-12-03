@@ -23,6 +23,20 @@ campaign (flows v13 on record P at the flow column, P_slowmax and P_meas in each
 Partial: v15's and v16's 720-min kernels are in resume parts; v16's seeds 3 / 4 are not all in. Out of the 34 for that
 reason (in v14's 38): digitdiv, digitsum, iterative_division, stencil_2d, video_filter.
 
+**Flow v16 nearly complete (2026-12-03 11:34 UTC; origin/claude/cluster at efde14516b): every part and resume in but
+sobel s2 / s4 and video_filter s4 (resumed again).** `v16final_table.md` (suite_table.py over all v16 parts and resumes),
+`v16final_rows.tsv` / `_dropped.txt` (results_to_rows.py: 168 routes kept of 241; 71 with P = NA, 2 BUILD-FAILED),
+`v16final_corner_namefix.md` (corner_table.py `--dyn research/data/corner/data/dyn_namefix/*.tsv`). 61 of 61 kernels
+attempted pass; sobel has no result yet.
+
+| ours / Dynamatic (corrected column), the SAME 38 kernels | both at our flow column | both at the measured band | both at SLOW_MAX |
+|---|---|---|---|
+| v14 (complete) | 0.992 (37 circuits: 1.019) | 1.160 (1.191) | 1.236 (1.267) |
+| **v16 (nearly complete)** | **0.784 (0.804)** | **0.916 (0.941)** | **0.961 (0.985)** |
+
+Dynamatic is timed at its static period here. In our routed GLS its collatz runs right down to 0.80 x that period
+(research/data/dynsil/, research/data/dynsil/board/; board item 64 measures it on silicon).
+
 **Corrected 2026-12-03 05:14 UTC: Dynamatic's column re-timed with cell names read right** (research/data/corner/data/
 dyn_namefix/README.md: xray_delay.py had kept nextpnr's unscaled delays on Dynamatic's backslash-named compare and
 multiplier cells, on 48 of 62 kernels). `v1X_corner_namefix.md` = corner_table.py with `--dyn

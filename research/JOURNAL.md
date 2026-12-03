@@ -13436,3 +13436,12 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   finished in any flow (v14: two resumes): if these time out too, no further resume, and sobel stays "no result".
 - v17 _bf1 (8 seed tries), first results: dot2 s1 PASS (P 22758, v16 20964, +8.6 %), gather s1 PASS (28162, v16 30094,
   -6.4 %); 15 bench-clock misses before they shipped. Inside the prediction (+-10 %).
+### progress 11:34 (**the v16 headline, nearly complete, with the corrected Dynamatic column: ours / Dynamatic 0.916 at the measured band, 0.961 at SLOW_MAX, over the same 38 kernels as v14's complete 1.160 / 1.236**)
+- suite_table.py: 61 of 61 kernels attempted pass (no FAIL on any judged route); results_to_rows.py: 168 of 241
+  routes kept (71 P = NA, 2 BUILD-FAILED); corner_table.py with dyn_namefix. 37 circuits (digitsum once): 0.941 /
+  0.985 / 0.804. Files research/data/suite/headline_v16/v16final_*; fifteen README's top block says it, with the
+  Dynamatic-edge caveat (at its GLS edge with guard, v16 would be ~level). Missing: sobel (never finished in any flow;
+  s2 / s4 resumed again), video_filter s4.
+- **For the afpga session:** this is the number for main's README when it moves past v10: v16 / Dynamatic, both at the
+  measured band, 0.941 over 37 circuits (0.916 over 38 kernels), SLOW_MAX 0.985 (0.961), our corner 0.804 (0.784);
+  plus the caveat that Dynamatic is at its static period (board item 64 pending).
