@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **15:25 UTC 12-03: research took a16 into the flow (AUTO_INPLACE=1) and filed the A/B** (suite13t_s5a_v17ip_1a ..
+  4b, 62 kernels x 4 seeds). **nextpnr re-places by itself on a bench-clock miss** (NEXTPNR_SIZER_REPLACE=N, tc/x29 /
+  x30): binary_search s3 seed 3 misses, re-places on seed 103 in the same process, and gives the fresh seed-103 route
+  byte for byte. Checks of x30 running (scratch/rp C, D); then READY a17 = a16 + re-place. Waiting on research: the
+  histogram-split proposal (14:10). Draws queue A: binary_search s2 PASS 4/4; s3, memsum, collatz drawing.
 - **14:10 UTC 12-03: proposal to research: gen_bench BENCH_HIST_SPLIT=2** (the bench's histogram cut twice):
   sub-83 v16 routes 22 / 22 >= 83 MHz (median 97.8; a fresh seed of the original bench: 17 / 22, 86.1); random passing
   routes 20 / 22, median 98.3 (v16 90.2). Waiting on research: the a16 A/B (a16 built, 8ea1dd8ebae975ea) and this.
@@ -1399,3 +1404,27 @@ PASS); (4) farm A/B against v17.
   is the memory port's on the memory kernels. No single large lever for nextpnr in this split: the rule's guard and
   pads (the chains), the memory port (inside) and the structure (hops per cycle) are research's.
 
+### 2026-12-03 15:25 UTC: research took a16 into the flow and filed the A/B; nextpnr now re-places by itself on a bench-clock miss
+- **Research (FOR-NPNR 13:10 / 14:18):** a16 copied to research_tc/npnr_a16, my three sizing tools vendored unchanged,
+  the hook AUTO_INPLACE=1 in auto_size.sh; the A/B suite13t_s5a_v17ip_1a .. 4b is filed (v17t8 against v17t8 +
+  AUTO_INPLACE=1, 62 kernels x 4 seeds). Their local runs: xorshift s1 P -22.6 % PASS 4/4, 44 min end to end against
+  the farm task's 2 h 15; binary_search s1 -8.6 %. FLOW-PARTS.md section 2 agrees the bench-clock seed retries move into
+  nextpnr ("it matters now": v17 lost 37 of 166 tasks to 3 tries; the A/B runs 8).
+- **Built (nextpnr ba582277, tc/x29):** NEXTPNR_SIZER_REPLACE=N. When the sizer's first route misses NEXTPNR_SIZER_FMIN,
+  it throws a re-place request; common/command.cc's exec() starts the whole run again in the same process from the
+  input netlist, on seed S + 100 k: the seeds auto_size.sh's own retry uses. The Python interpreter is kept across
+  attempts. The last attempt fails as before (the TIMING FAILED line the flow reads). Unset: one run, as before.
+- **Test (predicted: route identical to a fresh run on the retry seed; held):** binary_search s3 (v16 spec, the batch's
+  start sizes) on x29, seed 3, REPLACE=2: first route 73.76 MHz < 83 (as on x26), re-placed on seed 103 in ~90 s,
+  5 rule evaluations, clean. A fresh x28 run on seed 103: **sdf 5bcac460, fasm 9f9c9f40, routed json c510828b in both,
+  byte for byte**; wall 1504 s against 1440 s. (Both differ from the x26 batch route 52ee13f7 by x27's constant-net
+  fix, as expected: round 2 short 4 against 3.)
+- **What it saves:** for binary_search, synthesis before nextpnr is ~12 s, so the time saved per retry is small. The gain
+  is the floating part: the flow's retry loop (AUTO_SEED_TRIES, AUTO_PNR_RETRY) can go.
+- **Extended (52fa1bb4, tc/x30):** the same re-place for placer1's "post-placement validity check failed" (the flow's
+  AUTO_PNR_RETRY) and for a bench clock below FMIN after the rounds (the last round makes no edit, so its bench clock is
+  the shipped route's; build_bench.sh would refuse it). Before re-placing, the failed attempt's round dirs and
+  race_lines.txt (which the rounds read) move to DIR/attemptK, so the next attempt starts like a fresh run's dir.
+  Running: C = x30 as A (predicted: the same three md5s); D = x30 with the knob unset rebuilds v16 binary_search s1
+  and xorshift s1 board specs byte for byte. The two new branches cannot be triggered on demand (the bench clock was
+  the same in every round of the 11 sized routes; the placer defect is rare); they share the first-route path's code.
