@@ -8,8 +8,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   7123115373e3d2a0; np_build_a17 filed): on a bench-clock miss (first route or after the rounds) or placer1's validity
   defect, nextpnr starts again in the same process on seed S + 100 k, the flow's own retry seeds; the route is byte for
   byte the fresh retry-seed route (binary_search s3, three builds); knob unset = a16 byte for byte. Waiting on
-  research: the a16 A/B (suite13t_s5a_v17ip_*), the histogram-split proposal (14:10), a17. Draws: 40 / 40 PASS on 10
-  of 11 sized routes, collatz drawing.
+  research: the a16 A/B (suite13t_s5a_v17ip_*), the histogram-split proposal (14:10), a17. **Draws complete: 44 / 44
+  PASS on all 11 sized routes** (16:17). Running: second-pass sizing test (scratch/p2, log 16:11).
 - **15:25 UTC 12-03: research took a16 into the flow (AUTO_INPLACE=1) and filed the A/B** (suite13t_s5a_v17ip_1a ..
   4b, 62 kernels x 4 seeds). **nextpnr re-places by itself on a bench-clock miss** (NEXTPNR_SIZER_REPLACE=N, tc/x29 /
   x30): binary_search s3 seed 3 misses, re-places on seed 103 in the same process, and gives the fresh seed-103 route
@@ -1464,3 +1464,7 @@ PASS); (4) farm A/B against v17.
   3 %. Noise is ~5 % per route, so only a consistent sign across the 5 would mean anything.
 - If it pays, the in-nextpnr form is a re-place of the sized netlist inside the same run (rip up, place, route, size
   again). RLOC stamps into the packer (FLOW-PARTS "later") wait: 1491 lines of variants for tidiness only.
+
+### 2026-12-03 16:17 UTC: draws complete on the a16 routes: 44 / 44 PASS
+- collatz s1 PASS 4/4 closes draws queue A. All 11 kernels sized in place pass their draws (m50, 4 each), plus 4 / 4
+  on xorshift sized without the rewrite. Reported to research as a dated line (FOR-RESEARCH).

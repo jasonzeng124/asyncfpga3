@@ -445,3 +445,6 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
     the desktop got 77.74 MHz, then seed 101 at 71.41, then the refusal.
 - **Draws on the a16 routes:** binary_search s2, s3 and memsum PASS 4/4. 10 of the 11 sized routes are complete, 40 /
   40 PASS (plus 4 / 4 on xorshift sized without the rewrite); collatz is drawing.
+
+- **2026-12-03 16:17 UTC, draws complete on the a16 routes:** collatz s1 PASS 4/4. All 11 sized routes are judged, **44 / 44 PASS**
+  (plus 4 / 4 on xorshift sized without the rewrite); npnr/data/sizing/local/draws_res.txt.
