@@ -17,3 +17,15 @@ E (15:55 UTC): proof3.sh on x31 (v14_1b binary_search, FMIN 78, REPLACE=1, sizer
 77.74 MHz, re-place on seed 101; seed 101's first route most likely >= 78 (then the sizer fails, the route stays and
 board_rebuild prints a new sdf, NOT the route judged); if seed 101 is also < 78, the run ends TIMING FAILED. Either
 outcome is deterministic and is the farm's expected result.
+
+## 18:29 UTC: tc/x33 = x32 with the owner's "a fix is just fixed" (PROGRAM fc6fd9ea38): no NEXTPNR_SIZER_REPLACE (always up
+to 8 attempts), no NEXTPNR_SIZER_FMIN (the bar is --freq), no NEXTPNR_SIZER_ROUNDS (6), no NEXTPNR_LUT_PIN_STA (the
+report always charges the pins)
+C3: x33, bs3 seed 3, no REPLACE: re-placed on 103 by default; sdf 5bcac460, fasm 9f9c9f40, json c510828b.
+D3: x33, sizer off: v16 binary_search s1 a878618f, xorshift s1 963e37a4, v14_1b binary_search 49bac850 / 810f90ab.
+E3: proof3b (v14 bs, sizer /bin/false, --freq 83): 77.74 misses, re-place on 101 (71.41, misses), then seeds 201..701
+    until one meets 83 or the 8th refuses; deterministic, whichever it is becomes np_build_a17's proof 3 expectation.
+
+## 18:51 UTC: E3 ended at attempt 5 on build_bench.sh's default PNR_TIMEOUT (420 s bounds the whole nextpnr run, re-places
+included): not a nextpnr failure. E3b = E3 with PNR_TIMEOUT=3600; prediction as E3 (attempts 1-4 as E3: 77.74, 71.41,
+73.10, 76.76; then 401.. until one meets 83 or the 8th refuses).

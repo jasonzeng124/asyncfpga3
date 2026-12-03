@@ -2,15 +2,18 @@
 #CLUSTER array=1 cores=8 mem=16G time=90
 # npnr: build nextpnr with npnr/patches/npnr-async-timing.patch on the farm image, as a shadow toolchain
 # $SHARED/npnr/tc/a15 (the image's toolchain as symlinks, this binary in place of nextpnr-xilinx, its own export.sh).
-# a17 = a16 + in-process re-place (nextpnr common/command.cc, xilinx/line_size.cc, common/placer1.cc): with
-# NEXTPNR_SIZER_REPLACE=N, a first route whose bench clock misses NEXTPNR_SIZER_FMIN, a bench clock below it after the
-# sizing rounds, or placer1's "post-placement validity check failed" starts the whole run again in the same process from
-# the input netlist on seed S + 100 k (k = 1..N): the seeds auto_size.sh's own retry (AUTO_SEED_TRIES, AUTO_PNR_RETRY)
-# uses, so attempt k is the route a fresh `--seed S+100k` run gives (desktop: binary_search s3 seed 3 -> 103, sdf /
-# fasm / routed json byte for byte). The last attempt fails as before. Unset: one run; with the sizer off the route is a16's.
-# Also the fix for a16's re-route crash (research's A/B, 11 of 57 tasks: std::map::at in router2's ripup_arc): an arc
-# legal only through another arc's wires is no longer marked routed without its path counted.
-# npnr-dev f862cdc1, patch sha256 492f7a262edfcd7c (a16's kept in npnr/patches/a16/).
+# a17 = a16 + in-process re-place + the fix for a16's re-route crash, with the owner's "a fix is just fixed"
+# (PROGRAM fc6fd9ea38: no knob on a fix or an adopted change):
+# - re-place (nextpnr common/command.cc, xilinx/line_size.cc, common/placer1.cc): a sized route whose bench clock misses
+#   --freq (first route, or after the rounds), or placer1's "post-placement validity check failed", starts the whole run
+#   again in the same process from the input netlist on seed S + 100 k (k = 1..7): auto_size.sh's own retry seeds, so
+#   attempt k is the route a fresh `--seed S+100k` run gives (desktop: binary_search s3 seed 3 -> 103, sdf / fasm /
+#   routed json byte for byte). At most 8 attempts; the last fails as before ("TIMING FAILED"). Always on: no
+#   NEXTPNR_SIZER_REPLACE; the bar is --freq (no NEXTPNR_SIZER_FMIN); 6 rounds (no NEXTPNR_SIZER_ROUNDS); the final
+#   report always charges the LUT pins (a15's NEXTPNR_LUT_PIN_STA=0 is gone).
+# - the crash (research's A/B, 11 of 57 tasks: std::map::at in router2's ripup_arc): an arc legal only through another
+#   arc's wires is no longer marked routed without its path counted.
+# npnr-dev 89755ec3, patch sha256 82964a03f19502c8 (a16's kept in npnr/patches/a16/).
 # Proof 1 (gates "ready"): every toolchain.sh fingerprint, and flow v14's binary_search s1 rebuilt byte for byte with
 # the sizer off (board_rebuild.sh: sdf 49bac850, trimmed fasm 810f90ab; ALLOW_SLOW=1, bench clock 77.74 MHz).
 # Proof 2 (reported, as a16): the same route with a fixed 4-line edit (npnr/data/sizing/sizeset_v14bs1.tsv: two lines cut by
@@ -100,16 +103,15 @@ NEXTPNR_SIZE_SET=$R/npnr/data/sizing/sizeset_v14bs1.tsv TC=$DST ALLOW_SLOW=1 BQ_
   research/tools/suite/board_rebuild.sh research/data/suite/board/v14_1b/binary_search.spec > "$OUT/sizeset.txt" 2>&1
 grep -h "sizer: " "$B2"/wt/bq/cells/build/hw/binary_search_bench_gen/pnr.log > "$OUT/sizeset_sizer.txt" 2>/dev/null
 log "sizeset: $(tail -1 "$OUT/sizeset.txt" | cut -c1-120); untrimmed fasm $(md5sum < "$B2"/hw/bq_binary_search_1/binary_search_bench_gen.fasm 2>/dev/null | cut -c1-8) (desktop x27: sdf 3fdd0470, fasm 3b90cedd)"
-# proof 3 (reported): the re-place. The same spec with NEXTPNR_SIZER_FMIN=78 (its bench clock is 77.74), one re-place
-# and a sizer that never runs a rule (/bin/false). Deterministic, so this build must do what the desktop's (tc/x31) did:
-# attempt 1 at 77.74 MHz, re-place on seed 101, attempt 2 at 71.41 MHz (below 78 too), then the last attempt's refusal
-# "sizer: TIMING FAILED: 71.41 MHz < 78.00 MHz target" (board_rebuild: build FAILED, as intended).
+# proof 3 (reported): the re-place. The same spec with a sizer that never runs a rule (/bin/false): its bench clock
+# (77.74) misses --freq 83, so the run re-places on seeds 101, 201, ... Deterministic, so this build must do what the
+# desktop's (tc/x33) did: P3_EXPECT. PNR_TIMEOUT covers the attempts (build_bench.sh's 420 s bounds the whole run).
 B3=$RUNS/bq3; mkdir -p "$B3"
-NEXTPNR_SIZER=/bin/false NEXTPNR_SIZER_DIR=$B3/sizer NEXTPNR_SIZER_FMIN=78 NEXTPNR_SIZER_REPLACE=1 TC=$DST ALLOW_SLOW=1 \
+PNR_TIMEOUT=3600 NEXTPNR_SIZER=/bin/false NEXTPNR_SIZER_DIR=$B3/sizer TC=$DST ALLOW_SLOW=1 \
   BQ_RUNS=$B3 BQ_LANE=bq research/tools/suite/board_rebuild.sh research/data/suite/board/v14_1b/binary_search.spec \
   > "$OUT/replace.txt" 2>&1
 grep -h "re-place\|sizer: \|Max frequency for clock 'fclk0" "$B3"/wt/bq/cells/build/hw/binary_search_bench_gen/pnr.log \
   > "$OUT/replace_log.txt" 2>/dev/null
 cp "$B3/sizer/summary.txt" "$OUT/replace_summary.txt" 2>/dev/null
-log "replace: $(grep -c 're-place: attempt 2 of 2 starts on seed 101' "$OUT/replace_log.txt") re-place line(s); summary: $(tr '\n' ';' < "$OUT/replace_summary.txt" 2>/dev/null); $(grep -o 'TIMING FAILED: [0-9.]* MHz < [0-9.]* MHz' "$OUT/replace_log.txt" | head -1) (desktop x31: 1 line; 77.7424 then 71.4133 below fmin 78; 71.41 < 78.00)"
+log "replace: $(grep -c 're-place: attempt [0-9] of 8 starts' "$OUT/replace_log.txt") re-place(s); summary: $(tr '\n' ';' < "$OUT/replace_summary.txt" 2>/dev/null); $(tail -1 "$OUT/replace.txt" | cut -c1-120) (desktop x33: P3_EXPECT)"
 log "ready: TC=\$SHARED/npnr/tc/$V"

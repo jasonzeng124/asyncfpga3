@@ -32,3 +32,6 @@ round 1 bench_clock 77.7424 below fmin 78
 re-place: attempt 1 missed; next seed
 round 1 bench_clock 71.4133 below fmin 78
 ```
+| C3 | x33 (knob-free a17) | 3, no knob | re-placed on 103 by default | 5bcac460 / 9f9c9f40 / c510828b |
+| D3 | x33 | sizer off | the three board specs OK, byte for byte | - |
+| E3b | x33 | v14_1b bs seed 1, sizer /bin/false, PNR_TIMEOUT 3600 | 8 attempts: 77.74, 71.41, 73.10, 76.76, 73.29, 70.25, 78.95, 75.83 MHz, then the refusal (E3 without the timeout stopped at attempt 5: 420 s) | - |
