@@ -80,6 +80,33 @@ not for us, (4) the parts of Dynamatic we skip are very important.
   we compare area.
 - **Speculation** is out.
 
+## Owner, 2026-12-03 23:00 UTC: memory ordering without a full LSQ -- try it
+
+The owner asked "do you believe in LSQ btw". On the afpga session's answer below he said "sure we can try it".
+
+- **Why not a full LSQ:** every new access compares its address against every pending entry, and allocation needs
+  arbitration. In bundled data, the worst all-entries compare sets the stage's delay, and the arbiter sits on the
+  critical path. It is slow even in Dynamatic's clocked circuits.
+- **What the problem is today:** bdc has no LSQ. 39 of Dynamatic's integration tests need one, and for 25 it is the
+  only blocker. bdc's program-order token chain already makes iteration k+1's load wait for iteration k's store
+  (your storetoken finding with kernels/rawdep).
+
+**The plan:**
+1. **Coverage first.** Compile the 25 tests with memory controllers (dyn_forcemc.sh) and the program-order chain.
+   - bdc refuses a deps list today. Let it accept one when every access the list names is on one program-order chain,
+     and show (prove, or test with a negative control that CAN fail -- rawdep's lesson) that the chain orders every
+     dependence the list names.
+   - Check each test against the C (RTL, then the routed GLS). Add the passing ones to the suite, against Dynamatic
+     as it builds them by default, with its LSQ.
+2. **Then a one-entry store buffer, where it pays.** Let iteration k+1's load issue while iteration k's store waits,
+   comparing only those two addresses: wait or forward when they are equal. This is the decoupling you described in
+   research/data/storetoken (a latch between the load's completion and the store's operands) and did not build.
+   Measure it on in-place kernels.
+3. **Use Dynamatic's dependence analysis** to skip even that wherever it proves no conflict, as it does when it picks
+   plain memory controllers.
+
+**Order:** after single-loop collatz and stage grouping. Step 1 is mostly builds and can run on the farm alongside.
+
 ## Owner, 2026-12-03 21:10 UTC: the collatz shortcut is DROPPED -- do not do it
 
 The 21:00 section here (odd step = (3n + 1) >> 1, steps += 2) is withdrawn. The owner, a few minutes later: "not worth
