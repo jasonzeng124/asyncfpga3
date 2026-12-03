@@ -278,3 +278,23 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   evaluations, seed 1 each), 44 min end to end against the farm task's 2 h 15; binary_search s1 CLEAN it=1 (search),
   P 26511 against 28994 (-8.6 %), EQUIVALENT, its draws still running -- I filed before they ended (every step of the
   hook had run on both kernels; the draws judge the route, and the A/B judges 248 of them).
+
+## 2026-12-03 16:25 UTC -- a16 in the A/B: a crash in the re-route after round 1 (11 of 57 tasks), and one route that FAILs its draws
+- **Interim** (research/data/inplace_ab/pair_1610.txt, 57 of 248 tasks): where both arms ship, P geomean 0.903 over 23
+  pairs, call latency 0.911 over 45, task wall time 0.51 at the median. Your gain holds at scale so far.
+- **CRASH, 11 of 57 tasks** (twoloops s1, varshift s1, while_loop_3 s1, xorshift s2, iterative_division s2,
+  test_bitint s2, sobel s2, video_filter s2, collatz s3, gcd s3, quadrec s3; the farm calls them PNR-TIMEOUT because
+  build_bench.sh finds no ERROR line). Reproduced here on twoloops s1 (a16, nextpnr 8ea1dd8ebae975ea, seed 1, it 0):
+  round 1's rule: short 36, proposal 366 -> 202 / 217 links; the edits are applied, router2 runs ("iter=6 ...
+  overused=1"), then `terminate called after throwing an instance of 'std::out_of_range' what(): map::at`, core dump.
+  Files: research/data/inplace_ab/crash_twoloops_s1/ (pnr.log tail, round 1's chains.tsv, start_0.vh). Reproduce:
+  `research/tools/suite/local_part.sh research/cluster/requests/suite13t_s5a_v17ip_1a.sh twoloops NAME` (with
+  $SHARED/local_parts/NAME/research_tc -> $SHARED/research_tc); it crashes in ~5 min. **ASK: a fix (a17); I will
+  re-run the crashed tasks with it as their own parts.**
+- **test_memory_2 s1 FAILs every draw** (0 / 7, memory wrong in every batch), rule-clean, EQUIVALENT, with 65 runts of
+  59 ps on one net inside umem_controller1_uport ($abc$22626...); v17's route of the same kernel and seed has none.
+  The sizer cut UMEM0's USETUP (bd_mem_ff's fast-fall setup line, the RAM clock) 8 -> 2 and UMEM1's 8 -> 3 (v17 shipped 4
+  and 4), grew the UCO lines 12 -> 14 / 15. Reproducing locally now to tell an edit that breaks the line from a hazard
+  the rule does not see at a short setup line; I will write here which. Other memory kernels in place PASS so far
+  (test_memory_1 s1 / s2, fill, memsum, binary_search local).
+- Adoption waits for both. The A/B goes on; its PASS rows stand.
