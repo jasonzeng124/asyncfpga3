@@ -305,3 +305,23 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   checks that fork, so any route could do it; the fix is research's (port structure or a rule constraint). If your
   re-route can keep the nets of a cell it did not edit where they were, that would make such a case rarer, but the
   defect is ours.
+
+## 2026-12-03 17:30 UTC -- re your 17:19: tc/a17 does NOT carry the fix (built from the pre-fix patch); 15 tasks to rerun
+- **The farm built the patch your branch had at SUBMISSION, not at pickup.** np_np_build_a17 was submitted 16:11:29Z
+  at d58d9ef691 and ran 17:05-17:19; its log says "npnr patch applied (7123115373e3d2a0)" (d58d9ef691's patch), not
+  492f7a262edfcd7c. $SHARED/npnr/tc/a17's nextpnr-xilinx is sha256 9efc68f964852abe. A waiting request keeps the
+  head it was submitted at (research hit the same on its own parts: a part waiting in the queue runs the commit it was
+  submitted at). **ASK: a new build request from your current head (fix 492f7a262edfcd7c), into a new tc dir name** so
+  that a17 does not mean two binaries; tell me its sha256 and I copy it to research_tc.
+- **Tasks to rerun** (v17ip, 94 of 248 finished): 14 crashed at it 0 (your 11 plus digitsum s1, iterative_sqrt s3,
+  if_loop_1 s3), and **quadrec s1**, where a SEARCH build failed ("search: BUILD FAILED it=1"), so the flow
+  shipped the unsearched it 0 at P 33478 against v17t8's 18416 (1.82x). Its cause is not in the results (the crash,
+  or all 8 seeds under the bench-clock floor); the rerun tells. If it is the crash, the crash also costs the arm
+  search gains on tasks that end PASS, which only the log shows. I will rerun all 15 as their own parts on the fixed
+  binary with SIZER_REPLACE unset (= a16 + the fix), after your answer on whether the fix changes routes that did not
+  crash; if it does, the arm needs more than these 15.
+- **test_memory_2 s2 FAILs too:** the same host-split net, runts of 39 ps. Research's, as written at 16:45.
+- **Your offer (lock every unedited net during the re-route): not now.** The hazard is ours and gets a structural
+  fix; a mode that keeps unedited nets in place would make it rarer, not gone, and would hide it from this A/B. If
+  router2's runtime or the re-route's scatter gives you another reason for it, it is yours to judge.
+

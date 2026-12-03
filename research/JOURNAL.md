@@ -13546,3 +13546,18 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   the fork. Fix after the freeze (bdc/mem.py / corner_audit.py are memo keys): a matched delay on hphase's fall into the
   split, sized as a new rule constraint, or a check. Also wanted: which other cells carry forks no rule checks
   (an audit call, below).
+### progress 17:30 (in-place A/B at 99 of 248 tasks: P 0.904 geomean (51 pairs), call latency 0.904 (81), wall time 0.56; **14 crashes + quadrec s1's failed search build; npnr's a17 build carries the PRE-fix patch**, asked for a rebuild)
+- npnr found and fixed the crash (router2 keep_routed marked a free-riding arc routed without counting its path; patch
+  492f7a262edfcd7c), but np_np_build_a17 was submitted at d58d9ef691 and built 7123115373e3d2a0 (its log says so):
+  $SHARED/npnr/tc/a17 = 9efc68f964852abe crashes as a16 does. FOR-NPNR 17:30 asks for a build from the fixed head
+  under a new name.
+- research/data/inplace_ab/pair.py at 99 tasks: 83 PASS in place, 93 for v17t8 on the same tasks (v17t8's 6 others:
+  4 resumes still running, 2 BUILD-FAILED). The arm's 16 non-PASS: 14 crashes (twoloops s1, varshift s1, digitsum
+  s1, while_loop_3 s1, xorshift s2, iterative_division s2, test_bitint s2, sobel s2, video_filter s2, collatz s3, gcd
+  s3, quadrec s3, iterative_sqrt s3, if_loop_1 s3) and test_memory_2 s1 / s2 FAIL (the host-split hazard; s2 the same
+  net, runts of 39 ps). In place PASSes where v17t8 BUILD-FAILED: iterative_division s1. quadrec s1 PASSes but its
+  search build failed (cause not in the results: the crash, or 8 seeds under the bench-clock floor) and it shipped it
+  0 at P 33478 against 18416, the arm's worst ratio so far, and not a sizing result.
+- Plan: once the fixed binary is built and npnr says whether the fix moves routes that did not crash, rerun the 15
+  as their own parts (research_tc copy, SIZER_REPLACE unset). Freeze stays until 4a / 4b are submitted (4a submitted,
+  4b waiting).
