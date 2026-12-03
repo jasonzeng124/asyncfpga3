@@ -13354,3 +13354,13 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   become, 37 circuits / 38 kernels: our simulation's corner 1.11 -> **1.13** / 1.08 -> **1.09**; the board's measured
   band 1.27 -> **1.32** / 1.23 -> **1.28**; SLOW_MAX 1.42 -> **1.41** / 1.38 -> **1.37** (corner_table.py, the
   regenerate command of research/data/corner/README.md with `--dyn research/data/corner/data/dyn_namefix/*.tsv`).
+### progress 05:17 (the board version of the Dynamatic test: helper "dynb" started)
+- **Why:** with the corrected column v16 is 0.951 x Dynamatic at the measured band if Dynamatic runs at its STA period,
+  ~1.04 if it runs at its guarded GLS edge. Only silicon can say which. Helper "dynb" (worktree /tmp/bot/wt_dynb, new
+  files only under research/tools/dynsil/board/ and research/data/dynsil/board/, <= 8 cores, no commits): Dynamatic's
+  collatz on FCLK1 (swept by xsdb over FPGA1_CLK_CTRL, measured by an in-PL counter), host bridge on FCLK0 at 100 MHz,
+  synchronized go / done toggles; routed GLS of the same routes swept likewise; 4 seeds; a board item with a pass line.
+- **PREDICTION (before any result):** on silicon collatz computes right well below its STA period at the measured band:
+  edge at 0.70-0.85 x STA (about 115-135 MHz against STA ~97 MHz), within 10 % of the routed GLS's edge on the same
+  route. If silicon stops within 5 % of STA instead, the GLS's flop / sensitization model is wrong for Dynamatic's
+  circuits and the STA column stands.
