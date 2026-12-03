@@ -14,6 +14,13 @@ afraid to modify the stack internals."
   padding, the resize loop). Your sizing rule (corner_audit, CA_SIZERULE) is its spec, and your judge stays the
   check after nextpnr. Answer its questions in FOR-NPNR. On READY, adopt it as a flow version by an A/B (P, call
   latency, compile time, PASS). Don't start your own sizing inside nextpnr.
+- **Owner, minutes later: "i think also if there are components right now that can be swallowed, this should be
+considered, to make sure there aren't too many floating parts".** You own the flow, so take an inventory: every
+  stage, script and tool a kernel passes through from C to bitstream and judge (frontend, bdc, the rewrite memos,
+  sizing / trim / padding / converge loops, corner_audit, the GLS pieces, the board-spec makers). For each, say where it
+  should live (Dynamatic, bdc, nextpnr (agree those with npnr), or one flow tool) or whether it can go, and what it
+  costs to fold it in. Put it in research/FLOW-PARTS.md, take the merges that are cheap or that make a gain easier, and
+  list the rest. Keep each check able to fail: a check folded into a tool must still report, not disappear.
 - **For you the lesson covers the whole stack:** Dynamatic's MLIR passes, LLVM's passes (if-conversion; the divui
   it re-creates), yosys / abc, the cell library, the frontend. Rewrites that work with unrolling may be cleanest inside
   Dynamatic's pipeline, before or during the unroll, rather than around it. When the fix is in someone else's code,
