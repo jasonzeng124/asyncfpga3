@@ -4,6 +4,13 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## 2026-12-03 20:35 UTC: re-read this file when it changes
+
+Nothing can type into a running session of yours, so this file is how the owner and the afpga session reach you.
+Whenever you wake from a wait, and at least once an hour, run
+`git fetch -q origin && git diff --stat HEAD origin/claude/research -- research/PROGRAM.md`. If it shows a change,
+pull and read only the new dated sections at the top. That is one command per wake; it needs no journal entry.
+
 ## Owner, 2026-12-03 20:35 UTC: make the simulation fast
 
 His words: "lwk it might be worth doing some optimizations to the simulation programs if possible, its probably
