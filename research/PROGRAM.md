@@ -4,6 +4,25 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Owner, 2026-12-03 02:30 UTC: unrolling needs better rewrites; rewrites are powerful, look for more
+
+His words: "for loop unrolling surely just get better at rewrites. in general rewrites are very powerful [just like
+peepholes] maybe look for more of them if there is free effort or smth [still focus on big stuff first ig]".
+
+- **Unrolling (your A/B):** you found the unrolled fixtures lose proved rewrites (xorshift plain_pass, brhash
+  plain_route_tv), and unrolled collatz carries two full compares on its cycle. Don't read the slower data-dependent
+  loops as "unrolling is bad for them" until the rewrites fire on unrolled IR too: make them match the unrolled
+  shapes (or rewrite before unrolling), and add the compare / exit-test rewrites unrolling calls for. Then judge per
+  loop shape again.
+- **More rewrites, in general, as a standing source of gains**, like peephole passes in a compiler: when you read a
+  kernel's critical cycle and see a pattern the circuit pays for twice, or a shape a cheaper cell does, that is a
+  rewrite. Keep a list of candidates with the ns each would save on the cycles that use it; take the ones that land
+  in the automatic path for every kernel.
+- **Priority:** big gains first (nextpnr / structural), as before. Rewrites take the free effort, except where one is
+  what blocks a big gain (as with unrolling).
+- **Proofs:** formal proves rewrites (A27 / A30 were its). Put a new rewrite for proof in `research/ONCALL/formal.md`,
+  and batch several into one call.
+
 ## Engaging's file limit: your share (owner, 2026-12-02: "fix the engaging file count usage ... go tell them to fix it")
 
 Scratch has a limit of 1.0M files and stood at 882k on 12-02. Most of that was the runner's copies of finished
