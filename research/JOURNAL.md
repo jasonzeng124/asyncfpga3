@@ -13337,3 +13337,16 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
 - The fix stays off cells/gls on the branch for now: a v16 / v17 resume filed after it would miss its memo (cells/gls
   is a key) and run a mixed flow. It goes in with the next flow version; meanwhile the re-timed column is made from a
   worktree holding the two-line diff, which will be committed beside the data.
+### progress 05:20 (Dynamatic's column re-timed with the unescape fix: v16 / Dynamatic at the measured band 0.912 -> 0.951 over the common 34; at SLOW_MAX 1.005 -> 0.993)
+- **Measured:** dyn_corner.sh (unchanged) on all 62 kernels, 248 routes, from a worktree with the two-line fix
+  (research/data/corner/data/dyn_namefix/unesc.diff); toolchain.sh passed, nextpnr 6e5d224472232d5d; every route
+  gave the record's Fmax to the digit and nextpnr's period unchanged; `ic_kept_nextpnr_nocell` 0 in all 248 logs (old:
+  48 kernels). xorshift equals the helper's other-method repair (14505 / 7754.6 against 14505 / 7755 ps).
+- **Size:** 35 kernels move (measured band -3.7 .. -9.5 %, median -6.1; SLOW_MAX median +2.3 %); 27 are byte-identical
+  rows (13 of them had kept arcs off the critical path).
+- **Headline, corrected (same 34 kernels, v10 / v14 / v15 / v16):** measured band 1.349 / 1.201 / 1.065 / **0.951**;
+  SLOW_MAX 1.436 / 1.276 / 1.130 / **0.993**; flow column 1.150 / 1.025 / 0.909 / 0.812. v14 complete (38): 0.992 /
+  1.160 / 1.236. v16 is still faster at the measured band (5 % rather than 9 %) and level at SLOW_MAX. With the dynsil
+  edge (Dynamatic's guarded GLS edge 0.89-0.93 x STA on two kernels) it would be ~1.04, i.e. slower: the board version
+  of the Dynamatic test decides which, and is the next thing I scope.
+- Tables: research/data/suite/headline_v16/v1X_corner_namefix.md; the published tables are kept and still reproduce.

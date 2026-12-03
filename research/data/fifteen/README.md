@@ -20,16 +20,19 @@ circuit, its simulated cycles per iteration times its period re-timed by the prj
   reason. v16 has lost two routes so far, both to the bench clock (video_filter s3, test_loop_free s4): its nextpnr
   makes the clocked harness miss 83 MHz on about one build in five (73 misses in 53 of 234 tasks, 3 in 251 for v15),
   and the flow then tries the next placer seed. No wrong answer on any judged route of v14, v15 or v16.
-- **Dynamatic's column needs re-timing (2026-12-03 04:20, JOURNAL):** a name defect in cells/gls/fid/xray_delay.py left
-  nextpnr's unscaled delays on the arcs of backslash-named cells (techmapped ordered compares, multipliers) in 48 of the
-  62 kernels' Dynamatic routes: at the measured band those kernels' Dynamatic figures are too slow (xorshift, repaired:
-  -6.0 %), at SLOW_MAX too fast (+3.6 %). Our own kernels are not affected. Until the re-timed column is in, read the
-  ratios above as biased our way at the measured band by an unmeasured amount.
+- **Dynamatic's column re-timed (2026-12-03 05:14, research/data/corner/data/dyn_namefix/README.md):** a name defect in
+  cells/gls/fid/xray_delay.py had left nextpnr's unscaled delays on Dynamatic's backslash-named compare and multiplier
+  cells (48 of 62 kernels; 35 move: measured band median -6.1 %, SLOW_MAX median +2.3 %). Our own kernels are not
+  affected. **Corrected, same 34 kernels, v10 / v14 / v15 / v16: both at the measured band 1.349 / 1.201 / 1.065 /
+  0.951; both at SLOW_MAX 1.436 / 1.276 / 1.130 / 0.993; both at our flow column 1.150 / 1.025 / 0.909 / 0.812.** v14
+  complete, 38 kernels: 0.992 / 1.160 / 1.236. So flow v16 is still faster than Dynamatic's on-merges circuit at the
+  measured band, by 5 % rather than 9 %, and level with it at SLOW_MAX. The figures in the bullets above are the
+  uncorrected ones, kept as published.
 - **Dynamatic at its GLS edge (research/data/dynsil/, 2026-12-03):** its STA period is a bound. In our GLS at the
   measured band, Dynamatic's routed collatz / xorshift compute right down to 0.77 / 0.80 x their STA period (4 seeds
   each), 0.89 / 0.93 x with GUARD_HI on their data paths. Our column is sized to our own static paths with the guard;
-  at Dynamatic's guarded edge the v16 ratio would move from 0.912 to ~1.0 if the two kernels are typical (not measured
-  on others; not on silicon).
+  at Dynamatic's guarded edge the corrected v16 ratio at the measured band would move from 0.951 to ~1.04 (ours slower)
+  if the two kernels are typical (not measured on others; not on silicon).
 - **Caveats, unchanged:** the Dynamatic side is simulated and uses its default on-merges buffering; one die, one
   operating point, test vectors only; the flow is sized for this die (board item 36's band); the proved-rewrite cache;
   a patched nextpnr (in v16 also the npnr bot's patch, not yet in the farm image). On silicon: flow v14's 55 judged

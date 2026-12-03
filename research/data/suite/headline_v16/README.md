@@ -22,3 +22,16 @@ campaign (flows v13 on record P at the flow column, P_slowmax and P_meas in each
 
 Partial: v15's and v16's 720-min kernels are in resume parts; v16's seeds 3 / 4 are not all in. Out of the 34 for that
 reason (in v14's 38): digitdiv, digitsum, iterative_division, stencil_2d, video_filter.
+
+**Corrected 2026-12-03 05:14 UTC: Dynamatic's column re-timed with cell names read right** (research/data/corner/data/
+dyn_namefix/README.md: xray_delay.py had kept nextpnr's unscaled delays on Dynamatic's backslash-named compare and
+multiplier cells, on 48 of 62 kernels). `v1X_corner_namefix.md` = corner_table.py with `--dyn
+research/data/corner/data/dyn_namefix/*.tsv`; the tables above stand as published (they reproduce byte for byte).
+
+| flow, same 34 kernels | both at our flow column | both at the measured band | both at SLOW_MAX |
+|---|---|---|---|
+| v10 | 1.150 | 1.349 | 1.436 |
+| v14 | 1.025 | 1.201 | 1.276 |
+| v15 (partial) | 0.909 | 1.065 | 1.130 |
+| v16 (partial) | 0.812 | **0.951** | **0.993** |
+| v14, complete, 38 kernels | 0.992 | 1.160 | 1.236 |
