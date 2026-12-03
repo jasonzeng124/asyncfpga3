@@ -1722,8 +1722,116 @@ index 00000000..ecfc0b72
 +NEXTPNR_NAMESPACE_END
 +
 +#endif
+diff --git a/common/command.cc b/common/command.cc
+index 4ae73b7f..c3d33d18 100644
+--- a/common/command.cc
++++ b/common/command.cc
+@@ -311,7 +311,9 @@ int CommandHandler::executeMain(std::unique_ptr<Context> ctx)
+     }
+ 
+ #ifndef NO_PYTHON
+-    init_python(argv[0], true);
++    if (!python_up) // asyncfpga3 npnr: once per process (a re-place attempt reuses the interpreter; see exec())
++        init_python(argv[0], true);
++    python_up = true;
+     python_export_global("ctx", *ctx);
+ 
+     if (vm.count("run")) {
+@@ -383,6 +385,7 @@ int CommandHandler::executeMain(std::unique_ptr<Context> ctx)
+ 
+ #ifndef NO_PYTHON
+     deinit_python();
++    python_up = false;
+ #endif
+ 
+     return had_nonfatal_error ? 1 : 0;
+@@ -415,11 +418,36 @@ int CommandHandler::exec()
+         if (executeBeforeContext())
+             return 0;
+ 
+-        std::unordered_map<std::string, Property> values;
+-        std::unique_ptr<Context> ctx = createContext(values);
+-        setupContext(ctx.get());
+-        setupArchContext(ctx.get());
+-        int rc = executeMain(std::move(ctx));
++        // asyncfpga3 npnr: NEXTPNR_SIZER_REPLACE=N (unset or 0: one run, as before): when a step throws
++        // replace_request_exception (the sizer, when the first route misses NEXTPNR_SIZER_FMIN), the whole run starts
++        // again in this process from the input netlist, on seed S + 100 k (k = 1..N, S = --seed): the seeds the flow's
++        // own bench-clock retry uses (auto_size.sh), so attempt k is the route a fresh `--seed S+100k` run gives. The
++        // last attempt fails as before (the sizer's TIMING FAILED line).
++        int tries = 1;
++        if (const char *e = getenv("NEXTPNR_SIZER_REPLACE"))
++            tries += std::max(0, atoi(e));
++        int seed0 = vm.count("seed") ? vm["seed"].as<int>() : 0;
++        int rc = 0;
++        for (int k = 0; k < tries; k++) {
++            std::unordered_map<std::string, Property> values;
++            std::unique_ptr<Context> ctx = createContext(values);
++            setupContext(ctx.get());
++            if (k > 0) {
++                ctx->rngseed(seed0 + 100 * k);
++                ctx->settings[ctx->id("seed")] = ctx->rngstate;
++            }
++            ctx->replace_attempt = k;
++            ctx->replace_left = tries - 1 - k;
++            setupArchContext(ctx.get());
++            try {
++                rc = executeMain(std::move(ctx));
++            } catch (replace_request_exception) {
++                log_info("re-place: attempt %d of %d starts on seed %d (NEXTPNR_SIZER_REPLACE)\n", k + 2, tries,
++                         seed0 + 100 * (k + 1));
++                continue;
++            }
++            break;
++        }
+         printFooter();
+         return rc;
+     } catch (log_execution_error_exception) {
+diff --git a/common/command.h b/common/command.h
+index e52b5a48..85419f26 100644
+--- a/common/command.h
++++ b/common/command.h
+@@ -66,6 +66,7 @@ class CommandHandler
+     int argc;
+     char **argv;
+     std::ofstream logfile;
++    bool python_up = false; // asyncfpga3 npnr: initialised once, kept across in-process re-place attempts
+ };
+ 
+ NEXTPNR_NAMESPACE_END
+diff --git a/common/log.h b/common/log.h
+index 5745df0d..b033be63 100644
+--- a/common/log.h
++++ b/common/log.h
+@@ -42,6 +42,12 @@ struct log_execution_error_exception
+ {
+ };
+ 
++// asyncfpga3 npnr: a step asks for the whole run again, from the input netlist on the next seed (command.cc's exec();
++// NEXTPNR_SIZER_REPLACE). Thrown only while Context::replace_left > 0.
++struct replace_request_exception
++{
++};
++
+ enum class LogLevel
+ {
+     LOG_MSG,
+diff --git a/common/nextpnr.h b/common/nextpnr.h
+index da77c9fa..e0d9f33d 100644
+--- a/common/nextpnr.h
++++ b/common/nextpnr.h
+@@ -854,6 +854,9 @@ struct Context : Arch, DeterministicRNG
+     bool verbose = false;
+     bool debug = false;
+     bool force = false;
++    // asyncfpga3 npnr: in-process re-place (command.cc's exec(), NEXTPNR_SIZER_REPLACE=N): this run is attempt
++    // replace_attempt (0 = the command line's seed, k = seed + 100 k, the flow's retry seeds); replace_left more may follow
++    int replace_attempt = 0, replace_left = 0;
+ 
+     Context(ArchArgs args) : Arch(args) {}
+ 
 diff --git a/common/placer1.cc b/common/placer1.cc
-index 516cc5bb..10c67e84 100644
+index 516cc5bb..01992544 100644
 --- a/common/placer1.cc
 +++ b/common/placer1.cc
 @@ -39,6 +39,7 @@
@@ -1788,7 +1896,21 @@ index 516cc5bb..10c67e84 100644
  
          // Final post-pacement validitiy check
          extern bool dbg_validity_runtime;
-@@ -855,6 +889,43 @@ class SAPlacer
+@@ -504,6 +538,13 @@ class SAPlacer
+                     log_warning("post-placement validity check failed for Bel '%s' "
+                                 "(%s)\n",
+                                 ctx->getBelName(bel).c_str(ctx), cell_text.c_str());
++                } else if (ctx->replace_left > 0) {
++                    // asyncfpga3 npnr: a placer defect another seed walks past (the flow's AUTO_PNR_RETRY): re-place in
++                    // this process on the next seed (NEXTPNR_SIZER_REPLACE; common/command.cc's exec())
++                    log_warning("post-placement validity check failed for Bel '%s' (%s): re-place in this process, %d "
++                                "attempt(s) left (NEXTPNR_SIZER_REPLACE)\n",
++                                ctx->getBelName(bel).c_str(ctx), cell_text.c_str(), ctx->replace_left);
++                    throw replace_request_exception();
+                 } else {
+                     log_error("post-placement validity check failed for Bel '%s' "
+                               "(%s)\n",
+@@ -855,6 +896,43 @@ class SAPlacer
          return l.x >= excl_x0 && l.x <= excl_x1 && l.y >= excl_y0 && l.y <= excl_y1;
      }
  
@@ -2612,10 +2734,10 @@ index d062b45a..33ed9c53 100644
       */
 diff --git a/xilinx/line_size.cc b/xilinx/line_size.cc
 new file mode 100644
-index 00000000..7295ae2d
+index 00000000..62706773
 --- /dev/null
 +++ b/xilinx/line_size.cc
-@@ -0,0 +1,640 @@
+@@ -0,0 +1,674 @@
 +/*
 + *  asyncfpga3 npnr: delay-line sizing in place, after routing.
 + *
@@ -3088,8 +3210,17 @@ index 00000000..7295ae2d
 +    // the flow re-places at once instead of after the rounds (a route the rounds cannot speed up)
 +    double fmin = getenv("NEXTPNR_SIZER_FMIN") ? atof(getenv("NEXTPNR_SIZER_FMIN")) : 0.0;
 +    std::ofstream summary;
++    // NEXTPNR_SIZER_REPLACE: before the run starts again, this attempt's round dirs and race_lines.txt (which the rounds
++    // read) move to DIR/attemptK, so the next attempt starts from a dir like a fresh run's (summary.txt is appended to)
++    auto set_aside = [&]() {
++        std::string a = "attempt" + std::to_string(getCtx()->replace_attempt + 1);
++        std::string cmd = "cd '" + dir + "' && mkdir -p " + a + " && for f in r[0-9]* race_lines.txt; do if [ -e \"$f\" ]; " +
++                          "then mv \"$f\" " + a + "/ || exit 1; fi; done";
++        if (system(cmd.c_str()) != 0)
++            log_error("sizer: cannot set %s/%s aside\n", dir.c_str(), a.c_str());
++    };
 +    if (system(("mkdir -p '" + dir + "'").c_str()) == 0)
-+        summary.open(dir + "/summary.txt");
++        summary.open(dir + "/summary.txt", getCtx()->replace_attempt > 0 ? std::ios::app : std::ios::trunc);
 +    for (int r = 1; r <= rounds + 1; r++) {
 +        auto tr = std::chrono::steady_clock::now();
 +        std::string rd = dir + "/r" + std::to_string(r);
@@ -3099,6 +3230,18 @@ index 00000000..7295ae2d
 +        if (r == 1 && fmin > 0 && fm < fmin) {
 +            if (summary)
 +                summary << "round 1 bench_clock " << fm << " below fmin " << fmin << "\n" << std::flush;
++            // NEXTPNR_SIZER_REPLACE=N: while tries are left, the run starts again in this process on the next seed
++            // (common/command.cc's exec()); the flow sees only the route that made it, or the last attempt's refusal
++            if (getCtx()->replace_left > 0) {
++                log_info("sizer: bench clock %.2f MHz < %.2f MHz after the first route (NEXTPNR_SIZER_FMIN): re-place "
++                         "in this process, %d attempt(s) left (NEXTPNR_SIZER_REPLACE)\n",
++                         fm, fmin, getCtx()->replace_left);
++                if (summary)
++                    summary << "re-place: attempt " << getCtx()->replace_attempt + 1 << " missed; next seed\n"
++                            << std::flush;
++                set_aside();
++                throw replace_request_exception();
++            }
 +            // worded as build_bench.sh's refusal ("TIMING FAILED: X MHz < Y MHz target"), which it copies from this
 +            // ERROR line into build.log, so auto_size.sh's bench-clock retry (seed S+100, S+200) catches it unchanged
 +            log_error("sizer: TIMING FAILED: %.2f MHz < %.2f MHz target (bench clock after the first route, "
@@ -3152,6 +3295,19 @@ index 00000000..7295ae2d
 +        if (last) {
 +            log_info("sizer: %s after %d evaluation(s): %d -> %d elements (%.1fs)\n", clean ? "CLEAN" : "NOT CLEAN", r,
 +                     elems, now, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
++            // the last round made no edit, so fm is the shipped route's bench clock: below NEXTPNR_SIZER_FMIN,
++            // build_bench.sh would refuse it and the flow retry on the next seed; with tries left, do that here
++            if (fmin > 0 && fm < fmin && getCtx()->replace_left > 0) {
++                log_info("sizer: bench clock %.2f MHz < %.2f MHz after the rounds (NEXTPNR_SIZER_FMIN): re-place in "
++                         "this process, %d attempt(s) left (NEXTPNR_SIZER_REPLACE)\n",
++                         fm, fmin, getCtx()->replace_left);
++                if (summary)
++                    summary << "re-place: attempt " << getCtx()->replace_attempt + 1
++                            << " missed after the rounds; next seed\n"
++                            << std::flush;
++                set_aside();
++                throw replace_request_exception();
++            }
 +            break;
 +        }
 +    }

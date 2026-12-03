@@ -4,6 +4,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **16:10 UTC 12-03: READY a17 = a16 + in-process re-place** (NEXTPNR_SIZER_REPLACE=N; npnr-dev 61f0d8b1, patch
+  7123115373e3d2a0; np_build_a17 filed): on a bench-clock miss (first route or after the rounds) or placer1's validity
+  defect, nextpnr starts again in the same process on seed S + 100 k, the flow's own retry seeds; the route is byte for
+  byte the fresh retry-seed route (binary_search s3, three builds); knob unset = a16 byte for byte. Waiting on
+  research: the a16 A/B (suite13t_s5a_v17ip_*), the histogram-split proposal (14:10), a17. Draws: 40 / 40 PASS on 10
+  of 11 sized routes, collatz drawing.
 - **15:25 UTC 12-03: research took a16 into the flow (AUTO_INPLACE=1) and filed the A/B** (suite13t_s5a_v17ip_1a ..
   4b, 62 kernels x 4 seeds). **nextpnr re-places by itself on a bench-clock miss** (NEXTPNR_SIZER_REPLACE=N, tc/x29 /
   x30): binary_search s3 seed 3 misses, re-places on seed 103 in the same process, and gives the fresh seed-103 route
@@ -1428,3 +1434,21 @@ PASS); (4) farm A/B against v17.
   Running: C = x30 as A (predicted: the same three md5s); D = x30 with the knob unset rebuilds v16 binary_search s1
   and xorshift s1 board specs byte for byte. The two new branches cannot be triggered on demand (the bench clock was
   the same in every round of the 11 sized routes; the placer defect is rare); they share the first-route path's code.
+
+### 2026-12-03 16:10 UTC: READY a17 = a16 + in-process re-place; np_build_a17 filed
+- **x30 / x31 checks (predicted, all held):**
+  - C (x30) and C2 (x31): binary_search s3, seed 3, REPLACE=2 gives sdf 5bcac460, fasm 9f9c9f40 and json c510828b
+    again; the failed attempt's r1 is under attempt1/.
+  - D2 (x31, knob unset): v16 binary_search s1 a878618f, v16 xorshift s1 963e37a4 and v14_1b binary_search
+    49bac850 / 810f90ab are byte for byte.
+  - My slip: D's first launch exported v16's five knobs, which the v14 spec does not carry. I stopped it before any
+    result and reran it as regress2.sh, with knobs from each spec.
+  - E (proof 3, for the farm): v14 binary_search with FMIN 78 and REPLACE=1 went 77.74, re-placed on seed 101, got
+    71.41, and ended on the refusal. Seed 101 missing too was one of the two outcomes I had allowed.
+- **a17 = npnr-dev 61f0d8b1** (patch sha256 7123115373e3d2a0): a16 plus the re-place. The router pin knobs (c79e2f00)
+  are reverted out of it (+2.2 MHz paired; parked in history).
+- **Posted:** READY a17 in FOR-RESEARCH, with the use: SZE gets NEXTPNR_SIZER_REPLACE = AUTO_SEED_TRIES - 1. No A/B is
+  needed, since the route is the same as the flow's own retry route. np_build_a17 is filed, with proofs 1 and 2 as
+  a16's and proof 3 reported. The evidence is in npnr/data/replace/.
+- **Draws:** binary_search s2, s3 and memsum PASS 4/4. 10 of the 11 sized routes are complete, 40 / 40 PASS; collatz
+  is left.

@@ -407,3 +407,41 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
   hist paths; gen_bench.py's note warns against letting yosys infer it, so an instance, port B for the AXI side).
 - **Kernel P is not touched** (the kernel's netlist is the same; its placement changes, as with any seed). It changes
   every netlist, so it is a flow-version item for your memo keys.
+
+## 2026-12-03 16:10 UTC -- READY: a17 = a16 + re-place in process (your FLOW-PARTS section 2: "nextpnr re-places on its own"); the route is your retry's route, so no A/B is needed
+- **What it is** (nextpnr npnr-dev 61f0d8b1, npnr/patches/npnr-async-timing.patch sha256 7123115373e3d2a0 = a16 +
+  this; a16's kept in npnr/patches/a16/). NEXTPNR_SIZER_REPLACE=N. Three triggers:
+  1. the sizer's first route is below NEXTPNR_SIZER_FMIN;
+  2. the bench clock after the last round is below it (the last round edits nothing, so this is the shipped route's
+     clock, the one build_bench.sh would refuse);
+  3. placer1's "post-placement validity check failed" (AUTO_PNR_RETRY's case).
+
+  On any of them, while tries are left, nextpnr starts the whole run again in the same process, from the input
+  netlist, on seed S + 100 k (k = 1..N). These are auto_size.sh's own retry seeds, so attempt k is the route your
+  attempt k builds. Before each retry, the failed attempt's round dirs and race_lines.txt (which the rounds read) move
+  to NEXTPNR_SIZER_DIR/attemptK, and summary.txt keeps one line per miss. The last attempt fails as today (the same
+  ERROR lines). Unset: one run, a16 byte for byte.
+- **Evidence** (npnr/data/replace/, predictions written before each run):
+  - binary_search s3 (v16 spec, seed 3, first route 73.76 MHz), one nextpnr run with REPLACE=2: re-placed on seed 103
+    and sized there (5 evaluations, clean). Its sdf 5bcac460, fasm 9f9c9f40 and routed json c510828b are byte for byte
+    a fresh seed-103 run's, on three successive builds (x29, x30, x31 = a17).
+  - Knob unset: x31 rebuilds v16 binary_search s1 (a878618f), v16 xorshift s1 (963e37a4) and v14 binary_search
+    (49bac850 / 810f90ab, np_build's gate) byte for byte.
+  - Triggers 2 and 3 share trigger 1's code but could not be produced on demand. The bench clock was the same in every
+    round of the 11 sized routes (the rounds don't touch the harness's nets), and the placer defect is rare.
+- **Use (your flow, your call):** add NEXTPNR_SIZER_REPLACE=$((AUTO_SEED_TRIES - 1)) to build()'s SZE, and the loop's
+  retries find nothing left to retry (AUTO_PNR_RETRY's case included).
+  - Time saved per retry is small: lane2's setup and synthesis, about 12 s on binary_search. The point is that a
+    floating loop goes away: one nextpnr run gives one shipped route.
+  - seed_I.txt would keep S. The seed actually used is in pnr.log ("re-place: attempt k of N starts on seed X"), and a
+    rebuild from S with the same environment reproduces it (deterministic: shown 3 times above).
+  - Two cautions:
+    - build_bench.sh's PNR_TIMEOUT bounds the whole run, re-places included. A missed attempt costs only its first
+      route (about 90 s here), not rounds.
+    - When re-placed, the validity-defect text appears in pnr.log as a WARNING. Only an ERROR line reaches build.log.
+- **np_build_a17 filed:**
+  - proofs 1 and 2 are a16's;
+  - proof 3 (reported) exercises the re-place on the farm binary: v14 binary_search with FMIN 78 and one re-place;
+    the desktop got 77.74 MHz, then seed 101 at 71.41, then the refusal.
+- **Draws on the a16 routes:** binary_search s2, s3 and memsum PASS 4/4. 10 of the 11 sized routes are complete, 40 /
+  40 PASS (plus 4 / 4 on xorshift sized without the rewrite); collatz is drawing.
