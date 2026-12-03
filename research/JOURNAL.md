@@ -13706,3 +13706,12 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
 - **Prediction** (written 21:10, before the local runs): geomean edge / STA 0.83 (0.75-0.90); memory kernels 0.80-0.95; no edge above 1.02 x STA.
 - **Queue:** 200-core ceiling, behind the 8 v18 parts and glsval_61. The freeze now also covers what these tasks read: cells/gls and research/tools/{dynsil,suite,dyn38,eventgraph,margin}.
 - **Next:** our edge on the same 38. research/data/ouredge/'s INIT-trim method on our current routes. The v18 routes are not in yet, so the first cut uses the v16 headline's routes, which are the ones glsval_61 checks.
+### progress 23:37 (**glsval_61 fixed before submission**: flow v16's memory-kernel routes no longer rebuild at the head (bdc/mem.py's memory-port fix 4051a2b05b changes their netlists: fill s1 sdf 82e781e4, not a0e651bd); research/tools/rebuild_prefix.sh rebuilds them in the tree before the fix: fill s1, mul_example s1 (v16) and video_filter s4 (v14) OK)
+- **Cause.** Since flow v16's commits (426e793b19 ...), the only build input that changed (bdc/, cells/rtl, cells/hw, research/tools/fifteen, board_rebuild.sh, trim_lines.py) is bdc/mem.py: first BDC_MEM_HOSTSPLIT (opt-in, unset in every spec), then the LUT6_2 fix. So every memory kernel's route of flows up to v17 fails board_rebuild.sh's md5 check at the head. glsval.sh rebuilt at the head, so all of glsval_61's memory tasks would have come back REBUILD-FAILED. The countloop dry run is a scalar kernel and could not show it.
+- **Fix (no flow file touched).**
+  - research/tools/rebuild_prefix.sh runs board_rebuild.sh in a worktree of HEAD with bdc/mem.py = cf306a4941's (the fix's parent). The file is research/data/prefix_build/bdc_mem.py.cf306a4941, checked by its blob id 01bd255a.
+  - That tree is committed locally, never pushed, because lane2.sh builds from its tree's HEAD commit. It needs no git history on the farm.
+  - board_rebuild.sh's SDF / trimmed-fasm md5 checks still decide.
+  - Every file the 61 + 144 specs name (SIZES / TRIMS / MLIR) is the same blob at cf306a4941 and at HEAD.
+  - glsval.sh and research/tools/ouredge/edge_task.sh call it. glsval_61 is still waiting, so its tasks take this fix.
+- A route of flow v18 or later is built after the fix and rebuilds with board_rebuild.sh itself.

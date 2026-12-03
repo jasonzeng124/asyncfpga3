@@ -18,8 +18,7 @@ CASE=$(sed -n '/^case \$K in$/,/^esac$/p' "$R/research/tools/suite/suite_one.sh"
 K=$(sed -n 's/^K=//p' "$SPEC" | head -1); S=$(sed -n 's/^SEED=//p' "$SPEC" | head -1)
 HW=$OR/bq/hw/bq_${K}_$S; D=${K}_bench_gen; WS=$(sed -n 's/^SDF=//p' "$SPEC" | head -1)
 row() { printf '%s\t%s\t%s\n' "$K" "$S" "$*" >> "$OR/rows.tsv"; }
-( cd "$R" && PNR_TIMEOUT=${PNR_TIMEOUT:-3600} BQ_RUNS=$OR/bq BQ_LANE=gv research/tools/suite/board_rebuild.sh "$SPEC" ) \
-  > "$OR/bq/${K}_$S.rebuild.txt" 2>&1 < /dev/null
+"$R/research/tools/rebuild_prefix.sh" "$SPEC" "$OR/bq" gv > "$OR/bq/${K}_$S.rebuild.txt" 2>&1 < /dev/null
 grep -q "board_rebuild: $K seed $S OK" "$OR/bq/${K}_$S.rebuild.txt" && [ "$(md5sum < "$HW/$D.sdf" | cut -c1-8)" = "$WS" ] \
   || { row "REBUILD-FAILED $(tail -1 "$OR/bq/${K}_$S.rebuild.txt" | cut -c1-120)"; exit 0; }
 W=$OR/run/${K}_$S; mkdir -p "$W"
