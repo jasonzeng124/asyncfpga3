@@ -10,7 +10,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   npnr/data/sizing/flow_v17_sizing_spec.md. 03:45: step 1 built (tc/x25): the cut / grow edits work (byte-for-byte
   regression, a 4-edit test clean), npnr/tools/size_step.sh runs v17's rule per round (~3 min). **04:35: first full
   run, binary_search s1 (v16's structure): CLEAN after 4 rule evaluations in one nextpnr run, P 26164 ps against v16's
-  shipped 28994 (-9.8 %), 1 route instead of 9, EQUIVALENT.** One route only; more seeds and kernels next (log 04:35).
+  shipped 28994 (-9.8 %), 1 route instead of 9, EQUIVALENT.** One route only; more seeds and kernels next (log 04:35). **06:15: 10 v16
+  specs locally:** P -6.3 % (binary_search s4), -1.2 % (test_stdint s1), all CLEAN in 4-7 rule evaluations; two
+  binary_search seeds missed the bench clock on the FIRST route (sizing leaves it unchanged: 73.76 -> 73.76), so
+  nextpnr now stops such a route before the rounds (NEXTPNR_SIZER_FMIN, worded so the flow's seed retry catches it;
+  tc/x26). gcd's evaluations take ~40 min each (re-queued, 6 h timeout). Log 06:15.
 - **23:30 UTC 12-02: no big nextpnr lead left that I can measure; nothing of mine running.** Flow v16's 158 shipped
   cycles (seeds 1-4): delay lines 58.7 %, wire between instances 29.6 %, inside 11.7 %. The part no line absorbs (rows
   with a zero-element line): wire 14.8 %, their insides 13.4 %. Those hops are near the per-hop floor (11-30: 52 / 118
@@ -1206,3 +1210,36 @@ PASS); (4) farm A/B against v17.
 - Caveats: one route (CLAUDE.md: never report one); the structure is the one v16's search chose after its own sizing,
   so this arm got the search for free; no draws yet (PASS is the judge's 4 m50 draws). Next: binary_search seeds 2-4
   and other kernels locally (two lanes), then a farm A/B against v17 with research.
+
+### 2026-12-03 06:15 UTC: in-place sizing on 10 v16 specs (local, one seed each): 3 more P numbers; the bench clock misses before sizing, not because of it
+- **Batch** (scratch/sizing/batch.sh; v16's board specs: structure and seed; start sizes from the v16 loop's own
+  sizes_est.vh through npnr/tools/start_sizes.py; tc/x25; v17's rule per round). Results so far
+  (npnr/data/sizing/local/batch_res.txt, *_summary.txt):
+
+  | kernel, seed | rule evaluations | elements | P (ps) | v16 shipped P | |
+  |---|---|---|---|---|---|
+  | binary_search s1 (04:35) | 4, CLEAN | 439 -> 261 | 26164 | 28994 | -9.8 % |
+  | binary_search s4 | 6, CLEAN | -> 260 | 27522 | 29365 | -6.3 % |
+  | test_stdint s1 | 4, CLEAN | -> 119 | 16420 | 16616 | -1.2 % |
+  | collatz s1 | 6, CLEAN | -> 116 | (full stack ran on the draw vector; re-run on the suite's PV queued) | 14835 | |
+  | binary_search s2 | 4, CLEAN | -> 262 | bench clock 80.85 MHz < 83: refused | 27995 | |
+  | binary_search s3 | 7, CLEAN | 443 -> 273 | bench clock 73.76 MHz < 83: refused | 29308 | |
+  | gcd s1 | killed in round 2 | 930 | nextpnr hit PNR_TIMEOUT 3600 s | 51937 | |
+
+  All finished full stacks EQUIVALENT and ffmux-clean. fir, horner, memsum, xorshift still running.
+- **The bench clock misses are the placement's, not the sizing's.** Prediction was the opposite (sizing's re-routes
+  degrade the PS-clocked harness). Test: binary_search s3 rebuilt from the same start sizes and seed, its final
+  lengths applied in one pass (NEXTPNR_SIZE_SET), the bench clock timed inside nextpnr before and after the edit:
+  73.76 -> 73.76 MHz (npnr/data/sizing/local/bs3_sizeset_benchclock.txt). The first route already missed; the
+  post-placement estimate was 93.71. So the 40 min of rounds on such a route are wasted.
+- **Built (nextpnr npnr-dev 2f8a7396 + 880d0b4d, tc/x26 sha256 0cc6f48ea98a2ce6):** the sizer times the routed state
+  before every round as the final report times it (LUT pin delays charged) and logs the bench clock per round;
+  NEXTPNR_SIZER_FMIN=<MHz> stops a first route below it before any rule evaluation, with an ERROR line worded as
+  build_bench.sh's refusal ("TIMING FAILED: X MHz < Y MHz target"). build_bench copies nextpnr's ERROR lines into
+  build.log, so auto_size.sh's existing bench-clock retry (seed S+100, S+200) catches it with no script change.
+  Off (unset), nothing changes: the timing is read-only. sz_full.sh now retries S+100 / S+200 the same way.
+- **Compile time on a large kernel:** gcd's rule evaluation takes ~40 min (930 elements, both bands, CA_JOBS=2;
+  the route itself ~3 min). The in-place rounds cut the routes, not the evaluations' cost; v16's loop pays that cost per
+  iteration too (median 11). gcd re-queued with a 6 h timeout.
+- Running (STATE.md): batch lanes sz0-sz2 (horner, memsum, xorshift); sz3 binary_search s2 and s3 again on tc/x26 with
+  FMIN 83 and seed retry; followup3.sh (collatz on PV, then gcd).
