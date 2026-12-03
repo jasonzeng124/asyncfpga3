@@ -13267,3 +13267,21 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   55, all PASS: v16 is the flow that ships now, so the check moves to it.
 - **mb_v16 fixed while still waiting:** it now applies the two task patches first (two-port routes need port B in the
   GLS; fasm2net refuses a RAMB18 with port B on without it). mb_v14s234 needs none (v14 has no port B).
+### progress 01:48 (**P = NA trim lead CLOSED: the upper bound is small** -- spmv 0 % too, median -1.2 % over 6 kernels; the retired $SHARED state folders packed, 47k files -> 17 tars)
+- spmv s1 with AUTO_TRIM_SCOPE=all: trims 134 -> 134 (the overbuild trim-back had taken them), call sum 3366 -> 3366 ns.
+  **Final, six kernels at seed 1: brhash -13.5 %, factorial -6.3 %, cmpchain -2.3 %, straight / nested / spmv 0; median
+  -1.2 %** (prediction: median about -6 %, range -2 .. -15 % -- wrong: on half of these routes the trim-back to size - 3
+  already left every line at what the rule allows). Every route PASS 4/4, rule clean, EQUIVALENT. A critical-path-scoped
+  trim can only keep less than this. Not pursued (owner, 2026-11-29: small levers wait).
+- **Later: brhash / factorial's lines off a periodic cycle** (-13.5 / -6.3 % with every line trimmed): a critical path per
+  call (trace.py's back-walk from each call's completion) would let AUTO_TRIM_SCOPE reach them without spending the other
+  lines' margins; it needs lane2_run.sh to keep dump.vcd on P = NA routes (a memo-key file: with the next flow version).
+- **Engaging's file limit (PROGRAM d05cab4a56, owner 12-02):** done from this node ($SHARED is mounted here), not through a
+  farm request: each retired folder tarred beside itself and removed only when `tar tf` listed every entry -- state_v10,
+  v11, v12, v13, v13s, v13k, sibb, v14fc8, mff, g10, rwa (the owner's list), and state_v14, v14ps, v14tp (A/Bs and a flow
+  version done, no resumes left), state_v15 (superseded by v16; its 8 leftover tasks get no r2), local_corner (11-29), and
+  21 old local_parts runs -> local_parts_retired.tar; state_v14st2 was empty (removed). 47.5k files became 17 tars; $SHARED
+  now holds 74.6k files in all (npnr's lake and state_np_* are its own). Live: state_v15u2, state_v16, state_v17,
+  research_tc, local_parts/v16trimall. Rule from now on: when a flow version's last resume ends, tar its state folder.
+- Farm (01:46): v17 1a / 1b / 2a running, 2b-4b waiting (freeze holds); mb_v14s234, mb_v16, sc_v16s1 waiting; v15u2_r1 and
+  v16's resumes running; v16_1a_r1_r2 submitted. Board: item 63 not started yet.
