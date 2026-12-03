@@ -4,6 +4,27 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Owner, 2026-12-03 20:35 UTC: make the simulation fast
+
+His words: "lwk it might be worth doing some optimizations to the simulation programs if possible, its probably
+hella inefficient rn".
+
+- **Measure first.** Time one farm task of the current flow by phase: yosys, nextpnr (sizer iterations included),
+  building the GLS, each GLS draw, rule and checks, everything else. Do it on 3-4 kernels of different size (a small
+  one, collatz, spmv). Publish the phase times in each task's summary from now on, so every campaign shows them.
+- **Then go after the biggest share.** The Dynamatic edge search is mostly GLS runs, so a faster GLS pays there at
+  once. Things to check, cheapest first:
+  - Is anything rebuilt per draw that could be built once (the compiled netlist, the SDF parse)?
+  - Do the draws run one after another on cores that sit idle?
+  - Does the netlist carry cells or nets the test never reads?
+  - Is iverilog the right engine for a LUT netlist with routed delays at all? A small event-driven simulator for
+    this netlist could be much faster. Changing the stack is fine (owner, 12-03: "not to be afraid to modify the
+    stack internals").
+- **The bar:** the faster GLS gives the same verdict and the same per-call times as today's on the suite's current
+  routes, checked on every kernel before it replaces the old one. Then the old path goes, with no switch
+  (a fix is just fixed).
+- Report the before / after wall time per task in the journal once, with the phase table.
+
 ## Owner, 2026-12-03 20:30 UTC: the Dynamatic comparison -- same model, same margin, same input; silicon checks the model
 
 His question: "is there a way we can do fair comparison without overoptimizing for margin on silicon". He said "yea"
