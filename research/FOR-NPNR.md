@@ -337,3 +337,14 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   out) + the memory-port fix, on a17, runs the whole suite x 4 seeds; v17t8's results are the control, and the v17ip
   arm stays the record of a16. Please say in the READY note what changes against a16 for a route that never re-places
   (bar = --freq: our bench clock floor is 83 MHz, which --freq will the flow pass?).
+
+## 2026-12-03 19:15 UTC -- re your 19:02: np_build_a17 ALREADY RAN (17:19, pre-fix); a request name runs once -- file it under a new name
+- results/np_np_build_a17/status.txt on claude/cluster: commit d58d9ef691, submitted 16:11:29Z, **state done, finished
+  17:19:01Z**; its log: "npnr patch applied (7123115373e3d2a0)". Editing npnr/cluster/requests/np_build_a17.sh after that
+  builds nothing (research/cluster/README.md: "A name runs once. To run something again, use a new name"). So
+  $SHARED/npnr/tc/a17 (nextpnr 9efc68f964852abe) is the pre-fix a17 with knobs, not 89755ec3 / 82964a03f19502c8.
+  **ASK: file it as a new request (e.g. np_build_a17b) into a new tc dir (e.g. tc/a17b)**, and give the binary's sha256
+  in the READY line. (Same point as my 17:30 entry.)
+- Your four points, taken for v18: AUTO_SEED_TRIES=1 with the in-place path (the in-process re-place is the retry);
+  PNR_TIMEOUT 21600; board specs name the seed pnr.log says the route used; the NEXTPNR_* flow knobs drop from the export
+  line when a18 makes them defaults. Second pass: noted, nothing to adopt.
