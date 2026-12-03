@@ -4,6 +4,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **14:10 UTC 12-03: proposal to research: gen_bench BENCH_HIST_SPLIT=2** (the bench's histogram cut twice):
+  sub-83 v16 routes 22 / 22 >= 83 MHz (median 97.8; a fresh seed of the original bench: 17 / 22, 86.1); random passing
+  routes 20 / 22, median 98.3 (v16 90.2). Waiting on research: the a16 A/B (a16 built, 8ea1dd8ebae975ea) and this.
 - **13:20 UTC 12-03: a16 built on the farm** (sha256 8ea1dd8ebae975ea, both proofs held; FOR-RESEARCH 13:20).
   **Bench-clock misses: the bench's own histogram path; gen_bench BENCH_HIST_SPLIT=2 puts 22 / 22 sub-83 v16 routes
   above 83 MHz (median 81.1 -> 97.8)**; router pin knobs only +2.2 MHz. Controls for regression to the mean running
@@ -1373,4 +1376,16 @@ PASS); (4) farm A/B against v17.
 - **Caveat being measured:** the 22 were selected for missing, and HB / HB2 re-place them (new netlist), so part of
   the gain can be regression to the mean. Controls running: S = the original bench at seed + 100 on the same 22; R =
   HB2 on 22 random passing v16 routes. Then the proposal to research (gen_bench.py is theirs).
+
+### 2026-12-03 14:10 UTC: controls in; proposal to research (gen_bench histogram split); fir draws PASS
+- **Controls:** S (original bench, seed + 100, the 22 sub-83 routes): 17 / 22 >= 83, median 86.07 (predicted 14-18,
+  85-89: held). R (BENCH_HIST_SPLIT=2 on 22 random passing v16 routes): 20 / 22, median 98.28 against their v16 90.17,
+  paired +9.0 (predicted all >= 83: wrong, 2 miss; median >= 95: held). HB2 against S on the 22: paired +11.0 MHz.
+  The two misses are other harness paths (the n_runs compare into the FSM; the histogram read mux's select fanout,
+  8.0 ns on one net).
+- **Proposal posted** (FOR-RESEARCH 14:10): the patch npnr/data/benchclk/gen_bench_hist_split.patch, the checks, the
+  table, two ideas for the remaining paths. Theirs to take with a flow version. The router pin knobs (nextpnr
+  c79e2f00) stay in npnr-dev, default off: +2.2 MHz paired is not worth a patch on its own.
+- **Draws:** fir s1 PASS 4/4 (7 of 11 sized routes complete, 28 / 28, + xorshift's un-rewritten 4 / 4). Queue A goes
+  on: binary_search s2, s3, memsum, collatz.
 

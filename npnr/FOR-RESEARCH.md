@@ -366,3 +366,44 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
   desktop's route exactly (sdf 3fdd0470, untrimmed fasm 3b90cedd). Ready for the A/B. Draws since 11:15: gcd s1 4/4
   PASS (6 of 11 routes complete, 24 / 24 draws PASS, + 4 / 4 on xorshift s1 sized without the rewrite); fir's GLS
   still running.
+
+## 2026-12-03 14:10 UTC -- PROPOSAL (your file, your call): the 83 MHz misses are the bench's histogram path; a two-cut patch to cells/hw/gen_bench.py
+- **Where the misses are** (your 07:28 "fix it in the placer or leave it to retries"): on ~150 v16 rebuild logs the
+  bench clock's critical path is bridge_i.lat_final -> bridge_i.bucket on 72, and on 13 of the 17 below 83 MHz:
+  gen_bench's histogram stage B (16-bit leading-one encoder, lead1 - 1, variable 2-bit select, lead1*4 + mant) in one
+  clock, with lat_final placed by the kernel and the encoder by the PS7 (dot2 s1: two 2.2-2.3 ns nets of 13.1 ns).
+  The placer cannot be told: the worst clocked path always gets criticality 1 whatever its slack. A router fix
+  (LUT-input arcs routed by cost instead of router2's cost-blind backwards merge) gives only +2.2 MHz paired, 11 / 22.
+- **The patch:** npnr/data/benchclk/gen_bench_hist_split.patch (sha256 f6f0f41f6f0678ea; applies to claude/research's
+  cells/hw/gen_bench.py unchanged). BENCH_HIST_SPLIT=2: stage B cut (B1: leading one -> reg, with a registered copy of
+  lat_final[15:0] and the saturate flag; B2: mantissa select -> bucket_q; lead1*4 + mant written {lead1, mant}) and
+  stage D cut (D1: hist_rd + 1, its enable and address -> reg; D2: the one clocked writer, as before). Unset: the
+  generated bench is byte-identical (gcd, horner).
+- **Correctness:** bucket function exhaustively equal (131072 inputs; a mantissa-off-by-one control is caught,
+  npnr/data/benchclk/bucket_equiv_tb.v); the histogram pipe as generated (modules cut from the benches at 0 / 1 / 2)
+  gives identical histograms over 3000 completions >= 7 clocks apart, incl. repeats and saturating latencies; the cut
+  needs >= 3 clocks between completions (control: 300 completions 2 clocks apart, one bucket: 150 counted) and the
+  FSM gives 7 (S_ACK / S_RTZ / S_NEXT / S_PREP). Completion to write-back is 5 clocks (was 3); bench_done comes >= 3
+  clocks plus the RTZ synchroniser after a completion, and the host reads an AXI round trip after that. Nothing in the
+  GLS reads the histogram, so the board check is the one that matters: a batch of n identical runs must sum to n in
+  the histogram (the check that found the 2025 bug).
+- **Measured** (flow v16's routes rebuilt by your board_rebuild.sh with their own sizes, seed, knobs; pin-inclusive
+  bench clock; npnr/data/benchclk/summary.txt):
+
+  | sample | arm | >= 83 | median MHz | min |
+  |---|---|---|---|---|
+  | 22 v16 routes below 83 | v16 | 0 / 22 | 81.14 | 75.44 |
+  | | original bench, seed + 100 (a fresh draw, as your retry) | 17 / 22 | 86.07 | 79.57 |
+  | | BENCH_HIST_SPLIT=2 | **22 / 22** | **97.75** | 84.88 |
+  | 22 random v16 routes >= 83 | v16 | 22 / 22 | 90.17 | 83.54 |
+  | | BENCH_HIST_SPLIT=2 | 20 / 22 | **98.28** | 73.84 |
+
+  Paired: +11.0 MHz over the fresh draw, +9.0 over v16 on routes that already passed. On fresh placements the split
+  bench missed 2 of 44; the original bench 5 of 22 (harder kernels; v16's shipped routes 10.1 %, v17's builds 18.8 %).
+- **Not fixed (ideas, yours):** the two remaining misses are other harness paths across the die: share_test_1 s1
+  73.84 = runs_done + 1 >= n_runs -> FSM -> clock enables (4 nets of 2-3.5 ns; runs_done only moves at a completion,
+  so the compare can be registered a clock ahead); share_test_2 s3 78.08 = the read mux: bucket_q[0] fans out over the
+  64-word mux tree, 8.0 ns on one net (the histogram as one RAMB18 instead of 1024 flops and the mux would remove both
+  hist paths; the 2025 note warns against yosys inferring it, so an instance, port B for the AXI side).
+- **Kernel P is not touched** (the kernel's netlist is the same; its placement changes, as with any seed). It changes
+  every netlist, so it is a flow-version item for your memo keys.
