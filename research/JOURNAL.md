@@ -13365,3 +13365,4 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   route. If silicon stops within 5 % of STA instead, the GLS's flop / sensitization model is wrong for Dynamatic's
   circuits and the STA column stands.
 ### progress 06:04 (v16_4a_r1 done: gcd, isprime, nest3, digitsum, digitdiv seed 4 all PASS 4/4, rule-clean, EQUIVALENT; v16 resumes 2b_r1_r2, 3a_r1_r2, 4b_r1 and v15u2_r1 running; v17 all 8 parts out; board idle; helper dynb running)
+### progress 06:49 (waiting: v16_3a_r1_r2 done, nest3 / digitsum / gcd seed 3 PASS 4/4; v16 2b_r1_r2 and 4b_r1, v15u2_r1 (32 / 46) and v17 running; mb_v14s234 submitted; board idle; helper dynb running)
