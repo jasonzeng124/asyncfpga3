@@ -11,7 +11,7 @@ for es in sys.argv[1:]:
     for f in sorted(glob.glob(f"/tmp/bot/t258/{es}/*/forks4.tsv")):
         k = f.split("/")[-2]
         for r in csv.DictReader(open(f), delimiter="\t"):
-            if r["yseq"] != "1" and r["xseq"] != "1":
+            if (r["yseq"] != "1" and r["xseq"] != "1") or r.get("site") == "SAMESITE":
                 continue
             side = "bench" if "bench_gen" in r["Gmod"] else "kernel"
             src = re.sub(r"\.\d+-\d+\.\d+$", "", r["Gsrc"].split("/")[-1])
@@ -20,7 +20,7 @@ for es in sys.argv[1:]:
             mod = re.sub(r"^\$paramod\$[0-9a-f]+\\|^\$paramod\\|\\.*$", "", r["Gmod"])
             mod = re.sub(r"\d+", "#", mod)
             if mod.startswith("bdc_") and mod.replace("bdc_", "") .replace("#", "") in k.replace("_", "").replace("0","") : mod = "KTOP"
-            g = r["G"].split("."); gl = re.sub(r"\d+", "#", g[-1] if not ("$" in g[-1] or g[-1] == "u") else ".".join(g[-3:]) if "$" not in g[-1] else "abc")
+            g = r["G"].replace("/O", ".O").split("."); gl = re.sub(r"\d+", "#", g[-1] if not ("$" in g[-1] or g[-1] == "u") else ".".join(g[-3:]) if "$" not in g[-1] else "abc")
             key = (side, mod if mod.startswith("bdc_mem") or mod.startswith("bdc_load") or mod.startswith("bdc_store") else "", src, gl,
                    r["pin_x"], loc(r["x"]), r["pin_y"], loc(r["y"]), r["depth"], r["yseq"], r["xseq"], r["rel"])
             t = T[key]; t["n"] += 1; t["k"].add(es + ":" + k)

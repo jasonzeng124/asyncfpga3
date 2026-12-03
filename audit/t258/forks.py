@@ -55,6 +55,17 @@ def flatten(d, top):
                         if pn in conns and i < len(conns[pn]):
                             spmap[b] = conns[pn][i]
                 walk(t, prefix + cn + ".", spmap)
+            elif t == "LUT6_2":
+                # one physical LUT, two functions on SHARED input pins: O6 = INIT over I0..I5, O5 = INIT[31:0] over I0..I4
+                pr = c.get("parameters", {}); v = pr.get("INIT", "0")
+                v = int(v, 2) if isinstance(v, str) and set(v) <= {"0", "1"} else (int(v, 16) if isinstance(v, str) else v)
+                src = c.get("attributes", {}).get("src", "")
+                ins6 = {"I%d" % i: conns["I%d" % i] for i in range(6)}
+                ins5 = {"I%d" % i: conns["I%d" % i] for i in range(5)}
+                d6 = {**{p: "input" for p in ins6}, "O": "output"}
+                d5 = {**{p: "input" for p in ins5}, "O": "output"}
+                cells[prefix + cn + "/O6"] = ("LUT6", {"INIT": v}, {**ins6, "O": conns["O6"]}, d6, src, mname)
+                cells[prefix + cn + "/O5"] = ("LUT5", {"INIT": v & 0xFFFFFFFF}, {**ins5, "O": conns["O5"]}, d5, src, mname)
             else:
                 cells[prefix + cn] = (t, c.get("parameters", {}), conns, c.get("port_directions", {}),
                                       c.get("attributes", {}).get("src", ""), mname)
@@ -83,6 +94,8 @@ def lut_inputs(t, conns):
 
 def init_bits(params, k):
     v = params.get("INIT", "0")
+    if isinstance(v, int):
+        return [(v >> i) & 1 for i in range(1 << k)]
     if isinstance(v, str):
         v = int(v, 2) if set(v) <= {"0", "1"} else int(v, 16)
     return [(v >> i) & 1 for i in range(1 << k)]
@@ -269,7 +282,7 @@ def main():
                 res.add((x0, y0))
         return res
 
-    print("\t".join(["G", "Gtype", "Gsrc", "Gmod", "pin_x", "x", "pin_y", "y", "depth", "path", "ystat", "xstat", "ystat_r", "xstat_r", "xmod", "xsrc", "yseq", "xseq", "rel"]))
+    print("\t".join(["G", "Gtype", "Gsrc", "Gmod", "pin_x", "x", "pin_y", "y", "depth", "path", "ystat", "xstat", "ystat_r", "xstat_r", "xmod", "xsrc", "yseq", "xseq", "rel", "site"]))
     nf = 0
     for cn, (t, p, conns, dirs, src, mn) in cells.items():
         if not t.startswith("LUT"):
@@ -323,6 +336,12 @@ def main():
                 fbp = [i for i, (pn, n2) in enumerate(ins) if n2 == gout]
                 yb, xb = classify_seq(tab, k, ip, iq, consts, fbp, rel) if rel else (False, False)
                 fol = follows(x, y) if dep == 1 else None
+                site = ""
+                sib = cn.rsplit("/", 1)[0] if "/O" in cn else None
+                if sib and drv.get(y, "").rsplit("/", 1)[0] == sib:
+                    site = "SAMESITE"
+                elif sib and len(nets) > 1 and drv.get(nets[1], "").rsplit("/", 1)[0] == sib:
+                    site = "SAMESITE"   # x enters the path through G's own shared pin: x is at G before y can move
                 ysr = xsr = "-"
                 if fol is not None:
                     ysr, xsr = classify_dir(tab, k, ip, iq, consts, fol)
@@ -332,7 +351,7 @@ def main():
                 xmod = cells[xd][5] if xd else "-"
                 print("\t".join([cn, t, src.split("|")[0], mn, "I%d" % ip, best(names, x), "I%d" % iq, best(names, y),
                                  str(dep), " > ".join(path), str(int(ys)), str(int(xs)), ysr, xsr, xmod, xsrc,
-                                 str(int(yb)), str(int(xb)), ",".join("%+d%+d" % e for e in sorted(rel))]))
+                                 str(int(yb)), str(int(xb)), ",".join("%+d%+d" % e for e in sorted(rel)), site]))
                 nf += 1
     print("# forks %d, cells %d" % (nf, len(cells)), file=sys.stderr)
 

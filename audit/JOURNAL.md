@@ -4778,3 +4778,16 @@ checks (after test_memory_2 s1 in place FAILed on the host split s0_ack = a_ack 
   client's withdrawal (rule J covers only A0's fall); latch-enable vs data forks (rule H's family); bd_mux / fork C-trees
   (protocol-protected). Own routes (a15 + v17 knobs, estimate sizes) of 18 kernels + seeds 2-4 of three running, to measure
   each fork's two paths.
+### progress 18:1x
+- T258 answered (REPORT.md section "ON CALL 2026-12-03" at the top + a CONFIRMED row). Own routes: 27 (a15 + v17 knobs,
+  estimate sizes; 18 kernels s1 + test_memory_2 / binary_search / test_stdint s2-4), measure.py on each. Ranked unchecked
+  forks: (1) host split, 2p form, 419 / 519 ps min / median, every host access, straight into C-elements; (1b) arb_host
+  form 437 ps, absorbed by the arbiter between calls; (2) every station's p_req = joined & ~done, same shape, min 66 ps
+  (binary_search s4 uload0, mul_example s1 ustore1: direct route longer than the derived routes, the LUT alone keeps the
+  order), every access, behind a fast-fall setup line; (3) bd_arbiter A0 RISE vs the served client's withdrawal (rule J
+  covers only the fall), 703 ps, harmful under contention; (4) station udone vs stale p_ack, 1188 ps. Fix advice: (b) by
+  LUT6_2 co-location (hphase + s_ack[0], INIT 64'h00EA_00EA_0C0C_0C0C; udone + upr, 64'h00C8_00C8_0C0C_0C0C, INITs
+  checked); LUT6_2 pairs never split on 27 routes (lut62_check.py). (a) sound but not preferred; (c) not a fix.
+  UNVERIFIED: the failing route's arcs (a16 in-place) and how the 59 ps pulse corrupts memory (only udone with joined=1,
+  done=0 can take it, i.e. a load waiting during a host access).
+- STATE OF PLAY: on-call request answered; nothing else open for this session.

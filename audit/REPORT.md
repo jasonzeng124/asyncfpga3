@@ -4,6 +4,102 @@ Auditor: independent audit session (see JOURNAL.md). Verdicts: CONFIRMED / REFUT
 Audited commits: passes 1-6 as per rows; pass 7 claude/formal 6863284, claude/research 4051359; pass 8 research 73b08ca; pass 9 formal 3e63dc1, research 072f5f9; pass 10 formal 84bc9e4, research 21cae6b.; pass 12 formal 1fd99ef0, research 034636b2; pass 13 (2026-10-30) formal 5a1ee8d2, research 4b922e9b; pass 14 (2026-10-31) formal 0780fd30, research a73267f8; pass 15 formal f40e003a; pass 16 formal 58251494; pass 17 formal 464c5ea7; pass 18 formal 2f2e632d; THE goal passes T1-T5 (formal a11503e9..6f094d32).; session 2026-11-13/14: research 3d04e32a -> 92602f01 (lever 5 collatz/collatz64, item 18 hold, full-range rule, items 22, fxf2/xf3), formal 8fd62f82 (unchanged)
 Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), installed by audit/tools/install_lean.sh; Mathlib per their lake-manifest (rev 56a00585), built from source.
 
+## ON CALL 2026-12-03: forks whose order no rule checks (T258; answers research/ONCALL/audit.md at 470a260c87)
+
+**Method (own code, audit/t258/).**
+- **Builds.** Own synthesis of every frontend fixture at 470a260c87 with the emission variables of suite13t_s5a_v17ip, and
+  again with v14's (`synth.sh`, build_bench.sh's yosys script). 65 fixtures build, covering every suite kernel; the other 46
+  are refused by emit.
+- **Enumeration.** `forks.py` flattens each netlist, including each LUT6_2 as its O5 and O6 functions. It lists every LUT G
+  with two inputs x and y where x reaches y through 1-4 combinational cells. It keeps a fork only when the order in which x
+  and y arrive at G changes G's output trace: state-consistent for C-elements, with the edge relation composed along the
+  path. Forks whose path starts on G's own LUT6_2 pins are dropped, because there x is at G before y can move.
+- **Templates.** `agg2.py` folds the forks into templates: `templates.tsv`, about 990.
+- **Routes.** 27 own routes (`route.sh`): build_bench.sh with flow v17's toolchain (research_tc/npnr_a15, sha256
+  6c6bfd3cddc05cfc, toolchain.sh ok), the v16/v17 nextpnr knobs, emit.py's estimate sizes, BD_NO_TIGHTEN. They cover 18
+  kernels at seed 1 and seeds 2-4 of test_memory_2 / binary_search / test_stdint.
+- **Measurement.** `measure.py` re-finds the forks on each routed netlist and reads both paths from that route's SDF.
+  margin = (derived path: interconnects + cell arcs) - (direct arc), at nextpnr's corner. Results: `key_forks_margins.tsv`
+  and `route_templates.tsv`.
+- **No rule.** A search of tighten.py, corner_audit.py, race_find.py, arb_fork.py and gen_memport_mon.py finds no reference
+  to upr / udone / hphase / s0_ack / k_ack.
+
+**1. The forks, ranked by exposure** (margin on own routes; how often the race runs; what reads the pulse):
+
+| # | fork (file:line) | direct path, which must win / derived path | rule today | own routes: margin min / median (instances, routes) | when it races; what a loss does |
+|---|---|---|---|---|---|
+| 1 | **host split, two-port form**: bdc/mem.py:840-845 (emit_port_2p host): `hphase = ~rst & (s_req[2] \| (hphase & a_ack))`, `s_ack[0] = a_ack & ~hphase` | a_ack -> s_ack[0] LUT **must win on a_ack's FALL** / a_ack -> uhphase -> hphase -> s_ack[0] LUT (one LUT) | none; only the judge's GLS runt monitor (gen_runt_mon.py), per route at the simulated corners | 419 / 519 ps (17 inst., 15 routes); research's in-place route: -12 / -6 / -98 ps | Every host access (fill and read-back, every batch). The pulse goes straight into the load station's C-elements (udone, uhold): nothing filters it. Suite kernels on this form (v17 flow): iir, image_resize, mul_example, share_test_2, test_memory_1, test_memory_2, test_stdint, vector_rescale, video_filter. |
+| 1b | **host split, arbitrated form**: bdc/mem.py:750-754 (`_emit_port_arb_host`): `k_ack = m_ack & ~hphase` | same, on m_ack's fall | none (as 1) | 437 / 632 ps (9 inst.) | Every host access. k_ack is bd_arbiter's A0: a pulse reaches ustate's hold pin and ua1 / ua2 = C(g_k, A0). With no kernel grant (g_k = 0 between calls) the pulse is absorbed, so this form is lower exposure than 1. Kernels: binary_search, share_test_1, sobel, spmv, test_bool_array (v17 flow). |
+| 2 | **every memory station's claim**: bdc/mem.py:457-460 (emit_unit, all load / store / cap / seq stations): `done = joined & (p_ack \| done)` (udone), `p_req = joined & ~done` (upr) | joined -> upr **must win on joined's FALL** (each access's release) / joined -> udone -> done -> upr (one LUT): **the same shape as the host split** | none | **66** / 534 ps (68 inst., 27 routes); 6 instances under 300 ps. Worst: binary_search s4 uload0 and mul_example s1 ustore1, direct 648 ps vs derived 714 ps (590 ps of routes + a 124 ps LUT). There the direct branch is already the longer route, and only the LUT delay keeps the order. | **Every access of every station** of every memory kernel. A loss is a pulse on the port's request. In the v17 flow every RAM request enters a fast-fall setup line (bd_mem_ff / bd_mem2p), which drops a pulse shorter than about one element. A longer pulse clocks the RAM: a spurious write for a store (port B's payload is masked by the same request), or a spurious read whose acknowledge the station's next access can then latch (see 4). On the arbitrated port it also enters bd_arbiter's r_k. **On standard routes this is the most exposed unchecked control fork the audit found.** |
+| 3 | **bd_arbiter, A0's RISE**: cells/rtl/bd_arb.v:254-266 (ustate holds q while A0 = 1) | A0 -> ustate **must win on A0's RISE** / A0 -> ua_k -> A_k -> client (a station's udone / upr, or a merge input link's C-element) -> r_k falls -> ustate | **rule J (arb_fork.py) checks A0's FALL only** | 703 / 1262 ps (51 inst., 27 routes): 2 LUTs + 3 routes | Every arbitrated transaction, but it does harm only under contention (the other client waiting). If r_k's fall reaches ustate while it still sees A0 = 0, q flips, the other grant rises with A0 still high, and that client is acknowledged for a transaction the server never ran; R0 never returns to zero. That is exactly the failure bd_arb.v's header records for the unheld cell. Contention can happen on the arbitrated memory ports (load vs store); the control merges' inputs are exclusive by program structure, so it is rare there. |
+| 4 | **station, stale acknowledge**: bdc/mem.py:457 with uhold (:383): `done = joined & (p_ack \| done)` | p_ack -> udone **must win: p_ack's FALL before the next access's joined rise** / p_ack -> uhold -> hold -> producers' links -> next request -> joined -> udone | none | 1188 / 2391 ps (31 inst., 18 routes) | Only when p_ack's fall is the event that releases hold (the consumer already done). A loss sets done at once on the stale acknowledge: the access is skipped, so a load returns the previous p_rdata and a store writes nothing. |
+| - | bd_arbiter, A0's FALL (ua_k = C(g_k, A0) vs A0 -> ustate -> q -> ugrant -> g_k) | -- | **rule J** | 649 / 1120 ps (144 inst.) | covered |
+| - | latch enable vs data derived from it: bd_link / bd_pipe latch `c` vs the upstream data after the ack; the control merge's output link latching `lidx` (bd_latch.v:38/44 at `ucontrol_merge#_olink`) | -- | rule H's family (ack released after the latch closed); the audit did not check that rule H walks the merge's lidx path | lidx 1307 / 1960 ps (52 inst.) | covered or low |
+| - | bd_mux uxa / uya = C(j_k, z_ack) vs z_ack -> ctl_ack -> ctl producer -> j_k; the bench's start-fork C-tree (gen_bench.py ufork; a/b/c_start_ack linked through the completion join); simple_example_1's fork C4 (o_ack_pl, the end link's c) | -- | protocol-protected: j_k can rise again only with x_req / y_req, which the producer raises only after x_ack / y_ack fell; the next call needs i_ack_pl low first; p_end_ack falls only after the fork's request fell | mux 1257 / 1682 ps (346 inst.) | none |
+| - | gen_bench.py:690 `o_ack_pl = (bench_busy ? bench_o_ack : ctrl_o_ack) & o_req_pl` | -- | the other input is a clocked FF; correct while the kernel raises o_req_pl once per call | -- | none |
+
+Outside the question: data-path reconvergence (operators, the divider rows, bd_datamux's select vs its data, compute
+units). Those glitches settle before the request and are bundled by rules A / E / I. The bench's clocked logic is also
+outside it. **No other depth-1 control fork exists in any of the 65 builds**: the only "X & ~f(X)" gates bdc emits are 1,
+1b and 2.
+
+**2. On what routes these can fail.** Any route where the direct branch's route exceeds the derived path's routes plus
+its LUT(s). Nothing in placement holds the two sinks together. The re-routes of the in-place sizer (a16) are where it went
+negative. Even on standard routes, fork 2's direct branch is already longer than the derived path's routes on its worst
+instances.
+
+**3. The host split's fix** (research's options):
+- **(b), a restructured split: recommended.** Two forms:
+  - **(b1), zero cost: co-locate.** Emit uhphase and the kernel slot's gate as ONE LUT6_2: O6 = hphase (I0 s_req[2],
+    I1 a_ack, I2 hphase, I3 rst) and O5 = s_ack[0] = I1 & ~I2, with `INIT 64'h00EA_00EA_0C0C_0C0C` and I5 = 1. For the
+    arbitrated form, O5 = k_ack with m_ack on I1.
+    - a_ack then reaches both functions through one physical pin. hphase (O6, fed back to I2) can fall only after
+      a_ack's fall is already on that pin, so O5 stays 0 whatever the routes.
+    - Its one assumption is that a LUT does not glitch on a single input change. The library already makes that
+      assumption for every C-element, and bd_arbiter's ustate / R0 pair depends on the same O5 / O6 site.
+    - On all 27 own routes (a15 + LUT_A6), none of the LUT6_2 pairs (18-2455 per route) is split across sites or has a
+      shared input on different pins (`audit/t258/lut62_check.py`). Run it on a16's in-place routes too.
+    - s_ack[2] = a_ack & hphase needs nothing: both of its inputs fall at the end of an access and rise at the start,
+      and an AND whose inputs move in the same direction cannot pulse.
+    - The start-side race stays as it is today: hphase's rise must beat a_ack's rise, through DSETUP + DCO, a margin of
+      several ns. It is unchecked, and a one-line check if wanted.
+  - **(b2) a bench-driven select.** Replace uhphase with a level from the clocked bench: a mem_hsel FF per memory, set
+    before a host phase's first request and cleared after the FSM has seen hack low (synchronized) and before it raises
+    the call's start.
+    - It changes only while a_ack has been low for at least 2 bench cycles (24 ns or more at 83 MHz). The race becomes
+      the bench's existing obligation (host accesses only between calls), with a clock-cycle margin.
+    - Cost: one kernel port per memory and a change to gen_bench.py.
+- **(a) a matched delay on hphase's fall: sound, not preferred.** It works as a newly sized constraint: a fast-rise copy
+  of hphase for the s_ack[0] gate, rising in one element (so the start race keeps its margin), with its fall sized
+  against a_ack's fall at that gate under the rule's guard. Against it:
+  - the order still rests on a measured route;
+  - the new constraint must be written twice: in corner_audit and in the in-place sizer's loop;
+  - (b1) removes the dependency for nothing.
+- **(c) a rule check alone: not a fix.** No line moves the order. A check can only discard routes, which loses PASSes,
+  and the in-place re-routes would be hit worst. A route it passes still has a one-LUT margin against the model's own
+  error on route arcs. It is useful as a screen beside (a), or for forks that remain.
+
+**For the station (fork 2)** the same co-location applies, and saves a LUT per station: udone and upr as one LUT6_2,
+O6 = done (I0 p_ack, I1 joined, I2 done, I3 rst) and O5 = p_req = I1 & ~I2, `INIT 64'h00C8_00C8_0C0C_0C0C`. Fork 4 is a
+different race and stays.
+
+**For fork 3** there is no free pin on ustate. Extend rule J's arithmetic to A0's rise as a screen:
+late = A0 -> ustate; early = A0 -> ua_k -> A_k -> client -> r_k -> ustate.
+
+**Limits.**
+- forks.py lists reconvergence within 4 combinational cells; a derived path of 5 or more cells has at least that many
+  element delays of margin and is not listed.
+- Each fork is classified on its shortest path. For the depth 2-4 templates, "protocol-protected" is the audit's reading
+  of the cells, not a proof.
+- The margins are nextpnr's one-corner SDF on own routes at estimate sizes. They are not prjxray's min / typ / max, not
+  the m50 draws, and not a16's in-place routes.
+- **UNVERIFIED: how the 59 ps s0_ack pulse corrupts memory in research's GLS.**
+  - Of the pulse's readers, only udone in the state joined = 1, done = 0 (a load waiting on the port) can be set by it.
+    That state means p_req = 1 during a host access, which is against the port's one-hot obligation.
+  - Also, fid_core.vh rejects a runt below about TLOOP - WIN, so the pulse may be absorbed at some corners.
+  - Worth one look, using gen_memport_mon.py's obligation on that route, whether a load is waiting while the host
+    accesses. The split fix would not cover that.
+
 ## Owner decisions vs items the audit raised (as of formal 94b7fd79 / research 690f1561, owner commits 2026-11-01 17:10 UTC)
 | audit item | owner decision | status |
 |---|---|---|
@@ -206,6 +302,7 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
 
 | formal (B, S3) | f3666c9b..dcaa52b0 (CElemPS, SpecLatch*, ViewPS, CElemView, LatchView) | "CElemPS (361 C-elements of gcd_ps checked on DecodedPS.net)"; target_celem_forced / target_latch_close "on the netlist's own gates, every behaviour" | **CONFIRMED** (builds, standard axioms; 361 rows; cell classes sum to C's 4597 storage LUTs); C-element and arbiter instances on THE target since 51d60c8b (CElemViewPS 361 rows, ArbViewPS 9 rows; builds, 0 bad axioms); latch (4185), mux-join (42) and arbiter grant/ack instances since d2494073: every one of the 4597 storage LUTs has its cell theorem (builds, 0 bad axioms) | audit/findings/T27.md | network premises (hA, windows, reset, quiet start) open (S4) |
 | branch | commit | claim (quoted) | verdict | evidence | note |
+| research | 470a260c87 (research/ONCALL/audit.md; research/data/inplace_ab/hazard_test_memory_2_s1/README.md) | "test_memory_2 s1's FAIL is an isochronic-fork hazard in bdc/mem.py's host split (s0_ack = a_ack & ~hphase) ... No rule (corner_audit.py CA_SIZERULE, rules A-M) checks such a fork. It was safe on every route before only because the router kept the branches short." | **CONFIRMED** (the fork, and that no rule checks it) / UNVERIFIED (the failing route's arcs; the corruption mechanism) | audit/t258/ (forks.py over 65 own builds x 2 flows; measure.py on 27 own a15 routes; key_forks_margins.tsv); section "ON CALL 2026-12-03" at the top | The fork is real, and no static rule or monitor except the GLS runt scan names it. Own routes keep it 419-650 ps positive, so the in-place re-route is what made it negative. But it is not the only one: every memory station's p_req = joined & ~done has the same shape (own min 66 ps), and bd_arbiter's A0-rise hold is unchecked (rule J covers the fall only). Recommended fix: a LUT6_2 co-location (no cost), for both. |
 |---|---|---|---|---|---|
 | research | 0a1b35a948 (research/data/fifteen/README.md headline of 2026-12-01 20:20 UTC + research/data/suite/headline_v16/, from claude/cluster 16b06e49eb) | "Flow v14, every part and resume in: 61 of 61 kernels attempted pass, none UNFINISHED; ... sobel, has no result"; "Over 38 kernels: both at our flow column 0.980, both at the board's measured band 1.114, both at prjxray's SLOW_MAX 1.252 (flow v10: 1.079 / 1.228 / 1.382) ... two corners ... 0.839"; "The same 34 kernels in flows v10 / v14 / v15 / v16 ...: both at the measured band 1.293 / 1.151 / 1.021 / 0.912; both at SLOW_MAX 1.455 / 1.292 / 1.145 / 1.005; both at our flow column 1.136 / 1.012 / 0.897 / 0.802. On the routes in so far, flow v16 is faster than Dynamatic's on-merges circuit with both at the measured band, and level with it with both at SLOW_MAX"; "No wrong answer on any judged route of v14, v15 or v16" | **CONFIRMED** (T257; every figure reproduces; a missing caveat, below) | audit/t257/headline.py (own code; base-flow parts only, no A/B arm) at 16b06e49eb: own kept routes = research's v14_rows.tsv exactly (164 = 164, no value differs); v15 / v16 rows are a subset of the farm's (2 / 4 late resume routes at that commit missing from them, no value differs). audit/tools/own_corner_ratio.py (Dynamatic side = the audit's own T187 STA x simulated cycles): every per-kernel figure of v14_corner.md equal at every corner on both sides. audit/t257/four_flow.py (four_flow.txt): v14 over 38 0.980 / 1.114 / 1.252; over the 34: v10 1.137 / 1.293 / 1.455 (README's 2-decimal table), v14 1.012 / 1.151 / 1.292, v15 0.897 / 1.021 / 1.145, v16 0.802 / 0.912 / 1.005 -- exact. audit/t257/status_16b06e49eb.txt: v14 61 kernels, each with a clean PASS, sobel no line; no FAIL line in any v14 / v15 / v16 part, superseded ones included. | **Missing caveat:** the means leave out isprime and stencil_2d by research/tools/corner/corner_table.py's default --no-ratio isprime,stencil_2d, carried from v10; the new paragraph does not say so, headline_v16/README says stencil_2d is "in v14's 38" (the 38 are the 40 kernels with a ratio minus isprime and stencil_2d: own search, the only pair that gives all three means), and its common file lists 35 names for "34". With them as computed (ours P / Dynamatic per iteration) the v14 means would be 1.143 / 1.297 / 1.457 (isprime 36.7-47.3x, stencil_2d 12.2-14.6x), but research's reason, in the README's older text, holds in kind: ours P is the outer loop's period, Dynamatic's figure its innermost loop (isprime bb4 1 cycle, outer bb3 22; stencil_2d bb3 4.66, outer bb1 54; dynamatic/table.md). At an outer-loop ratio (estimate) ours is slower on both (v14 meas isprime 1.81, stencil_2d 1.20): v14 over 40 0.995 / 1.130 / 1.269; v16 over 34 + isprime 0.813 / 0.923 / 1.019. The direction of the headline holds; the exclusion flatters the means by ~1-1.5 %. Simulated both sides, one die / operating point, v15 / v16 partial (as research says). |
 | research | 7ce9063e46 (journal + FOR-NPNR 2026-12-01 19:25 UTC: flow v16 against v15 at four seeds, partial) | "P geomean -11.3 % over 142 pairs, 39 kernels (118 faster, 21 slower; -9.9 / -11.6 / -12.3 / -11.5 % by seed), call latency sum -10.1 % over 211 pairs, 57 kernels (169 / 26)"; "v16 status: s1 58, s2 57, s3 52, s4 49 PASS; 2 BUILD-FAILED ... video_filter s3 (76.16 / 60.79 / 67.04 MHz) ... test_loop_free s4 (82.37 MHz)"; "No FAIL"; "v16's logs have 73 such misses in 53 of 234 tasks (median 80.7 MHz, min 60.8) ...; v15's have 3 in 3 of 251 (81.3-82.2 MHz)" | **CONFIRMED** (T256; exact at its time) | audit/t256/v16.py (own code) at claude/cluster fb2917e601 (19:24Z; output audit/t256/v16_at_fb2917e601.txt): P 142 pairs over 39 kernels, geomean -11.28 %, median -10.79 %, 118 faster / 21 slower / 3 equal, by seed -9.9 (39) / -11.6 (36) / -12.3 (34) / -11.5 % (33); call sums (status PASS both sides, research's filter) 211 pairs over 57 kernels, -10.07 %, 169 / 26 / 16 equal, nvec equal on every pair; v16 PASS 58 / 57 / 52 / 49, BUILD-FAILED video_filter s3 (v16_3b/31: 76.16 / 60.79 / 67.04 MHz) and test_loop_free s4 (v16_4b/2: 76.85 / 82.40 / 82.37), no FAIL; "missed the bench clock" lines in the parts' */auto/log.txt: v16 73 in 53 of 234 task dirs, median 80.7, min 60.79 MHz; v15 3 in 3 of 251, 81.29-82.2 MHz. | With the audit's clean filter (rule clean, bits EQUIVALENT) the call sums are 209 pairs, -9.8 %. Of the 73 miss lines 71 are distinct per (task, line): one resume's log repeats 2 of its base's (52 distinct tasks). Partial (v16 3b / 4a / 4b and resumes running); each pair is two different routes (~5 % scatter). The bench-clock cost is research's own finding and holds (about 24x v15's miss rate per task). Larger than npnr's tfc4-vs-v14 -6.5 % (T255): another base (v15) and kernel set. On silicon only items 60 / 60b (two routes, T246). |
