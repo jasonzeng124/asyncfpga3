@@ -13695,3 +13695,14 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   - Cumulative: skew.main 46 %, tighten.main 43 %.
   - npnr's own profile (bs3 r2, 1e7665a8b5) agrees. npnr asked to take these hot spots, with byte-identical rule outputs on 11 routes at both bands as the bar. **Answered yes** (FOR-NPNR 22:33). It lands as a patch after the v18 freeze, with a check on every kernel's route.
 - Next here: our side of the 38-kernel edge headline (research/tools/ouredge, the same 38 kernels as dyn38's request, which the helper is preparing).
+### progress 22:29 (**Dynamatic's GLS edge on the 38 headline kernels FILED: dynedge38_a / _b / _c** (152 tasks x 4 cores, ~220 core-h est.; helper dyn38); local proof through the request files: collatz edge / STA 0.722 (identical to dynsil), iterative_sqrt 0.809, mul_example 0.934)
+- **What it measures:** the shortest clock period at which every call is right. Same GLS as ours (prjxray band, the netlist from the bitstream, EQUIVALENT, ANNOTATE_DONE clean). Each task is one (kernel, seed), seeds 1-4.
+- **Method:** research/data/dynsil/'s pipeline, generalized by research/tools/dyn38/. README: research/data/dynsil/k38/README.md.
+  - The kernels (research/data/dynsil/k38.txt): 15 scalar (part a), 21 memory (part b: 9 load-only, 12 with stores), 2 with the divider (part c: digitdiv, digitsum).
+  - Dynamatic's exports are staged at $SHARED/dyn38/front, under a sha256 manifest that every task checks. Do not touch it until all tasks end.
+  - Edge search: edge.sh's grid and 25 ps refinement at META_SEED 0-2. edge38.sh runs it JOBS periods at a time. Its search equals edge.sh's on 60000 random pass maps (edge38_eqtest.py); the first draft differed on 14016 of 20000, so it was fixed.
+  - Negative controls on every task: 0.5 x STA must FAIL, and a flipped expected value must fail exactly that call.
+- **Limits** (README): each memory is single-port (about one LUT on stored memories' paths); arrays are filled through a simulation backdoor; six kernels have one call. These are re-routes on $TC's nextpnr (6e5d224472232d5d locally), not the v16 headline's routes.
+- **Prediction** (written 21:10, before the local runs): geomean edge / STA 0.83 (0.75-0.90); memory kernels 0.80-0.95; no edge above 1.02 x STA.
+- **Queue:** 200-core ceiling, behind the 8 v18 parts and glsval_61. The freeze now also covers what these tasks read: cells/gls and research/tools/{dynsil,suite,dyn38,eventgraph,margin}.
+- **Next:** our edge on the same 38. research/data/ouredge/'s INIT-trim method on our current routes. The v18 routes are not in yet, so the first cut uses the v16 headline's routes, which are the ones glsval_61 checks.
