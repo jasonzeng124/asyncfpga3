@@ -13423,3 +13423,4 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
 - **npnr's size_step.sh:** also identical on the non-clean straight it 1 (2 short rows) and cmpchain it 0 (61 short
   rows: proposal and negative rows identical; routes rebuilt to their logged SDF md5). brhash it 3 (seed 101) did not
   rebuild to its logged SDF (a rebuild of mine, not size_step's), so not counted. Race-pad path: not exercised.
+### progress 08:34 (waiting: v15u2_r1 35 / 46, v16 2b_r1_r2 / 4b_r1 running, mb_v14s234 41 / 57, v17 bf1 submitted; board idle; helper unrw running)
