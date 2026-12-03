@@ -11,23 +11,11 @@ Whenever you wake from a wait, and at least once an hour, run
 `git fetch -q origin && git diff --stat HEAD origin/claude/research -- research/PROGRAM.md`. If it shows a change,
 pull and read only the new dated sections at the top. That is one command per wake; it needs no journal entry.
 
-## Owner, 2026-12-03 21:00 UTC: collatz's odd step takes its halving with it
+## Owner, 2026-12-03 21:10 UTC: the collatz shortcut is DROPPED -- do not do it
 
-His words: "on collatz cant you shift to divide by 2 ...". After an odd step, 3n + 1 is always even, so the next step is
-always a halving. An odd step can therefore be n = (3n + 1) >> 1 with steps += 2 (the "shortcut" map).
-
-- **Why it pays:** the shift is wiring, so an iteration costs about what it does now, and the loop runs about a third
-  fewer times (27: 111 iterations become 70). Expected on collatz and collatz64: about -30 to -37 % per call.
-- **Exact in w bits:** 3n + 1 = 1 (mod 2^w) only for n = 0, which is not odd, so the skipped value is never the exit
-  (the same argument as eq2). The arithmetic shift matches the old even step's, so the result is bit-for-bit the same.
-  Formal can prove it the way it proved eq2 (on call).
-- **Do it in the compiler, not by editing the kernel.** This is the "rewrites that work with unrolling" lead. Unroll by
-  2: in the copy after an odd arm, n's low bit is known to be 0, so the second test folds to true and its arm to the
-  shift. LLVM's known bits and jump threading may already do it if they run while the branch is still a branch (before
-  simplifycfg turns it into a select); if not, write a small pass of ours. Then look for other kernels with a branch
-  whose outcome the previous iteration fixes.
-- **Comparison:** Dynamatic can run the same LLVM-level rewrite, so the headline compares both with it (the same-input
-  rule above). Report it as an absolute gain, not a gain over Dynamatic.
+The 21:00 section here (odd step = (3n + 1) >> 1, steps += 2) is withdrawn. The owner, a few minutes later: "not worth
+this it doenst change anything". Dynamatic can take the same rewrite, so it does not move the comparison. If you
+started on it, stop and record in one journal line that it was dropped.
 
 ## Owner, 2026-12-03 20:35 UTC: make the simulation fast
 
