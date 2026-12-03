@@ -15,8 +15,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   binary_search seeds missed the bench clock on the FIRST route (sizing leaves it unchanged: 73.76 -> 73.76), so
   nextpnr now stops such a route before the rounds (NEXTPNR_SIZER_FMIN, worded so the flow's seed retry catches it;
   tc/x26). gcd's evaluations take ~40 min each (re-queued, 6 h timeout). Log 06:15.
-  **06:45: fir -12.5 %, horner -13.3 %, xorshift -14.3 %** (one seed each); the judge's 4 m50 draws running locally on
-  the six (log 06:45).
+  **08:45: valid so far (one route each, v16's structure): binary_search s1-s4 -9.8 / -3.8 / -6.3 / -6.3 %, gcd s1
+  -8.2 %, fir s1 -12.5 %, test_stdint s1 -1.2 %; draws PASS 4/4 on the two judged.** CORRECTION: horner / xorshift /
+  collatz were built without v16's MLIR rewrite (numbers void, re-running). memsum exposed a re-route bug (constant
+  nets), fixed in tc/x27 (log 08:45).
 - **23:30 UTC 12-02: no big nextpnr lead left that I can measure; nothing of mine running.** Flow v16's 158 shipped
   cycles (seeds 1-4): delay lines 58.7 %, wire between instances 29.6 %, inside 11.7 %. The part no line absorbs (rows
   with a zero-element line): wire 14.8 %, their insides 13.4 %. Those hops are near the per-hop floor (11-30: 52 / 118
@@ -1259,3 +1261,28 @@ PASS); (4) farm A/B against v17.
   each on xorshift s1, binary_search s1 / s4, test_stdint s1, horner s1, fir s1 (draws_batch.sh, ~2.5 h).
 - binary_search s2: seed 2's first route stopped at 80.85 MHz before any rule evaluation (FMIN works as built);
   rebuilding on seed 102.
+
+### 2026-12-03 08:45 UTC: CORRECTION -- horner, xorshift, collatz were sized without v16's rewrite; four more numbers; draws 2 of 2 PASS; a router fix (tc/x27)
+- **Correction to 06:45.** v16's board specs carry an MLIR line: formal's proved rewrite the shipped route was built
+  from (board_rebuild.sh exports it as MLIR_OVERRIDE). My builder read K, SEED, SIZES and ENV only, so collatz
+  (rw=eq2_pass), horner and xorshift (rw=plain_pass) were built from the un-rewritten design: **their P numbers
+  (horner -13.3 %, xorshift -14.3 %, and collatz +18.5 %: 17578 against 14835) compare different designs and do not
+  count.** The other seven specs have MLIR=- and stand. scratch/sizing/sz_build.sh now applies it; the three run again
+  (names *_szm).
+- **New, valid (MLIR=-; one route each, EQUIVALENT, ffmux-clean):**
+
+  | kernel, seed | evaluations | elements | P (ps) | v16 shipped | |
+  |---|---|---|---|---|---|
+  | binary_search s2 (route on seed 102: seed 2 stopped at 80.85 MHz) | 6, CLEAN | 267 | 26940 | 27995 | -3.8 % |
+  | binary_search s3 (seed 103: seed 3 stopped at 73.76) | 5, CLEAN | 264 | 27456 | 29308 | -6.3 % |
+  | gcd s1 (6 h timeout; ~18 min per evaluation at a lower load) | 4, CLEAN | 930 -> 630 | 47659 | 51937 | -8.2 % |
+
+  With 04:35 / 06:15: binary_search s1-s4 -9.8 / -3.8 / -6.3 / -6.3 %, gcd -8.2 %, fir -12.5 %, test_stdint -1.2 %.
+- **Draws** (local m50, 4 each): bs1 PASS 4/4; xorshift s1 PASS 4/4 (its un-rewritten route: shows the sized lines
+  hold under the judge, not a v16 comparison). Running: binary_search s4, then test_stdint, fir, s2, s3, batch2's
+  routes, gcd (draws_batch2.sh).
+- **memsum s1 died in round 1's re-route:** router2 left 1 overused wire for 50 iterations, INT_L_X14Y52/BYP_ALT4 held by
+  $PACKER_GND_NET and wanted by core_o_req. route() lays the constant nets after router2 (routeVcc as a fill pass), and
+  router2 never moves a constant net; my re-route kept GND's old wires bound, so a re-routed signal needing one could
+  not converge. Fix (nextpnr f88248b8, **tc/x27 sha256 a68cd00bd356a10b**): rip GND / VCC before each re-route, lay
+  them again after (routeVcc, repairConstSinks), as route() does. memsum and the three MLIR re-runs use x27.
