@@ -20,6 +20,16 @@ circuit, its simulated cycles per iteration times its period re-timed by the prj
   reason. v16 has lost two routes so far, both to the bench clock (video_filter s3, test_loop_free s4): its nextpnr
   makes the clocked harness miss 83 MHz on about one build in five (73 misses in 53 of 234 tasks, 3 in 251 for v15),
   and the flow then tries the next placer seed. No wrong answer on any judged route of v14, v15 or v16.
+- **Dynamatic's column needs re-timing (2026-12-03 04:20, JOURNAL):** a name defect in cells/gls/fid/xray_delay.py left
+  nextpnr's unscaled delays on the arcs of backslash-named cells (techmapped ordered compares, multipliers) in 48 of the
+  62 kernels' Dynamatic routes: at the measured band those kernels' Dynamatic figures are too slow (xorshift, repaired:
+  -6.0 %), at SLOW_MAX too fast (+3.6 %). Our own kernels are not affected. Until the re-timed column is in, read the
+  ratios above as biased our way at the measured band by an unmeasured amount.
+- **Dynamatic at its GLS edge (research/data/dynsil/, 2026-12-03):** its STA period is a bound. In our GLS at the
+  measured band, Dynamatic's routed collatz / xorshift compute right down to 0.77 / 0.80 x their STA period (4 seeds
+  each), 0.89 / 0.93 x with GUARD_HI on their data paths. Our column is sized to our own static paths with the guard;
+  at Dynamatic's guarded edge the v16 ratio would move from 0.912 to ~1.0 if the two kernels are typical (not measured
+  on others; not on silicon).
 - **Caveats, unchanged:** the Dynamatic side is simulated and uses its default on-merges buffering; one die, one
   operating point, test vectors only; the flow is sized for this die (board item 36's band); the proved-rewrite cache;
   a patched nextpnr (in v16 also the npnr bot's patch, not yet in the farm image). On silicon: flow v14's 55 judged

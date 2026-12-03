@@ -13302,3 +13302,31 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   slower" is partly "the unrolled IR lost its rewrite". Judge per loop shape only after v15u2_r1, and with this in mind.
 ### progress 02:48 (waiting: v17 1a-3a running, 4a submitted, 3b / 4b waiting; v15u2_r1 and v16 resumes running; mb / sc requests waiting for cores; board idle since 12-01 23:58, item 63 not started; the Dynamatic-edge helper running)
 ### progress 03:45 (waiting: v17 4b, mb_v14s234 / mb_v16 / sc_v16s1 wait for cores; **the board has not started item 63, queued 23:52 -- idle since 12-01 23:58; for the owner / afpga session: is the board agent still paused from the 12-02 pause?**; the Dynamatic-edge helper running)
+### progress 04:20 (Dynamatic's edge in our GLS, measured: 0.77 / 0.80 x its STA period at the measured band -- collatz below the prediction's floor; and a name defect in cells/gls/fid that makes the headline's Dynamatic column wrong on 48 of 62 kernels)
+- **Result (helper "dynsil", research/data/dynsil/README.md, tools research/tools/dynsil/; 4 placer seeds each, routed
+  GLS from the bits at the measured band, every answer against the C and every cycle count against the estimator,
+  ANNOTATE_DONE, 0 SDF warnings; toolchain.sh passed before every build, nextpnr sha256 6e5d224472232d5d):** Dynamatic's
+  routed **collatz** computes right down to **7.96 ns (7.46-8.37) against dyn_sta.py's 10.35 ns (10.31-10.44) on the
+  same routes: 0.769 x STA (0.722-0.810)**; **xorshift 6.68 ns (6.46-6.88) against 8.30 (8.07-8.40): 0.805
+  (0.769-0.852)**. With GUARD_HI 1.155 on Dynamatic's data paths (what our own lines carry): 0.89 / 0.93 x STA.
+  Why: STA's critical path on every route starts at a TEHB's full flag, which never toggles with the output always
+  ready (the mode the cycle counts assume); 80 of 383 flops toggle at all (collatz). Negative controls: 0.5 x STA fails
+  as a circuit with the harness intact; --flip 7 fails exactly call 7.
+- **Prediction (01:50: 0.80-0.95 x STA) partly wrong:** xorshift 0.805 is inside, collatz 0.769 below the floor. As
+  pre-registered, under 0.85 moves the board version of this test up the list. What it means for the headline: our
+  column is our circuit sized to its own static paths with the guard; Dynamatic's is STA without a guard. At
+  Dynamatic's guarded GLS edge (0.89-0.93 x STA, two kernels), v16's 0.912 at the measured band would be ~1.0 if the
+  two are typical -- not measured on any other kernel. The fifteen README now says so.
+- **Defect (found by the helper):** cells/gls/fid/xray_delay.py (`unesc`, line 856) and fasm2net.py (line 1521) unescape
+  SDF names with `s.replace("\\", "")`, which deletes a backslash inside a cell name (`$flatten\dut.\cmpi1.$lt$...`,
+  from yosys flattening a techmapped ordered compare), so the cell is not found: xray_delay.py keeps nextpnr's single
+  number on its arcs (`ic_kept_nextpnr_nocell`, no band scaling) and fasm2net.py drops its cell arcs (zero delay in the
+  GLS). Correct: `re.sub(r"\\(.)", r"\1", s)`. **Our kernels are not affected:** on our routes the 344 kept arcs are all
+  in the clocked bench harness's compares (brhash_bench_gen.v line 584 `prep_ctr >= run_gap`, 625 `lat_ctr < lat_min`
+  / `> lat_max`; nextpnr times that harness at 83 MHz), and the correct unescape resolves 344 / 344. **Dynamatic's
+  column is:** the 248 xray_delay logs of the headline's Dynamatic routes ($SHARED/local_corner.tar) show kept arcs on
+  **48 of 62 kernels** (47 on test_loop_free to 2000 on factorial, the same count on all 4 seeds). Kept arcs carry
+  nextpnr's number at every band, so the measured-band figure is too SLOW there and the SLOW_MAX one too fast; xorshift,
+  repaired: measured band -6.0 %, SLOW_MAX +3.6 %. So v16's "faster than Dynamatic at the measured band" leans on this
+  defect by an unknown amount. Next: all 62 kernels re-timed with the fix (dyn_corner.sh in a worktree holding the
+  two-line fix; cells/gls stays frozen on the branch until v17_4b is submitted, then the same fix is committed).
