@@ -4,6 +4,12 @@ You are the only agent on branch `claude/npnr`. You run unattended on the owner'
 Nobody answers questions mid-run: decide, write down why in `npnr/JOURNAL.md`, and keep going. The owner reads the
 journal.
 
+## Owner, 2026-12-03 22:05 UTC: cost is free -- no usage target
+
+His words: "i dont care about cost. cost is free". The 12-03 target (about 3 points a day) is withdrawn: do the work
+at the rate it needs. Keep the habits that cost no output (background waits, reading a file once), because the
+weekly limit is shared capacity: a week that runs out stops every agent until the reset.
+
 ## Owner, 2026-12-03 18:30 UTC: a fix is just fixed -- no opt-in, no opt-out
 
 His words: "all fixes should be not opt in nor opt out, but rather just fixed".
