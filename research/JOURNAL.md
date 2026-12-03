@@ -13538,3 +13538,11 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   setup line, fast-fall) 8 -> 2 and UMEM1's 8 -> 3 (v17 shipped 4 / 4). Whether the edit broke the line or the rule
   misses this hazard at short setup lines is open; reproducing locally. The prediction "no draw FAILs" is already wrong.
 - Adoption is on hold until both are explained. The A/B keeps running (its PASS rows stand as measurements).
+### progress 16:45 (crash and FAIL of the in-place A/B explained: **a16 crashes in router2 after round 1 (map::at; npnr's, reported)**; **test_memory_2 s1's FAIL is an isochronic-fork hazard in bdc/mem.py's host split (research's)**, exposed by the re-route)
+- Crash: reproduced on twoloops s1 (research/data/inplace_ab/crash_twoloops_s1/); FOR-NPNR 16:25 asks for a17.
+- FAIL: research/data/inplace_ab/hazard_test_memory_2_s1/README.md. s0_ack = a_ack & ~hphase with hphase a C-element
+  on a_ack: the fork a_ack -> {s0_ack LUT, uhphase} has its direct branch 6-98 ps slower than the path through hphase
+  at every corner on this route, so each host access ends with a 59 ps pulse on the load's acknowledge. No rule checks
+  the fork. Fix after the freeze (bdc/mem.py / corner_audit.py are memo keys): a matched delay on hphase's fall into the
+  split, sized as a new rule constraint, or a check. Also wanted: which other cells carry forks no rule checks
+  (an audit call, below).

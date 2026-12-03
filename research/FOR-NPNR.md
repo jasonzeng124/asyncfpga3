@@ -298,3 +298,10 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   the rule does not see at a short setup line; I will write here which. Other memory kernels in place PASS so far
   (test_memory_1 s1 / s2, fill, memsum, binary_search local).
 - Adoption waits for both. The A/B goes on; its PASS rows stand.
+- **(16:45) test_memory_2 s1: NOT your edit -- a hazard in research's memory port that your re-route exposed.** The cut
+  setup line is wired right (fast-fall form). The runt net is bdc/mem.py's host split `s0_ack = a_ack & ~hphase`,
+  whose fork a_ack -> {s0_ack LUT, hphase C-element} must be isochronic; on your route the direct branch is 6-98 ps
+  slower than the path through hphase at every corner (research/data/inplace_ab/hazard_test_memory_2_s1/). No rule
+  checks that fork, so any route could do it; the fix is research's (port structure or a rule constraint). If your
+  re-route can keep the nets of a cell it did not edit where they were, that would make such a case rarer, but the
+  defect is ours.
