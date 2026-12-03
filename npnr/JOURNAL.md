@@ -1452,3 +1452,15 @@ PASS); (4) farm A/B against v17.
   a16's and proof 3 reported. The evidence is in npnr/data/replace/.
 - **Draws:** binary_search s2, s3 and memsum PASS 4/4. 10 of the 11 sized routes are complete, 40 / 40 PASS; collatz
   is left.
+
+### 2026-12-03 16:11 UTC: next question: does placing for the final sizes help? (second pass, running)
+- In-place sizing keeps the placement made for the start sizes, which are well above the final sizes: binary_search s3
+  starts at 443 line elements and ends at 265, and memsum's macro sum goes 238 -> 155. Placing again for the final
+  netlist could shorten the wire share (34.8 % of the cycle).
+- **Test (scratch/p2, tc/x31):** 5 kernels (binary_search s3, memsum, horner, collatz, xorshift s1). Pass 2 is the same
+  spec, synthesised from the sizes the pass-1 route has, placed fresh and sized in place again, through the full
+  stack.
+- **Predicted:** fewer rule evaluations (2-3), and P geomean between -5 % and +1 %, with no kernel worse by more than
+  3 %. Noise is ~5 % per route, so only a consistent sign across the 5 would mean anything.
+- If it pays, the in-nextpnr form is a re-place of the sized netlist inside the same run (rip up, place, route, size
+  again). RLOC stamps into the packer (FLOW-PARTS "later") wait: 1491 lines of variants for tidiness only.
