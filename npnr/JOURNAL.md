@@ -1649,3 +1649,19 @@ PASS); (4) farm A/B against v17.
   - test_stdint at both bands with 1-5 is identical; CPU 60 -> 33 s.
   - The 11-route batch is running.
 
+### 2026-12-03 23:40 UTC: rule speed-ups 1-7 identical on all 22 band runs; the paired timing is running
+- Edits 1-5 (above), all 22 band runs (11 routes x 2 bands, gcd r4 included) identical in every output file:
+  - CPU per band 0.55-0.77 of the baseline; gcd 1951 / 1857 -> 1206 / 1167 s.
+  - Timed under different loads, so only indicative.
+- **6.** ca_fast's walk memo resumes a stale walk from the base run's last valid level (skew.walk `_resume`), instead
+  of redoing it from level 0. This is exact by ca_fast's own invariant: levels before the first one holding a changed
+  pin, and the seeds made from them, are what a fresh walk makes. bs1 0.31: 185 -> 99 s on a quiet desktop.
+- **7.** tighten.main / skew.main's false-arc cut, tighten.main's reverse map and its cycle-check graph come through
+  prune_dead / back_map / no_storage. CA_FAST hands each fork the base run's result: it re-cuts only the base run's
+  cut pins and gives the reverse map's sets in a fresh dict, with every fingerprint carried.
+- 22 runs with edits 6-7: identical. Some of that batch's jobs started after edit 7 went in: my slip in using one
+  worktree for both testing and editing. So the final check is a new paired batch on the frozen patch.
+- This desktop has 4 cores and 8 threads, so CPU seconds swell up to 2x under load. The final table pairs each base
+  job with its new job, started together, 4 at a time.
+- Patch: npnr/data/rulefast/rulefast.patch, sha256 c29cf7d37e338ccb, against research 364c012d0b.
+
