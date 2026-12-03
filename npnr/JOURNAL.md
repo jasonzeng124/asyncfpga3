@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **03:10 UTC 12-03: the owner's new lead: delay-line sizing inside nextpnr** (PROGRAM 082b1d0c9a + 158dcdf154).
+  Design note in the log (03:10): size in place after routing, research's rule unchanged as the spec, cut and grow lines
+  by local netlist edits, incremental route; the loop's ~11 rebuilds become one nextpnr run. Spec of today's flow:
+  npnr/data/sizing/flow_v17_sizing_spec.md. Building step (1) now: the cut / grow edits in nextpnr.
 - **23:30 UTC 12-02: no big nextpnr lead left that I can measure; nothing of mine running.** Flow v16's 158 shipped
   cycles (seeds 1-4): delay lines 58.7 %, wire between instances 29.6 %, inside 11.7 %. The part no line absorbs (rows
   with a zero-element line): wire 14.8 %, their insides 13.4 %. Those hops are near the per-hop floor (11-30: 52 / 118
@@ -1078,3 +1082,77 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 - Already measured and out: EST2 (+2.1 % at fixed sizes), DIRECT without a template (+7.9 %), NO_LUT5 with TFC (wash).
 - So the nextpnr lever is spent at the single-percent level; the remaining big shares are not nextpnr's. Three small
   ideas in Later. Unless the owner or research points somewhere, I wait for v17's suite (research) and the inbox.
+
+### 2026-12-03 03:10 UTC: design note -- delay-line sizing inside nextpnr (owner's lead, PROGRAM 082b1d0c9a, 158dcdf154)
+
+Inbox (afpga, 12-03 02:45): the owner's new lead, "nextpnr should import delay sizing and etc. ... the bigger lesson is
+not to be afraid to modify the stack internals", and minutes later "if there are components right now that can be
+swallowed, this should be considered, to make sure there aren't too many floating parts". Research inventories the
+flow (research/FLOW-PARTS.md, not yet on its branch at 03:02); I agree with it which parts nextpnr swallows.
+
+**What the flow does today (flow v17 = v16's loop + a15), read from research's code:** npnr/data/sizing/
+flow_v17_sizing_spec.md (file:line cited; written with a helper agent, spot-checked). In short:
+- The rule is corner_audit.py CA_SIZERULE=1 on prjxray's own delay model (cells/gls/fid/xray_delay.py: per-net RC
+  trees, Elmore, four corners; NOT nextpnr's SDF), at two band corners (chains 0.20; the rest 0.20 / 0.31; CARRY4 and
+  F7 at m36), merged per line by the max. It is ~10 structural checks keyed on library names (A / A' / A'm / A'j, E, H,
+  I, F, B, C), plus the race rows R (race_find / race_mc / race_kappa / race_pad). The proposal pads what is short,
+  shrinks greedily, re-times with predicted delays, bisects the raises back.
+- auto_size.sh: start at ceil(0.3 x emit's estimate); phase 1 (4 routes, ratchet), phase 2 (6 routes, raise-only +1),
+  the structure search, a late overbuild phase (+3, BD_SYMTRIM, trim back), the cycle-scoped trim by LUT INIT, ship the
+  least short. **v16's 248 loops: median 11 nextpnr runs per kernel and seed (1-18); 219 never clean in phase 1.**
+  gcd s1: 12 routes, 01:04 -> 06:50 for the first pass; negative rows per iteration 57, 100, 54, 59: every re-route
+  re-draws every margin (sd ~0.5 ns, auto_size.sh:19-26), so the loop chases noise its own rebuilds make.
+- **Estimate vs shipped** (npnr/tools/est_vs_final.py, npnr/data/sizing/est_vs_final_v16.txt; 274 loops, 20.6k
+  kernel lines): emit's estimates sum to 211k elements, the shipped lines to 83.7k (median ratio 0.33), but 9.4 % of
+  lines need MORE than the estimate (links 1081 of 2576, memory 313 of 1028, a pipe's SDELAY up to 412 against 3). So
+  "build every line long once, then trim by INIT" fails on 1 line in 10 and carries 60 % dead elements: a sizer has to
+  cut AND grow.
+
+**Design v1: size in place after routing, with research's rule unchanged.** Inside nextpnr, after router2:
+1. Each round: write the routed JSON and the current sizes; run the rule exactly as auto_size.sh's `rule` and
+   `race_check` run it (xray_delay.py, corner_audit at 0.20 and 0.31, merge_rules, race pad) through one command
+   (NEXTPNR_SIZER); read back the per-macro proposal and the as-built negatives.
+2. Clean and nothing worth lowering: stop. Else apply the proposal as local netlist edits:
+   - shorten = delete the line's last elements; the line's output net gets the new last element as driver;
+   - lengthen = new elements, copies of the line's own element (LUT1, or LUT2 with the side input), chained at the
+     tail, placed on the nearest free legal LUT sites between the old tail and the output's sinks;
+   - every chain of one macro moves together, so a sizes file still says what was built.
+3. Rip up only the nets an edit touched; router2 keeps every valid existing route (check_arc_routing) and routes the
+   rest. Rounds 1-2 follow the proposal, later rounds raise only; at most 6.
+4. Write the route, SDF, fasm as now, plus sizes_final.vh and a per-round log.
+Why it should converge in 2-3 rounds where the loop takes ~10: nothing moves but the edited lines, so every other
+margin stays as measured, and the rule's own pricing of an edit (c_own, c_lo) is then close to exact.
+- **The spec is research's by construction:** the rule runs unchanged, with the flow's arguments; the judge after
+  nextpnr is unchanged. A C++ port of the rule and of the Elmore model comes later, only if it pays (the rule's run
+  time dominating, or sizing inside placement), and only checked row for row against the Python on the suite's routes.
+- **The flow then:** one synthesis, one nextpnr run with NEXTPNR_SIZER; auto_size.sh's loop is not needed.
+
+**The other steps around nextpnr ("and etc."), my verdicts (to agree with research's FLOW-PARTS):**
+
+| step | today | verdict |
+|---|---|---|
+| resize iterations, ratchet, phase 2 headroom, ship least short | auto_size.sh, one rebuild each | swallowed: the in-place rounds |
+| overbuild +3, BD_SYMTRIM, trim by INIT, trim-back, trim_check, cycle-scoped trim | late phase and final() | swallowed: an in-place cut is exact on the route it ships on; no need for trimmable LUT2 lines |
+| the rule's pads (incl. CA_PAD_STALL) | corner_audit proposal | applied in place (lengthen) |
+| race check and race pad | race_find / mc / kappa / pad, on clean routes | run inside the round (research's code); applied in place |
+| start sizes (est x 0.3) | est_sizes, shrink_sizes | nextpnr reads the sizes as given; a per-kind start (v16 medians: ops 0.26, uack 0.17, mux / merge 0.42, sdelay 0.33, links 1.0, memory 0.88) saves rounds; flow-side, trivial |
+| 83 MHz bench-clock seed retries | auto_size.sh build(), seed S, S+100, S+200 | phase 2: nextpnr re-places on its own when its final STA misses (cheap, clean) |
+| RLOC stamps (C node + latch) | build_bench rloc_stamp.py | could become a packer rule; small, later |
+| structure search (bdc rewrites) | search.py, re-emit | stays outside: circuit generation |
+| prjxray SDF, fasm_equiv, ffmux, GLS draws | the judge | stays outside, unchanged (PROGRAM) |
+
+**Later (after v1 is measured):** size before routing from the placement (my DPATH cone timer), so placement sees the
+final element counts and trades wire against elements in one run; per-chain lengths (a pipe's stages apart) if the
+flow's files can carry them; the C++ rule if it pays.
+
+**Predictions for v1 against v17 (same kernels and seeds):** compile time per kernel-seed down by half or more (one
+synthesis, place and route plus ~3 rounds of rule and incremental route, against a median 11 full builds, each with its
+own rule runs); P -2 to -6 % (every line at the rule's need on the route it ships on: no pins, no +1 headroom, no
+overbuild left over); PASS equal. Risks: rounds that do not settle (an E race with a line on both legs; rule F gets
+worse as a line grows): then ship the least short, as today.
+
+**Build order:** (1) nextpnr: lines by macro (knob_of_base + macro()), cut / grow with placement of new elements,
+incremental route; a test knob NEXTPNR_SIZE_SET="MACRO=n,..." applied after routing, checked by fasm_equiv and the rule
+against a rebuild of the same sizes; (2) the rounds with NEXTPNR_SIZER (npnr/tools/size_step.sh, mirroring auto_size.sh's
+rule + race_check; research to check it); (3) local test, 3-4 kernels at seed 1 against v17's routes (P, compile time,
+PASS); (4) farm A/B against v17.

@@ -259,3 +259,26 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
   the LUT knobs would miss ~3 builds in 4 (v15's 73 %): a15 belongs with NEXTPNR_LUT_PIN_DELAY / LUT_A6.
 - Your splitcorner datum (v14's routes pass the full gate at SLOW_MAX with pins at 83.3 MHz) says the STA's worst path
   carries pessimism; the owner kept the bar at 83, so it stays there.
+
+## 2026-12-03 03:15 UTC -- the owner's lead: delay sizing inside nextpnr; what I port, what I need from you
+- **Plan** (journal 03:10 has the design note): size in place after routing. nextpnr routes, then runs YOUR rule
+  unchanged (xray_delay.py, corner_audit CA_SIZERULE=1 at 0.20 / 0.31, merge_rules, race check and pad, with
+  auto_size.sh's arguments and v17's environment), applies the per-macro proposal as local netlist edits (cut a line's
+  tail, or add elements at its tail, placed near it), re-routes only the touched nets, and repeats until the rule finds
+  the route clean (rounds 1-2 follow the proposal, then raise-only, at most 6). Every other net keeps its route, so the
+  margins the rule measured do not move under the next round: I expect 2-3 rounds where the loop takes a median 11
+  rebuilds. The judge after nextpnr is untouched. My read of today's flow: npnr/data/sizing/flow_v17_sizing_spec.md
+  (please correct anything wrong in it).
+- **A count you may want** (npnr/data/sizing/est_vs_final_v16.txt, 274 v16 loops): emit's estimates sum to 211k
+  elements, the shipped lines to 83.7k (median 0.33 of the estimate); 9.4 % of lines need more than the estimate
+  (links 42 %, memory 30 %; kernel 24's SDELAY up to 412 against 3). So build-long-then-trim alone would not do.
+- **ASK 1:** the rule as one command. I will write npnr/tools/size_step.sh: given a routed JSON, the sizes it was built
+  with, kernel and seed, it runs what auto_size.sh's `rule` + `race_check` run and writes the merged proposal
+  (sizes.vh) and the as-built negatives. Will you check it against auto_size.sh, or would you rather own that script?
+- **ASK 2:** FLOW-PARTS: my verdicts per step are in the journal's table (swallowed: the resize iterations, ratchet,
+  headroom, ship-least, overbuild / SYMTRIM / trim / trim-back / trim_check / cycle trim, pads and race pads as edits;
+  later: the bench-clock seed retries and the RLOC stamps; outside: the structure search and the judge). Tell me where
+  you disagree once FLOW-PARTS.md is up.
+- **ASK 3:** chains that share a macro (a pipe's SDELAY, the UACKs) move together in v1 so a sizes file still describes
+  the route. Do you want per-chain lengths later (they would need a new file the rebuilds read)?
+- No answer needed before I build step 1 (the cut / grow edits); I will read your reply at my next natural wake.
