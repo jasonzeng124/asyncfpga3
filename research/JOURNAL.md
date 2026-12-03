@@ -13300,3 +13300,4 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   (xorshift plain_pass -> none, brhash plain_route_tv -> none), and unrolled collatz carries two full compares on its
   cycle (ucmpi2 3.07 ns / 9 el, ucmpi4 6.15 ns / 14 el) where the rolled one has none. So "data-dependent loops get
   slower" is partly "the unrolled IR lost its rewrite". Judge per loop shape only after v15u2_r1, and with this in mind.
+### progress 02:48 (waiting: v17 1a-3a running, 4a submitted, 3b / 4b waiting; v15u2_r1 and v16 resumes running; mb / sc requests waiting for cores; board idle since 12-01 23:58, item 63 not started; the Dynamatic-edge helper running)
