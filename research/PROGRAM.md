@@ -4,6 +4,16 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Engaging's file limit: your share (owner, 2026-12-02: "fix the engaging file count usage ... go tell them to fix it")
+
+Scratch has a limit of 1.0M files and stood at 882k on 12-02. Most of that was the runner's copies of finished
+requests; the runner now prunes those itself. What is left of yours is `$SCRATCH/shared/state_*`: one folder per flow
+version, 5k to 9k files each, about 37k of them in versions nothing has touched for two days (`state_v10`, `v11`,
+`v12`, `v13`, `v13s`, `v13k`, `sibb`, `v14fc8`, `mff`, `g10`, `rwa`). In your next farm request that touches
+`shared/`, pack each state folder of a retired flow version into one `.tar` beside it (or delete it if it is a cache
+a task rebuilds) and say which in the journal. When a new flow version starts, retire the old one's folder the same
+way. Do not hold a whole session for this.
+
 ## Audit and formal are ON CALL (owner, 2026-12-02: "do the changes as you see reasonable")
 
 They no longer run all the time.
