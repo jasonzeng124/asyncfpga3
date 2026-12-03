@@ -17,17 +17,20 @@ import os, sys, time, signal, re
 CLK = os.sysconf('SC_CLK_TCK')
 # first match wins; tested against "exe argv1 argv2 ..." (exe and script basenames)
 RULES = [
-    ('nextpnr',      re.compile(r'(^|/)nextpnr-xilinx\b')),
-    ('yosys',        re.compile(r'(^|/)(yosys|yosys-abc)\b')),
-    ('gls-compile',  re.compile(r'(^|/)(iverilog|ivl|ivlpp)\b')),
-    ('gls-sim',      re.compile(r'(^|/)vvp\b')),
-    ('rule',         re.compile(r'(corner_audit|ca_fast|merge_rules|size_step|skew|tighten|race_pad)\w*\.(py|sh)')),
-    ('gls-sdf',      re.compile(r'cells/gls/fid/|fid_sdf|prjxray|timing\.py|sdf\w*\.py')),
-    ('gls-gen',      re.compile(r'cells/gls/\w+\.py|gen_\w+\.py|bench_gate|draw\w*\.py')),
-    ('eventgraph',   re.compile(r'research/tools/eventgraph/')),
-    ('bitstream',    re.compile(r'fasm2frames|xc7frames2bit|bitread|fasm_equiv|ffmux_scan|segprint|fasm_audit|fasm\w*\.py')),
-    ('bdc',          re.compile(r'(^|/)bdc/|dynamatic-opt|mlir')),
-    ('python-other', re.compile(r'^(\S*/)?python3?(\.\d+)?(\s|$)')),
+    ('nextpnr',        re.compile(r'(^|/)nextpnr-xilinx\b')),
+    ('yosys',          re.compile(r'(^|/)(yosys|yosys-abc)\b')),
+    ('gls-compile',    re.compile(r'(^|/)(iverilog|ivl|ivlpp)\b')),
+    ('gls-sim',        re.compile(r'(^|/)vvp\b')),
+    ('gls-delaycalc',  re.compile(r'xray_delay\.py')),
+    ('gls-decode',     re.compile(r'fasm2net\.py')),
+    ('gls-equiv',      re.compile(r'fasm_equiv\.py')),
+    ('gls-gen',        re.compile(r'cells/gls/|band_inst_list\.py')),
+    ('rule',           re.compile(r'(corner_audit|ca_fast|merge_rules|size_step|skew|tighten|race_pad|caphold)\w*\.(py|sh)')),
+    ('eventgraph',     re.compile(r'research/tools/eventgraph/')),
+    ('bitstream',      re.compile(r'fasm2frames|xc7frames2bit|bitread|segprint')),
+    ('checks',         re.compile(r'ffmux_scan|fasm_audit|toolchain\.sh')),
+    ('bdc',            re.compile(r'(^|/)bdc/|dynamatic-opt|mlir')),
+    ('python-other',   re.compile(r'^(\S*/)?python3?(\.\d+)?(\s|$)')),
 ]
 
 

@@ -13602,3 +13602,20 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   item 64's own routes). Prediction and pass criterion in BOARD-QUEUE item 65 (ITEM65_PASS; all1 must FAIL).
 - v18: auto_size.sh's in-place path is the only one (217e8174eb); generator ready; a check run (test_memory_2 s1, the
   knob-free script on a16) must reproduce sdf cad0cd25; filing waits for np_np_build_a18 and its sha256.
+### progress 20:44 (session cluster-research-31393904-3 took the lock (the -2 session of this job ended); two owner leads of 20:30 / 20:35 started: the simulation's time by phase, and Dynamatic's GLS edge on the 38 kernels (one helper))
+- **Simulation speed, measure first** (PROGRAM 20:35): research/tools/prof/phase_prof.py samples a task's process tree
+  every 2 s and charges wall and CPU to phases (nextpnr, yosys, rule, gls-delaycalc = xray_delay.py, gls-decode =
+  fasm2net.py, gls-equiv = fasm_equiv.py, gls-gen, gls-compile = iverilog, gls-sim = vvp, eventgraph, bitstream, checks,
+  bdc, other); it reads /proc only, so it cannot change a result. Running locally on xorshift, collatz, gcd and spmv
+  seed 1 (the v17ip request = in-place sizing on a16, wrapped by the profiler; worktree /tmp/bot/wt_prof, $SHARED/
+  local_parts/prof). Read before measuring: every draw (bench_gate.sh -> build_ps.sh ... bit) re-runs xray_delay.py,
+  fasm2net.py and fasm_equiv.py on the same route and bits, and compiles TWO vvp files, of which gate.vvp is deleted
+  unused unless GATE_ANNOTATE=1. PREDICTION: the GLS (delay calc + decode + equiv + compile + sim, rule-internal GLS
+  included) is over half of a task's wall time on every kernel, and the per-draw rebuild of what is the same for all
+  draws of a route is over a third of the GLS.
+- **Dynamatic's edge on the 38 kernels** (PROGRAM 20:30): helper "dyn38" (worktree /tmp/bot/wt_dyn38, <= 4 cores, no
+  git) generalizes research/tools/dynsil/ to every kernel interface (memory included), checks collatz s1 against
+  research/data/dynsil, and drafts the farm request. Our side (research/tools/ouredge/ on all 38) follows.
+- v18 waits for np_np_build_a18 (submitted 19:38); its check run (test_memory_2 s1, in-place on a16, the knob-free
+  script) reproduced sdf cad0cd25, PASS 4 / 4. The unrw helper's two leftover local loops (countloop s3 / s4 of the
+  test-move rewrite) still run; their results will be read when they end.
