@@ -13285,3 +13285,18 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   research_tc, local_parts/v16trimall. Rule from now on: when a flow version's last resume ends, tar its state folder.
 - Farm (01:46): v17 1a / 1b / 2a running, 2b-4b waiting (freeze holds); mb_v14s234, mb_v16, sc_v16s1 waiting; v15u2_r1 and
   v16's resumes running; v16_1a_r1_r2 submitted. Board: item 63 not started yet.
+### progress 01:50 (Dynamatic's edge in our GLS: one helper started -- the cheap first stage of "Dynamatic on silicon"; the unroll A/B is confounded by the proved rewrites)
+- **Why now:** the headline's Dynamatic side is STA (dyn_sta.py at the measured band x simulated cycles; collatz 9.45 ns
+  per iteration, nextpnr 13.79), ours a GLS validated on silicon. If Dynamatic's circuits run right well below their STA
+  period, the ratio is biased our way. Stage 1, before any board bench (scoped 12-01 18:14 as a day's work): Dynamatic's
+  routed collatz in a functional synchronous wrapper, simulated as our routes are (netlist from the bits, prjxray at the
+  measured band), clock swept to the first wrong answer; dyn_sta.py on the same route. One subagent (PROGRAM: at most
+  2), worktree /tmp/bot/wt_dyn, new files only under research/tools/dynsil/ and research/data/dynsil/, <= 6 cores.
+- **PREDICTION (before any result):** the GLS edge is 0.80-0.95 x the STA period at the same band (STA charges the
+  worst path through every mux and carry whether or not collatz's data takes it; collatz's 3n+1 add rarely carries
+  through all 32 bits). If it is under 0.85, a silicon sweep (the board version) moves up the list, because the
+  headline's ratio would then lean on STA's pessimism.
+- **Unroll A/B confound (found reading the cycle decompositions):** the unrolled fixtures lose some proved rewrites
+  (xorshift plain_pass -> none, brhash plain_route_tv -> none), and unrolled collatz carries two full compares on its
+  cycle (ucmpi2 3.07 ns / 9 el, ucmpi4 6.15 ns / 14 el) where the rolled one has none. So "data-dependent loops get
+  slower" is partly "the unrolled IR lost its rewrite". Judge per loop shape only after v15u2_r1, and with this in mind.
