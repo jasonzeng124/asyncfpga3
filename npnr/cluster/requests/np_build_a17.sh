@@ -7,8 +7,10 @@
 # sizing rounds, or placer1's "post-placement validity check failed" starts the whole run again in the same process from
 # the input netlist on seed S + 100 k (k = 1..N): the seeds auto_size.sh's own retry (AUTO_SEED_TRIES, AUTO_PNR_RETRY)
 # uses, so attempt k is the route a fresh `--seed S+100k` run gives (desktop: binary_search s3 seed 3 -> 103, sdf /
-# fasm / routed json byte for byte). The last attempt fails as before. Unset: one run, the route is a16's.
-# npnr-dev 61f0d8b1, patch sha256 7123115373e3d2a0 (a16's kept in npnr/patches/a16/).
+# fasm / routed json byte for byte). The last attempt fails as before. Unset: one run; with the sizer off the route is a16's.
+# Also the fix for a16's re-route crash (research's A/B, 11 of 57 tasks: std::map::at in router2's ripup_arc): an arc
+# legal only through another arc's wires is no longer marked routed without its path counted.
+# npnr-dev f862cdc1, patch sha256 492f7a262edfcd7c (a16's kept in npnr/patches/a16/).
 # Proof 1 (gates "ready"): every toolchain.sh fingerprint, and flow v14's binary_search s1 rebuilt byte for byte with
 # the sizer off (board_rebuild.sh: sdf 49bac850, trimmed fasm 810f90ab; ALLOW_SLOW=1, bench clock 77.74 MHz).
 # Proof 2 (reported, as a16): the same route with a fixed 4-line edit (npnr/data/sizing/sizeset_v14bs1.tsv: two lines cut by

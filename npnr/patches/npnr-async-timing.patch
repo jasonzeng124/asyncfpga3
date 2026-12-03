@@ -1955,7 +1955,7 @@ index 516cc5bb..01992544 100644
      {
          IdString targetType = cell->type;
 diff --git a/common/router2.cc b/common/router2.cc
-index a67c6029..01415608 100644
+index a67c6029..0946be58 100644
 --- a/common/router2.cc
 +++ b/common/router2.cc
 @@ -27,6 +27,7 @@
@@ -2076,20 +2076,23 @@ index a67c6029..01415608 100644
      }
  
      bool check_arc_routing(NetInfo *net, size_t usr)
-@@ -1006,8 +1072,11 @@ struct Router2
+@@ -1006,8 +1072,14 @@ struct Router2
          for (size_t i = 0; i < net->users.size(); i++) {
              // Ripup failed arcs to start with
              // Check if arc is already legally routed
 -            if (check_arc_routing(net, i))
 +            if (check_arc_routing(net, i)) {
-+                if (cfg.keep_routed)
-+                    nets.at(net->udata).arcs.at(i).routed = true;
++                // keep_routed: an arc routed when router2 started is marked routed, with its path counted, by
++                // count_existing_routes. An arc that is legal only through another arc's wires (its sink on that
++                // arc's path) stays unrouted, as upstream: marking it routed here without counting its path made its
++                // later rip-up take the other arc's counts, drop a shared wire, and crash that arc's rip-up
++                // (std::map::at in ripup_arc; a16 A/B 12-03, 11 of 57 tasks)
                  continue;
 +            }
              auto &usr = net->users.at(i);
              WireId dst_wire = ctx->getNetinfoSinkWire(net, usr);
              // Case of arcs that were pre-routed strongly (e.g. clocks)
-@@ -1139,6 +1208,9 @@ struct Router2
+@@ -1139,6 +1211,9 @@ struct Router2
                  if (ctx->getBoundWireNet(cursor) == net)
                      break; // hit the part of the net that is already bound
                  else {
@@ -2099,7 +2102,7 @@ index a67c6029..01415608 100644
                      success = false;
                      break;
                  }
-@@ -1151,6 +1223,9 @@ struct Router2
+@@ -1151,6 +1226,9 @@ struct Router2
              }
              auto &p = wd.bound_nets.at(net->udata).second;
              if (!ctx->checkPipAvail(p)) {
@@ -2109,7 +2112,7 @@ index a67c6029..01415608 100644
                  success = false;
                  break;
              } else {
-@@ -1176,6 +1251,19 @@ struct Router2
+@@ -1176,6 +1254,19 @@ struct Router2
      {
          bool success = true;
          std::vector<WireId> net_wires;
@@ -2129,7 +2132,7 @@ index a67c6029..01415608 100644
          for (auto net : nets_by_udata) {
  #ifdef ARCH_ECP5
              if (net->is_global)
-@@ -1431,6 +1519,8 @@ struct Router2
+@@ -1431,6 +1522,8 @@ struct Router2
          auto rstart = std::chrono::high_resolution_clock::now();
          setup_nets();
          setup_wires();
@@ -2138,7 +2141,7 @@ index a67c6029..01415608 100644
          find_all_reserved_wires();
          partition_nets();
          curr_cong_weight = cfg.init_curr_cong_weight;
-@@ -1468,6 +1558,12 @@ struct Router2
+@@ -1468,6 +1561,12 @@ struct Router2
          }
  
          timing_driven = ctx->setting<bool>("timing_driven");

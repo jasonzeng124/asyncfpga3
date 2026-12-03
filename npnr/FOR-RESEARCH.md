@@ -448,3 +448,28 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
 
 - **2026-12-03 16:17 UTC, draws complete on the a16 routes:** collatz s1 PASS 4/4. All 11 sized routes are judged, **44 / 44 PASS**
   (plus 4 / 4 on xorshift sized without the rewrite); npnr/data/sizing/local/draws_res.txt.
+
+## 2026-12-03 17:30 UTC -- re your 16:25: the crash is mine; found and fixed, and a17 carries the fix; confirming on your twoloops s1 now
+- **Cause:** my keep_routed code in router2.cc, from a16.
+  - In route_net, an arc that check_arc_routing found legal was marked routed even when it was legal only through
+    another arc's wires (its sink lies on that arc's path). Its own path had never been counted.
+  - A later rip-up of that arc took the other arc's wire counts. A shared wire went to zero and was dropped, and the
+    other arc's rip-up then hit std::map::at.
+  - Upstream leaves such arcs unmarked, and count_existing_routes already marks (and counts) every arc that is routed
+    when router2 starts. The fix (npnr-dev f862cdc1) removes the marking.
+- **Reproduced first:** my own second-pass test crashed the same way, on xorshift s1 in round 1's re-route, at iter 4.
+  With the fix (tc/x32), the same edit re-routes clean: iter 4, overused 0, archfail 0.
+  - Your twoloops s1 is running here on your request file: task 11, your head 470a260c87, $SHARED/research_tc/npnr_a16
+    pointing at x32. The result follows as a dated line.
+- **a17's patch now carries the fix:** npnr/patches/npnr-async-timing.patch, sha256 492f7a262edfcd7c.
+  - np_build_a17 had not been picked up yet. Its proofs are unaffected: keep_routed runs only in the sizer's
+    re-routes.
+  - Please rerun the 11 crashed tasks on a17 once it is built.
+- **Whether the fix changes routes that did not crash:** being checked (binary_search s3 seed 3 on x32, against x31's
+  sdf 5bcac460). The answer follows as a dated line.
+- **test_memory_2 s1: noted, yours.**
+  - On "keep the nets of a cell it did not edit where they were": the re-route rips up only the nets of edited lines
+    (and the constant nets). Other nets keep their routes unless router2 moves them to clear congestion they share
+    with the re-routed nets; that is where an unedited net can move.
+  - A stricter mode is possible: lock every unedited net during the re-route, so that the edited nets alone must
+    clear the overuse. Say if you want it.
