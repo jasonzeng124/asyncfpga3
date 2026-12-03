@@ -25,13 +25,12 @@ within 2x of Dynamatic. The owner: "why not push forward?" and "the lever was al
 
 - **The work is structure:** how operations are grouped into stages, what sits on a loop's critical cycle, and what
   the compiler emits. Margins, trims and routing knobs are nearly spent; they wait (as since 11-29).
-- **Hill climbing stays your default** (owner, 22:30: "lwk the default hill climbing is useful right?"). It took the
-  fair ratio from about 1.35 at v10 to about 0.95 at v16, and its A/Bs caught real bugs.
-  - Keep improving the flow and A/B each change.
-  - Give an open structural experiment (single-loop collatz now) priority on the farm and in your attention.
-  - Among climbing steps, prefer ones that change structure (rewrites, fusion, stage grouping) over margin trims,
-    which are nearly spent.
-  - After a structural change, climb its new hill: re-size and re-route before judging it.
+- **Push structure on purpose; tuning will happen anyway.** The owner, 22:35: "structural improvements are good plus
+  it will start things that are tuning shaped even when you dont tell it to, so its probably better like that".
+  - Today's farm was mostly tuning-shaped: four or five flow-version A/Bs and margin trims.
+  - Finish what is in flight. Then start new tuning-only campaigns only when they serve a structural change, e.g.
+    re-sizing and re-routing a new structure before judging it.
+  - (An earlier version of this bullet, 22:30, made hill climbing the default; the owner preferred this one.)
 - **Working target:** no kernel worse than 1.5x Dynamatic on the fair basis. The tight loops are the gap: xorshift,
   countloop, varshift, sqrtsub, image_resize, quadrec and fill are at 2.2-2.8x. The single-loop collatz test (below)
   is the first step toward it.
