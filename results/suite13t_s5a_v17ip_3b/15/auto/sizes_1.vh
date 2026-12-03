@@ -1,0 +1,20 @@
+// merge_rules.py: per line the largest proposal of rule_0.20, rule_0.31
+// corner_audit.py /tmp/task/runs/ca/su_test_bool_array_3_0/seed1: per-line proposal at corner b0.2_c1_i0.20, guards lo 0.900 hi 1.100, rule-A guard max(0.030*t, 50), slack 0, floor 1; c_lo 137 ps. ONE route: re-route and run the full stack before using it.  [rule_0.20]
+// CA_SIZERULE=1 (sizerule1, research/data/sizerule/README.md): c_mlo 217 ps, floor file none  [rule_0.20]
+// corner_audit.py /tmp/task/runs/ca/su_test_bool_array_3_0/seed1: per-line proposal at corner b0.31_c1_i0.20, guards lo 0.900 hi 1.100, rule-A guard max(0.030*t, 50), slack 0, floor 1; c_lo 137 ps. ONE route: re-route and run the full stack before using it.  [rule_0.31]
+// CA_SIZERULE=1 (sizerule1, research/data/sizerule/README.md): c_mlo 217 ps, floor file none  [rule_0.31]
+`define BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER1_UMEM0_USETUP 6   // rule_0.31
+`define BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER1_UMEM0_UCO 12   // rule_0.31
+`define BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER1_UHOLD 0   // rule_0.20
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_ULOAD0_TOKLINK 3   // rule_0.20
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_ULOAD0_TOKLINK_UACK 0   // rule_0.20
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_ULOAD0_TOKLINK_SDELAY 1   // rule_0.20
+`define BD_SZ_BRIDGE_I_UDUT_UORI0 1   // rule_0.20
+`define BD_SZ_BRIDGE_I_UDUT_UCMPI0 1   // rule_0.20
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N6 0   // rule_0.20
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N6_UACK 1   // rule_0.20
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N6_SDELAY 1   // rule_0.20
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_DATARESULT 0   // rule_0.20
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_DATARESULT_UACK 1   // rule_0.20
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_DATARESULT_1 0   // rule_0.20
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_DATARESULT_1_UACK 1   // rule_0.20
