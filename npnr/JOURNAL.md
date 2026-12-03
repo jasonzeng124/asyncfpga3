@@ -15,6 +15,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   binary_search seeds missed the bench clock on the FIRST route (sizing leaves it unchanged: 73.76 -> 73.76), so
   nextpnr now stops such a route before the rounds (NEXTPNR_SIZER_FMIN, worded so the flow's seed retry catches it;
   tc/x26). gcd's evaluations take ~40 min each (re-queued, 6 h timeout). Log 06:15.
+  **06:45: fir -12.5 %, horner -13.3 %, xorshift -14.3 %** (one seed each); the judge's 4 m50 draws running locally on
+  the six (log 06:45).
 - **23:30 UTC 12-02: no big nextpnr lead left that I can measure; nothing of mine running.** Flow v16's 158 shipped
   cycles (seeds 1-4): delay lines 58.7 %, wire between instances 29.6 %, inside 11.7 %. The part no line absorbs (rows
   with a zero-element line): wire 14.8 %, their insides 13.4 %. Those hops are near the per-hop floor (11-30: 52 / 118
@@ -1243,3 +1245,17 @@ PASS); (4) farm A/B against v17.
   iteration too (median 11). gcd re-queued with a 6 h timeout.
 - Running (STATE.md): batch lanes sz0-sz2 (horner, memsum, xorshift); sz3 binary_search s2 and s3 again on tc/x26 with
   FMIN 83 and seed retry; followup3.sh (collatz on PV, then gcd).
+
+### 2026-12-03 06:45 UTC: three more in-place P numbers (fir, horner, xorshift), and the judge's draws started
+- From the same batch (v16 structure + seed, one route each, full stack on the suite's period vector):
+  xorshift s1 P 14598 vs v16 17036 (-14.3 %, 5 rule evaluations, 111 elements); horner s1 16331 vs 18846 (-13.3 %, 4,
+  154); fir s1 19830 vs 22653 (-12.5 %, 5, 156). All EQUIVALENT, ffmux-clean. Six kernels now: -1.2 % to -14.3 %.
+- Why this can be real, and why it is not yet: v16's shipped lines carry the loop's overshoot (each re-route re-draws
+  every margin, the raise-only steps chase fresh misses, the trim takes back only part); in place, a line is cut to
+  exactly what the rule asks on the route it ships on. That is also the risk: less slack than v16 against what the
+  rule does not see. So the judge's draws decide (PASS = 4 of 4 m50 draws).
+- **Draws, local** (scratch/sizing/draws.sh: suite_one.sh's DRAW_MODEL=m50 path -- bench_gate_m50.sh, the draw vector
+  and its oracle, K = 10000 + 100 S + j): xorshift s1 draw 10101 PASS 19/19 cycles, no runts (711 s). Running: 4 draws
+  each on xorshift s1, binary_search s1 / s4, test_stdint s1, horner s1, fir s1 (draws_batch.sh, ~2.5 h).
+- binary_search s2: seed 2's first route stopped at 80.85 MHz before any rule evaluation (FMIN works as built);
+  rebuilding on seed 102.
