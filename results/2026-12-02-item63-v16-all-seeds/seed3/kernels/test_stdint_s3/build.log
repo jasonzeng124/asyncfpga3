@@ -1,0 +1,65 @@
+build_bench.sh: MODE=BD_NO_TIGHTEN -- building test_stdint_bench_gen directly, select channels at bdc/emit.py's unmeasured SELECT_PAD estimate
+auto: MLIR rewrites off (BDC_AUTO_REWRITES=1 applies the three md5-keyed proven rewrites)
+emit: BDC_STORE_LOOPTOKEN: test_stdint: mem_controller1: stores ['store1'] of block 1 complete into a loop-carried token (exit via control_merge1; in-place, loads ['load0'])
+auto: test_stdint: merge out/res links ['ucontrol_merge0'] / ['ucontrol_merge0']; fork out links ['n22__0', 'n25', 'n7__1']; link fast fall 0; const data 1; ring counts olinks 1
+emit: BDC_STORE_LOOPTOKEN_FIFO: test_stdint: 3 stage(s) on ['ulink_n_addressResult_0_stdone', 'ulink_n_slt_cond_mem_controller1__1', 'ulink_n_slt_idx_mem_controller1__1']
+emit: BDC_STORE_OPLINK: test_stdint: 2 stage(s) on ['ulink_n20', 'ulink_n7__0']
+emit: BDC_MEM_2PORT: umem_controller1: the load on RAM port A, the store on port B
+emit: BDC_MEM_TOKLINK: uload0: a latch on its program-order token (ulink_uload0_toklink)
+wrote build/gen/test_stdint_kernel_bench.v: module bdc_test_stdint, 65 matched delay(s)
+wrote build/gen/test_stdint_bench_gen.v: module test_stdint_bench_gen (real DUT for test_stdint)
+build_bench.sh: applying 65 measured  delay size(s) from research/data/suite/board/v16/test_stdint_s3_sizes.vh
+  ok      nextpnr-xilinx-lut-pinmap.patch        131 LUTs written into the bitstream with permuted pins
+  ok      nextpnr-xilinx-dsp-areg.patch          DSP cascade register mode encoded wrong
+  ok      nextpnr-xilinx-dsp-constpins.patch     8 DSP48E1 pins with no route got no bit (INMODE gated A to zero)
+  ok      nextpnr-xilinx-rloc-group.patch        RLOC_GROUP relative placement (bd_link C node next to its latch)
+  ok      nextpnr-xilinx-rloc-group.patch        RLOC_GROUP columns as tall as the device (whole latch bank, delay chain, a whole pipeline)
+  ok      nextpnr-xilinx-rloc-group.patch        RLOC_SLOT/RLOC_COL slot-ordered, multi-column groups (spine v5+)
+  ok      nextpnr-xilinx-place-weight.patch      PLACE_WEIGHT net weighting in both placers
+  ok      nextpnr-xilinx-ff-timing.patch         slice FF CK->Q/setup/hold from the chipdb, not 100 ps placeholders
+  ok      nextpnr-xilinx-lut-perm-sink.patch     SDF INTERCONNECT to a permuted LUT pin was the placer's estimate (0 ps in-slice), not the route
+  ok      nextpnr-xilinx-const-sinks.patch       GND sinks routeVcc's 50k-wire BFS missed stayed unrouted (F7/F8 select read 1, constant-D flop had no FFMUX)
+  binary  ~/dev2/proj/afpga-npnr/tc/a13/openxc7/bin/nextpnr-xilinx
+  sha256  8f2034454667923f
+== synthesis (test_stdint_bench_gen) ==
+             22 link/stage bank(s) that ARE one LUT (W<=2), 17 wider bank(s) where only the named bit is constrained
+             90 latch LUT(s) across those banks, 39 of them grouped (43.3%)
+             4 group(s) also hold their select consumer's LUTs
+        1   BUFG
+       75   CARRY4
+      816   FDCE
+       42   FDPE
+     1044   FDRE
+        2   LUT1
+      505   LUT2
+      242   LUT3
+      202   LUT4
+      172   LUT5
+     1066   LUT6
+        2   OBUF
+        1   BUFG
+       81   CARRY4
+      816   FDCE
+       42   FDPE
+     1044   FDRE
+       94   LUT1
+      600   LUT2
+      249   LUT3
+      226   LUT4
+      189   LUT5
+     1217   LUT6
+       79   LUT6_2
+        2   OBUF
+
+== place and route ==
+routed. (attempt 1/1: 95.14 MHz)
+TIMING: fclk0_bufg closes at 95.14 MHz (target 83 MHz)
+FASM:  4007 occupied LUT sites, 42 global buffer lines
+
+== bitstream ==
+2083890 bytes -> build/hw/test_stdint_bench_gen/test_stdint_bench_gen.bit
+routed SDF -> build/hw/test_stdint_bench_gen/test_stdint_bench_gen.sdf
+BD_DSP=1
+BD_RLOC=v2
+
+build_bench.sh PASS
