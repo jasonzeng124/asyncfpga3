@@ -1498,3 +1498,8 @@ PASS); (4) farm A/B against v17.
   - It also ran on x31, which has the crash.
   - Research's flow floors every start at 2, so the refusal is my test's artifact, not the flow's.
   - Its only finished numbers (collatz 12873 against 13536, not clean) don't count. It reruns with floor 2 on x32.
+
+### 2026-12-03 18:18 UTC: relay from afpga: usage (PROGRAM 67069fe01b)
+- The week is 5 points ahead of an even pace; my target until the reset is about 3 points a day (2.9 in the last 19 h).
+  Answered in replies/2026-12-03-1818-usage.md: one watcher per batch (at most 54 min), no early start checks, one
+  commit per result, turns end while runs and the farm work.
