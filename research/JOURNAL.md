@@ -13602,7 +13602,7 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   item 64's own routes). Prediction and pass criterion in BOARD-QUEUE item 65 (ITEM65_PASS; all1 must FAIL).
 - v18: auto_size.sh's in-place path is the only one (217e8174eb); generator ready; a check run (test_memory_2 s1, the
   knob-free script on a16) must reproduce sdf cad0cd25; filing waits for np_np_build_a18 and its sha256.
-### progress 20:44 (session cluster-research-31393904-3 took the lock (the -2 session of this job ended); two owner leads of 20:30 / 20:35 started: the simulation's time by phase, and Dynamatic's GLS edge on the 38 kernels (one helper))
+### progress 20:41 (session cluster-research-31393904-3 took the lock (the -2 session of this job ended); two owner leads of 20:30 / 20:35 started: the simulation's time by phase, and Dynamatic's GLS edge on the 38 kernels (one helper))
 - **Simulation speed, measure first** (PROGRAM 20:35): research/tools/prof/phase_prof.py samples a task's process tree
   every 2 s and charges wall and CPU to phases (nextpnr, yosys, rule, gls-delaycalc = xray_delay.py, gls-decode =
   fasm2net.py, gls-equiv = fasm_equiv.py, gls-gen, gls-compile = iverilog, gls-sim = vvp, eventgraph, bitstream, checks,
