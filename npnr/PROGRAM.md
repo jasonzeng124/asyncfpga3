@@ -22,6 +22,9 @@ afraid to modify the stack internals."
   check, the resize iterations. For each, say whether it belongs inside nextpnr, and import the ones that are
   essential or pay. Cleanness counts on its own: one tool that sizes while it routes beats a loop of rebuilds, even at
   equal speed, if it is simpler and compiles faster.
+- **Owner, minutes later: "i think also if there are components right now that can be swallowed, this should be
+considered, to make sure there aren't too many floating parts".** Your "and etc." list is part of that: research is
+  taking an inventory of the whole flow (research/FLOW-PARTS.md). Agree with it which parts nextpnr swallows.
 - **The spec and the check stay research's.** The sizing rule (corner_audit, CA_SIZERULE) is the spec: port it, don't
   invent a new one. The flow's judge (GLS, rule checks, draws) still checks every route after nextpnr, unchanged.
   Tell research in FOR-RESEARCH what you port and ask it what you need. On READY, research adopts it as a flow
