@@ -18,11 +18,16 @@ own gate. What remains is hphase's branch into the ack gates against a whole RAM
   test_bool_array) and 9 two-port with a host slot (iir, image_resize, mul_example, share_test_2, test_memory_1,
   test_memory_2, test_stdint, vector_rescale, video_filter). (093b23059a's message says 6 and 8: wrong, this is the count.)
 - RTL bench (research/tools/suite/rtl_bench.sh with RTL_OPTIN=1, BDC_AUTO=1, zero wire delay; hsplit_rtl.sh here),
-  knob on and off: rtl_1756.txt. 13 of 14 kernels the same PASS verdict both ways; cycle counts move by at most 0.7 %
+  knob on and off: rtl.txt. All 14 kernels the same PASS verdict both ways; cycle counts move by at most 0.8 % (test_stdint 1040 -> 1048)
   (the phase's first access waits one LUT more). Zero delay cannot show the race itself; this shows the knob does not
   break the function.
-- test_memory_2 s1 in place on a16 (the A/B's own request through local_part.sh, + BDC_MEM_HOSTSPLIT=1): it 0 sized in
-  place in 3 evaluations, the rule clean, the loop ends at it 0; draws running. s2 running.
+- **test_memory_2 s1 in place on a16** (the A/B's own request suite13t_s5a_v17ip_1b through local_part.sh, +
+  BDC_MEM_HOSTSPLIT=1, head 093b23059a, nextpnr 8ea1dd8ebae975ea; inplace_s1/): it 0 sized in place in 3 evaluations
+  (286 -> 159 elements), rule clean, EQUIVALENT, **PASS 4 / 4 draws (7 / 7 each), runts 0 on 253 nets, narrowest pulse
+  1681-1898 ps**. The same kernel, seed, flow and nextpnr without the knob (the A/B's task): FAIL 0 / 4, 65 runts of
+  23-59 ps on one net (the kernel's acknowledge) in every draw. Call latency sum 798 ns (without the knob in place 816,
+  v17t8 864). Caveat: the knob changes the netlist, so the route is another route, not the failing one with the fix;
+  one seed. s2 running.
 
 **Not shown yet:** any draw on a route with the knob; P against v17t8 (the farm A/B suite13t_s5a_v17hs_a / _b, 14
 kernels x 4 seeds on a15, filed 17:56 UTC); the in-place arm on a route where the old split FAILed.
