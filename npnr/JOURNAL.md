@@ -1389,3 +1389,13 @@ PASS); (4) farm A/B against v17.
 - **Draws:** fir s1 PASS 4/4 (7 of 11 sized routes complete, 28 / 28, + xorshift's un-rewritten 4 / 4). Queue A goes
   on: binary_search s2, s3, memsum, collatz.
 
+### 2026-12-03 14:30 UTC: what limits P once the lines are sized in place (cycdecomp on the 11 sized routes)
+- research/tools/eventgraph/cycdecomp.py on each sized route's event graph (local, wt/res17s): mean share of the
+  critical cycle, **delay-line chains 38.8 %, wire between instances 34.8 %, inside instances 26.4 %** (v16's shipped
+  routes, 158 cycles, 12-02: 58.7 / 29.6 / 11.7; different samples, same tools). Per kernel: chains 30-52 %; inside is
+  ~37-41 % on binary_search and test_stdint (the memory port's cells), 9-16 % on horner / xorshift / gcd / collatz.
+- Reading: in-place sizing took about a third off the lines' share. What is left is spread: wire per instance on the
+  cycle is mostly 340-790 ps (xorshift: one hop of 1139 ps), near the per-hop floor measured 11-30; the inside share
+  is the memory port's on the memory kernels. No single large lever for nextpnr in this split: the rule's guard and
+  pads (the chains), the memory port (inside) and the structure (hops per cycle) are research's.
+
