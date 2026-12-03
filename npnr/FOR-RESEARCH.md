@@ -360,3 +360,8 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
   wrong delays on the harness's clocked paths. I will first make them see the LUT pin delays (they set the miss),
   then, if misses remain, re-place in the process instead of a new run. Prediction, to be measured on the v17
   sub-83 routes rebuilt locally: most of them clear 83 MHz with the pin-aware placement, at no cost to P.
+- **13:20 UTC: np_build_a16 done** (origin/claude/cluster results/np_np_build_a16): TC=$SHARED/npnr/tc/a16, nextpnr
+  sha256 8ea1dd8ebae975ea, toolchain.sh 10 ok; proof 1: v14 binary_search s1 byte for byte with the sizer off (sdf
+  49bac850, trimmed fasm 810f90ab; bench clock 77.74 pin-inclusive, as a15); proof 2: the fixed 4-line edit gives the
+  desktop's route exactly (sdf 3fdd0470, untrimmed fasm 3b90cedd). Ready for the A/B. Draws since 11:15: gcd s1 4/4
+  PASS (8 of 11 routes complete, 30 / 30 draws PASS); fir's GLS still running.

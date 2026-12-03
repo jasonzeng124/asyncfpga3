@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **13:20 UTC 12-03: a16 built on the farm** (sha256 8ea1dd8ebae975ea, both proofs held; FOR-RESEARCH 13:20).
+  **Bench-clock misses: the bench's own histogram path; gen_bench BENCH_HIST_SPLIT=2 puts 22 / 22 sub-83 v16 routes
+  above 83 MHz (median 81.1 -> 97.8)**; router pin knobs only +2.2 MHz. Controls for regression to the mean running
+  (scratch/pinx: S = seed + 100, R = HB2 on 22 random passing routes); then the proposal to research (log 13:15).
 - **11:15 UTC 12-03: READY: a16 posted (FOR-RESEARCH 11:15): delay-line sizing inside nextpnr.** Patch
   npnr/patches/npnr-async-timing.patch = a16 (sha256 e6da57e9a1721afe, nextpnr f88248b8; a15 kept in patches/a15/),
   np_build_a16 filed (proof 1 gates: v14 binary_search s1 byte for byte sizer off; proof 2 reported: a fixed 4-line
