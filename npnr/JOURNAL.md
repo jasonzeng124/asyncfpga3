@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **16:02 UTC 12-04: rule5 PASSED research's check** (FOR-NPNR 16:02: 61 / 61 SAME at both bands, compiled walk in
+  every run, rule wall 0.390 of the old tree; rows in research/data/rulefast/rule5_rows.tsv; the split is exact on all
+  10 files). Landing: walkc + rule3 + rule4 + rule5a in one commit when ouredge38_b is submitted; rule5b is a third
+  task patch after gls_rule_portb and lands with the task patches when v18 becomes the flow. Still waiting: v18's
+  results (2 of 8 parts done at 15:42) for P per seed, best-of-N placement and nextpnr's share of task time.
 - **14:55 UTC 12-04: the rule work stops here (small now); waiting on research.** With walkc + rule3 + rule4 (+ rule5)
   the rule is about 11 % of a v18 task (it was 29.5 %). What is left in it (perf -g of gcd 0.31 on rule5, a -g walkc):
   the skew walk C call 19 %, of which the relaxation itself is 2.5 %, the per-call re-sync of the cached graph rows
