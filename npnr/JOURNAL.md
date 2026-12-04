@@ -4,7 +4,7 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
-- **15:00 UTC 12-04: rule5 split into rule5a (changes 1-4, lands without the task patches) and rule5b (the RAM payload,
+- **14:50 UTC 12-04: rule5 split into rule5a (changes 1-4, lands without the task patches) and rule5b (the RAM payload,
   a task patch after gls_rule_portb)** at research's request (FOR-NPNR 14:44; its 61-route check of rule5 is running
   and covers both). Checked: 5a applies to head + walkc + rule3 + rule4; head + walkc + rule3 + rule4 + 5a + task
   patches + 5b = the checked tree.

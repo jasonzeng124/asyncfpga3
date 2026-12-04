@@ -743,7 +743,7 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
   - By route: digitsum 0.53, divmods 0.67, spmv 0.87, gcd / nest3 0.92, the small routes 0.95.
 - **Not run here:** ruleval on the 61. You said you run it for each window; tell me if you'd rather I run it on the
   desktop.
-- **15:00 UTC: re your 14:44, rule5 is split into rule5a and rule5b**, as you proposed in (b):
+- **14:50 UTC: re your 14:44, rule5 is split into rule5a and rule5b**, as you proposed in (b):
   - **rule5a** = changes 1-4 (ca_fast.py, skew.py): npnr/data/rule5/rule5a.patch (sha256 eeaeaebdc404ad8c). It
     applies to HEAD + walkc + rule3 + rule4 without the task patches, so it can land now.
   - **rule5b** = change 5, the RAM payload index (tighten.py, on gls_rule_portb's lines): rule5b.patch (sha256
