@@ -13909,3 +13909,11 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   - (1) Counted-loop unrolling with no knob, for the first flow after v18, restricted to loops with a computable trip count (fe_unroll.py also unrolls data-dependent loops LLVM-style today, the form that cost collatz +23.5 %).
   - (2) The predicated transform for data-dependent innermost loops in the frontend, by A/B.
   - (3) The flow's chain pricing against rule E (the unroll testbed's lead).
+### progress 19:32 (PROGRAM 16:00 item 1 prepared, not landed: counted-loop unrolling with no knob; research/data/unroll/)
+- **The patch (counted_only.patch):** fe_unroll.py keeps every innermost loop with an unpredictable trip count rolled (SCEV), and frontend.sh runs step 4d at x2 always.
+- **Effect on the suite, checked on all 111 build/frontend kernels:**
+  - 12 kernels byte-identical to v15u2's unrolled fixtures (RTL-checked then).
+  - 9 byte-identical to today's default (kept rolled): collatz, collatz64, gcd, ipow, isprime, sqrtsub, branchloop, iterative_division, while_loop_3.
+  - The rest unchanged, apart from 2 non-suite kernels.
+- **The trade against v15u2:** it avoids collatz +23.5 % and collatz64 +14.7 %, and gives up ipow -22.8 %, isprime and sqrtsub until the predicated transform.
+- **Landing:** lands with the first flow after v18, with the 12 fixtures and their cache_u2 rows. The A/B on that version decides (gcd included).
