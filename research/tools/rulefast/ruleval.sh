@@ -9,7 +9,8 @@
 #   0.90 --guard-hi 1.10, CA_JOBS=2), at 0.20 and 0.31, once with each tree's code.
 #   Compared: every file each run writes (lines.tsv, negative_sized.tsv, sizes.vh, report.txt, verify.txt, tighten /
 #   skew / arb_fork logs, ...) and its stdout, after replacing the two out paths and tree roots by one token and
-#   dropping corner_audit's WALL line.
+#   dropping corner_audit's WALL line and skew's "walk() compiled / in Python" line (npnr's walkc: which walk ran; the
+#   row's last column counts them in the new tree's stdout).
 # Row (OUT/row.tsv): K S band0.20 band0.31 (SAME, or DIFFERENT: the files that differ) t_old t_new (s, both bands).
 set -uo pipefail
 SPEC=$(readlink -f "$1"); OT=$(cd "$2" && pwd); NT=$(cd "$3" && pwd); O=$4
@@ -36,7 +37,7 @@ rule() {   # rule TREE NAME BAND
 }
 mkdir -p "$O/old" "$O/new"
 for b in 0.20 0.31; do rule "$OT" old "$b" & rule "$NT" new "$b" & wait; done
-norm() { sed -e "s|$O/old|@OUT|g; s|$O/new|@OUT|g; s|$OT|@TREE|g; s|$NT|@TREE|g" -e '/^WALL /d' "$1"; }
+norm() { sed -e "s|$O/old|@OUT|g; s|$O/new|@OUT|g; s|$OT|@TREE|g; s|$NT|@TREE|g" -e '/^WALL /d' -e '/^skew: walk() \(compiled\|in Python\)/d' "$1"; }
 res=()
 for b in 0.20 0.31; do
   bad=""
@@ -47,4 +48,5 @@ for b in 0.20 0.31; do
   [ -z "$bad" ] && res+=("SAME") || res+=("DIFFERENT:${bad#,}")
 done
 to=$(( $(cat "$O/old/t_0.20") + $(cat "$O/old/t_0.31") )); tn=$(( $(cat "$O/new/t_0.20") + $(cat "$O/new/t_0.31") ))
-row "${res[0]}	${res[1]}	$to	$tn"
+wk=$(cat "$O"/new/stdout_*.txt | grep -o '^skew: walk() [a-z]*' | sort | uniq -c | awk '{printf "%s%s:%s", (NR>1?",":""), $4, $1}')
+row "${res[0]}	${res[1]}	$to	$tn	${wk:-walk:unlogged}"
