@@ -13814,3 +13814,11 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
 ### progress 03:14 (correction to the single-loop note's "Next, structural": the protocol is a decision already made. PROGRAM 2026-11-12: four-phase stays, no two-phase rewrite. The event graph's two-phase bound was 1.40-1.46x on collatz, and the decoupled controller buys nothing (parked, item 4). Nothing is started there)
 - Single-loop collatz adds one measurement to that decision. With all the logic in one stage, the four-phase floor of one token's stage is ~9 ns on this fabric (wire 3.8, the ack lines 2.5).
 - That is the owner's to weigh. Research continues in PROGRAM's order: the in-flight farm work, the landings after v18's freeze (glsfast once glsval_61 passes, walkc once its every-kernel check passes, the deps rule plus memorder_cov), and then the headline table.
+### progress 05:21 (dynedge38_c done; ouredge38_c 2 of 4; v18 1a 26/31, 1b 10/31, 2a 11/31, 2b submitted at d99bc5d151, whose flow code matches the other parts)
+- **dynedge38_c (Dynamatic's dividers, image TC 6e5d224472232d5d):** 8/8 OK. The GLS edge is 0.649-0.720 of the nextpnr period (5380-6130 ps against 11241-12201 ps). The negative control fails and the flip check is OK in every run.
+- **digitsum is digitdiv, on both sides.** digitsum's `%` is rewritten to v - (v / b) * b before either backend sees it.
+  - Dynamatic: the staged hw.mlir files are identical once the kernel name is normalized. The rows match field for field at every seed (Fmax, LUTs 2541, edge, cycles 6556).
+  - Ours: ouredge38_c digitdiv s1 and digitsum s1 are also the same row (edge d2, ratio 0.8697, 3650 -> 3198 cycles).
+  - The headline counts the pair once (corner_table.py --once already does this for the v16 table).
+  - Our dividers have 2 routes each in v16 (digitdiv s1/s3, digitsum s1/s2), so the divider row has 3 distinct routes, not 4. Say so in the table.
+- Nothing has landed: walkc, the deps rule and memorder_cov wait until v18 3a..4b and ouredge38 a/b are submitted.
