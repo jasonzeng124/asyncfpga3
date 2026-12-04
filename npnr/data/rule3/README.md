@@ -57,7 +57,7 @@ v18's longest rules are nest3 (4929 s) and gcd (4241 s); `../ruleprof/v18_phases
      list.
    - **Why it's the same:** nothing in the call adds a pin to `timing.edges`. `dc_node` and the walks only read it.
 
-## Checks (desktop, gcd 13, Python 3.12, v18's rule env; harness in `../walkc/` and `scratch/prof`)
+## Checks (desktop, gcc 13, Python 3.12, v18's rule env; harness in `../walkc/` and `scratch/prof`)
 - **ca_fast's self-check** (`CA_FAST_SELFCHECK=1`: tighten's own earliest_disturbance beside every `_ed` call,
   stopping on any difference), xorshift 0.31: passes.
 - **Shadow (temporary code, never shipped):**
@@ -73,7 +73,9 @@ v18's longest rules are nest3 (4929 s) and gcd (4241 s); `../ruleprof/v18_phases
 - **Running:**
   - research's ruleval.sh on all 61 routes, at both bands. The old tree is research's head plus the task patches;
     the new tree is the same plus walkc and rule3.
-  - The knife-edge environment (ke_rule.sh, 4 rounds), research's head vs head + walkc + rule3.
+  - The knife-edge environment (ke_rule.sh, 4 rounds), research's head vs head + walkc + rule3 + rule4
+    (`../rule4/kecheck4.sh`): one run covers both patches.
+  - 12-04 11:20 UTC: the 61-route check is at 44 / 44 SAME at both bands, wall 0.488 of the old tree.
 
 ## Speed (CPU, paired: each walkc job started with its rule3 job, 6 at a time)
 - **22 band runs: 0.859 of walkc** (3120 -> 2681 s).

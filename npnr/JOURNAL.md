@@ -4,6 +4,14 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **11:25 UTC 12-04: rule4 = read-set notes innermost-only + forks keep replaced base entries, 0.837 of rule3's CPU,
+  outputs identical** (npnr/data/rule4/, patch 61bf117941beec41, ca_fast.py only; research head + walkc + rule3 +
+  rule4 + task patches = the checked tree). bat6: rule3 / +change 1 / +changes 1-2 started together on 32 band runs,
+  96 output comparisons all SAME; gcd 0.89, nest3 0.92, small routes 0.51-0.94. Shadow 46.3 M read sets equal.
+  rule3's 61-route check: 44 / 44 SAME (wall 0.488). Running: the ke env on head vs head + walkc + rule3 + rule4
+  (scratch/prof/kecheck4.sh -> kecheck4.txt; after3.sh stopped, rv/pt now carries rule4). On 4 / 4 SAME: READY rule3 +
+  rule4 to research, one check for both. Next candidates (each 2-4 %, exact, to bundle): skew's `set(br) & set(bs)`
+  per check, `_ed` incremental scanning all of best0, GC in forks (3.7 %, collects nothing).
 - **09:25 UTC 12-04: rule5b, 0.891 of rule4 on gcd 0.31 (outputs identical): a forked run keeps the base-run entries
   it replaces instead of freeing them.** perf (sudo perf record -p, forks inherited; symbols from python3.12-dbg,
   which I installed for this) of gcd 0.31: set_dealloc 9.5 % of the CPU, the kernel 12.6 %, _Py_dict_lookup 15.9 %,
