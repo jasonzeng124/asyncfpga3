@@ -5,6 +5,9 @@
  * arrivals a pin keeps, which path_to(), divergence() and req_knob() read.  The pins become integers; the graph
  * (`walked_edges`, and `binc` for the storage nodes) is read into arrays once and kept, and a later call re-reads only
  * the rows whose list object changed (a forked run of research/tools/corner_audit.py changes a few pins' arcs).
+ * A row is known by its list object: every change to an arc list after it is built assigns a new list (tighten's
+ * prune_dead, corner_audit's link scaling, ca_fast's forked copies), never edits one in place -- the rule ca_fast's
+ * fingerprints already rest on.  The kept list objects are held, so their identities cannot be reused.
  *
  * walk(walked_edges, stops, binc, feed, fsrc, and_nodes, launch, longest, term, floor, fhit, resume, K, cap)
  *   -> (out, pred_out), exactly walk()'s; or None when this code cannot represent the input (an arc weight or arrival
@@ -29,6 +32,8 @@ static uint32_t *ts, *ds, *sd;          /* stamps: in this level's table / expan
 static int32_t *plv, *pnd, *splv, *spnd;
 static uint8_t *isstop, *isand, *tflag;
 static uint32_t T;                      /* the current level's stamp */
+#define NPT 16
+static PyObject **ptc[NPT];             /* ptc[l][p]: the tuple (l, name of p), made once (tuples are immutable) */
 
 static int grow_nodes(Py_ssize_t need)
 {
@@ -43,6 +48,9 @@ static int grow_nodes(Py_ssize_t need)
     RE(ts, uint32_t); RE(ds, uint32_t); RE(sd, uint32_t);
     RE(plv, int32_t); RE(pnd, int32_t); RE(splv, int32_t); RE(spnd, int32_t);
     RE(isstop, uint8_t); RE(isand, uint8_t); RE(tflag, uint8_t);
+    for (int l = 0; l < NPT; l++)
+        if (ptc[l])
+            RE(ptc[l], PyObject *);
 #undef RE
     ncap = c;
     return 0;
@@ -164,7 +172,7 @@ typedef struct {
     PyObject *d, *feed, *fsrc;          /* strong refs; d NULL = free slot */
     Py_ssize_t nk;
     PyObject **key, **lst;              /* strong refs, the dict's items in its order */
-    Py_ssize_t *len;
+    int32_t *kid;                       /* each key's pin id */
     Py_ssize_t ocap;                    /* off/cnt are per pin id; ids >= ocap have no row */
     int32_t *off, *cnt;
     Arcs A;
@@ -180,7 +188,7 @@ static uint64_t tick;
 static void rows_free(Rows *R)
 {
     for (Py_ssize_t i = 0; i < R->nk; i++) { Py_XDECREF(R->key[i]); Py_XDECREF(R->lst[i]); }
-    PyMem_Free(R->key); PyMem_Free(R->lst); PyMem_Free(R->len);
+    PyMem_Free(R->key); PyMem_Free(R->lst); PyMem_Free(R->kid);
     PyMem_Free(R->off); PyMem_Free(R->cnt);
     PyMem_Free(R->A.dst); PyMem_Free(R->A.w); PyMem_Free(R->A.fb);
     Py_XDECREF(R->d); Py_XDECREF(R->feed); Py_XDECREF(R->fsrc);
@@ -206,12 +214,13 @@ static int rows_ocap(Rows *R, Py_ssize_t need)
     return 0;
 }
 
-static int rows_row(Rows *R, PyObject *k, PyObject *v)
+static int rows_row(Rows *R, Py_ssize_t i, PyObject *k, PyObject *v)
 {
     int32_t id = node_id(k);
     if (id == -2) { R->bad = 1; return 0; }
     if (id < 0 || rows_ocap(R, (Py_ssize_t)id + 1) < 0)
         return -1;
+    R->kid[i] = id;
     int r = read_row(&R->A, k, v, R->feed, R->fsrc, &R->off[id], &R->cnt[id]);
     if (r < 0)
         return -1;
@@ -224,12 +233,12 @@ static int rows_build(Rows *R, PyObject *D)
 {
     for (Py_ssize_t i = 0; i < R->nk; i++) { Py_CLEAR(R->key[i]); Py_CLEAR(R->lst[i]); }
     Py_ssize_t nk = PyDict_GET_SIZE(D);
-    PyMem_Free(R->key); PyMem_Free(R->lst); PyMem_Free(R->len);
+    PyMem_Free(R->key); PyMem_Free(R->lst); PyMem_Free(R->kid);
     R->key = PyMem_Calloc((size_t)nk + 1, sizeof(PyObject *));
     R->lst = PyMem_Calloc((size_t)nk + 1, sizeof(PyObject *));
-    R->len = PyMem_Calloc((size_t)nk + 1, sizeof(Py_ssize_t));
+    R->kid = PyMem_Calloc((size_t)nk + 1, sizeof(int32_t));
     R->nk = 0;
-    if (!R->key || !R->lst || !R->len) { PyErr_NoMemory(); return -1; }
+    if (!R->key || !R->lst || !R->kid) { PyErr_NoMemory(); return -1; }
     if (R->ocap) { memset(R->cnt, 0, (size_t)R->ocap * sizeof(int32_t)); }
     R->A.n = 0;
     R->bad = 0;
@@ -239,16 +248,42 @@ static int rows_build(Rows *R, PyObject *D)
         if (i >= nk) { R->bad = 1; break; }          /* changed under us: cannot happen without Python code */
         Py_INCREF(k); Py_INCREF(v);
         R->key[i] = k; R->lst[i] = v;
-        R->len[i] = (PyList_CheckExact(v) || PyTuple_CheckExact(v)) ? Py_SIZE(v) : -1;
-        R->nk = ++i;
-        if (rows_row(R, k, v) < 0)
+        R->nk = i + 1;
+        if (rows_row(R, i, k, v) < 0)
             return -1;
+        i++;
     }
     R->built = R->A.n;
     return 0;
 }
 
-/* make R match D: rows whose list object (or its length) changed are re-read; another key set is a full re-read */
+/* row i's arcs as kept == the arcs of list v (same pins, same weights, in order)? */
+static int row_same(Rows *R, Py_ssize_t i, PyObject *v)
+{
+    if (!PyList_CheckExact(v) && !PyTuple_CheckExact(v))
+        return 0;
+    int32_t id = R->kid[i];
+    Py_ssize_t n = PySequence_Fast_GET_SIZE(v);
+    if (id >= R->ocap || R->cnt[id] != n)
+        return 0;
+    int32_t a = R->off[id];
+    for (Py_ssize_t j = 0; j < n; j++, a++) {
+        PyObject *it = PySequence_Fast_GET_ITEM(v, j);
+        if (!PyTuple_CheckExact(it) || PyTuple_GET_SIZE(it) != 2)
+            return 0;
+        PyObject *d = PyTuple_GET_ITEM(it, 0), *w = PyTuple_GET_ITEM(it, 1);
+        if (d != PyList_GET_ITEM(names, R->A.dst[a]) || !PyLong_CheckExact(w))
+            return 0;
+        int ovf = 0;
+        long long wv = PyLong_AsLongLongAndOverflow(w, &ovf);
+        if (ovf || wv != R->A.w[a])
+            return 0;
+    }
+    return 1;
+}
+
+/* make R match D: rows whose list object changed are re-read (kept as they are when the new list holds the same
+ * arcs); another key set is a full re-read */
 static int rows_sync(Rows *R, PyObject *D, PyObject *feed, PyObject *fsrc)
 {
     int full = R->bad;
@@ -278,13 +313,14 @@ static int rows_sync(Rows *R, PyObject *D, PyObject *feed, PyObject *fsrc)
         PyObject *k, *v;
         while (PyDict_Next(D, &pos, &k, &v)) {
             if (i >= R->nk || k != R->key[i]) { full = 1; break; }
-            Py_ssize_t ln = (PyList_CheckExact(v) || PyTuple_CheckExact(v)) ? Py_SIZE(v) : -1;
-            if (v != R->lst[i] || ln != R->len[i]) {
+            if (v != R->lst[i]) {
+                int same = row_same(R, i, v);
                 Py_INCREF(v); Py_SETREF(R->lst[i], v);
-                R->len[i] = ln;
-                if (rows_row(R, k, v) < 0)
-                    return -1;
-                if (R->bad) { full = 1; break; }
+                if (!same) {
+                    if (rows_row(R, i, k, v) < 0)
+                        return -1;
+                    if (R->bad) { full = 1; break; }
+                }
             }
             i++;
         }
@@ -302,15 +338,15 @@ static int rows_clone(Rows *dst, Rows *src)
     Py_ssize_t nk = src->nk;
     dst->key = PyMem_Calloc((size_t)nk + 1, sizeof(PyObject *));
     dst->lst = PyMem_Calloc((size_t)nk + 1, sizeof(PyObject *));
-    dst->len = PyMem_Calloc((size_t)nk + 1, sizeof(Py_ssize_t));
+    dst->kid = PyMem_Calloc((size_t)nk + 1, sizeof(int32_t));
     dst->off = PyMem_Calloc((size_t)src->ocap + 1, sizeof(int32_t));
     dst->cnt = PyMem_Calloc((size_t)src->ocap + 1, sizeof(int32_t));
-    if (!dst->key || !dst->lst || !dst->len || !dst->off || !dst->cnt) { PyErr_NoMemory(); return -1; }
+    if (!dst->key || !dst->lst || !dst->kid || !dst->off || !dst->cnt) { PyErr_NoMemory(); return -1; }
     for (Py_ssize_t i = 0; i < nk; i++) {
         dst->key[i] = src->key[i]; Py_INCREF(dst->key[i]);
         dst->lst[i] = src->lst[i]; Py_INCREF(dst->lst[i]);
     }
-    memcpy(dst->len, src->len, (size_t)nk * sizeof(Py_ssize_t));
+    memcpy(dst->kid, src->kid, (size_t)nk * sizeof(int32_t));
     memcpy(dst->off, src->off, (size_t)src->ocap * sizeof(int32_t));
     memcpy(dst->cnt, src->cnt, (size_t)src->ocap * sizeof(int32_t));
     dst->nk = nk;
@@ -366,7 +402,6 @@ static IV and_ids;
 
 static PyObject *b_binc, *b_feed, *b_fsrc;
 static PyObject **b_lst;                /* binc.get(stop) per stop index (strong, NULL = absent) */
-static Py_ssize_t *b_len;
 static int32_t *b_off, *b_cnt;
 static Arcs BA;
 static int b_bad, b_valid;
@@ -453,13 +488,12 @@ static int binc_sync(PyObject *binc, PyObject *feed, PyObject *fsrc, int stops_c
     if (full) {
         for (Py_ssize_t i = 0; b_lst && i < b_valid; i++)
             Py_CLEAR(b_lst[i]);
-        PyMem_Free(b_lst); PyMem_Free(b_len); PyMem_Free(b_off); PyMem_Free(b_cnt);
+        PyMem_Free(b_lst); PyMem_Free(b_off); PyMem_Free(b_cnt);
         b_lst = PyMem_Calloc((size_t)ns + 1, sizeof(PyObject *));
-        b_len = PyMem_Calloc((size_t)ns + 1, sizeof(Py_ssize_t));
         b_off = PyMem_Calloc((size_t)ns + 1, sizeof(int32_t));
         b_cnt = PyMem_Calloc((size_t)ns + 1, sizeof(int32_t));
         b_valid = 0;
-        if (!b_lst || !b_len || !b_off || !b_cnt) { PyErr_NoMemory(); return -1; }
+        if (!b_lst || !b_off || !b_cnt) { PyErr_NoMemory(); return -1; }
         BA.n = 0;
         b_bad = 0;
     }
@@ -468,11 +502,9 @@ static int binc_sync(PyObject *binc, PyObject *feed, PyObject *fsrc, int stops_c
         PyObject *L = PyDict_GetItemWithError(binc, name);
         if (!L && PyErr_Occurred())
             return -1;
-        Py_ssize_t ln = L ? ((PyList_CheckExact(L) || PyTuple_CheckExact(L)) ? Py_SIZE(L) : -1) : 0;
-        if (!full && L == b_lst[i] && ln == b_len[i])
+        if (!full && L == b_lst[i])
             continue;
         Py_XINCREF(L); Py_XSETREF(b_lst[i], L);
-        b_len[i] = ln;
         b_cnt[i] = 0;
         if (L) {
             int r = read_row(&BA, name, L, feed, fsrc, &b_off[i], &b_cnt[i]);
@@ -518,6 +550,22 @@ static PyObject *mk_pred(int32_t id)
 {
     if (pnd[id] == -2)
         Py_RETURN_NONE;
+    int32_t lv = plv[id], pp = pnd[id];
+    if (lv >= 0 && lv < NPT) {
+        if (!ptc[lv]) {
+            ptc[lv] = PyMem_Calloc((size_t)ncap, sizeof(PyObject *));
+            if (!ptc[lv]) { PyErr_NoMemory(); return NULL; }
+        }
+        PyObject *t = ptc[lv][pp];
+        if (!t) {
+            t = Py_BuildValue("(iO)", lv, PyList_GET_ITEM(names, pp));
+            if (!t)
+                return NULL;
+            ptc[lv][pp] = t;
+        }
+        Py_INCREF(t);
+        return t;
+    }
     PyObject *l = PyLong_FromLong(plv[id]);
     if (!l)
         return NULL;

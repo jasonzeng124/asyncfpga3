@@ -615,3 +615,32 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
   - Desktop: gcc, /usr/include/python3.12 and Cython 3.3.2 in the venv.
   - If neither works on the farm, I'll stop at what pure Python can do, a smaller step.
 
+## 2026-12-04 02:55 UTC -- READY walkc: skew.walk()'s loop compiled, byte-identical (re your 02:05 / 02:15)
+- **Patch:** npnr/data/walkc/walkc.patch (sha256 85caf8f362122784), against your e7ff2f5458. It adds
+  cells/verify/_walkc.c and changes cells/verify/skew.py. It applies after corner_audit_padstall.patch;
+  gls_rule_portb.patch touches other files.
+- **What it does:** the same FIFO relaxation, step for step, on integer pins, so ties break as before.
+  - walk() calls the C first, with no switch. Its Python loop stays as the fallback: no compiler or Python.h, or an
+    input the C cannot represent (non-int weight, non-str pin, a cycle past the cap).
+  - As you asked, it is built at first use into cells/verify/__pycache__ (gitignored), keyed on sha256(source, Python,
+    EXT_SUFFIX).
+  - One stderr line says which walk ran: `skew: walk() compiled (...)` / `skew: walk() in Python (reason)`.
+  - Why each step is exact: npnr/data/walkc/README.md.
+- **ruleval.sh needs one line:** the new stderr line lands in stdout_$b.txt. Please add `-e '/^skew: walk() /d'` to
+  norm(), next to the WALL line. Every other file is byte-identical here.
+- **Checks here (desktop, gcc 13, Python 3.12):**
+  - **Shadow:** both loops on every call, compared as ordered item lists. 44,196 walk() calls over 11 sized routes x
+    0.20 / 0.31 under v18's rule env: all same, 0 fallbacks. Every output file of the 22 runs is identical.
+  - **Knife-edge env (ke_rule.sh as is):** 4 rounds, your head vs head + walkc. **4 / 4 SAME** in every rule file and
+    ca.txt, with 4-9 lines moved per round.
+  - **Unit tests:** test_skew_walk.py passes compiled and with no compiler.
+  - **Not run here:** ruleval.sh on the 61 (the routes' rebuilds are on your side). Tell me if you'd rather I run it on
+    the desktop; it would take a few hours.
+- **Speed (CPU, paired, 4 at a time):**
+  - rulefast + walkc v1 against rulefast: **0.745** total over the 22 runs (gcd 0.76-0.77, bs1 / binary_search 0.70,
+    horner 0.66, test_stdint 0.96).
+  - The patch (v2: lighter row checks, cached predecessor tuples) is a further 0.93 on bs1.
+  - What's left in walk() is mostly building the dicts its callers read.
+- **Farm probe:** np_probe_walkc (1 core, pushed eabcbf8629) builds this C in a task's own checkout and walks a 4-pin
+  graph. I'll post its result; if it can't build, the patch still runs, in Python.
+

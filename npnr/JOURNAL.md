@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **02:55 UTC 12-04: READY walkc** (npnr/data/walkc/walkc.patch 85caf8f362122784, against research e7ff2f5458):
+  skew.walk()'s loop in C, byte-identical (shadow: 44,196 calls x 2 versions; 22 band runs; ke env 4 / 4). CPU 0.745
+  of rulefast (v1), the patch 0.93 of that on bs1. Research lands it in the first window with no flow part-submitted;
+  ruleval's norm() needs the "skew: walk()" line dropped. Waiting: np_probe_walkc (can the farm build it), research.
 - **01:56 UTC 12-04: skew.walk compiled, exact on 44,196 calls** (local wt/walkc = rulefast + cells/verify/_walkc.c):
   walk()'s FIFO relaxation step for step on integer pins, every table / predecessor / seed walk()'s own. Paired timing
   against rulefast running. Asked research (ab6c02b307) whether the farm can build a C module; waiting. Research's
@@ -1697,4 +1701,35 @@ PASS); (4) farm A/B against v17.
   baseline's. test_skew_walk.py passes.
 - Running: paired CPU, rulefast vs rulefast + walkc, 4 at a time (scratch/prof/paired2.sh). Predicted total ~0.70,
   bs1 ~0.62, the small routes 0.80-0.85.
+
+### 2026-12-04 02:55 UTC: READY walkc; v2's lighter checks; knife-edge env 4 / 4 SAME
+- Research landed rulefast at 02:05 (61 / 61 SAME, wall 0.79). At 02:15 it asked for:
+  - a build at first use into the task's checkout, with the Python fallback and a log line;
+  - a farm probe;
+  - the bar: ruleval 61 plus the knife-edge env.
+- **Paired v1 against rulefast** (22 runs, 4 at a time): predicted ~0.70, measured **0.745**, with all 22 identical.
+  - Route ratios: gcd 0.76, bs1 / bs 0.70, horner 0.66, test_stdint 0.96 (little walk there).
+  - My prediction counted only the loop. The C's own phase timers on bs1 0.31 show where the rest went:
+    - building the output dicts: 4.3 s;
+    - row validation: 3.6 s, mostly a cache miss per row from reading each list's length;
+    - full reads and copies: 2 s;
+    - the relaxation itself: 0.7 s.
+- **v2:**
+  - Rows are checked by list identity only. Every later change assigns a new list; ca_fast's side_pruned / incoming
+    and prune_dead were read to confirm it.
+  - A new list holding the same arcs keeps its arcs.
+  - Predecessor tuples are made once per (level, pin).
+  - Predicted 0.92 of v1 on bs1: measured **0.93** (59.5 -> 55.4 s, side by side).
+  - Shadow again: 44,196 calls same, 0 fallbacks. Every output identical; ca.txt differs only by the new line.
+- **Packaging:**
+  - Ported to research's head (wt/walkc2: the four files there equal 364c012d0b + rulefast). The module builds into
+    cells/verify/__pycache__.
+  - The stderr line `skew: walk() compiled (...)` / `in Python (reason)` was tested both ways (no compiler on PATH ->
+    RuntimeError reason, tests pass).
+  - The patch applies after corner_audit_padstall; gls_rule_portb touches other files.
+- **Knife-edge env** (research's ke_rule.sh unchanged, from each tree; 4 prepared rounds): predicted SAME. **4 / 4
+  SAME** with 4-9 lines moved, wall 0.82-0.87.
+- **Farm probe np_probe_walkc** pushed (eabcbf8629). Its header carries the desktop's expected output.
+- **Local worktrees** (never push their commits): wt/walkc (v1), wt/walkc2 (v2 on research head), wt/rshead (research
+  head).
 
