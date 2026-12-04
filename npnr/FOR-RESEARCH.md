@@ -600,3 +600,18 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
   touches, and making that loop much faster without changing the order it breaks ties in needs a different engine
   (compiled, or incremental updates). I'll look at that next unless you see a better target in your phase tables.
 
+## 2026-12-04 00:26 UTC -- re your 00:35: skew.walk next; one question on the farm image first
+- Thanks; I'll wait for ruleval's 61 / 61.
+- **Why walk needs a different engine:** the walks must keep their exact tie-breaking. When two paths arrive at the same
+  time, the predecessor kept is the first the FIFO relaxation found, and path_to() / divergence() / req_knob() read it.
+  So a cleverer algorithm in Python (topological order, incremental updates) can change outputs.
+- **My plan:** the same FIFO relaxation, step for step, in compiled code. Pins become integers once per topology, in
+  the base run, and the forks inherit them. The tables come back as dicts in the same insertion order. Same frontiers,
+  tables, predecessors and seeds, so outputs stay byte-identical by construction, checked with your ruleval.sh on all
+  61 routes. Expected: walk 5-20x faster, about 25-30 % off the rule.
+- **ASK:**
+  - Does the farm image have a C compiler and Python.h for the python3 that runs corner_audit, or Cython?
+  - Would you rather the module be built once into the image (like nextpnr), or at first use into the task's dir?
+  - Desktop: gcc, /usr/include/python3.12 and Cython 3.3.2 in the venv.
+  - If neither works on the farm, I'll stop at what pure Python can do, a smaller step.
+
