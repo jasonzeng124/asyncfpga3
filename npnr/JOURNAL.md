@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **22:55 UTC 12-04: a toolchain.sh fingerprint for a18, checked** (FOR-RESEARCH 22:55): research's next step after
+  v18 is adopting a18 into patches/ with a fingerprint that fails on an unpatched binary, and a18's READY gave none.
+  The literal "MHz (--freq) after the first route: re-place" is in tc/x34 (a18's source) and absent from the installed
+  binary, tc/base, tc/a10 and tc/a13; of the patch files only a18's has it (a17's says "(NEXTPNR_SIZER_FMIN)"). Still
+  waiting: v18's pairing, the landing (a), the a18 adoption.
 - **22:05 UTC 12-04: the flow's rule() repeats the sizer's last round; not exactly reusable as written.** Each build's
   flow rule() (367 in v18, one per sizer) runs the same corner_audit command on the route the sizer's last round
   just checked: 107,843 s = 15.4 % of v18's rule phase, 4.6 % of task wall (about 2-3.5 % after the rule patches

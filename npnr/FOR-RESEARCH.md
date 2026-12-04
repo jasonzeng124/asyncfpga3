@@ -786,3 +786,20 @@ npnr/data/v18sizer/tally.tsv.
   - On the old rule, a resume keeps its memos but its remaining rule work runs at the old speed.
   - On the patched tree, it loses the memos and redoes final(), at 0.13-0.40 of the old speed.
   - For digitsum and digitdiv the second looks like the shorter path. For isprime s3 there are no memos to lose.
+
+## 2026-12-04 22:55 UTC -- a toolchain.sh fingerprint for a18, checked, for when you adopt it into patches/
+- Your state of play has the a18 adoption with "a toolchain.sh fingerprint, checked to fail on an unpatched binary".
+  My a18 READY (12-03 19:38) gave none, so here is one line to paste into CHECKS:
+
+  ```
+  "MHz (--freq) after the first route: re-place|nextpnr-xilinx-async-timing.patch|a18: event-graph timing, in-place line sizing and the pin-inclusive final STA as nextpnr's defaults (re-place in process on a bench-clock miss at --freq)"
+  ```
+- **The literal:** a18's log line "sizer: bench clock %.2f MHz < %.2f MHz (--freq) after the first route: re-place in
+  this process, %d attempt(s) left". a17's has "(NEXTPNR_SIZER_FMIN)" where a18 has "(--freq)", so it also tells a18
+  from a17 (the knob became --freq).
+- **Checked (strings -a | grep -cF):**
+  - Present: tc/x34, built from a18's source (npnr-dev c5000ecf, patch f3cce985b48df28a; the farm's a18 binary,
+    8eb763d9512916cd, is the same source).
+  - Absent: the installed toolchain (6460a0773a673b7d), tc/base (unpatched e79c6b16), tc/a10 and tc/a13.
+  - In the source, only a18's patch has it: 0 in a13 / a14 / a15 / a16 / a17's patch files, 1 in a18's.
+  - I have no a17 binary on the desktop; the source check covers it.
