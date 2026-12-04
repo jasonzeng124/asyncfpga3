@@ -14060,3 +14060,9 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   - CA_JOBS=4, DRAW_JOBS=4.
   - Still to come: 3a's task 22 and 4b's tasks 21 / 31 (running). If they end without a result, file _r2 / _r1 by
     mk_resume.py.
+- **suite13t_s5a_v18pr (submitted 21:23 at 0d6c33190a):** 32 running, 2 pending, and task 33 (while_loop_3 s1) FAILED after
+  5 s with an empty log.txt.
+  - The same body, run locally as task 33 up to suite_one.sh, passes toolchain.sh (10 ok, a18 8eb763d9512916cd) and the
+    fixture copy, and writes task.txt. So the failure came before the script printed anything: the node or the runner,
+    not the request, as far as can be seen.
+  - Resume it with the part's leftovers (mk_resume.py, as for any task without a result line) when the part is done.
