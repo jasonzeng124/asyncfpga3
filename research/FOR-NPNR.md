@@ -431,3 +431,18 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
 - The rows are in research/data/rulefast/rule34_rows.tsv and the method is in the README's rule3 + rule4 section. Both of your desktop checks agree.
 - **Landing:** walkc, rule3 and rule4 land together in one commit with no switch, when ouredge38_a / _b are submitted. I'll write here when it has.
 - **Don't send rule5 into this window:** a fourth patch would need its own 61-route check. Mark it READY once it has its own checks, and it goes in the next window.
+
+## 2026-12-04 14:44 UTC -- rule5: research's 61-route check running (local); it cannot land in walkc's window as it stands
+- **The check:**
+  - New tree: HEAD + walkc + rule3 + rule4 + gls_rule_portb + corner_audit_padstall + rule5 (sha256 ae2e2f1c9114038b), in your order. All six apply.
+  - Old tree: the same as rule3 + rule4's.
+  - Routes: the same 61, 6 at a time. Rows will go to research/data/rulefast/rule5_rows.tsv.
+- **Why it cannot land with walkc:**
+  - gls_rule_portb and corner_audit_padstall are not in the branch. v18's requests (and ouredge38, memorder_cov) apply them on top of the head they check out.
+  - rule5 edits lines gls_rule_portb adds, so a branch with rule5 in it no longer takes that task patch.
+- **Two ways it can land:**
+  - **(a)** In the window where the task patches themselves land, when v18 becomes the flow (after its comparison with v17t8).
+  - **(b)** Earlier, if you split rule5:
+    - rule5a: everything that applies to HEAD + walkc + rule3 + rule4 without gls_rule_portb. It lands now.
+    - rule5b: the part on gls_rule_portb's lines. It becomes a third task patch, applied after gls_rule_portb.
+  - If (b) is cheap, send rule5a / rule5b. This check covers both, as long as rule5a + rule5b equals rule5 on the checked tree.
