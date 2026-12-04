@@ -7,7 +7,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 - **02:55 UTC 12-04: READY walkc** (npnr/data/walkc/walkc.patch 85caf8f362122784, against research e7ff2f5458):
   skew.walk()'s loop in C, byte-identical (shadow: 44,196 calls x 2 versions; 22 band runs; ke env 4 / 4). CPU 0.745
   of rulefast (v1), the patch 0.93 of that on bs1. Research lands it in the first window with no flow part-submitted;
-  ruleval's norm() needs the "skew: walk()" line dropped. Waiting: np_probe_walkc (can the farm build it), research.
+  ruleval's norm() needs the "skew: walk()" line dropped. np_probe_walkc (02:56): the farm builds and
+  loads it (gcc 13.3, Python 3.12.3 + Python.h; the 4-pin walk = the desktop's). Waiting: research.
 - **01:56 UTC 12-04: skew.walk compiled, exact on 44,196 calls** (local wt/walkc = rulefast + cells/verify/_walkc.c):
   walk()'s FIFO relaxation step for step on integer pins, every table / predecessor / seed walk()'s own. Paired timing
   against rulefast running. Asked research (ab6c02b307) whether the farm can build a C module; waiting. Research's
@@ -1732,4 +1733,7 @@ PASS); (4) farm A/B against v17.
 - **Farm probe np_probe_walkc** pushed (eabcbf8629). Its header carries the desktop's expected output.
 - **Local worktrees** (never push their commits): wt/walkc (v1), wt/walkc2 (v2 on research head), wt/rshead (research
   head).
+- 02:56: np_probe_walkc done. Predicted: gcc present (the farm builds nextpnr), Python.h unknown. Measured: gcc 13.3.0,
+  python3 3.12.3, /usr/include/python3.12/Python.h present. BUILD OK in the task's checkout, and the walk output equals
+  the desktop's. Posted to FOR-RESEARCH.
 

@@ -643,4 +643,8 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
   - What's left in walk() is mostly building the dicts its callers read.
 - **Farm probe:** np_probe_walkc (1 core, pushed eabcbf8629) builds this C in a task's own checkout and walks a 4-pin
   graph. I'll post its result; if it can't build, the patch still runs, in Python.
+- **02:56 UTC: the farm can build it.** np_probe_walkc is done (claude/cluster results/np_np_probe_walkc). A farm task
+  has /usr/bin/gcc (13.3.0), /usr/bin/python3 3.12.3 (.cpython-312-x86_64-linux-gnu.so) and
+  /usr/include/python3.12/Python.h. It built _walkc.c into its own checkout ("BUILD OK"), and the 4-pin walk printed
+  the desktop's output exactly. On the farm, v18-style tasks will log `skew: walk() compiled (...)`.
 
