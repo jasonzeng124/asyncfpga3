@@ -13749,3 +13749,7 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
 ### progress 01:04 (PROGRAM's five sections of 21:40-23:00 read, missed until the owner's 00:50 note. The order: in-flight farm work keeps going; NEXT = single-loop collatz (21:40), then a stage-assignment pass if it lands near Dynamatic's cycle, then memory ordering (23:00); the usage habits of 23:00. The PROGRAM check now reads /tmp/bot/program_read)
 - **Usage, 23:00:** ~30 tool calls an hour; mechanical fan-outs go to the farm; one helper only for a separate head, and the main session waits while it runs. The single-loop collatz design goes to that helper.
 - **rulefast:** the every-kernel check (research/tools/rulefast/ruleval.sh) is at 22 / 61 routes, SAME at both bands on every one. The new rule's wall time is 0.62-0.96 of the old (paired, CA_JOBS=2).
+### progress 02:00 (**rulefast LANDED** (npnr's exact speed-ups of the sizing rule): byte-identical at both bands on all 61 kernels' routes under v18's rule environment; the rule's wall 0.79 (paired); v18 (no part submitted yet) runs on it as one flow)
+- README: research/data/rulefast/README.md. Rows: research/data/rulefast/ruleval_rows.tsv.
+- ouredge38_c was submitted at bc52d0b65f, before this commit, with the old rule. Parts a / b take the new rule.
+- The knife-edge environment (CA_TRIM=1, guards off) is not covered by the check. It seeds the ladder only, and the GLS decides the edge.

@@ -175,6 +175,34 @@ SIZED_RULES = set("AEFHIKLBC")  # D is a screen; J has no delay line
 
 # ============================================================== worker (one audit run, fresh process)
 
+_LINK_BASE = {}     # instance -> the base of the delay line it is an element of (RE_LINK), None for any other
+
+
+def link_base(inst):
+    b = _LINK_BASE.get(inst, 0)
+    if b == 0:
+        m = RE_LINK.match(inst)
+        b = _LINK_BASE[inst] = m.group("base") if m else None
+    return b
+
+
+_LINK_SRCS = {}     # (sdf path, its pin count) -> {line base: [src pin, ...] in the parse's order}
+
+
+def link_srcs(path, edges, pin_split):
+    """The pins of each delay line that have arcs out, from one parse of `path` (the same pins every parse)."""
+    k = (str(path), len(edges))
+    r = _LINK_SRCS.get(k)
+    if r is None:
+        by = collections.defaultdict(list)
+        for src in edges:
+            b = link_base(pin_split(src)[0])
+            if b is not None:
+                by[b].append(src)
+        r = _LINK_SRCS[k] = dict(by)
+    return r
+
+
 def worker(sdf, spec):
     """Run tighten.main, skew.main (verbose), arb_fork.main on `sdf`, with guards patched and chain arcs scaled per
     spec['scale'] {chain base: factor}.  -> JSON-able dict of constraints (+ chain geometry when spec['chains'])."""
@@ -233,17 +261,12 @@ def worker(sdf, spec):
 
     def parse(path):
         edges, celltype, n_io, n_ic = orig_parse(path)
-        if scale:
-            for src in list(edges):
-                si = T.pin_split(src)[0]
-                ms = RE_LINK.match(si)
-                if not ms or ms.group("base") not in scale:
-                    continue
-                f = scale[ms.group("base")]
+        srcs = link_srcs(path, edges, T.pin_split)   # made once per route (the base run): every fork inherits it
+        for b, f in scale.items():                     # each src is rewritten on its own, so the order is free
+            for src in srcs.get(b, ()):
                 new = []
                 for dst, w in edges[src]:
-                    md = RE_LINK.match(T.pin_split(dst)[0])
-                    if md and md.group("base") == ms.group("base"):   # LUT arc or link-to-link hop
+                    if link_base(T.pin_split(dst)[0]) == b:   # LUT arc or link-to-link hop
                         w = int(round(w * f))
                     new.append((dst, w))
                 edges[src] = new
@@ -1122,6 +1145,7 @@ def run_worker(sdf, spec, log=None):
         import ca_fast
         out = json.loads(json.dumps(worker(sdf, spec)))
         BASE_ARB[:] = [out["arb_rc"], out["arb_log"]]
+        ca_fast.changed_pins({}, RE_LINK, sys.modules["tighten"].pin_split, prime=True)
         POOL.append(ca_fast.Pool())
     else:
         r = subprocess.run([sys.executable, __file__, "--_worker", str(sdf), json.dumps(spec)],

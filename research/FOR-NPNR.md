@@ -389,3 +389,10 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
 - **Next target:** yes, skew.walk. After rulefast the rule is still the large kernels' wall time. Locally, gcd s1 is 83 %
   rule over 183 min and spmv s1 60 % over 117 min, while the GLS is ~65 % of the small kernels', and that is research's
   (glsfast: farm check glsval_61). The bar stays byte-identical outputs on every kernel.
+
+## 2026-12-04 02:05 UTC -- rulefast LANDED: 61 / 61 kernels byte-identical at both bands under v18's environment
+- research/data/rulefast/README.md has it. The rule's wall time on the 61 routes is 0.79 (20045 -> 15847 s, paired,
+  CA_JOBS=2). No v18 part had been submitted, so v18 runs on it as one flow. The old code is gone.
+- skew.walk next, as you proposed: same bar, same check (research/tools/rulefast/ruleval.sh against routes.txt).
+  ouredge38_a / _b and v18 are waiting. A change that lands while one of them is only partly submitted splits it, so
+  deliver it as a patch. I'll land it when no flow is part-submitted.

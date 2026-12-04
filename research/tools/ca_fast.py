@@ -318,7 +318,11 @@ def memo_levels(name, fn, keyf):
                 return W.views
             if fs > 0:
                 M.stats[name + " partial"] += 1
-                W2 = _Walk((W.out, W.pred), fs - 1, lambda: fn(*a, **k))
+                if name == "skew_walk":      # the redo goes on from level fs - 1 (skew.walk's _resume), not from 0
+                    pre = (W.out[:fs], W.pred[:fs])
+                    W2 = _Walk((W.out, W.pred), fs - 1, lambda: fn(*a, **k, _resume=pre))
+                else:
+                    W2 = _Walk((W.out, W.pred), fs - 1, lambda: fn(*a, **k))
                 M.store[key] = (M.gen, None, W2, None)
                 return W2.views
         M.stats[name + (" miss" if e is None else " stale")] += 1
@@ -421,6 +425,59 @@ def install(T, skew, ca):
         self.early_edges, self.fall_edges = side_pruned(edges, ff), side_pruned(edges, fr)
         self._late, self._early, self._fall, self._any = {}, {}, {}, {}
     T.Timing.__init__ = tinit
+
+    # tighten.main / skew.main's false-arc cut, tighten.main's reverse map and its cycle-check graph: built in the base
+    # run; a forked run with the same topology re-cuts only the pins the base run cut (a pin's other arcs, the same
+    # dsts, keep their list), takes the reverse map's sets (pins only; nothing adds to them after) in a fresh dict, and
+    # takes every fingerprint from the base run instead of hashing the whole graph again.
+    o_prune, o_back, o_nost = T.prune_dead, T.back_map, T.no_storage
+
+    def prune_dead(edges, dead):
+        if not isinstance(edges, G) or edges._tfp is None:
+            return o_prune(edges, dead)
+        k = ("prune_dead", edges._tfp, fp_set(dead))
+        d = _DER.get(k)
+        if d is None or M.gen == 0:
+            srcs = [s for s, lst in edges.items() if any((s, x) in dead for x, _ in lst)]
+            cut = o_prune(edges, dead)
+            if M.gen == 0 and d is None:
+                _DER[k] = (srcs, cut, fp_graph(edges))
+            return cut
+        srcs, cut, fpa = d
+        for s in srcs:
+            dict.__setitem__(edges, s, [(x, w) for x, w in edges[s] if (s, x) not in dead])
+        edges._tfp = None            # drops the reaches cache, as the plain cut's assignments do
+        edges._tfp = fpa
+        return cut
+    T.prune_dead = prune_dead
+
+    def back_map(edges):
+        k = ("back_map", fp_graph(edges))
+        d = _DER.get(k)
+        if d is None or M.gen == 0:
+            b = o_back(edges)
+            if M.gen == 0 and d is None:
+                snap = dict(b)
+                _DER[k] = (snap, _back_fp(snap))
+            return b
+        snap, fpb = d
+        b = collections.defaultdict(set)
+        dict.update(b, snap)
+        _IDFP[id(b)] = (b, len(b), "b", fpb)
+        return b
+    T.back_map = back_map
+
+    def no_storage(edges, stops):
+        r = o_nost(edges, stops)
+        k = ("no_storage", fp_graph(edges), fp_set(stops))
+        d = _DER.get(k)
+        if d is None:
+            if M.gen == 0:
+                _DER[k] = fp_graph(r)
+        else:
+            _IDFP[id(r)] = (r, len(r), "g", d)
+        return r
+    T.no_storage = no_storage
     T.site_peers = memo_topo("site_peers", T.site_peers,
                              lambda e, st, parent, head, tail, links: (fp_graph(e), fp_set(st), parent, head, tail,
                                                                        tuple(links)))
@@ -438,6 +495,9 @@ def install(T, skew, ca):
     T.request_sites = memo_topo("request_sites", T.request_sites,
                                 lambda e, b, c: (fp_graph(e), fp_back(b), fp_back(c)))
     T.find_chains = memo_topo("find_chains", T.find_chains, lambda e: (fp_graph(e),))
+    T.link_pins = memo_topo("link_pins", T.link_pins, lambda e, b: (fp_graph(e), fp_back(b)))
+    skew._side_pruned = side_pruned      # skew.main's early_edges: the base run's, re-read at the changed pins
+    skew._incoming = incoming            # skew.main's binc / srcs_of / feed: the same
     T.storage_nodes = memo_topo("storage_nodes", T.storage_nodes, lambda e: (fp_graph(e),))
     T.state_nodes = memo_topo("state_nodes", T.state_nodes, lambda e: (fp_graph(e),))
     T.chain_side_arcs = memo_topo("chain_side_arcs", T.chain_side_arcs, lambda e: (fp_graph(e),))
@@ -682,23 +742,45 @@ def _ed(T):
     return ed
 
 
-def changed_pins(scale, RE_LINK, pin_split):
+_CP = {}    # raw sdf path -> (its graph, {line base: [(position, src), ...]}, {instance: line base or None})
+
+
+def changed_pins(scale, RE_LINK, pin_split, prime=False):
     """The pins whose outgoing arcs a scale changes: exactly the srcs corner_audit.worker's parse rewrites with a
-    weight that differs."""
+    weight that differs.  Each raw graph's line pins are indexed once (prime=True: by the base run, so every fork
+    inherits the index); the set is filled in the graphs' own order, as a scan of every pin would fill it."""
+    hits = []
+    for n, (p, (g, _, _, _)) in enumerate(install.raw.items()):
+        e = _CP.get(p)
+        if e is None or e[0] is not g:
+            lb = {}
+            by = collections.defaultdict(list)
+            for k, src in enumerate(g):
+                i = pin_split(src)[0]
+                if i not in lb:
+                    m = RE_LINK.match(i)
+                    lb[i] = m.group("base") if m else None
+                if lb[i] is not None:
+                    by[lb[i]].append((k, src))
+            e = _CP[p] = (g, dict(by), lb)
+        if prime:
+            continue
+        _, by, lb = e
+        for b, f in scale.items():
+            for k, src in by.get(b, ()):
+                for dst, w in g[src]:
+                    i = pin_split(dst)[0]
+                    if i not in lb:
+                        m = RE_LINK.match(i)
+                        lb[i] = m.group("base") if m else None
+                    if lb[i] == b and int(round(w * f)) != w:
+                        hits.append((n, k, src))
+                        break
     if not scale:
         return frozenset()
     out = set()
-    for p, (g, _, _, _) in install.raw.items():
-        for src, lst in g.items():
-            ms = RE_LINK.match(pin_split(src)[0])
-            if not ms or ms.group("base") not in scale:
-                continue
-            f = scale[ms.group("base")]
-            for dst, w in lst:
-                md = RE_LINK.match(pin_split(dst)[0])
-                if md and md.group("base") == ms.group("base") and int(round(w * f)) != w:
-                    out.add(src)
-                    break
+    for _, _, src in sorted(hits):
+        out.add(src)
     return frozenset(out)
 
 
