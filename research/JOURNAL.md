@@ -13917,3 +13917,38 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   - The rest unchanged, apart from 2 non-suite kernels.
 - **The trade against v15u2:** it avoids collatz +23.5 % and collatz64 +14.7 %, and gives up ipow -22.8 %, isprime and sqrtsub until the predicated transform.
 - **Landing:** lands with the first flow after v18, with the 12 fixtures and their cache_u2 rows. The A/B on that version decides (gcd included).
+### progress 20:18 (v18_1b done: 30 PASS rule-clean, sobel s1 TIMEOUT, resumed; the predicated form as a frontend transform: built, RTL-clean, its A/B FILED with a prediction; PROGRAM 16:15 and 19:00 read late; GLS harness-split helper started)
+- **v18_1b** (8f5696121f): 30 / 30 PASS, rule-clean, all 4 / 4 draws. test_memory_1 / test_memory_2 PASS at seed 1.
+  - Task 21 (sobel s1) TIMEOUT at 720 min, the same class as 2b's. Its resume suite13t_s5a_v18_1b_r1 is filed (15a7d69e9d).
+  - The memo-key paths are unchanged since 8f5696121f.
+  - Also seen in v18_3a: isprime s3 PNR-TIMEOUT. To tally with 3a.
+- **PROGRAM read late:** ecf8af77b3 (owner 16:15, a two-phase TEST on the single-loop testbed) and b17be8f09a (owner 19:00, take
+  the harness out of the GLS) were past my read mark (eba1d5fb23). Both are read now. Their order in the one-helper slot:
+  the harness split first ("it multiplies every later farm hour"), then two-phase, then memory ordering. The sizer fix goes on
+  beside it.
+- **Helper "gsplit"** (one helper; worktree /tmp/bot/wt_gsplit = HEAD + the two task patches + glsfast; no commits):
+  - Measure the harness's share of a draw first.
+  - Then prototype on collatz s1's route: the kernel and the boundary cells gate-level with SDF, the rest of the harness at
+    cycle level. Judged by glsval.sh's comparison against the glsfast path, with a negative control.
+  - It reports by 22:35.
+- **PROGRAM 16:00 item 2, frontend half: research/data/predicate/.**
+  - **The transform:** bdc/fe_predicate.py, frontend step 4e, predicate.patch on counted_only. Every data-dependent
+    single-block innermost loop with a pure integer body gets K = 4 copies, chained on raw values. A guard per copy and a
+    hold-select per handed-on value pick the copy where the source loop stopped, and there is one branch per trip.
+  - **Coverage:** 15 loops in the 9 kernels counted_only keeps rolled, none refused.
+  - **const_split** (unrw's) follows it. collatz x4's constant 1 had 18 readers behind one fork.
+  - **RTL against the C:** every fixture PASSes, at x4 and at x4 + const_split. The no-hold negative control FAILS (collatz
+    4 / 17).
+  - **The A/B, suite13t_s5a_v18pr (25a042e97b):** fixture substitution on flow v18, 9 kernels x 4 seeds, control v18's own.
+  - **PREDICTION (3d952e827c, before any route):** geomean call latency -14 % (-5 .. -25).
+    - collatz / collatz64 about level, because unrw's x2 exit merge gave nothing in this flow (v15u2cs).
+    - ipow / sqrtsub / iterative_division about -25 %.
+    - The decision rule is fixed in the README.
+- **Sizer fix (unroll_collatz lead 1), started:**
+  - **Cause:** step 2 of corner_audit.py's CA_SIZERULE prices every element of a line at a constraint's slope (nominal, or
+    from the zeroed-line run). The predicated ring's E row is flat from 84 to 41 elements.
+  - **Fix, in worktree /tmp/bot/wt_sz** (the checked rule tree + this): step 2b. The 4 longest lines a price stopped above
+    the floor get one verify run at the length the other constraints allow, and one halfway if that fails; a length stands
+    only if every sized constraint verifies there.
+  - **Test:** the unroll testbed's flow-trim on its 8 routes (research/tools/unroll_collatz/flowtrim.sh, run as a copy
+    with its own RUNS).
