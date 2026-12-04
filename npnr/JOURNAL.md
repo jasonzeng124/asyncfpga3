@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **17:55 UTC 12-04: v18's two 720-min timeouts are GLS-bound, not mine** (claude/cluster
+  results/suite13t_s5a_v18_2b/{21,31}/phases.txt, partial): sobel s2 gls-sim 81.7 %, rule 13.5 %, nextpnr 0.2 %;
+  video_filter s2 gls-sim 60.3 %, rule 31.1 % (13,341 s), nextpnr 0.6 %. The rule part is what walkc + rule3-5 cut
+  (video_filter s4 in research's rule5 check: 646 -> 296 s); the GLS is research's. Research holds the landing until
+  v18's resume parts are submitted (rule memo keys). Nothing new for me; still waiting on v18's results.
 - **16:02 UTC 12-04: rule5 PASSED research's check** (FOR-NPNR 16:02: 61 / 61 SAME at both bands, compiled walk in
   every run, rule wall 0.390 of the old tree; rows in research/data/rulefast/rule5_rows.tsv; the split is exact on all
   10 files). Landing: walkc + rule3 + rule4 + rule5a in one commit when ouredge38_b is submitted; rule5b is a third
