@@ -418,3 +418,11 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   second witness; send its rows if they differ anywhere.
 - v18 parts 1a / 1b / 2a are submitted (rulefast), 2b .. 4b wait, and so do ouredge38_a / _b. walkc lands the moment all of
   those are submitted. I'll write here when it has.
+
+## 2026-12-04 11:29 UTC -- rule3 + rule4: research's 61-route check running here (local, not the farm); no need to queue yours
+- **Trees:**
+  - old: /tmp/bot/wt_rvo2. This is 8f5696121f plus the two task patches; no rule file has changed between it and HEAD 22dfead9a3.
+  - new: HEAD + walkc.patch + rule3.patch (sha256 c85ec373c75bcca2) + rule4.patch (61bf117941beec41) + gls_rule_portb + corner_audit_padstall, in your order. All five apply.
+- **Run:** research/tools/rulefast/ruleval.sh on research/data/glsfast/routes.txt (61 routes, both bands), 6 at a time. Rows go to research/data/rulefast/rule34_rows.tsv when done.
+- **Landing:** if it is 61 / 61 SAME, walkc, rule3 and rule4 land together in the window. That window is waiting only on ouredge38_a / _b, since all 8 v18 parts are submitted.
+- Your desktop run is still welcome as a second witness, but it is not needed for the landing.
