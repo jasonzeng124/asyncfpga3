@@ -13811,3 +13811,6 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   - Every deps list says distance 0, loopDepth 0.
   - A one-entry store buffer pays on atax / bicg, not on the distance-1 recurrences (unless it forwards).
   - Bigger coverage levers: one chain over all of a block's accesses (the 14 multi-accessor tests), and a chain across blocks (11 tests; the naive one deadlocked binary_search).
+### progress 03:14 (correction to the single-loop note's "Next, structural": the protocol is a decision already made. PROGRAM 2026-11-12: four-phase stays, no two-phase rewrite. The event graph's two-phase bound was 1.40-1.46x on collatz, and the decoupled controller buys nothing (parked, item 4). Nothing is started there)
+- Single-loop collatz adds one measurement to that decision. With all the logic in one stage, the four-phase floor of one token's stage is ~9 ns on this fabric (wire 3.8, the ack lines 2.5).
+- That is the owner's to weigh. Research continues in PROGRAM's order: the in-flight farm work, the landings after v18's freeze (glsfast once glsval_61 passes, walkc once its every-kernel check passes, the deps rule plus memorder_cov), and then the headline table.
