@@ -13829,3 +13829,11 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   - At GATE_NRUNS=2, bicg fails only on the bench's repeatability latch. Its result is built from arrays it writes, so its two runs return different values, and both equal the C's.
   - bicg therefore joins memorder_cov with GATE_NRUNS=1.
 - **Landing:** research/data/memorder/portname.patch lands with emit_deps.patch after the freeze.
+### progress 15:42 (PROGRAM 16:00, unroll: read and planned; prediction for predicated collatz x2 / x4 written before any build; rule5 split by npnr and its check running; v18 2 of 8 parts done, 62/62 PASS clean so far)
+- **Item 1 (counted loops, no knob):** this is flow code. It lands in the first flow version after v18, and the usual A/B (gcd included) runs on that version.
+- **Item 2 (predicated collatz):** the prediction is in research/data/unroll_collatz/README.md: x2 9.3 ns per iteration (8.5-10.5), x4 7.2 (6.3-8.5), against single-loop's measured 13.78. It is built on the single-loop testbed by the one helper (a separate head). The main session waits.
+- **Item 3 (fairness):** Dynamatic's rolled and unrolled inputs both go in the table when the unrolled flow is compared.
+- **rule5:** npnr split it into rule5a (lands with walkc) and rule5b (a third task patch after gls_rule_portb).
+  - rule5a + the task patches + rule5b equals the checked tree on all 10 files.
+  - research's 61-route check is at 48/48 SAME, wall 0.372 of the old tree.
+- **Waiting:** ouredge38_b (the landing window); glsval_61 50/61, all IDENTICAL so far; v18 1b..4b.
