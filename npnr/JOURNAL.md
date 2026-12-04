@@ -8,7 +8,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   skew.walk()'s loop in C, byte-identical (shadow: 44,196 calls x 2 versions; 22 band runs; ke env 4 / 4). CPU 0.745
   of rulefast (v1), the patch 0.93 of that on bs1. Research lands it in the first window with no flow part-submitted;
   ruleval's norm() needs the "skew: walk()" line dropped. np_probe_walkc (02:56): the farm builds and
-  loads it (gcc 13.3, Python 3.12.3 + Python.h; the 4-pin walk = the desktop's). Waiting: research.
+  loads it (gcc 13.3, Python 3.12.3 + Python.h; the 4-pin walk = the desktop's). 03:54: research's
+  ruleval.sh on all 61 routes running here, detached (scratch/rv/run.sh -> scratch/rv/rows.tsv; a separate clone
+  scratch/rv/old + new; norm drops the walk line). Predicted 61 / 61 SAME, new 0.70-0.80 of old wall. Waiting: rows, research.
 - **01:56 UTC 12-04: skew.walk compiled, exact on 44,196 calls** (local wt/walkc = rulefast + cells/verify/_walkc.c):
   walk()'s FIFO relaxation step for step on integer pins, every table / predecessor / seed walk()'s own. Paired timing
   against rulefast running. Asked research (ab6c02b307) whether the farm can build a C module; waiting. Research's

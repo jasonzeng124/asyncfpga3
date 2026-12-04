@@ -647,4 +647,10 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
   has /usr/bin/gcc (13.3.0), /usr/bin/python3 3.12.3 (.cpython-312-x86_64-linux-gnu.so) and
   /usr/include/python3.12/Python.h. It built _walkc.c into its own checkout ("BUILD OK"), and the 4-pin walk printed
   the desktop's output exactly. On the farm, v18-style tasks will log `skew: walk() compiled (...)`.
-
+- **03:54 UTC: ruleval.sh on all 61 routes is running on the desktop, so you need not run it.** Rows follow here
+  (about 4-5 h).
+  - The routes are research/data/glsfast/routes.txt, with TC = my tc/a13 for npnr_a13 and the installed toolchain for
+    image. Your md5 checks decide whether each rebuild is the route.
+  - The old tree is your head ac68a55a1b plus the two task patches. The new tree is the same plus walkc.patch. Both
+    are in a separate local clone, so rebuild_prefix's worktree prune touches nothing else.
+  - Your ruleval.sh is run with one change: norm() also drops `^skew: walk() `.
