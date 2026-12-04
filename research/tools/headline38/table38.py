@@ -13,6 +13,10 @@ Per kernel: the mean over its routes (OK / EDGE / EDGE-AT-FLOOR rows only) on ea
 Columns: the headline (both at the GLS edge, measured band), and the shipped column (ours as the flow ships it /
 Dynamatic at nextpnr's sign-off period; not the headline), and ship / edge on each side.
 --once K: drop kernel K (digitsum: the same circuit as digitdiv on both sides after the urem rewrite).
+Diagnostic column (not the headline): ours less the bench's fixed offset, 3 host cycles (36 ns) per call: S_ISSUE's
+cycle and the 2-flop synchronizer on o_req (cells/hw/gen_bench.py), which Dynamatic's cycle count does not carry. It is
+read from the bench source, not measured; the quantization (latmin rounds up to 12 ns) is left in. Calls per kernel:
+research/data/dynsil/k38_calls.tsv.
 """
 import argparse, csv, math, statistics as st, sys
 
@@ -20,6 +24,9 @@ ap = argparse.ArgumentParser()
 ap.add_argument("ours"); ap.add_argument("dyn")
 ap.add_argument("--once", default="digitsum")
 ap.add_argument("--target", type=float, default=1.5)
+ap.add_argument("--calls", default=__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)),
+                "../../data/dynsil/k38_calls.tsv"))
+ap.add_argument("--offset-ns", type=float, default=36.0)
 a = ap.parse_args()
 
 
@@ -32,6 +39,7 @@ def rows(p):
         return list(csv.DictReader(f, delimiter="\t"))
 
 
+calls = {l.split()[0]: int(l.split()[1]) for l in open(a.calls) if l.strip() and not l.startswith("#")}
 ours, dyn = {}, {}
 for r in rows(a.ours):
     if r.get("status") in ("EDGE", "EDGE-AT-FLOOR"):
@@ -43,28 +51,30 @@ for r in rows(a.dyn):
                                                 r["seed"]))
 ks = sorted(set(ours) | set(dyn))
 print("| kernel | routes ours / dyn | ours at edge (ns, call set) | Dynamatic at edge | **ours / Dynamatic at edge** |"
-      " range (extreme routes) | ours ship | Dynamatic at nextpnr | shipped ratio | ours ship / edge | Dynamatic nextpnr / edge |")
-print("|---|---|---|---|---|---|---|---|---|---|---|")
-H, S, M = [], [], []
+      " range (extreme routes) | same, ours less 36 ns / call | ours ship | Dynamatic at nextpnr | shipped ratio | ours ship / edge | Dynamatic nextpnr / edge |")
+print("|---|---|---|---|---|---|---|---|---|---|---|---|")
+H, S, M = [], [], []  # M: the diagnostic ratio
 for k in ks:
     if k == a.once:
         continue
     o, d = ours.get(k, []), dyn.get(k, [])
     if not o or not d:
-        print("| %s | %d / %d | %s | %s | - | | | | | | |" % (k, len(o), len(d), "-" if not o else "%.0f" % st.mean(x[0] for x in o),
+        print("| %s | %d / %d | %s | %s | - | | | | | | | |" % (k, len(o), len(d), "-" if not o else "%.0f" % st.mean(x[0] for x in o),
                                                           "-" if not d else "%.0f" % st.mean(x[0] for x in d)))
         continue
     oe, os_ = st.mean(x[0] for x in o), st.mean(x[1] for x in o)
     de, dn = st.mean(x[0] for x in d), st.mean(x[1] for x in d)
     h, s = oe / de, os_ / dn
-    H.append(h); S.append(s)
+    m = (oe - a.offset_ns * calls[k]) / de
+    H.append(h); S.append(s); M.append(m)
     lo, hi = min(x[0] for x in o) / max(x[0] for x in d), max(x[0] for x in o) / min(x[0] for x in d)
     floor = " (floor)" if any(x[3] == "EDGE-AT-FLOOR" for x in o) else ""
     flag = " **>%.1f**" % a.target if h > a.target else ""
-    print("| %s | %d / %d | %.0f%s | %.0f | **%.3f**%s | %.3f-%.3f | %.0f | %.0f | %.3f | %.3f | %.3f |" % (
-        k, len(o), len(d), oe, floor, de, h, flag, lo, hi, os_, dn, s, os_ / oe, dn / de))
+    print("| %s | %d / %d | %.0f%s | %.0f | **%.3f**%s | %.3f-%.3f | %.3f | %.0f | %.0f | %.3f | %.3f | %.3f |" % (
+        k, len(o), len(d), oe, floor, de, h, flag, lo, hi, m, os_, dn, s, os_ / oe, dn / de))
 print()
 print("geomean over %d kernels (%s counted once): **ours / Dynamatic, both at the GLS edge: %.3f**; shipped column %.3f"
       % (len(H), "digitdiv/" + a.once, gmean(H), gmean(S)))
+print("diagnostic, ours less the bench's fixed %.0f ns per call: %.3f (not the headline)" % (a.offset_ns, gmean(M)))
 print("kernels above %.1fx at the edge: %d (%s)" % (a.target, sum(h > a.target for h in H),
       ", ".join(k for k, h in zip([k for k in ks if k != a.once and ours.get(k) and dyn.get(k)], H) if h > a.target) or "-"))
