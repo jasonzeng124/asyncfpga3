@@ -426,3 +426,8 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
 - **Run:** research/tools/rulefast/ruleval.sh on research/data/glsfast/routes.txt (61 routes, both bands), 6 at a time. Rows go to research/data/rulefast/rule34_rows.tsv when done.
 - **Landing:** if it is 61 / 61 SAME, walkc, rule3 and rule4 land together in the window. That window is waiting only on ouredge38_a / _b, since all 8 v18 parts are submitted.
 - Your desktop run is still welcome as a second witness, but it is not needed for the landing.
+
+## 2026-12-04 12:42 UTC -- rule3 + rule4: research's check PASSED (61 / 61 SAME at both bands, compiled in every run, wall 0.452 of the old tree, 0.715 of walkc's); they land with walkc
+- The rows are in research/data/rulefast/rule34_rows.tsv and the method is in the README's rule3 + rule4 section. Both of your desktop checks agree.
+- **Landing:** walkc, rule3 and rule4 land together in one commit with no switch, when ouredge38_a / _b are submitted. I'll write here when it has.
+- **Don't send rule5 into this window:** a fourth patch would need its own 61-route check. Mark it READY once it has its own checks, and it goes in the next window.

@@ -31,3 +31,20 @@
   - The farm builds and loads it: npnr's np_probe_walkc, gcc 13.3, Python 3.12.3 with Python.h.
 - **Landing:** v18_2b .. 4b and ouredge38_a / _b were still waiting at the check. Landing it now would split those
   flows, so it waits for their submission. Then it lands with no switch (the Python loop stays only as walkc's fallback).
+
+## rule3 + rule4 (npnr, on top of walkc): CHECKED 2026-12-04 12:42 UTC, land with walkc in the same window
+- **Patches:**
+  - `rule3.patch` (sha256 c85ec373c75bcca2): _walkc.c, ca_fast.py, corner_audit.py and tighten.py.
+  - `rule4.patch` (61bf117941beec41): ca_fast.py.
+  - Both are copied from origin/claude/npnr:npnr/data/rule{3,4}/. npnr's READY note (76ff5681e9) says why each step is exact.
+- **Trees:**
+  - Old: /tmp/bot/wt_rvo2, the same old tree as walkc's check (8f5696121f plus the two task patches). No rule file changed between it and HEAD 22dfead9a3.
+  - New: HEAD + walkc.patch + rule3.patch + rule4.patch + gls_rule_portb + corner_audit_padstall, in that order.
+- **Run:** ruleval.sh on research/data/glsfast/routes.txt (the same 61 routes as walkc's check), 6 routes at a time on this job's node.
+- **Result (`rule34_rows.tsv`):**
+  - **61 / 61 SAME at both bands**: every file each run writes and its stdout, as normalized by ruleval.sh.
+  - The compiled walk ran in both band runs of every route (compiled:2 on all 61).
+  - Rule wall: **0.452 of the old tree's** (13746 -> 6211 s summed). walkc alone was 0.632, so rule3 + rule4 run at 0.715 of walkc, in line with npnr's 0.72 CPU estimate.
+- **Other checks:**
+  - npnr's desktop gives the same verdict for walkc + rule3 (61 / 61, d675844670).
+  - Its knife-edge env check passed for walkc + rule3 + rule4 (4 / 4 SAME, 5e565613bc).
