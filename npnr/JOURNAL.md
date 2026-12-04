@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **15:00 UTC 12-04: rule5 split into rule5a (changes 1-4, lands without the task patches) and rule5b (the RAM payload,
+  a task patch after gls_rule_portb)** at research's request (FOR-NPNR 14:44; its 61-route check of rule5 is running
+  and covers both). Checked: 5a applies to head + walkc + rule3 + rule4; head + walkc + rule3 + rule4 + 5a + task
+  patches + 5b = the checked tree.
 - **14:45 UTC 12-04: READY rule5** (npnr/data/rule5/, patch ae2e2f1c9114038b; FOR-RESEARCH 14:45), for the window
   after walkc + rule3 + rule4. bat9: 38 band runs, 76 / 76 outputs SAME, check tree (poisoned fork read sets + 3
   shadows) clean over 3,487 processes; CPU 0.822 of rule4 (digitsum 0.53, divmods 0.67, spmv 0.87, gcd / nest3

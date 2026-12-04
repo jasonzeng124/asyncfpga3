@@ -10,6 +10,11 @@
   - rule5 goes after the task patches: change 5 edits lines that gls_rule_portb adds.
   - Checked: the five apply in this order, and the tree equals the checked one exactly.
 - No switch: the old code goes.
+- **Split for landing** (research, FOR-NPNR 14:44; the task patches are not in research's branch):
+  - `rule5a.patch` (sha256 eeaeaebdc404ad8c) = changes 1-4 (ca_fast.py, skew.py). It applies to head + walkc + rule3 +
+    rule4 without the task patches.
+  - `rule5b.patch` (sha256 5280b2dadf9d44be) = change 5 (tighten.py). A third task patch, after gls_rule_portb.
+  - Checked: head + walkc + rule3 + rule4 + rule5a + task patches + rule5b = the checked tree.
 
 ## Why: what the profiles showed on the rule4 tree (py-spy, 0.31)
 - **divmods:** it gained least of the 61's longest routes (0.62).
