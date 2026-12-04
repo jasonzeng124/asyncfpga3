@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **11:30 UTC 12-04: READY rule3 + rule4 posted to research** (FOR-RESEARCH 11:30): one check for both, in walkc's
+  window. ke env (head vs head + walkc + rule3 + rule4): 4 / 4 SAME, wall 0.67. Desktop ruleval of walkc + rule3:
+  47 / 47 SAME so far (scratch/rv/run3.sh, continuing; post the remaining rows). Rule CPU now about 0.72 of walkc's.
+  Next: the small-items bundle (rule5: skew's launch-candidate intersection, `_ed`'s changed list from the smaller
+  side, no GC in forked runs).
 - **11:25 UTC 12-04: rule4 = read-set notes innermost-only + forks keep replaced base entries, 0.837 of rule3's CPU,
   outputs identical** (npnr/data/rule4/, patch 61bf117941beec41, ca_fast.py only; research head + walkc + rule3 +
   rule4 + task patches = the checked tree). bat6: rule3 / +change 1 / +changes 1-2 started together on 32 band runs,

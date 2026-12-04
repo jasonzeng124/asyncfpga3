@@ -40,8 +40,8 @@ python3.12-dbg) of gcd s1 at 0.31:
   - 46,315,730 read sets compared, all equal.
 - **Outputs:** `bat6.sh` ran rule3, rule3 + change 1, and rule3 + changes 1-2 started together on the same 32 band
   runs. Every output file and stdout matched rule3 (96 comparisons, the shadow runs included).
-- **Running:** the knife-edge environment (`kecheck4.sh`, ke_rule.sh, 4 rounds), research's head vs head + walkc +
-  rule3 + rule4.
+- **Knife-edge environment** (`kecheck4.sh`, ke_rule.sh as is, 4 rounds): research's head vs head + walkc + rule3 +
+  rule4. **4 / 4 SAME** in every rule file and ca.txt (5, 9, 4, 5 lines moved), walk compiled in all 4. Wall 0.67.
 
 ## Speed (CPU user + sys, rule3 = 1; the three trees started together, one band run at a time)
 - **32 band runs: change 1 0.869, changes 1-2 0.837** (6533 -> 5466 s).
