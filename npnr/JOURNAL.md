@@ -4,6 +4,17 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **09:25 UTC 12-04: rule5b, 0.891 of rule4 on gcd 0.31 (outputs identical): a forked run keeps the base-run entries
+  it replaces instead of freeing them.** perf (sudo perf record -p, forks inherited; symbols from python3.12-dbg,
+  which I installed for this) of gcd 0.31: set_dealloc 9.5 % of the CPU, the kernel 12.6 %, _Py_dict_lookup 15.9 %,
+  the walk's C 5.4 %. The set_dealloc is a fork freeing the base run's read sets when it stores a recomputed entry
+  over a stale one: parent memory, so every count it writes is a copy-on-write fault, for memory os._exit gives back
+  anyway. rule5b (rv/dev6 = rule4 + `_put`, which keeps the replaced entry in M.kept, read by nothing) is exact:
+  object lifetimes reach no result (the id-keyed caches check identity). Paired gcd 0.31 user CPU 761 -> 678 s.
+  rule5 (no read sets in forks) is dropped: 0.99. rule4 paired, 12 band runs so far: collatz64 0.47-0.57, straight
+  0.48-0.53, ipow 0.62-0.65, collatz 0.79-0.81, isprime 0.80-0.88, xorshift 0.91. Running: scratch/prof/bat6.sh, r3 /
+  r4 / r5b started together on 32 band runs, outputs against r3 -> bat6.txt. Then rule4 + 5b as one patch for
+  research.
 - **08:55 UTC 12-04: rule4's shadow PASSED; rule5 (no read sets in forked runs) gains nothing; perf running.** rule4
   shadow (scratch/prof/bat4.sh, rv/dev4s): 32 band runs (16 routes x 2), 3,027 processes, 46.3 M read sets compared,
   all equal. Paired collatz 0.31 user CPU: rule3 49.3 s, rule4 39.8 s (0.81), rule5 39.4 s. rule5 (rv/dev5: a forked
