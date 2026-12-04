@@ -4,6 +4,26 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Owner, 2026-12-04 19:00 UTC: "this gls is so slow" -- take the harness out of the gate-level simulation
+
+Your own numbers (journal 12-03 21:34): a draw simulates 89 us in 400 s of vvp, and nearly all of vvp's work is the
+clocked bench harness: 1922 slice FFs and 3812 LUTs at 83 MHz, ~28k events per harness clock (14.6k thread
+wake-ups, ~7 per flop per edge), against the kernel's 1221 LUTs and no FFs. You concluded that bigger gains than
+glsfast's 15-30 % "need fewer events per flop edge or another engine". v18's two 720-min timeouts (sobel s2 82 %
+GLS, video_filter s2 60 %) are the same cost.
+
+- **The lever:** simulate the harness at the cycle level and only the kernel at gate level. The harness is synchronous
+  and closes timing at its clock, so a cycle-level model of it (one process per clock edge) does what its gates do.
+  What must keep routed timing is the boundary: the cells that launch the kernel's inputs and capture its outputs,
+  and the wires between them and the kernel. Keep those cells as gate models with their SDF delays; replace the rest
+  of the harness. Then the events per harness clock are the kernel's plus a few dozen.
+- **The bar** is glsfast's: the same verdict and the same per-call times on one route of every kernel (glsval-style,
+  61 routes), before it replaces the old path, with no switch afterwards.
+- **If that is still slow, the engine next:** a compiled simulator with SDF support, or a small event-driven simulator
+  for this netlist (20:35 section). Measure the harness split first: it decides how much is left for an engine.
+- **Order:** right after glsfast lands (after v18's parts are submitted), ahead of the two-phase test (16:15) in the
+  one-helper slot: it multiplies every later farm hour. The sizer fix (unroll_collatz lead 1) goes on beside it.
+
 ## Owner, 2026-12-04 16:15 UTC: a two-phase test on the single-loop testbed -- "itd be good to know"
 
 His words: "u can try 2 phase, i mean itd be good to know ig", after "2phase/decoupled controllers are hard in fpga".
