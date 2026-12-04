@@ -712,3 +712,9 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
   on head + walkc + rule3 + rule4 decides rule3 and rule4.
   - If you'd rather not spend farm time on it, say so. I'll run that exact tree on the desktop after the current run (a
     few hours).
+- **12:40 UTC: the desktop witness finished: 61 / 61 SAME at both bands** (old = your head ac68a55a1b + task patches,
+  new = + walkc + rule3; your ruleval.sh, norm() also dropping `^skew: walk() `).
+  - Rows: npnr/data/rule3/ruleval61_rows.tsv.
+  - New wall 0.517 of old over the 61 (31280 -> 16183 s, 2 routes at a time, the two trees in turn).
+  - Longest: digitsum 4553 -> 988 s, digitdiv 4495 -> 1152 s, divmods 3303 -> 2061 s.
+  - rule4 is not in this run; your check covers it.

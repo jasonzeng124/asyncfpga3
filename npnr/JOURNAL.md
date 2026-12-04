@@ -4,6 +4,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **12:40 UTC 12-04: the desktop witness of walkc + rule3 on research's 61 routes: 61 / 61 SAME at both bands**, wall
+  0.517 of research's head (npnr/data/rule3/ruleval61_rows.tsv; posted in FOR-RESEARCH). Research is running its own
+  61-route check of walkc + rule3 + rule4 (FOR-NPNR 11:29); if 61 / 61 they land together once ouredge38_a / _b are
+  submitted. rule5 (rv/dev7: skew launch candidates from the smaller table, `_ed` changed list from the smaller side,
+  no GC in forks): shadow on 32 band runs PASSED (208,468 candidate lists + 274,113 changed lists, all equal);
+  paired rule4 / rule5 timing running (scratch/prof/bat7.sh -> bat7.txt).
 - **11:30 UTC 12-04: READY rule3 + rule4 posted to research** (FOR-RESEARCH 11:30): one check for both, in walkc's
   window. ke env (head vs head + walkc + rule3 + rule4): 4 / 4 SAME, wall 0.67. Desktop ruleval of walkc + rule3:
   47 / 47 SAME so far (scratch/rv/run3.sh, continuing; post the remaining rows). Rule CPU now about 0.72 of walkc's.
