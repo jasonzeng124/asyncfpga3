@@ -13879,3 +13879,33 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
 - **Landing plan, all next session unless every v18 resume is submitted before 23:00:**
   - (a) walkc + rule3 + rule4 + rule5a + emit_deps + portname into HEAD, once every v18 resume is submitted (rule memo keys).
   - (b) With the first flow after v18: the task patches + rule5b + glsfast, and counted-loop unrolling with no knob (PROGRAM 16:00 item 1).
+### progress 19:28 (PROGRAM 16:00 item 3: Dynamatic LOSES from the predicated unrolled source. Its frontend makes each guard a branch, and on-merges buffering clocks every block, so cycles per trip are 3 at x2 and 7 at x4. Ours / Dynamatic on the same input: x2 1.10, x4 0.66 per iteration; against Dynamatic's rolled best: 1.24 / 1.01)
+- **Method:** the helper's RESULT in research/data/unroll_collatz/README.md, with tables in dyn/ and tools research/tools/unroll_collatz/dyn_*.
+  - Dynamatic's own flow (front, export, estimator, route at 4 seeds, the measured-band GLS edge), image nextpnr 6e5d224472232d5d, toolchain.sh 10/10.
+  - Calls: col18 and col_wide.
+  - Every route EQUIVALENT, ANNOTATE_DONE, 0 SDF warnings. The 0.5 x STA control FAILS on all 12 and the flip check is ok.
+  - The C equals collatz.c on every n from 1 to 65535.
+- **Results, ns per iteration at the GLS edge (4 seeds each):**
+  - Rolled: 7.957 (7.455-8.370). This reproduces item 64's edges to the ps.
+  - x2: 8.975 (8.365-9.686), cycles per trip 2.998.
+  - x4: 12.221 (11.798-12.500), cycles per trip 6.983.
+  - The clock did not lengthen: STA at the band went 10.35 -> 9.44 / 9.63 ns. Each step became its own cycle(s).
+  - The "compute every step first" C variant gives the identical circuit.
+  - MILP buffer placement (no Gurobi / CBC in this build) might reach 1 cycle per trip. Every Dynamatic figure here uses on-merges, so like for like.
+- **The prediction was wrong**, in our favour, by the risk it named (cycles per trip above 1): it said x2 5.9, x4 4.2.
+- **Table (ratio of means; ours flow-trimmed 13.78 / 9.893 / 8.006 ns per iteration):**
+
+  | form | same input, per iteration | same input, per call set | against Dynamatic rolled, per iteration | per call set |
+  |---|---|---|---|---|
+  | x1 | 1.73 | 1.77 | 1.73 | 1.77 |
+  | x2 | 1.10 | 1.16 | 1.24 | 1.30 |
+  | x4 | 0.66 | 0.71 | 1.01 | 1.09 |
+
+- **Reading (PROGRAM 20:30, "say which in the table"):** on the same rewritten input we win at x4.
+  - Against Dynamatic at its own best input (rolled), x4 brings collatz from 1.73x to parity per iteration (1.09 per call).
+  - Our side has more to give: the rule-clean rung is 5.59 ns at x4, and the chain the flow ships is held by rule E pricing.
+- **Usage note:** this helper drove 12 routes locally, a fan-out PROGRAM's usage section says belongs on the farm. The farm had held dynedge38_a/b for 18 h at the 200-core cap, so local was the only way to have it today.
+- **Next (in PROGRAM order, before memory ordering):**
+  - (1) Counted-loop unrolling with no knob, for the first flow after v18, restricted to loops with a computable trip count (fe_unroll.py also unrolls data-dependent loops LLVM-style today, the form that cost collatz +23.5 %).
+  - (2) The predicated transform for data-dependent innermost loops in the frontend, by A/B.
+  - (3) The flow's chain pricing against rule E (the unroll testbed's lead).

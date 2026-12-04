@@ -256,3 +256,174 @@ clock:
 and back toward 1.9 at x4. The flow's trim, not the form, is what holds our x4 (rung diagnostic 5.59 ns, which would be
 about 1.33). The prediction is wrong in our favour if Dynamatic's II rises above 1 cycle per trip (on-merges buffers
 on the longer body), or if its 3n+1 as two adders (shli, addi, addi) grows faster than our one carry chain.
+
+## Dynamatic on the same unrolled source: RESULT (added 2026-12-04 19:27 UTC by the helper; worktree /tmp/bot/wt_dynu, scratch /tmp/bot/runs/dynu)
+
+**Dynamatic does not gain from the predicated source. It loses.** Built by its own flow from the same C, with 4 placer
+seeds per form, at its measured-band GLS edge on col18:
+- x2 runs 8.98 ns per iteration (8.37-9.69), 1.13 x its rolled collatz;
+- x4 runs 12.22 ns per iteration (11.80-12.50), 1.54 x rolled;
+- rolled collatz, through the same pipeline, runs 7.96 (7.46-8.37). That is item 64's dynsil edge to the ps on all
+  four seeds.
+
+**Ours / Dynamatic, both from the same input:** x1 1.73, x2 1.10, x4 0.66 per iteration. Per col18 call set the
+figures are 1.77, 1.16 and 0.71. Against Dynamatic on its default (rolled) input, our x2 is 1.24 and our x4 1.01 (per
+call set: 1.30 and 1.09).
+
+The prediction was x2 5.9 ns (5.3-6.8) and x4 4.2 (3.6-5.0), giving ours / Dynamatic 1.68 / 1.93. Both
+measurements are far outside the ranges: 1.52 x and 2.91 x the point predictions. The error favours us, through the
+mechanism the prediction named as the risk: Dynamatic's II rose above 1 cycle per trip.
+
+On col_wide (item 64's 16 calls, reversed, with our bench's n & 0xFFFF), the same routes give x2 9.01 and x4 12.26
+ns per iteration, against 7.93 rolled. Ours / Dynamatic there is 1.10 and 0.66 again.
+
+### Where it departs from the prediction, and why
+- **Cycles: 3 per trip at x2 and 7 at x4, not 1.** The estimator gives 2.998 and 6.983 cycles per header execution
+  (back-edge intervals: 3 and 7 on every trip). Per step that is 1.5005 and 1.7531 (least squares of the 17 calls'
+  cycles on their steps; rolled 1.0000). The GLS judge counts the same cycles on every passing run (wrong_cycles 0).
+- **Why the trips are long: one basic block per guard, and on-merges buffers every block.**
+  - Dynamatic's frontend (bdc/frontend.sh, compile.sh's LLVM pass list) keeps each guard `d ? n : step(n)` as a
+    branch. The loop body becomes 3 basic blocks at x2 and 7 at x4 (rolled: 1).
+  - The cause is in LLVM's canonicalization, compile.sh's opt pass list. Traced pass by pass with the same opt on
+    collatz_x2sel, the first simplifycfg turns each step's parity if/else into a select. It leaves the guard as a
+    branch, with step(n1) moved into the guard's false arm, so the loop body has 3 blocks. Which simplifycfg rule
+    makes that choice was not traced.
+  - The phrasing of the C does not matter. collatz_x2sel.c / collatz_x4sel.c compute every step unconditionally and
+    then select. Their clang.opt.ll and handshake_transformed.mlir are identical to the literal form's, apart from the
+    function name, and so are their estimator cycles (2458 / 2878).
+  - On-merges is the buffer placement of the headline's 38 kernels, dynsil and dyn38. It puts a one-slot
+    DV-breaking buffer plus an R-breaking one (ONE_SLOT_BREAK_DV, ONE_SLOT_BREAK_R) at the merges of every block.
+    That is 10 / 24 / 70 slots for x1 / x2 / x4, and each block of the trip costs a cycle.
+- **The clock got shorter, not longer.** Each cycle still holds at most one step:
+  - The critical path in Dynamatic's timing model is the same 19.52 ns for all three forms: fork, shli, addi, addi
+    (3n+1), select, cmpi, cond_br, control_merge valid, mux, and the ready back. Its period estimate is 15.48 ns for
+    all three.
+  - Routed, the circuit is shorter where the prediction expected +4.2 ns per extra step:
+    - nextpnr's period: 12.96 ns (x2) and 13.82 (x4), against 15.29 rolled;
+    - STA at the GLS band: 9.44 and 9.63 ns, against 10.35;
+    - GLS edge: 5.98 ns (5.58-6.46) and 6.97 (6.73-7.13), against 7.96.
+  - The edge also sits further under STA: 0.633 and 0.724 of it, against 0.769 rolled.
+  - The STA paths: x2 s1 is FF, 2 LUTs, 7 CARRY4 (3n+1), 2 LUTs and MUXF7/F8 (the select), then 6 LUTs of compare
+    and handshake into a flop CE: one step. x4 s1's path has no carry chain. It is 8 LUTs and 2 muxes with 8.9 ns of
+    routing, the handshake control of a 1684-LUT circuit (rolled 549, x2 839).
+- **Per trip,** Dynamatic's x2 takes 17.9 ns (3 x 5.98) against our 19.8 (flow-trimmed P). Its x4 takes 48.7 ns
+  (7 x 6.97) against our 31.7. Each of Dynamatic's guard blocks costs a full clock. Our guards are a mux inside one
+  matched chain.
+- **What could change this (not built here):** Dynamatic's MILP placements (fpga20 / fpl22) need Gurobi or CBC, and
+  this build has neither. The estimator's lower bound for any buffer placement is 1 cycle per trip (the bb1
+  recurrence). A MILP placement could reach it by chaining the steps in one longer clock, which is the circuit the
+  prediction modelled. Every Dynamatic figure in this project is on-merges, the rolled 7.96 and the 38-kernel
+  headline included, so this comparison is like for like. It is not a bound on what Dynamatic could do with a
+  solver.
+
+### Per route (col18, 17 calls; measured-band GLS; edge38.sh's definitions; every result against the C)
+| kernel | seed | status | nextpnr period (ns) | STA at the GLS band (ps) | GLS edge (ps) | first fail (ps) | edge / STA | 0.5 x STA | flip | runs | cycles (call set, summed) | cycles / iter | cycles / trip | ns / iter at edge | ns / trip | call-set total at edge (ns) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| collatz | 1 | OK | 15.122 | 10322.8 | 7455 | 7430 | 0.722 | FAIL | ok | 47 | 1648 | 1.0000 | 1.000 | 7.455 | 7.455 | 12286 |
+| collatz | 2 | OK | 15.389 | 10443.6 | 7755 | 7730 | 0.743 | FAIL | ok | 47 | 1648 | 1.0000 | 1.000 | 7.755 | 7.755 | 12780 |
+| collatz | 3 | OK | 15.342 | 10335.9 | 8370 | 8345 | 0.810 | FAIL | ok | 39 | 1648 | 1.0000 | 1.000 | 8.370 | 8.370 | 13794 |
+| collatz | 4 | OK | 15.323 | 10307.8 | 8250 | 8240 | 0.800 | FAIL | ok | 51 | 1648 | 1.0000 | 1.000 | 8.250 | 8.250 | 13596 |
+| collatz_x2 | 1 | OK | 13.063 | 10123.3 | 6455 | 6430 | 0.638 | FAIL | ok | 58 | 2458 | 1.5005 | 2.998 | 9.686 | 19.352 | 15866 |
+| collatz_x2 | 2 | OK | 13.351 | 9357.1 | 5575 | 5550 | 0.596 | FAIL | ok | 52 | 2458 | 1.5005 | 2.998 | 8.365 | 16.714 | 13703 |
+| collatz_x2 | 3 | OK | 12.912 | 9208.2 | 6105 | 6080 | 0.663 | FAIL | ok | 58 | 2458 | 1.5005 | 2.998 | 9.161 | 18.303 | 15006 |
+| collatz_x2 | 4 | OK | 12.509 | 9090.5 | 5790 | 5765 | 0.637 | FAIL | ok | 42 | 2458 | 1.5005 | 2.998 | 8.688 | 17.358 | 14232 |
+| collatz_x4 | 1 | OK | 13.864 | 9902.0 | 7130 | 7105 | 0.720 | FAIL | ok | 34 | 2878 | 1.7531 | 6.983 | 12.500 | 49.789 | 20520 |
+| collatz_x4 | 2 | OK | 13.106 | 9276.0 | 6910 | 6885 | 0.745 | FAIL | ok | 42 | 2878 | 1.7531 | 6.983 | 12.114 | 48.253 | 19887 |
+| collatz_x4 | 3 | OK | 14.231 | 9583.7 | 7115 | 7090 | 0.742 | FAIL | ok | 44 | 2878 | 1.7531 | 6.983 | 12.473 | 49.684 | 20477 |
+| collatz_x4 | 4 | OK | 14.079 | 9751.8 | 6730 | 6705 | 0.690 | FAIL | ok | 56 | 2878 | 1.7531 | 6.983 | 11.798 | 46.996 | 19369 |
+
+The 0.5 x STA control FAILs on all 12 routes, and the flip check (one expected value flipped on EDGE's run) fails
+exactly that call on all 12. At the first failing period the circuits fail as circuits, with the harness intact:
+- x2 s2: call 2 gives 0x5c against the C's 0x76 (140 cycles against 179), and call 5 hangs;
+- x4 s1: call 16 gives 0x81 against 0xa1;
+- x4 s3: call 5 gives 0xa2 against 0xaa;
+- x4 s2: call 16 hangs; rolled s1: call 4 hangs.
+- Some routes fail only at a later META_SEED of the flop model:
+  - x2 s1 (META_SEED 2): call 15 gives 0xed against 0xdf;
+  - x4 s4 (META_SEED 2): call 2 gives 0x37 against 0x76;
+  - x2 s3 (META_SEED 1): call 16 hangs;
+  - x2 s4 (META_SEED 1): call 0 hangs.
+- routes/K_sS/firstfail_*.judge has each one.
+
+### Against the prediction, and ours / Dynamatic
+| form | Dynamatic GLS edge (ps) | cycles / iter | **Dynamatic ns / iter at edge** (mean, range) | predicted | / rolled | ours, flow-trimmed (ns / iter) | **ours / Dyn, same input** | ours / Dyn rolled | Dyn call-set total (ns) | ours (lat_call_sum_ns) | ours / Dyn per call set, same input |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| x1 (rolled) | 7958 (7455-8370) | 1.0000 | **7.957** (7.455-8.370) | 7.6 | 1 | 13.78 | **1.73** | 1.73 | 13114 (12286-13794) | 23169 | 1.77 |
+| x2 | 5981 (5575-6455) | 1.5005 | **8.975** (8.365-9.686) | 5.9 (5.3-6.8) | 1.13 | 9.893 | **1.10** (predicted 1.68) | 1.24 | 14702 (13703-15866) | 16983 | 1.16 |
+| x4 | 6971 (6730-7130) | 1.7531 | **12.221** (11.798-12.500) | 4.2 (3.6-5.0) | 1.54 | 8.006 | **0.66** (predicted 1.93) | 1.01 | 20063 (19369-20520) | 14295 | 0.71 |
+
+- Ratios are of the means. The call-set totals are the 17 col18 calls summed. Dynamatic's is cycles x edge, from the
+  start token to the end token. Ours is lat_call_sum_ns, which also carries the bench's fixed part per call (entry,
+  exit, synchronizers, in 12 ns host cycles), so the per-call ratios lean slightly against us.
+- With our diagnostic rungs (rule-clean chains, NOT flow output; RESULT above: 10.951 / 8.456 / 5.589), ours /
+  Dynamatic on the same input would be 1.38 / 0.94 / 0.46.
+- The x1 reference: the prediction took the headline routes' 9.45 x 0.804 = 7.6. Like for like (the same pipeline,
+  this toolchain, 4 seeds), it is 7.957. That moves the rolled ratio from 1.81 to 1.73.
+
+### col_wide (the same 12 routes; 16 calls: col_wide_rev_m16.hex, i.e. item 64's calls reversed with n & 0xFFFF, the calls our bench ran)
+| form | Dynamatic GLS edge (ps) | cycles / iter | **Dynamatic ns / iter at edge** | / rolled | ours, flow-trimmed col_wide (ns / iter) | **ours / Dyn, same input** | ours / Dyn rolled | Dyn call-set total (ns) | ours (lat_call_sum_ns) | ours / Dyn per call set, same input |
+|---|---|---|---|---|---|---|---|---|---|---|
+| x1 (rolled) | 7930 (7455-8370) | 1.0000 | **7.930** (7.455-8.370) | 1 | not run | - | - | 16938 (15924-17878) | not run | - |
+| x2 | 6006 (5575-6405) | 1.5006 | **9.013** (8.366-9.612) | 1.14 | 9.906 | **1.10** | 1.25 | 19166 (17790-20438) | 21771 | 1.14 |
+| x4 | 6974 (6490-7330) | 1.7579 | **12.259** (11.409-12.885) | 1.55 | 8.080 | **0.66** | 1.02 | 26026 (24221-27356) | 18120 | 0.70 |
+
+- Per route (research/data/unroll_collatz/dyn/table_wide.md), every route passes both controls: 0.5 x STA FAILs and
+  the flip check is ok on all 12. Every route also passed the zero-delay RTL check on these calls.
+- The col_wide edge equals col18's on 6 of 12 routes (rolled s1-s3, x2 s2, x2 s4, x4 s3). It differs on the other
+  six: rolled s4 -110 ps, x2 s1 -50, x2 s3 +150, x4 s1 +200, x4 s2 +50, x4 s4 -240.
+- Ours on col_wide: the RESULT above's trimmed col_wide column (gls/x*s*_trim.wide.txt), 16/16 PASS on every route.
+
+### Checks
+- **The C** (research/tools/unroll_collatz/dyn_ccheck.sh: gcc -O1 -fwrapv, as oracle.sh) checks collatz_x2.c,
+  collatz_x4.c and both select variants against kernels/collatz/collatz.c. They agree on every call of col18 (17),
+  of col_wide_rev with n & 0xFFFF (16), and on every n in 1..65535: 0 differ. On top of that, dynamatic_est.py checks
+  each call against the C, exp38.py checks the C oracle against the estimator's C column, and the GLS judge checks
+  every call of every run against vec.exp from the C.
+- **The rolled pipeline reproduces item 64.** dyn_front.sh on collatz gives hw.mlir md5 c51ac076, the headline's
+  record. bdc/frontend.sh collatz reproduces the suite's fixture (build/frontend, gitignored) byte for byte. run38.sh
+  then reproduces dynsil's STA (10322.8 / 10443.6 / 10335.9 / 10307.8 ps) and edges (7455 / 7755 / 8370 / 8250, first
+  fails 7430 / 7730 / 8345 / 8240) on all four seeds, including s4's three passes below its first fail (8140, 8030,
+  8005).
+- **Route identity is the fasm, not the .bit.** Two builds of rolled s1 have md5-identical fasm and SDF but
+  different .bit md5s: the header carries the frames file's path, and the rest of the file is byte-identical.
+  routes/K_sS/fasm_md5.txt records the fasm.
+- **Every route:** zero-delay RTL harness check PASS, fasm_audit, VERDICT EQUIVALENT (netlist decoded from the
+  bits), xray_delay nocell 0 / fasm2net lost 0, and ANNOTATE_DONE with 0 SDF warning or error lines.
+- **Toolchain:** cells/verify/toolchain.sh was run before the first build: 10/10 ok on the image's
+  /home/afpga/dev2/lib/fpgatoolchain/openxc7/bin/nextpnr-xilinx, sha256 6e5d224472232d5d (the one dynedge38 uses).
+  build38.sh re-ran it on every build, and all 12 routes' toolchain.txt show 10/10 ok, 6e5d224472232d5d. Dynamatic's
+  routes use the image toolchain, as dynsil (item 64) and dynedge38 did. Our side's RESULT above is on a18
+  (8eb763d9512916cd).
+
+### Method as run
+- **Source:** research/data/unroll_collatz/dyn/collatz_x2.c and collatz_x4.c (+ .h), the owner's expressions with
+  collatz.c's step() as a static function. Entry n == 1 returns 0. The select variants collatz_x2sel.c /
+  collatz_x4sel.c were used only to show that the phrasing does not matter.
+- **Frontend:** bdc/frontend.sh K, unchanged, reached through local, uncommitted worktree symlinks kernels/K ->
+  ../research/data/unroll_collatz/dyn and dynamatic -> /home/afpga/dynamatic.
+- **dynamatic-opt and checks:** research/tools/unroll_collatz/dyn_front.sh, a copy of dyn38/front.sh. It skips only
+  the hw.mlir md5 record check (these circuits have no record) and gives collatz_x2 / x4 col18. DYNU_VEC overrides the
+  vector file. hw.mlir md5: x2 5df960a9, x4 1fe66f23. dyn_vsim clean, 17 calls, 0 differ.
+- **Route, GLS, edge:** research/tools/dyn38/run38.sh, used as is: build38 (--freq 250, --seed S), gls38 (fid model,
+  band 0.2305, CARRY4 0.365, SELMUX2_1 0.32, FF 0.40), edge38 (ladder, refinement over META_SEED 0-2, controls). It
+  was launched by dyn_launch.sh with taskset, 4 cores and DYN38_J=4 per route. The 8 unrolled routes ran at once,
+  and the 4 rolled ones started as cores came free. A scratch scheduler (not committed) started the 12 col_wide
+  searches the same way.
+- **col_wide:** dyn_vecset.sh puts a second call set on the same route and GLS image (exp38 + a zero-delay RTL check)
+  and dyn_wide.sh runs edge38.sh on it. The calls are col_wide_rev_m16.hex, which is
+  research/data/ouredge/col_wide_rev.hex with n & 0xFFFF: the same calls our side's bench ran.
+- **Tables:** dyn_table.py, and dyn_collect.sh copies the small files into research/data/unroll_collatz/dyn/
+  (front/, routes/, table*.md / .tsv).
+- **Wall time:** an x2 GLS run took about 90 s and an x4 run about 180 s, at 4 at once per route. An edge search took
+  16-25 min for x2, 30-42 min for x4 and 4-7 min for rolled.
+
+### Not done
+- Dynamatic's MILP buffer placements (no solver in this build). A MILP placement is what could give it 1 cycle per
+  trip from this source.
+- The prjxray min / max corners, scatter, and the board for these circuits.
+- col_wide in item 64's forward order. Unmasked col_wide calls are not the calls our bench ran.
+- Our x1 (single-loop) on col_wide: not run, so the x1 col_wide ratio is not formed.
+
+**Correction (research session, 2026-12-04):** the Dynamatic PREDICTION header says "written 17:58 UTC". Its commit
+(fbb3261ecb) is at 17:48:50 UTC: the time in the header was estimated, not read from `date -u`. It was written before
+any Dynamatic build either way (the helper's first frontend run is after 17:49).
