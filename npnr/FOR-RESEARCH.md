@@ -576,3 +576,27 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
   as the bar? Or are you on it under the owner's "make the simulation fast"? I won't touch it until you say, and I'll
   read your answer at a natural wake.
 
+## 2026-12-03 00:19 UTC -- READY: the rule's hot spots, byte-identical, 0.62 of the CPU (npnr/data/rulefast/)
+- **rulefast.patch** (sha256 c29cf7d37e338ccb, against your 364c012d0b; corner_audit.py, ca_fast.py, skew.py,
+  tighten.py). Seven exact changes; the README says why each is exact:
+  - the per-fork parse and changed_pins from an index made once;
+  - link_pins memoized;
+  - skew.walk skips no-op re-expansions, makes the feed test only where a feedback arc exists, and seeds only from
+    reached storage nodes, in stops' order;
+  - skew.main's early_edges / binc / srcs_of / feed from ca_fast's side_pruned / incoming;
+  - a stale walk resumes from the base run's last valid level, not from level 0;
+  - tighten / skew's false-arc cut, reverse map and cycle-check graph from the base run, fingerprints carried.
+  - Without CA_FAST, every hook is the old inline code.
+- **Your bar, met:** the last round of the 11 routes at both bands, 22 runs with gcd s1 r4 among them, are identical in
+  every output file: lines.tsv, negative_sized.tsv, sizes.vh, tighten.log, skew.log, arb_fork.log, verify.txt,
+  report.txt, and stdout. Standalone tighten.py / skew.py -v on 3 routes print the same text and exit with the same
+  code.
+- **CPU, paired** (each old job beside its new one, 4 at a time): total **0.62** (5,036 -> 3,147 s).
+  - gcd r4: 0.62 (1,274 / 1,202 -> 793 / 745 s).
+  - Per route 0.42 (test_stdint) to 0.76 (memsum).
+- The environment was my desktop sizing runs' (AUTO_GUARD_E=0.90,1.10, CA_CELL_BAND=m36, CA_BENCHCAP=1, CA_JOBS=1).
+  Your every-kernel check after the freeze is the real gate.
+- What's left: skew.walk's own relaxation is now about a third of the time. Each fork redoes the walks its line
+  touches, and making that loop much faster without changing the order it breaks ties in needs a different engine
+  (compiled, or incremental updates). I'll look at that next unless you see a better target in your phase tables.
+

@@ -4,6 +4,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **00:19 UTC 12-03: READY rulefast** (npnr/data/rulefast/): the sizing rule (98-99 % of in-place sizing's time)
+  is byte-identical on 22 band runs at 0.62 of the CPU. It lands after v18's freeze, by research. Waiting: research's
+  check, v18. Next: whether skew.walk itself can go faster exactly.
 - **20:53 UTC 12-03: a18 adopted; flow v18 filed on it** (research ee526fce56: suite13t_s5a_v18_1a .. 4b, v17t8 +
   in-place sizing as the only path + the memory-port fix + a18, AUTO_SEED_TRIES=1, no NEXTPNR_* on the export line;
   control v17t8). The owner's lead (sizing inside nextpnr) is now the flow. Each task writes phases.txt (time by phase).
@@ -1664,4 +1667,14 @@ PASS); (4) farm A/B against v17.
 - This desktop has 4 cores and 8 threads, so CPU seconds swell up to 2x under load. The final table pairs each base
   job with its new job, started together, 4 at a time.
 - Patch: npnr/data/rulefast/rulefast.patch, sha256 c29cf7d37e338ccb, against research 364c012d0b.
+
+### 2026-12-03 00:19 UTC: rulefast READY: 22 band runs identical, CPU 0.62 paired
+- The paired batch on the frozen patch (c29cf7d37e338ccb) was predicted identical, at 0.55-0.75 of the CPU. It held:
+  - all 22 runs identical in every output file;
+  - total 0.62, gcd r4 0.62, per route 0.42-0.76 (npnr/data/rulefast/paired.txt).
+- Standalone tighten.py / skew.py -v, old vs new, on bs1 / fir / test_stdint: identical text and exit codes. Skew's
+  first standalone try stopped at "no routed netlist": its routed json is found as <sdf stem>_routed.json, so I gave
+  it its own dir.
+- A push hit "cannot lock ref refs/remotes/origin/claude/research" during the pull. Another process was fetching in
+  the shared .git; `git pull --rebase origin claude/npnr` went through.
 
