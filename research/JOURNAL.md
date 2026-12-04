@@ -13715,3 +13715,20 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   - Every file the 61 + 144 specs name (SIZES / TRIMS / MLIR) is the same blob at cf306a4941 and at HEAD.
   - glsval.sh and research/tools/ouredge/edge_task.sh call it. glsval_61 is still waiting, so its tasks take this fix.
 - A route of flow v18 or later is built after the fix and rebuilds with board_rebuild.sh itself.
+### progress 00:06 (**our GLS edge on the 38 headline kernels FILED: ouredge38_a / _b / _c** (144 v16 routes x 2 cores; the counterpart of dynedge38); local proof: collatz s1 edge d2 = research/data/ouredge/'s rung for rung (0.916 per call), fill s1 d1 (0.944), mul_example s1 ke (0.938), ship_repro=same on all three)
+- **Method:** research/tools/ouredge/edge_task.sh is research/data/ouredge/'s collatz method for any kernel:
+  - rebuild_prefix.sh rebuilds the route;
+  - ke_iter.sh runs the knife-edge rule;
+  - the ladder ship >= ke >= ke1 >= d1 >= ... >= all1 shortens lines by LUT INIT only;
+  - margin_gate.sh judges each rung at the measured band on the suite's vectors, which are dynedge38's calls;
+  - the search runs top down at META 0, and the edge rung must also pass META 1 and 2.
+- **Per-call figure:** lat_call_sum_ns as suite_one.sh computes it. README: research/data/ouredge38/README.md, with the local table.
+- **Failures:** the memory kernels' first failing rungs fail on wrong arrays, with RAMB18 timing events (124 and 1808). collatz's d3 fails on mismatches.
+- **fill s1:** ke_iter's first trim step opened a rule F constraint and was reverted, so ke = ship and the ladder starts at d1.
+- **Limits:**
+  - Trimmable lines only (LUT1 lines stay at their built length).
+  - The GLS's edge, at one operating point.
+  - The suite's vectors only: on collatz s1, item 64's col_wide calls moved the edge up one rung.
+  - Fewer than 4 routes for digitdiv, digitsum, share_test_1 and video_filter (v14 s4).
+- **Times** (3 x the local walls, larger kernels allowed for): a 360 min, b 480, c 720. Estimate ~400 core-h.
+- **Queue:** behind v18, glsval_61 and dynedge38. **Freeze** until every part of all of these is submitted. It now also covers research/tools/ouredge, research/tools/rebuild_prefix.sh, margin_gate.sh and the rule files (corner_audit.py, ca_fast.py, cells/verify): npnr's rule speedup and glsfast land after that.
