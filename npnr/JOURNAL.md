@@ -4,6 +4,15 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **08:55 UTC 12-04: rule4's shadow PASSED; rule5 (no read sets in forked runs) gains nothing; perf running.** rule4
+  shadow (scratch/prof/bat4.sh, rv/dev4s): 32 band runs (16 routes x 2), 3,027 processes, 46.3 M read sets compared,
+  all equal. Paired collatz 0.31 user CPU: rule3 49.3 s, rule4 39.8 s (0.81), rule5 39.4 s. rule5 (rv/dev5: a forked
+  run's read sets are never read -- _valid takes its own entries on e[0] != 0 -- so it keeps none; a poisoned copy
+  ran collatz without a read) is 0.99 of rule4 on gcd 0.31: dropped unless perf shows a use. Instrumented gcd 0.31
+  (rv/dev4i): in the 261 forks, tighten's earliest_disturbance line costs 144 s of 702 s: 73 s inside `ed`, 71 s
+  between `ed`'s return and the store; GC 19 s in all (nothing collected, none in that window), freeing the old
+  result 0.05 s. Running: perf (flat, user + kernel) of gcd 0.31 to find those 71 s. Paired r3 / r4 timing on the 16
+  routes running (bat4.txt).
 - **07:44 UTC 12-04: rule4 drafted, checks running** (local scratch/rv/dev4 = rule3 + one ca_fast change): read-set
   notes go to the innermost composite only (each hands its whole set outward when it ends), and a walk's levels are
   noted once per composite instead of re-unioned on every touch. Why: py-spy of the rule3 tree (npnr/data/ruleprof/
