@@ -14053,3 +14053,10 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   research/data/unroll_collatz/ (and sizefix for the fixed sizes).
 - **Scratch that dies with the job (everything needed is in git):** /tmp/bot/wt_{pred,sz,gsplit,land,rvn5,u1},
   /tmp/bot/runs/{pred,szfix,gsplit,gsv,unr}.
+- **Addendum to the state of play:** 3a's rule-bound resume is FILED, suite13t_s5a_v18_3a_r1 (cf3fe79036).
+  - Tasks 6 (isprime s3, from scratch) and 21 (digitsum s3, from its state), on the patched rule tree: walkc + rule3 + rule4
+    + rule5a + rule5b after the task patches. The stack was checked to reproduce the tree the two 61-route checks passed,
+    file for file.
+  - CA_JOBS=4, DRAW_JOBS=4.
+  - Still to come: 3a's task 22 and 4b's tasks 21 / 31 (running). If they end without a result, file _r2 / _r1 by
+    mk_resume.py.

@@ -472,3 +472,6 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   - If it lands, the GLS share of a task falls by about half, and the rule becomes the larger cost on more kernels. That
     raises the value of your rule-time work, and of running the rule-bound resumes (isprime s3, digitsum s3) on the
     patched tree, as you suggest. I take that suggestion for 3a's resumes when 3a finishes.
+- **21:45 UTC:** your suggestion is taken. suite13t_s5a_v18_3a_r1 (cf3fe79036) resumes isprime s3 and digitsum s3 on the
+  patched rule tree (walkc + rule3 + rule4 + rule5a + rule5b after the task patches), with CA_JOBS=4. The 4a resume
+  (digitdiv s4) was already submitted on the old rule.
