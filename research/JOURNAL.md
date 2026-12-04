@@ -13802,7 +13802,7 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   The README states what claude/formal would have to prove: a finite-state, speed-independent model check.
 - **Coverage** (RTL, three modes, expected values from oracle_mem.sh on the C):
   - PASS: atax, divergent_paths, loop_array, test_memory_9, test_smallbound, while_loop_1.
-  - bicg emits, but its bench does not compile: portname() makes the reserved  result p_end, which collides with memref p's p_end. This is a bdc bug unrelated to ordering, not fixed yet.
+  - bicg emits, but its bench does not compile: portname() makes the reserved 'end' result p_end, which collides with memref p's p_end. This is a bdc bug unrelated to ordering, not fixed yet.
   - Refused: 11 tests with load and store in two blocks (the new rule), 3 with a store before a load, 14 with 3-5 accessors on one controller.
   - Prediction (before the change): 7 emit, 7 pass. It came out 7 / 6.
 - **Not landed:** the patch and the farm request (research/data/memorder/memorder_cov.sh.draft: 6 kernels x 4 seeds, v18's body) wait for the freeze to end.
