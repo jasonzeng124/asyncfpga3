@@ -64,3 +64,17 @@ ns per iteration about P / k; x2 mean 8.4 (8.1-8.9), x4 mean 6.3 (5.9-6.8).
   12 % above its rung: the bisection stops where rule A's own verify fails (56 on x4 s4: A -4 ps), above the rung
   search's 41-50.
 - Rule wall on x4 s4 (one band): 7.9 -> 9.9 s.
+
+**prjxray corners** (gls.sh GLS_CORNER=max / min, the same 17 calls) on x4 s1 and x4 s4, the two routes the fix cut
+most: all four PASS 17/17, EQUIVALENT, ANNOTATE_DONE, 0 SDF warnings. ns per iteration: max 11.902 / 11.489, min
+4.375 / 4.414.
+
+**Negative control, the harness:** x4 s1's chain cut to 1 element by LUT INIT, on the same placement (the unroll work's
+rung x4s1_t1), FAILS 6/17. The same cut on x2 s1 PASSes 17/17: on x2 a short chain is hidden by the latch. So the x2
+rows rest on the rule's verify and the flow's draws, not on this GLS.
+
+**Not yet:**
+- The reach on the suite: the fixed rule on research/tools/rulefast's 61 route inputs against the checked tree
+  (/tmp/bot/runs/szfix/suite61.sh), to see which shipped routes it changes and what it costs in rule time.
+- A flow A/B (P, call latency, PASS, rule time) on the farm. It lands with the rule patches (landing (a)), as flow
+  code, by that A/B.
