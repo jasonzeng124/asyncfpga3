@@ -13732,3 +13732,17 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   - Fewer than 4 routes for digitdiv, digitsum, share_test_1 and video_filter (v14 s4).
 - **Times** (3 x the local walls, larger kernels allowed for): a 360 min, b 480, c 720. Estimate ~400 core-h.
 - **Queue:** behind v18, glsval_61 and dynedge38. **Freeze** until every part of all of these is submitted. It now also covers research/tools/ouredge, research/tools/rebuild_prefix.sh, margin_gate.sh and the rule files (corner_audit.py, ca_fast.py, cells/verify): npnr's rule speedup and glsfast land after that.
+### progress 00:08 (final phase tables of the two long local tasks; the headline's SLOW_MAX column is not in the filed edge searches: a second, smaller step once the measured-band edges are in)
+- **Final phase tables** (v17ip request on a16, 2 CPUs, phase_prof.py; wall %):
+  - **gcd s1**: 183 min, PASS 4/4. Rule 82.7, GLS sim 6.9, compile 4.0, delaycalc 1.8, equiv / gen / decode 2.6, nextpnr 0.8.
+  - **spmv s1**: 117 min, PASS 4/4. Rule 60.1, GLS sim 22.6, compile 5.0, delaycalc 3.9, gen / equiv / decode 3.6, nextpnr 1.3.
+  - With collatz / xorshift (48 / 52 min, GLS ~65 %, rule ~28 %): the rule is the large kernels' cost (npnr is taking it) and the GLS is the small kernels' cost (glsfast, glsval_61).
+- **SLOW_MAX column** (PROGRAM 20:30: "one column at the measured band, one at SLOW_MAX"): dynedge38 and ouredge38 both search at the measured band only.
+  - Plan once their results are in: start from each side's measured-band edge.
+  - Dynamatic: its period, searched around edge x its STA's SLOW_MAX / band ratio.
+  - Ours: the edge rung and its neighbours, judged by margin_gate.sh at max.
+  - Search each side at SLOW_MAX with the same pass test. That is a few runs per route instead of a full ladder. The rung trims come back in ouredge38's OUT/rungs/.
+- **Per-call asymmetry, to state beside the headline:**
+  - Dynamatic's per-call time is its edge x the call's cycles. Its GLS checks each call's cycle count equals the estimator's, so the time is exact.
+  - Ours is the bench's latency: per call latmin x 12 ns, rounded up to the 12 ns host clock, and including the call's request and capture through the harness.
+  - The direction is against us. Its size: collatz s1's per-call intercept (50.7 ns, research/data/ouredge/) is an upper bound.
