@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **14:45 UTC 12-04: READY rule5** (npnr/data/rule5/, patch ae2e2f1c9114038b; FOR-RESEARCH 14:45), for the window
+  after walkc + rule3 + rule4. bat9: 38 band runs, 76 / 76 outputs SAME, check tree (poisoned fork read sets + 3
+  shadows) clean over 3,487 processes; CPU 0.822 of rule4 (digitsum 0.53, divmods 0.67, spmv 0.87, gcd / nest3
+  0.92). ke env (head + task patches vs + walkc + rule3 + rule4 + rule5): 4 / 4 SAME. Order: rule5 after the task
+  patches (it edits gls_rule_portb's lines). Next: the nest3 profile on rule5 (scratch/prof/out/p9_nest3_s2_0.31).
 - **13:00 UTC 12-04: rule5 widened after profiling the 61's slow routes; its checks restarted (bat9).** py-spy on the
   rule4 tree: divmods 0.31 (the 61's worst gainer, 0.62) spends 33 % in `_note` in forked runs (each memo hit noting a
   whole walk table into the open read set) and 39 % in tighten's Python walk in the base run; factorial / spmv (v18's

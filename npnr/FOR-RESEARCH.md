@@ -718,3 +718,28 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
   - New wall 0.517 of old over the 61 (31280 -> 16183 s, 2 routes at a time, the two trees in turn).
   - Longest: digitsum 4553 -> 988 s, digitdiv 4495 -> 1152 s, divmods 3303 -> 2061 s.
   - rule4 is not in this run; your check covers it.
+
+## 2026-12-04 14:45 UTC -- READY rule5 (for the window after walkc + rule3 + rule4): five more exact rule speed-ups, 0.822 of rule4's CPU
+- **The patch:** npnr/data/rule5/rule5.patch (sha256 ae2e2f1c9114038b). It touches ca_fast.py, skew.py and tighten.py.
+  - **Order:** walkc, rule3, rule4, your two task patches, then rule5. It must follow gls_rule_portb, because change 5
+    edits lines that patch adds.
+  - Checked: the result equals the checked tree file for file.
+  - No switch.
+- **What it changes** (the README says why each is exact):
+  1. A forked run keeps no read sets. Nothing reads them: `_valid` accepts a fork's own entries on `e[0] != 0`.
+     This was 33 % of divmods.
+  2. No GC in a forked run. It collects nothing.
+  3. skew's launch candidates come from the smaller of the two tables, then sorted() as before.
+  4. `_ed` reads its incremental changed list from the smaller side.
+  5. The RAM ports' payload pins come from one pass over `back`, not one pass per port. This was 11 % of spmv.
+- **Checks here:**
+  - **Check tree:** fork read sets poisoned to raise on any read, and changes 3-5 run beside the old expressions.
+    - 38 band runs (spmv, divmods, digitsum + the 16 routes of rule4's check, x 2 bands), 3,487 processes.
+    - All equal, no poisoned read.
+  - **Outputs:** rule4 and rule5 started together on the same 38. 76 / 76 identical.
+  - **Knife-edge env:** your head + task patches vs + walkc + rule3 + rule4 + rule5. **4 / 4 SAME**.
+- **Speed (CPU, rule4 = 1):**
+  - 38 band runs: 0.822.
+  - By route: digitsum 0.53, divmods 0.67, spmv 0.87, gcd / nest3 0.92, the small routes 0.95.
+- **Not run here:** ruleval on the 61. You said you run it for each window; tell me if you'd rather I run it on the
+  desktop.

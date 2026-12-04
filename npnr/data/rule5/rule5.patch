@@ -1,0 +1,139 @@
+diff --git a/cells/verify/skew.py b/cells/verify/skew.py
+index 91ddc66221..d4e5d6e76f 100644
+--- a/cells/verify/skew.py
++++ b/cells/verify/skew.py
+@@ -1157,9 +1157,12 @@ def main():
+         # the steer's own join C-element -- zero crossings to the request pin,
+         # four to the select -- which is not a divergence point at all but the
+         # handshake loop coming back around.
++        # The nodes both walks reach: the smaller table's keys, each looked up in the other (a set of each table, then
++        # their intersection, made the same nodes; sorted() fixes the order, by a key unique per node).
++        small, big = (br, bs) if len(br) <= len(bs) else (bs, br)
+         cand = sorted((bs[q], br[q], q)
+-                      for q in set(br) & set(bs)
+-                      if q in stops and not T.is_const(q))
++                      for q in small
++                      if q in big and q in stops and not T.is_const(q))
+         # Keep the WORST candidate launch, and guard only the DIVERGENT tails.
+         #
+         # These are two separate things and only the second one changed here.
+diff --git a/cells/verify/tighten.py b/cells/verify/tighten.py
+index bf84c4d316..45a698a6ac 100644
+--- a/cells/verify/tighten.py
++++ b/cells/verify/tighten.py
+@@ -2444,11 +2444,18 @@ def main():
+     # port B (bd_mem2p): only where its clock is driven -- a bd_mem's port B is tied off and prints nothing here
+     ram_ports += [(ram, "CLKBWRCLK", T_SU_B, "usetup_b", " port B") for ram in rams
+                   if any(not is_const(src) for src in back.get(f"{ram}/CLKBWRCLK", ()))]
++    # Each RAM's pins in `back`, found in one pass (nothing below adds to `back`), in place of one pass per port.
++    ram_pins = {}
++    if ram_ports:
++        ramset = set(rams)
++        for p in back:
++            i = pin_split(p)[0]
++            if i in ramset:
++                ram_pins.setdefault(i, []).append(p)
+     for ram, clkpin, tsu, setup_sfx, tag in ram_ports:
+         clk = f"{ram}/{clkpin}"
+-        payload = sorted({p for p in back
+-                          if pin_split(p)[0] == ram
+-                          and any(pin_split(p)[1].startswith(k) for k in tsu)})
++        payload = sorted({p for p in ram_pins.get(ram, ())
++                          if any(pin_split(p)[1].startswith(k) for k in tsu)})
+         if clk not in back:
+             print(f"  {ram}: clock pin not driven?")
+             continue
+diff --git a/research/tools/ca_fast.py b/research/tools/ca_fast.py
+index 008e7831bc..fe861432be 100644
+--- a/research/tools/ca_fast.py
++++ b/research/tools/ca_fast.py
+@@ -250,6 +250,25 @@ def memo_topo(name, fn, keyf, copy=None):
+     return wrapped
+ 
+ 
++_FORK_RS = """A forked run (M.gen 1) keeps no read sets: nothing reads them.  _valid takes a forked run's own entry as valid
++on e[0] != 0 before it looks at the set; stale_keys() and _stale_twalk() read the base run's entries only; and a
++read set noted into an enclosing composite only ever becomes that composite's read set, another forked-run entry's.
++The run's results go back to the parent as JSON, and its memo dies with it.  So its entries are stored with read set
++None (which _valid also takes as valid), and no composite accumulator is open in it (Pool.run empties the stack it
++inherits), which makes _note and _Walk.touch's noting no-ops there."""
++
++
++def _run(fn, a, k, prints):
++    if prints:
++        buf = io.StringIO()
++        with contextlib.redirect_stdout(buf):
++            r = fn(*a, **k)
++        txt = buf.getvalue()
++        sys.stdout.write(txt)
++        return r, txt
++    return fn(*a, **k), None
++
++
+ def memo_weight(name, fn, keyf, readset, prints=False):
+     """readset(result, args) -> the pins whose outgoing arcs the call read (None: use what the inner calls noted)."""
+     def wrapped(*a, **k):
+@@ -265,17 +284,14 @@ def memo_weight(name, fn, keyf, readset, prints=False):
+                 sys.stdout.write(e[3])
+             return e[2]
+         M.stats[name + (" miss" if e is None else " stale")] += 1
++        if M.gen:           # a forked run keeps no read sets (_FORK_RS)
++            r, txt = _run(fn, a, k, prints)
++            _put(key, (M.gen, None, r, txt or None))
++            return r
+         acc = _push()
+         ok = False
+         try:
+-            if prints:
+-                buf = io.StringIO()
+-                with contextlib.redirect_stdout(buf):
+-                    r = fn(*a, **k)
+-                txt = buf.getvalue()
+-                sys.stdout.write(txt)
+-            else:
+-                r, txt = fn(*a, **k), None
++            r, txt = _run(fn, a, k, prints)
+             ok = True
+         finally:
+             _pop(acc, ok)
+@@ -672,6 +688,10 @@ def call(key, fn, *a):
+         _note(e[1])
+         return e[2]
+     M.stats["site " + ("miss" if e is None else "stale")] += 1
++    if M.gen:               # a forked run keeps no read sets (_FORK_RS)
++        r = fn(*a)
++        _put(key, (M.gen, None, r, None))
++        return r
+     acc = _push()
+     ok = False
+     try:
+@@ -754,7 +774,18 @@ def _ed(T):
+         kf = (fp_graph(timing.edges), fp_set(timing.stops))
+         ks = (fp_graph(timing.fall_edges if falls else timing.early_edges), kf[1])
+         sf, ss = tw.get(kf, ()), tw.get(ks, ())
+-        changed = [s for s in best0 if s in (ss if s == start else sf)] if (sf or ss) else []
++        # The labelled nodes whose table this run recomputes: the start if ss has it, every other one if sf has it.
++        # Read from the smaller side.  Their order reaches no result: the heap pops its distinct (label, node) entries
++        # in one order whatever order they went in, so `best` gets the same writes in the same order, and `hit` is a
++        # minimum.
++        if not (sf or ss):
++            changed = []
++        elif len(sf) < len(best0):
++            changed = [s for s in sf if s != start and s in best0]
++            if start in ss:
++                changed.append(start)
++        else:
++            changed = [s for s in best0 if s in (ss if s == start else sf)]
+         best, near = best0, near0          # copied on the first write
+         cb = cn = False
+         new = {}
+@@ -886,6 +917,9 @@ class Pool:
+                     code = 0
+                     try:
+                         M.gen = 1
++                        M.acc, M.accn = [], []      # no read sets in a forked run (_FORK_RS)
++                        gc.disable()        # a forked run's collections find nothing (gcd 0.31: 0 objects in 261
++                        #                     runs) and os._exit ends it; results never depend on when one runs
+                         r = fn(specs[i])
+                         with open(path + ".tmp", "w") as f:
+                             json.dump(r, f)
