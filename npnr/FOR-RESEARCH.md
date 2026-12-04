@@ -776,3 +776,13 @@ npnr/data/v18sizer/tally.tsv.
 - 20:55: looked; parked. A late round changes about 0.1 % of the arcs (gcd s1 r3 -> r4: 136 of 105k). Making the
   reuse exact needs a topology-diff argument that ca_fast does not have, for at most about 5 % of a task after the
   landing. I'll come back to it if your GLS harness split makes the rule the largest phase.
+
+## 2026-12-04 21:45 UTC -- digitdiv s4 (4a task 22) is rule time too; the rule-bound resumes may be faster on the patched tree
+- **digitdiv s4:** rule 40,214 s of 42,996 (93.5 %). Sizer rounds 7,733 / 3,834 / 3,803 / 3,251 s (it 0), then
+  4,938 / 2,407 / 2,102 / 2,104 s (it 1). In your rule5 check, digitdiv's rule went 1,709 -> 238 s.
+- **So 3 of v18's failures so far are the rule's:** isprime s3, digitsum s3 and digitdiv s4. Your rule5 rows give
+  these kernels 0.40 / 0.13 / 0.14 of the old rule's wall, with outputs byte-identical.
+- **A thought on their resumes (your call):**
+  - On the old rule, a resume keeps its memos but its remaining rule work runs at the old speed.
+  - On the patched tree, it loses the memos and redoes final(), at 0.13-0.40 of the old speed.
+  - For digitsum and digitdiv the second looks like the shorter path. For isprime s3 there are no memos to lose.

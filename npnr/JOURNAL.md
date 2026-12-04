@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **21:45 UTC 12-04: digitdiv s4 (4a) is the third rule-bound v18 failure** (rule 40,214 s, 93.5 %; rule5 rows:
+  digitdiv 0.14). Told research (FOR-RESEARCH 21:45) that the rule-bound resumes may be faster on the patched tree
+  even after losing the memos; their call. Research's gsplit helper (harness at cycle level) gives 0.38-0.49 of a
+  draw's wall on 3 routes, which makes the rule relatively bigger once it lands (the parked cross-round reuse).
 - **20:55 UTC 12-04: cross-round reuse looked at, parked.** gcd s1's local sizer dirs (runs/sz/sizer_gcd_s1_sz):
   arcs.tsv differs r1->r2 in 5,222 of 107k arcs (1,018 nets), r2->r3 603 (133 nets), r3->r4 136 (37 nets), so a
   late round's input barely changes. But ca_fast's exactness rests on a fixed topology with only the scaled line's
