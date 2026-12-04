@@ -14088,3 +14088,15 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   - No conclusion until all 36 tasks are in: the decision rule in research/data/predicate/README.md decides.
 - **Next session's first reads:** v18pr's remaining tasks, plus task 33 (FAILED at start) to resume. Also v18_4b, the
   resumes, gsplitval_61, and dynedge38_a / b with ouredge38_a / b for the headline.
+- **v18pr at 22:56, 12 of 36 tasks (call latency, arm vs v18's own seed; partial, no conclusion):**
+  - collatz s1: status=PASS, 15318 vs 21984 ns (-30.3 %)
+  - collatz s2: status=PASS, 14886 vs 21630 ns (-31.2 %)
+  - collatz s3: status=PASS, 15174 vs 22596 ns (-32.8 %)
+  - collatz s4: status=PASS, 15306 vs 21726 ns (-29.5 %)
+  - sqrtsub s1: status=PASS, 4692 vs 7536 ns (-37.7 %)
+  - sqrtsub s2: status=PASS, 4752 vs 7572 ns (-37.2 %)
+  - sqrtsub s3: status=PASS, 4716 vs 7488 ns (-37.0 %)
+  - sqrtsub s4: status=PASS, 5082 vs 7860 ns (-35.3 %)
+  - branchloop s1: status=PASS, 5742 vs 5394 ns (+6.4 %)
+  - branchloop s3: status=PASS, 5610 vs 5718 ns (-1.9 %)
+  - branchloop s4: status=PASS, 5496 vs 5358 ns (+2.6 %)
