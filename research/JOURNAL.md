@@ -13783,3 +13783,31 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   - Candidates: a two-phase (transition-signalled) bundled-data stage, or a decoupled four-phase latch controller, so that the return-to-zero and the acknowledge leave the token's critical cycle.
   - Test it as an opt-in cell on this single-loop testbed first. All of its logic is already in one stage, so the cell's effect is the only change. cells/rtl stays frozen: a new cell goes in beside it, with a routed-GLS result, as CLAUDE.md requires.
   - The memory-ordering step 1 (coverage builds, PROGRAM 23:00) can go to the farm alongside.
+### progress 03:13 (**memory ordering step 1 (PROGRAM 23:00): bdc's deps rule written, not landed (bdc frozen while v18 submits): 7 of the 35 lsq-only tests emit with memory controllers + the program-order chain, 6 pass RTL against the C; the negative control (chain broken) FAILs 4/7 as it must. Found: bdc never checked a deps list before**)
+- **The set is 35, not 25.** After the load-first lowering, lsq is the only blocker of 35 tests (2026-11-18). The 25 is the 11-17 triage.
+- **The rule** (research/data/memorder/emit_deps.patch, bdc/emit.py +63):
+  - A handshake.deps list is accepted only when every access it names is on ONE program-order chain: one controller, a single station, or two stations in one basic block.
+  - On such a chain the store's token is the load's completion, and a station releases its operands only after its own access. So the controller serves load 1, store 1, load 2, ... in order.
+  - Anything else is refused with a message naming the pair.
+  - On all 111 default fixtures, output is unchanged: 65 byte-identical, 46 refused by both with the same message. No current suite kernel is affected.
+- **Found:** bdc had no deps check. It emitted all 18 force-mc fixtures with at most two accessors and ignored their lists. Eleven of those have dependences across blocks that nothing orders. Only the opt-in knobs looked at deps. The default flow never fed bdc such a fixture, so no shipped result is touched.
+- **Negative control** (loop_array c[i] = k + c[i-1]; test_memory_9 a[i] = 5 a[i-1]; the flow's decoupling knobs, port B slowed to 400 elements, arrays against the C):
+
+  | arm | result |
+  |---|---|
+  | deps kept | PASS 7/7 |
+  | deps stripped, chain intact | PASS 7/7 |
+  | chain broken (TOKLINK depth 2) | **FAIL 4/7** on both, stale reads (loop_array reads back 5,4,3,4,4 where the C gives 5,4,3,2,1) |
+
+  The README states what claude/formal would have to prove: a finite-state, speed-independent model check.
+- **Coverage** (RTL, three modes, expected values from oracle_mem.sh on the C):
+  - PASS: atax, divergent_paths, loop_array, test_memory_9, test_smallbound, while_loop_1.
+  - bicg emits, but its bench does not compile: portname() makes the reserved  result p_end, which collides with memref p's p_end. This is a bdc bug unrelated to ordering, not fixed yet.
+  - Refused: 11 tests with load and store in two blocks (the new rule), 3 with a store before a load, 14 with 3-5 accessors on one controller.
+  - Prediction (before the change): 7 emit, 7 pass. It came out 7 / 6.
+- **Not landed:** the patch and the farm request (research/data/memorder/memorder_cov.sh.draft: 6 kernels x 4 seeds, v18's body) wait for the freeze to end.
+- **The suite join is blocked:** Dynamatic with its LSQ cannot be estimated or exported here. dynamatic_est.py refuses lsq, and the vendored tree has no lsq-generator.
+- **Bearing on steps 2-3:**
+  - Every deps list says distance 0, loopDepth 0.
+  - A one-entry store buffer pays on atax / bicg, not on the distance-1 recurrences (unless it forwards).
+  - Bigger coverage levers: one chain over all of a block's accesses (the 14 multi-accessor tests), and a chain across blocks (11 tests; the naive one deadlocked binary_search).

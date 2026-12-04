@@ -31,4 +31,18 @@ f712d58a98799ae4e2777b2475a87531bb85d43f241d9892dcb2275b640a15c3  sumi3_mem/sumi
 979044cd41773a523cae8d143fdb329fc7642508c48fa82c8070394fd651e6ca  test_loop_free/test_loop_free.c
 51cc0885523a83fa73ca98bb744165e684b71a75d630a7b63166e2b9fe04c3ef  unused_arg/unused_arg.c
 043848d88e4de1819138d6ea591de5fae71ce6c6a51edf3cc42c8d56d9388623  test_divui/test_divui.c   (added 2026-11-18, subagent divmod)
+92f8ba894282dafcedccf56c7b7c971df6c886c2ca0493dfb1d8330e2b83f5cd  atax/atax.c   (added 2026-12-04, memory-ordering step 1)
+82efdc80201f3bffaa27265471bbad82b089d888d96f7f1d54d4737bec25f16f  atax/atax.h
+4727627fa310f05cf22a4e8de9cea7648bf07712249b7a2e791c7f592aad843d  bicg/bicg.c   (added 2026-12-04, memory-ordering step 1)
+3e0861a8bc36dec2b20392452bda81f56a31adf599269c0c53636b8e6d395581  bicg/bicg.h
+faddad50f3ba148e1d708e71f0710a0b33118430dc0b46b211bd719b33196349  divergent_paths/divergent_paths.c   (added 2026-12-04, memory-ordering step 1)
+8219f2cb819b68ba0c7c2d414c3bd2cab5bc18f60c5842e21d1ceb0979bfbe6c  divergent_paths/divergent_paths.h
+dcba5ac98222c8c615ffdc0865193dc0e78e2716973b5dd275d82095856e7b3a  loop_array/loop_array.c   (added 2026-12-04, memory-ordering step 1)
+cef011b031d3ac36224e8764e20530f9dbe493d0e8eea12fa2b1020c01d06b96  loop_array/loop_array.h
+2743cbfbb3279e6069e0ba430bc27c9318b3f985eec783198b2c9d9d3f5f8b29  test_memory_9/test_memory_9.c   (added 2026-12-04, memory-ordering step 1)
+9c2e5e36a5b69f118a5f6f9687c8177152e6344612fe7578c023e7af665fbed0  test_memory_9/test_memory_9.h
+80a646f9aab925a33f216c1ec95ead1a34fa680e0596ecba88701027dfa2e343  test_smallbound/test_smallbound.c   (added 2026-12-04, memory-ordering step 1)
+4d512fe6c5578c5fa22e6f9afa43c6d21d355ca91334253c61d567bb34a4290b  test_smallbound/test_smallbound.h
+7dc1b45405cb014c49614cb6812fe8b29119f40096410187134e340ac9d7fe71  while_loop_1/while_loop_1.c   (added 2026-12-04, memory-ordering step 1)
+e860d0653758b209f6328170665a434598364acf24008369570841493a0eb930  while_loop_1/while_loop_1.h
 ```
