@@ -4,6 +4,15 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **22:05 UTC 12-04: the flow's rule() repeats the sizer's last round; not exactly reusable as written.** Each build's
+  flow rule() (367 in v18, one per sizer) runs the same corner_audit command on the route the sizer's last round
+  just checked: 107,843 s = 15.4 % of v18's rule phase, 4.6 % of task wall (about 2-3.5 % after the rule patches
+  and gsplit). Checked on an a18 build (tc/x34, test_stdint s1, scratch/dup/build1.sh, 3 rounds): the last round's
+  dump differs from the shipped files. The SDF holds the same lines per instance in another IOPATH order; the JSON
+  has the "route" setting and other port orders (64,933 diff lines). Cause: sizerWrite's undo re-adds a LUT's ports
+  in iteration order, and hashlib dicts iterate newest-first, so each undo reverses them (it also re-appends the
+  nets' users). Byte-identity would need that undo changed, which moves later rounds' routes, so a new A/B, for
+  ~2-3.5 % of a task: Later.
 - **21:45 UTC 12-04: digitdiv s4 (4a) is the third rule-bound v18 failure** (rule 40,214 s, 93.5 %; rule5 rows:
   digitdiv 0.14). Told research (FOR-RESEARCH 21:45) that the rule-bound resumes may be faster on the patched tree
   even after losing the memos; their call. Research's gsplit helper (harness at cycle level) gives 0.38-0.49 of a
@@ -258,6 +267,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   source. All knobs off when unset (checked byte for byte at each step).
 
 ## Later (small ideas, one line each)
+- (12-04) The flow's rule() on an in-place route repeats the sizer's last round (15.4 % of v18's rule phase). Reuse
+  needs the dump byte-identical to the final write: undo the pin permutation in sizerWrite preserving port and
+  net-user order, and record the "route" setting. That moves later rounds' routes, so it needs an A/B (journal 22:05
+  12-04).
 - (12-04) Exact cross-round reuse in the in-place sizer: rounds 2+ are 49 % of v18's rule phase, and a late round
   changes ~0.1 % of the arcs; needs per-fork read sets and a topology-diff argument. Worth it once the GLS harness
   split makes the rule the largest phase (journal 20:55 12-04).
