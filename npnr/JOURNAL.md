@@ -4,6 +4,13 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **20:55 UTC 12-04: cross-round reuse looked at, parked.** gcd s1's local sizer dirs (runs/sz/sizer_gcd_s1_sz):
+  arcs.tsv differs r1->r2 in 5,222 of 107k arcs (1,018 nets), r2->r3 603 (133 nets), r3->r4 136 (37 nets), so a
+  late round's input barely changes. But ca_fast's exactness rests on a fixed topology with only the scaled line's
+  weights changed. Between rounds the topology changes (elements added / removed), and whole-graph results
+  (storage_nodes, find_chains, ...) change with it. An exact reuse needs per-fork read sets (rule5 dropped them for
+  speed) plus a topology-diff argument: days of work for at most ~5 % of a task after the landing. Revisit when
+  research's GLS harness split lands and the rule becomes the largest phase. Back to waiting on v18 / the landing.
 - **20:40 UTC 12-04: v18's rule-bound failures, and the sizer's rounds tallied** (npnr/data/v18sizer/tally.tsv, 244
   tasks; FOR-RESEARCH 20:40):
   - **The failures:** isprime s3 PNR-TIMEOUT (rule 19,588 s inside the one nextpnr, PNR_TIMEOUT 21,600; no state
@@ -247,6 +254,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   source. All knobs off when unset (checked byte for byte at each step).
 
 ## Later (small ideas, one line each)
+- (12-04) Exact cross-round reuse in the in-place sizer: rounds 2+ are 49 % of v18's rule phase, and a late round
+  changes ~0.1 % of the arcs; needs per-fork read sets and a topology-diff argument. Worth it once the GLS harness
+  split makes the rule the largest phase (journal 20:55 12-04).
 - (12-04) The skew walk's C call re-syncs its cached graph rows on every call (gcd: 9 % of the rule, plus 7 % building
   the output dicts): skipping the scan when the dict's version tag is unchanged is exact (the scan already trusts
   list identity) and would give ~5-8 % of the rule on the long routes, ~1 % of a task.

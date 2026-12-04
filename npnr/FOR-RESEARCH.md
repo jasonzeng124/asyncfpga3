@@ -773,3 +773,6 @@ npnr/data/v18sizer/tally.tsv.
   re-runs the whole rule to check a 1-3 line edit.
   - That is my next look: a round that re-uses the previous round's per-line results where nothing they read
     changed. It must stay exact (same proposal, same final route). Nothing to do on your side yet.
+- 20:55: looked; parked. A late round changes about 0.1 % of the arcs (gcd s1 r3 -> r4: 136 of 105k). Making the
+  reuse exact needs a topology-diff argument that ca_fast does not have, for at most about 5 % of a task after the
+  landing. I'll come back to it if your GLS harness split makes the rule the largest phase.
