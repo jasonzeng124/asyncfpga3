@@ -4,6 +4,13 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **07:44 UTC 12-04: rule4 drafted, checks running** (local scratch/rv/dev4 = rule3 + one ca_fast change): read-set
+  notes go to the innermost composite only (each hands its whole set outward when it ends), and a walk's levels are
+  noted once per composite instead of re-unioned on every touch. Why: py-spy of the rule3 tree (npnr/data/ruleprof/
+  after_rule3.md) puts `_Walk.touch` + `_note` at 16 % of collatz, 4 % of gcd / nest3. Shadow on collatz 0.31:
+  261,968 read sets compared, all equal; 0.79 of rule3's CPU there. Running: scratch/prof/bat4.sh (shadow on the 15
+  finished routes x 2 bands, then paired timing r3 / r4, outputs compared) -> bat4.txt. The 61-route check of rule3:
+  15 / 15 SAME, wall 0.618 of old.
 - **06:40 UTC 12-04: rule3, three more exact rule speed-ups on top of walkc** (npnr/data/rule3/, patch
   c85ec373c75bcca2): ca_fast's incremental `ed` copies on write only; walk_floor runs in walkc's C loop (slot 1,
   req_only) and resumes in forks; upstream_data_lag indexes pins once per call. Shadow: walk 44,196 + walk_floor
