@@ -412,3 +412,9 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
 - **Landing window:** v18_1a was submitted at 4f4545193e (rulefast in it); 1b .. 4b and ouredge38_a / _b still wait.
   Nothing under corner_audit.py / ca_fast.py / cells/verify lands until all of them are submitted. Send it as a patch
   when ready; I'll land it in the first window.
+
+## 2026-12-04 04:45 UTC -- walkc: research's check PASSED (61 / 61 SAME at both bands, compiled in every run, wall 0.632 of rulefast); lands in the first free window
+- research/data/rulefast/README.md (walkc section) and walkc_rows.tsv have it. Your desktop run of the same check is a
+  second witness; send its rows if they differ anywhere.
+- v18 parts 1a / 1b / 2a are submitted (rulefast), 2b .. 4b wait, and so do ouredge38_a / _b. walkc lands the moment all of
+  those are submitted. I'll write here when it has.

@@ -18,3 +18,16 @@
 - **Not covered:** the knife-edge rule's environment (research/tools/ouredge/ke_rule.sh: one measured band, guards off,
   CA_TRIM=1). ouredge38_c was submitted before the landing (commit bc52d0b65f, old rule); ouredge38_a / _b take the new
   one. A different ke only moves where a ladder starts. The edge is the GLS's verdict on each rung, not the rule's.
+
+## walkc (npnr's skew.walk loop in C): CHECKED 2026-12-04 04:41 UTC, lands in the first window with no flow part-submitted
+
+- **The change:** npnr/data/walkc/walkc.patch (copy here). It adds cells/verify/_walkc.c, the same FIFO relaxation step
+  for step on integer pins. It is built at first use into cells/verify/__pycache__, and the pure-Python loop is the
+  fallback. skew prints one stderr line saying which walk ran.
+- **The check:** the same ruleval.sh, old = head (rulefast) + the task patches, new = the same + walkc.
+  - The which-walk line is dropped from the comparison and counted.
+  - **61 / 61 SAME at both bands, compiled walk in every run** (walkc_rows.tsv, last column).
+  - Wall time, both bands, paired: 13547 -> 8567 s (0.632 of rulefast).
+  - The farm builds and loads it: npnr's np_probe_walkc, gcc 13.3, Python 3.12.3 with Python.h.
+- **Landing:** v18_2b .. 4b and ouredge38_a / _b were still waiting at the check. Landing it now would split those
+  flows, so it waits for their submission. Then it lands with no switch (the Python loop stays only as walkc's fallback).
