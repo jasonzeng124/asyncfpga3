@@ -14066,3 +14066,25 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
     fixture copy, and writes task.txt. So the failure came before the script printed anything: the node or the runner,
     not the request, as far as can be seen.
   - Resume it with the part's leftovers (mk_resume.py, as for any task without a result line) when the part is done.
+### progress 22:35 (v18_3a done: 29 PASS rule-clean, its two rule-bound tasks already in 3a_r1; v18pr's first 4 tasks: predicated collatz x4 is ~31 % FASTER per call in the full flow, against my prediction of level)
+- **v18_3a** (675d3db30d): 29 / 31 PASS rule-clean. isprime s3 is PNR-TIMEOUT and digitsum s3 has no result; both are
+  already in suite13t_s5a_v18_3a_r1. No further 3a resume is needed.
+- v18 parts left: 4b, 30 / 31 (task 21 or 31 still running). Then mk_resume.py for its leftovers.
+- **suite13t_s5a_v18pr, PARTIAL (4 of 36 tasks; control v18's own (kernel, seed)), call latency (lat_call_sum_ns):**
+
+  | task | arm | control | change |
+  |---|---|---|---|
+  | collatz s2 | 14886 | 21630 | -31.2 % |
+  | collatz s3 | 15174 | 22596 | -32.8 % |
+  | collatz s4 | 15306 | 21726 | -29.6 % |
+  | branchloop s1 | 5742 | 5394 | +6.5 % |
+
+  - All 4 PASS rule-clean, with rw=none: the arm runs without the eq2_pass the control had.
+  - P per trip 34371-35158 ps for 4 iterations, about 8.7 ns per iteration on P, against v18's 12.9-13.5.
+  - **My prediction was wrong for collatz:** +3 % (-10 .. +15), on the strength of unrw's x2 exit merge (v15u2cs) giving
+    nothing in this flow. x4 with const_split gives about -31 % on 3 seeds. Why it differs from v15u2cs (x2 against x4,
+    the hold form against the exit merge, flow v15 against v18) is not yet known.
+  - branchloop is inside its predicted range (0 %, -10 .. +10).
+  - No conclusion until all 36 tasks are in: the decision rule in research/data/predicate/README.md decides.
+- **Next session's first reads:** v18pr's remaining tasks, plus task 33 (FAILED at start) to resume. Also v18_4b, the
+  resumes, gsplitval_61, and dynedge38_a / b with ouredge38_a / b for the headline.
