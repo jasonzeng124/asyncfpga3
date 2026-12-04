@@ -13969,3 +13969,43 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   - ns per iteration follows P / k, as it did on the old trims (within 1.5 %).
   - x2 mean 8.4 (8.1-8.9) against 9.893; x4 mean 6.3 (5.9-6.8) against 8.006.
   - That puts x4 at about 0.79 of Dynamatic's rolled GLS edge, 7.957, per iteration.
+### progress 21:23 (helper gsplit done: the harness at cycle level gives the same GLS lines on 3 routes at 0.38-0.49 of the draw wall; sizer fix holds at the prjxray corners; v18 3b / 4a tallied, resumes filed)
+- **gsplit (owner 19:00), research/data/gsplit/ (README = the helper's; gsplit.patch, runt_scalar.patch):**
+  - **Measurement** (collatz s1, draw 10101, the same draw twice): vvp 283 -> 114-128 s, memory 1.75 -> 0.48 GB, compile
+    30 -> 6 s.
+    - The harness was about 65-70 % of vvp, the runt monitor about 15 %, the kernel and its boundary 16-18 %.
+    - By value changes: the clock tree's 1924 flops 71 %, the kernel 24 % (equal in both runs).
+  - **The split:**
+    - Kept gate-level with SDF: the kernel; the harness logic launching its inputs back to the first flops; the logic
+      capturing its outputs up to the first flops; self-looping harness logic, latches, RAMs, the PS7 model and the
+      clock buffer.
+    - The rest (about 1800 flops and 3800 LUTs) becomes one process per clock edge, each flop's Q driven at the gate's
+      exact time.
+    - The first version hung test_memory_1 while collatz and xorshift passed (outputs computed before a boundary flop
+      updated). So 1-2 routes prove little; the 61 do.
+  - **Result:** IDENTICAL (verdict and every BENCH / RUNT / MEMPORT / RAMB18 line) on collatz s1, xorshift s1 and
+    test_memory_1 s4. I re-checked all three from the run logs: 172 / 173 / 74 lines.
+    - Draw wall, paired runs: 400 -> 153, 452 -> 210, 164 -> 80 s.
+    - ANNOTATE_DONE with 0 SDF warnings on the split netlists (re-checked), against 35129 / 34637 / 37051 with the uncut
+      SDF.
+    - Negative controls DIFFERENT: outputs captured one cycle early; outputs driven inside the hold window, 8/17.
+  - **runt_scalar.patch** (each runt-watched net sampled on its own): identical lines, 341 -> 271 s on today's path, 141
+    -> 90 s split.
+  - **Left:**
+    - The 61-route bar.
+    - GLS_SPLIT is still a switch, to go at landing.
+    - The annotate check is not yet part of the draw path.
+    - The model does not check setup / hold on the flops it replaces; it assumes the harness meets the bench clock.
+  - gsplitval_61 (glsval_61's body: old = HEAD + task patches + glsfast, new = + gsplit + runt_scalar, GLS_SPLIT=1) is
+    being run locally once as task 2 before it is filed.
+- **Sizer fix:**
+  - x4 s1 / s4 fixed routes PASS 17/17 at the prjxray max and min corners as well.
+  - The chain cut to 1 on x4 s1's placement FAILS 6/17, so the harness can see a short chain on x4. On x2 the latch
+    hides it.
+  - The 61-route reach run is at 33 / 61. So far 2 shipped routes change by one element (digitdiv, digitsum at 0.20),
+    every route stays rule-clean.
+- **v18_3b:** 29 PASS rule-clean, plus sobel s3 and video_filter s3 TIMEOUT.
+- **v18_4a:** 30 PASS rule-clean, plus digitdiv s4 TIMEOUT.
+- Both resumes are filed (27d3c4c76b), with memo-key paths unchanged since the parts' commits.
+- **npnr's tally (2723f4057a):** isprime s3 (3a, PNR-TIMEOUT at it 0, a result line, so mk_resume will not take it) and
+  digitsum s3 are rule time. Both go with 3a's tally.
