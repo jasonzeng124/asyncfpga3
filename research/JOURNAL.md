@@ -13952,3 +13952,20 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
     only if every sized constraint verifies there.
   - **Test:** the unroll testbed's flow-trim on its 8 routes (research/tools/unroll_collatz/flowtrim.sh, run as a copy
     with its own RUNS).
+### progress 20:46 (sizer fix, step 2b: flow-trim of the unroll testbed's 8 routes cuts P on 7 of them; PREDICTION for their GLS, written before it runs)
+- **The fix as it stands** (/tmp/bot/wt_sz, research/tools/corner_audit.py on the checked rule tree):
+  - It covers the PROBE_LINES = 4 longest lines that step 2's price stopped above the floor. The rows that stop each
+    line at its priced length are set aside: on x4 s4 that is two E rows, the steer's LUT5 / LUT6 A5. The line is then
+    verified at the length the other rows allow.
+  - If that fails and one element off verifies, a bisection follows (PROBE_STEPS = 4). A row priced right fails at once:
+    2 runs.
+  - Rule wall on x4 s4: 7.9 -> 9.9 s.
+- **Flow-trim (flowtrim.sh's own functions, v18 line, a18), P per trip, old -> new:**
+  - x2: s1 17611 (rule-A bound, unchanged), s2 20572 -> 16332, s3 18477 -> 16638, s4 22467 -> 16526. Mean 19782 -> 16777.
+  - x4: s1 32729 -> 24195, s2 30543 -> 24805, s3 30594 -> 26426, s4 32858 -> 23985. Mean 31681 -> 24853.
+  - Every route EQUIVALENT, ffmux-clean.
+- **PREDICTION for the measured-band GLS of the 7 changed routes** (gls.sh, col18, the C's values), written before any run:
+  - Every route PASS 17/17, EQUIVALENT, ANNOTATE_DONE, 0 SDF warnings.
+  - ns per iteration follows P / k, as it did on the old trims (within 1.5 %).
+  - x2 mean 8.4 (8.1-8.9) against 9.893; x4 mean 6.3 (5.9-6.8) against 8.006.
+  - That puts x4 at about 0.79 of Dynamatic's rolled GLS edge, 7.957, per iteration.
