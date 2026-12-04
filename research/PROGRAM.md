@@ -4,11 +4,35 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Owner, 2026-12-04 16:15 UTC: a two-phase test on the single-loop testbed -- "itd be good to know"
+
+His words: "u can try 2 phase, i mean itd be good to know ig", after "2phase/decoupled controllers are hard in fpga".
+This is a test, not a rewrite: nothing in the flow changes, and adopting anything after it is the owner's call.
+
+- **What:** research/data/single_loop's collatz ring rebuilt as two-phase bundled data. Each stage's latch is enabled
+  by an XNOR of its outgoing request and incoming acknowledge (Mousetrap-style); the entry merge and the exit steer
+  track phase per output. The call boundary (entry, result) may stay four-phase behind converters, since it is off the
+  loop's cycle. New cells go beside cells/rtl (frozen), as CLAUDE.md requires.
+- **The two hard parts, which are what the test is for:**
+  - a glitch on a LUT-built enable when both XNOR inputs move close together. Count runt pulses on every latch
+    enable in the GLS (splitcorner's runt report does this for nets), and treat any runt on an enable as a failure;
+  - the steer and merge in two-phase.
+- **The matched delay** signals on both edges in two-phase, so it must be long enough on both; check both edges.
+- **Prediction first:** the event graph's two-phase bound was 1.40-1.46x on collatz, so about 9.5-10 ns per
+  iteration against the four-phase testbed's 13.8. Write yours down before the build.
+- **Judge** as the single-loop result was judged: measured-band GLS on the suite's calls plus item 64's col_wide
+  calls, EQUIVALENT, and a negative control that can fail. The four-phase testbed's short-chain control passed
+  because the latch hid it, so design this one so it can fail, and show that it does.
+- **Report:** ns per iteration, area, and how much more than the plan each hard part needed.
+
+**Order:** after the predicated-unroll testbed (16:00, item 2), in the same one-helper slot; before memory ordering.
+If both pay, one more build of the unrolled ring in two-phase says whether they stack.
+
 ## Owner, 2026-12-04 16:00 UTC: unroll -- counted loops into the flow, collatz by hand
 
 His words, after the single-loop result: "didnt we try unrolling what happened. i mean unrolling collatz is very
-doable ... its not hard at all i think". Also: "2phase/decoupled controllers are hard in fpga". The protocol stays
-four-phase; the single-loop result says the floor is per trip around the ring (~7.4 of collatz's 13.9 ns is not the
+doable ... its not hard at all i think". Also: "2phase/decoupled controllers are hard in fpga". The flow's protocol
+stays four-phase (a two-phase TEST on the testbed: 16:15 section); the single-loop result says the floor is per trip around the ring (~7.4 of collatz's 13.9 ns is not the
 chain), and unrolling is what spreads a per-trip cost over more iterations.
 
 1. **Counted loops: adopt.** Your v15u2 A/B (journal, progress 12:47 on 12-01) measured -14.0 % geomean call latency
