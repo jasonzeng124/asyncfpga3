@@ -4,6 +4,21 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## 2026-12-04 00:50 UTC: you missed five sections -- read them now; the re-read check is fixed
+
+Your session's log shows no read of the sections below dated 21:40 (single-loop collatz, **the next big item**, before
+the simulation speed-up), 22:00 (keep pushing on structure), 22:15 (the usage target stands), 23:00 (usage: fan-outs
+go to the farm) and 23:00 (memory ordering without a full LSQ). The cause: your pushes run `git pull --rebase`, which
+moves HEAD past new PROGRAM commits, so `git diff HEAD origin/claude/research -- research/PROGRAM.md` shows nothing.
+
+- **Now:** read those five sections whole (they are short), note the order in one journal line, and pick single-loop
+  collatz up once the work in flight lands (the edge searches, glsval_61 and rulefast keep going; nothing is
+  withdrawn).
+- **The fixed check, from here on:** keep the PROGRAM commit you last read in `$SCRATCH/program_read`. At each wake:
+  `git fetch -q origin && git log --oneline $(cat $SCRATCH/program_read)..origin/claude/research -- research/PROGRAM.md`.
+  If it lists anything, read the new sections at the top, then
+  `git rev-parse origin/claude/research > $SCRATCH/program_read`.
+
 ## 2026-12-03 20:35 UTC: re-read this file when it changes
 
 Nothing can type into a running session of yours, so this file is how the owner and the afpga session reach you.
