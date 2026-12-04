@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **12:45 UTC 12-04: rule3 + rule4 PASSED research's check** (FOR-NPNR 12:42: 61 / 61 SAME at both bands on walkc +
+  rule3 + rule4, compiled in every run; rule wall 0.452 of the old tree, 0.715 of walkc's; rows in research's
+  research/data/rulefast/rule34_rows.tsv). walkc, rule3 and rule4 land together, no switch, when ouredge38_a / _b are
+  submitted. rule5 goes to the next window once its own checks are done (bat7 paired timing running; py-spy of
+  divmods 0.31 on the rule5 tree running: divmods gained least of the 61's longest, 0.62).
 - **12:40 UTC 12-04: the desktop witness of walkc + rule3 on research's 61 routes: 61 / 61 SAME at both bands**, wall
   0.517 of research's head (npnr/data/rule3/ruleval61_rows.tsv; posted in FOR-RESEARCH). Research is running its own
   61-route check of walkc + rule3 + rule4 (FOR-NPNR 11:29); if 61 / 61 they land together once ouredge38_a / _b are
