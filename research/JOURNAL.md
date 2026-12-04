@@ -13753,3 +13753,33 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
 - README: research/data/rulefast/README.md. Rows: research/data/rulefast/ruleval_rows.tsv.
 - ouredge38_c was submitted at bc52d0b65f, before this commit, with the old rule. Parts a / b take the new rule.
 - The knife-edge environment (CA_TRIM=1, guards off) is not covered by the check. It seeds the ladder only, and the GLS decides the edge.
+### progress 02:53 (**single-loop collatz (PROGRAM 21:40) measured: all the loop's logic in one stage is NOT faster. Flow-trimmed, 13.78 ns per iteration (4 seeds, 12.78-14.51) against shipped v16's 14.02: 0.98 x, per call 0.98 x; 1.46 x Dynamatic's static 9.45 ns, 1.81 x its GLS edge ~7.6. The time is the four-phase handshake of the one stage left, not the number of stages**)
+- **Design:** hand-written from the frozen cells (research/data/single_loop/collatz_single.v; README there; tools in research/tools/single_loop/).
+  - uloop holds the header mux, n & 1, n >> 1, 3n + 1, the select, n != 1 and steps + 1 as plain logic. It sits behind a bd_arbiter merge (entry / loop-back) and one bd_delay_gated chain.
+  - ulink_a stores {n != 1, steps', n'}. The bd_steer sits after it, with the stored exit bit as its select.
+  - ulink_b and ulink_c are the ring's two empty stages.
+  - The build goes through an opt-in BD_KERNEL_V hook (build_bench_kernel_v.patch, applied in the tool's own worktree; cells/ is untouched, frozen while v18 submits).
+- **Run:** nextpnr a18 8eb763d9512916cd, seeds 1-4, sized in place by size_step.sh, then the flow's own trim step (auto_size.sh's rule / race_check / trim_route, extracted verbatim, under v18's export line).
+- **Judge:** measured-band GLS on col18, PASS 17/17, EQUIVALENT, ANNOTATE_DONE, 0 SDF warnings on every seed.
+- **Prediction** (written before the build): 12.5 ns (11-14), "not near Dynamatic's cycle". It landed at the top of its range.
+- **Before the trim:** 13.93 ns per iteration (0.99 x).
+- **What the trim did:** it moved only s1 (chain 23 -> 17; ulink_b's ack line 3 -> 1, which then enters at a 1.76 ns wire and gives the gain back) and s2 (one ack line). s3 and s4 are unchanged: their bits are md5-identical, and the GLS repeats the untrimmed numbers exactly.
+- **What holds the chain:** on every seed, rule E at the steer's select (ucond_br0's LUT5) against ulink_a's request, with less than one element of slack (45-362 ps).
+- **Where the time goes** (s1, event-graph P 13.9 ns, one token, 38 arcs):
+  - the one chain 6.47 ns (23 elements);
+  - wire between instances 3.84 ns;
+  - the links' acknowledge lines (bd_link's DACK uack, sized by rule H, minimum 1) 2.53 ns;
+  - LUT and C-element arcs 1.06 ns.
+  - The data path (mux, adder, select, compare) is on no critical arc. With no chain, the three-stage ring alone costs 8.7-9.4 ns per iteration, about Dynamatic's whole static period.
+  - The helper's hop count: a token must complete the logic stage's full local four-phase cycle, which is its chain plus about 14 LUT + wire hops of request, acknowledge and return-to-zero. Fusing stages removes the forward latency of ~10 separate stages, but it exposes that cycle.
+- **Answer to the owner's four hypotheses on collatz:**
+  - Not 3 / 4. The stage count is not the gap.
+  - It is 1 with these cells: a per-token four-phase handshake floor of ~9 ns on this fabric, plus the matched delay in series with it.
+- **Negative controls:**
+  - A wrong expected value: FAIL 16/17.
+  - The chain built 1 element long: it could fail, but it PASSED at meas, max and min. In this ring the storage latch closes a full handshake after its request, which hides a short chain. The rule says it is 3.0-3.4 ns short and stays the gate (CLAUDE.md: a request must arrive after its data). The same judge fails shipped collatz's all-lines-at-1 rung (0-2/17).
+- **Next, structural** (proposal, not started):
+  - The lever this points at is the handshake protocol and cell, not grouping.
+  - Candidates: a two-phase (transition-signalled) bundled-data stage, or a decoupled four-phase latch controller, so that the return-to-zero and the acknowledge leave the token's critical cycle.
+  - Test it as an opt-in cell on this single-loop testbed first. All of its logic is already in one stage, so the cell's effect is the only change. cells/rtl stays frozen: a new cell goes in beside it, with a routed-GLS result, as CLAUDE.md requires.
+  - The memory-ordering step 1 (coverage builds, PROGRAM 23:00) can go to the farm alongside.
