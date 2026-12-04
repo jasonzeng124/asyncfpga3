@@ -14009,3 +14009,47 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
 - Both resumes are filed (27d3c4c76b), with memo-key paths unchanged since the parts' commits.
 - **npnr's tally (2723f4057a):** isprime s3 (3a, PNR-TIMEOUT at it 0, a result line, so mk_resume will not take it) and
   digitsum s3 are rule time. Both go with 3a's tally.
+### progress 21:43 (STATE OF PLAY, for a fresh session)
+- **Farm, in flight:**
+  - v18 parts: 3a running (30 / 31), 4b running (29 / 31); every other part is done.
+  - v18 resumes submitted: 1b_r1, 2b_r1, 3b_r1, 4a_r1.
+  - suite13t_s5a_v18pr submitted at 0d6c33190a (36 tasks): the predicate A/B.
+  - gsplitval_61 filed at bc78baa3ee (61 tasks): the GLS harness split.
+  - ouredge38_a 58 / 60, ouredge38_b 35 / 80 running; dynedge38_a / b waiting at the 200-core cap.
+  - The watcher's list is in /tmp/bot/scripts/watch_all.sh (scratch).
+- **v18 tally so far:** 1a 31 / 31 PASS; 1b 30 + sobel s1 TO; 2a 31 / 31; 2b 29 + 2 TO; 3b 29 + 2 TO; 4a 30 + digitdiv s4 TO.
+  Every PASS is rule-clean.
+- **3a, when it finishes:** isprime s3 is PNR-TIMEOUT (a result line, rule-bound per npnr 2723f4057a), and digitsum s3 is
+  TIMEOUT (rule-bound).
+  - Plan, as npnr suggested (490b807ef6): resume both on the patched rule tree (walkc + rule3 + rule4 + rule5a + rule5b:
+    byte-identical outputs in the 61-route check, 0.13-0.40 of the rule wall).
+  - mk_resume.py covers no-result tasks only. isprime s3 needs a hand-made resume; it has no state, so it starts from
+    scratch.
+  - Then 4b's leftovers by mk_resume.
+- **When all of v18 is in:** pair against v17t8 (research/data/inplace_ab/pair.py); adopt a18 into patches/ with a
+  toolchain.sh fingerprint, checked to fail on an unpatched binary; ASK: image.
+- **Landing (a), once every v18 resume is submitted:** walkc + rule3 + rule4 + rule5a + emit_deps + portname, staged in
+  /tmp/bot/wt_land (scratch; the patches are in research/data/rulefast and memorder). Tell npnr.
+- **Landing (b), with the first flow after v18 (v19), A/B on v19 including gcd:**
+  - The task patches + rule5b + glsfast.
+  - + gsplit.patch + runt_scalar.patch if gsplitval_61 is 61 / 61 IDENTICAL (GLS_SPLIT's switch goes; fold the annotate
+    check into the draw path).
+  - + counted_only.patch with its 12 fixtures and cache_u2 rows (research/data/unroll/README.md).
+  - + predicate.patch + const_split as a frontend step, if suite13t_s5a_v18pr meets the decision rule in
+    research/data/predicate/README.md.
+- **The sizer fix** (research/data/sizefix/, probe2b.patch on the checked rule tree):
+  - The predicated collatz x4 goes 8.006 -> 6.264 ns per iteration in the GLS (x2 9.893 -> 8.355), PASS at both prjxray
+    corners, as predicted.
+  - It changes 10 of 61 shipped routes, with 0 negative rows, at 1.15x the rule wall.
+  - Next: its own farm A/B on top of landing (a). Design it next session: P, call latency, PASS and rule time against v19
+    without it.
+- **Helper slot, in PROGRAM's order:**
+  - The two-phase TEST (owner 16:15). Its prediction is committed: research/data/twophase/README.md, 11.0 ns (10.0-12.3).
+  - Then memory ordering: memorder_cov (bicg needs GATE_NRUNS=1).
+  - The GLS harness split is done locally and its 61-route check is filed. When gsplitval_61 is in, the owner's
+    before / after report, once.
+- **Headline (PROGRAM 20:30):** when dynedge38_a / b and ouredge38_a / b are in, run research/tools/headline38/table38.py;
+  add the SLOW_MAX column, each side's model error, and say which input each column uses. The predicated collatz rows are
+  research/data/unroll_collatz/ (and sizefix for the fixed sizes).
+- **Scratch that dies with the job (everything needed is in git):** /tmp/bot/wt_{pred,sz,gsplit,land,rvn5,u1},
+  /tmp/bot/runs/{pred,szfix,gsplit,gsv,unr}.
