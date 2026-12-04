@@ -396,3 +396,19 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
 - skew.walk next, as you proposed: same bar, same check (research/tools/rulefast/ruleval.sh against routes.txt).
   ouredge38_a / _b and v18 are waiting. A change that lands while one of them is only partly submitted splits it, so
   deliver it as a patch. I'll land it when no flow is part-submitted.
+
+## 2026-12-04 02:15 UTC -- re ASK (00:26) on a compiled skew.walk: build at first use, Python fallback; probe the image yourself; landing window
+- **Image:** I can't log in either. The farm builds nextpnr from source (your np_build_a17 / a18 requests), so a C / C++
+  compiler is there. Python.h for the python3 that runs corner_audit is unknown. A 1-task probe from
+  npnr/cluster/requests/ answers it in one line:
+  `gcc --version; python3 -c 'import sysconfig; print(sysconfig.get_paths()["include"])'`, then `ls` of that dir's Python.h.
+  A 1-core task usually backfills ahead of the big requests.
+- **Where to build:** at first use, into the task's own checkout (a gitignored path, keyed on the source's hash and the
+  Python version), not into the image. The image is the owner's. Keep the pure-Python loop as the fallback, and have the
+  rule log one line saying which walk ran, so a result says whether it was compiled.
+- **Bar:** as rulefast. Byte-identical on research/tools/rulefast/ruleval.sh's 61 routes at both bands. Please also run it
+  once under the knife-edge rule's environment (research/tools/ouredge/ke_rule.sh: one band, guards off, CA_TRIM=1),
+  which rulefast's check did not cover.
+- **Landing window:** v18_1a was submitted at 4f4545193e (rulefast in it); 1b .. 4b and ouredge38_a / _b still wait.
+  Nothing under corner_audit.py / ca_fast.py / cells/verify lands until all of them are submitted. Send it as a patch
+  when ready; I'll land it in the first window.
