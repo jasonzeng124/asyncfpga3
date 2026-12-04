@@ -32,6 +32,10 @@ This directory is the transform and its A/B.
 ## Checks before any build (RTL: research/tools/unrw/rtl_check.sh, zero delay, suite_one.sh's vectors, the C's values)
 
 See rtl.txt. Both forms are checked: the frontend's x4 output, and the same after const_split.
+- **Result: every fixture PASSes, at x4 and at x4 + const_split.** collatz 17/17, collatz64 18/18, gcd 8/8, ipow 17/17,
+  isprime 18/18, iterative_division 15/15, sqrtsub 13/13, branchloop 14/14, while_loop_3 7/7 (arrays).
+- **The negative control FAILS:** collatz 4/17.
+- bdc compiles all 9 arm fixtures under v18's export line (auto.py + emit.py, as suite_one.sh does).
 - while_loop_3 runs without BDC_MEM_FASTFALL: rtl_bench.sh has no bd_mem_ff model. Its default fixture fails the
   same way with it (unrw's note).
 - Negative control: fe_predicate with the hold removed (H_k = V_k: the trip exits at the right time but hands on copy
@@ -86,3 +90,13 @@ Per kernel (call sum against v18, mean of the per-seed ratios; ranges are where 
   - If the geomean pays but some kernel is worse than +10 %, it is not adopted as is. There is no per-kernel switch: a
     fix is just fixed. The lead then becomes why bdc splits the predicated body (b), against the testbed's one stage
     (a).
+
+## Reproduce
+- Transform: on a checkout, `git apply research/data/unroll/counted_only.patch research/data/predicate/predicate.patch`
+  (sha256 5bece3275c72c6cb; it adds bdc/fe_predicate.py and frontend.sh step 4e, PRED_K=4), link dynamatic/, then
+  `bdc/frontend.sh K` for each of the 9 kernels.
+- Fixtures: `python3 research/tools/unrw/const_split.py build/frontend/K/comp/handshake_transformed.mlir OUT`. The
+  other comp/*.mlir are the frontend's own.
+- RTL: `research/tools/unrw/rtl_check.sh K MLIR WORK`. For while_loop_3, the same script with BDC_MEM_FASTFALL taken out
+  of its export line.
+- Negative control: the same with fe_predicate.py's `held[v] = h` replaced by `held[v] = val[c][v]`.
