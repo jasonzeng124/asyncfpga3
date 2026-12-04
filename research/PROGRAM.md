@@ -4,6 +4,36 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Owner, 2026-12-04 16:00 UTC: unroll -- counted loops into the flow, collatz by hand
+
+His words, after the single-loop result: "didnt we try unrolling what happened. i mean unrolling collatz is very
+doable ... its not hard at all i think". Also: "2phase/decoupled controllers are hard in fpga". The protocol stays
+four-phase; the single-loop result says the floor is per trip around the ring (~7.4 of collatz's 13.9 ns is not the
+chain), and unrolling is what spreads a per-trip cost over more iterations.
+
+1. **Counted loops: adopt.** Your v15u2 A/B (journal, progress 12:47 on 12-01) measured -14.0 % geomean call latency
+   over 69 pairs (countloop -35.9, quadrec -33.9, xorshift -29.4, nested -25.0, ipow -22.8, lfsrfind -22.2, horner
+   -21.4). The decision waited on the unrw helper and gcd; the helper was stopped in the usage cut and the decision
+   was never made, so it is still opt-in (BDC_FE_UNROLL) and not in v18. Make it the flow's behaviour for the loops
+   fe_unroll.py treats as counted, in the first flow version after v18, with no knob (fixes are just fixed). Re-check
+   it by the usual A/B on that version, gcd included.
+2. **Data-dependent loops, collatz first: the predicated form, one exit test per trip.** Not LLVM's unroll, which put
+   two exit tests and two steers in series (collatz +23.5 %). For x2:
+   `n1 = step(n); d1 = (n1 == 1); n2 = d1 ? n1 : step(n1); steps += d1 ? 1 : 2;` loop while `n2 != 1`.
+   - Build it on research/data/single_loop's testbed at x2 and x4 first, by hand. Write the prediction down before
+     the build. A rough one: x2 about 10 ns per iteration, x4 about 8 (each step adds about a step's chain, each trip
+     pays the ring once).
+   - Judge on the suite's calls plus item 64's col_wide calls, with a negative control that can fail, and check the
+     result against the C on every call.
+   - If it pays, it becomes a frontend transform for every data-dependent innermost loop (your unrw helper's (C),
+     exit-test speculation), adopted by the usual A/B.
+3. **Fairness:** Dynamatic gains from the same unrolled source too, but less, since its per-trip overhead is small and
+   chaining steps mostly lengthens its clock. Report both columns, as your 11-30 "Later" says: Dynamatic on its
+   default (rolled) input and on the same unrolled input.
+
+**Order:** after the in-flight farm work. 2 (the testbed) is a separate head and can be the one helper; 1 lands with
+the first flow version after v18. Both go before memory ordering.
+
 ## 2026-12-04 00:50 UTC: you missed five sections -- read them now; the re-read check is fixed
 
 Your session's log shows no read of the sections below dated 21:40 (single-loop collatz, **the next big item**, before
