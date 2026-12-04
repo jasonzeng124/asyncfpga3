@@ -1,501 +1,233 @@
 # asyncfpga3
 
-An asynchronous backend for Dynamatic. It takes dataflow programs and emits
-FPGA circuits with **no clock in the datapath**, built entirely on an open
-toolchain and measured on real silicon.
+asyncfpga3 compiles C into clockless circuits for a Xilinx 7-series FPGA and runs them on a real board.
 
-The short version, as of November 2026: from a suite of 62 C kernels, it
-automatically builds 53 that pass its checks. All 50 of those kernels that were
-run on the board got every answer right. With both compilers timed at the same
-delay corner, it takes **1.1x to 1.4x as long per loop iteration** as
-Dynamatic's clocked circuits (geometric mean over 37 distinct circuits). In
-August, three hand-built kernels sat 3.7x to 6.5x behind it.
-Read the caveats below before quoting any of these numbers.
+Dynamatic's frontend turns a C function into a dataflow graph. Our backend, `bdc`, lowers that graph to four-phase
+bundled-data logic. Every value travels with a request/acknowledge handshake, and each stage's request is held back by
+a matched delay line until its data has settled. An open toolchain (yosys, nextpnr-xilinx, prjxray) builds the
+bitstream; no vendor tool touches the build. Each design is judged in a gate-level simulation of the routed bitstream,
+timed from prjxray's delay database, and then on an EBAZ4205 board (Zynq xc7z010).
 
-The sections after "Where it stands" are the August 2026 write-up, kept as it
-was. Where November's results replace a number or a conclusion, a note at the
-top of the section says so.
+## Where it stands (December 2026)
 
----
+- **It works.** Flow v16 builds 61 of the 62 kernels in the suite and passes its own judge on all of them: every call
+  right in the gate-level simulation, at four draws of the delay model. The 62nd (sobel) runs past the build farm's
+  12-hour task limit. On the board, all 219 routes v16 produced across four placement seeds got every call right,
+  1,847 of 1,847, against expected values compiled from the C source.
+- **It is about as fast as Dynamatic overall, and the spread is wide.** Per loop iteration, with both compilers'
+  circuits timed by the same delay model at this board's measured delay band, ours take 0.94x as long as Dynamatic's
+  (geometric mean over 37 distinct circuits). Where Dynamatic needs several clock cycles per iteration we are up to
+  3x faster. On loops it runs at one iteration per clock we are 1.5x to 2.6x slower. The 0.94 flatters us
+  somewhat; see [Against Dynamatic](#against-dynamatic).
+- **The slow cases have one cause.** A loop pays roughly 7 to 9 ns every time a value goes around it, for the
+  handshakes and the wires between stages, however little work the loop does. See [The per-trip floor](#the-per-trip-floor).
 
-## Where it stands (November 2026)
+Development happens on branch [`claude/research`](https://github.com/jasonzeng124/asyncfpga3/tree/claude/research),
+which holds the current flow, every data set cited here, and the lab notebook (`research/JOURNAL.md`). `main` is
+updated from it now and then (last on 2026-11-29). Every board run is on branch
+[`claude/board`](https://github.com/jasonzeng124/asyncfpga3/tree/claude/board), with its raw logs and the judge's output.
 
-Most of this work happened on branch `claude/research`, in the open, by an
-automated research agent. An auditor agent checked its claims, a formal agent
-proved its rewrites in Lean, and the board runs were driven by another agent on the owner's desktop. This
-section summarises it. The sources are
-`research/data/fifteen/README.md` (the headline and its corrections),
-`research/SIM-VS-BOARD.md` (where the simulation differs from the board),
-`research/JOURNAL.md` (the lab notebook), and branch `claude/board` (every
-board run: raw logs, the judge's output, a README).
+## How it works
 
-Two pieces are also released on their own:
-- **[xc7-gls](https://github.com/jasonzeng124/xc7-gls)**, the gate-level
-  simulator: a netlist decoded from the bitstream, every arc timed from
-  prjxray-db.
-- **[nextpnr-xilinx, branch `asyncfpga3-patches`](https://github.com/jasonzeng124/nextpnr-xilinx/tree/asyncfpga3-patches)**:
-  `patches/` as commits.
+**Bundled data.** A channel is a data bus plus two wires: `req` (data is ready) and `ack` (received). A transfer is
+four events: req up, ack up, req down, ack down. The only correctness condition is a race: `req` must arrive after the
+data it announces has settled. It is met by sending `req` through a chain of LUTs sized to lose that race, a matched
+delay. Too short and the circuit computes wrong answers at some temperatures and on some chips. Too long and it is a
+slow clock built one link at a time.
 
-**The automatic flow.** One switch, `BDC_AUTO=1`, compiles a kernel from C to a
-bitstream with no per-kernel settings. It sizes every matched delay, trims it
-after routing, and judges the result in a gate-level simulation of the routed
-bitstream (`cells/gls/`), timed from prjxray's database.
-- The suite has 62 kernels. Flow v10 passes 53 of them: each has a clean route,
-  and every one of four delay draws gave every right answer.
-  - The draws are shared, not independent per route: every kernel routed with
-    the same placer seed is judged at the same four points (16 in the whole
-    suite).
-  - The flip-flop and RAM delays (in v10 also CARRY4 and MUXF7) were never drawn
-    below 0.31, so the draws did not test the fast end of the band, where this
-    board's RAM (0.30) sits.
-- 8 more get right answers only on routes the sizing loop left unfinished, so
-  they are not counted. 1 (sobel) ran out of time on the build farm.
+**The flow**, from C to a judged bitstream, with no per-kernel settings:
 
-**On the board** (EBAZ4205, xc7z010, 2026-11-29):
+1. `bdc/frontend.sh` runs Dynamatic's passes up to buffer placement, which it skips, since buffer placement optimises
+   against a clock period and there is none.
+2. `bdc` emits Verilog from a fixed cell library (`cells/rtl/`): links, latches, joins, forks, merges, muxes, steers,
+   an arbiter, a memory port. Loop-test rewrites are applied where a proof of them exists.
+3. nextpnr places and routes. A sizing loop sets every matched delay from a static timing rule on the routed design,
+   re-routes, and repeats until the rule is clean. A trim step then shortens each delay on its own, to the shortest
+   its own route allows.
+4. The judge decodes a netlist from the bitstream itself, times every arc from prjxray-db, and simulates the kernel's
+   test calls at four draws of the delay model. Every answer is checked against the C.
 
-| what | result |
-|---|---|
-| flow v10, every kernel it had passed by 11-21 | **50 of 50 PASS**: every call right against an oracle compiled from the C (416 calls) |
-| flow v14, the first 18 kernels (15 with memories) | **18 of 18 PASS** (95 calls, every array checked against the C); the rest are queued |
-| collatz, ns per iteration | flow v10 14.3; flow v14 13.25 (same session, ratio 1.078). August: 92.7 |
-| xorshift, ns per iteration | flow v10 16.0. August: 49.6 (its archived bitstream matches no board log, so that figure cannot be re-run; collatz's can, and gave 93.2) |
-| simulation vs silicon | silicon within -5.0 % to +1.5 % of the simulation at the measured delay band (17 measurements on 16 routes; median -2.5 %, so the simulation is mostly slightly pessimistic) |
-| delay bands of this die | LUTs and routing x = 0.23, CARRY4 0.37, MUXF7 0.32, RAMB18 0.30 (clock to output while writing, write-first; reads not measured), slice FF 0.36 to 0.46 (0 = prjxray's fastest, 1 = its slowest) |
+**Checking the checks.** Expected values are compiled from the C at run time, never recorded from a run. A timing
+experiment carries a negative control that is built to fail, and is shown to fail. The simulation is compared with the
+board: on 17 measurements in November, silicon ran within -5.0% to +1.5% of it. At the knife edge it is less exact:
+our collatz, trimmed to the shortest delays the simulation accepts, failed one call on the board on 2 of 4 routes.
 
-**Against Dynamatic.** Geometric mean of our time per loop iteration over
-Dynamatic's, both sides timed with the same delay calculator at the same corner.
-Dynamatic's time per iteration is its clock period times its simulated cycles
-per iteration, which is more than one cycle on most kernels.
-- digitsum and digitdiv compile to the same circuit (the frontend rewrites one
-  into the other), so the 38-kernel mean counts one circuit twice.
-- The 37-circuit column counts it once and is the fairer figure.
+## Against Dynamatic
 
-| corner | ours / Dynamatic, 37 circuits | 38 kernels |
+Both sides are compiled from the same C, placed and routed with nextpnr-xilinx, and timed by the same delay model at
+the delay band this board measured. Dynamatic's time per iteration is its static clock period times its simulated
+cycles per iteration. The ratio is ours over Dynamatic's: below 1 means ours is faster.
+
+| Dynamatic's cycles per iteration | kernels | ours / Dynamatic |
 |---|---|---|
-| our simulation's corner | 1.11 | 1.08 |
-| this board's measured band | 1.27 | 1.23 |
-| prjxray's slowest corner (SLOW_MAX) | 1.42 | 1.38 |
+| 5 or more (memory, multiplies, dividers) | 20 | 0.34 to 1.07 |
+| about 2 to 3.5 | 7 | 0.58 to 2.10 |
+| 1 | 11 | 1.48 to 2.58 |
+| geometric mean, 37 distinct circuits | | **0.94** (0.985 with both at prjxray's slowest corner) |
 
-An earlier headline said **0.92x, faster than Dynamatic. That was wrong.** It
-timed our circuits at our corner and Dynamatic's at nextpnr's worst case.
+<details>
+<summary>Every kernel (flow v16)</summary>
 
-**Caveats. Read them before quoting a number.**
-- **The Dynamatic side is simulated.** Its circuits never ran on the board.
-- **It is Dynamatic's default buffer placement** ("on-merges"), not its
-  MILP-optimised placement. The MILP version may well be faster.
-- **One board, one die, one operating point per session.**
-  - The same August ring oscillators ran 7.7 % faster in November than in
-    August.
-  - The board has no working temperature sensor, so the ring ratio is the only
-    record of conditions.
-  - A PASS holds at the conditions of that night, not across voltage and
-    temperature.
-- **Margins are thin on some routes.**
-  - Formal's worst-case search gets wrong answers from collatz64, lfsrfind and
-    sqrtsub at a delay error of 6 % to 10 %. They passed on this die.
-  - Those races need one path of a pair to be slower than the other, which is
-    variation within the die. A uniformly slower or faster die does not create
-    them: research shifted the whole die's delays to x 0.15 and to x 0.40 on
-    those three routes, and all 12 runs passed.
-- **A board PASS covers the kernel's test vectors, not every input.** That is
-  1 to 24 calls per kernel (median 7), with expected results derived from the C.
-- **Flow v14 is sized for this die.** It prices CARRY4 and MUXF7 at the band
-  this board measured. Another chip needs its own measurement first: the ring
-  harnesses in `cells/hw/` do it over JTAG.
-- **The proved loop-test rewrites come from a cache** of formal's proofs (8
-  kernels). A new kernel gets them only after its rewrite has been proved.
-- **Every result needs the patched nextpnr-xilinx** (`patches/`; the same
-  changes as commits on [jasonzeng124/nextpnr-xilinx, branch
-  `asyncfpga3-patches`](https://github.com/jasonzeng124/nextpnr-xilinx/tree/asyncfpga3-patches)). Unpatched, several of its bugs write
-  silently wrong bitstreams.
+| kernel | Dynamatic cycles / iter | ours / Dynamatic |
+|---|---|---|
+| digitdiv | 40.0 | 0.34 |
+| digitsum | 40.0 | 0.34 (same circuit as digitdiv, counted once in the mean) |
+| sumi3_mem | 9.99 | 0.34 |
+| mul_example | 9.91 | 0.40 |
+| horner | 5.00 | 0.43 |
+| memsum | 5.98 | 0.43 |
+| dot2 | 5.98 | 0.45 |
+| share_test_1 | 6.00 | 0.45 |
+| iterative_sqrt | 9.98 | 0.47 |
+| gather | 6.98 | 0.49 |
+| vector_rescale | 6.00 | 0.49 |
+| share_test_2 | 8.92 | 0.55 |
+| fir | 6.00 | 0.57 |
+| branchloop | 3.44 | 0.58 |
+| ipow | 5.00 | 0.61 |
+| if_convert | 6.00 | 0.64 |
+| while_loop_3 | 5.00 | 0.71 |
+| iir | 6.00 | 0.82 |
+| nested_loop | 6.00 | 0.96 |
+| video_filter | 5.93 | 1.04 |
+| single_loop | 6.00 | 1.07 |
+| if_loop_2 | 1.99 | 1.11 |
+| if_loop_1 | 1.99 | 1.17 |
+| binary_search | 3.02 | 1.32 |
+| collatz | 1.00 | 1.48 |
+| loop_path | 2.00 | 1.50 |
+| collatz64 | 1.00 | 1.69 |
+| iterative_division | 1.00 | 1.69 |
+| lfsrfind | 2.00 | 1.72 |
+| fold64 | 1.00 | 1.78 |
+| twoloops | 1.00 | 1.79 |
+| xorshift | 1.00 | 1.96 |
+| countloop | 1.00 | 2.00 |
+| varshift | 1.00 | 2.02 |
+| sqrtsub | 1.00 | 2.05 |
+| image_resize | 1.97 | 2.10 |
+| quadrec | 1.00 | 2.30 |
+| fill | 1.00 | 2.58 |
 
----
+Source: `research/data/suite/headline_v16/v16final_corner_namefix.md` on `claude/research`, column "both measured".
+isprime and stencil_2d are left out of every mean because the two sides' per-iteration figures time different loops.
 
-## The idea
+</details>
 
-A synchronous circuit shares one clock, so its period is set by the slowest
-path in the whole design under the worst voltage, temperature and silicon.
-Every fast operation waits out the difference.
+What to keep in mind when reading these numbers:
 
-An asynchronous circuit replaces the clock with local agreement: each block
-says "here is your data" and waits to hear "got it". Nothing budgets for a
-worst case it does not have.
+- **The static period is pessimistic for Dynamatic.** On the board, Dynamatic's collatz ran at 133 to 148 MHz on four
+  routes, 1.3x to 1.5x faster than its static period and 1.05x to 1.20x faster than our simulation predicted for it.
+  Our own collatz has less hidden room (above). A comparison with each design at the edge where it starts failing,
+  in the same simulation, is running on the build farm now.
+- **Dynamatic uses its default buffer placement** (on-merges), not its MILP placement, which may be faster.
+- **Only collatz ran on the board for both sides.** Every other Dynamatic number is simulated.
+- **Our delays are sized for this die.** The flow prices carry chains and wide muxes at the band this board measured.
+  Another chip needs its own measurement first; the ring-oscillator harnesses in `cells/hw/` do it over JTAG.
 
-This uses **four-phase bundled data**. Data travels on ordinary wires; two
-control wires run alongside it — `req` ("data is ready") and `ack`
-("received"). A transaction is four events: req up, ack up, req down, ack down.
+## The per-trip floor
 
-The whole correctness problem is one race: `req` must arrive *after* its data
-has settled. It is made true by physically delaying `req` through a chain of
-gates sized to lose that race — a **matched delay**. That delay is the only
-deliberate delay permitted anywhere in the design, and it is the entire cost
-model.
+To see whether the slow loops were slow because of how operations are split into stages, collatz was rebuilt by hand
+with its whole loop body in one stage. It got 2% faster: 13.78 ns per iteration against 14.02 for the flow's version.
+Where the time goes in that one stage:
 
-- Too short: silent data corruption, at some voltages, on some chips, that
-  simulation cannot reproduce.
-- Too long: you have re-invented a slow clock, one link at a time.
-
-Delays get a first-pass estimate from the netlist, then each one is
-individually shortened after place-and-route to the tightest value its own
-routed path justifies. Per delay element, never one global number. That
-tightening pass is worth **2.1x to 2.7x** on measured silicon.
-
----
-
-## What is here
-
-```
-C  ->  Dynamatic  ->  [ bdc ]  ->  [ cells/rtl ]  ->  yosys -> nextpnr -> prjxray  ->  EBAZ4205
-       upstream       ~8.3k Py     ~1.3k Verilog        openXC7, no vendor tools      Zynq 7010
-```
-
-| Path | What it is |
+| part | ns |
 |---|---|
-| `bdc/` | The backend. Consumes `handshake`-dialect MLIR and emits bundled-data Verilog. Cuts in immediately above Dynamatic's `--handshake-place-buffers`, because buffer placement optimises against a clock period and there is no clock. |
-| `cells/rtl/` | The frozen primitive library — links, latches, joins, merges, muxes, arbiters, a memory port. Every cell carries its own cost argument in its header. |
-| `cells/hw/` | Board harnesses and measurement rigs (PS7 + AXI3). |
-| `kernels/` | The test kernels, in C. |
-| `patches/` | Fixes to `nextpnr-xilinx`, two of them upstream. |
+| matched delay | 6.5 |
+| wire between cells | 3.8 |
+| acknowledge lines | 2.5 |
+| LUT and C-element arcs | 1.1 |
+
+The add, the select and the compare are not on the critical cycle; the delay line covers them. With no delay at all,
+the ring itself takes about 9 ns: a ring needs three storage stages to hold a value and still let it move, and each
+stage's handshake goes through LUTs and general routing. A clocked circuit pays one register per loop instead, on a
+fabric built for exactly that: free flip-flops in every slice and dedicated clock wiring. Our latches are LUTs, because
+the slice's own latch takes its enable on the clock pin, which ordinary routing cannot reach.
+
+So the cost is per trip around a loop, not per operation. Two things spread it:
+
+- **Unrolling** does several iterations per trip. On counted loops, an A/B on flow v15 cut call latency by 14% (geometric
+  mean over 20 kernels; countloop -36%, quadrec -34%, xorshift -29%). It is being made the default. On collatz, whose
+  exit depends on the data, a predicated unroll (both steps computed, one exit test) measured 9.89 ns per iteration at
+  x2 and 8.01 at x4. Dynamatic can unroll the same source and is expected to gain about as much; that is not measured
+  yet.
+- **Two-phase handshaking** drops the return-to-zero half of every handshake. A model of the event graph puts it at
+  1.4x on collatz. It is hard on LUTs, especially for merges and steers, so it is planned as a test on the one-stage
+  collatz, not a rewrite.
+
+## Limits
+
+- **No load-store queue.** Kernels that need Dynamatic's LSQ to order memory accesses are refused. Ordering them with
+  a program-order token chain instead is in progress.
+- **One board, one die, one night at a time.** The board has no working temperature sensor; ring oscillators on the
+  same die ran 7.7% faster in November than in August. A board PASS holds at that night's conditions.
+- **Test calls, not every input.** A PASS covers the kernel's test calls (one to a few dozen per kernel), with
+  expected values compiled from the C.
+- **The patched nextpnr is required.** Several nextpnr-xilinx bugs write silently wrong bitstreams. The fixes are in
+  `patches/` and on [branch `asyncfpga3-patches`](https://github.com/jasonzeng124/nextpnr-xilinx/tree/asyncfpga3-patches)
+  of our fork. Flow v16 and later also use timing changes in `npnr/patches/` on branch `claude/npnr`, not yet on the
+  fork.
+
+## Repository
+
+| path | contents |
+|---|---|
+| `bdc/` | The backend: handshake-dialect MLIR in, bundled-data Verilog out. |
+| `cells/rtl/` | The cell library. Each cell argues its own timing and cost in its header. Frozen: a change needs a routed-simulation result. |
+| `cells/gls/` | The gate-level judge, also released on its own as [xc7-gls](https://github.com/jasonzeng124/xc7-gls). |
+| `cells/hw/` | Board harnesses (PS7 + AXI3) and measurement rigs. |
+| `kernels/` | Our own C kernels; the rest of the suite is Dynamatic's test set. |
+| `research/` | The flow's tools, every data set, and the lab notebook. Current on `claude/research`. |
+| `patches/` | Fixes to nextpnr-xilinx. |
 | `hw-docs/` | Board and part reference. |
 
-Entry points: `bdc/frontend.sh` (C through Dynamatic to MLIR),
-`cells/flow.sh` (MLIR to bitstream), `cells/check.sh` (the gate suite).
-
-`dynamatic/` and `circt/` are consumed as data and never edited. They are not
-tracked here — see Building.
-
----
+Other branches: `claude/board` (board runs), `claude/npnr` (nextpnr changes), `claude/formal` (proofs of the
+compiler's rewrites, in Lean).
 
 ## Building
 
-Two large trees are **not tracked** and must be supplied yourself:
+Not tracked here, and needed:
 
-| tree | what | note |
-|---|---|---|
-| `dynamatic/` | [Dynamatic](https://github.com/EPFL-LAP/dynamatic), built | Provides the frontend. Consumed as data; never patched. |
-| `circt/` | CIRCT, as Dynamatic requires it | Same. |
-
-Plus the FPGA toolchain — [openXC7](https://github.com/openXC7) (yosys,
-`nextpnr-xilinx`, prjxray). **Apply the patches in `patches/` before using it**;
-two of them fix bitstream-level bugs that produce silently wrong hardware, and
-one of those was this project's longest debugging session.
-
-Point the scripts at your installs:
+- [Dynamatic](https://github.com/EPFL-LAP/dynamatic), built, with the CIRCT it requires, as `dynamatic/`. It is used
+  as is.
+- [openXC7](https://github.com/openXC7) (yosys, nextpnr-xilinx, prjxray) with the patches above applied.
+- For the board only: an EBAZ4205 or another Zynq-7010 board, a JTAG cable, and `xsdb` / `hw_server` from AMD's free
+  Vivado Lab. Nothing else needs hardware.
 
 ```sh
-export TC=/path/to/fpgatoolchain      # yosys, nextpnr-xilinx, prjxray
-export VIVADO_LAB=/path/to/Vivado_Lab # board access only -- see below
+export TC=/path/to/fpgatoolchain                # yosys, nextpnr-xilinx, prjxray
+bdc/frontend.sh collatz                         # C -> Dynamatic -> handshake MLIR
+research/tools/suite/suite_one.sh collatz 1     # size, route, trim and judge, placement seed 1
+python3 -m pytest bdc/                          # backend unit tests
 ```
 
-Then:
+A numbered flow version is `suite_one.sh` with the environment line of its farm request
+(`research/cluster/requests/suite13t_s5a_vNN_*.sh` on `claude/research`).
 
-```sh
-bdc/frontend.sh xorshift    # C -> Dynamatic -> handshake-dialect MLIR
-cells/flow.sh   xorshift    # MLIR -> Verilog -> bitstream
-cells/check.sh              # the gate suite
-python3 -m pytest bdc/      # backend unit tests
-```
+## How this was made
 
-**On "no vendor tooling":** that claim is about the *build path*, which is
-open end to end — nothing from Xilinx synthesises, places, routes or packs a
-bitstream here. Talking to the board over JTAG does use `xsdb` and `hw_server`
-from Vivado Lab (a free download). Everything under `cells/hw/` is therefore
-board tooling, not build tooling. `cells/docs/TOOLING.md` lists every external
-dependency and which scripts need it.
-
-Board work also needs an EBAZ4205 (or another Zynq 7010 carrier) and a JTAG
-cable. Nothing else in the repo requires hardware.
-
----
-
-## What ran in August 2026
-
-*November's results are in "Where it stands" above. This section's kernels
-were built by hand and sized before op fusion, the post-route trims and the
-proved rewrites.*
-
-Six kernels compile end to end and run on the board with checked results —
-`gcd`, `xorshift`, `collatz`, `collatz64`, `ipow`, `isprime`. Correctness is
-checked against an oracle derived independently from the C source, so a test
-cannot pass by agreeing with a hardware bug. Memory loads lower through the
-backend; stores do not (see Open).
-
-Measured per-iteration cost on silicon:
-
-| kernel | ns/iter | sum of matched delays | ratio |
-|---|---|---|---|
-| xorshift | 49.6 | 33.7 ns | 1.47 |
-| ipow | **60.4** | **75.8 ns** | **0.80** |
-| collatz | 92.7 | 52.3 ns | 1.77 |
-| collatz64 | 117.7 | 69.0 ns | 1.71 |
-
-The interesting row is `ipow`. It does two 32-bit multiplies per iteration and
-is 35% *faster* than `collatz`, whose body is a shift, a compare and an add.
-Its ratio is below 1 — an iteration costs less than the sum of its own delays.
-That is only possible because the delays are not in series: cells run
-concurrently and a loop pays for its **critical cycle**, not for the work
-inside it. Optimising the delay column is not a throughput model.
-
-`gcd` shows the other half of the argument: measured latency spans **310 ns to
-6.34 us** on operands alone, an 11.6x spread against a 20 ns noise floor.
-
----
-
-## What it cost in August 2026
-
-*Superseded by "Where it stands": with both sides at one corner, the automatic
-flow now takes 1.1x to 1.4x Dynamatic's time per iteration. The Dynamatic
-column below is nextpnr's worst-case timing, while the async columns were measured on the
-board, so these ratios also mix corners, in Dynamatic's disfavour. The term
-model below was fitted to August's circuits. The flow now runs below the model's
-floor of about 1.8x, so the model no longer describes these circuits.*
-
-Against Dynamatic's own output, both arms built for the same part with the same
-toolchain. Dynamatic's buffer placement puts one slot per ring, so its
-per-iteration cost is its closed clock period — the whole loop recurrence as a
-single combinational cone.
-
-| kernel | Dynamatic | async, untightened | async, tightened | gap |
-|---|---|---|---|---|
-| xorshift | 12.73 | 99.18 | 47.66 | 3.7x |
-| collatz | 14.05 | 199.53 | 91.96 | 6.5x |
-| collatz64 | 17.84 | 308.25 | 112.71 | 6.3x |
-
-### Where the gap comes from
-
-Modelling a ring as `E x [ L x (1 + g + d) + N x t_latch ] + N x t_hs`:
-
-| term | value | measured? |
-|---|---|---|
-| `E` — both edges (return-to-zero) | x1.5 | yes, 76% of full serialisation |
-| `g` — guardband on covered logic | x1.18 – 1.35 | yes, 128-ring scatter study |
-| `t_hs` — handshake per stage | 0.547 ns | yes |
-| `t_latch` — latch arc per stage | 0.152 ns | yes |
-| `N` — storage stages per cycle | 3 minimum | structural floor |
-| `d` — decomposition penalty | ~0.15–0.20 | estimated |
-
-Note that `g x L` is independent of `N`: the guardband is a fraction of the
-logic covered, and the total logic is fixed. **Fusing stages does not buy
-guardband back.** It buys latch arcs, handshake cost, and some of `d`.
-
-Filling it in gives a floor of **~1.8x** for this four-phase design and a
-realistic best of **~2.6–2.8x**. See the note on two-phase below: that floor is
-protocol-dependent, and the protocol was a choice.
-
-### Attribution
-
-The floor is two multiplicands, and neither is the handshake:
-
-- **x1.5, return-to-zero.** Every matched delay is traversed twice per
-  transaction. Two-phase signalling pays it once. → **protocol choice, see
-  below**
-- **x1.18–1.35, guardband.** The delay line is a LUT chain; the datapath is
-  mostly interconnect. They do not track. On an ASIC both are the same gates in
-  the same region and track to a few percent. → **fabric**
-- **x1.06, the protocol itself.** 1.6 ns out of ~23. → **async**
-
-So the guardband is the fabric's bill, return-to-zero is this design's own,
-and the handshaking — the thing people mean when they say async has overhead —
-is the smallest term in the model by an order of magnitude.
-
-**On two-phase.** This backend is four-phase throughout, and the x1.5 above is
-the price. Two-phase does not require dual-edge-triggered storage, which is
-what an earlier version of this file claimed: the Mousetrap style holds a
-normally-transparent latch open with `en = XNOR(req, ack_next)`, so a
-transition in either direction on either wire produces the correct *level* and
-nothing ever samples an edge. Rise/fall asymmetry does buy part of it back,
-and an earlier version of this paragraph was wrong to say otherwise: at a
-transparent-latch consumer the falling request guards nothing (no data can
-move between the consumer's node rising and falling), so only the rising edge
-has to be matched. `bd_delay #(.FASTFALL(1))` — every stage an
-`AND(prev, input)` — keeps the rise at N hops and flushes the fall in one, and
-the compute cells use it. Measured on the routed `xorshift_round` ring it
-recovers ~7% of the interval (17.70 → 16.43 ns), not the x1.5: the chains
-in a tightened design are short (6–9 links at 274 ps, ~1.6–2.5 ns), so
-their return-to-zero is a small share of a 16 ns cycle; the rest of the
-cycle is handshake and interconnect, which the fast fall does not touch.
-
-**Two-phase, measured.** `cells/rtl/bd_mlink.v` is a standalone MOUSETRAP
-link — latch-based `bd_mlink`, and `bd_flink`, the same controller with the
-data in the slice's flip-flops, clocked by the phase mismatch. Both were routed
-in the same harness as the four-phase rows (`xorshift_round`, xc7z010-1,
-every number an SDF back-annotated GLS of the routed netlist, nothing here is
-silicon). The SDF is the one `patches/nextpnr-xilinx-lut-perm-sink.patch`
-produces: before that fix every LUT input reached through a pin permutation —
-about 60% of them, including the same-slice hops of every delay chain and
-C-element — carried the placer's *estimate* (0 ps in-slice) instead of the
-routed wire, and an earlier version of this table was measured against it.
-Fusion on / cap 4 / gated FASTFALL / one slack stage / v9 placement, three
-route seeds each (`bdc/fusion_bench.py --route-seeds 3`, `BD_RESIZE_SEEDS=3`;
-six for the cap-4 row):
-
-| design | LUT sites | FFs | latency | fast-source interval | stalled-consumer interval | fresh seeds passing every gate |
-|---|---:|---:|---:|---:|---:|---|
-| `bd_link`, four-phase, fusion off (10 storage stages) | 360 | 0 | 15.7–16.3 ns | 10.0–10.7 ns | 15.6–16.0 ns | 3 / 3 |
-| `bd_link`, four-phase, fusion on cap 4 (3 stages) | 218 | 0 | 7.6–7.9 ns | 5.35–5.83 ns | 13.4–13.7 ns | 6 / 6 |
-| `bd_link`, four-phase, fusion on cap 8 (1 stage) | 156 | 0 | 3.9 ns | 5.9 ns | 18.0–18.1 ns | 3 / 3 |
-| `bd_flink`, two-phase, FF data, 2 stages (standalone, `bd_mlink.v`) | 201 | 64 | 6.7–8.9 ns | 5.2–6.5 ns | 8.2–9.5 ns | 1 / 2 |
-| synchronous twin (`cells/verify/sync_ref/`) | 71 | 129 | 3 periods | 2.3 ns (STA); GLS passes at 1.8 ns, fails at 1.7 | — | — |
-
-The corrected SDF moved the four-phase rows less than expected — the
-delay chains grew (fusion off went from 280 to 360 sites) but the control
-hops the old SDF had at 0 ps are 295 ps in the routed model, against
-~440 ps to the next tile row, so the cycle was already mostly interconnect.
-The 5.8 ns fast-source cycle of the cap-4 row is, on the routed GLS trace,
-the two-stage slack pipe's own ring: 1.49 ns for stage 0's request to reach
-stage 1 (858 ps to the one-link request delay, 632 on), 3.49 ns for stage 1's
-output handshake (the OR, the 4-link output cone delay, and 0.79 ns of
-harness wire for the acknowledge), 0.84 ns for stage 1's acknowledge back to
-stage 0. The fused xor cone's own 4-link delay finishes 0.3 ns before that
-acknowledge, so it is not on the cycle; the two stage-to-stage hops are
-716–858 ps because the walk paired stage 0 with the link in front of it and
-put stage 1 four tile rows on (295 ps is the in-tile hop). Pairing the two
-pipe stages instead was measured and rejected (six routes each: latency
-7.72 → 7.43 ns, fast interval 5.67 → 5.94 ns) — the link in front of the
-pipe then sits across the pipe's bank from stage 0, and the matched delay
-between those banks, which is on the same ring, grows by more than the hop
-saved; so was stacking three bank rows to seat all three C nodes in one row
-(`BD_ROW_BANK_ROWS=3`: 8.1 ns latency, the fast interval unchanged, every
-enable one row farther). What did move the row above was a placement bug:
-`rloc_stamp.py` flattened the hierarchy without joining the nets a module
-wires straight through (`assign a_ack = z_ack` in every fused unit), so the
-datapath LUTs on either side of such a pass-through were placed as if
-unconnected — 30 of 217 sites, fast interval 5.67 → 5.53 ns mean over the
-same six seeds. The stalled column is where the four-phase round trip lives
-and where two-phase removes 4–5 ns. The two-phase row is two routes sized independently against their
-own SDF (it has no resize loop yet): the second passes both GLS runs at the
-faster numbers but its route-derived request-vs-data margin is 24 ps against
-the 250 ps guard, so it is rejected, not counted. The flip-flop rows depend on
-`patches/nextpnr-xilinx-ff-timing.patch`: without it every slice FF is 100 ps
-setup, 100 ps hold, 100 ps clock-to-Q, and the synchronous twin's STA reads
-467 MHz where the device data gives 434. The synchronous period is the floor
-the model above predicts for this fabric: 5.4 / 2.3 = 2.3x on STA, 3.0x on
-the GLS period, either side of the 2.6–2.8x "realistic best" above.
-
-The real cost of two-phase is elsewhere. It is cheap for a linear pipeline,
-which is all Mousetrap is, and expensive for everything else. Four-phase has a
-rest state, so a C-element naturally means "both operands arrived"; two-phase
-has none, so joins become phase comparators and merges, muxes and arbiters lose
-the level they read. `bd_mux`'s correctness argument — the select is valid
-because control holds it "from ctl_req-rise until ctl_ack-fall" — has no
-two-phase translation. Switching would mean rewriting `cells/rtl/` rather than
-patching it. That is a real reason to have stayed, and a better one than the
-one previously given here.
-
-The fabric is not badly built; it is *specialised for exactly the thing being
-competed against*. Free flops in every slice, dedicated low-skew clock trees,
-carry chains, block RAM with a clock pin — every one of those is a subsidy the
-synchronous baseline collects and this backend cannot. The clearest example is
-in `cells/rtl/bd_latch.v`: storage is built from LUTs rather than the slice's
-own latch primitive, because that primitive's enable lands on the slice clock
-pin, reachable only through two clock wires per interconnect tile — and a
-self-timed pipeline wants one locally generated enable per stage. A 32-bit
-storage stage therefore costs 16 LUTs where the synchronous baseline gets 32
-flops for free.
-
-Removing the remaining fabric handicaps — an ASIC, delay lines that track —
-and switching protocol lands at roughly **parity**, not a win. Dynamatic is *dynamically*
-scheduled, so it already harvests the variable-trip-count advantage that async
-is usually sold on, and bundled data uses worst-case matched delays by
-construction so it does not recover per-operation variance either. Only
-dual-rail with completion detection would, at roughly twice the wires.
-
----
-
-## Open (August 2026)
-
-*Since then, stores are lowered: each block's control waits for its stores to
-complete (`research/data/suite/stores.md`). The guardband point is now handled
-by measuring this die's delay bands and judging each route on random delay
-draws (`research/SIM-VS-BOARD.md`).*
-
-- **Stores are refused, deliberately.** Dynamatic signals write completion with
-  a counter of outstanding stores. A counter needs an edge to count on, and
-  there is no clock. `emit.py` raises rather than fake it, because faking it
-  would report a program complete while a write is in flight. This needs a
-  design decision, not more code.
-- **The guardband is a median, not a bound.** Across 128 ring oscillators on
-  one die, the margin in use covers about half the population; 76 of 128 ran
-  slower than the model predicted, which is the direction a matched delay
-  cannot absorb. The scatter is per-route and does not cancel. This is the top
-  correctness risk and it is quantified, not fixed.
-- **One stability rule blocks tightening on most rebuilds.** A conservative
-  check on mux control inputs means tightening converges on roughly one rebuild
-  in three. The cause is measured — a link's control node sits ~1.4 ns from the
-  latch it drives, so the select is still moving when the mux has fired. The
-  fix is enable replication inside the frozen cell library, which breaks that
-  cell's LUT-sharing cost argument and so needs the argument re-derived.
-
----
-
-## Toolchain
-
-Built with openXC7 — yosys, `nextpnr-xilinx`, prjxray. No vendor tooling in the
-path, which means every result is reproducible from source, and also that the
-toolchain itself was a live suspect whenever hardware misbehaved. It turned out
-to be responsible three times, in each case writing a correct design into an
-incorrect bitstream — invisible to every file-based check and visible only on
-the die. Fixes are in `patches/`, two of them upstream.
-
-The general lesson, and the one that cost the most: **a lookup that silently
-defaults is worse than one that crashes**, and when simulation and silicon
-disagree, suspect the translators before the design.
-
-Every reported number is stamped with the toolchain revision that produced it,
-because that revision has changed underneath a measurement before.
-
----
+One person directed it; nearly all of the code and experiments are by Claude agents. Since October they have run on
+their own, each on its own branch: a research agent that designs experiments and runs them on a Slurm cluster, an auditor that rechecks its claims, a
+formal agent that proves the compiler's rewrites in Lean, an agent that patches nextpnr, and a board agent that runs
+every bitstream on the EBAZ4205. Each keeps a notebook (`JOURNAL.md`) on its branch, including the wrong turns.
 
 ## Related work
 
-Bundled-data on commercial FPGAs is not new ground, though it is filed under
-low-power and NoC design rather than under HLS, which makes it easy to miss.
+Bundled data on commercial FPGAs has been done before, mostly under low-power and network-on-chip design rather than
+high-level synthesis:
 
-- [Bhardwaj et al., *Towards a Complete Methodology for Synthesizing
-  Bundled-Data Asynchronous Circuits on FPGAs*, ISLPED
-  2019](http://www.cs.columbia.edu/~luca/research/bhardwaj_ISLPED19.pdf) —
-  two-phase Mousetrap pipelines on Virtex 7 through Vivado, NoC switches, with
-  matched delays controlled by manual LUT placement constraints. Reports 47%
-  lower energy-per-packet and 75% lower idle power against a synchronous
-  switch, at 28% more LUTs.
-- [*EDA-oriented FPGA Circuit Design Method for Four-phase Bundled-data*, IPSJ
-  JIP 31](https://www.jstage.jst.go.jp/article/ipsjjip/31/0/31_495/_pdf) —
-  four-phase on commercial FPGAs with automated constraint generation and delay
-  adjustment; the closest published relative of the tightening pass here.
-- [Moreira et al., *A Bundled-Data Asynchronous Circuit Synthesis Flow Using a
-  Commercial EDA Framework*, DSD
-  2015](https://www.inf.pucrs.br/~calazans/publications/2015-DSD_ACSD.pdf) —
-  ASIC rather than FPGA, but the relative-timing-constraint machinery is the
-  same problem.
-- [*Yak: An Asynchronous Bundled Data Pipeline Description
-  Language*](https://arxiv.org/pdf/2308.04189).
+- Bhardwaj et al., [*Towards a Complete Methodology for Synthesizing Bundled-Data Asynchronous Circuits on
+  FPGAs*](http://www.cs.columbia.edu/~luca/research/bhardwaj_ISLPED19.pdf), ISLPED 2019. Two-phase Mousetrap pipelines
+  on Virtex-7 through Vivado, with matched delays held by manual placement constraints.
+- [*EDA-oriented FPGA Circuit Design Method for Four-phase
+  Bundled-data*](https://www.jstage.jst.go.jp/article/ipsjjip/31/0/31_495/_pdf), IPSJ JIP 31. Four-phase on commercial
+  FPGAs with automated constraints and delay adjustment; the closest relative of our trim step.
+- Moreira et al., [*A Bundled-Data Asynchronous Circuit Synthesis Flow Using a Commercial EDA
+  Framework*](https://www.inf.pucrs.br/~calazans/publications/2015-DSD_ACSD.pdf), DSD 2015. ASIC, but the same
+  relative-timing problem.
+- [*Yak: An Asynchronous Bundled Data Pipeline Description Language*](https://arxiv.org/pdf/2308.04189).
 
-What is different here: the input is a **dataflow IR** rather than hand-written
-HDL, the toolchain is **fully open** rather than Vivado, there are **no manual
-placement constraints**, delay sizing is **automated per element after
-place-and-route**, and the baseline is a **dynamically scheduled** HLS compiler
-rather than a fixed-schedule one. That last point matters for reading the
-results: a dynamically scheduled baseline has already collected the
-variable-latency advantage async is usually measured against.
-
----
-
-## What this establishes
-
-*November 2026: the first paragraph below still holds, and now covers an
-automatic flow and 50 kernels on silicon. The second was written when the gap
-was 3.7x to 6.5x and has not held up: on this FPGA, at one corner, the gap to
-Dynamatic's default buffering is now 1.1x to 1.4x. That is still not faster,
-and still not compared with its MILP buffering. The August text follows.*
-
-
-Bundled-data asynchronous logic can be generated automatically from a dataflow
-IR and run correctly on a commodity FPGA through a fully open toolchain. That
-much works and is reproducible.
-
-It also establishes, with the terms separated, why you would not do it for
-speed on this platform: the win case is empty on a fabric this heavily
-optimised for synchronous design, and on ideal silicon the ceiling against a
-dynamically-scheduled baseline is parity. That is a negative result, but a
-clean one — every contributing term is named, measured where possible, and
-attributed to fabric, protocol or implementation.
+What differs here: the input is C through a dataflow compiler rather than hand-written HDL, the toolchain is open
+end to end, there are no manual placement constraints, every delay is sized automatically after routing, and the
+baseline is a dynamically scheduled HLS compiler. That last point matters: dynamic scheduling already takes the
+variable-latency advantage asynchronous circuits are usually credited with.
