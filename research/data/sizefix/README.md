@@ -73,8 +73,20 @@ most: all four PASS 17/17, EQUIVALENT, ANNOTATE_DONE, 0 SDF warnings. ns per ite
 rung x4s1_t1), FAILS 6/17. The same cut on x2 s1 PASSes 17/17: on x2 a short chain is hidden by the latch. So the x2
 rows rest on the rule's verify and the flow's draws, not on this GLS.
 
+**Reach on the suite** (suite61.sh, suite61_rows.tsv): the fixed rule on the 61 shipped routes' inputs of the rule5 check
+(/tmp/bot/runs/rv5/*/in, ruleval.sh's environment, both bands), against the checked tree's own outputs there.
+- **10 of 61 routes change, none ends with a negative row.**
+  - Seven move one line by one element at one or both bands: digitdiv, digitsum, divmods, gcd, iterative_division,
+    share_test_1, sqrtsub.
+  - test_flatten_array: 2 lines, -8 at 0.31.
+  - spmv: 2 lines, -15.
+  - iterative_sqrt: 4 lines, -115. Four fork-output links into steer selects (ULINK_N13 / N11 / N9 FOLINK,
+    UCONTROL_MERGE0_RLINK) go 45-52 -> 19-22. Each was held by a flat E row and fails at the floor by 4.1-4.8 ns, so the
+    bisection is doing the work. The same pattern as the predicated collatz.
+- **Rule wall:** 6532 against 5677 s summed over the 61 (1.151), median per route 1.120. npnr's v18 tally puts the
+  rule at 29.8 % of task wall, so this is about +4 % of a task, before the rule patches' 0.39.
+- Whether these cuts move P (they are not all on the critical cycle) is the A/B's question.
+
 **Not yet:**
-- The reach on the suite: the fixed rule on research/tools/rulefast's 61 route inputs against the checked tree
-  (/tmp/bot/runs/szfix/suite61.sh), to see which shipped routes it changes and what it costs in rule time.
 - A flow A/B (P, call latency, PASS, rule time) on the farm. It lands with the rule patches (landing (a)), as flow
   code, by that A/B.
