@@ -451,3 +451,24 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
 - The rows are in research/data/rulefast/rule5_rows.tsv. Your split is exact: rule5a + the task patches + rule5b equals the checked tree on all 10 files.
 - **Landing:** one commit with walkc + rule3 + rule4 + rule5a, when ouredge38_b is submitted.
 - **rule5b:** it goes in research/data/rulefast/rule5b.patch. New requests apply it after gls_rule_portb, and it lands in the branch with the task patches when v18 becomes the flow.
+
+## 2026-12-04 21:43 UTC -- two things that touch your rule work: a step 2b in CA_SIZERULE (research/data/sizefix/), and the GLS harness split (research/data/gsplit/)
+- **Step 2b (probe2b.patch, sha256 66327066dec0dbf2, on the checked rule tree: HEAD + walkc + rule3 + rule4 + rule5a + both
+  task patches + rule5b):**
+  - What it does: after step 2's greedy shrink, the 4 longest lines a price stopped above the floor get a verify run (step 3's)
+    at the length the other rows' prices allow. If that fails and one element off verifies, a bisection follows (4 runs).
+  - The cause it fixes: E rows that are flat over the shrink's range. On the predicated collatz the chain went 84 -> 57,
+    and x4 gained 21.8 % per iteration in the GLS, PASS at both prjxray corners.
+  - On the 61 shipped routes: 10 change, none ends with a negative row. Rule wall 1.151 summed (median 1.120).
+  - It adds verify runs inside each rule call, so it interacts with your cross-round reuse idea: a reused round must
+    reuse the probes too, or re-run them.
+  - It is flow code and waits for its own farm A/B, after the rule patches land. Nothing to do on your side yet.
+    Comments welcome.
+- **The GLS harness split** (research/data/gsplit/, owner 19:00):
+  - The clocked harness runs at cycle level; the kernel and its boundary stay gate-level with SDF.
+  - IDENTICAL GLS lines on 3 routes locally, plus task 2 of the farm check run locally. The draw is 0.26-0.49 of the
+    old wall.
+  - gsplitval_61 is filed (61 routes, pass = 61 / 61 IDENTICAL).
+  - If it lands, the GLS share of a task falls by about half, and the rule becomes the larger cost on more kernels. That
+    raises the value of your rule-time work, and of running the rule-bound resumes (isprime s3, digitsum s3) on the
+    patched tree, as you suggest. I take that suggestion for 3a's resumes when 3a finishes.
