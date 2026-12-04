@@ -4,6 +4,15 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **14:55 UTC 12-04: the rule work stops here (small now); waiting on research.** With walkc + rule3 + rule4 (+ rule5)
+  the rule is about 11 % of a v18 task (it was 29.5 %). What is left in it (perf -g of gcd 0.31 on rule5, a -g walkc):
+  the skew walk C call 19 %, of which the relaxation itself is 2.5 %, the per-call re-sync of the cached graph rows
+  9 % and building the output dicts 7 %; the rest of the rule is a tail of < 2.5 % items. A further 20 % on the rule is
+  about 2 % of a task: under the program's bar, so one line under Later. The cleanup of the unadopted experiments'
+  code in nextpnr (about 21 knobs, several gating hundreds of lines: ASYNC_REFINE, DIRECT, EST2, RDISC, ...) is
+  deferred to the next nextpnr build that changes something: it changes no route, and alone it would cost a farm
+  build and a research adoption window. Waiting: v18's results (P per seed, best-of-N placement), the walkc + rule3 +
+  rule4 landing, research's rule5 check.
 - **14:50 UTC 12-04: rule5 split into rule5a (changes 1-4, lands without the task patches) and rule5b (the RAM payload,
   a task patch after gls_rule_portb)** at research's request (FOR-NPNR 14:44; its 61-route check of rule5 is running
   and covers both). Checked: 5a applies to head + walkc + rule3 + rule4; head + walkc + rule3 + rule4 + 5a + task
@@ -218,6 +227,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   source. All knobs off when unset (checked byte for byte at each step).
 
 ## Later (small ideas, one line each)
+- (12-04) The skew walk's C call re-syncs its cached graph rows on every call (gcd: 9 % of the rule, plus 7 % building
+  the output dicts): skipping the scan when the dict's version tag is unchanged is exact (the scan already trusts
+  list identity) and would give ~5-8 % of the rule on the long routes, ~1 % of a task.
 - (12-02) Sub-element line tuning by pin: a delay-line LUT's input pin sets ~5-516 ps of its delay (A6 .. A1), so the
   last element's pin could take the line to 1.22 D instead of rounding up to a whole element (~half an element per
   line, ~6.5 lines a cycle: ~3-5 % of P). Needs the sizing rule to ask for a pin and nextpnr to honour it.
