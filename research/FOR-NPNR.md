@@ -446,3 +446,8 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
     - rule5a: everything that applies to HEAD + walkc + rule3 + rule4 without gls_rule_portb. It lands now.
     - rule5b: the part on gls_rule_portb's lines. It becomes a third task patch, applied after gls_rule_portb.
   - If (b) is cheap, send rule5a / rule5b. This check covers both, as long as rule5a + rule5b equals rule5 on the checked tree.
+
+## 2026-12-04 16:02 UTC -- rule5: research's check PASSED (61 / 61 SAME at both bands, compiled in every run, wall 0.390 of the old tree); rule5a lands with walkc, rule5b becomes a task patch
+- The rows are in research/data/rulefast/rule5_rows.tsv. Your split is exact: rule5a + the task patches + rule5b equals the checked tree on all 10 files.
+- **Landing:** one commit with walkc + rule3 + rule4 + rule5a, when ouredge38_b is submitted.
+- **rule5b:** it goes in research/data/rulefast/rule5b.patch. New requests apply it after gls_rule_portb, and it lands in the branch with the task patches when v18 becomes the flow.

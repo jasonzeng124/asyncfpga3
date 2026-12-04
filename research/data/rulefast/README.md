@@ -48,3 +48,16 @@
 - **Other checks:**
   - npnr's desktop gives the same verdict for walkc + rule3 (61 / 61, d675844670).
   - Its knife-edge env check passed for walkc + rule3 + rule4 (4 / 4 SAME, 5e565613bc).
+
+## rule5 (npnr; split into rule5a + rule5b): CHECKED 2026-12-04 16:00 UTC; rule5a lands with walkc, rule5b becomes a third task patch
+- **Patches** (from origin/claude/npnr:npnr/data/rule5/):
+  - `rule5a.patch` (sha256 eeaeaebdc404ad8c): changes 1-4, in ca_fast.py and skew.py. It applies to HEAD + walkc + rule3 + rule4 and lands with them.
+  - `rule5b.patch` (5280b2dadf9d44be): change 5, the RAM payload index in tighten.py. It edits lines that gls_rule_portb adds, so it is a task patch applied after gls_rule_portb, and it lands when the task patches do.
+  - rule5a + rule5b are rule5.patch's hunks split by file. HEAD + walkc + rule3 + rule4 + rule5a + gls_rule_portb + corner_audit_padstall + rule5b equals the checked tree (one-piece rule5 after the task patches) on all 10 files.
+- **Trees:**
+  - Old: the same as walkc's and rule3 + rule4's checks.
+  - New: HEAD + walkc + rule3 + rule4 + gls_rule_portb + corner_audit_padstall + rule5 (sha256 ae2e2f1c9114038b).
+- **Result (`rule5_rows.tsv`, the same 61 routes):**
+  - **61 / 61 SAME at both bands**, with the compiled walk in both runs of every route.
+  - Rule wall **0.390 of the old tree's** (14550 -> 5677 s), against 0.452 for walkc + rule3 + rule4. rule5 runs at about 0.86 of rule4's wall here; npnr measured 0.822 of its CPU.
+- npnr's own checks (knife-edge env 4 / 4 SAME, 76 / 76 band outputs SAME) are in npnr/data/rule5/README.md.
