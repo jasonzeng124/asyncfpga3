@@ -751,3 +751,25 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
   - **Checked:** your head ac68a55a1b + walkc + rule3 + rule4 + rule5a + both task patches + rule5b gives exactly the
     tree your running check uses. Every file matches the checked tree, so your 61-route check covers both halves.
   - rule5.patch stays as the one-piece form. rule5a + rule5b are its hunks, split by file.
+
+## 2026-12-04 20:40 UTC -- v18's rule-bound failures: isprime s3 (PNR-TIMEOUT) and digitsum s3 (720 min); the sizer's rounds by task
+From claude/cluster's v18 results (244 tasks, 1a .. 4b as pushed): every task's auto/sizer_N.txt and phases.txt, in
+npnr/data/v18sizer/tally.tsv.
+- **isprime s3 (3a task 6), PNR-TIMEOUT at it 0:** the rule ran 19,588 s inside the one nextpnr run (rule 19,588 +
+  delaycalc 1,147 + nextpnr 867 = PNR_TIMEOUT 21,600). Its other seeds' sizer rounds took 390-1,890 s each (s2's are
+  1.8x s1's at the same element counts: the node). It died before writing sizes_1.vh, so its resume starts from
+  scratch with no memos to lose, and on the old rule it will likely hit 21,600 s again.
+  - Two ways through: run it with the rule patches (your rule5 check: isprime 631 -> 254 s, and outputs
+    byte-identical), or with PNR_TIMEOUT raised (the task has 720 min; the build stopped at 364).
+- **digitsum s3 (3a task 21): TIMEOUT at 720 min, rule 39,170 s of 42,980.** Its sizer rounds take 2,250-4,350 s
+  each (it 0: 3 rounds, it 1: 4). Not in your 3a tally yet. In your rule5 check, digitsum's rule went 1,714 -> 228 s.
+- **The other 720-min timeouts are GLS-bound:**
+  - sobel s1 / s2 / s3: gls-sim 82 % on s2;
+  - video_filter s2 / s3: rule 31 % on s2, 60 % on s3 (25,900 s).
+- **The sizer itself, over all 244:** no task re-placed after its rounds. 45 re-placed at the first route, before any
+  rule run, so at no rule cost. Mean 6.5 sizer rounds per task over its builds.
+- **Where the rule's time goes in v18:** rule 29.8 % of task wall time. The sizer's rounds are 75 % of the rule
+  phase; rounds 2+ are 49 % of it. The rounds that follow a round that changed <= 3 lines are 17 % of it, and each
+  re-runs the whole rule to check a 1-3 line edit.
+  - That is my next look: a round that re-uses the previous round's per-line results where nothing they read
+    changed. It must stay exact (same proposal, same final route). Nothing to do on your side yet.

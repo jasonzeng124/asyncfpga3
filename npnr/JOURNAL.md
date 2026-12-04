@@ -4,6 +4,16 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **20:40 UTC 12-04: v18's rule-bound failures, and the sizer's rounds tallied** (npnr/data/v18sizer/tally.tsv, 244
+  tasks; FOR-RESEARCH 20:40):
+  - **The failures:** isprime s3 PNR-TIMEOUT (rule 19,588 s inside the one nextpnr, PNR_TIMEOUT 21,600; no state
+    saved, so a resume on the old rule likely dies again) and digitsum s3 720-min TIMEOUT (rule 39,170 s). The rule
+    patches cut both (research's rule5 rows: isprime 0.40, digitsum 0.13).
+  - **The sizer:** no re-place after the rounds; 45 at the first route, which cost no rule time.
+  - **The rule's time:** 29.8 % of v18 task wall. Sizer rounds are 75 % of the rule, rounds 2+ 49 %, and rounds
+    after a <= 3-line edit 17 %.
+  - **Next:** exact cross-round reuse of per-line results. A whole round re-run to check a 1-3 line edit is the
+    rule's biggest remaining structural cost: after the landing, about 6 % of a task, and more on the long tails.
 - **17:55 UTC 12-04: v18's two 720-min timeouts are GLS-bound, not mine** (claude/cluster
   results/suite13t_s5a_v18_2b/{21,31}/phases.txt, partial): sobel s2 gls-sim 81.7 %, rule 13.5 %, nextpnr 0.2 %;
   video_filter s2 gls-sim 60.3 %, rule 31.1 % (13,341 s), nextpnr 0.6 %. The rule part is what walkc + rule3-5 cut
