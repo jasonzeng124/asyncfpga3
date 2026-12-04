@@ -86,7 +86,7 @@ memory anywhere in the kernels (no `reg x [..]` arrays), so the sync-read hazard
 | test | deps pairs (blocks) | bdc at HEAD | with the rule | RTL plain | RTL flow | RTL flow500 |
 |---|---|---|---|---|---|---|
 | atax | store5 -> load3 (y; 4/4) | emits (silently) | **emits** | PASS 3/3 | PASS 3/3 | PASS 3/3 |
-| bicg | store4 -> load2 (s; 2/2) | emits (silently) | **emits** | bench COMPILE FAILED (`p_end_req` declared twice) | same | same |
+| bicg | store4 -> load2 (s; 2/2) | emits (silently) | **emits** | bench COMPILE FAILED (`p_end_req` declared twice); with portname.patch PASS 3/3 | with the patch PASS 3/3 (GATE_NRUNS=1; =2 trips the repeatability latch, see below) | with the patch PASS 3/3 |
 | divergent_paths | load0 <-> store1 (a; 1/1) | emits (silently) | **emits** | PASS 3/3 | PASS 3/3 | PASS 3/3 |
 | loop_array | store1 -> load0 (c; 1/1) | emits (silently) | **emits** | PASS 7/7 | PASS 7/7 | PASS 7/7 |
 | test_memory_9 | store1 -> load0 (a; 1/1) | emits (silently) | **emits** | PASS 7/7 | PASS 7/7 | PASS 7/7 |
@@ -112,7 +112,22 @@ remsi), kmp (5 accessors), trisolv (memref > 1024 words).
 
 bicg: the frontend names the memref `p`, so its memEnd port is `p_end`; bdc/emit.py `portname()` (and cells/hw/
 gen_bench.py line 174, the same rule) prefixes the reserved `end` result with `p_`, giving a second `p_end`. Independent
-of memory order; not fixed here (a fix renames ports only where they collide, in both files).
+of memory order. **Fix drafted, not landed (bdc is flow code; it lands with emit_deps.patch, after v18's freeze):
+`portname.patch`** (sha256 58b92249bd0e98e4, bdc/emit.py and cells/hw/gen_bench.py, +14 -2): portname() also prefixes
+"p_" + a name that would itself take the prefix, so the rule is one-to-one (`end` -> p_end as before; bicg's `p_end`
+-> p_p_end). No name any routed circuit had changes. Checked 2026-12-04 (/tmp/bot/pncheck, HEAD 7703e1619d vs HEAD +
+the patch):
+- every build/frontend fixture (111), emitted plain (top) and in the bench's mode (--no-top --host-mem), and its bench
+  (gen_bench.py): byte-identical except bicg's bench (its memEnd wire / sink renamed). 65 emit, 46 refused by both
+  with the same message; gen_bench fails on 4 kernels in both.
+- bicg end to end, zero-delay RTL (rtl.sh's three modes on its force-mc fixture, with emit_deps.patch; expected
+  values and arrays from oracle_mem.sh on the C): plain PASS 3/3, flow PASS 3/3, flow at 500 ps/arc PASS 3/3, all
+  with GATE_NRUNS=1 (`rtl/bicg_portname.txt`).
+- With rtl.sh's GATE_NRUNS=2 for flow, bicg is FAIL 0/3, and that is the harness, not the circuit: every array and the
+  last run's result equal the C's two-run answer (00025ff0 after one run, 0002612f after two, call 0), but bicg
+  returns a value built from arrays it writes, so its two runs differ and the bench's repeatability latch (mism_st bit
+  0) rejects the batch. The other six pass flow with two runs, so their runs returned equal values. So bicg goes into
+  memorder_cov only with GATE_NRUNS=1.
 
 ### The negative control (rtl/negctl.txt; rtl.sh's neg_* jobs)
 

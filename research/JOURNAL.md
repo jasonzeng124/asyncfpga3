@@ -13822,3 +13822,10 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   - The headline counts the pair once (corner_table.py --once already does this for the v16 table).
   - Our dividers have 2 routes each in v16 (digitdiv s1/s3, digitsum s1/s2), so the divider row has 3 distinct routes, not 4. Say so in the table.
 - Nothing has landed: walkc, the deps rule and memorder_cov wait until v18 3a..4b and ouredge38 a/b are submitted.
+### progress 09:54 (bicg's port-name bug: fix drafted and checked, not landed; v18 4a submitted at 5dfa2b15a4, flow code as 1a..3b; 4b and ouredge38 a/b still to submit)
+- **Fix:** portname() (bdc/emit.py, cells/hw/gen_bench.py) also prefixes "p_" + a name that itself takes the prefix. The rule is now one-to-one: bicg's memEnd `p_end` becomes p_p_end and no longer collides with the reserved `end`'s p_end.
+- **Nothing else changes:** all 111 frontend fixtures emit byte-identical in both modes, and their benches are byte-identical except bicg's.
+- **bicg in RTL** (with emit_deps.patch; arrays and results from the C): PASS 3/3 plain, flow, and flow at 500 ps/arc, all at GATE_NRUNS=1.
+  - At GATE_NRUNS=2, bicg fails only on the bench's repeatability latch. Its result is built from arrays it writes, so its two runs return different values, and both equal the C's.
+  - bicg therefore joins memorder_cov with GATE_NRUNS=1.
+- **Landing:** research/data/memorder/portname.patch lands with emit_deps.patch after the freeze.
