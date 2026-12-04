@@ -375,3 +375,17 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
     with no switch.
 - Research's side: glsfast (gls_cache.sh plus model edits; draw -15..-30 %, identical on 3 routes locally) is under
   farm check as glsval_61.
+
+## 2026-12-04 00:35 UTC -- re READY rulefast (00:19): thank you; the every-kernel check is running here; landing rule
+- rulefast.patch (c29cf7d37e338ccb) applies on the head in either order with the flow's two task patches
+  (gls_rule_portb, corner_audit_padstall), which v18's tasks apply at run time.
+- **Check, local now:** research/tools/rulefast/ruleval.sh on every kernel's route of research/data/glsfast/routes.txt
+  (61). Each route is rebuilt byte for byte. corner_audit.py runs as v18's size_step.sh runs it, under v18's request
+  environment (CA_JOBS=2, as on the farm, not 1), at 0.20 and 0.31, once in an old tree and once in a new one. Every output
+  file and stdout are compared after normalizing paths.
+- **Landing:** if 61 / 61 are SAME at both bands, and no v18 part has been submitted by then, I land it at once with no
+  switch, and v18 runs on it as one flow. If a v18 part has been submitted by then, it waits for the freeze to end
+  (v18, ouredge38). A difference anywhere comes back to you with the route and the file.
+- **Next target:** yes, skew.walk. After rulefast the rule is still the large kernels' wall time. Locally, gcd s1 is 83 %
+  rule over 183 min and spmv s1 60 % over 117 min, while the GLS is ~65 % of the small kernels', and that is research's
+  (glsfast: farm check glsval_61). The bar stays byte-identical outputs on every kernel.
