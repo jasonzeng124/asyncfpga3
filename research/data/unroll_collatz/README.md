@@ -53,3 +53,178 @@ cover it. The negative control below must be able to fail.
   come from the C (kernel_oracle.sh) on every call.
 - Negative control: a defect larger than the harness can hide, for example the matched delay cut well below the
   chain, or a wrong steps increment. It must FAIL.
+
+## RESULT (added 2026-12-04 17:46 UTC by the helper; worktree /tmp/bot/wt_unr, scratch /tmp/bot/runs/unr)
+
+**Flow-trimmed, measured-band GLS, 4 seeds each: x2 runs 9.89 ns per iteration (8.81-11.23), 16983 ns per call
+(15180-19164); x4 runs 8.01 ns per iteration (7.71-8.29), 14295 ns per call (13800-14760).** Against the single-loop x1
+testbed, flow-trimmed (13.78 / 23169): x2 0.72 / 0.73, x4 0.58 / 0.62. Against shipped v16 (14.02 / 23616): 0.71 / 0.72
+and 0.57 / 0.61. Against Dynamatic's static 9.45 ns: x2 1.05 x, x4 0.85 x; against its GLS edge (~7.6 ns): x2 1.30 x,
+x4 1.05 x. Both are inside the predicted ranges (x2 9.3, 8.5-10.5; x4 7.2, 6.3-8.5) and above the point predictions.
+**Every call is right against the C.** All 32 runs (2 forms x 4 seeds x {untrimmed, trimmed} x {col18, col_wide}) give
+PASS 17/17 on col18 and 16/16 on col_wide, VERDICT EQUIVALENT, ANNOTATE_DONE, and 0 SDF warnings / errors.
+
+**Where the measurement departs from the prediction, and why.** The handshake floor and the logic both came out as
+predicted. The departure is how long the flow keeps the one chain.
+- **The floor did not move.** The flow's event graph (cycdecomp, trimmed routes) puts the per-trip cost outside uloop's
+  chain at 7.1 ns for x1 (5.9-8.0), 7.65 ns for x2 (6.9-8.1) and 7.97 ns for x4 (6.7-9.5). That is links' lines, wire
+  and arcs, against the prediction's ~7.4.
+- **The data grew as predicted for x2 and by less for x4.** Rule A's data peak (the sizer's last round, 0.31) is 4.45 ns
+  for x1 (4.16-4.97), 8.69 ns for x2 (8.16-9.27) and 13.54 ns for x4 (12.47-14.26). That is +4.2 ns for the second step
+  (the prediction said ~4) but only +2.4 ns for each of the third and fourth: the ripple adders overlap, which is the
+  prediction's downward case.
+- **The flow-trimmed chain is up to 2.0 x what rule A needs (x2 1.0-1.8, x4 1.5-2.0). This is the departure.** Rule A's own clean length on each route (the
+  rungs below) is 25-28 elements for x2 and 41-50 for x4. The flow ended at 28-44 for x2 (mean 37) and 71-84 for x4
+  (mean 78). As a result the trimmed chain is 9.5-14.8 ns for x2 (mean 12.1; predicted ~10.4) and 23.3-24.4 ns for x4
+  (mean 23.7; predicted ~18.4). Per trip (P) that is 19.8 ns for x2 (17.6-22.5; predicted 18.6) and 31.7 ns for x4
+  (30.5-32.9; predicted 28.8).
+- **What holds the chain: rule E at the steer's select, the same row that held x1.** The row is
+  `E bd_steer ucond_br0 req ... sel ... launch ulink_a.ctl`, from the sizer's and the trim's own "bound by" lines
+  (flowtrim/NAME_uloop_bound.txt). After the flow's trim, 7 of 8 routes are bound by E (24-562 ps left at the tighter
+  corner). Only x2 s1 is bound by rule A (28 elements, 31 / 109 ps left). x4 s1 is the odd one: E has 585 / 562 ps
+  left there, about two elements, yet the trim-mode rule proposed no cut (step 2: "the rule moves no line on the
+  critical cycle"). That was not investigated.
+- **E's margin does not depend on the chain over this range.** Re-timed on the same route with the chain cut by LUT
+  INIT, E is unchanged to the ps:
+  - x2 s4: +88 / +24 at both 44 and 25 elements;
+  - x2 s3: +643 / +561 at both 42 and 27;
+  - x4 s1: +585 / +562 at both 82 and 41;
+  - x1 s1: +432 / +362 at both 23 and 15.
+- **Why the flow cannot cut it.** The in-place sizer and the trim price every chain element at its mean step against E,
+  so neither can cut further than E's margin allows, re-timing after every step. Two consequences:
+  - On a route where E's margin is under one element, the chain stays at the start length the build was given. That is
+    44 for x2 and 84 for x4, chosen by me (start_x2.vh, start_x4.vh). The chains of x2 s4, x4 s1 and x4 s4 never
+    moved: the trim cut only the ulink_c ack line on x2 s4 and x4 s1, and nothing at all on x4 s4.
+  - Elsewhere the trim cut 1-2 elements a step until its step budget ran out (AUTO_TRIM_MAX, 6 steps). Round 2 then
+    found no new line on the cycle: x2 s3 went 42 -> 35, x4 s2 82 -> 71, x4 s3 83 -> 74, and each was still cutting when
+    it stopped.
+  - So the measured figure is partly my start guess. x1's start (24, against rule A's 11-16) was held the same way;
+    the starts here are a similar 1.6-2.1 x rule A's need, so the comparison with x1's 13.78 is like for like, but it is
+    not the forms' floor.
+- **The exit trip costs a whole trip.** The loop is rotated as in x1 (the n != 1 test at the head of each trip), so
+  a call takes ceil(steps / k) + 1 trips, and the exiting trip pays the chain. vec_slope's fixed part per call is 54.6
+  ns for x1 (52.4-55.9), 59.7 for x2 (56.8-62.0) and 81.3 for x4 (79.2-84.2). So the per-call ratio is worse than the
+  per-iteration ratio, x4 0.62 against the predicted ~0.56. The leftover guarded steps of the last trip are correct, as
+  predicted, but they do not come free: they ride in a full trip.
+
+**Diagnostic: the forms with the chain the rule asks for (rungs, NOT sizes, NOT flow output).** Each route's chain is
+cut by LUT INIT only (trim_lines.py --partial; same placement, routing and SDF) to the first rung that the sizer's own
+rule (size_step.sh: 0.20 and 0.31 merged, race check) re-times as CLEAN. The search goes in steps of 2 from rule A's
+"tighten to" (rung_search.sh), so a rung can be one element above the minimum. Then the measured-band GLS on col18.
+x2 s1 uses its flow-trimmed route, which already stopped at rule A (28). All give PASS 17/17, EQUIVALENT.
+
+| form | rule-clean chain (s1 / s2 / s3 / s4) | ns / iteration (mean, range) | per call | / x1 rung | / Dyn 9.45 | / Dyn edge 7.6 |
+|---|---|---|---|---|---|---|
+| x1 (single-loop routes) | 15 / 16 / 11 / 14 | 10.951 (9.826-12.349) | 18555 | 1 | 1.16 | 1.44 |
+| x2 | 28 / 28 / 27 / 25 | 8.456 (8.295-8.805) | 14616 | 0.772 / 0.788 | 0.89 | 1.11 |
+| x4 | 41 / 46 / 45 / 50 | **5.589** (5.054-6.097) | 10179 | **0.510 / 0.549** | **0.59** | **0.74** |
+
+- x1 s1's rung at 15 gives 11.517 / 19464, which is single-loop's own number for that rung, to the ns.
+- These rows show what predicated unrolling gives once the chain is sized to the rule's need, not to E's pricing. With
+  a rule-clean chain, x4 is under Dynamatic's GLS edge. With the flow's sizing it is not.
+- The gap is a flow issue, the same one single-loop found on x1 (the sizer's and the trim's pricing against a flat E
+  row, then the trim's step budget). It is not a property of the form.
+
+### Per form and seed (flow-trimmed is the comparison; GLS at `meas`, col18 17 calls + col_wide 16 calls, expected values from the C)
+| form | seed | chain sized -> flow-trimmed | P per trip untrimmed -> trimmed (ps) | ns / iter untrimmed -> **trimmed** | per call trimmed (ns) | col_wide ns / iter trimmed | PASS col18 untr / trim | PASS col_wide untr / trim | / x1 same seed (iter / call) | / v16 (iter / call) | / Dyn 9.45 | / Dyn edge 7.6 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| x2 | 1 | 36 -> 28 | 20160 -> 17611 | 10.098 -> **8.805** | 15180 | 8.829 | PASS 17/17 / PASS 17/17 | PASS 16/16 / PASS 16/16 | 0.659 / 0.675 | 0.613 / 0.627 | 0.93 | 1.16 |
+| x2 | 2 | 42 -> 41 | 20843 -> 20572 | 10.391 -> **10.277** | 17640 | 10.344 | PASS 17/17 / PASS 17/17 | PASS 16/16 / PASS 16/16 | 0.711 / 0.727 | 0.731 / 0.746 | 1.09 | 1.35 |
+| x2 | 3 | 42 -> 35 | 20956 -> 18477 | 10.509 -> **9.266** | 15948 | 9.222 | PASS 17/17 / PASS 17/17 | PASS 16/16 / PASS 16/16 | 0.638 / 0.655 | 0.669 / 0.684 | 0.98 | 1.22 |
+| x2 | 4 | 44 -> 44 | 22551 -> 22467 | 11.284 -> **11.225** | 19164 | 11.230 | PASS 17/17 / PASS 17/17 | PASS 16/16 / PASS 16/16 | 0.879 / 0.888 | 0.812 / 0.822 | 1.19 | 1.48 |
+| x4 | 1 | 82 -> 82 | 32746 -> 32729 | 8.278 -> **8.266** | 14760 | 8.354 | PASS 17/17 / PASS 17/17 | PASS 16/16 / PASS 16/16 | 0.618 / 0.657 | 0.575 / 0.610 | 0.87 | 1.09 |
+| x4 | 2 | 82 -> 71 | 34159 -> 30543 | 8.622 -> **7.713** | 13800 | 7.793 | PASS 17/17 / PASS 17/17 | PASS 16/16 / PASS 16/16 | 0.534 / 0.569 | 0.549 / 0.583 | 0.82 | 1.01 |
+| x4 | 3 | 83 -> 74 | 33113 -> 30594 | 8.382 -> **7.757** | 13860 | 7.818 | PASS 17/17 / PASS 17/17 | PASS 16/16 / PASS 16/16 | 0.534 / 0.569 | 0.560 / 0.594 | 0.82 | 1.02 |
+| x4 | 4 | 84 -> 84 | 32858 -> 32858 | 8.290 -> **8.290** | 14760 | 8.354 | PASS 17/17 / PASS 17/17 | PASS 16/16 / PASS 16/16 | 0.649 / 0.684 | 0.600 / 0.633 | 0.88 | 1.09 |
+| x2 | mean | 41.0 -> 37.0 (36-44 -> 28-44) | 21128 -> 19782 | 10.571 -> **9.893** (8.805-11.225) | **16983** (15180-19164) | 9.906 | | | **0.718 / 0.733** | 0.706 / 0.719 | **1.05** | **1.30** |
+| x4 | mean | 82.8 -> 77.8 (82-84 -> 71-84) | 33219 -> 31681 | 8.393 -> **8.006** (7.713-8.290) | **14295** (13800-14760) | 8.080 | | | **0.581 / 0.617** | 0.571 / 0.605 | **0.85** | **1.05** |
+
+- **Untrimmed (as sized in place):** x2 10.571 ns per iteration (10.098-11.284), 18102 ns per call; x4 8.393
+  (8.278-8.622), 14961.
+- "/ x1 same seed" compares with single-loop's flow-trimmed route of the same seed number. That is a different design
+  and placement, not a pinned-seed A/B.
+- **Reproducibility check:** x4 s4's trim changed nothing. Its fasm and bit are md5-identical to the untrimmed route
+  (builds.txt), and its GLS gives the untrimmed numbers to the ps.
+- **Identical col_wide rows on different routes:** x4 s1 and s4 have identical col_wide rows (3280 cycles, 8.354)
+  although their SDFs differ (annot.sdf 6b4d17b0 / 4a0c6f99). The bench reports latency in 12-ns host cycles, and the
+  two P differ by 0.4 % (32729 / 32858 ps), which is under one host cycle on every col_wide call. On col18 they differ
+  (8.266 / 8.290).
+- **x2 s1's trimmed cycle** carries ulink_a's ack line as two 1516 ps wires (C node -> uack g[0]). That is 3.0 ns of
+  the 17.6 ns trip.
+
+### All diagnostic rungs (rule re-run on the rung; GLS col18; research/data/unroll_collatz/rungs/)
+| route | rung (chain, elements) | rule re-run (0.20 / 0.31: A margin; E) | GLS col18 | ns / iter | per call |
+|---|---|---|---|---|---|
+| x1s1 | 15 | clean 0 (A +999 / +531; E +432 / +362) | PASS 17/17 | 11.517 | 19464 |
+| x1s2 | 16 | clean 0 (A +1137 / +643; E +326 / +262) | PASS 17/17 | 12.349 | 20808 |
+| x1s3 | 11 | clean 0 (A +524 / +31; E +344 / +269) | PASS 17/17 | 10.114 | 17208 |
+| x1s4 | 14 | clean 0 (A +714 / +227; E +201 / +179) | PASS 17/17 | 9.826 | 16740 |
+| x2s1 | 1 | short 6 (A -6638 / -7656; E -2148 / -2663) | PASS 17/17 | 4.919 | 8796 |
+| x2s2 | 25 | short 1 (A +859 / -116; E +337 / +311) | PASS 17/17 | 7.879 | 13668 |
+| x2s2 | 28 | clean 0 (A +1672 / +697; E +337 / +311) | PASS 17/17 | 8.295 | 14364 |
+| x2s3 | 27 | clean 0 (A +1265 / +251; E +643 / +561) | PASS 17/17 | 8.323 | 14400 |
+| x2s4 | 25 | clean 0 (A +1609 / +593; E +88 / +24) | PASS 17/17 | 8.399 | 14520 |
+| x4s1 | 1 | short 6 (A -9814 / -11301; E -1559 / -1982) | FAIL 6/17 | NA | NA (a hang) |
+| x4s1 | 41 | clean 0 (A +1882 / +395; E +585 / +562) | PASS 17/17 | 5.054 | 9288 |
+| x4s2 | 46 | clean 0 (A +2181 / +529; E +931 / +817) | PASS 17/17 | 5.781 | 10512 |
+| x4s3 | 45 | clean 0 (A +2219 / +582; E +594 / +521) | PASS 17/17 | 5.424 | 9936 |
+| x4s4 | 50 | clean 0 (A +2300 / +627; E +135 / +54) | PASS 17/17 | 6.097 | 10980 |
+
+The short rungs (x2 s2 25, x2 s1 1, x4 s1 1) are measurements, not sizes. CLAUDE.md: the rule stays the gate until
+the board-fidelity GLS reproduces the board.
+
+### Negative controls
+| control | what it is | col18 | col_wide | could it fail? |
+|---|---|---|---|---|
+| wrong increment, routed | ctl_x2_inc2.v (x2 with `steps += 2` on every continuing trip), built as x2 s1 (seed 1, start_x2.vh, sizer: ULOOP 44, sdf 9a588292), measured-band GLS | **FAIL 11/17** | **FAIL 10/16** | yes, and it did. The 6 wrong col18 calls are exactly the odd step counts, each one too high (0x6f -> 0x70, 0x105 -> 0x106, 1 -> 2, 0xf -> 0x10, 0xdf -> 0xe0, 0xa1 -> 0xa2). EQUIVALENT, no hang |
+| chain cut to 1, x4 | x4 s1's route with uloop's chain at 1 element by LUT INIT (rule: short 6, A -9.8 / -11.3 ns) | **FAIL 6/17** (1 hang, wrong answers) | not run | yes, and it did. Four steps of data (12.5-14.3 ns at 0.31) outrun what the ring's handshake hides |
+| chain cut to 1, x2 | x2 s1's route, chain at 1 element (rule: short 6, A -6.6 / -7.7 ns) | PASS 17/17 (4.919 ns / iter) | not run | yes, and it did not: as in single-loop, ulink_a's latch closes a full four-phase phase after its request (bd_link.v: it closes when its node falls), so two steps of data still land in this GLS (no scatter). The rule says short and stays the gate |
+| RTL, wrong increment / no hold | ctl_x2_inc2.v, ctl_x2_nohold.v (`n2 = step(n1)` always), ctl_x4_inc4.v (`steps += 4` always), zero-delay RTL on the cells' models | FAIL 11/17, 11/17, 4/17 | FAIL 10/16, 10/16, 4/16 | yes (rtl_results.txt) |
+
+The two timing controls bracket the testbed. At x2 the matched delay is not needed in this GLS: the ring's handshake
+already covers two steps. At x4 it is needed: four steps do not fit inside the handshake. The rule-clean x4 rungs (41-50)
+pass and the 1-element rung fails.
+
+### Method as run
+- **Design:** collatz_x2.v and collatz_x4.v, hand-written in collatz_single.v's style. Module bdc_collatz is
+  byte-identical to collatz_single.v except DELAY_ULOOP's default. Only uloop's combinational body changes: the owner's
+  predicated form with bdc's step expressions. The loop is rotated as in x1: the n != 1 test sits at the head of the trip
+  on the merged n, stored in ulink_a and read by the steer. A continuing trip adds 1..k, the exiting trip adds 0, and an
+  entry with n == 1 returns 0 as collatz.c's while does. cells/rtl/ is unchanged.
+- **RTL first** (research/tools/unroll_collatz/rtl.sh, tb_rtl.v; the cells' models with a zero-delay datapath): x1, x2
+  and x4 all PASS 17/17 on col18 and 16/16 on col_wide_rev, with expected values from kernel_oracle.sh (the C,
+  compiled, with the bench's n & 0xFFFF mask).
+- **Build:** research/tools/unroll_collatz/build.sh is single_loop's build.sh, copied and parameterized by form. It
+  uses build_bench.sh through the BD_KERNEL_V patch, lane2.sh's board flags, NEXTPNR_SEED 1-4, --freq 83, flow v18's
+  export line, and nextpnr's in-place sizer (size_step.sh).
+  - The two v18 task patches (twoport gls_rule_portb, padstall corner_audit) are applied in the worktree, as
+    single-loop's were. They are not committed.
+  - Start sizes: start_x2.vh / start_x4.vh are start.vh with ULOOP 44 / 84. Every route ended clean in the sizer
+    (routes/NAME_sizer_rounds.txt). Bench clock 86.2-97.0 MHz against the 83 MHz bar.
+- **Flow trim:** flowtrim.sh is single_loop's, copied and parameterized by route name. It extracts auto_size.sh's own
+  functions verbatim and runs `rule 0`, `race_check 0` (no latch-fed steer race on any route) and `final 0` under v18's
+  line (flowtrim/NAME_*).
+- **GLS:** gls.sh is single_loop's, copied, with a col18 / wide argument. It runs margin_gate.sh at `meas` with the
+  bits-decoded netlist, GATE_ANNOTATE=1, expected values from the C, 2 runs per call and GATE_TBATCH 60 us. ns per
+  iteration comes from vec_slope.py on run.log; per call is lat_call_sum_ns (latmin x 12 ns, summed).
+- **col_wide** is research/data/ouredge/col_wide_rev.hex, item 64's 16 calls in reverse order (as asked). The forward
+  order, which hung one ouredge rung out of reset, was not run.
+- **Toolchain:** cells/verify/toolchain.sh was run before the first build: 10/10 ok, nextpnr sha256 8eb763d9512916cd
+  ($SHARED/research_tc/npnr_a18; build_bench.sh runs the copy at $SHARED/npnr/tc/a18 that npnr_a18's export.sh puts on
+  PATH, with the same sha256 and also 10/10; toolchain.txt).
+- **Scheduling:** builds 4 at a time; GLS and flow-trim jobs through a 4-slot lock. For 30 minutes the first slot
+  script let later jobs overtake the x4 GLS runs; it was replaced (by mv) with a first-come one. No result depends on
+  the order.
+
+### Not done
+- Dynamatic on the unrolled source (PROGRAM item 3's second column).
+- The prjxray min / max corner columns and scatter corners on these routes.
+- col_wide in item 64's forward order, and col_wide on the diagnostic rungs and the chain-cut controls.
+- A rebuild of each form from a start near rule A's need, which would show what the flow's own sizer and trim make of a
+  better start. The rungs measure the same thing on the same placement, but they are not flow output.
+- The board.
+
+Files: research/data/unroll_collatz/ (collatz_x2.v, collatz_x4.v, the ctl_*.v controls, start_x2.vh / start_x4.vh,
+rtl_results.txt, builds.txt, toolchain.txt, routes/, rules/, flowtrim/, gls/, rungs/) and research/tools/unroll_collatz/
+(build.sh, gls.sh, flowtrim.sh, trim_rungs.sh, rung_search.sh, rtl.sh, tb_rtl.v, keep.sh, collect.py, table.py).
+Scratch, not in git: /tmp/bot/runs/unr (hw/, gls/, ft/, sizer/, rulechk/, rtl/).

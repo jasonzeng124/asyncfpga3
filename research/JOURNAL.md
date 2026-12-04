@@ -13843,3 +13843,28 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   - A v18 resume that checks out a head after the landing would miss its part's rule memos and redo final(). These kernels are already at the 720-min limit.
   - So the landing waits until ouredge38_b AND every v18 resume part are submitted. It may fall to the next session. It is a speed-up, so nothing waits on it.
 - **v18 so far:** 1a, 2a and 2b done, 91 of 93 tasks PASS rule-clean (the other 2 resuming).
+### progress 17:47 (PROGRAM 16:00 item 2: predicated collatz x2 / x4 on the single-loop testbed. It pays: x2 9.89 ns per iteration (8.81-11.23), x4 8.01 (7.71-8.29), flow-trimmed, 4 seeds each, every call right)
+- **Method:** the helper's research/data/unroll_collatz/ (RESULT under the prediction, which is untouched), with tools in research/tools/unroll_collatz/.
+  - Builds: flow v18 env, nextpnr a18 8eb763d9512916cd, toolchain.sh 10/10.
+  - Measurement: GLS at the measured band, untrimmed and after the flow's trim step.
+  - Calls: col18 (17) and col_wide (16), expected values from the C.
+- **GLS checks:** all 32 runs PASS, EQUIVALENT, ANNOTATE_DONE, 0 SDF warnings or errors. Research re-read every verdict line.
+- **Against the prediction:** both forms land inside the predicted range, above the point (x2 9.3, x4 7.2).
+  - Against single-loop's 13.78 ns per iteration: x2 0.72, x4 0.58. Per call: x2 0.73, x4 0.62.
+  - Against Dynamatic's static 9.45 ns per iteration: x2 1.05, x4 0.85. Against its GLS edge (about 7.6 ns): x2 1.30, x4 1.05.
+- **Why it sits above the point:**
+  - The handshake floor held at 7.1 / 7.65 / 7.97 ns per trip, and the logic grew as predicted (rule A's data peak 4.45 / 8.69 / 13.54 ns).
+  - The chain the flow ships is up to 2x what rule A needs: x2 28-44 elements against 25-28 clean, x4 71-84 against 41-50.
+  - On 7 of 8 routes rule E at the steer's select (ucond_br0) holds the chain. E's margin does not change when the chain is cut (re-timed identical to the ps).
+  - The sizer and trim still price every element against E, and the trim stops after 6 steps. So E-tight routes keep their start length.
+  - Single-loop was held the same way, so the comparison is like for like.
+  - Same-route rungs at the first rule-clean chain (diagnostic, not flow output): x1 10.95, x2 8.46, x4 5.59 ns per iteration (x4 0.59 of Dynamatic's static).
+- **Negative controls:**
+  - x2 with steps += 2, routed: FAILS 11/17 and 10/16, exactly the odd step counts.
+  - Three RTL defects fail.
+  - x4 s1 with its chain cut to 1 element: FAILS.
+  - x2 s1 cut to 1 element passed 17/17. As in single-loop, the latch closes a full handshake later, so this GLS cannot see that short chain. The rule calls it 6.6-7.7 ns short and stays the gate.
+- **Leads:**
+  - (1) **The flow-wide lead:** the sizer / trim pricing chain elements against a rule-E bound that the chain does not move. It may hold suite routes long too. It goes into the post-v18 flow work, checked first on the suite's E-bound routes.
+  - (2) The frontend transform for data-dependent innermost loops (PROGRAM item 2's "if it pays"), by A/B.
+  - (3) Dynamatic on the same unrolled source (item 3), not run yet.
