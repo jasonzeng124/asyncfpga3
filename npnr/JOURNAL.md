@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **01:56 UTC 12-04: skew.walk compiled, exact on 44,196 calls** (local wt/walkc = rulefast + cells/verify/_walkc.c):
+  walk()'s FIFO relaxation step for step on integer pins, every table / predecessor / seed walk()'s own. Paired timing
+  against rulefast running. Asked research (ab6c02b307) whether the farm can build a C module; waiting. Research's
+  rulefast check: 22 / 61 SAME so far.
 - **00:19 UTC 12-03: READY rulefast** (npnr/data/rulefast/): the sizing rule (98-99 % of in-place sizing's time)
   is byte-identical on 22 band runs at 0.62 of the CPU. It lands after v18's freeze, by research. Waiting: research's
   check, v18. Next: whether skew.walk itself can go faster exactly.
@@ -1677,4 +1681,20 @@ PASS); (4) farm A/B against v17.
   it its own dir.
 - A push hit "cannot lock ref refs/remotes/origin/claude/research" during the pull. Another process was fetching in
   the shared .git; `git pull --rebase origin claude/npnr` went through.
+
+### 2026-12-04 01:56 UTC: skew.walk in C, exact on every call of the 22 band runs
+- Measured first, on the rulefast tree (a per-call log): walk() is 2.0 s of test_stdint 0.31's 12.3 s CPU (505 calls,
+  ~3,900 table entries each) and 32.3 s of bs1 0.31's 75 s (2,524 calls, ~12,800 entries; 2,204 resumed from a level).
+  About 1 us per table entry, all in the Python loop.
+- cells/verify/_walkc.c: the same loop over the same arcs in the same order (pins as ints, per-level stamps instead of
+  fresh dicts), so ties between equal arrivals break as walk()'s do. The graph is read into arrays once and kept. A
+  later call re-reads only the rows whose list object (or its length) changed, which is what a forked line run does to
+  a few pins. The tables and predecessors come back as dicts in walk()'s insertion order. walk() calls it first and
+  runs its own loop for what it cannot represent (a non-int weight, a non-str pin, a cycle past the cap: the Python
+  loop then raises CombinationalCycle itself). It is built once per source and Python into ~/.cache/asyncfpga3-walkc.
+- Predicted: every call identical, no fallbacks. Shadow check (temporary code: both on every call, compared as
+  ordered item lists, plus fhit): **44,196 calls, all same, 0 fallbacks**; all 22 runs' output files identical to the
+  baseline's. test_skew_walk.py passes.
+- Running: paired CPU, rulefast vs rulefast + walkc, 4 at a time (scratch/prof/paired2.sh). Predicted total ~0.70,
+  bs1 ~0.62, the small routes 0.80-0.85.
 
