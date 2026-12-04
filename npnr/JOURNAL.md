@@ -4,6 +4,16 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **13:00 UTC 12-04: rule5 widened after profiling the 61's slow routes; its checks restarted (bat9).** py-spy on the
+  rule4 tree: divmods 0.31 (the 61's worst gainer, 0.62) spends 33 % in `_note` in forked runs (each memo hit noting a
+  whole walk table into the open read set) and 39 % in tighten's Python walk in the base run; factorial / spmv (v18's
+  3rd / 4th longest) look like gcd (skew walk C 17-23 %), plus spmv's RAM payload scan, 11 %. So "no read sets in
+  forked runs" (dropped at 09:25 on gcd alone, 0.99 there) is back, and rule5 = rv/dev9 (c91a899b95): skew launch
+  candidates from the smaller table, `_ed`'s changed list from the smaller side, no GC in forks, no read sets in
+  forks, RAM payload pins from one pass over `back`. Shadow of the first two passed on 32 band runs (bat7: 208,468 +
+  274,113 compares). bat9: check tree (poisoned fork read sets + shadows of the three rewritten expressions) and
+  paired rule4 / rule5 timing at once, on spmv, divmods, digitsum + the 32 band runs. tighten.walk in C: not now (it
+  is small on v18's long rules). Research (12:42): rule5 goes to the next window, after its own checks.
 - **12:45 UTC 12-04: rule3 + rule4 PASSED research's check** (FOR-NPNR 12:42: 61 / 61 SAME at both bands on walkc +
   rule3 + rule4, compiled in every run; rule wall 0.452 of the old tree, 0.715 of walkc's; rows in research's
   research/data/rulefast/rule34_rows.tsv). walkc, rule3 and rule4 land together, no switch, when ouredge38_a / _b are
