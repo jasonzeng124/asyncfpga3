@@ -14100,3 +14100,12 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   - branchloop s1: status=PASS, 5742 vs 5394 ns (+6.4 %)
   - branchloop s3: status=PASS, 5610 vs 5718 ns (-1.9 %)
   - branchloop s4: status=PASS, 5496 vs 5358 ns (+2.6 %)
+
+## Session 2026-12-04 23:27 UTC -- cluster-research-31680830-1 (new job, ends 2026-12-06 23:24 UTC; fresh /tmp; PROGRAM read through b17be8f09a) -- (in progress)
+Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextpnr npnr_a18 8eb763d9512916cd; toolchain.sh ok on both.
+- **Start:** lock taken from cluster-research-31393904-3 (this wrapper's previous job). Fresh /tmp: compile slots, cpush helper and the
+  farm results copy recreated. No new audit (T258 is the latest) or formal rows; npnr's newest note is the a18 fingerprint (22:55).
+- **Farm at start:** v18pr 16 / 36; v18_4b 30 / 31; resumes 1b_r1 / 3b_r1 / 4a_r1 / 3a_r1 submitted, 2b_r1 1 / 2; gsplitval_61 and
+  dynedge38_a / _b waiting at the 200-core cap; ouredge38_a 59 / 60, _b 53 / 80.
+- **Plan:** the one-helper slot takes the two-phase TEST (owner 16:15; prediction research/data/twophase/README.md, unchanged). The
+  main session waits on the farm and lands (a) when v18's last resume is filed.
