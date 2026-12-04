@@ -14109,3 +14109,9 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   dynedge38_a / _b waiting at the 200-core cap; ouredge38_a 59 / 60, _b 53 / 80.
 - **Plan:** the one-helper slot takes the two-phase TEST (owner 16:15; prediction research/data/twophase/README.md, unchanged). The
   main session waits on the farm and lands (a) when v18's last resume is filed.
+### progress 00:00 (v18_3a complete: 31 / 31 PASS rule-clean; its two rule-bound tasks resumed on the patched rule tree finished in 126 / 96 min)
+- **suite13t_s5a_v18_3a_r1** (c6557670e8; walkc + rule3 + rule4 + rule5a + rule5b after the task patches, CA_JOBS=4):
+  - isprime s3, from scratch: PASS 4/4, rule-clean, it 0, P 251281, lat_call_sum 56232 ns. Rule 1859 s of 7561 s wall; the same
+    task on the old rule spent 19,588 s of rule inside one nextpnr run and hit PNR_TIMEOUT (npnr 20:40).
+  - digitsum s3, from its state: PASS 4/4, rule-clean, it 1, P 113381, lat_call_sum 20478 ns, 5726 s wall (old: TIMEOUT at 720 min).
+  - So the patched rule tree turns two of v18's three rule-bound failures into ~2 h tasks. It lands as (a).
