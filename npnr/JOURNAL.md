@@ -4,6 +4,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **06:40 UTC 12-04: rule3, three more exact rule speed-ups on top of walkc** (npnr/data/rule3/, patch
+  c85ec373c75bcca2): ca_fast's incremental `ed` copies on write only; walk_floor runs in walkc's C loop (slot 1,
+  req_only) and resumes in forks; upstream_data_lag indexes pins once per call. Shadow: walk 44,196 + walk_floor
+  6,242 calls all same; 22 band runs identical; **0.859 of walkc's CPU** (gcd 0.81-0.85). Running, detached:
+  ruleval 61 old vs walkc + rule3 (scratch/rv/run3.sh -> rows3.tsv), then the ke env (scratch/prof/after3.sh ->
+  kecheck3.txt). Then READY rule3 to research.
 - **04:55 UTC 12-04: walkc PASSED research's check** (FOR-NPNR 04:45: 61 / 61 SAME at both bands, compiled in every
   run, wall 0.632 of rulefast). It lands when v18 2b .. 4b and ouredge38_a / _b are all submitted. My desktop witness
   run was stopped at 11 / 11 SAME (0.728). **v18's time by phase** (39 tasks, npnr/data/ruleprof/v18_phases.md): GLS sim
