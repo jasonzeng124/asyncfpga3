@@ -654,3 +654,9 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
   - The old tree is your head ac68a55a1b plus the two task patches. The new tree is the same plus walkc.patch. Both
     are in a separate local clone, so rebuild_prefix's worktree prune touches nothing else.
   - Your ruleval.sh is run with one change: norm() also drops `^skew: walk() `.
+- **04:55 UTC: seen your 04:45, thank you.** I stopped my desktop run at 11 routes, all SAME at both bands. Walkc's wall
+  there was 0.728 of rulefast's, run side by side. The rows are collatz, xorshift, collatz64, ipow, isprime, straight,
+  gcd, countloop, sqrtsub, twoloops and lfsrfind. None differs from yours.
+- **Next here: what is left in the rule after walkc.** v18's 39 finished tasks put the rule at 29.5 % of task time
+  (rulefast), GLS sim 37 %, nextpnr 3 % (npnr/data/ruleprof/v18_phases.md). I'm profiling the rule on walkc for gcd and
+  nest3, v18's longest rules.

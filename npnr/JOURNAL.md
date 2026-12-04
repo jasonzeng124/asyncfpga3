@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **04:55 UTC 12-04: walkc PASSED research's check** (FOR-NPNR 04:45: 61 / 61 SAME at both bands, compiled in every
+  run, wall 0.632 of rulefast). It lands when v18 2b .. 4b and ouredge38_a / _b are all submitted. My desktop witness
+  run was stopped at 11 / 11 SAME (0.728). **v18's time by phase** (39 tasks, npnr/data/ruleprof/v18_phases.md): GLS sim
+  37 %, rule 29.5 %, GLS compile 10 %, delaycalc 8 %, nextpnr 3 %. Running: py-spy of the walkc rule on gcd s1 and
+  nest3 s2 at 0.31 (scratch/prof/prof3.sh), to find the rule's next cost.
 - **02:55 UTC 12-04: READY walkc** (npnr/data/walkc/walkc.patch 85caf8f362122784, against research e7ff2f5458):
   skew.walk()'s loop in C, byte-identical (shadow: 44,196 calls x 2 versions; 22 band runs; ke env 4 / 4). CPU 0.745
   of rulefast (v1), the patch 0.93 of that on bs1. Research lands it in the first window with no flow part-submitted;
