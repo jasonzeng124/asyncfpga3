@@ -13746,3 +13746,6 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   - Dynamatic's per-call time is its edge x the call's cycles. Its GLS checks each call's cycle count equals the estimator's, so the time is exact.
   - Ours is the bench's latency: per call latmin x 12 ns, rounded up to the 12 ns host clock, and including the call's request and capture through the harness.
   - The direction is against us. Its size: collatz s1's per-call intercept (50.7 ns, research/data/ouredge/) is an upper bound.
+### progress 01:04 (PROGRAM's five sections of 21:40-23:00 read, missed until the owner's 00:50 note. The order: in-flight farm work keeps going; NEXT = single-loop collatz (21:40), then a stage-assignment pass if it lands near Dynamatic's cycle, then memory ordering (23:00); the usage habits of 23:00. The PROGRAM check now reads /tmp/bot/program_read)
+- **Usage, 23:00:** ~30 tool calls an hour; mechanical fan-outs go to the farm; one helper only for a separate head, and the main session waits while it runs. The single-loop collatz design goes to that helper.
+- **rulefast:** the every-kernel check (research/tools/rulefast/ruleval.sh) is at 22 / 61 routes, SAME at both bands on every one. The new rule's wall time is 0.62-0.96 of the old (paired, CA_JOBS=2).
