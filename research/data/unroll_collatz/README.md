@@ -228,3 +228,31 @@ Files: research/data/unroll_collatz/ (collatz_x2.v, collatz_x4.v, the ctl_*.v co
 rtl_results.txt, builds.txt, toolchain.txt, routes/, rules/, flowtrim/, gls/, rungs/) and research/tools/unroll_collatz/
 (build.sh, gls.sh, flowtrim.sh, trim_rungs.sh, rung_search.sh, rtl.sh, tb_rtl.v, keep.sh, collect.py, table.py).
 Scratch, not in git: /tmp/bot/runs/unr (hw/, gls/, ft/, sizer/, rulechk/, rtl/).
+
+## Dynamatic on the same unrolled source (PROGRAM item 3): PREDICTION (written 2026-12-04 17:58 UTC, by the research session, before any build)
+
+**Input:** the same predicated form, written in C (collatz_x2.c / collatz_x4.c, the owner's expression; the result
+must equal collatz.c's on every call).
+
+**Flow:** Dynamatic's own, as for the 38 (research/tools/dyn38: front, export, dynamatic_est cycles, route at 4 placer
+seeds, GLS edge at the measured band).
+
+**Model.** Dynamatic's rolled collatz runs 1.00 cycle per iteration (dynamatic_ref.tsv), so the whole body is in its
+clock:
+- Its GLS edge is about 7.6 ns per iteration (item 64; compare.txt: 9.45 x 0.804).
+- Unrolling keeps one trip per cycle and lengthens the clock by the extra steps' logic. The helper measured that
+  logic on our side (rule A's data peak, same fabric, same operators): +4.2 ns for the second step, +2.4 for each of
+  the third and fourth (the adders overlap). Dynamatic's synchronous STA sees the same logic.
+- Its per-trip overhead is small: flip-flop, compare and steer, about 3-4 ns of the 7.6. So it gains less than we do
+  at x2, and about as much at x4.
+
+| form | Dynamatic, ns per iteration at its GLS edge | / rolled | ours (measured, flow-trimmed) | ours / Dynamatic |
+|---|---|---|---|---|
+| x1 | 7.6 (item 64; dynedge38_a will re-measure it) | 1 | 13.78 | 1.81 |
+| x2 | **5.9** (5.3-6.8) | 0.78 | 9.89 | **1.68** |
+| x4 | **4.2** (3.6-5.0) | 0.55 | 8.01 | **1.93** |
+
+**Reading:** if this holds, unrolling helps both sides about equally. Our ratio moves from 1.81 to about 1.7 at x2,
+and back toward 1.9 at x4. The flow's trim, not the form, is what holds our x4 (rung diagnostic 5.59 ns, which would be
+about 1.33). The prediction is wrong in our favour if Dynamatic's II rises above 1 cycle per trip (on-merges buffers
+on the longer body), or if its 3n+1 as two adders (shli, addi, addi) grows faster than our one carry chain.
