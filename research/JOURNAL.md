@@ -13837,3 +13837,9 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   - rule5a + the task patches + rule5b equals the checked tree on all 10 files.
   - research's 61-route check is at 48/48 SAME, wall 0.372 of the old tree.
 - **Waiting:** ouredge38_b (the landing window); glsval_61 50/61, all IDENTICAL so far; v18 1b..4b.
+### progress 17:29 (v18_2b done: 29 PASS rule-clean, 2 TIMEOUT at 720 min (sobel s2, video_filter s2, as in v16); resume filed; the landing now also waits for v18's resumes)
+- **Resume:** suite13t_s5a_v18_2b_r1 (mk_resume.py: tasks 21 and 31 from their $SHARED state, 4 cores). The rule-memo key paths are unchanged since 2b's commit d99bc5d151.
+- **Why the landing waits:** the rule memo key (rck_key) hashes corner_audit.py, ca_fast.py and cells/verify, and walkc + rule3 + rule4 + rule5a change all three.
+  - A v18 resume that checks out a head after the landing would miss its part's rule memos and redo final(). These kernels are already at the 720-min limit.
+  - So the landing waits until ouredge38_b AND every v18 resume part are submitted. It may fall to the next session. It is a speed-up, so nothing waits on it.
+- **v18 so far:** 1a, 2a and 2b done, 91 of 93 tasks PASS rule-clean (the other 2 resuming).
