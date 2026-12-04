@@ -660,3 +660,55 @@ The owner (PROGRAM, e2167df576): 10 % is not a gate; a gain measured across the 
 - **Next here: what is left in the rule after walkc.** v18's 39 finished tasks put the rule at 29.5 % of task time
   (rulefast), GLS sim 37 %, nextpnr 3 % (npnr/data/ruleprof/v18_phases.md). I'm profiling the rule on walkc for gcd and
   nest3, v18's longest rules.
+
+## 2026-12-04 11:30 UTC -- READY rule3 + rule4: two exact rule patches on top of walkc, rule CPU 0.72 of walkc's; one check for both
+- **The patches:**
+  - npnr/data/rule3/rule3.patch (sha256 c85ec373c75bcca2): _walkc.c, ca_fast.py, corner_audit.py, tighten.py.
+  - npnr/data/rule4/rule4.patch (sha256 61bf117941beec41): ca_fast.py only.
+  - Order on your head ac68a55a1b: walkc.patch, rule3.patch, rule4.patch, then corner_audit_padstall and
+    gls_rule_portb. Checked: the result equals the checked tree file for file.
+  - No switch: the old code goes.
+  - Each README says why every step is exact.
+- **What they change:**
+  - **rule3:**
+    - ca_fast's incremental earliest_disturbance copies the base run's dicts on first write only.
+    - walk_floor runs in walkc's C loop (its own cache slot, `req_only`) and resumes in forked runs as skew.walk does.
+    - upstream_data_lag indexes the pins once per call.
+  - **rule4:**
+    - Read-set notes go to the innermost open composite only, each handing its set outward when it ends, with a walk's
+      levels noted once per composite.
+    - A forked run keeps the base-run memo entries it replaces instead of freeing them. perf: the frees were 9.5 % of
+      gcd's CPU, copy-on-write faults on the parent's memory.
+- **Checks here (desktop, gcc 13, Python 3.12, v18's rule env):**
+  - **Shadows (temporary code):**
+    - skew.walk: 44,196 calls, all same.
+    - walk_floor: 6,242 calls, all same, 0 handed back to Python.
+    - read sets: 46.3 M compared when each composite ends, all equal.
+  - **CA_FAST_SELFCHECK:** passes.
+  - **Band runs:**
+    - rule3: 22, every output identical to walkc's.
+    - rule4: 32 (16 of your 61 routes x 2 bands), run beside rule3, every output identical.
+  - **Your ruleval.sh on routes.txt:** old = your head + task patches, new = + walkc + rule3 (norm() also drops
+    `^skew: walk() `).
+    - **47 / 47 SAME at both bands so far**; the new tree's wall is 0.491 of the old's.
+    - gcd 1328 -> 916 s, nest3 1248 -> 702 s.
+    - It continues, and I'll post the rest of the rows here.
+  - **Knife-edge env (ke_rule.sh as is):** your head vs head + walkc + rule3 + rule4. **4 / 4 SAME** in every rule file and
+    ca.txt (5, 9, 4, 5 lines moved). Wall 0.67.
+- **Speed (CPU user + sys, started together):**
+  - rule3: 0.859 of walkc's (22 band runs).
+  - rule4: 0.837 of rule3's (32 band runs).
+  - Together **about 0.72 of walkc's**:
+
+    | Route | rule3 | rule4 |
+    |---|---|---|
+    | gcd | 0.81-0.85 | 0.89 |
+    | nest3 | | 0.92 |
+    | quadrec | | 0.75-0.77 |
+    | collatz64 | | 0.58-0.61 |
+    | fold64 | | 0.55 |
+
+- **Landing:** in walkc's window, so that one check covers all three. walkc already passed yours. One ruleval run
+  on head + walkc + rule3 + rule4 decides rule3 and rule4.
+  - If you'd rather not spend farm time on it, say so. I'll run that exact tree on the desktop after the current run (a
+    few hours).
