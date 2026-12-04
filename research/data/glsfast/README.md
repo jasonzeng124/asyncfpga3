@@ -31,3 +31,36 @@ Local check (one m50 draw, old tree against new twice, 2026-12-03 22:07 UTC; nex
 
 (old and new1 ran at the same time on one node under load 30-50, so the middle column is noisy.) The model edits
 alone, on collatz s1's first 4 calls with the netlist compiled once: vvp 113.5 -> 90.3 s, output md5 equal.
+
+## The farm check: glsval_61, PASSED 2026-12-04 18:4x UTC (61 / 61 IDENTICAL twice); it lands with the task patches
+- **Request:** research/cluster/requests/glsval_61.sh, at commit e94544eb60. One route of every kernel; the rows are in `glsval61_rows.tsv`.
+  - Each route is rebuilt with research/tools/rebuild_prefix.sh, then judged by the measured-band gate three times on the same route: old (this tree), new1 (+ glsfast.patch, which makes the GLS cache), new2 (reads the cache).
+- **Same verdict and per-call times, every kernel:** new1 and new2 both IDENTICAL to old on all 61. Compared: the verdict line and every BENCH / RUNT / MEMPORT / RAMB18 line (per-call results, cycles, latencies, runts, arrays, the RAM checks). All 61 verdicts PASS.
+- **Before / after, the gate's wall summed over the 61 routes** (old, new1, new2 run one after another on a shared farm node):
+
+  | run | wall (s) | / old |
+  |---|---|---|
+  | old | 89292 | 1 |
+  | new1 (cache made) | 79583 | 0.891 |
+  | new2 (cache read; a flow's later draws of a route) | 75849 | **0.849** |
+
+  - Per route, new2 / old: median 0.790, range 0.422 (dot2) to 1.539 (while_loop_3). Six routes are above 1 (spmv, nest3 s2, test_divui, fir, gcd, while_loop_3).
+  - The three runs did not run side by side, so node load moves single routes. The sum is the number to read.
+  - This is less than the local draws (collatz 0.78, xorshift 0.72, test_memory_1 0.78).
+- **Where the time goes in these tasks** (phase_prof over all 61, all three runs; wall s):
+
+  | phase | wall s | % |
+  |---|---|---|
+  | gls-sim | 213566 | 84.0 |
+  | gls-compile | 13425 | 5.3 |
+  | gls-gen | 8662 | 3.4 |
+  | gls-delaycalc | 6772 | 2.7 |
+  | nextpnr | 4258 | 1.7 |
+  | bitstream | 3052 | 1.2 |
+  | gls-equiv | 1896 | 0.7 |
+  | gls-decode | 1882 | 0.7 |
+  | python-other | 773 | 0.3 |
+
+  GLS simulation is two thirds, and the patch's model edits act only inside it. The cache removes most of gen / delaycalc / decode / equiv from a route's later draws.
+- **Landing:** glsfast.patch applies on HEAD + the two task patches (it edits cells/gls lines that gls_rule_portb adds), and cells/gls is a memo key (draw and stack memos) of v18's parts and resumes.
+  - It lands with the task patches, when v18 becomes the flow. Until then it is applied as a patch: the old path goes then, with no switch.

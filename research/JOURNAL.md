@@ -13868,3 +13868,14 @@ cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper 
   - (1) **The flow-wide lead:** the sizer / trim pricing chain elements against a rule-E bound that the chain does not move. It may hold suite routes long too. It goes into the post-v18 flow work, checked first on the suite's E-bound routes.
   - (2) The frontend transform for data-dependent innermost loops (PROGRAM item 2's "if it pays"), by A/B.
   - (3) Dynamatic on the same unrolled source (item 3), not run yet.
+### progress 18:50 (glsval_61 PASSED: the faster GLS gives the same verdict and per-call lines on all 61 kernels; 0.849 of the old gate wall with its cache, a smaller gain than the local draws)
+- **Rows and method:** research/data/glsfast/README.md, farm check section.
+- **Result:**
+  - The gate's wall summed over the 61 routes: 89292 -> 75849 s with the cache read (0.849), 0.891 when it is made.
+  - Per route: median 0.790, range 0.42 to 1.54 (sequential runs on shared nodes).
+  - GLS simulation is 67 % of these tasks' wall.
+- **Landing:** with the task patches (it builds on gls_rule_portb, and cells/gls is a memo key of v18's resumes).
+- **Next for simulation speed:** the per-draw simulation itself. The cache already takes the per-route rebuild.
+- **Landing plan, all next session unless every v18 resume is submitted before 23:00:**
+  - (a) walkc + rule3 + rule4 + rule5a + emit_deps + portname into HEAD, once every v18 resume is submitted (rule memo keys).
+  - (b) With the first flow after v18: the task patches + rule5b + glsfast, and counted-loop unrolling with no knob (PROGRAM 16:00 item 1).
