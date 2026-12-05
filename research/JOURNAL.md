@@ -14297,3 +14297,17 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   routed GLS of share_test_2 against the C. Noted under "Not in the mean" in research/data/headline38/README.md.
 - Farm: v18pr 34 / 36, v19x 4 / 8, v19u 4 / 4 / 4 / 3 of 12, memorder_cov 17 / 24, 3b_r1 1 / 2; ouredge38_a_r1 / _b_r1,
   1b_r1, 4b_r1, 2b_r1_r3 submitted.
+### progress 07:50 (v19x, 4 of 8: **every result line equal to v18's, sdf= included** (collatz, gcd, test_memory_1, spmv at s1); **task wall not as predicted**: 0.49 / 0.84 / 1.16 / 0.97 of v18's, against 0.30-0.60 at the median; iverilog compile time ROSE on gcd and spmv)
+- Lines: field for field equal to v18_1a/2, 1a/5, 1b/13, 1b/20 (P, P_slowmax, P_meas, lat_call_sum_ns, sdf, luts, rule, bits).
+- Wall, unpaired farm tasks (phase_prof, v18 -> v19, s): collatz 3769 -> 1864; gcd 6507 -> 5459; test_memory_1 1369 -> 1593;
+  spmv 5566 -> 5386. By phase:
+  - gls-sim (vvp): 1570 -> 489, 880 -> 289, 409 -> 457, 1755 -> 1315 (gsplit pays on collatz and gcd; not on test_memory_1).
+  - rule: 755 -> 337, 4241 -> 3431, 180 -> 186, 2356 -> 1578; its CPU fell to 0.31-0.46 on the three big ones, its wall less
+    (gcd: v18 ran 2.4 rule processes at a time on average, v19 1.4: what the patches removed was mostly the parallel part).
+  - **gls-compile (iverilog): 342 -> 247, 570 -> 921, 267 -> 286, 492 -> 1440** (CPU 572 -> 1696 on spmv). Not machine speed:
+    nextpnr (unchanged code) moved +20-35 % on the same tasks, compile +62 % / +193 %. gsplitval_61 measured a split compile at
+    6 s against 30 s (collatz, xorshift, test_memory_1), so it is some other compile, or the split compile on big kernels.
+- **Local A/B started** (/tmp/bot/scripts/ab_compile.sh): v18 (8f5696121, its task patches) vs v19 (f5997a307d) on spmv s1 and
+  gcd s1, side by side on this node, with an iverilog wrapper on PATH logging every call's CPU, wall, peak RSS and arguments.
+  (The two v18 parts first shared one worktree and raced on its task patches: spmv FLOW-FAILED at git apply; rerun from its
+  own worktree.) Same node, so the per-call CPU is comparable; the walls contend with each other (4 parts on 16 cores).
