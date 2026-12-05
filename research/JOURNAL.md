@@ -14500,3 +14500,9 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
 - suite13t_s5a_v20sz: iterative_sqrt and fill x seeds 1-4, v20 + probe2b against v20's own routes. Prediction:
   iterative_sqrt -5 % (-2 .. -10), fill 0 +- 1 %. Decision rule in the header (adopt if iterative_sqrt <= -3 % and no task
   worse than +2 %; else park: 2 of 24 routes).
+### progress 16:31 (twoloops s1 refile REJECTED (time 900 > the farm's 720) -> **suite13t_s5a_v20_tl1b**; v18 4b_r1: video_filter s4 PASS rule-clean, **sobel s4 TIMEOUT again** (87 % gls-sim on v18's head) -> **suite13t_s5a_v18_4b_r1_r1** on today's head)
+- suite13t_s5a_v20_tl1 was rejected by the farm ("time 1 to 720 minutes"). tl1b: cores=4, PNR_TIMEOUT=30000 (8.3 h), time=720.
+  (twoloops s2 took 2.0 h in all, rule 53 min; s1's route is the outlier: rule 5 h on 2 cores.)
+- sobel s4: 4b_r1 ran at 7bd496e921 (v18's head, the whole-netlist GLS): TIMEOUT, gls-sim 37512 s. 4b_r1_r1 = 2b_r1_r3's body
+  (sobel s2: PASS in 5.6 h on v19's head) with S=4, from SHARED/state_v18/sobel_4 (48 files, trim-only). Predicted PASS in 4-7 h.
+- bqfill_v20 21 / 31; ouredge38_v20 waiting for cores; v20sz submitted.
