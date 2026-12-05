@@ -14550,3 +14550,8 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   cache). The filed request would have failed the same way on the farm (not yet submitted): fixed in place, the task appends
   a row "none" marked storepred (as v20's predicated fixtures are marked predicate: formal's passes not run; the fixture is
   built as it is, which can only cost the arm).
+- 19:4x: second local start: BUILD-FAILED, EmitError -- the flow builds in its own worktrees checked out at HEAD
+  (lane2.sh), so the request's `git apply ss_fork.patch` never reached bdc there. The fork is now COMMITTED to bdc/emit.py:
+  it only replaces a refusal (65 / 111 fixtures byte-identical, 46 refused by both, none newly accepted), so no flow's
+  build changes; the in-flight requests (tl1b, 4b_r1_r1) checked out earlier, and ouredge38_v20 / dumpval_61 rebuild
+  existing fixtures only. The request now checks HEAD's bdc instead of applying the patch.

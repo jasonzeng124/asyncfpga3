@@ -30,7 +30,7 @@ below n (the original is defined for every n). Two stores = two accessors, so bd
   stores and their deps list, which bdc's deps rule accepts (both on the controller's one program-order chain).
   fill_x2_forcemc.mlir (md5 d677826d1b3f...), fill_x2_neg_forcemc.mlir (the negative control's C through the same steps).
 
-## The bdc change (ss_fork.patch, bdc/emit.py)
+## The bdc change (ss_fork.patch, committed to bdc/emit.py 2026-12-05: the flow builds in worktrees at HEAD, so an A/B arm's bdc must be HEAD's; exact for every fixture the flow builds, below)
 bdc refused a store that is not the last accessor of a port when its completion is also joined
 (store_completion_rewrite's third result): "a fork that is not built or verified". For STORE, STORE only, the first store's
 completion is now forked (bd_fork, as a load-first port forks a load's z) to the second store's program-order token and to
@@ -45,7 +45,7 @@ when its own completion is acknowledged. So the port serves S0(k) S1(k) S0(k+1) 
   5 / 5. Negative control: FAIL 3 / 5 in both modes, memory wrong on exactly the odd n (7, 1).
 
 ## The A/B: research/cluster/requests/suite13t_s5a_v20fp.sh (fill x seeds 1-4)
-Arm: flow v20 + ss_fork.patch, fill's fixture replaced by fill_x2_forcemc.mlir at task start; judged by the flow's own
+Arm: flow v20 (HEAD's bdc has the fork), fill's fixture replaced by fill_x2_forcemc.mlir at task start; judged by the flow's own
 gate against the original C. Control: flow v20's fill routes (= v18's: v19 / v20 do not change fill), call latency 1884 /
 1794 / 1752 / 1698 ns for seeds 1-4 (research/data/sizefix/README.md, v20sz's control column).
 **PREDICTION (written before any route):** every task PASS rule-clean; fill call latency **-30 %** (-15 .. -45) against

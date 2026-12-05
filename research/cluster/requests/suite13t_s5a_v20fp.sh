@@ -3,7 +3,7 @@
 # suite13t_s5a_v20fp (FILED 2026-12-05 by research): fill in the predicated x2 form with two stores on one port, as a flow
 # A/B on flow v20 (research/data/storepred/README.md). fill is the headline's worst kernel (2.97x); v19's unrolling and v20's
 # predicated form both refuse it (three accessors / a store on a discarded path).
-# Arm: flow v20 (this head) + research/data/storepred/ss_fork.patch (bdc/emit.py: a store-store port forks the first store's
+# Arm: flow v20 (this head, whose bdc/emit.py now has research/data/storepred/ss_fork.patch: a store-store port forks the first store's
 # completion to the second's program-order token and its completion join; 65 of 111 fixtures byte-identical with and without
 # it, the other 46 refused by both) and fill's fixture replaced at task start by research/data/storepred/fill_x2_forcemc.mlir
 # (fill_x2.c through bdc/frontend.sh and dyn_forcemc.sh). The flow's gate judges it against the ORIGINAL C (kernels/fill/fill.c
@@ -28,7 +28,8 @@ KS=(fill fill fill fill)
 SS=(1 2 3 4)
 NK=${#KS[@]}
 K=${KS[$(( TASK - 1 ))]}; S=${SS[$(( TASK - 1 ))]}
-git apply research/data/storepred/ss_fork.patch || { echo "status=FLOW-FAILED (ss_fork.patch does not apply)" > "$OUT/result.txt"; exit 0; }
+# the store-store fork is in HEAD's bdc (the flow builds in worktrees at HEAD: an applied patch would not reach them)
+grep -q 'ss_fork' bdc/emit.py || { echo "status=FLOW-FAILED (bdc/emit.py lacks the store-store fork)" > "$OUT/result.txt"; exit 0; }
 FXD=build/frontend/fill/comp; [ -d "$FXD" ] || { echo "status=FLOW-FAILED (no $FXD to replace)" > "$OUT/result.txt"; exit 0; }
 cp research/data/storepred/fill_x2_forcemc.mlir "$FXD/handshake_transformed.mlir" || { echo "status=FLOW-FAILED (fixture copy)" > "$OUT/result.txt"; exit 0; }
 [ "$(md5sum < "$FXD/handshake_transformed.mlir" | cut -c1-12)" = d677826d1b3f ] || { echo "status=FLOW-FAILED (fixture md5)" > "$OUT/result.txt"; exit 0; }
@@ -36,7 +37,7 @@ cp research/data/storepred/fill_x2_forcemc.mlir "$FXD/handshake_transformed.mlir
 # the fixture built as it is; formal's passes not run on it, marked storepred as v20's predicated rows are marked predicate)
 printf 'd677826d1b3fb8763907cbe947a64466\tfill\tnone\t-\t-\tstorepred\n' >> research/data/autorw/cache_v11.tsv
 export CA_JOBS=2 DRAW_JOBS=2 PNR_TIMEOUT=21600 BDC_AUTO_REWRITES=0 CA_BENCHCAP=1 AUTO_TRIM=1 AUTO_TRIM_SCOPE=cycle AUTO_RACE_Z=4.5 AUTO_PROVED_RW=cache AUTO_OVERBUILD=3 AUTO_OVERBUILD_LATE=4 TRIM_STAGEFIX=1 AUTO_RACE_KEEP=1 AUTO_PROVED_RW_CACHE=research/data/autorw/cache_v11.tsv AUTO_LATE_AFTER_SEARCH=1 AUTO_GUARD_E=0.90,1.10 AUTO_RACE_KAPPA=0.13 BDC_MEM_FASTFALL=2 AUTO_TRIM_PORTS=1 AUTO_CKPT=1 AUTO_SEARCH_KEEPDEPTH=1 AUTO_SEARCH_OVERBUILD=4 BDC_SHIFT_MASK=1 DRAW_MODEL=m50 SUITE_CORNERS="slowmax meas" CA_CELL_BAND=m36 AUTO_PNR_RETRY=1 BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1 BDC_STORE_LOOPTOKEN_FIFO=3 BDC_MEM_2PORT=1 BDC_STORE_OPLINK=2 BDC_MEM_TOKLINK_DEPTH=2 CA_PAD_STALL_PS=10 SUITE_NRUNS_NONDEGEN=1 AUTO_SEED_TRIES=1
-echo "suite13t_s5a_v20 kernel $K seed $S (flow v20 + ss_fork.patch + fill_x2 fixture, the store-loop predicated form A/B; nextpnr $(sha256sum "$NT/openxc7/bin/nextpnr-xilinx" | cut -c1-16))" > "$OUT/task.txt"
+echo "suite13t_s5a_v20 kernel $K seed $S (flow v20 + bdc store-store fork + fill_x2 fixture, the store-loop predicated form A/B; nextpnr $(sha256sum "$NT/openxc7/bin/nextpnr-xilinx" | cut -c1-16))" > "$OUT/task.txt"
 mkdir -p "$OUT/auto"
 ST=$SHARED/state_v20fp/${K}_$S
 if [ -f "$ST/sizes_1.vh" ]; then
