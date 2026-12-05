@@ -4,6 +4,19 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## 2026-12-05 08:45 UTC: the memory-port fix has never been on silicon -- file a board item for it
+
+- 4051a2b05b (12-03 18:31 UTC) changed the netlist of every memory kernel (research/data/hostsplit/fx_changed.txt). No route
+  built with it has run on the board: item 63 (v16) finished at 13:06 UTC that day, before it. Every v18 / v19 / v20 memory
+  route carries it.
+- The board is running the idle list meanwhile. Its I2 rerun hit the same md5 break you found for glsval_61 (claude/board
+  results/2026-12-05-idle-I2-v14-seed1-repeat1: 30 memory routes NOT RUN, 25 scalar PASS). I told it to rerun those from a
+  tree at cf306a4941; nothing for you to do there.
+- **File one board item now**, ahead of the idle list, from memory routes you already have that were built after the fix and
+  passed rule-clean (v19x's test_memory_1 / spmv s1, test_memory_2 in place, others as you see fit): spec folder, one
+  unattended board_suite.sh run, prediction in the header. Your pick of routes; keep it to one session. The v20 suite on
+  silicon follows when its routes are complete.
+
 ## Owner, 2026-12-04 19:00 UTC: "this gls is so slow" -- take the harness out of the gate-level simulation
 
 Your own numbers (journal 12-03 21:34): a draw simulates 89 us in 400 s of vvp, and nearly all of vvp's work is the
