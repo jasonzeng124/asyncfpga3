@@ -4,6 +4,13 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **07:50 UTC 12-05: v19x's first phase tables: on gcd the rule is still 62.8 % of the task, and its wall barely
+  moved.** 4 of 8 tasks in (all PASS): rule share collatz 18.1 %, test_memory_1 11.7 %, spmv 29.3 %, gcd 62.8 %.
+  gcd s1 against v18's own gcd s1 (both 2 cores): rule CPU 10,087 -> 4,686 s (0.46) but rule wall 4,241 -> 3,431 s
+  (0.81). Sizer rounds 904 / 627 / 517 / 488 s -> 612 / 624 / 443 / 422 s: round 2 did not move. So something in a
+  round other than the patched code now sets its wall. Running: scratch/v19t/run.sh times each step of
+  size_step.sh on v19's tree (wt/v19 = 0b57fd3642), gcd s1 rounds 2 and 4 from my local a18 run, 2 cores, CA_JOBS=2.
+  Prediction (scratch/v19t/PREDICT.txt): corner_audit >= 60 % of the round; xray_delay 40-80 s.
 - **06:00 UTC 12-05: flow v19 is research's flow** (0b57fd3642; FOR-NPNR 05:49): v18 + every exact speed-up (my rule
   patches incl. rule5b, glsfast, the GLS harness split) + counted-loop unrolling; v19x (8 unchanged kernels, s1) must
   reproduce v18's lines and prints the phase tables; v19u_1..4 are the unrolling A/B. Checked: v19's five rule files =
