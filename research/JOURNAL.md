@@ -14288,3 +14288,12 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   Dynamatic nested_loop s3 BUILD-FAILED; ours 8 tasks TIMEOUT at 360 / 480 min (branchloop s3, collatz64 s1 / s2, nested_loop s3,
   single_loop s1 / s2, while_loop_3 s2 / s3) -> **ouredge38_a_r1 / _b_r1 FILED** on v19's exact GLS, 720 min.
 - **Not yet:** the SLOW_MAX column; item 65 (our model error); the v18 / v19 rows.
+### progress 07:45 (share_test_2's Dynamatic GLS-FAILED x 4 is a gap in the bits decode's DSP model, not a Dynamatic failure)
+- Reproduced locally on dynedge38_c's tree 8acc13adfc (run38.sh share_test_2 1, the same GLS-FAILED with an empty gls.log).
+  fasm2net.py refuses 2 of the 9 DSP48E1s (report.txt): DSP48_X0Y14's BCOUT read by X0Y15's cascaded BCIN, X0Y15 at
+  OPMODE=1010101 (P = M + PCIN >> 17), both registered. cells/gls/dsp_model.py's check S8 models the B cascade with every
+  register off only. fasm2net exits non-zero, gls38.sh stops under set -e before fasm_equiv and the simulation.
+- Closing it is a cells/gls change (a memo key; the v18 / v19 resumes in flight key on today's tree), so it waits, and needs a
+  routed GLS of share_test_2 against the C. Noted under "Not in the mean" in research/data/headline38/README.md.
+- Farm: v18pr 34 / 36, v19x 4 / 8, v19u 4 / 4 / 4 / 3 of 12, memorder_cov 17 / 24, 3b_r1 1 / 2; ouredge38_a_r1 / _b_r1,
+  1b_r1, 4b_r1, 2b_r1_r3 submitted.

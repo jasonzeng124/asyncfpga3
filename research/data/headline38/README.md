@@ -32,8 +32,13 @@ sizing (call latency 0.905 of v17t8 in its A/B) and v19's counted-loop unrolling
 not in this table; each flow that becomes the flow gets the same table, re-running only our side.
 
 **Not in the mean:**
-- share_test_2: Dynamatic's GLS failed on all 4 seeds (status=GLS-FAILED, empty tail; being reproduced locally on
-  dynedge38_c's tree 8acc13adfc). Ours has 4 edges.
+- share_test_2: Dynamatic's GLS failed on all 4 seeds (status=GLS-FAILED, empty tail). Reproduced locally on
+  dynedge38_c's tree 8acc13adfc (run38.sh share_test_2 1): the bits decode (cells/gls/fid/fasm2net.py) refuses 2 of
+  Dynamatic's 9 DSP48E1s, so gls38.sh stops under `set -e` before fasm_equiv and the simulation, with nothing in gls.log.
+  The two are a 32-bit multiply split over a B cascade (DSP48_X0Y14 BCOUT -> X0Y15 BCIN, X0Y15 OPMODE=1010101: P = M +
+  PCIN >> 17) on registered DSP48E1s (fasm2net report.txt). cells/gls/dsp_model.py models the B cascade with every register off only (its check S8).
+  A gap in the model, not a Dynamatic failure. Closing it is a cells/gls change (a memo key): it waits until no flow
+  that resumes on today's tree is in flight, and needs its own routed-GLS check against the C. Ours has 4 edges.
 - Missing routes, by side: ours 8 tasks NA (ouredge38_a 3, 9, 10; _b 55, 64, 65, 78, 79) and 2 at the trim floor (fold64:
   the edge is a bound); Dynamatic nested_loop s3 BUILD-FAILED. A kernel's ratio is over the routes each side has.
 
