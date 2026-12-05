@@ -14279,8 +14279,9 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
 - research/data/headline38/ (README, table.txt, ours.tsv, dyn.tsv, per-side summaries), and the top block of
   research/data/fifteen/README.md. Both sides from the farm's result lines through collect38.sh x 2 and table38.py.
 - Above 1.5x: branchloop 1.51, collatz 1.55, collatz64 1.80, countloop 2.15, fill 2.97, fold64 2.20 (our edge at the trim floor:
-  a bound), image_resize 1.84, lfsrfind 1.56, quadrec 2.51, sqrtsub 2.09, twoloops 1.76, varshift 1.96, xorshift 1.96. Seven of
-  them are v19's counted-loop kernels or v18pr's predicated ones, so the next flow's table should move them.
+  a bound), image_resize 1.84, lfsrfind 1.56, quadrec 2.51, sqrtsub 2.09, twoloops 1.76, varshift 1.96, xorshift 1.96. Eleven of
+  them change in the next flows: 7 are v19's counted-loop kernels (countloop, fold64, lfsrfind, quadrec, twoloops, varshift,
+  xorshift), 4 are v18pr's predicated ones (branchloop, collatz, collatz64, sqrtsub). fill and image_resize (memory) are not.
 - Margins: ours ship / our edge 1.03-1.43 per kernel; Dynamatic nextpnr / its edge 1.41-2.52 (edge / STA 0.790 geomean). The
   shipped column (0.712) is what each flow delivers, not the headline.
 - Missing: share_test_2's Dynamatic GLS failed on all 4 seeds with an empty log tail (reproducing locally on 8acc13adfc);
