@@ -14656,3 +14656,4 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
 ### progress 22:33 (**dumpval_61 at 60 / 61: 115 / 120 rows pass all three checks, not exact; wall 0.268 of the whole-netlist dump** -- the dump split does not land; lutvar alone for v21)
 - Failures as at 19:30 and nothing new: divmods / divmodu eventgraph crash on the split dumps (dumps EXACT), cmpchain min one
   call +1 bench cycle. image_resize s1 still running. research/data/gsplit/README.md section 7, dumpval_61_rows.tsv.
+### progress 23:07 (session end: dumpval_61 still 60 / 61 -- image_resize s1's two rows are the next session's to add to research/data/gsplit/README.md section 7; nothing else changed since the state of play above)
