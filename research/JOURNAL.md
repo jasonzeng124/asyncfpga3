@@ -14469,3 +14469,8 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
 - **Every v20 route of the suite now exists except twoloops s1** (suite13t_s5a_v20_tl1 running): v18's for the 40 kernels
   v19 / v20 leave alone (+ v19x's sobel s1), v19u's for the 12 unrolled, v18pr's arm + v20pr_r for the 9 predicated. Next:
   the v20 suite's board specs (mk_board_specs --inplace per part group) and a farm fill of their fasm md5s.
+### progress 14:07 (**the v20 suite's board specs: research/data/suite/board/v20, 246 of 248 routes; bqfill_v20 FILED** for the 186 fasm md5s not known yet)
+- Groups and parts as in its README; 62 kernels x 4 seeds; twoloops s1 (v20_tl1) and sobel s4 (v18 4b_r1) still running.
+- 60 md5s filled from local rebuilds of the identical routes (v18s1 seed 1 x 40 kernels, the sizer-reach study's 20). The
+  farm fills the rest (31 tasks x 6 rebuilds, cores=4, npnr_a18). Then the board item: four unattended runs, one per seed
+  (owner 08:45: "The v20 suite on silicon follows when its routes are complete").

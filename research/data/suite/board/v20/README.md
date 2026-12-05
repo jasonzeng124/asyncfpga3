@@ -1,0 +1,17 @@
+# v20: flow v20's routes of the whole suite as board_rebuild.sh specs (62 kernels x seeds 1-4)
+
+Flow v20 = v19 + the predicated form (bdc/frontend.sh steps 4e / 9); v19 = v18 + exact speed-ups + counted-loop unrolling.
+Its route for each (kernel, seed), all PASS 4 / 4 m50 draws rule-CLEAN, EQUIVALENT, ffmux-clean on nextpnr a18
+(8eb763d9512916cd), sized in place (INPLACE=1):
+- the 41 kernels neither unrolling nor predication touches: flow v18's (parts 1a-4b and their resumes; v19 reproduces v18's
+  result lines, sdf included: v19x), sobel s1 from v19x (v18 never finished it);
+- the 12 counted-loop kernels (brhash countloop fold64 horner iterative_sqrt lfsrfind nest3 nested quadrec twoloops varshift
+  xorshift): v19u_1-4 (twoloops s1 PNR-TIMEOUT there: suite13t_s5a_v20_tl1);
+- the 9 predicated kernels (gcd isprime collatz64 collatz iterative_division sqrtsub ipow branchloop while_loop_3): v18pr's
+  arm (v18 + the predicate transform, the same fixtures v20 ships) and v20pr_r (gcd s3, isprime s1, while_loop_3 s1).
+Made 2026-12-05 by `research/tools/suite/mk_board_specs.py research/data/suite/board/v20 <parts> --all --inplace --stagefix
+--part-env <the group's request>`, one call per group (v18_1a's export line for the first, v19u_1's, v18pr's with
+--cache research/data/predicate/cache_pr.tsv, v20pr_r's), the 21 changed kernels removed from the first group's output.
+246 of 248: twoloops s1 and sobel s4 (v18's 4b_r1) still running.
+FASM: 60 filled from local rebuilds of the same routes (same K, seed, sdf, start sizes, trims, MLIR, ENV: ../v18s1,
+../v18mem, the sizer-reach rebuilds); the rest by the farm request bqfill_v20.
