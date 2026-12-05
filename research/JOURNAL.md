@@ -14214,3 +14214,12 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
 - Each part now checks that cells/gls and research/tools/dyn38 are dynedge38_c's trees (8acc13adfc) and fails at once otherwise:
   v19 will change cells/gls (glsfast, gsplit), checked exact on our benches only, and one column must not mix two GLS versions.
   So v19's cells/gls lands only after the last dynedge38 part is submitted.
+### progress 06:25 (flow v19 drafted in a worktree, three local parts running: collatz s1 and test_memory_1 s1 must reproduce v18's result lines, xorshift s1 is the counted-loop fixture)
+- v19 = v18 + landing (a) (in the branch) + the task patches as code + rule5b + glsfast + gsplit / runt_scalar (build_ps.sh splits
+  every gen_bench.py bench, no switch; GATE_ANNOTATE annotates the split netlist with its cut SDF; gsplit.py moves to cells/gls/ps)
+  + counted_only.patch with the 12 fixtures and their memo rows. Requests drafted: suite13t_s5a_v19u_1..4 (the 12 counted kernels
+  x 4 seeds, the A/B) and suite13t_s5a_v19x (8 unchanged kernels at seed 1: v18's result lines must come back, sdf= included, at
+  a shorter wall; sobel / video_filter for the time).
+- **Why only these:** the exact changes cannot move a result, so v18's results stand for the unchanged kernels once v19x shows
+  they come back; the predicated kernels are v18pr's own A/B. This keeps the farm free for dynedge38 (the headline).
+- **Order:** v19's cells/gls lands after the last dynedge38 part is submitted (their GLS must be dynedge38_c's).
