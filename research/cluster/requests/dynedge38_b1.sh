@@ -1,7 +1,10 @@
 #!/bin/bash
-#CLUSTER array=1-60 cores=4 mem=16G time=90
-# dynedge38_a (FILED 2026-12-03 22:45 UTC by research, built by helper dyn38; part a of 3: the 15 SCALAR kernels of research/data/dynsil/k38.txt x
-# placer seeds 1-4; part b = dynedge38_b.sh, the 21 memory kernels; part c = dynedge38_c.sh, digitdiv and digitsum).
+#CLUSTER array=1-21 cores=4 mem=16G time=240
+# dynedge38_b1 (SPLIT 2026-12-05 from dynedge38_b, which waited from 2026-12-03 22:30 UTC: at 4 cores x 50 at a time it
+# needed all 200 farm cores free at once and never got them). Tasks 1-21 of dynedge38_b, the same body and task
+# numbering (results/dynedge38_b1/TASK); collect38.sh takes the parts as sources.
+# dynedge38_b (FILED 2026-12-03 22:45 UTC by research, built by helper dyn38; part b of 3: the 21 MEMORY kernels of research/data/dynsil/k38.txt x
+# placer seeds 1-4; parts a / c = dynedge38_a.sh / dynedge38_c.sh, the 17 scalar kernels). Its header is part a's,
 # WHAT IT MEASURES (PROGRAM 2026-12-03 20:30, "the Dynamatic comparison"): Dynamatic's GLS edge on each kernel of the
 # v16 headline's 38 -- the shortest clock period at which every call of the kernel's call set is right, in the same
 # back-annotated GLS our routes are judged in (prjxray delays, the measured band: LUT / routing 0.2305, CARRY4 0.365,
@@ -47,7 +50,11 @@
 #   (same FASM 7bc070d2 and SDF d69c1436 as dynsil), iterative_sqrt 10915 / 13486 = 0.809, mul_example 4945 / 5293 = 0.934;
 #   both negative controls failed as required on all three. Farm results must report the same nextpnr.
 set -uo pipefail
-NAME=dynedge38_a; CLASS='^scalar$'
+# (2026-12-05) the GLS code dynedge38_c ran (8acc13adfc): flow v19 will change cells/gls (glsfast, gsplit), checked exact on OUR
+# benches only. A part submitted after that lands fails here at once instead of mixing two GLS versions in one column.
+[ "$(git rev-parse HEAD:cells/gls)" = 509229e060058417fcd0e720ebab87cd9bd599b7 ] && [ "$(git rev-parse HEAD:research/tools/dyn38)" = 931a6cd90692866b4d36fc1dc87ac31b0b688b50 ] \
+  || { echo "status=FLOW-FAILED task=$TASK (cells/gls or research/tools/dyn38 is not dynedge38_c's 8acc13adfc)" > "$OUT/result.txt"; exit 0; }
+NAME=dynedge38_b1; CLASS='^memory'
 mapfile -t KS < <(grep -v '^#' research/data/dynsil/k38.txt | awk -v c="$CLASS" '$2 ~ c {print $1}')
 i=$(( (TASK - 1) / 4 )); S=$(( (TASK - 1) % 4 + 1 )); K=${KS[$i]:-}
 [ -n "$K" ] || { echo "status=FLOW-FAILED task=$TASK (no kernel: ${#KS[@]} in class $CLASS)" > "$OUT/result.txt"; exit 0; }

@@ -14208,3 +14208,9 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
 - **For the owner (adopting is his call):** two-phase buys about 5 ns per loop trip on this ring at +80 % ring-control area. It
   pays most where a trip is short; unrolling already spreads the trip, and the two only partly stack. The predicted 1.25x at x1
   held (1.15-1.20x measured); the expected hard part (enable glitches) never appeared, while hold in the latch controllers did.
+### progress 06:10 (dynedge38_a / _b SPLIT into 3 + 4 parts of 20-21 tasks: at 4 cores x 50 at a time each needed all 200 farm cores free at once, and waited 31 h)
+- dynedge38_a1..a3 (tasks 1-20 / 21-40 / 41-60) and dynedge38_b1..b4 (1-21 / 22-42 / 43-63 / 64-84): the same bodies and task
+  numbers, 80-84 cores each, so they start beside the running parts. collect38.sh takes the parts as its sources.
+- Each part now checks that cells/gls and research/tools/dyn38 are dynedge38_c's trees (8acc13adfc) and fails at once otherwise:
+  v19 will change cells/gls (glsfast, gsplit), checked exact on our benches only, and one column must not mix two GLS versions.
+  So v19's cells/gls lands only after the last dynedge38 part is submitted.
