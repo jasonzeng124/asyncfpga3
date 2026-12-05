@@ -14444,3 +14444,13 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
 - sobel s2 PASS 4/4, EQUIVALENT, ffmux-clean, sdf 91419226, call latency sum 214380 ns. Its earlier resumes timed out in the
   old GLS (82 % gls); this one ran on v19's head without v18's task-patch loop (gsplit's harness). v18 left: 4b_r1 (sobel /
   video_filter s4) running; sobel s1 is v19x task 7.
+### progress 12:12 (**the unroll A/B (v19u_1..4) is in: call latency geomean -26.8 % over the 12 counted-loop kernels** (predicted -20 %, -12 .. -30), 47 / 48 PASS rule-clean, twoloops s1 PNR-TIMEOUT refiled)
+- Per kernel (research/data/unroll/README.md RESULT): xorshift -45.3, countloop -42.4, quadrec -37.3, twoloops -36.3 (n=3),
+  horner -35.5, lfsrfind -26.2, nested -25.7, fold64 -17.0, varshift -11.8, brhash -11.7, iterative_sqrt -10.9, nest3 -7.3;
+  every pair faster. LUTs x1.40-2.71; task wall median x1.39.
+- twoloops s1: PNR-TIMEOUT, the rule 81.6 % of 6 h inside nextpnr's sizer (rule CPU 32455 s on 2 cores: the two corners at
+  CA_JOBS=2 oversubscribe them). **suite13t_s5a_v20_tl1 FILED**: the same task with cores=4, PNR_TIMEOUT=36000, time=900,
+  nothing else changed. Prediction: PASS rule-clean, 0.60-0.70 of v18's call latency.
+- Three tight loops of the headline's 2.2-2.8x group (xorshift, countloop, quadrec) lost 37-45 % of their call latency; the
+  headline's v20 rows will show where they now stand against Dynamatic.
+- Sizer reach (local): 6 of 20 seed-1 routes rebuilt to their sdf so far.
