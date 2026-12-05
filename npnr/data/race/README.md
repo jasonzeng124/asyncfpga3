@@ -31,12 +31,31 @@ only when the rule and the race check both are.
 - **Sizer time:** 553 s -> 482 s (-13 %). On a kernel this small the race check itself (~25 s) is a real share of a
   round.
 
-## Across the three
+## nest3 s1 (v19u_1 task 7's start sizes: a re-place at round 1, then 7 rounds; `nest3_s1.txt`)
+- **The local baseline reproduces the farm's run exactly:** the re-place, 7 rounds, the same short counts, 736
+  elements, 91.73 MHz.
+- **Variant:** also CLEAN in **7 rounds**, 735 elements (ulink_n206_folink 6 -> 5), same bench clock. No round saved.
+  Sizer time 7,081 s -> 7,271 s (+3 %, both at once).
+- **Why nothing saved:** in both arms, rounds 3-6 grow one line, ulink_n134_folink.rdly (6 -> 12 by round 7), one or
+  three elements a round.
+  - In the baseline the rule's rows grow it; in the variant the race check does (steer ucond_br39 on that link,
+    kappa 0.030 -> 0.112 -> 0.112 -> 0.103 -> 0.201). Its final race check finds nothing below 0.13, so v19 never
+    paid for race pads here.
+  - Two of each arm's four growths of that line gave back their delay (`gain.py`): baseline 6 -> 7 -408 ps,
+    10 -> 11 -113 ps; variant 9 -> 10 +115 ps, 10 -> 11 +58 ps, against ~500 ps an element. That is a18's under-gain
+    below. And the line's need itself rose: round 2's rule cut it 13 -> 6 (its sinks at 7.2-8.8 ns), and by round 7
+    it needed 12 (6.1-7.9 ns).
+- **So:** the race-every-round change saves rounds where race pads come after the rule has converged (twoloops,
+  fold64, lfsrfind). Here the rule converged last, on a line a18 grows badly.
+
+## Across the four
 | kernel | rounds v19 -> every round | elements | bench clock |
 |---|---|---|---|
 | twoloops s1 | 6 -> 5 | 552 -> 553 | same |
 | fold64 s2 | 7 -> 4 | 437 -> 435 | same |
 | lfsrfind s2 | 6 -> 5 | 150 -> 150 | same |
+| nest3 s1 | 7 -> 7 | 736 -> 735 | same |
+| total | 26 -> 21 | | |
 
 **A second lever:** race_kappa's pad estimate under-shoots. A second race pad on the same link cost a round in 4 of
 the 6 runs: twoloops ulink_n113 in both runs, fold64's baseline, and lfsrfind in both runs.

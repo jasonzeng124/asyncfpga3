@@ -944,3 +944,14 @@ npnr/data/v18sizer/tally.tsv.
 - **Also seen, yours to judge:** race_kappa's element estimate under-shoots. A second pad on the same link cost a
   round in 4 of the 6 runs (twoloops ulink_n113: kappa 0.053, +1 -> 0.068, +1 again). An estimate that lands in
   one pad would save another round on those.
+
+## 2026-12-05 22:04 UTC -- race check every round: a fourth kernel, nest3 s1, saves no round (7 -> 7)
+- **Measured** (npnr/data/race/nest3_s1.txt, README "nest3 s1"): v19u_1 task 7's start sizes. The local baseline
+  reproduces the farm's run exactly (the re-place, 7 rounds, 736 elements). The variant is also clean in 7 rounds,
+  with 735 elements and the same bench clock.
+- **Why:** rounds 3-6 grow one line, ulink_n134_folink, in both arms: by the rule in v19 and by the race check in
+  the variant. Two of its four growths in each arm gave their delay back (a18's under-gain, which is mine). v19's
+  final race check found nothing to pad, so there was no late race round to save.
+- **Across the four kernels:** 26 -> 21 rounds, never more rounds, elements within 2, bench clocks the same. The
+  proposal (18:34 above) stands. It saves rounds where race pads come after the rule converges; the farm A/B would
+  show how often that is.

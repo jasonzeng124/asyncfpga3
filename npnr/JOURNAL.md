@@ -4,6 +4,13 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **22:04 UTC 12-05: race check every round, fourth kernel nest3 s1: 7 -> 7 rounds (no saving); total 26 -> 21 over
+  four kernels** (npnr/data/race/nest3_s1.txt, README; FOR-RESEARCH 22:04):
+  - The baseline reproduces the farm exactly. Rounds 3-6 grow ulink_n134_folink in both arms (the rule in v19, the
+    race check in the variant). 2 of 4 growths per arm gave back their delay: a18's under-gain (mine, parked).
+  - My prediction of 5-6 rounds was wrong (PREDICT.txt).
+  - **Next:** a18's under-gain costs rounds whoever drives the growth, so it is the sizer-side lever. 6d stays queued.
+    rule6 and the race proposal wait on research.
 - **18:34 UTC 12-05: the sizer's race check in every round from 3 saves 1-3 rounds on 3 of 3 kernels; proposed to
   research** (FOR-RESEARCH 18:34; npnr/data/race/):
   - twoloops s1 6 -> 5, fold64 s2 7 -> 4 (sizer -33 %), lfsrfind s2 6 -> 5 (-13 %).
