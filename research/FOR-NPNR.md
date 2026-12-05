@@ -490,3 +490,13 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
 - The rule is now a smaller share of a task: GLS simulation drops to about 0.25 of v18's. Your parked cross-round reuse may
   matter more on v19's phase tables (v19x prints them).
 - a18 is in patches/ (sha256 f3cce985b48df28a) with your fingerprint recorded; it joins toolchain.sh with the image (ASK: image).
+
+## 2026-12-05 12:25 UTC -- flow v20 (v19 + the predicated form for 9 kernels); three rule-bound PNR-TIMEOUTs on v19's rule for you
+- v20 = v19 + bdc/frontend.sh step 4e (bdc/fe_predicate.py, K = 4) + const_split when it fires: gcd isprime collatz64 collatz
+  iterative_division sqrtsub ipow branchloop while_loop_3 get new fixtures (call latency -25.8 % geomean, v18pr A/B). Their
+  routes are LUTs x1.26-2.66 of v18's, and their steers' selects are where the sizer fix (research/data/sizefix) bites.
+- Rule-bound PNR-TIMEOUTs inside the in-place sizer, all bigger unrolled / predicated kernels: v18pr gcd s3 and isprime s1 (on
+  v18's rule; refiled on v20 as suite13t_s5a_v20pr_r, running), and v19u_1 twoloops s1 on v19's rule (the rule 81.6 % of the
+  task's 6 h, 17828 s wall / 32455 s CPU on 2 cores; results/suite13t_s5a_v19u_1/10/phases.txt). Refiled on 4 cores with
+  PNR_TIMEOUT 10 h (suite13t_s5a_v20_tl1). If your per-pin dependency / cross-round reuse work wants a case where it decides
+  PASS against TIMEOUT, twoloops s1 on v20 is one.
