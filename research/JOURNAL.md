@@ -14228,3 +14228,17 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
 - The headings of this session's notes from 02:40 on had been written from my own sense of time, running up to 1.5 h fast; they now
   carry their commits' UTC times (and FOR-NPNR's 04:3x -> 04:21). From here every heading takes date -u in the same command.
 - dynedge38_a1 / _a2 were submitted within minutes of the split; a3 and b1..b4 wait for room.
+### progress 05:19 (**flow v19, three local parts: collatz s1 and test_memory_1 s1 reproduce v18's result lines field for field (sdf d2826cfa / c2089aa5); xorshift s1 on the counted-loop x2 fixture: call latency -40.0 % (15042 vs 25068 ns), P 14672 per 2 iterations; task wall 0.35 / 0.73 of v18's**)
+- Local parts (wt_v19 at a local commit, research/tools/suite/local_part.sh, the drafted request bodies), nextpnr 8eb763d9512916cd:
+
+  | kernel s1 | v19 result | v18 (farm) | wall v19 local / v18 farm |
+  |---|---|---|---|
+  | collatz | PASS 4/4, P 13109, lat_call_sum 21984, sdf d2826cfa | identical line | 1315 / ~3770 s (gls-sim 335 vs 1570 s) |
+  | test_memory_1 | PASS 4/4, lat_call_sum 702, sdf c2089aa5 | identical line | 997 / ~1370 s (gls-sim 267 vs 409 s) |
+  | xorshift (x2 fixture) | PASS 4/4, P 14672 (2 iterations), lat_call_sum 15042, lat_max_cyc 163 | P 13193, 25068, 286 | 1191 s |
+
+  The walls are not paired (three parts at once on this node against shared farm nodes); v19x gives the farm's.
+- xorshift's -40.0 % is above v15u2's -29.4 % for it (flow v15). rw=none: the unrolled input has no proved plain_pass row
+  (v15u2's finding), so the gain comes without the rewrite.
+- **Filing waits** for the last dynedge38 part to be submitted (v19 changes cells/gls). Meanwhile v18pr finishes and decides the
+  predicate transform.
