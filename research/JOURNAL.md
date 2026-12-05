@@ -14614,3 +14614,12 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   deletes nested_loop's files mid-run). Not bdc.
 - v20lo: prediction -5 % (0 .. -10) call latency against v18's routes (40212 / 42384 / 39252 / 42864 ns); decision: mean <=
   -3 % takes the knob to the other 18 kernels. ~8 h a task, behind ouredge38_v20 on the farm; task 1 also runs on this node.
+### progress 20:58 (**board item 66 DONE: flow v18's 32 post-fix memory routes 32 of 32 PASS, 127 of 127 calls -- the prediction exactly**; twoloops s1 landed (tl1b PASS, P 14600); local build/frontend was stale for 21 kernels)
+- claude/board d51be65fc3: every rebuild at its spec md5s on x34, ring 0.9244 / 0.9238, 7 h 53 m (~15 min per in-place
+  rebuild on the desktop: a v20 suite run of ~62 routes per seed is ~15 h). BOARD-QUEUE 1v marked DONE.
+- suite13t_s5a_v20_tl1b: twoloops s1 PASS 4/4 rule-clean EQUIVALENT ffmux-clean, P 14600, sdf f410d590. Its v20 spec made
+  (mk_board_specs.py --all --inplace --stagefix --part-env tl1b's request); the FASM rebuild is running here.
+- Found while making it: this node's build/frontend held pre-v19 fixtures for the 21 kernels v19 / v20 changed (the farm and
+  the board use cloud/fixtures/frontend). Refreshed; the bdc exactness checks of today (ss_fork, BDC_LOAD_OPLINK) redone on
+  the current fixtures: bdc at d5f1a59092^ against HEAD, 65 byte-identical, 46 refused by both. Nothing today ran a flow on
+  a stale fixture (fill, image_resize and the dumpval routes are not among the 21).

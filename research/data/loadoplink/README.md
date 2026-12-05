@@ -18,6 +18,10 @@ rely on the analysis's no-deps).
   environment: 65 byte-identical, 46 refused by both with the same message, twice. (An earlier "nested_loop DIFFERENT" in
   this comparison, also in research/data/storepred's, was the harness: `rm -f $O/${k}_*.v` for k = nested deleted
   nested_loop's files while it ran. Fixed; 12 sequential and parallel emits of nested_loop are identical.)
+  **Rechecked on the current fixtures** (21 of the local build/frontend's were stale, from before v19 / v20; refreshed from
+  cloud/fixtures/frontend, what the farm and the board build from): bdc before both of today's changes (d5f1a59092^) against
+  HEAD with the knob unset: 65 byte-identical, 46 refused by both. None of the 21 refreshed fixtures has a load the knob
+  links, so kernels.txt stands.
 - **Set (=1):** 65 still emit, none newly refused; 31 change (kernels.txt), 19 of them headline kernels (binary_search dot2
   fir gather if_convert if_loop_1 if_loop_2 iir image_resize loop_path memsum mul_example nested_loop share_test_1
   share_test_2 single_loop sumi3_mem vector_rescale video_filter). image_resize gets one link, ulink_n64.

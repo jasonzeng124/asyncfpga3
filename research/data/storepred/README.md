@@ -39,7 +39,11 @@ acknowledged; the fork acknowledges the first store only when the second store h
 when its own completion is acknowledged. So the port serves S0(k) S1(k) S0(k+1) ... A store before a LOAD stays refused.
 - **Every other kernel unchanged:** all 111 fixtures under build/frontend emitted by HEAD's bdc and by HEAD + ss_fork.patch
   (flow v20's BDC_ environment): 65 byte-identical, 46 refused by both with the same message. (A first parallel run showed
-  nested_loop DIFFERENT once; four reruns, sequential and parallel, give identical output: not reproduced, noted.)
+  nested_loop DIFFERENT once; four reruns, sequential and parallel, give identical output. Explained 2026-12-05 20:5x: the
+  comparison script's `rm -f $O/${k}_*.v` for k = nested deleted nested_loop's outputs while it ran -- the harness, not bdc.)
+  **Rechecked on the current fixtures** (the local build/frontend had 21 stale ones, the kernels v19 / v20 changed; refreshed
+  from cloud/fixtures/frontend): bdc before this change (d5f1a59092^) against HEAD with BDC_LOAD_OPLINK unset (f52bde21a3):
+  65 byte-identical, 46 refused by both with the same message.
 - **RTL (rtl.sh; rtl_results.txt), against the ORIGINAL C (oracle_mem.sh, every array after every call), calls n = 32, 40,
   7, 1, 0:** plain (no knob) PASS 5 / 5; flow (BDC_AUTO=1 + v20's knobs, 2 runs) PASS 5 / 5; flow at 500 ps per arc PASS
   5 / 5. Negative control: FAIL 3 / 5 in both modes, memory wrong on exactly the odd n (7, 1).
