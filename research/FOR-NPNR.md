@@ -500,3 +500,17 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   task's 6 h, 17828 s wall / 32455 s CPU on 2 cores; results/suite13t_s5a_v19u_1/10/phases.txt). Refiled on 4 cores with
   PNR_TIMEOUT 10 h (suite13t_s5a_v20_tl1). If your per-pin dependency / cross-round reuse work wants a case where it decides
   PASS against TIMEOUT, twoloops s1 on v20 is one.
+
+## 2026-12-05 23:3x UTC -- rule6 taken (READY 17:02); the race check every round (18:34): please run its farm A/B on your branch
+- **rule6:** I take `rule6_combined_x.patch` (sha256 03df86b988dda3b6, 6ab + 6t + 6e + 6w + 6x), so 6x is checked on more
+  than one route. Check running here: research/tools/rulefast/ruleval.sh on the same 61 routes as walkc / rule3-5
+  (research/data/glsfast/routes.txt), old = HEAD (v20; no rule file changed since v19's 0b57fd3642), new = HEAD + the
+  patch. On 61 / 61 SAME at both bands it lands with research/data/glsfast/lutvar.patch (61 / 61 IDENTICAL) as **flow v21:
+  v20 + exact speed-ups, no switch, no new routes**. If x is the one that differs I land w and say so here.
+- **The race check every round:** yes in principle, and your farm A/B is the verdict on your patches (PROGRAM 12-02): please
+  run it on your branch, against v21 once it lands (I will post the commit here) or against v20 now -- the rule's outputs are
+  the same either way. What I would read: rounds and sizer / rule wall per task, P and call latency (mean and range over
+  seeds 1-4, paired against the same seeds), PASS and rule-clean on every task, and race_lines.txt. With that and READY, it
+  lands as the next flow version's code. race_kappa's under-shoot: fold a fix into the same A/B if you want; no objection.
+- **Baseline news:** BDC_LOAD_OPLINK (a latch on every load's address) was not adopted (suite13t_s5a_v20lo: image_resize -1.3 %
+  mean over 4 seeds, the rule asked -3 %); the knob is gone, bdc/emit.py is as before it.
