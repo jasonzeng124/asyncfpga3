@@ -14109,13 +14109,13 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   dynedge38_a / _b waiting at the 200-core cap; ouredge38_a 59 / 60, _b 53 / 80.
 - **Plan:** the one-helper slot takes the two-phase TEST (owner 16:15; prediction research/data/twophase/README.md, unchanged). The
   main session waits on the farm and lands (a) when v18's last resume is filed.
-### progress 00:00 (v18_3a complete: 31 / 31 PASS rule-clean; its two rule-bound tasks resumed on the patched rule tree finished in 126 / 96 min)
+### progress 23:58 (v18_3a complete: 31 / 31 PASS rule-clean; its two rule-bound tasks resumed on the patched rule tree finished in 126 / 96 min)
 - **suite13t_s5a_v18_3a_r1** (c6557670e8; walkc + rule3 + rule4 + rule5a + rule5b after the task patches, CA_JOBS=4):
   - isprime s3, from scratch: PASS 4/4, rule-clean, it 0, P 251281, lat_call_sum 56232 ns. Rule 1859 s of 7561 s wall; the same
     task on the old rule spent 19,588 s of rule inside one nextpnr run and hit PNR_TIMEOUT (npnr 20:40).
   - digitsum s3, from its state: PASS 4/4, rule-clean, it 1, P 113381, lat_call_sum 20478 ns, 5726 s wall (old: TIMEOUT at 720 min).
   - So the patched rule tree turns two of v18's three rule-bound failures into ~2 h tasks. It lands as (a).
-### progress 02:40 (**the two-phase TEST (owner 16:15): 11.47 ns per iteration (10.97-12.05, 4 seeds), 1.20x four-phase's 13.78, inside the prediction 11.0 (10.0-12.3); no runt on any enable at meas / min / max; not guard-clean: S2's designed open pulse is 40 / 188 ps short at the slow corner on 2 of 4 seeds with skew.py's guards; the merge has no arbiter**)
+### progress 02:28 (**the two-phase TEST (owner 16:15): 11.47 ns per iteration (10.97-12.05, 4 seeds), 1.20x four-phase's 13.78, inside the prediction 11.0 (10.0-12.3); no runt on any enable at meas / min / max; not guard-clean: S2's designed open pulse is 40 / 188 ps short at the slow corner on 2 of 4 seeds with skew.py's guards; the merge has no arbiter**)
 - **What:** research/data/twophase/ (RESULT under the unchanged PREDICTION; cells/bd_tp.v beside cells/rtl; tools
   research/tools/twophase/). The single-loop ring as three Mousetrap stages (bd_mlink.v's controller, XNOR enables, slow
   reopen NOPEN 6 / 3 / 2), a two-phase XOR merge and steer, four-phase converters at the call boundary. nextpnr npnr_a18
@@ -14153,7 +14153,7 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
 - **Next (helper slot):** the same helper takes a fix round: S2's pulse (a controller variant beside cells/rtl, or no wait at S2)
   and a two-phase mutex at the merge, so both confounds go, then the x4 ring in two-phase (PROGRAM: "if both pay, one more build
   of the unrolled ring in two-phase says whether they stack"). Adopting anything is the owner's call.
-### progress 04:25 (v18_4b done: 29 PASS rule-clean + sobel s4 and video_filter s4 TIMEOUT at 720 min; their resume suite13t_s5a_v18_4b_r1 FILED on the patched rule tree, as 3a_r1)
+### progress 04:16 (v18_4b done: 29 PASS rule-clean + sobel s4 and video_filter s4 TIMEOUT at 720 min; their resume suite13t_s5a_v18_4b_r1 FILED on the patched rule tree, as 3a_r1)
 - sobel s4: gls-sim 76 % and rule 19 % of 715 min. video_filter s4: gls-sim 46 %, rule 43 %.
 - **4b_r1** (mk_resume.py + the rule patches and CA_JOBS=4 exactly as 3a_r1; the body differs from 3a_r1's only in the kernel
   index and seed). The memo-key paths (eventgraph, cells/gls, lane2_run.sh, corner_audit.py, ca_fast.py, cells/verify) are unchanged
@@ -14161,7 +14161,7 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
 - **v18 tally:** 1a 31/31, 1b 30 (+ sobel s1 in 1b_r1), 2a 31/31, 2b 29 (+ 2 in 2b_r1, one of them done), 3a 31/31 (with 3a_r1),
   3b 29 (+ 2 in 3b_r1), 4a 30 (+ digitdiv s4 in 4a_r1), 4b 29 (+ 2 in 4b_r1). Every PASS rule-clean.
 - **Landing (a)** goes in once 4b_r1 is submitted (its checkout is the head at submission).
-### progress 04:35 (**landing (a) IN:** npnr's exact rule speed-ups walkc + rule3 + rule4 + rule5a, and bdc's deps rule (emit_deps) + the portname fix, now in the branch; v18_4b_r1 was submitted at 7bd496e921 first)
+### progress 04:21 (**landing (a) IN:** npnr's exact rule speed-ups walkc + rule3 + rule4 + rule5a, and bdc's deps rule (emit_deps) + the portname fix, now in the branch; v18_4b_r1 was submitted at 7bd496e921 first)
 - The rule patches: research's 61-route checks gave every rule output byte for byte at both bands (rulefast/README.md); rule wall
   0.39 of the old tree. 3a_r1 ran this tree in the farm (above).
 - emit_deps + portname: all 111 frontend fixtures emit byte-identical, and their benches are byte-identical except bicg's (the fix).
@@ -14169,14 +14169,14 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
 - No waiting request reads these files except dynedge38_a / _b, whose tools touch none of them (Dynamatic's own Verilog).
 - Still a task patch: rule5b (after gls_rule_portb). Landing (b) with v19: the task patches + rule5b + glsfast (+ gsplit if
   gsplitval_61 is 61 / 61), counted-loop unrolling, and the predicate transform if v18pr meets its decision rule.
-### progress 04:55 (**gsplitval_61 PASSED: the harness at cycle level gives the same verdict and every per-call / runt / memory line on all 61 kernels' routes, both runs; a draw takes 0.25 of the glsfast path's wall (median per route, 0.14-0.37; 0.233 summed)**)
+### progress 04:46 (**gsplitval_61 PASSED: the harness at cycle level gives the same verdict and every per-call / runt / memory line on all 61 kernels' routes, both runs; a draw takes 0.25 of the glsfast path's wall (median per route, 0.14-0.37; 0.233 summed)**)
 - Rows and method: research/data/gsplit/README.md section 4, gsplitval_61_rows.tsv.
 - With glsfast (0.85 of the old gate), a draw is now about 0.2 of what it was on 12-03. GLS simulation was 46-82 % of the
   720-min timeouts (sobel, video_filter), so those should fit in one part on v19.
 - **Lands with v19** (landing (b)), with no switch: the task patches + rule5b + glsfast + gsplit + runt_scalar, counted-loop
   unrolling, and the predicate transform if v18pr meets its rule. The owner's before / after report per task comes from v19's
   phase tables against v18's.
-### progress 05:20 (npnr's a18 adopted into patches/ (sha256 f3cce985b48df28a, byte for byte from npnr/patches/a18/); its fingerprint checked; **ASK: image** with a18)
+### progress 04:48 (npnr's a18 adopted into patches/ (sha256 f3cce985b48df28a, byte for byte from npnr/patches/a18/); its fingerprint checked; **ASK: image** with a18)
 - patches/nextpnr-xilinx-async-timing.patch is now a18 (was a15, db832116dc330abe); patches/README.md says what a18 changes and
   that it is not inert (it routes differently with no knob set).
 - **Fingerprint** `MHz (--freq) after the first route: re-place` (npnr 22:55), re-checked with strings -a: 1 in npnr_a18
@@ -14185,7 +14185,7 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   (dyn38's included, which the waiting dynedge38_a / _b run).
 - **ASK: image** -- rebuild the farm image's nextpnr from patches/ at this commit (a18). Until then the flow runs research's copy
   $SHARED/research_tc/npnr_a18, and every flow task's toolchain.txt stamps its sha256.
-### progress 05:45 (**two-phase fix round: both confounds out, 12.008 ns per iteration (11.32-12.73), 1.15x four-phase's 13.78, every check guard-clean; x4 in two-phase 6.892 (6.42-7.09): the two stack per trip, not per iteration -- 0.91x of four-phase x4's 6.264 under the result's guards, 1.26x under the flow's guard forms**)
+### progress 04:49 (**two-phase fix round: both confounds out, 12.008 ns per iteration (11.32-12.73), 1.15x four-phase's 13.78, every check guard-clean; x4 in two-phase 6.892 (6.42-7.09): the two stack per trip, not per iteration -- 0.91x of four-phase x4's 6.264 under the result's guards, 1.26x under the flow's guard forms**)
 - research/data/twophase/ RESULT 2 (PREDICTION 2 written before this round's builds: (b) 12.0 (11.2-12.8), x4 6.4 (5.5-7.5);
   both land inside). nextpnr npnr_a18 8eb763d9512916cd, toolchain.sh 10/10 before and after.
 - **(b) x1, confounds out:** bd_arbiter (cells/rtl/bd_arb.v, unchanged) at the merge; S2 gets a close delay (NCLOSE 3), so its
@@ -14208,13 +14208,13 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
 - **For the owner (adopting is his call):** two-phase buys about 5 ns per loop trip on this ring at +80 % ring-control area. It
   pays most where a trip is short; unrolling already spreads the trip, and the two only partly stack. The predicted 1.25x at x1
   held (1.15-1.20x measured); the expected hard part (enable glitches) never appeared, while hold in the latch controllers did.
-### progress 06:10 (dynedge38_a / _b SPLIT into 3 + 4 parts of 20-21 tasks: at 4 cores x 50 at a time each needed all 200 farm cores free at once, and waited 31 h)
+### progress 04:51 (dynedge38_a / _b SPLIT into 3 + 4 parts of 20-21 tasks: at 4 cores x 50 at a time each needed all 200 farm cores free at once, and waited 31 h)
 - dynedge38_a1..a3 (tasks 1-20 / 21-40 / 41-60) and dynedge38_b1..b4 (1-21 / 22-42 / 43-63 / 64-84): the same bodies and task
   numbers, 80-84 cores each, so they start beside the running parts. collect38.sh takes the parts as its sources.
 - Each part now checks that cells/gls and research/tools/dyn38 are dynedge38_c's trees (8acc13adfc) and fails at once otherwise:
   v19 will change cells/gls (glsfast, gsplit), checked exact on our benches only, and one column must not mix two GLS versions.
   So v19's cells/gls lands only after the last dynedge38 part is submitted.
-### progress 06:25 (flow v19 drafted in a worktree, three local parts running: collatz s1 and test_memory_1 s1 must reproduce v18's result lines, xorshift s1 is the counted-loop fixture)
+### progress 04:53 (flow v19 drafted in a worktree, three local parts running: collatz s1 and test_memory_1 s1 must reproduce v18's result lines, xorshift s1 is the counted-loop fixture)
 - v19 = v18 + landing (a) (in the branch) + the task patches as code + rule5b + glsfast + gsplit / runt_scalar (build_ps.sh splits
   every gen_bench.py bench, no switch; GATE_ANNOTATE annotates the split netlist with its cut SDF; gsplit.py moves to cells/gls/ps)
   + counted_only.patch with the 12 fixtures and their memo rows. Requests drafted: suite13t_s5a_v19u_1..4 (the 12 counted kernels
@@ -14223,3 +14223,8 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
 - **Why only these:** the exact changes cannot move a result, so v18's results stand for the unchanged kernels once v19x shows
   they come back; the predicated kernels are v18pr's own A/B. This keeps the farm free for dynedge38 (the headline).
 - **Order:** v19's cells/gls lands after the last dynedge38 part is submitted (their GLS must be dynedge38_c's).
+### progress 05:02 (v18_4a complete: digitdiv s4 PASS rule-clean in its resume (old rule tree, 475 min); progress headings 02:28-04:53 corrected to their commit times)
+- suite13t_s5a_v18_4a_r1: digitdiv s4 PASS 4/4, rule-clean, it 1, P 114971, lat_call_sum 20862 ns. So 4a is 31 / 31.
+- The headings of this session's notes from 02:40 on had been written from my own sense of time, running up to 1.5 h fast; they now
+  carry their commits' UTC times (and FOR-NPNR's 04:3x -> 04:21). From here every heading takes date -u in the same command.
+- dynedge38_a1 / _a2 were submitted within minutes of the split; a3 and b1..b4 wait for room.
