@@ -14581,3 +14581,16 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   for every existing fixture; it only replaced a refusal).
 - Correction: progress headings 19:2x / 19:3x / 19:4x / 19:55 were estimates; their commits say 18:28 / 18:29 / 18:30 / 18:34
   (fixed above; the 18:34 commit's message still says 19:55). 18:20 -> 18:17 likewise.
+### progress 19:30 (**dumpval_61 so far: the dump split is NOT exact everywhere** -- 43 of 61 routes in, failing tasks: 4 10 11; prediction 122 / 122 already missed; the split does not land as a no-switch exact change)
+- **divmods / divmodu (both columns):** dumps EXACT, BENCHRES identical, but eventgraph.py CRASHES on the split dump
+  (evaluate(): an input net with no value). Their graphs (no steady state; CHECK FAIL in the old run too) reach into the
+  harness (trace.py's cycle ends at bridge_i.p_end_req1 / fclk0_bufg1), whose interior nets the split no longer drives.
+- **cmpchain s1, min column (reproduced here):** one call's latency 5 -> 6 bench cycles (results identical); then 905 kernel
+  nets differ. First must-match divergence: bridge_i.bench_o_ack (a boundary flop) rises exactly one bench clock later; its D
+  is the bench FSM st[2:0], interior (cycle-level in the split). So at the min column an FSM transition that samples the
+  kernel-output handshake lands a cycle later in the split: gsplit's README says it does not model an interior flop's own
+  setup / hold / metastability, and at min delays the whole-netlist harness resolves that sampling differently. Which one
+  silicon would do is not shown. The band column of cmpchain is EXACT.
+- Consequence: the dump split cannot land as an exact change. lutvar lands alone (its own 61 / 61). The draws' gsplit (in the
+  flow since v19) shares the cycle model; gsplitval_61 and v19x saw no difference on their draws, but this is a mechanism
+  by which a draw's per-call cycle count can move by one (results unaffected): noted for research/data/gsplit.
