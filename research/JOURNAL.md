@@ -14636,14 +14636,15 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   runs); image_resize diagnosed (the load's own ring; storage stages at most -11.5 %, research/data/memorder/README.md);
   **BDC_LOAD_OPLINK** committed opt-in (byte-identical unset; RTL clean on all 30 changed kernels with a vector) and its A/B
   **suite13t_s5a_v20lo** filed (image_resize x 4 seeds, predicted -5 %, rule mean <= -3 %).
-- **Farm, in flight / queued:** dumpval_61 (3 left: image_resize, ipow, sumi3_mem; then write research/data/gsplit/README.md
-  section 7's result); suite13t_s5a_v18_4b_r1_r1 (sobel s4: its v20 spec by mk_board_specs.py --all --inplace --stagefix
+- **Farm, in flight / queued:** dumpval_61 (1 left, image_resize s1; section 7's result is written for 60 / 61: add its two
+  rows); suite13t_s5a_v18_4b_r1_r1 (sobel s4: its v20 spec by mk_board_specs.py --all --inplace --stagefix
   --part-env that request, a rebuild with build/frontend = cloud/fixtures/frontend, --fill; item 67's seed 4 then has 62);
   ouredge38_v20 (151 tasks, waiting for cores; collect38 + table38 -> the headline's v20 row, predicted 0.87); v20lo (4 x ~8 h,
-  behind ouredge38_v20).
+  SUBMITTED by 22:3x, ahead of ouredge38_v20).
 - **v20lo caveat:** with the latch, image_resize's auto marker becomes a per-row net (P 683607 = 32 x 21363 ps), and the flow's
   trim rounds read P and the critical cycle off that marker: read each task's auto/log.txt trims before its call latency.
   First local look (task 1, iteration 0, untrimmed): 1713 bench cycles against v18 s1's 1668 trimmed -- no sign of -5 % yet.
+  Local task 1 by 22:33: trimmed P 683607 -> 677937 (per-row marker), the search phase chose nothing (floor R 398943 per row).
 - **Local:** /tmp/bot/lp/v20lo/image_resize_1 (v20lo task 1, worktree /tmp/bot/wt_lor; it saves state to
   $SHARED/local_parts/v20lo every 5 min, so a new session can resume it: the command is in research/data/loadoplink/README.md).
 - **Next flow version (v21):** lutvar alone (61 / 61 identical); the dump split is out. Not v21: BDC_LOAD_OPLINK until v20lo says.
