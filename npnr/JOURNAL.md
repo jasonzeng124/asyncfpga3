@@ -4,6 +4,15 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **10:15 UTC 12-05: rule6b built (skew's rule E memoized per gate): exact so far, and on gcd it reuses 70 % of the
+  gates per fork** (npnr/data/rule6/):
+  - **Smoke, collatz 0.31:** SAME outputs, 0 shadow mismatches, but only 23 % of gates reused there, so no gain.
+    Prediction >= 90 % reuse: wrong for small rings, where a walk's whole-level read set covers the design.
+  - **gcd 0.31:** 87.6 of ~124 gates reused per fork, and 96.2 % of the stale ones recompute to the base result
+    (prediction >= 85 %).
+  - **Running:** bat6b.sh, the 38 band runs (shadow + paired CPU vs v19; scratch/r6/bat6b.txt, about 1 h).
+  - **Next:** 6a, walk read sets per pin checked by value. It takes reuse to ~99 % and also covers rule_a's A' / A'j
+    rows (14 % of fork CPU recomputed for nothing).
 - **09:50 UTC 12-05: decision on the rule: go after the forks' fixed cost (rule6), not a reuse first**
   (npnr/data/v19rule/README.md, forks/):
   - py-spy of gcd s1 r4 at 0.31 (CA_JOBS=1, output = the round's own). Prediction: base 25-35 %, forks 50-65 %. Wrong:
