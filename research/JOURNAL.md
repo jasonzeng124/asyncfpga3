@@ -14555,3 +14555,21 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   it only replaces a refusal (65 / 111 fixtures byte-identical, 46 refused by both, none newly accepted), so no flow's
   build changes; the in-flight requests (tl1b, 4b_r1_r1) checked out earlier, and ouredge38_v20 / dumpval_61 rebuild
   existing fixtures only. The request now checks HEAD's bdc instead of applying the patch.
+### progress 19:55 (STATE OF PLAY, for a fresh session)
+- **Since 10:10:** lutval_61_r1 61 / 61 IDENTICAL (lutvar lands with the next flow); v19x before / after written (task wall
+  0.775, gls-sim mostly the dump); v20pr_r done (predicated form -25.9 % at n = 4); headline38 at 1.084 (v16 routes, 12 kernels
+  above 1.5x); v20 suite board specs 246 / 248 + bqfill_v20 (27 / 31); ouredge38_v20 filed (the headline's v20 row); the
+  sizer fix parked (v20sz: -0.1 %); **the dump split** EXACT on 4 routes, dumpval_61 filed; **storepred**: fill x2 with two
+  stores on one port, bdc's store-store fork committed (exact for every existing fixture), suite13t_s5a_v20fp filed.
+- **Farm, in flight / queued:** bqfill_v20 27 / 31 (then mk_board_specs --fill on v20's specs); suite13t_s5a_v20_tl1b (twoloops
+  s1) and suite13t_s5a_v18_4b_r1_r1 (sobel s4) -- v20 specs for both when done, then the v20 suite board item (four
+  unattended runs, one per seed, TC=tc/x34); ouredge38_v20 (151, waiting for cores: collect38 + table38 -> the v20 row,
+  predicted 0.87); dumpval_61 (61: pass = 122 / 122 rows); suite13t_s5a_v20fp (fill x 4 seeds, predicted -30 %).
+- **Local:** /tmp/bot/lp/v20fp/fill_1 (the v20fp request's task 1 on this node, an early read; worktree /tmp/bot/wt_fpl).
+- **Next flow version (v21), once tl1b and 4b_r1_r1 are out of flight:** lutvar.patch + dumpsplit.patch (if dumpval_61 is 122 /
+  122), no switch. If v20fp pays: the store-loop predicated form as a frontend step (fe_predicate.py for store-only arrays).
+- **Headline gap (> 1.5x on v16 routes):** the 7 unrolled and 3 predicated kernels wait for ouredge38_v20; fill (storepred) and
+  image_resize (in place: load + store on one port; memorder step 2's one-entry store buffer is its candidate) are the two
+  neither transform reaches.
+- **Scratch that dies with the job:** /tmp/bot/wt_lv, wt_ds, wt_dv (lutvar + dumpsplit trees), wt_fp (storepred testbed),
+  wt_fpl, /tmp/bot/dsplit, /tmp/bot/fp, /tmp/bot/lp. Everything needed is in git.
