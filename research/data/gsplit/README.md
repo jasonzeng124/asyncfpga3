@@ -258,3 +258,59 @@ from scratch on v19, gls-sim 12295 s (50 %).
 - **What is left for an engine:** after lutvar, gls-sim is 5-63 % of a task (gcd 5 %, collatz 26 %, spmv 24 %, binary_search
   59 %, sobel 63 %), and the rule 20-63 %. If most of gls-sim is the dump's whole-netlist run, splitting the dump the way
   the draws are split (the kernel is gate-level in both) is the next lever, before a new engine.
+
+## 7. The event-graph dump on the split netlist (2026-12-05: exact on 4 routes locally; dumpval_61 next)
+**Why:** section 6's open question, now measured. phase_prof.py names gls-sim by file: on suite13t_s5a_v20sz's tasks
+(flow v20) the dump's vvp (run.vvp: research/tools/eventgraph/fullstack_dump.sh compiles and runs the WHOLE baked
+netlist, harness included, with `$dumpvars(1, tb_ps.dut)`) is ~80 % of gls-sim (iterative_sqrt s1: 892 s, against the
+draws' run_baked.vvp 184 s). The draws have run the harness at the cycle level since flow v19; the dump never did.
+
+**What:** the same dump on gsplit.py's netlist. The dump's readers (eventgraph.py, hold_trace.py, hold_bits.py,
+select_arrival.py, mux_settle.py, trace.py) read nets named under `bridge_i.udut.` (the kernel, gate level in both) and
+ONE harness net, `bridge_i.mem_busy` (eventgraph.py's host memory windows), an interior flop of the harness that the split
+would not drive (spmv, first try: no windows). A keep monitor (`keep.v`: `wire k_mem_busy = tb_ps.dut.<net>;`) makes
+gsplit.py drive it, as it drives every interior net a monitor reads. Scripts: research/tools/gsplit/dump_split_ab.sh
+(one route: the whole-netlist dump, then the split one from the same build, eventgraph.py on both, dump_cmp.py, times),
+research/tools/gsplit/dump_cmp.py (the waveform compare).
+
+**dump_cmp.py:** every net's value changes (time and value), attributed to the gsplit class of the cell that drives it
+(through ICBUFs). EXACT = every kernel-named net identical; bridge_i.mem_busy identical from 2 ns on (the split drives
+interior nets from its 2 ns settle, x before; the gate's async clear made it 0 at time 0); every net a gate-level cell
+drives identical, except the capture cone's combinational cells (they read interior nets the split drives half a bench
+period after the edge: their transients move by design, the capture flops' Q must not and do not). Negative control:
+one value change of one kernel net dropped from the split dump (xorshift s1 n7372 = bridge_i.udut.n100_req, its 10th of 22)
+-> DIFFERENT, the net named. (A first control dropped the net's 100th change, which does not exist: it changed nothing and
+the compare said EXACT, correctly.)
+
+**Results, flow v20's seed-1 routes rebuilt by board_rebuild.sh (npnr_a18), the tree HEAD + lutvar.patch, the flow's band
+column, the suite's vector file:**
+
+| route | BENCHRES | eventgraph | dump_cmp: kernel nets / gate-level nets differing / capture-cone nets differing | whole netlist compile + vvp | split: gsplit + compile + vvp | split / whole |
+|---|---|---|---|---|---|---|
+| xorshift s1 (sdf 762e1a7a) | identical (19 lines) | P 14672 ps, 372 nodes, 538 arcs; nodes.tsv / arcs.tsv identical | 2876 identical / 0 of 22716 / 35 of 99 | 25 + 233 = 258 s | 0.7 + 10 + 78 = 89 s | 0.34 |
+| fill s1 (d8b78b62, memories) | identical (5) | P 17689 ps, 588 / 829; files identical; 161 mem_busy windows both | 2189 / 0 of 18902 / 39 of 167 | 25 + 132 = 157 s | 0.7 + 9 + 34 = 43 s | 0.27 |
+| spmv s1 (ef4ac9a1, memories) | identical (4) | NO STEADY STATE on both, the same marker and intervals; 205 windows both | 4316 / 0 of 32743 / 164 of 228 | 35 + 148 = 183 s | 0.9 + 14 + 36 = 51 s | 0.28 |
+| gcd s1 (e6fce7db) | identical (8) | P 36436 ps, 796 / 1219; files identical | 10984 / 0 of 78928 / 36 of 100 | 68 + 100 = 168 s | 1.4 + 42 + 41 = 85 s | 0.51 |
+| **sum** | | | | **766 s** | **268 s** | **0.35** |
+
+- Every row: DUMP-SPLIT-EXACT. eventgraph.log differs only in its work-dir line and the aperiodic-net count (381 -> 298,
+  919 -> 802, 797 -> 666: harness nets that no longer toggle); check.txt likewise.
+- Times are wall seconds on the cluster node, two runs at a time (load 4-10): the split side from a scratch form of dump_split_ab.sh's
+  form, the whole side rerun alone (compile + vvp only) in a copy of the same build, so the shared prefix (xray_delay.py,
+  gen.py) is in neither column. The rerun's dump body is byte-identical to the first run's on all four (only the VCD's
+  $date differs): the whole-netlist run is deterministic, so a difference in the A/B is the split's.
+- What is left is the kernel: gate-level cells kernel / interior harness = 2731 / 5485 (xorshift), 2032 / 5984 (fill),
+  3900 / 6280 (spmv), 10596 / 5645 (gcd), so gcd gains least (split compile still 42 s); the dump's vvp falls 2.4-4.1x, its
+  VCD 2.4x on xorshift (207 -> 86 MB).
+- Per files: research/data/gsplit/dumpsplit_local/ (dump_cmp.py outputs, both eventgraph logs, summaries).
+
+**The change:** research/data/gsplit/dumpsplit.patch, on HEAD + research/data/glsfast/lutvar.patch (it edits the lines
+lutvar's PS_NO_RUN touches): fullstack_dump.sh and fullstack_bands.sh write keep.v, run gsplit.py, compile
+netlist_split.v + keep.v instead of netlist_baked.v, and delete netlist_split.v after the compile (netlist_baked.v stays:
+the graph tools read it). No switch. Both files are in memo-key trees (research/tools/eventgraph; corner is not, but goes
+with it), so it lands with lutvar as the next flow version, when no resumable flow is in flight.
+
+**Its check, research/cluster/requests/dumpval_61.sh:** research/tools/gsplit/dumpval.sh on the 61 seed-1 routes of
+research/data/glsfast/routes_v18s1.txt: old = HEAD (flow v20's dump), new = HEAD + lutvar + dumpsplit (what lands), the
+band column and DUMP_FIELD=min (eval_task.sh's hold and tmin dumps), the suite's vectors; BENCHRES, eventgraph (log,
+check.txt, nodes.tsv, arcs.tsv) and dump_cmp.py per row. Pass = 122 / 122 rows.

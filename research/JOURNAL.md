@@ -14511,3 +14511,21 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   fill 0.997 / 1.000 / 1.000 / 1.000. The lines it cuts are off the call's critical path. Negative result: the testbed's gain
   was the hand ring's, which the flow does not build.
 - Lead closed: unroll_collatz lead 1 (the sizer fix) ends here; nothing lands.
+### progress 18:05 (**the event-graph dump on gsplit's netlist: EXACT on 4 routes locally** -- BENCHRES, eventgraph's P / nodes / arcs and graph files, every kernel net and every gate-level net value change for value change; the dump's compile + vvp **0.35** of the whole netlist's summed (0.27-0.51); dumpsplit.patch written, its 61-route check being tested)
+- Why: phase_prof (v20sz tasks) put the dump's vvp (fullstack_dump.sh: the WHOLE baked netlist, harness included) at ~80 %
+  of gls-sim. The draws have been split since v19; the dump was not (research/data/gsplit/README.md section 6's open question).
+- Local A/B, flow v20's seed-1 routes of xorshift / fill / spmv / gcd (HEAD + lutvar tree): the dump on gsplit's netlist with
+  a keep monitor for bridge_i.mem_busy (the one harness net a dump reader uses: eventgraph.py's host windows). Table and
+  files: research/data/gsplit/README.md section 7, research/data/gsplit/dumpsplit_local/.
+- research/tools/gsplit/dump_cmp.py: every net's value changes, by the gsplit class of its driver. Kernel nets 2876 / 2189 /
+  4316 / 10984 identical; 0 of 19-79 k gate-level nets differ; capture-cone transients differ by design (their flops' Q do
+  not); mem_busy identical from the split's 2 ns settle. Negative control (one kernel event dropped) -> DIFFERENT.
+  (My first control dropped a 100th change of a net that has 22: it changed nothing. Caught, redone.)
+- The whole-netlist dump rerun gives a byte-identical body: a difference in the A/B would be the split's.
+- Times (wall, compile + vvp, shared prefix excluded): xorshift 258 -> 89 s, fill 157 -> 43, spmv 183 -> 51, gcd 168 -> 85.
+  gcd's kernel is 10596 gate-level cells against the harness's 5645, so it gains least.
+- research/data/gsplit/dumpsplit.patch (on lutvar): fullstack_dump.sh and fullstack_bands.sh compile the split netlist + keep.v.
+  Check: research/cluster/requests/dumpval_61.sh (written, NOT filed): research/tools/gsplit/dumpval.sh on the 61 v18s1 routes,
+  old = HEAD, new = HEAD + lutvar + dumpsplit, band and min columns; pass = 122 / 122. Filing after its local end-to-end run
+  (fill s1, running). Then both land as the next flow version once tl1b and 4b_r1_r1 are out of flight.
+- Farm: bqfill_v20 27 / 31; tl1b and 4b_r1_r1 submitted; ouredge38_v20 waiting for cores.
