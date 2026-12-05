@@ -14366,3 +14366,14 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
 - It touches cells/gls and research/tools/eventgraph (memo keys of the flows in flight): lands with a flow version, after a
   glsval-style farm check (61 routes, every compared line identical).
 - Board item rebuilds: 11 of 31 at their farm sdf so far (four local queues).
+### progress 09:46 (v18pr complete: gcd s1 0.784, isprime s2 0.654, both PASS rule-clean; v20's adoption unchanged, geomean -25.8 %; v18's sobel s3 / video_filter s3 PASS rule-clean (3b_r1))
+- **suite13t_s5a_v18pr done** (34 of 36 pairs; the 2 PNR-TIMEOUTs are refiled on v20 as suite13t_s5a_v20pr_r): gcd s1
+  call latency 0.784 of v18's (wall x6.2), isprime s2 0.654 (wall x2.0). Means gcd -21.0 % (n=3), isprime -34.7 % (n=3);
+  geomean over the 9 kernels -25.8 % (was -25.7 % at 32). research/data/predicate/README.md updated.
+- **suite13t_s5a_v18_3b_r1 done:** sobel s3 PASS rule-clean, 4/4 draws, EQUIVALENT (trim-only resume, 11.6 h; sdf a38a80db),
+  video_filter s3 PASS rule-clean. sobel s3 is now the board item's 32nd memory route (v18mem/sobel_s3.spec, rebuilding).
+- **lutvar's 61-route check prepared, not filed:** research/data/suite/board/v18s1 (v18's seed-1 in-place routes of all 61
+  kernels as specs; 11 on their pre-v19 fixtures in fixtures_pre_v19/), routes_v18s1.txt, glsval.sh rebuilds INPLACE specs
+  with board_rebuild.sh. Filed once 4 non-memory specs (gcd, fold64 on pre-v19 fixtures; collatz, xorshift) rebuild
+  locally to their sdf, so 61 farm tasks do not die at REBUILD-FAILED.
+- Board item rebuilds: 25 of 30 at their farm sdf, none refused.

@@ -91,7 +91,7 @@ Per kernel (call sum against v18, mean of the per-seed ratios; ranges are where 
     fix is just fixed. The lead then becomes why bdc splits the predicated body (b), against the testbed's one stage
     (a).
 
-## RESULT (suite13t_s5a_v18pr, 32 of 36 pairs; nextpnr npnr_a18 8eb763d9512916cd; control: v18's own (kernel, seed))
+## RESULT (suite13t_s5a_v18pr, 34 of 36 pairs (complete 2026-12-05 09:45 UTC); nextpnr npnr_a18 8eb763d9512916cd; control: v18's own (kernel, seed))
 
 Every arm task that ended with a route PASSed rule-clean (draws 4/4, EQUIVALENT, ffmux-clean). Call latency
 (lat_call_sum_ns) arm / control, per seed, and the kernel's mean:
@@ -104,13 +104,13 @@ Every arm task that ended with a route PASSed rule-clean (draws 4/4, EQUIVALENT,
 | sqrtsub | -25 % | -36.8 % | 0.623 0.628 0.630 0.647 | x2.48 | 1.69 2.77 0.97 1.56 |
 | iterative_division | -25 % | -39.5 % | 0.584 0.594 0.618 0.623 | x1.38 | 0.61 1.53 0.59 0.79 |
 | while_loop_3 | -20 % | -16.4 % (n=3) | -- 0.845 0.839 0.824 | x2.61 | 1.41 2.33 0.66 |
-| gcd | -15 % | -20.6 % (n=2) | running, 0.803, PNR-TIMEOUT, 0.784 | x1.51 | 1.20 4.50 |
-| isprime | -15 % | **-34.8 %** (n=2) | PNR-TIMEOUT, running, 0.660, 0.644 | x1.76 | 2.59 2.35 |
+| gcd | -15 % | -21.0 % (n=3) | 0.784, 0.803, PNR-TIMEOUT, 0.784 | x1.51 | 6.19 1.20 4.50 |
+| isprime | -15 % | **-34.7 %** (n=3) | PNR-TIMEOUT, 0.654, 0.660, 0.644 | x1.76 | 2.04 2.59 2.35 |
 | branchloop | 0 % | +0.8 % | 1.065 0.960 0.981 1.026 | x1.26 | 1.31 2.15 1.34 1.33 |
 
-- **Geomean over the 9: -25.7 %** (predicted -14 %, range -5 .. -25: just past the range's good end). No kernel's mean
-  is worse than +10 % (the worst is branchloop, +0.8 %). **The decision rule says adopt.** The two tasks still running
-  (gcd s1, isprime s2) cannot change that: either would need a ratio above 1.5 to push its kernel past +10 %.
+- **Geomean over the 9: -25.8 %** (-25.7 % at 32 pairs; predicted -14 %, range -5 .. -25: just past the range's good end). No kernel's mean
+  is worse than +10 % (the worst is branchloop, +0.8 %). **The decision rule says adopt.** The last two tasks (gcd s1
+  0.784, isprime s2 0.654, both PASS rule-clean; walls x6.2 / x2.0 of v18's) did not change it.
 - **Against the prediction:** six kernels inside their ranges. collatz and collatz64 are far outside, on the good side:
   I predicted no gain from (b), the exit-merged x2 on bdc's emission, and the predicated x4 + const_split gained ~30 %.
   So (b)'s cost did not carry over to this form. Why is not measured. isprime gained more than its range.
@@ -118,7 +118,7 @@ Every arm task that ended with a route PASSed rule-clean (draws 4/4, EQUIVALENT,
   - PASS: two arm tasks hit PNR-TIMEOUT (gcd s3, isprime s1; 6 h of nextpnr, the in-place sizer's rule on a 1.5-1.8x
     bigger kernel: the same failure the rule patches fixed on v18's isprime s3). while_loop_3 s1 FAILED on the farm in
     5 s with an empty log, before the flow started.
-  - Wall: ipow x3.1-8.4, not predicted. gcd / isprime x1.2-4.5, against the predicted 1.2-2.
+  - Wall: ipow x3.1-8.4, not predicted. gcd / isprime x1.2-6.2, against the predicted 1.2-2.
   - LUTs x1.26-2.61 against 1.5-3 (branchloop below).
 - **Landed as flow v20** (bdc/frontend.sh step 4e + step 9; see below). The frontend with both steps, run on all 111
   fixture kernels: the 9 come out byte for byte as fixtures/K (all six comp/*.mlir; their memo rows' md5 match), and
