@@ -1,0 +1,41 @@
+# The headline in the owner's form (PROGRAM 2026-12-03 20:30 UTC): ours / Dynamatic, both at the GLS edge, through one model
+
+Written 2026-12-05 07:42 UTC by research from the farm requests' result lines (nothing pasted by hand):
+- **ours:** ouredge38_a / _b / _c (research/tools/ouredge/edge_task.sh on the **flow v16 headline's shipped routes**, one per (kernel,
+  seed); every line on the route shortened together by LUT INIT trims, no re-route, until a call of the kernel's call set fails;
+  measured band; collected by research/tools/ouredge/collect38.sh -> ours.tsv, per-kernel summary ours_summary.txt);
+- **Dynamatic:** dynedge38_a1..a3, b1..b4, c (research/tools/dyn38/run38.sh: Dynamatic's own flow, on-merges buffering, its exported
+  Verilog routed on the image's nextpnr 6e5d224472232d5d at 4 seeds; the clock period lowered until a call fails, in the same
+  bits-decoded GLS at the same measured band; collected by research/tools/dyn38/collect38.sh -> dyn.tsv, dyn_summary.txt);
+- the table: research/tools/headline38/table38.py ours.tsv dyn.tsv > table.txt.
+
+**Result: ours / Dynamatic, per call set, both at the GLS edge, measured band: geomean 1.094 over 36 kernels**
+(digitsum counted once, as digitdiv; share_test_2 has no Dynamatic edge, below). 13 kernels are above 1.5x: branchloop,
+collatz, collatz64, countloop, fill, fold64, image_resize, lfsrfind, quadrec, sqrtsub, twoloops, varshift, xorshift -- the
+tight single loops, as PROGRAM 12-03 22:00 expected. The memory and multi-block kernels are where we lead (mul_example 0.41,
+sumi3_mem 0.42, digitdiv 0.47, horner 0.51, iterative_sqrt 0.53).
+
+| column | geomean | what it is |
+|---|---|---|
+| **ours / Dynamatic, both at the GLS edge** | **1.094** | the headline (same model, same margin, same input) |
+| ours less the bench's fixed 36 ns per call | 1.046 | diagnostic (our call includes the host handshake; Dynamatic's edge x cycles does not) |
+| shipped: ours as shipped / Dynamatic at nextpnr's period | 0.712 | what the flows deliver; NOT the headline |
+| ours ship / our edge | per kernel 1.03-1.43 | the margin our sizing leaves (table column) |
+| Dynamatic nextpnr / its edge (edge / STA mean 0.790) | per kernel 1.41-2.52 | the margin nextpnr's SLOW_MAX period leaves |
+
+**Each side's model error (silicon checks the model; it never sets the figure):** Dynamatic's collatz on the board runs to
+1.05-1.20 x past its GLS edge (item 64, 4 routes). Ours: item 65 (our collatz at its knife edge) is queued, not run. Until it
+runs, the two sides' model errors cannot be compared; a bias, if any, is stated beside the figure, never folded in.
+
+**Inputs (PROGRAM: say which):** both sides from the default (rolled) source. Flow v16's routes, not v18 / v19's: v18's in-place
+sizing (call latency 0.905 of v17t8 in its A/B) and v19's counted-loop unrolling (12 kernels, -40 % on xorshift s1 locally) are
+not in this table; each flow that becomes the flow gets the same table, re-running only our side.
+
+**Not in the mean:**
+- share_test_2: Dynamatic's GLS failed on all 4 seeds (status=GLS-FAILED, empty tail; being reproduced locally on
+  dynedge38_c's tree 8acc13adfc). Ours has 4 edges.
+- Missing routes, by side: ours 8 tasks NA (ouredge38_a 3, 9, 10; _b 55, 64, 65, 78, 79) and 2 at the trim floor (fold64:
+  the edge is a bound); Dynamatic nested_loop s3 BUILD-FAILED. A kernel's ratio is over the routes each side has.
+
+**Not yet:** the SLOW_MAX column (PROGRAM: "one column at the measured band, one at SLOW_MAX") -- a second, smaller edge
+search; v18 / v19's own rows; item 65.

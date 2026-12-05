@@ -14275,3 +14275,15 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
 - The loop's `git apply --reverse --check` fails once later patches (glsfast, rule5b, gsplit) have changed the same lines, so it
   re-applies gls_rule_portb and stops. Every v18-body request filed from now on (resumes, v18pr's task 33) drops the loop; v19's
   requests and memorder_cov never had it. The v18 resumes already submitted (1b_r1, 3b_r1, 4b_r1) run at their own older heads.
+### progress 07:42 (**the headline in the owner's form (PROGRAM 12-03 20:30): ours / Dynamatic, both at the GLS edge, measured band, geomean 1.094 over 36 kernels (flow v16's routes); 13 kernels above 1.5x, all tight loops**; ouredge38's 8 timed-out tasks refiled on v19's GLS)
+- research/data/headline38/ (README, table.txt, ours.tsv, dyn.tsv, per-side summaries), and the top block of
+  research/data/fifteen/README.md. Both sides from the farm's result lines through collect38.sh x 2 and table38.py.
+- Above 1.5x: branchloop 1.51, collatz 1.55, collatz64 1.80, countloop 2.15, fill 2.97, fold64 2.20 (our edge at the trim floor:
+  a bound), image_resize 1.84, lfsrfind 1.56, quadrec 2.51, sqrtsub 2.09, twoloops 1.76, varshift 1.96, xorshift 1.96. Seven of
+  them are v19's counted-loop kernels or v18pr's predicated ones, so the next flow's table should move them.
+- Margins: ours ship / our edge 1.03-1.43 per kernel; Dynamatic nextpnr / its edge 1.41-2.52 (edge / STA 0.790 geomean). The
+  shipped column (0.712) is what each flow delivers, not the headline.
+- Missing: share_test_2's Dynamatic GLS failed on all 4 seeds with an empty log tail (reproducing locally on 8acc13adfc);
+  Dynamatic nested_loop s3 BUILD-FAILED; ours 8 tasks TIMEOUT at 360 / 480 min (branchloop s3, collatz64 s1 / s2, nested_loop s3,
+  single_loop s1 / s2, while_loop_3 s2 / s3) -> **ouredge38_a_r1 / _b_r1 FILED** on v19's exact GLS, 720 min.
+- **Not yet:** the SLOW_MAX column; item 65 (our model error); the v18 / v19 rows.
