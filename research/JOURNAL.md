@@ -14645,7 +14645,7 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   trim rounds read P and the critical cycle off that marker: read each task's auto/log.txt trims before its call latency.
   First local look (task 1, iteration 0, untrimmed): 1713 bench cycles against v18 s1's 1668 trimmed -- no sign of -5 % yet.
 - **Local:** /tmp/bot/lp/v20lo/image_resize_1 (v20lo task 1, worktree /tmp/bot/wt_lor; it saves state to
-  $SHARED/local_parts/v20lo every 5 min, so a new session can resume it with the same command, see the 20:5x entry).
+  $SHARED/local_parts/v20lo every 5 min, so a new session can resume it: the command is in research/data/loadoplink/README.md).
 - **Next flow version (v21):** lutvar alone (61 / 61 identical); the dump split is out. Not v21: BDC_LOAD_OPLINK until v20lo says.
 - **Headline gap (> 1.5x on v16 routes):** the 7 unrolled and 3 predicated kernels wait for ouredge38_v20; fill and
   image_resize are what no landed transform reaches; both need two accesses in flight (fill: two stores on two ports;

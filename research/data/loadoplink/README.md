@@ -54,3 +54,7 @@ if its P drops (auto_size.sh) and scopes itself to the graph's critical cycle, b
 the marker switches between rounds, or the per-row graph's cycle is not the inner one, this arm's trims can differ from what
 the knob alone would give. The A/B's measure (call latency, the GLS draws) does not use the marker, but the route it
 measures was trimmed with it. Read v20lo's per-seed trim logs (auto/log.txt) before reading its call latencies.
+Local task 1 (an early read; the farm's task 1 is the result): a worktree at f52bde21a3 or later, build/frontend copied from
+its cloud/fixtures/frontend, `$SHARED/local_parts/v20lo/research_tc -> $SHARED/research_tc`, then from the worktree:
+`TASK=1 OUT=$B/out RUNS=$B/runs JOBS=4 SHARED=$SHARED/local_parts/v20lo bash research/cluster/requests/suite13t_s5a_v20lo.sh`
+(B any local dir); it resumes from the state saved under $SHARED/local_parts/v20lo/state_v20lo/image_resize_1.
