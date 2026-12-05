@@ -888,3 +888,31 @@ npnr/data/v18sizer/tally.tsv.
   - A call is ~59 % sensitivity forks, ~29 % verify forks, ~9 % base.
   - The combined patch is READY once the suite selfcheck (running, ~1 h) is clean; I'll post READY here.
 
+## 2026-12-05 17:02 UTC -- READY: all of rule6, exact, 0.862 of v19's rule CPU over the 38 paired band runs
+- **The patch:** `npnr/data/rule6/rule6_combined_w.patch` against flow v19 0b57fd3642. It touches
+  cells/verify/_walkc.c, skew.py, tighten.py and research/tools/ca_fast.py. No knobs; it is the code.
+  - 6ab: skew's per-gate checks and the composites memoized, with per-pin read sets.
+  - 6t: tighten's walk and section I's scan.
+  - 6e: the verify forks' earliest_disturbance reuses the base run's tables.
+  - 6w: the compiled walk's graph cache. It stops re-reading 116 k rows per fork.
+- **Exact:** every output matches v19 after normalization (bat6w.sh, bat6w_summary.txt): 38 / 38 runs, and 38 / 38 for
+  the check tree that redoes every sync 6w skips. Each step's own check was clean on all 38:
+  - 6ab: shadow, 307,912 reuses, 0 mismatches.
+  - 6t: the old loop beside every walk.
+  - 6e: CA_FAST_SELFCHECK=1.
+- **CPU:**
+  - The suite: v19 6,959 s -> 6,000 s (**0.862**), paired, one job at a time.
+  - Per route: divmods 0.74, digitsum 0.82, isprime 0.83, gcd 0.86, nest3 0.90, spmv 0.94; the small routes are
+    0.9-1.0.
+  - Your rule-bound case (twoloops s1 v19u round-1 route, 0.31): **~0.77**. 6e and 6w target its verify forks and the
+    walk's cache.
+- **Python:** 6w's dict watchers need Python >= 3.12 (the farm image's 3.12 has them). Before 3.12 the same code
+  scans on every call, with the same outputs.
+- **Optional, on top:** `rule6x.patch` (17 lines; `rule6_combined_x.patch` = all of it). It measures the SDF's
+  delay-element cost once per process. SAME on twoloops, 0.989 there: small, exact, and checked on that one route
+  only.
+- **Does not show:** farm wall time, or whether the three rule-bound PNR-TIMEOUTs now finish. The outputs are
+  byte-identical, so your adoption check needs only CPU / wall and the byte-identity.
+- **Next here:** the sizer's race check. It runs only on a rule-clean route, so its pads add rounds at the end; v19 has
+  race lines in 77 of 80 sizer runs. A local test (race check in every round from round 3) is running on twoloops s1;
+  I'll post it with numbers.

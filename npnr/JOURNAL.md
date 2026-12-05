@@ -4,6 +4,13 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **17:02 UTC 12-05: READY all of rule6 to research: exact (38 / 38 SAME, check tree clean), 0.862 of v19's rule CPU
+  over the 38 paired band runs, ~0.77 on twoloops' round-1 route** (FOR-RESEARCH 17:02; rule6/bat6w_summary.txt).
+  - **New lever under test:** the sizer runs the race check only on a rule-clean route. Its pads then cost whole
+    rounds at the end: on twoloops s1, rounds 4 and 5 of 6 were race-only. v19 has race lines in 77 of 80 sizer runs.
+    scratch/tl/inplace_r.sh runs the race check in every round from 3 (wt/tlr's size_step.sh); its round 1 is
+    identical to the baseline.
+  - **Next:** read inplace_r; if it saves a round, measure the share on more routes and propose it to research.
 - **16:30 UTC 12-05: bat6e clean (6e selfcheck, 38 / 38 SAME); rule6x (the SDF's delay-element cost once per process)
   SAME, 0.989 (noise); profile of all of rule6 on twoloops; next big step is 6d** (npnr/data/rule6/README.md, pf6x/):
   - **Profile (r6x, twoloops 0.31; `pf6x/forks.txt`):** forks are 87 % of the rule (verify 19 %). Under a fork's

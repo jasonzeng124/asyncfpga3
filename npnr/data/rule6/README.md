@@ -155,8 +155,12 @@ though a line moves 0-5 of 620 constraints (`../v19rule/README.md`). The plan's 
 - **Twoloops 0.31 (`smoke6w.sh`):** SAME. The check tree (`rule6w_check.diff`) runs every skipped sync anyway and
   stops if anything differs: no error. CPU r6e 535 s -> r6w 492 s (**0.920**). Prediction 0.88-0.94.
 - **On this route, v19 -> all of rule6 is ~0.77.**
-- `rule6_combined_w.patch` is all of rule6 (6ab + 6t + 6e + 6w) against v19. `bat6w.sh` (running) pairs it with v19
-  on the 38 band runs, beside the check tree.
+- `rule6_combined_w.patch` is all of rule6 (6ab + 6t + 6e + 6w) against v19.
+- **bat6w** (`bat6w.sh`, `bat6w_summary.txt`; v19, r6w and the check tree r6ws per job, the 38 band runs):
+  - CPU v19 6,959 s -> r6w 6,000 s (**0.862**).
+  - **76 / 76 outputs SAME** (r6w and r6ws against v19), and no check-tree error.
+  - Per route: divmods 0.74, digitsum 0.82, isprime 0.83, gcd 0.86, nest3 0.90, spmv 0.94.
+  - READY to research (FOR-RESEARCH, 12-05).
 
 ## rule6x: the SDF's delay-element cost, measured once per process (`rule6x.patch`, on all of rule6 through 6w)
 - tighten.py's sections H and the recommendation, and skew.py's main, each read the whole SDF and scanned it for the
