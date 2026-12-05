@@ -1,0 +1,136 @@
+board.sh: holding /tmp/asyncfpga3-board.lock (pid 3252823)
+toolchain    nextpnr d216cb36a370f78a  $TC/openxc7/bin/nextpnr-xilinx
+group  0   ok
+group  1   ok
+group  2   ok
+group  3   ok
+group  4   ok
+group  5   ok
+group  6   ok
+group  7   ok
+group  8   ok
+group  9   ok
+group 10   ok
+group 11   ok
+group 12   ok
+group 13   ok
+group 14   ok
+group 15   ok
+
+readback
+------------------------------------------------------------------------------
+  constants   48 of 48 reads of 0xDEADBEEF / 0x5A5A1234 / 0x00000000 correct
+  group echo  16 of 16 groups confirmed the group they were asked for (addr 13)
+  liveness    128 of 128 selected ring nodes returned a mixture over 24 async samples
+  control     ok -- a counter read while run was high returned the poison (0 of 32 did not)
+  order       16 of 16 groups returned their four lengths in increasing period order
+
+population   128 rings measured over 16 groups, 2 window(s) of 4000 ms each
+per-ring table written to cells/build/hw/ro_many_top/measured_s0_before.tsv
+
+per length -- measured / predicted, and the residual after one global scale
+------------------------------------------------------------------------------
+ links    n  med ratio      p90      p99      max   |resid| med     p90     p99     max
+     7   32      1.088    1.331    1.361    1.361         20.7%   33.2%   34.7%   34.7%
+    15   32      0.912    1.034    1.112    1.112          5.9%   16.4%   20.1%   20.1%
+    31   32      0.887    1.003    1.056    1.056          7.2%   15.8%   34.8%   34.8%
+    63   32      0.896    0.978    1.048    1.048          4.8%    9.7%   15.2%   15.2%
+   all  128      0.915    1.158    1.348    1.361          8.1%   25.2%   34.7%   34.8%
+
+  scale       measured = 0.8890 x predicted over the whole population.
+
+what the 8.5% guardband actually buys
+------------------------------------------------------------------------------
+  tighten.py holds back this fraction of every delay it sizes.  The
+  question is not whether the worst of 128 rings fits inside it --
+  the worst of a large sample is a different quantity from the worst
+  of five, and treating them as the same is how 8.5% was minted.
+  The question is what FRACTION OF THE POPULATION it covers.
+
+ links    n   covered     band needed for p90      p99     p100
+     7   32     15.6%                   33.2%    34.7%    34.7%
+    15   32     56.2%                   16.4%    20.1%    20.1%
+    31   32     56.2%                   15.8%    34.8%    34.8%
+    63   32     81.2%                    9.7%    15.2%    15.2%
+   all  128     52.3%                   25.2%    34.7%    34.8%
+
+  HEADLINE    8.5% covers the 52th percentile of 128 rings.
+              That is NOT a guardband, it is a median.  48% of rings
+              exceed it.  A p99 band would have to be 34.7%.
+
+  direction   76 of 128 rings ran SLOWER than the scaled model
+              (the side a matched delay cannot absorb).  On that side alone,
+              8.5% covers 65% of the population and p99 needs 34.1%.
+              Worst single ring +34.7%.
+
+does the error trend with length, at n = 32 per length?
+------------------------------------------------------------------------------
+  medians     7:+18.3%, 15:+2.6%, 31:-0.3%, 63:+0.8%
+              Spearman rho across the four medians -0.80 (n = 4, which on its
+              own says almost nothing -- 4 points reach |rho| = 1 by chance once
+              in twelve).  The distributions are the real test:
+
+  7 vs 63    Mann-Whitney U = 212, z = -4.03, p = 5.62e-05
+              overlap 64% of both samples lie in the range they share
+              The two lengths are drawn from DIFFERENT distributions.  A single
+              scale factor cannot fix that: correcting one length mis-sizes
+              the others, and short chains are most of what tighten.py emits.
+
+slope error or offset error?
+------------------------------------------------------------------------------
+  one param   measured = 0.8890 x predicted
+              per-length median residual 7:+18.3%, 15:+2.6%, 31:-0.3%, 63:+0.8%, 7 vs 63 p = 5.62e-05
+  two param   measured = 0.8674 x predicted +917 ps
+              per-length median residual 7:+3.6%, 15:-2.4%, 31:-1.3%, 63:+1.4%, 7 vs 63 p = 0.39
+              |resid| median 6.8%, p90 19.1%, 8.5% covers 59%
+
+  THE TREND IS AN OFFSET, NOT A SLOPE.  Allowing one fixed +917 ps per
+  loop removes the length dependence entirely (p 5.6e-05 -> 0.39) and takes the
+  7-link median from +18.3% to +3.6%.  So the per-link cost -- the number
+  tighten.py actually spends when it adds or removes a link -- is not the
+  thing that is wrong.  What is wrong is a constant the model does not
+  charge, and a constant is a large fraction of a short chain and nothing
+  at all of a long one.  That is the whole of the 'short chains are worse'
+  effect, and it argues for an ADDITIVE correction rather than a wider
+  percentage band.
+
+  IT DOES NOT RESCUE THE BAND.  Coverage moves only 52% -> 59%, because
+  the residual scatter that is left is per-route and it is genuinely wide.
+
+  WHAT THIS RIG CANNOT SETTLE.  Whether that +917 ps is a property of the
+  fabric, of this route, or partly of this rig.  Each ring node here feeds
+  a mux leg as well as its own chain, and an under-charged extra sink
+  would be per-loop -- exactly the shape of delta.  ro_top's rings tap a
+  BUFG instead, which is also one extra sink, so the two rigs are alike in
+  kind; but ro_top has five rings, and fitting an intercept to five points
+  where one of them is short gives an answer that flips sign between its
+  two published routes (-1596 ps and +2303 ps).  Neither confirms nor
+  refutes this.  Settling it needs a second ro_many route, or a variant
+  with the mux tap moved off the ring node.
+
+is the scatter placement (slot) or region (group)?
+------------------------------------------------------------------------------
+  by slot     spread of the 8 slot medians 6.3 points, permutation p = 0.742
+  by group    spread of the 16 group medians 11.5 points, permutation p = 0.656
+
+  worst decile (12 rings) by slot  {2: 3, 3: 2, 4: 3, 5: 1, 6: 2, 7: 1}
+  worst decile (12 rings) by group {0: 1, 4: 1, 5: 1, 6: 1, 8: 2, 9: 2, 10: 1, 14: 2, 15: 1}
+
+  no clustering by either at p < 0.05.  The scatter is per-ring, which is
+  what 'nextpnr placed this one badly' looks like -- it is a property of
+  the individual route, not of where on the die it sits or which counter
+  read it.
+
+the 1.346 outlier
+------------------------------------------------------------------------------
+  ro_top's rebuilt ring 0 (7 links) measured 1.346 x its prediction.
+  Among the 32 7-link rings here the ratio runs 0.715 to 1.361,
+  median 1.088, and 2 of them reach 1.346 or worse.
+  6% of 7-link rings are at least that bad, so it is an ordinary
+  member of the short-chain population and not an outlier at all.
+
+reproducibility: the widest per-ring spread across the 2 window(s) was 0.095%
+
+These are measurements of one route on one die at one temperature, and they
+expire the next time anything moves -- exactly like the numbers tighten.py
+prints.  What does not expire is that the guardband now has a denominator.
