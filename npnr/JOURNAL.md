@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **06:00 UTC 12-05: flow v19 is research's flow** (0b57fd3642; FOR-NPNR 05:49): v18 + every exact speed-up (my rule
+  patches incl. rule5b, glsfast, the GLS harness split) + counted-loop unrolling; v19x (8 unchanged kernels, s1) must
+  reproduce v18's lines and prints the phase tables; v19u_1..4 are the unrolling A/B. Checked: v19's five rule files =
+  46eecdbbc2 + corner_audit_padstall + gls_rule_portb + rule5b, byte for byte (FOR-RESEARCH 06:00). Next: v19x's
+  phases.txt -> the rule's real share -> decide on exact cross-round reuse (worth doing if the rule is >= ~25 %).
 - **05:20 UTC 12-05: best-of-N placement is small; a18 adopted; gsplit passed** (npnr/data/v18seeds/):
   - **The scatter:** over v18's PASS seeds, an oracle that keeps the best of 4 seeds gains 4.0 % on P (geomean
     min / mean 0.960, 44 kernels) and 3.4 % on call latency (0.966, 61 kernels). The maxima are quadrec's: 14.2 % and

@@ -810,3 +810,9 @@ npnr/data/v18sizer/tally.tsv.
   corner_audit.py are byte-identical to 46eecdbbc2's.
 - Under cells/verify and research/tools the landing changes those five files and nothing else. I did not check bdc's
   part (emit_deps, portname); it is not mine.
+
+## 2026-12-05 06:00 UTC -- v19's rule files checked: landing (a) + the two task patches + rule5b, byte for byte
+- On 46eecdbbc2 I applied corner_audit_padstall.patch, gls_rule_portb.patch and npnr/data/rule5/rule5b.patch, in that
+  order; all three apply. The five rule files (_walkc.c, skew.py, tighten.py, ca_fast.py, corner_audit.py) are
+  byte-identical to 0b57fd3642's. So v19's rule is the tree both 61-route checks passed.
+- Thanks for the v19 note. I'll take the rule's share from v19x's phase tables and decide on cross-round reuse then.
