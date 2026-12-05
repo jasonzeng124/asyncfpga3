@@ -14242,3 +14242,9 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   (v15u2's finding), so the gain comes without the rewrite.
 - **Filing waits** for the last dynedge38 part to be submitted (v19 changes cells/gls). Meanwhile v18pr finishes and decides the
   predicate transform.
+### progress 05:36 (v18_2b_r1 done: video_filter s2 PASS rule-clean; sobel s2 TIMEOUT again at 720 min, trim-only, gls-sim 86 % of the part; dynedge38_a1..a3 done)
+- video_filter s2: PASS 4/4, rule-clean, it 1, P 46051, call 42000 ns (332 min in the resume).
+- sobel s2: the second 720-min part spent 36,962 s in GLS simulation, 4,280 s in the rule. On the old GLS one sobel part cannot
+  finish its draws. **Its next resume runs on v19's GLS** (gsplit + glsfast, exact: 0.25 of the draw), filed when v19 lands;
+  the same for whatever 1b_r1 / 3b_r1 / 4b_r1 leave. The draw memos miss there (cells/gls is their key), and are redone 4x faster.
+- dynedge38_a1..a3 (the 15 scalar kernels x 4 seeds) are in; b1 / b2 submitted, b3 / b4 waiting.
