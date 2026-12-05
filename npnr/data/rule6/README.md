@@ -132,8 +132,9 @@ though a line moves 0-5 of 620 constraints (`../v19rule/README.md`). The plan's 
   - The small routes (20-50 s) are 0.95-1.2, which is noise at that size.
 - **Outputs:** 114 / 114 SAME after normalization: rule6's own, bat6a's check tree and bat6t's check tree, each
   against v19's outputs from the same batch.
-- **rule6e** (on top of these) is checked by `bat6e.sh`: CA_FAST_SELFCHECK=1 on the 38 runs, then outputs against
-  v19's.
+- **rule6e** (on top of these), `bat6e.sh` (`bat6e_summary.txt`): r6e under CA_FAST_SELFCHECK=1 (tighten's own
+  earliest_disturbance beside every call; a difference stops the run) on the 38 runs: no difference, and **38 / 38
+  outputs SAME** as v19's from bat6c.
 
 ## rule6w: walkc's graph cache (`rule6w.patch`, cells/verify/_walkc.c; on v19 + 6ab + 6t + 6e)
 - **Where walkc's time went** (perf, -O2 -g with frame pointers, twoloops 0.31; `../xr7`-style diagnosis tree):
