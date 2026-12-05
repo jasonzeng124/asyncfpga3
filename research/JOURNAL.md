@@ -14334,3 +14334,22 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
 - **suite13t_s5a_v18_1b_r1** (sobel s1, trim-only resume on v18): TIMEOUT at 720 min, gls-sim 34727 s of the task (81 %).
   Not refiled: v19x task 7 is sobel s1 on v19's exact GLS (gsplit), and its line is v18's line by v19's exactness.
 - Local compile A/B (v18 vs v19 on spmv / gcd s1): still sizing; no compile yet.
+### progress 08:46 (PROGRAM 08:45 read: **board item for the memory-port fix being built** (v18's 31 memory routes of seed 1, specs + local rebuilds running); **item 65 read: ITEM65_FAIL -- the measured-band GLS is one rung OPTIMISTIC at our collatz edge on s3 / s4**; ours / Dynamatic for collatz at both silicon knife edges 1.83 per iteration)
+- **Item 65** (claude/board 07f85790ac, 12-03 20:26-21:49): ship and ke PASS on all four seeds (both vector files); edge s1 / s2
+  PASS (12.717 / 11.610 ns per iteration, 0.9235 / 0.8383 of ship, within 1 % of the GLS's prediction); **edge s3 / s4 FAIL
+  16/17** (one call each hangs in 1 of 2 runs; col_wide passes); all1 FAILS on all four (the bench can fail). The GLS passed
+  both edge rungs at META 0, 1, 2. So the first case on this die of the measured-band GLS being optimistic at our edge, by
+  one rung on 2 of 4 seeds. Dynamatic's GLS edge was pessimistic by 1.05-1.20 (item 64): opposite directions.
+  Ours at the last all-right rung (s3 / s4: ke) mean 12.43 ns per iteration / Dynamatic's 6.79 -> **1.83** (1.73 on item
+  64's own routes; predicted 1.73 +- 0.04). Written into research/data/headline38/README.md as the bias beside the figure.
+  What it means for the gate: a no-margin GLS pass is not evidence of a silicon pass at our edge; our shipped routes keep
+  the rule's margin (ship and ke pass everywhere), so nothing shipped is touched.
+- **PROGRAM 2026-12-05 08:45 (read):** the memory-port fix (4051a2b05b) has never been on silicon; file one board item now
+  from post-fix memory routes. Building it: research/data/suite/board/v18mem/ = the 31 memory kernels (hostsplit/
+  fx_changed.txt; sobel s1 has no v18 route) at seed 1 from v18 parts 1a / 1b, all PASS rule-clean. v18's routes are sized
+  INSIDE nextpnr, which no board spec could rebuild: mk_board_specs.py --inplace (start_I.vh, INPLACE=1, the part's whole
+  export line) and board_rebuild.sh INPLACE=1 (nextpnr's sizer as auto_size.sh's build() runs it). unused_arg s1 rebuilt
+  to its farm sdf (45bae299) in 3 min this way; the other 30 are rebuilding locally on npnr_a18 (four queues) to fill in
+  their trimmed fasm md5s. Dry run (mock bench): 31 of 31 PASS, 124 calls; negative control (MOCK_CORRUPT) fails each
+  corrupted kernel (video_filter has one call: corrupted at call 0).
+- v18pr's gcd s1 / isprime s2 still running; v19x 5 / 8; memorder_cov 21 / 24; v20pr_r submitted.

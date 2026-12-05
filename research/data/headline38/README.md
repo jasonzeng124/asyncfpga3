@@ -24,8 +24,16 @@ sumi3_mem 0.42, digitdiv 0.47, horner 0.51, iterative_sqrt 0.53).
 | Dynamatic nextpnr / its edge (edge / STA mean 0.790) | per kernel 1.41-2.52 | the margin nextpnr's SLOW_MAX period leaves |
 
 **Each side's model error (silicon checks the model; it never sets the figure):** Dynamatic's collatz on the board runs to
-1.05-1.20 x past its GLS edge (item 64, 4 routes). Ours: item 65 (our collatz at its knife edge) is queued, not run. Until it
-runs, the two sides' model errors cannot be compared; a bias, if any, is stated beside the figure, never folded in.
+1.05-1.20 x past its GLS edge (item 64, 4 routes): the GLS is PESSIMISTIC for Dynamatic. Ours: item 65 (claude/board
+07f85790ac; flow v16's four collatz routes, a ladder of trims by LUT INIT, the same 33 calls): the measured-band GLS's edge
+rung passes on silicon on s1 and s2 (12.717 / 11.610 ns per iteration, within 1 % of the GLS's prediction) and FAILS on s3
+and s4 (one call each, a hang in 1 of 2 runs, 16 / 17): the GLS is one rung OPTIMISTIC for ours on 2 of 4 seeds, right on
+2. So the two sides' model errors point opposite ways, and on collatz the GLS-edge figure understates ours / Dynamatic.
+At both silicon knife edges (ours: the last all-right rung, s1 / s2 edge 12.717 / 11.610, s3 / s4 ke 12.912 / 12.475,
+mean 12.43 ns per iteration; Dynamatic: 6.79 ns, its headline 9.45 / item 64's 1.392; 7.19 on item 64's own routes),
+**ours / Dynamatic for collatz = 1.83 per iteration (1.73 on item 64's own routes)**; item 65 predicted 1.73 +- 0.04 on
+the first. This table's collatz row (1.549, per call set, both at the GLS edge) is the model's figure; the bias is stated
+here, not folded in. One kernel, four routes: whether it holds suite-wide is not measured.
 
 **Inputs (PROGRAM: say which):** both sides from the default (rolled) source. Flow v16's routes, not v18 / v19's: v18's in-place
 sizing (call latency 0.905 of v17t8 in its A/B) and v19's counted-loop unrolling (12 kernels, -40 % on xorshift s1 locally) are
@@ -43,4 +51,4 @@ not in this table; each flow that becomes the flow gets the same table, re-runni
   the edge is a bound); Dynamatic nested_loop s3 BUILD-FAILED. A kernel's ratio is over the routes each side has.
 
 **Not yet:** the SLOW_MAX column (PROGRAM: "one column at the measured band, one at SLOW_MAX") -- a second, smaller edge
-search; v18 / v19's own rows; item 65.
+search; v18 / v19's own rows (v20's now: the predicated form changes 9 kernels, 4 of them above 1.5x here).
