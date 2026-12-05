@@ -14534,3 +14534,15 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   dump_cmp.py) and dump_split_ab.sh both ran end to end on fill s1: all EXACT. Prediction (header): 122 / 122 rows pass; dump
   wall new / old summed 0.30-0.55. On 61 / 61 both patches land as the next flow version (with no switch) once tl1b and
   4b_r1_r1 are out of flight; they are the only resumable flows left.
+### progress 19:2x (**a store loop in the predicated form: fill x2 FILED as suite13t_s5a_v20fp** -- fill, the headline's worst (2.97x), is a counted loop both landed transforms refuse; its v20 cycle is the loop's control ring, the store a further 5.6 %; the hand form + a bdc store-store fork pass RTL against the original C, negative control fails; predicted -30 % (-15 .. -45))
+- Diagnosis (research/data/storepred/README.md): fill s1 on v20, P 17689 ps, 1 token; the cycle runs through the RAM write
+  (7.2 ns) back into the fork of x. What-if: one more link stage on the store's input only -5.6 %, then the control ring (~16.7
+  ns) binds. Unrolling is what spreads a ring; fe_unroll refuses fill (3 accessors), fe_predicate refuses any store.
+- The form: x2, one exit test per trip, the second store off the path repeats the first (same address, same value), masks
+  instead of ?: (one block), unsigned counter behind n > 0. C: 592 / 592 equal, negative control differs 5 / 5.
+- Dynamatic puts an LSQ on the pair (they alias when go = 0); force-mc + bdc's deps rule take it as one program-order chain.
+- bdc refused a store before another accessor when its completion is joined. ss_fork.patch forks it (bd_fork, as loads do):
+  65 / 111 fixtures byte-identical, 46 refused by both. RTL vs the ORIGINAL C: PASS 5 / 5 plain, flow, flow at 500 ps per arc;
+  negative control FAIL on exactly n = 7, 1.
+- suite13t_s5a_v20fp: fill x seeds 1-4 on v20 + the patch + the fixture; control v20's (= v18's) 1884 / 1794 / 1752 / 1698
+  ns. Decision rule in its header. Seed 1 also runs locally now (the request file itself) for an early read.
