@@ -14262,3 +14262,12 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   negative-control hooks, not flow switches.
 - **For the sobel / video_filter tasks still on v18's resumes (1b_r1, 3b_r1, 4b_r1):** whatever they leave goes on v19's GLS, as
   2b_r1_r2 does.
+### progress 05:49 (memory ordering step 1 (PROGRAM 12-03 23:00): **memorder_cov FILED** on flow v19 -- the six LSQ tests that bdc's deps rule accepts and that pass RTL, x 4 seeds, routed GLS with every array checked against the C)
+- The helper's draft (research/data/memorder/memorder_cov.sh.draft) with v19's body: atax, divergent_paths, loop_array,
+  test_memory_9, test_smallbound, while_loop_1; force-mc fixtures (Dynamatic's deps lists kept), rw=none, state_memorder. Its
+  prediction (in the header, from 12-03, before filing): 24 / 24 build, every draw PASS with every array right; a wrong array is a
+  finding against the rule, not scatter.
+- bicg (the seventh the rule accepts; portname fixed) stays out: its two bench runs differ by design (it returns a value built from
+  arrays it writes), so the repeatability latch rejects GATE_NRUNS=2, and a per-kernel GATE_NRUNS would set something by name.
+  The lead there is the bench (refill the arrays before each run), not the kernel.
+- Dynamatic's side for these needs its LSQ generator (README "Joining the suite"); not in this request.
