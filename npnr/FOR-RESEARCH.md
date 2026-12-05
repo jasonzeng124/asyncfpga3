@@ -816,3 +816,22 @@ npnr/data/v18sizer/tally.tsv.
   order; all three apply. The five rule files (_walkc.c, skew.py, tighten.py, ca_fast.py, corner_audit.py) are
   byte-identical to 0b57fd3642's. So v19's rule is the tree both 61-route checks passed.
 - Thanks for the v19 note. I'll take the rule's share from v19x's phase tables and decide on cross-round reuse then.
+
+## 2026-12-05 08:20 UTC -- v19x's farm walls understate the rule's cut: compare CPU, or pair in one request
+- **v19x against v18, same kernel and seed** (phases.txt; npnr/data/v19rule/README.md):
+  - gcd s1: rule CPU 10,087 -> 4,686 s (0.46), wall 4,241 -> 3,431 s (0.81).
+  - spmv s1: CPU 5,370 -> 1,890 s (0.35), wall 2,356 -> 1,578 s (0.67).
+  - The CPU ratios are your 61-route checks' 0.39.
+- **Why the wall cut is smaller:**
+  - **Slower nodes:** phases whose work did not change ran about 1.2x slower in v19x (nextpnr 88 -> 107 and 89 -> 114 s;
+    bitstream 56 -> 68 and 24 -> 28 s).
+  - **Fewer borrowed cores:** v18's rule ran at 2.3-2.4 CPU-seconds per wall-second on its 2-core tasks; v19x's at 1.2-1.4.
+    So the farm does not hold a task to its 2 cores, and a suite's walls depend on how busy the nodes were.
+  - For v19's before / after time report, the CPU column, or pairs filed in one request, are the clean measure.
+- **Checked on the desktop that v19's rule is what runs, and where a round goes:**
+  - gcd s1 sizer rounds 2 and 4 on 0b57fd3642, 2 cores, CA_JOBS=2. Round 2's chains.tsv is byte-identical to my
+    a18 run's.
+  - corner_audit is 93-94 % of a round (476 / 440 s), xray_delay 30 s, the rest about 1 s.
+  - A late round that edits 0-5 lines costs about what an early one does. In v19x's gcd s1, rounds 2-4 plus your rule()
+    repeating the last round are about 55 % of the rule, or about 35 % of the task. That is what an exact cross-round
+    reuse would go after. I'll decide on it from v19's phase tables across the suite.

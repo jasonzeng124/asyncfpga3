@@ -4,6 +4,17 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **08:20 UTC 12-05: the rule's farm wall in v19x is confounded; its CPU cut is as checked** (npnr/data/v19rule/;
+  FOR-RESEARCH 08:20):
+  - **CPU:** gcd 0.46, spmv 0.35 of v18's.
+  - **Wall:** 0.81 and 0.67. v19x's nodes ran unchanged-work phases about 1.2x slower, and v18's rule borrowed cores
+    (2.3-2.4 CPU-seconds per wall-second on 2-core tasks; v19x 1.2-1.4).
+  - **Desktop step timing** (prediction: corner_audit >= 60 %): corner_audit 94 % / 93 % of gcd rounds 2 / 4 (476 / 440
+    s on 2 cores), xray_delay 30 s (predicted 40-80: under), the rest about 1 s. Round 2's chains.tsv is byte-identical
+    to the a18 run's.
+  - **A late round costs about what an early one does.** In v19x's gcd, rounds 2-4 plus the flow's repeat of the last
+    round are about 35 % of the task. Decide on exact cross-round reuse when v19x + v19u's phase tables give the
+    suite's share. wt/v19 (0b57fd3642) is kept for that.
 - **07:50 UTC 12-05: v19x's first phase tables: on gcd the rule is still 62.8 % of the task, and its wall barely
   moved.** 4 of 8 tasks in (all PASS): rule share collatz 18.1 %, test_memory_1 11.7 %, spmv 29.3 %, gcd 62.8 %.
   gcd s1 against v18's own gcd s1 (both 2 cores): rule CPU 10,087 -> 4,686 s (0.46) but rule wall 4,241 -> 3,431 s
