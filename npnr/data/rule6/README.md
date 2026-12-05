@@ -64,3 +64,30 @@ though a line moves 0-5 of 620 constraints (`../v19rule/README.md`). The plan's 
 - **bat6b** (6b alone, stopped after 3 pairs): r6 / v19 CPU 1.04 / 1.04 on spmv's two bands, 0.99 on divmods 0.31.
   So 6b alone does not pay where its gates go stale.
 - **Running:** `bat6a.sh`, v19 vs r6a paired on the 38 band runs (4 processes), with the r6as shadow.
+
+## Where the rule's time goes, by route (`shares.txt`; py-spy of v19 at 0.31, CA_JOBS=1; `sample.sh`, `share.py`)
+- Forks are 68-85 % on every route but divmods (24 %).
+- tighten's own walk (tighten.walk, Python) is 0.2-2 % on the others, but **72 % of divmods**, in its base run.
+- skew's gate loop is 13-36 %. rule_a's rows are 19-35 % (overlapping: they call tighten's walk).
+
+## rule6t: tighten.py, two exact speed-ups (`rule6t.patch`, against v19; check tree `rule6t_shadow.diff`)
+- **tighten.walk:**
+  - `inside()` is decided once per pin per walk, and skipped when there is no confine.
+  - The comparison is inlined.
+  - A pin is expanded again only if its arrival changed since its last expansion. Expanding it at the same value
+    relaxes nothing: no insertion, no change, the same `nxt`. So the table, its key order and the pass count are the
+    plain loop's.
+  - The check tree runs flow v19's loop beside every walk and compares items in order.
+- **Section I's scan:** each (controller, upstream) pair asked `timing.early(up)` through the memo and rebuilt `up`'s
+  latch-instance set per feeder. Both are now kept per run from the first ask; the same call returns the same table
+  within a run.
+- **divmods 0.31** (`smoke6t.sh`, walk change only): SAME, no shadow difference. CPU 588 -> 414 s (0.705). Prediction
+  0.55-0.75.
+
+## bat6a so far (v19 vs r6a = 6a + 6b, paired CPU)
+- spmv 0.89 / 0.91; isprime 0.90 / 0.89.
+- divmods 1.03 / 0.96: tighten's walk, untouched by 6a / 6b.
+- collatz, xorshift, collatz64, ipow, straight: 0.95-1.02.
+- **Why 6a + 6b give less than their reuse suggested:** a reused gate must still have the walks it read redone in
+  the forked run, to compare their pins (`_fine_ok`). The C walk redo stays, and only the gate's Python goes.
+- **What would lift it:** 6d, a redo of only the changed fanout, which would make that check cheap too.

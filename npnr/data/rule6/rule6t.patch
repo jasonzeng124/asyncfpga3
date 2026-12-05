@@ -1,0 +1,102 @@
+diff --git a/cells/verify/tighten.py b/cells/verify/tighten.py
+index 45a698a6ac..16372f806b 100644
+--- a/cells/verify/tighten.py
++++ b/cells/verify/tighten.py
+@@ -541,6 +541,9 @@ def state_nodes(edges):
+ 
+ # -------------------------------------------------------- longest / shortest
+ 
++_WALK_UNSET = object()
++
++
+ def walk(edges, start, stops, longest, confine=None):
+     """Extremal path length from `start` to everything reachable without
+     passing through a stop pin.  longest=True for the data side of a setup
+@@ -554,17 +557,23 @@ def walk(edges, start, stops, longest, confine=None):
+     netlist; 0.2*t_data becomes a guardband on somebody else's path; and every
+     line in the design reports as a violation.
+     """
++    # Speed, not semantics (2026-12-05, npnr's rule6t): `inside` is decided once per pin per walk (ins), and a pin
++    # is expanded again only if its arrival changed since it was last expanded (done): expanding it at the same
++    # value relaxes nothing, so the tables, their order and the pass count are those of the plain loop.
++    prefixes = None if confine is None else ((confine,) if isinstance(confine, str) else confine)
++    ins = {}
++
+     def inside(pin):
+-        if confine is None:
+-            return True
+-        i = pin_split(pin)[0]
+-        prefixes = (confine,) if isinstance(confine, str) else confine
+-        return any(i == prefix or i.startswith(prefix + ".")
+-                   for prefix in prefixes)
++        r = ins.get(pin)
++        if r is None:
++            i = pin_split(pin)[0]
++            r = ins[pin] = any(i == prefix or i.startswith(prefix + ".")
++                               for prefix in prefixes)
++        return r
+ 
+     best = {start: 0}
++    done = {}
+     frontier, guard = [start], 0
+-    better = (lambda a, b: a > b) if longest else (lambda a, b: a < b)
+     while frontier:
+         guard += 1
+         if guard > 100000:
+@@ -573,11 +582,16 @@ def walk(edges, start, stops, longest, confine=None):
+         nxt = []
+         for pin in frontier:
+             t = best[pin]
++            if done.get(pin, _WALK_UNSET) == t:
++                continue
++            done[pin] = t
+             for dst, d in edges.get(pin, ()):
+-                if not inside(dst):
++                if prefixes is not None and not inside(dst):
+                     continue
+-                if dst not in best or better(t + d, best[dst]):
+-                    best[dst] = t + d
++                v = t + d
++                od = best.get(dst, _WALK_UNSET)
++                if od is _WALK_UNSET or (v > od if longest else v < od):
++                    best[dst] = v
+                     if dst not in stops:
+                         nxt.append(dst)
+         frontier = nxt
+@@ -2133,6 +2147,23 @@ def main():
+     ffside_all = fastfall_side_arcs(edges)
+     print("I. the stage closes only after the data it holds has arrived")
+     print("-" * 78)
++    # Speed, not semantics (2026-12-05, npnr's rule6t): a controller's early table and its latches' instances, kept
++    # from the first time the (controller, upstream) scan below asks for them: the same call returns the same table
++    # within a run, and the scan asked for each once per pair.
++    i_early_c, i_lat_c = {}, {}
++
++    def i_early(up):
++        r = i_early_c.get(up)
++        if r is None:
++            r = i_early_c[up] = timing.early(up)
++        return r
++
++    def i_lat(up):
++        r = i_lat_c.get(up)
++        if r is None:
++            r = i_lat_c[up] = {pin_split(p)[0] for p, _ in latch_enables(edges, up)}
++        return r
++
+     for ctl in controllers:
+         enables = latch_enables(edges, ctl)
+         en_pins = {p for p, _ in enables}
+@@ -2153,10 +2184,8 @@ def main():
+             feeders |= {s for s in starts_reaching(back, dp, stops)
+                         if s in stops and RE_BD_LATCH.search(pin_split(s)[0])}
+         ups = [up for up in controllers if up != ctl
+-               and ctl in timing.early(up)
+-               and any(pin_split(f)[0] in
+-                       {pin_split(p)[0] for p, _ in latch_enables(edges, up)}
+-                       for f in feeders)]
++               and ctl in i_early(up)
++               and any(pin_split(f)[0] in i_lat(up) for f in feeders)]
+         if not ups:
+             print(f"  {label:<40} data enters from outside the design, or "
+                   f"from no link stage that also requests -- not audited")
