@@ -338,7 +338,22 @@ su_xorshift_8_7, su_collatz64_1_4); on defect routes only the FASM gains the mis
 on 6 routes + su_xorshift_2_7's CFF: ffmux FLAG -> clean, the same SDF); route 19 11/17 -> 17/17. Fingerprint:
 "Constant sinks routeVcc left unrouted" (cells/verify/toolchain.sh fails on the old binary, checked).
 
-## nextpnr-xilinx-async-timing.patch (adopted 2026-11-30 from the npnr bot's READY; opt-in, inert unless its knobs are set)
+## nextpnr-xilinx-async-timing.patch (adopted 2026-11-30 from the npnr bot's READY; since 2026-12-05 its a18, which is the flow's nextpnr from flow v18 on and is NOT inert: see "a18" below)
+
+**a18 (adopted 2026-12-05; npnr READY 2026-12-03 19:38 UTC; sha256 `f3cce985b48df28a`, npnr-dev c5000ecf).** This file is
+now `claude/npnr`'s `npnr/patches/a18/npnr-async-timing.patch`, byte for byte. It is a16 (in-place line sizing inside
+nextpnr, `NEXTPNR_SIZER=<size_step.sh>`) + router2's crash fix + the re-place in process when the bench clock misses
+`--freq` (at most 8 attempts, seeds S + 100 k) + the five flow knobs as constants (LUT pin delays, the critical input on
+A6 at min 0.05, template-free DPATH k = 1 on every line, handshake criticality 0.95), with the pin-inclusive final STA
+(a15) as the default. NEXTPNR_SIZER_REPLACE / _FMIN / _ROUNDS / LUT_PIN_STA are gone. Unlike a13 / a15 it changes routes
+with no knob set (npnr: v14_1b binary_search built without knobs routes to 27c6fabb), so flows v14 and older reproduce only
+on their own research_tc copies. Flow v18 runs it as `$SHARED/research_tc/npnr_a18` (binary sha256 `8eb763d9512916cd`,
+toolchain.sh 10 ok). **Checked fingerprint (npnr 2026-12-04 22:55, re-checked here 2026-12-05):** the literal
+`MHz (--freq) after the first route: re-place` (strings -a | grep -cF): 1 in npnr_a18 8eb763d9512916cd; 0 in the installed
+image binary 6e5d224472232d5d, in npnr_a16 8ea1dd8ebae975ea and in npnr_a15 6c6bfd3cddc05cfc. It goes into toolchain.sh's
+CHECKS with the image that carries a18 (ASK: image): added before, it would fail every build that uses the image's binary.
+
+### The history of this patch (a13, a15)
 
 Base: `nextpnr-xilinx` at `bfdeaf7c` + every other patch here (written against them; it applies cleanly before or after
 `const-sinks`, with the same tree -- checked on a pristine bfdeaf7c, so setup-toolchain.sh's glob order is fine).

@@ -14176,3 +14176,12 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
 - **Lands with v19** (landing (b)), with no switch: the task patches + rule5b + glsfast + gsplit + runt_scalar, counted-loop
   unrolling, and the predicate transform if v18pr meets its rule. The owner's before / after report per task comes from v19's
   phase tables against v18's.
+### progress 05:20 (npnr's a18 adopted into patches/ (sha256 f3cce985b48df28a, byte for byte from npnr/patches/a18/); its fingerprint checked; **ASK: image** with a18)
+- patches/nextpnr-xilinx-async-timing.patch is now a18 (was a15, db832116dc330abe); patches/README.md says what a18 changes and
+  that it is not inert (it routes differently with no knob set).
+- **Fingerprint** `MHz (--freq) after the first route: re-place` (npnr 22:55), re-checked with strings -a: 1 in npnr_a18
+  (8eb763d9512916cd), 0 in the image's 6e5d224472232d5d, npnr_a16 8ea1dd8ebae975ea and npnr_a15 6c6bfd3cddc05cfc. As with a15, it
+  joins toolchain.sh's CHECKS when the image carries the patch: added now, it fails every build on the image's binary
+  (dyn38's included, which the waiting dynedge38_a / _b run).
+- **ASK: image** -- rebuild the farm image's nextpnr from patches/ at this commit (a18). Until then the flow runs research's copy
+  $SHARED/research_tc/npnr_a18, and every flow task's toolchain.txt stamps its sha256.
