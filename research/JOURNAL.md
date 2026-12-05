@@ -14599,3 +14599,10 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   seed, TC=tc/x34) is filed when tl1b and 4b_r1_r1 land (owner 08:45: "follows when its routes are complete").
 - The 30-minute wait on image_resize's dump ran on nothing (I deleted its output dir, then redirected into it before
   fullstack_dump.sh made it). Restarted 20:02.
+### progress 20:25 (**image_resize (1.84x): its critical cycle is the load's own four-phase ring, not the store; no set of storage stages reaches 1.5x (best -11.5 %, one route's graph)**; dumpval_61 54 / 61)
+- v20 s1 (= v18's route) dump + eventgraph: P 21443 ps, CHECK PASS, 48 arcs, 1 token: uaddi0 (the load's address, 4 fused adds)
+  -> load -> the port's read (7.3 ns rising) -> z fork -> ulink_n_dataResult -> the load's hold -> ulink_n61 -> uaddi0. The store
+  is already behind BDC_MEM_TOKLINK's latch, so memorder step 2's store buffer adds nothing here.
+- search.py --all-sites: a stage on the load's address (no bdc knob builds one) -5.9 %, + one on the store loop-token mux
+  -11.5 %, then < 300 ps; two-phase bound -12.8 %. Reaching 1.5x needs ~-18.5 %: two loads in flight (unrolled with loads and
+  stores on separate RAM ports: four accessors, refused today; or a new load cell). Not built. research/data/memorder/README.md.

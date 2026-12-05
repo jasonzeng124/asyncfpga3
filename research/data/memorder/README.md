@@ -219,6 +219,28 @@ iterations, so loop_array / test_memory_9 could compute wrong values there).
   merged with the control flow; the naive cross-block chain deadlocked on binary_search). Both are coverage levers larger
   than the store buffer.
 
+### image_resize, step 2's named candidate: the store buffer is not its lever (2026-12-05, one route's graph)
+image_resize is 1.84x Dynamatic in the headline (flow v16, GLS edge); v19 / v20 do not change it (v20 s1 = v18's route,
+bq_image_resize_1, sdf 24458c60). Full-stack dump at the band column + eventgraph.py: **P = 21443 ps, CHECK PASS, critical
+cycle 48 arcs, 1 token.** The cycle (cycdecomp.py, cycle_wire.py --hops, whatif.py report; rise / fall ps):
+uaddi0 (the four fused adds of the LOAD's address, 4709 / 1995) -> n64 -> uload0 -> the port's read for slot s0 (7301 / 0;
+the fall is already off the cycle, memfastfall 0) -> z -> the fork uload0_uztok (470 / 470) -> ulink_n_dataResult captures
+(943 / 943) -> the load's hold rises (its net is n54_ack: uaddi0 passes its z_ack to its inputs) -> ulink_n61 (1053 / 1053)
+-> uaddi0. That is the load's own four-phase ring with the address computation on it. **The store is not on it:** with
+BDC_MEM_TOKLINK the store already takes the load's token through a latch (ulink_uload0_toklink), and Dynamatic gives
+image_resize plain controllers (no deps), so a load of k+1 already issues while the store of k waits. Step 2 would add
+nothing here.
+What the graph says about storage (search.py --all-sites --sd 3 --dack 1, 71 modelled sites; whatif.py):
+- a stage between uaddi0 and the load's address (n64; no bdc knob builds one: a BDC_STORE_OPLINK for loads) 20174 (-5.9 %);
+  then a stage on the store loop-token ring's mux output (n_slt_mux_mem_controller1) 18980 (-11.5 % in all); the next
+  gains < 300 ps. depth:ulink_n_dataResult:2 alone 20801 (-3.0 %).
+- every falling arc free (the two-phase bound) 18692 (-12.8 %); R-only floor 10850 (the loop control ring), F-only 8907.
+So no set of storage stages reaches 1.5x (about -18.5 % at the same per-call cost); the best is -11.5 %. What would: taking
+the RAM round trip (7.3 ns, a third of P) off the per-iteration ring, i.e. two loads in flight -- unrolling with both loads on
+one RAM port and both stores on the other (four accessors: refused today, bdc's port takes two) or a load station that
+accepts its next address while its access is in flight (a new cell). Not built; one route's graph, not a claim at the
+evidence standard. Files: research/tools/eventgraph on /tmp's dump (not kept: 2.3 GB).
+
 ### Files
 
 research/tools/memorder/survey.sh (fixtures + deps lists + today's emit), emitcheck.sh (the rule on every fixture +
