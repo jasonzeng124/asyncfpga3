@@ -4,6 +4,20 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **11:50 UTC 12-05: rule6 so far: 6a + 6b ~0.89-0.94 of v19's rule CPU on the fork-heavy routes, ~1.0 on small
+  ones; 6t 0.705 on divmods, 0.955 on gcd; every check clean** (npnr/data/rule6/README.md, shares.txt):
+  - **Route profiles (v19, 0.31):** forks 68-85 % everywhere but divmods. divmods is 72 % tighten.walk (Python) in
+    its base run, the one route where 6a / 6b do nothing and 6t pays.
+  - **bat6a pairs** (13 / 38 so far): spmv 0.89 / 0.91, isprime 0.90 / 0.89, gcd 0.20 0.94, small routes
+    0.95-1.02.
+  - **bat6a shadow:** 0 mismatches over ~200 k reused gates / sites recomputed, 30 / 38 runs.
+  - **Why reuse pays less than it looked:** a reused gate still needs its walks redone to compare its pins, so only
+    its Python goes. 6d (a redo of the changed fanout only) is what would let reuse pay in full.
+  - **6t smokes:** divmods 0.31 0.705 (prediction 0.55-0.75); gcd 0.31 with the section I scan 0.955 (prediction
+    0.90-0.95). SAME; shadow clean.
+  - **Running:** bat6a (pairs, until ~14:00) and bat6t (the 6t shadow on all 38).
+  - **Next:** a combined rule6 (6a + 6b + 6t) paired batch, then READY to research. The remaining steps (6d, 6c, the
+    flow's repeat of the last round) are ~5 % of task wall each; decide after the combined number.
 - **10:45 UTC 12-05: rule6a built (walk reads per pin, checked by value): reuse as predicted, 0 mismatches; CPU
   pending** (npnr/data/rule6/README.md, rule6ab.patch):
   - **Gates reused per fork:** gcd 87.6 -> 116.4 of ~124, collatz 4.1 -> 13.8 of 18. Sites: gcd 60.5 reused, 3.3
