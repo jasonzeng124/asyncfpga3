@@ -428,10 +428,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 ## Later (small ideas, one line each)
 - (12-05) Best-of-N placement inside one nextpnr run: the oracle best of v18's 4 seeds is 4.0 % on P and 3.4 % on call
   latency (geomean; npnr/data/v18seeds/). A real chooser gets less, for N placements and their sizing.
-- (12-04) The flow's rule() on an in-place route repeats the sizer's last round (15.4 % of v18's rule phase). Reuse
-  needs the dump byte-identical to the final write: undo the pin permutation in sizerWrite preserving port and
-  net-user order, and record the "route" setting. That moves later rounds' routes, so it needs an A/B (journal 22:05
-  12-04).
+- (12-04, 12-05) The flow's rule() on an in-place route repeats the sizer's last round (15.4 % of v18's rule phase;
+  ~2-3.5 % of a task after the rule patches). On twoloops s1 (local, round 6 clean) the flow's rule gives every output
+  SAME as the round's (npnr/data/rule6/tl_rep.sh, tl_rep.txt); the files differ only in IOPATH / port order, which
+  sizerWrite's undo reverses (hashlib dicts iterate newest-first). Re-reversing the restored cells' ports after the
+  LAST round only would make the dump byte-identical to the final write (bar the "route" setting) without moving any
+  route, so no route A/B; the flow would then reuse the round's rule outputs on a cmp.
 - (12-04) Exact cross-round reuse in the in-place sizer: rounds 2+ are 49 % of v18's rule phase, and a late round
   changes ~0.1 % of the arcs; needs per-fork read sets and a topology-diff argument. Worth it once the GLS harness
   split makes the rule the largest phase (journal 20:55 12-04).
