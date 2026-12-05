@@ -103,11 +103,15 @@ Every arm task that ended with a route PASSed rule-clean (draws 4/4, EQUIVALENT,
 | ipow | -25 % | -17.3 % | 0.836 0.858 0.810 0.804 | x2.42 | 3.13 3.27 8.38 3.94 |
 | sqrtsub | -25 % | -36.8 % | 0.623 0.628 0.630 0.647 | x2.48 | 1.69 2.77 0.97 1.56 |
 | iterative_division | -25 % | -39.5 % | 0.584 0.594 0.618 0.623 | x1.38 | 0.61 1.53 0.59 0.79 |
-| while_loop_3 | -20 % | -16.4 % (n=3) | -- 0.845 0.839 0.824 | x2.61 | 1.41 2.33 0.66 |
-| gcd | -15 % | -21.0 % (n=3) | 0.784, 0.803, PNR-TIMEOUT, 0.784 | x1.51 | 6.19 1.20 4.50 |
-| isprime | -15 % | **-34.7 %** (n=3) | PNR-TIMEOUT, 0.654, 0.660, 0.644 | x1.76 | 2.04 2.59 2.35 |
+| while_loop_3 | -20 % | -16.5 % (n=4) | 0.834* 0.845 0.839 0.824 | x2.61 | 1.41 2.33 0.66 |
+| gcd | -15 % | -21.2 % (n=4) | 0.784, 0.803, 0.780*, 0.784 | x1.51 | 6.19 1.20 4.50 |
+| isprime | -15 % | **-35.4 %** (n=4) | 0.627*, 0.654, 0.660, 0.644 | x1.76 | 2.04 2.59 2.35 |
 | branchloop | 0 % | +0.8 % | 1.065 0.960 0.981 1.026 | x1.26 | 1.31 2.15 1.34 1.33 |
 
+- \* = on flow v20 itself (suite13t_s5a_v20pr_r, 2026-12-05, from scratch, state_v20): the three arm tasks v18pr lost (gcd s3,
+  isprime s1 PNR-TIMEOUT on v18's rule; while_loop_3 s1 FLOW-FAILED before starting) all PASS rule-clean inside 720 min
+  (gcd s3 343 min, isprime s1 212, while_loop_3 s1 54); predicted 0.79 / 0.65 / 0.84, measured 0.780 / 0.627 / 0.834. With
+  them every (kernel, seed) of the 9 has a route: **geomean -25.9 %** over the 9 at n = 4 each.
 - **Geomean over the 9: -25.8 %** (-25.7 % at 32 pairs; predicted -14 %, range -5 .. -25: just past the range's good end). No kernel's mean
   is worse than +10 % (the worst is branchloop, +0.8 %). **The decision rule says adopt.** The last two tasks (gcd s1
   0.784, isprime s2 0.654, both PASS rule-clean; walls x6.2 / x2.0 of v18's) did not change it.

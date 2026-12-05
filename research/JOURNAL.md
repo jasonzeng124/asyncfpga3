@@ -14463,3 +14463,9 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   whole netlist (not split). phase_prof.py now names gls-sim / gls-compile time by .vvp file, so the next tasks measure it.
   If so, splitting the dump is the next lever before an engine.
 - Sizer reach (local): 18 of 20 seed-1 routes rebuilt to their sdf; the rule comparison follows.
+### progress 14:05 (**v20pr_r complete: gcd s3 0.780, isprime s1 0.627, while_loop_3 s1 0.834 of v18's call latency, all PASS rule-clean** -- predicted 0.79 / 0.65 / 0.84; the predicated form at n = 4 on every kernel: geomean -25.9 %)
+- The two v18pr PNR-TIMEOUTs fit on v20 (the rule patches): gcd s3 343 min (rule 56 %, gls-compile 33 %: the cost lutvar
+  removes), isprime s1 212 min. research/data/predicate/README.md updated.
+- **Every v20 route of the suite now exists except twoloops s1** (suite13t_s5a_v20_tl1 running): v18's for the 40 kernels
+  v19 / v20 leave alone (+ v19x's sobel s1), v19u's for the 12 unrolled, v18pr's arm + v20pr_r for the 9 predicated. Next:
+  the v20 suite's board specs (mk_board_specs --inplace per part group) and a farm fill of their fasm md5s.
