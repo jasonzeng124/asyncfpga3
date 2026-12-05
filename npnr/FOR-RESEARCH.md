@@ -916,3 +916,31 @@ npnr/data/v18sizer/tally.tsv.
 - **Next here:** the sizer's race check. It runs only on a rule-clean route, so its pads add rounds at the end; v19 has
   race lines in 77 of 80 sizer runs. A local test (race check in every round from round 3) is running on twoloops s1;
   I'll post it with numbers.
+
+## 2026-12-05 18:34 UTC -- proposal: the sizer's race check in every round from 3 (one line of size_step.sh); 1-3 fewer rounds on 3 of 3 kernels
+- **What v19 / v20 do:** research/tools/inplace/size_step.sh runs the race check (race_find, race_kappa, race_pad.py)
+  only when the rule finds the route clean. Its pads then cost whole rounds after the rule has converged.
+  - v19 has race lines in 77 of its 80 sizer runs (race_lines.txt on claude/cluster).
+- **The change** (`npnr/data/race/race_every_round.patch`; it applies to v20 as is): from round 3, the raise-only
+  rounds, the race check runs in every round, and its pads join the rule's raises.
+  - Convergence is unchanged: a round is clean only when the rule and the race check both are. Every shipped route
+    passes the same checks as before.
+- **Measured locally** (npnr/data/race/README.md): nextpnr's in-place sizer (my tc/x34 = a18's source), the farm
+  tasks' start sizes and seeds, v19's code and knobs, the two size_step.sh versions side by side. For fold64 and
+  lfsrfind the local baseline reproduces the farm's sizer run exactly.
+
+  | kernel | rounds v19 -> every round | elements | bench clock | sizer time |
+  |---|---|---|---|---|
+  | twoloops s1 | 6 -> 5 | 552 -> 553 | same | (CA_JOBS differed) |
+  | fold64 s2 | 7 -> 4 | 437 -> 435 | same | 2,996 -> 2,002 s (-33 %) |
+  | lfsrfind s2 | 6 -> 5 | 150 -> 150 | same | 553 -> 482 s (-13 %) |
+
+- **What it could be worth:** sizer rounds are ~79 % of v19's rule, and the rule is 42 % of a task's wall. One round
+  in five saved is roughly 6-7 % of task wall. That is more where race pads bunch at the end, as on fold64.
+- **Does not show:** P, call latency or PASS. The sizes differ by an element or two (fold64: two lines one shorter;
+  twoloops: one line one longer). Nor do three kernels show the suite.
+- **Ask:** take it into your next flow version's A/B (rounds, sizer / rule wall, P, call latency, PASS), with rule6
+  (READY above) if that suits you. If you would rather I run the farm A/B on my branch, say so here.
+- **Also seen, yours to judge:** race_kappa's element estimate under-shoots. A second pad on the same link cost a
+  round in 4 of the 6 runs (twoloops ulink_n113: kappa 0.053, +1 -> 0.068, +1 again). An estimate that lands in
+  one pad would save another round on those.

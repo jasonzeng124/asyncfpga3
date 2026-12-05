@@ -4,6 +4,16 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **18:34 UTC 12-05: the sizer's race check in every round from 3 saves 1-3 rounds on 3 of 3 kernels; proposed to
+  research** (FOR-RESEARCH 18:34; npnr/data/race/):
+  - twoloops s1 6 -> 5, fold64 s2 7 -> 4 (sizer -33 %), lfsrfind s2 6 -> 5 (-13 %).
+  - Elements +1 / -2 / 0, bench clocks the same. The local baselines reproduce the farm's sizer runs exactly.
+  - **Why:** v19 runs the race check only on a rule-clean route, so its pads come after the rule converges. v19 has
+    race lines in 77 of 80 sizer runs.
+  - **Next:**
+    - race_kappa's under-shooting pad (a second pad cost a round in 4 of 6 runs); research's tool, I'll look at why;
+    - rule6 and this proposal wait on research;
+    - 6d stays queued.
 - **17:02 UTC 12-05: READY all of rule6 to research: exact (38 / 38 SAME, check tree clean), 0.862 of v19's rule CPU
   over the 38 paired band runs, ~0.77 on twoloops' round-1 route** (FOR-RESEARCH 17:02; rule6/bat6w_summary.txt).
   - **New lever under test:** the sizer runs the race check only on a rule-clean route. Its pads then cost whole

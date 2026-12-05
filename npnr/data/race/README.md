@@ -23,3 +23,20 @@ only when the rule and the race check both are.
   - Round 3 carried the rule's rows and the race rows together; the race pad landed at once.
   - ulink_n96_folink.rdly 5 -> 4 and uselect2.udly 10 -> 9.
 - **Sizer time:** 2,996 s -> 2,002 s (-33 %). The whole build: 3,206 s -> 2,208 s. Both ran at once, CA_JOBS=1.
+
+## lfsrfind s2 (v19u_2 task 6's start sizes, sizer_0; `lfsrfind_s2.txt`)
+- **The local baseline reproduces the farm's run exactly:** 6 rounds, 150 elements, 97.43 MHz.
+  - Round 3 was rule rows; rounds 4-5 were race rows only, round 5 a second pad.
+- **Variant:** CLEAN in **5 rounds**, identical final sizes, same bench clock.
+- **Sizer time:** 553 s -> 482 s (-13 %). On a kernel this small the race check itself (~25 s) is a real share of a
+  round.
+
+## Across the three
+| kernel | rounds v19 -> every round | elements | bench clock |
+|---|---|---|---|
+| twoloops s1 | 6 -> 5 | 552 -> 553 | same |
+| fold64 s2 | 7 -> 4 | 437 -> 435 | same |
+| lfsrfind s2 | 6 -> 5 | 150 -> 150 | same |
+
+**A second lever:** race_kappa's pad estimate under-shoots. A second race pad on the same link cost a round in 4 of
+the 6 runs: twoloops ulink_n113 in both runs, fold64's baseline, and lfsrfind in both runs.
