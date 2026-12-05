@@ -52,3 +52,28 @@ most: 35-65 % of a task.
   per level (one level per storage crossing, each a whole-graph table: `_Walk.touch`), and the walk resumes from the
   first level holding a changed pin and redoes every later level. So a fork's read set is the whole graph. Reusing a
   fork across rounds, or zeroing several lines in one fork, both need per-pin dependency first.
+
+## What a fork's walk redo changes, and how often the walk ties (`forks/wl.sh`, `forks/tc.sh`; gcd s1 r4, 0.31)
+- **Redo** (CA_WALKLOG): 6,006 walk redos over 261 forks (median 21 per fork), 150 M pins recomputed. 3.2 % of the
+  labels change (median fork 2.2 %, p90 8.1 %), and 0.05 % of the predecessors. The redo is 63 s of ~336 s fork CPU
+  (19 %). Prediction: < 2 % of labels, 20-25 % of fork CPU. The labels came in a bit over, the time a bit under.
+- **Ties** (CA_TIECENSUS, the base run's 378 skew walks): 370 of 6.36 M relaxed pins (0.006 %) have two or more
+  expanded in-pins at their best arrival, in 190 of the 378 walks. Prediction: >= 1 %. Wrong, which is the helpful
+  direction.
+  - Why ties matter: the walk is a pass-based label-correcting relaxation. Its dict order is the BFS first-touch
+    order, fixed by the graph, and its labels are the unique fixpoint. A predecessor depends on processing order
+    only at a tie.
+  - So a redo limited to the changed pins' fanout can be exact if it falls back to the full redo whenever a tie pin
+    sits in that fanout.
+- **Where the rest of a fork goes:** the walk redo is ~19 %. The memoized composites recomputed because their read
+  sets hold whole walk levels (rule_a's `_per_site` rows, tighten's walk, earliest_disturbance) are ~25-30 %.
+  skew.main's and tighten.main's un-memoized loops are ~50 %.
+- **Ceiling:** an incremental fork touches ~3 % of labels and a few sites, so roughly 4-6x on forks. That would cut
+  the rule to about 0.35-0.4 and task wall by about 25 %.
+
+## Plan (rule6), each step exact and checked like rule3-5
+- **6a:** walk read sets per (walk, level, pin), checked against the fork's own tables by value, so a site that read
+  only unchanged labels stays valid.
+- **6b:** per-site memos for skew.main's loops.
+- **6c:** per-site memos for tighten.main's loops.
+- **6d:** the fanout-only walk redo, falling back to the full redo when a tie pin is in the fanout.

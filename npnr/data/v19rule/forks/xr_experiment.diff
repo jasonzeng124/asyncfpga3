@@ -1,5 +1,5 @@
 diff --git a/research/tools/ca_fast.py b/research/tools/ca_fast.py
-index fe861432be..f885b78c90 100644
+index fe861432be..304f1911eb 100644
 --- a/research/tools/ca_fast.py
 +++ b/research/tools/ca_fast.py
 @@ -349,7 +349,27 @@ class _Walk:
@@ -31,7 +31,58 @@ index fe861432be..f885b78c90 100644
              self.upto = self.redo = self.noted = None
              list.__setitem__(self.views[0], slice(None), self.out)
              list.__setitem__(self.views[1], slice(None), self.pred)
-@@ -937,6 +957,10 @@ class Pool:
+@@ -372,6 +392,41 @@ class _Walk:
+         return None
+ 
+ 
++def _tie_census(a, k, out, pred):
++    """experiment only: per level, relaxed pins whose best arrival is reached from two or more expanded pins"""
++    edges, stops, feed = a[0], a[1], a[3]
++    longest = a[5] if len(a) > 5 else k.get("longest")
++    term = a[6] if len(a) > 6 else k.get("term")
++    rev = {}
++    for pn, lst in edges.items():
++        for d, w in lst:
++            rev.setdefault(d, []).append((pn, w))
++    fsrc = {x for x, _ in feed} if feed else set()
++    n = ties = 0
++    for lvl, (tab, pr) in enumerate(zip(out, pred)):
++        for d, t in tab.items():
++            p0 = pr.get(d)
++            if p0 is None or p0[0] != lvl:
++                continue
++            n += 1
++            c = set()
++            for pn, w in rev.get(d, ()):
++                tp = tab.get(pn)
++                if tp is None or tp + w != t:
++                    continue
++                pp = pr.get(pn)
++                seed = pp is None or pp[0] != lvl
++                if not seed and (pn in stops or (term and pn.startswith(term))):
++                    continue
++                if pn in fsrc and (pn, d) in feed:
++                    continue
++                c.add(pn)
++            if len(c) >= 2:
++                ties += 1
++    with open(os.environ["CA_TIECENSUS"], "a") as f:
++        f.write("%d\t%d\t%d\t%d\n" % (int(bool(longest)), len(out), n, ties))
++
++
+ def memo_levels(name, fn, keyf):
+     """skew.walk / walk_floor: keyed like memo_weight; a base-run walk is reused in a forked run up to the level
+     before the first one holding a changed pin (a level's tables are made from the levels before it and the arcs of
+@@ -402,6 +457,8 @@ def memo_levels(name, fn, keyf):
+                 return W2.views
+         M.stats[name + (" miss" if e is None else " stale")] += 1
+         W = _Walk(fn(*a, **k))
++        if os.environ.get("CA_TIECENSUS") and M.gen == 0 and name == "skew_walk":   # experiment only
++            _tie_census(a, k, W.out, W.pred)
+         _put(key, (M.gen, None, W, None))
+         return W.views
+     wrapped.__wrapped__ = fn
+@@ -937,6 +994,10 @@ class Pool:
                  continue
              i, path = running.pop(pid)
              self.cpu += ru.ru_utime + ru.ru_stime

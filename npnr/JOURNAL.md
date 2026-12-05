@@ -21,8 +21,14 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
     2. read sets per pin, not per level;
     3. per-site memos for the mains' loops (skew's `at` / self_request_floor, tighten's ff / check loops, rule_a's
        sites).
-  - Running: how many labels a fork's walk redo actually changes (scratch/xr/wl.sh, CA_WALKLOG; prediction < 2 % of
-    the redone pins).
+  - **10:05 UTC:**
+    - **Walk redo:** 3.2 % of labels change (prediction < 2 %); the redo is 19 % of fork CPU (prediction 20-25 %).
+    - **Ties:** 0.006 % of relaxed pins, in half of the walks (prediction >= 1 %). An exact fanout-only redo needs a
+      fallback at tie pins.
+    - **The rest of a fork:** stale memo composites ~25-30 %, un-memoized main loops ~50 %. Ceiling ~4-6x on forks,
+      ~-25 % of task wall.
+    - **Order of steps:** 6a (value-checked per-pin walk read sets), 6b / 6c (per-site memos in skew / tighten main),
+      6d (fanout-only redo) (npnr/data/v19rule/README.md).
   - Research's step 2b (probe2b, FOR-NPNR 21:43 12-04) adds verify forks per call; cheaper forks cover those too.
 - **09:10 UTC 12-05: on flow v19 the rule is 41.9 % of task wall (46.9 % CPU) across the suite, not ~22 %**
   (npnr/data/v19rule/suite_split.py / .txt: 40 finished v19x + v19u tasks, 57 sizer runs, 285 rounds, 5.0 per run;
