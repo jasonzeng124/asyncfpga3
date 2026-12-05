@@ -4,6 +4,17 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **10:45 UTC 12-05: rule6a built (walk reads per pin, checked by value): reuse as predicted, 0 mismatches; CPU
+  pending** (npnr/data/rule6/README.md, rule6ab.patch):
+  - **Gates reused per fork:** gcd 87.6 -> 116.4 of ~124, collatz 4.1 -> 13.8 of 18. Sites: gcd 60.5 reused, 3.3
+    stale.
+  - **Check:** shadow 0 mismatches over 47,406 reuses; outputs SAME.
+  - **CPU:** the smoke shared the 4 physical cores with the batch, so its times are not comparable. bat6b (6b alone,
+    stopped at 3 pairs): 1.04 / 1.04 / 0.99 of v19, no gain on its own.
+  - **Running:** bat6a.sh (scratch/r6/bat6a.txt), v19 vs r6a paired on the 38 band runs, plus the r6as shadow.
+    Prediction: r6a 0.70-0.85 of v19's CPU, SAME on all 38.
+  - **Bug caught before any run:** making a forked run's walk from the base call's arguments would have walked the
+    base run's (unscaled) arcs. The fix: only memo_levels makes a fork's walk, and an unasked walk counts as stale.
 - **10:15 UTC 12-05: rule6b built (skew's rule E memoized per gate): exact so far, and on gcd it reuses 70 % of the
   gates per fork** (npnr/data/rule6/):
   - **Smoke, collatz 0.31:** SAME outputs, 0 shadow mismatches, but only 23 % of gates reused there, so no gain.

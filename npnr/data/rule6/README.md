@@ -34,3 +34,33 @@ though a line moves 0-5 of 620 constraints (`../v19rule/README.md`). The plan's 
 
   0 mismatches over 23,064 reused gates. So 6a (read sets per pin, checked by value) would take the reuse to ~99 %.
 - **Running:** `bat6b.sh`, the 38 band runs of the rule5 check, with the shadow and paired CPU against v19.
+
+## rule6a: walk reads per pin, checked by value (`rule6ab.patch` = 6b + 6a, against v19 0b57fd3642)
+- **skew.py:** every per-pin read of a walk's tables goes through three module functions: `level_at` (main()'s
+  `at()`, and self_request_floor's two loops), `level_get` (path_to's predecessor reads) and `level_item`
+  (divergence's arrival read). They behave exactly as the code they replace.
+- **ca_fast.py:**
+  - install() replaces the three with versions that note `{walk key: {pin: deepest level read}}` into the innermost
+    composite (`M.facc`, beside the pin read sets) instead of every pin of levels 0..k. Every other read of a walk
+    still notes whole levels.
+  - Entries store these fine reads as `e[4]`.
+  - In a forked run, `_valid` adds `_fine_ok`. For each walk read, levels below its first level holding a changed pin
+    are the base run's own. For a pin read at or past that level, this run's walk must give the same arrival and
+    predecessor at every level up to the deepest read.
+  - If the forked run has not asked for that walk yet, the entry counts as stale. Only memo_levels has this run's
+    arcs to make the walk on; the composite's recomputation asks for it, and later composites compare against it.
+  - memo_levels' forked-run walk is made in one place (`_fork_walk`) and remembers the base walk it replaces.
+- **Smoke** (`smoke6a.sh`; check tree `rule6ab_shadow.diff`, which recomputes every reused gate and site in
+  `call()`):
+  - collatz_s1 0.31: SAME as v19. gcd_s1 0.31: r6a SAME as its check tree.
+  - Shadow: 0 mismatches over 47,406 reused entries recomputed (35,057 of them reused through fine reads).
+
+  | Run | Gates reused / stale per fork (6b alone) | Sites reused / stale per fork |
+  |---|---|---|
+  | gcd 0.31 | 116.4 / 7.6 (87.6 / 36.4) | 60.5 / 3.3 |
+  | collatz 0.31 | 13.8 / 4.2 (4.1 / 13.9) | 11.8 / 3.9 |
+
+  - Its CPU times are not comparable: 8 processes ran on the desktop's 4 physical cores (2 threads each).
+- **bat6b** (6b alone, stopped after 3 pairs): r6 / v19 CPU 1.04 / 1.04 on spmv's two bands, 0.99 on divmods 0.31.
+  So 6b alone does not pay where its gates go stale.
+- **Running:** `bat6a.sh`, v19 vs r6a paired on the 38 band runs (4 processes), with the r6as shadow.

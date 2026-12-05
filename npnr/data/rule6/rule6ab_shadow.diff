@@ -1,0 +1,600 @@
+diff --git a/cells/verify/skew.py b/cells/verify/skew.py
+index d4e5d6e76f..82a801f946 100644
+--- a/cells/verify/skew.py
++++ b/cells/verify/skew.py
+@@ -376,6 +376,12 @@ def _load_walkc():
+ 
+ _WALKC = _load_walkc()
+ 
++# research/tools/ca_fast.py (CA_FAST=1) sets these; None everywhere else.  _CHECK_MEMO((edges, stops), fn, *gate):
++# main()'s one_check(*gate), memoized per gate.  _NOTE(pins): pins whose outgoing arcs a memoized gate read directly
++# (not through a walk table, whose reads ca_fast notes itself).
++_CHECK_MEMO = None
++_NOTE = None
++
+ 
+ def walk(walked_edges, stops, binc, feed, launch, longest, term=None,
+          floor=None, fhit=None, _resume=None):
+@@ -591,22 +597,16 @@ def self_request_floor(c_early, c_early_pred, c_late, J, X, binc, feed, stops,
+     checked exactly as without the flag.
+ 
+     -> (floor, l_cx, ip, level of ip on C's walk, chain to ip) or None."""
+-    lx = None
+-    for k, tab in enumerate(c_late):
+-        if X in tab:
+-            lx = (tab[X], k)
+-            break
++    lx = level_at(c_late, X)
+     if lx is None or lx[1] != 0:
+         return None
+     best = None
++    if _NOTE is not None:
++        _NOTE([ip for ip, _ in binc.get(J, ())])
+     for ip, arc in binc.get(J, ()):
+         if (J, ip) in feed:
+             continue
+-        r = None
+-        for k, tab in enumerate(c_early):
+-            if ip in tab:
+-                r = (tab[ip], k)
+-                break
++        r = level_at(c_early, ip)
+         if r is None:
+             continue
+         chain = path_to(c_early_pred, r[1], ip)
+@@ -725,6 +725,26 @@ def back_reach(pin, srcs_of, feed, binc, stops):
+     return seen
+ 
+ 
++def level_at(levels, pin):
++    """(levels[k][pin], k) for the first crossing level k that holds pin, else None: main()'s at().  It and the two
++    below are every per-pin read of a walk's tables, so research/tools/ca_fast.py (CA_FAST=1) can note a memoized
++    gate's reads pin by pin instead of level by level."""
++    for k, tab in enumerate(levels):
++        if pin in tab:
++            return tab[pin], k
++    return None
++
++
++def level_get(levels, k, pin):
++    """levels[k].get(pin)"""
++    return levels[k].get(pin)
++
++
++def level_item(levels, k, pin):
++    """levels[k][pin]"""
++    return levels[k][pin]
++
++
+ def path_to(pred_out, level, node):
+     """The exact walk from `launch` to `node` at `level`, as a list of
+     (level, node) pairs, launch first.  Reconstructed from `fwd`'s own
+@@ -732,7 +752,7 @@ def path_to(pred_out, level, node):
+     reachable, the concrete route that pin's arrival time came from."""
+     chain = [(level, node)]
+     seen = {(level, node)}
+-    p = pred_out[level].get(node)
++    p = level_get(pred_out, level, node)
+     while p is not None:
+         # A predecessor CYCLE is possible and must be caught here.  The
+         # longest-path relaxation is bounded by Bellman-Ford's cap, not by
+@@ -755,7 +775,7 @@ def path_to(pred_out, level, node):
+         seen.add(p)
+         chain.append(p)
+         lvl, nd = p
+-        p = pred_out[lvl].get(nd)
++        p = level_get(pred_out, lvl, nd)
+     chain.reverse()
+     return chain
+ 
+@@ -860,6 +880,8 @@ def main():
+         if J not in ctree_nodes:
+             return None
+         wj = [w for d, w in early_edges.get(J, ()) if d == rp]
++        if _NOTE is not None:
++            _NOTE((J,))
+         sd = srcs_of.get(sp, set())
+         if not wj or len(sd) != 1:
+             return None
+@@ -895,16 +917,13 @@ def main():
+         if n == 0:
+             return 0
+         xlvl, xnode = pr[n - 1]
+-        return out_f[xlvl][xnode]
++        return level_item(out_f, xlvl, xnode)
+ 
+     def back(pin):
+         return back_reach(pin, srcs_of, feed, binc, stops)
+ 
+     def at(levels, pin):
+-        for k, tab in enumerate(levels):
+-            if pin in tab:
+-                return tab[pin], k
+-        return None
++        return level_at(levels, pin)
+ 
+     # Pair each request pin with the select pin ON THE SAME LUT.  A bd_steer's
+     # two branches are one fractured LUT6_2 and a bd_mux has two joins;
+@@ -1148,7 +1167,12 @@ def main():
+                     worst_case = best
+             return None if unbounded else worst_case
+ 
+-    for kind, parent, cell, rp, sp in checks:
++    # One gate's check, as a function of the gate: it returns what the loop below does to rows / orphan / floored /
++    # ej_rows and the (5) / (6) counters, and the loop applies that in gate order, as the loop body itself used to.
++    # So research/tools/ca_fast.py can memoize it per gate (_CHECK_MEMO, CA_FAST=1): a forked run reuses the base
++    # run's result for a gate while nothing it read changed.  Unset (no CA_FAST), every gate is checked here.
++    def one_check(kind, parent, cell, rp, sp):
++        dss, dej = [0, 0, 0], [0, 0, 0]       # deltas of ss_stats / ej_stats
+         br, bs = back(rp), back(sp)
+         # The launch is where the request and the select DIVERGE, and the
+         # SELECT is what anchors it: the launch is the storage node that
+@@ -1260,7 +1284,7 @@ def main():
+         # later, and C's own launch, evaluated by (3), keeps its row as it was.
+         ss = steer_self_site(rp, sp) if STEER_SELF else None
+         if ss is not None:
+-            ss_stats[0] += 1
++            dss[0] += 1
+         own = parent + "."
+         worst, wnote = None, None
+         wjn = None                  # (6): the binding launch's join-credit case
+@@ -1278,21 +1302,7 @@ def main():
+                         while len(cache) > CACHE_MAX:
+                             cache.popitem(last=False)
+                     except CombinationalCycle as e:
+-                        print(f"\n  ABORT: the walk from {launch} did not settle.")
+-                        print( "         A longest-path relaxation over positive arcs "
+-                               "terminates only if every")
+-                        print( "         cycle it can reach is broken by storage.  One "
+-                               "here is not.  Still")
+-                        print(f"         relaxing at: {e.args[0]}")
+-                        print( "         Every handshake in this library puts a latch or "
+-                               "a C-element on its")
+-                        print( "         loop, so this is a real defect unless it is a "
+-                               "free-running ring")
+-                        print( "         oscillator -- declare that with --osc <instance>, "
+-                               "and only if it")
+-                        print( "         genuinely runs free end to end.")
+-                        print( "         Rule E did not run.  This is a gap, not a pass.")
+-                        return 2
++                        return ("abort", launch, e.args[0])
+             out_f, pred_f = cache[(launch, False, own if lap else None)]
+             out_t, pred_t = cache[(launch, True, None)]
+             e = at(out_f, rp)
+@@ -1323,7 +1333,7 @@ def main():
+                     except CombinationalCycle:
+                         fl = None
+                     if fl is not None and fl[0] + wj > e[0]:
+-                        ss_stats[1] += 1
++                        dss[1] += 1
+                         floor, l_cx, ip, lvl, chain = fl
+                         e = (floor + wj, lvl + 1)
+                         note = (J, ip, cn, floor + l_cx, l_cx,
+@@ -1352,10 +1362,10 @@ def main():
+             jn = None
+             if (E_JOIN and AND_JOIN and launch in stops
+                     and not RE_LATCH_OUT.match(T.pin_split(launch)[0])):
+-                ej_stats[0] += 1
++                dej[0] += 1
+                 jn = ej_raise(launch, own, rp, l, g, out_f)
+                 if jn is not None:
+-                    ej_stats[1] += 1
++                    dej[1] += 1
+                     e, tc, g = jn[0], jn[1], jn[2]
+             if worst is None or g < worst[0]:
+                 worst = (g, e[0] - l[0], launch, e[0], e[1], l[0], l[1], tc,
+@@ -1363,15 +1373,48 @@ def main():
+                 wnote = None
+                 wjn = jn
+         if worst is None:
++            return ("orphan", dss, dej, None, None, None)
++        if wnote is not None:
++            dss[2] += 1
++            return ("row", dss, dej, (worst[1], kind, parent, cell, rp, sp) + worst[2:], wnote, None)
++        if E_JOIN and wjn is not None:
++            dej[2] += 1
++            return ("row", dss, dej, (worst[1], kind, parent, cell, rp, sp) + worst[2:], None, wjn)
++        return ("row", dss, dej, (worst[1], kind, parent, cell, rp, sp) + worst[2:], None, None)
++
++    for kind, parent, cell, rp, sp in checks:
++        if _CHECK_MEMO is not None and not E_JOIN and not EJ_DEBUG:
++            res = _CHECK_MEMO((edges, stops), one_check, kind, parent, cell, rp, sp)
++        else:
++            res = one_check(kind, parent, cell, rp, sp)
++        if res[0] == "abort":
++            print(f"\n  ABORT: the walk from {res[1]} did not settle.")
++            print( "         A longest-path relaxation over positive arcs "
++                   "terminates only if every")
++            print( "         cycle it can reach is broken by storage.  One "
++                   "here is not.  Still")
++            print(f"         relaxing at: {res[2]}")
++            print( "         Every handshake in this library puts a latch or "
++                   "a C-element on its")
++            print( "         loop, so this is a real defect unless it is a "
++                   "free-running ring")
++            print( "         oscillator -- declare that with --osc <instance>, "
++                   "and only if it")
++            print( "         genuinely runs free end to end.")
++            print( "         Rule E did not run.  This is a gap, not a pass.")
++            return 2
++        _, dss, dej, row, fnote, ejn = res
++        for i in range(3):
++            ss_stats[i] += dss[i]
++            ej_stats[i] += dej[i]
++        if row is None:
+             orphan.append((kind, parent, cell))
+             continue
+-        rows.append((worst[1], kind, parent, cell, rp, sp) + worst[2:])
+-        if wnote is not None:
+-            floored[(parent, cell)] = wnote
+-            ss_stats[2] += 1
+-        elif E_JOIN and wjn is not None:
+-            ej_rows[(parent, cell)] = wjn
+-            ej_stats[2] += 1
++        rows.append(row)
++        if fnote is not None:
++            floored[(parent, cell)] = fnote
++        elif ejn is not None:
++            ej_rows[(parent, cell)] = ejn
+ 
+     # Guarded margin, and the raw one kept alongside it so the guardband can
+     # always be seen doing its work rather than being folded into the verdict.
+diff --git a/research/tools/ca_fast.py b/research/tools/ca_fast.py
+index fe861432be..8c5f370959 100644
+--- a/research/tools/ca_fast.py
++++ b/research/tools/ca_fast.py
+@@ -39,7 +39,7 @@ function's result depends only on its arguments' content and the arcs in its rea
+ object (starts_reaching's result is, by rule D: it is handed out as a copy).  research/tools/auto/ca_fast_check.py
+ compares runs with the old path one by one, research/tools/auto/ca_fast_e2e.sh the whole rule's outputs.  Off (unset),
+ nothing here is imported."""
+-import collections, contextlib, heapq, io, json, math, os, re, sys, tempfile, time
++import collections, contextlib, copy, heapq, io, json, math, os, re, sys, tempfile, time
+ 
+ # ---------------------------------------------------------------- fingerprints (topology only, order-sensitive)
+ 
+@@ -153,6 +153,8 @@ class Memo:
+         self.changed = frozenset()
+         self.decrease_only = False   # every scaled line at a factor <= 1 (a sensitivity run): weights only fall
+         self.acc = []            # read-set accumulators of the composites being computed (innermost last)
++        self.facc = []           # their per-pin walk reads (_fine): {walk key: {pin: deepest level read}}
++        self.fs = {}             # a forked run's first_stale per walk key (_fine_ok)
+         self.accn = []           # each one's serial (_push), for _Walk.touch
+         self.nacc = 0
+         self._stale = None
+@@ -203,7 +205,11 @@ def _put(key, v):
+ 
+ 
+ def _valid(e):
+-    return e[1] is None or e[0] != 0 or M.gen == 0 or e[1].isdisjoint(M.changed)
++    if e[1] is None or e[0] != 0 or M.gen == 0:
++        return True
++    if not e[1].isdisjoint(M.changed):
++        return False
++    return len(e) < 5 or not e[4] or _fine_ok(e[4])
+ 
+ 
+ def _note(rs):
+@@ -214,11 +220,26 @@ def _note(rs):
+         M.acc[-1].update(rs)
+ 
+ 
++def _note_fine(f):
++    """Add per-pin walk reads {walk key: {pin: level}} to the innermost composite's (the deeper level wins)."""
++    if f and M.facc:
++        d = M.facc[-1]
++        for wk, pins in f.items():
++            t = d.get(wk)
++            if t is None:
++                d[wk] = dict(pins)
++                continue
++            for p, k in pins.items():
++                if t.get(p, -1) < k:
++                    t[p] = k
++
++
+ def _push():
+     acc = set()
+     M.nacc += 1
+     M.acc.append(acc)
+     M.accn.append(M.nacc)
++    M.facc.append({})
+     return acc
+ 
+ 
+@@ -227,8 +248,11 @@ def _pop(acc, ok):
+     this one read (as it did when notes went to every composite at once)."""
+     M.acc.pop()
+     M.accn.pop()
++    f = M.facc.pop()
+     if not ok and acc and M.acc:
+         M.acc[-1].update(acc)
++    if not ok:
++        _note_fine(f)
+ 
+ 
+ def memo_topo(name, fn, keyf, copy=None):
+@@ -280,6 +304,8 @@ def memo_weight(name, fn, keyf, readset, prints=False):
+         if e is not None and _valid(e):
+             M.stats[name + " hit"] += 1
+             _note(e[1])
++            if len(e) > 4:
++                _note_fine(e[4])
+             if e[3]:
+                 sys.stdout.write(e[3])
+             return e[2]
+@@ -289,6 +315,7 @@ def memo_weight(name, fn, keyf, readset, prints=False):
+             _put(key, (M.gen, None, r, txt or None))
+             return r
+         acc = _push()
++        facc = M.facc[-1]
+         ok = False
+         try:
+             r, txt = _run(fn, a, k, prints)
+@@ -299,8 +326,9 @@ def memo_weight(name, fn, keyf, readset, prints=False):
+         if own:
+             acc.update(own)
+         rs = frozenset(acc)
+-        _put(key, (M.gen, rs, r, txt or None))
++        _put(key, (M.gen, rs, r, txt or None, facc or None))
+         _note(rs)
++        _note_fine(facc)
+         return r
+     wrapped.__wrapped__ = fn
+     return wrapped
+@@ -337,11 +365,22 @@ class _Walk:
+         self.out, self.pred = r
+         self.upto, self.redo = upto, redo
+         self.noted = None        # (serial of the composite, k): levels 0..k are already in its read set
++        self.key = None          # its memo key (memo_levels)
++        self.base = None         # a forked run's walk: the base-run walk it replaces (_fine_ok compares with it)
+         self.views = (_Lv(), _Lv())
+         list.extend(self.views[0], self.out)
+         list.extend(self.views[1], self.pred)
+         self.views[0]._w = self.views[1]._w = self
+ 
++    def touch_quiet(self, k):
++        """touch(k) without noting levels 0..k to a composite: a per-pin read (_fine) notes the pin itself."""
++        if self.upto is not None and min(k, len(self.out) - 1) > self.upto:
++            acc, M.acc = M.acc, []
++            try:
++                self.touch(k)
++            finally:
++                M.acc = acc
++
+     def touch(self, k):
+         if k >= len(self.out):
+             k = len(self.out) - 1
+@@ -372,6 +411,116 @@ class _Walk:
+         return None
+ 
+ 
++def _fork_walk(key, e, fs, name, fn, a, k):
++    """memo_levels in a forked run, on the base-run walk entry e whose first level holding a changed pin is fs > 0:
++    levels 0..fs-1 are the base run's, and the redo (from level fs - 1, _resume) on THIS run's arguments (a, k: its
++    arcs) is made before a deeper level is read."""
++    W = e[2]
++    if fs > 0:
++        if name in ("skew_walk", "walk_floor"):   # the redo goes on from level fs - 1 (_resume), not from 0
++            pre = (W.out[:fs], W.pred[:fs])
++            W2 = _Walk((W.out, W.pred), fs - 1, lambda: fn(*a, **k, _resume=pre))
++        else:
++            W2 = _Walk((W.out, W.pred), fs - 1, lambda: fn(*a, **k))
++    else:
++        W2 = _Walk(fn(*a, **k))
++    W2.key, W2.base = key, W
++    _put(key, (M.gen, None, W2, None))
++    return W2
++
++
++_NO_ENTRY = object()
++
++
++def _fine_ok(fine):
++    """A forked run: do the walks give every pin a base-run composite read pin by pin (_fine) the same entries --
++    arrival and predecessor, at every level up to the deepest it read -- as they gave the base run?  A level below
++    the walk's first one holding a changed pin is the base run's own; deeper ones are compared on this run's walk
++    (made, or resumed, as memo_levels makes it for any reader).  A walk this run has not asked for yet, with a pin
++    read at or past its first changed level, makes the composite stale: only memo_levels has this run's arcs to make
++    it on, and the composite's own recomputation asks for it; the composites after it then compare against it."""
++    for wk, pins in fine.items():
++        e = M.store.get(wk)
++        if e is None:
++            return False
++        W = e[2]
++        base = W if e[0] == 0 else W.base
++        if base is None:
++            return False
++        fs = M.fs.get(wk, _NO_ENTRY)
++        if fs is _NO_ENTRY:
++            fs = M.fs[wk] = base.first_stale(M.changed)
++        if fs is None:
++            continue
++        need = [(p, kp) for p, kp in pins.items() if kp >= fs]
++        if not need:
++            continue
++        if e[0] == 0:
++            return False
++        W.touch_quiet(max(kp for _, kp in need))
++        for p, kp in need:
++            for lv in range(fs, min(kp, len(base.out) - 1) + 1):
++                if lv >= len(W.out):
++                    return False
++                if (W.out[lv].get(p, _NO_ENTRY) != base.out[lv].get(p, _NO_ENTRY)
++                        or W.pred[lv].get(p, _NO_ENTRY) != base.pred[lv].get(p, _NO_ENTRY)):
++                    return False
++            if len(W.out) != len(base.out):
++                return False
++    return True
++
++
++def _fine(W, k, pin):
++    """A per-pin read of pin's entries in levels 0..k of walk W, into the innermost composite (base run only)."""
++    if M.facc and W.key is not None:
++        d = M.facc[-1].get(W.key)
++        if d is None:
++            d = M.facc[-1][W.key] = {}
++        if d.get(pin, -1) < k:
++            d[pin] = k
++
++
++def fine_level_at(levels, pin):
++    """skew.level_at, noting pin by pin (the original notes every pin of the levels it reads)."""
++    if not isinstance(levels, _Lv):
++        return _ORIG_LEVEL[0](levels, pin)
++    W = levels._w
++    n = list.__len__(levels)
++    for k in range(n):
++        W.touch_quiet(k)
++        tab = list.__getitem__(levels, k)
++        if pin in tab:
++            _fine(W, k, pin)
++            return tab[pin], k
++    _fine(W, n - 1, pin)
++    return None
++
++
++def fine_level_get(levels, k, pin):
++    if not isinstance(levels, _Lv):
++        return _ORIG_LEVEL[1](levels, k, pin)
++    W = levels._w
++    kk = k if k >= 0 else list.__len__(levels) + k
++    W.touch_quiet(kk)
++    tab = list.__getitem__(levels, k)
++    _fine(W, kk, pin)
++    return tab.get(pin)
++
++
++def fine_level_item(levels, k, pin):
++    if not isinstance(levels, _Lv):
++        return _ORIG_LEVEL[2](levels, k, pin)
++    W = levels._w
++    kk = k if k >= 0 else list.__len__(levels) + k
++    W.touch_quiet(kk)
++    tab = list.__getitem__(levels, k)
++    _fine(W, kk, pin)
++    return tab[pin]
++
++
++_ORIG_LEVEL = []
++
++
+ def memo_levels(name, fn, keyf):
+     """skew.walk / walk_floor: keyed like memo_weight; a base-run walk is reused in a forked run up to the level
+     before the first one holding a changed pin (a level's tables are made from the levels before it and the arcs of
+@@ -393,15 +542,12 @@ def memo_levels(name, fn, keyf):
+                 return W.views
+             if fs > 0:
+                 M.stats[name + " partial"] += 1
+-                if name in ("skew_walk", "walk_floor"):   # the redo goes on from level fs - 1 (_resume), not from 0
+-                    pre = (W.out[:fs], W.pred[:fs])
+-                    W2 = _Walk((W.out, W.pred), fs - 1, lambda: fn(*a, **k, _resume=pre))
+-                else:
+-                    W2 = _Walk((W.out, W.pred), fs - 1, lambda: fn(*a, **k))
+-                _put(key, (M.gen, None, W2, None))
+-                return W2.views
++                return _fork_walk(key, e, fs, name, fn, a, k).views
+         M.stats[name + (" miss" if e is None else " stale")] += 1
+         W = _Walk(fn(*a, **k))
++        W.key = key
++        if M.gen and e is not None:
++            W.base = e[2]
+         _put(key, (M.gen, None, W, None))
+         return W.views
+     wrapped.__wrapped__ = fn
+@@ -412,6 +558,8 @@ def _fp_timing(t):
+     return (fp_graph(t.edges), fp_set(t.stops))
+ 
+ 
++_SHC = [0, 0, 0, 0, 0, 0]   # SHADOW: reused recomputed, mismatches, -, -, reused with fine reads, without
++
+ _INSTALLED = []
+ 
+ 
+@@ -556,6 +704,22 @@ def install(T, skew, ca):
+     T.site_peers = memo_topo("site_peers", T.site_peers,
+                              lambda e, st, parent, head, tail, links: (fp_graph(e), fp_set(st), parent, head, tail,
+                                                                        tuple(links)))
++    # skew.main's rule E, one gate at a time (skew.main's one_check): a composite like corner_audit's per-site rows,
++    # keyed by the gate, the topology and every switch its check reads; its read set is what its walks noted plus the
++    # arcs it reads directly (skew._NOTE: steer_self_site's J -> request arc, self_request_floor's arcs into J).  The
++    # result goes out as a deep copy: the base run's entry is what every forked run reuses, so no caller may share it.
++    skew._NOTE = _note
++    # per-pin walk reads (6a): skew's three table readers note the pin, not the levels; a composite that read the
++    # walk only through them is reused in a forked run while the walk gives those pins the same entries
++    _ORIG_LEVEL[:] = [skew.level_at, skew.level_get, skew.level_item]
++    skew.level_at, skew.level_get, skew.level_item = fine_level_at, fine_level_get, fine_level_item
++
++    def check_memo(graph, fn, *gate):
++        edges, stops = graph
++        key = ("echeck", fp_graph(edges), fp_set(stops), fp_small(skew.AND_NODES), skew.K, skew.GUARD_LO,
++               skew.GUARD_HI, skew.STRICT_LAPS, skew.STEER_SELF, skew.AND_JOIN) + gate
++        return copy.deepcopy(call(key, fn, *gate, name="echeck"))
++    skew._CHECK_MEMO = check_memo
+     skew.back_reach = memo_topo("back_reach", skew.back_reach,
+                                 lambda pin, so, fd, bi, st: (fp_back(so), fp_set(fd), fp_graph(bi), fp_set(st), skew.K,
+                                                              pin))
+@@ -679,20 +843,32 @@ def incoming(edges, stops):
+     return binc, ps, pf
+ 
+ 
+-def call(key, fn, *a):
++def call(key, fn, *a, name="site"):
+     """fn(*a), memoized under `key` like a composite: its read set is everything the memoized functions it calls
+     read, and a base-run result is reused while none of that changed."""
+     e = M.store.get(key)
+     if e is not None and _valid(e):
+-        M.stats["site hit"] += 1
++        M.stats[name + " hit"] += 1
+         _note(e[1])
++        if len(e) > 4:
++            _note_fine(e[4])
++        if M.gen and e[0] == 0 and os.environ.get("CA_SHADOW_LOG"):     # SHADOW: recompute every reused base entry
++            r2 = fn(*a)                                                  # SHADOW
++            _SHC[0] += 1                                                 # SHADOW
++            _SHC[4 if len(e) > 4 and e[4] else 5] += 1                   # SHADOW: reused with / without fine reads
++            if r2 != e[2]:                                               # SHADOW
++                _SHC[1] += 1                                             # SHADOW
++                with open(os.environ["CA_SHADOW_LOG"] + ".diff", "a") as f:   # SHADOW
++                    f.write("%d %s %r\n  reused %r\n  fresh  %r\n" % (os.getpid(), name, a, e[2], r2))   # SHADOW
++                raise SystemExit("shadow mismatch: %s %r" % (name, a))        # SHADOW
+         return e[2]
+-    M.stats["site " + ("miss" if e is None else "stale")] += 1
++    M.stats[name + " " + ("miss" if e is None else "stale")] += 1
+     if M.gen:               # a forked run keeps no read sets (_FORK_RS)
+         r = fn(*a)
+         _put(key, (M.gen, None, r, None))
+         return r
+     acc = _push()
++    facc = M.facc[-1]
+     ok = False
+     try:
+         r = fn(*a)
+@@ -700,8 +876,9 @@ def call(key, fn, *a):
+     finally:
+         _pop(acc, ok)
+     rs = frozenset(acc)
+-    _put(key, (M.gen, rs, r, None))
++    _put(key, (M.gen, rs, r, None, facc or None))
+     _note(rs)
++    _note_fine(facc)
+     return r
+ 
+ 
+@@ -917,10 +1094,16 @@ class Pool:
+                     code = 0
+                     try:
+                         M.gen = 1
+-                        M.acc, M.accn = [], []      # no read sets in a forked run (_FORK_RS)
++                        M.acc, M.accn, M.facc = [], [], []      # no read sets in a forked run (_FORK_RS)
++                        M.fs = {}
+                         gc.disable()        # a forked run's collections find nothing (gcd 0.31: 0 objects in 261
+                         #                     runs) and os._exit ends it; results never depend on when one runs
+                         r = fn(specs[i])
++                        if os.environ.get("CA_SHADOW_LOG"):             # SHADOW
++                            with open(os.environ["CA_SHADOW_LOG"], "a") as f:   # SHADOW
++                                f.write("%d %d %d %d %d %d %d %d %d %d %d\n" % (os.getpid(), _SHC[0], _SHC[1], M.stats["echeck hit"],
++                                        M.stats["echeck stale"], M.stats["echeck miss"], M.stats["site hit"],
++                                        M.stats["site stale"], M.stats["site miss"], _SHC[4], _SHC[5]))   # SHADOW
+                         with open(path + ".tmp", "w") as f:
+                             json.dump(r, f)
+                         os.rename(path + ".tmp", path)
