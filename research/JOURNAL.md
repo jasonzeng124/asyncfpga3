@@ -14393,3 +14393,29 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   desktop) and a checkout at the filing commit (the I2 md5 break is what a later bdc does).
 - It is also the first silicon for v18's in-place sizing and for nextpnr a18's routes.
 - v18s1 probe: gcd, fold64, collatz OK at their sdf; xorshift building.
+### progress 10:10 (STATE OF PLAY, for a fresh session)
+- **New since the last state of play (12-04 21:43):** flow v19 landed and v20 (v19 + the predicated form) landed, 6c5f93bb13;
+  item 65 read (the measured-band GLS one rung optimistic at our collatz edge on 2 of 4 seeds; ours / Dynamatic at both
+  silicon edges 1.83 per iteration); headline38 table (geomean 1.094 over 36, flow v16 routes); **board item 66 filed**
+  (a0b47a1a47, the memory-port fix on silicon, 32 v18 routes, predicted 32 / 32); glsfast's compile cost found and fixed
+  in research/data/glsfast/lutvar.patch, its 61-route check **lutval_61 filed** (ef9085e4c8, predicted 61 / 61 IDENTICAL).
+- **v20pr_r task 3: while_loop_3 s1 on v20 PASS rule-clean**, call latency 1566 ns = 0.834 of v18's 1878 (predicted 0.84),
+  LUTs x2.66. gcd s3 / isprime s1 running (1.2 h).
+- **Farm, in flight:** v19x 6 / 8 (when all in: the before / after report with phase tables, v19 vs v18); v19u_1..4 11 / 11
+  / 9 / 9 of 12 (the unroll A/B against v18, predicted -20 %); memorder_cov 23 / 24 (then check arrays, step 2);
+  ouredge38_a_r1 done (branchloop s3, collatz64 s1 / s2 EDGE), ouredge38_b_r1 2 / 5 (then rerun table38.py with every
+  edge); v20pr_r 1 / 3; v18 resumes 4b_r1 (sobel / video_filter s4) and 2b_r1_r3 (sobel s2) submitted; lutval_61
+  submitted. Watcher scripts: /tmp/bot/scripts/watch14.sh (scratch).
+- **When lutval_61 is 61 / 61 IDENTICAL:** lutvar lands with the next flow version (it touches cells/gls and
+  research/tools/eventgraph, memo keys of every flow in flight), together with share_test_2's DSP B-cascade model
+  (cells/gls/dsp_model.py, registered DSP48E1s; headline38 README) if that is ready and checked.
+- **The v20 suite on silicon (owner: "follows when its routes are complete"):** v20's routes are v18's for the 40 kernels
+  neither v19's unrolling nor v20's predication touches (v19 is exact: v19x checks it), v19u's for the 12 unrolled
+  (brhash countloop fold64 horner iterative_sqrt lfsrfind nest3 nested quadrec twoloops varshift xorshift), and v18pr's
+  arm (+ v20pr_r) for the 9 predicated. Specs: mk_board_specs.py --inplace (v18s1 and v18mem are the pattern; the 11
+  kernels v19 / v20 changed need fixtures_pre_v19 for v18's routes only). Build that item once v19u and v20pr_r are in.
+- **Headline next:** table38 with ouredge38_*_r1's edges; the SLOW_MAX column; v18 / v19 / v20 rows (ouredge on their
+  routes: a farm request per flow); share_test_2's Dynamatic edge after the DSP model fix.
+- **Sizer fix (research/data/sizefix, probe2b):** its own farm A/B on v20, not designed yet.
+- **Scratch that dies with the job:** /tmp/bot/wt_bq (bc6ae9838d + v18s1 / v18mem copies), /tmp/bot/runs/bq, /tmp/bot/lp,
+  /tmp/bot/wt_lv, /tmp/bot/ivwrap. Everything needed is in git.
