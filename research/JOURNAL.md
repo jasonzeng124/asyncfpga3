@@ -14440,3 +14440,7 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   (size_step.sh on the shipped route's routed.json / nextpnr.sdf) in v20's tree and in v20 + probe2b.patch; compare the
   proposed chains. Controls: spmv and test_flatten_array (changed in the old study), fill and binary_search (did not).
 - The farm A/B then runs on the kernels where the fixed rule proposes something different, 4 seeds each.
+### progress 11:40 (v18 sobel s2 PASS rule-clean: suite13t_s5a_v18_2b_r1_r3, trim-only on v19's head, 5.6 h)
+- sobel s2 PASS 4/4, EQUIVALENT, ffmux-clean, sdf 91419226, call latency sum 214380 ns. Its earlier resumes timed out in the
+  old GLS (82 % gls); this one ran on v19's head without v18's task-patch loop (gsplit's harness). v18 left: 4b_r1 (sobel /
+  video_filter s4) running; sobel s1 is v19x task 7.
