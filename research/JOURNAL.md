@@ -14153,3 +14153,11 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
 - **Next (helper slot):** the same helper takes a fix round: S2's pulse (a controller variant beside cells/rtl, or no wait at S2)
   and a two-phase mutex at the merge, so both confounds go, then the x4 ring in two-phase (PROGRAM: "if both pay, one more build
   of the unrolled ring in two-phase says whether they stack"). Adopting anything is the owner's call.
+### progress 04:25 (v18_4b done: 29 PASS rule-clean + sobel s4 and video_filter s4 TIMEOUT at 720 min; their resume suite13t_s5a_v18_4b_r1 FILED on the patched rule tree, as 3a_r1)
+- sobel s4: gls-sim 76 % and rule 19 % of 715 min. video_filter s4: gls-sim 46 %, rule 43 %.
+- **4b_r1** (mk_resume.py + the rule patches and CA_JOBS=4 exactly as 3a_r1; the body differs from 3a_r1's only in the kernel
+  index and seed). The memo-key paths (eventgraph, cells/gls, lane2_run.sh, corner_audit.py, ca_fast.py, cells/verify) are unchanged
+  since 4b's 5bb5778cd5, so the draw memos hold. The rule memos miss on the patched tree, by design.
+- **v18 tally:** 1a 31/31, 1b 30 (+ sobel s1 in 1b_r1), 2a 31/31, 2b 29 (+ 2 in 2b_r1, one of them done), 3a 31/31 (with 3a_r1),
+  3b 29 (+ 2 in 3b_r1), 4a 30 (+ digitdiv s4 in 4a_r1), 4b 29 (+ 2 in 4b_r1). Every PASS rule-clean.
+- **Landing (a)** goes in once 4b_r1 is submitted (its checkout is the head at submission).
