@@ -14454,3 +14454,12 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
 - Three tight loops of the headline's 2.2-2.8x group (xorshift, countloop, quadrec) lost 37-45 % of their call latency; the
   headline's v20 rows will show where they now stand against Dynamatic.
 - Sizer reach (local): 6 of 20 seed-1 routes rebuilt to their sdf so far.
+### progress 13:34 (**lutval_61_r1: 61 / 61 IDENTICAL**, draw wall 0.765 -- lutvar lands with the next flow; **v19x complete**: every paired line equals v18's, sdf included, sobel s1 PASS in 7.3 h; task wall median 0.775, predicted 0.30-0.60, missed: before / after report written)
+- lutval_61_r1 (research/data/glsfast/README.md): 61 / 61 IDENTICAL on new1 and new2, every verdict PASS; draw wall new2 / old 0.765
+  summed (predicted 0.70-0.95), per route median 0.649. Lands as an exact change with the next flow version, once v20pr_r,
+  v20_tl1 and v18's 4b_r1 (flows that resume on today's tree) are done.
+- v19x (research/data/gsplit/README.md section 6, the owner's before / after per task by phase): 6 paired kernels, wall
+  0.38-1.16 of v18's. gls-sim fell only to 0.31-1.12 against the draw's 0.23; my hypothesis: the event-graph dump simulates the
+  whole netlist (not split). phase_prof.py now names gls-sim / gls-compile time by .vvp file, so the next tasks measure it.
+  If so, splitting the dump is the next lever before an engine.
+- Sizer reach (local): 18 of 20 seed-1 routes rebuilt to their sdf; the rule comparison follows.

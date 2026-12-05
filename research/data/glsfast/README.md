@@ -100,3 +100,17 @@ those two callers.
 flow in flight), so it lands with a flow version, after a glsval-style farm check (61 routes, every verdict / BENCH / RUNT
 / MEMPORT / RAMB18 line identical, old vs new). A path printed from inside FID_LUT6 (%m) changes (u.g_r6.r6 -> g_lut.u.r6);
 none appears in a flow's compared lines on this route. cells/gls/fid/f3/tb_f3_arbtie.v's u.r6 paths are v18's again.
+
+## lutvar's 61-route check: lutval_61_r1 (filed 2026-12-05 11:28 UTC at 14a4d09461, done 13:3x)
+glsval.sh per route on flow v18's seed-1 in-place routes of all 61 kernels (research/data/suite/board/v18s1, rebuilt by
+board_rebuild.sh to their sdf and trimmed fasm on npnr_a18), one m50 draw (K = 10000 + 100 * seed + 1, GATE_RUNTS=1):
+old = HEAD (flow v20's GLS), new1 / new2 = HEAD + lutvar.patch. Rows: lutval61_rows.tsv.
+- **61 / 61 IDENTICAL on both new1 and new2** (the verdict line and every BENCH* / RUNT* / MEMPORT* / RAMB18 line); every
+  verdict PASS. Predicted 61 / 61.
+- **Draw wall new2 / old: 0.765 summed** (18271 / 23881 s; predicted 0.70-0.95); per route median 0.649, p10 0.484, p90
+  0.860, from test_int16 0.295 to fir 1.081.
+- (The first filing, lutval_61, stopped every task at board_rebuild.sh's refusal of the specs' FASM placeholders, before
+  any GLS; it filled 57 of the md5s.)
+- Not checked here: fullstack_dump.sh's PS_NO_RUN=1 path beyond spmv s1 (EQUIVALENT, same BENCHRES).
+**Decision: lutvar lands as an exact change with the next flow version** -- when no flow that resumes on today's tree is in
+flight (cells/gls and research/tools/eventgraph are memo keys): v20pr_r, suite13t_s5a_v20_tl1 and v18's 4b_r1 now.

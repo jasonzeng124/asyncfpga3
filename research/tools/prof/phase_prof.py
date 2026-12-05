@@ -117,7 +117,7 @@ def main():
                 w = wall.get(k, 0.0)
                 f.write(f'{k:<13} {w:7.0f} {100*w/max(el,1e-9):6.1f}% {cpu.get(k,0)/CLK:7.0f} {peak.get(k,0):5d}\n')
             f.write(f'{"total":<13} {el:7.0f} {100.0:6.1f}% {tot_cpu:7.0f}\n')
-            for k in ('python-other', 'shell-other'):
+            for k in ('python-other', 'shell-other', 'gls-sim', 'gls-compile'):
                 top = sorted(who.get(k, {}).items(), key=lambda x: -x[1])[:6]
                 if top:
                     f.write(f'# {k} top: ' + ', '.join(f'{n} {c/CLK:.0f}s' for n, c in top) + '\n')
@@ -155,9 +155,12 @@ def main():
             seen[key] = (ph, ticks)
             if d > 0:
                 cpu[ph] = cpu.get(ph, 0) + d
-                if ph in ('python-other', 'shell-other'):
+                if ph in ('python-other', 'shell-other', 'gls-sim', 'gls-compile'):
                     a = cmdline(p) or ['?']
-                    n = os.path.basename(a[1]) if len(a) > 1 and not a[1].startswith('-') else os.path.basename(a[0])
+                    if ph == 'gls-compile' and '-o' in a[:-1]:   # iverilog: name it by its output (run.vvp = the dump, run_baked.vvp = a draw)
+                        n = os.path.basename(a[a.index('-o') + 1])
+                    else:
+                        n = os.path.basename(a[1]) if len(a) > 1 and not a[1].startswith('-') else os.path.basename(a[0])
                     who.setdefault(ph, {})[n] = who.get(ph, {}).get(n, 0) + d
                 used[ph] = used.get(ph, 0) + d
             count[ph] = count.get(ph, 0) + 1

@@ -225,3 +225,36 @@ Patches (relative to the worktree's base, origin/claude/research + the three pat
 - GSPLIT_MODE=event (the levelized model's alternative, section 4 "Speed next") stays an experiment, unused by the flow.
 - Local check before landing (wt_v19, the v19 request bodies): collatz s1 and test_memory_1 s1 gave v18's result lines field for
   field, sdf= included.
+
+## 6. Before / after on the farm, per task (owner 12-04 19:00: "measure the harness split first: it decides how much is left for an engine")
+suite13t_s5a_v19x (flow v19: v18 + the rule patches + glsfast + gsplit + runt_scalar, unrolling not touching these kernels)
+against flow v18's same (kernel, seed 1), from scratch on both sides; phase_prof wall seconds, v19 / v18 (results:
+suite13t_s5a_v19x and suite13t_s5a_v18_1a / _1b on claude/cluster). Every v19 result line equals v18's field for field,
+sdf= included (6 of 6).
+
+| kernel | task wall | rule | gls-sim | gls-compile | gls-gen | nextpnr |
+|---|---|---|---|---|---|---|
+| collatz | 1864 / 3769 = **0.49** | 337 / 755 | 489 / 1570 | 247 / 342 | 84 / 113 | 115 / 133 |
+| gcd | 5459 / 6507 = **0.84** | 3431 / 4241 | 289 / 880 | 921 / 570 | 224 / 136 | 107 / 88 |
+| test_memory_1 | 1593 / 1369 = **1.16** | 186 / 180 | 457 / 409 | 286 / 267 | 166 / 63 | 65 / 48 |
+| spmv | 5386 / 5566 = **0.97** | 1578 / 2356 | 1315 / 1755 | 1440 / 492 | 202 / 130 | 114 / 89 |
+| digitsum | 11277 / 30027 = **0.38** | 5353 / 25246 | 2410 / 2800 | 1957 / 732 | 188 / 116 | 219 / 166 |
+| binary_search | 8987 / 12602 = **0.71** | 1349 / 1943 | 5263 / 8088 | 617 / 589 | 133 / 177 | 232 / 198 |
+
+Not paired: sobel s1 (v18 never finished it: TIMEOUT at 720 min, its trim-only resume 81 % gls-sim) PASS on v19 from scratch
+in 440 min, gls-sim 16580 s (63 %), rule 5407 s; video_filter s1 (v18's line is from a trim-only resume, 13955 s) 24441 s
+from scratch on v19, gls-sim 12295 s (50 %).
+
+- **Task wall median 0.775** (0.38-1.16); predicted 0.30-0.60: **missed**. Per phase: the rule 0.21-1.03 (the rule patches);
+  **gls-sim only 0.31-1.12**, against the single draw's 0.23 in gsplitval_61; gls-compile UP 1.07-3.0x (glsfast's FID_LUT6
+  generate scopes: fixed by research/data/glsfast/lutvar.patch, 61 / 61 identical, draw wall 0.765, lands with the next
+  flow); gls-gen up 1.3-2.6x (gsplit.py runs per build).
+- **Why gls-sim fell so much less than a draw (a hypothesis, not measured):** the split covers the draw path (build_ps.sh
+  with ps7_bench.v). research/tools/eventgraph/fullstack_dump.sh compiles and runs its own run.vvp of the WHOLE baked netlist
+  (harness included) on the suite's vectors, and fullstack_bands.sh likewise; both are in gls-sim, and the memory kernels'
+  draws keep their RAMs and memory-port boundary at gate level. phase_prof.py now names gls-sim / gls-compile time by
+  file (run.vvp = the dump, run_baked.vvp = a draw, gate.vvp = the annotate check), so the next flow tasks say how much of
+  gls-sim is the dump.
+- **What is left for an engine:** after lutvar, gls-sim is 5-63 % of a task (gcd 5 %, collatz 26 %, spmv 24 %, binary_search
+  59 %, sobel 63 %), and the rule 20-63 %. If most of gls-sim is the dump's whole-netlist run, splitting the dump the way
+  the draws are split (the kernel is gate-level in both) is the next lever, before a new engine.
