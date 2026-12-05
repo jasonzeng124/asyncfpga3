@@ -14385,3 +14385,11 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   RAMB18 line). **Prediction: 61 / 61 IDENTICAL; gate wall new2 / old summed 0.70-0.95** (the draw compiles gsplit's split
   netlist, 21-107 s CPU on v19 locally; the 3x was the dump's full-netlist compile, not in this check).
 - Board item: dry run and negative control re-running with the 32 specs.
+### progress 10:09 (**BOARD ITEM 66 FILED** (owner 08:45): the memory-port fix on silicon -- flow v18's 32 post-fix memory routes, one unattended board_suite.sh run on the a18 nextpnr, predicted 32 / 32 PASS, 127 calls)
+- research/data/suite/board/v18mem: 31 memory kernels at seed 1 (v18 parts 1a / 1b) + sobel s3 (3b_r1), all PASS rule-clean on
+  the farm. Each rebuilt here at bc6ae9838d on npnr_a18 by board_rebuild.sh INPLACE=1 to its farm sdf, 32 of 32 (verify.txt);
+  trimmed fasm md5s filled. Dry run 32 / 32 PASS, 127 calls; negative control (MOCK_CORRUPT=1, sobel_s3 + spmv_s1) 0 / 2,
+  exit 1. BOARD-QUEUE: run order 1v and a line at the head of the idle list; the item asks for tc/x34 (a18's source on the
+  desktop) and a checkout at the filing commit (the I2 md5 break is what a later bdc does).
+- It is also the first silicon for v18's in-place sizing and for nextpnr a18's routes.
+- v18s1 probe: gcd, fold64, collatz OK at their sdf; xorshift building.
