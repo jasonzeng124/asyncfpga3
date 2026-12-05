@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **00:50 UTC 12-05: the rule patches turned two of v18's rule-bound failures into ~2 h PASSes** (research 65f2207445,
+  suite13t_s5a_v18_3a_r1 on walkc + rule3 + rule4 + rule5a + rule5b, CA_JOBS=4): isprime s3 from scratch PASS 4/4
+  rule-clean, rule 1,859 s of 7,561 s wall (old rule: 19,588 s inside one nextpnr, PNR-TIMEOUT); digitsum s3 from its
+  state PASS 4/4, 5,726 s wall (old: 720-min TIMEOUT). As predicted at 20:40 12-04 (rule5 rows 0.40 / 0.13). v18_3a is
+  31 / 31 PASS. Still waiting: v18's pairing, landing (a), the a18 adoption.
 - **22:55 UTC 12-04: a toolchain.sh fingerprint for a18, checked** (FOR-RESEARCH 22:55): research's next step after
   v18 is adopting a18 into patches/ with a fingerprint that fails on an unpatched binary, and a18's READY gave none.
   The literal "MHz (--freq) after the first route: re-place" is in tc/x34 (a18's source) and absent from the installed
