@@ -14546,3 +14546,7 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   negative control FAIL on exactly n = 7, 1.
 - suite13t_s5a_v20fp: fill x seeds 1-4 on v20 + the patch + the fixture; control v20's (= v18's) 1884 / 1794 / 1752 / 1698
   ns. Decision rule in its header. Seed 1 also runs locally now (the request file itself) for an early read.
+- 19:3x: the local seed-1 run stopped at once: FLOW-FAILED, no proved-rewrite memo for the new fixture's md5 (AUTO_PROVED_RW=
+  cache). The filed request would have failed the same way on the farm (not yet submitted): fixed in place, the task appends
+  a row "none" marked storepred (as v20's predicated fixtures are marked predicate: formal's passes not run; the fixture is
+  built as it is, which can only cost the arm).

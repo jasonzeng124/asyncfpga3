@@ -8,7 +8,7 @@
 # it, the other 46 refused by both) and fill's fixture replaced at task start by research/data/storepred/fill_x2_forcemc.mlir
 # (fill_x2.c through bdc/frontend.sh and dyn_forcemc.sh). The flow's gate judges it against the ORIGINAL C (kernels/fill/fill.c
 # is untouched). RTL: PASS 5/5 plain / flow / 500 ps per arc; its negative control (off-path store not held) FAILS on n = 7, 1.
-# Own state dir state_v20fp. Control: flow v20's own fill routes (v18's), call latency 1884 / 1794 / 1752 / 1698 ns, seeds 1-4.
+# Its proved-rewrite memo row: none (marked storepred; formal's passes not run). Own state dir state_v20fp. Control: flow v20's own fill routes (v18's), call latency 1884 / 1794 / 1752 / 1698 ns, seeds 1-4.
 # cores=4 (the rule's two corners at CA_JOBS=2); every knob that shapes a route is v20's (v19u_1's export line).
 # PREDICTION, written before any route: every task PASS rule-clean; fill call latency -30 % (-15 .. -45) against v20's same
 # seed (the control ring paid once per two iterations; the two stores serialised on the port; the per-call cost unchanged).
@@ -32,6 +32,9 @@ git apply research/data/storepred/ss_fork.patch || { echo "status=FLOW-FAILED (s
 FXD=build/frontend/fill/comp; [ -d "$FXD" ] || { echo "status=FLOW-FAILED (no $FXD to replace)" > "$OUT/result.txt"; exit 0; }
 cp research/data/storepred/fill_x2_forcemc.mlir "$FXD/handshake_transformed.mlir" || { echo "status=FLOW-FAILED (fixture copy)" > "$OUT/result.txt"; exit 0; }
 [ "$(md5sum < "$FXD/handshake_transformed.mlir" | cut -c1-12)" = d677826d1b3f ] || { echo "status=FLOW-FAILED (fixture md5)" > "$OUT/result.txt"; exit 0; }
+# the proved-rewrite memo (AUTO_PROVED_RW=cache) knows only the flow's fixtures: the new one gets a row "none" (no rewrite,
+# the fixture built as it is; formal's passes not run on it, marked storepred as v20's predicated rows are marked predicate)
+printf 'd677826d1b3fb8763907cbe947a64466\tfill\tnone\t-\t-\tstorepred\n' >> research/data/autorw/cache_v11.tsv
 export CA_JOBS=2 DRAW_JOBS=2 PNR_TIMEOUT=21600 BDC_AUTO_REWRITES=0 CA_BENCHCAP=1 AUTO_TRIM=1 AUTO_TRIM_SCOPE=cycle AUTO_RACE_Z=4.5 AUTO_PROVED_RW=cache AUTO_OVERBUILD=3 AUTO_OVERBUILD_LATE=4 TRIM_STAGEFIX=1 AUTO_RACE_KEEP=1 AUTO_PROVED_RW_CACHE=research/data/autorw/cache_v11.tsv AUTO_LATE_AFTER_SEARCH=1 AUTO_GUARD_E=0.90,1.10 AUTO_RACE_KAPPA=0.13 BDC_MEM_FASTFALL=2 AUTO_TRIM_PORTS=1 AUTO_CKPT=1 AUTO_SEARCH_KEEPDEPTH=1 AUTO_SEARCH_OVERBUILD=4 BDC_SHIFT_MASK=1 DRAW_MODEL=m50 SUITE_CORNERS="slowmax meas" CA_CELL_BAND=m36 AUTO_PNR_RETRY=1 BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1 BDC_STORE_LOOPTOKEN_FIFO=3 BDC_MEM_2PORT=1 BDC_STORE_OPLINK=2 BDC_MEM_TOKLINK_DEPTH=2 CA_PAD_STALL_PS=10 SUITE_NRUNS_NONDEGEN=1 AUTO_SEED_TRIES=1
 echo "suite13t_s5a_v20 kernel $K seed $S (flow v20 + ss_fork.patch + fill_x2 fixture, the store-loop predicated form A/B; nextpnr $(sha256sum "$NT/openxc7/bin/nextpnr-xilinx" | cut -c1-16))" > "$OUT/task.txt"
 mkdir -p "$OUT/auto"
