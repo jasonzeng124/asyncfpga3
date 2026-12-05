@@ -14432,3 +14432,11 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
 ### progress 11:27 (lutval_61_r1 FILED: the same check on filled specs; nest3 s1 rebuilt locally to its sdf, fasm 60f0f403)
 - v18s1: all 61 FASM filled. lutval_61_r1 = lutval_61's body unchanged (old = HEAD's GLS, new = HEAD + lutvar.patch, glsval.sh
   per route); prediction unchanged: 61 / 61 IDENTICAL, gate wall new2 / old summed 0.70-0.95.
+### progress 11:30 (the sizer fix's reach on v20's NEW routes, locally, before its A/B is sized)
+- research/data/sizefix's reach study (10 of 61 routes change) predates v20's predicated (9) and unrolled (12) routes, where the
+  testbed saw its big case (predicated collatz x4 8.006 -> 6.264 ns per iteration). Running now (/tmp/bot/scripts/szreach.sh,
+  scratch): rebuild the 20 seed-1 routes (isprime s2: its s1 timed out; twoloops not in yet) from v18pr's arm / v20pr_r / v19u_1
+  (specs by mk_board_specs.py --inplace, all seeds kept for the v20 board item), then rerun the FINAL sizer round's rule
+  (size_step.sh on the shipped route's routed.json / nextpnr.sdf) in v20's tree and in v20 + probe2b.patch; compare the
+  proposed chains. Controls: spmv and test_flatten_array (changed in the old study), fill and binary_search (did not).
+- The farm A/B then runs on the kernels where the fixed rule proposes something different, 4 seeds each.
