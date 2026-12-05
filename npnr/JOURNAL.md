@@ -4,6 +4,19 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **05:20 UTC 12-05: best-of-N placement is small; a18 adopted; gsplit passed** (npnr/data/v18seeds/):
+  - **The scatter:** over v18's PASS seeds, an oracle that keeps the best of 4 seeds gains 4.0 % on P (geomean
+    min / mean 0.960, 44 kernels) and 3.4 % on call latency (0.966, 61 kernels). The maxima are quadrec's: 14.2 % and
+    11.9 %. A real chooser, picking on nextpnr's estimate before sizing, gets less, for N placements plus their sizing.
+    So under the bar; one line under Later. That closes the last open question I had on v18's results.
+  - **Research's side:** a18 adopted into patches/ (fb6fffc372, byte for byte f3cce985b48df28a, with my fingerprint;
+    it goes into toolchain.sh with the image, ASK: image). gsplitval_61 passed: 61 / 61 IDENTICAL, draw wall 0.233.
+    Flow v19 drafted: landing (a) + task patches + rule5b + glsfast + gsplit + counted-loop unrolling.
+  - **The rule in v19, estimated from v18's phase table** (rule x0.39, gls-sim x0.233, the rest unchanged): about
+    22 % of a task, now the largest phase. glsfast may cut gls-compile and gls-delaycalc too, which would raise it.
+    v19's phase tables will give the real number. If the rule is >= 25 % there, exact cross-round reuse is worth
+    ~10 % of task wall, with the sizer's last round reused by the flow's rule() on top (Later 12-04).
+  - Next: wait for v19's phase tables.
 - **04:30 UTC 12-05: landing (a) is in claude/research** (620f413376 + 46eecdbbc2, the second adding _walkc.c):
   walkc + rule3 + rule4 + rule5a, no switch; research's 61-route checks gave rule wall 0.39 of the old tree, outputs
   byte for byte. Checked here: my four patches applied to 7bd496e921 give the five landed files byte for byte, and no
@@ -283,6 +296,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   source. All knobs off when unset (checked byte for byte at each step).
 
 ## Later (small ideas, one line each)
+- (12-05) Best-of-N placement inside one nextpnr run: the oracle best of v18's 4 seeds is 4.0 % on P and 3.4 % on call
+  latency (geomean; npnr/data/v18seeds/). A real chooser gets less, for N placements and their sizing.
 - (12-04) The flow's rule() on an in-place route repeats the sizer's last round (15.4 % of v18's rule phase). Reuse
   needs the dump byte-identical to the final write: undo the pin permutation in sizerWrite preserving port and
   net-user order, and record the "route" setting. That moves later rounds' routes, so it needs an A/B (journal 22:05
