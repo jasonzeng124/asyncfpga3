@@ -4,6 +4,26 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **09:50 UTC 12-05: decision on the rule: go after the forks' fixed cost (rule6), not a reuse first**
+  (npnr/data/v19rule/README.md, forks/):
+  - py-spy of gcd s1 r4 at 0.31 (CA_JOBS=1, output = the round's own). Prediction: base 25-35 %, forks 50-65 %. Wrong:
+    the per-line forks are 84 % and the base run 11 %.
+  - Per fork: median 1.25 s (p10 1.13, p90 1.40). A fork costs the same whatever its line reaches, and a line moves 0-5
+    of 620 constraints for 244 of 259 lines. Prediction: flat, max / median < 5; held for r4 (2.6), not r3 (7.6: one
+    9.5 s fork).
+  - r3 -> r4: 95.8 % of lines' sensitivity dicts are byte-identical. Prediction 60-85 %: higher.
+  - **Why reuse cannot come first:** a fork re-runs the three mains, and the walks' read sets are whole-graph level
+    tables (`_Walk.touch`). So every fork reads the whole graph. Cross-round reuse, and zeroing several lines in one
+    fork, both need per-pin dependency first. Per-pin dependency is also what makes each fork cheap, and that pays in
+    every rule call: round 1, rounds 2+ and the flow's calls, 42 % of a task. Cross-round reuse pays in rounds 2+ only.
+  - **Plan (rule6), each step exact and checked like rule3-5 (shadow + 61 routes):**
+    1. a walk redo that recomputes only the fanout of the changed pins, stopping where a label is unchanged;
+    2. read sets per pin, not per level;
+    3. per-site memos for the mains' loops (skew's `at` / self_request_floor, tighten's ff / check loops, rule_a's
+       sites).
+  - Running: how many labels a fork's walk redo actually changes (scratch/xr/wl.sh, CA_WALKLOG; prediction < 2 % of
+    the redone pins).
+  - Research's step 2b (probe2b, FOR-NPNR 21:43 12-04) adds verify forks per call; cheaper forks cover those too.
 - **09:10 UTC 12-05: on flow v19 the rule is 41.9 % of task wall (46.9 % CPU) across the suite, not ~22 %**
   (npnr/data/v19rule/suite_split.py / .txt: 40 finished v19x + v19u tasks, 57 sizer runs, 285 rounds, 5.0 per run;
   gls-* 49.1 %). Split of the task wall: sizer round 1 8.4 %, middle rounds 18.3 %, final clean rounds 6.4 %, the

@@ -1,0 +1,60 @@
+diff --git a/research/tools/ca_fast.py b/research/tools/ca_fast.py
+index fe861432be..f885b78c90 100644
+--- a/research/tools/ca_fast.py
++++ b/research/tools/ca_fast.py
+@@ -349,7 +349,27 @@ class _Walk:
+             return
+         if self.upto is not None and k > self.upto:
+             M.stats["walk redo"] += 1
+-            self.out, self.pred = self.redo()
++            if os.environ.get("CA_WALKLOG"):     # experiment only: how much of the redo changes a label
++                import time as _t
++                old_out, old_pred, up = self.out, self.pred, self.upto
++                t0 = _t.perf_counter()
++                self.out, self.pred = self.redo()
++                dt = _t.perf_counter() - t0
++                tot = dif = difp = 0
++                for lv in range(len(self.out)):
++                    a = old_out[lv] if lv < len(old_out) else {}
++                    b = self.out[lv]
++                    ap = old_pred[lv] if lv < len(old_pred) else {}
++                    bp = self.pred[lv] if lv < len(self.pred) else {}
++                    if lv <= up:
++                        continue
++                    tot += len(b)
++                    dif += sum(1 for q, v in b.items() if a.get(q, None) != v) + sum(1 for q in a if q not in b)
++                    difp += sum(1 for q, v in bp.items() if ap.get(q, None) != v) + sum(1 for q in ap if q not in bp)
++                with open(os.environ["CA_WALKLOG"], "a") as f:
++                    f.write("%d\t%d\t%d\t%d\t%d\t%d\t%.4f\n" % (os.getpid(), up, len(self.out), tot, dif, difp, dt))
++            else:
++                self.out, self.pred = self.redo()
+             self.upto = self.redo = self.noted = None
+             list.__setitem__(self.views[0], slice(None), self.out)
+             list.__setitem__(self.views[1], slice(None), self.pred)
+@@ -937,6 +957,10 @@ class Pool:
+                 continue
+             i, path = running.pop(pid)
+             self.cpu += ru.ru_utime + ru.ru_stime
++            if os.environ.get("CA_FORKLOG"):     # experiment only: one line per fork
++                with open(os.environ["CA_FORKLOG"], "a") as f:
++                    f.write("%d\t%.4f\t%.4f\t%s\n" % (self.n, ru.ru_utime, ru.ru_stime,
++                            ",".join(sorted((specs[i].get("scale") or {}).keys()))[:200]))
+             if status != 0 or not os.path.exists(path):
+                 err = open(path + ".err").read() if os.path.exists(path + ".err") else "status %d" % status
+                 for p in running:
+diff --git a/research/tools/corner_audit.py b/research/tools/corner_audit.py
+index ad7a90b993..ae6abbed84 100644
+--- a/research/tools/corner_audit.py
++++ b/research/tools/corner_audit.py
+@@ -1419,6 +1419,11 @@ def main():
+             elif c["margin"] - c2["margin"] > 2:
+                 s[k] = c["margin"] - c2["margin"]
+         sens[mac] = s
++    if os.environ.get("CA_SENSDUMP"):           # experiment only
++        with open(os.environ["CA_SENSDUMP"], "w") as f:
++            json.dump({"cons": {k: c["margin"] for k, c in cons.items()},
++                       "sens": {m: {k: (None if v == math.inf else v) for k, v in d.items()} for m, d in sens.items()}},
++                      f, sort_keys=True)
+ 
+     def slope(mac, k):
+         D = d_of(mac)

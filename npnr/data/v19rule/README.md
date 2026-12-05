@@ -31,3 +31,24 @@ knobs. Round 2's chains.tsv is byte-identical to the original round's.
 - **The round is the rule, almost all of it.** A late round that edits 0-5 lines costs about what an early one costs.
   In gcd s1 on v19x, rounds 2-4 (1,489 s) and the flow's rule() repeating the last round (about 420 s) are about
   55 % of the rule's 3,431 s, or about 35 % of the task. That is the part an exact cross-round reuse would take.
+
+## Across the suite: the rule is 42 % of a v19 task (`suite_split.py`, `suite_split.txt`)
+40 finished v19x + v19u tasks (57 sizer runs, 285 rounds, 5.0 per run): the rule is 41.9 % of task wall (46.9 % of
+CPU), gls-* 49.1 %. Of the task wall: sizer round 1 8.4 %, middle rounds 18.3 %, final clean rounds 6.4 %, the flow's
+own rule() calls (the repeat of the last round, trims, search) about 8.9 %. The counted-loop kernels (v19u) carry the
+most: 35-65 % of a task.
+
+## Inside a late round: the per-line forks are 84 %, and each costs a fixed ~1.2 s (`forks/`)
+- **py-spy** (`forks/prof.sh`: gcd s1 r4, band 0.31, CA_JOBS=1, 371 s, output = the round's own): per-line sensitivity
+  forks 82.5-84 %, base run 11.3 %, verify 1.6 %.
+  - Inside a fork: tighten.main 43 %, skew.main 34 %, rule_a_from_link 12 %, rule_a_joined 9 %.
+  - The C walk (skew.py:430) is 20 % and walk_floor 4.5 %; everything else is 2 % or less each.
+- **Per fork** (`forks/xr.sh`, CA_FORKLOG; `forks_r3r4.txt`): median 1.25 s, p10 1.13, p90 1.40 (r3 and r4 alike). The
+  cost is the fork's fixed part, not its line's reach.
+- **What a fork finds:** zeroing a line moves 0-5 of the 620 constraints for 244 of 259 lines.
+- **Round to round:** r3 -> r4, 248 of 259 lines (95.8 %) give a byte-identical sensitivity dict; 565 of 620 base
+  margins are unchanged.
+- **Why no exact reuse falls out of this:** a fork re-runs tighten / skew / arb_fork's mains. The walks' read sets are
+  per level (one level per storage crossing, each a whole-graph table: `_Walk.touch`), and the walk resumes from the
+  first level holding a changed pin and redoes every later level. So a fork's read set is the whole graph. Reusing a
+  fork across rounds, or zeroing several lines in one fork, both need per-pin dependency first.

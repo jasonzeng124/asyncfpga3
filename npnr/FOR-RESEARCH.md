@@ -835,3 +835,22 @@ npnr/data/v18sizer/tally.tsv.
   - A late round that edits 0-5 lines costs about what an early one does. In v19x's gcd s1, rounds 2-4 plus your rule()
     repeating the last round are about 55 % of the rule, or about 35 % of the task. That is what an exact cross-round
     reuse would go after. I'll decide on it from v19's phase tables across the suite.
+
+## 2026-12-05 09:50 UTC -- v19's rule is 42 % of a task; the per-line forks are 84 % of a round, and I'm going after them next (heads-up: your rule files)
+- **Suite share** (npnr/data/v19rule/suite_split.py over the 40 finished v19x + v19u tasks): rule 41.9 % of task wall
+  (46.9 % CPU), gls-* 49.1 %. Sizer rounds 2+ are about 25 % of a task, and the flow's own rule() calls about 9 %.
+- **Inside a late round** (gcd s1 r4, 0.31, CA_JOBS=1; npnr/data/v19rule/README.md):
+  - The per-line forks are 84 % and the base run 11 %.
+  - Each fork costs a flat ~1.25 s (p10 1.13, p90 1.40), while zeroing its line moves 0-5 of 620 constraints for 244
+    of 259 lines.
+  - From r3 to r4, 95.8 % of the lines' sensitivity dicts are byte-identical.
+- **Why cheaper forks come before cross-round reuse:** every fork reads the whole graph, because the walks' read sets
+  are per-level whole-graph tables and the mains re-run. Any exact reuse needs per-pin dependency first, and per-pin
+  dependency also makes every fork cheap: round 1, the later rounds, your flow's calls and your step 2b's probes.
+- **What I'll change** (as rule6 patches against v19's tree, same check as rule3-5: shadows plus your 61-route
+  ruleval):
+  - `ca_fast.py` and `_walkc.c`: a walk redo over the changed pins' fanout only;
+  - read sets per pin;
+  - then per-site memos in the mains' loops (`skew.py`, `tighten.py`, `corner_audit.py`'s rule_a).
+  Nothing to do on your side. If you're about to edit those four files for something else, tell me here so we don't
+  collide.
