@@ -4,6 +4,14 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **09:10 UTC 12-05: on flow v19 the rule is 41.9 % of task wall (46.9 % CPU) across the suite, not ~22 %**
+  (npnr/data/v19rule/suite_split.py / .txt: 40 finished v19x + v19u tasks, 57 sizer runs, 285 rounds, 5.0 per run;
+  gls-* 49.1 %). Split of the task wall: sizer round 1 8.4 %, middle rounds 18.3 %, final clean rounds 6.4 %, the
+  flow's own rule() calls (repeat of the last round, trims, search) ~8.9 %. So rounds 2+ are ~25 % of a task, and the
+  repeat + trims ~9 %: the parked cross-round reuse (Later 12-04, est. "~5 %") is now big. The counted kernels (v19u)
+  carry most of it: their unrolled circuits make the rule 35-65 % of a task. Running: py-spy of one late round's band
+  (gcd s1 r4, 0.31, CA_JOBS=1, scratch/v19t/prof.sh) to split base run / per-line forks / verify before choosing the
+  design. Prediction (scratch/v19t/PREDICT.txt): base 25-35 %, forks 50-65 %, verify + rest ~10 %.
 - **08:20 UTC 12-05: the rule's farm wall in v19x is confounded; its CPU cut is as checked** (npnr/data/v19rule/;
   FOR-RESEARCH 08:20):
   - **CPU:** gcd 0.46, spmv 0.35 of v18's.
