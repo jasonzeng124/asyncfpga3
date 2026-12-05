@@ -157,3 +157,13 @@ though a line moves 0-5 of 620 constraints (`../v19rule/README.md`). The plan's 
 - **On this route, v19 -> all of rule6 is ~0.77.**
 - `rule6_combined_w.patch` is all of rule6 (6ab + 6t + 6e + 6w) against v19. `bat6w.sh` (running) pairs it with v19
   on the 38 band runs, beside the check tree.
+
+## rule6x: the SDF's delay-element cost, measured once per process (`rule6x.patch`, on all of rule6 through 6w)
+- tighten.py's sections H and the recommendation, and skew.py's main, each read the whole SDF and scanned it for the
+  delay element's cost (`measure_delay_element`, ~0.3 s on twoloops' 14 MB SDF) at every call.
+  `tighten.sdf_delay_element(path)` does it once per process for each version of the file (key: path, size, mtime;
+  corner_audit never writes the SDF it audits). Forks inherit the parent's answer.
+- **Twoloops 0.31 (`smoke6x.sh`):** SAME. CPU r6w 573 s -> r6x 567 s (0.989), within run noise. Prediction was
+  0.95-0.985; the profile's "3 % of a call" was an overestimate.
+- Kept because it is exact and removes repeated work. `rule6_combined_x.patch` is all of rule6 (6ab + 6t + 6e + 6w +
+  6x) against v19.

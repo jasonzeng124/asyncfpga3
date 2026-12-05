@@ -1,0 +1,55 @@
+--- a/cells/verify/tighten.py	2026-12-05 09:46:14.168145282 -0500
++++ b/cells/verify/tighten.py	2026-12-05 10:55:56.132707183 -0500
+@@ -287,6 +287,23 @@
+         return None
+     return int(statistics.median(lut) + statistics.median(wire))
+ 
++
++_T_ELEM = {}
++
++
++def sdf_delay_element(sdf):
++    """measure_delay_element of the SDF file sdf, read and scanned once per process for each version of the file.
++
++    corner_audit's processes run the walk and tighten many times on one SDF, and its forks inherit what the parent
++    has measured; the scan of a 14 MB SDF costs about 0.3 s.  The key holds the file's size and mtime, so a file
++    that is rewritten is measured again."""
++    p = pathlib.Path(sdf)
++    st = p.stat()
++    k = (str(p), st.st_size, st.st_mtime_ns)
++    if k not in _T_ELEM:
++        _T_ELEM[k] = measure_delay_element(p.read_text())
++    return _T_ELEM[k]
++
+ RE_INSTANCE = re.compile(r"\(INSTANCE\s+(\S*)\s*\)")
+ RE_CELLTYPE = re.compile(r'\(CELLTYPE\s+"([^"]*)"\)')
+ RE_IOPATH   = re.compile(r"\(IOPATH\s+(\S+)\s+(\S+)\s+\((\d+):")
+@@ -2020,7 +2037,7 @@
+     print()
+     print("H. the acknowledge is released after every latch bit has closed")
+     print("-" * 78)
+-    t_elem = measure_delay_element(SDF.read_text()) or T_DELAY_RISE_FALLBACK
++    t_elem = sdf_delay_element(SDF) or T_DELAY_RISE_FALLBACK
+     ack_chains = {}
+     for base, links in chains.items():
+         if not base.endswith(".uack"):
+@@ -2631,7 +2648,7 @@
+     # recommendation is only ever acted on by adding links, so the unit has to
+     # be what a link costs here -- see measure_delay_element and the note above
+     # T_DELAY_RISE_FALLBACK for why the 56 ps this used to assume was not it.
+-    t_elem = measure_delay_element(SDF.read_text())
++    t_elem = sdf_delay_element(SDF)
+     if t_elem is None:
+         t_elem = T_DELAY_RISE_FALLBACK
+         print(f"  element cost: no bd_delay chain in this design to measure, "
+--- a/cells/verify/skew.py	2026-12-05 09:46:14.168074537 -0500
++++ b/cells/verify/skew.py	2026-12-05 10:55:56.133030449 -0500
+@@ -1444,7 +1444,7 @@
+     bad = [r for r in rows if r[0] <= 0]
+     short = [r for r in rows if r[0] <= SLACK]
+ 
+-    t_elem = T.measure_delay_element(SDF.read_text())
++    t_elem = T.sdf_delay_element(SDF)
+     if t_elem is None:
+         t_elem = T.T_DELAY_RISE_FALLBACK
+         elem_src = (f"no bd_delay chain in this design to measure -- falling "
