@@ -1,0 +1,7 @@
++    if os.environ.get("CA_DUMP_RS"):     # DIAGNOSIS (npnr xr7): the base store's read sets and each fork's changed pins
++        import pickle, ca_fast as _cf, tighten as _T
++        ents = [(k[0], e[1]) for k, e in _cf.M.store.items() if e[0] == 0 and e[1] is not None]
++        forks = {mac: _cf.changed_pins({b: 0.0 for b in lines[mac]}, RE_LINK, _T.pin_split) for mac in sens_macs}
++        with open(os.environ["CA_DUMP_RS"], "wb") as f:
++            pickle.dump({"ents": ents, "forks": forks}, f)
++        sys.exit(0)
