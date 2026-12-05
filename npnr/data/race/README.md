@@ -14,3 +14,12 @@ only when the rule and the race check both are.
   - The one size difference: ushli0.udly 8 -> 9.
   - Round 4 still re-padded ulink_n113_folink: race_kappa's +1 under-shoots there (kappa 0.053 -> 0.068 < 0.13),
     in both runs.
+
+## fold64 s2 (v19u_2 task 3's start sizes; `inplace_k.sh`, `fold64_s2.txt`)
+- **The local baseline reproduces the farm's sizer run exactly:** 7 rounds, the same short counts, 437 elements,
+  95.92 MHz.
+  - Rounds 3-4 were rule rows. Rounds 5-6 were race rows only; round 6 re-padded after an under-shot pad.
+- **Variant:** CLEAN in **4 rounds**, 435 elements, same bench clock.
+  - Round 3 carried the rule's rows and the race rows together; the race pad landed at once.
+  - ulink_n96_folink.rdly 5 -> 4 and uselect2.udly 10 -> 9.
+- **Sizer time:** 2,996 s -> 2,002 s (-33 %). The whole build: 3,206 s -> 2,208 s. Both ran at once, CA_JOBS=1.
