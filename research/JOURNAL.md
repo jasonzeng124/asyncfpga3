@@ -14606,3 +14606,11 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
 - search.py --all-sites: a stage on the load's address (no bdc knob builds one) -5.9 %, + one on the store loop-token mux
   -11.5 %, then < 300 ps; two-phase bound -12.8 %. Reaching 1.5x needs ~-18.5 %: two loads in flight (unrolled with loads and
   stores on separate RAM ports: four accessors, refused today; or a new load cell). Not built. research/data/memorder/README.md.
+### progress 20:53 (**BDC_LOAD_OPLINK (a latch on every load's address) committed opt-in, byte-identical unset; RTL 58 / 62 PASS (no failure the knob causes); suite13t_s5a_v20lo FILED: image_resize x seeds 1-4**)
+- The knob takes the address adds off image_resize's critical ring (graph: -5.9 %). Unset: 65 / 111 fixtures byte-identical,
+  46 refused by both. Set: 31 fixtures change (19 headline kernels); RTL against the C: 29 PASS flow and 500 ps; matrix hangs
+  with and without the knob alike (default batch time; a 10x run of both arms is going); if_loop_3 has no vector.
+- The "transient nested_loop DIFFERENT" in the ss_fork comparison was my emitall script's `rm -f $O/${k}_*.v` (k = nested
+  deletes nested_loop's files mid-run). Not bdc.
+- v20lo: prediction -5 % (0 .. -10) call latency against v18's routes (40212 / 42384 / 39252 / 42864 ns); decision: mean <=
+  -3 % takes the knob to the other 18 kernels. ~8 h a task, behind ouredge38_v20 on the farm; task 1 also runs on this node.
