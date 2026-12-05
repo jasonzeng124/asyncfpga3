@@ -1,7 +1,7 @@
 **THE HEADLINE IN THE OWNER'S FORM (PROGRAM 2026-12-03 20:30): OURS / DYNAMATIC, BOTH AT THE GLS EDGE, ONE MODEL (2026-12-05;
 research/data/headline38/README.md).** Per call set, both circuits at the shortest delays / period at which every call of the
-kernel's call set passes, in the same bits-decoded GLS at the measured band: **geomean 1.094 over 36 of the 38 kernels** (flow
-v16's routes; Dynamatic's on-merges circuit from the same rolled source; share_test_2 has no Dynamatic edge yet). 13 kernels are
+kernel's call set passes, in the same bits-decoded GLS at the measured band: **geomean 1.084 over 36 of the 38 kernels** (flow
+v16's routes; Dynamatic's on-merges circuit from the same rolled source; share_test_2 has no Dynamatic edge yet). 12 kernels are
 above 1.5x, all tight single loops (fill 2.97, quadrec 2.51, fold64 2.20, countloop 2.15, sqrtsub 2.09 ...); the memory and
 multi-block kernels lead (mul_example 0.41 ... ). The margin cancels in this ratio; the shipped column (ours as shipped /
 Dynamatic at nextpnr's period) is 0.712 and is not the headline. Model error: Dynamatic's collatz runs 1.05-1.20 x past its GLS

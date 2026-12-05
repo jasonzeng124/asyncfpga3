@@ -14474,3 +14474,12 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
 - 60 md5s filled from local rebuilds of the identical routes (v18s1 seed 1 x 40 kernels, the sizer-reach study's 20). The
   farm fills the rest (31 tasks x 6 rebuilds, cores=4, npnr_a18). Then the board item: four unattended runs, one per seed
   (owner 08:45: "The v20 suite on silicon follows when its routes are complete").
+### progress 14:32 (headline38 complete on our side: the 8 refiled edges are in -- **ours / Dynamatic at the GLS edge 1.084 over 36 kernels** (was 1.094), 12 above 1.5x (branchloop 1.449 with its fourth seed))
+- ouredge38_a_r1 / _b_r1: all 8 EDGE (branchloop s3, collatz64 s1 / s2, nested_loop s3, single_loop s1 / s2, while_loop_3 s3
+  and its s102 route). table38.py rerun: branchloop 1.506 -> 1.449, collatz64 1.797 -> 1.622, nested_loop 1.174 -> 1.060,
+  while_loop_3 0.842 -> 0.775, single_loop 1.250 -> 1.254. headline38 README / table / TSVs and fifteen's top block updated.
+- These are flow v16's routes. v20's rows (unrolled: xorshift / countloop / quadrec -37..-45 % call latency; predicated:
+  collatz / collatz64 / sqrtsub -28..-37 %) need ouredge on v20's routes: research/data/suite/board/v20 is the spec set
+  (in place; edge_task.sh must rebuild INPLACE specs -- to check).
+- Sizer reach: 20 / 20 rebuilt at their sdf; first rule comparisons (collatz, brhash, ipow s1): the fixed rule proposes the
+  same chains as v20's.
