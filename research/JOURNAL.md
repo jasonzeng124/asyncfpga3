@@ -14271,3 +14271,7 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   arrays it writes), so the repeatability latch rejects GATE_NRUNS=2, and a per-kernel GATE_NRUNS would set something by name.
   The lead there is the bench (refill the arrays before each run), not the kernel.
 - Dynamatic's side for these needs its LSQ generator (README "Joining the suite"); not in this request.
+### progress 05:57 (2b_r1_r2 FLOW-FAILED in 7 s: v18's task-patch loop cannot run on v19's head; refiled as suite13t_s5a_v18_2b_r1_r3 without it)
+- The loop's `git apply --reverse --check` fails once later patches (glsfast, rule5b, gsplit) have changed the same lines, so it
+  re-applies gls_rule_portb and stops. Every v18-body request filed from now on (resumes, v18pr's task 33) drops the loop; v19's
+  requests and memorder_cov never had it. The v18 resumes already submitted (1b_r1, 3b_r1, 4b_r1) run at their own older heads.
