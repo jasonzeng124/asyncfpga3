@@ -162,7 +162,27 @@ the first station's access j+1 starts after the second's access j has completed 
 Also, as a side condition read off bdc/emit.py: none of TOKLINK, OPLINK, 2PORT, STORE_LOOPTOKEN=2 applies to a controller
 with a deps list (`_mc_marked`). The single-station case is trivial (one station serves its operands in order).
 
-### The farm request (research/cluster/requests/memorder_cov.sh, NOT filed)
+### The farm result (memorder_cov, filed 2026-12-05 05:49 UTC at 9ee1e949a7 on flow v19, done 10:51 UTC)
+
+**24 of 24 PASS: every task's 4 m50 draws PASS with every array right after every call (void kernels, "arrays only":
+the gate's read-back against oracle_mem.sh's C), rule-CLEAN, bits EQUIVALENT, ffmux-clean, on nextpnr a18
+(8eb763d9512916cd).** Predicted 24 / 24 build and every draw right, at most 2 lost to non-ordering causes: 0 lost.
+Every deps-list controller kept the program-order chain (deps.txt: "every access its list names is on this
+controller's one program-order chain").
+
+| kernel | LUTs (s1..s4) | call latency sum, ns (s1..s4) |
+|---|---|---|
+| atax | 2286 2283 2258 2275 | 37344 35736 34854 35712 |
+| divergent_paths | 610 613 615 612 | 9312 8922 9168 8952 |
+| loop_array | 1311 1316 1312 1311 | 1650 1662 1698 1692 |
+| test_memory_9 | 1039 1035 1025 1035 | 870 840 852 828 |
+| test_smallbound | 697 681 687 689 | 792 768 786 816 |
+| while_loop_1 | 693 692 694 691 | 930 912 1008 954 |
+
+Not shown: a Dynamatic ratio (its default build of these six has an LSQ, which the vendored tree cannot export; below);
+silicon. The negative control is RTL's (above): removing the chain alone breaks loop_array / test_memory_9.
+
+### The farm request (research/cluster/requests/memorder_cov.sh, filed 2026-12-05)
 
 The six that pass RTL x placer seeds 1-4 = 24 tasks, 2 cores, 32G, 720 min each (flow v18's values): flow v18's body and
 environment unchanged except (a) the force-mc fixture copied over build/frontend/K/comp/ in the task's own checkout,

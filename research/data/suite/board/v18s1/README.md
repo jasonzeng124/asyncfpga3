@@ -14,6 +14,8 @@ research/data/suite/board/fixtures_pre_v19/K.mlir (`git show 0b57fd3642^:cloud/f
 handshake_transformed.mlir`): branchloop fold64 gcd ipow isprime iterative_division iterative_sqrt lfsrfind nest3 sqrtsub
 while_loop_3. The others carry their autorw MLIR (rw=PASS) or none (MLIR=-, the fixture unchanged since v18).
 
-FASM = 00000000 (placeholder) in every spec: board_rebuild.sh refuses it for the board until `mk_board_specs.py --fill`
-writes the trimmed fasm md5 after a rebuild that matched the SDF. research/tools/glsfast/glsval.sh only needs the SDF.
-The 31 memory kernels' specs are also in ../v18mem (with their FASM filled there).
+FASM: filled 2026-12-05 with `mk_board_specs.py --fill` from rebuilds that matched the SDF: 57 from lutval_61's first
+filing (each task's board_rebuild.sh matched the sdf, then refused the 00000000 placeholder -- which also stopped every
+task before its GLS: glsval.sh needs a filled spec, as the board does), video_filter from ../v18mem, nest3 from a local
+rebuild. 33 kernels were rebuilt both here (bc6ae9838d, npnr_a18) and on the farm: the same trimmed fasm on all 33.
+The 31 memory kernels' specs are also in ../v18mem.

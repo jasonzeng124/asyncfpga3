@@ -14419,3 +14419,13 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
 - **Sizer fix (research/data/sizefix, probe2b):** its own farm A/B on v20, not designed yet.
 - **Scratch that dies with the job:** /tmp/bot/wt_bq (bc6ae9838d + v18s1 / v18mem copies), /tmp/bot/runs/bq, /tmp/bot/lp,
   /tmp/bot/wt_lv, /tmp/bot/ivwrap. Everything needed is in git.
+### progress 10:57 (**memorder_cov 24 / 24 PASS** (the six LSQ tests on bdc's program-order chain, routed GLS, arrays right on every draw); **lutval_61 wasted: my spec placeholders** -- refiling)
+- **memorder_cov** (flow v19, force-mc fixtures, 6 kernels x 4 seeds): 24 / 24 PASS 4 / 4 draws, every array right after every
+  call, rule-CLEAN, EQUIVALENT, ffmux-clean; predicted 24 / 24 with at most 2 lost to non-ordering causes: 0 lost. Table in
+  research/data/memorder/README.md. Step 1's own bar is met on bdc's side; joining the suite against Dynamatic still needs
+  Dynamatic's LSQ generator (README "Joining the suite"). Step 2 (one-entry store buffer, atax) is next in the helper slot.
+- **lutval_61: 57 of 61 tasks REBUILD-FAILED in minutes**, every one at the FASM=00000000 placeholder AFTER its sdf matched:
+  board_rebuild.sh refuses a placeholder unless BQ_FASM_REPORT=1, which glsval.sh does not set. My error (I wrote that
+  glsval needs only the SDF; it needs a filled spec). The useful part: each task printed its trimmed fasm, 33 of them
+  rebuilt here too, all the same. v18s1's FASM now filled (57 farm + video_filter from v18mem; nest3 rebuilding locally).
+  Refiling as lutval_61_r1 once nest3 is filled.
