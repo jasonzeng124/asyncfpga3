@@ -173,6 +173,9 @@ AUDITED = []
 # prjxray BRAM_L.sdf, max corner -- the same constants sim/bd_prims_sim.v
 # enforces, so the simulation gate and this gate cannot drift apart.
 T_SU = {"ADDRARDADDR": 566, "DIADI": 737, "WEA": 532}
+# Port B as a WRITE port (2026-11-30, rtl/optin/bd_mem2p.v): prjxray BRAM_L.sdf gives port B the same windows
+# (SETUP ADDRBU / DIBDIU / WEBU (posedge CLKBWRCLKU) 0.566 / 0.737 / 0.532 ns), and its setup line is usetup_b.
+T_SU_B = {"ADDRBWRADDR": 566, "DIBDI": 737, "WEBWE": 532}
 T_CO = 2454
 # The HOLD arcs from the same file, e.g.
 #   (HOLD ADDRAU (posedge CLKARDCLKU) (-0.566::0.360))
@@ -2437,26 +2440,37 @@ def main():
     print("-" * 78)
     if not rams:
         print("  no RAM in this design")
-    for ram in rams:
-        clk = f"{ram}/CLKARDCLK"
-        payload = sorted({p for p in back
-                          if pin_split(p)[0] == ram
-                          and any(pin_split(p)[1].startswith(k) for k in T_SU)})
+    ram_ports = [(ram, "CLKARDCLK", T_SU, "usetup", "") for ram in rams]
+    # port B (bd_mem2p): only where its clock is driven -- a bd_mem's port B is tied off and prints nothing here
+    ram_ports += [(ram, "CLKBWRCLK", T_SU_B, "usetup_b", " port B") for ram in rams
+                  if any(not is_const(src) for src in back.get(f"{ram}/CLKBWRCLK", ()))]
+    # Each RAM's pins in `back`, found in one pass (nothing below adds to `back`), in place of one pass per port.
+    ram_pins = {}
+    if ram_ports:
+        ramset = set(rams)
+        for p in back:
+            i = pin_split(p)[0]
+            if i in ramset:
+                ram_pins.setdefault(i, []).append(p)
+    for ram, clkpin, tsu, setup_sfx, tag in ram_ports:
+        clk = f"{ram}/{clkpin}"
+        payload = sorted({p for p in ram_pins.get(ram, ())
+                          if any(pin_split(p)[1].startswith(k) for k in tsu)})
         if clk not in back:
             print(f"  {ram}: clock pin not driven?")
             continue
         srcs = starts_reaching(back, clk, stops)
 
-        def guard_of(p, t):
+        def guard_of(p, t, tsu=tsu):
             port = pin_split(p)[1]
-            for k, v in T_SU.items():
+            for k, v in tsu.items():
                 if port.startswith(k):
                     return v + SLACK + RAM_GUARD
             return 200 + SLACK + RAM_GUARD
 
         res = check(timing, srcs, payload, clk, guard_of)
         if res is None:
-            print(f"  {ram}: no common source between the clock and the payload")
+            print(f"  {ram}{tag}: no common source between the clock and the payload")
             print("        -- in this soak design the payload comes from outside")
             print("           the cell, so the setup window is the caller's to")
             print("           meet; tb_mem enforces it in simulation instead.")
@@ -2465,7 +2479,7 @@ def main():
             state = "ok" if margin >= 0 else "VIOLATION"
             if margin < 0:
                 problems += 1
-            print(f"  {ram}: clk {t_e} ps, latest payload {pin_split(pin)[1]} "
+            print(f"  {ram}{tag}: clk {t_e} ps, latest payload {pin_split(pin)[1]} "
                   f"{t_l} ps, t_su {guard} -> margin {margin} ps  {state}")
             # Both arrivals are measured from this pin.  Print it: a setup
             # check is meaningless without saying what it is relative to, and
@@ -2473,7 +2487,7 @@ def main():
             print(f"  {'':<{len(ram)}}  both measured from {s}")
             # size the setup line that drives this clock
             setup = next((b for b in chains
-                          if b.endswith("usetup")
+                          if b.endswith(setup_sfx)
                           and ram.startswith(b.rpartition(".")[0] + ".")), None)
             if setup:
                 nn = len(chains[setup])

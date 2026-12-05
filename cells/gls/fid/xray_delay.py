@@ -445,6 +445,42 @@ class CellArcs(object):
         self._ramchk[tile_type] = out
         return out
 
+    def ram_checks_b(self, tile_type):
+        """-> {pin class: (setup ps, hold ps)} for PORT B as a write port (2026-11-30, rtl/optin/bd_mem2p.v: TDP x18,
+        WRITE_FIRST), the largest end of each window as ram_checks() does, from the same upper-half entries (the
+        database has port B's TDP windows only for the upper half too). Only a RAM with port B on asks; a database
+        without them stops that build, never a port-A-only one."""
+        if not hasattr(self, "_ramchkb"):
+            self._ramchkb = {}
+        if tile_type in self._ramchkb:
+            return self._ramchkb[tile_type]
+        p = os.path.join(self.xdb.timing_dir, tile_type + ".sdf")
+        chk = {}
+        cur = None
+        rx = re.compile(r"\((SETUP|HOLD)\s+(\w+)\s+\(posedge\s+(\w+)\)\s+\(([-\d.]*):[-\d.]*:([-\d.]*)\)\)")
+        for line in open(p):
+            m = re.search(r'\(CELLTYPE "([^"]*)"\)', line)
+            if m:
+                cur = m.group(1)
+                continue
+            m = rx.search(line)
+            if m and cur:
+                chk[(cur, m.group(1), m.group(2), m.group(3))] = max(float(m.group(4) or 0), float(m.group(5) or 0))
+        want = {"ADDRB": ("RAMBFIFO36E1", "ADDRBU", "CLKBWRCLKU"),
+                "WEB": ("RAMBFIFO36E1", "WEBU", "CLKBWRCLKU"),
+                "ENB": ("RAMBFIFO36E1_ISFIFO_FALSE", "ENBWRENU", "CLKBWRCLKU"),
+                "DIB": ("RAMBFIFO36E1RAM_MODE_RAMB18TDP_U_WRITE_MODE_U_WF_EN_ECC_READ_FALSE_EN_ECC_WRITE_FALSE",
+                        "DIBDIU", "CLKBWRCLKU")}
+        out = {}
+        for k, (ct, pin, clk) in want.items():
+            su, hd = chk.get((ct, "SETUP", pin, clk)), chk.get((ct, "HOLD", pin, clk))
+            if su is None or hd is None:
+                sys.exit("xray_delay: %s has no SETUP/HOLD %s (posedge %s) in %s -- port B's checks cannot be "
+                         "written" % (p, pin, clk, ct))
+            out[k] = (ps(su), ps(hd))
+        self._ramchkb[tile_type] = out
+        return out
+
     def dsp(self, S, params, a, z):
         """Combinational DSP48E1 (all *REG=0, USE_MULT=MULTIPLY): pick the
         timings/DSP_*.sdf cell whose name encodes that configuration and take
@@ -919,6 +955,9 @@ def main():
     ram_pins = {"ADDR": ["ADDRARDADDR%d" % i for i in range(14)],
                 "DI": ["DIADI%d" % i for i in range(16)] + ["DIPADIP0", "DIPADIP1"],
                 "WE": ["WEA%d" % i for i in range(4)], "EN": ["ENARDEN"], "RST": ["RSTRAMARSTRAM"]}
+    ram_pins_b = {"ADDRB": ["ADDRBWRADDR%d" % i for i in range(14)],
+                  "DIB": ["DIBDI%d" % i for i in range(16)] + ["DIPBDIP0", "DIPBDIP1"],
+                  "WEB": ["WEBWE%d" % i for i in range(4)], "ENB": ["ENBWREN"]}
     n_ram = 0
 
     def ram_block(iname, c):
@@ -945,6 +984,16 @@ def main():
                 # an SH row: the setup window in fast_min_ps, the hold window in fast_max_ps
                 arcs_rows.append(("SH", iname + "/" + p, iname + "/CLKARDCLK", -1, su, hd, 0, 0,
                                   0, 0, "ram-" + k, "", 0, 0, 0, 0, -1))
+        wb = c.get("parameters", {}).get("WRITE_WIDTH_B")
+        if wb is not None and int(str(wb), 2 if set(str(wb)) <= set("01") else 10) == 18:
+            # PORT B a write port (bd_mem2p, 2026-11-30): its windows against its own clock
+            for k, (su, hd) in sorted(CELLARCS.ram_checks_b(tt).items()):
+                for p in ram_pins_b[k]:
+                    for e in ("posedge", "negedge"):
+                        L.append("      (SETUPHOLD (%s %s) (posedge CLKBWRCLK) (%d:%d:%d) (%d:%d:%d))"
+                                 % (e, p, su, su, su, hd, hd, hd))
+                    arcs_rows.append(("SH", iname + "/" + p, iname + "/CLKBWRCLK", -1, su, hd, 0, 0,
+                                      0, 0, "ram-" + k, "", 0, 0, 0, 0, -1))
         L.append("    )")
         return "".join(x + "\n" for x in L)
 

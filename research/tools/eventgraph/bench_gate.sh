@@ -32,7 +32,8 @@ HW=$(cd "$1" && pwd); D=$2; mkdir -p "$3"; W=$(cd "$3" && pwd); VEC=$(readlink -
 R=$(cd "$(dirname "$0")/../../.." && pwd); G=$R/cells/gls
 TC=${TC:-$HOME/dev2/lib/fpgatoolchain}; PX=$TC/openxc7-src/prjxray
 XS=$W/xray.sdf
-[ -f "$XS" ] || PYTHONPATH=$PX python3 "$G/fid/xray_delay.py" --routed "$HW/${D}_routed.json" --sdf "$HW/$D.sdf" --out "$XS" > "$W/xray.log" 2>&1
+. "$G/ps/gls_cache.sh"   # the route's prjxray SDF, made once per route (gls_cache.sh)
+[ -f "$XS" ] || gls_xray_sdf "$HW" "$D" "$XS" "$W/xray.log"
 export GLS_SDF=$XS GLS_MODEL=fid PS_DESIGN=$D PS_HOST=ps7_bench.v PYTHONPATH=$PX
 case $COL in
   max) export GLS_SDF_FIELD=max;; min) export GLS_SDF_FIELD=min;;
@@ -71,7 +72,12 @@ cd "$W/$CD"
 # cannot place) -- it must print ANNOTATE_DONE with no SDF warning or error (CLAUDE.md); the verdict line says which.
 ANN=""
 if [ "${GATE_ANNOTATE:-0}" = 1 ]; then
+  # the split netlist the run simulates (build_ps.sh), as $sdf_annotate fills it in, with annot.sdf cut to its gate-level CELLs
+  GSPLIT_NETLIST=netlist.v python3 "$G/ps/gsplit.py" . "$J" netlist_split_annot.v $(ls runt_mon.v mon_gen.v bundle_mon.v 2>/dev/null) > /dev/null 2>&1 \
+    && python3 "$G/ps/gsplit_sdf.py" annot.sdf netlist_split_annot.v annot_split.sdf > /dev/null && mv annot.sdf annot_full.sdf && cp annot_split.sdf annot.sdf
+  "$R/research/tools/compile_slot.sh" iverilog -gspecify -I. -o gate.vvp "$G/tb_gate.v" netlist_split_annot.v "$G/prims.v" "$G/ps/$PS_HOST" > gate_build.log 2>&1 || true
   vvp gate.vvp > annotate.log 2>&1 || true
+  [ -f annot_full.sdf ] && mv annot_full.sdf annot.sdf
   ANN=" | annotate $(grep -q ANNOTATE_DONE annotate.log && echo DONE || echo MISSING) sdf-warn/err $(grep -ciE 'SDF (WARNING|ERROR)' annotate.log || true)"
 fi
 rm -f gate.vvp

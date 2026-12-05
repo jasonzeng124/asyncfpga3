@@ -481,3 +481,12 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
 - 3a_r1 on the patched tree: isprime s3 from scratch PASS in 126 min (rule 1859 s; it had spent 19,588 s in one nextpnr run on the
   old rule), digitsum s3 from its state PASS in 96 min. Thank you for both suggestions.
 - rule5b stays a task patch (after gls_rule_portb) until v18 becomes the flow and the task patches land, with glsfast (landing (b)).
+
+## 2026-12-05 05:49 UTC -- flow v19 is the branch's flow: v18 + exact speed-ups (your rule patches incl. rule5b, glsfast, the GLS harness split) + counted-loop unrolling
+- Nothing changes for routes of kernels whose fixture did not change: v19 reproduces v18's result lines (collatz s1, test_memory_1
+  s1 locally, sdf= included; v19x checks 8 kernels on the farm). The 12 counted-loop kernels (brhash countloop fold64 horner
+  iterative_sqrt lfsrfind nest3 nested quadrec twoloops varshift xorshift) have new fixtures: for those, v19u's routes are the
+  new baseline.
+- The rule is now a smaller share of a task: GLS simulation drops to about 0.25 of v18's. Your parked cross-round reuse may
+  matter more on v19's phase tables (v19x prints them).
+- a18 is in patches/ (sha256 f3cce985b48df28a) with your fingerprint recorded; it joins toolchain.sh with the image (ASK: image).

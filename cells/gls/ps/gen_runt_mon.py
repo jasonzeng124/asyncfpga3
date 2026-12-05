@@ -238,10 +238,11 @@ def main():
          "module runt_mon;",
          "    localparam integer NN = %d;" % NN,
          "    // the longest loop (TLOOP: feedback wire + pin arc, gen.py) of any watched state node at this run's corner",
-         "    localparam integer TLMAX = %d;" % TLMAX,
-         "    wire [NN-1:0] s;"]
+         "    localparam integer TLMAX = %d;" % TLMAX]
+    # each watched net is read as its own scalar (2026-12-04, research/data/gsplit): the 161-bit vector these were once
+    # assigned into sent every change of any watched net to all NN bit-selects, ~50 s of a 140 s collatz draw
     for k, r in enumerate(rows):
-        L.append("    assign s[%d] = tb_ps.dut.%s;   // %s %s %s %s %s" % (k, r[5], r[0], r[1], r[2], r[3], r[4]))
+        L.append("    // s%d = tb_ps.dut.%s   // %s %s %s %s %s" % (k, r[5], r[0], r[1], r[2], r[3], r[4]))
     L.append("    wire bench_busy = tb_ps.dut.%s;   // %s" % (by_pin[bbpin], bbpin))
     clist = sorted({r[0] for r in rows})
     L.append("    localparam integer NC = %d;" % len(clist))
@@ -315,14 +316,9 @@ def main():
         "            end",
         "        end",
         "    endtask",
-        "    genvar g;",
         "    // the sampler (fid_core.vh's FID_SAMPLE): the level 1 ps after a change, so the changes of one time step count",
         "    // once, as the level they settle at (a state node's resolver can move its output twice in one step)",
-        "    generate for (g = 0; g < NN; g = g + 1) begin : w",
-        "        reg armed = 1'b0;",
-        "        time ts;",
-        "        always @(s[g]) if (!armed) begin armed = 1'b1; ts = $time; #1; armed = 1'b0; edge_(g, enc(s[g]), ts); end",
-        "    end endgenerate",
+        "    // SAMPLERS",
         "    task report(input integer b);",
         "        integer k, a1, a2, a3, ax, hit, c, cnn, chit, cn3, im;",
         "        time ma, cmin;",
@@ -369,6 +365,14 @@ def main():
         "    // 64-bit (audit T182: tend * 1000 in 32-bit integer arithmetic wrapped at 2^32 ps)",
         "    initial if ($value$plusargs(\"TEND=%d\", tend) && tend > 0) begin tend_ps = tend; tend_ps = tend_ps * 1000 - 1; #(tend_ps); report(-1); end",
         "endmodule"]
+    smp = []
+    for k, r in enumerate(rows):
+        n = "tb_ps.dut.%s" % r[5]
+        smp.append("    reg armed%d = 1'b0; time ts%d;" % (k, k))
+        smp.append("    always @(%s) if (!armed%d) begin armed%d = 1'b1; ts%d = $time; #1; armed%d = 1'b0; edge_(%d, enc(%s), ts%d); end"
+                   % (n, k, k, k, k, k, n, k))
+    i = L.index("    // SAMPLERS")
+    L[i:i + 1] = smp
     open(out, "w").write("\n".join(L) + "\n")
     tsv = os.path.join(os.path.dirname(os.path.abspath(out)), "runt_nets.tsv")
     with open(tsv, "w") as f:

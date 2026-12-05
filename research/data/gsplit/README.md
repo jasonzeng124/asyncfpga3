@@ -215,3 +215,13 @@ Patches (relative to the worktree's base, origin/claude/research + the three pat
 - This meets the owner's bar (12-04 19:00: the same verdict and the same per-call times on one route of every kernel).
   It lands with v19 as the only path: GLS_SPLIT's switch goes, and the annotate check (ANNOTATE_DONE, SDF warnings) joins the
   draw path.
+
+## 5. Landed with flow v19 (2026-12-05), as the only path
+- gsplit.py / gsplit_lib.py moved to cells/gls/ps/. build_ps.sh splits every gen_bench.py bench (PS_HOST=ps7_bench.v); there is
+  no GLS_SPLIT switch. Other hosts (ps7_master.v's gcd_ps) and Dynamatic's GLS (research/tools/dyn38/gls38.sh, its own build)
+  simulate the whole netlist.
+- bench_gate.sh's GATE_ANNOTATE=1 now annotates the netlist the run simulates: gsplit.py on netlist.v, annot.sdf cut to the CELLs
+  kept at gate level (cells/gls/ps/gsplit_sdf.py; annotate_split.sh uses it too).
+- GSPLIT_MODE=event (the levelized model's alternative, section 4 "Speed next") stays an experiment, unused by the flow.
+- Local check before landing (wt_v19, the v19 request bodies): collatz s1 and test_memory_1 s1 gave v18's result lines field for
+  field, sdf= included.

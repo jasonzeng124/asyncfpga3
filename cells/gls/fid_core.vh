@@ -216,6 +216,7 @@ module FID_LUT6 (input wire A1, A2, A3, A4, A5, A6,
     parameter [5:0] FB6 = 6'b0;
     parameter [4:0] FB5 = 5'b0;
     parameter integer SEED = 1;
+    parameter integer OUSE = 0;   // 6 / 5: the one output the cell drives; the other half is not built (0: both)
     integer lv, d1, d2, d3, d4, d5, d6, e1, e2, e3, e4, e5;
     initial begin
         lv = 0;
@@ -243,17 +244,17 @@ module FID_LUT6 (input wire A1, A2, A3, A4, A5, A6,
         b1 <= #(e1) A1; b2 <= #(e2) A2; b3 <= #(e3) A3;
         b4 <= #(e4) A4; b5 <= #(e5) A5;
     end
-    always @(A1) a1 <= #(d1) A1;
-    always @(A2) a2 <= #(d2) A2;
-    always @(A3) a3 <= #(d3) A3;
-    always @(A4) a4 <= #(d4) A4;
-    always @(A5) a5 <= #(d5) A5;
-    always @(A6) a6 <= #(d6) A6;
-    always @(A1) b1 <= #(e1) A1;
-    always @(A2) b2 <= #(e2) A2;
-    always @(A3) b3 <= #(e3) A3;
-    always @(A4) b4 <= #(e4) A4;
-    always @(A5) b5 <= #(e5) A5;
+    if (OUSE != 5) begin : g_a1 always @(A1) a1 <= #(d1) A1; end
+    if (OUSE != 5) begin : g_a2 always @(A2) a2 <= #(d2) A2; end
+    if (OUSE != 5) begin : g_a3 always @(A3) a3 <= #(d3) A3; end
+    if (OUSE != 5) begin : g_a4 always @(A4) a4 <= #(d4) A4; end
+    if (OUSE != 5) begin : g_a5 always @(A5) a5 <= #(d5) A5; end
+    if (OUSE != 5) begin : g_a6 always @(A6) a6 <= #(d6) A6; end
+    if (OUSE != 6) begin : g_b1 always @(A1) b1 <= #(e1) A1; end
+    if (OUSE != 6) begin : g_b2 always @(A2) b2 <= #(e2) A2; end
+    if (OUSE != 6) begin : g_b3 always @(A3) b3 <= #(e3) A3; end
+    if (OUSE != 6) begin : g_b4 always @(A4) b4 <= #(e4) A4; end
+    if (OUSE != 6) begin : g_b5 always @(A5) b5 <= #(e5) A5; end
 
     // Mux tree with A6 at the root, as on the die (UG474: two LUT5s and a
     // mux on A6).  X behaviour is the same Kleene resolution as the default
@@ -273,8 +274,19 @@ module FID_LUT6 (input wire A1, A2, A3, A4, A5, A6,
             m6 = s1 ? w1[1] : w1[0];
         end
     endfunction
-    wire f6 = m6(INIT, a1, a2, a3, a4, a5, a6);
-    wire f5 = m6({32'b0, INIT[31:0]}, b1, b2, b3, b4, b5, 1'b0);
+    // the mux tree as continuous ?: assigns: the same vector ?: as m6, so the same Kleene x behaviour; a zero-time
+    // glitch between its levels is filtered by the 1 ps sampler below, like the one between two pins of one step
+    wire [31:0] u5 = a6 ? INIT[63:32] : INIT[31:0];
+    wire [15:0] u4 = a5 ? u5[31:16] : u5[15:0];
+    wire [ 7:0] u3 = a4 ? u4[15:8] : u4[7:0];
+    wire [ 3:0] u2 = a3 ? u3[7:4] : u3[3:0];
+    wire [ 1:0] u1 = a2 ? u2[3:2] : u2[1:0];
+    wire f6 = a1 ? u1[1] : u1[0];
+    wire [15:0] v4 = b5 ? INIT[31:16] : INIT[15:0];
+    wire [ 7:0] v3 = b4 ? v4[15:8] : v4[7:0];
+    wire [ 3:0] v2 = b3 ? v3[7:4] : v3[3:0];
+    wire [ 1:0] v1 = b2 ? v2[3:2] : v2[1:0];
+    wire f5 = b1 ? v1[1] : v1[0];
     // the same with the feedback pin(s) forced to 0 / 1 (see FID_RESOLVE);
     // built only for an output that has a feedback pin
     wire f6_0, f6_1, f5_0, f5_1;
@@ -304,14 +316,18 @@ module FID_LUT6 (input wire A1, A2, A3, A4, A5, A6,
     // simulator artefact (it once fed the resolver a 0 ps "runt").  The
     // sampler takes f 1 ps after its first change, once per step.
     wire f6s, f5s, f6s0, f6s1, f5s0, f5s1;
-    FID_SAMPLE s6 (.f(f6), .o(f6s));
-    FID_SAMPLE s5 (.f(f5), .o(f5s));
+    generate if (OUSE != 5) begin : g_s6 FID_SAMPLE s6 (.f(f6), .o(f6s)); end else begin : g_ns6 assign f6s = 1'b0; end endgenerate
+    generate if (OUSE != 6) begin : g_s5 FID_SAMPLE s5 (.f(f5), .o(f5s)); end else begin : g_ns5 assign f5s = 1'b0; end endgenerate
     FID_SAMPLE s60 (.f(f6_0), .o(f6s0));
     FID_SAMPLE s61 (.f(f6_1), .o(f6s1));
     FID_SAMPLE s50 (.f(f5_0), .o(f5s0));
     FID_SAMPLE s51 (.f(f5_1), .o(f5s1));
-    FID_RESOLVE #(.TLOOP(TLOOP6), .SEED(2 * SEED + 1)) r6 (.f(f6s), .f0(f6s0), .f1(f6s1), .en(EN6), .o(O6));
-    FID_RESOLVE #(.TLOOP(TLOOP5), .SEED(2 * SEED))     r5 (.f(f5s), .f0(f5s0), .f1(f5s1), .en(EN5), .o(O5));
+    generate if (OUSE != 5) begin : g_r6
+        FID_RESOLVE #(.TLOOP(TLOOP6), .SEED(2 * SEED + 1)) r6 (.f(f6s), .f0(f6s0), .f1(f6s1), .en(EN6), .o(O6));
+    end else begin : g_nr6 assign O6 = 1'b0; end endgenerate
+    generate if (OUSE != 6) begin : g_r5
+        FID_RESOLVE #(.TLOOP(TLOOP5), .SEED(2 * SEED))     r5 (.f(f5s), .f0(f5s0), .f1(f5s1), .en(EN5), .o(O5));
+    end else begin : g_nr5 assign O5 = 1'b0; end endgenerate
 endmodule
 
 // Transport 2:1 mux (MUXF7/MUXF8 and anything shaped like one).

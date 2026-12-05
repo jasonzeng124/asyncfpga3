@@ -14248,3 +14248,17 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   finish its draws. **Its next resume runs on v19's GLS** (gsplit + glsfast, exact: 0.25 of the draw), filed when v19 lands;
   the same for whatever 1b_r1 / 3b_r1 / 4b_r1 leave. The draw memos miss there (cells/gls is their key), and are redone 4x faster.
 - dynedge38_a1..a3 (the 15 scalar kernels x 4 seeds) are in; b1 / b2 submitted, b3 / b4 waiting.
+### progress 05:49 (**flow v19 LANDED and FILED:** suite13t_s5a_v19u_1..4 (the 12 counted-loop kernels x 4 seeds, the unroll A/B) and suite13t_s5a_v19x (8 unchanged kernels at seed 1: v18's lines must come back, sdf= included); sobel s2's resume suite13t_s5a_v18_2b_r1_r2 on v19's GLS)
+- Every dynedge38 part was submitted first (their tasks check that cells/gls is dynedge38_c's tree).
+- **What landed** (the v19 draft's diff, identical to wt_v19's commit on every file checked): v18's task patches gls_rule_portb and
+  corner_audit_padstall as code; rule5b; glsfast; gsplit + runt_scalar as the only GLS path for gen_bench benches; counted_only.patch
+  (frontend.sh step 4d always at x2, fe_unroll keeps SCEV-uncountable loops rolled; BDC_FE_UNROLL is gone) with the 12 fixtures
+  from frontend_unroll2 and their 12 memo rows appended to cache_v11.tsv.
+- **The prediction** is in the request headers (before filing): v19x lines equal to v18's, wall 0.30-0.60; v19u call latency
+  geomean -20 % (-12 .. -30), no kernel worse than +5 %.
+- **The predicate transform** waits for v18pr (31 / 36); its kernels are judged on v18pr's own results (v19's changes are exact for
+  them), and its fixtures land in the branch if it meets its rule.
+- **Knobs left on adopted code (PROGRAM 12-03 18:30 list):** GSPLIT_MODE / GSPLIT_NEG / GSPLIT_DEBUG are an experiment and the
+  negative-control hooks, not flow switches.
+- **For the sobel / video_filter tasks still on v18's resumes (1b_r1, 3b_r1, 4b_r1):** whatever they leave goes on v19's GLS, as
+  2b_r1_r2 does.

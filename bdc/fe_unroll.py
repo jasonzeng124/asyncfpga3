@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""fe_unroll.py IN.ll OUT.ll N OPT KERNEL -- bdc/frontend.sh step 4d (opt-in BDC_FE_UNROLL=N): LLVM's runtime loop
+"""fe_unroll.py IN.ll OUT.ll N OPT KERNEL -- bdc/frontend.sh step 4d (always on, N = 2, counted loops only): LLVM's runtime loop
 unrolling by N of the KERNEL function's INNERMOST loops, so one trip of a loop's ring carries N source iterations and
 pays the ring's handshake / control (the exit test, the condition's fork to every steer, the loop-back muxes) once.
 
@@ -92,6 +92,25 @@ def run(tmp):
     for i, (d, h, lat) in enumerate(loops):
         if i + 1 < len(loops) and loops[i + 1][0] > d:
             outer.append((d, h, lat))
+    # Counted loops only (PROGRAM, owner 2026-12-04 16:00 UTC): an innermost loop whose backedge-taken count SCEV cannot
+    # compute (a data-dependent exit: collatz, gcd, ...) is kept rolled like an outer loop. The unroller would keep an
+    # exit test and a steer in every copy of it, in series (collatz +23.5 % in the v15u2 A/B); such loops wait for the
+    # predicated form (one exit test per trip). A counted loop gets one exit test per N iterations plus a remainder.
+    r = subprocess.run([opt, "-passes=internalize,globaldce,function(print<scalar-evolution>)",
+                        "-internalize-public-api-list=" + kern, "-disable-output", ana], capture_output=True, text=True)
+    if r.returncode:
+        raise SystemExit("fe_unroll: trip-count analysis failed: " + r.stderr[-300:])
+    fn, unpred = None, set()
+    for l in r.stdout.splitlines() + r.stderr.splitlines():
+        m = re.match(r"^Determining loop execution counts for: @(\S+)", l)
+        if m:
+            fn = m.group(1).strip('"')
+            continue
+        m = re.match(r"^Loop %(\S+): Unpredictable backedge-taken count", l)
+        if m and fn == kern:
+            unpred.add(m.group(1).rstrip(":").strip('"'))
+    keep = [(d, h, lat) for (d, h, lat) in loops if (d, h, lat) not in outer and h in unpred]
+    outer = outer + keep
     lines = text.split("\n")
     a, b = func_range(lines, kern)
     bmap = blocks(lines, a, b)
@@ -132,7 +151,8 @@ def run(tmp):
               and re.search(r"^Function:\s+'?%s'?\s*$" % re.escape(kern), x, re.M))
     if nun == 0:   # nothing unrolled anywhere: the kernel as it came in (indvars / simplifycfg alone would still move it)
         open(dst, "w").write(text)
-        print("fe_unroll: %s no loop unrolled (none, or none the unroller can take); unchanged" % kern)
+        print("fe_unroll: %s no loop unrolled (none, none the unroller can take, or only data-dependent ones: %d kept "
+              "rolled); unchanged" % (kern, len(keep)))
         return
     out = re.sub(r"^target datalayout = .*$", "", r.stdout, flags=re.M)
     # undef operands of integer type -> 0 (phi lists carry the type once, at the front)
@@ -184,8 +204,8 @@ def run(tmp):
         print("fe_unroll: %s NOT unrolled (%s); %d instructions as before" % (kern, "; ".join(why), n0))
     else:
         open(dst, "w").write(out)
-        print("fe_unroll: %s %d loop(s) unrolled x%d (%d outer loop(s) kept rolled); %d -> %d instructions" % (
-            kern, nun, n, len(outer), n0, n1))
+        print("fe_unroll: %s %d loop(s) unrolled x%d (%d outer and %d data-dependent loop(s) kept rolled); %d -> %d "
+              "instructions" % (kern, nun, n, len(outer) - len(keep), len(keep), n0, n1))
 
 
 if __name__ == "__main__":

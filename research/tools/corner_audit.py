@@ -126,6 +126,15 @@ TRIM = os.environ.get("CA_TRIM", "") == "1"
 #   * a line that no measured constraint depends on, and whose cell has an A'j row, may go to --floor (it is measured
 #     free, not unmeasured); every other line on no constraint is kept, as before.
 JOINAWARE = os.environ.get("CA_JOINAWARE", "") == "1"
+# CA_PAD_STALL_PS=N (opt-in, 2026-11-30; unset: the sizing below byte for byte as before): in step 3 (verify, pad what
+# still fails) a constraint whose margin moved less than N ps since its line was last padded stops being padded on that
+# line -- the pad is undone and pad_target() looks for another line (or calls it unfixable). Why: when the padded line
+# sits on both sides of a race (rule E's request and condition through one fork-out line), every element added leaves
+# the same deficit and the loop pads element by element to max_iter: fill's FIFO preview 1 -> 33 elements for a -24 ps
+# deficit that never moved, sqrtsub s2 v14 72 elements (27.9 of its 34.3 ns), twoloops s2 66 (research/JOURNAL.md
+# 2026-11-30). The ratchet then keeps the runaway. Padding that buys nothing is not a fix; the constraint stays short and
+# is reported as before.
+PAD_STALL = int(os.environ["CA_PAD_STALL_PS"]) if os.environ.get("CA_PAD_STALL_PS") else None
 # CA_BENCHCAP=1 (opt-in, 2026-11-19, with CA_JOINAWARE=1; data: research/data/benchcap/): the kernel's LAST operator --
 # the one whose data is out0's -- is checked against the bench's clocked capture, not against its own request.  Unset,
 # every output of this tool is byte-identical to before.  Why: on every kernel that operator kept A' (row "j": "its data
@@ -1433,10 +1442,14 @@ def main():
         def total_drop(k, p):
             return sum(drop(mac, k, p[mac]) for mac in sized_lines if k in sens.get(mac, {}) and p[mac] != sizes[mac])
 
+        stalled_on = collections.defaultdict(set)   # CA_PAD_STALL_PS: constraint -> lines padding it bought nothing on
+        last_pad = {}                                # CA_PAD_STALL_PS: constraint -> (line, its size before, margin then)
+
         def pad_target(k, p=None):
             c = cons[k]
             cand = [mac for mac in sized_lines if k in sens[mac]
-                    and not (TRIM and p is not None and p[mac] >= trim_cap[mac])]   # CA_TRIM: a line at N cannot grow
+                    and not (TRIM and p is not None and p[mac] >= trim_cap[mac])   # CA_TRIM: a line at N cannot grow
+                    and mac not in stalled_on.get(k, ())]
             want = c.get("knob")
             if want:
                 hit = [mac for mac in cand if knob_path[mac] == want or knob_path[mac].endswith("." + want)]
@@ -1473,6 +1486,8 @@ def main():
                 while credit(k, mac, n0, m) < need and m < (trim_cap[mac] if TRIM else n0 + 200):
                     m += 1
                 if m > n0:
+                    if PAD_STALL is not None:
+                        last_pad[k] = (mac, n0, cur[k])
                     p[mac] = m
                     padded[mac] = True
                     raised_from.setdefault(mac, n0)
@@ -1547,6 +1562,15 @@ def main():
             if not bad:
                 break
             changed = False
+            if PAD_STALL is not None:
+                for k, mg in bad.items():
+                    if k in last_pad and mg < last_pad[k][2] + PAD_STALL:
+                        mac, n_before, mg_before = last_pad.pop(k)
+                        stalled_on[k].add(mac)
+                        why[mac] = (why.get(mac, "") + "; ") + "STALL: %d->%d bought %+d ps on %s, undone" % (
+                            n_before, prop[mac], mg - mg_before, k)
+                        prop[mac] = n_before
+                        changed = True
             pad_need = {}
             for k, mg in bad.items():
                 kk = k if k in cons else None

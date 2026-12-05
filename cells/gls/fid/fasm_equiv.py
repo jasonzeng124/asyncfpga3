@@ -441,6 +441,15 @@ def main():
                 bl = conns.get(pin)
                 if bl:
                     v = netv.get(bl[0], "live")
+                    if v == "live":
+                        # a control pin tied through a LUT whose INIT is all 0 / all 1 is that constant (2026-11-30:
+                        # nextpnr ties CARRYINSEL to GND through a LUT in a configured slice; fasm2net.check_dsp folds it
+                        # the same way) -- the fold the data pins below already get
+                        x = drv.get(bl[0])
+                        lc = lut_const(cells[x[0]]) if x is not None and x[0] in cells else None
+                        if lc is not None:
+                            FOLDED.append("%s <- %s (control)" % (pin, x[0]))
+                            v = lc
                 elif pin in vcc:
                     v = 1
                 elif pin in gnd:
@@ -547,6 +556,15 @@ def main():
         for p in ["ADDRARDADDR%d" % i for i in range(14)] + ["DIADI%d" % i for i in range(16)] + \
                  ["DIPADIP0", "DIPADIP1"] + ["WEA%d" % i for i in range(4)]:
             out[p] = src(p)
+        if pv("WRITE_WIDTH_B") == 18:
+            # PORT B a write port (2026-11-30, bd_mem2p): its clock, reset, write mode and every pin prims.v's PORTB
+            # block reads, compared as port A's
+            out["WRITE_MODE_B"] = pv("WRITE_MODE_B", "default")
+            for p in ("CLKBWRCLK", "RSTRAMB"):
+                out[p] = eff(p)
+            for p in ["ADDRBWRADDR%d" % i for i in range(14)] + ["DIBDI%d" % i for i in range(16)] + \
+                     ["DIPBDIP0", "DIPBDIP1"] + ["WEBWE%d" % i for i in range(4)]:
+                out[p] = src(p)
         return out
     n_ram = 0
     bj_ = {cn: bel(c, cn) for cn, c in jc.items()}
