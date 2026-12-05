@@ -14529,12 +14529,12 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   old = HEAD, new = HEAD + lutvar + dumpsplit, band and min columns; pass = 122 / 122. Filing after its local end-to-end run
   (fill s1, running). Then both land as the next flow version once tl1b and 4b_r1_r1 are out of flight.
 - Farm: bqfill_v20 27 / 31; tl1b and 4b_r1_r1 submitted; ouredge38_v20 waiting for cores.
-### progress 18:20 (**dumpval_61 FILED**: the dump split + lutvar against today's dump on the 61 v18s1 routes, band and min columns; its local end-to-end run on fill s1 passed both columns, 238 -> 67 s and 206 -> 67 s)
+### progress 18:17 (**dumpval_61 FILED**: the dump split + lutvar against today's dump on the 61 v18s1 routes, band and min columns; its local end-to-end run on fill s1 passed both columns, 238 -> 67 s and 206 -> 67 s)
 - research/tools/gsplit/dumpval.sh (rebuild, then old / new fullstack_dump.sh + eventgraph.py per column, BENCHRES, graph files,
   dump_cmp.py) and dump_split_ab.sh both ran end to end on fill s1: all EXACT. Prediction (header): 122 / 122 rows pass; dump
   wall new / old summed 0.30-0.55. On 61 / 61 both patches land as the next flow version (with no switch) once tl1b and
   4b_r1_r1 are out of flight; they are the only resumable flows left.
-### progress 19:2x (**a store loop in the predicated form: fill x2 FILED as suite13t_s5a_v20fp** -- fill, the headline's worst (2.97x), is a counted loop both landed transforms refuse; its v20 cycle is the loop's control ring, the store a further 5.6 %; the hand form + a bdc store-store fork pass RTL against the original C, negative control fails; predicted -30 % (-15 .. -45))
+### progress 18:28 (**a store loop in the predicated form: fill x2 FILED as suite13t_s5a_v20fp** -- fill, the headline's worst (2.97x), is a counted loop both landed transforms refuse; its v20 cycle is the loop's control ring, the store a further 5.6 %; the hand form + a bdc store-store fork pass RTL against the original C, negative control fails; predicted -30 % (-15 .. -45))
 - Diagnosis (research/data/storepred/README.md): fill s1 on v20, P 17689 ps, 1 token; the cycle runs through the RAM write
   (7.2 ns) back into the fork of x. What-if: one more link stage on the store's input only -5.6 %, then the control ring (~16.7
   ns) binds. Unrolling is what spreads a ring; fe_unroll refuses fill (3 accessors), fe_predicate refuses any store.
@@ -14546,16 +14546,16 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   negative control FAIL on exactly n = 7, 1.
 - suite13t_s5a_v20fp: fill x seeds 1-4 on v20 + the patch + the fixture; control v20's (= v18's) 1884 / 1794 / 1752 / 1698
   ns. Decision rule in its header. Seed 1 also runs locally now (the request file itself) for an early read.
-- 19:3x: the local seed-1 run stopped at once: FLOW-FAILED, no proved-rewrite memo for the new fixture's md5 (AUTO_PROVED_RW=
+- 18:29: the local seed-1 run stopped at once: FLOW-FAILED, no proved-rewrite memo for the new fixture's md5 (AUTO_PROVED_RW=
   cache). The filed request would have failed the same way on the farm (not yet submitted): fixed in place, the task appends
   a row "none" marked storepred (as v20's predicated fixtures are marked predicate: formal's passes not run; the fixture is
   built as it is, which can only cost the arm).
-- 19:4x: second local start: BUILD-FAILED, EmitError -- the flow builds in its own worktrees checked out at HEAD
+- 18:30: second local start: BUILD-FAILED, EmitError -- the flow builds in its own worktrees checked out at HEAD
   (lane2.sh), so the request's `git apply ss_fork.patch` never reached bdc there. The fork is now COMMITTED to bdc/emit.py:
   it only replaces a refusal (65 / 111 fixtures byte-identical, 46 refused by both, none newly accepted), so no flow's
   build changes; the in-flight requests (tl1b, 4b_r1_r1) checked out earlier, and ouredge38_v20 / dumpval_61 rebuild
   existing fixtures only. The request now checks HEAD's bdc instead of applying the patch.
-### progress 19:55 (STATE OF PLAY, for a fresh session)
+### progress 18:34 (STATE OF PLAY, for a fresh session)
 - **Since 10:10:** lutval_61_r1 61 / 61 IDENTICAL (lutvar lands with the next flow); v19x before / after written (task wall
   0.775, gls-sim mostly the dump); v20pr_r done (predicated form -25.9 % at n = 4); headline38 at 1.084 (v16 routes, 12 kernels
   above 1.5x); v20 suite board specs 246 / 248 + bqfill_v20 (27 / 31); ouredge38_v20 filed (the headline's v20 row); the
@@ -14573,3 +14573,11 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   neither transform reaches.
 - **Scratch that dies with the job:** /tmp/bot/wt_lv, wt_ds, wt_dv (lutvar + dumpsplit trees), wt_fp (storepred testbed),
   wt_fpl, /tmp/bot/dsplit, /tmp/bot/fp, /tmp/bot/lp. Everything needed is in git.
+### progress 19:10 (**storepred: SLOWER, a negative result** -- fill x2 with two stores on one port: seed 1 PASS rule-clean but call latency 2202 ns vs v20's 1884 (+16.9 %, predicted -30 %); the farm's 4 tasks never ran (submitted one minute before the memo fix); the decision rule is decided by seed 1, not refiled)
+- Cycle (research/data/storepred/README.md RESULT): both stores through the ARBITRATED port, full four-phase cycles in series
+  (24.0 of 44.9 ns per trip), the loop's x held until both complete (the order chain). The two-phase bound is still 33.5 ns.
+- What would pay (not built): the two stores in parallel on the RAM's two ports -- a guard-enabled store (no duplicate
+  write) plus a no-alias proof to drop the deps; new machinery for one kernel: parked. bdc's store-store fork stays (exact
+  for every existing fixture; it only replaced a refusal).
+- Correction: progress headings 19:2x / 19:3x / 19:4x / 19:55 were estimates; their commits say 18:28 / 18:29 / 18:30 / 18:34
+  (fixed above; the 18:34 commit's message still says 19:55). 18:20 -> 18:17 likewise.

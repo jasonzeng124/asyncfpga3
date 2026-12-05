@@ -55,3 +55,26 @@ v20's same seed. Why: the control ring (~16.7 ns) is paid once per two iteration
 If it pays, the transform (fe_predicate.py for store-only arrays: the idempotent repeat, force-mc for the pair, the fork)
 becomes a frontend step for every single-store counted or data-dependent innermost loop, by the usual A/B; fairness: Dynamatic
 on the same unrolled source (PROGRAM 12-04 16:00 item 3).
+
+## RESULT (2026-12-05 19:0x UTC): SLOWER -- a negative result at n = 1; the decision rule is decided by that seed
+- **The farm's four tasks never ran:** the farm submitted suite13t_s5a_v20fp at its first commit (2407470623), one minute
+  before the memo-row fix, and all four stopped at `AUTO_PROVED_RW=cache: no memo`. (The journal said it had not been
+  submitted: true when looked at, not a minute later.)
+- **The one sample: the request's task 1 run on this node** (the request file itself, at d5f1a59092; npnr_a18
+  8eb763d9512916cd): fill s1 **PASS 4 / 4 rule-clean, EQUIVALENT, ffmux-clean**, sdf b1e992e1, LUTs 3112, P 44926 ps per
+  trip (two iterations: 22.5 ns per iteration against v20's 17.7), **call latency sum 2202 ns against v20's 1884: +16.9 %**
+  (predicted -30 %, -15 .. -45: missed, the wrong sign).
+- **Decision rule (header):** adopt only if the mean is <= -10 % with no seed worse than v20's. Seed 1 is worse, so the rule
+  cannot be met whatever seeds 2-4 give; the request is not refiled. The "+16.9 %" itself is one seed, not a claim at the
+  evidence standard.
+- **Why (the route's critical cycle, cycdecomp.py; 92 arcs, 1 token):** the memory port is 24.0 ns of the 44.9: BOTH stores
+  go through the arbitrated port (bd_arbiter; BDC_MEM_2PORT does not split it, the pair carries deps) with their full
+  four-phase cycles, rise and fall, in series, and the loop's fork of x waits for them: the chain makes store0 release its
+  operands only when store1 has completed (the order the fork exists to give). The single store on a plain port it replaces
+  costs 7.2 ns of port time per iteration with its fall off the cycle. what-if: every falling arc free (the two-phase bound)
+  still 33.5 ns per trip (16.8 per iteration), memfastfall 0.
+- **What would pay, not built:** the two stores in PARALLEL on the RAM's two ports. That needs (a) no duplicate write: a store
+  whose write enable is the guard (the off-path access a no-write), so the pair never writes one address at once, and (b) the
+  deps dropped where the two addresses provably differ (fill: j and (j + 7) & 31 never meet), so BDC_MEM_2PORT gives store1
+  port B. Then the stores overlap and the loop ring binds (R-only floor 16.1 ns per trip, ~8 ns per iteration). Both are new
+  machinery (a predicated store station in bdc/mem.py; a no-alias proof per pair) for one headline kernel: parked here.
