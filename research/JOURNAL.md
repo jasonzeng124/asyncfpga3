@@ -14311,3 +14311,26 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   gcd s1, side by side on this node, with an iverilog wrapper on PATH logging every call's CPU, wall, peak RSS and arguments.
   (The two v18 parts first shared one worktree and raced on its task patches: spmv FLOW-FAILED at git apply; rerun from its
   own worktree.) Same node, so the per-call CPU is comparable; the walls contend with each other (4 parts on 16 cores).
+### progress 08:16 (**the predicated form ADOPTED by its A/B and LANDED as flow v20**: suite13t_s5a_v18pr, 32 of 36 pairs, call latency geomean **-25.7 %** over the 9 kernels, none worse than +0.8 %; **suite13t_s5a_v20pr_r FILED**; v18_1b_r1's sobel s1 TIMEOUT again)
+- **The A/B** (research/data/predicate/README.md RESULT, table per kernel and seed): collatz -31.0, collatz64 -27.9, ipow -17.3,
+  sqrtsub -36.8, iterative_division -39.5, while_loop_3 -16.4 (n=3), gcd -20.6 (n=2), isprime -34.8 (n=2), branchloop +0.8.
+  Every arm route PASSed rule-clean. Decision rule (fixed before): adopt if <= -5 % and no kernel worse than +10 % -> adopt.
+  gcd s1 / isprime s2 are still running (8.7 / 7.8 h); either would need a ratio above 1.5 to change the decision.
+- **Against the prediction (-14 %, -5 .. -25):** past the range's good end. collatz / collatz64 predicted +3 %, measured
+  about -30 %: the reason I gave (bdc's emission ate the x2 exit merge's gain) did not carry over to the predicated x4 +
+  const_split; why is not measured. Six kernels inside their ranges, isprime better. Not as predicted: 2 PNR-TIMEOUTs
+  (gcd s3, isprime s1: v18's rule inside nextpnr's sizer), wall x3-8 on ipow, LUTs x1.26-2.61.
+- **Flow v20 = v19 + bdc/frontend.sh step 4e (bdc/fe_predicate.py from predicate.patch, K = 4) + step 9
+  (bdc/fe_const_split.py, a copy of the unrw helper's const_split.py, run only when step 4e predicated a loop; its "nothing
+  to split" exit 3 keeps the file).** Checked in a worktree with dynamatic linked, frontend run on all 111 fixture kernels:
+  the 9 are byte for byte the arm's fixtures (all six comp/*.mlir) and their memo rows' md5 match; 100 others equal their
+  committed fixture. sum3 and test_memory_12 (not in the suite) differ from their committed fixtures with HEAD's own
+  frontend too (same output as the patched one): older than this change, not touched.
+  Landed: the frontend steps, the 9 fixtures in cloud/fixtures/frontend, 9 memo rows (formal_commit `predicate`) in
+  research/data/autorw/cache_v11.tsv.
+- **suite13t_s5a_v20pr_r FILED** (3 tasks, 720 min): gcd s3, isprime s1, while_loop_3 s1 on v20, from scratch, state_v20,
+  a guard that the fixture is the predicated one (memo row md5). Prediction in its header: all PASS rule-clean inside
+  720 min; ratios 0.79 / 0.65 / 0.84.
+- **suite13t_s5a_v18_1b_r1** (sobel s1, trim-only resume on v18): TIMEOUT at 720 min, gls-sim 34727 s of the task (81 %).
+  Not refiled: v19x task 7 is sobel s1 on v19's exact GLS (gsplit), and its line is v18's line by v19's exactness.
+- Local compile A/B (v18 vs v19 on spmv / gcd s1): still sizing; no compile yet.

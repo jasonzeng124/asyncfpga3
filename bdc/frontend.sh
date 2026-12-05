@@ -213,7 +213,7 @@ fi
 # loops (a trip count SCEV can compute), so a ring trip carries 2 source iterations and pays its handshake / control
 # once (one exit test, one loop-back mux per value). A loop with a data-dependent exit (collatz, gcd, ipow, ...) stays
 # rolled: the unroller would put an exit test and a steer in every copy, in series (collatz +23.5 % in that A/B); it
-# waits for the predicated form (research/data/unroll_collatz/). bdc/fe_unroll.py: outer loops are kept rolled (llvm.loop.unroll.disable on their
+# gets the predicated form instead (step 4e, since flow v20). bdc/fe_unroll.py: outer loops are kept rolled (llvm.loop.unroll.disable on their
 # latches), then loop-unroll -unroll-runtime -unroll-count=N, indvars (with a 32-bit-only data layout, as step 4b)
 # to fold the unroller's second counter into the loop's own, simplifycfg, dce; no instcombine (it makes llvm.smin /
 # llvm.abs out of the unrolled selects, which translate-llvm-to-std cannot import); an integer undef the unroller
@@ -225,6 +225,23 @@ echo "== $KERNEL: 4d/8 loop-unroll innermost counted loops x2 =="
 python3 bdc/fe_unroll.py "$COMP/clang.opt.ll" "$COMP/clang.opt.un.ll" 2 "$OPT" "$KERNEL" || fail "loop-unroll"
 require_nonempty "$COMP/clang.opt.un.ll" "loop-unroll"
 mv "$COMP/clang.opt.un.ll" "$COMP/clang.opt.ll"
+
+# ---------------------------------------------------------------------------
+# Step 4e (ON, no knob, since flow v20; PROGRAM, owner 2026-12-04 16:00 UTC, item 2; research/data/predicate/, adopted by
+# the suite13t_s5a_v18pr A/B: -25.7 % geomean call latency over 9 kernels, 32 pairs, none worse than +0.8 %): the
+# predicated form of the kernel's DATA-DEPENDENT innermost loops (the ones step 4d keeps rolled), K = PRED_K source
+# iterations per trip and ONE exit test per trip. bdc/fe_predicate.py: a single-block loop whose body is pure integer
+# arithmetic gets K copies of its body chained on raw values, a guard per copy (the source loop stopped there) and a
+# select per handed-on value holding it at that copy; anything else (memory, calls, dividers, more blocks) is left as
+# it is. On the hand-built single-loop testbed collatz went 13.78 -> 9.89 (x2) / 8.01 (x4) ns per iteration.
+# ---------------------------------------------------------------------------
+PRED_K=4
+echo "== $KERNEL: 4e/8 predicated data-dependent innermost loops x$PRED_K =="
+python3 bdc/fe_predicate.py "$COMP/clang.opt.ll" "$COMP/clang.opt.pr.ll" "$PRED_K" "$OPT" "$KERNEL" > "$COMP/predicate.txt" \
+  || { cat "$COMP/predicate.txt"; fail "predicate"; }
+cat "$COMP/predicate.txt"
+require_nonempty "$COMP/clang.opt.pr.ll" "predicate"
+mv "$COMP/clang.opt.pr.ll" "$COMP/clang.opt.ll"
 
 # ---------------------------------------------------------------------------
 # Step 4c (ON by default since 2026-11-18 21:50 UTC; BDC_FE_UREM=0 turns it off; PROGRAM lead 4, subagent divmod):
@@ -369,5 +386,23 @@ echo "== $KERNEL: 8/8 handshake transformations -> handshake_transformed.mlir ==
   > "$COMP/handshake_transformed.mlir" \
   || fail "handshake transformations"
 require_nonempty "$COMP/handshake_transformed.mlir" "handshake transformations"
+
+# ---------------------------------------------------------------------------
+# Step 9 (with step 4e, since flow v20; research/data/predicate/, adopted by the suite13t_s5a_v18pr A/B): when step 4e
+# predicated a loop, one source-fired constant per reader (bdc/fe_const_split.py, the unrw helper's const_split.py).
+# One block then holds K copies of the body, and Dynamatic gives a block ONE source -> fork -> constant per value: a
+# shared constant's fork waits for all its readers, which couples copy K's readers to copy 1's. A source fires without
+# bound, so each reader sees the same tokens. A kernel with no predicated loop is left byte for byte as it was.
+# ---------------------------------------------------------------------------
+if grep -q "loop(s) predicated" "$COMP/predicate.txt"; then
+  echo "== $KERNEL: 9/9 const_split (a loop was predicated) =="
+  rc=0; python3 bdc/fe_const_split.py "$COMP/handshake_transformed.mlir" "$COMP/handshake_transformed.cs.mlir" || rc=$?
+  case $rc in
+    0) require_nonempty "$COMP/handshake_transformed.cs.mlir" "const_split"
+       mv "$COMP/handshake_transformed.cs.mlir" "$COMP/handshake_transformed.mlir";;
+    3) rm -f "$COMP/handshake_transformed.cs.mlir"; echo "const_split: no source-fired constant to split; unchanged";;
+    *) fail "const_split";;
+  esac
+fi
 
 echo "== $KERNEL: done -> $COMP/handshake_transformed.mlir =="
