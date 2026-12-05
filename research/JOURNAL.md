@@ -14115,3 +14115,41 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
     task on the old rule spent 19,588 s of rule inside one nextpnr run and hit PNR_TIMEOUT (npnr 20:40).
   - digitsum s3, from its state: PASS 4/4, rule-clean, it 1, P 113381, lat_call_sum 20478 ns, 5726 s wall (old: TIMEOUT at 720 min).
   - So the patched rule tree turns two of v18's three rule-bound failures into ~2 h tasks. It lands as (a).
+### progress 02:40 (**the two-phase TEST (owner 16:15): 11.47 ns per iteration (10.97-12.05, 4 seeds), 1.20x four-phase's 13.78, inside the prediction 11.0 (10.0-12.3); no runt on any enable at meas / min / max; not guard-clean: S2's designed open pulse is 40 / 188 ps short at the slow corner on 2 of 4 seeds with skew.py's guards; the merge has no arbiter**)
+- **What:** research/data/twophase/ (RESULT under the unchanged PREDICTION; cells/bd_tp.v beside cells/rtl; tools
+  research/tools/twophase/). The single-loop ring as three Mousetrap stages (bd_mlink.v's controller, XNOR enables, slow
+  reopen NOPEN 6 / 3 / 2), a two-phase XOR merge and steer, four-phase converters at the call boundary. nextpnr npnr_a18
+  8eb763d9512916cd, toolchain.sh 10/10. Every positive run PASS, EQUIVALENT, ANNOTATE_DONE, 0 SDF warnings.
+- **Measured (measured-band GLS, col18 17 calls + col_wide 16 calls, oracle from the C):**
+
+  | form | ns / iteration col18 | range | per call col18 | col_wide ns / iteration | n |
+  |---|---|---|---|---|---|
+  | four-phase single loop (flow-trimmed, 12-04) | 13.78 | 12.78-14.51 | 23169 | not run | 4 |
+  | two-phase, skew.py guards (the result) | 11.47 | 10.97-12.05 | 19512 | 11.48 | 4 |
+  | two-phase, the flow's guard forms (diagnostic only) | 8.30 | 7.89-8.76 | 14301 | 8.29 | 4 |
+
+  - Prjxray corners at skew.py guards: min 8.25, max 22.32 ns per iteration, all 17 / 17.
+  - Fixed cost per call +4.5 ns (the converters), as predicted.
+  - Area: ring control 22 -> 25 LUT cells (+14 %), 19 -> 25 LUT6 sites (+32 %); kernel without the chain +2.1 % / +3.8 %.
+- **Against the prediction:** speed inside the range; per call about the same ratio (1.19x), as predicted. The enable runt I
+  expected at the fast corner did not appear (0 pulses under 150 / 500 ps anywhere; the narrowest enable pulse is S2's designed
+  open pulse, 859 ps at min). The effort ordering was the reverse of mine: the latch controllers' hold took about 4x the planned
+  routes (4 design rounds), the steer and merge about 1.2x (one merge fix).
+- **Both edges:** prjxray's SDF has rise == fall on every arc of every route (counted: 0 differ), so the chain's two edges are
+  equal in the model and the guard is the only allowance for a silicon asymmetry. The GLS cannot test this check.
+- **Not clean, by the house rule:** a static pulse check (pulse.py; it reproduces the GLS widths exactly) gives S2's open pulse
+  -40 ps (s3) and -188 ps (s4) at the slow corner once GUARD_LO / GUARD_HI are applied; +360 ps or more without guards.
+  S0 / S1 would be short too but no token ever waits at them in this one-token ring.
+- **Confounds, in opposite directions:** (1) the merge is an XOR with NO arbiter, relying on the bench's one call at a time
+  (CLAUDE.md: emit bd_arbiter unconditionally); four-phase's cycle carries bd_arbiter, so the 1.20x is flattered by up to its
+  arcs. (2) The chain was sized by hand with skew.py's guards (the flow's sizer has no two-phase rows); the four-phase 13.78 used
+  the flow's guard forms. On the flow's forms two-phase runs 8.30 (1.66x), PASS at meas only, no corners or draws. So the
+  like-for-like ratio lies between about 1.2 and 1.66 and is not measured; the conservative number is the result.
+- **Negative controls:** RTL with the chain's fall cut to one element FAILS col18 2/17, col_wide 3/16. The GLS control (seed 1,
+  L 25, fall through one element) shows both steer outputs firing at call 0's exit (38 pulses under 500 ps; positives 0) and the
+  ring oscillating at call 2's entry (pulses to 11 ps; the call never completes). No run has reached its own verdict line yet: two
+  vvp runs are still going (the oscillation crawls); the killed run's "FAIL 2/17" is an artefact of the kill.
+- **Does NOT show:** a guard-clean two-phase ring; the like-for-like ratio; anything on silicon; whether it stacks with x4.
+- **Next (helper slot):** the same helper takes a fix round: S2's pulse (a controller variant beside cells/rtl, or no wait at S2)
+  and a two-phase mutex at the merge, so both confounds go, then the x4 ring in two-phase (PROGRAM: "if both pay, one more build
+  of the unrolled ring in two-phase says whether they stack"). Adopting anything is the owner's call.
