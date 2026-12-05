@@ -1,0 +1,38 @@
+# BDC_LOAD_OPLINK: a latch on a load's address (2026-12-05; PROGRAM 12-03 22:00 "the lever was always structural")
+
+## Why (research/data/memorder/README.md, "image_resize, step 2's named candidate")
+image_resize is 1.84x Dynamatic in the headline. On flow v20's seed-1 route (= v18's, sdf 24458c60) its critical cycle
+(eventgraph P = 21443 ps, equal to the flow's own P for that route) is the load's own four-phase ring: the four fused adds
+that make the load's ADDRESS (uaddi0, 4709 ps rising / 1995 falling) -> the load -> the port's read (7301) -> z -> the fork
+-> ulink_n_dataResult -> the load's hold (bdc/mem.py: a station acknowledges its operands only when its z is acknowledged
+and its port is quiet) -> uaddi0's input link -> uaddi0. The address computation for the next iteration cannot start until
+the RAM round trip of this one is over. A latch between them takes uaddi0 off that ring.
+
+## The knob (bdc/emit.py, opt-in; unset: byte-identical)
+BDC_LOAD_OPLINK=N puts N link stages on the address operand of every load station (a channel with a net; one absorbed into
+a station is skipped and said so), as BDC_STORE_OPLINK does for an in-place store's address and data. Program order is
+untouched: the station still issues only when its token (if any) and its own previous access allow; the latch changes when
+the address is computed, not when the RAM sees it, so no ordering is given up (unlike STORE_OPLINK / MEM_TOKLINK, which
+rely on the analysis's no-deps).
+- **Unset, every fixture:** all 111 under build/frontend emitted by HEAD's bdc and the patched one with flow v20's BDC_
+  environment: 65 byte-identical, 46 refused by both with the same message, twice. (An earlier "nested_loop DIFFERENT" in
+  this comparison, also in research/data/storepred's, was the harness: `rm -f $O/${k}_*.v` for k = nested deleted
+  nested_loop's files while it ran. Fixed; 12 sequential and parallel emits of nested_loop are identical.)
+- **Set (=1):** 65 still emit, none newly refused; 31 change (kernels.txt), 19 of them headline kernels (binary_search dot2
+  fir gather if_convert if_loop_1 if_loop_2 iir image_resize loop_path memsum mul_example nested_loop share_test_1
+  share_test_2 single_loop sumi3_mem vector_rescale video_filter). image_resize gets one link, ulink_n64.
+
+## Prediction from the graph (one route, whatif / search.py --all-sites, stage SDELAY 3 / DACK 1)
+image_resize s1: 21443 -> 20174 ps (-5.9 %); then the store loop-token ring (n_slt_mux_mem_controller1) binds. This does not
+reach 1.5x alone (needs ~-18.5 %); it is the first of the storage steps the graph allows (-11.5 % with the second, which no
+knob builds).
+
+## RTL (rtl.sh; rtl_results.txt): 58 / 62 PASS, no failure the knob causes
+Every fixture the knob changes, flow v20's BDC_ environment + BDC_LOAD_OPLINK=1, against oracle_mem.sh on the C (every
+array after every call), flow (2 runs, 0 ps per arc) and flow500 (1 run, 500 ps per arc): 29 kernels PASS both ways.
+- **matrix FAIL both ways (HANG in every batch, memory wrong).** Not the knob: HEAD's bdc WITHOUT it hangs the same way at
+  500 ps (hang=4, the same t_end), so matrix does not finish in rtl_bench's default batch time either way (not a suite
+  kernel; a 10x batch time run of both arms: below when it ends).
+- **if_loop_3 REFUSED both ways:** it has no suite vector (research/data/suite/vec/if_loop_3.hex), so nothing to compare.
+- The harness can fail: research/data/storepred's and research/data/memorder's negative controls (same rtl_bench.sh, same
+  oracle) FAIL on exactly the defective calls.
