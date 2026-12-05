@@ -4,6 +4,22 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **16:30 UTC 12-05: bat6e clean (6e selfcheck, 38 / 38 SAME); rule6x (the SDF's delay-element cost once per process)
+  SAME, 0.989 (noise); profile of all of rule6 on twoloops; next big step is 6d** (npnr/data/rule6/README.md, pf6x/):
+  - **Profile (r6x, twoloops 0.31; `pf6x/forks.txt`):** forks are 87 % of the rule (verify 19 %). Under a fork's
+    worker: tighten.main 39 % (earliest_disturbance 13 %), skew.main 22 %, rule A 21 %. The compiled walk is 16.7 %,
+    of which 12.3 % is forks redoing walks their changed arcs touched.
+  - **Decision: 6d next,** a fork's walk redone only on the changed arcs' fanout, in C. Why it can be exact: a
+    level's table order is fixed by the graph (first-touch order is hop order, weight-free), a level is a DAG (a
+    cycle without storage raises), so values are the unique fixpoint and a predecessor is the unique best in-arc
+    unless two tie (0.006 % of pins); at a tie, fall back to the full redo. Alone ~0.9 of r6x. It also lets the
+    composites (rule A's sites, earliest_disturbance) narrow their read sets to pins, the road to the 4-6x on forks
+    estimated in npnr/data/v19rule/README.md.
+  - **Checked again, no change of plan:** the flow's rule() after an in-place build repeats the sizer's last round
+    (Later, 12-04 22:05). On the local twoloops run the shipped SDF differs from round 6's only in IOPATH order
+    (sorted: identical); scratch/tl/rep.sh is checking whether the rule's outputs differ too.
+  - **Running:** bat6w (v19 / all of rule6 / check tree, 38 runs, 19 done), rep.sh.
+  - **Next:** READY all of rule6 (rule6_combined_x.patch) when bat6w is clean, then 6d.
 - **15:00 UTC 12-05: rule6w (walkc's graph cache) 0.920 on twoloops, SAME, check clean; all of rule6 ~0.77 there.**
   - **Found by perf:** walkc spent 54 % of its time keeping its row cache in sync (116 k rows re-read per fork,
     started from the wrong cached graph), not walking.
