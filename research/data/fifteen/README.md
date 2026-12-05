@@ -5,8 +5,9 @@ v16's routes; Dynamatic's on-merges circuit from the same rolled source; share_t
 above 1.5x, all tight single loops (fill 2.97, quadrec 2.51, fold64 2.20, countloop 2.15, sqrtsub 2.09 ...); the memory and
 multi-block kernels lead (mul_example 0.41 ... ). The margin cancels in this ratio; the shipped column (ours as shipped /
 Dynamatic at nextpnr's period) is 0.712 and is not the headline. Model error: Dynamatic's collatz runs 1.05-1.20 x past its GLS
-edge on silicon (item 64); ours (item 65) is not measured yet. Not yet in it: v18's in-place sizing, v19's counted-loop
-unrolling, the predicated unroll, and the SLOW_MAX column.
+edge on silicon (item 64), while ours fails one rung before its GLS edge on 2 of 4 routes (item 65): the two errors point
+opposite ways, and for collatz at both silicon knife edges ours / Dynamatic is 1.83 per iteration (headline38 README). Not
+yet in it: v18's in-place sizing, v19's counted-loop unrolling, v20's predicated form, and the SLOW_MAX column.
 
 **FLOW v16 NEARLY COMPLETE, BOTH SIDES AT ONE CORNER, DYNAMATIC'S COLUMN CORRECTED (2026-12-03 11:34 UTC;
 research/data/suite/headline_v16/README.md).** 61 of 61 kernels attempted pass (sobel: no result yet, resumed).
