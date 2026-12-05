@@ -318,3 +318,20 @@ check.txt, nodes.tsv, arcs.tsv) and dump_cmp.py per row. Pass = 122 / 122 rows.
   SAME / EXACT, dump wall (fullstack_dump.sh + eventgraph.py) 238 -> 67 s; min IDENTICAL(5) / SAME / EXACT, 206 -> 67 s.
   dump_split_ab.sh on the same route in HEAD's tree (no lutvar: its whole-netlist compile 43 s, the split 11 s): EXACT.
   **dumpval_61 FILED** 2026-12-05 18:2x UTC; prediction in its header (122 / 122; wall new / old summed 0.30-0.55).
+
+**dumpval_61 RESULT (60 of 61 tasks, 2026-12-05 22:35 UTC; image_resize s1 still running): NOT exact -- 115 of 120 rows
+pass all three checks; the prediction (122 / 122) is missed.** Rows: dumpval_61_rows.tsv.
+- BENCHRES identical 119 / 120, dump_cmp EXACT 119 / 120, eventgraph SAME 115 / 120.
+- **divmods s1, divmodu s1 (both columns, 4 rows):** BENCHRES identical and the dumps EXACT, but eventgraph.py crashes on the
+  split dump (evaluate(): an input net with no value): their graphs (no steady state; CHECK FAIL in the old run too) reach
+  harness nets (trace.py's cycle ends at bridge_i.p_end_req1 / fclk0_bufg1) that the split no longer drives.
+- **cmpchain s1, min column (1 row):** one call 5 -> 6 bench cycles (results identical), then 905 kernel nets differ; the first
+  must-match divergence is bridge_i.bench_o_ack, a boundary flop whose D is the bench FSM's st[2:0], interior (cycle-level in
+  the split). At the min column an FSM transition that samples the kernel's output handshake lands a cycle later in the
+  split. This section's model does not cover an interior flop's own setup / hold (above); which way silicon goes is not
+  shown. Its band column is EXACT.
+- Wall (fullstack_dump.sh + eventgraph.py, old + new over the 120 rows): 89425 -> 23938 s, **0.268** (predicted 0.30-0.55).
+- **Decision:** the dump split does not land as an exact (no-switch) change. lutvar lands alone (lutval_61: 61 / 61). A
+  split dump could still be an opt-in for periodic kernels' eventgraph, with the two failure kinds above as its known
+  limits; not done. The draws' gsplit (in the flow since v19) shares the cycle model of the interior: the cmpchain row is a
+  mechanism by which a draw's per-call cycle count can move by one (results unaffected).

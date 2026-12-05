@@ -14652,3 +14652,6 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   image_resize: two loads, or a load cell that takes its next address during an access) -- new machinery, not started.
 - **This node's build/frontend** was stale for 21 kernels until 20:5x (refreshed from cloud/fixtures/frontend): any local
   check before then on those 21 kernels used old fixtures (none of today's results did).
+### progress 22:33 (**dumpval_61 at 60 / 61: 115 / 120 rows pass all three checks, not exact; wall 0.268 of the whole-netlist dump** -- the dump split does not land; lutvar alone for v21)
+- Failures as at 19:30 and nothing new: divmods / divmodu eventgraph crash on the split dumps (dumps EXACT), cmpchain min one
+  call +1 bench cycle. image_resize s1 still running. research/data/gsplit/README.md section 7, dumpval_61_rows.tsv.
