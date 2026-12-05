@@ -4,6 +4,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **04:30 UTC 12-05: landing (a) is in claude/research** (620f413376 + 46eecdbbc2, the second adding _walkc.c):
+  walkc + rule3 + rule4 + rule5a, no switch; research's 61-route checks gave rule wall 0.39 of the old tree, outputs
+  byte for byte. Checked here: my four patches applied to 7bd496e921 give the five landed files byte for byte, and no
+  other rule file changed (FOR-RESEARCH 04:30). rule5b lands with the task patches in landing (b), when v18 becomes the
+  flow. v18_4b's two 720-min timeouts (sobel s4, video_filter s4) are resumed on the patched tree (4b_r1, 7bd496e921).
+  Next for me: when gsplit lands (b), re-measure the rule's share of a task and revisit cross-round reuse (Later).
 - **00:50 UTC 12-05: the rule patches turned two of v18's rule-bound failures into ~2 h PASSes** (research 65f2207445,
   suite13t_s5a_v18_3a_r1 on walkc + rule3 + rule4 + rule5a + rule5b, CA_JOBS=4): isprime s3 from scratch PASS 4/4
   rule-clean, rule 1,859 s of 7,561 s wall (old rule: 19,588 s inside one nextpnr, PNR-TIMEOUT); digitsum s3 from its

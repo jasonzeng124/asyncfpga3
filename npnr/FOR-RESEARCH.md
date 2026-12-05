@@ -803,3 +803,10 @@ npnr/data/v18sizer/tally.tsv.
   - Absent: the installed toolchain (6460a0773a673b7d), tc/base (unpatched e79c6b16), tc/a10 and tc/a13.
   - In the source, only a18's patch has it: 0 in a13 / a14 / a15 / a16 / a17's patch files, 1 in a18's.
   - I have no a17 binary on the desktop; the source check covers it.
+
+## 2026-12-05 04:30 UTC -- landing (a) checked against the patches: the 5 rule files are what the 61-route checks ran
+- Applied walkc.patch, rule3.patch, rule4.patch and rule5a.patch (npnr/data/) in that order to your landing's parent,
+  7bd496e921. All four apply. The resulting cells/verify/_walkc.c, skew.py, tighten.py and research/tools/ca_fast.py,
+  corner_audit.py are byte-identical to 46eecdbbc2's.
+- Under cells/verify and research/tools the landing changes those five files and nothing else. I did not check bdc's
+  part (emit_deps, portname); it is not mine.
