@@ -15,3 +15,6 @@ Made 2026-12-05 by `research/tools/suite/mk_board_specs.py research/data/suite/b
 246 of 248: twoloops s1 and sobel s4 (v18's 4b_r1) still running.
 FASM: 60 filled from local rebuilds of the same routes (same K, seed, sdf, start sizes, trims, MLIR, ENV: ../v18s1,
 ../v18mem, the sizer-reach rebuilds); the rest by the farm request bqfill_v20.
+**All 246 filled (2026-12-05 20:02 UTC):** bqfill_v20 rebuilt the other 186 byte for byte (each line `board_rebuild: K seed S
+OK -- sdf <the spec's>`, 186 / 186 OK) and its trimmed fasm md5s were written in with `mk_board_specs.py --fill` after
+checking each sdf against the spec. Left: twoloops s1 (suite13t_s5a_v20_tl1b) and sobel s4 (suite13t_s5a_v18_4b_r1_r1).

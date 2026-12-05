@@ -14594,3 +14594,8 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
 - Consequence: the dump split cannot land as an exact change. lutvar lands alone (its own 61 / 61). The draws' gsplit (in the
   flow since v19) shares the cycle model; gsplitval_61 and v19x saw no difference on their draws, but this is a mechanism
   by which a draw's per-call cycle count can move by one (results unaffected): noted for research/data/gsplit.
+### progress 20:02 (**the v20 suite's board specs: 246 of 248 with their trimmed fasm** -- bqfill_v20 186 / 186 rebuilt to their sdf, md5s filled; the board item waits for twoloops s1 and sobel s4)
+- research/data/suite/board/v20: every spec has SDF and FASM. The board item (four unattended board_suite.sh runs, one per
+  seed, TC=tc/x34) is filed when tl1b and 4b_r1_r1 land (owner 08:45: "follows when its routes are complete").
+- The 30-minute wait on image_resize's dump ran on nothing (I deleted its output dir, then redirected into it before
+  fullstack_dump.sh made it). Restarted 20:02.
