@@ -64,3 +64,39 @@ alone, on collatz s1's first 4 calls with the netlist compiled once: vvp 113.5 -
   GLS simulation is two thirds, and the patch's model edits act only inside it. The cache removes most of gen / delaycalc / decode / equiv from a route's later draws.
 - **Landing:** glsfast.patch applies on HEAD + the two task patches (it edits cells/gls lines that gls_rule_portb adds), and cells/gls is a memo key (draw and stack memos) of v18's parts and resumes.
   - It lands with the task patches, when v18 becomes the flow. Until then it is applied as a patch: the old path goes then, with no switch.
+
+## Compile cost (2026-12-05): glsfast's FID_LUT6 made iverilog ~3x slower; a generate-free form gets it back, same simulation
+
+**Why looked:** v19x on the farm (4 of 8 tasks, unpaired against v18's): gls-compile (iverilog) ROSE on gcd 570 -> 921 s
+and spmv 492 -> 1440 s while nextpnr (unchanged code) moved only +20-35 %. Local A/B on one node (v18 8f5696121 vs v19,
+spmv / gcd s1 side by side, an iverilog wrapper logging every call): the eventgraph dump's full-netlist compile (run.vvp,
+netlist_baked.v) cost 38-50 s CPU on v18 and 84-209 s on v19, on the same route at the same load.
+
+**Where (one route, spmv s1 sdf ef4ac9a1, fullstack_dump.sh's compile, CPU s; node load ~20 on 16 cores, so read pairs run
+back to back):**
+
+| netlist from | cells/gls | compile |
+|---|---|---|
+| v18 | v18 | 35.6 |
+| v18 | v19 | 262 |
+| v19 | v19 | 131 / 100 / 79 (three runs) |
+| v19 | v19 + v18's mux FUNCTION in FID_LUT6 (OUSE generates kept) | 104 |
+| v19 | v19 + v18's whole FID_LUT6 (no OUSE) | 41 |
+| v19 | v19 + FID_LUT6 as three generate-free modules (both / O6 only / O5 only) chosen by ONE generate in SLICE_LUTX | **32 / 34** (v19 alone back to back: 100 / 79) |
+
+So the cost is glsfast's 15 per-LUT generate scopes (OUSE: 11 pin-delay blocks, 2 samplers, 2 resolvers), ~63 s here,
+plus its vector mux chain, ~27 s; not the netlist. The three-module form keeps every process glsfast built (the mux chain,
+the unused half pruned) and puts one generate per LUT, as v18 had none for OUSE.
+
+**Same simulation:** the baked spmv netlist through both (spmv.hex, +NRUNS=2): run logs identical once the source paths
+the warnings print are normalised (4 calls: cycles, latencies, signatures, odata; BENCHSUMMARY t_end 50587032); vvp 181 ->
+165 s (not slower). Not yet: the 61-route check.
+
+**Also:** build_ps.sh compiles run_baked.vvp (the split bench on v19) for fullstack_dump.sh and fullstack_bands.sh, which
+delete it unrun: up to ~100 s per route build. The patch gives build_ps.sh PS_NO_RUN=1 (stop after gen.py), set by
+those two callers.
+
+**`lutvar.patch`** (this directory): both changes. It touches cells/gls and research/tools/eventgraph (memo keys of every
+flow in flight), so it lands with a flow version, after a glsval-style farm check (61 routes, every verdict / BENCH / RUNT
+/ MEMPORT / RAMB18 line identical, old vs new). A path printed from inside FID_LUT6 (%m) changes (u.g_r6.r6 -> g_lut.u.r6);
+none appears in a flow's compared lines on this route. cells/gls/fid/f3/tb_f3_arbtie.v's u.r6 paths are v18's again.

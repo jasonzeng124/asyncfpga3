@@ -14353,3 +14353,16 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   their trimmed fasm md5s. Dry run (mock bench): 31 of 31 PASS, 124 calls; negative control (MOCK_CORRUPT) fails each
   corrupted kernel (video_filter has one call: corrupted at call 0).
 - v18pr's gcd s1 / isprime s2 still running; v19x 5 / 8; memorder_cov 21 / 24; v20pr_r submitted.
+### progress 09:25 (**v19's compile-time rise found and fixed in a patch:** glsfast's per-LUT generate scopes in FID_LUT6 made iverilog ~3x slower (spmv's full netlist 35.6 -> 79-131 s CPU); three generate-free FID_LUT6 modules compile in 32-34 s with the same simulation; research/data/glsfast/lutvar.patch, lands with a flow version after a 61-route check)
+- Local A/B (v18 8f5696121 vs v19 on spmv / gcd s1, iverilog wrapper): the eventgraph dump's run.vvp compile 38-50 s on v18,
+  84-209 s on v19, same route and load. Cross-compiles on one route (research/data/glsfast/README.md, "Compile cost"): v18
+  netlist + v19 cells/gls 262 s; v19 + v18's whole FID_LUT6 41 s; v19 + v18's mux function only 104 s. So: glsfast's 15
+  generate scopes per LUT (~63 s) and its vector mux chain (~27 s), not the netlist.
+- Fix (lutvar.patch, sha256 92238cbaaacc6156): FID_LUT6 / FID_LUT6_O6 / FID_LUT6_O5 generate-free, one generate in SLICE_LUTX;
+  build_ps.sh PS_NO_RUN=1 for fullstack_dump.sh / fullstack_bands.sh, which deleted run_baked.vvp unrun (the v19 split
+  compile, up to ~100 s per route build). Compile 32 / 34 s against v19's 100 / 79 back to back; spmv run logs identical
+  after path normalisation (4 calls); vvp 181 -> 165 s; fullstack_dump.sh from the patched tree: EQUIVALENT, the same
+  BENCHRES, no run_baked.vvp, 252 s.
+- It touches cells/gls and research/tools/eventgraph (memo keys of the flows in flight): lands with a flow version, after a
+  glsval-style farm check (61 routes, every compared line identical).
+- Board item rebuilds: 11 of 31 at their farm sdf so far (four local queues).
