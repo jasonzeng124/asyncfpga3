@@ -14429,3 +14429,6 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   glsval needs only the SDF; it needs a filled spec). The useful part: each task printed its trimmed fasm, 33 of them
   rebuilt here too, all the same. v18s1's FASM now filled (57 farm + video_filter from v18mem; nest3 rebuilding locally).
   Refiling as lutval_61_r1 once nest3 is filled.
+### progress 11:27 (lutval_61_r1 FILED: the same check on filled specs; nest3 s1 rebuilt locally to its sdf, fasm 60f0f403)
+- v18s1: all 61 FASM filled. lutval_61_r1 = lutval_61's body unchanged (old = HEAD's GLS, new = HEAD + lutvar.patch, glsval.sh
+  per route); prediction unchanged: 61 / 61 IDENTICAL, gate wall new2 / old summed 0.70-0.95.
