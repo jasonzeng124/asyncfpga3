@@ -204,3 +204,14 @@ Run dirs: `/tmp/bot/runs/gsplit/<k>/{base,split,ev,val,annot,mon_new_split}`, co
 Patches (relative to the worktree's base, origin/claude/research + the three patches): `/tmp/bot/runs/gsplit/gsplit.patch`
 (new files listed in `gsplit.files`, plus the GLS_SPLIT hook in build_ps.sh) and, separately,
 `/tmp/bot/runs/gsplit/runt_scalar.patch` (cells/gls/ps/gen_runt_mon.py only).
+
+## 4. The farm check, gsplitval_61 (2026-12-05, request at 65f2207445): 61 / 61 IDENTICAL, both runs
+- One route per kernel (glsval_61's 61 specs, rebuilt byte for byte). One m50 draw per route three times: old = the branch
+  + the task patches + glsfast; new1 / new2 = + gsplit.patch + runt_scalar.patch with GLS_SPLIT=1 (new1 makes the route's GLS
+  cache, new2 reads it). Compared: the verdict line and every BENCH / RUNT / MEMPORT / RAMB18 line of run.log.
+- **Result: IDENTICAL / IDENTICAL on all 61** (rows: gsplitval_61_rows.tsv; K, seed, same1, same2, t_old, t_new1, t_new2).
+- **Draw wall:** summed 89339 -> 20826 / 20674 s (0.233 / 0.231 of the glsfast path). Per route, new2 / old: median 0.253,
+  0.140 (simple_example_1) to 0.370 (collatz64). Sequential runs on shared farm nodes.
+- This meets the owner's bar (12-04 19:00: the same verdict and the same per-call times on one route of every kernel).
+  It lands with v19 as the only path: GLS_SPLIT's switch goes, and the annotate check (ANNOTATE_DONE, SDF warnings) joins the
+  draw path.

@@ -14169,3 +14169,10 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
 - No waiting request reads these files except dynedge38_a / _b, whose tools touch none of them (Dynamatic's own Verilog).
 - Still a task patch: rule5b (after gls_rule_portb). Landing (b) with v19: the task patches + rule5b + glsfast (+ gsplit if
   gsplitval_61 is 61 / 61), counted-loop unrolling, and the predicate transform if v18pr meets its decision rule.
+### progress 04:55 (**gsplitval_61 PASSED: the harness at cycle level gives the same verdict and every per-call / runt / memory line on all 61 kernels' routes, both runs; a draw takes 0.25 of the glsfast path's wall (median per route, 0.14-0.37; 0.233 summed)**)
+- Rows and method: research/data/gsplit/README.md section 4, gsplitval_61_rows.tsv.
+- With glsfast (0.85 of the old gate), a draw is now about 0.2 of what it was on 12-03. GLS simulation was 46-82 % of the
+  720-min timeouts (sobel, video_filter), so those should fit in one part on v19.
+- **Lands with v19** (landing (b)), with no switch: the task patches + rule5b + glsfast + gsplit + runt_scalar, counted-loop
+  unrolling, and the predicate transform if v18pr meets its rule. The owner's before / after report per task comes from v19's
+  phase tables against v18's.
