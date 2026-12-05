@@ -134,3 +134,25 @@ though a line moves 0-5 of 620 constraints (`../v19rule/README.md`). The plan's 
   against v19's outputs from the same batch.
 - **rule6e** (on top of these) is checked by `bat6e.sh`: CA_FAST_SELFCHECK=1 on the 38 runs, then outputs against
   v19's.
+
+## rule6w: walkc's graph cache (`rule6w.patch`, cells/verify/_walkc.c; on v19 + 6ab + 6t + 6e)
+- **Where walkc's time went** (perf, -O2 -g with frame pointers, twoloops 0.31; `../xr7`-style diagnosis tree):
+  - walkc is ~23 % of the samples.
+  - 41.5 % of that was rows_for, keeping its cached graph rows matched to the dict it is called with; 12.1 % was
+    binc_sync. Only ~39 % was the walk and its output dicts.
+- **Counters per fork:** ~21 calls on ~5 graph dicts, 4.1 cache copies, 182 k rows compared, **116 k rows re-read**
+  (of 53 k). A new dict started from the latest-used cached graph with as many keys, usually another of the walk's
+  graphs, so most rows differed. Every call also looked up every storage node's input list (77 k lookups per fork).
+- **Fixes:**
+  - (a) A synced dict is watched (Python 3.12 dict watchers). A call on the same unmodified dict skips the scan that
+    would find every row, and every storage node's input list, as it left them.
+  - (b) A new dict starts from the cached graph whose rows match it best on ~64 sampled positions.
+  - (c) In a fork, a graph the parent cached is taken over rather than copied. A parent graph that is let go keeps
+    its references (no copy-on-write fault per object page; forks are one job each).
+  - (d) 16 slots instead of 8.
+  - Before 3.12, (a) is off and every call scans as before.
+- **Twoloops 0.31 (`smoke6w.sh`):** SAME. The check tree (`rule6w_check.diff`) runs every skipped sync anyway and
+  stops if anything differs: no error. CPU r6e 535 s -> r6w 492 s (**0.920**). Prediction 0.88-0.94.
+- **On this route, v19 -> all of rule6 is ~0.77.**
+- `rule6_combined_w.patch` is all of rule6 (6ab + 6t + 6e + 6w) against v19. `bat6w.sh` (running) pairs it with v19
+  on the 38 band runs, beside the check tree.

@@ -4,6 +4,14 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **15:00 UTC 12-05: rule6w (walkc's graph cache) 0.920 on twoloops, SAME, check clean; all of rule6 ~0.77 there.**
+  - **Found by perf:** walkc spent 54 % of its time keeping its row cache in sync (116 k rows re-read per fork,
+    started from the wrong cached graph), not walking.
+  - **twoloops s1 in-place (local, v19 rule):** CLEAN in 6 rounds, 51 min, no re-place. The farm's 6 h is likely 2
+    cores for ~6 rule processes (FOR-RESEARCH 14:35).
+  - **Cross-round reuse (xr7):** forks' recomputed entries are only 6 % reusable across rounds. It stays parked.
+  - **Running:** bat6e (6e selfcheck, 38 runs) and bat6w (v19 / rule6 / check tree, 38 runs, ~2 h).
+  - **Next:** READY all of rule6 to research when both are clean.
 - **14:10 UTC 12-05: bat6c done: rule6 (6ab + 6t) 0.878 of v19's rule CPU over the 38 paired runs, 114 / 114 outputs
   SAME.** 6e's suite selfcheck (bat6e) is running; READY to research when it is clean.
   - **twoloops s1 in-place, local, v19 rule** (scratch/tl/inplace.sh): round 1 bench clock 88.4 MHz (bar 83), so no

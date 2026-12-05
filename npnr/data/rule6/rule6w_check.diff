@@ -1,0 +1,40 @@
+--- a/cells/verify/_walkc.c
++++ b/cells/verify/_walkc.c
+@@ -318,8 +318,17 @@
+ static int rows_sync(Rows *R, PyObject *D, PyObject *feed, PyObject *fsrc)
+ {
+ #ifdef WATCH
+-    if (!R->bad && R->d == D && R->feed == feed && R->fsrc == fsrc && R->watched && !R->dirty)
+-        return 0;                                       /* D as the last sync left it (its watcher saw no change) */
++    if (!R->bad && R->d == D && R->feed == feed && R->fsrc == fsrc && R->watched && !R->dirty) {
++        /* CHECK (check tree only): D must hold exactly the kept keys and lists, in order */
++        Py_ssize_t pos = 0, i = 0; PyObject *k, *v;
++        int ok = PyDict_GET_SIZE(D) == R->nk;
++        while (ok && PyDict_Next(D, &pos, &k, &v)) {
++            if (i >= R->nk || k != R->key[i] || v != R->lst[i]) ok = 0;
++            i++;
++        }
++        if (!ok) { PyErr_SetString(PyExc_RuntimeError, "walkc rule6w CHECK: a skipped rows sync would have changed rows"); return -1; }
++        return 0;
++    }
+ #endif
+     if (rows_sync_scan(R, D, feed, fsrc) < 0)
+         return -1;
+@@ -629,8 +638,15 @@
+         sb->f_b_watched = 0;
+     }
+ #ifdef WATCH
+-    if (!full && sb->f_b_watched && !sb->f_b_dirty)
+-        return 0;                                       /* binc as the last sync left it (its watcher saw no change) */
++    if (!full && sb->f_b_watched && !sb->f_b_dirty) {
++        /* CHECK (check tree only): every storage node's input list must be the kept one */
++        for (Py_ssize_t i = 0; i < stop_ids.n; i++) {
++            PyObject *L = PyDict_GetItemWithError(binc, PyList_GET_ITEM(names, stop_ids.a[i]));
++            if (!L && PyErr_Occurred()) return -1;
++            if (L != b_lst[i]) { PyErr_SetString(PyExc_RuntimeError, "walkc rule6w CHECK: a skipped binc sync would have changed a row"); return -1; }
++        }
++        return 0;
++    }
+ #endif
+     Py_ssize_t ns = stop_ids.n;
+     if (full) {
