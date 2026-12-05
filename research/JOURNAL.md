@@ -14529,3 +14529,8 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   old = HEAD, new = HEAD + lutvar + dumpsplit, band and min columns; pass = 122 / 122. Filing after its local end-to-end run
   (fill s1, running). Then both land as the next flow version once tl1b and 4b_r1_r1 are out of flight.
 - Farm: bqfill_v20 27 / 31; tl1b and 4b_r1_r1 submitted; ouredge38_v20 waiting for cores.
+### progress 18:20 (**dumpval_61 FILED**: the dump split + lutvar against today's dump on the 61 v18s1 routes, band and min columns; its local end-to-end run on fill s1 passed both columns, 238 -> 67 s and 206 -> 67 s)
+- research/tools/gsplit/dumpval.sh (rebuild, then old / new fullstack_dump.sh + eventgraph.py per column, BENCHRES, graph files,
+  dump_cmp.py) and dump_split_ab.sh both ran end to end on fill s1: all EXACT. Prediction (header): 122 / 122 rows pass; dump
+  wall new / old summed 0.30-0.55. On 61 / 61 both patches land as the next flow version (with no switch) once tl1b and
+  4b_r1_r1 are out of flight; they are the only resumable flows left.

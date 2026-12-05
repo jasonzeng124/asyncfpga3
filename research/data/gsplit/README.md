@@ -314,3 +314,7 @@ with it), so it lands with lutvar as the next flow version, when no resumable fl
 research/data/glsfast/routes_v18s1.txt: old = HEAD (flow v20's dump), new = HEAD + lutvar + dumpsplit (what lands), the
 band column and DUMP_FIELD=min (eval_task.sh's hold and tmin dumps), the suite's vectors; BENCHRES, eventgraph (log,
 check.txt, nodes.tsv, arcs.tsv) and dump_cmp.py per row. Pass = 122 / 122 rows.
+- **Local end-to-end run of dumpval.sh** (a1154751d3, fill s1 rebuilt by board_rebuild.sh, npnr_a18): band IDENTICAL(5) /
+  SAME / EXACT, dump wall (fullstack_dump.sh + eventgraph.py) 238 -> 67 s; min IDENTICAL(5) / SAME / EXACT, 206 -> 67 s.
+  dump_split_ab.sh on the same route in HEAD's tree (no lutvar: its whole-netlist compile 43 s, the split 11 s): EXACT.
+  **dumpval_61 FILED** 2026-12-05 18:2x UTC; prediction in its header (122 / 122; wall new / old summed 0.30-0.55).
