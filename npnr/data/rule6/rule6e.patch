@@ -1,0 +1,63 @@
+--- a/research/tools/ca_fast.py
++++ b/research/tools/ca_fast.py
+@@ -874,6 +874,7 @@
+ _ED_KEY = [None]
+ _SA = {}             # id(table) -> (table, [(stop, arrival)] in table order): the stop entries of a walk table
+ _ED_DATA = {}        # earliest_disturbance key -> (hit, best, {node: its nearest target}, start, falls)
++_ED_ANY = {}         # _fp_timing -> {state node: (its early_any table, that table's stop entries)}: the base run's
+ 
+ 
+ def _stop_arcs(tab, stops):
+@@ -912,18 +913,39 @@
+                 m = v
+         return m
+ 
+-    def full(timing, start, targets, skip, falls):
++    def full(timing, start, targets, skip, falls, old=None):
+         best, heap, near = {start: 0}, [(0, start)], {}
+         stops = timing.stops
++        # Speed, not semantics (2026-12-05, npnr's rule6e).  The base run keeps every node's early_any table and its
++        # stop entries (_ED_ANY).  A forked run that has to make the Dijkstra in full (a verify run: some lines
++        # longer) takes them for every node other than the start whose earliest walk is not stale -- that walk read
++        # no changed pin, so the run's table is the base run's own object -- with the node's nearest target from the
++        # base run's call of this key when the base popped it (the same table and targets, so the same value).
++        # The pops, pushes and labels are the plain loop's, in its order.
++        tfp = _fp_timing(timing)
++        if M.gen:
++            node = _ED_ANY.get(tfp)
++            sf = _stale_twalk().get(tfp, ())
++            best0, near0 = (old[1], old[2]) if old is not None else ((), None)
++        else:
++            node, keep = None, _ED_ANY.setdefault(tfp, {})
+         while heap:
+             t, s = heapq.heappop(heap)
+             if t > best.get(s, t):
+                 continue
+-            tab = table(timing, s, start, falls)
+-            m = nearest(tab, targets)
++            e = node.get(s) if node is not None and s != start and s not in sf else None
++            if e is not None:
++                tab, sa = e
++                m = near0.get(s) if s in best0 else nearest(tab, targets)
++            else:
++                tab = table(timing, s, start, falls)
++                m = nearest(tab, targets)
++                sa = _stop_arcs(tab, stops)
++                if node is None and not M.gen and s != start:
++                    keep[s] = (tab, sa)
+             if m is not None:
+                 near[s] = m
+-            for pin, d in _stop_arcs(tab, stops):
++            for pin, d in sa:
+                 if pin == s:
+                     continue
+                 at = t + d
+@@ -993,7 +1015,7 @@
+         if old is not None and M.gen and M.decrease_only:
+             best, near, same = incremental(timing, start, targets, skip, falls, old)
+         else:
+-            best, near = full(timing, start, targets, skip, falls)
++            best, near = full(timing, start, targets, skip, falls, old)
+         if same:
+             hit = old[0]
+         else:

@@ -4,6 +4,17 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **13:35 UTC 12-05: research's rule-bound case (twoloops s1, v19u) rebuilt locally. On it, verify forks cost 8.6x a
+  sensitivity fork; rule6e fixes their full Dijkstra (0.916 on top of 6ab + 6t). The 6 h looks like re-place
+  attempts, not slow calls; a local in-place run is checking.** (npnr/data/rule6/README.md)
+  - **bat6t:** done, 38 / 38 runs with every tighten walk beside the plain loop, no difference. bat6a's shadow was
+    clean too (38 / 38, 0 mismatches).
+  - **bat6c** (6ab + 6t against v19, paired): 14 / 38 pairs so far at 0.814.
+  - **Running:** scratch/tl/inplace.sh (detached), the in-place sizer on twoloops s1 with v19's rule.
+  - **Next:**
+    - finish bat6c and send rule6 READY to research (with 6e);
+    - read the in-place run: if s1 re-places, the lever is the sizer's bench-clock miss (a18, mine), not the rule;
+    - rule6d (the compiled walk's fanout-only redo, 23.5 % of the sensitivity forks).
 - **11:50 UTC 12-05: rule6 so far: 6a + 6b ~0.89-0.94 of v19's rule CPU on the fork-heavy routes, ~1.0 on small
   ones; 6t 0.705 on divmods, 0.955 on gcd; every check clean** (npnr/data/rule6/README.md, shares.txt):
   - **Route profiles (v19, 0.31):** forks 68-85 % everywhere but divmods. divmods is 72 % tighten.walk (Python) in

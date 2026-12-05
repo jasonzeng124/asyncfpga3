@@ -91,3 +91,37 @@ though a line moves 0-5 of 620 constraints (`../v19rule/README.md`). The plan's 
 - **Why 6a + 6b give less than their reuse suggested:** a reused gate must still have the walks it read redone in
   the forked run, to compare their pins (`_fine_ok`). The C walk redo stays, and only the gate's Python goes.
 - **What would lift it:** 6d, a redo of only the changed fanout, which would make that check cheap too.
+
+## The rule-bound case: twoloops s1 on v19u (research FOR-NPNR 12:25 12-05; the farm task's rule was 81.6 % of 6 h)
+- **Route (`tl_build.sh`):** flow v19 0b57fd3642, the unrolled fixture, the farm task's start_0.vh (325 lines),
+  a18 source (my tc/x34), no sizer. This is the in-place sizer's round-1 route.
+- **One rule call at 0.31, CA_JOBS=1 (`pftl.sh`, py-spy):**
+  - CPU: v19 744 s, v19 + 6ab + 6t 689 s (0.925). Outputs SAME.
+  - Where v19's samples go:
+
+    | Part of the call | Share | Per fork |
+    |---|---|---|
+    | 246 sensitivity forks | 59 % | |
+    | 14 verify forks | 29 % | 8.6x a sensitivity fork |
+    | Base run | 9 % | |
+
+  - **What makes verify forks expensive:** section H's `earliest_disturbance` (a Dijkstra over the state nodes) is
+    55 % of their time. A verify run pads some lines (factor > 1), so ca_fast's decrease-only incremental update does
+    not apply. Every call is then made in full: 176 calls per fork, ~3,683 pops each.
+  - **Only ~8 % of those pops have a table the fork recomputes** (`edx` counters: 310.6 / 3683.1 per call).
+- **rule6e (`rule6e.patch`, ca_fast.py; on v19 + 6ab + 6t):**
+  - The base run keeps each node's early_any table and its stop entries.
+  - A verify fork's full Dijkstra takes them for every non-stale node (its walk read no changed pin, so the fork's
+    table is the base's own object), with that node's nearest target from the base call of the same key. The pops,
+    pushes and labels are the plain loop's, in its order.
+  - **Twoloops 0.31 (`smoke6e.sh`):** SAME; CA_FAST_SELFCHECK=1 clean (tighten's own function beside every call).
+    CPU 6ab+6t 590 s -> 540 s (0.916). Prediction 0.88-0.93.
+  - `rule6abte_combined.patch` is the whole of rule6 against v19.
+- **What is left in the sensitivity forks (with 6ab + 6t):**
+  - skew's compiled walk, redone from the first stale level: 23.5 %. This is rule6d's target.
+  - The per-site / echeck memo calls: 40 % inclusive.
+- **Why that call was 6 h on the farm (`tl_inplace.sh`, running):**
+  - On the farm, twoloops s2-s4 (v19u_2..4) took 5-6 rounds of 250-1050 s each, with no re-place.
+  - s1's 17,828 s of rule wall is ~35 such rounds. a18 re-places, up to 8 attempts of up to 7 evaluations, when the
+    bench clock ends below --freq (83 MHz); s2-s4 ended at 83-96 MHz.
+  - The local in-place run is to show whether s1 is re-placing, and how often.
