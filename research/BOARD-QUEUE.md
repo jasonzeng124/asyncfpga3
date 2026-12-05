@@ -47,7 +47,7 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
 408xx) -- every run PASS, 0 pulses under 1 ns, no x; narrowest pulse 2.1-4.1 ns.
 
 ## Idle-time list (owner, 2026-11-30 17:3x UTC: "use the board more"; added 18:17 UTC)
-**2026-12-05: item 66 (run order 1v) DONE, 32 of 32 PASS.**
+**2026-12-05: item 66 (run order 1v) DONE, 32 of 32 PASS.** **Item 67 (run order 1w, flow v20's whole suite) comes before any idle-list run.**
 Run one of these whenever nothing in the run order below is runnable. Each is bounded (how many times, how far apart)
 and judges itself exactly as the item it repeats. **Every run of any of them: the August ring route in the same session
 (RO_FORCE=1), and its median ratio to August pasted beside the result** -- these repeats exist to see what moves with
@@ -134,6 +134,7 @@ of 11-29 / 11-30).
 1t. ~~**Item 64**~~ **DONE 2026-12-03 13:07-13:38 UTC: the bench works on 4 / 4 seeds; silicon's edge 148.15 / 133.33 / 142.86 / 133.33 MHz, ABOVE the predicted 121-125 (1.05-1.20 x the GLS edge, 1.32-1.49 x STA); first failures hangs** (claude/board 45e1f95cde). Was: **Item 64** (2026-12-03): Dynamatic's collatz at its edge on silicon, four routes swept in FCLK1 frequency (below). One session, after item 63 or between its runs. Predicted edges 121.21 / 125.00 / 121.21 / 125.00 MHz (s1-s4), 0.80 x its static period.
 1u. ~~**Item 65**~~ **DONE 2026-12-03 20:26-21:49 UTC: ITEM65_FAIL -- edge s3 and s4 FAIL 16/17 (one call each hangs in 1 of 2 runs); ship and ke PASS on all four seeds; edge s1 / s2 PASS at 0.9235 / 0.8383 of ship (predicted 0.9273 / 0.8289); all1 FAILS on all four as required** (claude/board 07f85790ac, results/2026-12-03-item65-our-knife-edge; ring 0.9250 / 0.9245). The measured-band GLS is one rung OPTIMISTIC at our edge on s3 / s4 (first such case on this die), right on s1 / s2; ours / Dynamatic for collatz at both silicon knife edges 1.83 per iteration (predicted 1.73; research/data/headline38/README.md). Was: **Item 65** (2026-12-03): our collatz at its knife edge on silicon -- flow v16's four collatz routes (item 63's) trimmed by LUT INIT down a ladder (ship / ke / edge / fail / fail2 / all1), item 64's 33 calls each, one session of ~2.5 h with the a13 nextpnr (below). Pass: `ITEM65_PASS` (ship, ke, edge PASS both vector files on all four seeds; the all1 negative control FAILS). Predicted: edge 0.861 x ship per iteration (mean), ours / Dynamatic at both knife edges 1.73 +- 0.04.
 1v. ~~**Item 66**~~ **DONE 2026-12-05 11:37-19:28 UTC: 32 of 32 PASS, 127 of 127 calls, every rebuild at its spec md5s, exactly the prediction** (claude/board d51be65fc3, results/2026-12-05-item66-v18mem-post-fix; ring 0.9244 / 0.9238; 7 h 53 m: ~15 min per in-place rebuild on the desktop). Was: the memory-port fix on silicon -- flow v18's 32 post-fix memory routes (research/data/suite/board/v18mem: 31 kernels at seed 1, sobel s3), one unattended board_suite.sh run on the a18 nextpnr (tc/x34), ~4-5 h; pass `board_suite: 32 of 32 kernels PASS`, exit 0; predicted 32 / 32, 127 calls. Commands under "item 66" below.
+1w. **Item 67 (2026-12-05, owner 08:45: "the v20 suite on silicon follows when its routes are complete"): flow v20 on silicon** -- 247 judged routes (research/data/suite/board/v20: 62 kernels x seeds 1-4, sobel s4 still on the farm), four unattended board_suite.sh runs, one per seed, on the a18 nextpnr (tc/x34), ~15 h each (overnight); pass `board_suite: N of N kernels PASS`, exit 0, per seed; predicted 247 / 247, 2105 calls. Commands under "item 67" below.
 2. ~~**Item 37**~~ **DONE 2026-11-29 18:55-19:01 UTC, PASS 19 / 19: 15.89 ns per iteration, 1.147 x item 33** (claude/board
    results/2026-11-29-item37-xorshift-x55a10; ring 0.9237). (Was: xorshift x55a10 seed 21, 16.49 ns in simulation: a hand
    recipe, now slower in simulation than item 43.)
@@ -256,6 +257,50 @@ cloud/fixtures/frontend, dynamatic linked).
     **A FAIL** is the first silicon counterexample to the memory port as fixed, or to v18's in-place routes: the same
     kernels' pre-fix v16 routes passed in item 63 and v14's in items 53-62. Send that kernel's $HOME/runs/bq_v18mem/K
     directory and its cells/build/hw/K_bench_gen/; research runs its measured-band GLS on the decoded bits.
+
+## 2026-12-05: item 67 -- flow v20 on silicon: the whole suite, 62 kernels x seeds 1-4 (247 judged routes), four unattended runs
+
+**Why (PROGRAM 2026-12-05 08:45 UTC, owner: "The v20 suite on silicon follows when its routes are complete"):** flow v20
+is the flow now: v18 (sizing inside nextpnr, the memory-port fix) + v19 (exact speed-ups, counted-loop unrolling on 12
+kernels) + v20 (the predicated form on 9). The unrolled and predicated kernels have never run on silicon in this form,
+and no v18-sized route has run at seeds 2-4.
+
+**Routes:** research/data/suite/board/v20/ (its README says where each comes from): every (kernel, seed) of flow v20
+that PASSED 4 / 4 m50 draws rule-CLEAN, bits EQUIVALENT, ffmux-clean on the farm, on nextpnr a18 (8eb763d9512916cd),
+sized in place (INPLACE=1). 62 / 62 / 62 / 61 by seed: sobel s4 is still on the farm (suite13t_s5a_v18_4b_r1_r1); the
+command below runs whatever specs the checkout has, so a checkout after it lands runs 62. **Every spec was rebuilt to its
+farm sdf and its trimmed fasm md5 is written in** (bqfill_v20 186 / 186, 60 local, twoloops s1 here), so board_rebuild.sh
+refuses any route that is not the one the farm judged. 31 of seed 1's routes are item 66's, byte for byte (same sdf and
+fasm): a repeat at another operating point, not new information about those routes.
+
+**Toolchain: the a18 nextpnr with the sizer, as item 66: `TC=$HOME/dev2/proj/afpga-npnr/tc/x34`.** If x34 refuses routes
+for an sdf mismatch, stop after the first two and send their rebuild.txt: a binary difference, not a board result.
+
+**Tree:** a checkout at the commit that adds this item (or later, unless bdc/, cells/ or research/tools/ changed), with
+`build/frontend` copied from THAT checkout's `cloud/fixtures/frontend` (v19 / v20 changed 21 kernels' fixtures: an older
+build/frontend rebuilds them to a different sdf, and board_rebuild.sh refuses them), dynamatic linked, as item 66.
+
+67. **Flow v20 on the board** -- four unattended runs, one per seed, in any order, any time the run order has nothing
+    else; ~15 h each at item 66's pace (62 in-place rebuilds of ~15 min on the desktop; the calls take seconds), so
+    overnight. `XRAY_DB` set. From the repo root, for S in 1, 2, 3, 4:
+
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 cells/verify/toolchain.sh    # must pass
+        S=1; TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_v20s$S research/tools/suite/board_suite.sh research/data/suite/board/v20 $(ls research/data/suite/board/v20/*_s$S.spec | xargs -n1 basename | sed 's/\.spec$//') 2>&1 | tee ~/board_suite_v20s$S.log; echo "exit ${PIPESTATUS[0]}"
+
+    plus the August ring route in the same session as each run (RO_FORCE=1), its median ratio pasted beside the result.
+    **Pass: the last line `board_suite: N of N kernels PASS` with N the number of _sS specs in the checkout (62 / 62 / 62
+    / 61 now, 62 for seed 4 once sobel s4 lands), exit 0.** Please send each ~/board_suite_v20s$S.log and
+    $HOME/runs/bq_v20s$S/*/{rebuild.txt,board.log,judge.txt} back.
+    **Prediction, written 2026-12-05 before any run: 247 of 247 PASS, 2105 of 2105 calls (527 / 527 / 527 / 524).**
+    Dry run here (BQ_MOCK=1 BQ_SKIP_REBUILD=1, every spec of each seed): 62 / 62 / 62 / 61 of N PASS, those call counts,
+    exit 0; with a corrupted result (MOCK_CORRUPT=1) on xorshift_s1, image_resize_s2, collatz_s3 and fill_s4: 0 of 4,
+    exit 1.
+    **A FAIL** is the first silicon counterexample to flow v20's routes: if it is an unrolled kernel (brhash countloop
+    fold64 horner iterative_sqrt lfsrfind nest3 nested quadrec twoloops varshift xorshift) or a predicated one (gcd isprime
+    collatz64 collatz iterative_division sqrtsub ipow branchloop while_loop_3), it is a counterexample to that transform
+    on silicon; otherwise to v18's sizing (item 66 passed its seed-1 memory routes). Send that kernel's
+    $HOME/runs/bq_v20s$S/K directory and its cells/build/hw/K_bench_gen/; research runs its measured-band GLS on the
+    decoded bits.
 
 ## 2026-12-03: item 65 -- our collatz at its knife edge on silicon: flow v16's four collatz routes with their delay lines trimmed by LUT INIT down a ladder, against the same routes as shipped (item 64's like-for-like)
 

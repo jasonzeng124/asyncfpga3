@@ -18,3 +18,9 @@ FASM: 60 filled from local rebuilds of the same routes (same K, seed, sdf, start
 **All 246 filled (2026-12-05 20:02 UTC):** bqfill_v20 rebuilt the other 186 byte for byte (each line `board_rebuild: K seed S
 OK -- sdf <the spec's>`, 186 / 186 OK) and its trimmed fasm md5s were written in with `mk_board_specs.py --fill` after
 checking each sdf against the spec. Left: twoloops s1 (suite13t_s5a_v20_tl1b) and sobel s4 (suite13t_s5a_v18_4b_r1_r1).
+**twoloops s1 (2026-12-05 21:25 UTC):** from suite13t_s5a_v20_tl1b/1 (PASS 4/4 rule-CLEAN EQUIVALENT ffmux-clean, P 14600;
+search-phase structure BDC_FORK_OUT_LINK in its ENV) by `mk_board_specs.py research/data/suite/board/v20
+<tl1b results> --all --inplace --stagefix --part-env research/cluster/requests/suite13t_s5a_v20_tl1b.sh` (tl1b's export
+line = v19u_1's but PNR_TIMEOUT 30000); rebuilt here at ceff3badca on npnr_a18 with build/frontend = cloud/fixtures/frontend:
+`board_rebuild: twoloops seed 1 OK -- sdf f410d590, trimmed fasm bdda74ed`, filled. **247 of 248; sobel s4 still running.**
+Board item 67 filed (BOARD-QUEUE run order 1w).

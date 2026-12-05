@@ -14623,3 +14623,9 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   the board use cloud/fixtures/frontend). Refreshed; the bdc exactness checks of today (ss_fork, BDC_LOAD_OPLINK) redone on
   the current fixtures: bdc at d5f1a59092^ against HEAD, 65 byte-identical, 46 refused by both. Nothing today ran a flow on
   a stale fixture (fill, image_resize and the dumpval routes are not among the 21).
+### progress 21:26 (**board item 67 FILED: flow v20 on silicon, 247 judged routes (62 / 62 / 62 / 61), four unattended runs, predicted 247 / 247 PASS, 2105 calls**)
+- twoloops s1 rebuilt here to its farm sdf (f410d590), trimmed fasm bdda74ed filled: every v20 spec but sobel s4 (still on
+  the farm, 4b_r1_r1) has its md5s. The command runs whatever _sS specs the checkout has, so sobel s4 joins seed 4 when it lands.
+- Dry runs (BQ_MOCK=1 BQ_SKIP_REBUILD=1): 62 / 62 / 62 / 61 PASS, 527 / 527 / 527 / 524 calls; MOCK_CORRUPT=1 on xorshift_s1,
+  image_resize_s2, collatz_s3, fill_s4: 0 of 4, exit 1. ~15 h per seed at item 66's rebuild pace. 31 of seed 1's routes are
+  item 66's byte for byte (a repeat).
