@@ -14491,3 +14491,12 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   set (v16's s1: 25884; Dynamatic's mean edge 12538). 22 min.
 - Sizer reach so far (9 of 24 compared): the fixed rule proposes v20's own chains on all 9 (collatz, brhash, ipow, lfsrfind,
   horner, fold64, collatz64, isprime s2, nest3).
+### progress 15:40 (**the sizer fix's reach on v20: 2 of 24 seed-1 routes** (iterative_sqrt 4 lines -88 elements, fill 1 line -1); the predicated collatz does NOT change; **suite13t_s5a_v20sz FILED**, 8 tasks)
+- szreach.sh (research/data/sizefix/README.md "Reach on flow v20's routes", reach_v20_rows.tsv): the final sizer round's rule
+  in v20's tree and in v20 + probe2b on 20 predicated / unrolled seed-1 routes + 4 v18 controls. Only iterative_sqrt (the same
+  four fork-output links into steer selects as on its v18 route) and fill move. The testbed's collatz gain (8.006 -> 6.264
+  ns per iteration) was on the hand-built predicated ring, not v20's frontend form: the flow's predicated collatz has no
+  flat-row-held line at its last round. Rule time per round 1.11x.
+- suite13t_s5a_v20sz: iterative_sqrt and fill x seeds 1-4, v20 + probe2b against v20's own routes. Prediction:
+  iterative_sqrt -5 % (-2 .. -10), fill 0 +- 1 %. Decision rule in the header (adopt if iterative_sqrt <= -3 % and no task
+  worse than +2 %; else park: 2 of 24 routes).

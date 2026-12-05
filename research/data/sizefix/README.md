@@ -90,3 +90,18 @@ rows rest on the rule's verify and the flow's draws, not on this GLS.
 **Not yet:**
 - A flow A/B (P, call latency, PASS, rule time) on the farm. It lands with the rule patches (landing (a)), as flow
   code, by that A/B.
+
+## Reach on flow v20's routes (2026-12-05, research/data/sizefix/szreach.sh, rows reach_v20_rows.tsv)
+The study above ran the fixed rule on v18-era rule inputs; v20 adds 9 predicated and 12 unrolled kernels, where the testbed's
+big case lives. szreach.sh rebuilt the 20 seed-1 routes of those kernels (isprime s2: its s1 had no v18pr route; twoloops s1
+not in yet) to their farm sdf at bc6ae9838d on npnr_a18, then reran the FINAL sizer round (size_step.sh on the shipped route's
+routed.json / nextpnr.sdf) in v20's tree (ctl) and in HEAD + probe2b.patch (fix), plus 4 v18 routes as controls. Columns:
+route, last round, status ctl / fix, lines whose proposal differs, elements ctl / fix, rule seconds ctl / fix, the lines.
+- **2 of 24 routes change:** iterative_sqrt s1 (the unrolled route): 4 lines, 568 -> 480 elements (the same four lines as on the
+  v18 route above: UCONTROL_MERGE0_RLINK 45 -> 24, ULINK_N11 / N13 / N9 FOLINK 53 / 46 / 49 -> 29 / 28 / 24); fill s1: one
+  line, 12 -> 11. Both proposals clean.
+- **The predicated collatz / collatz64 do not change**: v20's frontend form of the predicated loop is not the testbed's hand
+  ring (research/data/unroll_collatz), and its sizer leaves no flat-row-held line there. Nor do spmv and test_flatten_array
+  (changed in the study above, on other rule inputs).
+- Rule time of one round (the last): 1.05-1.26x per route, summed 4359 -> 4857 s (1.11).
+So the fix's reach on the flow as it now is: iterative_sqrt (and one element on fill). Its A/B: suite13t_s5a_v20sz (8 tasks).
