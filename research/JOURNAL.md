@@ -14161,3 +14161,11 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
 - **v18 tally:** 1a 31/31, 1b 30 (+ sobel s1 in 1b_r1), 2a 31/31, 2b 29 (+ 2 in 2b_r1, one of them done), 3a 31/31 (with 3a_r1),
   3b 29 (+ 2 in 3b_r1), 4a 30 (+ digitdiv s4 in 4a_r1), 4b 29 (+ 2 in 4b_r1). Every PASS rule-clean.
 - **Landing (a)** goes in once 4b_r1 is submitted (its checkout is the head at submission).
+### progress 04:35 (**landing (a) IN:** npnr's exact rule speed-ups walkc + rule3 + rule4 + rule5a, and bdc's deps rule (emit_deps) + the portname fix, now in the branch; v18_4b_r1 was submitted at 7bd496e921 first)
+- The rule patches: research's 61-route checks gave every rule output byte for byte at both bands (rulefast/README.md); rule wall
+  0.39 of the old tree. 3a_r1 ran this tree in the farm (above).
+- emit_deps + portname: all 111 frontend fixtures emit byte-identical, and their benches are byte-identical except bicg's (the fix).
+  bdc now accepts a deps list when every access it names is on one program-order chain (research/data/memorder/).
+- No waiting request reads these files except dynedge38_a / _b, whose tools touch none of them (Dynamatic's own Verilog).
+- Still a task patch: rule5b (after gls_rule_portb). Landing (b) with v19: the task patches + rule5b + glsfast (+ gsplit if
+  gsplitval_61 is 61 / 61), counted-loop unrolling, and the predicate transform if v18pr meets its decision rule.

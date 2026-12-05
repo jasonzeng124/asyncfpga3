@@ -152,9 +152,13 @@ class Memo:
         self.gen = 0             # 0: the base run (the parent); 1: a forked run
         self.changed = frozenset()
         self.decrease_only = False   # every scaled line at a factor <= 1 (a sensitivity run): weights only fall
-        self.acc = []            # read-set accumulators of the composites being computed
+        self.acc = []            # read-set accumulators of the composites being computed (innermost last)
+        self.accn = []           # each one's serial (_push), for _Walk.touch
+        self.nacc = 0
         self._stale = None
+        self._stw = None         # (stale_keys(), its twalk index): _stale_twalk
         self.stats = collections.Counter()
+        self.kept = []           # a forked run's replaced base-run entries (_put)
 
 
 M = Memo()
@@ -169,14 +173,62 @@ def stale_keys():
     return M._stale
 
 
+_NO = object()
+
+
+def _stale_twalk():
+    """stale_keys()'s tighten.walk entries of the earliest walk (longest False, confine None), indexed
+    {(fp_graph, fp_set): {start pin}}, once per run: `("twalk",) + k + (s, False, None) in stale_keys()` is
+    `s in this[k]`, with the same == and hash, without building a key per pin."""
+    st = stale_keys()
+    if M._stw is None or M._stw[0] is not st:
+        ix = {}
+        for k in st:
+            if len(k) == 6 and k[0] == "twalk" and k[4] == False and k[5] == None:   # noqa: E711,E712 (tuple ==)
+                ix.setdefault((k[1], k[2]), set()).add(k[3])
+        M._stw = (st, ix)
+    return M._stw[1]
+
+
+def _put(key, v):
+    """M.store[key] = v.  A forked run keeps the base run's entry it replaces (in M.kept, which nothing reads)
+    instead of freeing it.  The entry and everything it holds (a read set, a walk's tables) are the parent's memory:
+    freeing them in the fork writes every object's count, a copy-on-write fault per page, to give back memory
+    os._exit gives back anyway."""
+    if M.gen:
+        old = M.store.get(key)
+        if old is not None and old[0] == 0:
+            M.kept.append(old)
+    M.store[key] = v
+
+
 def _valid(e):
     return e[1] is None or e[0] != 0 or M.gen == 0 or e[1].isdisjoint(M.changed)
 
 
 def _note(rs):
+    """Add rs to the innermost composite's read set only: each composite hands its whole read set to the one around
+    it when it ends (_pop and the _note after it), so every enclosing one ends with the same set as when each note
+    went to all of them."""
     if rs and M.acc:
-        for a in M.acc:
-            a.update(rs)
+        M.acc[-1].update(rs)
+
+
+def _push():
+    acc = set()
+    M.nacc += 1
+    M.acc.append(acc)
+    M.accn.append(M.nacc)
+    return acc
+
+
+def _pop(acc, ok):
+    """ok: the caller notes the finished read set itself; on an exception the enclosing composite still gets what
+    this one read (as it did when notes went to every composite at once)."""
+    M.acc.pop()
+    M.accn.pop()
+    if not ok and acc and M.acc:
+        M.acc[-1].update(acc)
 
 
 def memo_topo(name, fn, keyf, copy=None):
@@ -189,13 +241,32 @@ def memo_topo(name, fn, keyf, copy=None):
         if e is None:
             M.stats[name + " miss"] += 1
             r = fn(*a, **k)
-            M.store[key] = (M.gen, None, r, None)
+            _put(key, (M.gen, None, r, None))
         else:
             M.stats[name + " hit"] += 1
             r = e[2]
         return copy(r) if copy else r
     wrapped.__wrapped__ = fn
     return wrapped
+
+
+_FORK_RS = """A forked run (M.gen 1) keeps no read sets: nothing reads them.  _valid takes a forked run's own entry as valid
+on e[0] != 0 before it looks at the set; stale_keys() and _stale_twalk() read the base run's entries only; and a
+read set noted into an enclosing composite only ever becomes that composite's read set, another forked-run entry's.
+The run's results go back to the parent as JSON, and its memo dies with it.  So its entries are stored with read set
+None (which _valid also takes as valid), and no composite accumulator is open in it (Pool.run empties the stack it
+inherits), which makes _note and _Walk.touch's noting no-ops there."""
+
+
+def _run(fn, a, k, prints):
+    if prints:
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            r = fn(*a, **k)
+        txt = buf.getvalue()
+        sys.stdout.write(txt)
+        return r, txt
+    return fn(*a, **k), None
 
 
 def memo_weight(name, fn, keyf, readset, prints=False):
@@ -213,24 +284,22 @@ def memo_weight(name, fn, keyf, readset, prints=False):
                 sys.stdout.write(e[3])
             return e[2]
         M.stats[name + (" miss" if e is None else " stale")] += 1
-        acc = set()
-        M.acc.append(acc)
+        if M.gen:           # a forked run keeps no read sets (_FORK_RS)
+            r, txt = _run(fn, a, k, prints)
+            _put(key, (M.gen, None, r, txt or None))
+            return r
+        acc = _push()
+        ok = False
         try:
-            if prints:
-                buf = io.StringIO()
-                with contextlib.redirect_stdout(buf):
-                    r = fn(*a, **k)
-                txt = buf.getvalue()
-                sys.stdout.write(txt)
-            else:
-                r, txt = fn(*a, **k), None
+            r, txt = _run(fn, a, k, prints)
+            ok = True
         finally:
-            M.acc.pop()
+            _pop(acc, ok)
         own = readset(r, a, k) if readset else None
         if own:
             acc.update(own)
         rs = frozenset(acc)
-        M.store[key] = (M.gen, rs, r, txt or None)
+        _put(key, (M.gen, rs, r, txt or None))
         _note(rs)
         return r
     wrapped.__wrapped__ = fn
@@ -267,6 +336,7 @@ class _Walk:
     def __init__(self, r, upto=None, redo=None):
         self.out, self.pred = r
         self.upto, self.redo = upto, redo
+        self.noted = None        # (serial of the composite, k): levels 0..k are already in its read set
         self.views = (_Lv(), _Lv())
         list.extend(self.views[0], self.out)
         list.extend(self.views[1], self.pred)
@@ -280,14 +350,19 @@ class _Walk:
         if self.upto is not None and k > self.upto:
             M.stats["walk redo"] += 1
             self.out, self.pred = self.redo()
-            self.upto = self.redo = None
+            self.upto = self.redo = self.noted = None
             list.__setitem__(self.views[0], slice(None), self.out)
             list.__setitem__(self.views[1], slice(None), self.pred)
         if M.acc:
-            rs = set()
-            for tab in self.out[:k + 1]:
-                rs.update(tab)
-            _note(rs)
+            # Levels 0..k into the innermost composite's read set; the levels this composite already has from this
+            # walk are not added again (a read set only grows, and these tables change only by the redo above).
+            n = M.accn[-1]
+            k0 = self.noted[1] if self.noted is not None and self.noted[0] == n else -1
+            if k > k0:
+                a = M.acc[-1]
+                for tab in self.out[k0 + 1:k + 1]:
+                    a.update(tab)
+                self.noted = (n, k)
 
     def first_stale(self, C):
         for i, tab in enumerate(self.out):
@@ -318,16 +393,16 @@ def memo_levels(name, fn, keyf):
                 return W.views
             if fs > 0:
                 M.stats[name + " partial"] += 1
-                if name == "skew_walk":      # the redo goes on from level fs - 1 (skew.walk's _resume), not from 0
+                if name in ("skew_walk", "walk_floor"):   # the redo goes on from level fs - 1 (_resume), not from 0
                     pre = (W.out[:fs], W.pred[:fs])
                     W2 = _Walk((W.out, W.pred), fs - 1, lambda: fn(*a, **k, _resume=pre))
                 else:
                     W2 = _Walk((W.out, W.pred), fs - 1, lambda: fn(*a, **k))
-                M.store[key] = (M.gen, None, W2, None)
+                _put(key, (M.gen, None, W2, None))
                 return W2.views
         M.stats[name + (" miss" if e is None else " stale")] += 1
         W = _Walk(fn(*a, **k))
-        M.store[key] = (M.gen, None, W, None)
+        _put(key, (M.gen, None, W, None))
         return W.views
     wrapped.__wrapped__ = fn
     return wrapped
@@ -613,14 +688,19 @@ def call(key, fn, *a):
         _note(e[1])
         return e[2]
     M.stats["site " + ("miss" if e is None else "stale")] += 1
-    acc = set()
-    M.acc.append(acc)
+    if M.gen:               # a forked run keeps no read sets (_FORK_RS)
+        r = fn(*a)
+        _put(key, (M.gen, None, r, None))
+        return r
+    acc = _push()
+    ok = False
     try:
         r = fn(*a)
+        ok = True
     finally:
-        M.acc.pop()
+        _pop(acc, ok)
     rs = frozenset(acc)
-    M.store[key] = (M.gen, rs, r, None)
+    _put(key, (M.gen, rs, r, None))
     _note(rs)
     return r
 
@@ -687,20 +767,39 @@ def _ed(T):
         return best, near
 
     def incremental(timing, start, targets, skip, falls, old):
+        """-> (best, near, same): `same` when neither changed, so they are the base run's own dicts (not copied:
+        `best` is read only for membership by its callers, `near` only here) and the base run's hit stands."""
         _, best0, near0, _, _ = old
-        stale = stale_keys()
+        tw = _stale_twalk()
         kf = (fp_graph(timing.edges), fp_set(timing.stops))
         ks = (fp_graph(timing.fall_edges if falls else timing.early_edges), kf[1])
-        changed = [s for s in best0
-                   if (("twalk",) + ((ks + (s, False, None)) if s == start else (kf + (s, False, None)))) in stale]
-        best, near = dict(best0), dict(near0)
+        sf, ss = tw.get(kf, ()), tw.get(ks, ())
+        # The labelled nodes whose table this run recomputes: the start if ss has it, every other one if sf has it.
+        # Read from the smaller side.  Their order reaches no result: the heap pops its distinct (label, node) entries
+        # in one order whatever order they went in, so `best` gets the same writes in the same order, and `hit` is a
+        # minimum.
+        if not (sf or ss):
+            changed = []
+        elif len(sf) < len(best0):
+            changed = [s for s in sf if s != start and s in best0]
+            if start in ss:
+                changed.append(start)
+        else:
+            changed = [s for s in best0 if s in (ss if s == start else sf)]
+        best, near = best0, near0          # copied on the first write
+        cb = cn = False
         new = {}
         for s in changed:
             tab = new[s] = table(timing, s, start, falls)
             m = nearest(tab, targets)
             if m is None:
-                near.pop(s, None)
-            else:
+                if s in near:
+                    if not cn:
+                        near, cn = dict(near), True
+                    del near[s]
+            elif near.get(s, _NO) != m:
+                if not cn:
+                    near, cn = dict(near), True
                 near[s] = m
         heap = [(best[s], s) for s in changed]
         heapq.heapify(heap)
@@ -715,22 +814,28 @@ def _ed(T):
                     continue
                 at = t + d
                 if at < best.get(pin, math.inf) and not skip(pin):
+                    if not cb:
+                        best, cb = dict(best), True
                     best[pin] = at
                     heapq.heappush(heap, (at, pin))
-        return best, near
+        return best, near, not (cb or cn)
 
     def ed(timing, start, targets, skip, falls=True):
         key = _ED_KEY[0](timing, start, targets, skip, falls)
         old = _ED_DATA.get(key) if key is not None else None
+        same = False
         if old is not None and M.gen and M.decrease_only:
-            best, near = incremental(timing, start, targets, skip, falls, old)
+            best, near, same = incremental(timing, start, targets, skip, falls, old)
         else:
             best, near = full(timing, start, targets, skip, falls)
-        hit = None
-        for s, m in near.items():
-            at = best[s] + m
-            if hit is None or at < hit:
-                hit = at
+        if same:
+            hit = old[0]
+        else:
+            hit = None
+            for s, m in near.items():
+                at = best[s] + m
+                if hit is None or at < hit:
+                    hit = at
         if key is not None and M.gen == 0:
             _ED_DATA[key] = (hit, best, near, start, falls)
         if check:
@@ -812,6 +917,9 @@ class Pool:
                     code = 0
                     try:
                         M.gen = 1
+                        M.acc, M.accn = [], []      # no read sets in a forked run (_FORK_RS)
+                        gc.disable()        # a forked run's collections find nothing (gcd 0.31: 0 objects in 261
+                        #                     runs) and os._exit ends it; results never depend on when one runs
                         r = fn(specs[i])
                         with open(path + ".tmp", "w") as f:
                             json.dump(r, f)

@@ -335,6 +335,48 @@ def _side_pruned(edges, side):
             for src, links in edges.items()}
 
 
+def _load_walkc():
+    """walk()'s loop compiled from _walkc.c (beside this file), built at first use with the C compiler and this
+    Python's headers into this directory's __pycache__ (gitignored), one module per source and Python.  None when
+    it cannot be built or loaded: walk() then runs its loop in Python, which gives the same results.  Either way one
+    line on stderr says which walk runs, so a result says which it was."""
+    import hashlib, importlib.util, shutil, subprocess, sysconfig, tempfile
+    src = pathlib.Path(__file__).resolve().with_name("_walkc.c")
+    try:
+        suf = sysconfig.get_config_var("EXT_SUFFIX") or ".so"
+        tag = hashlib.sha256(src.read_bytes() + sys.version.encode() + suf.encode()).hexdigest()[:16]
+        so = src.with_name("__pycache__") / f"_walkc-{tag}{suf}"
+        if not so.exists():
+            cc = next((c for c in (os.environ.get("CC"), (sysconfig.get_config_var("CC") or "").split(" ")[0], "gcc",
+                                   "cc") if c and shutil.which(c)), None)
+            if cc is None:
+                raise RuntimeError("no C compiler ($CC, gcc, cc)")
+            so.parent.mkdir(parents=True, exist_ok=True)
+            fd, tmp = tempfile.mkstemp(dir=so.parent, suffix=suf)
+            os.close(fd)
+            try:
+                subprocess.run([cc, "-O2", "-shared", "-fPIC", "-I", sysconfig.get_paths()["include"], str(src),
+                                "-o", tmp], check=True, capture_output=True)
+                os.replace(tmp, so)
+            finally:
+                if os.path.exists(tmp):
+                    os.unlink(tmp)
+        spec = importlib.util.spec_from_file_location("_walkc", so)
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        print(f"skew: walk() compiled ({so.name})", file=sys.stderr)
+        return m
+    except Exception as e:                               # noqa: BLE001 -- any failure: the Python loop
+        why = f"{type(e).__name__}: {e}"
+        if isinstance(e, subprocess.CalledProcessError) and e.stderr:
+            why += " -- " + e.stderr.decode(errors="replace").strip().splitlines()[-1]
+        print(f"skew: walk() in Python ({why})", file=sys.stderr)
+        return None
+
+
+_WALKC = _load_walkc()
+
+
 def walk(walked_edges, stops, binc, feed, launch, longest, term=None,
          floor=None, fhit=None, _resume=None):
     """Arrival tables from `launch`, ONE PER CROSSING COUNT.  Levels are
@@ -382,6 +424,13 @@ def walk(walked_edges, stops, binc, feed, launch, longest, term=None,
     # storage node under it is never seeded as a crossing.  Only (4)'s
     # strict request walks pass one; every other walk has term None and
     # is exactly the walk this function always did.
+    # The loop below, compiled (_walkc.c: the same loop over the same arcs in the same order, so the same tables,
+    # predecessors and seeds), when this Python could build it; the loop below runs for what it cannot represent.
+    if _WALKC is not None:
+        r = _WALKC.walk(walked_edges, stops, binc, feed, _feed_srcs(feed), AND_NODES, launch, longest, term, floor,
+                        fhit, _resume, K, len(walked_edges) + 1)
+        if r is not None:
+            return r
     cap = len(walked_edges) + 1
     out, pred_out = [], []
     seeds, seed_pred = {launch: 0}, {launch: None}
@@ -1108,9 +1157,12 @@ def main():
         # the steer's own join C-element -- zero crossings to the request pin,
         # four to the select -- which is not a divergence point at all but the
         # handshake loop coming back around.
+        # The nodes both walks reach: the smaller table's keys, each looked up in the other (a set of each table, then
+        # their intersection, made the same nodes; sorted() fixes the order, by a key unique per node).
+        small, big = (br, bs) if len(br) <= len(bs) else (bs, br)
         cand = sorted((bs[q], br[q], q)
-                      for q in set(br) & set(bs)
-                      if q in stops and not T.is_const(q))
+                      for q in small
+                      if q in big and q in stops and not T.is_const(q))
         # Keep the WORST candidate launch, and guard only the DIVERGENT tails.
         #
         # These are two separate things and only the second one changed here.

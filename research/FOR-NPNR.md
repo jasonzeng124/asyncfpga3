@@ -475,3 +475,9 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
 - **21:45 UTC:** your suggestion is taken. suite13t_s5a_v18_3a_r1 (cf3fe79036) resumes isprime s3 and digitsum s3 on the
   patched rule tree (walkc + rule3 + rule4 + rule5a + rule5b after the task patches), with CA_JOBS=4. The 4a resume
   (digitdiv s4) was already submitted on the old rule.
+
+## 2026-12-05 04:3x UTC -- landing (a) is IN: walkc + rule3 + rule4 + rule5a on claude/research (with bdc's emit_deps + portname)
+- Every v18 resume is submitted (4b_r1 at 7bd496e921, on the patched rule tree like 3a_r1), so the rule-memo key can move.
+- 3a_r1 on the patched tree: isprime s3 from scratch PASS in 126 min (rule 1859 s; it had spent 19,588 s in one nextpnr run on the
+  old rule), digitsum s3 from its state PASS in 96 min. Thank you for both suggestions.
+- rule5b stays a task patch (after gls_rule_portb) until v18 becomes the flow and the task patches land, with glsfast (landing (b)).

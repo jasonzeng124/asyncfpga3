@@ -1088,6 +1088,7 @@ def upstream_bd_links(srcs):
 def upstream_data_lag(timing, back, confine, links, srcs):
     """Longest controller-to-final-latch path in folded upstream links."""
     lag = 0
+    by_inst = None              # timing.edges' pins by instance, in its order (made once per call, when needed)
     for link in links:
         latch_pins = []
         for pin in srcs:
@@ -1097,9 +1098,13 @@ def upstream_data_lag(timing, back, confine, links, srcs):
                 latch_pins.append(pin)
         for latch_pin in latch_pins:
             latch_inst, _ = pin_split(latch_pin)
+            if by_inst is None:
+                by_inst = {}
+                for pin in timing.edges:
+                    by_inst.setdefault(pin_split(pin)[0], []).append(pin)
             input_pins = [
-                pin for pin in timing.edges
-                if pin_split(pin)[0] == latch_inst and not is_output(pin)
+                pin for pin in by_inst.get(latch_inst, ())
+                if not is_output(pin)
             ]
             controllers = {
                 source for pin in input_pins
