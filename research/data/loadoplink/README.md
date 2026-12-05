@@ -31,12 +31,21 @@ image_resize s1: 21443 -> 20174 ps (-5.9 %); then the store loop-token ring (n_s
 reach 1.5x alone (needs ~-18.5 %); it is the first of the storage steps the graph allows (-11.5 % with the second, which no
 knob builds).
 
-## RTL (rtl.sh; rtl_results.txt): 58 / 62 PASS, no failure the knob causes
+## RTL (rtl.sh; rtl_results.txt): 58 / 62 PASS, then 30 / 30 kernels with a vector -- no failure the knob causes
 Every fixture the knob changes, flow v20's BDC_ environment + BDC_LOAD_OPLINK=1, against oracle_mem.sh on the C (every
 array after every call), flow (2 runs, 0 ps per arc) and flow500 (1 run, 500 ps per arc): 29 kernels PASS both ways.
 - **matrix FAIL both ways (HANG in every batch, memory wrong).** Not the knob: HEAD's bdc WITHOUT it hangs the same way at
-  500 ps (hang=4, the same t_end), so matrix does not finish in rtl_bench's default batch time either way (not a suite
-  kernel; a 10x batch time run of both arms: below when it ends).
+  500 ps (hang=4, the same t_end): matrix does not finish in rtl_bench's default batch time either way. **With 10x the batch
+  time (RTL_TBATCH=4000000, 0 ps, 1 run) both arms PASS 4 / 4:** HEAD's bdc 339976 bench cycles, with the knob 341092
+  (2026-12-05 21:41 UTC). So every one of the 30 changed kernels that has a vector PASSES with the knob.
 - **if_loop_3 REFUSED both ways:** it has no suite vector (research/data/suite/vec/if_loop_3.hex), so nothing to compare.
 - The harness can fail: research/data/storepred's and research/data/memorder's negative controls (same rtl_bench.sh, same
   oracle) FAIL on exactly the defective calls.
+
+## The A/B: research/cluster/requests/suite13t_s5a_v20lo.sh (image_resize x seeds 1-4), filed 2026-12-05 20:5x UTC
+Prediction -5 % (0 .. -10) call latency against v18's routes; decision rule mean <= -3 %. ~8 h a task, behind ouredge38_v20.
+**First look, not a result (task 1 run locally, state saved to $SHARED/local_parts/v20lo):** iteration 0, untrimmed, PASS,
+EQUIVALENT, ffmux-clean, sdf 695de731: call 1713 bench cycles (both batches), against v18 s1's 1668 after its trims (its
+untrimmed P was 1.7 % above its trimmed). No sign of -5 % at this point. Its "P=683607" is the auto marker on a net that
+toggles once per row (32 inner iterations: 21363 ps each), not a slowdown: the latch changed which net has the longest run
+of equal intervals. The flow's trim compares P on one marker, so its decisions are unaffected.
