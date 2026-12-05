@@ -14185,3 +14185,26 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   (dyn38's included, which the waiting dynedge38_a / _b run).
 - **ASK: image** -- rebuild the farm image's nextpnr from patches/ at this commit (a18). Until then the flow runs research's copy
   $SHARED/research_tc/npnr_a18, and every flow task's toolchain.txt stamps its sha256.
+### progress 05:45 (**two-phase fix round: both confounds out, 12.008 ns per iteration (11.32-12.73), 1.15x four-phase's 13.78, every check guard-clean; x4 in two-phase 6.892 (6.42-7.09): the two stack per trip, not per iteration -- 0.91x of four-phase x4's 6.264 under the result's guards, 1.26x under the flow's guard forms**)
+- research/data/twophase/ RESULT 2 (PREDICTION 2 written before this round's builds: (b) 12.0 (11.2-12.8), x4 6.4 (5.5-7.5);
+  both land inside). nextpnr npnr_a18 8eb763d9512916cd, toolchain.sh 10/10 before and after.
+- **(b) x1, confounds out:** bd_arbiter (cells/rtl/bd_arb.v, unchanged) at the merge; S2 gets a close delay (NCLOSE 3), so its
+  open pulse is guard-clean. Every static check (A, L, S, H0-H2, Hs, C2, W0 / W1, P at S2 >= +422 ps) clean with skew.py's
+  guards at all 5 corners on 4 seeds; S0 / S1 make no open pulse (one token; W0 / W1 >= +847 ps). 16 / 16 GLS PASS, 0 runts on 29
+  nets, ANNOTATE_DONE, 0 SDF warnings. Per call 20385 ns. Negative control (the chain's fall cut): FAIL 0/3; uncut twin 3/3.
+- **(a)** Round 1's negative control now fails by the gate's own logic: FAIL 2/3, hang=1 (TBATCH 4 us, first 3 calls); its uncut
+  twin PASS 3/3 at the same settings.
+- **(c)** Four-phase under skew.py's guards did not converge in two hand-sizing rounds (H / I rows to -1836 ps), so like for
+  like exists only in the flow-forms column: two-phase 9.168 (8.81-9.74) = 1.50x at x1 (hand STA, diagnostic).
+- **(d) x4 two-phase:** 6.892 (col_wide 6.924, per call 12495 ns), all checks clean, 20 / 20 GLS PASS, negative control FAIL 1/3
+  with a hang. About 5 ns of handshake is saved per TRIP at x1 and at x4; at x4 that is a quarter per iteration. Same (flow) guard
+  forms: 4.952 vs 6.264 = 1.26x (1.50x at x1); the product of the two factors would say 3.30x over four-phase x1, measured
+  2.78x. Under the result's unequal guards (skew.py's need a 1.49x longer chain, most of an x4 trip): 0.91x.
+- **Area:** ring control 22 (four-phase) -> 41 LUT cells at x1 (the arbiter, the close delay, slow-reopen elements); 51 at x4.
+- **Effort:** the latch controllers' hold took most of it (6 design rounds over the two runs); steer and merge about 1.2x the plan.
+- **Does NOT show:** a like-for-like ratio at one guard (the four-phase side under skew.py's guards was not obtained); anything on
+  silicon (rise == fall in prjxray, so the both-edge guard is untested by the model); a flow-built two-phase ring (all hand
+  STA). The x4 builds used the default placement groups (as four-phase x4), x1 used BD_RLOC=v3.
+- **For the owner (adopting is his call):** two-phase buys about 5 ns per loop trip on this ring at +80 % ring-control area. It
+  pays most where a trip is short; unrolling already spreads the trip, and the two only partly stack. The predicted 1.25x at x1
+  held (1.15-1.20x measured); the expected hard part (enable glitches) never appeared, while hold in the latch controllers did.
