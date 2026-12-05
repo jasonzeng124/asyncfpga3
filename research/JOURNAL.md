@@ -14629,3 +14629,26 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
 - Dry runs (BQ_MOCK=1 BQ_SKIP_REBUILD=1): 62 / 62 / 62 / 61 PASS, 527 / 527 / 527 / 524 calls; MOCK_CORRUPT=1 on xorshift_s1,
   image_resize_s2, collatz_s3, fill_s4: 0 of 4, exit 1. ~15 h per seed at item 66's rebuild pace. 31 of seed 1's routes are
   item 66's byte for byte (a repeat).
+### progress 21:42 (STATE OF PLAY, for a fresh session)
+- **Since 18:34:** storepred SLOWER (fill x2 +16.9 % at seed 1; parked: two stores in parallel on two RAM ports); dumpval_61
+  58 / 61, not exact (divmods / divmodu eventgraph crash on split dumps, cmpchain min one call +1 bench cycle): the dump split
+  does not land as an exact change; **board item 66 DONE 32 / 32 PASS**; **board item 67 FILED** (flow v20, 247 routes, four
+  runs); image_resize diagnosed (the load's own ring; storage stages at most -11.5 %, research/data/memorder/README.md);
+  **BDC_LOAD_OPLINK** committed opt-in (byte-identical unset; RTL clean on all 30 changed kernels with a vector) and its A/B
+  **suite13t_s5a_v20lo** filed (image_resize x 4 seeds, predicted -5 %, rule mean <= -3 %).
+- **Farm, in flight / queued:** dumpval_61 (3 left: image_resize, ipow, sumi3_mem; then write research/data/gsplit/README.md
+  section 7's result); suite13t_s5a_v18_4b_r1_r1 (sobel s4: its v20 spec by mk_board_specs.py --all --inplace --stagefix
+  --part-env that request, a rebuild with build/frontend = cloud/fixtures/frontend, --fill; item 67's seed 4 then has 62);
+  ouredge38_v20 (151 tasks, waiting for cores; collect38 + table38 -> the headline's v20 row, predicted 0.87); v20lo (4 x ~8 h,
+  behind ouredge38_v20).
+- **v20lo caveat:** with the latch, image_resize's auto marker becomes a per-row net (P 683607 = 32 x 21363 ps), and the flow's
+  trim rounds read P and the critical cycle off that marker: read each task's auto/log.txt trims before its call latency.
+  First local look (task 1, iteration 0, untrimmed): 1713 bench cycles against v18 s1's 1668 trimmed -- no sign of -5 % yet.
+- **Local:** /tmp/bot/lp/v20lo/image_resize_1 (v20lo task 1, worktree /tmp/bot/wt_lor; it saves state to
+  $SHARED/local_parts/v20lo every 5 min, so a new session can resume it with the same command, see the 20:5x entry).
+- **Next flow version (v21):** lutvar alone (61 / 61 identical); the dump split is out. Not v21: BDC_LOAD_OPLINK until v20lo says.
+- **Headline gap (> 1.5x on v16 routes):** the 7 unrolled and 3 predicated kernels wait for ouredge38_v20; fill and
+  image_resize are what no landed transform reaches; both need two accesses in flight (fill: two stores on two ports;
+  image_resize: two loads, or a load cell that takes its next address during an access) -- new machinery, not started.
+- **This node's build/frontend** was stale for 21 kernels until 20:5x (refreshed from cloud/fixtures/frontend): any local
+  check before then on those 21 kernels used old fixtures (none of today's results did).
