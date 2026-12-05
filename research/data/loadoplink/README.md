@@ -58,3 +58,27 @@ Local task 1 (an early read; the farm's task 1 is the result): a worktree at f52
 its cloud/fixtures/frontend, `$SHARED/local_parts/v20lo/research_tc -> $SHARED/research_tc`, then from the worktree:
 `TASK=1 OUT=$B/out RUNS=$B/runs JOBS=4 SHARED=$SHARED/local_parts/v20lo bash research/cluster/requests/suite13t_s5a_v20lo.sh`
 (B any local dir); it resumes from the state saved under $SHARED/local_parts/v20lo/state_v20lo/image_resize_1.
+
+## RESULT (suite13t_s5a_v20lo, 4 / 4 tasks, finished 2026-12-05 23:04 UTC): NOT ADOPTED -- mean -1.3 %, the rule asked <= -3 %
+Flow v20's environment + BDC_LOAD_OPLINK=1, image_resize x seeds 1-4, nextpnr a18 (8eb763d9512916cd), against flow v18's
+routes of the same seeds (v20's image_resize routes are v18's). Every task PASS 4 / 4 draws, rule-clean, EQUIVALENT,
+ffmux-clean. Call latency (lat_call_med_ns, measured band):
+
+| seed | v18 | with the latch | change |
+|---|---|---|---|
+| s1 | 20106 (1668 cyc, sdf 24458c60) | 20610 (1699 cyc, sdf 695de731, trims 3) | +2.5 % |
+| s2 | 21192 (1764 cyc, sdf 28222b2f) | 21168 (1758 cyc, sdf 4876c273, trims 4) | -0.1 % |
+| s3 | 19626 (1638 cyc, sdf 107e7aca) | 20754 (1713 cyc, sdf 30682750, trims 4) | +5.7 % |
+| s4 | 21432 (1777 cyc, sdf 80f55136) | 18558 (1543 cyc, sdf 19b3454c, trims 4) | -13.4 % |
+
+- Mean of the per-seed ratios -1.3 % (geomean -1.6 %), range -13.4 .. +5.7; mean latency 20589 -> 20273 ns. Predicted -5 %
+  (0 .. -10); the decision rule (mean <= -3 %) says no. The seed scatter (v18: 19626-21432, 9 %; this arm 18558-21168, 14 %)
+  is larger than the effect, as the graph's -5.9 % on one route suggested it might be.
+- **The marker confound (above), read before the latencies:** in all four tasks the auto marker was the per-row net for
+  every round (P 615829-701837 = 32 rows), the trim round 1 took 47-56 lines on that graph's cycle, moved 3-4 chains, and
+  round 2 lowered P by 0.3-0.9 % (v18's trims: 0-1.9 %). So the trims ran on a different cycle than v18's, by at most about
+  1 % of the arm's latency on this evidence; that does not reach the rule's -3 % either.
+- **The knob is removed** (PROGRAM 12-03 18:30: a knob lives only while its A/B runs): bdc/emit.py is again exactly
+  678b76ac41^'s (git diff empty), which was byte-identical with the knob unset. loadoplink.patch here keeps the change.
+- **Does not show:** whether two loads in flight (the next storage step the graph allows, -11.5 % on one route) would pay;
+  that needs a load cell that takes its next address during an access -- new machinery, not started.

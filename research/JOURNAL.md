@@ -14657,3 +14657,15 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
 - Failures as at 19:30 and nothing new: divmods / divmodu eventgraph crash on the split dumps (dumps EXACT), cmpchain min one
   call +1 bench cycle. image_resize s1 still running. research/data/gsplit/README.md section 7, dumpval_61_rows.tsv.
 ### progress 23:07 (session end: dumpval_61 still 60 / 61 -- image_resize s1's two rows are the next session's to add to research/data/gsplit/README.md section 7; nothing else changed since the state of play above)
+
+## Session 2026-12-05 23:09 UTC -- cluster-research-31680830-2 (same job as -1, ends 2026-12-06 23:24 UTC; /tmp kept; PROGRAM read through f02a74ba15, nothing new) -- (in progress)
+Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d224472232d5d); flow routes on npnr_a18 8eb763d9512916cd   Seeds: 1-4
+### progress 23:11 (**suite13t_s5a_v20lo: the load-address latch NOT ADOPTED -- image_resize call latency mean -1.3 % (geomean -1.6 %, range -13.4 .. +5.7) over 4 seeds, the rule asked <= -3 %; the knob is removed**; sobel s4 refiled)
+- research/data/loadoplink/README.md RESULT: all four PASS rule-clean EQUIVALENT; seed scatter (9-14 %) larger than the effect
+  (predicted -5 %, 0 .. -10). The per-row marker confound was read first: trims ran on the per-row graph's cycle in every round
+  (P -0.3 .. -0.9 % from trims, v18's 0 .. -1.9 %), worth about 1 % at most -- not enough to reach the rule.
+- BDC_LOAD_OPLINK removed from bdc/emit.py (the file is again 678b76ac41^'s exactly; that state was byte-identical unset).
+- suite13t_s5a_v18_4b_r1_r1 (sobel s4, v18's trim-only resume) was PREEMPTED after 5 min and the runner closed it without a
+  result: **suite13t_s5a_v18_4b_r1_r2 FILED**, the same body. dumpval_61's task 24 (image_resize s1) restarted, still running.
+- npnr's READY: rule6 (exact rule speed-ups, 0.862 of v19's rule CPU, 17:02) and its race-check-every-round proposal (18:34)
+  are read: rule6 + lutvar make flow v21 (exact); the race check needs an A/B (it changes sizes) -- answered in FOR-NPNR next.

@@ -228,14 +228,6 @@ MEM_2PORT = os.environ.get("BDC_MEM_2PORT", "0") == "1"
 # reaching the RAM before the store of k -- is the analysis's to vouch for (no deps), as for TOKLINK; formal asked
 # (research/FOR-FORMAL.md 2026-11-30). Negative control: kernels/rawdep2 with its deps list stripped.
 STORE_OPLINK = int(os.environ.get("BDC_STORE_OPLINK", "0") or 0)
-# BDC_LOAD_OPLINK=N (opt-in, 2026-12-05; unset / 0: byte-identical): N link stages on the ADDRESS operand of every load
-# station of a memory controller (a channel with a net; one absorbed into a station is skipped and said so). A load
-# station acknowledges its address only when its z is acknowledged and its port is quiet (bdc/mem.py `hold`), so the
-# address computation (image_resize: four fused adds) waits for the whole RAM round trip before it may start on the next
-# address; with a latch it is released when the latch closes. Program order is untouched: the station still issues only
-# when its token (if any) and its own previous access allow -- the latch changes when the address is computed, not when
-# the RAM sees it. Graph prediction, image_resize v20 s1 (research/data/memorder/README.md): -5.9 %.
-LOAD_OPLINK = int(os.environ.get("BDC_LOAD_OPLINK", "0") or 0)
 # BDC_MEM_TOKLINK_DEPTH=D (opt-in, 2026-11-30; default 1: byte-identical): the BDC_MEM_TOKLINK latch becomes a D-stage
 # bd_pipe, so a load may run up to D iterations ahead of its store (at 1 the load of k+2 waits for the store of k). The
 # premise is TOKLINK's at distance D (formal asked, research/FOR-FORMAL.md 2026-11-30).
@@ -3163,16 +3155,6 @@ class Emitter:
                 LINK_DEPTHS[f"ulink_{vname(v)}"] = max(LINK_DEPTHS.get(f"ulink_{vname(v)}", 0), STORE_OPLINK)
             print(f"emit: BDC_STORE_OPLINK: {func.name}: {STORE_OPLINK} stage(s) on "
                   f"{sorted('ulink_' + vname(v) for v in add)}", file=sys.stderr)
-        if LOAD_OPLINK and self.load_oplink:
-            # BDC_LOAD_OPLINK (see the knob): every load's address becomes a link of N stages
-            add = {v for v in self.load_oplink if v in self.ch and v not in self.mem_absorbed}
-            for v in sorted(self.load_oplink - add):
-                print(f"emit: BDC_LOAD_OPLINK: {func.name}: no link on %{v} (no channel)", file=sys.stderr)
-            self.linked = set(self.linked) | add
-            for v in add:
-                LINK_DEPTHS[f"ulink_{vname(v)}"] = max(LINK_DEPTHS.get(f"ulink_{vname(v)}", 0), LOAD_OPLINK)
-            print(f"emit: BDC_LOAD_OPLINK: {func.name}: {LOAD_OPLINK} stage(s) on "
-                  f"{sorted('ulink_' + vname(v) for v in add)}", file=sys.stderr)
         # ...and how many stages each of those links is, which is 1 everywhere
         # except on the short cycles that would otherwise sit under the floor.
         self.depth = ring_depths(func, self.linked, exclude=self.mem_absorbed)
@@ -3305,7 +3287,6 @@ class Emitter:
         self.accessor_info = {}
         self.mc_info = {}
         self.store_oplink = set()
-        self.load_oplink = set()
         chain_of = {}     # accessor node index -> (mc_inst, accessors, one program-order chain?, why not): _check_deps_on_chain
 
         for mc_idx, node in enumerate(nodes):
@@ -3469,8 +3450,6 @@ class Emitter:
                 if (STORE_OPLINK and chained and load_first and k == 1 and acc.op == "store"
                         and all(_mc_marked(nodes[i]) for i in ordered)):
                     self.store_oplink.update(acc.operands[:2])   # BDC_STORE_OPLINK: the store's address and data
-                if LOAD_OPLINK and acc.op == "load":
-                    self.load_oplink.add(acc.operands[0])       # BDC_LOAD_OPLINK: the load's address
                 if chained and k == 0 and load_first:
                     info["z_fork"] = (tok_req, tok_ack)   # _op_load: z -> {its consumer, the token}
                     if MEM_TOKLINK and all(_mc_marked(nodes[i]) for i in ordered):
