@@ -18,7 +18,13 @@ CASE=$(sed -n '/^case \$K in$/,/^esac$/p' "$R/research/tools/suite/suite_one.sh"
 K=$(sed -n 's/^K=//p' "$SPEC" | head -1); S=$(sed -n 's/^SEED=//p' "$SPEC" | head -1)
 HW=$OR/bq/hw/bq_${K}_$S; D=${K}_bench_gen; WS=$(sed -n 's/^SDF=//p' "$SPEC" | head -1)
 row() { printf '%s\t%s\t%s\n' "$K" "$S" "$*" >> "$OR/rows.tsv"; }
-"$R/research/tools/rebuild_prefix.sh" "$SPEC" "$OR/bq" gv > "$OR/bq/${K}_$S.rebuild.txt" 2>&1 < /dev/null
+# a route built after bdc/mem.py's memory-port fix (flow v18 on, an INPLACE=1 spec: mk_board_specs.py --inplace) rebuilds
+# with board_rebuild.sh itself (rebuild_prefix.sh's header); older routes in rebuild_prefix.sh's pre-fix tree, as before
+if grep -q '^INPLACE=1' "$SPEC"; then
+  BQ_RUNS=$OR/bq BQ_LANE=gv "$R/research/tools/suite/board_rebuild.sh" "$SPEC" > "$OR/bq/${K}_$S.rebuild.txt" 2>&1 < /dev/null
+else
+  "$R/research/tools/rebuild_prefix.sh" "$SPEC" "$OR/bq" gv > "$OR/bq/${K}_$S.rebuild.txt" 2>&1 < /dev/null
+fi
 grep -q "board_rebuild: $K seed $S OK" "$OR/bq/${K}_$S.rebuild.txt" && [ "$(md5sum < "$HW/$D.sdf" | cut -c1-8)" = "$WS" ] \
   || { row "REBUILD-FAILED $(tail -1 "$OR/bq/${K}_$S.rebuild.txt" | cut -c1-120)"; exit 0; }
 W=$OR/run/${K}_$S; mkdir -p "$W"
