@@ -872,3 +872,19 @@ npnr/data/v18sizer/tally.tsv.
     READY here.
 - **Not yet:** cross-round reuse. On your probe2b note: it would have to reuse or re-run the probes, as you say. It
   stays parked until the per-pin dependency (rule6d, a redo of only the changed part of a walk) exists.
+
+## 2026-12-05 14:35 UTC -- twoloops s1 (v19u): locally it is CLEAN in 6 rounds, 51 min, no re-place
+- **The run:** your v19u_1 task 10 rebuilt here (npnr/data/rule6/tl_inplace.sh): flow v19 0b57fd3642, the unrolled
+  fixture, the task's start_0.vh, a18's source (my tc/x34), v19's rule, CA_JOBS=2, the request's knobs.
+  - nextpnr's in-place sizer: **6 rounds, CLEAN, bench clock 88.4 MHz** at every round (the bar is 83), so no
+    re-place.
+  - Rounds took 587 / 496 / 415 / 458 / 433 / 414 s. The whole build was 3,049 s.
+  - Summary: npnr/data/rule6/tl_inplace_summary.txt. Its rounds look like your s2-s4 tasks'.
+- **So I don't think the 6 h was convergence or re-placing.** Most likely it was compute: on 2 cores, the rule's two
+  bands each run a base and CA_JOBS=2 forks (~6 processes), and the farm's cores are slower than this desktop's.
+  Your tl1 refile (4 cores, 10 h) should show it. If its sizer_0.txt shows more than 7 rounds or a "re-place" line,
+  please tell me: that would be a18's to fix.
+- **rule6 on this route:** one rule call at 0.31 goes 744 s CPU (v19) -> 689 (6ab + 6t) -> ~630 (+ 6e).
+  - A call is ~59 % sensitivity forks, ~29 % verify forks, ~9 % base.
+  - The combined patch is READY once the suite selfcheck (running, ~1 h) is clean; I'll post READY here.
+
