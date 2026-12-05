@@ -11,7 +11,7 @@ set -uo pipefail
 SPEC=$(readlink -f "$1"); BQ=$(readlink -f "$2"); XS=$(readlink -f "$3"); T0=$(readlink -f "$4"); OUT=$5
 R=$(cd "$(dirname "$0")/../../.." && pwd); T=$R/research/tools/ouredge
 mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
-Z=$R/$(sed -n 's/^SIZES=//p' "$SPEC" | head -1)
+Z=${OE_Z:-$R/$(sed -n 's/^SIZES=//p' "$SPEC" | head -1)}   # OE_Z: edge_task.sh's line lengths (an INPLACE route's sizer sizes)
 cp "$T0" "$OUT/trims_0.txt"; : > "$OUT/log.txt"
 negsum() { awk -F'\t' 'NR > 1 && NF >= 3 { if (!($3 in m) || $2 < m[$3]) m[$3] = $2 } END { s = 0; n = 0; for (k in m) { n++; s -= m[k] } print n, s }' "$1"; }
 negkeys() { awk -F'\t' 'NR > 1 && NF >= 3 {print $3}' "$1" | sort -u; }

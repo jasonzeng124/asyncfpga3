@@ -6,6 +6,7 @@
 # Steps (each is research/tools/ouredge/'s own tool, generalized by KE_D / KE_K):
 #   1. the route rebuilt byte for byte (the SDF and trimmed-fasm md5 the spec names) with $TC (the toolchain that routed
 #      it): research/tools/rebuild_prefix.sh, board_rebuild.sh in the tree before bdc/mem.py's memory-port fix.
+#      An INPLACE=1 spec (flow v18 on): board_rebuild.sh in this tree, line lengths from nextpnr's sizer (below).
 #   2. the vectors and the expected values as research/tools/corner/measband.sh makes them (suite_one.sh's case block;
 #      oracle_mem.sh and GATE_MEMEXP for a benchvec file, else the C through the kernel's oracle).
 #   3. ke_iter.sh: the knife-edge rule (ke_rule.sh: the measured band, every guard off, trim mode), iterated with the
@@ -42,9 +43,23 @@ log "edge_task $K s$S spec $SPEC TC $TC nextpnr $NP J $J"
 
 # 1. the route
 BQ=$O/bq; HW=$BQ/hw/bq_${K}_$S
-"$R/research/tools/rebuild_prefix.sh" "$SPEC" "$BQ" oe > "$O/rebuild.txt" 2>&1 < /dev/null
+# a route sized inside nextpnr (flow v18 on: INPLACE=1, mk_board_specs.py --inplace) is built after the memory-port fix and
+# rebuilds with board_rebuild.sh itself (2026-12-05); its line lengths are the sizer's last round (size_io.py's sizes.vh,
+# equal to the flow's sizes_I.vh), not the spec's SIZES (the start_I.vh it was synthesised from)
+IP=0; grep -q '^INPLACE=1' "$SPEC" && IP=1
+if [ "$IP" = 1 ]; then
+  BQ_RUNS=$BQ BQ_LANE=oe "$R/research/tools/suite/board_rebuild.sh" "$SPEC" > "$O/rebuild.txt" 2>&1 < /dev/null
+else
+  "$R/research/tools/rebuild_prefix.sh" "$SPEC" "$BQ" oe > "$O/rebuild.txt" 2>&1 < /dev/null
+fi
 grep -q "board_rebuild: $K seed $S OK" "$O/rebuild.txt" && [ "$(md5sum < "$HW/$D.sdf" | cut -c1-8)" = "$WS" ] \
   || res REBUILD-FAILED "($(tail -1 "$O/rebuild.txt" | cut -c1-120))"
+if [ "$IP" = 1 ]; then
+  ZL=$(ls -d "$BQ/sizer/bq_${K}_$S"/r[0-9]* 2>/dev/null | sort -V | tail -1)
+  [ -s "$ZL/sizes.vh" ] || res FLOW-FAILED "(INPLACE: no sizer sizes.vh under $BQ/sizer/bq_${K}_$S)"
+  cp "$ZL/sizes.vh" "$O/sizes_route.vh"; Z=$O/sizes_route.vh; log "INPLACE: line lengths from the sizer's $(basename "$ZL")"
+fi
+export OE_Z=$Z
 XS=$BQ/r/bq_${K}_$S/xray.sdf
 [ -s "$XS" ] || res FLOW-FAILED "(no prjxray SDF at $XS)"
 log "rebuilt: $(tail -1 "$O/rebuild.txt" | cut -c1-150)"

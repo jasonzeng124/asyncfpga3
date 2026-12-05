@@ -14483,3 +14483,11 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   (in place; edge_task.sh must rebuild INPLACE specs -- to check).
 - Sizer reach: 20 / 20 rebuilt at their sdf; first rule comparisons (collatz, brhash, ipow s1): the fixed rule proposes the
   same chains as v20's.
+### progress 14:59 (**ouredge38_v20 FILED**: our GLS edge on flow v20's routes of the 38 headline kernels, 151 tasks -- the headline's v20 row; predicted geomean 0.87 (0.80-0.95) against v16's 1.084)
+- research/tools/ouredge/edge_task.sh / ke_iter.sh: an INPLACE spec rebuilds with board_rebuild.sh in the tree, and its line
+  lengths come from the sizer's last round (sizes.vh, equal to the flow's sizes_0.vh on xorshift s1), not the spec's start
+  sizes. Older specs: unchanged path (rebuild_prefix.sh).
+- Local check, v20 xorshift s1: EDGE d3 / first fail d4 (the judge fails on this route), ratio 0.899, edge 13140 ns per call
+  set (v16's s1: 25884; Dynamatic's mean edge 12538). 22 min.
+- Sizer reach so far (9 of 24 compared): the fixed rule proposes v20's own chains on all 9 (collatz, brhash, ipow, lfsrfind,
+  horner, fold64, collatz64, isprime s2, nest3).
