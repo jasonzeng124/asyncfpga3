@@ -1,5 +1,5 @@
 #!/bin/bash
-#CLUSTER array=1-60 cores=2 mem=16G time=240
+#CLUSTER array=1-60 cores=2 mem=16G time=720
 # suite13t_s5a_v14fc8 (2026-11-29; STAGED in research/data/fusecap/, filed only if the local previews (varshift / collatz s1)
 # show a gain): flow v14 exactly (suite13t_s5a_v14_1a's body and environment) + BDC_MAX_FUSE_NODES=8 (bdc/emit.py: a fused
 # region may hold 8 ops instead of 4 -- a bound its own comment calls "not a measured one"; research/data/fusecap/) on the

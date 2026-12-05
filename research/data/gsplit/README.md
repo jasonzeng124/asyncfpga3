@@ -1,0 +1,217 @@
+# gsplit: the clocked bench harness out of the gate-level simulation (owner 2026-12-04 19:00, "this gls is so slow")
+
+Helper run, 2026-12-04 20:14 - 21:22 UTC (times from `date -u`). Routes: glsval's rebuilds, nextpnr-xilinx
+`research_tc/npnr_a16` (sha256 8ea1dd8ebae975ea, its build.log's 10 patch checks ok); nothing was routed here. Worktree `/tmp/bot/wt_gsplit` =
+origin/claude/research (3d952e827c) + `git apply` of gls_rule_portb.patch, corner_audit_padstall.patch, glsfast.patch
+(in that order). No route was built (no nextpnr run, no toolchain change): every route below is glsval's rebuilt
+route (`/tmp/bot/runs/glsval/<k>/hw_new`, nextpnr as in glsval's local check) and every GLS env is glsval's `new2/env`
+(glsfast path, same draw). Everything here is the decoded-netlist GLS with prjxray SDF delays (fid models, m50 draw).
+
+## 1. The measurement: how much of a draw is the harness
+
+Route collatz s1, glsval's draw (K 10101), the glsfast path (`new2/env`), one vvp per arm, `vvp -v` + `/usr/bin/time -v`.
+
+**Method A, the A/B (the number to read).** The same draw run twice from the same env: (base) netlist_baked.v as the
+flow runs it; (split) the same netlist with the harness interior replaced by the cycle-level model of section 2. The
+kernel, its boundary, the PS7 model and the runt monitor are byte-identical gate-level instances in both arms, and the
+run.log lines are identical, so the difference is the harness interior's gate-level cost minus the model's own cost.
+
+| collatz s1, draw 10101 | vvp s | compile s | RSS GB | time steps | thread wake-ups | assign events | other events |
+|---|---|---|---|---|---|---|---|
+| base (glsfast) | 283 | 30 | 1.75 | 15.5 M | 90.7 M | 72.3 M | 43.7 M |
+| split (levelized model) | 114 (first version, same work per edge) / 128 (final; load 8-10) | 6 | 0.48 | 13.5 M | 35.9 M | 17.2 M | 40.2 M |
+| split (event mode) | 112 | 34 | 0.53 | 13.3 M | 35.8 M | 17.0 M | 43.9 M |
+| split + 2 extra levelized passes per edge (model-cost probe) | 161 | 6 | 0.48 | 13.5 M | 35.9 M | 17.8 M | 40.2 M |
+
+**Method A', what the split's time is made of** (collatz, same draw, two groups of runs each started together; node
+load 15-21 on 16 cores, so absolute seconds are inflated, read the differences inside a group): 20:58, split with the
+runt monitor 139 s / without it 88 s; 21:00, all without the monitor: levelized 80 s, levelized + 2 extra passes per
+edge 114 s (17 s per pass), event mode 63 s. So, of a split draw: **runt monitor ~50 s (36 %), kernel + boundary + clock + PS7
+~53 s (38 %), levelized model ~27 s (19 %; event mode ~10 s)**.
+
+- **Harness share of the base draw's vvp time: ~65-70 %.** Scaling the 21:00 split to the 114 s run that ran beside the
+  base's load: model ~22 s, monitor ~41 s, kernel + boundary + PS7 ~44 s; base 283 s = harness interior gate level
+  ~191 s (283 - 114 + 22) + runt monitor ~41 s (~15 %) + kernel / boundary / PS7 ~44-50 s (~16-18 %).
+- Thread wake-ups fall 60 %, assign events 76 %; "other" events barely move (they are the kernel's and the monitor's).
+
+**Method B, value changes per class (what the events are).** `$dumpvars(1, top)` over 30-35 us (417 bench cycles,
+inside call 5), each net's value changes attributed to the cell class that drives it (through its ICBUFs)
+(`research/tools/gsplit/vcd_split.py`):
+
+| class | base: changes | % | split: changes | % |
+|---|---|---|---|---|
+| clock tree (BUFG -> every flop's CK, 2 per cycle) | 1 606 540 | 70.9 | 103 540 (122 boundary flops + PS7) | 15.2 |
+| kernel (bridge_i.udut.*, 1234 cells) | 539 764 | 23.8 | **539 764** (identical: 97 719 cell outputs + 442 045 wires) | 79.5 |
+| harness interior (1800 FF, 3831 comb) | 98 090 | 4.3 | 27 309 model regs | 4.0 |
+| constants, PS7, boundary cells, loops, latches | ~20 000 | 0.9 | ~8 000 | 1.2 |
+
+So the harness's cost is the clock: 1924 flops x 2 clock-wire changes per cycle, each waking the fid flop model; the
+interior logic itself changes ~65 cells per cycle. The kernel did exactly the same work in both arms.
+
+**What these cannot show.** Value changes are not time: a flop's clock edge costs several thread wake-ups in the fid
+model, a kernel LUT input change a transport assign plus a sample event; only method A gives time, and its split arm
+includes the model's own cost (the probes' 17-23 s per pass come from runs under load). Walls are single runs
+on a shared node (load 8-10 of 16; the main session's simulations ran beside these), so +-15 % per run; the base and
+split arms of section 3's end-to-end check ran at the same time, which is the fair wall comparison. One route (collatz)
+for the split of the kernel's share; xorshift and test_memory_1 below give the same direction.
+
+**What is left for an engine:** after the split a collatz draw is ~115-140 s of vvp: the kernel + its boundary at
+gate level ~45-55 s (80 % of the remaining value changes are the kernel's), the runt monitor (GATE_RUNTS=1,
+gen_runt_mon.py, 161 watched nets) about as much, the model ~20-27 s levelized / ~10 s event mode. The monitor's cost
+was its wiring, not its work, and is fixed in a separate patch (section 4a): with it a split collatz draw is ~90-100 s,
+of which the kernel + boundary is over half. An engine for the kernel's ~1.2-1.4k cells and ~8-10k routed wires is what
+remains; the harness is no longer the cost.
+
+## 2. The prototype: what is split and how the boundary is chosen
+
+`research/tools/gsplit/gsplit.py ENV ROUTED_JSON OUT.v [MONITOR.v ...]` reads gen.py's `netlist_baked.v`, `names.map`
+and nextpnr's routed JSON (kernel names) and writes `netlist_split.v` (same `module top`, same instance names):
+
+- **Gate level, unchanged instances, delays and ICBUFs:** the kernel (cells named `bridge_i.udut.*`); any harness
+  combinational cell on a combinational loop (the bridge's own C-elements; 1 on collatz, 5 on test_memory_1);
+  latches, RAMB18 / DSP48 (kept whole: a RAM's bench-side port registers become boundary); and **the boundary**:
+  - the LAUNCH cone: the harness's combinational fan-in of every kernel input, back to and including the first flops;
+  - the CAPTURE cone: the harness's combinational fan-out of every kernel output, up to and including the first flops
+    (it also reaches PS7 RDATA directly: a status read mux; kept);
+  - the launch cone of every boundary flop's asynchronous pins (an ASYNC SR, a clock that is not the bench clock).
+  - PS7 model, BUFG, constants, pads.
+- **Cycle level (the interior):** every other harness cell. All interior flops are on the bench clock (checked; the
+  script stops otherwise), no interior cell reads a kernel or capture-cone net (asserted), no combinational loop in the
+  interior (checked).
+- **The model (default, levelized):** one process on the BUFG output's rising edge. It reads the gate-level nets it
+  depends on at the edge (boundary flops, launch LUTs, PS7 outputs: all launched by this clock after the edge, so
+  pre-edge values), evaluates the interior LUT / F7-F8 / CARRY4 functions in topological order at zero delay (LUT:
+  INIT index, and on any x / z pin the gate's own `?:` tree, FID_LUT6's x behaviour), clocks every flop
+  (`SR === 1 ? SRVAL : CE ? D : Q`), applies ASYNC clears after the edge and at t = 2 ns.
+  - Outputs a gate-level cell or a monitor reads: a flop's Q **at its own clock arrival + TCKQ** (exactly when the
+    gate's Q moves; 527-708 ps on collatz); a combinational net is evaluated again **half a measured bench period
+    after the edge** and driven then (it may read gate nets that move after the edge: a boundary flop's Q, a PS7
+    output). Its routed ICBUFs to the gate-level readers are kept.
+- **Event mode (`GSPLIT_MODE=event`):** the same interior as zero-delay structural LUTs (the `?:` tree) / muxes /
+  carries, flops in one edge process whose visible Q moves at clock arrival + TCKQ only when it changes, ASYNC SR acting
+  on its net, outside-read comb nets as 2 ns transport copies.
+- **Sizes (collatz / xorshift / test_memory_1):** gate level 1458 / 1738 / 1492 LUTs, 122 / 182 / 143 flops, 9538 /
+  11444 / 9948 ICBUFs; model 3509 / 3469 / 3719 LUTs, 1800 / 1732 / 1807 flops, 29590 / 29174 / 31213 ICBUFs dropped.
+  Boundary: launch comb 216 / 321 / 247, capture comb 86 / 123 / 114.
+
+**The first version was wrong, and the comparison caught it:** test_memory_1 hung (no BENCHRES at all) when the
+combinational outputs were driven right after the edge from the new interior state and the OLD value of a boundary
+flop (a write-response path reads its own boundary flop's Q through an interior LUT); a per-edge flop-by-flop VCD diff
+found it (first differing flop at 1.050 us). Evaluating those outputs half a period later fixed it; collatz and xorshift
+had passed with the wrong version, so one route per kernel does not prove the model.
+
+## 3. Results: IDENTICAL on all three routes
+
+Compared exactly as glsval.sh: bench_gate.sh's verdict line (its own Python, cut out at run time) and every BENCH* /
+RUNT* / MEMPORT* / RAMB18 line, against glsval's glsfast run (`new2`) on the same route and draw.
+
+| route | draw | lines | levelized | event mode | vvp s base -> levelized -> event | compile s base / lev / ev |
+|---|---|---|---|---|---|---|
+| collatz s1 | 10101 | 172 | IDENTICAL | IDENTICAL | 283 -> 128 -> 112 | 30 / 6 / 34 |
+| xorshift s1 | 10102 | 173 | IDENTICAL | IDENTICAL | 424 -> 164 -> 133 | 37 / 7 / 39 |
+| test_memory_1 s4 (arrays, 2 RAMB18) | 10403 | 74 (incl. BENCHMEM arrays) | IDENTICAL | IDENTICAL | 92 -> 17 -> 10 | 32 / 6 / 39 |
+
+(base vvp of xorshift ran under the heaviest load; read the end-to-end walls below for before / after.)
+
+**End to end, the flow's draw path** (`research/tools/gsplit/gsplit_val.sh`: bench_gate_m50.sh twice AT THE SAME TIME
+on the same route, glsfast vs `GLS_SPLIT=1` (levelized), K = 10000 + 100 seed + 1, GATE_RUNTS=1, GATE_MEMEXP; whole
+wall incl. gen.py, the cached decode / SDF, compile, vvp, verdict):
+
+| route | draw | base vs split | wall s base -> split |
+|---|---|---|---|
+| collatz s1 | 10101 | IDENTICAL | 400 -> 153 |
+| collatz s1 | 10102 | IDENTICAL | 390 -> 162 |
+| test_memory_1 s4 | 10401 | IDENTICAL | 164 -> 80 |
+| xorshift s1 | 10101 | IDENTICAL | 452 -> 210 |
+
+**ANNOTATE_DONE** (`research/tools/gsplit/annotate_split.sh`: gsplit.py on `netlist.v`, `annot.sdf` cut to the CELLs
+kept at gate level, cells/gls/tb_gate.v through iverilog's annotator): all three print ANNOTATE_DONE with **0 SDF
+warnings / errors** (11163 / 13395 / 11610 CELLs kept). The check can fail: the same split netlist with the UNCUT
+annot.sdf gives 35129 / 34637 / 37051 SDF warnings.
+
+**Negative controls (collatz s1, draw 10101), each must come out DIFFERENT:**
+- `GSPLIT_NEG=cap_early`, a harness model that captures one cycle early (the interior reads what each capture flop is
+  about to sample, its D, instead of its Q): **DIFFERENT**, both modes. Every call's latency is one bench cycle shorter
+  (call 0: cycles 258 -> 254, latmin 124 -> 123; call 1: 6 -> 5 ...; total cycles 3790 -> 3722) and FSMST differs,
+  while the verdict still says PASS 17/17: only the per-call lines catch it, which is why glsval compares them.
+- `GSPLIT_NEG=early`, the model's flop outputs 1 ps after the clock buffer's edge (inside the boundary flops' hold
+  window) and its comb outputs 1 ps later: **DIFFERENT** from call 0 (odata 0x81 where the C says 0x6f, the bench's
+  illegal-transition sticky set (ill=1d), runs of one call disagreeing (mism_st=3 in call 2)); the full run: **FAIL 8/17, cycles 203021, MISMATCH in calls 2, 4,
+  13** (902 s of vvp: the hold violations it causes are slow to simulate).
+- (The first, wrong version of the model, section 2, is a third: it hung test_memory_1.)
+
+## 4. What is left
+
+- **The bar is 61 routes** (owner: glsval-style, one route of every kernel, before it replaces the old path, no switch
+  after). This is 3. A farm request: glsval_61's script with `GLS_SPLIT=1` as the new arm (gsplit_val.sh is that per
+  route). Kernels with DSP48 or more RAM ports, and the two-port / padstall kernels, are untested.
+- **Unchecked assumptions** (the 61-route bar is the empirical check): the interior closes timing at the bench clock
+  (the model has no setup / hold check on interior flops); a PS7 output or boundary flop
+  read by the interior has settled by the edge after it moved; comb outputs settle and reach their readers within
+  half a period + wire (12 ns clock: 6 ns + <= ~3.5 ns ICBUF); an ASYNC SR from the PS7 only asserts at t = 0 (true in
+  ps7_bench.v) - an interior-driven one is applied after the edge.
+- **Not integrated:** `GLS_SPLIT=1` is a switch in build_ps.sh (the owner wants none after landing); GATE_ANNOTATE=1
+  in bench_gate.sh still compiles the whole netlist.v (annotate_split.sh is the split's check); gsplit.py lives in
+  research/tools/gsplit and would move into cells/gls (a memo key of every flow in flight: lands with a flow version).
+- **Speed next:** with the monitor fix below, the kernel + boundary is over half of a split draw's vvp time. Event
+  mode cuts the levelized model's ~20-27 s to ~10 s but compiles ~30 s slower (3.5k GS_LUT6 instances), so it pays only
+  on long draws (sobel / video_filter) until a lighter LUT primitive gets both. Then the engine (20:35 section) for the
+  kernel only.
+
+## 4a. A side finding: the runt monitor's 161-bit vector (runt_scalar.patch, separate)
+
+gen_runt_mon.py assigned every watched net into one `wire [NN-1:0] s` and watched `s[g]` in a generate loop, so each
+change of any watched kernel net was sent to all 161 bit-selects. `runt_scalar.patch` (cells/gls/ps/gen_runt_mon.py)
+emits one scalar `always @(tb_ps.dut.nX)` sampler per net instead (same code inside, same `edge_` calls); the
+generated file differs from today's only in those lines (checked on all three routes).
+
+| run (same draw as section 3) | lines vs glsfast's new2 | vvp s |
+|---|---|---|
+| collatz split, vector monitor / scalar monitor (paired, 21:06, load ~22; the scalar one hand-made, the patch's output up to reg names) | IDENTICAL / IDENTICAL | 141 / 90 |
+| collatz split, no monitor at all (20:58 group) | (no RUNT lines) | 88 |
+| collatz split / xorshift split / test_memory_1 split, scalar monitor (21:09, load ~23) | IDENTICAL x 3 | 100 / 118 / 19 |
+| collatz BASE (glsfast, full harness), vector / scalar monitor (paired, 21:15, load ~22) | IDENTICAL / IDENTICAL | 341 / 271 |
+
+It touches cells/gls (a memo key of the flows in flight), so it lands like glsfast: with a flow version, after the
+same glsval-style check.
+
+## 5. Reproduce
+
+```
+W=/tmp/bot/wt_gsplit; G=/tmp/bot/runs/glsval
+git -C /tmp/bot/repo worktree add $W origin/claude/research      # 3d952e827c
+cd $W && for p in twoport/gls_rule_portb padstall/corner_audit_padstall glsfast/glsfast; do git apply research/data/$p.patch; done
+git apply /tmp/bot/runs/gsplit/gsplit.patch
+# direct A/B on glsval's env (same route, same draw as glsval's new2):
+mkdir -p /tmp/x/split/fid && cp $G/collatz/new2/env/fid/equiv.txt /tmp/x/split/fid/ && cd /tmp/x/split
+python3 $W/research/tools/gsplit/gsplit.py $G/collatz/new2/env $G/collatz/hw_new/collatz_bench_gen_routed.json netlist_split.v $G/collatz/new2/env/runt_mon.v
+$W/research/tools/gsplit/run_env.sh $PWD netlist_split.v $G/collatz/new2/env/runt_mon.v          # VEC=..., MEMEXP=1 for arrays
+(cd $W && research/tools/fifteen/kernel_oracle.sh collatz < research/data/eventgraph/gate/col18.hex) > /tmp/x/exp.txt
+$W/research/tools/gsplit/judge.sh $PWD /tmp/x/exp.txt $G/collatz/new2/env/run.log $G/collatz/new2.verdict
+#   GSPLIT_MODE=event: event mode; GSPLIT_NEG=cap_early | early: the negative controls
+# end to end, the flow's draw (base and split at the same time):
+cd $W && research/tools/gsplit/gsplit_val.sh $G/collatz/hw_new collatz_bench_gen 1 research/data/eventgraph/gate/col18.hex /tmp/x/exp.txt /tmp/x/val
+#   test_memory_1: oracle by ORACLE_RUNS=2 ORACLE_MEMOUT=memexp.txt research/tools/suite/oracle_mem.sh test_memory_1 research/data/suite/vec/test_memory_1.hex,
+#   then gsplit_val.sh ... test_memory_1_bench_gen 4 research/data/suite/vec/test_memory_1.hex exp.txt OUT memexp.txt
+# annotation check:
+research/tools/gsplit/annotate_split.sh $G/collatz/new2/env $G/collatz/hw_new/collatz_bench_gen_routed.json /tmp/x/annot $G/collatz/new2/env/runt_mon.v
+# the event split (method B): dump_mon.v as in /tmp/bot/runs/gsplit/collatz/vcd_base, then
+python3 $W/research/tools/gsplit/vcd_split.py NETLIST netlist_split.v.class.tsv win.vcd
+```
+
+Run dirs: `/tmp/bot/runs/gsplit/<k>/{base,split,ev,val,annot,mon_new_split}`, collatz also `val_j2`, `vcd_base`,
+`vcd_split`, `prof2`, `prof_nomon`, `prof_split2`, `pn_*`, `mon_*`, `pair_base_*`, `neg_*`, `ev_neg_cap_early`.
+Patches (relative to the worktree's base, origin/claude/research + the three patches): `/tmp/bot/runs/gsplit/gsplit.patch`
+(new files listed in `gsplit.files`, plus the GLS_SPLIT hook in build_ps.sh) and, separately,
+`/tmp/bot/runs/gsplit/runt_scalar.patch` (cells/gls/ps/gen_runt_mon.py only).
+
+## 4. The farm check, gsplitval_61 (2026-12-05, request at 65f2207445): 61 / 61 IDENTICAL, both runs
+- One route per kernel (glsval_61's 61 specs, rebuilt byte for byte). One m50 draw per route three times: old = the branch
+  + the task patches + glsfast; new1 / new2 = + gsplit.patch + runt_scalar.patch with GLS_SPLIT=1 (new1 makes the route's GLS
+  cache, new2 reads it). Compared: the verdict line and every BENCH / RUNT / MEMPORT / RAMB18 line of run.log.
+- **Result: IDENTICAL / IDENTICAL on all 61** (rows: gsplitval_61_rows.tsv; K, seed, same1, same2, t_old, t_new1, t_new2).
+- **Draw wall:** summed 89339 -> 20826 / 20674 s (0.233 / 0.231 of the glsfast path). Per route, new2 / old: median 0.253,
+  0.140 (simple_example_1) to 0.370 (collatz64). Sequential runs on shared farm nodes.
+- This meets the owner's bar (12-04 19:00: the same verdict and the same per-call times on one route of every kernel).
+  It lands with v19 as the only path: GLS_SPLIT's switch goes, and the annotate check (ANNOTATE_DONE, SDF warnings) joins the
+  draw path.

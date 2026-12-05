@@ -283,8 +283,102 @@ GUARD_LO = 0.772          # request may run this fraction of its predicted delay
 GUARD_HI = 1.155          # select may run this multiple of its predicted delay
 
 
+_UNSET = object()
+_IDX = {}           # cache of walk()'s indexes: key -> (the objects it was made from, index); a few entries
+
+
+def _cache(key, objs, make):
+    e = _IDX.get(key)
+    if e is not None and all(a is b for a, b in zip(e[0], objs)) and e[1] == tuple(len(o) for o in objs):
+        return e[2]
+    r = make()
+    if len(_IDX) >= 16:
+        _IDX.pop(next(iter(_IDX)))
+    _IDX[key] = (objs, tuple(len(o) for o in objs), r)
+    return r
+
+
+def _feed_srcs(feed):
+    """The pins with a storage feedback arc out (feed: {(o, ip)})."""
+    return _cache(("f", id(feed)), (feed,), lambda: {o for o, _ in feed})
+
+
+def _stop_index(binc, stops):
+    """(rev {input pin: [storage nodes it feeds]}, pos {storage node: its place in `stops`' iteration order})."""
+    def make():
+        rev = {}
+        for o in stops:
+            for ip, _ in binc.get(o, ()):
+                rev.setdefault(ip, []).append(o)
+        return rev, {o: i for i, o in enumerate(stops)}
+    return _cache(("s", id(binc), id(stops)), (binc, stops), make)
+
+
+def _incoming(edges, stops):
+    """(binc {pin: [(src, w), ...]}, srcs_of {pin: {src, ...}}, feed {(storage node, its own feedback input)}).
+    corner_audit's CA_FAST puts its own in place (research/tools/ca_fast.py incoming: the same objects, made from
+    the base run's, with the changed pins' arcs re-read)."""
+    binc, srcs_of = defaultdict(list), defaultdict(set)
+    for s, lst in edges.items():
+        for d, w in lst:
+            binc[d].append((s, w))
+            srcs_of[d].add(s)
+    feed = {(o, ip) for o in stops
+            for ip, _ in binc.get(o, ()) if o in srcs_of[ip]}
+    return binc, srcs_of, feed
+
+
+def _side_pruned(edges, side):
+    """{src: [(dst, w) ... if (src, dst) not in side]} for every src of edges (rule E's early_edges).  corner_audit's
+    CA_FAST puts its own in place (research/tools/ca_fast.py side_pruned: the same dict, made from the base run's)."""
+    return {src: [(dst, delay) for dst, delay in links if (src, dst) not in side]
+            for src, links in edges.items()}
+
+
+def _load_walkc():
+    """walk()'s loop compiled from _walkc.c (beside this file), built at first use with the C compiler and this
+    Python's headers into this directory's __pycache__ (gitignored), one module per source and Python.  None when
+    it cannot be built or loaded: walk() then runs its loop in Python, which gives the same results.  Either way one
+    line on stderr says which walk runs, so a result says which it was."""
+    import hashlib, importlib.util, shutil, subprocess, sysconfig, tempfile
+    src = pathlib.Path(__file__).resolve().with_name("_walkc.c")
+    try:
+        suf = sysconfig.get_config_var("EXT_SUFFIX") or ".so"
+        tag = hashlib.sha256(src.read_bytes() + sys.version.encode() + suf.encode()).hexdigest()[:16]
+        so = src.with_name("__pycache__") / f"_walkc-{tag}{suf}"
+        if not so.exists():
+            cc = next((c for c in (os.environ.get("CC"), (sysconfig.get_config_var("CC") or "").split(" ")[0], "gcc",
+                                   "cc") if c and shutil.which(c)), None)
+            if cc is None:
+                raise RuntimeError("no C compiler ($CC, gcc, cc)")
+            so.parent.mkdir(parents=True, exist_ok=True)
+            fd, tmp = tempfile.mkstemp(dir=so.parent, suffix=suf)
+            os.close(fd)
+            try:
+                subprocess.run([cc, "-O2", "-shared", "-fPIC", "-I", sysconfig.get_paths()["include"], str(src),
+                                "-o", tmp], check=True, capture_output=True)
+                os.replace(tmp, so)
+            finally:
+                if os.path.exists(tmp):
+                    os.unlink(tmp)
+        spec = importlib.util.spec_from_file_location("_walkc", so)
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        print(f"skew: walk() compiled ({so.name})", file=sys.stderr)
+        return m
+    except Exception as e:                               # noqa: BLE001 -- any failure: the Python loop
+        why = f"{type(e).__name__}: {e}"
+        if isinstance(e, subprocess.CalledProcessError) and e.stderr:
+            why += " -- " + e.stderr.decode(errors="replace").strip().splitlines()[-1]
+        print(f"skew: walk() in Python ({why})", file=sys.stderr)
+        return None
+
+
+_WALKC = _load_walkc()
+
+
 def walk(walked_edges, stops, binc, feed, launch, longest, term=None,
-         floor=None, fhit=None):
+         floor=None, fhit=None, _resume=None):
     """Arrival tables from `launch`, ONE PER CROSSING COUNT.  Levels are
     kept apart deliberately.  Take the extremal over all of them and a
     longest path granted six crossings simply goes round the handshake
@@ -330,67 +424,103 @@ def walk(walked_edges, stops, binc, feed, launch, longest, term=None,
     # storage node under it is never seeded as a crossing.  Only (4)'s
     # strict request walks pass one; every other walk has term None and
     # is exactly the walk this function always did.
+    # The loop below, compiled (_walkc.c: the same loop over the same arcs in the same order, so the same tables,
+    # predecessors and seeds), when this Python could build it; the loop below runs for what it cannot represent.
+    if _WALKC is not None:
+        r = _WALKC.walk(walked_edges, stops, binc, feed, _feed_srcs(feed), AND_NODES, launch, longest, term, floor,
+                        fhit, _resume, K, len(walked_edges) + 1)
+        if r is not None:
+            return r
     cap = len(walked_edges) + 1
     out, pred_out = [], []
     seeds, seed_pred = {launch: 0}, {launch: None}
-    for lvl in range(K + 1):
-        tab, pred = dict(seeds), dict(seed_pred)
-        seeded = set(seeds)
-        frontier = list(seeds)
-        passes = 0
-        while frontier:
-            passes += 1
-            if passes > cap:
-                raise CombinationalCycle(sorted(frontier)[0])
-            nxt = []
-            for pn in frontier:
-                tv = tab[pn]
-                for d, w in walked_edges.get(pn, ()):
-                    if (pn, d) in feed:
+    # Speed, not semantics (2026-12-03): (a) a pin is expanded again only if its arrival changed since it was last
+    # expanded in this level -- arrivals only improve, so expanding it at the same value relaxes nothing (that is
+    # every duplicate in a frontier); (b) the feedback test is made only for pins that have a feedback arc out;
+    # (c) the crossing seeds visit only the storage nodes with an input in the level's table, in `stops`' own order.
+    # Frontiers, tables, predecessors and seeds are exactly those of the plain loops.
+    fsrc = _feed_srcs(feed)
+    rev, pos = _stop_index(binc, stops)
+    # _resume (out[:n], pred_out[:n]) (research/tools/ca_fast.py, a forked run): levels 0..n-1 of this same walk, known
+    # to be what the loop below makes here (no pin in them has an arc this run changed).  The walk goes on from the
+    # last of them: its crossing seeds, then levels n.. -- what the full loop does after making those levels.
+    start = 0
+    if _resume is not None:
+        out, pred_out = list(_resume[0]), list(_resume[1])
+        start = len(out) - 1
+    for lvl in range(start, K + 1):
+        if _resume is not None and lvl == start:
+            tab = out[lvl]
+        else:
+            tab, pred = dict(seeds), dict(seed_pred)
+            seeded = set(seeds)
+            frontier = list(seeds)
+            done = {}
+            passes = 0
+            while frontier:
+                passes += 1
+                if passes > cap:
+                    raise CombinationalCycle(sorted(frontier)[0])
+                nxt = []
+                for pn in frontier:
+                    tv = tab[pn]
+                    if done.get(pn, _UNSET) == tv:
                         continue
-                    # A node SEEDED at this level -- a storage output entered
-                    # by one deliberate crossing, or the launch itself at level
-                    # 0 -- is never relaxed again inside the level.  Reaching
-                    # it here means arriving through its own cell arc, which IS
-                    # a storage crossing, and the next level's seeding already
-                    # counts that one from the same tab[ip] + arc. Relaxing it
-                    # here used to OVERWRITE the seed's tab and pred after the
-                    # seed had been expanded (a stop is never re-expanded), so
-                    # every pin downstream kept the seed's arrival while
-                    # path_to() replayed a chain through the overwriting
-                    # arrival -- a chain that did not produce it. divergence()
-                    # and req_knob() read that chain.  No arrival but the
-                    # seeded stop's own entry changes: nothing was ever
-                    # expanded from the overwritten value.  test_skew_walk.py
-                    # has the minimal case.
-                    if d in seeded:
-                        continue
-                    if d not in tab or better(tv + w, tab[d]):
-                        tab[d] = tv + w
-                        pred[d] = (lvl, pn)
-                        # Record an arrival back at the launch, but never EXPAND
-                        # from it.  (At level 0 the launch is a seed, so the
-                        # check above already skips it there; this is what
-                        # keeps it from being expanded at deeper levels.)  The old condition was "d not in stops or
-                        # d == launch", and that second clause is a lap: it lets
-                        # the walk leave the launch, go round the launch's own
-                        # handshake loop, and set off again with a larger number,
-                        # forever, because every arc is positive and this is a
-                        # LONGEST-path relaxation.  Levels are kept apart precisely
-                        # so laps land at a deeper crossing count instead; the
-                        # clause quietly readmitted them at level 0.
-                        #
-                        # Measured: rule E on verify/soak_top.v -- 535 arcs, two
-                        # select gates -- ran five minutes and had to be killed.
-                        # Not slow: not terminating.  As a gate in check.sh that
-                        # would have hung the check rather than failing it.
-                        if d not in stops and not (term and d.startswith(term)):
-                            nxt.append(d)
-            frontier = nxt
-        out.append(tab)
-        pred_out.append(pred)
+                    done[pn] = tv
+                    fb = pn in fsrc
+                    for d, w in walked_edges.get(pn, ()):
+                        if fb and (pn, d) in feed:
+                            continue
+                        # A node SEEDED at this level -- a storage output entered
+                        # by one deliberate crossing, or the launch itself at level
+                        # 0 -- is never relaxed again inside the level.  Reaching
+                        # it here means arriving through its own cell arc, which IS
+                        # a storage crossing, and the next level's seeding already
+                        # counts that one from the same tab[ip] + arc. Relaxing it
+                        # here used to OVERWRITE the seed's tab and pred after the
+                        # seed had been expanded (a stop is never re-expanded), so
+                        # every pin downstream kept the seed's arrival while
+                        # path_to() replayed a chain through the overwriting
+                        # arrival -- a chain that did not produce it. divergence()
+                        # and req_knob() read that chain.  No arrival but the
+                        # seeded stop's own entry changes: nothing was ever
+                        # expanded from the overwritten value.  test_skew_walk.py
+                        # has the minimal case.
+                        if d in seeded:
+                            continue
+                        v = tv + w
+                        od = tab.get(d, _UNSET)
+                        if od is _UNSET or (v > od if longest else v < od):
+                            tab[d] = v
+                            pred[d] = (lvl, pn)
+                            # Record an arrival back at the launch, but never EXPAND
+                            # from it.  (At level 0 the launch is a seed, so the
+                            # check above already skips it there; this is what
+                            # keeps it from being expanded at deeper levels.)  The old condition was "d not in stops or
+                            # d == launch", and that second clause is a lap: it lets
+                            # the walk leave the launch, go round the launch's own
+                            # handshake loop, and set off again with a larger number,
+                            # forever, because every arc is positive and this is a
+                            # LONGEST-path relaxation.  Levels are kept apart precisely
+                            # so laps land at a deeper crossing count instead; the
+                            # clause quietly readmitted them at level 0.
+                            #
+                            # Measured: rule E on verify/soak_top.v -- 535 arcs, two
+                            # select gates -- ran five minutes and had to be killed.
+                            # Not slow: not terminating.  As a gate in check.sh that
+                            # would have hung the check rather than failing it.
+                            if d not in stops and not (term and d.startswith(term)):
+                                nxt.append(d)
+                frontier = nxt
+            out.append(tab)
+            pred_out.append(pred)
         seeds, seed_pred = {}, {}
-        for o in stops:
+        cand = set()
+        for ip in tab:
+            r = rev.get(ip)
+            if r is not None:
+                cand.update(r)
+        for o in sorted(cand, key=pos.__getitem__):
             if o == launch or (term and o.startswith(term)):
                 continue
             if not longest and o in AND_NODES:
@@ -645,8 +775,7 @@ def main():
     dead, jpath = T.false_arcs(edges)
     if dead:
         before = len(T.storage_nodes(edges))
-        for s in list(edges):
-            edges[s] = [(d, w) for d, w in edges[s] if (s, d) not in dead]
+        T.prune_dead(edges, dead)
         if len(T.storage_nodes(edges)) != before:
             print("             ABORT: pruning removed a feedback loop",
                   file=sys.stderr)
@@ -685,24 +814,14 @@ def main():
         print(f"             --and-join: {len(AND_NODES)} positive C-element node(s) "
               f"wait for their last reached input on the request walk")
     side_arcs = T.fastfall_side_arcs(edges)
-    early_edges = {
-        src: [(dst, delay) for dst, delay in links
-              if (src, dst) not in side_arcs]
-        for src, links in edges.items()
-    }
-    binc, srcs_of = defaultdict(list), defaultdict(set)
-    for s, lst in edges.items():
-        for d, w in lst:
-            binc[d].append((s, w))
-            srcs_of[d].add(s)
-
-    # A storage cell's own feedback arc is the one edge no walk may take: it is
-    # what makes the node hold, and following it turns every crossing walk into
-    # a positive cycle.  Every OTHER input arc is real inside a transaction --
-    # a latch opens on its enable, a C-element fires on its last input -- which
+    early_edges = _side_pruned(edges, side_arcs)
+    # binc / srcs_of: each pin's incoming arcs and sources.  feed: a storage
+    # cell's own feedback arc is the one edge no walk may take: it is what
+    # makes the node hold, and following it turns every crossing walk into a
+    # positive cycle.  Every OTHER input arc is real inside a transaction -- a
+    # latch opens on its enable, a C-element fires on its last input -- which
     # is exactly why the walk has to be allowed to cross storage at all.
-    feed = {(o, ip) for o in stops
-            for ip, _ in binc.get(o, ()) if o in srcs_of[ip]}
+    binc, srcs_of, feed = _incoming(edges, stops)
 
     def fwd(launch, longest, term=None):
         """walk() over this design's graph: every arc for the select's LONGEST
@@ -1038,9 +1157,12 @@ def main():
         # the steer's own join C-element -- zero crossings to the request pin,
         # four to the select -- which is not a divergence point at all but the
         # handshake loop coming back around.
+        # The nodes both walks reach: the smaller table's keys, each looked up in the other (a set of each table, then
+        # their intersection, made the same nodes; sorted() fixes the order, by a key unique per node).
+        small, big = (br, bs) if len(br) <= len(bs) else (bs, br)
         cand = sorted((bs[q], br[q], q)
-                      for q in set(br) & set(bs)
-                      if q in stops and not T.is_const(q))
+                      for q in small
+                      if q in big and q in stops and not T.is_const(q))
         # Keep the WORST candidate launch, and guard only the DIVERGENT tails.
         #
         # These are two separate things and only the second one changed here.

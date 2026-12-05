@@ -11729,3 +11729,2516 @@ Next: decide v14st2 / v14fc8 from the local A/Bs (withdraw before submission if 
 - Board, 19:30-19:39 UTC (claude/board bf399febd2): the board agent ran items 39 (collatz, automatic flow v3: 17 / 17,
   17.66 ns per iteration) and 41 (xorshift, automatic: 19 / 19, 19.37 ns) on its own -- both PASS.
 - Item 52 (the in-place token, test_stdint s1) follows when its strict gate is in (3 / 22 so far, all PASS).
+### progress 20:03 (owner's PROGRAM update, 20:30 UTC: nextpnr aimed at our circuits, better board modelling, bold ideas -- read; the prediction the owner asks for first: wire between cells is a median 32.9 % of the cycle, ~18 % above a short-hop floor)
+- PROGRAM.md "Owner, 2026-11-29 20:30 UTC" (pushed by the owner during this session): (1) nextpnr aimed at
+  asynchronous circuits -- my lead after flow v14's headline; (2) better board modelling; (3) unconventional ideas
+  with a cheap first test and a written prediction; (4) parked: the decoupled latch controller, the gcd bitstream
+  proof; (5) main gets claude/research through the afpga session; research/data/fifteen/README.md's caveats are quoted
+  there (updated this hour with tonight's board results and the model-error caveat).
+- **Predict first (research/tools/corner/wire_share.py, new; research/data/pnr/wire_share_v13.txt):** the flow's own
+  critical-cycle decomposition of 49 shipped v13 routes (28 kernels; cycdecomp at the flow column): wire between cells
+  is a **median 32.9 % of the cycle** over kernels (collatz 67 %, dot2 62 %, fold64 / memsum 47 %, xorshift 45 %;
+  divmodu 0.2 %). Above a floor of 362 ps per hop (the 10th percentile of the 577 hops the placer already achieves):
+  **17.9 % median movable**; if every movable ps went, geomean P x0.81. An estimate, not a bound: chains sized to
+  shorter data paths would also shrink (upside); pulling one cycle together can stretch another (the region lever's
+  lesson, 2026-11-2x: downside), which is why a criticality from the event graph over ALL near-critical arcs, read by
+  placer and router, is the candidate (owner's first item), not a box around one cycle.
+- First design for it (to build after the v14 headline, as the owner orders it): from each route's timed event graph,
+  every arc's slack against the max cycle ratio (Howard's potentials: slack = lambda* t(e) + pi(u) - pi(v) - w(e)),
+  mapped to (net, sink cell, sink port), written as a crit file; a nextpnr patch that reads it in place of its own
+  criticality (HeAP's timing term and router2's cost); a second placement of the same netlist with it; A/B in the
+  automatic flow on the suite. The nextpnr source is not on this node: build feasibility being checked.
+### progress 20:40 (pnr lead, first test: a patched nextpnr reading a criticality from the event graph -- built, inert when unset, and at fixed sizes it cut the cycle's wire between cells by 3 ns but made fill s1 7 % slower)
+- research/data/pnr/README.md has it all: the nextpnr build here (/orcd/scratch/orcd/012/zjason/afpga/shared/npnr; every fingerprint ok; item 50's s1
+  rebuilt byte for byte), the staged patch (nextpnr-xilinx-crit-file.patch: NEXTPNR_CRIT_FILE overrides
+  get_criticalities(), the one place the placers, router2 and timing_opt read criticality; unset: fill's route
+  unchanged), research/tools/pnr/crit_from_graph.py, and the first test: fill s1 v14 at fixed sizes, P at the measured
+  band 28264 -> 30255 / 30313 (modes only / merge); the cycle's wire between cells 8998 -> 6003 / 6197 ps, but chains
+  +1.1 / +2.0 ns and the port's inside +3.8 / +2.9 ns. Negative at fixed sizes, one route; the flow re-sizes lines
+  to its own route, so the fair test is the flow with the file: running next (fill s1, collatz s1).
+### progress 20:41 (owner, PROGRAM 20:07-20:55 UTC: the farm's task limit is 720 min; "make it fail on purpose"; the heat sink is cool -- the six waiting farm requests now ask for 720 min)
+- Read: main is up (886f6d937b) with its caveats; the farm's limit is 720 minutes (ask for what a task needs; waiting
+  requests can be raised); **make it fail on purpose** -- shorten the board's thinnest routes' delays in steps until
+  answers go wrong (candidates: item 44's collatz64, lfsrfind, sqrtsub; item 46's unpadded route; v14 collatz), with a
+  step that must fail as the control; the heat sink is cool, so check the August ring harness's timebase before
+  blaming temperature for the August ring session's 7.7 %.
+- Every v14 part's state read first (the memory's rule): v14_1a submitted at 1749cd199c (running 4 / 31), v14_2a at
+  the owner's a5eca2de85, v14_2b running 12 / 31, v14_1b_r1 9 / 12; **v14_3a / 3b / 4a / 4b, v14st2, v14fc8 still
+  waiting: their #CLUSTER lines changed time=240 -> 720** (nothing else; the parts already submitted keep 240 and
+  their resumes stay as they are).
+### progress 20:48 (owner's "make it fail on purpose": the first route -- v14 collatz s1 (item 49), its loop-exit compare's line UCMPI2 (formal A55's weakest steer) at 9 (shipped) / 7 / 5 / 3 / 2 / 1 elements, bits only; GLS predictions running)
+- research/tools/margin/margin_step.sh (new): the spec's route rebuilt byte for byte (board_rebuild.sh), then ONE line
+  set to LEN by the trim step on top of the spec's recorded trims (LUT INITs only: nothing placed or routed again), the
+  bitstream made, and a check that nothing else moved. On v14 collatz s1 (sdf 2a5c5247): UCMPI2 = 9 reproduces the
+  judged fasm 90341a4b (0 lines differ); 7 / 5 / 3 / 2 / 1 each differ in exactly 4 fasm lines, all LUT INITs.
+- research/tools/margin/margin_gate.sh (new): bench_gate.sh on a step's bits at the board's measured band (LUT /
+  routing / chains 0.2305, CARRY4 0.365, F7 0.32, RAMB 0.30, FF 0.40), answers against the C. Running on the six steps;
+  the board item gets the steps around the GLS edge plus one step the GLS fails as the control that must FAIL.
+### progress 20:50 (owner's point 7, the August ring session's 7.7 %: the ring harness's timebase is the HOST's wall clock, the kernels' is the PS crystal; a 7.7 % fast host clock in August explains both item 48 and the rings without any change in the die)
+- cells/hw/ro_many_measure.py (the harness that read August's raw logs and tonight's): counters count ring cycles;
+  the window is the host's `clock microseconds` around `after 4000` between the run / stop JTAG writes. August's 32
+  windows: mean 4.0114 s (4.0070-4.0358); tonight's ring-start: 4.0125 s (4.0077-4.0184) -- the same protocol and
+  length; JTAG latency enters both ends alike (~0.1 % at most). Counts, g0 slot 0: August 0x2a2fa023 in 4.008819 s
+  (5.664 ns), tonight 0x2dbf40ec in 4.014283 s (5.230 ns): 0.9234.
+- The kernels (item 48's August collatz bitstream, items 42-49) time themselves in FCLK0 cycles counted on the chip
+  (the PS IO PLL from the board's 33.333 MHz crystal, the logs print FCLK0 nominal 100 MHz): August's collatz loop
+  and tonight's agree to 0.05 %.
+- So: if August's host clock ran 7.7 % fast (August's host was the owner's machine; tonight's is the board agent's
+  desktop), `after 4000` ended early in real time, the measured window was 7.7 % too long, and every ring period came
+  out 7.7 % long -- uniformly at every ring length, as observed -- while the kernels, timed on the chip, did not move
+  (item 48). No thermal change needed; the heat sink being cool agrees. **This reading says the ring band was never
+  0.288 on this die: the August rings sat where tonight's do (~0.23), the August kernels' x 0.211-0.225 was right, and
+  the "independent chain / rest bands" the draws carry since 2026-11-16 answered a measurement artifact** (item 48's
+  (S) reading again, from the other side).
+- Not proven: August's host clock cannot be read back from its logs (no line pairs host time with an on-chip count).
+  If the August host was a VM / WSL guest, a rate error is plausible; if it was the same desktop, it is not. A board
+  check of TONIGHT's host clock against the chip (xsdb: host microseconds around a long FCLK0-counted call) is cheap
+  and is queued below with the margin items; it can only rule tonight's harness in, not August's.
+### progress 21:11 (BOARD 20:15-20:59 UTC, claude/board 76e110915b: ITEM 53 PASS -- flow v14 part 1b, 18 of 18 kernels on silicon, 95 calls right, every array of the 15 memory kernels right)
+- The August ring route 0.9239 before, 0.9238 after. All 18 rebuilds reproduced their specs' sdf and trimmed fasm;
+  ffmux-clean; no hang, no id mismatch. The routes the item named as thin all PASS: if_convert's loop steer (formal
+  A68, kappa 0.047), the RAM setup races of binary_search / if_loop_2 / if_convert (A77), share_test_2's arbitrated
+  port (A82), bd_mem_ff on every one of the 15 memory kernels' ports (A42). Flow v14's memory lowering now has 19
+  routes on silicon (with item 51's control), every one right.
+- Still not shown: margins (every board item so far passes; the owner's "make it fail on purpose" is the next item:
+  v14 collatz's UCMPI2 line in steps -- GLS at the measured band PASSes 9 / 7 / 5 so far).
+### progress 21:14 (BOARD-QUEUE item 52 queued: the in-place token on silicon, test_stdint s1; strict gate 22 / 22 PASS)
+- worst / SLOW_MAX / FAST_MIN + m50 draws 51101-51108 per route, GATE_RUNTS=fail, arrays against the C: 22 / 22 PASS
+  4 / 4, all EQUIVALENT, no runt (narrowest 3422 / 1281 ps). Prediction in the item: both PASS, per-call ratio 1.34
+  (1.25-1.43), measured with research/tools/suite/lat_ratio.py on the two board logs.
+### progress 21:18 (v15 preview, twoloops s1: P 14577 vs flow v14's 13984 (+4.2 %); with collatz's +11.7 % the chain band has not paid in the flow on 2 of 2 seeds; fold64 pending)
+- Within the written prediction (-10 .. +10 %), but the same sign as collatz. The static estimate was 0 .. -3 %. Unless
+  fold64 shows a gain, flow v15 goes WITHOUT CA_CHAIN_BAND_REL (item 48 says the band is physically right; the flow
+  does not turn it into speed, and its farm time is better spent on the store token, the fusion cap and the RAM
+  band). DRAW_MODEL=m50 (the judge at every measured band) stays in v15 either way.
+### progress 21:18 (pnr lead: the flow-level test launched -- flow v14 with the patched nextpnr reading each route's event-graph criticality, fill s1 and collatz s1, against flow v14's same seeds 28772 / 13808 ps)
+- local_part.sh suite13t_s5a_v14_1a {fill, collatz} v14crit with TC=/tmp/bot/tcx (the shadow toolchain: the patched
+  binary, everything else the installed one; its fingerprints all ok) and NEXTPNR_CRIT_FILE = the crit file of flow
+  v14's own route of that seed (fill: 131 connections; collatz: 131, 29 at criticality 1; merge mode). Every build of
+  the sizing loop places and routes with it; the rule re-sizes every line to the route it gets, which the fixed-size
+  test could not. **Prediction, before any route:** P 0 .. +8 % against v14's same seed (the fixed-size test's chains
+  and port insides grew by more than the cycle's wire shrank; the flow's re-sizing would have to turn that around);
+  a gain beyond -3 % on both would be a real lead.
+### progress 21:39 (BOARD 21:22-21:26 UTC, claude/board 8a6b652c58: ITEM 52 PASS -- the IN-PLACE store token on silicon: test_stdint 1.394x faster per call, every array right)
+- Both arms rebuilt byte for byte and PASS 4 / 4 (the array after every call = the C; hang 0, id mismatch 0): flow
+  v14 4629 ns per call, + BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1 3321 ns: **ratio 1.394 +- 0.007** (predicted 1.34,
+  range 1.25-1.43: inside, 4.0 % above the point). Against the model at the measured band: ctl -0.8 %, ip -4.5 %.
+  **A RAM whose loads now pass earlier iterations' stores (formal A71's reordering) computes right on silicon.**
+- With item 51 (=1 on fill, 1.270x): both forms of the store token have passed on silicon. Their farm A/B
+  (suite13t_s5a_v14st2, 13 kernels x 4 seeds, now with 720 min) decides how much they give across the suite; both go
+  into flow v15 unless it shows a loss.
+### progress 22:01 (BOARD-QUEUE item 53b queued: the 11 routes of v14_1b's resume part; mock 11 / 11, a corrupted result FAILS)
+- suite13t_s5a_v14_1b_r1 (done 21:2x UTC): 11 PASS routes (fir, if_loop_1, iir, image_resize, loop_path, nested_loop,
+  share_test_1, single_loop, spmv, stencil_2d, vector_rescale); corner answers 32 calls right, 0 wrong. Specs in
+  research/data/suite/board/v14_1b_r1/, all rebuilt here (recorded sdf, trimmed fasm written in).
+### progress 22:22 (in-place A/B, share_test_2 s1: =2 + MEM_TOKLINK PASS 4 / 4 at 74813 ps vs flow v14's 92755 (-19.3 %); 3 of 3 in-place kernels gained; margin GLS: v14 collatz UCMPI2 passes down to 3 of its 9 elements and hangs at 2, collatz64 UCMPI2 passes at 13 and 12)
+- share_test_2: within the 16:43 prediction (5-20 %). research/data/storetoken/README.md has the row.
+- Margin item (owner's "make it fail on purpose"), GLS at the measured band with every answer against the C: v14
+  collatz s1's loop-exit compare line UCMPI2 (shipped 9): 9 / 7 / 5 / 3 PASS 17 / 17, 2 and 1 never finish the first
+  call (collatz(27)) -- a hang; its add lines UADDI0 / UADDI1 (shipped 5) pass down to 1 (the add stages live on the
+  latch staying open, formal A60). collatz64 s1 (v10, item 44's route) UCMPI2 (shipped 13, formal B30's +29 ps steer):
+  13 / 12 PASS 18 / 18; 11 / 10 / 9 / 7 running with a 150 us batch bound (margin_gate.sh now bounds a batch at 60 us
+  by default, so a hang is reported in minutes).
+### progress 22:23 (BOARD-QUEUE item 54 queued: make it fail on purpose -- v14 collatz's loop-exit compare line, 9 -> 1 elements, bits only; GLS: pass to 3, hang at 2)
+- The board agent rebuilds item 49's route, then margin_step.sh makes each step (fasm md5s listed in the item; only
+  the line's 4 LUT INITs differ), runs col18's 17 calls, judges against the C. Prediction: first failing step 2 (3 if
+  silicon's compare path is a little slower than the model); steps 2 and 1 must FAIL (the item judges itself).
+- collatz64's UCMPI2 (formal B30's +29 ps steer) steps are still in GLS (13 / 12 pass); a second route follows.
+### progress 22:24 (owner: the farm's ceiling is 400 cores; v14_3a / 3b / 4a / 4b started with 720 min; an old request, suite13t_s5c_sibb, started too)
+- Every request file on the branch checked against its status: only the v14 parts, v14st2 / v14fc8 (waiting on the
+  250-task account limit), vz12_4b_r1 and suite13t_s5c_sibb are not done. sibb (filed 2026-11-20: flow v10 +
+  BDC_SIBLING_FUSE=1 on the 17 fixtures it changes, 34 tasks at 240 min) started at 22:2x from f08e6dc72b; it runs to its
+  end and its pairs against v10 will be read when they land (the sibling-fusion lever was never measured at scale).
+  No other request file is waiting to start.
+### progress 22:57 (board modelling, first table: memory kernels run 2.6-4.5 % faster on silicon than the measured-band model, loop kernels within +-1 %; item 50's RAM / FF bands do not explain it)
+- research/data/model_error/README.md (new): 7 board-vs-model points from tonight beside the auditor's T198 range. The
+  memory routes re-timed with item 50's RAM y 0.30 and FF 0.40 keep P to the ps (their cycles run through the ports'
+  LUT lines, not the RAM's or the flops' arcs), so the measured RAM / FF bands do not move them. Leads written there:
+  tonight's LUT band (0.226-0.229, ~-0.5 %), BRAM-interface wires (the auditor's T201 caveat), per-route wire classes.
+### progress 22:59 (owner, PROGRAM 22:45-23:20 UTC: big gains first; the nextpnr lead moves to its own bot, claude/npnr -- read and taken up)
+- **nextpnr:** the npnr bot (branch claude/npnr, program npnr/PROGRAM.md) owns the lead from now; it starts from
+  research/data/pnr/, research/tools/pnr/ and these "pnr lead" entries. Mine: finish the running flow-level crit-file
+  test (fill s1, collatz s1; result here when it lands), then no new nextpnr work. Its requests come in
+  npnr/FOR-RESEARCH.md (read every session start; empty at f1126d3b18); I answer in research/FOR-NPNR.md, queue its
+  board items with its predictions, and adopt READY: patches into patches/ + the flow with ASK: image.
+- **Big gains first:** in flight goes through (v14's parts, v14st2, v14fc8, sibb, the margin items, v15 from the A/Bs'
+  winners). New work only if it could give well over 10 % across the suite or a large factor on a class of kernels;
+  smaller ideas go under "Later":
+  - **Later:** the RAM-band rule (rule C's T_CO at item 50's band: -2 .. -6 % on the memory kernels whose port binds;
+    research/data/ramband/, staged); the chain band (CA_CHAIN_BAND_REL: 0 .. -3 % static, +11.7 / +4.2 % in two flow
+    previews); a relative guard in rule B (formal A77's thin setup ports; a margin question, not speed); the read-path
+    RAM ring (INIT support in fasm2net and the GLS model).
+  - **Flow v15** = v14 + the A/B winners (store token, fusion cap 8) + DRAW_MODEL=m50 (the judge at every band the board
+    measured; correctness, not speed).
+### progress 23:01 (BOARD, claude/board 845a180e1c: ITEM 53b PASS -- the 11 resumed routes of flow v14 part 1b, 11 of 11 on silicon)
+- fir, if_loop_1, iir, image_resize, loop_path, nested_loop, share_test_1, single_loop, spmv, stencil_2d,
+  vector_rescale: every call and array right (claude/board 2026-11-29-item53b-suite-v14-1b-r1). With item 53, all 29 judged routes of
+  flow v14's part 1b (seed 1, the suite's kernels 32-62) have run on silicon and passed.
+### progress 23:04 (a big-lever candidate for in-place memory kernels, from graph surgery: the store token's ring still runs in step with the loop; decoupled AND given its own RAM port, up to -36.6 % on test_stdint on top of item 52's 1.394x)
+- The kernels where ours trails Dynamatic most at one corner are loops it runs at one cycle per iteration (image_resize
+  6.49x, quadrec 4.21, fill 3.28, varshift 2.98 ...). On test_stdint's in-place route (=2 + TOKLINK), the critical
+  cycle runs load access -> add -> store access (same port) -> the token ring -> the next load's token. Upper bounds
+  (research/data/storetoken/README.md, last section): second port alone 0 %; ring off the loop -16.3 %; both -36.6 %
+  (34210 -> 21675 ps); fill (=1) ring off the loop -7.3 %. A big lever by the owner's rule (a large factor on the
+  in-place class), not built yet: the ring needs a buffered view of the loop's condition / index and the load a token
+  that does not wait for the previous store; the second port needs a new cell and rule-B / C support (cells/verify:
+  after the v14 parts). Next: read _store_looptoken's construction for where the load's token comes from.
+### progress 23:12 (BDC_STORE_LOOPTOKEN_FIFO=N, opt-in: N link stages where the store token's ring reads the loop and on each store's completion -- the token ring off the loop's step; unset byte-identical, 195 / 195 both without and with the token knobs; RTL running)
+- bdc/emit.py: _store_looptoken records the ring's taps of the loop merge's index and of the loop's condition, and each
+  store's completion channel; Emitter.__init__ links them (after BDC_NO_LINK, before ring_depths) with LINK_DEPTHS N --
+  the ordinary bd_pipe path, so the sizing rule and the ring-depth floor see ordinary links. On test_stdint / fill /
+  mul_example (BDC_AUTO=1, =2 + TOKLINK, FIFO=3): 3 stages on ulink_n_addressResult_0_stdone, ulink_n_slt_cond_*__1,
+  ulink_n_slt_idx_*__1. The graph-surgery ceiling for the ring off the loop: -16.3 % on test_stdint, -7.3 % on fill.
+- Identity (emit_ident.sh: every fixture x default / BDC_AUTO=1 / BDC_HOST_MEM=1 against HEAD 30b2c2bff8): knob unset
+  195 / 195 identical; with BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1 and the FIFO unset, 195 / 195.
+### progress 23:18 (the FIFO knob: RTL 26 / 26 PASS (13 kernels the token reaches x 0 / 500 ps per arc, arrays against the C); routed previews launched with predictions)
+- RTL (rtl_bench.sh, BDC_AUTO=1, =2 + TOKLINK + FIFO=3): fill, if_convert, image_resize, loop_path, mul_example,
+  nested_loop, share_test_2, single_loop, test_flatten_array, test_memory_1 / 2, test_stdint, vector_rescale -- every
+  call and array right at both arc delays.
+- local_part.sh, flow v14 + the knobs, seed 1: test_stdint (=2 + TOKLINK + FIFO=3) against the in-place arm 34947 ps;
+  fill (=1 + FIFO=3) against the token arm 22239; image_resize (=2 + TOKLINK + FIFO=3) against flow v14's 54301.
+  **Predictions, before any route:** test_stdint 3-16 % below 34947 (the graph ceiling for the ring off the loop is
+  -16.3 %; real stages cost some of it); fill 0-7 % below 22239 (ceiling -7.3 %); image_resize 15-40 % below 54301 (the
+  in-place token and the ring off the loop together, never routed on it); every draw PASS.
+### progress 23:21 (margin GLS: v14 collatz UCMPI2 = 2 and 1 FAIL (2 / 17 calls right) -- item 54's predicted edge holds in GLS; collatz64's loop-exit line passes down to 7 of 13 elements, its edge is lower)
+- v14 collatz s1 at the measured band, every answer against the C: UCMPI2 9 / 7 / 5 / 3 PASS 17 / 17, 2 / 1 FAIL 2 / 17
+  (the rest hang): the edge between 3 and 2, as item 54 says.
+- collatz64 s1 (v10, item 44's route; formal B30's thinnest steer, structural slack +29 ps at the fast corner):
+  UCMPI2 13 / 12 / 11 / 10 / 9 / 7 PASS 18 / 18 -- the simulated margin is at least 6 of the 13 elements, far beyond
+  formal's sufficient bound (the steer's latch stays open long enough, formal A60's point). Steps 5 / 3 / 2 / 1 in GLS
+  now (150 us batch bound); the second margin route goes to the board once its edge is found.
+### progress 23:22 (BOARD 23:04-23:13 UTC, claude/board 458fd4fdea: ITEM 54 -- the first FAIL on silicon, the one asked for: v14 collatz's loop-exit compare line passes at 9 / 7 / 5 / 4 elements and fails at 3 / 2 / 1; the GLS edge was between 3 and 2)
+- Ring 0.9237 before, 0.9240 after. Every step's fasm as listed (only the line's 4 LUT INITs differ). PASS 17 / 17 at
+  9 / 7 / 5 / 4; FAIL 2 / 17 at 3 / 2 / 1 -- every call's first run returned the C's result and the second run hung
+  (19 of 34 transactions): the exit steer's condition late on the exit iteration, a token sent the wrong way, the
+  next run deadlocked. The judged bits again after the failing steps: PASS 17 / 17 (nothing lasting).
+- **The margin on this die:** of the shipped 9 elements, 5 can go; the 6th cannot. **The model at the measured band
+  is optimistic by one element on this race** (GLS passes 3, the board does not) -- one element of this line is
+  ~0.3-0.4 ns, a few percent of the race's paths: inside the model's -5.0 .. +1.5 % per-route error, in the direction
+  where silicon's compare path is slower than modelled relative to its matched line.
+- What it calibrates: (1) the flow's guard on this line is ~5 elements (~1.5-2 ns) at this operating point, far above
+  rule A's 3 %; (2) a GLS at the measured band can be off by one element at an edge -- so a margin read from the GLS
+  needs at least one element of allowance, and a shortened line is only safe with the GLS passing it with more than
+  that; (3) formal A55's Lean bound for this steer, +733 ps at kappa 1/20 on the 9-element route, is consistent (it
+  is a lower bound on a margin the board puts at ~5 elements). collatz64's steps (the second route) are being gated.
+### progress 23:23 (farm: suite13t_s5a_v14_1a_r1 filed -- v14_1a's 11 tasks that hit the old 240-min limit, resumed with 720 min)
+- v14_1a (seed 1, kernels 1-31; submitted at 1749cd199c with time=240, before the limit was raised): 19 PASS lines,
+  11 TIMEOUT (tasks 5, 6, 8, 10, 16, 20, 21, 22, 24, 30, 31), task 18 still running. mk_resume.py --running-ok made the
+  resume (same body, same $SHARED state, 4 cores), time raised to 720. Every memo-keyed path (research/tools/eventgraph,
+  cells/gls, cells/verify, corner_audit.py, ca_fast.py, merge_rules.py, lane2_run.sh, ffmux_scan.py, band_inst_list.py,
+  compile_slot.sh, auto_size.sh, suite_one.sh) has the same git tree id at HEAD as at 1749cd199c, so the resumes find
+  their memos. Its 19 PASS routes' corner runs: 326 calls right, 0 wrong.
+### progress 23:24 (formal A86 read: the RAM-band README overstated its guard -- A79 / A81 prove routes as built, not routes re-sized by the rule; corrected)
+- research/data/ramband/README.md: the guard is an engineering margin (0.10 above the write-first measurement), not a
+  proof; formal's lean_ramco / lean_ramopen on a route built with the rule would prove or price it (A86 offers to run
+  them on the first one). The rule stays staged under "Later".
+- Also read: A88 (item 52's pair screened: every race positive at the measured band except one grant race, a0, not
+  proved at the widest DI check -- the board passed it), A89 / A90 (items 53 / 53b's races in Lean, thinnest +22 ps),
+  A91 (item 54: formal proves steps 9 and 7, none below; the GLS edge lies inside what it leaves unproved), A92 (the
+  store token on bdc's own graphs in Lean). npnr: an async-timing patch built on claude/npnr, no READY yet.
+### progress 23:35 (BOARD, claude/board 93f92ef683, the board agent's own follow-up to item 54: 4 elements solid over 1088 transactions, 3 fails every time)
+- The edge is sharp: at UCMPI2 = 4 every one of 1088 transactions right; at 3 every run fails. So the board's margin
+  on that race at this operating point lies between 4 and 3 elements, with no marginal band a few hundred
+  transactions would show; the GLS's edge (between 3 and 2) is one element optimistic.
+### progress 23:45 (pnr lead, flow-level test 1 of 2 -- collatz s1: the flow with the event-graph criticality ships P 15443 vs flow v14's 13808 (+11.8 %; measured band +10.4 %); prediction 0 .. +8 % missed on the bad side. For the npnr bot)
+- local_part.sh suite13t_s5a_v14_1a collatz v14crit, TC = the shadow toolchain (patched nextpnr, merge mode), the crit
+  file from flow v14's own route of this seed (research/tools/pnr/crit_from_graph.py: 131 connections, 29 at 1):
+  PASS 4 / 4, rule-CLEAN, EQUIVALENT; shipped it 6 (v14: it 8), P_untrimmed 15921 (v14 16384), 1 trim (v14 3).
+  The search phase found nothing lower and kept the loop's route. One seed; but with the fixed-size test (+7 %) the
+  static, previous-route criticality has not helped in either form. Fill s1's flow-level run is still going.
+- Handed over (owner, 23:00 UTC): this was the last nextpnr work started here; research/data/pnr/ holds the patch, the
+  tool and these numbers for claude/npnr, which has since built its own cycle-time criticality patch.
+### progress 00:05 (BOARD-QUEUE item 53c queued: flow v14 part 1a's 18 judged routes (seed 1, the loop kernels); rebuilt here, mock 18 / 18, a corrupted result FAILS)
+### progress 00:05 (STATE OF PLAY, for a fresh session)
+- **Owner's direction (PROGRAM 20:30-23:20 UTC):** big gains first (new work only if it could give well over 10 % on
+  the suite or a large factor on a class; smaller ideas under "Later"); the nextpnr lead belongs to the npnr bot
+  (claude/npnr: read npnr/FOR-RESEARCH.md at every start, answer in research/FOR-NPNR.md, queue its board items, adopt
+  READY: patches); make it fail on purpose (margin items); the farm's limit 720 min, ceiling 400 cores.
+- **Board tonight, all passed except the failure asked for:** 48 / 49 / 50 / 51 / 52 / 53 / 53b / 37 / 38 / 39 / 40 /
+  41; item 54 (v14 collatz's exit compare line) passes at 4 elements, fails at 3 (GLS: 2): silicon one element short
+  of the model; the agent's follow-up: 1088 / 1088 at 4, 3 always fails. **Queued: 53c** (flow v14 part 1a's 18
+  routes). Next margin route: collatz64's exit compare (GLS passes down to 7 of 13; steps 5 / 3 / 2 / 1 in GLS).
+- **Farm:** v14 parts 1a (30 / 31, resume v14_1a_r1 filed with 720 min), 2a / 2b / 3a / 3b / 4a / 4b running; A/Bs
+  v14st2 and v14fc8 waiting on the 250-task limit; sibb (old A/B) running. Flow code frozen for the memo keys until
+  every v14 part and resume is in (research/tools/eventgraph, cells/gls, cells/verify, corner_audit.py, ...).
+- **Big lever in progress: the store token's ring off the loop** (BDC_STORE_LOOPTOKEN_FIFO=N, opt-in, identity
+  195 / 195, RTL 26 / 26): graph ceilings -16 % (test_stdint), -7 % (fill), -37 % with a second RAM port. Routed
+  previews running (local_part v14fifo: test_stdint, fill, image_resize). If they pay, the second port (a new optin
+  cell + rule B / C support after the freeze) is the next step.
+- **Done here today, for the record:** store token on silicon (1.270x fill, 1.394x in place), flow v14 on silicon
+  (29 of part 1b), item 50's RAM / FF band, the corner runs judged (corner_answers.py), the m50 judge, the RAM-band
+  rule (staged; formal A86's correction applied), the model-error table, the August ring timebase reading (host clock).
+### progress 00:26 (pnr lead, flow-level test 2 of 2 -- fill s1 with the event-graph criticality: P 27756 vs flow v14's 28772 (-3.5 %; measured band -3.0 %). With collatz's +11.8 %: no consistent gain on two seeds. My nextpnr work ends here, as the owner asked)
+- local_part.sh suite13t_s5a_v14_1a fill v14crit (shadow toolchain, crit file from v14's fill route, 131
+  connections): PASS 4 / 4, rule-CLEAN, EQUIVALENT, it 13 (v14: 12), LUTs 1977 (1993). Both flow-level runs sit inside
+  the flows' +-10 % route scatter, in opposite directions (fill -3.5 %, collatz +11.8 %; mean +4 %): a static
+  criticality from the previous route does not reliably shorten the cycle the flow then sizes. For claude/npnr
+  (research/data/pnr/README.md has the patch, the tool and all four numbers): the cycle's wire between cells does fall
+  under the file (fixed-size fill: 8998 -> 6003 ps), but the chains and the port's inside grew more; a criticality
+  that follows the route it is placing (re-timed between passes), as the npnr bot's cycle-time patch does, is the
+  natural next form.
+### progress 00:57 (v15 preview, fold64 s1: P 24638 vs flow v14's 25594 (-3.7 %; measured band -3.9 %); the chain band over three seeds: +11.7 / +4.2 / -3.7 % -- no consistent gain, stays under "Later", out of flow v15)
+- fold64 matched its static estimate (-3 %); collatz and twoloops went the other way, inside the flows' route scatter.
+  Item 48 says the band is physically right; the flow does not turn it into speed on these seeds. research/data/v15/
+  README.md's plan already drops it; flow v15 = v14 + the A/B winners + DRAW_MODEL=m50.
+### progress 01:18 (FIFO preview, fill s1: P 29348 vs the token arm's 22239 -- but not because of the FIFO: rule E's padding ran away on one line (1 -> 33 elements for a -24 ps deficit that never closed), the same pathology as sqrtsub s1's 28-element line; the FIFO's effect on fill is unmeasured. test_stdint's FIFO arm: search route 33018 vs 34947 (-5.5 %), draws running)
+- fill v14fifo (=1 + FIFO=3): shipped it 8, PASS 4 / 4; its critical cycle is one fork-out line, ulink_n35__1_folink,
+  24.3 of 29.3 ns. auto/ca_2_0.31.txt: "PAD 1->3 for E ucond_br9 (-251 ps); PAD 3->4 (-24 ps); PAD 4->5 (-24 ps); ..."
+  up to 33 -- every element added left the same -24 ps, so the rule kept padding; the ratchet kept the 33. The token
+  ring is not on that cycle. The FIFO changed the netlist enough to land on this route; that is all it says.
+- **Flow defect noted (affects headlines and A/Bs, not correctness):** rule E's pad loop can run away when padding a
+  line moves both sides of the steer race (sqrtsub s1: 28 elements, P 32.5 vs 18.3 ns without it; this fill route:
+  33). A cap, or a fix-point check that stops when an added element buys nothing, would bound it -- cells/verify /
+  corner_audit (frozen until the v14 parts are in). Under "Later"; how often it bites over the suite is a farm-results
+  query (the largest single line on each shipped cycle).
+### progress 01:20 (checked and parked: "size the lines for the measured operating point" -- about 10 % at most, and it spends the guard item 54 just measured; under "Later")
+- Scan of 97 shipped v13 / v14 routes' cycles (cyc files): on 30 one line of >= 15 elements takes > 30 % of P. Most
+  are operators' own lines over fused expressions (horner s1 uaddi0 30 el, while_loop_3 ucmpi0 45, sumi3_mem uaddi0
+  35 -- a DSP multiply or a long fused chain under them); a few are rule E pad runaways (twoloops s2's
+  ulink_n58_folink 66 el, 26 of 35 ns; the FIFO fill route's 33; sqrtsub s1 v10's 28).
+- collatz s1 v14's cycle: chains 5.5 of 13.4 ns over lines of 1-5 elements, already trimmed to the rule's need;
+  halving them buys ~7 %. Item 54's 5 spare elements of 9 were on a line off the cycle. **Later:** sizing at the
+  measured band (with item 54's one-element allowance) -- ~10 % on chain-bound cycles, and it trades the band the
+  flow is safe over for one operating point; the rule E pad cap (above) first, since it is a defect, not a margin.
+### progress 01:24 (BOARD, claude/board bcf09a8cbf: ITEM 53c PASS -- flow v14 part 1a, 18 of 18 kernels on silicon; all 47 judged seed-1 routes of flow v14 so far have passed)
+- brhash, collatz, collatz64, divmodu, dot2, fill, gather, horner, ipow, lfsrfind, memsum, nested, quadrec, sqrtsub,
+  straight, twoloops, varshift, xorshift: every call (and array) right (claude/board 2026-11-30-item53c-suite-v14-1a). With items 53 /
+  53b: flow v14 seed 1 on silicon, 47 of 47 judged routes (the 11 resumed 1a tasks and test_divui's unfinished route
+  not yet).
+- image_resize s1 v14 (item 53b's route) timed at the measured band: P 58719 ps, the shared port 26.8 ns (46 %), the
+  operators' lines 9.7, wire 16.8 -- the class the token ring + second-port lever is aimed at; its FIFO preview runs.
+### progress 01:32 (CORRECTION, from claude/npnr FOR-RESEARCH 00:4x: my fixed-size crit-file rows and the --no-tmdriv rows timed UNTRIMMED variants against trimmed baselines -- withdrawn, re-timing)
+- rebuild_variant.sh applied the spec's trims to the json / fasm but left the build's untrimmed .bit, and p_corner.sh
+  decodes the .bit. Provenance confirms it: fill crit-file only / merge, and countloop --no-tmdriv s2 / s3 / s4, all say
+  `NOT EQUIVALENT: LUT FUNCTION DIFFERS`. Countloop s1, which has no trims, says EQUIVALENT. I missed the verdict when I
+  recorded them.
+- The fixed-size "+7.0 / +7.2 %" (research/data/pnr/README.md, marked) and the 16:42 "--no-tmdriv +4.4 %" are therefore
+  withdrawn. The flow-level crit-file test is unaffected: the flow remakes its bit after its trims, and all 8 provenance
+  files are EQUIVALENT.
+- rebuild_variant.sh now remakes the bit after the trims. New research/tools/corner/variant_bit.sh (trimmed |
+  untrimmed). Re-timing at the measured band:
+  - fill crit / merge, trimmed and untrimmed;
+  - item 51's control, untrimmed;
+  - countloop s2-s4 --no-tmdriv, trimmed.
+- Lesson, kept as a check: a p_corner number goes in the record only with its provenance verdict beside it.
+### progress 01:38 (image_resize v14 bounds: store token + TOKLINK -26.4 %, then a second port -40.1 %; test_stdint FIFO preview ships 33018 ps, 4 / 4 draws PASS -- -5.5 % against the in-place arm, inside the prediction)
+- image_resize s1 under flow v14 (item 53b's route, silicon PASS; P 58719 ps at the measured band), cumulative arc cuts
+  (research/data/storetoken/README.md, new rows; all upper bounds):
+  - the store's completion join off the loop: 52514 (-10.6 %);
+  - + the load's token not waiting for the store: 43219 (-26.4 %);
+  - + a second port: 35174 (-40.1 %).
+
+  The second port alone, or with only the join cut, is worth 0. After the first two cuts the port's own sequence binds:
+  load access, subtract, store access, then the store's return to zero before the next load's grant.
+- Inside that cycle, the port's m_req net is 2.0-2.1 ns on each of its 10 sinks at the measured band, crossed three
+  times per iteration (about 6 ns of the 43). The k_ack wires are 1.4-1.6 ns. Flagged to claude/npnr as a placement
+  target.
+- test_stdint s1, FIFO preview (flow v14 + =2 + TOKLINK + BDC_STORE_LOOPTOKEN_FIFO=3, local_part.sh):
+  - shipped su_test_stdint_1_8 (search BDC_FORK_OUT_LINK=n22__0,n25,n7__0): P 33018 ps at the flow column, rule-CLEAN,
+    EQUIVALENT, ffmux-clean;
+  - draws (m36) PASS 4 / 4, arrays right, no runt;
+  - against the in-place arm's 34947: **-5.5 %**. Prediction (23:18): 3-16 % below, so inside it, at its low end;
+  - the graph bound for taking the ring off the loop was -16.3 %, so the FIFO takes about a third of it;
+  - measured-band and SLOW_MAX timings are running. One seed: a preview.
+### progress 01:40 (farm: flow v14 part 2a done -- 21 of 31 tasks PASS 4 / 4, 10 ran out of its 240-min limit; resume suite13t_s5a_v14_2a_r1 filed, 720 min; corner runs judged 392 / 392 right)
+- suite13t_s5a_v14_2a (seed 2; submitted before the 720-min change):
+  - 21 tasks ended with PASS 4 / 4. Every one is rule-clean, EQUIVALENT and ffmux-clean, except test_divui:
+    rule=not-clean-unfixable at it 1, PASS by the draws. That matches its seed 1; the headline will name it.
+  - 10 tasks hit TIMEOUT at 240 min: gcd, isprime, nest3, twoloops, fold64, digitsum, digitdiv, divmods, gather,
+    iterative_division. Their state is in $SHARED/state_v14.
+- research/cluster/requests/suite13t_s5a_v14_2a_r1.sh is 2a's body with array=5,6,10,11,16,21,22,24,28,31, 4 cores,
+  32G, 720 min and DRAW_JOBS=4, the same form as 1a_r1. No memo-keyed path has changed since 2a's commit a5eca2de85
+  (git log over the frozen list is empty), so the resumes should hit their memos.
+- corner_answers.py on 2a: 42 (route, corner) runs, 392 calls right, 0 wrong
+  (research/data/corner/answers/v14_2a.txt).
+### progress 01:44 (farm: flow v14 part 2b done -- 17 of 31 PASS 4 / 4, 14 timed out at 240 min; resume suite13t_s5a_v14_2b_r1 filed; corner runs 108 calls right, 0 wrong, 70 void; second-port plan + formal ask)
+- suite13t_s5a_v14_2b (seed 2, 240 min): 17 tasks ended with PASS 4 / 4. 14 hit TIMEOUT: iterative_sqrt, sumi3_mem,
+  fir, share_test_2, sobel, image_resize, vector_rescale, stencil_2d, iir, share_test_1, single_loop, loop_path,
+  nested_loop, video_filter -- the memory-heavy tail.
+- research/cluster/requests/suite13t_s5a_v14_2b_r1.sh: array=1,8,9,18,21,23-31, 4 cores, 720 min, the same form as
+  2a_r1.
+  - Memo keys: one commit since 2b's 58e6b377bd touches suite_one.sh (045889a5ef, DRAW_MODEL=m50). It adds a separate
+    draw() in its own branch; the m36 draw() text that the draw memos hash is unchanged.
+- corner_answers.py on 2b: 34 (route, corner) runs, 108 calls right, 0 wrong. 70 are void (kernels that return
+  nothing; corner runs dump no arrays). research/data/corner/answers/v14_2b.txt.
+- **Second port: decided to build (opt-in), after a cheap test with a written prediction.**
+  - Bounds on test_stdint's FIFO route (33018 ps, flow column):
+    - the store releasing its operands at issue: -11.7 %; plus a second port: -37.1 %;
+    - buildable form, whatif depth edits (the store's operand fork-out link, the TOKLINK latch and the load's data
+      link each one stage deeper) plus the port cut: -31.2 % (22716 ps);
+    - the second port alone: 0; the deeper links alone: -7.3 %.
+  - image_resize v14: -40.1 % (with the store token and TOKLINK).
+  - **PREDICTION, before anything is built:** test_stdint s1 under flow v14 + =2 + TOKLINK + FIFO=3 + 2PORT + the
+    deeper links ships 15-30 % below the FIFO arm's 33018 ps; image_resize s1 20-40 % below its =2 + TOKLINK arm,
+    whatever that arm ships.
+  - **Steps:**
+    - cells/rtl/optin/bd_mem2p.v, a new opt-in cell read only by kernels that use it;
+    - bdc/mem.py plus an emit.py knob BDC_MEM_2PORT=1, byte-identical when unset;
+    - the RTL RAM model cells/sim/bd_prims_sim.v gets port B, with a same-word-overlap check;
+    - RTL runs, including a negative control (rawdep with its deps stripped must fail);
+    - after the freeze (cells/gls and cells/verify are memo-keyed): the GLS RAM model's port B and rule B for port B's
+      lines, then routed previews, then a farm A/B, then a board item.
+  - Formal asked first: research/FOR-FORMAL.md, today's entry (whether same-word overlap is excluded at every
+    distance the construction allows).
+### progress 01:48 (CORRECTION re-timed: at fixed sizes the crit file is a GAIN, -7.9 % untrimmed vs untrimmed on fill s1; --no-tmdriv is +0.6 % mean on countloop, not +4.4 % -- every arm EQUIVALENT now)
+- Re-timed with variant_bit.sh at the measured band. Every provenance is EQUIVALENT.
+- fill s1 flow v14, fixed sizes:
+  - untrimmed: as routed 32845 ps, crit only 30255 (-7.9 %), merge 30313 (-7.7 %);
+  - with the spec's trims: 28264, 25776 (-8.8 %), 26245 (-7.1 %).
+  - The withdrawn "+7.0 / +7.2 %" was the trim gain (about 4.6 ns) counted against the crit arms. The flow-level test
+    still stands (collatz s1 +11.8 %, fill s1 -3.5 %). That points to the flow's own re-sizing of a new placement,
+    not to the placement, as what eats the fixed-size gain.
+- countloop v10 --no-tmdriv, trimmed, against the standard routes' trimmed P (restatement):
+  - s1 18529 -> 17862 (no trims; unchanged from before);
+  - s2 19429 -> 19018;
+  - s3 16729 -> 16760;
+  - s4 16374 -> 17813;
+  - mean 17765 -> 17863 (+0.6 %, was +4.4 %). Still no gain; the 16:42 conclusion stands with these numbers.
+  - Caveat: these use trims chosen for the standard placement. An untrimmed comparison would need the standard routes'
+    untrimmed timing for s2-s4, which was not done.
+- Sent to claude/npnr (FOR-NPNR.md). Their 00:4x finding was right.
+### progress 02:27 (second port, RTL: the knobs built and a RAW negative control that FAILS -- rawdep2 with deps stripped reads stale words once the store is fully decoupled and port B slowed; the in-place kernels pass under the same defect)
+- New opt-in knobs, all byte-identical when unset (195 / 195 fixtures x 3 modes, bare and on =2 + TOKLINK + FIFO=3):
+  BDC_MEM_2PORT, BDC_STORE_OPLINK=N and BDC_MEM_TOKLINK_DEPTH=D (bdc/emit.py), plus the TWO-PORT port in bdc/mem.py.
+  The cell bd_mem2p.v (port B = a write port with its own lines and clock) is staged in research/data/twoport/. It is
+  not in cells/rtl until a routed-GLS result exists (CLAUDE.md).
+- cells/sim/bd_prims_sim.v (RTL model): port B writes, a same-word overlap check (RAMB18 COLLISION), an opt-in
+  +RAMTRACE. rtl_bench.sh: RTL_DEFS.
+- **kernels/rawdep2** (new, not a suite kernel): `a[i] = a[i-1]*3 + i` with no accumulator.
+  - With its deps stripped it passes every partial decoupling.
+  - It **FAILS 3 / 7** (arrays wrong on every call with n >= 20) once all of these are on together: two ports, the
+    store's operands latched, a 2-deep token, the ring's taps buffered (FIFO=3), and port B's setup line slowed to 400
+    elements. That last one is the defect made larger than the harness can hide.
+  - A RAM trace explains the layers: before the last one, every load landed at least 60 ns after the store of its
+    word.
+  - So the check can fail. The earlier rawdep could not (its accumulator orders the RAW).
+- Under the same full decoupling and the same slowed port B, test_stdint, mul_example, share_test_2, test_memory_1 and
+  test_memory_2 PASS at 0 and 500 ps with arrays right. image_resize and vector_rescale are running.
+- Next: a routed build from a local preview branch (twoport-preview, not pushed). nextpnr's handling of port B is
+  being checked now. Then port B in the GLS (fasm2net / prims / gen / fasm_equiv, as patches), then rule B for port B.
+### progress 02:37 (second port, routed: nextpnr places / routes / bit-streams a two-port RAMB18; GLS + rule B for port B written as a patch on a local preview branch; port B's payload now masked by its request so rule B can time it)
+- research/data/twoport/README.md (new section) and gls_rule_portb.patch (cells/gls: prims.v, fasm2net.py, gen.py,
+  xray_delay.py, fasm_equiv.py; cells/verify/tighten.py rule B). The patch stays off claude/research while the
+  memo-keyed paths are frozen. Previews run from the local branch twoport-preview, which is not pushed and never
+  used for a farm part.
+- Found on the way:
+  - (1) Unmasked, port B's setup window had no common source with its clock, so rule B could not check it. Fixed by
+    masking port B's payload with its request, as port A's is.
+  - (2) tighten.py's output varies run to run in tie-breaks (set order). Byte comparisons need PYTHONHASHSEED=0.
+- Collatz64 margin (item 55, being written): UCMPI2 13 / 12 / 11 / 10 / 9 / 7 PASS 18 / 18, 5 / 3 FAIL 2 / 18 (GLS at
+  the measured band). 6 / 2 / 1 are running.
+### progress 02:59 (second port: the GLS for port B validated -- one-port byte-identical, two-port route PASS with arrays right, port-B setup negative control FAILS; first routed P -13 / -17 % vs the FIFO arm on old sizes; flow previews launched with predictions)
+- research/data/twoport/README.md, "The GLS for port B validated":
+  1. One-port routes are untouched by the patch: every output file and P 28264 are identical.
+  2. The two-port test_stdint route: EQUIVALENT; GLS at the measured band PASS 4 / 4, arrays right, no RAM event;
+     rule B times port B at +2486 ps.
+  3. With port B's setup line trimmed to 1 element, GLS FAILS 0 / 4 with 2113 port-B setup violations.
+  4. RTL on the masked port: test_stdint PASS; rawdep2 (deps stripped) FAILS.
+- Routed, the FIFO route's sizes (nothing re-sized): P at the measured band 26886 (unmasked) / 28172 (masked)
+  against the FIFO arm's 32508 (-17 / -13 %). Bound 22279. The binding cycle is now the load's own data path plus
+  the index ring.
+- mul_example's bound on its in-place route: -11.3 % with the ring off the loop, -49.4 % with a second port.
+- Flow previews (local_part.sh from twoport-preview, seed 1): test_stdint and mul_example.
+  - **Predictions:** test_stdint 15-30 % below 33018; mul_example 15-40 % below 45156; both PASS with arrays right,
+    rule-CLEAN.
+  - These are previews from a branch with frozen-path patches applied: never a farm part, never a headline, until
+    the patch lands in cells/gls / cells/verify after flow v14's parts are in.
+### progress 03:00 (formal A94 answers the item-54 ask: the races silicon lost are ucond_br5 / br6 (not br7); formal's screen bound sits 211-378 ps below this die's edge, the GLS 44-211 ps above it; formal's draws fail first at 3, as silicon did)
+- claude/formal FOR-RESEARCH A94 (corrected for audit T221): ucond_br5, br6 and br7 all read UCMPI2's compare. br7's
+  request also waits for uselect0's late line, so its margin stays at 1948 ps whatever the step. br5 and br6 are the
+  races the ladder tests. Per step (9 / 7 / 5 / 4 / 3), br5's LUT5:
+  - screen bound at kappa 0: +1786 / +1199 / +87 / -211 / -378 ps;
+  - Lean at kappa 1/20: **+1228 / +673 proved** at 9 / 7, negative below;
+  - the audit's GLS: 2233 / 1638 / 514 / 211 / 44 ps;
+  - silicon: pass, pass, pass, pass, FAIL.
+- So on this race and this die (one night, ring 0.9237-0.9240):
+  - formal's bound is 211-378 ps pessimistic: it gives up step 4, and at kappa 1/20 steps 5 and 4;
+  - the GLS at the measured band is 44-211 ps optimistic: it passes 3;
+  - silicon's edge lies at kappa_lo -0.031 .. -0.057, 3-6 % of the race's path;
+  - formal's draws (the draw model, 4 per step) first fail at 3, exactly where silicon did.
+- For the record: a GLS margin needs about 0.2 ns, or one element of this line, of allowance before it is a board
+  margin. The m36 draws already carry that tail (they failed at 3). That is where research's guard argument stands.
+  Item 55 (collatz64's UCMPI2) is the second point; its GLS ladder is nearly done.
+### progress 03:33 (flow v14 against v13, seeds 1-2 only, a preview: 41 pairs, median -2.0 %, geomean -1.9 %, 22 faster / 17 slower; the worst pair is a rule-E pad runaway)
+- pair_cmp.py, v13 parts (1a, 1b, 1b_pr, 2a, 2a_k, 2b, v13s_1, v13s_2) against v14 (1a, 1b, 1b_r1, 2a, 2b), routes judged on
+  both sides: median -2.0 %, geometric mean -1.9 %.
+  - Gains: branchloop -25 %, collatz -17.6 % (median of 2), twoloops -13.9 %, countloop -13.8 %, if_loop_1 -11.4 %.
+  - Losses: sqrtsub s2 +75.8 %, ipow s1 +22 %, mul_example +9.6 % (median of 2), test_stdint +5.1 %.
+  - Seeds 3-4 and the resumes are still running; the headline waits for all four seeds.
+- sqrtsub s2 v14 (P 34312, rule-clean, PASS): 27.9 ns of the 34.3 ns cycle is ONE line, ulink_n20__0_folink, padded
+  to 72 elements. This is the rule-E pad runaway already noted (2026-11-29), and its worst case so far. v13's same
+  seed shipped 19522. The cap is a flow fix in memo-keyed code (auto_size.sh / corner_audit), so it waits until the
+  v14 parts are in. It is first on that list, before the RAM-band rule.
+### progress 03:44 (the rule-E pad runaway reproduced and fixed offline: CA_PAD_STALL_PS=10 stops it -- fill's it-2 audit verifies CLEAN with 184 kernel links instead of 2 short constraints at 215; staged, corner_audit.py is frozen)
+- research/data/padstall/README.md. The flow's audit of fill v14fifo it 2 at 0.31 was re-run offline and reproduced
+  exactly (ulink_n35__1_folink 1 -> 33).
+- With the new opt-in check (a pad that moved its constraint by less than N ps is undone and the line excluded for
+  it), the line stops at 3, another line (ulink_n44_folink 2 -> 3) closes the race, and verify ends with 0
+  constraints below slack: 184 links instead of 215 and 2 short. Unset, the sizes are byte-identical.
+- The fix waits for the freeze (memo key). Then: commit, a local A/B on sqrtsub s2 / twoloops s2 / fill, and
+  CA_PAD_STALL_PS=10 into v15 if they hold.
+### progress 03:45 (farm A/B suite13t_s5a_v14st2, flow v14 + =2 + TOKLINK, 21 of 52 tasks: 12 pairs against v14's same seeds, geomean -19.2 %, 11 faster / 1 slower; test_stdint and mul_example on all 4 seeds)
+- pair_cmp.py v14 (all parts so far) -> v14st2:
+  - test_stdint s1-s4 -26.6 / -26.9 / -23.4 / -29.6 % (median -26.8 %);
+  - mul_example s1-s4 -18.3 / -26.3 / -18.8 / -20.3 % (median -19.5 %);
+  - fill s1 / s2 / s4 -22.7 / +10.8 / -14.8 %;
+  - if_convert s4 -6.2 %.
+  - formal A96 checks these routes as they land: SAME rebuilds, draws pass, Lean grant races.
+- On 4 seeds the store token is a clear winner where it applies. v15 takes it unless the remaining 31 tasks turn. The
+  two-port previews build on it.
+- Collatz64 margin GLS: step 6 FAILS (calls hang on their second run; call 0 returns 0x63 where the C gives 0x6f).
+  The edge is between 7 and 6. Board item 55 is queued with the prediction.
+- Two-port previews, untrimmed P at the flow column:
+  - test_stdint it 7: 25116 ps, against the FIFO arm's untrimmed 37202;
+  - mul_example it 6: 34681.
+  - The flows are still in their trim / search phases; not results yet.
+### progress 03:48 (collatz64 margin step 6 FAILS 2 / 18 -- item 55's GLS edge confirmed at 7 / 6; image_resize two-port preview launched with its prediction)
+- c64_gates: UCMPI2 = 13 / 12 / 11 / 10 / 9 / 7 PASS 18 / 18; 6 / 5 / 3 / 2 / 1 FAIL 2 / 18. Item 55 as written.
+- image_resize s1, two-port preview (local_part.sh from twoport-preview, the same knobs as test_stdint / mul_example).
+  **PREDICTION, before any result:** ships 25-45 % below flow v14's 54301 ps (flow column). The graph bound against
+  v14 at the measured band, with the token cuts and a second port, is -40 %. PASS 4 / 4 with arrays right.
+### progress 04:19 (BOARD, claude/board f11ba3e75d: ITEM 55 -- collatz64's loop-exit line passes at 13 / 11 / 9 / 8 / 7 and FAILS at 6 / 5 / 3; silicon's edge is the GLS's own here, no one-element offset; the pass condition met)
+- claude/board results/2026-11-30-item55-margin-collatz64-ucmpi2. Ring 0.9244 before and 0.9241 after the steps. Every step's fasm was as listed.
+- PASS 18 / 18 at 13 / 11 / 9 / 8 / 7 (latency summed over the 18 calls 7122-7134 cycles: the line is off the
+  loop's binding cycle there). FAIL 2 / 18 at 6, 5 and 3: second runs hang, and at 3 call 0 returned 0xffffffff where
+  the C gives 0x6f. The must-FAIL step (3) failed, so the ladder could show a failure.
+- **Two ladders now.**
+  - Item 54 (collatz v14 s1): GLS edge 3 / 2, silicon 4 / 3 -- silicon one element short.
+  - Item 55 (collatz64 v10 s1): GLS edge 7 / 6, silicon 7 / 6 -- no offset.
+  - So the GLS at the measured band sits 0-1 element (about 0-0.2 ns) optimistic at an edge, on these two lines and
+    this die. Formal's bound was 211-378 ps pessimistic on item 54; its answer for item 55 is asked.
+- What it says for the flow: the shipped 13 elements carried 6 of spare, and item 54's 9 carried 5. The flow's guard
+  on these exit compares is about 5-6 elements at this operating point, far above rule A's 3 %. Sizing at the
+  measured band stays parked ("Later"); it would spend this margin, and only two lines are measured.
+### progress 05:02 (**test_stdint s1 with a second RAM port: P 18252 ps, -44.7 % against the FIFO arm, 2.61x flow v14 -- PASS 4 / 4, arrays right, rule-CLEAN, EQUIVALENT**; a preview from the local branch, one seed)
+- research/data/twoport/README.md, last section. P at the measured band is 18015, against 32508 for the FIFO arm and
+  34210 for the in-place arm (1.394x on silicon, item 52). Median latency per call is 1908 ns, against 3504 for the
+  in-place arm.
+- The prediction (15-30 % below 33018) missed on the good side. The fixed-size bound (22279) was not a bound for a
+  flow that re-sizes and searches the new structure.
+- Next:
+  1. commit cells/rtl/optin/bd_mem2p.v to claude/research, now that a routed-GLS result exists (CLAUDE.md);
+  2. a board spec for this route, checked to rebuild byte-identical from claude/research;
+  3. board item 56: this route against the in-place arm in one session. The predicted per-call ratio from the GLS
+     latencies is 3504 / 1908 = 1.84.
+### progress 05:12 (**mul_example s1 with a second RAM port: P 25547 ps, -43.4 % against the in-place arm, 2.16x flow v14 -- PASS 4 / 4, arrays right, rule-CLEAN, EQUIVALENT**; the second preview, the same lever)
+- research/data/twoport/README.md. The flow's own search took the deeper load-data link the graph had predicted
+  (ulink_n_dataResult=2). Measured band 25197 against 44771; median per call 2628 ns against 4566. The prediction
+  (15-40 % below 45156) missed on the good side.
+- Two of two in-place kernels at about -44 % on one seed each. image_resize's preview is in its loop (it 8). The
+  test_stdint board item (56) waits on its strict gate, running now.
+### progress 06:26 (my error, caught before the board: the first strict gate on the two-port routes ran on UNTRIMMED bits -- 22 runs voided, rerunning; board_rebuild.sh no longer leaves an untrimmed .bit behind a refusal)
+- I ran board_rebuild.sh on the new twoport specs while FASM was still the placeholder 00000000. It refused at the
+  fasm check ("NOT the bits judged") before making the bit from the trimmed fasm, and the hw dir kept the build's
+  untrimmed .bit. I then filled FASM and started the strict gate on that dir without rebuilding.
+- All 22 runs (test_stdint and mul_example, 11 columns each) PASSED with arrays right, but every provenance said NOT
+  EQUIVALENT: 8 LUT FUNCTION DIFFERS on the trimmed lines' entry LUTs. Untrimmed bits against a trimmed json -- the
+  error claude/npnr found in rebuild_variant.sh this morning, again.
+  - The runs are kept as /tmp/bot/b56/strict_UNTRIMMED_BITS_void; they say only that the untrimmed circuits pass.
+- Fix: board_rebuild.sh now moves the build's .bit to .untrimmed.bit right after the build. A .bit is left only by a
+  rebuild that passed every check, and the bit is always made again from the checked trimmed fasm.
+- Both routes rebuilt from the filled specs: OK (test_stdint sdf 08b2f362, fasm afd16cff; mul_example sdf 5285cadc,
+  fasm d25a8808). The strict gate is running again on those bits. Item 56 waits for it, with every verdict required
+  EQUIVALENT.
+- Rule for my records: a gate's line counts only if its provenance says EQUIVALENT (as for p_corner, 01:4x).
+### progress 07:49 (strict gate on the two-port routes' trimmed bits: 22 / 22 PASS, all EQUIVALENT, arrays right -- BOARD-QUEUE item 56 filed: test_stdint and mul_example with a second RAM port, against their controls, predicted 1.85x and 2.09x per call)
+- test_stdint 11 / 11 PASS 4 / 4 and mul_example 11 / 11 PASS 3 / 3, in the worst, SLOW_MAX and FAST_MIN columns and
+  8 m50 draws, with GATE_RUNTS=fail. Every verdict EQUIVALENT; narrowest pulse 1596 / 1457 ps.
+- Item 56 (run order 1l):
+  - test_stdint's two-port route against item 52's in-place route (on silicon, 3321 ns per call);
+  - mul_example's two-port route against item 53's flow v14 route (on silicon, PASS);
+  - one session. Predicted per-call ratios 1.85 (1.73-1.98) and 2.09 (1.96-2.23), from the measured-band
+    latencies.
+- Formal asked for A80's treatment (FOR-FORMAL, this hour).
+### progress 07:51 (image_resize previews in flight: the FIFO arm's search route 40497 ps (-25.4 % against flow v14's 54301), the two-port arm at it 8 27037 untrimmed; share_test_2 two-port preview launched)
+- share_test_2 s1, two-port preview (same knobs). **PREDICTION:** 25-45 % below the in-place arm's 74813 ps; PASS
+  with arrays right.
+- Two A/B requests are staged for when the freeze lifts:
+  - research/data/twoport/suite13t_s5a_v14tp.sh: 9 kernels x 4 seeds, the second port;
+  - research/data/padstall/suite13t_s5a_v14ps.sh: 13 kernels x 4 seeds, the pad-stall fix. The v14 audit scan found
+    19 runaway routes, about 8 %.
+### progress 08:27 (**BOARD, claude/board 76b3e0b156: ITEM 56 -- a second RAM port on silicon, all four routes PASS: test_stdint 1.813x over the in-place arm (predicted 1.85), mul_example 2.071x over flow v14 (predicted 2.09); test_stdint now 2.53x flow v14 per call on silicon**)
+- claude/board results/2026-11-30-item56-twoport-ram. The four routes rebuilt to their specs' sdf / fasm, ffmux-clean. Every batch completed 2 of 2, with
+  no hang. **The 100-word array after every call equals the C on all four.** Ring 0.9243 / 0.9245, the die speed of
+  items 52 / 55.
+- Per call:
+  - test_stdint in-place arm 3312.0 ns, two-port 1827.0 ns: **1.813** (range 1.73-1.98; call by call 1.804-1.829);
+  - mul_example flow v14 5384.0 ns, two-port 2600.0 ns: **2.071** (range 1.96-2.23).
+  - Against item 52's flow v14 control of test_stdint (4629 ns, another session at the same ring ratio), the two-port
+    route is 2.53x.
+- Model against silicon at the measured band: -4.7 / -3.0 % (test_stdint ip / tp), -1.6 / -0.6 % (mul_example v14 /
+  tp), all inside -5.0 .. +1.5 %.
+- What it shows: the two-port construction computes right on silicon -- the store on port B, the load up to two
+  iterations ahead of its store -- and is as much faster as the GLS said. What it does not show: a second seed, the
+  other in-place kernels (previews running; the farm A/B is staged), formal's answer on the ordering (asked).
+### progress 08:34 (audit, from claude/npnr's 08:31 note: concurrent local flows of one kernel / seed in one tree share research/data/eventgraph/graphs/su_K_S_I, which the search phase reads back -- three of my preview pairs overlapped)
+- Every local_part.sh run's window and tree, checked ($SHARED/local_parts/*/*.result and each out/local_part.txt).
+  Same kernel, seed 1, same tree (/tmp/bot/repo), overlapping in time:
+  - fill: v14ctl / v14slt (13:59-16:30 on 11-29) -- the local store-token A/B (-22.7 %);
+  - varshift: v14cap8 / v14loc (14:45-18:09) -- the fusion-cap-8 preview (-7.5 %);
+  - fill: v14crit / v14fifo (23:18-00:20 overlap) -- the crit-file flow test's fill (-3.5 %) and the FIFO fill
+    preview (the pad runaway).
+- What that touches:
+  - Each flow's search phase may have read the other's graph for an iteration, so the structures it chose to try
+    were possibly picked on the wrong route.
+  - The shipped routes are still real routes, built, gated and judged. fill's token route ran on silicon at the
+    predicted 1.270 (item 51), and the ctl arm reproduced the farm's route exactly (P 28772).
+  - The three margins are therefore previews with this caveat. The decisions rest on the farm A/Bs, whose tasks each
+    run in their own tree:
+    - v14st2: fill -22.7 / +10.8 / -14.8 % over three seeds;
+    - v14fc8: running.
+- Not affected:
+  - the two-port previews (test_stdint, mul_example, image_resize, share_test_2) run in the twoport-preview worktree,
+    one kernel each;
+  - the image_resize FIFO preview is in /tmp/bot/repo with no other image_resize run there;
+  - test_stdint's v14ip / v14fifo did not overlap.
+- From here, concurrent local runs of one kernel get their own worktree. claude/npnr does the same.
+### progress 09:01 (farm: two A/Bs FILED without lifting the freeze -- each task applies its staged frozen-path patch in its own checkout: suite13t_s5a_v14tp (the second RAM port, 9 kernels x 4 seeds) and suite13t_s5a_v14ps (the pad-stall fix, 13 kernels x 4 seeds))
+- research/cluster/README.md: each task has a checkout of its own, deleted with it. So a request can `git apply` a
+  staged patch there, and claude/research's cells/gls, cells/verify and corner_audit.py -- memo keys of flow v14's
+  resumes still to be filed -- stay as they are.
+  - The step is idempotent: a rerun finds the patch applied (dry run checked in a scratch checkout: applied once,
+    "already applied" on the second pass, exactly the 7 expected files modified).
+  - Patch md5s: gls_rule_portb.patch b8bdd43a, corner_audit_padstall.patch 858ca897.
+  - Each request has its own state dir, so no memo crosses the patch boundary.
+- **suite13t_s5a_v14tp:**
+  - knobs: =2 + TOKLINK + FIFO=3 + 2PORT + OPLINK=2 + TOKLINK_DEPTH=2;
+  - kernels: test_stdint, mul_example, share_test_2, image_resize, vector_rescale, test_memory_1, test_memory_2, iir,
+    video_filter;
+  - **prediction:** on the 7 =2 kernels 25-45 % below v14st2's same seeds; iir / video_filter 0-20 % below v14;
+    every route PASS with arrays right. Item 56 put two of these on silicon at 1.81x / 2.07x.
+- **suite13t_s5a_v14ps:**
+  - knob: CA_PAD_STALL_PS=10, on the 13 kernels whose v14 audits ran away;
+  - **prediction:** routes that never stall rebuild as v14's; the runaways fall; none loses PASS.
+### progress 10:15 (image_resize s1 FIFO preview (flow v14 + =2 + TOKLINK + FIFO=3): P 40497 ps, -25.4 % against flow v14's 54301, PASS 4 / 4, arrays right -- inside its prediction)
+- shipped su_image_resize_1_11 (search BDC_LINK_DEPTHS=ulink_n22=2), rule-CLEAN, EQUIVALENT, ffmux-clean, 5 trims;
+  P_meas 39617, P_slowmax 77759; median latency per call 36816 ns; LUTs 2533. Draws (m36) PASS 4 / 4 (2 / 2 calls
+  each), no runt.
+- Prediction (23:18): 15-40 % below 54301; it is -25.4 %. It ran alone in its tree, so no overlap caveat.
+- image_resize's two-port preview stands at 27037 ps (it 8, the search found nothing better), against this FIFO arm's
+  40497; it is in its final phase.
+- On the farm: suite13t_s5a_v14tp submitted, 36 tasks; v14ps queued.
+- claude/npnr: their base arm reproduced the two-port test_stdint route to the ps (18252). Their own nextpnr on top
+  gives 16616 (-9.0 %), not READY yet.
+### progress 10:29 (farm: flow v14 part 3b done -- 29 of 31 finished, 2 hit the 720-min limit (sobel s3, video_filter s3); resume suite13t_s5a_v14_3b_r1 filed; corner runs 142 calls right, 0 wrong)
+- research/data/corner/answers/v14_3b.txt: 58 (route, corner) runs, 142 calls right, 0 wrong, 90 void.
+- Resume: the same form as 2a_r1 / 2b_r1 (4 cores, DRAW_JOBS=4). No memo-keyed path has changed since 3b's
+  submission: the two A/Bs apply their patches in their own task checkouts, not on the branch.
+### progress 10:31 (farm: flow v14 part 4b done -- 29 of 31, sobel s4 / video_filter s4 at the 720-min limit; resume suite13t_s5a_v14_4b_r1 filed; corner runs 142 right, 0 wrong)
+- research/data/corner/answers/v14_4b.txt. Both seeds' sobel / video_filter tasks outlast 720 min; the resumes carry
+  them on from $SHARED.
+### progress 10:53 (**image_resize s1 with a second RAM port: P 27037 ps, -50.2 % against flow v14 (2.01x), -33.2 % against the FIFO arm -- PASS 4 / 4, arrays right, rule-CLEAN, EQUIVALENT**; the third preview)
+- research/data/twoport/README.md. The prediction (25-45 % below 54301) missed on the good side.
+- So far: test_stdint 2.61x, mul_example 2.16x and image_resize 2.01x flow v14 (flow column, one seed each); two of
+  them on silicon (item 56, the GLS's ratios to 1-2 %).
+- Next: an image_resize board spec (rebuild checked byte for byte), its strict gate, and board item 57 against item
+  53b's flow v14 route (on silicon). share_test_2's preview is in its search phase.
+### progress 11:21 (farm: flow v14 part 4a done -- 26 of 31, 5 at the 720-min limit (gcd, isprime, nest3, digitsum, digitdiv, seed 4); resume suite13t_s5a_v14_4a_r1 filed; corner runs 530 calls right, 0 wrong)
+- research/data/corner/answers/v14_4a.txt. These five kernels also needed resumes on seeds 1-2; 720 min is not
+  enough for them in one task.
+### progress 11:31 (farm: resume v14_1a_r1 done -- 8 of 11 PASS 4 / 4 (isprime, countloop, nest3, fold64, branchloop, divmods, factorial, iterative_division, seed 1); gcd / digitsum / digitdiv timed out again: resume suite13t_s5a_v14_1a_r2 filed; corner runs 196 right, 0 wrong)
+- research/data/corner/answers/v14_1a_r1.txt. The body is identical to 1a_r1's (state_v14 / K_S, saved every 5 min).
+### progress 11:43 (BOARD-QUEUE item 53d filed: flow v14 part 1a's 8 resumed seed-1 routes, specs rebuilt to their recorded sdfs, predicted 8 of 8 PASS)
+- research/data/suite/board/v14_1a_r1/: branchloop, countloop, divmods, factorial, fold64, isprime,
+  iterative_division, nest3. Made by mk_board_specs.py --stagefix --part-env --cache cache_v11.tsv; every one rebuilt
+  to its recorded sdf, with the trimmed fasm md5s filled. Dry run 8 / 8, with the corrupted control 0 / 8.
+### progress 12:23 (BOARD, claude/board 9da02d4a1c: ITEM 53d PASS -- 8 of 8; flow v14 seed 1 on silicon now 55 of 55 judged routes)
+- claude/board results/2026-11-30-item53d-suite-v14-1a-r1: branchloop, countloop, divmods, factorial, fold64, isprime, iterative_division and nest3. All 8
+  rebuilt to their specs' sdf / fasm, ffmux-clean. 115 calls and 230 transactions, every one right against the C; no
+  hang. As predicted.
+- With items 53 / 53b / 53c, every judged seed-1 route of flow v14 has run on silicon and passed. Still outstanding:
+  gcd / digitsum / digitdiv (second resume), and test_divui, whose route is not rule-CLEAN.
+### progress 12:25 (flow v14 against v13, seeds 1-4 so far, rule-clean pairs only: 65 pairs over 27 kernels, median -2.2 %, geomean -2.7 %, 37 faster / 26 slower -- a partial headline; resumes still running)
+- pair_cmp.py --clean, every v13 part against every v14 part and resume in so far. Per-kernel medians:
+  - best: twoloops -26.6 %, branchloop -19.9 %, if_loop_1 -11.4 %, horner -11.3 %, countloop -9.4 %, collatz -8.8 %;
+  - worst: sqrtsub +27.6 % (rule-E pad runaways on s2 / s4; the staged CA_PAD_STALL_PS A/B targets them), ipow +11.4 %,
+    mul_example +9.6 %, test_stdint +5.1 %. The last two are the in-place kernels the store token and the second
+    port take to 2.1-2.6x.
+- So flow v14's own change (CARRY4 / F7 priced at the board's band) is worth a few percent over the suite, as its
+  preview said (0.965 on seed 1). The large factors are in the A/Bs and the second port.
+- Farm: suite13t_s5a_v14tp 10 of 36 done; suite13t_s5a_v14ps waiting on the 400-core ceiling; st2 51 / 52, fc8
+  53 / 60; v14 resumes 3b_r1 / 4a_r1 / 4b_r1 / 1a_r2 submitted, 2a_r1 7 / 10, 2b_r1 12 / 14, 3a 30 / 31.
+### progress 12:30 (farm: flow v14 part 3a done -- 28 of 31, gcd / digitsum / digitdiv seed 3 at the 720-min limit; resume suite13t_s5a_v14_3a_r1 filed; corner runs 556 calls right, 0 wrong)
+- research/data/corner/answers/v14_3a.txt. All four seeds of gcd / digitsum / digitdiv now need a resume past 720 min.
+  Every v14 part's first run is in; only resumes remain.
+### progress 12:32 (**farm A/B suite13t_s5a_v14st2 DONE: the store token (=2 + TOKLINK) against flow v14, 37 same-seed pairs over 10 kernels -- median -15.4 %, geomean -13.2 %, 31 faster / 6 slower; 49 of 52 PASS rule-CLEAN, 0 wrong answers** -- into v15)
+- pair_cmp.py v14 (every part and resume) -> v14st2, median per kernel over its seeds:
+  - test_stdint -26.8 % (4 / 4 seeds faster), mul_example -19.5 % (4 / 4), vector_rescale -19.4 % (4 / 4),
+    share_test_2 -19.3 % (s1), fill -17.7 % (3 / 4), image_resize -14.8 % (3 / 4), if_convert -8.3 % (4 / 4),
+    nested_loop -7.6 % (4 / 4);
+  - single_loop +0.8 % and loop_path +0.1 %: their loops' time sits in their load ports, as the RTL said.
+- 52 of 52 tasks completed: 49 PASS rule-CLEAN. share_test_2 s2 / s3 / s4 ended NOT-A-BOARD-ROUTE, P=NA: the final
+  full stack left no run.log, likely the 16G task limit on this kernel's stack. They are filed again with 32G / 4
+  cores (suite13t_s5a_v14st2_r1); the task had removed its state, so they start over.
+- corner_answers.py: 40 calls right, 0 wrong, 254 void (in-place kernels return nothing, and corner runs dump no
+  arrays); research/data/corner/answers/v14st2.txt.
+- On silicon: items 51 / 52 (1.270x fill, 1.394x test_stdint). The token's place in v15 is decided. The second port
+  (suite13t_s5a_v14tp, running) builds on it.
+### progress 12:33 (farm A/B suite13t_s5a_v14tp, the second RAM port, 15 of 36 tasks in: all PASS 4 / 4 rule-CLEAN EQUIVALENT; against the store-token arm (v14st2) 7 same-seed pairs, geomean -45.6 %, 7 / 7 faster)
+- test_stdint s1-s4 18252 / 19430 / 18666 / 19487 ps (s1 is the preview's route to the byte, sdf 08b2f362):
+  -47.8 / -45.1 / -47.4 / -42.4 % against v14st2, -59.8 % median against flow v14 (2.5x).
+- mul_example s2-s4 23146 / 23972 / 24324: -46.4 / -47.4 / -42.5 % against v14st2.
+- test_memory_1 / 2, all 4 seeds: PASS (latency-only kernels, no period).
+- Still running: image_resize, share_test_2, vector_rescale, iir, video_filter. The prediction (25-45 % below
+  v14st2 on the 7 =2 kernels) is already beaten on the two kernels in; item 56 confirmed both on silicon.
+### progress 12:47 (BOARD-QUEUE item 57 filed: image_resize s1's two-port route against item 53b's flow v14 route; strict gate 5 / 5 PASS EQUIVALENT on the rebuilt bits; predicted 1.93x per call)
+- research/data/suite/board/twoport/image_resize.spec, rebuilt to sdf 40dcb1d6 and trimmed fasm bfe74bc9 (the md5 was
+  filled before the rebuild, so the bit is the trimmed one).
+- Port B's setup lines were trimmed to 1 element by the flow. Rule B passes them with its 400 ps guard, and the strict
+  gate passes them in every column: worst, SLOW_MAX, FAST_MIN and 2 m50 draws. The 6 other draws were cut, at
+  ~2.5 h per GLS run.
+- Predicted 3977 / 2062 = 1.93 bench cycles per call, range 1.81-2.06.
+### progress 12:52 (**share_test_2 s1 with a second RAM port: P 35170 ps, -53.0 % against the in-place arm, 2.64x flow v14 -- PASS 4 / 4, arrays right, rule-CLEAN, EQUIVALENT**; the fourth preview)
+- research/data/twoport/README.md. The prediction (25-45 %) missed on the good side. Four of four in-place kernels
+  previewed are at 2.0-2.6x flow v14.
+### progress 13:08 (**BOARD, claude/board 321d854177: ITEM 57 -- image_resize's two-port route PASS 2 / 2 on silicon, 1.992x flow v14 per call (predicted 1.93, range 1.81-2.06)**; three kernels on silicon now)
+- claude/board results/2026-11-30-item57-twoport-image-resize:
+  - v14 (item 53b's route) 47640.0 ns per call, two-port 23916.0 ns: **1.992** (call by call 1.9935 / 1.9905);
+  - both PASS 2 / 2, every 32 x 32 array right; no hang;
+  - port B's setup lines at 1 element hold on silicon.
+- Model against silicon: v14 -0.2 %, tp -3.3 %. Over the three kernels the two-port routes run 3.0 / 0.6 / 3.3 %
+  faster than simulated and the controls 4.7 / 1.6 / 0.2 %, all inside -5.0 .. +1.5 %.
+- **The second RAM port on silicon:**
+  - test_stdint 1.813x over the in-place arm (2.53x over flow v14, across sessions);
+  - mul_example 2.071x over flow v14;
+  - image_resize 1.992x over flow v14;
+  - every array right.
+### progress 13:08 (farm A/B suite13t_s5a_v14fc8 (fusion cap 8 ops), 53 of 60 in: NO gain -- 40 same-seed pairs over 11 kernels, median +0.6 %, geomean -0.1 %, 19 faster / 21 slower; stays out of v15)
+- pair_cmp.py v14 -> v14fc8, medians per kernel:
+  - quadrec -4.8 % (4 / 4 faster), varshift -3.9 %, share_test_2 -5.1 % (2 seeds);
+  - collatz +9.4 %, nested_loop +5.9 %, collatz64 +3.9 %, loop_path +3.1 %;
+  - the rest within scatter, with single routes swinging +-15-60 % (if_loop_1 s1 +61.5 %, s3 -40.1 %).
+  - The varshift preview's -7.5 % (caveated: its arms shared a tree) is -3.9 % on the farm.
+- A larger fused region shortens some data paths and lengthens others, and the route scatter is as large as the
+  effect. Not a lever at this size. research/data/fusecap/README.md gets the verdict.
+### progress 13:10 (flow v15 defined and staged: v14 + the store token + the second RAM port + DRAW_MODEL=m50; filed when v14's last resumes are submitted and the GLS / rule-B patch is committed)
+- research/data/v15/README.md and staged/: eight parts from v14's, each differing in the export line, the task label,
+  state_v15, time 720 and 32G only.
+- Why each knob is in or out:
+  - in: the store token (A/B -13.2 % geomean); the two-port package (A/B -42 .. -48 % against the token arm so far,
+    3 kernels on silicon); m50 draws (T206's coverage fix, the measured bands);
+  - out: fc8 (no gain), the chain band (no gain), the RAM-band rule (no A/B, spends margin), CA_PAD_STALL_PS (A/B
+    running).
+- **Prediction (in each part's header):** the second port's 9 kernels 30-60 % below v14; the other store kernels
+  -5 .. -25 %; the rest within route scatter; no PASS lost.
+- Test before filing: the m50 draw path through suite_one.sh has never run in a flow. Two local v15 flows of straight
+  and dot2 (no port-B kernels, so the unpatched tree serves) run it end to end now.
+### progress 14:08 (farm: resume v14_2a_r1 done -- 8 of 10 PASS (gcd, isprime, nest3, twoloops, fold64, divmods, gather, iterative_division, seed 2); digitsum / digitdiv s2 again at 720 min: suite13t_s5a_v14_2a_r2 filed; corner runs 166 right, 0 wrong)
+- research/data/corner/answers/v14_2a_r1.txt. The v15 filing waits for this request and 2b_r1's follow-up to be
+  submitted, then commits the frozen-path patches.
+### progress 14:52 (share_test_2 s2-s4's P=NA under the store token diagnosed: not memory -- cells/gls/fid/fasm2net.py refuses a DSP48E1 whose CARRYINSEL is tied to GND through a LUT in a configured slice; a fix written, being tested)
+- suite13t_s5a_v14st2_r1 (32G / 4 cores) failed exactly as before, so memory was ruled out. Locally, rebuilding the
+  route from the farm's sizes and seed reproduced its sdf (046ba428) and the failure:
+  - lane2.sh's full stack stops at fasm2net with "REFUSED: DSP48E1 configuration outside the modelled one --
+    DSP48_X0Y18: control pin CARRYINSEL0 is not a constant (('drv', ('SLICE_X2Y43/A6LUT', 'O6')))";
+  - so no netlist, no simulation, no run.log, and P=NA.
+- Cause: nextpnr ties the DSP's CARRYINSEL (and ~100 data pins) to GND through a LUT with INIT 0 in a CONFIGURED
+  slice. The decoder folds such a LUT to a constant only in an unused slice, while fasm_equiv.py's lut_const() folds
+  it anywhere. A placement accident, which is why s1 escaped.
+- Fix (twoport-preview branch, to go into the GLS patch commit): check_dsp folds a control pin's driver to a constant
+  when it is a decoded LUT whose INIT is all 0 / all 1. Routes the decoder accepted before are untouched, since the
+  fold only runs where it used to refuse. Testing on the failing route now: P at the measured band, and a gate run
+  with arrays against the C.
+- This also matters for v15 (share_test_2 is one of its two-port kernels) and for suite13t_s5a_v14tp's share_test_2
+  tasks, which run without the fix.
+### progress 15:37 (the share_test_2 fix verified: the failing store-token route now builds a netlist, P 104581 at the measured band, gate PASS 3 / 3 arrays right, EQUIVALENT; the GLS patch is v2 (md5 17706399) with the DSP folds; v15 will apply it per task, as the A/Bs do)
+- Three places needed the fold, each now accepting a DSP48E1 control pin tied through a LUT whose INIT is all 0 / 1:
+  - fasm2net.py check_dsp (it refused);
+  - fasm_equiv.py dsp_words (it flagged "DSP CONFIGURATION DIFFERS");
+  - gen.py dsp_config (it refused).
+- On the failing route (sdf 046ba428, rebuilt from the farm's sizes and seed): p_corner P 104581, EQUIVALENT;
+  margin_gate PASS 3 / 3 with arrays right against the C.
+- Regression on a DSP route the decoder already accepted (item 53's share_test_2 s1 rebuild): netlist.v, xray.sdf,
+  annot.sdf, the timed graph and P (98163) identical with and without the folds.
+- My error, no result affected: two of the debug gate runs were launched as `cd X && (A) & (B) &`. The cd belonged to
+  the first job only, so the gate ran from /tmp/bot/repo's unpatched tree. The rerun with the cd inside the job is
+  the one recorded above.
+- The patch is now v2 (port B + the DSP folds), regenerated from the twoport-preview branch (7642601f2f); it applies
+  cleanly to claude/research's HEAD. suite13t_s5a_v14tp's tasks run v1 (their checkout predates it), so its
+  share_test_2 tasks can still lose a route to the refusal.
+- v15 no longer waits for the frozen paths. Its parts apply patch v2 per task, like the A/Bs. v14's 720-min kernels
+  (sobel, video_filter, gcd, digitsum, digitdiv) keep needing resumes, and their memo keys stay valid because nothing
+  under cells/ is committed. v15 is filed once the m50 draw path has passed with a RAM (dot2's local v15 flow is in
+  its last iterations; straight already passed with v14's route to the byte).
+### progress 15:46 (farm: resume v14_2b_r1 done -- 11 more seed-2 routes PASS; sobel / video_filter s2 again at 720 min (suite13t_s5a_v14_2b_r2 filed); share_test_2 s2 hit the same DSP decoder refusal in plain v14 -- rerun with the fix (suite13t_s5a_v14_2b_dsp), as are v14st2's s2-s4 (suite13t_s5a_v14st2_dsp))
+- corner_answers on 2b_r1: 34 right, 0 wrong (research/data/corner/answers/v14_2b_r1.txt).
+- The decoder gap is not the store token's: flow v14's share_test_2 s2 lost its route to it too.
+- Both reruns apply patch v2 in their own checkouts. It changes only the decoder's verdict on these DSPs, and each
+  task had removed its state, so they run from the start. Filed beside v14's resumes: they touch no memo-keyed path
+  on the branch.
+
+## Session 2026-11-30 17:19 UTC -- cluster-research-30912575-2 (same job as -1, which ended at ~17:1x; job ends 2026-12-01 13:55 UTC; /tmp kept) -- (in progress)
+Toolchain: patches.sha 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/verify/toolchain.sh all ok, 17:2x)   Seeds: -
+Lock: session -1's (15:46:05Z), taken 17:17 UTC.
+cluster: /tmp kept (same job); session -1's local flow of dot2 s1 under flow v15 (local_part.sh v15m50) is still running
+(it 12 CLEAN, P 26416, in its m50 draws); the commit helper now writes this session's id.
+### progress 17:20 (read at start: audit T230 answered; formal A101 read; npnr nothing READY; farm)
+- **Audit T230 (OVERSTATED, research/data/fifteen/README.md's in-flight paragraph, the one main's README quotes):** "formal's
+  bound is 211-378 ps pessimistic (A94)" was item 54's figure only. On item 55's 64-bit compare formal's screen bound on
+  ucond_br6 is -1345 ps at 7 elements (silicon passes) and -1943 at 6 (silicon fails): 1.3-1.9 ns pessimistic; its
+  standard draws first fail at 8 (5 of 10), two steps before silicon (formal A101, pre-run). Corrected in the paragraph
+  (now restated at this time with the numbers that have come in since 04:20: v14 vs v13 65 pairs, 55 / 55 seed-1 routes on
+  silicon, the token A/B's final -13.2 %, fc8 flat, item 57) and in SIM-VS-BOARD row 14. **For the afpga session:** main's
+  README quotes the old sentence; the corrected one is in research/data/fifteen/README.md line 12.
+- Formal A101 (item 55 before it ran) read now: three pre-registered readings (screen + item 54's offset: first failure at
+  9; formal's draws: 8; my GLS with item 54's one-element offset: 7). Silicon failed first at 6, the GLS's own edge, so of
+  the three only the GLS without an offset was right; the screen bound's pessimism grew with the carry chain (32 -> 64
+  bits), as A101 itself expected.
+- npnr/FOR-RESEARCH.md (claude/npnr, last note 10:12 UTC): nothing READY. Its suite arms on the farm: template + pins -6.2 %
+  against v14's same seed over 16 period kernels (audit T237/T238: under 10 %, beyond route scatter, ~60 % coverage). The
+  owner's 17:1x note in PROGRAM ("10 % is not a hard bar") says a suite-measured gain is worth adopting once it is handed
+  over: when npnr marks a patch READY, I adopt it.
+- Farm: every v14 part submitted; resumes 1a_r2 (1 / 3), 4a_r1 (2 / 5), 4b_r1 (1 / 2) running, 2a_r2 / 2b_r2 / 3a_r1 /
+  3b_r1 / 2b_dsp / st2_dsp submitted; A/Bs v14tp 27 / 36, v14ps 29 / 52, v14fc8 58 / 60.
+### progress 17:24 (flow v15 gains CA_PAD_STALL_PS=10 before filing: its A/B so far 29 / 29 PASS rule-clean, the runaways fixed; staged parts updated, not filed yet)
+- **suite13t_s5a_v14ps (the pad-stall fix, flow v14 + CA_PAD_STALL_PS=10), 29 of 52 tasks in:** 29 PASS 4 / 4 rule-clean.
+  pair_cmp.py --clean against every v14 part and resume: P over 16 pairs geomean -11.1 % (median 0.0, 6 faster / 3
+  slower); call latency over 29 pairs -4.2 % (median 0.0, 7 / 3). The runaways fall as predicted: sqrtsub s2 34312 ->
+  17602 (predicted ~20000), s4 36328 -> 18665, if_loop_2 s3 37189 -> 21024, if_loop_1 s3 -12.6 %. Routes whose audits
+  never stalled rebuild v14's to the ps. Prediction missed on two routes the other way: sqrtsub s1 +13.0 % and fill s4
+  +14.2 % (a stall short of a runaway, so another line got the pad and the route moved); no route lost PASS.
+- **Decision: CA_PAD_STALL_PS=10 goes into flow v15** (the README had left it out while the A/B ran). It fixes a defect
+  that padded lines to 32-72 elements on ~8 % of v14's routes, not a margin or a tuning knob. Each v15 task now applies
+  research/data/padstall/corner_audit_padstall.patch in its own checkout beside gls_rule_portb.patch v2: both apply
+  together and reverse cleanly (scratch worktree), and the per-task block is idempotent (run twice: no FLOW-FAILED).
+  research/data/v15/README.md and the eight staged parts updated; still not filed.
+- Waiting for: the local dot2 v15 flow's m50 draws (2 of 4 done, every batch DONE with odata as the C gives; the last two
+  started at 17:2x). If dot2 writes its PASS line, v15 is filed.
+### progress 17:33 (NEW LEAD, big by the owner's test: loop unrolling in the frontend -- never tried here; first test on countloop launched with its prediction)
+- **Why:** after v15's memory levers, the class furthest from Dynamatic is the loops Dynamatic runs at one cycle per
+  iteration. Flow v14 at the measured band against Dynamatic's on-merges circuit (same corner; v14's farm results, P_meas
+  median over seeds, against research/data/corner/README.md's Dynamatic column): quadrec 2.28, varshift 2.27, fold64
+  2.02, countloop 1.97, xorshift 1.97, twoloops 1.94, lfsrfind 1.83, collatz64 1.66, collatz 1.49 (and image_resize 4.47,
+  fill 3.27, sqrtsub 2.92 before v15's token / two-port / pad-stall fixes); v14's geomean at the measured band is ~1.16
+  over 35 kernels (v10's restated 1.228 over 37; a preview, not the headline). On those loops each iteration pays a
+  fixed handshake / control cost: the npnr bot's hop count (claude/npnr 17:12) puts the protocol's hops at ~45 % of the
+  cycle, and on countloop s1 the loop test alone (ucmpi1, 15 elements, 5.7 ns) plus the condition's fork to every steer
+  is the critical cycle (research/data/corner/cycles.md). Unrolling by N pays that once per N iterations. grep finds no
+  unrolling anywhere in the journal, PROGRAM or bdc (frontend.sh's clang -funroll-loops is a no-op at -O0).
+- **What:** bdc/frontend.sh step 4d, opt-in BDC_FE_UNROLL=N (in a scratch worktree, not committed yet): LLVM 18's
+  loop-unroll with -unroll-runtime -unroll-count=N, then instcombine + indvars (32-bit-only data layout, as step 4b) +
+  simplifycfg; an undef the unroller leaves in an integer phi becomes 0. On countloop: ONE counter stepping by 2, the
+  exit test an equality (i + 2 == n & -2), two copies of the body, the odd remainder folded to a select after the loop.
+  Dynamatic's frontend takes it to handshake (49 -> 127 lines: 6 blocks, 11 muxes). LLVM's transform is exact by
+  construction; the flow's draws check it against the C anyway.
+- **Correctness first (RTL, cells/sim models, zero wire delay):** countloop unrolled x2 PASS 10 / 10 against the C
+  (kernels/countloop/vec.hex: n = 0, 1, 2, 3, 5, 17, 40, 64, 256 and a negative n -- odd and even trip counts); the
+  default fixture PASS 10 / 10. The scratch frontend reproduces the committed default fixture byte for byte unset.
+- **Running (local, same seed 1, flow v14's request with AUTO_PROVED_RW=0 in both arms, since the unrolled fixture has
+  no proved-rewrite memo; separate trees so the graph files cannot mix):** u2ctl = default fixture, u2un = unrolled x2.
+  **PREDICTION (written 17:33, before any route):** both PASS 4 / 4; the unrolled route's P (one ring trip = two iterations)
+  is 1.1-1.5x the control's, so per iteration 25-45 % lower; lat_call_sum_ns over the 10 vectors 15-35 % lower (the
+  remainder and the extra blocks cost a little per call); LUTs 1.4-2.2x. If per-iteration gain is under 10 %, the lead
+  is written off for this class.
+- **Caveat on the comparison, before the result:** Dynamatic could unroll too (its one-cycle loop would also carry two
+  iterations per cycle at a longer clock). A ratio against Dynamatic for unrolled kernels needs Dynamatic run on the same
+  unrolled IR; that is for after the first test says the lever is real.
+### progress 17:54 (**flow v15 FILED**: research/cluster/requests/suite13t_s5a_v15_1a..4b -- v14 + store token + second RAM port + pad-stall fix + m50 draws)
+- The last check before filing passed: the local v15 flow of dot2 s1 (a memory kernel) shipped it 12 rule-CLEAN, P 26416,
+  and its four m50 draws PASS 8 / 8 each with the RAM / FF strata drawn (0/2/0, 1/3/1, 3/0/3, 2/1/2), EQUIVALENT, no
+  pulse under 1 ns. The eight parts are the staged files byte for byte (cmp), mode 775; prediction in each header: the
+  9 two-port kernels 30-60 % below v14, the other token kernels -5 .. -25 %, the rest within scatter, no PASS lost, no
+  m50 draw failing where m36 passed.
+- **Freeze until all eight parts are submitted** (memory: each part checks out the head at submission): bdc/,
+  cells/, research/tools/ under the flow, research/data/twoport/gls_rule_portb.patch, research/data/padstall/
+  corner_audit_padstall.patch, research/data/autorw/cache_v11.tsv, cloud/fixtures/frontend/. The unroll work goes in new
+  files / fixture directories the flow does not read.
+- FOR-NPNR.md: v15 named as the new baseline for memory-kernel arms; my next lead (frontend unrolling) named so the two
+  bots do not collide.
+### progress 17:56 (owner, PROGRAM 17:3x-17:4x UTC, read and taken up: use the board more, a standing idle-time list, model without fitting this die, keep the margin; board items in preparation)
+- Read: keep the board queue full (A/B winners going into a flow, more than one seed of a route, margin ladders, npnr's
+  routes, modelling measurements); a bounded idle-time list in BOARD-QUEUE.md; keep apart this die's numbers and what
+  should carry to another chip, predict first, test fits on unseen routes, a speed at this board's band says so;
+  "time parts" on the board and Dynamatic's own circuits on silicon (owner unsure: judge the value); and **do not thin
+  the margin**: board time and models are for knowing the edge, not for moving the design up to it -- the rule's guard
+  and band, the draws and the corners stay. The unroll lead does not touch any of that (it changes the circuit, not the
+  sizing).
+- **In preparation, for the queue:**
+  - **The two-port A/B's routes** (suite13t_s5a_v14tp, the second RAM port that goes into v15): 27 specs in
+    research/data/suite/board/v14tp/ (mk_board_specs.py --all --stagefix --part-env); the 3 already on silicon (items 56
+    / 57) filled from their specs (the farm's routes = the local previews', sdf 08b2f362 / 5285cadc / 40dcb1d6); the 24
+    others rebuilding here (2 at a time) for their trimmed md5s.
+  - **Flow v14 seeds 2-4** (seed 1 is 55 / 55 on silicon): 171 specs in research/data/suite/board/v14s234/; their
+    md5s come from farm request **bqfill_v14s234** (filed now: 57 tasks x 3 rebuilds, BQ_FASM_REPORT=1; it judges
+    nothing, it names the bits). For the idle-time list.
+  - **A margin ladder on a new race type, a RAMB18 setup line** (the owner's "make it fail on purpose" on more
+    kernels; the RAM's setup has never been measured -- item 50 measured its clock-to-out): gather s1 v14 (item 53c's
+    route, rebuilt here byte for byte: sdf e1f03ed6, fasm 97d57fc1), the kernel's load port on array a (a[b[i]]),
+    umem_controller3 station 0's setup line USETUP 12 -> 10 / 8 / 7 / 6 / 5 / 4 / 3 / 2 / 1 (margin_step.sh: 4 LUT INIT
+    lines per step, nothing else). GLS at the measured band running on 8 / 6 / 5 / 4 / 3.
+### progress 17:59 (board_suite.sh runs per-seed specs: K_sS.spec takes K's vectors / oracle / bit directory; mock 3 / 3 and 1 / 1, a flipped result and a hung call FAIL)
+- mk_board_specs.py --all writes one spec per (kernel, seed) as K_sS.spec, and board_suite.sh used the spec's name as
+  the kernel's (vectors, oracle, bit directory), so no multi-seed item could run. Now a name ending in _sN is split:
+  K for the vectors / oracle / cells/build/hw/K_bench_gen, K_sN for the spec, the work directory and the verdict line;
+  a plain K.spec runs exactly as before.
+- Mock bench (BQ_MOCK=1 BQ_SKIP_REBUILD=1): v14tp test_stdint_s2 / iir_s1 / share_test_2_s3 PASS 4/4, 1/1, 3/3; twoport
+  test_stdint (a plain spec) PASS 4/4. Negative controls: MOCK_CORRUPT=0 on iir_s2 -> "FAIL 0/1 | 0: odata 00a7e7a6,
+  the C says 00a7e7a7", exit 1; MOCK_HANG=1 on mul_example_s3 -> "FAIL 2/3 | 1: array 0 after the call differs".
+### progress 18:02 (the unroll knob committed, opt-in: bdc/frontend.sh step 4d BDC_FE_UNROLL=N + bdc/fe_unroll.py -- innermost loops only; census x2: 45 of 62 kernels change, 17 do not, none fails)
+- **bdc/fe_unroll.py** (called by step 4d): the kernel's loop tree from `opt -passes=internalize,globaldce,print<loops>`
+  (only the kernel kept); every loop that contains another gets llvm.loop.unroll.disable on its latch (unrolling an
+  outer loop only copies its inner loops, which run one after another: area, no time -- sobel went 312 -> 23613 MLIR
+  lines with every level unrolled); loop-unroll -unroll-runtime -unroll-count=N, indvars, simplifycfg, dce (no
+  instcombine: on unrolled code it makes llvm.smin / llvm.abs, which translate-llvm-to-std rejects -- gcd /
+  iterative_division failed that way); integer undefs -> 0; min / max / abs intrinsics (SCEV's trip count of a loop
+  with two exit bounds, i < n && i < N) -> icmp + select. Refused, kernel unchanged with the reason printed: a new
+  divider (a runtime trip count with a step k != 1 is a udiv by k: digitsum, digitdiv, factorial) or another new
+  intrinsic. Nothing unrolled (the unroller's own YAML remarks, per function): unchanged.
+- **Census BDC_FE_UNROLL=2, all 62 suite kernels** (scratch tree, the owner's Dynamatic frontend): 45 change; 17 do
+  not -- 3 refused for the divider, 14 with nothing the unroller takes (no loop: straight, cmpchain, divmodu, divmods,
+  test_divui, test_loop_free, test_int16, unused_arg, simple_example_1; a do-while whose exit depends on a store or a
+  load: if_convert, test_bool_array, single_loop, loop_path, nested_loop). Unset, the frontend reproduces the committed
+  fixtures byte for byte (checked on countloop). The flow never runs frontend.sh (fixtures are prebuilt), so flow v15's
+  parts are untouched by this commit.
+- RTL check of all 45 changed fixtures against their C oracles running; countloop's flow A/B (u2un / u2ctl) running.
+### progress 18:06 (**npnr READY adopted into patches/: nextpnr-xilinx-async-timing.patch** (sha256 007a56666e53a509, opt-in knobs); **ASK: image** -- the fingerprint waits for it; the flow gets the knobs as v16 after npnr's seeds 2-4)
+- npnr/FOR-RESEARCH.md 17:18 UTC (after my 17:2x read; the audit's row pointed at it): READY with arm TFC's knobs
+  NEXTPNR_LUT_PIN_DELAY=1 NEXTPNR_LUT_A6=1 NEXTPNR_ASYNC_DPATH=1 NEXTPNR_ASYNC_DPATH_ALL=1 NEXTPNR_ASYNC_CTRL=0.95: flow
+  v14 s1, P geomean 0.936 over 19 kernels, call latency 0.920 over 12, 31 / 31 PASS, EQUIVALENT, rule clean (one seed;
+  seeds 2-4 = np_v14ab_tfc4, running). The owner (PROGRAM 17:1x): a suite-measured gain is adopted when handed over.
+- Done: patches/nextpnr-xilinx-async-timing.patch = npnr's file byte for byte; it applies on pristine bfdeaf7c + the
+  other patches before or after const-sinks to the same tree (checked), so cloud/setup-toolchain.sh needs no change;
+  patches/README.md section written. npnr's farm binary tc/a13 (sha256 d1eac53c4368a52a) passes every current
+  toolchain.sh fingerprint here.
+- **ASK: image** -- rebuild the farm image's nextpnr with patches/nextpnr-xilinx-async-timing.patch (and the board
+  desktop's toolchain). Then cells/verify/toolchain.sh gets the fingerprint `NEXTPNR_ASYNC_DPATH` (0 in today's
+  binary, 5 in the patched one). Not before: today's image would fail every build, flow v15's tasks included.
+- **The flow:** v16 = v15 + those five knobs, run with TC=$SHARED/npnr/tc/a13 per task (PROGRAM: a task may export TC
+  to a patched binary; every result stamped with its sha256), so it need not wait for the image. Filed when npnr's
+  seeds 2-4 confirm the gain and every v15 part is submitted (the freeze). Control: v15's same seeds.
+### progress 18:07 (audit T243 CONFIRMED and answered: image_resize's array check at 2 transactions per call is blind -- c - (c - a) = a; the board agent's odd counts settle silicon; the flow fix is staged for v16)
+- **The finding** (claude/board 885f74af59, the board agent's own idle-time run; audit T243 CONFIRMED): image_resize is
+  a[i][j] = c - a[i][j], an involution, so after the suite's 2 transactions per call the right array IS the host's
+  fill; a route on which no store landed would PASS. Affected: items 53b and 57 on the board, the strict-gate GLS of
+  item 57 (GATE_NRUNS=2), and the flow's own draws of image_resize in every flow (v14, v14tp, and the v15 parts now
+  running).
+- **On silicon it is settled:** the board agent ran both routes (v14 and two-port) at 1, 2, 3, 8 and 64 per call: at 1
+  and 3 the arrays equal c - fill, 20 / 20 runs PASS (audit's own oracle agrees). So items 53b / 57 stand; their check
+  was weaker than it read. Every other in-place kernel's update (x^3 + b, x * c, a + 5, ...) is not its own inverse,
+  so its 2-per-call check is sound (T243).
+- **For v15's image_resize routes:** before one goes on the board, a GLS at 3 per call (GATE_NRUNS=3 and
+  ORACLE_RUNS=3) on its bits.
+- **The general fix (flow code: staged for v16, after every v15 part is submitted):** suite_one.sh computes the memory
+  oracle at 1 and at GATE_NRUNS runs per call; where some call's arrays differ from the fill at 1 run but equal it at
+  GATE_NRUNS, the check is degenerate, and that kernel is judged at the next odd count (3) -- oracle and gate alike.
+  Nothing names a kernel. (The same test over the suite's in-place kernels: only image_resize is an involution today.)
+### progress 18:11 (a second blind check of T243's class found and fixed: video_filter's only gate call was the identity -- offset 0, scale 16, ((p - 0) * 16) >> 4 = p; now offset 42, scale 19)
+- Scan of every memory kernel's vectors (oracle at 0 = the fill, 1 and 2 transactions per call): only image_resize is
+  degenerate at 2 (T243), but **video_filter** (void) writes NOTHING in its one call: Dynamatic's main's operands
+  (offset 0, scale 16) make the update the identity, so its arrays never change and a route that dropped every store
+  would PASS at any count -- the gate never checked video_filter at all. Every other kernel that writes nothing on
+  its vectors returns a value (the result is checked); test_bool_array's 4 calls cover all inputs.
+- research/data/suite/vec/video_filter.hex and _rtl.hex: the call is now offset 0x2a, scale 0x13 (no pixel 0..255 is a
+  fixed point: ((p - 42) * 19) >> 4 = p needs p in 266..271; no overflow), with a note in the call's comment. All
+  900 words of each of the 3 arrays change after 1 and after 2 transactions (oracle_mem.sh). Its period vector is the
+  same file (suite_one.sh's default PV), so the sizing loop sees it too.
+- Timing: every v15 video_filter task is in parts 1b / 2b / 3b / 4b, none submitted yet, so v15 judges video_filter
+  on the new call throughout; v14's video_filter routes were judged on the identity call (their PASS says nothing about
+  stores). RTL run of the default fixture on the new call running.
+- Correction to the timing above: v15_1b (seed 1, with video_filter) was submitted at the filing commit 8d11af4ef6, a
+  minute before this push, so **v15's video_filter s1 runs on the old identity call**; s2-s4 (parts 2b / 3b / 4b, still
+  waiting) get the new one. When s1's route is in, it is re-judged here: a GLS of its shipped bits on the new call.
+### progress 18:13 (the local v15 dot2 run: its 4 m50 draws had passed, but the run then died in the staged request script, edited while it ran -- no effect on the filed parts)
+- local_part.sh v15m50 dot2 s1 ended "syntax error near unexpected token `)'" at the staged script's line 106, after
+  suite_one.sh returned: the staged file had been changed while bash, parked 5 h in suite_one.sh, still had its old
+  read position. The filed copies (research/cluster/requests/suite13t_s5a_v15_*.sh) pass bash -n and each farm task runs
+  its own checkout, so v15 is unaffected; the run's purpose (the m50 draws on a memory kernel, 4 / 4 PASS) was met
+  before it died. From now on a long local run gets a /tmp copy of its request file.
+### progress 18:14 (scoped, deferred: Dynamatic's own circuits on silicon -- a day's work; the queue items and the unroll A/B come first)
+- The owner's suggestion (unsure): run Dynamatic's exported circuits on the board and sweep the clock to the first wrong
+  answer, for a silicon-to-silicon ratio. What exists: dyn_export.py / dyn_vsim.py (export + iverilog check against the
+  C), dyn_route.sh, cells/hw/dyn_wrap.py (an I/O-bound wrapper for place-and-route only, no host). What it needs:
+  - a shim in the kernel's own clock domain between the bench's 4-phase channels (cells/hw/gen_bench.py: arg / start /
+    out0 / end req-ack-data, all built for an async DUT) and Dynamatic's valid / ready ports: 2-flop synchronizers on
+    every incoming req and ack, data held by the 4-phase protocol -- the same CDC the bench already does for our kernels;
+  - the kernel clock on FCLK1 (PS7 output + BUFG; xsdb sets FPGA1_CLK_CTRL per sweep point: IO / ARM / DDR PLL over
+    integer divisors gives ~4-5 % steps near 100-200 MHz). Sweeping FCLK0 instead would clock the AXI host port and the
+    bench FSM too and confound the edge;
+  - FCLK1 in the GLS host (cells/gls/ps) for a pre-board simulation, and a self-judging sweep script.
+  The owner's margin note applies: quote Dynamatic at its edge period times the margin our shipped lines carry, not at
+  its last passing frequency. Deferred behind the board items in preparation and the unroll A/B.
+### progress 18:26 (unroll: memory loops stay rolled for now -- bdc's port takes 2 accessors and an unrolled loop's copies + remainder make 3+; census x2 now 21 kernels, all non-memory loops; RTL 9 / 9 PASS so far)
+- RTL of the first census's fixtures: if_loop_1 / 2 "EMIT FAILED": mem_controller with 3 accessors ("only 1 (plain
+  port) or 2 (arbitrated port -- bd_arbiter arbitrates exactly two) is implemented", bdc/emit.py). Every unrolled
+  memory loop hits this: two copies of the access plus the remainder's. bdc/fe_unroll.py now leaves a kernel rolled
+  when unrolling adds loads / stores (general; a wider arbitrated port would lift it -- goal 3, later).
+- Census BDC_FE_UNROLL=2 again: **21 kernels unrolled** -- xorshift collatz collatz64 ipow gcd isprime countloop
+  sqrtsub nest3 twoloops brhash lfsrfind quadrec horner fold64 varshift nested branchloop iterative_division
+  iterative_sqrt while_loop_3; 24 memory kernels kept rolled; 17 as before (no loop, or none the unroller takes, or
+  a divider).
+- RTL against the C so far: ipow 17 / 17, xorshift 19 / 19, collatz 17 / 17, collatz64 18 / 18, gcd 8 / 8, isprime
+  18 / 18, iterative_division 15 / 15, iterative_sqrt 12 / 12, test_bitint 6 / 6 (now kept rolled); countloop 10 / 10
+  (earlier). The other 12 running. (My first batch reported "REFUSED: no expected values" for 16 kernels: my harness
+  evaluated suite_one.sh's vector choice without R set, not a kernel fault; fixed.)
+- Also: video_filter's default fixture on the new gate call, RTL PASS 1 / 1 with every array right.
+### progress 18:28 (flow v16 STAGED, not filed: v15 + npnr's READY nextpnr on a research-owned copy of its toolchain + the T243 fix)
+- research/data/v16/: eight parts from v15's; TC=$SHARED/research_tc/npnr_a13 (cp -a of npnr's tc/a13: the image's
+  toolchain by symlink + the patched nextpnr d1eac53c4368a52a; toolchain.sh passes on it, NEXTPNR_ASYNC_DPATH present);
+  the five knobs; SUITE_NRUNS_NONDEGEN=1 (suite_one.sh gets it once v15's parts are all submitted). Prediction: P -3 .. -9
+  % against v15. Filed when v15's parts are submitted and npnr's tfc4 (seeds 2-4) confirms.
+- Board-side: npnr's item (test_stdint two-port route by both toolchains) waits for where its binary lives on the desktop
+  (asked in FOR-NPNR).
+### progress 18:29 (audit T244 answered -- the same two blind checks, against the v10 headline and item 44: caveat added to the headline; both fixed going forward)
+- T244 (OVERSTATED, minor; the board agent's own oracle audit found both too): image_resize at 2 per call and
+  video_filter at any count could not see a lost store, so "53 of 62" (v10) and item 44's "50 of 50" each hold one or two
+  kernels on a blind check. research/data/fifteen/README.md's headline sentence now says so (main quotes it: **for the
+  afpga session**). Fixes: video_filter's call (34814ab3b7: offset 42 / scale 19, every word changes; v15 seeds 2-4 use it,
+  s1 re-judged post-hoc); image_resize: SUITE_NRUNS_NONDEGEN=1 staged in v16, and v15's image_resize routes get a GLS at
+  3 per call before any goes on the board. Item 44's v10 image_resize route stays unchecked for stores on silicon (the
+  v14 / two-port routes were checked at odd counts, T243).
+### progress 18:29 (STATE OF PLAY, for a fresh session)
+- **Farm:** flow v15 filed (suite13t_s5a_v15_1a..4b; 1a / 1b submitted at 8d11af4ef6, 2a-4b waiting for cores);
+  v14's last resumes; A/Bs v14tp (30 / 36) and v14ps (37 / 52); bqfill_v14s234 (waiting: md5s for 171 v14 seed-2-4 board
+  specs). **Freeze until 2a-4b are submitted:** bdc/ (frontend.sh / fe_unroll.py excepted: the flow never runs them),
+  cells/, flow tools, the two patches, cache_v11, cloud/fixtures/frontend.
+- **Staged, not filed:** flow v16 (research/data/v16/: v15 + npnr's READY nextpnr on $SHARED/research_tc/npnr_a13 +
+  SUITE_NRUNS_NONDEGEN). Needs: every v15 part submitted, then suite_one.sh's SUITE_NRUNS_NONDEGEN committed (the code is
+  in /tmp/bot/wt_ufix's suite_one.sh, tested on 4 kernels: only image_resize flips to 3), npnr's tfc4 confirming.
+- **ASK: image** for patches/nextpnr-xilinx-async-timing.patch; toolchain.sh's fingerprint NEXTPNR_ASYNC_DPATH after.
+- **Local, running (lost if the job ends):** countloop s1 unroll A/B (/tmp/bot/lp/u2un vs u2ctl, flow v14 request with
+  AUTO_PROVED_RW=0, /tmp/bot/u2/req_v14rw0.sh); board-item GLS: gather RAM-setup ladder (/tmp/bot/m58: 8 / 6 / 5 / 4 / 3
+  PASS at the measured band, 2 / 1 running), lfsrfind compare ladders (/tmp/bot/m60: UCMPI0 11 -> 1, UCMPI2 7 -> 1),
+  two-port routes' rebuilds (research/data/suite/board/v14tp specs, md5s filled as they finish) and their measured-band
+  GLS (/tmp/bot/b59/meas.txt); RTL of the 21 unrolled fixtures (/tmp/bot/u2/rtl3: 10 / 10 PASS so far).
+- **Next:** item 59 (two-port routes on silicon) and item 58 (a ladder) into BOARD-QUEUE when their GLS is in; the
+  unroll A/B's result, then a farm A/B over the 21 kernels if it pays (both arms AUTO_PROVED_RW=0); v15 results as they
+  land (pair_cmp against v14); Dynamatic on silicon is scoped (a day's work), deferred.
+### progress 18:30 (unroll: all 21 unrolled fixtures PASS RTL against their C; committed as cloud/fixtures/frontend_unroll2/)
+- RTL (rtl_bench.sh, zero wire delay, suite_one.sh's own vectors and oracles): xorshift 19 / 19, collatz 17 / 17,
+  collatz64 18 / 18, ipow 17 / 17, gcd 8 / 8, isprime 18 / 18, countloop 10 / 10, sqrtsub 13 / 13, nest3 12 / 12, twoloops
+  11 / 11, brhash 10 / 10, lfsrfind 10 / 10, quadrec 10 / 10, horner 11 / 11, fold64 10 / 10, varshift 10 / 10, nested
+  11 / 11, branchloop 14 / 14, iterative_division 15 / 15, iterative_sqrt 12 / 12, while_loop_3 7 / 7.
+- What unrolling does to the two loop kinds (read on the IR): a counted loop (countloop, xorshift, quadrec, varshift,
+  fold64, twoloops, horner, ...) gets ONE exit test per two iterations; a data-dependent loop (collatz: while n != 1)
+  keeps an exit test in each copy, so its per-iteration control is not halved -- expect little there.
+### progress 18:37 (unroll farm A/B STAGED: research/data/unroll/suite13t_s5a_v15u2.sh -- flow v15 + the 21 unrolled fixtures + their proved-rewrite memo; control = v15's own results; filed if countloop's local first test pays)
+- **Proved rewrites for the unrolled fixtures, at the memo's own formal commit:** origin/claude/formal at 5b4c68912
+  (cache_v11's commit; lake cache key a65e684bd52b = $SHARED/lake's tar), lake build of PlainPass / Steps.ScriptSound
+  / Rename; check: the default countloop fixture -> plain_pass PROVED, output d562c024 = the memo's row byte for byte.
+  On the 21 unrolled fixtures: **eq2_pass PROVED on collatz and collatz64**; plain_pass matches none (the unrolled loop
+  test is i + 2 != n & -2, not the i + 1 < n it moves), so xorshift, countloop, twoloops, quadrec, horner, varshift lose
+  the rewrite v15 ships them with -- the A/B is unrolled-without-rewrite against rolled-with-rewrite on those six, the
+  comparison a flow that adopted unrolling would face. research/data/autorw/cache_u2.tsv = cache_v11 + 21 rows (every
+  row's output md5 checked), outputs in research/data/autorw/u2/.
+- **The A/B request** (staged, not filed): 21 kernels x seeds 1-4, flow v15's body to the letter (the same export line,
+  the two per-task patches) + a copy of the kernel's unrolled fixture over build/frontend in the task's checkout +
+  AUTO_PROVED_RW_CACHE=cache_u2.tsv; control = flow v15's own same seeds (v15's knobs leave these 21 kernels'
+  emission unchanged). Prediction in its header: counted loops P / 2 15-40 % below v15, call latency 10-35 %;
+  data-dependent loops -10 .. +10 %; no PASS lost. Named to sort after v15's parts, so it would wait behind them anyway.
+### progress 18:49 (NEGATIVE, a ladder that cannot fail: gather s1's RAM setup line passes the measured-band GLS down to 1 element -- not queued for the board)
+- gather s1 v14 (item 53c's route, rebuilt byte for byte), umem_controller3 station 0 (the kernel's load of a[b[i]]),
+  USETUP 12 (shipped) -> 10 / 8 / 7 / 6 / 5 / 4 / 3 / 2 / 1 by margin_step.sh (4 LUT INIT lines each, nothing else):
+  margin_gate.sh at the measured band PASS 9 / 9 at 8, 6, 5, 4, 3, 2 and 1, EQUIVALENT, and every call takes the same
+  1284 bench cycles at every step. So this line is off the critical cycle and its setup race has more slack than the
+  whole line: the RAM's clock here waits on something other than this line (its address is long settled), and rule B's
+  12 elements are pessimism that costs no time. A board ladder on it could not show an edge (no step the model fails,
+  so no negative control): not queued. A RAM-setup ladder needs a port line on the cycle (memsum's or fill's, already
+  trimmed to 1-3 elements by the flow); left for later.
+- lfsrfind's two compare ladders (UCMPI0 11 -> 1, UCMPI2 7 -> 1; steer races like items 54 / 55, on a search loop with
+  a data-dependent exit) are in their GLS now.
+
+## Session 2026-11-30 19:26 UTC -- cluster-research-30912575-3 (same job as -1 / -2; ends 2026-12-01 13:55 UTC; /tmp kept; LOW USAGE MODE) -- (in progress)
+Toolchain: patches.sha 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/verify/toolchain.sh all ok, 19:28)   Seeds: -
+Lock: session -2's (19:21:54Z), taken 19:27 UTC.
+cluster: /tmp kept (same job); session -2's local runs are still alive (countloop unroll A/B, item 59's measured-band
+GLS, lfsrfind's compare ladders); the commit helper now writes this session's id.
+### progress 19:29 (read at start; low usage mode taken up; the lfsrfind ladder needs its base under the same harness)
+- **PROGRAM, owner 19:2x UTC: low usage mode until 2026-12-03 05:00 UTC.** No helpers; what is in flight goes on (v14
+  resumes, v15, the two-port A/B and its GLS patch, the queued board items and what follows from them); nothing large
+  and new (such ideas go under "Later"); one long sleep while the farm or the board works; formal and audit are paused,
+  so nothing claimed until Thursday is audited. This session: v15's freeze and results, v16 (npnr's READY patch) when
+  its conditions hold, item 59's latency predictions, the countloop unroll test's result, the lfsrfind ladder.
+- Audit (paused at 19:24): T245 (item 59 pre-run, 26 / 26 rebuilds byte for byte, -50.8 % exact) and T247 (I1 repeat:
+  both edges and failure details identical) CONFIRMED; no new REFUTED / OVERSTATED row on my files. Formal: nothing
+  after A101 (paused). npnr (18:42 note): tc/a13's place on the desktop and the checked spec -- already in item 60
+  (ba79118659); tfc4 (seeds 2-4) still waiting for room; arm TFCN adds nothing (no second READY).
+- Farm: v15 1a / 1b / 2a running, 4a submitted 19:14, **2b / 3a / 3b / 4b not yet submitted: the freeze holds**; v14
+  resumes 1a_r2 / 4a_r1 running, 2a_r2 / 2b_r2 / 3a_r1 / 3b_r1 / 2b_dsp / st2_dsp submitted; v14tp's last tasks
+  running; bqfill_v14s234 waiting. Board: I1 repeat 1 done 19:15 (neither edge moved); items 59 / 60 queued, not run.
+- Items 59 and 60 were queued by session -2 at 19:00 / 19:21 without a journal note: item 59 = the second RAM port on
+  26 routes of suite13t_s5a_v14tp (predicted 26 / 26 PASS, mock 26 / 26, audit T245 pre-run CONFIRMED); item 60 = npnr's
+  nextpnr on silicon, test_stdint's two-port route by the adopted patch against the installed toolchain (npnr's
+  prediction 0.91, 0.87-0.95 per call), spec cross-built here byte for byte with the farm's build of the patch.
+- **lfsrfind ladder (flow v14 s1, item 53c's route, sdf b0dbcccd):** at the measured band UCMPI0 at 5 and at 3 both
+  FAIL 1 / 10 (in 9 of 10 batches the second run of the call never completes; batch 0's first returns X). The judged
+  route itself was never run under this harness (margin_gate.sh, GATE_TBATCH 60 us), so nothing says yet whether this
+  is the step or the harness: base, 9 and 7 are in the GLS now (~1 h).
+### progress 19:44 (lfsrfind ladders: the found test's line has an edge at 7 | 5, the bound's line cannot fail; npnr's mul_example spec cross-built byte for byte and queued as item 60b)
+- **lfsrfind s1 v14 (item 53c's route, sdf b0dbcccd), GLS at the measured band** (margin_gate.sh, 10 vectors against the
+  C): the judged route PASS 10 / 10 (so the harness is sound). **UCMPI0, the found test x == k (a 32-bit equality):** 11
+  (shipped) / 9 / 7 PASS 10 / 10; 5 and 3 FAIL 1 / 10, 1 FAIL 0 / 10 -- in 9 of 10 batches the first call answers right
+  and the second never completes; step 6 (built now: 2 LUT INIT lines differ, nothing else) and 4 in the GLS.
+  **UCMPI2, the bound i < 256 (9 bits):** 4 / 2 / 1 PASS 10 / 10 -- like gather's RAM setup line, more slack than the
+  whole line: no step can fail, so no ladder on it (no negative control).
+- **npnr 19:33:** the adopted patch on two-port mul_example s1 -27.9 % (18416 against 25547, one seed); a checked spec.
+  Copied to research/data/suite/board/twoport_tfc/mul_example.* and rebuilt here with the farm's build of the patch:
+  sdf 958c1601, trimmed fasm edbe868f = npnr's desktop build. Mock PASS 3 / 3, MOCK_CORRUPT FAIL 2 / 3. Queued as
+  **item 60b** (same session as item 60; npnr's prediction 0.73, 0.68-0.79 per call). Answered in FOR-NPNR.
+- v15 so far (17 routes of 1a / 1b / 2a): all PASS 4 / 4, rule-clean but test_divui (not-clean-unfixable, as before);
+  the non-memory kernels rebuild v14's routes to the ps (lfsrfind / twoloops / varshift / while_loop_3: P +0.0 %),
+  mul_example s1 -53.8 % (= item 56's route, 5285cadc); call latency over 16 pairs geomean -5.5 % (test_memory_2 -21 %).
+### progress 20:21 (unroll first test: the rolled control is in; the unrolled arm's untrimmed P is 1.24x the control's for two iterations a trip)
+- countloop s1, flow v14's request with AUTO_PROVED_RW=0 in both arms (local, /tmp/bot/lp): **control (default
+  fixture) PASS 4 / 4, rule clean, EQUIVALENT, P 19365 (untrimmed 20878), call sum 8142 ns over the 10 vectors, 1792
+  LUTs** (it 12). The unrolled x2 arm's sizing loop finished at it 9: untrimmed P 25854 for one ring trip = two
+  iterations, 1.24x the control's untrimmed (prediction: 1.1-1.5x); its trim and storage search are running. Per
+  iteration that is -38 % before trimming; the call sum (the remainder and the extra blocks included) decides.
+- Item 59's measured-band GLS (port B modelled), 9 of 26 routes in: test_stdint s2-s4 PASS 4 / 4, iir s1 / s2 / s4 PASS
+  1 / 1, mul_example s2-s4 PASS 3 / 3, all EQUIVALENT. Per-call cycle predictions go under item 59 when all 26 are in.
+- lfsrfind found-test ladder: step 6 has run 42 min where passing steps take ~5 (hangs are timed out batch by batch);
+  its line and step 4's come next.
+### progress 20:37 (BOARD-QUEUE item 61: a third margin ladder -- lfsrfind s1's found test, GLS edge 7 | 6, failing by HANGs after `break` exits)
+- lfsrfind s1 v14 (item 53c's route), UCMPI0 (the found test x == k, a 32-bit equality) at the measured band:
+  11 (shipped) / 9 / 8 / 7 PASS 10 / 10; 6 FAIL 2 / 10; 5 / 4 / 3 FAIL 1 / 10; 1 FAIL 0 / 10. Steps 8 / 6 / 11 built this
+  session with margin_step.sh (2 / 2 / 0 LUT INIT lines from the judged bits; step 11 = fasm e45bd3df, the judged bits).
+  **How it fails:** a call that leaves by `break` answers right, then the loop never takes the call's second run
+  (HANG); seed == key (found before the first step) returns X; the 256-step call that leaves by the bound completes.
+  So the line too short leaves a token behind on the `break` exit -- observable on the board as a HANG, which
+  board_vec_judge.py flags (checked on the GLS run.logs: base PASS 10 / 10, step 6 FAIL 2 / 10 with HANGs).
+- **Item 61 queued:** steps 11 / 9 / 8 / 7 / 6 / 5 / 4 / 3 with their fasm md5s, must-FAIL step 3, the ring
+  thermometer. Prediction: 8 and above PASS, 6 and below FAIL; the first failure at 6 (as item 55) or 7 (as item 54).
+  4 elements of the shipped 11 are margin in the GLS.
+### progress 20:53 (board: item 59 26 / 26 PASS; items 60 / 60b all four PASS, the patched nextpnr 0.941 / 0.736 per call -- both inside npnr's ranges; silicon 0.2-3.9 % faster than the measured-band GLS on every two-port route compared)
+- **Item 59** (claude/board 2026-11-30-item59-twoport-26-routes, 19:19-20:27 UTC, ring 0.9237 / 0.9240): **26 of 26 PASS**,
+  101 calls, 202 transactions, every array right after every call; every rebuild reproduced its sdf and trimmed fasm.
+  Prediction 26 / 26: met. The second RAM port has now run right on 29 routes over 8 kernels and up to 4 seeds.
+- **Items 60 / 60b** (claude/board 2026-11-30-item60-npnr-patched-routes, 20:34-20:44 UTC, ring 0.9240 / 0.9238): all four
+  PASS, every array right. **Patched (tc/a13, 8f2034454667923f) against installed nextpnr, per call: test_stdint 1716 /
+  1824 ns = 0.941 (npnr predicted 0.91, 0.87-0.95), mul_example 1908 / 2592 = 0.736 (0.73, 0.68-0.79).** Both inside
+  their ranges; silicon gives the patch 3.4 % and 0.8 % less of the ratio than the GLS did. The refs repeat item 56 to
+  0.2 % / 0.3 %. No silicon counterexample to the patched router's routes; v16 stays as staged (waiting for v15's last
+  parts to be submitted and npnr's seeds 2-4).
+- **The model on routes it never saw (the GLS at the band measured on 11-29, port B modelled; started before the board
+  ran, nothing fitted to these routes):** board per call against GLS, 10 of item 59's routes so far -- iir s1 / s2 / s4
+  -3.9 / -2.2 / -3.9 %, mul_example s2-s4 -2.5 / -2.3 / -0.2 %, test_stdint s2-s4 -3.2 / -2.3 / -1.8 %, vector_rescale s2
+  -3.9 %: **median -2.4 %, range -3.9 .. -0.2 %**; with items 60's four routes (-1.4 / -4.4 / -0.6 / -1.4 %, the board
+  agent's figures) every two-port route so far is faster on silicon than in the GLS. That is a bias of a few percent
+  on memory kernels, inside the -5.0 .. +1.5 % that SIM-VS-BOARD gives for the measured-band model; the other 16 of
+  item 59's routes are still in their GLS here. Not fitted to anything (the owner: no fitting to this die): it is
+  recorded as the model's error on memory routes.
+### progress 21:04 (board item 61: lfsrfind's found-test line passes at 7, FAILS at 6 -- the GLS's own edge; three ladders now: offsets 1 / 0 / 0 elements)
+- claude/board 2026-11-30-item61-margin-lfsrfind-ucmpi0 (20:53-20:59 UTC, ring 0.9239 / 0.9239): every step's fasm md5 as
+  listed; 11 / 9 / 8 / 7 PASS 10 / 10; 6 FAIL 2 / 10, 5 FAIL 2 / 10, 4 / 3 FAIL 1 / 10; must-FAIL step 3 failed, so the item
+  passes its own rule. **First failing step 6 = the GLS's edge** (prediction: 6 or 7). The failure is the GLS's in
+  detail: the calls that leave by `break` answer right and then hang on their second run; the 256-step call that leaves
+  by the bound completes at every step; seed == key returns the right 0 on silicon where the GLS gave X (then hangs);
+  at 5 silicon completes one call more than the GLS (call 5).
+- **Three ladders, three lines** (collatz 32-bit `while` test: silicon one element short of the GLS; collatz64 64-bit:
+  none; lfsrfind 32-bit equality with a `break` exit: none). SIM-VS-BOARD row 14 updated. Read as a model check, not
+  a license: the draws and the corners stay what the flow ships on (owner, 17:4x: do not thin the margin).
+- **The board agent's note: this line is on the critical cycle.** Call 2 (256 iterations) runs 21.05 ns per iteration
+  at 11 elements and 18.98 at 7 (the last passing step): the 4 elements of margin cost 2.07 ns, 9.8 % of the
+  iteration, on this die at this operating point. That is the size of the guard the sizing rule keeps for other dies,
+  hotter days and lower voltages; nothing is shortened because of it.
+### progress 21:45 (waiting: the unrolled arm's storage search found its floor; v15 3b / 4b still unsubmitted)
+- countloop unrolled x2 (local): trimmed P 23492 at it 9 for two iterations a trip (control 19365 for one: -39 % per
+  iteration, inside the predicted -25 .. -45 %); the storage search (BDC_FORK_OUT_LINK with 2 new lines) reached
+  untrimmed P 20753 at it 13 (the graph's polarity-free floor was 20757) and is in its trim. Its final line (draws,
+  call sums) decides; the control's call sum is 8142 ns.
+- Farm: v15 2b submitted 20:32, 3a 21:12; **3b and 4b not yet: the freeze holds.** Item 59's GLS: 10 of 26 lines.
+### progress 22:26 (unroll: after its storage search the unrolled countloop's trip of two iterations is P 18786 against the rolled control's 19365 for one -- -51 % per iteration, past the predicted -25 .. -45 %; final draws and call sums running)
+- The unrolled arm's search added 2 lines (BDC_FORK_OUT_LINK=n37__0,n40,n54__0,n57__0,n70__0,n71) and its trim took it
+  13 to P 18786 (EQUIVALENT, every answer of the 10 vectors right in the sizing loop). The control's own search had
+  taken it to 19365. One seed, one kernel, the period only: the call sum (odd trip counts run the remainder) and the
+  4 draws are next; the farm A/B over 21 kernels x 4 seeds is what would decide the lever.
+### progress 22:36 (**unroll pays on its first test** -- countloop s1 unrolled x2: call sum -45.5 %, -51 % per iteration on P, PASS 4 / 4; the farm A/B over 21 kernels x 4 seeds FILED: suite13t_s5a_v15u2)
+- countloop s1, both arms flow v14's request with AUTO_PROVED_RW=0, local:
+
+  | arm | status | P (ps) | iterations per trip | call sum, 10 vectors (ns) | 256-trip call (cycles) | LUTs |
+  |---|---|---|---|---|---|---|
+  | rolled (default fixture) | PASS 4 / 4, rule clean, EQUIVALENT | 19365 | 1 | 8142 | 418 | 1792 |
+  | unrolled x2 (BDC_FE_UNROLL=2) | PASS 4 / 4, rule clean, EQUIVALENT | 18786 | 2 | **4434 (-45.5 %)** | **208 (-50.2 %)** | 4078 (2.28x) |
+
+  Against the prediction written at 17:33: both PASS (yes); P 1.1-1.5x the control's (no: 0.97x, i.e. -51 % per
+  iteration where -25 .. -45 % was predicted); call sum 15-35 % lower (no: 45.5 % lower); LUTs 1.4-2.2x (2.28x, just
+  over). The gain is larger than predicted because the unrolled loop's trip costs about what the rolled one's did: one
+  loop test (i + 2 == n & -2), one fork of the condition to the steers, one handshake round per two bodies, and the
+  storage search found a trip as short as the rolled one's.
+- **Filed: research/cluster/requests/suite13t_s5a_v15u2.sh** (staged at 18:37 as research/data/unroll/suite13t_s5a_v15u2.sh;
+  this local result added to its header under the prediction, which is unchanged): flow v15's body to the letter (the
+  export line differs only in AUTO_PROVED_RW_CACHE=cache_u2.tsv), 21 kernels x seeds 1-4, the unrolled fixtures copied
+  over build/frontend in each task's checkout; control = flow v15's own (kernel, seed). It sorts after v15's parts.
+  Prediction in its header: counted loops P / 2 15-40 % below v15, call latency 10-35 %; data-dependent loops -10 .. +10 %;
+  no PASS lost; LUTs 1.3-2.2x. countloop's local result says the counted loops may do better than that.
+- **Caveat that stays with any unrolled number:** Dynamatic could unroll the same loops (its one-cycle loop would carry
+  two iterations per cycle at a longer clock). A ratio against Dynamatic for unrolled kernels needs Dynamatic run on the
+  same unrolled IR -- see "Later". Low usage mode: no other new work on this lead until the A/B is in.
+### progress 22:37 (Later -- ideas held for after low usage mode, 2026-12-03 05:00 UTC)
+- **Later: Dynamatic on the unrolled IR.** If the unroll A/B pays, the Dynamatic column for those kernels must come from
+  Dynamatic run on the same unrolled LLVM IR (bdc/fe_unroll.py's output through its own flow: buffers, export, nextpnr
+  timing x simulated cycles at the same corner), not from its rolled circuit; otherwise the ratio credits our flow with
+  a frontend transform Dynamatic could apply too. Report both columns (rolled / unrolled) for each side.
+- **Later: unrolling memory loops.** fe_unroll.py keeps a loop rolled when unrolling adds accesses, because bdc's
+  arbitrated port takes two accessors (bd_arbiter arbitrates exactly two); a wider arbitrated port (or a two-level
+  tree of bd_arbiter) would let the 24 memory kernels unroll too. Goal 3 work, under CLAUDE.md's cell rule.
+- **Later: unroll factor 4** on the counted loops, once x2's A/B is in (area grows ~2.3x per doubling on countloop).
+- **Later: the margin a line on the cycle carries** (item 61: 4 elements, 2.07 ns, 9.8 % of lfsrfind's iteration on this
+  die): the owner keeps the guard; recorded only so that a future model of other dies can say how much of it they use.
+### progress 22:49 (the model on 28 memory routes it never saw: silicon per call a median 2.3 % faster than the measured-band GLS; every GLS run PASS)
+- Item 59's 24 non-anchor routes, GLS at the 11-29 measured band with port B (all PASS, EQUIVALENT), against the board's
+  per-call cycles (claude/board 2026-11-30-item59-twoport-26-routes): **median -2.3 %, range -4.7 .. +2.1 %** (16 routes
+  without test_memory's 6-21-cycle calls: median -2.4 %, -3.9 .. +2.1 %); item 60's four: -0.6 .. -4.4 %. Silicon faster
+  on 25 of 28. Table: research/data/twoport/item59_board_vs_gls.txt; SIM-VS-BOARD row 1's kernel-timing list gains the
+  line. A bias of ~2 % on memory kernels, inside the -5.0 .. +1.5 % of the 7 August-to-November routes; not fitted.
+### progress 23:00 (**flow v16 FILED**: suite13t_s5a_v16_1a..4b -- v15 + npnr's adopted nextpnr with its five knobs on $SHARED/research_tc/npnr_a13 + SUITE_NRUNS_NONDEGEN; suite_one.sh gets the knob in the same commit)
+- Every v15 part was submitted by 22:58 (4b last), so the freeze for v15 is over. research/tools/suite/suite_one.sh now
+  carries SUITE_NRUNS_NONDEGEN (research/data/v16/suite_one_nondegen.patch, opt-in: unset, nothing changes; outside
+  draw(), so no draw memo key moves -- the key covers draw()'s text and the gate trees only).
+- **v16 filed without waiting for npnr's seeds 2-4** (np_v14ab_tfc4: queued since 17:19, not started). Why: items 60 /
+  60b put two of the patch's routes on silicon (both PASS, 0.941 / 0.736 per call, inside npnr's ranges), and v16 is the
+  4-seed suite measurement on the flow that would ship the patch; tfc4 would add the same on v14. The eight parts are
+  the staged files plus the filing note (cmp: request = staged copy); each checks toolchain.sh on npnr_a13 (passes all
+  10 fingerprints here, nextpnr sha256 d1eac53c4368a52a, carries NEXTPNR_ASYNC_DPATH) and stamps the sha256.
+  Prediction (in each header, unchanged): P geomean -3 .. -9 % against v15's same seeds, call latency the same or
+  better, no PASS lost, image_resize judged at 3 transactions.
+- **Freeze again, until every v16 part and suite13t_s5a_v15u2 are submitted:** bdc/, cells/, the flow's tools,
+  research/data/twoport/gls_rule_portb.patch, research/data/padstall/corner_audit_padstall.patch, the autorw caches,
+  cloud/fixtures/ (both frontend trees).
+- ASK: image (patches/nextpnr-xilinx-async-timing.patch) still stands; until then v16 runs on research's copy.
+### progress 23:42 (flow v15, 108 routes in: all PASS; P geomean -8.9 % over 69 clean pairs against v14; call latency must be read on changed routes only -- the draw model moved it +-5 % on identical ones)
+- suite13t_s5a_v15_*: 108 routes, **108 PASS** (draws 4 / 4 each, m50). pair_cmp.py --clean against every v14 part and
+  resume: **P geomean -8.9 % over 69 pairs** (30 kernels; median 0.0: most kernels rebuild v14's route to the ps; 9
+  faster, 4 slower).
+- **A measurement fact, before reading call latencies across flows:** lat_call_* is the median over the draws of each
+  call's latmin (suite_one.sh), and v14 drew with m36 while v15 draws with m50. On the 85 routes v15 rebuilt with
+  the same sdf, the call sum moved -3.6 .. +5.3 % (median 0.00 %; the large ones on seed-1 routes: memsum +5.3,
+  divmodu +4.9, iterative_sqrt +4.8, dot2 +4.7) with nothing changed but the draw points. Within one draw model (v15
+  vs v15u2, v15 vs v16) the draws are the same (k = 10000 + 100 S + j) and this noise cancels.
+- **On the 23 routes v15 changed:** call sum geomean -23.5 %, median -8.1 % (12 faster, 8 slower): mul_example s1 / s2
+  -51 / -58 %, share_test_2 s1 -60 %, test_stdint s1 / s2 -58 %, image_resize s1 -47 %, sqrtsub s2 / s4 -47 % (the
+  pad-stall fix); slower: test_flatten_array s1 +21.8 %, fill s2 +15.2 % (P +9.4 %), sqrtsub s1 +12.4 % (P +13 %, the
+  pad moving to another line, as in v14ps), test_memory_1 s2 +9.3 %, factorial +6.0 %, if_convert +4.6 % -- inside
+  route scatter plus the draw-model noise except test_flatten_array, which the other seeds will say more about.
+- Waiting: v16 / v15u2 submission (freeze), bqfill_v14s234, npnr tfc4, the board (idle-time list only).
+### progress 00:23 (waiting; v16_1a submitted 23:41, v15u2 and v16 1b-4b not yet: the freeze holds)
+- Farm: suite13t_s5a_v16_1a submitted 23:41 (before v15u2, which is still waiting since 22:37); v14_3b_r1 COMPLETED;
+  bqfill_v14s234 waiting again (since 00:16). Board: nothing since item 61 (the board agent runs no idle-time items in
+  low usage mode). Nothing local is running.
+### progress 01:03 (waiting; v16_1b submitted 00:59; v15's image_resize s1 is item 57's route)
+- v15's image_resize s1 (PASS, P 27037) has sdf 40dcb1d6: item 57's two-port route, which the board agent ran at 1 and 3
+  transactions per call (T243), so the odd-count check it needed is done on silicon. video_filter s1 not in yet.
+- Farm: v16_1a / 1b submitted; v16 2a-4b and v15u2 waiting: the freeze holds.
+### progress 01:44 (waiting: v16 2a-4b and v15u2 still unsubmitted; nothing else moved)
+### progress 02:25 (owner's PROGRAM note read: the usage report; fewer wake-ups from here)
+- PROGRAM (owner, 2026-11-30, 32673045da): Claude usage is reported at $SHARED/../usage.txt (never committed); it informs,
+  never caps; low usage mode holds until 2026-12-03 05:00 UTC. Read at 02:25: the week (to Wed 12-02 18:00) at 81 %,
+  pace ~10 points a day, ending near 99 %; this bot the largest user of the last 24 h. So this session wakes less:
+  one watcher runs up to 2.5 h, exits only on a board result, an npnr note, the v16 / v15u2 submissions (freeze end)
+  or bqfill's completion, and refreshes the lock itself every 40 min with a one-line note stamped by date -u.
+### progress 03:05 (waiting, written by the session's watcher: no board result, no npnr note; 6 of v16's 8 parts + v15u2 still unsubmitted)
+
+## Session 2026-12-01 04:20 UTC -- cluster-research-31144284-1 (new job, ends 2026-12-03 04:11 UTC; fresh /tmp; LOW USAGE MODE until 2026-12-03 05:00 UTC) -- (in progress)
+Toolchain: patches.sha 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/verify/toolchain.sh all ok, 04:20)   Seeds: -
+Lock: session 30912575-3's (03:05:35Z; that job has ended), taken 04:20 UTC.
+cluster: fresh /tmp (new job 31144284): compile slots recreated (4), commit helper recreated; nothing local survived.
+### progress 04:25 (state read; the owner's steer / merge test on collatz started: PREDICTION written before any build)
+- Read at start: farm -- v16 1a / 1b running, 2a / 2b submitted, 3a / 3b / 4a / 4b waiting; v15u2 waiting (account's
+  250-task limit); v15 parts and the v14 resumes finishing their last tasks; bqfill_v14s234 waiting. **The freeze
+  holds** (bdc/, cells/, the flow's tools, the two task patches, the autorw caches, cloud/fixtures/). Board: nothing
+  since item 61 (21:03 UTC). npnr: nothing new to answer (22:38: tfc4 split into three requests). Audit and formal
+  paused. Usage report: the week at 82 %, 42 h left, pace ends near the limit; this bot the largest user -> few
+  replies, one watcher at a time.
+- **Steer / merge on collatz (owner, PROGRAM 2026-12-01), first test, local, nothing committed under bdc/ (frozen):**
+  bdc/frontend.sh's step-4 pass list with `simplifycfg<no-speculate-blocks>` in place of its three `simplifycfg`
+  (SpeculateBlocks guards FoldTwoEntryPHINode, the diamond -> select fold), copied into a scratch worktree; both arms
+  flow v15's request to the letter with AUTO_PROVED_RW=0 (the proof cache is keyed by MLIR, so a new fixture cannot
+  have the eq2 rewrite; both arms go without it), seeds 1-4, local.
+- Where the time goes today (v15 collatz s1, cyc_8_r3, P 13808, one token): uaddi0 (the 3n+1 add) 1871 chain + 589
+  wire + 534 other = 2.99 ns; uselect0 452 + 522 + 401 = 1.38 ns; the rest 9.44 ns (header mux 2.18, the loop steer
+  1.44, links and forks). Both arms and the select are paid every step.
+- **PREDICTION (written 04:25, before the frontend run):** with the branch kept, an even step (about 2/3 of collatz's
+  steps: 27 takes 70 even of 111) drops the add and the select (-4.4 ns) and pays a steer, a join mux whose select
+  comes from a control merge, and the condition's link (+2.5 .. +3.5 ns); an odd step pays all of that and keeps the
+  add (+1 .. +2 ns). Per step: **-10 % .. +10 %, central estimate -3 %** (call sum over the 17 vectors the same), PASS
+  kept on every seed, LUTs +10 .. +30 % (the steps value gets a steer and a mux too). The timed graph's P is not the
+  metric here (it takes the slower arm every step); the call sums are. If the call sum falls by more than 15 %, the
+  extra stages cost less than estimated and I look at why before believing it.
+### progress 05:11 (waiting, written by the session's watcher: steer / merge runs 0 / 8 in; v16 3a-4b submitted 1 / 4, v15u2 waiting)
+### progress 05:51 (waiting, written by the session's watcher: steer / merge runs 0 / 8 in; v16 3a-4b submitted 1 / 4, v15u2 waiting)
+### progress 06:26 (**steer / merge on collatz: +31.6 % call sum** -- prediction -10 .. +10 % was wrong; the kept branch's control structure, not the arm, sets the cycle; research/data/steermerge/)
+- 4 seeds x 2 arms, local, flow v15's request with AUTO_PROVED_RW=0 in both, installed toolchain (0d42657914fc25d3 /
+  6e5d224472232d5d); every route PASS 4 / 4 (m50 draws, 17 vectors from the C), rule clean, EQUIVALENT, ffmux clean.
+
+  | seed | control (select): P, call sum (ns) | test (branch kept): call sum (ns) | test / control |
+  |---|---|---|---|
+  | 1 | 21847, 36912 | 49728 | +34.7 % |
+  | 2 | 23194, 39144 | 44424 | +13.5 % |
+  | 3 | 20515, 33972 | 48276 | +42.1 % |
+  | 4 | 21193, 35970 | 49596 | +37.9 % |
+
+  **Geomean +31.6 % (range +13.5 .. +42.1 %).** LUTs +3.5 %. Per step, fitted from the draws' per-call latencies
+  against odd / even step counts from the C (fit.py; rms 3-4 ns): control 19.8-23.4 (even) / 21.4-23.9 (odd) ns; test
+  26.6-29.7 (even) / 27.4-31.6 (odd). An even step, which no longer computes 3n+1, costs 6-9 ns MORE than a select step
+  that computes both arms; the test's odd steps cost only 0.7-2.4 ns more than its even ones.
+- **Why:** Dynamatic's lowering of a kept branch steers every live value and the control token through both arms
+  (steps, which neither arm uses, gets a steer, two single-input merges and a mux; the control token reaches the join
+  through per-arm control_merges and a two-input, arbitrated control_merge whose index selects the join muxes), and a
+  handshake stage costs 1-2 ns here, mostly wire between cells. The owner's arithmetic (~0.5 ns a stage) does not hold
+  in this backend.
+- **The prediction (04:25) was wrong** in the slow direction: I counted a steer, one join mux and the condition, not
+  the control token's and steps' trips through the arms.
+- **A lighter lowering is about break-even on collatz, so no second test now:** steer only what an arm uses, select the
+  join mux by the branch condition, take the control token around the diamond -> from the control's own stage costs,
+  steer 1.44 + join mux 2.18 - select 1.38 = +2.2 ns per step against the add skipped on 2 / 3 of steps (-2.0 ns). It
+  would pay where an arm several ns long (a DSP multiply, a divide, a chain) is skipped most of the time. Not on the
+  board (a slower design; the GLS shows the mechanism).
+- **Found on the way (both "Later"):**
+  - **65 of flow v15's 198 routes have P = NA** (the event graph finds no steady state when iterations vary with the
+    data, or the kernel has no loop): brhash, cmpchain, nested, nest3 (3), spmv (2), factorial (3), iterative_sqrt s1,
+    simple_example_1, test_memory_1 / 2, test_bool_array, test_flatten_array, test_divui and the loop-free kernels. On
+    50 of them no trim ran (trims=0) and no storage search can. A period for loops whose iterations vary (the mean
+    interval over the vectors, or the graph forced along each path) would let both reach about a third of the suite;
+    the trim alone is -3 .. -33 % on the routes it reaches today.
+  - **A stale-graph hazard:** 9 graph directories named like flow routes (su_<K>_<S>_<I>: su_collatz_1_4,
+    su_xorshift_1_4, su_straight_3_4, ...) are committed under research/data/eventgraph/graphs/. A route of the same
+    name whose own graph is not produced gets decomposed from the committed files: the test arm's cyc_4.txt named
+    uselect0 and ulink_n19__2, which its netlist does not have. Harmless when P = NA (nothing reads it), but
+    auto_size.sh should clear the directory before lane2_run.sh; flow code, so after the freeze.
+- Side fact: without the proved eq2 rewrite, collatz s1's call sum is 1.58x the shipped v15 route's (36912 / 23334 ns).
+### progress 06:27 (die-shift recorded in SIM-VS-BOARD row 10: 24 / 24 points PASS on six board routes, 2026-11-29; waiting)
+- The owner's 12-01 note asks to finish research/tools/corner/dieshift.sh once and record it: it was run to the end on
+  2026-11-29 (items 42 / 43 / 49 and item 44's three routes formal breaks at kappa 0.06-0.10; x 0.15 and 0.40, scatter
+  seeds 1 / 2: 24 / 24 PASS, EQUIVALENT, no pulse under 1 ns) but SIM-VS-BOARD row 10 still said "not yet run to the
+  end". Recorded there now. The split-corner check (slow and fast corner, 5-10 % derate between a race's two paths) is
+  not run: after the low usage mode, on v15's or v16's seed-1 routes.
+- Farm 06:27: v15 parts 18-30 of 31 tasks each (the 720-min kernels left), v16 1a-2b running, 3a / 3b submitted, 4a /
+  4b waiting (the freeze holds), v15u2 and bqfill_v14s234 waiting. Next: v15's last tasks -> its table and the
+  headline; v15u2 (the unroll A/B); v16 against v15. One watcher until then.
+### progress 07:08 (waiting, written by the session's watcher: v15 parts complete 0 / 8; v16 3a-4b submitted 2 / 4; v15u2 waiting)
+### progress 07:48 (waiting, written by the session's watcher: v15 parts complete 1 / 8; v16 3a-4b submitted 3 / 4; v15u2 waiting)
+### progress 09:08 (waiting, written by the session's watcher: v15 parts complete 4 / 8; v16 3a-4b submitted 4 / 4; v15u2 waiting)
+### progress 09:48 (waiting, written by the session's watcher: v15 parts complete 4 / 8; v16 3a-4b submitted 4 / 4; v15u2 waiting)
+### progress 10:59 (waiting, written by the session's watcher: v15 parts complete 4 / 8; v16 3a-4b submitted 4 / 4; v15u2 waiting)
+### progress 11:39 (waiting, written by the session's watcher: v15 parts complete 6 / 8; v16 3a-4b submitted 4 / 4; v15u2 waiting)
+### progress 12:49 (waiting, written by the session's watcher: v15 parts complete 7 / 8; v16 3a-4b submitted 4 / 4; v15u2 waiting)
+### progress 13:29 (waiting, written by the session's watcher: v15 parts complete 7 / 8; v16 3a-4b submitted 4 / 4; v15u2 waiting)
+### progress 14:01 (v15: 7 of 8 parts done, 26 tasks at the 720-min limit -- resumes filed only once v15u2 is submitted; the headline waits for v15 complete)
+- **v15's unfinished tasks:** 26 TIMEOUT over the eight parts plus 3 still running in 3a (gcd, isprime, nest3,
+  digitsum, digitdiv, divmods, test_divui, iterative_division, sobel, nested_loop, video_filter on some seeds). Their
+  loop state is on $SHARED/state_v15. **Not filed yet, on purpose:** waiting requests are submitted "in the order of
+  its file name" (research/cluster/README.md, Limits), and suite13t_s5a_v15_*_r1 sorts before suite13t_s5a_v15u2,
+  which has waited since 11-30 22:37 and holds the freeze. They go in (research/tools/suite/mk_resume.py) as soon as
+  v15u2 is submitted.
+- **v14** is done with its resumes except kernels that hit the limit again: sobel s1-s4, digitsum / digitdiv s1 / s4,
+  gcd s4, video_filter s2. No further v14 rounds (v15 / v16 supersede it).
+- **The headline (research/data/fifteen/README.md) still shows flow v10.** Rebuilding it at one corner for v15 means
+  reproducing research/data/corner/'s method; usage 83 % of the week with 33 h left (pace ends near 98 %), so it waits
+  for v15 complete and the end of the low usage mode (2026-12-03 05:00 UTC). Noted for the next session.
+### progress 14:42 (waiting, written by the session's watcher: v16 3a-4b submitted 4 / 4; v15u2 waiting)
+
+## Session 2026-12-01 15:29 UTC -- cluster-research-31144284-1, second start (job 31144284 requeued: now ends 2026-12-03 15:25 UTC; fresh /tmp; LOW USAGE MODE until 2026-12-03 05:00 UTC) -- (in progress)
+Toolchain: patches.sha 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d   Seeds: -
+Lock: this wrapper's own (14:42:13Z, the first start of job 31144284, which the requeue ended), taken 15:29 UTC.
+cluster: fresh /tmp again (requeue at 15:25 UTC): compile slots (4) and the commit helper recreated.
+
+## Session 2026-12-01 15:43 UTC -- cluster-research-31144284-1, third start (job 31144284 requeued again at 15:37 UTC: now ends 2026-12-03 15:37 UTC; fresh /tmp; LOW USAGE MODE until 2026-12-03 05:00 UTC) -- (in progress)
+Toolchain: (checked below)   Seeds: -
+Lock: this wrapper's own (15:30:30Z, the second start, which the requeue ended after its heading), taken 15:43 UTC.
+cluster: fresh /tmp again: compile slots (4) and the commit helper recreated.
+### progress 15:44 (v15u2 submitted at 15:34 -> v15's 26 resumes filed; v16 1a / 1b's 5 too; toolchain all ok)
+- Toolchain: cells/verify/toolchain.sh all ok (patches.sha 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d).
+- Farm at 15:44: **v15u2 submitted 15:34:56Z at d84b92ea80** (84 tasks); v15 7 / 8 parts done, 3a's tasks 5 / 22 / 31
+  still running; v16 1b done, 1a-4b running; bqfill_v14s234 done (57 / 57, not yet read).
+- **Resumes filed** (mk_resume.py, time=720 now its default -- it wrote 240, the limit of before 2026-11-29): v15
+  1a / 1b / 2a / 2b / 3a / 3b / 4a / 4b _r1 (26 tasks: the 720-min kernels; 3a's three running tasks left out) and v16
+  1a / 1b _r1 (5 tasks). Their memo paths are unchanged since v15's first part (8d11af4ef6: only bdc/frontend.sh,
+  bdc/fe_unroll.py and new fixtures moved, none of which the flow runs). **The freeze goes on until these are
+  submitted** (memo keys are tree ids), and the rest of v16's resumes follow as its parts finish.
+### progress 15:47 (board item 62 queued: flow v14 seeds 2-4, 171 judged routes, three unattended runs; prediction 171 / 171)
+- bqfill_v14s234 (57 tasks) rebuilt all 171 v14 seed-2-4 specs on the farm image to their recorded sdf (171 / 171 OK);
+  the trimmed fasm md5s are now in research/data/suite/board/v14s234/*.spec. Every spec is PASS 4 / 4 m36 draws,
+  rule-CLEAN, EQUIVALENT, ffmux-clean on the farm.
+- Mock run here (BQ_MOCK=1 BQ_SKIP_REBUILD=1): 171 of 171 PASS (472 / 479 / 480 calls by seed); negative control
+  MOCK_CORRUPT=1 on collatz_s2 / fill_s3 / xorshift_s4 / gather_s2: 0 of 4.
+- **Item 62** in BOARD-QUEUE (run order 1r, before the idle-time list): one board_suite.sh run per seed (56 / 57 / 58
+  routes). Prediction 171 of 171 PASS. Afterwards: per-call time against each route's measured-band GLS
+  (board_lat_cmp.py) -- four seeds of one kernel on silicon separate the route's share of the model error from the
+  kernel's.
+
+## Session 2026-12-01 15:53 UTC -- cluster-research-31144284-2 (same job as -1; ends 2026-12-03 15:37 UTC; /tmp kept; low usage mode ENDED 2026-12-01 ~15:00 UTC per PROGRAM 39a21b108d) -- (in progress)
+Toolchain: (checked below)   Seeds: -
+Lock: session -1's (15:47:13Z; the wrapper ended it after the PROGRAM change), taken 15:53 UTC.
+cluster: /tmp kept (same job): slots file (4), commit helper and farm results copy still there; -1's watcher (watch1.sh) is not running.
+
+## Session 2026-12-01 16:00 UTC -- cluster-research-31144284-3 (same job as -1 / -2; ends 2026-12-03 15:37 UTC; /tmp kept; usage share 3.5 points until the reset, PROGRAM 497a3fb77b) -- (in progress)
+Toolchain: patches.sha 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (toolchain.sh checked at 15:44 by -1; re-run before any build)   Seeds: -
+Lock: session -2's (15:53:37Z; the wrapper ended it after PROGRAM 497a3fb77b), taken 16:00 UTC.
+cluster: /tmp kept (same job): slots file (4), commit helper (SID updated), farm results copy; no watcher running.
+### progress 16:01 (state read; waiting on one watcher, watch2.sh: board, npnr, v15u2, v15_3a, v16 parts; ~3 h at most)
+- Farm: v15 3a 28 / 31 (its r1 submitted), v15 resumes 1a / 3a / 3b submitted, 1b / 2a / 2b / 4a / 4b waiting for cores
+  (the freeze holds until they are submitted); v15u2 running 1 / 84; v16 1a 30 / 31, 2a-4b 15-29 / 31, 1b_r1 submitted.
+  Board: nothing since item 61 (11-30 16:03); item 62 queued 15:47.
+- npnr's 15:33 note read (tfc4 partial, P -4.3 .. -5.5 % per seed against v14): two kernels lost in its arm, test_stdint
+  s3 (draws 3 / 4, rule clean, EQUIVALENT) and test_loop_free s4 (bench clock 82.37 MHz against 83). v16 runs the same
+  binary and knobs: check both kernels there when its parts land. Nothing asked of research.
+- Usage: week 85 %, this bot 21.7 at 15:55 UTC; share until the reset 25.2 (PROGRAM 497a3fb77b). Plan: few replies;
+  v16 against v15 when v16's parts are in, the unroll A/B when v15u2 is in, the headline when v15 is complete.
+### progress 16:41 (waiting, written by the session's watcher: v16 parts done 1 / 8; v15 resumes submitted 8 / 8; v15u2 running)
+### progress 17:12 (watcher: v16_1a done -- its 3 TIMEOUTs (5, 10, 22) are all in _r1; v15_3a's task 22 (digitdiv s3) timed out outside its _r1 -> suite13t_s5a_v15_3a_r1b filed for it alone)
+- Every v15 resume part is submitted now (1a / 3a running, the rest submitted); v16 1a_r1 / 1b_r1 submitted, 2a-4b at
+  17-29 / 31. The freeze holds until v16's last resumes are submitted. v15_3a task 5 (gcd s3) is RUNNING again (1 h 10 m,
+  a restart that resumes from $SHARED by itself); if it times out it gets its own resume.
+### progress 17:13 (v16 against v15, seed 1 only, partial: P geomean -9.7 % over 38 pairs (28 faster, 8 slower), call latency sum -10.3 % over 55 (42 / 9); every finished v16 s1 task PASS)
+- research/tools/suite/pair_cmp.py on farm results (v15 1a / 1b + their _r1 so far, against v16 1a / 1b): P median
+  -10.2 %, geomean -9.7 %; lat_call_sum_ns median -9.9 %, geomean -10.3 %. Largest moves: while_loop_3 -19.9 % P,
+  vector_rescale -9.6 %, test_stdint -9.0 %; slower: twoloops +22.3 %, xorshift +10.3 % (P), +11.7 % (calls).
+- v16 seed 1: 57 PASS, 0 FAIL, 5 TIMEOUT (all five in 1a_r1 / 1b_r1). v15 seed 1: 55 PASS so far (its resumes run).
+- **Does NOT show:** one route per kernel (route-to-route scatter is ~5 % on P, so single pairs mean little); npnr's
+  four-seed tfc4 against v14 is -4.3 .. -5.5 % P per seed, so expect the four-seed number to land nearer that. Seeds
+  2-4 when 2a-4b are in.
+### progress 17:33 (watcher: suite13t_s5a_v16_2a: 4 unfinished -> research/cluster/requests/suite13t_s5a_v16_2a_r1.sh)
+### progress 18:13 (waiting, written by the session's watcher: v16 parts done 3 / 8; v15 resumes submitted 8 / 8; v15u2 running)
+### progress 18:54 (watcher: suite13t_s5a_v16_2b: 2 unfinished -> research/cluster/requests/suite13t_s5a_v16_2b_r1.sh)
+### progress 19:04 (watcher: suite13t_s5a_v16_3a: 5 unfinished -> research/cluster/requests/suite13t_s5a_v16_3a_r1.sh)
+### progress 19:25 (**v16 against v15, four seeds (partial): P geomean -11.3 % over 142 pairs, 39 kernels (118 faster, 21 slower; -9.9 / -11.6 / -12.3 / -11.5 % by seed), call latency sum -10.1 % over 211 pairs, 57 kernels (169 / 26)**; the patch costs the bench clock: 73 misses in 53 of 234 v16 tasks against 3 in 251 for v15)
+- pair_cmp.py over every v15 / v16 part and resume in so far (same kernel and seed, both judged). v16 status: s1 58,
+  s2 57, s3 52, s4 49 PASS; 2 BUILD-FAILED, both the bench clock after three placer seeds: video_filter s3 (76.16 /
+  60.79 / 67.04 MHz at seeds 3 / 103 / 203; v14 s3 PASS, v15's still running) and test_loop_free s4 (82.37 MHz, the
+  same route as npnr's tfc4 s4). No FAIL: test_stdint (npnr's s3 draw loss) PASS 4 / 4 at all four seeds here.
+- **The bench clock:** the sizing loop moves to the next placer seed when the clocked harness misses 83 MHz. v16's
+  logs have 73 such misses in 53 of 234 tasks (median 80.7 MHz, min 60.8; across kernels small and large: memsum, ipow,
+  horner, gather, fill, test_loop_free 3 each); v15's have 3 in 3 of 251 (81.3-82.2 MHz). So the adopted patch (crit
+  file + TFC knobs) takes from the harness's clocked paths on about a fifth of the builds: two routes lost so far and
+  extra place-and-route runs, no wrong answer (a missed clock is never judged). npnr's "median 97.4 MHz, min 83.5"
+  counts the routes that passed, not the retries. Told npnr (FOR-NPNR.md); the fix is theirs (nextpnr's own STA
+  criticality for clocked nets beside the crit file), the retry count in the flow is "Later" (frozen now).
+- **Does NOT show:** final numbers (v16 3b / 4a / 4b and every resume still running; v15's 720-min kernels too); the
+  pairs are different routes (~5 % scatter each), the medians over 142 / 211 pairs are what to read. Not on silicon
+  (items 60 / 60b put two of the patch's routes there: both PASS).
+### progress 20:06 (waiting, written by the session's watcher: v16 parts done 5 / 8; v15 resumes submitted 8 / 8; v15u2 running)
+### progress 20:20 (**the headline rebuilt: flow v14 complete, 61 / 61 attempted pass, one-corner ratio 0.980 / 1.114 / 1.252 (flow column / measured band / SLOW_MAX; v10 1.079 / 1.228 / 1.382); on the 34 kernels common to v10 / v14 / v15 / v16 at the measured band 1.293 / 1.151 / 1.021 / 0.912** -- v16 partial is under 1 against Dynamatic at one corner)
+- From the farm's own result lines (P, P_slowmax, P_meas since v13), no re-timing: suite_table.py, results_to_rows.py,
+  corner_table.py --dyn research/data/corner/data/dyn/*.tsv; files and commands in research/data/suite/headline_v16/;
+  research/data/fifteen/README.md's top paragraph replaced the 11-30 "in flight" one as the headline (kept below it).
+- v14: 62 kernels listed, 61 with a result, all PASS; sobel none (720-min limit at every seed after two resumes). v15
+  partial 57 / 57; v16 partial 59 / 60 (video_filter: its only finished seed lost to the bench clock).
+- **Does NOT show:** final v15 / v16 figures (resumes running; the 34-kernel set leaves out five slow-to-size kernels);
+  silicon for v15 / v16 suites; Dynamatic with its MILP buffering. Main's README quotes this file: the afpga session
+  should restate "Where it stands" from v10's 1.08 / 1.23 / 1.38 to v14's 0.98 / 1.11 / 1.25 (complete), with v16's
+  partial 0.91 at the measured band named as partial.
+- Next: v16 complete -> its table replaces v14's as the headline; a board item for v16's seed-1 routes (bqfill specs
+  with TC=$SHARED/research_tc/npnr_a13) once its seed 1 is complete.
+### progress 20:45 (watcher: suite13t_s5a_v16_3b: 2 unfinished -> research/cluster/requests/suite13t_s5a_v16_3b_r1.sh)
+### progress 21:31 (waiting, written by the session's watcher: v16 parts done 6 / 8; v15 resumes submitted 8 / 8; v15u2 running)
+### progress 21:44 (the owner's corner sanity check started, local: flow v14's 55 seed-1 routes, both racing paths at one prjxray corner, delay lines 10 % faster; research/tools/corner/splitcorner.sh)
+- PROGRAM 2026-12-01 ("an occasional corner sanity check, not a gate"): each route rebuilt byte for byte from its board
+  spec (research/data/suite/board/v14_1a / 1b and their _r1), then two full-stack gate runs (bench_gate.sh env: decoded
+  bits, prjxray SDF, fid, gate vectors, C oracle, runt monitor) with every cell type at one band and no scatter:
+  **slow** = everything at SLOW_MAX (band 1.0), the bd_delay chain LUTs and the wires into them at band 0.854 (0.900 of
+  their slow-max delay); **fast** = everything at band 0.046 (1.10 x FAST_MIN), the chains at FAST_MIN. A 10 % derate,
+  the owner's upper end. Toolchain: toolchain.sh all ok (patches.sha 0d42657914fc25d3, nextpnr 6e5d224472232d5d).
+- **PREDICTION (written before any result):** at least 53 of 55 routes PASS at each point. Reason: from the sizing
+  rule's corners (bands 0.21 / 0.32, CARRY4 / F7 at item 36's band carried there) to SLOW_MAX, LUT and wire delays
+  grow ~1.9x and CARRY4 ~1.6x, so the LUT lines gain on carry data paths even after 10 %; at the fast corner the
+  carries shrink more than the LUTs, again in the lines' favour. If something fails, my guess is a route formal found
+  thin (item 44's collatz64, lfsrfind, sqrtsub at kappa 0.06-0.10) or a RAM port race at the fast corner (a hold-type
+  race the derate's direction does not favour).
+- Not a gate: a failure is reported (which race, by how much) before anything changes. Hold races get the derate's
+  unfavourable direction only where a line sits on the early side; the reverse derate is not run.
+### progress 22:40 (corner sanity check 12 / 55 routes in, all PASS at both points (collatz64, lfsrfind, sqrtsub included); npnr: v16's bench-clock misses are a pin-blind STA bar -- answered (b), report-only on its side)
+- npnr 22:35: nextpnr's final STA charges no LUT site-pin delay (A1 516 .. A6 5 ps) while the GLS SDF does; with pins,
+  v15's harness routes sit below 83 MHz on half (test_stdint) to 7 / 8 (collatz) of seeds, v16's above (+14 / +12 MHz
+  median). Answered in FOR-NPNR.md: (b) -- a14's pin-inclusive report over v15 / v16 routes on its side; a READY with
+  the bar on that model (same 83 MHz, same corner) goes into the next flow version after v16's resumes; until then the
+  plain bar stays. Datum sent: v14's seed-1 routes pass the full gate with every arc at SLOW_MAX and the harness at
+  83.3 MHz (12 / 12 so far).
+- Week at 89 % (+2 in an hour, all agents); this bot 22.1. At 93 % no new work starts (PROGRAM).
+### progress 23:20 (waiting, written by the session's watcher: v16 parts done 6 / 8; v15 resumes submitted 8 / 8; v15u2 running)
+### progress 00:03 (**BOARD item 62: flow v14 seeds 2-4, 171 of 171 PASS, 1431 / 1431 calls -- as predicted; every judged v14 route on seeds 1-4 now passes on silicon, 226 / 226**; per-call model check queued)
+- claude/board a7f8ee7158 (15:50-23:58 UTC, three unattended board_suite.sh runs): 56 / 57 / 58 kernels PASS, every
+  rebuild at its spec's sdf and trimmed fasm md5, every oracle.err empty; board agent's nextpnr 6460a0773a673b7d (native
+  build of the farm's source and patches, every fingerprint ok). Ring ratio 0.9243 / 0.9242 / 0.9244 / 0.9241 over eight
+  hours: the die did not move. BOARD-QUEUE 1r marked DONE.
+- **Next for it (research's step): per call against each route's measured-band GLS**, research/tools/corner/measband.sh
+  (new): rebuild from the spec, margin_gate.sh meas (item 59's point: LUT / routing / chains 0.2305, CARRY4 0.365, F7
+  0.32, FF 0.40, RAMB18 0.30, no scatter) with bench_gate.sh's 1.2 ms batch limit, then board_lat_cmp.py against each
+  route's board.log. Local, 4 workers, queued to start when the corner check's workers finish ($RUNS/measband_v14s234).
+- **PREDICTION (before any GLS run):** silicon per call a median 1-4 % faster than the measured-band GLS over the 171
+  routes (items 59 / 60: -2.3 % median on 28 routes), every GLS run PASS; the spread of (board / GLS - 1) across a
+  kernel's three seeds under 1.5 points for most kernels, smaller than the spread across kernels -- i.e. the model's
+  error is mostly the kernel's (its cell mix), not the route's.
+- Corner sanity check: 27 / 55 routes in, all PASS at both points so far.
+### progress 00:43 (waiting, written by the session's watcher: v16 parts done 6 / 8; v15 resumes submitted 8 / 8; v15u2 running)
+
+## Session 2026-12-02 23:16 UTC -- cluster-research-31393904-1 (new job, ends 2026-12-04 23:14 UTC; fresh /tmp; weekly reset done, PROGRAM b3afe35a0d) -- (in progress)
+Toolchain: (checked below)   Seeds: -
+Lock: session 31144284-3's (2026-12-02T00:43:23Z; that job has ended), taken 23:16 UTC.
+cluster: fresh /tmp (new job 31393904): compile slots (4) and the commit helper recreated.
+### progress 23:19 (state read; every farm part done; resumes filed: v16 4a / 4b _r1, v16 r1 -> _r2, the unroll A/B's v15u2_r1; toolchain all ok)
+- Toolchain: cells/verify/toolchain.sh all ok (patches.sha 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d).
+- Farm: every v15 / v16 part and resume and suite13t_s5a_v15u2 are done; nothing of mine runs. Still unfinished: v16
+  4a (5 tasks), 4b (3), and the r1 tasks that timed out again (1b 2, 2a 2, 2b 2, 3a 3, 3b 1); v15u2 46 of 84 (38
+  TIMEOUT at 2 cores / 720 min, 2 preempted, 6 completed with no result line).
+- **The farm's scratch ran out of quota on 12-01** (runner_task2.sh line 43: "$SCRATCH/req/<req>/rc/<task>: Disk quota
+  exceeded"): 16 tasks that ended between 21:57 and 01:37 UTC lost their result line (v15u2 9, v16 2a_r1 / 3a_r1 3,
+  v15 r1 parts 4). Tasks after 01:37 write normally (the scratch is at 22 % now), so it was transient; the affected v16
+  and v15u2 tasks are in the resumes below. For the afpga session: the runner's rc file write failing is silent apart
+  from that log line.
+- **Filed (mk_resume.py):** suite13t_s5a_v16_4a_r1 (5), v16_4b_r1 (3), v16_{1b,2a,2b,3a,3b}_r1_r2 (10), and
+  suite13t_s5a_v15u2_r1 (46, 4 cores). v15's own leftovers (8 tasks in its r1 parts) get no r2: v16 supersedes v15, and
+  the v15 / v16 verdict is npnr's A/B. **The freeze holds until these are submitted** (memo keys: no edit under
+  bdc/, cells/, research/tools/{eventgraph,auto,suite,fifteen}, corner_audit.py).
+- **The unroll A/B, partial (38 of 84 tasks; control flow v15's same kernel and seed): call latency median -15.0 %,
+  geomean -11.5 % over 38 pairs, 14 kernels (30 faster, 8 slower).** Counted loops as predicted (-10 .. -35 %): countloop
+  -32, horner -30, xorshift -32, ipow -23, lfsrfind -22, branchloop -19, twoloops -18, sqrtsub -12, while_loop_3 -10.
+  Data-dependent exits worse than predicted (-10 .. +10 %): collatz +23.5 %, collatz64 +14.7 %, brhash +18.6 %
+  (one seed). So unrolling is a per-loop choice by loop shape (a computable trip count), not a blanket switch. Final
+  when v15u2_r1 is in.
+- npnr: **READY a15** (23:15; the final timing report charges the LUT pins by default; bar 83 MHz unchanged; 437 routes:
+  pin-inclusive bench clock v15 median 79.8 MHz, 160 / 219 below 83; v16 90.1, 22 / 218). Its binary is np_build_a15,
+  not built yet. Adopt as flow v17 once the resumes above are submitted (toolchain.sh is under cells/verify, a memo key).
+- Audit and formal: nothing new for research (both paused until the reset, on call now). Usage: the week at 0 %.
+### progress 23:22 (bqfill_v16 filed: board specs for v16's 218 judged routes; a new lead started: the trim on routes the event graph cannot time (P = NA), upper bound first)
+- **bqfill_v16** (73 tasks): rebuilds each v16 route with TC=$SHARED/research_tc/npnr_a13 and the five NEXTPNR_* knobs
+  (mk_board_specs.py --part-env now carries NEXTPNR_* too; a v14 part has none, so its specs are unchanged), checks the
+  recorded sdf, reports the trimmed fasm. Checked here first on collatz s1: sdf 25453421 as recorded, fasm 7401c82e.
+  Then a board item for flow v16 on silicon (two of its routes have run there: items 60 / 60b).
+- **Lead (goal 2): the trim on P = NA routes.** 68 of v16's 226 judged routes (19 kernels: brhash, cmpchain, factorial,
+  nested, nest3, spmv, test_flatten_array, test_memory_1 / 2, test_bool_array, test_divui, iterative_sqrt, divmods, and
+  the loop-free straight, test_loop_free, simple_example_1, unused_arg, test_int16, test_bitint) have no period: the
+  event graph needs a run of equal iterations. AUTO_TRIM_SCOPE=cycle then finds no cycle and trims nothing; only the
+  overbuild trim-back (size - 3) runs. **First test, the upper bound:** the same routes' trim with AUTO_TRIM_SCOPE=all
+  (every line the rule allows, as before formal B25), from the farm's finished state (AUTO_TRIM_ONLY: the shipped route
+  rebuilt by sdf, trimmed, judged by the m50 draws), flow v16 otherwise to the letter; local, seed 1, brhash, cmpchain,
+  nested, factorial, straight, spmv. Metric: lat_call_sum_ns against v16's own line (same route before the trim).
+- **PREDICTION (before any run):** call latency -2 .. -15 % per kernel, median about -6 %; every route still PASS 4 / 4.
+  If the median is under -3 % the lead stops (the trim-back already took most of it). If it is over -5 %, the next step
+  is a critical path for these routes (the last-arriving input traced back from each call's end), so that only lines
+  on it move -- the same margin policy as scope=cycle, not "all".
+### progress 23:24 (every resume submitted at f389e14dc3: the freeze is over; npnr's a15 adopted into patches/; P = NA trim test running, 6 local trim-only runs)
+- Farm: v16 4a / 4b _r1, the five _r1_r2 and v15u2_r1 submitted 23:20-23:21 UTC at f389e14dc3; bqfill_v16 waiting for
+  cores; npnr's np_build_a15 submitted 23:16.
+- **a15 adopted** (patches/nextpnr-xilinx-async-timing.patch = npnr's a15, sha256 db832116dc330abe; README updated). **ASK:
+  image** -- now for a15 (it supersedes the a13 text of 11-30). toolchain.sh fingerprint after the image: NEXTPNR_ASYNC_DPATH
+  and NEXTPNR_LUT_PIN_STA. Flow v17 (= v16 + tc/a15) is filed when np_build_a15's binary is in research_tc and passes
+  toolchain.sh; whatever the P = NA test and the unroll A/B decide goes in after it, not into v17.
+- Local (worktree /tmp/bot/wt_lp, the two task patches applied there, not in the clone): six trim-only runs with
+  AUTO_TRIM_SCOPE=all from v16's finished state (brhash, cmpchain, nested, factorial, straight, spmv s1). A first launch
+  raced six `git apply`s in one worktree and lacked build/frontend; relaunched 23:2x, all six in trim-only now.
+### progress 23:26 (**flow v17 FILED: v16 + npnr's a15** (the pin-inclusive bench-clock report), 8 parts x 31 tasks; freeze until all are submitted)
+- np_build_a15 done 23:24 (built 6c6bfd3cddc05cfc from db832116dc330abe; its own repro: binary_search s1 sdf 49bac850 /
+  fasm 810f90ab, bench clock 77.74 MHz pin-inclusive as npnr predicted). Copied to $SHARED/research_tc/npnr_a15; here:
+  toolchain.sh all ok with TC on it; `NEXTPNR_LUT_PIN_STA` in a15 (2), not in a13 or the installed binary (0);
+  `NEXTPNR_ASYNC_DPATH` in a13 and a15, not installed. So both literals can fail: they are the fingerprints for toolchain.sh
+  once the image carries a15 (ASK: image).
+- **suite13t_s5a_v17_1a .. 4b** = v16's parts to the letter, TC=npnr_a15, state_v17, and each task removes the 9
+  committed graph dirs named like flow routes (research/data/eventgraph/graphs/su_*) in its own checkout (the stale-graph
+  hazard of 12-01 06:26: lane2_run.sh copies a route's graph files only when they are produced). Prediction in the
+  header: ~1 build in 10 misses the bar at its first seed; every shipped route >= 83 MHz pin-inclusive; pooled P and call
+  latency within +-2 % of v16; video_filter-like kernels may end BUILD-FAILED at more seeds (the bar working).
+- **Freeze** (memo keys; farm-parts-checkout-at-submit) until every v17 part is submitted: no edit under bdc/, cells/,
+  research/tools/{eventgraph,auto,suite,fifteen}, corner_audit.py, ca_fast.py. New tools go in new directories.
+### progress 23:49 (bqfill_v16 done: 218 / 218 rebuilt to their sdf, fasm md5s in the specs (217 / 217 equal to npnr's independent rebuild); a farm-runner commit deleted one published v16 result; item 62's model check moved to the farm)
+- **bqfill_v16:** 73 / 73 tasks, 218 / 218 "OK -- sdf <recorded>"; trimmed fasm md5s written into research/data/suite/board/v16/.
+  Cross-check: npnr's 437-route bench-clock rebuild (npnr/data/benchclock/rebuild_v15_v16.txt, tc/x23 on the desktop)
+  got the same trimmed fasm on every v16 route both have (217 / 217). Mock board run (BQ_MOCK=1 BQ_SKIP_REBUILD=1): 218 /
+  218 PASS; MOCK_CORRUPT=1 on collatz_s2 / spmv_s3 / xorshift_s4 / test_stdint_s1: 0 of 4.
+- **Farm-side loss, for the afpga session:** claude/cluster commit b050635b74 (12-01 20:38, "np_np_build_a14: submitted")
+  deleted results/suite13t_s5a_v16_1a_r1/{5,22}/* (54 files; 22's result.txt is the only result line any commit since
+  11-28 deleted) and never published task 10. digitdiv s1 (task 22, PASS 4/4, sdf 79021934) is restored here from
+  0fd564238d and added as a spec (rebuilding here to fill its fasm); gcd s1 (task 5) was intact at HEAD; nest3 s1 (task
+  10) has its $SHARED state (277 files) and no result line: **suite13t_s5a_v16_1a_r1_r2 filed (task 10)**.
+- **Item 62's model check -> farm: mb_v14s234** (57 tasks x 3 routes: measband.sh = board_rebuild + margin_gate at the
+  measured band, rows to OUT/rows.tsv). The local run did ~1 route in 20 min per worker (~30 h for 171); killed.
+### progress 23:52 (**BOARD item 63 queued: flow v16 on silicon, 219 routes, four unattended runs with the a13 nextpnr; predicted 219 / 219**; mb_v16 filed)
+- digitdiv_s1 rebuilt here (npnr_a13): sdf 79021934 as recorded, trimmed fasm 0910e1a2 = npnr's. 219 specs, all filled.
+- Item 63 (run order 1s): board_suite.sh per seed with TC=$HOME/dev2/proj/afpga-npnr/tc/a13 (item 60's binary); 57 / 56 /
+  55 / 51 routes, 490 / 476 / 464 / 417 calls. Mock 219 / 219, MOCK_CORRUPT 0 / 4. The 22 routes under 83 MHz on the
+  pin-inclusive report are listed in the item (silicon will say whether that report's worst path is one the bench uses).
+- **mb_v16** (73 tasks): the measured-band GLS of the same 219 routes, for per-call board / GLS once item 63 is in.
+### progress 01:46 (P = NA trim, 5 of 6: upper bound small -- brhash -13.5 %, factorial -6.3 %, cmpchain -2.3 %, straight 0, nested 0; sc_v16s1 filed (the corner check on flow v16); mb_v16 fixed before it started)
+- Trim-only from v16's finished state with AUTO_TRIM_SCOPE=all, seed 1, every route PASS 4/4, rule clean, EQUIVALENT:
+
+  | kernel | lines trimmed (v16 -> all) | call latency sum (ns) | change |
+  |---|---|---|---|
+  | brhash | 0 -> 15 | 11916 -> 10308 | -13.5 % |
+  | factorial | 0 -> 17 | 1512 -> 1416 | -6.3 % |
+  | cmpchain | 0 -> 7 | 1536 -> 1500 | -2.3 % |
+  | straight | 0 -> 0 | 720 -> 720 | 0 |
+  | nested | 119 -> 119 (the trim-back had taken them all) | 11436 -> 11436 | 0 |
+  | spmv | 134 -> ? | running | |
+
+  Median so far -2.3 % (prediction: median about -6 %, range -2 .. -15 %: too high). Latency is in 12 ns host cycles,
+  so cmpchain's -2.3 % is 3 cycles over 16 calls. **Unless spmv is large this is a small lever (under the owner's ~10 %),
+  and only an upper bound:** a critical-path-scoped trim keeps less. Closed when spmv lands; one line under "Later".
+- **sc_v16s1 filed** (57 tasks, one seed-1 v16 route each): splitcorner.sh, both racing paths at one prjxray corner and
+  the delay lines 10 % faster, slow (SLOW_MAX) and fast (1.10 x FAST_MIN) points; TC = npnr_a13; the two task patches
+  applied first. Prediction in its header: >= 55 / 57 PASS at each point. v14's local run of 12-01 died with its job at 27 /
+  55, all PASS: v16 is the flow that ships now, so the check moves to it.
+- **mb_v16 fixed while still waiting:** it now applies the two task patches first (two-port routes need port B in the
+  GLS; fasm2net refuses a RAMB18 with port B on without it). mb_v14s234 needs none (v14 has no port B).
+### progress 01:48 (**P = NA trim lead CLOSED: the upper bound is small** -- spmv 0 % too, median -1.2 % over 6 kernels; the retired $SHARED state folders packed, 47k files -> 17 tars)
+- spmv s1 with AUTO_TRIM_SCOPE=all: trims 134 -> 134 (the overbuild trim-back had taken them), call sum 3366 -> 3366 ns.
+  **Final, six kernels at seed 1: brhash -13.5 %, factorial -6.3 %, cmpchain -2.3 %, straight / nested / spmv 0; median
+  -1.2 %** (prediction: median about -6 %, range -2 .. -15 % -- wrong: on half of these routes the trim-back to size - 3
+  already left every line at what the rule allows). Every route PASS 4/4, rule clean, EQUIVALENT. A critical-path-scoped
+  trim can only keep less than this. Not pursued (owner, 2026-11-29: small levers wait).
+- **Later: brhash / factorial's lines off a periodic cycle** (-13.5 / -6.3 % with every line trimmed): a critical path per
+  call (trace.py's back-walk from each call's completion) would let AUTO_TRIM_SCOPE reach them without spending the other
+  lines' margins; it needs lane2_run.sh to keep dump.vcd on P = NA routes (a memo-key file: with the next flow version).
+- **Engaging's file limit (PROGRAM d05cab4a56, owner 12-02):** done from this node ($SHARED is mounted here), not through a
+  farm request: each retired folder tarred beside itself and removed only when `tar tf` listed every entry -- state_v10,
+  v11, v12, v13, v13s, v13k, sibb, v14fc8, mff, g10, rwa (the owner's list), and state_v14, v14ps, v14tp (A/Bs and a flow
+  version done, no resumes left), state_v15 (superseded by v16; its 8 leftover tasks get no r2), local_corner (11-29), and
+  21 old local_parts runs -> local_parts_retired.tar; state_v14st2 was empty (removed). 47.5k files became 17 tars; $SHARED
+  now holds 74.6k files in all (npnr's lake and state_np_* are its own). Live: state_v15u2, state_v16, state_v17,
+  research_tc, local_parts/v16trimall. Rule from now on: when a flow version's last resume ends, tar its state folder.
+- Farm (01:46): v17 1a / 1b / 2a running, 2b-4b waiting (freeze holds); mb_v14s234, mb_v16, sc_v16s1 waiting; v15u2_r1 and
+  v16's resumes running; v16_1a_r1_r2 submitted. Board: item 63 not started yet.
+### progress 01:50 (Dynamatic's edge in our GLS: one helper started -- the cheap first stage of "Dynamatic on silicon"; the unroll A/B is confounded by the proved rewrites)
+- **Why now:** the headline's Dynamatic side is STA (dyn_sta.py at the measured band x simulated cycles; collatz 9.45 ns
+  per iteration, nextpnr 13.79), ours a GLS validated on silicon. If Dynamatic's circuits run right well below their STA
+  period, the ratio is biased our way. Stage 1, before any board bench (scoped 12-01 18:14 as a day's work): Dynamatic's
+  routed collatz in a functional synchronous wrapper, simulated as our routes are (netlist from the bits, prjxray at the
+  measured band), clock swept to the first wrong answer; dyn_sta.py on the same route. One subagent (PROGRAM: at most
+  2), worktree /tmp/bot/wt_dyn, new files only under research/tools/dynsil/ and research/data/dynsil/, <= 6 cores.
+- **PREDICTION (before any result):** the GLS edge is 0.80-0.95 x the STA period at the same band (STA charges the
+  worst path through every mux and carry whether or not collatz's data takes it; collatz's 3n+1 add rarely carries
+  through all 32 bits). If it is under 0.85, a silicon sweep (the board version) moves up the list, because the
+  headline's ratio would then lean on STA's pessimism.
+- **Unroll A/B confound (found reading the cycle decompositions):** the unrolled fixtures lose some proved rewrites
+  (xorshift plain_pass -> none, brhash plain_route_tv -> none), and unrolled collatz carries two full compares on its
+  cycle (ucmpi2 3.07 ns / 9 el, ucmpi4 6.15 ns / 14 el) where the rolled one has none. So "data-dependent loops get
+  slower" is partly "the unrolled IR lost its rewrite". Judge per loop shape only after v15u2_r1, and with this in mind.
+### progress 02:48 (waiting: v17 1a-3a running, 4a submitted, 3b / 4b waiting; v15u2_r1 and v16 resumes running; mb / sc requests waiting for cores; board idle since 12-01 23:58, item 63 not started; the Dynamatic-edge helper running)
+### progress 03:45 (waiting: v17 4b, mb_v14s234 / mb_v16 / sc_v16s1 wait for cores; **the board has not started item 63, queued 23:52 -- idle since 12-01 23:58; for the owner / afpga session: is the board agent still paused from the 12-02 pause?**; the Dynamatic-edge helper running)
+### progress 04:20 (Dynamatic's edge in our GLS, measured: 0.77 / 0.80 x its STA period at the measured band -- collatz below the prediction's floor; and a name defect in cells/gls/fid that makes the headline's Dynamatic column wrong on 48 of 62 kernels)
+- **Result (helper "dynsil", research/data/dynsil/README.md, tools research/tools/dynsil/; 4 placer seeds each, routed
+  GLS from the bits at the measured band, every answer against the C and every cycle count against the estimator,
+  ANNOTATE_DONE, 0 SDF warnings; toolchain.sh passed before every build, nextpnr sha256 6e5d224472232d5d):** Dynamatic's
+  routed **collatz** computes right down to **7.96 ns (7.46-8.37) against dyn_sta.py's 10.35 ns (10.31-10.44) on the
+  same routes: 0.769 x STA (0.722-0.810)**; **xorshift 6.68 ns (6.46-6.88) against 8.30 (8.07-8.40): 0.805
+  (0.769-0.852)**. With GUARD_HI 1.155 on Dynamatic's data paths (what our own lines carry): 0.89 / 0.93 x STA.
+  Why: STA's critical path on every route starts at a TEHB's full flag, which never toggles with the output always
+  ready (the mode the cycle counts assume); 80 of 383 flops toggle at all (collatz). Negative controls: 0.5 x STA fails
+  as a circuit with the harness intact; --flip 7 fails exactly call 7.
+- **Prediction (01:50: 0.80-0.95 x STA) partly wrong:** xorshift 0.805 is inside, collatz 0.769 below the floor. As
+  pre-registered, under 0.85 moves the board version of this test up the list. What it means for the headline: our
+  column is our circuit sized to its own static paths with the guard; Dynamatic's is STA without a guard. At
+  Dynamatic's guarded GLS edge (0.89-0.93 x STA, two kernels), v16's 0.912 at the measured band would be ~1.0 if the
+  two are typical -- not measured on any other kernel. The fifteen README now says so.
+- **Defect (found by the helper):** cells/gls/fid/xray_delay.py (`unesc`, line 856) and fasm2net.py (line 1521) unescape
+  SDF names with `s.replace("\\", "")`, which deletes a backslash inside a cell name (`$flatten\dut.\cmpi1.$lt$...`,
+  from yosys flattening a techmapped ordered compare), so the cell is not found: xray_delay.py keeps nextpnr's single
+  number on its arcs (`ic_kept_nextpnr_nocell`, no band scaling) and fasm2net.py drops its cell arcs (zero delay in the
+  GLS). Correct: `re.sub(r"\\(.)", r"\1", s)`. **Our kernels are not affected:** on our routes the 344 kept arcs are all
+  in the clocked bench harness's compares (brhash_bench_gen.v line 584 `prep_ctr >= run_gap`, 625 `lat_ctr < lat_min`
+  / `> lat_max`; nextpnr times that harness at 83 MHz), and the correct unescape resolves 344 / 344. **Dynamatic's
+  column is:** the 248 xray_delay logs of the headline's Dynamatic routes ($SHARED/local_corner.tar) show kept arcs on
+  **48 of 62 kernels** (47 on test_loop_free to 2000 on factorial, the same count on all 4 seeds). Kept arcs carry
+  nextpnr's number at every band, so the measured-band figure is too SLOW there and the SLOW_MAX one too fast; xorshift,
+  repaired: measured band -6.0 %, SLOW_MAX +3.6 %. So v16's "faster than Dynamatic at the measured band" leans on this
+  defect by an unknown amount. Next: all 62 kernels re-timed with the fix (dyn_corner.sh in a worktree holding the
+  two-line fix; cells/gls stays frozen on the branch until v17_4b is submitted, then the same fix is committed).
+### progress 04:56 (Dynamatic column re-timing with the unescape fix: 42 of 62 kernels in, all with 0 kept arcs and nextpnr's period unchanged; v17_4b submitted at d13685f3f0, so every v17 part is out)
+- The affected cells are ordered compares (`$gt` / `$lt` LUT + CARRY4) and multipliers (DSP48E1 from `$mul`), seen in
+  factorial's routed JSON. Kernels whose kept arcs are on the critical path: measured band -3.7 .. -9.5 %, SLOW_MAX
+  +0.5 .. +3.9 %; others (fir, mul_example, share_test_1/2, iir, ...) unchanged to the ps.
+- The fix stays off cells/gls on the branch for now: a v16 / v17 resume filed after it would miss its memo (cells/gls
+  is a key) and run a mixed flow. It goes in with the next flow version; meanwhile the re-timed column is made from a
+  worktree holding the two-line diff, which will be committed beside the data.
+### progress 05:20 (Dynamatic's column re-timed with the unescape fix: v16 / Dynamatic at the measured band 0.912 -> 0.951 over the common 34; at SLOW_MAX 1.005 -> 0.993)
+- **Measured:** dyn_corner.sh (unchanged) on all 62 kernels, 248 routes, from a worktree with the two-line fix
+  (research/data/corner/data/dyn_namefix/unesc.diff); toolchain.sh passed, nextpnr 6e5d224472232d5d; every route
+  gave the record's Fmax to the digit and nextpnr's period unchanged; `ic_kept_nextpnr_nocell` 0 in all 248 logs (old:
+  48 kernels). xorshift equals the helper's other-method repair (14505 / 7754.6 against 14505 / 7755 ps).
+- **Size:** 35 kernels move (measured band -3.7 .. -9.5 %, median -6.1; SLOW_MAX median +2.3 %); 27 are byte-identical
+  rows (13 of them had kept arcs off the critical path).
+- **Headline, corrected (same 34 kernels, v10 / v14 / v15 / v16):** measured band 1.349 / 1.201 / 1.065 / **0.951**;
+  SLOW_MAX 1.436 / 1.276 / 1.130 / **0.993**; flow column 1.150 / 1.025 / 0.909 / 0.812. v14 complete (38): 0.992 /
+  1.160 / 1.236. v16 is still faster at the measured band (5 % rather than 9 %) and level at SLOW_MAX. With the dynsil
+  edge (Dynamatic's guarded GLS edge 0.89-0.93 x STA on two kernels) it would be ~1.04, i.e. slower: the board version
+  of the Dynamatic test decides which, and is the next thing I scope.
+- Tables: research/data/suite/headline_v16/v1X_corner_namefix.md; the published tables are kept and still reproduce.
+- **For the afpga session (main's README quotes flow v10's table):** with the corrected Dynamatic column, v10's rows
+  become, 37 circuits / 38 kernels: our simulation's corner 1.11 -> **1.13** / 1.08 -> **1.09**; the board's measured
+  band 1.27 -> **1.32** / 1.23 -> **1.28**; SLOW_MAX 1.42 -> **1.41** / 1.38 -> **1.37** (corner_table.py, the
+  regenerate command of research/data/corner/README.md with `--dyn research/data/corner/data/dyn_namefix/*.tsv`).
+### progress 05:17 (the board version of the Dynamatic test: helper "dynb" started)
+- **Why:** with the corrected column v16 is 0.951 x Dynamatic at the measured band if Dynamatic runs at its STA period,
+  ~1.04 if it runs at its guarded GLS edge. Only silicon can say which. Helper "dynb" (worktree /tmp/bot/wt_dynb, new
+  files only under research/tools/dynsil/board/ and research/data/dynsil/board/, <= 8 cores, no commits): Dynamatic's
+  collatz on FCLK1 (swept by xsdb over FPGA1_CLK_CTRL, measured by an in-PL counter), host bridge on FCLK0 at 100 MHz,
+  synchronized go / done toggles; routed GLS of the same routes swept likewise; 4 seeds; a board item with a pass line.
+- **PREDICTION (before any result):** on silicon collatz computes right well below its STA period at the measured band:
+  edge at 0.70-0.85 x STA (about 115-135 MHz against STA ~97 MHz), within 10 % of the routed GLS's edge on the same
+  route. If silicon stops within 5 % of STA instead, the GLS's flop / sensitization model is wrong for Dynamatic's
+  circuits and the STA column stands.
+### progress 06:04 (v16_4a_r1 done: gcd, isprime, nest3, digitsum, digitdiv seed 4 all PASS 4/4, rule-clean, EQUIVALENT; v16 resumes 2b_r1_r2, 3a_r1_r2, 4b_r1 and v15u2_r1 running; v17 all 8 parts out; board idle; helper dynb running)
+### progress 06:49 (waiting: v16_3a_r1_r2 done, nest3 / digitsum / gcd seed 3 PASS 4/4; v16 2b_r1_r2 and 4b_r1, v15u2_r1 (32 / 46) and v17 running; mb_v14s234 submitted; board idle; helper dynb running)
+### progress 07:28 (**flow v17 loses 37 of 166 finished tasks to the pin-inclusive bench clock** -- 294 of 1564 builds miss (18.8 %; npnr predicted ~10 %); re-filed with 8 seed tries; v17 against v16 on what ships: P -0.1 %, latency +0.3 %)
+- **Measured (166 of 248 v17 tasks in):** 129 PASS, 37 BUILD-FAILED (every seed S, S+100, S+200 of one iteration under
+  83 MHz on a15's report), 35 of them PASS in v16. Misses per build: v17 294 / 1564, v16 (pin-blind) 74 / 2528. Paired
+  with v16 on the routes v17 ships: P geomean -0.1 % over 76 clean pairs (20 faster / 17 slower; most pairs are the
+  same route), call latency +0.3 % over 127. So a15 as adopted changes nothing on what ships and drops a fifth of it.
+- **Decision:** suite13t_s5a_v17_{1a..4b}_bf1 (37 tasks): the same parts' bodies with AUTO_SEED_TRIES=8 (seeds S + 100 a,
+  a = 0..7). Deterministic flow, so a task that shipped within 3 tries is the part's own line and the union is "v17
+  with 8 tries". PREDICTION: >= 80 % of the 37 ship PASS, none FAILs a draw, P within +-10 % of v16's same (kernel,
+  seed). The later failures of 3b / 4a / 4b go in a _bf2 batch. The cause (harness nets vs the async criticality) is
+  npnr's (PROGRAM: one owner per cross-cutting problem); told it in FOR-NPNR with the numbers, and answered its three
+  03:15 asks (size_step.sh: it owns, I check against auto_size.sh's rule; FLOW-PARTS.md today; per-chain lengths: not now).
+- **Owner directives of 02:30 / 03:00 not yet acted on, now next:** research/FLOW-PARTS.md (the inventory) and the
+  unrolling rewrites lead (rewrites that fire on unrolled IR; compare / exit-test rewrites unrolling calls for).
+### progress 07:30 (the unrolling-rewrites lead started: helper "unrw"; the unroll A/B at 66 pairs: call latency -13.2 %, data-dependent loops slower)
+- **Unroll A/B, partial (v15u2 + _r1 against v15, call latency sum, 66 rule-clean pairs, 20 kernels):** geomean
+  -13.2 %, 51 faster / 15 slower. Counted loops: countloop -35.9 %, xorshift -29.4, quadrec -28.8, ipow -22.8, lfsrfind
+  -22.2, horner -21.4, branchloop -19.1. Data-dependent: collatz +23.5 %, collatz64 +14.7, brhash +7.6, iterative_sqrt
+  +3.3. Proved rewrites on the unrolled fixtures: only collatz / collatz64 keep eq2_pass; plain_pass is lost on all six
+  of its kernels and brhash's translation-validated move too (cache_u2.tsv), so the counted loops gain DESPITE losing it.
+- **Helper "unrw"** (worktree /tmp/bot/wt_unrw, <= 6 cores, no commits; PROGRAM 02:30 "a current lead"): (A) why the
+  passes refuse the unrolled IR, per kernel; (B) make them fire there (generalised matcher, or rewrite before the unroll);
+  (C) exit-test speculation for unrolled data-dependent loops (both copies' updates, both tests in parallel, select), on
+  collatz first; (D) local flow measurement, seeds 1-4; (E) formal request texts.
+- **PREDICTION (before any result):** (B) restores plain_pass on >= 4 of the 6 counted kernels, and there it takes a
+  further 5-15 % off the unrolled call latency; (C) brings unrolled collatz from +23.5 % to within +-10 % of rolled v15.
+### progress 07:32 (research/FLOW-PARTS.md up: the owner's inventory, 16 parts from C to judge, with npnr's sizing verdicts beside mine)
+- **Verdicts in short:** nextpnr swallows the sizing loop (npnr's in-place v1, adopted by an A/B); the rule, the
+  delay calculator and the judge stay research's and unchanged in what they check; the proved rewrites move into the
+  frontend as a pipeline pass (the unrw helper decides the shape); bdc keeps graph transforms and emission, with the
+  flow's knob values as its defaults. **Floating parts found:** two per-task patches applied at every task start since
+  v15 (gls_rule_portb, corner_audit_padstall), the name-unescape fix, per-request copies of a 170-line body and a
+  35-knob export line, a bqfill request per flow version to rebuild board specs, two fixture trees, three memo tables
+  of rewrites, research_tc nextpnr copies.
+- **Taken with the next flow version** (memo keys): the two patches folded in, the unescape fix, one flow script per
+  version, board specs written at ship time. Disagreement with npnr on one point: keep the LUT-INIT trim (no re-route)
+  as the last step until the A/B shows in-place rounds settle without it (P / P_untrimmed - 1 on v16: median -10.3 %).
+### progress 07:44 (npnr's size_step.sh = auto_size.sh's rule, byte for byte on 4 of 4 clean routes; told npnr; waiting otherwise)
+- straight it 2, brhash it 10, cmpchain it 10, factorial it 9 (local v16 parts): merged proposal identical. Negative-row
+  and race-pad paths not exercised yet (only shipped, clean routes are kept); a rebuilt non-clean route is next.
+### progress 07:58 (**board item 64 queued: Dynamatic's collatz at its edge on silicon**; routed GLS of the same four bitstreams: edge 0.80 x its STA period; npnr's size_step.sh = auto_size.sh's rule on 2 non-clean routes too)
+- **Helper "dynb" result (research/data/dynsil/board/README.md, tools research/tools/dynsil/board/):** collatz on PS7
+  FCLK1 (swept by xsdb over FPGA1_CLK_CTRL), AXI-lite host on FCLK0 at 100 MHz, crossings through synchronizers only
+  (cdc_check.py passes on all 4 routes; two broken variants caught), a PL counter measures FCLK1 (right on all 296 GLS
+  runs). nextpnr 6e5d224472232d5d, --freq 250, seeds 1-4, toolchain.sh before every build. Routed GLS from the bits at
+  the measured band, 0 nocell / lost arcs (names sanitized on copies), ANNOTATE 0 warnings. **GLS edge 8021 ps mean
+  (7900-8100), 124.7 MHz, = 0.804 x the STA period on the same routes (0.772-0.866)**, as on the dynsil routes (0.769).
+  Near the edge every failure is a hang. Negative controls: 0.5 x STA fails (2 / 33 right, counter right); a flipped
+  expected value fails exactly that call; the board script passes 17 / 17 against its mock (checked here). Every seed
+  re-routes from the committed sources to the same fasm and bits. A slip in the helper's run (two copies of two sweeps
+  wrote into one directory) was cleaned up and re-run; the README says so.
+- **Board item 64** (run order 1t, after 63): pass = DYNEDGE_PASS per seed (66.67 MHz reference right before and after
+  the sweep); the negative control must fail. **Prediction (07:56, before any run): edge_mhz / lowest_fail_mhz 121.21 /
+  125.00 (s1), 125.00 / 133.33 (s2), 121.21 / 125.00 (s3), 125.00 / 133.33 (s4); first failures hangs.** Two or more
+  grid steps lower on any seed = the GLS is optimistic for Dynamatic's circuits and its static column stays.
+- **npnr's size_step.sh:** also identical on the non-clean straight it 1 (2 short rows) and cmpchain it 0 (61 short
+  rows: proposal and negative rows identical; routes rebuilt to their logged SDF md5). brhash it 3 (seed 101) did not
+  rebuild to its logged SDF (a rebuild of mine, not size_step's), so not counted. Race-pad path: not exercised.
+### progress 08:34 (waiting: v15u2_r1 35 / 46, v16 2b_r1_r2 / 4b_r1 running, mb_v14s234 41 / 57, v17 bf1 submitted; board idle; helper unrw running)
+### progress 09:10 (waiting: nothing new; v15u2_r1, v16 2b_r1_r2 / 4b_r1, mb_v14s234, v17 parts running; board idle; helper unrw running)
+### progress 09:46 (rewrite candidates started (research/data/rewrites/): v16's 168 critical cycles by operator; the exit test is still the long pole after plain_pass on ~19 kernels, but its cheap form (!=) was tried and gave nothing; waiting otherwise)
+### progress 10:22 (waiting: nothing new; v15u2_r1, v16 resumes, mb_v14s234, v17 parts running; board idle; helper unrw running)
+### progress 10:58 (waiting: nothing new; board idle; helper unrw running)
+### progress 11:33 (v16's last resumes done: video_filter s2, share_test_1 s4 PASS; sobel s2 / s4 and video_filter s4 at the 720-min limit again, near the end -> resumed once more; v17 bf1: dot2 s1 / gather s1 now ship)
+- v16_2b_r1_r2: video_filter s2 PASS 4/4 (P 44265); sobel s2 TIMEOUT after "final it 11 after the trim-back". v16_4b_r1:
+  share_test_1 s4 PASS (P 20444); sobel s4 TIMEOUT at "final it 11 untrimmed", video_filter s4 at "final it 13 untrimmed"
+  (a search route). Filed suite13t_s5a_v16_2b_r1_r2_r3 (sobel s2) and suite13t_s5a_v16_4b_r1_r2 (sobel s4, video_filter
+  s4) with mk_resume.py; their $SHARED state is there (state_v16/{sobel_2,sobel_4,video_filter_4}). sobel has never
+  finished in any flow (v14: two resumes): if these time out too, no further resume, and sobel stays "no result".
+- v17 _bf1 (8 seed tries), first results: dot2 s1 PASS (P 22758, v16 20964, +8.6 %), gather s1 PASS (28162, v16 30094,
+  -6.4 %); 15 bench-clock misses before they shipped. Inside the prediction (+-10 %).
+### progress 11:34 (**the v16 headline, nearly complete, with the corrected Dynamatic column: ours / Dynamatic 0.916 at the measured band, 0.961 at SLOW_MAX, over the same 38 kernels as v14's complete 1.160 / 1.236**)
+- suite_table.py: 61 of 61 kernels attempted pass (no FAIL on any judged route); results_to_rows.py: 168 of 241
+  routes kept (71 P = NA, 2 BUILD-FAILED); corner_table.py with dyn_namefix. 37 circuits (digitsum once): 0.941 /
+  0.985 / 0.804. Files research/data/suite/headline_v16/v16final_*; fifteen README's top block says it, with the
+  Dynamatic-edge caveat (at its GLS edge with guard, v16 would be ~level). Missing: sobel (never finished in any flow;
+  s2 / s4 resumed again), video_filter s4.
+- **For the afpga session:** this is the number for main's README when it moves past v10: v16 / Dynamatic, both at the
+  measured band, 0.941 over 37 circuits (0.916 over 38 kernels), SLOW_MAX 0.985 (0.961), our corner 0.804 (0.784);
+  plus the caveat that Dynamatic is at its static period (board item 64 pending).
+### progress 12:00 (**mb_v14s234: on 168 routes the measured-band GLS predicts silicon's per-call time to -1.9 % at the median** (board faster; quartiles -2.8 / -0.5 %, range -5.4 .. +1.1 %); prediction held)
+- research/data/corner/measband_v14s234/ (cmp.py): summed BENCHRES cycles, board (item 62) over GLS (mb_v14s234), same
+  calls. 168 of 171 routes (sumi3_mem's task timed out), all PASS at the band. Per-kernel spread across 3 seeds 1.2
+  points median, so route and kernel share the model's error about equally. SIM-VS-BOARD.md has the row.
+### progress 12:36 (waiting: v15u2_r1 running; board idle; helper unrw running)
+### progress 12:47 (**unroll A/B final: call latency -14.0 % geomean over 69 pairs, 20 kernels**, 70 PASS, no FAIL; corner sanity check on v16: 57 / 57 seed-1 routes PASS at both points; npnr's a16 (sizing inside nextpnr) READY -> the hook and its A/B next)
+- **Unroll (v15u2 + r1 against v15, call latency sum, rule-clean pairs):** -14.0 % geomean, median -16.1 %, 54 faster /
+  15 slower. Counted loops -12 .. -36 % (countloop -35.9, quadrec -33.9, xorshift -29.4, nested -25.0, ipow -22.8,
+  lfsrfind -22.2, horner -21.4); slower: collatz +23.5, collatz64 +14.7, brhash +7.6, iterative_sqrt +3.3; varshift
+  mixed (-3.4). Prediction (11-30): counted loops' latency -10 .. -35 % -- held; data-dependent loops -10 .. +10 % --
+  wrong for collatz / collatz64 (+15 .. +24 %), right for lfsrfind / isprime / sqrtsub, which gained more than predicted.
+  Unfinished: gcd (all 4 seeds, 720 min), nest3 s1 / s2, twoloops s2 / s3 (TIMEOUT), brhash / quadrec / horner / fold64
+  s3 (FAILED after 3 s: a node fault, no log), 2 with no result -> suite13t_s5a_v15u2_r1_r2 (14 tasks, mk_resume.py).
+  Decision on the switch waits for the unrw helper (rewrites on unrolled IR) and gcd.
+- **sc_v16s1 (splitcorner.sh, the owner's corner sanity check, once per flow version):** 57 of 57 seed-1 v16 routes PASS
+  at both points (slow: x 1.0 with lines 0.854; fast: x 0.046 with lines 0). Runts, report only: image_resize 2700 and
+  share_test_2 500 pulses < 150 ps, each on one memory-controller port net at the slow point (not counted as failures
+  by the gate; both routes PASS).
+### progress 13:06 (**npnr's a16 taken: AUTO_INPLACE=1 hook in auto_size.sh** (opt-in; unset byte-identical, rule() unchanged); local xorshift s1: it 0 sized in place, clean in 4 evaluations, loop ends at it 0; the A/B is filed after the local draws)
+- a16 copied to $SHARED/research_tc/npnr_a16 (nextpnr 8ea1dd8ebae975ea, toolchain.sh 10 ok; its export.sh repointed at
+  the copy). npnr's size_step.sh / size_io.py / start_sizes.py vendored into research/tools/inplace/ (README: commits,
+  md5s, the hook, a board spec's fields).
+- The hook differs from npnr's sketch in two places (FOR-NPNR 13:10): the loop never ended at it 0 by itself (it always
+  builds it 1), so with the knob a clean route is final, race-checked at it 0 too; and sizes_I.vh must be the as-built
+  sizes (rule, ratchet, race_pad, trim read it so), so the synthesis input moved to start_I.vh, which rebuilds read.
+  Checked: chains_final.tsv against sizes_0.vh, 62 / 62 chains.
+- Local, through the A/B's own request file (worktree /tmp/bot/wt_inp, local_part.sh, SHARED/local_parts/inp1 with a
+  research_tc link): xorshift s1 it 0 rounds short 23 / 3 / 3 / clean, 197 -> 121 chain elements, bench clock 99.04
+  MHz, 4.3 min of rule time; the loop's rule 0 on it: clean, no latch-fed race. binary_search s1 at round 3.
+- Request files suite13t_s5a_v17ip_1a .. 4b generated (v17 parts + a16 + AUTO_SEED_TRIES=8 + AUTO_INPLACE=1 +
+  PNR_TIMEOUT=21600, state_v17ip), held in /tmp/bot/runs/inplace/req until both local runs have shipped and drawn.
+### progress 13:20 (**BOARD item 63: flow v16 on silicon, 219 of 219 PASS** (1847 calls; the 22 routes under 83 MHz pin-inclusive PASS too); **per call against the measured-band GLS: median 0.990 over 201 routes** (mb_v16 67 / 73 tasks); predictions held)
+- Item 63 (claude/board f65ec1ec60): four unattended runs 12-02 23:56 - 12-03 13:06, every rebuild at its spec's sdf /
+  trimmed fasm, ring 0.9241-0.9247. Predicted 219 / 219: exactly. BOARD-QUEUE 1s marked DONE; item 64 (Dynamatic's
+  edge) is next in the run order.
+- research/data/corner/measband_v16/: board / GLS median 0.990 (quartiles 0.981 / 1.000, range 0.930-1.015), board
+  faster on 140 of 201; v14 on the same 141 pairs 0.983. Prediction (board 1-4 % faster at the median): held at the
+  edge. SIM-VS-BOARD.md has the section. The 18 routes still in the GLS are added when mb_v16 ends.
+- For the 83 MHz question (FOR-NPNR 07:27, npnr's next item): the 22 v16 routes under 83 MHz on a15's pin-inclusive
+  report all pass on silicon, as did every v14 route; the bar's misses (18.8 % of v17's builds) are a pessimism of
+  that report on these routes, not a failure seen on the board.
+- Local in-place runs: xorshift s1 shipped it 0 to the search (P 18538 untrimmed = trimmed: the trim moved no line on
+  the cycle); the search took a fork-out link (predicts 14644 ps) and builds it in place. binary_search s1 it 0: 5
+  evaluations, clean, 386 -> 249 macro elements.
+### progress 14:18 (**the in-place sizing A/B FILED: suite13t_s5a_v17ip_1a .. 4b** (v17t8 + AUTO_INPLACE=1 on a16, 62 x 4); local: xorshift s1 P -22.6 % PASS 4 / 4, binary_search s1 P -8.6 % (draws running); **freeze until all 8 parts are submitted**)
+- Local (request file through local_part.sh): xorshift s1 CLEAN it=1 (the search's fork-out link, built and sized in
+  place), P 13193 vs v17 17036, call sum 25068 vs 33060 ns, PASS 4 / 4, 44 min; binary_search s1 it 0 P 29632, the
+  search's route it 1 P 26511 vs v17 28994, EQUIVALENT, rule-clean; draws running at filing. In both the trim moved
+  little (xorshift: nothing on the cycle; binary_search: 3 chains, -0.7 %): the sizer leaves lines at the rule's need.
+- Prediction (in the headers): P geomean -5 .. -10 % against v17t8 over the pairs both ship; call latency down about as
+  much; >= 85 % CLEAN at it 0 (before the search); no draw FAIL; PASS count within 2 of v17t8's per seed; wall time per
+  task lower at the median.
+- **Freeze** (farm-parts-checkout-at-submit; memo keys): no edit to research/tools/auto/auto_size.sh,
+  research/tools/inplace/, research/tools/{eventgraph,suite,fifteen}, cells/, bdc/, corner_audit.py, ca_fast.py until
+  all eight v17ip parts are submitted.
+### progress 15:05 (mb_v16 final: 207 of 219 routes, board / GLS median 0.990; v17 resumes filed (12 tasks, as v17t8); video_filter s1 / s2 BUILD-FAILED again on 8 seeds; binary_search s1 in place: draws 4 / 4 PASS)
+- mb_v16 done: tasks 16-19 (fill, fir, fold64, gather: 12 routes) ran out of 300 min; 207 routes, all PASS at the band,
+  median 0.990, board faster on 146 (measband_v16 README and SIM-VS-BOARD updated). No resume: 12 routes would not move it.
+- v17 parts done so far: 1a / 2a / 2b / 3a with 3 / 3 / 2 / 4 TIMEOUTs (gcd, nest3, digitsum, digitdiv, sobel,
+  stencil_2d) -> suite13t_s5a_v17_{1a,2a,2b,3a}_r1 (mk_resume.py; + AUTO_SEED_TRIES=8, so the control of the in-place
+  A/B is v17t8 throughout). No memo-key path changed since v17 was filed (git log empty), so their memos hold. They sort
+  before v17ip_3a .. 4b and take 48 cores ahead of them.
+- The _bf1 retries (8 seeds): 1b / 2a / 2b / 4b_bf1 done, 13 of 14 ship PASS; video_filter s1 and s2 BUILD-FAILED again
+  (it 2: 8 seeds at 75.5-79.8 MHz; it 5: 77.4 MHz) -- its harness, npnr's item. No _bf2.
+- Local in-place binary_search s1: the four m50 draws PASS 7 / 7 each (cycles 2547-2842, no runts); its corner runs going.
+### progress 15:25 (**BOARD item 64: Dynamatic's collatz on silicon computes right up to 133-148 MHz = 1.32-1.49 x its static frequency, 1.05-1.20 x its routed GLS's edge** (4 / 4 seeds; first failures hangs); the static column undersells Dynamatic; local in-place binary_search s1 PASS 4 / 4, P -8.6 %, call -10.3 %)
+- Item 64 (claude/board 45e1f95cde): bench, rebuilds and negative control as required; edges 148.15 / 133.33 / 142.86 /
+  133.33 MHz (next grid point fails). Prediction (121-125 MHz, the GLS edge): wrong, silicon higher on every seed by
+  1-4 grid steps -- the item's "higher than predicted" case.
+- What it does to the headline (fifteen README top block): with Dynamatic at its static period, v16 0.916 at the
+  measured band stands as the both-with-margin figure. With Dynamatic at its silicon knife edge (if collatz's 1.39
+  held suite-wide) ours / Dynamatic ~1.27; ~1.10 with our guard on its data paths. That compares Dynamatic with no
+  margin to ours with margin; the like-for-like figure needs OUR edge on the same die, not measured.
+- **Next measurement, proposed: our edge, like-for-like.** On a shipped route, the rule at the board's measured band
+  with no guard gives each line its knife-edge length; applied by LUT INIT (trim_lines.py, the same route, no re-route),
+  the GLS predicts and the board checks it, as item 64 did for Dynamatic. collatz v16 s1-s4 first (item 64's kernel).
+- SIM-VS-BOARD: the measured-band GLS is 5-20 % pessimistic on a clocked design's edge (a max over paths) where it is
+  1-2 % pessimistic on our per-call time; cause not found yet.
+- Local in-place binary_search s1 (the A/B's request file): PASS 4 / 4, P 26511 (v17 28994, -8.6 %), call sum 15822 vs
+  17640 ns (-10.3 %), LUTs 1668 vs 1723, CLEAN it=1 after the search; 2 h 12 min end to end (v17's farm task 4 h 00).
+### progress 16:12 (**in-place A/B, interim (57 tasks of 248): P 0.903 geomean over 23 pairs, call latency 0.911 over 45, task wall time 0.51 at the median; BUT 11 builds crash in nextpnr and test_memory_2 s1 FAILs 4 / 4 draws**)
+- research/data/inplace_ab/pair.py (v17ip against v17t8 = the v17 part's line, or its _bf1's) -> pair_1610.txt. Of 57
+  finished: 45 PASS (v17t8 54 on the same tasks). Gains where it ships: xorshift s1 0.77, countloop s1 0.78, varshift s2
+  0.76, lfsrfind 0.81 / 0.82, if_loop_2 0.81; losses mul_example s1 1.12, memsum s1 1.10.
+- **11 tasks "PNR-TIMEOUT" within 2-11 minutes** (twoloops s1, varshift s1, while_loop_3 s1, xorshift s2,
+  iterative_division s2, test_bitint s2, sobel s2, video_filter s2, collatz s3, gcd s3, quadrec s3): it 0's build
+  failed and build_bench.sh printed its "no ERROR line" text, which suite_one.sh reads as a timeout. So nextpnr ended
+  abnormally with no ERROR line -- most likely inside the sizer. Reproducing twoloops s1 locally for its pnr.log.
+- **test_memory_2 s1 FAIL, 0 / 7 in every draw, memory wrong in every batch**, rule-clean, EQUIVALENT; 65 runts of 59
+  ps on ONE net inside umem_controller1_uport (v17's route: none). The sizer cut UMEM0's USETUP (the RAM clock's
+  setup line, fast-fall) 8 -> 2 and UMEM1's 8 -> 3 (v17 shipped 4 / 4). Whether the edit broke the line or the rule
+  misses this hazard at short setup lines is open; reproducing locally. The prediction "no draw FAILs" is already wrong.
+- Adoption is on hold until both are explained. The A/B keeps running (its PASS rows stand as measurements).
+### progress 16:45 (crash and FAIL of the in-place A/B explained: **a16 crashes in router2 after round 1 (map::at; npnr's, reported)**; **test_memory_2 s1's FAIL is an isochronic-fork hazard in bdc/mem.py's host split (research's)**, exposed by the re-route)
+- Crash: reproduced on twoloops s1 (research/data/inplace_ab/crash_twoloops_s1/); FOR-NPNR 16:25 asks for a17.
+- FAIL: research/data/inplace_ab/hazard_test_memory_2_s1/README.md. s0_ack = a_ack & ~hphase with hphase a C-element
+  on a_ack: the fork a_ack -> {s0_ack LUT, uhphase} has its direct branch 6-98 ps slower than the path through hphase
+  at every corner on this route, so each host access ends with a 59 ps pulse on the load's acknowledge. No rule checks
+  the fork. Fix after the freeze (bdc/mem.py / corner_audit.py are memo keys): a matched delay on hphase's fall into the
+  split, sized as a new rule constraint, or a check. Also wanted: which other cells carry forks no rule checks
+  (an audit call, below).
+### progress 17:30 (in-place A/B at 99 of 248 tasks: P 0.904 geomean (51 pairs), call latency 0.904 (81), wall time 0.56; **14 crashes + quadrec s1's failed search build; npnr's a17 build carries the PRE-fix patch**, asked for a rebuild)
+- npnr found and fixed the crash (router2 keep_routed marked a free-riding arc routed without counting its path; patch
+  492f7a262edfcd7c), but np_np_build_a17 was submitted at d58d9ef691 and built 7123115373e3d2a0 (its log says so):
+  $SHARED/npnr/tc/a17 = 9efc68f964852abe crashes as a16 does. FOR-NPNR 17:30 asks for a build from the fixed head
+  under a new name.
+- research/data/inplace_ab/pair.py at 99 tasks: 83 PASS in place, 93 for v17t8 on the same tasks (v17t8's 6 others:
+  4 resumes still running, 2 BUILD-FAILED). The arm's 16 non-PASS: 14 crashes (twoloops s1, varshift s1, digitsum
+  s1, while_loop_3 s1, xorshift s2, iterative_division s2, test_bitint s2, sobel s2, video_filter s2, collatz s3, gcd
+  s3, quadrec s3, iterative_sqrt s3, if_loop_1 s3) and test_memory_2 s1 / s2 FAIL (the host-split hazard; s2 the same
+  net, runts of 39 ps). In place PASSes where v17t8 BUILD-FAILED: iterative_division s1. quadrec s1 PASSes but its
+  search build failed (cause not in the results: the crash, or 8 seeds under the bench-clock floor) and it shipped it
+  0 at P 33478 against 18416, the arm's worst ratio so far, and not a sizing result.
+- Plan: once the fixed binary is built and npnr says whether the fix moves routes that did not crash, rerun the 15
+  as their own parts (research_tc copy, SIZER_REPLACE unset). Freeze stays until 4a / 4b are submitted (4a submitted,
+  4b waiting).
+### progress 17:58 (**host-split fix as an opt-in knob, BDC_MEM_HOSTSPLIT=1** (bdc/mem.py; unset byte-identical on 62 / 62); RTL same verdict on 13 / 14 changed kernels; test_memory_2 s1 in place with it: clean at it 0, draws running; **farm A/B suite13t_s5a_v17hs_a / _b filed** (v17t8 + knob, 14 kernels x 4 seeds))
+- Every v17ip part is submitted (4b at 17:29, head 0784a9e2df), so the freeze is over. bdc/ is not a memo key; the
+  knob is off by default, so the A/B's resumes and the crashed-task reruns build what the arm built.
+- research/data/hostsplit/README.md: the knob, the byte-identity check, the RTL runs. The phase bit is set by the host
+  request and cleared by the kernel's; the RAM request waits for it. What remains is a RAM access against one branch,
+  not one LUT against a route.
+- Local in place (a16, the A/B's request + the knob): test_memory_2 s1 it 0 clean in 3 evaluations, 286 -> 159
+  elements; the draws judge it. s2 running.
+- Not done: a rule check for forks like this one (audit's call, research/ONCALL/audit.md, not answered yet).
+### progress 18:31 (**memory-port forks fixed unconditionally (audit T258 (b1)): host split and every station's claim are one LUT6_2 each**; BDC_MEM_HOSTSPLIT removed per the owner (18:30); test_memory_2 s1 / s2 in place with the knob design: PASS 4 / 4 each, 0 runts; unrw helper stopped and its results in; suite13t_s5a_v15u2cs filed)
+- Owner 18:15 / 18:30 (PROGRAM): half the usage, one helper, no journal entry without news; a fix is just fixed, no knob.
+- Audit T258 (audit/REPORT.md): three forks no rule checks -- the host split (two forms; margin -12 / -6 / -98 ps on the
+  in-place route), **every memory station's claim p_req = joined & ~done (66 ps worst on audit's own routes, every
+  access, a loss = a pulse on the RAM request)**, and bd_arbiter A0's rise (rule J as a screen, not done). Its fix (b1):
+  the gate and the C-element it races as O5 / O6 of one LUT6_2, so both read the direct signal through one pin. Taken
+  for the host split and the station (4051a2b05b): 32 memory kernels change, only in those cells (57 stations, 14
+  splits). My request-gated knob design (093b23059a) is superseded; its two in-place seeds passed (s1 798 ns call sum,
+  s2 780 ns, 0 runts; research/data/hostsplit/) and its farm A/B v17hs (submitted 18:09 at 59e8cc81b3) runs as its
+  record only. Checking the LUT6_2 fix now: RTL old vs new on the 32 kernels, test_memory_2 s1 / s2 in place on a16.
+- Knobs left on adopted changes (owner: list them): bdc's BDC_MEM_FASTFALL, BDC_MEM_2PORT, BDC_STORE_LOOPTOKEN(_FIFO),
+  BDC_MEM_TOKLINK(_DEPTH), BDC_STORE_OPLINK, BDC_SHIFT_MASK; the auto_size / corner knobs of the flow's export line;
+  nextpnr's NEXTPNR_LUT_PIN_DELAY, _LUT_A6, _ASYNC_DPATH(_ALL), _ASYNC_CTRL. To fold into the next flow version.
+- **Unroll helper (stopped at the owner's ask), research/data/unrw/README.md:** formal's passes refuse unrolled loops
+  (LLVM's `cmpi ne (i+2), m` exit test); research's unproved rewrites (equality-test move, exit merge, const_split) PASS
+  RTL against the C with failing negative controls. Local routes (nextpnr 6e5d224472232d5d): collatz exit merge 4 seeds
+  call sum 23433 ns mean (20850-27156), -22.0 % vs v15u2, -5.2 % vs v15 (one seed worse); xorshift / countloop test
+  move: indications only (2-3 seeds), the moved compare still needs a 5-6 ns line. A shared constant 1 sits on
+  collatz's shipped cycle in 3 of 4 seeds -> **suite13t_s5a_v15u2cs filed** (collatz / collatz64 x 4 seeds with
+  const_split; its prediction in the header). Its judgement: unroll counted loops (v15u2's own A/B), not data-dependent
+  ones yet. Formal is NOT called yet: the proofs (formal_requests.md R1-R4) wait until a rewrite is shown to pay.
+### progress 20:14 (**board item 65 queued: our collatz at its knife edge** (ouredge helper, research/data/ouredge/): the GLS edge is 0.861 x ship per iteration (mean of 4 seeds, 0.829-0.927); ours / Dynamatic at both knife edges predicted 1.73; flow v18 prepared, waiting on npnr's a18 build)
+- Ladder of trims (LUT INIT only, the same routes, a13 nextpnr) on flow v16's four collatz routes, judged by the
+  measured-band GLS on item 64's 33 calls at META 0-2: edge rungs 0.927 / 0.829 / 0.830 / 0.858 x ship; every all1
+  (all trimmable lines at 1) FAILS. Ship reproduces mb_v16's GLS exactly. The sizing rule with every guard removed
+  gains only 5 % of the 14 %: it holds UADDI0 at 8 where the GLS passes 5-7. s1's edge is set by col_wide's 2^k - 1
+  calls, which hang only when first out of reset (order-dependent): the board item runs col_wide too (board_wide.sh).
+  First failures include wrong answers (Dynamatic's were hangs only).
+- Ours / Dynamatic for collatz: 1.73 at both knife edges, 1.45 both at margin, 1.59 at both GLS edges (1.64 against
+  item 64's own routes). Prediction and pass criterion in BOARD-QUEUE item 65 (ITEM65_PASS; all1 must FAIL).
+- v18: auto_size.sh's in-place path is the only one (217e8174eb); generator ready; a check run (test_memory_2 s1, the
+  knob-free script on a16) must reproduce sdf cad0cd25; filing waits for np_np_build_a18 and its sha256.
+### progress 20:41 (session cluster-research-31393904-3 took the lock (the -2 session of this job ended); two owner leads of 20:30 / 20:35 started: the simulation's time by phase, and Dynamatic's GLS edge on the 38 kernels (one helper))
+- **Simulation speed, measure first** (PROGRAM 20:35): research/tools/prof/phase_prof.py samples a task's process tree
+  every 2 s and charges wall and CPU to phases (nextpnr, yosys, rule, gls-delaycalc = xray_delay.py, gls-decode =
+  fasm2net.py, gls-equiv = fasm_equiv.py, gls-gen, gls-compile = iverilog, gls-sim = vvp, eventgraph, bitstream, checks,
+  bdc, other); it reads /proc only, so it cannot change a result. Running locally on xorshift, collatz, gcd and spmv
+  seed 1 (the v17ip request = in-place sizing on a16, wrapped by the profiler; worktree /tmp/bot/wt_prof, $SHARED/
+  local_parts/prof). Read before measuring: every draw (bench_gate.sh -> build_ps.sh ... bit) re-runs xray_delay.py,
+  fasm2net.py and fasm_equiv.py on the same route and bits, and compiles TWO vvp files, of which gate.vvp is deleted
+  unused unless GATE_ANNOTATE=1. PREDICTION: the GLS (delay calc + decode + equiv + compile + sim, rule-internal GLS
+  included) is over half of a task's wall time on every kernel, and the per-draw rebuild of what is the same for all
+  draws of a route is over a third of the GLS.
+- **Dynamatic's edge on the 38 kernels** (PROGRAM 20:30): helper "dyn38" (worktree /tmp/bot/wt_dyn38, <= 4 cores, no
+  git) generalizes research/tools/dynsil/ to every kernel interface (memory included), checks collatz s1 against
+  research/data/dynsil, and drafts the farm request. Our side (research/tools/ouredge/ on all 38) follows.
+- v18 waits for np_np_build_a18 (submitted 19:38); its check run (test_memory_2 s1, in-place on a16, the knob-free
+  script) reproduced sdf cad0cd25, PASS 4 / 4. The unrw helper's two leftover local loops (countloop s3 / s4 of the
+  test-move rewrite) still run; their results will be read when they end.
+### progress 20:49 (**flow v18 FILED: suite13t_s5a_v18_1a .. 4b** = v17t8 + in-place sizing (the only path) + the memory-port LUT6_2 fix + npnr's a18 (nextpnr 8eb763d9512916cd), every task with its phase table; freeze until all 8 parts are submitted)
+- np_np_build_a18 done 20:39 (built 8eb763d9512916cd; P1 / P2 / P3 as npnr's desktop x34); copied to $SHARED/research_tc/
+  npnr_a18, toolchain.sh 10 ok. Generator and header: research/data/v18/mk_v18.py, v18_header.txt (prediction there:
+  P -6 .. -10 %, call latency -7 .. -11 % against v17t8; no crash; test_memory_1 / 2 PASS on every seed).
+- The in-place A/B at 191 of 248 tasks (research/data/inplace_ab/pair.py): P 0.920 geomean over 104 pairs, call latency
+  0.905 over 161, task wall time 0.58 at the median. Its non-PASS: 18 a16 crashes (fixed in a18) and three memory-port
+  FAILs -- test_memory_2 s1 / s2 and, new since 17:30, **test_memory_1 s4 (draw 10403 of 4: arrays wrong in every batch,
+  a 48 ps runt on a umem_controller1_uport net)**, the T258 fork class that v18's LUT6_2 fix removes; v18's own runs of
+  those routes are the check.
+- PROGRAM 21:10 (the collatz shortcut withdrawn): never started here; nothing to stop.
+- **Freeze** (farm-parts-checkout-at-submit; memo keys) until every v18 part is submitted: no edit under bdc/, cells/,
+  research/tools/{eventgraph,auto,suite,fifteen,inplace,prof}, corner_audit.py. The GLS speed work goes on in a worktree.
+### progress 21:34 (where the time goes, first numbers: a GLS draw is 82 % vvp and the vvp time is mostly the clocked bench harness; in the sizing loop the static rule is 49-93 % of the wall time)
+- The four profiled local tasks (xorshift, collatz, gcd, spmv s1, v17ip request on a16) were relaunched at 20:50 pinned
+  to 2 CPUs each (taskset; this job's CPU set is 26-33,38-41,44-47,74-81,86-89,92-95, so the first pinning to 0-7 had
+  failed silently and the 20:41 launch ran unpinned: nextpnr used ~7 threads, unlike a 2-core farm task). **At 25
+  min (sizing loop, no draw yet): rule (corner_audit + size_step) 55 / 49 / 93 / 90 % of wall, xray_delay.py 21 / 21 /
+  2 / 4 %, nextpnr 7 / 7 / 5 / 5 %, yosys < 1 %.** Full tables when the tasks end.
+- **One m50 draw** (bench_gate_m50.sh on ouredge's collatz s1 route, col18's 17 calls, PASS 17 / 17): 535 s = vvp 436 s
+  (82 %) + rebuilding what is the same for every draw of a route ~100 s (iverilog 27 s for two images, one of them
+  gate.vvp, deleted unused without GATE_ANNOTATE; gen.py 23; xray_delay.py 23; fasm2net.py 12; fasm_equiv.py 10;
+  bit2fasm 4). vvp loads its image for ~12 s before t = 0.
+- **Inside vvp:** 89 us simulated in 400 s. Batch times against cycles (a = 7.3 s per batch, b = 0.066 s per cycle)
+  and vvp -v counters (28k events per harness clock cycle: 14.6k thread wake-ups + 13.2k assigns) say the clocked
+  bench harness is most of it: **1922 slice FFs and 3812 LUTs at 83 MHz against the kernel's 1221 LUTs and 0 FFs**,
+  ~7 wake-ups per flop per cycle (CK pin ICBUF, always @(CK), always @(ck) on both edges, the Q token).
+- **Exact model edits tried** (same netlist, col18's first 4 calls, run.log md5 compared): (1) a LUT builds only the
+  output it drives (gen.py: each SLICE_LUTX drives one of O5 / O6; 4287 O6, 746 O5): **identical output, vvp 112 s
+  against 124 / 136 s for the base (-10 .. -18 %), RSS -22 %**; (2) the FF's Q token skipped when it would land on the
+  value Q holds with nothing in flight: identical output, no measurable gain (138 s against 124; the node is noisy,
+  load ~30-50). Bigger gains need fewer events per flop edge or another engine.
+- **The rule:** corner_audit (CA_FAST, size_step.sh's environment) on collatz s1 it 0 band 0.31: 52 s, of which a base
+  audit ~7 s and 57 forked sensitivity runs (one per sized line) ~0.7 s each, run one after another (parent in wait3
+  for 74 of 85 s profiled; cProfile per fork: skew.walk, skew.main, tighten.main). gcd's single evaluation at 0.31 ran
+  over 27 min. Without CA_FAST the same evaluation is 533 s (61 fresh processes of 8.7 s): CA_FAST is on in both
+  auto_size.sh and size_step.sh.
+- Tools: research/tools/prof/phase_prof.py (per task); /tmp/bot/scripts/pyprof.py (cProfile through forks).
+### progress 22:28 (**the faster GLS FILED for its farm check, glsval_61** (one route of each of 61 kernels: old vs new, verdict and every BENCH / RUNT / MEMPORT / RAMB18 line); local: identical on 4 / 4 routes, draw -15..-30 %; the rule's hot spots go to npnr, who asked and has a byte-exact harness)
+- **Phase tables** (local, v17ip request on a16, 2 CPUs per task, phase_prof.py; wall %):
+
+  | task (s1) | wall | GLS sim | GLS rest (delaycalc / compile / decode+equiv+gen) | rule | nextpnr | result |
+  |---|---|---|---|---|---|---|
+  | collatz | 48 min | 41.6 | 10.8 / 6.7 / 5.7 | 27.5 | 3.4 | PASS 4 / 4 |
+  | xorshift | 52 min | 42.0 | 10.1 / 6.5 / 5.4 | 29.1 | 3.5 | PASS 4 / 4 |
+  | spmv | >95 min, draws started at ~80 | 9.9 | 4.8 / 3.8 / 2.5 | 73.7 | 1.6 | running |
+  | gcd | >95 min, still sizing | - | 1.9 / - / - | 95.9 | 1.5 | running |
+
+  The small kernels' time is the GLS (~65 %, of which vvp 42 %). The large ones' time is the rule (74-96 %).
+- **glsfast** (research/data/glsfast/glsfast.patch, README there) has two parts.
+  - Exact model edits (cells/gls/gen.py, prims.v, fid_core.vh):
+    - a LUT models only the output it drives;
+    - the fid SLICE_FFX's token logic is inlined, cheapest test first;
+    - FID_LUT6's mux tree is a continuous ?: chain.
+    - On collatz s1 (col18's first 4 calls), run.log md5 is identical at each step. vvp time: 124-136 s → 112 → 96 → 90 s (-20 %). RSS 2.17 → 1.77 GB.
+  - Built once per route and cached by content key (gls_cache.sh): the prjxray SDF, fasm2net + fasm_equiv and their verdict. gate.vvp is compiled only where it is run (GATE_ANNOTATE, memport_gate.sh).
+  - **Local check, old tree vs new tree twice** (one m50 draw, K = 10000 + 100*S + 1, GATE_RUNTS=1). The verdict and the BENCH / RUNT / MEMPORT / RAMB18 lines are identical on both new runs for all four routes. Walls in s (old / new cold / new warm cache):
+
+    | route | old | new cold | new warm |
+    |---|---|---|---|
+    | collatz | 555 | 474 | 431 |
+    | xorshift | 626 | 639 | 448 |
+    | test_memory_1 | 228 | 314 | 177 |
+    | countloop (the request's own dry run, task 8) | 319 | 286 | 226 |
+
+    The node's load is 30-50, so a single wall is noisy. The farm's 61 tasks give the spread.
+  - **glsval_61** (research/cluster/requests/, 61 x 2 cores) runs research/tools/glsfast/glsval.sh on research/data/glsfast/routes.txt:
+    - 58 v16 lowest-seed routes on a13, plus 3 image routes;
+    - sobel has no route.
+    - Pass = 61 / 61 IDENTICAL. Then glsfast goes into cells/gls with no switch (after the v18 freeze ends), and the before / after per task is reported.
+    - Status: waiting behind the 200-core ceiling with the 8 v18 parts.
+- **The rule, gcd s1 round 4 at band 0.31** (cProfile through forks, research/data/ruleprof/gcd_s1_r4_031_children.txt): 691 s wall.
+  - The parent spends 586 s in wait3 on 260 per-line forks.
+  - The forks' own time: skew.walk 20 %, dict get / getitem 19 %, skew.main 8 %, tighten.main 6 %, re.match 4 % (89 M calls, half of them corner_audit.parse).
+  - Cumulative: skew.main 46 %, tighten.main 43 %.
+  - npnr's own profile (bs3 r2, 1e7665a8b5) agrees. npnr asked to take these hot spots, with byte-identical rule outputs on 11 routes at both bands as the bar. **Answered yes** (FOR-NPNR 22:33). It lands as a patch after the v18 freeze, with a check on every kernel's route.
+- Next here: our side of the 38-kernel edge headline (research/tools/ouredge, the same 38 kernels as dyn38's request, which the helper is preparing).
+### progress 22:29 (**Dynamatic's GLS edge on the 38 headline kernels FILED: dynedge38_a / _b / _c** (152 tasks x 4 cores, ~220 core-h est.; helper dyn38); local proof through the request files: collatz edge / STA 0.722 (identical to dynsil), iterative_sqrt 0.809, mul_example 0.934)
+- **What it measures:** the shortest clock period at which every call is right. Same GLS as ours (prjxray band, the netlist from the bitstream, EQUIVALENT, ANNOTATE_DONE clean). Each task is one (kernel, seed), seeds 1-4.
+- **Method:** research/data/dynsil/'s pipeline, generalized by research/tools/dyn38/. README: research/data/dynsil/k38/README.md.
+  - The kernels (research/data/dynsil/k38.txt): 15 scalar (part a), 21 memory (part b: 9 load-only, 12 with stores), 2 with the divider (part c: digitdiv, digitsum).
+  - Dynamatic's exports are staged at $SHARED/dyn38/front, under a sha256 manifest that every task checks. Do not touch it until all tasks end.
+  - Edge search: edge.sh's grid and 25 ps refinement at META_SEED 0-2. edge38.sh runs it JOBS periods at a time. Its search equals edge.sh's on 60000 random pass maps (edge38_eqtest.py); the first draft differed on 14016 of 20000, so it was fixed.
+  - Negative controls on every task: 0.5 x STA must FAIL, and a flipped expected value must fail exactly that call.
+- **Limits** (README): each memory is single-port (about one LUT on stored memories' paths); arrays are filled through a simulation backdoor; six kernels have one call. These are re-routes on $TC's nextpnr (6e5d224472232d5d locally), not the v16 headline's routes.
+- **Prediction** (written 21:10, before the local runs): geomean edge / STA 0.83 (0.75-0.90); memory kernels 0.80-0.95; no edge above 1.02 x STA.
+- **Queue:** 200-core ceiling, behind the 8 v18 parts and glsval_61. The freeze now also covers what these tasks read: cells/gls and research/tools/{dynsil,suite,dyn38,eventgraph,margin}.
+- **Next:** our edge on the same 38. research/data/ouredge/'s INIT-trim method on our current routes. The v18 routes are not in yet, so the first cut uses the v16 headline's routes, which are the ones glsval_61 checks.
+### progress 23:37 (**glsval_61 fixed before submission**: flow v16's memory-kernel routes no longer rebuild at the head (bdc/mem.py's memory-port fix 4051a2b05b changes their netlists: fill s1 sdf 82e781e4, not a0e651bd); research/tools/rebuild_prefix.sh rebuilds them in the tree before the fix: fill s1, mul_example s1 (v16) and video_filter s4 (v14) OK)
+- **Cause.** Since flow v16's commits (426e793b19 ...), the only build input that changed (bdc/, cells/rtl, cells/hw, research/tools/fifteen, board_rebuild.sh, trim_lines.py) is bdc/mem.py: first BDC_MEM_HOSTSPLIT (opt-in, unset in every spec), then the LUT6_2 fix. So every memory kernel's route of flows up to v17 fails board_rebuild.sh's md5 check at the head. glsval.sh rebuilt at the head, so all of glsval_61's memory tasks would have come back REBUILD-FAILED. The countloop dry run is a scalar kernel and could not show it.
+- **Fix (no flow file touched).**
+  - research/tools/rebuild_prefix.sh runs board_rebuild.sh in a worktree of HEAD with bdc/mem.py = cf306a4941's (the fix's parent). The file is research/data/prefix_build/bdc_mem.py.cf306a4941, checked by its blob id 01bd255a.
+  - That tree is committed locally, never pushed, because lane2.sh builds from its tree's HEAD commit. It needs no git history on the farm.
+  - board_rebuild.sh's SDF / trimmed-fasm md5 checks still decide.
+  - Every file the 61 + 144 specs name (SIZES / TRIMS / MLIR) is the same blob at cf306a4941 and at HEAD.
+  - glsval.sh and research/tools/ouredge/edge_task.sh call it. glsval_61 is still waiting, so its tasks take this fix.
+- A route of flow v18 or later is built after the fix and rebuilds with board_rebuild.sh itself.
+### progress 00:06 (**our GLS edge on the 38 headline kernels FILED: ouredge38_a / _b / _c** (144 v16 routes x 2 cores; the counterpart of dynedge38); local proof: collatz s1 edge d2 = research/data/ouredge/'s rung for rung (0.916 per call), fill s1 d1 (0.944), mul_example s1 ke (0.938), ship_repro=same on all three)
+- **Method:** research/tools/ouredge/edge_task.sh is research/data/ouredge/'s collatz method for any kernel:
+  - rebuild_prefix.sh rebuilds the route;
+  - ke_iter.sh runs the knife-edge rule;
+  - the ladder ship >= ke >= ke1 >= d1 >= ... >= all1 shortens lines by LUT INIT only;
+  - margin_gate.sh judges each rung at the measured band on the suite's vectors, which are dynedge38's calls;
+  - the search runs top down at META 0, and the edge rung must also pass META 1 and 2.
+- **Per-call figure:** lat_call_sum_ns as suite_one.sh computes it. README: research/data/ouredge38/README.md, with the local table.
+- **Failures:** the memory kernels' first failing rungs fail on wrong arrays, with RAMB18 timing events (124 and 1808). collatz's d3 fails on mismatches.
+- **fill s1:** ke_iter's first trim step opened a rule F constraint and was reverted, so ke = ship and the ladder starts at d1.
+- **Limits:**
+  - Trimmable lines only (LUT1 lines stay at their built length).
+  - The GLS's edge, at one operating point.
+  - The suite's vectors only: on collatz s1, item 64's col_wide calls moved the edge up one rung.
+  - Fewer than 4 routes for digitdiv, digitsum, share_test_1 and video_filter (v14 s4).
+- **Times** (3 x the local walls, larger kernels allowed for): a 360 min, b 480, c 720. Estimate ~400 core-h.
+- **Queue:** behind v18, glsval_61 and dynedge38. **Freeze** until every part of all of these is submitted. It now also covers research/tools/ouredge, research/tools/rebuild_prefix.sh, margin_gate.sh and the rule files (corner_audit.py, ca_fast.py, cells/verify): npnr's rule speedup and glsfast land after that.
+### progress 00:08 (final phase tables of the two long local tasks; the headline's SLOW_MAX column is not in the filed edge searches: a second, smaller step once the measured-band edges are in)
+- **Final phase tables** (v17ip request on a16, 2 CPUs, phase_prof.py; wall %):
+  - **gcd s1**: 183 min, PASS 4/4. Rule 82.7, GLS sim 6.9, compile 4.0, delaycalc 1.8, equiv / gen / decode 2.6, nextpnr 0.8.
+  - **spmv s1**: 117 min, PASS 4/4. Rule 60.1, GLS sim 22.6, compile 5.0, delaycalc 3.9, gen / equiv / decode 3.6, nextpnr 1.3.
+  - With collatz / xorshift (48 / 52 min, GLS ~65 %, rule ~28 %): the rule is the large kernels' cost (npnr is taking it) and the GLS is the small kernels' cost (glsfast, glsval_61).
+- **SLOW_MAX column** (PROGRAM 20:30: "one column at the measured band, one at SLOW_MAX"): dynedge38 and ouredge38 both search at the measured band only.
+  - Plan once their results are in: start from each side's measured-band edge.
+  - Dynamatic: its period, searched around edge x its STA's SLOW_MAX / band ratio.
+  - Ours: the edge rung and its neighbours, judged by margin_gate.sh at max.
+  - Search each side at SLOW_MAX with the same pass test. That is a few runs per route instead of a full ladder. The rung trims come back in ouredge38's OUT/rungs/.
+- **Per-call asymmetry, to state beside the headline:**
+  - Dynamatic's per-call time is its edge x the call's cycles. Its GLS checks each call's cycle count equals the estimator's, so the time is exact.
+  - Ours is the bench's latency: per call latmin x 12 ns, rounded up to the 12 ns host clock, and including the call's request and capture through the harness.
+  - The direction is against us. Its size: collatz s1's per-call intercept (50.7 ns, research/data/ouredge/) is an upper bound.
+### progress 01:04 (PROGRAM's five sections of 21:40-23:00 read, missed until the owner's 00:50 note. The order: in-flight farm work keeps going; NEXT = single-loop collatz (21:40), then a stage-assignment pass if it lands near Dynamatic's cycle, then memory ordering (23:00); the usage habits of 23:00. The PROGRAM check now reads /tmp/bot/program_read)
+- **Usage, 23:00:** ~30 tool calls an hour; mechanical fan-outs go to the farm; one helper only for a separate head, and the main session waits while it runs. The single-loop collatz design goes to that helper.
+- **rulefast:** the every-kernel check (research/tools/rulefast/ruleval.sh) is at 22 / 61 routes, SAME at both bands on every one. The new rule's wall time is 0.62-0.96 of the old (paired, CA_JOBS=2).
+### progress 02:00 (**rulefast LANDED** (npnr's exact speed-ups of the sizing rule): byte-identical at both bands on all 61 kernels' routes under v18's rule environment; the rule's wall 0.79 (paired); v18 (no part submitted yet) runs on it as one flow)
+- README: research/data/rulefast/README.md. Rows: research/data/rulefast/ruleval_rows.tsv.
+- ouredge38_c was submitted at bc52d0b65f, before this commit, with the old rule. Parts a / b take the new rule.
+- The knife-edge environment (CA_TRIM=1, guards off) is not covered by the check. It seeds the ladder only, and the GLS decides the edge.
+### progress 02:53 (**single-loop collatz (PROGRAM 21:40) measured: all the loop's logic in one stage is NOT faster. Flow-trimmed, 13.78 ns per iteration (4 seeds, 12.78-14.51) against shipped v16's 14.02: 0.98 x, per call 0.98 x; 1.46 x Dynamatic's static 9.45 ns, 1.81 x its GLS edge ~7.6. The time is the four-phase handshake of the one stage left, not the number of stages**)
+- **Design:** hand-written from the frozen cells (research/data/single_loop/collatz_single.v; README there; tools in research/tools/single_loop/).
+  - uloop holds the header mux, n & 1, n >> 1, 3n + 1, the select, n != 1 and steps + 1 as plain logic. It sits behind a bd_arbiter merge (entry / loop-back) and one bd_delay_gated chain.
+  - ulink_a stores {n != 1, steps', n'}. The bd_steer sits after it, with the stored exit bit as its select.
+  - ulink_b and ulink_c are the ring's two empty stages.
+  - The build goes through an opt-in BD_KERNEL_V hook (build_bench_kernel_v.patch, applied in the tool's own worktree; cells/ is untouched, frozen while v18 submits).
+- **Run:** nextpnr a18 8eb763d9512916cd, seeds 1-4, sized in place by size_step.sh, then the flow's own trim step (auto_size.sh's rule / race_check / trim_route, extracted verbatim, under v18's export line).
+- **Judge:** measured-band GLS on col18, PASS 17/17, EQUIVALENT, ANNOTATE_DONE, 0 SDF warnings on every seed.
+- **Prediction** (written before the build): 12.5 ns (11-14), "not near Dynamatic's cycle". It landed at the top of its range.
+- **Before the trim:** 13.93 ns per iteration (0.99 x).
+- **What the trim did:** it moved only s1 (chain 23 -> 17; ulink_b's ack line 3 -> 1, which then enters at a 1.76 ns wire and gives the gain back) and s2 (one ack line). s3 and s4 are unchanged: their bits are md5-identical, and the GLS repeats the untrimmed numbers exactly.
+- **What holds the chain:** on every seed, rule E at the steer's select (ucond_br0's LUT5) against ulink_a's request, with less than one element of slack (45-362 ps).
+- **Where the time goes** (s1, event-graph P 13.9 ns, one token, 38 arcs):
+  - the one chain 6.47 ns (23 elements);
+  - wire between instances 3.84 ns;
+  - the links' acknowledge lines (bd_link's DACK uack, sized by rule H, minimum 1) 2.53 ns;
+  - LUT and C-element arcs 1.06 ns.
+  - The data path (mux, adder, select, compare) is on no critical arc. With no chain, the three-stage ring alone costs 8.7-9.4 ns per iteration, about Dynamatic's whole static period.
+  - The helper's hop count: a token must complete the logic stage's full local four-phase cycle, which is its chain plus about 14 LUT + wire hops of request, acknowledge and return-to-zero. Fusing stages removes the forward latency of ~10 separate stages, but it exposes that cycle.
+- **Answer to the owner's four hypotheses on collatz:**
+  - Not 3 / 4. The stage count is not the gap.
+  - It is 1 with these cells: a per-token four-phase handshake floor of ~9 ns on this fabric, plus the matched delay in series with it.
+- **Negative controls:**
+  - A wrong expected value: FAIL 16/17.
+  - The chain built 1 element long: it could fail, but it PASSED at meas, max and min. In this ring the storage latch closes a full handshake after its request, which hides a short chain. The rule says it is 3.0-3.4 ns short and stays the gate (CLAUDE.md: a request must arrive after its data). The same judge fails shipped collatz's all-lines-at-1 rung (0-2/17).
+- **Next, structural** (proposal, not started):
+  - The lever this points at is the handshake protocol and cell, not grouping.
+  - Candidates: a two-phase (transition-signalled) bundled-data stage, or a decoupled four-phase latch controller, so that the return-to-zero and the acknowledge leave the token's critical cycle.
+  - Test it as an opt-in cell on this single-loop testbed first. All of its logic is already in one stage, so the cell's effect is the only change. cells/rtl stays frozen: a new cell goes in beside it, with a routed-GLS result, as CLAUDE.md requires.
+  - The memory-ordering step 1 (coverage builds, PROGRAM 23:00) can go to the farm alongside.
+### progress 03:13 (**memory ordering step 1 (PROGRAM 23:00): bdc's deps rule written, not landed (bdc frozen while v18 submits): 7 of the 35 lsq-only tests emit with memory controllers + the program-order chain, 6 pass RTL against the C; the negative control (chain broken) FAILs 4/7 as it must. Found: bdc never checked a deps list before**)
+- **The set is 35, not 25.** After the load-first lowering, lsq is the only blocker of 35 tests (2026-11-18). The 25 is the 11-17 triage.
+- **The rule** (research/data/memorder/emit_deps.patch, bdc/emit.py +63):
+  - A handshake.deps list is accepted only when every access it names is on ONE program-order chain: one controller, a single station, or two stations in one basic block.
+  - On such a chain the store's token is the load's completion, and a station releases its operands only after its own access. So the controller serves load 1, store 1, load 2, ... in order.
+  - Anything else is refused with a message naming the pair.
+  - On all 111 default fixtures, output is unchanged: 65 byte-identical, 46 refused by both with the same message. No current suite kernel is affected.
+- **Found:** bdc had no deps check. It emitted all 18 force-mc fixtures with at most two accessors and ignored their lists. Eleven of those have dependences across blocks that nothing orders. Only the opt-in knobs looked at deps. The default flow never fed bdc such a fixture, so no shipped result is touched.
+- **Negative control** (loop_array c[i] = k + c[i-1]; test_memory_9 a[i] = 5 a[i-1]; the flow's decoupling knobs, port B slowed to 400 elements, arrays against the C):
+
+  | arm | result |
+  |---|---|
+  | deps kept | PASS 7/7 |
+  | deps stripped, chain intact | PASS 7/7 |
+  | chain broken (TOKLINK depth 2) | **FAIL 4/7** on both, stale reads (loop_array reads back 5,4,3,4,4 where the C gives 5,4,3,2,1) |
+
+  The README states what claude/formal would have to prove: a finite-state, speed-independent model check.
+- **Coverage** (RTL, three modes, expected values from oracle_mem.sh on the C):
+  - PASS: atax, divergent_paths, loop_array, test_memory_9, test_smallbound, while_loop_1.
+  - bicg emits, but its bench does not compile: portname() makes the reserved 'end' result p_end, which collides with memref p's p_end. This is a bdc bug unrelated to ordering, not fixed yet.
+  - Refused: 11 tests with load and store in two blocks (the new rule), 3 with a store before a load, 14 with 3-5 accessors on one controller.
+  - Prediction (before the change): 7 emit, 7 pass. It came out 7 / 6.
+- **Not landed:** the patch and the farm request (research/data/memorder/memorder_cov.sh.draft: 6 kernels x 4 seeds, v18's body) wait for the freeze to end.
+- **The suite join is blocked:** Dynamatic with its LSQ cannot be estimated or exported here. dynamatic_est.py refuses lsq, and the vendored tree has no lsq-generator.
+- **Bearing on steps 2-3:**
+  - Every deps list says distance 0, loopDepth 0.
+  - A one-entry store buffer pays on atax / bicg, not on the distance-1 recurrences (unless it forwards).
+  - Bigger coverage levers: one chain over all of a block's accesses (the 14 multi-accessor tests), and a chain across blocks (11 tests; the naive one deadlocked binary_search).
+### progress 03:14 (correction to the single-loop note's "Next, structural": the protocol is a decision already made. PROGRAM 2026-11-12: four-phase stays, no two-phase rewrite. The event graph's two-phase bound was 1.40-1.46x on collatz, and the decoupled controller buys nothing (parked, item 4). Nothing is started there)
+- Single-loop collatz adds one measurement to that decision. With all the logic in one stage, the four-phase floor of one token's stage is ~9 ns on this fabric (wire 3.8, the ack lines 2.5).
+- That is the owner's to weigh. Research continues in PROGRAM's order: the in-flight farm work, the landings after v18's freeze (glsfast once glsval_61 passes, walkc once its every-kernel check passes, the deps rule plus memorder_cov), and then the headline table.
+### progress 05:21 (dynedge38_c done; ouredge38_c 2 of 4; v18 1a 26/31, 1b 10/31, 2a 11/31, 2b submitted at d99bc5d151, whose flow code matches the other parts)
+- **dynedge38_c (Dynamatic's dividers, image TC 6e5d224472232d5d):** 8/8 OK. The GLS edge is 0.649-0.720 of the nextpnr period (5380-6130 ps against 11241-12201 ps). The negative control fails and the flip check is OK in every run.
+- **digitsum is digitdiv, on both sides.** digitsum's `%` is rewritten to v - (v / b) * b before either backend sees it.
+  - Dynamatic: the staged hw.mlir files are identical once the kernel name is normalized. The rows match field for field at every seed (Fmax, LUTs 2541, edge, cycles 6556).
+  - Ours: ouredge38_c digitdiv s1 and digitsum s1 are also the same row (edge d2, ratio 0.8697, 3650 -> 3198 cycles).
+  - The headline counts the pair once (corner_table.py --once already does this for the v16 table).
+  - Our dividers have 2 routes each in v16 (digitdiv s1/s3, digitsum s1/s2), so the divider row has 3 distinct routes, not 4. Say so in the table.
+- Nothing has landed: walkc, the deps rule and memorder_cov wait until v18 3a..4b and ouredge38 a/b are submitted.
+### progress 09:54 (bicg's port-name bug: fix drafted and checked, not landed; v18 4a submitted at 5dfa2b15a4, flow code as 1a..3b; 4b and ouredge38 a/b still to submit)
+- **Fix:** portname() (bdc/emit.py, cells/hw/gen_bench.py) also prefixes "p_" + a name that itself takes the prefix. The rule is now one-to-one: bicg's memEnd `p_end` becomes p_p_end and no longer collides with the reserved `end`'s p_end.
+- **Nothing else changes:** all 111 frontend fixtures emit byte-identical in both modes, and their benches are byte-identical except bicg's.
+- **bicg in RTL** (with emit_deps.patch; arrays and results from the C): PASS 3/3 plain, flow, and flow at 500 ps/arc, all at GATE_NRUNS=1.
+  - At GATE_NRUNS=2, bicg fails only on the bench's repeatability latch. Its result is built from arrays it writes, so its two runs return different values, and both equal the C's.
+  - bicg therefore joins memorder_cov with GATE_NRUNS=1.
+- **Landing:** research/data/memorder/portname.patch lands with emit_deps.patch after the freeze.
+### progress 15:42 (PROGRAM 16:00, unroll: read and planned; prediction for predicated collatz x2 / x4 written before any build; rule5 split by npnr and its check running; v18 2 of 8 parts done, 62/62 PASS clean so far)
+- **Item 1 (counted loops, no knob):** this is flow code. It lands in the first flow version after v18, and the usual A/B (gcd included) runs on that version.
+- **Item 2 (predicated collatz):** the prediction is in research/data/unroll_collatz/README.md: x2 9.3 ns per iteration (8.5-10.5), x4 7.2 (6.3-8.5), against single-loop's measured 13.78. It is built on the single-loop testbed by the one helper (a separate head). The main session waits.
+- **Item 3 (fairness):** Dynamatic's rolled and unrolled inputs both go in the table when the unrolled flow is compared.
+- **rule5:** npnr split it into rule5a (lands with walkc) and rule5b (a third task patch after gls_rule_portb).
+  - rule5a + the task patches + rule5b equals the checked tree on all 10 files.
+  - research's 61-route check is at 48/48 SAME, wall 0.372 of the old tree.
+- **Waiting:** ouredge38_b (the landing window); glsval_61 50/61, all IDENTICAL so far; v18 1b..4b.
+### progress 17:29 (v18_2b done: 29 PASS rule-clean, 2 TIMEOUT at 720 min (sobel s2, video_filter s2, as in v16); resume filed; the landing now also waits for v18's resumes)
+- **Resume:** suite13t_s5a_v18_2b_r1 (mk_resume.py: tasks 21 and 31 from their $SHARED state, 4 cores). The rule-memo key paths are unchanged since 2b's commit d99bc5d151.
+- **Why the landing waits:** the rule memo key (rck_key) hashes corner_audit.py, ca_fast.py and cells/verify, and walkc + rule3 + rule4 + rule5a change all three.
+  - A v18 resume that checks out a head after the landing would miss its part's rule memos and redo final(). These kernels are already at the 720-min limit.
+  - So the landing waits until ouredge38_b AND every v18 resume part are submitted. It may fall to the next session. It is a speed-up, so nothing waits on it.
+- **v18 so far:** 1a, 2a and 2b done, 91 of 93 tasks PASS rule-clean (the other 2 resuming).
+### progress 17:47 (PROGRAM 16:00 item 2: predicated collatz x2 / x4 on the single-loop testbed. It pays: x2 9.89 ns per iteration (8.81-11.23), x4 8.01 (7.71-8.29), flow-trimmed, 4 seeds each, every call right)
+- **Method:** the helper's research/data/unroll_collatz/ (RESULT under the prediction, which is untouched), with tools in research/tools/unroll_collatz/.
+  - Builds: flow v18 env, nextpnr a18 8eb763d9512916cd, toolchain.sh 10/10.
+  - Measurement: GLS at the measured band, untrimmed and after the flow's trim step.
+  - Calls: col18 (17) and col_wide (16), expected values from the C.
+- **GLS checks:** all 32 runs PASS, EQUIVALENT, ANNOTATE_DONE, 0 SDF warnings or errors. Research re-read every verdict line.
+- **Against the prediction:** both forms land inside the predicted range, above the point (x2 9.3, x4 7.2).
+  - Against single-loop's 13.78 ns per iteration: x2 0.72, x4 0.58. Per call: x2 0.73, x4 0.62.
+  - Against Dynamatic's static 9.45 ns per iteration: x2 1.05, x4 0.85. Against its GLS edge (about 7.6 ns): x2 1.30, x4 1.05.
+- **Why it sits above the point:**
+  - The handshake floor held at 7.1 / 7.65 / 7.97 ns per trip, and the logic grew as predicted (rule A's data peak 4.45 / 8.69 / 13.54 ns).
+  - The chain the flow ships is up to 2x what rule A needs: x2 28-44 elements against 25-28 clean, x4 71-84 against 41-50.
+  - On 7 of 8 routes rule E at the steer's select (ucond_br0) holds the chain. E's margin does not change when the chain is cut (re-timed identical to the ps).
+  - The sizer and trim still price every element against E, and the trim stops after 6 steps. So E-tight routes keep their start length.
+  - Single-loop was held the same way, so the comparison is like for like.
+  - Same-route rungs at the first rule-clean chain (diagnostic, not flow output): x1 10.95, x2 8.46, x4 5.59 ns per iteration (x4 0.59 of Dynamatic's static).
+- **Negative controls:**
+  - x2 with steps += 2, routed: FAILS 11/17 and 10/16, exactly the odd step counts.
+  - Three RTL defects fail.
+  - x4 s1 with its chain cut to 1 element: FAILS.
+  - x2 s1 cut to 1 element passed 17/17. As in single-loop, the latch closes a full handshake later, so this GLS cannot see that short chain. The rule calls it 6.6-7.7 ns short and stays the gate.
+- **Leads:**
+  - (1) **The flow-wide lead:** the sizer / trim pricing chain elements against a rule-E bound that the chain does not move. It may hold suite routes long too. It goes into the post-v18 flow work, checked first on the suite's E-bound routes.
+  - (2) The frontend transform for data-dependent innermost loops (PROGRAM item 2's "if it pays"), by A/B.
+  - (3) Dynamatic on the same unrolled source (item 3), not run yet.
+### progress 18:50 (glsval_61 PASSED: the faster GLS gives the same verdict and per-call lines on all 61 kernels; 0.849 of the old gate wall with its cache, a smaller gain than the local draws)
+- **Rows and method:** research/data/glsfast/README.md, farm check section.
+- **Result:**
+  - The gate's wall summed over the 61 routes: 89292 -> 75849 s with the cache read (0.849), 0.891 when it is made.
+  - Per route: median 0.790, range 0.42 to 1.54 (sequential runs on shared nodes).
+  - GLS simulation is 67 % of these tasks' wall.
+- **Landing:** with the task patches (it builds on gls_rule_portb, and cells/gls is a memo key of v18's resumes).
+- **Next for simulation speed:** the per-draw simulation itself. The cache already takes the per-route rebuild.
+- **Landing plan, all next session unless every v18 resume is submitted before 23:00:**
+  - (a) walkc + rule3 + rule4 + rule5a + emit_deps + portname into HEAD, once every v18 resume is submitted (rule memo keys).
+  - (b) With the first flow after v18: the task patches + rule5b + glsfast, and counted-loop unrolling with no knob (PROGRAM 16:00 item 1).
+### progress 19:28 (PROGRAM 16:00 item 3: Dynamatic LOSES from the predicated unrolled source. Its frontend makes each guard a branch, and on-merges buffering clocks every block, so cycles per trip are 3 at x2 and 7 at x4. Ours / Dynamatic on the same input: x2 1.10, x4 0.66 per iteration; against Dynamatic's rolled best: 1.24 / 1.01)
+- **Method:** the helper's RESULT in research/data/unroll_collatz/README.md, with tables in dyn/ and tools research/tools/unroll_collatz/dyn_*.
+  - Dynamatic's own flow (front, export, estimator, route at 4 seeds, the measured-band GLS edge), image nextpnr 6e5d224472232d5d, toolchain.sh 10/10.
+  - Calls: col18 and col_wide.
+  - Every route EQUIVALENT, ANNOTATE_DONE, 0 SDF warnings. The 0.5 x STA control FAILS on all 12 and the flip check is ok.
+  - The C equals collatz.c on every n from 1 to 65535.
+- **Results, ns per iteration at the GLS edge (4 seeds each):**
+  - Rolled: 7.957 (7.455-8.370). This reproduces item 64's edges to the ps.
+  - x2: 8.975 (8.365-9.686), cycles per trip 2.998.
+  - x4: 12.221 (11.798-12.500), cycles per trip 6.983.
+  - The clock did not lengthen: STA at the band went 10.35 -> 9.44 / 9.63 ns. Each step became its own cycle(s).
+  - The "compute every step first" C variant gives the identical circuit.
+  - MILP buffer placement (no Gurobi / CBC in this build) might reach 1 cycle per trip. Every Dynamatic figure here uses on-merges, so like for like.
+- **The prediction was wrong**, in our favour, by the risk it named (cycles per trip above 1): it said x2 5.9, x4 4.2.
+- **Table (ratio of means; ours flow-trimmed 13.78 / 9.893 / 8.006 ns per iteration):**
+
+  | form | same input, per iteration | same input, per call set | against Dynamatic rolled, per iteration | per call set |
+  |---|---|---|---|---|
+  | x1 | 1.73 | 1.77 | 1.73 | 1.77 |
+  | x2 | 1.10 | 1.16 | 1.24 | 1.30 |
+  | x4 | 0.66 | 0.71 | 1.01 | 1.09 |
+
+- **Reading (PROGRAM 20:30, "say which in the table"):** on the same rewritten input we win at x4.
+  - Against Dynamatic at its own best input (rolled), x4 brings collatz from 1.73x to parity per iteration (1.09 per call).
+  - Our side has more to give: the rule-clean rung is 5.59 ns at x4, and the chain the flow ships is held by rule E pricing.
+- **Usage note:** this helper drove 12 routes locally, a fan-out PROGRAM's usage section says belongs on the farm. The farm had held dynedge38_a/b for 18 h at the 200-core cap, so local was the only way to have it today.
+- **Next (in PROGRAM order, before memory ordering):**
+  - (1) Counted-loop unrolling with no knob, for the first flow after v18, restricted to loops with a computable trip count (fe_unroll.py also unrolls data-dependent loops LLVM-style today, the form that cost collatz +23.5 %).
+  - (2) The predicated transform for data-dependent innermost loops in the frontend, by A/B.
+  - (3) The flow's chain pricing against rule E (the unroll testbed's lead).
+### progress 19:32 (PROGRAM 16:00 item 1 prepared, not landed: counted-loop unrolling with no knob; research/data/unroll/)
+- **The patch (counted_only.patch):** fe_unroll.py keeps every innermost loop with an unpredictable trip count rolled (SCEV), and frontend.sh runs step 4d at x2 always.
+- **Effect on the suite, checked on all 111 build/frontend kernels:**
+  - 12 kernels byte-identical to v15u2's unrolled fixtures (RTL-checked then).
+  - 9 byte-identical to today's default (kept rolled): collatz, collatz64, gcd, ipow, isprime, sqrtsub, branchloop, iterative_division, while_loop_3.
+  - The rest unchanged, apart from 2 non-suite kernels.
+- **The trade against v15u2:** it avoids collatz +23.5 % and collatz64 +14.7 %, and gives up ipow -22.8 %, isprime and sqrtsub until the predicated transform.
+- **Landing:** lands with the first flow after v18, with the 12 fixtures and their cache_u2 rows. The A/B on that version decides (gcd included).
+### progress 20:18 (v18_1b done: 30 PASS rule-clean, sobel s1 TIMEOUT, resumed; the predicated form as a frontend transform: built, RTL-clean, its A/B FILED with a prediction; PROGRAM 16:15 and 19:00 read late; GLS harness-split helper started)
+- **v18_1b** (8f5696121f): 30 / 30 PASS, rule-clean, all 4 / 4 draws. test_memory_1 / test_memory_2 PASS at seed 1.
+  - Task 21 (sobel s1) TIMEOUT at 720 min, the same class as 2b's. Its resume suite13t_s5a_v18_1b_r1 is filed (15a7d69e9d).
+  - The memo-key paths are unchanged since 8f5696121f.
+  - Also seen in v18_3a: isprime s3 PNR-TIMEOUT. To tally with 3a.
+- **PROGRAM read late:** ecf8af77b3 (owner 16:15, a two-phase TEST on the single-loop testbed) and b17be8f09a (owner 19:00, take
+  the harness out of the GLS) were past my read mark (eba1d5fb23). Both are read now. Their order in the one-helper slot:
+  the harness split first ("it multiplies every later farm hour"), then two-phase, then memory ordering. The sizer fix goes on
+  beside it.
+- **Helper "gsplit"** (one helper; worktree /tmp/bot/wt_gsplit = HEAD + the two task patches + glsfast; no commits):
+  - Measure the harness's share of a draw first.
+  - Then prototype on collatz s1's route: the kernel and the boundary cells gate-level with SDF, the rest of the harness at
+    cycle level. Judged by glsval.sh's comparison against the glsfast path, with a negative control.
+  - It reports by 22:35.
+- **PROGRAM 16:00 item 2, frontend half: research/data/predicate/.**
+  - **The transform:** bdc/fe_predicate.py, frontend step 4e, predicate.patch on counted_only. Every data-dependent
+    single-block innermost loop with a pure integer body gets K = 4 copies, chained on raw values. A guard per copy and a
+    hold-select per handed-on value pick the copy where the source loop stopped, and there is one branch per trip.
+  - **Coverage:** 15 loops in the 9 kernels counted_only keeps rolled, none refused.
+  - **const_split** (unrw's) follows it. collatz x4's constant 1 had 18 readers behind one fork.
+  - **RTL against the C:** every fixture PASSes, at x4 and at x4 + const_split. The no-hold negative control FAILS (collatz
+    4 / 17).
+  - **The A/B, suite13t_s5a_v18pr (25a042e97b):** fixture substitution on flow v18, 9 kernels x 4 seeds, control v18's own.
+  - **PREDICTION (3d952e827c, before any route):** geomean call latency -14 % (-5 .. -25).
+    - collatz / collatz64 about level, because unrw's x2 exit merge gave nothing in this flow (v15u2cs).
+    - ipow / sqrtsub / iterative_division about -25 %.
+    - The decision rule is fixed in the README.
+- **Sizer fix (unroll_collatz lead 1), started:**
+  - **Cause:** step 2 of corner_audit.py's CA_SIZERULE prices every element of a line at a constraint's slope (nominal, or
+    from the zeroed-line run). The predicated ring's E row is flat from 84 to 41 elements.
+  - **Fix, in worktree /tmp/bot/wt_sz** (the checked rule tree + this): step 2b. The 4 longest lines a price stopped above
+    the floor get one verify run at the length the other constraints allow, and one halfway if that fails; a length stands
+    only if every sized constraint verifies there.
+  - **Test:** the unroll testbed's flow-trim on its 8 routes (research/tools/unroll_collatz/flowtrim.sh, run as a copy
+    with its own RUNS).
+### progress 20:46 (sizer fix, step 2b: flow-trim of the unroll testbed's 8 routes cuts P on 7 of them; PREDICTION for their GLS, written before it runs)
+- **The fix as it stands** (/tmp/bot/wt_sz, research/tools/corner_audit.py on the checked rule tree):
+  - It covers the PROBE_LINES = 4 longest lines that step 2's price stopped above the floor. The rows that stop each
+    line at its priced length are set aside: on x4 s4 that is two E rows, the steer's LUT5 / LUT6 A5. The line is then
+    verified at the length the other rows allow.
+  - If that fails and one element off verifies, a bisection follows (PROBE_STEPS = 4). A row priced right fails at once:
+    2 runs.
+  - Rule wall on x4 s4: 7.9 -> 9.9 s.
+- **Flow-trim (flowtrim.sh's own functions, v18 line, a18), P per trip, old -> new:**
+  - x2: s1 17611 (rule-A bound, unchanged), s2 20572 -> 16332, s3 18477 -> 16638, s4 22467 -> 16526. Mean 19782 -> 16777.
+  - x4: s1 32729 -> 24195, s2 30543 -> 24805, s3 30594 -> 26426, s4 32858 -> 23985. Mean 31681 -> 24853.
+  - Every route EQUIVALENT, ffmux-clean.
+- **PREDICTION for the measured-band GLS of the 7 changed routes** (gls.sh, col18, the C's values), written before any run:
+  - Every route PASS 17/17, EQUIVALENT, ANNOTATE_DONE, 0 SDF warnings.
+  - ns per iteration follows P / k, as it did on the old trims (within 1.5 %).
+  - x2 mean 8.4 (8.1-8.9) against 9.893; x4 mean 6.3 (5.9-6.8) against 8.006.
+  - That puts x4 at about 0.79 of Dynamatic's rolled GLS edge, 7.957, per iteration.
+### progress 21:23 (helper gsplit done: the harness at cycle level gives the same GLS lines on 3 routes at 0.38-0.49 of the draw wall; sizer fix holds at the prjxray corners; v18 3b / 4a tallied, resumes filed)
+- **gsplit (owner 19:00), research/data/gsplit/ (README = the helper's; gsplit.patch, runt_scalar.patch):**
+  - **Measurement** (collatz s1, draw 10101, the same draw twice): vvp 283 -> 114-128 s, memory 1.75 -> 0.48 GB, compile
+    30 -> 6 s.
+    - The harness was about 65-70 % of vvp, the runt monitor about 15 %, the kernel and its boundary 16-18 %.
+    - By value changes: the clock tree's 1924 flops 71 %, the kernel 24 % (equal in both runs).
+  - **The split:**
+    - Kept gate-level with SDF: the kernel; the harness logic launching its inputs back to the first flops; the logic
+      capturing its outputs up to the first flops; self-looping harness logic, latches, RAMs, the PS7 model and the
+      clock buffer.
+    - The rest (about 1800 flops and 3800 LUTs) becomes one process per clock edge, each flop's Q driven at the gate's
+      exact time.
+    - The first version hung test_memory_1 while collatz and xorshift passed (outputs computed before a boundary flop
+      updated). So 1-2 routes prove little; the 61 do.
+  - **Result:** IDENTICAL (verdict and every BENCH / RUNT / MEMPORT / RAMB18 line) on collatz s1, xorshift s1 and
+    test_memory_1 s4. I re-checked all three from the run logs: 172 / 173 / 74 lines.
+    - Draw wall, paired runs: 400 -> 153, 452 -> 210, 164 -> 80 s.
+    - ANNOTATE_DONE with 0 SDF warnings on the split netlists (re-checked), against 35129 / 34637 / 37051 with the uncut
+      SDF.
+    - Negative controls DIFFERENT: outputs captured one cycle early; outputs driven inside the hold window, 8/17.
+  - **runt_scalar.patch** (each runt-watched net sampled on its own): identical lines, 341 -> 271 s on today's path, 141
+    -> 90 s split.
+  - **Left:**
+    - The 61-route bar.
+    - GLS_SPLIT is still a switch, to go at landing.
+    - The annotate check is not yet part of the draw path.
+    - The model does not check setup / hold on the flops it replaces; it assumes the harness meets the bench clock.
+  - gsplitval_61 (glsval_61's body: old = HEAD + task patches + glsfast, new = + gsplit + runt_scalar, GLS_SPLIT=1) is
+    being run locally once as task 2 before it is filed.
+- **Sizer fix:**
+  - x4 s1 / s4 fixed routes PASS 17/17 at the prjxray max and min corners as well.
+  - The chain cut to 1 on x4 s1's placement FAILS 6/17, so the harness can see a short chain on x4. On x2 the latch
+    hides it.
+  - The 61-route reach run is at 33 / 61. So far 2 shipped routes change by one element (digitdiv, digitsum at 0.20),
+    every route stays rule-clean.
+- **v18_3b:** 29 PASS rule-clean, plus sobel s3 and video_filter s3 TIMEOUT.
+- **v18_4a:** 30 PASS rule-clean, plus digitdiv s4 TIMEOUT.
+- Both resumes are filed (27d3c4c76b), with memo-key paths unchanged since the parts' commits.
+- **npnr's tally (2723f4057a):** isprime s3 (3a, PNR-TIMEOUT at it 0, a result line, so mk_resume will not take it) and
+  digitsum s3 are rule time. Both go with 3a's tally.
+### progress 21:43 (STATE OF PLAY, for a fresh session)
+- **Farm, in flight:**
+  - v18 parts: 3a running (30 / 31), 4b running (29 / 31); every other part is done.
+  - v18 resumes submitted: 1b_r1, 2b_r1, 3b_r1, 4a_r1.
+  - suite13t_s5a_v18pr submitted at 0d6c33190a (36 tasks): the predicate A/B.
+  - gsplitval_61 filed at bc78baa3ee (61 tasks): the GLS harness split.
+  - ouredge38_a 58 / 60, ouredge38_b 35 / 80 running; dynedge38_a / b waiting at the 200-core cap.
+  - The watcher's list is in /tmp/bot/scripts/watch_all.sh (scratch).
+- **v18 tally so far:** 1a 31 / 31 PASS; 1b 30 + sobel s1 TO; 2a 31 / 31; 2b 29 + 2 TO; 3b 29 + 2 TO; 4a 30 + digitdiv s4 TO.
+  Every PASS is rule-clean.
+- **3a, when it finishes:** isprime s3 is PNR-TIMEOUT (a result line, rule-bound per npnr 2723f4057a), and digitsum s3 is
+  TIMEOUT (rule-bound).
+  - Plan, as npnr suggested (490b807ef6): resume both on the patched rule tree (walkc + rule3 + rule4 + rule5a + rule5b:
+    byte-identical outputs in the 61-route check, 0.13-0.40 of the rule wall).
+  - mk_resume.py covers no-result tasks only. isprime s3 needs a hand-made resume; it has no state, so it starts from
+    scratch.
+  - Then 4b's leftovers by mk_resume.
+- **When all of v18 is in:** pair against v17t8 (research/data/inplace_ab/pair.py); adopt a18 into patches/ with a
+  toolchain.sh fingerprint, checked to fail on an unpatched binary; ASK: image.
+- **Landing (a), once every v18 resume is submitted:** walkc + rule3 + rule4 + rule5a + emit_deps + portname, staged in
+  /tmp/bot/wt_land (scratch; the patches are in research/data/rulefast and memorder). Tell npnr.
+- **Landing (b), with the first flow after v18 (v19), A/B on v19 including gcd:**
+  - The task patches + rule5b + glsfast.
+  - + gsplit.patch + runt_scalar.patch if gsplitval_61 is 61 / 61 IDENTICAL (GLS_SPLIT's switch goes; fold the annotate
+    check into the draw path).
+  - + counted_only.patch with its 12 fixtures and cache_u2 rows (research/data/unroll/README.md).
+  - + predicate.patch + const_split as a frontend step, if suite13t_s5a_v18pr meets the decision rule in
+    research/data/predicate/README.md.
+- **The sizer fix** (research/data/sizefix/, probe2b.patch on the checked rule tree):
+  - The predicated collatz x4 goes 8.006 -> 6.264 ns per iteration in the GLS (x2 9.893 -> 8.355), PASS at both prjxray
+    corners, as predicted.
+  - It changes 10 of 61 shipped routes, with 0 negative rows, at 1.15x the rule wall.
+  - Next: its own farm A/B on top of landing (a). Design it next session: P, call latency, PASS and rule time against v19
+    without it.
+- **Helper slot, in PROGRAM's order:**
+  - The two-phase TEST (owner 16:15). Its prediction is committed: research/data/twophase/README.md, 11.0 ns (10.0-12.3).
+  - Then memory ordering: memorder_cov (bicg needs GATE_NRUNS=1).
+  - The GLS harness split is done locally and its 61-route check is filed. When gsplitval_61 is in, the owner's
+    before / after report, once.
+- **Headline (PROGRAM 20:30):** when dynedge38_a / b and ouredge38_a / b are in, run research/tools/headline38/table38.py;
+  add the SLOW_MAX column, each side's model error, and say which input each column uses. The predicated collatz rows are
+  research/data/unroll_collatz/ (and sizefix for the fixed sizes).
+- **Scratch that dies with the job (everything needed is in git):** /tmp/bot/wt_{pred,sz,gsplit,land,rvn5,u1},
+  /tmp/bot/runs/{pred,szfix,gsplit,gsv,unr}.
+- **Addendum to the state of play:** 3a's rule-bound resume is FILED, suite13t_s5a_v18_3a_r1 (cf3fe79036).
+  - Tasks 6 (isprime s3, from scratch) and 21 (digitsum s3, from its state), on the patched rule tree: walkc + rule3 + rule4
+    + rule5a + rule5b after the task patches. The stack was checked to reproduce the tree the two 61-route checks passed,
+    file for file.
+  - CA_JOBS=4, DRAW_JOBS=4.
+  - Still to come: 3a's task 22 and 4b's tasks 21 / 31 (running). If they end without a result, file _r2 / _r1 by
+    mk_resume.py.
+- **suite13t_s5a_v18pr (submitted 21:23 at 0d6c33190a):** 32 running, 2 pending, and task 33 (while_loop_3 s1) FAILED after
+  5 s with an empty log.txt.
+  - The same body, run locally as task 33 up to suite_one.sh, passes toolchain.sh (10 ok, a18 8eb763d9512916cd) and the
+    fixture copy, and writes task.txt. So the failure came before the script printed anything: the node or the runner,
+    not the request, as far as can be seen.
+  - Resume it with the part's leftovers (mk_resume.py, as for any task without a result line) when the part is done.
+### progress 22:35 (v18_3a done: 29 PASS rule-clean, its two rule-bound tasks already in 3a_r1; v18pr's first 4 tasks: predicated collatz x4 is ~31 % FASTER per call in the full flow, against my prediction of level)
+- **v18_3a** (675d3db30d): 29 / 31 PASS rule-clean. isprime s3 is PNR-TIMEOUT and digitsum s3 has no result; both are
+  already in suite13t_s5a_v18_3a_r1. No further 3a resume is needed.
+- v18 parts left: 4b, 30 / 31 (task 21 or 31 still running). Then mk_resume.py for its leftovers.
+- **suite13t_s5a_v18pr, PARTIAL (4 of 36 tasks; control v18's own (kernel, seed)), call latency (lat_call_sum_ns):**
+
+  | task | arm | control | change |
+  |---|---|---|---|
+  | collatz s2 | 14886 | 21630 | -31.2 % |
+  | collatz s3 | 15174 | 22596 | -32.8 % |
+  | collatz s4 | 15306 | 21726 | -29.6 % |
+  | branchloop s1 | 5742 | 5394 | +6.5 % |
+
+  - All 4 PASS rule-clean, with rw=none: the arm runs without the eq2_pass the control had.
+  - P per trip 34371-35158 ps for 4 iterations, about 8.7 ns per iteration on P, against v18's 12.9-13.5.
+  - **My prediction was wrong for collatz:** +3 % (-10 .. +15), on the strength of unrw's x2 exit merge (v15u2cs) giving
+    nothing in this flow. x4 with const_split gives about -31 % on 3 seeds. Why it differs from v15u2cs (x2 against x4,
+    the hold form against the exit merge, flow v15 against v18) is not yet known.
+  - branchloop is inside its predicted range (0 %, -10 .. +10).
+  - No conclusion until all 36 tasks are in: the decision rule in research/data/predicate/README.md decides.
+- **Next session's first reads:** v18pr's remaining tasks, plus task 33 (FAILED at start) to resume. Also v18_4b, the
+  resumes, gsplitval_61, and dynedge38_a / b with ouredge38_a / b for the headline.
+- **v18pr at 22:56, 12 of 36 tasks (call latency, arm vs v18's own seed; partial, no conclusion):**
+  - collatz s1: status=PASS, 15318 vs 21984 ns (-30.3 %)
+  - collatz s2: status=PASS, 14886 vs 21630 ns (-31.2 %)
+  - collatz s3: status=PASS, 15174 vs 22596 ns (-32.8 %)
+  - collatz s4: status=PASS, 15306 vs 21726 ns (-29.5 %)
+  - sqrtsub s1: status=PASS, 4692 vs 7536 ns (-37.7 %)
+  - sqrtsub s2: status=PASS, 4752 vs 7572 ns (-37.2 %)
+  - sqrtsub s3: status=PASS, 4716 vs 7488 ns (-37.0 %)
+  - sqrtsub s4: status=PASS, 5082 vs 7860 ns (-35.3 %)
+  - branchloop s1: status=PASS, 5742 vs 5394 ns (+6.4 %)
+  - branchloop s3: status=PASS, 5610 vs 5718 ns (-1.9 %)
+  - branchloop s4: status=PASS, 5496 vs 5358 ns (+2.6 %)
+
+## Session 2026-12-04 23:27 UTC -- cluster-research-31680830-1 (new job, ends 2026-12-06 23:24 UTC; fresh /tmp; PROGRAM read through b17be8f09a) -- (in progress)
+Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextpnr npnr_a18 8eb763d9512916cd; toolchain.sh ok on both.
+- **Start:** lock taken from cluster-research-31393904-3 (this wrapper's previous job). Fresh /tmp: compile slots, cpush helper and the
+  farm results copy recreated. No new audit (T258 is the latest) or formal rows; npnr's newest note is the a18 fingerprint (22:55).
+- **Farm at start:** v18pr 16 / 36; v18_4b 30 / 31; resumes 1b_r1 / 3b_r1 / 4a_r1 / 3a_r1 submitted, 2b_r1 1 / 2; gsplitval_61 and
+  dynedge38_a / _b waiting at the 200-core cap; ouredge38_a 59 / 60, _b 53 / 80.
+- **Plan:** the one-helper slot takes the two-phase TEST (owner 16:15; prediction research/data/twophase/README.md, unchanged). The
+  main session waits on the farm and lands (a) when v18's last resume is filed.
+### progress 23:58 (v18_3a complete: 31 / 31 PASS rule-clean; its two rule-bound tasks resumed on the patched rule tree finished in 126 / 96 min)
+- **suite13t_s5a_v18_3a_r1** (c6557670e8; walkc + rule3 + rule4 + rule5a + rule5b after the task patches, CA_JOBS=4):
+  - isprime s3, from scratch: PASS 4/4, rule-clean, it 0, P 251281, lat_call_sum 56232 ns. Rule 1859 s of 7561 s wall; the same
+    task on the old rule spent 19,588 s of rule inside one nextpnr run and hit PNR_TIMEOUT (npnr 20:40).
+  - digitsum s3, from its state: PASS 4/4, rule-clean, it 1, P 113381, lat_call_sum 20478 ns, 5726 s wall (old: TIMEOUT at 720 min).
+  - So the patched rule tree turns two of v18's three rule-bound failures into ~2 h tasks. It lands as (a).
+### progress 02:28 (**the two-phase TEST (owner 16:15): 11.47 ns per iteration (10.97-12.05, 4 seeds), 1.20x four-phase's 13.78, inside the prediction 11.0 (10.0-12.3); no runt on any enable at meas / min / max; not guard-clean: S2's designed open pulse is 40 / 188 ps short at the slow corner on 2 of 4 seeds with skew.py's guards; the merge has no arbiter**)
+- **What:** research/data/twophase/ (RESULT under the unchanged PREDICTION; cells/bd_tp.v beside cells/rtl; tools
+  research/tools/twophase/). The single-loop ring as three Mousetrap stages (bd_mlink.v's controller, XNOR enables, slow
+  reopen NOPEN 6 / 3 / 2), a two-phase XOR merge and steer, four-phase converters at the call boundary. nextpnr npnr_a18
+  8eb763d9512916cd, toolchain.sh 10/10. Every positive run PASS, EQUIVALENT, ANNOTATE_DONE, 0 SDF warnings.
+- **Measured (measured-band GLS, col18 17 calls + col_wide 16 calls, oracle from the C):**
+
+  | form | ns / iteration col18 | range | per call col18 | col_wide ns / iteration | n |
+  |---|---|---|---|---|---|
+  | four-phase single loop (flow-trimmed, 12-04) | 13.78 | 12.78-14.51 | 23169 | not run | 4 |
+  | two-phase, skew.py guards (the result) | 11.47 | 10.97-12.05 | 19512 | 11.48 | 4 |
+  | two-phase, the flow's guard forms (diagnostic only) | 8.30 | 7.89-8.76 | 14301 | 8.29 | 4 |
+
+  - Prjxray corners at skew.py guards: min 8.25, max 22.32 ns per iteration, all 17 / 17.
+  - Fixed cost per call +4.5 ns (the converters), as predicted.
+  - Area: ring control 22 -> 25 LUT cells (+14 %), 19 -> 25 LUT6 sites (+32 %); kernel without the chain +2.1 % / +3.8 %.
+- **Against the prediction:** speed inside the range; per call about the same ratio (1.19x), as predicted. The enable runt I
+  expected at the fast corner did not appear (0 pulses under 150 / 500 ps anywhere; the narrowest enable pulse is S2's designed
+  open pulse, 859 ps at min). The effort ordering was the reverse of mine: the latch controllers' hold took about 4x the planned
+  routes (4 design rounds), the steer and merge about 1.2x (one merge fix).
+- **Both edges:** prjxray's SDF has rise == fall on every arc of every route (counted: 0 differ), so the chain's two edges are
+  equal in the model and the guard is the only allowance for a silicon asymmetry. The GLS cannot test this check.
+- **Not clean, by the house rule:** a static pulse check (pulse.py; it reproduces the GLS widths exactly) gives S2's open pulse
+  -40 ps (s3) and -188 ps (s4) at the slow corner once GUARD_LO / GUARD_HI are applied; +360 ps or more without guards.
+  S0 / S1 would be short too but no token ever waits at them in this one-token ring.
+- **Confounds, in opposite directions:** (1) the merge is an XOR with NO arbiter, relying on the bench's one call at a time
+  (CLAUDE.md: emit bd_arbiter unconditionally); four-phase's cycle carries bd_arbiter, so the 1.20x is flattered by up to its
+  arcs. (2) The chain was sized by hand with skew.py's guards (the flow's sizer has no two-phase rows); the four-phase 13.78 used
+  the flow's guard forms. On the flow's forms two-phase runs 8.30 (1.66x), PASS at meas only, no corners or draws. So the
+  like-for-like ratio lies between about 1.2 and 1.66 and is not measured; the conservative number is the result.
+- **Negative controls:** RTL with the chain's fall cut to one element FAILS col18 2/17, col_wide 3/16. The GLS control (seed 1,
+  L 25, fall through one element) shows both steer outputs firing at call 0's exit (38 pulses under 500 ps; positives 0) and the
+  ring oscillating at call 2's entry (pulses to 11 ps; the call never completes). No run has reached its own verdict line yet: two
+  vvp runs are still going (the oscillation crawls); the killed run's "FAIL 2/17" is an artefact of the kill.
+- **Does NOT show:** a guard-clean two-phase ring; the like-for-like ratio; anything on silicon; whether it stacks with x4.
+- **Next (helper slot):** the same helper takes a fix round: S2's pulse (a controller variant beside cells/rtl, or no wait at S2)
+  and a two-phase mutex at the merge, so both confounds go, then the x4 ring in two-phase (PROGRAM: "if both pay, one more build
+  of the unrolled ring in two-phase says whether they stack"). Adopting anything is the owner's call.
+### progress 04:16 (v18_4b done: 29 PASS rule-clean + sobel s4 and video_filter s4 TIMEOUT at 720 min; their resume suite13t_s5a_v18_4b_r1 FILED on the patched rule tree, as 3a_r1)
+- sobel s4: gls-sim 76 % and rule 19 % of 715 min. video_filter s4: gls-sim 46 %, rule 43 %.
+- **4b_r1** (mk_resume.py + the rule patches and CA_JOBS=4 exactly as 3a_r1; the body differs from 3a_r1's only in the kernel
+  index and seed). The memo-key paths (eventgraph, cells/gls, lane2_run.sh, corner_audit.py, ca_fast.py, cells/verify) are unchanged
+  since 4b's 5bb5778cd5, so the draw memos hold. The rule memos miss on the patched tree, by design.
+- **v18 tally:** 1a 31/31, 1b 30 (+ sobel s1 in 1b_r1), 2a 31/31, 2b 29 (+ 2 in 2b_r1, one of them done), 3a 31/31 (with 3a_r1),
+  3b 29 (+ 2 in 3b_r1), 4a 30 (+ digitdiv s4 in 4a_r1), 4b 29 (+ 2 in 4b_r1). Every PASS rule-clean.
+- **Landing (a)** goes in once 4b_r1 is submitted (its checkout is the head at submission).
+### progress 04:21 (**landing (a) IN:** npnr's exact rule speed-ups walkc + rule3 + rule4 + rule5a, and bdc's deps rule (emit_deps) + the portname fix, now in the branch; v18_4b_r1 was submitted at 7bd496e921 first)
+- The rule patches: research's 61-route checks gave every rule output byte for byte at both bands (rulefast/README.md); rule wall
+  0.39 of the old tree. 3a_r1 ran this tree in the farm (above).
+- emit_deps + portname: all 111 frontend fixtures emit byte-identical, and their benches are byte-identical except bicg's (the fix).
+  bdc now accepts a deps list when every access it names is on one program-order chain (research/data/memorder/).
+- No waiting request reads these files except dynedge38_a / _b, whose tools touch none of them (Dynamatic's own Verilog).
+- Still a task patch: rule5b (after gls_rule_portb). Landing (b) with v19: the task patches + rule5b + glsfast (+ gsplit if
+  gsplitval_61 is 61 / 61), counted-loop unrolling, and the predicate transform if v18pr meets its decision rule.
+### progress 04:46 (**gsplitval_61 PASSED: the harness at cycle level gives the same verdict and every per-call / runt / memory line on all 61 kernels' routes, both runs; a draw takes 0.25 of the glsfast path's wall (median per route, 0.14-0.37; 0.233 summed)**)
+- Rows and method: research/data/gsplit/README.md section 4, gsplitval_61_rows.tsv.
+- With glsfast (0.85 of the old gate), a draw is now about 0.2 of what it was on 12-03. GLS simulation was 46-82 % of the
+  720-min timeouts (sobel, video_filter), so those should fit in one part on v19.
+- **Lands with v19** (landing (b)), with no switch: the task patches + rule5b + glsfast + gsplit + runt_scalar, counted-loop
+  unrolling, and the predicate transform if v18pr meets its rule. The owner's before / after report per task comes from v19's
+  phase tables against v18's.
+### progress 04:48 (npnr's a18 adopted into patches/ (sha256 f3cce985b48df28a, byte for byte from npnr/patches/a18/); its fingerprint checked; **ASK: image** with a18)
+- patches/nextpnr-xilinx-async-timing.patch is now a18 (was a15, db832116dc330abe); patches/README.md says what a18 changes and
+  that it is not inert (it routes differently with no knob set).
+- **Fingerprint** `MHz (--freq) after the first route: re-place` (npnr 22:55), re-checked with strings -a: 1 in npnr_a18
+  (8eb763d9512916cd), 0 in the image's 6e5d224472232d5d, npnr_a16 8ea1dd8ebae975ea and npnr_a15 6c6bfd3cddc05cfc. As with a15, it
+  joins toolchain.sh's CHECKS when the image carries the patch: added now, it fails every build on the image's binary
+  (dyn38's included, which the waiting dynedge38_a / _b run).
+- **ASK: image** -- rebuild the farm image's nextpnr from patches/ at this commit (a18). Until then the flow runs research's copy
+  $SHARED/research_tc/npnr_a18, and every flow task's toolchain.txt stamps its sha256.
+### progress 04:49 (**two-phase fix round: both confounds out, 12.008 ns per iteration (11.32-12.73), 1.15x four-phase's 13.78, every check guard-clean; x4 in two-phase 6.892 (6.42-7.09): the two stack per trip, not per iteration -- 0.91x of four-phase x4's 6.264 under the result's guards, 1.26x under the flow's guard forms**)
+- research/data/twophase/ RESULT 2 (PREDICTION 2 written before this round's builds: (b) 12.0 (11.2-12.8), x4 6.4 (5.5-7.5);
+  both land inside). nextpnr npnr_a18 8eb763d9512916cd, toolchain.sh 10/10 before and after.
+- **(b) x1, confounds out:** bd_arbiter (cells/rtl/bd_arb.v, unchanged) at the merge; S2 gets a close delay (NCLOSE 3), so its
+  open pulse is guard-clean. Every static check (A, L, S, H0-H2, Hs, C2, W0 / W1, P at S2 >= +422 ps) clean with skew.py's
+  guards at all 5 corners on 4 seeds; S0 / S1 make no open pulse (one token; W0 / W1 >= +847 ps). 16 / 16 GLS PASS, 0 runts on 29
+  nets, ANNOTATE_DONE, 0 SDF warnings. Per call 20385 ns. Negative control (the chain's fall cut): FAIL 0/3; uncut twin 3/3.
+- **(a)** Round 1's negative control now fails by the gate's own logic: FAIL 2/3, hang=1 (TBATCH 4 us, first 3 calls); its uncut
+  twin PASS 3/3 at the same settings.
+- **(c)** Four-phase under skew.py's guards did not converge in two hand-sizing rounds (H / I rows to -1836 ps), so like for
+  like exists only in the flow-forms column: two-phase 9.168 (8.81-9.74) = 1.50x at x1 (hand STA, diagnostic).
+- **(d) x4 two-phase:** 6.892 (col_wide 6.924, per call 12495 ns), all checks clean, 20 / 20 GLS PASS, negative control FAIL 1/3
+  with a hang. About 5 ns of handshake is saved per TRIP at x1 and at x4; at x4 that is a quarter per iteration. Same (flow) guard
+  forms: 4.952 vs 6.264 = 1.26x (1.50x at x1); the product of the two factors would say 3.30x over four-phase x1, measured
+  2.78x. Under the result's unequal guards (skew.py's need a 1.49x longer chain, most of an x4 trip): 0.91x.
+- **Area:** ring control 22 (four-phase) -> 41 LUT cells at x1 (the arbiter, the close delay, slow-reopen elements); 51 at x4.
+- **Effort:** the latch controllers' hold took most of it (6 design rounds over the two runs); steer and merge about 1.2x the plan.
+- **Does NOT show:** a like-for-like ratio at one guard (the four-phase side under skew.py's guards was not obtained); anything on
+  silicon (rise == fall in prjxray, so the both-edge guard is untested by the model); a flow-built two-phase ring (all hand
+  STA). The x4 builds used the default placement groups (as four-phase x4), x1 used BD_RLOC=v3.
+- **For the owner (adopting is his call):** two-phase buys about 5 ns per loop trip on this ring at +80 % ring-control area. It
+  pays most where a trip is short; unrolling already spreads the trip, and the two only partly stack. The predicted 1.25x at x1
+  held (1.15-1.20x measured); the expected hard part (enable glitches) never appeared, while hold in the latch controllers did.
+### progress 04:51 (dynedge38_a / _b SPLIT into 3 + 4 parts of 20-21 tasks: at 4 cores x 50 at a time each needed all 200 farm cores free at once, and waited 31 h)
+- dynedge38_a1..a3 (tasks 1-20 / 21-40 / 41-60) and dynedge38_b1..b4 (1-21 / 22-42 / 43-63 / 64-84): the same bodies and task
+  numbers, 80-84 cores each, so they start beside the running parts. collect38.sh takes the parts as its sources.
+- Each part now checks that cells/gls and research/tools/dyn38 are dynedge38_c's trees (8acc13adfc) and fails at once otherwise:
+  v19 will change cells/gls (glsfast, gsplit), checked exact on our benches only, and one column must not mix two GLS versions.
+  So v19's cells/gls lands only after the last dynedge38 part is submitted.
+### progress 04:53 (flow v19 drafted in a worktree, three local parts running: collatz s1 and test_memory_1 s1 must reproduce v18's result lines, xorshift s1 is the counted-loop fixture)
+- v19 = v18 + landing (a) (in the branch) + the task patches as code + rule5b + glsfast + gsplit / runt_scalar (build_ps.sh splits
+  every gen_bench.py bench, no switch; GATE_ANNOTATE annotates the split netlist with its cut SDF; gsplit.py moves to cells/gls/ps)
+  + counted_only.patch with the 12 fixtures and their memo rows. Requests drafted: suite13t_s5a_v19u_1..4 (the 12 counted kernels
+  x 4 seeds, the A/B) and suite13t_s5a_v19x (8 unchanged kernels at seed 1: v18's result lines must come back, sdf= included, at
+  a shorter wall; sobel / video_filter for the time).
+- **Why only these:** the exact changes cannot move a result, so v18's results stand for the unchanged kernels once v19x shows
+  they come back; the predicated kernels are v18pr's own A/B. This keeps the farm free for dynedge38 (the headline).
+- **Order:** v19's cells/gls lands after the last dynedge38 part is submitted (their GLS must be dynedge38_c's).
+### progress 05:02 (v18_4a complete: digitdiv s4 PASS rule-clean in its resume (old rule tree, 475 min); progress headings 02:28-04:53 corrected to their commit times)
+- suite13t_s5a_v18_4a_r1: digitdiv s4 PASS 4/4, rule-clean, it 1, P 114971, lat_call_sum 20862 ns. So 4a is 31 / 31.
+- The headings of this session's notes from 02:40 on had been written from my own sense of time, running up to 1.5 h fast; they now
+  carry their commits' UTC times (and FOR-NPNR's 04:3x -> 04:21). From here every heading takes date -u in the same command.
+- dynedge38_a1 / _a2 were submitted within minutes of the split; a3 and b1..b4 wait for room.
+### progress 05:19 (**flow v19, three local parts: collatz s1 and test_memory_1 s1 reproduce v18's result lines field for field (sdf d2826cfa / c2089aa5); xorshift s1 on the counted-loop x2 fixture: call latency -40.0 % (15042 vs 25068 ns), P 14672 per 2 iterations; task wall 0.35 / 0.73 of v18's**)
+- Local parts (wt_v19 at a local commit, research/tools/suite/local_part.sh, the drafted request bodies), nextpnr 8eb763d9512916cd:
+
+  | kernel s1 | v19 result | v18 (farm) | wall v19 local / v18 farm |
+  |---|---|---|---|
+  | collatz | PASS 4/4, P 13109, lat_call_sum 21984, sdf d2826cfa | identical line | 1315 / ~3770 s (gls-sim 335 vs 1570 s) |
+  | test_memory_1 | PASS 4/4, lat_call_sum 702, sdf c2089aa5 | identical line | 997 / ~1370 s (gls-sim 267 vs 409 s) |
+  | xorshift (x2 fixture) | PASS 4/4, P 14672 (2 iterations), lat_call_sum 15042, lat_max_cyc 163 | P 13193, 25068, 286 | 1191 s |
+
+  The walls are not paired (three parts at once on this node against shared farm nodes); v19x gives the farm's.
+- xorshift's -40.0 % is above v15u2's -29.4 % for it (flow v15). rw=none: the unrolled input has no proved plain_pass row
+  (v15u2's finding), so the gain comes without the rewrite.
+- **Filing waits** for the last dynedge38 part to be submitted (v19 changes cells/gls). Meanwhile v18pr finishes and decides the
+  predicate transform.

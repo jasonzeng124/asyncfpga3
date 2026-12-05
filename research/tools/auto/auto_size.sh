@@ -3,7 +3,7 @@
 # (PROGRAM "General first", owner 2026-11-17: no sizes file, no factor, no instance name).
 #
 #   iteration 0  build with every matched delay at bdc/emit.py's estimate (est_sizes.py: the kernel's own defaults)
-#                times AUTO_START_SCALE (0.3; see below);
+#                times its kind's v16 median (start_sizes.py; flow v18: sized in place by nextpnr, see IN-PLACE below);
 #                corner_audit.py CA_SIZERULE=1 on that route proposes every line (the one sizing rule: chain and
 #                LUT / wire at one band, CARRY4 / F7F8 / FF at SLOW_MAX, the measured-residual guards, a shortened line
 #                priced at its own mean step, selects sized by rules E / M like any line).
@@ -65,6 +65,25 @@
 # and it 7 fails draw 10707): each finish route is a fresh draw, so the last one is no better than any other; on 64 of
 # the farm's 135 NOT CLEAN loops an earlier finish route had a smaller total miss (median 343 vs 1081 ps).
 #
+# IN-PLACE SIZING, the only path since flow v18 (2026-12-03; it was the opt-in knob of the v17ip A/B, removed with the
+# owner's "a fix is just fixed": the x 0.3 start and the loop's own shortening phase are gone with it). It needs a
+# nextpnr with the sizer (npnr's a16 or later; v18: a18, which also re-places in process on a bench-clock miss, so
+# AUTO_SEED_TRIES=1 suits it). Every route is sized
+# INSIDE nextpnr (NEXTPNR_SIZER runs research/tools/inplace/size_step.sh --
+# this script's rule() and race_check() steps on nextpnr's routed state -- after the route, cuts or grows each kernel
+# line in place and re-routes only the touched nets; rounds 1-2 follow the proposal, later ones raise only; it stops
+# when the rule is clean, at most 6 edit rounds + 1). The loop around it is this one, with four differences:
+#   * the start is research/tools/inplace/start_sizes.py (emit's estimate x its kind's v16 median, >= 2), not x 0.3;
+#   * build I synthesises from start_I.vh (written once, from the sizes the loop asked for, every line >= 2: a line
+#     found with one element cannot be lengthened in place) and passes the sizer's environment; afterwards sizes_I.vh
+#     holds the sizes the route HAS (research/tools/inplace/size_io.py cur), which the rule, the ratchet, the race pad
+#     and the trim read as before. A rebuild (resume, trim-only, a board item) reads start_I.vh again, and the sizer
+#     reproduces its route (npnr: collatz s1 twice, sdf e376fc42). sizer_I.txt: the rounds;
+#   * a clean route ends the loop (phase 1 included: in place, "go on while it shortens" is the sizer's own rounds);
+#     at it 0 the race check runs too (the loop never shipped it 0 before);
+#   * the race lines the sizer kept (AUTO_RACE_KEEP) join race_lines.txt.
+# Not combined with AUTO_FINISH_SEEDS or AUTO_PLACE_KEEP (refused). PNR_TIMEOUT must cover the sizer's rule runs.
+#
 # Writes $RUNS/auto/NAME/{sizes_I.vh, it_I.txt, ca_I.txt, result.txt}.  result.txt: "CLEAN it=I route=NAME_I P=.."
 # or "NOT CLEAN after MAXIT".  The shipped route's files are $RUNS/hw/NAME_I, $RUNS/r/NAME_I (lane2.sh).
 set -uo pipefail
@@ -112,6 +131,9 @@ D=${K}_bench_gen
 # AUTO_OVERBUILD=H (opt-in; unset, nothing changes) builds the finish phase's routes long and ships them trimmed, so it
 # implies the trim step: a route that is clean only after its trims must not ship untrimmed.
 [ -n "${AUTO_OVERBUILD:-}" ] && AUTO_TRIM=1
+if [ "${AUTO_FINISH_SEEDS:-1}" -gt 1 ] || [ "${AUTO_PLACE_KEEP:-0}" = 1 ]; then
+  echo "BUILD FAILED it=0 (AUTO_FINISH_SEEDS / AUTO_PLACE_KEEP: not supported with in-place sizing)" | tee -a "$O/result.txt"; exit 1
+fi
 rule() {   # rule I SIZES: corner_audit CA_SIZERULE=1 on route NAME_I as built with SIZES
   local i=$1 Z=$2 NI=${N}_$1; local HW=$RUNS/hw/$NI RD=$RUNS/r/$NI CA=$RUNS/ca/$NI
   rm -rf "$CA"; mkdir -p "$CA/seed1/pnr"
@@ -195,6 +217,14 @@ build() {  # build I SIZES: the route and its prjxray SDF only (LANE_NORUN=1); f
   # board item names it). Without such a miss nothing changes: every iteration is built on S, as before.
   local i=$1 Z=$2 a s HWI=$RUNS/hw/${N}_$1 PF="" pfa
   local s0; s0=$(cat "$O/seed_$i.txt" 2>/dev/null || echo "$S")
+  # In place (header): the route is synthesised from start_I.vh (written at the first build of I, every kernel line
+  # >= 2; a rebuild reads it again) and sized by nextpnr (SZE: the sizer's environment; its bench-clock bar is
+  # build_bench.sh's --freq, 83 MHz); inplace_done then writes the sizes the route has into SIZES.
+  local Z0=$Z SD=$RUNS/sizer/${N}_$1 SZE=()
+  if [ -f "$O/start_$i.vh" ]; then echo "it $i: synthesised from start_$i.vh (kept from its first build)" >> "$O/log.txt"
+  else sed -E 's/^(`define BD_SZ_BRIDGE_I_UDUT_[A-Za-z0-9_]+[[:space:]]+)1([[:space:]]|$)/\12\2/' "$Z" > "$O/start_$i.vh"; fi
+  Z=$O/start_$i.vh
+  SZE=(NEXTPNR_SIZER="$R/research/tools/inplace/size_step.sh" NEXTPNR_SIZER_DIR="$SD" SZ_R="$R" SZ_START="$Z")
   # AUTO_PLACE_KEEP=1 (opt-in; unset, nothing below changes a build): a FINISH-phase route keeps the placement of the
   # route before it (cells/hw/build_bench.sh BD_PLACE_FROM; only the cells a raised line adds are placed). Why: a
   # fresh re-route moves every margin by ~0.5 ns (sd) where no line changed (research/data/converge/notes.txt), and the
@@ -234,10 +264,12 @@ build() {  # build I SIZES: the route and its prjxray SDF only (LANE_NORUN=1); f
   for a in $(seq 0 $(( ${AUTO_SEED_TRIES:-3} - 1 ))); do
     s=$s0; [ "$a" -gt 0 ] && s=$((S + 100 * a)); [ "$a" -gt 0 ] && [ "$s" = "$s0" ] && s=$((S + 100 * (a + 1)))
     [ "$a" -gt 0 ] && rm -rf "$HWI" "$RUNS/r/${N}_$i"
-    LANE_NORUN=1 "$LANE" "$L" "${N}_$i" "$K" "$Z" "$s" "$VEC" BDC_AUTO=1 ${XENV:-} ${ANENV} ${SYMD:+"$SYMD"} > "$O/it_$i.log" 2>&1
+    rm -rf "$SD"
+    LANE_NORUN=1 "$LANE" "$L" "${N}_$i" "$K" "$Z" "$s" "$VEC" BDC_AUTO=1 ${XENV:-} ${ANENV} ${SYMD:+"$SYMD"} ${SZE[@]+"${SZE[@]}"} > "$O/it_$i.log" 2>&1
     tail -1 "$O/it_$i.log" > "$O/it_$i.txt"
     if [ -f "$RUNS/r/${N}_$i/xray.sdf" ] && [ -f "$HWI/${D}_routed.json" ]; then
       echo "$s" > "$O/seed_$i.txt"; [ "${AUTO_PLACE_KEEP:-0}" = 1 ] && place_dump "$i"
+      inplace_done "$i" "$Z0" || return 1
       return 0
     fi
     # AUTO_PNR_RETRY=1 (opt-in, 2026-11-29; unset: only a missed bench clock is retried, as before): nextpnr's own
@@ -255,6 +287,18 @@ build() {  # build I SIZES: the route and its prjxray SDF only (LANE_NORUN=1); f
     echo "it $i: seed $s missed the bench clock ($(grep -o 'TIMING FAILED: [0-9.]* MHz' "$HWI/build.log" | head -1)); next seed" >> "$O/log.txt"
   done
   return 1
+}
+inplace_done() {  # inplace_done I SIZES: after build I, SIZES := the sizes route I has; the sizer's record
+  local i=$1 SD=$RUNS/sizer/${N}_$1
+  python3 "$R/research/tools/inplace/size_io.py" cur "$R" "$RUNS/hw/${N}_$i/${D}_routed.json" "$O/start_$i.vh" "$2.asbuilt" \
+    > "$O/sizer_${i}_io.log" 2>&1 && mv -f "$2.asbuilt" "$2" || { echo "it $i: size_io.py cur FAILED" >> "$O/log.txt"; return 1; }
+  cp "$SD/summary.txt" "$O/sizer_$i.txt" 2>/dev/null || : > "$O/sizer_$i.txt"
+  if [ -s "$SD/race_lines.txt" ]; then   # the race links the sizer's rounds found (AUTO_RACE_KEEP), as race_check records them
+    cat "$O/race_lines.txt" "$SD/race_lines.txt" 2>/dev/null | sort -u > "$O/race_lines.new"; mv "$O/race_lines.new" "$O/race_lines.txt"
+  fi
+  inpl_el() { awk '/^`define BD_SZ_BRIDGE_I_UDUT_/ {s += $3} END {print s + 0}' "$1"; }
+  echo "it $i: sized in place, $(grep -c '^round' "$O/sizer_$i.txt") evaluation(s), last: $(tail -1 "$O/sizer_$i.txt"); kernel elements start $(inpl_el "$O/start_$i.vh") -> built $(inpl_el "$2")" >> "$O/log.txt"
+  rm -rf "$SD"/r*/ca "$SD"/r*/routed.json "$SD"/r*/nextpnr.sdf "$SD"/r*/arcs.tsv "$SD"/r*/specs "$SD"/r*/xray.log
 }
 mkbit() {  # mkbit HWDIR: the bitstream from HWDIR/D.fasm, as cells/hw/build_bench.sh makes it
   local P=xc7z010clg400-1 DB=${TC:-$HOME/dev2/lib/fpgatoolchain}/openxc7/share/nextpnr/prjxray-db/zynq7
@@ -864,7 +908,8 @@ if [ -n "$RES" ]; then
 else
   echo "auto_size $N kernel $K seed $S maxit $MAXIT $(date -u +%FT%TZ) head $(git -C "$R" rev-parse --short HEAD)" > "$O/log.txt"
 fi
-# The start: bdc/emit.py's estimates ("deliberately generous", bdc/compute.py) times AUTO_START_SCALE (default 0.3, one
+# THE SEARCH'S START (search_routes below; it 0 starts at start_sizes.py since flow v18): bdc/emit.py's estimates
+# ("deliberately generous", bdc/compute.py) times AUTO_START_SCALE (default 0.3, one
 # number for every kernel: it moves only where the loop starts; the rule on each route sets the sizes).  Why: on the
 # first kernels the estimates are 4-5x the sizes the loop ends at (seed 1: xorshift 511 -> 106 links, collatz 493 ->
 # ~100, collatz64 647 -> ~130); the route built at them is the most spread-out the loop sees, its long wires stand in
@@ -878,7 +923,6 @@ fi
 # (estimates 8 / 12), and on test_bitint seed 1 the rule's C check read -1.2 .. -1.9 ns on both RAMs, "STILL SHORT",
 # on every route of the loop (suitew, 2026-11-18).
 if [ -z "$RES" ]; then
-SC=${AUTO_START_SCALE:-0.3}; ONLY=${AUTO_START_ONLY:-'^(?!.*_UMEM[0-9]+_(USETUP|UCO)$)'}
 EM=$O/emit; mkdir -p "$EM"   # the estimates: the same two steps as cells/hw/build_bench.sh with BDC_AUTO=1
 # (on the MLIR the builds read: lane2.sh's MLIR_OVERRIDE when set -- 2026-11-20: without it a rewritten graph's new
 # fused cells had no macro here and kept emit.py's generous defaults, xorshift's uaddi0 at 24 elements, collatz's
@@ -887,8 +931,9 @@ python3 "$R/bdc/auto.py" "$R/${MLIR_OVERRIDE:-build/frontend/$K/comp/handshake_t
   && BDC_AUTO=1 python3 "$R/bdc/emit.py" "$EM/auto.mlir" --no-top -o "$EM/kernel.v" >> "$EM/auto.log" 2>&1 \
   && python3 "$T/est_sizes.py" "$EM/kernel.v" "$K" > "$O/sizes_est.vh" \
   || { echo "BUILD FAILED it=0 (emit: $(tail -1 "$EM/auto.log"))" | tee -a "$O/result.txt"; exit 1; }
-if [ "$SC" = 1 ]; then cp "$O/sizes_est.vh" "$O/sizes_0.vh"
-else python3 "$R/research/tools/shrink_sizes.py" "$O/sizes_est.vh" "$SC" "$O/sizes_0.vh" --only "$ONLY" > /dev/null; fi
+# the start: emit's estimate x its kind's v16 median, >= 2 (npnr's start_sizes.py)
+python3 "$R/research/tools/inplace/start_sizes.py" "$O/sizes_est.vh" "$O/sizes_0.vh" >> "$O/log.txt" \
+  || { echo "BUILD FAILED it=0 (start_sizes.py)" | tee -a "$O/result.txt"; exit 1; }
 build 0 "$O/sizes_0.vh" || { echo "BUILD FAILED it=0" | tee -a "$O/result.txt"; exit 1; }
 echo "it 0 $(cat "$O/it_0.txt") lines $(grep -c '^`define' "$O/sizes_0.vh")" >> "$O/log.txt"
 rule 0 "$O/sizes_0.vh" || { echo "RULE FAILED it=0" | tee -a "$O/result.txt"; exit 1; }
@@ -905,6 +950,10 @@ if ! grep -q '^`define' "$O/sizes_est.vh"; then
   echo "NOT CLEAN it=0: $neg negative, none fixable by a line (nothing to size; route ${N}_0) $(cat "$O/it_0.txt")" \
     | tee -a "$O/result.txt"; exit 3
 fi
+# route 0 is sized in place; clean (with the race check, as the loop checks a route) ends the loop
+[ -n "${AUTO_RACE_Z:-}" ] && [ "$(nneg "$RUNS/ca/${N}_0/rule")" = 0 ] && race_check 0
+if [ "$(nneg "$RUNS/ca/${N}_0/rule")" = 0 ]; then echo clean > "$O/inplace_0.txt"
+else echo "short $(nneg "$RUNS/ca/${N}_0/rule")" > "$O/inplace_0.txt"; fi
 cp "$RUNS/ca/${N}_0/rule/sizes.vh" "$O/sizes_1.vh"
 echo "it 0 rule: $(grep -c . "$RUNS/ca/${N}_0/rule/negative_sized.tsv") negative rows (incl. header); $(grep '^proposal' "$O/ca_0.txt")" >> "$O/log.txt"
 fi
@@ -937,7 +986,7 @@ if [ -n "$RES" ]; then
   echo "resume: last ratchet it $i, phase $ph, last clean ${LC:-none}" >> "$O/log.txt"
   if [ "$i" -ge 1 ]; then
     read -r _ nr _ _ _ neg _ nl _ _ <<< "$(head -1 "$O/ratchet_$i.txt")"
-    if [ "$neg" = 0 ] && { [ "$nl" = 0 ] || [ "$ph" = 2 ]; }; then STOP=1
+    if [ "$neg" = 0 ]; then STOP=1
     elif [ "$neg" != 0 ] && [ "$nr" = 0 ]; then STOP=1
     elif [ "$ph" = 1 ] && [ "$i" -ge "$MAXIT" ]; then
       if [ -n "$LC" ] || [ "$FIN" -le 0 ]; then STOP=1
@@ -957,6 +1006,10 @@ if [ -n "$RES" ]; then
     fi
   fi
   [ -f "$O/sizes_$((i + 1)).vh" ] || STOP=1
+fi
+# a clean route 0 (sized in place, race-checked) is the one shipped (inplace_0.txt; a resume reads it too)
+if [ "$i" = 0 ] && grep -q "^clean" "$O/inplace_0.txt" 2>/dev/null; then
+  LC=0; STOP=1; echo "it 0 clean as sized in place: the loop ends" >> "$O/log.txt"
 fi
 while [ -z "$STOP" ]; do
   i=$((i + 1))
@@ -989,7 +1042,7 @@ while [ -z "$STOP" ]; do
     neg=0; echo "it $i clean after the trim step (AUTO_OVERBUILD)" >> "$O/log.txt"
   fi
   brk=""
-  if [ "$neg" = 0 ]; then LC=$i; { [ "$nl" = 0 ] || [ "$ph" = 2 ]; } && brk=1; fi   # clean: done, or go on while it shortens
+  if [ "$neg" = 0 ]; then LC=$i; brk=1; fi   # clean: done (in place, the shortening is the sizer's own rounds)
   if [ -z "$brk" ] && [ "$neg" != 0 ] && [ "$nr" = 0 ]; then brk=1; fi        # negative and nothing the rule can lengthen
   if [ -z "$brk" ] && [ "$ph" = 1 ] && [ "$i" -ge "$MAXIT" ]; then
     if [ -n "$LC" ] || [ "$FIN" -le 0 ]; then brk=1

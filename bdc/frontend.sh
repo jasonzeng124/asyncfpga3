@@ -208,6 +208,26 @@ if [ "${BDC_FE_EXITCOND:-0}" = 1 ]; then
 fi
 
 # ---------------------------------------------------------------------------
+# Step 4d (opt-in, BDC_FE_UNROLL=N, N >= 2; research 2026-11-30): LLVM's runtime unrolling by N of the kernel's
+# innermost loops, so a ring trip carries N source iterations and pays its handshake / control once (one exit test,
+# one loop-back mux per value). bdc/fe_unroll.py: outer loops are kept rolled (llvm.loop.unroll.disable on their
+# latches), then loop-unroll -unroll-runtime -unroll-count=N, indvars (with a 32-bit-only data layout, as step 4b)
+# to fold the unroller's second counter into the loop's own, simplifycfg, dce; no instcombine (it makes llvm.smin /
+# llvm.abs out of the unrolled selects, which translate-llvm-to-std cannot import); an integer undef the unroller
+# leaves becomes 0, and llvm.smin / smax / umin / umax / abs (a trip count with two exit bounds is a min) become icmp +
+# select. The kernel is left as it was, with the reason printed, where unrolling would add a divider (a runtime trip
+# count with a step other than 1) or another intrinsic call; and where nothing was unrolled, it comes out unchanged.
+# Unset: this step does not run and every file is what it was.
+# ---------------------------------------------------------------------------
+if [ "${BDC_FE_UNROLL:-0}" -ge 2 ] 2>/dev/null; then
+  echo "== $KERNEL: 4d/8 loop-unroll innermost x${BDC_FE_UNROLL} (BDC_FE_UNROLL) =="
+  python3 bdc/fe_unroll.py "$COMP/clang.opt.ll" "$COMP/clang.opt.un.ll" "$BDC_FE_UNROLL" "$OPT" "$KERNEL" \
+    || fail "loop-unroll"
+  require_nonempty "$COMP/clang.opt.un.ll" "loop-unroll"
+  mv "$COMP/clang.opt.un.ll" "$COMP/clang.opt.ll"
+fi
+
+# ---------------------------------------------------------------------------
 # Step 4c (ON by default since 2026-11-18 21:50 UTC; BDC_FE_UREM=0 turns it off; PROGRAM lead 4, subagent divmod):
 # unsigned remainder as x - (x / y) * y. Dynamatic's handshake dialect has
 # divsi, remsi and divui but no remui (HandshakeArithOps.td), so

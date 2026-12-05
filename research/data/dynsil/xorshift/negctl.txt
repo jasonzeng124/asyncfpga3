@@ -1,0 +1,33 @@
+# negative controls on xorshift seed 1 (research/tools/dynsil/judge.py on the edge_suite sweep's logs)
+# (a) a period well below the edge (0.5 x STA = 4200 ps): the run must FAIL, as a circuit (hang / wrong answer) with the harness intact
+JUDGE fclk_ps=4200 calls=19 right=3 wrong_result=1 wrong_cycles=0 hang=15 echo_bad=0 VERDICT FAIL
+  call 1 args=92d68ca2,00000001: result 2b1b4d63, C 2b1f4d63
+  call 2 args=92d68ca2,00000002: HANG
+  call 4 args=92d68ca2,00000003: HANG
+  call 5 args=92d68ca2,00000004: HANG
+  call 6 args=92d68ca2,00000008: HANG
+  call 7 args=92d68ca2,00000010: HANG
+  call 8 args=92d68ca2,00000020: HANG
+  call 9 args=92d68ca2,00000040: HANG
+  call 10 args=92d68ca2,00000080: HANG
+  call 11 args=92d68ca2,00000100: HANG
+  call 12 args=92d68ca2,000000c8: HANG
+  call 13 args=92d68ca2,000003e8: HANG
+  call 14 args=9e3779b9,00000003: HANG
+  call 15 args=00000001,00000005: HANG
+  call 16 args=deadbeef,00000011: HANG
+  call 17 args=12345678,00000064: HANG
+exit 1
+DYNSUMMARY calls=19 hang=15 echo_bad=0 fclk_ps=4200 t_end=96184300
+DYNRES call=0 fclk_ps=4200 args=92d68ca2,00000000 result=0000000092d68ca2 cycles=2 status=00000019 echo=ok DONE t=999700
+DYNRES call=1 fclk_ps=4200 args=92d68ca2,00000001 result=000000002b1b4d63 cycles=3 status=00000018 echo=ok DONE t=1650700
+DYNRES call=3 fclk_ps=4200 args=13579bdf,00000000 result=0000000013579bdf cycles=2 status=00000019 echo=ok DONE t=8513500
+DYNRES call=18 fclk_ps=4200 args=2468ace0,00000000 result=000000002468ace0 cycles=2 status=00000019 echo=ok DONE t=96184300
+# call 1: one bit (bit 18) wrong after 1 round: a wrong ANSWER, not only hangs
+# (b) one deliberately wrong expected value (call 7's C result XOR 5a5a5a5a) on the passing run at the edge (6455 ps, META_SEED 0): must FAIL that call only
+JUDGE fclk_ps=6455 calls=19 right=18 wrong_result=1 wrong_cycles=0 hang=0 echo_bad=0 VERDICT FAIL (--flip 7)
+  call 7 args=92d68ca2,00000010: result 94ba4780, C cee01dda
+exit 1
+# the same run judged honestly
+JUDGE fclk_ps=6455 calls=19 right=19 wrong_result=0 wrong_cycles=0 hang=0 echo_bad=0 VERDICT PASS
+exit 0

@@ -4,6 +4,14 @@
 August ring route at 0.9237 of August):** fill s1 under flow v14 without and with BDC_STORE_LOOPTOKEN=1, both PASS
 5 / 5 (out0 and the array after every call = the C): 27.374 vs 21.553 ns per iteration, **ratio 1.270** (predicted
 1.28 from the simulation at the measured band, range 1.20-1.36).
+**THE FARM A/B (suite13t_s5a_v14st2, 2026-11-30, done): =2 + TOKLINK against flow v14 on the same seeds, 37 pairs
+over 10 kernels -- median -15.4 %, geomean -13.2 %, 31 faster / 6 slower.** test_stdint -26.8, mul_example -19.5,
+vector_rescale -19.4, fill -17.7, image_resize -14.8, if_convert -8.3, nested_loop -7.6 % (medians over 4 seeds);
+single_loop / loop_path flat. 49 of 52 PASS rule-CLEAN; share_test_2 s2-s4 lost their final stack (P=NA) and are
+rerun with more memory. Corner runs: 0 wrong answers. Into flow v15.
+**And in place (BOARD-QUEUE item 52, 2026-11-29 21:22-21:26 UTC):** test_stdint s1 under flow v14 without and with
+BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1, both PASS 4 / 4 (every array = the C): 4629 vs 3321 ns per call, **ratio
+1.394** (predicted 1.34, range 1.25-1.43) -- loads passing earlier iterations' stores on one RAM, right on silicon.
 
 **Why.** research/data/suite/stores.md's lowering joins every store's completion into its block's outgoing control
 token: a call returns only after every store has landed, by construction, with no counter -- and a block's successor
@@ -145,6 +153,12 @@ check, not a speed measure).
 
 ## Routed A/B in flow v14 (2026-11-29): fill s1 -22.7 %
 
+**Caveat (2026-11-30 audit):** the two arms ran at the same time in one repo tree, and the search phase reads
+research/data/eventgraph/graphs/su_fill_1_I back. Each arm's search may have read the other's graph, so the margin is a
+preview. Both routes are real: the token route ran on silicon at the predicted 1.270x (item 51), and the control
+reproduced the farm's route exactly. The farm A/B (suite13t_s5a_v14st2, one tree per task) gives fill -22.7 / +10.8 /
+-14.8 % over three seeds.
+
 flow v14 (suite13t_s5a_v14_1a's body and environment, run locally by research/tools/suite/local_part.sh), seed 1,
 with and without BDC_STORE_LOOPTOKEN=1: both PASS 4 / 4 (m36 draws, every array right, no runt), rule-CLEAN,
 EQUIVALENT, ffmux-clean; both shipped from the search phase with the same seven fork-output latches. P at our flow
@@ -166,3 +180,84 @@ suite13t_s5a_v14_1b seed 1: both PASS 4 / 4 (arrays against the C), rule-CLEAN, 
 (-26.1 %), SLOW_MAX 92569 -> 68289 (-26.2 %); latency per call (median) 4704 -> 3504 ns (-25.5 %); LUTs 409 -> 463.
 The prediction written before the route (journal 16:43): 5-20 % below -- MISSED on the good side (the port bound
 less than the arm's latch could take off). One seed: a preview; the farm A/B decides.
+
+**In-place, share_test_2 s1 (2026-11-29): -19.3 %.** Same harness (=2 + MEM_TOKLINK) against flow v14_1b's seed 1:
+both PASS 4 / 4 (arrays against the C), rule-CLEAN, EQUIVALENT. P 92755 -> 74813 ps; measured band -> 74348; latency
+per call (median) -> 7590 ns. One seed: a preview. With mul_example (-18.3 %) and test_stdint (-26.6 %; 1.394x on
+silicon, item 52) the in-place pair has gained on 3 of 3 kernels run.
+
+## The next lever on in-place loops: the store token still paces the loop (2026-11-29, graph surgery, upper bounds)
+
+test_stdint s1 with =2 + MEM_TOKLINK (P 34210 ps at the measured band; 1.394x per call on silicon, item 52). Its
+critical cycle: the load's port access (7.6 ns) -> the add (7.0) -> the store's port access on the SAME port (0.5 ns
+arbiter flip + 7.3 ns) -> the store token's join / steer / back edge -> the next load's token (uload0_uztok) -> the
+loop index fork -> the load. What-ifs on that graph (arcs removed: each an upper bound):
+
+| change (what-if) | P | vs as built |
+|---|---|---|
+| the store latches its operands at issue + its own RAM port (port B; bd_mem leaves it off) | 33417 | -2.3 % |
+| the store token's ring no longer gates the loop (its 10 arcs into the loop's merge index, compare fork and the load's token cut) | 28617 | **-16.3 %** |
+| both | **21675** | **-36.6 %** |
+| link stages on the two loop channels the ring reads (the compare fork's n26__2, the merge index n_index), alone | 34210 | 0 % |
+
+On fill s1 (=1, store-only) the ring cut alone gives -7.3 %, then the loop's own recurrence binds. So: the store token
+removed the per-block join from the loop, but its ring still runs in step with the loop -- the ring reads the loop's
+condition and index through 4-phase forks, and the in-place load takes its token from the ring's back edge -- and the
+store's access shares the load's port. Taking both away is worth up to a third of an in-place loop's period. Not
+built: the ring would need its own buffered view of the loop's condition / index (a FIFO, so the loop runs ahead of
+its stores) and the in-place load a token that does not wait for the previous store's completion (formal A71's
+reordering, as proved); the second port is a new cell (cells/rtl/optin) and new lines the sizing rules must learn.
+
+**BDC_STORE_LOOPTOKEN_FIFO=3 (2026-11-29, opt-in; bdc/emit.py): 3 link stages where the ring reads the loop's index
+and condition and on each store's completion. test_stdint s1 preview (flow v14 + =2 + TOKLINK + FIFO=3, local_part.sh,
+2026-11-30):** PASS 4 / 4 (m36 draws, arrays right, no runt), rule-CLEAN, EQUIVALENT, ffmux-clean.
+- Shipped su_test_stdint_1_8 (search BDC_FORK_OUT_LINK=n22__0,n25,n7__0).
+- Against the in-place arm, the same seed and harness:
+  - flow column 34947 -> 33018 ps (-5.5 %);
+  - measured band 34210 -> 32508 (-5.0 %);
+  - SLOW_MAX 68289 -> 64928 (-4.9 %);
+  - median latency per call 3504 -> 3360 ns (-4.1 %).
+- Prediction (journal 23:18): 3-16 % below, so this is inside it, at the low end. About a third of the -16.3 % bound
+  for taking the ring off the loop.
+- Why not more: on the shipped route the binding cycle runs from the store's completion back into the next load's
+  token. The store acknowledges its address operand (the fork-out link n7__0) only at its own port-quiet, so the load
+  is still at most one iteration ahead of its store. The FIFO adds room, not tokens. One seed: a preview.
+
+**image_resize s1, FIFO preview (2026-11-30):** P 40497 ps against flow v14's 54301 (-25.4 %; prediction 15-40 %
+below), PASS 4 / 4 with arrays right, rule-CLEAN, EQUIVALENT; measured band 39617.
+
+**What is left on that route (2026-11-30, graph bounds on su_test_stdint_1_8 at the flow column, 33018 ps):**
+
+| change | P | |
+|---|---|---|
+| the store acknowledges its operands at issue (arcs from its completion into its operand acks cut) | 29147 | -11.7 % |
+| + a second port | 20773 | -37.1 % |
+| buildable: the operand fork-out link, the TOKLINK latch and the load's data link each one stage deeper (whatif depth) | 30595 | -7.3 % |
+| + a second port | **22716** | **-31.2 %** |
+| a second port alone | 33018 | 0 % |
+
+So the second port pays only once the load can run more than one iteration ahead of its store. That needs a TOKLINK
+deeper than one, and formal's word on distance-D reordering (research/FOR-FORMAL.md 2026-11-30).
+
+**image_resize s1, flow v14 (item 53b's route, silicon PASS; P 58719 ps at the measured band; 2026-11-30, same
+method, cumulative arc cuts, upper bounds):** the cycle runs the address add -> the load's port access (12.7 ns) -> the
+subtract -> the store's access on the same port -> the store's completion join -> the branch -> the return to zero
+back through the store's and the load's token to the next index.
+
+| cut (cumulative) | P | vs as built |
+|---|---|---|
+| the store's completion join off the loop (what =2 removes; 2 arcs) | 52514 | -10.6 % |
+| + the load's token no longer waits for the store (what MEM_TOKLINK removes; 2 arcs) | 43219 | -26.4 % |
+| + a second port: the store's access no longer arbitrates with the load's (the 4 arbiter arcs between them) | **35174** | **-40.1 %** |
+| a second port alone, or with the join cut only | 58719 / 52514 | 0 % |
+
+With all three cut, the loop's own recurrence binds (index mux -> compare -> branch -> shift -> add -> load -> subtract
+-> store). After the join and token cuts the binding cycle is the port's own sequence: the load's access, the
+subtract, the store's access, and the store's return to zero before the next load's grant. Inside it, one net of the
+port costs about 2.0-2.1 ns on each of its 10 sinks at the measured band (`m_req`, the port's request to its line
+elements), and it is crossed three times per iteration. The k_ack wires are 1.4-1.6 ns. That is a placement matter,
+flagged to claude/npnr.
+
+So on in-place loops the second port is worth as much as the store token again, but only after the token: about -19 %
+relative here and -24 % on test_stdint. It is a large factor on the in-place class (image_resize, mul_example,
+share_test_2, test_stdint, ...). It is not built yet; see the journal for the plan and what blocks it.

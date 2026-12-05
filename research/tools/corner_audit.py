@@ -175,6 +175,34 @@ SIZED_RULES = set("AEFHIKLBC")  # D is a screen; J has no delay line
 
 # ============================================================== worker (one audit run, fresh process)
 
+_LINK_BASE = {}     # instance -> the base of the delay line it is an element of (RE_LINK), None for any other
+
+
+def link_base(inst):
+    b = _LINK_BASE.get(inst, 0)
+    if b == 0:
+        m = RE_LINK.match(inst)
+        b = _LINK_BASE[inst] = m.group("base") if m else None
+    return b
+
+
+_LINK_SRCS = {}     # (sdf path, its pin count) -> {line base: [src pin, ...] in the parse's order}
+
+
+def link_srcs(path, edges, pin_split):
+    """The pins of each delay line that have arcs out, from one parse of `path` (the same pins every parse)."""
+    k = (str(path), len(edges))
+    r = _LINK_SRCS.get(k)
+    if r is None:
+        by = collections.defaultdict(list)
+        for src in edges:
+            b = link_base(pin_split(src)[0])
+            if b is not None:
+                by[b].append(src)
+        r = _LINK_SRCS[k] = dict(by)
+    return r
+
+
 def worker(sdf, spec):
     """Run tighten.main, skew.main (verbose), arb_fork.main on `sdf`, with guards patched and chain arcs scaled per
     spec['scale'] {chain base: factor}.  -> JSON-able dict of constraints (+ chain geometry when spec['chains'])."""
@@ -233,17 +261,12 @@ def worker(sdf, spec):
 
     def parse(path):
         edges, celltype, n_io, n_ic = orig_parse(path)
-        if scale:
-            for src in list(edges):
-                si = T.pin_split(src)[0]
-                ms = RE_LINK.match(si)
-                if not ms or ms.group("base") not in scale:
-                    continue
-                f = scale[ms.group("base")]
+        srcs = link_srcs(path, edges, T.pin_split)   # made once per route (the base run): every fork inherits it
+        for b, f in scale.items():                     # each src is rewritten on its own, so the order is free
+            for src in srcs.get(b, ()):
                 new = []
                 for dst, w in edges[src]:
-                    md = RE_LINK.match(T.pin_split(dst)[0])
-                    if md and md.group("base") == ms.group("base"):   # LUT arc or link-to-link hop
+                    if link_base(T.pin_split(dst)[0]) == b:   # LUT arc or link-to-link hop
                         w = int(round(w * f))
                     new.append((dst, w))
                 edges[src] = new
@@ -555,7 +578,8 @@ def _per_site(rule, graph, fn, parent, head, tail, links, *extra):
     return dict(r) if r is not None else None
 
 
-def walk_floor(skew, walked_edges, stops, binc, feed, launch, longest, and_nodes, floor=None, req_only=None):
+def walk_floor(skew, walked_edges, stops, binc, feed, launch, longest, and_nodes, floor=None, req_only=None,
+               _resume=None):
     """skew.walk() (one arrival table per storage crossing; on the earliest walk a positive C-element in `and_nodes`
     is seeded with its LATEST input reached at the level, every other storage node with its earliest), plus one thing
     for CA_JOINAWARE: `floor` {AND node: t}, a lower bound on that node's firing relative to the launch from an input
@@ -563,9 +587,19 @@ def walk_floor(skew, walked_edges, stops, binc, feed, launch, longest, and_nodes
     predecessor stays the reached input.  `req_only` {link C node: its request pin}: on the earliest walk that node is
     seeded from its request pin alone -- C(req_in, ~c_next) cannot RISE (its latch cannot open) before its request
     arrives, so this is a lower bound on the opening, and it keeps an acknowledge arriving on c_next (a lap: the stage
-    behind it emptying, another token) from standing in for the request.  -> (levels, preds), as skew.walk."""
+    behind it emptying, another token) from standing in for the request.  -> (levels, preds), as skew.walk.
+    The loop runs compiled when it can (skew's _walkc.c, cache slot 1: the same loop, with `floor` as skew.walk's
+    {node: (t, src)} -- the seed max(reached, t), fhit unused -- and `req_only`). _resume: as skew.walk's (a forked
+    run's levels known unchanged); the Python loop below ignores it and makes those levels again, the same ones."""
     floor = floor or {}
     req_only = req_only or {}
+    C = getattr(skew, "_WALKC", None)
+    if C is not None:
+        r = C.walk(walked_edges, stops, binc, feed, skew._feed_srcs(feed), and_nodes, launch, longest, None,
+                   {o: (t, None) for o, t in floor.items()} if floor else None, {} if floor else None, _resume,
+                   skew.K, len(walked_edges) + 1, req_only or None, 1)
+        if r is not None:
+            return r
     better = (lambda a, b: a > b) if longest else (lambda a, b: a < b)
     cap = len(walked_edges) + 1
     out, pred_out = [], []
@@ -1122,6 +1156,7 @@ def run_worker(sdf, spec, log=None):
         import ca_fast
         out = json.loads(json.dumps(worker(sdf, spec)))
         BASE_ARB[:] = [out["arb_rc"], out["arb_log"]]
+        ca_fast.changed_pins({}, RE_LINK, sys.modules["tighten"].pin_split, prime=True)
         POOL.append(ca_fast.Pool())
     else:
         r = subprocess.run([sys.executable, __file__, "--_worker", str(sdf), json.dumps(spec)],

@@ -603,6 +603,22 @@ def shortest_to(edges, start, target, limit=200000):
     return None
 
 
+def link_pins(edges, back):
+    """Every delay-line element's (RE_LINK instance's) input pins and output pin, over the pins of `edges` and
+    `back`: (inputs_of {inst: [pin, ...]}, output_of {inst: pin}).  A function of the pins alone, so corner_audit's
+    CA_FAST memoizes it with the graph's topology."""
+    inputs_of, output_of = defaultdict(list), {}
+    for p in set(edges) | set(back):
+        inst = pin_split(p)[0]
+        if not RE_LINK.match(inst):
+            continue
+        if is_output(p):
+            output_of[inst] = p
+        else:
+            inputs_of[inst].append(p)
+    return inputs_of, output_of
+
+
 def audit_fastfall(edges, back, chains, timing):
     """Rule F (see main): -> [(base, links, t_flush, t_reuse, guard, margin)],
     margin None (and t_flush a reason) when a line could not be traced."""
@@ -613,15 +629,7 @@ def audit_fastfall(edges, back, chains, timing):
         side_by_base[m.group("base")].append((src, dst))
     arc_of = lambda a, b: max((d for x, d in edges.get(a, ()) if x == b),
                               default=None)
-    inputs_of, output_of = defaultdict(list), {}
-    for p in set(edges) | set(back):
-        inst = pin_split(p)[0]
-        if not RE_LINK.match(inst):
-            continue
-        if is_output(p):
-            output_of[inst] = p
-        else:
-            inputs_of[inst].append(p)
+    inputs_of, output_of = link_pins(edges, back)
     rows = []
     for base in sorted(side_by_base):
         links = chains.get(base, [])
@@ -1080,6 +1088,7 @@ def upstream_bd_links(srcs):
 def upstream_data_lag(timing, back, confine, links, srcs):
     """Longest controller-to-final-latch path in folded upstream links."""
     lag = 0
+    by_inst = None              # timing.edges' pins by instance, in its order (made once per call, when needed)
     for link in links:
         latch_pins = []
         for pin in srcs:
@@ -1089,9 +1098,13 @@ def upstream_data_lag(timing, back, confine, links, srcs):
                 latch_pins.append(pin)
         for latch_pin in latch_pins:
             latch_inst, _ = pin_split(latch_pin)
+            if by_inst is None:
+                by_inst = {}
+                for pin in timing.edges:
+                    by_inst.setdefault(pin_split(pin)[0], []).append(pin)
             input_pins = [
-                pin for pin in timing.edges
-                if pin_split(pin)[0] == latch_inst and not is_output(pin)
+                pin for pin in by_inst.get(latch_inst, ())
+                if not is_output(pin)
             ]
             controllers = {
                 source for pin in input_pins
@@ -1449,6 +1462,31 @@ def rule_c_links(n, margin, own_ps, route_ps, best):
     return line_links(n, margin, own_ps, route_ps, best / n, floor=1)
 
 
+def prune_dead(edges, dead):
+    """Cut the false arcs `dead` {(src, dst)} out of `edges` in place; -> the number of arcs cut.  (corner_audit's
+    CA_FAST puts its own in place: in a forked run it re-cuts only the pins the base run cut, fingerprint carried.)"""
+    cut = 0
+    for src in list(edges):
+        keep = [(d, w) for d, w in edges[src] if (src, d) not in dead]
+        cut += len(edges[src]) - len(keep)
+        edges[src] = keep
+    return cut
+
+
+def back_map(edges):
+    """{pin: {the pins with an arc into it}} (CA_FAST: the base run's, in a fresh dict)."""
+    back = defaultdict(set)
+    for src, lst in edges.items():
+        for dst, _ in lst:
+            back[dst].add(src)
+    return back
+
+
+def no_storage(edges, stops):
+    """`edges` without the storage nodes' arcs out: the graph the combinational-cycle check walks."""
+    return {s: lst for s, lst in edges.items() if s not in stops}
+
+
 def routed_graph(sdf):
     """The timing graph of a routed SDF as every rule sees it: false arcs cut,
     the reverse map, and the storage nodes the walks stop at.  Raises on the
@@ -1751,11 +1789,7 @@ def main():
     dead, jpath = false_arcs(edges)
     if dead:
         before = len(storage_nodes(edges))
-        cut = 0
-        for src in list(edges):
-            keep = [(d, w) for d, w in edges[src] if (src, d) not in dead]
-            cut += len(edges[src]) - len(keep)
-            edges[src] = keep
+        cut = prune_dead(edges, dead)
         after = len(storage_nodes(edges))
         # storage_nodes IS the census of latches and C-elements -- a LUT that
         # feeds its own input, and nothing else.  Cutting an arc must never
@@ -1773,10 +1807,7 @@ def main():
     elif not jpath.exists():
         print(f"false arcs   no routed netlist at {jpath} -- NOT pruned, and a "
               f"shared LUT6_2 site will report paths that cannot happen")
-    back = defaultdict(set)
-    for src, lst in edges.items():
-        for dst, _ in lst:
-            back[dst].add(src)
+    back = back_map(edges)
 
     stops = storage_nodes(edges)
 
@@ -1785,7 +1816,7 @@ def main():
     # a ring of combinational gates with no rendezvous in it -- a real
     # combinational loop, and one no matched delay can be sized against.  Say
     # which pins, and stop.
-    acyclic = {s: lst for s, lst in edges.items() if s not in stops}
+    acyclic = no_storage(edges, stops)
     left = {p for p in state_nodes(acyclic) if is_output(p)}
 
     # --osc removes a DECLARED oscillator's pins from the abort set -- and
