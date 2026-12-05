@@ -14377,3 +14377,11 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
   with board_rebuild.sh. Filed once 4 non-memory specs (gcd, fold64 on pre-v19 fixtures; collatz, xorshift) rebuild
   locally to their sdf, so 61 farm tasks do not die at REBUILD-FAILED.
 - Board item rebuilds: 25 of 30 at their farm sdf, none refused.
+### progress 10:07 (**lutval_61 FILED**: lutvar.patch against HEAD's GLS on v18's 61 seed-1 in-place routes, prediction 61 / 61 IDENTICAL; the board item's 32 memory routes all rebuilt to their farm sdf, fasm md5s filled)
+- Local rebuilds at bc6ae9838d on npnr_a18: v18mem's 31 seed-1 memory routes + sobel s3 (3b_r1), 32 of 32 OK at their farm
+  sdf, 0 refused; v18s1 probe gcd (pre-v19 fixture), fold64 (pre-v19 fixture), collatz OK; xorshift building.
+- **lutval_61** (61 tasks, 2 cores, 720 min): research/tools/glsfast/glsval.sh per route, old = HEAD, new = HEAD +
+  research/data/glsfast/lutvar.patch (new1, new2). Pass = 61 / 61 IDENTICAL (verdict + every BENCH / RUNT / MEMPORT /
+  RAMB18 line). **Prediction: 61 / 61 IDENTICAL; gate wall new2 / old summed 0.70-0.95** (the draw compiles gsplit's split
+  netlist, 21-107 s CPU on v19 locally; the 3x was the dump's full-netlist compile, not in this check).
+- Board item: dry run and negative control re-running with the 32 specs.
