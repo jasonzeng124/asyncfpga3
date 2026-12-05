@@ -1,0 +1,77 @@
+diff --git a/xilinx/line_size.cc b/xilinx/line_size.cc
+index 0bebfa27..b1d88c52 100644
+--- a/xilinx/line_size.cc
++++ b/xilinx/line_size.cc
+@@ -332,9 +332,7 @@ static bool resize_line(Arch *arch, Chain &ch, LineState &ls, int m, std::set<Id
+         side = ctx->nets.at(ls.side).get();
+     }
+     const ElemTemplate &t = ls.tmpl;
+-    disconnect_port(ctx, tail, id_O6);
+-    CellInfo *prev = tail;
+-    for (int k = n; k < m; k++) {
++    auto make_elem = [&](int k) {
+         IdString cn = ctx->id(ch.base + ".chain.g[" + std::to_string(k) + "].u");
+         if (ctx->cells.count(cn))
+             log_error("sizer: cell %s exists\n", cn.c_str(ctx));
+@@ -351,6 +349,61 @@ static bool resize_line(Arch *arch, Chain &ch, LineState &ls, int m, std::set<Id
+         }
+         CellInfo *c = nc.get();
+         ctx->cells[cn] = std::move(nc);
++        return c;
++    };
++    // The new elements go in before the line's last element, which keeps its output net and that net's route: the
++    // line's exit hop (to its join, often several sinks) is not routed again.  Appended after the last element, the
++    // exit net was ripped and re-routed from the new one, and a re-route that found a shorter path than the first
++    // route's gave back most of what the element added (12-05: 11 of 118 lines grown on three kernels gained under a
++    // quarter of their own elements' cost, a few nothing or less, and each was padded again a round later).  Names
++    // stay in chain order: the last element is renamed g[m-1], the new ones are g[n-1..m-2].
++    CellInfo *pred = n >= 2 ? ch.el[n - 2] : nullptr;
++    NetInfo *sin = pred != nullptr ? get_net_or_empty(pred, id_O6) : nullptr;
++    IdString tail_in;
++    if (sin != nullptr && sin->users.size() == 1 && sin->users.at(0).cell == tail)
++        tail_in = sin->users.at(0).port;
++    if (tail_in != IdString()) {
++        IdString tn = ctx->id(ch.base + ".chain.g[" + std::to_string(m - 1) + "].u");
++        if (ctx->cells.count(tn))
++            log_error("sizer: cell %s exists\n", tn.c_str(ctx));
++        {
++            std::unique_ptr<CellInfo> up = std::move(ctx->cells.at(tail->name));
++            ctx->cells.erase(tail->name);
++            up->name = tn;
++            ctx->cells[tn] = std::move(up);
++        }
++        disconnect_port(ctx, tail, tail_in);
++        rip.insert(sin->name);
++        CellInfo *prev = pred;
++        NetInfo *cur = sin;
++        std::vector<CellInfo *> added;
++        for (int k = n - 1; k < m - 1; k++) {
++            CellInfo *c = make_elem(k);
++            connect_port(ctx, cur, c, t.port_i0);
++            if (side != nullptr)
++                connect_port(ctx, side, c, t.port_i1);
++            NetInfo *s = ctx->createNet(fresh_net(ctx, ch.base + ".chain.s[" + std::to_string(k) + "]"));
++            connect_port(ctx, s, c, id_O6);
++            ctx->assignCellInfo(c);
++            if (!place_near(ctx, c, ctx->getBelLocation(prev->bel)))
++                log_error("sizer: no free LUT site near %s for %s\n", prev->name.c_str(ctx), c->name.c_str(ctx));
++            rip.insert(s->name);
++            added.push_back(c);
++            prev = c;
++            cur = s;
++        }
++        connect_port(ctx, cur, tail, tail_in);
++        ctx->assignCellInfo(tail);
++        ch.el.insert(ch.el.end() - 1, added.begin(), added.end());
++        ec.grown++;
++        ec.added += m - n;
++        return true;
++    }
++    disconnect_port(ctx, tail, id_O6);
++    CellInfo *prev = tail;
++    for (int k = n; k < m; k++) {
++        CellInfo *c = make_elem(k);
++        IdString cn = c->name;
+         NetInfo *s = ctx->createNet(fresh_net(ctx, ch.base + ".chain.s[" + std::to_string(k) + "]"));
+         connect_port(ctx, s, prev, id_O6);
+         connect_port(ctx, s, c, t.port_i0);

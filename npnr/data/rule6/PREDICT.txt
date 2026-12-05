@@ -46,3 +46,24 @@ the variant 1-2 fewer, elements within +-3 of the baseline's, same bench clock; 
 
 2026-12-05T18:21Z the same on lfsrfind s2 (v19u_2 task 6, sizer_0: 6 rounds). Predict: baseline 6 rounds (as the farm),
 variant 4-5, elements within +-2, same bench clock.
+  RESULT 18:37Z: lfsrfind s2: baseline = the farm's run (6 rounds, 150 elements); the variant CLEAN in 5, identical
+  final sizes. As predicted (4-5).
+
+2026-12-05T18:37Z a18 placement fix (tc/dev = x34 + line_size.cc: a grown line's new element keeps the old tail's
+distance to the sinks), on top of the race check every round (wt/tlr), fold64 s2 and lfsrfind s2 in place.  Over 118
+growths on x34, 11 gained < 0.25 of the line's own element cost and were padded again.  Predict: no growth below 0.5
+of its own element cost (gain.py); fold64 4 rounds or fewer, lfsrfind 4 (its ulink_n54 re-pad gone); elements within
++-3 of x34's; bench clock may move (round 2+ routes change).
+  RESULT 19:17Z: WRONG. The placement change moved nothing that mattered: the same three growths gained 137 / 63
+  / -16 ps (the new element went into the old tail's own slice). Cause found: a18 rips and re-routes the line's EXIT net
+  from the new tail, and the re-route is shorter than the first route's (lfsrfind ulink_n54: -241 / -172 ps to two
+  sinks). fold64 4 rounds 433 elements, lfsrfind 5 rounds 150. Change reverted (kept: scratch/race/a19_place_sinkdist.diff).
+
+2026-12-05T19:17Z a18 growth by insertion (tc/dev c9d0f010 = x34 + line_size.cc: new elements go in before the line's
+last element, which keeps its output net and route; the last element is renamed g[m-1]), on wt/tlr, fold64 s2 and
+lfsrfind s2.  Predict: every growth gains >= 0.5 of the line's own element cost (gain.py); lfsrfind 4 rounds (its
+ulink_n54 re-pad gone), fold64 <= 4; elements within +-3; the rule parses every line (no size_io / find_chains error).
+  RESULT 19:54Z: partly wrong. The exit route now stays identical, but fold64's ulink_n96 still gained -51 ps:
+  the hop split (g[1] -> old tail, same slice) had been routed at 576 ps slow, and its re-route is 298 + 127 + an IO.
+  Under-gains < 0.25 of own cost: 1 of 31 growths (x34: 11 of 118), < 0.5: 3 of 31. Rounds: fold64 5 (x34 + tlr: 4),
+  lfsrfind 5 (5). Rounds move with the whole trajectory from round 2, so two runs cannot judge it. Parked.

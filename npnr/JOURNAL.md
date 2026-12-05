@@ -443,6 +443,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   source. All knobs off when unset (checked byte for byte at each step).
 
 ## Later (small ideas, one line each)
+- (12-05) a18's growth gives back delay where it re-routes a detour: 11 of 118 growths gained under a quarter of an
+  element, and each was padded again. Insertion before the tail keeps the exit route (1 of 31 then); splitting the
+  least-detoured hop is next. Needs a multi-kernel A/B (npnr/data/race/README.md).
 - (12-05) Best-of-N placement inside one nextpnr run: the oracle best of v18's 4 seeds is 4.0 % on P and 3.4 % on call
   latency (geomean; npnr/data/v18seeds/). A real chooser gets less, for N placements and their sizing.
 - (12-04, 12-05) The flow's rule() on an in-place route repeats the sizer's last round (15.4 % of v18's rule phase;

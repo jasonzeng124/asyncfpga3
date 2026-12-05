@@ -1,0 +1,70 @@
+diff --git a/xilinx/line_size.cc b/xilinx/line_size.cc
+index 0bebfa27..61c1aa25 100644
+--- a/xilinx/line_size.cc
++++ b/xilinx/line_size.cc
+@@ -197,10 +197,16 @@ bool pins_free(Context *ctx, BelId bel)
+ }
+ 
+ // the nearest LUT site (6LUT, its 5LUT free too, no route on their pins) to `at` that is legal for c; binds c there
+-bool place_near(Context *ctx, CellInfo *c, Loc at, int maxr = 40)
++// sink (a line's new element): among the nearest free sites, the one whose Manhattan distance to the line's sinks (their
++// centroid, in half tiles) is closest to keep2, the old tail's.  The line's exit hop then stays about as long as it was,
++// so an element adds what an element costs: placed toward the sinks, the exit hop shrank and gave most of it back (12-05:
++// 11 of 118 lines grown on three kernels gained under a quarter of their own elements' cost, a few nothing, and each was
++// padded again a round later).
++bool place_near(Context *ctx, CellInfo *c, Loc at, int maxr = 40, const std::pair<int, int> *sink2 = nullptr,
++                int keep2 = 0)
+ {
+     for (int r = 0; r <= maxr; r++) {
+-        std::vector<std::pair<std::array<int, 3>, BelId>> cand;
++        std::vector<std::pair<std::array<int, 4>, BelId>> cand;
+         for (int x = at.x - r; x <= at.x + r; x++)
+             for (int y = at.y - r; y <= at.y + r; y++) {
+                 if (std::max(std::abs(x - at.x), std::abs(y - at.y)) != r)
+@@ -220,11 +226,12 @@ bool place_near(Context *ctx, CellInfo *c, Loc at, int maxr = 40)
+                     // and binding a cell there makes that pip unavailable (router2 then fails to bind the arc)
+                     if (!pins_free(ctx, b) || (b5 != BelId() && !pins_free(ctx, b5)))
+                         continue;
+-                    cand.push_back({{std::abs(x - at.x) + std::abs(y - at.y), x * 4096 + y, l.z}, b});
++                    int dev = sink2 ? std::abs(std::abs(2 * x - sink2->first) + std::abs(2 * y - sink2->second) - keep2) : 0;
++                    cand.push_back({{dev, std::abs(x - at.x) + std::abs(y - at.y), x * 4096 + y, l.z}, b});
+                 }
+             }
+         std::sort(cand.begin(), cand.end(),
+-                  [](const std::pair<std::array<int, 3>, BelId> &a, const std::pair<std::array<int, 3>, BelId> &b) {
++                  [](const std::pair<std::array<int, 4>, BelId> &a, const std::pair<std::array<int, 4>, BelId> &b) {
+                       return a.first < b.first;
+                   });
+         for (auto &cd : cand) {
+@@ -332,6 +339,22 @@ static bool resize_line(Arch *arch, Chain &ch, LineState &ls, int m, std::set<Id
+         side = ctx->nets.at(ls.side).get();
+     }
+     const ElemTemplate &t = ls.tmpl;
++    // the line's sinks (centroid, half tiles) and the old tail's distance to them: each new element keeps it
++    std::pair<int, int> sink2{0, 0};
++    int nsink = 0;
++    for (auto &u : z->users)
++        if (u.cell != nullptr && u.cell->bel != BelId()) {
++            Loc l = ctx->getBelLocation(u.cell->bel);
++            sink2.first += l.x;
++            sink2.second += l.y;
++            nsink++;
++        }
++    int keep2 = 0;
++    if (nsink > 0) {
++        sink2 = {(2 * sink2.first + nsink / 2) / nsink, (2 * sink2.second + nsink / 2) / nsink};
++        Loc tl = ctx->getBelLocation(tail->bel);
++        keep2 = std::abs(2 * tl.x - sink2.first) + std::abs(2 * tl.y - sink2.second);
++    }
+     disconnect_port(ctx, tail, id_O6);
+     CellInfo *prev = tail;
+     for (int k = n; k < m; k++) {
+@@ -358,7 +381,7 @@ static bool resize_line(Arch *arch, Chain &ch, LineState &ls, int m, std::set<Id
+             connect_port(ctx, side, c, t.port_i1);
+         ctx->assignCellInfo(prev);
+         ctx->assignCellInfo(c);
+-        if (!place_near(ctx, c, ctx->getBelLocation(prev->bel)))
++        if (!place_near(ctx, c, ctx->getBelLocation(prev->bel), 40, nsink > 0 ? &sink2 : nullptr, keep2))
+             log_error("sizer: no free LUT site near %s for %s\n", prev->name.c_str(ctx), cn.c_str(ctx));
+         rip.insert(s->name);
+         ch.el.push_back(c);

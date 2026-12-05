@@ -40,3 +40,21 @@ only when the rule and the race check both are.
 
 **A second lever:** race_kappa's pad estimate under-shoots. A second race pad on the same link cost a round in 4 of
 the 6 runs: twoloops ulink_n113 in both runs, fold64's baseline, and lfsrfind in both runs.
+
+## a18's growth gives back delay where it re-routes a detour (`gain.py`; parked)
+- **Measure** (`gain.py`): each line grown between rounds, its gain to its sinks (slow-corner minimum) against its own
+  elements' cost.
+  - Over 118 growths in the six runs above: median 1.31, but 11 gained under a quarter, a few nothing or less, and
+    each of those was padded again a round later.
+- **Cause:** a18 appends an element after the last one and re-routes the line's exit net. A re-route of a few nets
+  finds shorter paths than the first, congested route took, and gives the element's delay back. lfsrfind ulink_n54:
+  -241 / -172 ps to two sinks.
+- **Tried:**
+  - Placing the new element at the old tail's distance from the sinks (`a19_place_sinkdist.diff`): no change. The
+    new element already went into the tail's own slice.
+  - Inserting before the last element (`a19_insert_before_tail.diff`, the last one renamed g[m-1]): the exit route
+    now stays identical, and growths under 0.25 fell to 1 of 31. But fold64's ulink_n96 still lost 51 ps: the
+    in-slice hop it split had been routed at 576 ps and re-routed at 298.
+- **Next, if taken up:** split the least-detoured hop. Rounds move with the whole trajectory from round 2, so judging
+  it needs a multi-kernel A/B, not single runs. Rounds with these two: fold64 5 / lfsrfind 5 (x34 with the race
+  change: 4 / 5).
