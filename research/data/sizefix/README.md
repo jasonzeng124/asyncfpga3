@@ -105,3 +105,18 @@ route, last round, status ctl / fix, lines whose proposal differs, elements ctl 
   (changed in the study above, on other rule inputs).
 - Rule time of one round (the last): 1.05-1.26x per route, summed 4359 -> 4857 s (1.11).
 So the fix's reach on the flow as it now is: iterative_sqrt (and one element on fill). Its A/B: suite13t_s5a_v20sz (8 tasks).
+
+## The flow A/B on v20: suite13t_s5a_v20sz (filed 2026-12-05 15:42, done 17:37 UTC) -- PARKED
+v20 + probe2b.patch against v20's own route of each (kernel, seed); 8 of 8 PASS 4 / 4 draws rule-CLEAN, EQUIVALENT.
+Call latency (lat_call_sum_ns) arm / control:
+
+| kernel | s1 | s2 | s3 | s4 | mean |
+|---|---|---|---|---|---|
+| iterative_sqrt | 4464 / 4482 = 0.996 | 4266 / 4266 = 1.000 | 4338 / 4338 = 1.000 (the same route: sdf 6e23c1e0 both) | 4398 / 4398 = 1.000 | **-0.1 %** |
+| fill | 1878 / 1884 = 0.997 | 1794 / 1794 = 1.000 | 1752 / 1752 = 1.000 (sdf bb27424f both) | 1698 / 1698 = 1.000 | -0.1 % |
+
+- **Predicted iterative_sqrt -5 % (-2 .. -10): wrong.** The four lines the fix shortens (fork-output links into steer selects)
+  are not on the path that sets a call's latency on these routes; on s3 the fixed rule did not even change the route.
+- **Decision (rule in the request header: adopt if iterative_sqrt <= -3 % and no task worse than +2 %): PARK.** probe2b.patch
+  stays in this directory, unlanded. Its one large gain was on the hand-built predicated collatz ring (8.006 -> 6.264 ns per
+  iteration), which the flow does not build; on the flow it reaches 2 of 24 seed-1 routes and moves neither.

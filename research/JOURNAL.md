@@ -14506,3 +14506,8 @@ Toolchain: installed $TC 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), flow nextp
 - sobel s4: 4b_r1 ran at 7bd496e921 (v18's head, the whole-netlist GLS): TIMEOUT, gls-sim 37512 s. 4b_r1_r1 = 2b_r1_r3's body
   (sobel s2: PASS in 5.6 h on v19's head) with S=4, from SHARED/state_v18/sobel_4 (48 files, trim-only). Predicted PASS in 4-7 h.
 - bqfill_v20 21 / 31; ouredge38_v20 waiting for cores; v20sz submitted.
+### progress 17:37 (**suite13t_s5a_v20sz: the sizer fix moves nothing on the flow** -- iterative_sqrt -0.1 %, fill -0.1 % (predicted -5 % / 0); 8 / 8 PASS rule-clean; **probe2b PARKED** by its decision rule)
+- Per seed (research/data/sizefix/README.md): iterative_sqrt 0.996 / 1.000 / 1.000 / 1.000 (s3: the same route, sdf 6e23c1e0),
+  fill 0.997 / 1.000 / 1.000 / 1.000. The lines it cuts are off the call's critical path. Negative result: the testbed's gain
+  was the hand ring's, which the flow does not build.
+- Lead closed: unroll_collatz lead 1 (the sizer fix) ends here; nothing lands.
