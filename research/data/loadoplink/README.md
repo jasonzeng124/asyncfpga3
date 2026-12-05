@@ -47,5 +47,10 @@ Prediction -5 % (0 .. -10) call latency against v18's routes; decision rule mean
 **First look, not a result (task 1 run locally, state saved to $SHARED/local_parts/v20lo):** iteration 0, untrimmed, PASS,
 EQUIVALENT, ffmux-clean, sdf 695de731: call 1713 bench cycles (both batches), against v18 s1's 1668 after its trims (its
 untrimmed P was 1.7 % above its trimmed). No sign of -5 % at this point. Its "P=683607" is the auto marker on a net that
-toggles once per row (32 inner iterations: 21363 ps each), not a slowdown: the latch changed which net has the longest run
-of equal intervals. The flow's trim compares P on one marker, so its decisions are unaffected.
+toggles once per row (32 inner iterations: 21363 ps each), not a slowdown: eventgraph.py's auto marker is the request net
+with the longest run of EQUAL rise intervals, and with the latch the inner loop's intervals are no longer all equal (two
+cycles of near periods now interact), so a per-row net wins. **A confound, not checked:** the flow's trim keeps a round only
+if its P drops (auto_size.sh) and scopes itself to the graph's critical cycle, both on whatever marker each run picks; if
+the marker switches between rounds, or the per-row graph's cycle is not the inner one, this arm's trims can differ from what
+the knob alone would give. The A/B's measure (call latency, the GLS draws) does not use the marker, but the route it
+measures was trimmed with it. Read v20lo's per-seed trim logs (auto/log.txt) before reading its call latencies.
