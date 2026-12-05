@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **14:10 UTC 12-05: bat6c done: rule6 (6ab + 6t) 0.878 of v19's rule CPU over the 38 paired runs, 114 / 114 outputs
+  SAME.** 6e's suite selfcheck (bat6e) is running; READY to research when it is clean.
+  - **twoloops s1 in-place, local, v19 rule** (scratch/tl/inplace.sh): round 1 bench clock 88.4 MHz (bar 83), so no
+    re-place at round 1. Rounds took 587 / 496 / 415 s, with short rows 42 -> 22 -> 11.
 - **13:35 UTC 12-05: research's rule-bound case (twoloops s1, v19u) rebuilt locally. On it, verify forks cost 8.6x a
   sensitivity fork; rule6e fixes their full Dijkstra (0.916 on top of 6ab + 6t). The 6 h looks like re-place
   attempts, not slow calls; a local in-place run is checking.** (npnr/data/rule6/README.md)

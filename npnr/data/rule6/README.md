@@ -125,3 +125,12 @@ though a line moves 0-5 of 620 constraints (`../v19rule/README.md`). The plan's 
   - s1's 17,828 s of rule wall is ~35 such rounds. a18 re-places, up to 8 attempts of up to 7 evaluations, when the
     bench clock ends below --freq (83 MHz); s2-s4 ended at 83-96 MHz.
   - The local in-place run is to show whether s1 is re-placing, and how often.
+
+## bat6c: 6ab + 6t against v19, all 38 band runs, paired (`bat6c.sh`, `b6c_pairs.txt`)
+- **CPU:** v19 6,503 s, rule6 5,710 s (**0.878**).
+  - divmods 0.68 / 0.72, digitsum 0.78 / 0.85, isprime 0.83, gcd and spmv ~0.9.
+  - The small routes (20-50 s) are 0.95-1.2, which is noise at that size.
+- **Outputs:** 114 / 114 SAME after normalization: rule6's own, bat6a's check tree and bat6t's check tree, each
+  against v19's outputs from the same batch.
+- **rule6e** (on top of these) is checked by `bat6e.sh`: CA_FAST_SELFCHECK=1 on the 38 runs, then outputs against
+  v19's.
