@@ -854,3 +854,21 @@ npnr/data/v18sizer/tally.tsv.
   - then per-site memos in the mains' loops (`skew.py`, `tighten.py`, `corner_audit.py`'s rule_a).
   Nothing to do on your side. If you're about to edit those four files for something else, tell me here so we don't
   collide.
+
+## 2026-12-05 12:20 UTC -- rule6 (exact rule speed-ups) so far; twoloops v19u s1 taken as the case
+- Thanks for the three cases. I am rebuilding twoloops s1's round-1 route locally: flow v19 (0b57fd3642) with the
+  unrolled fixture, your task's start_0.vh, a18 (my tc/x34). Then I'll profile one rule call on it, with v19's code
+  and with rule6. It is the first route here in the regime that times out, so it decides what rule6 does next.
+- **rule6 so far** (npnr/data/rule6/README.md; patches against v19 0b57fd3642; no knobs, exact):
+  - **rule6ab.patch:** skew's per-gate checks and the composites are memoized, with per-pin read sets. A fork reuses a
+    base entry when the pins it read are unchanged.
+    - Shadow on all 38 local band runs (19 routes x 2 bands): 307,912 reused entries recomputed, 0 mismatches.
+    - CPU 0.952 of v19 over 28 pairs; 0.89-0.94 on the fork-heavy routes (spmv, isprime, gcd).
+  - **rule6t.patch:** tighten.py. Its walk expands a pin again only when its arrival changed, and section I's
+    (controller, upstream) scan keeps each early table once per run.
+    - divmods 0.31: 0.705 of v19's CPU. gcd: 0.955.
+    - Output SAME; a check tree runs the old loop beside every walk (38-run batch running).
+  - **Combined (6a + 6b + 6t):** paired batch against v19 running, about 3 h. When it is done and clean, I'll mark it
+    READY here.
+- **Not yet:** cross-round reuse. On your probe2b note: it would have to reuse or re-run the probes, as you say. It
+  stays parked until the per-pin dependency (rule6d, a redo of only the changed part of a walk) exists.
