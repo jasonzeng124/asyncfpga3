@@ -1,0 +1,106 @@
+# ptcheck.py on research head ee03663254 (bdc/emit.py _store_looptoken), cloud/fixtures/frontend, BDC_AUTO=1 BDC_HOST_MEM=1; 2026-11-29T15:21Z
+
+## =1 on the four kernels (the ask)
+fill: mem_controller1: PATTERN ExitM M=control_merge1 px=1 -> memEnd_after_stores; stores=['store0'] T=cond_br12 x=falseResult_19 xb_pos=1; end join uend0_ujoin reads memEnd (out_after_stores)
+single_loop: mem_controller3: PATTERN ExitD  -> memEnd_after_stores_d; stores=['store2'] T=cond_br2 x=falseResult_8 xb_pos=1; no data result (the call's end is the memEnd ports)
+loop_path: mem_controller3: PATTERN ExitD  -> memEnd_after_stores_d; stores=['store2'] T=cond_br2 x=falseResult_8 xb_pos=1; no data result (the call's end is the memEnd ports)
+if_convert: mem_controller2: PATTERN ExitD  -> memEnd_after_stores_d; stores=['store1'] T=cond_br2 x=falseResult_4 xb_pos=1; no data result (the call's end is the memEnd ports)
+exit 0
+
+## negative control: --mutate nojoin (one defect in bdc's graph; must FAIL)
+fill: mem_controller1: FAIL a completion has {'addressResult_stdone': 0} readers, expected 1 (joinS)
+single_loop: mem_controller3: FAIL a completion has {'addressResult_5_stdone': 0} readers, expected 1 (joinS)
+loop_path: mem_controller3: FAIL a completion has {'addressResult_5_stdone': 0} readers, expected 1 (joinS)
+if_convert: mem_controller2: FAIL a completion has {'addressResult_1_stdone': 0} readers, expected 1 (joinS)
+exit 1
+
+## negative control: --mutate polarity (one defect in bdc's graph; must FAIL)
+fill: mem_controller1: FAIL the steer's back result does not go to the mux that makes c (polarity)
+single_loop: mem_controller3: FAIL the steer's back result does not go to the mux that makes c (polarity)
+loop_path: mem_controller3: FAIL the steer's back result does not go to the mux that makes c (polarity)
+if_convert: mem_controller2: FAIL the steer's back result does not go to the mux that makes c (polarity)
+exit 1
+
+## negative control: --mutate cond (one defect in bdc's graph; must FAIL)
+fill: mem_controller1: FAIL the condition fork's other output is not the condition of one cond_br (T)
+single_loop: mem_controller3: FAIL the condition fork's other output is not the condition of one cond_br (T)
+loop_path: mem_controller3: FAIL the condition fork's other output is not the condition of one cond_br (T)
+if_convert: mem_controller2: FAIL the condition fork's other output is not the condition of one cond_br (T)
+exit 1
+
+## negative control: --mutate end (one defect in bdc's graph; must FAIL)
+fill: mem_controller1: FAIL c_fin has more than one reader
+single_loop: mem_controller3: FAIL the ring's exit has 0 readers
+loop_path: mem_controller3: FAIL the ring's exit has 0 readers
+if_convert: mem_controller2: FAIL the ring's exit has 0 readers
+exit 1
+
+## negative control: BDC_STORE_NOJOIN=1 (research's own; must FAIL)
+fill: mem_controller1: FAIL store store0: 0 completion results
+single_loop: mem_controller3: FAIL store store2: 0 completion results
+loop_path: mem_controller3: FAIL store store2: 0 completion results
+if_convert: mem_controller2: FAIL store store1: 0 completion results
+exit 1
+
+## knob unset (must say KEPT)
+fill: mem_controller1: KEPT per-block join stdone_join_bb1
+single_loop: mem_controller3: KEPT per-block join stdone_join_bb1
+loop_path: mem_controller3: KEPT per-block join stdone_join_bb1
+if_convert: mem_controller2: KEPT per-block join stdone_join_bb1
+exit 0
+
+## every fixture (111), BDC_STORE_LOOPTOKEN=1: controllers the knob rewrote / kept; fixtures bdc refuses with or without the knob (LSQ, >2 accessors, RAM size, handshake.ram) counted
+fill: mem_controller1: PATTERN ExitM M=control_merge1 px=1 -> memEnd_after_stores; stores=['store0'] T=cond_br12 x=falseResult_19 xb_pos=1; end join uend0_ujoin reads memEnd (out_after_stores)
+if_convert: mem_controller2: PATTERN ExitD  -> memEnd_after_stores_d; stores=['store1'] T=cond_br2 x=falseResult_4 xb_pos=1; no data result (the call's end is the memEnd ports)
+iir: mem_controller3: KEPT per-block join stdone_join_bb1
+image_resize: mem_controller1: KEPT per-block join stdone_join_bb2
+loop_path: mem_controller3: PATTERN ExitD  -> memEnd_after_stores_d; stores=['store2'] T=cond_br2 x=falseResult_8 xb_pos=1; no data result (the call's end is the memEnd ports)
+matrix: mem_controller3: KEPT per-block join stdone_join_bb4
+mul_example: mem_controller1: KEPT per-block join stdone_join_bb1
+nested_loop: mem_controller3: KEPT per-block join stdone_join_bb2
+share_test_2: mem_controller1: KEPT per-block join stdone_join_bb1
+simple_example_1: mem_controller1: KEPT per-block join stdone_join_mem_controller1
+single_loop: mem_controller3: PATTERN ExitD  -> memEnd_after_stores_d; stores=['store2'] T=cond_br2 x=falseResult_8 xb_pos=1; no data result (the call's end is the memEnd ports)
+sobel: mem_controller4: KEPT per-block join stdone_join_bb10
+spmv: mem_controller5: KEPT per-block join stdone_join_bb3
+stencil_2d: mem_controller3: KEPT per-block join stdone_join_bb5
+test_flatten_array: mem_controller2: KEPT per-block join stdone_join_bb3
+test_memory_1: mem_controller1: KEPT per-block join stdone_join_bb1
+test_memory_2: mem_controller1: KEPT per-block join stdone_join_bb1
+test_stdint: mem_controller1: KEPT per-block join stdone_join_bb1
+vector_rescale: mem_controller1: KEPT per-block join stdone_join_bb1
+video_filter: mem_controller3: KEPT per-block join stdone_join_bb2
+video_filter: mem_controller4: KEPT per-block join stdone_join_bb2
+video_filter: mem_controller5: KEPT per-block join stdone_join_bb2
+while_loop_3: mem_controller1: KEPT per-block join stdone_join_mem_controller1
+PATTERN 4, FAIL 0, KEPT 19, EMIT-FAILED 46, no store 44
+
+## every fixture (111), BDC_STORE_LOOPTOKEN=2: controllers the knob rewrote / kept; fixtures bdc refuses with or without the knob (LSQ, >2 accessors, RAM size, handshake.ram) counted
+fill: mem_controller1: PATTERN ExitM M=control_merge1 px=1 -> memEnd_after_stores; stores=['store0'] T=cond_br12 x=falseResult_19 xb_pos=1; end join uend0_ujoin reads memEnd (out_after_stores)
+if_convert: mem_controller2: PATTERN ExitD  -> memEnd_after_stores_d; stores=['store1'] T=cond_br2 x=falseResult_4 xb_pos=1; no data result (the call's end is the memEnd ports)
+iir: mem_controller3: KEPT per-block join stdone_join_bb1
+image_resize: mem_controller1: PATTERN exitjoin slt_exit_mem_controller1 (x=falseResult_13) -> exitjoin_after_stores; stores=['store1'] T=cond_br7
+loop_path: mem_controller3: PATTERN ExitD  -> memEnd_after_stores_d; stores=['store2'] T=cond_br2 x=falseResult_8 xb_pos=1; no data result (the call's end is the memEnd ports)
+matrix: mem_controller3: KEPT per-block join stdone_join_bb4
+mul_example: mem_controller1: PATTERN ExitD  -> memEnd_after_stores_d; stores=['store1'] T=cond_br2 x=falseResult_3 xb_pos=1; no data result (the call's end is the memEnd ports)
+nested_loop: mem_controller3: PATTERN exitjoin slt_exit_mem_controller3 (x=falseResult_14) -> exitjoin_after_stores; stores=['store2'] T=cond_br5
+share_test_2: mem_controller1: PATTERN ExitD  -> memEnd_after_stores_d; stores=['store1'] T=cond_br3 x=falseResult_5 xb_pos=1; no data result (the call's end is the memEnd ports)
+simple_example_1: mem_controller1: KEPT per-block join stdone_join_mem_controller1
+single_loop: mem_controller3: PATTERN ExitD  -> memEnd_after_stores_d; stores=['store2'] T=cond_br2 x=falseResult_8 xb_pos=1; no data result (the call's end is the memEnd ports)
+sobel: mem_controller4: KEPT per-block join stdone_join_bb10
+spmv: mem_controller5: KEPT per-block join stdone_join_bb3
+stencil_2d: mem_controller3: KEPT per-block join stdone_join_bb5
+test_flatten_array: mem_controller2: PATTERN exitjoin slt_exit_mem_controller2 (x=falseResult_20) -> exitjoin_after_stores; stores=['store1'] T=cond_br10
+test_memory_1: mem_controller1: PATTERN ExitM M=control_merge1 px=1 -> memEnd_after_stores; stores=['store1'] T=cond_br7 x=falseResult_11 xb_pos=1; no data result (the call's end is the memEnd ports)
+test_memory_2: mem_controller1: PATTERN ExitM M=control_merge1 px=1 -> memEnd_after_stores; stores=['store1'] T=cond_br7 x=falseResult_11 xb_pos=1; no data result (the call's end is the memEnd ports)
+test_stdint: mem_controller1: PATTERN ExitD  -> memEnd_after_stores_d; stores=['store1'] T=cond_br3 x=falseResult_5 xb_pos=1; no data result (the call's end is the memEnd ports)
+vector_rescale: mem_controller1: PATTERN ExitD  -> memEnd_after_stores_d; stores=['store1'] T=cond_br3 x=falseResult_5 xb_pos=1; no data result (the call's end is the memEnd ports)
+video_filter: mem_controller3: KEPT per-block join stdone_join_bb2
+video_filter: mem_controller4: KEPT per-block join stdone_join_bb2
+video_filter: mem_controller5: KEPT per-block join stdone_join_bb2
+while_loop_3: mem_controller1: KEPT per-block join stdone_join_mem_controller1
+PATTERN 13, FAIL 0, KEPT 10, EMIT-FAILED 46, no store 44
+
+## knob unset over all 111 fixtures: the same 46 refused (bdc refuses them with or without the knob); 23 controllers with a store, all KEPT
+
+## the ring's back edge in the emitted Verilog (=1): fill, single_loop, loop_path, if_convert each have bd_pipe N=3 on ulink_n_slt_back_<mc> (the ring's only storage; mux / join / steer are combinational)
