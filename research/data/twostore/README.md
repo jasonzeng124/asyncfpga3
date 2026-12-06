@@ -45,3 +45,6 @@ them. Its README named what would pay: the two stores in parallel on the RAM's t
   port B"; BDC_STORE_OPLINK: 2 stages on the five store operands.
 
 ## The A/B: suite13t_s5a_v21ps (fill x seeds 1-4, flow v21 + BDC_PSTORE=1) -- prediction in its header
+- **FILED 2026-12-06 03:3x UTC**, after its task 1 ran here to the first routed iteration: fill s1 iteration 0 P = 24411 ps
+  per trip (12.2 ns per iteration; v20's fill 17.7, v20fp's chained pair 22.5), EQUIVALENT, ffmux-clean, rule CLEAN. One
+  iteration of one seed: not the A/B's number (call latency after the flow's loop and trims, 4 seeds).
