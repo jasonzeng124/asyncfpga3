@@ -18,9 +18,10 @@ pays the ring's handshake / control (the exit test, the condition's fork to ever
    a W*W/2-primitive divider in the preheader), an intrinsic call the input did not have, an undef left anywhere.
    Also refused: more loads / stores than the input had (each copy and the remainder is another accessor of the
    array's port, and bdc's port takes at most 2: bdc/emit.py _resolve_mem_accessors).
-   FE_UNROLL_MEMOK=1 (opt-in, 2026-12-06, a testbed: research/data/bank) lifts that refusal: the copies' accessors are
-   then bdc's to take or refuse (bdc/emit.py BDC_MEM_BANK takes an in-place pair's two copies when their addresses
-   split by parity, and refuses everything else with four accessors). Unset: unchanged.
+   FE_UNROLL_MEMOK=1 (opt-in, 2026-12-06: research/data/bank, research/data/unrollmem) lifts that refusal: the copies'
+   accessors are then bdc's to take (the arbiter tree, bdc/mem.py _emit_port_arb_tree; or, with BDC_MEM_BANK=1, two
+   parity banks for an in-place pair's two copies), and bdc/frontend.sh makes a kernel whose unrolled form has an LSQ
+   again without the knob. Unset: unchanged.
    Before the check, llvm.smin / smax / umin / umax / abs (SCEV writes the trip count of a loop with two exit bounds as
    a min) become icmp + select, exactly. Nothing unrolled (-pass-remarks=loop-unroll): KERNEL is written out unchanged.
 Prints one line: what was unrolled (or why not), and KERNEL's instruction count before / after."""
