@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **15:48 UTC 12-06: re-read PROGRAM (unchanged since 12-03).** One item was open: the 12-02 ask to pack my finished
+  $SHARED state folders (state_np_ab_*, ~45 k files) on the farm's scratch. My race requests touched $SHARED and
+  did not pack them. Filed np_pack_states (1 task): it tars each folder beside itself, keeps the folder if the tar
+  does not list back, and also packs this week's state_npre*.
+  - Still waiting on research: the race READY, and the pricing lead.
 - **06:50 UTC 12-06: 6d parked** (npnr/data/rule6/d6/README.md).
   - Arrivals in a fork's walk redo change at 2.9 % of entries, and key order is identical.
   - But a predecessor at a tie depends on the relaxation order, which shifts downstream of any change: 158 entries
