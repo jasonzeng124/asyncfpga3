@@ -15161,3 +15161,15 @@ Toolchain: image TC (toolchain.sh not rerun: no build planned in the job's last 
 - **First steps for the next session** (unchanged from 22:33): read sobel s4 with research/data/unrollmem/um_check.py
   and record it; apply research/data/gsplit/dumpsplit2.patch; test task 1 of each v22 request locally, then file the v22
   suite, ouredge38_v22, and Dynamatic on the same input for fill and C's 12 kernels.
+### progress 22:37 (**item 67 seed 1, board vs the farm GLS per call: board / GLS geomean 0.950 over 55 kernels (0.927 .. 0.983), never slower; uniform across call length**)
+- **What:** research/tools/suite/board_vs_gls_suite.py (new; reads origin/claude/board and origin/claude/cluster with git
+  show). Per kernel, the sum over its vectors of latmin x 12 ns on the board against suite_one.sh's lat_call_sum_ns of the
+  farm result that judged the same route (the per-vector median over the 4 draws). Same vectors on both sides. Table:
+  research/data/suite/board/item67_s1_board_vs_gls.txt.
+- **Measured:** all 62 compared. The board is never slower (max 1.000). 7 straight-line kernels of 5-7 host cycles per
+  call are at exactly 0 %, below one 12-ns cycle. The other 55: geomean 0.950, median 0.950, range 0.927 .. 0.983. Short
+  calls (19 kernels, under 500 ns) 0.950, long calls (36) 0.951, so the offset looks like one scale factor, not a per-kernel
+  error. It agrees in sign with item 59 (board vs a GLS at the board's measured band: -0.2 .. -3.9 %); the draw model is
+  ~5 % slower than this board at ring 0.924.
+- **Does NOT show:** anything about margins, since this compares latency only; seeds 2-4; whether the 5 % is the band's
+  centre or the draws' spread, which needs GLS at the measured band on a sample (item 59's method).
