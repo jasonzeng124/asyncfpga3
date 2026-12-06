@@ -14,11 +14,12 @@ timed from prjxray's delay database, and then on an EBAZ4205 board (Zynq xc7z010
   right in the gate-level simulation, at four draws of the delay model. The 62nd (sobel) runs past the build farm's
   12-hour task limit. On the board, all 219 routes v16 produced across four placement seeds got every call right,
   1,847 of 1,847, against expected values compiled from the C source.
-- **It is about as fast as Dynamatic overall, and the spread is wide.** Per loop iteration, with both compilers'
-  circuits timed by the same delay model at this board's measured delay band, ours take 0.94x as long as Dynamatic's
-  (geometric mean over 37 distinct circuits). Where Dynamatic needs several clock cycles per iteration we are up to
-  3x faster. On loops it runs at one iteration per clock we are 1.5x to 2.6x slower. The 0.94 flatters us
-  somewhat; see [Against Dynamatic](#against-dynamatic).
+- **Overall it is a little slower than Dynamatic, and the spread is wide.** With each compiler's circuits pushed to
+  the edge where the gate-level simulation first gets a call wrong (same delay model, this board's measured delay
+  band), ours take 1.08x as long as Dynamatic's (geometric mean over 36 kernels, flow v16). On memory-heavy and
+  multi-cycle kernels ours is up to 2.5x faster; on tight loops that Dynamatic runs at one iteration per clock it is
+  1.4x to 3x slower. As the two flows actually ship their circuits, ours take 0.71x as long, but most of that gap is
+  the margin nextpnr's static timing leaves on Dynamatic's clock. See [Against Dynamatic](#against-dynamatic).
 - **The slow cases have one cause.** A loop pays roughly 7 to 9 ns every time a value goes around it, for the
   handshakes and the wires between stages, however little work the loop does. See [The per-trip floor](#the-per-trip-floor).
 
@@ -54,74 +55,84 @@ our collatz, trimmed to the shortest delays the simulation accepts, failed one c
 
 ## Against Dynamatic
 
-Both sides are compiled from the same C, placed and routed with nextpnr-xilinx, and timed by the same delay model at
-the delay band this board measured. Dynamatic's time per iteration is its static clock period times its simulated
-cycles per iteration. The ratio is ours over Dynamatic's: below 1 means ours is faster.
+Both sides are compiled from the same C (the plain, rolled source), placed and routed with nextpnr-xilinx at four
+seeds, and simulated in the same gate-level model at the delay band this board measured. Each route is then pushed to
+its edge. For Dynamatic, the clock period is lowered until a call fails. For ours, every matched delay on the route is
+shortened together, by LUT contents alone with no re-route, until a call fails. The ratio is ours over Dynamatic's
+time for the same calls at the last step that passed: below 1 means ours is faster.
 
-| Dynamatic's cycles per iteration | kernels | ours / Dynamatic |
+| Dynamatic's cycles per iteration | kernels | ours / Dynamatic at the edge |
 |---|---|---|
-| 5 or more (memory, multiplies, dividers) | 20 | 0.34 to 1.07 |
-| about 2 to 3.5 | 7 | 0.58 to 2.10 |
-| 1 | 11 | 1.48 to 2.58 |
-| geometric mean, 37 distinct circuits | | **0.94** (0.985 with both at prjxray's slowest corner) |
+| 5 or more (memory, multiplies, dividers) | 18 | 0.41 to 1.43 |
+| about 2 to 3.5 | 7 | 1.15 to 1.84 |
+| 1 | 11 | 1.43 to 2.97 |
+| geometric mean, 36 kernels | | **1.08** (as shipped: 0.71) |
 
 <details>
-<summary>Every kernel (flow v16)</summary>
+<summary>Every kernel (flow v16's routes)</summary>
 
-| kernel | Dynamatic cycles / iter | ours / Dynamatic |
-|---|---|---|
-| digitdiv | 40.0 | 0.34 |
-| digitsum | 40.0 | 0.34 (same circuit as digitdiv, counted once in the mean) |
-| sumi3_mem | 9.99 | 0.34 |
-| mul_example | 9.91 | 0.40 |
-| horner | 5.00 | 0.43 |
-| memsum | 5.98 | 0.43 |
-| dot2 | 5.98 | 0.45 |
-| share_test_1 | 6.00 | 0.45 |
-| iterative_sqrt | 9.98 | 0.47 |
-| gather | 6.98 | 0.49 |
-| vector_rescale | 6.00 | 0.49 |
-| share_test_2 | 8.92 | 0.55 |
-| fir | 6.00 | 0.57 |
-| branchloop | 3.44 | 0.58 |
-| ipow | 5.00 | 0.61 |
-| if_convert | 6.00 | 0.64 |
-| while_loop_3 | 5.00 | 0.71 |
-| iir | 6.00 | 0.82 |
-| nested_loop | 6.00 | 0.96 |
-| video_filter | 5.93 | 1.04 |
-| single_loop | 6.00 | 1.07 |
-| if_loop_2 | 1.99 | 1.11 |
-| if_loop_1 | 1.99 | 1.17 |
-| binary_search | 3.02 | 1.32 |
-| collatz | 1.00 | 1.48 |
-| loop_path | 2.00 | 1.50 |
-| collatz64 | 1.00 | 1.69 |
-| iterative_division | 1.00 | 1.69 |
-| lfsrfind | 2.00 | 1.72 |
-| fold64 | 1.00 | 1.78 |
-| twoloops | 1.00 | 1.79 |
-| xorshift | 1.00 | 1.96 |
-| countloop | 1.00 | 2.00 |
-| varshift | 1.00 | 2.02 |
-| sqrtsub | 1.00 | 2.05 |
-| image_resize | 1.97 | 2.10 |
-| quadrec | 1.00 | 2.30 |
-| fill | 1.00 | 2.58 |
+| kernel | Dynamatic cycles / iter | ours / Dynamatic at the edge | as shipped |
+|---|---|---|---|
+| mul_example | 9.91 | 0.41 | 0.29 |
+| sumi3_mem | 9.99 | 0.42 | 0.23 |
+| digitdiv | 40.00 | 0.47 | 0.27 |
+| digitsum | 40.00 | 0.47 (same circuit as digitdiv, counted once) | 0.27 |
+| horner | 5.00 | 0.51 | 0.34 |
+| iterative_sqrt | 9.98 | 0.53 | 0.35 |
+| vector_rescale | 6.00 | 0.53 | 0.35 |
+| memsum | 5.98 | 0.56 | 0.33 |
+| gather | 6.98 | 0.58 | 0.39 |
+| dot2 | 5.98 | 0.59 | 0.39 |
+| share_test_1 | 6.00 | 0.60 | 0.35 |
+| fir | 6.00 | 0.69 | 0.37 |
+| ipow | 5.00 | 0.78 | 0.51 |
+| while_loop_3 | 5.00 | 0.78 | 0.56 |
+| iir | 6.00 | 0.85 | 0.56 |
+| if_convert | 6.00 | 0.91 | 0.46 |
+| nested_loop | 6.00 | 1.06 | 0.67 |
+| if_loop_1 | 1.99 | 1.15 | 0.84 |
+| single_loop | 6.00 | 1.25 | 0.74 |
+| if_loop_2 | 1.99 | 1.27 | 0.77 |
+| binary_search | 3.02 | 1.41 | 0.96 |
+| video_filter | 5.93 | 1.43 | 1.06 |
+| iterative_division | 1.00 | 1.43 | 1.21 |
+| branchloop | 3.44 | 1.45 | 1.25 |
+| loop_path | 2.00 | 1.47 | 1.06 |
+| collatz | 1.00 | 1.55 | 0.94 |
+| lfsrfind | 2.00 | 1.56 | 1.33 |
+| collatz64 | 1.00 | 1.62 | 0.99 |
+| twoloops | 1.00 | 1.76 | 1.16 |
+| image_resize | 1.97 | 1.84 | 1.48 |
+| xorshift | 1.00 | 1.96 | 1.36 |
+| varshift | 1.00 | 1.96 | 1.47 |
+| sqrtsub | 1.00 | 2.09 | 1.37 |
+| countloop | 1.00 | 2.15 | 1.36 |
+| fold64 | 1.00 | 2.20 | 1.16 |
+| quadrec | 1.00 | 2.51 | 1.59 |
+| fill | 1.00 | 2.97 | 1.77 |
+| share_test_2 | 8.92 | no Dynamatic edge (below) | - |
 
-Source: `research/data/suite/headline_v16/v16final_corner_namefix.md` on `claude/research`, column "both measured".
-isprime and stencil_2d are left out of every mean because the two sides' per-iteration figures time different loops.
+Source: `research/data/headline38/` on `claude/research`. Each ratio is over the routes both sides have (four seeds
+each, a few missing). "As shipped" times ours with the delays the flow sized and Dynamatic at nextpnr's static clock
+period. share_test_2 is out of the mean: the bitstream decoder that builds the simulated netlist does not yet model a
+DSP48 cascade that Dynamatic's routes use. isprime and stencil_2d are not in the set, because the two sides' figures
+time different loops.
 
 </details>
 
 What to keep in mind when reading these numbers:
 
-- **The static period is pessimistic for Dynamatic.** On the board, Dynamatic's collatz ran at 133 to 148 MHz on four
-  routes, 1.3x to 1.5x faster than its static period and 1.05x to 1.20x faster than our simulation predicted for it.
-  Our own collatz has less hidden room (above). A comparison with each design at the edge where it starts failing,
-  in the same simulation, is running on the build farm now.
+- **On collatz, silicon moves the two sides in opposite directions.** On the board, Dynamatic's collatz ran 1.05x to
+  1.20x past its simulated edge (133 to 148 MHz on four routes). Ours, trimmed to its simulated edge, failed one call
+  on 2 of 4 routes. With both at their silicon edges, ours / Dynamatic on collatz is 1.83 per iteration, against 1.55
+  in the table. That is one kernel; suite-wide it is not measured.
+- **Our times include the test bench's handshake**, a fixed 36 ns per call that Dynamatic's period-times-cycles figure
+  does not have. Without it the mean is 1.04.
+- **These are flow v16's routes.** Flow v20 unrolls counted loops and predicates data-dependent ones like collatz,
+  which changes 10 of the 12 kernels above 1.5x. Its rerun of this table is queued. fill and image_resize need
+  two memory accesses in flight, which nothing in the flow does yet.
 - **Dynamatic uses its default buffer placement** (on-merges), not its MILP placement, which may be faster.
-- **Only collatz ran on the board for both sides.** Every other Dynamatic number is simulated.
+- **Only collatz ran on the board for both sides.** Every other number here is simulated.
 - **Our delays are sized for this die.** The flow prices carry chains and wide muxes at the band this board measured.
   Another chip needs its own measurement first; the ring-oscillator harnesses in `cells/hw/` do it over JTAG.
 
@@ -147,10 +158,11 @@ the slice's own latch takes its enable on the clock pin, which ordinary routing 
 So the cost is per trip around a loop, not per operation. Two things spread it:
 
 - **Unrolling** does several iterations per trip. On counted loops, an A/B on flow v15 cut call latency by 14% (geometric
-  mean over 20 kernels; countloop -36%, quadrec -34%, xorshift -29%). It is being made the default. On collatz, whose
-  exit depends on the data, a predicated unroll (both steps computed, one exit test) measured 9.89 ns per iteration at
-  x2 and 8.01 at x4. Dynamatic can unroll the same source and is expected to gain about as much; that is not measured
-  yet.
+  mean over 20 kernels; countloop -36%, quadrec -34%, xorshift -29%); it is part of the flow since v19. On collatz,
+  whose exit depends on the data, a predicated unroll (both steps computed, one exit test) measured 9.89 ns per
+  iteration at x2 and 8.01 at x4. Flow v20 does that automatically, four steps per trip: call latency fell 26% over the
+  9 kernels it changes (collatz -31%), for 1.3x to 2.6x the LUTs. Dynamatic can unroll the same source and is
+  expected to gain about as much; that is not measured yet.
 - **Two-phase handshaking** drops the return-to-zero half of every handshake. A model of the event graph puts it at
   1.4x on collatz. It is hard on LUTs, especially for merges and steers, so it is planned as a test on the one-stage
   collatz, not a rewrite.
