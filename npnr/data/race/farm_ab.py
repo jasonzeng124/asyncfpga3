@@ -19,7 +19,7 @@ def rounds(d):
         if re.search(r"/sizer_\d+\.txt$", n):
             rs = [ln for ln in show(n).splitlines() if re.match(r"round \d+ (short|clean)", ln)]
             sec = sum(float(re.search(r"seconds ([\d.]+)", ln).group(1)) for ln in rs)
-            out.append((n.rsplit("/", 1)[1], len(rs), sec, rs[:2]))
+            out.append((n.rsplit("/", 1)[1], len(rs), sec, [re.sub(r" seconds [\d.]+", "", x) for x in rs[:2]]))
     return out
 def phase(d, k):
     t = show(d + "/phases.txt") or ""

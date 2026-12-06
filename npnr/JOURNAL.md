@@ -4,6 +4,14 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **02:01 UTC 12-06: rule6 LANDED in research's flow v21 (a919617082): 61 / 61 SAME at both bands, rule wall 0.830 of
+  v20's.** My next rule patches go on v21.
+  - **Farm A/B np_race_er_v20c, 6 of 48 tasks back, every pair check ok (rounds 1-2 as v19u):**
+    - rounds 42 -> 40;
+    - sizer seconds 0.797;
+    - xorshift identical (sdf too);
+    - lfsrfind call latency +0.55 % mean (0 .. +1.0).
+  - Task 48 failed in 4 s with no output (farm side).
 - **00:56 UTC 12-06: np_race_er_v20 void (built from my branch's rolled fixtures: the runner fills build/frontend
   before my script switches commits); refiled as np_race_er_v20b** with a refill and a checksum gate.
   - The pairing check (sizer rounds 1-2 vs control) caught it on the first 13 tasks: DIFF on all of them.
