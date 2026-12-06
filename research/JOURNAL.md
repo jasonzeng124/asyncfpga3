@@ -14869,7 +14869,7 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
 
 ### progress 08:31 (**storegen: the frontend now makes fill's store-loop predicated form** (FE_PRED_STORE=1) and bdc's BDC_PSTORE port-collision assertion is a proof; RTL 5/5, negative controls fail; its A/B's task 1 runs here before filing)
 - **storegen (research/data/storegen, 51fc0a47e5).**
-  - fe_predicate.py takes fill's loop: one store, K = 2, raw phis, copy 2's store , and
+  - fe_predicate.py takes fill's loop: one store, K = 2, raw phis, copy 2's store `a[go ? j2 : j1] = go ? x2 : x1`, and
     the hold of s computed after the loop, in the exit block.
   - frontend.sh lowers the pair with force-mc and falls back unless bdc takes it (fe_pstore_check.py).
   - bdc's pstore_rewrite now PROVES the two ports never touch one word (addr_bit0: opposite constant bit 0), where
