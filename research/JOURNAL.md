@@ -15137,3 +15137,11 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
 ### progress 21:53 (u4 complete, 48 / 48: twoloops s4 -31.4 % (PASS rule-clean); clean pairs geomean -15.0 % over 44; the verdict stands, x4 NOT adopted; um_b's sobel s3 / s4 still running, so the dump split does not land tonight)
 - The STATE OF PLAY above stands. The only in-flight AUTO_CKPT flows are um_b tasks 29 / 30 (sobel s3 / s4, criterion
   C's last two predicted signs). When they are done, apply research/data/gsplit/dumpsplit2.patch and file v22.
+
+### progress 22:33 (session end: sobel s3 -23.9 %, criterion C's predicted signs 21 / 21, 79 / 80 pairs; sobel s4 (um_b task 30) still running, so the dump split waits for it)
+- The STATE OF PLAY at 21:2x stands, with one change: the only AUTO_CKPT flow in flight is um_b task 30 (sobel s4).
+- **First steps for the next session:**
+  1. Read sobel s4 (research/data/unrollmem/um_check.py) and record it.
+  2. Apply research/data/gsplit/dumpsplit2.patch (v22 = HEAD + it).
+  3. Test task 1 of each v22 request locally, then file the v22 suite, ouredge38_v22, and Dynamatic on the same input
+     for fill and C's 12 kernels.

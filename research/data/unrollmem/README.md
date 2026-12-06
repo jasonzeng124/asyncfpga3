@@ -226,3 +226,5 @@ test_flatten_array s4 -27.6 predicted faster: HOLDS
   "none" rows (label unrollmem, as the A/B wrote them at task start).
 - **Evidence:** the routed evidence is this A/B's routes (the same bytes). The RTL against the C is rtl1.sh's 21 / 21
   PASS.
+- **22:33 UTC:** sobel s3 came in at -23.9 %, predicted faster. That makes 21 / 21 predicted signs held and 79 / 80 pairs
+  (geomean -14.3 %). Only sobel s4 (um_b task 30) is still running.
