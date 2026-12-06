@@ -15073,3 +15073,11 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
 - **Fixtures and memo:** cloud/fixtures for the 13 are regenerated; cache_v11.tsv has their rows.
 - **v22's ingredients on HEAD now:** storegen, bank and C. Still waiting: the dump split (cells/gls), until u4
   (AUTO_CKPT, in flight) is done.
+
+### progress 19:10 (u4 partial, 37 / 48 in: x4 against the x2 routes, geomean -16.2 % over 31 clean pairs, but **nest3 is NOT CLEAN on all 4 seeds**; um_b's sobel s3 / s4 still out)
+- **Clean pairs:** xorshift -35.7, countloop -32.7, twoloops -29.8, brhash -14.9, lfsrfind -6.5 (s3 +14.9), nested
+  -5.3, horner -4.9, fold64 -2.5, iterative_sqrt -2.4 %.
+- **nest3:** 4 / 4 seeds PASS the draws, but rule=not-clean-unfixable. The sizing loop ended "NOT CLEAN it=1" with 20
+  sized constraints below slack (auto/ca_1.txt). Its x2 control is clean on every seed. An unclean route is not a
+  result, so nest3 counts against x4.
+- **Still out:** quadrec, varshift and a few seeds (11 tasks).
