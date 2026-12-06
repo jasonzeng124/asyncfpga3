@@ -4,6 +4,13 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **00:17 UTC 12-06: next big lever measured: cross-round reuse of the rule in raise-only rounds** (npnr/data/xround/README.md).
+  - Rounds >= 3 are 58.7 % of v19's sizer time. Consecutive rounds differ in 50-270 of 117 k arcs.
+  - 85-98 % of the verify forks' output lines are the same as the round before.
+  - Ceiling: ~30 % of the rule. It would be exact the way 6ab's forks are: reuse a composite when its per-pin reads
+    are unchanged, persisted across rounds per fork with weight-free keys.
+  - **Next:** count the composites whose reads are unchanged, r6 -> r7 and r3 -> r4 of nest3, by instrumenting
+    ca_fast, before building it. 6d (the incremental walk) would carry the walks' share.
 - **00:15 UTC 12-06: farm A/B of the race check every round filed (np_race_er_v20, 48 tasks, research asked; FOR-RESEARCH
   00:15). rule6 taken by research (61-route check, lands as flow v21 with lutvar).**
   - The request checks out research's abcc4c60ad in the task: the probe np_fetchv20 showed it is there. My branch
