@@ -15091,3 +15091,6 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
   - nest3: its x4 route cannot be sized clean.
 - **The gainers** are the loops whose trip is mostly loop-control overhead. A structural criterion for that waits for
   the last 5 tasks.
+
+### progress 21:12 (**u4 RESULT: x4 NOT adopted** -- varshift +4.6 % on all 4 seeds, nest3 never clean; the loop-control-bound loops -15 .. -36 %; research/data/unroll4 RESULT)
+- 47 / 48 tasks; twoloops s4 is pending. Clean pairs: geomean -14.6 % over 43.
