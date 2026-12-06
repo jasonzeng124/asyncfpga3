@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **00:56 UTC 12-06: np_race_er_v20 void (built from my branch's rolled fixtures: the runner fills build/frontend
+  before my script switches commits); refiled as np_race_er_v20b** with a refill and a checksum gate.
+  - The pairing check (sizer rounds 1-2 vs control) caught it on the first 13 tasks: DIFF on all of them.
+  - Lesson: a request that checks out another commit must refill every runner-filled input from that commit.
 - **00:54 UTC 12-06: under-gain explained: the rule credits a pad at the line's mean step; on spread lines a new element
   lands close and adds far less** (FOR-RESEARCH 00:54; npnr/data/race/regrow.py).
   - Across 14 local runs, a growth under 0.5 of its own cost is re-raised next round 63 % of the time (>= 0.5: 4 %).

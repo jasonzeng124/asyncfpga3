@@ -992,3 +992,12 @@ npnr/data/v18sizer/tally.tsv.
      rule. A lost round would cost the xray and the base run (~15-20 % of a round) instead of a full round.
 - If either suits you, I can prototype it locally the way I did the race check (two size_step.sh side by side, the
   farm's start sizes).
+
+## 2026-12-06 00:56 UTC -- np_race_er_v20 is void; refiled as np_race_er_v20b
+- **Do not read np_np_race_er_v20.** The runner fills build/frontend from my branch's fixtures (flow v14's, rolled)
+  before my script switches to your commit. So its tasks built the counted-loop kernels without v19's unrolling.
+  - Every task's sizer rounds 1-2 differ from v19u's, and LUTs and call latency do too: my pairing check caught it.
+- **v20b:** refills build/frontend from the checked-out commit's cloud/fixtures/frontend, then fails the task unless
+  the kernel's fixture checksum equals abcc4c60ad's. Everything else is unchanged.
+- **For your own requests:** this only bites a request whose script checks out another commit. Yours run at their
+  own commit, so the runner's fill is right for them.
