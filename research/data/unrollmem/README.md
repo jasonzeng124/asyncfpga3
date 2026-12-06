@@ -103,3 +103,32 @@ Routed prediction, as filed:
 
 Any routed number for the 20, the draws, silicon; whether a deeper tree on a hot port costs more than the unroll saves (the
 three slower predictions are where to look).
+
+## A structural criterion, and a prediction for the tasks still out (written 2026-12-06 14:23 UTC, 50 of 80 tasks in)
+
+The decision rule's part (2) asks for a structural reason for the tree kernels that lost. ports.txt gives each memory
+controller's kernel accessors, rolled -> unrolled (`%addressResult` operands in each mem_controller), from
+cloud/fixtures/frontend and fixtures/ here. On the 50 tasks back (36 pairs at 13:30, all PASS rule-clean):
+- **at most 2 accessors on every unbanked controller** (fir, stencil_2d, sumi3_mem, test_bitint, test_flatten_array:
+  each 1 -> 2): faster on every seed, -17.7 .. -29.9 % per kernel;
+- **banked** (mul_example, share_test_2, test_stdint, vector_rescale: 2 -> 4, both pairs banked): faster on every seed,
+  -36 .. -47 %;
+- **a single-load port that becomes a 3-way tree** (dot2, gather, memsum: 1 -> 3, the copies and the remainder;
+  if_loop_1 / 2: 1 -> 3): slower on every seed, +7 .. +53 %.
+
+  A tree level costs 3.1 ns per access, paid on the way up and on the way down (research/data/tree). The copies still
+  share one RAM port, so the unroll buys no memory parallelism to pay for it.
+- **2 -> 4 unbanked** (binary_search, share_test_1, a two-level tree) and spmv (1 -> 3 on three controllers): within
+  +-10 %, mixed.
+
+**Criterion C:** fe_unroll lifts its memory refusal for a loop only if every controller the unrolled loop reaches is
+either banked by bdc or has at most 2 kernel accessors. That is, the unroll may add one arbiter level, never a tree.
+
+**PREDICTION for the 30 tasks not yet in** (written before their results; each against its v20 control):
+- C-included, each FASTER: fir s3 / s4, stencil_2d s3 / s4, sumi3_mem s3, test_flatten_array s4, sobel s1-4 (every
+  controller <= 2), share_test_2 s3 / s4, vector_rescale s3 / s4, video_filter s1-4 (banked);
+- C-excluded, 1 -> 3, each SLOWER: if_loop_1 s3 / s4, if_loop_2 s3 / s4;
+- not predicted: iir s1-4 (1 -> 2 and 2 -> 3), spmv s4, binary_search s4, share_test_1 s3 / s4.
+
+If every predicted sign holds, C is the rule for the next flow version's A/B. A sign that fails is reported, and C
+does not land.
