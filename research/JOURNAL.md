@@ -15031,3 +15031,16 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
   -10.2 and isprime -5.7 % against while_loop_3 +23.6, ipow +10.6 and branchloop +3.5 %; gcd builds on no seed.
 - **What decides the sign:** iterations per call. That is a property of the input, not the code: sqrtsub (45 RTL
   cycles per call) gains, branchloop (47) loses. Recorded as negative.
+
+### progress 14:22 (um A/B partial: um_a 34 / 40, um_b 20 / 40; the banked class -36 .. -47 %, the single-load ports that gain a tree +7 .. +53 %; lock refreshed late)
+- **The shape so far** (call latency against v20's same seed; every route back is PASS rule-clean):
+  - the banked class: mul_example, share_test_2, test_stdint, vector_rescale, -36 .. -47 %;
+  - two accessors on a two-slot port: fir, stencil_2d, sumi3_mem, test_bitint, test_flatten_array, -18 .. -30 %;
+  - a single-load port that gains a 3-way tree: dot2 +7, gather +35, memsum +53 %;
+  - three accessors: if_loop_1 +18, if_loop_2 +10.5, spmv -4.8 %;
+  - four loads: binary_search -5.7, share_test_1 +2.6 %.
+
+  So rule (1) (no kernel above +5 %) is failing, and rule (2), the banked class alone, decides. The losers fall exactly
+  on the census's port classes (research/data/unrollmem), a structural reason to examine when the parts are done.
+- **cluster:** I let the lock go 1 h 37 m between pushes (12:45 -> 14:22), past the 45-minute rule, while two
+  watchers ran back to back. From here, each watcher is shorter than the time to the next push.
