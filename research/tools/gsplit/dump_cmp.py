@@ -20,7 +20,7 @@ import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../cells/gls/ps'))
 from gsplit_lib import parse_netlist
 
-GATE = ('kernel', 'bflop', 'launch', 'latch', 'loop', 'ps7', 'clock', 'other')
+GATE = ('kernel', 'bflop', 'launch', 'latch', 'loop', 'ps7', 'clock', 'other', 'timing')
 
 
 def load(path, keepnets=()):
@@ -89,8 +89,13 @@ def cls(nm):
 F, S = sys.argv[1], sys.argv[2]
 m = names(F)
 mbn = {n for n, nm in m.items() if 'bridge_i.mem_busy' in nm}
-(a, ea), (b, eb) = load(F + '/dump.vcd', mbn), load(S + '/dump.vcd', mbn)
 dc = drvcls(S)
+# gsplit's 'timing' cells (interior flops that fail the static hold / setup check, kept at gate level with their pins' comb
+# cones; cells/gls/ps/gsplit.py): gate level, but their inputs from the model start at its 2 ns settle, so they settle
+# later than the whole netlist's after time 0 -- compared from TSET on (value at TSET, then every change)
+TSET = 5000
+tmn = {n for n, k in dc.items() if k == 'timing'}
+(a, ea), (b, eb) = load(F + '/dump.vcd', mbn | tmn), load(S + '/dump.vcd', mbn | tmn)
 st, bad, bydrv = {}, [], {}
 for net in sorted(set(a) | set(b)):
     k = cls(m.get(net, []))
@@ -105,6 +110,10 @@ for net in sorted(set(a) | set(b)):
         r['diff'] += 1
         if k == 'mem_busy' and settled(ea[net]) == settled(eb[net]):
             r['same_from_2ns'] = r.get('same_from_2ns', 0) + 1
+            continue
+        if net in tmn and settled(ea[net], TSET) == settled(eb[net], TSET):
+            q[1] -= 1; q[2].remove(net); r['diff'] -= 1; r['same'] += 1
+            r['timing_same_from_settle'] = r.get('timing_same_from_settle', 0) + 1
             continue
         if k != 'harness': bad.append((net, a[net][1], b[net][1], m.get(net, ['?'])[0]))
     elif net in a: r['only_full'] += 1

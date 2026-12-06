@@ -337,3 +337,61 @@ pass all three checks; the prediction (122 / 122) is missed.** Rows: dumpval_61_
   split dump could still be an opt-in for periodic kernels' eventgraph, with the two failure kinds above as its known
   limits; not done. The draws' gsplit (in the flow since v19) shares the cycle model of the interior: the cmpchain row is a
   mechanism by which a draw's per-call cycle count can move by one (results unaffected).
+
+## 8. dumpval_61's five failing rows: two causes, two fixes (2026-12-06)
+**cmpchain s1, min column (+1 bench cycle in one call).** The split's interior samples, at each bench clock edge, what its
+sources launched at the previous edge. The gate does that only where the interior meets its own setup / hold at the bench
+clock. At the min SDF column it does not everywhere: sync_o_reql[1] (c_007455, THD 262 ps)
+gets its D 9 ps inside its hold window, so the whole netlist's fid flop goes metastable and resolves (seeded noise) to
+the new value, a cycle before the split's. Whole netlist 5 bench cycles for that call, split 6.
+**Fix (gsplit.py):** a static check on the baked delays: min / max arrival at every interior flop's D / CE / SR (through
+the harness's combinational cells and ICBUFs, from bench-clocked flops at clock arrival + TCKQ and the PS7's outputs at its
+clock pin + 100 ps), against [clock arrival + THD, GSPLIT_PERIOD + clock arrival - TSU] (TSU / THD 25 ps where the cell has
+0). A flop that fails is kept at gate level (class "timing" in class.tsv) with the whole comb fan-in cone of those pins, so
+it samples what the gate samples with the same model, delays and seed. A pin whose cone reaches an asynchronous source is
+counted, not moved (those cones are the launch / capture boundary's already). split.txt prints the count and each failing
+pin with its slacks. On cmpchain s1: min column 1 flop fails (hold slack -9 ps), 5 cells move (1 FF, 4 LUTs); band column
+none. dump_cmp.py compares the timing cells' nets from 5 ns on (their model-driven inputs start at the 2 ns settle).
+The draws (bench_gate.sh, +FCLK_PS=12000) run the same gsplit.py: where an interior flop fails at a draw's delays, the
+draw's split now keeps it at gate level too; gsplitval_61 (61 / 61 identical at m50) did not test that case.
+
+**divmods s1, divmodu s1 (both columns).** Their auto marker rises once per call (P = 1284000 ps = 107 bench clocks, stride
+2): a period that is a whole number of bench clocks lets harness nets repeat with it, so the whole netlist's graph has
+harness nodes and its walks read harness interior nets, which the split dump does not carry (eventgraph.py crashed on a
+pin with no value). Section 7's premise that the dump's readers read only kernel nets (and mem_busy) holds for the other
+readers (hold_trace.py, hold_bits.py: bd_link / bd_pipe nets and kernel latches, whose sources are kernel or launch-cone
+nets, gate level in the split) but not for eventgraph.py on such a period. Of dumpval_61's 122 rows these 4 are the only
+periods that are bench clock multiples.
+**Fix (fullstack_dump.sh, fullstack_bands.sh, eventgraph.py):** the split dump leaves dump_split.flag (the bench clock
+period) and whole_dump.sh (the pre-split dump of the same run: netlist_baked.v, the same plusargs; the whole run's log is
+run_whole.log, the reason whole.log; it removes the flag once BENCHRES is in run_whole.log). On a flagged dump
+eventgraph.py holds its stdout back; if the period is a multiple of the bench clock, or any read of another net's edges
+(a pin's source, trace.py's cause / val_at / chain) is of a net an interior cell drives, it runs whole_dump.sh and execs
+itself again with the same arguments -- so its output is the whole netlist's, byte for byte. The callers (lane2_run.sh,
+eval_task.sh, p_corner.sh, lane.sh, storage_pass.sh) remove netlist_baked.v only after eventgraph.py.
+research/tools/gsplit/dumpval.sh now runs dump_cmp.py before eventgraph.py (so DUMP is the split dump's) and marks a
+redump EVENTGRAPH ...+WHOLE.
+
+**Local results (2026-12-06, the v18s1 routes rebuilt on npnr_a18; old = HEAD's whole-netlist dump, new = + lutvar +
+dumpsplit2.patch, which is what dumpval_61_r1 runs on top of flow v21):**
+
+| route | column | BENCHRES | EVENTGRAPH | DUMP | timing check | wall old -> new (s) |
+|---|---|---|---|---|---|---|
+| cmpchain s1 | band | IDENTICAL(17) | SAME | EXACT | none | 244 -> 63 |
+| cmpchain s1 | min | IDENTICAL(17) | SAME | EXACT | 1 pin (hold -9 ps), 5 cells | 207 -> 64 |
+| divmods s1 | band | IDENTICAL(24) | SAME+WHOLE | EXACT | none | 383 -> 325 |
+| divmods s1 | min | IDENTICAL(24) | SAME+WHOLE | EXACT | none | 344 -> 321 |
+| divmodu s1 (the request's body, task 11) | band | IDENTICAL(20) | SAME+WHOLE | EXACT | none | 270 -> 244 |
+| divmodu s1 (the request's body, task 11) | min | IDENTICAL(20) | SAME+WHOLE | EXACT | none | 238 -> 241 |
+| binary_search s1 | band | IDENTICAL(7) | SAME | EXACT | none | 579 -> 123 |
+| binary_search s1 | min | IDENTICAL(7) | SAME | EXACT | 1 pin, 4 cells | 512 -> 119 |
+| fill s1 | band / min | IDENTICAL(5) | SAME | EXACT | none | 257 / 236 -> 72 / 68 |
+
+- Negative controls: dumpval_61's rows are the unfixed split on the same routes (cmpchain min DIFFERENT, divmods / divmodu
+  crash). A redumped row costs about the split plus the whole dump (divmods ~0.9 of the old wall, not 0.27).
+- One run before PYTHONHASHSEED was pinned: divmodu band / min and divmods min were +WHOLE with nodes.tsv / arcs.tsv
+  identical and eventgraph.log / check.txt differing only in the order of the failed CHECK's "in trace only" / "in graph
+  only" lists (set order per process; the old tree's two runs of one dump differ the same way).
+- **dumpval_61_r1 FILED** (research/cluster/requests/dumpval_61_r1.sh, on flow v21): 61 routes x 2 columns; prediction in
+  its header (122 / 122; +WHOLE on the 4 divmods / divmodu rows only; wall 0.27-0.32). On a pass the split dump lands as
+  the next flow version's code (v22), no switch.
