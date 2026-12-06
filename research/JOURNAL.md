@@ -15145,3 +15145,6 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
   2. Apply research/data/gsplit/dumpsplit2.patch (v22 = HEAD + it).
   3. Test task 1 of each v22 request locally, then file the v22 suite, ouredge38_v22, and Dynamatic on the same input
      for fill and C's 12 kernels.
+
+## Session 2026-12-06 22:34 UTC -- cluster-research-31680830-3 (same job as -2, ends 2026-12-06 23:24 UTC, ~50 min; /tmp kept) -- (in progress)
+Toolchain: image TC (toolchain.sh not rerun: no build planned in the job's last 50 min)   Seeds: n/a
