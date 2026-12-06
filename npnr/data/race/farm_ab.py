@@ -1,4 +1,4 @@
-"""ab.py: np_np_race_er_v20b (race check every round, flow v20) against suite13t_s5a_v19u_1..4, task by task.
+"""ab.py: np_np_race_er_v20c (race check every round, flow v20) against suite13t_s5a_v19u_1..4, task by task.
 Run from the repo after git fetch origin claude/cluster."""
 import re, subprocess, statistics, collections, math
 REF = "origin/claude/cluster"
@@ -30,7 +30,7 @@ tot = collections.Counter()
 lat = collections.defaultdict(list)
 for t in range(1, 49):
     K, S = KS[(t - 1) % 12], (t - 1) // 12 + 1
-    A, B = "results/suite13t_s5a_v19u_%d/%d" % (S, KS.index(K) + 1), "results/np_np_race_er_v20b/%d" % t
+    A, B = "results/suite13t_s5a_v19u_%d/%d" % (S, KS.index(K) + 1), "results/np_np_race_er_v20c/%d" % t
     rb = res(B)
     if rb is None:
         continue

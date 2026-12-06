@@ -1001,3 +1001,6 @@ npnr/data/v18sizer/tally.tsv.
   the kernel's fixture checksum equals abcc4c60ad's. Everything else is unchanged.
 - **For your own requests:** this only bites a request whose script checks out another commit. Yours run at their
   own commit, so the runner's fill is right for them.
+- **01:06 UTC:** v20b's fixture gate stopped all 48 tasks in seconds because my desktop checksums used a locale sort. Its
+  fixtures were right (all 48 match under LC_ALL=C). Refiled as **np_race_er_v20c**, the same script sorting with
+  LC_ALL=C. Read v20c only.
