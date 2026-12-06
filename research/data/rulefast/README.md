@@ -61,3 +61,18 @@
   - **61 / 61 SAME at both bands**, with the compiled walk in both runs of every route.
   - Rule wall **0.390 of the old tree's** (14550 -> 5677 s), against 0.452 for walkc + rule3 + rule4. rule5 runs at about 0.86 of rule4's wall here; npnr measured 0.822 of its CPU.
 - npnr's own checks (knife-edge env 4 / 4 SAME, 76 / 76 band outputs SAME) are in npnr/data/rule5/README.md.
+
+## rule6 (npnr; rule6_combined_x.patch = 6ab + 6t + 6e + 6w + 6x): CHECKED 2026-12-06 01:5x UTC; LANDED as part of flow v21
+- **Patch** (from origin/claude/npnr:npnr/data/rule6/, copied here): `rule6_combined_x.patch` (sha256 03df86b988dda3b6):
+  cells/verify/_walkc.c, cells/verify/skew.py, cells/verify/tighten.py, research/tools/ca_fast.py. npnr's READY
+  (2026-12-05 17:02): exact rule speed-ups, 0.862 of v19's rule CPU on its own checks (npnr/data/rule6/README.md).
+- **Trees:** old = b211be156d (flow v20; no rule file changed since v19's 0b57fd3642); new = b211be156d + the patch.
+- **Check:** research/tools/rulefast/ruleval.sh on research/data/glsfast/routes.txt's 61 routes (the same as walkc / rule3-5),
+  4 at a time on one cluster node. Rows: `rule6_rows.tsv`.
+- **Result: 61 / 61 SAME at both bands**, compiled walk in both runs of every route. (A first pass ran 58: my local driver
+  pointed TC at research_tc/image for the 3 routes whose toolchain is "image", the default one; that path does not exist
+  and toolchain.sh refused them, so nothing was built. Rerun with the image toolchain: brhash s2, nested s2,
+  video_filter s4 SAME / SAME.)
+- Rule wall new / old **0.830** summed over the 61 (5740 -> 4766 s; wall, 4 routes at a time, so a rough figure).
+- **Landed** with research/data/glsfast/lutvar.patch as **flow v21 = v20 + exact speed-ups** (no switch, no new routes):
+  rule6 is the rule's code from v21 on; the patch file stays here as the record.

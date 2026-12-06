@@ -63,6 +63,10 @@ if [ "${PS_RUNTS:-0}" = 1 ]; then python3 "$PS/gen_runt_mon.py" "$J" nets.map ru
 # launch / capture boundary stays at gate level with its delays (netlist_split.v). gsplitval_61: the same verdict and
 # every BENCH / RUNT / MEMPORT / RAMB18 line on one route of each of 61 kernels, at 0.25 of the draw's wall. Other hosts
 # (ps7_master.v's gcd_ps) simulate the whole netlist.
+# PS_NO_RUN=1 (a caller that compiles its own run from netlist_baked.v and deletes run_baked.vvp unrun:
+# research/tools/eventgraph/fullstack_dump.sh, research/tools/corner/fullstack_bands.sh): stop after gen.py and the
+# monitors; run_baked.vvp is neither split nor compiled (it cost a compile of up to ~100 s per route build, unused).
+if [ "${PS_NO_RUN:-0}" = 1 ]; then echo "built in $WORK (PS_NO_RUN=1: no run_baked.vvp)"; exit 0; fi
 NB=netlist_baked.v
 if [ "$(basename "$HOST")" = ps7_bench.v ]; then
     # shellcheck disable=SC2086

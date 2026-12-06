@@ -14690,3 +14690,11 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
   from a Python set, in per-process hash order. dumpval.sh now runs eventgraph.py with PYTHONHASHSEED=0 on both arms.
 - rule6's 61-route check: 58 / 61 SAME / SAME; the 3 others never ran -- my local driver pointed TC at research_tc/image,
   which does not exist (the farm's "image" is the default toolchain). Rerunning those 3 with the image toolchain.
+### progress 01:58 (**FLOW v21 LANDED: v20 + lutvar (GLS compile, 61 / 61 identical draws) + npnr's rule6 (exact rule speed-ups, 61 / 61 SAME at both bands, rule wall 0.830) -- no switch, no new routes**; the dump split's fixes pass locally on all 5 failing rows, dumpval_61_r1 next)
+- rule6: research/data/rulefast/README.md "rule6", rule6_rows.tsv (58 + the 3 image routes rerun with the right toolchain).
+- lutvar: research/data/glsfast/README.md. Both patches applied as code; the patch files stay as records.
+- Memo keys: cells/gls, cells/verify and research/tools/eventgraph change, so any AUTO_CKPT resume filed from now on starts
+  from v21's tree ids. In flight: only sobel s4's resume (suite13t_s5a_v18_4b_r1_r2, its own checkout at b211be156d); if it
+  has to be refiled, pin it to b211be156d in a worktree.
+- Dump split local checks (tree = v20 + lutvar + dumpsplit2): cmpchain band / min SAME / EXACT; divmods band / min and
+  divmodu band / min SAME+WHOLE / EXACT (divmodu through dumpval_61_r1's own body, as the farm will run it).

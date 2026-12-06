@@ -114,3 +114,7 @@ old = HEAD (flow v20's GLS), new1 / new2 = HEAD + lutvar.patch. Rows: lutval61_r
 - Not checked here: fullstack_dump.sh's PS_NO_RUN=1 path beyond spmv s1 (EQUIVALENT, same BENCHRES).
 **Decision: lutvar lands as an exact change with the next flow version** -- when no flow that resumes on today's tree is in
 flight (cells/gls and research/tools/eventgraph are memo keys): v20pr_r, suite13t_s5a_v20_tl1 and v18's 4b_r1 now.
+**LANDED 2026-12-06 as part of flow v21** (with npnr's rule6, research/data/rulefast/README.md): lutvar.patch applied to
+cells/gls/fid_core.vh, cells/gls/prims.v, cells/gls/ps/build_ps.sh, research/tools/eventgraph/fullstack_dump.sh and
+research/tools/corner/fullstack_bands.sh; the patch file stays as the record. In flight then: only sobel s4's resume
+(suite13t_s5a_v18_4b_r1_r2), on its own checkout at b211be156d.

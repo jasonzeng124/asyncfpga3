@@ -128,12 +128,25 @@ module SLICE_LUTX (
     parameter integer OUSE = 0;       // GLS_FID: 6 / 5 = the one output the bel drives (0: both)
     parameter [5:0] FB6 = 6'b0;
     parameter [4:0] FB5 = 5'b0;
-    FID_LUT6 #(.INIT(INIT), .OUSE(OUSE),
+    generate if (OUSE == 6) begin : g_lut FID_LUT6_O6 #(.INIT(INIT),
         .T1_6(TA1O6), .T2_6(TA2O6), .T3_6(TA3O6), .T4_6(TA4O6), .T5_6(TA5O6), .T6_6(TA6O6),
         .T1_5(TA1O5), .T2_5(TA2O5), .T3_5(TA3O5), .T4_5(TA4O5), .T5_5(TA5O5),
         .TLOOP6(TLOOP6), .TLOOP5(TLOOP5), .FB6(FB6), .FB5(FB5), .SEED(SEED)) u (
         .A1(A1), .A2(A2), .A3(A3), .A4(A4), .A5(A5), .A6(A6),
         .EN6(META6 ? 1'b1 : 1'b0), .EN5(META5 ? 1'b1 : 1'b0), .O5(O5), .O6(O6));
+    end else if (OUSE == 5) begin : g_lut FID_LUT6_O5 #(.INIT(INIT),
+        .T1_6(TA1O6), .T2_6(TA2O6), .T3_6(TA3O6), .T4_6(TA4O6), .T5_6(TA5O6), .T6_6(TA6O6),
+        .T1_5(TA1O5), .T2_5(TA2O5), .T3_5(TA3O5), .T4_5(TA4O5), .T5_5(TA5O5),
+        .TLOOP6(TLOOP6), .TLOOP5(TLOOP5), .FB6(FB6), .FB5(FB5), .SEED(SEED)) u (
+        .A1(A1), .A2(A2), .A3(A3), .A4(A4), .A5(A5), .A6(A6),
+        .EN6(META6 ? 1'b1 : 1'b0), .EN5(META5 ? 1'b1 : 1'b0), .O5(O5), .O6(O6));
+    end else begin : g_lut FID_LUT6 #(.INIT(INIT),
+        .T1_6(TA1O6), .T2_6(TA2O6), .T3_6(TA3O6), .T4_6(TA4O6), .T5_6(TA5O6), .T6_6(TA6O6),
+        .T1_5(TA1O5), .T2_5(TA2O5), .T3_5(TA3O5), .T4_5(TA4O5), .T5_5(TA5O5),
+        .TLOOP6(TLOOP6), .TLOOP5(TLOOP5), .FB6(FB6), .FB5(FB5), .SEED(SEED)) u (
+        .A1(A1), .A2(A2), .A3(A3), .A4(A4), .A5(A5), .A6(A6),
+        .EN6(META6 ? 1'b1 : 1'b0), .EN5(META5 ? 1'b1 : 1'b0), .O5(O5), .O6(O6));
+    end endgenerate
 endmodule
 `endif
 

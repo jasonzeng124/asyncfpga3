@@ -22,6 +22,20 @@
 #include <Python.h>
 #include <stdint.h>
 #include <string.h>
+#include <unistd.h>
+
+/* Speed, not semantics (2026-12-05, npnr's rule6w): (a) a dict this code has synced is watched (Python 3.12's dict
+ * watchers), and a later call on the same, unmodified dict skips the scan that would find every row and every storage
+ * node's input list as it left them; (b) a dict seen for the first time starts from the kept graph whose rows match it
+ * best on a sample (it was the latest one used with as many keys, often another of the walk's graphs, so most rows
+ * were read again); (c) in a forked process, a graph the parent kept is taken over rather than copied, and one the
+ * parent kept is let go without releasing its references (each would write a parent object's count: a copy-on-write
+ * fault per page, for memory the fork's exit gives back) -- ca_fast's forks are one job each; (d) 16 graphs kept, not
+ * 8.  What a walk reads is the same: every kept row still equals its dict's row when the loop runs. */
+#if PY_VERSION_HEX >= 0x030C0000
+#define WATCH 1
+static int watcher = -1;
+#endif
 
 #define WMAX ((int64_t)1 << 40)          /* |weight| and |arrival| bound: sums stay far inside int64 */
 
@@ -188,19 +202,24 @@ typedef struct {
     Py_ssize_t built;                   /* arcs after the last full read: re-read rows pile up past it */
     int bad;
     uint64_t used;
+    long pid;                           /* the process that made these arrays */
+    int leak;                           /* taken over from the parent process: replaced references are not released */
+    int watched, dirty;                 /* d is watched; d changed since the last sync */
 } Rows;
 
-#define NROWS 8
+#define NROWS 16
 static Rows rows[NROWS];
 static uint64_t tick;
 
 static void rows_free(Rows *R)
 {
-    for (Py_ssize_t i = 0; i < R->nk; i++) { Py_XDECREF(R->key[i]); Py_XDECREF(R->lst[i]); }
+    if (!R->leak && R->pid == (long)getpid()) {
+        for (Py_ssize_t i = 0; i < R->nk; i++) { Py_XDECREF(R->key[i]); Py_XDECREF(R->lst[i]); }
+        Py_XDECREF(R->d); Py_XDECREF(R->feed); Py_XDECREF(R->fsrc);
+    }
     PyMem_Free(R->key); PyMem_Free(R->lst); PyMem_Free(R->kid);
     PyMem_Free(R->off); PyMem_Free(R->cnt);
     PyMem_Free(R->A.dst); PyMem_Free(R->A.w); PyMem_Free(R->A.fb);
-    Py_XDECREF(R->d); Py_XDECREF(R->feed); Py_XDECREF(R->fsrc);
     memset(R, 0, sizeof *R);
 }
 
@@ -240,7 +259,8 @@ static int rows_row(Rows *R, Py_ssize_t i, PyObject *k, PyObject *v)
 /* read every row of D afresh */
 static int rows_build(Rows *R, PyObject *D)
 {
-    for (Py_ssize_t i = 0; i < R->nk; i++) { Py_CLEAR(R->key[i]); Py_CLEAR(R->lst[i]); }
+    if (!R->leak)
+        for (Py_ssize_t i = 0; i < R->nk; i++) { Py_CLEAR(R->key[i]); Py_CLEAR(R->lst[i]); }
     Py_ssize_t nk = PyDict_GET_SIZE(D);
     PyMem_Free(R->key); PyMem_Free(R->lst); PyMem_Free(R->kid);
     R->key = PyMem_Calloc((size_t)nk + 1, sizeof(PyObject *));
@@ -293,7 +313,29 @@ static int row_same(Rows *R, Py_ssize_t i, PyObject *v)
 
 /* make R match D: rows whose list object changed are re-read (kept as they are when the new list holds the same
  * arcs); another key set is a full re-read */
+static int rows_sync_scan(Rows *R, PyObject *D, PyObject *feed, PyObject *fsrc);
+
 static int rows_sync(Rows *R, PyObject *D, PyObject *feed, PyObject *fsrc)
+{
+#ifdef WATCH
+    if (!R->bad && R->d == D && R->feed == feed && R->fsrc == fsrc && R->watched && !R->dirty)
+        return 0;                                       /* D as the last sync left it (its watcher saw no change) */
+#endif
+    if (rows_sync_scan(R, D, feed, fsrc) < 0)
+        return -1;
+#ifdef WATCH
+    R->dirty = 0;
+    if (!R->watched && watcher >= 0 && R->d == D) {
+        if (PyDict_Watch(watcher, D) == 0)
+            R->watched = 1;
+        else
+            PyErr_Clear();
+    }
+#endif
+    return 0;
+}
+
+static int rows_sync_scan(Rows *R, PyObject *D, PyObject *feed, PyObject *fsrc)
 {
     int full = R->bad;
     if (R->feed != feed) {
@@ -302,7 +344,8 @@ static int rows_sync(Rows *R, PyObject *D, PyObject *feed, PyObject *fsrc)
             return -1;
         if (!eq)
             full = 1;
-        Py_INCREF(feed); Py_XSETREF(R->feed, feed);
+        Py_INCREF(feed);
+        if (R->leak) R->feed = feed; else Py_XSETREF(R->feed, feed);
     }
     if (R->fsrc != fsrc) {
         int eq = R->fsrc ? PyObject_RichCompareBool(R->fsrc, fsrc, Py_EQ) : 0;
@@ -310,10 +353,13 @@ static int rows_sync(Rows *R, PyObject *D, PyObject *feed, PyObject *fsrc)
             return -1;
         if (!eq)
             full = 1;
-        Py_INCREF(fsrc); Py_XSETREF(R->fsrc, fsrc);
+        Py_INCREF(fsrc);
+        if (R->leak) R->fsrc = fsrc; else Py_XSETREF(R->fsrc, fsrc);
     }
     if (R->d != D) {
-        Py_INCREF(D); Py_XSETREF(R->d, D);
+        Py_INCREF(D);
+        if (R->leak) R->d = D; else Py_XSETREF(R->d, D);
+        R->watched = 0;
     }
     if (!full && PyDict_GET_SIZE(D) != R->nk)
         full = 1;
@@ -324,7 +370,8 @@ static int rows_sync(Rows *R, PyObject *D, PyObject *feed, PyObject *fsrc)
             if (i >= R->nk || k != R->key[i]) { full = 1; break; }
             if (v != R->lst[i]) {
                 int same = row_same(R, i, v);
-                Py_INCREF(v); Py_SETREF(R->lst[i], v);
+                Py_INCREF(v);
+                if (R->leak) R->lst[i] = v; else Py_SETREF(R->lst[i], v);
                 if (!same) {
                     if (rows_row(R, i, k, v) < 0)
                         return -1;
@@ -373,29 +420,79 @@ static int rows_clone(Rows *dst, Rows *src)
     return 0;
 }
 
-/* the Rows for dict D: the one made from D itself, else a copy of the latest one with as many keys (a forked run's
- * graph shares most rows' lists with the graph it was made from), else a fresh one */
+/* the kept graph to start dict D's rows from: of those with as many keys, the one whose rows equal D's at the most of
+ * ~64 positions spread over D (the same key there, and the same list or the same arcs); ties go to the latest used */
+static Rows *pick_base(PyObject *D)
+{
+    Py_ssize_t n = PyDict_GET_SIZE(D);
+    Rows *cand[NROWS];
+    long score[NROWS];
+    int nc = 0;
+    for (int i = 0; i < NROWS; i++)
+        if (rows[i].d && !rows[i].bad && rows[i].nk == n) {
+            cand[nc] = &rows[i];
+            score[nc++] = 0;
+        }
+    if (nc == 0)
+        return NULL;
+    if (nc > 1) {
+        Py_ssize_t stride = n / 64 + 1, pos = 0, i = 0;
+        PyObject *k, *v;
+        while (PyDict_Next(D, &pos, &k, &v) && i < n) {
+            if (i % stride == 0)
+                for (int c = 0; c < nc; c++) {
+                    Rows *r = cand[c];
+                    if (r->key[i] == k && (r->lst[i] == v || row_same(r, i, v)))
+                        score[c]++;
+                }
+            i++;
+        }
+    }
+    int b = 0;
+    for (int c = 1; c < nc; c++)
+        if (score[c] > score[b] || (score[c] == score[b] && cand[c]->used > cand[b]->used))
+            b = c;
+    return cand[b];
+}
+
+/* the Rows for dict D: the one made from D itself, else one started from the best-matching kept graph (pick_base) --
+ * taken over when the parent process kept it, else copied into the least recently used slot -- else a fresh one */
 static Rows *rows_for(PyObject *D, PyObject *feed, PyObject *fsrc)
 {
-    Rows *R = NULL, *base = NULL, *victim = NULL;
-    for (int i = 0; i < NROWS; i++) {
-        Rows *r = &rows[i];
-        if (r->d == D) { R = r; break; }
-        if (r->d && r->nk == PyDict_GET_SIZE(D) && (!base || r->used > base->used))
-            base = r;
-        if (!victim || !r->d || (victim->d && r->used < victim->used))
-            victim = r;
-    }
+    Rows *R = NULL;
+    long me = (long)getpid();
+    for (int i = 0; i < NROWS; i++)
+        if (rows[i].d == D) { R = &rows[i]; break; }
     if (!R) {
-        R = victim;
-        if (base && base != victim) {
-            if (rows_clone(R, base) < 0)
-                return NULL;
+        Rows *base = pick_base(D);
+        if (base && base->pid != me) {
+            R = base;                                    /* the parent's: rows_sync re-reads only what differs */
+            R->leak = 1;
         }
         else {
-            rows_free(R);
-            R->bad = 1;                                  /* forces the full read */
+            Rows *victim = NULL;
+            for (int i = 0; i < NROWS; i++) {
+                Rows *r = &rows[i];
+                if (r == base)
+                    continue;
+                if (!r->d) { victim = r; break; }
+                if (!victim || r->used < victim->used)
+                    victim = r;
+            }
+            R = victim;
+            if (base) {
+                if (rows_clone(R, base) < 0)             /* rows_free(R) first: the parent's are let go */
+                    return NULL;
+            }
+            else {
+                rows_free(R);
+                R->bad = 1;                              /* forces the full read */
+            }
+            R->leak = 0;
         }
+        R->pid = me;
+        R->dirty = 1;
+        R->watched = 0;
     }
     R->used = ++tick;
     if (rows_sync(R, D, feed, fsrc) < 0)
@@ -416,6 +513,7 @@ typedef struct {
     Arcs f_BA;
     int f_b_bad, f_b_valid;
     Py_ssize_t f_b_built;
+    int f_b_watched, f_b_dirty;           /* binc is watched; binc changed since the last sync (rule6w) */
 } SB;
 #define NSB 2
 static SB sbs[NSB];
@@ -528,7 +626,12 @@ static int binc_sync(PyObject *binc, PyObject *feed, PyObject *fsrc, int stops_c
     }
     if (b_binc != binc) {
         Py_INCREF(binc); Py_XSETREF(b_binc, binc);
+        sb->f_b_watched = 0;
     }
+#ifdef WATCH
+    if (!full && sb->f_b_watched && !sb->f_b_dirty)
+        return 0;                                       /* binc as the last sync left it (its watcher saw no change) */
+#endif
     Py_ssize_t ns = stop_ids.n;
     if (full) {
         for (Py_ssize_t i = 0; b_lst && i < b_valid; i++)
@@ -561,6 +664,15 @@ static int binc_sync(PyObject *binc, PyObject *feed, PyObject *fsrc, int stops_c
     b_valid = (int)ns;
     if (full)
         b_built = BA.n;
+#ifdef WATCH
+    sb->f_b_dirty = 0;
+    if (!sb->f_b_watched && watcher >= 0) {
+        if (PyDict_Check(binc) && PyDict_Watch(watcher, binc) == 0)
+            sb->f_b_watched = 1;
+        else
+            PyErr_Clear();
+    }
+#endif
     return 0;
 }
 
@@ -925,11 +1037,31 @@ static PyMethodDef methods[] = {
 
 static struct PyModuleDef mod = {PyModuleDef_HEAD_INIT, "_walkc", NULL, -1, methods};
 
+#ifdef WATCH
+/* any change to a watched dict (a row assigned, added or removed; cleared; updated) marks the slots that keep it */
+static int watch_cb(PyDict_WatchEvent ev, PyObject *d, PyObject *k, PyObject *nv)
+{
+    (void)ev; (void)k; (void)nv;
+    for (int i = 0; i < NROWS; i++)
+        if (rows[i].d == d)
+            rows[i].dirty = 1;
+    for (int i = 0; i < NSB; i++)
+        if (sbs[i].f_b_binc == d)
+            sbs[i].f_b_dirty = 1;
+    return 0;
+}
+#endif
+
 PyMODINIT_FUNC PyInit__walkc(void)
 {
     ids = PyDict_New();
     names = PyList_New(0);
     if (!ids || !names)
         return NULL;
+#ifdef WATCH
+    watcher = PyDict_AddWatcher(watch_cb);
+    if (watcher < 0)
+        PyErr_Clear();                                  /* no watcher left: every call scans, as before */
+#endif
     return PyModule_Create(&mod);
 }

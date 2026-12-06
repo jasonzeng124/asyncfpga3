@@ -287,6 +287,23 @@ def measure_delay_element(text):
         return None
     return int(statistics.median(lut) + statistics.median(wire))
 
+
+_T_ELEM = {}
+
+
+def sdf_delay_element(sdf):
+    """measure_delay_element of the SDF file sdf, read and scanned once per process for each version of the file.
+
+    corner_audit's processes run the walk and tighten many times on one SDF, and its forks inherit what the parent
+    has measured; the scan of a 14 MB SDF costs about 0.3 s.  The key holds the file's size and mtime, so a file
+    that is rewritten is measured again."""
+    p = pathlib.Path(sdf)
+    st = p.stat()
+    k = (str(p), st.st_size, st.st_mtime_ns)
+    if k not in _T_ELEM:
+        _T_ELEM[k] = measure_delay_element(p.read_text())
+    return _T_ELEM[k]
+
 RE_INSTANCE = re.compile(r"\(INSTANCE\s+(\S*)\s*\)")
 RE_CELLTYPE = re.compile(r'\(CELLTYPE\s+"([^"]*)"\)')
 RE_IOPATH   = re.compile(r"\(IOPATH\s+(\S+)\s+(\S+)\s+\((\d+):")
@@ -541,6 +558,9 @@ def state_nodes(edges):
 
 # -------------------------------------------------------- longest / shortest
 
+_WALK_UNSET = object()
+
+
 def walk(edges, start, stops, longest, confine=None):
     """Extremal path length from `start` to everything reachable without
     passing through a stop pin.  longest=True for the data side of a setup
@@ -554,17 +574,23 @@ def walk(edges, start, stops, longest, confine=None):
     netlist; 0.2*t_data becomes a guardband on somebody else's path; and every
     line in the design reports as a violation.
     """
+    # Speed, not semantics (2026-12-05, npnr's rule6t): `inside` is decided once per pin per walk (ins), and a pin
+    # is expanded again only if its arrival changed since it was last expanded (done): expanding it at the same
+    # value relaxes nothing, so the tables, their order and the pass count are those of the plain loop.
+    prefixes = None if confine is None else ((confine,) if isinstance(confine, str) else confine)
+    ins = {}
+
     def inside(pin):
-        if confine is None:
-            return True
-        i = pin_split(pin)[0]
-        prefixes = (confine,) if isinstance(confine, str) else confine
-        return any(i == prefix or i.startswith(prefix + ".")
-                   for prefix in prefixes)
+        r = ins.get(pin)
+        if r is None:
+            i = pin_split(pin)[0]
+            r = ins[pin] = any(i == prefix or i.startswith(prefix + ".")
+                               for prefix in prefixes)
+        return r
 
     best = {start: 0}
+    done = {}
     frontier, guard = [start], 0
-    better = (lambda a, b: a > b) if longest else (lambda a, b: a < b)
     while frontier:
         guard += 1
         if guard > 100000:
@@ -573,11 +599,16 @@ def walk(edges, start, stops, longest, confine=None):
         nxt = []
         for pin in frontier:
             t = best[pin]
+            if done.get(pin, _WALK_UNSET) == t:
+                continue
+            done[pin] = t
             for dst, d in edges.get(pin, ()):
-                if not inside(dst):
+                if prefixes is not None and not inside(dst):
                     continue
-                if dst not in best or better(t + d, best[dst]):
-                    best[dst] = t + d
+                v = t + d
+                od = best.get(dst, _WALK_UNSET)
+                if od is _WALK_UNSET or (v > od if longest else v < od):
+                    best[dst] = v
                     if dst not in stops:
                         nxt.append(dst)
         frontier = nxt
@@ -2006,7 +2037,7 @@ def main():
     print()
     print("H. the acknowledge is released after every latch bit has closed")
     print("-" * 78)
-    t_elem = measure_delay_element(SDF.read_text()) or T_DELAY_RISE_FALLBACK
+    t_elem = sdf_delay_element(SDF) or T_DELAY_RISE_FALLBACK
     ack_chains = {}
     for base, links in chains.items():
         if not base.endswith(".uack"):
@@ -2133,6 +2164,23 @@ def main():
     ffside_all = fastfall_side_arcs(edges)
     print("I. the stage closes only after the data it holds has arrived")
     print("-" * 78)
+    # Speed, not semantics (2026-12-05, npnr's rule6t): a controller's early table and its latches' instances, kept
+    # from the first time the (controller, upstream) scan below asks for them: the same call returns the same table
+    # within a run, and the scan asked for each once per pair.
+    i_early_c, i_lat_c = {}, {}
+
+    def i_early(up):
+        r = i_early_c.get(up)
+        if r is None:
+            r = i_early_c[up] = timing.early(up)
+        return r
+
+    def i_lat(up):
+        r = i_lat_c.get(up)
+        if r is None:
+            r = i_lat_c[up] = {pin_split(p)[0] for p, _ in latch_enables(edges, up)}
+        return r
+
     for ctl in controllers:
         enables = latch_enables(edges, ctl)
         en_pins = {p for p, _ in enables}
@@ -2153,10 +2201,8 @@ def main():
             feeders |= {s for s in starts_reaching(back, dp, stops)
                         if s in stops and RE_BD_LATCH.search(pin_split(s)[0])}
         ups = [up for up in controllers if up != ctl
-               and ctl in timing.early(up)
-               and any(pin_split(f)[0] in
-                       {pin_split(p)[0] for p, _ in latch_enables(edges, up)}
-                       for f in feeders)]
+               and ctl in i_early(up)
+               and any(pin_split(f)[0] in i_lat(up) for f in feeders)]
         if not ups:
             print(f"  {label:<40} data enters from outside the design, or "
                   f"from no link stage that also requests -- not audited")
@@ -2602,7 +2648,7 @@ def main():
     # recommendation is only ever acted on by adding links, so the unit has to
     # be what a link costs here -- see measure_delay_element and the note above
     # T_DELAY_RISE_FALLBACK for why the 56 ps this used to assume was not it.
-    t_elem = measure_delay_element(SDF.read_text())
+    t_elem = sdf_delay_element(SDF)
     if t_elem is None:
         t_elem = T_DELAY_RISE_FALLBACK
         print(f"  element cost: no bd_delay chain in this design to measure, "

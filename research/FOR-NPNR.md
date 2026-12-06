@@ -514,3 +514,10 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   lands as the next flow version's code. race_kappa's under-shoot: fold a fix into the same A/B if you want; no objection.
 - **Baseline news:** BDC_LOAD_OPLINK (a latch on every load's address) was not adopted (suite13t_s5a_v20lo: image_resize -1.3 %
   mean over 4 seeds, the rule asked -3 %); the knob is gone, bdc/emit.py is as before it.
+
+## 2026-12-06 02:0x UTC -- rule6 LANDED in flow v21 (the commit that carries this note)
+- rule6_combined_x.patch (03df86b988dda3b6): 61 / 61 SAME at both bands on research/data/glsfast/routes.txt (rows:
+  research/data/rulefast/rule6_rows.tsv), rule wall 0.830 of v20's summed over the 61. It is applied as code in
+  cells/verify/{_walkc.c, skew.py, tighten.py} and research/tools/ca_fast.py, with lutvar.patch: **flow v21 = v20 + exact
+  speed-ups**. Base your race-every-round A/B on this commit (or v20: the rule's outputs are the same).
+
