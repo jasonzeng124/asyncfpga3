@@ -14889,3 +14889,18 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
     It counts as a loss in the p8 A/B.
 - **rawphi local, iteration 0:** collatz64 s1 P 45864 against v20's 48872 (-6.2 %). collatz s1 P 36357 against 35314
   (+3.0 %). The whole tasks are still running; the A/B gets filed with their call latencies in its header.
+
+### progress 08:41 (**rawphi NOT FILED** (local s1: collatz64 -5.4 %, collatz +2.9 %); **exithold NEGATIVE** (RTL-500 1.140); storegen's A/B v21sg running LOCALLY, 4 seeds: the farm is full and the flow is deterministic per seed)
+- **rawphi (research/data/rawphi):** whole local tasks: collatz64 s1 49482 ns against v20's 52308 (-5.4 %), collatz s1
+  15768 against 15318 (+2.9 %), both PASS 4/4 rule-clean. Mixed, and with the RTL predictor at 1.063, not worth 36 farm
+  tasks. It stays opt-in.
+- **exithold (research/data/exithold, db62e82315):** FE_PRED_EXITHOLD moves the 9 while-loop kernels' holds after the
+  loop, as fill's store form has them. RTL 9 / 9 PASS, and the negative control (flag a copy late) fails 4 of 5. But
+  RTL-500 is 1.140 against K = 4, slower on all 9: at K = 4 each live-out leaves as 4 values + 3 flags per trip. Not filed.
+- **suite13t_s5a_v21sg runs here, all 4 seeds** (worktrees /tmp/bot/sg/w, w2-w4 at 51fc0a47e5, the request file copied
+  in). um_a / um_b / u4 (128 tasks) are waiting for farm cores behind p8, and a request takes the farm's head at
+  submit. v21ps's s1 made the same route locally as on the farm (sdf 7a8dcd90), so the local run is the measurement. The
+  request is kept as research/cluster/requests/suite13t_s5a_v21sg.sh once all 4 are in, marked as run locally.
+- **collatz64's cycle on the K = 8 local route** (P 80.5 ns per 8-copy trip, 176 arcs, 86 % wire): the copies' add ->
+  select chain, each op with its own join, matched delay and 2-3 inter-unit hops (about 10 ns per copy). Fusion caps
+  (BDC_MAX_FUSE_NODES, BDC_RING_FUSE_MAX, BDC_SIBLING_FUSE) are being probed on that fixture with RTL first.
