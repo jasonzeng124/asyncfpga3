@@ -14866,3 +14866,26 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
     once no resumable AUTO_CKPT flow is in flight (um, u4, p8 and ouredge38 are).
   - v21p8 task 28 (ipow s4): BUILD-FAILED, PNR failed on attempt 1/1 a minute in, with no reason published. Reproducing it
     locally (/tmp/bot/p8/t28).
+
+### progress 08:31 (**storegen: the frontend now makes fill's store-loop predicated form** (FE_PRED_STORE=1) and bdc's BDC_PSTORE port-collision assertion is a proof; RTL 5/5, negative controls fail; its A/B's task 1 runs here before filing)
+- **storegen (research/data/storegen, 51fc0a47e5).**
+  - fe_predicate.py takes fill's loop: one store, K = 2, raw phis, copy 2's store , and
+    the hold of s computed after the loop, in the exit block.
+  - frontend.sh lowers the pair with force-mc and falls back unless bdc takes it (fe_pstore_check.py).
+  - bdc's pstore_rewrite now PROVES the two ports never touch one word (addr_bit0: opposite constant bit 0), where
+    before it asserted it. twostore's held-j form is now left chained; deadsel's form is proven, and its Verilog is unchanged.
+  - Bisected on RTL cycles at 500 ps: the first generated form was 1078 against the hand form's 721. The cost was the
+    in-loop hold of s, and moving it to the exit block gave 715. A wide exit test (804) and a masked accumulator (920)
+    were slower, so neither is used.
+  - Checks: RTL against the C PASS 5/5 in plain / flow / flow500. FE_PRED_STORE=neg (store not held) FAILS 3/5 on the odd n.
+    The proof negative (j += 6) is refused and falls back byte-identical. Census: only fill changes; the rawphi fixtures
+    reproduce.
+  - suite13t_s5a_v21sg (fill x 4 seeds) is written, with the prediction "within +-5 % of v21pd, -35 % against v20". Its
+    task 1 is running here before filing.
+- **pred8 local:** collatz64 s1 whole task PASS 4/4 rule-clean, 43644 ns against v20's 52308 (-16.6 %; P 80491 per
+  8-trip = 10.1 ns per iteration).
+  - Farm task 28 (ipow s4) BUILD-FAILED, and it reproduces here: nextpnr "Unable to find legal placement" for a cell of
+    umuli1's 32x32 multiply (DSP). ipow at K = 8 has 16 multipliers, so this is the design at that size, not the node.
+    It counts as a loss in the p8 A/B.
+- **rawphi local, iteration 0:** collatz64 s1 P 45864 against v20's 48872 (-6.2 %). collatz s1 P 36357 against 35314
+  (+3.0 %). The whole tasks are still running; the A/B gets filed with their call latencies in its header.
