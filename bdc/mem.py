@@ -512,6 +512,8 @@ def emit_port(aw, dw, slots=1, arb=False, host=False):
     if host and not arb:
         raise MemError("emit_port(host=True) is the arbitrated port's host slot; a plain port's host slot is "
                        "simply one more one-hot slot")
+    if arb and slots > (3 if host else 2):
+        return _emit_port_arb_tree(aw, dw, slots - (1 if host else 0), host=host)    # THE ARBITER TREE, below
     if host:
         if slots != 3:
             raise MemError(f"arbitrated port with a host slot asked for {slots} slots; it is 2 + 1")
@@ -717,6 +719,126 @@ def _host_split(h_req, k_ack, ack):
         "    (* keep *) LUT6_2 #(.INIT(64'h00EA_00EA_0C0C_0C0C)) uhphase (",
         f"        .I0({h_req}), .I1({ack}), .I2(hphase), .I3(rst), .I4(1'b0), .I5(1'b1),",
         f"        .O5({k_ack}), .O6(hphase));"])
+
+
+# THE ARBITER TREE (PROGRAM, owner 2026-12-06 03:50 UTC: "surely you can just chain arbiters"): N >= 3 kernel slots on
+# one RAM gang through a balanced binary tree of N - 1 bd_arbiters. A subtree is a four-phase channel like a slot: a
+# child arbiter's R0 / A0 are its parent's r / A, so a granted access holds every arbiter on its path to the root until
+# its own claim has returned to zero (the station's `done` drops it on the RAM's answer, as on the two-slot port), and
+# every request takes its arbiters leaf to root, in one order, so the tree cannot deadlock. Each arbiter's q freezes
+# while its A0 is high (bd_arb.v), so no grant on a live path moves. A slot's payload select is the AND of the grants
+# on its path (tsel), exclusive because the grants of every arbiter are; the simulation check below fires if two are
+# ever high together. The root's R0 / A0 are the RAM's request / acknowledge, or with a host slot (the last) the
+# kernel side of _host_split exactly as on the two-slot host port. The tree gives EXCLUSIVITY, not order: program order
+# is the token chain's (bdc/emit.py _resolve_mem_accessors chains each block's accessors). Not a mutex either: every
+# arbiter is bd_arb.v's decision element with its metastability risk, and a tree has N - 1 of them.
+def _emit_port_arb_tree(aw, dw, nk, host=False):
+    check(aw, dw)
+    if nk < 3:
+        raise MemError(f"the arbiter tree is for 3 or more kernel slots, not {nk} (2 is bd_arbiter itself)")
+    n = ram_count(dw)
+    slots = nk + (1 if host else 0)
+    name = f"bdc_memport_arb{'_host' if host else ''}_{aw}_{dw}_{slots}"
+    dpad = " " * max(0, 7 - len(str(dw - 1)))
+    parlist = ",\n                ".join(
+        f"parameter DSETUP_{k} = {DEFAULT_DSETUP}, parameter DCO_{k} = {DEFAULT_DCO}" for k in range(n))
+    arbs, paths, cnt = [], {k: [] for k in range(nk)}, [0]
+
+    def build(sl):
+        if len(sl) == 1:
+            return f"s_req[{sl[0]}]", f"s_ack[{sl[0]}]"
+        i = cnt[0]
+        cnt[0] += 1
+        h = (len(sl) + 1) // 2
+        r1, a1 = build(sl[:h])
+        r2, a2 = build(sl[h:])
+        for k in sl[:h]:
+            paths[k].append(f"t{i}_g1")
+        for k in sl[h:]:
+            paths[k].append(f"t{i}_g2")
+        arbs.append((i, r1, a1, r2, a2))
+        return f"t{i}_req", f"t{i}_ack"
+
+    root_req, root_ack = build(list(range(nk)))
+    arbs.sort()
+    body = [f"    wire {', '.join(f't{i}_req, t{i}_ack, t{i}_g1, t{i}_g2' for i, *_ in arbs)};"]
+    for i, r1, a1, r2, a2 in arbs:
+        body += [f"    bd_arbiter uarb{i} (",
+                 "        .rst(rst),",
+                 f"        .r1({r1}), .A1({a1}),",
+                 f"        .r2({r2}), .A2({a2}),",
+                 f"        .R0(t{i}_req), .A0(t{i}_ack), .g1(t{i}_g1), .g2(t{i}_g2));"]
+    body.append(f"    wire [{nk - 1}:0] tsel;   // slot k's payload select: the grants on its path, leaf to root")
+    for k in range(nk):
+        body.append(f"    assign tsel[{k}] = {' & '.join(reversed(paths[k]))};")
+    sel = [f"tsel[{k}]" for k in range(nk)] + ([f"s_req[{nk}]"] if host else [])
+    if host:
+        body += ["    wire m_req, m_ack, hphase;",
+                 f"    wire k_ack;",
+                 f"    assign {root_ack} = k_ack;",
+                 _host_split(f"s_req[{nk}]", "k_ack", "m_ack"),
+                 f"    assign m_req = {root_req} | s_req[{nk}];",
+                 f"    assign s_ack[{nk}] = m_ack & hphase;"]
+    else:
+        body += ["    wire m_req, m_ack;",
+                 f"    assign m_req = {root_req};",
+                 f"    assign {root_ack} = m_ack;"]
+    for sig, w in (("addr", aw), ("wdata", dw)):
+        terms = " |\n                    ".join(f"({{{w}{{{sel[k]}}}}} & s_{sig}[{w}*{k} +: {w}])" for k in range(slots))
+        body.append(f"    wire [{w - 1}:0] m_{sig} = {terms};")
+    body.append("    wire m_we = " + " | ".join(f"({sel[k]} & s_we[{k}])" for k in range(slots)) + ";")
+    body.append(f"    wire [{n - 1}:0] ram_ack;")
+    ff = MEM_FASTFALL_ARB if host else MEM_FASTFALL
+    for i in range(n):
+        lo = i * RAM_DW
+        hi = min(dw, lo + RAM_DW) - lo
+        wd = (f"m_wdata[{lo + hi - 1}:{lo}]" if hi == RAM_DW
+              else f"{{{RAM_DW - hi}'b0, m_wdata[{lo + hi - 1}:{lo}]}}")
+        if hi == RAM_DW:
+            rd = f"p_rdata[{lo + hi - 1}:{lo}]"
+        else:
+            body.append(f"    wire [{RAM_DW - hi - 1}:0] rd_hi{i};")
+            rd = f"{{rd_hi{i}, p_rdata[{lo + hi - 1}:{lo}]}}"
+        body += [
+            f"    {'bd_mem_ff' if ff else 'bd_mem'} #(.AW({aw}), .DW({RAM_DW}),",
+            f"             .DSETUP(DSETUP_{i}), .DCO(DCO_{i}), .USE_BUFG(0)) umem{i} (",
+            f"        .req(m_req), .ack(ram_ack[{i}]),",
+            f"        .addr(m_addr), .wdata({wd}), .we(m_we),",
+            f"        .rdata({rd}));",
+        ]
+    body.append("    assign m_ack = ram_ack[0];" if n == 1 else
+                f"    bd_ctree #(.N({n})) uackj (.a(ram_ack), .rst(rst), .q(m_ack));")
+    chk = ["`ifndef SYNTHESIS",
+           "    always @(tsel)",
+           "        if (^tsel !== 1'bx && (tsel & (tsel - 1'b1)) != 0)",
+           f'            $display("  FAIL {name}: two tree selects high at %0t (tsel=%b) -- the mux selects are not exclusive", $time, tsel);']
+    if host:
+        chk += [f"    always @({root_req} or s_req[{nk}])",
+                f"        if ({root_req} === 1'b1 && s_req[{nk}] === 1'b1)",
+                f'            $display("  FAIL {name}: the host slot and the tree request live at once at %0t -- the host slot is outside the tree", $time);']
+    chk.append("`endif")
+    sw = lambda v: " " * max(0, 7 - len(str(v)))
+    return f"""
+// memory port, {aw}-bit address, {dw}-bit word, {nk} kernel slots through a TREE of {nk - 1} bd_arbiters{" + 1 host slot outside it" if host else ""}.
+// Generated by bdc/mem.py (ARBITER TREE) -- do not edit.  DSETUP / DCO: as every bdc_memport.  Exclusivity is the tree's
+// (a slot's select is the AND of the grants on its path); program order is the caller's token chain, not this module's.
+`default_nettype none
+(* keep_hierarchy *)
+module {name} #({parlist})
+    (input  wire             rst,
+     input  wire [{slots - 1}:0]{sw(slots - 1)}s_req,
+     input  wire [{aw * slots - 1}:0]{sw(aw * slots - 1)}s_addr,
+     input  wire [{dw * slots - 1}:0]{sw(dw * slots - 1)}s_wdata,
+     input  wire [{slots - 1}:0]{sw(slots - 1)}s_we,
+     output wire [{slots - 1}:0]{sw(slots - 1)}s_ack,
+     output wire [{dw - 1}:0]{dpad}p_rdata);
+
+{chr(10).join(body)}
+
+{chr(10).join(chk)}
+endmodule
+`default_nettype wire
+"""
 
 
 def _emit_port_arb_host(aw, dw):

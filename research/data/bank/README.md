@@ -57,7 +57,7 @@ port took at most two.
      uco_b. tighten.py, xray_delay.py, fasm2net.py and fasm_equiv.py handle bd_mem2p per instance.
    - Cost: 4 RAMB18 instead of 2.
 
-bdc refuses any other four-accessor controller under the knob and names the reason. The shapes it refuses:
+Under the knob, any other four-accessor controller is not banked; bdc says why and builds the arbiter tree instead (research/data/tree). The shapes it does not bank:
 - kinds other than load, store, load, store;
 - accessors in more than one block;
 - an accessor with deps;

@@ -245,6 +245,14 @@ PSTORE_NEG = os.environ.get("BDC_PSTORE_NEG", "")
 # data muxed by it: payload only, no request gated). Needs BDC_MEM_2PORT=1. Anything else with four accessors is still
 # refused.
 MEM_BANK = os.environ.get("BDC_MEM_BANK", "0") == "1"
+# BDC_TREE_NEG=nochain: THE ARBITER TREE'S NEGATIVE CONTROL, WRONG ON PURPOSE -- a controller with more than two
+# accessors gets its tree but NO token chain (every station plain), so only the dataflow and the arbiters' whims order a
+# block's accesses: a dependence the chain was carrying (research/data/tree: test_memory_5's a[i-1] read after the
+# previous trip's write) can read a stale word. The deps check still passes (it trusts the chain this switch removes),
+# and the chain-order monitor is still emitted, so it is seen to fire.
+TREE_NEG = os.environ.get("BDC_TREE_NEG", "")
+if TREE_NEG not in ("", "nochain"):
+    raise SystemExit(f"BDC_TREE_NEG={TREE_NEG!r}: nochain or unset")
 # BDC_MEM_BANK_NEG=keepbit: THE NEGATIVE CONTROL, WRONG ON PURPOSE -- the kernel's slots index their bank by the WHOLE
 # address (bit 0 kept, bdc/mem.py emit_port_2p_bank keepbit) while the host's slot drops it: the kernel's word j lands
 # in the host's word 2j + bank, so half the words the host reads back were never written. (A first control, swapping
@@ -3544,15 +3552,18 @@ class Emitter:
                     f"mem_controller at line {node.src_line} has no "
                     f"load/store accessor")
             bank = None
+            tree = False
             if n == 4 and MEM_BANK:
-                bank = self._bank_plan(node, ordered)     # BDC_MEM_BANK: [bank of pair 0, bank of pair 1], or raises
-            elif n > 2:
-                raise EmitError(
-                    f"mem_controller at line {node.src_line} has {n} "
-                    f"accessors; only 1 (plain port) or 2 (arbitrated port -- "
-                    f"bd_arbiter arbitrates exactly two requesters) is "
-                    f"implemented")
-            arb = n == 2 or bank is not None
+                bank = self._bank_plan(node, ordered)     # BDC_MEM_BANK: [bank of pair 0, bank of pair 1], or None
+            if n > 2 and bank is None:
+                # THE ARBITER TREE (owner 2026-12-06 03:50 UTC; bdc/mem.py _emit_port_arb_tree): N - 1 bd_arbiters give
+                # exclusivity; program order is a token chain through each BLOCK's accessors, in program order, built
+                # below from the same two links the two-station port uses (a load's z forked to its consumer and the
+                # next token; a store's completion forked to the next token and its block's join).  Accessors of
+                # different blocks are not chained (a token across blocks pairs executions that need not alternate:
+                # binary_search's deadlock); _check_deps_on_chain refuses a dependence between them.
+                tree = True
+            arb = n == 2 or bank is not None or tree
             # LOAD FIRST (LS, LL; mc:load1st, research/data/suite/dyn/README.md).  The program-order token is the
             # first accessor's z, as for a store first -- but a load's z already feeds its consumer, so it is FORKED:
             # the consumer and the second accessor's c both get the request, and the load's z_ack is their
@@ -3574,7 +3585,7 @@ class Emitter:
             # test_bool_array unchained, routed seed 1, worst corner: FAIL 1/4 (a wrong result, runs disagreeing,
             # the host's later accesses disturbed) where RTL passed 4/4.  The chain makes the two requests
             # sequential by construction, as for LS.  (sobel's default-flow deadlock is the same with or without it.)
-            chained = arb and (not load_first or _bb(nodes[ordered[0]]) == _bb(nodes[ordered[1]]))
+            chained = arb and not tree and (not load_first or _bb(nodes[ordered[0]]) == _bb(nodes[ordered[1]]))
             # BDC_PSTORE's pair (pstore_rewrite) on the RAM's two ports: no chain and no fork between the stores --
             # they never write one word (the knob's assertion), each RAM port serves its own store in program order,
             # and both completions join the block's outgoing control (store_completion_rewrite).
@@ -3594,10 +3605,10 @@ class Emitter:
             # rule: the first store releases its operands only when the fork's C-element sees both acknowledges,
             # and the second store acknowledges its token only when its own completion is acknowledged, so the
             # port serves S0(k) S1(k) S0(k+1) ...  A store before a LOAD stays refused (not built, not checked).
-            ss_fork = (arb and nodes[ordered[0]].op == "store" and len(nodes[ordered[0]].results) == 3
+            ss_fork = (arb and not tree and nodes[ordered[0]].op == "store" and len(nodes[ordered[0]].results) == 3
                        and nodes[ordered[1]].op == "store" and not ps_pair)
-            if (arb and nodes[ordered[0]].op == "store" and len(nodes[ordered[0]].results) == 3 and not ss_fork
-                    and not ps_pair):
+            if (arb and not tree and nodes[ordered[0]].op == "store" and len(nodes[ordered[0]].results) == 3
+                    and not ss_fork and not ps_pair):
                 raise EmitError(
                     f"mem_controller at line {node.src_line}: a store chained "
                     f"before a load on an arbitrated port. Its completion "
@@ -3652,6 +3663,21 @@ class Emitter:
             # next.c_req/c_ack" -- the first station is the plain variant, it
             # has no c port to wire).
             tok_req, tok_ack = f"{mc_inst}_tok_req", f"{mc_inst}_tok_ack"
+            # The tree's chains: link j joins two consecutive accessors of one block, {mc_inst}_tok{j} (not
+            # {mc_inst}_tok: research/tools/suite/memtb.py reads that name as the two-slot port's chain).
+            tlink_in, tlink_out, tchains = {}, {}, []
+            if tree:
+                groups = {}
+                for k, i in enumerate(ordered):
+                    groups.setdefault(_bb(nodes[i]), []).append(k)
+                for bbk, ks in groups.items():
+                    if len(ks) > 1:
+                        tchains.append((bbk, ks))   # the order monitor's list: kept under the negative control too
+                    if TREE_NEG == "nochain":
+                        continue                    # the negative control: no token, every station plain
+                    for a, b in zip(ks, ks[1:]):
+                        t = (f"{mc_inst}_tok{len(tlink_in)}_req", f"{mc_inst}_tok{len(tlink_in)}_ack")
+                        tlink_out[a], tlink_in[b] = t, t
             accessors_desc = []
             for k, acc_idx in enumerate(ordered):
                 acc = nodes[acc_idx]
@@ -3661,6 +3687,11 @@ class Emitter:
                     b, first = bank[k // 2], k % 2 == 0
                     slot, seq, sfx = 2 * b + k % 2, not first, ("" if b == 0 else str(b))
                     tq, ta, rdata = f"{mc_inst}_tok{sfx}_req", f"{mc_inst}_tok{sfx}_ack", f"{mc_inst}_rdata{sfx}"
+                elif tree:
+                    # 'first' is read only by the two-station links below, none of which applies to a tree
+                    slot, seq, first = k, k in tlink_in, k == 0
+                    tq, ta = tlink_in.get(k, (None, None))
+                    rdata = f"{mc_inst}_rdata"
                 else:
                     slot, seq, first = k, chained and k > 0, k == 0
                     tq, ta, rdata = tok_req, tok_ack, f"{mc_inst}_rdata"
@@ -3694,6 +3725,14 @@ class Emitter:
                 elif arb and first and not load_first and chained:
                     info["z_req_net"] = tok_req
                     info["z_ack_net"] = tok_ack
+                if tree and k in tlink_out:
+                    # the tree's chain link out of this accessor: a load's z, or a store's completion, forked to the
+                    # next accessor's token (_op_load / _op_store z_fork); a store without a completion channel hands
+                    # its z over as the token itself, as the two-station store-first chain does
+                    if acc.op == "load" or len(acc.results) == 3:
+                        info["z_fork"] = tlink_out[k]
+                    else:
+                        info["z_req_net"], info["z_ack_net"] = tlink_out[k]
                 if arb and acc.op == "load":
                     info["cap"] = not MEM_NOCAP
                 if seq:
@@ -3722,6 +3761,7 @@ class Emitter:
                 "mc_marked": all(_mc_marked(nodes[i]) for i in ordered),
                 "pstore": ps_pair,
                 "bank": bank,
+                "tree_links": len(tlink_in), "tree_chains": tchains,
             }
             one_bb = len({_bb(nodes[i]) for i in ordered}) == 1
             why_not = ("" if n == 1 or (chained and one_bb) else
@@ -3730,15 +3770,18 @@ class Emitter:
                        "is built within one block only)" if not chained else "a token across blocks pairs executions "
                        "that need not alternate"))
             for i in ordered:
-                chain_of[i] = (mc_inst, tuple(ordered), not why_not, why_not)
+                # the tree's chains are per block: the fifth field names the accessor's block, and _check_deps_on_chain
+                # accepts a dependence only between accessors of one block (one chain)
+                chain_of[i] = ((mc_inst, tuple(ordered), True, "", _bb(nodes[i])) if tree else
+                               (mc_inst, tuple(ordered), not why_not, why_not))
 
         self._check_deps_on_chain(nodes, chain_of)
 
     def _bank_plan(self, node, ordered):
         """BDC_MEM_BANK (see the knob): [bank of accessors 0-1, bank of accessors 2-3] for a four-accessor controller
         that is load, store, load, store in one block, all MC with no deps, with BDC_MEM_2PORT, and whose addresses
-        addr_bit0 proves one parity per pair and the other parity for the other pair.  Anything else raises, naming
-        every reason: a four-accessor controller has no other lowering here."""
+        addr_bit0 proves one parity per pair and the other parity for the other pair.  Anything else returns None (the
+        arbiter tree takes it), naming every reason on stderr."""
         nodes = self.func.nodes
         accs = [nodes[i] for i in ordered]
         kinds = [a.op for a in accs]
@@ -3759,8 +3802,10 @@ class Emitter:
             why.append(f"address bit 0 per accessor {['varies' if b is None else b for b in bits]}: not one proved "
                        f"parity per pair, the other parity for the other pair")
         if why:
-            raise EmitError(f"mem_controller at line {node.src_line} has 4 accessors and BDC_MEM_BANK=1, but "
-                            + "; ".join(why) + " -- only a parity-banked load/store pair per bank is implemented")
+            # not bankable: the controller takes the arbiter tree, as without the knob
+            print(f"emit: BDC_MEM_BANK: mem_controller at line {node.src_line} (4 accessors) not banked: "
+                  + "; ".join(why) + " -- the arbiter tree instead", file=sys.stderr)
+            return None
         bank = [bits[0], bits[2]]
         print(f"emit: BDC_MEM_BANK: {', '.join(f'{_acc_name(a)} (address bit 0 = {b})' for a, b in zip(accs, bits))}"
               f": {_acc_name(accs[0])} / {_acc_name(accs[1])} on bank {bank[0]}, {_acc_name(accs[2])} / "
@@ -3804,6 +3849,10 @@ class Emitter:
                     bad.append(f"{src} -> {d}: on two controllers ({chain_of[i][0]}, {chain_of[j][0]})")
                 elif not chain_of[i][2]:
                     bad.append(f"{src} -> {d}: {chain_of[i][3]}")
+                elif len(chain_of[i]) > 4 and chain_of[i][4] != chain_of[j][4]:
+                    bad.append(f"{src} -> {d}: in blocks {chain_of[i][4]} and {chain_of[j][4]} of {chain_of[i][0]}, an "
+                               f"arbiter-tree controller whose chains are per block (a token across blocks pairs "
+                               f"executions that need not alternate)")
         if bad:
             raise EmitError(
                 f"@{self.func.name}: a memory dependence (handshake.deps) whose accesses are not on one program-order "
@@ -4585,6 +4634,26 @@ class Emitter:
         if bank is not None:
             self.emit(f"    wire [{dw1 - 1}:0] {inst}_rdata1;")
             self.emit(f"    wire {inst}_tok1_req, {inst}_tok1_ack;")
+        for j in range(info.get("tree_links", 0)):
+            self.emit(f"    wire {inst}_tok{j}_req, {inst}_tok{j}_ack;")
+        for c, (bbk, ks) in enumerate(info.get("tree_chains", ())):
+            # THE CHAIN'S ORDER, CHECKED IN SIMULATION (not a gate, not synthesised): at every RAM edge of the tree
+            # port the selected slot, if it is on this chain, must be the chain's next one, cyclically -- the program
+            # order the token chain is there to give.  research/data/tree/rtl.sh greps the logs for the FAIL line.
+            v = f"{inst}_ord{c}"
+            self.emit(f"    // bdc tree chain {inst} block {bbk}: slots {' '.join(map(str, ks))}")
+            self.emit("`ifndef SYNTHESIS")
+            self.emit(f"    integer {v}_next = 0, {v}_bad = 0;")
+            self.emit(f"    always @(posedge {inst}_uport.umem0.ram_clk) if (rst === 1'b0) begin")
+            for q, sl in enumerate(ks):
+                self.emit(f"        {'if' if q == 0 else 'else if'} ({inst}_uport.tsel[{sl}] === 1'b1) begin")
+                self.emit(f"            if ({v}_next != {q}) begin {v}_bad = {v}_bad + 1; if ({v}_bad <= 5) $display("
+                          f"\"  FAIL bdc tree chain {inst} block {bbk}: slot {sl} at %0t, out of program order "
+                          f"(slots {' '.join(map(str, ks))})\", $time); end")
+                self.emit(f"            {v}_next = {(q + 1) % len(ks)};")
+                self.emit("        end")
+            self.emit("    end")
+            self.emit("`endif")
         if arb and info.get("chained", True):
             # The token wire a chained store's z becomes -- see _op_store.
             # Declared here, not there: Verilog wires are order-free and
