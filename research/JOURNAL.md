@@ -15050,3 +15050,11 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
   -40.8, share_test_2 s3 -42.9, vector_rescale s4 -35.2, fir s3 / s4 -26.9 / -35.0 and sumi3_mem s3 -11.8 were
   predicted faster; if_loop_1 s3 +15.3 was predicted slower.
 - research/data/unrollmem/um_check.py prints the table and checks each prediction. 15 tasks remain.
+
+### progress 16:25 (um_a done; um_b 36 / 40 with 4 farm failures rerun here; criterion C's predicted signs 15 / 15 hold; geomean -15.0 % over 72 pairs)
+- **Farm failures:** um_b tasks 20-23 (if_loop_1 s4, if_loop_2 s3 / s4, iir s3) FAILED in 8 s, the same infrastructure
+  failure as p8's 31 / 32. They are being rerun locally in worktrees at um_b's commit 4983081b16.
+- **Commits:** um_b ran at 4983081b16, after the storegen / bank adoption (a499bed718); um_a ran at 90bc0329a0, before
+  it. In flow mode with BDC_MEM_BANK=1 and BDC_MEM_2PORT the adoption's emission is byte-identical (adopt.txt), so the
+  two parts build the same circuits.
+- **Predicted signs:** 15 / 15 hold. Still out: video_filter s3 / s4 and sobel s3 / s4 (farm), and the four reruns.
