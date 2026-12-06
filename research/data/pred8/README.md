@@ -58,3 +58,8 @@ every gain.
   anyway, and keeps while_loop_3 and branchloop in.
 - K = 4 stays step 4e's K. The long-loop gains (collatz 1.63x -> ~1.47x, sqrtsub 1.63x -> ~1.46x, iterative_division
   1.53x -> ~1.31x, scaling v20's headline) need a criterion this A/B does not supply.
+- **A hypothesis, NOT tested, written after the fact from these same 9 kernels:** the two losers by more than +3 %
+  have a multiplier in the loop body (ipow; while_loop_3, `i * i < bound`). while_loop_3 and sqrtsub follow the same
+  sqrt-law trip count, but only while_loop_3 has a multiplier and only it loses. branchloop (+3.5 %) has no multiplier,
+  and gcd fails on area. Fitted on the A/B's own kernels, this would need fresh evidence (its own A/B) before it could
+  be a rule.
