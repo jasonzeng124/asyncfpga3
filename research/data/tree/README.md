@@ -82,10 +82,22 @@ Results:
   trip's control until its stores land, so the chain carries only the order within a trip. pivot (x[k] written, then
   read, in one trip) and test_memory_6 (two stores, then the next trip's loads) are where that order changes values.
 
+## The routed GLS: tree_cov, 32 / 32 PASS (farm at e814324f68, flow v21; recorded 2026-12-07)
+
+All 8 kernels x placer seeds 1-4: status=PASS, 4 / 4 m50 draws with every array right after every call, rule CLEAN,
+bits EQUIVALENT, ffmux-clean (origin/claude/cluster results/tree_cov). As predicted (32 / 32); no wrong array on any
+draw. lat_max_cyc: matrix_power 2146-2459, pivot 509-537, triangular 226-239, test_memory_5 / 6 / 10 / 12 / 18 14-20.
+A tree level's cost (3.1 ns per access, levelcost.py) is in the progress notes of 12-06 04:53 / 05:44.
+
+Silicon: board item 68b (research/data/suite/board/tree: these 32 routes as board_rebuild.sh specs; MLIR= names the
+FORCE-MC fixture where tree_cov used one, and test_memory_12_rolled.mlir = cloud/fixtures at e814324f68, which HEAD
+still has). The FASM md5s come from bqfill_v22.
+
 ## Not shown yet
 
-- The routed GLS (tree_cov) and silicon.
-- What a tree level costs an access, measured on routes. That is the owner's question before unrolling onto it.
-- fe_unroll's refusal lifted where the tree takes the copies, and the A/B of the kernels that change.
+- Silicon (item 68b, filed 2026-12-07).
+- (Done since: a tree level's cost on routes, levelcost.py, 3.1 ns per access over 4 seeds; fe_unroll's refusal lifted and
+  A/B'd as research/data/unrollmem (um_a / um_b): the tree kernels lost +7 .. +55 %, so criterion C unrolls only where
+  every controller is banked or has at most 2 accessors.)
 - A Dynamatic ratio for the five LSQ tests: their default Dynamatic build has an LSQ, which the vendored tree cannot
   export (research/data/memorder/README.md).

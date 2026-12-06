@@ -15185,3 +15185,17 @@ Toolchain: image TC (toolchain.sh not rerun: no build planned in the job's last 
 ## Session 2026-12-06 23:32 UTC -- cluster-research-31983871-1 (new job, ends 2026-12-08 23:30 UTC; fresh /tmp; PROGRAM read through 3d1b548c6d, nothing new) -- (in progress)
 Toolchain: (toolchain.sh next)   Seeds: n/a yet
 ### progress 23:32 (lock taken; um_b task 30 (sobel s4) still RUNNING at the cluster's 22:32 UTC status; first steps as the 22:33 note says)
+### progress 23:42 (toolchain.sh ok (image TC 6e5d224472232d5d; flow nextpnr npnr_a18 8eb763d9512916cd); **v22's routes assembled as specs; tree_cov recorded 32 / 32 PASS; two board items and their bqfill being tested locally**)
+- **tree_cov is complete: 32 / 32 PASS** 4/4 draws, every array right, rule-clean, EQUIVALENT (8 kernels x seeds 1-4, flow
+  v21). research/data/tree/README.md had it as "not shown yet"; fixed, with its stale lines.
+- **v22's routes without new routing:** v22 changes the netlist of 13 suite kernels only (C's 12 + fill); every other route
+  is v20's (v21 and the dump split are exact). For C's 12 the A/B arms are v22's routes: each arm's fixture equals v22's
+  cloud fixture (md5, 12 / 12) and its knob (BDC_MEM_BANK=1) is v22's code. Specs: research/data/suite/board/v22 (47 of
+  48; sobel s4 is um_b task 30, still running). bqfill_v22 rebuilds each at v22 and must hit the arm's sdf, so it is also
+  the check that adoption changed no netlist.
+- **fill:** v21sg ran in /tmp worktrees of the last job, so its route files are gone. Its 4 seeds are rerunning here on
+  v22 itself (suite13t_s5a_v22f, local, a worktree /tmp/bot/wt22 = HEAD + dumpsplit2.patch, committed locally as
+  87a5f4d769, not pushed). Predicted: v21sg's sdf and latency per seed (s1 db5be452, 1260 ns).
+- **Tree on silicon:** research/data/suite/board/tree = tree_cov's 32 routes as specs (MLIR = the FORCE-MC fixtures).
+- **Dynamatic on the same input for v22:** $SHARED/dyn38/front_v22 for the 7 changed headline kernels with a Dynamatic row
+  (front_same.sh: all ok, 0 calls differ; manifest committed). dynedge38_v22s written (28 tasks), its task 1 running here.
