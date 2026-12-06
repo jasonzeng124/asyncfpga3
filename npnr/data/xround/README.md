@@ -32,15 +32,25 @@ Lines that differ between consecutive rounds' rule outputs (`ca/rule_<band>/`), 
 
 85-98 % of the verify forks' lines, and 89-98 % of the report, are the same as the round before.
 
-## The ceiling and what it would take
-- Suppose a raise-only round's rule cost what its changed share costs, plus the walks (16.7 % of the rule,
-  pf6x). Then it would run at ~0.25-0.35 of today's. That is ~35-45 % of the sizer, ~30 % of the rule, ~12 % of a
-  task's wall.
-- **Exact by construction, the way 6ab's forks are:**
-  - A composite (tighten.main, skew.main's sites, rule A; 82 % of a fork's worker) is reused from the round before
-    when every walk entry it read, pin by pin (_fine), is the same in this round's walk.
-  - Persisting per fork, keyed weight-free (fork = line and scale, composite = site): the result, and its read set
-    with the values read. Today's within-process memo keys hold the graph's fingerprint, which a round changes.
-  - The walks themselves are recomputed (or incrementally, 6d).
-- Not measured yet: the share of composites whose reads are unchanged (an output line can be unchanged while
-  something it read moved).
+## The ceiling and what it would take: measured at the composites (12-06), much lower
+- **Measured** (`xr_instrument.diff` on rule6x, `run.sh`, `cmp.py`, `cmp_nest3.txt`): every composite computed in
+  the base run and in each fork, with its normalized key, a hash of its result, its coarse read set against the
+  delta pins (sources of the arcs that differ between the two rounds), and a hash of its per-pin walk reads. Rounds
+  6 / 7 and 3 / 4 of nest3 at band 0.31; the instrumented rule's outputs are SAME as the sizer's.
+
+  | composite | r6 -> r7 reusable (read-set test) | same result | r3 -> r4 reusable | same result |
+  |---|---|---|---|---|
+  | twalk (tighten's walks) | 32,399 / 32,769 | 32,411 | 31,797 / 33,031 | 32,110 |
+  | latch_enables | 5,722 / 5,764 | 5,725 | 5,667 / 5,782 | 5,717 |
+  | earliest_disturbance | 72,654 / 75,361 | **15,881** | 56,631 / 75,803 | **0** |
+
+- **earliest_disturbance cannot be reused this way.** Its forked runs start from the base run's labels (the
+  incremental update) and note none of the base run's reads. Its result, a label for every reachable stop, is global:
+  one changed arc in its reach changes it. Same result: 21 % of them r6 -> r7, none r3 -> r4.
+- **What could be reused:** the walks and latch enables reuse at 96-99 %, but they are cheap. In pf6x's profile
+  tighten's own walk (shortest_to) is ~3 % of the rule.
+  - The costly parts are global or per fork: skew.walk's levels 16.7 %, earliest_disturbance ~8 %, rule A's sites,
+    and the memo's own overhead ~10 %.
+  - Cross-round reuse at the composites would save ~5 % of the rule, not ~30 %.
+- **Conclusion:** the outputs stay 85-98 % the same across rounds, but the work behind them does not. The lever on
+  the walks is still 6d, the incremental walk, inside a round. Parked.

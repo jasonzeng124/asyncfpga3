@@ -1,0 +1,108 @@
+--- a/research/tools/ca_fast.py
++++ b/research/tools/ca_fast.py
+@@ -310,7 +310,7 @@
+                 sys.stdout.write(e[3])
+             return e[2]
+         M.stats[name + (" miss" if e is None else " stale")] += 1
+-        if M.gen:           # a forked run keeps no read sets (_FORK_RS)
++        if M.gen and not XR:           # a forked run keeps no read sets (_FORK_RS)
+             r, txt = _run(fn, a, k, prints)
+             _put(key, (M.gen, None, r, txt or None))
+             return r
+@@ -329,11 +329,73 @@
+         _put(key, (M.gen, rs, r, txt or None, facc or None))
+         _note(rs)
+         _note_fine(facc)
++        if XR:
++            xr_record(name, key, r, rs, facc)
+         return r
+     wrapped.__wrapped__ = fn
+     return wrapped
+ 
+ 
++# ---------------------------------------------------------------- XR: cross-round reuse measurement (instrumentation)
++XR = os.environ.get("CA_XR_DUMP")
++XR_DELTA = frozenset(open(os.environ["CA_XR_DELTA"]).read().split()) if os.environ.get("CA_XR_DELTA") else frozenset()
++_XR_FP = {}
++_XR_REC = []
++
++
++def _xr_norm(x):
++    if isinstance(x, tuple):
++        if len(x) in (3, 4) and x and x[0] in ("g", "b", "s") and all(isinstance(v, int) for v in x[1:]):
++            i = _XR_FP.get(x)
++            if i is None:
++                i = _XR_FP[x] = len(_XR_FP)
++            return ("fp", i)
++        return tuple(_xr_norm(v) for v in x)
++    if hasattr(x, "co_name") and hasattr(x, "co_firstlineno"):
++        return ("code", x.co_name, x.co_firstlineno)
++    if isinstance(x, (frozenset, set)):
++        return ("set",) + tuple(sorted(repr(_xr_norm(v)) for v in x))
++    return x
++
++
++def _xr_canon(x):
++    if isinstance(x, dict):
++        return ("dict",) + tuple((_xr_canon(k), _xr_canon(v)) for k, v in x.items())
++    if isinstance(x, (list, tuple)):
++        return (type(x).__name__,) + tuple(_xr_canon(v) for v in x)
++    if isinstance(x, (set, frozenset)):
++        return ("set",) + tuple(sorted(repr(_xr_canon(v)) for v in x))
++    return x
++
++
++def _xr_h(x):
++    import hashlib
++    return hashlib.sha1(repr(x).encode()).hexdigest()[:16]
++
++
++def xr_record(name, key, r, rs, facc):
++    fine = []
++    for wk in sorted(facc or {}, key=lambda w: repr(_xr_norm(w))):
++        e = M.store.get(wk)
++        W = e[2] if e is not None else None
++        for p in sorted(facc[wk]):
++            kp = facc[wk][p]
++            if W is None:
++                fine.append((p, kp, None))
++                continue
++            vals = tuple((W.out[lv].get(p), W.pred[lv].get(p)) for lv in range(0, min(kp, len(W.out) - 1) + 1))
++            fine.append((repr(_xr_norm(wk)), p, kp, vals))
++    _XR_REC.append((name, _xr_h(_xr_norm(key)), _xr_h(_xr_canon(r)), len(rs), not rs.isdisjoint(XR_DELTA),
++                    _xr_h(fine), len(fine)))
++
++
++def xr_dump(tag):
++    import json as _j
++    os.makedirs(XR, exist_ok=True)
++    with open(os.path.join(XR, "%s.json" % tag), "w") as f:
++        _j.dump(_XR_REC, f)
++
++
+ class _Lv(list):
+     """One of a level walk's two lists (arrival tables, predecessor maps: one per storage-crossing count), as the
+     list the walk returned.  Every read of level k goes through _Walk.touch(k) first: it notes the pins levels
+@@ -1094,6 +1156,8 @@
+         sys.stdout.flush()
+         sys.stderr.flush()
+         import gc
++        if XR and self.n == 0:
++            xr_dump("base")
+         gc.freeze()
+         while todo or running:
+             while todo and len(running) < max(1, jobs):
+@@ -1107,9 +1171,13 @@
+                         M.gen = 1
+                         M.acc, M.accn, M.facc = [], [], []      # no read sets in a forked run (_FORK_RS)
+                         M.fs = {}
++                        if XR:
++                            del _XR_REC[:]
+                         gc.disable()        # a forked run's collections find nothing (gcd 0.31: 0 objects in 261
+                         #                     runs) and os._exit ends it; results never depend on when one runs
+                         r = fn(specs[i])
++                        if XR:
++                            xr_dump("fork_" + _xr_h(repr(specs[i])) + "_" + re.sub(r"[^A-Za-z0-9_.]", "_", repr(specs[i]))[:80])
+                         with open(path + ".tmp", "w") as f:
+                             json.dump(r, f)
+                         os.rename(path + ".tmp", path)

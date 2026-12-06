@@ -85,3 +85,15 @@ rounds 5-6 in both (one or two of the n134 re-pad rounds gone); elements within 
   tlr_i35 5 (x34: 7); elements 724 / 724 (x34 736 / 735; outside my +-5); same bench clock. The trajectories part at
   round 2 (n134 13 -> 8, not 6), so the 5 rounds are the trajectory, not the fix. Over all insertion runs 7 of 91
   growths under 0.25 against 16 of 183 on x34: no difference. The insertion stays parked.
+
+2026-12-06T00:21Z cross-round reuse measurement (wt/xr1 = r6x + XR instrumentation; scratch/xr/run.sh): nest3 s1 x34
+baseline rounds 3/4 and 6/7 at band 0.31.  Predict: the instrumented rule's outputs SAME as the sizer's (exactness of
+the instrumentation); of round 7's recomputed composites (forks and base), >= 70 % have a twin in round 6 (same fork,
+same normalized key) whose coarse read set misses the delta pins and whose per-pin walk reads hash the same; for r4
+vs r3, >= 40 %; every such twin has the same result hash.
+  RESULT 00:50Z: instrumentation exact (all four rounds' rule outputs SAME as the sizer's). Read-set test: r6->r7
+  97.3 % of recomputed composites, r3->r4 82.1 %, but earliest_disturbance fails the "same result" half (57,210 /
+  56,631 "reusable" twins with another result). Its forked runs start from the base run's labels (incremental) and
+  note none of the base's reads, and its result (`best`, a label for every reachable stop) is global. twalk /
+  latch_enables / upstream_data_lag: 97-99 % reusable, no mismatch. Only 21 % of ED results (r6->r7) and 0 % (r3->r4)
+  are the same. So the prediction held for the cheap composites and failed for the expensive one.

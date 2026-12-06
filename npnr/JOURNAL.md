@@ -4,6 +4,15 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **00:49 UTC 12-06: cross-round reuse measured at the composites: ~5 % of the rule, not ~30 %; parked**
+  (npnr/data/xround/README.md, cmp_nest3.txt).
+  - The instrumented rule (wt/xr1) gives the same outputs as the sizer's.
+  - tighten's walks and latch_enables reuse at 96-99 % across rounds, but they are cheap.
+  - earliest_disturbance's result is global (21 % / 0 % the same across rounds). skew.walk's levels need 6d.
+  - My timestamps on PREDICT / STATE for this run were guessed (01:25Z) and are now fixed (00:21Z): times come from
+    date -u only.
+  - **Running:** farm A/B np_race_er_v20 (48 tasks, submitted).
+  - **Next:** the task's phase split on v19 / v20 to find the next big piece outside the rule; otherwise 6d.
 - **00:17 UTC 12-06: next big lever measured: cross-round reuse of the rule in raise-only rounds** (npnr/data/xround/README.md).
   - Rounds >= 3 are 58.7 % of v19's sizer time. Consecutive rounds differ in 50-270 of 117 k arcs.
   - 85-98 % of the verify forks' output lines are the same as the round before.
