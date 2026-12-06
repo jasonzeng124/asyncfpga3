@@ -14698,3 +14698,12 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
   has to be refiled, pin it to b211be156d in a worktree.
 - Dump split local checks (tree = v20 + lutvar + dumpsplit2): cmpchain band / min SAME / EXACT; divmods band / min and
   divmodu band / min SAME+WHOLE / EXACT (divmodu through dumpval_61_r1's own body, as the farm will run it).
+### progress 02:05 (farm: ouredge38_v20 / dynedge38_v20s cannot start -- each needs all 200 cores free; refiling them in parts once a part's body passes locally on v21; dumpval_61_r1 too)
+- cluster: the farm submits a request only when (tasks at a time x cores) are free: ouredge38_v20 (100 x 2) and
+  dynedge38_v20s (50 x 4) need the whole 200-core ceiling, and npnr's race A/Bs hold ~96 cores, so both have waited since
+  filing (15:00 / 23:31). Plan: the originals become no-ops (the farm checks out the head when it submits), the same bodies
+  refiled as parts of <= 38 x 2 / 16 x 4 cores with a TASK offset each (mapping dry-run checked on every part's first and
+  last task), plus twoloops s1 (its v20 route came after the filing) as task 152. Part e (twoloops s1) running here on a
+  v21 worktree first -- also v21's first run of the edge flow.
+- Running locally: gsplit's static interior check (dumpsplit2) on 4 judge draws (bench_gate.sh draw:K bands and scatter)
+  of each of the 61 gsplitval routes, build only (gen.py), to see whether the check ever moves cells in a draw.
