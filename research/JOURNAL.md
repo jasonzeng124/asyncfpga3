@@ -14723,3 +14723,30 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
   opposite parities), which the knob asserts.
 - ouredge38_v20_e's local run (twoloops s1 on v21) finished: EDGE d3, ratio 0.853 -- the parts' body works on v21.
 - Farm: ouredge38_v20_a-e / dynedge38_v20s_a-d / dumpval_61_r1_a-b filed 02:5x, waiting / starting as cores free.
+### progress 04:15 (**the arbiter tree (owner 03:50): built, RTL 9 / 9 kernels PASS, negative control seen to fail; 5 of the 14 mc:>2 LSQ tests and 3 suite kernels (test_memory_10 / 12 / 18) compile for the first time**; image_resize parity banks: RTL PASS, A/B being checked locally before filing)
+- research/data/bank (64e0d434cd): image_resize unrolled x2 (FE_UNROLL_MEMOK=1, four accessors) with its array in two parity
+  banks (BDC_MEM_BANK=1). bdc/emit.py addr_bit0, an optimistic bit-0 fixpoint, proves copy 0's addresses even and copy 1's
+  odd. Each bank is the 2PORT pair (load on A, store on B); the host reaches both banks' port A. RTL PASS 4/4 (1 and 3 runs
+  per call, 500 ps per arc). A first negative control (swap the banks) PASSED: on an elementwise in-place kernel a
+  one-to-one relabelling of words is invisible. Recorded; keepbit (a non-injective map) FAILS 0/4. Unset byte-identical.
+- The owner's item (PROGRAM 03:50, after the bank was committed): research/data/tree (ef0f44b73e).
+  - The tree: N - 1 bd_arbiters; a slot's select is the AND of the grants on its path.
+  - The chain: each block's accessors in program order, with the two existing links (a store before a load uses
+    ss_fork's fork).
+  - A simulation-only order monitor per chain.
+  - Of the 14:
+    - 5 emit: matrix_power, test_memory_5 / 6, triangular, pivot;
+    - 7 refuse for deps across blocks;
+    - jacobi_1d_imper refuses on its other, two-accessor controller;
+    - gaussian refuses on the stores / result join.
+  - RTL: 9 / 9 PASS plain / flow / flow500 (the 5, test_memory_10 / 12 / 18, image_resize_x2 as a plain tree).
+  - nochain: the order monitor fires on 8 / 9; arrays wrong on pivot and test_memory_6.
+  - Elsewhere each block's store-completion join already orders one trip after the last.
+  - All 65 fixtures that emitted before are byte-identical.
+- Next:
+  - suite13t_s5a_v21bk (image_resize banked x 4 seeds; prediction -35 % call latency, rule mean <= -10 %, no seed worse);
+  - tree_cov (the 8 x 4 seeds routed GLS, as memorder_cov).
+  - Both are being run here as task 1 before filing: v21bk's s1 iteration 0 routed clean in 10 min, its full stack running;
+    tree_cov's matrix_power s1 started.
+  - Then the owner's next steps: a tree level's cost on routes, and fe_unroll's refusal lifted where the tree takes the
+    copies (a survey first).
