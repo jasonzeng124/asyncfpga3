@@ -263,8 +263,11 @@ class MemError(Exception):
 
 
 def unit_name(kind, aw, dw, seq=False, cap=False):
-    if kind not in ("load", "store"):
-        raise MemError(f"no memory unit for {kind!r} -- load or store")
+    if kind not in ("load", "store", "pstore"):
+        raise MemError(f"no memory unit for {kind!r} -- load, store or pstore")
+    if kind == "pstore" and seq:
+        raise MemError("a predicated store (pstore) has no program-order token: it is built only unchained "
+                       "(bdc/emit.py BDC_PSTORE)")
     if cap and kind != "load":
         raise MemError("a capture latch is a load's (its read data); a store has none")
     return f"bdc_{kind}{'_cap' if cap else ''}{'_seq' if seq else ''}_{aw}_{dw}"
@@ -334,13 +337,18 @@ def emit_unit(kind, aw, dw, seq=False, cap=False):
     """
     check(aw, dw)
     name = unit_name(kind, aw, dw, seq, cap)
-    store = kind == "store"
+    pstore = kind == "pstore"
+    store = kind in ("store", "pstore")
 
     # Input channels.  A load consumes the address; a store consumes the
     # address and the value.  Both are a JOIN: the RAM boundary means nothing
     # until every operand has arrived, exactly as for an arithmetic unit.
-    chans = (["c"] if seq else []) + ["a"] + (["d"] if store else [])
-    cw = {"a": aw, "d": dw}
+    # A PREDICATED store (pstore, bdc/emit.py BDC_PSTORE) joins one more, the
+    # 1-bit guard g, and writes only when it is 1: p_we = g_data.  With g = 0 the
+    # access still happens (the port's request, its acknowledge, z) as a read
+    # whose word nobody takes -- the station's handshake is the store's either way.
+    chans = (["c"] if seq else []) + ["a"] + (["d"] if store else []) + (["g"] if pstore else [])
+    cw = {"a": aw, "d": dw, "g": 1}
 
     decls = []
     for c in chans:
@@ -466,7 +474,7 @@ module {name}
 
 {"    // BDC_MEM_NEG_STORE=" + NEG_STORE + ": THE NEGATIVE CONTROL, WRONG ON PURPOSE." + chr(10) if store and NEG_STORE else ""}    assign p_addr  = {"a_data ^ " + str(aw) + "'d1" if store and NEG_STORE == "addr" else "a_data"};
     assign p_wdata = {("d_data ^ " + str(dw) + "'d1" if NEG_STORE == "data" else "d_data") if store else f"{dw}'b0"};
-    assign p_we    = 1'b{1 if store else 0};
+    assign p_we    = {"g_data" if pstore else "1'b" + str(1 if store else 0)};
 
     // The port's acknowledge IS this cell's outgoing request.  That is the
     // whole substitution this file is about: bd_mem's DSETUP + buffer + DCO

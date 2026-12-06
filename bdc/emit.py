@@ -219,6 +219,21 @@ MEM_TOKLINK = os.environ.get("BDC_MEM_TOKLINK", "0") == "1"
 # (RAMB18 COLLISION). Formal asked (research/FOR-FORMAL.md 2026-11-30). Rule B for port B's lines and port B in the GLS
 # RAM model are not written yet: RTL only until they are.
 MEM_2PORT = os.environ.get("BDC_MEM_2PORT", "0") == "1"
+# BDC_PSTORE=1 (opt-in, 2026-12-06, a testbed: research/data/twostore; unset: byte-identical): the predicated form's
+# second store, a[go ? j1 : j] = go ? x2 : x1 (research/data/storepred/fill_x2.c), becomes a PREDICATED store: it writes
+# a[j1] = x2 when go and nothing otherwise (bdc/mem.py pstore: p_we = the guard). Off the path it only repeated the
+# first store's write (the same word, the same value, the same block execution), so dropping that write changes no
+# memory state. Matched only exactly (pstore_rewrite): one controller, two stores in one block, the second's address and
+# data each a select whose false arm is the first store's own operand (the same fork root) and whose conditions share a
+# root, and Dynamatic's deps list of the pair naming only each other at distance 0 -- the alias the off-path repeat
+# makes. The deps are dropped: with the repeat gone, the pair's remaining same-word question is the kernel's own
+# (fill: never; the testbed's README proves it per kernel), and that is what this knob ASSERTS -- it is not a check.
+# With BDC_MEM_2PORT the pair then goes unchained onto the RAM's two ports (store0 and the host on A, store1 on B).
+PSTORE = os.environ.get("BDC_PSTORE", "0") == "1"
+# BDC_PSTORE_NEG=addr: THE NEGATIVE CONTROL, WRONG ON PURPOSE -- the predicated store keeps the FIRST store's address
+# (the address select's false arm) instead of its own, so with the guard on it writes a[j] = x2 on port B while port A
+# writes a[j] = x1: a same-word write on both ports (RAMB18 COLLISION in the RTL model) and a[j1] never written.
+PSTORE_NEG = os.environ.get("BDC_PSTORE_NEG", "")
 # BDC_STORE_OPLINK=N (opt-in, 2026-11-30; unset / 0: byte-identical): N link stages on the address and data operands of
 # the store of an in-place LS controller whose both accessors are MC with no deps (the BDC_MEM_TOKLINK shape). A store
 # station acknowledges its operands only at its own port-quiet (bdc/mem.py `hold`), so without a latch the loop's value
@@ -2762,6 +2777,77 @@ def split_shared_sources(func):
     return plan
 
 
+def pstore_rewrite(func):
+    """BDC_PSTORE (see the knob): rewrite each matching store pair's second store into a predicated store -- operands
+    (the address select's true arm, the data select's true arm, the address select's condition), attr bdc.pstore --
+    drop both stores' handshake.deps, and sink the selects' false arms and the data select's condition. Returns the
+    list of (store0, store1) names rewritten; [] leaves the graph untouched."""
+    nodes = func.nodes
+    prod = {r: i for i, n in enumerate(nodes) for r in n.results}
+
+    def root(v):
+        p = prod.get(v)
+        while p is not None and nodes[p].op in ("fork", "lazy_fork"):
+            v = nodes[p].operands[0]
+            p = prod.get(v)
+        return v
+
+    def deps(n):
+        a = n.attrs.get("handshake.deps")
+        raw = getattr(a, "raw", None) if a is not None else None
+        if raw is None:
+            return None
+        return re.findall(r'dstAccess\s*:\s*"([^"]+)"[^}]*?distance\s*:\s*(-?\d+)', raw)
+
+    done, dead, sinks = [], set(), []
+    taken = set(prod) | {a.ssa_name for a in func.args}
+    hnames = {n.attrs.get("handshake.name") for n in nodes}
+    for mc in nodes:
+        if mc.op != "mem_controller":
+            continue
+        accs = [prod[v] for v in mc.operands[2:-1] if v in prod and nodes[prod[v]].op in ("load", "store")]
+        accs = list(dict.fromkeys(accs))
+        if len(accs) != 2 or any(nodes[i].op != "store" for i in accs):
+            continue
+        s0, s1 = (nodes[i] for i in accs)
+        n0, n1 = s0.attrs.get("handshake.name"), s1.attrs.get("handshake.name")
+        if _bb(s0) != _bb(s1) or len(s0.operands) != 2 or len(s1.operands) != 2:
+            continue
+        if deps(s0) != [(n1, "0")] or deps(s1) != [(n0, "0")]:
+            continue
+        pa, pd = prod.get(s1.operands[0]), prod.get(s1.operands[1])
+        if pa is None or pd is None or nodes[pa].op != "select" or nodes[pd].op != "select" or pa == pd:
+            continue
+        sa, sd = nodes[pa], nodes[pd]
+        if not (root(sa.operands[2]) == root(s0.operands[0]) and root(sd.operands[2]) == root(s0.operands[1])
+                and root(sa.operands[0]) == root(sd.operands[0])):
+            continue
+        # store1 := pstore(address true arm, data true arm, guard = the address select's condition)
+        a_keep, a_sink = (sa.operands[2], sa.operands[1]) if PSTORE_NEG == "addr" else (sa.operands[1], sa.operands[2])
+        _replace_operand(s1, s1.operands[0], a_keep)
+        _replace_operand(s1, s1.operands[1], sd.operands[1])
+        s1.arg_items.append(parse.OperandSegment(wrap="", items=[parse.OperandItem(value=sa.operands[0])],
+                                                 trailing_comma=False))
+        s1.attrs["bdc.pstore"] = True
+        for st in (s0, s1):
+            st.attrs.pop("handshake.deps", None)
+        for v in (a_sink, sd.operands[2], sd.operands[0]):
+            k, nm = 0, f"pstore_sink_{n1}"
+            while nm in hnames:
+                k += 1
+                nm = f"pstore_sink_{n1}_{k}"
+            hnames.add(nm)
+            sinks.append(parse.Node(op="sink", arg_items=[parse.OperandSegment(
+                wrap="", items=[parse.OperandItem(value=v)], trailing_comma=False)], results=[],
+                attrs={"handshake.name": nm}, src_line=s1.src_line, type_sig=""))
+        dead.update((pa, pd))
+        done.append((n0, n1))
+    if done:
+        func.nodes[:] = [n for i, n in enumerate(nodes) if i not in dead] + sinks
+        _rebuild_index(func)
+    return done
+
+
 def store_completion_rewrite(func):
     """Join every store's completion into its block's outgoing control token
     (see the block comment above).  Returns the plan, a list of
@@ -3087,6 +3173,10 @@ class Emitter:
         # store_completion_rewrite).  First, so that every analysis below --
         # AUTO's rules included -- sees the graph that is built.  [] and no
         # change at all for a function without a store.
+        if PSTORE:
+            for s0, s1 in pstore_rewrite(func):
+                print(f"emit: BDC_PSTORE: {func.name}: {s1} predicated on its select's condition (the off-path repeat "
+                      f"of {s0} dropped); deps of {s0} / {s1} dropped", file=sys.stderr)
         self.store_plan = store_completion_rewrite(func)
         if SPLIT_SOURCES:
             for sname, readers in split_shared_sources(func):
@@ -3368,6 +3458,18 @@ class Emitter:
             # the host's later accesses disturbed) where RTL passed 4/4.  The chain makes the two requests
             # sequential by construction, as for LS.  (sobel's default-flow deadlock is the same with or without it.)
             chained = arb and (not load_first or _bb(nodes[ordered[0]]) == _bb(nodes[ordered[1]]))
+            # BDC_PSTORE's pair (pstore_rewrite) on the RAM's two ports: no chain and no fork between the stores --
+            # they never write one word (the knob's assertion), each RAM port serves its own store in program order,
+            # and both completions join the block's outgoing control (store_completion_rewrite).
+            ps_pair = (arb and [nodes[i].op for i in ordered] == ["store", "store"]
+                       and nodes[ordered[1]].attrs.get("bdc.pstore") is True)
+            if any(nodes[i].attrs.get("bdc.pstore") for i in ordered) and not (
+                    ps_pair and MEM_2PORT and all(_mc_marked(nodes[i]) for i in ordered)):
+                raise EmitError(
+                    f"mem_controller at line {node.src_line}: a predicated store (BDC_PSTORE) is built only as the "
+                    f"second of two MC stores on the RAM's two ports (BDC_MEM_2PORT=1)")
+            if ps_pair:
+                chained = False
 
             # STORE, STORE with the first store's completion joined (store_completion_rewrite's third result):
             # its z is FORKED to the second store's program-order token and to its completion channel, as a
@@ -3376,8 +3478,9 @@ class Emitter:
             # and the second store acknowledges its token only when its own completion is acknowledged, so the
             # port serves S0(k) S1(k) S0(k+1) ...  A store before a LOAD stays refused (not built, not checked).
             ss_fork = (arb and nodes[ordered[0]].op == "store" and len(nodes[ordered[0]].results) == 3
-                       and nodes[ordered[1]].op == "store")
-            if arb and nodes[ordered[0]].op == "store" and len(nodes[ordered[0]].results) == 3 and not ss_fork:
+                       and nodes[ordered[1]].op == "store" and not ps_pair)
+            if (arb and nodes[ordered[0]].op == "store" and len(nodes[ordered[0]].results) == 3 and not ss_fork
+                    and not ps_pair):
                 raise EmitError(
                     f"mem_controller at line {node.src_line}: a store chained "
                     f"before a load on an arbitrated port. Its completion "
@@ -3450,6 +3553,10 @@ class Emitter:
                 if (STORE_OPLINK and chained and load_first and k == 1 and acc.op == "store"
                         and all(_mc_marked(nodes[i]) for i in ordered)):
                     self.store_oplink.update(acc.operands[:2])   # BDC_STORE_OPLINK: the store's address and data
+                if STORE_OPLINK and ps_pair and acc.op == "store" and all(_mc_marked(nodes[i]) for i in ordered):
+                    # BDC_STORE_OPLINK on BDC_PSTORE's pair: both stores' operands (the guard too) -- each RAM port
+                    # keeps its own order and the pair never writes one word, so the loop may run N stages ahead
+                    self.store_oplink.update(acc.operands)
                 if chained and k == 0 and load_first:
                     info["z_fork"] = (tok_req, tok_ack)   # _op_load: z -> {its consumer, the token}
                     if MEM_TOKLINK and all(_mc_marked(nodes[i]) for i in ordered):
@@ -3459,7 +3566,7 @@ class Emitter:
                               file=sys.stderr)
                 elif arb and k == 0 and ss_fork:
                     info["z_fork"] = (tok_req, tok_ack)   # _op_store: z -> {the second store's token, its completion}
-                elif arb and k == 0 and not load_first:
+                elif arb and k == 0 and not load_first and chained:
                     info["z_req_net"] = tok_req
                     info["z_ack_net"] = tok_ack
                 if arb and acc.op == "load":
@@ -3488,6 +3595,7 @@ class Emitter:
                 "memstart": memstart, "ctrlend": ctrlend,
                 "memref": memref_ssa, "counts": counts,
                 "mc_marked": all(_mc_marked(nodes[i]) for i in ordered),
+                "pstore": ps_pair,
             }
             one_bb = len({_bb(nodes[i]) for i in ordered}) == 1
             why_not = ("" if n == 1 or (chained and one_bb) else
@@ -4174,19 +4282,21 @@ class Emitter:
                             "with memory: bd_mem samples its request edges, "
                             "and a fast-falling request shortens the RAM "
                             "clock's low phase (rtl/bd_link.v RFAST)")
-        if len(node.operands) != 2:
+        pstore = node.attrs.get("bdc.pstore") is True
+        if len(node.operands) != (3 if pstore else 2):
             raise EmitError(
                 f"store at line {node.src_line} has {len(node.operands)} "
-                f"operand(s), expected 2 (address, value)")
-        addr, val = node.operands
+                f"operand(s), expected {'3 (address, value, guard: BDC_PSTORE)' if pstore else '2 (address, value)'}")
+        addr, val = node.operands[:2]
         addr_res = node.results[0]
         # store_completion_rewrite's third result: z IS the completion
         # channel, into the block's completion join (see that function).
         done = node.results[2] if len(node.results) == 3 else None
         info = self.accessor_info[addr_res]
         aw, dw, seq = info["aw"], info["dw"], info["seq"]
-        name = mem.unit_name("store", aw, dw, seq=seq)
-        self.units.setdefault(name, mem.emit_unit("store", aw, dw, seq=seq))
+        kind = "pstore" if pstore else "store"
+        name = mem.unit_name(kind, aw, dw, seq=seq)
+        self.units.setdefault(name, mem.emit_unit(kind, aw, dw, seq=seq))
         chained = "z_req_net" in info
         if chained and done is not None:
             raise EmitError(f"store at line {node.src_line}: chained and "
@@ -4217,6 +4327,9 @@ class Emitter:
                   f".a_data({self.data(addr)}),")
         self.emit(f"        .d_req({self.req(val)}), .d_ack({self.ack(val)}), "
                   f".d_data({self.data(val)}),")
+        if pstore:
+            g = node.operands[2]
+            self.emit(f"        .g_req({self.req(g)}), .g_ack({self.ack(g)}), .g_data({self.data(g)}),")
         self.emit(f"        .z_req({z_req_net}), .z_ack({z_ack_net}),")
         self.emit(f"        .p_req({info['p_req']}), .p_ack({info['p_ack']}), "
                   f".p_addr({info['p_addr']}),")
@@ -4265,8 +4378,10 @@ class Emitter:
         two = False
         if MEM_2PORT and arb:
             kinds = [op for op, _ in accessors]
-            two = kinds == ["load", "store"] and info.get("mc_marked", False)
-            print(f"emit: BDC_MEM_2PORT: {inst}: " + ("the load on RAM port A, the store on port B" if two else
+            ps = info.get("pstore", False)
+            two = (kinds == ["load", "store"] or (ps and kinds == ["store", "store"])) and info.get("mc_marked", False)
+            print(f"emit: BDC_MEM_2PORT: {inst}: " + (("the first store on RAM port A, the predicated store on port B"
+                                                      if ps else "the load on RAM port A, the store on port B") if two else
                   f"one port (slots {kinds}{'' if info.get('mc_marked') else ', an accessor not MC with no deps'})"),
                   file=sys.stderr)
         if two:
