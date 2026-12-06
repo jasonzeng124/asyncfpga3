@@ -15146,7 +15146,7 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
   3. Test task 1 of each v22 request locally, then file the v22 suite, ouredge38_v22, and Dynamatic on the same input
      for fill and C's 12 kernels.
 
-## Session 2026-12-06 22:34 UTC -- cluster-research-31680830-3 (same job as -2, ends 2026-12-06 23:24 UTC, ~50 min; /tmp kept) -- (in progress)
+## Session 2026-12-06 22:34 UTC -- cluster-research-31680830-3 (same job as -2, ends 2026-12-06 23:24 UTC, ~50 min; /tmp kept) -- board item 67 seed 1 recorded (62 / 62 PASS); board / farm GLS per call 0.950 over 55 kernels
 Toolchain: image TC (toolchain.sh not rerun: no build planned in the job's last 50 min)   Seeds: n/a
 ### progress 22:35 (**board item 67 seed 1: flow v20 on silicon, 62 of 62 PASS, 527 of 527 calls, as predicted**; um_b's sobel s4 still on the farm, so no dump split and no v22 in this job)
 - **Board** (claude/board 3c0f986f7f, results/2026-12-05-item67-v20-seed1, run 12-05 23:07 - 12-06 16:30 UTC, x34 tree,
@@ -15173,3 +15173,9 @@ Toolchain: image TC (toolchain.sh not rerun: no build planned in the job's last 
   ~5 % slower than this board at ring 0.924.
 - **Does NOT show:** anything about margins, since this compares latency only; seeds 2-4; whether the 5 % is the band's
   centre or the draws' spread, which needs GLS at the measured band on a sample (item 59's method).
+### progress 22:37 (state for the next job's first session)
+- research/data/gsplit/dumpsplit2.patch still applies clean to HEAD (git apply --check). HEAD's research/tools/eventgraph
+  and cells/gls trees equal um_b's commit 4983081b16 (911a5320 / 5b6d7e24), so the memo keys are intact for a resume part.
+- Nothing local to resume. No gh here, so the draft PR was not touched.
+- **Read first:** the 22:33 "First steps" (sobel s4 with um_check.py, then the dump split, then the v22 requests, each
+  tested locally before it is committed). Board: item 67 seeds 2-4 open; run board_vs_gls_suite.py on each seed as it lands.
