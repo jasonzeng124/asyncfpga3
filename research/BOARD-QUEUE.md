@@ -279,6 +279,14 @@ for an sdf mismatch, stop after the first two and send their rebuild.txt: a bina
 **Tree:** a checkout at the commit that adds this item (or later, unless bdc/, cells/ or research/tools/ changed), with
 `build/frontend` copied from THAT checkout's `cloud/fixtures/frontend` (v19 / v20 changed 21 kernels' fixtures: an older
 build/frontend rebuilds them to a different sdf, and board_rebuild.sh refuses them), dynamatic linked, as item 66.
+**Update 2026-12-06 09:4x UTC: sobel s4 landed; seed 4 now has 62 specs (248 judged routes, predicted 248 / 248, 2108
+calls).** bdc/, cells/ and research/tools/ HAVE changed since (flow v21 on), so use exactly 663de931cf and add the one
+new route from the branch head:
+
+    git checkout 663de931cf
+    git checkout origin/claude/research -- research/data/suite/board/v20/sobel_s4.spec research/data/suite/board/v20/sobel_s4_start.vh
+
+(sobel s4 was rebuilt at 663de931cf here to its farm sdf b761e09b, trimmed fasm 4bddc193.)
 
 67. **Flow v20 on the board** -- four unattended runs, one per seed, in any order, any time the run order has nothing
     else; ~15 h each at item 66's pace (62 in-place rebuilds of ~15 min on the desktop; the calls take seconds), so

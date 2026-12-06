@@ -14931,3 +14931,17 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
   663de931cf, with this spec copied in; BOARD-QUEUE will say so.
 - **Fusion probe on collatz64 K = 8** (RTL at 500 ps): BDC_MAX_FUSE_NODES=8 / RING_FUSE_MAX=16 gives 274 -> 238 matched
   delays and -1.0 % cycles. Caps of 16 ran over twice as long and were stopped, so they are not measured. No lever there.
+
+### progress 09:32 (**suite13t_s5a_v21sg MET its rule: the frontend's fill form -30.2 % call latency against v20 on 4 seeds (local), every seed faster; +8.4 % against the hand form**; board item 67 seed 4 complete: sobel s4's spec rebuilt and filled, 248 routes)
+- **v21sg (research/data/storegen, RESULT):** 4 / 4 PASS, 4/4 draws rule-CLEAN, EQUIVALENT. 1260 / 1260 / 1242 / 1206 ns
+  against v20's 1884 / 1794 / 1752 / 1698 (-29.0 .. -33.1 %); predicted -35 % (-28 .. -42). P per 2-iteration trip
+  19.3-20.7 ns.
+  - Against v21pd's hand form, +4.7 .. +11.7 % (predicted +-5 %): the generator leaves about 8 %. RTL had the two within
+    1 %. Candidates in the README: chained i / j adds, s held after the loop instead of masked, const_split.
+  - fill goes to about 1.69x on the headline (the hand form about 1.56x).
+  - By the rule FE_PRED_STORE and BDC_PSTORE (with its proof) go into the next flow version, knobs removed (PROGRAM
+    12-03 18:30).
+  - Run locally, not on the farm, because the farm had 128 tasks waiting. The request is kept as
+    research/data/storegen/suite13t_s5a_v21sg.sh, with its header saying so.
+- **Board item 67:** sobel s4 rebuilt at 663de931cf to its farm sdf b761e09b, trimmed fasm 4bddc193, and the spec filled.
+  BOARD-QUEUE says how to run seed 4 at 663de931cf with the new spec copied in: 248 routes, predicted 248 / 248, 2108 calls.

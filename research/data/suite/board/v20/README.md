@@ -24,3 +24,10 @@ search-phase structure BDC_FORK_OUT_LINK in its ENV) by `mk_board_specs.py resea
 line = v19u_1's but PNR_TIMEOUT 30000); rebuilt here at ceff3badca on npnr_a18 with build/frontend = cloud/fixtures/frontend:
 `board_rebuild: twoloops seed 1 OK -- sdf f410d590, trimmed fasm bdda74ed`, filled. **247 of 248; sobel s4 still running.**
 Board item 67 filed (BOARD-QUEUE run order 1w).
+**sobel s4 (2026-12-06 09:3x UTC):** from suite13t_s5a_v18_4b_r1_r2/21 (v18's trim-only resume of 4b_r1_r1, which was
+preempted; PASS 4/4 rule-CLEAN EQUIVALENT ffmux-clean, sdf b761e09b, call latency 223956 ns) by `mk_board_specs.py OUT
+<r1_r2 results> --all --inplace --stagefix --part-env research/cluster/requests/suite13t_s5a_v18_4b_r1_r2.sh`; rebuilt at
+item 67's commit 663de931cf (a worktree with build/frontend = its cloud/fixtures/frontend, dynamatic linked) on npnr_a18:
+`board_rebuild: sobel seed 4 OK -- sdf b761e09b, trimmed fasm 4bddc193`, filled. **248 of 248.**
+bdc/, cells/ and research/tools/ have changed since 663de931cf (flow v21 and later), so the board's tree for item 67
+stays 663de931cf, with sobel_s4.spec and sobel_s4_start.vh copied in from this commit (BOARD-QUEUE item 67).

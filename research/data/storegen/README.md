@@ -72,4 +72,32 @@ accumulator were slower, so the chosen form keeps step 4e's go-chain.
 - **The proof's negative control:** fill with `j = (j + 6) & 31` (both stores' addresses odd). bdc refuses ("address bit
   0: store0 1, store1 1"), and the frontend falls back to output byte-identical to the knob unset (md5 fd3213f7 both).
 
-## The A/B: suite13t_s5a_v21sg (fill x seeds 1-4); prediction and rule in its header
+## The A/B: suite13t_s5a_v21sg (fill x seeds 1-4); prediction and rule in its header (suite13t_s5a_v21sg.sh here)
+Run on the research node, not the farm: 128 farm tasks were waiting for cores, and the flow is deterministic per seed. Each
+task ran in a worktree at 51fc0a47e5, with flow v21 + BDC_PSTORE=1, nextpnr a18 8eb763d9512916cd and toolchain.sh passing
+(results/N/toolchain.txt).
+
+**RESULT (done 2026-12-06 09:3x UTC): the rule is MET.** 4 / 4 PASS, 4/4 m50 draws rule-CLEAN, EQUIVALENT, ffmux-clean,
+rw=none(memo@storegen). Call latency (lat_call_sum_ns, 5 calls):
+
+| seed | storegen (sdf, P per 2-iteration trip) | v20 | change | v21pd (hand form) | change |
+|---|---|---|---|---|---|
+| 1 | 1260 (db5be452, 19624) | 1884 | -33.1 % | 1182 | +6.6 % |
+| 2 | 1260 (cc81a696, 20732) | 1794 | -29.8 % | 1128 | +11.7 % |
+| 3 | 1242 (100f767d, 19847) | 1752 | -29.1 % | 1122 | +10.7 % |
+| 4 | 1206 (ad5249cd, 19341) | 1698 | -29.0 % | 1152 | +4.7 % |
+
+- **Against v20:** mean -30.2 %; predicted -35 % (-28 .. -42). Inside the range, and no seed is worse, so by the rule the
+  frontend makes the form (FE_PRED_STORE) and bdc pairs it (BDC_PSTORE, the proof) in the next flow version.
+- **Against the hand form (v21pd):** mean +8.4 %, outside the predicted +-5 %. The generator leaves about 8 % on the table.
+  The RTL model put the two forms within 1 % (715 / 721), so the difference is routed. Candidates, untested:
+  - j's and i's chained adds where the hand form has (j + 14) & 31 and i + 2;
+  - the hold of s after the loop (three values cross the exit per trip) where the hand form masks s's increment;
+  - const_split's source-fired constants.
+  P per trip is measured here (19.3-20.7 ns, 9.7-10.4 ns per iteration); cycdecomp failed on the hand form's routes,
+  so P cannot be compared.
+- **fill on the headline:** v20's 2.43x x 0.697 (the geomean ratio to v20's seeds) = about 1.69x, still above the 1.5x
+  target. The hand form would be about 1.56x.
+
+## Not shown yet
+Silicon; the generator's form on any kernel but fill (the census finds no other).
