@@ -28,3 +28,24 @@ holds cost anything.
 
 **The A/B:** suite13t_s5a_v21pd, against v21ps's arm. Its header has the prediction (P per trip -25 %, call latency
 -15 %) and the rule.
+
+**RESULT (suite13t_s5a_v21pd, done 2026-12-06 by 08:3x UTC; flow v21 + BDC_PSTORE=1, nextpnr a18 8eb763d9512916cd):
+the rule is MET.** 4 / 4 PASS, 4/4 m50 draws rule-CLEAN, EQUIVALENT, ffmux-clean (rw=none, memo@deadsel). Call latency
+(lat_call_sum_ns, 5 calls):
+
+| seed | arm (sdf) | v21ps | change | v20 | change |
+|---|---|---|---|---|---|
+| 1 | 1182 (24c8c11d, as the local task 1) | 1476 | -19.9 % | 1884 | -37.3 % |
+| 2 | 1128 (9e384e3d) | 1386 | -18.6 % | 1794 | -37.1 % |
+| 3 | 1122 (1d231e8c) | 1326 | -15.4 % | 1752 | -36.0 % |
+| 4 | 1152 (dea09d2d) | 1404 | -17.9 % | 1698 | -32.2 % |
+
+Mean -18.0 % against v21ps (predicted -15 %, -5 .. -30); no seed worse. Against v20, -35.6 % (geomean ratio 0.643 of v20's
+seeds). On v20's partial headline (ouredge38_v20, table38.py) fill is 2.43x Dynamatic (the 2.97x above is v16's), so
+this is about 1.56x: near the 1.5x target, still above it. P per trip is NA on
+every seed (cycdecomp fails on these routes, as on v21ps), so the P prediction (-25 %) is not tested.
+
+By the rule, dead-on-exit goes into the predicated form's generator by the usual A/B. For the while-loop generator that A/B
+is research/data/rawphi (FE_PRED_RAWPHI: the phis take the raw value, only values used after the loop are held, which
+covers dead-on-exit and more). fill's form is still hand-written; the store-loop generator is the open step that makes
+both results (two stores, dead-on-exit) part of the flow.

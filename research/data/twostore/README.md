@@ -58,7 +58,7 @@ them. Its README named what would pay: the two stores in parallel on the RAM's t
   | 3 | 1326 | 1752 | -24.3 % |
   | 4 | 1404 | 1698 | -17.3 % |
 
-  Mean -21.5 %; predicted -25 % (-10 .. -45). No seed is worse. fill goes from 2.97x Dynamatic to about 2.3x on this ratio
+  Mean -21.5 %; predicted -25 % (-10 .. -45). No seed is worse. fill goes from 2.97x Dynamatic to about 2.3x on this ratio [correction 2026-12-06: 2.97x is v16's headline; v20's partial headline has fill at 2.43x, so about 1.9x]
   (the headline's own figure waits for its table). By the rule, the pair becomes the frontend's store-loop predicated form
   (fe_predicate.py), with BDC_PSTORE as code, by the usual A/B; fill's x2 form is hand-written until then.
   research/data/deadsel tests the next step on it: the holds of x and j are dead on exit.

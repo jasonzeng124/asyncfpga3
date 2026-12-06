@@ -14846,3 +14846,23 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
     these changes (x4 said 0.975 / 0.916 where xorshift / countloop routed -34 / -31 %), so the A/B measures.
 - **unrollmem's um_a task 1 (binary_search s1, a two-level tree):** PASS 4/4 rule-clean, 15894 ns against v20's 16308
   (-2.5 %). Neutral, as its serial probe cycle suggested.
+
+### progress 08:15 (**suite13t_s5a_v21pd: fill dead-on-exit MET its rule, -18.0 % against v21ps (no seed worse), -35.6 % against v20: fill about 1.56x Dynamatic**; rawphi committed: FE_PRED_RAWPHI, RTL 9 / 9, negative control fails 3 / 4)
+- **v21pd** (research/data/deadsel, RESULT): 4 / 4 PASS, 4/4 draws rule-CLEAN, EQUIVALENT. Call latency 1182 / 1128 /
+  1122 / 1152 ns on seeds 1-4 against v21ps's 1476 / 1386 / 1326 / 1404 (-15.4 .. -19.9 %); predicted -15 %. P is NA on every
+  route (cycdecomp), so the P prediction is untested. On v20's partial headline fill is 2.43x (the 2.97x in twostore /
+  deadsel was v16's; corrected there), so about 1.56x now. fill's form is still hand-written C: the store-loop generator
+  in fe_predicate.py is what makes it the flow's.
+- **rawphi (research/data/rawphi, e91abf088d):** the while-loop generator's version of dead-on-exit. The phis take copy
+  K's raw value, and only values used after the loop are held. Knob unset: 9 / 9 flow fixtures byte-identical.
+  - RTL against the C: 9 / 9 PASS in plain / flow / flow500.
+  - =neg (nothing held) FAILS collatz 4/17, sqrtsub 6/13, gcd 2/8. ipow cannot fail: once e = 0, r is fixed.
+  - RTL-500 geomean 1.063; ipow 1.37, sqrtsub 1.17 and while_loop_3 1.14 are slower, and why is not explained.
+  - Local probes (collatz64 s1, collatz s1) are routing. The A/B (suite13t_s5a_v21rp, 36 tasks) will be filed after they
+    reach iteration 0.
+- **Farm:**
+  - v21bk (image_resize banked): s1 22704, s3 22578 ns (v20 s1 40212), PASS rule-clean.
+  - dumpval_61_r1_c: both tasks band / min IDENTICAL, SAME+WHOLE, EXACT. That makes 61 / 61. The dump split lands as v22
+    once no resumable AUTO_CKPT flow is in flight (um, u4, p8 and ouredge38 are).
+  - v21p8 task 28 (ipow s4): BUILD-FAILED, PNR failed on attempt 1/1 a minute in, with no reason published. Reproducing it
+    locally (/tmp/bot/p8/t28).
