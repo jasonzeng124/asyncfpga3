@@ -4,6 +4,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **06:22 UTC 12-06: round 2's shrink is mispriced too.** 39 % of the lines it shrinks are re-grown later, and those
+  measure -4.8 % (median) below D_new (kept lines: 0 %). Added to the pad-credit lead for research.
+  - **Next:** 6d on flow v21, paced to ~3 points a day.
 - **06:21 UTC 12-06: race A/B complete (v20c).** Over 46 paired tasks, rounds fell 350 -> 299 and none rose. twoloops
   s1 PASS in 9 rounds within 6 h on 2 cores, where v19u timed out. Against research's tl1b rerun it took 13 -> 9
   rounds, with P +4.3 % and latency +1.8 % on one seed. READY stands (FOR-RESEARCH 06:21).

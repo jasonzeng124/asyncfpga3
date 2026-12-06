@@ -1051,3 +1051,10 @@ npnr/data/v18sizer/tally.tsv.
     (567, 539 elements). Rounds 6 + 7 = 13 -> 5 + 4 = 9. P 14,600 -> 15,235 (+4.3 %), call latency 5,598 -> 5,700
     (+1.8 %), one seed.
   - Per task: npnr/data/race/farm_v20c.txt (replaces farm_v20c_45.txt).
+- **06:22 UTC, addendum to the 01:0x pad-credit lead: the same model shows in round 2's shrink.** Measured on my local
+  runs: sizes.vh by round, and lines.tsv at band 0.31.
+  - Of 123 lines the round-2 edit shrank, 48 (39 %) were grown again later, giving back 73 of 191 elements.
+  - Their delay measured after the shrink was below the rule's D_new: median -4.8 % (p10 -18 %). Lines that kept
+    their new size: median 0 %.
+  - Removing an element from a spread line saves more than the line's mean step, as adding one gives less. Some of
+    the re-growth is surely moving targets, so this is a lead, not a cause measured.
