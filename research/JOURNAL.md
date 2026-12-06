@@ -15148,3 +15148,16 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
 
 ## Session 2026-12-06 22:34 UTC -- cluster-research-31680830-3 (same job as -2, ends 2026-12-06 23:24 UTC, ~50 min; /tmp kept) -- (in progress)
 Toolchain: image TC (toolchain.sh not rerun: no build planned in the job's last 50 min)   Seeds: n/a
+### progress 22:35 (**board item 67 seed 1: flow v20 on silicon, 62 of 62 PASS, 527 of 527 calls, as predicted**; um_b's sobel s4 still on the farm, so no dump split and no v22 in this job)
+- **Board** (claude/board 3c0f986f7f, results/2026-12-05-item67-v20-seed1, run 12-05 23:07 - 12-06 16:30 UTC, x34 tree,
+  toolchain.sh ok): all 62 rebuilds printed OK at their spec's sdf and trimmed fasm md5, so each is the farm-judged route.
+  Every unrolled kernel (12) and every predicated one (9) PASSes at seed 1: the first silicon run of either transform
+  in its v20 form, and no counterexample. Ring 0.9239 before, 0.9241 after. Seeds 2-4 are still open (BOARD-QUEUE
+  updated). Board latencies were not compared with the GLS here: that needs GLS runs at the board's measured band
+  (as item59_board_vs_gls.txt did), hours of simulation, more than this job has left.
+- **um_b task 30 (sobel s4):** RUNNING 4 h 02 m at the cluster's 22:32 UTC status; task 29 (sobel s3) took 6 h 17 m, so s4
+  should land after this job ends (23:24 UTC). The dump split stays unapplied until it does (memo keys).
+- **Audit:** origin/claude/audit unchanged since 9e514da882 (12-03); PROGRAM.md unchanged since 3d1b548c6d (read).
+- **First steps for the next session** (unchanged from 22:33): read sobel s4 with research/data/unrollmem/um_check.py
+  and record it; apply research/data/gsplit/dumpsplit2.patch; test task 1 of each v22 request locally, then file the v22
+  suite, ouredge38_v22, and Dynamatic on the same input for fill and C's 12 kernels.
