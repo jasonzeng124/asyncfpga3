@@ -15094,3 +15094,42 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
 
 ### progress 21:12 (**u4 RESULT: x4 NOT adopted** -- varshift +4.6 % on all 4 seeds, nest3 never clean; the loop-control-bound loops -15 .. -36 %; research/data/unroll4 RESULT)
 - 47 / 48 tasks; twoloops s4 is pending. Clean pairs: geomean -14.6 % over 43.
+
+### progress 21:12 (STATE OF PLAY, for a fresh session)
+- **Results today, 2026-12-06** (each committed, with its README RESULT):
+  - fill: the frontend's store form (v21sg) -30.2 % against v20, rule MET.
+  - image_resize: banked (v21bk) -45.9 %, rule MET.
+  - unroll + bank (um_a / um_b, 78 / 80 pairs): rule (1) not met; rule (2), the banked class, MET at -41.0 % over 24
+    pairs; criterion C's predicted signs 20 / 20.
+  - NEGATIVE: K = 8 (p8: geomean -3.3 %; short loops lose, gcd does not build); x4 unroll (u4: varshift +4.6 %, nest3
+    never clean); the fill IV-test exit (+12.1 %).
+  - v20 headline complete: geomean 1.017 at the GLS edge over 36 kernels, 12 above 1.5x (research/data/headline38).
+- **Code on HEAD since v21** (all no-knob, each byte-identical where it should be):
+  - storegen: fe_predicate's store form, emit's predicated store;
+  - the bank: emit / mem's banked two-port port;
+  - criterion C: fe_unroll's memory refusal lifted; frontend.sh keeps the unrolled form only where
+    bdc/fe_unroll_check.py says every controller is banked or has at most 2 accessors.
+  - cloud/fixtures/frontend is regenerated for fill and the 13 kernels C unrolls, with cache_v11.tsv rows.
+- **Next flow version, v22 = HEAD + the dump split:**
+  - research/data/gsplit/dumpsplit2.patch applies clean to HEAD and was validated 61 / 61 (dumpval_61_r1).
+  - It edits cells/gls and research/tools/eventgraph, so apply it only when no AUTO_CKPT flow is in flight. At the time
+    of writing that is um_b tasks 29 / 30 (sobel s3 / s4) and u4 task 16 (twoloops s4).
+  - Then file v22: the suite at 4 seeds, ouredge38_v22 for the headline, and Dynamatic on the same input for the
+    kernels whose fixture changed (fill, C's 12; as dynedge38_v20s did for v20).
+  - Test task 1 of each request locally before committing it: the farm checks out the head at submission.
+- **Headline after v22, estimated from the A/Bs (not measured):**
+  - fill about 1.70x; image_resize about 0.98x;
+  - C's other kernels are already below 1.5x;
+  - still above 1.5x: collatz64 2.50, varshift 2.42, quadrec 2.09, fold64 1.77, xorshift 1.72, countloop 1.65, sqrtsub
+    1.63, collatz 1.63, twoloops 1.62, iterative_division 1.53.
+- **Open leads, each with its numbers in its README:**
+  - x4 per loop: the loop-control-bound loops gain 15-36 %. It needs a structural measure and its own A/B
+    (research/data/unroll4).
+  - K = 8 per loop: the long loops gain 6-14 %. No structural criterion was found; the multiplier hypothesis is untested
+    (research/data/pred8).
+  - varshift: three wiring-only units, 21 % of P (research/data/varshift_cycle).
+  - fill: the remaining ~8 % to the hand form.
+- **Board:** item 67 (sobel s4's v20 spec, built at 663de931cf) is ready. Nothing new filed today.
+- **Local:** nothing is resumable. Every local run here finished. /tmp/bot goes with the job.
+- **cluster:** four farm tasks failed in 8-10 s with empty logs (p8 31 / 32, um_b 20-23); all were rerun locally at
+  their request's commit (results_local/). The lock lapsed once (12:45 -> 14:22).
