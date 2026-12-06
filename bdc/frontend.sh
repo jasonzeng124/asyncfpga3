@@ -405,4 +405,15 @@ if grep -q "loop(s) predicated" "$COMP/predicate.txt"; then
   esac
 fi
 
+# ---------------------------------------------------------------------------
+# FE_UNROLL_MEMOK=1 (opt-in, 2026-12-06; PROGRAM, owner 2026-12-06 03:50 UTC, "surely you can just chain arbiters";
+# research/data/unrollmem/): step 4d also unrolls loops whose copies add memory accesses, which bdc's arbiter tree takes
+# (bdc/mem.py _emit_port_arb_tree). Where Dynamatic then places an LSQ (bdc lowers none), the kernel is made again from
+# the start without the knob, i.e. exactly as it is unset. Unset: nothing here runs.
+# ---------------------------------------------------------------------------
+if [ "${FE_UNROLL_MEMOK:-0}" = 1 ] && grep -q ' = lsq\[' "$COMP/handshake_transformed.mlir"; then
+  echo "== $KERNEL: FE_UNROLL_MEMOK: the unrolled form has an LSQ; made again rolled (the knob unset) =="
+  exec env FE_UNROLL_MEMOK=0 bash "$0" "$KERNEL"
+fi
+
 echo "== $KERNEL: done -> $COMP/handshake_transformed.mlir =="

@@ -14750,3 +14750,22 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
     tree_cov's matrix_power s1 started.
   - Then the owner's next steps: a tree level's cost on routes, and fe_unroll's refusal lifted where the tree takes the
     copies (a survey first).
+
+### progress 04:53 (**fill's two stores in parallel: 3 of 4 farm seeds in, -17.3 .. -24.3 % call latency, all PASS rule-clean; local s1 -21.7 %**; a tree level measured on one route; fe_unroll's lift written as an LSQ fallback)
+- **suite13t_s5a_v21ps (fill, BDC_PSTORE=1, flow v21):** tasks 2-4 PASS 4/4 draws rule-CLEAN EQUIVALENT ffmux-clean; call latency
+  (lat_call_sum_ns) 1386 / 1326 / 1404 against v20's 1794 / 1752 / 1698 (-22.7 / -24.3 / -17.3 %). Task 1 is still running on
+  the farm. The local task 1 (the same body, 2026-12-06 03:2x) gave 1476 against 1884 (-21.7 %), PASS 4/4 rule clean. The
+  rule (mean <= -10 %, no seed worse) is applied when the farm's task 1 lands.
+- **What a tree level adds (research/data/tree/levelcost.py, from the bitstream's prjxray SDF):** per access, an inner arbiter
+  adds 2 x (its r -> R0 LUT + the R0 net to its parent + the parent's A_i net to its C-element + that LUT); rise = fall in
+  these SDFs. On matrix_power (L L S: the loads at depth 2, the store at 1):
+  - the flow's s1 route (tc1): 1258 : 2810 : 3746 ps (FAST_MIN : SLOW_MIN : SLOW_MAX);
+  - a plain build_bench route at s1 (BD_SIZES=none): 1460 : 3334 : 4228.
+  - Seeds 2-4 are routing here (/tmp/bot/lc). One route is a sample: no number yet.
+- **fe_unroll's lift (bdc/frontend.sh, FE_UNROLL_MEMOK=1):** where the unrolled form has an LSQ, the script runs itself
+  again with the knob unset. Checked: fill (an LSQ when unrolled) comes back byte-identical to the flow's rolled fixture;
+  dot2 keeps its unrolled form. The kernels that change are the census's 25 that emit both ways. 21 of them have flow-v20
+  routes at all 4 seeds (sobel s4 is still on the farm); matrix and sum3 are not in the suite; test_memory_12 / 18 were
+  first compiled today (tree_cov is their rolled form). All 75 control routes found have rw=none.
+- RTL of the 25 unrolled fixtures (plain / flow / flow500) is about 60 / 75 done; next come the rolled controls at 500 ps
+  for the prediction.
