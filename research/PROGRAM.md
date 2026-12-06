@@ -4,6 +4,26 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Owner, 2026-12-06 03:50 UTC: "surely you can just chain arbiters" -- a memory port for any number of accessors
+
+The two-accessor limit of bdc's memory port (`mc:>2` in bdc/emit.py `_resolve_mem_accessors`) blocks two things:
+- **14 of the 35 LSQ-only tests** (research/data/memorder/README.md: cnn, gaussian, gemver, insertion_sort, ...).
+- **Unrolling memory loops.** fe_unroll keeps a loop rolled when unrolling adds accessors (JOURNAL 11-30 18:26): the
+  x2 census went from 45 kernels changed to 21, so about two dozen memory kernels never got the unroll, fill among them.
+
+The owner's point: N-way mutual exclusion is a tree of two-input bd_arbiters (N-1 cells), not new machinery. Build it.
+- An accessor holds every arbiter on its path to the root until its own access has returned to zero (the claim must
+  RTZ, as the two-way port's does today). Every accessor takes its arbiters in the same order (leaf to root), so the tree
+  cannot deadlock. Per port: with the second RAM port, a tree on each side.
+- The tree gives exclusivity, not order. Program order still comes from the deps chain (step 1's rule). Say how many of
+  the 14 then emit, which still refuse and why (for example cross-block pairs), and run the ones that emit the way step 1
+  did: RTL against the C, routed GLS with every array checked, a negative control that is shown to fail.
+- Then drop fe_unroll's memory refusal where the tree takes the extra accessors, and A/B the kernels that change
+  (prediction first). Measure what each tree level adds to an access; a deeper tree on a hot port can cost more than
+  the unroll saves, and the A/B decides.
+- Order: the next memory item, after what is in flight (v20's headline rerun, the PSTORE A/B, item 67). Do not withdraw
+  in-flight work for it.
+
 ## 2026-12-05 08:45 UTC: the memory-port fix has never been on silicon -- file a board item for it
 
 - 4051a2b05b (12-03 18:31 UTC) changed the netlist of every memory kernel (research/data/hostsplit/fx_changed.txt). No route
