@@ -354,6 +354,13 @@ pin with its slacks. On cmpchain s1: min column 1 flop fails (hold slack -9 ps),
 none. dump_cmp.py compares the timing cells' nets from 5 ns on (their model-driven inputs start at the 2 ns settle).
 The draws (bench_gate.sh, +FCLK_PS=12000) run the same gsplit.py: where an interior flop fails at a draw's delays, the
 draw's split now keeps it at gate level too; gsplitval_61 (61 / 61 identical at m50) did not test that case.
+**Checked 2026-12-06 (build only, no simulation):** the check on 4 judge draws of each of gsplitval_61's 61 routes
+(research/data/glsfast/routes.txt, as rebuilt for rule6's check; bench_gate.sh draw:K bands and within-die scatter, K =
+10000 + 100 x seed + 1..4; gen.py's baked netlist, then gsplit.py): **0 of 244 draws has a failing pin**, so no draw's
+split changes. With nothing flagged, the new gsplit.py's netlist_split.v and class.tsv are byte-identical to HEAD's
+(xorshift s1 draw 10101; split.txt gains its one count line). Script: /tmp's drawsta.sh (scratch; its loop is
+bench_gate.sh's draw case plus `PS_NO_RUN=1 build_ps.sh` and gsplit.py). So the check only acts at the prjxray min column
+(and band, in principle): the dumps that eval_task.sh's hold / tmin steps run, which dumpval covers.
 
 **divmods s1, divmodu s1 (both columns).** Their auto marker rises once per call (P = 1284000 ps = 107 bench clocks, stride
 2): a period that is a whole number of bench clocks lets harness nets repeat with it, so the whole netlist's graph has

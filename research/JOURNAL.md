@@ -14707,3 +14707,12 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
   v21 worktree first -- also v21's first run of the edge flow.
 - Running locally: gsplit's static interior check (dumpsplit2) on 4 judge draws (bench_gate.sh draw:K bands and scatter)
   of each of the 61 gsplitval routes, build only (gen.py), to see whether the check ever moves cells in a draw.
+### progress 02:56 (**the dump split's timing check leaves every judge draw alone: 0 of 244 draws (61 routes x 4) has a failing harness pin; with none, gsplit's netlist is byte-identical to HEAD's**; farm parts filed)
+- research/data/gsplit/README.md section 8 "Checked 2026-12-06": build-only static check on bench_gate.sh draw:K delays.
+  So dumpsplit2 changes only the dumps (the min column, where cmpchain / binary_search s1 have one failing flop each).
+- Farm (022a5fdf28): ouredge38_v20_a-e, dynedge38_v20s_a-d, dumpval_61_r1_a-b filed; originals are no-ops. Part e also
+  running here on v21 (rebuild exact to the spec, rungs PASS EQUIVALENT so far).
+- Next, the structural item (PROGRAM 12-03 22:00, target <= 1.5x): fill's two stores in parallel on the RAM's two ports
+  (research/data/storepred "What would pay"). In fill the two ports can never write one address: port A writes j0 + 14t,
+  port B j0 + 7 + 14t (mod 32: opposite parities), except the odd-n last trip, where store1 repeats store0 -- a store
+  whose write enable is the guard removes that. Reading bdc/mem.py next.
