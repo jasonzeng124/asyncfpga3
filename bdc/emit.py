@@ -234,6 +234,25 @@ PSTORE = os.environ.get("BDC_PSTORE", "0") == "1"
 # (the address select's false arm) instead of its own, so with the guard on it writes a[j] = x2 on port B while port A
 # writes a[j] = x1: a same-word write on both ports (RAMB18 COLLISION in the RTL model) and a[j1] never written.
 PSTORE_NEG = os.environ.get("BDC_PSTORE_NEG", "")
+# BDC_MEM_BANK=1 (opt-in, 2026-12-06, a testbed: research/data/bank; unset: byte-identical): a controller with FOUR
+# accessors -- load, store, load, store in program order, one block, all MC with no deps (fe_unroll's x2 copies of an
+# in-place loop, FE_UNROLL_MEMOK=1) -- whose addresses addr_bit0 PROVES split by parity (the first pair's bit 0 one
+# constant, the second pair's the other) gets bdc/mem.py's BANKED two-port port: two RAM gangs, bank b holding the
+# words whose address has bit 0 = b at index addr >> 1, each bank's load on its port A and store on its port B, the pair
+# chained load-first as BDC_MEM_2PORT's one pair is (token, BDC_MEM_TOKLINK latch, BDC_STORE_OPLINK). The two pairs
+# never touch one word (the proof), so nothing orders them against each other; within a bank the order is the 2PORT
+# pair's. The bench's host slot reaches both banks' port A (its write enable per bank by its address bit 0, its read
+# data muxed by it: payload only, no request gated). Needs BDC_MEM_2PORT=1. Anything else with four accessors is still
+# refused.
+MEM_BANK = os.environ.get("BDC_MEM_BANK", "0") == "1"
+# BDC_MEM_BANK_NEG=keepbit: THE NEGATIVE CONTROL, WRONG ON PURPOSE -- the kernel's slots index their bank by the WHOLE
+# address (bit 0 kept, bdc/mem.py emit_port_2p_bank keepbit) while the host's slot drops it: the kernel's word j lands
+# in the host's word 2j + bank, so half the words the host reads back were never written. (A first control, swapping
+# the pairs' banks, PASSED and is not one: on an elementwise in-place kernel a one-to-one relabelling of words is
+# invisible -- each pair stores to the cell its own load read. research/data/bank/README.md.)
+MEM_BANK_NEG = os.environ.get("BDC_MEM_BANK_NEG", "")
+if MEM_BANK_NEG not in ("", "keepbit"):
+    raise SystemExit(f"BDC_MEM_BANK_NEG={MEM_BANK_NEG!r}: keepbit or unset")
 # BDC_STORE_OPLINK=N (opt-in, 2026-11-30; unset / 0: byte-identical): N link stages on the address and data operands of
 # the store of an in-place LS controller whose both accessors are MC with no deps (the BDC_MEM_TOKLINK shape). A store
 # station acknowledges its operands only at its own port-quiet (bdc/mem.py `hold`), so without a latch the loop's value
@@ -2848,6 +2867,101 @@ def pstore_rewrite(func):
     return done
 
 
+def addr_bit0(func):
+    """BDC_MEM_BANK's proof: {ssa: 0 | 1} for every value whose bit 0 is the same constant in EVERY token it ever
+    carries; values whose bit 0 varies (or that no analysed op defines) are absent.  An optimistic (greatest) fixpoint
+    over a 4-point lattice per value -- TOP (no token seen yet), 0, 1, BOT (varies) -- as sparse conditional constant
+    propagation does for whole values: start every value at TOP, apply each op's transfer until nothing changes.  Sound
+    because every token is computed from tokens produced before it: by induction over a run, each token's bit 0 lies in
+    its value's fixpoint element (TOP at the fixpoint means no token ever flows there).  A loop's induction variable
+    (mux(init 0, back edge j + 2)) settles at 0 this way, where a pessimistic analysis would stop at BOT.
+    Transfers: a constant its value; fork / lazy_fork / br / buffer / extui / extsi / trunci / cond_br the bit 0 of
+    their data operand (truncation keeps bit 0, an extension too); mux and merge the meet of their data operands,
+    select of its two arms; addi / subi / xori the xor, andi the and, ori the or, muli the and (bit 0 of a product is
+    the product of bit 0s); shli by a constant >= 1 is 0 (a constant shift amount: a constant through forks /
+    extensions).  Everything else -- a function argument, a load's data, a shift by a non-constant -- is BOT."""
+    TOP, BOT = "T", "B"
+    nodes = func.nodes
+    prod = {r: i for i, n in enumerate(nodes) for r in n.results}
+
+    def cval(v, seen=0):
+        p = prod.get(v)
+        while p is not None and nodes[p].op in ("fork", "lazy_fork", "br", "buffer", "extui", "extsi", "trunci") \
+                and seen < 64:
+            v, p, seen = nodes[p].operands[0], prod.get(nodes[p].operands[0]), seen + 1
+        if p is None or nodes[p].op != "constant":
+            return None
+        c = _const_value(nodes[p])
+        return int(c) if isinstance(c, (bool, int)) else None
+
+    val = {r: TOP for n in nodes for r in n.results}
+    for a in func.args:
+        val[a.ssa_name] = BOT
+
+    def get(v):
+        return val.get(v, BOT)
+
+    def meet(xs):
+        out = TOP
+        for x in xs:
+            if x == TOP:
+                continue
+            if out == TOP:
+                out = x
+            elif out != x:
+                return BOT
+        return out
+
+    def binop(op, a, b):
+        if op == "andi" and (a == 0 or b == 0):
+            return 0
+        if op == "ori" and (a == 1 or b == 1):
+            return 1
+        if op == "muli" and (a == 0 or b == 0):
+            return 0
+        if a == TOP or b == TOP:
+            return TOP
+        if a == BOT or b == BOT:
+            return BOT
+        return {"addi": a ^ b, "subi": a ^ b, "xori": a ^ b, "andi": a & b, "ori": a | b, "muli": a & b}[op]
+
+    def transfer(n):
+        op, o = n.op, n.operands
+        if op == "constant":
+            c = _const_value(n)
+            return [int(c) & 1 if isinstance(c, (bool, int)) else BOT]
+        if op in ("fork", "lazy_fork", "br", "buffer", "extui", "extsi", "trunci"):
+            return [get(o[0])] * len(n.results)
+        if op == "cond_br":
+            return [get(o[1])] * len(n.results)
+        if op == "mux":
+            return [meet(get(v) for v in o[1:])]
+        if op == "merge":
+            return [meet(get(v) for v in o)]
+        if op == "select":
+            return [meet([get(o[1]), get(o[2])])]
+        if op in ("addi", "subi", "xori", "andi", "ori", "muli") and len(o) == 2:
+            return [binop(op, get(o[0]), get(o[1]))]
+        if op == "shli" and len(o) == 2:
+            s = cval(o[1])
+            return [0 if s is not None and s >= 1 else (get(o[0]) if s == 0 else BOT)]
+        return [BOT] * len(n.results)
+
+    changed = True
+    while changed:
+        changed = False
+        for n in nodes:
+            outs = transfer(n)
+            for r, x in zip(n.results, outs):
+                if val[r] != x:
+                    # monotone descent TOP -> {0,1} -> BOT: a value never climbs back
+                    if val[r] == BOT or (val[r] in (0, 1) and x == TOP):
+                        continue
+                    val[r] = x if val[r] == TOP or x == BOT else BOT
+                    changed = True
+    return {v: x for v, x in val.items() if x in (0, 1)}
+
+
 def store_completion_rewrite(func):
     """Join every store's completion into its block's outgoing control token
     (see the block comment above).  Returns the plan, a list of
@@ -3429,13 +3543,16 @@ class Emitter:
                 raise EmitError(
                     f"mem_controller at line {node.src_line} has no "
                     f"load/store accessor")
-            if n > 2:
+            bank = None
+            if n == 4 and MEM_BANK:
+                bank = self._bank_plan(node, ordered)     # BDC_MEM_BANK: [bank of pair 0, bank of pair 1], or raises
+            elif n > 2:
                 raise EmitError(
                     f"mem_controller at line {node.src_line} has {n} "
                     f"accessors; only 1 (plain port) or 2 (arbitrated port -- "
                     f"bd_arbiter arbitrates exactly two requesters) is "
                     f"implemented")
-            arb = n == 2
+            arb = n == 2 or bank is not None
             # LOAD FIRST (LS, LL; mc:load1st, research/data/suite/dyn/README.md).  The program-order token is the
             # first accessor's z, as for a store first -- but a load's z already feeds its consumer, so it is FORKED:
             # the consumer and the second accessor's c both get the request, and the load's z_ack is their
@@ -3538,42 +3655,50 @@ class Emitter:
             accessors_desc = []
             for k, acc_idx in enumerate(ordered):
                 acc = nodes[acc_idx]
-                seq = chained and k > 0
+                if bank is not None:
+                    # BDC_MEM_BANK: pair k // 2 on bank bank[k // 2], its load (first) on the bank's port A slot 2b, its
+                    # store on port B slot 2b + 1; each pair chained load-first with its own token and read data
+                    b, first = bank[k // 2], k % 2 == 0
+                    slot, seq, sfx = 2 * b + k % 2, not first, ("" if b == 0 else str(b))
+                    tq, ta, rdata = f"{mc_inst}_tok{sfx}_req", f"{mc_inst}_tok{sfx}_ack", f"{mc_inst}_rdata{sfx}"
+                else:
+                    slot, seq, first = k, chained and k > 0, k == 0
+                    tq, ta, rdata = tok_req, tok_ack, f"{mc_inst}_rdata"
                 addr_res = acc.results[0]
                 info = {
-                    "aw": aw, "dw": dw, "seq": seq, "slot": k,
+                    "aw": aw, "dw": dw, "seq": seq, "slot": slot,
                     "mc_inst": mc_inst,
-                    "p_req": f"{mc_inst}_s{k}_req",
-                    "p_ack": f"{mc_inst}_s{k}_ack",
-                    "p_addr": f"{mc_inst}_s{k}_addr",
-                    "p_wdata": f"{mc_inst}_s{k}_wdata",
-                    "p_we": f"{mc_inst}_s{k}_we",
-                    "p_rdata": f"{mc_inst}_rdata",
+                    "p_req": f"{mc_inst}_s{slot}_req",
+                    "p_ack": f"{mc_inst}_s{slot}_ack",
+                    "p_addr": f"{mc_inst}_s{slot}_addr",
+                    "p_wdata": f"{mc_inst}_s{slot}_wdata",
+                    "p_we": f"{mc_inst}_s{slot}_we",
+                    "p_rdata": rdata,
                 }
-                if (STORE_OPLINK and chained and load_first and k == 1 and acc.op == "store"
+                if (STORE_OPLINK and chained and load_first and not first and acc.op == "store"
                         and all(_mc_marked(nodes[i]) for i in ordered)):
                     self.store_oplink.update(acc.operands[:2])   # BDC_STORE_OPLINK: the store's address and data
                 if STORE_OPLINK and ps_pair and acc.op == "store" and all(_mc_marked(nodes[i]) for i in ordered):
                     # BDC_STORE_OPLINK on BDC_PSTORE's pair: both stores' operands (the guard too) -- each RAM port
                     # keeps its own order and the pair never writes one word, so the loop may run N stages ahead
                     self.store_oplink.update(acc.operands)
-                if chained and k == 0 and load_first:
-                    info["z_fork"] = (tok_req, tok_ack)   # _op_load: z -> {its consumer, the token}
+                if chained and first and load_first:
+                    info["z_fork"] = (tq, ta)             # _op_load: z -> {its consumer, the token}
                     if MEM_TOKLINK and all(_mc_marked(nodes[i]) for i in ordered):
                         info["z_fork_link"] = True        # BDC_MEM_TOKLINK: a latch on that token
                     elif MEM_TOKLINK:
                         print(f"emit: BDC_MEM_TOKLINK: {mc_inst}: no latch (an accessor is not MC with no deps)",
                               file=sys.stderr)
-                elif arb and k == 0 and ss_fork:
+                elif arb and first and ss_fork:
                     info["z_fork"] = (tok_req, tok_ack)   # _op_store: z -> {the second store's token, its completion}
-                elif arb and k == 0 and not load_first and chained:
+                elif arb and first and not load_first and chained:
                     info["z_req_net"] = tok_req
                     info["z_ack_net"] = tok_ack
                 if arb and acc.op == "load":
                     info["cap"] = not MEM_NOCAP
                 if seq:
-                    info["c_req"] = tok_req
-                    info["c_ack"] = tok_ack
+                    info["c_req"] = tq
+                    info["c_ack"] = ta
                 self.accessor_info[addr_res] = info
                 self.mem_absorbed.add(acc.results[0])
                 if acc.op == "store":
@@ -3596,6 +3721,7 @@ class Emitter:
                 "memref": memref_ssa, "counts": counts,
                 "mc_marked": all(_mc_marked(nodes[i]) for i in ordered),
                 "pstore": ps_pair,
+                "bank": bank,
             }
             one_bb = len({_bb(nodes[i]) for i in ordered}) == 1
             why_not = ("" if n == 1 or (chained and one_bb) else
@@ -3607,6 +3733,40 @@ class Emitter:
                 chain_of[i] = (mc_inst, tuple(ordered), not why_not, why_not)
 
         self._check_deps_on_chain(nodes, chain_of)
+
+    def _bank_plan(self, node, ordered):
+        """BDC_MEM_BANK (see the knob): [bank of accessors 0-1, bank of accessors 2-3] for a four-accessor controller
+        that is load, store, load, store in one block, all MC with no deps, with BDC_MEM_2PORT, and whose addresses
+        addr_bit0 proves one parity per pair and the other parity for the other pair.  Anything else raises, naming
+        every reason: a four-accessor controller has no other lowering here."""
+        nodes = self.func.nodes
+        accs = [nodes[i] for i in ordered]
+        kinds = [a.op for a in accs]
+        why = []
+        if kinds != ["load", "store", "load", "store"]:
+            why.append(f"its accessors are {kinds} in program order, not load, store, load, store")
+        if len({_bb(a) for a in accs}) != 1:
+            why.append("its accessors are in more than one block")
+        if not all(_mc_marked(a) for a in accs):
+            why.append("an accessor is not MC with no deps")
+        if not MEM_2PORT:
+            why.append("BDC_MEM_2PORT is not set")
+        bit0 = getattr(self.func, "_bdc_addr_bit0", None)
+        if bit0 is None:
+            bit0 = self.func._bdc_addr_bit0 = addr_bit0(self.func)
+        bits = [bit0.get(a.operands[0]) if a.operands else None for a in accs]
+        if None in bits or bits[0] != bits[1] or bits[2] != bits[3] or bits[0] == bits[2]:
+            why.append(f"address bit 0 per accessor {['varies' if b is None else b for b in bits]}: not one proved "
+                       f"parity per pair, the other parity for the other pair")
+        if why:
+            raise EmitError(f"mem_controller at line {node.src_line} has 4 accessors and BDC_MEM_BANK=1, but "
+                            + "; ".join(why) + " -- only a parity-banked load/store pair per bank is implemented")
+        bank = [bits[0], bits[2]]
+        print(f"emit: BDC_MEM_BANK: {', '.join(f'{_acc_name(a)} (address bit 0 = {b})' for a, b in zip(accs, bits))}"
+              f": {_acc_name(accs[0])} / {_acc_name(accs[1])} on bank {bank[0]}, {_acc_name(accs[2])} / "
+              f"{_acc_name(accs[3])} on bank {bank[1]}" + (" -- BDC_MEM_BANK_NEG=swap, WRONG ON PURPOSE"
+                                                            if MEM_BANK_NEG else ""), file=sys.stderr)
+        return bank
 
     def _check_deps_on_chain(self, nodes, chain_of):
         """A `handshake.deps` list (Dynamatic's MemDependenceArrayAttr: on a force-mc fixture it sits beside the MC
@@ -4375,8 +4535,9 @@ class Emitter:
             self.host_wired.add(info["memref"])
         nport = n + (1 if host else 0)
 
+        bank = info.get("bank")
         two = False
-        if MEM_2PORT and arb:
+        if MEM_2PORT and arb and bank is None:
             kinds = [op for op, _ in accessors]
             ps = info.get("pstore", False)
             two = (kinds == ["load", "store"] or (ps and kinds == ["store", "store"])) and info.get("mc_marked", False)
@@ -4384,7 +4545,11 @@ class Emitter:
                                                       if ps else "the load on RAM port A, the store on port B") if two else
                   f"one port (slots {kinds}{'' if info.get('mc_marked') else ', an accessor not MC with no deps'})"),
                   file=sys.stderr)
-        if two:
+        if bank is not None:
+            # BDC_MEM_BANK: two RAM gangs by address parity, each bank's load on port A and store on port B
+            pname = f"bdc_memport_2pbank{'_neg' if MEM_BANK_NEG else ''}{'_host' if host else ''}_{aw}_{dw}_{nport}"
+            self.units.setdefault(pname, mem.emit_port_2p_bank(aw, dw, host=bool(host), keepbit=bool(MEM_BANK_NEG)))
+        elif two:
             pname = f"bdc_memport_2p{'_host' if host else ''}_{aw}_{dw}_{nport}"
             self.units.setdefault(pname, mem.emit_port_2p(aw, dw, host=bool(host)))
         elif arb and host:
@@ -4401,12 +4566,12 @@ class Emitter:
         # sanitise to '_'): BD_SZ_<UUT>_<INST>_UMEM<k>_USETUP/_UCO.
         nram = mem.ram_count(dw)
         parms = []
-        for k in range(nram):
+        for k in range(nram * (2 if bank is not None else 1)):    # BDC_MEM_BANK: bank b's RAMs are umem{b * nram + i}
             dset = self.delay(f"{inst}_umem{k}_usetup", mem.DEFAULT_DSETUP)
             dco = self.delay(f"{inst}_umem{k}_uco", mem.DEFAULT_DCO)
             parms.append(f".DSETUP_{k}({dset})")
             parms.append(f".DCO_{k}({dco})")
-            if two:
+            if two or bank is not None:
                 parms.append(f".DSETUP_B_{k}({self.delay(f'{inst}_umem{k}_usetup_b', mem.DEFAULT_DSETUP)})")
                 parms.append(f".DCO_B_{k}({self.delay(f'{inst}_umem{k}_uco_b', mem.DEFAULT_DCO)})")
 
@@ -4417,6 +4582,9 @@ class Emitter:
             self.emit(f"    wire [{aw1 - 1}:0] {inst}_s{k}_addr;")
             self.emit(f"    wire [{dw1 - 1}:0] {inst}_s{k}_wdata;")
         self.emit(f"    wire [{dw1 - 1}:0] {inst}_rdata;")
+        if bank is not None:
+            self.emit(f"    wire [{dw1 - 1}:0] {inst}_rdata1;")
+            self.emit(f"    wire {inst}_tok1_req, {inst}_tok1_ack;")
         if arb and info.get("chained", True):
             # The token wire a chained store's z becomes -- see _op_store.
             # Declared here, not there: Verilog wires are order-free and
@@ -4436,9 +4604,16 @@ class Emitter:
         self.emit(f"        .rst(rst),")
         self.emit(f"        .s_req({cat('req')}), .s_addr({cat('addr')}), "
                   f".s_wdata({cat('wdata')}),")
-        self.emit(f"        .s_we({cat('we')}), {ack_port}, "
-                  f".p_rdata({inst}_rdata));")
-        if host and arb:
+        if bank is not None:
+            self.emit(f"        .s_we({cat('we')}), {ack_port}, "
+                      f".p_rdata({inst}_rdata), .p_rdata1({inst}_rdata1)"
+                      + (f", .h_rdata({host}_rdata));" if host else ");"))
+        else:
+            self.emit(f"        .s_we({cat('we')}), {ack_port}, "
+                      f".p_rdata({inst}_rdata));")
+        if bank is not None:
+            pass                     # the banked port muxes the host's read data itself (h_rdata, by its bit 0)
+        elif host and arb:
             # The arbitrated port hands the host slot its own acknowledge (s_ack[2], in cat('ack') above).
             self.emit(f"    assign {host}_rdata = {inst}_rdata;")
         elif host:

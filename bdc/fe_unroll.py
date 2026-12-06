@@ -18,6 +18,9 @@ pays the ring's handshake / control (the exit test, the condition's fork to ever
    a W*W/2-primitive divider in the preheader), an intrinsic call the input did not have, an undef left anywhere.
    Also refused: more loads / stores than the input had (each copy and the remainder is another accessor of the
    array's port, and bdc's port takes at most 2: bdc/emit.py _resolve_mem_accessors).
+   FE_UNROLL_MEMOK=1 (opt-in, 2026-12-06, a testbed: research/data/bank) lifts that refusal: the copies' accessors are
+   then bdc's to take or refuse (bdc/emit.py BDC_MEM_BANK takes an in-place pair's two copies when their addresses
+   split by parity, and refuses everything else with four accessors). Unset: unchanged.
    Before the check, llvm.smin / smax / umin / umax / abs (SCEV writes the trip count of a loop with two exit bounds as
    a min) become icmp + select, exactly. Nothing unrolled (-pass-remarks=loop-unroll): KERNEL is written out unchanged.
 Prints one line: what was unrolled (or why not), and KERNEL's instruction count before / after."""
@@ -197,7 +200,7 @@ def run(tmp):
     if any(re.search(r"(^|[^a-z_])undef([^a-z_]|$)", l) for l in ol[a1:b1 + 1]):
         why.append("an undef left")
     mem = r"(= load |^\s*store )"
-    if count(ol, a1, b1, mem) > count(t0, a0, b0, mem):
+    if os.environ.get("FE_UNROLL_MEMOK") != "1" and count(ol, a1, b1, mem) > count(t0, a0, b0, mem):
         why.append("more memory accesses (bdc's port takes at most 2 accessors; the copies and the remainder add more)")
     if why:
         open(dst, "w").write(text)
