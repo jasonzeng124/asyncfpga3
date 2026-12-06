@@ -1,0 +1,66 @@
+--- a/research/tools/ca_fast.py
++++ b/research/tools/ca_fast.py
+@@ -388,7 +388,10 @@
+             return
+         if self.upto is not None and k > self.upto:
+             M.stats["walk redo"] += 1
++            fs0 = self.upto + 1
+             self.out, self.pred = self.redo()
++            if D6:
++                _d6_count(self, fs0)
+             self.upto = self.redo = self.noted = None
+             list.__setitem__(self.views[0], slice(None), self.out)
+             list.__setitem__(self.views[1], slice(None), self.pred)
+@@ -548,6 +551,8 @@
+         W.key = key
+         if M.gen and e is not None:
+             W.base = e[2]
++            if D6:
++                _d6_count(W, 0)
+         _put(key, (M.gen, None, W, None))
+         return W.views
+     wrapped.__wrapped__ = fn
+@@ -1110,6 +1115,8 @@
+                         gc.disable()        # a forked run's collections find nothing (gcd 0.31: 0 objects in 261
+                         #                     runs) and os._exit ends it; results never depend on when one runs
+                         r = fn(specs[i])
++                        if D6:
++                            d6_dump("fork%d" % self.n)
+                         with open(path + ".tmp", "w") as f:
+                             json.dump(r, f)
+                         os.rename(path + ".tmp", path)
+@@ -1138,3 +1145,34 @@
+                 res[i] = json.load(f)
+             os.unlink(path)
+         return res
++
++
++# ---------------------------------------------------------------- D6: how much of a fork's walk redo changes (instrumentation)
++D6 = os.environ.get("CA_D6_DUMP")
++_D6 = []
++
++
++def _d6_count(W, fs0):
++    """A redone walk (levels fs0-1.. made again on this run's arcs) against the base run's walk W.base: per level from
++    fs0 - 1, its entries, and those whose arrival or predecessor differ (or are missing on either side)."""
++    B = W.base
++    if B is None:
++        return
++    rows = []
++    for lv in range(max(0, fs0 - 1), max(len(W.out), len(B.out))):
++        a = W.out[lv] if lv < len(W.out) else {}
++        b = B.out[lv] if lv < len(B.out) else {}
++        pa = W.pred[lv] if lv < len(W.pred) else {}
++        pb = B.pred[lv] if lv < len(B.pred) else {}
++        keys = set(a) | set(b)
++        diff = sum(1 for p in keys if a.get(p, _NO) != b.get(p, _NO) or pa.get(p, _NO) != pb.get(p, _NO))
++        order_same = list(a) == [p for p in b if p in a]
++        rows.append((lv, len(a), len(b), diff, order_same))
++    _D6.append((W.key[0] if W.key else "?", fs0, rows))
++
++
++def d6_dump(tag):
++    import json as _j
++    os.makedirs(D6, exist_ok=True)
++    with open(os.path.join(D6, "%s.json" % tag), "w") as f:
++        _j.dump(_D6, f)

@@ -4,6 +4,14 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **06:33 UTC 12-06: 6d's premise measured: a fork's walk redo changes only 2.9 % of the entries it recomputes**
+  (npnr/data/rule6/d6/).
+  - nest3 r7 at 0.31: 341 forks, 10,375 redos, 464 M entries, 2.90 % different from the base run's (skew_walk 2.63 %,
+    walk_floor 8.12 %).
+  - Key order was the same in every one of 51,583 redone levels, and the outputs SAME.
+  - An incremental redo (the changed arcs' value cone, level by level, the base tables' order kept, a full redo at a
+    tie) would do ~3 % of today's walk-redo work. Walk redos are ~12 % of the rule (pf6x), so ~0.89 of the rule.
+  - **Next:** implement 6d in _walkc.c on flow v21, with a selfcheck against the full redo.
 - **06:22 UTC 12-06: round 2's shrink is mispriced too.** 39 % of the lines it shrinks are re-grown later, and those
   measure -4.8 % (median) below D_new (kept lines: 0 %). Added to the pad-credit lead for research.
   - **Next:** 6d on flow v21, paced to ~3 points a day.
