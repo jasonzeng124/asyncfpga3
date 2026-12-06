@@ -14769,3 +14769,25 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
   first compiled today (tree_cov is their rolled form). All 75 control routes found have rw=none.
 - RTL of the 25 unrolled fixtures (plain / flow / flow500) is about 60 / 75 done; next come the rolled controls at 500 ps
   for the prediction.
+
+### progress 05:44 (**image_resize banked s1 -43.5 % call latency (local v21bk task 1, PASS 4/4 rule-clean)**; **tree_cov 24 / 24 PASS so far**; dumpval_61_r1 118 / 118 rows, 2 routes to rerun (part c FILED); the unroll A/B written, task 1 of each part running here)
+- **image_resize banked (BDC_MEM_BANK=1 + the x2 fixture, flow v21), local s1 = suite13t_s5a_v21bk's task 1:** PASS 4/4 draws
+  rule-CLEAN, EQUIVALENT, ffmux-clean. Call latency 22704 ns against v20's 40212: -43.5 % (predicted -35 %, -20 .. -50). One
+  seed; the farm's 4 decide.
+- **tree_cov (the routed GLS of the 8 kernels the tree compiles, flow v21):** 24 of 32 tasks done, 24 / 24 PASS 4/4 draws
+  rule-CLEAN EQUIVALENT (test_memory_5 / 6 / 10 / 12 / 18, triangular; every array right in every draw). matrix_power and pivot
+  are running. Local matrix_power s1 (tc1): PASS 4/4, rule clean.
+- **A tree level, 4 seeds** (matrix_power, plain build_bench routes s1-4, research/data/tree/levelcost.py): 3116 ps per access
+  SLOW_MIN (2916 .. 3334), 3874 SLOW_MAX (3504 .. 4228), 1374 FAST_MIN.
+- **dumpval_61_r1 (a + b):** 59 of 61 routes ran, 118 / 118 rows IDENTICAL / SAME / EXACT (2 rows SAME+WHOLE: the fallback);
+  wall new / old 0.320. Part a's tasks 10-11 (divmods s1, divmodu s1, the routes the fallback was made for) ended FAILED after
+  2 s with an empty log, before the body ran. They are refiled as **dumpval_61_r1_c** (the body unchanged, offset 9; nothing it
+  reads changed since 291c1c0281; the patch applies at HEAD). The pass rule needs 61 / 61.
+- **unrollmem (research/data/unrollmem/README.md):** the 21 suite kernels whose fixture changes. RTL 21 / 21 PASS, and the
+  negative controls fail (keepbit on all 6 banked; nochain fires the order monitor on 9). The five that lose a 2PORT pair are
+  banked. The RTL-500 predictor is in the README, with a correction: subtracting 0 ps as "fills" was wrong, so the raw ratio
+  is used.
+  - A/B written: suite13t_s5a_v21um_a / _b (40 tasks each, seeds 1-2 / 3-4). Predicted: banked -35 %, tree geomean -12 %
+    (gather, memsum, spmv slower), all -18 %.
+  - NOT committed yet: task 1 of each (binary_search s1 tree, mul_example s3 banked) is running here first (/tmp/bot/um/t1a,
+    t1b).
