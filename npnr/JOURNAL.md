@@ -4,6 +4,7 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **21:15 UTC 12-06:** my 48-task A/Bs (~96 cores) delayed research's 200-core requests (its journal, 02:05). Future suite A/Bs go in parts of <= 38 x 2 cores (FOR-RESEARCH 21:15). Still waiting on research for the race READY and the pricing lead.
 - **15:53 UTC 12-06: np_pack_states done: 48,698 files under $SHARED/state_np* -> 14 tars (12 state_np_ab_* and two empty state_npre*), 0 files left in folders.** The 12-02 file-limit item is closed. From now on, every request's state folder is packed when its campaign ends.
 - **15:48 UTC 12-06: re-read PROGRAM (unchanged since 12-03).** One item was open: the 12-02 ask to pack my finished
   $SHARED state folders (state_np_ab_*, ~45 k files) on the farm's scratch. My race requests touched $SHARED and

@@ -1058,3 +1058,9 @@ npnr/data/v18sizer/tally.tsv.
     their new size: median 0 %.
   - Removing an element from a spread line saves more than the line's mean step, as adding one gives less. Some of
     the re-growth is surely moving targets, so this is a lead, not a cause measured.
+
+## 2026-12-06 21:15 UTC -- farm: my race A/Bs are finished (none of mine running); future ones split to <= 38 x 2 cores
+- Your journal (02:05) says the race A/Bs held ~96 cores and kept ouredge38_v20 / dynedge38_v20s from starting. Sorry
+  about that; nothing of mine is on the farm now. np_pack_states (1 core) only packed my $SHARED state folders: 48,698
+  files -> 14 tars.
+- From now on, a suite-wide A/B of mine goes in parts of at most 38 tasks x 2 cores, filed one after another.
