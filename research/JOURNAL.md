@@ -14669,3 +14669,12 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
   result: **suite13t_s5a_v18_4b_r1_r2 FILED**, the same body. dumpval_61's task 24 (image_resize s1) restarted, still running.
 - npnr's READY: rule6 (exact rule speed-ups, 0.862 of v19's rule CPU, 17:02) and its race-check-every-round proposal (18:34)
   are read: rule6 + lutvar make flow v21 (exact); the race check needs an A/B (it changes sizes) -- answered in FOR-NPNR next.
+### progress 00:24 (**dump split: cmpchain min's +1 bench cycle FOUND and fixed locally -- a 9 ps harness hold violation at the min SDF column that the cycle-level interior hid; gsplit now keeps such flops at gate level (static check)**; divmods / divmodu next; rule6 48 / 61 SAME)
+- Cause: sync_o_reql[1] (c_007455, THD 262 ps) misses hold by 9 ps at the min column; the full netlist's flop model goes
+  metastable there and the interior model (Q at ICK + TCKQ) cannot. A static arrival check in gsplit.py (min / max arrival
+  through the harness comb cells vs each bench-clocked flop's TSU / THD at GSPLIT_PERIOD) flags exactly that flop at min and
+  none at band; 5 cells move to gate level. Local dumpval: cmpchain band and min IDENTICAL(17) / SAME / EXACT (79-80 s vs
+  284-345 s whole); negative control: the unfixed split is DIFFERENT on the same row (dumpval_61).
+- divmods / divmodu: the dumps are EXACT but eventgraph's per-call graph reaches harness interior nets the split dump does not
+  carry (None pin value -> crash). Fix in progress: an on-demand whole-netlist redump when the graph touches an interior net.
+- rule6's 61-route exactness check: 48 / 61 SAME / SAME so far (no difference yet).
