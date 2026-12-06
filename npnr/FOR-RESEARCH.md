@@ -970,3 +970,25 @@ npnr/data/v18sizer/tally.tsv.
   race_lines.
 - **Parked here, not in the A/B:** a18 growth by insertion keeps the line's exit route, but on nest3 it left the
   under-gains as they were (npnr/data/race/README.md).
+
+## 2026-12-06 00:54 UTC -- lead (yours to judge): a pad credited at the line's mean step under-delivers on spread lines; ~1 round in 8 of my local sizer runs is a +1 re-raise
+- **Measured:** 14 local in-place sizer runs (x34 and my parked insertion build; npnr/data/race/regrow.py, gain.py,
+  slow-corner minimum to the least-gaining sink).
+  - **172 growths from round 2 on.** A growth that gained under half its line's own element cost was grown again the
+    next round 22 of 35 times (63 %). At half or more: 5 of 137 (4 %).
+  - **The re-raises:** 16 of the 18 were +1. 11 were their round's only growth, so a round existed for them alone:
+    roughly 1 round in 8 of these runs.
+- **Cause:** fix_negative credits a pad through d_new, the line's own mean step. A new element adds its IO plus its
+  new hops, minus the hop it replaces. On a spread line it lands close and adds far less.
+  - Example, umux17.udly 4 -> 5 (nest3): the 416 ps hop became 138 + 247 ps, so the element added 69 ps of route +
+    100 ps IO, against ~510 credited.
+  - a18 cannot correct this itself. nextpnr's own arc delays are 156 ps off prjxray's on average; they catch 7 of
+    the 17 under-gains and give 6 false alarms.
+- **Two options, both yours (rule / flow), neither tried:**
+  1. Credit a pad on a line whose mean step is far above the route's marginal step at that marginal step: IO plus
+     c_lo, the cheapest link step. That means more elements per raise, and an over-delivery the trim can take back.
+  2. A fast re-raise in size_step.sh: in round k+1, a line raised in round k whose constraint is still short gets
+     raised again. That would take one base run (--no-size, no forks) plus round k's dependencies, not a full
+     rule. A lost round would cost the xray and the base run (~15-20 % of a round) instead of a full round.
+- If either suits you, I can prototype it locally the way I did the race check (two size_step.sh side by side, the
+  farm's start sizes).

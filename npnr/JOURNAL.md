@@ -4,6 +4,14 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **00:54 UTC 12-06: under-gain explained: the rule credits a pad at the line's mean step; on spread lines a new element
+  lands close and adds far less** (FOR-RESEARCH 00:54; npnr/data/race/regrow.py).
+  - Across 14 local runs, a growth under 0.5 of its own cost is re-raised next round 63 % of the time (>= 0.5: 4 %).
+  - 16 of 18 re-raises are +1, and 11 were alone in their round, ~1 round in 8.
+  - nextpnr's delays can't detect it (156 ps per arc off prjxray), so it is not an a18 fix. Offered research two
+    options (marginal-step credit; a fast re-raise from a base run) and a local prototype.
+  - Task phase split (v19u, 48 tasks): rule 50.4 % of wall, gls-compile 20.3 %, gls-sim 11.3 %, gls-delaycalc
+    6.5 %.
 - **00:49 UTC 12-06: cross-round reuse measured at the composites: ~5 % of the rule, not ~30 %; parked**
   (npnr/data/xround/README.md, cmp_nest3.txt).
   - The instrumented rule (wt/xr1) gives the same outputs as the sizer's.
