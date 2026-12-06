@@ -14811,3 +14811,23 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
     Its task 1 runs here first (/tmp/bot/um/t1pd).
   - Among the 9 predicated kernels, only ipow has such a value (b). The rule's reach is fill and ipow.
 - **Farm:** tree_cov 26 / 32; v21bk submitted; dumpval_61_r1_c submitted; ouredge38_v20_a 35 / 38, _b 22 / 38.
+
+### progress 06:47 (**fill's dead-on-exit form: local s1 -19.9 % call latency on top of v21ps (1182 ns; -37 % against v20)**, A/B suite13t_s5a_v21pd FILED; **mul_example banked unrolled s3 -42.4 %** (local um_b task 1); unroll x4 survey: 12 / 12 RTL PASS, its A/B written, two local probes running)
+- **v21pd local task 1 (fill s1, the whole task):** PASS 4/4 rule-CLEAN, EQUIVALENT. 1182 ns against v21ps s1's 1476 (-19.9 %;
+  predicted -15 %). P=NA, because eventgraph's cycdecomp.py fails on this form (as on v21ps's farm seeds 2-4); the gates do not
+  read it. FILED as suite13t_s5a_v21pd (ed37fdfe48).
+- **suite13t_s5a_v21um_b's task 1 (mul_example s3, banked):** PASS 4/4 rule-CLEAN, 3618 ns against v20's 6282 (-42.4 %;
+  predicted -35 %). um_a's task 1 (binary_search s1, tree) is still running here. Both parts wait for farm cores.
+- **Partial v20 headline** (ouredge38_v20 so far + dynedge38_v20s, table38.py; not the table): above 1.5x are collatz64
+  2.57, fill 2.43, image_resize 1.81, fold64 1.81, xorshift 1.72, countloop 1.65, collatz 1.63, twoloops 1.59.
+  - fill: v21ps (-21.5 %) and, if v21pd holds, deadsel bring it to about 1.5x.
+  - image_resize: the bank (local s1 -43.5 %) brings it to about 1.0x.
+- **unroll4 (research/data/unroll4):** bdc/frontend.sh FE_UNROLL_N (opt-in, default 2) for the 12 counted-loop kernels.
+  - All 12 unroll x4 with no LSQ; RTL 12 / 12 PASS in all three modes. RTL-500 x4 / x2 geomean 0.963.
+  - A/B suite13t_s5a_v21u4 written (48 tasks against v20's x2 routes, all rw=none). Predicted -8 % (0 .. -18), varshift
+    slower. Rule: geomean <= -5 %, no kernel worse than +3 %.
+  - Local probes before filing: task 1 (countloop s1) and task 5 (xorshift s1), in /tmp/bot/u4/t1 and t5.
+- **Farm:**
+  - tree_cov 28 / 32 PASS (matrix_power 4 / 4: P 67-77 ns, every draw right); pivot is running.
+  - dumpval_61_r1_c: divmodu s1 band / min both IDENTICAL(20) / SAME+WHOLE / EXACT; divmods s1 is running.
+  - v21bk, v21pd, um_a and um_b are waiting for cores.
