@@ -14716,3 +14716,10 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
   (research/data/storepred "What would pay"). In fill the two ports can never write one address: port A writes j0 + 14t,
   port B j0 + 7 + 14t (mod 32: opposite parities), except the odd-n last trip, where store1 repeats store0 -- a store
   whose write enable is the guard removes that. Reading bdc/mem.py next.
+### progress 03:05 (**BDC_PSTORE: fill x2's two stores in parallel on the RAM's two ports -- RTL PASS 5/5 against the original C (0 and 500 ps per arc), negative control FAILS, unset byte-identical on all 112 fixtures**; its A/B, suite13t_s5a_v21ps, written with its prediction (-25 %, -10 .. -45); task 1 running here first)
+- research/data/twostore/README.md: the rewrite (the second store predicated on the select's condition: off the path it only
+  repeated the first store's write), the pstore station (p_we = guard), the pair unchained on the two-port port, both
+  stores' operands behind BDC_STORE_OPLINK's links; the no-alias proof for fill (port A j0 + 14t, port B j0 + 7 + 14t:
+  opposite parities), which the knob asserts.
+- ouredge38_v20_e's local run (twoloops s1 on v21) finished: EDGE d3, ratio 0.853 -- the parts' body works on v21.
+- Farm: ouredge38_v20_a-e / dynedge38_v20s_a-d / dumpval_61_r1_a-b filed 02:5x, waiting / starting as cores free.
