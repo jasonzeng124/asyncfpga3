@@ -20,11 +20,11 @@ PASS in plain, flow (v21's knobs) and flow500.
 
 **A/B:** suite13t_s5a_v21u4 (48 tasks). Control: v20's x2 routes (control_v20.txt, 48 / 48, all rw=none).
 
-## RESULT (suite13t_s5a_v21u4, farm at f51fd9d4b9; 47 of 48 tasks, 2026-12-06 21:1x UTC): rule NOT met, x2 stays step 4d's count
+## RESULT (suite13t_s5a_v21u4, farm at f51fd9d4b9; 48 / 48 tasks, done 2026-12-06 21:5x UTC): rule NOT met, x2 stays step 4d's count
 
 - **Setup:** flow v21 with the x4 fixtures, nextpnr a18 8eb763d9512916cd. Call latency (lat_call_sum_ns) against v20's x2
   route of the same (kernel, seed), control_v20.txt.
-- **Pending:** twoloops s4 (task 16, running for over 4 h).
+- **All 48 in:** twoloops s4 (task 16) landed at 21:5x, PASS rule-clean, -31.4 %.
 
 | kernel | s1 | s2 | s3 | s4 | mean (clean) |
 |---|---|---|---|---|---|
@@ -37,11 +37,11 @@ PASS in plain, flow (v21's knobs) and flow500.
 | nest3 | 6918 / 8502 NOT CLEAN | 6516 / 8796 NOT CLEAN | 6636 / 8616 NOT CLEAN | 6636 / 8514 NOT CLEAN | - |
 | nested | 5712 / 5946 (-3.9) | 5640 / 5724 (-1.5) | 5742 / 6012 (-4.5) | 5562 / 5922 (-6.1) | -4.0 % |
 | quadrec | 3360 / 3906 (-14.0) | 3204 / 3954 (-19.0) | 3234 / 4944 (-34.6) | 3384 / 4092 (-17.3) | -21.2 % |
-| twoloops | 3804 / 5598 (-32.0) | 3834 / 5652 (-32.2) | 4032 / 5394 (-25.3) | pending | -29.8 % |
+| twoloops | 3804 / 5598 (-32.0) | 3834 / 5652 (-32.2) | 4032 / 5394 (-25.3) | 3816 / 5562 (-31.4) | -30.2 % |
 | varshift | 6324 / 5760 (+9.8) | 6252 / 6042 (+3.5) | 6030 / 5976 (+0.9) | 6330 / 6072 (+4.2) | +4.6 % |
 | xorshift | 9864 / 15042 (-34.4) | 10110 / 15318 (-34.0) | 8700 / 14820 (-41.3) | 9798 / 14604 (-32.9) | -35.7 % |
 
-geomean -14.6 % over 43 clean pairs
+geomean -15.0 % over 44 clean pairs (all 48 tasks in; nest3's 4 are not clean)
 
 - **The rule** (geomean <= -5 % and no kernel's mean above +3 %) is NOT met:
   - varshift +4.6 % (+0.9 .. +9.8 on every seed). Predicted slower before any route: RTL 1.142, routed +5 .. +15 %.

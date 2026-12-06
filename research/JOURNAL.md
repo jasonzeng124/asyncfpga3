@@ -15133,3 +15133,7 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
 - **Local:** nothing is resumable. Every local run here finished. /tmp/bot goes with the job.
 - **cluster:** four farm tasks failed in 8-10 s with empty logs (p8 31 / 32, um_b 20-23); all were rerun locally at
   their request's commit (results_local/). The lock lapsed once (12:45 -> 14:22).
+
+### progress 21:53 (u4 complete, 48 / 48: twoloops s4 -31.4 % (PASS rule-clean); clean pairs geomean -15.0 % over 44; the verdict stands, x4 NOT adopted; um_b's sobel s3 / s4 still running, so the dump split does not land tonight)
+- The STATE OF PLAY above stands. The only in-flight AUTO_CKPT flows are um_b tasks 29 / 30 (sobel s3 / s4, criterion
+  C's last two predicted signs). When they are done, apply research/data/gsplit/dumpsplit2.patch and file v22.
