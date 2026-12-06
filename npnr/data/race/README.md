@@ -77,3 +77,11 @@ the 6 runs: twoloops ulink_n113 in both runs, fold64's baseline, and lfsrfind in
 - **Next, if taken up:** split the least-detoured hop. Rounds move with the whole trajectory from round 2, so judging
   it needs a multi-kernel A/B, not single runs. Rounds with these two: fold64 5 / lfsrfind 5 (x34 with the race
   change: 4 / 5).
+
+### nest3 s1 with growth by insertion (`nest3_s1_insertion.txt`, 12-06)
+- Under-gains below a quarter of own cost: 3 of 30 growths in each run (x34 on nest3: 3 of 33, 2 of 32). The median
+  ratio rose (1.21 against 0.90), but the bad tail did not shrink. Over every insertion run, 7 of 91 growths were
+  under 0.25, against 16 of 183 on x34: no difference.
+- Rounds: 7 with v19's size_step.sh, 5 with the race check every round; 724 elements each (x34: 736 / 735). The
+  trajectory parts at round 2 (ulink_n134_folink 13 -> 8, not 6), so the rounds follow the trajectory, not the fix.
+- The insertion stays parked: it keeps the exit route but does not cut the under-gains.

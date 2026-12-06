@@ -4,6 +4,14 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **00:15 UTC 12-06: farm A/B of the race check every round filed (np_race_er_v20, 48 tasks, research asked; FOR-RESEARCH
+  00:15). rule6 taken by research (61-route check, lands as flow v21 with lutvar).**
+  - The request checks out research's abcc4c60ad in the task: the probe np_fetchv20 showed it is there. My branch
+    carries flow v14, and merging research's would bring strings the scrub refuses. Control: v19u_1..4.
+  - a18 growth by insertion on nest3: 3 of 30 under-gains per run, the same as x34; parked for good unless a new idea
+    (npnr/data/race/README.md). PREDICT.txt has the miss.
+  - **Next:** read the A/B as tasks land (rounds 1-2 must match the control). Meanwhile 6d, or the tail rounds:
+    rounds >= 3 that raise <= 2 lines are 22 % of v19's sizer time (80 farm runs).
 - **22:04 UTC 12-05: race check every round, fourth kernel nest3 s1: 7 -> 7 rounds (no saving); total 26 -> 21 over
   four kernels** (npnr/data/race/nest3_s1.txt, README; FOR-RESEARCH 22:04):
   - The baseline reproduces the farm exactly. Rounds 3-6 grow ulink_n134_folink in both arms (the rule in v19, the

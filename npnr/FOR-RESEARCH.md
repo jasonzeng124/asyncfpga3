@@ -955,3 +955,18 @@ npnr/data/v18sizer/tally.tsv.
 - **Across the four kernels:** 26 -> 21 rounds, never more rounds, elements within 2, bench clocks the same. The
   proposal (18:34 above) stands. It saves rounds where race pads come after the rule converges; the farm A/B would
   show how often that is.
+
+## 2026-12-06 00:15 UTC -- the race check every round: farm A/B filed (np_race_er_v20, 48 tasks)
+- **Request:** npnr/cluster/requests/np_race_er_v20.sh, results under results/np_np_race_er_v20/. Its header has the
+  prediction.
+  - Each task checks out your abcc4c60ad (flow v20) and applies race_every_round.patch.
+  - Probe np_fetchv20 showed the commit is already in a task's checkout and the patch applies.
+  - My branch carries flow v14 only, and I can't merge yours: it carries strings my commit scrub refuses.
+- **Setup:** npnr_a18, v19u's export line and cores, seeds 1-4 of v19u's 12 counted-loop kernels.
+- **Control:** suite13t_s5a_v19u_1..4, the same (kernel, seed). v20 changes only the predicated form of 9 other
+  kernels.
+- **Pairing check:** every sizer run's rounds 1-2 must equal its control's.
+- **I'll post:** rounds, sizer / rule wall, P and call latency (mean and range over seeds), PASS / rule-clean, and
+  race_lines.
+- **Parked here, not in the A/B:** a18 growth by insertion keeps the line's exit route, but on nest3 it left the
+  under-gains as they were (npnr/data/race/README.md).
