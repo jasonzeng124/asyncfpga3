@@ -221,8 +221,10 @@ fi
 # select. The kernel is left as it was, with the reason printed, where unrolling would add a divider (a runtime trip
 # count with a step other than 1) or another intrinsic call; and where nothing was unrolled, it comes out unchanged.
 # ---------------------------------------------------------------------------
-echo "== $KERNEL: 4d/8 loop-unroll innermost counted loops x2 =="
-python3 bdc/fe_unroll.py "$COMP/clang.opt.ll" "$COMP/clang.opt.un.ll" 2 "$OPT" "$KERNEL" || fail "loop-unroll"
+# FE_UNROLL_N (opt-in, 2026-12-06, research/data/unroll4): the unroll count, default 2. Unset: unchanged.
+UNROLL_N=${FE_UNROLL_N:-2}
+echo "== $KERNEL: 4d/8 loop-unroll innermost counted loops x$UNROLL_N =="
+python3 bdc/fe_unroll.py "$COMP/clang.opt.ll" "$COMP/clang.opt.un.ll" "$UNROLL_N" "$OPT" "$KERNEL" || fail "loop-unroll"
 require_nonempty "$COMP/clang.opt.un.ll" "loop-unroll"
 mv "$COMP/clang.opt.un.ll" "$COMP/clang.opt.ll"
 
