@@ -319,9 +319,10 @@ check.txt, nodes.tsv, arcs.tsv) and dump_cmp.py per row. Pass = 122 / 122 rows.
   dump_split_ab.sh on the same route in HEAD's tree (no lutvar: its whole-netlist compile 43 s, the split 11 s): EXACT.
   **dumpval_61 FILED** 2026-12-05 18:2x UTC; prediction in its header (122 / 122; wall new / old summed 0.30-0.55).
 
-**dumpval_61 RESULT (60 of 61 tasks, 2026-12-05 22:35 UTC; image_resize s1 still running): NOT exact -- 115 of 120 rows
+**dumpval_61 RESULT (61 of 61 tasks; the last, image_resize s1, at 23:38 UTC 2026-12-05): NOT exact -- 117 of 122 rows
 pass all three checks; the prediction (122 / 122) is missed.** Rows: dumpval_61_rows.tsv.
-- BENCHRES identical 119 / 120, dump_cmp EXACT 119 / 120, eventgraph SAME 115 / 120.
+- BENCHRES identical 121 / 122, dump_cmp EXACT 121 / 122, eventgraph SAME 117 / 122.  image_resize s1 (task 24, preempted
+  once, 2 h 15 min on its second start): band and min IDENTICAL(2) / SAME / EXACT, 2357 / 2650 -> 762 / 762 s.
 - **divmods s1, divmodu s1 (both columns, 4 rows):** BENCHRES identical and the dumps EXACT, but eventgraph.py crashes on the
   split dump (evaluate(): an input net with no value): their graphs (no steady state; CHECK FAIL in the old run too) reach
   harness nets (trace.py's cycle ends at bridge_i.p_end_req1 / fclk0_bufg1) that the split no longer drives.
@@ -330,7 +331,8 @@ pass all three checks; the prediction (122 / 122) is missed.** Rows: dumpval_61_
   the split). At the min column an FSM transition that samples the kernel's output handshake lands a cycle later in the
   split. This section's model does not cover an interior flop's own setup / hold (above); which way silicon goes is not
   shown. Its band column is EXACT.
-- Wall (fullstack_dump.sh + eventgraph.py, old + new over the 120 rows): 89425 -> 23938 s, **0.268** (predicted 0.30-0.55).
+- Wall (fullstack_dump.sh + eventgraph.py, old + new over the 122 rows): 94432 -> 25462 s, **0.270** (predicted 0.30-0.55;
+  at 60 tasks 89425 -> 23938 s, 0.268).
 - **Decision:** the dump split does not land as an exact (no-switch) change. lutvar lands alone (lutval_61: 61 / 61). A
   split dump could still be an opt-in for periodic kernels' eventgraph, with the two failure kinds above as its known
   limits; not done. The draws' gsplit (in the flow since v19) shares the cycle model of the interior: the cmpchain row is a
