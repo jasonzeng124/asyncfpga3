@@ -42,6 +42,11 @@ selects runs there, once), not in the loop every trip: on fill that took RTL cal
 715 (the hand-written form: 721; research/data/storegen). The line says "store-predicated" and bdc/frontend.sh then
 lowers the kernel with force-mc (the pair would get an LSQ: it aliases off the path).
 FE_PRED_STORE=neg, the negative control: copy 2's store is not held (a[i_2] = v_2 always), wrong on an odd count.
+FE_PRED_EXITHOLD=1 (opt-in, 2026-12-06, research/data/exithold): every predicated loop as FE_PRED_RAWPHI=1, with its
+holds after the loop (exit_holds) as a store loop's are. Exact as the in-loop hold: the same selects, run once on the
+exit edge's values. A use after the loop that is not an exit block's phi leaves that loop as it is (unpredicated).
+FE_PRED_EXITHOLD=neg, its negative control: the exit block's hold reads go_{c+1} where it should read go_c, which is
+wrong whenever the source loop stops exactly at copy c + 1 of a trip.
 
 The result is checked by `opt -passes=verify` and printed through opt (names normalised).  Nothing to do: KERNEL is
 written out exactly as it came in.  Prints one line: the loops predicated (or why not), instructions before / after."""
@@ -194,10 +199,11 @@ def exit_holds(seg, need, val, gos, k, me, typ, cont_on_true, ind):
             out.append("%s%s = phi %s %s" % (pi, x, t, re.sub(pat, "[ %s, %s ]" % (val[c].get(hv, hv), me), inc)))
             xs.append(x)
         gs = []
+        sh = 1 if os.environ.get("FE_PRED_EXITHOLD") == "neg" else 0   # the negative control: go_{c+1} for go_c
         for c in range(1, k):
             g = "%%%s.bdcxg%d" % (base, c)
             gi = re.sub(r"\[\s*([^,\]]+),\s*(%s)\s*\]" % NAME,
-                        lambda q: "[ %s, %s ]" % (gos[c - 1] if q.group(2) == me else off, q.group(2)), inc)
+                        lambda q: "[ %s, %s ]" % (gos[c - 1 + sh] if q.group(2) == me else off, q.group(2)), inc)
             out.append("%s%s = phi i1 %s" % (pi, g, gi))
             gs.append(g)
         h = xs[0]
@@ -292,7 +298,8 @@ def predicate(lines, a, b, label, k, why, store_ok=False):
         for v in re.findall(NAME, lines[i]):
             if v in defs or v in back:
                 outside.add(v)
-    rawphi = os.environ.get("FE_PRED_RAWPHI") in ("1", "neg") or sp is not None   # a store loop: raw phis always
+    exithold = os.environ.get("FE_PRED_EXITHOLD") in ("1", "neg")   # every predicated loop: raw phis, holds after
+    rawphi = os.environ.get("FE_PRED_RAWPHI") in ("1", "neg") or sp is not None or exithold   # a store loop: always
     negraw = os.environ.get("FE_PRED_RAWPHI") == "neg"   # the negative control: nothing held, uses after read V_K
     if negraw:
         need = []
@@ -307,7 +314,7 @@ def predicate(lines, a, b, label, k, why, store_ok=False):
             why.append("%s: no type for %s" % (label, v))
             return False
     # FE_PRED_STORE's loops: the holds after the loop (exit_holds), not in it
-    xh = sp is not None and not negraw
+    xh = (sp is not None or exithold) and not negraw
     new = [lines[s]] + phis
     val = {1: {v: v for v in list(back) + list(defs)}}   # value of V in copy k
     new += ops
