@@ -14844,5 +14844,5 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
     iteration 0 at 10.1 ns per iteration against 12.2.
   - FILED as suite13t_s5a_v21p8 (36 tasks), the pre-route prediction kept as written. The RTL-500 predictor understates
     these changes (x4 said 0.975 / 0.916 where xorshift / countloop routed -34 / -31 %), so the A/B measures.
-- **unrollmem's um_a task 1 (binary_search s1, a two-level tree):** PASS 4/4 rule-clean, 15894 against 15318... no:
-  against v20's 16308 (-2.5 %). Neutral, as its serial probe cycle suggested.
+- **unrollmem's um_a task 1 (binary_search s1, a two-level tree):** PASS 4/4 rule-clean, 15894 ns against v20's 16308
+  (-2.5 %). Neutral, as its serial probe cycle suggested.
