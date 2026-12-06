@@ -15023,3 +15023,11 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
   - RTL against the C: PASS 5/5 plain / flow / flow500 (178 / 352 / 715 cycles, unchanged); the negative FAILS 3/5.
 - **Not in this:** the dump split (cells/gls), which waits until um / u4 finish (memo keys), and FE_UNROLL_MEMOK, which
   waits for um's A/B. v22 = this + those once they are in.
+
+### progress 12:30 (**p8 RESULT: rule NOT met, K stays 4**: geomean -3.3 % over 31 pairs; long loops -5.7 .. -14.4 %, short ones +3.5 .. +23.6 %, gcd BUILD-FAILED; no structural criterion found)
+- **Missing tasks:** branchloop s3 / s4, which failed on the farm (10 s, empty logs), were rerun locally at 4ba7cdb713.
+  PASS rule-clean, 5814 / 5478 ns against 5610 / 5496 (+3.6 / -0.3 %).
+- **Table:** research/data/pred8/README.md RESULT. Collatz -10.0, collatz64 -14.4, iterative_division -14.2, sqrtsub
+  -10.2 and isprime -5.7 % against while_loop_3 +23.6, ipow +10.6 and branchloop +3.5 %; gcd builds on no seed.
+- **What decides the sign:** iterations per call. That is a property of the input, not the code: sqrtsub (45 RTL
+  cycles per call) gains, branchloop (47) loses. Recorded as negative.
