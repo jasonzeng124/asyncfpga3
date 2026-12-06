@@ -9,7 +9,8 @@ for p in glob.glob(os.path.join(sys.argv[1], "*.json")):
     for name, fs0, rows in json.load(open(p)):
         walks += 1
         full += fs0 == 0
-        for lv, na, nb, diff, osame in rows:
+        for row in rows:
+            lv, na, nb, diff, osame = row[:5]; tot["flip"] += row[5] if len(row) > 5 else 0
             levels += 1
             order_bad += not osame
             tot["entries"] += na; tot["diff"] += diff
@@ -19,7 +20,7 @@ for p in glob.glob(os.path.join(sys.argv[1], "*.json")):
         fork_frac.append(fd / fe)
 print("forks %d, walk redos %d (full from level 0: %d), redone levels %d, levels whose key order differs from base: %d" % (
     nforks, walks, full, levels, order_bad))
-print("entries in redone levels %d, differing %d (%.2f %%)" % (tot["entries"], tot["diff"], 100.0 * tot["diff"] / max(1, tot["entries"])))
+print("entries in redone levels %d, differing %d (%.2f %%), of which predecessor only (same arrival): %d" % (tot["entries"], tot["diff"], 100.0 * tot["diff"] / max(1, tot["entries"]), tot["flip"]))
 for n in per:
     print("  %-12s entries %9d differing %8d (%.2f %%)" % (n, per[n], perd[n], 100.0 * perd[n] / max(1, per[n])))
 fork_frac.sort()

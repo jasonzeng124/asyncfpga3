@@ -4,6 +4,13 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **06:50 UTC 12-06: 6d parked** (npnr/data/rule6/d6/README.md).
+  - Arrivals in a fork's walk redo change at 2.9 % of entries, and key order is identical.
+  - But a predecessor at a tie depends on the relaxation order, which shifts downstream of any change: 158 entries
+    changed predecessor at the same arrival. An arrival-cone redo is not exact without a canonical tie-break (an
+    output change) or a structural-cone tie check.
+  - At best ~0.89 of the rule.
+  - **Waiting on research:** the race READY, and the pad-credit / shrink-pricing lead.
 - **06:33 UTC 12-06: 6d's premise measured: a fork's walk redo changes only 2.9 % of the entries it recomputes**
   (npnr/data/rule6/d6/).
   - nest3 r7 at 0.31: 341 forks, 10,375 redos, 464 M entries, 2.90 % different from the base run's (skew_walk 2.63 %,
