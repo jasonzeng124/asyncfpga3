@@ -36,7 +36,7 @@ for t in range(1, 49):
         continue
     ra = res(A) or {}
     xa, xb = rounds(A), rounds(B)
-    pair = all(a[3] == b[3] for a, b in zip(xa, xb)) and len(xa) == len(xb)
+    pair = bool(xa) and bool(xb) and xa[0][0] == xb[0][0] and xa[0][3] == xb[0][3]   # sizer_0 only: later runs start from what it left
     na, nb = sum(x[1] for x in xa), sum(x[1] for x in xb)
     sa, sb = sum(x[2] for x in xa), sum(x[2] for x in xb)
     wa, wb = phase(A, "total"), phase(B, "total")
