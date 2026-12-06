@@ -1,5 +1,6 @@
 #!/bin/bash
 #CLUSTER array=1-151 cores=2 mem=16G time=360
+# SUPERSEDED 2026-12-06 before it ever started: refiled as ouredge38_v20_a.sh .. _d.sh (+ _e.sh: twoloops s1, task 152) (the same body, a TASK offset each): a no-op now.
 # ouredge38_v20 (FILED 2026-12-05 by research): OUR GLS edge on flow v20's routes of the headline's 38 kernels (research/data/
 # dynsil/k38.txt) x seeds 1-4 -- the headline's own row for the flow that is now the flow (PROGRAM 2026-12-03 20:30: "each flow
 # that becomes the flow gets the same table, re-running only our side"; research/data/headline38/README.md "Not yet").
@@ -15,6 +16,7 @@
 # (xorshift, countloop, quadrec, fold64, lfsrfind, twoloops, varshift) and the predicated (collatz, collatz64, sqrtsub, ...)
 # drop most: their call latency fell 26-45 % against v18, and v18's routes are themselves ~0.9 of v16's.
 set -uo pipefail
+echo "status=SUPERSEDED by ouredge38_v20_a, ouredge38_v20_b, ouredge38_v20_c, ouredge38_v20_d (parts, 2026-12-06)" > "$OUT/result.txt"; exit 0
 PART=v20; NAME=ouredge38_$PART
 IFS=$'\t' read -r PT SPEC TCN < <(grep -v '^#' research/data/ouredge38/tasks_v20.txt | awk -F'\t' -v p="$PART" '$1 == p' | sed -n "${TASK}p")
 export BQ_FASM_REPORT=1

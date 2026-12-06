@@ -1,5 +1,6 @@
 #!/bin/bash
 #CLUSTER array=1-61 cores=2 mem=32G time=720
+# SUPERSEDED 2026-12-06 before it started: refiled as dumpval_61_r1_a.sh / _b.sh (the same body, a TASK offset each): a no-op now.
 # dumpval_61_r1 (2026-12-06): dumpval_61 again with the two fixes for its 5 failing rows (research/data/gsplit/README.md
 # sections 7-8).  dumpval_61 (61 / 61 tasks): 117 / 122 rows passed all three checks; wall 0.270 of the whole-netlist dump.
 # Failures: (1) cmpchain s1 min: a 9 ps hold violation inside the clocked harness (sync_o_reql[1]'s D, THD 262 ps) that the
@@ -27,6 +28,7 @@
 # clock multiples among dumpval_61's 122); the timing check moves cells on cmpchain min and on at most a few other rows,
 # all at the min column; wall new / old summed 0.27-0.32 (dumpval_61 0.270; the redumps add ~4 x 500 s).
 set -uo pipefail
+echo "status=SUPERSEDED by dumpval_61_r1_a, dumpval_61_r1_b (parts, 2026-12-06)" > "$OUT/result.txt"; exit 0
 IFS=$'\t' read -r SPEC TCN < <(sed -n "${TASK}p" research/data/glsfast/routes_v18s1.txt)
 [ -n "$SPEC" ] || { echo "status=FLOW-FAILED (no route $TASK)" > "$OUT/result.txt"; exit 0; }
 [ "$TCN" = image ] || export TC=$SHARED/research_tc/$TCN

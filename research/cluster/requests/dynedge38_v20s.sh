@@ -1,5 +1,6 @@
 #!/bin/bash
 #CLUSTER array=1-64 cores=4 mem=16G time=240
+# SUPERSEDED 2026-12-06 before it ever started: refiled as dynedge38_v20s_a.sh, dynedge38_v20s_b.sh, dynedge38_v20s_c.sh, dynedge38_v20s_d.sh (the same body, a TASK offset each): a no-op now.
 # dynedge38_v20s (FILED 2026-12-05 by research): Dynamatic's GLS edge on the SAME input as ours for the 16 headline kernels
 # whose frontend fixture flow v19 / v20 changed (counted-loop unrolling x2: countloop fold64 horner iterative_sqrt lfsrfind
 # quadrec twoloops varshift xorshift; the predicated form x4: branchloop collatz collatz64 ipow iterative_division sqrtsub
@@ -25,6 +26,7 @@
 #   so Dynamatic per call set 0.531 of its rolled one here -- at the low end of the predicted 0.55-0.85 for the predicated.
 # HOW THE RESULTS ARE READ: research/tools/dyn38/collect38.sh origin/claude/cluster:results/dynedge38_v20s > dynedge38_v20s.tsv
 set -uo pipefail
+echo "status=SUPERSEDED by dynedge38_v20s_a, dynedge38_v20s_b, dynedge38_v20s_c, dynedge38_v20s_d (parts, 2026-12-06)" > "$OUT/result.txt"; exit 0
 NAME=dynedge38_v20s
 mapfile -t KS < <(grep -v '^#' research/data/dynsame/k16.txt | awk '{print $1}')
 i=$(( (TASK - 1) / 4 )); S=$(( (TASK - 1) % 4 + 1 )); K=${KS[$i]:-}
