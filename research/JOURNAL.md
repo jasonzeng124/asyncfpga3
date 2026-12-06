@@ -14964,3 +14964,16 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
     (storegen's local request with the fixture swapped), state_v21sgiv.
   - Compared against storegen's 1260 / 1260 / 1242 / 1206 ns and the hand form's 1182 / 1128 / 1122 / 1152.
 - **Farm:** v21bk done; ouredge38_v20_c done; v21p8 23 / 36; tree_cov 31 dirs; um_a, um_b and u4 not started.
+
+### progress 10:30 (**fill IV-test exit NEGATIVE: +12.1 % call latency against storegen (v21sg) on 4 seeds, slower on every seed; code reverted**)
+- **What was routed:** v21sg's local request with the fixture swapped for fill_gen_iv (38956f3d), seeds 1-4, in
+  worktrees at 51fc0a47e5. 4 / 4 PASS, draws 4/4 rule-CLEAN.
+  - Call latency 1434 / 1350 / 1392 / 1392 ns against 1260 / 1260 / 1242 / 1206: +13.8 / +7.1 / +12.1 / +15.4 %.
+  - P 24860 / 23223 / 24742 / 24537 against 19624 / 20732 / 19847 / 19341: +22.6 % mean.
+  - RTL-500's +12.7 % was right this time.
+- **Why (s1 cycle_wire):** the ring no longer passes through uandi2, but it grew from 53 arcs to 57. The guard
+  `i + 2 > i` adds a consumer of the trip's i. That widens i's fork, puts a two-stage link on i, and closes the cycle
+  through two fork acknowledge trees. Taking a unit off the request path does not pay if it adds a fork arm to the value
+  the ring carries.
+- **Recorded:** research/data/storegen/README.md "IV-test exit", and research/data/storegen/ivtest/ (diff, fixture,
+  request, results). bdc/fe_predicate.py is back to HEAD; v21sg's form is the one that goes into v22.

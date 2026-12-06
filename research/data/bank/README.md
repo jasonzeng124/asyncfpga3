@@ -116,11 +116,12 @@ image_resize on v20's headline (table38.py, the GLS edge) is 1.815x Dynamatic (o
 this A/B's mean, about **0.98x**: below 1.5x with room. That is an estimate, not the headline's own number: the headline is
 a separate measurement (ouredge38), rerun on the next flow version.
 
-By the rule the pair of knobs goes forward: fe_unroll lifts its refusal where bdc can bank (FE_UNROLL_MEMOK=1, a survey
-of the suite, then the usual A/B on the kernels it changes) and BDC_MEM_BANK becomes code in the next flow version.
+By the rule the pair of knobs goes forward. The survey is done (research/data/unrollmem census: the bank takes six
+kernels, image_resize, mul_example, share_test_2, test_stdint, vector_rescale and video_filter), and the A/B on the suite
+kernels the pair changes is suite13t_s5a_v21um_a / _b (filed, waiting for farm cores). When it passes, FE_UNROLL_MEMOK and
+BDC_MEM_BANK become code in the next flow version.
 
 ## Not shown yet
 
-- Which other kernels the pair of knobs reaches. Only an in-place load / store pair unrolled x2 with a provable parity
-  split is accepted; fe_unroll with FE_UNROLL_MEMOK=1 on the whole suite would be the survey.
+- The routed numbers for the other banked kernels (um_a / um_b).
 - Silicon: no banked image_resize has been on the board.

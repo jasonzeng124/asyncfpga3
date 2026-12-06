@@ -101,3 +101,40 @@ rw=none(memo@storegen). Call latency (lat_call_sum_ns, 5 calls):
 
 ## Not shown yet
 Silicon; the generator's form on any kernel but fill (the census finds no other).
+
+## IV-test exit (NEGATIVE, 2026-12-06; run locally, 4 seeds; the code reverted, kept as ivtest/fe_predicate_ivtest.diff)
+
+**Why.** v21sg's form is +8.4 % against the hand form. On s1's route, the critical cycle runs through copy 1's i + 1 unit
+(uaddi3), and then through the fused exit test (uandi2) that decides the trip's branch. The hand form tests `i + 2 < n` in
+one cell. The variant (FE_PRED_IVTEST, only on store loops whose loop continues on true) has the last copy's go flag
+test the trip's own i: `(i + 2 < n) && (i + 2 > i)`. The second compare keeps it exact at the type's top, where
+i + 2 wraps. Fixture ivtest/fill_gen_iv.mlir (md5 38956f3d...); fe_pstore_check proves the pair.
+
+**Checks.** RTL against the C PASS 5/5 plain / flow / flow500. RTL cycles at 500 ps per arc: 806, against storegen's 715
+(+12.7 %). The RTL model had misjudged this ring before, so it was routed anyway.
+
+**Routed** (storegen's request with the fixture swapped, ivtest/suite13t_s5a_v21sgiv.sh, worktrees at 51fc0a47e5, nextpnr
+a18 8eb763d9512916cd; results ivtest/results/1-4): 4 / 4 PASS, draws 4/4 rule-CLEAN, EQUIVALENT, ffmux-clean.
+
+| seed | IV-test (sdf) | storegen | change | P | storegen P |
+|---|---|---|---|---|---|
+| 1 | 1434 (f1c22653) | 1260 | +13.8 % | 24860 | 19624 |
+| 2 | 1350 (3a9732c7) | 1260 | +7.1 % | 23223 | 20732 |
+| 3 | 1392 (1d1d8db4) | 1242 | +12.1 % | 24742 | 19847 |
+| 4 | 1392 (250fdd1d) | 1206 | +15.4 % | 24537 | 19341 |
+
+Mean **+12.1 %** call latency and +22.6 % P against storegen: slower on every seed. The RTL-500 model's +12.7 % was right
+this time.
+
+**Why it is slower (s1's cycle_wire).** The ring is longer: P 24860, 57 arcs, against 19624 and 53. It no longer runs
+through uandi2. It now runs through i's forks:
+- the extra consumer (the guard `i + 2 > i` reads the trip's i) widens i's fork;
+- i's value needs a storage link with two stages (ulink_n60__1.many) to reach the add;
+- the cycle closes through two fork acknowledge trees (ufork23 and ufork5) back to the loop's mux.
+
+Removing a unit from the request path does not shorten the ring if it adds a consumer, and with it a fork arm and its
+acknowledge, to the value the ring carries.
+
+Not adopted: v21sg's form stands. The ~8 % gap to the hand form stays open. The hand form tests i + 2 < n with no guard,
+which is exact only where i + 2 cannot wrap (fill's declared range), so part of the gap is the price of exactness over
+the type. Not tried: comparing i against a loop-invariant n - 2, which adds one consumer of i, not two.
