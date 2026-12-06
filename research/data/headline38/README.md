@@ -54,3 +54,38 @@ not in this table; each flow that becomes the flow gets the same table, re-runni
 
 **Not yet:** the SLOW_MAX column (PROGRAM: "one column at the measured band, one at SLOW_MAX") -- a second, smaller edge
 search; v18 / v19's own rows (v20's now: the predicated form changes 9 kernels, 4 of them above 1.5x here).
+
+## Flow v20's row (2026-12-06 12:1x UTC): geomean 1.017, 12 kernels above 1.5x
+
+Files: ours_v20.tsv, ours_v20_summary.txt, dyn_v20.tsv, table_v20.txt. Rerunning table38.py on the two TSVs reproduces
+table_v20.txt byte for byte.
+- **ours:** research/tools/ouredge/collect38.sh over ouredge38_v20_a..e (edge_task.sh on flow v20's shipped routes,
+  research/data/suite/board/v20 specs, nextpnr a18 8eb763d9512916cd), 152 rows.
+  - One task timed out: xorshift s3's edge search, at 6 h (ouredge38_v20_d task 36), so xorshift has 3 / 4 routes.
+- **Dynamatic:** two sources.
+  - The 16 kernels whose fixture v19 / v20 changed, i.e. the counted loops unrolled x2 and the predicated form x4,
+    use dynedge38_v20s_a..d: Dynamatic on the SAME input as ours, its own flow, at its GLS edge (the request's header).
+  - The rest use dyn.tsv above (v16's rolled input, unchanged for them).
+  - The merge: dyn.tsv's rows for kernels not in dynedge38_v20s, plus collect38 over dynedge38_v20s_a..d.
+  - share_test_2 has no Dynamatic row, so it is not in the geomean.
+- **Result: ours / Dynamatic at the GLS edge, geomean 1.017 over 36 kernels** (v16: 1.084). The shipped column is
+  0.625.
+- **Above 1.5x (12):**
+
+  | kernel | ratio | kernel | ratio |
+  |---|---|---|---|
+  | collatz64 | 2.50 | xorshift | 1.72 |
+  | fill | 2.43 | countloop | 1.65 |
+  | varshift | 2.42 | sqrtsub | 1.63 |
+  | quadrec | 2.09 | collatz | 1.63 |
+  | image_resize | 1.82 | twoloops | 1.62 |
+  | fold64 | 1.77 | iterative_division | 1.53 |
+
+  while_loop_3 is 1.40 with its 4th route, at the floor.
+- **Already measured against these, on later flows (flow A/Bs, not this table):**
+  - fill: v21sg, -30.2 % against v20;
+  - image_resize: v21bk, -45.9 %;
+  - collatz / collatz64 / iterative_division / sqrtsub: K = 8, -10.0 / -14.4 / -14.2 / -10.2 %. The p8 rule is not
+    met, because the short loops lose.
+  - In flight: um_a / um_b (the unroll and the bank), u4 (x4 unroll: xorshift, countloop, fold64, quadrec, twoloops,
+    varshift).

@@ -5,7 +5,7 @@ local request with the fixture swap removed and KS=varshift, a worktree at 51fc0
 The analysis below reads iteration 0's timed graph (su_varshift_1_0/eventgraph, P = 32927 ps per x2 trip, i.e. 16.5 ns
 per iteration).
 
-## The cycle (cycle_wire.py --hops)
+## The cycle at iteration 0 (cycle_wire.py --hops; NOT the shipped route, see the CORRECTION)
 
 73 arcs, 85.6 % wire. It is NOT just the acc recurrence. It runs through:
 1. **the loop-invariant v's ring.** v is carried round the loop: umux2, a 3-way fork (ufork14), a 2-stage link to
@@ -16,7 +16,41 @@ per iteration).
 2. **acc's two iterations, in 8 handshake units in series:** ushrui1 (`acc >> 27`), ushrsi0, uxori2, uxori3, ushrui3
    (`acc1 >> 27`), uandi2 (`k & 7`, 3 bits), ushli2, uxori7.
 
-## Bounds (inv_whatif.py: arcs deleted from the timed graph, period recomputed; an upper bound, nothing re-routed)
+## CORRECTION: the shipped route (iteration 1) has a different cycle
+
+The flow's search went on to iteration 1, which is the route it ships: P 24991 ps (-24 % on iteration 0), PASS 4/4
+rule-CLEAN, EQUIVALENT, call latency 5760 ns. Its storage took v's ring off the cycle.
+- On the shipped graph, inv_whatif.py gives **0.0 %** for hoisting v. The -13.7 % holds only for iteration 0's graph,
+  which the flow does not ship. **Hoisting v is not a lever on varshift.**
+- The shipped cycle is acc's chain alone, 10 units, and every arc on it is rising (forward latency, no return to zero).
+  ps per unit (whatif.describe; each unit's own join, delay line and wire, then the link in front of the next):
+
+| unit | ps | | unit | ps |
+|---|---|---|---|---|
+| umux1 | 2255 | | ushrui3 (`acc1 >> 27`) | 983 |
+| ulink_n58__2 | 788 | | ulink_n95 | 601 |
+| ushrui1 (`acc >> 27`) | 1612 | | uandi2 (`k & 7`, 3 bits) | 1132 |
+| ulink_n79__1 | 456 | | ulink_n98 | 377 |
+| ushrsi0 | 3349 | | ushli2 | 2508 |
+| ulink_n88 | 379 | | ulink_n99 | 565 |
+| uxori2 | 2847 | | uxori7 | 2522 |
+| ulink_n89 | 463 | | ucond_br15_j + ucond_br15 | 907 |
+| uxori3 (`^ i`, one XOR) | 1895 | | ulink_n_trueResult_24 | 832 |
+| ulink_n91__2 | 520 | | **P** | **24991** |
+
+- The three wiring-only units and the links after them are 5161 ps, **21 % of P**.
+- uxori3 is a single XOR level kept apart by the 4-node fusion cap: 2415 ps with its link.
+- One region per iteration would need all of these together:
+  - fusion through k's fork, by cloning a wiring-only op per reader;
+  - casts made fusable;
+  - a larger cap.
+
+  Each alone moves one or two units. The cap alone measured -7.5 % on varshift s1 at v14, and no gain on the
+  11-kernel farm A/B (v14fc8).
+
+## Iteration 0's bounds (superseded above; kept for the record)
+
+### (inv_whatif.py: arcs deleted from the timed graph, period recomputed; an upper bound, nothing re-routed)
 
 - **Hoisting v** (every arc of v's mux, fork, steer and links deleted): P 32927 -> 28418 ps, **-13.7 %**. The cycle
   that remains is acc's chain alone: umux1, ushrui1, ushrsi0, uxori2, uxori3, ushrui3, uandi2, ushli2, uxori7,
@@ -45,8 +79,6 @@ per iteration).
 
 ## Not done
 
-None of the three is built. Together they bound well under varshift's 2.42x -> 1.5x need, which is -38 %:
-- the v hoist is -13.7 %, an upper bound;
-- the wiring units are perhaps 5-10 ns of the remaining 28.4.
-
-They act on one kernel above 1.5x. Building them is a decision for after um / u4 / p8, which act on many.
+Nothing is built. On the shipped route, the wiring-only units bound about -21 %. One region per iteration (also uxori3,
+and the shift / xor regions merged) might reach -35 .. -45 %. That is a guess from the unit table, not a bound. 1.5x
+needs -38 %. It would act on one kernel above 1.5x, so it is a decision for after um / u4 / p8, which act on many.

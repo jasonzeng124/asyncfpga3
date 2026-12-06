@@ -14989,3 +14989,22 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
   image_resize, video_filter, lfsrfind, gather, memsum). On varshift's cycle that is one unit, about 5 %.
 - **Recorded:** research/data/varshift_cycle/README.md, with the scripts. Not built: the total bound is short of the
   -38 % varshift needs, and it reaches one kernel above 1.5x.
+
+### progress 11:59 (**v20 headline complete: geomean 1.017 at the GLS edge over 36 kernels, 12 above 1.5x**; p8 done: rule NOT met, branchloop s3 / s4 rerun locally after a farm failure; varshift's shipped cycle corrected)
+- **Headline:** research/data/headline38 "Flow v20's row", reproducible from the committed TSVs.
+  - Since the 08:53 partial, quadrec has 4 / 4 routes (2.09), video_filter 4 / 4 (1.08), and while_loop_3 a 4th route
+    (1.40, now below 1.5x).
+  - xorshift s3's edge search timed out at 6 h, so xorshift has 3 / 4 routes.
+- **p8 (K = 8, flow v21), done** (34 of 36 tasks). Tasks 31 / 32 (branchloop s3 / s4) failed on the farm in 10 s with
+  empty logs; they are being rerun here at 4ba7cdb713.
+  - Mean against v20's K = 4 route:
+    - faster: collatz -10.0, collatz64 -14.4, iterative_division -14.2, sqrtsub -10.2, isprime -5.7 %;
+    - slower: while_loop_3 +23.6, ipow +10.6 (3 seeds), branchloop +5.4 % (2 seeds so far);
+    - gcd: BUILD-FAILED on all 4 seeds, and ipow s4 too.
+  - Geomean -3.7 % over 29 pairs. **Rule NOT met** (it needs <= -5 % and no kernel above +3 %), as the RTL prediction
+    said.
+- **varshift correction:** the 11:3x analysis read iteration 0's graph. The shipped route (iteration 1, P 24991, PASS
+  rule-clean) has v's ring OFF the cycle, so the hoist bound is 0.0 %.
+  - The shipped cycle is acc's 10 units, all rising.
+  - The three wiring-only units and their links are 5.2 ns, 21 % of P.
+  - research/data/varshift_cycle/README.md has the corrected section.
