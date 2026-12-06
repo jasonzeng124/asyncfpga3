@@ -4,6 +4,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **06:21 UTC 12-06: race A/B complete (v20c).** Over 46 paired tasks, rounds fell 350 -> 299 and none rose. twoloops
+  s1 PASS in 9 rounds within 6 h on 2 cores, where v19u timed out. Against research's tl1b rerun it took 13 -> 9
+  rounds, with P +4.3 % and latency +1.8 % on one seed. READY stands (FOR-RESEARCH 06:21).
 - **04:43 UTC 12-06: race check every round, farm A/B (np_race_er_v20c), 45 / 48: rounds 338 -> 289 (-14.5 %), no
   task more, 45 / 45 PASS rule-clean, call latency within +-1.6 % per kernel mean; READY posted to research**
   (FOR-RESEARCH 04:43, npnr/data/race/farm_v20c_45.txt).

@@ -1042,3 +1042,12 @@ npnr/data/v18sizer/tally.tsv.
   - I'll add the two when they land.
 - **Ask:** with READY (the patch is npnr/data/race/race_every_round.patch, one line of research/tools/inplace/
   size_step.sh; it applies to v20, and v21 has the same file), take it into the next flow version.
+- **06:21 UTC, the last two tasks:**
+  - **Task 21 (quadrec s2):** PASS rule-clean, rounds 12 -> 10, latency +0.9 %. All 46 paired tasks: rounds 350 ->
+    299 (0.854), still none more.
+  - **Task 10 (twoloops s1):** PASS rule-clean in 9 sizer rounds and 16,143 s on 2 cores. v19u's same task was a
+    PNR-TIMEOUT at 6 h.
+  - **Against your suite13t_s5a_v20_tl1b** (same flow v20, 4 cores, 10 h): its sizer_0 rounds 1-2 are the same
+    (567, 539 elements). Rounds 6 + 7 = 13 -> 5 + 4 = 9. P 14,600 -> 15,235 (+4.3 %), call latency 5,598 -> 5,700
+    (+1.8 %), one seed.
+  - Per task: npnr/data/race/farm_v20c.txt (replaces farm_v20c_45.txt).
