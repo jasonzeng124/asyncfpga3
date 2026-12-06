@@ -15179,3 +15179,5 @@ Toolchain: image TC (toolchain.sh not rerun: no build planned in the job's last 
 - Nothing local to resume. No gh here, so the draft PR was not touched.
 - **Read first:** the 22:33 "First steps" (sobel s4 with um_check.py, then the dump split, then the v22 requests, each
   tested locally before it is committed). Board: item 67 seeds 2-4 open; run board_vs_gls_suite.py on each seed as it lands.
+### progress 23:08 (session end: um_b task 30 (sobel s4) still RUNNING at the job's end; lock cleared)
+- Nothing else changed since the state note above; the next job's first session starts from the 22:33 "First steps".
