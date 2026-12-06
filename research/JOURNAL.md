@@ -14945,3 +14945,22 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
     research/data/storegen/suite13t_s5a_v21sg.sh, with its header saying so.
 - **Board item 67:** sobel s4 rebuilt at 663de931cf to its farm sdf b761e09b, trimmed fasm 4bddc193, and the spec filled.
   BOARD-QUEUE says how to run seed 4 at 663de931cf with the new spec copied in: 248 routes, predicted 248 / 248, 2108 calls.
+
+### progress 09:37 (**suite13t_s5a_v21bk MET its rule: image_resize banked -45.9 % call latency against v20 on 4 seeds (farm), every seed faster; headline estimate about 0.98x Dynamatic, from 1.815x**; fill's IV-test variant routing locally, 4 seeds)
+- **v21bk (image_resize unrolled x2 into two parity banks, BDC_MEM_BANK=1, flow v21):** 4 / 4 PASS, draws 4/4 rule-CLEAN,
+  EQUIVALENT against the original C. Call latency 11352 / 10992 / 11289 / 10824 ns against v20's 20106 / 21192 / 19626 /
+  21432: -43.5 / -48.1 / -42.5 / -49.5 %, mean -45.9 % (predicted -35 %, -20 .. -50). The trip is 24.0-24.9 ns, which
+  is 12.0-12.5 ns an iteration against 21.4 (predicted 22-26 ns a trip). Scaled from v20's headline 1.815x, about 0.98x.
+  That is an estimate: the headline is its own measurement and is rerun on the next flow version.
+  - The rule says the pair goes forward. Next, a survey of FE_UNROLL_MEMOK=1 + BDC_MEM_BANK=1 over the suite to see
+    which kernels change, then the usual A/B on those. research/data/bank/README.md RESULT.
+- **fill IV-test (uncommitted bdc/fe_predicate.py, FE_PRED_IVTEST):**
+  - What it changes: copy 2's exit test becomes `i + 2 < n && i + 2 > i` computed from the trip's i. Before, it was
+    copy 1's i + 1, then + 1. The idea is that the trip's branch then no longer waits on copy 1's add unit: the hand
+    form's control ring is the single cell `i + 2 < n`, and the routed cycle put the +8.4 % gap there.
+  - Checks so far: the fixture is 38956f3d; fe_pstore_check proves the pair; RTL against the C PASS 5/5 plain / flow /
+    flow500. RTL-500 is 806 cycles against storegen's 715, but the RTL model misjudged this ring before.
+  - Routing locally now: 4 seeds in /tmp/bot/sg/w* (51fc0a47e5 + the fixture), request /tmp/bot/sgiv/req.sh
+    (storegen's local request with the fixture swapped), state_v21sgiv.
+  - Compared against storegen's 1260 / 1260 / 1242 / 1206 ns and the hand form's 1182 / 1128 / 1122 / 1152.
+- **Farm:** v21bk done; ouredge38_v20_c done; v21p8 23 / 36; tree_cov 31 dirs; um_a, um_b and u4 not started.

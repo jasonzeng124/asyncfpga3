@@ -97,9 +97,30 @@ Each bank's ring is v20's one load ring, now carrying two iterations per trip; t
 
 1.5x Dynamatic needs about -18.5 %.
 
+## RESULT (suite13t_s5a_v21bk, farm, done 2026-12-06 by 09:3x UTC; flow v21 + BDC_MEM_BANK=1 + image_resize_x2, nextpnr a18 8eb763d9512916cd)
+
+**The rule is MET.** 4 / 4 PASS, 4/4 m50 draws rule-CLEAN, EQUIVALENT against the ORIGINAL C, ffmux-clean (rw=none,
+memo@bank). Call latency (lat_call_med_ns, 2 calls; results/suite13t_s5a_v21bk on claude/cluster):
+
+| seed | arm (sdf) | v20 | change | P (ps, per-row marker) | per trip (15) |
+|---|---|---|---|---|---|
+| 1 | 11352 (47f513fa, as the local task 1) | 20106 | -43.5 % | 374241 | 24.9 ns |
+| 2 | 10992 (90d61bb8) | 21192 | -48.1 % | 362941 | 24.2 ns |
+| 3 | 11289 (08d1a410) | 19626 | -42.5 % | 372689 | 24.8 ns |
+| 4 | 10824 (d506853d) | 21432 | -49.5 % | 360288 | 24.0 ns |
+
+Mean **-45.9 %** (predicted -35 %, -20 .. -50: inside the range, faster than its middle); every seed faster. Per trip
+24.0-24.9 ns, i.e. 12.0-12.5 ns an iteration against 21.4 (predicted 22-26 ns a trip). Trims bought 0-1.7 % of P.
+
+image_resize on v20's headline (table38.py, the GLS edge) is 1.815x Dynamatic (ours 39366, Dynamatic 21689). Scaled by
+this A/B's mean, about **0.98x**: below 1.5x with room. That is an estimate, not the headline's own number: the headline is
+a separate measurement (ouredge38), rerun on the next flow version.
+
+By the rule the pair of knobs goes forward: fe_unroll lifts its refusal where bdc can bank (FE_UNROLL_MEMOK=1, a survey
+of the suite, then the usual A/B on the kernels it changes) and BDC_MEM_BANK becomes code in the next flow version.
+
 ## Not shown yet
 
-- Any routed number: the flow A/B is suite13t_s5a_v21bk.
-- The GLS and the audit gates on a banked route.
 - Which other kernels the pair of knobs reaches. Only an in-place load / store pair unrolled x2 with a provable parity
   split is accepted; fe_unroll with FE_UNROLL_MEMOK=1 on the whole suite would be the survey.
+- Silicon: no banked image_resize has been on the board.
