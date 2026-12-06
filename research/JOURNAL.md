@@ -14831,3 +14831,18 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
   - tree_cov 28 / 32 PASS (matrix_power 4 / 4: P 67-77 ns, every draw right); pivot is running.
   - dumpval_61_r1_c: divmodu s1 band / min both IDENTICAL(20) / SAME+WHOLE / EXACT; divmods s1 is running.
   - v21bk, v21pd, um_a and um_b are waiting for cores.
+
+### progress 08:03 (**unroll x4 local s1: xorshift -34.4 %, countloop -31.3 % call latency (PASS 4/4 rule-clean); suite13t_s5a_v21u4 FILED**; predicated K = 8 local: collatz s1 -10.0 %, collatz64 s1 -18 % per iteration at iteration 0; suite13t_s5a_v21p8 FILED; binary_search on the tree s1 -2.5 %)
+- **unroll4 (research/data/unroll4):** 12 counted-loop kernels x4 instead of x2.
+  - RTL 12 / 12 PASS. The RTL-500 predictor said 0.963 geomean, and the filed prediction was -8 % (0 .. -18).
+  - Local whole tasks (s1), PASS 4/4 rule-CLEAN EQUIVALENT: xorshift 9864 ns against v20's 15042 (-34.4 %); countloop 2418
+    against 3522 (-31.3 %). On v20's partial headline these two are 1.72x and 1.65x. FILED 65e7c3c92a (48 tasks).
+- **pred8 (research/data/pred8):** the 9 predicated kernels at K = 8 instead of 4 (FE_PRED_K, opt-in).
+  - RTL 9 / 9 PASS. RTL-500 geomean 1.069, so it is not predicted to pass; the short loops lose (gcd 1.38, while_loop_3
+    1.29).
+  - Local probes, after that prediction: collatz s1 13788 against 15318 (-10.0 %, PASS 4/4 rule-clean); collatz64 s1
+    iteration 0 at 10.1 ns per iteration against 12.2.
+  - FILED as suite13t_s5a_v21p8 (36 tasks), the pre-route prediction kept as written. The RTL-500 predictor understates
+    these changes (x4 said 0.975 / 0.916 where xorshift / countloop routed -34 / -31 %), so the A/B measures.
+- **unrollmem's um_a task 1 (binary_search s1, a two-level tree):** PASS 4/4 rule-clean, 15894 against 15318... no:
+  against v20's 16308 (-2.5 %). Neutral, as its serial probe cycle suggested.
