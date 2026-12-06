@@ -352,7 +352,7 @@ require_nonempty "$COMP/cf_transformed.mlir" "cf transformations"
   || fail "consume producer-output pragma markers"
 require_nonempty "$COMP/cf_consumed_pragmarkers.mlir" "consume producer-output pragma markers"
 
-# FE_PRED_STORE (opt-in, 2026-12-06, research/data/storegen): a store-predicated loop's two stores alias off the path
+# Store loops (step 4e, adopted 2026-12-06, research/data/storegen): a store-predicated loop's two stores alias off the path
 # (the second repeats the first's write), so --mark-memory-interfaces would give them an LSQ, which bdc lowers none of.
 # Step 4e makes that form only in a kernel whose one memory access is the loop's store, so force-mc changes only that
 # pair's interface: one mem_controller with Dynamatic's deps list (store0 <-> store1, distance 0), which bdc's
@@ -360,7 +360,7 @@ require_nonempty "$COMP/cf_consumed_pragmarkers.mlir" "consume producer-output p
 MEMIF=--mark-memory-interfaces
 if grep -q "store-predicated" "$COMP/predicate.txt"; then
   MEMIF=--force-memory-interface="force-mc=true"
-  echo "== $KERNEL: 7/8 FE_PRED_STORE: a store-predicated loop; force-mc =="
+  echo "== $KERNEL: 7/8 a store-predicated loop; force-mc =="
 fi
 "$DYNAMATIC_OPT" "$COMP/cf_consumed_pragmarkers.mlir" \
   "$MEMIF" \
@@ -428,14 +428,14 @@ if [ "${FE_UNROLL_MEMOK:-0}" = 1 ] && grep -q ' = lsq\[' "$COMP/handshake_transf
   exec env FE_UNROLL_MEMOK=0 bash "$0" "$KERNEL"
 fi
 
-# FE_PRED_STORE (above): the form pays only as bdc's predicated store on the RAM's two ports; chained on one port it
+# Store loops (above): the form pays only as bdc's predicated store on the RAM's two ports; chained on one port it
 # was +16.9 % (research/data/storepred). bdc/fe_pstore_check.py runs bdc's own match and proof; where they fail (or an
-# LSQ appeared), the kernel is made again from the start without the knob, i.e. exactly as it is unset.
-if grep -q "store-predicated" "$COMP/predicate.txt" && [ "${FE_PRED_STORE:-0}" != neg ]; then   # neg: wrong on purpose
+# LSQ appeared), the kernel is made again from the start without the store form (FE_PRED_STORE_FALLBACK=1).
+if grep -q "store-predicated" "$COMP/predicate.txt" && [ "${FE_PRED_STORE_NEG:-0}" != 1 ]; then   # neg: wrong on purpose
   if grep -q ' = lsq\[' "$COMP/handshake_transformed.mlir" \
      || ! python3 bdc/fe_pstore_check.py "$COMP/handshake_transformed.mlir"; then
-    echo "== $KERNEL: FE_PRED_STORE: bdc would not take the store pair on two ports; made again (the knob unset) =="
-    exec env FE_PRED_STORE=0 bash "$0" "$KERNEL"
+    echo "== $KERNEL: store loop: bdc would not take the store pair on two ports; made again without the store form =="
+    exec env FE_PRED_STORE_FALLBACK=1 bash "$0" "$KERNEL"
   fi
 fi
 

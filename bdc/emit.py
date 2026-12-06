@@ -219,7 +219,7 @@ MEM_TOKLINK = os.environ.get("BDC_MEM_TOKLINK", "0") == "1"
 # (RAMB18 COLLISION). Formal asked (research/FOR-FORMAL.md 2026-11-30). Rule B for port B's lines and port B in the GLS
 # RAM model are not written yet: RTL only until they are.
 MEM_2PORT = os.environ.get("BDC_MEM_2PORT", "0") == "1"
-# BDC_PSTORE=1 (opt-in, 2026-12-06, a testbed: research/data/twostore; unset: byte-identical): the predicated form's
+# BDC_PSTORE (was a knob, opt-in, 2026-12-06, a testbed: research/data/twostore): the predicated form's
 # second store, a[go ? j1 : j] = go ? x2 : x1 (research/data/storepred/fill_x2.c), becomes a PREDICATED store: it writes
 # a[j1] = x2 when go and nothing otherwise (bdc/mem.py pstore: p_we = the guard). Off the path it only repeated the
 # first store's write (the same word, the same value, the same block execution), so dropping that write changes no
@@ -232,12 +232,15 @@ MEM_2PORT = os.environ.get("BDC_MEM_2PORT", "0") == "1"
 # not proven is left as it was. (fill's dead-on-exit form, research/data/deadsel, is proven: j's bit 0 is 1, j1's 0;
 # twostore's fill_x2, whose j holds `j1 + (7 & m)`, is not.)
 # With BDC_MEM_2PORT the pair then goes unchained onto the RAM's two ports (store0 and the host on A, store1 on B).
-PSTORE = os.environ.get("BDC_PSTORE", "0") == "1"
+# ADOPTED 2026-12-06 (no knob: PROGRAM, owner 2026-12-03 18:30 "a fix is just fixed"): the A/B suite13t_s5a_v21sg (fill
+# as the frontend makes it, research/data/storegen RESULT: -30.2 % call latency against v20 on 4 seeds, every seed
+# faster) met its rule. pstore_rewrite runs whenever BDC_MEM_2PORT does (the predicated store is built only there);
+# with both on, all 111 flow fixtures emit byte-identically to the knob unset (research/data/storegen/adopt.txt).
 # BDC_PSTORE_NEG=addr: THE NEGATIVE CONTROL, WRONG ON PURPOSE -- the predicated store keeps the FIRST store's address
 # (the address select's false arm) instead of its own, so with the guard on it writes a[j] = x2 on port B while port A
 # writes a[j] = x1: a same-word write on both ports (RAMB18 COLLISION in the RTL model) and a[j1] never written.
 PSTORE_NEG = os.environ.get("BDC_PSTORE_NEG", "")
-# BDC_MEM_BANK=1 (opt-in, 2026-12-06, a testbed: research/data/bank; unset: byte-identical): a controller with FOUR
+# BDC_MEM_BANK (was a knob, opt-in, 2026-12-06, a testbed: research/data/bank): a controller with FOUR
 # accessors -- load, store, load, store in program order, one block, all MC with no deps (fe_unroll's x2 copies of an
 # in-place loop, FE_UNROLL_MEMOK=1) -- whose addresses addr_bit0 PROVES split by parity (the first pair's bit 0 one
 # constant, the second pair's the other) gets bdc/mem.py's BANKED two-port port: two RAM gangs, bank b holding the
@@ -247,7 +250,9 @@ PSTORE_NEG = os.environ.get("BDC_PSTORE_NEG", "")
 # pair's. The bench's host slot reaches both banks' port A (its write enable per bank by its address bit 0, its read
 # data muxed by it: payload only, no request gated). Needs BDC_MEM_2PORT=1. Anything else with four accessors is still
 # refused.
-MEM_BANK = os.environ.get("BDC_MEM_BANK", "0") == "1"
+# ADOPTED 2026-12-06 (no knob): suite13t_s5a_v21bk (image_resize unrolled x2 into two banks, research/data/bank RESULT:
+# -45.9 % call latency against v20 on 4 seeds) met its rule. Taken whenever BDC_MEM_2PORT is on. No flow fixture has
+# the shape until fe_unroll makes it (FE_UNROLL_MEMOK, A/B suite13t_s5a_v21um_a / _b): all 111 emit byte-identically.
 # BDC_TREE_NEG=nochain: THE ARBITER TREE'S NEGATIVE CONTROL, WRONG ON PURPOSE -- a controller with more than two
 # accessors gets its tree but NO token chain (every station plain), so only the dataflow and the arbiters' whims order a
 # block's accesses: a dependence the chain was carrying (research/data/tree: test_memory_5's a[i-1] read after the
@@ -2808,7 +2813,7 @@ def split_shared_sources(func):
 
 
 def pstore_rewrite(func):
-    """BDC_PSTORE (see the knob): rewrite each matching store pair's second store into a predicated store -- operands
+    """BDC_PSTORE (see its comment): rewrite each matching store pair's second store into a predicated store -- operands
     (the address select's true arm, the data select's true arm, the address select's condition), attr bdc.pstore --
     drop both stores' handshake.deps, and sink the selects' false arms and the data select's condition. Returns the
     list of (store0, store1) names rewritten; [] leaves the graph untouched."""
@@ -3313,7 +3318,7 @@ class Emitter:
         # store_completion_rewrite).  First, so that every analysis below --
         # AUTO's rules included -- sees the graph that is built.  [] and no
         # change at all for a function without a store.
-        if PSTORE:
+        if MEM_2PORT:
             for s0, s1 in pstore_rewrite(func):
                 print(f"emit: BDC_PSTORE: {func.name}: {s1} predicated on its select's condition (the off-path repeat "
                       f"of {s0} dropped); deps of {s0} / {s1} dropped", file=sys.stderr)
@@ -3571,7 +3576,7 @@ class Emitter:
                     f"load/store accessor")
             bank = None
             tree = False
-            if n == 4 and MEM_BANK:
+            if n == 4 and MEM_2PORT:
                 bank = self._bank_plan(node, ordered)     # BDC_MEM_BANK: [bank of pair 0, bank of pair 1], or None
             if n > 2 and bank is None:
                 # THE ARBITER TREE (owner 2026-12-06 03:50 UTC; bdc/mem.py _emit_port_arb_tree): N - 1 bd_arbiters give
@@ -3796,7 +3801,7 @@ class Emitter:
         self._check_deps_on_chain(nodes, chain_of)
 
     def _bank_plan(self, node, ordered):
-        """BDC_MEM_BANK (see the knob): [bank of accessors 0-1, bank of accessors 2-3] for a four-accessor controller
+        """BDC_MEM_BANK (see its comment): [bank of accessors 0-1, bank of accessors 2-3] for a four-accessor controller
         that is load, store, load, store in one block, all MC with no deps, with BDC_MEM_2PORT, and whose addresses
         addr_bit0 proves one parity per pair and the other parity for the other pair.  Anything else returns None (the
         arbiter tree takes it), naming every reason on stderr."""

@@ -15008,3 +15008,18 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
   - The shipped cycle is acc's 10 units, all rising.
   - The three wiring-only units and their links are 5.2 ns, 21 % of P.
   - research/data/varshift_cycle/README.md has the corrected section.
+
+### progress 12:02 (**storegen and the bank ADOPTED as code** (no knobs): fill's fixture is now the store form; flow emission byte-identical on all 111 fixtures; RTL as before)
+- **What changed:**
+  - fe_predicate.py's store loops have no knob now. FE_PRED_STORE_NEG=1 is the negative control, and
+    FE_PRED_STORE_FALLBACK=1 is frontend.sh's own fallback.
+  - emit.py's pstore_rewrite and the banked port are taken whenever BDC_MEM_2PORT is.
+  - cloud/fixtures/frontend/fill is c682beac, the form v21sg routed. cache_v11.tsv has its "none" row.
+- **Checks (research/data/storegen/adopt.txt):**
+  - flow emission with both on: 111 / 111 fixtures identical to HEAD's with both off; only fill_gen and image_resize_x2
+    differ;
+  - the frontend remakes fill_gen and fill_gen_neg byte for byte;
+  - the proof negative (j + 6) falls back;
+  - RTL against the C: PASS 5/5 plain / flow / flow500 (178 / 352 / 715 cycles, unchanged); the negative FAILS 3/5.
+- **Not in this:** the dump split (cells/gls), which waits until um / u4 finish (memo keys), and FE_UNROLL_MEMOK, which
+  waits for um's A/B. v22 = this + those once they are in.

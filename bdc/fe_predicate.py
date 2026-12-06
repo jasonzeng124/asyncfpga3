@@ -29,7 +29,7 @@ and H_K(V) = V_K; when it stops, the loop exits and the back edge is never taken
 feed only the uses after the loop and leave the loop-carried rings (on fill's x2 form the hold of x was 5.4 ns of
 matched delay on the critical cycle: research/data/deadsel). FE_PRED_RAWPHI=neg, the negative control, holds
 nothing: the uses after the loop read V_K too, which is wrong when the source loop stops inside a trip. Unset: unchanged.
-FE_PRED_STORE=1 (opt-in, 2026-12-06, research/data/storegen): also a single-block innermost loop, counted or not, whose
+STORE LOOPS (adopted 2026-12-06, no knob: A/B suite13t_s5a_v21sg met its rule, research/data/storegen): also a single-block innermost loop, counted or not, whose
 body is pure but for ONE store through a getelementptr of a loop-invariant base, in a kernel with no other load, store
 or call -- fill (research/data/storepred, twostore, deadsel: by hand, -35.6 % call latency against v20 on 4 seeds).
 Such a loop gets K = 2 whatever FE_PRED_K says (bdc pairs two stores onto the RAM's two ports, BDC_PSTORE), raw phis
@@ -41,7 +41,9 @@ are held AFTER it (exit_holds: the exit block's phi becomes one phi per copy and
 selects runs there, once), not in the loop every trip: on fill that took RTL call cycles at 500 ps per arc from 1078 to
 715 (the hand-written form: 721; research/data/storegen). The line says "store-predicated" and bdc/frontend.sh then
 lowers the kernel with force-mc (the pair would get an LSQ: it aliases off the path).
-FE_PRED_STORE=neg, the negative control: copy 2's store is not held (a[i_2] = v_2 always), wrong on an odd count.
+FE_PRED_STORE_NEG=1, the negative control: copy 2's store is not held (a[i_2] = v_2 always), wrong on an odd count.
+FE_PRED_STORE_FALLBACK=1 is bdc/frontend.sh's own switch, not a knob: it makes the kernel again without the store form
+when bdc would not take the pair (fe_pstore_check.py) or Dynamatic gave it an LSQ.
 FE_PRED_EXITHOLD=1 (opt-in, 2026-12-06, research/data/exithold): every predicated loop as FE_PRED_RAWPHI=1, with its
 holds after the loop (exit_holds) as a store loop's are. Exact as the in-loop hold: the same selects, run once on the
 exit edge's values. A use after the loop that is not an exit block's phi leaves that loop as it is (unpredicated).
@@ -134,10 +136,10 @@ def store_parts(ops, stores, label, why):
 
 def store_copy(ops, m, sp, c, flag, ind, prev):
     """FE_PRED_STORE: copy c (= 2) of the body with its store's index and value each a select on go_{c-1}: the TRUE
-    arm copy c's own, the FALSE arm copy c-1's (prev maps a value to copy c-1's name).  FE_PRED_STORE=neg (the
+    arm copy c's own, the FALSE arm copy c-1's (prev maps a value to copy c-1's name).  FE_PRED_STORE_NEG=1 (the
     negative control) leaves the store as it is copied: a[i_c] = v_c always."""
     out = []
-    neg = os.environ.get("FE_PRED_STORE") == "neg"
+    neg = os.environ.get("FE_PRED_STORE_NEG") == "1"
     ii = "%%bdcs%d.idx" % c
     vv = "%%bdcs%d.val" % c
     for l in ops:
@@ -410,10 +412,10 @@ def run(tmp):
     lines = text.split("\n")
     a, b = func_range(lines, kern)
     n0 = sum(1 for l in lines[a:b + 1] if re.match(r"^\s+(%s = |store |br |ret |call )" % NAME, l))
-    # FE_PRED_STORE: single-block loops with a store, counted or not, in a kernel whose only memory access is that one
+    # store loops (FE_PRED_STORE_FALLBACK=1: frontend.sh's fallback, none): single-block loops with a store, counted or not, in a kernel whose only memory access is that one
     # store (no load, no call, one store in the whole function)
     sloops = set()
-    if os.environ.get("FE_PRED_STORE") in ("1", "neg"):
+    if os.environ.get("FE_PRED_STORE_FALLBACK") != "1":
         fl = lines[a:b + 1]
         nst = sum(1 for l in fl if re.match(r"^\s+store ", l))
         nld = sum(1 for l in fl if re.match(r"^\s+(%s = )?(load|call|invoke) " % NAME, l)

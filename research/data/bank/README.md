@@ -118,8 +118,9 @@ a separate measurement (ouredge38), rerun on the next flow version.
 
 By the rule the pair of knobs goes forward. The survey is done (research/data/unrollmem census: the bank takes six
 kernels, image_resize, mul_example, share_test_2, test_stdint, vector_rescale and video_filter), and the A/B on the suite
-kernels the pair changes is suite13t_s5a_v21um_a / _b (filed, waiting for farm cores). When it passes, FE_UNROLL_MEMOK and
-BDC_MEM_BANK become code in the next flow version.
+kernels the pair changes is suite13t_s5a_v21um_a / _b (filed, waiting for farm cores). BDC_MEM_BANK is code since 2026-12-06
+(no knob; taken whenever BDC_MEM_2PORT is; byte-identical on all 111 flow fixtures, research/data/storegen/adopt.txt).
+FE_UNROLL_MEMOK follows if um_a / um_b pass.
 
 ## Not shown yet
 

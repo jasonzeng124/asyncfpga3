@@ -138,3 +138,22 @@ acknowledge, to the value the ring carries.
 Not adopted: v21sg's form stands. The ~8 % gap to the hand form stays open. The hand form tests i + 2 < n with no guard,
 which is exact only where i + 2 cannot wrap (fill's declared range), so part of the gap is the price of exactness over
 the type. Not tried: comparing i against a loop-invariant n - 2, which adds one consumer of i, not two.
+
+## ADOPTED (2026-12-06, after v21sg's RESULT; "a fix is just fixed": no knob)
+
+- **bdc/fe_predicate.py:** store loops always take the store form. FE_PRED_STORE is gone.
+  - FE_PRED_STORE_NEG=1 is the negative control.
+  - FE_PRED_STORE_FALLBACK=1 is frontend.sh's own fallback switch, used when bdc would not take the pair or an LSQ
+    appears.
+- **bdc/emit.py:** pstore_rewrite runs whenever BDC_MEM_2PORT does, and BDC_PSTORE is gone. BDC_MEM_BANK went the same
+  way (research/data/bank RESULT).
+- **cloud/fixtures/frontend/fill** is now the store form, c682beac (as the A/B routed it). research/data/autorw/
+  cache_v11.tsv has its "none" row.
+- **Checks (adopt.txt):**
+  - flow emission is byte-identical on all 111 fixtures; only the two new forms differ;
+  - the frontend remakes fill_gen and fill_gen_neg byte for byte;
+  - the proof negative falls back;
+  - RTL against the C: PASS 5/5 plain / flow / flow500 (cycles 178 / 352 / 715, as before); the negative control
+    FAILS 3/5.
+- The scripts above (fesp.sh, rtl.sh) ran at 51fc0a47e5 with FE_PRED_STORE=1 / neg and BDC_PSTORE=1. At this tree they
+  need FE_PRED_STORE_NEG=1 for the negative, and nothing else.
