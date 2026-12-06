@@ -14678,3 +14678,15 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
 - divmods / divmodu: the dumps are EXACT but eventgraph's per-call graph reaches harness interior nets the split dump does not
   carry (None pin value -> crash). Fix in progress: an on-demand whole-netlist redump when the graph touches an interior net.
 - rule6's 61-route exactness check: 48 / 61 SAME / SAME so far (no difference yet).
+### progress 01:07 (**dump split, divmods / divmodu: the whole-netlist fallback works -- their eventgraph's nodes.tsv / arcs.tsv now identical to the whole netlist's; the last difference was Python set order in a failed CHECK's diagnostic line, which differs between two runs of the same tree**; dumpval_61 complete at 117 / 122)
+- dumpval_61 finished (image_resize s1: both columns IDENTICAL / SAME / EXACT): 117 / 122 rows pass, wall 0.270.
+- Fallback (local, not committed; research/data/gsplit/README.md section 8 to come): a split dump leaves dump_split.flag +
+  whole_dump.sh; eventgraph.py holds its output and, when the period is a whole number of bench clocks (divmods / divmodu:
+  per-call marker, 107 x 12 ns -- the only such periods among dumpval_61's 122 rows) or it reads a net an interior cell
+  drives, redumps the whole netlist and runs again. Local dumpval: divmodu band / min and divmods min +WHOLE, nodes / arcs
+  identical; binary_search, fill (both columns) SAME / EXACT without a redump; binary_search min is a second route where
+  gsplit's static check moves a flop (1 pin, 4 cells), still EXACT.
+- The remaining eventgraph.log / check.txt difference on those rows: a failed CHECK prints its trace-only / graph-only nets
+  from a Python set, in per-process hash order. dumpval.sh now runs eventgraph.py with PYTHONHASHSEED=0 on both arms.
+- rule6's 61-route check: 58 / 61 SAME / SAME; the 3 others never ran -- my local driver pointed TC at research_tc/image,
+  which does not exist (the farm's "image" is the default toolchain). Rerunning those 3 with the image toolchain.
