@@ -23,6 +23,12 @@ The form, for a loop block B with phis P, body f and exit test c (B's `br i1 c`)
   the chosen operand.  The guards hang off the chain: the critical path is K bodies plus one select.
 Exit polarity: B's `br i1 c, label %B, label %E` continues on c; `br i1 c, label %E, label %B` stops on c, and then
 the same equations run on "stopped" (st_k = st_{k-1} ? true : c_k; H_k(V) = st_{k-1} ? H_{k-1}(V) : V_k): no inverter.
+FE_PRED_RAWPHI=1 (opt-in, 2026-12-06, research/data/rawphi): the phis take the RAW back-edge value of copy K, V_K, not
+H_K(V), and only values used after the loop are held. Exact: when the trip continues (go_K), every copy was on the path
+and H_K(V) = V_K; when it stops, the loop exits and the back edge is never taken, so its value is dead. The holds then
+feed only the uses after the loop and leave the loop-carried rings (on fill's x2 form the hold of x was 5.4 ns of
+matched delay on the critical cycle: research/data/deadsel). FE_PRED_RAWPHI=neg, the negative control, holds
+nothing: the uses after the loop read V_K too, which is wrong when the source loop stops inside a trip. Unset: unchanged.
 
 The result is checked by `opt -passes=verify` and printed through opt (names normalised).  Nothing to do: KERNEL is
 written out exactly as it came in.  Prints one line: the loops predicated (or why not), instructions before / after."""
@@ -135,7 +141,14 @@ def predicate(lines, a, b, label, k, why):
         for v in re.findall(NAME, lines[i]):
             if v in defs or v in back:
                 outside.add(v)
-    need = [v for v in list(back) + list(defs) if v in outside or v in {bv for _, bv in back.values()}]
+    rawphi = os.environ.get("FE_PRED_RAWPHI") in ("1", "neg")
+    negraw = os.environ.get("FE_PRED_RAWPHI") == "neg"   # the negative control: nothing held, uses after read V_K
+    if negraw:
+        need = []
+    elif rawphi:   # the phis take the raw back-edge values: only the values used after the loop are held
+        need = [v for v in list(back) + list(defs) if v in outside]
+    else:
+        need = [v for v in list(back) + list(defs) if v in outside or v in {bv for _, bv in back.values()}]
     for v in need:
         if v in back:
             continue
@@ -173,11 +186,13 @@ def predicate(lines, a, b, label, k, why):
         mp = re.match(r"^(\s*)(%s) = phi (\S+) (.*)$" % NAME, new[i])
         p = mp.group(2)
         bv = back[p][1]
-        hv = held.get(bv, bv)
+        hv = val[k].get(bv, bv) if rawphi else held.get(bv, bv)
         inc = re.sub(r"\[\s*%s,\s*%s\s*\]" % (re.escape(bv), re.escape(me)), "[ %s, %s ]" % (hv, me), mp.group(4))
         new[i] = "%s%s = phi %s %s" % (mp.group(1), p, mp.group(3), inc)
     # uses after the loop read H_K
     om = {v: held[v] for v in need if v in outside}
+    if negraw:
+        om = {v: val[k][v] for v in outside if v in val[k]}
     for i in list(range(a + 1, s)) + list(range(e, b)):
         lines[i] = subst(lines[i], om)
     lines[s:e] = new + [""]
