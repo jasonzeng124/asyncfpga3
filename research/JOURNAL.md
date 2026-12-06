@@ -14904,3 +14904,30 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
 - **collatz64's cycle on the K = 8 local route** (P 80.5 ns per 8-copy trip, 176 arcs, 86 % wire): the copies' add ->
   select chain, each op with its own join, matched delay and 2-3 inter-unit hops (about 10 ns per copy). Fusion caps
   (BDC_MAX_FUSE_NODES, BDC_RING_FUSE_MAX, BDC_SIBLING_FUSE) are being probed on that fixture with RTL first.
+
+### progress 08:53 (**v20 headline, near-complete: ours / Dynamatic at the GLS edge, geomean 1.018 over 36 kernels; 13 above 1.5x**; fill's generated form local s1 iteration 0: 9.8 ns per iteration; sobel s4's v20 board spec being made for item 67)
+- **Headline** (research/tools/ouredge/collect38.sh over ouredge38_v20_a..e, 146 rows; dynedge38_v20s_a..d for its 17
+  kernels, research/data/headline38/dyn.tsv for the rest; table38.py). Still missing: quadrec 2 / 4 routes, loop_path,
+  video_filter and xorshift 3 / 4, and share_test_2 has no Dynamatic row.
+  - Above 1.5x: collatz64 2.50, fill 2.43, varshift 2.42, quadrec 1.98, image_resize 1.82, fold64 1.77, xorshift 1.72,
+    countloop 1.65, sqrtsub 1.63, collatz 1.63, twoloops 1.62, iterative_division 1.53, while_loop_3 1.53 (at the floor).
+  - In flight against them:
+    - u4 (x4 unroll): xorshift, countloop, fold64, quadrec, twoloops and varshift (local s1: xorshift -34 %, countloop -31 %;
+      varshift's RTL is slower at x4);
+    - p8 (K = 8): collatz, collatz64, sqrtsub, iterative_division and while_loop_3 (local s1: collatz -10 %, collatz64
+      -16.6 %);
+    - um / bank: image_resize (local s1 -43.5 %);
+    - v21sg: fill.
+  - varshift has no lever in flight. Its loop is three variable shifts and a 4-way xor fed back through acc >> 27: per-op
+    handshake overhead, the mechanism single-loop collatz measured (12-04).
+- **p8 on the farm so far:** gcd seeds 1-3 and ipow s4 BUILD-FAILED (nextpnr: no legal placement). A global K = 8
+  cannot pass its rule. Per-kernel K would need a structural criterion (multipliers / dividers in the body, which set the
+  area); that waits for the other kernels' results.
+- **v21sg local (fill, the frontend's form):** s1 iteration 0 P = 19624 ps per 2-iteration trip (9.8 ns per iteration;
+  v20's fill 17.7, twostore's hand form 12.2 at the same point). Seeds 2-4 are at iteration 0's build.
+- **Board item 67, seed 4:** sobel s4's v20 route landed (suite13t_s5a_v18_4b_r1_r2, PASS rule-clean, sdf b761e09b). Its
+  spec is made (mk_board_specs.py --all --inplace --stagefix --part-env), and the FASM is being rebuilt in a worktree at item
+  67's commit 663de931cf. bdc / cells / research/tools changed since then (v21), so the board's tree for item 67 stays
+  663de931cf, with this spec copied in; BOARD-QUEUE will say so.
+- **Fusion probe on collatz64 K = 8** (RTL at 500 ps): BDC_MAX_FUSE_NODES=8 / RING_FUSE_MAX=16 gives 274 -> 238 matched
+  delays and -1.0 % cycles. Caps of 16 ran over twice as long and were stopped, so they are not measured. No lever there.
