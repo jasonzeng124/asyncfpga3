@@ -226,8 +226,11 @@ MEM_2PORT = os.environ.get("BDC_MEM_2PORT", "0") == "1"
 # memory state. Matched only exactly (pstore_rewrite): one controller, two stores in one block, the second's address and
 # data each a select whose false arm is the first store's own operand (the same fork root) and whose conditions share a
 # root, and Dynamatic's deps list of the pair naming only each other at distance 0 -- the alias the off-path repeat
-# makes. The deps are dropped: with the repeat gone, the pair's remaining same-word question is the kernel's own
-# (fill: never; the testbed's README proves it per kernel), and that is what this knob ASSERTS -- it is not a check.
+# makes. The deps are dropped: with the repeat gone, the pair's remaining same-word question is the kernel's own, and
+# since 2026-12-06 (research/data/storegen) pstore_rewrite PROVES it (before, this knob asserted it): store0's address
+# and store1's own address each keep one constant bit 0 in every token (addr_bit0), and the two bits differ; a pair
+# not proven is left as it was. (fill's dead-on-exit form, research/data/deadsel, is proven: j's bit 0 is 1, j1's 0;
+# twostore's fill_x2, whose j holds `j1 + (7 & m)`, is not.)
 # With BDC_MEM_2PORT the pair then goes unchained onto the RAM's two ports (store0 and the host on A, store1 on B).
 PSTORE = os.environ.get("BDC_PSTORE", "0") == "1"
 # BDC_PSTORE_NEG=addr: THE NEGATIVE CONTROL, WRONG ON PURPOSE -- the predicated store keeps the FIRST store's address
@@ -2826,7 +2829,8 @@ def pstore_rewrite(func):
             return None
         return re.findall(r'dstAccess\s*:\s*"([^"]+)"[^}]*?distance\s*:\s*(-?\d+)', raw)
 
-    done, dead, sinks = [], set(), []
+    done, dead, sinks, refused, bits = [], set(), [], [], None
+    func._bdc_pstore_refused = refused
     taken = set(prod) | {a.ssa_name for a in func.args}
     hnames = {n.attrs.get("handshake.name") for n in nodes}
     for mc in nodes:
@@ -2848,6 +2852,20 @@ def pstore_rewrite(func):
         sa, sd = nodes[pa], nodes[pd]
         if not (root(sa.operands[2]) == root(s0.operands[0]) and root(sd.operands[2]) == root(s0.operands[1])
                 and root(sa.operands[0]) == root(sd.operands[0])):
+            continue
+        # The proof (2026-12-06, research/data/storegen; it was an assertion): the two RAM ports never touch one word.
+        # store0's address and store1's OWN address (the true arm: with the guard off the access still runs, as a read
+        # there) each have a constant bit 0 in every token they ever carry (addr_bit0, BDC_MEM_BANK's analysis), and
+        # the two differ. Then port A (store0, and the host between calls) and port B (store1) serve disjoint words,
+        # and each port serves its own store in program order. Not proven: the pair is left as it is (chained).
+        if bits is None:
+            bits = addr_bit0(func)
+        b0, b1 = bits.get(s0.operands[0]), bits.get(sa.operands[1])
+        if b0 is None or b1 is None or b0 == b1:
+            refused.append((n0, n1, b0, b1))
+            print(f"emit: BDC_PSTORE: {func.name}: {n0} / {n1} left as they are: not proven on disjoint words "
+                  f"(address bit 0: {n0} {'varies' if b0 is None else b0}, {n1} "
+                  f"{'varies' if b1 is None else b1})", file=sys.stderr)
             continue
         # store1 := pstore(address true arm, data true arm, guard = the address select's condition)
         a_keep, a_sink = (sa.operands[2], sa.operands[1]) if PSTORE_NEG == "addr" else (sa.operands[1], sa.operands[2])

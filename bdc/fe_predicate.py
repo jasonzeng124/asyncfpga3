@@ -29,6 +29,19 @@ and H_K(V) = V_K; when it stops, the loop exits and the back edge is never taken
 feed only the uses after the loop and leave the loop-carried rings (on fill's x2 form the hold of x was 5.4 ns of
 matched delay on the critical cycle: research/data/deadsel). FE_PRED_RAWPHI=neg, the negative control, holds
 nothing: the uses after the loop read V_K too, which is wrong when the source loop stops inside a trip. Unset: unchanged.
+FE_PRED_STORE=1 (opt-in, 2026-12-06, research/data/storegen): also a single-block innermost loop, counted or not, whose
+body is pure but for ONE store through a getelementptr of a loop-invariant base, in a kernel with no other load, store
+or call -- fill (research/data/storepred, twostore, deadsel: by hand, -35.6 % call latency against v20 on 4 seeds).
+Such a loop gets K = 2 whatever FE_PRED_K says (bdc pairs two stores onto the RAM's two ports, BDC_PSTORE), raw phis
+as FE_PRED_RAWPHI=1, and copy 2's store becomes  a[go_1 ? i_2 : i_1] = go_1 ? v_2 : v_1  (i the index before its
+zext / sext, v the stored value): off the path it repeats copy 1's write -- the same word, the same value, nothing in
+between -- which changes no memory state. Only on a loop that continues on true (`br i1 c, label %B, ...`), so the
+selects' FALSE arms are copy 1's own operands, the form bdc's pstore_rewrite matches. The values used after such a loop
+are held AFTER it (exit_holds: the exit block's phi becomes one phi per copy and one per go flag, and the hold chain of
+selects runs there, once), not in the loop every trip: on fill that took RTL call cycles at 500 ps per arc from 1078 to
+715 (the hand-written form: 721; research/data/storegen). The line says "store-predicated" and bdc/frontend.sh then
+lowers the kernel with force-mc (the pair would get an LSQ: it aliases off the path).
+FE_PRED_STORE=neg, the negative control: copy 2's store is not held (a[i_2] = v_2 always), wrong on an odd count.
 
 The result is checked by `opt -passes=verify` and printed through opt (names normalised).  Nothing to do: KERNEL is
 written out exactly as it came in.  Prints one line: the loops predicated (or why not), instructions before / after."""
@@ -80,21 +93,143 @@ def subst(line, m):
     return re.sub(NAME, lambda x: m.get(x.group(0), x.group(0)), line)
 
 
-def predicate(lines, a, b, label, k, why):
+def store_parts(ops, stores, label, why):
+    """FE_PRED_STORE: the one store's parts, or None (why appended): {store, gep, ext, idx, ityp, val, vtyp}.
+    The pointer must be a getelementptr in the block, of a base from outside it, with one index; that index is a
+    zext / sext in the block of an integer (ext and idx then name it), or any other value (ext None, idx the index)."""
+    if len(stores) != 1:
+        why.append("%s: %d stores in the body (one only)" % (label, len(stores)))
+        return None
+    st = stores[0]
+    ms = re.match(r"^\s*store (\S+) (%s), ptr (%s)(?:, align \d+)?\s*$" % (NAME, NAME), st)
+    if not ms:
+        why.append("%s: store %s" % (label, st.strip()[:50]))
+        return None
+    vtyp, val, ptr = ms.groups()
+    byname = {re.match(r"^\s*(%s) =" % NAME, l).group(1): l for l in ops if l is not st}
+    g = byname.get(ptr)
+    mg = re.match(r"^\s*%s = getelementptr (?:inbounds )?(\S+), ptr (%s), (\S+) (%s)\s*$" % (NAME, NAME, NAME), g or "")
+    if not mg or mg.group(2) in byname:
+        why.append("%s: the store's pointer is not a one-index getelementptr of a base from outside" % label)
+        return None
+    gts = [l for l in ops if l is not g and re.search(r"(?<![-\w.$\"])%s(?![-\w.$\"])" % re.escape(ptr), l)]
+    if gts != [st]:
+        why.append("%s: the store's pointer has another use" % label)
+        return None
+    idx, ityp = mg.group(4), mg.group(3)
+    ext = None
+    me = re.match(r"^\s*%s = (zext|sext)(?: nneg)? (\S+) (%s) to (\S+)\s*$" % (NAME, NAME), byname.get(idx, ""))
+    if me:
+        uses = [l for l in ops if re.search(r"(?<![-\w.$\"])%s(?![-\w.$\"])" % re.escape(idx), l)
+                and not re.match(r"^\s*%s =" % re.escape(idx), l)]
+        if uses == [g]:
+            ext, ityp, idx = byname[idx], me.group(2), me.group(3)
+    return {"store": st, "gep": g, "ext": ext, "idx": idx, "ityp": ityp, "val": val, "vtyp": vtyp}
+
+
+def store_copy(ops, m, sp, c, flag, ind, prev):
+    """FE_PRED_STORE: copy c (= 2) of the body with its store's index and value each a select on go_{c-1}: the TRUE
+    arm copy c's own, the FALSE arm copy c-1's (prev maps a value to copy c-1's name).  FE_PRED_STORE=neg (the
+    negative control) leaves the store as it is copied: a[i_c] = v_c always."""
+    out = []
+    neg = os.environ.get("FE_PRED_STORE") == "neg"
+    ii = "%%bdcs%d.idx" % c
+    vv = "%%bdcs%d.val" % c
+    for l in ops:
+        if neg:
+            out.append(subst(l, m))
+            continue
+        if l is (sp["ext"] or sp["gep"]):
+            out.append("%s%s = select i1 %s, %s %s, %s %s" % (ind, ii, flag, sp["ityp"], m.get(sp["idx"], sp["idx"]),
+                                                               sp["ityp"], prev.get(sp["idx"], sp["idx"])))
+            mm = dict(m)
+            mm[sp["idx"]] = ii
+            out.append(subst(l, mm))
+        elif l is sp["store"]:
+            out.append("%s%s = select i1 %s, %s %s, %s %s" % (ind, vv, flag, sp["vtyp"], m.get(sp["val"], sp["val"]),
+                                                               sp["vtyp"], prev.get(sp["val"], sp["val"])))
+            mm = dict(m)
+            mm[sp["val"]] = vv
+            out.append(subst(l, mm))
+        else:
+            out.append(subst(l, m))
+    return out
+
+
+def exit_holds(seg, need, val, gos, k, me, typ, cont_on_true, ind):
+    """Rewrite, in the lines seg (outside the loop block), each phi with an incoming [V, B] for a held value V into K
+    phis of copy 1..K's values and K-1 phis of go_1..go_{K-1} (the other incomings: their own value, and false -- or
+    true when the loop stops on true -- for the flags), with the hold chain as selects after the block's phis:
+    H_1 = V_1, H_k = go_{k-1} ? V_k : H_{k-1}.  The hold is then computed once, after the loop, not every trip.
+    Returns the new seg, or None when some use of a held value is not such a phi."""
+    uses = {v: 0 for v in need}
+    for l in seg:
+        for v in need:
+            if re.search(r"(?<![-\w.$\"])%s(?![-\w.$\"])" % re.escape(v), l):
+                uses[v] += 1
+                if not re.match(r"^\s*%s = phi " % NAME, l) or not re.search(
+                        r"\[\s*%s,\s*%s\s*\]" % (re.escape(v), re.escape(me)), l):
+                    return None
+    out, pending = [], []
+    off = "false" if cont_on_true else "true"
+    for l in seg:
+        mp = re.match(r"^(\s*)(%s) = phi (\S+) (.*)$" % NAME, l)
+        hv = None
+        if mp:
+            for v in need:
+                if re.search(r"\[\s*%s,\s*%s\s*\]" % (re.escape(v), re.escape(me)), mp.group(4)):
+                    hv = v
+        if mp is None and pending:
+            out += pending
+            pending = []
+        if hv is None:
+            out.append(l)
+            continue
+        pi, p, t, inc = mp.groups()
+        pat = r"\[\s*%s,\s*%s\s*\]" % (re.escape(hv), re.escape(me))
+        base = p[1:].strip('"')
+        xs = []
+        for c in range(1, k + 1):
+            x = "%%%s.bdcx%d" % (base, c)
+            out.append("%s%s = phi %s %s" % (pi, x, t, re.sub(pat, "[ %s, %s ]" % (val[c].get(hv, hv), me), inc)))
+            xs.append(x)
+        gs = []
+        for c in range(1, k):
+            g = "%%%s.bdcxg%d" % (base, c)
+            gi = re.sub(r"\[\s*([^,\]]+),\s*(%s)\s*\]" % NAME,
+                        lambda q: "[ %s, %s ]" % (gos[c - 1] if q.group(2) == me else off, q.group(2)), inc)
+            out.append("%s%s = phi i1 %s" % (pi, g, gi))
+            gs.append(g)
+        h = xs[0]
+        for c in range(2, k + 1):
+            hn = p if c == k else "%%%s.bdcxh%d" % (base, c)
+            if cont_on_true:
+                pending.append("%s%s = select i1 %s, %s %s, %s %s" % (pi, hn, gs[c - 2], t, xs[c - 1], t, h))
+            else:
+                pending.append("%s%s = select i1 %s, %s %s, %s %s" % (pi, hn, gs[c - 2], t, h, t, xs[c - 1]))
+            h = hn
+    out += pending
+    return out
+
+
+def predicate(lines, a, b, label, k, why, store_ok=False):
     s, e = block_span(lines, a, b, label)
     body = [l for l in lines[s + 1:e] if l.strip() and not l.lstrip().startswith(";")]
-    phis, ops, term = [], [], None
+    phis, ops, term, stores = [], [], None, []
     for l in body:
         m = re.match(r"^\s*(%s) = (\w+) " % NAME, l)
         if m and m.group(2) == "phi":
             phis.append(l)
         elif m:
-            if m.group(2) not in PURE:
+            if m.group(2) not in PURE and not (store_ok and m.group(2) == "getelementptr"):
                 why.append("%s: %s in the body" % (label, m.group(2)))
                 return False
             ops.append(l)
         elif re.match(r"^\s*br i1 ", l):
             term = l
+        elif store_ok and re.match(r"^\s*store ", l):
+            ops.append(l)
+            stores.append(l)
         else:
             why.append("%s: %s" % (label, l.strip()[:40]))
             return False
@@ -107,6 +242,17 @@ def predicate(lines, a, b, label, k, why):
         return False
     ind, cond, t_true, t_false, tail = mt.groups()
     cont_on_true = t_true == me                  # br c, B, E: c = continue; else c = stop
+    sp = None                                    # FE_PRED_STORE: the store's parts
+    if stores:
+        sp = store_parts(ops, stores, label, why)
+        if sp is None:
+            return False
+        if not cont_on_true:
+            why.append("%s: a store loop that exits on true (the selects' false arms would not be copy 1's)" % label)
+            return False
+        if k != 2:
+            why.append("%s: a store loop at K = %d (only 2)" % (label, k))
+            return False
     # phis: name -> back-edge value (from B), entry incomings left as they are
     back = {}
     for l in phis:
@@ -118,11 +264,16 @@ def predicate(lines, a, b, label, k, why):
             return False
         back[mp.group(1)] = (mp.group(2), bv[0])
     defs = {re.match(r"^\s*(%s) =" % NAME, l).group(1): re.match(r"^\s*%s = (\w+) (\S+)" % NAME, l).group(2)
-            for l in ops}
+            for l in ops if l not in stores}
     # types: an op's result type is its own for most ops; icmp gives i1; casts give the type after `to`
     typ = {}
     for l in ops:
+        if l in stores:
+            continue
         nm = re.match(r"^\s*(%s) =" % NAME, l).group(1)
+        if defs[nm] == "getelementptr":
+            typ[nm] = "ptr"
+            continue
         mm = re.match(r"^\s*%s = (\w+)(?: (?:nuw|nsw|exact|disjoint|samesign))* (.*)$" % NAME, l)
         opc, rest = mm.group(1), mm.group(2)
         if opc == "icmp":
@@ -141,7 +292,7 @@ def predicate(lines, a, b, label, k, why):
         for v in re.findall(NAME, lines[i]):
             if v in defs or v in back:
                 outside.add(v)
-    rawphi = os.environ.get("FE_PRED_RAWPHI") in ("1", "neg")
+    rawphi = os.environ.get("FE_PRED_RAWPHI") in ("1", "neg") or sp is not None   # a store loop: raw phis always
     negraw = os.environ.get("FE_PRED_RAWPHI") == "neg"   # the negative control: nothing held, uses after read V_K
     if negraw:
         need = []
@@ -155,19 +306,25 @@ def predicate(lines, a, b, label, k, why):
         if v not in typ:
             why.append("%s: no type for %s" % (label, v))
             return False
+    # FE_PRED_STORE's loops: the holds after the loop (exit_holds), not in it
+    xh = sp is not None and not negraw
     new = [lines[s]] + phis
     val = {1: {v: v for v in list(back) + list(defs)}}   # value of V in copy k
     new += ops
     held = {v: v for v in need}                        # H_1
     flag = cond                                         # go_1 (or st_1)
+    gos = [cond]                                        # go_1 .. go_K
     for c in range(2, k + 1):
         m = {p: val[c - 1][bv] if bv in val[c - 1] else bv for p, (_, bv) in back.items()}
         for d in defs:
             m[d] = ren(d, c)
         val[c] = {v: m[v] for v in list(back) + list(defs)}
-        new += [subst(l, m) for l in ops]
+        if sp is None:
+            new += [subst(l, m) for l in ops]
+        else:
+            new += store_copy(ops, m, sp, c, flag, ind, val[c - 1])
         ccond = m.get(cond, cond)
-        for v in need:
+        for v in (need if not xh else []):
             h = "%%bdch%d.%s" % (c, v[1:].strip('"'))
             if cont_on_true:
                 new.append("%s%s = select i1 %s, %s %s, %s %s" % (ind, h, flag, typ[v], val[c][v], typ[v], held[v]))
@@ -180,6 +337,7 @@ def predicate(lines, a, b, label, k, why):
         else:
             new.append("%s%s = select i1 %s, i1 true, i1 %s" % (ind, f, flag, ccond))
         flag = f
+        gos.append(f)
     new.append("%sbr i1 %s, label %s, label %s%s" % (ind, flag, t_true, t_false, tail))
     # phis take H_K of their back-edge value
     for i in range(1, 1 + len(phis)):
@@ -190,6 +348,14 @@ def predicate(lines, a, b, label, k, why):
         inc = re.sub(r"\[\s*%s,\s*%s\s*\]" % (re.escape(bv), re.escape(me)), "[ %s, %s ]" % (hv, me), mp.group(4))
         new[i] = "%s%s = phi %s %s" % (mp.group(1), p, mp.group(3), inc)
     # uses after the loop read H_K
+    if xh:
+        pre = exit_holds(lines[a + 1:s], need, val, gos, k, me, typ, cont_on_true, ind)
+        post = exit_holds(lines[e:b], need, val, gos, k, me, typ, cont_on_true, ind)
+        if pre is None or post is None:
+            why.append("%s: a value used after the loop is not read through an exit block's phi" % label)
+            return False
+        lines[a + 1:b] = pre + new + [""] + post
+        return True
     om = {v: held[v] for v in need if v in outside}
     if negraw:
         om = {v: val[k][v] for v in outside if v in val[k]}
@@ -237,10 +403,25 @@ def run(tmp):
     lines = text.split("\n")
     a, b = func_range(lines, kern)
     n0 = sum(1 for l in lines[a:b + 1] if re.match(r"^\s+(%s = |store |br |ret |call )" % NAME, l))
+    # FE_PRED_STORE: single-block loops with a store, counted or not, in a kernel whose only memory access is that one
+    # store (no load, no call, one store in the whole function)
+    sloops = set()
+    if os.environ.get("FE_PRED_STORE") in ("1", "neg"):
+        fl = lines[a:b + 1]
+        nst = sum(1 for l in fl if re.match(r"^\s+store ", l))
+        nld = sum(1 for l in fl if re.match(r"^\s+(%s = )?(load|call|invoke) " % NAME, l)
+                  or re.search(r"= (load|call|invoke|atomicrmw|cmpxchg) ", l))
+        if nst == 1 and nld == 0:
+            for h in single:
+                hs, he = block_span(lines, a, b, h)
+                if any(re.match(r"^\s+store ", l) for l in lines[hs + 1:he]):
+                    sloops.add(h)
+                    if h not in cand:
+                        cand.append(h)
     done, why = [], []
     for h in cand:
         a, b = func_range(lines, kern)
-        if predicate(lines, a, b, h, k, why):
+        if predicate(lines, a, b, h, 2 if h in sloops else k, why, store_ok=h in sloops):
             done.append(h)
     if not done:
         open(dst, "w").write(text)
@@ -257,8 +438,10 @@ def run(tmp):
     a, b = func_range(rl, kern)
     n1 = sum(1 for l in rl[a:b + 1] if re.match(r"^\s+(%s = |store |br |ret |call )" % NAME, l))
     open(dst, "w").write(res)
-    print("fe_predicate: %s %d loop(s) predicated x%d (%s)%s; %d -> %d instructions" % (
-        kern, len(done), k, " ".join(done), ("; not: " + "; ".join(why)) if why else "", n0, n1))
+    sd = [h for h in done if h in sloops]
+    print("fe_predicate: %s %d loop(s) predicated x%d (%s)%s%s; %d -> %d instructions" % (
+        kern, len(done), k, " ".join(done), ("; store-predicated x2: %s" % " ".join(sd)) if sd else "",
+        ("; not: " + "; ".join(why)) if why else "", n0, n1))
 
 
 if __name__ == "__main__":
