@@ -520,6 +520,7 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   source. All knobs off when unset (checked byte for byte at each step).
 
 ## Later (small ideas, one line each)
+- (12-06) Every sensitivity fork recomputes all 221 earliest_disturbance calls (nest3 r7 0.31; read sets ~41.5 k pins, i.e. global); 50.7 % give the base run's result exactly, but `hit` (a global minimum) needs the search; the incremental path already covers sensitivity forks. No cheap exact saving seen.
 - (12-05) a18's growth gives back delay where it re-routes a detour: 11 of 118 growths gained under a quarter of an
   element, and each was padded again. Insertion before the tail keeps the exit route (1 of 31 then); splitting the
   least-detoured hop is next. Needs a multi-kernel A/B (npnr/data/race/README.md).
