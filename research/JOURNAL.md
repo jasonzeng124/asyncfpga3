@@ -15081,3 +15081,13 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
   sized constraints below slack (auto/ca_1.txt). Its x2 control is clean on every seed. An unclean route is not a
   result, so nest3 counts against x4.
 - **Still out:** quadrec, varshift and a few seeds (11 tasks).
+
+### progress 20:31 (u4 43 / 48: x4 does NOT meet its rule -- varshift +6.6 % (s1 / s2; predicted slower before any route) and nest3 NOT CLEAN on 4 / 4; geomean -15.9 % over 39 clean pairs)
+- **Means against the x2 routes:** xorshift -35.7, countloop -32.3, twoloops -29.8 (3 seeds), quadrec -21.2, brhash
+  -14.9, lfsrfind -6.5, nested -5.3 (2 seeds), horner -4.9, fold64 -3.8, iterative_sqrt -2.4, varshift +6.6 (2 seeds).
+- **Still out:** nested s1 / s2, twoloops s4, varshift s3 / s4.
+- **Rule:** it needs no kernel mean above +3 %, so x4 does not become step 4d's count globally. Per-kernel reasons:
+  - varshift: a serial data recurrence with little loop overhead to share, as its RTL said (1.142);
+  - nest3: its x4 route cannot be sized clean.
+- **The gainers** are the loops whose trip is mostly loop-control overhead. A structural criterion for that waits for
+  the last 5 tasks.
