@@ -15065,3 +15065,11 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
 - **Next:** C goes into the frontend as code. fe_unroll lifts the memory refusal, and frontend.sh keeps the unrolled
   form only where every controller is banked or has at most 2 accessors; otherwise it remakes the kernel rolled. This
   is the v22 ingredient. The dump split still waits for u4 (14 / 48), because of memo keys.
+
+### progress 18:29 (**criterion C ADOPTED as code**: fe_unroll's memory refusal lifted, and frontend.sh keeps the unrolled form only where every controller is banked or has at most 2 accessors; the census changes exactly C's 12 suite kernels, each byte-identical to its A/B fixture)
+- **What:** bdc/fe_unroll_check.py (new) asks bdc whether a controller is banked. The census over all 111 fixtures
+  (research/data/unrollmem/census_C.txt) changes the 12 C kernels, plus matrix, which is not a suite kernel.
+- **Unchanged:** the 9 kernels C keeps rolled, and the LSQ fallbacks (fill included).
+- **Fixtures and memo:** cloud/fixtures for the 13 are regenerated; cache_v11.tsv has their rows.
+- **v22's ingredients on HEAD now:** storegen, bank and C. Still waiting: the dump split (cells/gls), until u4
+  (AUTO_CKPT, in flight) is done.

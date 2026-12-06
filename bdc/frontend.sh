@@ -224,7 +224,9 @@ fi
 # FE_UNROLL_N (opt-in, 2026-12-06, research/data/unroll4): the unroll count, default 2. Unset: unchanged.
 UNROLL_N=${FE_UNROLL_N:-2}
 echo "== $KERNEL: 4d/8 loop-unroll innermost counted loops x$UNROLL_N =="
-python3 bdc/fe_unroll.py "$COMP/clang.opt.ll" "$COMP/clang.opt.un.ll" "$UNROLL_N" "$OPT" "$KERNEL" || fail "loop-unroll"
+python3 bdc/fe_unroll.py "$COMP/clang.opt.ll" "$COMP/clang.opt.un.ll" "$UNROLL_N" "$OPT" "$KERNEL" > "$COMP/unroll.txt" \
+  || { cat "$COMP/unroll.txt"; fail "loop-unroll"; }
+cat "$COMP/unroll.txt"
 require_nonempty "$COMP/clang.opt.un.ll" "loop-unroll"
 mv "$COMP/clang.opt.un.ll" "$COMP/clang.opt.ll"
 
@@ -418,14 +420,19 @@ if grep -q "loop(s) predicated" "$COMP/predicate.txt"; then
 fi
 
 # ---------------------------------------------------------------------------
-# FE_UNROLL_MEMOK=1 (opt-in, 2026-12-06; PROGRAM, owner 2026-12-06 03:50 UTC, "surely you can just chain arbiters";
-# research/data/unrollmem/): step 4d also unrolls loops whose copies add memory accesses, which bdc's arbiter tree takes
-# (bdc/mem.py _emit_port_arb_tree). Where Dynamatic then places an LSQ (bdc lowers none), the kernel is made again from
-# the start without the knob, i.e. exactly as it is unset. Unset: nothing here runs.
+# Step 4d's memory refusal is lifted (since 2026-12-06, no knob; PROGRAM, owner 2026-12-06 03:50 UTC, "surely you can
+# just chain arbiters"; research/data/unrollmem RESULT): a loop whose copies add memory accesses is unrolled, and the
+# unrolled form is kept only under criterion C -- every controller has at most 2 accessors or bdc banks it
+# (bdc/fe_unroll_check.py) -- and only if Dynamatic placed no LSQ (bdc lowers none). Otherwise the kernel is made again
+# from the start with FE_UNROLL_MEMOK_FALLBACK=1 (frontend.sh's own switch), i.e. exactly as before the lift. Measured:
+# C's kernels 46 pairs -33.3 %, what it keeps rolled +12.4 % had it been unrolled (a 3-way tree up to +55 %).
 # ---------------------------------------------------------------------------
-if [ "${FE_UNROLL_MEMOK:-0}" = 1 ] && grep -q ' = lsq\[' "$COMP/handshake_transformed.mlir"; then
-  echo "== $KERNEL: FE_UNROLL_MEMOK: the unrolled form has an LSQ; made again rolled (the knob unset) =="
-  exec env FE_UNROLL_MEMOK=0 bash "$0" "$KERNEL"
+if grep -q "memory accesses added" "$COMP/unroll.txt" && [ "${FE_UNROLL_MEMOK_FALLBACK:-0}" != 1 ]; then
+  if grep -q ' = lsq\[' "$COMP/handshake_transformed.mlir" \
+     || ! python3 bdc/fe_unroll_check.py "$COMP/handshake_transformed.mlir"; then
+    echo "== $KERNEL: the unrolled form has an LSQ or fails criterion C; made again rolled =="
+    exec env FE_UNROLL_MEMOK_FALLBACK=1 bash "$0" "$KERNEL"
+  fi
 fi
 
 # Store loops (above): the form pays only as bdc's predicated store on the RAM's two ports; chained on one port it

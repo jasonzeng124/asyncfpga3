@@ -202,3 +202,27 @@ test_flatten_array s4 -27.6 predicted faster: HOLDS
   - What C keeps rolled (binary_search, dot2, gather, if_loop_1 / 2, iir, memsum, share_test_1, spmv): 36 pairs,
     geomean +12.4 %.
   - As written before the results, C is the unroll's rule in the next flow version, whose own run is its A/B.
+
+## ADOPTED as code (2026-12-06 19:0x UTC): criterion C, no knob
+
+- **bdc/fe_unroll.py:** the memory refusal is lifted. Its line says "memory accesses added (m0 -> m1)".
+  FE_UNROLL_MEMOK_FALLBACK=1 restores the refusal; it is frontend.sh's own switch, not a knob.
+- **bdc/fe_unroll_check.py (new):** C on the handshake MLIR.
+  - bdc/emit.py runs with the flow's memory knobs, so the form must emit.
+  - Every controller has at most 2 accessors, or it has 4 and bdc's BDC_MEM_BANK lines say it is banked.
+  - On the 21 A/B fixtures it gives exactly C's split: 12 hold, 9 fail.
+- **bdc/frontend.sh:** where accesses were added, the unrolled form is kept only if C holds and no LSQ appeared.
+  Otherwise the kernel is made again rolled.
+- **Census (census_C.txt, cenC.sh; all 111 fixtures, this tree):**
+  - the 12 C kernels change, each byte-identical to its A/B fixture in fixtures/: fir, image_resize, mul_example,
+    share_test_2, sobel, stencil_2d, sumi3_mem, test_bitint, test_flatten_array, test_stdint, vector_rescale,
+    video_filter;
+  - the 9 C refuses come out byte-identical to cloud/fixtures, unchanged;
+  - fill and the other LSQ fallbacks are unchanged;
+  - matrix changes too. It is not a suite kernel, and its harness fails rolled as well; this form is not measured;
+  - sum3 and test_memory_12 differ as they did before this change (storegen/census.txt), for reasons unrelated to 4d
+    or 4e.
+- **Fixtures:** cloud/fixtures/frontend for those 13 is regenerated. research/data/autorw/cache_v11.tsv gets their
+  "none" rows (label unrollmem, as the A/B wrote them at task start).
+- **Evidence:** the routed evidence is this A/B's routes (the same bytes). The RTL against the C is rtl1.sh's 21 / 21
+  PASS.

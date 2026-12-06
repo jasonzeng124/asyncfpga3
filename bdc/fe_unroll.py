@@ -18,10 +18,11 @@ pays the ring's handshake / control (the exit test, the condition's fork to ever
    a W*W/2-primitive divider in the preheader), an intrinsic call the input did not have, an undef left anywhere.
    Also refused: more loads / stores than the input had (each copy and the remainder is another accessor of the
    array's port, and bdc's port takes at most 2: bdc/emit.py _resolve_mem_accessors).
-   FE_UNROLL_MEMOK=1 (opt-in, 2026-12-06: research/data/bank, research/data/unrollmem) lifts that refusal: the copies'
-   accessors are then bdc's to take (the arbiter tree, bdc/mem.py _emit_port_arb_tree; or, with BDC_MEM_BANK=1, two
-   parity banks for an in-place pair's two copies), and bdc/frontend.sh makes a kernel whose unrolled form has an LSQ
-   again without the knob. Unset: unchanged.
+   That refusal is LIFTED since 2026-12-06 (no knob; research/data/unrollmem RESULT, criterion C): the copies'
+   accessors are bdc's to take, and the line says "memory accesses added". bdc/frontend.sh then keeps the unrolled
+   form only where every controller has at most 2 accessors or bdc banks it (bdc/fe_unroll_check.py), and no LSQ
+   appears; otherwise it makes the kernel again with FE_UNROLL_MEMOK_FALLBACK=1 (its own switch, not a knob), which
+   restores the refusal.
    Before the check, llvm.smin / smax / umin / umax / abs (SCEV writes the trip count of a loop with two exit bounds as
    a min) become icmp + select, exactly. Nothing unrolled (-pass-remarks=loop-unroll): KERNEL is written out unchanged.
 Prints one line: what was unrolled (or why not), and KERNEL's instruction count before / after."""
@@ -201,15 +202,17 @@ def run(tmp):
     if any(re.search(r"(^|[^a-z_])undef([^a-z_]|$)", l) for l in ol[a1:b1 + 1]):
         why.append("an undef left")
     mem = r"(= load |^\s*store )"
-    if os.environ.get("FE_UNROLL_MEMOK") != "1" and count(ol, a1, b1, mem) > count(t0, a0, b0, mem):
-        why.append("more memory accesses (bdc's port takes at most 2 accessors; the copies and the remainder add more)")
+    m0, m1 = count(t0, a0, b0, mem), count(ol, a1, b1, mem)
+    if os.environ.get("FE_UNROLL_MEMOK_FALLBACK") == "1" and m1 > m0:
+        why.append("more memory accesses (frontend.sh's fallback: criterion C does not hold on the unrolled form)")
     if why:
         open(dst, "w").write(text)
         print("fe_unroll: %s NOT unrolled (%s); %d instructions as before" % (kern, "; ".join(why), n0))
     else:
         open(dst, "w").write(out)
         print("fe_unroll: %s %d loop(s) unrolled x%d (%d outer and %d data-dependent loop(s) kept rolled); %d -> %d "
-              "instructions" % (kern, nun, n, len(outer) - len(keep), len(keep), n0, n1))
+              "instructions%s" % (kern, nun, n, len(outer) - len(keep), len(keep), n0, n1,
+                                  "; memory accesses added (%d -> %d)" % (m0, m1) if m1 > m0 else ""))
 
 
 if __name__ == "__main__":
