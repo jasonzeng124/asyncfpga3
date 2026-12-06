@@ -14977,3 +14977,15 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
   the ring carries.
 - **Recorded:** research/data/storegen/README.md "IV-test exit", and research/data/storegen/ivtest/ (diff, fixture,
   request, results). bdc/fe_predicate.py is back to HEAD; v21sg's form is the one that goes into v22.
+
+### progress 11:27 (varshift's critical cycle read on a local v21 route: the loop-invariant v's ring is ON it; hoisting it bounds -13.7 %; three wiring-only units on acc's chain; leads recorded, none built)
+- **The route:** varshift s1, flow v21, run locally for its timed graph (iteration 0: P 32927 ps per x2 trip).
+- **What the cycle is:** v is carried round the loop (umux2, ufork14, links, ucond_br16), and its four-phase return
+  couples one trip's end to the next trip's start.
+  - Deleting v's ring from the graph bounds a hoist at -13.7 % (countloop's bound was -0.9 %).
+  - What remains is acc's 8 units in series. Three of them do no logic: `acc >> 27` twice, cut by k's 3-way fork,
+    and `k & 7`, cut by an extui.
+- **Census:** casts (trunci / extui / extsi) are not fusable, so they cut regions in 6 headline kernels (varshift,
+  image_resize, video_filter, lfsrfind, gather, memsum). On varshift's cycle that is one unit, about 5 %.
+- **Recorded:** research/data/varshift_cycle/README.md, with the scripts. Not built: the total bound is short of the
+  -38 % varshift needs, and it reaches one kernel above 1.5x.
