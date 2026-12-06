@@ -15181,3 +15181,7 @@ Toolchain: image TC (toolchain.sh not rerun: no build planned in the job's last 
   tested locally before it is committed). Board: item 67 seeds 2-4 open; run board_vs_gls_suite.py on each seed as it lands.
 ### progress 23:08 (session end: um_b task 30 (sobel s4) still RUNNING at the job's end; lock cleared)
 - Nothing else changed since the state note above; the next job's first session starts from the 22:33 "First steps".
+
+## Session 2026-12-06 23:32 UTC -- cluster-research-31983871-1 (new job, ends 2026-12-08 23:30 UTC; fresh /tmp; PROGRAM read through 3d1b548c6d, nothing new) -- (in progress)
+Toolchain: (toolchain.sh next)   Seeds: n/a yet
+### progress 23:32 (lock taken; um_b task 30 (sobel s4) still RUNNING at the cluster's 22:32 UTC status; first steps as the 22:33 note says)
