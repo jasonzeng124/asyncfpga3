@@ -48,3 +48,17 @@ them. Its README named what would pay: the two stores in parallel on the RAM's t
 - **FILED 2026-12-06 03:3x UTC**, after its task 1 ran here to the first routed iteration: fill s1 iteration 0 P = 24411 ps
   per trip (12.2 ns per iteration; v20's fill 17.7, v20fp's chained pair 22.5), EQUIVALENT, ffmux-clean, rule CLEAN. One
   iteration of one seed: not the A/B's number (call latency after the flow's loop and trims, 4 seeds).
+- **RESULT (done 2026-12-06 06:1x UTC): the rule is MET.** 4 / 4 PASS, 4/4 m50 draws rule-CLEAN, EQUIVALENT, ffmux-clean
+  (rw=none, memo@storepred). Call latency (lat_call_sum_ns, 5 calls), arm / v20's same seed:
+
+  | seed | arm | v20 | change |
+  |---|---|---|---|
+  | 1 | 1476 (sdf 7a8dcd90, the route the local task 1 made too) | 1884 | -21.7 % |
+  | 2 | 1386 | 1794 | -22.7 % |
+  | 3 | 1326 | 1752 | -24.3 % |
+  | 4 | 1404 | 1698 | -17.3 % |
+
+  Mean -21.5 %; predicted -25 % (-10 .. -45). No seed is worse. fill goes from 2.97x Dynamatic to about 2.3x on this ratio
+  (the headline's own figure waits for its table). By the rule, the pair becomes the frontend's store-loop predicated form
+  (fe_predicate.py), with BDC_PSTORE as code, by the usual A/B; fill's x2 form is hand-written until then.
+  research/data/deadsel tests the next step on it: the holds of x and j are dead on exit.

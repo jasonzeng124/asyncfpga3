@@ -14791,3 +14791,23 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
     (gather, memsum, spmv slower), all -18 %.
   - NOT committed yet: task 1 of each (binary_search s1 tree, mul_example s3 banked) is running here first (/tmp/bot/um/t1a,
     t1b).
+
+### progress 06:21 (**suite13t_s5a_v21ps: fill's two stores in parallel -21.5 % call latency (mean, 4 / 4 seeds -17.3 .. -24.3 %), the rule MET**; unroll A/B FILED; deadsel testbed (fill's dead-on-exit holds) checked, its A/B being run here as task 1)
+- **v21ps:** 4 / 4 PASS rule-CLEAN, EQUIVALENT. Call latency 1476 / 1386 / 1326 / 1404 against v20's 1884 / 1794 / 1752 / 1698.
+  The farm's s1 is the local route byte for byte (sdf 7a8dcd90). By its rule, the pair becomes the frontend's store-loop
+  predicated form with BDC_PSTORE as code, by the usual A/B (research/data/twostore/README.md).
+- **suite13t_s5a_v21um_a / _b FILED** (ff6690410b; 40 + 40 tasks). Local task 1 of each, iteration 0: EQUIVALENT,
+  ffmux-clean.
+  - binary_search s1 P 56931 per 2-iteration trip, about +3 % per iteration against v20's 27717. Its cycle runs both
+    copies' probes in series (each address depends on the previous compare) through the port, 19.8 ns of the 56.9. That
+    is the owner's "deeper tree on a hot port" case.
+  - mul_example s3 (banked) P 28325 per trip, -30 % per iteration.
+- **deadsel (research/data/deadsel):** in fill's x2 form, x's hold (select4) and j's mask are on v21ps's critical cycle.
+  Both values are dead when the loop exits (not returned, not read by the exit test).
+  - fill_x2d.c drops them. C 592 / 592 equal to the original; the negative control (s unmasked) differs on 279.
+  - Fixture by fill_x2's own recipe, which reproduces fill_x2_forcemc byte for byte.
+  - RTL PASS 5/5 in all three modes; the negative control FAILS 3/5.
+  - A/B suite13t_s5a_v21pd written (against v21ps's arm; predicted -15 % call latency, rule mean <= -5 %, no seed worse).
+    Its task 1 runs here first (/tmp/bot/um/t1pd).
+  - Among the 9 predicated kernels, only ipow has such a value (b). The rule's reach is fill and ipow.
+- **Farm:** tree_cov 26 / 32; v21bk submitted; dumpval_61_r1_c submitted; ouredge38_v20_a 35 / 38, _b 22 / 38.
