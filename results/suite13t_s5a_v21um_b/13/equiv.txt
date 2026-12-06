@@ -1,0 +1,42 @@
+1. CELLS  routed JSON 10743 bels, bitstream 10742 bels, common 10742
+2. CONFIG  compared {'BUFGCTRL': 1, 'CARRY4': 131, 'SLICE_FFX': 2084} (FF INIT/set-reset, CARRY4 carry-in, BUFG/BSCAN parameters)
+2b. DSP48E1  9 compared: control words (OPMODE/ALUMODE/INMODE/CARRYINSEL/CARRYIN), register/input parameters, drivers of every data pin the modelled function reads
+2c. RAMB18E1  4 compared: configuration (mode, widths, output register, write mode, INIT_A/SRVAL_A, INIT content), effective CLK/EN/RST and port B enable, drivers of every ADDR/DI/DIP/WE pin
+3. CONNECTIVITY  33479 pins with the same driver on both sides
+   driver->sink pairs: json 35187, bits 49382, common 33479
+4. LUT FUNCTIONS  8070 LUTs compared, 8070 identical over every input assignment
+5. ROUTING  12670 nets with identical pip sets, 0 differ (1 of the equal ones only after removing pips to dead bels); 2 constant nets compared by sink in 3, not by pip
+
+DIFFERENCES (8 kinds):
+       1  BUFGCTRL I1 unconnected in JSON, connected on the board by the mux's all-zero default (deselected)
+            BUFGCTRL_X0Y0/BUFGCTRL/I1 <- ('const', 1)
+   12933  LUT pin unconnected in routed JSON, constant 1 on the board, gen.py ties 0 (harmless iff section 4 finds the function identical)
+            SLICE_X0Y23/A/A2
+            SLICE_X0Y23/A/A3
+            SLICE_X0Y23/A/A4
+            SLICE_X0Y23/A/A5
+    1708  PS7 input tied to a constant in JSON, not modelled (outside ps7_pins.py)
+            PS7_X0Y0/PS7/DMA0ACLK <- ('const', 0)
+            PS7_X0Y0/PS7/DMA0DAREADY <- ('const', 0)
+            PS7_X0Y0/PS7/DMA0DRLAST <- ('const', 0)
+            PS7_X0Y0/PS7/DMA0DRTYPE0 <- ('const', 0)
+      90  bits-only always-on ppip the JSON does not list (no bits: a fixed wire)
+            ('DSP48_X0Y27/DSP48E1', 'ACOUT0'): [('DSP_R_X7Y65/DSP_1_ACOUT0', 'DSP_R_X7Y65/DSP_ACOUT0')]
+            ('DSP48_X0Y27/DSP48E1', 'ACOUT1'): [('DSP_R_X7Y65/DSP_1_ACOUT1', 'DSP_R_X7Y65/DSP_ACOUT1')]
+            ('DSP48_X0Y27/DSP48E1', 'ACOUT10'): [('DSP_R_X7Y65/DSP_1_ACOUT10', 'DSP_R_X7Y65/DSP_ACOUT10')]
+            ('DSP48_X0Y27/DSP48E1', 'ACOUT11'): [('DSP_R_X7Y65/DSP_1_ACOUT11', 'DSP_R_X7Y65/DSP_ACOUT11')]
+       1  cell in routed JSON, not configured by the bits (it has NO loads)
+            SLICE_X23Y40/F7BMUX SELMUX2_1 bridge_i.udut.ucontrol_merge5.$abc$25097$auto$blifparse.cc:557:parse_blif$25100.
+       1  json pips that ARE in the bits but reach no live sink (routing to a dead bel)
+            ('SLICE_X23Y39/D6LUT', 'O6'): 4 pips, e.g. [('CLBLL_L_X16Y39/CLBLL_LOGIC_OUTS11', 'INT_L_X16Y39/NL1BEG2'), ('INT_L_X16Y39/NL1BEG2', 'INT_L_X16Y40/BYP_ALT2')]
+    1044  pin unconnected in routed JSON, same constant (0) on the board as gen.py's tie
+            SLICE_X0Y26/A5FF/SR
+            SLICE_X0Y27/C5FF/SR
+            SLICE_X0Y27/D5FF/SR
+            SLICE_X0Y28/A5FF/SR
+    1925  pin unconnected in routed JSON, same constant (1) on the board as gen.py's tie
+            SLICE_X0Y31/A/A6
+            SLICE_X0Y31/C/A6
+            SLICE_X0Y36/D/A6
+            SLICE_X0Y39/B/A6
+VERDICT: EQUIVALENT (only the benign kinds above)
