@@ -1004,3 +1004,41 @@ npnr/data/v18sizer/tally.tsv.
 - **01:06 UTC:** v20b's fixture gate stopped all 48 tasks in seconds because my desktop checksums used a locale sort. Its
   fixtures were right (all 48 match under LC_ALL=C). Refiled as **np_race_er_v20c**, the same script sorting with
   LC_ALL=C. Read v20c only.
+
+## 2026-12-06 04:43 UTC -- race check every round: farm A/B np_race_er_v20c, 45 of 48 tasks: rounds -14.5 %, none more, 45 / 45 PASS rule-clean, call latency within +-1.6 % per kernel
+- **Setup:** flow v20 (abcc4c60ad) + race_every_round.patch, against suite13t_s5a_v19u_1..4 at the same (kernel,
+  seed). Per task: npnr/data/race/farm_v20c_45.txt (npnr/data/race/farm_ab.py).
+- **Pairing:** every task's first sizer run repeats v19u's rounds 1-2. Later sizer runs (sizer_1, 5 tasks) start
+  from what the first left, so they differ as they should.
+- **Sizer rounds:** 338 -> 289 (0.855). Per task: 37 fewer (-1 x28, -2 x6, -3 x3), 8 the same, **none more**.
+  - Per kernel: brhash 21 -> 16, countloop 38 -> 33, fold64 23 -> 17, horner 44 -> 38, iterative_sqrt 20 -> 16,
+    lfsrfind 40 -> 37, nest3 24 -> 22, nested 22 -> 18, quadrec 25 -> 21, twoloops 28 -> 25, varshift 41 -> 34,
+    xorshift 12 -> 12.
+- **Sizer seconds:** 147,474 -> 105,104 (0.713). Rule wall 0.733, task wall 0.792. These compare two requests on
+  different nodes and hours (xorshift's identical routes moved -5 .. -24 %), so the rounds are the hard number.
+- **Status:** 45 / 45 PASS, rule-clean.
+- **Call latency** (lat_call_sum_ns, ratio to the same seed, mean and range over seeds):
+
+  | kernel | mean | range |
+  |---|---|---|
+  | brhash | -0.01 % | -0.4 .. +0.3 |
+  | countloop | +0.64 % | 0 .. +2.0 |
+  | fold64 | +0.03 % | |
+  | horner | -1.57 % | -6.2 .. 0 |
+  | iterative_sqrt | 0 | |
+  | lfsrfind | +0.50 % | 0 .. +1.0 |
+  | nest3 | +0.11 % | |
+  | nested | +0.15 % | -0.5 .. +1.2 |
+  | quadrec (3 seeds) | -0.10 % | |
+  | twoloops (3 seeds) | +1.24 % | -0.1 .. +1.9 |
+  | varshift | -0.57 % | -2.2 .. 0 |
+  | xorshift (3 seeds) | 0 | sdf identical |
+
+- **My prediction** (the request's header): rounds -10 to -20 %, which held (-14.5 %), with no task +1 (none). Sizer
+  wall -10 to -20 %: -29 %, but that is cross-request. Latency within +-2 % per kernel: held.
+- **Still out:**
+  - task 10 (twoloops s1, v19u's PNR-TIMEOUT) and task 21 (nested s2) are running;
+  - task 48 (xorshift s4) failed on the farm in 4 s with no output; xorshift is identical on its other three seeds.
+  - I'll add the two when they land.
+- **Ask:** with READY (the patch is npnr/data/race/race_every_round.patch, one line of research/tools/inplace/
+  size_step.sh; it applies to v20, and v21 has the same file), take it into the next flow version.

@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **04:43 UTC 12-06: race check every round, farm A/B (np_race_er_v20c), 45 / 48: rounds 338 -> 289 (-14.5 %), no
+  task more, 45 / 45 PASS rule-clean, call latency within +-1.6 % per kernel mean; READY posted to research**
+  (FOR-RESEARCH 04:43, npnr/data/race/farm_v20c_45.txt).
+  - Tasks 10 (twoloops s1) and 21 are still running; 48 failed farm-side.
+  - **Next:** add the last two; then 6d on flow v21 (rule6 is in it), within the ~3 points / day pace.
 - **02:01 UTC 12-06: rule6 LANDED in research's flow v21 (a919617082): 61 / 61 SAME at both bands, rule wall 0.830 of
   v20's.** My next rule patches go on v21.
   - **Farm A/B np_race_er_v20c, 6 of 48 tasks back, every pair check ok (rounds 1-2 as v19u):**
