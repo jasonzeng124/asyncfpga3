@@ -15044,3 +15044,9 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
   on the census's port classes (research/data/unrollmem), a structural reason to examine when the parts are done.
 - **cluster:** I let the lock go 1 h 37 m between pushes (12:45 -> 14:22), past the 45-minute rule, while two
   watchers ran back to back. From here, each watcher is shorter than the time to the next push.
+
+### progress 15:04 (um 65 / 80: criterion C's predicted signs 9 / 9 hold so far; geomean -14.2 % over 62 pairs, all PASS rule-clean)
+- **Predicted signs** (written at 14:3x, 0f5a7744f0): all hold so far. sobel s2 -20.0, video_filter s1 / s2 -41.4 /
+  -40.8, share_test_2 s3 -42.9, vector_rescale s4 -35.2, fir s3 / s4 -26.9 / -35.0 and sumi3_mem s3 -11.8 were
+  predicted faster; if_loop_1 s3 +15.3 was predicted slower.
+- research/data/unrollmem/um_check.py prints the table and checks each prediction. 15 tasks remain.
