@@ -237,7 +237,7 @@ mv "$COMP/clang.opt.un.ll" "$COMP/clang.opt.ll"
 # select per handed-on value holding it at that copy; anything else (memory, calls, dividers, more blocks) is left as
 # it is. On the hand-built single-loop testbed collatz went 13.78 -> 9.89 (x2) / 8.01 (x4) ns per iteration.
 # ---------------------------------------------------------------------------
-PRED_K=4
+PRED_K=${FE_PRED_K:-4}   # FE_PRED_K (opt-in, 2026-12-06, research/data/pred8): the copies per trip; unset 4 as before
 echo "== $KERNEL: 4e/8 predicated data-dependent innermost loops x$PRED_K =="
 python3 bdc/fe_predicate.py "$COMP/clang.opt.ll" "$COMP/clang.opt.pr.ll" "$PRED_K" "$OPT" "$KERNEL" > "$COMP/predicate.txt" \
   || { cat "$COMP/predicate.txt"; fail "predicate"; }
