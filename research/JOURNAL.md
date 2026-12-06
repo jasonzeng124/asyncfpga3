@@ -15058,3 +15058,10 @@ Toolchain: image TC patches 0d42657914fc25d3 (toolchain.sh ok, nextpnr 6e5d22447
   it. In flow mode with BDC_MEM_BANK=1 and BDC_MEM_2PORT the adoption's emission is byte-identical (adopt.txt), so the
   two parts build the same circuits.
 - **Predicted signs:** 15 / 15 hold. Still out: video_filter s3 / s4 and sobel s3 / s4 (farm), and the four reruns.
+
+### progress 18:27 (**um RESULT: rule (2) MET, the banked class -41.0 % over 24 pairs; criterion C's predicted signs 20 / 20 hold; C overall -33.3 % over 46 pairs**; rule (1) not met: five tree kernels +9 .. +55 %)
+- **Data:** 78 of 80 pairs. The 4 farm failures were rerun locally (PASS rule-clean). sobel s3 / s4 are still on the
+  farm. research/data/unrollmem/README.md RESULT.
+- **Next:** C goes into the frontend as code. fe_unroll lifts the memory refusal, and frontend.sh keeps the unrolled
+  form only where every controller is banked or has at most 2 accessors; otherwise it remakes the kernel rolled. This
+  is the v22 ingredient. The dump split still waits for u4 (14 / 48), because of memo keys.

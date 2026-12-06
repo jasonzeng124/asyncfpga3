@@ -132,3 +132,73 @@ either banked by bdc or has at most 2 kernel accessors. That is, the unroll may 
 
 If every predicted sign holds, C is the rule for the next flow version's A/B. A sign that fails is reported, and C
 does not land.
+
+## RESULT (suite13t_s5a_v21um_a / _b, 78 of 80 pairs; 2026-12-06 18:3x UTC): rule (1) NOT met, rule (2) MET; criterion C's predicted signs 20 / 20
+
+- **The parts:** um_a ran at 90bc0329a0, um_b at 4983081b16. um_b comes after the storegen / bank adoption, whose
+  flow-mode emission with BDC_MEM_BANK=1 + BDC_MEM_2PORT is byte-identical (research/data/storegen/adopt.txt).
+- **Farm failures:** um_b tasks 20-23 (if_loop_1 s4, if_loop_2 s3 / s4, iir s3) failed on the farm in 8 s. They were
+  rerun locally in worktrees at 4983081b16 (results_local/b20-b23).
+- **Still running:** sobel s3 / s4 (um_b 29 / 30).
+- **Quality:** every route PASS, draws 4/4 rule-CLEAN, EQUIVALENT.
+- **The table:** um_check.py prints call latency against v20's route of the same (kernel, seed) (control_v20.txt) and
+  checks each prediction:
+
+```
+binary_search        s1 -2.5 s2 -9.0 s3 -1.7 s4 -6.3  mean -4.9
+dot2                 s1 +6.3 s2 +7.8 s3 +10.3 s4 +13.1  mean +9.4
+fir                  s1 -30.8 s2 -29.1 s3 -26.9 s4 -35.0  mean -30.4
+gather               s1 +36.4 s2 +33.2 s3 +34.6 s4 +32.9  mean +34.3
+if_loop_1            s1 +27.1 s2 +9.6 s3 +15.3 s4 +14.2  mean +16.5
+if_loop_2            s1 +13.3 s2 +7.8 s3 +19.4 s4 +24.4  mean +16.2
+iir                  s1 -3.5 s2 -4.5 s3 +14.0 s4 -6.9  mean -0.2
+memsum               s1 +61.2 s2 +44.6 s3 +59.5 s4 +52.9  mean +54.6
+mul_example          s1 -47.0 s2 -30.2 s3 -42.4 s4 -32.0  mean -37.9
+share_test_1         s1 +2.6 s2 -4.1 s3 +8.4 s4 +5.0  mean +3.0
+share_test_2         s1 -46.0 s2 -39.0 s3 -42.9 s4 -42.2  mean -42.5
+sobel                s1 -22.5 s2 -20.0  mean -21.3
+spmv                 s1 -6.4 s2 -3.2 s3 -7.4 s4 +2.7  mean -3.6
+stencil_2d           s1 -24.2 s2 -27.6 s3 -24.7 s4 -27.2  mean -25.9
+sumi3_mem            s1 -20.4 s2 -17.8 s3 -11.8 s4 -20.0  mean -17.5
+test_bitint          s1 -19.5 s2 -17.9 s3 -15.8 s4 -17.5  mean -17.7
+test_flatten_array   s1 -33.2 s2 -21.8 s3 -25.1 s4 -27.6  mean -26.9
+test_stdint          s1 -50.3 s2 -43.4 s3 -37.0 s4 -37.8  mean -42.1
+vector_rescale       s1 -29.8 s2 -44.5 s3 -40.7 s4 -35.2  mean -37.5
+video_filter         s1 -41.4 s2 -40.8 s3 -36.8 s4 -35.1  mean -38.5
+geomean -14.2 over 78 pairs
+not PASS/clean: []
+sobel s1 -22.5 predicted faster: HOLDS
+sobel s2 -20.0 predicted faster: HOLDS
+video_filter s1 -41.4 predicted faster: HOLDS
+video_filter s2 -40.8 predicted faster: HOLDS
+share_test_2 s3 -42.9 predicted faster: HOLDS
+share_test_2 s4 -42.2 predicted faster: HOLDS
+vector_rescale s3 -40.7 predicted faster: HOLDS
+vector_rescale s4 -35.2 predicted faster: HOLDS
+video_filter s3 -36.8 predicted faster: HOLDS
+video_filter s4 -35.1 predicted faster: HOLDS
+fir s3 -26.9 predicted faster: HOLDS
+fir s4 -35.0 predicted faster: HOLDS
+if_loop_1 s3 +15.3 predicted slower: HOLDS
+if_loop_1 s4 +14.2 predicted slower: HOLDS
+if_loop_2 s3 +19.4 predicted slower: HOLDS
+if_loop_2 s4 +24.4 predicted slower: HOLDS
+stencil_2d s3 -24.7 predicted faster: HOLDS
+stencil_2d s4 -27.2 predicted faster: HOLDS
+sumi3_mem s3 -11.8 predicted faster: HOLDS
+test_flatten_array s4 -27.6 predicted faster: HOLDS
+```
+
+- **Rule (1) is NOT met.** The geomean is -14.2 % over 78 pairs, but five kernels' means are above +5 %: memsum +54.6,
+  gather +34.3, if_loop_1 +16.5, if_loop_2 +16.2, dot2 +9.4.
+- **Rule (2) is MET:** the banked class alone, with image_resize's v21bk pairs. mul_example, share_test_2, test_stdint,
+  vector_rescale, video_filter and image_resize: 24 pairs, geomean -41.0 %, the worst kernel -37.5 %, every pair faster.
+  So fe_unroll lifts its memory refusal where bdc banks the unrolled controller (BDC_MEM_BANK is already code).
+- **Criterion C** (written at 14:3x, 0f5a7744f0, before 30 of the 80 tasks were in): of its 22 predicted signs, 20 are
+  in and all 20 hold. Pending: sobel s3 / s4.
+  - C's at-most-2-accessor class (fir, sobel, stencil_2d, sumi3_mem, test_bitint, test_flatten_array): 22 pairs,
+    geomean -23.7 %, every pair faster (the worst -11.8 %).
+  - C overall (banked + at most 2): 46 pairs, geomean -33.3 %.
+  - What C keeps rolled (binary_search, dot2, gather, if_loop_1 / 2, iir, memsum, share_test_1, spmv): 36 pairs,
+    geomean +12.4 %.
+  - As written before the results, C is the unroll's rule in the next flow version, whose own run is its A/B.

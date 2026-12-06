@@ -1,4 +1,4 @@
-import subprocess,re,collections,math,sys
+import subprocess,re,collections,math,sys,os
 R='/tmp/bot/repo'
 ctl={}
 for l in open(R+'/research/data/unrollmem/control_v20.txt'):
@@ -10,6 +10,8 @@ rows=collections.defaultdict(dict); allr=[]; bad=[]; pred=[]
 for part in 'ab':
   for t in range(1,41):
     out=subprocess.run(['git','-C',R,'show',f'origin/claude/cluster:results/suite13t_s5a_v21um_{part}/{t}/result.txt'],capture_output=True,text=True).stdout.splitlines()
+    loc=f'{R}/research/data/unrollmem/results_local/{part}{t}/result.txt'   # farm failures rerun at the part's commit
+    if not out and os.path.exists(loc): out=open(loc).read().splitlines()
     if not out: continue
     l=out[0]; m=re.search(r'^(\S+) (\d) status=(\S+)',l)
     if not m: continue
