@@ -372,9 +372,9 @@ def main():
           f"    reg [31:0] mexp [0:{max(nexp, 1) - 1}];",
           "    integer c, r, i, k, bad, fails, mbase, inrun, timeouts, lastr; reg [31:0] q; time t0, tidle;"]
     # --store-late: every store station's completion, counted when it rises outside a run (see the option's help)
-    # (an instance line: the cell's name, its parameters if any, a name that starts with a letter; never the cell's
+    # (an instance line: the cell's name -- a plain or a predicated (BDC_PSTORE) store station --, its parameters if any, a name that starts with a letter; never the cell's
     # own `module` line, where a greedy match once split bdc_store_seq_10_32 into a "cell" and an instance "2")
-    sts = re.findall(r"^\s*(bdc_store\w*|bd_store\w*)\s+(?:#\s*\((?:[^()]|\([^()]*\))*\)\s*)?([A-Za-z_]\w*)\s*\(",
+    sts = re.findall(r"^\s*(bdc_p?store\w*|bd_store\w*)\s+(?:#\s*\((?:[^()]|\([^()]*\))*\)\s*)?([A-Za-z_]\w*)\s*\(",
                      text, re.M) if a.store_late else []
     if a.store_late:
         L += ["    integer slate = 0, sdone = 0;"]
@@ -438,7 +438,8 @@ def main():
           *[f'        $display("MEMTB ORDER {inst}{"" if ch else " (unchained: not judged)"}: %0d kernel access(es), %0d out of program order", ordn{j}, ordbad{j});'
             + (f" if (ordbad{j}) fails = fails + 1;" if ch else "") for j, (inst, ch) in enumerate(ordp)],
           *([f'        $display("MEMTB STORE-ORDER {len(sts)} store station(s): %0d completion(s), %0d after their call returned", sdone, slate);',
-             "        if (slate || sdone == 0) fails = fails + 1;"] if a.store_late else []),
+             "        if (slate || sdone == 0) fails = fails + 1;"] if a.store_late and sts else
+            ['        $display("MEMTB STORE-ORDER no store station: nothing to check");'] if a.store_late else []),
           f'        $display("MEMTB SUMMARY %s calls={ncalls} runs={a.runs} fails=%0d at %0t ps", fails ? "FAIL" : "PASS", fails, $time);',
           "        $finish;", "    end",
           "    initial forever begin #1000000;",

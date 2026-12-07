@@ -15435,3 +15435,7 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
 - 16:05 UTC: memtb.py's RAM-boundary monitor now covers bd_mem2p (port A; port B's ack_b in the host's quiet test): it
   watched nothing on v22's banked kernels before. video_filter knob arm: PASS, 12 RAMs watched, 0 violations; its
   negative control --keep-dco FAILS (10599 read-data changes under the acknowledge). Committed with the runs.
+- 16:12 UTC: **the call-end store order holds on all 18 suite memory kernels in flow v22's form** (memtb --store-late,
+  stores slowed to ~5 ns, RTL): 0 late completions, arrays right, 0 RAM-boundary violations with bd_mem2p now watched.
+  The store token's promise had been checked on fill only before. Two memtb defects fixed on the way (predicated store
+  stations unwatched; no-store kernels counted as failures). research/data/storetoken/sweep_v22/.
