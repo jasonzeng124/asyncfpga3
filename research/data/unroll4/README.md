@@ -53,3 +53,52 @@ geomean -15.0 % over 44 clean pairs (all 48 tasks in; nest3's 4 are not clean)
   (research/data/varshift_cycle: 10 units in series, all rising), so x4 doubles the chain and shares little overhead.
   What would separate the two classes is a timed-graph measure, the share of the trip that is loop control. That
   would be fitted on these same kernels, so it needs its own A/B.
+
+## A structural criterion (2026-12-07, a helper's analysis of the 96 routes above; in-sample) -- replication FILED as suite13t_s5a_v24u4r
+**The measure:** the x2 route's own timed critical cycle (auto/cyc_I.txt of the shipped iteration). Each stage on it is
+classed as O or D, all of its ps (chain, inter-wire, other) going to that class:
+- **O, per-trip overhead:** the loop header's mux / control_merge / merge / source / constant; the latch exit test (the
+  cmpi driving the steer that sends the control token back to its header) and the constant-step counter addi that
+  feeds it; the steers that test controls.
+- **D, per-iteration:** every other datapath op, including exit tests the unroller keeps in every copy (lfsrfind's
+  x == k) with their steers and merges.
+- **Links and forks** take the class of their channel's producer.
+
+The fixtures back the split: from x2 to x4, the loop block keeps its mux / merge / steer counts while the datapath ops
+double minus the counter and the test (countloop 7 -> 13, xorshift 14 -> 26, varshift 21 -> 41). lfsrfind is the
+exception: its exits are per copy.
+
+**The model (no free parameter):** per iteration, x4 / x2 = (O + 2D) / (2 (O + D)) = 1 - o/2, with o = O's share of P.
+
+| kernel | o (mean, s1-4) | model x4/x2 | measured call latency x4/x2 | measured loop period |
+|---|---|---|---|---|
+| xorshift | 1.00 | 0.50 | 0.643 | 0.613 |
+| countloop | 1.00 | 0.50 | 0.677 | 0.546 |
+| twoloops | 1.00 | 0.50 | 0.698 | 0.608 |
+| quadrec | 0.71 | 0.645 | 0.788 | 0.713 |
+| lfsrfind | 0.44 | 0.779 | 0.935 | 0.929 |
+| horner | 0.19 | 0.903 | 0.951 | 0.912 |
+| fold64 | 0.20 | 0.901 | 0.962 | 0.925 |
+| varshift | 0.17 | 0.916 | 1.046 | 1.035 |
+
+- brhash, iterative_sqrt, nested and nest3: P=NA (the event graph finds no steady state), so no o can be read. brhash
+  was a big winner (0.851).
+- **Ranking:** Spearman 0.95 on the 8 kernels (pred_rtl500: 0.48); 0.84 over 32 routes.
+- **Separation:** o >= 0.5 (the README's own "mostly", not tuned) separates the 4 big winners (lowest 0.71) from the
+  rest (highest 0.44) at the kernel level. Per route it misses quadrec s4 (0.49).
+- **What it does not do:**
+  - Magnitudes: the model overshoots (-50 % predicted against -30 .. -36 % measured). On 12 of the 16 winner routes the
+    x4 cycle moves to the data ring, which the x2 route cannot show. Call latency adds non-loop parts and x4's rolled
+    remainder.
+  - varshift's loss: the model cannot exceed 1. x4 lengthens varshift's per-iteration chain 1.11-1.27x (its delay
+    chain and wire); only the x4 netlist shows that.
+  - Where the same ring is critical in both, the mechanism holds: O4 / O2 is 1.03 on average and D roughly doubles
+    (17 pairs).
+- **Fitted vs a priori:** the classification was written with the outcome table in view, and one fix (lfsrfind's
+  per-copy exit steers counted as D, which the op counts support) moved the kernel nearest the threshold. So this is in
+  sample.
+- **Hence the replication on new seeds**, suite13t_s5a_v24u4r: 4 selected kernels plus lfsrfind and varshift as
+  controls that can fail, x2 and x4 at flow v24, seeds 5-8. The pass conditions are in its header.
+
+Scripts: u4pred/. extract.sh reads origin/claude/cluster into a /tmp data dir; classify.py and analyze.py read that
+dir; analyze.out holds every table, with per-route detail.

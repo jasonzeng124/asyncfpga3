@@ -15531,3 +15531,8 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
     lfsrfind and varshift as controls) is the replication. Its tasks 1 / 25 (countloop x4 / x2 s5) are running
     locally before filing.
   - HEAD's frontend with FE_UNROLL_N=4 makes the committed x4 fixtures byte for byte (6 / 6).
+- 23:46 UTC: **suite13t_s5a_v24u4r FILED** (48 tasks: x4 vs x2 at flow v24, seeds 5-8; countloop xorshift twoloops quadrec
+  selected by o >= 0.5, lfsrfind and varshift as controls; pass conditions in its header). Local tasks 1 / 25 routed and
+  reached the search phase.
+  xblock_cov: 30 / 32 in, all PASS 4/4 rule-clean EQUIVALENT (test_memory_8 s2 / s3 pending). oe24s1 (v24 video_filter
+  s1's GLS ladder) is at its ke META runs. ouredge38_v24 (4) and sc_v24s1 (1) are running.
