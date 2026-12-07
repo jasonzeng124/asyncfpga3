@@ -15384,3 +15384,7 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
   v14st2 A/B of =2 on in-place kernels (vector_rescale -19.4 %, image_resize -14.8 %, test_stdint -26.8 %), discounted
   because video_filter's loop has more work per iteration besides the join. If it holds, video_filter's headline ratio
   goes 1.19 -> about 1.01.
+- 12:44 UTC: BDC_STORE_LOOPTOKEN_MC=1, rtl_bench.sh on video_filter with flow v22's knobs (RTL_OPTIN=1 for bd_mem2p; arrays
+  after every call against oracle_mem.sh's C): flow PASS 1/1 3456 cycles at 0 ps / 16774 at 500 ps per arc; + knob PASS
+  1/1 2338 / 11168 (-32 / -33 %). RTL cycles are a crude predictor only; the routed A/B decides, and the prediction
+  above stands as written. The store-order check (memtb.py --store-late) is still running.

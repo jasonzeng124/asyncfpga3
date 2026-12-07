@@ -2688,6 +2688,16 @@ STORE_LOOPTOKEN_EXT = os.environ.get("BDC_STORE_LOOPTOKEN", "0") == "2"
 # with its stores. Graph surgery on test_stdint s1 (=2 + MEM_TOKLINK, research/data/storetoken/README.md): the ring off
 # the loop is worth up to -16 %, -37 % with a second RAM port. N stages let the loop run up to N iterations ahead.
 STORE_LOOPTOKEN_FIFO = int(os.environ.get("BDC_STORE_LOOPTOKEN_FIFO", "0") or 0)
+# BDC_STORE_LOOPTOKEN_MC=1 (opt-in, 2026-12-07; unset: byte-identical): with BDC_STORE_LOOPTOKEN, a block that holds the
+# stores of more than one controller no longer refuses them all. Each controller is judged on its own shape as before
+# and every eligible one gets its own completion token. The per-block join keeps only the stores of the controllers that
+# are not eligible, if any. Why this is the same construction: a controller's token orders only its own stores, so
+# that its ctrlEnd (and so memEnd and the call's results) or its loop's exit comes after every one of them. Its accesses
+# all sit in this block (=2 refuses a load outside it). So no access to another controller's array needs an order
+# against these stores: different controllers are different arrays (different RAMs). The taps of the loop's entry, index
+# and condition chain one fork per controller. video_filter (three arrays read and written in one block) is the suite's
+# case.
+STORE_LOOPTOKEN_MC = os.environ.get("BDC_STORE_LOOPTOKEN_MC", "0") == "1"
 SLT_FIFO_VALS = {}      # func name -> the channels above, filled by _store_looptoken, linked in Emitter.__init__
 
 
@@ -3134,7 +3144,8 @@ def _store_looptoken(func, nodes, per_mc, done_of, by_bb, producer, taken, hname
     store in one block B; B holds exactly one control_merge H with two operands and exactly one control-typed cond_br T
     (B's terminator), one of T's results is an operand of H (the back edge), the other (x) is the controller's ctrlEnd
     or an operand of a two-operand control_merge M whose control result is the controller's ctrlEnd; no other
-    controller's store in B. Anything else is left to the per-block join (and said so on stderr)."""
+    controller's store in B (BDC_STORE_LOOPTOKEN_MC=1 drops this one). Anything else is left to the per-block join (and
+    said so on stderr)."""
     allnodes = lambda: nodes + new_nodes
 
     def bbattr(n):
@@ -3218,7 +3229,7 @@ def _store_looptoken(func, nodes, per_mc, done_of, by_bb, producer, taken, hname
                 why(mc, f"accessors {bad} are not marked MC with no deps by Dynamatic's dependence analysis"); continue
             if any(_bb(nodes[p]) != b for p in loads):
                 why(mc, f"a load of it sits outside block {b}"); continue
-        if bb_stores[b] != len(stores):
+        if bb_stores[b] != len(stores) and not STORE_LOOPTOKEN_MC:
             why(mc, f"block {b} also holds another controller's store"); continue
         hs = [n for n in nodes if n.op == "control_merge" and _bb(n) == b]
         ts = [n for n in nodes if n.op == "cond_br" and _bb(n) == b and _atoms(n.type_sig)[-1] == CONTROL]
