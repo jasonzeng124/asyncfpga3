@@ -31,7 +31,7 @@ the PREVIOUS word on its port -- wrong values that are this model's, not the ker
 So by default every RAM port's DCO parameter is raised, in this testbench only, to cover the clock-to-out at this
 --route-ps (+ 3 arcs; 12 -> 23 at 0 ps, nothing at 350; a `MEMTB note:` line says so), as rule C requires of a route;
 --keep-dco keeps every emitted RAM delay (the negative control: spmv / sobel fail with it).  Either way a
-monitor on every bd_mem reports read data that changes while its acknowledge is already high (`MEMTB RAM-BOUNDARY`,
+monitor on every bd_mem (and port A of every bd_mem2p) reports read data that changes while its acknowledge is already high (`MEMTB RAM-BOUNDARY`,
 counted in the summary as a failure), and the RAM model's setup violations and the port's one-hot check are printed
 and counted, not left in run.log.
 
@@ -321,13 +321,18 @@ def main():
               ", ".join(sorted(set("%s %s" % (k.rpartition("_")[2], v) for k, v in over.items())))))
     rams = []          # every bd_mem instance path under dut
     port_rams = {}     # port instance -> its bd_mem paths
+    rams_2p = set()    # those that are bd_mem2p (a second, write-only port: ack_b)
     for pm, body in re.findall(r"^module\s+(\w+)(.*?)^endmodule", text, flags=re.S | re.M):
-        um = re.findall(r"\bbd_mem(?:_ff)?\s*#\s*\((?:[^()]|\([^()]*\))*\)\s*(\w+)\s*\(", body)
+        # bd_mem2p (cells/rtl/optin, BDC_MEM_2PORT / BDC_MEM_BANK): its port A has bd_mem's ram_clk / ack / rdata, so
+        # the boundary monitor below watches it unchanged; its write-only port B adds ack_b to the quiet test
+        um = re.findall(r"\bbd_mem(?:_ff|2p)?\s*#\s*\((?:[^()]|\([^()]*\))*\)\s*(\w+)\s*\(", body)
+        twop = set(re.findall(r"\bbd_mem2p\s*#\s*\((?:[^()]|\([^()]*\))*\)\s*(\w+)\s*\(", body))
         if not um:
             continue
         for inst in re.findall(r"\b" + re.escape(pm) + r"\s*(?:#\s*\((?:[^()]|\([^()]*\))*\))?\s*(\w+)\s*\(", text):
             rams += [f"dut.{inst}.{u}" for u in um]
             port_rams[inst] = [f"dut.{inst}.{u}" for u in um]
+            rams_2p.update(f"dut.{inst}.{u}" for u in twop)
     # THE HOST WAITS FOR A QUIET PORT.  On an arbitrated port the host slot stands outside the arbiter and its
     # acknowledge is gated by its own phase bit, so `{h}_ack` low says nothing about the kernel's last access, whose
     # return to zero (DSETUP + DCO after its claim drops) can still be running when the call has already completed.
@@ -337,7 +342,8 @@ def main():
     for inst, pconn in re.findall(r"\bbdc_memport\w*\s*#\s*\((?:[^()]|\([^()]*\))*\)\s*(\w+)\s*\((.*?)\);", text, flags=re.S):
         for b, _d, _w in mems:
             if re.search(r"\b" + re.escape(b) + r"_host_req\b", pconn) and inst in port_rams:
-                quiet[b] = " && ".join(f"{rp}.ack === 1'b0" for rp in port_rams[inst])
+                quiet[b] = " && ".join(f"{rp}.ack === 1'b0" + (f" && {rp}.ack_b === 1'b0" if rp in rams_2p else "")
+                                       for rp in port_rams[inst])
     L.append("    integer ramviol = 0; time ackmin = 64'd1000000000;")
     for j, rp in enumerate(rams):
         L += [f"    time tedge{j} = 0;", f"    always @(posedge {rp}.ram_clk) tedge{j} = $time;",

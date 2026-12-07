@@ -290,8 +290,11 @@ suite's kernels it reaches video_filter only (census over the 68 fixtures that e
     (STORE-LATE), the host's read-back then meets a kernel load still live on port A (the port's one-hot check), and the
     bench waits there until the watchdog's TIMEOUT (memtb_nojoin.txt). The check can fail, and fails on the design built
     to fail it.
-  memtb's RAM-boundary line reads "bd_mem=0": its monitor knows bd_mem, not bd_mem2p, so it checks nothing on this
-  kernel's banked ports.
+  memtb's RAM-boundary line read "bd_mem=0" in these: its monitor knew bd_mem, not bd_mem2p. Fixed the same day
+  (memtb.py: port A of every bd_mem2p is watched, its port B's ack_b joins the host's quiet test) and rerun
+  (memtb2_*.txt): knob PASS, 12 RAMs watched, ack at least 4960 ps after every edge against a 2454 ps clock-to-out, 0
+  read-data changes under the acknowledge, 0 late stores; its control --keep-dco (the emitted 12-arc DCO, 1488 ps)
+  FAILS: 10599 changes under the acknowledge, arrays wrong; NOJOIN fails as before.
 
 **Not shown here:** a route, call latency in the flow, the corners. The A/B is suite13t_s5a_v23mc (flow v23, video_filter
 s1-4, both arms; prediction -15 % call latency, -8 .. -25 % per seed).

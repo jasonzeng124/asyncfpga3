@@ -15432,3 +15432,6 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
   channels need storage stages on every such cycle (the ring rule); bdc's link placement must see them.
 - Checks it would need: RTL against the C on every test it unlocks, memtb's TIMEOUT as the deadlock detector, and a
   negative control (the per-block chains only, deps check bypassed) that reads stale words on at least one of them.
+- 16:05 UTC: memtb.py's RAM-boundary monitor now covers bd_mem2p (port A; port B's ack_b in the host's quiet test): it
+  watched nothing on v22's banked kernels before. video_filter knob arm: PASS, 12 RAMs watched, 0 violations; its
+  negative control --keep-dco FAILS (10599 read-data changes under the acknowledge). Committed with the runs.
