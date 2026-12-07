@@ -15410,3 +15410,6 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
   once"); the bench then hangs outside a run, where memtb's watchdog did not look -- why the two earlier tries never
   ended. Fixed in memtb.py: the same bound outside a run (a TIMEOUT verdict, not a hang), and the late message names
   the run that returned (it printed the next run's number). Rerunning all three arms with the final tool, then commit.
+- 15:59 UTC: memtb.py --store-late committed with its three runs on the final tool (knob / flow PASS 0 of 5400 late;
+  NOJOIN 5 late + the port's one-hot FAIL, then TIMEOUT outside a run instead of a hang). research/data/storetoken
+  README section "BDC_STORE_LOOPTOKEN_MC=1" with mc/ (memtb, RTL, emit lines, byte-identity).

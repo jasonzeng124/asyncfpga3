@@ -261,3 +261,37 @@ flagged to claude/npnr.
 So on in-place loops the second port is worth as much as the store token again, but only after the token: about -19 %
 relative here and -24 % on test_stdint. It is a large factor on the in-place class (image_resize, mul_example,
 share_test_2, test_stdint, ...). It is not built yet; see the journal for the plan and what blocks it.
+
+## BDC_STORE_LOOPTOKEN_MC=1 (2026-12-07, opt-in; unset byte-identical): several controllers' stores in one block
+
+**What:** =2 used to refuse every controller in a block that also held another controller's store ("block B also holds
+another controller's store"). That is video_filter: three arrays, each read and written in the loop's one block (two
+stores each after v22's unroll). With the knob, each controller is judged on its own shape and every eligible one gets
+its own completion token. The per-block join keeps only the stores of the controllers that are not eligible. Why that
+is the same construction: a token orders only its own controller's stores before that controller's ctrlEnd or its loop's
+exit, and =2 already requires all of that controller's accesses in this block. Different controllers are different
+arrays, so nothing has to order one controller's stores against another's. (bdc/emit.py, the knob's comment.) Of the
+suite's kernels it reaches video_filter only (census over the 68 fixtures that emit).
+
+**Checks** (files in mc/):
+- Byte-identity, knob unset: HEAD's bdc against this one on every build/frontend fixture x {plain --no-top --host-mem,
+  flow env (bdc/auto.py + flow v22's BDC_ knobs)}: 136 identical, 86 refused by both, 0 differ (ident.txt).
+- emit_lines.txt: with the knob all three controllers take the token; without it, all three keep the per-block join.
+- RTL, rtl_bench.sh with flow v22's knobs (RTL_OPTIN=1 for bd_mem2p), arrays after every call against oracle_mem.sh's C:
+  flow PASS 1/1, 3456 cycles at 0 ps and 16774 at 500 ps per arc; knob PASS 1/1, 2338 and 11168 (-32 / -33 %). A crude
+  predictor only.
+- **The order at the call's end** (research/tools/suite/memtb.py --store-late, new): every store station's completion
+  (z rising) is counted, and one that rises while no run is in progress -- after the run's last result was taken -- is a
+  store that landed after its call returned, which fails the run. Stores slowed (--ram-slow 40: every RAM's setup and
+  DCO >= 40 arcs, about 5 ns), 1 call x 2 runs on the flow-env Verilog:
+  - knob: PASS, arrays right, 5400 completions, 0 late; 16.9 us per run (memtb_mc.txt);
+  - flow (the per-block join): PASS, 5400, 0 late; 26.1 us per run (memtb_base.txt);
+  - **negative control** BDC_STORE_NOJOIN=1 (no completion join at all): 5 stations complete 12.7 ns after run 1 returned
+    (STORE-LATE), the host's read-back then meets a kernel load still live on port A (the port's one-hot check), and the
+    bench waits there until the watchdog's TIMEOUT (memtb_nojoin.txt). The check can fail, and fails on the design built
+    to fail it.
+  memtb's RAM-boundary line reads "bd_mem=0": its monitor knows bd_mem, not bd_mem2p, so it checks nothing on this
+  kernel's banked ports.
+
+**Not shown here:** a route, call latency in the flow, the corners. The A/B is suite13t_s5a_v23mc (flow v23, video_filter
+s1-4, both arms; prediction -15 % call latency, -8 .. -25 % per seed).
