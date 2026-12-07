@@ -45,4 +45,19 @@ cef011b031d3ac36224e8764e20530f9dbe493d0e8eea12fa2b1020c01d06b96  loop_array/loo
 4d512fe6c5578c5fa22e6f9afa43c6d21d355ca91334253c61d567bb34a4290b  test_smallbound/test_smallbound.h
 7dc1b45405cb014c49614cb6812fe8b29119f40096410187134e340ac9d7fe71  while_loop_1/while_loop_1.c   (added 2026-12-04, memory-ordering step 1)
 e860d0653758b209f6328170665a434598364acf24008369570841493a0eb930  while_loop_1/while_loop_1.h
+10763137349d0669ef3b322135abb7cda65429e595c918641e47ece449d4829a  insertion_sort/insertion_sort.c   (added 2026-12-07, xblock_cov: BDC_MEM_XBLOCK's routed check)
+4e80fb27d3e9866e445cba7e062f320871f6c6260092f6fdac12a9c8052f6bd1  insertion_sort/insertion_sort.h
+ed50d7eb36aaf642f28dc3f8a68f6a958381f80d8680ef0979f2be90a226881d  test_memory_3/test_memory_3.c   (added 2026-12-07, xblock_cov: BDC_MEM_XBLOCK's routed check)
+a733c6302931fb90d650298f3eb971dd6933b65f58608d2d17e218b94c5ffaa8  test_memory_7/test_memory_7.c   (added 2026-12-07, xblock_cov: BDC_MEM_XBLOCK's routed check)
+48b6b2c30610f642e639e53efa2cf6c877b69fa7e49d2fdeb09c8290200b57e1  test_memory_7/test_memory_7.h
+d608703dccc89aac105b03f908be8b4497a62e7fb1d49421083f2fddbd6612d2  test_memory_8/test_memory_8.c   (added 2026-12-07, xblock_cov: BDC_MEM_XBLOCK's routed check)
+b0505c3e4fbbc231264b86d82650bfc7d4c1611b11d19a7ec9fe77d56a993be3  test_memory_8/test_memory_8.h
+f2b69c773dad85d017457c77725cca7f2f9c6fcbe3cb2aba3033d68a87b38477  test_memory_11/test_memory_11.c   (added 2026-12-07, xblock_cov: BDC_MEM_XBLOCK's routed check)
+cfae43a0a3decf5925572bc377a275a0cfd724af0d4f35062337578fe5f86ccb  test_memory_11/test_memory_11.h
+4a05c36ec1846addf2bbdcbf867d1f6b7e15070cf4bee70296b88e2ba02e0674  test_memory_13/test_memory_13.c   (added 2026-12-07, xblock_cov: BDC_MEM_XBLOCK's routed check)
+83dafc913f2811c49c71a4c7d9d25e191a372884dc369ce6687cf37d6d70c4c5  test_memory_13/test_memory_13.h
+2ad625252fcd9f1d2c6d335564b90c059164dcb939397e3bb88cdb2ce08aae7c  nested_conditionals_1/nested_conditionals_1.c   (added 2026-12-07, xblock_cov: BDC_MEM_XBLOCK's routed check)
+9ba0f940e0b6a8e82209011441e63f537ac1c1f9883ef8667ed850ae80cfb1b6  nested_conditionals_1/nested_conditionals_1.h
+745a6db2fea8ccf67c75607e1dbc6d6b0ab4e60f93f95ef40fda2428e44964ad  wrap_if/wrap_if.c   (added 2026-12-07, xblock_cov: BDC_MEM_XBLOCK's routed check)
+8ab738452d0ae912ecd40fb878ba1124b0ed4a9b46af152d14528e97d9ff5e69  wrap_if/wrap_if.h
 ```

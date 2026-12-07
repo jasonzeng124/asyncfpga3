@@ -117,3 +117,8 @@ With both fixes (results_fix.txt, the last line per run; F arm = FA):
 - No route, no GLS, no timing. These are zero-wire-delay RTL runs. Not one of the 24 tests has been routed with the knob.
 - No speed claim. The suite kernels never reach this code. The 24 tests are forced-LSQ variants, used for coverage.
 - Without NOJOIN (the X arm), the token is added on top of the joins. Whether it costs cycle time is not measured.
+
+## Routed: xblock_cov (FILED 2026-12-07), the flow (v23 env + BDC_MEM_XBLOCK=1) on 8 of the 24 x seeds 1-4
+The request's local pre-filing task, insertion_sort s1 (local_t1/), was the first routed result for the token: PASS 4/4
+draws, rule-clean, bits EQUIVALENT, ffmux-clean, sdf a9a2d640, 5 calls per draw ("void: arrays only": every array
+checked after every call against the C). The farm's 32 tasks follow; the prediction is in the request's header.

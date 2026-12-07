@@ -15509,3 +15509,7 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
   - **sc_v24s1**, 1 task, 24 GB: the corner check on s1.
   - The board item (69) waits for those fills.
 - Still running locally: oe24s1 (s1's GLS ladder) and xblock_cov's pre-filing task 1 (insertion_sort s1).
+- 22:28 UTC: **xblock_cov FILED** (8 force-mc tests x seeds 1-4, flow v23 env + BDC_MEM_XBLOCK=1, the fixed 148d7c371f).
+  Its local pre-filing task, insertion_sort s1, is the token's first routed result: PASS 4/4, rule-clean, EQUIVALENT,
+  every array right after every call. Vectors and C in the suite's places (cov_vecs.sh, UB check clean); fixtures in
+  research/data/memorder/xblock/fixtures. Prediction: 32 / 32 PASS, at most 2 losses to non-ordering causes.
