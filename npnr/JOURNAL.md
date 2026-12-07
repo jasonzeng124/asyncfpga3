@@ -4,6 +4,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **08:57 UTC 12-07: research's v22 cycle split (FOR-NPNR 08:56)** for the 8 loop kernels still above 1.5x of Dynamatic:
+  chain 40-66 % of P, wire between instances 24-42 %, other 10-21 %.
+  - Wire above the placer's 10th-percentile hop is 13-22 % of P: all of it gone would be P x 0.845 geomean.
+  - The chains follow data paths that are ~90 % wire (npnr/data/dpen/), so data-path wire and the wire between
+    instances are where the headline is. a19 works on both.
+  - The memo front cache is mine after a19; it lands once every kernel's check is SAME.
 - **07:52 UTC 12-07: research's memo-layer offer measured** (npnr/data/memoprof/; FOR-RESEARCH 07:52). Memo overhead is 13-17 % of
   fork time, copy-on-write 18 % of CPU; two exact levers, both small (Later). The a19 A/B waits for np_build_a19 (queued).
 - **07:23 UTC 12-07: x38 nest3 s1: enables -25 %, call latency +1.3 %.** Over 4 kernels, call latency geomean -3.6 %
