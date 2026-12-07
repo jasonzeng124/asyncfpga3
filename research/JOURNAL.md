@@ -15454,3 +15454,9 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
 - 19:05 UTC: v23mc knob arm complete on the farm: s1-s4 PASS 4/4 rule-clean EQUIVALENT ffmux-clean, calls 14268 / 13962 /
   14094 / 14190 ns (s1 byte-identical to the local run: sdf a61b0305). v22's routes of the same seeds: video_filter 1 24552  video_filter 2 24876  video_filter 3 25590  video_filter 4 25308  ns.
   The flow arm's farm tasks (the A/B's control at v23) are still running; the local s1 control gave 24570.
+- 20:36 UTC: cross-block memory-order token (helper, opt-in BDC_MEM_XBLOCK, not yet committed): 24 force-mc LSQ tests
+  that bdc refused now emit; its X arms pass 360/360 memtb runs (plain, ram-slow 40, jitter). Byte-identity with
+  the knob unset holds over 150 inputs (111 suite fixtures + 39 force-mc tests) x {plain, flow v22 env}: 160 identical
+  emits, 140 refused by both, 0 differ. The control as briefed (drop the new token) failed 2 of 62 runs (polyn_mult only).
+  The arms that also remove bdc's own per-block store join fail on 4 kernels. Being written up next.
+  v23mc flow arm farm s1 / s4 still running (state touched 20:33).
