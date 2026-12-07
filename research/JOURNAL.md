@@ -15232,3 +15232,28 @@ Toolchain: (toolchain.sh next)   Seeds: n/a yet
 - **sc_v22s1** was submitted at c38f7a24c8, one commit before the 60 md5 fills and its BQ_FASM_REPORT=1 fix, so the v22 /
   tree seed-1 specs that were still placeholders there (11 + 7) get no run; a resume part for them follows its end.
   Lesson: fill specs before filing anything that rebuilds them.
+### progress 06:03 (**sc_v22s1: 52 / 52 PASS at slow and fast, no runt; items 68a / 68b FILED (v22's 52 new routes, the tree's 32); sc_v22s1r FILED (its 18 refused routes); bqfill_v22 76 / 77**)
+- **ouredge38_v22 FILED** at b355d91c1a (32 tasks: the 8 changed headline kernels x 4 seeds on v22's routes); local task 1
+  (fill s1) EDGE at 1212 ns, -28.4 % on v20's edge. Submitted.
+- **bqfill_v22 12 / 13 tasks** (read from the farm's out dir before collection): 16 more specs filled, every rebuild at its
+  farm sdf; 76 / 77. The tree's 32 are complete. Task 8's last spec, sobel s2, is still rebuilding (started ~05:45 UTC).
+- **sc_v22s1 (corner sanity, slow / fast with a 10 % line derate), 69 / 70 tasks in:** 52 / 52 judged routes PASS at both
+  points, EQUIVALENT, runts 0 / 0 / 0 on all 104 runs (prediction: >= 68 / 70). 17 got no run: their spec was still the
+  placeholder at c38f7a24c8. Each refusal printed the trimmed fasm it rebuilt, and **all 17 equal bqfill_v22's
+  independent rebuild**. Task 63 (sobel s1) is still running and has the same placeholder.
+- **sc_v22s1r FILED** (research/cluster/requests/sc_v22s1r.sh): those 18, body unchanged. Local tasks 1 (matrix_power s1, the
+  tree) and 9 (mul_example s1) PASS at both points, EQUIVALENT, no runt.
+- **Board items 68a / 68b FILED** (BOARD-QUEUE, tree 4314124f89): v22's 52 new routes (predicted 52 / 52, 144 calls) and
+  the arbiter tree's 32 (32 / 32, 132 calls). Per call predicted at 0.93-0.98 x the farm GLS (item 67 s1: 0.950). Order:
+  68b, then 68a once sobel s2's md5 lands, then item 67's seeds 2-4.
+- **A void kernel's negative control was too weak:** MOCK_CORRUPT flips only the return word, and on a void call that
+  fails as "void call with no array oracle", not as a wrong array. New MOCK_CORRUPT_MEM=j in cells/hw/mock_xsdb_vec.tcl
+  flips the first array word read back after call j. It fails pivot_s1, test_memory_12_s3, sobel_s2 and stencil_2d_s3
+  with "array 0 after the call differs from the C's". test_bench_vec 9 / 9; positive dry runs unchanged.
+- **Next: the prjxray delay step is ~95 % rebuilding one part-wide table.** Phase profiles, wall share: um_a / um_b
+  gls-delaycalc 8.6 %; u4 8.3 %; fill on v22 16.7 % (4 calls, ~55 s each). In a profile of xray_delay.py, 32.6 s of a
+  33.9 s fill call is prjxray's node model (1.19 M nodes from tileconn, the same for every route of the part). A
+  pickled copy loads in 1.5-1.8 s, at 0.76 GB peak against 1.78 GB to build. The change (a content-keyed cache in a
+  private tmp dir) gives byte-identical SDF on 4 / 4 routes (fill, fir, sobel, test_memory_10). Per call: fill 33.6 ->
+  10.5 s, fir 45.0 -> 25.3, sobel 63.9 -> 42.4, test_memory_10 29.2 -> 9.7. What remains is per design. On sobel,
+  74 % of it is one function (dsp(), regex-heavy, 154 k calls); profiling that next.
