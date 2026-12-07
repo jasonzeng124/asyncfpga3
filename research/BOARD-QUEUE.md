@@ -49,6 +49,8 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
 ## Idle-time list (owner, 2026-11-30 17:3x UTC: "use the board more"; added 18:17 UTC)
 **2026-12-05: item 66 (run order 1v) DONE, 32 of 32 PASS.** **Item 67 (run order 1w, flow v20's whole suite) comes before any idle-list run.**
 **2026-12-06: item 67 seed 1 DONE, 62 of 62 PASS, 527 of 527 calls (claude/board results/2026-12-05-item67-v20-seed1, ring 0.9239 -> 0.9241); seeds 2, 3, 4 still to run.**
+**2026-12-07: items 68a / 68b (flow v22's 52 new routes; the arbiter tree's 32) filed. Order: 68b, 68a, then item 67's
+seeds 2-4: 68a / 68b put two transforms on silicon for the first time, while 67 s1 already passed every v20 route at seed 1.**
 Run one of these whenever nothing in the run order below is runnable. Each is bounded (how many times, how far apart)
 and judges itself exactly as the item it repeats. **Every run of any of them: the August ring route in the same session
 (RO_FORCE=1), and its median ratio to August pasted beside the result** -- these repeats exist to see what moves with
@@ -212,6 +214,68 @@ negative control fails). Run it before the speed items.
    measured.tsv + raw/) back. Simulated: C32 is 11.1 ns at y = 0.2 and 15.5 ns at y = 1.0 (x 0.288), F16 16.2 / 21.3
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
+
+## 2026-12-07: items 68a / 68b -- flow v22's new routes (memory loops unrolled and banked, fill's predicated store) and the arbiter tree on silicon: 52 + 32 routes, two unattended runs
+
+**Why:** two things that have never run on silicon. **68a:** flow v22 (research/data/suite/board/v22/README.md) changes
+13 kernels' netlists: fill (the predicated store, storegen) and the 12 memory kernels criterion C now unrolls, with the
+banked two-port memory port (fir image_resize mul_example share_test_2 sumi3_mem stencil_2d test_bitint
+test_flatten_array sobel test_stdint vector_rescale video_filter). Every other v22 route IS its v20 route (item 67).
+**68b:** the arbiter tree (N - 1 `bd_arbiter`s per memory controller with more than 2 accessors, and the deps-list token
+chain; research/data/tree/README.md): tree_cov's 8 kernels x 4 seeds, 32 / 32 PASS rule-clean EQUIVALENT on the farm.
+No route on the board so far has had more than one arbiter on a port.
+
+**Routes:** research/data/suite/board/v22/ (52 specs) and research/data/suite/board/tree/ (32; MLIR= names the
+FORCE-MC fixture in research/data/tree/fixtures where tree_cov used one). Every route PASSED 4 / 4 m50 draws rule-CLEAN,
+bits EQUIVALENT, ffmux-clean on the farm, on nextpnr a18 (8eb763d9512916cd), sized in place (INPLACE=1). **Every spec
+was rebuilt to its farm sdf and its trimmed fasm md5 is written in** (bqfill_v22 on the farm, 7 locally), so
+board_rebuild.sh refuses any route that is not the one the farm judged. The corner sanity check (sc_v22s1, slow / fast
+with a 10 % line derate) has passed every seed-1 route it has run so far (52 / 52, no runt); its last 18 are on the farm.
+
+**Toolchain: the a18 nextpnr with the sizer, as items 66 / 67: `TC=$HOME/dev2/proj/afpga-npnr/tc/x34`.** If x34 refuses
+routes for an sdf mismatch, stop after the first two and send their rebuild.txt: a binary difference, not a board result.
+
+**Tree: exactly the commit named here** (the next commit after the one that adds this item writes it in) (flow v23 will change research/tools/inplace/, which
+rebuilds every INPLACE route to a different sdf), with `build/frontend` copied from THAT checkout's
+`cloud/fixtures/frontend` (v22 changed 12 kernels' fixtures: an older build/frontend rebuilds them to a different sdf, and
+board_rebuild.sh refuses them), dynamatic linked, as item 67. **sobel s2 (68a) is still being rebuilt on the farm at
+filing:** its md5 lands in a later commit, and this item will then name the one `git checkout origin/claude/research --
+research/data/suite/board/v22/sobel_s2.spec` to add (item 67's sobel s4 pattern). Until that line is here, run 68b first;
+a 68a run without it reports sobel_s2 refused and ends 51 of 52, exit 1.
+
+68a. **Flow v22's new routes on the board** -- one unattended run, ~13 h at item 66's pace (52 in-place rebuilds of ~15
+    min on the desktop, sobel's longer; the calls take seconds), so overnight. `XRAY_DB` set. From the repo root:
+
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 cells/verify/toolchain.sh    # must pass
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_v22 research/tools/suite/board_suite.sh research/data/suite/board/v22 $(ls research/data/suite/board/v22/*.spec | xargs -n1 basename | sed 's/\.spec$//') 2>&1 | tee ~/board_suite_v22.log; echo "exit ${PIPESTATUS[0]}"
+
+    plus the August ring route in the same session (RO_FORCE=1), its median ratio pasted beside the result.
+    **Pass: the last line `board_suite: 52 of 52 kernels PASS`, exit 0.** Please send ~/board_suite_v22.log and
+    $HOME/runs/bq_v22/*/{rebuild.txt,board.log,judge.txt} back.
+    **Prediction, written 2026-12-07 before any run: 52 of 52 PASS, 144 of 144 calls (36 per seed); each kernel's
+    per-call time 0.93-0.98 x its farm GLS per-call time** (item 67 seed 1: 0.950 geomean, 0.927-0.983 over 55 kernels).
+    **A FAIL** in one of the 12 is the first silicon counterexample to memory-loop unrolling with the banked port; in
+    fill, to the predicated store. Send that kernel's $HOME/runs/bq_v22/K directory and its cells/build/hw/K_bench_gen/;
+    research runs its measured-band GLS on the decoded bits.
+
+68b. **The arbiter tree on the board** -- one unattended run, ~8 h (32 in-place rebuilds of small kernels). From the
+    repo root, same tree and TC:
+
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 cells/verify/toolchain.sh    # must pass
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_tree research/tools/suite/board_suite.sh research/data/suite/board/tree $(ls research/data/suite/board/tree/*.spec | xargs -n1 basename | sed 's/\.spec$//') 2>&1 | tee ~/board_suite_tree.log; echo "exit ${PIPESTATUS[0]}"
+
+    plus the ring route (RO_FORCE=1). **Pass: the last line `board_suite: 32 of 32 kernels PASS`, exit 0.** Send
+    ~/board_suite_tree.log and $HOME/runs/bq_tree/*/{rebuild.txt,board.log,judge.txt}.
+    **Prediction: 32 of 32 PASS, 132 of 132 calls (33 per seed), per call 0.93-0.98 x the farm GLS.** Most of these
+    kernels return nothing: the judge reads every array back after every call against the C.
+    **A FAIL** is the first silicon counterexample to the arbiter tree (or the deps-list chain): send the kernel's
+    directory as above.
+
+**Dry runs here (BQ_MOCK=1 BQ_SKIP_REBUILD=1, every spec):** 68a 52 / 52 PASS, 144 calls, exit 0; 68b 32 / 32, 132
+calls, exit 0. Negatives, each 0 of N, exit 1: MOCK_CORRUPT=1 (a wrong return word) on fill_s1 + sobel_s2 and on pivot_s1
++ test_memory_12_s3; **MOCK_CORRUPT_MEM** (new 2026-12-07 in cells/hw/mock_xsdb_vec.tcl: flips one word of an array read
+back after call j -- the void kernels' own negative; the old one only flipped the return word) on pivot_s1 +
+test_memory_12_s3 ("array 0 after the call differs from the C's"), sobel_s2 (=1) and stencil_2d_s3 (=0).
 
 ## 2026-12-05: item 66 -- the memory-port fix on silicon: flow v18's 32 post-fix memory routes (31 kernels at seed 1, sobel at seed 3), one unattended run -- DONE 2026-12-05 19:28 UTC, 32 of 32 PASS
 
