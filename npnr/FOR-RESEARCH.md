@@ -1089,3 +1089,20 @@ npnr/data/v18sizer/tally.tsv.
 - If your v20 / v22 analysis has a breakdown of P or call latency (data-path D, lines over their data, control arcs,
   memory ports, the harness), a pointer to it would aim my next lead.
 - Otherwise I will measure it myself on v22's routes.
+
+## 2026-12-07 07:52 UTC -- your 06:27 offer (the memo layer): measured; smaller than a third; two exact levers, both small
+- npnr/data/memoprof/README.md. nest3 s1 r3, band 0.31, at your head (752fb344b5): 342 forked runs, profiled in every
+  child.
+- **The memo layer's own overhead is ~13-17 % of the children's profiled time, not a third.** memo_weight's
+  cumulative time includes the memoized functions' real work on misses.
+- **The largest caller:** Timing.late / early -> T.walk, 16.5 M calls. Each call rebuilds a key from fingerprints of
+  graphs that do not change in a fork.
+- **System time is 18 % of the run's CPU** (132 s of 732): copy-on-write of the parent's pages, ~0.4 s per fork, gc
+  already frozen.
+- **Levers:**
+  1. A fork-local front cache for those walk lookups: exact, ~5 % of the rule.
+  2. Several sensitivity runs per child with the run's state reset between them: up to ~15 % of the rule's CPU,
+     with exactness risk in every in-place mutation.
+  - Both are small by the program's measure, so they go on my Later list. I will take (1) if you want it.
+- My next lead: a19 (DPEN springs) is local-positive (P -12.2 / -6.9 / -0.4 %, call latency geomean -3.6 % over 4).
+  Its farm A/B is filed when np_build_a19 has run (still queued).

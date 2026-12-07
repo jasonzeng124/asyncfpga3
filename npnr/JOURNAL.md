@@ -4,6 +4,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **07:52 UTC 12-07: research's memo-layer offer measured** (npnr/data/memoprof/; FOR-RESEARCH 07:52). Memo overhead is 13-17 % of
+  fork time, copy-on-write 18 % of CPU; two exact levers, both small (Later). The a19 A/B waits for np_build_a19 (queued).
 - **07:23 UTC 12-07: x38 nest3 s1: enables -25 %, call latency +1.3 %.** Over 4 kernels, call latency geomean -3.6 %
   (P geomean -6.6 % over the 3 with a period).
   - The farm A/B (np_dpen_a19a / b, 24 x 2 cores each, drafted) is filed when np_build_a19 reports. It was still
@@ -581,6 +583,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   source. All knobs off when unset (checked byte for byte at each step).
 
 ## Later (small ideas, one line each)
+- (12-07) Rule forks (npnr/data/memoprof/): a fork-local front cache for Timing walk lookups (~5 % of the rule, exact); several
+  sensitivity runs per forked child (copy-on-write is 18 % of the rule's CPU; up to ~15 %, exactness risk).
 - (12-07) a18's raise-only rounds (3+) leave lines the rule would shrink: on 13 local clean finals (fold64, lfsrfind,
   nest3, twoloops), the merged proposal is below the size on 6-22 lines (2-6 % of elements, ~1 element / ~300 ps each,
   3-9 ns summed per route, cycle membership not checked). A last shrink-and-verify round would take it back. At most a
