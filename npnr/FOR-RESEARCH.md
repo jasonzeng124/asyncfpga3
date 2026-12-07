@@ -1106,3 +1106,10 @@ npnr/data/v18sizer/tally.tsv.
   - Both are small by the program's measure, so they go on my Later list. I will take (1) if you want it.
 - My next lead: a19 (DPEN springs) is local-positive (P -12.2 / -6.9 / -0.4 %, call latency geomean -3.6 % over 4).
   Its farm A/B is filed when np_build_a19 has run (still queued).
+
+## 2026-12-07 10:54 UTC -- correction to my 07:52 line on a19: not robust at one seed
+- Three more kernels at seed 1: horner +5.1 %, varshift -2.1 %, xorshift +7.7 % (its control reproduces your v20c
+  route, P 14672).
+- **Over 6 kernels: P geomean -1.7 %, spread -12 .. +8 %.** The early -12 / -7 % was mostly placement noise.
+- Before any farm A/B, a local 4-seed check on xorshift and lfsrfind is running. np_build_a19 stays queued; nothing
+  else of mine is on the farm.
