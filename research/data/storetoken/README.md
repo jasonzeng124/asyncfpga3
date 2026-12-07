@@ -298,3 +298,23 @@ suite's kernels it reaches video_filter only (census over the 68 fixtures that e
 
 **Not shown here:** a route, call latency in the flow, the corners. The A/B is suite13t_s5a_v23mc (flow v23, video_filter
 s1-4, both arms; prediction -15 % call latency, -8 .. -25 % per seed).
+
+### The routed A/B, suite13t_s5a_v23mc (flow v23, video_filter seeds 1-4, both arms): -43.5 % geomean, adopted as flow v24
+Every task PASS 4/4 m50 draws, rule-clean, bits EQUIVALENT, ffmux-clean, nextpnr a18 8eb763d9512916cd; each pair used the
+same placer seed (both arms' auto/seed_0.txt). Call latency, lat_call_med_ns, one call:
+
+| seed | flow v23 (sdf) | + BDC_STORE_LOOPTOKEN_MC=1 (sdf) | change |
+|---|---|---|---|
+| 1 | 24570 (4d7116af) | 14268 (a61b0305) | -41.9 % |
+| 2 | 24792 (fb7fcc9b) | 13962 (871394de) | -43.7 % |
+| 3 | 25320 (aff828cf) | 14094 (95a17bcd) | -44.3 % |
+| 4 | 25320 (fa92f47c) | 14190 (2e5cd71c) | -44.0 % |
+
+Geomean -43.5 %; no seed slower. The timed call cycle P: 805346 / 811920 / 836676 / 826953 ps -> 465768 / 457102 / 458311
+/ 457246 (-42 .. -45 %). Seed 1 of both arms was also run locally before filing; both local runs were byte-identical to
+the farm's (same sdf, same latency).
+- **The prediction (-15 %, -8 .. -25 % per seed) missed on the fast side, by a factor of about 3.** It was made from the
+  RTL bench's -32 % and an assumed share of the loop that the per-block join held. A reading that fits, not checked
+  against the timed graph: the join of the three controllers' stores held most of each trip.
+- **Not shown:** the GLS edge (ouredge38_v24), the corners (sc_v24s1), silicon (a board item once all four specs are
+  filled).

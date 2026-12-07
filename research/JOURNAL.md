@@ -15491,3 +15491,21 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
   form still fails (test_memory_8, polyn_mult); NEGJ still passes 55 / 55. Knob unset: still byte-identical (300
   comparisons, 0 differ). research/data/memorder/xblock/README.md has the cycle. Not shown: a general argument that
   these links suffice; any route.
+### progress 22:07 (**FLOW v24 LANDED: v23 + BDC_STORE_LOOPTOKEN_MC=1. video_filter call latency -43.5 % geomean over 4 same-seed pairs, all PASS rule-clean EQUIVALENT; ouredge38_v24 and sc_v24s1 FILED**)
+- suite13t_s5a_v23mc complete (8 / 8 PASS 4/4 rule-clean EQUIVALENT ffmux-clean). Per seed, control -> knob:
+  - s1 24570 -> 14268 (-41.9 %);
+  - s2 24792 -> 13962 (-43.7 %);
+  - s3 25320 -> 14094 (-44.3 %);
+  - s4 25320 -> 14190 (-44.0 %).
+  Same placer seed per pair (seed_0.txt). The adoption rule (geomean <= -10 %, no seed slower, all PASS rule-clean) is
+  met. The prediction (-15 %, -8 .. -25) missed on the fast side by about 3x.
+  research/data/storetoken/README.md "The routed A/B".
+- Flow v24 changes only video_filter's netlist (census: storetoken/mc/ident.txt). Its routes are the A/B's knob arm.
+  - Specs: research/data/suite/board/v24 (s1 filled, 35ed74a1, from the local edge run's rebuild).
+  - Future flow requests carry BDC_STORE_LOOPTOKEN_MC=1 in their export line.
+- FILED:
+  - **ouredge38_v24**, 4 tasks: video_filter's GLS edge at v24. Predicted ours / Dynamatic 1.191 -> ~0.70
+    (0.62-0.80), headline geomean 1.012 -> ~0.997. Its rebuilds also fill s2-s4's FASM.
+  - **sc_v24s1**, 1 task, 24 GB: the corner check on s1.
+  - The board item (69) waits for those fills.
+- Still running locally: oe24s1 (s1's GLS ladder) and xblock_cov's pre-filing task 1 (insertion_sort s1).
