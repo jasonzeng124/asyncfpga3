@@ -15313,3 +15313,13 @@ Toolchain: (toolchain.sh next)   Seeds: n/a yet
 - The 10 above 1.5x are the tight single loops. Their lever is the per-token handshake floor (single-loop collatz,
   12-04); the protocol is the owner's decision (four-phase stays, 11-12; the decoupled controller parked, 11-29; the
   two-phase test reported 12-04).
+
+### 09:54 UTC -- sc_v22s1r 17 / 18: 16 PASS at both points, video_filter s1 FAILs at the fast point
+sc_v22s1r (the 18 refused specs, rebuilt pre-v23 and run through splitcorner): 16 PASS at both points, every runts
+line 0/0/0. Task 18, video_filter s1 (v22 route; rebuild sdf 93cd3db0, fasm dbf5004a): slow (x 1.0, lines 0.854)
+PASS 1/1 with 7234 cycles but x on 2 of 1355 nets (chan ulink_n83__2.uack.chain.g[1]); fast (x 0.046, lines 0.0)
+FAIL 0/1, "MEMORY wrong in batch(es) 0", runts NO MONITOR OUTPUT. The x is the only nonzero x across all 69 sc
+rows so far. The farm's run dir is gone (splitcorner.log holds only "worker 18 done"), so the which-race / by-how-much
+is not known yet: rerunning locally with the run dir kept, before anything changes. Task 8 (image_resize s1) still
+running since 01:07. sc_v22s1's prediction was >= 68 / 70 PASS at each point; the fast point is now at most 69 / 70.
+video_filter is in item 68a: flagged there once the cause is known.
