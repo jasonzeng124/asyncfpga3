@@ -26,8 +26,9 @@ What it shows:
   deterministic on the same netlist, SDF and vectors. The same route passes here twice, with identical output both
   times.
 - The x's are start-up x's under reset. Slow: n83__2_u_ack at 9980 ps and n86__2_u_ack at 11149 ps. Fast:
-  n80__2 / n83__2 / n86__10 _u_ack at 4637-5019 ps. All are uack.chain.g[1] of one constant source's links (bd_src ->
-  constant 3 -> a 12-way bd_fork -> ushli; MLIR lines 89-91). All of them come before ps7_bench.v raises aresetn (16
+  n80__2 / n83__2 / n86__10 _u_ack at 4637-5019 ps. All are uack.chain.g[1] of a constant source's links: three free-running
+  sources (bd_src -> constant -> a 12-way bd_fork), n80 = constant 4 (MLIR lines 87-88), n83 = 3 (90-91, into ushli38),
+  n86 = 2 (93-94). All of them come before ps7_bench.v raises aresetn (16
   AXI clocks of 12 ns), and long before the kernel's reset is released.
 
 What it does not show: why the farm's fast run died. A plausible cause, not checked: memory. The task had 12 GB.
