@@ -15328,3 +15328,23 @@ video_filter is in item 68a: flagged there once the cause is known.
   of the 12 copies of a constant 3 (bd_src -> constant -> bd_fork N=12, MLIR line 90-91) going into ushli38
   (BDC_OP_FUSION's shli, line 243): a free-running source's link, not a memory path. Whether it bears on the fast
   point's MEMORY wrong is open until the run dir exists.
+
+### 11:47 UTC -- video_filter s1's fast-point FAIL does not reproduce: the same route PASSes at both points locally
+The local rerun (worktree /tmp/bot/wtscr = 9370088e20's code; npnr_a18 8eb763d9512916cd, toolchain.sh OK) rebuilt
+video_filter s1 byte for byte (sdf 93cd3db0, trimmed fasm dbf5004a, as the farm's task 18) and ran sc_v22s1r's two
+points with the run dirs kept (/tmp/bot/runs/scvf/sc):
+- slow (x 1.0, lines 0.854): PASS 1/1, cycles 7234, EQUIVALENT, runts 0/0/0, x on 2 nets -- the farm's row exactly.
+- fast (x 0.046, lines 0.0): **PASS 1/1, cycles 2988**, EQUIVALENT, arrays equal to the C's, runts 0/0/0, x on 3 nets,
+  narrowest 1689 ps. The farm's fast row was "FAIL 0/1 cycles 0 | MEMORY wrong in batch 0 | runts: NO MONITOR
+  OUTPUT": that is bench_gate's reading of a run.log with no BENCHRES, no BENCHMEM and no RUNTSUM line (memexp holds
+  call 0's arrays, memgot nothing): the fast vvp produced nothing, it did not produce wrong data. The GLS is
+  deterministic on identical inputs, so the farm's fast run died or was killed; the route has no fast-point race.
+  Cause on the farm not known (its run dir is gone, rc 0 because splitcorner always exits 0); peak memory being
+  measured locally against the task's 12 GB, both points' sims run at once there.
+- The x's, every one at the very start: slow n83__2_u_ack at 9980 ps (771 ps wide) and n86__2_u_ack at 11149 ps;
+  fast n80__2 / n83__2 / n86__10 _u_ack at 4637-5019 ps. All are uack.chain.g[1] of a constant source's links
+  (bd_src -> constant -> 12-way fork), and all fall before ps7_bench.v raises aresetn (16 AXI clocks of 12 ns = 192
+  ns) and long before the kernel's reset is released: start-up x's under reset, not handshake runts. Why no other
+  v22 sc row shows one: not checked.
+So sc_v22s1 + sc_v22s1r: 69 / 70 routes judged at both points (image_resize s1 still on the farm), every one PASS
+once the farm's dead fast run is replaced by its local rerun. Item 68a needs no flag for video_filter.
