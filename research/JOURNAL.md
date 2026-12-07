@@ -15454,15 +15454,28 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
 - 19:05 UTC: v23mc knob arm complete on the farm: s1-s4 PASS 4/4 rule-clean EQUIVALENT ffmux-clean, calls 14268 / 13962 /
   14094 / 14190 ns (s1 byte-identical to the local run: sdf a61b0305). v22's routes of the same seeds: video_filter 1 24552  video_filter 2 24876  video_filter 3 25590  video_filter 4 25308  ns.
   The flow arm's farm tasks (the A/B's control at v23) are still running; the local s1 control gave 24570.
-- 20:36 UTC: cross-block memory-order token (helper, opt-in BDC_MEM_XBLOCK, not yet committed): 24 force-mc LSQ tests
+- 20:34 UTC: cross-block memory-order token (helper, opt-in BDC_MEM_XBLOCK, not yet committed): 24 force-mc LSQ tests
   that bdc refused now emit; its X arms pass 360/360 memtb runs (plain, ram-slow 40, jitter). Byte-identity with
   the knob unset holds over 150 inputs (111 suite fixtures + 39 force-mc tests) x {plain, flow v22 env}: 160 identical
   emits, 140 refused by both, 0 differ. The control as briefed (drop the new token) failed 2 of 62 runs (polyn_mult only).
   The arms that also remove bdc's own per-block store join fail on 4 kernels. Being written up next.
   v23mc flow arm farm s1 / s4 still running (state touched 20:33).
-- 21:05 UTC: committed BDC_MEM_XBLOCK (opt-in, off by default) + research/data/memorder/xblock/. Correction to 20:36:
+- 20:37 UTC: committed BDC_MEM_XBLOCK (opt-in, off by default) + research/data/memorder/xblock/. Correction to 20:36:
   the negative control as briefed (NEGJ: drop the token, keep the joins) passed all 58 of its runs, so it cannot
   fail here. NEG (also drops the per-block store join) failed 2 of 62 (polyn_mult). The decoupled NEG arms failed on
   insertion_sort, polyn_mult, test_memory_8 and test_memory_11, while the matching token arms (XD / XD32) passed
   217 / 217. Knob arms in total: 437 / 437 PASS. bdc pytest gives the same 3 failures (66 passed) at HEAD and with
   the patch, once build/frontend is present: they predate this change. Not shown: any route or GLS with the knob.
+- 20:52 UTC: **BDC_MEM_XBLOCK under the flow's EXACT emit mode: two findings, xblock_cov not filed.** The local
+  pre-filing check (xblock_cov TASK 1, insertion_sort s1) ended DOES-NOT-COMPILE. suite_one.sh emits with BDC_AUTO=1,
+  which the helper's "F" arm (and my 20:34 identity check) did not set.
+  (1) xblock_ring_check counted link sites only, while ring_depths under BDC_RING_COUNT_OLINKS (on with BDC_AUTO) also
+  counts the merge out/res links. So the check refused 23 of the 24 tests that ring_depths had stocked. Fixed in the
+  working tree (same accounting as ring_depths); all 24 then emit.
+  (2) kmp then DEADLOCKS at call 0 in memtb (5 / 5 modes), but only with BOTH of rule M's links (BDC_MERGE_OUT_LINK +
+  BDC_MERGE_RES_LINK) on its loop-header merges. Drop either and it passes; OLINKS / RING_FUSE / CONST_DATA /
+  FORK_OUT_LINK do not matter. Extra storage that produces a deadlock points at ordering, not capacity. Handed to the
+  helper that wrote the rewrite (root cause + fix).
+  Knob unset is still byte-identical in the exact mode: 150 inputs, 80 identical emits, 70 refused by both, 0 differ.
+  A flow-exact memtb sweep (arm FA) of all 24 is running.
+  Lesson: an "in the flow's form" arm must run the flow's own command line (suite_one.sh's emit), not a reconstruction.
