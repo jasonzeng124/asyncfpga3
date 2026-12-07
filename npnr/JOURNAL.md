@@ -4,6 +4,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **04:43 UTC 12-07: x38 on lfsrfind: the C node trades enable length against its own handshake arcs, 1 : 1**
+  (npnr/data/dpen/README.md).
+  - Cycle: delay-line hops -2.7 ns, other arcs +2.5 ns, P -0.4 %.
+  - a18's flat weighting already balances the two, and my what-if ignored the handshake side. The lead is probably
+    closed.
+  - x38 twoloops and fold64 are still running, to confirm. x36's nest3 and x37's twoloops were stopped (no bearing).
 - **04:17 UTC 12-07: x36 is out (fold64 +13.8 %); x37's enables are still worse than control; x38 running**
   (npnr/data/dpen/README.md).
   - x38 = a18 + two-pin springs on every C-node connection, enables at 0.95. Prediction: PREDICT 12-07.

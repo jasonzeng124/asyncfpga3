@@ -61,3 +61,20 @@ difference is the endpoint cell's own arc.
   (x37) win part of that back.
 - **x38 = x34 + the springs, enables kept at 0.95** (springs_x38.diff). Every enable is pulled toward its C node,
   not divided by the fanout. Screen: run38.sh (lfsrfind, twoloops, fold64).
+
+## lfsrfind s2, all arms (12-07 04:4x UTC): the C node trades its enables against its own handshake arcs
+| arm | P | line elements | enable sum (enwire) | binding D (0.31) | cycle: chain hops | cycle: other |
+|---|---|---|---|---|---|---|
+| control (x34) | 31143 | 138 | 25.2 ns | 12.3 ns | 42 hops, 12.5 ns | 18.7 ns |
+| x36 | 29956 | 153 | 34.1 ns | 15.7 ns | 48 hops, 14.2 ns | 15.8 ns |
+| x37 | 30353 | 141 | 30.1 ns | 13.0 ns | - | - |
+| x38 | 31016 | 131 | 22.3 ns | 11.7 ns | 29 hops, 9.8 ns | 21.2 ns |
+
+- x38 does what it was built for: enables -11 %, binding data D -5 %, and the cycle's delay-line hops -2.7 ns.
+- But the cycle's other arcs grow by +2.5 ns. The springs pull the C node into its bank, so the C node's own request
+  and acknowledge arcs (on the cycle directly, sized against nothing) get longer. P is flat (-0.4 %).
+- a18's flat 0.95 on every C-node connection already balances the two. The geometric what-if (C node centred,
+  -9 .. -24 % of data D) left out the handshake side; it was not a bound on P.
+- P does not follow the enable geometry across arms: x36 has the longest enables and the best P. One seed of
+  in-place placement moves P by several percent.
+- twoloops s1 and fold64 s2 on x38 are still running, to check the trade on two more kernels.
