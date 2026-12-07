@@ -93,3 +93,15 @@ difference is the endpoint cell's own arc.
 - **nest3 s1 on x38** (no steady period: P NA in both arms): enable sum 155.0 -> 116.1 ns (-25 %); call latency 703 -> 712
   harness cycles (+1.3 %); outputs the same, EQUIVALENT. Call latency over the 4 kernels: geomean -3.6 %, none worse than
   +3 %.
+
+## 4 more kernels at seed 1 (run38w.sh, 12-07 10:5x UTC): the early gain was mostly noise
+| kernel | P x34 -> x38 |
+|---|---|
+| horner s1 | 29322 -> 30812 (+5.1 %) |
+| varshift s1 | 32927 -> 32223 (-2.1 %) |
+| xorshift s1 | 14672 -> 15808 (+7.7 %) (x34 = the farm's v20c route, P 14672) |
+
+- Over the 6 kernels with a period: geomean -1.7 %, spread -12 .. +8 %. One seed of placement moves P by more than
+  the effect.
+- Multi-seed check running (run38m.sh: xorshift s2-4, lfsrfind s1/s3/s4) before any farm A/B. np_build_a19 is still
+  queued.

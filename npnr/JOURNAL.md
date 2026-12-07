@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **10:54 UTC 12-07: a19 / x38 is not robust at one seed.**
+  - horner +5.1 %, varshift -2.1 %, xorshift +7.7 %. Over 6 kernels: geomean -1.7 %, spread -12 .. +8 %. The 4-kernel
+    prediction failed.
+  - **Running:** a multi-seed local check (run38m.sh: xorshift s2-4, lfsrfind s1/s3/s4) before deciding on the farm
+    A/B. The A/B drafts are held; np_build_a19 is still queued in Slurm.
 - **08:57 UTC 12-07: research's v22 cycle split (FOR-NPNR 08:56)** for the 8 loop kernels still above 1.5x of Dynamatic:
   chain 40-66 % of P, wire between instances 24-42 %, other 10-21 %.
   - Wire above the placer's 10th-percentile hop is 13-22 % of P: all of it gone would be P x 0.845 geomean.
