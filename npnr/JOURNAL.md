@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **03:45 UTC 12-07: DPEN x36 does not move the geometry (HeAP's bound2bound weighs a 30-60 sink net at 1 / fanout);
+  x37 adds two-pin springs on C-node nets** (npnr/data/dpen/README.md).
+  - x36 so far: lfsrfind -3.8 %, twoloops +1.2 %; fold64 and nest3 still running.
+  - **Running** (detached): run.sh (x36's last two) and run37.sh (x37, 4 kernels, ~2.5 h). Prediction: PREDICT 12-07.
 - **01:55 UTC 12-07: new lead, DPEN: the C node -> latch enable wire is 28-45 % of the data paths that bind the lines**
   (npnr/data/dpen/README.md).
   - The placer weights every enable at a flat 0.95, so it cannot tell the critical latch.

@@ -117,3 +117,13 @@ the same as the base's in >= 99 % of redone levels (the hop-order claim).
 - Predict: binding-row data D (dpsplit sum, 0.31, final round) -5 .. -15 % per kernel; P (lane2_run full stack) -3 .. -10 % per kernel,
   mean about -5 %, none worse than +3 %; rounds within +-2 of control; all CLEAN.
 - Would falsify: P within +-2 % on all four, or D down but P not (the gain eaten by the latch D side / other constraints).
+
+## 2026-12-07T03:45Z DPEN x36 partial, and x37 (x36 + HeAP springs on C-node nets)
+- x36 so far: lfsrfind s2 P 31143 -> 29956 (-3.8 %), twoloops s1 15501 -> 15682 (+1.2 %); fold64 / nest3 running. The mechanism did NOT
+  happen: on x36's finals the first wire's share of binding data D is 34-44 % (control 28-41 %) and the C node's farthest enable sink is
+  not closer (fold64 16 -> 28 CLBs). Cause read in placer_heap.cc: bound2bound weights each pin 1 / fanout and ties it only to the
+  net's extreme pins, so per-connection criticality on a 30-60 sink net barely moves the C node; dropping the flat 0.95 let banks spread.
+- x37 = x36 + each critical connection of a C-node net as a 2-pin HeAP spring (timingWeight x crit^2 / d, not / fanout).
+- Predict x37: C to farthest critical latch shorter than control on 3 of 4 (dpgeo C>L med down >= 20 %); first-wire share of binding D
+  below control's; P -3 .. -10 % against control on 3 of 4. Falsified if the geometry does not move (then the springs are too weak or
+  undone by legalisation / SA refinement).

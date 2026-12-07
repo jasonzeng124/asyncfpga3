@@ -32,3 +32,16 @@ difference is the endpoint cell's own arc.
   flat 0.95.
 - A latch straight into another unit's latch (.udat. / .lat.) is timed as a path of the capturing unit.
 - Screen: run.sh (prediction in npnr/data/rule6/PREDICT.txt, 12-07).
+
+## x36 partial (12-07 03:4x UTC): the geometry did not move
+- **P:** lfsrfind s2 31143 -> 29956 (-3.8 %); twoloops s1 15501 -> 15682 (+1.2 %).
+- **Geometry:** on x36's finals the first wire's share of binding D is 34-44 % (control 28-41 %). The C node's
+  farthest enable sink is no closer (fold64: 16 -> 28 CLBs).
+- **Why** (common/placer_heap.cc): HeAP's bound2bound model ties each pin only to the net's two extreme pins, at
+  1 / fanout. So a criticality on one sink of a 30-60 sink net barely moves the C node. Dropping the flat 0.95 only
+  let the banks spread.
+
+## x37 = x36 + springs (dpen_springs_x37.diff)
+- Each critical connection of a C node's net is also a two-pin HeAP spring: timingWeight x crit^2 / distance, not
+  divided by the fanout.
+- Screen: run37.sh.
