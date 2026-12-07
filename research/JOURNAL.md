@@ -15443,3 +15443,9 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
   (v22's s1 24552: v23's race patch moved it +0.07 %), P 805346 ps. The knob arm (task 5) is in its search: its timed
   graph's call cycle P is 465768 ps against 805346 (-42 %); the GLS draws give the call latency the A/B is judged on.
   The farm's 8 tasks are running.
+- 17:45 UTC: **v23mc local s1, the knob arm: PASS 4/4 rule-clean EQUIVALENT ffmux-clean, call 14268 ns against the flow
+  arm's 24570 (-41.9 %)**; P 465768 vs 805346 ps, lat_max_cyc 1168 vs 2017, LUTs 14380 vs 14311. One seed: the farm's
+  four pairs decide. Against the prediction (-15 %, -8 .. -25 % per seed): missed, outside the range on the fast side.
+  I discounted the analogy with vector_rescale / image_resize for video_filter's other work per iteration; the join of
+  six stores on three RAMs was most of the iteration instead. If the other seeds agree, video_filter's headline ratio
+  goes from 1.19 to about 0.7 (to be measured at the GLS edge, as the headline is).
