@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **04:17 UTC 12-07: x36 is out (fold64 +13.8 %); x37's enables are still worse than control; x38 running**
+  (npnr/data/dpen/README.md).
+  - x38 = a18 + two-pin springs on every C-node connection, enables at 0.95. Prediction: PREDICT 12-07.
+  - x37's nest3 and fold64 were stopped (load 11).
 - **03:45 UTC 12-07: DPEN x36 does not move the geometry (HeAP's bound2bound weighs a 30-60 sink net at 1 / fanout);
   x37 adds two-pin springs on C-node nets** (npnr/data/dpen/README.md).
   - x36 so far: lfsrfind -3.8 %, twoloops +1.2 %; fold64 and nest3 still running.

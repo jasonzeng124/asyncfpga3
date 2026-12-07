@@ -45,3 +45,19 @@ difference is the endpoint cell's own arc.
 - Each critical connection of a C node's net is also a two-pin HeAP spring: timingWeight x crit^2 / distance, not
   divided by the fanout.
 - Screen: run37.sh.
+
+## x36 out; x37 geometry worse than control; x38 = a18 + springs (12-07 04:1x UTC)
+- **x36, fold64 s2:** P 28337 -> 32251 (+13.8 %). With lfsrfind -3.8 % and twoloops +1.2 %, x36 is out.
+- **Route-wide slowest enable wire per C node** (enwire.py, summed over C nodes with >= 3 latch sinks, final round):
+
+  | kernel | control | x36 | x37 |
+  |---|---|---|---|
+  | lfsrfind s2 | 25.2 ns | 34.1 ns | 30.1 ns |
+  | fold64 s2 | 120.5 ns | 154.5 ns | - |
+  | nest3 s1 | 155.0 ns | 234.6 ns | 188.4 ns (round 1) |
+  | twoloops s1 | 94.1 ns | 133.0 ns | - |
+
+- The flat 0.95 on every enable keeps the banks compact. Per-path enable criticality (x36) loosens them; the springs
+  (x37) win part of that back.
+- **x38 = x34 + the springs, enables kept at 0.95** (springs_x38.diff). Every enable is pulled toward its C node,
+  not divided by the fanout. Screen: run38.sh (lfsrfind, twoloops, fold64).
