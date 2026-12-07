@@ -15298,3 +15298,4 @@ Toolchain: (toolchain.sh next)   Seeds: n/a yet
 - So v22's Dynamatic column is complete on the same input for all 7 changed kernels with a Dynamatic row. image_resize's
   headline ratio will be about 21.3 / 17.3 = 1.2x, not 0.98x.
 - Waiting: ouredge38_v22 24 / 32 (the 8 long ones), sc_v22s1r 16 / 18.
+### progress 08:45 (waiting: ouredge38_v22 29 / 32, sc_v22s1r 16 / 18 all PASS at both points with 0 runts; the runner has collected nothing since 02:3x UTC, results are read from the farm's out dirs)
