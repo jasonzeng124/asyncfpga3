@@ -20,6 +20,13 @@ kernel's paths into a stored memory's address / enable pins; a load-only memory 
 after synthesis. The host fills and reads the arrays through a SIMULATION BACKDOOR (research/tools/dyn38/memmap38.py:
 $readmemh / $writememh on the routed RAMB18 cells' arrays while the kernel is held in rst), so no host mux sits on
 the kernel's address pins; a board version would need one (README.md).
+WRAP38_PORTB=1 (opt-in, 2026-12-07; unset, the output is byte for byte as before): loads on port A (EN = loadEn, WE 0,
+ADDR = loadAddr) and stores on port B (TDP x18 as cells/rtl/optin/bd_mem2p.v's, the port-B configuration the GLS and
+fasm2net.py model since flow v19: EN a constant 1 as there, WE = storeEn, ADDR = storeAddr, DI = storeData), so a cycle with a load and a store
+on one memref is served as Dynamatic's own two-port BRAM serves it. COLLISION (STATUS bit 8) then means a load and a store
+to the SAME word in one cycle, which a RAMB18 does not define across ports. Used where the shared port collides
+(image_resize's unrolled in-place form, dynedge38_v22s: 450 / 900 elements wrong); it also removes the address mux and the
+EN OR from the kernel's store / load paths.
 
 The original header follows.
 dynsil_wrap.py EXPORTED_TOP.v KERNEL > dynsil_top.v -- a FUNCTIONAL synchronous wrapper around a Dynamatic-exported
@@ -47,8 +54,11 @@ register, one clock -- and adds a host interface that is NOT on any timed path:
   * Read map (ARADDR[3:0]): 0 RESULT[31:0], 1 RESULT[63:32], 2 CYCLES, 3 STATUS {done_t, state, got bits},
     4 the live cycle counter, 8 + k argument word k (echo: the host's plumbing check).
 Scalar kernels only (one data output at most; argument channels up to 64 bits; no memories), as dyn_vsim.py."""
+import os
 import re
 import sys
+
+PORTB = os.environ.get("WRAP38_PORTB", "0") == "1"
 
 PORT = re.compile(r"(input|output)\s*(?:wire\s*)?(?:\[\s*(\d+)\s*:\s*(\d+)\s*\])?\s*(\w+)")
 
@@ -155,7 +165,8 @@ def main():
     e("  end")
     e("")
     if mems:
-        e("  // memories: RAMB18E1 slices in bd_mem's configuration, port A shared by the kernel's load and store")
+        e("  // memories: RAMB18E1 slices in bd_mem2p's configuration, loads on port A, stores on port B" if PORTB else
+          "  // memories: RAMB18E1 slices in bd_mem's configuration, port A shared by the kernel's load and store")
         for m in mems:
             size, ew = geo[m]
             aw = ports[m + "_loadAddr"][1]
@@ -163,8 +174,12 @@ def main():
             e("  wire %s_le, %s_se;" % (m, m))
             e("  wire [%d:0] %s_la, %s_sa;" % (aw - 1, m, m))
             e("  wire [%d:0] %s_sd, %s_ld;" % (ew - 1, m, m))
-            e("  wire [9:0] %s_a = %s_se ? {%d'd0, %s_sa} : {%d'd0, %s_la};" % (m, m, 10 - aw, m, 10 - aw, m)
-              if aw < 10 else "  wire [9:0] %s_a = %s_se ? %s_sa : %s_la;" % (m, m, m, m))
+            if PORTB:
+                for x in ("la", "sa"):
+                    e("  wire [9:0] %s_%s10 = %s;" % (m, x, ("{%d'd0, %s_%s}" % (10 - aw, m, x)) if aw < 10 else "%s_%s" % (m, x)))
+            else:
+                e("  wire [9:0] %s_a = %s_se ? {%d'd0, %s_sa} : {%d'd0, %s_la};" % (m, m, 10 - aw, m, 10 - aw, m)
+                  if aw < 10 else "  wire [9:0] %s_a = %s_se ? %s_sa : %s_la;" % (m, m, m, m))
             e("  wire [%d:0] %s_dw = %s;" % (16 * ns - 1, m, ("{%d'd0, %s_sd}" % (16 * ns - ew, m)) if 16 * ns > ew else m + "_sd"))
             e("  wire [%d:0] %s_dr;" % (16 * ns - 1, m))
             e("  assign %s_ld = %s_dr[%d:0];" % (m, m, ew - 1))
@@ -172,6 +187,17 @@ def main():
                 # (* keep *): the host reads the arrays through a simulation backdoor, not a port, so to yosys a
                 # memory whose contents reach no result (a void kernel's) is unobserved, and opt_clean would delete it
                 # together with the kernel's whole store path (seen: mul_example lost both RAMB18 and its multiplier)
+                if PORTB:
+                    e("  (* keep *) RAMB18E1 #(.RAM_MODE(\"TDP\"), .READ_WIDTH_A(18), .WRITE_WIDTH_A(18), .READ_WIDTH_B(18), .WRITE_WIDTH_B(18),")
+                    e("             .DOA_REG(0), .DOB_REG(0), .WRITE_MODE_A(\"WRITE_FIRST\"), .WRITE_MODE_B(\"WRITE_FIRST\"),")
+                    e("             .SIM_DEVICE(\"7SERIES\"))")
+                    e("    mem_%s_%d (.CLKARDCLK(clk), .CLKBWRCLK(clk), .ENARDEN(%s_le), .ENBWREN(1'b1)," % (m, k, m))
+                    e("      .REGCEAREGCE(1'b0), .REGCEB(1'b0), .RSTRAMARSTRAM(1'b0), .RSTRAMB(1'b0), .RSTREGARSTREG(1'b0),")
+                    e("      .RSTREGB(1'b0), .ADDRARDADDR({%s_la10, 4'b0000}), .ADDRBWRADDR({%s_sa10, 4'b0000}), .DIADI(16'b0)," % (m, m))
+                    e("      .DIBDI(%s_dw[%d:%d]), .DIPADIP(2'b0), .DIPBDIP(2'b0), .WEA(2'b0), .WEBWE({2'b00, {2{%s_se}}})," % (
+                        m, 16 * k + 15, 16 * k, m))
+                    e("      .DOADO(%s_dr[%d:%d]), .DOBDO(), .DOPADOP(), .DOPBDOP());" % (m, 16 * k + 15, 16 * k))
+                    continue
                 e("  (* keep *) RAMB18E1 #(.RAM_MODE(\"TDP\"), .READ_WIDTH_A(18), .WRITE_WIDTH_A(18), .READ_WIDTH_B(0), .WRITE_WIDTH_B(0),")
                 e("             .DOA_REG(0), .DOB_REG(0), .WRITE_MODE_A(\"WRITE_FIRST\"), .WRITE_MODE_B(\"WRITE_FIRST\"),")
                 e("             .SIM_DEVICE(\"7SERIES\"))")
@@ -181,7 +207,8 @@ def main():
                     m, m, 16 * k + 15, 16 * k))
                 e("      .DIBDI(16'b0), .DIPADIP(2'b0), .DIPBDIP(2'b0), .WEA({2{%s_se}}), .WEBWE(4'b0)," % m)
                 e("      .DOADO(%s_dr[%d:%d]), .DOBDO(), .DOPADOP(), .DOPBDOP());" % (m, 16 * k + 15, 16 * k))
-        e("  reg coll = 1'b0;           // a load and a store on one memref in one cycle (the shared port cannot serve it)")
+        e("  reg coll = 1'b0;           // a load and a store to one word of one memref in one cycle (undefined across ports)" if PORTB
+          else "  reg coll = 1'b0;           // a load and a store on one memref in one cycle (the shared port cannot serve it)")
         e("")
     e("  // the call FSM")
     e("  localparam [1:0] S_IDLE = 2'd0, S_RST = 2'd1, S_RUN = 2'd2;")
@@ -229,7 +256,10 @@ def main():
     e("      S_RUN: begin")
     e("        cyc <= cyc + 32'd1;")
     if mems:
-        e("        if (%s) coll <= 1'b1;" % " | ".join("(%s_le & %s_se)" % (m, m) for m in mems))
+        if PORTB:
+            e("        if (%s) coll <= 1'b1;" % " | ".join("(%s_le & %s_se & (%s_la == %s_sa))" % (m, m, m, m) for m in mems))
+        else:
+            e("        if (%s) coll <= 1'b1;" % " | ".join("(%s_le & %s_se)" % (m, m) for m in mems))
     for c in chin:
         e("        if (v_%s & r_%s) v_%s <= 1'b0;" % (c, c, c))
     for c in chout:

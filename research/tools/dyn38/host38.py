@@ -217,6 +217,10 @@ def main():
           "    if (WEA == 2'b11) begin mem[ADDRARDADDR[13:4]] <= {DIPADIP, DIADI}; q <= {DIPADIP, DIADI}; end",
           "    else q <= mem[ADDRARDADDR[13:4]];",
           "  end",
+        ] + ([  # WRAP38_PORTB=1 (wrap38.py): stores on port B, x18 (bd_mem2p's configuration); unset, the file is as before
+          "  always @(posedge CLKBWRCLK) if (ENBWREN && WRITE_WIDTH_B == 18 && WEBWE[1:0] == 2'b11)",
+          "    mem[ADDRBWRADDR[13:4]] <= {DIPBDIP, DIBDI};",
+        ] if os.environ.get("WRAP38_PORTB", "0") == "1" else []) + [
           "  assign DOADO = q[15:0]; assign DOPADOP = q[17:16]; assign DOBDO = 16'h0; assign DOPBDOP = 2'h0;",
           "endmodule"]
     open(os.path.join(out, "dynsil_ps7_rtl.v"), "w").write("\n".join(r) + "\n")

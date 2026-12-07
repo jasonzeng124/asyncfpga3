@@ -15279,3 +15279,14 @@ Toolchain: (toolchain.sh next)   Seeds: n/a yet
   8acc13adfc's cells/gls has no port B at all. So dynedge38_v22pb runs at HEAD, with task 5 = fill s1 without port B
   as a check that HEAD's GLS answers Dynamatic's harness as 8acc13adfc's did (sweep_sorted.tsv must be identical to
   dynedge38_v22s task 1's). Tasks 1 (image_resize s1, port B) and 5 are running locally before filing.
+### progress 06:44 (**dynedge38_v22pb FILED: Dynamatic on v22's image_resize input with the stores on port B; local s1 EDGE, same input / rolled 0.774 (predicted 0.80, 0.70-0.92); HEAD's GLS answers Dynamatic's harness exactly as 8acc13adfc's did (fill s1, 66 / 66 sweep rows)**)
+- research/tools/dyn38/wrap38.py and host38.py take WRAP38_PORTB=1 (opt-in; unset, the output is byte for byte as before,
+  checked on image_resize, fill, fir, vector_rescale): loads on port A, stores on port B in bd_mem2p.v's configuration
+  (ENBWREN tied 1, WEBWE gates the write: fasm2net.py refuses a port B whose enable is driven), and the RTL RAM model
+  writes from port B. COLLISION now means a load and a store to the same word in one cycle.
+- The request runs at HEAD, not at 8acc13adfc (whose cells/gls has no port B). Its task 5 repeats dynedge38_v22s task 1
+  (fill s1, no port B) as the check that one Dynamatic column is still one pipeline. Locally: EDGE 9605 / first fail 9580,
+  66 runs, and every sweep row identical but the wall seconds.
+- Local image_resize s1: RTL 2 / 2, no COLLISION; EDGE 6315 ps x 2706 cycles = 17.09 us against the rolled 22.09 us.
+- In flight elsewhere: ouredge38_v22 22 / 32 (all EDGE so far), sc_v22s1r 11 / 18 (all PASS at both points), bqfill_v22
+  task 8 still on sobel s2.
