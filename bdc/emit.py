@@ -3471,6 +3471,7 @@ def mem_xblock_rewrite(func):
     allnodes = lambda: [n for n in nodes + new_nodes if not any(n is d for d in dropped)]
     tokvals = set()                       # every channel the token travels on (xblock_ring_check reads them)
     ctlreads = set()                      # the token's taps of the control's indexes and conditions (DECOUPLE)
+    handoff = set()                       # the token's way into each station and into the end join (Emitter.__init__)
 
     def fresh(base):
         k, nm = 0, base
@@ -3646,6 +3647,12 @@ def mem_xblock_rewrite(func):
                                 sub.value = res[sub.value]
                             if sub.value.startswith("\x00"):
                                 raise EmitError(f"@{func.name}: BDC_MEM_XBLOCK: {mname}: unresolved token {sub.value[1:]}")
+        # the channels by which the token reaches each station (its `c`) and the end join: a link on each (see there)
+        for b in sorted(reach):
+            for p in by_blk.get(b, []):
+                if len(nodes[p].operands) == 3:
+                    handoff.add(nodes[p].operands[2])
+        handoff.add(next(n for n in new_nodes if n.results == [end_tok]).operands[1])
         plan.append((mname, [_acc_name(nodes[p]) for b in sorted(reach) for p in by_blk.get(b, [])], sorted(reach)))
         print(f"emit: BDC_MEM_XBLOCK{'_NEG' if MEM_XBLOCK_NEG else ''}{' NOJOIN' if MEM_XBLOCK_NOJOIN else ''}: "
               f"{func.name}: {mname}: one program-order token through blocks {sorted(reach)}, accessors "
@@ -3655,6 +3662,7 @@ def mem_xblock_rewrite(func):
     _rebuild_index(func)
     func._bdc_xblock_tokvals = {v for v in tokvals if not v.startswith("\x00")}
     func._bdc_xblock_ctlreads = ctlreads
+    func._bdc_xblock_handoff = handoff
     return plan
 
 
@@ -3672,7 +3680,19 @@ def xblock_ring_check(func, linked, depth, exclude=frozenset()):
         return 0, None, 0
     import heapq
     prod = {r: i for i, n in enumerate(func.nodes) for r in n.results}
-    st = lambda v: depth.get(v, 1) if v in linked else 0
+    # the storage ring_depths() counts besides the link sites (BDC_RING_COUNT_OLINKS, on under BDC_AUTO): the bd_link
+    # BDC_MERGE_OUT_LINK puts on both of a merge's outputs and BDC_MERGE_RES_LINK's on its result. Counted the same way
+    # here (fix 2026-12-07): without it, under the flow's BDC_AUTO=1, ring_depths placed fewer links because it counted
+    # these, this check did not, and it refused 23 of the 24 force-mc tests (research/data/memorder/xblock/README.md).
+    extra = collections.defaultdict(int)
+    if RING_COUNT_OLINKS:
+        for i, node in enumerate(func.nodes):
+            nm = instname(node, i)
+            if len(node.results) == 2 and nm in MERGE_OUT_LINK:
+                for r in node.results: extra[r] += 1
+            if len(node.results) == 2 and nm in MERGE_RES_LINK:
+                extra[node.results[0]] += MERGE_RES_DEPTH
+    st = lambda v: (depth.get(v, 1) if v in linked else 0) + extra.get(v, 0)
     adj = collections.defaultdict(list)
     for v, i in prod.items():
         if v in exclude:
@@ -3836,6 +3856,34 @@ class Emitter:
                 LINK_DEPTHS[f"ulink_{vname(v)}"] = max(LINK_DEPTHS.get(f"ulink_{vname(v)}", 0), MEM_XBLOCK_DECOUPLE)
             print(f"emit: BDC_MEM_XBLOCK_DECOUPLE: {func.name}: {MEM_XBLOCK_DECOUPLE} stage(s) on "
                   f"{sorted('ulink_' + vname(v) for v in add)}", file=sys.stderr)
+        if self.xblock_plan:
+            # BDC_MEM_XBLOCK: storage on the channel by which the token reaches each station (its `c`) and the end join.
+            # A station acknowledges its operands, the token among them, only when its completion is acknowledged
+            # (bdc/mem.py `hold`), and a store's completion is also its block's store completion join, which the
+            # block's branch and the loop's back edge wait on. The token's muxes and steers hold their inputs until
+            # their own output is taken. With no storage on the token's way in, the station's hold therefore reaches
+            # back along the token, through every mux and steer, to wherever the token came from -- start's fork, or
+            # the previous station's completion and with it that station's operands -- and two paths from one fork
+            # meet at the two inputs of a loop header's control_merge with no storage on either: the entry, which
+            # cannot return to zero until the fork has every acknowledge, and the back edge, which waits for the
+            # station. kmp under BDC_AUTO=1: fork0 -> store0 (operands) -> completion -> bb1 mux -> steer -> bb4 mux
+            # -> store5 -> stdone_join_bb4 -> cond_br23 -> trueResult_46 -> control_merge0's back edge, against
+            # fork0 -> stdone_join_bb0 -> br4 -> its entry; test_memory_16: start's fork -> bb1 mux -> steer -> bb4
+            # mux -> store3 -> stdone_join_bb4 -> cond_br5 -> control_merge0's back edge, against start's fork ->
+            # fork0 -> br4 -> its entry. Both deadlocked at their first trip once rule M's merge links, counted as the
+            # control ring's storage, took away the links ring_depths had put on those back edges. Neither the ring
+            # rule (simple cycles) nor token_floor (a merge's inputs are not joined) sees such a cycle. A link here
+            # takes the token as soon as it arrives, so a station's hold ends at its own link; the order is unchanged:
+            # a station still starts only on a token, which is made only when the previous access is done.
+            want = set(getattr(func, "_bdc_xblock_handoff", ()))
+            dead = set(self.fusion.dead_values) if self.fusion is not None else set()
+            bad = sorted(v for v in want if v not in self.ch or v in self.mem_absorbed or v in dead)
+            if bad:
+                raise EmitError(f"{func.name}: BDC_MEM_XBLOCK: no channel for a link on the token's way into a station: "
+                                f"{bad}")
+            self.linked = set(self.linked) | want
+            print(f"emit: BDC_MEM_XBLOCK: {func.name}: a link on the token's way into each station and the end join "
+                  f"{sorted('ulink_' + vname(v) for v in want)}", file=sys.stderr)
         # ...and how many stages each of those links is, which is 1 everywhere
         # except on the short cycles that would otherwise sit under the floor.
         self.depth = ring_depths(func, self.linked, exclude=self.mem_absorbed)

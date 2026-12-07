@@ -47,7 +47,7 @@ Arms are set in `tools/run1.sh` and `tools/flow1.sh`. Modes:
 | X | knob | 143 | 143 | 0 | 0 |
 | XD | knob, no per-block store join, 8 link stages decoupling control from the token | 133 | 133 | 0 | 0 |
 | XD32 | as XD with 32 stages | 84 | 84 | 0 | 0 |
-| F | knob under the v22 flow's auto.py and switches | 77 | 77 | 0 | 0 |
+| F | knob after auto.py with the flow's BDC_ switches, but WITHOUT BDC_AUTO=1 (not the flow's exact form: see below) | 77 | 77 | 0 | 0 |
 | NEGJ | **the negative control as briefed**: each block's first access takes no token; joins kept | 58 | 58 | 0 | 0 |
 | NEG | NEGJ without the per-block store join | 62 | 60 | 2 (polyn_mult) | 0 |
 | NEGD | NEG + 8 decoupling stages | 129 | 116 | 11 (insertion_sort, polyn_mult, test_memory_8) | 2 (killed: kmp, threshold vslow) |
@@ -55,9 +55,55 @@ Arms are set in `tools/run1.sh` and `tools/flow1.sh`. Modes:
 
 The per-kernel breakdown is in `table.md` (`python3 research/data/memorder/xblock/tools/table.py`).
 
+## The flow's exact form (BDC_AUTO=1): two fixes, 2026-12-07 evening
+suite_one.sh emits with `BDC_AUTO=1` (rule M's merge out/res links on loop-header merges, rule F, BDC_RING_COUNT_OLINKS,
+BDC_RING_FUSE=2, BDC_CONST_DATA), which the F arm above did not set. The xblock_cov request's local pre-filing check
+found it (insertion_sort s1: DOES-NOT-COMPILE). `tools/fa.sh` runs the exact form: auto.py, then emit with BDC_AUTO=1 and
+the flow's switches.
+1. **The ring check under-counted.** Under BDC_RING_COUNT_OLINKS, ring_depths counts rule M's merge links as storage.
+   xblock_ring_check did not, so it refused 23 of the 24 tests. Fix: the same accounting in the check.
+2. **Then 8 of the 24 deadlocked at their first trip** (arm FA0 in results.txt, 5 / 5 modes each): kmp, wrap_if,
+   nested_conditionals_1 / 2, test_memory_13 / 14 / 15 / 16. The other 16 passed every mode, cnn plain included.
+   - The cause (the helper's diagnosis, kmp_deadlock_stuck.txt): a station acknowledges its operands, the token among
+     them, only when its completion is acknowledged, and a store's completion also feeds its block's store join, which
+     the block's branch and the loop's back edge wait on. With no storage on the token's way into a station, its hold
+     reaches back through every token mux and steer to the token's source. Two paths from one fork then meet at the
+     two inputs of a loop header's control_merge with no storage on either.
+   - kmp's cycle: fork0 -> store0's operands -> its completion -> bb1 mux -> steer -> bb4 mux -> store5 ->
+     stdone_join_bb4 -> cond_br23 -> control_merge0's back edge, against fork0 -> br4 -> its entry.
+   - Without rule M, ring_depths had happened to put a link on that back edge. With rule M's links counted as the
+     control ring's storage, it drops that link (on all 8 kernels, exactly one link on the back edge into
+     control_merge0). Neither the ring rule (simple cycles) nor token_floor (a merge's inputs are not a join) sees this
+     kind of cycle.
+   - Fix: a link on the channel by which the token reaches each station's `c` and the end join (Emitter.__init__,
+     xblock only), sized by ring_depths as usual. This adds storage, not order: a station still starts only on a token,
+     and the token is made only when the previous access is done.
+
+With both fixes (results_fix.txt, the last line per run; F arm = FA):
+
+| arm | runs (final) | PASS | FAIL |
+|---|---|---|---|
+| FA: the flow's exact form, plain / slow / sl / j1 / j2 | 89 | 89 | 0 |
+| X (no BDC_AUTO), rerun on the fixed code | 58 | 58 | 0 |
+| NEGJ (the briefed control) | 55 | 55 | 0 |
+| FAXD (exact form + NOJOIN + DECOUPLE=8) | 4 | 4 | 0 |
+| FANEGD (its negative control) | 4 | 0 | 4 (test_memory_8 slow / j1 / j2, polyn_mult plain) |
+| NEG (no BDC_AUTO) | 2 | 0 | 2 (polyn_mult plain / slow) |
+
+- The 22 FA `sl` runs: 0 stores landed after their call returned.
+- cnn's FA run on the fixed code had not finished when this was written.
+- NEGD / NEGD32 / XD emissions are byte-identical before and after the fix on the 6 kernels checked: DECOUPLE already
+  links every token channel, so the earlier negative-control results stand.
+- Byte-identity with the knob unset, on the fixed code against 782c22b0b9's bdc: 150 inputs x {plain, the exact
+  form}, 160 identical emits, 140 refused by both, 0 differ (ident_fix_review.txt; the helper's run agrees,
+  ident_fix_helper.txt).
+- Not established: a proof that links on the token's inputs suffice in general. No check detects the class of cycle
+  above (a fork reaching both inputs of one merge through a station's hold).
+
 ## What this shows
-- With the knob, all 24 tests compute what their C computes under every arm and mode tried: 437 runs, slow RAM,
-  late stores and jitter included.
+- With the knob (and both fixes), all 24 tests compute what their C computes under every arm and mode tried. That
+  includes the flow's exact emit form, slow RAM, late stores and jitter. The 437 runs of the first table were on
+  782c22b0b9's code without BDC_AUTO; that code deadlocked 8 of the 24 in the exact form (FA0).
 - The knob changes nothing when unset.
 - In the arms that remove bdc's other ordering (XD vs NEGD / NEGD32), the token alone carries the order on 4 kernels
   (insertion_sort, polyn_mult, test_memory_8, test_memory_11): there, removing the token fails and keeping it passes.

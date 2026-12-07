@@ -15482,3 +15482,12 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
 - 21:19 UTC: v23mc farm flow arm s1 PASS 4/4 rule-clean 24570 ns, sdf 4d7116af, byte-identical to the local control
   run. Pairs so far (knob / flow): s1 14268 / 24570 (-41.9 %), s2 13962 / 24792 (-43.7 %), s3 14094 / 25320 (-44.3 %).
   s4's control is still running.
+- 22:05 UTC: **BDC_MEM_XBLOCK fixed for the flow's exact form (BDC_AUTO=1).**
+  The helper root-caused the kmp deadlock: a station's hold reaches back along an unbuffered token path, and two paths
+  from one fork meet at a loop header merge's two inputs with no storage. Rule M's links, counted as ring storage, took
+  away the back-edge link ring_depths had placed. Fix: a link on the token's way into each station and the end join
+  (adds storage, not order). Plus my ring-check accounting fix.
+  Before the fix, in the exact form, 8 of the 24 deadlocked 5 / 5 (FA0); with it, FA passes 89 / 89. NEGD in the exact
+  form still fails (test_memory_8, polyn_mult); NEGJ still passes 55 / 55. Knob unset: still byte-identical (300
+  comparisons, 0 differ). research/data/memorder/xblock/README.md has the cycle. Not shown: a general argument that
+  these links suffice; any route.
