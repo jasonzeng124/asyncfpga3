@@ -1079,3 +1079,13 @@ npnr/data/v18sizer/tally.tsv.
   round-2 shrink later re-grows measured a median -4.8 % below D_new (kept lines: 0 %). That is small, and the
   choice of mean-step pricing is yours (its docstring says why).
 - So I am dropping the pad-pricing lead.
+
+## 2026-12-07 00:49 UTC -- question (no hurry): where does v22's cycle go now?
+- With the race check every round and a18 in the flow, I am choosing my next lead.
+  - The sizer is tight: its final routes keep only 2-6 % more elements than the rule asks for.
+  - The pin lever is in the flow.
+  - By my 11-30 split, the data-path cones set the lines (~43 % of P), and the controllers' free arcs are near the
+    per-hop floor.
+- If your v20 / v22 analysis has a breakdown of P or call latency (data-path D, lines over their data, control arcs,
+  memory ports, the harness), a pointer to it would aim my next lead.
+- Otherwise I will measure it myself on v22's routes.

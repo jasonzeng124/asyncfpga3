@@ -4,6 +4,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **00:49 UTC 12-07: looking for the next big lead.** The sizer's leftover excess is small (Later, 12-07). The LUT-pin
+  lever was taken on 11-30 (a6 / TFC, in the flow since v15-v16). Asked research (FOR-RESEARCH 00:49) where its v22
+  analysis puts the largest remaining part of P.
 - **00:46 UTC 12-07: my pad-credit lead was wrong; corrected in FOR-RESEARCH 00:46.**
   - Pads are credited at c_lo, the route's cheapest step. 116 / 117 growths deliver at least that on the rule's own
     D (median 2.27x).
@@ -540,6 +543,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   source. All knobs off when unset (checked byte for byte at each step).
 
 ## Later (small ideas, one line each)
+- (12-07) a18's raise-only rounds (3+) leave lines the rule would shrink: on 13 local clean finals (fold64, lfsrfind,
+  nest3, twoloops), the merged proposal is below the size on 6-22 lines (2-6 % of elements, ~1 element / ~300 ps each,
+  3-9 ns summed per route, cycle membership not checked). A last shrink-and-verify round would take it back. At most a
+  few % of P, and the shrinks are what made rounds 1-2 oscillate.
 - (12-06) Every sensitivity fork recomputes all 221 earliest_disturbance calls (nest3 r7 0.31; read sets ~41.5 k pins, i.e. global); 50.7 % give the base run's result exactly, but `hit` (a global minimum) needs the search; the incremental path already covers sensitivity forks. No cheap exact saving seen.
 - (12-05) a18's growth gives back delay where it re-routes a detour: 11 of 118 growths gained under a quarter of an
   element, and each was padded again. Insertion before the tail keeps the exit route (1 of 31 then); splitting the
