@@ -18,7 +18,7 @@
 #   rebuilt at HEAD to its sdf (so v20's specs rebuild here), slow PASS 7/7 / fast PASS 7/7, EQUIVALENT, no runt; task 52 =
 #   the tree's test_memory_10 s1, slow PASS 7/7 / fast PASS 7/7, EQUIVALENT. 13 min each.
 set -uo pipefail
-export TC=$SHARED/research_tc/npnr_a18; unset NEXTPNR_ASYNC_GRAPH
+export TC=$SHARED/research_tc/npnr_a18 BQ_FASM_REPORT=1; unset NEXTPNR_ASYNC_GRAPH   # BQ_FASM_REPORT: a v22 spec bqfill_v22 has not filled yet rebuilds on its sdf alone
 [ "$(sha256sum "$TC/openxc7/bin/nextpnr-xilinx" | cut -c1-16)" = "8eb763d9512916cd" ] || { echo "npnr_a18 is not 8eb763d9512916cd" > "$OUT/rows.tsv"; exit 0; }
 mapfile -t SP < <(grep -v '^#' research/data/suite/board/sc_v22s1_list.txt)
 L=$RUNS/list.txt; echo "${SP[$(( TASK - 1 ))]}" > "$L"
