@@ -15449,3 +15449,5 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
   I discounted the analogy with vector_rescale / image_resize for video_filter's other work per iteration; the join of
   six stores on three RAMs was most of the iteration instead. If the other seeds agree, video_filter's headline ratio
   goes from 1.19 to about 0.7 (to be measured at the GLS edge, as the headline is).
+- 18:20 UTC: v23mc farm: knob arm s3 PASS rule-clean 14094 ns, s4 PASS rule-clean 14190 ns (local s1 14268). The flow
+  arm's farm tasks (1-4) and the knob's s1 / s2 are still running.
