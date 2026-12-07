@@ -15388,3 +15388,11 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
   after every call against oracle_mem.sh's C): flow PASS 1/1 3456 cycles at 0 ps / 16774 at 500 ps per arc; + knob PASS
   1/1 2338 / 11168 (-32 / -33 %). RTL cycles are a crude predictor only; the routed A/B decides, and the prediction
   above stands as written. The store-order check (memtb.py --store-late) is still running.
+- 13:33 UTC: memtb.py --store-late (new: every store station's z rising while no run is in progress counts as a store
+  that landed after its call returned; opt-in flag, uncommitted until its negative control is seen to fail) on the
+  flow-env Verilog, --ram-slow 40 (every RAM's setup and DCO >= 40 arcs: stores ~5 ns), 1 call x 2 runs: knob PASS,
+  arrays right, 5400 completions, 0 late; flow (per-block join) PASS, 5400, 0 late. Circuit time per run 16.9 us vs
+  26.1 us (-35 %, RTL). Note: memtb's RAM-boundary monitor found no bd_mem (these are bd_mem2p), so that line checks
+  nothing here. The negative control (BDC_STORE_NOJOIN=1) did not finish inside a 50-min wall limit; rerunning alone.
+  The local copy of the A/B request (/tmp/bot/wt23mc at 93885e7c9b, tasks 5 and 1 = video_filter s1 knob / flow) is in
+  its first sizing; the emit logs show the knob reached the knob arm only.
