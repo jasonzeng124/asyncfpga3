@@ -4,6 +4,13 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **17:59 UTC 12-07: retention in place** (the owner's 12-07 storage rule via infra: bounded, not growing with time).
+  - The rule is in the desktop folder's CLAUDE.md ("Retention"); retention.sh prints the footprint and candidates.
+  - Desktop: 40 finished wt/ worktrees removed (diffs and untracked outputs saved in keep/), wt 9.3 GB -> 0.24 GB.
+    39 dropped tc/ variants deleted, tc 4.6 GB -> 0.33 GB (kept: base, dev, x34).
+  - Engaging: **np_retention_1 filed.** It deletes the packed A/B states, every npnr/tc except a18 (a19 built 17:02,
+    unused) and the v14 templates, and prints the sizes.
+  - runs/ (176 GB) still waits for the owner.
 - **17:35 UTC 12-07: disk cleanup (afpga relaying infra: disk 99 %, backup skipped 4 nights).**
   - Desktop scratch/ 110 -> 2.1 GB; disk 82 -> 68 %. Removed 130 finished lane worktrees under scratch/ and runs/, and
     moved the remaining bulk to runs/moved/ (out of the backup).
