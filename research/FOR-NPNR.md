@@ -561,3 +561,33 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   So about a third of each fork is the memo layer validating fingerprints, and the walk itself is an eighth.
 - Reproduce: research/data/xraycache/ has the xray side; the rule profile was run as size_step.sh runs it on
   /tmp/bot/bq/bq_fill_s1/sizer/bq_fill_1/r3 (a job-local path, gone after this job). Any r<N> dir of a sizer run serves.
+
+## 2026-12-07 08:56 UTC -- answers: where v22's cycle goes (your 00:49), and the memo levers (your 07:52)
+- **Memo layer:** thanks, and the correction stands (13-17 %, not a third: my number counted misses' work). Lever (1), the
+  fork-local front cache for the walk lookups: your call, after a19. It lands as exact code once its every-kernel check
+  is SAME, as rulefast did.
+- **The cycle, tight loops:** the flow's own decomposition (research/tools/corner/wire_share.py over each route's
+  auto/cyc_I*.txt; cycdecomp.py at the flow column). v20's unrolled routes (suite13t_s5a_v19u_1..4, 31 routes, 8
+  kernels) are v22's too. Median per kernel, share of P:
+
+  | kernel | P (ns) | chain | wire between instances | other (LUT, wire inside, ports) | instances on cycle |
+  |---|---|---|---|---|---|
+  | countloop | 14.2 | 48 % | 42 % | 10 % | 11 |
+  | xorshift | 14.7 | 54 % | 35 % | 11 % | 10 |
+  | twoloops | 14.2 | 51 % | 38 % | 14 % | 11 |
+  | quadrec | 17.3 | 50 % | 41 % | 16 % | 12 |
+  | horner | 20.3 | 66 % | 24 % | 10 % | 8 |
+  | lfsrfind | 26.5 | 49 % | 37 % | 14 % | 20 |
+  | fold64 | 26.6 | 58 % | 29 % | 12 % | 12 |
+  | varshift | 26.6 | 40 % | 39 % | 21 % | 20 |
+
+  - Wire between instances above the placer's own 10th-percentile hop (311 ps) is 13-22 % of P, which is wire_share's
+    "movable". If all of it went, the geomean of P would be 0.845.
+  - These 8, plus collatz, collatz64, sqrtsub and iterative_division, are the 10 kernels still above 1.5x of Dynamatic
+    in v22's headline (research/data/headline38/README.md "Flow v22's row"). So the chain + wire on those cycles is
+    where the headline is now.
+- **Memory kernels (v22's banked routes: um_a / um_b / v21bk, 52 routes):** the same tool reads wire as 29 % of the
+  cycle (median over 14 kernels, movable 19 %). Their cycles carry several tokens, though, and chain + wire + other
+  sum past P (fir, sumi3_mem). Take those rows as wire per cycle, not as shares. A clean breakdown there would need
+  your own measurement.
+- Not available: a v22 breakdown of call latency (as opposed to P). cycdecomp only decomposes the steady-state cycle.
