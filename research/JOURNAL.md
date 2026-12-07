@@ -15209,3 +15209,15 @@ Toolchain: (toolchain.sh next)   Seeds: n/a yet
   local task 1 fill s1: Dynamatic's call time on v22's fill input is 1.29 x its rolled one, above my 1.00-1.15).
 - Waiting to file: ouredge38_v22 (32 tasks, at v22's commit) and sc_v22s1 (the corner sanity check on v22's seed-1 routes;
   last run on v16), and board items 68a (v22's 52 new routes) / 68b (the tree's 32), once the fasm md5s are in.
+### progress 02:34 (**dynedge38_v22s done: Dynamatic on v22's input, 24 / 28 EDGE; same input / rolled call time geomean 0.652 over 6 kernels** (predicted 0.70, 0.62-0.78); image_resize 4 / 4 BUILD-FAILED in OUR Dynamatic harness, not in Dynamatic)
+- Per kernel (mean of 4 seeds, edge x cycles against dyn_v20.tsv's rolled): fill 1.353 (predicted 1.00-1.15; s1's local
+  1.29 had said so), fir 0.603, mul_example 0.606, sumi3_mem 0.560, vector_rescale 0.500, video_filter 0.554. Every OK task
+  had both negative controls behave (negctl FAIL, flip ok). research/data/headline38/dynedge38_v22s.tsv.
+- **image_resize:** RTL judge COLLISION on every call, 450 of 900 elements wrong, all 4 seeds. Cause (research/tools/
+  dyn38/wrap38.py's header): the wrapper puts Dynamatic's read port and write port on ONE BRAM port (the only RAMB18
+  configuration the GLS modelled when it was written), which is right only if no cycle has a load and a store on one
+  memref; v22's unrolled in-place image_resize does. dyn_vsim (zero delay, its own two-port BRAM) is clean on the same
+  input. So this is a limit of our Dynamatic harness, not a Dynamatic or bdc failure. The v22 row uses Dynamatic's rolled
+  column for image_resize and says so. Later: wrap38.py with stores on port B (the GLS has modelled port B since v19).
+- bqfill_v22 10 / 13 tasks: every spec rebuilt so far hit its farm sdf (C's 12 and the tree's). um_b task 30 (sobel s4)
+  is still running (its state folder was written at 01:36 UTC).
