@@ -15361,3 +15361,26 @@ C's, runts 0/0/0, no x. So sc_v22s1 + sc_v22s1r: all 70 seed-1 routes (flow v22'
 (x 1.0, lines 0.854) and fast (x 0.046, lines 0.0). Two were judged locally (video_filter s1's fast point,
 image_resize s1). The prediction was >= 68 / 70 at each point. BOARD-QUEUE item 68a / 68b's preamble says so now.
 Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
+
+### 12:42 UTC -- next lead: the store token for a block with several controllers' stores (video_filter), prediction first
+- **Why this one:** v22's headline still has 3 memory kernels above 1.0x of Dynamatic: fill 1.30, image_resize 1.23,
+  video_filter 1.19. video_filter's shipped cycle (um_a task 39, cyc_0.txt) runs through ustdone_join_bb2 every
+  iteration: the per-block join of the block's six stores (three arrays, two each after v22's unroll). The flow's
+  BDC_STORE_LOOPTOKEN=2 takes that join off the loop for 13 of the suite's store kernels, but refuses video_filter:
+  "block 2 also holds another controller's store" (bdc/emit.py; storetoken README "Not reached: ... video_filter (three
+  controllers' stores in one block)"). No reason is recorded for that condition.
+- **Why it is the same construction:** a controller's token orders only its own stores before its ctrlEnd / its loop's
+  exit, and =2 already requires all of that controller's accesses in this block. Different controllers are different
+  arrays, so nothing orders one controller's stores against another's. The taps of the loop's entry, index and condition
+  chain one fork per controller.
+- **Built:** BDC_STORE_LOOPTOKEN_MC=1 (opt-in; unset byte-identical: 111 fixtures x {plain, flow env}, HEAD's bdc
+  against this one, 136 identical, 86 refused by both, 0 differ). On video_filter all three controllers take the token.
+  Other fixtures it reaches: none in the suite other than video_filter (census over the 68 that emit).
+- **Checks running:** rtl_bench.sh (arrays after every call) at 0 and 500 ps per arc, both arms; memtb.py with a new
+  --store-late check (a store completion after its call's results were all taken fails the run; stores slowed with
+  --ram-slow 40; negative control BDC_STORE_NOJOIN=1, which must fail it).
+- **PREDICTION (routed, flow v23 with and without the knob, video_filter seeds 1-4, same seeds):** call latency
+  (lat_call_sum_ns) median -15 %, range -8 .. -25 % per seed, no seed slower; all PASS rule-clean. By analogy with the
+  v14st2 A/B of =2 on in-place kernels (vector_rescale -19.4 %, image_resize -14.8 %, test_stdint -26.8 %), discounted
+  because video_filter's loop has more work per iteration besides the join. If it holds, video_filter's headline ratio
+  goes 1.19 -> about 1.01.
