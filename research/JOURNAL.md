@@ -15540,3 +15540,9 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
   rule-clean, 3624 ns (sdf ffc218c2). That is -34.6 % (predicted about -32 %). The farm's tasks 1 / 25 should
   reproduce both sdfs. (Correction to the request header: the local check ran in worktrees at 44393ffd1f, not
   9106b433d0. bdc and the tools are the same; only the journal differs.)
+- 23:49 UTC: **v24 video_filter s1 at its GLS edge (local edge_task.sh, the ouredge38_v24 body): EDGE, 13668 ns per call**
+  (ship 13812; first_fail ke1, so the judge was seen to fail on this route; 7 GLS runs; nextpnr 8eb763d9512916cd).
+  - v22's s1 edge was 23244: -41.2 %.
+  - Against Dynamatic's edge on the same input (19943 ns, the mean over its 4 routes, headline38): 0.685, against the
+    predicted 0.70 (0.62-0.80). One seed only; ouredge38_v24 runs all 4.
+  - research/data/ouredge38/local_v24_s1/.
