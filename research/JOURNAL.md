@@ -15396,3 +15396,6 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
   nothing here. The negative control (BDC_STORE_NOJOIN=1) did not finish inside a 50-min wall limit; rerunning alone.
   The local copy of the A/B request (/tmp/bot/wt23mc at 93885e7c9b, tasks 5 and 1 = video_filter s1 knob / flow) is in
   its first sizing; the emit logs show the knob reached the knob arm only.
+- 14:09 UTC: **suite13t_s5a_v23mc FILED** (research/cluster/requests/suite13t_s5a_v23mc.sh, 8 tasks: video_filter s1-4 on flow
+  v23, flow arm tasks 1-4, + BDC_STORE_LOOPTOKEN_MC=1 tasks 5-8). Local check: the knob arm's iteration 0 sized in place
+  clean (kernel elements 1235, v22 s1 1334). Tasks 1 and 5 go on locally as an extra s1 pair.
