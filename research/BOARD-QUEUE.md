@@ -229,8 +229,9 @@ No route on the board so far has had more than one arbiter on a port.
 FORCE-MC fixture in research/data/tree/fixtures where tree_cov used one). Every route PASSED 4 / 4 m50 draws rule-CLEAN,
 bits EQUIVALENT, ffmux-clean on the farm, on nextpnr a18 (8eb763d9512916cd), sized in place (INPLACE=1). **Every spec
 was rebuilt to its farm sdf and its trimmed fasm md5 is written in** (bqfill_v22 on the farm, 7 locally), so
-board_rebuild.sh refuses any route that is not the one the farm judged. The corner sanity check (sc_v22s1, slow / fast
-with a 10 % line derate) has passed every seed-1 route it has run so far (52 / 52, no runt); its last 18 are on the farm.
+board_rebuild.sh refuses any route that is not the one the farm judged. The corner sanity check (sc_v22s1 + sc_v22s1r, slow / fast
+with a 10 % line derate) passed all 70 seed-1 routes at both points, no runt (two judged locally, the rest on the farm:
+video_filter s1, whose farm fast run died with no output, and image_resize s1; research/data/corner/sc_v22s1r_vf).
 
 **Toolchain: the a18 nextpnr with the sizer, as items 66 / 67: `TC=$HOME/dev2/proj/afpga-npnr/tc/x34`.** If x34 refuses
 routes for an sdf mismatch, stop after the first two and send their rebuild.txt: a binary difference, not a board result.
