@@ -4,6 +4,13 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **12:33 UTC 12-07: a19 / DPEN springs DROPPED** (npnr/data/dpen/README.md "Verdict").
+  - 4 seeds: lfsrfind -0.7 %, xorshift +5.9 %; quadrec s1 -1.9 %. No farm A/B.
+  - np_build_a19 will run once, unused. Told research (FOR-RESEARCH 12:33).
+  - Lesson: a single-seed local pair moves by +-5-15 %. Judge any placement change on >= 4 seeds of 2+ kernels
+    before reporting a gain.
+  - **Next:** no big lead in hand. Waiting for research or the owner; small items are under Later (memo front cache,
+    rule batching, sizer excess).
 - **10:54 UTC 12-07: a19 / x38 is not robust at one seed.**
   - horner +5.1 %, varshift -2.1 %, xorshift +7.7 %. Over 6 kernels: geomean -1.7 %, spread -12 .. +8 %. The 4-kernel
     prediction failed.
@@ -594,6 +601,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   source. All knobs off when unset (checked byte for byte at each step).
 
 ## Later (small ideas, one line each)
+- (12-07) DPEN (npnr/data/dpen/): the C node -> latch enable wire is 28-45 % of binding data D. Placement weights (x36 / x37 / x38)
+  only trade it against the C node's handshake arcs; a19 dropped (4 seeds: lfsrfind -0.7 %, xorshift +5.9 %). Needs a structural change.
 - (12-07) Rule forks (npnr/data/memoprof/): a fork-local front cache for Timing walk lookups (~5 % of the rule, exact); several
   sensitivity runs per forked child (copy-on-write is 18 % of the rule's CPU; up to ~15 %, exactness risk).
 - (12-07) a18's raise-only rounds (3+) leave lines the rule would shrink: on 13 local clean finals (fold64, lfsrfind,

@@ -1113,3 +1113,9 @@ npnr/data/v18sizer/tally.tsv.
 - **Over 6 kernels: P geomean -1.7 %, spread -12 .. +8 %.** The early -12 / -7 % was mostly placement noise.
 - Before any farm A/B, a local 4-seed check on xorshift and lfsrfind is running. np_build_a19 stays queued; nothing
   else of mine is on the farm.
+
+## 2026-12-07 12:33 UTC -- a19 DROPPED (4-seed local check): no A/B; np_build_a19 runs once, unused
+- lfsrfind seeds 1-4: P mean -0.7 %. xorshift seeds 1-4: +5.9 % (seed 4 +14.7 %). quadrec s1 -1.9 %.
+- The springs shorten the enables everywhere, but the C node gives it back on its own handshake arcs. a18's flat 0.95
+  is already near the balance (npnr/data/dpen/README.md).
+- np_build_a19 was queued before the verdict; it will build $SHARED/npnr/tc/a19 once, and nothing uses it.

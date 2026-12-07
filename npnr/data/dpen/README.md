@@ -105,3 +105,19 @@ difference is the endpoint cell's own arc.
   the effect.
 - Multi-seed check running (run38m.sh: xorshift s2-4, lfsrfind s1/s3/s4) before any farm A/B. np_build_a19 is still
   queued.
+
+## Verdict (12-07 12:3x UTC): DROPPED
+| kernel | seeds | P mean x34 -> x38 |
+|---|---|---|
+| lfsrfind | 1-4 | 30485 -> 30273 (-0.7 %) |
+| xorshift | 1-4 | 14675 -> 15541 (+5.9 %; s4 14300 -> 16399) |
+| quadrec | 1 | 23001 -> 22562 (-1.9 %) |
+
+- Over the 9 kernel-seed pairs that are not part of the 4-seed sets above as well, the springs move P by -12 .. +15 %
+  per placement, with no consistent sign.
+- They do shorten the enables everywhere (enwire -11 .. -29 %). But the C node gives the gain back on its own
+  handshake arcs: on lfsrfind 1 : 1 (line hops -2.7 ns, other arcs +2.5 ns). a18's flat 0.95 on every C-node
+  connection is already near the balance.
+- np_build_a19 was submitted before the verdict and cannot be withdrawn. It runs once; nothing uses $SHARED/npnr/tc/a19.
+- What is left of the lead: the C node -> latch enable wire is 28-45 % of the data paths that set the lines. Moving
+  the C node trades it against the handshake, so shortening it needs a structural change, not a placement weight.
