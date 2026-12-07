@@ -89,3 +89,45 @@ table_v20.txt byte for byte.
     met, because the short loops lose.
   - In flight: um_a / um_b (the unroll and the bank), u4 (x4 unroll: xorshift, countloop, fold64, quadrec, twoloops,
     varshift).
+
+## Flow v22's row (2026-12-07 09:0x UTC): geomean 1.012, 10 kernels above 1.5x
+
+Files: ours_v22.tsv, dyn_v22.tsv, table_v22.txt, made by research/tools/headline38/assemble_v22.sh (rerunning it reproduces
+them; table38.py on v20's two TSVs reproduces table_v20.txt byte for byte, so the table code is unchanged).
+- **ours:** flow v22 changes the netlist of 8 headline kernels. Their rows are ouredge38_v22: edge_task.sh on v22's routes,
+  research/data/suite/board/v22 specs, nextpnr a18 8eb763d9512916cd, 32 / 32 EDGE. They were read from the farm's out
+  directory, because the runner had collected nothing since 02:3x UTC. The other 30 kernels keep ouredge38_v20's rows,
+  since their routes are the same.
+- **Dynamatic:** each kernel on the input ours gets.
+  - The 7 changed kernels with a Dynamatic row come from dynedge38_v22s, and image_resize from dynedge38_v22pb.
+  - The rest come from dyn_v20.tsv, unchanged.
+  - **image_resize's Dynamatic circuit has its stores on RAMB18 port B** (wrap38.py WRAP38_PORTB=1). The shared port the
+    other rows use cannot serve v22's image_resize, which loads and stores one memref in one cycle (COLLISION).
+  - dynedge38_v22pb's task 5 reran dynedge38_v22s task 1 at that request's GLS. Its sweep was identical, so this is one
+    pipeline. The other store kernels keep the shared port: one LUT (address mux / enable OR) on Dynamatic's memory
+    paths that this column does not have.
+- **Result: ours / Dynamatic at the GLS edge, geomean 1.012 over 36 kernels** (v20: 1.017). The shipped column is 0.617.
+  **Above 1.5x: 10** (v20: 12): collatz, collatz64, countloop, fold64, iterative_division, quadrec, sqrtsub, twoloops,
+  varshift, xorshift. These are the tight single loops v22 does not touch. fill and image_resize leave the list.
+- **The 7 changed kernels with a Dynamatic row:**
+
+  | kernel | ours v20 -> v22 (ns) | Dynamatic v20 -> v22 input (ns) | ratio v20 -> v22 |
+  |---|---|---|---|
+  | fill | 1683 -> 1215 (-27.8 %) | 692 -> 937 (+35.4 %) | 2.431 -> 1.297 |
+  | fir | 38742 -> 27102 (-30.0 %) | 60680 -> 36570 (-39.7 %) | 0.638 -> 0.741 |
+  | image_resize | 39366 -> 21228 (-46.1 %) | 21689 -> 17271 (-20.4 %) | 1.815 -> 1.229 |
+  | mul_example | 5949 -> 3726 (-37.4 %) | 14079 -> 8530 (-39.4 %) | 0.423 -> 0.437 |
+  | sumi3_mem | 57213 -> 45531 (-20.4 %) | 144629 -> 81003 (-44.0 %) | 0.396 -> 0.562 |
+  | vector_rescale | 34680 -> 21348 (-38.4 %) | 64942 -> 32499 (-50.0 %) | 0.534 -> 0.657 |
+  | video_filter | 38733 -> 23751 (-38.7 %) | 36018 -> 19943 (-44.6 %) | 1.075 -> 1.191 |
+
+  (share_test_2 also changes, 9702 -> 5526 ns, -43.0 %; it has no Dynamatic row.)
+- **Against the prediction** (ouredge38_v22.sh's header: geomean about 0.98, above 1.5x 12 -> 10): **the count held, the
+  geomean missed** (1.012).
+  - fill's predicated store makes Dynamatic's one stage longer (+35 %), so ours / Dynamatic halves there.
+  - On the unrolled memory kernels, Dynamatic gains as much as we do or more, -39 .. -50 % against our -20 .. -46 %.
+    A reading, not measured: its loop issues two accesses per cycle into one pipeline, while ours adds a bank's
+    port per copy.
+  - So criterion C's gains are real in absolute time (80 pairs, -14.4 %), but they mostly do not move this ratio.
+    image_resize is the exception: our banked port gains more there than Dynamatic's one-RAM loop.
+- Unchanged caveats: share_test_2 has no Dynamatic edge; xorshift has 3 / 4 of our routes (v20's timeout).

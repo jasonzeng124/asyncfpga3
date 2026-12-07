@@ -15299,3 +15299,17 @@ Toolchain: (toolchain.sh next)   Seeds: n/a yet
   headline ratio will be about 21.3 / 17.3 = 1.2x, not 0.98x.
 - Waiting: ouredge38_v22 24 / 32 (the 8 long ones), sc_v22s1r 16 / 18.
 ### progress 08:45 (waiting: ouredge38_v22 29 / 32, sc_v22s1r 16 / 18 all PASS at both points with 0 runts; the runner has collected nothing since 02:3x UTC, results are read from the farm's out dirs)
+### progress 08:55 (**flow v22's headline row: ours / Dynamatic at the GLS edge, each on the same input, geomean 1.012 over 36 kernels (v20 1.017); above 1.5x 10 (v20 12): fill 2.43 -> 1.30, image_resize 1.82 -> 1.23. Predicted about 0.98 and 12 -> 10: the count held, the geomean missed**)
+- ouredge38_v22 32 / 32 EDGE (read from the farm's out dir). research/data/headline38/{ours_v22,dyn_v22}.tsv,
+  table_v22.txt, by research/tools/headline38/assemble_v22.sh; README section "Flow v22's row"; fifteen's top block
+  updated (v20's row had never reached it).
+- Why the geomean barely moved: on the same unrolled input Dynamatic gains as much or more on the memory kernels (fir
+  -39.7 %, sumi3_mem -44.0 %, vector_rescale -50.0 %, video_filter -44.6 %, against our -20 .. -39 %), so those ratios
+  rise (sumi3_mem 0.40 -> 0.56). fill (Dynamatic +35 % on the predicated store) and image_resize (ours -46 %, Dynamatic
+  -20 %) fall below 1.5x.
+- Lesson for the next prediction of this kind: a transform applied to the shared input moves both columns, so predict
+  Dynamatic's gain kernel by kernel (its cycles from dyn_vsim plus an edge guess), not as one factor. My 0.70 guess for
+  the v22s column was right on average (0.652) but not per kernel.
+- The 10 above 1.5x are the tight single loops. Their lever is the per-token handshake floor (single-loop collatz,
+  12-04); the protocol is the owner's decision (four-phase stays, 11-12; the decoupled controller parked, 11-29; the
+  two-phase test reported 12-04).

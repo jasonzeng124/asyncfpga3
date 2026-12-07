@@ -1,3 +1,16 @@
+**FLOW v22'S HEADLINE ROW (2026-12-07; research/data/headline38/README.md "Flow v22's row"): OURS / DYNAMATIC, BOTH AT THE GLS
+EDGE, EACH KERNEL ON THE SAME INPUT: GEOMEAN 1.012 OVER 36 KERNELS** (flow v20's row, 2026-12-06: 1.017; v16's below: 1.084).
+Kernels above 1.5x: 10 (v20: 12; v16: 12), all tight single loops that v22 does not change: collatz64, varshift, quadrec,
+fold64, xorshift, countloop, sqrtsub, collatz, twoloops, iterative_division. fill (2.43 at v20) and image_resize (1.82)
+drop to 1.30 / 1.23.
+- Since v16: in-place sizing (v18); counted-loop unrolling and the predicated form (v19 / v20); memory loops unrolled
+  and banked, and fill's predicated store (v22).
+- Dynamatic is built from the same unrolled / predicated input as ours. On the unrolled memory kernels it gains as much
+  as we do or more (-39 .. -50 % against our -20 .. -46 %), so those ratios hold or rise.
+- The shipped column (ours as shipped / Dynamatic at nextpnr's period) is 0.617. It is not the headline.
+- Model error as below: Dynamatic's collatz on silicon runs 1.05-1.20x past its GLS edge (item 64).
+- Silicon so far: v20's 62 seed-1 routes PASS (item 67 s1). v22's new routes and the arbiter tree are board items 68a / 68b.
+
 **THE HEADLINE IN THE OWNER'S FORM (PROGRAM 2026-12-03 20:30): OURS / DYNAMATIC, BOTH AT THE GLS EDGE, ONE MODEL (2026-12-05;
 research/data/headline38/README.md).** Per call set, both circuits at the shortest delays / period at which every call of the
 kernel's call set passes, in the same bits-decoded GLS at the measured band: **geomean 1.084 over 36 of the 38 kernels** (flow
