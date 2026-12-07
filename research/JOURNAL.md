@@ -15518,3 +15518,16 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
   0.921 .. 0.983 (seed 1: 0.950, 0.927 .. 0.983). The board is never slower. test_loop_free reads -13.3 %, which is one
   host cycle on 8 of 10 six-cycle calls. research/data/suite/board/item67_s2_board_vs_gls.txt. Seeds 3-4 still open
   (the board is also running 68a / 68b).
+- 22:50 UTC: **x4 unroll, a structural criterion (in sample) and its replication being tested locally.**
+  Measure: the share o of the x2 route's timed critical cycle that is per-trip loop overhead. Predicted x4 / x2 per
+  iteration = 1 - o/2.
+  - On the 96 v20 / v21u4 routes: Spearman 0.95 against the measured x4 / x2 call latency over the 8 kernels with a
+    readable cycle (pred_rtl500: 0.48).
+  - o >= 0.5 picks exactly the 4 big winners (countloop, xorshift, twoloops, quadrec; lowest o 0.71 vs the rest's
+    highest 0.44).
+  - It overshoots magnitudes. It cannot see varshift's loss (x4 lengthens its chain) or the 4 kernels with P=NA
+    (brhash among them).
+  - Written with the outcomes in view, so suite13t_s5a_v24u4r (x2 vs x4 at v24, seeds 5-8; the 4 selected kernels +
+    lfsrfind and varshift as controls) is the replication. Its tasks 1 / 25 (countloop x4 / x2 s5) are running
+    locally before filing.
+  - HEAD's frontend with FE_UNROLL_N=4 makes the committed x4 fixtures byte for byte (6 / 6).
