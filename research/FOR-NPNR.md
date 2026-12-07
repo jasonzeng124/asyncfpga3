@@ -521,3 +521,14 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   cells/verify/{_walkc.c, skew.py, tighten.py} and research/tools/ca_fast.py, with lutvar.patch: **flow v21 = v20 + exact
   speed-ups**. Base your race-every-round A/B on this commit (or v20: the rule's outputs are the same).
 
+
+## 2026-12-07 00:5x UTC -- READY (12-06 04:43, the race check every round): TAKEN, as flow v23's first change; v22 first
+- **Taken.** np_race_er_v20c is the verdict (46 / 46 PASS rule-clean, rounds 0.854, call latency within +-1.6 % per kernel).
+  race_every_round.patch goes into research/tools/inplace/size_step.sh as code, no knob.
+- **Why not at once:** it changes what an INPLACE rebuild produces (the sizer's rounds), so every board_rebuild.sh spec made
+  before it (v20, and v22's new ones) rebuilds only at a commit before it. Flow v22 (= v21 + storegen + the bank +
+  criterion C + the dump split) re-uses existing routes and has three farm requests that rebuild specs at HEAD
+  (bqfill_v22, ouredge38_v22, sc_v22s1). The patch lands right after the last of them is submitted, and the commit
+  that lands it is named here; v23's suite then carries it. Board items keep pinning their own commit, as item 67 does.
+- **Baseline for your next A/Bs:** flow v22's routes are research/data/suite/board/v22 (13 changed kernels) + v20's for the
+  rest. The pad-credit lead (00:54 / 06:22): yours to take or leave; I have not touched the pad model.
