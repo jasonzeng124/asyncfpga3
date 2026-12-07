@@ -618,6 +618,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   source. All knobs off when unset (checked byte for byte at each step).
 
 ## Later (small ideas, one line each)
+- (12-07) Fuse the operator's last LUT into the LUT latch (Q = EN ? f(a..d) : Q): upper bound -8 .. -16 % of line D, about -3 .. -10 % of P;
+  needs a frozen-cell change plus rule-tool support (npnr/data/dpen/fusew.py, README "Fusing").
 - (12-07) DPEN (npnr/data/dpen/): the C node -> latch enable wire is 28-45 % of binding data D. Placement weights (x36 / x37 / x38)
   only trade it against the C node's handshake arcs; a19 dropped (4 seeds: lfsrfind -0.7 %, xorshift +5.9 %). Needs a structural change.
 - (12-07) Rule forks (npnr/data/memoprof/): a fork-local front cache for Timing walk lookups (~5 % of the rule, exact); several

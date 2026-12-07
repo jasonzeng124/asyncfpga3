@@ -121,3 +121,25 @@ difference is the endpoint cell's own arc.
 - np_build_a19 was submitted before the verdict and cannot be withdrawn. It runs once; nothing uses $SHARED/npnr/tc/a19.
 - What is left of the lead: the C node -> latch enable wire is 28-45 % of the data paths that set the lines. Moving
   the C node trades it against the handshake, so shortening it needs a structural change, not a placement weight.
+
+## Fusing the last LUT into the latch LUT: an upper bound (fusew.py, 12-07 20:xx UTC)
+- The latches are LUTs that hold their own output (`lat.pair[i].u$LUT6`). So the last wire of a data path runs between
+  two LUTs, and same-slice packing would only bring it down to the floor hop.
+- Fusing the operator's last LUT into the latch LUT removes the wire and one LUT delay. One LUT6 computes
+  Q = EN ? f(a,b,c,d) : Q. While EN is low, every truth-table entry equals Q, so data inputs cannot glitch the hold.
+- Upper bound per kernel: a row counts as fusable when the last-hop source is a LUT with at most 4 inputs. The bound
+  assumes the next-worst path into the line does not take over, and the same wire into the fused LUT.
+
+| kernel (control final, band 0.31) | rows by last-hop source: latch / carry / fusable LUT | last wire, share of binding D | sum of line D |
+|---|---|---|---|
+| fold64 s2 | 10 / 4 / 10 | 22.4 % | -10.5 % |
+| lfsrfind s2 | 3 / 1 / 6 | 23.8 % | -15.5 % |
+| nest3 s1 | 34 / 4 / 14 | 31.8 % | -7.6 % |
+| twoloops s1 | 17 / 8 / 11 | 29.5 % | -8.3 % |
+
+- **What it means:**
+  - At most -8 .. -16 % of line D. Chains are 40-66 % of P, so roughly -3 .. -10 % of P at best.
+  - It needs a change to the frozen latch cell (or a netlist pass), and the rule tools must accept data pins on a latch
+    LUT.
+  - Small by the program's measure: it goes under Later.
+- Half the binding rows are latch-to-latch: a mux's data path, with nothing to fuse.
