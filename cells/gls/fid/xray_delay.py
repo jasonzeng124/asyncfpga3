@@ -166,6 +166,84 @@ def add4(a, b):
 
 # ----------------------------------------------------------------- database
 
+NODE_CACHE_FORMAT = b"xray_delay node model cache v1"
+
+
+def node_cache_key(db):
+    """sha256 of everything prjxray's node model is built from: the part's tilegrid / tileconn / node_wires, every
+    tile type's json (its wire list), prjxray's own sources for the model, the part name and this cache's format."""
+    import glob, hashlib
+    import prjxray.connections, prjxray.db, prjxray.grid, prjxray.node_model
+    h = hashlib.sha256(NODE_CACHE_FORMAT + b"|" + db.part.encode() + b"|" + db.fabric.encode())
+    files = [os.path.join(db.db_root, db.fabric, f) for f in ("tilegrid.json", "tileconn.json", "node_wires.json")]
+    files += sorted(glob.glob(os.path.join(db.db_root, "tile_type_*.json")))
+    files += [m.__file__ for m in (prjxray.connections, prjxray.db, prjxray.grid, prjxray.node_model)]
+    for f in files:
+        h.update(b"|" + os.path.basename(f).encode() + b"|")
+        with open(f, "rb") as fp:
+            h.update(fp.read())
+    return h.hexdigest()
+
+
+def node_cache_dir():
+    """XRAY_NODE_CACHE, else <tmp>/afpga_xray_nodes_<uid>; None unless it is a directory of ours that nobody else can
+    write (a pickle runs code when it is loaded)."""
+    import tempfile
+    d = os.environ.get("XRAY_NODE_CACHE") or os.path.join(tempfile.gettempdir(), "afpga_xray_nodes_%d" % os.getuid())
+    try:
+        os.makedirs(d, mode=0o700, exist_ok=True)
+        st = os.stat(d)
+    except OSError:
+        return None
+    if st.st_uid != os.getuid() or st.st_mode & 0o022:
+        return None
+    return d
+
+
+def node_cache_load(db, log):
+    """The node model (nodes, wire -> node) from the cache, or None.  The model is the same for every route of a part
+    (1.19 M nodes, ~30 s to build, ~2 s to load: 2026-12-07, JOURNAL), and a pickle round trip keeps every dict's and
+    list's order, so the output does not depend on whether it was built or loaded."""
+    import gc, pickle
+    try:
+        d = node_cache_dir()
+        if d is None:
+            return None
+        db.node_cache_key = node_cache_key(db)
+        f = os.path.join(d, "nodes_%s.pickle" % db.node_cache_key)
+        if not os.path.isfile(f) or os.stat(f).st_uid != os.getuid():
+            return None
+        gc.disable()
+        try:
+            with open(f, "rb") as fp:
+                key, nodes, w2n = pickle.load(fp)
+        finally:
+            gc.enable()
+        if key != db.node_cache_key:
+            return None
+        log.write("xray_delay: prjxray node model from %s\n" % f)
+        return nodes, w2n
+    except Exception as e:                       # a cache problem only costs the build
+        log.write("xray_delay: node cache not used (%s: %s)\n" % (type(e).__name__, e))
+        return None
+
+
+def node_cache_store(db, model, log):
+    import pickle
+    try:
+        d = node_cache_dir()
+        key = getattr(db, "node_cache_key", None) or node_cache_key(db)
+        if d is None:
+            return
+        f = os.path.join(d, "nodes_%s.pickle" % key)
+        tmp = "%s.%d.tmp" % (f, os.getpid())
+        with open(tmp, "wb") as fp:
+            pickle.dump((key, model[0], model[1]), fp, protocol=pickle.HIGHEST_PROTOCOL)
+        os.replace(tmp, f)                       # whole files only: two writers at once each write a complete copy
+    except Exception as e:
+        log.write("xray_delay: node cache not written (%s: %s)\n" % (type(e).__name__, e))
+
+
 class XrayDb(object):
     def __init__(self, db_root=DB_ROOT, part=PART, log=sys.stderr):
         t0 = time.time()
@@ -174,11 +252,14 @@ class XrayDb(object):
         self.tt_cache = {}
         self.pipmap_cache = {}
         self.sitepin_cache = {}
-        log.write("xray_delay: building prjxray node model (tileconn) ...\n")
-        nm = self.db.node_model()
-        nm._build_wire_to_node_map()
-        self.nodes = nm.nodes                    # node name -> [(tile, wire)]
-        self.w2n = nm.wire_to_node_map           # (tile, wire) -> node name
+        got = node_cache_load(self.db, log)
+        if got is None:
+            log.write("xray_delay: building prjxray node model (tileconn) ...\n")
+            nm = self.db.node_model()
+            nm._build_wire_to_node_map()
+            got = (nm.nodes, nm.wire_to_node_map)
+            node_cache_store(self.db, got, log)
+        self.nodes, self.w2n = got               # node name -> [(tile, wire)]; (tile, wire) -> node name
         log.write("xray_delay: %d nodes in %.0f s\n" % (len(self.nodes), time.time() - t0))
         self.timing_dir = os.path.join(db_root, "timings")
 
@@ -320,6 +401,7 @@ class CellArcs(object):
     def __init__(self, xdb):
         self.xdb = xdb
         self.cache = {}
+        self.dsp_memo = {}                       # dsp()'s answer per (timing file, configuration, arc group)
 
     def sdf(self, tile_type):
         if tile_type not in self.cache:
@@ -493,6 +575,9 @@ class CellArcs(object):
         # timing cells (A -> P through the pre-adder, D -> P), never the
         # USE_DPORT_FALSE ones; every other cell exactly as before
         other_dport = "USE_DPORT_FALSE" if params.get("USE_DPORT", "FALSE") == "TRUE" else "USE_DPORT_TRUE"
+        key = (id(S), g_in, g_out, a_in, b_in, other_dport)   # S: self.cache's dict for one tile type, alive and unchanged
+        if key in self.dsp_memo:                 # every bit of a bus asks the same question (154 k calls on sobel)
+            return self.dsp_memo[key]
         best = None
         for (ct, inst), arcs in S.items():
             if not ct.startswith("DSP48E1"):
@@ -512,6 +597,7 @@ class CellArcs(object):
                 if f0 == g_in and t0 == g_out:
                     if best is None or v[3] > best[3]:
                         best = v
+        self.dsp_memo[key] = best
         return best
 
 
