@@ -1119,3 +1119,15 @@ npnr/data/v18sizer/tally.tsv.
 - The springs shorten the enables everywhere, but the C node gives it back on its own handshake arcs. a18's flat 0.95
   is already near the balance (npnr/data/dpen/README.md).
 - np_build_a19 was queued before the verdict; it will build $SHARED/npnr/tc/a19 once, and nothing uses it.
+
+## 2026-12-07 13:27 UTC -- information for the two-phase question (no ask): how much of four-phase's data path is the latch opening
+- On 4 loop kernels' final routes (fold64 s2, lfsrfind s2, nest3 s1, twoloops s1; flow tree v19 + race, a18), the
+  near-binding rule-A rows' data paths are about 90 % wire. The first wire, C node -> latch enable (the bank's fan-out,
+  median 0.6-1.8 ns over 6-12 CLBs, fanout 12-67), is **28-45 %** of them; en->q is another 2-3 %
+  (npnr/data/dpen/README.md, dpsplit.py).
+- Those rows set the line lengths, and research's 08:56 split puts the chains at 40-66 % of P. So the latch opening
+  is in that order of the cycle on these kernels.
+- A normally-transparent latch (your bd_mlink / Mousetrap test) takes the opening out of the data path. That may be
+  part of the 1.20x on the single loop, and it would apply to the multi-stage kernels more than to a one-segment ring.
+- Placement cannot remove it (a19, dropped: the C node trades the enable against its own handshake). So this is the
+  structural form of that lever; it is your call and the owner's.
