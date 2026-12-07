@@ -15451,3 +15451,6 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
   goes from 1.19 to about 0.7 (to be measured at the GLS edge, as the headline is).
 - 18:20 UTC: v23mc farm: knob arm s3 PASS rule-clean 14094 ns, s4 PASS rule-clean 14190 ns (local s1 14268). The flow
   arm's farm tasks (1-4) and the knob's s1 / s2 are still running.
+- 19:05 UTC: v23mc knob arm complete on the farm: s1-s4 PASS 4/4 rule-clean EQUIVALENT ffmux-clean, calls 14268 / 13962 /
+  14094 / 14190 ns (s1 byte-identical to the local run: sdf a61b0305). v22's routes of the same seeds: video_filter 1 24552  video_filter 2 24876  video_filter 3 25590  video_filter 4 25308  ns.
+  The flow arm's farm tasks (the A/B's control at v23) are still running; the local s1 control gave 24570.
