@@ -15403,3 +15403,10 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
   (PASS 2/2 at both points, cycles 6756 / 2784). suite13t_s5a_v23mc was taken by the farm at dbc4ffe518. The
   store-order negative control (NOJOIN) has not finished in 90 min of wall twice; its compiled bench is now running
   directly, with live output, to see where it stops.
+- 15:54 UTC: **the store-order check fails on the broken design.** NOJOIN (live vvp of the compiled bench): runs 0 and 1
+  finish (16.0 us each, the call returning without waiting for its stores), then 5 store stations complete 12.7 ns
+  after the last run returned ("STORE-LATE ustore11 / 5 / 9 / 3 / 7 at 90645240 ps"), and the host's read-back meets a
+  kernel load still live on port A ("FAIL bdc_memport_2pbank_host_10_32_5: the host slot and a kernel load live at
+  once"); the bench then hangs outside a run, where memtb's watchdog did not look -- why the two earlier tries never
+  ended. Fixed in memtb.py: the same bound outside a run (a TIMEOUT verdict, not a hang), and the late message names
+  the run that returned (it printed the next run's number). Rerunning all three arms with the final tool, then commit.
