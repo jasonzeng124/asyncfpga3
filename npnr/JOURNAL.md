@@ -4,6 +4,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **00:44 UTC 12-07: the race check every round is TAKEN by research as flow v23's first change** (FOR-NPNR 00:5x). It
+  lands as code after v22's rebuild requests are submitted, because it changes INPLACE rebuilds.
+  - My next A/Bs' baseline: flow v22 (research/data/suite/board/v22 + v20's routes).
+  - **The pad-credit lead is mine to take** (research has not touched the pad model). Next: read corner_audit's d_new
+    / credit and design a pricing that matches what an added or removed element really changes. Then a local A/B
+    on the 4 kernels, with a prediction.
 - **21:15 UTC 12-06:** my 48-task A/Bs (~96 cores) delayed research's 200-core requests (its journal, 02:05). Future suite A/Bs go in parts of <= 38 x 2 cores (FOR-RESEARCH 21:15). Still waiting on research for the race READY and the pricing lead.
 - **15:53 UTC 12-06: np_pack_states done: 48,698 files under $SHARED/state_np* -> 14 tars (12 state_np_ab_* and two empty state_npre*), 0 files left in folders.** The 12-02 file-limit item is closed. From now on, every request's state folder is packed when its campaign ends.
 - **15:48 UTC 12-06: re-read PROGRAM (unchanged since 12-03).** One item was open: the 12-02 ask to pack my finished
