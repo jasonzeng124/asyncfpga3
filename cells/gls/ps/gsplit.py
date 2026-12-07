@@ -171,6 +171,127 @@ while new_bf:
         pins.append(b.ports["CK"])
     launch(pins)
 G = {i.name for i in cells if kind[i.name] in ("K", "G")} | L | C | BF
+
+# ---- the interior's own timing (2026-12-06; research/data/gsplit/README.md section 8) ----
+# The model is exact only where the interior closes timing at the bench clock: at an edge, each interior flop takes
+# what its sources launched at the PREVIOUS edge (the model's pre-edge read).  The gate samples something else if a
+# source launched at THIS edge reaches a pin before the pin's hold window closes (arrival <= clock arrival + THD), or
+# one launched at the previous edge lands inside the setup window (arrival >= T + clock arrival - TSU).  Seen:
+# dumpval_61's cmpchain s1 at the min column, sync_o_reql[1]'s D 9 ps inside its 262 ps hold window, one call one
+# bench cycle shorter in the whole netlist.  Static check on the baked delays (min / max over every path through the
+# harness's combinational cells, ICBUFs included); each flop that fails it is kept at gate level with the whole
+# combinational fan-in cone of its D / CE / SR (back to flops and gate-level nets), so it samples what the gate
+# samples, with the same flop model, delays and seed.  A pin whose cone reaches an asynchronous source (the kernel, a
+# loop, a latch, a RAM / DSP output, a flop on another clock or reset from one) is counted, not moved: those cones are
+# the boundary's by construction (the asserts below).  GSPLIT_PERIOD (ps, default 12000: the benches' FCLK_PS).
+PERIOD = int(os.environ.get("GSPLIT_PERIOD", "12000"))
+_DEF = {}
+for _m in re.finditer(r"module (\w+)\b(.*?)endmodule", open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                                                     "..", "prims.v")).read(), re.S):
+    for _k, _v in re.findall(r"\b(T[A-Z0-9]+)\s*=\s*(\d+)", _m.group(2)):
+        _DEF.setdefault(_m.group(1), {}).setdefault(_k, int(_v))
+ICK0 = {}
+for i in cells:
+    if i.typ in SEQ:
+        w = i.ports["CK"]
+        ICK0[i.name] = int(drv[w][0].param("D", "0")) if w in drv and drv[w][0].typ == "ICBUF" else 0
+ASY = (0, 0, True)
+
+
+def sta_arrivals(qasync):
+    arr = {}
+    for i in cells:
+        if i.typ in SEQ:
+            if src(i.ports["CK"]) != CLK or i.name in qasync:
+                arr[i.ports["Q"]] = ASY
+            else:
+                t = ICK0[i.name] + int(i.param("TCKQ", "100")); arr[i.ports["Q"]] = (t, t, False)
+        elif i.typ == "PS7_PS7":     # ps7_bench.v: outputs TCO = 100 ps after its MAXIGP0ACLK pin's edge
+            w = i.ports.get("MAXIGP0ACLK")
+            t = (int(drv[w][0].param("D", "0")) if w in drv and drv[w][0].typ == "ICBUF" else 0) + 100
+            for n in i.outs().values():
+                arr[n] = (t, t, False)
+        elif kind[i.name] == "K" or i.typ == "BUFGCTRL":
+            for n in i.outs().values():
+                arr[n] = ASY
+    def at(n):
+        d = 0
+        while n in drv and drv[n][0].typ == "ICBUF":
+            d += int(drv[n][0].param("D", "0")); n = drv[n][0].ports["I"]
+        a = arr.get(n)
+        return None if a is None else (a[0] + d, a[1] + d, a[2])
+    hcs = [i for i in cells if kind[i.name] == "HC"]
+    hdep = {i.name: set() for i in hcs}
+    for i in hcs:
+        for n in i.ins().values():
+            s_ = src(n)
+            if s_ in drv and drv[s_][0].name in hdep:
+                hdep[i.name].add(drv[s_][0].name)
+    seen, todo = set(), []
+    def topo(v):
+        st_ = [(v, iter(sorted(hdep[v])))]
+        seen.add(v)
+        while st_:
+            u, it = st_[-1]
+            w = next(it, None)
+            if w is None:
+                st_.pop(); todo.append(u)
+            elif w not in seen:
+                seen.add(w); st_.append((w, iter(sorted(hdep[w]))))
+    for i in hcs:
+        if i.name not in seen:
+            topo(i.name)
+    for nm in todo:
+        i = byname[nm]
+        for op, on in i.outs().items():
+            mn, mx, asy = None, None, False
+            for ip, inet in i.ins().items():
+                a = at(inet)
+                if a is None:
+                    continue
+                k = "T%s%s" % (ip, op)
+                dl = i.param(k)
+                dl = int(dl) if dl is not None else _DEF.get(i.typ, {}).get(k)
+                if dl is None:
+                    continue
+                asy = asy or a[2]
+                mn = a[0] + dl if mn is None else min(mn, a[0] + dl)
+                mx = a[1] + dl if mx is None else max(mx, a[1] + dl)
+            if mn is not None:
+                arr[on] = (mn, mx, asy)
+    return at
+
+
+qasync = set()
+while True:                  # a flop reset asynchronously from an asynchronous source moves at any time
+    at = sta_arrivals(qasync)
+    more = {i.name for i in cells if i.typ in SEQ and i.param("ASYNC") == "1'b1" and i.name not in qasync
+            and (lambda a: a is not None and a[2])(at(i.ports["SR"]))}
+    if not more:
+        break
+    qasync |= more
+PROM, sta_viol, sta_async = set(), [], 0
+for i in cells:
+    if i.typ not in SEQ or i.name in G or src(i.ports["CK"]) != CLK:
+        continue
+    tsu = int(i.param("TSU", "0")) or 25; thd = int(i.param("THD", "0")) or 25
+    for p in ("D", "CE", "SR"):
+        if p not in i.ports or (p == "SR" and i.param("ASYNC") == "1'b1"):
+            continue
+        a = at(i.ports[p])
+        if a is None:
+            continue
+        if a[2]:
+            sta_async += 1; continue
+        hs, ss = a[0] - (ICK0[i.name] + thd), (PERIOD + ICK0[i.name] - tsu) - a[1]
+        if hs <= 0 or ss <= 0:
+            sta_viol.append((i.name, p, hs, ss)); PROM.add(i.name)
+pst = [n for f in PROM for p, n in byname[f].ins().items() if p in ("D", "CE", "SR")]
+while pst:
+    s_ = src(pst.pop())
+    if s_ in drv and drv[s_][0].name not in G and drv[s_][0].name not in PROM and kind[drv[s_][0].name] == "HC":
+        PROM.add(drv[s_][0].name); pst.extend(drv[s_][0].ins().values())
+G |= PROM
 interior = [i for i in cells if i.name not in G]
 iset = {i.name for i in interior}
 ffs = [i for i in interior if i.typ in SEQ]
@@ -520,7 +641,7 @@ with open(out + ".class.tsv", "w") as f:     # cell -> class, for research/tools
     for i in cells:
         k = ("kernel" if orig.get(i.name, "").startswith(KPFX) else "loop" if i.name in loops else
              "latch" if i.typ == "SLICE_LATX" else "ram/dsp" if i.typ.startswith(("RAMB", "DSP")) else "bflop" if i.name in BF else "launch" if i.name in L else
-             "capture" if i.name in C else "interior" if i.name in iset else
+             "capture" if i.name in C else "timing" if i.name in PROM else "interior" if i.name in iset else
              "clock" if i.typ == "BUFGCTRL" else "ps7" if i.typ == "PS7_PS7" else "other")
         f.write("%s\t%s\t%s\n" % (i.name, k, i.typ))
 with open(out + ".split.txt", "w") as f:
@@ -530,6 +651,10 @@ with open(out + ".split.txt", "w") as f:
     f.write("boundary: launch-cone comb %d, capture-cone comb %d (both %d), boundary flops %d\n" % (
         len(L), len(C), len(L & C), len(BF)))
     f.write("interior (cycle model): %s\n" % dict(collections.Counter(i.typ for i in interior)))
+    f.write("interior timing (GSPLIT_PERIOD %d): %d flop pin(s) fail hold / setup -> %d cells kept at gate level (%s); %d pin(s) read an asynchronous source\n" % (
+        PERIOD, len(sta_viol), len(PROM), dict(collections.Counter(byname[c].typ for c in PROM)), sta_async))
+    for v in sorted(sta_viol, key=lambda x: min(x[2], x[3])):
+        f.write("  TIMING %s %s pin %s: hold slack %d ps, setup slack %d ps\n" % (v[0], orig.get(v[0], "?"), v[1], v[2], v[3]))
     f.write("interior nets driven out of the model: %d (%d read by monitors); async-SR flops %d, their cone %d\n" % (
         len(need), len(mon_nets & need), len(asy), len(aorder)))
     f.write("comb cells evaluated again after the edge (outside readers cones) %d\n" % len(oorder))

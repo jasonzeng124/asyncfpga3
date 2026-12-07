@@ -228,3 +228,7 @@ test_flatten_array s4 -27.6 predicted faster: HOLDS
   PASS.
 - **22:33 UTC:** sobel s3 came in at -23.9 %, predicted faster. That makes 21 / 21 predicted signs held and 79 / 80 pairs
   (geomean -14.3 %). Only sobel s4 (um_b task 30) is still running.
+- **2026-12-07 01:59 UTC (read 04:3x from the farm's req folder; the runner had not collected it yet):** sobel s4 (um_b task
+  30): PASS 4/4 rule-clean EQUIVALENT ffmux-clean, sdf b42f97be, lat_call_sum_ns 173160 against v20's 223956
+  (suite13t_s5a_v18_4b_r1_r2/21): -22.7 %, predicted faster. **All 80 / 80 pairs in; criterion C's predicted signs 22 / 22
+  held; geomean over the 80 pairs -14.4 %.** sobel's four seeds: -23 % mean.

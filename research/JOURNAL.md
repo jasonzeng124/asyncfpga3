@@ -15221,3 +15221,14 @@ Toolchain: (toolchain.sh next)   Seeds: n/a yet
   column for image_resize and says so. Later: wrap38.py with stores on port B (the GLS has modelled port B since v19).
 - bqfill_v22 10 / 13 tasks: every spec rebuilt so far hit its farm sdf (C's 12 and the tree's). um_b task 30 (sobel s4)
   is still running (its state folder was written at 01:36 UTC).
+### progress 04:26 (**FLOW v22 LANDED: v21 + storegen + the bank + criterion C (already code) + the dump split (this commit); no new routes but fill's; um_b complete: sobel s4 -22.7 %, criterion C's predicted signs 22 / 22, 80 / 80 pairs -14.4 %**)
+- **sobel s4** (um_b task 30, exit 0 at 01:59 UTC; read from the farm's req folder, the runner had not collected it after
+  2.5 h): PASS 4/4 rule-clean, sdf b42f97be, 173160 ns against v20's 223956. research/data/unrollmem/README.md.
+- **The dump split** (research/data/gsplit/dumpsplit2.patch, validated 61 / 61 by dumpval_61_r1) is applied as code: no AUTO_CKPT
+  flow is in flight any more (um_b and u4 done), so the memo keys may change. HEAD's research/tools/eventgraph and cells/gls
+  equal the local v22 worktree's (87a5f4d769), where fill's four v22 routes were made.
+- **v22's routes:** research/data/suite/board/v22 (52 / 52 specs now; sobel s4's fasm md5 next, locally) + v20's for the other
+  49 kernels; the tree's 32 in research/data/suite/board/tree. bqfill_v22: 10 / 13 tasks, every rebuild at its farm sdf.
+- **sc_v22s1** was submitted at c38f7a24c8, one commit before the 60 md5 fills and its BQ_FASM_REPORT=1 fix, so the v22 /
+  tree seed-1 specs that were still placeholders there (11 + 7) get no run; a resume part for them follows its end.
+  Lesson: fill specs before filing anything that rebuilds them.
