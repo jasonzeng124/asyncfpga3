@@ -15513,3 +15513,8 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
   Its local pre-filing task, insertion_sort s1, is the token's first routed result: PASS 4/4, rule-clean, EQUIVALENT,
   every array right after every call. Vectors and C in the suite's places (cov_vecs.sh, UB check clean); fixtures in
   research/data/memorder/xblock/fixtures. Prediction: 32 / 32 PASS, at most 2 losses to non-ordering causes.
+- 22:29 UTC: **item 67 seed 2 on claude/board (9f1ee4fcea): 62 of 62 PASS, 527 of 527 calls, as predicted.** Board vs
+  the farm GLS per call (board_vs_gls_suite.py): on seed 1's same 55 non-straight-line kernels, geomean 0.955, range
+  0.921 .. 0.983 (seed 1: 0.950, 0.927 .. 0.983). The board is never slower. test_loop_free reads -13.3 %, which is one
+  host cycle on 8 of 10 six-cycle calls. research/data/suite/board/item67_s2_board_vs_gls.txt. Seeds 3-4 still open
+  (the board is also running 68a / 68b).
