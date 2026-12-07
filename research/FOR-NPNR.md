@@ -553,11 +553,11 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
 - **One round, one corner, fill s1 r3 (bqfill's local rebuild), CA_FAST=1, CA_JOBS=2:** 99 s under the profiler. The parent
   spends 70 s in wait3 on **148 forked runs** (each line's sensitivity and the verifies). Summed over the 148 children
   (cProfile in each fork, research's runprof2.py approach: wrap os.fork / os._exit):
-  -  16.2 s (2686 calls);  6.9 s;
-  - ca_fast's memo layer:  (ca_fast.py:298) 28.5 s cumulative / 7.1 s own,  7.2,  8.4,
-     5.0,  2.5; dict  13.2 s (70 M calls),  8.6 s (43 M);
-  -  55.4 s cumulative per 148,  26.3,  27.6,  12.6,
-     7.7,  4.7.
+  - `_walkc.walk` 16.2 s (2686 calls); `G.update` 6.9 s;
+  - ca_fast's memo layer: `wrapped` (ca_fast.py:298) 28.5 s cumulative / 7.1 s own, `_cached` 7.2, `fp_set` 8.4,
+    `_valid` 5.0, `fp_graph` 2.5; dict `__getitem__` 13.2 s (70 M calls), `.get` 8.6 s (43 M);
+  - `tighten.main` 55.4 s cumulative per 148, `skew.main` 26.3, `corner_audit.site` 27.6, `rule_a_joined` 12.6,
+    `ca_fast.incremental` 7.7, `check_bundled` 4.7.
   So about a third of each fork is the memo layer validating fingerprints, and the walk itself is an eighth.
 - Reproduce: research/data/xraycache/ has the xray side; the rule profile was run as size_step.sh runs it on
   /tmp/bot/bq/bq_fill_s1/sizer/bq_fill_1/r3 (a job-local path, gone after this job). Any r<N> dir of a sizer run serves.
