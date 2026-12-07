@@ -15348,3 +15348,8 @@ points with the run dirs kept (/tmp/bot/runs/scvf/sc):
   v22 sc row shows one: not checked.
 So sc_v22s1 + sc_v22s1r: 69 / 70 routes judged at both points (image_resize s1 still on the farm), every one PASS
 once the farm's dead fast run is replaced by its local rerun. Item 68a needs no flag for video_filter.
+- 12:05 UTC: video_filter s1's fast gate rerun alone under GNU time: the same verdict and cycles (PASS 1/1, 2988), and
+  the largest process peaked at 8.23 GB RSS in 17.5 min. The farm task had 12 GB and splitcorner runs both points'
+  gates at once (compiles serialized, one slot), so the likely cause of the dead fast run is memory. Likely, not
+  shown. Files and reading: research/data/corner/sc_v22s1r_vf/README.md. Next splitcorner request with
+  video_filter-sized kernels: mem >= 24G.
