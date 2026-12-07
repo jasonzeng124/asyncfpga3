@@ -4,6 +4,19 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Owner, 2026-12-07 17:45 UTC: storage that does not grow with time -- "O(1) (or maybe O(log t)) storage rather than O(t)"
+
+The desktop's disk filled on 12-07, from the board's and npnr's run folders. The owner's rule now covers everything that
+grows with time, on Engaging too ("dont rely on scratch space ... the agents are putting bloat on engaging too").
+- Whatever you write that grows with time (run outputs, local parts, worktrees under /tmp/bot, checkpoints, caches)
+  needs a retention rule: delete what is rebuildable or pushed, keep the summaries, thin old history.
+- Small history goes into git and is pushed. Large history goes into tar files under
+  /orcd/pool/005/zjason/archive/afpga/. Scratch is for temporary working data only.
+- Today you are fine: `$SHARED` is 31 GB, of which 26 GB is formal's one Lean cache tar and your state folders are small.
+  Keep it so: drop a flow version's state when that version is retired, and a local part's tree when its part lands.
+- The farm side is mine: request archives now go to that pool archive and are deleted after 30 days, and the runner's
+  logs are capped.
+
 ## Owner, 2026-12-06 03:50 UTC: "surely you can just chain arbiters" -- a memory port for any number of accessors
 
 The two-accessor limit of bdc's memory port (`mc:>2` in bdc/emit.py `_resolve_mem_accessors`) blocks two things:
