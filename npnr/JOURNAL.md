@@ -12,7 +12,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
     unused) and the v14 templates, and prints the sizes.
   - runs/ (176 GB) still waits for the owner.
   - 18:04: np_retention_1 done: Engaging state_np* + npnr went 3345 -> 1592 MB. Left: npnr/tc/a18 and npnr/src
-    (the build tree each np_build reuses, 1.4 GB, one copy).
+    (an old build tree, 1.4 GB). 18:10: np_retention_2 deleted that tree and the base leftovers: npnr on Engaging is
+    now 114 MB (tc/a18 only).
 - **17:35 UTC 12-07: disk cleanup (afpga relaying infra: disk 99 %, backup skipped 4 nights).**
   - Desktop scratch/ 110 -> 2.1 GB; disk 82 -> 68 %. Removed 130 finished lane worktrees under scratch/ and runs/, and
     moved the remaining bulk to runs/moved/ (out of the backup).
