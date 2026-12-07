@@ -4,6 +4,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **05:43 UTC 12-07: x38 (a18 + springs on C-node nets): fold64 -12.2 %, twoloops -6.9 %, lfsrfind -0.4 %; geomean -6.6 %**
+  (one seed each, local; npnr/data/dpen/README.md).
+  - Call latency agrees: -9.9 %, -5.2 %, -0.3 %.
+  - **Running:** nest3 s1 on x38 (run38n.sh, ~2 h), and the local proof route for a farm build.
+  - **Next:** np_build_a19 (patch npnr/patches/a19/), then a farm A/B in parts of <= 24 x 2 cores against the
+    flow's own results.
 - **04:43 UTC 12-07: x38 on lfsrfind: the C node trades enable length against its own handshake arcs, 1 : 1**
   (npnr/data/dpen/README.md).
   - Cycle: delay-line hops -2.7 ns, other arcs +2.5 ns, P -0.4 %.

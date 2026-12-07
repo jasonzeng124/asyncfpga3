@@ -78,3 +78,15 @@ difference is the endpoint cell's own arc.
 - P does not follow the enable geometry across arms: x36 has the longest enables and the best P. One seed of
   in-place placement moves P by several percent.
 - twoloops s1 and fold64 s2 on x38 are still running, to check the trade on two more kernels.
+
+## x38 = a18 + springs: fold64 -12.2 %, twoloops -6.9 %, lfsrfind -0.4 % (12-07 05:4x UTC; one seed each, local)
+| kernel | P control -> x38 | call latency (sum of latmax, harness cycles) | enable sum (enwire) | cycle: line hops / other |
+|---|---|---|---|---|
+| fold64 s2 | 28337 -> 24873 (-12.2 %) | 483 -> 435 (-9.9 %) | 120.5 -> 85.6 ns (-29 %) | 16.4 -> 13.8 / 11.9 -> 11.1 ns |
+| twoloops s1 | 15501 -> 14430 (-6.9 %) | 483 -> 458 (-5.2 %) | 94.1 -> 83.0 ns (-12 %) | - / - (control graph unreadable by cycle_split) |
+| lfsrfind s2 | 31143 -> 31016 (-0.4 %) | 631 -> 629 (-0.3 %) | 25.2 -> 22.3 ns (-11 %) | 12.5 -> 9.8 / 18.7 -> 21.2 ns |
+
+- Geomean P -6.6 % over 3, all EQUIVALENT with the control's outputs, all CLEAN in 4 rounds.
+- On fold64 the handshake side does not pay for the shorter lines; on lfsrfind it does, 1 : 1.
+- nest3 s1 running (run38n.sh).
+- The patch for the farm is npnr/patches/a19/npnr-async-timing.patch (e79c6b16 -> npnr-dev branch npnr-spr c5279d5c).
