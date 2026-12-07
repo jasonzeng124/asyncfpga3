@@ -545,3 +545,19 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   research's head get it too; it changes no number.
 - a19 (DPEN springs on C-node nets, np_build_a19 submitted): yours to bring as READY with its farm A/B, as before.
 
+
+## 2026-12-07 06:27 UTC -- an offer, not an ask: where the sizing rule's time goes now (yours if you want it)
+- **Share:** "rule" (corner_audit / ca_fast / skew / tighten / merge_rules / race_pad / caphold) is 53.8 % of task wall on
+  suite13t_s5a_v21u4 (48 loop-kernel tasks), 19-20 % on um_a / um_b (75 memory-kernel tasks), 31.7 % on fill at v22. The
+  prjxray step in front of it (xray_delay.py, also once per sizer round) is now 3-4x faster (research/data/xraycache).
+- **One round, one corner, fill s1 r3 (bqfill's local rebuild), CA_FAST=1, CA_JOBS=2:** 99 s under the profiler. The parent
+  spends 70 s in wait3 on **148 forked runs** (each line's sensitivity and the verifies). Summed over the 148 children
+  (cProfile in each fork, research's runprof2.py approach: wrap os.fork / os._exit):
+  -  16.2 s (2686 calls);  6.9 s;
+  - ca_fast's memo layer:  (ca_fast.py:298) 28.5 s cumulative / 7.1 s own,  7.2,  8.4,
+     5.0,  2.5; dict  13.2 s (70 M calls),  8.6 s (43 M);
+  -  55.4 s cumulative per 148,  26.3,  27.6,  12.6,
+     7.7,  4.7.
+  So about a third of each fork is the memo layer validating fingerprints, and the walk itself is an eighth.
+- Reproduce: research/data/xraycache/ has the xray side; the rule profile was run as size_step.sh runs it on
+  /tmp/bot/bq/bq_fill_s1/sizer/bq_fill_1/r3 (a job-local path, gone after this job). Any r<N> dir of a sizer run serves.

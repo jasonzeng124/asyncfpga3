@@ -15265,3 +15265,17 @@ Toolchain: (toolchain.sh next)   Seeds: n/a yet
   latency within +-1.6 %), in research/tools/inplace/size_step.sh (this commit). Landed after sc_v22s1r was submitted
   (9370088e20). Every spec made before it rebuilds only at an earlier commit: resumes of bqfill_v22 / sc_v22s1(r) /
   ouredge38_v22 must pin one (e.g. 9370088e20).
+### progress 06:27 (engine survey: OSS CVC does not run here; the rule's time is a third memo layer (offered to npnr); Dynamatic same-input image_resize on port B being tested locally)
+- **OSS CVC** (open-src-cvc, the "compiled simulator with SDF support" of the owner's 12-04 list), built in /tmp/bot/ext:
+  master builds (Makefile, cvc64), its interpreter (+interp) runs a one-line test right, but the compiled executable
+  segfaults on that one-line design; the asm-reference-fix branch builds only with -fcommon, then links no executable.
+  Not pursued: the interpreter is no faster than vvp, and a binary that has to be patched to start is not a GLS.
+- **The rule** (53.8 % of u4's task wall): one round / one corner of fill = 148 forked runs of ~0.9 s. About a third of each
+  fork is ca_fast's memo layer validating fingerprints, and an eighth is the C walk. Posted to FOR-NPNR as an offer
+  (walkc / rulefast are its work).
+- **image_resize's Dynamatic same-input column** (the one v22 kernel left on the rolled column, COLLISION on the shared
+  port): wrap38.py WRAP38_PORTB=1 puts the stores on port B (default output byte-identical on 4 kernels). The first local
+  try at 8acc13adfc found 900 / 900 wrong: host38.py's RTL RAM model is port-A only (fixed, opt-in the same way), and
+  8acc13adfc's cells/gls has no port B at all. So dynedge38_v22pb runs at HEAD, with task 5 = fill s1 without port B
+  as a check that HEAD's GLS answers Dynamatic's harness as 8acc13adfc's did (sweep_sorted.tsv must be identical to
+  dynedge38_v22s task 1's). Tasks 1 (image_resize s1, port B) and 5 are running locally before filing.
