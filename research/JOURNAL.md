@@ -15399,3 +15399,7 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
 - 14:09 UTC: **suite13t_s5a_v23mc FILED** (research/cluster/requests/suite13t_s5a_v23mc.sh, 8 tasks: video_filter s1-4 on flow
   v23, flow arm tasks 1-4, + BDC_STORE_LOOPTOKEN_MC=1 tasks 5-8). Local check: the knob arm's iteration 0 sized in place
   clean (kernel elements 1235, v22 s1 1334). Tasks 1 and 5 go on locally as an extra s1 pair.
+- 15:04 UTC: sc_v22s1r task 8 (image_resize s1) finished on the farm after 7.2 h: its row equals the local one exactly
+  (PASS 2/2 at both points, cycles 6756 / 2784). suite13t_s5a_v23mc was taken by the farm at dbc4ffe518. The
+  store-order negative control (NOJOIN) has not finished in 90 min of wall twice; its compiled bench is now running
+  directly, with live output, to see where it stops.
