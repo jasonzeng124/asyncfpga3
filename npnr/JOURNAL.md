@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **05:49 UTC 12-07: filed np_build_a19** (a18 + springs, patch npnr/patches/a19/, sha256 c898f691b4c8fd75).
+  - Proof: v14 binary_search s1 with the sizer off rebuilds to sdf 04bb3ee4 (88.39 MHz). Two desktop runs on tc/x38
+    are identical in sdf and fasm.
+  - The farm A/B waits for x38's nest3 s1 (running).
 - **05:43 UTC 12-07: x38 (a18 + springs on C-node nets): fold64 -12.2 %, twoloops -6.9 %, lfsrfind -0.4 %; geomean -6.6 %**
   (one seed each, local; npnr/data/dpen/README.md).
   - Call latency agrees: -9.9 %, -5.2 %, -0.3 %.
