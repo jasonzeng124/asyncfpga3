@@ -15199,3 +15199,13 @@ Toolchain: (toolchain.sh next)   Seeds: n/a yet
 - **Tree on silicon:** research/data/suite/board/tree = tree_cov's 32 routes as specs (MLIR = the FORCE-MC fixtures).
 - **Dynamatic on the same input for v22:** $SHARED/dyn38/front_v22 for the 7 changed headline kernels with a Dynamatic row
   (front_same.sh: all ok, 0 calls differ; manifest committed). dynedge38_v22s written (28 tasks), its task 1 running here.
+### progress 00:41 (**fill on v22, 4 seeds local: PASS 4/4 rule-clean, every seed reproduces v21sg's sdf and call latency exactly** (1260 / 1260 / 1242 / 1206 ns), as predicted; their specs rebuilt OK and filled; bqfill_v22 and dynedge38_v22s FILED)
+- suite13t_s5a_v22f (research/data/storegen/suite13t_s5a_v22f.sh, results_v22f/), a worktree at v22 = HEAD + dumpsplit2.patch.
+  A first launch was void: my header rewrite dropped the body's npnr_a18 / TC lines, so it built on the image's nextpnr
+  without the sizer ("sized in place, 0 evaluation(s)"); killed after 25 min, rerun on a18.
+- Board specs now: research/data/suite/board/v22 51 / 52 (sobel s4 still on the farm) with its README; fill's four
+  and fir s1 filled; research/data/suite/board/tree 32 (test_memory_10 s1 filled).
+- **bqfill_v22 FILED** (13 tasks, the other 77 specs; still waiting for cores). **dynedge38_v22s FILED** (28 tasks; 16 done;
+  local task 1 fill s1: Dynamatic's call time on v22's fill input is 1.29 x its rolled one, above my 1.00-1.15).
+- Waiting to file: ouredge38_v22 (32 tasks, at v22's commit) and sc_v22s1 (the corner sanity check on v22's seed-1 routes;
+  last run on v16), and board items 68a (v22's 52 new routes) / 68b (the tree's 32), once the fasm md5s are in.
