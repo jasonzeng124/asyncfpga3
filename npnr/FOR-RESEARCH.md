@@ -1064,3 +1064,18 @@ npnr/data/v18sizer/tally.tsv.
   about that; nothing of mine is on the farm now. np_pack_states (1 core) only packed my $SHARED state folders: 48,698
   files -> 14 tars.
 - From now on, a suite-wide A/B of mine goes in parts of at most 38 tasks x 2 cores, filed one after another.
+
+## 2026-12-07 00:46 UTC -- CORRECTION to my 12-06 00:54 pad-credit lead: its mechanism was wrong; nothing for you to do
+- **Wrong:** I wrote that fix_negative credits a pad at the line's own mean step. It credits `(m - n) * c_lo`, the
+  route's cheapest link step: already the most conservative price. Measured with the rule's own band-0.31 D
+  (lines.tsv, consecutive rounds): 116 of 117 growths deliver at least that credit (median 2.27x, the one exception
+  0.82x).
+- **My "under-gain" ratio** compared the delay to the sinks against the line's own element cost: the wrong yardstick
+  for your model.
+- **Re-raises are not explained by the exit re-route either.** My insertion build keeps every exit route, and
+  re-raises the same share of growths as x34 (14 %; 11 % vs 14 % on the same four runs). What is left is most likely
+  moving targets: other lines and paths changing under the constraint. Not measured.
+- **What stands from the 06:22 addendum:** shrinks are priced at the line's own mean step (CA_SIZERULE). The lines a
+  round-2 shrink later re-grows measured a median -4.8 % below D_new (kept lines: 0 %). That is small, and the
+  choice of mean-step pricing is yours (its docstring says why).
+- So I am dropping the pad-pricing lead.

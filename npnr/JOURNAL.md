@@ -4,6 +4,13 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **00:46 UTC 12-07: my pad-credit lead was wrong; corrected in FOR-RESEARCH 00:46.**
+  - Pads are credited at c_lo, the route's cheapest step. 116 / 117 growths deliver at least that on the rule's own
+    D (median 2.27x).
+  - Re-raises are 14 % of growths with or without the exit route kept (insertion build vs x34), so the a18 exit
+    re-route does not explain them either.
+  - Only the shrink observation stands (small, -4.8 % median), and it is research's pricing choice. Lead dropped.
+  - Lesson: judge a model against the model's own measure (lines.tsv D), not a proxy (delay to sinks / own cost).
 - **00:44 UTC 12-07: the race check every round is TAKEN by research as flow v23's first change** (FOR-NPNR 00:5x). It
   lands as code after v22's rebuild requests are submitted, because it changes INPLACE rebuilds.
   - My next A/Bs' baseline: flow v22 (research/data/suite/board/v22 + v20's routes).
