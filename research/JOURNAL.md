@@ -15460,3 +15460,9 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
   emits, 140 refused by both, 0 differ. The control as briefed (drop the new token) failed 2 of 62 runs (polyn_mult only).
   The arms that also remove bdc's own per-block store join fail on 4 kernels. Being written up next.
   v23mc flow arm farm s1 / s4 still running (state touched 20:33).
+- 21:05 UTC: committed BDC_MEM_XBLOCK (opt-in, off by default) + research/data/memorder/xblock/. Correction to 20:36:
+  the negative control as briefed (NEGJ: drop the token, keep the joins) passed all 58 of its runs, so it cannot
+  fail here. NEG (also drops the per-block store join) failed 2 of 62 (polyn_mult). The decoupled NEG arms failed on
+  insertion_sort, polyn_mult, test_memory_8 and test_memory_11, while the matching token arms (XD / XD32) passed
+  217 / 217. Knob arms in total: 437 / 437 PASS. bdc pytest gives the same 3 failures (66 passed) at HEAD and with
+  the patch, once build/frontend is present: they predate this change. Not shown: any route or GLS with the knob.

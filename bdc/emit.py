@@ -501,6 +501,9 @@ def result_channels(node, operand_ch):
                 and node.results[2].endswith(STORE_DONE_SFX)):
             # store_completion_rewrite's third result: the access completing.
             return atoms[2:4] + [CONTROL]
+        if op == "load" and len(node.results) == 3 and node.attrs.get("bdc.xtok") is True:
+            # mem_xblock_rewrite's third result: the load completing, the controller's next program-order token
+            return atoms[2:4] + [CONTROL]
         if len(node.results) != 2:
             raise EmitError(f"{op} at line {node.src_line} has "
                             f"{len(node.results)} result(s), expected 2 "
@@ -2143,6 +2146,8 @@ def token_graph(func, linked, depth, exclude=frozenset(), mode=None):
         ins[c].append(j)
 
     def joined(node, k1, k2):
+        if node.attrs.get("bdc.xtok") is True:
+            return True        # BDC_MEM_XBLOCK: a station joins its token with its operands (bdc/mem.py ujoin)
         if node.op in _TF_PASS_ONLY or node.op in ("merge", "control_merge"):
             return False
         if node.op == "mux":
@@ -2150,6 +2155,8 @@ def token_graph(func, linked, depth, exclude=frozenset(), mode=None):
         return True
 
     def together(node):
+        if node.attrs.get("bdc.xtok") is True:
+            return node.op == "load"     # BDC_MEM_XBLOCK: a load's data and its token leave through one bd_fork
         return node.op in ("fork", "lazy_fork", "control_merge")
 
     out = [[] for _ in range(2 * len(chans))]
@@ -2164,7 +2171,7 @@ def token_graph(func, linked, depth, exclude=frozenset(), mode=None):
         # backward on j, arriving at p through its result r
         for j2 in ins[p]:
             out[2 * j + 1].append((2 * j2 + 1, 2 * chans[j2][5]))
-        if together(pn) and pn.op not in _TF_PASS_ONLY:
+        if together(pn) and (pn.op not in _TF_PASS_ONLY or pn.attrs.get("bdc.xtok") is True):
             for j2 in outs[p]:
                 if j2 != j:
                     out[2 * j + 1].append((2 * j2, chans[j2][4] - 2 * chans[j2][5]))
@@ -2699,6 +2706,44 @@ STORE_LOOPTOKEN_FIFO = int(os.environ.get("BDC_STORE_LOOPTOKEN_FIFO", "0") or 0)
 # case.
 STORE_LOOPTOKEN_MC = os.environ.get("BDC_STORE_LOOPTOKEN_MC", "0") == "1"
 SLT_FIFO_VALS = {}      # func name -> the channels above, filled by _store_looptoken, linked in Emitter.__init__
+# BDC_MEM_XBLOCK=1 (opt-in, 2026-12-07, a prototype; unset: nothing below runs, the output is byte-identical): ONE
+# PROGRAM-ORDER TOKEN PER CONTROLLER, THREADED ALONG THE CONTROL FLOW (mem_xblock_rewrite). Only for a controller whose
+# deps lists name two of its accessors in different blocks -- what _check_deps_on_chain refuses without it ("a token
+# across blocks pairs executions that need not alternate": binary_search's deadlock). The token goes where the control
+# token goes: it enters with a copy of start, at each block's entry a mux on the block's control_merge index picks it
+# from the predecessor that the control came from, inside the block it passes through the block's accessors of that
+# controller in program order (each station's `c` is the current token; its completion -- a load's z, forked; a
+# store's completion channel, forked beside its per-block join -- is the next), at the block's exit a steer on the
+# block's own branch condition sends it where the control goes (straight through on a br), and at the exit block it
+# is joined into the controller's ctrlEnd. So the controller serves its accesses in program order across blocks and
+# loops, and memEnd waits for the token. A station acknowledges its `c` only when its own access has landed
+# (bdc/mem.py `hold`), so the ring a loop closes through a station needs storage like any other: the stations and the
+# token's channels are ordinary graph edges (the load/store nodes get the token as one more operand, a load one more
+# result), so link_sites / ring_depths / token_floor place it, and xblock_ring_check() refuses an emission where a
+# simple cycle of the token's channels has fewer than RING_MIN_STAGES stages.
+# BDC_MEM_XBLOCK_NEG=1: THE NEGATIVE CONTROL, WRONG ON PURPOSE -- the same graph, but each block's FIRST accessor of the
+# controller takes no token (a plain station: per-block chains only) and the incoming token is joined with the block's
+# last completion instead, so nothing orders a block's first access after the previous block's accesses; the deps
+# check is bypassed as with the knob. BDC_MEM_XBLOCK_NOJOIN=1 (an arm, with either): the stores of a threaded
+# controller complete into the token only -- no per-block completion join -- so the token is the only thing that
+# orders them against later accesses (memEnd still waits for every one of them: they are on the token's path to
+# ctrlEnd).
+MEM_XBLOCK = os.environ.get("BDC_MEM_XBLOCK", "0") == "1"
+MEM_XBLOCK_NEG = os.environ.get("BDC_MEM_XBLOCK_NEG", "0") == "1"
+MEM_XBLOCK_NOJOIN = os.environ.get("BDC_MEM_XBLOCK_NOJOIN", "0") == "1"
+# BDC_MEM_XBLOCK_DECOUPLE=N (an arm, with either; with NOJOIN it takes every other order away): N link stages on the
+# address and data operands of every store of a threaded controller (BDC_STORE_OPLINK's mechanism), on each of the
+# token's reads of the control (its taps of the control_merge indexes and of the branch conditions, as
+# BDC_STORE_LOOPTOKEN_FIFO does for its ring) and on every channel of the token itself (BDC_MEM_TOKLINK's latch, on
+# every hop: a four-phase token holds every fork it passed until storage takes it). Without
+# them a station, which acknowledges its operands (the token among them) only when its access has landed and its
+# completion has been taken, holds the loop rings that feed it (a fork of i into its address) until the next station
+# on the token's path has finished too, and the token's mux and steer hold the control's index and condition forks
+# until the token arrives -- so the control and every value ring wait for the accesses, and that, not the token, keeps
+# a later block's access behind an earlier one. With them and NOJOIN the control may run N iterations ahead of the
+# token, which is then the only order between the controller's accesses: the arm that shows the token carries the
+# order (it must pass), and with BDC_MEM_XBLOCK_NEG the arm that shows the vectors exercise it (it must fail).
+MEM_XBLOCK_DECOUPLE = int(os.environ.get("BDC_MEM_XBLOCK_DECOUPLE", "0") or 0)
 
 
 def _rebuild_index(func):
@@ -3311,6 +3356,383 @@ def _store_looptoken(func, nodes, per_mc, done_of, by_bb, producer, taken, hname
               file=sys.stderr)
 
 
+def _xb_deps(node):
+    """The accesses a deps list (handshake.deps) names, [] when there is none."""
+    a = next((v for k, v in node.attrs.items() if k.split(".")[-1] == "deps"), None)
+    return [] if a is None else re.findall(r'dstAccess\s*:\s*"([^"]+)"', str(getattr(a, "raw", a)))
+
+
+def mem_xblock_rewrite(func):
+    """BDC_MEM_XBLOCK (see the knob): thread one program-order token per controller whose deps name accessors in two
+    blocks along the control flow. Returns [(controller name, [accessor names in token order], [blocks passed])]; []
+    with the knob unset or no such controller (the graph untouched). Idempotent per Func object. Refuses (EmitError)
+    any control-flow shape it does not know, naming it."""
+    plan = getattr(func, "_bdc_xblock_plan", None)
+    if plan is not None:
+        return plan
+    func._bdc_xblock_plan = plan = []
+    if not (MEM_XBLOCK or MEM_XBLOCK_NEG):
+        return plan
+    nodes = func.nodes
+    P = func.producer
+
+    def prod(v):
+        r = P.get(v)
+        return r.node_index if isinstance(r, parse.ResultSource) else None
+
+    sel = []
+    for mi, mc in enumerate(nodes):
+        if mc.op != "mem_controller" or len(mc.operands) < 3:
+            continue
+        ordered = []
+        for v in mc.operands[2:-1]:
+            p = prod(v)
+            if p is not None and nodes[p].op in ("load", "store") and p not in ordered:
+                ordered.append(p)
+        names = {_acc_name(nodes[p]): p for p in ordered}
+        cross = sorted({tuple(sorted((_acc_name(nodes[p]), d))) for p in ordered for d in _xb_deps(nodes[p])
+                        if d in names and _bb(nodes[names[d]]) != _bb(nodes[p])})
+        if cross:
+            sel.append((mi, ordered, cross))
+    if not sel:
+        return plan
+    if STORE_NOJOIN:
+        raise EmitError(f"@{func.name}: BDC_MEM_XBLOCK with BDC_STORE_NOJOIN: a store's completion is the next token")
+
+    # ---- the control flow: each block's control_merge, where each of its operands comes from, each block's exit
+    cms = collections.defaultdict(list)
+    for i, n in enumerate(nodes):
+        if n.op == "control_merge":
+            cms[_bb(n)].append(i)
+    bad = {b: len(v) for b, v in cms.items() if len(v) != 1 or b < 1}
+    if bad:
+        raise EmitError(f"@{func.name}: BDC_MEM_XBLOCK: control_merges per block {bad}: expected one in every block "
+                        f"but the entry block 0, which has none")
+    start = func.args[-1].ssa_name if func.args and func.args[-1].is_control else None
+
+    def trace(v):
+        """Where a control token comes from: ("b", p) -- block p's own control (its control_merge's result, or start
+        for block 0) through forks / br / one-input merges -- or ("c", i, r): result r of the control cond_br i."""
+        for _ in range(10000):
+            r = P.get(v)
+            if isinstance(r, parse.ArgSource):
+                if v != start:
+                    raise EmitError(f"@{func.name}: BDC_MEM_XBLOCK: control traced to argument %{v}, not start")
+                return ("b", 0)
+            if r is None:
+                raise EmitError(f"@{func.name}: BDC_MEM_XBLOCK: %{v} has no producer")
+            n = nodes[r.node_index]
+            if n.op in ("fork", "lazy_fork", "br", "buffer") or (n.op == "merge" and len(n.operands) == 1):
+                v = n.operands[0]
+            elif n.op == "join" and str(n.attrs.get("handshake.name", "")).startswith(("stdone_join_", "slt_")):
+                v = n.operands[0]          # bdc's own completion joins: the control is their first operand
+            elif n.op == "cond_br" and _atoms(n.type_sig)[-1] == CONTROL:
+                return ("c", r.node_index, r.result_index)
+            elif n.op == "control_merge" and r.result_index == 0:
+                return ("b", _bb(n))
+            else:
+                raise EmitError(f"@{func.name}: BDC_MEM_XBLOCK: control value %{v} comes from a {n.op} "
+                                f"({_acc_name(n)}), a shape the token does not follow")
+        raise EmitError(f"@{func.name}: BDC_MEM_XBLOCK: a control trace that does not end")
+
+    ins = {b: [trace(o) for o in nodes[v[0]].operands] for b, v in cms.items()}
+    exit_of, uses = {}, collections.Counter()
+    for b, es in ins.items():
+        for e in es:
+            p, key = (_bb(nodes[e[1]]), ("c", e[1])) if e[0] == "c" else (e[1], ("b",))
+            if exit_of.setdefault(p, key) != key:
+                raise EmitError(f"@{func.name}: BDC_MEM_XBLOCK: block {p} leaves its control two ways")
+            uses[e] += 1
+    for p, key in exit_of.items():
+        if key[0] == "c" and trace(nodes[key[1]].operands[1]) != ("b", p):
+            raise EmitError(f"@{func.name}: BDC_MEM_XBLOCK: {_acc_name(nodes[key[1]])} (block {p}) does not steer "
+                            f"block {p}'s own control")
+        if key[0] == "b" and uses[("b", p)] != 1:
+            raise EmitError(f"@{func.name}: BDC_MEM_XBLOCK: block {p}'s unconditional exit feeds {uses[('b', p)]} merges")
+    succ = collections.defaultdict(set)
+    for b, es in ins.items():
+        for e in es:
+            succ[_bb(nodes[e[1]]) if e[0] == "c" else e[1]].add(b)
+    reach, todo = {0}, [0]
+    while todo:
+        for s in succ[todo.pop()]:
+            if s not in reach:
+                reach.add(s)
+                todo.append(s)
+    ends = sorted(b for b in reach if b not in exit_of)
+    if len(ends) != 1:
+        raise EmitError(f"@{func.name}: BDC_MEM_XBLOCK: blocks {ends} reached with no exit: expected one exit block")
+    E = ends[0]
+
+    # ---- the rewrite (the helpers are _store_looptoken's)
+    taken = set(P) | {a.ssa_name for a in func.args}
+    hnames = {str(n.attrs.get("handshake.name")) for n in nodes}
+    new_nodes, dropped = [], []
+    allnodes = lambda: [n for n in nodes + new_nodes if not any(n is d for d in dropped)]
+    tokvals = set()                       # every channel the token travels on (xblock_ring_check reads them)
+    ctlreads = set()                      # the token's taps of the control's indexes and conditions (DECOUPLE)
+
+    def fresh(base):
+        k, nm = 0, base
+        while nm in taken or nm in hnames:
+            k += 1
+            nm = f"{base}_{k}"
+        taken.add(nm); hnames.add(nm)
+        return nm
+
+    def seg(vals):
+        return [parse.OperandSegment(wrap="", items=[parse.OperandItem(value=v)], trailing_comma=k < len(vals) - 1)
+                for k, v in enumerate(vals)]
+
+    def tap(v, sig, bbv, tag):
+        """a 2-way fork on v: v's one consumer reads output 0; returns output 1."""
+        hit = [n for n in allnodes() if v in n.operands]
+        if len(hit) != 1:
+            raise EmitError(f"@{func.name}: BDC_MEM_XBLOCK: %{v} has {len(hit)} consumers, expected one")
+        f = fresh(tag)
+        outs = [f"{f}#0", f"{f}#1"]
+        taken.update(outs)
+        new_nodes.append(parse.Node(op="fork", arg_items=[parse.OperandSegment(wrap="[]", items=[parse.LiteralArg("2")]),
+                                                          parse.OperandSegment(wrap="", items=[parse.OperandItem(value=v)])],
+                                    results=outs, attrs={"handshake.bb": bbv, "handshake.name": f}, type_sig=sig))
+        _replace_operand(hit[0], v, outs[0])
+        return outs[1]
+
+    def mux(sel_, vals, bbv, tag):
+        r = fresh(tag)
+        new_nodes.append(parse.Node(op="mux", arg_items=[parse.OperandSegment(wrap="", items=[parse.OperandItem(value=sel_)]),
+                                                         parse.OperandSegment(wrap="[]", items=[parse.OperandItem(value=v) for v in vals])],
+                                    results=[r], attrs={"handshake.bb": bbv, "handshake.name": r},
+                                    type_sig="<i%d>, [%s] to <>" % (max(1, (len(vals) - 1).bit_length()), ", ".join(["<>"] * len(vals)))))
+        return r
+
+    def join(vals, bbv, tag):
+        r = fresh(tag)
+        new_nodes.append(parse.Node(op="join", arg_items=seg(vals), results=[r],
+                                    attrs={"handshake.bb": bbv, "handshake.name": r}, type_sig=", ".join(["<>"] * len(vals))))
+        return r
+
+    def steer(cond, v, bbv, tag):
+        r = fresh(tag)
+        t, f = fresh(f"{r}_t"), fresh(f"{r}_f")
+        new_nodes.append(parse.Node(op="cond_br", arg_items=seg([cond, v]), results=[t, f],
+                                    attrs={"handshake.bb": bbv, "handshake.name": r}, type_sig="<i1>, <>"))
+        return t, f
+
+    def sink(v, tag):
+        r = fresh(tag)
+        new_nodes.append(parse.Node(op="sink", arg_items=seg([v]), results=[], attrs={"handshake.name": r},
+                                    type_sig="<>"))
+
+    def bbattr(b):
+        for n in nodes:
+            if _bb(n) == b and n.attrs.get("handshake.bb") is not None:
+                return n.attrs.get("handshake.bb")
+        raise EmitError(f"@{func.name}: BDC_MEM_XBLOCK: no node of block {b}")
+
+    def unjoin(done):
+        """BDC_MEM_XBLOCK_NOJOIN: take a store's completion out of bdc's per-block completion join."""
+        hit = [n for n in allnodes() if done in n.operands]
+        if len(hit) != 1 or hit[0].op != "join" or not str(hit[0].attrs.get("handshake.name", "")).startswith("stdone_join_"):
+            raise EmitError(f"@{func.name}: BDC_MEM_XBLOCK_NOJOIN: %{done} does not feed one completion join")
+        j = hit[0]
+        rest = [o for o in j.operands if o != done]
+        if len(rest) > 1:
+            j.arg_items = seg(rest)
+            j.type_sig = ", ".join(["<>"] * len(rest))
+            return
+        # the join kept only its control: its readers read the control again, and the join goes
+        users = [n for n in allnodes() if j.results[0] in n.operands]
+        for u in users:
+            _replace_operand(u, j.results[0], rest[0])
+        dropped.append(j)                 # removed at the end: node indices held above stay valid until then
+
+    for mi, ordered, cross in sel:
+        mc = nodes[mi]
+        mname = re.sub(r"[^A-Za-z0-9_]", "_", str(mc.attrs.get("handshake.name") or f"mc{mi}"))
+        by_blk = collections.defaultdict(list)
+        for p in ordered:
+            by_blk[_bb(nodes[p])].append(p)
+        for b, ps in by_blk.items():
+            # program order within a block: the controller's operand order, which must be the source order
+            if b not in reach:
+                raise EmitError(f"@{func.name}: BDC_MEM_XBLOCK: {mname}: block {b} holds an accessor and the control "
+                                f"flow from block 0 does not reach it")
+            if [nodes[p].src_line for p in ps] != sorted(nodes[p].src_line for p in ps):
+                raise EmitError(f"@{func.name}: BDC_MEM_XBLOCK: {mname}: block {b}'s accessors "
+                                f"{[_acc_name(nodes[p]) for p in ps]} are not in source order on the controller")
+            for p in ps:
+                a = nodes[p]
+                if a.attrs.get("bdc.pstore") or (a.op == "store" and len(a.results) != 3) or \
+                        (a.op == "load" and len(a.operands) != 2):
+                    raise EmitError(f"@{func.name}: BDC_MEM_XBLOCK: {_acc_name(a)} is not a plain load / a store "
+                                    f"with its completion channel")
+        ph = lambda e: "\x00xb_" + "_".join(map(str, e))          # a placeholder, resolved below
+        tin, tout = {}, {}
+        for b in sorted(reach):
+            if b == 0:
+                if start is None:
+                    raise EmitError(f"@{func.name}: BDC_MEM_XBLOCK: no start argument")
+                tin[b] = tap(start, "<>", bbattr(0), f"xb_start_{mname}")
+            else:
+                H = nodes[cms[b][0]]
+                toks = [ph(e) for e in ins[b]]
+                if len(toks) == 1:
+                    tin[b] = toks[0]
+                else:
+                    isig = "<i%d>" % max(1, (len(toks) - 1).bit_length())
+                    sel_ = tap(H.results[1], isig, H.attrs.get("handshake.bb"), f"xb_idx_{mname}")
+                    ctlreads.add(sel_)
+                    tin[b] = mux(sel_, toks, H.attrs.get("handshake.bb"), f"xb_mux_{mname}")
+            cur, neg_in = tin[b], None
+            tokvals.add(cur)
+            for q, p in enumerate(by_blk.get(b, [])):
+                a = nodes[p]
+                if MEM_XBLOCK_NEG and q == 0:
+                    neg_in = cur                                   # the negative control: no token for this one
+                else:
+                    a.arg_items.append(parse.OperandSegment(wrap="", items=[parse.OperandItem(value=cur)]))
+                a.attrs["bdc.xtok"] = True
+                if a.op == "load":
+                    t = fresh(f"{a.results[0]}_xbtok")
+                    a.results.append(t)
+                    cur = t
+                else:
+                    tokvals.add(a.results[2])
+                    if MEM_XBLOCK_NOJOIN:
+                        unjoin(a.results[2])
+                        cur = a.results[2]
+                    else:
+                        cur = tap(a.results[2], "<>", a.attrs.get("handshake.bb"), f"xb_st_{mname}")
+                tokvals.add(cur)
+                ctlreads.add(cur)                 # DECOUPLE: the token out of a station (TOKLINK's latch)
+            if neg_in is not None:
+                cur = join([neg_in, cur], bbattr(b), f"xb_negj_{mname}")
+            tout[b] = cur
+            tokvals.add(cur)
+        res = {}
+        for p in sorted(reach):
+            key = exit_of.get(p)
+            if key is None:
+                continue
+            if key[0] == "b":
+                res[ph(("b", p))] = tout[p]
+                continue
+            C = nodes[key[1]]
+            cnd = tap(C.operands[0], "<i1>", C.attrs.get("handshake.bb"), f"xb_cond_{mname}")
+            ctlreads.add(cnd)
+            t, f = steer(cnd, tout[p], C.attrs.get("handshake.bb"), f"xb_steer_{mname}")
+            tokvals.update((t, f))
+            for r, v in ((0, t), (1, f)):
+                if uses[("c", key[1], r)]:
+                    res[ph(("c", key[1], r))] = v
+                else:
+                    sink(v, f"xb_sink_{mname}")            # the control goes nowhere from here either
+        ctrl_end = mc.operands[-1]
+        if trace(ctrl_end) != ("b", E):
+            raise EmitError(f"@{func.name}: BDC_MEM_XBLOCK: {mname}'s ctrlEnd does not come from the exit block {E}")
+        end_tok = join([ctrl_end, tout[E]], bbattr(E), f"xb_end_{mname}")
+        _replace_operand(mc, ctrl_end, end_tok)
+        mc.attrs["bdc.xblock"] = True
+        # resolve the placeholders (a block with one predecessor and no accessor passes a placeholder on)
+        for n in allnodes():
+            for item in n.arg_items:
+                if isinstance(item, parse.OperandSegment):
+                    for sub in item.items:
+                        if isinstance(sub, parse.OperandItem):
+                            for _ in range(len(res) + 1):
+                                if sub.value not in res:
+                                    break
+                                sub.value = res[sub.value]
+                            if sub.value.startswith("\x00"):
+                                raise EmitError(f"@{func.name}: BDC_MEM_XBLOCK: {mname}: unresolved token {sub.value[1:]}")
+        plan.append((mname, [_acc_name(nodes[p]) for b in sorted(reach) for p in by_blk.get(b, [])], sorted(reach)))
+        print(f"emit: BDC_MEM_XBLOCK{'_NEG' if MEM_XBLOCK_NEG else ''}{' NOJOIN' if MEM_XBLOCK_NOJOIN else ''}: "
+              f"{func.name}: {mname}: one program-order token through blocks {sorted(reach)}, accessors "
+              f"{[_acc_name(nodes[p]) for b in sorted(reach) for p in by_blk.get(b, [])]} (cross-block deps "
+              f"{['%s<->%s' % c for c in cross]}), joined into ctrlEnd at block {E}", file=sys.stderr)
+    func.nodes[:] = [n for n in func.nodes if not any(n is d for d in dropped)] + new_nodes
+    _rebuild_index(func)
+    func._bdc_xblock_tokvals = {v for v in tokvals if not v.startswith("\x00")}
+    func._bdc_xblock_ctlreads = ctlreads
+    return plan
+
+
+def xblock_ring_check(func, linked, depth, exclude=frozenset()):
+    """BDC_MEM_XBLOCK: every simple cycle of the node graph that uses one of the threaded token's channels (a loop's mux
+    -> its stations -> its steer -> the mux, and every cycle that leaves the token's path through a station's other
+    operands or results) must hold RING_MIN_STAGES storage stages: a station acknowledges its token only when its own
+    access has landed, so a ring through it is a four-phase ring like any other. link_sites / ring_depths are what put
+    the stages there; this checks that they did, on the emitted depths, and refuses the emission otherwise. The fewest
+    stages on a simple cycle through an edge u -> v is the edge's own plus the fewest on a path v -> u (stages are >= 0,
+    so a shortest path is simple and closes a simple cycle). Returns (token edges on a cycle, the fewest stages on a
+    cycle through one of them, simple cycles of the token's channels alone) for the stderr line."""
+    tv = getattr(func, "_bdc_xblock_tokvals", set()) - set(exclude)
+    if not tv:
+        return 0, None, 0
+    import heapq
+    prod = {r: i for i, n in enumerate(func.nodes) for r in n.results}
+    st = lambda v: depth.get(v, 1) if v in linked else 0
+    adj = collections.defaultdict(list)
+    for v, i in prod.items():
+        if v in exclude:
+            continue
+        for (c, _k) in func.consumers.get(v, []):
+            adj[i].append((c, st(v)))
+
+    def dist(src, dst):
+        best, heap = {src: 0}, [(0, src)]
+        while heap:
+            d, u = heapq.heappop(heap)
+            if u == dst:
+                return d
+            if d > best.get(u, d):
+                continue
+            for w, c in adj[u]:
+                if d + c < best.get(w, float("inf")):
+                    best[w] = d + c
+                    heapq.heappush(heap, (d + c, w))
+        return None
+
+    on_cycle, worst = 0, None
+    for v in sorted(tv):
+        if v not in prod:
+            continue
+        u = prod[v]
+        for (c, _k) in func.consumers.get(v, []):
+            back = dist(c, u)
+            if back is None:
+                continue                      # this channel is on no cycle (the start's copy, the end join's input)
+            on_cycle += 1
+            tot = st(v) + back
+            worst = tot if worst is None else min(worst, tot)
+            if tot < RING_MIN_STAGES:
+                raise EmitError(f"@{func.name}: BDC_MEM_XBLOCK: a cycle through the program-order token's channel %{v} "
+                                f"({instname(func.nodes[u], u)} -> {instname(func.nodes[c], c)}) holds {tot} storage "
+                                f"stage(s), under the {RING_MIN_STAGES} a ring needs")
+    # the token's own rings (its channels only), counted for the report
+    tadj = collections.defaultdict(list)
+    for v in tv:
+        if v in prod:
+            for (c, _k) in func.consumers.get(v, []):
+                tadj[prod[v]].append(c)
+    count = 0
+    for s0 in sorted(tadj):
+        stack, onpath = [(s0, iter(tadj[s0]))], {s0}
+        while stack and count <= 100000:
+            u, it = stack[-1]
+            w = next(it, None)
+            if w is None:
+                stack.pop()
+                onpath.discard(u)
+            elif w == s0:
+                count += 1
+            elif w > s0 and w not in onpath:
+                onpath.add(w)
+                stack.append((w, iter(tadj[w])))
+    return on_cycle, worst, count
+
+
 # ---------------------------------------------------------------------------
 # The emitter
 
@@ -3334,6 +3756,8 @@ class Emitter:
                 print(f"emit: BDC_PSTORE: {func.name}: {s1} predicated on its select's condition (the off-path repeat "
                       f"of {s0} dropped); deps of {s0} / {s1} dropped", file=sys.stderr)
         self.store_plan = store_completion_rewrite(func)
+        # BDC_MEM_XBLOCK (see the knob): [] and the graph untouched unless a controller's deps cross blocks
+        self.xblock_plan = mem_xblock_rewrite(func)
         if SPLIT_SOURCES:
             for sname, readers in split_shared_sources(func):
                 print(f"emit: split sources: {func.name}: {sname} -> one source per literal of {readers}",
@@ -3401,6 +3825,17 @@ class Emitter:
                 LINK_DEPTHS[f"ulink_{vname(v)}"] = max(LINK_DEPTHS.get(f"ulink_{vname(v)}", 0), STORE_OPLINK)
             print(f"emit: BDC_STORE_OPLINK: {func.name}: {STORE_OPLINK} stage(s) on "
                   f"{sorted('ulink_' + vname(v) for v in add)}", file=sys.stderr)
+        if MEM_XBLOCK_DECOUPLE and self.xblock_plan:
+            # BDC_MEM_XBLOCK_DECOUPLE (see the knob): the threaded controllers' stores' operands and the token's taps of
+            # the control become links of N stages
+            want = (set(self.xblock_oplink) | set(getattr(func, "_bdc_xblock_ctlreads", ()))
+                    | set(getattr(func, "_bdc_xblock_tokvals", ())))
+            add = {v for v in want if v in self.ch and v not in self.mem_absorbed}
+            self.linked = set(self.linked) | add
+            for v in add:
+                LINK_DEPTHS[f"ulink_{vname(v)}"] = max(LINK_DEPTHS.get(f"ulink_{vname(v)}", 0), MEM_XBLOCK_DECOUPLE)
+            print(f"emit: BDC_MEM_XBLOCK_DECOUPLE: {func.name}: {MEM_XBLOCK_DECOUPLE} stage(s) on "
+                  f"{sorted('ulink_' + vname(v) for v in add)}", file=sys.stderr)
         # ...and how many stages each of those links is, which is 1 everywhere
         # except on the short cycles that would otherwise sit under the floor.
         self.depth = ring_depths(func, self.linked, exclude=self.mem_absorbed)
@@ -3421,6 +3856,13 @@ class Emitter:
         self.slack_stages = _apply_slack_stages(func, self.linked, self.depth,
                                                 exclude=self.mem_absorbed)
         _apply_link_depths(func, self.linked, self.depth, floor)
+        if self.xblock_plan:
+            nedge, worst, ncyc = xblock_ring_check(func, self.linked, self.depth, exclude=self.mem_absorbed)
+            tl = sorted(f"ulink_{vname(v)}:{self.depth.get(v, 1)}" for v in self.linked
+                        if v in getattr(func, "_bdc_xblock_tokvals", ()))
+            print(f"emit: BDC_MEM_XBLOCK: {func.name}: {nedge} token channel(s) on a cycle, the fewest stages on a simple "
+                  f"cycle through one {worst} (floor {RING_MIN_STAGES}); {ncyc} ring(s) of the token's channels alone; "
+                  f"token links {tl}", file=sys.stderr)
         # Channels read as a SELECT rather than as ordinary data.  These are
         # the boundaries where a link's request may not outrun its own value.
         self.selects = select_channels(func)
@@ -3533,6 +3975,7 @@ class Emitter:
         self.accessor_info = {}
         self.mc_info = {}
         self.store_oplink = set()
+        self.xblock_oplink = set()
         chain_of = {}     # accessor node index -> (mc_inst, accessors, one program-order chain?, why not): _check_deps_on_chain
 
         for mc_idx, node in enumerate(nodes):
@@ -3587,7 +4030,10 @@ class Emitter:
                     f"load/store accessor")
             bank = None
             tree = False
-            if n == 4 and MEM_2PORT:
+            # BDC_MEM_XBLOCK: this controller's accessors take mem_xblock_rewrite's threaded token (each station's c is
+            # its last operand), and none of the per-block chains below is built for it
+            xb = node.attrs.get("bdc.xblock") is True
+            if n == 4 and MEM_2PORT and not xb:
                 bank = self._bank_plan(node, ordered)     # BDC_MEM_BANK: [bank of pair 0, bank of pair 1], or None
             if n > 2 and bank is None:
                 # THE ARBITER TREE (owner 2026-12-06 03:50 UTC; bdc/mem.py _emit_port_arb_tree): N - 1 bd_arbiters give
@@ -3619,7 +4065,7 @@ class Emitter:
             # test_bool_array unchained, routed seed 1, worst corner: FAIL 1/4 (a wrong result, runs disagreeing,
             # the host's later accesses disturbed) where RTL passed 4/4.  The chain makes the two requests
             # sequential by construction, as for LS.  (sobel's default-flow deadlock is the same with or without it.)
-            chained = arb and not tree and (not load_first or _bb(nodes[ordered[0]]) == _bb(nodes[ordered[1]]))
+            chained = arb and not tree and not xb and (not load_first or _bb(nodes[ordered[0]]) == _bb(nodes[ordered[1]]))
             # BDC_PSTORE's pair (pstore_rewrite) on the RAM's two ports: no chain and no fork between the stores --
             # they never write one word (the knob's assertion), each RAM port serves its own store in program order,
             # and both completions join the block's outgoing control (store_completion_rewrite).
@@ -3639,9 +4085,9 @@ class Emitter:
             # rule: the first store releases its operands only when the fork's C-element sees both acknowledges,
             # and the second store acknowledges its token only when its own completion is acknowledged, so the
             # port serves S0(k) S1(k) S0(k+1) ...  A store before a LOAD stays refused (not built, not checked).
-            ss_fork = (arb and not tree and nodes[ordered[0]].op == "store" and len(nodes[ordered[0]].results) == 3
+            ss_fork = (arb and not tree and not xb and nodes[ordered[0]].op == "store" and len(nodes[ordered[0]].results) == 3
                        and nodes[ordered[1]].op == "store" and not ps_pair)
-            if (arb and not tree and nodes[ordered[0]].op == "store" and len(nodes[ordered[0]].results) == 3
+            if (arb and not tree and not xb and nodes[ordered[0]].op == "store" and len(nodes[ordered[0]].results) == 3
                     and not ss_fork and not ps_pair):
                 raise EmitError(
                     f"mem_controller at line {node.src_line}: a store chained "
@@ -3664,7 +4110,8 @@ class Emitter:
                 acc = nodes[acc_idx]
                 if acc.op != "load":
                     continue
-                if len(acc.operands) != 2:
+                if len(acc.operands) != (3 if xb and acc.attrs.get("bdc.xtok") is True and len(acc.results) == 3 and
+                                         len(acc.operands) == 3 else 2):
                     raise EmitError(
                         f"load at line {acc.src_line} has "
                         f"{len(acc.operands)} operand(s), expected 2 "
@@ -3700,7 +4147,7 @@ class Emitter:
             # The tree's chains: link j joins two consecutive accessors of one block, {mc_inst}_tok{j} (not
             # {mc_inst}_tok: research/tools/suite/memtb.py reads that name as the two-slot port's chain).
             tlink_in, tlink_out, tchains = {}, {}, []
-            if tree:
+            if tree and not xb:
                 groups = {}
                 for k, i in enumerate(ordered):
                     groups.setdefault(_bb(nodes[i]), []).append(k)
@@ -3715,7 +4162,13 @@ class Emitter:
             accessors_desc = []
             for k, acc_idx in enumerate(ordered):
                 acc = nodes[acc_idx]
-                if bank is not None:
+                if xb:
+                    # BDC_MEM_XBLOCK: a station with a token operand (all but a block's first under the negative
+                    # control) is sequenced by it; the port is the two-slot arbiter or the tree, as without the knob
+                    slot, seq, first = k, len(acc.operands) == 3, k == 0
+                    tq, ta = (self.req(acc.operands[2]), self.ack(acc.operands[2])) if seq else (None, None)
+                    rdata = f"{mc_inst}_rdata"
+                elif bank is not None:
                     # BDC_MEM_BANK: pair k // 2 on bank bank[k // 2], its load (first) on the bank's port A slot 2b, its
                     # store on port B slot 2b + 1; each pair chained load-first with its own token and read data
                     b, first = bank[k // 2], k % 2 == 0
@@ -3769,6 +4222,10 @@ class Emitter:
                         info["z_req_net"], info["z_ack_net"] = tlink_out[k]
                 if arb and acc.op == "load":
                     info["cap"] = not MEM_NOCAP
+                if xb:
+                    info["xtok"] = True                   # _op_load: z forked to the next token (its third result)
+                    if MEM_XBLOCK_DECOUPLE and acc.op == "store":
+                        self.xblock_oplink.update(acc.operands[:2])   # BDC_MEM_XBLOCK_DECOUPLE: address and data
                 if seq:
                     info["c_req"] = tq
                     info["c_ack"] = ta
@@ -3797,6 +4254,8 @@ class Emitter:
                 "bank": bank,
                 "tree_links": len(tlink_in), "tree_chains": tchains,
             }
+            if xb:
+                self.mc_info[memend]["xblock"] = True
             one_bb = len({_bb(nodes[i]) for i in ordered}) == 1
             why_not = ("" if n == 1 or (chained and one_bb) else
                        f"{' and '.join(f'{_acc_name(nodes[i])} (block {_bb(nodes[i])})' for i in ordered)} of {mc_inst} "
@@ -3806,7 +4265,8 @@ class Emitter:
             for i in ordered:
                 # the tree's chains are per block: the fifth field names the accessor's block, and _check_deps_on_chain
                 # accepts a dependence only between accessors of one block (one chain)
-                chain_of[i] = ((mc_inst, tuple(ordered), True, "", _bb(nodes[i])) if tree else
+                chain_of[i] = ((mc_inst, tuple(ordered), True, "", _bb(nodes[i])) if tree and not xb else
+                               (mc_inst, tuple(ordered), True, "") if xb else
                                (mc_inst, tuple(ordered), not why_not, why_not))
 
         self._check_deps_on_chain(nodes, chain_of)
@@ -4455,19 +4915,28 @@ class Emitter:
                             "with memory: bd_mem samples its request edges, "
                             "and a fast-falling request shortens the RAM "
                             "clock's low phase (rtl/bd_link.v RFAST)")
-        if len(node.operands) != 2:
+        xtok = node.attrs.get("bdc.xtok") is True        # BDC_MEM_XBLOCK: [c] operand, a token result
+        if len(node.operands) != 2 and not (xtok and len(node.operands) == 3):
             raise EmitError(
                 f"load at line {node.src_line} has {len(node.operands)} "
                 f"operand(s), expected 2 (address, mem_controller readback)")
         addr = node.operands[0]
-        addr_res, z = node.results
+        addr_res, z = node.results[:2] if xtok else node.results
         info = self.accessor_info[addr_res]
         aw, dw, seq = info["aw"], info["dw"], info["seq"]
         cap = info.get("cap", False)
         name = mem.unit_name("load", aw, dw, seq=seq, cap=cap)
         self.units.setdefault(name, mem.emit_unit("load", aw, dw, seq=seq, cap=cap))
         zr, za = self.oreq(z), self.oack(z)
-        if "z_fork" in info:
+        if xtok:
+            # BDC_MEM_XBLOCK: z is also the controller's next program-order token (the third result), as a load-first
+            # port's z_fork below but onto a graph channel: the load sees the C-element of both acknowledges
+            tok = node.results[2]
+            zr, za = f"{inst}_zf_req", f"{inst}_zf_ack"
+            self.emit(f"    wire {zr}, {za};")
+            self.emit(f"    bd_fork #(.N(2)) {inst}_uxtok (.rst(rst), .req({zr}), .ack({za}),")
+            self.emit(f"        .req_out({{{self.oreq(tok)}, {self.oreq(z)}}}), .ack_in({{{self.oack(tok)}, {self.oack(z)}}}));")
+        elif "z_fork" in info:
             # The first accessor of a load-first port: its z is also the second accessor's program-order token
             # (see _resolve_mem_accessors).  The data is broadcast; the request is forked; the load sees the
             # C-element of both acknowledges.
@@ -4526,7 +4995,8 @@ class Emitter:
                             "and a fast-falling request shortens the RAM "
                             "clock's low phase (rtl/bd_link.v RFAST)")
         pstore = node.attrs.get("bdc.pstore") is True
-        if len(node.operands) != (3 if pstore else 2):
+        if len(node.operands) != (3 if pstore else 2) and not (node.attrs.get("bdc.xtok") is True
+                                                                and len(node.operands) == 3):
             raise EmitError(
                 f"store at line {node.src_line} has {len(node.operands)} "
                 f"operand(s), expected {'3 (address, value, guard: BDC_PSTORE)' if pstore else '2 (address, value)'}")

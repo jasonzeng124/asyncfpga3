@@ -241,6 +241,12 @@ one RAM port and both stores on the other (four accessors: refused today, bdc's 
 accepts its next address while its access is in flight (a new cell). Not built; one route's graph, not a claim at the
 evidence standard. Files: research/tools/eventgraph on /tmp's dump (not kept: 2.3 GB).
 
+### Step 3: the chain across blocks (BDC_MEM_XBLOCK, opt-in prototype, 2026-12-07)
+A program-order token per controller that follows the control flow (mux at each block's entry, steer at its exit).
+24 force-mc tests that bdc refused now emit, and pass 437 / 437 memtb runs. The negative control as briefed cannot fail,
+because the per-block join and the station hold already order them; it fails on 4 kernels only once those are also
+removed. No route. See xblock/README.md.
+
 ### Files
 
 research/tools/memorder/survey.sh (fixtures + deps lists + today's emit), emitcheck.sh (the rule on every fixture +
