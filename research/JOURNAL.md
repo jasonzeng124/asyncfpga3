@@ -15439,3 +15439,7 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
   stores slowed to ~5 ns, RTL): 0 late completions, arrays right, 0 RAM-boundary violations with bd_mem2p now watched.
   The store token's promise had been checked on fill only before. Two memtb defects fixed on the way (predicated store
   stations unwatched; no-store kernels counted as failures). research/data/storetoken/sweep_v22/.
+- 16:52 UTC: suite13t_s5a_v23mc's local s1 pair: the flow arm (task 1) PASS 4/4 rule-clean EQUIVALENT, call 24570 ns
+  (v22's s1 24552: v23's race patch moved it +0.07 %), P 805346 ps. The knob arm (task 5) is in its search: its timed
+  graph's call cycle P is 465768 ps against 805346 (-42 %); the GLS draws give the call latency the A/B is judged on.
+  The farm's 8 tasks are running.
