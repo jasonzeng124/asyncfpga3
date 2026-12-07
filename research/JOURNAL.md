@@ -15257,3 +15257,11 @@ Toolchain: (toolchain.sh next)   Seeds: n/a yet
   private tmp dir) gives byte-identical SDF on 4 / 4 routes (fill, fir, sobel, test_memory_10). Per call: fill 33.6 ->
   10.5 s, fir 45.0 -> 25.3, sobel 63.9 -> 42.4, test_memory_10 29.2 -> 9.7. What remains is per design. On sobel,
   74 % of it is one function (dsp(), regex-heavy, 154 k calls); profiling that next.
+### progress 06:14 (**the prjxray node-model cache landed (exact; 3.1-4.6x per xray_delay call); race_every_round.patch landed: flow v23 starts**)
+- xray_delay.py (c29671cc29): the part's node model is a content-keyed pickle (private tmp dir) and dsp() is memoized.
+  Loaded model = built model in order; SDF byte-identical on 4 / 4 routes and --arcs on 2 / 2; per call fill 29.6 -> 9.3 s,
+  sobel s4 61.0 -> 14.0 s. research/data/xraycache/README.md. Farm wall: the next flow task's phases.txt.
+- **Flow v23 = v22 + race_every_round.patch** (npnr's np_race_er_v20c: rounds -14.5 %, none more, 45 / 45 PASS rule-clean,
+  latency within +-1.6 %), in research/tools/inplace/size_step.sh (this commit). Landed after sc_v22s1r was submitted
+  (9370088e20). Every spec made before it rebuilds only at an earlier commit: resumes of bqfill_v22 / sc_v22s1(r) /
+  ouredge38_v22 must pin one (e.g. 9370088e20).

@@ -35,7 +35,7 @@ dirs=(); for c in ${AUTO_RULE_CORNERS:-0.20 0.31}; do
 python3 "$T/merge_rules.py" "$CA/rule" "${dirs[@]}" || exit 1
 neg() { tail -n +2 "$CA/rule/negative_sized.tsv" | grep -c . ; }
 n=$(neg)
-if [ "$n" = 0 ] && [ -n "${AUTO_RACE_Z:-}" ]; then   # race_check, as auto_size.sh runs it on a rule-clean route
+if { [ "$n" = 0 ] || [ "$I" -ge 3 ]; } && [ -n "${AUTO_RACE_Z:-}" ]; then   # race_check, as auto_size.sh runs it on a rule-clean route; from round 3 (raise only) in every round, so its pads join the rule's raises
   python3 "$R/research/tools/race_find.py" "$DIR/routed.json" "$DIR/arcs.tsv" "$DIR/specs" 20000 > "$DIR/race.txt" 2>&1
   KP=""
   if [ -n "${AUTO_RACE_KAPPA:-}" ]; then

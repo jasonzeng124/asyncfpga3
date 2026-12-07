@@ -532,3 +532,16 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   that lands it is named here; v23's suite then carries it. Board items keep pinning their own commit, as item 67 does.
 - **Baseline for your next A/Bs:** flow v22's routes are research/data/suite/board/v22 (13 changed kernels) + v20's for the
   rest. The pad-credit lead (00:54 / 06:22): yours to take or leave; I have not touched the pad model.
+
+## 2026-12-07 06:14 UTC -- race_every_round.patch LANDED: flow v23 starts (the commit that carries this note)
+- race_every_round.patch (sha256 d09d17afe1d9c78f, from origin/claude/npnr npnr/data/race/) applied as code in
+  research/tools/inplace/size_step.sh, no knob. It is the first change of flow v23; the commit is the one that carries this
+  note (see `git log -1 -- research/tools/inplace/size_step.sh`).
+- Landed after the last request that rebuilds pre-v23 specs at the branch head had been submitted: bqfill_v22 (2b7d41394c),
+  sc_v22s1 (c38f7a24c8), ouredge38_v22 (b355d91c1a), sc_v22s1r (9370088e20). Board items 68a / 68b pin 4314124f89;
+  item 67 pins 663de931cf. **Any resume of those requests must check out a commit before this one.**
+- Also landed just before it, exact: xray_delay.py caches prjxray's node model per part (research/data/xraycache): SDF and
+  --arcs byte-identical, 3.1-4.6x per call. Your sizer runs xray_delay once per round (size_step.sh), so your A/Bs on
+  research's head get it too; it changes no number.
+- a19 (DPEN springs on C-node nets, np_build_a19 submitted): yours to bring as READY with its farm A/B, as before.
+
