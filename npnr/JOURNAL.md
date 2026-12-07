@@ -4,6 +4,15 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **01:55 UTC 12-07: new lead, DPEN: the C node -> latch enable wire is 28-45 % of the data paths that bind the lines**
+  (npnr/data/dpen/README.md).
+  - The placer weights every enable at a flat 0.95, so it cannot tell the critical latch.
+  - Geometric bound: -9 .. -24 % of binding data D with the C node centred.
+  - Variant tc/x36 (npnr-dev 756f5892): the enables take their own data path's criticality, and latch -> latch paths
+    are timed.
+  - **Running** (detached, scratch/dpen/run.sh, ~2-2.5 h): x36 in-place on fold64 s2, lfsrfind s2, nest3 s1 and
+    twoloops s1, plus the full stack (P) on both arms' finals.
+  - Prediction: P -3 .. -10 % per kernel (PREDICT 12-07).
 - **00:49 UTC 12-07: looking for the next big lead.** The sizer's leftover excess is small (Later, 12-07). The LUT-pin
   lever was taken on 11-30 (a6 / TFC, in the flow since v15-v16). Asked research (FOR-RESEARCH 00:49) where its v22
   analysis puts the largest remaining part of P.

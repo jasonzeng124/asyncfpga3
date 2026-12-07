@@ -109,3 +109,11 @@ the same as the base's in >= 99 % of redone levels (the hop-order claim).
   RESULT 06:33Z: right. Outputs SAME. 341 forks, 10,375 walk redos (649 full), 51,583 redone levels: 2.90 % of their
   464 M entries differ from the base run's (skew_walk 2.63 %, walk_floor 8.12 %; per fork median 1.82 %, p90 6.5 %,
   max 18.3 %); key order the same in 100 % of redone levels.
+
+## 2026-12-07T01:54Z DPEN (tc/x36, npnr-dev 756f5892 = a18 c5000ecf + latch enables as data paths) vs x34, flow tree wt/tlr (v19 + race every round), local in-place, 4 kernels x 1 seed
+- Why: on the near-binding rule-A rows of the 4 control finals, the C node -> latch enable wire is 28-45 % of the data path (median 0.6-1.8 ns,
+  6-12 CLBs, fanout 12-67) and the critical latch is off the C -> endpoint line (C>L>E 16-20 CLBs vs C>E 5-12). Handshake weight 0.95 is
+  uniform on every enable, so the placer cannot tell the critical latch; geometric upper bound for centring C: -9 .. -24 % of that data D.
+- Predict: binding-row data D (dpsplit sum, 0.31, final round) -5 .. -15 % per kernel; P (lane2_run full stack) -3 .. -10 % per kernel,
+  mean about -5 %, none worse than +3 %; rounds within +-2 of control; all CLEAN.
+- Would falsify: P within +-2 % on all four, or D down but P not (the gain eaten by the latch D side / other constraints).
