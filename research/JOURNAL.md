@@ -15413,3 +15413,22 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
 - 15:59 UTC: memtb.py --store-late committed with its three runs on the final tool (knob / flow PASS 0 of 5400 late;
   NOJOIN 5 late + the port's one-hot FAIL, then TIMEOUT outside a run instead of a hang). research/data/storetoken
   README section "BDC_STORE_LOOPTOKEN_MC=1" with mc/ (memtb, RTL, emit lines, byte-identity).
+
+### 16:03 UTC -- next lead (goal 3, memory coverage): a program-order token across blocks, threaded along the control flow
+- **Census** (HEAD, this afternoon): of Dynamatic's 39 LSQ tests rebuilt force-mc (dyn_forcemc.sh), bdc emits 12. Of the
+  27 refusals, 19 are "a memory dependence whose accesses are not on one program-order chain ... in different blocks",
+  5 "a store chained before a load on an arbitrated port" (4 of those 5 also have cross-block dependences; only
+  test_memory_4's pair shares a block), gaussian (stores + result join), trisolv (1 M words). The default fixtures:
+  38 of 43 refusals are the LSQ itself.
+- **Why bdc stops at the block:** a token forked from one block's access into another's assumes the two execute
+  alternately; across loops and branches they do not (binary_search deadlocked, emit.py's comment).
+- **The design (not started):** carry the controller's order token the way the control token travels: a mux at each
+  block's entry on that block's control_merge index (an input per control_merge operand, traced back through br /
+  fork / one-input merge to the predecessor's exit), the block's accessors chained in program order inside (the
+  existing c / z fork wiring), a cond_br at the block's exit on the same condition as its control cond_br, and a join
+  into the controller's ctrlEnd at the end. The token then goes exactly where control goes, so every access takes it
+  from the access that ran last in program order, whatever the path. Hazard to design for: a loop back to the same
+  station closes a ring through its own release (a station acks c only after its access lands), so the token's
+  channels need storage stages on every such cycle (the ring rule); bdc's link placement must see them.
+- Checks it would need: RTL against the C on every test it unlocks, memtb's TIMEOUT as the deadlock detector, and a
+  negative control (the per-block chains only, deps check bypassed) that reads stale words on at least one of them.
