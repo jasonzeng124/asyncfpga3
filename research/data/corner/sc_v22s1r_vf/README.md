@@ -44,5 +44,6 @@ The farm's task 8 had no result after 6.5 h (started 2026-12-07 06:07 UTC, no rc
 2ca918e2, the spec's. `rows_8_image_resize.tsv`: slow PASS 2/2 cycles 6756, fast PASS 2/2 cycles 2784, both
 EQUIVALENT with arrays = the C's, runts 0/0/0, no x, narrowest 5623 / 2315 ps.
 
-With this, all 70 seed-1 routes of sc_v22s1 + sc_v22s1r pass at both points (v22's 52 plus the tree's 18, no runt).
+With this, all 70 seed-1 routes of sc_v22s1 + sc_v22s1r pass at both points (flow v22's 62 suite routes, 49 of them v20's spec, plus
+the arbiter tree's 8; no runt).
 Two of them were judged here, not on the farm: video_filter s1 and image_resize s1.

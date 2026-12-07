@@ -15357,7 +15357,7 @@ once the farm's dead fast run is replaced by its local rerun. Item 68a needs no 
 ### 12:35 UTC -- the corner sanity check on flow v22 is complete: 70 / 70 seed-1 routes PASS at both points, no runt
 image_resize s1 (sc_v22s1r task 8: no result on the farm after 6.5 h) was run locally with the same body, 12:06-12:35:
 rebuilt to its spec (sdf 47f513fa, fasm 2ca918e2), slow PASS 2/2 (6756 cycles), fast PASS 2/2 (2784), arrays = the
-C's, runts 0/0/0, no x. So sc_v22s1 + sc_v22s1r: all 70 seed-1 routes (v22's 52 plus the tree's 18) PASS at slow
+C's, runts 0/0/0, no x. So sc_v22s1 + sc_v22s1r: all 70 seed-1 routes (flow v22's 62 suite routes, 49 of them v20's spec, plus the tree's 8) PASS at slow
 (x 1.0, lines 0.854) and fast (x 0.046, lines 0.0). Two were judged locally (video_filter s1's fast point,
 image_resize s1). The prediction was >= 68 / 70 at each point. BOARD-QUEUE item 68a / 68b's preamble says so now.
 Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
