@@ -15323,3 +15323,8 @@ rows so far. The farm's run dir is gone (splitcorner.log holds only "worker 18 d
 is not known yet: rerunning locally with the run dir kept, before anything changes. Task 8 (image_resize s1) still
 running since 01:07. sc_v22s1's prediction was >= 68 / 70 PASS at each point; the fast point is now at most 69 / 70.
 video_filter is in item 68a: flagged there once the cause is known.
+- 10:51 UTC: the local rerun of video_filter s1 (/tmp/bot/wtscr at 53a1a8222d = 9370088e20's code, npnr_a18 8eb763d9512916cd)
+  is in the in-place sizer's round 5 (the farm's whole task took 2 h 43 min). ulink_n83__2 (the slow point's x) is one
+  of the 12 copies of a constant 3 (bd_src -> constant -> bd_fork N=12, MLIR line 90-91) going into ushli38
+  (BDC_OP_FUSION's shli, line 243): a free-running source's link, not a memory path. Whether it bears on the fast
+  point's MEMORY wrong is open until the run dir exists.
