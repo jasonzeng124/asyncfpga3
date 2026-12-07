@@ -15290,3 +15290,11 @@ Toolchain: (toolchain.sh next)   Seeds: n/a yet
 - Local image_resize s1: RTL 2 / 2, no COLLISION; EDGE 6315 ps x 2706 cycles = 17.09 us against the rolled 22.09 us.
 - In flight elsewhere: ouredge38_v22 22 / 32 (all EDGE so far), sc_v22s1r 11 / 18 (all PASS at both points), bqfill_v22
   task 8 still on sobel s2.
+### progress 07:50 (**dynedge38_v22pb done, 5 / 5 OK: Dynamatic on v22's image_resize input (stores on port B) 0.796 x its rolled call time (predicted 0.80, 0.70-0.92); task 5, the GLS-version check, sweep identical to 8acc13adfc's**)
+- image_resize s1-4: EDGE 6315 / 6355 / 6685 / 6175 ps x 2706 cycles, negctl FAIL and flip ok on each; s1 equals the
+  local run. research/data/headline38/dynedge38_v22pb.tsv (collect38.sh over the farm's out dir: the runner had not collected
+  anything since 02:3x UTC). Its fill row is task 5, the check (66 / 66 sweep rows = dynedge38_v22s task 1's), not a new
+  column.
+- So v22's Dynamatic column is complete on the same input for all 7 changed kernels with a Dynamatic row. image_resize's
+  headline ratio will be about 21.3 / 17.3 = 1.2x, not 0.98x.
+- Waiting: ouredge38_v22 24 / 32 (the 8 long ones), sc_v22s1r 16 / 18.
