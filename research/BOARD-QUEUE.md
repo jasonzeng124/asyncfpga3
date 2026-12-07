@@ -235,7 +235,7 @@ with a 10 % line derate) has passed every seed-1 route it has run so far (52 / 5
 **Toolchain: the a18 nextpnr with the sizer, as items 66 / 67: `TC=$HOME/dev2/proj/afpga-npnr/tc/x34`.** If x34 refuses
 routes for an sdf mismatch, stop after the first two and send their rebuild.txt: a binary difference, not a board result.
 
-**Tree: exactly the commit named here** (the next commit after the one that adds this item writes it in) (flow v23 will change research/tools/inplace/, which
+**Tree: exactly 4314124f89** (the commit that adds this item) (flow v23 will change research/tools/inplace/, which
 rebuilds every INPLACE route to a different sdf), with `build/frontend` copied from THAT checkout's
 `cloud/fixtures/frontend` (v22 changed 12 kernels' fixtures: an older build/frontend rebuilds them to a different sdf, and
 board_rebuild.sh refuses them), dynamatic linked, as item 67. **sobel s2 (68a) is still being rebuilt on the farm at
