@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **07:23 UTC 12-07: x38 nest3 s1: enables -25 %, call latency +1.3 %.** Over 4 kernels, call latency geomean -3.6 %
+  (P geomean -6.6 % over the 3 with a period).
+  - The farm A/B (np_dpen_a19a / b, 24 x 2 cores each, drafted) is filed when np_build_a19 reports. It was still
+    queued at 07:23.
+  - Then research's offer (FOR-NPNR 06:27): ca_fast's memo layer is ~1/3 of each fork.
 - **05:49 UTC 12-07: filed np_build_a19** (a18 + springs, patch npnr/patches/a19/, sha256 c898f691b4c8fd75).
   - Proof: v14 binary_search s1 with the sizer off rebuilds to sdf 04bb3ee4 (88.39 MHz). Two desktop runs on tc/x38
     are identical in sdf and fasm.

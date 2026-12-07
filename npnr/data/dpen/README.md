@@ -90,3 +90,6 @@ difference is the endpoint cell's own arc.
 - On fold64 the handshake side does not pay for the shorter lines; on lfsrfind it does, 1 : 1.
 - nest3 s1 running (run38n.sh).
 - The patch for the farm is npnr/patches/a19/npnr-async-timing.patch (e79c6b16 -> npnr-dev branch npnr-spr c5279d5c).
+- **nest3 s1 on x38** (no steady period: P NA in both arms): enable sum 155.0 -> 116.1 ns (-25 %); call latency 703 -> 712
+  harness cycles (+1.3 %); outputs the same, EQUIVALENT. Call latency over the 4 kernels: geomean -3.6 %, none worse than
+  +3 %.
