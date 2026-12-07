@@ -4,6 +4,13 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **17:35 UTC 12-07: disk cleanup (afpga relaying infra: disk 99 %, backup skipped 4 nights).**
+  - Desktop scratch/ 110 -> 2.1 GB; disk 82 -> 68 %. Removed 130 finished lane worktrees under scratch/ and runs/, and
+    moved the remaining bulk to runs/moved/ (out of the backup).
+  - Deleting runs/ (176 GB) was refused by Claude Code's permission check; it waits for the owner (a script in the
+    desktop scratch folder).
+  - **Rule from now on:** bulk output (lane trees, sizer rounds, rebuilt inputs) goes under runs/<campaign>/, deleted
+    when its work lands or is dropped. scratch/ keeps only scripts and small results.
 - **12:33 UTC 12-07: a19 / DPEN springs DROPPED** (npnr/data/dpen/README.md "Verdict").
   - 4 seeds: lfsrfind -0.7 %, xorshift +5.9 %; quadrec s1 -1.9 %. No farm A/B.
   - np_build_a19 will run once, unused. Told research (FOR-RESEARCH 12:33).
