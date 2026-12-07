@@ -15536,3 +15536,7 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
   reached the search phase.
   xblock_cov: 30 / 32 in, all PASS 4/4 rule-clean EQUIVALENT (test_memory_8 s2 / s3 pending). oe24s1 (v24 video_filter
   s1's GLS ladder) is at its ke META runs. ouredge38_v24 (4) and sc_v24s1 (1) are running.
+- 23:46 UTC: v24u4r's local pre-filing pair, countloop s5: x4 PASS 4/4 rule-clean, 2370 ns (sdf 6a953394); x2 PASS 4/4
+  rule-clean, 3624 ns (sdf ffc218c2). That is -34.6 % (predicted about -32 %). The farm's tasks 1 / 25 should
+  reproduce both sdfs. (Correction to the request header: the local check ran in worktrees at 44393ffd1f, not
+  9106b433d0. bdc and the tools are the same; only the journal differs.)
