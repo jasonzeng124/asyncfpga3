@@ -15479,3 +15479,6 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
   Knob unset is still byte-identical in the exact mode: 150 inputs, 80 identical emits, 70 refused by both, 0 differ.
   A flow-exact memtb sweep (arm FA) of all 24 is running.
   Lesson: an "in the flow's form" arm must run the flow's own command line (suite_one.sh's emit), not a reconstruction.
+- 21:19 UTC: v23mc farm flow arm s1 PASS 4/4 rule-clean 24570 ns, sdf 4d7116af, byte-identical to the local control
+  run. Pairs so far (knob / flow): s1 14268 / 24570 (-41.9 %), s2 13962 / 24792 (-43.7 %), s3 14094 / 25320 (-44.3 %).
+  s4's control is still running.
