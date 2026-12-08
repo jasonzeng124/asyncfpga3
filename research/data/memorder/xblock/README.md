@@ -142,3 +142,15 @@ frontend_exitcond, frontend_unroll2, frontend_u4, research/data/memorder/fixture
 the flow's exact form, the default against =0: 145 identical, 43 refused by both with the same error, and the 8
 xblock fixtures newly emit. No suite kernel's netlist changes, so no flow route or headline row moves; what changes is
 what bdc used to refuse. bdc's pytest: the same 3 failures as before the change (test_const_data, two test_slack), 66 pass.
+
+## Routed: xblock_cov2 (FILED 2026-12-08 06:33 UTC), the 7 small-array tests x seeds 1-4
+nested_conditionals_2, test_memory_14 .. 17, path_profiling, jacobi_1d_imper; xblock_cov's body (flow v23's env +
+BDC_MEM_XBLOCK=1; BDC_STORE_LOOPTOKEN_MC changes none of the 24 emits, mc_identity.txt, so this is flow v24's form too).
+**RESULT (2026-12-08): 28 / 28 PASS**, every task 4 / 4 m50 draws with every array right after every call, rule-clean,
+bits EQUIVALENT, ffmux-clean (routed_cov.txt). The prediction (28 / 28, at most 2 lost to non-ordering causes) held with
+none lost. Call latency summed over the calls, seeds 1-4 (ns): nested_conditionals_2 15360 / 15318 / 15012 / 14442,
+test_memory_14 960 / 960 / 1008 / 942, test_memory_15 960 / 1008 / 966 / 960, test_memory_16 1074 / 1044 / 1038 / 1020,
+test_memory_17 936 / 912 / 918 / 936, path_profiling 13104 / 13794 / 13602 / 13260, jacobi_1d_imper 36360 / 36492 / 37062 /
+37614. So 15 of the 24 newly emitting tests are routed and pass on 4 seeds each (60 / 60 routes). The last 9 are
+xblock_cov3 (filed 2026-12-08). **Does not show:** silicon, the GLS edge, a speed comparison (no routed baseline exists:
+without the token bdc refuses these kernels).
