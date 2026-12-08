@@ -15546,3 +15546,14 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
   - Against Dynamatic's edge on the same input (19943 ns, the mean over its 4 routes, headline38): 0.685, against the
     predicted 0.70 (0.62-0.80). One seed only; ouredge38_v24 runs all 4.
   - research/data/ouredge38/local_v24_s1/.
+- 01:40 UTC: waiting on the farm.
+  - **v24u4r 35 / 48 in, every finished pair PASS rule-clean.** x4 / x2 per seed:
+    - xorshift -34.7 / -33.6 / -34.7 / -41.7 % (all 4 seeds);
+    - countloop s6-s8 -35.3 / -33.7 / -30.2 %;
+    - twoloops s8 -26.9 %;
+    - lfsrfind (control) +13.8 / +23.2 / +11.5 / -17.7 %, mean +7.7 %, so it stays above -14 % as required.
+    - quadrec and varshift: x4 arms pending.
+  - xblock_cov 30 / 32 (tasks 14 / 15 not yet scheduled).
+  - ouredge38_v24 4 / 4 and sc_v24s1 1 / 1 still running.
+  - Board item 69 (v24's video_filter) is drafted and dry-run (4 / 4 mock PASS; MOCK_CORRUPT_MEM=0 fails 0 / 2). It
+    waits for s2-s4's fasm from ouredge38_v24.
