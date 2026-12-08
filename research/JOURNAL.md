@@ -15839,3 +15839,4 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   from its latch array, return 642 through two LUTs) -- not a literal link. The general mechanism stays; the literal-link fix
   removes its shortest-return class. Within the prediction's allowance (<= 2 of 36 below 0). README section added.
 - 23:02 UTC: **sl_cov2 complete: 8 / 8 PASS 4/4 rule-clean, 0 runts.** pivot s1-4 call sum mean -8.7 % against tree_cov (flow v21): my -5 .. +8 % prediction missed on the fast side, against a control that differs by three flow versions (README).
+- 23:29 UTC: **xblock_cov4 local task 5 (covariance s1, GATE_TBATCH 4 ms): PASS 4/4 rule-clean EQUIVALENT on the loop's route** (sdf 468e8092), call 903.8 us, nvec 1; xblock_cov3's covariance s1 HANG at the 1.2 ms bound is now judged. Worktrees wt_cov4 and its run's removed.
