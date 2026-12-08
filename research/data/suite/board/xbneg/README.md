@@ -13,5 +13,5 @@ on tasks 1-4 (x/) and 5-8 (negj/). mk_board_specs.py writes specs only for PASSE
 of tasks 5-8 whose result lines were marked PASS for the tool alone; each negj spec's first line was then replaced by the
 farm's real result line (FAIL) and `BDC_MEM_XBLOCK_NEG=1` appended to its ENV (the request sets it for the NEGJ arm outside
 its export lines). In both, MLIR=research/data/memorder/xblock/fixtures/au_dw.mlir, as for research/data/suite/board/xblock.
-FASM stays 00000000 until a rebuild at the spec's sdf reports it; that rebuild also checks the negj ENV reproduces the
-farm's NEGJ route (its sdf).
+FASM: all 8 filled 2026-12-08 from local rebuilds that each hit the farm sdf (fill_local.txt), so the negj ENV reproduces the
+farm's NEGJ routes byte for byte.
