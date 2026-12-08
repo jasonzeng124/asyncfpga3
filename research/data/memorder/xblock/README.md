@@ -132,5 +132,5 @@ Call latency summed over the calls, seeds 1-4 (ns): insertion_sort 5286 / 5274 /
 1116 / 1122, test_memory_13 1008 / 984 / 960 / 984, nested_conditionals_1 16098 / 16800 / 16176 / 16320, wrap_if 11982 /
 12252 / 11952 / 12492.
 **Does not show:** silicon; the GLS edge; the other 16 force-mc tests routed (they are covered by the RTL sweep above
-only); a speed comparison (these kernels have no x-block-free routed baseline: without the token they need an LSQ or
-are refused).
+only); a speed comparison (these kernels have no routed baseline: without the knob bdc refuses all 8 of them, "a token
+across blocks pairs executions that need not alternate").
