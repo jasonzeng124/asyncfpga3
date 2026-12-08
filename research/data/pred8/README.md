@@ -63,3 +63,14 @@ every gain.
   sqrt-law trip count, but only while_loop_3 has a multiplier and only it loses. branchloop (+3.5 %) has no multiplier,
   and gcd fails on area. Fitted on the A/B's own kernels, this would need fresh evidence (its own A/B) before it could
   be a rule.
+
+## 2026-12-08: flow v25's x4 criterion (O share >= 0.5) does not transfer to K -- a negative result
+
+research/tools/unroll/oshare.py, unchanged, on the K = 4 control routes (oshare_k4.txt). The routed winners of K = 8 have
+LOW O share: collatz64 0.21-0.24, collatz 0.23-0.25, sqrtsub 0.24-0.29, iterative_division 0.26-0.29, isprime 0.27-0.34.
+The loser branchloop is the only one at >= 0.5 (0.56-0.60); gcd (no build at K = 8) 0.32-0.35. The rule's latch test
+finds no latch in the predicated form (every exit test is per copy, so D), which is why: in a predicated loop the per-trip
+overhead the counted-loop criterion measures is not what K = 8 removes. So this is not a criterion for K (it would pick
+branchloop and nothing else), and K stays 4. What still separates winners from losers is the iterations per call, a
+property of the input, which T156 rules out as a selector. Lead closed unless a structural measure of the predicated
+trip appears.
