@@ -12,4 +12,4 @@ line's rw=none(memo@unroll4)), which mk_board_specs.py reads as "no override" (M
 lane2.sh as MLIR_OVERRIDE, which copies it over the build worktree's build/frontend/K: the same bytes the farm built from.
 The sdf check is what says it did.
 
-FASM: 00000000 in all 16 until a rebuild at the spec's sdf reports it (ouredge38_u4 runs with BQ_FASM_REPORT=1).
+FASM: countloop_s5 2c6563cb, from a local rebuild at e1ee8fe87c (board_rebuild OK -- sdf 6a953394, the farm's; 2026-12-08 05:5x UTC). The other 15 stay 00000000 until a rebuild at the spec's sdf reports it (ouredge38_u4 runs with BQ_FASM_REPORT=1).
