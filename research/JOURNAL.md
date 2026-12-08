@@ -15613,3 +15613,19 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
   lesson of 12-07 again: predict Dynamatic per kernel. My cycles-times-clock guess took the rolled -> x2 clock rise
   (+4 .. +15 %) for x2 -> x4; it was +22 .. +64 %.
 - xblock_cov_r1 (tasks 14 / 15 again) running.
+### progress 06:23 (flow v25 candidate written: **suite_x4.sh**, the x4 choice inside the flow with no kernel list; local end-to-end checks running)
+- PROGRAM's T156 section: the flow may not carry a list of kernels, so "x4 for countloop / xorshift / twoloops / quadrec"
+  cannot be v25. The criterion has to run in the flow. research/tools/suite/suite_x4.sh:
+  - runs suite_one.sh as before;
+  - if the frontend has an x4 form of the kernel (cloud/fixtures/frontend_u4: the 12 kernels whose counted loop step 4d
+    unrolls, research/data/unroll4/fixtures copied, md5-checked) and the x2 route PASSED from the frontend's fixture
+    (rw=none...), research/tools/unroll/oshare.py reads the shipped route's cyc_<it>.txt;
+  - O share >= 0.5 with no unplaceable unit: suite_one.sh again on the x4 form (SUITE_TAG=u4, the same seed and env),
+    shipped if it PASSES. The result line says form= and oshare=.
+- oshare.py = u4pred/classify.py with the fixture as a path: the same share to 3 decimals on all 24 x2 routes of v24u4r.
+- The criterion read at iteration 0 (cyc_0) instead of the shipped route also separates all 56 routes of seeds 1-8
+  (selected 0.60-1.00, the rest <= 0.48: horner 0.46-0.48, varshift 0.43-0.48). The flow reads the shipped route: that is
+  the pre-registered form.
+- The x4 fixtures' memo rows (12, "none ... unroll4", as v24u4r appended them at run time) are now in cache_v11.tsv.
+- Local checks (worktrees wtx4a / wtx4b at 4846eddd0b + these files, npnr_a18): countloop s5 must ship form=x4 with
+  v24u4r's x4 route (sdf 6a953394) after its x2 route (ffc218c2); varshift s5 must ship form=x2 (oshare about 0.15).
