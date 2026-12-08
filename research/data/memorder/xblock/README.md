@@ -172,3 +172,8 @@ Force-mc fixtures (dyn_forcemc.sh) in fixtures/, vectors research/data/suite/vec
 **RTL, the flow's exact form (neg/arm.sh, neg/rtl.txt):** default build (X) 8 / 8 PASS; NEGJ 8 / 8 FAIL with wrong values
 (au_dw 5 of 14 call-runs wrong, au_it 15 of 10 -- every run wrong, several fields each), in plain, ram-slow 40 and jitter 1 / 2.
 The routed form of this control is the request xblock_neg (2 kernels x 4 seeds x {X, NEGJ}).
+**Routed, local (xblock_neg's tasks 1 / 5, au_dw seed 1, npnr_a18 8eb763d9512916cd; neg/local/):** default PASS 4 / 4
+draws, rule-clean, EQUIVALENT, ffmux-clean, sdf 64d5c8dc, 2292 ns over 7 calls; NEGJ FAIL 0 / 4 draws -- every draw
+"MISMATCH in batch(es) 0,1,2,5,6" (5 of 7 calls wrong), rule-clean, EQUIVALENT, no runt, no x, sdf 6be4cd01. So on a
+routed GLS, with every rule clean, taking the token away gives wrong answers on this shape and keeping it gives right
+ones: the routed evidence for the token now has a control that is seen to fail. The farm's 16 tasks follow.
