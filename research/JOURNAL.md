@@ -15820,3 +15820,8 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   ceret_int_ps=430/1235** with no literal link among the rows under 500 ps (the lowest are mux / steer-link C-elements). One
   seed of one arm; every point of the header's prediction holds on it. Local worktree wt_srclit removed.
 - 21:50 UTC: **sl_cov3r: sl_xb s3 PASS 4/4** rule-clean EQUIVALENT, 0 runts, ceret_int_ps=473/1233 (sdf 311ba7f8). sl_xb is 4 / 4 seeds PASS, as predicted (research/data/memorder/sl/README.md).
+- 21:59 UTC: **sl_cov complete as predicted: X 8 / 8 PASS** (test_memory_4 s1-4, sl_raw s1-4, rule-clean EQUIVALENT); **NEG 4 / 4 FAIL,
+  every failing draw wrong values, none a hang; 2 of NEG's 16 draws PASS (s3)** -- the unordered pair is a race the delays
+  decide. **srclit_sl 3 / 4:** s1 / s2 / s4 PASS 4/4, 0 runts, ceret_int_ps 691/1784, 452/1306, 438/1111; luts -69 / -80 /
+  -61 against sl_cov's same seeds (s2's -80 is outside the -40 .. -70 I wrote: a miss of 10 cells); call sum +2.1 / 0.0 /
+  -3.6 %. Farm s1 = the local route (sdf fe1ede6d).

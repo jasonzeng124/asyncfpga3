@@ -57,6 +57,10 @@ the bank's adoption).
 
 ## Routed (farm)
 - sl_cov: test_memory_4 X, sl_raw X, sl_raw NEG x seeds 1-4. Prediction: X 8 / 8 PASS, NEG 4 / 4 wrong values.
+  **Result (complete 12 / 12, nextpnr 8eb763d9512916cd): X 8 / 8 PASS 4/4 rule-clean EQUIVALENT (test_memory_4 call sum
+  684-708 ns, sl_raw 3720-3972 ns); NEG 4 / 4 FAIL, every failing draw wrong values (MISMATCH in batch 3 and / or arrays
+  wrong in batches 0, 1, 4, 5), none a hang. Two of NEG's 16 draws PASS (s3: 2 / 4): without the token the order is a
+  race the delays decide, so one draw would not have shown it.** sl_raw X s1's draw 10101 runt: research/data/ceret/srcfork.
 - sl_cov2: sl_tree, pivot x seeds 1-4. Prediction: 8 / 8 PASS; pivot's call latency -5 .. +8 % of tree_cov's.
 - sl_cov3: sl_xb x seeds 1-4. Prediction: 4 / 4 PASS. **Result (collected 21:21): s1 / s2 / s4 PASS 4/4 rule-clean EQUIVALENT,
   0 runts (narrowest pulse 2.3 ns), call sum 1074 / 1050 / 1026 ns; s1 = the local route (sdf 50553f55). s3 preempted twice,
