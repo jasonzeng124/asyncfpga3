@@ -15826,3 +15826,10 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   -61 against sl_cov's same seeds (s2's -80 is outside the -40 .. -70 I wrote: a miss of 10 cells); call sum +2.1 / 0.0 /
   -3.6 %. Farm s1 = the local route (sdf fe1ede6d).
 - 22:05 UTC: literal links' RTL: **60 / 62 changed fixtures PASS in both arms, bench cycles identical in all 60 pairs** (gemver unjudgeable in both: 9 memories; cnn running). Local pivot s1 = the farm's route (sdf 9f5d40e4); its worktrees removed.
+- 22:19 UTC: **xblock_cov4 2 / 8:** covariance s4 PASS 4/4 rule-clean EQUIVALENT on the expected route (sdf 3c8e267d), call 885.6 us;
+  task 4 (cnn s4) was ended by the farm in 11 s at 20:31 with an empty log. Refiled as **xblock_cov4r**, which checks out
+  375acd2ba5 (xblock_cov4's submit head) in its own checkout and runs that commit's request: the literal links change cnn's
+  netlist, and a trim-only resume refuses any route but the loop's. Dry run of the checkout step OK.
+  **srclit_u4r 8 / 36 (all xorshift):** 8 / 8 PASS 4/4 rule-clean, 0 runts; luts x4 -382 .. -425 (mean 106 % of the 372 bits),
+  x2 -181 .. -207 (103 % of 186); call sum x4 mean -1.8 % (-7.2 .. +4.5), x2 -3.6 % (-7.9 .. +0.3); worst internal C-element
+  return +326 .. +454 ps FAST_MIN; the lowest literal link +390 ps (s6's ulink_n54__0). Every predicted point holds so far.
