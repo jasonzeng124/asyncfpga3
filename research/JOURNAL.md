@@ -15710,3 +15710,17 @@ Toolchain: (toolchain.sh next)   Seeds: n/a yet
   draws here at GATE_TBATCH 24 ms (DRAW_JOBS 4); the farm request will be array 2-8, filed when xblock_cov3's cnn s2-4 and
   covariance s1-4 have ended (their loops still run: cnn s2-4 in trim / search, covariance in search) and their auto/ folders
   are copied to SHARED/state_xbcov4 (the watcher copies each as it ends). polyn_mult s1 PASS 4/4 (xblock_cov3 28 / 36).
+
+## Session 2026-12-08 19:11 UTC -- cluster-research-31983871-1 (job 31983871 requeued again: ends 2026-12-10 18:58 UTC; fresh /tmp, so the unfiled xblock_cov4 request and the local cnn s1 draws (4 h in) are lost; PROGRAM read through 47cae6ef1d, nothing new) -- (in progress)
+Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.sh ok); flow nextpnr npnr_a18 8eb763d9512916cd   Seeds: 1-4
+### progress 19:11 (lock taken from this job's previous run; xblock_cov4 being rebuilt from the journal's 13:11 description)
+- **Between 13:11 and 18:35 UTC (recorded only in lock-refresh commit lines until now):** xblock_cov3 35 / 36 in. cnn s1-s4 and
+  covariance s1-s3 all FAIL 0/4 as the batch-bound HANG predicted at 12:02 (covariance: completed=1, then HANG at 1.2 ms; cnn:
+  completed=0); no wrong value anywhere. covariance s4 (task 36) wrote CLEAN at 19:00 UTC (it=2, sdf 3c8e267d) and is in its
+  draws; its auto/ state is now copied to SHARED/state_xbcov4 too, so all 8 finished loops are there (cnn 914bab1e 5e32b836
+  d9d997c1 33e03c8e; covariance 468e8092 e9022a5a 5a2d1cbf 3c8e267d).
+- **xblock_cov4 rewritten** (research/cluster/requests/xblock_cov4.sh: xblock_cov3's body from `set -uo pipefail` on; KS=(cnn
+  covariance), array 1-8, trim-only resume from SHARED/state_xbcov4 (refuses without a finished loop), GATE_TBATCH 24 ms cnn /
+  4 ms covariance, corners off, DRAW_JOBS=4). Local check: TASK=5 (covariance s1) in /tmp/bot/wt_cov4 with SHARED pointed at
+  SHARED/local_parts/xbcov4chk: task.txt names nextpnr 8eb763d9512916cd and "the loop had finished: trim-only"; its route is
+  being rebuilt. Filing waits for "trim-only: route ... rebuilt, sdf 468e8092".
