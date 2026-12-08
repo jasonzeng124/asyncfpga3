@@ -15557,3 +15557,6 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
   - ouredge38_v24 4 / 4 and sc_v24s1 1 / 1 still running.
   - Board item 69 (v24's video_filter) is drafted and dry-run (4 / 4 mock PASS; MOCK_CORRUPT_MEM=0 fails 0 / 2). It
     waits for s2-s4's fasm from ouredge38_v24.
+- 01:46 UTC: **ouredge38_v24 task 3 (video_filter s3): EDGE 13368 ns** (ship 13656). ke1 FAILS with arrays wrong and RAMB18
+  timing events, so the judge was seen to fail. v22's s3 edge was 24120: -44.6 %. Against Dynamatic's 19943: 0.670.
+  Its rebuild hit sdf 95a17bcd with trimmed fasm cb58f4f2, now written into research/data/suite/board/v24/video_filter_s3.spec.
