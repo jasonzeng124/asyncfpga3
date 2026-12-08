@@ -137,3 +137,23 @@ ffc218c2). Values are lat_call_sum_ns, x4 / x2, with (x4 / x2 - 1) in %:
 
 **Consequence:** flow v25 = v24 with the x4 fixture for countloop, xorshift, twoloops and quadrec (the 4 with o >= 0.5).
 It needs a Dynamatic same-input edge on the 4 x4 fixtures and our edge on the x4 routes before any headline row changes.
+
+## FLOW v25 LANDED (2026-12-08): research/tools/suite/suite_x4.sh is the flow's per-kernel step
+PROGRAM's T156 section forbids a kernel list in the flow, so v25 is not "x4 for these four kernels": it is the criterion run
+inside the flow. suite_x4.sh runs suite_one.sh as before (the frontend's x2 form); where the frontend has an x4 form
+(cloud/fixtures/frontend_u4, the 12 kernels whose counted loop step 4d unrolls) and the x2 route PASSED from the frontend's
+fixture, research/tools/unroll/oshare.py reads the shipped route's timed critical cycle, and O share >= 0.5 (with no unit
+it cannot place) runs the same flow on the x4 form, shipped if it PASSES. Nothing in it names a kernel.
+
+**End-to-end check (v25chk/, research/data/unroll4/v25chk/v25chk.sh, local, worktrees at 199616c2e5, npnr_a18
+8eb763d9512916cd; conditions written in its header before the run):**
+- countloop s5: x2 run = v24u4r task 25's route (sdf ffc218c2, 3624 ns); oshare 1.000; x4 run = v24u4r task 1's route
+  (sdf 6a953394, 2370 ns, PASS 4/4 rule-clean EQUIVALENT); result line form=x4. **MET.**
+- varshift s5: x2 run = v24u4r task 45's route (sdf 88172c11, 6390 ns); oshare 0.151; form=x2, no x4 run. **MET.**
+So the in-flow choice reproduces the A/B's routes byte for byte (the SUITE_TAG route name does not reach the SDF), and v25's
+routes for the selected kernels are v24u4r's x4 arm (research/data/suite/board/u4, seeds 5-8). Every other kernel's route
+is v24's: suite_x4.sh's first step is suite_one.sh unchanged, and on the other 10 kernels with an x4 form the criterion
+is below 0.5 on all 56 routes of seeds 1-8 (above), so they ship x2.
+**From v25 on, flow requests call suite_x4.sh where they called suite_one.sh.** Cost: a selected kernel routes twice
+(x2, then x4).
+Does not show: the v25 headline row (needs ouredge38_u4, running, against dynedge38_u4s), silicon.
