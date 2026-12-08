@@ -1,4 +1,4 @@
-# xbneg: the cross-block token's routed negative control as board_rebuild.sh specs (au_dw; au_it when xblock_neg2 is in)
+# xbneg: the cross-block token's routed negative control as board_rebuild.sh specs (au_dw, au_it)
 
 **x/** -- au_dw seeds 1-4 as the flow builds it (BDC_MEM_XBLOCK on, the default): farm xblock_neg tasks 1-4, each PASS 4/4
 m50 draws with every array right after every call, rule-CLEAN, bits EQUIVALENT, ffmux-clean, nextpnr a18 8eb763d9512916cd.
@@ -15,3 +15,8 @@ farm's real result line (FAIL) and `BDC_MEM_XBLOCK_NEG=1` appended to its ENV (t
 its export lines). In both, MLIR=research/data/memorder/xblock/fixtures/au_dw.mlir, as for research/data/suite/board/xblock.
 FASM: all 8 filled 2026-12-08 from local rebuilds that each hit the farm sdf (fill_local.txt), so the negj ENV reproduces the
 farm's NEGJ routes byte for byte.
+
+**au_it (added 2026-12-08 10:5x UTC):** x/au_it_s1-4 from farm xblock_neg2 tasks 1-4 (PASS 4/4, 5/5 calls per draw, at the
+run-stable vectors), negj/au_it_s1-4 from tasks 5-8 (FAIL 0/4, wrong arrays in every batch), made the same way (--part-env
+research/cluster/requests/xblock_neg2.sh; the negj specs' first line is the farm's real FAIL line). Every spec's SDF equals its
+farm task's. FASM: filled once a local rebuild at the spec's sdf reports it.
