@@ -12,5 +12,5 @@ request's export lines plus `export BDC_STORE_LOOPTOKEN_MC=1`: the request sets 
 
 FASM:
 - s1: 35ed74a1, from a local rebuild at 782c22b0b9 (board_rebuild OK -- sdf a61b0305; /tmp's edge run, 2026-12-07 21:49 UTC).
-- s3: cb58f4f2 (ouredge38_v24 task 3: board_rebuild OK -- sdf 95a17bcd). s2, s4: still the placeholder; ouredge38_v24 reports them.
+- s3: cb58f4f2 (ouredge38_v24 task 3: board_rebuild OK -- sdf 95a17bcd); s4: 445778d9 (task 4: sdf 2e5cd71c). s2: still the placeholder; ouredge38_v24 task 2 reports it.
 A spec whose rebuild does not hit its sdf would be a finding against the adoption, not a route.

@@ -15570,3 +15570,6 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
 - 02:49 UTC: **sc_v24s1: v24 video_filter s1 PASS at both corner points.** Slow 4194 cycles, fast 1742; EQUIVALENT; runts
   0 / 0 / 0; x on 0 of 1499 nets. The farm's rebuild reproduced fasm 35ed74a1, the local fill.
   research/data/corner/sc_v24s1.
+- 03:39 UTC: **ouredge38_v24 task 4 (video_filter s4): EDGE at ship, 13596 ns.** ke already fails (arrays wrong, RAMB18
+  timing events), so ship is the edge and the judge was seen to fail. v22's s4 edge was 24060: -43.5 %. Against
+  Dynamatic's 19943: 0.682. s4 spec filled (fasm 445778d9, sdf 2e5cd71c). Only s2 is left, for the edge and the fill.
