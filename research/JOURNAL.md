@@ -15785,3 +15785,15 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   outside draw() so no AUTO_CKPT memo key moves; checked on both routes (-28/448, -100/336; NA/NA with no route).
   Asked npnr (research/FOR-NPNR.md) to route a LUT's self-loop arc first. bdc candidates (not built): no latch on a
   constant channel; no measurability link on a free-running channel.
+### progress 21:22 (sl_cov3 collected: sl_xb 3 / 3 judged PASS, s3 lost to preemption and refiled; literal-link fix in RTL; /tmp ran out of inodes)
+- **sl_cov3 (farm, nextpnr 8eb763d9512916cd):** sl_xb s1 / s2 / s4 PASS 4/4 rule-clean EQUIVALENT, 0 runts (narrowest 2.3 ns);
+  s1's sdf 50553f55 = the local route. s3 was preempted twice (exit 143) and collected FAILED with no result: **sl_cov3r**
+  files it alone, same body (its state has no sizes_1.vh, so it starts fresh).
+- **bdc literal links (uncommitted, under test):** a link on a source's literal is W=1 on 1'b0 and its readers take the
+  literal's net (source_literals). Emission: 57 + 57 of 214 fixtures change (plain / flow), x4 fixtures 10 of 12; rest
+  byte-identical. RTL in the flow's form against the C (research/data/ceret/srcfork/tools/rtl.sh, 62 changed fixtures, both
+  arms): running, every finished one PASS so far. Routed A/B written (srclit_u4r: v24u4r's 9 touched arms x seeds 5-8,
+  control = v24u4r's own tasks, HEAD's bdc emits v24u4r's netlists byte for byte on all 12 of its fixtures; srclit_sl:
+  sl_raw s1-4 vs sl_cov), local checks running from a local-only commit (lane2.sh builds from the commit, not the tree).
+- **/tmp is a tmpfs with 409600 inodes:** nine worktrees (~24k inodes each) plus local parts hit 99 % and a launch failed with
+  "No space left on device" at 184 GB free. Removed the finished local parts' runs/wt and the wtsl / wtsl3 worktrees (63 %).

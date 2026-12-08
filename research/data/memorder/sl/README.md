@@ -58,7 +58,9 @@ the bank's adoption).
 ## Routed (farm)
 - sl_cov: test_memory_4 X, sl_raw X, sl_raw NEG x seeds 1-4. Prediction: X 8 / 8 PASS, NEG 4 / 4 wrong values.
 - sl_cov2: sl_tree, pivot x seeds 1-4. Prediction: 8 / 8 PASS; pivot's call latency -5 .. +8 % of tree_cov's.
-- sl_cov3: sl_xb x seeds 1-4. Prediction: 4 / 4 PASS.
+- sl_cov3: sl_xb x seeds 1-4. Prediction: 4 / 4 PASS. **Result (collected 21:21): s1 / s2 / s4 PASS 4/4 rule-clean EQUIVALENT,
+  0 runts (narrowest pulse 2.3 ns), call sum 1074 / 1050 / 1026 ns; s1 = the local route (sdf 50553f55). s3 preempted twice,
+  no result: refiled alone as sl_cov3r.**
 
 ## Open
 - The cross-block token (BDC_MEM_XBLOCK) is untouched: whether a threaded store followed by a load whose word feeds the
