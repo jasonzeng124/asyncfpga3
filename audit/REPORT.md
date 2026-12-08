@@ -1,8 +1,183 @@
 # Audit report
 
 Auditor: independent audit session (see JOURNAL.md). Verdicts: CONFIRMED / REFUTED / OVERSTATED / UNVERIFIED.
-Audited commits: passes 1-6 as per rows; pass 7 claude/formal 6863284, claude/research 4051359; pass 8 research 73b08ca; pass 9 formal 3e63dc1, research 072f5f9; pass 10 formal 84bc9e4, research 21cae6b.; pass 12 formal 1fd99ef0, research 034636b2; pass 13 (2026-10-30) formal 5a1ee8d2, research 4b922e9b; pass 14 (2026-10-31) formal 0780fd30, research a73267f8; pass 15 formal f40e003a; pass 16 formal 58251494; pass 17 formal 464c5ea7; pass 18 formal 2f2e632d; THE goal passes T1-T5 (formal a11503e9..6f094d32).; session 2026-11-13/14: research 3d04e32a -> 92602f01 (lever 5 collatz/collatz64, item 18 hold, full-range rule, items 22, fxf2/xf3), formal 8fd62f82 (unchanged)
+Audited commits: passes 1-6 as per rows; pass 7 claude/formal 6863284, claude/research 4051359; pass 8 research 73b08ca; pass 9 formal 3e63dc1, research 072f5f9; pass 10 formal 84bc9e4, research 21cae6b.; pass 12 formal 1fd99ef0, research 034636b2; pass 13 (2026-10-30) formal 5a1ee8d2, research 4b922e9b; pass 14 (2026-10-31) formal 0780fd30, research a73267f8; pass 15 formal f40e003a; pass 16 formal 58251494; pass 17 formal 464c5ea7; pass 18 formal 2f2e632d; THE goal passes T1-T5 (formal a11503e9..6f094d32).; session 2026-11-13/14: research 3d04e32a -> 92602f01 (lever 5 collatz/collatz64, item 18 hold, full-range rule, items 22, fxf2/xf3), formal 8fd62f82 (unchanged); on call T259 (2026-12-08): research 28f18266cd (bdc as of 2d1b88e2a7 / 93885e7c9b)
 Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), installed by audit/tools/install_lean.sh; Mathlib per their lake-manifest (rev 56a00585), built from source.
+
+## ON CALL 2026-12-08: BDC_MEM_XBLOCK and BDC_STORE_LOOPTOKEN_MC=1 before their board items (T259; answers research/ONCALL/audit.md at 28f18266cd)
+
+**No REFUTED / OVERSTATED from T259.** Its four rows are at the top of "CONFIRMED / UNVERIFIED".
+
+**Verdicts in short.**
+- **BDC_MEM_XBLOCK's order is sound** on every shape the audit could build: own reasoning (below), 17 hand-written
+  shapes and 288 random kernels (249 emitted, 198 of them threading a token) random kernels in the flow's exact form, all right in every mode. No counterexample.
+- **Deadlock: no remaining case found, and a static check now exists for the class.** The audit's MIRS check
+  (audit/t259/mirs.py) finds the 12-07 class from the emitted graph. With the handoff links taken out, it flags exactly the
+  8 of the 24 force-mc tests that deadlocked in research's FA0 runs and none of the 16 that passed. On the current code it
+  flags nothing on any of the 24 tests or the audit's 266 (17 hand-written, 249 random) kernels. Own random kernels in the default build:
+  696 runs on the 249 emitted (551 on the 198 that thread a token), 0 wrong, 0 timeouts.
+- **Forks no rule checks: nothing of a new kind.** The new wiring adds C-elements that the protocol protects, and
+  latch-enable vs data forks (rule H's family). The stations keep T258's unchecked forks 2 and 4, one more instance per
+  threaded access.
+- **The negative control: the redundancy is real on the 24 tests, not in general.** Own shapes where only the token
+  orders: au_dw (a do-while's exit block), au_it (an if-then block reading what its predecessor block stored) and 13 random kernels (fz71, fz100, fz113, fz115, fz129, fz164, fz184, fz210, fz260, fz265, fz288, fz296, fz300: NEGJ wrong in 24 of their 26 runs, the default build right in all).
+  On them the briefed NEGJ gives wrong values in every mode, and the default build is right in every mode.
+- **BDC_STORE_LOOPTOKEN_MC=1 is sound:** it is the =1 / =2 construction once per controller. The chained taps are plain
+  forks. 3 own kernels (exit to ctrlEnd, exit into an outer loop, exit to a merge) are right in every mode, with no store
+  landing after its call returned. The late-store control fails only on au_mc3, so that check has teeth on one kernel.
+
+**Method (own code, audit/t259/).**
+- **Kernels.** `kernels.py` holds 17 hand-written C shapes. `fuzz.py` writes random structured C (nested for / do-while /
+  if-else / break, one or two 8-word arrays, loads and stores at computed and indirect indices).
+- **Frontend.** Dynamatic's frontend (bdc/frontend.sh) and force-mc (research/tools/suite/dyn_forcemc.sh, which keeps
+  Dynamatic's deps) in a scratch worktree of 28f18266cd. The MC kernels take the plain frontend, because =2 needs
+  Dynamatic's own MC marking.
+- **Emission: the flow's exact form.** bdc/auto.py, then BDC_AUTO=1 with flow v24's BDC_ switches
+  (suite13t_s5a_v24u4r's env, BDC_STORE_LOOPTOKEN_MC=1 included); BDC_MEM_XBLOCK is on by default.
+- **RTL.** memtb's bench, copied as `mtb.py`, dumps every result and every word read back. The verdict is the audit's
+  own oracle (`gen.py`: the kernel's C under the audit's own gcc driver, two kernel calls per vector call on the same
+  arrays, as the bench does; `cmp.py` compares). Modes: plain; slow (RAM delays 40 arcs); sl (slow plus --store-late:
+  a store landing after its call returned fails); jitter seeds 1 / 2 / 3 at +-30 % per LUT arc.
+- **Static.** `synth.sh` (own synthesis) with T258's forks.py / agg2.py, and `mirs.py`.
+- Results: `res/` (one line per run).
+
+**1. Is the order sound?** Yes, by construction, and no test contradicts it.
+- **One token.** Each threaded controller has ONE token per call. It is a copy of start (emit.py mem_xblock_rewrite) and
+  is consumed by the end join into ctrlEnd, so memEnd waits for it.
+- **Every access.** Every accessor of the controller takes the token as an operand, not only the deps pairs. The station
+  joins it with its address and data (bdc/mem.py ujoin) and acknowledges it only with `hold`.
+- **Passing it on.** The token leaves a station only from the station's completion: a load's z through `uxtok`
+  (bd_fork), a store's completion channel through a tap fork. That completion is the RAM's acknowledge of this access.
+  So the controller's accesses are totally ordered, one at a time, in the token's order.
+- **The token's route is the control's.**
+  - At a block's entry, a Dynamatic `mux` on that block's control_merge index. bd_mux takes only the selected input.
+  - At the exit, a steer on a fork of the block's own control cond_br condition (`trace` checks it is that block's own).
+  - By induction over the sequence of blocks run, the k-th token arrival at a block comes from the predecessor named by
+    the k-th index. A zero-trip loop's header passes the token straight to its exit, as it passes the control.
+- **Ask 1(a), the wrong predecessor.** Since only one token exists, a mux can never hold a token from the wrong
+  predecessor: it can only wait.
+- **Ask 1(b), two controllers in one block.** Two independent tokens. Different controllers are different RAMs, so
+  their accesses need no mutual order. Tested: au_2c threads two controllers through the same blocks.
+- **Ask 1(c), a block with no access of the controller.** The token goes mux then steer. Tested: au_el (an empty loop
+  between a store and a load), fuzz kernels with access-free loops and ifs.
+- **Program order within a block** is the controller's operand order. bdc checks it equals the MLIR line order; both are
+  Dynamatic's, not a separate proof. au_2c has load / store / load / store of two arrays in one block, right.
+- **One RAM port.** A threaded controller always gets one arbitrated port. BDC_MEM_2PORT needs every accessor MC with no
+  deps; a threaded controller has deps by definition. So there is no cross-port collision.
+- **No contention.** With one token, the arbiter or tree never sees two kernel slots request at once, so T258's fork 3 (bd_arbiter A0's
+  rise) cannot hurt these ports.
+- **Evidence.** 17 hand shapes x {X} x 6 modes: all right. Random kernels: 696 (551 of them on the 198 kernels that thread a token) runs of the default build right, none
+  wrong, none timed out.
+
+**2. Deadlock.**
+- **The class, stated as a check (MIRS, audit/t259/mirs.py, ~170 lines over bdc's own emitted graph).**
+  - A four-phase merge (control_merge, merge, or a mux's data inputs) takes one input per firing. Input a's request
+    must fall before the next firing.
+  - Suppose one fork F reaches input a of M with no storage on the way, and another of F's outputs reaches input b != a
+    of M with no storage either. Then M.a cannot return to zero until every output of F is taken, and F's output toward
+    M.b is taken only by M's next firing.
+  - "Taken": storage (bdc's links, rule M's merge links, fork-output links) takes a token at once. Any other node takes
+    its input only when its outputs are taken; a station's operands lead to its results.
+  - Paths never pass through M itself: that would be a ring, which is ring_depths' and xblock_ring_check's job.
+  - A path through a cond_br records (the condition's root, polarity). Two paths needing opposite polarities of one
+    root are exclusive and not reported.
+- **Validation.**
+  - Run on the current code with the 12-07 handoff links removed (`MIRS_NOHANDOFF=1`, the state between bdc's two
+    fixes), it reports kmp's documented cycle exactly: fork0 -> constant0 -> store0 -> its token -> bb1 mux -> steer ->
+    bb4 mux -> store5 -> stdone_join_bb4 -> cond_br23 -> control_merge0 input 1, against fork0 -> stdone_join_bb0 -> br4
+    -> input 0.
+  - Over all 24 force-mc tests it flags exactly research's 8 FA0 deadlocks (kmp, wrap_if, nested_conditionals_1 / 2,
+    test_memory_13 / 14 / 15 / 16) and none of the other 16.
+  - On the audit's own kernels, the NH arm (the same emission without the handoff links, `emit_nh.py`, simulated on all
+    212 kernels that thread a token, plain and jitter 1) deadlocks on 6: au_br, fz63, fz171, fz184, fz237, fz263 (12 of
+    424 runs time out, both modes on each). **MIRS hits every one of the 6.**
+  - It also hits 3 whose NH sims pass: fz113, fz149, fz195. fz113 was traced on a VCD. Its path b needs the false side of
+    `if ((j1 & 1) == 0)` in the do-while's first iteration, where j1 = 0, so the token goes through load5, whose token
+    output is linked. The hit is real for the graph but infeasible for the program's values: one decision per condition
+    root cannot see that. fz149 and fz195 were not traced. So the check is conservative: no missed deadlock and 3 of 9
+    over-reports on own kernels, and 0 of 8 over-reports on research's tests.
+  - **Current code: 0 hits** on the 24 tests and 266 (17 hand-written, 249 random) own kernels.
+- **Answer to "a construction that still deadlocks".** None found. Own random kernels in the default build: 696 runs on the 249 emitted (551 on the 198 that thread a token), 0 wrong, runs,
+  0 timeouts. The 24 tests: MIRS 0 hits.
+- **A static check bdc could run: MIRS.** Refuse (or link a channel on path b) when it hits.
+  - It is a check of the class, not a liveness proof.
+  - It approximates path conditions by one decision per condition root per path.
+  - It does not model the reset phase of a single bd_link (decoupled: BD_LINK_DC, cells/rtl/bd_link.v).
+  - Together with xblock_ring_check (simple cycles) and token_floor (walks through forks and joins), it covers the three
+    shapes the audit knows.
+- **Refusals.** 39 of the 288 random kernels are refused at emission, and each of the 39 is refused with BDC_MEM_XBLOCK=0
+  too (`res/refused_xblock_off.txt`), so xblock costs no coverage:
+  - 25 by token_floor (with xblock off: "a memory dependence ... not on one program-order ...");
+  - 9 by "a function with a store and a result no call bounds";
+  - 5 by "a store chained before a load on an arbitrated port".
+  token_floor refuses the 25 on a walk through token muxes and steers only
+  ("no channel walked forward that can take storage"). Example fz101: an inner loop with a `break` that holds no access
+  of the threaded array. That is a safe refusal and a coverage limit, not a deadlock.
+
+**3. Forks no rule checks (T258's class) in the new wiring.**
+- **Builds.** Own synthesis of the 15 xblock fixtures research has, 7 own xblock kernels, video_filter and 3 own MC
+  kernels (flow v24 env; MC=0 builds for comparison). 30 netlists, then forks.py depth 4 and agg2.py.
+- **New kinds of fork: none.** Every fork template that appears is one of:
+  - a C-element (bd_ce) in the token mux (uxa / uya), the load's `uxtok` fork or the LOOPTOKEN merge mux. These are
+    protocol-protected as T258's mux and fork C-trees. Example: the exit-block load's `uxtok` C-element sees memEnd's
+    acknowledge against the link's output, which cannot fall before the fork's request falls.
+  - a latch enable against data derived from it, on the new links of the index / condition taps (rule H's family);
+  - the arbiter tree's payload mux (grant -> tsel -> m_addr / m_we: a data path, bundled by the RAM's setup line,
+    rule B's family).
+- **Rule J and the tree.** Rule J (cells/verify/arb_fork.py) finds every `*.ustate` LUT by name, so the tree's inner
+  arbiters are covered.
+- **No new depth-1 control fork.** The only depth-1 hits are those C-elements.
+- **The 'x & ~f(x)' gates** are still only T258's 1 / 1b / 2. Every threaded station carries T258's fork 2 (p_req =
+  joined & ~done, unchecked by any rule, min margin 66 ps on T258's routes) and fork 4, as every station does.
+- **The two places the request names.** The token and a load's data leave through one bd_fork: a C-tree on the
+  acknowledges, order-free while the protocol holds. A station joins its token with its operands: bd_ctree, order-free.
+- **BDC_STORE_LOOPTOKEN_MC=1.** Against MC=0 on the same kernels, MC=1 adds only bench counter forks (synthesis noise),
+  latch-enable vs data forks on its FIFO links, and its merge mux's C-elements. The per-controller chaining is a series
+  of bd_forks; it adds no gate of a new kind.
+
+**4. The negative control.**
+- **On the 24 tests the redundancy is real.** Own au_xr / au_xr3 (a load after the loop at an address steered out of
+  it): NEGJ is right in every mode. The reason is that the exit block has two predecessors (the zero-trip guard and the
+  loop), so the load's address passes a mux whose select is the exit block's control_merge index. That index waits for
+  the loop's per-block store join.
+- **Not in general.** The token is the only order when the accessor's block has ONE predecessor and no control-triggered
+  constant sits on the address path. Then the address comes through a data cond_br alone. Shapes:
+  - **au_dw**: `do { a[i] = f(i); i++; } while (i < n); return a[i + m];`. NEGJ and NEG: 5 / 70 words wrong in all 6
+    modes. X: right in all 6.
+  - **au_it**: in a loop, `a[i] = slow(t, x); if (t > 0) x += a[t];`. NEGJ and NEG: 34 / 90 wrong in all 6. X: right in
+    all 6.
+  - **Random kernels:** 13 random kernels (fz71, fz100, fz113, fz115, fz129, fz164, fz184, fz210, fz260, fz265, fz288, fz296, fz300: NEGJ wrong in 24 of their 26 runs, the default build right in all).
+- **Suggestion.** Add a shape like au_dw / au_it to xblock's coverage, so that the briefed control can fail there. On
+  such shapes the token is the order, not belt-and-braces.
+
+**5. BDC_STORE_LOOPTOKEN_MC=1.**
+- **Construction.** For each eligible controller, emit.py _store_looptoken builds the same ring as with one controller:
+  entry tap, mux on the loop's index, join of the iteration's completions, steer on the loop's condition, and exit to
+  ctrlEnd, to a merge, or joined into the loop's exit (=2).
+  - Taps of entry / index / condition / the merge's other inputs on the same channel become a chain of 2-way forks,
+    each re-reading H's / T's / M's current operand.
+  - The exit joins of =2 chain as x -> x_join2 -> x_join1 -> user.
+- **Each controller's stores** are ordered before its ctrlEnd and before the loop's exit (=2): its c_next waits for every
+  completion of the iteration, and the token is sequential over iterations.
+- **No order between controllers is needed.** Different controllers are different RAMs. =1 has no load; =2 has its loads
+  in B only, so no access outside B reads these stores.
+- **What MC drops** is only the refusal; the per-block join keeps the stores of any ineligible controller in B.
+- **Tests.** Own kernels: au_mc (three arrays in one loop, exit to ctrlEnd), au_mc2 (two stores-only arrays in an
+  inner loop, exit into the outer loop: =2's "exit" join, chained), au_mc3 (two in-place arrays in a loop under an if,
+  exit to a merge).
+  - All right in plain / slow / sl / vsl (RAM 200 arcs plus --store-late) / jitter 1-3. No store lands after its call
+    returned.
+  - **The late-store check is weak here.** Its negative control (BDC_STORE_NOJOIN=1, the per-block join removed) fails
+    only on au_mc3 at vsl: 5 stores land after their call returned. au_mc and au_mc2 pass even without the join. So the
+    "no late store" result has teeth only on au_mc3; on the other two only the values check.
+  - MC=1 changes the emission against MC=0: different dut.v on all three (md5 X / MC0: au_mc 44c896d2345b / adcac56fca7c, au_mc2 5a3746fda30e / d4df121033ec, au_mc3 ad35ba88d42e / cf5ea1b66cf8). The emit log has 3 / 2 / 2 controllers whose stores "complete into a loop-carried" token under MC=1 and 0 under MC=0. MC0 is right too (plain).
+- **video_filter's vectors** (research/data/suite/vec/video_filter.hex, 34814ab3b7: offset 42, scale 19) now change
+  every word, so item 69's array check can see a lost store (T244 is fixed for it).
+
+**Limits.**
+- Zero-wire-delay RTL plus jitter, not GLS or routes.
+- MIRS is a check of one class; the fuzz covers small kernels (8-word arrays, depth <= 3).
+- The audit did not route any of these kernels, and did not re-judge xblock_cov / xblock_cov2 (not asked).
 
 ## ON CALL 2026-12-03: forks whose order no rule checks (T258; answers research/ONCALL/audit.md at 470a260c87)
 
@@ -300,10 +475,14 @@ late = A0 -> ustate; early = A0 -> ua_k -> A_k -> client -> r_k -> ustate.
 ## CONFIRMED / UNVERIFIED
 (pass-7 rows first, then earlier passes)
 
-| formal (B, S3) | f3666c9b..dcaa52b0 (CElemPS, SpecLatch*, ViewPS, CElemView, LatchView) | "CElemPS (361 C-elements of gcd_ps checked on DecodedPS.net)"; target_celem_forced / target_latch_close "on the netlist's own gates, every behaviour" | **CONFIRMED** (builds, standard axioms; 361 rows; cell classes sum to C's 4597 storage LUTs); C-element and arbiter instances on THE target since 51d60c8b (CElemViewPS 361 rows, ArbViewPS 9 rows; builds, 0 bad axioms); latch (4185), mux-join (42) and arbiter grant/ack instances since d2494073: every one of the 4597 storage LUTs has its cell theorem (builds, 0 bad axioms) | audit/findings/T27.md | network premises (hA, windows, reset, quiet start) open (S4) |
 | branch | commit | claim (quoted) | verdict | evidence | note |
-| research | 470a260c87 (research/ONCALL/audit.md; research/data/inplace_ab/hazard_test_memory_2_s1/README.md) | "test_memory_2 s1's FAIL is an isochronic-fork hazard in bdc/mem.py's host split (s0_ack = a_ack & ~hphase) ... No rule (corner_audit.py CA_SIZERULE, rules A-M) checks such a fork. It was safe on every route before only because the router kept the branches short." | **CONFIRMED** (the fork, and that no rule checks it) / UNVERIFIED (the failing route's arcs; the corruption mechanism) | audit/t258/ (forks.py over 65 own builds x 2 flows; measure.py on 27 own a15 routes; key_forks_margins.tsv); section "ON CALL 2026-12-03" at the top | The fork is real, and no static rule or monitor except the GLS runt scan names it. Own routes keep it 419-650 ps positive, so the in-place re-route is what made it negative. But it is not the only one: every memory station's p_req = joined & ~done has the same shape (own min 66 ps), and bd_arbiter's A0-rise hold is unchecked (rule J covers the fall only). Recommended fix: a LUT6_2 co-location (no cost), for both. |
 |---|---|---|---|---|---|
+| research | 28f18266cd (research/ONCALL/audit.md 1; research/data/memorder/xblock/README.md; bdc/emit.py mem_xblock_rewrite as of 2d1b88e2a7) | "a controller whose Dynamatic `deps` name accessors in different blocks gets one token ... So every access takes the token from the access that ran last in program order, on every path." | **CONFIRMED** (T259) | Own reasoning: one token per call per controller; it leaves a station only on the RAM's acknowledge; Dynamatic mux on the block's control_merge index, steer on the block's own condition, so a mux can only wait, never take a wrong predecessor's token. Own sims (own oracle, flow v24's exact emission): 17 hand shapes 105 / 105 runs right; 288 random kernels, 696 / 696 runs of the 249 emitted right (551 on the 198 that thread a token), 0 timeouts, in plain / slow / jitter modes. audit/t259/res/results_all.txt | Two controllers in one block: independent tokens on different RAMs (au_2c). A block with no access: mux then steer (au_el, random access-free loops). The 39 random kernels emit refuses are refused with BDC_MEM_XBLOCK=0 too. |
+| research | 28f18266cd (research/ONCALL/audit.md 2; xblock README) | "no check detects the class of cycle the 12-07 fix addressed ... there is no general argument that one link per token input suffices" | **CONFIRMED that no deadlock remains on what the audit ran; a check now exists (MIRS); a general argument is still UNVERIFIED** (T259) | audit/t259/mirs.py (a fork reaching two inputs of one merge / mux / control_merge with no storage on either path, polarity-pruned): with the handoff links removed it flags exactly research's 8 FA0 deadlocks of the 24 force-mc tests and none of the other 16; the current code has 0 hits on the 24 and on 266 own kernels. NH arm (own kernels without the handoff links): 6 deadlock, MIRS hits all 6, plus 3 over-reports (fz113 traced: value-infeasible). | MIRS is a check of one class, not a liveness proof; bdc could refuse (or link path b) on a hit. token_floor's 25 refusals of random kernels are safe coverage limits. |
+| research | 28f18266cd (research/ONCALL/audit.md 4) | "The negative control as briefed (NEGJ ...) passes everywhere, because the per-block store join and the station hold already order those tests." | **CONFIRMED on the 24 tests; not general** (T259) | On the 24-test shapes the exit block's mux select waits for the per-block join (own au_xr / au_xr3: NEGJ right). Shapes where only the token orders: au_dw (a do-while exit block) and au_it (an if-then block reading its predecessor's store): NEGJ wrong in every mode, X right; 13 random kernels likewise (fz71 fz100 fz113 fz115 fz129 fz164 fz184 fz210 fz260 fz265 fz288 fz296 fz300). | The token is the order on such shapes, not belt-and-braces; suggest adding one to xblock's coverage. |
+| research | 28f18266cd (research/ONCALL/audit.md 3 and 2: emit.py ~2150 / ~2159; BDC_STORE_LOOPTOKEN_MC=1 at 93885e7c9b) | "The token and a load's data leave through one bd_fork; a station joins its token with its operands"; MC=1: "=MC gives each controller its own token, with the loop's entry / index / condition taps chained one fork per controller" | **CONFIRMED: no fork of a new kind; MC=1 sound** (T259) | Own synthesis of 30 netlists (15 research xblock fixtures, 7 own, video_filter, 3 own MC kernels plus MC=0 builds), T258's forks.py / agg2.py: only C-elements (protocol-protected), latch-enable vs data (rule H's family) and the tree's payload mux (rule B's family). Every threaded station keeps T258's unchecked forks 2 and 4. MC: au_mc / au_mc2 / au_mc3 right in plain / slow / sl / vsl / jitter 1-3, no late store; MC=1 changes all three emissions against MC=0. | The late-store control (BDC_STORE_NOJOIN=1) fails only on au_mc3 (5 late stores), so that check has teeth on one of the three. "Only video_filter's netlist changes" not checked: UNVERIFIED. |
+| research | 470a260c87 (research/ONCALL/audit.md; research/data/inplace_ab/hazard_test_memory_2_s1/README.md) | "test_memory_2 s1's FAIL is an isochronic-fork hazard in bdc/mem.py's host split (s0_ack = a_ack & ~hphase) ... No rule (corner_audit.py CA_SIZERULE, rules A-M) checks such a fork. It was safe on every route before only because the router kept the branches short." | **CONFIRMED** (the fork, and that no rule checks it) / UNVERIFIED (the failing route's arcs; the corruption mechanism) | audit/t258/ (forks.py over 65 own builds x 2 flows; measure.py on 27 own a15 routes; key_forks_margins.tsv); section "ON CALL 2026-12-03" at the top | The fork is real, and no static rule or monitor except the GLS runt scan names it. Own routes keep it 419-650 ps positive, so the in-place re-route is what made it negative. But it is not the only one: every memory station's p_req = joined & ~done has the same shape (own min 66 ps), and bd_arbiter's A0-rise hold is unchecked (rule J covers the fall only). Recommended fix: a LUT6_2 co-location (no cost), for both. |
+| formal (B, S3) | f3666c9b..dcaa52b0 (CElemPS, SpecLatch*, ViewPS, CElemView, LatchView) | "CElemPS (361 C-elements of gcd_ps checked on DecodedPS.net)"; target_celem_forced / target_latch_close "on the netlist's own gates, every behaviour" | **CONFIRMED** (builds, standard axioms; 361 rows; cell classes sum to C's 4597 storage LUTs); C-element and arbiter instances on THE target since 51d60c8b (CElemViewPS 361 rows, ArbViewPS 9 rows; builds, 0 bad axioms); latch (4185), mux-join (42) and arbiter grant/ack instances since d2494073: every one of the 4597 storage LUTs has its cell theorem (builds, 0 bad axioms) | audit/findings/T27.md | network premises (hA, windows, reset, quiet start) open (S4) |
 | research | 0a1b35a948 (research/data/fifteen/README.md headline of 2026-12-01 20:20 UTC + research/data/suite/headline_v16/, from claude/cluster 16b06e49eb) | "Flow v14, every part and resume in: 61 of 61 kernels attempted pass, none UNFINISHED; ... sobel, has no result"; "Over 38 kernels: both at our flow column 0.980, both at the board's measured band 1.114, both at prjxray's SLOW_MAX 1.252 (flow v10: 1.079 / 1.228 / 1.382) ... two corners ... 0.839"; "The same 34 kernels in flows v10 / v14 / v15 / v16 ...: both at the measured band 1.293 / 1.151 / 1.021 / 0.912; both at SLOW_MAX 1.455 / 1.292 / 1.145 / 1.005; both at our flow column 1.136 / 1.012 / 0.897 / 0.802. On the routes in so far, flow v16 is faster than Dynamatic's on-merges circuit with both at the measured band, and level with it with both at SLOW_MAX"; "No wrong answer on any judged route of v14, v15 or v16" | **CONFIRMED** (T257; every figure reproduces; a missing caveat, below) | audit/t257/headline.py (own code; base-flow parts only, no A/B arm) at 16b06e49eb: own kept routes = research's v14_rows.tsv exactly (164 = 164, no value differs); v15 / v16 rows are a subset of the farm's (2 / 4 late resume routes at that commit missing from them, no value differs). audit/tools/own_corner_ratio.py (Dynamatic side = the audit's own T187 STA x simulated cycles): every per-kernel figure of v14_corner.md equal at every corner on both sides. audit/t257/four_flow.py (four_flow.txt): v14 over 38 0.980 / 1.114 / 1.252; over the 34: v10 1.137 / 1.293 / 1.455 (README's 2-decimal table), v14 1.012 / 1.151 / 1.292, v15 0.897 / 1.021 / 1.145, v16 0.802 / 0.912 / 1.005 -- exact. audit/t257/status_16b06e49eb.txt: v14 61 kernels, each with a clean PASS, sobel no line; no FAIL line in any v14 / v15 / v16 part, superseded ones included. | **Missing caveat:** the means leave out isprime and stencil_2d by research/tools/corner/corner_table.py's default --no-ratio isprime,stencil_2d, carried from v10; the new paragraph does not say so, headline_v16/README says stencil_2d is "in v14's 38" (the 38 are the 40 kernels with a ratio minus isprime and stencil_2d: own search, the only pair that gives all three means), and its common file lists 35 names for "34". With them as computed (ours P / Dynamatic per iteration) the v14 means would be 1.143 / 1.297 / 1.457 (isprime 36.7-47.3x, stencil_2d 12.2-14.6x), but research's reason, in the README's older text, holds in kind: ours P is the outer loop's period, Dynamatic's figure its innermost loop (isprime bb4 1 cycle, outer bb3 22; stencil_2d bb3 4.66, outer bb1 54; dynamatic/table.md). At an outer-loop ratio (estimate) ours is slower on both (v14 meas isprime 1.81, stencil_2d 1.20): v14 over 40 0.995 / 1.130 / 1.269; v16 over 34 + isprime 0.813 / 0.923 / 1.019. The direction of the headline holds; the exclusion flatters the means by ~1-1.5 %. Simulated both sides, one die / operating point, v15 / v16 partial (as research says). |
 | research | 7ce9063e46 (journal + FOR-NPNR 2026-12-01 19:25 UTC: flow v16 against v15 at four seeds, partial) | "P geomean -11.3 % over 142 pairs, 39 kernels (118 faster, 21 slower; -9.9 / -11.6 / -12.3 / -11.5 % by seed), call latency sum -10.1 % over 211 pairs, 57 kernels (169 / 26)"; "v16 status: s1 58, s2 57, s3 52, s4 49 PASS; 2 BUILD-FAILED ... video_filter s3 (76.16 / 60.79 / 67.04 MHz) ... test_loop_free s4 (82.37 MHz)"; "No FAIL"; "v16's logs have 73 such misses in 53 of 234 tasks (median 80.7 MHz, min 60.8) ...; v15's have 3 in 3 of 251 (81.3-82.2 MHz)" | **CONFIRMED** (T256; exact at its time) | audit/t256/v16.py (own code) at claude/cluster fb2917e601 (19:24Z; output audit/t256/v16_at_fb2917e601.txt): P 142 pairs over 39 kernels, geomean -11.28 %, median -10.79 %, 118 faster / 21 slower / 3 equal, by seed -9.9 (39) / -11.6 (36) / -12.3 (34) / -11.5 % (33); call sums (status PASS both sides, research's filter) 211 pairs over 57 kernels, -10.07 %, 169 / 26 / 16 equal, nvec equal on every pair; v16 PASS 58 / 57 / 52 / 49, BUILD-FAILED video_filter s3 (v16_3b/31: 76.16 / 60.79 / 67.04 MHz) and test_loop_free s4 (v16_4b/2: 76.85 / 82.40 / 82.37), no FAIL; "missed the bench clock" lines in the parts' */auto/log.txt: v16 73 in 53 of 234 task dirs, median 80.7, min 60.79 MHz; v15 3 in 3 of 251, 81.29-82.2 MHz. | With the audit's clean filter (rule clean, bits EQUIVALENT) the call sums are 209 pairs, -9.8 %. Of the 73 miss lines 71 are distinct per (task, line): one resume's log repeats 2 of its base's (52 distinct tasks). Partial (v16 3b / 4a / 4b and resumes running); each pair is two different routes (~5 % scatter). The bench-clock cost is research's own finding and holds (about 24x v15's miss rate per task). Larger than npnr's tfc4-vs-v14 -6.5 % (T255): another base (v15) and kernel set. On silicon only items 60 / 60b (two routes, T246). |
 | research | 342a6f1c8a / fdca433108 (journal 2026-12-01 17:13 UTC; FOR-NPNR 17:3x: flow v16 = v15 + npnr's adopted nextpnr tc/a13 with TFC's five knobs + SUITE_NRUNS_NONDEGEN; seed 1 only) | "v16 against v15, same kernel and seed, P geomean -9.7 % over 38 pairs (28 faster, 8 slower), call latency sum -10.3 % over 55 (42 / 9); every finished v16 s1 route PASS (57 / 57)"; "P median -10.2 %"; "lat_call_sum_ns median -9.9 %"; "Largest moves: while_loop_3 -19.9 % P, vector_rescale -9.6 %, test_stdint -9.0 %; slower: twoloops +22.3 %, xorshift +10.3 % (P), +11.7 % (calls)" | **CONFIRMED** (T254; numbers exact; two details misreported, below) | audit/t254/ab.py (own code) at claude/cluster d39479e140 (17:13Z) and 0208e03404 (17:06Z), v15 parts 1a / 1b + _r1 against v16 1a / 1b + _r1, seed 1: P 38 pairs, geomean 0.90305 (-9.7 %), median -10.2 %, 28 faster / 8 slower / 2 equal; v16 s1 57 lines, all PASS rule=clean bits=EQUIVALENT; call-sum pairs with research's filter (status PASS both sides) 55, geomean -10.30 %, median -9.95 %, 42 / 9 / 4 equal; nvec equal on every pair. xorshift +10.3 % P / +11.7 % calls, twoloops +22.3 % -- exact. | (1) The 55th call-sum pair is test_divui s1, whose v15 route is rule=not-clean-unfixable (PASS 4/4 on draws); with the audit's usual filter (rule clean, bits EQUIVALENT both sides) it is 54 pairs, -9.7 %. (2) "Largest moves: while_loop_3 -19.9 %" is not the largest: mul_example -27.9, if_loop_2 -25.1, if_convert -25.0, stencil_2d -23.8, share_test_1 -23.3, fold64 -21.0, dot2 -20.6 % moved more; and "slower: twoloops, xorshift" omits quadrec s1 +13.2 % P (+12.8 % calls), the second-largest loss (the aggregates include it). Research's own caveat (one route per kernel, ~5 % scatter, expect the four-seed figure nearer npnr's) is accurate. Seeds 2-4 of v16 pending. |

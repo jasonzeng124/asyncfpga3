@@ -2,21 +2,21 @@
 
 **Verdicts in short.**
 - **BDC_MEM_XBLOCK's order is sound** on every shape the audit could build: own reasoning (below), 17 hand-written
-  shapes and @FZN@ random kernels in the flow's exact form, all right in every mode. No counterexample.
+  shapes and 288 random kernels (249 emitted, 198 of them threading a token) random kernels in the flow's exact form, all right in every mode. No counterexample.
 - **Deadlock: no remaining case found, and a static check now exists for the class.** The audit's MIRS check
   (audit/t259/mirs.py) finds the 12-07 class from the emitted graph. With the handoff links taken out, it flags exactly the
   8 of the 24 force-mc tests that deadlocked in research's FA0 runs and none of the 16 that passed. On the current code it
-  flags nothing on any of the 24 tests or the audit's @MIRSN@ kernels. Own random kernels in the default build:
-  @FZRUNS@ runs, 0 timeouts.
+  flags nothing on any of the 24 tests or the audit's 266 (17 hand-written, 249 random) kernels. Own random kernels in the default build:
+  696 runs on the 249 emitted (551 on the 198 that thread a token), 0 wrong, 0 timeouts.
 - **Forks no rule checks: nothing of a new kind.** The new wiring adds C-elements that the protocol protects, and
   latch-enable vs data forks (rule H's family). The stations keep T258's unchecked forks 2 and 4, one more instance per
   threaded access.
 - **The negative control: the redundancy is real on the 24 tests, not in general.** Own shapes where only the token
-  orders: au_dw (a do-while's exit block), au_it (an if-then block reading what its predecessor block stored) and @NEGFZ@.
+  orders: au_dw (a do-while's exit block), au_it (an if-then block reading what its predecessor block stored) and 13 random kernels (fz71, fz100, fz113, fz115, fz129, fz164, fz184, fz210, fz260, fz265, fz288, fz296, fz300: NEGJ wrong in 24 of their 26 runs, the default build right in all).
   On them the briefed NEGJ gives wrong values in every mode, and the default build is right in every mode.
 - **BDC_STORE_LOOPTOKEN_MC=1 is sound:** it is the =1 / =2 construction once per controller. The chained taps are plain
   forks. 3 own kernels (exit to ctrlEnd, exit into an outer loop, exit to a merge) are right in every mode, with no store
-  landing after its call returned.
+  landing after its call returned. The late-store control fails only on au_mc3, so that check has teeth on one kernel.
 
 **Method (own code, audit/t259/).**
 - **Kernels.** `kernels.py` holds 17 hand-written C shapes. `fuzz.py` writes random structured C (nested for / do-while /
@@ -58,7 +58,7 @@
   deps; a threaded controller has deps by definition. So there is no cross-port collision.
 - **No contention.** With one token, the arbiter or tree never sees two kernel slots request at once, so T258's fork 3 (bd_arbiter A0's
   rise) cannot hurt these ports.
-- **Evidence.** 17 hand shapes x {X} x 6 modes: all right. Random kernels: @FZXOK@ runs of the default build right, none
+- **Evidence.** 17 hand shapes x {X} x 6 modes: all right. Random kernels: 696 (551 of them on the 198 kernels that thread a token) runs of the default build right, none
   wrong, none timed out.
 
 **2. Deadlock.**
@@ -80,10 +80,16 @@
     -> input 0.
   - Over all 24 force-mc tests it flags exactly research's 8 FA0 deadlocks (kmp, wrap_if, nested_conditionals_1 / 2,
     test_memory_13 / 14 / 15 / 16) and none of the other 16.
-  - On the audit's own kernels, the NH arm (the same emission without the handoff links, `emit_nh.py`) deadlocks
-    exactly where MIRS hits: @NHVAL@.
-  - **Current code: 0 hits** on the 24 tests and @MIRSN@ own kernels.
-- **Answer to "a construction that still deadlocks".** None found. Own random kernels in the default build: @FZRUNS@ runs,
+  - On the audit's own kernels, the NH arm (the same emission without the handoff links, `emit_nh.py`, simulated on all
+    212 kernels that thread a token, plain and jitter 1) deadlocks on 6: au_br, fz63, fz171, fz184, fz237, fz263 (12 of
+    424 runs time out, both modes on each). **MIRS hits every one of the 6.**
+  - It also hits 3 whose NH sims pass: fz113, fz149, fz195. fz113 was traced on a VCD. Its path b needs the false side of
+    `if ((j1 & 1) == 0)` in the do-while's first iteration, where j1 = 0, so the token goes through load5, whose token
+    output is linked. The hit is real for the graph but infeasible for the program's values: one decision per condition
+    root cannot see that. fz149 and fz195 were not traced. So the check is conservative: no missed deadlock and 3 of 9
+    over-reports on own kernels, and 0 of 8 over-reports on research's tests.
+  - **Current code: 0 hits** on the 24 tests and 266 (17 hand-written, 249 random) own kernels.
+- **Answer to "a construction that still deadlocks".** None found. Own random kernels in the default build: 696 runs on the 249 emitted (551 on the 198 that thread a token), 0 wrong, runs,
   0 timeouts. The 24 tests: MIRS 0 hits.
 - **A static check bdc could run: MIRS.** Refuse (or link a channel on path b) when it hits.
   - It is a check of the class, not a liveness proof.
@@ -91,7 +97,12 @@
   - It does not model the reset phase of a single bd_link (decoupled: BD_LINK_DC, cells/rtl/bd_link.v).
   - Together with xblock_ring_check (simple cycles) and token_floor (walks through forks and joins), it covers the three
     shapes the audit knows.
-- **Refusals.** token_floor refuses @TFREF@ of the random kernels on a walk through token muxes and steers only
+- **Refusals.** 39 of the 288 random kernels are refused at emission, and each of the 39 is refused with BDC_MEM_XBLOCK=0
+  too (`res/refused_xblock_off.txt`), so xblock costs no coverage:
+  - 25 by token_floor (with xblock off: "a memory dependence ... not on one program-order ...");
+  - 9 by "a function with a store and a result no call bounds";
+  - 5 by "a store chained before a load on an arbitrated port".
+  token_floor refuses the 25 on a walk through token muxes and steers only
   ("no channel walked forward that can take storage"). Example fz101: an inner loop with a `break` that holds no access
   of the threaded array. That is a safe refusal and a coverage limit, not a deadlock.
 
@@ -127,7 +138,7 @@
     modes. X: right in all 6.
   - **au_it**: in a loop, `a[i] = slow(t, x); if (t > 0) x += a[t];`. NEGJ and NEG: 34 / 90 wrong in all 6. X: right in
     all 6.
-  - **Random kernels:** @NEGFZ@.
+  - **Random kernels:** 13 random kernels (fz71, fz100, fz113, fz115, fz129, fz164, fz184, fz210, fz260, fz265, fz288, fz296, fz300: NEGJ wrong in 24 of their 26 runs, the default build right in all).
 - **Suggestion.** Add a shape like au_dw / au_it to xblock's coverage, so that the briefed control can fail there. On
   such shapes the token is the order, not belt-and-braces.
 
@@ -146,8 +157,12 @@
 - **Tests.** Own kernels: au_mc (three arrays in one loop, exit to ctrlEnd), au_mc2 (two stores-only arrays in an
   inner loop, exit into the outer loop: =2's "exit" join, chained), au_mc3 (two in-place arrays in a loop under an if,
   exit to a merge).
-  - All right in plain / slow / sl / jitter 1-3. The sl mode reports no store landing after its call returned.
-  - MC=1 changes the emission against MC=0: @MCDIFF@.
+  - All right in plain / slow / sl / vsl (RAM 200 arcs plus --store-late) / jitter 1-3. No store lands after its call
+    returned.
+  - **The late-store check is weak here.** Its negative control (BDC_STORE_NOJOIN=1, the per-block join removed) fails
+    only on au_mc3 at vsl: 5 stores land after their call returned. au_mc and au_mc2 pass even without the join. So the
+    "no late store" result has teeth only on au_mc3; on the other two only the values check.
+  - MC=1 changes the emission against MC=0: different dut.v on all three (md5 X / MC0: au_mc 44c896d2345b / adcac56fca7c, au_mc2 5a3746fda30e / d4df121033ec, au_mc3 ad35ba88d42e / cf5ea1b66cf8). The emit log has 3 / 2 / 2 controllers whose stores "complete into a loop-carried" token under MC=1 and 0 under MC=0. MC0 is right too (plain).
 - **video_filter's vectors** (research/data/suite/vec/video_filter.hex, 34814ab3b7: offset 42, scale 19) now change
   every word, so item 69's array check can see a lost store (T244 is fixed for it).
 

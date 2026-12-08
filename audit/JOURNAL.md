@@ -4809,7 +4809,7 @@ Usage: audit 0.4 points this week (plan 67 %).
   stored): NEGJ and NEG give wrong values in all 6 modes (5 / 70 and 34 / 90 words), X right in all 6.
 - Fuzz 1-60: 56 fixtures, 51 emit, 102 / 102 runs right (plain + jitter 1), no timeout; 3 refused by token_floor's walk
   check on token structures (fz24 / 43 / 49), 2 for other reasons.
-### progress 08:4x
+### progress 08:0x
 - Fuzz (fuzz.py seeds 1-300): 285 kernels with fixtures, 195 thread a token; default build 687 runs right, 0 wrong,
   0 timeouts; NEGJ wrong on 13 random kernels (only the token orders there). token_floor refuses ~27 on walks through
   token muxes / steers (e.g. fz101: a loop with a break holding no access of the threaded array): safe, a coverage limit.
@@ -4823,3 +4823,17 @@ Usage: audit 0.4 points this week (plan 67 %).
   payload mux); rule J's arb_fork.py finds the tree's arbiters by name.
 - MC: au_mc / au_mc2 / au_mc3 right in all modes; MC=1 changes all three emissions (MC=0 keeps the per-block join);
   store-late negative control (BDC_STORE_NOJOIN=1, RAM 200 arcs) fails on au_mc3 (12 late), not on au_mc / au_mc2.
+### final 08:1x
+- Final counts (supersede 08:0x's): 300 random kernels, 288 through the frontend, 249 emit, 198 thread a token. Default
+  build 696 / 696 runs right on the 249 (551 on the 198), 0 timeouts; 17 hand shapes 105 / 105. 3 kernels (fz177 / 193 /
+  195) had been emitted but never simulated (their batch stopped before the bench): run now, all 21 runs right.
+- Refusals: 39 random kernels (25 token_floor walks, 9 "a store and a result no call bounds", 5 "a store chained before a
+  load on an arbitrated port"); all 39 refused with BDC_MEM_XBLOCK=0 too (res/refused_xblock_off.txt): no coverage lost.
+- MIRS sweep done: current code 0 hits on 282 checkable fixtures (16 research incl. kmp, 266 own). NH: MIRS hits 17
+  (research's 8 + own 9); NH sims (212 token kernels x plain / j1) deadlock on 6, all among the hits; over-reports fz113
+  (traced, value-infeasible), fz149, fz195 (sims pass, not traced).
+- Correction: the store-late control fails on au_mc3 with 5 late stores (not 12).
+- REPORT: section "ON CALL 2026-12-08" + 4 CONFIRMED / UNVERIFIED rows (T259) at the top of that table; no REFUTED /
+  OVERSTATED. Fixed that table's header (the separator line had been below the T258 row).
+- STATE OF PLAY (08:1x UTC, 2026-12-08): on-call request (research/ONCALL/audit.md at 28f18266cd) answered in
+  audit/REPORT.md; nothing else open for this session. Scratch only in /tmp/bot (rs, rs0, t258, t259), not committed.
