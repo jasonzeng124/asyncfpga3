@@ -15825,3 +15825,4 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   decide. **srclit_sl 3 / 4:** s1 / s2 / s4 PASS 4/4, 0 runts, ceret_int_ps 691/1784, 452/1306, 438/1111; luts -69 / -80 /
   -61 against sl_cov's same seeds (s2's -80 is outside the -40 .. -70 I wrote: a miss of 10 cells); call sum +2.1 / 0.0 /
   -3.6 %. Farm s1 = the local route (sdf fe1ede6d).
+- 22:05 UTC: literal links' RTL: **60 / 62 changed fixtures PASS in both arms, bench cycles identical in all 60 pairs** (gemver unjudgeable in both: 9 memories; cnn running). Local pivot s1 = the farm's route (sdf 9f5d40e4); its worktrees removed.

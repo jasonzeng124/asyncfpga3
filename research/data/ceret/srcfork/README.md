@@ -51,8 +51,9 @@ unchanged (it is on the return). It does not touch BDC_SPLIT_SOURCES (opt-in; it
   of 214 fixtures change (plain / flow), 114 + 114 identical, 43 refused by both; extra fixtures: image_resize_x2,
   sl_raw, sl_tree, matrix_power, triangular change; x4 (research/data/unroll4) 10 of 12 change (= frontend_u4's bytes).
 - **RTL** (tools/rtl.sh: the flow's form, v24 / v25 env, against the C, every array read back; rtl_list.txt = the 62
-  changed flow-form fixtures; rtl_new.txt with the change, rtl_head.txt without): every finished run PASSES in both arms,
-  and the bench cycles are IDENTICAL in all 48 finished pairs. (The memory kernels still running are appended when done.)
+  changed flow-form fixtures; rtl_new.txt with the change, rtl_head.txt without): **60 of 62 PASS in both arms with
+  IDENTICAL bench cycles in every pair**; gemver is not judgeable in either (gen_bench.py: 9 memories, the host path
+  addresses 8); cnn still running (appended when done).
 - **First routes** (local checks of the A/B requests, nextpnr 8eb763d9512916cd, iteration 0): sl_raw s1 luts 1865
   (sl_cov's s1 1934), ce_return worst internal +691 / +1784 ps (FAST_MIN / SLOW_MAX; was -28 / +448), ulink_n23__0 /
   n23__1 loops 204 / 183 ps (was 448 / 906); xorshift x4 s5 luts 3288 (v24u4r's final route 3677), worst internal
