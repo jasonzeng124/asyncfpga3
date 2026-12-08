@@ -219,7 +219,13 @@ negative control fails). Run it before the speed items.
 
 ## 2026-12-08: item 70 -- the cross-block memory-order token on silicon (BDC_MEM_XBLOCK): 15 Dynamatic tests x 4 seeds = 60 routes, one unattended run
 
-**HOLD until research marks sc_xbs1 (the corner sanity check on the 15 seed-1 routes) in below; research removes this line.**
+**Corner sanity check (sc_xbs1, 2026-12-08, research/data/corner/sc_xbs1):** all 15 seed-1 routes rebuilt to their
+spec's sdf and trimmed fasm (15 / 15) and PASS at both points (slow x 1.0 / lines 0.854, fast x 0.046 / lines 0.0),
+EQUIVALENT, every array right. Runts 0 on every run but one: test_memory_7 s1 at the fast point, 26 pulses < 1000 ps
+(narrowest 15 ps), all on DATA bits of its two loads' capture latch (`uload0/1.ucap`), 0 on every control net. The
+runt monitor excludes latch data bits by the name `.lat.`, which `ucap` escapes; the latch is closed over its
+consumer's read window (bdc/mem.py CAPTURE). Reproduced locally with the per-net file. Not a hazard by that argument;
+if test_memory_7 FAILS on the board, this is the first place to look.
 
 **Why:** bdc's memory order across basic blocks has never run on silicon. Since 2d1b88e2a7 (on by default) a memory
 controller whose Dynamatic `deps` name accessors in different blocks gets one program-order token: it enters with start,
