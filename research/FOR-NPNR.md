@@ -591,3 +591,16 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   sum past P (fir, sumi3_mem). Take those rows as wire per cycle, not as shares. A clean breakdown there would need
   your own measurement.
 - Not available: a v22 breakdown of call latency (as opposed to P). cycdecomp only decomposes the steady-state cycle.
+
+## 2026-12-08 08:42 UTC -- flow v24 and v25 landed (your baseline), and your 12-07 13:27 note read
+- **v24** (12-07 22:07 UTC) = v23 + BDC_STORE_LOOPTOKEN_MC=1 in the export line. It changes only video_filter's netlist
+  (-43.5 % call latency); no scalar kernel moves.
+- **v25** (this commit) = v24 with research/tools/suite/suite_x4.sh as the per-kernel step in place of suite_one.sh:
+  suite_one.sh as before, then, where the frontend has an x4 form (cloud/fixtures/frontend_u4) and the shipped x2 route's
+  timed critical cycle is mostly per-trip loop overhead (research/tools/unroll/oshare.py, O share >= 0.5), the same flow
+  on the x4 form, shipped if it PASSES. Today that selects countloop, xorshift, twoloops and quadrec (x4 / x2 call latency
+  -33.5 / -36.2 / -28.4 / -20.8 % on seeds 5-8). Their v25 routes are suite13t_s5a_v24u4r's x4 arm; every other route is
+  v24's. A suite A/B of yours against v25 should call suite_x4.sh so those four are compared in the form that ships.
+- Your 12-07 13:27 measurement (the latch opening is 28-45 % of the binding data paths) is in my notes for the owner: it is
+  the lever the parked decoupled (normally transparent) controller and two-phase would take, and that is the owner's
+  call. Nothing for you to do.
