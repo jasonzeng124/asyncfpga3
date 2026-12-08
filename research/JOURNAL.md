@@ -15678,3 +15678,17 @@ Toolchain: (toolchain.sh next)   Seeds: n/a yet
 - 10:29 UTC: **BOARD-QUEUE item 70b filed**: au_dw with / without the cross-block token on silicon (4 + 4 routes, two short runs); pass = with-token 4 / 4 PASS and negctl_check.sh NEGCTL SHOWN on the no-token run. au_it joins as an addendum after xblock_neg2.
 - 10:50 UTC: **sc_u4s5 done: 4 / 4 x4 seed-5 routes rebuilt to spec, PASS at slow and fast, EQUIVALENT, no runt. BOARD-QUEUE item 71 HOLD lifted.**
 - 10:50 UTC: **xblock_neg2 done, as predicted: au_it with the token 4 / 4 PASS (the routes xblock_neg failed only on its vectors), without it 4 / 4 wrong arrays.** The routed negative control is complete on both token-only shapes (au_dw + au_it: 8 / 8 right with, 8 / 8 wrong without). sc_u4s5 done: item 71 HOLD lifted. au_it board specs for item 70b next.
+### progress 10:51 (STATE OF PLAY, for a fresh session)
+- **Flow:** v25 = v24 + suite_x4.sh (x4 where the x2 route's O share >= 0.5). Headline row (research/data/headline38/README.md):
+  ours / Dynamatic both at the GLS edge **0.982** over 36 kernels; above 1.5x: collatz, collatz64, fold64, iterative_division,
+  quadrec, sqrtsub, varshift. Open speed levers are the owner's (protocol: two-phase / decoupled controller, reported 12-04);
+  pred8's K = 8 has no structural criterion (O share does not transfer, 12-08); varshift's fusion lead stays parked (bound -21 %).
+- **Board queue, ready:** item 70 (60 xblock routes; sc_xbs1 clean but test_memory_7 s1 fast-point runts on capture-latch data
+  bits, explained in research/data/corner/sc_xbs1/README.md), item 70b (au_dw with / without the token; au_it addendum after its
+  fills), item 71 (v25's 16 x4 routes; sc_u4s5 clean). Older: 68a / 68b / 69 queued.
+- **In flight:** local fills of the 8 au_it xbneg specs (/tmp/bot/scripts/fill_xbneg2.sh -> /tmp/bot/fill_xbneg2.txt, one lane
+  bqxn2; when DONE: mk_board_specs.py --fill each after checking its sdf, remove the lane worktree under /home/afpga/runs, add
+  the au_it runs to item 70b). Farm xblock_cov3 (21 / 36) and its local covariance s1 (/tmp/bot/lp/xbcov3/t33, worktree wtxb3).
+- **Deferred, needs no AUTO_CKPT flow in flight** (cells/gls is a memo key): gen_runt_mon.py should exclude `.ucap.` with `.lat.`.
+- **New this session:** runstable.sh refusal in suite_one.sh (a memory vector file whose return differs between the bench's runs);
+  negctl_check.sh (a board negative control's verdict); MIRS refusal in bdc.
