@@ -19,4 +19,5 @@ farm's NEGJ routes byte for byte.
 **au_it (added 2026-12-08 10:5x UTC):** x/au_it_s1-4 from farm xblock_neg2 tasks 1-4 (PASS 4/4, 5/5 calls per draw, at the
 run-stable vectors), negj/au_it_s1-4 from tasks 5-8 (FAIL 0/4, wrong arrays in every batch), made the same way (--part-env
 research/cluster/requests/xblock_neg2.sh; the negj specs' first line is the farm's real FAIL line). Every spec's SDF equals its
-farm task's. FASM: filled once a local rebuild at the spec's sdf reports it.
+farm task's. FASM: all 8 filled 2026-12-08 ~11:55 UTC from local rebuilds (board_rebuild.sh, BQ_FASM_REPORT=1) that
+each hit the farm sdf (fill_local_au_it.txt).

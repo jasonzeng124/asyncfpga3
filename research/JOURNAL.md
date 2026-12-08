@@ -15693,3 +15693,7 @@ Toolchain: (toolchain.sh next)   Seeds: n/a yet
 - **New this session:** runstable.sh refusal in suite_one.sh (a memory vector file whose return differs between the bench's runs);
   negctl_check.sh (a board negative control's verdict); MIRS refusal in bdc.
 - 11:24 UTC: **xblock_cov3 (25 / 36): every judged route PASS; two tests not judgeable as filed, both harness limits:** gemver BUILD-FAILED x4 (gen_bench.py: 9 memories, the host path addresses 8); covariance s1 local FAIL = a HANG (run 2 exceeds GATE_TBATCH 1.2 ms; one run is 824 us, the loops are constant 30^3), not a wrong value. Neither is evidence about the token. research/data/memorder/xblock/README.md.
+- 11:57 UTC: **au_it xbneg specs filled, 8 / 8:** each local rebuild (board_rebuild.sh, BQ_FASM_REPORT=1, lane bqxn2) hit its farm
+  sdf; trimmed fasm in research/data/suite/board/xbneg/fill_local_au_it.txt. **BOARD-QUEUE 70b addendum: au_it with / without
+  the token, two more short runs** (needs the tree of this commit: the filled specs and the run-stable au_it.hex). Mock: x/ au_it
+  4 / 4 PASS 5/5; negj/ au_it MOCK_CORRUPT_MEM=1 NEGCTL SHOWN. Lane worktree removed. xblock_cov3 at 27 / 36.

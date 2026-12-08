@@ -301,6 +301,25 @@ defect (research/data/suite/board/xbneg/mock/negctl_mock.txt): MOCK_CORRUPT=1 an
 MOCK_HANG=1 (a hang prints the same "array differs" line) gives NOT SHOWN, 0 of 4 hang-free; the passing x/ gives NOT
 SHOWN. (Without a defect the mock answers with the C, so negj/ PASSES in the mock: the mock cannot show a wrong circuit.)
 
+**70b addendum (2026-12-08 ~12:00 UTC): the second token-only shape, au_it -- two more short runs, same toolchain.** au_it is
+the audit's indirect-store shape (b[i] picks the word a later iteration's load reads; research/data/memorder/xblock/README.md
+"xblock_neg2 RESULT"). Farm: with the token 4 / 4 seeds PASS 4/4 draws, 5/5 calls each; without it 4 / 4 FAIL, wrong arrays
+in every batch; rule-clean, EQUIVALENT, no runt. Specs: xbneg/x/au_it_s1-4 and xbneg/negj/au_it_s1-4, every trimmed fasm from
+a local rebuild that hit the farm sdf (xbneg/fill_local_au_it.txt). **This part needs tree exactly the commit that adds this
+addendum** (it carries the filled au_it specs and the run-stable research/data/suite/vec/au_it.hex, md5 0d9f08b5b4b7; the au_dw
+runs above may use either tree). After the au_dw runs, from the repo root:
+
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_xbneg_x_it research/tools/suite/board_suite.sh research/data/suite/board/xbneg/x au_it_s1 au_it_s2 au_it_s3 au_it_s4 2>&1 | tee ~/board_suite_xbneg_x_it.log; echo "exit ${PIPESTATUS[0]}"
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_xbneg_negj_it research/tools/suite/board_suite.sh research/data/suite/board/xbneg/negj au_it_s1 au_it_s2 au_it_s3 au_it_s4 2>&1 | tee ~/board_suite_xbneg_negj_it.log; echo "exit ${PIPESTATUS[0]}"
+        research/tools/suite/negctl_check.sh ~/board_suite_xbneg_negj_it.log $HOME/runs/bq_xbneg_negj_it 4; echo "negctl exit $?"
+
+    **Pass: `board_suite: 4 of 4 kernels PASS`, exit 0, on the first; `NEGCTL SHOWN: 4 of 4 routes ran to the end and
+    returned a wrong word or array`, negctl exit 0, on the third.** Send both logs and the two BQ_OUT trees' rebuild.txt,
+    board.log and judge.txt.
+    **Prediction, written 2026-12-08 before any run:** with the token 4 of 4 PASS, 20 of 20 calls; without it NEGCTL SHOWN,
+    every route with a wrong array (the GLS: wrong arrays in all 5 batches on every seed). Readings of a surprise as above.
+    Mock here: x/ au_it 4 / 4 PASS; negj/ au_it with MOCK_CORRUPT_MEM=1 gives NEGCTL SHOWN (xbneg/mock/negctl_mock.txt).
+
 ## 2026-12-08: item 70 -- the cross-block memory-order token on silicon (BDC_MEM_XBLOCK): 15 Dynamatic tests x 4 seeds = 60 routes, one unattended run
 
 **Corner sanity check (sc_xbs1, 2026-12-08, research/data/corner/sc_xbs1):** all 15 seed-1 routes rebuilt to their
