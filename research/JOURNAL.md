@@ -15567,3 +15567,6 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
   - lfsrfind +13.8 / +23.2 / +11.5 / -17.7 %;
   - varshift s5 -7.8 %, s8 +12.4 %;
   - quadrec's 4 x4 tasks and varshift s6 / s7 are pending.
+- 02:49 UTC: **sc_v24s1: v24 video_filter s1 PASS at both corner points.** Slow 4194 cycles, fast 1742; EQUIVALENT; runts
+  0 / 0 / 0; x on 0 of 1499 nets. The farm's rebuild reproduced fasm 35ed74a1, the local fill.
+  research/data/corner/sc_v24s1.
