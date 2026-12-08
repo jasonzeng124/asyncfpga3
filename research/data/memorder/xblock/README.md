@@ -213,3 +213,12 @@ xblock_neg2.
   9's route byte for byte (the vectors are not in the routed design), which failed there only on the old vectors.
 - **NEGJ: FAIL 0/4, "MEMORY wrong in batch(es) 0,1,2,3,4"**, rule-clean, EQUIVALENT, no runt, sdf e9c2ed10 (task 13's route).
 - neg/local2/. The farm's 8 tasks (seeds 1-4 both arms) are the result; these two are the local check.
+
+### xblock_neg2 RESULT (farm, 2026-12-08 10:5x UTC): as predicted -- au_it with the token 4 / 4 PASS, without it 4 / 4 wrong
+
+neg/farm2.txt. **X: 4 / 4 seeds PASS 4/4 draws, 5/5 calls in every draw, every array right, rule-clean, EQUIVALENT, no runt**;
+each on the same route (sdf) as xblock_neg tasks 9-12, which failed only on the old vectors' repeatability latch.
+**NEGJ: 4 / 4 seeds FAIL 0/4, "MEMORY wrong in batch(es) 0,1,2,3,4"** (seeds 1, 3, 4 on xblock_neg tasks 13, 15, 16's
+routes; s2 rebuilt to 128520d5 as task 14). runstable.txt "ok" on every task. With au_dw (xblock_neg), the routed negative
+control of the cross-block token is complete on both of the audit's token-only shapes: 8 / 8 right with the token,
+8 / 8 wrong without it.
