@@ -102,3 +102,38 @@ exception: its exits are per copy.
 
 Scripts: u4pred/. extract.sh reads origin/claude/cluster into a /tmp data dir; classify.py and analyze.py read that
 dir; analyze.out holds every table, with per-route detail.
+
+## RESULT: suite13t_s5a_v24u4r, the replication on seeds 5-8 (2026-12-08)
+
+48 / 48 tasks PASS: 4 / 4 m50 draws rule-CLEAN, bits EQUIVALENT, ffmux-clean, flow v24 (+ BDC_STORE_LOOPTOKEN_MC=1,
+which changes none of these kernels), nextpnr a18 8eb763d9512916cd, sized in place. Each pair used the same placer
+seed (auto/seed_0.txt equal in all 24 pairs). Local pair t1 / t25 (countloop s5) hit the farm's sdf (6a953394 /
+ffc218c2). Values are lat_call_sum_ns, x4 / x2, with (x4 / x2 - 1) in %:
+
+| kernel | role | s5 | s6 | s7 | s8 | mean | pre-registered condition |
+|---|---|---|---|---|---|---|---|
+| countloop | selected | 2370 / 3624 (-34.6) | 2328 / 3600 (-35.3) | 2358 / 3558 (-33.7) | 2466 / 3534 (-30.2) | -33.5 % | mean <= -14 %, no seed >= 0: MET |
+| xorshift | selected | 9576 / 14670 (-34.7) | 9936 / 14958 (-33.6) | 9708 / 14856 (-34.7) | 9474 / 16254 (-41.7) | -36.2 % | MET |
+| twoloops | selected | 4002 / 5676 (-29.5) | 3966 / 5850 (-32.2) | 4158 / 5550 (-25.1) | 3984 / 5448 (-26.9) | -28.4 % | MET |
+| quadrec | selected | 3306 / 5070 (-34.8) | 3306 / 3984 (-17.0) | 3294 / 3864 (-14.8) | 3276 / 3924 (-16.5) | -20.8 % | MET |
+| lfsrfind | control | 7596 / 6672 (+13.8) | 7578 / 6150 (+23.2) | 7602 / 6816 (+11.5) | 5496 / 6678 (-17.7) | +7.7 % | mean above -14 %: MET |
+| varshift | control | 5892 / 6390 (-7.8) | 6210 / 6012 (+3.3) | 6198 / 5844 (+6.1) | 6156 / 5478 (+12.4) | +3.5 % | mean >= 0: MET |
+
+- **Predicted** (the request header, seeds 1-4's means): countloop about -32, xorshift -36, twoloops -30, quadrec -21 %.
+  Measured -33.5 / -36.2 / -28.4 / -20.8 %. Selected geomean x4 / x2 over the 16 pairs: 0.699.
+- **O share on the new x2 routes** (classify.py unchanged, auto/cyc_I.txt): countloop, xorshift and twoloops 1.00 on all
+  4; quadrec 0.61 / 1.00 / 1.00 / 0.51; lfsrfind 0.43-0.45; varshift 0.15-0.17. The selection (o >= 0.5) is the same
+  on every new route. Note quadrec s8 at 0.51 and s4 (seeds 1-4) at 0.49: quadrec sits near the line per route, though
+  its x4 gain held on every seed (worst -14.8 %).
+- lfsrfind s8 (-17.7 %) is a single-seed win on a control: its x2 route was slow (6678 against 6150-6816), not its x4 fast.
+- Files: u4pred/replication_s58_table.md, u4pred/replication_s58_oshare.txt.
+
+**Does not show:**
+- Dynamatic on the x4 input. The headline compares both on the same input, so no headline ratio can move until
+  Dynamatic routes the x4 fixtures to its GLS edge too.
+- Our GLS edge on the x4 routes: these are ship-point call latencies, not edges.
+- Silicon.
+- Out-of-sample kernels: the criterion was fitted on these kernels (seeds 1-4) and is new only on seeds.
+
+**Consequence:** flow v25 = v24 with the x4 fixture for countloop, xorshift, twoloops and quadrec (the 4 with o >= 0.5).
+It needs a Dynamatic same-input edge on the 4 x4 fixtures and our edge on the x4 routes before any headline row changes.

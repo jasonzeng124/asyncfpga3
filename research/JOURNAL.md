@@ -15581,3 +15581,11 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
 - **BOARD-QUEUE item 69:** v24's video_filter on silicon, 4 routes, about 2 h. Mock 4 / 4; MOCK_CORRUPT_MEM=0 fails 0 / 2.
   Predicted 4 / 4 PASS, per call 0.93-0.98 x the farm GLS.
 - In flight: v24u4r (x4 replication, 41+ / 48), xblock_cov 30 / 32 (tasks 14 / 15 not yet scheduled).
+### progress 05:25 (**x4 criterion REPLICATED on seeds 5-8: all pre-registered conditions MET; flow v25 candidate**)
+- suite13t_s5a_v24u4r 48 / 48 PASS rule-clean EQUIVALENT ffmux-clean; same seed in all 24 pairs.
+- x4 / x2 means: countloop -33.5, xorshift -36.2, twoloops -28.4, quadrec -20.8 % (predicted -32 / -36 / -30 / -21; each
+  <= -14 % with no seed >= 0). Controls: lfsrfind +7.7 % (> -14 %), varshift +3.5 % (>= 0). Selected geomean 0.699.
+- The new x2 routes' O share reproduces the selection on every route (quadrec lowest 0.51 at s8).
+- Does not show: Dynamatic on the x4 input, our edge, silicon, or new kernels. research/data/unroll4/README.md RESULT.
+- Next: v25 = v24 + x4 fixtures for those 4 kernels. Needs Dynamatic's edge on the x4 inputs (dynedge38 style) and our
+  ouredge on the x4 routes first.
