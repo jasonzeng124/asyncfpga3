@@ -15,4 +15,6 @@ as "no override" (MLIR=-), as for research/data/suite/board/tree. The ENV keeps 
 for the tree's specs, whose rebuilds all hit their farm sdf. The sdf check is what says it.
 
 BDC_STORE_LOOPTOKEN_MC=1 (flow v24) changes none of these emits (research/data/memorder/xblock/mc_identity.txt), so these are
-flow v24's routes too. FASM stays 00000000 until a rebuild at the spec's sdf reports it (bqfill_xb).
+flow v24's routes too. FASM: every spec now carries the trimmed fasm md5 of a rebuild that hit its farm sdf (bqfill_xb, 58 / 58 OK on the farm,
+2026-12-08; test_memory_14 s1 and wrap_if s1 earlier), so board_rebuild.sh refuses any route the farm did not judge.
+The 58 lines as the farm wrote them: bqfill_xb_fill.txt.
