@@ -15815,3 +15815,7 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   of srclit_sl's prediction holds on this seed. sl_cov2 at 6 / 8: sl_tree s1-4 PASS 4/4 rule-clean, 0 runts; pivot s1 / s2
   PASS, call sum -9.9 / -10.4 % against tree_cov's, outside the -5 .. +8 % I predicted -- tree_cov was flow v21 (no
   BDC_MEM_XBLOCK / BDC_STORE_LOOPTOKEN_MC), so that control was not isolated: the tree_sl links' own cost is RTL's +1.8 %.
+- 21:40 UTC: **srclit_u4r local task 5 (xorshift x4 s5): PASS 4/4 rule-clean EQUIVALENT, 0 runts; luts 3288 vs v24u4r task 5's
+  3677 (-389 = 105 % of the 372 latch bits), P 17729 vs 17813 (-0.5 %), call sum 9402 vs 9576 ns (-1.8 %),
+  ceret_int_ps=430/1235** with no literal link among the rows under 500 ps (the lowest are mux / steer-link C-elements). One
+  seed of one arm; every point of the header's prediction holds on it. Local worktree wt_srclit removed.
