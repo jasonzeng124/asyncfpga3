@@ -258,6 +258,47 @@ item 67.
 **Dry run here (BQ_MOCK=1 BQ_SKIP_REBUILD=1, every spec):** 16 / 16 PASS, 200 calls, exit 0. Negative: MOCK_CORRUPT=1 (the
 return word of call 1 flipped) on countloop_s7 + quadrec_s8: 0 of 2, "odata ..., the C says ...", exit 1.
 
+## 2026-12-08: item 70b -- the cross-block token's negative control on silicon: au_dw with and without the token, 4 + 4 routes, two short runs
+
+**Why:** item 70 asks whether the cross-block memory-order token is right on silicon. This asks whether it is NEEDED there:
+the same kernel built with the token must PASS, and built without it must return wrong values. au_dw is the independent
+audit's (T259) do-while shape where only the token orders the exit block's load (research/data/memorder/xblock/README.md
+"xblock_neg RESULT"). On the farm: with the token 4 / 4 seeds PASS 4/4 draws, every array right; without it (each block's
+first access takes no token, BDC_MEM_XBLOCK_NEG=1) 4 / 4 seeds FAIL in every draw, 2 of 7 calls right, all rule-CLEAN,
+bits EQUIVALENT, no runt. A silicon run that agrees says the token is what makes these circuits right on the board, not
+the board's own timing.
+
+**Routes:** research/data/suite/board/xbneg/x/ (with the token: the flow's default build) and xbneg/negj/ (without), au_dw
+seeds 1-4 each, nextpnr a18 (8eb763d9512916cd), sized in place; every spec's trimmed fasm md5 from a rebuild that hit its
+farm sdf (research/data/suite/board/xbneg/README.md). negj/'s specs carry BDC_MEM_XBLOCK_NEG=1 in their ENV.
+
+**Toolchain and tree: as item 70** (`TC=$HOME/dev2/proj/afpga-npnr/tc/x34`; **tree exactly TREEHASH**, the commit that adds
+this item, with build/frontend from that checkout's cloud/fixtures/frontend, dynamatic linked). If x34 refuses a route for
+an sdf mismatch, stop and send its rebuild.txt.
+
+70b. **au_dw with and without the token on the board** -- two unattended runs, about 2 h in all (8 small in-place
+    rebuilds; 7 calls each). `XRAY_DB` set. From the repo root:
+
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 cells/verify/toolchain.sh    # must pass
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_xbneg_x research/tools/suite/board_suite.sh research/data/suite/board/xbneg/x au_dw_s1 au_dw_s2 au_dw_s3 au_dw_s4 2>&1 | tee ~/board_suite_xbneg_x.log; echo "exit ${PIPESTATUS[0]}"
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_xbneg_negj research/tools/suite/board_suite.sh research/data/suite/board/xbneg/negj au_dw_s1 au_dw_s2 au_dw_s3 au_dw_s4 2>&1 | tee ~/board_suite_xbneg_negj.log; echo "exit ${PIPESTATUS[0]}"
+        research/tools/suite/negctl_check.sh ~/board_suite_xbneg_negj.log $HOME/runs/bq_xbneg_negj 4; echo "negctl exit $?"
+
+    **Pass: the first run's last line `board_suite: 4 of 4 kernels PASS`, exit 0; and the check's line `NEGCTL SHOWN: 4
+    of 4 routes ran to the end and returned a wrong word or array`, negctl exit 0.** The second board_suite run exits 1:
+    that is expected (its routes are built wrong). Please send both logs and $HOME/runs/bq_xbneg_{x,negj}/*/{rebuild.txt,
+    board.log,judge.txt}.
+    **Prediction, written 2026-12-08 before any run:** with the token 4 of 4 PASS, 28 of 28 calls; without it NEGCTL
+    SHOWN, every route wrong on at least one call (the GLS: 5 of 7 wrong on every draw).
+    **If the no-token routes PASS on the board**, the board's timing orders that load without the token; the token is
+    then belt-and-braces on silicon for this shape, and research needs the board's per-call latencies to see why. **If a
+    with-token route FAILS**, it is item 70's counterexample on its simplest shape: send its directory.
+
+**Dry run here (BQ_MOCK=1 BQ_SKIP_REBUILD=1):** x/ 4 / 4 PASS, 28 calls, exit 0. negctl_check.sh on negj/ with a mock
+defect (research/data/suite/board/xbneg/mock/negctl_mock.txt): MOCK_CORRUPT=1 and MOCK_CORRUPT_MEM=2 give NEGCTL SHOWN;
+MOCK_HANG=1 (a hang prints the same "array differs" line) gives NOT SHOWN, 0 of 4 hang-free; the passing x/ gives NOT
+SHOWN. (Without a defect the mock answers with the C, so negj/ PASSES in the mock: the mock cannot show a wrong circuit.)
+
 ## 2026-12-08: item 70 -- the cross-block memory-order token on silicon (BDC_MEM_XBLOCK): 15 Dynamatic tests x 4 seeds = 60 routes, one unattended run
 
 **Corner sanity check (sc_xbs1, 2026-12-08, research/data/corner/sc_xbs1):** all 15 seed-1 routes rebuilt to their
