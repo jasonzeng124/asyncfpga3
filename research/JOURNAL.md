@@ -15692,3 +15692,4 @@ Toolchain: (toolchain.sh next)   Seeds: n/a yet
 - **Deferred, needs no AUTO_CKPT flow in flight** (cells/gls is a memo key): gen_runt_mon.py should exclude `.ucap.` with `.lat.`.
 - **New this session:** runstable.sh refusal in suite_one.sh (a memory vector file whose return differs between the bench's runs);
   negctl_check.sh (a board negative control's verdict); MIRS refusal in bdc.
+- 11:24 UTC: **xblock_cov3 (25 / 36): every judged route PASS; two tests not judgeable as filed, both harness limits:** gemver BUILD-FAILED x4 (gen_bench.py: 9 memories, the host path addresses 8); covariance s1 local FAIL = a HANG (run 2 exceeds GATE_TBATCH 1.2 ms; one run is 824 us, the loops are constant 30^3), not a wrong value. Neither is evidence about the token. research/data/memorder/xblock/README.md.

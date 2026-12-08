@@ -222,3 +222,20 @@ each on the same route (sdf) as xblock_neg tasks 9-12, which failed only on the 
 routes; s2 rebuilt to 128520d5 as task 14). runstable.txt "ok" on every task. With au_dw (xblock_neg), the routed negative
 control of the cross-block token is complete on both of the audit's token-only shapes: 8 / 8 right with the token,
 8 / 8 wrong without it.
+
+## xblock_cov3: two tests the harness cannot judge as filed -- covariance (time budget) and gemver (9 arrays)
+
+Read 2026-12-08 11:3x UTC, 25 / 36 farm tasks in: kmp, threshold, while_loop_2, kernel_2mm 4 / 4 PASS each; kernel_3mm 3 / 3;
+polyn_mult 2 / 2 so far, every one 4/4 draws rule-clean EQUIVALENT. Two tests are not judged, for harness reasons:
+- **gemver: BUILD-FAILED on all 4 seeds within seconds** -- cells/hw/gen_bench.py refuses "gemver: 9 memories; the host
+  path addresses at most 8" (cov3_limits/gemver_s1_build.log, reproduced at the request's commit 7650d9683). The bench's
+  host memory path, not the circuit. (oracle_mem.sh had the same 8-array table until this morning's fix.) Widening the host
+  path changes every bench, hence every route's sdf: not a change to make for one test.
+- **covariance s1 (local, the farm's task 33's route, sdf 468e8092): FAIL 0/4 "MEMORY wrong in batch 0" -- a time-out, not
+  a wrong value.** BENCHRES (cov3_limits/covariance_s1_local_benchres_10101.txt): n=2 completed=1 ... HANG. The first run
+  finished in 68681 bench cycles (824 us); the second did not finish inside bench_gate.sh's batch bound (GATE_TBATCH 1.2 ms),
+  so the arrays were read back mid-call. covariance's loops are compile-time 30 x 30 x 30, so no vector makes a call
+  shorter; two runs need ~1.7 ms. The farm's tasks 33-36 will end the same way. Judging covariance needs GATE_TBATCH >= ~2.4
+  ms (about 2.5 h of simulation per draw) or GATE_NRUNS=1; a re-judge of the farm's routes is possible (SUITE_SKIP_AUTO=1).
+  I made these vectors and did not check the call length against the batch bound; the routed rule for a new test is now:
+  RTL cycles per call x GATE_NRUNS x 12 ns must be under GATE_TBATCH.
