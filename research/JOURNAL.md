@@ -15745,3 +15745,14 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   PASS). **sl_cov2 FILED** (sl_tree and pivot x seeds 1-4; local tasks 1 / 5 in /tmp/bot/wtsl2 started clean, nextpnr
   8eb763d9512916cd, 103 / 88 lines). Prediction: 8 / 8 PASS; pivot's call latency -5 .. +8 % of tree_cov's (flow v21, so not a
   clean A/B). xblock_cov4's local check is still rebuilding covariance s1's route (nextpnr since 19:07).
+- 20:10 UTC: **xblock_cov4 FILED** (8 tasks: xblock_cov3's cnn / covariance routes re-judged from their finished loops, trim-only,
+  GATE_TBATCH 24 / 4 ms). Local check: covariance s1's trim-only resume rebuilt sdf 468e8092, the loop's, in 5 in-place
+  evaluations; it runs on here into its draws. xblock_cov3 is complete: task 36 (covariance s4) TIMEOUT at 720 min in its
+  draws, after its loop wrote CLEAN at 19:00 (state copied to SHARED/state_xbcov4 at 19:05).
+- 20:10 UTC: **a third deadlock shape, from my own fork: a store-first pair chained ACROSS blocks** (6bfafc4b56). kernels/sl_xb (store
+  in the loop body, load in a then-block, no deps list) was refused before today; e40b68d7f0's fork chained the pair across the
+  blocks and RTL hung at the first trip the load skipped (TIMEOUT at call 1). `chained` checked the blocks only for a load
+  first. Now both orders chain only within one block; across blocks with no dependence named both stations are plain (as
+  Dynamatic's MC). sl_xb 12 / 12 PASS; every other fixture byte-identical to 1b2198c223. **sl_cov3 FILED** (sl_xb x 4 seeds; its
+  local task 1 first stopped on a guard copied from sl_cov2 that wants a deps list -- sl_xb has none -- fixed before pushing,
+  then started clean: 136 lines, nextpnr 8eb763d9512916cd).
