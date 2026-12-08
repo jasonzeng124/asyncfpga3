@@ -305,8 +305,8 @@ SHOWN. (Without a defect the mock answers with the C, so negj/ PASSES in the moc
 the audit's indirect-store shape (b[i] picks the word a later iteration's load reads; research/data/memorder/xblock/README.md
 "xblock_neg2 RESULT"). Farm: with the token 4 / 4 seeds PASS 4/4 draws, 5/5 calls each; without it 4 / 4 FAIL, wrong arrays
 in every batch; rule-clean, EQUIVALENT, no runt. Specs: xbneg/x/au_it_s1-4 and xbneg/negj/au_it_s1-4, every trimmed fasm from
-a local rebuild that hit the farm sdf (xbneg/fill_local_au_it.txt). **This part needs tree exactly the commit that adds this
-addendum** (it carries the filled au_it specs and the run-stable research/data/suite/vec/au_it.hex, md5 0d9f08b5b4b7; the au_dw
+a local rebuild that hit the farm sdf (xbneg/fill_local_au_it.txt). **This part needs tree exactly a0fee2b37c (the commit that adds this
+addendum)** (it carries the filled au_it specs and the run-stable research/data/suite/vec/au_it.hex, md5 0d9f08b5b4b7; the au_dw
 runs above may use either tree). After the au_dw runs, from the repo root:
 
         TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_xbneg_x_it research/tools/suite/board_suite.sh research/data/suite/board/xbneg/x au_it_s1 au_it_s2 au_it_s3 au_it_s4 2>&1 | tee ~/board_suite_xbneg_x_it.log; echo "exit ${PIPESTATUS[0]}"

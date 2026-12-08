@@ -15697,3 +15697,11 @@ Toolchain: (toolchain.sh next)   Seeds: n/a yet
   sdf; trimmed fasm in research/data/suite/board/xbneg/fill_local_au_it.txt. **BOARD-QUEUE 70b addendum: au_it with / without
   the token, two more short runs** (needs the tree of this commit: the filled specs and the run-stable au_it.hex). Mock: x/ au_it
   4 / 4 PASS 5/5; negj/ au_it MOCK_CORRUPT_MEM=1 NEGCTL SHOWN. Lane worktree removed. xblock_cov3 at 27 / 36.
+- 12:02 UTC: **xblock_cov3 (27 / 36): cnn s1 FAIL 0/4 is a HANG at the batch bound like covariance, not a value:** BENCHRES
+  completed=0 cycles=99974 (1.2 ms) HANG in every draw. cnn's RTL call is ~6 ms (memtb X plain 12.3 ms for 2 runs, slow RAM
+  16.3 ms; research/data/memorder/xblock/results.txt): 10x the bound, and that number was in the repo when I filed. So 3 of 9
+  xblock_cov3 tests are not judgeable as filed (gemver 9 arrays; cnn and covariance time), against the prediction's "at most 3
+  tasks lost". Next: **xblock_cov4**, the 8 cnn / covariance routes re-judged at GATE_TBATCH 24 / 4 ms from xblock_cov3's own
+  finished loops (trim-only resume, SHARED/state_xbcov4), corners off, 4 draws at once (a cnn draw ~1000 s of vvp per ms).
+  Local check first: cnn s1 (TASK=1) in /tmp/bot/wt_cov4, nextpnr 8eb763d9512916cd, "trim-only" -- must rebuild sdf 914bab1e.
+  BOARD-QUEUE 70b addendum pinned to tree a0fee2b37c.
