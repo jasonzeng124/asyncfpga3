@@ -272,7 +272,7 @@ the board's own timing.
 seeds 1-4 each, nextpnr a18 (8eb763d9512916cd), sized in place; every spec's trimmed fasm md5 from a rebuild that hit its
 farm sdf (research/data/suite/board/xbneg/README.md). negj/'s specs carry BDC_MEM_XBLOCK_NEG=1 in their ENV.
 
-**Toolchain and tree: as item 70** (`TC=$HOME/dev2/proj/afpga-npnr/tc/x34`; **tree exactly TREEHASH**, the commit that adds
+**Toolchain and tree: as item 70** (`TC=$HOME/dev2/proj/afpga-npnr/tc/x34`; **tree exactly b47b988ccf**, the commit that adds
 this item, with build/frontend from that checkout's cloud/fixtures/frontend, dynamatic linked). If x34 refuses a route for
 an sdf mismatch, stop and send its rebuild.txt.
 
