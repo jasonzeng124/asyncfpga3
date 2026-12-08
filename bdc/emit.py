@@ -3858,13 +3858,14 @@ class Emitter:
             print(f"emit: BDC_STORE_OPLINK: {func.name}: {STORE_OPLINK} stage(s) on "
                   f"{sorted('ulink_' + vname(v) for v in add)}", file=sys.stderr)
         if self.sl_oplink:
-            # THE STORE-BEFORE-LOAD FORK (ss_fork with a load second; 2026-12-08): the store's station releases its operands
-            # only when the load has taken its token, and the load gives the token back only when its word has been
-            # taken. Where that word feeds the next trip's store (test_memory_4: a[i] = x; x = a[i + 1]), the ring through
-            # it has to hold two values at once -- the one the store still holds and the load's new one -- and the
-            # links the ring analysis places for one value deadlock it (RTL: test_memory_4 TIMEOUT at call 0, plain and
-            # flow emit). Links on the store's address and data (BDC_STORE_OPLINK's mechanism, at least 2 stages) give
-            # the next trip's operands a place to wait; the order S(k) L(k) S(k+1) is the station's, unchanged.
+            # A STORE WITH A LOAD AFTER IT ON ITS CHAIN (the 2-way port's store-before-load fork, ss_fork with a load
+            # second, and the arbiter tree's chains; 2026-12-08): the store's station releases its operands only when
+            # the next accessor has taken its token, and a load gives the token back only when its word has been taken.
+            # Where that word feeds the next trip's store (test_memory_4: a[i] = x; x = a[i + 1]; kernels/sl_tree on the
+            # tree), the ring through it has to hold two values at once -- the one the store still holds and the load's
+            # new one -- and the links the ring analysis places for one value deadlock it (RTL: TIMEOUT at call 0, plain
+            # and flow emit, on both). Links on the store's address and data (BDC_STORE_OPLINK's mechanism, at least 2
+            # stages) give the next trip's operands a place to wait; the order S(k) L(k) S(k+1) is the station's.
             add = {v for v in self.sl_oplink if v in self.ch and v not in self.mem_absorbed}
             self.linked = set(self.linked) | add
             for v in add:
@@ -4240,6 +4241,14 @@ class Emitter:
                     for a, b in zip(ks, ks[1:]):
                         t = (f"{mc_inst}_tok{len(tlink_in)}_req", f"{mc_inst}_tok{len(tlink_in)}_ack")
                         tlink_out[a], tlink_in[b] = t, t
+            # the tree's stores with a load after them on their block's chain: their operands are links (sl_oplink;
+            # sl_tree deadlocked in RTL without them, as test_memory_4 did on the 2-way port)
+            tree_sl = set()
+            if tree and not xb and TREE_NEG != "nochain":
+                for _bbk, ks in tchains:
+                    for j, k in enumerate(ks):
+                        if nodes[ordered[k]].op == "store" and any(nodes[ordered[m]].op == "load" for m in ks[j + 1:]):
+                            tree_sl.add(k)
             accessors_desc = []
             for k, acc_idx in enumerate(ordered):
                 acc = nodes[acc_idx]
@@ -4295,6 +4304,8 @@ class Emitter:
                 elif arb and first and not load_first and chained and not sl_neg:
                     info["z_req_net"] = tok_req
                     info["z_ack_net"] = tok_ack
+                if k in tree_sl:
+                    self.sl_oplink.update(acc.operands[:2])   # the store's address and data: links (see sl_oplink)
                 if tree and k in tlink_out:
                     # the tree's chain link out of this accessor: a load's z, or a store's completion, forked to the
                     # next accessor's token (_op_load / _op_store z_fork); a store without a completion channel hands
