@@ -2799,6 +2799,30 @@ def _const_value(node):
     return getattr(v, "value", v)
 
 
+def source_literals(func):
+    """The SSA values that carry a literal fired by a bare source: a `constant` whose trigger is a source's token (or a
+    fork of it), and the forks of its value.  Each holds the same value forever, so a link on one has nothing to latch
+    (emit_links)."""
+    nodes = func.nodes
+    cons = collections.defaultdict(list)
+    for i, n in enumerate(nodes):
+        for o in n.operands:
+            cons[o].append(i)
+
+    def forks_of(starts):
+        seen, todo = set(), list(starts)
+        while todo:
+            v = todo.pop()
+            if v in seen:
+                continue
+            seen.add(v)
+            todo += [r for ci in cons.get(v, []) if nodes[ci].op == "fork" for r in nodes[ci].results]
+        return seen
+    tok = forks_of(n.results[0] for n in nodes if n.op == "source" and n.results)
+    return forks_of(n.results[0] for n in nodes if n.op == "constant" and n.results and n.operands
+                    and n.operands[0] in tok)
+
+
 def split_shared_sources(func):
     """BDC_SPLIT_SOURCES (see the knob): every source tree (a source, the forks of its token, the constants it fires, the
     forks of their values) with more than one reader becomes one source + constant per reader.  Returns
@@ -4524,8 +4548,16 @@ class Emitter:
         cell.  Naming a net that was never declared would not error: Verilog
         would invent a one-bit wire and the link would look connected.
         """
+        # A link on a source's literal (source_literals) latches nothing: the value is the same forever, so the link is
+        # W=1 on 1'b0 and the consumers read the literal's net directly.  Why (2026-12-08,
+        # research/data/ceret/srcfork/README.md): latching it put a 32 / 64-bit LUT-latch array on the link's C-element
+        # output (36 / 68 readers); the router reached the cell's own feedback pin last (loops 906 / 1124 ps), while
+        # the source answers in three LUTs, and the C-element's input changed before its own feedback arrived (-28 /
+        # -100 ps at FAST_MIN, a 12 ps dip on the enable in the GLS).  The ack delay is unchanged: it is on that return.
+        src_lit = source_literals(self.func)
         for ssa in sorted(self.linked):
             w = self.width(ssa)
+            lit = ssa in src_lit and not self.is_control(ssa)
             inst = f"ulink_{vname(ssa)}"
             n = self.depth.get(ssa, 1)
             # DELAY 0 everywhere except in front of a select, where the link's
@@ -4571,21 +4603,25 @@ class Emitter:
             d = self.delay(inst, pad)
             # A control channel's link latches a constant: nothing to hold.
             a = self.delay(f"{inst}_uack", 0 if self.is_control(ssa) else ACK_PAD)
+            wl = 1 if lit else max(w, 1)
             if n > 1:
                 # The request line on each internal stage boundary: rule I.
                 s = self.delay(f"{inst}_sdelay", STAGE_PAD)
-                self.emit(f"    bd_pipe #(.W({max(w, 1)}), .N({n}), "
+                self.emit(f"    bd_pipe #(.W({wl}), .N({n}), "
                           f".DELAY({d}), .SDELAY({s}), .DACK({a})) {inst} (")
             else:
                 rf = ", .RFAST(1)" if BDC_LINK_FASTFALL else ""
-                self.emit(f"    bd_link #(.W({max(w, 1)}), .DELAY({d}), "
+                self.emit(f"    bd_link #(.W({wl}), .DELAY({d}), "
                           f".DACK({a}){rf}) {inst} (")
             self.emit(f"        .rst(rst),")
+            di = "1'b0" if lit else self.odata(ssa)
             self.emit(f"        .req_in({self.oreq(ssa)}), .ack_in({self.oack(ssa)}), "
-                      f".data_in({self.odata(ssa)}),")
+                      f".data_in({di}),")
             v = vname(ssa)
             self.emit(f"        .req_out({v}_req), .ack_out({v}_ack), "
-                      f".data_out({self.data_out(ssa)}));")
+                      f".data_out({'' if lit else self.data_out(ssa)}));")
+            if lit:
+                self.emit(f"    assign {self.data_out(ssa)} = {self.odata(ssa)};   // a source's literal: not latched")
 
     def emit(self, text=""):
         self.lines.append(text)

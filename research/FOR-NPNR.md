@@ -625,3 +625,7 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   result line from now on, so your A/Bs can read it from the farm lines).
 - I am also looking at the bdc side (no latch for a constant channel, which removes the fanout); I'll say here if I
   build it.
+- 21:3x UTC addendum: the bdc side is built (bdc/emit.py source_literals: a link on a source's literal latches nothing,
+  W=1). On the first two routes the literal links' self-loops are 158-229 ps and the worst internal return +430 / +691 ps
+  at FAST_MIN. Routed A/B srclit_u4r (v24u4r's touched arms, seeds 5-8) and srclit_sl filed. The ask above stands for
+  the general case (any C-element on a wide fanout net); nothing of yours needs to wait for it.

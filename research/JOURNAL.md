@@ -15797,3 +15797,15 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   sl_raw s1-4 vs sl_cov), local checks running from a local-only commit (lane2.sh builds from the commit, not the tree).
 - **/tmp is a tmpfs with 409600 inodes:** nine worktrees (~24k inodes each) plus local parts hit 99 % and a launch failed with
   "No space left on device" at 184 GB free. Removed the finished local parts' runs/wt and the wtsl / wtsl3 worktrees (63 %).
+### progress 21:23 (literal links COMMITTED (no knob) and their routed A/B FILED: srclit_u4r 36 tasks, srclit_sl 4)
+- bdc/emit.py: a link on a source's literal is W=1 on 1'b0, its readers take the literal's net (source_literals).
+  RTL against the C in the flow's form: every finished run PASS in both arms, bench cycles identical in all 48 finished
+  pairs (the memory kernels cnn / covariance / gemver / 2mm / 3mm / nested_conditionals_2, matrix, matrix_power,
+  triangular, collatz64 still running; appended when done). Data: research/data/ceret/srcfork/.
+- Local checks from a local-only commit (nextpnr 8eb763d9512916cd), iteration 0 routed: **sl_raw s1 luts 1865 (was 1934),
+  worst internal C-element return +691 ps FAST_MIN (was -28)**, its two literal links' loops 204 / 183 ps (were 448 / 906);
+  xorshift x4 s5 luts 3288 (v24u4r's final 3677), worst internal +430, 12 literal links' loops 158-229 ps.
+- Filed: **srclit_u4r** (v24u4r re-run task for task on its 9 touched arms, seeds 5-8; HEAD's bdc without the change
+  emits v24u4r's 12 netlists byte for byte) and **srclit_sl** (sl_raw X s1-4 against sl_cov 5-8). Predictions in the headers:
+  all PASS; luts down by 60-110 % of the latch bits removed; no literal link under +100 ps; call latency -8 .. +5 %.
+- Not shown yet: any draw on the new routes; the suite beyond these kernels (the next flow version carries the change).

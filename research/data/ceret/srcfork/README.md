@@ -42,3 +42,20 @@ links' returns are 800-1300 ps at FAST_MIN on these routes and their loops 250-1
   tree), which removes the fanout; (3) bdc: no measurability link on a free-running channel, or BDC_SPLIT_SOURCES
   (measured 2026-11: helps ipow, hurts collatz / collatz64); (4) the flow: a negative FAST_MIN internal return
   re-places with the next seed, as a missed bench clock does.
+
+## The fix (bdc/emit.py source_literals / emit_links, 2026-12-08; no knob)
+A link on a value a bare source fires (source -> constant -> fork) is emitted at W=1 on 1'b0 and its readers take the
+literal's net directly: nothing is latched, so the C-element drives ~5 readers instead of 36 / 68. The ack delay is
+unchanged (it is on the return). It does not touch BDC_SPLIT_SOURCES (opt-in; it removes the fork altogether).
+- **Emission** (research/data/memorder/sl/tools/ident.sh, HEAD 9cd41533e2's bdc against the change; ident*.txt): 57 + 57
+  of 214 fixtures change (plain / flow), 114 + 114 identical, 43 refused by both; extra fixtures: image_resize_x2,
+  sl_raw, sl_tree, matrix_power, triangular change; x4 (research/data/unroll4) 10 of 12 change (= frontend_u4's bytes).
+- **RTL** (tools/rtl.sh: the flow's form, v24 / v25 env, against the C, every array read back; rtl_list.txt = the 62
+  changed flow-form fixtures; rtl_new.txt with the change, rtl_head.txt without): every finished run PASSES in both arms,
+  and the bench cycles are IDENTICAL in all 48 finished pairs. (The memory kernels still running are appended when done.)
+- **First routes** (local checks of the A/B requests, nextpnr 8eb763d9512916cd, iteration 0): sl_raw s1 luts 1865
+  (sl_cov's s1 1934), ce_return worst internal +691 / +1784 ps (FAST_MIN / SLOW_MAX; was -28 / +448), ulink_n23__0 /
+  n23__1 loops 204 / 183 ps (was 448 / 906); xorshift x4 s5 luts 3288 (v24u4r's final route 3677), worst internal
+  +430 / +1235, its 12 literal links' loops 158-229 ps, margins +747 .. +1204.
+- **Routed A/B filed:** srclit_u4r (v24u4r's 9 touched arms x seeds 5-8, control = v24u4r's own tasks) and srclit_sl
+  (sl_raw X s1-4, control = sl_cov tasks 5-8); predictions in their headers.
