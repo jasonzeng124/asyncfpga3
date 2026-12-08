@@ -15641,3 +15641,7 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
   reproduces 2 of xblock_cov's byte for byte), C and vectors by cov_vecs2.sh (UB-clean). Predicted 28 / 28 PASS.
   Found on the way, harmless: research/data/suite/dynsrc/if_loop_{1,2}/*.c fail their README sha256 -- the vendored files
   are CRLF, the committed copies LF (the README's hashes are the CRLF originals'). Same C; left as is, noted here.
+
+## Session 2026-12-08 07:06 UTC -- cluster-research-31983871-1 (job 31983871 requeued: ends 2026-12-10 07:03 UTC; fresh /tmp, so the 06:23 local checks of suite_x4.sh in wtx4a / wtx4b are lost; PROGRAM read through 47cae6ef1d (12-07 17:45 storage rule)) -- (in progress)
+Toolchain: (toolchain.sh next)   Seeds: n/a yet
+### progress 07:06 (lock taken from this job's previous run, last commit 06:33 UTC)
