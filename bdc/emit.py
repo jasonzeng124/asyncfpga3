@@ -2706,7 +2706,7 @@ STORE_LOOPTOKEN_FIFO = int(os.environ.get("BDC_STORE_LOOPTOKEN_FIFO", "0") or 0)
 # case.
 STORE_LOOPTOKEN_MC = os.environ.get("BDC_STORE_LOOPTOKEN_MC", "0") == "1"
 SLT_FIFO_VALS = {}      # func name -> the channels above, filled by _store_looptoken, linked in Emitter.__init__
-# BDC_MEM_XBLOCK=1 (opt-in, 2026-12-07, a prototype; unset: nothing below runs, the output is byte-identical): ONE
+# BDC_MEM_XBLOCK (ON by default since 2026-12-08; it was opt-in from 2026-12-07): ONE
 # PROGRAM-ORDER TOKEN PER CONTROLLER, THREADED ALONG THE CONTROL FLOW (mem_xblock_rewrite). Only for a controller whose
 # deps lists name two of its accessors in different blocks -- what _check_deps_on_chain refuses without it ("a token
 # across blocks pairs executions that need not alternate": binary_search's deadlock). The token goes where the control
@@ -2728,7 +2728,12 @@ SLT_FIFO_VALS = {}      # func name -> the channels above, filled by _store_loop
 # controller complete into the token only -- no per-block completion join -- so the token is the only thing that
 # orders them against later accesses (memEnd still waits for every one of them: they are on the token's path to
 # ctrlEnd).
-MEM_XBLOCK = os.environ.get("BDC_MEM_XBLOCK", "0") == "1"
+# Default ON (2026-12-08, "a fix is just fixed"): the routed check xblock_cov passed 32 / 32 (8 tests x 4 seeds, every
+# array right after every call; research/data/memorder/xblock/README.md), and with it on, every flow fixture
+# (cloud/fixtures/frontend and frontend_u4, 123) emits the same Verilog in both the plain and the flow's exact form, or
+# is refused for the same reason (research/data/memorder/xblock/default_census.txt): it changes only what bdc refused.
+# BDC_MEM_XBLOCK=0 turns it off -- for that identity check and the negative controls' baselines, not for a build.
+MEM_XBLOCK = os.environ.get("BDC_MEM_XBLOCK", "1") == "1"
 MEM_XBLOCK_NEG = os.environ.get("BDC_MEM_XBLOCK_NEG", "0") == "1"
 MEM_XBLOCK_NOJOIN = os.environ.get("BDC_MEM_XBLOCK_NOJOIN", "0") == "1"
 # BDC_MEM_XBLOCK_DECOUPLE=N (an arm, with either; with NOJOIN it takes every other order away): N link stages on the

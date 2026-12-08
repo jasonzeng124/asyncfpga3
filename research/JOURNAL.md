@@ -15632,3 +15632,7 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
 - 06:27 UTC: **xblock_cov 32 / 32 PASS** (the rerun xblock_cov_r1's tasks 14 / 15, test_memory_8 s2 / s3, PASS 4/4 rule-clean
   EQUIVALENT). The cross-block memory token routes and passes every array check on all 8 tests x 4 seeds.
   research/data/memorder/xblock/README.md RESULT, routed_cov.txt. Not shown: silicon, the edge.
+- 06:30 UTC: **BDC_MEM_XBLOCK on by default** (PROGRAM 12-03 18:30, "a fix is just fixed"; the owner's 12-03 23:00 LSQ plan,
+  step 1). Census on 196 fixtures, plain and flow-exact, default vs =0: 145 identical, 43 refused by both (38 for an LSQ),
+  8 newly emit (the xblock tests). No suite netlist changes. Next for step 1: the other 16 newly-emitting force-mc tests
+  routed, and the suite entry "against Dynamatic as it builds them by default, with its LSQ".

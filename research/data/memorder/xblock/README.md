@@ -134,3 +134,11 @@ Call latency summed over the calls, seeds 1-4 (ns): insertion_sort 5286 / 5274 /
 **Does not show:** silicon; the GLS edge; the other 16 force-mc tests routed (they are covered by the RTL sweep above
 only); a speed comparison (these kernels have no routed baseline: without the knob bdc refuses all 8 of them, "a token
 across blocks pairs executions that need not alternate").
+
+## Default ON (2026-12-08)
+After xblock_cov's 32 / 32, BDC_MEM_XBLOCK is on by default (bdc/emit.py; BDC_MEM_XBLOCK=0 only for identity checks and
+negative-control baselines). default_census.txt (tools/default_census.sh): on 196 fixtures (cloud/fixtures/frontend,
+frontend_exitcond, frontend_unroll2, frontend_u4, research/data/memorder/fixtures and xblock/fixtures), in the plain and
+the flow's exact form, the default against =0: 145 identical, 43 refused by both with the same error, and the 8
+xblock fixtures newly emit. No suite kernel's netlist changes, so no flow route or headline row moves; what changes is
+what bdc used to refuse. bdc's pytest: the same 3 failures as before the change (test_const_data, two test_slack), 66 pass.
