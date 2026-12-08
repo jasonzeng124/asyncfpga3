@@ -55,6 +55,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import compute  # noqa: E402
 import mem  # noqa: E402
+import mirs_check  # noqa: E402  (the MIRS deadlock-class check, emit_func)
 
 # Delay elements placed per pipeline stage in front of a SELECT (a cond_br
 # condition or a mux control).  Overridable so the value can be swept against
@@ -5825,6 +5826,17 @@ def emit_func(func, table=None):
          "\n".join(e.lines),
          probe_taps,
          "endmodule"])
+    # MIRS (bdc/mirs_check.py; the audit's T259 check of the 2026-12-07 deadlock class): one fork reaching two inputs of
+    # one merge with no storage on either path. A hit refuses the emission, as xblock_ring_check does; a walk too large to
+    # decide is reported, not passed silently.
+    dead = set(e.fusion.dead_values) if e.fusion is not None else set()
+    hits, undecided = mirs_check.mirs_hits(func, e.mem_absorbed, dead, e.linked, e.depth, MERGE_OUT_LINK, MERGE_RES_LINK,
+                                           FORK_OUT_LINK, instname, vname)
+    for u in undecided:
+        print(f"emit: MIRS: {func.name}: WARNING {u}", file=sys.stderr)
+    if hits:
+        raise EmitError(f"@{func.name}: MIRS: {hits[0]} ({len(hits)} such pair(s)): a merge input that cannot return to "
+                        f"zero until the merge fires again (deadlock class of 2026-12-07; bdc/mirs_check.py)")
     return body, e.units, e.delays
 
 
