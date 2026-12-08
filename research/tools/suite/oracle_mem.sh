@@ -116,7 +116,7 @@ print('''#include <stdio.h>
 #include <stdlib.h>
 #include "%(inc)s"
 %(bufs)s
-static int nel[8], esz[8], held[8] = {%(held)s};
+static int nel[%(narrdim)d], esz[%(narrdim)d], held[%(narrdim)d] = {%(held)s};   /* one per C array: a fixed 8 overran on gemver's 9 (2026-12-08) */
 static unsigned long long take(const unsigned *w, int *k, int bytes) {
   unsigned long long v;
   if (bytes <= 4) { v = w[*k]; *k += 1; }
@@ -158,7 +158,7 @@ int main(int argc, char **argv) {
 %(dump)s
   }
   return 0;
-}''' % dict(k=k, ret=ret, words=words, narr=len(pres), narrall=len(arrs), bufs=bufs, nel=nel, decl=decl, fill=fill,
+}''' % dict(k=k, ret=ret, words=words, narr=len(pres), narrall=len(arrs), narrdim=max(1, len(arrs)), bufs=bufs, nel=nel, decl=decl, fill=fill,
             dump=dump, save=save, npass=npass, held=", ".join("1" if i in pres else "0" for i in range(len(arrs))) or "0",
             inc=(k + ".h") if sys.argv[3] == "1" else "k.c", callk=callk, result=result, retchk=retchk))
 PY
