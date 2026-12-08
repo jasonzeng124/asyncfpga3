@@ -206,3 +206,10 @@ run-stable at 5 runs (75 of 75), bicg at its GATE_NRUNS=1; it fails exactly au_i
 5 places per call), arrays unchanged; run-stable at 2 and 5, UB-clean, 5 distinct answers. RTL arms at the new vectors
 (neg/rtl_v2.txt, the same duts): X 4 / 4 modes PASS, NEGJ 4 / 4 FAIL 15 of 15. au_it's two routed arms go again as
 xblock_neg2.
+
+### xblock_neg2 local (2026-12-08 09:50 UTC; au_it s1 at the run-stable vectors, worktree at 1197b68c25 + xblock_neg2.sh)
+
+- **X (the token): PASS 4/4 draws, 5/5 calls in every draw, rule-clean, bits EQUIVALENT, sdf 9a844ff2** -- xblock_neg task
+  9's route byte for byte (the vectors are not in the routed design), which failed there only on the old vectors.
+- **NEGJ: FAIL 0/4, "MEMORY wrong in batch(es) 0,1,2,3,4"**, rule-clean, EQUIVALENT, no runt, sdf e9c2ed10 (task 13's route).
+- neg/local2/. The farm's 8 tasks (seeds 1-4 both arms) are the result; these two are the local check.
