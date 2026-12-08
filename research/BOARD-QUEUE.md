@@ -219,7 +219,9 @@ negative control fails). Run it before the speed items.
 
 ## 2026-12-08: item 71 -- flow v25's x4 loops on silicon: countloop / xorshift / twoloops / quadrec unrolled x4, 16 routes, one unattended run
 
-**HOLD until research marks sc_u4s5 (the corner sanity check on the four seed-5 routes) in below; research removes this line.**
+**Corner sanity check (sc_u4s5, 2026-12-08, research/data/corner/sc_u4s5):** the four seed-5 routes rebuilt to their
+spec's sdf and trimmed fasm (4 / 4) and PASS at both points (slow x 1.0 / lines 0.854, fast x 0.046 / lines 0.0),
+EQUIVALENT, runts 0 / 0 / 0 on all 8 runs.
 
 **Why:** flow v25 (research/data/unroll4/README.md "FLOW v25 LANDED") unrolls a counted loop x4 instead of x2 where the x2
 route's timed critical cycle is mostly per-trip overhead (O share >= 0.5; no kernel list). Today that is these four

@@ -15676,3 +15676,4 @@ Toolchain: (toolchain.sh next)   Seeds: n/a yet
 - 10:20 UTC: **BOARD-QUEUE item 71 written (HOLD until sc_u4s5)**: v25's 16 x4 routes, one run; prediction 16 / 16 PASS, 200 calls; mock 16 / 16, MOCK_CORRUPT negative 0 of 2.
 - 10:29 UTC: au_dw X / NEGJ board specs filled 8 / 8 (each rebuild at its farm sdf; research/data/suite/board/xbneg/fill_local.txt); the rebuild lane's 483 MB under /home/afpga/runs removed (rebuildable).
 - 10:29 UTC: **BOARD-QUEUE item 70b filed**: au_dw with / without the cross-block token on silicon (4 + 4 routes, two short runs); pass = with-token 4 / 4 PASS and negctl_check.sh NEGCTL SHOWN on the no-token run. au_it joins as an addendum after xblock_neg2.
+- 10:50 UTC: **sc_u4s5 done: 4 / 4 x4 seed-5 routes rebuilt to spec, PASS at slow and fast, EQUIVALENT, no runt. BOARD-QUEUE item 71 HOLD lifted.**
