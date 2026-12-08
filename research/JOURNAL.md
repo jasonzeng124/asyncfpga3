@@ -15819,3 +15819,4 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   3677 (-389 = 105 % of the 372 latch bits), P 17729 vs 17813 (-0.5 %), call sum 9402 vs 9576 ns (-1.8 %),
   ceret_int_ps=430/1235** with no literal link among the rows under 500 ps (the lowest are mux / steer-link C-elements). One
   seed of one arm; every point of the header's prediction holds on it. Local worktree wt_srclit removed.
+- 21:50 UTC: **sl_cov3r: sl_xb s3 PASS 4/4** rule-clean EQUIVALENT, 0 runts, ceret_int_ps=473/1233 (sdf 311ba7f8). sl_xb is 4 / 4 seeds PASS, as predicted (research/data/memorder/sl/README.md).
