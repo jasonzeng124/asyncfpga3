@@ -217,6 +217,47 @@ negative control fails). Run it before the speed items.
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
 
+## 2026-12-08: item 71 -- flow v25's x4 loops on silicon: countloop / xorshift / twoloops / quadrec unrolled x4, 16 routes, one unattended run
+
+**HOLD until research marks sc_u4s5 (the corner sanity check on the four seed-5 routes) in below; research removes this line.**
+
+**Why:** flow v25 (research/data/unroll4/README.md "FLOW v25 LANDED") unrolls a counted loop x4 instead of x2 where the x2
+route's timed critical cycle is mostly per-trip overhead (O share >= 0.5; no kernel list). Today that is these four
+kernels, -20.8 .. -36.2 % call latency on the farm, and the v25 headline row (0.982; research/data/headline38/README.md).
+No x4 route has run on silicon; the board has run x2 unrolled loops (item 67, v20).
+
+**Routes:** research/data/suite/board/u4/ (16 specs: the 4 kernels x seeds 5-8, v24u4r's x4 arm, which v25 ships; MLIR=
+names each kernel's x4 fixture in research/data/unroll4/fixtures). Every route PASSED 4 / 4 m50 draws rule-CLEAN, bits
+EQUIVALENT, ffmux-clean on the farm, on nextpnr a18 (8eb763d9512916cd), sized in place (INPLACE=1). **Every spec has the
+trimmed fasm md5 of a rebuild that hit its farm sdf** (ouredge38_u4's own rebuilds, countloop s5 also locally), so
+board_rebuild.sh refuses any route the farm did not judge. These kernels return a word per call: the judge compares it
+with the C's.
+
+**Toolchain: as items 66-70, `TC=$HOME/dev2/proj/afpga-npnr/tc/x34`.** If x34 refuses a route for an sdf mismatch, stop
+after the first two and send their rebuild.txt: a binary difference, not a board result.
+
+**Tree: exactly TREEHASH** (the commit that adds this item; any later tree with the same bdc/, cells/ and research/tools/
+rebuilds the same), with `build/frontend` copied from THAT checkout's `cloud/fixtures/frontend`, dynamatic linked, as
+item 67.
+
+71. **Flow v25's x4 loops on the board** -- one unattended run, about 4 h (16 in-place rebuilds of ~15 min; the calls take
+    seconds). `XRAY_DB` set. From the repo root:
+
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 cells/verify/toolchain.sh    # must pass
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_u4 research/tools/suite/board_suite.sh research/data/suite/board/u4 $(ls research/data/suite/board/u4/*.spec | xargs -n1 basename | sed 's/\.spec$//') 2>&1 | tee ~/board_suite_u4.log; echo "exit ${PIPESTATUS[0]}"
+
+    plus the August ring route in the same session (RO_FORCE=1), its median ratio pasted beside the result.
+    **Pass: the last line `board_suite: 16 of 16 kernels PASS`, exit 0.** Please send ~/board_suite_u4.log and
+    $HOME/runs/bq_u4/*/{rebuild.txt,board.log,judge.txt} back.
+    **Prediction, written 2026-12-08 before any run: 16 of 16 PASS, 200 of 200 calls (50 per seed); per call 0.93-0.98 x
+    the farm GLS** (item 67: 0.950 / 0.955 geomean over seeds 1 / 2).
+    **A FAIL** ("odata X, the C says Y") is the first silicon counterexample to x4 unrolling: send that kernel's
+    $HOME/runs/bq_u4/K_sS directory and its cells/build/hw/K_bench_gen/; research runs its measured-band GLS on the
+    decoded bits.
+
+**Dry run here (BQ_MOCK=1 BQ_SKIP_REBUILD=1, every spec):** 16 / 16 PASS, 200 calls, exit 0. Negative: MOCK_CORRUPT=1 (the
+return word of call 1 flipped) on countloop_s7 + quadrec_s8: 0 of 2, "odata ..., the C says ...", exit 1.
+
 ## 2026-12-08: item 70 -- the cross-block memory-order token on silicon (BDC_MEM_XBLOCK): 15 Dynamatic tests x 4 seeds = 60 routes, one unattended run
 
 **Corner sanity check (sc_xbs1, 2026-12-08, research/data/corner/sc_xbs1):** all 15 seed-1 routes rebuilt to their
