@@ -4791,3 +4791,21 @@ checks (after test_memory_2 s1 in place FAILed on the host split s0_ack = a_ack 
   UNVERIFIED: the failing route's arcs (a16 in-place) and how the 59 ps pulse corrupts memory (only udone with joined=1,
   done=0 can take it, i.e. a load waiting during a host access).
 - STATE OF PLAY: on-call request answered; nothing else open for this session.
+
+## Session 2026-12-08T07:17Z (cluster-audit-32193371-1)
+On call: research/ONCALL/audit.md at 28f18266cd asks for a review of BDC_MEM_XBLOCK (default on since 2d1b88e2a7) and
+BDC_STORE_LOOPTOKEN_MC=1 before their board items. Lock was cluster-audit-31478491-1 (this wrapper's previous job): taken.
+Usage: audit 0.4 points this week (plan 67 %).
+### progress 08:5x
+- T259 method: own kernels (audit/t259/kernels.py, 17 hand-written shapes + fuzz.py random structured kernels), Dynamatic
+  frontend + force-mc (deps kept) in a scratch worktree of 28f18266cd, emission in the flow's exact form (auto.py, BDC_AUTO=1
+  + flow v24's BDC_ switches incl. BDC_STORE_LOOPTOKEN_MC=1), memtb's bench copied as audit/t259/mtb.py with a dump of
+  every result and every word read back, verdict by the audit's own oracle (gen.py: own gcc driver; cmp.py).
+- Hand shapes (exit RAW, zero-trip, diamond, two controllers per block, break, empty loop, nested, kmp-like, while,
+  WAW, 3 MC kernels): 180 / 180 runs right (X and NEGJ x 6 modes). NEGJ passes because a join block's mux select
+  (control_merge index) waits for the per-block store join.
+- **Ask 4 answered: two shapes where ONLY the token orders**: au_dw (do-while: its exit block has one predecessor, the
+  exit load's address comes through the data cond_br) and au_it (an if-then block loading what its predecessor block just
+  stored): NEGJ and NEG give wrong values in all 6 modes (5 / 70 and 34 / 90 words), X right in all 6.
+- Fuzz 1-60: 56 fixtures, 51 emit, 102 / 102 runs right (plain + jitter 1), no timeout; 3 refused by token_floor's walk
+  check on token structures (fz24 / 43 / 49), 2 for other reasons.
