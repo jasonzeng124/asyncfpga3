@@ -15809,3 +15809,9 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   emits v24u4r's 12 netlists byte for byte) and **srclit_sl** (sl_raw X s1-4 against sl_cov 5-8). Predictions in the headers:
   all PASS; luts down by 60-110 % of the latch bits removed; no literal link under +100 ps; call latency -8 .. +5 %.
 - Not shown yet: any draw on the new routes; the suite beyond these kernels (the next flow version carries the change).
+- 21:38 UTC: **srclit_sl local s1 (the farm's task 1, run here first): PASS 4/4 rule-clean EQUIVALENT, ceret_int_ps=691/1784**
+  (control sl_cov s1: -28/448), ceret_low.txt empty (no C-element return under 500 ps), 0 runts in 4 draws (narrowest 3.4 ns;
+  control draw 10101 had 6 on ulink_n23__1), luts 1865 (1934), call sum 3828 ns (3750, +2.1 %); sdf fe1ede6d. Every point
+  of srclit_sl's prediction holds on this seed. sl_cov2 at 6 / 8: sl_tree s1-4 PASS 4/4 rule-clean, 0 runts; pivot s1 / s2
+  PASS, call sum -9.9 / -10.4 % against tree_cov's, outside the -5 .. +8 % I predicted -- tree_cov was flow v21 (no
+  BDC_MEM_XBLOCK / BDC_STORE_LOOPTOKEN_MC), so that control was not isolated: the tree_sl links' own cost is RTL's +1.8 %.
