@@ -4796,7 +4796,7 @@ checks (after test_memory_2 s1 in place FAILed on the host split s0_ack = a_ack 
 On call: research/ONCALL/audit.md at 28f18266cd asks for a review of BDC_MEM_XBLOCK (default on since 2d1b88e2a7) and
 BDC_STORE_LOOPTOKEN_MC=1 before their board items. Lock was cluster-audit-31478491-1 (this wrapper's previous job): taken.
 Usage: audit 0.4 points this week (plan 67 %).
-### progress 08:5x
+### progress 07:3x
 - T259 method: own kernels (audit/t259/kernels.py, 17 hand-written shapes + fuzz.py random structured kernels), Dynamatic
   frontend + force-mc (deps kept) in a scratch worktree of 28f18266cd, emission in the flow's exact form (auto.py, BDC_AUTO=1
   + flow v24's BDC_ switches incl. BDC_STORE_LOOPTOKEN_MC=1), memtb's bench copied as audit/t259/mtb.py with a dump of
@@ -4809,3 +4809,17 @@ Usage: audit 0.4 points this week (plan 67 %).
   stored): NEGJ and NEG give wrong values in all 6 modes (5 / 70 and 34 / 90 words), X right in all 6.
 - Fuzz 1-60: 56 fixtures, 51 emit, 102 / 102 runs right (plain + jitter 1), no timeout; 3 refused by token_floor's walk
   check on token structures (fz24 / 43 / 49), 2 for other reasons.
+### progress 08:4x
+- Fuzz (fuzz.py seeds 1-300): 285 kernels with fixtures, 195 thread a token; default build 687 runs right, 0 wrong,
+  0 timeouts; NEGJ wrong on 13 random kernels (only the token orders there). token_floor refuses ~27 on walks through
+  token muxes / steers (e.g. fz101: a loop with a break holding no access of the threaded array): safe, a coverage limit.
+- MIRS (audit/t259/mirs.py, own static check of the 12-07 class over bdc's emitted graph, polarity-aware): with the
+  handoff links removed (MIRS_NOHANDOFF=1) it flags exactly research's 8 FA0 deadlocks of the 24 force-mc tests and none
+  of the other 16; current code 0 hits on all 24 and on the own kernels so far. NH arm (emit_nh.py) sims: deadlocks on
+  au_br, fz63, fz171, fz184, fz237, fz263, each with a MIRS hit; hits without a sim deadlock (fz113, ...) traced on a VCD:
+  fz113's path needs the false side of if ((j1 & 1) == 0) on the first iteration (j1 = 0) -- value-infeasible, the
+  check is conservative.
+- Forks (T258 tools on 30 own syntheses): no new kind in the xblock / MC wiring (C-elements, latch-vs-data, the tree's
+  payload mux); rule J's arb_fork.py finds the tree's arbiters by name.
+- MC: au_mc / au_mc2 / au_mc3 right in all modes; MC=1 changes all three emissions (MC=0 keeps the per-block join);
+  store-late negative control (BDC_STORE_NOJOIN=1, RAM 200 arcs) fails on au_mc3 (12 late), not on au_mc / au_mc2.
