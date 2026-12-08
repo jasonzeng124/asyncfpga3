@@ -4141,7 +4141,11 @@ class Emitter:
             # test_bool_array unchained, routed seed 1, worst corner: FAIL 1/4 (a wrong result, runs disagreeing,
             # the host's later accesses disturbed) where RTL passed 4/4.  The chain makes the two requests
             # sequential by construction, as for LS.  (sobel's default-flow deadlock is the same with or without it.)
-            chained = arb and not tree and not xb and (not load_first or _bb(nodes[ordered[0]]) == _bb(nodes[ordered[1]]))
+            # A STORE first is chained only within one block too (2026-12-08): before the store-before-load fork every
+            # store-first pair with a completion channel was refused, so nothing showed it; kernels/sl_xb (store in the
+            # loop body, its load in a then-block, no deps list) chained across blocks DEADLOCKED in RTL at the first trip
+            # the load skipped. Across blocks with no dependence named, both stations are plain, as for a load first.
+            chained = arb and not tree and not xb and _bb(nodes[ordered[0]]) == _bb(nodes[ordered[1]])
             # BDC_PSTORE's pair (pstore_rewrite) on the RAM's two ports: no chain and no fork between the stores --
             # they never write one word (the knob's assertion), each RAM port serves its own store in program order,
             # and both completions join the block's outgoing control (store_completion_rewrite).
@@ -4164,7 +4168,7 @@ class Emitter:
             # tree's chains already fork a store's completion to a following load the same way): the load is the
             # chained station, so it requests the port only after the store's z, and the store releases its operands
             # only when the load has taken its token -- S(k) L(k) S(k+1) ... (test_memory_4; research/data/memorder/sl).
-            ss_fork = (arb and not tree and not xb and nodes[ordered[0]].op == "store" and len(nodes[ordered[0]].results) == 3
+            ss_fork = (chained and nodes[ordered[0]].op == "store" and len(nodes[ordered[0]].results) == 3
                        and nodes[ordered[1]].op in ("store", "load") and not ps_pair)
             sl_neg = MEM_SL_NEG and ss_fork and nodes[ordered[1]].op == "load"
             if sl_neg:
@@ -4172,7 +4176,7 @@ class Emitter:
                                                           # 'chained' stays, so the deps check trusts the chain as built)
                 print(f"emit: BDC_MEM_SL_NEG: {node.attrs.get('handshake.name', '?')}: store / load unchained "
                       f"(NEGATIVE CONTROL)", file=sys.stderr)
-            if (arb and not tree and not xb and nodes[ordered[0]].op == "store" and len(nodes[ordered[0]].results) == 3
+            if (chained and nodes[ordered[0]].op == "store" and len(nodes[ordered[0]].results) == 3
                     and not ss_fork and not ps_pair and not sl_neg):
                 raise EmitError(
                     f"mem_controller at line {node.src_line}: a store with a completion channel chained before "
