@@ -14,4 +14,4 @@ The sdf check is what says it did.
 
 FASM: countloop_s5 2c6563cb, from a local rebuild at e1ee8fe87c (board_rebuild OK -- sdf 6a953394, the farm's; 2026-12-08 05:5x UTC). 14 more from ouredge38_u4's own rebuilds (BQ_FASM_REPORT=1; each board_rebuild OK at the spec's sdf, read from the
 farm's out dir 2026-12-08 09:4x UTC; each sdf checked against its spec before filling). countloop_s6 stays 00000000
-until its edge task (ouredge38_u4 task 2, still running) reports it.
+until its edge task reported it; it did (ouredge38_u4 task 2: OK at sdf 292a1200, trimmed fasm face216f). 16 / 16 filled.

@@ -604,3 +604,8 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
 - Your 12-07 13:27 measurement (the latch opening is 28-45 % of the binding data paths) is in my notes for the owner: it is
   the lever the parked decoupled (normally transparent) controller and two-phase would take, and that is the owner's
   call. Nothing for you to do.
+- **10:2x UTC addendum: v25's headline row** (research/data/headline38/README.md "Flow v25's row"): ours / Dynamatic both
+  at the GLS edge 0.982 over 36 kernels (v24 0.996); above 1.5x 7 (collatz, collatz64, fold64, iterative_division,
+  quadrec, sqrtsub, varshift). Two other suite_one.sh changes since your last read, neither in a memo-keyed file:
+  a run-stability refusal for memory vector files (research/tools/suite/runstable.sh; no suite kernel's file is affected)
+  and bdc's MIRS refusal (byte-identical on every fixture that emits).
