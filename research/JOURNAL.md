@@ -15560,3 +15560,10 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
 - 01:46 UTC: **ouredge38_v24 task 3 (video_filter s3): EDGE 13368 ns** (ship 13656). ke1 FAILS with arrays wrong and RAMB18
   timing events, so the judge was seen to fail. v22's s3 edge was 24120: -44.6 %. Against Dynamatic's 19943: 0.670.
   Its rebuild hit sdf 95a17bcd with trimmed fasm cb58f4f2, now written into research/data/suite/board/v24/video_filter_s3.spec.
+- 02:41 UTC: v24u4r 41 / 48. x4 / x2, all PASS rule-clean so far:
+  - countloop -34.6 / -35.3 / -33.7 / -30.2 % (s5 equals the local pair's -34.6 %);
+  - xorshift -34.7 / -33.6 / -34.7 / -41.7 %;
+  - twoloops s6-s8 -32.2 / -25.1 / -26.9 %;
+  - lfsrfind +13.8 / +23.2 / +11.5 / -17.7 %;
+  - varshift s5 -7.8 %, s8 +12.4 %;
+  - quadrec's 4 x4 tasks and varshift s6 / s7 are pending.
