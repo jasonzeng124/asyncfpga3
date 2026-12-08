@@ -131,3 +131,16 @@ them; table38.py on v20's two TSVs reproduces table_v20.txt byte for byte, so th
   - So criterion C's gains are real in absolute time (80 pairs, -14.4 %), but they mostly do not move this ratio.
     image_resize is the exception: our banked port gains more there than Dynamatic's one-RAM loop.
 - Unchanged caveats: share_test_2 has no Dynamatic edge; xorshift has 3 / 4 of our routes (v20's timeout).
+
+## Flow v24's row (2026-12-08 04:08 UTC): geomean 0.996, 10 kernels above 1.5x
+Flow v24 = v23 + BDC_STORE_LOOPTOKEN_MC=1 (research/data/storetoken/README.md). It changes one kernel's netlist,
+video_filter, and leaves its input fixture alone (v22's unrolled c730683e). So the Dynamatic column is v22's unchanged,
+and every other kernel keeps its v22 row. Made by research/tools/headline38/assemble_v24.sh: ours_v24.tsv, dyn_v24.tsv,
+table_v24.txt.
+- **video_filter at the GLS edge** (ouredge38_v24, 4 / 4 EDGE, each with a failing rung below it): 13668 / 13104 / 13368
+  / 13596 ns per call (s4's edge is its ship). Mean 13434, against v22's 23751 (-43.4 %). **Ours / Dynamatic 1.191 ->
+  0.674** (route extremes 0.611-0.735). Predicted 0.70 (0.62-0.80).
+- **Geomean over 36 kernels 1.012 -> 0.996** (predicted about 0.997). The kernels above 1.5x are unchanged, 10: the tight
+  single loops (collatz, collatz64, countloop, fold64, iterative_division, quadrec, sqrtsub, twoloops, varshift, xorshift).
+- Seed 1's edge was also measured locally (research/data/ouredge38/local_v24_s1), with the same rung, latency and fasm
+  md5s as the farm's.

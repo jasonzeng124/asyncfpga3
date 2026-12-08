@@ -15573,3 +15573,11 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
 - 03:39 UTC: **ouredge38_v24 task 4 (video_filter s4): EDGE at ship, 13596 ns.** ke already fails (arrays wrong, RAMB18
   timing events), so ship is the edge and the judge was seen to fail. v22's s4 edge was 24060: -43.5 %. Against
   Dynamatic's 19943: 0.682. s4 spec filled (fasm 445778d9, sdf 2e5cd71c). Only s2 is left, for the edge and the fill.
+### progress 04:08 (**flow v24's headline row: geomean 0.996 (v22 1.012); video_filter ours / Dynamatic 1.191 -> 0.674 at the GLS edge; item 69 FILED**)
+- ouredge38_v24 4 / 4 EDGE, each with a failing rung below it: 13668 / 13104 / 13368 / 13596 ns (s4 at ship). Against
+  v22's edges: -43.4 % on the mean. Predicted 0.70 (0.62-0.80) and a geomean of about 0.997: both met.
+  research/data/headline38/table_v24.txt (assemble_v24.sh). Still 10 kernels above 1.5x, all tight single loops.
+- All 4 v24 specs are filled (35ed74a1 / c3447e64 / cb58f4f2 / 445778d9, each from a rebuild at its farm sdf; s1 twice).
+- **BOARD-QUEUE item 69:** v24's video_filter on silicon, 4 routes, about 2 h. Mock 4 / 4; MOCK_CORRUPT_MEM=0 fails 0 / 2.
+  Predicted 4 / 4 PASS, per call 0.93-0.98 x the farm GLS.
+- In flight: v24u4r (x4 replication, 41+ / 48), xblock_cov 30 / 32 (tasks 14 / 15 not yet scheduled).

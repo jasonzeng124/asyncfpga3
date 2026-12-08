@@ -50,6 +50,7 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
 **2026-12-05: item 66 (run order 1v) DONE, 32 of 32 PASS.** **Item 67 (run order 1w, flow v20's whole suite) comes before any idle-list run.**
 **2026-12-06: item 67 seed 1 DONE, 62 of 62 PASS, 527 of 527 calls (claude/board results/2026-12-05-item67-v20-seed1, ring 0.9239 -> 0.9241); seeds 2, 3, 4 still to run.**
 **2026-12-07: item 67 seed 2 DONE, 62 of 62 PASS, 527 of 527 calls (claude/board results/2026-12-06-item67-v20-seed2, ring 0.9241 -> 0.9246; board / farm GLS per call 0.955 on 55 kernels: research/data/suite/board/item67_s2_board_vs_gls.txt); seeds 3, 4 still to run.**
+**2026-12-08: item 69 (flow v24's video_filter, 4 routes, ~2 h) filed: runnable now, any time after 68a / 68b; it is short.**
 **2026-12-07: items 68a / 68b (flow v22's 52 new routes; the arbiter tree's 32) filed. Order: 68b and 68a (both runnable now), then item 67's
 seeds 2-4: 68a / 68b put two transforms on silicon for the first time, while 67 s1 already passed every v20 route at seed 1.**
 Run one of these whenever nothing in the run order below is runnable. Each is bounded (how many times, how far apart)
@@ -215,6 +216,45 @@ negative control fails). Run it before the speed items.
    measured.tsv + raw/) back. Simulated: C32 is 11.1 ns at y = 0.2 and 15.5 ns at y = 1.0 (x 0.288), F16 16.2 / 21.3
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
+
+## 2026-12-08: item 69 -- flow v24's video_filter on silicon: the three arrays' stores in one loop-carried token, 4 routes, one unattended run
+
+**Why:** flow v24 (research/data/suite/board/v24/README.md) changes one kernel, video_filter. BDC_STORE_LOOPTOKEN_MC=1
+lets its loop's stores, three arrays on three controllers in one block, complete into loop-carried tokens instead of
+the per-block store completion join. Call latency on the farm: -43.5 % geomean over 4 same-seed pairs; at the GLS edge
+(ouredge38_v24) 13104-13668 ns per call against v22's 23244-24120. No route on the board has had a store station whose completion is not joined in its
+block.
+
+**Routes:** research/data/suite/board/v24/ (4 specs, seeds 1-4: suite13t_s5a_v23mc's knob arm). Every route PASSED 4 / 4
+m50 draws rule-CLEAN, bits EQUIVALENT, ffmux-clean on the farm, nextpnr a18 (8eb763d9512916cd), sized in place
+(INPLACE=1). **Every spec has the trimmed fasm md5 of a rebuild that hit its farm sdf** (s1 locally and again
+on the farm by sc_v24s1; s2-s4 from ouredge38_v24's rebuilds), so board_rebuild.sh refuses any route the farm did not judge.
+The corner sanity check on s1 (sc_v24s1) passed at both points, slow and fast, with no runt and no x (research/data/corner/sc_v24s1).
+
+**Toolchain: as items 66-68, `TC=$HOME/dev2/proj/afpga-npnr/tc/x34`.** If x34 refuses a route for an sdf mismatch,
+stop after the first and send its rebuild.txt: a binary difference, not a board result.
+
+**Tree: exactly TREECOMMIT** (the commit after the one that adds this item; any later tree with the same bdc/,
+cells/ and research/tools/ rebuilds the same), with `build/frontend` copied from THAT checkout's
+`cloud/fixtures/frontend` (video_filter's fixture is v22's unrolled one, c730683e), dynamatic linked, as item 67.
+
+69. **Flow v24's video_filter on the board** -- one unattended run, about 2 h (4 in-place rebuilds of ~25 min; one call
+    each). `XRAY_DB` set. From the repo root:
+
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 cells/verify/toolchain.sh    # must pass
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_v24 research/tools/suite/board_suite.sh research/data/suite/board/v24 video_filter_s1 video_filter_s2 video_filter_s3 video_filter_s4
+
+    plus the August ring route in the same session (RO_FORCE=1), its median ratio pasted beside the result.
+    **Pass: the last line `board_suite: 4 of 4 kernels PASS`, exit 0.** Please send the log and
+    $HOME/runs/bq_v24/*/{rebuild.txt,board.log,judge.txt} back.
+    **Prediction, written before any run: 4 of 4 PASS, 4 of 4 calls; per call 0.93-0.98 x the farm GLS** (item 67:
+    0.950 / 0.955 geomean over seeds 1 / 2).
+    **A FAIL** is the first silicon counterexample to a loop-carried store token across controllers: send
+    $HOME/runs/bq_v24/video_filter_sS and cells/build/hw/video_filter_bench_gen/.
+
+**Dry run here (BQ_MOCK=1 BQ_SKIP_REBUILD=1):** 4 / 4 PASS, exit 0. Negative: MOCK_CORRUPT_MEM=0 (one word of the
+arrays read back after call 0 flipped) on s1 + s3: 0 of 2, "array 0 after the call differs from the C's", exit 1.
+(MOCK_CORRUPT=1, the return word, cannot fail here: video_filter returns nothing.)
 
 ## 2026-12-07: items 68a / 68b -- flow v22's new routes (memory loops unrolled and banked, fill's predicated store) and the arbiter tree on silicon: 52 + 32 routes, two unattended runs
 
