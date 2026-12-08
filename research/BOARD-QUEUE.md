@@ -217,6 +217,58 @@ negative control fails). Run it before the speed items.
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
 
+## 2026-12-08: item 70 -- the cross-block memory-order token on silicon (BDC_MEM_XBLOCK): 15 Dynamatic tests x 4 seeds = 60 routes, one unattended run
+
+**HOLD until research marks sc_xbs1 (the corner sanity check on the 15 seed-1 routes) in below; research removes this line.**
+
+**Why:** bdc's memory order across basic blocks has never run on silicon. Since 2d1b88e2a7 (on by default) a memory
+controller whose Dynamatic `deps` name accessors in different blocks gets one program-order token: it enters with start,
+is muxed at each block's entry by that block's control_merge index, passes the controller's stations in program order,
+is steered at the block's exit and joins ctrlEnd (research/data/memorder/xblock/README.md). Without it bdc refuses all 15
+of these tests ("a token across blocks pairs executions that need not alternate"), so they have no older route: on
+silicon they test correctness only. The independent audit (T259, claude/audit audit/REPORT.md, ON CALL 2026-12-08)
+CONFIRMED the order and found no deadlock on what it ran; its deadlock check (MIRS) is now a bdc refusal, and every one of
+these 15 emits byte for byte as before it (research/data/memorder/xblock/mirs/ident.txt). A routed negative control
+fails as it must (au_dw: with each block's first access taking no token, 4 / 4 seeds wrong on the farm; with the token
+4 / 4 right; research/data/memorder/xblock/README.md "xblock_neg RESULT").
+
+**Routes:** research/data/suite/board/xblock/ (60 specs: insertion_sort jacobi_1d_imper nested_conditionals_1
+nested_conditionals_2 path_profiling test_memory_3 _7 _8 _11 _13 _14 _15 _16 _17 wrap_if, seeds 1-4; MLIR= names each
+test's force-mc fixture in research/data/memorder/xblock/fixtures, as for item 68b's tree). Every route PASSED 4 / 4 m50
+draws with every array right after every call, rule-CLEAN, bits EQUIVALENT, ffmux-clean on the farm (xblock_cov,
+xblock_cov_r1, xblock_cov2), on nextpnr a18 (8eb763d9512916cd), sized in place (INPLACE=1). **Every spec has the trimmed
+fasm md5 of a rebuild that hit its farm sdf** (bqfill_xb 58 / 58 on the farm, 2 locally), so board_rebuild.sh refuses
+any route the farm did not judge. All 15 kernels return nothing: the judge reads every array back after every call and
+compares it with the C's.
+
+**Toolchain: as items 66-69, `TC=$HOME/dev2/proj/afpga-npnr/tc/x34`.** If x34 refuses a route for an sdf mismatch,
+stop after the first two and send their rebuild.txt: a binary difference, not a board result.
+
+**Tree: exactly TREEHASH** (the commit that adds this item; any later tree with the same bdc/, cells/ and research/tools/
+rebuilds the same), with `build/frontend` copied from THAT checkout's `cloud/fixtures/frontend`, dynamatic linked, as
+item 67.
+
+70. **The cross-block memory-order token on the board** -- one unattended run, about 15 h at item 66's pace (60 in-place
+    rebuilds of ~15 min; the calls take seconds), so overnight; the name list can be split in two runs (seeds 1-2, 3-4)
+    with two BQ_OUT dirs. `XRAY_DB` set. From the repo root:
+
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 cells/verify/toolchain.sh    # must pass
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_xblock research/tools/suite/board_suite.sh research/data/suite/board/xblock $(ls research/data/suite/board/xblock/*.spec | xargs -n1 basename | sed 's/\.spec$//') 2>&1 | tee ~/board_suite_xblock.log; echo "exit ${PIPESTATUS[0]}"
+
+    plus the August ring route in the same session (RO_FORCE=1), its median ratio pasted beside the result.
+    **Pass: the last line `board_suite: 60 of 60 kernels PASS`, exit 0.** Please send ~/board_suite_xblock.log and
+    $HOME/runs/bq_xblock/*/{rebuild.txt,board.log,judge.txt} back.
+    **Prediction, written 2026-12-08 before any run: 60 of 60 PASS, 228 of 228 calls (57 per seed); per call 0.93-0.98 x
+    the farm GLS** (item 67: 0.950 / 0.955 geomean over seeds 1 / 2).
+    **A FAIL** ("array M after the call differs from the C's") is the first silicon counterexample to the cross-block
+    token: send that kernel's $HOME/runs/bq_xblock/K_sS directory and its cells/build/hw/K_bench_gen/; research runs its
+    measured-band GLS on the decoded bits.
+
+**Dry run here (BQ_MOCK=1 BQ_SKIP_REBUILD=1, every spec):** 60 / 60 PASS, 228 calls, exit 0. Negatives, each 0 of 2,
+exit 1, "array 0 after the call differs from the C's": MOCK_CORRUPT_MEM=0 on insertion_sort_s1 + test_memory_17_s3,
+MOCK_CORRUPT_MEM=1 on wrap_if_s2 + nested_conditionals_2_s4. (MOCK_CORRUPT=1, the return word, cannot fail here: none of
+the 15 returns anything.)
+
 ## 2026-12-08: item 69 -- flow v24's video_filter on silicon: the three arrays' stores in one loop-carried token, 4 routes, one unattended run
 
 **Why:** flow v24 (research/data/suite/board/v24/README.md) changes one kernel, video_filter. BDC_STORE_LOOPTOKEN_MC=1
