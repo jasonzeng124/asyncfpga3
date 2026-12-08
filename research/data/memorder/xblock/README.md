@@ -154,3 +154,21 @@ test_memory_17 936 / 912 / 918 / 936, path_profiling 13104 / 13794 / 13602 / 132
 37614. So 15 of the 24 newly emitting tests are routed and pass on 4 seeds each (60 / 60 routes). The last 9 are
 xblock_cov3 (filed 2026-12-08). **Does not show:** silicon, the GLS edge, a speed comparison (no routed baseline exists:
 without the token bdc refuses these kernels).
+
+## Audit T259 (2026-12-08) and a negative control that can fail: au_dw / au_it
+The audit (claude/audit audit/REPORT.md, ON CALL 2026-12-08, answering research/ONCALL/audit.md at 28f18266cd): no REFUTED or
+OVERSTATED. The order is sound by construction (one token per call, every accessor takes it, it leaves a station only on
+the RAM's acknowledge, its route is the control's); no deadlock found on 266 own kernels (696 RTL runs, 0 wrong, 0
+timeouts); its static check of the 12-07 class (MIRS, audit/t259/mirs.py) flags exactly the 8 FA0 deadlocks with the
+handoff links removed and nothing on the current code; no fork of a new kind; BDC_STORE_LOOPTOKEN_MC=1 sound.
+It also showed that the briefed negative control (NEGJ) cannot fail on the 24 tests because other orderings cover them,
+and gave shapes where only the token orders. Two of them are kept here as tests:
+- kernels/au_dw: a do-while's exit load (`return a[i + m]`): the exit block has one predecessor, so the load's address
+  comes through a data cond_br alone.
+- kernels/au_it: a then-block loading a[t] right after its predecessor block stored a[i]. Written in unsigned arithmetic:
+  the audit's int form overflows on its own calls (UBSan), and a suite oracle must be UB-clean.
+Force-mc fixtures (dyn_forcemc.sh) in fixtures/, vectors research/data/suite/vec/au_{dw,it}.hex (written arrays filled with
+-900000 .. -800000, which the kernels never write; UB check clean at 1 and 2 runs per call).
+**RTL, the flow's exact form (neg/arm.sh, neg/rtl.txt):** default build (X) 8 / 8 PASS; NEGJ 8 / 8 FAIL with wrong values
+(au_dw 5 of 14 call-runs wrong, au_it 15 of 10 -- every run wrong, several fields each), in plain, ram-slow 40 and jitter 1 / 2.
+The routed form of this control is the request xblock_neg (2 kernels x 4 seeds x {X, NEGJ}).
