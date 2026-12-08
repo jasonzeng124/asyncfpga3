@@ -15636,3 +15636,8 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
   step 1). Census on 196 fixtures, plain and flow-exact, default vs =0: 145 identical, 43 refused by both (38 for an LSQ),
   8 newly emit (the xblock tests). No suite netlist changes. Next for step 1: the other 16 newly-emitting force-mc tests
   routed, and the suite entry "against Dynamatic as it builds them by default, with its LSQ".
+- 06:33 UTC: **xblock_cov2 FILED**: the 7 small-array force-mc tests xblock_cov left out (nested_conditionals_2,
+  test_memory_14-17, path_profiling, jacobi_1d_imper) x seeds 1-4, xblock_cov's body. Fixtures from dyn_forcemc.sh (it
+  reproduces 2 of xblock_cov's byte for byte), C and vectors by cov_vecs2.sh (UB-clean). Predicted 28 / 28 PASS.
+  Found on the way, harmless: research/data/suite/dynsrc/if_loop_{1,2}/*.c fail their README sha256 -- the vendored files
+  are CRLF, the committed copies LF (the README's hashes are the CRLF originals'). Same C; left as is, noted here.

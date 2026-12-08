@@ -60,4 +60,18 @@ cfae43a0a3decf5925572bc377a275a0cfd724af0d4f35062337578fe5f86ccb  test_memory_11
 9ba0f940e0b6a8e82209011441e63f537ac1c1f9883ef8667ed850ae80cfb1b6  nested_conditionals_1/nested_conditionals_1.h
 745a6db2fea8ccf67c75607e1dbc6d6b0ab4e60f93f95ef40fda2428e44964ad  wrap_if/wrap_if.c   (added 2026-12-07, xblock_cov: BDC_MEM_XBLOCK's routed check)
 8ab738452d0ae912ecd40fb878ba1124b0ed4a9b46af152d14528e97d9ff5e69  wrap_if/wrap_if.h
+8ce04f3af2e34285cd72ac185302798b6d2195bd07263913713f0dc2600684de  nested_conditionals_2/nested_conditionals_2.c   (added 2026-12-08, xblock_cov2: BDC_MEM_XBLOCK's routed check, the 7 small-array tests xblock_cov left)
+ec2c8ea2d7fc0d83810caa489e12ca571ee5f0654abd6797b81cc891ccac22e6  nested_conditionals_2/nested_conditionals_2.h
+6a8f5eeb952874aad96c740eb121a79b4485c3885095a5c0ca7e62f7894fc351  test_memory_14/test_memory_14.c   (added 2026-12-08, xblock_cov2: BDC_MEM_XBLOCK's routed check, the 7 small-array tests xblock_cov left)
+c2fd5827178ed1d9ef8de6c6865b5514682f0505fed4ee7152c35344d3cdd864  test_memory_14/test_memory_14.h
+6095d8aa4d256669d0e16d265c82dab8a91f4300d5880ed8ebdf6e531499e9ca  test_memory_15/test_memory_15.c   (added 2026-12-08, xblock_cov2: BDC_MEM_XBLOCK's routed check, the 7 small-array tests xblock_cov left)
+eaca73196c6cb6fed91a2c4baa8bc5b4c319a4353bb77e0662b4200e01ed7aa1  test_memory_15/test_memory_15.h
+9485bc1c87dd722e1b39eb8237f7edf474699326fdb0a75802c678665c5b9cec  test_memory_16/test_memory_16.c   (added 2026-12-08, xblock_cov2: BDC_MEM_XBLOCK's routed check, the 7 small-array tests xblock_cov left)
+3b10e32ed8adf53f00189071e319dba205a10e0abe37efd5c384c9cfaf8444a0  test_memory_16/test_memory_16.h
+159126729a5163f05f6963504a5d025b00ee0c0be26b7d9e6492d730e6acecf1  test_memory_17/test_memory_17.c   (added 2026-12-08, xblock_cov2: BDC_MEM_XBLOCK's routed check, the 7 small-array tests xblock_cov left)
+627c941108d9b6ccef57c08a531575dafc3924e1cfb868ae78f10eecae97ee48  test_memory_17/test_memory_17.h
+c12815710c434defd39f3084b5e4e7a22898823f53bce1be2b13082a64dc7107  path_profiling/path_profiling.c   (added 2026-12-08, xblock_cov2: BDC_MEM_XBLOCK's routed check, the 7 small-array tests xblock_cov left)
+328b8d235513c0c5b8a8416e31128c0c1f5e602190e540f73341042eede9455d  path_profiling/path_profiling.h
+6a040ee9e7d6e60099ae1184b9c9b51ca7ca62ff0d5ef2898e797c4007bed65f  jacobi_1d_imper/jacobi_1d_imper.c   (added 2026-12-08, xblock_cov2: BDC_MEM_XBLOCK's routed check, the 7 small-array tests xblock_cov left)
+b86f22d2232a4a53178338510060e08301b9e2a9e200f4af7ed9346a553e07c2  jacobi_1d_imper/jacobi_1d_imper.h
 ```
