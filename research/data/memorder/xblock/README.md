@@ -177,3 +177,32 @@ draws, rule-clean, EQUIVALENT, ffmux-clean, sdf 64d5c8dc, 2292 ns over 7 calls; 
 "MISMATCH in batch(es) 0,1,2,5,6" (5 of 7 calls wrong), rule-clean, EQUIVALENT, no runt, no x, sdf 6be4cd01. So on a
 routed GLS, with every rule clean, taking the token away gives wrong answers on this shape and keeping it gives right
 ones: the routed evidence for the token now has a control that is seen to fail. The farm's 16 tasks follow.
+
+## xblock_neg RESULT (farm, read 2026-12-08 09:5x UTC): au_dw as predicted; au_it's X arm FAILED on the vectors, not on the circuit
+
+Per task: neg/farm.txt (claude/cluster results/xblock_neg). nextpnr a18 8eb763d9512916cd on every task.
+
+- **au_dw: as predicted.** X (the token): 4 / 4 seeds PASS 4/4 draws, rule-clean, bits EQUIVALENT, every array right
+  after every call. NEGJ: 4 / 4 seeds FAIL 0/4, every draw 2 of 7 calls right, rule-clean, EQUIVALENT, no runt, no x.
+  The routed control fails as it must; with the token the same shape is right on every seed.
+- **au_it X: FAIL 0/4 on all 4 seeds, every draw "MISMATCH in batch(es) 2,4". Not a wrong answer: the vectors.** The
+  bench runs each call twice on the same arrays (GATE_NRUNS=2) and bench_gate.sh fails a batch whose runs did not
+  return one word (mism_st bit 0, the repeatability latch). au_it reads a[b[i]]; calls 2 and 4 had b[i] > i, a word
+  the first run of the call wrote before the second read it, so the C itself returns 7e940b5c after 1 run and
+  aec71888 after 2 (call 2), 52d9aa28 / cc630008 (call 4). In every batch of every draw the route's last-run word
+  equals the C's at 2 runs and every array read back equals the C's; batches 0, 1, 3 (b[i] <= i) passed whole. The
+  first run's word is not recoverable from these files (the GLS BENCHRES line carries no SIG), so au_it X is
+  **undecided**, not passed. memtb passed it in RTL (neg/rtl.txt) because memtb checks each run against that run's own
+  oracle word: it has no such latch. bicg was the known case of the same class (research/data/memorder/README.md:
+  memorder_cov runs it at GATE_NRUNS=1); I made au_it's vectors without checking for it.
+- **au_it NEGJ: FAIL 0/4 on seeds 1, 3, 4, "MEMORY wrong in batch(es) 0,1,2,3,4"** (wrong arrays in every batch,
+  including the 3 run-stable ones; the arrays fail before the latch matters). Seed 2 still running when read.
+
+**Fixes (2026-12-08):** (1) research/tools/suite/runstable.sh: does every call return one word on each of the bench's
+runs (oracle_mem.sh at 1 .. N runs)? suite_one.sh now runs it for every memory kernel at its GATE_NRUNS and refuses a
+file that fails (status=NO-ORACLE naming the call) before building a route. Identity: every suite memory file is
+run-stable at 5 runs (75 of 75), bicg at its GATE_NRUNS=1; it fails exactly au_it's old calls 2 and 4 and bicg at 2
+(runstable.txt). (2) au_it.hex calls 2 and 4: b changed so every b[i] > 0 is <= i (t == i, the word just stored, in
+5 places per call), arrays unchanged; run-stable at 2 and 5, UB-clean, 5 distinct answers. RTL arms at the new vectors
+(neg/rtl_v2.txt, the same duts): X 4 / 4 modes PASS, NEGJ 4 / 4 FAIL 15 of 15. au_it's two routed arms go again as
+xblock_neg2.

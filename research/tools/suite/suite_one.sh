@@ -121,6 +121,12 @@ if [ "$MEMV" = 1 ]; then
   ( cd "$R" && ORACLE_RUNS=${GATE_NRUNS:-2} ORACLE_MEMOUT="$O/memexp.txt" research/tools/suite/oracle_mem.sh "$K" "$V" ) > "$O/exp.txt" 2> "$O/oracle.err" \
     || fin "status=NO-ORACLE ($(head -1 "$O/oracle.err"))"
   export GATE_MEMEXP="$O/memexp.txt"   # bench_gate.sh: every array read back after each call must equal the C's
+  # 2026-12-08 (farm xblock_neg, au_it): a call whose return differs between the bench's runs (it reads a word an
+  # earlier run of the same call wrote) fails bench_gate.sh's repeatability latch on a RIGHT route. Refused before the
+  # route is built (research/tools/suite/runstable.sh). Unchanged: every suite memory file at 2..5 runs, and bicg at
+  # memorder_cov's GATE_NRUNS=1 (research/data/memorder/xblock/runstable.txt).
+  "$R/research/tools/suite/runstable.sh" "$K" "$V" "${GATE_NRUNS:-2}" > "$O/runstable.txt" 2>&1 \
+    || fin "status=NO-ORACLE ($(head -1 "$O/runstable.txt" | cut -c1-160))"
 else
   ( cd "$R" && $OR < "$V" ) > "$O/exp.txt" 2> "$O/oracle.err" || fin "status=NO-ORACLE ($(head -1 "$O/oracle.err"))"
   [ "$(grep -c . "$O/exp.txt")" = "$(grep -c . "$R/$V")" ] || fin "status=NO-ORACLE (line count)"
