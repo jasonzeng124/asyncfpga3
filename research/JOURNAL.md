@@ -15600,3 +15600,16 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
   routes is next: research/data/suite/board/u4 (16 specs from v24u4r's x4 arm, MLIR = the x4 fixture), ouredge38_u4
   written; countloop s5's rebuild is running here as its check before filing.
 - Retention: worktrees wtxb2, front_x4 and the local Dynamatic run's tree removed (results kept).
+### progress 06:19 (x4 input, both columns starting to land: **Dynamatic gains less than predicted; countloop ours / Dynamatic about 1.49, xorshift heading to about 1.3**)
+- **dynedge38_u4s 10 / 16, all OK** (farm countloop s1 9475 ps = the local run's):
+  - countloop s1-s4 edge 9475 / 9180 / 9675 / 9360 ps x 149 cycles: mean 1404 ns, x4 / x2 0.756 (predicted 0.71, 0.65-0.77).
+  - twoloops s1-s4 9640 / 9685 / 9745 / 11235 x 242: 2438 ns, 0.826 (predicted 0.74, 0.68-0.81: above).
+  - xorshift s1 11845 x 550 = 6515 ns against s1's x2 7286: 0.894 (predicted 0.63): its clock rose 64 %, the 4 copies'
+    shifts and xors chain into its one stage.
+  - quadrec s1 11070 x 139 = 1539 against 1843: 0.835 (predicted 0.70).
+- **Ours, local countloop s5 x4 (ouredge38_u4's check task): EDGE 2088 ns** (ship 2340; 86 lines removed; nextpnr a18),
+  inside the predicted 2030 +-10 %. research/data/ouredge38/local_u4_countloop_s5.
+- If the rest follows: countloop about 2090 / 1404 = 1.49 (v24 1.647), xorshift about 8490 / 6500 = 1.3 (1.715). The
+  lesson of 12-07 again: predict Dynamatic per kernel. My cycles-times-clock guess took the rolled -> x2 clock rise
+  (+4 .. +15 %) for x2 -> x4; it was +22 .. +64 %.
+- xblock_cov_r1 (tasks 14 / 15 again) running.
