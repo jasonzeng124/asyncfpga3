@@ -144,3 +144,27 @@ table_v24.txt.
   single loops (collatz, collatz64, countloop, fold64, iterative_division, quadrec, sqrtsub, twoloops, varshift, xorshift).
 - Seed 1's edge was also measured locally (research/data/ouredge38/local_v24_s1), with the same rung, latency and fasm
   md5s as the farm's.
+
+## Flow v25's row (2026-12-08 10:2x UTC): geomean 0.982, 7 kernels above 1.5x
+
+Flow v25 = v24 + research/tools/suite/suite_x4.sh as the per-kernel step: x4 where the x2 route's O share >= 0.5
+(research/tools/unroll/oshare.py; no kernel list; research/data/unroll4/README.md "FLOW v25 LANDED"). It changes four
+kernels' netlists, countloop / xorshift / twoloops / quadrec, whose x4 routes are v24u4r's seeds 5-8. Ours at the GLS
+edge: ouredge38_u4 (16 / 16 EDGE, each with a failing rung below it; nextpnr a18 8eb763d9512916cd). Dynamatic on the
+same x4 input at its GLS edge: dynedge38_u4s (16 / 16 OK, seeds 1-4, the image's nextpnr 6e5d224472232d5d). Every other
+kernel keeps its v24 row on both sides. Made by research/tools/headline38/assemble_v25.sh: ours_v25.tsv, dyn_v25.tsv,
+table_v25.txt.
+
+| kernel | v24: ours / Dyn (ns per call set) | v25: ours / Dyn | **ratio v24 -> v25** | v25 route extremes |
+|---|---|---|---|---|
+| countloop | 3057 / 1856 | 2094 / 1404 | 1.647 -> **1.492** | 1.415-1.553 |
+| xorshift | 13300 / 7755 (3 routes) | 9126 / 6136 | 1.715 -> **1.487** | 1.365-1.623 |
+| twoloops | 4779 / 2952 | 3459 / 2438 | 1.619 -> **1.419** | 1.240-1.533 |
+| quadrec | 3828 / 1832 | 2898 / 1592 | 2.089 -> **1.820** | 1.719-1.903 |
+
+- Both columns move: Dynamatic gains from x4 too (countloop 1856 -> 1404 ns), so the ratio falls less than our own
+  latency (countloop ours -31.5 %, ratio -9.4 %).
+- **Geomean over 36 kernels 0.996 -> 0.982.** Above 1.5x: 10 -> 7 (collatz, collatz64, fold64, iterative_division,
+  quadrec, sqrtsub, varshift). countloop and xorshift are just under (1.492, 1.487) with route extremes above 1.5.
+- Does NOT show: silicon for the x4 routes (board item 71 waits for sc_u4s5); the shipped column (0.607) is v24's
+  ship-to-ship figure carried with the same rows.
