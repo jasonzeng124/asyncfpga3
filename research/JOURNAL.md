@@ -15705,3 +15705,8 @@ Toolchain: (toolchain.sh next)   Seeds: n/a yet
   finished loops (trim-only resume, SHARED/state_xbcov4), corners off, 4 draws at once (a cnn draw ~1000 s of vvp per ms).
   Local check first: cnn s1 (TASK=1) in /tmp/bot/wt_cov4, nextpnr 8eb763d9512916cd, "trim-only" -- must rebuild sdf 914bab1e.
   BOARD-QUEUE 70b addendum pinned to tree a0fee2b37c.
+- 13:11 UTC: **xblock_cov4 local check: the trim-only resume rebuilds xblock_cov3's cnn s1 route byte for byte** ("trim-only: route
+  su_cnn_1_0 rebuilt, sdf 914bab1e (the loop's)", in place in 5 evaluations, nextpnr 8eb763d9512916cd). That part runs on to its
+  draws here at GATE_TBATCH 24 ms (DRAW_JOBS 4); the farm request will be array 2-8, filed when xblock_cov3's cnn s2-4 and
+  covariance s1-4 have ended (their loops still run: cnn s2-4 in trim / search, covariance in search) and their auto/ folders
+  are copied to SHARED/state_xbcov4 (the watcher copies each as it ends). polyn_mult s1 PASS 4/4 (xblock_cov3 28 / 36).
