@@ -15589,3 +15589,14 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
 - Does not show: Dynamatic on the x4 input, our edge, silicon, or new kernels. research/data/unroll4/README.md RESULT.
 - Next: v25 = v24 + x4 fixtures for those 4 kernels. Needs Dynamatic's edge on the x4 inputs (dynedge38 style) and our
   ouredge on the x4 routes first.
+### progress 05:40 (dynedge38_u4s FILED; its local task 1: **Dynamatic countloop s1 on the x4 input 9475 ps x 149 cycles = 1412 ns, x4 / x2 0.773 (clock +26 %)**)
+- dynedge38_u4s (e1ee8fe87c): Dynamatic's GLS edge on the x4 fixtures of the 4 selected kernels, 16 tasks, dynedge38_v22s's
+  body with a new staged export ($SHARED/dyn38/front_u4, research/data/dynsame/front_u4.txt: 4 / 4 ok, 0 calls differ).
+  Dynamatic's cycles x4 / x2: 0.616 / 0.546 / 0.645 / 0.607.
+- Its task 1, run here before filing: EDGE 9475 ps (first fail 9450), negctl FAIL, flip ok, 36 runs, nextpnr 6e5d224472232d5d
+  (the image's, as the column's). Against its x2 s1 (7545 x 242 = 1826 ns): 0.773, just above my 0.65-0.77; the clock
+  rose 26 %, the top of my +5 .. +25 %. research/data/dynsame/u4_local_t1_result.txt. One seed.
+- So x4 may move countloop's ratio after all: 1.647 -> about 1.42 if our edge follows our ship gain. Our edge on the x4
+  routes is next: research/data/suite/board/u4 (16 specs from v24u4r's x4 arm, MLIR = the x4 fixture), ouredge38_u4
+  written; countloop s5's rebuild is running here as its check before filing.
+- Retention: worktrees wtxb2, front_x4 and the local Dynamatic run's tree removed (results kept).
