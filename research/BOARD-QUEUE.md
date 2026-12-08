@@ -234,7 +234,7 @@ The corner sanity check on s1 (sc_v24s1) passed at both points, slow and fast, w
 **Toolchain: as items 66-68, `TC=$HOME/dev2/proj/afpga-npnr/tc/x34`.** If x34 refuses a route for an sdf mismatch,
 stop after the first and send its rebuild.txt: a binary difference, not a board result.
 
-**Tree: exactly TREECOMMIT** (the commit after the one that adds this item; any later tree with the same bdc/,
+**Tree: exactly 0f8e12ddef** (the commit that adds this item; any later tree with the same bdc/,
 cells/ and research/tools/ rebuilds the same), with `build/frontend` copied from THAT checkout's
 `cloud/fixtures/frontend` (video_filter's fixture is v22's unrolled one, c730683e), dynamatic linked, as item 67.
 
