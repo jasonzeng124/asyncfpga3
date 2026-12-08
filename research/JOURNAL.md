@@ -15724,3 +15724,15 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   4 ms covariance, corners off, DRAW_JOBS=4). Local check: TASK=5 (covariance s1) in /tmp/bot/wt_cov4 with SHARED pointed at
   SHARED/local_parts/xbcov4chk: task.txt names nextpnr 8eb763d9512916cd and "the loop had finished: trim-only"; its route is
   being rebuilt. Filing waits for "trim-only: route ... rebuilt, sdf 468e8092".
+- 19:39 UTC: **bdc: a store before a load on a 2-way memory port now emits** (e40b68d7f0; the refusal "a store chained before a load on an
+  arbitrated port" was test_memory_4's, the one force-mc test left refused for it). The store's completion is forked to the load's
+  token and its block's join (ss_fork, as for two stores and as the tree's chains do). **First RTL try deadlocked test_memory_4**
+  (TIMEOUT at call 0, flow and plain emit): the store station holds its operands until the load gives its token back, the load's
+  word feeds the next trip's store through a full 2-stage link, so the ring needed two values where its links hold one (VCD:
+  ustore0.z / tok / uload1.z pending, ulink_n_trueResult_8 full, umux1.y unconsumed). Fix: the store's address and data are links
+  of >= 2 stages, always (sl_oplink). **RTL now (research/data/memorder/sl/rtl.txt): test_memory_4 12 / 12 PASS, kernels/sl_raw
+  (new: a[b[i]] = s + i; s += 3 * a[c[i]], reads its own trip's store when c[i] == b[i]) 12 / 12 PASS, BDC_MEM_SL_NEG=1 (no token)
+  6 / 6 FAIL, 13 of 14 call-runs wrong.** 171 + 171 fixtures byte-identical, only the two newly emit. **sl_cov FILED** (12 tasks:
+  test_memory_4 X, sl_raw X, sl_raw NEG x seeds 1-4); local tasks 1 / 5 / 9 in /tmp/bot/wtsl started clean (nextpnr
+  8eb763d9512916cd; auto_size 70 / 98 / 92 lines: NEG lacks the operand links). Prediction in its header: X 8 / 8 PASS, NEG 4 / 4
+  wrong values. Open: whether the arbiter tree's store-then-load chains need the same links (no tree kernel has the shape).
