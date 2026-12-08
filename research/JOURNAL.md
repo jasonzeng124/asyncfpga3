@@ -15736,3 +15736,12 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   test_memory_4 X, sl_raw X, sl_raw NEG x seeds 1-4); local tasks 1 / 5 / 9 in /tmp/bot/wtsl started clean (nextpnr
   8eb763d9512916cd; auto_size 70 / 98 / 92 lines: NEG lacks the operand links). Prediction in its header: X 8 / 8 PASS, NEG 4 / 4
   wrong values. Open: whether the arbiter tree's store-then-load chains need the same links (no tree kernel has the shape).
+- 20:03 UTC: **the arbiter tree had the same deadlock, fixed the same way** (3f728fc4a1). kernels/sl_tree (test_memory_4's shape on a
+  3-accessor tree port: a[i] = x; x = a[i + 1]; s += 3 * a[i + 2]) TIMED OUT 12 / 12 in RTL on the existing tree (flow and plain
+  emit); a first form with an add between the load and the store passed, which is why the tree's 9 kernels never showed it. Now
+  a tree store with a load after it on its block's chain gets the same operand links (tree_sl): sl_tree 12 / 12 PASS; the tree's
+  own RTL suite keeps every verdict (research/data/memorder/sl/tree_rtl.txt; pivot / test_memory_6 negatives still FAIL; pivot
+  +1.8 % RTL cycles); flow emission changes pivot and sl_tree only, plain emission also 6 suite kernels the flow banks (RTL 6 / 6
+  PASS). **sl_cov2 FILED** (sl_tree and pivot x seeds 1-4; local tasks 1 / 5 in /tmp/bot/wtsl2 started clean, nextpnr
+  8eb763d9512916cd, 103 / 88 lines). Prediction: 8 / 8 PASS; pivot's call latency -5 .. +8 % of tree_cov's (flow v21, so not a
+  clean A/B). xblock_cov4's local check is still rebuilding covariance s1's route (nextpnr since 19:07).
