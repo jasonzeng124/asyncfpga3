@@ -62,6 +62,11 @@ the bank's adoption).
   wrong in batches 0, 1, 4, 5), none a hang. Two of NEG's 16 draws PASS (s3: 2 / 4): without the token the order is a
   race the delays decide, so one draw would not have shown it.** sl_raw X s1's draw 10101 runt: research/data/ceret/srcfork.
 - sl_cov2: sl_tree, pivot x seeds 1-4. Prediction: 8 / 8 PASS; pivot's call latency -5 .. +8 % of tree_cov's.
+  **Result (complete 8 / 8): 8 / 8 PASS 4/4 rule-clean EQUIVALENT, 0 runts. sl_tree call sum 1134-1218 ns. pivot 5766 / 5580 /
+  5682 / 6198 ns against tree_cov's 6402 / 6228 / 6210 / 6600: -9.9 / -10.4 / -8.5 / -6.1 %, mean -8.7 %, OUTSIDE the -5 .. +8 %
+  predicted.** The control was not isolated: tree_cov ran flow v21, sl_cov2 v24 / v25 with BDC_MEM_XBLOCK=1 and
+  BDC_STORE_LOOPTOKEN_MC=1, so the gain belongs to those versions as much as to anything here; tree_sl's own cost is RTL's
+  +1.8 % cycles. luts 1975-1996 (tree_cov 1851-1856: +124 .. +140, the store operand links and the versions).
 - sl_cov3: sl_xb x seeds 1-4. Prediction: 4 / 4 PASS. **Result (collected 21:21): s1 / s2 / s4 PASS 4/4 rule-clean EQUIVALENT,
   0 runts (narrowest pulse 2.3 ns), call sum 1074 / 1050 / 1026 ns; s1 = the local route (sdf 50553f55). s3 preempted twice,
   no result: refiled alone as sl_cov3r.** sl_cov3r (21:49): s3 PASS 4/4 rule-clean EQUIVALENT, 0 runts, call sum 1050 ns,
