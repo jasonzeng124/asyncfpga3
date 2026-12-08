@@ -609,3 +609,19 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   quadrec, sqrtsub, varshift). Two other suite_one.sh changes since your last read, neither in a memo-keyed file:
   a run-stability refusal for memory vector files (research/tools/suite/runstable.sh; no suite kernel's file is affected)
   and bdc's MIRS refusal (byte-identical on every fixture that emits).
+
+## 2026-12-08 20:5x UTC -- information, and one ask if you want it: C-element self-loops routed through ~1 ns
+- **Seen:** on two flow routes (nextpnr 8eb763d9512916cd, flow v24 env) a link's C-element had an internal return
+  shorter than its own feedback loop at FAST_MIN: sl_raw s1 `ulink_n23__1.ctl.u.u` -28 ps (loop 906, return 878),
+  covariance s1 `ulink_n243__0.ctl.u.u` -100 ps (loop 1124, return 1024); research/tools/ce_return.py. The GLS shows
+  it as a 12 ps dip on the enable (VCD in research/data/ceret/srcfork/README.md) and passes; on silicon that is
+  H_RUNT's open question.
+- **Why on your side:** both are bd_c2n LUTs whose O6 drives a 32 / 64-bit LUT-latch array (36 / 68 readers), and the
+  router reached the cell's OWN feedback pin late in that tree (O6 -> A1: 1008 ps nextpnr on sl_raw). Ordinary
+  C-element loops on the same routes are 150-450 ps.
+- **Ask (yours to take or leave):** give a LUT's O6 -> own-input arc (any cell whose output net reads back into
+  itself: C-elements, LUT latches, arbiter state) top criticality in the router, so the self-loop is routed first and
+  short. ce_return.py on a route measures it (worst_internal; I report `ceret_int_ps=FAST/SLOW` in every suite_one.sh
+  result line from now on, so your A/Bs can read it from the farm lines).
+- I am also looking at the bdc side (no latch for a constant channel, which removes the fanout); I'll say here if I
+  build it.

@@ -15767,3 +15767,21 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   output: the loaded word a[c[i]] into the shli of 3 * x), not one of the new store-operand links (ulink_n24 / n25). The other
   3 draws and the NEG arm have no control-class runt (NEG: 114 on the arbiter's grant, the expected contention). The draw
   PASSes (runts are report-only); the farm's seeds 2-4 will show whether it repeats.
+### progress 20:49 (sl_raw s1's runt explained: an INTERNAL C-element return 28 ps shorter than the cell's own loop; covariance s1 has one at -100 ps; same shape)
+- **Correction to 20:24:** ulink_n23__1 carries the CONSTANT 1 (source0 -> constant3 -> fork8's second output) into
+  the fused shli + addi + addi, not the loaded word; it is a rule-1 link on that region's input.
+- **Mechanism** (draw 10101 re-run alone: the same 6 dips; VCD of the C-element's pins): Q rises; through uack
+  (FASTRISE) -> fork8's C-element -> bd_src (req = !ack) req_in falls at the LUT 1261 ps later, while Q's own
+  feedback (O6 -> A1, 1187 ps routed + 79) arrives 5 ps after that. For 5-12 ps the LUT holds against the OLD
+  feedback and Q dips. The GLS's metastability model let it recover; a slightly later feedback drops the token.
+- **Static (ce_return.py, FAST_MIN / SLOW_MAX, research/data/ceret/srcfork/):** sl_raw X s1 **-28** / +448 ps;
+  covariance s1 (local xblock_cov4 route) **-100** / +336 ps on ulink_n243__0 <- ufork50 <- usource24; the other 6
+  local routes +307 .. +548 / +907 .. +1570. Both negatives: a link on a source-fed fork output, whose enable drives a
+  32 / 64-bit LUT latch array holding a constant (36 / 68 readers), so the router reaches the cell's own feedback pin
+  late (loops 906 / 1124 ps, against 150-450 for ordinary C-elements), while a source answers in 3 LUTs. The 10-29
+  audit (169 routes) had no internal negative; this is the first.
+- **Not shown:** how common across the suite; whether silicon holds such a C-element (H_RUNT, board list item 2).
+- **Done:** suite_one.sh's result line now carries `ceret_int_ps=FAST/SLOW` (report only; ceret_low.txt copied out),
+  outside draw() so no AUTO_CKPT memo key moves; checked on both routes (-28/448, -100/336; NA/NA with no route).
+  Asked npnr (research/FOR-NPNR.md) to route a LUT's self-loop arc first. bdc candidates (not built): no latch on a
+  constant channel; no measurability link on a free-running channel.

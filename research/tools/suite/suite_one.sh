@@ -170,7 +170,25 @@ lat=$(grep BENCHRES "$RD/run.log" 2>/dev/null | grep -o 'latmax=[0-9]*' | cut -d
 # to the line (absent otherwise, so the default line is unchanged)
 P0=$(grep -o 'P=[0-9A-Z]*' "$RUNS/auto/$N/it_${IT}_untrimmed.txt" 2>/dev/null | head -1 | cut -d= -f2)
 TR=""; [ -n "$P0" ] && TR=" P_untrimmed=$P0 trims=$(cat "$RUNS/auto/$N/trim_$IT.txt" 2>/dev/null | grep -c .)"
-base="P=${P:-NA}$TR lat_max_cyc=${lat:-NA} luts=$luts sdf=$md5 rule=$RULE it=$IT bits=$eq $ff$RW"
+# The C-element return audit on the judged route (research/tools/ce_return.py; 2026-12-08,
+# research/data/ceret/srcfork/README.md): REPORT ONLY. ceret_int_ps=FAST/SLOW is the worst INTERNAL margin (the shortest
+# return from a C-element's output back to one of its other inputs, minus its own feedback loop) at FAST_MIN / SLOW_MAX;
+# negative = an input can change before the cell's own feedback has held its new state. The GLS's runt model accepts
+# that (sl_raw s1: -28 ps, a 12 ps dip, PASS); whether silicon does is H_RUNT's question. The per-cell tables are
+# ceret_{fast_min,slow_max}.tsv beside this result; ceret_low.txt holds their rows under 500 ps.
+CR=""
+if [ -f "$RD/xray.sdf" ]; then
+  for c in fast_min slow_max; do
+    python3 "$R/research/tools/ce_return.py" "$HW/${D}_routed.json" "$RD/xray.sdf" --corner $c --dut-prefix bridge_i.udut. \
+      --tsv "$O/ceret_$c.tsv" > "$O/ceret_$c.log" 2>&1 || :
+  done
+  # the rows under 500 ps at either corner, the one file a request copies out (its *.txt)
+  for c in fast_min slow_max; do awk -F'\t' -v c=$c 'NR > 1 && $9 != "-" && $9 + 0 < 500 {print c "\t" $0}' "$O/ceret_$c.tsv" 2>/dev/null
+  done > "$O/ceret_low.txt"
+  cwi() { sed -n 's/^CE_RETURN .*worst_internal=\([-0-9]*\).*/\1/p' "$O/ceret_$1.log" 2>/dev/null | tail -1; }
+  CR=" ceret_int_ps=$(cwi fast_min | grep . || echo NA)/$(cwi slow_max | grep . || echo NA)"
+fi
+base="P=${P:-NA}$TR lat_max_cyc=${lat:-NA} luts=$luts sdf=$md5 rule=$RULE it=$IT bits=$eq $ff$RW$CR"
 if [ "$eq" != EQUIVALENT ] || [ "$ff" != ffmux-clean ]; then fin "status=NOT-A-BOARD-ROUTE $base"; fi
 # DRAW_JOBS draws at a time (default 1); each draw has its own work directory and draw file
 # GATE_RUNTS=1 by default (report only: the verdict line gains a "runts" field, a pass stays a pass; subagent steerrunt,

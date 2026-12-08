@@ -1,0 +1,44 @@
+# Internal C-element returns below the cell's own loop: links fed by a source's fork (2026-12-08)
+
+## What was seen
+- **The runt:** sl_raw X seed 1 (sl_cov task 5 run locally; sdf f72f6783; nextpnr 8eb763d9512916cd) draw 10101 of 4
+  (m50) reported 6 low dips of 12-214 ps on `ulink_n23__1.ctl.u.u`: the C-element (= latch enable and `req_out`) of
+  the link on fork8's second output. Run again alone it gave the same 6 pulses (sl_raw_s1_d10101_runts.txt, batch 0).
+  The draw PASSES (runts are report-only); the other 3 draws have no pulse narrower than 3.1 ns.
+- **The channel:** `%21 = source; %22 = constant %21 (1); %23:2 = fork %22`. `n23__1` carries the constant 1 into
+  the fused shli + addi + addi (`3 * x + s`), which joins it but never reads its data (the shift is folded as `<< 1`).
+  It is a rule-1 (measurability) link on a fused region's external input.
+- **The mechanism (VCD of the C-element's pins, dump_n23.v; times relative to the 12 ps dip):** c_next falls at the
+  pin (-1342), Q rises (-1261); Q's rise goes through uack (FASTRISE) -> fork8's C-element -> bd_src (`req = !ack`)
+  and req_in falls at its pin at -66 (reaching O6 at 0); Q's own feedback reaches A1 at -74 and O6 at +5. So for
+  ~5-12 ps the LUT evaluates the new req_in against the OLD feedback value: the hold term reads 0 and Q dips. Return
+  1261 ps against a loop of 1266 ps. The GLS's metastability model let Q recover; a later feedback would have dropped
+  the token.
+- **Why this link:** the return is short because a source answers at once (3 LUTs: uack, fork, source), and the
+  loop is long because the C-element drives a 32-bit LUT latch array holding a constant: its output net has 36 readers
+  (68 on covariance's 64-bit case), and the router reaches the cell's own feedback pin late in that tree
+  (O6 -> A1 1008 ps nextpnr, 1187 ps in this draw; ordinary C-element loops here are 150-450 ps).
+
+## Static audit (research/tools/ce_return.py, prjxray SDF of each route, --dut-prefix bridge_i.udut.)
+summary.tsv: 8 local routes x 2 corners (n_ce = C-elements with a return found within loop + 5 ns).
+| route | FAST_MIN worst internal | SLOW_MAX |
+|---|---|---|
+| sl_raw X s1 (sl_cov t5) | **-28 ps** (ulink_n23__1, loop 906, return 878) | +448 |
+| covariance s1 (xblock_cov4 t1, local) | **-100 ps** (ulink_n243__0 <- ufork50 <- usource24, loop 1124, return 1024) | +336 |
+| sl_raw NEG s1, test_memory_4 s1, sl_tree s1, sl_xb s1, pivot s1 (2 routes) | +307 .. +548 | +907 .. +1570 |
+Both negatives are the same shape: a link on a fork output of a source-fed constant, with a long self loop. Source-fed
+links' returns are 800-1300 ps at FAST_MIN on these routes and their loops 250-1124 ps; covariance has 16 of them,
+6 under +500 ps, the negative included (lowest_fast_min.tsv). The first audit (JOURNAL, session of 2026-10-29, progress 23:56 "C-element return-path audit": 169 routes, internal worst
++145 ps) found none: this is the first internal negative.
+
+## What it means and does not show
+- The GLS passes these routes because its runt model holds a C-element through a reversal shorter than its loop.
+  Whether a LUT C-element on silicon does is board list item 2 (H_RUNT), never run. Until it is, a negative internal
+  return is a route that works only if that model is right.
+- Not shown: how common it is across the suite (8 routes here). From now on every flow task reports it:
+  suite_one.sh's result line carries `ceret_int_ps=FAST/SLOW`, and ceret_low.txt (rows under 500 ps) is copied out.
+- Fix candidates, none built: (1) nextpnr: treat a C-element's O6 -> own-pin arc as most critical (asked,
+  research/FOR-NPNR.md 2026-12-08); (2) bdc: no latch for a channel whose value is a compile-time constant (a source
+  tree), which removes the fanout; (3) bdc: no measurability link on a free-running channel, or BDC_SPLIT_SOURCES
+  (measured 2026-11: helps ipow, hurts collatz / collatz64); (4) the flow: a negative FAST_MIN internal return
+  re-places with the next seed, as a missed bench clock does.
