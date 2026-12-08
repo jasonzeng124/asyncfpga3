@@ -15629,3 +15629,6 @@ Not shown: silicon (68a / 68b); within-die scatter beyond the 10 % derate.
 - The x4 fixtures' memo rows (12, "none ... unroll4", as v24u4r appended them at run time) are now in cache_v11.tsv.
 - Local checks (worktrees wtx4a / wtx4b at 4846eddd0b + these files, npnr_a18): countloop s5 must ship form=x4 with
   v24u4r's x4 route (sdf 6a953394) after its x2 route (ffc218c2); varshift s5 must ship form=x2 (oshare about 0.15).
+- 06:27 UTC: **xblock_cov 32 / 32 PASS** (the rerun xblock_cov_r1's tasks 14 / 15, test_memory_8 s2 / s3, PASS 4/4 rule-clean
+  EQUIVALENT). The cross-block memory token routes and passes every array check on all 8 tests x 4 seeds.
+  research/data/memorder/xblock/README.md RESULT, routed_cov.txt. Not shown: silicon, the edge.

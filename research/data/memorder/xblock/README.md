@@ -122,3 +122,15 @@ With both fixes (results_fix.txt, the last line per run; F arm = FA):
 The request's local pre-filing task, insertion_sort s1 (local_t1/), was the first routed result for the token: PASS 4/4
 draws, rule-clean, bits EQUIVALENT, ffmux-clean, sdf a9a2d640, 5 calls per draw ("void: arrays only": every array
 checked after every call against the C). The farm's 32 tasks follow; the prediction is in the request's header.
+
+**RESULT (2026-12-08): 32 / 32 PASS**, every task 4 / 4 m50 draws with every array right after every call, rule-clean,
+bits EQUIVALENT, ffmux-clean (routed_cov.txt, one line per task). The prediction (at most 2 lost to non-ordering
+causes) held: the two the first run lost (tasks 14 / 15, test_memory_8 s2 / s3, FAILED in 2 / 7 s with empty logs, an
+infrastructure failure) PASSED when filed again unchanged (xblock_cov_r1; no bdc / cells / tools change in between).
+Call latency summed over the calls, seeds 1-4 (ns): insertion_sort 5286 / 5274 / 5304 / 5370, test_memory_3 1062 / 1032 /
+1002 / 984, test_memory_7 1362 / 1320 / 1332 / 1314, test_memory_8 1356 / 1338 / 1356 / 1332, test_memory_11 1116 / 1044 /
+1116 / 1122, test_memory_13 1008 / 984 / 960 / 984, nested_conditionals_1 16098 / 16800 / 16176 / 16320, wrap_if 11982 /
+12252 / 11952 / 12492.
+**Does not show:** silicon; the GLS edge; the other 16 force-mc tests routed (they are covered by the RTL sweep above
+only); a speed comparison (these kernels have no x-block-free routed baseline: without the token they need an LSQ or
+are refused).
