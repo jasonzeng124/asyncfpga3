@@ -15756,3 +15756,14 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   Dynamatic's MC). sl_xb 12 / 12 PASS; every other fixture byte-identical to 1b2198c223. **sl_cov3 FILED** (sl_xb x 4 seeds; its
   local task 1 first stopped on a guard copied from sl_cov2 that wants a deps list -- sl_xb has none -- fixed before pushing,
   then started clean: 136 lines, nextpnr 8eb763d9512916cd).
+### progress 20:23 (first routed results of the store-before-load work: local seed 1 of sl_cov / sl_cov2 as predicted)
+- **Local s1 (nextpnr 8eb763d9512916cd, flow v24 / v25 env, m50 draws):** test_memory_4 X PASS 4/4 rule-clean EQUIVALENT ffmux-clean
+  (sdf c257869b, 684 ns over 7 calls, no runt); sl_raw X PASS 4/4 (f72f6783, 3750 ns); **sl_raw NEG FAIL 0/4 with wrong values**
+  (9f8758fd: MISMATCH in batch 3 and MEMORY wrong in batches 0, 1, 4, 5 in every draw; runs completed, no hang); sl_tree PASS 4/4
+  (cb41d858, 1170 ns, no runt). So on a routed GLS with every rule clean, taking the token away gives wrong arrays on sl_raw and
+  keeping it gives right ones.
+- **To explain before any board item:** sl_raw X s1 draw 10101 (of 4) reports runts 4 / 6 / 6 (<150 / 500 / 1000 ps) on ONE net,
+  ulink_n23__1.ctl.u.u (6 pulses, narrowest 12 ps, loops <= 1266 ps): the control node of a fork-output link (fork8's second
+  output: the loaded word a[c[i]] into the shli of 3 * x), not one of the new store-operand links (ulink_n24 / n25). The other
+  3 draws and the NEG arm have no control-class runt (NEG: 114 on the arbiter's grant, the expected contention). The draw
+  PASSes (runts are report-only); the farm's seeds 2-4 will show whether it repeats.
