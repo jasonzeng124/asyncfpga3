@@ -15833,3 +15833,8 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   **srclit_u4r 8 / 36 (all xorshift):** 8 / 8 PASS 4/4 rule-clean, 0 runts; luts x4 -382 .. -425 (mean 106 % of the 372 bits),
   x2 -181 .. -207 (103 % of 186); call sum x4 mean -1.8 % (-7.2 .. +4.5), x2 -3.6 % (-7.9 .. +0.3); worst internal C-element
   return +326 .. +454 ps FAST_MIN; the lowest literal link +390 ps (s6's ulink_n54__0). Every predicted point holds so far.
+- 22:40 UTC: **literal links' RTL complete: 61 / 62 changed fixtures PASS in both arms, cycles identical in all 61 pairs** (gemver
+  unjudgeable in both). **srclit_u4r 9 / 36:** twoloops x4 s5 PASS 4/4, 0 runts, luts -397 (91 % of 434 bits), call -4.0 %; its
+  worst internal C-element return is **-21 ps FAST_MIN** (+136 SLOW_MAX) on a pipe stage feeding umux24's join (loop 663 ps
+  from its latch array, return 642 through two LUTs) -- not a literal link. The general mechanism stays; the literal-link fix
+  removes its shortest-return class. Within the prediction's allowance (<= 2 of 36 below 0). README section added.

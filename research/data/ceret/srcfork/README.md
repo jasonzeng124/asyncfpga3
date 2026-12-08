@@ -51,12 +51,19 @@ unchanged (it is on the return). It does not touch BDC_SPLIT_SOURCES (opt-in; it
   of 214 fixtures change (plain / flow), 114 + 114 identical, 43 refused by both; extra fixtures: image_resize_x2,
   sl_raw, sl_tree, matrix_power, triangular change; x4 (research/data/unroll4) 10 of 12 change (= frontend_u4's bytes).
 - **RTL** (tools/rtl.sh: the flow's form, v24 / v25 env, against the C, every array read back; rtl_list.txt = the 62
-  changed flow-form fixtures; rtl_new.txt with the change, rtl_head.txt without): **60 of 62 PASS in both arms with
-  IDENTICAL bench cycles in every pair**; gemver is not judgeable in either (gen_bench.py: 9 memories, the host path
-  addresses 8); cnn still running (appended when done).
+  changed flow-form fixtures; rtl_new.txt with the change, rtl_head.txt without): **61 of 62 PASS in both arms with
+  IDENTICAL bench cycles in every pair** (cnn 877472 cycles, arrays only); gemver is not judgeable in either
+  (gen_bench.py: 9 memories, the host path addresses 8).
 - **First routes** (local checks of the A/B requests, nextpnr 8eb763d9512916cd, iteration 0): sl_raw s1 luts 1865
   (sl_cov's s1 1934), ce_return worst internal +691 / +1784 ps (FAST_MIN / SLOW_MAX; was -28 / +448), ulink_n23__0 /
   n23__1 loops 204 / 183 ps (was 448 / 906); xorshift x4 s5 luts 3288 (v24u4r's final route 3677), worst internal
   +430 / +1235, its 12 literal links' loops 158-229 ps, margins +747 .. +1204.
 - **Routed A/B filed:** srclit_u4r (v24u4r's 9 touched arms x seeds 5-8, control = v24u4r's own tasks) and srclit_sl
   (sl_raw X s1-4, control = sl_cov tasks 5-8); predictions in their headers.
+
+## The general class is still there (srclit_u4r task 9, twoloops x4 s5, 2026-12-08 22:33)
+ce_return -21 ps FAST_MIN (+136 SLOW_MAX) on `ulink_n_falseResult_61.many.stage[1].u.ctl.u.u` -- a pipe stage's C-element
+(loop 663 ps: it drives its stage's latch array) whose reader, umux24's input join, answers through two LUTs (uj0, ua0;
+return 642). No literal link is involved: the literal-link fix removes the one class whose return is shortest, not the
+mechanism (a wide enable net lengthens the C-element's own feedback). 0 runts in that route's 4 draws. The general fix is
+the router's (research/FOR-NPNR.md 2026-12-08) or a route check that re-places; neither is built.
