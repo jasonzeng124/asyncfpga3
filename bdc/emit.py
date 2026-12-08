@@ -259,6 +259,12 @@ PSTORE_NEG = os.environ.get("BDC_PSTORE_NEG", "")
 # block's accesses: a dependence the chain was carrying (research/data/tree: test_memory_5's a[i-1] read after the
 # previous trip's write) can read a stale word. The deps check still passes (it trusts the chain this switch removes),
 # and the chain-order monitor is still emitted, so it is seen to fire.
+# BDC_MEM_SL_NEG=1: THE STORE-BEFORE-LOAD FORK'S NEGATIVE CONTROL, WRONG ON PURPOSE (2026-12-08) -- a 2-way arbitrated port
+# whose first accessor is a store with a completion channel and whose second is a LOAD gets two plain stations: no token,
+# no fork (the store's completion goes to its block's join alone), so the load may take the port before the store of
+# its own trip and read a stale word (kernels/sl_raw: c[i] == b[i]). The deps check still passes: it trusts the chain this
+# switch removes. Never for a build anyone believes.
+MEM_SL_NEG = os.environ.get("BDC_MEM_SL_NEG", "0") == "1"
 TREE_NEG = os.environ.get("BDC_TREE_NEG", "")
 if TREE_NEG not in ("", "nochain"):
     raise SystemExit(f"BDC_TREE_NEG={TREE_NEG!r}: nochain or unset")
@@ -3851,6 +3857,20 @@ class Emitter:
                 LINK_DEPTHS[f"ulink_{vname(v)}"] = max(LINK_DEPTHS.get(f"ulink_{vname(v)}", 0), STORE_OPLINK)
             print(f"emit: BDC_STORE_OPLINK: {func.name}: {STORE_OPLINK} stage(s) on "
                   f"{sorted('ulink_' + vname(v) for v in add)}", file=sys.stderr)
+        if self.sl_oplink:
+            # THE STORE-BEFORE-LOAD FORK (ss_fork with a load second; 2026-12-08): the store's station releases its operands
+            # only when the load has taken its token, and the load gives the token back only when its word has been
+            # taken. Where that word feeds the next trip's store (test_memory_4: a[i] = x; x = a[i + 1]), the ring through
+            # it has to hold two values at once -- the one the store still holds and the load's new one -- and the
+            # links the ring analysis places for one value deadlock it (RTL: test_memory_4 TIMEOUT at call 0, plain and
+            # flow emit). Links on the store's address and data (BDC_STORE_OPLINK's mechanism, at least 2 stages) give
+            # the next trip's operands a place to wait; the order S(k) L(k) S(k+1) is the station's, unchanged.
+            add = {v for v in self.sl_oplink if v in self.ch and v not in self.mem_absorbed}
+            self.linked = set(self.linked) | add
+            for v in add:
+                LINK_DEPTHS[f"ulink_{vname(v)}"] = max(LINK_DEPTHS.get(f"ulink_{vname(v)}", 0), max(2, STORE_OPLINK))
+            print(f"emit: store-before-load fork: {func.name}: {max(2, STORE_OPLINK)} stage(s) on "
+                  f"{sorted('ulink_' + vname(v) for v in add)}", file=sys.stderr)
         if MEM_XBLOCK_DECOUPLE and self.xblock_plan:
             # BDC_MEM_XBLOCK_DECOUPLE (see the knob): the threaded controllers' stores' operands and the token's taps of
             # the control become links of N stages
@@ -4029,6 +4049,7 @@ class Emitter:
         self.accessor_info = {}
         self.mc_info = {}
         self.store_oplink = set()
+        self.sl_oplink = set()      # the store-before-load fork's store operands (always links: see ss_fork)
         self.xblock_oplink = set()
         chain_of = {}     # accessor node index -> (mc_inst, accessors, one program-order chain?, why not): _check_deps_on_chain
 
@@ -4138,17 +4159,23 @@ class Emitter:
             # load-first port forks a load's z (_op_store, z_fork).  Program order holds by the station's release
             # rule: the first store releases its operands only when the fork's C-element sees both acknowledges,
             # and the second store acknowledges its token only when its own completion is acknowledged, so the
-            # port serves S0(k) S1(k) S0(k+1) ...  A store before a LOAD stays refused (not built, not checked).
+            # port serves S0(k) S1(k) S0(k+1) ...  A store before a LOAD takes the same fork (2026-12-08; the arbiter
+            # tree's chains already fork a store's completion to a following load the same way): the load is the
+            # chained station, so it requests the port only after the store's z, and the store releases its operands
+            # only when the load has taken its token -- S(k) L(k) S(k+1) ... (test_memory_4; research/data/memorder/sl).
             ss_fork = (arb and not tree and not xb and nodes[ordered[0]].op == "store" and len(nodes[ordered[0]].results) == 3
-                       and nodes[ordered[1]].op == "store" and not ps_pair)
+                       and nodes[ordered[1]].op in ("store", "load") and not ps_pair)
+            sl_neg = MEM_SL_NEG and ss_fork and nodes[ordered[1]].op == "load"
+            if sl_neg:
+                ss_fork = False                           # BDC_MEM_SL_NEG: the negative control (two plain stations;
+                                                          # 'chained' stays, so the deps check trusts the chain as built)
+                print(f"emit: BDC_MEM_SL_NEG: {node.attrs.get('handshake.name', '?')}: store / load unchained "
+                      f"(NEGATIVE CONTROL)", file=sys.stderr)
             if (arb and not tree and not xb and nodes[ordered[0]].op == "store" and len(nodes[ordered[0]].results) == 3
-                    and not ss_fork and not ps_pair):
+                    and not ss_fork and not ps_pair and not sl_neg):
                 raise EmitError(
-                    f"mem_controller at line {node.src_line}: a store chained "
-                    f"before a load on an arbitrated port. Its completion "
-                    f"would have to reach both the load's program-order token "
-                    f"and its block's completion join (store_completion_"
-                    f"rewrite): a fork that is not built or verified")
+                    f"mem_controller at line {node.src_line}: a store with a completion channel chained before "
+                    f"a {nodes[ordered[1]].op} on an arbitrated port: no fork is built for that pair")
 
             mc_inst = instname(node, mc_idx)
             memend = node.results[-1]
@@ -4234,7 +4261,7 @@ class Emitter:
                     tq, ta = tlink_in.get(k, (None, None))
                     rdata = f"{mc_inst}_rdata"
                 else:
-                    slot, seq, first = k, chained and k > 0, k == 0
+                    slot, seq, first = k, chained and k > 0 and not sl_neg, k == 0
                     tq, ta, rdata = tok_req, tok_ack, f"{mc_inst}_rdata"
                 addr_res = acc.results[0]
                 info = {
@@ -4262,8 +4289,10 @@ class Emitter:
                         print(f"emit: BDC_MEM_TOKLINK: {mc_inst}: no latch (an accessor is not MC with no deps)",
                               file=sys.stderr)
                 elif arb and first and ss_fork:
-                    info["z_fork"] = (tok_req, tok_ack)   # _op_store: z -> {the second store's token, its completion}
-                elif arb and first and not load_first and chained:
+                    info["z_fork"] = (tok_req, tok_ack)   # _op_store: z -> {the second accessor's token, its completion}
+                    if nodes[ordered[1]].op == "load":
+                        self.sl_oplink.update(acc.operands[:2])   # the store's address and data: links (see sl_oplink)
+                elif arb and first and not load_first and chained and not sl_neg:
                     info["z_req_net"] = tok_req
                     info["z_ack_net"] = tok_ack
                 if tree and k in tlink_out:
@@ -4299,7 +4328,7 @@ class Emitter:
                 accessors_desc.append((acc.op, addr_res))
 
             self.mc_info[memend] = {
-                "aw": aw, "dw": dw, "slots": n, "arb": arb, "chained": chained,
+                "aw": aw, "dw": dw, "slots": n, "arb": arb, "chained": chained and not sl_neg,
                 "inst": mc_inst, "accessors": accessors_desc,
                 "memstart": memstart, "ctrlend": ctrlend,
                 "memref": memref_ssa, "counts": counts,

@@ -74,4 +74,5 @@ c12815710c434defd39f3084b5e4e7a22898823f53bce1be2b13082a64dc7107  path_profiling
 328b8d235513c0c5b8a8416e31128c0c1f5e602190e540f73341042eede9455d  path_profiling/path_profiling.h
 6a040ee9e7d6e60099ae1184b9c9b51ca7ca62ff0d5ef2898e797c4007bed65f  jacobi_1d_imper/jacobi_1d_imper.c   (added 2026-12-08, xblock_cov2: BDC_MEM_XBLOCK's routed check, the 7 small-array tests xblock_cov left)
 b86f22d2232a4a53178338510060e08301b9e2a9e200f4af7ed9346a553e07c2  jacobi_1d_imper/jacobi_1d_imper.h
+c0b3c81439da081c3b9c0dd538a36d5a683db6415bc8136018d7642da7197998  test_memory_4/test_memory_4.c   (added 2026-12-08, sl: the store-before-load fork's routed check)
 ```
