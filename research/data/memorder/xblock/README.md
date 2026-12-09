@@ -246,7 +246,12 @@ any route but the loop's), GATE_TBATCH 4 ms (covariance) / 24 ms (cnn), GATE_NRU
 - **covariance 4 / 4 seeds PASS 4/4 draws, rule-clean EQUIVALENT, every array right after every call, each on its loop's
   route** (read 2026-12-09 06:5x UTC): s1 sdf 468e8092 (local and farm agree) call 903.8 us; s2 e9022a5a 917.2 us; s3
   5a2d1cbf 871.0 us; s4 3c8e267d 885.6 us. xblock_cov3's 4 HANGs were the batch bound, as the request's header said.
-- **cnn:** s3 PASS 4/4 on its loop's route (d9d997c1), call 9.57 ms (one vector), after 10.1 h of the 12 h limit; s1 / s2
-  still running at 10.1 h; s4 was ended by the farm in 11 s with an empty log and runs again as xblock_cov4r (checks out
+- **cnn:** s3 PASS 4/4 on its loop's route (d9d997c1), call 9.57 ms (one vector), after 10.1 h of the 12 h limit. **s1 / s2
+  TIMEOUT at 12 h inside their draws** (collected 2026-12-09 08:20): each rebuilt its loop's route (914bab1e / 5e32b836)
+  and its full stack said EQUIVALENT (P=NA: no event-graph period for this kernel), then the 4 parallel draws (gls-sim
+  9.1 h of the task on s1) did not finish; no draw was judged, so neither is a pass or a fail. A re-judge needs more than
+  12 h per task as these draws run (2 runs of a 9.5 ms call per draw), or GATE_NRUNS=1; not refiled.
+  The header's prediction: rebuilt to the loop's sdf on 7 / 7 that ran (held); 8 / 8 PASS (missed: 2 timeouts and 1
+  farm failure, no wrong value); at most 2 lost to the limit on cnn (held, exactly 2); s4 was ended by the farm in 11 s with an empty log and runs again as xblock_cov4r (checks out
   xblock_cov4's commit 375acd2ba5: the literal links change cnn's netlist, and a trim-only resume refuses another route).
 - Not shown: silicon, a speed comparison (no routed baseline), gemver (9 arrays: the bench's host path takes 8).
