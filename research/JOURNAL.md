@@ -15867,3 +15867,4 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - 16:56 UTC (12-09): Waiting on xblock_cov5 / 5b (~7 h in); PROGRAM unchanged.
 - 17:51 UTC (12-09): Waiting on xblock_cov5 / 5b (~8 h in, no task finished); PROGRAM unchanged.
 - 18:46 UTC (12-09): Waiting on xblock_cov5 / 5b (~8.7 h in, none finished; cnn s3 needed 10.1 h at 2 runs per draw).
+- 19:42 UTC (12-09): **xblock_cov5 / 5b early read (their saved draw memos on SHARED, not collected yet):** cnn s4 2 / 4 draws done, both PASS 1/1 EQUIVALENT, 0 runts (cycles 801829 / 769127: one run, half of s3's two); cnn s1 1 / 4 done, PASS, 0 runts (844199); **cnn s2 was restarted by the farm at 18:20** and is rebuilding trim-only from its state (no draw memo yet). Not a result until collected.
