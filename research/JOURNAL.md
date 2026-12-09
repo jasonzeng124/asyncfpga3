@@ -15864,3 +15864,4 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - 14:10 UTC (12-09): Waiting on xblock_cov5 / 5b (~4 h in); PROGRAM, board, npnr unchanged.
 - 15:05 UTC (12-09): Waiting on xblock_cov5 / 5b (~5 h in); PROGRAM unchanged.
 - 16:01 UTC (12-09): Waiting on xblock_cov5 / 5b (~6 h in); PROGRAM unchanged.
+- 16:56 UTC (12-09): Waiting on xblock_cov5 / 5b (~7 h in); PROGRAM unchanged.
