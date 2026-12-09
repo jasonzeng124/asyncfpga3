@@ -15874,3 +15874,9 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.sh ok 23:26); flow nextpnr npnr_a18 8eb763d9512916cd   Seeds: n/a yet
 ### progress 23:26 (lock taken from -1, last commit 20:46 UTC; sessions -2 .. -7 left no commit)
 - In flight: xblock_cov5 task 2 (cnn s2, restarted by the farm 12-09 18:20). Nothing else.
+- 23:37 UTC: **lead: the headline's SLOW_MAX column** (PROGRAM 12-03 20:30 asks for one column at the measured band and one at
+  SLOW_MAX; only the first was ever built). Tooling, defaults unchanged: margin_gate.sh gets corner `smax` (its meas path with every
+  arc at band 1.0 = slow_max), edge_task.sh OE_CORNER=smax (rungs at smax, knife-edge rule at KE_BAND / chains / cells 1.0),
+  edge38.sh's ladder STA at gls38.sh's own DYNSIL_BAND. Task lists from v25's rows (research/data/headline38/smax/: ours 148,
+  Dynamatic 146, each kernel's own staged input). Requests smax_ours / smax_dyn written, each with a meas-band control task that must
+  reproduce its published row (fill s1); task 1 and the control of each running locally before filing.

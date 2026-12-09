@@ -35,11 +35,20 @@ K=$(sed -n 's/^K=//p' "$SPEC" | head -1); S=$(sed -n 's/^SEED=//p' "$SPEC" | hea
 Z=$R/$(sed -n 's/^SIZES=//p' "$SPEC" | head -1); TRS=$(sed -n 's/^TRIMS=//p' "$SPEC" | head -1)
 WS=$(sed -n 's/^SDF=//p' "$SPEC" | head -1); D=${K}_bench_gen
 export KE_D=$D KE_K=$K OE_TC=$TC
+# OE_CORNER (default meas): the GLS corner of every rung (margin_gate.sh's meas or smax) and, at smax, the knife-edge rule's
+# band (ke_rule.sh KE_BAND / KE_CELL / KE_CHAIN, each overridable) -- the headline's SLOW_MAX column (PROGRAM 2026-12-03 20:30)
+OCOR=${OE_CORNER:-meas}
+case "$OCOR" in
+  meas) ;;
+  smax) export KE_BAND=${KE_BAND:-1.0} KE_CHAIN=${KE_CHAIN:-1.0} \
+               KE_CELL=${KE_CELL:-CARRY4=1.0,SELMUX2_1=1.0,SLICE_FFX=1.0,RAMB18E1_RAMB18E1=1.0};;
+  *) echo "edge_task.sh: OE_CORNER must be meas or smax, not $OCOR" >&2; exit 2;;
+esac
 J=${OE_J:-2}
 NP=$(sha256sum "$TC/openxc7/bin/nextpnr-xilinx" 2>/dev/null | cut -c1-16)
 log() { echo "$(date -u +%FT%TZ) $*" >> "$O/log.txt"; }
 res() { echo "status=$1 kernel=$K seed=$S ${2:-} nextpnr=$NP" > "$O/result.txt"; log "RESULT $(cat "$O/result.txt")"; exit 0; }
-log "edge_task $K s$S spec $SPEC TC $TC nextpnr $NP J $J"
+log "edge_task $K s$S spec $SPEC TC $TC nextpnr $NP J $J corner $OCOR${KE_BAND:+ (ke band $KE_BAND chain ${KE_CHAIN:-=band} cells ${KE_CELL:-default})}"
 
 # 1. the route
 BQ=$O/bq; HW=$BQ/hw/bq_${K}_$S
@@ -116,7 +125,7 @@ judge() {   # judge RUNG META TBATCH_NS -> $O/g/RUNG_mMETA/verdict.txt
   if ! [ -s "$O/h/$r/md5.txt" ]; then echo "MKRUNG-FAILED $(tail -1 "$O/h_$r.txt")" > "$W/verdict.txt"; return 0; fi
   local pa=""; [ "$m" = 0 ] || pa="+META_SEED=$m"
   ( [ -n "$ME" ] && export GATE_MEMEXP=$ME
-    GATE_PLUSARGS=$pa GATE_TBATCH=$3 "$R/research/tools/margin/margin_gate.sh" "$O/h/$r" "$K" "$R/$V" "$O/exp.txt" "$W/meas" meas \
+    GATE_PLUSARGS=$pa GATE_TBATCH=$3 "$R/research/tools/margin/margin_gate.sh" "$O/h/$r" "$K" "$R/$V" "$O/exp.txt" "$W/meas" "$OCOR" \
       < /dev/null 2>&1 | tail -1 ) > "$W/verdict.txt"
   grep -E '^(BENCHRES|RUNT|MEMPORT|RAMB18)' "$W/meas/env/run.log" > "$W/benchres.txt" 2>/dev/null
   find "$W/meas" -type f \( -name '*.vvp' -o -name 'netlist*.v' -o -name '*.sdf' -o -name '*.json' -o -name '*.fasm' \) -delete 2>/dev/null
@@ -142,7 +151,7 @@ cyc() { head -1 "$O/g/${1}_m$2/verdict.txt" | sed -n 's/.* cycles \([0-9]*\).*/\
 mk ship; judge ship 0 1200000
 pass ship 0 || res SHIP-FAILED "($(head -1 "$O/g/ship_m0/verdict.txt" | cut -c1-120))"
 MB=$(awk -F'\t' -v k="$K" -v s="$S" '$1 == k && $2 == s {print $3}' "$R/research/data/corner/measband_v16/gls_rows.tsv" | head -1 | sed -n 's/.* cycles \([0-9]*\).*/\1/p')
-REPRO=none; [ -n "$MB" ] && { [ "$MB" = "$(cyc ship 0)" ] && REPRO=same || REPRO="different($MB)"; }
+REPRO=none; [ "$OCOR" = meas ] || { REPRO=na; MB=; }; [ -n "$MB" ] && { [ "$MB" = "$(cyc ship 0)" ] && REPRO=same || REPRO="different($MB)"; }
 TB=$(python3 - "$O/g/ship_m0/benchres.txt" <<'PY'
 import re, sys
 t = [int(m.group(1)) for m in (re.search(r"\bt=(\d+)", l) for l in open(sys.argv[1]) if l.startswith("BENCHRES")) if m]
