@@ -1,5 +1,5 @@
 #!/bin/bash
-#CLUSTER array=1-147 cores=4 mem=16G time=720
+#CLUSTER array=1-147 cores=7 mem=16G time=720
 # smax_dyn (research): DYNAMATIC's GLS edge at prjxray's SLOW_MAX on the routes of flow v25's headline row -- the other half
 # of the SLOW_MAX column (PROGRAM 2026-12-03 20:30); ours is smax_ours, at this same checkout and the same band.
 # Tasks 1-146: research/data/headline38/smax/tasks_dyn.txt (dyn_v25.tsv's 146 OK rows: kernel, placer seed, the staged

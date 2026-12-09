@@ -15893,3 +15893,6 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   all 7). Local check, both at their commits: binary_search s1 rebuilt to 14ec9140, knife-edge rule at SLOW_MAX stable at step 1,
   **ship PASS 7/7 at SLOW_MAX, cycles 5121 (meas 2690: x1.90)**; the control fill s1 rebuilt (sdf db5be452), ship PASS 5/5 at meas,
   cycles 264 = its v25 row. Their ladders run on here as a cross-check of the farm.
+- 23:59 UTC: smax_dyn was held ("waits": 50 x 4 cores = 200 with xblock_cov5's 4 still running, until ~05 UTC); now cores=7 (28 at a
+  time = 196 cores), so it can start beside xblock_cov5. DYN38_J follows JOBS; edge38.sh's EDGE / FIRST_FAIL do not depend on it.
+  smax_ours (100 x 2 cores) will start when the farm is empty. research/tools/headline38/assemble_smax.sh written for the column.
