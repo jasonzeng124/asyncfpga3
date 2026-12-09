@@ -226,10 +226,13 @@ build() {  # build I SIZES: the route and its prjxray SDF only (LANE_NORUN=1); f
   # (research/tools/ceret_gate.py: GUARD_LO x return - GUARD_HI x the cell's own feedback loop, FAST_MIN) is built again
   # on the next seed, up to AUTO_CERET_TRIES (default 2) attempts beyond AUTO_SEED_TRIES; past them the last route is
   # kept and the log says so. A rebuild of a recorded route (resume, trim-only, a board item) is never gated: it must be
-  # the route it was. Why: research/data/ceret/srcfork/README.md -- after the literal links, 3 of 32 farm routes still
+  # the route it was. The gate's seeds are S + 1000 c (c = its refusals so far), + 100 per bench-clock retry after it:
+  # nextpnr's in-process re-place (patches/nextpnr-xilinx-async-timing.patch) already walks S + 100 k, k = 1..7, so a
+  # gate re-seed on S + 100 can be the very route the refused build had re-placed itself onto (countloop x4 s8 it 1,
+  # 2026-12-09: "seed 108" and "seed 208" gave the same route to the ps; the first form of this knob, request ceretgate). Why: research/data/ceret/srcfork/README.md -- after the literal links, 3 of 32 farm routes still
   # had one (a pipe stage's C-element driving its latch array, its consumer answering through two LUTs); the GLS's
   # runt model absorbs such a reversal, and whether silicon does is H_RUNT (board list item 2), never run.
-  local cgmax=0 cg=0 gl negs=""
+  local cgmax=0 cg=0 gl negs="" tfg=0
   [ "${AUTO_CERET_GATE:-0}" = 1 ] && [ ! -f "$O/seed_$i.txt" ] && cgmax=${AUTO_CERET_TRIES:-2}
   ceret_line() { python3 "$R/research/tools/ceret_gate.py" "$RUNS/hw/${N}_$1/${D}_routed.json" "$RUNS/r/${N}_$1/xray.sdf" \
     --tsv "$O/ceret_$1.tsv" 2>&1 | grep '^CERET_GATE' | tail -1; return 0; }   # NEG exits 1: the line decides
@@ -276,7 +279,8 @@ build() {  # build I SIZES: the route and its prjxray SDF only (LANE_NORUN=1); f
     SYMD="BD_DEFINES=${BD_DEFINES:+$BD_DEFINES }-DBD_SYMTRIM"
   fi
   for a in $(seq 0 $(( ${AUTO_SEED_TRIES:-3} + cgmax - 1 ))); do
-    s=$s0; [ "$a" -gt 0 ] && s=$((S + 100 * a)); [ "$a" -gt 0 ] && [ "$s" = "$s0" ] && s=$((S + 100 * (a + 1)))
+    if [ "$cg" -eq 0 ]; then s=$s0; [ "$a" -gt 0 ] && s=$((S + 100 * a)); [ "$a" -gt 0 ] && [ "$s" = "$s0" ] && s=$((S + 100 * (a + 1)))
+    else s=$((S + 1000 * cg + 100 * tfg)); fi   # AUTO_CERET_GATE's seeds (above)
     [ "$a" -gt 0 ] && rm -rf "$HWI" "$RUNS/r/${N}_$i"
     rm -rf "$SD"
     LANE_NORUN=1 "$LANE" "$L" "${N}_$i" "$K" "$Z" "$s" "$VEC" BDC_AUTO=1 ${XENV:-} ${ANENV} ${SYMD:+"$SYMD"} ${SZE[@]+"${SZE[@]}"} > "$O/it_$i.log" 2>&1
@@ -285,7 +289,7 @@ build() {  # build I SIZES: the route and its prjxray SDF only (LANE_NORUN=1); f
       if [ "$cgmax" -gt 0 ]; then   # AUTO_CERET_GATE (above)
         gl=$(ceret_line "$i"); echo "it $i: seed $s: ${gl:-CERET_GATE ERROR (no output)}" >> "$O/log.txt"
         case $gl in "CERET_GATE NEG "*)
-          if [ "$cg" -lt "$cgmax" ]; then cg=$((cg + 1)); negs=${negs:-$s}; echo "it $i: seed $s: a C-element return below 0 guarded; next seed" >> "$O/log.txt"; continue; fi
+          if [ "$cg" -lt "$cgmax" ]; then cg=$((cg + 1)); tfg=0; negs=${negs:-$s}; echo "it $i: seed $s: a C-element return below 0 guarded; next seed" >> "$O/log.txt"; continue; fi
           echo "it $i: seed $s kept with a C-element return below 0 guarded (AUTO_CERET_TRIES=$cgmax re-seeds spent)" >> "$O/log.txt";;
         esac
       fi
@@ -302,12 +306,13 @@ build() {  # build I SIZES: the route and its prjxray SDF only (LANE_NORUN=1); f
       if [ "${AUTO_PNR_RETRY:-0}" = 1 ] && grep -q "post-placement validity check failed" "$HWI/build.log" 2>/dev/null; then
         echo "it $i: seed $s hit nextpnr's placement validity defect ($(grep -m1 -o "Bel '[^']*'" "$HWI/build.log")); next seed" >> "$O/log.txt"
         [ $(( a + 1 - cg )) -ge "${AUTO_SEED_TRIES:-3}" ] && break   # the gate's re-seeds are not these attempts
-        continue
+        tfg=$((tfg + 1)); continue
       fi
       break
     fi
     echo "it $i: seed $s missed the bench clock ($(grep -o 'TIMING FAILED: [0-9.]* MHz' "$HWI/build.log" | head -1)); next seed" >> "$O/log.txt"
     [ $(( a + 1 - cg )) -ge "${AUTO_SEED_TRIES:-3}" ] && break
+    tfg=$((tfg + 1))
   done
   # AUTO_CERET_GATE: the gate's re-seeds never cost a route -- when none of them built, the first route the gate
   # refused (seed $negs) is built again and kept, as it would have been without the gate (one more build, logged)
