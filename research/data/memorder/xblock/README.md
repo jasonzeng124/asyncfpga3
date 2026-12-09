@@ -254,6 +254,11 @@ any route but the loop's), GATE_TBATCH 4 ms (covariance) / 24 ms (cnn), GATE_NRU
   **xblock_cov5b** (s4) re-judge them from their saved loops at GATE_NRUNS=1 (filed 2026-12-09 10:2x / 10:3x).
   **cnn s4 (xblock_cov4r, collected 10:28): the same** -- route 33e03c8e rebuilt trim-only, full stack EQUIVALENT, then
   the 12 h limit inside the draws (gls-sim 8.5 h), no draw judged.
+- **xblock_cov5 / 5b (GATE_NRUNS=1, from the saved loops; read 2026-12-09 20:4x UTC): cnn s1 PASS 4/4** (914bab1e, call
+  9.57 ms) **and cnn s4 PASS 4/4** (33e03c8e, 9.43 ms), rule-clean EQUIVALENT, every array right after the call, 0 runts,
+  each on its loop's route as predicted. cnn s2 was restarted by the farm at 18:20 and is running. **cnn: 3 / 4 seeds PASS
+  (s1, s3, s4), s2 pending; covariance 4 / 4.** No wrong array anywhere. Not shown: the in-batch repeatability check that
+  GATE_NRUNS=1 gives up (s3 had it at 2 runs).
   The header's prediction: rebuilt to the loop's sdf on 7 / 7 that ran (held); 8 / 8 PASS (missed: 2 timeouts and 1
   farm failure, no wrong value); at most 2 lost to the limit on cnn (held, exactly 2); s4 was ended by the farm in 11 s with an empty log and runs again as xblock_cov4r (checks out
   xblock_cov4's commit 375acd2ba5: the literal links change cnn's netlist, and a trim-only resume refuses another route).
