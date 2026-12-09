@@ -15869,3 +15869,8 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - 18:46 UTC (12-09): Waiting on xblock_cov5 / 5b (~8.7 h in, none finished; cnn s3 needed 10.1 h at 2 runs per draw).
 - 19:42 UTC (12-09): **xblock_cov5 / 5b early read (their saved draw memos on SHARED, not collected yet):** cnn s4 2 / 4 draws done, both PASS 1/1 EQUIVALENT, 0 runts (cycles 801829 / 769127: one run, half of s3's two); cnn s1 1 / 4 done, PASS, 0 runts (844199); **cnn s2 was restarted by the farm at 18:20** and is rebuilding trim-only from its state (no draw memo yet). Not a result until collected.
 - 20:37 UTC (12-09): **cnn s1 (xblock_cov5) and s4 (xblock_cov5b) PASS 4/4 rule-clean EQUIVALENT, 0 runts, on their loops' routes (914bab1e / 33e03c8e), at GATE_NRUNS=1: cnn 3 / 4 PASS, s2 running (restarted by the farm 18:20).** xblock_cov5b's collection (19:52) was missed by my watcher's name filter (xblock_cov4 only); fixed.
+
+## Session 2026-12-09 23:26 UTC -- cluster-research-31983871-8 (same job as -1, ends 2026-12-10 18:58 UTC; /tmp kept; PROGRAM read through 95a34c882b, nothing new since 6e94a6d640) -- (in progress)
+Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.sh ok 23:26); flow nextpnr npnr_a18 8eb763d9512916cd   Seeds: n/a yet
+### progress 23:26 (lock taken from -1, last commit 20:46 UTC; sessions -2 .. -7 left no commit)
+- In flight: xblock_cov5 task 2 (cnn s2, restarted by the farm 12-09 18:20). Nothing else.
