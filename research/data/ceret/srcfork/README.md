@@ -60,6 +60,14 @@ unchanged (it is on the return). It does not touch BDC_SPLIT_SOURCES (opt-in; it
   +430 / +1235, its 12 literal links' loops 158-229 ps, margins +747 .. +1204.
 - **Routed A/B filed:** srclit_u4r (v24u4r's 9 touched arms x seeds 5-8, control = v24u4r's own tasks) and srclit_sl
   (sl_raw X s1-4, control = sl_cov tasks 5-8); predictions in their headers.
+- **srclit_sl complete (farm, collected 2026-12-09 00:22, nextpnr 8eb763d9512916cd): 4 / 4 PASS 4/4 rule-clean EQUIVALENT,
+  0 runts in all 16 draws** (narrowest pulse >= 3.2 ns on 271 nets). Against sl_cov X s1-4 (same seeds, same flow but the fix):
+  luts 1865 / 1858 / 1862 / 1874 vs 1934 / 1938 / 1936 / 1935 (-69 / -80 / -74 / -61, mean -71 = 115 % of the 62 latch bits);
+  call sum 3828 / 3720 / 3696 / 3828 vs 3750 / 3720 / 3744 / 3972 ns (mean -0.8 %, range -3.6 .. +2.1); worst internal
+  C-element return +691 / +452 / +515 / +438 ps FAST_MIN (control s1 -28); ulink_n23__* absent from ceret_low.txt (s1 and
+  s3 have no row under 500 ps at all). Prediction: PASS, the n23 links and runts as predicted; luts **missed on s2 and s3**
+  (-80, -74 against the -40 .. -70 I wrote): the fix saves more than the latch bits, as on xorshift (106 %) -- synthesis now
+  sees constants downstream. Not shown: anything about silicon (H_RUNT is board item 2); the control's runts were in GLS.
 
 ## The general class is still there (srclit_u4r task 9, twoloops x4 s5, 2026-12-08 22:33)
 ce_return -21 ps FAST_MIN (+136 SLOW_MAX) on `ulink_n_falseResult_61.many.stage[1].u.ctl.u.u` -- a pipe stage's C-element
