@@ -75,3 +75,24 @@ ce_return -21 ps FAST_MIN (+136 SLOW_MAX) on `ulink_n_falseResult_61.many.stage[
 return 642). No literal link is involved: the literal-link fix removes the one class whose return is shortest, not the
 mechanism (a wide enable net lengthens the C-element's own feedback). 0 runts in that route's 4 draws. The general fix is
 the router's (research/FOR-NPNR.md 2026-12-08) or a route check that re-places; neither is built.
+
+### With the guardband (2026-12-09 00:40; /tmp script over every route that reports ceret_low.txt)
+CLAUDE.md quotes margins with skew.py's guardband: guarded = 0.772 x return - 1.155 x loop (the return must be late,
+the loop early). Over the 32 finished routes with the literal links (srclit_u4r 29, srclit_sl 2 + 4, sl_cov3r 1 -- 4 of
+them have no row under 500 ps at all), 3 are negative guarded, all one shape (`ulink_*Result_N.many.stage[1]`, a pipe
+stage whose C-element drives its latch array, read by a mux's join):
+| route | cell | loop | return | raw | guarded |
+|---|---|---|---|---|---|
+| srclit_u4r t9 twoloops x4 s5 | ulink_n_falseResult_61.many.stage[1] | 663 | 642 | -21 | -270 |
+| srclit_u4r t11 twoloops x4 s7 | ulink_n_falseResult_107.many.stage[1] | 546 | 739 | +193 | -60 |
+| srclit_u4r t4 countloop x4 s8 | ulink_n_falseResult_57.many.stage[1] | 469 | 689 | +220 | -10 |
+The next lowest are +6 (t32) and +56 (t1). Every one of the 3 routes PASSES 4/4 with 0 runts (the draws sample the
+delay band, not FAST_MIN with the guard). The trims do not hide anything here: ce_return's paths are structural, so a
+delay line's side input (the path a trim makes the entry) is already the shortest way through it.
+
+### The gate built for it (AUTO_CERET_GATE, A/B knob; commit 1671607de7)
+research/tools/ceret_gate.py (the guarded figure above; exit 1 on any internal C-element below 0) and auto_size.sh
+build(): a fresh route that fails it is built again on S+100, S+200; the last kept if both fail too; a recorded route is
+never gated; if no re-seed builds, the first route is built again and kept. Negative control: sl_xb s1's route with one
+C-element's own feedback wire raised by 3 ns -> NEG (guarded -3311), exit 1; the real route ok (+154). Routed A/B:
+research/cluster/requests/ceretgate.sh (12 tasks of srclit_u4r's arms, its prediction in the header).
