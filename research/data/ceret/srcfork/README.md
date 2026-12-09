@@ -69,6 +69,33 @@ unchanged (it is on the return). It does not touch BDC_SPLIT_SOURCES (opt-in; it
   (-80, -74 against the -40 .. -70 I wrote): the fix saves more than the latch bits, as on xorshift (106 %) -- synthesis now
   sees constants downstream. Not shown: anything about silicon (H_RUNT is board item 2); the control's runts were in GLS.
 
+## srclit_u4r complete (farm, collected 2026-12-09 06:53 UTC; nextpnr 8eb763d9512916cd; control suite13t_s5a_v24u4r)
+srclit_u4r_pairs.txt (per task, tools/srclit_cmp.sh), srclit_u4r_arms.tsv (per arm, tools/srclit_arms.py).
+| arm (bits removed) | n | luts, mean | % of bits | call sum | P |
+|---|---|---|---|---|---|
+| countloop x4 (62) | 4 | -62.5 | 101 % | +1.1 % | +1.9 % |
+| xorshift x4 (372) | 4 | -394.5 | 106 % | -1.8 % | -1.6 % |
+| twoloops x4 (434) | 4 | -413.5 | 95 % | -4.7 % | -8.8 % |
+| quadrec x4 (124) | 4 | -151.2 | **122 %** | +3.0 % | +3.4 % |
+| varshift x4 (310) | 4 | -294.8 | 95 % | +4.2 % | +4.9 % |
+| xorshift x2 (186) | 4 | -192.2 | 103 % | -3.7 % | -4.0 % |
+| twoloops x2 (186) | 4 | -200.5 | 108 % | -0.6 % | -1.3 % |
+| quadrec x2 (62) | 3 | -7.3 | **12 %** | **-11.3 %** | -14.8 % |
+| varshift x2 (124) | 4 | -130.0 | 105 % | -2.2 % | -3.0 % |
+All 35 pairs: call sum geomean -1.5 %, P geomean -2.3 %. Against the header's prediction:
+1. **35 / 36 PASS 4/4 rule-clean EQUIVALENT, 0 runts; 1 PNR-TIMEOUT (miss):** quadrec x2 s6, its first route's in-place
+   sizing past 6 h (rule 83 % of the task on 2 cores; its siblings sized in 211-672 s) -- the flow's known resource
+   failure (twoloops s1 on v19u, isprime s3 on v18), not a wrong answer. Refiled as srclit_u4r_r30 (cores 4, 10 h).
+2. **luts: 7 / 9 arms inside 60-110 % of the bits.** quadrec x4 saves more (122 %); quadrec x2 misses (-7 of 62 on 3
+   seeds). Not a measured cause: s5 kept the search's it 1 (more fork-out links) where its control kept it 0, and the
+   sizer built +17 / +8 / +2 more delay elements than the controls -- the luts figure mixes the fix with what the loop
+   kept. The per-arm control scatter is +-30-40 cells.
+3. **Holds:** the lowest source-fed link in any ceret_low.txt is +371 ps FAST_MIN (countloop x4 s6); worst internal >= 0
+   on 34 / 35 (twoloops x4 s5 -21, a pipe stage, below).
+4. **8 / 9 arms inside -8 .. +5 %;** quadrec x2 -11.3 % (faster than the band) rests on its s5 control's 5070 ns, the
+   slowest call sum of that arm's 4 controls by 1100 ns; the other two pairs +4.0 / -6.4 %.
+Not shown: silicon; the fix's effect on the H_RUNT question (it removes a class of short returns, not the mechanism).
+
 ## The general class is still there (srclit_u4r task 9, twoloops x4 s5, 2026-12-08 22:33)
 ce_return -21 ps FAST_MIN (+136 SLOW_MAX) on `ulink_n_falseResult_61.many.stage[1].u.ctl.u.u` -- a pipe stage's C-element
 (loop 663 ps: it drives its stage's latch array) whose reader, umux24's input join, answers through two LUTs (uj0, ua0;
