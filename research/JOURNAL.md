@@ -15880,3 +15880,9 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   edge38.sh's ladder STA at gls38.sh's own DYNSIL_BAND. Task lists from v25's rows (research/data/headline38/smax/: ours 148,
   Dynamatic 146, each kernel's own staged input). Requests smax_ours / smax_dyn written, each with a meas-band control task that must
   reproduce its published row (fill s1); task 1 and the control of each running locally before filing.
+- 23:40 UTC: **smax_dyn FILED** (147 tasks: Dynamatic at its GLS edge at SLOW_MAX on v25's 146 Dynamatic routes + a meas control).
+  Local check (this checkout's tools): task 147 = the meas control, fill s1 edge 9605 / first fail 9580 = dyn_v25.tsv's row to the ps;
+  task 1, binary_search s1 at SLOW_MAX: OK, edge 12420 (meas 6380), first fail 12395, negctl FAIL, flip ok, 40 GLS runs in 5 min.
+  **My scale prediction was wrong:** I wrote 3.6-4.3x (band 0.2305 read as a fraction of slow_max); the band is fast_min + b x
+  (slow_max - fast_min), so the factor is ~1.9-2.0 (corrected in both headers, saying what I had seen). The column's geomean
+  prediction (0.90-1.06 of ours / Dynamatic) was not based on it and stands. smax_ours waits for its local ship verdict.
