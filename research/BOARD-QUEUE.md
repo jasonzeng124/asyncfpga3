@@ -1821,6 +1821,12 @@ A / A' / E at nominal (uniform 0.288) and at the gate's worst corner, measured-r
    draws). Our GLS absorbs them and answers right; formal's simulator lets them through and hangs. A capture threshold
    w* below ~60 ps means such routes hang on silicon. Every route counted as passing has none (research/data/fifteen/
    README.md top), so the answer changes no claim, only which simulator is the board's.
+   **Also decides (2026-12-09):** whether the flow's C-element return gate stays (auto_size.sh build(), adopted from
+   request ceretgate; research/data/ceret/srcfork/README.md). It re-places any fresh route where an input of a C-element
+   can change before the cell's own feedback holds (guarded margin < 0 at FAST_MIN; 3 of 32 routes before it, worst raw
+   -21 ps). Routes on this list built before 2026-12-09 were not gated: a TEST cell row with w - loop in -270 .. 0 ps
+   is the case those routes may carry. A capture threshold w* above the loop (a reversal shorter than the loop is never
+   captured) means the gate costs only its re-seeds and can go; below it, the gate stays.
 3. **The fastest gcd the sim accepts**: #5 below (gcd_hw R5 sizes x0.75 + link fast fall, PROGRAM item 3): the
    combined worst-case gate (matched-delay chains 0.21, CARRY4/F7F8/FF SLOW_MAX, the rest 0.288, + the measured residual
    as scatter) 8/8 routes, and SLOW_MAX and FAST_MIN 16/16 runs, every run 16/16 errs=0 (research/data/item3/

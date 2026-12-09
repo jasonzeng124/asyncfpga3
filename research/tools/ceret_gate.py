@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ceret_gate.py ROUTED_JSON XRAY_SDF [--tsv OUT] [--dut-prefix P] -- the C-element return gate (AUTO_CERET_GATE).
+"""ceret_gate.py ROUTED_JSON XRAY_SDF [--tsv OUT] [--dut-prefix P] -- the C-element return gate (auto_size.sh build()).
 
 research/tools/ce_return.py at FAST_MIN, then for every C-element its worst INTERNAL data input with the guardband of
 cells/verify/skew.py applied the way a race is guarded there:
@@ -7,7 +7,7 @@ cells/verify/skew.py applied the way a race is guarded there:
 (the return is the path that must be late, so it may run GUARD_LO of its predicted delay; the cell's own feedback loop
 must be early, so it may run GUARD_HI of it).  The worst pin by raw margin is also the worst by guarded margin (one
 loop per cell), so ce_return's per-cell row is all this needs.
-Why a gate: a negative return lets an input change before the LUT's own feedback holds its new output (a runt; the
+Why a gate (adopted 2026-12-09, auto_size.sh build(), unconditional): a negative return lets an input change before the LUT's own feedback holds its new output (a runt; the
 GLS's metastability model absorbs it, silicon's answer is board item 2, H_RUNT, never run).  research/data/ceret/
 srcfork/README.md: after the literal-link fix, 3 of 32 routes still had a negative guarded internal return, every one a
 pipe stage's C-element driving its latch array (long loop) whose consumer answers through two LUTs.

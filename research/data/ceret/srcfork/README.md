@@ -123,3 +123,20 @@ build(): a fresh route that fails it is built again on S+100, S+200; the last ke
 never gated; if no re-seed builds, the first route is built again and kept. Negative control: sl_xb s1's route with one
 C-element's own feedback wire raised by 3 ns -> NEG (guarded -3311), exit 1; the real route ok (+154). Routed A/B:
 research/cluster/requests/ceretgate.sh (12 tasks of srclit_u4r's arms, its prediction in the header).
+
+### ceretgate: the gate's routed A/B (farm, collected 2026-12-09 08:48 UTC; control srclit_u4r's tasks) -- ADOPTED
+12 tasks: countloop x4 s5-8, twoloops x4 s5-8, xorshift x2 s5-8, srclit_u4r's env + AUTO_CERET_GATE=1 at f9d45ec26a
+(the first form: re-seeds on S + 100 / S + 200). Every prediction in the request's header held:
+1. 12 / 12 PASS 4/4 rule-clean EQUIVALENT, 0 runts in 48 draws.
+2. Final route guarded >= 0 on 11 / 12; the 12th (countloop x4 s8, -60) is the seed collision: the gate's "seed 108"
+   and "seed 208" gave one route to the ps, on the farm as in the local check (nextpnr's in-process re-place walks
+   S + 100 k). Fixed before adoption: the gate's seeds are S + 1000 c (commit ea6ef645d1).
+3. The 7 tasks it never refused end on the control's route byte for byte (sdf, P, luts, call sum).
+4. It refused on tasks 4, 5, 7 (the controls' negative finals: the same cells, to the ps) and on 8, 9: 9 of 27 fresh
+   builds (33 %).
+5. Cost per arm: luts +0.02 / -0.01 / +0.10 %, call sum -0.1 / +1.2 / -0.5 %, P +0.0 / +2.7 / -0.9 % (countloop x4 /
+   twoloops x4 / xorshift x2); all 12: call sum geomean +0.2 %, P +0.6 %. A re-seed is another draw of the route:
+   twoloops x4 s5 P -8.6 %, s7 +28 % (its control, 14900, was the arm's luckiest route).
+**Adopted (no knob, auto_size.sh build()), 2026-12-09:** the next flow version carries it. Not shown: that a negative
+guarded return fails on silicon -- that is H_RUNT (board list item 2); if H_RUNT shows LUT C-elements hold through such
+reversals, the gate costs only its re-seeds and can go.
