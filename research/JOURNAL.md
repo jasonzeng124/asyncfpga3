@@ -15861,3 +15861,4 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - 10:29 UTC (12-09): **xblock_cov4r (cnn s4): TIMEOUT at 12 h in its draws**, like s1 / s2 -- it ran from 12-08 22:27 although status.txt said "submitted"; route 33e03c8e rebuilt (the loop's), full stack EQUIVALENT, no draw judged. **xblock_cov5b FILED** (xblock_cov5's body for task 4; dry run OK: checkout 375acd2ba5, GATE_NRUNS=1, state in place). cnn: s3 PASS, s1 / s2 / s4 to be judged by xblock_cov5 / 5b.
 - 12:20 UTC (12-09): Waiting on xblock_cov5 (cnn s1 / s2, submitted 10:02) and xblock_cov5b (cnn s4, 10:29); nothing else in flight. PROGRAM unchanged.
 - 13:15 UTC (12-09): Waiting on xblock_cov5 / 5b (cnn s1 / s2 / s4, ~3 h in); nothing else in flight.
+- 14:10 UTC (12-09): Waiting on xblock_cov5 / 5b (~4 h in); PROGRAM, board, npnr unchanged.
