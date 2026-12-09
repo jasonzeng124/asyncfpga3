@@ -15886,3 +15886,10 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   **My scale prediction was wrong:** I wrote 3.6-4.3x (band 0.2305 read as a fraction of slow_max); the band is fast_min + b x
   (slow_max - fast_min), so the factor is ~1.9-2.0 (corrected in both headers, saying what I had seen). The column's geomean
   prediction (0.90-1.06 of ours / Dynamatic) was not based on it and stands. smax_ours waits for its local ship verdict.
+- 23:58 UTC: **smax_ours FILED** (149 tasks: our GLS edge at SLOW_MAX on v25's 148 routes + the meas control fill s1). First local
+  try at this head: REBUILD-FAILED on binary_search s1 (sdf d8f6cd52, not the spec's 14ec9140): the literal links (96ae0cbaee) change
+  the netlist, and the specs carry no tree. So each task now rebuilds in a worktree at the commit of the ouredge request that judged
+  its row (tasks_ours.txt column 6; 7 commits) with research/data/headline38/smax/smax_tools.patch applied (git apply --check OK at
+  all 7). Local check, both at their commits: binary_search s1 rebuilt to 14ec9140, knife-edge rule at SLOW_MAX stable at step 1,
+  **ship PASS 7/7 at SLOW_MAX, cycles 5121 (meas 2690: x1.90)**; the control fill s1 rebuilt (sdf db5be452), ship PASS 5/5 at meas,
+  cycles 264 = its v25 row. Their ladders run on here as a cross-check of the farm.
