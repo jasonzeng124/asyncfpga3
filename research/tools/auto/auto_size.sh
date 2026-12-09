@@ -221,6 +221,18 @@ build() {  # build I SIZES: the route and its prjxray SDF only (LANE_NORUN=1); f
   # >= 2; a rebuild reads it again) and sized by nextpnr (SZE: the sizer's environment; its bench-clock bar is
   # build_bench.sh's --freq, 83 MHz); inplace_done then writes the sizes the route has into SIZES.
   local Z0=$Z SD=$RUNS/sizer/${N}_$1 SZE=()
+  # AUTO_CERET_GATE=1 (A/B knob, 2026-12-09; unset: nothing below changes a build): a FRESH route of iteration I (no
+  # seed_I.txt yet) whose worst internal C-element return is negative with the guardband applied
+  # (research/tools/ceret_gate.py: GUARD_LO x return - GUARD_HI x the cell's own feedback loop, FAST_MIN) is built again
+  # on the next seed, up to AUTO_CERET_TRIES (default 2) attempts beyond AUTO_SEED_TRIES; past them the last route is
+  # kept and the log says so. A rebuild of a recorded route (resume, trim-only, a board item) is never gated: it must be
+  # the route it was. Why: research/data/ceret/srcfork/README.md -- after the literal links, 3 of 32 farm routes still
+  # had one (a pipe stage's C-element driving its latch array, its consumer answering through two LUTs); the GLS's
+  # runt model absorbs such a reversal, and whether silicon does is H_RUNT (board list item 2), never run.
+  local cgmax=0 cg=0 gl negs=""
+  [ "${AUTO_CERET_GATE:-0}" = 1 ] && [ ! -f "$O/seed_$i.txt" ] && cgmax=${AUTO_CERET_TRIES:-2}
+  ceret_line() { python3 "$R/research/tools/ceret_gate.py" "$RUNS/hw/${N}_$1/${D}_routed.json" "$RUNS/r/${N}_$1/xray.sdf" \
+    --tsv "$O/ceret_$1.tsv" 2>&1 | grep '^CERET_GATE' | tail -1; return 0; }   # NEG exits 1: the line decides
   if [ -f "$O/start_$i.vh" ]; then echo "it $i: synthesised from start_$i.vh (kept from its first build)" >> "$O/log.txt"
   else sed -E 's/^(`define BD_SZ_BRIDGE_I_UDUT_[A-Za-z0-9_]+[[:space:]]+)1([[:space:]]|$)/\12\2/' "$Z" > "$O/start_$i.vh"; fi
   Z=$O/start_$i.vh
@@ -247,6 +259,8 @@ build() {  # build I SIZES: the route and its prjxray SDF only (LANE_NORUN=1); f
   if [ -n "$PF" ]; then   # the kept placement, on the iteration's seed; any failure: built fresh below, as without it
     LANE_NORUN=1 "$LANE" "$L" "${N}_$i" "$K" "$Z" "$s0" "$VEC" BDC_AUTO=1 ${XENV:-} ${ANENV} BD_PLACE_FROM="$PF" > "$O/it_$i.log" 2>&1
     tail -1 "$O/it_$i.log" > "$O/it_$i.txt"
+    [ "$cgmax" -gt 0 ] && [ -f "$RUNS/r/${N}_$i/xray.sdf" ] && [ -f "$HWI/${D}_routed.json" ] && gl=$(ceret_line "$i") &&
+      echo "it $i: kept placement, seed $s0: $gl" >> "$O/log.txt" && case $gl in "CERET_GATE NEG "*) rm -f "$RUNS/r/${N}_$i/xray.sdf";; esac
     if [ -f "$RUNS/r/${N}_$i/xray.sdf" ] && [ -f "$HWI/${D}_routed.json" ]; then
       echo "$s0" > "$O/seed_$i.txt"; place_dump "$i"
       echo "it $i: placement kept from it $(cat "$O/placefrom_$i.txt") ($(grep -o 'place_from: bound [0-9]* of [0-9]* cells.*) from' "$HWI/build.log" 2>/dev/null | head -1 | sed 's/ from$//'))" >> "$O/log.txt"
@@ -261,13 +275,20 @@ build() {  # build I SIZES: the route and its prjxray SDF only (LANE_NORUN=1); f
      && { [ ! -f "$O/overbuild_to.txt" ] || [ "$i" -le "$(cat "$O/overbuild_to.txt")" ]; }; then
     SYMD="BD_DEFINES=${BD_DEFINES:+$BD_DEFINES }-DBD_SYMTRIM"
   fi
-  for a in $(seq 0 $(( ${AUTO_SEED_TRIES:-3} - 1 ))); do
+  for a in $(seq 0 $(( ${AUTO_SEED_TRIES:-3} + cgmax - 1 ))); do
     s=$s0; [ "$a" -gt 0 ] && s=$((S + 100 * a)); [ "$a" -gt 0 ] && [ "$s" = "$s0" ] && s=$((S + 100 * (a + 1)))
     [ "$a" -gt 0 ] && rm -rf "$HWI" "$RUNS/r/${N}_$i"
     rm -rf "$SD"
     LANE_NORUN=1 "$LANE" "$L" "${N}_$i" "$K" "$Z" "$s" "$VEC" BDC_AUTO=1 ${XENV:-} ${ANENV} ${SYMD:+"$SYMD"} ${SZE[@]+"${SZE[@]}"} > "$O/it_$i.log" 2>&1
     tail -1 "$O/it_$i.log" > "$O/it_$i.txt"
     if [ -f "$RUNS/r/${N}_$i/xray.sdf" ] && [ -f "$HWI/${D}_routed.json" ]; then
+      if [ "$cgmax" -gt 0 ]; then   # AUTO_CERET_GATE (above)
+        gl=$(ceret_line "$i"); echo "it $i: seed $s: ${gl:-CERET_GATE ERROR (no output)}" >> "$O/log.txt"
+        case $gl in "CERET_GATE NEG "*)
+          if [ "$cg" -lt "$cgmax" ]; then cg=$((cg + 1)); negs=${negs:-$s}; echo "it $i: seed $s: a C-element return below 0 guarded; next seed" >> "$O/log.txt"; continue; fi
+          echo "it $i: seed $s kept with a C-element return below 0 guarded (AUTO_CERET_TRIES=$cgmax re-seeds spent)" >> "$O/log.txt";;
+        esac
+      fi
       echo "$s" > "$O/seed_$i.txt"; [ "${AUTO_PLACE_KEEP:-0}" = 1 ] && place_dump "$i"
       inplace_done "$i" "$Z0" || return 1
       return 0
@@ -280,12 +301,27 @@ build() {  # build I SIZES: the route and its prjxray SDF only (LANE_NORUN=1); f
     if ! grep -q "TIMING FAILED" "$HWI/build.log" 2>/dev/null; then
       if [ "${AUTO_PNR_RETRY:-0}" = 1 ] && grep -q "post-placement validity check failed" "$HWI/build.log" 2>/dev/null; then
         echo "it $i: seed $s hit nextpnr's placement validity defect ($(grep -m1 -o "Bel '[^']*'" "$HWI/build.log")); next seed" >> "$O/log.txt"
+        [ $(( a + 1 - cg )) -ge "${AUTO_SEED_TRIES:-3}" ] && break   # the gate's re-seeds are not these attempts
         continue
       fi
-      return 1
+      break
     fi
     echo "it $i: seed $s missed the bench clock ($(grep -o 'TIMING FAILED: [0-9.]* MHz' "$HWI/build.log" | head -1)); next seed" >> "$O/log.txt"
+    [ $(( a + 1 - cg )) -ge "${AUTO_SEED_TRIES:-3}" ] && break
   done
+  # AUTO_CERET_GATE: the gate's re-seeds never cost a route -- when none of them built, the first route the gate
+  # refused (seed $negs) is built again and kept, as it would have been without the gate (one more build, logged)
+  if [ -n "$negs" ]; then
+    rm -rf "$HWI" "$RUNS/r/${N}_$i" "$SD"
+    LANE_NORUN=1 "$LANE" "$L" "${N}_$i" "$K" "$Z" "$negs" "$VEC" BDC_AUTO=1 ${XENV:-} ${ANENV} ${SYMD:+"$SYMD"} ${SZE[@]+"${SZE[@]}"} > "$O/it_$i.log" 2>&1
+    tail -1 "$O/it_$i.log" > "$O/it_$i.txt"
+    if [ -f "$RUNS/r/${N}_$i/xray.sdf" ] && [ -f "$HWI/${D}_routed.json" ]; then
+      echo "it $i: the gate's re-seeds built no route; seed $negs built again and kept with its negative C-element return" >> "$O/log.txt"
+      echo "$negs" > "$O/seed_$i.txt"; [ "${AUTO_PLACE_KEEP:-0}" = 1 ] && place_dump "$i"
+      inplace_done "$i" "$Z0" || return 1
+      return 0
+    fi
+  fi
   return 1
 }
 inplace_done() {  # inplace_done I SIZES: after build I, SIZES := the sizes route I has; the sizer's record
