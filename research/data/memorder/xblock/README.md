@@ -239,3 +239,14 @@ polyn_mult 2 / 2 so far, every one 4/4 draws rule-clean EQUIVALENT. Two tests ar
   ms (about 2.5 h of simulation per draw) or GATE_NRUNS=1; a re-judge of the farm's routes is possible (SUITE_SKIP_AUTO=1).
   I made these vectors and did not check the call length against the batch bound; the routed rule for a new test is now:
   RTL cycles per call x GATE_NRUNS x 12 ns must be under GATE_TBATCH.
+
+## xblock_cov4: covariance and cnn re-judged at a batch bound that fits their calls (no new route)
+research/cluster/requests/xblock_cov4.sh: each task resumes xblock_cov3's own finished loop trim-only (auto_size.sh refuses
+any route but the loop's), GATE_TBATCH 4 ms (covariance) / 24 ms (cnn), GATE_NRUNS 2, nextpnr 8eb763d9512916cd.
+- **covariance 4 / 4 seeds PASS 4/4 draws, rule-clean EQUIVALENT, every array right after every call, each on its loop's
+  route** (read 2026-12-09 06:5x UTC): s1 sdf 468e8092 (local and farm agree) call 903.8 us; s2 e9022a5a 917.2 us; s3
+  5a2d1cbf 871.0 us; s4 3c8e267d 885.6 us. xblock_cov3's 4 HANGs were the batch bound, as the request's header said.
+- **cnn:** s3 PASS 4/4 on its loop's route (d9d997c1), call 9.57 ms (one vector), after 10.1 h of the 12 h limit; s1 / s2
+  still running at 10.1 h; s4 was ended by the farm in 11 s with an empty log and runs again as xblock_cov4r (checks out
+  xblock_cov4's commit 375acd2ba5: the literal links change cnn's netlist, and a trim-only resume refuses another route).
+- Not shown: silicon, a speed comparison (no routed baseline), gemver (9 arrays: the bench's host path takes 8).
