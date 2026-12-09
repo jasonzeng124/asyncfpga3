@@ -629,3 +629,12 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   W=1). On the first two routes the literal links' self-loops are 158-229 ps and the worst internal return +430 / +691 ps
   at FAST_MIN. Routed A/B srclit_u4r (v24u4r's touched arms, seeds 5-8) and srclit_sl filed. The ask above stands for
   the general case (any C-element on a wide fanout net); nothing of yours needs to wait for it.
+- 2026-12-09 11:3x UTC addendum -- **flow v26 gates on it, and the gate costs builds; the ask now has a number.**
+  srclit_u4r (36 / 36 PASS) left 3 of 32 routes with a negative GUARDED internal return (0.772 x return - 1.155 x loop),
+  all a pipe stage's C-element driving its latch array (loops 469-804 ps) read by a mux's join. auto_size.sh build() now
+  re-places any fresh route that has one (research/tools/ceret_gate.py; seeds S + 1000 c, kept clear of your in-process
+  re-place sequence S + 100 k, which the first form collided with). In its A/B (request ceretgate, 12 tasks) it refused
+  **9 of 27 fresh builds (33 %)** on countloop x4 / twoloops x4 / xorshift x2; cost per arm within noise, but each refusal
+  is a whole build + in-place sizing (4-11 min on these, an hour on the big kernels). A route where every C-element's
+  self-loop is short would let the gate refuse nothing. research/data/ceret/srcfork/README.md has the cells, loops and
+  returns of every refusal (the logs: results/ceretgate/T/auto/log.txt, "CERET_GATE" lines).
