@@ -19,7 +19,8 @@ side), each net at its DRIVER pin in the netlist decoded from the bitstream (net
 is measured where it leaves the LUT, and the interconnect is transport, so every reader sees it.  A LUT output is
 watched when it is
   (A) a state node -- its output routed back into one of its own pins (C-element, link controller, arbiter state) --
-      except latch storage (`.lat.`: bd_latch / bd_latch_rst data bits);
+      except latch storage (`.lat.`: bd_latch / bd_latch_rst data bits; `.ucap.`: a memory load's capture latch,
+      bdc/mem.py CAPTURE, closed over its consumer's read window -- research/data/corner/sc_xbs1/README.md);
   (B) a steer output (every LUT of a bd_steer: req0 = O5, req1 = O6, and the acknowledge OR);
   (C) the driver of one of the kernel's channel nets (a top-level `<name>_req` / `<name>_ack`): matched-delay outputs
       (a link's req_out / ack_in, a mux's / operator's / merge's z_req), a constant source's request;
@@ -116,7 +117,7 @@ def main():
 
     def is_data(cn):
         _, sub, _ = split(cn)
-        return ".lat." in sub or ".udat." in sub
+        return ".lat." in sub or ".ucap." in sub or ".udat." in sub
 
     chan_rx = re.compile(r"^" + re.escape(KPFX) + r"[A-Za-z0-9_]+_(req|ack)$")
     klut = [cn for cn in cells if kernel_lut(cn)]
