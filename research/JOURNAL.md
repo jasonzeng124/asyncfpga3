@@ -15896,3 +15896,7 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - 23:59 UTC: smax_dyn was held ("waits": 50 x 4 cores = 200 with xblock_cov5's 4 still running, until ~05 UTC); now cores=7 (28 at a
   time = 196 cores), so it can start beside xblock_cov5. DYN38_J follows JOBS; edge38.sh's EDGE / FIRST_FAIL do not depend on it.
   smax_ours (100 x 2 cores) will start when the farm is empty. research/tools/headline38/assemble_smax.sh written for the column.
+- 00:01 UTC: **smax_ours's meas control reproduced its v25 row exactly locally** (fill s1 at b355d91c1a + the patch: EDGE ke,
+  first fail ke1, removed 15, lat 1212 / 1212 ns, cycles 264), as smax_dyn's did; so both halves of the column use tools that give
+  the published meas numbers. smax_dyn submitted 00:00 (28 x 7 cores). smax_ours now cores=7 mem=32G (28 at a time, OE_J 7: the
+  edge does not depend on it), so it starts when smax_dyn drains instead of after xblock_cov5's last task (~05 UTC).

@@ -1,5 +1,5 @@
 #!/bin/bash
-#CLUSTER array=1-149 cores=2 mem=16G time=720
+#CLUSTER array=1-149 cores=7 mem=32G time=720
 # smax_ours (research): OUR GLS edge at prjxray's SLOW_MAX on flow v25's headline routes -- the SLOW_MAX column of the
 # headline (PROGRAM 2026-12-03 20:30: "One column at the measured band, one at SLOW_MAX"; never built until now).
 # Tasks 1-148: research/data/headline38/smax/tasks_ours.txt (ours_v25.tsv's 148 judged rows, share_test_2 left out: it has
