@@ -16049,5 +16049,7 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   existing PASS changes. suite_v26b (still waiting, checks out the head at submit) will run with it; tasks 1-72 ran
   without it. eventgraph's tree id changes, so memos keyed on it miss (no AUTO_CKPT parts are in flight).
 - **Blind spot 2 (not changed):** the suite's runt thresholds 150 / 500 / 1000 ps cannot see a 1671 ps runt. The
-  monitor's loop threshold (third value 0) can. A candidate for the next flow; it needs its own A/B.
+  monitor's loop threshold (third value 0, 2255 ps here) catches it on the link class, but on the clean route it also
+  flags 30 ordinary 1593 ps control_merge2 pulses. Class link + loop threshold separates the two on this one route
+  (0 vs 1 / 119 nets). A candidate for the next flow, with its own A/B (README, gate_runts.txt).
 
