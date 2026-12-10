@@ -57,6 +57,12 @@ hold_fallback (mism_st bit 2) on 8 of the 10 batches. In the other 2, the sample
     its delay chain, its OR): over all classes it would fail a clean route. Restricted to class link
     (GATE_RUNTS_CLASSES=link) it separates the two runs here: link 0 unforced, 1 / 119 forced. One route only;
     whether class link with the loop threshold is clean across the suite is untested. Not changed here.
+    Offline (15:30): suite_v26's draw lines (draw model m50, tasks 1-72 as of 67 done, 268 draws) give each draw's
+    narrowest monitored pulse of any width and its longest kernel loop. Narrowest < loop + 187 ps (the loop threshold)
+    on 4 draws, all of them fold64 s2 (2237-2418 ps vs loops 2717-2913). So the all-class loop threshold would refuse
+    only this route, and that refusal is a false one: the threshold is ONE number, the route's longest loop, while
+    the pulses it catches are on nets whose own loops are short. A per-net threshold (each pulse against the loop of
+    the C-element it feeds) is the principled form. Not built.
 - Not shown: anything on the board; whether silicon resolves a 1671 ps drive against a 2069 ps LUT loop the same way
   the fid model does (BOARD-QUEUE item 2, H_RUNT, is the general question); any kernel other than fold64.
 

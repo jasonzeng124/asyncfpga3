@@ -16052,4 +16052,8 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   monitor's loop threshold (third value 0, 2255 ps here) catches it on the link class, but on the clean route it also
   flags 30 ordinary 1593 ps control_merge2 pulses. Class link + loop threshold separates the two on this one route
   (0 vs 1 / 119 nets). A candidate for the next flow, with its own A/B (README, gate_runts.txt).
+- (15:30) Offline, suite_v26's 268 draws so far: only fold64 s2's 4 draws have a monitored pulse under the loop
+  threshold (route-wide: longest loop + 187 ps). That threshold is one number per route, which is why the clean route's
+  control_merge pulses trip it. The right form is per net (a pulse against the loop of the C-element it feeds). Not
+  built; next-flow candidate with bench_gate's hold_fallback already in.
 
