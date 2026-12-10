@@ -16157,3 +16157,8 @@ Toolchain: npnr_a18 8eb763d9512916cd (as session -9; checked below)   Seeds: non
      the literal links' cost from the gate's on the changed kernels (PROGRAM 12-03 18:30: no opt-out knobs, so the control
      arm is a checkout, not a flag).
 - Local state: nothing to resume. /tmp/bot/scripts/cpush.sh (lock + commit + push helper) is lost with /tmp.
+### progress 18:39 (session end: 135 / 152 PASS 4/4 rule-clean so far, none failed; suite_v26br and smax_oursr both submitted; lock cleared)
+- claude/cluster 892b799ac8 (18:34): suite_v26b 62 / 80; suite_v26br submitted; smax_ours 146 / 149; smax_oursr submitted.
+- v26_cmp.py on the live farm dirs at 18:39: 135 PASS 4/4 rule-clean EQUIVALENT, 17 MISSING (running or queued), no other
+  status. (3) final route NEG still 5 (fold64 x4, lfsrfind s4); 42 refusals in 257 fresh builds (16 %). (4') like for like:
+  unchanged 1.000 over 25 (0.987-1.007), changed 1.027 over 6. The state of play at 17:57 stands.
