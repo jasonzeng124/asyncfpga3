@@ -16108,3 +16108,10 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 
 ## Session 2026-12-10 17:52 UTC -- cluster-research-31983871-10 (same job, ends 2026-12-10 18:58 UTC; /tmp kept; ~65 min left) -- (in progress)
 Toolchain: npnr_a18 8eb763d9512916cd (as session -9; checked below)   Seeds: none run here
+### progress 17:53 (suite_v26b task 124 = sqrtsub s4 FAILED on its node in 2 s, no out dir: rerun filed as suite_v26br)
+- Farm at 17:52 (claude/cluster 591d946717): suite_v26b 56 / 80 (55 COMPLETED, task 124 FAILED 00:00:02 with no out dir,
+  24 RUNNING); smax_ours 146 / 149 (129 and 131 RUNNING, 4h20-4h56).
+- research/cluster/requests/suite_v26br.sh: task 124 only; checks out 31d01e3672 (suite_v26b's submit commit) and execs
+  that commit's suite_v26b.sh, the xblock_cov4r pattern. Tested here in a worktree with the exec replaced by bash -n:
+  head 31d01e3672, KS/SS[123] = sqrtsub 4, a TASK other than 124 writes FLOW-FAILED. Not run end to end here (23-46 min
+  per sqrtsub task on the farm; this job ends 18:58). Read it with v26_cmp.py's extra OUT_DIR $SHARED/../req/suite_v26br/out.
