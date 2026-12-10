@@ -15930,3 +15930,10 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   negctl FAIL and flip ok. dyn_v25s.tsv / table_v25s.txt: **ours / Dynamatic 0.946 over 37 kernels** (0.982 over 36);
   share_test_2 0.253. headline38 README section added with the caveats (nominal DSP clock-to-out; cascade stage unobservable here).
 - Running locally: share_test_2 at SLOW_MAX, ours s1-s4 (b355d91c1a + smax patch) and Dynamatic s1-s4, for the SLOW_MAX column.
+### progress 03:52 (/tmp ran out of inodes; share_test_2 SLOW_MAX reruns; smax_dyn 145 / 147)
+- ~03:40 UTC /tmp (tmpfs, 409600 inodes) hit 0 free: four local edge_task / run38 runs at ~48k inodes each plus ~160k held by other
+  users of the node's tmpfs. Lost: ours share_test_2 s3 / s4 at SLOW_MAX (blank verdicts, discarded) and Dynamatic s4 at SLOW_MAX
+  (never started). Nothing on the farm affected. Cleaned the finished runs' build dirs, pruned worktrees; free inodes back to ~148k.
+  Rerunning one at a time (ours s3, ours s4, Dynamatic s4), each run's worktrees removed when it ends.
+- Landed so far at SLOW_MAX for share_test_2: Dynamatic s1 / s2 / s3 edges 15200 / 14735 / 16410 ps (OK, negctl FAIL, flip ok);
+  ours s1 / s2 EDGE ke, lat_edge 9828 / 9324 ns. smax_dyn 145 / 147 collected (runner); smax_ours waits for it to drain.
