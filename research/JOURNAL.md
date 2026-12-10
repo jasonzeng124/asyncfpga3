@@ -16056,4 +16056,13 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   threshold (route-wide: longest loop + 187 ps). That threshold is one number per route, which is why the clean route's
   control_merge pulses trip it. The right form is per net (a pulse against the loop of the C-element it feeds). Not
   built; next-flow candidate with bench_gate's hold_fallback already in.
+### progress 16:27 (suite_v26 68 / 72 all PASS 4/4 rule-clean; suite_v26b submitted 16:10 from 31d01e3672, i.e. WITH bench_gate's hold_fallback check; smax_ours 145 / 149)
+- v26_cmp.py at 68 / 72: 68 / 68 PASS 4/4 rule-clean EQUIVALENT; 34 routes = v25's byte for byte; gate 29 refusals in
+  132 fresh builds (22 %), final NEG only fold64's 4. Like for like (v26 / v25 suite line): unchanged kernels 0.999 over
+  13 (0.987-1.001), **changed 1.046 over 3: fold64 1.060, horner 1.054 (both above (4)'s +5 % bound), if_loop_1 1.023**.
+- Per seed (v26 / v25 call sum): horner 1.016 / 1.050 / 1.032 / 1.119; if_loop_1 1.112 / 0.952 / 0.958 / 1.078;
+  image_resize (3 done) 0.997 / 1.001 / 1.093. The slow seeds include routes the gate never refused (horner s4,
+  image_resize s4), so the cost is not just the re-seeds. Literal links vs gate vs scatter: these numbers cannot tell
+  them apart (per-seed spread ±10 %). An A/B with one of them off, same seeds, would.
+- Left: countloop s2-s4 (x4) and image_resize s1.
 
