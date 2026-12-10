@@ -15912,3 +15912,16 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   array right after the 9.61 ms call, 0 runts. **cnn 4 / 4 seeds PASS, covariance 4 / 4**: every xblock_cov3 test the harness can judge
   is routed and passes (gemver unjudged: 9 arrays). Nothing of mine is in flight on the farm except the SLOW_MAX column (smax_dyn
   65 / 146 OK so far, smax_ours waiting for cores). SHARED/state_xbcov4 and local_parts/xbcov4 are now retired: tarred and removed.
+- 01:22 UTC: **cells/gls: the B cascade on a registered DSP48E1 is modelled (S9)** -- the gap that left share_test_2 without a Dynamatic
+  row (fasm2net refused DSP48_X0Y14 -> X0Y15: AREG=BREG=1, ACASCREG=BCASCREG=1, a 32-bit multiply split over BCOUT -> BCIN and
+  PCIN >>> 17). prims.v g_reg: the B registers load the selected operand (BCIN when B_INPUT=CASCADE), BCOUT = B2 (B1 when BREG=2,
+  BCASCREG=1), as yosys cells_sim.v DSP48E1 (dsp_model.py's cited source); dsp_model.py accepts it (the pre-adder stays refused on
+  registered cells). Every design accepted before is unchanged: B_INPUT=DIRECT makes the selected operand B, and a registered
+  cell's BCOUT was never connected (refused). Checks: tb_dsp_reg.v + 4 cascade cases (c1 = share_test_2's pair): **792 / 792
+  PASS; -DGLS_DSP_BCOUT_FAULT=2 (one register short) FAILS c1 / c3, =1 (zero) fails every cascade check.** Dynamatic's share_test_2
+  s1 at meas (local run38.sh): **OK, edge 8060 ps** (first fail 8035), EQUIVALENT, ANNOTATE_DONE 0 warnings, negctl FAIL, flip ok;
+  with BCOUT zeroed: NO-EDGE (every period fails); **with BCOUT one stage short: the same edge** -- this kernel's vectors cannot see
+  the cascade's register stage (its B operand is held over cycles), so for that the bench above is the only check. Caveat as for
+  every Dynamatic DSP kernel: nextpnr writes no SDF arc for a registered DSP48E1 (nominal 1000 ps clock-to-out, no setup check),
+  and dyn_sta.py's STA (6219 ps) sees no DSP launch, so edge / STA is 1.296 here. gls38.sh: DYN38_IVL_DEFS (negative controls only).
+  share_test_2's other Dynamatic routes (s2-s4 meas, s1-s4 SLOW_MAX) and ours at SLOW_MAX run locally next.

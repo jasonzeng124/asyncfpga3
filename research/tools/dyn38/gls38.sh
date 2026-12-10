@@ -73,7 +73,8 @@ grep -q ANNOTATE_DONE annotate.log || { echo "ANNOTATE gate: no ANNOTATE_DONE"; 
 [ "$nw" = 0 ] || { echo "ANNOTATE gate: $nw SDF warning/error lines"; grep -iE 'SDF (WARNING|ERROR)' annotate.log | head -5; exit 1; }
 echo "annotate:  ANNOTATE_DONE, 0 SDF warning/error lines" | tee -a provenance.txt
 rm -f gate.vvp
-"$R/research/tools/compile_slot.sh" iverilog -gspecify -DGLS_TRANSPORT_IC -DGLS_FID -DDYN38_TOP=tb_ps.dut -I"$G" -I. \
+# DYN38_IVL_DEFS: extra iverilog defines for a negative control only (e.g. -DGLS_DSP_BCOUT_FAULT=1); empty by default
+"$R/research/tools/compile_slot.sh" iverilog -gspecify -DGLS_TRANSPORT_IC -DGLS_FID -DDYN38_TOP=tb_ps.dut ${DYN38_IVL_DEFS:-} -I"$G" -I. \
     -o run_baked.vvp "$G/ps/tb_ps.v" netlist_baked.v "$G/prims.v" "$B/host/dynsil_ps7.v" dyn38_mem.v 2>&1 \
     | grep -v 'procedural continuous' || true
 [ -s run_baked.vvp ] || { echo "run_baked.vvp not built"; exit 1; }

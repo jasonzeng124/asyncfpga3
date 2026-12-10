@@ -993,8 +993,9 @@ module DSP48E1_DSP48E1 (
         reg [42:0] mr = 43'd0;
         wire [29:0] a1 = (AREG == 0) ? a_used : a1r;
         wire [29:0] a2 = (AREG == 0) ? a_used : a2r;
-        wire [17:0] b1 = (BREG == 0) ? b_in : b1r;
-        wire [17:0] b2 = (BREG == 0) ? b_in : b2r;
+        // S9: the B registers load the selected operand (b_used: B, or BCIN with BCASC), yosys B_muxed
+        wire [17:0] b1 = (BREG == 0) ? b_used : b1r;
+        wire [17:0] b2 = (BREG == 0) ? b_used : b2r;
         wire [29:0] amux = ASEL1 ? a1 : a2;
         wire signed [24:0] rma = AGATE ? 25'sd0 : amux[24:0];
         wire signed [17:0] rmb = BSEL1 ? b1 : b2;
@@ -1035,8 +1036,8 @@ module DSP48E1_DSP48E1 (
             if (BREG != 0) begin
                 if (RSTB) begin b1r <= 18'd0; b2r <= 18'd0; end
                 else begin
-                    if (CEB1) b1r <= b_in;
-                    if (CEB2) b2r <= (BREG == 2) ? b1r : b_in;
+                    if (CEB1) b1r <= b_used;
+                    if (CEB2) b2r <= (BREG == 2) ? b1r : b_used;
                 end
             end
             if (CREG != 0) begin if (RSTC) cr <= 48'd0; else if (CEC) cr <= c_in; end
@@ -1045,9 +1046,13 @@ module DSP48E1_DSP48E1 (
         end
         assign p_fn = PREG ? pr : alu;
         assign acout_fn = (AREG == 2 && ACASCREG == 1) ? a1r : a2;
-        // S8: a registered cell's BCOUT is not modelled (dsp_model.py refuses
-        // a BCIN that reads it): unknown, never a plausible value
-        assign bcout_fn = {18{1'bx}};
+        // S9: BCOUT = B2, or B1 when BREG=2 with BCASCREG=1 (yosys cells_sim.v DSP48E1; dsp_model.py S9)
+`ifdef GLS_DSP_BCOUT_FAULT
+        // negative control only: 1 = BCOUT zero, 2 = BCOUT one register stage short (the selected operand itself)
+        assign bcout_fn = (`GLS_DSP_BCOUT_FAULT == 1) ? 18'd0 : b_used;
+`else
+        assign bcout_fn = (BREG == 2 && BCASCREG == 1) ? b1r : b2;
+`endif
       end
     endgenerate
 `ifdef GLS_DSP_FAULT
