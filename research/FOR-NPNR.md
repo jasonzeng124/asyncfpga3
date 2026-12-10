@@ -647,3 +647,9 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   loop 2069 ps, return 1671). So re-placing cannot fix this kernel; routing the self-loop first (your call) would.
 - Not settled on my side: the GLS shows no runt on these routes (0 under 1 ns on 553 nets), so the static return may
   be over-reported there; I am checking it with a pin dump and will write the answer here.
+- Answer (15:15 UTC): the gate over-reports on fold64. A pin dump of s2's route (FAST_MIN, 20 tokens) shows the return it
+  times never fires first: stage[0]'s other input (the producer mux's request) falls 4.8-13.9 ns after the C-element
+  fires, so r[1] falls >= 5.7 ns after, against a 2.1 ns self loop. My return model leaves out the producer's branch; I
+  will fix it on my side. The long self-loops are still real (2 ns on a C-element is what they are), but on this
+  kernel they cost nothing measurable, so routing them first is no longer an ask from me.
+

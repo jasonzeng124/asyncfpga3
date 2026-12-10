@@ -16014,3 +16014,22 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   ce_return.py times it (a false path, or a pin the C-element does not switch on), or the monitor does not watch these nets.
   Next: rebuild fold64 s2's v26 route here and dump that C-element's pins in one draw (srcfork's dump_n23.v method).
 - FOR-NPNR follow-up written (the 12-08 ask, with fold64's numbers).
+### progress 15:15 (**fold64's NEG return is not live in its GLS: stage[0]'s other input falls >= 4.8 ns after the C-element fires**, so the gate's -398 ps is a bound that leaves out the producer)
+- Pin dump of fold64 s2's v26 route (rebuilt here: sdf c6e21a7b, PASS, ceret -398 / -440 = the farm's task 42), fullstack
+  fid model at FAST_MIN, all 10 batches x 2 runs (20 tokens through ulink_n126), PASS, no hang. Script: a copy of
+  research/tools/eventgraph/fullstack_dump.sh with a DUMP_NETS list (not committed; the method is srcfork's dump_n23.v).
+  Per token, from stage[1]'s C-element output (n126_req) rising: a[1] rises +424 ps every time; **stage[0]'s u_req falls
+  +4843 .. +13852 ps; r[1] falls +5695 .. +14704 ps**; the consumer's ack +28 .. +38 ns. Shortest pulse on the 6 nets:
+  2217 ps (ack1's normal pulse). The self loop the gate times is 2069 ps. So r[1] falls 3.6 ns after the loop has settled.
+- Why: ce_return.py times the return as Q -> own uack chain -> a[1] -> stage[0]'s C-element -> rdly -> r[1]. That treats
+  stage[0]'s other input (u_req) as already low. But stage[0] is a C-element: c falls only when a[1] is high AND u_req is
+  low, and u_req (umux9's request, through its 5-LUT udly chain) may fall only after the mux has seen c rise (the
+  4-phase protocol). In this route that producer path is the longer branch by ~4 ns. **The internal return is a lower
+  bound; the true return is the max of the two branches.** Nothing in the GLS contradicts the gate's model: the path
+  it times never fires first.
+- Consequence: the gate refused fold64's 12 builds for a path that the producer's own RTZ outruns. This is not a reason
+  to drop the gate: a producer with a short ack -> RTZ path (a bare C-element stage) would make the same -398 live.
+  The fix belongs in ce_return.py: return_eff = max(internal, c-rise -> producer -> u_req-fall), both at FAST_MIN with
+  GUARD_LO, the producer branch taken as its shortest path over every input of the producer. Not done in this session (it
+  changes what the gate refuses; it needs its own A/B and a negative control where the producer path is short).
+- The gate stays as it is for v26. prediction (3) failed (fold64's 4 tasks), and this is why.
