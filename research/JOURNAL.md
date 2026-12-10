@@ -15937,3 +15937,13 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   Rerunning one at a time (ours s3, ours s4, Dynamatic s4), each run's worktrees removed when it ends.
 - Landed so far at SLOW_MAX for share_test_2: Dynamatic s1 / s2 / s3 edges 15200 / 14735 / 16410 ps (OK, negctl FAIL, flip ok);
   ours s1 / s2 EDGE ke, lat_edge 9828 / 9324 ns. smax_dyn 145 / 147 collected (runner); smax_ours waits for it to drain.
+### progress 04:32 (SLOW_MAX column, Dynamatic side complete: 146 / 146 OK; smax_ours started 03:59)
+- smax_dyn collected 03:59: 145 / 146 column tasks OK with negctl FAIL + flip ok; the meas control (147) = v25's fill s1 to the ps.
+  **Task 18 (if_loop_1 s2) FAILED on its node in 3 s** (status.txt; empty log), not a verdict. Rerun locally, same task.sh, same
+  commit 7dcd0d03c2, image nextpnr 6e5d224472232d5d: **OK, edge 12645 ps** (first fail 12620; meas 7005: x1.805), negctl FAIL, flip ok;
+  outputs in research/data/headline38/smax/local/smax_dyn_18, which assemble_smax.sh reads for a task the farm left empty.
+- Dynamatic edge SLOW_MAX / meas over the 146: median 1.864, range 1.742 (collatz64 s3) .. 1.950 (countloop s1); cycle counts all
+  equal to meas (a clock period scales, the schedule does not). Carry / DSP-heavy kernels scale least, control-heavy most.
+- share_test_2 at SLOW_MAX (local): Dynamatic s4 OK edge 15060 ps, so Dynamatic s1-s4 = 15200 / 14735 / 16410 / 15060 (x1.89 / 1.92 /
+  1.87 / 1.92 of meas). Ours s3 / s4 still running (one at a time).
+- smax_ours submitted 03:59 (job 32470158, 28 at a time): 36 started, 3 EDGE so far.

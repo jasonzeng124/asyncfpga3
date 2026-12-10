@@ -21,7 +21,11 @@ for l in open(sys.argv[1]):
     print("\t".join([p, t] + [d.get(k, "NA") for k in keys]))
 PY
 mkdir -p $TMP/dyn
-for t in $(seq 1 146); do f=$DO/$t/result.txt; [ -f $f ] || continue
+for t in $(seq 1 146); do f=$DO/$t/result.txt
+  # a farm task that failed on its node (smax_dyn 18: FAILED in 3 s, empty log) was rerun locally with the same task.sh at the
+  # request's commit; its outputs are in research/data/headline38/smax/local/smax_dyn_T
+  [ -f $f ] || { [ -f research/data/headline38/smax/local/smax_dyn_$t/result.txt ] && f=research/data/headline38/smax/local/smax_dyn_$t/result.txt; }
+  [ -f $f ] || continue
   grep -q ' band=1.0$' $f || { echo "dyn task $t not at band 1.0: $(cut -c1-100 $f)" >&2; continue; }
   k=$(grep -oP 'kernel=\K\S+' $f); s=$(grep -oP 'seed=\K\S+' $f); mkdir -p $TMP/dyn/${k}_s$s; cp $f $TMP/dyn/${k}_s$s/; done
 research/tools/dyn38/collect38.sh $TMP/dyn > $H/dyn_smax.tsv 2> $TMP/dyn_sum.txt
