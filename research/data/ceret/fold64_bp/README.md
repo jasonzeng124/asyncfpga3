@@ -50,8 +50,13 @@ hold_fallback (mism_st bit 2) on 8 of the 10 batches. In the other 2, the sample
     "old"). From 2026-12-10 a batch with bit 2 set is not a pass ("new": FAIL 2/10, and the unforced run's line is
     unchanged). Bit 2 was never set in 16 390 BENCHRES lines of suite_v26 (3518) and smax_ours (12872) when this
     went in.
-  - The runt monitor's suite thresholds (150 / 500 / 1000 ps) would not flag a 1671 ps runt. Its loop threshold
-    (GATE_RUNTS_T third value 0 = the longest kernel C-element loop + WIN/2 + 3 sigma) would. Not changed here.
+  - The runt monitor's suite thresholds (150 / 500 / 1000 ps) would not flag a 1671 ps runt. Its loop threshold does
+    (gate_runts.txt: bench_gate.sh, GATE_RUNTS_T=150,500,0, i.e. 2255 ps here; forcing injected through build_ps.sh's
+    PS_MON_GEN hook). Forced: 10 x 1671 ps on ulink_n126.many.stage[1].u.en (class link) and on uxori5.uor (op).
+    **But unforced, the same threshold flags 30 ordinary 1593 ps pulses on 3 control_merge2 nets** (arbiter state R0,
+    its delay chain, its OR): over all classes it would fail a clean route. Restricted to class link
+    (GATE_RUNTS_CLASSES=link) it separates the two runs here: link 0 unforced, 1 / 119 forced. One route only;
+    whether class link with the loop threshold is clean across the suite is untested. Not changed here.
 - Not shown: anything on the board; whether silicon resolves a 1671 ps drive against a 2069 ps LUT loop the same way
   the fid model does (BOARD-QUEUE item 2, H_RUNT, is the general question); any kernel other than fold64.
 
