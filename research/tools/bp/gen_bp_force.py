@@ -46,7 +46,7 @@ def main():
     import os
     syn, syncells, alias = {}, {}, {}
     sj = rj.replace("_routed.json", ".json")
-    if os.path.exists(sj):   # the synthesised netlist (kept by the flow's own builds; board_rebuild.sh does not keep it)
+    if sj != rj and os.path.exists(sj):   # the synthesised netlist (kept by the flow's own builds; board_rebuild.sh does not keep it)
         mods = json.load(open(sj))["modules"]
         synm = [v for v in mods.values() if v.get("attributes", {}).get("top")][0]
         syn, syncells = synm["netnames"], synm["cells"]
@@ -91,6 +91,25 @@ def main():
     # the kernel's output acknowledge: the ONE LUT that reads both bench_o_ack and ctrl_o_ack (gen_bench.py's o_ack_pl
     # mux) and drives only kernel cells (bridge_i.udut.*). nextpnr keeps one name per net, so the net may carry the
     # kernel's own name (fold64 s2: bridge_i.udut.n126_ack) rather than bridge_i.o_ack_pl.
+    # a void kernel's o_ack_pl is also the bench completion join's acknowledge (gen_bench.py void_completion_lines):
+    # it reaches the kernel's control-result senders and the bench's end_hold link, both on the kernel's side of the
+    # FSM's synchronisers
+    KERNEL_SIDE = ("bridge_i.udut.", "bridge_i.uend_hold.", "bridge_i.ucomplete.")
+
+    # a bench wire that nextpnr may have renamed: the D input of the synchroniser flop that samples it
+    def sampled(names, q):
+        if any(c in nets and len(nets[c]["bits"]) == 1 for c in names) or q not in nets:
+            return wire(names)
+        qb = nets[q]["bits"][0]
+        ff = [c for c in cells.values() if qb in c["connections"].get("Q", [])]
+        if len(ff) != 1 or "D" not in ff[0]["connections"]:
+            return wire(names)
+        b = ff[0]["connections"]["D"][0]
+        bel, port = drv[b]
+        pin = bel + "/" + port
+        nm = [k for k, v in nets.items() if v["bits"] == [b]]
+        return "tb_ps.dut." + by_pin[pin], pin + " (as the D of %s's flop, net %s)" % (q, nm[0] if nm else "?")
+
     def ack_net():
         need = [nets[x]["bits"][0] for x in ("bridge_i.bench_o_ack", "bridge_i.ctrl_o_ack") if x in nets]
         if len(need) < 2:
@@ -106,10 +125,10 @@ def main():
                 for o in bb:
                     sinks = [c2 for c2, v2 in cells.items() for p2, b2 in v2["connections"].items()
                              if v2["port_directions"][p2] == "input" and o in b2]
-                    if sinks and all(c2.startswith("bridge_i.udut.") for c2 in sinks):
+                    if sinks and all(c2.startswith(KERNEL_SIDE) for c2 in sinks):
                         found.append((cn, p, o))
         if len(found) != 1:
-            sys.exit("gen_bp_force: %d LUTs read bench_o_ack and ctrl_o_ack and drive only kernel cells (need 1): %s" % (len(found), found))
+            sys.exit("gen_bp_force: %d LUTs read bench_o_ack and ctrl_o_ack and drive only kernel-side cells (need 1): %s" % (len(found), found))
         cn, p, o = found[0]
         bel, port = drv[o]
         pin = bel + "/" + port
@@ -119,8 +138,8 @@ def main():
         return "tb_ps.dut." + by_pin[pin], pin + " (as the output of %s, net %s)" % (cn, nm[0] if nm else "?")
 
     sig = {"o_ack_pl": ack_net(),
-           "o_req_pl": wire(["core_o_req", "bridge_i.o_req_pl"]),
-           "i_ack_pl": wire(["core_i_ack", "bridge_i.i_ack_pl"]),
+           "o_req_pl": sampled(["core_o_req", "bridge_i.o_req_pl"], "bridge_i.sync_o_req[0]"),
+           "i_ack_pl": sampled(["core_i_ack", "bridge_i.i_ack_pl"], "bridge_i.sync_i_ack[0]"),
            "bench_busy": wire(["bridge_i.bench_busy"])}
     import os as _os
     extra = []
