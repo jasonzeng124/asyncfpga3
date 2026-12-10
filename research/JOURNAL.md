@@ -16104,3 +16104,4 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - Local state: nothing to resume. The fold64 worktrees are removed. /tmp/bot scripts (commit.sh, watchers,
   fsdump_force.sh) are lost with /tmp. The dump script is kept as research/data/ceret/fold64_bp/fsdump_force.sh.txt.
 
+### progress 17:50 (session end: suite_v26b and smax_ours still running on the farm; the state of play above stands; lock cleared)
