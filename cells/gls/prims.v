@@ -86,6 +86,7 @@ module SLICE_LUTX (
     // read only by the GLS_FID model; accepted here so one testbench
     // elaborates against both
     parameter integer META6 = 0, META5 = 0, TLOOP6 = 0, TLOOP5 = 0, SEED = 1;
+    parameter integer OUSE = 0;       // GLS_FID: 6 / 5 = the one output the bel drives (0: both)
     parameter [5:0] FB6 = 6'b0;
     parameter [4:0] FB5 = 5'b0;
 
@@ -124,14 +125,28 @@ module SLICE_LUTX (
     parameter TA1O6=124, TA2O6=124, TA3O6=124, TA4O6=124, TA5O6=124, TA6O6=124;
     parameter TA1O5=124, TA2O5=124, TA3O5=124, TA4O5=124, TA5O5=124;
     parameter integer META6 = 0, META5 = 0, TLOOP6 = 0, TLOOP5 = 0, SEED = 1;
+    parameter integer OUSE = 0;       // GLS_FID: 6 / 5 = the one output the bel drives (0: both)
     parameter [5:0] FB6 = 6'b0;
     parameter [4:0] FB5 = 5'b0;
-    FID_LUT6 #(.INIT(INIT),
+    generate if (OUSE == 6) begin : g_lut FID_LUT6_O6 #(.INIT(INIT),
         .T1_6(TA1O6), .T2_6(TA2O6), .T3_6(TA3O6), .T4_6(TA4O6), .T5_6(TA5O6), .T6_6(TA6O6),
         .T1_5(TA1O5), .T2_5(TA2O5), .T3_5(TA3O5), .T4_5(TA4O5), .T5_5(TA5O5),
         .TLOOP6(TLOOP6), .TLOOP5(TLOOP5), .FB6(FB6), .FB5(FB5), .SEED(SEED)) u (
         .A1(A1), .A2(A2), .A3(A3), .A4(A4), .A5(A5), .A6(A6),
         .EN6(META6 ? 1'b1 : 1'b0), .EN5(META5 ? 1'b1 : 1'b0), .O5(O5), .O6(O6));
+    end else if (OUSE == 5) begin : g_lut FID_LUT6_O5 #(.INIT(INIT),
+        .T1_6(TA1O6), .T2_6(TA2O6), .T3_6(TA3O6), .T4_6(TA4O6), .T5_6(TA5O6), .T6_6(TA6O6),
+        .T1_5(TA1O5), .T2_5(TA2O5), .T3_5(TA3O5), .T4_5(TA4O5), .T5_5(TA5O5),
+        .TLOOP6(TLOOP6), .TLOOP5(TLOOP5), .FB6(FB6), .FB5(FB5), .SEED(SEED)) u (
+        .A1(A1), .A2(A2), .A3(A3), .A4(A4), .A5(A5), .A6(A6),
+        .EN6(META6 ? 1'b1 : 1'b0), .EN5(META5 ? 1'b1 : 1'b0), .O5(O5), .O6(O6));
+    end else begin : g_lut FID_LUT6 #(.INIT(INIT),
+        .T1_6(TA1O6), .T2_6(TA2O6), .T3_6(TA3O6), .T4_6(TA4O6), .T5_6(TA5O6), .T6_6(TA6O6),
+        .T1_5(TA1O5), .T2_5(TA2O5), .T3_5(TA3O5), .T4_5(TA4O5), .T5_5(TA5O5),
+        .TLOOP6(TLOOP6), .TLOOP5(TLOOP5), .FB6(FB6), .FB5(FB5), .SEED(SEED)) u (
+        .A1(A1), .A2(A2), .A3(A3), .A4(A4), .A5(A5), .A6(A6),
+        .EN6(META6 ? 1'b1 : 1'b0), .EN5(META5 ? 1'b1 : 1'b0), .O5(O5), .O6(O6));
+    end endgenerate
 endmodule
 `endif
 
@@ -278,7 +293,7 @@ module SLICE_FFX (
     integer tau, wff, seed, gseed, verbose, tsu, thd, ap, c0, noise, delta, ad, trp;
     integer mpw, wm, n_meta, n_runt, gen, g_rise, lq_rise, dl, p;
     real trr;
-    reg choose, st, pre_rise, nw, od, rise_clean, outc;
+    reg choose, st, pre_rise, nw, od, rise_clean, outc, lowrunt, highrunt;
     reg [63:0] cancelv = 64'b0;
     initial begin
         Q = INIT; st = INIT;
@@ -367,12 +382,15 @@ module SLICE_FFX (
     always @(ck) begin
         if ((ckp === 1'b0 && ck !== 1'b0) || (ckp !== 1'b0 && ckp !== 1'b1 && ck === 1'b1)) begin
             // ---- rising edge on the node
-            newgen;
+            gen = gen + 1; cancelv[gen % 64] = 1'b0;          // newgen, inline (a task call is a thread in vvp)
             pre_rise = st;
             trp = 0;
-            if (ckp === 1'b0 && ck === 1'b1 && mpw > 0 && t_fall > 0
-                    && $time - t_fall < mpw + wm / 2
-                    && (sr === 1'b1 || ce) && nsf(sr, ce, d, st) !== st) begin
+            lowrunt = 1'b0;                                   // the low-runt test, cheapest terms first
+            if (ckp === 1'b0 && ck === 1'b1 && mpw > 0 && t_fall > 0)
+                if ($time - t_fall < mpw + wm / 2)
+                    if (sr === 1'b1 || ce)
+                        if (nsf(sr, ce, d, st) !== st) lowrunt = 1'b1;
+            if (lowrunt) begin
                 // low runt: did the master track the new inputs?
                 runt($time - t_fall, nsf(sr, ce, d, st), st, 1);
                 st = outc;
@@ -388,9 +406,9 @@ module SLICE_FFX (
                     launch(LQ + trp, gen, choose);
                 end
             end else if (sr === 1'b1) begin
-                st = SRVAL; launch(LQ, gen, SRVAL);
+                st = SRVAL; tok <= #(LQ) {gen[31:0], SRVAL};       // launch, inline
             end else if (ce) begin
-                st = d; launch(LQ, gen, d);
+                st = d; tok <= #(LQ) {gen[31:0], d};
             end
             g_rise = gen; lq_rise = LQ + trp;
             t_ck = $time;
@@ -398,8 +416,10 @@ module SLICE_FFX (
             t_rise = rise_clean ? $time : 0;
         end else if ((ckp === 1'b1 && ck !== 1'b1) || (ckp !== 1'b0 && ckp !== 1'b1 && ck === 1'b0)) begin
             // ---- falling edge: was the high pulse wide enough?
-            if (ckp === 1'b1 && ck === 1'b0 && mpw > 0 && t_rise > 0
-                    && $time - t_rise < mpw + wm / 2 && st !== pre_rise && g_rise == gen) begin
+            highrunt = 1'b0;                                  // the high-runt test, cheapest terms first
+            if (st !== pre_rise && ckp === 1'b1 && ck === 1'b0 && mpw > 0 && t_rise > 0)
+                if ($time - t_rise < mpw + wm / 2 && g_rise == gen) highrunt = 1'b1;
+            if (highrunt) begin
                 p = $time - t_rise;
                 runt(p, st, pre_rise, 0);
                 if (!(outc === st && trp == 0)) begin
@@ -973,8 +993,9 @@ module DSP48E1_DSP48E1 (
         reg [42:0] mr = 43'd0;
         wire [29:0] a1 = (AREG == 0) ? a_used : a1r;
         wire [29:0] a2 = (AREG == 0) ? a_used : a2r;
-        wire [17:0] b1 = (BREG == 0) ? b_in : b1r;
-        wire [17:0] b2 = (BREG == 0) ? b_in : b2r;
+        // S9: the B registers load the selected operand (b_used: B, or BCIN with BCASC), yosys B_muxed
+        wire [17:0] b1 = (BREG == 0) ? b_used : b1r;
+        wire [17:0] b2 = (BREG == 0) ? b_used : b2r;
         wire [29:0] amux = ASEL1 ? a1 : a2;
         wire signed [24:0] rma = AGATE ? 25'sd0 : amux[24:0];
         wire signed [17:0] rmb = BSEL1 ? b1 : b2;
@@ -1015,8 +1036,8 @@ module DSP48E1_DSP48E1 (
             if (BREG != 0) begin
                 if (RSTB) begin b1r <= 18'd0; b2r <= 18'd0; end
                 else begin
-                    if (CEB1) b1r <= b_in;
-                    if (CEB2) b2r <= (BREG == 2) ? b1r : b_in;
+                    if (CEB1) b1r <= b_used;
+                    if (CEB2) b2r <= (BREG == 2) ? b1r : b_used;
                 end
             end
             if (CREG != 0) begin if (RSTC) cr <= 48'd0; else if (CEC) cr <= c_in; end
@@ -1025,9 +1046,13 @@ module DSP48E1_DSP48E1 (
         end
         assign p_fn = PREG ? pr : alu;
         assign acout_fn = (AREG == 2 && ACASCREG == 1) ? a1r : a2;
-        // S8: a registered cell's BCOUT is not modelled (dsp_model.py refuses
-        // a BCIN that reads it): unknown, never a plausible value
-        assign bcout_fn = {18{1'bx}};
+        // S9: BCOUT = B2, or B1 when BREG=2 with BCASCREG=1 (yosys cells_sim.v DSP48E1; dsp_model.py S9)
+`ifdef GLS_DSP_BCOUT_FAULT
+        // negative control only: 1 = BCOUT zero, 2 = BCOUT one register stage short (the selected operand itself)
+        assign bcout_fn = (`GLS_DSP_BCOUT_FAULT == 1) ? 18'd0 : b_used;
+`else
+        assign bcout_fn = (BREG == 2 && BCASCREG == 1) ? b1r : b2;
+`endif
       end
     endgenerate
 `ifdef GLS_DSP_FAULT
@@ -1138,7 +1163,15 @@ module RAMB18E1_RAMB18E1 (
     input  wire DIADI0, DIADI1, DIADI2, DIADI3, DIADI4, DIADI5, DIADI6, DIADI7, DIADI8, DIADI9, DIADI10, DIADI11, DIADI12, DIADI13, DIADI14, DIADI15,
     input  wire DIPADIP0, DIPADIP1,
     output wire DOADO0, DOADO1, DOADO2, DOADO3, DOADO4, DOADO5, DOADO6, DOADO7, DOADO8, DOADO9, DOADO10, DOADO11, DOADO12, DOADO13, DOADO14, DOADO15,
-    output wire DOPADOP0, DOPADOP1
+    output wire DOPADOP0, DOPADOP1,
+    // PORT B (2026-11-30): read only when PORTB = 1 -- a WRITE-ONLY port B (rtl/optin/bd_mem2p.v, bdc/emit.py
+    // BDC_MEM_2PORT).  gen.py connects these only for a RAM fasm2net.py decoded with port B on (x18 write); a bd_mem
+    // netlist leaves them unconnected and PORTB 0, and simulates exactly as before.
+    input  wire CLKBWRCLK, ENBWREN,
+    input  wire WEBWE0, WEBWE1, WEBWE2, WEBWE3,
+    input  wire ADDRBWRADDR0, ADDRBWRADDR1, ADDRBWRADDR2, ADDRBWRADDR3, ADDRBWRADDR4, ADDRBWRADDR5, ADDRBWRADDR6, ADDRBWRADDR7, ADDRBWRADDR8, ADDRBWRADDR9, ADDRBWRADDR10, ADDRBWRADDR11, ADDRBWRADDR12, ADDRBWRADDR13,
+    input  wire DIBDI0, DIBDI1, DIBDI2, DIBDI3, DIBDI4, DIBDI5, DIBDI6, DIBDI7, DIBDI8, DIBDI9, DIBDI10, DIBDI11, DIBDI12, DIBDI13, DIBDI14, DIBDI15,
+    input  wire DIPBDIP0, DIPBDIP1
 );
     parameter [0:0] IS_CLKARDCLK_INVERTED = 1'b0, IS_ENARDEN_INVERTED = 1'b0,
                     IS_RSTRAMARSTRAM_INVERTED = 1'b0;
@@ -1146,6 +1179,10 @@ module RAMB18E1_RAMB18E1 (
     parameter TCLK_DO = 1000, TCLK_DOP = 1000;   // gen.py refuses to leave these at the default
     parameter TSU_ADDR = 0, THD_ADDR = 0, TSU_DI = 0, THD_DI = 0, TSU_WE = 0, THD_WE = 0,
               TSU_EN = 0, THD_EN = 0, TSU_RST = 0, THD_RST = 0;
+    parameter PORTB = 0;                                  // 1: port B is a write port (bd_mem2p)
+    parameter [0:0] IS_CLKBWRCLK_INVERTED = 1'b0, IS_ENBWREN_INVERTED = 1'b0;
+    parameter TSU_ADDRB = 0, THD_ADDRB = 0, TSU_DIB = 0, THD_DIB = 0, TSU_WEB = 0, THD_WEB = 0,
+              TSU_ENB = 0, THD_ENB = 0;
 
     wire        clk  = CLKARDCLK ^ IS_CLKARDCLK_INVERTED;
     wire        en   = ENARDEN ^ IS_ENARDEN_INVERTED;
@@ -1265,6 +1302,104 @@ module RAMB18E1_RAMB18E1 (
         end
         if ($time > 0) t_rst = $time;
     end
+
+    // ---- PORT B (PORTB = 1 only): a write port with port A's discipline -- setup / hold windows from the SDF (prjxray
+    // BRAM_L: port B's equal port A's), an edge that is not a clean 0 -> 1 or any window missed poisons the word, and a
+    // SAME-WORD OVERLAP with port A: on a RAMB18 a read of the word the other port is writing returns undefined data
+    // (the write itself succeeds), two writes of one word leave it undefined.  An access of one port within TCLK_DO
+    // (the read's clock-to-out: port A's data is in flight that long) of the other port's write of the same word
+    // prints "RAMB18 COLLISION" (the gate's verdict fails on "RAMB18 " lines) and poisons port A's output, and the word
+    // when both wrote.
+    generate if (PORTB) begin : portb
+        wire        clkb  = CLKBWRCLK ^ IS_CLKBWRCLK_INVERTED;
+        wire        enb   = ENBWREN ^ IS_ENBWREN_INVERTED;
+        wire [13:0] addrb = {ADDRBWRADDR13, ADDRBWRADDR12, ADDRBWRADDR11, ADDRBWRADDR10, ADDRBWRADDR9, ADDRBWRADDR8, ADDRBWRADDR7, ADDRBWRADDR6, ADDRBWRADDR5, ADDRBWRADDR4, ADDRBWRADDR3, ADDRBWRADDR2, ADDRBWRADDR1, ADDRBWRADDR0};
+        wire [17:0] dinb  = {DIPBDIP1, DIPBDIP0, DIBDI15, DIBDI14, DIBDI13, DIBDI12, DIBDI11, DIBDI10, DIBDI9, DIBDI8, DIBDI7, DIBDI6, DIBDI5, DIBDI4, DIBDI3, DIBDI2, DIBDI1, DIBDI0};
+        wire [3:0]  web   = {WEBWE3, WEBWE2, WEBWE1, WEBWE0};
+        time tb_addr = 0, tb_di = 0, tb_we = 0, tb_en = 0, tb_ck = 0, tb_wr = 0;
+        reg  [13:0] b_now = 14'bx, b_old = 14'bx, eb_a = 14'bx, wb_a = 14'bx;
+        reg         eb_valid = 1'b0, eb_wr = 1'b0, eb_en = 1'b0;
+        reg ckpb = 1'bx, ckdefb = 1'bx;
+        reg vab, vdb, vwb, veb, cleanb, mayb;
+        always @(clkb) begin
+            cleanb = (ckpb === 1'b0 && clkb === 1'b1);
+            if (cleanb || (ckpb === 1'b0 && clkb !== 1'b0)
+                       || (ckdefb === 1'b1 && ckpb !== 1'b0 && ckpb !== 1'b1 && clkb === 1'b1)) begin
+                tb_ck = $time;
+                vab = TSU_ADDRB > 0 && tb_addr > 0 && $time - tb_addr < TSU_ADDRB;
+                vdb = TSU_DIB   > 0 && tb_di   > 0 && $time - tb_di   < TSU_DIB && web !== 4'b0000;
+                vwb = TSU_WEB   > 0 && tb_we   > 0 && $time - tb_we   < TSU_WEB;
+                veb = TSU_ENB   > 0 && tb_en   > 0 && $time - tb_en   < TSU_ENB;
+                if (vab) viol("ADDRB", $time - tb_addr, TSU_ADDRB, 0);
+                if (vdb) viol("DIB",   $time - tb_di,   TSU_DIB,   0);
+                if (vwb) viol("WEB",   $time - tb_we,   TSU_WEB,   0);
+                if (veb) viol("ENB",   $time - tb_en,   TSU_ENB,   0);
+                if (!cleanb) $display("RAMB18 CLOCK %m port B went %b -> %b at %0t: treated as a possible edge", ckpb, clkb, $time);
+                mayb     = (web !== 4'b0000) && (enb !== 1'b0);
+                eb_valid = 1'b1; eb_wr = mayb; eb_en = (enb !== 1'b0); eb_a = addrb;
+                if (mayb && t_ck > 0 && $time - t_ck < TCLK_DO && addrb[13:4] === e_a[13:4]) begin
+                    nviol = nviol + 1;
+                    $display("RAMB18 COLLISION %m port B write after a port A access of word %0h, %0d ps apart (< %0d) at %0t",
+                             addrb[13:4], $time - t_ck, TCLK_DO, $time);
+                    q = 18'bx;
+                    if (e_wr) poison(addrb);
+                end
+                if (enb === 1'b0 && !veb && cleanb) begin
+                end else if (!cleanb || vab || vdb || vwb || veb || enb !== 1'b1
+                             || (web !== 4'b0000 && web !== 4'b1111) || ^addrb[13:4] === 1'bx) begin
+                    if (mayb) begin
+                        poison(addrb);
+                        if (vab) poison(b_old);
+                    end
+                end else if (web === 4'b1111) begin
+                    mem[addrb[13:4]] = dinb;
+                    tb_wr = $time; wb_a = addrb;
+                end
+            end
+            ckpb = clkb;
+            if (clkb === 1'b0 || clkb === 1'b1) ckdefb = clkb;
+        end
+        // port A after a port B write of the same word: runs beside port A's own edge block, its verdict in the NBA
+        // region so that it overrides the read that block made in this time step
+        always @(clk)
+            if (ckp === 1'b0 && clk !== 1'b0 && tb_wr > 0 && $time - tb_wr < TCLK_DO && addr[13:4] === wb_a[13:4]
+                && en !== 1'b0) begin
+                nviol = nviol + 1;
+                $display("RAMB18 COLLISION %m port A access after a port B write of word %0h, %0d ps apart (< %0d) at %0t",
+                         addr[13:4], $time - tb_wr, TCLK_DO, $time);
+                q <= 18'bx;
+                if (we !== 4'b0000) mem[addr[13:4]] <= 18'bx;
+            end
+        always @(addrb) begin
+            if (eb_valid && eb_wr && THD_ADDRB > 0 && $time - tb_ck < THD_ADDRB) begin
+                viol("ADDRB", $time - tb_ck, THD_ADDRB, 1);
+                poison(eb_a); poison(addrb);
+            end
+            b_old = b_now; b_now = addrb;
+            if ($time > 0) tb_addr = $time;
+        end
+        always @(dinb) begin
+            if (eb_valid && eb_wr && THD_DIB > 0 && $time - tb_ck < THD_DIB) begin
+                viol("DIB", $time - tb_ck, THD_DIB, 1);
+                poison(eb_a);
+            end
+            if ($time > 0) tb_di = $time;
+        end
+        always @(web) begin
+            if (eb_valid && eb_en && THD_WEB > 0 && $time - tb_ck < THD_WEB) begin
+                viol("WEB", $time - tb_ck, THD_WEB, 1);
+                poison(eb_a);
+            end
+            if ($time > 0) tb_we = $time;
+        end
+        always @(enb) begin
+            if (eb_valid && THD_ENB > 0 && $time - tb_ck < THD_ENB) begin
+                viol("ENB", $time - tb_ck, THD_ENB, 1);
+                if (eb_wr) poison(eb_a);
+            end
+            if ($time > 0) tb_en = $time;
+        end
+    end endgenerate
 
 `ifdef GLS_TRANSPORT_IC
     reg [17:0] dq;

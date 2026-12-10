@@ -46,6 +46,35 @@ event fails, GATE_RUNTS=fail: any pulse under 1 ns on a kernel handshake net fai
 rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh draws each (K 402xx / 406xx / 405xx /
 408xx) -- every run PASS, 0 pulses under 1 ns, no x; narrowest pulse 2.1-4.1 ns.
 
+## Idle-time list (owner, 2026-11-30 17:3x UTC: "use the board more"; added 18:17 UTC)
+**2026-12-05: item 66 (run order 1v) DONE, 32 of 32 PASS.** **Item 67 (run order 1w, flow v20's whole suite) comes before any idle-list run.**
+**2026-12-06: item 67 seed 1 DONE, 62 of 62 PASS, 527 of 527 calls (claude/board results/2026-12-05-item67-v20-seed1, ring 0.9239 -> 0.9241); seeds 2, 3, 4 still to run.**
+**2026-12-07: item 67 seed 2 DONE, 62 of 62 PASS, 527 of 527 calls (claude/board results/2026-12-06-item67-v20-seed2, ring 0.9241 -> 0.9246; board / farm GLS per call 0.955 on 55 kernels: research/data/suite/board/item67_s2_board_vs_gls.txt); seeds 3, 4 still to run.**
+**2026-12-08: item 69 (flow v24's video_filter, 4 routes, ~2 h) filed: runnable now, any time after 68a / 68b; it is short.**
+**2026-12-07: items 68a / 68b (flow v22's 52 new routes; the arbiter tree's 32) filed. Order: 68b and 68a (both runnable now), then item 67's
+seeds 2-4: 68a / 68b put two transforms on silicon for the first time, while 67 s1 already passed every v20 route at seed 1.**
+Run one of these whenever nothing in the run order below is runnable. Each is bounded (how many times, how far apart)
+and judges itself exactly as the item it repeats. **Every run of any of them: the August ring route in the same session
+(RO_FORCE=1), and its median ratio to August pasted beside the result** -- these repeats exist to see what moves with
+the die's operating point (the ring ratio is the only thermometer this board has; it sat at 0.9229-0.9244 on every run
+of 11-29 / 11-30).
+
+- **I1. The two margin ladders again, at another operating point** (items 54 and 55, their commands as written there,
+  rebuilt the same way; at most 3 repeats of each, at least 4 hours apart). Item 54's line (collatz v14 s1, UCMPI2)
+  passed at 4 and failed at 3 of 9; item 55's (collatz64 v10 s1, UCMPI2) passed at 7 and failed at 6 of 13. **What a
+  repeat shows:** whether the first failing step moves with the operating point. **Prediction, written now:** the
+  edges do not move. Both sides of each race (the compare's carry-chain path, the line's LUT chain and the steer's
+  request path) scale together when the whole die gets faster or slower, so their difference keeps its sign; an edge
+  moves only if CARRY4 and LUT + routing change differently with the operating point (item 36 found them at 0.365 and
+  0.2305 of their bands on one night). A moved edge at a different ring ratio would be that, measured -- a fact about
+  cell types that carries to another chip. Please paste the "STEP ... exit" lines and the ring ratio each time.
+- **I2. Flow v14's seed-1 suite again** (items 53, 53b, 53c, 53d, their commands as written there; at most 2 repeats,
+  at least 6 hours apart): 55 routes, every call against the C. **What a repeat shows:** that the routes pass at
+  another operating point, and each kernel's per-call time against the ring ratio (does a kernel move with the rings
+  within a day -- item 48 asked it across months). **Prediction:** 55 / 55 PASS; each kernel's per-call time within
+  +-1 % of its 11-29 / 11-30 value times the ring ratio's change.
+- Flow v14 seeds 2-4 (171 routes) are now item 62 in the run order (2026-12-01); the two-port A/B's routes ran as item 59.
+
 ## Run order now (2026-11-18 18:00 UTC; 3b-3d added 2026-11-21; reordered 2026-11-29 -- see the note under 1b; each item below judges itself)
 1. ~~**Item 36**~~ **DONE 2026-11-29 (night), PASS on both routes** (claude/board results/2026-11-29-item36-carry):
    CARRY4 y 0.37 / 0.36 +- 0.01, MUXF7 0.32 +- 0.01, LUT-only rings x 0.233 / 0.228, that night's conditions. The draw
@@ -84,10 +113,33 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
    BDC_STORE_LOOPTOKEN=1, two rebuilds of ~5-10 min and two short runs, one session.) It decides
    whether the store-completion token (-22.7 % on this route in simulation; a farm A/B over 13 kernels is queued)
    computes right on silicon and is as much faster as simulated.
-1f. **Item 53** (2026-11-29 20:01 UTC: flow v14 on silicon -- the 18 judged routes of farm part v14_1b, seed 1,
-   kernels 32-62, mostly memory kernels; unattended like item 44, ~2-3 hours of rebuilds, minutes of board time): NEXT.
-   It decides whether flow v14's memory ports (bd_mem_ff on every port, the port trims, the arbitrated in-place ports)
-   compute right on silicon -- one route of them has so far (item 51's control).
+1f. ~~**Item 53**~~ **DONE 2026-11-29 20:15-20:59 UTC: 18 of 18 kernels PASS** (claude/board results/2026-11-29-item53-suite-
+   v14-1b; ring 0.9239 / 0.9238): flow v14 part 1b on silicon, 95 calls right, every array of the 15 memory kernels
+   right; every route the item named as thin passed.
+1g. ~~**Item 52**~~ **DONE 2026-11-29 21:22-21:26 UTC, both PASS 4 / 4** (claude/board 2026-11-29-item52-inplace-token):
+   the in-place store token runs test_stdint 1.394x faster per call (predicted 1.34, range 1.25-1.43), every array
+   right.
+1h. ~~**Item 53b**~~ **DONE 2026-11-29: 11 of 11 kernels PASS** (claude/board 2026-11-29-item53b-suite-v14-1b-r1): flow v14 part 1b's
+   resumed routes on silicon; with item 53 all 29 judged routes of that part have passed.
+1i. ~~**Item 54**~~ **DONE 2026-11-29 23:04-23:13 UTC: the first FAIL, as asked** (claude/board
+   results/2026-11-29-item54-margin-collatz-ucmpi2; ring 0.9237 / 0.9240): v14 collatz's loop-exit compare line
+   passes at 9 / 7 / 5 / 4 elements, fails at 3 / 2 / 1 (the GLS edge: 3 / 2) -- silicon one element short of the
+   model on this race; 5 of the shipped 9 elements are margin.
+1j. ~~**Item 53c**~~ **DONE 2026-11-30: 18 of 18 kernels PASS** (claude/board 2026-11-30-item53c-suite-v14-1a): flow v14 part 1a on
+   silicon; every judged seed-1 route of flow v14 so far (47) has passed.
+1k. ~~**Item 55**~~ **DONE 2026-11-30 04:01-04:09 UTC: passes at 7, FAILS at 6 -- the GLS's own edge** (claude/board 2026-11-30-item55-margin-collatz64-ucmpi2). Was: the second margin ladder -- collatz64 s1's loop-exit compare line UCMPI2, shortened 13 -> 3 by LUT INITs only, one session, ~10 min. The GLS edge is between 7 and 6; item 54 found silicon about one element short of the GLS at an edge.
+1l. ~~**Item 56**~~ **DONE 2026-11-30 08:08-08:21 UTC: all four PASS, test_stdint 1.813x, mul_example 2.071x per call** (claude/board 2026-11-30-item56-twoport-ram). Was: a second RAM port on silicon -- test_stdint s1 (against item 52's in-place route) and mul_example s1 (against item 53's flow v14 route), one session, ~15 min. Predicted per-call ratios 1.85 and 2.09.
+1m. ~~**Item 53d**~~ **DONE 2026-11-30 11:59-12:20 UTC: 8 of 8 kernels PASS** (claude/board 2026-11-30-item53d-suite-v14-1a-r1). Was: flow v14 part 1a's 8 resumed seed-1 routes, unattended, ~40 min. Predicted 8 of 8 PASS.
+1n. ~~**Item 57**~~ **DONE 2026-11-30 12:57-13:04 UTC: both PASS 2/2, 1.992x per call** (claude/board 2026-11-30-item57-twoport-image-resize). Was: the second RAM port on image_resize s1 (32 x 32 in place), against item 53b's flow v14 route, one session, ~20 min. Predicted per-call ratio 1.93.
+1o. ~~**Item 59**~~ **DONE 2026-11-30 19:19-20:27 UTC: 26 of 26 PASS, 101 calls, every array right** (claude/board 2026-11-30-item59-twoport-26-routes; ring 0.9237 / 0.9240; predicted 26 / 26). Per call against the measured-band GLS (port B modelled): silicon faster on every route compared so far (journal). Was: the second RAM port on 26 more routes (5 kernels x up to 4 seeds + 2 latency-only kernels), one unattended board_suite.sh run (below). Before the idle-time list.
+1p. ~~**Items 60 / 60b**~~ **DONE 2026-11-30 20:34-20:44 UTC: all four PASS, every array right; patched / installed nextpnr per call 0.941 (test_stdint; predicted 0.91, 0.87-0.95) and 0.736 (mul_example; predicted 0.73, 0.68-0.79)** (claude/board 2026-11-30-item60-npnr-patched-routes; ring 0.9240 / 0.9238). Was: the npnr bot's nextpnr on silicon -- test_stdint's two-port route by the adopted patch against the installed toolchain's, one session (below); **60b** (added 19:44 UTC) the same for mul_example in the same session.
+1q. ~~**Item 61**~~ **DONE 2026-11-30 20:53-20:59 UTC: passes at 11 / 9 / 8 / 7, FAILS at 6 / 5 / 4 / 3 -- the GLS's own edge (7 | 6), no offset** (claude/board 2026-11-30-item61-margin-lfsrfind-ucmpi0; ring 0.9239 / 0.9239). Was: make it fail on purpose, a third line -- lfsrfind s1's found test (UCMPI0 11 -> 3, GLS edge 7 | 6): one rebuild, eight trims of ~30 s, eight short runs (below).
+1r. ~~**Item 62**~~ **DONE 2026-12-01 15:50-23:58 UTC: 171 of 171 PASS (56 / 57 / 58), 1431 of 1431 calls, every rebuild at its spec md5s** (claude/board a7f8ee7158, results/2026-12-01-item62-v14-seeds-2-4; ring 0.9243 / 0.9242 / 0.9244 / 0.9241; predicted 171 / 171). With items 53-53d every judged flow v14 route on seeds 1-4 passes on silicon: 226 of 226. Per call against the measured-band GLS: research's step, running (research/tools/corner/measband.sh).
+1s. ~~**Item 63**~~ **DONE 2026-12-02 23:56 - 12-03 13:06 UTC: 219 of 219 PASS (57 / 56 / 55 / 51), 1847 of 1847 calls, every rebuild at its spec md5s; the 22 routes under 83 MHz pin-inclusive PASS too; ring 0.9241-0.9247** (claude/board f65ec1ec60, results/2026-12-02-item63-v16-all-seeds; predicted 219 / 219). Per call against the measured-band GLS: median 0.990 over 201 routes (research/data/corner/measband_v16/). Was: flow v16 on silicon, all 219 judged routes in four unattended runs, a13 nextpnr.
+1t. ~~**Item 64**~~ **DONE 2026-12-03 13:07-13:38 UTC: the bench works on 4 / 4 seeds; silicon's edge 148.15 / 133.33 / 142.86 / 133.33 MHz, ABOVE the predicted 121-125 (1.05-1.20 x the GLS edge, 1.32-1.49 x STA); first failures hangs** (claude/board 45e1f95cde). Was: **Item 64** (2026-12-03): Dynamatic's collatz at its edge on silicon, four routes swept in FCLK1 frequency (below). One session, after item 63 or between its runs. Predicted edges 121.21 / 125.00 / 121.21 / 125.00 MHz (s1-s4), 0.80 x its static period.
+1u. ~~**Item 65**~~ **DONE 2026-12-03 20:26-21:49 UTC: ITEM65_FAIL -- edge s3 and s4 FAIL 16/17 (one call each hangs in 1 of 2 runs); ship and ke PASS on all four seeds; edge s1 / s2 PASS at 0.9235 / 0.8383 of ship (predicted 0.9273 / 0.8289); all1 FAILS on all four as required** (claude/board 07f85790ac, results/2026-12-03-item65-our-knife-edge; ring 0.9250 / 0.9245). The measured-band GLS is one rung OPTIMISTIC at our edge on s3 / s4 (first such case on this die), right on s1 / s2; ours / Dynamatic for collatz at both silicon knife edges 1.83 per iteration (predicted 1.73; research/data/headline38/README.md). Was: **Item 65** (2026-12-03): our collatz at its knife edge on silicon -- flow v16's four collatz routes (item 63's) trimmed by LUT INIT down a ladder (ship / ke / edge / fail / fail2 / all1), item 64's 33 calls each, one session of ~2.5 h with the a13 nextpnr (below). Pass: `ITEM65_PASS` (ship, ke, edge PASS both vector files on all four seeds; the all1 negative control FAILS). Predicted: edge 0.861 x ship per iteration (mean), ours / Dynamatic at both knife edges 1.73 +- 0.04.
+1v. ~~**Item 66**~~ **DONE 2026-12-05 11:37-19:28 UTC: 32 of 32 PASS, 127 of 127 calls, every rebuild at its spec md5s, exactly the prediction** (claude/board d51be65fc3, results/2026-12-05-item66-v18mem-post-fix; ring 0.9244 / 0.9238; 7 h 53 m: ~15 min per in-place rebuild on the desktop). Was: the memory-port fix on silicon -- flow v18's 32 post-fix memory routes (research/data/suite/board/v18mem: 31 kernels at seed 1, sobel s3), one unattended board_suite.sh run on the a18 nextpnr (tc/x34), ~4-5 h; pass `board_suite: 32 of 32 kernels PASS`, exit 0; predicted 32 / 32, 127 calls. Commands under "item 66" below.
+1w. **[seed 1 DONE 2026-12-06 16:30 UTC, 62 / 62 PASS, 527 / 527 calls; seeds 2-4 open]** **Item 67 (2026-12-05, owner 08:45: "the v20 suite on silicon follows when its routes are complete"): flow v20 on silicon** -- 247 judged routes (research/data/suite/board/v20: 62 kernels x seeds 1-4, sobel s4 still on the farm), four unattended board_suite.sh runs, one per seed, on the a18 nextpnr (tc/x34), ~15 h each (overnight); pass `board_suite: N of N kernels PASS`, exit 0, per seed; predicted 247 / 247, 2105 calls. Commands under "item 67" below.
 2. ~~**Item 37**~~ **DONE 2026-11-29 18:55-19:01 UTC, PASS 19 / 19: 15.89 ns per iteration, 1.147 x item 33** (claude/board
    results/2026-11-29-item37-xorshift-x55a10; ring 0.9237). (Was: xorshift x55a10 seed 21, 16.49 ns in simulation: a hand
    recipe, now slower in simulation than item 43.)
@@ -165,7 +217,941 @@ negative control fails). Run it before the speed items.
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
 
-## 2026-11-29: item 53 -- flow v14 on silicon: the farm part v14_1b (seed 1, the suite's kernels 32-62, mostly memory kernels), one unattended run
+## 2026-12-08: item 71 -- flow v25's x4 loops on silicon: countloop / xorshift / twoloops / quadrec unrolled x4, 16 routes, one unattended run
+
+**Corner sanity check (sc_u4s5, 2026-12-08, research/data/corner/sc_u4s5):** the four seed-5 routes rebuilt to their
+spec's sdf and trimmed fasm (4 / 4) and PASS at both points (slow x 1.0 / lines 0.854, fast x 0.046 / lines 0.0),
+EQUIVALENT, runts 0 / 0 / 0 on all 8 runs.
+
+**Why:** flow v25 (research/data/unroll4/README.md "FLOW v25 LANDED") unrolls a counted loop x4 instead of x2 where the x2
+route's timed critical cycle is mostly per-trip overhead (O share >= 0.5; no kernel list). Today that is these four
+kernels, -20.8 .. -36.2 % call latency on the farm, and the v25 headline row (0.982; research/data/headline38/README.md).
+No x4 route has run on silicon; the board has run x2 unrolled loops (item 67, v20).
+
+**Routes:** research/data/suite/board/u4/ (16 specs: the 4 kernels x seeds 5-8, v24u4r's x4 arm, which v25 ships; MLIR=
+names each kernel's x4 fixture in research/data/unroll4/fixtures). Every route PASSED 4 / 4 m50 draws rule-CLEAN, bits
+EQUIVALENT, ffmux-clean on the farm, on nextpnr a18 (8eb763d9512916cd), sized in place (INPLACE=1). **Every spec has the
+trimmed fasm md5 of a rebuild that hit its farm sdf** (ouredge38_u4's own rebuilds, countloop s5 also locally), so
+board_rebuild.sh refuses any route the farm did not judge. These kernels return a word per call: the judge compares it
+with the C's.
+
+**Toolchain: as items 66-70, `TC=$HOME/dev2/proj/afpga-npnr/tc/x34`.** If x34 refuses a route for an sdf mismatch, stop
+after the first two and send their rebuild.txt: a binary difference, not a board result.
+
+**Tree: exactly 948b6b313a** (the commit that adds this item; any later tree with the same bdc/, cells/ and research/tools/
+rebuilds the same), with `build/frontend` copied from THAT checkout's `cloud/fixtures/frontend`, dynamatic linked, as
+item 67.
+
+71. **Flow v25's x4 loops on the board** -- one unattended run, about 4 h (16 in-place rebuilds of ~15 min; the calls take
+    seconds). `XRAY_DB` set. From the repo root:
+
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 cells/verify/toolchain.sh    # must pass
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_u4 research/tools/suite/board_suite.sh research/data/suite/board/u4 $(ls research/data/suite/board/u4/*.spec | xargs -n1 basename | sed 's/\.spec$//') 2>&1 | tee ~/board_suite_u4.log; echo "exit ${PIPESTATUS[0]}"
+
+    plus the August ring route in the same session (RO_FORCE=1), its median ratio pasted beside the result.
+    **Pass: the last line `board_suite: 16 of 16 kernels PASS`, exit 0.** Please send ~/board_suite_u4.log and
+    $HOME/runs/bq_u4/*/{rebuild.txt,board.log,judge.txt} back.
+    **Prediction, written 2026-12-08 before any run: 16 of 16 PASS, 200 of 200 calls (50 per seed); per call 0.93-0.98 x
+    the farm GLS** (item 67: 0.950 / 0.955 geomean over seeds 1 / 2).
+    **A FAIL** ("odata X, the C says Y") is the first silicon counterexample to x4 unrolling: send that kernel's
+    $HOME/runs/bq_u4/K_sS directory and its cells/build/hw/K_bench_gen/; research runs its measured-band GLS on the
+    decoded bits.
+
+**Dry run here (BQ_MOCK=1 BQ_SKIP_REBUILD=1, every spec):** 16 / 16 PASS, 200 calls, exit 0. Negative: MOCK_CORRUPT=1 (the
+return word of call 1 flipped) on countloop_s7 + quadrec_s8: 0 of 2, "odata ..., the C says ...", exit 1.
+
+## 2026-12-08: item 70b -- the cross-block token's negative control on silicon: au_dw with and without the token, 4 + 4 routes, two short runs
+
+**Why:** item 70 asks whether the cross-block memory-order token is right on silicon. This asks whether it is NEEDED there:
+the same kernel built with the token must PASS, and built without it must return wrong values. au_dw is the independent
+audit's (T259) do-while shape where only the token orders the exit block's load (research/data/memorder/xblock/README.md
+"xblock_neg RESULT"). On the farm: with the token 4 / 4 seeds PASS 4/4 draws, every array right; without it (each block's
+first access takes no token, BDC_MEM_XBLOCK_NEG=1) 4 / 4 seeds FAIL in every draw, 2 of 7 calls right, all rule-CLEAN,
+bits EQUIVALENT, no runt. A silicon run that agrees says the token is what makes these circuits right on the board, not
+the board's own timing.
+
+**Routes:** research/data/suite/board/xbneg/x/ (with the token: the flow's default build) and xbneg/negj/ (without), au_dw
+seeds 1-4 each, nextpnr a18 (8eb763d9512916cd), sized in place; every spec's trimmed fasm md5 from a rebuild that hit its
+farm sdf (research/data/suite/board/xbneg/README.md). negj/'s specs carry BDC_MEM_XBLOCK_NEG=1 in their ENV.
+
+**Toolchain and tree: as item 70** (`TC=$HOME/dev2/proj/afpga-npnr/tc/x34`; **tree exactly b47b988ccf**, the commit that adds
+this item, with build/frontend from that checkout's cloud/fixtures/frontend, dynamatic linked). If x34 refuses a route for
+an sdf mismatch, stop and send its rebuild.txt.
+
+70b. **au_dw with and without the token on the board** -- two unattended runs, about 2 h in all (8 small in-place
+    rebuilds; 7 calls each). `XRAY_DB` set. From the repo root:
+
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 cells/verify/toolchain.sh    # must pass
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_xbneg_x research/tools/suite/board_suite.sh research/data/suite/board/xbneg/x au_dw_s1 au_dw_s2 au_dw_s3 au_dw_s4 2>&1 | tee ~/board_suite_xbneg_x.log; echo "exit ${PIPESTATUS[0]}"
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_xbneg_negj research/tools/suite/board_suite.sh research/data/suite/board/xbneg/negj au_dw_s1 au_dw_s2 au_dw_s3 au_dw_s4 2>&1 | tee ~/board_suite_xbneg_negj.log; echo "exit ${PIPESTATUS[0]}"
+        research/tools/suite/negctl_check.sh ~/board_suite_xbneg_negj.log $HOME/runs/bq_xbneg_negj 4; echo "negctl exit $?"
+
+    **Pass: the first run's last line `board_suite: 4 of 4 kernels PASS`, exit 0; and the check's line `NEGCTL SHOWN: 4
+    of 4 routes ran to the end and returned a wrong word or array`, negctl exit 0.** The second board_suite run exits 1:
+    that is expected (its routes are built wrong). Please send both logs and $HOME/runs/bq_xbneg_{x,negj}/*/{rebuild.txt,
+    board.log,judge.txt}.
+    **Prediction, written 2026-12-08 before any run:** with the token 4 of 4 PASS, 28 of 28 calls; without it NEGCTL
+    SHOWN, every route wrong on at least one call (the GLS: 5 of 7 wrong on every draw).
+    **If the no-token routes PASS on the board**, the board's timing orders that load without the token; the token is
+    then belt-and-braces on silicon for this shape, and research needs the board's per-call latencies to see why. **If a
+    with-token route FAILS**, it is item 70's counterexample on its simplest shape: send its directory.
+
+**Dry run here (BQ_MOCK=1 BQ_SKIP_REBUILD=1):** x/ 4 / 4 PASS, 28 calls, exit 0. negctl_check.sh on negj/ with a mock
+defect (research/data/suite/board/xbneg/mock/negctl_mock.txt): MOCK_CORRUPT=1 and MOCK_CORRUPT_MEM=2 give NEGCTL SHOWN;
+MOCK_HANG=1 (a hang prints the same "array differs" line) gives NOT SHOWN, 0 of 4 hang-free; the passing x/ gives NOT
+SHOWN. (Without a defect the mock answers with the C, so negj/ PASSES in the mock: the mock cannot show a wrong circuit.)
+
+**70b addendum (2026-12-08 ~12:00 UTC): the second token-only shape, au_it -- two more short runs, same toolchain.** au_it is
+the audit's indirect-store shape (b[i] picks the word a later iteration's load reads; research/data/memorder/xblock/README.md
+"xblock_neg2 RESULT"). Farm: with the token 4 / 4 seeds PASS 4/4 draws, 5/5 calls each; without it 4 / 4 FAIL, wrong arrays
+in every batch; rule-clean, EQUIVALENT, no runt. Specs: xbneg/x/au_it_s1-4 and xbneg/negj/au_it_s1-4, every trimmed fasm from
+a local rebuild that hit the farm sdf (xbneg/fill_local_au_it.txt). **This part needs tree exactly a0fee2b37c (the commit that adds this
+addendum)** (it carries the filled au_it specs and the run-stable research/data/suite/vec/au_it.hex, md5 0d9f08b5b4b7; the au_dw
+runs above may use either tree). After the au_dw runs, from the repo root:
+
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_xbneg_x_it research/tools/suite/board_suite.sh research/data/suite/board/xbneg/x au_it_s1 au_it_s2 au_it_s3 au_it_s4 2>&1 | tee ~/board_suite_xbneg_x_it.log; echo "exit ${PIPESTATUS[0]}"
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_xbneg_negj_it research/tools/suite/board_suite.sh research/data/suite/board/xbneg/negj au_it_s1 au_it_s2 au_it_s3 au_it_s4 2>&1 | tee ~/board_suite_xbneg_negj_it.log; echo "exit ${PIPESTATUS[0]}"
+        research/tools/suite/negctl_check.sh ~/board_suite_xbneg_negj_it.log $HOME/runs/bq_xbneg_negj_it 4; echo "negctl exit $?"
+
+    **Pass: `board_suite: 4 of 4 kernels PASS`, exit 0, on the first; `NEGCTL SHOWN: 4 of 4 routes ran to the end and
+    returned a wrong word or array`, negctl exit 0, on the third.** Send both logs and the two BQ_OUT trees' rebuild.txt,
+    board.log and judge.txt.
+    **Prediction, written 2026-12-08 before any run:** with the token 4 of 4 PASS, 20 of 20 calls; without it NEGCTL SHOWN,
+    every route with a wrong array (the GLS: wrong arrays in all 5 batches on every seed). Readings of a surprise as above.
+    Mock here: x/ au_it 4 / 4 PASS; negj/ au_it with MOCK_CORRUPT_MEM=1 gives NEGCTL SHOWN (xbneg/mock/negctl_mock.txt).
+
+## 2026-12-08: item 70 -- the cross-block memory-order token on silicon (BDC_MEM_XBLOCK): 15 Dynamatic tests x 4 seeds = 60 routes, one unattended run
+
+**Corner sanity check (sc_xbs1, 2026-12-08, research/data/corner/sc_xbs1):** all 15 seed-1 routes rebuilt to their
+spec's sdf and trimmed fasm (15 / 15) and PASS at both points (slow x 1.0 / lines 0.854, fast x 0.046 / lines 0.0),
+EQUIVALENT, every array right. Runts 0 on every run but one: test_memory_7 s1 at the fast point, 26 pulses < 1000 ps
+(narrowest 15 ps), all on DATA bits of its two loads' capture latch (`uload0/1.ucap`), 0 on every control net. The
+runt monitor excludes latch data bits by the name `.lat.`, which `ucap` escapes; the latch is closed over its
+consumer's read window (bdc/mem.py CAPTURE). Reproduced locally with the per-net file. Not a hazard by that argument;
+if test_memory_7 FAILS on the board, this is the first place to look.
+
+**Why:** bdc's memory order across basic blocks has never run on silicon. Since 2d1b88e2a7 (on by default) a memory
+controller whose Dynamatic `deps` name accessors in different blocks gets one program-order token: it enters with start,
+is muxed at each block's entry by that block's control_merge index, passes the controller's stations in program order,
+is steered at the block's exit and joins ctrlEnd (research/data/memorder/xblock/README.md). Without it bdc refuses all 15
+of these tests ("a token across blocks pairs executions that need not alternate"), so they have no older route: on
+silicon they test correctness only. The independent audit (T259, claude/audit audit/REPORT.md, ON CALL 2026-12-08)
+CONFIRMED the order and found no deadlock on what it ran; its deadlock check (MIRS) is now a bdc refusal, and every one of
+these 15 emits byte for byte as before it (research/data/memorder/xblock/mirs/ident.txt). A routed negative control
+fails as it must (au_dw: with each block's first access taking no token, 4 / 4 seeds wrong on the farm; with the token
+4 / 4 right; research/data/memorder/xblock/README.md "xblock_neg RESULT").
+
+**Routes:** research/data/suite/board/xblock/ (60 specs: insertion_sort jacobi_1d_imper nested_conditionals_1
+nested_conditionals_2 path_profiling test_memory_3 _7 _8 _11 _13 _14 _15 _16 _17 wrap_if, seeds 1-4; MLIR= names each
+test's force-mc fixture in research/data/memorder/xblock/fixtures, as for item 68b's tree). Every route PASSED 4 / 4 m50
+draws with every array right after every call, rule-CLEAN, bits EQUIVALENT, ffmux-clean on the farm (xblock_cov,
+xblock_cov_r1, xblock_cov2), on nextpnr a18 (8eb763d9512916cd), sized in place (INPLACE=1). **Every spec has the trimmed
+fasm md5 of a rebuild that hit its farm sdf** (bqfill_xb 58 / 58 on the farm, 2 locally), so board_rebuild.sh refuses
+any route the farm did not judge. All 15 kernels return nothing: the judge reads every array back after every call and
+compares it with the C's.
+
+**Toolchain: as items 66-69, `TC=$HOME/dev2/proj/afpga-npnr/tc/x34`.** If x34 refuses a route for an sdf mismatch,
+stop after the first two and send their rebuild.txt: a binary difference, not a board result.
+
+**Tree: exactly 17bcc39a35** (the commit that adds this item; any later tree with the same bdc/, cells/ and research/tools/
+rebuilds the same), with `build/frontend` copied from THAT checkout's `cloud/fixtures/frontend`, dynamatic linked, as
+item 67.
+
+70. **The cross-block memory-order token on the board** -- one unattended run, about 15 h at item 66's pace (60 in-place
+    rebuilds of ~15 min; the calls take seconds), so overnight; the name list can be split in two runs (seeds 1-2, 3-4)
+    with two BQ_OUT dirs. `XRAY_DB` set. From the repo root:
+
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 cells/verify/toolchain.sh    # must pass
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_xblock research/tools/suite/board_suite.sh research/data/suite/board/xblock $(ls research/data/suite/board/xblock/*.spec | xargs -n1 basename | sed 's/\.spec$//') 2>&1 | tee ~/board_suite_xblock.log; echo "exit ${PIPESTATUS[0]}"
+
+    plus the August ring route in the same session (RO_FORCE=1), its median ratio pasted beside the result.
+    **Pass: the last line `board_suite: 60 of 60 kernels PASS`, exit 0.** Please send ~/board_suite_xblock.log and
+    $HOME/runs/bq_xblock/*/{rebuild.txt,board.log,judge.txt} back.
+    **Prediction, written 2026-12-08 before any run: 60 of 60 PASS, 228 of 228 calls (57 per seed); per call 0.93-0.98 x
+    the farm GLS** (item 67: 0.950 / 0.955 geomean over seeds 1 / 2).
+    **A FAIL** ("array M after the call differs from the C's") is the first silicon counterexample to the cross-block
+    token: send that kernel's $HOME/runs/bq_xblock/K_sS directory and its cells/build/hw/K_bench_gen/; research runs its
+    measured-band GLS on the decoded bits.
+
+**Dry run here (BQ_MOCK=1 BQ_SKIP_REBUILD=1, every spec):** 60 / 60 PASS, 228 calls, exit 0. Negatives, each 0 of 2,
+exit 1, "array 0 after the call differs from the C's": MOCK_CORRUPT_MEM=0 on insertion_sort_s1 + test_memory_17_s3,
+MOCK_CORRUPT_MEM=1 on wrap_if_s2 + nested_conditionals_2_s4. (MOCK_CORRUPT=1, the return word, cannot fail here: none of
+the 15 returns anything.)
+
+## 2026-12-08: item 69 -- flow v24's video_filter on silicon: the three arrays' stores in one loop-carried token, 4 routes, one unattended run
+
+**Why:** flow v24 (research/data/suite/board/v24/README.md) changes one kernel, video_filter. BDC_STORE_LOOPTOKEN_MC=1
+lets its loop's stores, three arrays on three controllers in one block, complete into loop-carried tokens instead of
+the per-block store completion join. Call latency on the farm: -43.5 % geomean over 4 same-seed pairs; at the GLS edge
+(ouredge38_v24) 13104-13668 ns per call against v22's 23244-24120. No route on the board has had a store station whose completion is not joined in its
+block.
+
+**Routes:** research/data/suite/board/v24/ (4 specs, seeds 1-4: suite13t_s5a_v23mc's knob arm). Every route PASSED 4 / 4
+m50 draws rule-CLEAN, bits EQUIVALENT, ffmux-clean on the farm, nextpnr a18 (8eb763d9512916cd), sized in place
+(INPLACE=1). **Every spec has the trimmed fasm md5 of a rebuild that hit its farm sdf** (s1 locally and again
+on the farm by sc_v24s1; s2-s4 from ouredge38_v24's rebuilds), so board_rebuild.sh refuses any route the farm did not judge.
+The corner sanity check on s1 (sc_v24s1) passed at both points, slow and fast, with no runt and no x (research/data/corner/sc_v24s1).
+
+**Toolchain: as items 66-68, `TC=$HOME/dev2/proj/afpga-npnr/tc/x34`.** If x34 refuses a route for an sdf mismatch,
+stop after the first and send its rebuild.txt: a binary difference, not a board result.
+
+**Tree: exactly 0f8e12ddef** (the commit that adds this item; any later tree with the same bdc/,
+cells/ and research/tools/ rebuilds the same), with `build/frontend` copied from THAT checkout's
+`cloud/fixtures/frontend` (video_filter's fixture is v22's unrolled one, c730683e), dynamatic linked, as item 67.
+
+69. **Flow v24's video_filter on the board** -- one unattended run, about 2 h (4 in-place rebuilds of ~25 min; one call
+    each). `XRAY_DB` set. From the repo root:
+
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 cells/verify/toolchain.sh    # must pass
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_v24 research/tools/suite/board_suite.sh research/data/suite/board/v24 video_filter_s1 video_filter_s2 video_filter_s3 video_filter_s4
+
+    plus the August ring route in the same session (RO_FORCE=1), its median ratio pasted beside the result.
+    **Pass: the last line `board_suite: 4 of 4 kernels PASS`, exit 0.** Please send the log and
+    $HOME/runs/bq_v24/*/{rebuild.txt,board.log,judge.txt} back.
+    **Prediction, written before any run: 4 of 4 PASS, 4 of 4 calls; per call 0.93-0.98 x the farm GLS** (item 67:
+    0.950 / 0.955 geomean over seeds 1 / 2).
+    **A FAIL** is the first silicon counterexample to a loop-carried store token across controllers: send
+    $HOME/runs/bq_v24/video_filter_sS and cells/build/hw/video_filter_bench_gen/.
+
+**Dry run here (BQ_MOCK=1 BQ_SKIP_REBUILD=1):** 4 / 4 PASS, exit 0. Negative: MOCK_CORRUPT_MEM=0 (one word of the
+arrays read back after call 0 flipped) on s1 + s3: 0 of 2, "array 0 after the call differs from the C's", exit 1.
+(MOCK_CORRUPT=1, the return word, cannot fail here: video_filter returns nothing.)
+
+## 2026-12-07: items 68a / 68b -- flow v22's new routes (memory loops unrolled and banked, fill's predicated store) and the arbiter tree on silicon: 52 + 32 routes, two unattended runs
+
+**Why:** two things that have never run on silicon. **68a:** flow v22 (research/data/suite/board/v22/README.md) changes
+13 kernels' netlists: fill (the predicated store, storegen) and the 12 memory kernels criterion C now unrolls, with the
+banked two-port memory port (fir image_resize mul_example share_test_2 sumi3_mem stencil_2d test_bitint
+test_flatten_array sobel test_stdint vector_rescale video_filter). Every other v22 route IS its v20 route (item 67).
+**68b:** the arbiter tree (N - 1 `bd_arbiter`s per memory controller with more than 2 accessors, and the deps-list token
+chain; research/data/tree/README.md): tree_cov's 8 kernels x 4 seeds, 32 / 32 PASS rule-clean EQUIVALENT on the farm.
+No route on the board so far has had more than one arbiter on a port.
+
+**Routes:** research/data/suite/board/v22/ (52 specs) and research/data/suite/board/tree/ (32; MLIR= names the
+FORCE-MC fixture in research/data/tree/fixtures where tree_cov used one). Every route PASSED 4 / 4 m50 draws rule-CLEAN,
+bits EQUIVALENT, ffmux-clean on the farm, on nextpnr a18 (8eb763d9512916cd), sized in place (INPLACE=1). **Every spec
+was rebuilt to its farm sdf and its trimmed fasm md5 is written in** (bqfill_v22 on the farm, 7 locally), so
+board_rebuild.sh refuses any route that is not the one the farm judged. The corner sanity check (sc_v22s1 + sc_v22s1r, slow / fast
+with a 10 % line derate) passed all 70 seed-1 routes at both points, no runt (two judged locally, the rest on the farm:
+video_filter s1, whose farm fast run died with no output, and image_resize s1; research/data/corner/sc_v22s1r_vf).
+
+**Toolchain: the a18 nextpnr with the sizer, as items 66 / 67: `TC=$HOME/dev2/proj/afpga-npnr/tc/x34`.** If x34 refuses
+routes for an sdf mismatch, stop after the first two and send their rebuild.txt: a binary difference, not a board result.
+
+**Tree: exactly 4314124f89** (the commit that adds this item) (flow v23 will change research/tools/inplace/, which
+rebuilds every INPLACE route to a different sdf), with `build/frontend` copied from THAT checkout's
+`cloud/fixtures/frontend` (v22 changed 12 kernels' fixtures: an older build/frontend rebuilds them to a different sdf, and
+board_rebuild.sh refuses them), dynamatic linked, as item 67. **sobel s2's md5 landed after filing (ba04ca9c8e, 2026-12-07 06:5x UTC; rebuilt at v22 to its farm sdf
+83a34b89, trimmed fasm 2cd69746).** At 4314124f89 its spec still has the placeholder, so add it from that commit:
+
+    git checkout 4314124f89
+    git checkout ba04ca9c8e -- research/data/suite/board/v22/sobel_s2.spec
+
+Every other spec of 68a / 68b is filled at 4314124f89. Without the second line, 68a reports sobel_s2 refused and ends 51 of
+52, exit 1.
+
+68a. **Flow v22's new routes on the board** -- one unattended run, ~13 h at item 66's pace (52 in-place rebuilds of ~15
+    min on the desktop, sobel's longer; the calls take seconds), so overnight. `XRAY_DB` set. From the repo root:
+
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 cells/verify/toolchain.sh    # must pass
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_v22 research/tools/suite/board_suite.sh research/data/suite/board/v22 $(ls research/data/suite/board/v22/*.spec | xargs -n1 basename | sed 's/\.spec$//') 2>&1 | tee ~/board_suite_v22.log; echo "exit ${PIPESTATUS[0]}"
+
+    plus the August ring route in the same session (RO_FORCE=1), its median ratio pasted beside the result.
+    **Pass: the last line `board_suite: 52 of 52 kernels PASS`, exit 0.** Please send ~/board_suite_v22.log and
+    $HOME/runs/bq_v22/*/{rebuild.txt,board.log,judge.txt} back.
+    **Prediction, written 2026-12-07 before any run: 52 of 52 PASS, 144 of 144 calls (36 per seed); each kernel's
+    per-call time 0.93-0.98 x its farm GLS per-call time** (item 67 seed 1: 0.950 geomean, 0.927-0.983 over 55 kernels).
+    **A FAIL** in one of the 12 is the first silicon counterexample to memory-loop unrolling with the banked port; in
+    fill, to the predicated store. Send that kernel's $HOME/runs/bq_v22/K directory and its cells/build/hw/K_bench_gen/;
+    research runs its measured-band GLS on the decoded bits.
+
+68b. **The arbiter tree on the board** -- one unattended run, ~8 h (32 in-place rebuilds of small kernels). From the
+    repo root, same tree and TC:
+
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 cells/verify/toolchain.sh    # must pass
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_tree research/tools/suite/board_suite.sh research/data/suite/board/tree $(ls research/data/suite/board/tree/*.spec | xargs -n1 basename | sed 's/\.spec$//') 2>&1 | tee ~/board_suite_tree.log; echo "exit ${PIPESTATUS[0]}"
+
+    plus the ring route (RO_FORCE=1). **Pass: the last line `board_suite: 32 of 32 kernels PASS`, exit 0.** Send
+    ~/board_suite_tree.log and $HOME/runs/bq_tree/*/{rebuild.txt,board.log,judge.txt}.
+    **Prediction: 32 of 32 PASS, 132 of 132 calls (33 per seed), per call 0.93-0.98 x the farm GLS.** Most of these
+    kernels return nothing: the judge reads every array back after every call against the C.
+    **A FAIL** is the first silicon counterexample to the arbiter tree (or the deps-list chain): send the kernel's
+    directory as above.
+
+**Dry runs here (BQ_MOCK=1 BQ_SKIP_REBUILD=1, every spec):** 68a 52 / 52 PASS, 144 calls, exit 0; 68b 32 / 32, 132
+calls, exit 0. Negatives, each 0 of N, exit 1: MOCK_CORRUPT=1 (a wrong return word) on fill_s1 + sobel_s2 and on pivot_s1
++ test_memory_12_s3; **MOCK_CORRUPT_MEM** (new 2026-12-07 in cells/hw/mock_xsdb_vec.tcl: flips one word of an array read
+back after call j -- the void kernels' own negative; the old one only flipped the return word) on pivot_s1 +
+test_memory_12_s3 ("array 0 after the call differs from the C's"), sobel_s2 (=1) and stencil_2d_s3 (=0).
+
+## 2026-12-05: item 66 -- the memory-port fix on silicon: flow v18's 32 post-fix memory routes (31 kernels at seed 1, sobel at seed 3), one unattended run -- DONE 2026-12-05 19:28 UTC, 32 of 32 PASS
+
+**Why (PROGRAM 2026-12-05 08:45 UTC, owner):** bdc/mem.py's memory-port fix (4051a2b05b, 12-03 18:31 UTC) changed the
+netlist of every memory kernel: the memory port's host split and every memory station's claim became ONE LUT6_2 each
+(the kernel's acknowledge O5 = ack & ~hphase shares its LUT with hphase on O6; a station's p_req O5 = joined & ~done
+with done on O6), so neither gate can see the derived signal before the direct one. Before it, the isochronic forks
+there FAILED test_memory_2 s1 / s2 in the in-place arm's GLS (65 runts) and audit measured 66 ps on the worst station.
+No route built with the fix has run on the board: item 63 (v16) finished before it. These routes are also the first on
+silicon of flow v18's sizing inside nextpnr (the a18 patch's sizer: research/tools/inplace/size_step.sh run by nextpnr
+between routes) and of nextpnr a18 itself.
+
+**Routes:** research/data/suite/board/v18mem/ -- every memory kernel (research/data/hostsplit/fx_changed.txt) at seed 1
+from flow v18's farm parts 1a / 1b (suite13t_s5a_v18_1a / _1b), and sobel at seed 3 (its s1 timed out; s3 from the
+trim-only resume suite13t_s5a_v18_3b_r1). Every one PASSED 4 / 4 m50 draws rule-CLEAN, bits EQUIVALENT, ffmux-clean on
+the farm. Specs by mk_board_specs.py --inplace: INPLACE=1 (board_rebuild.sh synthesises from the iteration's
+start_I.vh and runs nextpnr's sizer, as the flow did), ENV = the part's whole export line. while_loop_3_s1 rebuilds from
+its pre-v20 fixture (v18mem/while_loop_3_rolled.mlir; v20 changed its frontend). **Every one was rebuilt here at
+bc6ae9838d on npnr_a18 (8eb763d9512916cd) to its farm sdf, 32 of 32, and its trimmed fasm md5 is written in**
+(board_rebuild.sh refuses any route whose sdf or trimmed fasm differs, so a different nextpnr or tree shows up as a
+refusal, never as a wrong route). The owner's examples are in it: test_memory_1_s1, spmv_s1, test_memory_2_s1.
+
+**Toolchain: these routes need an a18 nextpnr with the sizer: `TC=$HOME/dev2/proj/afpga-npnr/tc/x34`** (built from
+a18's source, npnr-dev c5000ecf / patch f3cce985b48df28a; the npnr bot found its P1 / P2 / P3 routes equal the farm's
+a18 binary 8eb763d9512916cd). If x34 refuses routes for an sdf mismatch, stop after the first two and send their
+rebuild.txt: that is a binary difference, not a board result.
+
+**Tree:** a checkout at the commit that adds this item (or later, unless bdc/, cells/ or research/tools/ changed:
+your I2 rerun's md5 break is what a later bdc does), set up as your I2 rerun tree (build/frontend = that checkout's
+cloud/fixtures/frontend, dynamatic linked).
+
+66. **The post-fix memory routes on the board** -- one unattended session, ~4-5 h (32 in-place rebuilds: here 5-10 min
+    each, sobel 25 min, on a loaded 16-core node; the calls take seconds). `XRAY_DB` set. From the repo root:
+
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 cells/verify/toolchain.sh    # must pass
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_v18mem research/tools/suite/board_suite.sh research/data/suite/board/v18mem 2>&1 | tee ~/board_suite_v18mem.log; echo "exit ${PIPESTATUS[0]}"
+
+    plus the August ring route in the same session (RO_FORCE=1), its median ratio pasted beside the result.
+    **Pass: the last line `board_suite: 32 of 32 kernels PASS`, exit 0.** Please send ~/board_suite_v18mem.log and
+    $HOME/runs/bq_v18mem/*/{rebuild.txt,board.log,judge.txt} back. **Prediction, written 2026-12-05 before any run: 32
+    of 32 PASS, 127 of 127 calls.** Dry run here (BQ_MOCK=1 BQ_SKIP_REBUILD=1, all 32): 32 of 32 PASS, 127 calls, exit 0;
+    with a corrupted result (MOCK_CORRUPT=1) on sobel_s3 and spmv_s1: 0 of 2, exit 1 (earlier, on four kernels:
+    video_filter, one call, needs MOCK_CORRUPT=0 to be corrupted).
+    **A FAIL** is the first silicon counterexample to the memory port as fixed, or to v18's in-place routes: the same
+    kernels' pre-fix v16 routes passed in item 63 and v14's in items 53-62. Send that kernel's $HOME/runs/bq_v18mem/K
+    directory and its cells/build/hw/K_bench_gen/; research runs its measured-band GLS on the decoded bits.
+
+## 2026-12-05: item 67 -- flow v20 on silicon: the whole suite, 62 kernels x seeds 1-4 (247 judged routes), four unattended runs
+
+**Why (PROGRAM 2026-12-05 08:45 UTC, owner: "The v20 suite on silicon follows when its routes are complete"):** flow v20
+is the flow now: v18 (sizing inside nextpnr, the memory-port fix) + v19 (exact speed-ups, counted-loop unrolling on 12
+kernels) + v20 (the predicated form on 9). The unrolled and predicated kernels have never run on silicon in this form,
+and no v18-sized route has run at seeds 2-4.
+
+**Routes:** research/data/suite/board/v20/ (its README says where each comes from): every (kernel, seed) of flow v20
+that PASSED 4 / 4 m50 draws rule-CLEAN, bits EQUIVALENT, ffmux-clean on the farm, on nextpnr a18 (8eb763d9512916cd),
+sized in place (INPLACE=1). 62 / 62 / 62 / 61 by seed: sobel s4 is still on the farm (suite13t_s5a_v18_4b_r1_r1); the
+command below runs whatever specs the checkout has, so a checkout after it lands runs 62. **Every spec was rebuilt to its
+farm sdf and its trimmed fasm md5 is written in** (bqfill_v20 186 / 186, 60 local, twoloops s1 here), so board_rebuild.sh
+refuses any route that is not the one the farm judged. 31 of seed 1's routes are item 66's, byte for byte (same sdf and
+fasm): a repeat at another operating point, not new information about those routes.
+
+**Toolchain: the a18 nextpnr with the sizer, as item 66: `TC=$HOME/dev2/proj/afpga-npnr/tc/x34`.** If x34 refuses routes
+for an sdf mismatch, stop after the first two and send their rebuild.txt: a binary difference, not a board result.
+
+**Tree:** a checkout at the commit that adds this item (or later, unless bdc/, cells/ or research/tools/ changed), with
+`build/frontend` copied from THAT checkout's `cloud/fixtures/frontend` (v19 / v20 changed 21 kernels' fixtures: an older
+build/frontend rebuilds them to a different sdf, and board_rebuild.sh refuses them), dynamatic linked, as item 66.
+**Update 2026-12-06 09:4x UTC: sobel s4 landed; seed 4 now has 62 specs (248 judged routes, predicted 248 / 248, 2108
+calls).** bdc/, cells/ and research/tools/ HAVE changed since (flow v21 on), so use exactly 663de931cf and add the one
+new route from the branch head:
+
+    git checkout 663de931cf
+    git checkout origin/claude/research -- research/data/suite/board/v20/sobel_s4.spec research/data/suite/board/v20/sobel_s4_start.vh
+
+(sobel s4 was rebuilt at 663de931cf here to its farm sdf b761e09b, trimmed fasm 4bddc193.)
+
+67. **Flow v20 on the board** [seed 1 DONE 2026-12-06, 62 / 62 PASS, 527 / 527 calls, as predicted; seeds 2, 3, 4 open] -- four unattended runs, one per seed, in any order, any time the run order has nothing
+    else; ~15 h each at item 66's pace (62 in-place rebuilds of ~15 min on the desktop; the calls take seconds), so
+    overnight. `XRAY_DB` set. From the repo root, for S in 1, 2, 3, 4:
+
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 cells/verify/toolchain.sh    # must pass
+        S=1; TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_v20s$S research/tools/suite/board_suite.sh research/data/suite/board/v20 $(ls research/data/suite/board/v20/*_s$S.spec | xargs -n1 basename | sed 's/\.spec$//') 2>&1 | tee ~/board_suite_v20s$S.log; echo "exit ${PIPESTATUS[0]}"
+
+    plus the August ring route in the same session as each run (RO_FORCE=1), its median ratio pasted beside the result.
+    **Pass: the last line `board_suite: N of N kernels PASS` with N the number of _sS specs in the checkout (62 / 62 / 62
+    / 61 now, 62 for seed 4 once sobel s4 lands), exit 0.** Please send each ~/board_suite_v20s$S.log and
+    $HOME/runs/bq_v20s$S/*/{rebuild.txt,board.log,judge.txt} back.
+    **Prediction, written 2026-12-05 before any run: 247 of 247 PASS, 2105 of 2105 calls (527 / 527 / 527 / 524).**
+    Dry run here (BQ_MOCK=1 BQ_SKIP_REBUILD=1, every spec of each seed): 62 / 62 / 62 / 61 of N PASS, those call counts,
+    exit 0; with a corrupted result (MOCK_CORRUPT=1) on xorshift_s1, image_resize_s2, collatz_s3 and fill_s4: 0 of 4,
+    exit 1.
+    **A FAIL** is the first silicon counterexample to flow v20's routes: if it is an unrolled kernel (brhash countloop
+    fold64 horner iterative_sqrt lfsrfind nest3 nested quadrec twoloops varshift xorshift) or a predicated one (gcd isprime
+    collatz64 collatz iterative_division sqrtsub ipow branchloop while_loop_3), it is a counterexample to that transform
+    on silicon; otherwise to v18's sizing (item 66 passed its seed-1 memory routes). Send that kernel's
+    $HOME/runs/bq_v20s$S/K directory and its cells/build/hw/K_bench_gen/; research runs its measured-band GLS on the
+    decoded bits.
+
+## 2026-12-03: item 65 -- our collatz at its knife edge on silicon: flow v16's four collatz routes with their delay lines trimmed by LUT INIT down a ladder, against the same routes as shipped (item 64's like-for-like)
+
+Item 64 measured Dynamatic's collatz at its knife edge on this die: right up to 1.32-1.49 x its static frequency. The
+headline compares that kind of number (Dynamatic at its static period) with ours AS SHIPPED, lines sized at the rule's
+slow corners plus guards. This item measures OUR collatz with its margin taken out, on the same die, the same way: the
+four routes item 63 ran (flow v16, seeds 1-4, all PASS there), with the matched delays shortened by LUT INIT only (the
+same placement, routing and SDF; research/tools/auto/trim_lines.py, as every flow route's trims), on a ladder of six
+rungs per seed (research/data/ouredge/README.md), each run on item 64's 33 calls (col18.hex's 17, as board_suite.sh
+runs collatz, then col_wide.hex's 16 on the same bit):
+- **ship**: item 63's bits again, in this session (the baseline);
+- **ke**: the sizing rule's own knife edge (corner_audit.py at the board's measured band with every guard removed);
+- **edge**: the shortest rung the board's measured-band GLS passes on all 33 calls at META seeds 0, 1 and 2 (item 64's
+  definition, its vectors);
+- **fail**, **fail2**: the next two rungs down (the GLS fails both somewhere: s1's fail passes col18 and fails
+  col_wide; s2's passes col18 at META 0 and 1 and fails it at META 2 and on col_wide);
+- **all1**: every trimmable line at 1 element -- the negative control (the GLS fails it on most calls).
+Specs: research/data/ouredge/specs/ROLE/collatz_sS.spec (flow v16's spec with TRIMS -> research/data/ouredge/trims/,
+FASM -> the rung's trimmed fasm md5; SDF unchanged: the same route). Every one was rebuilt here with board_rebuild.sh
+to its sdf and trimmed fasm (research/data/ouredge/verify.txt). **These routes need the a13 nextpnr, as item 63:
+`TC=$HOME/dev2/proj/afpga-npnr/tc/a13`.**
+
+65. **Our edge on the board** -- one session, ~2.5 h (24 rebuilds of ~5 min; the calls take seconds; a hung call is
+    polled ~2 s and the bench reset, then the next call runs). `XRAY_DB` set. At the commit that adds
+    research/data/ouredge/ or later, from the repo root:
+
+        TC=$HOME/dev2/proj/afpga-npnr/tc/a13 cells/verify/toolchain.sh    # must pass; sha256 8f2034454667923f
+        for ROLE in ship ke edge fail fail2 all1; do TC=$HOME/dev2/proj/afpga-npnr/tc/a13 BQ_OUT=$HOME/runs/oe65/$ROLE research/tools/ouredge/board_wide.sh research/data/ouredge/specs/$ROLE collatz_s1 collatz_s2 collatz_s3 collatz_s4 2>&1 | tee $HOME/runs/oe65_$ROLE.log; echo "$ROLE exit ${PIPESTATUS[0]}"; done
+        python3 research/tools/ouredge/item65_read.py $HOME/runs/oe65 | tee $HOME/runs/oe65_read.txt; echo "read exit ${PIPESTATUS[0]}"
+
+    plus the August ring route in the same session (RO_FORCE=1), its median ratio pasted beside the result. Every
+    rebuild must print `board_rebuild: collatz seed S OK -- sdf <the spec's SDF>, trimmed fasm <the spec's FASM>` (a
+    refusal is printed as `collatz_sS: NOT RUN (rebuild: ...)`: do not program anything else for that line).
+    board_wide.sh runs board_suite.sh, unchanged, on one spec at a time (its rebuild, col18.hex, its judge: `collatz_sS:
+    ...`), then the same bit -- checked against that rebuild's own md5 first -- on col_wide.hex, expected values from
+    the C as board_suite.sh derives them (`collatz_sS_wide: ...`); last line `board_wide: P of 4 col18, Q of 4 col_wide
+    PASS`. **Pass: the reader's last line `ITEM65_PASS` (exit 0)**: every ship, ke and edge rung `collatz_sS: PASS
+    17/17` and `collatz_sS_wide: PASS 16/16` on all four seeds (those roles' last lines `board_wide: 4 of 4 col18, 4 of 4
+    col_wide PASS`, exit 0), **and the negative control FAILS**: role all1 `collatz_sS: FAIL ...` on col18 on every seed.
+    `ITEM65_FAIL reason=...` names whatever broke that. The fail / fail2 roles are the measurement, not part of the pass.
+    Dry runs here (research/tools/ouredge/test_read.sh; test_read.txt): the six roles through board_wide.sh with
+    board_suite.sh's mock (BQ_MOCK=1 BQ_SKIP_REBUILD=1): 4 of 4 and 4 of 4 each; the reader on the mock: ITEM65_FAIL
+    naming all1 on all four seeds (a bench that cannot fail fails the item); on the GLS's own logs as board logs:
+    ITEM65_PASS; with edge s1's col18 log replaced by a failing rung's: ITEM65_FAIL naming edge s1; with edge s1's
+    col_wide log replaced by rung d2's (the GLS fails it on col_wide only): ITEM65_FAIL naming edge s1 col_wide. s1's
+    new edge / fail / fail2 specs also went through board_wide.sh with a real rebuild and the mock bench (the bit check
+    ran: research/data/ouredge/verify_wide.txt).
+
+    The measurement is each `ITEM65 role= seed= rung= board= ns_iter= iter_vs_ship= ... wide=` line: ns per iteration
+    (research/tools/suite/vec_slope.py on the col18 board.log, 16 calls) and its ratio to the same seed's ship in this
+    session -- our gain at the knife edge on silicon. **Prediction (written 2026-12-03 before any board run, from the
+    measured-band GLS of these exact bits; research/data/ouredge/prediction.tsv):**
+
+    | seed | ship: col18 / col_wide (item 63's board ns_iter) | ke: col18 / col_wide, iter_vs_ship | edge rung: col18 / col_wide, iter_vs_ship (board ns_iter) | fail rung: col18 / col_wide | fail2 rung: col18 | all1: col18 |
+    |---|---|---|---|---|---|---|
+    | 1 | PASS / PASS (13.78) | PASS / PASS, 0.988 | d1: PASS / PASS, 0.927 (12.77) | d2: PASS at META 0, 1, 2 / FAIL 12/16, its first 4 calls hung | d3: FAIL 13/17 (META 0 and 1) | FAIL 0/17, every batch hung |
+    | 2 | PASS / PASS (13.88) | PASS / PASS, 0.948 | d3: PASS / PASS, 0.829 (11.50) | d4: PASS at META 0 and 1 (0.766), FAIL 5/17 at META 2 / FAIL 14/16, 2 wrong answers | d5: FAIL 12/17, 4 hung | FAIL 1/17 |
+    | 3 | PASS / PASS (13.52) | PASS / PASS, 0.948 | d2: PASS / PASS, 0.830 (11.22) | d3: FAIL 16/17, 1 hung (META 0 and 1) / not run | d4: FAIL 1/17 | FAIL 2/17 |
+    | 4 | PASS / PASS (13.51) | PASS / PASS, 0.914 | d3: PASS / PASS, 0.858 (11.59) | d4: FAIL 14/17, 3 hung (META 0 and 1) / not run | d5: FAIL 14/17, 3 hung | FAIL 2/17 |
+
+    (GLS = the measured-band GLS of these exact bits, META 0 unless stated; the edge rungs pass both files at META 0, 1
+    and 2. Board ns_iter at ke / edge = the rung's GLS slope on col18 x that route's item-63 board / GLS-ship factor,
+    0.959 / 0.987 / 0.977 / 0.978.)
+    **Predicted:** ITEM65_PASS: ship, ke and edge PASS on col18 (17 / 17) and col_wide (16 / 16) on all four seeds,
+    all1 FAIL on col18 on all four (mostly hung calls). ke and edge iter_vs_ship within 0.02 of the column above (edge
+    mean 0.861; ours / Dynamatic at both knife edges 1.73 +- 0.04). fail: s1 d2 PASS on col18 and FAIL on col_wide with
+    its first calls hung (the GLS's out-of-reset failure, the sharpest single test of the GLS here); s2 d4 PASS on col18
+    (the GLS's band rung; col_wide either way: the GLS's two runs disagree on 2 calls, no hang); FAIL on col18 on at
+    least one of s3 d3 / s4 d4 -- silicon's edge at most one rung below the GLS's. fail2: FAIL on all four seeds (least sure: s1 d3 and s4 d5, where the GLS hangs 1-4 and 3 batches of 17).
+
+    What the results would mean:
+    - **edge PASS on all four seeds (both files), fail FAIL:** silicon's edge is the GLS's to one rung; our knife edge
+      is iter_vs_ship of the edge rung (predicted 0.861 mean), and like for like with item 64, ours / Dynamatic for
+      collatz at both knife edges = (ns_iter of the edge rung, mean of the 4 seeds) / 6.79 ns (Dynamatic's headline 9.45
+      ns per iteration / item 64's 1.392; 7.19 ns on item 64's own routes) -- predicted 1.73.
+    - **fail PASS on a seed** (expected on some: the GLS is 1-4 % pessimistic per iteration on these routes and 5-20 % on
+      Dynamatic's edge): silicon's edge is at least one rung below the GLS's; then fail2 says whether two. Use the
+      shortest rung passing BOTH files for that seed in the ratio above (its col18 ns_iter).
+    - **s1's fail rung (d2) PASS on col_wide:** silicon does not share the GLS's out-of-reset failure on the 2^k - 1
+      calls; s1's edge is then at least d2 (0.914 x ship) -- and the GLS's order-dependent hang is a GLS artefact worth
+      chasing (its first call: n = 0x3ffff out of reset, research/data/ouredge/README.md).
+    - **edge FAIL on any seed (or ke FAIL):** the measured-band GLS is OPTIMISTIC at our edge -- the first such case on
+      this die; the knife edge is then the last passing rung above, and the GLS's no-margin pass is not evidence of a
+      pass on silicon. Send that rung's board.log.
+    - **all1 PASS on any seed:** the negative control failed: the trims did not reach the bits, or the bench does not
+      see timing. Nothing else in the run can be read.
+    - **ship FAIL or ns_iter of ship > 2 % from item 63's (13.78 / 13.88 / 13.52 / 13.51 ns):** the session's operating
+      point or the bench, not the trims; read the ring ratio first.
+    Please send back $HOME/runs/oe65_*.log, oe65_read.txt, $HOME/runs/oe65/*/collatz_s*/{board.log,judge.txt,rebuild.txt}
+    (the collatz_sS_wide directories too) and the ring ratio.
+
+## 2026-12-03: item 64 -- Dynamatic's collatz at its edge on silicon: four routes swept in FCLK1 frequency, against the routed GLS's edge on the same bits -- DONE 2026-12-03 13:38 UTC: silicon 1.05-1.20 x the GLS edge
+The headline times Dynamatic at its STATIC period (dyn_sta.py at the measured band). In our routed GLS, Dynamatic's
+collatz computes right well below that period: 0.80 x STA on these four routes (0.77-0.87), 124.7 MHz mean against
+STA's 100 MHz. Whether silicon does too decides which of the two the Dynamatic column should use. The bench
+(research/data/dynsil/board/README.md):
+- Dynamatic's routed collatz (hw.mlir md5 c51ac076) runs on PS7 FCLK1, which the script sweeps over every
+  IO / ARM / DDR PLL integer divisor in 85-170 MHz.
+- An AXI-lite slave runs on FCLK0 at a fixed 100 MHz. The two domains cross through synchronizers only.
+- A PL counter measures the actual FCLK1.
+- Every call's result is checked against the C, and every cycle count against Dynamatic's estimator.
+- The same four bitstreams were swept in the routed GLS, so the board says whether the GLS edge is right.
+Routes: nextpnr 6e5d224472232d5d (the installed toolchain), `--freq 250`, seeds 1-4. Committed bits are in
+research/data/dynsil/board/sS/dynb_top.bit. Their md5 from the sync word on is in sS/md5.txt `bit_from_sync`:
+s1 a7755a80, s2 7631d30a, s3 660402af, s4 ee053780.
+
+64. **Dynamatic's edge on the board** -- one session (its length not measured: JTAG-bound, 330 calls per frequency, ~20
+    frequencies per seed, ~7 accesses per call). At 1c3b9efa4b (which adds research/data/dynsil/board/) or later,
+    from the repo root:
+
+        cells/verify/toolchain.sh                                  # must pass: sha256 6e5d224472232d5d
+        research/tools/dynsil/board/test_dynedge.sh | tail -1      # the script against its mock: "test_dynedge: 17 / 17 OK"
+        for S in 1 2 3 4; do research/tools/dynsil/board/rebuild.sh $S $HOME/runs/dynb_rb$S | tail -2; done
+            # each seed: "BIT OK seed S" (the committed .bit is the GLS'd bits) and "REBUILD OK seed S"
+            # (re-routed from research/data/dynsil/board/src/: the same fasm and bits).
+            # BIT MISMATCH: do not program that seed.
+            # REBUILD MISMATCH / FAILED with BIT OK: program the committed bit anyway, and say so.
+        for S in 1 2 3 4; do cells/hw/board.sh ${XSDB:-/home/jayjay/dev2/lib/vivado/2026.1/Vivado_Lab/bin/xsdb} research/tools/dynsil/board/xsdb_dynedge.tcl research/data/dynsil/board/s$S/dynb_top.bit $S research/data/dynsil/board/dynedge_vec.tcl > $HOME/runs/dynb_s$S.log 2>&1; echo "s$S exit $?"; grep '^DYNEDGE' $HOME/runs/dynb_s$S.log; done
+        # the script's own negative control, once, after the four runs (reference only, call 5's expected value flipped):
+        cells/hw/board.sh ${XSDB:-/home/jayjay/dev2/lib/vivado/2026.1/Vivado_Lab/bin/xsdb} research/tools/dynsil/board/xsdb_dynedge.tcl research/data/dynsil/board/s1/dynb_top.bit 1 research/data/dynsil/board/dynedge_vec.tcl 1 85 85 70 5 > $HOME/runs/dynb_neg.log 2>&1; echo "neg exit $?"; grep -E '^DYN(EDGE|BAD)' $HOME/runs/dynb_neg.log
+
+    Also run the August ring route in the same session (RO_FORCE=1) and paste its median ratio beside the result.
+    **Pass: `DYNEDGE_PASS seed=S ...` and exit 0 for each of S = 1..4.** That means the bench works: at the reference
+    (66.67 MHz, IO PLL / 15, 0.62-0.70 x the STA frequency, below nextpnr's own 71-78 MHz) all 330 calls are right
+    before and after the sweep, and fmeas is within 1 %. **And the negative control must FAIL**: `neg exit 1`,
+    `DYNEDGE_FAIL seed=1 reason="reference start 66.6667 MHz: 32/33 right; ...`, with DYNBAD lines for call=5 only.
+
+    The measurement is each seed's `DYNEDGE_SUMMARY seed=S edge_mhz=... lowest_fail_mhz=...` and the per-frequency
+    `DYNEDGE` lines. **Prediction (README, written before any run): edge_mhz / lowest_fail_mhz = 121.21 / 125.00 (s1),
+    125.00 / 133.33 (s2), 121.21 / 125.00 (s3), 125.00 / 133.33 (s4).** The first failures are hangs, |dev_ppm| <= 5.
+    Please send back $HOME/runs/dynb_s{1,2,3,4}.log, dynb_neg.log, the rebuild lines and the ring ratio.
+
+    What the results would mean:
+    - **Every seed at the predicted grid point, or one step (2-7 %) lower:** the GLS edge holds on silicon to the
+      grid. Dynamatic's collatz runs right at ~0.8 x the static period, and the Dynamatic column can be re-timed with
+      the edge.
+    - **Two or more steps lower on any seed (s1 / s3 <= 111.11, s2 / s4 <= 118.52 MHz):** the GLS is optimistic for
+      these circuits. The static column stays.
+    - **Higher than predicted:** the GLS is pessimistic at that operating point; read it against the ring ratio.
+    - **The first failures are wrong answers rather than hangs:** silicon fails a different path from the GLS's.
+    - **DYNEDGE_FAIL:** the bench, not the kernel. Nothing about the edge can be read from that run.
+
+## 2026-12-02: item 63 -- flow v16 on silicon: all 219 judged routes, four unattended runs (the npnr bot's nextpnr, suite-wide) -- DONE 2026-12-03 13:06 UTC, 219 of 219 PASS
+Flow v16 = flow v15 + the npnr bot's adopted nextpnr patch with its five knobs (patches/nextpnr-xilinx-async-timing.patch
+as of 11-30, "a13"): on the farm P -11.3 % and call latency -10.1 % against v15 over four seeds, every judged route PASS
+4 / 4 m50 draws, rule-CLEAN, EQUIVALENT, ffmux-clean. On silicon so far: two of its kind of routes (items 60 / 60b, both
+PASS). This item runs every judged v16 route: 219 (57 / 56 / 55 / 51 by seed). Specs: research/data/suite/board/v16/
+(mk_board_specs.py --all --stagefix --part-env: ENV carries the five NEXTPNR_* knobs). Every one was rebuilt on the farm
+image with research's copy of the a13 toolchain (bqfill_v16; digitdiv_s1 here) to its recorded sdf, and its trimmed fasm
+md5 is written in; the npnr bot's independent rebuild on the desktop (tc/x23) gave the same trimmed fasm on all 217 routes
+both have. **These routes need the a13 nextpnr: `TC=$HOME/dev2/proj/afpga-npnr/tc/a13`** (the binary of items 60 / 60b,
+sha256 8f2034454667923f; a different build of the same patch from the farm's d1eac53c4368a52a, which item 60 showed routes
+identically; board_rebuild.sh refuses any route whose sdf or trimmed fasm differs from the spec, so a mismatch shows up as
+a refusal, never as a wrong route). The installed toolchain would route them differently and be refused.
+
+Also in this item, for free: **22 of these routes have a bench clock under 83 MHz on nextpnr's pin-inclusive report**
+(npnr/data/benchclock/rebuild_v15_v16.txt; flow v17's bar would have sent them to the next seed): divmods_s1 dot2_s1 horner_s1 if_loop_1_s1 memsum_s1 spmv_s1 while_loop_3_s1 test_divui_s1 countloop_s2 dot2_s2 binary_search_s3 countloop_s3 fill_s3 iir_s3 image_resize_s3 share_test_1_s3 test_loop_free_s3 countloop_s4 horner_s4 iir_s4 ipow_s4 while_loop_3_s4. They pass the
+bench at its usual clock on the farm's GLS at every draw; on silicon they say whether the pin-inclusive STA's worst
+path is one the bench exercises (flow v14's and v15's routes, 160 of 219 v15 routes under 83 MHz on that report, all
+passed on silicon).
+
+63. **Flow v16 on the board** -- four unattended runs, one per seed, in any order, any time the run order has nothing
+    else (~2.5 h each at item 62's pace). `XRAY_DB` set. From the repo root, for S in 1, 2, 3, 4:
+
+        TC=$HOME/dev2/proj/afpga-npnr/tc/a13 cells/verify/toolchain.sh    # must pass; sha256 8f2034454667923f
+        S=1; TC=$HOME/dev2/proj/afpga-npnr/tc/a13 BQ_OUT=$HOME/runs/bq_v16s$S research/tools/suite/board_suite.sh research/data/suite/board/v16 $(ls research/data/suite/board/v16/*_s$S.spec | xargs -n1 basename | sed 's/\.spec$//') 2>&1 | tee ~/board_suite_v16s$S.log; echo "exit $?"
+
+    plus the August ring route in the same session as each run (RO_FORCE=1), its median ratio pasted beside the result.
+    **Pass: the last line `board_suite: 57 of 57 kernels PASS` (seed 1), `56 of 56` (seed 2), `55 of 55` (seed 3),
+    `51 of 51` (seed 4), exit 0.** Please send each ~/board_suite_v16s$S.log and $HOME/runs/bq_v16s$S/*/{board.log,
+    judge.txt} back. **Prediction, written 2026-12-02 23:52 UTC before any run: 219 of 219 PASS** (490 / 476 / 464 / 417
+    calls). Dry run here (BQ_MOCK=1 BQ_SKIP_REBUILD=1, all 219): 219 of 219 PASS; with a corrupted result
+    (MOCK_CORRUPT=1) on collatz_s2, spmv_s3, xorshift_s4 and test_stdint_s1: 0 of 4. A FAIL here with its v14 sibling
+    passing (item 62 / 53-53d) is the first silicon counterexample to the patched nextpnr's routes: send that route's
+    directory. Research compares each route's per-call time with its measured-band GLS afterwards (farm request mb_v16).
+
+## 2026-12-01: item 62 -- flow v14 seeds 2-4 on silicon: 171 more judged routes, three unattended runs (one route is a sample)
+Items 53 / 53b / 53c / 53d put every judged seed-1 route of flow v14 on silicon: 55 of 55 PASS. The owner (PROGRAM
+2026-11-30): "use the board more", and more than one seed of a route. Seeds 2-4 are the same flow and the same kernels on
+other placements: 171 judged routes (56 / 57 / 58 by seed), each PASS 4 / 4 m36 draws on the farm, rule-CLEAN, bits
+EQUIVALENT, ffmux-clean. Specs: research/data/suite/board/v14s234/ (mk_board_specs.py --all --stagefix --part-env, from
+the farm's v14 parts 2a-4b and their resumes). Every one was rebuilt on the farm image (request bqfill_v14s234,
+board_rebuild.sh with BQ_FASM_REPORT=1) to its recorded sdf, and its trimmed fasm md5 is written in. Nothing here is
+new code: the same board_suite.sh loop as items 53-53d, only more routes.
+
+62. **Flow v14 seeds 2 / 3 / 4 on the board** -- three unattended runs, one per seed, in any order, any time the run
+    order has nothing else (each ~2.5 h by items 53-59's pace: a rebuild of a few minutes and a short run per route).
+    `XRAY_DB` set. From the repo root, for S in 2, 3, 4:
+
+        cells/verify/toolchain.sh    # must pass
+        S=2; BQ_OUT=$HOME/runs/bq_v14s$S research/tools/suite/board_suite.sh research/data/suite/board/v14s234 $(ls research/data/suite/board/v14s234/*_s$S.spec | xargs -n1 basename | sed 's/\.spec$//') 2>&1 | tee ~/board_suite_v14s$S.log; echo "exit $?"
+
+    plus the August ring route in the same session as each run (RO_FORCE=1), its median ratio pasted beside the result.
+    **Pass: the last line `board_suite: 56 of 56 kernels PASS` (seed 2), `57 of 57` (seed 3), `58 of 58` (seed 4), exit
+    0.** Please send each ~/board_suite_v14s$S.log and $HOME/runs/bq_v14s$S/*/{board.log,judge.txt} back.
+    **Prediction, written 2026-12-01 before any run: 171 of 171 PASS** (472 / 479 / 480 calls). Dry run here
+    (BQ_MOCK=1 BQ_SKIP_REBUILD=1, all 171): 171 of 171 PASS; with a corrupted result (MOCK_CORRUPT=1) on collatz_s2,
+    fill_s3, xorshift_s4 and gather_s2: 0 of 4. Research compares each route's per-call time with its measured-band GLS
+    afterwards (board_lat_cmp.py): four seeds of one kernel on silicon say how much of the model's error is the route
+    and how much the kernel.
+
+## 2026-11-30: item 61 -- make it fail on purpose, a third line and a third loop shape: lfsrfind's found test (a search that leaves by `break`), shortened in steps until the board gets answers wrong -- DONE: passes at 7, FAILS at 6 (GLS: the same)
+Items 54 and 55 put silicon's edge beside the GLS's on two `while` loops' exit compares: silicon failed one element
+before the GLS on collatz v14's 32-bit test (passes 4, fails 3; GLS 3 | 2) and at the GLS's own edge on collatz64 v10's
+64-bit test (7 | 6); the idle-time repeat I1 moved neither. This item asks it of a third line on a different loop
+shape. **Route: flow v14's lfsrfind s1, item 53c's route** (passed on the board there; spec
+research/data/suite/board/v14_1a/lfsrfind.spec, judged bits fasm e45bd3df). lfsrfind steps a 16-bit LFSR until it
+equals the key (`break`) or 256 steps pass. **The line: `BD_SZ_BRIDGE_I_UDUT_UCMPI0`**, the matched delay of the found
+test `x == k` (a 32-bit equality, cmpi0); the flow shipped 11 elements. **GLS at the board's measured band**
+(research/tools/margin/margin_gate.sh, 60 us batch bound; kernels/lfsrfind/vec.hex, 10 calls of 2 runs, every answer
+against kernels/lfsrfind/vec.exp from the C; research 2026-11-30): UCMPI0 = 11 / 9 / 8 / 7 PASS 10 / 10; **6 FAIL 2 / 10,
+5 / 4 / 3 FAIL 1 / 10, 1 FAIL 0 / 10**. At 6, the calls that leave by `break` return the right value but the loop then
+never takes the second run of the call (HANG), the call with seed == key (found before the first step) returns X and
+hangs, and the 256-step call that leaves by the bound (seed 0) completes. board_vec_judge.py reads the GLS's run.log of
+step 6 as `FAIL 2/10 | 0: 0/2 runs completed, HANG; 1: 1/2 runs completed, HANG; ...` and step 11's as `PASS 10/10`.
+The other compare on the loop, the bound `i < 256` (UCMPI2, 9 bits), passes the GLS at 4 / 2 / 1 elements: like gather's
+RAM setup line, more slack than the whole line, so no ladder there.
+
+61. **The margin steps** -- from the repo root, `XRAY_DB` set, the August ring route in the same session (RO_FORCE=1):
+
+       cells/verify/toolchain.sh    # must pass
+       BQ_RUNS=$HOME/runs/mg_lf research/tools/suite/board_rebuild.sh research/data/suite/board/v14_1a/lfsrfind.spec; echo "base exit $?"   # must be 0: item 53c's route
+       for L in 11 9 8 7 6 5 4 3; do
+         research/tools/margin/margin_step.sh research/data/suite/board/v14_1a/lfsrfind.spec $HOME/runs/mg_lf BD_SZ_BRIDGE_I_UDUT_UCMPI0 $L $HOME/runs/mg_lf_$L | tail -1
+         ( cd cells && hw/board.sh ${XSDB:-/home/jayjay/dev2/lib/vivado/2026.1/Vivado_Lab/bin/xsdb} hw/xsdb_bench_vec.tcl \
+             $HOME/runs/mg_lf_$L/hw/bq_lfsrfind_1/lfsrfind_bench_gen.bit ../kernels/lfsrfind/vec.hex ) > $HOME/runs/mg_lf_$L.log 2>&1
+         python3 research/tools/suite/board_vec_judge.py kernels/lfsrfind/vec.exp $HOME/runs/mg_lf_$L.log; echo "STEP UCMPI0=$L exit $?"
+       done
+
+   Each margin_step.sh line must print the step's fasm md5 as below and "0 not a LUT INIT" (else stop: the step is not
+   the bits predicted): UCMPI0=11 e45bd3df (the judged bits; 0 lines differ), 9 66e140a0, 8 82c99afd, 7 25dd9463,
+   6 4aa8680d, 5 9403b2c3, 4 a1f09300, 3 8e787f37 (each 2 LUT INIT lines from the judged bits; built here with the same
+   commands). A call that does not finish shows as HANG after ~2 s of polling.
+
+   **Pass (the item judges itself): every step runs, the judged bits (11) PASS, and the step marked "must FAIL" (3,
+   three elements below the GLS's first failure) FAILS** -- otherwise the experiment could not have shown a failure
+   (send the logs). Please paste the "STEP ... exit" lines and the ring ratio. **Prediction, written 2026-11-30 20:37
+   UTC before any run:** 11 / 9 / 8 PASS 10 / 10; 6 / 5 / 4 / 3 FAIL, by HANGs after `break` exits; the first failing
+   step is 6 (no offset, as item 55) or 7 (one element, as item 54), and the GLS gives no reason to prefer either. A
+   PASS at 6 would put silicon above the GLS on this line; a FAIL at 8 or above, two or more elements below it.
+   **What it shows:** a third point for "how far is silicon from the measured-band GLS at an edge" (54: one element
+   short; 55: none), on an equality compare and a `break` exit, which neither earlier line had.
+
+## 2026-11-30: item 60 -- the npnr bot's nextpnr on silicon: test_stdint's (and, 60b, mul_example's) two-port route rebuilt by the adopted patch, against the installed toolchain's, one session -- DONE, all four PASS: 0.941 / 0.736 per call (predicted 0.91 / 0.73)
+The npnr bot's READY patch (patches/nextpnr-xilinx-async-timing.patch, sha256 007a56666e53a509; adopted today, ASK:
+image) with arm TFC's five knobs gave flow v14 seed 1 P -6.4 % over 19 kernels on the farm. This item puts one such
+route on silicon beside its control. **Route tfc** (npnr's, research/data/suite/board/twoport_tfc/test_stdint.spec,
+copied from claude/npnr npnr/data/board/twoport_tfc/): test_stdint s1, flow v14_1b + the two-port knobs, placed and
+routed by the patched nextpnr with the knobs (they are in the spec's ENV); sdf 8c64cbf1, trimmed fasm 80185b61. Checked
+twice: npnr rebuilt it on the desktop with its binary (sha256 8f2034454667923f), and research rebuilt it here with the
+farm's build of the same patch (sha256 d1eac53c4368a52a) -- the same sdf and trimmed fasm, so two builds of the patch
+give one route. **Route ref**: item 56's two-port test_stdint route (research/data/suite/board/twoport/test_stdint.spec,
+installed toolchain; sdf 08b2f362, fasm afd16cff; 1.813x the in-place arm on silicon).
+
+60. **Both routes, one session** -- from the repo root, `XRAY_DB` set (npnr's binary is
+    `$HOME/dev2/proj/afpga-npnr/tc/a13` on the desktop, as the npnr bot wrote it: `~/dev2/proj/afpga-npnr/tc/a13`):
+
+        cells/verify/toolchain.sh                                            # installed toolchain: must pass
+        TC=$HOME/dev2/proj/afpga-npnr/tc/a13 cells/verify/toolchain.sh      # must pass; sha256 8f2034454667923f
+        BQ_RUNS=$HOME/runs/bq_ref BQ_OUT=$HOME/runs/bqo_ref research/tools/suite/board_suite.sh research/data/suite/board/twoport test_stdint; echo "ref exit $?"
+        TC=$HOME/dev2/proj/afpga-npnr/tc/a13 BQ_RUNS=$HOME/runs/bq_tfc BQ_OUT=$HOME/runs/bqo_tfc research/tools/suite/board_suite.sh research/data/suite/board/twoport_tfc test_stdint; echo "tfc exit $?"
+        python3 research/tools/suite/lat_ratio.py $HOME/runs/bqo_tfc/test_stdint/board.log $HOME/runs/bqo_ref/test_stdint/board.log
+
+    plus the August ring route in the same session (RO_FORCE=1). **Pass: both board_suite.sh runs print
+    `test_stdint: PASS 4/4` and exit 0** (each rebuild checks its sdf and trimmed fasm against the spec first, and
+    refuses otherwise). Then paste lat_ratio.py's lines and the ring ratio. **Prediction (the npnr bot's, written before
+    any run): per-call time tfc / ref = 0.91 (0.87-0.95)** (GLS at the measured band: 6960 against 7632 ns per call),
+    every array right on both. A FAIL of tfc with ref passing is a silicon counterexample to the patched nextpnr's
+    route: send both $HOME/runs/bqo_* directories.
+
+60b. **A second pair in the same session (added 2026-11-30 19:44 UTC): mul_example s1**, the same way. Route tfc:
+    npnr's (research/data/suite/board/twoport_tfc/mul_example.spec, copied from claude/npnr e465c182d8; flow v14_1b +
+    the two-port knobs + the patched nextpnr with arm TFC's knobs; sdf 958c1601, trimmed fasm edbe868f). Checked twice
+    like test_stdint's: npnr rebuilt it on the desktop with tc/a13, and research rebuilt it here with the farm's build of
+    the patch (sha256 d1eac53c4368a52a): the same sdf and trimmed fasm. Route ref: item 56's two-port mul_example route
+    (research/data/suite/board/twoport/mul_example.spec, installed toolchain; sdf 5285cadc, fasm d25a8808; 2.071x flow
+    v14's route on silicon). After item 60's commands (or with them, if item 60 has not run yet):
+
+        BQ_RUNS=$HOME/runs/bq_ref BQ_OUT=$HOME/runs/bqo_ref research/tools/suite/board_suite.sh research/data/suite/board/twoport mul_example; echo "ref exit $?"
+        TC=$HOME/dev2/proj/afpga-npnr/tc/a13 BQ_RUNS=$HOME/runs/bq_tfc BQ_OUT=$HOME/runs/bqo_tfc research/tools/suite/board_suite.sh research/data/suite/board/twoport_tfc mul_example; echo "tfc exit $?"
+        python3 research/tools/suite/lat_ratio.py $HOME/runs/bqo_tfc/mul_example/board.log $HOME/runs/bqo_ref/mul_example/board.log
+
+    **Pass: both print `mul_example: PASS 3/3` and exit 0.** Paste lat_ratio.py's lines beside the ring ratio.
+    **Prediction (the npnr bot's, claude/npnr 19:33 UTC, before any run): per-call time tfc / ref = 0.73 (0.68-0.79)**
+    (its GLS at the measured band: 5760 against 7884 ns per call), every array right on both. Dry run here
+    (BQ_MOCK=1 BQ_SKIP_REBUILD=1): PASS 3/3; with MOCK_CORRUPT=1 FAIL 2/3. One seed per kernel: the suite-wide figure
+    comes from flow v16 on the farm; this pair and test_stdint's say whether silicon follows the GLS on the patch's
+    routes.
+
+## 2026-11-30: item 59 -- the second RAM port across seeds and kernels: 26 routes of the farm A/B suite13t_s5a_v14tp, one unattended run -- DONE, 26 of 26 PASS
+The second RAM port (research/data/twoport/) goes into flow v15 (filed today). On silicon it has run on one route per
+kernel: items 56 / 57, test_stdint s1, mul_example s1, image_resize s1, every array right. One route is a sample: this
+item runs the farm A/B's other routes -- iir s1 / s2 / s4, mul_example s1-s4, share_test_2 s1-s4, test_memory_1 s1-s4,
+test_memory_2 s1-s4, test_stdint s1-s4, vector_rescale s2-s4 (test_stdint s1 and mul_example s1 are item 56's routes,
+run again as same-session anchors; image_resize is left out: its 2-per-call array check is blind, audit T243, and the
+board agent already ran its two-port route at 1 and 3 per call). On the farm every one is PASS 4 / 4 draws with port
+B in the GLS (research/data/twoport/gls_rule_portb.patch), rule-CLEAN including rule B on port B, EQUIVALENT,
+ffmux-clean; against flow v14's same seeds the A/B's P is 22 of 22 pairs faster, geomean -50.8 %. Specs:
+research/data/suite/board/v14tp/ (mk_board_specs.py --all --stagefix --part-env); **every one rebuilt here to its
+recorded sdf, trimmed fasm md5s written in** (2026-11-30, 19:00 UTC).
+
+59. **The two-port routes on the board** -- unattended, as items 53-53d (board_suite.sh now takes per-seed specs,
+    K_sS.spec: the kernel's own vectors and oracle). `XRAY_DB` set. From the repo root:
+
+        cells/verify/toolchain.sh    # must pass
+        BQ_OUT=$HOME/runs/bq_v14tp research/tools/suite/board_suite.sh research/data/suite/board/v14tp iir_s1 iir_s2 iir_s4 mul_example_s1 mul_example_s2 mul_example_s3 mul_example_s4 share_test_2_s1 share_test_2_s2 share_test_2_s3 share_test_2_s4 test_memory_1_s1 test_memory_1_s2 test_memory_1_s3 test_memory_1_s4 test_memory_2_s1 test_memory_2_s2 test_memory_2_s3 test_memory_2_s4 test_stdint_s1 test_stdint_s2 test_stdint_s3 test_stdint_s4 vector_rescale_s2 vector_rescale_s3 vector_rescale_s4 2>&1 | tee ~/board_suite_v14tp.log; echo "exit $?"
+
+    plus the August ring route in the same session (RO_FORCE=1). **Pass: the last line `board_suite: 26 of 26 kernels
+    PASS`, exit 0.** Please send ~/board_suite_v14tp.log and $HOME/runs/bq_v14tp/*/{board.log,judge.txt} back.
+    **Prediction, written 2026-11-30 19:00 UTC before any run: 26 of 26 PASS, every array right.** A FAIL on a route
+    whose seed-1 sibling passed would be the first silicon counterexample to the two-port construction: send that
+    route's directory. Dry run here (BQ_MOCK=1 BQ_SKIP_REBUILD=1): 26 of 26 PASS; with a corrupted result
+    (MOCK_CORRUPT=1) 3 of 26 (the three one-call kernels have no call 1 to corrupt). Per-call latency predictions (the
+    GLS at the measured band, with port B) are added below as they finish here, each with its time.
+
+## 2026-11-30: item 57 -- the second RAM port on a third kernel: image_resize s1, flow v14's route (item 53b's) against its two-port route, one session -- DONE, both PASS, 1.992x per call (predicted 1.93)
+Item 56 put the two-port construction on silicon for test_stdint and mul_example: 1.813x and 2.071x per call, every
+array right, the GLS's ratios to 1-2 %. image_resize is the in-place kernel with the largest array: a 32 x 32 image,
+`a[i][j] = c - a[i][j]`, two nested loops over one controller. Its two-port route is the flow preview's shipped route.
+
+**Evidence** (research/data/twoport/README.md):
+- the local flow preview: PASS 4 / 4 m36 draws, every array right, rule-CLEAN (rule B on port B too), EQUIVALENT,
+  ffmux-clean; P 27037 ps (flow v14 54301, the FIFO arm 40497);
+- rebuilt from research/data/suite/board/twoport/image_resize.spec on claude/research byte for byte: sdf 40dcb1d6,
+  trimmed fasm bfe74bc9;
+- port B's setup lines were trimmed to 1 element by the flow's port-line trim. Rule B's port-B check still passes with
+  its 400 ps RAM guard at both rule corners. This is the length that failed in the test_stdint negative control on a
+  different placement, which is why this route gets the strict gate's corners;
+- strict gate on the rebuilt bits, with the GLS that has port B:
+  GATE_RUNTS=fail, every call's array against the C: **5 / 5 PASS 2 / 2** (worst, SLOW_MAX, FAST_MIN and 2 m50 draws; the other 6 draws were cut, at ~2.5 h per GLS run of this kernel), every one EQUIVALENT, no pulse under 1000 ps (narrowest 1918 ps, at FAST_MIN); with the flow's own 4 m36 draws, 9 judged runs.
+
+57. **image_resize s1, flow v14 (item 53b's route) and the two-port route, in the same session** -- from the repo
+   root, `XRAY_DB` set:
+
+       cells/verify/toolchain.sh    # must pass
+       BQ_OUT=$HOME/runs/bq_tp_irv14 research/tools/suite/board_suite.sh research/data/suite/board/v14_1b_r1 image_resize; echo "exit $?"
+       BQ_OUT=$HOME/runs/bq_tp_irtp research/tools/suite/board_suite.sh research/data/suite/board/twoport image_resize; echo "exit $?"
+       python3 research/tools/suite/lat_ratio.py $HOME/runs/bq_tp_irv14/image_resize/board.log $HOME/runs/bq_tp_irtp/image_resize/board.log
+
+   plus the August ring route in the same session (RO_FORCE=1). **Pass: both board_suite.sh runs print
+   `image_resize: PASS 2/2` and exit 0** (image_resize returns nothing: the check is the 32 x 32 array after every
+   call against the C). Then paste lat_ratio.py's three lines and the ring ratio. **Prediction, written 2026-11-30
+   before any run:** both PASS; per-call ratio v14 / tp = **1.93** (3977 / 2062 bench cycles per call at the measured
+   band), within 1.81-2.06. A FAIL of the two-port route with its control passing is a silicon counterexample to the
+   two-port construction: send both $HOME/runs/bq_tp_ir*/ directories.
+
+## 2026-11-30: item 53d -- flow v14 part 1a's resumed routes: 8 more loop kernels of seed 1 on silicon, one unattended run -- DONE, 8 of 8 PASS
+Items 53 / 53b / 53c put 47 judged seed-1 routes of flow v14 on silicon: every one PASS. Part 1a's resume
+(suite13t_s5a_v14_1a_r1, the tasks that ran out of the old 240-min limit) has finished 8 more: branchloop, countloop,
+divmods, factorial, fold64, isprime, iterative_division, nest3. Each is PASS 4 / 4 m36 draws, rule-CLEAN, EQUIVALENT,
+ffmux-clean, and its corner runs' answers are right at the measured band and at SLOW_MAX (196 calls, 0 wrong). gcd,
+digitsum and digitdiv are on a second resume. Specs: research/data/suite/board/v14_1a_r1/ (mk_board_specs.py --stagefix
+--part-env, the proved rewrites from cache_v11.tsv as the flow used them). Every one was rebuilt here to its recorded
+sdf, with the trimmed fasm md5s written in.
+
+53d. **The v14_1a resumed routes on the board** -- unattended, as items 53 / 53b / 53c. `XRAY_DB` set. From the repo root:
+
+        cells/verify/toolchain.sh    # must pass
+        BQ_OUT=$HOME/runs/bq_v14_1a_r1 research/tools/suite/board_suite.sh research/data/suite/board/v14_1a_r1 2>&1 | tee ~/board_suite_v14_1a_r1.log; echo "exit $?"
+
+    plus the August ring route in the same session (RO_FORCE=1). **Pass: the last line `board_suite: 8 of 8 kernels
+    PASS`, exit 0.** Please send ~/board_suite_v14_1a_r1.log and $HOME/runs/bq_v14_1a_r1/*/{board.log,judge.txt} back.
+    **Prediction, written 2026-11-30 before any run: 8 of 8 PASS.** Dry run here (BQ_MOCK=1 BQ_SKIP_REBUILD=1): 8 of 8
+    PASS; with a corrupted result (MOCK_CORRUPT=1), 0 of 8.
+
+## 2026-11-30: item 56 -- a second RAM port on silicon: test_stdint s1, the in-place arm (item 52's ip route) against the two-port route, one session -- DONE, all four PASS: 1.813x / 2.071x per call (predicted 1.85 / 2.09)
+Item 52 put the in-place store token on silicon: test_stdint s1 1.394x per call over flow v14, every array right. The
+token still left one RAM port doing the load and the store of every iteration in turn. **The two-port design**
+(research/data/twoport/README.md; all opt-in) changes that:
+- the store goes to the RAMB18's port B (cells/rtl/optin/bd_mem2p.v, BDC_MEM_2PORT), with no arbiter between load
+  and store;
+- the store's address / data operands get two latch stages (BDC_STORE_OPLINK=2);
+- the load may run two iterations ahead of its store (BDC_MEM_TOKLINK_DEPTH=2);
+- the ring's reads of the loop are buffered (BDC_STORE_LOOPTOKEN_FIFO=3).
+
+The order those give up -- a load of a later iteration reaching the RAM before a store of an earlier one, on another
+port -- is what Dynamatic's dependence analysis vouches for when it marks both accesses MC with no deps (formal asked,
+FOR-FORMAL 2026-11-30). The question: does the loop compute right on silicon, every array read back against the C,
+and is it as much faster as simulated?
+
+**Evidence** (research/data/twoport/):
+- the local flow previews (flow v14 1b's body, seed 1, the knobs above), each PASS 4 / 4 m36 draws with arrays right,
+  rule-CLEAN (rule B on port B too), EQUIVALENT, ffmux-clean:
+  - test_stdint P 18252 ps (the in-place arm 34947, flow v14 47616);
+  - mul_example P 25547 (the in-place arm 45156, flow v14 55289);
+- each rebuilt from its spec on claude/research byte for byte:
+  - test_stdint: sdf 08b2f362, trimmed fasm afd16cff;
+  - mul_example: sdf 5285cadc, trimmed fasm d25a8808;
+- the strict gate on the rebuilt route, with the GLS that has port B (research/data/twoport/gls_rule_portb.patch):
+  worst, SLOW_MAX, FAST_MIN and 8 m50 draws, GATE_RUNTS=fail, every call's array against the C: **test_stdint 11 / 11 PASS 4 / 4, mul_example 11 / 11 PASS 3 / 3**, every one EQUIVALENT, no pulse under 1000 ps (narrowest 1596 / 1457 ps, at FAST_MIN). Run on the rebuilt trimmed bits; a first run of this gate on an untrimmed bit was voided, see research/JOURNAL.md 2026-11-30;
+- negative controls that fail as they must:
+  - kernels/rawdep2 (a read-after-write across iterations, deps list stripped) gives wrong arrays under the same
+    decoupling with port B slowed (RTL);
+  - port B's setup line trimmed to 1 element gives 2113 port-B setup violations and wrong arrays (GLS).
+
+56. **test_stdint s1, the in-place arm (ip, item 52's route) and the two-port route (tp); mul_example s1, flow v14's
+   route (item 53's) and its two-port route; one session** -- from
+   the repo root, `XRAY_DB` set:
+
+       cells/verify/toolchain.sh    # must pass
+       BQ_OUT=$HOME/runs/bq_tp_ip research/tools/suite/board_suite.sh research/data/suite/board/inplace/ip test_stdint; echo "exit $?"
+       BQ_OUT=$HOME/runs/bq_tp_tp research/tools/suite/board_suite.sh research/data/suite/board/twoport test_stdint; echo "exit $?"
+       python3 research/tools/suite/lat_ratio.py $HOME/runs/bq_tp_ip/test_stdint/board.log $HOME/runs/bq_tp_tp/test_stdint/board.log
+       BQ_OUT=$HOME/runs/bq_tp_mev14 research/tools/suite/board_suite.sh research/data/suite/board/v14_1b mul_example; echo "exit $?"
+       BQ_OUT=$HOME/runs/bq_tp_metp research/tools/suite/board_suite.sh research/data/suite/board/twoport mul_example; echo "exit $?"
+       python3 research/tools/suite/lat_ratio.py $HOME/runs/bq_tp_mev14/mul_example/board.log $HOME/runs/bq_tp_metp/mul_example/board.log
+
+   plus the August ring route in the same session (RO_FORCE=1). **Pass: all four board_suite.sh runs print
+   `test_stdint: PASS 4/4` / `mul_example: PASS 3/3` and exit 0** (test_stdint returns nothing: the check is every array after every call
+   against the C). Then paste lat_ratio.py's three lines and the ring ratio. **Prediction, written 2026-11-30 before any
+   run:** both PASS; per-call ratio ip / tp = **1.85** (both simulated on these calls at the measured band: 3477 /
+   1884 ns per call), within 1.73-1.98 (silicon's -5.0 .. +1.5 % per route around the model, on each side). And mul_example (a second in-place kernel,
+   its flow v14 route from item 53 as the control): both PASS; per-call ratio v14 / tp = **2.09** (456 / 218 bench
+   cycles per call at the measured band), within 1.96-2.23. A FAIL of a two-port route with its control passing is
+   the first silicon counterexample to the two-port construction: send all four $HOME/runs/bq_tp_*/ directories.
+
+## 2026-11-30: item 55 -- make it fail on purpose, the second route: collatz64's loop-exit compare line, shortened in steps until the board gets answers wrong -- DONE: passes at 7, FAILS at 6 (GLS: the same)
+Item 54 found the first failure on silicon (flow v14 collatz's exit compare line: passes at 4 elements, fails at 3; the
+GLS at the measured band put the edge one element lower, at 2). This item asks the same question of a second route and
+a second line, so that "silicon is one element short of the GLS at an edge" is either seen twice or not.
+**Route B: flow v10's collatz64 s1, item 44's route** (passed on the board in item 44; spec
+research/data/suite/board/suite_v10/collatz64.spec, its judged bits fasm 9b93469d). The line: `BD_SZ_BRIDGE_I_UDUT_UCMPI2`,
+the loop-exit compare's matched delay, whose output steers the loop (formal B30: this route's thinnest steer, structural
+slack +29 ps at the fast corner). The flow shipped 13 elements. **GLS at the board's measured band**
+(research/tools/margin/margin_gate.sh, 60 us batch bound; every answer against the C, vectors c6419): UCMPI2 = 13 / 12 / 11 / 10 / 9 / 7 PASS 18 / 18 (8 not simulated; it lies between two passing steps); **6, 5, 3, 2 and 1 FAIL** -- at 6 most calls return the C's value on their first run and hang on the second (the item-54 signature), and call 0 returns 0x63 where the C gives 0x6f. So the model puts this line's edge between 7 and 6: of the shipped 13 elements, 6 can go. Item 54 / formal A94 found the GLS at the measured band 44-211 ps optimistic at its edge (silicon failed one step above the GLS's first failure); one element of this line is ~0.3-0.4 ns.
+
+55. **The margin steps** -- from the repo root, `XRAY_DB` set, the August ring route in the same session (RO_FORCE=1):
+
+       cells/verify/toolchain.sh    # must pass
+       BQ_RUNS=$HOME/runs/mg_c64 research/tools/suite/board_rebuild.sh research/data/suite/board/suite_v10/collatz64.spec; echo "base exit $?"   # must be 0: item 44's route
+       for L in 13 11 9 8 7 6 5 3; do
+         research/tools/margin/margin_step.sh research/data/suite/board/suite_v10/collatz64.spec $HOME/runs/mg_c64 BD_SZ_BRIDGE_I_UDUT_UCMPI2 $L $HOME/runs/mg_c64_$L | tail -1
+         ( cd cells && hw/board.sh ${XSDB:-/home/jayjay/dev2/lib/vivado/2026.1/Vivado_Lab/bin/xsdb} hw/xsdb_bench_vec.tcl \
+             $HOME/runs/mg_c64_$L/hw/bq_collatz64_1/collatz64_bench_gen.bit ../research/data/eventgraph/gate/c6419.hex ) > $HOME/runs/mg_c64_$L.log 2>&1
+         python3 research/tools/suite/board_vec_judge.py research/data/eventgraph/gate/c6419.exp $HOME/runs/mg_c64_$L.log; echo "STEP UCMPI2=$L exit $?"
+       done
+
+   Each margin_step.sh line must print the step's fasm md5 as below and "0 not a LUT INIT" (else stop: the step is not
+   the bits predicted): UCMPI2=13 9b93469d (the judged bits), 11 35c85f56, 9 f21d9a46, 8 5c7e31d9, 7 c528cdfc,
+   6 f657630f, 5 87e23aae, 3 96cad263. A call that does not finish shows as HANG after ~2 s of polling.
+
+   **Pass (the item judges itself): every step runs, the judged bits (13) PASS, and the step marked "must FAIL" (3, three
+   elements below the GLS's first failure) FAILS** -- otherwise the experiment could not have shown a failure (send the
+   logs). Please paste the "STEP ... exit" lines and the ring ratio. **Prediction, written 2026-11-30 before any run:**
+   13 / 11 / 9 / 8 PASS 18 / 18; 5 and 3 FAIL; 6 FAILS (the GLS fails it). Step 7 is the one in question: the GLS passes
+   it, and if silicon sits about one element short of the GLS at an edge, as in item 54, it FAILS here. That makes the
+   board's first failing step 7 (a repeat of item 54's offset) or 6 (no offset on this route). A PASS at 6 would put
+   silicon above the GLS here. A FAIL at 9 or above would put silicon much below it.
+
+## 2026-11-29: item 53c -- flow v14 part 1a on silicon: the loop kernels of seed 1 (18 routes), one unattended run -- DONE, 18 of 18 PASS
+Items 53 / 53b put all 29 judged routes of flow v14's part 1b (seed 1, the suite's kernels 32-62, mostly memory
+kernels) on silicon: every one PASS. Part 1a is the suite's first 31 kernels on the same seed -- the loop kernels the
+headline leans on (xorshift, collatz, collatz64, ipow, quadrec, varshift, sqrtsub, lfsrfind, twoloops, fold64 ... and
+the memory loops dot2, gather, memsum, fill). 18 of its routes are judged (PASS 4 / 4 m36 draws, rule-CLEAN,
+EQUIVALENT, ffmux-clean; their corner runs' answers right at the measured band and at SLOW_MAX): brhash, collatz,
+collatz64, divmodu, dot2, fill, gather, horner, ipow, lfsrfind, memsum, nested, quadrec, sqrtsub, straight, twoloops,
+varshift, xorshift; 11 more are on the farm's resume part (v14_1a_r1) and test_divui's route is not rule-CLEAN. Specs:
+research/data/suite/board/v14_1a/ (mk_board_specs.py --stagefix --part-env, the proved rewrites from cache_v11.tsv as
+the flow used them), every one rebuilt here: the recorded sdf on all 18, trimmed fasm md5s written in (collatz's 90341a4b = item 49's judged bits).
+
+53c. **The v14_1a routes on the board** -- unattended, as items 53 / 53b. `XRAY_DB` set. From the repo root:
+
+        cells/verify/toolchain.sh    # must pass
+        BQ_OUT=$HOME/runs/bq_v14_1a research/tools/suite/board_suite.sh research/data/suite/board/v14_1a 2>&1 | tee ~/board_suite_v14_1a.log; echo "exit $?"
+
+    plus the August ring route in the same session (RO_FORCE=1). **Pass: the last line `board_suite: 18 of 18 kernels
+    PASS`, exit 0.** Please send ~/board_suite_v14_1a.log and $HOME/runs/bq_v14_1a/*/{board.log,judge.txt} back.
+    **Prediction, written 2026-11-29 before any run: 18 of 18 PASS.** Dry run here (BQ_MOCK=1 BQ_SKIP_REBUILD=1): 18 of 18 PASS; with a
+    corrupted result (MOCK_CORRUPT=1) collatz FAILS. The thin spots formal's screens name on
+    this part (A87): the RAM setup races of fill / dot2 and the steers formal's adversary can break over the whole band
+    -- every one positive at the measured band.
+
+## 2026-11-29: item 54 -- make it fail on purpose: one thin line shortened in steps until the board gets answers wrong -- DONE: passes at 4, FAILS at 3 (GLS: at 2)
+Owner, PROGRAM.md 2026-11-29 20:40 UTC: "looks like nothing ever fails". Every board item so far has passed, so no
+measurement has shown where this die's edge is. This item takes a route the board has already passed and a matched-delay
+line formal calls thin, and shortens ONLY that line in steps -- the trim step moves the line's entry by LUT INITs, nothing
+is placed or routed again (research/tools/margin/margin_step.sh; each step's fasm md5 is listed below and differs from
+the judged bits in that line's LUT INITs only) -- until the answers go wrong. The first failing step is that line's real
+margin on this die; it tests formal's prediction (wrong answers at 6-10 % delay error) and calibrates the draw model's
+tails.
+**Route A (this item): flow v14's collatz s1, item 49's route** (passed on the board tonight, 17 / 17; spec
+research/data/suite/board/v14p/collatz.spec). The line: `BD_SZ_BRIDGE_I_UDUT_UCMPI2`, the matched delay of the loop's
+exit compare ucmpi2, whose output steers the loop (formal A55: this route's weakest steer, ucmpi2 -> ucond_br7, kappa
+0.151 at the measured band; Lean +733 ps at kappa 1/20). The flow built it with 16 elements and its trim step shipped
+9. **GLS at the board's measured band** (research/tools/margin/margin_gate.sh: the bits decoded from each step's
+bitstream, LUT / routing / chains 0.2305, CARRY4 0.365, F7 0.32, RAMB 0.30, FF 0.40; every answer against the C):
+UCMPI2 = 9 / 7 / 5 / 3 PASS 17 / 17; 4 lies between two passing steps; **2 and 1 never finish the first call**
+(collatz(27): the loop no longer exits -- a hang). So the model puts this line's edge between 3 and 2 elements, i.e.
+the shipped 9 has ~6 elements of margin at this band. (The route's add lines UADDI0 / UADDI1, 5 elements, pass down to
+1 in GLS: those stages are held by the latch staying open, formal A60, so they are not a margin a line can show.)
+
+
+54. **The margin steps** -- from the repo root, `XRAY_DB` set, the August ring route in the same session (RO_FORCE=1):
+
+       cells/verify/toolchain.sh    # must pass
+       BQ_RUNS=$HOME/runs/mg_col research/tools/suite/board_rebuild.sh research/data/suite/board/v14p/collatz.spec; echo "base exit $?"   # must be 0: item 49's route
+       for L in 9 7 5 4 3 2 1; do
+         research/tools/margin/margin_step.sh research/data/suite/board/v14p/collatz.spec $HOME/runs/mg_col BD_SZ_BRIDGE_I_UDUT_UCMPI2 $L $HOME/runs/mg_col_$L | tail -1
+         ( cd cells && hw/board.sh ${XSDB:-/home/jayjay/dev2/lib/vivado/2026.1/Vivado_Lab/bin/xsdb} hw/xsdb_bench_vec.tcl \
+             $HOME/runs/mg_col_$L/hw/bq_collatz_1/collatz_bench_gen.bit ../research/data/eventgraph/gate/col18.hex ) > $HOME/runs/mg_col_$L.log 2>&1
+         python3 research/tools/suite/board_vec_judge.py research/data/eventgraph/gate/col18.exp $HOME/runs/mg_col_$L.log; echo "STEP UCMPI2=$L exit $?"
+       done
+
+   Each margin_step.sh line must print the step's fasm md5 as below and "0 not a LUT INIT" (else stop: the step is not
+   the bits predicted): UCMPI2=9 90341a4b (the judged bits), 7 3e3743a6, 5 d9cf5439, 4 84777eb8, 3 7d8d47f0, 2 d2fb5452,
+   1 631fdbf0. A call that does not finish shows as HANG after ~2 s of polling, so a failing step costs well under a
+   minute.
+
+   **Pass (the item judges itself): every step the GLS passes (below) is run, and the step marked "must FAIL" FAILS**
+   -- otherwise the experiment could not have shown a failure, and nothing is learned (send the logs). The result is
+   the first failing step per line: please paste the "STEP ... exit" lines and the ring ratio. **Prediction, written
+   2026-11-29 before any run:** UCMPI2 = 9 / 7 / 5 / 4 / 3 PASS 17 / 17, 2 and 1 FAIL (calls that
+   never finish). Silicon has sat -5.0 .. +1.5 % around the model per route, about a third of one element of this
+   line, so the board's first failing step should be 2 (3 if its compare path is a little slower than modelled). A
+   PASS at 2 would say this die has more margin than the model gives it; a FAIL at 4 or above, much less.
+
+## 2026-11-29: item 53b -- flow v14 part 1b's resumed routes: 11 more kernels on silicon, one unattended run -- DONE, 11 of 11 PASS
+Item 53 put flow v14's 18 first-finished routes of farm part v14_1b on silicon: 18 of 18 PASS. Eleven more of that
+part's kernels finished in its resume part (suite13t_s5a_v14_1b_r1, the tasks that hit the old 240-min limit): fir,
+if_loop_1, iir, image_resize (an in-place memory kernel with a load and a store per iteration), loop_path, nested_loop,
+share_test_1, single_loop, spmv, stencil_2d, vector_rescale (seed 1 each; PASS 4 / 4 m36 draws, rule-CLEAN,
+EQUIVALENT, ffmux-clean; their corner runs' answers right at the measured band and at SLOW_MAX). Specs
+research/data/suite/board/v14_1b_r1/ (mk_board_specs.py --stagefix --part-env), every one rebuilt here: the recorded
+sdf on all 11, trimmed fasm md5s written in.
+
+53b. **The v14_1b resumed routes on the board** -- unattended, as item 53. `XRAY_DB` set. From the repo root:
+
+        cells/verify/toolchain.sh    # must pass
+        BQ_OUT=$HOME/runs/bq_v14_1b_r1 research/tools/suite/board_suite.sh research/data/suite/board/v14_1b_r1 2>&1 | tee ~/board_suite_v14_1b_r1.log; echo "exit $?"
+
+    plus the August ring route in the same session (RO_FORCE=1). **Pass: the last line `board_suite: 11 of 11 kernels
+    PASS`, exit 0.** Please send ~/board_suite_v14_1b_r1.log and $HOME/runs/bq_v14_1b_r1/*/{board.log,judge.txt} back.
+    **Prediction, written 2026-11-29 before any run: 11 of 11 PASS.** Dry run here (BQ_MOCK=1 BQ_SKIP_REBUILD=1): 11 of
+    11 PASS; with a corrupted result (MOCK_CORRUPT=1) fir FAILS. stencil_2d is the largest (its route's P 470 ns per
+    iteration at the flow column, 105 trims) and spmv the one with no period (latency only).
+
+## 2026-11-29: item 52 -- the IN-PLACE store token on silicon: test_stdint under flow v14, with and without BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1, one session -- DONE 21:22-21:26 UTC, both PASS 4 / 4, ratio 1.394
+Item 51 put the store token on silicon for a store-only loop (fill, 1.270x). The in-place form is the one that lets a
+later iteration's LOAD go before an earlier iteration's STORE on the same RAM (formal A71: correct when no
+read-after-write crosses iterations, which Dynamatic's own dependence analysis says for these kernels): the store no
+longer holds the load's token (BDC_MEM_TOKLINK) and the per-block completion join leaves the loop (=2). test_stdint
+(`a[i] = a[i]^3 + b` over 100 bytes, in place, one controller with a load then a store) is where it gained most
+(-26.6 % in the flow, one seed). The question: does an in-place loop whose RAM sees loads and stores reordered compute
+right on silicon -- every array read back against the C -- and is it as much faster as simulated?
+Evidence (research/JOURNAL.md 2026-11-29): control = farm part v14_1b's route (suite13t_s5a_v14_1b/19), in-place = the
+local run of the same flow with the two knobs; both PASS 4 / 4 m36 draws, rule-CLEAN, EQUIVALENT, ffmux-clean; both
+rebuilt from their specs byte for byte (ctl sdf 2abf2543 / trimmed fasm fd629d68; ip 9a735907 / b4722d50), P at the
+flow column = the recorded 47616 / 34947 ps, at that night's measured band 46321 / 34210; the strict gate on both
+rebuilt routes, run here (GLS_MODEL=fid on the netlist decoded from the bits): worst, SLOW_MAX, FAST_MIN and 8 draws
+of the m50 model (every class the board measured at its band: CARRY4 / F7 from item 36, chains with the rest (item
+48), RAMB / FF from item 50; per-route strata), GATE_RUNTS=fail, every call's array against the C: **22 / 22 PASS 4 /
+4** (11 per route), all EQUIVALENT, no pulse under 1000 ps (narrowest 3422 ps ctl, 1281 ps ip). Formal was asked for
+its A80 treatment (FOR-FORMAL, 2026-11-29).
+
+52. **test_stdint s1, flow v14 (ctl) and flow v14 + BDC_STORE_LOOPTOKEN=2 BDC_MEM_TOKLINK=1 (ip), in the same session**
+   -- from the repo root, `XRAY_DB` set:
+
+       cells/verify/toolchain.sh    # must pass
+       BQ_OUT=$HOME/runs/bq_ip_ctl research/tools/suite/board_suite.sh research/data/suite/board/inplace/ctl test_stdint; echo "exit $?"
+       BQ_OUT=$HOME/runs/bq_ip_ip research/tools/suite/board_suite.sh research/data/suite/board/inplace/ip test_stdint; echo "exit $?"
+       python3 research/tools/suite/lat_ratio.py $HOME/runs/bq_ip_ctl/test_stdint/board.log $HOME/runs/bq_ip_ip/test_stdint/board.log
+
+   plus the August ring route in the same session (RO_FORCE=1). **Pass: both board_suite.sh runs print
+   `test_stdint: PASS 4/4` and exit 0** (the gate's 4 calls; test_stdint returns nothing, so the check is the array
+   after every call against the C). Then paste lat_ratio.py's three lines (every call runs the same 100 trips, so the
+   figure is latency per call, not a slope) and the ring ratio. **Prediction, written 2026-11-29 before any run:** both
+   PASS; per-call ratio ctl / ip = **1.34** (both simulated on these calls at that night's measured band: 4668 / 3477
+   ns), within 1.25-1.43 (silicon's -5.0 .. +1.5 % per route around the model, on each side). A FAIL of ip with ctl
+   passing is the first silicon counterexample to the in-place reordering: send both $HOME/runs/bq_ip_*/test_stdint/.
+
+## 2026-11-29: item 53 -- flow v14 on silicon: the farm part v14_1b (seed 1, the suite's kernels 32-62, mostly memory kernels), one unattended run -- DONE 20:15-20:59 UTC, 18 of 18 PASS
 Flow v14 (= v13's memory-port fast fall BDC_MEM_FASTFALL=2 with the port trims, BDC_SHIFT_MASK, the search's keep-depth,
 plus CA_CELL_BAND=m36: matched delays sized at item 36's carry band) has had two kernels on silicon: collatz s1 (item
 49, PASS) and fill s1 (item 51's control, PASS). Its memory kernels -- bd_mem_ff on every port, the arbitrated in-place
@@ -835,6 +1821,12 @@ A / A' / E at nominal (uniform 0.288) and at the gate's worst corner, measured-r
    draws). Our GLS absorbs them and answers right; formal's simulator lets them through and hangs. A capture threshold
    w* below ~60 ps means such routes hang on silicon. Every route counted as passing has none (research/data/fifteen/
    README.md top), so the answer changes no claim, only which simulator is the board's.
+   **Also decides (2026-12-09):** whether the flow's C-element return gate stays (auto_size.sh build(), adopted from
+   request ceretgate; research/data/ceret/srcfork/README.md). It re-places any fresh route where an input of a C-element
+   can change before the cell's own feedback holds (guarded margin < 0 at FAST_MIN; 3 of 32 routes before it, worst raw
+   -21 ps). Routes on this list built before 2026-12-09 were not gated: a TEST cell row with w - loop in -270 .. 0 ps
+   is the case those routes may carry. A capture threshold w* above the loop (a reversal shorter than the loop is never
+   captured) means the gate costs only its re-seeds and can go; below it, the gate stays.
 3. **The fastest gcd the sim accepts**: #5 below (gcd_hw R5 sizes x0.75 + link fast fall, PROGRAM item 3): the
    combined worst-case gate (matched-delay chains 0.21, CARRY4/F7F8/FF SLOW_MAX, the rest 0.288, + the measured residual
    as scatter) 8/8 routes, and SLOW_MAX and FAST_MIN 16/16 runs, every run 16/16 errs=0 (research/data/item3/

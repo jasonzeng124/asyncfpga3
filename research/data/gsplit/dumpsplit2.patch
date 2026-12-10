@@ -1,0 +1,326 @@
+diff --git a/cells/gls/ps/gsplit.py b/cells/gls/ps/gsplit.py
+index 82a4b0f231..4f5f029008 100644
+--- a/cells/gls/ps/gsplit.py
++++ b/cells/gls/ps/gsplit.py
+@@ -171,6 +171,127 @@ while new_bf:
+         pins.append(b.ports["CK"])
+     launch(pins)
+ G = {i.name for i in cells if kind[i.name] in ("K", "G")} | L | C | BF
++
++# ---- the interior's own timing (2026-12-06; research/data/gsplit/README.md section 8) ----
++# The model is exact only where the interior closes timing at the bench clock: at an edge, each interior flop takes
++# what its sources launched at the PREVIOUS edge (the model's pre-edge read).  The gate samples something else if a
++# source launched at THIS edge reaches a pin before the pin's hold window closes (arrival <= clock arrival + THD), or
++# one launched at the previous edge lands inside the setup window (arrival >= T + clock arrival - TSU).  Seen:
++# dumpval_61's cmpchain s1 at the min column, sync_o_reql[1]'s D 9 ps inside its 262 ps hold window, one call one
++# bench cycle shorter in the whole netlist.  Static check on the baked delays (min / max over every path through the
++# harness's combinational cells, ICBUFs included); each flop that fails it is kept at gate level with the whole
++# combinational fan-in cone of its D / CE / SR (back to flops and gate-level nets), so it samples what the gate
++# samples, with the same flop model, delays and seed.  A pin whose cone reaches an asynchronous source (the kernel, a
++# loop, a latch, a RAM / DSP output, a flop on another clock or reset from one) is counted, not moved: those cones are
++# the boundary's by construction (the asserts below).  GSPLIT_PERIOD (ps, default 12000: the benches' FCLK_PS).
++PERIOD = int(os.environ.get("GSPLIT_PERIOD", "12000"))
++_DEF = {}
++for _m in re.finditer(r"module (\w+)\b(.*?)endmodule", open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
++                                                                     "..", "prims.v")).read(), re.S):
++    for _k, _v in re.findall(r"\b(T[A-Z0-9]+)\s*=\s*(\d+)", _m.group(2)):
++        _DEF.setdefault(_m.group(1), {}).setdefault(_k, int(_v))
++ICK0 = {}
++for i in cells:
++    if i.typ in SEQ:
++        w = i.ports["CK"]
++        ICK0[i.name] = int(drv[w][0].param("D", "0")) if w in drv and drv[w][0].typ == "ICBUF" else 0
++ASY = (0, 0, True)
++
++
++def sta_arrivals(qasync):
++    arr = {}
++    for i in cells:
++        if i.typ in SEQ:
++            if src(i.ports["CK"]) != CLK or i.name in qasync:
++                arr[i.ports["Q"]] = ASY
++            else:
++                t = ICK0[i.name] + int(i.param("TCKQ", "100")); arr[i.ports["Q"]] = (t, t, False)
++        elif i.typ == "PS7_PS7":     # ps7_bench.v: outputs TCO = 100 ps after its MAXIGP0ACLK pin's edge
++            w = i.ports.get("MAXIGP0ACLK")
++            t = (int(drv[w][0].param("D", "0")) if w in drv and drv[w][0].typ == "ICBUF" else 0) + 100
++            for n in i.outs().values():
++                arr[n] = (t, t, False)
++        elif kind[i.name] == "K" or i.typ == "BUFGCTRL":
++            for n in i.outs().values():
++                arr[n] = ASY
++    def at(n):
++        d = 0
++        while n in drv and drv[n][0].typ == "ICBUF":
++            d += int(drv[n][0].param("D", "0")); n = drv[n][0].ports["I"]
++        a = arr.get(n)
++        return None if a is None else (a[0] + d, a[1] + d, a[2])
++    hcs = [i for i in cells if kind[i.name] == "HC"]
++    hdep = {i.name: set() for i in hcs}
++    for i in hcs:
++        for n in i.ins().values():
++            s_ = src(n)
++            if s_ in drv and drv[s_][0].name in hdep:
++                hdep[i.name].add(drv[s_][0].name)
++    seen, todo = set(), []
++    def topo(v):
++        st_ = [(v, iter(sorted(hdep[v])))]
++        seen.add(v)
++        while st_:
++            u, it = st_[-1]
++            w = next(it, None)
++            if w is None:
++                st_.pop(); todo.append(u)
++            elif w not in seen:
++                seen.add(w); st_.append((w, iter(sorted(hdep[w]))))
++    for i in hcs:
++        if i.name not in seen:
++            topo(i.name)
++    for nm in todo:
++        i = byname[nm]
++        for op, on in i.outs().items():
++            mn, mx, asy = None, None, False
++            for ip, inet in i.ins().items():
++                a = at(inet)
++                if a is None:
++                    continue
++                k = "T%s%s" % (ip, op)
++                dl = i.param(k)
++                dl = int(dl) if dl is not None else _DEF.get(i.typ, {}).get(k)
++                if dl is None:
++                    continue
++                asy = asy or a[2]
++                mn = a[0] + dl if mn is None else min(mn, a[0] + dl)
++                mx = a[1] + dl if mx is None else max(mx, a[1] + dl)
++            if mn is not None:
++                arr[on] = (mn, mx, asy)
++    return at
++
++
++qasync = set()
++while True:                  # a flop reset asynchronously from an asynchronous source moves at any time
++    at = sta_arrivals(qasync)
++    more = {i.name for i in cells if i.typ in SEQ and i.param("ASYNC") == "1'b1" and i.name not in qasync
++            and (lambda a: a is not None and a[2])(at(i.ports["SR"]))}
++    if not more:
++        break
++    qasync |= more
++PROM, sta_viol, sta_async = set(), [], 0
++for i in cells:
++    if i.typ not in SEQ or i.name in G or src(i.ports["CK"]) != CLK:
++        continue
++    tsu = int(i.param("TSU", "0")) or 25; thd = int(i.param("THD", "0")) or 25
++    for p in ("D", "CE", "SR"):
++        if p not in i.ports or (p == "SR" and i.param("ASYNC") == "1'b1"):
++            continue
++        a = at(i.ports[p])
++        if a is None:
++            continue
++        if a[2]:
++            sta_async += 1; continue
++        hs, ss = a[0] - (ICK0[i.name] + thd), (PERIOD + ICK0[i.name] - tsu) - a[1]
++        if hs <= 0 or ss <= 0:
++            sta_viol.append((i.name, p, hs, ss)); PROM.add(i.name)
++pst = [n for f in PROM for p, n in byname[f].ins().items() if p in ("D", "CE", "SR")]
++while pst:
++    s_ = src(pst.pop())
++    if s_ in drv and drv[s_][0].name not in G and drv[s_][0].name not in PROM and kind[drv[s_][0].name] == "HC":
++        PROM.add(drv[s_][0].name); pst.extend(drv[s_][0].ins().values())
++G |= PROM
+ interior = [i for i in cells if i.name not in G]
+ iset = {i.name for i in interior}
+ ffs = [i for i in interior if i.typ in SEQ]
+@@ -520,7 +641,7 @@ with open(out + ".class.tsv", "w") as f:     # cell -> class, for research/tools
+     for i in cells:
+         k = ("kernel" if orig.get(i.name, "").startswith(KPFX) else "loop" if i.name in loops else
+              "latch" if i.typ == "SLICE_LATX" else "ram/dsp" if i.typ.startswith(("RAMB", "DSP")) else "bflop" if i.name in BF else "launch" if i.name in L else
+-             "capture" if i.name in C else "interior" if i.name in iset else
++             "capture" if i.name in C else "timing" if i.name in PROM else "interior" if i.name in iset else
+              "clock" if i.typ == "BUFGCTRL" else "ps7" if i.typ == "PS7_PS7" else "other")
+         f.write("%s\t%s\t%s\n" % (i.name, k, i.typ))
+ with open(out + ".split.txt", "w") as f:
+@@ -530,6 +651,10 @@ with open(out + ".split.txt", "w") as f:
+     f.write("boundary: launch-cone comb %d, capture-cone comb %d (both %d), boundary flops %d\n" % (
+         len(L), len(C), len(L & C), len(BF)))
+     f.write("interior (cycle model): %s\n" % dict(collections.Counter(i.typ for i in interior)))
++    f.write("interior timing (GSPLIT_PERIOD %d): %d flop pin(s) fail hold / setup -> %d cells kept at gate level (%s); %d pin(s) read an asynchronous source\n" % (
++        PERIOD, len(sta_viol), len(PROM), dict(collections.Counter(byname[c].typ for c in PROM)), sta_async))
++    for v in sorted(sta_viol, key=lambda x: min(x[2], x[3])):
++        f.write("  TIMING %s %s pin %s: hold slack %d ps, setup slack %d ps\n" % (v[0], orig.get(v[0], "?"), v[1], v[2], v[3]))
+     f.write("interior nets driven out of the model: %d (%d read by monitors); async-SR flops %d, their cone %d\n" % (
+         len(need), len(mon_nets & need), len(asy), len(aorder)))
+     f.write("comb cells evaluated again after the edge (outside readers cones) %d\n" % len(oorder))
+diff --git a/research/tools/corner/fullstack_bands.sh b/research/tools/corner/fullstack_bands.sh
+index effa1733ee..981127f4d0 100755
+--- a/research/tools/corner/fullstack_bands.sh
++++ b/research/tools/corner/fullstack_bands.sh
+@@ -36,11 +36,33 @@ cat > "$W/dump.v" <<'V'
+ module dump_all; initial begin $dumpfile("dump.vcd"); $dumpvars(1, tb_ps.dut); end endmodule
+ V
+ cd "$W"
+-"$R/research/tools/compile_slot.sh" iverilog -gspecify -DGLS_TRANSPORT_IC -DGLS_FID -I"$G" -I. -o run.vvp "$G/ps/tb_ps.v" netlist_baked.v "$G/prims.v" \
+-    "$G/ps/ps7_bench.v" dump.v 2>&1 | grep -v 'procedural continuous' || true
++# The harness at the cycle level, as research/tools/eventgraph/fullstack_dump.sh runs it (research/data/gsplit/README.md
++# section 7): kernel nets time for time the whole netlist's; keep.v drives bridge_i.mem_busy for eventgraph.py.
++mb=$(awk '$2=="bridge_i.mem_busy"{print $1}' nets.map | head -1)
++{ echo "module dump_keep;"; [ -n "$mb" ] && echo "  wire k_mem_busy = tb_ps.dut.$mb;"; echo "endmodule"; } > keep.v
++python3 "$G/ps/gsplit.py" "$W" "$HW/${D}_routed.json" netlist_split.v keep.v > gsplit.log
++"$R/research/tools/compile_slot.sh" iverilog -gspecify -DGLS_TRANSPORT_IC -DGLS_FID -I"$G" -I. -o run.vvp "$G/ps/tb_ps.v" netlist_split.v "$G/prims.v" \
++    "$G/ps/ps7_bench.v" dump.v keep.v 2>&1 | grep -v 'procedural continuous' || true
++rm -f netlist_split.v
+ # +TEND (ns) is only a backstop: every batch is bounded by TBATCH. 2 s keeps the bound this flow always had in effect:
+ # the earlier 3 / 20 / 200 ms values overflowed tb_ps.v's 32-bit product to a negative delay and never fired (audit T182).
+ vvp run.vvp +FCLK_PS=12000 +MODE=1 +NRUNS=2 +VECFILE="$VEC" +TBATCH=1200000 +TEND=2000000000 ${GATE_PLUSARGS:-} > run.log 2>&1 || true
+ rm -f run.vvp
++# The way back to the whole netlist (research/data/gsplit/README.md section 8): eventgraph.py, when its graph would read
++# a net the split runs at the cycle level (or its period is a whole number of bench clocks, so harness nets could be
++# nodes), runs whole_dump.sh -- the dump as it was before the split: netlist_baked.v, the same run -- and starts again.
++# The flag holds the bench clock period; whole_dump.sh removes it once the whole dump is in place (run.log stays the
++# split run's; the whole run's is run_whole.log, why it ran is in whole.log).
++{ echo '#!/usr/bin/env bash'
++  echo 'set -uo pipefail'
++  printf 'cd %q\n' "$W"
++  echo 'echo "whole-netlist redump: ${1:-}" > whole.log'
++  printf '%q iverilog -gspecify -DGLS_TRANSPORT_IC -DGLS_FID -I%q -I. -o run_whole.vvp %q netlist_baked.v %q %q dump.v 2>&1 | grep -v "procedural continuous" >> whole.log\n' \
++    "$R/research/tools/compile_slot.sh" "$G" "$G/ps/tb_ps.v" "$G/prims.v" "$G/ps/ps7_bench.v"
++  printf 'vvp run_whole.vvp +FCLK_PS=12000 +MODE=1 +NRUNS=2 +VECFILE=%q +TBATCH=1200000 +TEND=2000000000 %s > run_whole.log 2>&1\n' "$VEC" "${GATE_PLUSARGS:-}"
++  echo 'rm -f run_whole.vvp'
++  echo 'grep -q BENCHRES run_whole.log && [ -s dump.vcd ] && rm -f dump_split.flag && echo "whole dump done" >> whole.log'
++} > whole_dump.sh
++echo 12000 > dump_split.flag
+ grep -o "VERDICT.*" fid/equiv.txt || true
+ grep BENCHRES run.log | sed 's/sig=[0-9a-f]* //' | cut -c1-200 || echo "NO BENCHRES"
+diff --git a/research/tools/eventgraph/eventgraph.py b/research/tools/eventgraph/eventgraph.py
+index 084ce1b35a..749ff6bb30 100644
+--- a/research/tools/eventgraph/eventgraph.py
++++ b/research/tools/eventgraph/eventgraph.py
+@@ -57,6 +57,28 @@ class NoPeriod(Exception):
+     """The run has no period to measure (no loop, or no steady state): check.txt says why, and has no P."""
+ 
+ 
++class NeedWhole(Exception):
++    """A split dump (fullstack_dump.sh: dump_split.flag) cannot answer what the graph asks: main() redumps the whole
++    netlist (WORK/whole_dump.sh) and runs again.  gsplit.py runs the clocked bench harness's interior at the cycle level
++    (research/data/gsplit/README.md section 7): those nets are not in the dump, or not with the whole netlist's times."""
++
++
++SPLIT_FLAG = "dump_split.flag"
++
++
++class SplitTimes(dict):
++    """Trace.times on a split dump: a lookup of a net a harness interior cell drives (every read of another net's edges
++    goes through .get: a pin's source, trace.py's cause / val_at / chain) raises NeedWhole."""
++    def __init__(self, d, interior):
++        super().__init__(d)
++        self.interior = interior
++
++    def get(self, n, default=None):
++        if n in self.interior:
++            raise NeedWhole("net %s is a harness interior cell's output" % n)
++        return dict.get(self, n, default)
++
++
+ class Graph:
+     def __init__(self):
+         self.nodes, self.arcs = [], []        # nodes: dict(net, name, phase, edge, t); arcs: dict(u, v, w, o, ...)
+@@ -73,6 +95,11 @@ def build(work, marker, K=KWIN):
+     N = Net(work, PRIMS)
+     ev = load_vcd(work + "/dump.vcd")
+     T = Trace(N, ev)
++    split = None                  # the bench clock period of a split dump (dump_split.flag), else None
++    if os.path.exists(os.path.join(work, SPLIT_FLAG)):
++        split = int(open(os.path.join(work, SPLIT_FLAG)).read().split()[0])
++        cls = dict(l.rstrip("\n").split("\t")[:2] for l in open(os.path.join(work, "netlist_split.v.class.tsv")))
++        T.times = SplitTimes(T.times, {n for n, (c, _) in N.drv.items() if cls.get(c) == "interior"})
+     # Only the kernel's own rises mark iterations.  A kernel with memories has the bench's host slot on every memory
+     # port (research/data/suite/bench/README.md): between calls the host fills (and reads back) the arrays through the
+     # port, one access per 13 aclk (156 ns), so the port's merged request m_req rises at that clocked cadence.  On dot2
+@@ -176,6 +203,11 @@ def build(work, marker, K=KWIN):
+         raise NoPeriod("NO STEADY STATE: marker %s (%s), %d rises; longest run of equal intervals %d < %d (mode %d ps); "
+                        "intervals min %d / median %d / max %d ps" % (marker, mk, len(rises), run, K + 6, P, srt[0],
+                                                                    srt[len(srt) // 2], srt[-1]))
++    if split and P % split == 0:
++        # A net the bench harness clocks can only repeat with period P if P is a whole number of its clock periods
++        # (divmods / divmodu: the per-call marker, P = 107 x 12 ns).  Then its edges may be nodes of the whole
++        # netlist's graph, and the split dump has none of them.
++        raise NeedWhole("the period %d ps is a multiple of the bench clock's %d ps" % (P, split))
+     i0 = s0 + run // 2 - K // 2
+     t0 = rises[i0]
+     lo, hi = t0 - 2 * P, t0 + K * P
+@@ -272,6 +304,33 @@ def trace_cycle(T, mk, t_rise):
+ 
+ 
+ def main():
++    """On a split dump, the output is held back until the graph is known not to need the whole netlist; if it does,
++    WORK/whole_dump.sh redumps it (the flag goes) and this program runs again with the same arguments."""
++    av = [x for x in sys.argv[1:]]
++    if "--stride" in av: i = av.index("--stride"); del av[i:i + 2]
++    if "--k" in av: i = av.index("--k"); del av[i:i + 2]
++    W = [x for x in av if not x.startswith("--")][0]
++    if not os.path.exists(os.path.join(W, SPLIT_FLAG)):
++        return main1()
++    import io, subprocess
++    real, buf = sys.stdout, io.StringIO()
++    sys.stdout = buf
++    try:
++        main1()
++    except NeedWhole as e:
++        sys.stdout = real
++        sh = os.path.join(W, "whole_dump.sh")
++        rc = subprocess.call(["bash", sh, "eventgraph.py: %s" % e])
++        if rc != 0 or os.path.exists(os.path.join(W, SPLIT_FLAG)):
++            sys.exit("eventgraph: the whole-netlist redump (%s) failed: %s" % (sh, e))
++        os.execv(sys.executable, [sys.executable] + sys.argv)
++    finally:
++        if sys.stdout is buf:
++            sys.stdout = real
++            real.write(buf.getvalue())
++
++
++def main1():
+     av = sys.argv[1:]
+     if "--stride" in av: i = av.index("--stride"); del av[i:i + 2]
+     if "--k" in av: i = av.index("--k"); del av[i:i + 2]
+diff --git a/research/tools/eventgraph/fullstack_dump.sh b/research/tools/eventgraph/fullstack_dump.sh
+index f585cd5994..0c655d84a4 100755
+--- a/research/tools/eventgraph/fullstack_dump.sh
++++ b/research/tools/eventgraph/fullstack_dump.sh
+@@ -27,11 +27,36 @@ cat > "$W/dump.v" <<'V'
+ module dump_all; initial begin $dumpfile("dump.vcd"); $dumpvars(1, tb_ps.dut); end endmodule
+ V
+ cd "$W"
+-"$R/research/tools/compile_slot.sh" iverilog -gspecify -DGLS_TRANSPORT_IC -DGLS_FID -I"$G" -I. -o run.vvp "$G/ps/tb_ps.v" netlist_baked.v "$G/prims.v" \
+-    "$G/ps/ps7_bench.v" dump.v 2>&1 | grep -v 'procedural continuous' || true
++# The clocked bench harness at the cycle level, as the draws run it (cells/gls/ps/gsplit.py; research/data/gsplit/README.md
++# section 7): the kernel and its launch / capture boundary stay at gate level with their delays, so every kernel net's
++# value changes are the whole netlist's, time for time (dump_cmp.py on 4 routes, then 61).  keep.v names the one harness net
++# a reader of this dump uses (bridge_i.mem_busy: eventgraph.py's host windows; a kernel without memories has none) so the
++# split drives it; it reads x until the split's 2 ns settle instead of 0.  netlist_baked.v stays (the graph tools read it).
++mb=$(awk '$2=="bridge_i.mem_busy"{print $1}' nets.map | head -1)
++{ echo "module dump_keep;"; [ -n "$mb" ] && echo "  wire k_mem_busy = tb_ps.dut.$mb;"; echo "endmodule"; } > keep.v
++python3 "$G/ps/gsplit.py" "$W" "$HW/${D}_routed.json" netlist_split.v keep.v > gsplit.log
++"$R/research/tools/compile_slot.sh" iverilog -gspecify -DGLS_TRANSPORT_IC -DGLS_FID -I"$G" -I. -o run.vvp "$G/ps/tb_ps.v" netlist_split.v "$G/prims.v" \
++    "$G/ps/ps7_bench.v" dump.v keep.v 2>&1 | grep -v 'procedural continuous' || true
++rm -f netlist_split.v     # compiled; as large as netlist_baked.v (its .class.tsv / .split.txt stay)
+ # +TEND (ns) is only a backstop: every batch is bounded by TBATCH. 2 s keeps the bound this flow always had in effect:
+ # the earlier 3 / 20 / 200 ms values overflowed tb_ps.v's 32-bit product to a negative delay and never fired (audit T182).
+ vvp run.vvp +FCLK_PS=12000 +MODE=1 +NRUNS=2 +VECFILE="$VEC" +TBATCH=1200000 +TEND=2000000000 ${GATE_PLUSARGS:-} > run.log 2>&1 || true
+ rm -f run.vvp
++# The way back to the whole netlist (research/data/gsplit/README.md section 8): eventgraph.py, when its graph would read
++# a net the split runs at the cycle level (or its period is a whole number of bench clocks, so harness nets could be
++# nodes), runs whole_dump.sh -- the dump as it was before the split: netlist_baked.v, the same run -- and starts again.
++# The flag holds the bench clock period; whole_dump.sh removes it once the whole dump is in place (run.log stays the
++# split run's; the whole run's is run_whole.log, why it ran is in whole.log).
++{ echo '#!/usr/bin/env bash'
++  echo 'set -uo pipefail'
++  printf 'cd %q\n' "$W"
++  echo 'echo "whole-netlist redump: ${1:-}" > whole.log'
++  printf '%q iverilog -gspecify -DGLS_TRANSPORT_IC -DGLS_FID -I%q -I. -o run_whole.vvp %q netlist_baked.v %q %q dump.v 2>&1 | grep -v "procedural continuous" >> whole.log\n' \
++    "$R/research/tools/compile_slot.sh" "$G" "$G/ps/tb_ps.v" "$G/prims.v" "$G/ps/ps7_bench.v"
++  printf 'vvp run_whole.vvp +FCLK_PS=12000 +MODE=1 +NRUNS=2 +VECFILE=%q +TBATCH=1200000 +TEND=2000000000 %s > run_whole.log 2>&1\n' "$VEC" "${GATE_PLUSARGS:-}"
++  echo 'rm -f run_whole.vvp'
++  echo 'grep -q BENCHRES run_whole.log && [ -s dump.vcd ] && rm -f dump_split.flag && echo "whole dump done" >> whole.log'
++} > whole_dump.sh
++echo 12000 > dump_split.flag
+ grep -o "VERDICT.*" fid/equiv.txt || true
+ grep BENCHRES run.log | sed 's/sig=[0-9a-f]* //' | cut -c1-200 || echo "NO BENCHRES"

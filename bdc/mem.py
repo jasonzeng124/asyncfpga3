@@ -263,8 +263,11 @@ class MemError(Exception):
 
 
 def unit_name(kind, aw, dw, seq=False, cap=False):
-    if kind not in ("load", "store"):
-        raise MemError(f"no memory unit for {kind!r} -- load or store")
+    if kind not in ("load", "store", "pstore"):
+        raise MemError(f"no memory unit for {kind!r} -- load, store or pstore")
+    if kind == "pstore" and seq:
+        raise MemError("a predicated store (pstore) has no program-order token: it is built only unchained "
+                       "(bdc/emit.py BDC_PSTORE)")
     if cap and kind != "load":
         raise MemError("a capture latch is a load's (its read data); a store has none")
     return f"bdc_{kind}{'_cap' if cap else ''}{'_seq' if seq else ''}_{aw}_{dw}"
@@ -334,13 +337,18 @@ def emit_unit(kind, aw, dw, seq=False, cap=False):
     """
     check(aw, dw)
     name = unit_name(kind, aw, dw, seq, cap)
-    store = kind == "store"
+    pstore = kind == "pstore"
+    store = kind in ("store", "pstore")
 
     # Input channels.  A load consumes the address; a store consumes the
     # address and the value.  Both are a JOIN: the RAM boundary means nothing
     # until every operand has arrived, exactly as for an arithmetic unit.
-    chans = (["c"] if seq else []) + ["a"] + (["d"] if store else [])
-    cw = {"a": aw, "d": dw}
+    # A PREDICATED store (pstore, bdc/emit.py BDC_PSTORE) joins one more, the
+    # 1-bit guard g, and writes only when it is 1: p_we = g_data.  With g = 0 the
+    # access still happens (the port's request, its acknowledge, z) as a read
+    # whose word nobody takes -- the station's handshake is the store's either way.
+    chans = (["c"] if seq else []) + ["a"] + (["d"] if store else []) + (["g"] if pstore else [])
+    cw = {"a": aw, "d": dw, "g": 1}
 
     decls = []
     for c in chans:
@@ -453,15 +461,20 @@ module {name}
     // So the port sees one clean four-phase transaction per access and is free
     // again the moment the RAM answered, whatever the station's operands are
     // still waiting for downstream.
+    //
+    // done (O6) and p_req (O5) are ONE fractured LUT site.  As two LUTs, p_req = joined & ~done was an isochronic
+    // fork: on joined's fall the direct branch must beat joined -> udone -> done, and nothing held the two sinks
+    // together (audit T258 fork 2: margin 66 ps on its worst own route, the LUT's delay alone; a loss is a pulse on the
+    // port's request).  Here joined reaches both functions through one pin, so done can only fall after joined's fall
+    // is on it, and p_req stays 0.
     wire done;
-    (* keep *) LUT6 #(.INIT(64'h00C8_00C8_00C8_00C8)) udone (
-        .I0(p_ack), .I1(joined), .I2(done), .I3(rst), .I4(1'b0), .I5(1'b0),
-        .O(done));
-    (* keep *) LUT2 #(.INIT(4'h2)) upr (.I0(joined), .I1(done), .O(p_req));
+    (* keep *) LUT6_2 #(.INIT(64'h00C8_00C8_0C0C_0C0C)) udone (
+        .I0(p_ack), .I1(joined), .I2(done), .I3(rst), .I4(1'b0), .I5(1'b1),
+        .O5(p_req), .O6(done));
 
 {"    // BDC_MEM_NEG_STORE=" + NEG_STORE + ": THE NEGATIVE CONTROL, WRONG ON PURPOSE." + chr(10) if store and NEG_STORE else ""}    assign p_addr  = {"a_data ^ " + str(aw) + "'d1" if store and NEG_STORE == "addr" else "a_data"};
     assign p_wdata = {("d_data ^ " + str(dw) + "'d1" if NEG_STORE == "data" else "d_data") if store else f"{dw}'b0"};
-    assign p_we    = 1'b{1 if store else 0};
+    assign p_we    = {"g_data" if pstore else "1'b" + str(1 if store else 0)};
 
     // The port's acknowledge IS this cell's outgoing request.  That is the
     // whole substitution this file is about: bd_mem's DSETUP + buffer + DCO
@@ -499,6 +512,8 @@ def emit_port(aw, dw, slots=1, arb=False, host=False):
     if host and not arb:
         raise MemError("emit_port(host=True) is the arbitrated port's host slot; a plain port's host slot is "
                        "simply one more one-hot slot")
+    if arb and slots > (3 if host else 2):
+        return _emit_port_arb_tree(aw, dw, slots - (1 if host else 0), host=host)    # THE ARBITER TREE, below
     if host:
         if slots != 3:
             raise MemError(f"arbitrated port with a host slot asked for {slots} slots; it is 2 + 1")
@@ -688,8 +703,144 @@ endmodule
 # bit that is the station's own `hold` C-element (0x00EA):
 #     hphase = ~rst & (h_req | (hphase & m_ack))     rises with the host request, falls once the RAM has reset
 #     A0 = m_ack & ~hphase        h_ack = m_ack & hphase
+# hphase and A0 are one LUT6_2 (O6 / O5, _host_split): a separate A0 gate is an isochronic fork that FAILs on routes.
 # The obligation (never a host request while the arbiter's request is live, nor the reverse) is the plain port's,
 # on one slot: the simulation check below reports a violation, gen_memport_mon.py checks it on a routed netlist.
+def _host_split(h_req, k_ack, ack):
+    """uhphase: the phase bit (O6) and the kernel slot's acknowledge (O5) from ONE fractured LUT site.  The ack reaches
+    both functions through one physical pin, so hphase (O6, routed back to I2) can only fall after the ack's fall is
+    already on that pin, and O5 = ack & ~hphase stays 0 whatever the routes (the library's one assumption: a LUT does
+    not glitch on a single input change, as for every C-element and bd_arbiter's ustate / R0).  Before 2026-12-03 the
+    gate was a separate LUT, an isochronic fork no rule checks: on nextpnr a16's in-place routes of test_memory_2 s1 / s2
+    the direct branch lost by 6-98 ps and every host access pulsed the kernel's acknowledge (research/data/
+    inplace_ab/hazard_test_memory_2_s1/; audit T258 fork 1 / 1b, its fix (b1)).  The host's own h_ack = ack & hphase
+    needs nothing: both inputs fall at an access's end and rise at its start, and such an AND cannot pulse."""
+    return "\n".join([
+        "    (* keep *) LUT6_2 #(.INIT(64'h00EA_00EA_0C0C_0C0C)) uhphase (",
+        f"        .I0({h_req}), .I1({ack}), .I2(hphase), .I3(rst), .I4(1'b0), .I5(1'b1),",
+        f"        .O5({k_ack}), .O6(hphase));"])
+
+
+# THE ARBITER TREE (PROGRAM, owner 2026-12-06 03:50 UTC: "surely you can just chain arbiters"): N >= 3 kernel slots on
+# one RAM gang through a balanced binary tree of N - 1 bd_arbiters. A subtree is a four-phase channel like a slot: a
+# child arbiter's R0 / A0 are its parent's r / A, so a granted access holds every arbiter on its path to the root until
+# its own claim has returned to zero (the station's `done` drops it on the RAM's answer, as on the two-slot port), and
+# every request takes its arbiters leaf to root, in one order, so the tree cannot deadlock. Each arbiter's q freezes
+# while its A0 is high (bd_arb.v), so no grant on a live path moves. A slot's payload select is the AND of the grants
+# on its path (tsel), exclusive because the grants of every arbiter are; the simulation check below fires if two are
+# ever high together. The root's R0 / A0 are the RAM's request / acknowledge, or with a host slot (the last) the
+# kernel side of _host_split exactly as on the two-slot host port. The tree gives EXCLUSIVITY, not order: program order
+# is the token chain's (bdc/emit.py _resolve_mem_accessors chains each block's accessors). Not a mutex either: every
+# arbiter is bd_arb.v's decision element with its metastability risk, and a tree has N - 1 of them.
+def _emit_port_arb_tree(aw, dw, nk, host=False):
+    check(aw, dw)
+    if nk < 3:
+        raise MemError(f"the arbiter tree is for 3 or more kernel slots, not {nk} (2 is bd_arbiter itself)")
+    n = ram_count(dw)
+    slots = nk + (1 if host else 0)
+    name = f"bdc_memport_arb{'_host' if host else ''}_{aw}_{dw}_{slots}"
+    dpad = " " * max(0, 7 - len(str(dw - 1)))
+    parlist = ",\n                ".join(
+        f"parameter DSETUP_{k} = {DEFAULT_DSETUP}, parameter DCO_{k} = {DEFAULT_DCO}" for k in range(n))
+    arbs, paths, cnt = [], {k: [] for k in range(nk)}, [0]
+
+    def build(sl):
+        if len(sl) == 1:
+            return f"s_req[{sl[0]}]", f"s_ack[{sl[0]}]"
+        i = cnt[0]
+        cnt[0] += 1
+        h = (len(sl) + 1) // 2
+        r1, a1 = build(sl[:h])
+        r2, a2 = build(sl[h:])
+        for k in sl[:h]:
+            paths[k].append(f"t{i}_g1")
+        for k in sl[h:]:
+            paths[k].append(f"t{i}_g2")
+        arbs.append((i, r1, a1, r2, a2))
+        return f"t{i}_req", f"t{i}_ack"
+
+    root_req, root_ack = build(list(range(nk)))
+    arbs.sort()
+    body = [f"    wire {', '.join(f't{i}_req, t{i}_ack, t{i}_g1, t{i}_g2' for i, *_ in arbs)};"]
+    for i, r1, a1, r2, a2 in arbs:
+        body += [f"    bd_arbiter uarb{i} (",
+                 "        .rst(rst),",
+                 f"        .r1({r1}), .A1({a1}),",
+                 f"        .r2({r2}), .A2({a2}),",
+                 f"        .R0(t{i}_req), .A0(t{i}_ack), .g1(t{i}_g1), .g2(t{i}_g2));"]
+    body.append(f"    wire [{nk - 1}:0] tsel;   // slot k's payload select: the grants on its path, leaf to root")
+    for k in range(nk):
+        body.append(f"    assign tsel[{k}] = {' & '.join(reversed(paths[k]))};")
+    sel = [f"tsel[{k}]" for k in range(nk)] + ([f"s_req[{nk}]"] if host else [])
+    if host:
+        body += ["    wire m_req, m_ack, hphase;",
+                 f"    wire k_ack;",
+                 f"    assign {root_ack} = k_ack;",
+                 _host_split(f"s_req[{nk}]", "k_ack", "m_ack"),
+                 f"    assign m_req = {root_req} | s_req[{nk}];",
+                 f"    assign s_ack[{nk}] = m_ack & hphase;"]
+    else:
+        body += ["    wire m_req, m_ack;",
+                 f"    assign m_req = {root_req};",
+                 f"    assign {root_ack} = m_ack;"]
+    for sig, w in (("addr", aw), ("wdata", dw)):
+        terms = " |\n                    ".join(f"({{{w}{{{sel[k]}}}}} & s_{sig}[{w}*{k} +: {w}])" for k in range(slots))
+        body.append(f"    wire [{w - 1}:0] m_{sig} = {terms};")
+    body.append("    wire m_we = " + " | ".join(f"({sel[k]} & s_we[{k}])" for k in range(slots)) + ";")
+    body.append(f"    wire [{n - 1}:0] ram_ack;")
+    ff = MEM_FASTFALL_ARB if host else MEM_FASTFALL
+    for i in range(n):
+        lo = i * RAM_DW
+        hi = min(dw, lo + RAM_DW) - lo
+        wd = (f"m_wdata[{lo + hi - 1}:{lo}]" if hi == RAM_DW
+              else f"{{{RAM_DW - hi}'b0, m_wdata[{lo + hi - 1}:{lo}]}}")
+        if hi == RAM_DW:
+            rd = f"p_rdata[{lo + hi - 1}:{lo}]"
+        else:
+            body.append(f"    wire [{RAM_DW - hi - 1}:0] rd_hi{i};")
+            rd = f"{{rd_hi{i}, p_rdata[{lo + hi - 1}:{lo}]}}"
+        body += [
+            f"    {'bd_mem_ff' if ff else 'bd_mem'} #(.AW({aw}), .DW({RAM_DW}),",
+            f"             .DSETUP(DSETUP_{i}), .DCO(DCO_{i}), .USE_BUFG(0)) umem{i} (",
+            f"        .req(m_req), .ack(ram_ack[{i}]),",
+            f"        .addr(m_addr), .wdata({wd}), .we(m_we),",
+            f"        .rdata({rd}));",
+        ]
+    body.append("    assign m_ack = ram_ack[0];" if n == 1 else
+                f"    bd_ctree #(.N({n})) uackj (.a(ram_ack), .rst(rst), .q(m_ack));")
+    chk = ["`ifndef SYNTHESIS",
+           "    always @(tsel)",
+           "        if (^tsel !== 1'bx && (tsel & (tsel - 1'b1)) != 0)",
+           f'            $display("  FAIL {name}: two tree selects high at %0t (tsel=%b) -- the mux selects are not exclusive", $time, tsel);']
+    if host:
+        chk += [f"    always @({root_req} or s_req[{nk}])",
+                f"        if ({root_req} === 1'b1 && s_req[{nk}] === 1'b1)",
+                f'            $display("  FAIL {name}: the host slot and the tree request live at once at %0t -- the host slot is outside the tree", $time);']
+    chk.append("`endif")
+    sw = lambda v: " " * max(0, 7 - len(str(v)))
+    return f"""
+// memory port, {aw}-bit address, {dw}-bit word, {nk} kernel slots through a TREE of {nk - 1} bd_arbiters{" + 1 host slot outside it" if host else ""}.
+// Generated by bdc/mem.py (ARBITER TREE) -- do not edit.  DSETUP / DCO: as every bdc_memport.  Exclusivity is the tree's
+// (a slot's select is the AND of the grants on its path); program order is the caller's token chain, not this module's.
+`default_nettype none
+(* keep_hierarchy *)
+module {name} #({parlist})
+    (input  wire             rst,
+     input  wire [{slots - 1}:0]{sw(slots - 1)}s_req,
+     input  wire [{aw * slots - 1}:0]{sw(aw * slots - 1)}s_addr,
+     input  wire [{dw * slots - 1}:0]{sw(dw * slots - 1)}s_wdata,
+     input  wire [{slots - 1}:0]{sw(slots - 1)}s_we,
+     output wire [{slots - 1}:0]{sw(slots - 1)}s_ack,
+     output wire [{dw - 1}:0]{dpad}p_rdata);
+
+{chr(10).join(body)}
+
+{chr(10).join(chk)}
+endmodule
+`default_nettype wire
+"""
+
+
 def _emit_port_arb_host(aw, dw):
     n = ram_count(dw)
     name = f"bdc_memport_arb_host_{aw}_{dw}_3"
@@ -722,6 +873,7 @@ def _emit_port_arb_host(aw, dw):
         ]
     joinacks = ("    assign m_ack = ram_ack[0];" if n == 1 else
                 f"    bd_ctree #(.N({n})) uackj (.a(ram_ack), .rst(rst), .q(m_ack));")
+    hsplit = "    wire hphase;\n" + _host_split("s_req[2]", "k_ack", "m_ack")
     return f"""
 // memory port, {aw}-bit address, {dw}-bit word, 2 arbitrated kernel slots + 1 host slot outside the arbiter.
 // Generated by bdc/mem.py (HOST ARB) -- do not edit.  DSETUP / DCO: as every bdc_memport.
@@ -746,12 +898,8 @@ module {name} #({parlist})
         .r1(s_req[0]), .A1(s_ack[0]),
         .r2(s_req[1]), .A2(s_ack[1]),
         .R0(k_req), .A0(k_ack), .g1(g1), .g2(g2));
-    wire hphase;
-    (* keep *) LUT6 #(.INIT(64'h00EA_00EA_00EA_00EA)) uhphase (
-        .I0(s_req[2]), .I1(m_ack), .I2(hphase), .I3(rst), .I4(1'b0), .I5(1'b0),
-        .O(hphase));
+{hsplit}
     wire m_req = k_req | s_req[2];
-    assign k_ack = m_ack & ~hphase;
     assign s_ack[2] = m_ack & hphase;
 {chr(10).join(mux)}
 
@@ -772,6 +920,243 @@ endmodule
 `default_nettype wire
 """
 
+
+
+# THE TWO-PORT VARIANT (BDC_MEM_2PORT=1, opt-in 2026-11-30; bdc/emit.py says when it is chosen): an in-place
+# controller's load (slot 0) and the bench's host slot (slot 2, when there is one) on RAMB18 port A, its store (slot 1)
+# on port B (cells/rtl/optin/bd_mem2p.v), and NO arbiter between the load and the store: their ordering is the token
+# chain's and Dynamatic's dependence analysis's (bd_mem2p.v's header says what the cell does not give; formal asked,
+# research/FOR-FORMAL.md 2026-11-30). The interface is the arbitrated port's (s_req / s_addr / s_wdata / s_we / s_ack
+# per slot, p_rdata), so the stations are wired exactly as there. Port A's two requesters (the load, the host) are
+# one-hot by the bench's obligation (host accesses only between calls), checked in simulation as on the arbitrated
+# port's host slot, and hphase splits port A's acknowledge between them as there (HOST ARB above). Port B has one
+# requester; its payload is masked by its request as port A's is, so rule B times payload and clock from one source
+# (the request). One pair of lines per RAM per port: DSETUP_k / DCO_k (port A, the keys every port has)
+# and DSETUP_B_k / DCO_B_k (port B: umemK.usetup_b / uco_b).
+def emit_port_2p(aw, dw, host=False):
+    check(aw, dw)
+    n = ram_count(dw)
+    slots = 3 if host else 2
+    name = f"bdc_memport_2p{'_host' if host else ''}_{aw}_{dw}_{slots}"
+    dpad = " " * max(0, 7 - len(str(dw - 1)))
+    parlist = ",\n                ".join(
+        f"parameter DSETUP_{k} = {DEFAULT_DSETUP}, parameter DCO_{k} = {DEFAULT_DCO}, "
+        f"parameter DSETUP_B_{k} = {DEFAULT_DSETUP}, parameter DCO_B_{k} = {DEFAULT_DCO}" for k in range(n))
+    asl = [0, 2] if host else [0]
+    mux = []
+    for sig, w in (("addr", aw), ("wdata", dw)):
+        terms = " |\n                    ".join(f"({{{w}{{s_req[{k}]}}}} & s_{sig}[{w}*{k} +: {w}])" for k in asl)
+        mux.append(f"    wire [{w - 1}:0] a_{sig} = {terms};")
+    mux.append("    wire a_we = " + " | ".join(f"(s_req[{k}] & s_we[{k}])" for k in asl) + ";")
+    # port B's payload masked by its request, as port A's: the RAM's address / data / we then change only after the
+    # request rises, so rule B times them and the clock from ONE source (the request) -- unmasked, tighten.py finds
+    # "no common source between the clock and the payload" and the setup window would be nobody's check (2026-11-30)
+    mux.append(f"    wire [{aw - 1}:0] b_addr = {{{aw}{{s_req[1]}}}} & s_addr[{aw}*1 +: {aw}];")
+    mux.append(f"    wire [{dw - 1}:0] b_wdata = {{{dw}{{s_req[1]}}}} & s_wdata[{dw}*1 +: {dw}];")
+    mux.append("    wire b_we = s_req[1] & s_we[1];")
+    rams = []
+    for i in range(n):
+        lo = i * RAM_DW
+        hi = min(dw, lo + RAM_DW) - lo
+        wa_ = (f"a_wdata[{lo + hi - 1}:{lo}]" if hi == RAM_DW
+               else f"{{{RAM_DW - hi}'b0, a_wdata[{lo + hi - 1}:{lo}]}}")
+        wb_ = (f"b_wdata[{lo + hi - 1}:{lo}]" if hi == RAM_DW
+               else f"{{{RAM_DW - hi}'b0, b_wdata[{lo + hi - 1}:{lo}]}}")
+        if hi == RAM_DW:
+            rd = f"p_rdata[{lo + hi - 1}:{lo}]"
+        else:
+            rams.append(f"    wire [{RAM_DW - hi - 1}:0] rd_hi{i};")
+            rd = f"{{rd_hi{i}, p_rdata[{lo + hi - 1}:{lo}]}}"
+        rams += [
+            f"    bd_mem2p #(.AW({aw}), .DW({RAM_DW}),",
+            f"             .DSETUP(DSETUP_{i}), .DCO(DCO_{i}), .DSETUP_B(DSETUP_B_{i}), .DCO_B(DCO_B_{i}),",
+            f"             .USE_BUFG(0)) umem{i} (",
+            f"        .req(a_req), .ack(a_ram_ack[{i}]),",
+            f"        .addr(a_addr), .wdata({wa_}), .we(a_we),",
+            f"        .rdata({rd}),",
+            f"        .req_b(b_req), .ack_b(b_ram_ack[{i}]),",
+            f"        .addr_b(b_addr), .wdata_b({wb_}), .we_b(b_we));",
+        ]
+    if n == 1:
+        joinacks = "    assign a_ack = a_ram_ack[0];\n    assign b_ack = b_ram_ack[0];"
+    else:
+        joinacks = (f"    bd_ctree #(.N({n})) uackj (.a(a_ram_ack), .rst(rst), .q(a_ack));\n"
+                    f"    bd_ctree #(.N({n})) uackj_b (.a(b_ram_ack), .rst(rst), .q(b_ack));")
+    if host:
+        reqblock = "\n".join([
+            "    wire a_ack, b_ack, hphase;",
+            _host_split("s_req[2]", "s_ack[0]", "a_ack"),
+            "    wire a_req = s_req[0] | s_req[2];",
+            "    assign s_ack[2] = a_ack & hphase;",
+            "    wire b_req = s_req[1];",
+            "    assign s_ack[1] = b_ack;"])
+        check_ = "\n".join([
+            "`ifndef SYNTHESIS",
+            "    always @(s_req[0] or s_req[2])",
+            "        if (s_req[0] === 1'b1 && s_req[2] === 1'b1)",
+            f'            $display("  FAIL {name}: the host slot and the load live at once at %0t -- port A is one-hot by the bench\'s obligation", $time);',
+            "`endif"])
+    else:
+        reqblock = "\n".join([
+            "    wire a_ack, b_ack;",
+            "    wire a_req = s_req[0];",
+            "    assign s_ack[0] = a_ack;",
+            "    wire b_req = s_req[1];",
+            "    assign s_ack[1] = b_ack;"])
+        check_ = ""
+    sw = lambda v: " " * max(0, 7 - len(str(v)))
+    return f"""
+// memory port, {aw}-bit address, {dw}-bit word, TWO RAM ports: slot 0 (the load){" and slot 2 (the host)" if host else ""} on
+// port A, slot 1 (the store) on port B. Generated by bdc/mem.py (TWO-PORT, BDC_MEM_2PORT=1) -- do not edit.
+// No arbiter between the load and the store: their order is the token chain's and the dependence analysis's
+// (cells/rtl/optin/bd_mem2p.v's header). DSETUP / DCO (port A) and DSETUP_B / DCO_B (port B): placeholders, sized
+// post-route; rule B for port B's lines is NOT written yet (bd_mem2p.v: RTL only until it is).
+`default_nettype none
+(* keep_hierarchy *)
+module {name} #({parlist})
+    (input  wire             rst,
+     input  wire [{slots - 1}:0]{sw(slots - 1)}s_req,
+     input  wire [{aw * slots - 1}:0]{sw(aw * slots - 1)}s_addr,
+     input  wire [{dw * slots - 1}:0]{sw(dw * slots - 1)}s_wdata,
+     input  wire [{slots - 1}:0]{sw(slots - 1)}s_we,
+     output wire [{slots - 1}:0]{sw(slots - 1)}s_ack,
+     output wire [{dw - 1}:0]{dpad}p_rdata);
+
+{reqblock}
+{chr(10).join(mux)}
+
+    wire [{n - 1}:0] a_ram_ack, b_ram_ack;
+{chr(10).join(rams)}
+
+{joinacks}
+{check_}
+endmodule
+`default_nettype wire
+"""
+
+# THE BANKED TWO-PORT VARIANT (BDC_MEM_BANK=1, opt-in 2026-12-06, research/data/bank; bdc/emit.py _bank_plan says when
+# it is chosen): FOUR kernel slots on TWO RAM gangs split by address parity. Bank b holds the words whose address has
+# bit 0 = b, at index addr >> 1 (its RAMs see {1'b0, addr[AW-1:1]}). Slot 2b (bank b's load) on bank b's port A, slot
+# 2b + 1 (its store) on bank b's port B -- each bank is BDC_MEM_2PORT's port, unchanged, for its own pair. Which bank a
+# kernel slot may use is the caller's PROOF (emit.py addr_bit0), not checked here: a slot's bit 0 is dropped. The host
+# slot (slot 4, when there is one) goes to BOTH banks' port A -- its request ungated, so no request edge depends on an
+# address bit -- with each bank's write enable gated by the host address's bit 0 (payload, settled a whole bench clock
+# before the request: cells/hw/gen_bench.py) and its read data muxed by that bit; the host's acknowledge is the
+# C-join of both banks' (each split from its kernel load by its own uhphase LUT, as emit_port_2p's). The other bank's
+# port A only reads a word the host does not take. Delay keys: bank b's RAM i is umem{b * n + i}: DSETUP_k / DCO_k
+# (port A) and DSETUP_B_k / DCO_B_k (port B), as emit_port_2p's.
+def emit_port_2p_bank(aw, dw, host=False, keepbit=False):
+    """keepbit=True is bdc/emit.py BDC_MEM_BANK_NEG=keepbit, the negative control: the kernel slots index their bank by
+    the whole address (the host slot still drops bit 0). Never for a build anyone believes."""
+    check(aw, dw)
+    if aw < 2:
+        raise MemError(f"a banked port needs an address of at least 2 bits (bit 0 picks the bank), not {aw}")
+    n = ram_count(dw)
+    slots = 5 if host else 4
+    name = f"bdc_memport_2pbank{'_neg' if keepbit else ''}{'_host' if host else ''}_{aw}_{dw}_{slots}"
+    dpad = " " * max(0, 7 - len(str(dw - 1)))
+    parlist = ",\n                ".join(
+        f"parameter DSETUP_{k} = {DEFAULT_DSETUP}, parameter DCO_{k} = {DEFAULT_DCO}, "
+        f"parameter DSETUP_B_{k} = {DEFAULT_DSETUP}, parameter DCO_B_{k} = {DEFAULT_DCO}" for k in range(2 * n))
+    hi_ = lambda k: (f"s_addr[{aw}*{k} +: {aw}]" if keepbit and k < 4 else
+                     f"{{1'b0, s_addr[{aw}*{k} + {aw - 1}:{aw}*{k} + 1]}}")
+    body = []
+    if host:
+        body.append(f"    wire hsel = s_addr[{aw}*4];          // the host's bank: its address bit 0 (stable before its request)")
+    for b in range(2):
+        ld, st = 2 * b, 2 * b + 1
+        asl = [ld] + ([4] if host else [])
+        body.append(f"    // bank {b}: words with address bit 0 = {b}; slot {ld} (load) on port A, slot {st} (store) on port B")
+        body.append(f"    wire a{b}_ack, b{b}_ack;")
+        if host:
+            body.append(f"    wire a{b}_req = s_req[{ld}] | s_req[4];")
+        else:
+            body.append(f"    wire a{b}_req = s_req[{ld}];")
+        terms = " |\n                    ".join(f"({{{aw}{{s_req[{k}]}}}} & {hi_(k)})" for k in asl)
+        body.append(f"    wire [{aw - 1}:0] a{b}_addr = {terms};")
+        terms = " |\n                    ".join(f"({{{dw}{{s_req[{k}]}}}} & s_wdata[{dw}*{k} +: {dw}])" for k in asl)
+        body.append(f"    wire [{dw - 1}:0] a{b}_wdata = {terms};")
+        we = f"(s_req[{ld}] & s_we[{ld}])"
+        if host:
+            we += f" | (s_req[4] & s_we[4] & {'hsel' if b else '~hsel'})"
+        body.append(f"    wire a{b}_we = {we};")
+        body.append(f"    wire b{b}_req = s_req[{st}];")
+        body.append(f"    wire [{aw - 1}:0] b{b}_addr = {{{aw}{{s_req[{st}]}}}} & {hi_(st)};")
+        body.append(f"    wire [{dw - 1}:0] b{b}_wdata = {{{dw}{{s_req[{st}]}}}} & s_wdata[{dw}*{st} +: {dw}];")
+        body.append(f"    wire b{b}_we = s_req[{st}] & s_we[{st}];")
+        body.append(f"    wire [{n - 1}:0] a{b}_ram_ack, b{b}_ram_ack;")
+        out = "p_rdata" if b == 0 else "p_rdata1"
+        for i in range(n):
+            k = b * n + i
+            lo = i * RAM_DW
+            hi = min(dw, lo + RAM_DW) - lo
+            wa_ = (f"a{b}_wdata[{lo + hi - 1}:{lo}]" if hi == RAM_DW
+                   else f"{{{RAM_DW - hi}'b0, a{b}_wdata[{lo + hi - 1}:{lo}]}}")
+            wb_ = (f"b{b}_wdata[{lo + hi - 1}:{lo}]" if hi == RAM_DW
+                   else f"{{{RAM_DW - hi}'b0, b{b}_wdata[{lo + hi - 1}:{lo}]}}")
+            if hi == RAM_DW:
+                rd = f"{out}[{lo + hi - 1}:{lo}]"
+            else:
+                body.append(f"    wire [{RAM_DW - hi - 1}:0] rd_hi{k};")
+                rd = f"{{rd_hi{k}, {out}[{lo + hi - 1}:{lo}]}}"
+            body += [
+                f"    bd_mem2p #(.AW({aw}), .DW({RAM_DW}),",
+                f"             .DSETUP(DSETUP_{k}), .DCO(DCO_{k}), .DSETUP_B(DSETUP_B_{k}), .DCO_B(DCO_B_{k}),",
+                f"             .USE_BUFG(0)) umem{k} (",
+                f"        .req(a{b}_req), .ack(a{b}_ram_ack[{i}]),",
+                f"        .addr(a{b}_addr), .wdata({wa_}), .we(a{b}_we),",
+                f"        .rdata({rd}),",
+                f"        .req_b(b{b}_req), .ack_b(b{b}_ram_ack[{i}]),",
+                f"        .addr_b(b{b}_addr), .wdata_b({wb_}), .we_b(b{b}_we));",
+            ]
+        if n == 1:
+            body.append(f"    assign a{b}_ack = a{b}_ram_ack[0];\n    assign b{b}_ack = b{b}_ram_ack[0];")
+        else:
+            body.append(f"    bd_ctree #(.N({n})) uackj{b} (.a(a{b}_ram_ack), .rst(rst), .q(a{b}_ack));\n"
+                        f"    bd_ctree #(.N({n})) uackj{b}_b (.a(b{b}_ram_ack), .rst(rst), .q(b{b}_ack));")
+        if host:
+            body.append(f"    wire hphase{b};")
+            body.append(_host_split("s_req[4]", f"s_ack[{ld}]", f"a{b}_ack").replace("uhphase", f"uhphase{b}")
+                        .replace(".I2(hphase)", f".I2(hphase{b})").replace(".O6(hphase)", f".O6(hphase{b})"))
+            body.append(f"    wire h{b}_ack = a{b}_ack & hphase{b};")
+        else:
+            body.append(f"    assign s_ack[{ld}] = a{b}_ack;")
+        body.append(f"    assign s_ack[{st}] = b{b}_ack;")
+    check_ = ""
+    if host:
+        body.append("    bd_ctree #(.N(2)) uhackj (.a({h1_ack, h0_ack}), .rst(rst), .q(s_ack[4]));")
+        body.append("    assign h_rdata = hsel ? p_rdata1 : p_rdata;")
+        check_ = "\n".join([
+            "`ifndef SYNTHESIS",
+            "    always @(s_req[0] or s_req[2] or s_req[4])",
+            "        if (s_req[4] === 1'b1 && (s_req[0] === 1'b1 || s_req[2] === 1'b1))",
+            f'            $display("  FAIL {name}: the host slot and a kernel load live at once at %0t -- port A is one-hot by the bench\'s obligation", $time);',
+            "`endif"])
+    sw = lambda v: " " * max(0, 7 - len(str(v)))
+    hport = f",\n     output wire [{dw - 1}:0]{dpad}h_rdata" if host else ""
+    return f"""
+// memory port, {aw}-bit address, {dw}-bit word, BANKED by address bit 0 over two RAM gangs, each with TWO RAM ports:
+// bank b's load (slot 2b) on its port A, its store (slot 2b + 1) on its port B{"; the host (slot 4) on both banks' port A" if host else ""}.
+// Generated by bdc/mem.py (BANKED TWO-PORT, BDC_MEM_BANK=1) -- do not edit. A kernel slot's address bit 0 is dropped:
+// which bank it may use is bdc/emit.py's proof (addr_bit0). DSETUP / DCO (port A) and DSETUP_B / DCO_B (port B) per RAM
+// umem{{b * {n} + i}}: placeholders, sized post-route as emit_port_2p's.
+`default_nettype none
+(* keep_hierarchy *)
+module {name} #({parlist})
+    (input  wire             rst,
+     input  wire [{slots - 1}:0]{sw(slots - 1)}s_req,
+     input  wire [{aw * slots - 1}:0]{sw(aw * slots - 1)}s_addr,
+     input  wire [{dw * slots - 1}:0]{sw(dw * slots - 1)}s_wdata,
+     input  wire [{slots - 1}:0]{sw(slots - 1)}s_we,
+     output wire [{slots - 1}:0]{sw(slots - 1)}s_ack,
+     output wire [{dw - 1}:0]{dpad}p_rdata,
+     output wire [{dw - 1}:0]{dpad}p_rdata1{hport});
+
+{chr(10).join(body)}
+{check_}
+endmodule
+`default_nettype wire
+"""
 
 def emit_proto_top(aw=10, dw=32, module="bdc_mem_top", arb=False):
     """A two-pin top that routes the port and both stations.

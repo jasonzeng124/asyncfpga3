@@ -173,6 +173,9 @@ AUDITED = []
 # prjxray BRAM_L.sdf, max corner -- the same constants sim/bd_prims_sim.v
 # enforces, so the simulation gate and this gate cannot drift apart.
 T_SU = {"ADDRARDADDR": 566, "DIADI": 737, "WEA": 532}
+# Port B as a WRITE port (2026-11-30, rtl/optin/bd_mem2p.v): prjxray BRAM_L.sdf gives port B the same windows
+# (SETUP ADDRBU / DIBDIU / WEBU (posedge CLKBWRCLKU) 0.566 / 0.737 / 0.532 ns), and its setup line is usetup_b.
+T_SU_B = {"ADDRBWRADDR": 566, "DIBDI": 737, "WEBWE": 532}
 T_CO = 2454
 # The HOLD arcs from the same file, e.g.
 #   (HOLD ADDRAU (posedge CLKARDCLKU) (-0.566::0.360))
@@ -283,6 +286,23 @@ def measure_delay_element(text):
     if not wire or not lut:
         return None
     return int(statistics.median(lut) + statistics.median(wire))
+
+
+_T_ELEM = {}
+
+
+def sdf_delay_element(sdf):
+    """measure_delay_element of the SDF file sdf, read and scanned once per process for each version of the file.
+
+    corner_audit's processes run the walk and tighten many times on one SDF, and its forks inherit what the parent
+    has measured; the scan of a 14 MB SDF costs about 0.3 s.  The key holds the file's size and mtime, so a file
+    that is rewritten is measured again."""
+    p = pathlib.Path(sdf)
+    st = p.stat()
+    k = (str(p), st.st_size, st.st_mtime_ns)
+    if k not in _T_ELEM:
+        _T_ELEM[k] = measure_delay_element(p.read_text())
+    return _T_ELEM[k]
 
 RE_INSTANCE = re.compile(r"\(INSTANCE\s+(\S*)\s*\)")
 RE_CELLTYPE = re.compile(r'\(CELLTYPE\s+"([^"]*)"\)')
@@ -538,6 +558,9 @@ def state_nodes(edges):
 
 # -------------------------------------------------------- longest / shortest
 
+_WALK_UNSET = object()
+
+
 def walk(edges, start, stops, longest, confine=None):
     """Extremal path length from `start` to everything reachable without
     passing through a stop pin.  longest=True for the data side of a setup
@@ -551,17 +574,23 @@ def walk(edges, start, stops, longest, confine=None):
     netlist; 0.2*t_data becomes a guardband on somebody else's path; and every
     line in the design reports as a violation.
     """
+    # Speed, not semantics (2026-12-05, npnr's rule6t): `inside` is decided once per pin per walk (ins), and a pin
+    # is expanded again only if its arrival changed since it was last expanded (done): expanding it at the same
+    # value relaxes nothing, so the tables, their order and the pass count are those of the plain loop.
+    prefixes = None if confine is None else ((confine,) if isinstance(confine, str) else confine)
+    ins = {}
+
     def inside(pin):
-        if confine is None:
-            return True
-        i = pin_split(pin)[0]
-        prefixes = (confine,) if isinstance(confine, str) else confine
-        return any(i == prefix or i.startswith(prefix + ".")
-                   for prefix in prefixes)
+        r = ins.get(pin)
+        if r is None:
+            i = pin_split(pin)[0]
+            r = ins[pin] = any(i == prefix or i.startswith(prefix + ".")
+                               for prefix in prefixes)
+        return r
 
     best = {start: 0}
+    done = {}
     frontier, guard = [start], 0
-    better = (lambda a, b: a > b) if longest else (lambda a, b: a < b)
     while frontier:
         guard += 1
         if guard > 100000:
@@ -570,11 +599,16 @@ def walk(edges, start, stops, longest, confine=None):
         nxt = []
         for pin in frontier:
             t = best[pin]
+            if done.get(pin, _WALK_UNSET) == t:
+                continue
+            done[pin] = t
             for dst, d in edges.get(pin, ()):
-                if not inside(dst):
+                if prefixes is not None and not inside(dst):
                     continue
-                if dst not in best or better(t + d, best[dst]):
-                    best[dst] = t + d
+                v = t + d
+                od = best.get(dst, _WALK_UNSET)
+                if od is _WALK_UNSET or (v > od if longest else v < od):
+                    best[dst] = v
                     if dst not in stops:
                         nxt.append(dst)
         frontier = nxt
@@ -603,6 +637,22 @@ def shortest_to(edges, start, target, limit=200000):
     return None
 
 
+def link_pins(edges, back):
+    """Every delay-line element's (RE_LINK instance's) input pins and output pin, over the pins of `edges` and
+    `back`: (inputs_of {inst: [pin, ...]}, output_of {inst: pin}).  A function of the pins alone, so corner_audit's
+    CA_FAST memoizes it with the graph's topology."""
+    inputs_of, output_of = defaultdict(list), {}
+    for p in set(edges) | set(back):
+        inst = pin_split(p)[0]
+        if not RE_LINK.match(inst):
+            continue
+        if is_output(p):
+            output_of[inst] = p
+        else:
+            inputs_of[inst].append(p)
+    return inputs_of, output_of
+
+
 def audit_fastfall(edges, back, chains, timing):
     """Rule F (see main): -> [(base, links, t_flush, t_reuse, guard, margin)],
     margin None (and t_flush a reason) when a line could not be traced."""
@@ -613,15 +663,7 @@ def audit_fastfall(edges, back, chains, timing):
         side_by_base[m.group("base")].append((src, dst))
     arc_of = lambda a, b: max((d for x, d in edges.get(a, ()) if x == b),
                               default=None)
-    inputs_of, output_of = defaultdict(list), {}
-    for p in set(edges) | set(back):
-        inst = pin_split(p)[0]
-        if not RE_LINK.match(inst):
-            continue
-        if is_output(p):
-            output_of[inst] = p
-        else:
-            inputs_of[inst].append(p)
+    inputs_of, output_of = link_pins(edges, back)
     rows = []
     for base in sorted(side_by_base):
         links = chains.get(base, [])
@@ -1080,6 +1122,7 @@ def upstream_bd_links(srcs):
 def upstream_data_lag(timing, back, confine, links, srcs):
     """Longest controller-to-final-latch path in folded upstream links."""
     lag = 0
+    by_inst = None              # timing.edges' pins by instance, in its order (made once per call, when needed)
     for link in links:
         latch_pins = []
         for pin in srcs:
@@ -1089,9 +1132,13 @@ def upstream_data_lag(timing, back, confine, links, srcs):
                 latch_pins.append(pin)
         for latch_pin in latch_pins:
             latch_inst, _ = pin_split(latch_pin)
+            if by_inst is None:
+                by_inst = {}
+                for pin in timing.edges:
+                    by_inst.setdefault(pin_split(pin)[0], []).append(pin)
             input_pins = [
-                pin for pin in timing.edges
-                if pin_split(pin)[0] == latch_inst and not is_output(pin)
+                pin for pin in by_inst.get(latch_inst, ())
+                if not is_output(pin)
             ]
             controllers = {
                 source for pin in input_pins
@@ -1449,6 +1496,31 @@ def rule_c_links(n, margin, own_ps, route_ps, best):
     return line_links(n, margin, own_ps, route_ps, best / n, floor=1)
 
 
+def prune_dead(edges, dead):
+    """Cut the false arcs `dead` {(src, dst)} out of `edges` in place; -> the number of arcs cut.  (corner_audit's
+    CA_FAST puts its own in place: in a forked run it re-cuts only the pins the base run cut, fingerprint carried.)"""
+    cut = 0
+    for src in list(edges):
+        keep = [(d, w) for d, w in edges[src] if (src, d) not in dead]
+        cut += len(edges[src]) - len(keep)
+        edges[src] = keep
+    return cut
+
+
+def back_map(edges):
+    """{pin: {the pins with an arc into it}} (CA_FAST: the base run's, in a fresh dict)."""
+    back = defaultdict(set)
+    for src, lst in edges.items():
+        for dst, _ in lst:
+            back[dst].add(src)
+    return back
+
+
+def no_storage(edges, stops):
+    """`edges` without the storage nodes' arcs out: the graph the combinational-cycle check walks."""
+    return {s: lst for s, lst in edges.items() if s not in stops}
+
+
 def routed_graph(sdf):
     """The timing graph of a routed SDF as every rule sees it: false arcs cut,
     the reverse map, and the storage nodes the walks stop at.  Raises on the
@@ -1751,11 +1823,7 @@ def main():
     dead, jpath = false_arcs(edges)
     if dead:
         before = len(storage_nodes(edges))
-        cut = 0
-        for src in list(edges):
-            keep = [(d, w) for d, w in edges[src] if (src, d) not in dead]
-            cut += len(edges[src]) - len(keep)
-            edges[src] = keep
+        cut = prune_dead(edges, dead)
         after = len(storage_nodes(edges))
         # storage_nodes IS the census of latches and C-elements -- a LUT that
         # feeds its own input, and nothing else.  Cutting an arc must never
@@ -1773,10 +1841,7 @@ def main():
     elif not jpath.exists():
         print(f"false arcs   no routed netlist at {jpath} -- NOT pruned, and a "
               f"shared LUT6_2 site will report paths that cannot happen")
-    back = defaultdict(set)
-    for src, lst in edges.items():
-        for dst, _ in lst:
-            back[dst].add(src)
+    back = back_map(edges)
 
     stops = storage_nodes(edges)
 
@@ -1785,7 +1850,7 @@ def main():
     # a ring of combinational gates with no rendezvous in it -- a real
     # combinational loop, and one no matched delay can be sized against.  Say
     # which pins, and stop.
-    acyclic = {s: lst for s, lst in edges.items() if s not in stops}
+    acyclic = no_storage(edges, stops)
     left = {p for p in state_nodes(acyclic) if is_output(p)}
 
     # --osc removes a DECLARED oscillator's pins from the abort set -- and
@@ -1972,7 +2037,7 @@ def main():
     print()
     print("H. the acknowledge is released after every latch bit has closed")
     print("-" * 78)
-    t_elem = measure_delay_element(SDF.read_text()) or T_DELAY_RISE_FALLBACK
+    t_elem = sdf_delay_element(SDF) or T_DELAY_RISE_FALLBACK
     ack_chains = {}
     for base, links in chains.items():
         if not base.endswith(".uack"):
@@ -2099,6 +2164,23 @@ def main():
     ffside_all = fastfall_side_arcs(edges)
     print("I. the stage closes only after the data it holds has arrived")
     print("-" * 78)
+    # Speed, not semantics (2026-12-05, npnr's rule6t): a controller's early table and its latches' instances, kept
+    # from the first time the (controller, upstream) scan below asks for them: the same call returns the same table
+    # within a run, and the scan asked for each once per pair.
+    i_early_c, i_lat_c = {}, {}
+
+    def i_early(up):
+        r = i_early_c.get(up)
+        if r is None:
+            r = i_early_c[up] = timing.early(up)
+        return r
+
+    def i_lat(up):
+        r = i_lat_c.get(up)
+        if r is None:
+            r = i_lat_c[up] = {pin_split(p)[0] for p, _ in latch_enables(edges, up)}
+        return r
+
     for ctl in controllers:
         enables = latch_enables(edges, ctl)
         en_pins = {p for p, _ in enables}
@@ -2119,10 +2201,8 @@ def main():
             feeders |= {s for s in starts_reaching(back, dp, stops)
                         if s in stops and RE_BD_LATCH.search(pin_split(s)[0])}
         ups = [up for up in controllers if up != ctl
-               and ctl in timing.early(up)
-               and any(pin_split(f)[0] in
-                       {pin_split(p)[0] for p, _ in latch_enables(edges, up)}
-                       for f in feeders)]
+               and ctl in i_early(up)
+               and any(pin_split(f)[0] in i_lat(up) for f in feeders)]
         if not ups:
             print(f"  {label:<40} data enters from outside the design, or "
                   f"from no link stage that also requests -- not audited")
@@ -2406,26 +2486,37 @@ def main():
     print("-" * 78)
     if not rams:
         print("  no RAM in this design")
-    for ram in rams:
-        clk = f"{ram}/CLKARDCLK"
-        payload = sorted({p for p in back
-                          if pin_split(p)[0] == ram
-                          and any(pin_split(p)[1].startswith(k) for k in T_SU)})
+    ram_ports = [(ram, "CLKARDCLK", T_SU, "usetup", "") for ram in rams]
+    # port B (bd_mem2p): only where its clock is driven -- a bd_mem's port B is tied off and prints nothing here
+    ram_ports += [(ram, "CLKBWRCLK", T_SU_B, "usetup_b", " port B") for ram in rams
+                  if any(not is_const(src) for src in back.get(f"{ram}/CLKBWRCLK", ()))]
+    # Each RAM's pins in `back`, found in one pass (nothing below adds to `back`), in place of one pass per port.
+    ram_pins = {}
+    if ram_ports:
+        ramset = set(rams)
+        for p in back:
+            i = pin_split(p)[0]
+            if i in ramset:
+                ram_pins.setdefault(i, []).append(p)
+    for ram, clkpin, tsu, setup_sfx, tag in ram_ports:
+        clk = f"{ram}/{clkpin}"
+        payload = sorted({p for p in ram_pins.get(ram, ())
+                          if any(pin_split(p)[1].startswith(k) for k in tsu)})
         if clk not in back:
             print(f"  {ram}: clock pin not driven?")
             continue
         srcs = starts_reaching(back, clk, stops)
 
-        def guard_of(p, t):
+        def guard_of(p, t, tsu=tsu):
             port = pin_split(p)[1]
-            for k, v in T_SU.items():
+            for k, v in tsu.items():
                 if port.startswith(k):
                     return v + SLACK + RAM_GUARD
             return 200 + SLACK + RAM_GUARD
 
         res = check(timing, srcs, payload, clk, guard_of)
         if res is None:
-            print(f"  {ram}: no common source between the clock and the payload")
+            print(f"  {ram}{tag}: no common source between the clock and the payload")
             print("        -- in this soak design the payload comes from outside")
             print("           the cell, so the setup window is the caller's to")
             print("           meet; tb_mem enforces it in simulation instead.")
@@ -2434,7 +2525,7 @@ def main():
             state = "ok" if margin >= 0 else "VIOLATION"
             if margin < 0:
                 problems += 1
-            print(f"  {ram}: clk {t_e} ps, latest payload {pin_split(pin)[1]} "
+            print(f"  {ram}{tag}: clk {t_e} ps, latest payload {pin_split(pin)[1]} "
                   f"{t_l} ps, t_su {guard} -> margin {margin} ps  {state}")
             # Both arrivals are measured from this pin.  Print it: a setup
             # check is meaningless without saying what it is relative to, and
@@ -2442,7 +2533,7 @@ def main():
             print(f"  {'':<{len(ram)}}  both measured from {s}")
             # size the setup line that drives this clock
             setup = next((b for b in chains
-                          if b.endswith("usetup")
+                          if b.endswith(setup_sfx)
                           and ram.startswith(b.rpartition(".")[0] + ".")), None)
             if setup:
                 nn = len(chains[setup])
@@ -2557,7 +2648,7 @@ def main():
     # recommendation is only ever acted on by adding links, so the unit has to
     # be what a link costs here -- see measure_delay_element and the note above
     # T_DELAY_RISE_FALLBACK for why the 56 ps this used to assume was not it.
-    t_elem = measure_delay_element(SDF.read_text())
+    t_elem = sdf_delay_element(SDF)
     if t_elem is None:
         t_elem = T_DELAY_RISE_FALLBACK
         print(f"  element cost: no bd_delay chain in this design to measure, "

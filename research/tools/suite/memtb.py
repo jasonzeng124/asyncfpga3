@@ -31,7 +31,7 @@ the PREVIOUS word on its port -- wrong values that are this model's, not the ker
 So by default every RAM port's DCO parameter is raised, in this testbench only, to cover the clock-to-out at this
 --route-ps (+ 3 arcs; 12 -> 23 at 0 ps, nothing at 350; a `MEMTB note:` line says so), as rule C requires of a route;
 --keep-dco keeps every emitted RAM delay (the negative control: spmv / sobel fail with it).  Either way a
-monitor on every bd_mem reports read data that changes while its acknowledge is already high (`MEMTB RAM-BOUNDARY`,
+monitor on every bd_mem (and port A of every bd_mem2p) reports read data that changes while its acknowledge is already high (`MEMTB RAM-BOUNDARY`,
 counted in the summary as a failure), and the RAM model's setup violations and the port's one-hot check are printed
 and counted, not left in run.log.
 
@@ -203,6 +203,12 @@ def main():
     ap.add_argument("--order-all", action="store_true",
                     help="apply the program-order check to every arbitrated port, chained or not (a control: an "
                          "unchained port's accesses need not alternate)")
+    ap.add_argument("--store-late", action="store_true",
+                    help="THE CALL-END ORDER: count every store station's completion (z_req rising) while no run is in "
+                         "progress -- after a run's last result was taken and before the next run starts. Each one is "
+                         "a store that landed after its call returned (the promise of research/data/suite/stores.md), "
+                         "and fails the run. Judged with stores slowed (--ram-slow) so that the race is wide; the "
+                         "negative control is BDC_STORE_NOJOIN=1, which drops the order on purpose")
     a = ap.parse_args()
     k = a.kernel
     vec = os.path.abspath(a.vec)
@@ -315,13 +321,18 @@ def main():
               ", ".join(sorted(set("%s %s" % (k.rpartition("_")[2], v) for k, v in over.items())))))
     rams = []          # every bd_mem instance path under dut
     port_rams = {}     # port instance -> its bd_mem paths
+    rams_2p = set()    # those that are bd_mem2p (a second, write-only port: ack_b)
     for pm, body in re.findall(r"^module\s+(\w+)(.*?)^endmodule", text, flags=re.S | re.M):
-        um = re.findall(r"\bbd_mem(?:_ff)?\s*#\s*\((?:[^()]|\([^()]*\))*\)\s*(\w+)\s*\(", body)
+        # bd_mem2p (cells/rtl/optin, BDC_MEM_2PORT / BDC_MEM_BANK): its port A has bd_mem's ram_clk / ack / rdata, so
+        # the boundary monitor below watches it unchanged; its write-only port B adds ack_b to the quiet test
+        um = re.findall(r"\bbd_mem(?:_ff|2p)?\s*#\s*\((?:[^()]|\([^()]*\))*\)\s*(\w+)\s*\(", body)
+        twop = set(re.findall(r"\bbd_mem2p\s*#\s*\((?:[^()]|\([^()]*\))*\)\s*(\w+)\s*\(", body))
         if not um:
             continue
         for inst in re.findall(r"\b" + re.escape(pm) + r"\s*(?:#\s*\((?:[^()]|\([^()]*\))*\))?\s*(\w+)\s*\(", text):
             rams += [f"dut.{inst}.{u}" for u in um]
             port_rams[inst] = [f"dut.{inst}.{u}" for u in um]
+            rams_2p.update(f"dut.{inst}.{u}" for u in twop)
     # THE HOST WAITS FOR A QUIET PORT.  On an arbitrated port the host slot stands outside the arbiter and its
     # acknowledge is gated by its own phase bit, so `{h}_ack` low says nothing about the kernel's last access, whose
     # return to zero (DSETUP + DCO after its claim drops) can still be running when the call has already completed.
@@ -331,7 +342,8 @@ def main():
     for inst, pconn in re.findall(r"\bbdc_memport\w*\s*#\s*\((?:[^()]|\([^()]*\))*\)\s*(\w+)\s*\((.*?)\);", text, flags=re.S):
         for b, _d, _w in mems:
             if re.search(r"\b" + re.escape(b) + r"_host_req\b", pconn) and inst in port_rams:
-                quiet[b] = " && ".join(f"{rp}.ack === 1'b0" for rp in port_rams[inst])
+                quiet[b] = " && ".join(f"{rp}.ack === 1'b0" + (f" && {rp}.ack_b === 1'b0" if rp in rams_2p else "")
+                                       for rp in port_rams[inst])
     L.append("    integer ramviol = 0; time ackmin = 64'd1000000000;")
     for j, rp in enumerate(rams):
         L += [f"    time tedge{j} = 0;", f"    always @(posedge {rp}.ram_clk) tedge{j} = $time;",
@@ -358,7 +370,18 @@ def main():
     nexp = ncalls * sum(d for _b, d, _w in mems)
     L += [f"    reg [31:0] vec [0:{ncalls * per - 1}];", f"    reg [31:0] exp [0:{2 * ncalls - 1}];",
           f"    reg [31:0] mexp [0:{max(nexp, 1) - 1}];",
-          "    integer c, r, i, k, bad, fails, mbase, inrun, timeouts; reg [31:0] q; time t0;"]
+          "    integer c, r, i, k, bad, fails, mbase, inrun, timeouts, lastr; reg [31:0] q; time t0, tidle;"]
+    # --store-late: every store station's completion, counted when it rises outside a run (see the option's help)
+    # (an instance line: the cell's name -- a plain or a predicated (BDC_PSTORE) store station --, its parameters if any, a name that starts with a letter; never the cell's
+    # own `module` line, where a greedy match once split bdc_store_seq_10_32 into a "cell" and an instance "2")
+    sts = re.findall(r"^\s*(bdc_p?store\w*|bd_store\w*)\s+(?:#\s*\((?:[^()]|\([^()]*\))*\)\s*)?([A-Za-z_]\w*)\s*\(",
+                     text, re.M) if a.store_late else []
+    if a.store_late:
+        L += ["    integer slate = 0, sdone = 0;"]
+        for _m, inst in sts:
+            L += [f"    always @(posedge dut.{inst}.z_req) if (rst === 1'b0) begin sdone = sdone + 1;"
+                  f" if (!inrun) begin slate = slate + 1; if (slate <= 5) $display(\"MEMTB STORE-LATE {inst} at %0t ps,"
+                  f" call %0d run %0d already returned\", $time, c, lastr); end end"]
     for b, d, w in mems:
         h = b + "_host"
         L += [f"    task host_{b}(input integer a, input [31:0] dd, input we, output [31:0] qq);", "        begin",
@@ -372,12 +395,12 @@ def main():
     L += ["    initial begin", f'        $readmemh("{out}/vec.hex", vec); $readmemh("{out}/exp.hex", exp);']
     if nexp:
         L.append(f'        $readmemh("{out}/memexp.hex", mexp);')
-    L += ["        fails = 0; inrun = 0; timeouts = 0;", f"        #{max(20000, 48000 * len(func.nodes))} rst = 0; #20000;",
+    L += ["        fails = 0; inrun = 0; timeouts = 0; lastr = 0; tidle = 0;", f"        #{max(20000, 48000 * len(func.nodes))} rst = 0; #20000;",
           f"        for (c = 0; c < {ncalls}; c = c + 1) begin", f"            k = c * {per} + {nw};"]
     for b, d, w in mems:
         L += [f"            for (i = 0; i < {d}; i = i + 1) host_{b}(i, vec[k + i], 1'b1, q);", f"            k = k + {d};"]
     L += [f"            for (r = 0; r < {a.runs}; r = r + 1) begin", "                k = c * " + str(per) + ";",
-          "                t0 = $time; inrun = 1;", "                fork"]
+          "                t0 = $time; inrun = 1; tidle = $time;", "                fork"]
     wi = 0
     for b, w in scal:
         if w == 64:
@@ -395,7 +418,7 @@ def main():
                    f"begin fails = fails + 1; $display(\"MEMTB call=%0d run=%0d {b}=%08x exp=%08x BAD\", c, r, q, "
                    f"(r == 0) ? exp[2 * c] : exp[2 * c + 1]); end else $display(\"MEMTB call=%0d run=%0d {b}=%08x ok\", c, r, q);")
         L.append(f"                    begin wait ({b}_req === 1'b1);{cap} #300 {b}_ack = 1; wait ({b}_req === 1'b0); #300 {b}_ack = 0; end")
-    L += ["                join", "                inrun = 0;",
+    L += ["                join", "                inrun = 0; lastr = r; tidle = $time;",
           '                $display("MEMTB call=%0d run=%0d done at %0t ps (%0t ps)", c, r, $time, $time - t0);',
           "                #2000;", "            end", "            mbase = 0;"]
     for j, (b, d, w) in enumerate(mems):
@@ -414,6 +437,9 @@ def main():
           "        if (ramviol) fails = fails + 1;",
           *[f'        $display("MEMTB ORDER {inst}{"" if ch else " (unchained: not judged)"}: %0d kernel access(es), %0d out of program order", ordn{j}, ordbad{j});'
             + (f" if (ordbad{j}) fails = fails + 1;" if ch else "") for j, (inst, ch) in enumerate(ordp)],
+          *([f'        $display("MEMTB STORE-ORDER {len(sts)} store station(s): %0d completion(s), %0d after their call returned", sdone, slate);',
+             "        if (slate || sdone == 0) fails = fails + 1;"] if a.store_late and sts else
+            ['        $display("MEMTB STORE-ORDER no store station: nothing to check");'] if a.store_late else []),
           f'        $display("MEMTB SUMMARY %s calls={ncalls} runs={a.runs} fails=%0d at %0t ps", fails ? "FAIL" : "PASS", fails, $time);',
           "        $finish;", "    end",
           "    initial forever begin #1000000;",
@@ -422,6 +448,12 @@ def main():
     for b, w in res:
         L.append(f'            $display("    {b}: %0d token(s) seen, req=%b ack=%b", {b}_n, {b}_req, {b}_ack);')
     L += [f'            $display("MEMTB SUMMARY TIMEOUT calls={ncalls} runs={a.runs} at call %0d run %0d", c, r);',
+          "            $finish;", "        end",
+          # outside a run (a host fill or read-back, waiting on a port a broken kernel still holds): the same bound, so a
+          # design that hangs the bench there ends with a verdict too (the NOJOIN control of --store-late did)
+          f"        if (!inrun && $time - tidle > 64'd{a.timeout_us * 1000000}) begin",
+          '            $display("MEMTB TIMEOUT outside a run: call %0d, %0t ps since run %0d ended or began", c, $time - tidle, lastr);',
+          f'            $display("MEMTB SUMMARY TIMEOUT calls={ncalls} runs={a.runs} at call %0d (host side)", c);',
           "            $finish;", "        end", "    end"]
     if a.vcd:
         L += ["    initial begin", f'        $dumpfile("{out}/memtb.vcd");', "        $dumpvars(0, tb_memtb);", "    end"]
@@ -429,9 +461,13 @@ def main():
     tb = os.path.join(out, "tb_memtb.v")
     open(tb, "w").write("\n".join(L) + "\n")
     vvp = os.path.join(out, "tb_memtb.vvp")
+    # cells/rtl/optin/ (the cells only some emissions instantiate, e.g. BDC_MEM_2PORT's bd_mem2p): the files whose
+    # module the DUT names, nothing else -- so a DUT that uses none compiles exactly the file list it always had
+    optin = sorted(f for f in __import__("glob").glob(os.path.join(R, "cells", "rtl", "optin", "*.v"))
+                   if re.search(r"\b%s\b" % re.escape(os.path.basename(f)[:-2]), text))
     cmd = (f"iverilog -g2012 -gspecify -Wno-timescale -DBD_ROUTE_PS={a.route_ps}{' -DBD_JITTER' if a.jitter else ''} "
            f"-o {vvp} {R}/cells/sim/bd_prims_sim.v "
-           f"{R}/cells/sim/bd_env.v {R}/cells/rtl/*.v {dut} {tb}")
+           f"{R}/cells/sim/bd_env.v {R}/cells/rtl/*.v {' '.join(optin)} {dut} {tb}")
     cp = subprocess.run(cmd, shell=True, capture_output=True, text=True)
     if cp.returncode != 0:
         print(cp.stdout + cp.stderr)

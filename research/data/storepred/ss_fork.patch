@@ -1,0 +1,48 @@
+diff --git a/bdc/emit.py b/bdc/emit.py
+index 4904569ff2..1d09170153 100644
+--- a/bdc/emit.py
++++ b/bdc/emit.py
+@@ -3369,7 +3369,15 @@ class Emitter:
+             # sequential by construction, as for LS.  (sobel's default-flow deadlock is the same with or without it.)
+             chained = arb and (not load_first or _bb(nodes[ordered[0]]) == _bb(nodes[ordered[1]]))
+ 
+-            if arb and nodes[ordered[0]].op == "store" and len(nodes[ordered[0]].results) == 3:
++            # STORE, STORE with the first store's completion joined (store_completion_rewrite's third result):
++            # its z is FORKED to the second store's program-order token and to its completion channel, as a
++            # load-first port forks a load's z (_op_store, z_fork).  Program order holds by the station's release
++            # rule: the first store releases its operands only when the fork's C-element sees both acknowledges,
++            # and the second store acknowledges its token only when its own completion is acknowledged, so the
++            # port serves S0(k) S1(k) S0(k+1) ...  A store before a LOAD stays refused (not built, not checked).
++            ss_fork = (arb and nodes[ordered[0]].op == "store" and len(nodes[ordered[0]].results) == 3
++                       and nodes[ordered[1]].op == "store")
++            if arb and nodes[ordered[0]].op == "store" and len(nodes[ordered[0]].results) == 3 and not ss_fork:
+                 raise EmitError(
+                     f"mem_controller at line {node.src_line}: a store chained "
+                     f"before a load on an arbitrated port. Its completion "
+@@ -3449,6 +3457,8 @@ class Emitter:
+                     elif MEM_TOKLINK:
+                         print(f"emit: BDC_MEM_TOKLINK: {mc_inst}: no latch (an accessor is not MC with no deps)",
+                               file=sys.stderr)
++                elif arb and k == 0 and ss_fork:
++                    info["z_fork"] = (tok_req, tok_ack)   # _op_store: z -> {the second store's token, its completion}
+                 elif arb and k == 0 and not load_first:
+                     info["z_req_net"] = tok_req
+                     info["z_ack_net"] = tok_ack
+@@ -4182,7 +4192,16 @@ class Emitter:
+             raise EmitError(f"store at line {node.src_line}: chained and "
+                             f"joined at once (_resolve_mem_accessors refuses "
+                             f"this shape)")
+-        if done is not None:
++        if done is not None and "z_fork" in info:
++            # the first store of a store-store port (_resolve_mem_accessors, ss_fork): the completion is forked to
++            # the second store's program-order token and to this store's completion channel; the station sees the
++            # C-element of both acknowledges (bd_fork), as _op_load's z_fork
++            tok_req, tok_ack = info["z_fork"]
++            z_req_net, z_ack_net = f"{inst}_zf_req", f"{inst}_zf_ack"
++            self.emit(f"    wire {z_req_net}, {z_ack_net};")
++            self.emit(f"    bd_fork #(.N(2)) {inst}_uztok (.rst(rst), .req({z_req_net}), .ack({z_ack_net}),")
++            self.emit(f"        .req_out({{{tok_req}, {self.oreq(done)}}}), .ack_in({{{tok_ack}, {self.oack(done)}}}));")
++        elif done is not None:
+             z_req_net, z_ack_net = self.oreq(done), self.oack(done)
+         else:
+             z_req_net = info["z_req_net"] if chained else f"{inst}_z_req"

@@ -216,6 +216,7 @@ module FID_LUT6 (input wire A1, A2, A3, A4, A5, A6,
     parameter [5:0] FB6 = 6'b0;
     parameter [4:0] FB5 = 5'b0;
     parameter integer SEED = 1;
+    // the generate-free variant for one output use (0)
     integer lv, d1, d2, d3, d4, d5, d6, e1, e2, e3, e4, e5;
     initial begin
         lv = 0;
@@ -273,8 +274,19 @@ module FID_LUT6 (input wire A1, A2, A3, A4, A5, A6,
             m6 = s1 ? w1[1] : w1[0];
         end
     endfunction
-    wire f6 = m6(INIT, a1, a2, a3, a4, a5, a6);
-    wire f5 = m6({32'b0, INIT[31:0]}, b1, b2, b3, b4, b5, 1'b0);
+    // the mux tree as continuous ?: assigns: the same vector ?: as m6, so the same Kleene x behaviour; a zero-time
+    // glitch between its levels is filtered by the 1 ps sampler below, like the one between two pins of one step
+    wire [31:0] u5 = a6 ? INIT[63:32] : INIT[31:0];
+    wire [15:0] u4 = a5 ? u5[31:16] : u5[15:0];
+    wire [ 7:0] u3 = a4 ? u4[15:8] : u4[7:0];
+    wire [ 3:0] u2 = a3 ? u3[7:4] : u3[3:0];
+    wire [ 1:0] u1 = a2 ? u2[3:2] : u2[1:0];
+    wire f6 = a1 ? u1[1] : u1[0];
+    wire [15:0] v4 = b5 ? INIT[31:16] : INIT[15:0];
+    wire [ 7:0] v3 = b4 ? v4[15:8] : v4[7:0];
+    wire [ 3:0] v2 = b3 ? v3[7:4] : v3[3:0];
+    wire [ 1:0] v1 = b2 ? v2[3:2] : v2[1:0];
+    wire f5 = b1 ? v1[1] : v1[0];
     // the same with the feedback pin(s) forced to 0 / 1 (see FID_RESOLVE);
     // built only for an output that has a feedback pin
     wire f6_0, f6_1, f5_0, f5_1;
@@ -310,8 +322,237 @@ module FID_LUT6 (input wire A1, A2, A3, A4, A5, A6,
     FID_SAMPLE s61 (.f(f6_1), .o(f6s1));
     FID_SAMPLE s50 (.f(f5_0), .o(f5s0));
     FID_SAMPLE s51 (.f(f5_1), .o(f5s1));
-    FID_RESOLVE #(.TLOOP(TLOOP6), .SEED(2 * SEED + 1)) r6 (.f(f6s), .f0(f6s0), .f1(f6s1), .en(EN6), .o(O6));
-    FID_RESOLVE #(.TLOOP(TLOOP5), .SEED(2 * SEED))     r5 (.f(f5s), .f0(f5s0), .f1(f5s1), .en(EN5), .o(O5));
+        FID_RESOLVE #(.TLOOP(TLOOP6), .SEED(2 * SEED + 1)) r6 (.f(f6s), .f0(f6s0), .f1(f6s1), .en(EN6), .o(O6));
+        FID_RESOLVE #(.TLOOP(TLOOP5), .SEED(2 * SEED))     r5 (.f(f5s), .f0(f5s0), .f1(f5s1), .en(EN5), .o(O5));
+endmodule
+
+module FID_LUT6_O6 (input wire A1, A2, A3, A4, A5, A6,
+                 input wire EN6, EN5,
+                 output wire O5, O6);
+    parameter [63:0] INIT = 64'h0;
+    parameter integer T1_6 = 124, T2_6 = 124, T3_6 = 124, T4_6 = 124, T5_6 = 124, T6_6 = 124;
+    parameter integer T1_5 = 124, T2_5 = 124, T3_5 = 124, T4_5 = 124, T5_5 = 124;
+    parameter integer TLOOP6 = 0, TLOOP5 = 0;
+    parameter [5:0] FB6 = 6'b0;
+    parameter [4:0] FB5 = 5'b0;
+    parameter integer SEED = 1;
+    // the generate-free variant for one output use (6)
+    integer lv, d1, d2, d3, d4, d5, d6, e1, e2, e3, e4, e5;
+    initial begin
+        lv = 0;
+        if ($value$plusargs("FID_LEVEL_PS=%d", lv)) ;
+        // A6 is the root select (fastest internally), A1 the leaf.
+        // every pin is delayed by its arc minus the 1 ps the output sampler
+        // below adds back
+        d1 = T1_6 + (5 * lv) / 2 - 1; d2 = T2_6 + (3 * lv) / 2 - 1; d3 = T3_6 + lv / 2 - 1;
+        d4 = T4_6 - lv / 2 - 1;       d5 = T5_6 - (3 * lv) / 2 - 1; d6 = T6_6 - (5 * lv) / 2 - 1;
+        e1 = T1_5 + 2 * lv - 1; e2 = T2_5 + lv - 1; e3 = T3_5 - 1; e4 = T4_5 - lv - 1; e5 = T5_5 - 2 * lv - 1;
+        if (d1 < 0) d1 = 0; if (d2 < 0) d2 = 0; if (d3 < 0) d3 = 0;
+        if (d4 < 0) d4 = 0; if (d5 < 0) d5 = 0; if (d6 < 0) d6 = 0;
+        if (e1 < 0) e1 = 0; if (e2 < 0) e2 = 0; if (e3 < 0) e3 = 0;
+        if (e4 < 0) e4 = 0; if (e5 < 0) e5 = 0;
+    end
+    reg a1 = 1'bx, a2 = 1'bx, a3 = 1'bx, a4 = 1'bx, a5 = 1'bx, a6 = 1'bx;
+    reg b1 = 1'bx, b2 = 1'bx, b3 = 1'bx, b4 = 1'bx, b5 = 1'bx;
+    // A pin whose value is set at elaboration (a tie-off, a reg with an
+    // initialiser) produces no event, so every pin is also sampled once at
+    // time 0 -- otherwise its delayed copy would stay x forever.
+    initial begin
+        #0;
+        a1 <= #(d1) A1; a2 <= #(d2) A2; a3 <= #(d3) A3;
+        a4 <= #(d4) A4; a5 <= #(d5) A5; a6 <= #(d6) A6;
+        b1 <= #(e1) A1; b2 <= #(e2) A2; b3 <= #(e3) A3;
+        b4 <= #(e4) A4; b5 <= #(e5) A5;
+    end
+    always @(A1) a1 <= #(d1) A1;
+    always @(A2) a2 <= #(d2) A2;
+    always @(A3) a3 <= #(d3) A3;
+    always @(A4) a4 <= #(d4) A4;
+    always @(A5) a5 <= #(d5) A5;
+    always @(A6) a6 <= #(d6) A6;
+
+    // Mux tree with A6 at the root, as on the die (UG474: two LUT5s and a
+    // mux on A6).  X behaviour is the same Kleene resolution as the default
+    // model: a select at x resolves whenever both branches agree.
+    // Evaluation order does not change a 0/1 result; for x it is the same
+    // Kleene function either way (a mux tree resolves x iff the branches
+    // agree, whatever the order), so the root/leaf distinction lives in the
+    // delays above.
+    function m6(input [63:0] t, input s1, s2, s3, s4, s5, s6);
+        reg [31:0] w5; reg [15:0] w4; reg [7:0] w3; reg [3:0] w2; reg [1:0] w1;
+        begin
+            w5 = s6 ? t[63:32] : t[31:0];
+            w4 = s5 ? w5[31:16] : w5[15:0];
+            w3 = s4 ? w4[15:8] : w4[7:0];
+            w2 = s3 ? w3[7:4] : w3[3:0];
+            w1 = s2 ? w2[3:2] : w2[1:0];
+            m6 = s1 ? w1[1] : w1[0];
+        end
+    endfunction
+    // the mux tree as continuous ?: assigns: the same vector ?: as m6, so the same Kleene x behaviour; a zero-time
+    // glitch between its levels is filtered by the 1 ps sampler below, like the one between two pins of one step
+    wire [31:0] u5 = a6 ? INIT[63:32] : INIT[31:0];
+    wire [15:0] u4 = a5 ? u5[31:16] : u5[15:0];
+    wire [ 7:0] u3 = a4 ? u4[15:8] : u4[7:0];
+    wire [ 3:0] u2 = a3 ? u3[7:4] : u3[3:0];
+    wire [ 1:0] u1 = a2 ? u2[3:2] : u2[1:0];
+    wire f6 = a1 ? u1[1] : u1[0];
+    wire [15:0] v4 = b5 ? INIT[31:16] : INIT[15:0];
+    wire [ 7:0] v3 = b4 ? v4[15:8] : v4[7:0];
+    wire [ 3:0] v2 = b3 ? v3[7:4] : v3[3:0];
+    wire [ 1:0] v1 = b2 ? v2[3:2] : v2[1:0];
+    wire f5 = b1 ? v1[1] : v1[0];
+    // the same with the feedback pin(s) forced to 0 / 1 (see FID_RESOLVE);
+    // built only for an output that has a feedback pin
+    wire f6_0, f6_1, f5_0, f5_1;
+    generate if (FB6 != 0) begin : g_fb6
+        assign f6_0 = m6(INIT, FB6[0] ? 1'b0 : a1, FB6[1] ? 1'b0 : a2, FB6[2] ? 1'b0 : a3,
+                         FB6[3] ? 1'b0 : a4, FB6[4] ? 1'b0 : a5, FB6[5] ? 1'b0 : a6);
+        assign f6_1 = m6(INIT, FB6[0] ? 1'b1 : a1, FB6[1] ? 1'b1 : a2, FB6[2] ? 1'b1 : a3,
+                         FB6[3] ? 1'b1 : a4, FB6[4] ? 1'b1 : a5, FB6[5] ? 1'b1 : a6);
+    end else begin : g_nofb6
+        assign f6_0 = 1'b0; assign f6_1 = 1'b0;
+    end endgenerate
+    generate if (FB5 != 0) begin : g_fb5
+        assign f5_0 = m6({32'b0, INIT[31:0]}, FB5[0] ? 1'b0 : b1, FB5[1] ? 1'b0 : b2,
+                         FB5[2] ? 1'b0 : b3, FB5[3] ? 1'b0 : b4, FB5[4] ? 1'b0 : b5, 1'b0);
+        assign f5_1 = m6({32'b0, INIT[31:0]}, FB5[0] ? 1'b1 : b1, FB5[1] ? 1'b1 : b2,
+                         FB5[2] ? 1'b1 : b3, FB5[3] ? 1'b1 : b4, FB5[4] ? 1'b1 : b5, 1'b0);
+    end else begin : g_nofb5
+        assign f5_0 = 1'b0; assign f5_1 = 1'b0;
+    end endgenerate
+    initial #1 if ((EN6 === 1'b1 && TLOOP6 != 0 && FB6 == 0) || (EN5 === 1'b1 && TLOOP5 != 0 && FB5 == 0)) begin
+        $display("FID_LUT6 %m: state resolver enabled without its feedback pin (FB6/FB5)");
+        $finish;
+    end
+
+    // Two pins whose delayed copies land in the same time step update one
+    // after the other, so f can glitch for zero time between them -- a
+    // simulator artefact (it once fed the resolver a 0 ps "runt").  The
+    // sampler takes f 1 ps after its first change, once per step.
+    wire f6s, f5s, f6s0, f6s1, f5s0, f5s1;
+    FID_SAMPLE s6 (.f(f6), .o(f6s));
+    assign f5s = 1'b0;
+    FID_SAMPLE s60 (.f(f6_0), .o(f6s0));
+    FID_SAMPLE s61 (.f(f6_1), .o(f6s1));
+    FID_SAMPLE s50 (.f(f5_0), .o(f5s0));
+    FID_SAMPLE s51 (.f(f5_1), .o(f5s1));
+        FID_RESOLVE #(.TLOOP(TLOOP6), .SEED(2 * SEED + 1)) r6 (.f(f6s), .f0(f6s0), .f1(f6s1), .en(EN6), .o(O6));
+    assign O5 = 1'b0;
+endmodule
+
+module FID_LUT6_O5 (input wire A1, A2, A3, A4, A5, A6,
+                 input wire EN6, EN5,
+                 output wire O5, O6);
+    parameter [63:0] INIT = 64'h0;
+    parameter integer T1_6 = 124, T2_6 = 124, T3_6 = 124, T4_6 = 124, T5_6 = 124, T6_6 = 124;
+    parameter integer T1_5 = 124, T2_5 = 124, T3_5 = 124, T4_5 = 124, T5_5 = 124;
+    parameter integer TLOOP6 = 0, TLOOP5 = 0;
+    parameter [5:0] FB6 = 6'b0;
+    parameter [4:0] FB5 = 5'b0;
+    parameter integer SEED = 1;
+    // the generate-free variant for one output use (5)
+    integer lv, d1, d2, d3, d4, d5, d6, e1, e2, e3, e4, e5;
+    initial begin
+        lv = 0;
+        if ($value$plusargs("FID_LEVEL_PS=%d", lv)) ;
+        // A6 is the root select (fastest internally), A1 the leaf.
+        // every pin is delayed by its arc minus the 1 ps the output sampler
+        // below adds back
+        d1 = T1_6 + (5 * lv) / 2 - 1; d2 = T2_6 + (3 * lv) / 2 - 1; d3 = T3_6 + lv / 2 - 1;
+        d4 = T4_6 - lv / 2 - 1;       d5 = T5_6 - (3 * lv) / 2 - 1; d6 = T6_6 - (5 * lv) / 2 - 1;
+        e1 = T1_5 + 2 * lv - 1; e2 = T2_5 + lv - 1; e3 = T3_5 - 1; e4 = T4_5 - lv - 1; e5 = T5_5 - 2 * lv - 1;
+        if (d1 < 0) d1 = 0; if (d2 < 0) d2 = 0; if (d3 < 0) d3 = 0;
+        if (d4 < 0) d4 = 0; if (d5 < 0) d5 = 0; if (d6 < 0) d6 = 0;
+        if (e1 < 0) e1 = 0; if (e2 < 0) e2 = 0; if (e3 < 0) e3 = 0;
+        if (e4 < 0) e4 = 0; if (e5 < 0) e5 = 0;
+    end
+    reg a1 = 1'bx, a2 = 1'bx, a3 = 1'bx, a4 = 1'bx, a5 = 1'bx, a6 = 1'bx;
+    reg b1 = 1'bx, b2 = 1'bx, b3 = 1'bx, b4 = 1'bx, b5 = 1'bx;
+    // A pin whose value is set at elaboration (a tie-off, a reg with an
+    // initialiser) produces no event, so every pin is also sampled once at
+    // time 0 -- otherwise its delayed copy would stay x forever.
+    initial begin
+        #0;
+        a1 <= #(d1) A1; a2 <= #(d2) A2; a3 <= #(d3) A3;
+        a4 <= #(d4) A4; a5 <= #(d5) A5; a6 <= #(d6) A6;
+        b1 <= #(e1) A1; b2 <= #(e2) A2; b3 <= #(e3) A3;
+        b4 <= #(e4) A4; b5 <= #(e5) A5;
+    end
+    always @(A1) b1 <= #(e1) A1;
+    always @(A2) b2 <= #(e2) A2;
+    always @(A3) b3 <= #(e3) A3;
+    always @(A4) b4 <= #(e4) A4;
+    always @(A5) b5 <= #(e5) A5;
+
+    // Mux tree with A6 at the root, as on the die (UG474: two LUT5s and a
+    // mux on A6).  X behaviour is the same Kleene resolution as the default
+    // model: a select at x resolves whenever both branches agree.
+    // Evaluation order does not change a 0/1 result; for x it is the same
+    // Kleene function either way (a mux tree resolves x iff the branches
+    // agree, whatever the order), so the root/leaf distinction lives in the
+    // delays above.
+    function m6(input [63:0] t, input s1, s2, s3, s4, s5, s6);
+        reg [31:0] w5; reg [15:0] w4; reg [7:0] w3; reg [3:0] w2; reg [1:0] w1;
+        begin
+            w5 = s6 ? t[63:32] : t[31:0];
+            w4 = s5 ? w5[31:16] : w5[15:0];
+            w3 = s4 ? w4[15:8] : w4[7:0];
+            w2 = s3 ? w3[7:4] : w3[3:0];
+            w1 = s2 ? w2[3:2] : w2[1:0];
+            m6 = s1 ? w1[1] : w1[0];
+        end
+    endfunction
+    // the mux tree as continuous ?: assigns: the same vector ?: as m6, so the same Kleene x behaviour; a zero-time
+    // glitch between its levels is filtered by the 1 ps sampler below, like the one between two pins of one step
+    wire [31:0] u5 = a6 ? INIT[63:32] : INIT[31:0];
+    wire [15:0] u4 = a5 ? u5[31:16] : u5[15:0];
+    wire [ 7:0] u3 = a4 ? u4[15:8] : u4[7:0];
+    wire [ 3:0] u2 = a3 ? u3[7:4] : u3[3:0];
+    wire [ 1:0] u1 = a2 ? u2[3:2] : u2[1:0];
+    wire f6 = a1 ? u1[1] : u1[0];
+    wire [15:0] v4 = b5 ? INIT[31:16] : INIT[15:0];
+    wire [ 7:0] v3 = b4 ? v4[15:8] : v4[7:0];
+    wire [ 3:0] v2 = b3 ? v3[7:4] : v3[3:0];
+    wire [ 1:0] v1 = b2 ? v2[3:2] : v2[1:0];
+    wire f5 = b1 ? v1[1] : v1[0];
+    // the same with the feedback pin(s) forced to 0 / 1 (see FID_RESOLVE);
+    // built only for an output that has a feedback pin
+    wire f6_0, f6_1, f5_0, f5_1;
+    generate if (FB6 != 0) begin : g_fb6
+        assign f6_0 = m6(INIT, FB6[0] ? 1'b0 : a1, FB6[1] ? 1'b0 : a2, FB6[2] ? 1'b0 : a3,
+                         FB6[3] ? 1'b0 : a4, FB6[4] ? 1'b0 : a5, FB6[5] ? 1'b0 : a6);
+        assign f6_1 = m6(INIT, FB6[0] ? 1'b1 : a1, FB6[1] ? 1'b1 : a2, FB6[2] ? 1'b1 : a3,
+                         FB6[3] ? 1'b1 : a4, FB6[4] ? 1'b1 : a5, FB6[5] ? 1'b1 : a6);
+    end else begin : g_nofb6
+        assign f6_0 = 1'b0; assign f6_1 = 1'b0;
+    end endgenerate
+    generate if (FB5 != 0) begin : g_fb5
+        assign f5_0 = m6({32'b0, INIT[31:0]}, FB5[0] ? 1'b0 : b1, FB5[1] ? 1'b0 : b2,
+                         FB5[2] ? 1'b0 : b3, FB5[3] ? 1'b0 : b4, FB5[4] ? 1'b0 : b5, 1'b0);
+        assign f5_1 = m6({32'b0, INIT[31:0]}, FB5[0] ? 1'b1 : b1, FB5[1] ? 1'b1 : b2,
+                         FB5[2] ? 1'b1 : b3, FB5[3] ? 1'b1 : b4, FB5[4] ? 1'b1 : b5, 1'b0);
+    end else begin : g_nofb5
+        assign f5_0 = 1'b0; assign f5_1 = 1'b0;
+    end endgenerate
+    initial #1 if ((EN6 === 1'b1 && TLOOP6 != 0 && FB6 == 0) || (EN5 === 1'b1 && TLOOP5 != 0 && FB5 == 0)) begin
+        $display("FID_LUT6 %m: state resolver enabled without its feedback pin (FB6/FB5)");
+        $finish;
+    end
+
+    // Two pins whose delayed copies land in the same time step update one
+    // after the other, so f can glitch for zero time between them -- a
+    // simulator artefact (it once fed the resolver a 0 ps "runt").  The
+    // sampler takes f 1 ps after its first change, once per step.
+    wire f6s, f5s, f6s0, f6s1, f5s0, f5s1;
+    assign f6s = 1'b0;
+    FID_SAMPLE s5 (.f(f5), .o(f5s));
+    FID_SAMPLE s60 (.f(f6_0), .o(f6s0));
+    FID_SAMPLE s61 (.f(f6_1), .o(f6s1));
+    FID_SAMPLE s50 (.f(f5_0), .o(f5s0));
+    FID_SAMPLE s51 (.f(f5_1), .o(f5s1));
+    assign O6 = 1'b0;
+        FID_RESOLVE #(.TLOOP(TLOOP5), .SEED(2 * SEED))     r5 (.f(f5s), .f0(f5s0), .f1(f5s1), .en(EN5), .o(O5));
 endmodule
 
 // Transport 2:1 mux (MUXF7/MUXF8 and anything shaped like one).

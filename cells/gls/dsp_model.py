@@ -23,7 +23,7 @@ PDF was not reachable from this machine):
     both.  RSTA clears both.  The multiplier's A operand is INMODE[0] ? A1 :
     A2; the X mux's A:B concatenation is A2:B2.  ACOUT is A1 when AREG=2 and
     ACASCREG=1, else A2 (the A input when AREG=0).  B: the same with
-    CEB1/CEB2/RSTB and INMODE[4] (BCOUT is not a modelled output).
+    CEB1/CEB2/RSTB and INMODE[4] (BCOUT: S9 below).
   * C: CREG (CEC, RSTC) feeds both the Y and Z C inputs.  M: MREG (CEM,
     RSTM) registers the multiplier output.  P: PREG (CEP, RSTP) registers
     the ALU output; with PREG=1, OPMODE X=10 (P), Z=010 (P) and Z=110
@@ -59,7 +59,16 @@ shared B operand on through BCOUT -> BCIN).  Modelled, every register off
     cell selected (B or BCIN), combinationally (yosys: BCOUT = BCASCREG == 1
     && BREG == 2 ? Br1 : Br2, and BREG=0 makes Br2 = B_muxed; UG479 BCASCREG
     "number of B registers on the cascade path", 0 here).  Any modelled
-    combinational configuration; refused on a registered cell.
+    combinational configuration.
+
+B CASCADE ON A REGISTERED CELL (S9, 2026-12-10: share_test_2 as Dynamatic builds it,
+clocked, has its 32-bit multiply split over DSP48_X0Y14 -> X0Y15 with AREG=BREG=1,
+ACASCREG=BCASCREG=1).  yosys cells_sim.v DSP48E1, as S8 cites it: B_muxed =
+B_INPUT == "CASCADE" ? BCIN : B feeds the B1 / B2 registers exactly as B does
+(Br1 <= B_muxed on CEB1; Br2 <= BREG == 2 ? Br1 : B_muxed on CEB2; RSTB clears
+both), and BCOUT = (BCASCREG == 1 && BREG == 2) ? Br1 : Br2, where Br2 is B_muxed
+when BREG=0.  prims.v g_reg now does that.  The X mux's A:B reads B2 as before.
+The pre-adder (USE_DPORT) stays refused on a registered cell.
 The D pins are routed (fasm2net.py decodes how; its README states the one
 assumption that takes: no DSP_GND/DSP_VCC tie-off bit = the routed input).
 
@@ -181,12 +190,12 @@ def config(opmode, alumode, inmode, carryinsel, carryin, regs=None, dport=False,
                    if registered(rg) else
                    "INMODE=%s with A not gated: A1/B1 select or pre-adder (AREG=BREG=0, USE_DPORT=%s) "
                    "not modelled" % (format(inmode, "05b"), dp))
-    # S8: the pre-adder with D, the B cascade, BCOUT -- combinational only, and
+    # S8: the pre-adder with D, the B cascade, BCOUT; the pre-adder combinational only (S9), and
     # the first two only in the multiply P = Z + M (the module docstring)
-    ext = [n for n, f in (("USE_DPORT=TRUE", dport), ("B_INPUT=CASCADE", bcasc),
-                          ("BCOUT read by a cascaded BCIN", bcout)) if f]
-    if ext and registered(rg):
-        why.append("%s on a registered DSP48E1 (modelled with every register off only)" % " and ".join(ext))
+    # S9: the B cascade on a registered cell is modelled (the B registers load the selected operand, B or BCIN;
+    # BCOUT is B2, or B1 when BREG=2 with BCASCREG=1); the pre-adder still is not
+    if dport and registered(rg):
+        why.append("USE_DPORT=TRUE on a registered DSP48E1 (modelled with every register off only)")
     if dport and inmode != 0b00100:
         why.append("USE_DPORT=TRUE with INMODE=%s (modelled: 00100, the multiplier reads AD = D + A2)"
                    % format(inmode, "05b"))

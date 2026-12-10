@@ -208,6 +208,46 @@ if [ "${BDC_FE_EXITCOND:-0}" = 1 ]; then
 fi
 
 # ---------------------------------------------------------------------------
+# Step 4d (ON, no knob, since flow v19; research 2026-11-30, adopted by the owner 2026-12-04 16:00 UTC after the v15u2
+# A/B: -14.0 % geomean call latency over 69 pairs): LLVM's runtime unrolling by 2 of the kernel's innermost COUNTED
+# loops (a trip count SCEV can compute), so a ring trip carries 2 source iterations and pays its handshake / control
+# once (one exit test, one loop-back mux per value). A loop with a data-dependent exit (collatz, gcd, ipow, ...) stays
+# rolled: the unroller would put an exit test and a steer in every copy, in series (collatz +23.5 % in that A/B); it
+# gets the predicated form instead (step 4e, since flow v20). bdc/fe_unroll.py: outer loops are kept rolled (llvm.loop.unroll.disable on their
+# latches), then loop-unroll -unroll-runtime -unroll-count=N, indvars (with a 32-bit-only data layout, as step 4b)
+# to fold the unroller's second counter into the loop's own, simplifycfg, dce; no instcombine (it makes llvm.smin /
+# llvm.abs out of the unrolled selects, which translate-llvm-to-std cannot import); an integer undef the unroller
+# leaves becomes 0, and llvm.smin / smax / umin / umax / abs (a trip count with two exit bounds is a min) become icmp +
+# select. The kernel is left as it was, with the reason printed, where unrolling would add a divider (a runtime trip
+# count with a step other than 1) or another intrinsic call; and where nothing was unrolled, it comes out unchanged.
+# ---------------------------------------------------------------------------
+# FE_UNROLL_N (opt-in, 2026-12-06, research/data/unroll4): the unroll count, default 2. Unset: unchanged.
+UNROLL_N=${FE_UNROLL_N:-2}
+echo "== $KERNEL: 4d/8 loop-unroll innermost counted loops x$UNROLL_N =="
+python3 bdc/fe_unroll.py "$COMP/clang.opt.ll" "$COMP/clang.opt.un.ll" "$UNROLL_N" "$OPT" "$KERNEL" > "$COMP/unroll.txt" \
+  || { cat "$COMP/unroll.txt"; fail "loop-unroll"; }
+cat "$COMP/unroll.txt"
+require_nonempty "$COMP/clang.opt.un.ll" "loop-unroll"
+mv "$COMP/clang.opt.un.ll" "$COMP/clang.opt.ll"
+
+# ---------------------------------------------------------------------------
+# Step 4e (ON, no knob, since flow v20; PROGRAM, owner 2026-12-04 16:00 UTC, item 2; research/data/predicate/, adopted by
+# the suite13t_s5a_v18pr A/B: -25.7 % geomean call latency over 9 kernels, 32 pairs, none worse than +0.8 %): the
+# predicated form of the kernel's DATA-DEPENDENT innermost loops (the ones step 4d keeps rolled), K = PRED_K source
+# iterations per trip and ONE exit test per trip. bdc/fe_predicate.py: a single-block loop whose body is pure integer
+# arithmetic gets K copies of its body chained on raw values, a guard per copy (the source loop stopped there) and a
+# select per handed-on value holding it at that copy; anything else (memory, calls, dividers, more blocks) is left as
+# it is. On the hand-built single-loop testbed collatz went 13.78 -> 9.89 (x2) / 8.01 (x4) ns per iteration.
+# ---------------------------------------------------------------------------
+PRED_K=${FE_PRED_K:-4}   # FE_PRED_K (opt-in, 2026-12-06, research/data/pred8): the copies per trip; unset 4 as before
+echo "== $KERNEL: 4e/8 predicated data-dependent innermost loops x$PRED_K =="
+python3 bdc/fe_predicate.py "$COMP/clang.opt.ll" "$COMP/clang.opt.pr.ll" "$PRED_K" "$OPT" "$KERNEL" > "$COMP/predicate.txt" \
+  || { cat "$COMP/predicate.txt"; fail "predicate"; }
+cat "$COMP/predicate.txt"
+require_nonempty "$COMP/clang.opt.pr.ll" "predicate"
+mv "$COMP/clang.opt.pr.ll" "$COMP/clang.opt.ll"
+
+# ---------------------------------------------------------------------------
 # Step 4c (ON by default since 2026-11-18 21:50 UTC; BDC_FE_UREM=0 turns it off; PROGRAM lead 4, subagent divmod):
 # unsigned remainder as x - (x / y) * y. Dynamatic's handshake dialect has
 # divsi, remsi and divui but no remui (HandshakeArithOps.td), so
@@ -314,8 +354,18 @@ require_nonempty "$COMP/cf_transformed.mlir" "cf transformations"
   || fail "consume producer-output pragma markers"
 require_nonempty "$COMP/cf_consumed_pragmarkers.mlir" "consume producer-output pragma markers"
 
+# Store loops (step 4e, adopted 2026-12-06, research/data/storegen): a store-predicated loop's two stores alias off the path
+# (the second repeats the first's write), so --mark-memory-interfaces would give them an LSQ, which bdc lowers none of.
+# Step 4e makes that form only in a kernel whose one memory access is the loop's store, so force-mc changes only that
+# pair's interface: one mem_controller with Dynamatic's deps list (store0 <-> store1, distance 0), which bdc's
+# pstore_rewrite turns into the RAM's two ports where it proves them disjoint (checked at the end; else made again).
+MEMIF=--mark-memory-interfaces
+if grep -q "store-predicated" "$COMP/predicate.txt"; then
+  MEMIF=--force-memory-interface="force-mc=true"
+  echo "== $KERNEL: 7/8 a store-predicated loop; force-mc =="
+fi
 "$DYNAMATIC_OPT" "$COMP/cf_consumed_pragmarkers.mlir" \
-  --mark-memory-interfaces \
+  "$MEMIF" \
   > "$COMP/cf_mem_interface_marked.mlir" \
   || fail "mark memory interfaces"
 require_nonempty "$COMP/cf_mem_interface_marked.mlir" "mark memory interfaces"
@@ -350,5 +400,50 @@ echo "== $KERNEL: 8/8 handshake transformations -> handshake_transformed.mlir ==
   > "$COMP/handshake_transformed.mlir" \
   || fail "handshake transformations"
 require_nonempty "$COMP/handshake_transformed.mlir" "handshake transformations"
+
+# ---------------------------------------------------------------------------
+# Step 9 (with step 4e, since flow v20; research/data/predicate/, adopted by the suite13t_s5a_v18pr A/B): when step 4e
+# predicated a loop, one source-fired constant per reader (bdc/fe_const_split.py, the unrw helper's const_split.py).
+# One block then holds K copies of the body, and Dynamatic gives a block ONE source -> fork -> constant per value: a
+# shared constant's fork waits for all its readers, which couples copy K's readers to copy 1's. A source fires without
+# bound, so each reader sees the same tokens. A kernel with no predicated loop is left byte for byte as it was.
+# ---------------------------------------------------------------------------
+if grep -q "loop(s) predicated" "$COMP/predicate.txt"; then
+  echo "== $KERNEL: 9/9 const_split (a loop was predicated) =="
+  rc=0; python3 bdc/fe_const_split.py "$COMP/handshake_transformed.mlir" "$COMP/handshake_transformed.cs.mlir" || rc=$?
+  case $rc in
+    0) require_nonempty "$COMP/handshake_transformed.cs.mlir" "const_split"
+       mv "$COMP/handshake_transformed.cs.mlir" "$COMP/handshake_transformed.mlir";;
+    3) rm -f "$COMP/handshake_transformed.cs.mlir"; echo "const_split: no source-fired constant to split; unchanged";;
+    *) fail "const_split";;
+  esac
+fi
+
+# ---------------------------------------------------------------------------
+# Step 4d's memory refusal is lifted (since 2026-12-06, no knob; PROGRAM, owner 2026-12-06 03:50 UTC, "surely you can
+# just chain arbiters"; research/data/unrollmem RESULT): a loop whose copies add memory accesses is unrolled, and the
+# unrolled form is kept only under criterion C -- every controller has at most 2 accessors or bdc banks it
+# (bdc/fe_unroll_check.py) -- and only if Dynamatic placed no LSQ (bdc lowers none). Otherwise the kernel is made again
+# from the start with FE_UNROLL_MEMOK_FALLBACK=1 (frontend.sh's own switch), i.e. exactly as before the lift. Measured:
+# C's kernels 46 pairs -33.3 %, what it keeps rolled +12.4 % had it been unrolled (a 3-way tree up to +55 %).
+# ---------------------------------------------------------------------------
+if grep -q "memory accesses added" "$COMP/unroll.txt" && [ "${FE_UNROLL_MEMOK_FALLBACK:-0}" != 1 ]; then
+  if grep -q ' = lsq\[' "$COMP/handshake_transformed.mlir" \
+     || ! python3 bdc/fe_unroll_check.py "$COMP/handshake_transformed.mlir"; then
+    echo "== $KERNEL: the unrolled form has an LSQ or fails criterion C; made again rolled =="
+    exec env FE_UNROLL_MEMOK_FALLBACK=1 bash "$0" "$KERNEL"
+  fi
+fi
+
+# Store loops (above): the form pays only as bdc's predicated store on the RAM's two ports; chained on one port it
+# was +16.9 % (research/data/storepred). bdc/fe_pstore_check.py runs bdc's own match and proof; where they fail (or an
+# LSQ appeared), the kernel is made again from the start without the store form (FE_PRED_STORE_FALLBACK=1).
+if grep -q "store-predicated" "$COMP/predicate.txt" && [ "${FE_PRED_STORE_NEG:-0}" != 1 ]; then   # neg: wrong on purpose
+  if grep -q ' = lsq\[' "$COMP/handshake_transformed.mlir" \
+     || ! python3 bdc/fe_pstore_check.py "$COMP/handshake_transformed.mlir"; then
+    echo "== $KERNEL: store loop: bdc would not take the store pair on two ports; made again without the store form =="
+    exec env FE_PRED_STORE_FALLBACK=1 bash "$0" "$KERNEL"
+  fi
+fi
 
 echo "== $KERNEL: done -> $COMP/handshake_transformed.mlir =="

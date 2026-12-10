@@ -1,3 +1,83 @@
+**FLOW v22'S HEADLINE ROW (2026-12-07; research/data/headline38/README.md "Flow v22's row"): OURS / DYNAMATIC, BOTH AT THE GLS
+EDGE, EACH KERNEL ON THE SAME INPUT: GEOMEAN 1.012 OVER 36 KERNELS** (flow v20's row, 2026-12-06: 1.017; v16's below: 1.084).
+Kernels above 1.5x: 10 (v20: 12; v16: 12), all tight single loops that v22 does not change: collatz64, varshift, quadrec,
+fold64, xorshift, countloop, sqrtsub, collatz, twoloops, iterative_division. fill (2.43 at v20) and image_resize (1.82)
+drop to 1.30 / 1.23.
+- Since v16: in-place sizing (v18); counted-loop unrolling and the predicated form (v19 / v20); memory loops unrolled
+  and banked, and fill's predicated store (v22).
+- Dynamatic is built from the same unrolled / predicated input as ours. On the unrolled memory kernels it gains as much
+  as we do or more (-39 .. -50 % against our -20 .. -46 %), so those ratios hold or rise.
+- The shipped column (ours as shipped / Dynamatic at nextpnr's period) is 0.617. It is not the headline.
+- Model error as below: Dynamatic's collatz on silicon runs 1.05-1.20x past its GLS edge (item 64).
+- Silicon so far: v20's 62 seed-1 routes PASS (item 67 s1). v22's new routes and the arbiter tree are board items 68a / 68b.
+
+**THE HEADLINE IN THE OWNER'S FORM (PROGRAM 2026-12-03 20:30): OURS / DYNAMATIC, BOTH AT THE GLS EDGE, ONE MODEL (2026-12-05;
+research/data/headline38/README.md).** Per call set, both circuits at the shortest delays / period at which every call of the
+kernel's call set passes, in the same bits-decoded GLS at the measured band: **geomean 1.084 over 36 of the 38 kernels** (flow
+v16's routes; Dynamatic's on-merges circuit from the same rolled source; share_test_2 has no Dynamatic edge yet). 12 kernels are
+above 1.5x, all tight single loops (fill 2.97, quadrec 2.51, fold64 2.20, countloop 2.15, sqrtsub 2.09 ...); the memory and
+multi-block kernels lead (mul_example 0.41 ... ). The margin cancels in this ratio; the shipped column (ours as shipped /
+Dynamatic at nextpnr's period) is 0.712 and is not the headline. Model error: Dynamatic's collatz runs 1.05-1.20 x past its GLS
+edge on silicon (item 64), while ours fails one rung before its GLS edge on 2 of 4 routes (item 65): the two errors point
+opposite ways, and for collatz at both silicon knife edges ours / Dynamatic is 1.83 per iteration (headline38 README). Not
+yet in it: v18's in-place sizing, v19's counted-loop unrolling, v20's predicated form, and the SLOW_MAX column.
+
+**FLOW v16 NEARLY COMPLETE, BOTH SIDES AT ONE CORNER, DYNAMATIC'S COLUMN CORRECTED (2026-12-03 11:34 UTC;
+research/data/suite/headline_v16/README.md).** 61 of 61 kernels attempted pass (sobel: no result yet, resumed).
+Ours / Dynamatic's on-merges circuit, geometric mean over the same 38 kernels as flow v14's complete table (37
+circuits in brackets, digitsum counted once): **both at the board's measured band 0.916 (0.941)**, both at prjxray's
+SLOW_MAX 0.961 (0.985), both at our flow column 0.784 (0.804); flow v14 on the same kernels 1.160 / 1.236 / 0.992.
+So v16 is faster than Dynamatic at both corners **with Dynamatic at its static period**. In our routed GLS
+Dynamatic's collatz runs right down to 0.80 x that period (4 + 4 routes; 0.89-0.93 x with our guard on its data
+paths); if that held suite-wide, v16 would be about level (~1.0) at the measured band. **Board item 64 (2026-12-03): on
+silicon Dynamatic's collatz computes right up to 1.32-1.49 x its static frequency (mean 1.39; 1.05-1.20 x the GLS's
+edge), on 4 of 4 routes, failing by hangs.** If that factor held suite-wide, ours / Dynamatic at the measured band
+would be ~1.27 with Dynamatic at its knife edge on this die (~1.10 with our guard on its data paths) -- but that is
+Dynamatic with no margin against ours as shipped, with margin; our circuits' own edge (every line shortened on the
+same route until it fails) is not measured. Like-for-like, both with margin (ours as sized / Dynamatic at its
+static period) is the 0.916 above. research/data/dynsil/board/README.md. The partial tables below are kept as published.
+
+**FLOW v14 COMPLETE, v15 AND v16 PARTIAL, BOTH SIDES AT ONE CORNER (2026-12-01 20:20 UTC; research/data/suite/headline_v16/
+has the tables and commands).** The automatic column (one switch, no list of kernels) against Dynamatic's on-merges
+circuit, its simulated cycles per iteration times its period re-timed by the prjxray calculator our simulation uses
+(research/data/corner/README.md). Geometric means of ours / Dynamatic:
+- **Flow v14, every part and resume in: 61 of 61 kernels attempted pass**, none UNFINISHED; the suite's 62nd kernel,
+  sobel, has no result (every seed at the farm's 720-min limit, resumed twice). Over 38 kernels: **both at our flow
+  column 0.980, both at the board's measured band 1.114, both at prjxray's SLOW_MAX 1.252** (flow v10: 1.079 / 1.228 /
+  1.382). As published before (two corners: ours at our flow column / Dynamatic at nextpnr's SLOW_MAX): 0.839.
+- **The same 34 kernels in flows v10 / v14 / v15 / v16** (every kernel with a ratio in all four): both at the measured
+  band **1.293 / 1.151 / 1.021 / 0.912**; both at SLOW_MAX 1.455 / 1.292 / 1.145 / 1.005; both at our flow column
+  1.136 / 1.012 / 0.897 / 0.802. **On the routes in so far, flow v16 is faster than Dynamatic's on-merges circuit with
+  both at the measured band, and level with it with both at SLOW_MAX.**
+- **What the flows add:** v15 = v14 + the store token + a second RAM port + the pad-stall fix + m50 draws
+  (research/data/v15/README.md); v16 = v15 + the npnr bot's nextpnr (patches/nextpnr-xilinx-async-timing.patch with its
+  five knobs: criticality from the event graph) + the T243 fix (research/data/v16/README.md). Same kernel and seed, v16
+  against v15: P geometric mean -11.3 % over 142 pairs, call latency -10.1 % over 211.
+- **Partial:** v15's and v16's 720-min kernels (gcd, isprime, nest3, digitsum, digitdiv, divmods, test_divui,
+  iterative_division, sobel, nested_loop, video_filter on some seeds) are in resume parts on the farm, and v16's seeds
+  3-4 are not all in; the 34 leave out digitdiv, digitsum, iterative_division, stencil_2d and video_filter for that
+  reason. v16 has lost two routes so far, both to the bench clock (video_filter s3, test_loop_free s4): its nextpnr
+  makes the clocked harness miss 83 MHz on about one build in five (73 misses in 53 of 234 tasks, 3 in 251 for v15),
+  and the flow then tries the next placer seed. No wrong answer on any judged route of v14, v15 or v16.
+- **Dynamatic's column re-timed (2026-12-03 05:14, research/data/corner/data/dyn_namefix/README.md):** a name defect in
+  cells/gls/fid/xray_delay.py had left nextpnr's unscaled delays on Dynamatic's backslash-named compare and multiplier
+  cells (48 of 62 kernels; 35 move: measured band median -6.1 %, SLOW_MAX median +2.3 %). Our own kernels are not
+  affected. **Corrected, same 34 kernels, v10 / v14 / v15 / v16: both at the measured band 1.349 / 1.201 / 1.065 /
+  0.951; both at SLOW_MAX 1.436 / 1.276 / 1.130 / 0.993; both at our flow column 1.150 / 1.025 / 0.909 / 0.812.** v14
+  complete, 38 kernels: 0.992 / 1.160 / 1.236. So flow v16 is still faster than Dynamatic's on-merges circuit at the
+  measured band, by 5 % rather than 9 %, and level with it at SLOW_MAX. The figures in the bullets above are the
+  uncorrected ones, kept as published.
+- **Dynamatic at its GLS edge (research/data/dynsil/, 2026-12-03):** its STA period is a bound. In our GLS at the
+  measured band, Dynamatic's routed collatz / xorshift compute right down to 0.77 / 0.80 x their STA period (4 seeds
+  each), 0.89 / 0.93 x with GUARD_HI on their data paths. Our column is sized to our own static paths with the guard;
+  at Dynamatic's guarded edge the corrected v16 ratio at the measured band would move from 0.951 to ~1.04 (ours slower)
+  if the two kernels are typical (not measured on others; not on silicon).
+- **Caveats, unchanged:** the Dynamatic side is simulated and uses its default on-merges buffering; one die, one
+  operating point, test vectors only; the flow is sized for this die (board item 36's band); the proved-rewrite cache;
+  a patched nextpnr (in v16 also the npnr bot's patch, not yet in the farm image). On silicon: flow v14's 55 judged
+  seed-1 routes PASS (items 53-53d), its 171 seed-2-4 routes are queued (item 62); the v16 patch on two routes (items
+  60 / 60b, PASS); the v15 / v16 suites not yet.
+
 **THE DYNAMATIC RATIO WITH BOTH SIDES AT ONE CORNER (2026-11-29 12:24 UTC; owner, PROGRAM.md "Resumed", item 1;
 auditor T187: the 0.92 below mixed two corners).** Flow v10's headline restated (research/data/corner/README.md: our
 122 judged routes re-simulated at each corner, every P at the flow column equal to the recorded one; Dynamatic's 248
@@ -9,7 +89,7 @@ faster. As published, ours at our flow column against Dynamatic at nextpnr's SLO
 the same data. Named apart: ours at the measured band against Dynamatic at nextpnr's sign-off clock ("deployed") 0.914.
 Every ratio below is the published two-corner one (ours at our flow column / Dynamatic at nextpnr's SLOW_MAX).
 
-**In flight (2026-11-29 20:02 UTC; the table below is still flow v10's, the last flow whose parts are all in):** flow v13 (seeds 1-2) is the control of **flow v14 = v13 + the sizing rule pricing CARRY4 / F7 at board item 36's measured band** (CA_CELL_BAND=m36), seeds 1-4, still mostly waiting on the farm. Same-seed pairs so far (seed 1): v14 / v13 geomean 0.965 over 9 kernels -- loop kernels 0.83-0.97, memory kernels 0.98-1.08; route scatter between flows is +-10 %. **On silicon tonight (claude/board, the August ring route at 0.9237-0.9240 of August):** flow v14's collatz s1 runs 1.078x item 42's flow-v10 route (13.25 vs 14.29 ns per iteration, item 49); the store-completion token (BDC_STORE_LOOPTOKEN=1, research/data/storetoken/) runs fill s1 1.270x faster per iteration than flow v14 without it (21.55 vs 27.37 ns, item 51, predicted 1.28), every array right; the RAMB18's clock-to-out sits at y 0.30 and the slice FF at 0.36-0.46 of their prjxray bands (item 50), against the 1.0 the sizing rule prices; every board item queued so far has passed. **Not yet in a flow (one seed each, previews):** the in-place token (=2 + BDC_MEM_TOKLINK) -18.3 % on mul_example s1 and -26.6 % on test_stdint s1; the fusion cap 8 -7.5 % on varshift s1. The farm A/Bs suite13t_s5a_v14st2 (store token, 13 kernels x 4 seeds) and suite13t_s5a_v14fc8 (fusion cap 8) are queued behind v14; flow v15 (chains at the rest's band, which item 48 supports; the measured RAM / FF bands; the A/B winners) is filed after them. Caveat carried by every number here: one die, one board, two nights; the model's error against silicon so far is -5.0 .. +1.5 % per route. research/JOURNAL.md 2026-11-29.
+**In flight (2026-11-30 17:20 UTC; the table below is still flow v10's, the last flow whose parts are all in):** **flow v14** (= v13 + the sizing rule pricing CARRY4 / F7 at board item 36's measured band, CA_CELL_BAND=m36), seeds 1-4: every part is in except the resumes of tasks that hit the 720-min limit (sobel, video_filter, gcd, digitsum, digitdiv on some seeds) and share_test_2 s2's rerun (a GLS decoder gap on one DSP48E1, fixed). **A preview, rule-clean same-seed pairs:** v14 against v13, 65 pairs over 27 kernels: median -2.2 %, geometric mean -2.7 %, 37 faster / 26 slower. The worst pair, sqrtsub s2 +76 %, is one line padded to 72 elements by a rule-E pad runaway, a flow defect whose fix is on the farm as an A/B (suite13t_s5a_v14ps). **On silicon:** every judged seed-1 route of flow v14 so far, 55 of 55, PASSES (items 53 / 53b / 53c / 53d), and flow v14's collatz s1 runs 1.078x item 42's v10 route (item 49). **The store token's farm A/B** (suite13t_s5a_v14st2: =2 + BDC_MEM_TOKLINK against v14's same seeds) is in: 37 pairs over 10 kernels, median -15.4 %, geometric mean -13.2 %, 31 faster / 6 slower, no wrong answer; on silicon the token runs fill s1 1.270x (item 51) and test_stdint s1 1.394x per call (item 52), arrays right. A fusion cap of 8 ops (suite13t_s5a_v14fc8) gave nothing (40 pairs, geometric mean -0.1 %). **A second RAM port** for in-place loads and stores (research/data/twoport/; opt-in knobs on top of the token), on silicon, one seed per kernel: test_stdint s1 1.813x per call over the in-place arm (2.53x over flow v14, across sessions), mul_example s1 2.071x and image_resize s1 1.992x over flow v14, every array right, as predicted (1.85 / 2.09 / 1.93; items 56 / 57). Its farm A/B (suite13t_s5a_v14tp) is running. Flow v15 (v14 + the store token + the second RAM port + the measured RAM / FF draw bands) is staged (research/data/v15/). **Margins measured on silicon:** two ladders, each shortening one loop-exit compare line until the board failed. collatz v14 s1 passes at 4 and fails at 3 of the shipped 9 elements (item 54); collatz64 v10 s1 passes at 7 and fails at 6 of 13 (item 55). The GLS at the measured band put those edges at 3 / 2 and 7 / 6, so it is 0-1 element (about 0-0.2 ns) optimistic at an edge. Formal's screen bound is pessimistic by 211-378 ps on item 54's 32-bit compare (A94) and by 1345-1943 ps on item 55's 64-bit one (A101: it goes negative between 11 and 9 elements, and silicon passes 9, 8 and 7; audit T230); formal's own draws first failed at silicon's edge on item 54 (3) and two steps before it on item 55 (8). Caveat carried by every number here: one die, one board, three nights; the model's error against silicon so far is -5.0 .. +1.5 % per route. research/JOURNAL.md 2026-11-29 / 30.
 
 **THE AUTOMATIC COLUMN, flow v10 (farm suite13t_s5a_v10_* with all its resume parts; regenerated 2026-11-21 21:29 UTC at
 origin/claude/cluster 61ebe31582, with three tasks finished locally).** One switch, BDC_AUTO=1, no list of kernels: flow v9 + the trim step (suite13t, the previous
@@ -18,7 +98,10 @@ formal B25), the latch-fed steer race check (AUTO_RACE_Z=4.5, formal B21 / B28),
 rewrites applied from a memo (AUTO_PROVED_RW=cache, research/data/autorw/cache.tsv: formal's plain move or eq2 pass on 8
 kernels -- collatz, collatz64, countloop, horner, quadrec, twoloops, varshift, xorshift). Placer seeds 1-4, every route judged by 4 draws with the runt monitor; nextpnr 6e5d224472232d5d. **53 of 62
 kernels pass** (a judged rule-CLEAN route; every draw on every judged route right; no pulse under 1 ns on a clean route
-counted). **8 UNFINISHED** (draws pass, but only on routes the loop left NOT CLEAN): cmpchain, factorial, gcd,
+counted). *(2026-11-30 18:29 UTC, audit T244: two of the 53 had array checks blind to a store that never lands --
+image_resize at the suite's 2 transactions per call (a = c - a twice is the identity) and video_filter at any count (its
+one call, offset 0 / scale 16, maps every pixel to itself). On silicon image_resize's v14 and two-port routes are right
+at 1 and 3 per call (T243); video_filter's gate call is now offset 42 / scale 19, and flow v16 judges image_resize at 3.)* **8 UNFINISHED** (draws pass, but only on routes the loop left NOT CLEAN): cmpchain, factorial, gcd,
 iterative_division, nest3, nested, spmv, stencil_2d -- flow v11's late overbuild phase (running) targets exactly these.
 **1 NO RESULT**: sobel -- its final stack, trim and draws exceed the farm's 240-min task limit, and a resume redoes the
 final stack (research/JOURNAL.md 2026-11-21 09:01). digitsum s2, digitdiv s2 and video_filter s1 hit the same limit and

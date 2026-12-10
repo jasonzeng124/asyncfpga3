@@ -1,0 +1,305 @@
+module {
+  handshake.func @nested(%arg0: !handshake.channel<i32>, %arg1: !handshake.channel<i32>, %arg2: !handshake.control<>, ...) -> (!handshake.channel<i32>, !handshake.control<>) attributes {argNames = ["a", "b", "start"], resNames = ["out0", "end"]} {
+    %0:3 = fork [3] %arg2 {handshake.bb = 0 : ui32, handshake.name = "fork0"} : <>
+    %1:2 = fork [2] %arg0 {handshake.bb = 0 : ui32, handshake.name = "fork1"} : <i32>
+    %2 = source {handshake.bb = 0 : ui32, handshake.name = "source0"} : <>
+    %3 = constant %2 {handshake.bb = 0 : ui32, handshake.name = "constant0", value = 0 : i32} : <>, <i32>
+    %4 = cmpi sgt, %1#1, %3 {handshake.bb = 0 : ui32, handshake.name = "cmpi0"} : <i32>
+    %5:4 = fork [4] %4 {handshake.bb = 0 : ui32, handshake.name = "fork2"} : <i1>
+    %trueResult, %falseResult = cond_br %5#3, %1#0 {handshake.bb = 0 : ui32, handshake.name = "cond_br7"} : <i1>, <i32>
+    sink %falseResult {handshake.name = "sink0"} : <i32>
+    %trueResult_0, %falseResult_1 = cond_br %5#2, %arg1 {handshake.bb = 0 : ui32, handshake.name = "cond_br8"} : <i1>, <i32>
+    sink %falseResult_1 {handshake.name = "sink1"} : <i32>
+    %trueResult_2, %falseResult_3 = cond_br %5#1, %0#2 {handshake.bb = 0 : ui32, handshake.name = "cond_br9"} : <i1>, <>
+    %6 = constant %0#0 {handshake.bb = 0 : ui32, handshake.name = "constant1", value = true} : <>, <i1>
+    %trueResult_4, %falseResult_5 = cond_br %5#0, %6 {handshake.bb = 0 : ui32, handshake.name = "cond_br10"} : <i1>, <i1>
+    sink %trueResult_4 {handshake.name = "sink2"} : <i1>
+    %7 = extui %falseResult_5 {handshake.bb = 0 : ui32, handshake.name = "extui0"} : <i1> to <i32>
+    %8 = merge %trueResult {handshake.bb = 1 : ui32, handshake.name = "merge0"} : <i32>
+    %9 = merge %trueResult_0 {handshake.bb = 1 : ui32, handshake.name = "merge1"} : <i32>
+    %10:3 = fork [3] %9 {handshake.bb = 1 : ui32, handshake.name = "fork3"} : <i32>
+    %result, %index = control_merge [%trueResult_2]  {handshake.bb = 1 : ui32, handshake.name = "control_merge0"} : [<>] to <>, <i1>
+    sink %index {handshake.name = "sink3"} : <i1>
+    %11:3 = fork [3] %result {handshake.bb = 1 : ui32, handshake.name = "fork4"} : <>
+    %12 = source {handshake.bb = 1 : ui32, handshake.name = "source1"} : <>
+    %13 = constant %12 {handshake.bb = 1 : ui32, handshake.name = "constant8", value = 4 : i32} : <>, <i32>
+    %14 = source {handshake.bb = 1 : ui32, handshake.name = "source2"} : <>
+    %15 = constant %14 {handshake.bb = 1 : ui32, handshake.name = "constant9", value = -4 : i32} : <>, <i32>
+    %16 = source {handshake.bb = 1 : ui32, handshake.name = "source3"} : <>
+    %17 = constant %16 {handshake.bb = 1 : ui32, handshake.name = "constant10", value = 2 : i32} : <>, <i32>
+    %18:4 = fork [4] %17 {handshake.bb = 1 : ui32, handshake.name = "fork5"} : <i32>
+    %19 = source {handshake.bb = 1 : ui32, handshake.name = "source4"} : <>
+    %20 = constant %19 {handshake.bb = 1 : ui32, handshake.name = "constant11", value = -1 : i32} : <>, <i32>
+    %21 = addi %10#2, %20 {handshake.bb = 1 : ui32, handshake.name = "addi0"} : <i32>
+    %22 = shrui %10#1, %18#3 {handshake.bb = 1 : ui32, handshake.name = "shrui0"} : <i32>
+    %23 = shli %22, %18#2 {handshake.bb = 1 : ui32, handshake.name = "shli0"} : <i32>
+    %24 = addi %23, %15 {handshake.bb = 1 : ui32, handshake.name = "addi1"} : <i32>
+    %25 = shrui %24, %18#1 {handshake.bb = 1 : ui32, handshake.name = "shrui1"} : <i32>
+    %26 = shli %25, %18#0 {handshake.bb = 1 : ui32, handshake.name = "shli1"} : <i32>
+    %27 = addi %26, %13 {handshake.bb = 1 : ui32, handshake.name = "addi2"} : <i32>
+    %28 = constant %11#0 {handshake.bb = 1 : ui32, handshake.name = "constant2", value = false} : <>, <i1>
+    %29 = br %28 {handshake.bb = 1 : ui32, handshake.name = "br2"} : <i1>
+    %30 = extui %29 {handshake.bb = 1 : ui32, handshake.name = "extui1"} : <i1> to <i32>
+    %31 = constant %11#1 {handshake.bb = 1 : ui32, handshake.name = "constant3", value = true} : <>, <i1>
+    %32 = br %31 {handshake.bb = 1 : ui32, handshake.name = "br3"} : <i1>
+    %33 = extui %32 {handshake.bb = 1 : ui32, handshake.name = "extui2"} : <i1> to <i32>
+    %34 = br %8 {handshake.bb = 1 : ui32, handshake.name = "br4"} : <i32>
+    %35 = br %10#0 {handshake.bb = 1 : ui32, handshake.name = "br5"} : <i32>
+    %36 = br %21 {handshake.bb = 1 : ui32, handshake.name = "br6"} : <i32>
+    %37 = br %27 {handshake.bb = 1 : ui32, handshake.name = "br7"} : <i32>
+    %38 = br %11#2 {handshake.bb = 1 : ui32, handshake.name = "br8"} : <>
+    %39 = mux %46#0 [%30, %trueResult_114] {handshake.bb = 2 : ui32, handshake.name = "mux0"} : <i1>, [<i32>, <i32>] to <i32>
+    %40 = mux %46#1 [%33, %trueResult_116] {handshake.bb = 2 : ui32, handshake.name = "mux1"} : <i1>, [<i32>, <i32>] to <i32>
+    %41 = mux %46#2 [%34, %trueResult_118] {handshake.bb = 2 : ui32, handshake.name = "mux2"} : <i1>, [<i32>, <i32>] to <i32>
+    %42 = mux %46#3 [%35, %trueResult_120] {handshake.bb = 2 : ui32, handshake.name = "mux3"} : <i1>, [<i32>, <i32>] to <i32>
+    %43:2 = fork [2] %42 {handshake.bb = 2 : ui32, handshake.name = "fork6"} : <i32>
+    %44 = mux %46#4 [%36, %trueResult_122] {handshake.bb = 2 : ui32, handshake.name = "mux4"} : <i1>, [<i32>, <i32>] to <i32>
+    %45 = mux %46#5 [%37, %trueResult_124] {handshake.bb = 2 : ui32, handshake.name = "mux5"} : <i1>, [<i32>, <i32>] to <i32>
+    %result_6, %index_7 = control_merge [%38, %trueResult_126]  {handshake.bb = 2 : ui32, handshake.name = "control_merge1"} : [<>, <>] to <>, <i1>
+    %46:6 = fork [6] %index_7 {handshake.bb = 2 : ui32, handshake.name = "fork7"} : <i1>
+    %47 = source {handshake.bb = 2 : ui32, handshake.name = "source5"} : <>
+    %48 = constant %47 {handshake.bb = 2 : ui32, handshake.name = "constant13", value = 0 : i32} : <>, <i32>
+    %49 = cmpi sgt, %43#1, %48 {handshake.bb = 2 : ui32, handshake.name = "cmpi1"} : <i32>
+    %50:7 = fork [7] %49 {handshake.bb = 2 : ui32, handshake.name = "fork8"} : <i1>
+    %trueResult_8, %falseResult_9 = cond_br %50#6, %41 {handshake.bb = 2 : ui32, handshake.name = "cond_br11"} : <i1>, <i32>
+    %trueResult_10, %falseResult_11 = cond_br %50#5, %43#0 {handshake.bb = 2 : ui32, handshake.name = "cond_br12"} : <i1>, <i32>
+    %trueResult_12, %falseResult_13 = cond_br %50#4, %44 {handshake.bb = 2 : ui32, handshake.name = "cond_br13"} : <i1>, <i32>
+    %trueResult_14, %falseResult_15 = cond_br %50#3, %45 {handshake.bb = 2 : ui32, handshake.name = "cond_br14"} : <i1>, <i32>
+    %trueResult_16, %falseResult_17 = cond_br %50#2, %39 {handshake.bb = 2 : ui32, handshake.name = "cond_br15"} : <i1>, <i32>
+    %trueResult_18, %falseResult_19 = cond_br %50#1, %40 {handshake.bb = 2 : ui32, handshake.name = "cond_br16"} : <i1>, <i32>
+    %trueResult_20, %falseResult_21 = cond_br %50#0, %result_6 {handshake.bb = 2 : ui32, handshake.name = "cond_br17"} : <i1>, <>
+    %51 = merge %trueResult_8 {handshake.bb = 3 : ui32, handshake.name = "merge2"} : <i32>
+    %52 = merge %trueResult_10 {handshake.bb = 3 : ui32, handshake.name = "merge3"} : <i32>
+    %53:2 = fork [2] %52 {handshake.bb = 3 : ui32, handshake.name = "fork9"} : <i32>
+    %54 = trunci %53#0 {handshake.bb = 3 : ui32, handshake.name = "trunci0"} : <i32> to <i2>
+    %55 = constant %63#0 {handshake.bb = 3 : ui32, handshake.name = "constant4", value = -1 : i2} : <>, <i2>
+    %56 = merge %trueResult_12 {handshake.bb = 3 : ui32, handshake.name = "merge4"} : <i32>
+    %57:2 = fork [2] %56 {handshake.bb = 3 : ui32, handshake.name = "fork10"} : <i32>
+    %58 = merge %trueResult_14 {handshake.bb = 3 : ui32, handshake.name = "merge5"} : <i32>
+    %59 = merge %trueResult_16 {handshake.bb = 3 : ui32, handshake.name = "merge6"} : <i32>
+    %60 = merge %trueResult_18 {handshake.bb = 3 : ui32, handshake.name = "merge7"} : <i32>
+    %result_22, %index_23 = control_merge [%trueResult_20]  {handshake.bb = 3 : ui32, handshake.name = "control_merge2"} : [<>] to <>, <i1>
+    sink %index_23 {handshake.name = "sink4"} : <i1>
+    %61:2 = fork [2] %result_22 {handshake.bb = 3 : ui32, handshake.name = "fork11"} : <>
+    %62 = source {handshake.bb = 3 : ui32, handshake.name = "source6"} : <>
+    %63:2 = fork [2] %62 {handshake.bb = 3 : ui32, handshake.name = "fork12"} : <>
+    %64 = constant %63#1 {handshake.bb = 3 : ui32, handshake.name = "constant14", value = 3 : i32} : <>, <i32>
+    %65 = andi %54, %55 {handshake.bb = 3 : ui32, handshake.name = "andi0"} : <i2>
+    %66 = cmpi ult, %57#1, %64 {handshake.bb = 3 : ui32, handshake.name = "cmpi2"} : <i32>
+    %67:9 = fork [9] %66 {handshake.bb = 3 : ui32, handshake.name = "fork13"} : <i1>
+    %68 = constant %61#0 {handshake.bb = 3 : ui32, handshake.name = "constant6", value = false} : <>, <i1>
+    %trueResult_24, %falseResult_25 = cond_br %67#1, %68 {handshake.bb = 3 : ui32, handshake.name = "cond_br18"} : <i1>, <i1>
+    sink %falseResult_25 {handshake.name = "sink5"} : <i1>
+    %69 = extui %trueResult_24 {handshake.bb = 3 : ui32, handshake.name = "extui3"} : <i1> to <i32>
+    %70:2 = fork [2] %69 {handshake.bb = 3 : ui32, handshake.name = "fork14"} : <i32>
+    %trueResult_26, %falseResult_27 = cond_br %67#8, %60 {handshake.bb = 3 : ui32, handshake.name = "cond_br19"} : <i1>, <i32>
+    %trueResult_28, %falseResult_29 = cond_br %67#7, %51 {handshake.bb = 3 : ui32, handshake.name = "cond_br20"} : <i1>, <i32>
+    %trueResult_30, %falseResult_31 = cond_br %67#6, %53#1 {handshake.bb = 3 : ui32, handshake.name = "cond_br21"} : <i1>, <i32>
+    %trueResult_32, %falseResult_33 = cond_br %67#5, %57#0 {handshake.bb = 3 : ui32, handshake.name = "cond_br22"} : <i1>, <i32>
+    %71 = trunci %trueResult_32 {handshake.bb = 3 : ui32, handshake.name = "trunci1"} : <i32> to <i2>
+    %72 = extui %71 {handshake.bb = 3 : ui32, handshake.name = "extui4"} : <i2> to <i32>
+    %trueResult_34, %falseResult_35 = cond_br %67#4, %58 {handshake.bb = 3 : ui32, handshake.name = "cond_br23"} : <i1>, <i32>
+    %trueResult_36, %falseResult_37 = cond_br %67#3, %59 {handshake.bb = 3 : ui32, handshake.name = "cond_br24"} : <i1>, <i32>
+    %trueResult_38, %falseResult_39 = cond_br %67#0, %65 {handshake.bb = 3 : ui32, handshake.name = "cond_br25"} : <i1>, <i2>
+    %trueResult_40, %falseResult_41 = cond_br %67#2, %61#1 {handshake.bb = 3 : ui32, handshake.name = "cond_br26"} : <i1>, <>
+    %73 = merge %falseResult_29 {handshake.bb = 4 : ui32, handshake.name = "merge8"} : <i32>
+    %74 = merge %falseResult_31 {handshake.bb = 4 : ui32, handshake.name = "merge9"} : <i32>
+    %75:2 = fork [2] %74 {handshake.bb = 4 : ui32, handshake.name = "fork15"} : <i32>
+    %76 = merge %falseResult_33 {handshake.bb = 4 : ui32, handshake.name = "merge10"} : <i32>
+    %77 = merge %falseResult_35 {handshake.bb = 4 : ui32, handshake.name = "merge11"} : <i32>
+    %78 = merge %falseResult_37 {handshake.bb = 4 : ui32, handshake.name = "merge12"} : <i32>
+    %79 = merge %falseResult_27 {handshake.bb = 4 : ui32, handshake.name = "merge13"} : <i32>
+    %80 = merge %falseResult_39 {handshake.bb = 4 : ui32, handshake.name = "merge14"} : <i2>
+    %81:2 = fork [2] %80 {handshake.bb = 4 : ui32, handshake.name = "fork16"} : <i2>
+    %82 = extui %81#1 {handshake.bb = 4 : ui32, handshake.name = "extui5"} : <i2> to <i32>
+    %result_42, %index_43 = control_merge [%falseResult_41]  {handshake.bb = 4 : ui32, handshake.name = "control_merge3"} : [<>] to <>, <i1>
+    sink %index_43 {handshake.name = "sink6"} : <i1>
+    %83:2 = fork [2] %result_42 {handshake.bb = 4 : ui32, handshake.name = "fork17"} : <>
+    %84 = subi %75#1, %82 {handshake.bb = 4 : ui32, handshake.name = "subi0"} : <i32>
+    %85 = constant %83#0 {handshake.bb = 4 : ui32, handshake.name = "constant25", value = false} : <>, <i1>
+    %86 = br %85 {handshake.bb = 4 : ui32, handshake.name = "br9"} : <i1>
+    %87 = extui %86 {handshake.bb = 4 : ui32, handshake.name = "extui6"} : <i1> to <i32>
+    %88 = br %79 {handshake.bb = 4 : ui32, handshake.name = "br10"} : <i32>
+    %89 = br %73 {handshake.bb = 4 : ui32, handshake.name = "br11"} : <i32>
+    %90 = br %75#0 {handshake.bb = 4 : ui32, handshake.name = "br12"} : <i32>
+    %91 = br %76 {handshake.bb = 4 : ui32, handshake.name = "br13"} : <i32>
+    %92 = br %77 {handshake.bb = 4 : ui32, handshake.name = "br14"} : <i32>
+    %93 = br %78 {handshake.bb = 4 : ui32, handshake.name = "br15"} : <i32>
+    %94 = br %81#0 {handshake.bb = 4 : ui32, handshake.name = "br16"} : <i2>
+    %95 = br %84 {handshake.bb = 4 : ui32, handshake.name = "br17"} : <i32>
+    %96 = br %83#1 {handshake.bb = 4 : ui32, handshake.name = "br18"} : <>
+    %97 = mux %110#1 [%87, %trueResult_46] {handshake.bb = 5 : ui32, handshake.name = "mux6"} : <i1>, [<i32>, <i32>] to <i32>
+    %98:5 = fork [5] %97 {handshake.bb = 5 : ui32, handshake.name = "fork18"} : <i32>
+    %99 = mux %110#2 [%88, %trueResult_48] {handshake.bb = 5 : ui32, handshake.name = "mux7"} : <i1>, [<i32>, <i32>] to <i32>
+    %100:2 = fork [2] %99 {handshake.bb = 5 : ui32, handshake.name = "fork19"} : <i32>
+    %101 = mux %110#3 [%89, %trueResult_50] {handshake.bb = 5 : ui32, handshake.name = "mux8"} : <i1>, [<i32>, <i32>] to <i32>
+    %102 = mux %110#4 [%90, %trueResult_52] {handshake.bb = 5 : ui32, handshake.name = "mux9"} : <i1>, [<i32>, <i32>] to <i32>
+    %103 = mux %110#5 [%91, %trueResult_54] {handshake.bb = 5 : ui32, handshake.name = "mux10"} : <i1>, [<i32>, <i32>] to <i32>
+    %104 = mux %110#6 [%92, %trueResult_56] {handshake.bb = 5 : ui32, handshake.name = "mux11"} : <i1>, [<i32>, <i32>] to <i32>
+    %105 = mux %110#7 [%93, %trueResult_58] {handshake.bb = 5 : ui32, handshake.name = "mux12"} : <i1>, [<i32>, <i32>] to <i32>
+    %106:5 = fork [5] %105 {handshake.bb = 5 : ui32, handshake.name = "fork20"} : <i32>
+    %107 = mux %110#0 [%94, %trueResult_60] {handshake.bb = 5 : ui32, handshake.name = "mux13"} : <i1>, [<i2>, <i2>] to <i2>
+    %108 = mux %110#8 [%95, %trueResult_62] {handshake.bb = 5 : ui32, handshake.name = "mux14"} : <i1>, [<i32>, <i32>] to <i32>
+    %109:2 = fork [2] %108 {handshake.bb = 5 : ui32, handshake.name = "fork21"} : <i32>
+    %result_44, %index_45 = control_merge [%96, %trueResult_64]  {handshake.bb = 5 : ui32, handshake.name = "control_merge4"} : [<>, <>] to <>, <i1>
+    %110:9 = fork [9] %index_45 {handshake.bb = 5 : ui32, handshake.name = "fork22"} : <i1>
+    %111 = source {handshake.bb = 5 : ui32, handshake.name = "source7"} : <>
+    %112 = constant %111 {handshake.bb = 5 : ui32, handshake.name = "constant17", value = 3 : i32} : <>, <i32>
+    %113:5 = fork [5] %112 {handshake.bb = 5 : ui32, handshake.name = "fork23"} : <i32>
+    %114 = source {handshake.bb = 5 : ui32, handshake.name = "source8"} : <>
+    %115 = constant %114 {handshake.bb = 5 : ui32, handshake.name = "constant18", value = 1 : i32} : <>, <i32>
+    %116 = source {handshake.bb = 5 : ui32, handshake.name = "source9"} : <>
+    %117 = constant %116 {handshake.bb = 5 : ui32, handshake.name = "constant19", value = 4 : i32} : <>, <i32>
+    %118 = source {handshake.bb = 5 : ui32, handshake.name = "source10"} : <>
+    %119 = constant %118 {handshake.bb = 5 : ui32, handshake.name = "constant20", value = 2 : i32} : <>, <i32>
+    %120 = shli %100#1, %113#4 {handshake.bb = 5 : ui32, handshake.name = "shli2"} : <i32>
+    %121 = xori %100#0, %120 {handshake.bb = 5 : ui32, handshake.name = "xori0"} : <i32>
+    %122 = addi %121, %106#4 {handshake.bb = 5 : ui32, handshake.name = "addi3"} : <i32>
+    %123 = addi %122, %98#4 {handshake.bb = 5 : ui32, handshake.name = "addi4"} : <i32>
+    %124:2 = fork [2] %123 {handshake.bb = 5 : ui32, handshake.name = "fork24"} : <i32>
+    %125 = addi %98#3, %115 {handshake.bb = 5 : ui32, handshake.name = "addi5"} : <i32>
+    %126 = shli %124#1, %113#3 {handshake.bb = 5 : ui32, handshake.name = "shli3"} : <i32>
+    %127 = xori %124#0, %126 {handshake.bb = 5 : ui32, handshake.name = "xori1"} : <i32>
+    %128 = addi %127, %106#3 {handshake.bb = 5 : ui32, handshake.name = "addi6"} : <i32>
+    %129 = addi %128, %125 {handshake.bb = 5 : ui32, handshake.name = "addi7"} : <i32>
+    %130:2 = fork [2] %129 {handshake.bb = 5 : ui32, handshake.name = "fork25"} : <i32>
+    %131 = addi %98#2, %119 {handshake.bb = 5 : ui32, handshake.name = "addi8"} : <i32>
+    %132 = shli %130#1, %113#2 {handshake.bb = 5 : ui32, handshake.name = "shli4"} : <i32>
+    %133 = xori %130#0, %132 {handshake.bb = 5 : ui32, handshake.name = "xori2"} : <i32>
+    %134 = addi %133, %106#2 {handshake.bb = 5 : ui32, handshake.name = "addi9"} : <i32>
+    %135 = addi %134, %131 {handshake.bb = 5 : ui32, handshake.name = "addi10"} : <i32>
+    %136:2 = fork [2] %135 {handshake.bb = 5 : ui32, handshake.name = "fork26"} : <i32>
+    %137 = addi %98#1, %113#1 {handshake.bb = 5 : ui32, handshake.name = "addi11"} : <i32>
+    %138 = shli %136#1, %113#0 {handshake.bb = 5 : ui32, handshake.name = "shli5"} : <i32>
+    %139 = xori %136#0, %138 {handshake.bb = 5 : ui32, handshake.name = "xori3"} : <i32>
+    %140 = addi %139, %106#1 {handshake.bb = 5 : ui32, handshake.name = "addi12"} : <i32>
+    %141 = addi %140, %137 {handshake.bb = 5 : ui32, handshake.name = "addi13"} : <i32>
+    %142 = addi %98#0, %117 {handshake.bb = 5 : ui32, handshake.name = "addi14"} : <i32>
+    %143:2 = fork [2] %142 {handshake.bb = 5 : ui32, handshake.name = "fork27"} : <i32>
+    %144 = cmpi ne, %143#1, %109#1 {handshake.bb = 5 : ui32, handshake.name = "cmpi3"} : <i32>
+    %145:10 = fork [10] %144 {handshake.bb = 5 : ui32, handshake.name = "fork28"} : <i1>
+    %trueResult_46, %falseResult_47 = cond_br %145#9, %143#0 {handshake.bb = 5 : ui32, handshake.name = "cond_br27"} : <i1>, <i32>
+    sink %falseResult_47 {handshake.name = "sink7"} : <i32>
+    %trueResult_48, %falseResult_49 = cond_br %145#8, %141 {handshake.bb = 5 : ui32, handshake.name = "cond_br28"} : <i1>, <i32>
+    %146:2 = fork [2] %falseResult_49 {handshake.bb = 5 : ui32, handshake.name = "fork29"} : <i32>
+    %trueResult_50, %falseResult_51 = cond_br %145#7, %101 {handshake.bb = 5 : ui32, handshake.name = "cond_br29"} : <i1>, <i32>
+    %trueResult_52, %falseResult_53 = cond_br %145#6, %102 {handshake.bb = 5 : ui32, handshake.name = "cond_br30"} : <i1>, <i32>
+    %trueResult_54, %falseResult_55 = cond_br %145#5, %103 {handshake.bb = 5 : ui32, handshake.name = "cond_br31"} : <i1>, <i32>
+    %trueResult_56, %falseResult_57 = cond_br %145#4, %104 {handshake.bb = 5 : ui32, handshake.name = "cond_br32"} : <i1>, <i32>
+    %147:2 = fork [2] %falseResult_57 {handshake.bb = 5 : ui32, handshake.name = "fork30"} : <i32>
+    %trueResult_58, %falseResult_59 = cond_br %145#3, %106#0 {handshake.bb = 5 : ui32, handshake.name = "cond_br33"} : <i1>, <i32>
+    %trueResult_60, %falseResult_61 = cond_br %145#0, %107 {handshake.bb = 5 : ui32, handshake.name = "cond_br34"} : <i1>, <i2>
+    %trueResult_62, %falseResult_63 = cond_br %145#2, %109#0 {handshake.bb = 5 : ui32, handshake.name = "cond_br35"} : <i1>, <i32>
+    sink %falseResult_63 {handshake.name = "sink8"} : <i32>
+    %trueResult_64, %falseResult_65 = cond_br %145#1, %result_44 {handshake.bb = 5 : ui32, handshake.name = "cond_br36"} : <i1>, <>
+    %148 = mux %158#1 [%70#0, %146#1] {handshake.bb = 6 : ui32, handshake.name = "mux15"} : <i1>, [<i32>, <i32>] to <i32>
+    %149 = mux %158#2 [%70#1, %147#1] {handshake.bb = 6 : ui32, handshake.name = "mux16"} : <i1>, [<i32>, <i32>] to <i32>
+    %150 = mux %158#3 [%trueResult_26, %146#0] {handshake.bb = 6 : ui32, handshake.name = "mux17"} : <i1>, [<i32>, <i32>] to <i32>
+    %151 = mux %158#4 [%trueResult_28, %falseResult_51] {handshake.bb = 6 : ui32, handshake.name = "mux18"} : <i1>, [<i32>, <i32>] to <i32>
+    %152 = mux %158#5 [%trueResult_30, %falseResult_53] {handshake.bb = 6 : ui32, handshake.name = "mux19"} : <i1>, [<i32>, <i32>] to <i32>
+    %153 = mux %158#6 [%72, %falseResult_55] {handshake.bb = 6 : ui32, handshake.name = "mux20"} : <i1>, [<i32>, <i32>] to <i32>
+    %154 = mux %158#7 [%trueResult_34, %147#0] {handshake.bb = 6 : ui32, handshake.name = "mux21"} : <i1>, [<i32>, <i32>] to <i32>
+    %155 = mux %158#8 [%trueResult_36, %falseResult_59] {handshake.bb = 6 : ui32, handshake.name = "mux22"} : <i1>, [<i32>, <i32>] to <i32>
+    %156 = mux %158#0 [%trueResult_38, %falseResult_61] {handshake.bb = 6 : ui32, handshake.name = "mux23"} : <i1>, [<i2>, <i2>] to <i2>
+    %157:2 = fork [2] %156 {handshake.bb = 6 : ui32, handshake.name = "fork31"} : <i2>
+    %result_66, %index_67 = control_merge [%trueResult_40, %falseResult_65]  {handshake.bb = 6 : ui32, handshake.name = "control_merge5"} : [<>, <>] to <>, <i1>
+    %158:9 = fork [9] %index_67 {handshake.bb = 6 : ui32, handshake.name = "fork32"} : <i1>
+    %159:3 = fork [3] %result_66 {handshake.bb = 6 : ui32, handshake.name = "fork33"} : <>
+    %160 = constant %159#0 {handshake.bb = 6 : ui32, handshake.name = "constant26", value = 0 : i2} : <>, <i2>
+    %161 = cmpi ne, %157#1, %160 {handshake.bb = 6 : ui32, handshake.name = "cmpi4"} : <i2>
+    %162:11 = fork [11] %161 {handshake.bb = 6 : ui32, handshake.name = "fork34"} : <i1>
+    %trueResult_68, %falseResult_69 = cond_br %162#1, %149 {handshake.bb = 6 : ui32, handshake.name = "cond_br37"} : <i1>, <i32>
+    sink %falseResult_69 {handshake.name = "sink9"} : <i32>
+    %trueResult_70, %falseResult_71 = cond_br %162#2, %150 {handshake.bb = 6 : ui32, handshake.name = "cond_br38"} : <i1>, <i32>
+    sink %falseResult_71 {handshake.name = "sink10"} : <i32>
+    %163 = constant %159#1 {handshake.bb = 6 : ui32, handshake.name = "constant27", value = false} : <>, <i1>
+    %trueResult_72, %falseResult_73 = cond_br %162#10, %163 {handshake.bb = 6 : ui32, handshake.name = "cond_br39"} : <i1>, <i1>
+    sink %falseResult_73 {handshake.name = "sink11"} : <i1>
+    %164 = extui %trueResult_72 {handshake.bb = 6 : ui32, handshake.name = "extui7"} : <i1> to <i32>
+    %trueResult_74, %falseResult_75 = cond_br %162#3, %151 {handshake.bb = 6 : ui32, handshake.name = "cond_br40"} : <i1>, <i32>
+    %trueResult_76, %falseResult_77 = cond_br %162#4, %152 {handshake.bb = 6 : ui32, handshake.name = "cond_br41"} : <i1>, <i32>
+    %trueResult_78, %falseResult_79 = cond_br %162#5, %153 {handshake.bb = 6 : ui32, handshake.name = "cond_br42"} : <i1>, <i32>
+    %trueResult_80, %falseResult_81 = cond_br %162#6, %154 {handshake.bb = 6 : ui32, handshake.name = "cond_br43"} : <i1>, <i32>
+    %trueResult_82, %falseResult_83 = cond_br %162#7, %155 {handshake.bb = 6 : ui32, handshake.name = "cond_br44"} : <i1>, <i32>
+    %trueResult_84, %falseResult_85 = cond_br %162#0, %157#0 {handshake.bb = 6 : ui32, handshake.name = "cond_br45"} : <i1>, <i2>
+    sink %falseResult_85 {handshake.name = "sink12"} : <i2>
+    %trueResult_86, %falseResult_87 = cond_br %162#8, %159#2 {handshake.bb = 6 : ui32, handshake.name = "cond_br46"} : <i1>, <>
+    %trueResult_88, %falseResult_89 = cond_br %162#9, %148 {handshake.bb = 6 : ui32, handshake.name = "cond_br47"} : <i1>, <i32>
+    sink %trueResult_88 {handshake.name = "sink13"} : <i32>
+    %165 = mux %179#1 [%trueResult_68, %trueResult_92] {handshake.bb = 7 : ui32, handshake.name = "mux24"} : <i1>, [<i32>, <i32>] to <i32>
+    %166:2 = fork [2] %165 {handshake.bb = 7 : ui32, handshake.name = "fork35"} : <i32>
+    %167 = mux %179#2 [%trueResult_70, %trueResult_94] {handshake.bb = 7 : ui32, handshake.name = "mux25"} : <i1>, [<i32>, <i32>] to <i32>
+    %168:2 = fork [2] %167 {handshake.bb = 7 : ui32, handshake.name = "fork36"} : <i32>
+    %169 = mux %179#3 [%164, %trueResult_96] {handshake.bb = 7 : ui32, handshake.name = "mux26"} : <i1>, [<i32>, <i32>] to <i32>
+    %170 = mux %179#4 [%trueResult_74, %trueResult_98] {handshake.bb = 7 : ui32, handshake.name = "mux27"} : <i1>, [<i32>, <i32>] to <i32>
+    %171 = mux %179#5 [%trueResult_76, %trueResult_100] {handshake.bb = 7 : ui32, handshake.name = "mux28"} : <i1>, [<i32>, <i32>] to <i32>
+    %172 = mux %179#6 [%trueResult_78, %trueResult_102] {handshake.bb = 7 : ui32, handshake.name = "mux29"} : <i1>, [<i32>, <i32>] to <i32>
+    %173 = mux %179#7 [%trueResult_80, %trueResult_104] {handshake.bb = 7 : ui32, handshake.name = "mux30"} : <i1>, [<i32>, <i32>] to <i32>
+    %174 = mux %179#8 [%trueResult_82, %trueResult_106] {handshake.bb = 7 : ui32, handshake.name = "mux31"} : <i1>, [<i32>, <i32>] to <i32>
+    %175:2 = fork [2] %174 {handshake.bb = 7 : ui32, handshake.name = "fork37"} : <i32>
+    %176 = mux %179#0 [%trueResult_84, %trueResult_108] {handshake.bb = 7 : ui32, handshake.name = "mux32"} : <i1>, [<i2>, <i2>] to <i2>
+    %177:2 = fork [2] %176 {handshake.bb = 7 : ui32, handshake.name = "fork38"} : <i2>
+    %178 = extui %177#1 {handshake.bb = 7 : ui32, handshake.name = "extui8"} : <i2> to <i32>
+    %result_90, %index_91 = control_merge [%trueResult_86, %trueResult_110]  {handshake.bb = 7 : ui32, handshake.name = "control_merge6"} : [<>, <>] to <>, <i1>
+    %179:9 = fork [9] %index_91 {handshake.bb = 7 : ui32, handshake.name = "fork39"} : <i1>
+    %180 = source {handshake.bb = 7 : ui32, handshake.name = "source11"} : <>
+    %181 = constant %180 {handshake.bb = 7 : ui32, handshake.name = "constant22", value = 3 : i32} : <>, <i32>
+    %182 = source {handshake.bb = 7 : ui32, handshake.name = "source12"} : <>
+    %183 = constant %182 {handshake.bb = 7 : ui32, handshake.name = "constant23", value = 1 : i32} : <>, <i32>
+    %184:2 = fork [2] %183 {handshake.bb = 7 : ui32, handshake.name = "fork40"} : <i32>
+    %185 = shli %168#1, %181 {handshake.bb = 7 : ui32, handshake.name = "shli6"} : <i32>
+    %186 = xori %168#0, %185 {handshake.bb = 7 : ui32, handshake.name = "xori4"} : <i32>
+    %187 = addi %186, %175#1 {handshake.bb = 7 : ui32, handshake.name = "addi15"} : <i32>
+    %188 = addi %187, %166#1 {handshake.bb = 7 : ui32, handshake.name = "addi16"} : <i32>
+    %189 = addi %166#0, %184#1 {handshake.bb = 7 : ui32, handshake.name = "addi17"} : <i32>
+    %190 = addi %169, %184#0 {handshake.bb = 7 : ui32, handshake.name = "addi18"} : <i32>
+    %191:2 = fork [2] %190 {handshake.bb = 7 : ui32, handshake.name = "fork41"} : <i32>
+    %192 = cmpi ne, %191#1, %178 {handshake.bb = 7 : ui32, handshake.name = "cmpi5"} : <i32>
+    %193:10 = fork [10] %192 {handshake.bb = 7 : ui32, handshake.name = "fork42"} : <i1>
+    %trueResult_92, %falseResult_93 = cond_br %193#9, %189 {handshake.bb = 7 : ui32, handshake.name = "cond_br48"} : <i1>, <i32>
+    sink %falseResult_93 {handshake.name = "sink14"} : <i32>
+    %trueResult_94, %falseResult_95 = cond_br %193#8, %188 {handshake.bb = 7 : ui32, handshake.name = "cond_br49"} : <i1>, <i32>
+    %trueResult_96, %falseResult_97 = cond_br %193#7, %191#0 {handshake.bb = 7 : ui32, handshake.name = "cond_br50"} : <i1>, <i32>
+    sink %falseResult_97 {handshake.name = "sink15"} : <i32>
+    %trueResult_98, %falseResult_99 = cond_br %193#6, %170 {handshake.bb = 7 : ui32, handshake.name = "cond_br51"} : <i1>, <i32>
+    %trueResult_100, %falseResult_101 = cond_br %193#5, %171 {handshake.bb = 7 : ui32, handshake.name = "cond_br52"} : <i1>, <i32>
+    %trueResult_102, %falseResult_103 = cond_br %193#4, %172 {handshake.bb = 7 : ui32, handshake.name = "cond_br53"} : <i1>, <i32>
+    %trueResult_104, %falseResult_105 = cond_br %193#3, %173 {handshake.bb = 7 : ui32, handshake.name = "cond_br54"} : <i1>, <i32>
+    %trueResult_106, %falseResult_107 = cond_br %193#2, %175#0 {handshake.bb = 7 : ui32, handshake.name = "cond_br55"} : <i1>, <i32>
+    %trueResult_108, %falseResult_109 = cond_br %193#0, %177#0 {handshake.bb = 7 : ui32, handshake.name = "cond_br56"} : <i1>, <i2>
+    sink %falseResult_109 {handshake.name = "sink16"} : <i2>
+    %trueResult_110, %falseResult_111 = cond_br %193#1, %result_90 {handshake.bb = 7 : ui32, handshake.name = "cond_br57"} : <i1>, <>
+    %194 = mux %201#0 [%falseResult_19, %falseResult_89, %falseResult_95] {handshake.bb = 8 : ui32, handshake.name = "mux33"} : <i2>, [<i32>, <i32>, <i32>] to <i32>
+    %195 = mux %201#1 [%falseResult_9, %falseResult_75, %falseResult_99] {handshake.bb = 8 : ui32, handshake.name = "mux34"} : <i2>, [<i32>, <i32>, <i32>] to <i32>
+    %196:2 = fork [2] %195 {handshake.bb = 8 : ui32, handshake.name = "fork43"} : <i32>
+    %197 = mux %201#2 [%falseResult_11, %falseResult_77, %falseResult_101] {handshake.bb = 8 : ui32, handshake.name = "mux35"} : <i2>, [<i32>, <i32>, <i32>] to <i32>
+    %198 = mux %201#3 [%falseResult_13, %falseResult_79, %falseResult_103] {handshake.bb = 8 : ui32, handshake.name = "mux36"} : <i2>, [<i32>, <i32>, <i32>] to <i32>
+    %199 = mux %201#4 [%falseResult_15, %falseResult_81, %falseResult_105] {handshake.bb = 8 : ui32, handshake.name = "mux37"} : <i2>, [<i32>, <i32>, <i32>] to <i32>
+    %200 = mux %201#5 [%falseResult_17, %falseResult_83, %falseResult_107] {handshake.bb = 8 : ui32, handshake.name = "mux38"} : <i2>, [<i32>, <i32>, <i32>] to <i32>
+    %result_112, %index_113 = control_merge [%falseResult_21, %falseResult_87, %falseResult_111]  {handshake.bb = 8 : ui32, handshake.name = "control_merge7"} : [<>, <>, <>] to <>, <i2>
+    %201:6 = fork [6] %index_113 {handshake.bb = 8 : ui32, handshake.name = "fork44"} : <i2>
+    %202 = source {handshake.bb = 8 : ui32, handshake.name = "source13"} : <>
+    %203 = constant %202 {handshake.bb = 8 : ui32, handshake.name = "constant24", value = 1 : i32} : <>, <i32>
+    %204 = addi %200, %203 {handshake.bb = 8 : ui32, handshake.name = "addi19"} : <i32>
+    %205:2 = fork [2] %204 {handshake.bb = 8 : ui32, handshake.name = "fork45"} : <i32>
+    %206 = cmpi ne, %205#1, %196#1 {handshake.bb = 8 : ui32, handshake.name = "cmpi6"} : <i32>
+    %207:7 = fork [7] %206 {handshake.bb = 8 : ui32, handshake.name = "fork46"} : <i1>
+    %trueResult_114, %falseResult_115 = cond_br %207#6, %205#0 {handshake.bb = 8 : ui32, handshake.name = "cond_br58"} : <i1>, <i32>
+    sink %falseResult_115 {handshake.name = "sink17"} : <i32>
+    %trueResult_116, %falseResult_117 = cond_br %207#5, %194 {handshake.bb = 8 : ui32, handshake.name = "cond_br59"} : <i1>, <i32>
+    %trueResult_118, %falseResult_119 = cond_br %207#4, %196#0 {handshake.bb = 8 : ui32, handshake.name = "cond_br60"} : <i1>, <i32>
+    sink %falseResult_119 {handshake.name = "sink18"} : <i32>
+    %trueResult_120, %falseResult_121 = cond_br %207#3, %197 {handshake.bb = 8 : ui32, handshake.name = "cond_br61"} : <i1>, <i32>
+    sink %falseResult_121 {handshake.name = "sink19"} : <i32>
+    %trueResult_122, %falseResult_123 = cond_br %207#2, %198 {handshake.bb = 8 : ui32, handshake.name = "cond_br62"} : <i1>, <i32>
+    sink %falseResult_123 {handshake.name = "sink20"} : <i32>
+    %trueResult_124, %falseResult_125 = cond_br %207#1, %199 {handshake.bb = 8 : ui32, handshake.name = "cond_br63"} : <i1>, <i32>
+    sink %falseResult_125 {handshake.name = "sink21"} : <i32>
+    %trueResult_126, %falseResult_127 = cond_br %207#0, %result_112 {handshake.bb = 8 : ui32, handshake.name = "cond_br64"} : <i1>, <>
+    %208 = mux %index_129 [%7, %falseResult_117] {handshake.bb = 9 : ui32, handshake.name = "mux39"} : <i1>, [<i32>, <i32>] to <i32>
+    %result_128, %index_129 = control_merge [%falseResult_3, %falseResult_127]  {handshake.bb = 9 : ui32, handshake.name = "control_merge8"} : [<>, <>] to <>, <i1>
+    sink %result_128 {handshake.name = "sink22"} : <>
+    end {handshake.bb = 9 : ui32, handshake.name = "end0"} %208, %0#1 : <i32>, <>
+  }
+}
+

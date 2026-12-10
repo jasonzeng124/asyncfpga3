@@ -71,10 +71,13 @@ elif low:
     sys.stderr.write("rtl_bench: RTL_KEEP_DCO=1: %d DCO parameter(s) shorter than the RAM model's clock-to-out kept\n" % len(low))
 PY
 )
+# RTL_DEFS (opt-in, 2026-11-30; unset: the command as before): extra iverilog defines, e.g. a BD_SZ_ size made LONG on
+# purpose for a negative control (research/data/storetoken/: port B's setup line slowed so a reordered load would
+# read a stale word).
 # RTL_OPTIN=1 (opt-in, 2026-11-29; unset: the file list as before): cells/rtl/optin/*.v too -- the cells only a kernel
 # built with an opt-in knob instantiates (BDC_MEM_FASTFALL -> bd_mem_ff, as cells/hw/build_bench.sh adds them)
 OPTIN=""; [ "${RTL_OPTIN:-0}" = 1 ] && OPTIN=$(ls "$R"/cells/rtl/optin/*.v)
-iverilog -g2012 -gspecify -Wno-timescale -DBD_ROUTE_PS=${RTL_ROUTE_PS:-0} $DCO_DEFS -o rtl.vvp "$R/cells/sim/bd_prims_sim.v" \
+iverilog -g2012 -gspecify -Wno-timescale -DBD_ROUTE_PS=${RTL_ROUTE_PS:-0} $DCO_DEFS ${RTL_DEFS:-} -o rtl.vvp "$R/cells/sim/bd_prims_sim.v" \
     "$R"/cells/rtl/*.v $OPTIN "build/gen/${K}_kernel_bench.v" "build/gen/${K}_bench_gen.v" ps7_rtl.v \
     "$R/cells/gls/ps/ps7_bench.v" "$R/cells/gls/ps/tb_ps.v" > compile.log 2>&1 \
   || { echo "$K rtl COMPILE FAILED: $(grep -m1 -i error compile.log)"; exit 1; }
