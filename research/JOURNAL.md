@@ -16235,3 +16235,18 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   thresholds miss it), fold64 s4 PASS 10/10 both, ipow s1 PASS 17/17 both, memsum s1 PASS 5/5 both; every release had the
   result waiting (back-pressure applied to every held call). Void kernels (10 of the 38, completion outputs only) being tested
   (while_loop_3 s1), with fill s1.
+### progress 22:08 (farm: sc_v26s1 20 / 21 PASS at slow and fast, 0 runts; ouredge38_v26a 81 EDGE, 1 farm disk failure rerun here; suite_v26c filed by mistake)
+- **suite_v26c is a DUPLICATE, my error**: I filed it (15be6b3451) as the rerun of suite_v26b task 124 (sqrtsub s4) without
+  checking the journal; suite_v26br had already rerun it (17:54, done: PASS 4/4 rule-clean EQUIVALENT, sdf f264bafe). The farm
+  had submitted suite_v26c within a minute, and the README gives no way to withdraw a request, so it runs (one task, 2 cores,
+  <= 150 min). Use: if its sdf is f264bafe, the rerun reproduced the route at a later head with no flow-code change; v26_cmp.py
+  keeps reading suite_v26br. Rule for me: grep the journal and requests/ for the task before filing any rerun.
+- sc_v26s1 (corner check, v26's changed seed-1 routes): 20 of 21 rows in, all PASS at slow (x 1.0) and fast (x 0.046),
+  runts <150/500/1000 ps 0/0/0 on all 40 points; task 10 still running (53 min). Predicted 21 / 21: on track.
+- ouredge38_v26a: 81 EDGE, 1 running (task 57), task 2 (binary_search s2) FLOW-FAILED: its node's /tmp was full during the
+  rebuild ("No space left on device", edge.log), a farm failure. Rerunning it here: worktree /tmp/bot/wt_oe26 at the request's
+  commit deefbc06df, body unchanged, out /tmp/bot/lp/oe26/2 (task.txt: nextpnr 8eb763d9512916cd).
+- suite_v26b: 77 / 80 (task 124 FAILED, rerun as suite_v26br); quadrec s3, twoloops s1, video_filter s1 still running.
+- back-pressure generator (gen_bp_force.py, 15be6b3451): on void kernels (fill, while_loop_3) the acknowledge LUT also drives the
+  bench's end_hold link, and fill's o_req net carries nextpnr's name bridge_i.a_end_req; both now found (the second as the D of
+  the FSM's o_req synchroniser flop). fill s1 / while_loop_3 s1 running at fast + mid.
