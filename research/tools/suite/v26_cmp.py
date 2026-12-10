@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""v26_cmp.py [OUT_DIR] -- suite_v26 (flow v26 on the 38 headline kernels x seeds 1-4) against v25's headline rows.
+"""v26_cmp.py [OUT_DIR ...] -- suite_v26 (flow v26 on the 38 headline kernels x seeds 1-4) against v25's headline rows.
 
-Reads OUT_DIR/T/result.txt (default $SHARED/../req/suite_v26/out; a task still running is MISSING), the C-element
+Reads OUT_DIR/T/result.txt from the first OUT_DIR that has task T (default $SHARED/../req/suite_v26/out and
+.../suite_v26b/out: the request was split, tasks 1-72 and 73-152; a task still running is MISSING), the C-element
 return gate's lines in OUT_DIR/T/auto/log.txt and OUT_DIR/T/u4/auto/log.txt, and research/data/headline38/ours_v25.tsv
 (lat_ship: v25's shipped route's GLS call sum at the measured band).  Prints one row per kernel and the header's
 four predictions with their outcome so far.  Writes nothing."""
@@ -9,7 +10,7 @@ import math, os, re, sys
 from collections import defaultdict
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
-OUTD = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.environ.get("SHARED", ""), "..", "req", "suite_v26", "out")
+OUTDS = sys.argv[1:] or [os.path.join(os.environ.get("SHARED", ""), "..", "req", n, "out") for n in ("suite_v26", "suite_v26b")]
 REQ = os.path.join(REPO, "research", "cluster", "requests", "suite_v26.sh")
 X4K = {"countloop", "xorshift", "twoloops", "quadrec"}
 CHANGED = {"fold64", "horner", "if_loop_1", "image_resize", "quadrec", "share_test_2", "twoloops", "varshift",
@@ -34,6 +35,7 @@ rows = defaultdict(list)
 gate = {"fresh": 0, "neg": 0, "tasks_neg_final": []}
 status = defaultdict(int)
 for t, (k, s) in enumerate(zip(KS, SS), 1):
+    OUTD = next((d for d in OUTDS if os.path.exists(os.path.join(d, str(t), "result.txt"))), OUTDS[0])
     p = os.path.join(OUTD, str(t), "result.txt")
     line = open(p).read().strip().split("\n")[0] if os.path.exists(p) else ""
     kv = dict(re.findall(r"(\w+)=(\S+)", line))

@@ -1,5 +1,5 @@
 #!/bin/bash
-#CLUSTER array=1-152 cores=2 mem=16G time=720
+#CLUSTER array=1-72 cores=2 mem=16G time=720
 # suite_v26 (research): FLOW v26 on the 38 headline kernels x seeds 1-4, the version's own suite run (PROGRAM 2026-12-03
 # 20:30: "each later flow version that becomes the flow gets the same table"; goal 1 first: every route it ships judged).
 # v26 = v25 + bdc's literal links (96ae0cbaee: a link on a source-fired constant is W=1 on 1'b0, nothing latched) + the
@@ -9,6 +9,9 @@
 # image_resize quadrec share_test_2 twoloops varshift video_filter xorshift, and countloop's x4 form). Why all 38 and
 # not those 11: the gate acts on every build, and v25's other routes were built before it, by flow code at 7 commits
 # (v20 .. v25, research/data/headline38/smax/tasks_ours.txt); only a run at one head says what v26 ships for them.
+# SPLIT 2026-12-10 12:45 UTC: this file runs tasks 1-72, suite_v26b.sh (the same body and lists) tasks 73-152. Why: a
+# request starts only when the ones before it leave its width free, and smax_ours's last 8 tasks (56 cores) could hold
+# 152 x 2 back for hours; 72 x 2 = 144 fits beside them now.
 # Step: research/tools/suite/suite_x4.sh K S 4 4 (flow v25's step: the x2 form, then the x4 form where the x2 route's
 # O share >= 0.5). v25's headline took its 4 x4 kernels from seeds 5-8 (the replication's routes); here all are 1-4.
 # Env: srclit_u4r's (flow v24's suite env) + BDC_STORE_LOOPTOKEN_MC=1 (flow v24). nextpnr npnr_a18 8eb763d9512916cd.
