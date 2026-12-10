@@ -143,7 +143,12 @@ def main():
     integer nheld = 0, nrel = 0, nwait = 0, nlate = 0;
     time hold_ps, t_rel;
     initial begin hold_ps = 4000000; if ($value$plusargs("BP_HOLD=%%d", hold_ps)) ; $display("BPFORCE on: hold %%0d ps after the next call is accepted", hold_ps); end
-    always @(posedge o_ack_pl) if (!held) begin
+    integer off = 0, nra = 0;   // +BP_OFF=1: no forcing; only the request -> acknowledge times (BPRA, first 40 calls)
+    time t_or = 0;
+    initial if ($value$plusargs("BP_OFF=%%d", off)) ;
+    always @(posedge o_req_pl) t_or = $time;
+    always @(posedge o_ack_pl) begin nra = nra + 1; if (nra <= 40) $display("BPRA n=%%0d t=%%0t oreq_to_oack=%%0d", nra, $time, $time - t_or); end
+    always @(posedge o_ack_pl) if (!held && !off) begin
         force %(ack)s = 1'b1; held = 1'b1; nheld = nheld + 1;
     end
     always @(posedge i_ack_pl) if (held) begin

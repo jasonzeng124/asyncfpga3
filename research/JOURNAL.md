@@ -16219,3 +16219,19 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   kernel's o_req low throughout (trace). Under gsplit the harness interior is a cycle-level model, so its gate nets
   (st, latches) are not live in the trace; the whole netlist (no gsplit) is being run with the same forcing to tell a bench /
   model artifact from a kernel hazard. Nothing concluded yet; the tool is not used by any flow.
+### progress 21:54 (**ipow s1's slow-point failure is a gsplit artifact at x 1.0, where the bench harness itself fails its 83 MHz setup**; the back-pressure check moved to points where the harness meets timing: fold64 s2 FAILS, fold64 s4 / ipow s1 / memsum s1 PASS)
+- ipow s1 under back-pressure at x 1.0: gsplit FAIL 9/17 (hold_fallback), whole netlist (same build, same forcing, no gsplit)
+  PASS 17/17, all values right. Without forcing (+BP_OFF=1), request -> acknowledge over 34 calls: x 1.0 gsplit 1.4 ns median,
+  whole 34.0 ns; BENCHRES cycles 34 vs 36 per batch (latmin / latmax and values equal). At x 0.29 and x 0.046 gsplit == whole
+  exactly (ack times and every BENCHRES line). gsplit's own check at x 1.0: 27 harness flops fail setup at 12 ns (worst
+  -1330 ps), 316 cells kept at gate level; at 0.29 / 0.046 none. So gsplit is faithful where the harness meets its clock
+  (the suite's m50 draws: gsplitval_61), and not at x 1.0, where neither netlist is the board's harness anyway.
+- **Bears on:** splitcorner's slow point and the SLOW_MAX column (both x 1.0 at FCLK 12 ns): there the kernel's output
+  acknowledge comes ~30 ns earlier under gsplit than in the whole netlist, and the bench's RTZ tail is a cycle shorter per run.
+  On ipow s1 that moved neither the verdict, the values, nor latmin / latmax (the per-call figure); not checked on other kernels.
+  A clean fix is a slower bench clock at x 1.0 points (the harness is not what they measure). Not done; recorded in
+  research/tools/bp/README.md.
+- Back-pressure check at fast (x 0.046) and mid (x 0.29): fold64 s2 FAIL 0/10 at both (hold_fallback; runts 0/0/0: the monitor's
+  thresholds miss it), fold64 s4 PASS 10/10 both, ipow s1 PASS 17/17 both, memsum s1 PASS 5/5 both; every release had the
+  result waiting (back-pressure applied to every held call). Void kernels (10 of the 38, completion outputs only) being tested
+  (while_loop_3 s1), with fill s1.
