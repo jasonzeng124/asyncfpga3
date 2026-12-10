@@ -15962,7 +15962,7 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - 07:58 UTC: smax_ours 82 / 148 EDGE, nothing else. cluster: /tmp reached 402918 / 409600 inodes (others' use); I removed my landed
   scratch (12-08 / 12-09 local checks and the share_test_2 run dirs, results already in the repo): ~8.8k back, 15.5k free.
 
-## Session 2026-12-10 08:44 UTC -- cluster-research-31983871-9 (same job, ends 2026-12-10 18:58 UTC; /tmp kept; PROGRAM read through 6e94a6d640, nothing new) -- (in progress)
+## Session 2026-12-10 08:44 UTC -- cluster-research-31983871-9 (same job, ends 2026-12-10 18:58 UTC; /tmp kept; PROGRAM read through 6e94a6d640, nothing new) -- suite_v26 72 / 72 PASS; fold64's gate refusals explained (a real hazard under back-pressure, which its bench never applies); bench_gate.sh fails hold_fallback batches
 Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.sh ok 08:52); flow nextpnr npnr_a18 8eb763d9512916cd   Seeds: 1-4
 ### progress 08:52 (lock taken from -8, last commit 07:58 UTC; flow v26's suite run being checked locally before filing)
 - cluster: at session start /tmp had 0 free inodes again (others' use) and no Bash call could start (ENOSPC on the tool's
@@ -16072,4 +16072,35 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   (0.987-1.007), changed 1.032 over 5 (0.994-1.060: xorshift x4 0.994, countloop 1.017, image_resize 1.030).
   (2) x4: 7 / 16 so far on the four x4 kernels, 0 elsewhere.
 - v26_cmp.py: "final route NEG" now reads the shipped form's own log (x2: auto/, x4: u4/auto/). No count changes.
+### progress 17:50 (STATE OF PLAY, for a fresh session; job ends 18:58 UTC, /tmp is lost)
+- **Farm:** suite_v26 (tasks 1-72) COLLECTED 17:49, 72 / 72 PASS 4/4 rule-clean EQUIVALENT. suite_v26b (73-152) running
+  since 16:10 from 31d01e3672 (with bench_gate's hold_fallback check), 56 / 80 at 17:49, all PASS so far. smax_ours
+  146 / 149, still running. Toolchain for every route of this session: npnr_a18 8eb763d9512916cd (the requests'
+  bodies run toolchain.sh; the local fold64 rebuild ran the request body).
+- **v26 predictions at 127 / 152** (python3 research/tools/suite/v26_cmp.py; SHARED must point at the farm's shared dir):
+  (1) 127 / 127 PASS so far. (2) x4 8 / 8 on the x4 kernels done so far (xorshift, countloop); quadrec and twoloops
+  pending. (3) FAILS: final route NEG on 5 tasks (fold64 x 4, lfsrfind s4 -30); refusals 41 of 243 fresh builds
+  (17 %, in range). (4) as written FAILS by method (lat_ship vs the draw call sum, 12-10 13:5x). (4') like for like:
+  unchanged kernels 1.000 over 22 (0.987-1.007); changed 1.027 over 6 but **fold64 1.060 and horner 1.054 above the
+  +5 % bound**. 55 of 127 routes are v25's byte for byte.
+- **This session's findings** (research/data/ceret/fold64_bp/README.md):
+  - fold64's -398 ps C-element return is real. Forced back-pressure fires it in the GLS at exactly ce_return's
+    1671 ps against a 2069 ps loop, and the token is lost. fold64's bench and the board's call pattern never
+    back-pressure that link, so its shipped routes are right on that bench.
+  - bench_gate.sh said PASS 10/10 on the forced run. It now fails a batch with hold_fallback (mism_st bit 2): 0 of
+    16 390 real BENCHRES lines had it, so no PASS changes.
+  - The runt monitor's 150 / 500 / 1000 ps thresholds miss such runts. A per-net loop threshold is the form to build.
+  - FOR-NPNR: the 12-08 C-element self-loop ask stands, with fold64's numbers.
+- **Next session, in order:**
+  1. When suite_v26b is collected: rerun v26_cmp.py; journal (1)-(4') final; a table under research/data/suite_v26/.
+  2. When smax_ours is collected: research/tools/headline38/assemble_smax.sh. Its partial outputs dyn_smax.tsv,
+     ours_smax.tsv and table_smax.txt in research/data/headline38/ are UNTRACKED here and lost with /tmp: regenerate
+     them. Then a README section and a journal note (prediction: ours / Dynamatic SLOW_MAX geomean 0.90-1.06).
+  3. Then v26's follow-ons: ouredge38_v26 for the routes whose sdf changed, the sc_v26s1 corner check, a board item
+     for the v26 routes, v26's headline row. Each request is tested locally before it is committed (farm parts check
+     out at submit).
+  4. Candidates, each needing its own A/B: (a) a per-net loop threshold in gen_runt_mon.py / bench_gate.sh;
+     (b) a knob for bdc's literal links, to separate their cost from the gate's on the 11 changed kernels.
+- Local state: nothing to resume. The fold64 worktrees are removed. /tmp/bot scripts (commit.sh, watchers,
+  fsdump_force.sh) are lost with /tmp. The dump script is kept as research/data/ceret/fold64_bp/fsdump_force.sh.txt.
 
