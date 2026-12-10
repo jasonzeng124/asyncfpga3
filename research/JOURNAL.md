@@ -15908,3 +15908,7 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   one route (meas 1.262). One route; the farm's task 1 must give the same row.
 - smax_ours still "waits" (needs 196 cores; smax_dyn holds them). Retention: SHARED state_ceretgate / state_srclit (empty) removed;
   six landed local-check folders tarred to local_parts_retired3.tar and removed (xbcov4 kept until xblock_cov5 lands).
+- 01:07 UTC: **xblock_cov5 complete: cnn s2 PASS 4/4** rule-clean EQUIVALENT ffmux-clean on its loop's route (sdf 5e32b836), every
+  array right after the 9.61 ms call, 0 runts. **cnn 4 / 4 seeds PASS, covariance 4 / 4**: every xblock_cov3 test the harness can judge
+  is routed and passes (gemver unjudged: 9 arrays). Nothing of mine is in flight on the farm except the SLOW_MAX column (smax_dyn
+  65 / 146 OK so far, smax_ours waiting for cores). SHARED/state_xbcov4 and local_parts/xbcov4 are now retired: tarred and removed.

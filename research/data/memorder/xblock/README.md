@@ -257,7 +257,10 @@ any route but the loop's), GATE_TBATCH 4 ms (covariance) / 24 ms (cnn), GATE_NRU
 - **xblock_cov5 / 5b (GATE_NRUNS=1, from the saved loops; read 2026-12-09 20:4x UTC): cnn s1 PASS 4/4** (914bab1e, call
   9.57 ms) **and cnn s4 PASS 4/4** (33e03c8e, 9.43 ms), rule-clean EQUIVALENT, every array right after the call, 0 runts,
   each on its loop's route as predicted. cnn s2 was restarted by the farm at 18:20 and is running. **cnn: 3 / 4 seeds PASS
-  (s1, s3, s4), s2 pending; covariance 4 / 4.** No wrong array anywhere. Not shown: the in-batch repeatability check that
+  (s1, s3, s4), s2 pending; covariance 4 / 4.** No wrong array anywhere.
+  **cnn s2 (xblock_cov5 task 2, collected 2026-12-10 01:06 UTC): PASS 4/4** on its loop's route 5e32b836, rule-clean, EQUIVALENT,
+  ffmux-clean, every array right after the call (9.61 ms), 0 runts (narrowest 2.29 ns). **cnn 4 / 4 seeds PASS, covariance 4 / 4:
+  every xblock_cov3 test that the harness can judge is routed and passes** (gemver stays unjudged: 9 arrays, the host path's 8). Not shown: the in-batch repeatability check that
   GATE_NRUNS=1 gives up (s3 had it at 2 runs).
   The header's prediction: rebuilt to the loop's sdf on 7 / 7 that ran (held); 8 / 8 PASS (missed: 2 timeouts and 1
   farm failure, no wrong value); at most 2 lost to the limit on cnn (held, exactly 2); s4 was ended by the farm in 11 s with an empty log and runs again as xblock_cov4r (checks out
