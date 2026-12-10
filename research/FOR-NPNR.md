@@ -654,3 +654,7 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   back-pressure (its ack still high when the request arrives) the producer finishes first and the 1.67 ns internal
   return fires against the 2.1 ns loop. So the 2 ns self-loops remain a real cost: they make the gate refuse every
   fold64 placement. The 12-08 ask (route each C-element's self-loop first) stands.
+- (15:24 UTC) Confirmed by a negative control: with the consumer's ack held 20 ns (back-pressure), that C-element's
+  output is high for 1671 ps on every release, then drops against its 2069 ps loop, and the token is lost
+  (research/data/ceret/fold64_bp/README.md). The self-loop length is what decides it.
+

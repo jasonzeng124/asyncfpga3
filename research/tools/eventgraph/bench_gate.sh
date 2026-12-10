@@ -17,6 +17,8 @@
 # Since 2026-11-18 (research/data/suite/ifloop.md): a batch whose SIG (the fold of every run's result) has an x is not a
 # pass, and any `RAMB18 ` line in the run (the GLS RAM model's setup / hold violation, or a RAM clock that went x) fails
 # the whole run; a clean run's verdict line is unchanged.
+# Since 2026-12-10: a batch with mism_st bit 2 (hold_fallback: a transient on the kernel's o_req, captured on the bench's
+# timeout) is not a pass (research/data/ceret/fold64_bp/README.md); a clean run's verdict line is unchanged.
 # GATE_RUNTS=1 | fail (opt-in, 2026-11-19; unset: the run and the verdict line are byte-identical to before): compile
 # cells/gls/ps/gen_runt_mon.py's monitor into the run (build_ps.sh PS_RUNTS=1) and count, on every kernel steer / mux /
 # merge / C-element / link enable output (at its driver in the bits-decoded netlist), every pulse narrower than three
@@ -132,8 +134,15 @@ def right(j, e):
     if e == "void":
         return got[j]["odata"] == "00000000" and any(c == j for c, _ in memexp)
     return got[j]["odata"] == e
+# mism_st bit 2 = hold_fallback (cells/hw/gen_bench.py S_WAIT_RES): the bench's async edge latch saw the kernel's o_req
+# rise, its 2-flop sample never saw the level, and it captured on the res_wait timeout -- a transient on the output
+# request, i.e. a runt; the bench's own note says not to trust that batch. Since 2026-12-10 such a batch is not a pass:
+# fold64 s2 under forced back-pressure (research/data/ceret/fold64_bp/README.md) put a 1671 ps runt on o_req on every
+# release, against a 2069 ps C-element loop, and this gate said PASS 10/10 with 8 batches flagged here. Never seen
+# set on a real draw (0 in 16 390 BENCHRES lines of suite_v26 + smax_ours).
+hf = [j for j in got if int(got[j].get("mism_st", "0"), 16) & 4]
 ok = sum(1 for j, e in enumerate(exp) if j in got and right(j, e) and got[j]["completed"] == got[j]["n"]
-         and j not in mm and j not in xr)
+         and j not in mm and j not in xr and j not in hf)
 if ramev: ok = 0     # the RAM saw an edge it could not resolve: no batch of this run is a pass
 cyc = sum(int(got[j]["cycles"]) for j in got)
 nvoid = sum(1 for e in exp if e == "void")
@@ -182,6 +191,7 @@ print("%s %d/%d cycles %d %s%s%s" % ("PASS" if passed else "FAIL", ok, len(exp),
       (" | MISMATCH in batch(es) %s" % ",".join(map(str, sorted(mm)))) if mm else "",
       (" | MEMORY wrong in batch(es) %s" % ",".join(map(str, sorted(membad)))) if membad else "") + sys.argv[5]
       + ((" | X in a run's result (SIG) in batch(es) %s" % ",".join(map(str, sorted(xr)))) if xr else "")
+      + ((" | o_req transient (hold_fallback) in batch(es) %s" % ",".join(map(str, sorted(hf)))) if hf else "")
       + ((" | RAMB18 timing events %d" % ramev) if ramev else "")
       + ((" | memport one-hot: %d batch line(s), host reqs %d, kernel reqs %d, overlaps %d%s" % (
           len(mon), sum(int(d["host_reqs"]) for d in mon), sum(int(d["kernel_reqs"]) for d in mon),

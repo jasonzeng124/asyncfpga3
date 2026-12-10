@@ -16035,3 +16035,19 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   bound on back-pressure (an event-graph question), not a second static branch. The gate stays as it is;
   prediction (3) failed (fold64's 4 tasks) on a hazard that this bench, and the board's identical call pattern,
   cannot drive.
+### progress 15:24 (**negative control: forced back-pressure makes fold64's -398 ps return fire, a 1671 ps runt on o_req 10 / 10, and bench_gate.sh said PASS 10/10**; bench_gate now fails a batch with hold_fallback)
+- research/data/ceret/fold64_bp/README.md. Same route and GLS as above. bp_force.v holds n126_ack high after each
+  consumer ack and releases it 20 ns after the next r[1] rise (stage[0] has returned to zero by then: ureq0 = 0 at
+  every release). Q1 (n126_req = the kernel's o_req) then rises +610 and falls +2281 ps: **high 1671 ps on all 10
+  releases = ce_return.py's return to the ps, under its 2069 ps loop**. The token is lost (never acked). So the gate
+  is right and the hazard is real. fold64's bench and board call pattern never back-pressure n126, so its shipped
+  routes stand on that bench.
+- **Blind spot 1 (fixed):** the bench still printed the right odata. It captured on its res_wait timeout after an
+  async edge with no level and set hold_fallback (mism_st bit 2) on 8 / 10 batches. bench_gate.sh read only bit 0,
+  so the old verdict was PASS 10/10. research/tools/eventgraph/bench_gate.sh now fails such a batch: forced FAIL 2/10,
+  unforced line unchanged. Bit 2 was never set in 16 390 BENCHRES lines (suite_v26 3518, smax_ours 12872), so no
+  existing PASS changes. suite_v26b (still waiting, checks out the head at submit) will run with it; tasks 1-72 ran
+  without it. eventgraph's tree id changes, so memos keyed on it miss (no AUTO_CKPT parts are in flight).
+- **Blind spot 2 (not changed):** the suite's runt thresholds 150 / 500 / 1000 ps cannot see a 1671 ps runt. The
+  monitor's loop threshold (third value 0) can. A candidate for the next flow; it needs its own A/B.
+
