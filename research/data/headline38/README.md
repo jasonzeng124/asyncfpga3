@@ -168,3 +168,18 @@ table_v25.txt.
   quadrec, sqrtsub, varshift). countloop and xorshift are just under (1.492, 1.487) with route extremes above 1.5.
 - Does NOT show: silicon for the x4 routes (board item 71 waits for sc_u4s5); the shipped column (0.607) is v24's
   ship-to-ship figure carried with the same rows.
+
+## Flow v25's row with share_test_2's Dynamatic edge (2026-12-10 02:1x UTC): geomean 0.946 over 37 kernels
+
+share_test_2 had no Dynamatic row: the bits decode refused its registered B cascade (DSP48_X0Y14 BCOUT -> X0Y15 BCIN,
+AREG=BREG=1, ACASCREG=BCASCREG=1). cells/gls now models it (S9 in cells/gls/dsp_model.py, prims.v g_reg; tb_dsp_reg.v 792 /
+792, its BCOUT fault controls fail; commit 6becb0d785). Dynamatic's share_test_2 at its GLS edge, measured band, run38.sh
+locally at that commit (image nextpnr 6e5d224472232d5d, the same staged export $SHARED/dyn38/front as dynedge38_c): seeds
+1-4 OK, edges 8060 / 7660 / 8770 / 7850 ps, 2706 cycles over the call set, negctl FAIL and flip ok on each
+(dynedge38_st2.tsv). With them (dyn_v25s.tsv = dyn_v25.tsv with these 4 rows in place of its GLS-FAILED ones; ours_v25.tsv
+unchanged; table_v25s.txt): **ours / Dynamatic at the GLS edge 0.946 over 37 kernels** (0.982 over 36); share_test_2 0.253
+(0.231-0.269): ours 5526 ns per call set, Dynamatic 21878 ns. Above 1.5x unchanged: 7.
+Caveats for this row: as for every Dynamatic kernel with a multiply, its registered DSPs have no SDF arcs from nextpnr
+(nominal 1000 ps clock-to-out, no setup check), and dyn_sta.py's STA does not launch from them, so edge / STA is 1.16-1.32
+here (0.55-0.95 elsewhere); the cascade's register stage is not observable on this kernel's vectors (a one-stage-short
+BCOUT gives the same edge), so the bench is that stage's only check.

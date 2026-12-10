@@ -15925,3 +15925,8 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   every Dynamatic DSP kernel: nextpnr writes no SDF arc for a registered DSP48E1 (nominal 1000 ps clock-to-out, no setup check),
   and dyn_sta.py's STA (6219 ps) sees no DSP launch, so edge / STA is 1.296 here. gls38.sh: DYN38_IVL_DEFS (negative controls only).
   share_test_2's other Dynamatic routes (s2-s4 meas, s1-s4 SLOW_MAX) and ours at SLOW_MAX run locally next.
+### progress 02:04 (**share_test_2 joins the headline: Dynamatic 4 / 4 seeds OK at the GLS edge; v25's row over 37 kernels 0.946**; smax_dyn 109 / 146 OK)
+- Dynamatic share_test_2 s1-s4 at meas (local, the S9 model's commit 6becb0d785): edges 8060 / 7660 / 8770 / 7850 ps, all OK with
+  negctl FAIL and flip ok. dyn_v25s.tsv / table_v25s.txt: **ours / Dynamatic 0.946 over 37 kernels** (0.982 over 36);
+  share_test_2 0.253. headline38 README section added with the caveats (nominal DSP clock-to-out; cascade stage unobservable here).
+- Running locally: share_test_2 at SLOW_MAX, ours s1-s4 (b355d91c1a + smax patch) and Dynamatic s1-s4, for the SLOW_MAX column.
