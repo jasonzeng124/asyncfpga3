@@ -16250,3 +16250,20 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - back-pressure generator (gen_bp_force.py, 15be6b3451): on void kernels (fill, while_loop_3) the acknowledge LUT also drives the
   bench's end_hold link, and fill's o_req net carries nextpnr's name bridge_i.a_end_req; both now found (the second as the D of
   the FSM's o_req synchroniser flop). fill s1 / while_loop_3 s1 running at fast + mid.
+### progress 23:04 (ouredge38_v26a task 2 rerun here: binary_search s2 EDGE, ratio 0.839; the back-pressure release rule deadlocked void kernels, changed)
+- ouredge38_v26a task 2 (binary_search s2, seed 1002), rerun locally (worktree at deefbc06df, npnr_a18 8eb763d9512916cd): rebuild
+  OK at the spec's sdf f613eeb2, trimmed fasm 1714b035; EDGE d3 (first fail d4), lat_ship 15780 ns, lat_edge 13236 ns, ratio
+  0.8388 (v25's binary_search s2 row: 15864 / 13716 ns). Out: /tmp/bot/lp/oe26/2/out (to be copied with the other results).
+- **Back-pressure check, void kernels: both FAILED, and the failure was the check's.** fill s1 and while_loop_3 s1 at fast and mid:
+  MEMORY wrong in 4 / 5 and 7 / 7 batches. The force was to end 4 us after the next call was ACCEPTED (i_ack_pl), but a void
+  kernel cannot accept its next call while its completion is held: the completion is the start token passed through
+  (gen_bench.py void_completion_lines, and fill's own end join), so the start fork waits on it. No release came, each batch
+  ran to the bench's 1.2 ms timeout (fill batch 0: completed 1 of 2 calls, cycles 99958; while_loop_3: held 1, released 0).
+  fill's 23 ps runts on ustore0.udon come from those batches (the bench's ctrl reset mid-handshake), and are not read further.
+- Changed (gen_bp_force.py): the force now ends BP_HOLD after the bench REQUESTS the next call (req_core's flop, found by its
+  next-state net $0\req_core; nextpnr names its Q bridge_i.p_end_req on all 6 routes). A kernel that can take the call while
+  its output is held takes it at once (fold64 / ipow / memsum: the rule is the same up to ns); a void kernel waits for the
+  release, as it would for any slow consumer. +BP_RELACK=1 keeps the old rule. Rerunning all 6 routes (fold64 s2 / s4, ipow s1,
+  memsum s1, fill s1, while_loop_3 s1) at fast + mid; the old rows are in /tmp/bot/bp2/relack.
+- Local checks for ouredge38_v26b (quadrec s1 x4) and ouredge38_v26vf (video_filter s2): quadrec's rebuild built (build PASS, audit
+  rules running), video_filter's nextpnr at 52 min. Neither request is committed yet.

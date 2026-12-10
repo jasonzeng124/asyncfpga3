@@ -12,14 +12,18 @@ acknowledge whenever it likes), and it is the condition under which fold64 s2's 
 This module makes the consumer slow, in the GLS only (no bit of the route changes):
   * when o_ack_pl rises, it is FORCED high (the kernel sees its consumer still holding the acknowledge);
   * the bench itself is untouched: its FSM sees o_req fall, drops bench_o_ack, and issues the next call as usual;
-  * the force is released BP_HOLD ps (plusarg +BP_HOLD=, default 4000000 = 4 us) after the kernel accepts the NEXT
-    call (its input acknowledge, i_ack_pl, rises), by which time that call's result is meant to be waiting in the output link, its return to zero done.
+  * the force is released BP_HOLD ps (plusarg +BP_HOLD=, default 4000000 = 4 us) after the bench REQUESTS the next call
+    (i_req_pl, the req_core flop, rises). A kernel that can accept that call while its output is held does so at once,
+    and by the release the call's result is meant to be waiting in the output link. A void kernel cannot: its
+    completion is the start token passed through (gen_bench.py void_completion_lines), so its next call waits for the
+    release, as it would for any slow consumer. (+BP_RELACK=1: the first rule, 4 us after the next call is ACCEPTED,
+    i_ack_pl; it deadlocks every void kernel, fill s1 and while_loop_3 s1 on 12-10: no release, batch timeouts.)
 Printed:
   BPREL n= t= wait=  one line per release (first 20, then every 100th): wait = ps from the release to o_req_pl's next
                      rise, or -1 if it had already risen (cannot happen: the forced acknowledge blocks it)
   BPSUMMARY batch= held= released= waited= late= : cumulative, at every batch end (bench_busy falling); waited = releases whose o_req_pl rose within 20 ns (the result was waiting:
                      the call WAS back-pressured); late = it rose later (the call was still running at the release: that
-                     call was not back-pressured -- raise +BP_HOLD)
+                     call was not back-pressured -- raise +BP_HOLD; on a void kernel every call is late, by design)
 The verdict is bench_gate.sh's own (values, both runs equal, no hold_fallback): a token lost under back-pressure shows as
 a hold_fallback or a wrong value there.
 """
@@ -137,7 +141,21 @@ def main():
         nm = [k for k, v in nets.items() if v["bits"] == [o]]
         return "tb_ps.dut." + by_pin[pin], pin + " (as the output of %s, net %s)" % (cn, nm[0] if nm else "?")
 
+    # the bench's start request: gen_bench.py's req_core flop (i_req_pl). nextpnr may give its Q another name (on all six
+    # routes checked, bridge_i.p_end_req); its D keeps yosys's next-state name $0\req_core
+    def req_core():
+        dnets = {v["bits"][0] for k, v in nets.items() if "\\req_core" in k and len(v["bits"]) == 1}
+        ff = [(cn, c) for cn, c in cells.items() if c["connections"].get("D", [None])[0] in dnets and "Q" in c["connections"]]
+        if len(ff) != 1:
+            sys.exit("gen_bp_force: %d flops load req_core's next state (need 1)" % len(ff))
+        b = ff[0][1]["connections"]["Q"][0]
+        bel, port = drv[b]
+        pin = bel + "/" + port
+        nm = [k for k, v in nets.items() if v["bits"] == [b]]
+        return "tb_ps.dut." + by_pin[pin], pin + " (as the Q of req_core's flop %s, net %s)" % (ff[0][0], nm[0] if nm else "?")
+
     sig = {"o_ack_pl": ack_net(),
+           "i_req_pl": req_core(),
            "o_req_pl": sampled(["core_o_req", "bridge_i.o_req_pl"], "bridge_i.sync_o_req[0]"),
            "i_ack_pl": sampled(["core_i_ack", "bridge_i.i_ack_pl"], "bridge_i.sync_i_ack[0]"),
            "bench_busy": wire(["bridge_i.bench_busy"])}
@@ -161,7 +179,7 @@ def main():
     L += ["""    reg held = 1'b0, armed = 1'b0;
     integer nheld = 0, nrel = 0, nwait = 0, nlate = 0;
     time hold_ps, t_rel;
-    initial begin hold_ps = 4000000; if ($value$plusargs("BP_HOLD=%%d", hold_ps)) ; $display("BPFORCE on: hold %%0d ps after the next call is accepted", hold_ps); end
+    initial begin hold_ps = 4000000; if ($value$plusargs("BP_HOLD=%%d", hold_ps)) ; $display("BPFORCE on: hold %%0d ps after the next call is requested (+BP_RELACK=1: accepted)", hold_ps); end
     integer off = 0, nra = 0;   // +BP_OFF=1: no forcing; only the request -> acknowledge times (BPRA, first 40 calls)
     time t_or = 0;
     initial if ($value$plusargs("BP_OFF=%%d", off)) ;
@@ -170,8 +188,12 @@ def main():
     always @(posedge o_ack_pl) if (!held && !off) begin
         force %(ack)s = 1'b1; held = 1'b1; nheld = nheld + 1;
     end
-    always @(posedge i_ack_pl) if (held) begin
-        #(hold_ps);
+    integer relack = 0;   // +BP_RELACK=1: release BP_HOLD after the next call is accepted (deadlocks void kernels)
+    initial if ($value$plusargs("BP_RELACK=%%d", relack)) ;
+    event do_rel;
+    always @(posedge i_req_pl) if (held && !relack) begin #(hold_ps); -> do_rel; end
+    always @(posedge i_ack_pl) if (held && relack) begin #(hold_ps); -> do_rel; end
+    always @(do_rel) if (held) begin
         release %(ack)s; held = 1'b0; nrel = nrel + 1; t_rel = $time; armed = 1'b1;
         if (o_req_pl === 1'b1) begin
             if (nrel <= 20 || nrel %% 100 == 0) $display("BPREL n=%%0d t=%%0t wait=-1", nrel, $time);
