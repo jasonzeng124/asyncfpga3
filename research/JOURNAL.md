@@ -15947,3 +15947,6 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - share_test_2 at SLOW_MAX (local): Dynamatic s4 OK edge 15060 ps, so Dynamatic s1-s4 = 15200 / 14735 / 16410 / 15060 (x1.89 / 1.92 /
   1.87 / 1.92 of meas). Ours s3 / s4 still running (one at a time).
 - smax_ours submitted 03:59 (job 32470158, 28 at a time): 36 started, 3 EDGE so far.
+- 05:17 UTC: share_test_2 ours s3 at SLOW_MAX (local): EDGE ke, lat_edge 9648 ns (s1 / s2 / s3 = 9828 / 9324 / 9648); s4 running.
+  smax_ours 20 / 148 EDGE (no other status yet). Partial read, 9 kernels: ours / Dynamatic at SLOW_MAX over meas, per kernel
+  0.865 (gather) .. 1.039 (digitdiv); not a result until the column is complete.
