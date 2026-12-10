@@ -8,6 +8,13 @@
 set -uo pipefail
 cd "$(dirname "$0")/../../.."; H=research/data/headline38
 OO=${1:-$SHARED/../req/smax_ours/out}; DO=${2:-$SHARED/../req/smax_dyn/out}
+# The farm removes a collected request's out dir (smax_dyn's was gone by 2026-12-10 17:55 UTC; read then, it gave 5 of 150
+# Dynamatic rows and no warning). Then read the result.txt files the farm pushed to claude/cluster (results/NAME/T/).
+fromgit() { local d; d=$(mktemp -d); git fetch -q origin claude/cluster 2>/dev/null
+  for t in $(git ls-tree --name-only origin/claude/cluster "results/$1/" | xargs -n1 basename); do
+    mkdir -p "$d/$t"; git show "origin/claude/cluster:results/$1/$t/result.txt" > "$d/$t/result.txt" 2>/dev/null; done; echo "$d"; }
+[ -d "$OO" ] || { OO=$(fromgit smax_ours); echo "ours: no farm out dir, read claude/cluster results/smax_ours ($(git rev-parse --short origin/claude/cluster))"; }
+[ -d "$DO" ] || { DO=$(fromgit smax_dyn); echo "dyn: no farm out dir, read claude/cluster results/smax_dyn ($(git rev-parse --short origin/claude/cluster))"; }
 TMP=$(mktemp -d)
 for t in $(seq 1 148); do printf 'smax\t%s\t%s\n' "$t" "$(head -1 $OO/$t/result.txt 2>/dev/null)"; done > $TMP/ours.txt
 # share_test_2 (no farm task: it had no Dynamatic row until the S9 DSP cascade model) was run locally, both sides

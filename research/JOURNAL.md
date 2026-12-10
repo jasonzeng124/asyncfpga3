@@ -16115,3 +16115,18 @@ Toolchain: npnr_a18 8eb763d9512916cd (as session -9; checked below)   Seeds: non
   that commit's suite_v26b.sh, the xblock_cov4r pattern. Tested here in a worktree with the exec replaced by bash -n:
   head 31d01e3672, KS/SS[123] = sqrtsub 4, a TASK other than 124 writes FLOW-FAILED. Not run end to end here (23-46 min
   per sqrtsub task on the farm; this job ends 18:58). Read it with v26_cmp.py's extra OUT_DIR $SHARED/../req/suite_v26br/out.
+### progress 17:55 (SLOW_MAX table at smax_ours 146 / 149 committed as a PARTIAL snapshot: ours / Dynamatic at the GLS edge 0.881 over 37 kernels; smax_oursr filed for tasks 83 and 100)
+- suite_v26br was submitted 17:54 (claude/cluster 976696351d).
+- **$SHARED/../req/smax_dyn is gone** (the farm cleared the collected request's out dir). assemble_smax.sh with its defaults then
+  gave 5 of 150 Dynamatic rows and a 2-kernel geomean (0.530) with no warning. It now reads results/NAME/T/result.txt from
+  origin/claude/cluster when the out dir is missing and says so. Same table byte for byte as with the 146 files extracted by
+  hand. (This overwrote session -9's untracked partial outputs; they were partial anyway.)
+- research/data/headline38/{ours,dyn}_smax.tsv, table_smax.txt committed at 146 / 149 (ours 146 EDGE + 6 MISSING: 18 digitdiv s2
+  and 129 / 131 video_filter s1 / s3 still running; 22 digitsum s2 TIMEOUT at 12 h; 83 nested_loop s3 and 100 varshift s4
+  FAILED on their nodes in 2-5 s). Dynamatic 149 OK of 150. **Partial: geomean ours / Dynamatic at the edge 0.881 over 37
+  kernels** (shipped column 1.107); 7 kernels above 1.5x (collatz, collatz64, fold64, iterative_division, quadrec, sqrtsub,
+  varshift). Session -9's prediction was 0.90-1.06; this partial number is below it (in our favour). Not final until the
+  missing rows are in: video_filter (0.690 on 2 seeds) and digitdiv (0.475) are among our best ratios.
+- research/cluster/requests/smax_oursr.sh: tasks 83 and 100, checkout fa676894a3 (smax_ours's submit commit) and exec its
+  smax_ours.sh. Tested here in a worktree (exec replaced by bash -n): head fa676894a3, both rows' ouredge commits present,
+  any other TASK FLOW-FAILED. Task 22 (TIMEOUT at 720 min) is not rerun: the same limit would end it again.
