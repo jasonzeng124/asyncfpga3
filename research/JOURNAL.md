@@ -16065,4 +16065,11 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   image_resize s4), so the cost is not just the re-seeds. Literal links vs gate vs scatter: these numbers cannot tell
   them apart (per-seed spread ±10 %). An A/B with one of them off, same seeds, would.
 - Left: countloop s2-s4 (x4) and image_resize s1.
+### progress 17:23 (suite_v26 71 / 72, suite_v26b 47 / 80: **118 / 118 PASS 4/4 rule-clean EQUIVALENT**; smax_ours 146 / 149)
+- v26_cmp.py over both halves: 54 of the 118 routes are v25's byte for byte; gate 38 refusals in 221 fresh builds
+  (17 %). Final route NEG on 5 tasks: fold64 x 4 and lfsrfind s4 (guarded -30, raw +163: its x2 sizing loop's later
+  build refused twice, the third kept). Prediction (3) (<= 3) fails. Like for like: unchanged kernels 1.000 over 20
+  (0.987-1.007), changed 1.032 over 5 (0.994-1.060: xorshift x4 0.994, countloop 1.017, image_resize 1.030).
+  (2) x4: 7 / 16 so far on the four x4 kernels, 0 elsewhere.
+- v26_cmp.py: "final route NEG" now reads the shipped form's own log (x2: auto/, x4: u4/auto/). No count changes.
 

@@ -55,17 +55,22 @@ for t, (k, s) in enumerate(zip(KS, SS), 1):
     st = kv.get("status", "MISSING")
     clean = st == "PASS" and kv.get("draws") == "4/4" and kv.get("rule") == "clean" and kv.get("bits") == "EQUIVALENT"
     status["PASS-clean" if clean else st] += 1
-    seq = []
+    seq, ship = [], []
     for lg in (os.path.join(OUTD, str(t), "auto", "log.txt"), os.path.join(OUTD, str(t), "u4", "auto", "log.txt")):
+        g1 = []
         if os.path.exists(lg):
             for gl in open(lg):
                 m = re.search(r"CERET_GATE (ok|NEG)\b.*?worst_guarded=(-?\d+)", gl)
                 if m:
-                    seq.append((m.group(1), int(m.group(2))))
+                    g1.append((m.group(1), int(m.group(2))))
+        seq += g1
+        # the shipped form's own log decides "final route NEG" (lfsrfind s4: x2 shipped, its x4 builds refused 3 times)
+        if ("u4" in lg) == (kv.get("form") == "x4"):
+            ship = g1
     gate["fresh"] += len(seq)
     gate["neg"] += sum(1 for g in seq if g[0] == "NEG")
-    if seq and seq[-1][0] == "NEG":
-        gate["tasks_neg_final"].append("%s s%d (%d)" % (k, s, seq[-1][1]))
+    if ship and ship[-1][0] == "NEG":
+        gate["tasks_neg_final"].append("%s s%d (%d)" % (k, s, ship[-1][1]))
     sp = v25sdf.get((k, s))
     if clean and sp and re.search(r"^SDF=%s$" % re.escape(kv.get("sdf", "-")), open(os.path.join(REPO, sp)).read(), re.M):
         same.append("%s s%d" % (k, s))
