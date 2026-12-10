@@ -15900,3 +15900,11 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   first fail ke1, removed 15, lat 1212 / 1212 ns, cycles 264), as smax_dyn's did; so both halves of the column use tools that give
   the published meas numbers. smax_dyn submitted 00:00 (28 x 7 cores). smax_ours now cores=7 mem=32G (28 at a time, OE_J 7: the
   edge does not depend on it), so it starts when smax_dyn drains instead of after xblock_cov5's last task (~05 UTC).
+### progress 00:57 (SLOW_MAX column: smax_dyn 55 / 146 in, all OK with both negative controls failing; ours waits for cores)
+- smax_dyn (submitted 00:00): 55 rows OK, negctl FAIL + flip ok on each; Dynamatic's edge SLOW_MAX / meas: median 1.864, range
+  1.742-1.947 over 17 kernels so far (collatz64 lowest, carry-heavy). Not a result until the column is complete.
+- Local cross-check, smax_ours task 1 (binary_search s1 at SLOW_MAX): EDGE d4 / first fail d5, 47 elements removed, call sum 23940 ns
+  at the edge (meas 13308: x1.80), ship 30300. Against Dynamatic's s1 at SLOW_MAX (12420 ps x 1653 cycles = 20.5 us): 1.166 on this
+  one route (meas 1.262). One route; the farm's task 1 must give the same row.
+- smax_ours still "waits" (needs 196 cores; smax_dyn holds them). Retention: SHARED state_ceretgate / state_srclit (empty) removed;
+  six landed local-check folders tarred to local_parts_retired3.tar and removed (xbcov4 kept until xblock_cov5 lands).
