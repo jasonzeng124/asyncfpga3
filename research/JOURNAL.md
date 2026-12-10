@@ -15961,3 +15961,21 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   repo 26k, nothing running): the rest belongs to other users of the node's tmpfs. No local runs until it frees up.
 - 07:58 UTC: smax_ours 82 / 148 EDGE, nothing else. cluster: /tmp reached 402918 / 409600 inodes (others' use); I removed my landed
   scratch (12-08 / 12-09 local checks and the share_test_2 run dirs, results already in the repo): ~8.8k back, 15.5k free.
+
+## Session 2026-12-10 08:44 UTC -- cluster-research-31983871-9 (same job, ends 2026-12-10 18:58 UTC; /tmp kept; PROGRAM read through 6e94a6d640, nothing new) -- (in progress)
+Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.sh ok 08:52); flow nextpnr npnr_a18 8eb763d9512916cd   Seeds: 1-4
+### progress 08:52 (lock taken from -8, last commit 07:58 UTC; flow v26's suite run being checked locally before filing)
+- cluster: at session start /tmp had 0 free inodes again (others' use) and no Bash call could start (ENOSPC on the tool's
+  capture file). Done with Read / Write only: the bot's Claude settings now set CLAUDE_CODE_TMPDIR=/home/afpga/cc_tmp (env;
+  probably takes effect at the next session start), so the shell no longer needs /tmp. By 08:45 /tmp had freed itself (15 %
+  used). Then, with a shell: an emergency commit path off /tmp, /home/afpga/bot_emerg/commit.sh (a sparse --shared clone on
+  /home: LOCK, JOURNAL, BOARD-QUEUE, FOR-NPNR, data/headline38), for a lock refresh when /tmp is full again.
+- smax_ours (our SLOW_MAX column): 102 / 149 collected at 08:43; nothing else of mine on the farm. Audit (T259, 12-08), npnr
+  (12-07) and board (item 67 s2, 12-07) unchanged.
+- **Next lead: flow v26's own suite run.** v26 (v25 + literal links + the C-element return gate + the .ucap. monitor change)
+  has had no suite run (12-09 08:52: "no suite re-run filed"); the gate acts on every fresh build, and v25's headline routes
+  were built before it, by code at 7 commits. Request research/cluster/requests/suite_v26.sh: the 38 headline kernels x
+  seeds 1-4 (152 tasks), flow v25's step suite_x4.sh at this head, env = srclit_u4r's + BDC_STORE_LOOPTOKEN_MC=1; prediction
+  in its header (>= 148 PASS 4/4; x4 picked on the 4 v25 x4 kernels; final routes guarded >= 0; call sum per kernel against
+  v25's lat_ship). Local check running before it is committed (tasks 17 countloop s1, 69 image_resize s1, worktrees
+  /tmp/bot/wt_v26_17 / _69, outputs /tmp/bot/lp/v26chk): it will start only when smax_ours drains anyway.
