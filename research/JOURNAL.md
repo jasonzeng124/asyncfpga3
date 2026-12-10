@@ -15979,3 +15979,10 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   in its header (>= 148 PASS 4/4; x4 picked on the 4 v25 x4 kernels; final routes guarded >= 0; call sum per kernel against
   v25's lat_ship). Local check running before it is committed (tasks 17 countloop s1, 69 image_resize s1, worktrees
   /tmp/bot/wt_v26_17 / _69, outputs /tmp/bot/lp/v26chk): it will start only when smax_ours drains anyway.
+### progress 10:53 (suite_v26 FILED 09:52 (897e8e9779), waits for smax_ours's last tasks; local tasks 17 / 69 both PASS)
+- Local check of suite_v26 at the filed code (research/data/suite_v26/local, nextpnr 8eb763d9512916cd), farm tasks 17 / 69's
+  cross-check: **countloop s1: x2 PASS 4/4 rule-clean (3594 ns, oshare 1.000) -> x4 PASS 4/4 rule-clean EQUIVALENT, ships
+  form=x4, 2454 ns** (v25's x4 routes, seeds 5-8: 2316-2376); **image_resize s1: PASS 4/4 rule-clean EQUIVALENT, 23424 ns**
+  (v25 s1 22176, +5.6 %), on the route the gate re-placed: seed 1's first build CERET_GATE NEG (-13 ps guarded, a
+  mem_controller link stage), seed 1001 ok (+54). ceret_int_ps 409/1167 and 300/816. Worktrees and run dirs removed.
+- smax_ours 136 / 149 at 10:45, all collected rows EDGE. suite_v26 "waits" (200-core rule) until smax_ours has ended.
