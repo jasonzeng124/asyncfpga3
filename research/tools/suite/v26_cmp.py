@@ -2,7 +2,7 @@
 """v26_cmp.py [OUT_DIR ...] -- suite_v26 (flow v26 on the 38 headline kernels x seeds 1-4) against v25's headline rows.
 
 Reads OUT_DIR/T/result.txt from the first OUT_DIR that has task T (default $SHARED/../req/suite_v26/out and
-.../suite_v26b/out: the request was split, tasks 1-72 and 73-152; a task still running is MISSING), the C-element
+.../suite_v26b/out and .../suite_v26br/out: the request was split, tasks 1-72 and 73-152, and 124 rerun; a task still running is MISSING), the C-element
 return gate's lines in OUT_DIR/T/auto/log.txt and OUT_DIR/T/u4/auto/log.txt, and research/data/headline38/ours_v25.tsv
 (lat_ship: v25's shipped route's GLS call sum at the measured band).  Prints one row per kernel and the header's
 four predictions with their outcome so far.  Writes nothing."""
@@ -10,7 +10,29 @@ import math, os, re, sys
 from collections import defaultdict
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
-OUTDS = sys.argv[1:] or [os.path.join(os.environ.get("SHARED", ""), "..", "req", n, "out") for n in ("suite_v26", "suite_v26b")]
+
+
+def outdir(n):
+    """The farm's out dir of request n, or, once the farm has removed it (smax_dyn's was gone by 12-10 17:55 UTC, and
+    a missing dir reads as MISSING rows with no warning), the files this script reads from what the farm pushed to
+    origin/claude/cluster (results/n/T/)."""
+    d = os.path.join(os.environ.get("SHARED", ""), "..", "req", n, "out")
+    if os.path.isdir(d):
+        return d
+    import subprocess, tempfile
+    t = tempfile.mkdtemp(prefix="v26cmp_")
+    subprocess.run(["git", "-C", REPO, "fetch", "-q", "origin", "claude/cluster"], stderr=subprocess.DEVNULL)
+    a = subprocess.run(["git", "-C", REPO, "archive", "origin/claude/cluster", "--"] +
+                       ["results/%s/*/%s" % (n, f) for f in ("result.txt", "auto/log.txt", "u4/auto/log.txt")],
+                       capture_output=True)
+    if a.returncode == 0:
+        subprocess.run(["tar", "-x", "-C", t], input=a.stdout)
+    print("%s: no farm out dir, read origin/claude/cluster results/%s" % (n, n), file=sys.stderr)
+    return os.path.join(t, "results", n)
+
+
+# suite_v26br: suite_v26b's task 124 again (node failure, 12-10); a task is read from the first dir that has it
+OUTDS = sys.argv[1:] or [outdir(n) for n in ("suite_v26", "suite_v26b", "suite_v26br")]
 REQ = os.path.join(REPO, "research", "cluster", "requests", "suite_v26.sh")
 X4K = {"countloop", "xorshift", "twoloops", "quadrec"}
 CHANGED = {"fold64", "horner", "if_loop_1", "image_resize", "quadrec", "share_test_2", "twoloops", "varshift",

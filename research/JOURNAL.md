@@ -16130,3 +16130,11 @@ Toolchain: npnr_a18 8eb763d9512916cd (as session -9; checked below)   Seeds: non
 - research/cluster/requests/smax_oursr.sh: tasks 83 and 100, checkout fa676894a3 (smax_ours's submit commit) and exec its
   smax_ours.sh. Tested here in a worktree (exec replaced by bash -n): head fa676894a3, both rows' ouredge commits present,
   any other TASK FLOW-FAILED. Task 22 (TIMEOUT at 720 min) is not rerun: the same limit would end it again.
+### progress 17:56 (v26_cmp.py reads claude/cluster when a farm out dir is gone, and suite_v26br; at 128 / 152: 128 / 128 PASS 4/4 rule-clean EQUIVALENT)
+- Same trap as smax_dyn for the next session's step 1: suite_v26 was collected 17:49 and its out dir will go the same way.
+  v26_cmp.py's default dirs are now suite_v26, suite_v26b, suite_v26br, each from $SHARED/../req/NAME/out or, if that is
+  gone, from `git archive origin/claude/cluster results/NAME/*/{result.txt,auto/log.txt,u4/auto/log.txt}` (one stderr
+  line says so). Checked: suite_v26 read from the branch copy and from the farm's dir gives the same output, byte for byte.
+- At 18:01: 128 / 152 PASS 4/4 rule-clean EQUIVALENT, 24 MISSING (23 of suite_v26b running + task 124 in suite_v26br).
+  (3) final route NEG still 5 (fold64 x4, lfsrfind s4); refusals 41 / 243 fresh builds. Like for like (4'): unchanged
+  1.000 over 22, changed 1.027 over 6 (fold64 1.060, horner 1.054 above +5 %). Unchanged from session -9's 17:50 note.
