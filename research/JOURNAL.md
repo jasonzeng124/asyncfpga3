@@ -15999,3 +15999,18 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   by sdf; research/data/suite_v26/v25_suite_rows.tsv), and v26_cmp.py prints both; I judge (4) on the like-for-like ratio, with
   the same bounds, and keep the lat_ship column beside it.
 - smax_ours 144 / 149.
+### progress 14:37 (suite_v26 52 / 72 all PASS 4/4 rule-clean; **fold64: the C-element return gate refused all 12 of its fresh builds, so all 4 seeds ship NEG** -- and the GLS sees no runt)
+- v26_cmp.py at 52 / 72: 52 / 52 PASS 4/4 rule-clean EQUIVALENT; 29 routes = v25's; gate 19 refusals in 94 fresh builds (20 %);
+  like for like (v26 / v25 suite line) 1.000 on 8 complete unchanged kernels (0.998-1.001), 1.042 on 2 changed (1.023-1.060).
+- **fold64 (s1-s4, tasks 41-44): every build CERET_GATE NEG** (3 per seed: the seed, S + 1000, S + 2000), so each kept its third
+  route below 0 guarded: -43 / -1100 / -716 / -278 ps; **raw (unguarded) worst internal return on the shipped routes -53 .. +67,
+  and -398 / -348 ps on s2 / s3 at FAST_MIN (-440 / -326 at SLOW_MAX)**. The cells are link stages' bd_c2n whose own feedback loop
+  is 0.6-2.1 ns (ordinary 150-450 ps): fold64's 64-bit latch arrays on the C-element's output net, the 12-08 mechanism
+  (research/data/ceret/srcfork/README.md), here on pipe stages, not literal links. s2's worst: ulink_n126.many.stage[1] loop
+  2069 / return 1671, the return through its own uack chain, stage[0]'s C-element and rdly. **Re-placing does not fix it on
+  this kernel; prediction (3) (<= 3 tasks NEG) already fails (4).**
+- **Yet the GLS shows nothing:** s2's 4 draws report runts <150/500/1000 ps 0/0/0 on 553 watched nets, narrowest 2237 ps, PASS
+  10/10 EQUIVALENT. On 12-08 sl_raw's -28 ps showed up as 12-214 ps dips. So either the static return path cannot fire as
+  ce_return.py times it (a false path, or a pin the C-element does not switch on), or the monitor does not watch these nets.
+  Next: rebuild fold64 s2's v26 route here and dump that C-element's pins in one draw (srcfork's dump_n23.v method).
+- FOR-NPNR follow-up written (the 12-08 ask, with fold64's numbers).

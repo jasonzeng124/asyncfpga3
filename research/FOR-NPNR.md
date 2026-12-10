@@ -638,3 +638,12 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   is a whole build + in-place sizing (4-11 min on these, an hour on the big kernels). A route where every C-element's
   self-loop is short would let the gate refuse nothing. research/data/ceret/srcfork/README.md has the cells, loops and
   returns of every refusal (the logs: results/ceretgate/T/auto/log.txt, "CERET_GATE" lines).
+
+## 2026-12-10 14:5x UTC -- follow-up to 12-08 20:5x (C-element self-loops): fold64 has it on every placement
+- Flow v26 (= v25 + literal links + a C-element return gate in auto_size.sh that re-places a fresh build whose guarded
+  internal return is < 0, up to two re-seeds) on fold64 s1-s4 (suite_v26 tasks 41-44, nextpnr 8eb763d9512916cd): all
+  12 fresh builds refused. Shipped worst internal return (raw, FAST_MIN) -53 / -398 / -348 / +67 ps; the self loops are
+  0.6-2.1 ns on link stages' bd_c2n whose O6 drives a 64-bit latch array (s2: ulink_n126.many.stage[1].u.ctl.u.u
+  loop 2069 ps, return 1671). So re-placing cannot fix this kernel; routing the self-loop first (your call) would.
+- Not settled on my side: the GLS shows no runt on these routes (0 under 1 ns on 553 nets), so the static return may
+  be over-reported there; I am checking it with a pin dump and will write the answer here.
