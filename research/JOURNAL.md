@@ -16194,3 +16194,14 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   slow and fast, EQUIVALENT, runts 0/0/0; ipow s1 PASS 17/17 both, 0/0/0. ouredge38_v26a's task 6 (countloop s1 x4) EDGE d1:
   lat_ship 2412, lat_edge 2232 ns (ratio 0.925); task 39 (ipow s1) in its ladder.
 - sc_v26s1: array 1-21, cores 2, time 240 (sc_v22s1: median 0.26 h, max 2.55 h). Prediction in the header: 21 / 21 PASS both points.
+### progress 20:05 (**SLOW_MAX column final: ours / Dynamatic at the GLS edge 0.881 over 37 kernels**, the same 7 above 1.5x; predicted 0.90-1.06)
+- smax_oursr done (nested_loop s3 EDGE 22596 ns, varshift s4 EDGE 8976 ns). assemble_smax.sh over smax_ours + smax_oursr's two:
+  ours 150 EDGE + 2 TIMEOUT at 12 h (digitdiv s2, digitsum s2: not rerun, the same limit would end them), Dynamatic 149 / 150.
+  Geomean 0.881 (measured band on the same routes 0.946); per kernel SLOW_MAX / meas 0.931 geomean (0.581 while_loop_3 ..
+  1.037 digitdiv). README section "The SLOW_MAX column"; table_smax.txt / ours_smax.tsv recommitted (final).
+- Side lead started while the farm runs (goal 1): **the suite's bench never back-pressures a kernel's output** (gen_bench.py:
+  o_ack_pl = (busy ? bench_o_ack : ctrl_o_ack) & o_req_pl, and the next call is issued after it falls), which is how fold64's
+  NEG C-element return stayed invisible to every GLS. research/tools/bp/gen_bp_force.py (a PS_MON_GEN generator) holds o_ack_pl
+  high in the GLS until BP_HOLD after the next call is accepted: a slow but legal consumer, no bit of the route changed;
+  bpcheck.sh = splitcorner.sh with it. Being run locally on fold64 s2 (must FAIL: the 12-10 negative control), fold64 s4 and
+  ipow s1 (v26 specs). Not committed yet.

@@ -183,3 +183,22 @@ Caveats for this row: as for every Dynamatic kernel with a multiply, its registe
 (nominal 1000 ps clock-to-out, no setup check), and dyn_sta.py's STA does not launch from them, so edge / STA is 1.16-1.32
 here (0.55-0.95 elsewhere); the cascade's register stage is not observable on this kernel's vectors (a one-stage-short
 BCOUT gives the same edge), so the bench is that stage's only check.
+
+## The SLOW_MAX column, flow v25's routes (2026-12-10 20:1x UTC): ours / Dynamatic at the GLS edge 0.881 over 37 kernels
+
+Both sides' edges searched again with every arc at prjxray's SLOW_MAX (PROGRAM 2026-12-03 20:30: "one column at the measured
+band, one at SLOW_MAX"): ours by smax_ours (149 tasks) + smax_oursr (tasks 83 / 100, which failed on their nodes in 2-5 s),
+Dynamatic by smax_dyn (146) + share_test_2 s1-4 run locally (smax/local). research/tools/headline38/assemble_smax.sh with
+OURS_OUT = smax_ours's out dir with smax_oursr's 83 / 100 linked in; the Dynamatic side from claude/cluster (its out dir is gone).
+Files: ours_smax.tsv, dyn_smax.tsv, table_smax.txt. nextpnr 8eb763d9512916cd (ours), the image's 6e5d224472232d5d (Dynamatic).
+- **Geomean ours / Dynamatic, both at the GLS edge: 0.881 over 37 kernels** (digitsum folded into digitdiv); the measured-band
+  row on the same routes (table_v25s.txt) is 0.946. Per kernel, SLOW_MAX ratio / measured-band ratio: geomean 0.931,
+  0.581 (while_loop_3) to 1.037 (digitdiv). Shipped column 1.108.
+- **Above 1.5x: the same 7** as at the measured band (collatz, collatz64, fold64, iterative_division, quadrec, sqrtsub, varshift).
+- Rows: ours 150 EDGE, 2 MISSING: tasks 18 (digitdiv s2) and 22 (digitsum s2) ran to the 12 h limit (TIMEOUT), not rerun
+  (digitdiv's row stands on 3 seeds). Dynamatic 149 OK of 150. Controls (measured band, must equal v25's rows): ours 149
+  fill s1 EDGE 1212 ns, Dynamatic 147 OK 9605 ps.
+- **Prediction (session -9, 12-10): 0.90-1.06. Missed, in our favour** (0.881). As a partial at 146 / 149 it already read 0.881;
+  video_filter's last two seeds moved its row 0.690 -> 0.686 and the geomean not at all.
+- Does not show: why our side gains at SLOW_MAX (each side's edge moves with the arcs on its own critical paths; no
+  breakdown was made), anything on silicon (item 64 / 65 measure each side's model error at the band, not at SLOW_MAX).
