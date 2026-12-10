@@ -16205,3 +16205,17 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   high in the GLS until BP_HOLD after the next call is accepted: a slow but legal consumer, no bit of the route changed;
   bpcheck.sh = splitcorner.sh with it. Being run locally on fold64 s2 (must FAIL: the 12-10 negative control), fold64 s4 and
   ipow s1 (v26 specs). Not committed yet.
+### progress 21:24 (back-pressure check, first local results: **fold64 s2 FAILS under a slow consumer at both points (the 12-10 negative control, reproduced generically); fold64 s4 PASSES both; ipow s1 FAILS at the slow point** -- cause being traced)
+- research/tools/bp/gen_bp_force.py (PS_MON_GEN): holds the kernel's output acknowledge high until BP_HOLD (4 us) after the next
+  call is accepted. The ack net is found structurally (the one LUT reading bench_o_ack and ctrl_o_ack that drives only kernel
+  cells: fold64's is named bridge_i.udut.n126_ack, ipow's bridge_i.o_ack_pl). bpcheck.sh = splitcorner.sh with it (v26 specs,
+  npnr_a18 8eb763d9512916cd, local /tmp/bot/bp1).
+  | route | slow (x1.0, lines .854) | fast (x.046, lines 0) | releases with the result waiting |
+  |---|---|---|---|
+  | fold64 s2 (seed 2002, ceret -398) | FAIL 1/10 hold_fallback | FAIL 0/10 hold_fallback | 9/10, 10/10 |
+  | fold64 s4 (seed 2004, ceret +67) | PASS 10/10 | PASS 10/10 | 17/19, 19/19 |
+  | ipow s1 | FAIL 9/17 hold_fallback | PASS 17/17 | (threshold 5 ns was too tight at slow: 5.3 ns) |
+- ipow s1's slow failure: in a held call the bench raised bench_o_ack ~41 ns after the kernel accepted the call, with the
+  kernel's o_req low throughout (trace). Under gsplit the harness interior is a cycle-level model, so its gate nets
+  (st, latches) are not live in the trace; the whole netlist (no gsplit) is being run with the same forcing to tell a bench /
+  model artifact from a kernel hazard. Nothing concluded yet; the tool is not used by any flow.

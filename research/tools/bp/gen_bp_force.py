@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+"""gen_bp_force.py ROUTED_JSON NETS_MAP OUT.v -- back-pressure at the kernel's output, for one route's GLS (a PS_MON_GEN
+generator for cells/gls/ps/build_ps.sh; research/tools/bp/README.md).
+
+The suite's bench is a fast consumer: gen_bench.py drives the kernel's output acknowledge as
+    o_ack_pl = (bench_busy ? bench_o_ack : ctrl_o_ack) & o_req_pl
+so the acknowledge returns to zero the moment the kernel's request does, and the next call is issued only after that.
+No call ever finds its output link still held by the consumer. A slow consumer is legal four-phase (it may lower its
+acknowledge whenever it likes), and it is the condition under which fold64 s2's C-element return fires
+(research/data/ceret/fold64_bp/README.md: a 1671 ps runt on o_req against its 2069 ps loop, the token lost).
+
+This module makes the consumer slow, in the GLS only (no bit of the route changes):
+  * when o_ack_pl rises, it is FORCED high (the kernel sees its consumer still holding the acknowledge);
+  * the bench itself is untouched: its FSM sees o_req fall, drops bench_o_ack, and issues the next call as usual;
+  * the force is released BP_HOLD ps (plusarg +BP_HOLD=, default 4000000 = 4 us) after the kernel accepts the NEXT
+    call (its input acknowledge, i_ack_pl, rises), by which time that call's result is meant to be waiting in the output link, its return to zero done.
+Printed:
+  BPREL n= t= wait=  one line per release (first 20, then every 100th): wait = ps from the release to o_req_pl's next
+                     rise, or -1 if it had already risen (cannot happen: the forced acknowledge blocks it)
+  BPSUMMARY batch= held= released= waited= late= : cumulative, at every batch end (bench_busy falling); waited = releases whose o_req_pl rose within 20 ns (the result was waiting:
+                     the call WAS back-pressured); late = it rose later (the call was still running at the release: that
+                     call was not back-pressured -- raise +BP_HOLD)
+The verdict is bench_gate.sh's own (values, both runs equal, no hold_fallback): a token lost under back-pressure shows as
+a hold_fallback or a wrong value there.
+"""
+import json, sys
+
+
+def main():
+    rj, nmap, out = sys.argv[1:4]
+    m = list(json.load(open(rj))["modules"].values())[0]
+    nets, cells = m["netnames"], m["cells"]
+    drv = {}
+    for c in cells.values():
+        bel = c["attributes"].get("NEXTPNR_BEL")
+        for p, d in c.get("port_directions", {}).items():
+            if d == "output" and bel:
+                for b in c["connections"][p]:
+                    drv[b] = (bel, p)
+    by_pin = {}
+    for line in open(nmap):
+        if line.startswith("#"):
+            continue
+        w, _, n = line.strip().partition(" ")
+        by_pin.setdefault(n, w)
+    import os
+    syn, syncells, alias = {}, {}, {}
+    sj = rj.replace("_routed.json", ".json")
+    if os.path.exists(sj):   # the synthesised netlist (kept by the flow's own builds; board_rebuild.sh does not keep it)
+        mods = json.load(open(sj))["modules"]
+        synm = [v for v in mods.values() if v.get("attributes", {}).get("top")][0]
+        syn, syncells = synm["netnames"], synm["cells"]
+        for n, v in syn.items():
+            for i, b in enumerate(v["bits"]):
+                alias.setdefault(b, []).append(n if len(v["bits"]) == 1 else "%s[%d]" % (n, i))
+
+    # an RTL name -> the routed net at its driver pin (cells/gls/ps/gen_bench_mon.py's wire(), with a list of names
+    # tried in the routed netlist first: nextpnr keeps one name per net, and the bench top's own wires survive)
+    def wire(names):
+        b = None; used = None
+        for c in names:
+            if c in nets and len(nets[c]["bits"]) == 1:
+                b = nets[c]["bits"][0]; used = c
+                break
+        rtl = names[-1]
+        if b is None and rtl in syn:
+            for c in alias[syn[rtl]["bits"][0]]:
+                if c in nets:
+                    b = nets[c]["bits"][0]; used = c
+                    break
+        if b is None and rtl in syn:
+            sb = syn[rtl]["bits"][0]
+            for cn, c in syncells.items():
+                for p, d in c.get("port_directions", {}).items():
+                    if d == "output" and sb in c["connections"].get(p, []) and cn in cells:
+                        k = c["connections"][p].index(sb)
+                        b = cells[cn]["connections"][p][k]; used = "driver cell %s.%s" % (cn, p)
+                        break
+                if b is not None:
+                    break
+        if b is None:
+            sys.exit("gen_bp_force: no net for any of %s in %s" % (names, rj))
+        if b not in drv:
+            sys.exit("gen_bp_force: net %s has no placed driver" % used)
+        bel, port = drv[b]
+        pin = bel + "/" + port
+        if pin not in by_pin:
+            sys.exit("gen_bp_force: %s -> %s not in %s" % (used, pin, nmap))
+        return "tb_ps.dut." + by_pin[pin], pin + " (as " + used + ")"
+
+    # the kernel's output acknowledge: the ONE LUT that reads both bench_o_ack and ctrl_o_ack (gen_bench.py's o_ack_pl
+    # mux) and drives only kernel cells (bridge_i.udut.*). nextpnr keeps one name per net, so the net may carry the
+    # kernel's own name (fold64 s2: bridge_i.udut.n126_ack) rather than bridge_i.o_ack_pl.
+    def ack_net():
+        need = [nets[x]["bits"][0] for x in ("bridge_i.bench_o_ack", "bridge_i.ctrl_o_ack") if x in nets]
+        if len(need) < 2:
+            return wire(["bridge_i.o_ack_pl"])
+        found = []
+        for cn, cv in cells.items():
+            ins = [b for p, bb in cv["connections"].items() if cv["port_directions"][p] == "input" for b in bb]
+            if not all(b in ins for b in need):
+                continue
+            for p, bb in cv["connections"].items():
+                if cv["port_directions"][p] != "output":
+                    continue
+                for o in bb:
+                    sinks = [c2 for c2, v2 in cells.items() for p2, b2 in v2["connections"].items()
+                             if v2["port_directions"][p2] == "input" and o in b2]
+                    if sinks and all(c2.startswith("bridge_i.udut.") for c2 in sinks):
+                        found.append((cn, p, o))
+        if len(found) != 1:
+            sys.exit("gen_bp_force: %d LUTs read bench_o_ack and ctrl_o_ack and drive only kernel cells (need 1): %s" % (len(found), found))
+        cn, p, o = found[0]
+        bel, port = drv[o]
+        pin = bel + "/" + port
+        if pin not in by_pin:
+            sys.exit("gen_bp_force: ack %s -> %s not in %s" % (cn, pin, nmap))
+        nm = [k for k, v in nets.items() if v["bits"] == [o]]
+        return "tb_ps.dut." + by_pin[pin], pin + " (as the output of %s, net %s)" % (cn, nm[0] if nm else "?")
+
+    sig = {"o_ack_pl": ack_net(),
+           "o_req_pl": wire(["core_o_req", "bridge_i.o_req_pl"]),
+           "i_ack_pl": wire(["core_i_ack", "bridge_i.i_ack_pl"]),
+           "bench_busy": wire(["bridge_i.bench_busy"])}
+    import os as _os
+    extra = []
+    for nm in [x for x in _os.environ.get("BP_TRACE_NETS", "").split(",") if x]:
+        if nm in nets:
+            b = nets[nm]["bits"][0]
+        elif nm in cells:
+            b = [bb[0] for p, bb in cells[nm]["connections"].items() if cells[nm]["port_directions"][p] == "output"][0]
+        else:
+            sys.exit("gen_bp_force: BP_TRACE_NETS: no net or cell %s" % nm)
+        bel, port = drv[b]
+        extra.append(("x%d" % len(extra), "tb_ps.dut." + by_pin[bel + "/" + port], nm))
+    tr = [("oack", "o_ack_pl"), ("oreq", "o_req_pl"), ("iack", "i_ack_pl")] + [(k, k) for k, _, _ in extra]
+    L = ["// GENERATED by research/tools/bp/gen_bp_force.py for one route -- do not check in."]
+    L += ["// %s = %s" % (k, p) for k, (_, p) in sig.items()]
+    L += ["`timescale 1ps/1ps", "module bp_force;"]
+    L += ["    wire %s = %s;" % (k, w) for k, (w, _) in sig.items()]
+    L += ["    wire %s = %s;   // traced: %s" % (k, w, nm) for k, w, nm in extra]
+    L += ["""    reg held = 1'b0, armed = 1'b0;
+    integer nheld = 0, nrel = 0, nwait = 0, nlate = 0;
+    time hold_ps, t_rel;
+    initial begin hold_ps = 4000000; if ($value$plusargs("BP_HOLD=%%d", hold_ps)) ; $display("BPFORCE on: hold %%0d ps after the next call is accepted", hold_ps); end
+    always @(posedge o_ack_pl) if (!held) begin
+        force %(ack)s = 1'b1; held = 1'b1; nheld = nheld + 1;
+    end
+    always @(posedge i_ack_pl) if (held) begin
+        #(hold_ps);
+        release %(ack)s; held = 1'b0; nrel = nrel + 1; t_rel = $time; armed = 1'b1;
+        if (o_req_pl === 1'b1) begin
+            if (nrel <= 20 || nrel %% 100 == 0) $display("BPREL n=%%0d t=%%0t wait=-1", nrel, $time);
+            armed = 1'b0;
+        end
+    end
+    always @(posedge o_req_pl) if (armed) begin
+        armed = 1'b0;
+        if ($time - t_rel <= 20000) nwait = nwait + 1; else nlate = nlate + 1;
+        if (nrel <= 20 || nrel %% 100 == 0) $display("BPREL n=%%0d t=%%0t wait=%%0d", nrel, t_rel, $time - t_rel);
+    end
+    integer ntr = 0;   // +BP_TRACE=N: every edge of the traced nets from the N-th hold to 200 ns after the N-th release
+    time t_end = 0;
+    initial if ($value$plusargs("BP_TRACE=%%d", ntr)) ;
+    always @(%(trev)s) if (ntr > 0 && ((held && nheld == ntr) || (nrel == ntr && $time - t_rel < 200000)))
+        $display("BPT t=%%0t %(trfmt)s held=%%b", $time, %(trargs)s, held);
+    integer nb = 0;
+    always @(negedge bench_busy) begin nb = nb + 1;
+        $display("BPSUMMARY batch=%%0d held=%%0d released=%%0d waited=%%0d late=%%0d hold_ps=%%0d", nb, nheld, nrel, nwait, nlate, hold_ps); end
+endmodule""" % {"ack": sig["o_ack_pl"][0], "trev": " or ".join(v for _, v in tr),
+               "trfmt": " ".join("%s=%%b" % k for k, _ in tr), "trargs": ", ".join(v for _, v in tr)}]
+    open(out, "w").write("\n".join(L) + "\n")
+
+
+if __name__ == "__main__":
+    main()
