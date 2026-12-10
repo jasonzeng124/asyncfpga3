@@ -16182,3 +16182,10 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   routes byte for byte and keep their v25 edge rows. ouredge38_v26a (the v24 body with this list; cores 2, time 360 from past
   ouredge tasks: median 1.1 h, max 4.3 h outside video_filter) is being run locally on tasks 6 (countloop s1, x4) and 39
   (ipow s1) before it is committed (worktree /tmp/bot/wt_oe26, /tmp/bot/lp/oe26).
+### progress 19:23 (ouredge38_v26a FILED: our GLS edge on the 83 v26 routes that differ from v25's; local rebuilds of tasks 6 / 39 hit their sdf)
+- Local check (body at 31204e040a, npnr_a18 8eb763d9512916cd): countloop s1 (x4, MLIR override to the u4 fixture) board_rebuild OK
+  at the spec's sdf 9790e108, trimmed fasm 726532df; ipow s1 OK at e41beada, fasm 6d5e8a6e. Both filled into their specs. Their
+  GLS ladders are still running here (/tmp/bot/lp/oe26).
+- Request: array 1-83, cores 2, time 360 (owner 12-10 18:05: past ouredge tasks median 1.1 h, max 4.3 h outside video_filter).
+  Prediction in its header: 83 / 83 EDGE; the headline row over 37 kernels 0.946 -> 0.95 (0.93-0.97); the same 7 above 1.5x +-1.
+- smax_ours finished (149 / 149 by status.txt, 19:2x); smax_oursr (task 100, varshift s4) still running: the SLOW_MAX table waits for it.
