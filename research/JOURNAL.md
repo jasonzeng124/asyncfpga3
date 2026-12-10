@@ -15959,3 +15959,5 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   and mean nothing; only the edge column counts. smax_ours 57 / 148 EDGE, nothing else yet.
 - 07:15 UTC: smax_ours 73 / 148 EDGE, nothing else. cluster: /tmp at 370k / 409600 inodes used but only ~36k visible to me (mine:
   repo 26k, nothing running): the rest belongs to other users of the node's tmpfs. No local runs until it frees up.
+- 07:58 UTC: smax_ours 82 / 148 EDGE, nothing else. cluster: /tmp reached 402918 / 409600 inodes (others' use); I removed my landed
+  scratch (12-08 / 12-09 local checks and the share_test_2 run dirs, results already in the repo): ~8.8k back, 15.5k free.
