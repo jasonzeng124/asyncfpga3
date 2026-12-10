@@ -16021,15 +16021,17 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   Per token, from stage[1]'s C-element output (n126_req) rising: a[1] rises +424 ps every time; **stage[0]'s u_req falls
   +4843 .. +13852 ps; r[1] falls +5695 .. +14704 ps**; the consumer's ack +28 .. +38 ns. Shortest pulse on the 6 nets:
   2217 ps (ack1's normal pulse). The self loop the gate times is 2069 ps. So r[1] falls 3.6 ns after the loop has settled.
-- Why: ce_return.py times the return as Q -> own uack chain -> a[1] -> stage[0]'s C-element -> rdly -> r[1]. That treats
-  stage[0]'s other input (u_req) as already low. But stage[0] is a C-element: c falls only when a[1] is high AND u_req is
-  low, and u_req (umux9's request, through its 5-LUT udly chain) may fall only after the mux has seen c rise (the
-  4-phase protocol). In this route that producer path is the longer branch by ~4 ns. **The internal return is a lower
-  bound; the true return is the max of the two branches.** Nothing in the GLS contradicts the gate's model: the path
-  it times never fires first.
-- Consequence: the gate refused fold64's 12 builds for a path that the producer's own RTZ outruns. This is not a reason
-  to drop the gate: a producer with a short ack -> RTZ path (a bare C-element stage) would make the same -398 live.
-  The fix belongs in ce_return.py: return_eff = max(internal, c-rise -> producer -> u_req-fall), both at FAST_MIN with
-  GUARD_LO, the producer branch taken as its shortest path over every input of the producer. Not done in this session (it
-  changes what the gate refuses; it needs its own A/B and a negative control where the producer path is short).
-- The gate stays as it is for v26. prediction (3) failed (fold64's 4 tasks), and this is why.
+- Why it does not fire here: stage[0] is a C-element, so c falls only when a[1] is high AND its other input u_req
+  (umux9's request, through its 5-LUT udly chain) is low, and u_req may fall only after the mux has seen c rise. In
+  this bench stage[1] fires 808 ps after c rises (its ack is already low), so the producer's RTZ is the later branch,
+  by ~4 ns.
+- **But the gate is right in general (corrected 15:16; the first version of this entry, 359a5e9166, proposed
+  return_eff = max(internal, producer branch), which is unsound).** If stage[1] is held by its ack (back-pressure:
+  r[1] rises while the consumer's ack is still high), stage[0] completes its RTZ meanwhile, u_req is already low when
+  the ack drops, and Q -> a[1] -> c -> r[1] is then exactly the path that fires: 1276 ps at FAST_MIN here against a
+  2069 ps loop, a runt. Whether that can happen is a property of the environment (can the next token reach stage[1]
+  within ~4.8 ns of the consumer's ack?), not of the C-element. On fold64's n126 it cannot: one token per call,
+  the consumer's ack pulse is 2.2 ns and the calls are microseconds apart. A sound relaxation therefore needs a
+  bound on back-pressure (an event-graph question), not a second static branch. The gate stays as it is;
+  prediction (3) failed (fold64's 4 tasks) on a hazard that this bench, and the board's identical call pattern,
+  cannot drive.
