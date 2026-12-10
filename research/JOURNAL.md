@@ -15950,3 +15950,10 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - 05:17 UTC: share_test_2 ours s3 at SLOW_MAX (local): EDGE ke, lat_edge 9648 ns (s1 / s2 / s3 = 9828 / 9324 / 9648); s4 running.
   smax_ours 20 / 148 EDGE (no other status yet). Partial read, 9 kernels: ours / Dynamatic at SLOW_MAX over meas, per kernel
   0.865 (gather) .. 1.039 (digitdiv); not a result until the column is complete.
+- 06:29 UTC: **share_test_2 at SLOW_MAX complete locally, both sides 4 / 4:** ours s1-s4 EDGE ke (each spec's sdf rebuilt), lat_edge
+  9828 / 9324 / 9648 / 9936 ns; Dynamatic s1-s4 OK, edges 15200 / 14735 / 16410 / 15060 ps x 2706 cycles. ours / Dynamatic **0.233**
+  (range 0.210-0.249) against 0.253 at meas. Rows in research/data/headline38/smax/local (README: commits, toolchains, the DSP
+  caveat: the registered DSP48E1's clock-to-out is the model's nominal 1000 ps, not an SDF arc, so SLOW_MAX does not scale it,
+  which flatters Dynamatic here). assemble_smax.sh reads them and compares against table_v25s (37 kernels). Note for the column:
+  its "shipped" columns pair ours at SLOW_MAX with Dynamatic at nextpnr's sign-off period, so at this corner they mix models
+  and mean nothing; only the edge column counts. smax_ours 57 / 148 EDGE, nothing else yet.
