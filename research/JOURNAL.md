@@ -16162,3 +16162,9 @@ Toolchain: npnr_a18 8eb763d9512916cd (as session -9; checked below)   Seeds: non
 - v26_cmp.py on the live farm dirs at 18:39: 135 PASS 4/4 rule-clean EQUIVALENT, 17 MISSING (running or queued), no other
   status. (3) final route NEG still 5 (fold64 x4, lfsrfind s4); 42 refusals in 257 fresh builds (16 %). (4') like for like:
   unchanged 1.000 over 25 (0.987-1.007), changed 1.027 over 6. The state of play at 17:57 stands.
+### progress 18:40 (PROGRAM read through d25582f766: the owner's 18:05 note on farm request sizing)
+- New PROGRAM section (owner, 18:05): set `time` to about 3x what tasks of that kind took (status.txt), not 720; ask for the
+  cores used (2-3 for smax-style tasks, not 7); memory likewise. It applies to requests filed from now on; nothing to redo.
+  This session's two requests went in before it and are already submitted, unchanged: suite_v26br (cores=2, time=720; sqrtsub
+  tasks took 23-46 min, so 150 would follow the note) and smax_oursr (cores=7, time=720; the note's own example: 2-3 cores and
+  ~3x the 0.9 h median). **Next session: size every new request this way** (e.g. ouredge38_v26, sc_v26s1).
