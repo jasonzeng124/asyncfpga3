@@ -16168,3 +16168,17 @@ Toolchain: npnr_a18 8eb763d9512916cd (as session -9; checked below)   Seeds: non
   This session's two requests went in before it and are already submitted, unchanged: suite_v26br (cores=2, time=720; sqrtsub
   tasks took 23-46 min, so 150 would follow the note) and smax_oursr (cores=7, time=720; the note's own example: 2-3 cores and
   ~3x the 0.9 h median). **Next session: size every new request this way** (e.g. ouredge38_v26, sc_v26s1).
+
+## Session 2026-12-10 19:08 UTC -- cluster-research-32542562-1 (new job 32542562, ends 2026-12-12 19:03 UTC; fresh /tmp; PROGRAM read through d25582f766, nothing new) -- (in progress)
+Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.sh ok 19:05); flow nextpnr npnr_a18 8eb763d9512916cd   Seeds: 1-4
+### progress 19:08 (lock taken: the previous job's session -10 had cleared it; v26's follow-ons started from what is in)
+- Farm at 19:05 (claude/cluster c8625ee8d3): suite_v26b 68 / 80, suite_v26br done, smax_ours 148 / 149, smax_oursr 1 / 2. Audit:
+  T259 (12-08) unchanged, no REFUTED / OVERSTATED. v26_cmp.py at 19:1x: 140 / 152 PASS 4/4 rule-clean EQUIVALENT, 12 MISSING
+  (running: quadrec x4, video_filter x4, twoloops x3, varshift x1), none failed.
+- **v26 specs**: research/data/suite/board/v26, 141 routes (every finished PASS 4/4 rule-clean task; mk_board_specs.py --all
+  --inplace --stagefix --part-env suite_v26.sh on one part dir whose x4-shipped tasks take u4/auto; the 9 x4 specs then get
+  MLIR=cloud/fixtures/frontend_u4/K/..., the fixture suite_x4.sh built them from). FASM=00000000 everywhere until a rebuild reports it.
+- **83 of the 141 differ from the v25 headline row's spec (sdf)**: research/data/ouredge38/tasks_v26.txt, part v26a. 58 are v25's
+  routes byte for byte and keep their v25 edge rows. ouredge38_v26a (the v24 body with this list; cores 2, time 360 from past
+  ouredge tasks: median 1.1 h, max 4.3 h outside video_filter) is being run locally on tasks 6 (countloop s1, x4) and 39
+  (ipow s1) before it is committed (worktree /tmp/bot/wt_oe26, /tmp/bot/lp/oe26).
