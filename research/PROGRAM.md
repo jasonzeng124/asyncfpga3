@@ -4,6 +4,21 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Owner, 2026-12-10 18:05 UTC: farm requests -- set `time` and `cores` from what the tasks have really used
+
+Routine housekeeping, nothing urgent, and nothing to redo: it applies to the requests you file from now on. (Written by the
+owner's general session at his request, from Slurm accounting on Engaging on 12-10.)
+- `smax_ours` (cores=7, time=720): 140 finished tasks took a median of 0.9 h and at most 5.5 h, and used about 2 of their
+  7 cores. Two tasks ran past 8 and 11 hours; a hung task holds its cores until the limit, here 84 core-hours each.
+- Over two days the finished farm tasks used 55 % of the cores they asked for and 30-50 % of the memory.
+- In December about a quarter of the farm's core-hours (about 6300 of 23000) went to tasks that ran to their time limit:
+  about 240 tasks, most of them on 12-01 to 12-04.
+- So, as research/cluster/README.md says: set `time` to about three times what tasks of that kind have taken (the run
+  times are in each request's status.txt), not to 720. With no history, start from the default or file one task first.
+- Ask for the cores a task uses: 2 or 3 for smax-style tasks, not 7. Memory the same way.
+- Where a step can hang, a `timeout` around it inside the script ends the task early with a reason in `$OUT`. That is
+  optional; the `time` value is what matters.
+
 ## Owner, 2026-12-07 17:45 UTC: storage that does not grow with time -- "O(1) (or maybe O(log t)) storage rather than O(t)"
 
 The desktop's disk filled on 12-07, from the board's and npnr's run folders. The owner's rule now covers everything that
