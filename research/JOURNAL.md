@@ -16105,3 +16105,6 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   fsdump_force.sh) are lost with /tmp. The dump script is kept as research/data/ceret/fold64_bp/fsdump_force.sh.txt.
 
 ### progress 17:50 (session end: suite_v26b and smax_ours still running on the farm; the state of play above stands; lock cleared)
+
+## Session 2026-12-10 17:52 UTC -- cluster-research-31983871-10 (same job, ends 2026-12-10 18:58 UTC; /tmp kept; ~65 min left) -- (in progress)
+Toolchain: npnr_a18 8eb763d9512916cd (as session -9; checked below)   Seeds: none run here
