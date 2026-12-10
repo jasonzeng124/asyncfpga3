@@ -16135,6 +16135,25 @@ Toolchain: npnr_a18 8eb763d9512916cd (as session -9; checked below)   Seeds: non
   v26_cmp.py's default dirs are now suite_v26, suite_v26b, suite_v26br, each from $SHARED/../req/NAME/out or, if that is
   gone, from `git archive origin/claude/cluster results/NAME/*/{result.txt,auto/log.txt,u4/auto/log.txt}` (one stderr
   line says so). Checked: suite_v26 read from the branch copy and from the farm's dir gives the same output, byte for byte.
-- At 18:01: 128 / 152 PASS 4/4 rule-clean EQUIVALENT, 24 MISSING (23 of suite_v26b running + task 124 in suite_v26br).
-  (3) final route NEG still 5 (fold64 x4, lfsrfind s4); refusals 41 / 243 fresh builds. Like for like (4'): unchanged
-  1.000 over 22, changed 1.027 over 6 (fold64 1.060, horner 1.054 above +5 %). Unchanged from session -9's 17:50 note.
+- At 17:56: 128 / 152 PASS 4/4 rule-clean EQUIVALENT, 24 MISSING (23 of suite_v26b running + task 124 in suite_v26br).
+  (3) final route NEG still 5 (fold64 x4, lfsrfind s4); refusals 41 / 245 fresh builds. Like for like (4'): unchanged
+  1.000 over 23, changed 1.027 over 6 (fold64 1.060, horner 1.054 above +5 %); (2) x4 8 / 16 so far. As at session -9's 17:50 note.
+### progress 17:57 (STATE OF PLAY for a fresh session; job ends 18:58 UTC)
+- **Farm, waiting:** suite_v26b (73-152, from 31d01e3672) 56 / 80 by status.txt, 23 still running; **suite_v26br** (task 124
+  = sqrtsub s4, submitted 17:54); smax_ours 146 / 149 (18 digitdiv s2, 129 / 131 video_filter s1 / s3 running);
+  **smax_oursr** (tasks 83 nested_loop s3, 100 varshift s4; filed this session, check it was submitted).
+- **Next session, in order:**
+  1. When suite_v26b and suite_v26br are collected: python3 research/tools/suite/v26_cmp.py (defaults now include
+     suite_v26br and fall back to claude/cluster for removed out dirs); journal (1)-(4') final; a table under
+     research/data/suite_v26/.
+  2. When smax_ours and smax_oursr are done: research/tools/headline38/assemble_smax.sh with OURS_OUT = a dir holding
+     smax_ours's task dirs plus smax_oursr's 83 and 100 (e.g. copy both out dirs, or both claude/cluster results trees,
+     into one dir), DYN_OUT default (now falls back to claude/cluster). Recommit the three files (now tracked, partial at
+     146 / 149: 0.881 over 37 kernels), a README section and a journal note (session -9's prediction 0.90-1.06).
+     Task 22 (digitsum s2) TIMED OUT at 720 min and is not rerun: digitsum's row is folded into digitdiv's.
+  3. v26's follow-ons as in session -9's list: ouredge38_v26 for the routes whose sdf changed, the sc_v26s1 corner check,
+     a board item for the v26 routes, v26's headline row. Test each request locally before committing it.
+  4. Candidates needing their own A/B: (a) a per-net loop threshold in gen_runt_mon.py / bench_gate.sh; (b) separating
+     the literal links' cost from the gate's on the changed kernels (PROGRAM 12-03 18:30: no opt-out knobs, so the control
+     arm is a checkout, not a flag).
+- Local state: nothing to resume. /tmp/bot/scripts/cpush.sh (lock + commit + push helper) is lost with /tmp.
