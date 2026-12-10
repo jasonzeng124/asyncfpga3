@@ -15957,3 +15957,5 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   which flatters Dynamatic here). assemble_smax.sh reads them and compares against table_v25s (37 kernels). Note for the column:
   its "shipped" columns pair ours at SLOW_MAX with Dynamatic at nextpnr's sign-off period, so at this corner they mix models
   and mean nothing; only the edge column counts. smax_ours 57 / 148 EDGE, nothing else yet.
+- 07:15 UTC: smax_ours 73 / 148 EDGE, nothing else. cluster: /tmp at 370k / 409600 inodes used but only ~36k visible to me (mine:
+  repo 26k, nothing running): the rest belongs to other users of the node's tmpfs. No local runs until it frees up.
