@@ -31,9 +31,22 @@ with open(os.path.join(REPO, "research", "data", "headline38", "ours_v25.tsv")) 
         if d.get("lat_ship", "NA") not in ("NA", ""):
             v25[d["kernel"]].append(float(d["lat_ship"]))
 
+# like for like: v25's own suite lines (research/tools/suite/v25_suite_rows.py, every one matched to its spec by sdf).
+# lat_ship (above) is ouredge's GLS of the rebuilt spec at the measured band, a different measurement: the header's
+# prediction (4) named it before this was seen (journal 12-10 13:5x), so both are printed.
+v25s = defaultdict(list)
+v25sdf = {}
+with open(os.path.join(REPO, "research", "data", "suite_v26", "v25_suite_rows.tsv")) as f:
+    h2 = f.readline().rstrip("\n").split("\t")
+    for l in f:
+        d = dict(zip(h2, l.rstrip("\n").split("\t")))
+        v25sdf[(d["kernel"], int(d["seed"]))] = d["spec"]
+        if d["sdf_match"] == "yes" and d["lat_call_sum_ns"] != "NA":
+            v25s[d["kernel"]].append(float(d["lat_call_sum_ns"]))
 rows = defaultdict(list)
 gate = {"fresh": 0, "neg": 0, "tasks_neg_final": []}
 status = defaultdict(int)
+same = []
 for t, (k, s) in enumerate(zip(KS, SS), 1):
     OUTD = next((d for d in OUTDS if os.path.exists(os.path.join(d, str(t), "result.txt"))), OUTDS[0])
     p = os.path.join(OUTD, str(t), "result.txt")
@@ -53,12 +66,16 @@ for t, (k, s) in enumerate(zip(KS, SS), 1):
     gate["neg"] += sum(1 for g in seq if g[0] == "NEG")
     if seq and seq[-1][0] == "NEG":
         gate["tasks_neg_final"].append("%s s%d (%d)" % (k, s, seq[-1][1]))
+    sp = v25sdf.get((k, s))
+    if clean and sp and re.search(r"^SDF=%s$" % re.escape(kv.get("sdf", "-")), open(os.path.join(REPO, sp)).read(), re.M):
+        same.append("%s s%d" % (k, s))
     lat = float(kv["lat_call_sum_ns"]) if clean and "lat_call_sum_ns" in kv else None
     rows[k].append((s, st if not clean else "PASS", kv.get("form", "?"), lat, "".join("N" if g[0] == "NEG" else "." for g in seq)))
 
 print("status over %d tasks: %s" % (len(KS), dict(status)))
-print("%-20s %-4s %-14s %-10s %9s %9s %7s  gate" % ("kernel", "chg", "status", "forms", "v26 mean", "v25 mean", "ratio"))
+print("%-20s %-4s %-14s %-6s %9s %9s %7s %9s %7s  gate" % ("kernel", "chg", "status", "forms", "v26 mean", "v25 suite", "ratio", "v25 ship", "ratio"))
 ratios, ratios_u, ratios_c, x4_ok, x4_other = [], [], [], 0, 0
+sr, sr_u, sr_c = [], [], []
 for k in sorted(rows):
     r = rows[k]
     sts = ",".join(sorted(set(x[1] for x in r)))
@@ -71,11 +88,14 @@ for k in sorted(rows):
     m26 = sum(lats) / len(lats) if lats else None
     m25 = sum(v25[k]) / len(v25[k]) if v25.get(k) else None
     rat = m26 / m25 if (m26 and m25) else None
+    ms = sum(v25s[k]) / len(v25s[k]) if v25s.get(k) else None
+    rs = m26 / ms if (m26 and ms) else None
     if rat and len(lats) == 4:
         ratios.append(rat); (ratios_c if k in CHANGED else ratios_u).append(rat)
-    print("%-20s %-4s %-14s %-10s %9s %9s %7s  %s" % (k, "yes" if k in CHANGED else "", sts[:14], forms,
-          "%.0f" % m26 if m26 else "-", "%.0f" % m25 if m25 else "-", "%.3f" % rat if rat else "-",
-          " ".join(x[4] or "-" for x in sorted(r))))
+        sr.append(rs); (sr_c if k in CHANGED else sr_u).append(rs)
+    print("%-20s %-4s %-14s %-6s %9s %9s %7s %9s %7s  %s" % (k, "yes" if k in CHANGED else "", sts[:14], forms,
+          "%.0f" % m26 if m26 else "-", "%.0f" % ms if ms else "-", "%.3f" % rs if rs else "-",
+          "%.0f" % m25 if m25 else "-", "%.3f" % rat if rat else "-", " ".join(x[4] or "-" for x in sorted(r))))
 gm = lambda v: math.exp(sum(math.log(x) for x in v) / len(v)) if v else float("nan")
 print()
 print("(1) PASS 4/4 rule-clean EQUIVALENT: %d / %d (predicted >= 148)" % (status["PASS-clean"], len(KS)))
@@ -83,6 +103,10 @@ print("(2) x4 on the 4 v25 x4 kernels: %d / 16 (predicted >= 14); x4 elsewhere: 
 print("(3) gate: %d fresh builds, %d refused (%.0f %%; predicted 5-35 %%); final route NEG on %d task(s) %s (predicted <= 3)"
       % (gate["fresh"], gate["neg"], 100.0 * gate["neg"] / max(gate["fresh"], 1), len(gate["tasks_neg_final"]),
          gate["tasks_neg_final"]))
+print("routes byte-identical to v25's (same sdf): %d of %d PASS tasks" % (len(same), status["PASS-clean"]))
+rng = lambda v: "%.3f-%.3f" % (min(v), max(v)) if v else "-"
+print("(4') like for like, v26 / v25 suite line: geomean %.3f over %d; unchanged %.3f over %d, range %s; changed %.3f over %d, range %s"
+      % (gm(sr), len(sr), gm(sr_u), len(sr_u), rng(sr_u), gm(sr_c), len(sr_c), rng(sr_c)))
 print("(4) call sum v26 / v25 per kernel (complete kernels only): geomean %.3f over %d (predicted 0.97-1.02); unchanged "
       "netlists %.3f over %d, range %s (predicted each 0.94-1.06); changed %.3f over %d, range %s (predicted each 0.92-1.05)"
       % (gm(ratios), len(ratios), gm(ratios_u), len(ratios_u),

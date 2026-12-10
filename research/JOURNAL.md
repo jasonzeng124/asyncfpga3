@@ -15986,3 +15986,16 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   (v25 s1 22176, +5.6 %), on the route the gate re-placed: seed 1's first build CERET_GATE NEG (-13 ps guarded, a
   mem_controller link stage), seed 1001 ok (+54). ceret_int_ps 409/1167 and 300/816. Worktrees and run dirs removed.
 - smax_ours 136 / 149 at 10:45, all collected rows EDGE. suite_v26 "waits" (200-core rule) until smax_ours has ended.
+### progress 13:41 (suite_v26 30 / 72: all PASS 4/4 rule-clean EQUIVALENT; 23 of the 30 routes are v25's byte for byte; split at 12:4x)
+- 12:43 UTC: suite_v26 split (3a5bc4ad60) so it need not wait for smax_ours's last 8 tasks: tasks 1-72 here (submitted 12:43,
+  job 32509314, 72 at a time), 73-152 as suite_v26b (waits; same body and lists). Both check out code identical to the
+  local check's.
+- **First 30 tasks (11 kernels): 30 / 30 PASS 4/4 rule-clean EQUIVALENT; 23 routes byte-identical to v25's (same sdf);** the gate
+  refused 4 of 45 fresh builds (9 %), every final route ok; x2 everywhere so far (no x4 kernel yet).
+- **Correction to my own prediction (4):** it compares against ours_v25.tsv's lat_ship, which is ouredge's GLS of the rebuilt spec
+  at the measured band, not the suite line's draw call sum; on the 5 complete unchanged kernels that reads +1.7 .. +3.6 %
+  while the like-for-like ratio is 0.998-1.000 (the same routes). So (4) as written measures the two methods' offset, not v26.
+  research/tools/suite/v25_suite_rows.py now gives every v25 route's own suite line (152 / 152 found, each matched to its spec
+  by sdf; research/data/suite_v26/v25_suite_rows.tsv), and v26_cmp.py prints both; I judge (4) on the like-for-like ratio, with
+  the same bounds, and keep the lat_ship column beside it.
+- smax_ours 144 / 149.
