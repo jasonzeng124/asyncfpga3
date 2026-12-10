@@ -651,6 +651,6 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   fold64's bench, but the gate is not over-reporting. A pin dump of s2's route (FAST_MIN, 20 tokens) shows stage[0]'s
   other input (the producer mux's request) falling 4.8-13.9 ns after the C-element fires, so r[1] falls >= 5.7 ns
   after, against a 2.1 ns self loop. That holds only because the C-element fires as soon as its request arrives. Under
-  back-pressure (its ack still high when the request arrives) the producer finishes first and the 1.3 ns internal
+  back-pressure (its ack still high when the request arrives) the producer finishes first and the 1.67 ns internal
   return fires against the 2.1 ns loop. So the 2 ns self-loops remain a real cost: they make the gate refuse every
   fold64 placement. The 12-08 ask (route each C-element's self-loop first) stands.

@@ -16028,7 +16028,7 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - **But the gate is right in general (corrected 15:16; the first version of this entry, 359a5e9166, proposed
   return_eff = max(internal, producer branch), which is unsound).** If stage[1] is held by its ack (back-pressure:
   r[1] rises while the consumer's ack is still high), stage[0] completes its RTZ meanwhile, u_req is already low when
-  the ack drops, and Q -> a[1] -> c -> r[1] is then exactly the path that fires: 1276 ps at FAST_MIN here against a
+  the ack drops, and Q -> a[1] -> c -> r[1] is then exactly the path that fires: return 1671 ps against a
   2069 ps loop, a runt. Whether that can happen is a property of the environment (can the next token reach stage[1]
   within ~4.8 ns of the consumer's ack?), not of the C-element. On fold64's n126 it cannot: one token per call,
   the consumer's ack pulse is 2.2 ns and the calls are microseconds apart. A sound relaxation therefore needs a
