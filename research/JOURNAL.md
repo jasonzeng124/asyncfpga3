@@ -16267,3 +16267,17 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   memsum s1, fill s1, while_loop_3 s1) at fast + mid; the old rows are in /tmp/bot/bp2/relack.
 - Local checks for ouredge38_v26b (quadrec s1 x4) and ouredge38_v26vf (video_filter s2): quadrec's rebuild built (build PASS, audit
   rules running), video_filter's nextpnr at 52 min. Neither request is committed yet.
+### progress 23:56 (ouredge38_v26b FILED; back-pressure under the request rule: 5 of 6 as expected, fill s1 HANGS when its result is really held)
+- ouredge38_v26b (c84b402e48): quadrec s1 s2 s4 + twoloops s3 s4 (x4), cores 2, time 480. Local task 1 (quadrec s1): rebuild at
+  the spec's sdf 7287cd27, fasm 2a83fde7, EDGE ratio 0.920, lat_edge 3180 ns: +9.7 % on v25's seeds 5-8 mean (2898 ns),
+  already outside the +-8 % in the header (written before that result; left as written). video_filter s2-s4: specs committed,
+  request ouredge38_v26vf waits for its local check (nextpnr > 1 h).
+- Back-pressure, release 4 us after the next call is REQUESTED (gen_bp_force.py 762521425b), npnr_a18 8eb763d9512916cd, fast /
+  mid: fold64 s2 FAIL 0/10 both (hold_fallback; the negative control still fails); fold64 s4 PASS 10/10, ipow s1 PASS 17/17,
+  memsum s1 PASS 5/5 (as under the old rule, every release with the result waiting); while_loop_3 s1 PASS 7/7 both (void; every
+  call waits for the release: late 13 / 13, by design); **fill s1 FAIL 3/5 both points**, runts 0: batches 3 (n=1) and 4 (n=0)
+  HANG on their 2nd call. Those are the only batches whose next result was waiting at the release (waited 1, late 5: fill's
+  longer calls outrun the 4 us hold, so they were not back-pressured at all). fill's out0 is a join of the select's result
+  and memEnd, forked to the bench's out0 and to the bench's a_end sink (uend0_ujoin / uend0_ufork), so its output ack is a
+  C-element of o_ack_pl and a_end_ack. Whether the hang is the kernel's or the forcing's is not known yet: a trace of hold 7
+  (BP_TRACE=7 on the join's inputs, the fork's ack, a_end_ack, req_core, bench_o_ack) is running.
