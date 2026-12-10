@@ -16189,3 +16189,8 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - Request: array 1-83, cores 2, time 360 (owner 12-10 18:05: past ouredge tasks median 1.1 h, max 4.3 h outside video_filter).
   Prediction in its header: 83 / 83 EDGE; the headline row over 37 kernels 0.946 -> 0.95 (0.93-0.97); the same 7 above 1.5x +-1.
 - smax_ours finished (149 / 149 by status.txt, 19:2x); smax_oursr (task 100, varshift s4) still running: the SLOW_MAX table waits for it.
+### progress 19:40 (sc_v26s1 FILED: corner check on v26's 21 changed seed-1 routes; local fold64 s1 / ipow s1 PASS at both points, 0 runts; local countloop s1 x4 EDGE)
+- Local (worktree at deefbc06df, npnr_a18 8eb763d9512916cd): splitcorner fold64 s1 (seed 2001, the gate's re-place) PASS 10/10
+  slow and fast, EQUIVALENT, runts 0/0/0; ipow s1 PASS 17/17 both, 0/0/0. ouredge38_v26a's task 6 (countloop s1 x4) EDGE d1:
+  lat_ship 2412, lat_edge 2232 ns (ratio 0.925); task 39 (ipow s1) in its ladder.
+- sc_v26s1: array 1-21, cores 2, time 240 (sc_v22s1: median 0.26 h, max 2.55 h). Prediction in the header: 21 / 21 PASS both points.
