@@ -16355,3 +16355,15 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - whole_rejudge.sh fixed before its first result: it took env/ps_vec.hex as the vectors, but bench_gate.sh builds with no
   vector file, so that is gen_vectors.py's default set (9 batches instead of image_resize's 2). VECFILE is now an argument;
   the image_resize s1 check is rerunning with research/data/suite/vec/image_resize.hex.
+### progress 03:22 (**bp_v26s1: 35 / 35 routes PASS at fast and mid** (quadrec s1 still running); 13 of them were never really back-pressured -- rerun with long holds)
+- Farm rows + dot2 s1's mid point rerun here (PASS 8/8, the farm's mid left no output: a farm-side loss): **every route PASSES
+  at both points**, incl. fold64 s1 (seed 2001, C-element return gate value -43 ps), image_resize s1, the void kernels.
+  lost / reissued 2 / 2 on fill s1 only (as here). Prediction was >= 33 / 36 with any FAIL on a negative C-element
+  return: 35 / 35 so far, fold64 s1 not failing.
+- **What the 4 us hold exercised:** releases after which the next result was already waiting: 841 of 1098 over 35 routes x 2
+  points. 13 routes had 0 at both points (fir, if_convert, iir, image_resize, loop_path, mul_example, nested_loop,
+  share_test_1, share_test_2, single_loop, sumi3_mem, vector_rescale, while_loop_3): their calls outlast 4 us, or (void
+  kernels, fill-like starts) the next call cannot start before the release. For them the check so far only says "a held
+  output for 4 us does no harm". Running here (/tmp/bot/bp4): the same 13 with BP_HOLD = 3 x their longest call under the
+  first run (28 .. 134 us), to separate "hold too short" from "blocked by structure".
+- whole_rejudge.sh checked on its first point: image_resize s1 slow, PASS 2/2 cycles 6944 = the hand run's line exactly.
