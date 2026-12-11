@@ -16517,3 +16517,16 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   '?') leaves the route unchanged (sdf 2f633139 again).
 - Running here: suite_v26.sh's body for fold64 s2 on the split tree (in-place sizer, gate, draws), and the new request
   suite_v27.sh itself on dot2 s1. If both pass: land v27 (cell + port + docs) and file suite_v27 (152 tasks).
+### progress 12:00 (**flow v27 candidate LANDED and suite_v27 FILED**: bd_c2n_split as the link C-element + the rule-tool port; fold64 s2 now passes the gate on its first build)
+- Local flow checks (nextpnr npnr_a18 8eb763d9512916cd): fold64 s2 (suite_v26.sh's body on the split tree): the gate ok
+  on the FIRST build (+211 guarded, loop 340; v26 refused 3 builds and kept -1100), PASS 4/4 rule-clean EQUIVALENT,
+  ceret_int_ps 442/1133 (v26 -398/-440), lat_call_sum 5538 ns (v26 5922), 30 min vs the farm's 1 h 43 min, 20 / 20 races
+  measured. dot2 s1 (suite_v27.sh itself): PASS 4/4 rule-clean EQUIVALENT, 4050 ns (v26 3918). One route each: not a
+  speed result.
+- ce_return: the split's halves carry no src (nextpnr's LUT6_2 split drops it), so 119 "INIT-CE" disagreements were
+  printed; it now names the hold half by instance (0 disagreements, 119 rows bd_c2n_split on a v27-built route). The
+  module sits at the end of bd_ce.v so no other cell's source line moves.
+- All 13 cells/verify unit tests pass (89), test_split_c.py new (its storage test fails on v26's tighten).
+- suite_v27: 152 tasks x 2 cores, time 720, the v26 suite's lists / env / step. Prediction in its header: >= 148 / 152
+  PASS; refusals <= 5 % (v26 19 %); final NEG on <= 1 task (v26 5); like for like v27 / v26 geomean 0.98-1.02, each
+  kernel within +-6 %; luts median +1 .. +3 %. research/data/ceret/split/README.md "Adopted as flow v27"; FOR-NPNR told.

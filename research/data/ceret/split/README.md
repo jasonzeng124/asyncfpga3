@@ -1,4 +1,4 @@
-# A link C-element whose hold loop is not on its output net: bd_c2n_split (2026-12-11, experiment, NOT adopted)
+# A link C-element whose hold loop is not on its output net: bd_c2n_split (2026-12-11; experiment, then ADOPTED as flow v27)
 
 ## Why
 The C-element return gate (research/tools/ceret_gate.py, flow v26) refused all 12 fresh fold64 builds (suite_v26 tasks
@@ -51,3 +51,56 @@ rows.tsv, one row per route:
   tool finds the same number of link C nodes in both arms, then a flow A/B.
 - One kernel. Other kernels' link loops are shorter (srcfork README: 150-450 ps typical), and O5's loop (median 339 ps)
   is not shorter than O6's on a small net (control median 218-360 ps).
+
+## Adopted as flow v27 (2026-12-11): the tool port, its checks, and the suite run filed
+
+**Why it was unparked.** The router fix asked of the npnr bot on 12-08 has no owner at work (no npnr commit since
+12-07), and v26 ships the hazard: fold64 s1-s4 carry a negative guarded return, s2 loses a token under back-pressure.
+58 of v26's 60 gate refusals (suite_v26 / v26b / v26br logs) were link C-elements, `...ctl.u.u` (42 pipe stages, 16
+links), the class this cell changes; the other 2 were a fork's C-tree (`g2`).
+
+**The port (one idea: read the pair as the bd_c2n it replaces).** `cells/verify/tighten.py`:
+- `parse_sdf` folds `<C>$LUT6` / `<C>$LUT5` into one instance `<C>`. Its O6 feeds its own pin with h's net delay plus
+  the largest (O5 - O6) IOPATH difference over the pair's shared pins (the O5 output is the slower one, by +28 ps on
+  n126 stage[0]), so the loop is never read shorter than it is. The O5 half's own arcs are dropped (its IOPATHs, and
+  the copies of the input nets into its pins, which are the same site pins at the same delays).
+- `canon_routed_cells` does the same to the routed JSON (the O6 half under the pair's name, its h pin on q's net). It
+  is used by tighten's three JSON readers, by skew.py's E_JOIN and by corner_audit's `_routed_cells`.
+- So storage census, C-node names and every rule's graph keep bd_c2n's shape on a split route. A bd_c2n route reads
+  exactly as before.
+
+Other changes:
+- `research/tools/race_find.py` (reads xray_delay's arcs, nextpnr's names) takes the O6 half's name where the arcs use it.
+- `research/tools/ce_return.py`: a C-element may hold on O5; the return search starts at O5 and the twin's O6. The
+  hold half is named by its instance (nextpnr's split keeps no `src`).
+- The cell sits at the END of `cells/rtl/bd_ce.v`: ce_return keys cells by their source line there, and a mid-file
+  insert relabelled bd_c3 / bd_c4 rows `?` on routes built before it.
+- Test: `cells/verify/test_split_c.py`. Its storage test fails on HEAD's tighten.py (the negative control).
+
+**Checks (fold64 s2, seed 2002, at its v26 as-built sizes, untrimmed; nextpnr npnr_a18 8eb763d9512916cd).** The split
+route is sdf 2f633139 and the control de2cb637 (both as above); the adopted file layout rebuilds 2f633139 too.
+
+| check | result |
+|---|---|
+| control route: HEAD's tools vs the port, auto_size.sh's rule step (xray_delay, corner_audit at 0.20 and 0.31, merge_rules, ceret_gate) | all 25 output files byte-identical after path normalisation |
+| split route, port: storage census / link C nodes that are storage | 4220 (= control) / 119 of 119 |
+| split route, port: links named per log (tighten.log, verify.txt, report.txt, skew.log) | 119 / 119 / 111 / 14, the control's counts; row shapes equal, verdicts differ with the route |
+| split route: race_find's 20 latch-fed steer races | HEAD: 20 skipped ("enable pins 0"); port: 20 measured |
+| split route: ce_return, v27-built | 0 disagreements; 119 rows bd_c2n_split, worst internal return +442 ps FAST_MIN |
+
+HEAD's tools on a split route would have dropped rules SILENTLY (race_find above; storage walks would cross the C
+node). That is why the cell was parked; the table is the evidence that the port closes it.
+
+**The flow on it (v27's code, suite_v26.sh's body; local, 2 cores as the farm).**
+
+| route | v27 | v26 (suite_v26) |
+|---|---|---|
+| fold64 s2 (task 42; split tree c736e0ef01, whose routes = the adopted layout's) | gate ok on the FIRST build (worst guarded +211 ps, loop 340, return 782); PASS 4/4 rule-clean EQUIVALENT; ceret_int_ps +442 / +1133; P 26860; lat_call_sum 5538 ns; luts 6802; 30 min | 3 builds refused (-263, -1272, -1100), the last kept NEG; PASS 4/4; ceret_int_ps -398 / -440; P 28917; 5922 ns; luts 6692; 1 h 43 min |
+| dot2 s1 (task 29; suite_v27.sh itself at 5d670d9c8e) | PASS 4/4 rule-clean EQUIVALENT; ceret_int_ps +480 / +1216; lat_call_sum 4050 ns; luts 1442 | PASS 4/4; +569 / +1524; 3918 ns; luts 1410 |
+
+One route each, so these numbers are not a speed result. fold64 -6.5 % and dot2 +3.4 % are within the size of placer
+scatter. The suite run below is the A/B. The race step found fold64's 20 races (20 measured, 0 skipped).
+
+**Filed:** research/cluster/requests/suite_v27.sh, 152 tasks (the v26 suite's lists, seeds, env and step), with its
+prediction in the header. Until it is in, v27 is a candidate. If it misses, the revert is one line,
+bd_link_ctl's instance (bd_c2n_split -> bd_c2n); the port reads a bd_c2n route exactly as before (checked above).

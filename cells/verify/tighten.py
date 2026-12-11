@@ -427,11 +427,66 @@ def is_output(pin):
 
 # --------------------------------------------------------------------- parse
 
+# A link C-element built as bd_c2n_split (cells/rtl/bd_ce.v): one fractured LUT6_2, which nextpnr splits into
+# <C>$LUT6 (O6 = q, read by every reader) and <C>$LUT5 (O5 = h, the hold loop, read only by the site's own pin, which
+# is the same physical pin for both halves).  Every reader of a route below reads the pair as the bd_c2n it replaces:
+# ONE instance <C> whose O6 feeds its own input, the loop's delay being h's net.  The O5 half's own arcs (its IOPATHs,
+# and the copies of every input net into its pins: the O6 half's pins, at the same delays) are left out.  So the rule
+# graph keeps bd_c2n's shape, names and storage census; only the loop's delay is the split's.  h leaves its half up
+# to ~30 ps after q leaves the O6 half (the O5 output's IOPATHs are the slower: 150 / 152 against 124 ps on
+# xc7z010), so the folded loop arc is h's net PLUS the largest (O5 - O6) IOPATH difference over the pair's shared
+# pins, when positive: the loop is never read shorter than it is.  A bd_c2n route has no such names and reads exactly
+# as before.
+RE_SPLIT_C = re.compile(r"^(?P<c>.*\.ctl\.u\.u)\$LUT(?P<h>[56])$")
+
+
+def split_c(inst):
+    """-> (the instance the rules call it, '5' / '6' for a bd_c2n_split half, else None)."""
+    m = RE_SPLIT_C.match(inst)
+    return (m.group("c"), m.group("h")) if m else (inst, None)
+
+
+def split_c_pin(pin):
+    """A pin as the rules name it: <C>$LUT6/p -> <C>/p, <C>$LUT5/O5 (h) -> <C>/O6; None for an input pin of the O5
+    half (dropped).  Any other pin is returned as it is."""
+    inst, port = pin_split(pin)
+    base, h = split_c(inst)
+    if h is None:
+        return pin
+    if h == "6":
+        return f"{base}/{port}"
+    return f"{base}/O6" if port == "O5" else None
+
+
+def canon_routed_cells(cells):
+    """A routed JSON's cells with every bd_c2n_split pair read as the bd_c2n it replaces (split_c_pin above): the O6
+    half under the pair's name, its pin that reads h connected to q's net, the O5 half left out.  Any other cell is the
+    same object."""
+    if not any("$LUT" in n and RE_SPLIT_C.match(n) for n in cells):
+        return cells
+    out = {}
+    for n, c in cells.items():
+        base, h = split_c(n)
+        if h == "5":
+            continue
+        if h == "6":
+            twin = cells.get(base + "$LUT5", {})
+            hb = twin.get("connections", {}).get("O5")
+            qb = c.get("connections", {}).get("O6")
+            if hb and qb:
+                c = dict(c, connections={p: (qb if b == hb else b) for p, b in c.get("connections", {}).items()})
+        out[base] = c
+    return out
+
+
 def parse_sdf(path):
     edges = defaultdict(list)
     celltype, inst = {}, None
     ct = None
     n_io = n_ic = 0
+    half = None                     # '5' / '6' inside a bd_c2n_split half's CELL block, else None
+    io = defaultdict(dict)          # bd_c2n_split: (base, half) -> {input pin: IOPATH delay}
+    held = []                       # (base, pin, delay): h's arcs, folded onto <base>/O6 below
     for line in path.read_text().splitlines():
         m = RE_CELLTYPE.search(line)
         if m:
@@ -439,12 +494,17 @@ def parse_sdf(path):
             continue
         m = RE_INSTANCE.search(line)
         if m:
-            inst = unescape(m.group(1))
-            celltype[inst] = ct
+            inst, half = split_c(unescape(m.group(1)))
+            if half != "5":
+                celltype[inst] = ct
             continue
         m = RE_IOPATH.search(line)
         if m and inst is not None:
             a, z, d = unescape(m.group(1)), unescape(m.group(2)), int(m.group(3))
+            if half:
+                io[(inst, half)][a] = max(d, io[(inst, half)].get(a, 0))
+                if half == "5":
+                    continue
             edges[f"{inst}/{a}"].append((f"{inst}/{z}", d))
             SDF_IN_PINS.add(f"{inst}/{a}")
             SDF_OUT_PINS.add(f"{inst}/{z}")
@@ -453,8 +513,20 @@ def parse_sdf(path):
         m = RE_INTERCON.search(line)
         if m:
             src, dst, d = unescape(m.group(1)), unescape(m.group(2)), int(m.group(3))
+            if "$LUT" in src or "$LUT" in dst:
+                h5 = split_c(pin_split(src)[0])[1] == "5"
+                src, dst = split_c_pin(src), split_c_pin(dst)
+                if src is None or dst is None:
+                    continue
+                if h5:
+                    held.append((pin_split(src)[0], dst, d))
+                    continue
             edges[src].append((dst, d))
             n_ic += 1
+    for base, dst, d in held:
+        lag = max([io[(base, "5")][a] - io[(base, "6")][a] for a in io[(base, "5")] if a in io[(base, "6")]] + [0])
+        edges[f"{base}/O6"].append((dst, d + lag))
+        n_ic += 1
     return edges, celltype, n_io, n_ic
 
 
@@ -1586,7 +1658,7 @@ def false_arcs(edges, sdf=None):
     top = list(json.loads(jpath.read_text())["modules"].values())[0]
 
     dead = set()
-    for name, cell in top.get("cells", {}).items():
+    for name, cell in canon_routed_cells(top.get("cells", {})).items():
         init = cell.get("parameters", {}).get("INIT")
         conns = cell.get("connections", {})
         attrs = cell.get("attributes", {})
@@ -1670,7 +1742,7 @@ def select_consumers(jpath):
     if not jpath.exists():
         return None
     top = list(json.loads(jpath.read_text())["modules"].values())[0]
-    cells = top.get("cells", {})
+    cells = canon_routed_cells(top.get("cells", {}))
 
     suffix = re.compile(r"^(.*)\.(u(?:\$LUT\d+)?|uack|uj0|uj1)$")
     by_parent = defaultdict(dict)
@@ -1739,7 +1811,7 @@ def muxn_decode_sites(jpath):
     if not jpath.exists():
         return None
     top = list(json.loads(jpath.read_text())["modules"].values())[0]
-    cells = top.get("cells", {})
+    cells = canon_routed_cells(top.get("cells", {}))
     drv = {}
     for cn, c in cells.items():
         for p, d in c.get("port_directions", {}).items():

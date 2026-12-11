@@ -115,9 +115,10 @@ def lut_fn(init_bits):
 def classify(cell, const_net):
     """-> dict(fb=phys pin, rst=phys pin or None, data=[phys pins], ce=bool) or None if no self-feedback"""
     con, at = cell["connections"], cell["attributes"]
-    if "O6" not in con or not con["O6"]:
+    out = "O6" if con.get("O6") else ("O5" if con.get("O5") else None)   # O5: the hold half of bd_c2n_split
+    if out is None:
         return None
-    qn = con["O6"][0]
+    qn = con[out][0]
     fbs = [p for p, b in con.items() if p.startswith("A") and b and b[0] == qn]
     if not fbs:
         return None
@@ -132,7 +133,7 @@ def classify(cell, const_net):
                 logical[p] = ix
     consts = {p: const_net[con[p][0]] for p in logical if con[p][0] in const_net}
     live = [p for p in logical if p not in consts and p not in fbs]
-    res = dict(fb=fb, rst=None, data=list(live), ce=False, q=qn)
+    res = dict(fb=fb, rst=None, data=list(live), ce=False, q=qn, out=out)
     if f is None or fb not in logical:
         return res
 
@@ -305,7 +306,10 @@ def build(routed_json, sdf, corner, dut_prefix=None, all_ce=False, env="tb", ff_
             continue
         r = classify(c, const_net)
         src = c["attributes"].get("src", "")
-        byname = "bd_ce.v" in src
+        # bd_c2n_split's hold half (cells/rtl/bd_ce.v): nextpnr's LUT6_2 split keeps no src on either half, so the
+        # library's own instance name stands in for it
+        split_h = cn.endswith(".ctl.u.u$LUT5")
+        byname = "bd_ce.v" in src or split_h
         n_name += byname
         if r is None:
             if byname:
@@ -331,8 +335,13 @@ def build(routed_json, sdf, corner, dut_prefix=None, all_ce=False, env="tb", ff_
                     disagree.append((cn, "fb %s vs bd_ce.v %s" % (r["fb"], want_fb[0])))
                 if want_rst and r["rst"] and want_rst[0] != r["rst"]:
                     disagree.append((cn, "rst %s vs bd_ce.v %s" % (r["rst"], want_rst[0])))
+        # a fractured pair's O6 twin (bd_c2n_split: X$LUT5 holds, X$LUT6 = the same function drives the readers): it
+        # switches with the hold half, so a return may start at its O6 as well (time 0 for both: conservative)
+        tw = cn[:-1] + "6" if cn.endswith("$LUT5") else None
+        r["twin"] = tw if tw and tw in cells and \
+            cells[tw]["attributes"].get("NEXTPNR_BEL", "?").replace("6LUT", "5LUT") == c["attributes"].get("NEXTPNR_BEL") else None
         r["name"], r["bel"], r["mod"] = cn, c["attributes"].get("NEXTPNR_BEL", "?"), \
-            (roles.get(int(m.group(1)), ("?",))[0] if m else "?")
+            (roles.get(int(m.group(1)), ("?",))[0] if m else "bd_c2n_split" if split_h else "?")
         ces.append(r)
     info = dict(n_struct=n_struct, n_init=n_init, n_name=n_name, disagree=disagree, dut_prefix=dut_prefix,
                 n_ports=len(extra), blocked=len(blocked), soak=bool(ports), env=env)
@@ -342,17 +351,18 @@ def build(routed_json, sdf, corner, dut_prefix=None, all_ce=False, env="tb", ff_
 
 
 def analyse(adj, io, ic, ci, r, dut_prefix, cap, times=False):
-    cn = r["name"]
-    o = cn + "/O6"
+    cn, out = r["name"], r.get("out", "O6")
+    o = cn + "/" + out
     fbp = cn + "/" + r["fb"]
-    arc = lambda p: io[cn][(p, "O6")][ci]
-    if fbp not in ic or (r["fb"], "O6") not in io.get(cn, {}):
+    arc = lambda p: io[cn][(p, out)][ci]
+    if fbp not in ic or (r["fb"], out) not in io.get(cn, {}):
         return None
     loop = arc(r["fb"]) + ic[fbp][1][ci]
-    targets = {cn + "/" + p: p for p in r["data"] if (p, "O6") in io.get(cn, {})}
+    targets = {cn + "/" + p: p for p in r["data"] if (p, out) in io.get(cn, {})}
     limit = loop + cap
-    dist, pred, port = {o: 0}, {}, {}
-    pq, left = [(0, o)], set(targets)
+    srcs = [o] + ([r["twin"] + "/O6"] if r.get("twin") else [])
+    dist, pred, port = {x: 0 for x in srcs}, {}, {}
+    pq, left = [(0, x) for x in srcs], set(targets)
     while pq and left:
         d, u = heapq.heappop(pq)
         if d > dist.get(u, INF) or d > limit:
@@ -373,7 +383,7 @@ def analyse(adj, io, ic, ci, r, dut_prefix, cap, times=False):
             rows.append(dict(pin=p, ret=None))
             continue
         path, labs, x = [], [], t
-        while x != o:
+        while x not in srcs:
             path.append(x)
             if port[x]:
                 labs.append(port[x])

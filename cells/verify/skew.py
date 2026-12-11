@@ -996,7 +996,7 @@ def main():
     if E_JOIN:
         RE_LINK_CN = re.compile(r"\.ctl\.u\.u/O6$")       # bd_link_ctl: C(req_in, ~c_next)
         RE_MUX_J = re.compile(r"\.uj[01]/O6$")             # bd_mux join: C(x/y_req, ctl_req . s)
-        ej_jcells = list(json.loads(jpath.read_text())["modules"].values())[0].get("cells", {})
+        ej_jcells = T.canon_routed_cells(list(json.loads(jpath.read_text())["modules"].values())[0].get("cells", {}))
         ej_and = {o for o in stops if RE_CTREE_C.search(o)}
         ej_steers = tuple(p + "." for k, p, _, _ in sites if k == "bd_steer")
         # a bd_merge's request OR (`uor` beside `uxa`, no mux joins): either input

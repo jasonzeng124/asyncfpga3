@@ -196,6 +196,7 @@ placeholder build and you always know which design you just checked.
 |---|---|---|---|
 | `bd_c2` `bd_c3` `bd_c4` | `bd_ce.v` | 1 LUT | C-element |
 | `bd_c2_set` `bd_c2n` `bd_c2n_set` | `bd_ce.v` | 1 LUT | Reset |
+| `bd_c2n_split` | `bd_ce.v` | 1 LUT6_2 site | link C-element, hold loop on O5 |
 | `bd_ctree #(N)` | `bd_ce.v` | ⌈N/4⌉-ish tree | fork/join fan-in |
 | `bd_latch #(W)` | `bd_latch.v` | ½ LUT/bit | Storage |
 | `bd_latch_rst #(W)` | `bd_latch.v` | 1 LUT/bit | Storage — resettable |

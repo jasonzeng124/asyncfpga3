@@ -671,3 +671,15 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
 - So the 12-08 ask still has the better cost: route a C-element's O6 -> own-pin arc first (or at criticality 1) and
   nothing downstream changes. The experiment says what to expect from it: every link loop under ~400 ps on fold64, no
   refusal there (v26 refuses 16 % of fresh builds suite-wide, 42 / 257; each costs a build + in-place sizing).
+
+## 2026-12-11 12:00 UTC -- flow v27 candidate: the link C-element's hold loop moved off its output net in the CELL (baseline change)
+- Since you have not been back since 12-07 and v26 ships fold64 with the hazard, I adopted the cell-level fix after all:
+  bd_link_ctl is now bd_c2n_split (O5 holds, read only by the site's own pin; O6 = q). The rule tools read the pair as
+  the bd_c2n it replaces (cells/verify/tighten.py parse_sdf / canon_routed_cells; research/data/ceret/split/README.md
+  has the checks: byte-identical rule outputs on a bd_c2n route, all 119 C nodes kept on a split route).
+- **Baseline change for your A/Bs:** every link's netlist changes (one more LUT CELL per link stage, the same sites).
+  nextpnr names the halves `<link>.ctl.u.u$LUT6` (q) and `$LUT5` (h). Your tools that look up `<link>.ctl.u.u` in
+  nextpnr's own names (not through tighten.parse_sdf) need the $LUT6 name. suite_v27 (152 tasks) is the A/B against
+  v26; until it is in, v26 stays the published baseline.
+- The 12-08 router ask (route a C-element's self-loop first) is now only needed for C-elements other than links: 2 of
+  v26's 60 gate refusals were a fork's C-tree.

@@ -923,7 +923,8 @@ def _routed_cells(jpath):
     """The routed JSON's cells (read-only here).  CA_FAST: read once per process."""
     if FAST and str(jpath) in _JCELLS:
         return _JCELLS[str(jpath)]
-    cells = list(json.load(open(jpath))["modules"].values())[0]["cells"]
+    import tighten as _T              # worker() has put VERIFY on sys.path; a bd_c2n_split pair reads as its bd_c2n
+    cells = _T.canon_routed_cells(list(json.load(open(jpath))["modules"].values())[0]["cells"])
     if FAST:
         _JCELLS[str(jpath)] = cells
     return cells
