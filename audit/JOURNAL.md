@@ -4938,3 +4938,23 @@ Lean not needed. Job ends 2026-12-12T22:20Z.
 - Started (local, own runners audit/t261/runflow28.sh = fold_v28a.sh's env + suite_x4.sh, graphs snapshotted while the
   flow runs): dot2 s1, dot2 s2, fir s3, sumi3_mem s2, branchloop s1, xorshift s1 (x4). And sc_v28s1 task 28
   (share_test_1 s1, spec sdf 6d17e485) through splitcorner at 1edae174e0 (audit/t261/runsc.sh).
+### progress 22:5x
+- Q2 (own tools: audit/t261/mcr_own.py = bisection + vectorised Bellman-Ford cycle ratio, not maxplus.py;
+  foldcheck.py = fold_stride.fold vs the audit's own fold from its docstring, plus a variant that KEEPS o' < 0 arcs).
+  Fixtures fold_memsum_1 / fold_fir_1: own fold identical to theirs (nodes, arcs, weights, phases); lam_f = lam_S / S
+  exactly (21241.5, 29924.5); 0 dropped. Farm (base_vs_P.py, suite_v27 search base = the unfolded graph's period):
+  the fold = lam_S / S on 24 of 24 non-branchloop stride > 1 tasks incl. dot2 s1/s2/s4 (40914/2, 38928/2, 36416/2) and
+  the 2 drop tasks; branchloop +13-16 % (max weights mixing copies; the docstring's upper bound).
+- maxplus.mcr normalizes negative offsets itself (maxplus.normalize): the fold's dropping of o' < 0 arcs is not needed.
+- Mutation of fold_stride.py vs research's test_fold_stride.py: 7 of 12 mutants caught; survivors: min weight instead
+  of max, phases unshifted, representative = largest k, drop o' >= 2 arcs (and M0). On both fixtures each surviving
+  mutant gives a byte-identical search.txt (equivalent there): the test checks the period, not the weights or phases.
+- Q5: own oracle (share1_oracle.py, from the C and the vector file): odata ff0c25b4 = research's. gen_bench's
+  hold_fallback = S_WAIT_RES saw the async o_req edge latch but no synchronised o_req level for 255 cycles; gsplit's
+  7043 cycles = the whole netlist's 6788 + 255 exactly.
+- Q4 (static): ce_return analyses only the hold half ($LUT5, O5); the q half ($LUT6) has no self-feedback, so it is
+  not a C-element there. The q half's own race (a return reaching pin p' before h reaches the h pin, O6-referred) is
+  read through O5 IOPATHs: short by max(0, lag[p'] - lag[h]) per pin. Measuring on v28 routes.
+- Running: 6 local flows (dot2 s2 it 0 sdf 7342d8f0 and sumi3_mem s2 f61aa1b5 = the farm's), share_test_1 s1 corner
+  rebuild (the first try lacked build/frontend), rebuild queue of 5 v28 specs (iterative_sqrt s3 and loop_path s2 =
+  suite_v27's +7 guarded routes; memsum / dot2 / xorshift s1 = item 73's searched routes).
