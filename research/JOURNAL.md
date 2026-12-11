@@ -16332,3 +16332,17 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   if it fails too, it is the kernel's (a glitch on the void completion join's o_req at the slow corner). Hours (whole netlist).
 - ouredge38_v26vf local task 1 (video_filter s2): EDGE at ke, lat_ship 14016, lat_edge 13908 ns (ratio 0.992); v25's
   video_filter s2: 13644 / 13104 -> +6.1 % at the edge (predicted +0 .. +8 %).
+### progress 02:09 (**image_resize s1's slow-point FAIL is gsplit's, not the kernel's: the whole netlist PASSES 2/2 at x 1.0**)
+- Whole netlist (env/netlist_baked.v of the local slow point, sdf ba819072, x 1.0 / lines 0.854, the same vectors, runt
+  monitor), judged by bench_gate.sh's own verdict code with the C's arrays: **PASS 2/2 at the 12 ns bench clock** (1730
+  cycles per call, both calls of both batches; cycles 6944, mism_st 2, no hold_fallback) and **PASS 2/2 at 24 ns** (867
+  cycles per call, the same 20.8 us), runts 0/0/0 on 528 nets. gsplit at the same point: batch 0 "completes" a call at 258
+  cycles with hold_fallback (mism_st 6), batch 1 HANGs -> FAIL 0/2, as the farm's row. So sc_v26s1 is 21 / 21 PASS at both
+  points once the slow point is judged on the whole netlist; its prediction (21 / 21) holds on that reading.
+- This is the second gsplit divergence at x 1.0 (ipow s1 under back-pressure, bp README). Every splitcorner slow-point FAIL
+  so far is suspect until the whole netlist says so. New tool, no shared file edited (cells/gls and eventgraph untouched
+  while flows run): research/tools/corner/whole_rejudge.sh POINT_DIR [FCLK_PS] -- compiles the point's env/netlist_baked.v
+  with its monitors and judges it with bench_gate.sh's verdict code (read from its source). Being checked on this point.
+- Candidate (not done): make splitcorner's slow point run the whole netlist (a PS_NO_GSPLIT-style switch in build_ps.sh),
+  when no AUTO_CKPT flow is in flight; ~4x the wall at that point.
+- Farm: suite_v26b 79 / 80; ouredge38_v26b 2 / 5; ouredge38_v26vf and bp_v26s1 waiting.
