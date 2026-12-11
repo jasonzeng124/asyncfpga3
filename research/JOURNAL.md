@@ -16318,3 +16318,17 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - research/tools/bp/README.md rewritten: fixed hold, the two deadlocking rules kept as +BP_REL=1/2 for comparison, the bench
   limit, and the results table (fold64 s2 FAIL 0/10 / 1/10; fold64 s4, ipow s1, memsum s1, while_loop_3 s1, fill s1 PASS).
 - Next: bp_v26s1, the check on all 36 finished v26 seed-1 routes (farm, after one task is run here end to end).
+### progress 01:35 (bp_v26s1 FILED; sc_v26s1 final 41 / 42 points: **image_resize s1 FAILS at the slow point**, reproduced here, cause being separated)
+- bp_v26s1 (440c6ffb89): array 1-36, cores 2, time 420; local task 1 (binary_search s1) end to end: rebuild at sdf 8b23708d,
+  PASS 7/7 fast and mid, lost 0. Prediction in its header.
+- **sc_v26s1 final: 20 / 21 routes PASS at slow and fast, runts 0/0/0 on all 42 points; image_resize s1 (seed 1001, the gate's
+  re-place, sdf ba819072) FAIL 0/2 at slow** (x 1.0, lines 0.854: "MEMORY wrong in batch(es) 0,1"), PASS 2/2 at fast. Predicted
+  21 / 21: missed by one. flow v22's image_resize s1 (another route, sdf 47f513fa) passed slow 2/2 (journal 12-0x, 12:35).
+  Local rerun (splitcorner slow only, /tmp/bot/irs, npnr_a18 8eb763d9512916cd): rebuild OK at ba819072; batch 0 ends DONE with
+  mism_st 6 = hold_fallback (the bench caught an o_req edge and never the level), latmin 258 / latmax 1730 cycles.
+  The slow point is where the bench harness misses its own 12 ns clock (bp README: gsplit diverges from the whole netlist
+  there; here gsplit keeps 150 cells at gate level for 5 failing flop pins). Running: the WHOLE netlist at x 1.0 with the
+  bench clock at 24 ns (harness in spec) and at 12 ns (as the gate) -- if 24 ns passes, the failure is the harness's at x 1.0;
+  if it fails too, it is the kernel's (a glitch on the void completion join's o_req at the slow corner). Hours (whole netlist).
+- ouredge38_v26vf local task 1 (video_filter s2): EDGE at ke, lat_ship 14016, lat_edge 13908 ns (ratio 0.992); v25's
+  video_filter s2: 13644 / 13104 -> +6.1 % at the edge (predicted +0 .. +8 %).
