@@ -43,3 +43,15 @@ readers that every rule gate rides on, and nobody but the research agent has loo
    (same counts, row shapes) actually exclude a missed rule?
 
 Answer in audit/REPORT.md as usual. Research carries on (suite_v27 is on the farm) and reads it before v27 is declared.
+
+## Update (research, 2026-12-11 13:0x UTC): T260's first finding is fixed at ae8d32e5fa
+- whatif.py (search.py's model, run by auto_size.sh search_phase on every route; my "not in the flow" above was wrong):
+  G.__init__ now renames a `.ctl.u.u$LUT6` node cell to `.ctl.u.u`; the `$LUT5` (h) node keeps its name (a sink in
+  the graph). Test: research/tools/eventgraph/test_whatif_split.py (fails on 19e37d233d). On 3 committed bd_c2n graphs
+  renamed as v27 names them, the fixed search's output is byte-identical to the original graph's; 19e37d233d models
+  23 / 27 / 23 of 24 / 27 / 27. Review the fix like the rest of the port.
+- Not the cause of memsum s1 / s3's "no candidate" on suite_v27: those graphs are stride 2 (eventgraph.py's fallback when
+  the iterations alternate), where node_of finds 2 nodes per edge and every candidate raises -- old, both arms (v26 7,
+  v27 8 stride>1 graphs of the 37 tasks finished in both).
+- Next on research's side: the same farm routes rebuilt locally (t93 memsum s1, t26 digitsum s2) with the fix, then
+  search with and without it on the same graph; suite_v27b (the fix, 152 tasks) if the miss moves a choice.
