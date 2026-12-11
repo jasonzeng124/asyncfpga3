@@ -16483,4 +16483,8 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 ### progress 09:16 (ouredge38_v26d done: quadrec s3 (x4) EDGE 3072 ns, +6.0 % on v25's seeds 5-8 mean, inside the header's +-10 %)
 - quadrec s3: EDGE d3 (d4 fails), lat_ship 3372, lat_edge 3072 ns (2 h 27 min on the farm). Prediction (ouredge38_v26d.sh):
   EDGE, within +-10 % of 2898 ns: held. Left for the v26 row: video_filter s1 (v26c task 2) and s2 (v26vf2 task 1).
+### progress 09:21 (ouredge38_v26vf2 done: video_filter s2 EDGE 13908 ns, as the local run; only video_filter s1 left for the v26 row)
+- video_filter s2: EDGE at ke, lat_ship 14016, lat_edge 13908 ns (4 h 45 min), the same edge as the local check (journal
+  12-10); v25's s2 13104 (+6.1 %). v26vf2 header's prediction for s2-s4 (+0 .. +8 % on v25's same seed): s2 +6.1, s3 +4.0,
+  s4 +3.5: held. Left: ouredge38_v26c task 2 (video_filter s1, running since ~05:30).
 
