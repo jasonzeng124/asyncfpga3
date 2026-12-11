@@ -16776,3 +16776,12 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - suite_v27 README: "34 of 38" seed-1 routes v27's -> 35 (fold_v28a ships 3 new seed-1 routes: dot2, memsum, xorshift).
 - No v28 seed-1 trimmed fasm is in any earlier board spec: item 73 puts 38 new bit sets (37 distinct) and the split
   cell on silicon for the first time.
+
+### 22:17 UTC -- audit called on v28 (the fold, ce_return's twin timing, share_test_1's rejudge) before item 73; ceret with the lag on item 73's local routes
+- research/ONCALL/audit.md: PROGRAM asks for an audit before a flow release and before a board item testing a new flow
+  feature; v28's fold and ce_return change were not audited (whatif's fix was: T260b). Five questions: the fold only
+  proposes; its math and dropped arcs; dot2's below-P folds; the lag fix; whether the whole-netlist PASS of share_test_1
+  s1's slow point is a real pass (the third gsplit FAIL read as the harness's).
+- ceret_gate with HEAD's ce_return (lag) vs the pre-fix one on item 73's local seed-1 rebuilds: memsum ok +193 (+196),
+  xorshift x4 ok +171 (+172), share_test_1 ok +187 (+187) guarded ps. dot2 s1 (the third searched seed-1 route):
+  its bp task rebuilding locally (/tmp/bot/split/bp28_t8) for the same check.

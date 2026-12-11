@@ -32,7 +32,7 @@ pick has the same shape and passes, so it is not a structural filter); sumi3_mem
 What it does not show: silicon (sc_v28s1 / bp_v28s1 on the seed-1 routes, then a BOARD-QUEUE item); ce_return's twin
 timing on the farm (checked on 6 local routes: per-cell loop +0..+4 ps, no verdict changed).
 
-**Flow v28 is declared** on this request (2026-12-11 21:2x UTC): v27 + whatif's split fold + search on folded stride-S
+**Flow v28 is declared** on this request (2026-12-11 21:2x UTC; audit called 22:3x on the fold and ce_return's twin timing, research/ONCALL/audit.md -- a finding there reopens this): v27 + whatif's split fold + search on folded stride-S
 graphs + ce_return's twin timing. The other 31 kernels are not rerun: their specs take suite_v27's routes (the 6
 stride-1 controls here came out byte-identical; whatif's fold changed no choice on the 13 kernels checked, audit T260b;
 ce_return's lag moves the gate <= 4 ps, and suite_v27's closest ok builds sit at +7 guarded). Board path:
