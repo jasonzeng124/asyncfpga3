@@ -32,5 +32,5 @@ three, same task numbers). **FINAL 2026-12-11 20:1x UTC (suite_v27 done): 152 / 
 candidate (v27 + whatif's split fold + search on folded stride-S graphs + ce_return's twin timing; research/data/fold_v28a).
 
 What it does not show: silicon (the split cell's h has never been on the board; sc_v28s1 / bp_v28s1 then a BOARD-QUEUE item on the
-seed-1 routes, 34 of 38 of which are v27's); our GLS edge against Dynamatic (no ouredge row: like for like moved 0.1 %, under the 2 % that would pay for
+seed-1 routes, 35 of 38 of which are v27's); our GLS edge against Dynamatic (no ouredge row: like for like moved 0.1 %, under the 2 % that would pay for
 one).

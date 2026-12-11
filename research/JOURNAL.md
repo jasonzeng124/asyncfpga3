@@ -16765,3 +16765,14 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - research/tools/corner/whole_rejudge.sh on that point (env/netlist_baked.v, the same SDF band, vectors, runt monitor):
   at 24 ns, batch 0 completed 2 / 2, odata ff0c25b4, mism_st 2, latency 3396 cycles (81.5 us; gsplit at 12 ns 7043 x 12 =
   84.5 us). 12 ns (the gate's clock) and 24 ns batch 1 still running.
+
+### 22:15 UTC -- **share_test_1 s1's slow FAIL is gsplit's, not the circuit's: the whole netlist PASSES at x 1.0** (12 and 24 ns)
+- whole_rejudge.sh on the local slow point (sdf 6d17e485, x 1.0 / lines 0.854): **PASS 1/1 at 12 ns** (6788 cycles per
+  call, 81.5 us) and **PASS 1/1 at 24 ns** (3396 cycles, 81.5 us): both calls completed, odata ff0c25b4 = the C's,
+  memories EQUIVALENT, mism_st 2 (no hold_fallback), runts 0 / 0 / 0 on 262 nets. gsplit at 12 ns: 7043 cycles and
+  hold_fallback. The third gsplit divergence at the slow point (ipow s1 under back-pressure, image_resize s1 in
+  sc_v26s1); all three PASS on the whole netlist. So sc_v28s1 is 37 / 37 PASS at both points on that reading
+  (video_filter s1 running).
+- suite_v27 README: "34 of 38" seed-1 routes v27's -> 35 (fold_v28a ships 3 new seed-1 routes: dot2, memsum, xorshift).
+- No v28 seed-1 trimmed fasm is in any earlier board spec: item 73 puts 38 new bit sets (37 distinct) and the split
+  cell on silicon for the first time.
