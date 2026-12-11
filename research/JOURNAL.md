@@ -16473,4 +16473,8 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   cluster note: the runner updates status.txt when a task ENDS, not when it starts.
 - twoloops s1 (x4): EDGE d2, lat_ship 3744, lat_edge 3384 ns (ratio 0.904); v25's seeds 5-8 mean 3459: -2.2 %, inside the
   header's +-8 %.
+### progress 08:08 (ouredge38_v26vf2 task 2: video_filter s3 EDGE 13908 ns, +4.0 % on v25's s3; its fasm filled)
+- video_filter s3: EDGE at ke (ke1 fails), lat_ship 14040, lat_edge 13908 ns; v25's s3 13368 (+4.0 %). The farm's rebuild hit
+  the spec's sdf 9f60bc90; trimmed fasm e2dfb3d6 filled in video_filter_s3.spec. Running: v26vf2 tasks 1 / 3 (s2, s4),
+  v26c task 2 (s1), v26d (quadrec s3; its status still says "submitted").
 
