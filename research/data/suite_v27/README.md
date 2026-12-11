@@ -5,14 +5,14 @@ fractured LUT6_2; O5 = the hold loop, read only by the site's own pin; O6 = q) +
 bd_c2n it replaces (research/data/ceret/split/README.md "Adopted as flow v27"). Filed at 19e37d233d,
 research/tools/suite/suite_x4.sh K S 4 4, nextpnr npnr_a18 8eb763d9512916cd, the same tasks / lists / env as
 suite_v26 + suite_v26b + suite_v26br. Table: v27_cmp.txt (research/tools/suite/v27_cmp.py, like for like against those
-three, same task numbers). **INTERIM: 150 / 152 (2026-12-11 19:3x UTC); quadrec s3 and video_filter s1 still running.**
+three, same task numbers). **FINAL 2026-12-11 20:1x UTC (suite_v27 done): 152 / 152.**
 
-| prediction (suite_v27.sh header, written before filing) | result (150 / 152) |
+| prediction (suite_v27.sh header, written before filing) | result (152 / 152) |
 |---|---|
-| (1) >= 148 / 152 PASS 4/4 rule-clean EQUIVALENT | **150 / 150 finished** |
-| (2) x4 on countloop / xorshift / twoloops / quadrec in >= 14 / 16; <= 2 x4 elsewhere | 14 / 16 (quadrec s3 pending); 0 elsewhere |
-| (3) gate refusals <= 5 % of fresh builds; final route NEG on <= 1 task | **4 / 262 (1.5 %); 0 tasks** (v26: 60 / 312, 19 %; 5 tasks) |
-| (4) like for like, kernel means v27 / v26: geomean 0.98-1.02; each kernel within +-6 % | geomean **1.001** over 36; **missed per kernel**: horner 0.925, memsum 1.065 |
+| (1) >= 148 / 152 PASS 4/4 rule-clean EQUIVALENT | **152 / 152** |
+| (2) x4 on countloop / xorshift / twoloops / quadrec in >= 14 / 16; <= 2 x4 elsewhere | 15 / 16; 0 elsewhere |
+| (3) gate refusals <= 5 % of fresh builds; final route NEG on <= 1 task | **4 / 267 (1.5 %); 0 tasks** (v26: 60 / 312, 19 %; 5 tasks) |
+| (4) like for like, kernel means v27 / v26: geomean 0.98-1.02; each kernel within +-6 % | geomean **1.001** over 38; **missed per kernel**: horner 0.925, memsum 1.065 |
 | (5) luts v27 / v26 same task: median +1 .. +3 % | **+3.1 %: missed** (just above) |
 
 - (4)'s two outliers. horner 0.925 is v27 faster (all 4 seeds). memsum 1.065: two of its v27 graphs (s1, s3) are
@@ -28,6 +28,9 @@ three, same task numbers). **INTERIM: 150 / 152 (2026-12-11 19:3x UTC); quadrec 
   routes, its folded delay read by no rule), one REFUTED claim of mine (whatif.py "not in the flow": fixed), one
   OVERSTATED (ce_return read the split loop up to ~6 ps short at FAST_MIN: fixed at 926ee6fbc7, part of v28).
 
-What it does not show: silicon (the split cell's h has never been on the board; BOARD-QUEUE item to come with the seed-1
-routes); our GLS edge against Dynamatic (no ouredge row: like for like moved 0.1 %, under the 2 % that would pay for
+**Flow v27 is declared** on this suite and the audit (2026-12-11 20:1x UTC). It is superseded on the branch by the v28
+candidate (v27 + whatif's split fold + search on folded stride-S graphs + ce_return's twin timing; research/data/fold_v28a).
+
+What it does not show: silicon (the split cell's h has never been on the board; sc_v28s1 / bp_v28s1 then a BOARD-QUEUE item on the
+seed-1 routes, 34 of 38 of which are v27's); our GLS edge against Dynamatic (no ouredge row: like for like moved 0.1 %, under the 2 % that would pay for
 one).

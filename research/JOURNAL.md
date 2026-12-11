@@ -16714,3 +16714,17 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   below P (the graph's own period), sumi3_mem s2 dropped 2 arcs.
 
 ### 19:56 UTC -- waiting: fir s3 (fold_v28a 27 / 28), quadrec s3 + video_filter s1 (suite_v27 150 / 152); preparing the v27 / v28 board follow-ups (sc / bp on seed-1 routes)
+
+### 20:10 UTC -- **flow v27 DECLARED** (suite_v27 final 152 / 152); v28 candidate's board path: 151 specs, sc_v28s1 + bp_v28s1 filed (38 seed-1 routes)
+- suite_v27 final (research/data/suite_v27/README.md, v27_cmp.txt): 152 / 152 PASS 4/4 rule-clean EQUIVALENT; x4 15 / 16,
+  0 elsewhere; gate 4 / 267 refusals (1.5 %; v26 19 %), 0 final NEG (v26 5); like for like 1.001 over 38 (missed per
+  kernel: horner 0.925, memsum 1.065); luts +3.1 % (missed, just above +3). Audit T260 / T260b: cell and port CONFIRMED.
+- fold_v28a interim write-up: research/data/fold_v28a/README.md (27 / 28; (1)(2)(4)(5) hold, (3) missed on dot2's
+  below-P folds and sumi3_mem s2's 2 dropped arcs).
+- research/data/suite/board/v28: 151 specs (mk_board_specs.py --all --inplace --stagefix --part-env suite_v27.sh on one
+  part dir: suite_v27's tasks, fold_v28a's for its 28; x4-shipped tasks' u4/auto; MLIR = frontend_u4 on the 15 x4
+  specs). fir s3 to add. FASM filled for memsum s1 (4e3719fc) and xorshift s1 (52011c47) from local rebuilds at their sdf.
+- Filed sc_v28s1 (corner check, 38 seed-1 routes, time 480 from sc_v26s1's max 3.4 h) and bp_v28s1 (back-pressure,
+  38, time 260 from bp_v26s1's max 1.4 h). Local checks (worktree /tmp/bot/wt_bq28): memsum s1 sc PASS 5/5 slow and fast,
+  runts 0; xorshift s1 (x4) bp PASS 19/19 fast and mid, lost 0. Then: fill every spec's FASM from the rebuild reports,
+  BOARD-QUEUE item 73 (v28's seed-1 routes).

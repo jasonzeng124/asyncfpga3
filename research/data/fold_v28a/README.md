@@ -1,0 +1,33 @@
+# fold_v28a: the flow v28 candidate on the 7 kernels with a stride > 1 event graph (28 tasks, against suite_v27)
+
+v28 candidate = v27 + whatif.py reading bd_c2n_split's q half as the link C node (ae8d32e5fa, audit T260 / T260b) +
+auto_size.sh search_phase folding a stride-S event graph to one iteration before search.py
+(research/tools/eventgraph/fold_stride.py, test_fold_stride.py) + (after this request) ce_return.py timing a split pair
+from its O6 twin (926ee6fbc7, audit T260 OVERSTATED; a few ps on the gate; not in this request). Filed at aacf56286a
+(research/cluster/requests/fold_v28a.sh: suite_v27's task numbers, lists, env, step; nextpnr 8eb763d9512916cd).
+Table: fold_cmp.txt (research/tools/suite/fold_cmp.py). **INTERIM 27 / 28 (fir s3 running), 2026-12-11 20:2x UTC.**
+
+Why: eventgraph.py builds S iterations when they alternate; whatif.node_of wants one node per net edge, so the flow's
+search modelled nothing on such graphs (suite_v26: 21 of 154 search runs; branchloop, fir, sumi3_mem on every seed).
+The fold: copy k of a (net, edge) = iteration k, offset o' = S*o + k_v - k_u, phase - k*P, the slower copy's weight; a
+net firing r times an iteration folds to r slot nodes.
+
+| prediction (fold_v28a.sh header, written before filing) | result (27 / 28) |
+|---|---|
+| (1) 28 / 28 PASS 4/4 rule-clean EQUIVALENT | 27 / 27 finished |
+| (2) stride-1 tasks: result line = suite_v27's | 6 / 6 (memsum s2 / s4, share_test_1 s1-s4) |
+| (3) every stride > 1 graph folds, 0 arcs dropped, within 1 % of P (branchloop up to +16 %) | **missed**: dot2 s1 / s2 / s4 fold 5-9 % BELOW P (the unfolded graph's own period is that far below: the fold matches the graph, the header compared with P); sumi3_mem s2 dropped 2 arcs. No fallback; xorshift's u4 graphs (S = 3) fold to P exactly |
+| (4) shipped P <= suite_v27's on every task; a searched route ships on >= 2 | none above; **7** ship (dot2 s1 / s3, memsum s1 / s3, xorshift s1 / s3 / s4) |
+| (5) memsum mean <= 0.95 of suite_v27; no kernel above +2 % | memsum **0.947**; none above |
+
+Kernel means, lat_call_sum_ns fold / suite_v27: xorshift 0.933 (x4: 9190 vs 9846 ns), memsum 0.947, dot2 0.983,
+branchloop / share_test_1 / sumi3_mem 1.000; fir 3 of 4 identical (s3 running). Over 38 kernels that is about -0.4 % on
+the geomean: under the 2 % that would pay for a headline (ouredge) row.
+
+Where it does not help: branchloop (326 of 950 net edges alternate; the fold puts the period 13-16 % above P and the
+search picks nothing); fir (the search's pick, a fork-out link on n33__1, builds 4 rows short of rule E on ucond_br2
+on every seed -- launch = the steer's own join, select 2 storage crossings behind -- and it 0 ships; memsum's shipped
+pick has the same shape and passes, so it is not a structural filter); sumi3_mem (nothing gains).
+
+What it does not show: silicon (sc_v28s1 / bp_v28s1 on the seed-1 routes, then a BOARD-QUEUE item); ce_return's twin
+timing on the farm (checked on 6 local routes: per-cell loop +0..+4 ps, no verdict changed).
