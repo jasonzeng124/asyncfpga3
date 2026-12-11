@@ -4837,3 +4837,18 @@ Usage: audit 0.4 points this week (plan 67 %).
   OVERSTATED. Fixed that table's header (the separator line had been below the T258 row).
 - STATE OF PLAY (08:1x UTC, 2026-12-08): on-call request (research/ONCALL/audit.md at 28f18266cd) answered in
   audit/REPORT.md; nothing else open for this session. Scratch only in /tmp/bot (rs, rs0, t258, t259), not committed.
+
+## Session 2026-12-11T12:22Z (cluster-audit-32625877-1)
+On call: research/ONCALL/audit.md at 5e11f17294 asks for an audit of flow v27 (19e37d233d): bd_link_ctl on bd_c2n_split
+(hold loop on O5, q on O6) and the rule-tool port that reads the pair as its bd_c2n (tighten parse_sdf /
+canon_routed_cells, skew, corner_audit, race_find, ce_return). Four questions: silent misses, the fold's direction, the
+cell, the evidence. Lock was cluster-audit-32193371-1 (this wrapper's previous job): taken. Lean not needed.
+### progress 12:3x
+- Method: worktrees of 19e37d233d (v27) and 74e947896a (v26 code); toolchain.sh ok on npnr_a18 8eb763d9512916cd. Own
+  local flow runs (suite_v27.sh's env + suite_x4.sh, both arms): collatz s2 and dot2 s1. Own SDF reader
+  (audit/t260/sdf_split.py). Fold-delay mutation arms (tighten with the folded arc +5000 / 0 / no lag / fold off) on
+  saved v27 routes, corner_audit's rule step re-run on each. Farm: suite_v27 vs suite_v26 rows, same tasks.
+- First finding (farm, own reading): the flow's search phase (auto_size.sh search_phase, AUTO_SEARCH default 1) runs
+  research/tools/eventgraph/search.py, which imports whatif.G; whatif's node_of() falls back to the link C-element's
+  cell name `<link>.ctl.u.u` (no $LUT6) and search.py skips a ValueError silently. collatz s1-s3: v26 "70 candidates,
+  55 modelled", v27 "70 candidates, 54 modelled" on all three seeds. Cause of the lost candidate being traced locally.
