@@ -4975,3 +4975,24 @@ Lean not needed. Job ends 2026-12-12T22:20Z.
   ce_return's): -1 and -3 guarded at the gate's worst cell / pin (A5: lag 3-4 ps; h pin: lag -2). Below the gate's 0
   on 2 shipped routes in v28's specs (raw +186 / +196). share_test_1 s1 (item 73): +187 hold half, +193 q half.
   Farm scan: only 3 builds in suite_v27 + fold_v28a within 12 ps guarded (t83 it 0, t90 it 1, t138 it 0 not shipped).
+### progress 23:5x
+- Q2 done on real graphs (own flows at HEAD; foldcheck.py): own fold identical to theirs on all 8 graphs (2 fixtures,
+  dot2 s1 / s2, branchloop s1, xorshift u4 s1 (S = 3), sumi3_mem s2, fir s3). lam_f = lam_S / S on all but branchloop
+  (1.152: max-weight mixing, unfolded CHECK PASS). Drops: sumi3_mem s2 and fir s3 each drop the same pair, the memory
+  controller's g1 -> m_addr[1] (R and F), offset 0, slack 0 (a binding arc of the trace), both nets with their full 2
+  copies: m_addr's phase rank wraps against g1's (k 1 -> 0, o' = -1). Kept (maxplus normalizes negative offsets):
+  period unchanged and search.txt byte-identical on both (choices = the farm's). Local routes = the farm's (branchloop
+  s1 f7c335e3, dot2 s2 7342d8f0 shipping it 0 "P not lower", dot2 s1 29ff732a shipping the searched route).
+- Q4: item 73's routes far from the gate either way (hold / q half guarded): memsum s1 +193 / +191, dot2 s1 +226 /
+  +228, share_test_1 s1 +195 / +193 (gate +187 on a control-merge arbiter).
+- Q5 (own VCDs): gsplit at 12 ns -- bench_o_ack (n2009) rises at 338.49 us, ONE cycle after the FSM enters S_WAIT_RES
+  (st = 4), and stays high until the fallback capture (422.96 us): unreachable in gen_bench's RTL (bench_o_ack is set
+  only with st <= S_ACK). o_ack_pl = bench_o_ack & o_req_pl, so the kernel's o_req (rise 419.836 us) is acknowledged
+  1.5 ns later and falls after 7.6 ns; the level sync shows one cycle of o_req_s, the edge-latch sync rises one cycle
+  later, the level is gone -> 255-cycle timeout -> hold_fallback (7043 = 6788 + 255). Whole netlist at 24 ns:
+  bench_o_ack 0 through S_WAIT_RES, o_req held 84.7 ns until the capture's ack, mism_st 2. Kernel latency (core_i_ack
+  rise -> core_o_req rise) 81 395 744 ps in BOTH runs, to the ps. Whole 12 ns and 24 ns BENCHRES = research's (6788 /
+  3396 cycles, odata ff0c25b4 = own oracle, mism_st 2).
+- Running: negative control (whole netlist 24 ns, a 3 ns o_req pulse then the level held low until capture,
+  q5_neg_force.v); splitcorner slow point on memsum s1 / dot2 s1 (to re-judge item 73's gsplit slow PASSes on the
+  whole netlist).
