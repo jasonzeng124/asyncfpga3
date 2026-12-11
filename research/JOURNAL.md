@@ -16409,3 +16409,13 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   video_filter_s1. Local check of task 1 before filing: board_rebuild hit the spec's sdf e16f68c7, trimmed fasm 24215fdf
   (filled in twoloops_s1.spec); the local edge search was then killed by PID (the farm runs it), worktree removed + pruned.
 - ouredge38_v26vf2 (video_filter s2-s4) also "submitted"; suite_v26b at 79 / 80 (task 107, quadrec s3).
+### progress 06:10 (experiment: a link C-element holding on O5 (bd_c2n_split) clears the C-element return gate on fold64 4 / 4 seeds; control 4 / 4 NEG)
+- research/data/ceret/split/ (README, rows.tsv, split.patch). bd_link_ctl on a fractured LUT6_2: O5 = the hold loop (one
+  reader, its own pin), O6 = q (same function, every reader). fold64 seeds 2001-2004 at their shipped as-built sizes, no
+  sizer, nextpnr npnr_a18 8eb763d9512916cd, split vs HEAD f3d71f7711 (local worktrees; the cell change is NOT on the branch).
+- Gate ok 4 / 4 (worst guarded +100 .. +172 ps) vs NEG 4 / 4 (-70 .. -1258); link hold loops max 396-398 ps vs 1415-1956;
+  LUT sites equal (7730 vs 7730 on s2). Back-pressure GLS PASS 10/10 fast + mid on all 8: not discriminating (the controls'
+  negative cells are interior links an output hold never reaches).
+- Not shown: speed (fixed sizes, no rules); any other kernel; adoption needs ~20 tools that name the C node
+  `ctl.u.u/O6` ported (it becomes `ctl.u.u$LUT6/O6`), a same-count check, then a flow A/B. Next: that port, in a worktree.
+
