@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# whole_rejudge.sh POINT_DIR [FCLK_PS] -- re-judge one splitcorner.sh / bpcheck.sh point on the WHOLE netlist.
+# whole_rejudge.sh POINT_DIR VECFILE [FCLK_PS] -- re-judge one splitcorner.sh / bpcheck.sh point on the WHOLE netlist.
 #
 # Why: bench_gate.sh runs gen_bench.py benches through gsplit (cells/gls/ps/build_ps.sh: the clocked harness at the cycle
 # level), which is faithful only where the harness meets its own 12 ns clock. At splitcorner's slow point (x 1.0, every
@@ -9,15 +9,16 @@
 # FAIL is a result only once this says so.
 #
 # POINT_DIR: a point's directory (OUTROOT/run/K_S/NAME, with env/ from bench_gate.sh and ../exp.txt, ../memexp.txt).
+# VECFILE: the vectors splitcorner.sh gave bench_gate.sh (suite_one.sh's case block for K). Not env/ps_vec.hex: bench_gate.sh
+# builds with no vector file, so that is gen_vectors.py's default set, not the kernel's.
 # Compiles env/netlist_baked.v (not netlist_split.v) with env's monitors, runs it with bench_gate.sh's plusargs at
 # FCLK_PS (default 12000), and judges run.log with bench_gate.sh's own verdict code. Writes POINT_DIR/whole_FCLK/;
 # prints the verdict line. Hours on a large kernel (the whole netlist is ~4x gsplit's wall).
 set -uo pipefail
-P=$(cd "$1" && pwd); F=${2:-12000}; R=$(cd "$(dirname "$0")/../../.." && pwd); G=$R/cells/gls
+P=$(cd "$1" && pwd); VEC=$(readlink -f "$2"); F=${3:-12000}; R=$(cd "$(dirname "$0")/../../.." && pwd); G=$R/cells/gls
 E=$P/env; W=$P/whole_$F; mkdir -p "$W"; cd "$W"
 [ -f "$E/netlist_baked.v" ] || { echo "whole_rejudge: no $E/netlist_baked.v"; exit 2; }
-VEC=$(grep -o '+VECFILE=[^ ]*' "$P/gate.out" 2>/dev/null | head -1 | cut -d= -f2)
-[ -n "$VEC" ] || VEC=$E/ps_vec.hex
+[ -f "$VEC" ] || { echo "whole_rejudge: no vector file $2"; exit 2; }
 MON=""; for f in mon_gen.v runt_mon.v; do [ -f "$E/$f" ] && MON="$MON $E/$f"; done
 RT=""; [ -f "$E/runt_mon.v" ] && RT="+RUNT_T1=150 +RUNT_T2=500 +RUNT_T3=1000"
 ME=""; [ -f "$P/../memexp.txt" ] && ME=$P/../memexp.txt

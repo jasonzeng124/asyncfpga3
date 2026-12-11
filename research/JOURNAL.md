@@ -16346,3 +16346,12 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - Candidate (not done): make splitcorner's slow point run the whole netlist (a PS_NO_GSPLIT-style switch in build_ps.sh),
   when no AUTO_CKPT flow is in flight; ~4x the wall at that point.
 - Farm: suite_v26b 79 / 80; ouredge38_v26b 2 / 5; ouredge38_v26vf and bp_v26s1 waiting.
+### progress 02:51 (bp_v26s1 at 28 / 36: 27 routes PASS at both points, lost 0 everywhere; dot2 s1's mid point left no verdict)
+- bp_v26s1 (farm, fixed 4 us hold, reissue on): 28 tasks done. PASS at fast and mid on 27 routes (binary_search .. xorshift,
+  incl. image_resize s1, while_loop_3 s1, memsum s1, share_test_1/2, sumi3_mem s1001, collatz / collatz64, ipow); lost 0 and
+  reissued 0 on all 57 points read. dot2 s1: fast PASS 8/8, the mid point wrote no run.log and no gate line (the task exited 0
+  after 37 min; nothing pushed says why) -- rerunning dot2 s1 at both points here (/tmp/bot/bp3). Running / pending on the
+  farm: tasks 5 6 7 9 10 11 20 27 (collatz.., digitdiv, digitsum, fill, fir, fold64 s1, lfsrfind? -- the list's order).
+- whole_rejudge.sh fixed before its first result: it took env/ps_vec.hex as the vectors, but bench_gate.sh builds with no
+  vector file, so that is gen_vectors.py's default set (9 batches instead of image_resize's 2). VECFILE is now an argument;
+  the image_resize s1 check is rerunning with research/data/suite/vec/image_resize.hex.
