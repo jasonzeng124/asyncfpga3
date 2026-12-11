@@ -16794,3 +16794,13 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   ok +226 (pre-fix +229). All 4 checked seed-1 routes (3 searched + share_test_1) >= +171 guarded with the fix.
 - Audit T261 (on call) has started on v28: fold checks on the fixtures and the farm graphs, mutation tests, its own
   share_test_1 oracle, ce_return's q-half reading. Item 73 waits for its answer and for sc_v28s1's video_filter.
+
+### 23:18 UTC -- sc_v28s1 FINAL: 38 / 38 at their sdf, 37 / 38 PASS both points on gsplit, 38 / 38 with share_test_1's slow point on the whole netlist; runts 0 on 76 points. Audit T261 interim: Q4 finds the q half's race -1 / -3 guarded on 2 shipped non-seed-1 routes
+- research/data/corner/sc_v28s1/ (rows.tsv, README.md). video_filter s1 PASS slow + fast; its fast point carries x on 2
+  ack-chain nets of a constant source's link (n86), the family of v22's start-up x's (not timed here).
+- Audit T261 interim (origin/claude/audit 641cc28898, not its answer): Q3 -- dot2's graphs fail eventgraph's own CHECK
+  (binding from aperiodic nets; trace.py's cycle runs through delay chains absent from the graph): the optimism is the
+  unfolded graph's, fold = lam_S / S exactly. Q4 -- the lag fix holds for the hold half (iterative_sqrt s3 +4, loop_path
+  s2 +2 guarded: suite_v27 t83 / t90's shipped routes), but timed from the q half's (O6) switch the same pin reads -1 / -3
+  guarded (raw +186 / +196). share_test_1 s1 +187 / +193. Waiting for the answer: if the q half's race is a real
+  constraint, the gate should take min over both halves, and those 2 routes (not in item 73) would be NEG by 1-3 ps.
