@@ -16585,3 +16585,15 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - Next: suite_v27 (filed at 19e37d233d) cannot be cancelled (research/cluster/README.md has no mechanism) and runs on.
   Its correctness rows stand; its speed column does not. A rerun with the fix (suite_v27b) after a local check of one
   task where the choice differed.
+
+### 13:15 UTC -- the whatif miss on two farm routes rebuilt locally: no choice changed; suite_v27 stays the A/B
+- Rebuilt suite_v27's t26 (digitsum s2) and t93 (memsum s1) locally at ae8d32e5fa with suite_v27.sh's body
+  (RQ=suite_v27b, the code check + whatif's fold; nextpnr 8eb763d9512916cd): it 0's CERET_GATE line and the search
+  base are the farm's to the ps on both, so the graphs are the farm's.
+- Same graph, search.py with 19e37d233d's whatif against the fix: digitsum s2 18 vs 19 modelled; the one dropped is
+  stage:n_falseResult_9_u (+0 ps); both choose "-" (best n29__3 -235 ps, under the 300 ps stop). v26 chose n29__3 on its
+  own route (-3277 ps there): a route difference, not the miss. memsum s1: stride-2 graph, 0 modelled either way.
+- So no full rerun (suite_v27b drafted, not filed). Rule set now, before the suite's speed rows: once suite_v27 is done,
+  rebuild locally (fixed code, to the search phase) every task whose graph is stride 1 in both arms where v26's search
+  chose a candidate and v27's chose none, and report its shipped P beside the farm row. suite_v27's rows are flow v27 at
+  19e37d233d (no whatif fold); its correctness rows are the fixed flow's too (the fold changes only what search models).
