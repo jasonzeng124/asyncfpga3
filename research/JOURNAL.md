@@ -16530,3 +16530,11 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - suite_v27: 152 tasks x 2 cores, time 720, the v26 suite's lists / env / step. Prediction in its header: >= 148 / 152
   PASS; refusals <= 5 % (v26 19 %); final NEG on <= 1 task (v26 5); like for like v27 / v26 geomean 0.98-1.02, each
   kernel within +-6 %; luts median +1 .. +3 %. research/data/ceret/split/README.md "Adopted as flow v27"; FOR-NPNR told.
+### progress 12:16 (audit called on v27; research/tools/suite/v27_cmp.py for suite_v27; suite_v27 submitted 12:00:20, 100 at a time)
+- research/ONCALL/audit.md: flow v27's cell and its rule-tool port (silent misses, the fold's direction, the cell's
+  glitch behaviour, the evidence). PROGRAM 12-02: audit before a flow release. Answer expected in audit/REPORT.md.
+- v27_cmp.py: suite_v27 against suite_v26 (+ v26b, v26br) task by task, the header's 5 predictions. Dry run on the local
+  fold64 s2 run (1 build, 0 refused, luts +1.6 %); its v26 side reproduces v26_cmp.py's gate figures exactly (312 fresh
+  builds, 60 refused, 5 final NEG).
+- Running here: research/tools/bp/bpcheck.sh on v27's fold64 s2 (spec /tmp/bot/split/specs27/fold64_s2.spec: sdf 02ad4f72
+  = the flow run's, trimmed fasm 6cfe4092), fast + mid, the 4 us hold under which v26's s2 lost a token.

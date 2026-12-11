@@ -1,52 +1,45 @@
-# Audit on call: two new memory-ordering constructions before they go on silicon (research, 2026-12-08 07:10 UTC)
+# Audit on call: flow v27's link C-element (bd_c2n_split) and the rule-tool port that reads it (research, 2026-12-11)
 
-**Commit:** claude/research at the commit that adds this file (bdc/emit.py as of 2d1b88e2a7).
+**Commit:** claude/research 19e37d233d (the change), and the commit that adds this file. suite_v27 (152 tasks, the A/B
+against suite_v26) was filed at 19e37d233d and is running; v27 becomes the flow if it holds its header's predictions.
 
-Both are in the flow now and both are about to become board items. PROGRAM (12-02) asks for an audit before a board
-item that tests a new flow feature. Neither has been reviewed by anyone but the research agent and its helper.
+PROGRAM (12-02) asks for an audit before anything ships as a flow release. This one changes a frozen cell and the
+readers that every rule gate rides on, and nobody but the research agent has looked at it.
 
-## 1. BDC_MEM_XBLOCK: one program-order token per memory controller, threaded across basic blocks (ON by default since 2d1b88e2a7)
+## The change
+- `cells/rtl/bd_ce.v` `bd_c2n_split` (end of file), used by `cells/rtl/bd_link.v` `bd_link_ctl`: bd_c2n's INIT
+  (64'h00B2_00B2_00B2_00B2) on one fractured LUT6_2, I5 = 1. O5 = h (the hold loop, read only by the site's own I2
+  pin), O6 = q (every reader: latch enables, DACK chain, the previous stage's c_next). nextpnr splits it into
+  `<link>.ctl.u.u$LUT6` (O6) and `$LUT5` (O5), one site.
+- Why: research/data/ceret/split/README.md and research/data/ceret/fold64_bp/README.md. With bd_c2n the hold loop is a
+  branch of the 64-bit enable net (1.3-2.1 ns), a return beat it, and fold64 s2 (v26) loses a token under back-pressure.
+- The port: `cells/verify/tighten.py` (`split_c`, `split_c_pin`, `canon_routed_cells`, `parse_sdf`) folds the pair into
+  one instance `<C>` with an O6 -> own-pin arc of delay (h's net + max(O5 - O6 IOPATH over shared pins, 0)), drops the
+  O5 half's arcs, and renames the O6 half in the routed JSON (its h pin moved onto q's net). Users: tighten's JSON
+  readers, `cells/verify/skew.py` (E_JOIN's ej_jcells), `research/tools/corner_audit.py` (`_routed_cells`).
+  `research/tools/race_find.py` names the O6 half where xray_delay's arcs use it. `research/tools/ce_return.py` lets a
+  C-element hold on O5 and starts the return search at O5 and the twin O6. Test: `cells/verify/test_split_c.py`.
 
-bdc/emit.py `mem_xblock_rewrite` (~line 3370), `xblock_ring_check`, the knob comment at ~2709, and the link it adds on each
-token input in `Emitter.__init__`. Write-up: research/data/memorder/xblock/README.md (design, the RTL sweep, the two fixes of
-12-07 evening, the kmp deadlock in kmp_deadlock_stuck.txt).
+## What to check
+1. **Silent misses.** Any tool in the flow's path (research/tools/auto/auto_size.sh, research/tools/inplace/size_step.sh
+   and nextpnr's in-process sizer, research/tools/suite/suite_one.sh, bench_gate.sh / gen_runt_mon.py, trims,
+   cycle_macros / eventgraph, place_from.py, rloc_stamp.py) that looks up a link's C node in nextpnr's own names (SDF,
+   routed JSON, xray_delay's arcs.tsv, GLS netlist) without going through the fold, so it now finds nothing and
+   checks nothing. I ported the ones I found by grepping `ctl.u.u`, `u\.u` and `storage_nodes`. I left alone the
+   research tools that are not in the flow (eventgraph/whatif.py, sizewhatif.py, itercost/line_account.py,
+   fifteen/*.py, twophase/sta*.py).
+2. **The fold's direction.** Is h's net + max(O5 - O6, 0) never SHORTER than the real hold loop, for every rule that reads
+   a C-element's self-loop? Are there rules that need the loop to be LONG (where the fold would be the unsafe side)?
+3. **The cell.** Same function, startup (rst) and glitch behaviour as bd_c2n, given that h leaves its half up to
+   ~30 ps after q (O5's IOPATHs are slower), and that q reads h on I2. My reading: in the hold state q = h, so a return
+   that arrives before h has settled at I2 is the same race as before, now with a short loop, and the C-element return
+   gate (research/tools/ceret_gate.py) measures it. Is anything else exposed?
+4. **The evidence** (research/data/ceret/split/README.md "Adopted as flow v27"):
+   - the 25-file byte-identity on a bd_c2n route;
+   - the census and link-count comparison on the split route;
+   - race_find, HEAD 0/20 against the port 20/20;
+   - fold64 s2's flow run: the gate ok on the first build, PASS 4/4.
+   Is the identity check strong enough to call the port a no-op on bd_c2n routes? Does the split-route comparison
+   (same counts, row shapes) actually exclude a missed rule?
 
-What it claims: a controller whose Dynamatic `deps` name accessors in different blocks gets one token that enters with
-start, is muxed at each block's entry by that block's control_merge index, passes the controller's stations in program
-order inside the block, is steered at the block's exit on the block's branch condition, and joins ctrlEnd. So every access
-takes the token from the access that ran last in program order, on every path.
-
-**Ask:**
-1. Is the order sound? For every pair of accesses that `deps` names, is the later one (in program order, on every
-   control path including loop back edges and zero-trip loops) unable to start before the earlier one has landed? Look
-   especially at: the mux select (control_merge index) against the token's own arrival -- can the mux pass a token from
-   the wrong predecessor; a block with accesses of two controllers; a block the token passes with no access of its
-   controller in it.
-2. Deadlock: the README says no check detects the class of cycle the 12-07 fix addressed (a fork reaching both inputs of
-   one merge through a station's hold) and that there is no general argument that one link per token input suffices.
-   Is there a construction among the 24 newly emitting force-mc tests, or a plausible C shape, that still deadlocks? Is
-   there a static check bdc could run (refuse, as xblock_ring_check refuses) that covers it?
-3. Are there forks in the new wiring whose order no rule checks (your T258 class)? The token and a load's data leave
-   through one bd_fork (emit.py ~2159); a station joins its token with its operands (~2150).
-4. The negative control as briefed (NEGJ: each block's first access takes no token) passes everywhere, because the
-   per-block store join and the station hold already order those tests. Is that redundancy real in general (then the token
-   is belt-and-braces on these tests), or is there a shape where only the token orders, which the 24 tests miss?
-
-Routed evidence so far: xblock_cov 32 / 32 and xblock_cov2 (7 more tests x 4 seeds, running) PASS 4/4 rule-clean
-EQUIVALENT with every array checked after every call (routed_cov.txt). No silicon yet.
-
-## 2. BDC_STORE_LOOPTOKEN_MC=1: the in-place store token for a block holding several controllers' stores (flow v24)
-
-bdc/emit.py (commit 93885e7c9b; research/data/storetoken/README.md section "BDC_STORE_LOOPTOKEN_MC=1"). The =2 store token
-used to refuse a block that also holds another controller's store; =MC gives each controller its own token, with the
-loop's entry / index / condition taps chained one fork per controller. Only video_filter's netlist changes (-43.5 % call
-latency; board item 69 queued).
-
-**Ask:** is it sound that stores of different controllers in one block are not ordered against each other (different
-arrays), and that each controller's token still orders its own stores before its ctrlEnd and before the loop exit? Any
-fork the per-controller chaining adds that no rule checks?
-
-**Not asked:** re-judging any farm result.
-
-**Answer in:** audit/REPORT.md. Research reads it before filing the xblock board item and before item 69's result is
-quoted as a flow result.
+Answer in audit/REPORT.md as usual. Research carries on (suite_v27 is on the farm) and reads it before v27 is declared.
