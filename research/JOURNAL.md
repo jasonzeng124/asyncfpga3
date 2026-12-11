@@ -16466,4 +16466,11 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   v26vf2 1-3 = video_filter s2-s4, v26c 1 = twoloops s1, v26c 2 = video_filter s1, v26d 1 = quadrec s3. toolchain.sh ok
   in all 6 (npnr_a18 8eb763d9512916cd). If the farm starts them later its rows duplicate these; the first complete set
   feeds assemble_v26.sh (the script reads claude/cluster: local rows go in through its LOCAL table).
+### progress 07:55 (the farm WAS running them: local duplicates killed; ouredge38_v26c task 1 twoloops s1 EDGE 3384 ns)
+- status.txt said "submitted" while the tasks ran: ouredge38_v26c switched to "running (1 of 2 tasks finished)" at 07:54 with
+  task 1 COMPLETED after 1:57:50 and task 2 RUNNING 2:23:47 (both started ~05:30). So v26vf2 (04:25) and v26d (06:42) are
+  most likely running too. My 6 local tasks (started 07:5x) were duplicates: killed by PID ~10 min in, worktrees removed.
+  cluster note: the runner updates status.txt when a task ENDS, not when it starts.
+- twoloops s1 (x4): EDGE d2, lat_ship 3744, lat_edge 3384 ns (ratio 0.904); v25's seeds 5-8 mean 3459: -2.2 %, inside the
+  header's +-8 %.
 
