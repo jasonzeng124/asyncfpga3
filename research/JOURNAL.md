@@ -16538,3 +16538,9 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   builds, 60 refused, 5 final NEG).
 - Running here: research/tools/bp/bpcheck.sh on v27's fold64 s2 (spec /tmp/bot/split/specs27/fold64_s2.spec: sdf 02ad4f72
   = the flow run's, trimmed fasm 6cfe4092), fast + mid, the 4 us hold under which v26's s2 lost a token.
+### progress 12:30 (**v27's fold64 s2 PASSES the back-pressure check that v26's s2 failed**: 10/10 at fast and mid, 18 results waited, lost 0)
+- bpcheck.sh, 4 us hold, fast x 0.046 / mid x 0.29, on research/data/bp/v27_fold64_s2.spec (the local v27 flow run's
+  route, rebuilt at 19e37d233d to sdf 02ad4f72, trimmed fasm 6cfe4092): PASS 10/10 both, EQUIVALENT, runts 0/0/0, loops
+  <= 542 / 718 ps; BPSUMMARY held 20 released 19 waited 18 lost 0 at both. v26's s2: FAIL 0/10 hold_fallback at both.
+  Different routes of one kernel and seed: v27 ships no lost token there; the hazard class is closed for link C-elements by
+  construction (loop <= ~400 ps), and the gate still measures every C-element.

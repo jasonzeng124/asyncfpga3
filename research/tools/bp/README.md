@@ -114,3 +114,12 @@ The first results below were taken with the first release rule (4 us after the n
 | ipow s1 | PASS 17/17 | PASS 17/17 | 33/33, 33/33 |
 
 fold64 s2 is the negative control: the check fails it, and the runt monitor's 150 / 500 / 1000 ps thresholds do not.
+
+## Flow v27's fold64 s2 (2026-12-11, local): the negative control's kernel and seed, on the split link C-element
+
+bpcheck.sh on research/data/bp/v27_fold64_s2.spec (flow v27, bd_c2n_split; C-element return gate ok on the first build,
++211 ps guarded), the same 4 us hold, fast + mid: **PASS 10/10 at both**, held 20 / released 19 / waited 18 / lost 0, runts
+0/0/0 (research/data/bp/v27_fold64_s2_{rows,bp}.tsv). v26's route at this seed FAILED 0/10 at both (above).
+Note: bpcheck.sh / splitcorner.sh read a spec's path relative to the repo; an absolute LIST entry gives "sed: can't read"
+lines and an empty bp_WID.tsv (the rows and each point's run.log BPSUMMARY are still written).
+

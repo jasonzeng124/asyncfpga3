@@ -104,3 +104,12 @@ scatter. The suite run below is the A/B. The race step found fold64's 20 races (
 **Filed:** research/cluster/requests/suite_v27.sh, 152 tasks (the v26 suite's lists, seeds, env and step), with its
 prediction in the header. Until it is in, v27 is a candidate. If it misses, the revert is one line,
 bd_link_ctl's instance (bd_c2n_split -> bd_c2n); the port reads a bd_c2n route exactly as before (checked above).
+
+**Back-pressure, the defect itself (2026-12-11, local).** research/tools/bp/bpcheck.sh, the same 4 us hold and points
+(fast x 0.046, mid x 0.29) under which v26's fold64 s2 FAILED 0/10 at both (hold_fallback: a token lost), on v27's
+fold64 s2. The spec is research/data/bp/v27_fold64_s2.spec (the flow run above; rebuilt at v27's head 19e37d233d to its
+sdf 02ad4f72, trimmed fasm 6cfe4092). Result: **PASS 10/10 at fast and at mid**, EQUIVALENT, runts 0/0/0 on 610 nets,
+loops <= 542 / 718 ps. BPSUMMARY at both points: held 20, released 19, waited 18, lost 0. So the output really was
+back-pressured with a result waiting, 18 times per point (research/data/bp/v27_fold64_s2_{rows,bp}.tsv). Same kernel and
+seed, a different route (v27's netlist): this shows v27 ships no such defect on that route. It does not show the hazard
+cannot occur on another C-element class (the gate still measures every C-element on every build).
