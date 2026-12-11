@@ -16785,3 +16785,12 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - ceret_gate with HEAD's ce_return (lag) vs the pre-fix one on item 73's local seed-1 rebuilds: memsum ok +193 (+196),
   xorshift x4 ok +171 (+172), share_test_1 ok +187 (+187) guarded ps. dot2 s1 (the third searched seed-1 route):
   its bp task rebuilding locally (/tmp/bot/split/bp28_t8) for the same check.
+
+### 22:47 UTC -- bp_v28s1 FINAL 38 / 38 PASS (fast + mid, runts 0, lost only on fill as predicted); all 38 v28 seed-1 FASMs filled; sc_v28s1 37 / 38 (video_filter running); audit T261 working
+- bp_v28s1: every rebuild at its spec's sdf; PASS at both points on 38 / 38; lost 2 / reissued 2 on fill only (both
+  points; its start waits on the release, as v26). Header prediction held. research/data/bp/v28s1_rows.tsv, v28s1_bp.tsv.
+- video_filter s1: sdf 994461c0, trimmed fasm d3bae06d (bp's rebuild), filled: 38 / 38 seed-1 specs name their bits.
+- dot2 s1 local (bp task 8 at 1edae174e0): the farm's row (PASS 8/8 fast + mid, fasm 718b441f); ceret_gate with the lag
+  ok +226 (pre-fix +229). All 4 checked seed-1 routes (3 searched + share_test_1) >= +171 guarded with the fix.
+- Audit T261 (on call) has started on v28: fold checks on the fixtures and the farm graphs, mutation tests, its own
+  share_test_1 oracle, ce_return's q-half reading. Item 73 waits for its answer and for sc_v28s1's video_filter.
