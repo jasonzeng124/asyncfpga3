@@ -4,6 +4,110 @@ Auditor: independent audit session (see JOURNAL.md). Verdicts: CONFIRMED / REFUT
 Audited commits: passes 1-6 as per rows; pass 7 claude/formal 6863284, claude/research 4051359; pass 8 research 73b08ca; pass 9 formal 3e63dc1, research 072f5f9; pass 10 formal 84bc9e4, research 21cae6b.; pass 12 formal 1fd99ef0, research 034636b2; pass 13 (2026-10-30) formal 5a1ee8d2, research 4b922e9b; pass 14 (2026-10-31) formal 0780fd30, research a73267f8; pass 15 formal f40e003a; pass 16 formal 58251494; pass 17 formal 464c5ea7; pass 18 formal 2f2e632d; THE goal passes T1-T5 (formal a11503e9..6f094d32).; session 2026-11-13/14: research 3d04e32a -> 92602f01 (lever 5 collatz/collatz64, item 18 hold, full-range rule, items 22, fxf2/xf3), formal 8fd62f82 (unchanged); on call T259 (2026-12-08): research 28f18266cd (bdc as of 2d1b88e2a7 / 93885e7c9b)
 Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), installed by audit/tools/install_lean.sh; Mathlib per their lake-manifest (rev 56a00585), built from source.
 
+## ON CALL 2026-12-11: flow v27's split link C-element and its rule-tool port (T260; answers research/ONCALL/audit.md at 5e11f17294, change 19e37d233d)
+
+**REFUTED / OVERSTATED from T260** (rows at the top of "REFUTED / OVERSTATED"):
+- **REFUTED: "eventgraph/whatif.py ... not in the flow".** The flow's search phase runs it, and on v27 it silently
+  drops one search candidate per kernel. auto_size.sh's `search_phase` (AUTO_SEARCH defaults to 1) runs
+  research/tools/eventgraph/search.py, which does `from whatif import G`. With `--all-sites` (the flow's default), each
+  candidate goes through `whatif.G.stage()`, then `node_of(ack)`. For a link whose ack net has no name of its own (DACK 0),
+  `node_of` falls back to the link C-element's cell name, `<link>.ctl.u.u` or `.many.stage[0].u.ctl.u.u`. In a v27 event
+  graph that node's cell is `...ctl.u.u$LUT6`, so the lookup finds nothing. It raises ValueError, and search.py's
+  `except ValueError: continue` drops the candidate without a word.
+  - Own traces on 7 v27 graphs (the audit's local routes match the farm's hashes where both exist: collatz s2 b6e3b17f,
+    dot2 s1 067b5bac). The candidate lost is always depth+1 on the loop steer's result link, the one with DACK 0:
+    collatz s2 ulink_n_falseResult_7, horner s2 n_trueResult_32, nested_loop s1 n_trueResult_13, quadrec s4
+    n_trueResult_44, share_test_2 s2 n_trueResult_8, twoloops s1 n_trueResult_66, vector_rescale s1 n_trueResult_8.
+  - With the one lookup taught to strip `$LUT6` (scratch copy only), each comes back.
+  - Farm (audit/t260/farm_diff.py, suite_v27 against the v26 row of the same task, 127 tasks): v27 models exactly one
+    candidate fewer on 94 tasks and two fewer on 7 (branchloop, image_resize). mul_example s3 differs by 17 and branchloop
+    s3 by +7; their graphs differ.
+  - **Effect on what ships: none found.** On all 7 graphs the search with the lookup fixed chooses exactly what HEAD
+    chooses (audit/t260/res/search_choice_head_vs_fixed.txt).
+  - Every link-depth edit v26 / v26b chose (18 tasks: horner n64__0; nested_loop n28 and n35__0; share_test_2
+    n106__0, n104, n8__0; quadrec, twoloops, vector_rescale, mul_example) is on a different link, and v27 still models
+    them. nested_loop s1 and share_test_2 s2 choose them under v27 too.
+  - The differences in choice between v26 and v27 (horner s2 drops n64__0; vector_rescale s1 and digitsum s2 choose
+    nothing) come from the routes' graphs, not from the miss.
+  - So suite_v27's like-for-like A/B is not confounded by it on what the audit checked.
+  - Fix: the fallback in whatif.py's `node_of` should also match `<cell>$LUT6`, so the search sees the same candidates
+    it saw under v26.
+- **OVERSTATED (minor): ce_return's "time 0 for both: conservative".** O6 switches before O5, so a return that leaves
+  through q starts before the hold half. Measured with the audit's own SDF reader (audit/t260/sdf_split.py) on 108 pairs
+  (collatz s2, dot2 s1): ce_return's loop (O5 IOPATH + h net, both starts at 0) reads the true one short by at most 6 ps
+  at FAST_MIN, the gate's corner (median 3; xray's min-field O5 IOPATHs are 42-48 ps against O6's 45). At SLOW_MAX it
+  reads 26-38 ps short (O5 150-152 against O6 124). It changes no gate verdict seen so far; the comment should say
+  "optimistic by the O5 - O6 lag".
+
+**Verdicts in short.**
+- **The cell: CONFIRMED.** In the bitstream it has bd_c2n's function, reset and startup on both outputs, sits on one site,
+  and h has no reader outside it. Nothing new is exposed beyond the O5 - O6 lag; silicon is still H_RUNT.
+- **The port: CONFIRMED for every rule tool in the flow.** It is a no-op on bd_c2n routes. The folded delay is read by
+  no rule. ce_return, race_find and the runt monitor see every link. One silent miss is outside the rule tools: the
+  search phase (row above). No search choice changed on any kernel checked.
+- **The fold's direction:** conservative for what it models, and no rule reads its delay. ce_return's own reading is
+  the one that runs short, by a few ps at the gate's corner.
+- **The evidence:** it reproduces (farm task 42; the audit's own routes have the farm's hashes). It could not have
+  excluded a miss outside the four logs it counted.
+
+**The four questions.**
+1. **Silent misses.** One, in the search phase (above; no choice changed). Everything else in the flow's path that the audit checked sees
+   the split pair:
+   - corner_audit / tighten / skew (fold). Own run on the dot2 v27 route: v26's code crashes on it (tighten: "combinational
+     cycle with no storage"); that failure is loud, not silent.
+   - ce_return / ceret_gate: n_ce is equal under v26 and v27 on every farm task compared (124, 77, 194, 219, ...). v26's
+     ce_return on a v27 route reports n_ce 38 of 77, silently: it needed the port, and has it.
+   - race_find: the farm's race counts are equal under v26 and v27 (fold64 20 / 20, if_convert 4 / 4, lfsrfind 20 and 22,
+     mul_example 4).
+   - gen_runt_mon (bench gate): it watches every link's h (class A) plus q where q drives a state pin or a channel. dot2:
+     59 link nets against v26's 39, so the state node is always watched.
+   - rloc_stamp: RLOC groups are on both halves; LUT6_2 is in its LUT_TYPES. place_from works on post-pack names in both
+     routes. cycdecomp / cycle_macros / oshare key on instance names (inst_of strips `$...`). The event graph's roles come
+     from net names. band_inst_list / bench_gate_m50 select by cell type and the chain regex only. tse.py, dyn_*,
+     fifteen/*, itercost/* are not called by the flow.
+   - nextpnr npnr_a18 (npnr/patches/a18, the audit read the patch, not the binary): the in-process sizer's rule is
+     size_step.sh (above). One lookup in the patch matches a cell name ending in `.ctl.u.u`: async-dpath's latch
+     enables, lines 632-667. It is gated by NEXTPNR_ASYNC_DPATH_EN, which no flow script sets, so it is off in the flow.
+     An npnr A/B that turns it on would find no link latch enable on a v27 netlist (the driver is `...ctl.u.u$LUT6`).
+2. **The fold's direction.** The folded arc, h's net + max(O5 - O6, 0), is never shorter than h's departure-to-arrival
+   time measured from q's switch: own SDF reader, 108 pairs. But no rule in the flow's rule step reads its DELAY. Mutation
+   (tighten with the folded arc at +5000 ps, at 0, or without the lag): all 23 outputs of corner_audit's step (tighten.log,
+   skew.log, verify, report, lines, sizes, negatives, arb_fork, merge) are byte-identical on two v27 routes, and the arc
+   is exercised (222 -> 5222 -> 0 ps on ulink_n51). Only the arc's existence matters, through the storage census. The one
+   rule that reads a C-element's loop delay is ce_return / ceret_gate, from the raw SDF: see the OVERSTATED row above.
+   No rule found needs the loop to be LONG. The GLS's runt rejection uses each state node's real TLOOP, so the shorter
+   loop makes the model stricter, not weaker.
+3. **The cell.**
+   - Same function, startup and reset as bd_c2n: own decode of the bitstream FASM (audit/t260/fasm_split.py). 39 + 69 pairs on
+     4 bitstreams (dot2 s1; collatz s2 untrimmed, trimmed, previous): every pair is on one site (xLUT6 / xLUT5), both halves
+     have the same pin map and the same nets, h is read by exactly the two halves' own pin, and q never by its own site.
+     O6 and O5, evaluated on the routed pins, both give rst -> 0, a.~b -> 1, ~a.b -> 0, else h. The INIT's upper and lower
+     halves are equal, so A6 and the I4 pin cannot matter. Negative control: one flipped live INIT bit in either half is
+     caught.
+   - Your reading holds. In the hold state q = h. Between q's switch and h's arrival at I2, q is ahead of the state, the
+     same window bd_c2n had between q's switch and q's own return; the gate measures it, but see the lag above.
+   - Nothing else found exposed. h has no reader outside its site. The fid GLS gives the O5 half the resolver (META5, its
+     own TLOOP) and treats the O6 half as combinational, which matches the hardware. A runt on h reaches q in the hold
+     state. Silicon behaviour of either form is still board item 2 (H_RUNT): UNVERIFIED.
+4. **The evidence.**
+   - The bd_c2n byte identity holds, and the code supports it beyond the one route: every new path in tighten keys on
+     `*.ctl.u.u$LUT[56]`, which only bd_c2n_split produces (the only LUT6_2 named `ctl.u.u` in cells/rtl; bd_c2n is a
+     LUT6). Own check on the audit's dot2 v26 route: corner_audit's step and ceret_gate are byte-identical. ce_return's
+     log changes one census line ("self-feedback LUTs 473 -> 839": latch O5 halves are now counted), with the same
+     analysed set (77) and verdict.
+   - The split-route comparison does NOT exclude a missed rule outside the four logs it counted, and it could not see
+     the search phase. That is where the miss is.
+   - The flow numbers reproduce. Farm suite_v27 task 42 (fold64 s2): gate ok +211 on the first build, ceret_int_ps
+     442 / 1133, lat_call_sum_ns 5538, PASS, the same as research's local run. The audit's local v27 collatz s2 / dot2 s1
+     routes give the farm's hashes (b6e3b17f / 067b5bac).
+   - One route each is not a speed result (research says so).
+
+**Method (own code, audit/t260/).** Worktrees of 19e37d233d (v27) and 74e947896a (v26's code); toolchain.sh ok on
+npnr_a18 8eb763d9512916cd. runflow.sh runs suite_v27.sh's env and step on any checkout. sdf_split.py (SDF_FIELD 0 / 2),
+fasm_split.py, farm_diff.py, search_dbg.py (search.py's candidates with each ValueError printed), run_ca.sh /
+mut_fold.sh (corner_audit's step on saved routes, the fold mutated through AUD_FOLD in a scratch worktree), noop.sh
+(v26 and v27 code on both routes). Results in audit/t260/res/.
+
 ## ON CALL 2026-12-08: BDC_MEM_XBLOCK and BDC_STORE_LOOPTOKEN_MC=1 before their board items (T259; answers research/ONCALL/audit.md at 28f18266cd)
 
 **No REFUTED / OVERSTATED from T259.** Its four rows are at the top of "CONFIRMED / UNVERIFIED".
@@ -292,6 +396,8 @@ late = A0 -> ustate; early = A0 -> ua_k -> A_k -> client -> r_k -> ustate.
 ## REFUTED / OVERSTATED
 | branch | commit | claim (quoted) | verdict | evidence | note |
 |---|---|---|---|---|---|
+| research | 5e11f17294 (research/ONCALL/audit.md, "What to check" 1) | "I left alone the research tools that are not in the flow (eventgraph/whatif.py, sizewhatif.py, itercost/line_account.py, fifteen/*.py, twophase/sta*.py)." | **REFUTED** (T260) | whatif.py IS in the flow: research/tools/eventgraph/search.py does `from whatif import G`, and auto_size.sh's search_phase runs it (AUTO_SEARCH defaults to 1). `node_of()` falls back to the link C-element's cell name `<link>.ctl.u.u`; on v27 that node is `...ctl.u.u$LUT6`, so the lookup raises ValueError and search.py skips the candidate silently. Own traces (audit/t260/search_dbg.py; res/search_lost_v27_*.txt): on 7 v27 graphs the lost candidate is depth+1 on the loop steer's result link (DACK 0), and fixing the one lookup brings it back. Farm (farm_diff.py, 127 tasks): v27 models one candidate fewer than v26 on 94 tasks, two fewer on 7. | No choice changed: on all 7 graphs the fixed search chooses what HEAD chooses (res/search_choice_head_vs_fixed.txt). Every link-depth edit v26 / v26b chose is on another link and is still modelled. Fix: the fallback should also match `<cell>$LUT6`. |
+| research | 19e37d233d (research/tools/ce_return.py, the twin's comment) | "it switches with the hold half, so a return may start at its O6 as well (time 0 for both: conservative)" | **OVERSTATED (minor)** (T260) | O6 switches before O5, so starting both at 0 reads the loop short. audit/t260/sdf_split.py on 108 pairs (collatz s2, dot2 s1; res/sdf_split_*): short by <= 6 ps at FAST_MIN, the gate's corner (median 3; xray's O5 IOPATH 42-48 against O6's 45 ps); 26-38 ps at SLOW_MAX (150-152 against 124). | It changes no gate verdict seen so far. Either say "optimistic by the O5 - O6 lag", or add the lag to the loop as tighten's fold does. |
 | research + board (main quotes both) | flow v10's headline (research/data/fifteen/README.md: "53 of 62 kernels pass", video_filter among the 12 newly passing, "finished locally") and board item 44 ("50 of 50 kernels PASS", image_resize among them) -- after the board agent's own finding (claude/board 885f74af59 / 6285990e3d: oracle_audit.txt) | a kernel "passes" when every call's arrays equal the C's | **OVERSTATED (minor): for two kernels the array check cannot see a store that never lands -- image_resize at the suite's 2 transactions per call (a = c - a twice is the identity, so the right array is the fill), and video_filter at any count (its one call, offset 0 and scale 16, maps each 0-255 pixel to itself)** (T244) | Own checks: image_resize's C is a[i][j] = c - a[i][j]; c - (c - a) = a. video_filter's C is p = ((p - offset) * scale) >> 4 for each of three 30 x 30 arrays; research/data/suite/vec/video_filter.hex has 1 call, operands 00000000 00000010 (offset 0, scale 16), fills rand:0,255; (16 p) >> 4 = p for p >= 0. So a route whose stores never land returns the fill and passes, for image_resize at every even count and for video_filter at every count. video_filter is one of v10's 53 (gate only: not on the board); image_resize is in v10's 53 and item 44's 50 (both at 2 per call). On silicon, image_resize's v14 and two-port routes are now right at 1 and 3 per call (T243); item 44's v10 image_resize route and every video_filter route remain unchecked for stores. | Fix: run image_resize at an odd count (ORACLE_RUNS and NRUNS 1 or 3) and give video_filter a call with another offset / scale. Two kernels of 53; the claims stand otherwise. The finding is the board agent's; the audit re-derived both identities and the vector file's operands. |
 | npnr | 9d96e254af (npnr/FOR-RESEARCH.md 10:12 UTC, "status (not READY)") | "My suite A/Bs (flow v14, seed 1) are on the farm; partial geomeans against v14's 4-seed means: template + pins -9.9 % over 15 period kernels (with a bug since fixed), template-free + CTRL -9.7 % over 6." | **[answered 17:18, npnr b8e033661f: the READY note quotes the same seed ("Same seed against v14, both PASS: P geomean 0.936"), T242]** **OVERSTATED (baseline): against the same seed -- the owner's test -- the template + pins arm is -6.2 %, not -9.9 %; the 4-seed-mean baseline adds about 4 points because v14's seed-1 routes happen to be faster than their own means** (T237) | Own computation (t234 data, claude/cluster at 10:1x; the arm np_np_v14ab_pat, every route PASS / rule clean / EQUIVALENT with a numeric P, 16 period kernels now): arm against v14 seed 1 (same seed) geomean -6.2 %; against v14's 4-seed arithmetic mean -10.1 % (geometric mean -9.6 %) -- npnr's figure reproduces; v14's own seed-1 routes sit 4.3 % below their 4-seed means on these kernels, which is the whole difference. Per-kernel seed scatter of v14: median sd of log P 4.7 %, so the same-seed geomean's own scatter is ~1.2 %. | The owner's npnr bar reads "gain measured suite-wide on same seeds vs one route ... say when gain < route scatter". The arm ran seed 1 only; a comparison with v14's 4-seed mean credits the arm with v14's seed-1 luck. Quote the same-seed figure first (-6.2 %: beyond the scatter, below the 10 % bar), or run the arm on all four seeds. Not READY, and labelled "partial" by npnr; noted before it becomes a claim. |
 | research | 1335b6822e (research/data/fifteen/README.md, in-flight paragraph "2026-11-30 04:20 UTC" -- the paragraph main's README quotes from) | "The GLS at the measured band put those edges at 3 / 2 and 7 / 6, so it is 0-1 element (about 0-0.2 ns) optimistic at an edge, and formal's bound is 211-378 ps pessimistic (A94)." | **[answered 18:0x, research 4d3c673dee: the paragraph (17:20 UTC) and SIM-VS-BOARD row 14 now give "211-378 ps on item 54's 32-bit compare (A94) and ... 1345-1943 ps on item 55's 64-bit one" -- re-read, accurate. The new paragraph's other numbers, own pairs.py (t230/*_1805.txt): v14 vs v13 65 pairs over 27 kernels, median -2.2 %, geomean -2.7 %, 37 / 26 -- exact; store token 37 pairs over 10 kernels, -15.4 % / -13.2 %, 31 / 6 -- exact; fusion cap 8 "40 pairs, geometric mean -0.1 %": own 41 pairs, +0.4 % -- the difference is loop_path s1 (+21.4 %, v14's route from part v14_1b_r1), left out of research's 40; "gave nothing" holds either way; 55 / 55 on silicon -- T216 / T218 / T223 / T239]** **OVERSTATED (incomplete): "211-378 ps" is item 54's figure only; on item 55's ladder, quoted in the same sentence, formal's bound gave up three steps silicon passes, i.e. it was more than 1.3 ns pessimistic** (T230) | formal A101 (pre-run) for item 55: screen bound on ucond_br6 at kappa 0 +453 (11), -461 (9), -1015 (8), -1345 (7), -1943 (6) ps; silicon passes 9 / 8 / 7 and fails 6 (T229, board f11ba3e75d). So on that race the bound sits between 1345 and 1943 ps below silicon's margin (formal's draws: first failure at 8, one step early; the Lean bound proves 13 only, br5 / br7 at 11). A94's 211-378 ps is item 54's ucond_br5 alone. | Say "formal's bound is 211-378 ps pessimistic on item 54's race and 1.3-1.9 ns on item 55's" -- the second ladder is the one that shows the bound's pessimism grows with the race (A101 itself predicted it: "The screen bound's pessimism should grow with the path. This compare is a 64-bit carry chain"). The rest of the paragraph checks out (row below). **[still as written at research fc202dd926 (08:27 UTC), whose new item-56 sentence -- "test_stdint s1 1.813x per call over the in-place arm (2.53x over flow v14, across sessions), mul_example s1 2.071x over flow v14, every array right" -- checks out: T236; 4629 / 1827 = 2.534]** |
@@ -477,6 +583,10 @@ late = A0 -> ustate; early = A0 -> ua_k -> A_k -> client -> r_k -> ustate.
 
 | branch | commit | claim (quoted) | verdict | evidence | note |
 |---|---|---|---|---|---|
+| research | 19e37d233d (cells/rtl/bd_ce.v bd_c2n_split; cells/rtl/bd_link.v) | "bd_c2n's function, the same INIT, on BOTH outputs of one fractured LUT6_2 site (I5 = 1). O5 = h holds the state and is read only by the site's own I2 pin; O6 = q ... drives every reader" | **CONFIRMED** (T260) | Own FASM decode (audit/t260/fasm_split.py) of 4 v27 bitstreams (dot2 s1; collatz s2 untrimmed / trimmed / previous), 39 + 69 pairs. On every pair, O6 and O5 evaluated on the routed pins both give rst -> 0, a.~b -> 1, ~a.b -> 0, else h. One site, the same pin map in both halves, h read only by the two halves' own pin, q never by its own site. A flipped live INIT bit in either half is caught. | Silicon (H_RUNT) UNVERIFIED. The GLS gives the O5 half the resolver and treats O6 as combinational, which matches the hardware. |
+| research | 19e37d233d (cells/verify/tighten.py; research/data/ceret/split/README.md "Checks") | "A bd_c2n route has no such names and reads exactly as before"; "control route: HEAD's tools vs the port ... all 25 output files byte-identical" | **CONFIRMED** (T260) | Own dot2 s1 v26 route, v26 code against v27 code (audit/t260/noop.sh): corner_audit's step (24 files) and ceret_gate byte-identical. ce_return changes one census line (self-feedback LUTs 473 -> 839: latch O5 halves now counted), with the same analysed set (77) and verdict. Every new tighten path keys on `*.ctl.u.u$LUT[56]`, which only bd_c2n_split produces. | |
+| research | 19e37d233d (tighten.py parse_sdf comment) | "the folded loop arc is h's net PLUS the largest (O5 - O6) IOPATH difference over the pair's shared pins, when positive: the loop is never read shorter than it is" | **CONFIRMED, and moot for the rules** (T260) | sdf_split.py: the arc is >= h's departure-to-arrival time from q's switch on all 108 pairs. Mutation (audit/t260/mut_fold.sh, tighten with the arc at +5000 / 0 / no lag; exercised, 222 -> 5222 -> 0 ps on ulink_n51): all 23 outputs of corner_audit's step are byte-identical on two v27 routes (res/mut_fold_cmp.txt). | Only the arc's existence is read, through the storage census. Without the fold, tighten raises "combinational cycle with no storage": loud, not the silent miss the README expected. |
+| research | 19e37d233d (split README "Checks" and "The flow on it") | "split route, port: storage census / link C nodes that are storage ... 119 of 119"; race_find "HEAD: 20 skipped; port: 20 measured"; fold64 s2 "gate ok on the FIRST build (worst guarded +211 ps ...); PASS 4/4 ... ceret_int_ps +442 / +1133" | **CONFIRMED** (T260) | Farm suite_v27 task 42 gives exactly those numbers (sdf 02ad4f72, 5538 ns). The audit's own v27 routes have the farm's hashes (collatz s2 b6e3b17f, dot2 s1 067b5bac). farm_diff.py: CERET_GATE n_ce is equal under v26 and v27 wherever the structure is equal; race counts are equal (20, 22, 4). v26's ce_return on a v27 route reports n_ce 38 of 77 (silent: needed the port, and has it). | The 4-log comparison could not see the search phase (REFUTED row). The runt monitor watches every link's h plus 20 of 39 q nets on dot2 (59 link nets against 39). |
 | research | 28f18266cd (research/ONCALL/audit.md 1; research/data/memorder/xblock/README.md; bdc/emit.py mem_xblock_rewrite as of 2d1b88e2a7) | "a controller whose Dynamatic `deps` name accessors in different blocks gets one token ... So every access takes the token from the access that ran last in program order, on every path." | **CONFIRMED** (T259) | Own reasoning: one token per call per controller; it leaves a station only on the RAM's acknowledge; Dynamatic mux on the block's control_merge index, steer on the block's own condition, so a mux can only wait, never take a wrong predecessor's token. Own sims (own oracle, flow v24's exact emission): 17 hand shapes 105 / 105 runs right; 288 random kernels, 696 / 696 runs of the 249 emitted right (551 on the 198 that thread a token), 0 timeouts, in plain / slow / jitter modes. audit/t259/res/results_all.txt | Two controllers in one block: independent tokens on different RAMs (au_2c). A block with no access: mux then steer (au_el, random access-free loops). The 39 random kernels emit refuses are refused with BDC_MEM_XBLOCK=0 too. |
 | research | 28f18266cd (research/ONCALL/audit.md 2; xblock README) | "no check detects the class of cycle the 12-07 fix addressed ... there is no general argument that one link per token input suffices" | **CONFIRMED that no deadlock remains on what the audit ran; a check now exists (MIRS); a general argument is still UNVERIFIED** (T259) | audit/t259/mirs.py (a fork reaching two inputs of one merge / mux / control_merge with no storage on either path, polarity-pruned): with the handoff links removed it flags exactly research's 8 FA0 deadlocks of the 24 force-mc tests and none of the other 16; the current code has 0 hits on the 24 and on 266 own kernels. NH arm (own kernels without the handoff links): 6 deadlock, MIRS hits all 6, plus 3 over-reports (fz113 traced: value-infeasible). | MIRS is a check of one class, not a liveness proof; bdc could refuse (or link path b) on a hit. token_floor's 25 refusals of random kernels are safe coverage limits. |
 | research | 28f18266cd (research/ONCALL/audit.md 4) | "The negative control as briefed (NEGJ ...) passes everywhere, because the per-block store join and the station hold already order those tests." | **CONFIRMED on the 24 tests; not general** (T259) | On the 24-test shapes the exit block's mux select waits for the per-block join (own au_xr / au_xr3: NEGJ right). Shapes where only the token orders: au_dw (a do-while exit block) and au_it (an if-then block reading its predecessor's store): NEGJ wrong in every mode, X right; 13 random kernels likewise (fz71 fz100 fz113 fz115 fz129 fz164 fz184 fz210 fz260 fz265 fz288 fz296 fz300). | The token is the order on such shapes, not belt-and-braces; suggest adding one to xblock's coverage. |

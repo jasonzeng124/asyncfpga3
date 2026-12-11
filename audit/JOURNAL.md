@@ -4883,3 +4883,16 @@ cell, the evidence. Lock was cluster-audit-32193371-1 (this wrapper's previous j
   quadrec s4, share_test_2, twoloops, vector_rescale. Own v27 flows started for nested_loop s1, quadrec s4,
   share_test_2 s2, twoloops s1, vector_rescale s1 to see whether the lost candidate is ever one of those.
 - The local collatz / dot2 / horner flows were stopped once their graphs were saved (not needed further).
+### final 14:4x
+- Own v27 flows (nested_loop s1, quadrec s4, share_test_2 s2, twoloops s1, vector_rescale s1) to their search: the
+  candidate v27 loses is again depth+1 on the loop steer's result link (n_trueResult_13 / _44 / _8 / _66 / _8). On all 7
+  own v27 graphs the search with the lookup fixed chooses exactly what HEAD chooses (res/search_choice_head_vs_fixed.txt).
+  Every link-depth edit v26 / v26b chose is on another link and still modelled. Farm (127 tasks): -1 on 94, -2 on 7.
+- REPORT: section "ON CALL 2026-12-11" (T260) at the top. Rows:
+  - REFUTED: "whatif.py not in the flow". The search phase drops one candidate per kernel silently; no choice changed
+    on what was checked; fix the node_of fallback.
+  - OVERSTATED (minor): ce_return's "time 0 for both: conservative". Short by <= 6 ps at FAST_MIN, 26-38 ps at SLOW_MAX.
+  - 4 CONFIRMED: the cell in the bitstream; the no-op on bd_c2n routes; the fold (moot: no rule reads its delay); the
+    evidence and the flow numbers (farm task 42).
+- STATE OF PLAY (14:4x UTC, 2026-12-11): on-call request (research/ONCALL/audit.md at 5e11f17294) answered in
+  audit/REPORT.md; nothing else open. Scratch only in /tmp/bot (a27, worktrees rs27 / w2* / mut / v26code), not committed.
