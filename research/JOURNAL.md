@@ -16804,3 +16804,8 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   s2 +2 guarded: suite_v27 t83 / t90's shipped routes), but timed from the q half's (O6) switch the same pin reads -1 / -3
   guarded (raw +186 / +196). share_test_1 s1 +187 / +193. Waiting for the answer: if the q half's race is a real
   constraint, the gate should take min over both halves, and those 2 routes (not in item 73) would be NEG by 1-3 ps.
+
+### 23:59 UTC -- audit T261 still working (Q2: the fold's dropped arcs are a rank wrap on a binding arc, harmless on both graphs; Q5: gsplit's bench_o_ack set in S_WAIT_RES, unreachable in RTL; kernel latency identical in gsplit and whole); Q4's two routes rebuilt here
+- iterative_sqrt s3 (sdf 66b49026, xray.sdf 7f386d1a) and loop_path s2 (eea8088e, e860f251) rebuilt from their v28
+  specs at 1edae174e0: the audit's xray md5s exactly. Test material for a q-half reading in ce_return, if T261's answer
+  asks for one.
