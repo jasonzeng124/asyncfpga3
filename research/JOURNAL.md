@@ -16480,4 +16480,7 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 ### progress 09:08 (ouredge38_v26vf2 task 3: video_filter s4 EDGE 14076 ns, +3.5 % on v25's s4; fasm filled)
 - video_filter s4: EDGE at ke, lat_ship 14364, lat_edge 14076 ns; v25's s4 13596 (+3.5 %). Farm rebuild at the spec's sdf;
   its trimmed fasm filled. Left: v26vf2 task 1 (s2, 4.6 h in), v26c task 2 (s1), v26d (quadrec s3).
+### progress 09:16 (ouredge38_v26d done: quadrec s3 (x4) EDGE 3072 ns, +6.0 % on v25's seeds 5-8 mean, inside the header's +-10 %)
+- quadrec s3: EDGE d3 (d4 fails), lat_ship 3372, lat_edge 3072 ns (2 h 27 min on the farm). Prediction (ouredge38_v26d.sh):
+  EDGE, within +-10 % of 2898 ns: held. Left for the v26 row: video_filter s1 (v26c task 2) and s2 (v26vf2 task 1).
 
