@@ -16397,3 +16397,10 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   seeds 5-8 means (quadrec 2898, twoloops 3459): quadrec +9.7 / -3.9 / +6.8 %, twoloops -3.6 / -0.4 %. Predicted each within
   +-8 %: 4 of 5 (quadrec s1 outside, as its local run already showed). FASMs filled for quadrec s2/s4, twoloops s3/s4 (each
   rebuild hit its spec's sdf); 2 placeholders left (video_filter s3/s4, ouredge38_v26vf2).
+### progress 04:43 (BOARD-QUEUE item 72 filed: flow v26's 22 changed seed-1 routes on silicon)
+- research/BOARD-QUEUE.md item 72 (tree adb91f5247): the 22 seed-1 routes of v26 whose sdf differs from v25's (sc_v26s1's 21 +
+  quadrec s1 x4), one unattended run of ~6 h with x34. Every spec carries the trimmed fasm of a rebuild that hit its farm sdf.
+  Dry run (BQ_MOCK=1 BQ_SKIP_REBUILD=1): 22 / 22 PASS, 171 calls, exit 0; MOCK_CORRUPT=1 on fold64_s1 + image_resize_s1: 0 / 2,
+  exit 1. Prediction in the item: 22 / 22, 171 / 171 calls, per call 0.93-0.98 x the farm GLS.
+- Waiting on: suite_v26b task 107 (quadrec s3, 6.5 h in, limit 12 h), ouredge38_v26vf2 (video_filter s2-s4 edges). Then the
+  v26 headline row (ours at the GLS edge / Dynamatic) and specs for quadrec s3, twoloops s1, video_filter s1.
