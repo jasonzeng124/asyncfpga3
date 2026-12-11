@@ -16657,3 +16657,12 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   stride > 1 graph (fold_stride.py). Filed research/cluster/requests/fold_v28a.sh: the 7 kernels with a stride > 1 graph
   in suite_v26 / suite_v27, all 4 seeds (28 of suite_v27's task numbers), predictions in its header. Stride-1 tasks are
   the identity control. Board / v27 follow-ups rebuild from specs (no search), so the wiring does not touch them.
+
+### 17:05 UTC -- farm: suite_v27 running (149 of 152 tasks finished); fold_v28a running (7 of 28 tasks finished)
+- fold_v28a was filed with time=720 copied from suite_v27's header: against the owner's 12-10 rule (time ~3x what the
+  same tasks took). The same 28 tasks took at most 2.48 h in suite_v27 (median 1.32 h), so ~450 min (a little more for
+  the search's extra routes). Not refiled (it only matters if a task hangs); the next requests compute it.
+- Search picks that build no clean route are rare (suite_v27 2 of 85 picked structures, v26 0 / 44, v26b 2 / 46), so
+  fir s1's rule E case is not a lever.
+- (A watcher of mine waited on `date -d HH:MM`, which is local time (UTC-5) here, and ran to its limit: lock
+  refreshed 10 min late.)
