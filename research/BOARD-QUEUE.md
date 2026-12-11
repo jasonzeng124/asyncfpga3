@@ -50,6 +50,7 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
 **2026-12-05: item 66 (run order 1v) DONE, 32 of 32 PASS.** **Item 67 (run order 1w, flow v20's whole suite) comes before any idle-list run.**
 **2026-12-06: item 67 seed 1 DONE, 62 of 62 PASS, 527 of 527 calls (claude/board results/2026-12-05-item67-v20-seed1, ring 0.9239 -> 0.9241); seeds 2, 3, 4 still to run.**
 **2026-12-07: item 67 seed 2 DONE, 62 of 62 PASS, 527 of 527 calls (claude/board results/2026-12-06-item67-v20-seed2, ring 0.9241 -> 0.9246; board / farm GLS per call 0.955 on 55 kernels: research/data/suite/board/item67_s2_board_vs_gls.txt); seeds 3, 4 still to run.**
+**2026-12-11: item 72 (flow v26's 22 changed seed-1 routes, ~6 h) filed: runnable now; v26 is the flow the headline row now comes from.**
 **2026-12-08: item 69 (flow v24's video_filter, 4 routes, ~2 h) filed: runnable now, any time after 68a / 68b; it is short.**
 **2026-12-07: items 68a / 68b (flow v22's 52 new routes; the arbiter tree's 32) filed. Order: 68b and 68a (both runnable now), then item 67's
 seeds 2-4: 68a / 68b put two transforms on silicon for the first time, while 67 s1 already passed every v20 route at seed 1.**
@@ -216,6 +217,47 @@ negative control fails). Run it before the speed items.
    measured.tsv + raw/) back. Simulated: C32 is 11.1 ns at y = 0.2 and 15.5 ns at y = 1.0 (x 0.288), F16 16.2 / 21.3
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
+
+## 2026-12-11: item 72 -- flow v26 on silicon: its 22 changed seed-1 routes (literal links, the C-element return gate's re-places, quadrec x4), one unattended run
+
+**Why:** flow v26 = v25 + bdc's literal links (a link on a source-fired constant is W=1 on 1'b0) + the C-element return
+gate (a fresh build whose guarded internal C-element return is negative is re-placed) + the runt monitor's .ucap.
+exclusion. 91 of its 149 judged routes differ from v25's (sdf; research/data/ouredge38/tasks_v26.txt); none has run on
+silicon. Seed 1's 22 first, as item 67 did.
+
+**Checks they have passed:** 4 / 4 m50 draws rule-CLEAN, bits EQUIVALENT, on the farm (suite_v26 / v26b, nextpnr a18
+8eb763d9512916cd, in place). The corner check sc_v26s1: 21 / 21 PASS at fast and at slow, runts 0 (image_resize s1's slow
+point judged on the whole netlist: gsplit's verdict is not valid at x 1.0, research/tools/corner/whole_rejudge.sh). The
+back-pressure check bp_v26s1: 36 / 36 seed-1 routes PASS with the output held 4 us (research/tools/bp/README.md; the
+board's bench is a fast consumer, so this item cannot repeat that). **Every spec has the trimmed fasm md5 of a rebuild
+that hit its farm sdf** (ouredge38_v26a / v26b's rebuilds), so board_rebuild.sh refuses any route the farm did not
+judge. quadrec s1 is the x4 form: its spec's MLIR= names cloud/fixtures/frontend_u4/quadrec (in the tree).
+
+**Toolchain: as items 66-71, `TC=$HOME/dev2/proj/afpga-npnr/tc/x34`.** If x34 refuses a route for an sdf mismatch, stop
+after the first two and send their rebuild.txt: a binary difference, not a board result.
+
+**Tree: exactly TREEHASH** (the commit that adds this item; any later tree with the same bdc/, cells/ and research/tools/
+rebuilds the same), with `build/frontend` copied from THAT checkout's `cloud/fixtures/frontend`, dynamatic linked, as
+item 67.
+
+72. **Flow v26's changed seed-1 routes on the board** -- one unattended run, about 6 h (22 in-place rebuilds of ~15 min;
+    the calls take seconds). `XRAY_DB` set. From the repo root:
+
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 cells/verify/toolchain.sh    # must pass
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_v26s1 research/tools/suite/board_suite.sh research/data/suite/board/v26 binary_search_s1 countloop_s1 fill_s1 fir_s1 fold64_s1 horner_s1 if_loop_1_s1 if_loop_2_s1 iir_s1 image_resize_s1 ipow_s1 iterative_division_s1 iterative_sqrt_s1 mul_example_s1 nested_loop_s1 share_test_1_s1 share_test_2_s1 sqrtsub_s1 sumi3_mem_s1 varshift_s1 xorshift_s1 quadrec_s1 2>&1 | tee ~/board_suite_v26s1.log; echo "exit ${PIPESTATUS[0]}"
+
+    plus the August ring route in the same session (RO_FORCE=1), its median ratio pasted beside the result.
+    **Pass: the last line `board_suite: 22 of 22 kernels PASS`, exit 0.** Please send ~/board_suite_v26s1.log and
+    $HOME/runs/bq_v26s1/*/{rebuild.txt,board.log,judge.txt} back.
+    **Prediction, written 2026-12-11 before any run: 22 of 22 PASS, 171 of 171 calls; per call 0.93-0.98 x the farm GLS**
+    (item 67: 0.950 / 0.955 geomean over seeds 1 / 2).
+    **A FAIL** ("odata X, the C says Y", or an array) is the first silicon counterexample to the literal links or to a
+    gate re-place: send that kernel's $HOME/runs/bq_v26s1/K_s1 directory and its cells/build/hw/K_bench_gen/; research
+    runs its measured-band GLS on the decoded bits.
+
+**Dry run here (BQ_MOCK=1 BQ_SKIP_REBUILD=1, the 22 specs):** 22 / 22 PASS, 171 calls, exit 0. Negative: MOCK_CORRUPT=1
+(the return word of call 1 flipped) on fold64_s1 + image_resize_s1: 0 of 2 ("odata cd573c5d, the C says cd573c5c"; the
+void kernel: "void call with no array oracle"), exit 1.
 
 ## 2026-12-08: item 71 -- flow v25's x4 loops on silicon: countloop / xorshift / twoloops / quadrec unrolled x4, 16 routes, one unattended run
 
