@@ -29,8 +29,9 @@ Printed:
   BPSUMMARY batch= held= released= waited= late= : cumulative, at every batch end (bench_busy falling); waited = releases whose o_req_pl rose within 20 ns (the result was waiting:
                      the call WAS back-pressured); late = it rose later (the call was still running at the release: that
                      call was not back-pressured -- raise +BP_HOLD; on a void kernel every call is late, by design);
-                     lost = requests the BENCH dropped (BPLOST lines; see the module): a batch with lost > 0 is not a
-                     verdict on the kernel
+                     lost = requests the BENCH dropped (BPLOST lines; see the module), reissued = how many the
+                     module made again once i_ack fell (+BP_REISSUE=1, the default; with 0 a lost request is a HANG
+                     that says nothing about the kernel)
 The verdict is bench_gate.sh's own (values, both runs equal, no hold_fallback): a token lost under back-pressure shows as
 a hold_fallback or a wrong value there.
 """
@@ -225,15 +226,24 @@ def main():
     // (req_clr = i_ack_pl) then drops the request, and the FSM waits for an i_ack rise that never comes (HANG). It can
     // only happen to a kernel whose input acknowledge returns to zero after its output's (fill: its start fork waits on
     // the memory controller's start link, whose acknowledge is the end join's), and only under a hold. Counted as lost.
-    integer nlost = 0;
-    reg sr_iack = 1'b0;
+    // +BP_REISSUE=1 (default): stand in for a bench that waits -- once i_ack has fallen, req_core is forced high until the
+    // kernel acknowledges, then released (the flop's own value is 0 by then). The FSM is in S_WAIT_ACK, waiting for that
+    // i_ack rise, and goes on as usual. Stimulus only, in the GLS only. +BP_REISSUE=0: leave the request dropped (HANG).
+    integer nlost = 0, nreis = 0, reissue = 1;
+    reg sr_iack = 1'b0, lostpend = 1'b0;
+    initial if ($value$plusargs("BP_REISSUE=%%d", reissue)) ;
     always @(posedge set_req) sr_iack = (i_ack_pl === 1'b1);
-    always @(negedge set_req) if (sr_iack && i_ack_pl === 1'b1) begin nlost = nlost + 1;
+    always @(negedge set_req) if (sr_iack && i_ack_pl === 1'b1) begin nlost = nlost + 1; lostpend = 1'b1;
         if (nlost <= 20) $display("BPLOST n=%%0d t=%%0t held=%%b: the bench requested the next call while i_ack was high; req_core is held clear, the request is dropped (a bench limit)", nlost, $time, held); end
+    always @(negedge i_ack_pl) if (lostpend && reissue) begin
+        lostpend = 1'b0; #1000;
+        force %(ireq)s = 1'b1; nreis = nreis + 1;
+        @(posedge i_ack_pl) release %(ireq)s;
+    end
     integer nb = 0;
     always @(negedge bench_busy) begin nb = nb + 1;
-        $display("BPSUMMARY batch=%%0d held=%%0d released=%%0d waited=%%0d late=%%0d lost=%%0d hold_ps=%%0d", nb, nheld, nrel, nwait, nlate, nlost, hold_ps); end
-endmodule""" % {"ack": sig["o_ack_pl"][0], "trev": " or ".join(v for _, v in tr),
+        $display("BPSUMMARY batch=%%0d held=%%0d released=%%0d waited=%%0d late=%%0d lost=%%0d reissued=%%0d hold_ps=%%0d", nb, nheld, nrel, nwait, nlate, nlost, nreis, hold_ps); end
+endmodule""" % {"ack": sig["o_ack_pl"][0], "ireq": sig["i_req_pl"][0], "trev": " or ".join(v for _, v in tr),
                "trfmt": " ".join("%s=%%b" % k for k, _ in tr), "trargs": ", ".join(v for _, v in tr)}]
     open(out, "w").write("\n".join(L) + "\n")
 

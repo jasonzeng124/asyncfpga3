@@ -13,24 +13,36 @@ one hazard class statically. This check drives the condition itself, so it cover
 ## What it does
 
 - `gen_bp_force.py ROUTED_JSON NETS_MAP OUT.v` is a PS_MON_GEN generator (cells/gls/ps/build_ps.sh). The module it
-  writes forces the kernel's output-acknowledge net high when it rises. The FSM is untouched: it sees o_req fall,
-  drops bench_o_ack and issues the next call as usual. The force is released `+BP_HOLD` ps (default 4 us) after the
-  kernel accepts the next call (its input acknowledge rises), by which time that call's result is waiting in the
-  output link. No bit of the route changes.
-- **The acknowledge net is found by structure, not by name:** it is the one LUT that reads both bench_o_ack and
-  ctrl_o_ack and drives only kernel cells (bridge_i.udut.*). nextpnr keeps one name per net, so it may carry the
-  kernel's name (fold64 s2: bridge_i.udut.n126_ack) rather than bridge_i.o_ack_pl.
-- Printed in run.log:
-  - BPREL: the first 20 releases.
-  - BPSUMMARY at every batch end: held / released / waited / late. "waited" counts releases after which o_req rose
-    within 20 ns, i.e. the call WAS back-pressured; "late" counts calls still running at the release (raise BP_HOLD).
-  - +BP_OFF=1: no forcing, only BPRA lines (the request-to-acknowledge time of the first 40 calls).
-  - +BP_TRACE=N with BP_TRACE_NETS=net,cell,... at generation: every edge of the traced nets in the N-th hold window.
+  writes forces the kernel's output-acknowledge net high when it rises, and releases it `+BP_HOLD` ps (default 4 us)
+  later: a fixed hold, which nothing in the kernel or the bench can postpone. The FSM is untouched: it sees o_req fall,
+  drops bench_o_ack and requests the next call; a kernel that can take that call while its output is held does, and a
+  call shorter than the hold has its result waiting at the release. No bit of the route changes.
+- **The acknowledge net is found by structure, not by name:** the one LUT that reads both bench_o_ack and ctrl_o_ack and
+  drives only kernel-side cells (bridge_i.udut.*, and a void kernel's bench completion join / end_hold link). nextpnr keeps
+  one name per net, so it may carry the kernel's name (fold64 s2: bridge_i.udut.n126_ack). o_req is the D of the FSM's
+  o_req synchroniser when nextpnr renamed it (fill: bridge_i.a_end_req); i_req is req_core's flop (its Q is named
+  bridge_i.p_end_req on every route checked).
+- **A bench limit, handled:** gen_bench.py's FSM requests the next call a fixed run_gap (15 clocks) after the output's
+  return to zero, without waiting for i_ack to fall; req_core's asynchronous clear (i_ack) then drops the request and the
+  batch HANGs. It happens only to a kernel whose input acknowledge returns to zero after its output's (fill: its start
+  fork waits on the memory controller's start link, whose acknowledge is the end join's), and only under a hold: on the
+  board the bench is a fast consumer. The module counts these (BPLOST lines, lost=) and, by default (+BP_REISSUE=1),
+  re-raises req_core once i_ack has fallen, until the kernel acknowledges: what a bench that waits would do.
+- Printed in run.log: BPREL (the first 20 releases), BPLOST, and BPSUMMARY at every batch end: held / released /
+  waited / late / lost / reissued. "waited" counts releases after which o_req rose within 20 ns (the call WAS
+  back-pressured: its result was waiting); "late" counts calls still running at the release (a void kernel's or fill's
+  next call cannot start before it, so all of theirs are late). +BP_OFF=1: no forcing, only BPRA lines (request to
+  acknowledge time, first 40 calls). +BP_TRACE=N with BP_TRACE_NETS=net,cell,... at generation: every edge of the traced
+  nets from the N-th hold to +BP_TRACE_PS after its release.
 - The verdict is bench_gate.sh's own: values, both runs equal, and no hold_fallback. A token lost under back-pressure
-  shows up as a hold_fallback (the bench caught an o_req edge but never a level) or as a wrong value.
+  shows up as a hold_fallback (the bench caught an o_req edge but never a level), a wrong value or a HANG.
 - `bpcheck.sh LIST WID OUTDIR` is research/tools/corner/splitcorner.sh with this generator: the same rebuild (needs
   TC=npnr_a18 and BQ_FASM_REPORT=1 for a placeholder FASM), the same vectors, C oracle and runt monitor. Rows go to
-  OUTDIR/rows_WID.tsv.
+  OUTDIR/rows_WID.tsv, each route and point's last BPSUMMARY to OUTDIR/bp_WID.tsv.
+- Two earlier release rules deadlocked, each on an event that itself waited for the release (kept as +BP_REL=2 / 1 for
+  comparison only): 4 us after the next call is ACCEPTED (every void kernel: its completion is the start token passed
+  through), and 4 us after the next call is REQUESTED (fill: the bench had requested before the hold began, then waited
+  for i_ack to fall, which waited for the release).
 
 ## Use the points where the bench harness meets its clock: SC_POINTS="fast:0.046:0.0 mid:0.29:0.29"
 
@@ -50,7 +62,24 @@ after it. With the output held, that made ipow s1 FAIL 9/17 (hold_fallback) at x
 the whole netlist with the same forcing, at the same point. At 0.29 and 0.046, where the harness meets timing,
 the two agree exactly. The check therefore judges at those two points.
 
-## First results (2026-12-10, v26 specs, npnr_a18 8eb763d9512916cd)
+## Results (2026-12-10/11, v26 specs, npnr_a18 8eb763d9512916cd, fixed 4 us hold, reissue on)
+
+| route | fast (x 0.046) | mid (x 0.29) | waited / released (fast, mid) | lost / reissued |
+|---|---|---|---|---|
+| fold64 s2 (seed 2002, C-element return -398 ps): the negative control | FAIL 0/10 hold_fallback | FAIL 1/10 hold_fallback | 10/10, 9/10 | 0 |
+| fold64 s4 (seed 2004) | PASS 10/10 | PASS 10/10 | 18/19, 17/19 | 0 |
+| ipow s1 | PASS 17/17 | PASS 17/17 | 33/33, 33/33 | 0 |
+| memsum s1 | PASS 5/5 | PASS 5/5 | 5/9, 5/9 | 0 |
+| while_loop_3 s1 (void) | PASS 7/7 | PASS 7/7 | 0/13, 0/13 (each next call waits for the release) | 0 |
+| fill s1 | PASS 5/5 | PASS 5/5 | 1/9, 0/9 (likewise) | 2 / 2 |
+
+fill s1 with +BP_REISSUE=0: FAIL 3/5 at both points, batches 3 (n=1) and 4 (n=0) HANG on the dropped request; the other
+rows are the same with or without reissue (nothing was lost). Runts 0/0/0 on every point. The runt monitor's
+thresholds do not catch fold64 s2; this check does.
+
+The first results below were taken with the first release rule (4 us after the next call was accepted).
+
+## First results (2026-12-10, release 4 us after the next call was accepted; superseded)
 
 | route | fast | mid (0.29) | releases with the result waiting |
 |---|---|---|---|

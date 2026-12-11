@@ -16310,3 +16310,11 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - What fill's structure does under a held output: its next call cannot start until the output's return to zero (the start
   token waits on the end join), so a slow consumer only delays it; no token can pile up against the held acknowledge. To
   judge it under back-pressure needs a bench that waits for i_ack low before issuing (a GLS-only harness change), not done.
+### progress 01:24 (**back-pressure check done on 6 routes: fill s1 PASSES once the bench's dropped request is reissued; only the negative control fails**)
+- Monitored rerun (lost= counter): lost 2 on fill s1 (exactly its batches 3 and 4), 0 on the other 5, verdicts unchanged.
+- gen_bp_force.py +BP_REISSUE=1 (default): once i_ack has fallen after a dropped request, req_core is forced high until the
+  kernel acknowledges -- what a bench that waits for i_ack would do; stimulus only, GLS only. fill s1: PASS 5/5 at fast and
+  mid (lost 2, reissued 2; waited 1 / 0 of 9: its next call cannot start before the release, by its structure).
+- research/tools/bp/README.md rewritten: fixed hold, the two deadlocking rules kept as +BP_REL=1/2 for comparison, the bench
+  limit, and the results table (fold64 s2 FAIL 0/10 / 1/10; fold64 s4, ipow s1, memsum s1, while_loop_3 s1, fill s1 PASS).
+- Next: bp_v26s1, the check on all 36 finished v26 seed-1 routes (farm, after one task is run here end to end).
