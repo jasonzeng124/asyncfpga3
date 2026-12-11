@@ -16712,3 +16712,5 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   (6); 7 searched routes ship (dot2 s1 / s3, memsum s1 / s3, xorshift s1 / s3 / s4); none above suite_v27's P; kernel
   means xorshift 0.933, memsum 0.947, dot2 0.983, others 1.000. Prediction (3) missed: dot2 s1 / s2 / s4 folds 5-9 %
   below P (the graph's own period), sumi3_mem s2 dropped 2 arcs.
+
+### 19:56 UTC -- waiting: fir s3 (fold_v28a 27 / 28), quadrec s3 + video_filter s1 (suite_v27 150 / 152); preparing the v27 / v28 board follow-ups (sc / bp on seed-1 routes)
