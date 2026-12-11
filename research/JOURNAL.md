@@ -16477,4 +16477,7 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - video_filter s3: EDGE at ke (ke1 fails), lat_ship 14040, lat_edge 13908 ns; v25's s3 13368 (+4.0 %). The farm's rebuild hit
   the spec's sdf 9f60bc90; trimmed fasm e2dfb3d6 filled in video_filter_s3.spec. Running: v26vf2 tasks 1 / 3 (s2, s4),
   v26c task 2 (s1), v26d (quadrec s3; its status still says "submitted").
+### progress 09:08 (ouredge38_v26vf2 task 3: video_filter s4 EDGE 14076 ns, +3.5 % on v25's s4; fasm filled)
+- video_filter s4: EDGE at ke, lat_ship 14364, lat_edge 14076 ns; v25's s4 13596 (+3.5 %). Farm rebuild at the spec's sdf;
+  its trimmed fasm filled. Left: v26vf2 task 1 (s2, 4.6 h in), v26c task 2 (s1), v26d (quadrec s3).
 
