@@ -16728,3 +16728,14 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   38, time 260 from bp_v26s1's max 1.4 h). Local checks (worktree /tmp/bot/wt_bq28): memsum s1 sc PASS 5/5 slow and fast,
   runts 0; xorshift s1 (x4) bp PASS 19/19 fast and mid, lost 0. Then: fill every spec's FASM from the rebuild reports,
   BOARD-QUEUE item 73 (v28's seed-1 routes).
+
+### 20:38 UTC -- bp_v28s1 18 / 38: all PASS fast + mid, runts 0, every rebuild at its spec's sdf; 17 more v28 FASMs filled; item 73's dry run
+- bp_v28s1 (farm, 1edae174e0, nextpnr 8eb763d9512916cd): the 18 finished seed-1 routes (branchloop, collatz, collatz64,
+  digitdiv, digitsum, dot2, fill, gather, if_convert, if_loop_2, iir, lfsrfind, loop_path, memsum, mul_example,
+  nested_loop, single_loop, sqrtsub) PASS at fast and mid with the output held 4 us, runts 0 / 0 / 0. Each rebuild hit
+  its v28 spec's sdf; their trimmed fasm md5s are now in the specs (19 of 38 seed-1 specs filled, with xorshift's local
+  one). digitdiv and digitsum share fasm 3f08c06f, as in every flow since v16 (the same circuit under two names; sdf
+  differs by the names). sc_v28s1 still queued.
+- Item 73's dry run (BQ_MOCK=1 BQ_SKIP_REBUILD=1, worktree at 1edae174e0, the 38 seed-1 v28 specs): 38 / 38 PASS, 314
+  calls, exit 0. Negative: MOCK_CORRUPT=1 on memsum_s1 + xorshift_s1: 0 of 2 ("odata ffff359b, the C says ffff359a";
+  "odata 2b1f4d62, the C says 2b1f4d63"), exit 1.
