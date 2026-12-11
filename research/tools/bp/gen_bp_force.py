@@ -12,12 +12,17 @@ acknowledge whenever it likes), and it is the condition under which fold64 s2's 
 This module makes the consumer slow, in the GLS only (no bit of the route changes):
   * when o_ack_pl rises, it is FORCED high (the kernel sees its consumer still holding the acknowledge);
   * the bench itself is untouched: its FSM sees o_req fall, drops bench_o_ack, and issues the next call as usual;
-  * the force is released BP_HOLD ps (plusarg +BP_HOLD=, default 4000000 = 4 us) after the bench REQUESTS the next call
-    (i_req_pl, the req_core flop, rises). A kernel that can accept that call while its output is held does so at once,
-    and by the release the call's result is meant to be waiting in the output link. A void kernel cannot: its
-    completion is the start token passed through (gen_bench.py void_completion_lines), so its next call waits for the
-    release, as it would for any slow consumer. (+BP_RELACK=1: the first rule, 4 us after the next call is ACCEPTED,
-    i_ack_pl; it deadlocks every void kernel, fill s1 and while_loop_3 s1 on 12-10: no release, batch timeouts.)
+  * the force is released BP_HOLD ps (plusarg +BP_HOLD=, default 4000000 = 4 us) after it began: a fixed hold, which
+    nothing in the kernel or the bench can postpone. Meanwhile the bench sees o_req fall and requests the next call; a
+    kernel that can take it while its output is held does, and a call shorter than the hold has its result waiting at
+    the release (counted as "waited"). A kernel that cannot take it (a void kernel: its completion is the start token
+    passed through, gen_bench.py void_completion_lines; fill: its start fork waits on the memory controller's start link,
+    whose acknowledge is the end join's) takes it after the release, as from any slow consumer.
+    Two earlier rules made the release wait on an event that itself waited on the release, and deadlocked (12-10):
+    +BP_REL=2, 4 us after the next call is ACCEPTED (i_ack_pl): every void kernel (fill s1, while_loop_3 s1);
+    +BP_REL=1, 4 us after the next call is REQUESTED (i_req_pl, the req_core flop): fill s1 when its next request had
+    already risen before the hold began (the bench requests on seeing o_req, before its acknowledge rises) -- the bench
+    then waits for i_ack to return to zero, which waits for the release. Both are kept for comparison only.
 Printed:
   BPREL n= t= wait=  one line per release (first 20, then every 100th): wait = ps from the release to o_req_pl's next
                      rise, or -1 if it had already risen (cannot happen: the forced acknowledge blocks it)
@@ -179,7 +184,7 @@ def main():
     L += ["""    reg held = 1'b0, armed = 1'b0;
     integer nheld = 0, nrel = 0, nwait = 0, nlate = 0;
     time hold_ps, t_rel;
-    initial begin hold_ps = 4000000; if ($value$plusargs("BP_HOLD=%%d", hold_ps)) ; $display("BPFORCE on: hold %%0d ps after the next call is requested (+BP_RELACK=1: accepted)", hold_ps); end
+    initial begin hold_ps = 4000000; if ($value$plusargs("BP_HOLD=%%d", hold_ps)) ; $display("BPFORCE on: hold %%0d ps (+BP_REL=0 from the force, 1 from the next request, 2 from the next accept)", hold_ps); end
     integer off = 0, nra = 0;   // +BP_OFF=1: no forcing; only the request -> acknowledge times (BPRA, first 40 calls)
     time t_or = 0;
     initial if ($value$plusargs("BP_OFF=%%d", off)) ;
@@ -188,11 +193,12 @@ def main():
     always @(posedge o_ack_pl) if (!held && !off) begin
         force %(ack)s = 1'b1; held = 1'b1; nheld = nheld + 1;
     end
-    integer relack = 0;   // +BP_RELACK=1: release BP_HOLD after the next call is accepted (deadlocks void kernels)
-    initial if ($value$plusargs("BP_RELACK=%%d", relack)) ;
+    integer relmode = 0;  // +BP_REL=0: BP_HOLD after the force began (default); 1: after the next request; 2: after the next accept
+    initial if ($value$plusargs("BP_REL=%%d", relmode)) ;
     event do_rel;
-    always @(posedge i_req_pl) if (held && !relack) begin #(hold_ps); -> do_rel; end
-    always @(posedge i_ack_pl) if (held && relack) begin #(hold_ps); -> do_rel; end
+    always @(posedge held) if (relmode == 0) begin #(hold_ps); -> do_rel; end
+    always @(posedge i_req_pl) if (held && relmode == 1) begin #(hold_ps); -> do_rel; end
+    always @(posedge i_ack_pl) if (held && relmode == 2) begin #(hold_ps); -> do_rel; end
     always @(do_rel) if (held) begin
         release %(ack)s; held = 1'b0; nrel = nrel + 1; t_rel = $time; armed = 1'b1;
         if (o_req_pl === 1'b1) begin

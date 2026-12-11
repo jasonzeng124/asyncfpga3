@@ -16281,3 +16281,14 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   and memEnd, forked to the bench's out0 and to the bench's a_end sink (uend0_ujoin / uend0_ufork), so its output ack is a
   C-element of o_ack_pl and a_end_ack. Whether the hang is the kernel's or the forcing's is not known yet: a trace of hold 7
   (BP_TRACE=7 on the join's inputs, the fork's ack, a_end_ack, req_core, bench_o_ack) is running.
+### progress 00:16 (fill s1's back-pressure hang was the check's again: the release waited on a request that waited on the release; the hold is now fixed-length)
+- Trace of hold 7 (fill s1, fast, BP_REL=1): at the force, call 1's request (req_core) was ALREADY high, i_ack low, and the end
+  join's inputs (select n77, memEnd) both high: fill had computed call 1 but not yet acknowledged its start, because its start
+  fork waits on the memory controller's start link (umem_controller1_uhold), whose acknowledge is the end join's (n75_ack), the
+  net being held. The release 6 freed it: o_req rose 13 ns later, the bench acknowledged (hold 7), i_ack rose, req_core fell,
+  o_req fell, bench_o_ack fell -- and then i_ack could not return to zero (same fork, same held acknowledge), so the bench
+  never requested call 2, and a release keyed on that request never came: deadlock to the 1.2 ms batch timeout. fill's
+  kernel did nothing wrong in the window; a real slow consumer would have released.
+- So the release now waits on nothing: BP_HOLD (4 us) after the force began (+BP_REL=0, the default; 1 = after the next
+  request, 2 = after the next accept, both kept and documented as deadlocking). Rerunning all 6 routes at fast + mid; the
+  request-rule rows are in /tmp/bot/bp2/relreq, the accept-rule rows in /tmp/bot/bp2/relack.
