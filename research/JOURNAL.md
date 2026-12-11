@@ -16460,4 +16460,10 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   run ceret_gate in size_step.sh's round 1 and end a NEG build there instead of after its last round.
 - Board (claude/board) and npnr (claude/npnr) both last committed 2026-12-07; no silicon result will come this job.
 - Farm at 07:1x: ouredge38_v26vf2 / v26c / v26d all "submitted" (queued in the cluster, 0 of ours running).
+### progress 07:51 (the farm has held ouredge38_v26vf2 / v26c / v26d "submitted" for up to 3.5 h with nothing of ours running: all 6 tasks started HERE)
+- cluster: research/cluster/README.md "the farm is a help, not a dependency". Each task runs its request file unchanged
+  (TASK / OUT / RUNS set, JOBS=2) in its own worktree at 508c030505 (/tmp/bot/wt_REQ_T; out /tmp/bot/lpoe/REQ_T/out):
+  v26vf2 1-3 = video_filter s2-s4, v26c 1 = twoloops s1, v26c 2 = video_filter s1, v26d 1 = quadrec s3. toolchain.sh ok
+  in all 6 (npnr_a18 8eb763d9512916cd). If the farm starts them later its rows duplicate these; the first complete set
+  feeds assemble_v26.sh (the script reads claude/cluster: local rows go in through its LOCAL table).
 
