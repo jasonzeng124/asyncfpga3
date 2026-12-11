@@ -16676,3 +16676,10 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   its fold dropped 2 arcs), xorshift s2.
 - Prediction (3) misses on dot2 s2 / s4 / s1: their folds sit 5-9 % BELOW measured P -- the unfolded graph's own period
   is that far below (dot2 s2 38928 / 2 = 19464 vs 21459); the fold matches the graph, the header compared with P.
+
+### 18:29 UTC -- fold_v28a 24 / 28; fir s1 / s2 / s4: the search's fork-out link on n33__1 never builds clean
+- fir s1, s2, s4 (farm): the fold works (= P), search picks stage n33__1 (+ others on s1), both searched routes are
+  rows short and it 0 ships (= suite_v27's route, sdf equal). On s1 (local) the short rows are all rule E on ucond_br2's
+  select pin, "unfixable", -3.4 .. -4.2 ns. Structure: the new ulink_n33__1_folink (W=1) latches n32_data into the
+  steer's select n33__1_data; the steer's request is join(n33__1_req, n27_req). Looking at why no line fixes it.
+- share_test_1 s2: stride 1, = suite_v27. suite_v27: 149 / 152 (quadrec s3, twoloops s4, video_filter s1 at 4 h).
