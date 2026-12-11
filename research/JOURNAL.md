@@ -16404,3 +16404,8 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   exit 1. Prediction in the item: 22 / 22, 171 / 171 calls, per call 0.93-0.98 x the farm GLS.
 - Waiting on: suite_v26b task 107 (quadrec s3, 6.5 h in, limit 12 h), ouredge38_v26vf2 (video_filter s2-s4 edges). Then the
   v26 headline row (ours at the GLS edge / Dynamatic) and specs for quadrec s3, twoloops s1, video_filter s1.
+### progress 05:27 (ouredge38_v26c filed and submitted: our GLS edge on twoloops s1 x4 and video_filter s1)
+- ouredge38_v26c (commit 5fa887db7d, status "submitted", 2 tasks, 2 cores, 720 min): part v26c = twoloops_s1 (x4 MLIR),
+  video_filter_s1. Local check of task 1 before filing: board_rebuild hit the spec's sdf e16f68c7, trimmed fasm 24215fdf
+  (filled in twoloops_s1.spec); the local edge search was then killed by PID (the farm runs it), worktree removed + pruned.
+- ouredge38_v26vf2 (video_filter s2-s4) also "submitted"; suite_v26b at 79 / 80 (task 107, quadrec s3).
