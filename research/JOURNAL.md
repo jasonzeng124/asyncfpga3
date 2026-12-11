@@ -16613,3 +16613,19 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   pick on s1), 1.094x modelled; unfolded it models 0.
 - Not in the flow on the branch. Local experiment: /tmp/bot/wt_fold (local commit ece1e31ae8: search_phase folds a
   stride > 1 graph before search.py), memsum s1, fir s1, branchloop s1, sumi3_mem s1 running.
+
+### 14:04 UTC -- fold_stride on 2 built routes; suite_v27 at 117 / 152 (interim)
+- Local flows at wt_fold ece1e31ae8 (v27 + whatif fold + search_phase folding a stride > 1 graph), nextpnr 8eb763d9512916cd:
+  - memsum s1: fold 21242 ps = measured P, search picks n35__3 (+BDC_FORK_OUT_LINK n18__0,n35__3), the searched route
+    measures P 18474 vs 21242 and ships: PASS 4/4 rule-clean EQUIVALENT, lat_call_sum 1926 vs 2178 ns (suite_v27 t93;
+    v26's stride-1 s1 route 1872), luts 1408 vs 1400.
+  - branchloop s1: 326 of 950 nodes short of 2 copies (data bits alternating); the fold's slower-copy weights put its
+    period at 31290 ps against 27161 measured; search picks nothing, route = suite_v27's (lat 5754 vs the farm's 5744
+    mean over seeds). The fold is a poor model where most of the loop alternates; it costs nothing there.
+  - fir s1, sumi3_mem s1 still running.
+  - Correction to 13:4x: memsum s1's search gain on v26 is 1.19x (21240 / 17857), not 1.17x.
+- suite_v27 interim (v27_cmp.py, 117 / 152 finished): all 117 PASS 4/4 rule-clean EQUIVALENT; gate 4 refusals in 193 fresh
+  builds (2.1 %; v26 60 / 312), final NEG 0 (v26 5: fold64 s1-s4, lfsrfind s4); like for like 0.998 over 25 complete
+  kernels (horner 0.925, memsum 1.065: the stride flip, above); luts median +3.0 %. x4 6 / 16 so far (tasks pending).
+- Audit (origin/claude/audit 62f78b6649): horner s2 both arms locally -- v27 loses depth+1 n_trueResult_32, not v26's
+  chosen n64__0; choice unchanged with the lookup fixed. Five more kernels running there; not duplicated here.
