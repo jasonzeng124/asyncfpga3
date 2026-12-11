@@ -16544,3 +16544,21 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   <= 542 / 718 ps; BPSUMMARY held 20 released 19 waited 18 lost 0 at both. v26's s2: FAIL 0/10 hold_fallback at both.
   Different routes of one kernel and seed: v27 ships no lost token there; the hazard class is closed for link C-elements by
   construction (loop <= ~400 ps), and the gate still measures every C-element.
+### progress 12:31 (STATE OF PLAY for a fresh session; job 32542562 ends 2026-12-12 19:03 UTC)
+- **Flow:** v26 is the published flow (headline row 0.989 over 36 kernels / 0.951 over 37, research/data/headline38).
+  **v27 candidate on the branch since 19e37d233d** (bd_c2n_split link C-element + the rule-tool port;
+  research/data/ceret/split/README.md "Adopted as flow v27"). If suite_v27 misses, the revert is one line: bd_link_ctl's
+  instance (bd_c2n_split -> bd_c2n).
+- **Farm:** suite_v27 (152 x 2 cores, submitted 12:00:20; v26 took ~6 h for 72 tasks and ~17 h for its 80 with the
+  long tail). When results come in: python3 research/tools/suite/v27_cmp.py (reads origin/claude/cluster once the
+  out dirs are gone), then score the header's 5 predictions in research/data/suite_v27/README.md.
+- **On call:** audit (research/ONCALL/audit.md, 12:2x) on v27's cell and port. Read audit/REPORT.md on
+  origin/claude/audit before declaring v27.
+- **After suite_v27, if it holds:**
+  - declare v27;
+  - board specs (research/tools/suite/mk_board_specs.py --all --inplace --stagefix --part-env
+    research/cluster/requests/suite_v27.sh OUTDIR PART);
+  - sc_v27s1 and bp_v27s1 on the seed-1 routes (the sc_v26s1.sh / bp_v26s1.sh bodies; test one task locally first);
+  - a BOARD-QUEUE item for v27's seed-1 routes;
+  - the headline row only if like for like moves > 2 % (every route changed, so an ouredge row costs ~150 farm tasks).
+- Local state: /tmp/bot/wt_v27 (= v27's code, local commits) can go; /tmp/bot/split holds the experiment's text outputs.
