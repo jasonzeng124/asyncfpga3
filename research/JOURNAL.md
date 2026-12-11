@@ -16666,3 +16666,13 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   fir s1's rule E case is not a lever.
 - (A watcher of mine waited on `date -d HH:MM`, which is local time (UTC-5) here, and ran to its limit: lock
   refreshed 10 min late.)
+
+### 17:48 UTC -- fold_v28a 20 / 28 (interim): 6 tasks ship a faster route, 14 = suite_v27's route, none slower; suite_v27 149 / 152
+- Faster (fold -> search pick -> searched route clean and measured faster), lat_call_sum_ns fold vs suite_v27:
+  memsum s1 1926 vs 2178, s3 1866 vs 2058; dot2 s1 3942 vs 4050, s3 3576 vs 3738; xorshift s3 8958 vs 9912, s4 9438 vs
+  9912 (x4 form: its u4 graph is stride 3 -- the fold's first S = 3 graphs, folded period = P exactly, 0 short).
+- Same route (sdf equal): memsum s2 / s4, share_test_1 s1 / s3 / s4 (stride 1 in v27: the controls), branchloop s1-s4
+  (fold +13-16 % over P, no pick), dot2 s2 / s4 (pick built, not faster), sumi3_mem s1 / s2 (s2: pick, not shipped;
+  its fold dropped 2 arcs), xorshift s2.
+- Prediction (3) misses on dot2 s2 / s4 / s1: their folds sit 5-9 % BELOW measured P -- the unfolded graph's own period
+  is that far below (dot2 s2 38928 / 2 = 19464 vs 21459); the fold matches the graph, the header compared with P.
