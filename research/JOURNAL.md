@@ -16450,4 +16450,14 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - At 06:43: 145 EDGE + 1 EDGE-AT-FLOOR, 6 MISSING (video_filter s1-s4, twoloops s1, quadrec s3: v26vf2 / v26c / v26d
   queued). Partial 0.999 over 35 kernels (v25's row: 0.982 over 36); NOT comparable yet: video_filter, one of our best
   ratios, is absent. Above 1.5x: 8 (v25's 7 + countloop). Final when the three requests are in: rerun the script.
+### progress 07:08 (where v26's farm hours went: the rule 44.5 %, GLS sim 29 %; the rule is already the npnr bot's optimised code -- no lead here)
+- phase_prof over suite_v26 + v26b (151 tasks, 216.6 task-hours): rule 96.5 h (44.5 %), gls-sim 63.4 h (29.3 %), nextpnr
+  11.0 h (5.1 %), the rest < 5 % each. Most rule time is the in-place sizer's rounds (fold64 s2: 4 rounds of one
+  corner_audit evaluation at two bands each; one band 111 s locally on CA_JOBS=2, reproduced byte for byte against the
+  round's own output) and each gate refusal repeats a whole sizing (60 of 312 fresh builds).
+- The rule evaluation already carries npnr's exact speed-ups (research/data/rulefast: rulefast, walkc, rule3-6; 0.452 of
+  the old tree). Further rule speed is the npnr bot's lead; nothing started here. Cheaper idea for later (small, < 10 %):
+  run ceret_gate in size_step.sh's round 1 and end a NEG build there instead of after its last round.
+- Board (claude/board) and npnr (claude/npnr) both last committed 2026-12-07; no silicon result will come this job.
+- Farm at 07:1x: ouredge38_v26vf2 / v26c / v26d all "submitted" (queued in the cluster, 0 of ours running).
 
