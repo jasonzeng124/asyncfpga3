@@ -16756,3 +16756,12 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - Declared on that and the audit (research/data/fold_v28a/README.md). The other 31 kernels are not rerun; their specs
   take suite_v27's routes. share_test_1 s1's slow FAIL (sc_v28s1) is on a route v27 and v28 share: the local rerun of
   its sc task (worktree wt_bq28 at 1edae174e0, npnr_a18) is rebuilding, then whole_rejudge.sh on the slow point.
+
+### 21:58 UTC -- share_test_1 s1's slow FAIL reproduced locally; whole netlist at 24 ns: batch 0 DONE, odata = the C's, no hold_fallback (batch 1 and the 12 ns run going)
+- Local rerun of sc_v28s1 task 28 (wt_bq28 at 1edae174e0, npnr_a18 8eb763d9512916cd): rebuild at sdf 6d17e485, slow
+  point FAIL 0/1, cycles 14094 -- the farm's row to the cycle. gsplit's run.log: completed 2 of 2 calls, odata ff0c25b4 =
+  the C's (exp.txt), memories EQUIVALENT, latmin = latmax 7043 cycles, mism_st 6 (bit 2 = hold_fallback: the bench caught
+  an o_req edge and never its level). The only failing thing is that flag.
+- research/tools/corner/whole_rejudge.sh on that point (env/netlist_baked.v, the same SDF band, vectors, runt monitor):
+  at 24 ns, batch 0 completed 2 / 2, odata ff0c25b4, mism_st 2, latency 3396 cycles (81.5 us; gsplit at 12 ns 7043 x 12 =
+  84.5 us). 12 ns (the gate's clock) and 24 ns batch 1 still running.
