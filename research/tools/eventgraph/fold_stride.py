@@ -17,7 +17,11 @@ arc's constraint does.  Parallel copies of one folded arc keep the LARGEST weigh
 period is >= the per-iteration mean: an upper bound on the model's side, never a promise -- the flow builds what
 search picks and ships it only if its measured P is lower (auto_size.sh search_phase).  A (net, edge) with fewer than S
 copies (a data bit that toggles once per window) takes its k from its producers (the largest k_u - S*o over its in-arcs,
-so its in-arcs get o' >= 0); the node's phase is its one copy's.  Arcs that would still fold to o' < 0 are dropped and
+so its in-arcs get o' >= 0); the node's phase is its one copy's.  A (net, edge) with r*S copies (it fires r times an
+iteration: a memory port read twice, sumi3_mem) folds to r nodes, one per slot: copy j is iteration j // r, slot j % r
+(a per-slot constant shift of the true iteration if the window starts mid-iteration, so cycle sums still hold); the
+first slot keeps the net's name and the others get "#<slot>" appended to theirs, so whatif.node_of still finds one node
+an edge under the name.  Any other count: each copy its own node, k from its producers as for a short one.  Arcs that would still fold to o' < 0 are dropped and
 counted in check.txt (a negative offset is not a causal arc of one iteration).
 
 OUT_DIR gets nodes.tsv, arcs.tsv, check.txt ("period P = <per-iteration P>", the folded graph's own period, the counts),
@@ -52,15 +56,18 @@ def fold(gdir, out):
     grp = collections.defaultdict(list)
     for n in N:
         grp[(n["name"], n["edge"])].append(n)
-    k = {}
+    k, slot = {}, {}
     short = []
     for key, v in grp.items():
         v.sort(key=lambda n: int(n["phase_ps"]))
-        if len(v) == S:
+        if len(v) % S == 0:
+            r = len(v) // S
             for i, n in enumerate(v):
-                k[int(n["id"])] = i
+                k[int(n["id"])], slot[int(n["id"])] = i // r, i % r
         else:
             short.append(key)
+            for i, n in enumerate(v):
+                slot[int(n["id"])] = i
     ins = collections.defaultdict(list)
     for a in A:
         ins[int(a["v"])].append(a)
@@ -73,19 +80,23 @@ def fold(gdir, out):
                 k[i] = min(max(c + [0]), S - 1)
     for n in N:
         k.setdefault(int(n["id"]), 0)
-    # one folded node per (net, edge): the copy with k = 0 if any, else the short node's one copy
+    # one folded node per (net, edge, slot): its copy with the smallest k
     rep, fid = {}, {}
     for key, v in grp.items():
-        r = min(v, key=lambda n: k[int(n["id"])])
-        rep[key] = r
-    order = sorted(rep, key=lambda key: int(rep[key]["id"]))
-    for j, key in enumerate(order):
-        fid[key] = j
+        for n in v:
+            fk = key + (slot[int(n["id"])],)
+            if fk not in rep or k[int(n["id"])] < k[int(rep[fk]["id"])]:
+                rep[fk] = n
+    order = sorted(rep, key=lambda fk: int(rep[fk]["id"]))
+    for j, fk in enumerate(order):
+        fid[fk] = j
     nodes = []
-    for key in order:
-        r = dict(rep[key])
-        r["id"] = str(fid[key])
-        r["phase_ps"] = str(int(r["phase_ps"]) - k[int(rep[key]["id"])] * P)
+    for fk in order:
+        r = dict(rep[fk])
+        r["id"] = str(fid[fk])
+        r["phase_ps"] = str(int(r["phase_ps"]) - k[int(rep[fk]["id"])] * P)
+        if fk[2]:
+            r["name"] += "#%d" % fk[2]
         nodes.append(r)
     best, neg = {}, 0
     for a in A:
@@ -96,7 +107,7 @@ def fold(gdir, out):
             continue
         nu, nv = N[u], N[v]
         assert int(nu["id"]) == u and int(nv["id"]) == v
-        fu, fv = fid[(nu["name"], nu["edge"])], fid[(nv["name"], nv["edge"])]
+        fu, fv = fid[(nu["name"], nu["edge"], slot[u])], fid[(nv["name"], nv["edge"], slot[v])]
         key = (fu, fv, op, a["pin"])
         if key not in best or int(a["w_ps"]) > int(best[key]["w_ps"]):
             b = dict(a)

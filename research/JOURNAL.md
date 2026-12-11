@@ -16629,3 +16629,16 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   kernels (horner 0.925, memsum 1.065: the stride flip, above); luts median +3.0 %. x4 6 / 16 so far (tasks pending).
 - Audit (origin/claude/audit 62f78b6649): horner s2 both arms locally -- v27 loses depth+1 n_trueResult_32, not v26's
   chosen n64__0; choice unchanged with the lookup fixed. Five more kernels running there; not duplicated here.
+
+### 14:52 UTC -- fold_stride: nets firing twice an iteration (sumi3_mem, fir); fir s1's search finds 1.084x modelled
+- sumi3_mem s1 and fir s1 (local, wt_fold ece1e31ae8): the first fold raised "offset-0 arcs form a cycle" (search fell
+  back to the unfolded graph, picked nothing; routes = suite_v27's). Cause: 82 / 170 (net, edge) have 4 copies in the
+  2-iteration window (they fire twice an iteration) and were merged into one node. Fix: c = r*S copies fold to r slot
+  nodes (copy j: iteration j // r, slot j % r; slots after the first get "#slot" on the name).
+- With it: sumi3_mem s1 folds to 34226 ps = measured P, 0 dropped; search models 15 of 26, nothing gains (+0 ps).
+  fir s1 folds to 29924 ps = measured P, 0 dropped; search models 21 of 32 and picks n33__1, n8__3 fork-out links +
+  ulink_n11 depth 2 (BDC_LINK_DEPTHS=ulink_n11=2 BDC_FORK_OUT_LINK=n29__0,n32,n33__1,n8__3), 1.084x modelled. memsum
+  s1's fold is byte-identical to the first version's.
+- test_fold_stride.py: the fold keeps P on fixture graphs (fold_memsum_1 now; fold_fir_1 once fir's graph is rebuilt);
+  negative control (half the nets' iteration labels swapped) folds to 12744 ps with 161 arcs dropped.
+- Running: fir s1 rebuilt at wt_fold b2395ccec8 (the slot fold) to build the pick and measure it.
