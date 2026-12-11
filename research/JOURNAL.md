@@ -16683,3 +16683,17 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   select pin, "unfixable", -3.4 .. -4.2 ns. Structure: the new ulink_n33__1_folink (W=1) latches n32_data into the
   steer's select n33__1_data; the steer's request is join(n33__1_req, n27_req). Looking at why no line fixes it.
 - share_test_1 s2: stride 1, = suite_v27. suite_v27: 149 / 152 (quadrec s3, twoloops s4, video_filter s1 at 4 h).
+
+### 18:34 UTC -- audit T260 / T260b answered: v27 cell and port CONFIRMED; ce_return's twin timing fixed (the OVERSTATED row)
+- audit/REPORT.md (origin/claude/audit 0f0468a893): cell CONFIRMED in the bitstream (own FASM decode, 108 pairs, flipped
+  INIT bit caught); port CONFIRMED a no-op on bd_c2n routes, folded delay read by no rule (mutation +5000 / 0 / no lag:
+  23 outputs byte-identical); REFUTED my "whatif.py not in the flow" (fixed at ae8d32e5fa; T260b CONFIRMED the fix on 6
+  real v27 graphs, no choice changed); OVERSTATED ce_return's "time 0 for both: conservative" -- the loop read short by
+  <= 6 ps at FAST_MIN (26-38 at SLOW_MAX).
+- Fix: ce_return.analyse() times a split pair from its O6 twin's switch: O5 source starts at LAG, loop += LAG, LAG = max
+  O5 - O6 IOPATH over the shared data pins (tighten's fold). test_ce_return_lag.py (3 tests; fails on HEAD's ce_return).
+  ceret_gate on 6 local v27 routes (fir s1, sumi3_mem s1, branchloop s1, memsum s1 it 0 / it 1, digitsum s2): per-cell
+  loop +0..+4 ps over 517 C-elements (0 on the 296 without a twin), worst guarded -0..-3 ps, every verdict unchanged.
+  The farm's closest ok builds (suite_v27 t83 / t90 / t138 at +7 guarded, all split hold halves) stay >= +2 with LAG <= 4.
+  This is a gate change (stricter by a few ps): part of the v28 candidate; fold_v28a ran without it.
+- FOR-NPNR: the a18 patch's async-dpath latch-enable lookup (off in the flow) would miss $LUT6 on v27 netlists.

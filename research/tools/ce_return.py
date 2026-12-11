@@ -336,7 +336,7 @@ def build(routed_json, sdf, corner, dut_prefix=None, all_ce=False, env="tb", ff_
                 if want_rst and r["rst"] and want_rst[0] != r["rst"]:
                     disagree.append((cn, "rst %s vs bd_ce.v %s" % (r["rst"], want_rst[0])))
         # a fractured pair's O6 twin (bd_c2n_split: X$LUT5 holds, X$LUT6 = the same function drives the readers): it
-        # switches with the hold half, so a return may start at its O6 as well (time 0 for both: conservative)
+        # switches with the hold half, so a return may start at its O6 as well (analyse() times both from the O6 switch)
         tw = cn[:-1] + "6" if cn.endswith("$LUT5") else None
         r["twin"] = tw if tw and tw in cells and \
             cells[tw]["attributes"].get("NEXTPNR_BEL", "?").replace("6LUT", "5LUT") == c["attributes"].get("NEXTPNR_BEL") else None
@@ -359,10 +359,21 @@ def analyse(adj, io, ic, ci, r, dut_prefix, cap, times=False):
         return None
     loop = arc(r["fb"]) + ic[fbp][1][ci]
     targets = {cn + "/" + p: p for p in r["data"] if (p, out) in io.get(cn, {})}
-    limit = loop + cap
     srcs = [o] + ([r["twin"] + "/O6"] if r.get("twin") else [])
-    dist, pred, port = {x: 0 for x in srcs}, {}, {}
-    pq, left = [(0, x) for x in srcs], set(targets)
+    # bd_c2n_split: the twin's O6 (q, every reader) switches before this O5 (h, the hold loop) -- its IOPATHs are faster.
+    # Time everything from q's switch: the hold loop ends LAG later than measured from O5, and a return leaving through
+    # O5 starts LAG late.  LAG = the largest O5 - O6 IOPATH over the shared data pins (>= 0), as tighten.py's fold.  Before
+    # (2026-12-11, audit T260 OVERSTATED): both started at 0, which read the loop up to ~6 ps short at FAST_MIN.
+    lag = 0
+    if r.get("twin"):
+        tio = io.get(r["twin"], {})
+        lag = max([io[cn][(p, out)][ci] - tio[(p, "O6")][ci] for p in r["data"]
+                   if (p, out) in io.get(cn, {}) and (p, "O6") in tio] + [0])
+    loop += lag
+    limit = loop + cap
+    start = {x: (lag if x == o else 0) for x in srcs}
+    dist, pred, port = dict(start), {}, {}
+    pq, left = [(start[x], x) for x in srcs], set(targets)
     while pq and left:
         d, u = heapq.heappop(pq)
         if d > dist.get(u, INF) or d > limit:

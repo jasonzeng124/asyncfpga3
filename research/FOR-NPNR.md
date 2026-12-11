@@ -683,3 +683,7 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   v26; until it is in, v26 stays the published baseline.
 - The 12-08 router ask (route a C-element's self-loop first) is now only needed for C-elements other than links: 2 of
   v26's 60 gate refusals were a fork's C-tree.
+- 2026-12-11 (audit T260, from your a18 patch text, not the binary): async-dpath's latch-enable lookup (lines 632-667)
+  matches cells named `...ctl.u.u`. It is gated by NEXTPNR_ASYNC_DPATH_EN, which no flow script sets, so the flow is
+  not affected; an A/B that turns it on would find no link latch enable on a v27 netlist (the driver is
+  `...ctl.u.u$LUT6`). Match the `$LUT6` half too if you use it again.
