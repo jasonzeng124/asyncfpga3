@@ -16292,3 +16292,21 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - So the release now waits on nothing: BP_HOLD (4 us) after the force began (+BP_REL=0, the default; 1 = after the next
   request, 2 = after the next accept, both kept and documented as deadlocking). Rerunning all 6 routes at fast + mid; the
   request-rule rows are in /tmp/bot/bp2/relreq, the accept-rule rows in /tmp/bot/bp2/relack.
+### progress 01:00 (fixed hold: 5 of 6 as expected again; fill s1's hang is the BENCH's: it drops a request issued while i_ack is still high)
+- Fixed 4 us hold from the force (14981a625a), fast / mid: fold64 s2 FAIL 0/10 and 1/10 (the control); fold64 s4 PASS 10/10,
+  ipow s1 17/17, memsum s1 5/5, while_loop_3 s1 7/7 at both; fill s1 FAIL 3/5 at both (batches 3, 4 HANG, as before).
+- Trace of hold 7 with 30 us after the release (fill s1, fast): the release came (69.071 us), the end join's acknowledge fell,
+  i_ack fell 4 ns later -- and req_core never rose again. Reading gen_bench.py: the FSM issues the next call (S_ISSUE, a
+  one-clock bench_set_req) run_gap = 15 clocks after the output's return to zero, without waiting for i_ack to fall
+  ("the input channel's return to zero is not this FSM's job": req_clr = i_ack_pl clears req_core asynchronously). In fill
+  i_ack returns to zero only after the output acknowledge does (its start fork waits on the memory controller's start link,
+  umem_controller1_uhold, whose acknowledge is the end join's), so under a 4 us hold S_ISSUE comes while i_ack is high, the
+  request is cleared as it is made, and the FSM waits for an i_ack rise that never comes. fill's handshakes are legal
+  4-phase; the bench assumes an input RTZ within ~180 ns of the output's. On the board the bench is a fast consumer, so this
+  bench limit is never hit there (and the shipped bench is not changed: no bit of any route may change).
+- gen_bp_force.py now counts such drops (BPLOST lines; lost= in BPSUMMARY: bench_set_req's pulse begins and ends with i_ack
+  high), and bpcheck.sh writes OUTDIR/bp_WID.tsv (each route and point's last BPSUMMARY). A batch with lost > 0 is not a
+  verdict on the kernel. Rerunning the 6 routes to confirm lost > 0 exactly in fill's batches 3 and 4, 0 elsewhere.
+- What fill's structure does under a held output: its next call cannot start until the output's return to zero (the start
+  token waits on the end join), so a slow consumer only delays it; no token can pile up against the held acknowledge. To
+  judge it under back-pressure needs a bench that waits for i_ack low before issuing (a GLS-only harness change), not done.

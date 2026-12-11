@@ -28,7 +28,9 @@ Printed:
                      rise, or -1 if it had already risen (cannot happen: the forced acknowledge blocks it)
   BPSUMMARY batch= held= released= waited= late= : cumulative, at every batch end (bench_busy falling); waited = releases whose o_req_pl rose within 20 ns (the result was waiting:
                      the call WAS back-pressured); late = it rose later (the call was still running at the release: that
-                     call was not back-pressured -- raise +BP_HOLD; on a void kernel every call is late, by design)
+                     call was not back-pressured -- raise +BP_HOLD; on a void kernel every call is late, by design);
+                     lost = requests the BENCH dropped (BPLOST lines; see the module): a batch with lost > 0 is not a
+                     verdict on the kernel
 The verdict is bench_gate.sh's own (values, both runs equal, no hold_fallback): a token lost under back-pressure shows as
 a hold_fallback or a wrong value there.
 """
@@ -163,7 +165,8 @@ def main():
            "i_req_pl": req_core(),
            "o_req_pl": sampled(["core_o_req", "bridge_i.o_req_pl"], "bridge_i.sync_o_req[0]"),
            "i_ack_pl": sampled(["core_i_ack", "bridge_i.i_ack_pl"], "bridge_i.sync_i_ack[0]"),
-           "bench_busy": wire(["bridge_i.bench_busy"])}
+           "bench_busy": wire(["bridge_i.bench_busy"]),
+           "set_req": wire(["bridge_i.bench_set_req"])}
     import os as _os
     extra = []
     for nm in [x for x in _os.environ.get("BP_TRACE_NETS", "").split(",") if x]:
@@ -211,14 +214,25 @@ def main():
         if ($time - t_rel <= 20000) nwait = nwait + 1; else nlate = nlate + 1;
         if (nrel <= 20 || nrel %% 100 == 0) $display("BPREL n=%%0d t=%%0t wait=%%0d", nrel, t_rel, $time - t_rel);
     end
-    integer ntr = 0;   // +BP_TRACE=N: every edge of the traced nets from the N-th hold to 200 ns after the N-th release
-    time t_end = 0;
+    integer ntr = 0;   // +BP_TRACE=N: every edge of the traced nets from the N-th hold to BP_TRACE_PS (default 200 ns) after the N-th release
+    time t_end = 0, trace_ps = 200000;
     initial if ($value$plusargs("BP_TRACE=%%d", ntr)) ;
-    always @(%(trev)s) if (ntr > 0 && ((held && nheld == ntr) || (nrel == ntr && $time - t_rel < 200000)))
+    initial if ($value$plusargs("BP_TRACE_PS=%%d", trace_ps)) ;
+    always @(%(trev)s) if (ntr > 0 && ((held && nheld == ntr) || (nrel == ntr && $time - t_rel < trace_ps)))
         $display("BPT t=%%0t %(trfmt)s held=%%b", $time, %(trargs)s, held);
+    // A BENCH limit, not the kernel's: gen_bench.py's FSM issues the next call (S_ISSUE: a one-clock bench_set_req) a
+    // fixed run_gap after the output's return to zero, without waiting for i_ack to fall; req_core's asynchronous clear
+    // (req_clr = i_ack_pl) then drops the request, and the FSM waits for an i_ack rise that never comes (HANG). It can
+    // only happen to a kernel whose input acknowledge returns to zero after its output's (fill: its start fork waits on
+    // the memory controller's start link, whose acknowledge is the end join's), and only under a hold. Counted as lost.
+    integer nlost = 0;
+    reg sr_iack = 1'b0;
+    always @(posedge set_req) sr_iack = (i_ack_pl === 1'b1);
+    always @(negedge set_req) if (sr_iack && i_ack_pl === 1'b1) begin nlost = nlost + 1;
+        if (nlost <= 20) $display("BPLOST n=%%0d t=%%0t held=%%b: the bench requested the next call while i_ack was high; req_core is held clear, the request is dropped (a bench limit)", nlost, $time, held); end
     integer nb = 0;
     always @(negedge bench_busy) begin nb = nb + 1;
-        $display("BPSUMMARY batch=%%0d held=%%0d released=%%0d waited=%%0d late=%%0d hold_ps=%%0d", nb, nheld, nrel, nwait, nlate, hold_ps); end
+        $display("BPSUMMARY batch=%%0d held=%%0d released=%%0d waited=%%0d late=%%0d lost=%%0d hold_ps=%%0d", nb, nheld, nrel, nwait, nlate, nlost, hold_ps); end
 endmodule""" % {"ack": sig["o_ack_pl"][0], "trev": " or ".join(v for _, v in tr),
                "trfmt": " ".join("%s=%%b" % k for k, _ in tr), "trargs": ", ".join(v for _, v in tr)}]
     open(out, "w").write("\n".join(L) + "\n")
