@@ -16376,3 +16376,13 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   cycles (fir 863 -> 5483 with a 4644-cycle hold, iir 1903 -> 11015 with 9135, mul_example 72 -> 1278 with 1230): the call
   is requested and accepted during the hold but does its work only after the release. The held output blocks the next
   call (legal 4-phase: these are not pipelined across calls), so no result can wait and nothing piles up. 3 more running.
+### progress 04:24 (long holds: 13 / 13 PASS, all blocked by structure; ouredge38_v26vf was REJECTED by the farm (time > 720), refiled as ouredge38_v26vf2)
+- The last 3 long-hold routes PASS at both points with waited 0: share_test_2 (118 -> 1512 cycles with a 1419-cycle hold),
+  sumi3_mem s1001 (1018 -> 6404 with 5409), while_loop_3 (8 -> 1058 with 1074): the same pattern. research/data/bp holds the
+  rows; research/tools/bp/README.md has the suite section (0e38c33b8d).
+- **ouredge38_v26vf never ran: "rejected: time 1 to 720 minutes"** (I asked 960). Refiled unchanged but for time=720, the
+  farm's maximum (video_filter's ouredge tasks took up to 5.7 h). Lost: ~4 h of farm time on the video_filter edges.
+  Also corrected: ouredge38_v26b.sh's header says the local check ran at 762521425b; the worktree was made at d03c0cb91d
+  (the same body; only journal and bp tool files differ).
+- Local scratch removed (bp1-4, irs, lp/*, wt_bp, wt_oe26, wt_oe26b; ~41 GB, worktrees pruned); the 3 local ouredge results
+  kept in research/data/ouredge38/local_v26{a_t2,b_t1,vf_t1}.
