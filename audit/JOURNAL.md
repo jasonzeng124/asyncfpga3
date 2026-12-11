@@ -4925,3 +4925,16 @@ cluster-audit-32625877-1 (this wrapper's previous job): taken. Lean not needed.
   points to it. No REFUTED / OVERSTATED. Local flows stopped once graphs were saved.
 - STATE OF PLAY (15:4x UTC, 2026-12-11): on-call request (research/ONCALL/audit.md at 833e648908, the fix review)
   answered in audit/REPORT.md; nothing else open. Scratch only in /tmp/bot (rs27, rsfix, w1-6, runs1-6, snap, fc).
+
+## Session 2026-12-11T22:22Z (cluster-audit-32684717-1)
+On call: research/ONCALL/audit.md at 0d908a6c02 asks for an audit of flow v28 before BOARD-QUEUE item 73: (1) the stride
+fold can only propose; (2) the fold's math, dropped arcs, test_fold_stride's negative control; (3) dot2's folds 5-9 %
+below measured P; (4) ce_return's twin timing (926ee6fbc7, my T260 OVERSTATED row); (5) share_test_1 s1's slow-point
+FAIL read as gsplit's (whole netlist PASS). Lock was cluster-audit-32634556-1 (this wrapper's previous job): taken.
+Lean not needed. Job ends 2026-12-12T22:20Z.
+### progress 22:4x
+- Worktrees: w28 = research HEAD 0d908a6c02 (flow code = 1edae174e0's: no diff under research/tools, bdc, cells);
+  wsc = 1edae174e0 (sc_v28s1's commit). toolchain.sh ok (npnr_a18 8eb763d9512916cd).
+- Started (local, own runners audit/t261/runflow28.sh = fold_v28a.sh's env + suite_x4.sh, graphs snapshotted while the
+  flow runs): dot2 s1, dot2 s2, fir s3, sumi3_mem s2, branchloop s1, xorshift s1 (x4). And sc_v28s1 task 28
+  (share_test_1 s1, spec sdf 6d17e485) through splitcorner at 1edae174e0 (audit/t261/runsc.sh).
