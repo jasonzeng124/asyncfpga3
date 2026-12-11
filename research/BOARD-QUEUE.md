@@ -236,7 +236,7 @@ judge. quadrec s1 is the x4 form: its spec's MLIR= names cloud/fixtures/frontend
 **Toolchain: as items 66-71, `TC=$HOME/dev2/proj/afpga-npnr/tc/x34`.** If x34 refuses a route for an sdf mismatch, stop
 after the first two and send their rebuild.txt: a binary difference, not a board result.
 
-**Tree: exactly TREEHASH** (the commit that adds this item; any later tree with the same bdc/, cells/ and research/tools/
+**Tree: exactly adb91f5247** (the commit that adds this item; any later tree with the same bdc/, cells/ and research/tools/
 rebuilds the same), with `build/frontend` copied from THAT checkout's `cloud/fixtures/frontend`, dynamatic linked, as
 item 67.
 
