@@ -16437,4 +16437,10 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   changed 1.013, 0.941 share_test_2 .. 1.060 fold64). research/data/suite_v26/{README.md, v26_cmp.txt}.
 - Next: quadrec s3's spec + its ouredge (the last v26 route without one); then the v26 headline row when ouredge38_v26vf2
   and _v26c are done (both still "submitted" at 06:13).
+### progress 06:42 (ouredge38_v26d FILED: our GLS edge on quadrec s3 (x4), the last v26 route without one; its spec added)
+- research/data/suite/board/v26/quadrec_s3.spec (152 specs now): mk_board_specs.py --all --inplace --stagefix --part-env
+  suite_v26.sh on suite_v26b/107 (x4: u4/auto), MLIR = the u4 fixture. Local board_rebuild (npnr_a18 8eb763d9512916cd): sdf
+  1949433b = the spec's, trimmed fasm 3f22549b (filled).
+- ouredge38_v26d: part v26d of tasks_v26.txt, body = v26c's but PART; cores 2, time 540 (v26b's quadrec tasks 2.0-4.9 h).
+  Prediction in its header: EDGE, within +-10 % of v25's quadrec seeds 5-8 mean (2898 ns).
 
