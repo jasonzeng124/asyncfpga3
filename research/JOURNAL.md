@@ -16443,4 +16443,11 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   1949433b = the spec's, trimmed fasm 3f22549b (filled).
 - ouredge38_v26d: part v26d of tasks_v26.txt, body = v26c's but PART; cores 2, time 540 (v26b's quadrec tasks 2.0-4.9 h).
   Prediction in its header: EDGE, within +-10 % of v25's quadrec seeds 5-8 mean (2898 ns).
+### progress 06:43 (v26 headline row assembler; PARTIAL at 146 / 152 routes: ours / Dynamatic at the GLS edge 0.999 over 35 kernels)
+- research/tools/headline38/assemble_v26.sh: ours = one row per v26 spec (152): the 94 changed routes from ouredge38_v26a /
+  b / vf2 / c / d (claude/cluster results; v26a task 2 = its local rerun), the 58 byte-identical ones keep their v25 row;
+  Dynamatic = dyn_v25 (v26's forms are v25's). A missing part gives MISSING rows and a PARTIAL line at the table's head.
+- At 06:43: 145 EDGE + 1 EDGE-AT-FLOOR, 6 MISSING (video_filter s1-s4, twoloops s1, quadrec s3: v26vf2 / v26c / v26d
+  queued). Partial 0.999 over 35 kernels (v25's row: 0.982 over 36); NOT comparable yet: video_filter, one of our best
+  ratios, is absent. Above 1.5x: 8 (v25's 7 + countloop). Final when the three requests are in: rerun the script.
 
