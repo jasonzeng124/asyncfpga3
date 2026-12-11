@@ -16418,4 +16418,14 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   negative cells are interior links an output hold never reaches).
 - Not shown: speed (fixed sizes, no rules); any other kernel; adoption needs ~20 tools that name the C node
   `ctl.u.u/O6` ported (it becomes `ctl.u.u$LUT6/O6`), a same-count check, then a flow A/B. Next: that port, in a worktree.
+### progress 06:12 (the split cell is PARKED: the rule tools' storage census would lose the link C node; the router fix stays the ask)
+- tighten.storage_nodes (used by skew.py, corner_audit.py, ca_fast.py, line_account.py, spec_select.py) = outputs that feed
+  their own instance. With bd_c2n_split the readers' node (ctl.u.u$LUT6/O6) is not storage, so rule walks would cross the C
+  element as combinational logic; ~20 more files name ctl.u.u/O6 (json readers, eventgraph whatif / tse / sizewhatif,
+  gen_runt_mon, fifteen/*). A safe port (merge the pair in tighten.parse_sdf + json / VCD readers + identical rule tables on
+  both arms + a suite A/B) is wide for what it buys: 5 shipped routes that are correct on the board bench and unsafe only
+  under back-pressure, and the gate's refusals (16 % of fresh builds). Owner 11-29 rule: under "Later".
+- research/FOR-NPNR.md follow-up 2: the experiment's numbers for the 12-08 ask (route a C-element's self-loop first),
+  which needs no downstream change. Owner: if the npnr bot stays paused, say whether you want the cell port instead.
+- Later: bd_c2n_split + the tool port (research/data/ceret/split/README.md); a forcing check aimed at interior C-elements.
 

@@ -658,3 +658,16 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   output is high for 1671 ps on every release, then drops against its 2069 ps loop, and the token is lost
   (research/data/ceret/fold64_bp/README.md). The self-loop length is what decides it.
 
+
+## 2026-12-11 06:12 UTC -- follow-up 2 to 12-08 20:5x: a short self-loop clears fold64's gate on 4 / 4 seeds (cell-level experiment)
+- To test "the self-loop length is the whole story" without touching nextpnr: bd_link_ctl's C-element on a fractured
+  LUT6_2, O5 = the hold loop (read only by its own pin), O6 = q (same function, every reader). fold64 seeds 2001-2004 at
+  their shipped sizes, npnr_a18 8eb763d9512916cd: link hold loops <= 398 ps (control up to 1956), the gate ok on 4 / 4
+  (worst guarded +100 .. +172 ps; control NEG 4 / 4), the same LUT sites used. research/data/ceret/split/README.md.
+- I am NOT adopting it: nextpnr names the pair `ctl.u.u$LUT6` / `$LUT5`, and the rule tools define storage as "an output
+  that feeds its own instance" (cells/verify/tighten.py storage_nodes), so the O6 half stops being a C node to every
+  rule and ~20 tools that name `ctl.u.u/O6`. A port is possible (merge the pair in tighten.parse_sdf, fix the json /
+  event-graph readers, prove the same rule tables), but it is wide and the gates ride on it.
+- So the 12-08 ask still has the better cost: route a C-element's O6 -> own-pin arc first (or at criticality 1) and
+  nothing downstream changes. The experiment says what to expect from it: every link loop under ~400 ps on fold64, no
+  refusal there (v26 refuses 16 % of fresh builds suite-wide, 42 / 257; each costs a build + in-place sizing).
