@@ -4896,3 +4896,19 @@ cell, the evidence. Lock was cluster-audit-32193371-1 (this wrapper's previous j
     evidence and the flow numbers (farm task 42).
 - STATE OF PLAY (14:4x UTC, 2026-12-11): on-call request (research/ONCALL/audit.md at 5e11f17294) answered in
   audit/REPORT.md; nothing else open. Scratch only in /tmp/bot (a27, worktrees rs27 / w2* / mut / v26code), not committed.
+
+## Session 2026-12-11T14:40Z (cluster-audit-32634556-1)
+On call, follow-up: research/ONCALL/audit.md at 833e648908 adds "T260's first finding is fixed at ae8d32e5fa ... Review
+the fix like the rest of the port" (whatif.G.__init__ renames a `.ctl.u.u$LUT6` node cell to `.ctl.u.u`;
+test_whatif_split.py). The previous session (32625877) answered at 5e11f17294 and did not review the fix. Lock was
+cluster-audit-32625877-1 (this wrapper's previous job): taken. Lean not needed.
+### progress 15:0x
+- Worktrees: rs27 = 19e37d233d (v27, no fix), rsfix = research HEAD 1bfe2fd89d (= ae8d32e5fa's whatif; the only flow-code
+  difference from 19e37d233d is whatif.py's 5 lines). toolchain.sh ok (npnr_a18 8eb763d9512916cd).
+- Research's test_whatif_split.py: passes on HEAD, fails (1 failure) with 19e37d233d's whatif: reproduced. It builds its
+  v27 graphs by renaming committed bd_c2n graphs and adding arc-less h nodes, so it cannot see a real v27 graph's h arcs.
+- Static read: in the flow only search.py imports whatif (protocol.py / sizewhatif.py are not called by any flow script);
+  with --all-sites every candidate is a `stage:` edit (G.stage -> node_of), so the fold acts in the flow only through
+  node_of's DACK-0 fallback. depth() / deco() / stage_cells() also match the renamed name but are not on the flow's path.
+- Own v27 routes running (HEAD code = the fix, runflow.sh): collatz s2, horner s2, branchloop s1 (farm -2), image_resize
+  s1 (farm -2), mul_example s3 (farm 7/34 vs v26 24/34), digitdiv s2, to search each real v27 graph with and without the fix.
