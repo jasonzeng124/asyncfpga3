@@ -62,6 +62,25 @@ after it. With the output held, that made ipow s1 FAIL 9/17 (hold_fallback) at x
 the whole netlist with the same forcing, at the same point. At 0.29 and 0.046, where the harness meets timing,
 the two agree exactly. The check therefore judges at those two points.
 
+## The suite: bp_v26s1, flow v26's 36 seed-1 routes (2026-12-11, farm + local; data in research/data/bp/)
+
+**36 / 36 PASS at fast and at mid** (fixed 4 us hold, reissue on; npnr_a18 8eb763d9512916cd; each route rebuilt to its
+spec's sdf), runts 0/0/0 on all 72 points, EQUIVALENT. dot2 s1's mid point is a local rerun (the farm task wrote no output
+for it). fold64 s1 (seed 2001, C-element return gate value -43 ps) passes; fold64 s2, the control, is not in the list (v26
+ships seed 1). The bench dropped a request only on fill s1 (2, reissued).
+
+**What it exercised:** 841 of 1098 releases had the next call's result already waiting (22 routes). On the other 13 (fir,
+if_convert, iir, image_resize, loop_path, mul_example, nested_loop, share_test_1, share_test_2, single_loop, sumi3_mem,
+vector_rescale, while_loop_3), none did, at 4 us or at 3 x the route's longest call (12.9 .. 134 us,
+v26s1_longhold_*.tsv; all PASS). Their BENCHRES say why: in every 2-call batch the 2nd call's latency is its usual latency
+plus the hold, less ~24 cycles (fir 863 -> 5483 cycles with a 4644-cycle hold; while_loop_3 8 -> 1058 with 1074). The
+call is requested and accepted during the hold but does its work only after the release: a held output blocks the next
+call (these kernels are not pipelined across calls), so nothing can pile up against it. The check says no more for them
+than "a held output does no harm".
+
+**Not covered:** seeds 2-4; the slow point (x 1.0: the harness misses its own clock, see above; a slow-point verdict needs
+research/tools/corner/whole_rejudge.sh); twoloops s1 and video_filter s1 (not finished by suite_v26b when filed).
+
 ## Results (2026-12-10/11, v26 specs, npnr_a18 8eb763d9512916cd, fixed 4 us hold, reissue on)
 
 | route | fast (x 0.046) | mid (x 0.29) | waited / released (fast, mid) | lost / reissued |
