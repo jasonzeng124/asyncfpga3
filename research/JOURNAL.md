@@ -16386,3 +16386,14 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   (the same body; only journal and bp tool files differ).
 - Local scratch removed (bp1-4, irs, lp/*, wt_bp, wt_oe26, wt_oe26b; ~41 GB, worktrees pruned); the 3 local ouredge results
   kept in research/data/ouredge38/local_v26{a_t2,b_t1,vf_t1}.
+### progress 04:41 (v26's 5 negative-C-element-return routes under back-pressure: only fold64 s2 fails; ouredge38_v26b done, 5 / 5 EDGE)
+- bp, local, 4 us hold, fast + mid: fold64 s3 (seed 2003, gate -716 ps) PASS 10/10 both (waited 18 / 17 of 19); lfsrfind s4
+  (seed 2004, -30) PASS 10/10 both (18 / 18 of 19). With fold64 s1 (-43, suite row) and s4 (-278) passing, and s2 (-1100)
+  failing: one of the five. The gate's negative value is necessary, not sufficient (it over-refuses fold64 s1/s3/s4). **fold64
+  s2 is a v26-shipped route that loses a token under a slow consumer**; correct on the suite bench and the board (fast
+  consumer). Candidate (not done): the flow refuses such a route when the gate's re-places run out (e.g. a back-pressure
+  run as the last check, or a structural fix of the link stage's return), instead of keeping the last build.
+- ouredge38_v26b: 5 / 5 EDGE (quadrec s1 3180 ns = the local run; s2 2784; s4 3096; twoloops s3 3336; s4 3444 ns). Against v25's
+  seeds 5-8 means (quadrec 2898, twoloops 3459): quadrec +9.7 / -3.9 / +6.8 %, twoloops -3.6 / -0.4 %. Predicted each within
+  +-8 %: 4 of 5 (quadrec s1 outside, as its local run already showed). FASMs filled for quadrec s2/s4, twoloops s3/s4 (each
+  rebuild hit its spec's sdf); 2 placeholders left (video_filter s3/s4, ouredge38_v26vf2).

@@ -81,6 +81,13 @@ than "a held output does no harm".
 **Not covered:** seeds 2-4; the slow point (x 1.0: the harness misses its own clock, see above; a slow-point verdict needs
 research/tools/corner/whole_rejudge.sh); twoloops s1 and video_filter s1 (not finished by suite_v26b when filed).
 
+**The routes v26 ships with a negative C-element return** (v26_cmp.py (3): the gate refused every build and the last
+was kept): fold64 s1 (-43 ps), s2 (-1100), s3 (-716), s4 (-278), lfsrfind s4 (-30). Under the 4 us hold, fast + mid:
+**only fold64 s2 FAILS** (the control above); fold64 s1 (suite row), s3, s4 and lfsrfind s4 PASS 10/10 at both
+(research/data/bp/v26_neg_rows.tsv). A negative gate value is necessary for this hazard, not sufficient: the gate
+over-refuses here, and fold64 s2 is a shipped route that loses a token under a slow consumer (it is correct on the
+suite bench and the board, whose consumer is fast).
+
 ## Results (2026-12-10/11, v26 specs, npnr_a18 8eb763d9512916cd, fixed 4 us hold, reissue on)
 
 | route | fast (x 0.046) | mid (x 0.29) | waited / released (fast, mid) | lost / reissued |
