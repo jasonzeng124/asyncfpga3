@@ -16367,3 +16367,12 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   output for 4 us does no harm". Running here (/tmp/bot/bp4): the same 13 with BP_HOLD = 3 x their longest call under the
   first run (28 .. 134 us), to separate "hold too short" from "blocked by structure".
 - whole_rejudge.sh checked on its first point: image_resize s1 slow, PASS 2/2 cycles 6944 = the hand run's line exactly.
+### progress 04:05 (**bp_v26s1 final: 36 / 36 v26 seed-1 routes PASS under back-pressure at fast and mid**; the never-waited routes are blocked by structure)
+- quadrec s1 (task 27, 1.4 h): PASS 10/10 both, 19 / 19 releases with the result waiting. So 36 / 36 PASS (dot2 s1's mid
+  point from the local rerun); runts 0/0/0 on every point; lost 2 / reissued 2 on fill s1 only. Predicted >= 33 / 36, any
+  FAIL on a negative C-element return, lost only on fill-like kernels: held, and fold64 s1 (-43 ps) passed.
+- Long holds (3 x the longest call, 14.8 .. 134 us), 10 of the 13 never-waited routes so far: all PASS at both points, still
+  waited 0. Their BENCHRES show why: in every 2-call batch the 2nd call's latency = its usual latency + the hold - ~24
+  cycles (fir 863 -> 5483 with a 4644-cycle hold, iir 1903 -> 11015 with 9135, mul_example 72 -> 1278 with 1230): the call
+  is requested and accepted during the hold but does its work only after the release. The held output blocks the next
+  call (legal 4-phase: these are not pipelined across calls), so no result can wait and nothing piles up. 3 more running.
