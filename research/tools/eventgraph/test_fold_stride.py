@@ -4,7 +4,7 @@
 Fixtures (research/data/eventgraph/graphs/, routed by flow v27 at 19e37d233d + the whatif fold, nextpnr 8eb763d9512916cd;
 eventgraph.py chose stride 2 on both):
   fold_memsum_1   memsum s1 (suite_v27 t93's route, sdf 6fa56980): 34 short (net, edge), none firing twice
-  fold_fir_1      fir s1 (suite_v27 t37's route): 170 (net, edge) with 4 copies (fire twice an iteration), 78 short
+  fold_fir_1      fir s1 (suite_v27 t37's route, rebuilt at wt_fold b2395ccec8; its it 0 = the farm's): 170 (net, edge) with 4 copies (fire twice an iteration), 78 short
 Checks: the folded graph's max cycle ratio equals the measured per-iteration P of check.txt, no arc folds to a negative
 offset, one node per (net, edge, slot), and search.py's model loads it (whatif.G) with base = P.
 Negative control: the same fold with the iteration labels k swapped on one net's copies (so its two copies trade

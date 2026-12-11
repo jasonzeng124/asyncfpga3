@@ -16642,3 +16642,6 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - test_fold_stride.py: the fold keeps P on fixture graphs (fold_memsum_1 now; fold_fir_1 once fir's graph is rebuilt);
   negative control (half the nets' iteration labels swapped) folds to 12744 ps with 161 arcs dropped.
 - Running: fir s1 rebuilt at wt_fold b2395ccec8 (the slot fold) to build the pick and measure it.
+
+### 15:36 UTC -- fold_fir_1 fixture committed; test_fold_stride.py OK (2 tests), test_whatif_split.py OK
+- fir s1 rebuilt at wt_fold b2395ccec8: it 0 sized (CERET_GATE ok, worst guarded +95); its search phase is next. suite_v27 142 / 152.
