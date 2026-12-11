@@ -16703,3 +16703,12 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   ships: lat_call_sum 8616 vs suite_v27's 9810 (-12 %). xorshift over 4 seeds: 9190 vs 9846 (-6.7 %; v26 9620).
 - sumi3_mem s4: fold = P, no pick, same route. Left: fir s3, sumi3_mem s3 (fold_v28a); quadrec s3, video_filter s1
   (suite_v27).
+
+### 19:16 UTC -- suite_v27 interim write-up (150 / 152); fold_v28a 27 / 28 scored (fold_cmp.py)
+- research/data/suite_v27/README.md + v27_cmp.txt (INTERIM): (1) 150 / 150 finished clean; (2) x4 14 / 16; (3) gate
+  1.5 % refusals, 0 final NEG; (4) geomean 1.001 over 36, per-kernel missed (horner 0.925, memsum 1.065 = stride flip);
+  (5) luts +3.1 % (missed, just above +3).
+- research/tools/suite/fold_cmp.py (fold_v28a vs suite_v27): 27 / 27 clean (fir s3 running); stride-1 tasks identical
+  (6); 7 searched routes ship (dot2 s1 / s3, memsum s1 / s3, xorshift s1 / s3 / s4); none above suite_v27's P; kernel
+  means xorshift 0.933, memsum 0.947, dot2 0.983, others 1.000. Prediction (3) missed: dot2 s1 / s2 / s4 folds 5-9 %
+  below P (the graph's own period), sumi3_mem s2 dropped 2 arcs.
