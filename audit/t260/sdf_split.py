@@ -9,7 +9,8 @@ straight from the SDF with this file's own parser (not tighten.parse_sdf).  Per 
                 lag[p] + nh + max(d5[h], d6[h])
   ce_loop       ce_return.py's loop for the hold half: d5[h] + nh (its return starts at O5 and at the twin's O6, both at 0)
 Prints one row per pair and a summary: the largest exact(p) - (fold + d6[h]) (tighten's loop as a rule would read it:
-arc + IOPATH h -> O6) and exact(p) - ce_loop (ce_return's), over data pins p != h, both > 0 = the reader under-reads."""
+arc + IOPATH h -> O6) and exact(p) - ce_loop (ce_return's), over data pins p != h, both > 0 = the reader under-reads.
+SDF_FIELD=0/1/2 picks the min / typ / max number of each triple (default 2)."""
 import json, re, sys, collections
 RX_INST = re.compile(r"\(INSTANCE\s*([^)]*)\)")
 RX_IO = re.compile(r"\(IOPATH\s+(\S+)\s+(\S+)\s+(.*)\)\s*$")
@@ -17,8 +18,10 @@ RX_IC = re.compile(r"\(INTERCONNECT\s+(\S+)\s+(\S+)\s+(.*)\)\s*$")
 RX_NUM = re.compile(r"-?\d+(?:\.\d+)?")
 RX_PAIR = re.compile(r"^(.*\.ctl\.u\.u)\$LUT([56])$")
 unesc = lambda s: re.sub(r"\\(.)", r"\1", s.strip())
+FIELD = int(__import__("os").environ.get("SDF_FIELD", "2"))   # 0 min (FAST_MIN), 1 typ, 2 max (SLOW_MAX)
 def num(s):
-    v = [float(x) for x in RX_NUM.findall(s)]
+    # one (a:b:c) triple per rise / fall: the FIELD-th number of each, the larger of the two
+    v = [float(t.split(":")[FIELD]) for t in re.findall(r"\(([^()]*)\)", s) if t.count(":") == 2]
     return max(v) if v else None
 def pin(s):
     s = unesc(s); i = s.rfind("/"); return s[:i], s[i+1:]

@@ -4852,3 +4852,24 @@ cell, the evidence. Lock was cluster-audit-32193371-1 (this wrapper's previous j
   research/tools/eventgraph/search.py, which imports whatif.G; whatif's node_of() falls back to the link C-element's
   cell name `<link>.ctl.u.u` (no $LUT6) and search.py skips a ValueError silently. collatz s1-s3: v26 "70 candidates,
   55 modelled", v27 "70 candidates, 54 modelled" on all three seeds. Cause of the lost candidate being traced locally.
+### progress 13:0x
+- Silent miss CONFIRMED and traced (own run): search.py --all-sites -> whatif.G.stage() -> node_of(ack). For a link whose
+  ack_in net has no name of its own (DACK 0), node_of falls back to the C-element's cell name `<link>.ctl.u.u` /
+  `.many.stage[0].u.ctl.u.u`; on v27 the event graph's node cell is `...ctl.u.u$LUT6` (and a new `...ctl.u.h` node on
+  `$LUT5`), so the lookup is empty, ValueError, and search.py skips it silently. Own collatz s2 graphs: v26 55/70
+  modelled, v27 54/70; the lost one is `stage:n_falseResult_7_u_req:n_falseResult_7_u_ack:1:0` (depth+1 on
+  ulink_n_falseResult_7). With the lookup stripping `$LUT6` (scratch copy only) v27 models 55 again.
+  Farm (farm_diff.py, 36 tasks so far): v27 models exactly one fewer on 28 tasks (collatz, collatz64, digitsum, fill,
+  fold64, gather, if_convert, lfsrfind, memsum, mul_example). v26 CHOSE such an edit on horner s2-s4 (n64__0 depth+1):
+  local horner s2 both arms running to see whether v27 loses it.
+- Fold mutation (tighten with the folded arc's delay +5000 / 0 / lag 0): all 23 outputs of corner_audit's rule step
+  (tighten.log, skew.log, verify, report, lines, sizes, negatives, arb_fork, merge) byte-identical on collatz s2 and dot2 s1
+  v27 routes; the arc is exercised (222 -> 5222 -> 0 ps on ulink_n51). Fold off: tighten raises "combinational cycle with
+  no storage" (loud, not silent). So no rule in that step reads the loop's DELAY, only its existence.
+- ce_return's convention (both halves start at 0): own SDF reader on 108 pairs: under-reads the loop by <= 6 ps at
+  FAST_MIN (the gate's corner; median 3), 26-38 ps at SLOW_MAX (O5 IOPATH 150-152 vs O6 124 there).
+- Cell: own FASM decode (fasm_split.py) on the dot2 v27 bitstream: 39 / 39 pairs give C(a,~b) with rst on both O6 and
+  O5, one site, same pin map, h read only by its own two pins; a flipped INIT bit in either half is caught.
+- No-op: the port on a bd_c2n route (own dot2 v26 final): corner_audit step and ceret_gate byte-identical; ce_return
+  differs in one census line (self-feedback LUTs 473 -> 839: latch O5 halves now counted), analysed set the same.
+  v26 code on the split route: tighten raises; ce_return n_ce 38 instead of 77 (silent there; ported).
