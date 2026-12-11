@@ -4958,3 +4958,20 @@ Lean not needed. Job ends 2026-12-12T22:20Z.
 - Running: 6 local flows (dot2 s2 it 0 sdf 7342d8f0 and sumi3_mem s2 f61aa1b5 = the farm's), share_test_1 s1 corner
   rebuild (the first try lacked build/frontend), rebuild queue of 5 v28 specs (iterative_sqrt s3 and loop_path s2 =
   suite_v27's +7 guarded routes; memsum / dot2 / xorshift s1 = item 73's searched routes).
+### progress 23:0x
+- Q5: local sc_v28s1 task 28 (1edae174e0): rebuild OK sdf 6d17e485, trimmed fasm edb6a80f (= the spec's); slow FAIL
+  0/1 cycles 14094 hold_fallback, fast PASS 1/1: the farm's row. gsplit at the point: 1 harness flop pin fails setup
+  (-78 ps) -> 71 cells kept at gate level. Own runs started (audit/t261/q5_run.sh: same compile / plusargs as
+  bench_gate.sh plus the audit's own VCD of core_o_req n6493, the level sync n3084 / n2173, the edge-latch sync n1905 /
+  n1449, bench_o_ack, st): gsplit 12 ns, whole 12 ns, whole 24 ns.
+- Q3: dot2 s1 / s2 untrimmed graphs (own flows): eventgraph's own CHECK period equal FAIL, cycle equal to trace.py's
+  FAIL; stats binding_from_aperiodic 10 / 20 (enabling pins at slack 0 from aperiodic nets -- eventgraph's docstring
+  calls that an error); trace.py's cycle runs through uaddi0 / uandi0 delay chains and ucond_br5, absent from the
+  graph. Fold = lam_S / S exactly on both (own solver, own fold identical). So the optimism is the unfolded graph's.
+- Q4 (rebuilt v28 specs, board_rebuild.sh OK at the spec sdf; xray.sdf by xray_delay.py as lane2.sh; pre-fix
+  ce_return (926ee6fbc7^) reproduces the farm's CERET_GATE +7 on both): iterative_sqrt s3 (suite_v27 t83's shipped
+  route) HEAD +4, loop_path s2 (t90's) HEAD +2 guarded -- research's ">= +2" holds. But the q half's own race
+  (q4_qhalf.py: ce_return's analyse() for the return arrivals, own SDF parse for the O6 IOPATHs, 0 mismatches with
+  ce_return's): -1 and -3 guarded at the gate's worst cell / pin (A5: lag 3-4 ps; h pin: lag -2). Below the gate's 0
+  on 2 shipped routes in v28's specs (raw +186 / +196). share_test_1 s1 (item 73): +187 hold half, +193 q half.
+  Farm scan: only 3 builds in suite_v27 + fold_v28a within 12 ps guarded (t83 it 0, t90 it 1, t138 it 0 not shipped).
