@@ -22,11 +22,12 @@ def outdir(n):
     import subprocess, tempfile
     t = tempfile.mkdtemp(prefix="v26cmp_")
     subprocess.run(["git", "-C", REPO, "fetch", "-q", "origin", "claude/cluster"], stderr=subprocess.DEVNULL)
-    a = subprocess.run(["git", "-C", REPO, "archive", "origin/claude/cluster", "--"] +
-                       ["results/%s/*/%s" % (n, f) for f in ("result.txt", "auto/log.txt", "u4/auto/log.txt")],
-                       capture_output=True)
-    if a.returncode == 0:
-        subprocess.run(["tar", "-x", "-C", t], input=a.stdout)
+    # one archive per pattern: git archive fails as a whole when any pathspec matches nothing (suite_v26br has no u4/)
+    for f in ("result.txt", "auto/log.txt", "u4/auto/log.txt"):
+        a = subprocess.run(["git", "-C", REPO, "archive", "origin/claude/cluster", "--", "results/%s/*/%s" % (n, f)],
+                           capture_output=True)
+        if a.returncode == 0:
+            subprocess.run(["tar", "-x", "-C", t], input=a.stdout)
     print("%s: no farm out dir, read origin/claude/cluster results/%s" % (n, n), file=sys.stderr)
     return os.path.join(t, "results", n)
 

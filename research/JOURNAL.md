@@ -16428,4 +16428,13 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - research/FOR-NPNR.md follow-up 2: the experiment's numbers for the 12-08 ask (route a C-element's self-loop first),
   which needs no downstream change. Owner: if the npnr bot stays paused, say whether you want the cell port instead.
 - Later: bd_c2n_split + the tool port (research/data/ceret/split/README.md); a forcing check aimed at interior C-elements.
+### progress 06:13 (**flow v26 suite final: 152 / 152 PASS 4/4 rule-clean EQUIVALENT**; research/data/suite_v26/)
+- suite_v26b done 05:48 UTC (task 107 quadrec s3: PASS, x4, sdf 1949433b, lat_call_sum 3444 ns). v26_cmp.py fixed: its
+  claude/cluster fallback ran one `git archive` for three pathspecs, which fails whole when one matches nothing
+  (suite_v26br has no u4/), so sqrtsub s4 read MISSING; now one archive per pattern.
+- Predictions: (1) >= 148 -> 152; (2) 16 / 16 x4, 0 elsewhere; (3) refusals 19 % (in 5-35 %) but final NEG 5 > 3: MISSED;
+  (4) vs v25 lat_ship 1.031 (0.97-1.02): MISSED; (4') like for like vs v25's suite lines 1.003 over 38 (unchanged 0.999,
+  changed 1.013, 0.941 share_test_2 .. 1.060 fold64). research/data/suite_v26/{README.md, v26_cmp.txt}.
+- Next: quadrec s3's spec + its ouredge (the last v26 route without one); then the v26 headline row when ouredge38_v26vf2
+  and _v26c are done (both still "submitted" at 06:13).
 
