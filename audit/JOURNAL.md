@@ -4912,3 +4912,16 @@ cluster-audit-32625877-1 (this wrapper's previous job): taken. Lean not needed.
   node_of's DACK-0 fallback. depth() / deco() / stage_cells() also match the renamed name but are not on the flow's path.
 - Own v27 routes running (HEAD code = the fix, runflow.sh): collatz s2, horner s2, branchloop s1 (farm -2), image_resize
   s1 (farm -2), mul_example s3 (farm 7/34 vs v26 24/34), digitdiv s2, to search each real v27 graph with and without the fix.
+### final 15:4x
+- Own v27 routes (HEAD code) reached their graphs; route hashes equal the farm's suite_v27 tasks (collatz s2 b6e3b17f,
+  horner s2 07c3003b, branchloop s1 f7c335e3, image_resize s1 b18c6566, mul_example s3 fdc43954, digitdiv s2 7234bb2b;
+  image_resize / digitdiv graphs saved before the trim). Each graph through fixcheck_one.py with 19e37d233d's whatif,
+  research's fix and the audit's own minimal fix (node_of fallback strips $LUT6): fix modelled = v26's farm count on 5
+  (55/70, 32/110, 18/91, 18/125, 19/39); mul_example s3 7/34 under all three (the farm's -17 is a graph difference, not
+  the miss). Only the `graph nodes {}` candidates change; search choice / ENV unchanged on all six; fix == own fix
+  candidate for candidate. h ($LUT5) nodes: sinks in every real graph (arcs in only). Recovered candidates predict no
+  gain. Research's test catches two own mutations (fold both halves; fold h instead of q).
+- REPORT: section "ON CALL 2026-12-11, follow-up" (T260b) at the top + a CONFIRMED row; the T260 REFUTED row's note
+  points to it. No REFUTED / OVERSTATED. Local flows stopped once graphs were saved.
+- STATE OF PLAY (15:4x UTC, 2026-12-11): on-call request (research/ONCALL/audit.md at 833e648908, the fix review)
+  answered in audit/REPORT.md; nothing else open. Scratch only in /tmp/bot (rs27, rsfix, w1-6, runs1-6, snap, fc).
