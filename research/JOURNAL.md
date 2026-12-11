@@ -16645,3 +16645,15 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 
 ### 15:36 UTC -- fold_fir_1 fixture committed; test_fold_stride.py OK (2 tests), test_whatif_split.py OK
 - fir s1 rebuilt at wt_fold b2395ccec8: it 0 sized (CERET_GATE ok, worst guarded +95); its search phase is next. suite_v27 142 / 152.
+
+### 16:17 UTC -- fir s1 with the fold: picks built, none clean; flow v28 candidate (stride fold) filed as fold_v28a (28 tasks)
+- fir s1 (wt_fold b2395ccec8): search on the fold picks n33__1 / n8__3 fork-out links + ulink_n11 depth 2 (1.084x
+  modelled); the raise-only route and the overbuilt one are each 4 rows short, all rule E on ucond_br2 (-3.4 .. -4.2 ns,
+  "unfixable": no line on the request path to raise); it 0 ships (= suite_v27's route). Stopped there. The search
+  pipeline's own limit (its picks are priced on the base route's lines), not the fold's.
+- Seed 1 so far: memsum gains (P 18474 vs 21242, lat 1926 vs 2178 ns), branchloop / sumi3_mem no pick, fir no clean
+  route; nothing lost (the flow ships a searched route only if clean and measured faster).
+- Flow v28 CANDIDATE on the branch now: v27 + whatif's split fold (ae8d32e5fa) + auto_size.sh search_phase folding a
+  stride > 1 graph (fold_stride.py). Filed research/cluster/requests/fold_v28a.sh: the 7 kernels with a stride > 1 graph
+  in suite_v26 / suite_v27, all 4 seeds (28 of suite_v27's task numbers), predictions in its header. Stride-1 tasks are
+  the identity control. Board / v27 follow-ups rebuild from specs (no search), so the wiring does not touch them.

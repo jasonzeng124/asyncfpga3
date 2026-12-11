@@ -1137,7 +1137,17 @@ search_phase() {
   # AUTO_SEARCH_ARGS (default --depth-only): the search's candidates. "--all-sites --buildable-only --wire 1000" adds a
   # latch on any fork output and on any merge output / result branch (search.py --all-sites, subagent graphsearch:
   # research/data/eventgraph/search_all.md); its ENV names every link of each knob it sets, rules F / M's included.
-  python3 "$R/research/tools/eventgraph/search.py" "$G" "$O/sizes_$X.vh" ${AUTO_SEARCH_ARGS:---all-sites --buildable-only --wire 1000} \
+  # A graph of S > 1 iterations (eventgraph.py's auto stride: the iterations alternate) has S nodes per net edge, and
+  # whatif.G.node_of wants one: every candidate raised and the search modelled none (suite_v26: 21 of 154 search runs,
+  # branchloop / fir / sumi3_mem on every seed).  research/tools/eventgraph/fold_stride.py folds it to one iteration
+  # (offsets S*o + k_v - k_u, the slower copy's weight); the search reads the fold, the route is still measured.
+  local GS=$G
+  if grep -q "stride [2-9]" "$G/check.txt"; then
+    GS=${G}_fold
+    python3 "$R/research/tools/eventgraph/fold_stride.py" "$G" "$GS" > "$O/fold.txt" 2>&1 || GS=$G
+    echo "search: $(tail -n 1 "$O/fold.txt")" >> "$O/log.txt"
+  fi
+  python3 "$R/research/tools/eventgraph/search.py" "$GS" "$O/sizes_$X.vh" ${AUTO_SEARCH_ARGS:---all-sites --buildable-only --wire 1000} \
     > "$O/search.txt" 2>&1
   XENV=$(sed -n 's/^ENV //p' "$O/search.txt")
   echo "search on ${N}_$X: $(grep -E '^(base|chosen)' "$O/search.txt" | tr '\n' ' ')" >> "$O/log.txt"
