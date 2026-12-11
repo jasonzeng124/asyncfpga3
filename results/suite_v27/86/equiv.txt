@@ -1,0 +1,44 @@
+1. CELLS  routed JSON 7527 bels, bitstream 7527 bels, common 7526
+2. CONFIG  compared {'BUFGCTRL': 1, 'CARRY4': 69, 'SLICE_FFX': 1956} (FF INIT/set-reset, CARRY4 carry-in, BUFG/BSCAN parameters)
+2b. DSP48E1  0 compared: control words (OPMODE/ALUMODE/INMODE/CARRYINSEL/CARRYIN), register/input parameters, drivers of every data pin the modelled function reads
+2c. RAMB18E1  0 compared: configuration (mode, widths, output register, write mode, INIT_A/SRVAL_A, INIT content), effective CLK/EN/RST and port B enable, drivers of every ADDR/DI/DIP/WE pin
+3. CONNECTIVITY  23698 pins with the same driver on both sides
+   driver->sink pairs: json 25407, bits 36458, common 23698
+4. LUT FUNCTIONS  5236 LUTs compared, 5236 identical over every input assignment
+5. ROUTING  8092 nets with identical pip sets, 0 differ (1 of the equal ones only after removing pips to dead bels); 2 constant nets compared by sink in 3, not by pip
+
+DIFFERENCES (10 kinds):
+       1  BUFGCTRL I1 unconnected in JSON, connected on the board by the mux's all-zero default (deselected)
+            BUFGCTRL_X0Y0/BUFGCTRL/I1 <- ('const', 1)
+       1  HARMLESS: LUT pin on a different constant in the routed JSON than on the board (an IMUX nextpnr tied to GND but never routed reads VCC through its default ppip), and the bits' LUT function does not read that pin
+            SLICE_X28Y78/A/A2 json 0 bits 1 (SLICE_X28Y78/A6LUT)
+    9986  LUT pin unconnected in routed JSON, constant 1 on the board, gen.py ties 0 (harmless iff section 4 finds the function identical)
+            SLICE_X0Y41/B/A2
+            SLICE_X0Y41/B/A3
+            SLICE_X0Y41/B/A4
+            SLICE_X0Y41/B/A5
+    1708  PS7 input tied to a constant in JSON, not modelled (outside ps7_pins.py)
+            PS7_X0Y0/PS7/DMA0ACLK <- ('const', 0)
+            PS7_X0Y0/PS7/DMA0DAREADY <- ('const', 0)
+            PS7_X0Y0/PS7/DMA0DRLAST <- ('const', 0)
+            PS7_X0Y0/PS7/DMA0DRTYPE0 <- ('const', 0)
+       1  bits-only LUT with a constant function (INIT all 0): a constant source, its loads compared as that constant
+            SLICE_X2Y94/A6LUT
+       1  cell in routed JSON, not configured by the bits (it has NO loads)
+            SLICE_X23Y50/F7BMUX SELMUX2_1 bridge_i.udut.ucontrol_merge3.$abc$21121$auto$blifparse.cc:557:parse_blif$21124.
+       2  driver is a LUT with a constant function (INIT all 0 or all 1), compared as that constant
+            SLICE_X13Y93/DFF/D <- SLICE_X2Y94/A6LUT
+            SLICE_X28Y78/AFF/D <- SLICE_X28Y78/A6LUT
+       1  json pips that ARE in the bits but reach no live sink (routing to a dead bel)
+            ('SLICE_X19Y44/A6LUT', 'O6'): 7 pips, e.g. [('INT_L_X16Y50/BYP_ALT2', 'INT_L_X16Y50/BYP_L2'), ('INT_R_X15Y50/NE2BEG2', 'INT_L_X16Y51/SL1BEG2')]
+    1044  pin unconnected in routed JSON, same constant (0) on the board as gen.py's tie
+            SLICE_X0Y39/CFF/SR
+            SLICE_X0Y40/AFF/SR
+            SLICE_X0Y40/CFF/SR
+            SLICE_X0Y51/DFF/SR
+    1728  pin unconnected in routed JSON, same constant (1) on the board as gen.py's tie
+            SLICE_X0Y41/B/A6
+            SLICE_X0Y42/A/A6
+            SLICE_X0Y42/B/A6
+            SLICE_X0Y43/A/A6
+VERDICT: EQUIVALENT (only the benign kinds above)
