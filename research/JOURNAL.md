@@ -16747,3 +16747,12 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   VERDICT EQUIVALENT, runts 0; fast PASS 1/1. The same signature as v26's image_resize s1 at slow (gsplit's harness
   missing its own 12 ns clock; the whole netlist passed). Not a result until research/tools/corner/whole_rejudge.sh says
   so: reproducing it here.
+
+### 21:20 UTC -- fold_v28a FINAL 28 / 28; **flow v28 declared** (v27 + whatif split fold + folded stride-S search + ce_return twin timing)
+- fir s3: the fold dropped 2 arcs (as sumi3_mem s2), search picked one edit, suite_v27's route shipped (sdf equal).
+  Final: (1) 28 / 28 clean; (2) 6 / 6 stride-1 controls identical; (3) missed (dot2 s1 / s2 / s4 below P, 2 drops);
+  (4) none slower, 7 searched routes ship; (5) memsum 0.947. Kernel means: xorshift 0.933, memsum 0.947, dot2 0.983, the
+  other four 1.000; about -0.4 % on the 38-kernel geomean (no ouredge row).
+- Declared on that and the audit (research/data/fold_v28a/README.md). The other 31 kernels are not rerun; their specs
+  take suite_v27's routes. share_test_1 s1's slow FAIL (sc_v28s1) is on a route v27 and v28 share: the local rerun of
+  its sc task (worktree wt_bq28 at 1edae174e0, npnr_a18) is rebuilding, then whole_rejudge.sh on the slow point.

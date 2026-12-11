@@ -5,23 +5,23 @@ auto_size.sh search_phase folding a stride-S event graph to one iteration before
 (research/tools/eventgraph/fold_stride.py, test_fold_stride.py) + (after this request) ce_return.py timing a split pair
 from its O6 twin (926ee6fbc7, audit T260 OVERSTATED; a few ps on the gate; not in this request). Filed at aacf56286a
 (research/cluster/requests/fold_v28a.sh: suite_v27's task numbers, lists, env, step; nextpnr 8eb763d9512916cd).
-Table: fold_cmp.txt (research/tools/suite/fold_cmp.py). **INTERIM 27 / 28 (fir s3 running), 2026-12-11 20:2x UTC.**
+Table: fold_cmp.txt (research/tools/suite/fold_cmp.py). **FINAL 28 / 28, 2026-12-11 21:2x UTC.**
 
 Why: eventgraph.py builds S iterations when they alternate; whatif.node_of wants one node per net edge, so the flow's
 search modelled nothing on such graphs (suite_v26: 21 of 154 search runs; branchloop, fir, sumi3_mem on every seed).
 The fold: copy k of a (net, edge) = iteration k, offset o' = S*o + k_v - k_u, phase - k*P, the slower copy's weight; a
 net firing r times an iteration folds to r slot nodes.
 
-| prediction (fold_v28a.sh header, written before filing) | result (27 / 28) |
+| prediction (fold_v28a.sh header, written before filing) | result (28 / 28) |
 |---|---|
-| (1) 28 / 28 PASS 4/4 rule-clean EQUIVALENT | 27 / 27 finished |
+| (1) 28 / 28 PASS 4/4 rule-clean EQUIVALENT | **28 / 28** |
 | (2) stride-1 tasks: result line = suite_v27's | 6 / 6 (memsum s2 / s4, share_test_1 s1-s4) |
-| (3) every stride > 1 graph folds, 0 arcs dropped, within 1 % of P (branchloop up to +16 %) | **missed**: dot2 s1 / s2 / s4 fold 5-9 % BELOW P (the unfolded graph's own period is that far below: the fold matches the graph, the header compared with P); sumi3_mem s2 dropped 2 arcs. No fallback; xorshift's u4 graphs (S = 3) fold to P exactly |
+| (3) every stride > 1 graph folds, 0 arcs dropped, within 1 % of P (branchloop up to +16 %) | **missed**: dot2 s1 / s2 / s4 fold 5-9 % BELOW P (the unfolded graph's own period is that far below: the fold matches the graph, the header compared with P); sumi3_mem s2 and fir s3 dropped 2 arcs each (both kept suite_v27's route). No fallback; xorshift's u4 graphs (S = 3) fold to P exactly |
 | (4) shipped P <= suite_v27's on every task; a searched route ships on >= 2 | none above; **7** ship (dot2 s1 / s3, memsum s1 / s3, xorshift s1 / s3 / s4) |
 | (5) memsum mean <= 0.95 of suite_v27; no kernel above +2 % | memsum **0.947**; none above |
 
 Kernel means, lat_call_sum_ns fold / suite_v27: xorshift 0.933 (x4: 9190 vs 9846 ns), memsum 0.947, dot2 0.983,
-branchloop / share_test_1 / sumi3_mem 1.000; fir 3 of 4 identical (s3 running). Over 38 kernels that is about -0.4 % on
+branchloop / fir / share_test_1 / sumi3_mem 1.000 (fir s3: the fold dropped 2 arcs, search picked one edit, the same route shipped). Over 38 kernels that is about -0.4 % on
 the geomean: under the 2 % that would pay for a headline (ouredge) row.
 
 Where it does not help: branchloop (326 of 950 net edges alternate; the fold puts the period 13-16 % above P and the
@@ -31,3 +31,11 @@ pick has the same shape and passes, so it is not a structural filter); sumi3_mem
 
 What it does not show: silicon (sc_v28s1 / bp_v28s1 on the seed-1 routes, then a BOARD-QUEUE item); ce_return's twin
 timing on the farm (checked on 6 local routes: per-cell loop +0..+4 ps, no verdict changed).
+
+**Flow v28 is declared** on this request (2026-12-11 21:2x UTC): v27 + whatif's split fold + search on folded stride-S
+graphs + ce_return's twin timing. The other 31 kernels are not rerun: their specs take suite_v27's routes (the 6
+stride-1 controls here came out byte-identical; whatif's fold changed no choice on the 13 kernels checked, audit T260b;
+ce_return's lag moves the gate <= 4 ps, and suite_v27's closest ok builds sit at +7 guarded). Board path:
+research/data/suite/board/v28 (151 specs), sc_v28s1 / bp_v28s1 on the 38 seed-1 routes, then BOARD-QUEUE item 73.
+share_test_1 s1's slow-point FAIL in sc_v28s1 (gsplit, hold_fallback) is on a route v28 and v27 share; it is being
+rejudged on the whole netlist (research/tools/corner/whole_rejudge.sh), as v26's image_resize s1 was.
