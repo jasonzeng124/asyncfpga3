@@ -16562,3 +16562,26 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   - a BOARD-QUEUE item for v27's seed-1 routes;
   - the headline row only if like for like moves > 2 % (every route changed, so an ouredge row costs ~150 farm tasks).
 - Local state: /tmp/bot/wt_v27 (= v27's code, local commits) can go; /tmp/bot/split holds the experiment's text outputs.
+
+### 12:43 UTC -- audit T260's first finding: the search phase lost a candidate on v27 routes; fixed (whatif.py)
+- Audit (origin/claude/audit f086e49fb8): research/tools/eventgraph/whatif.py (search.py's model, the flow's search phase)
+  names a link C node `<C>` in node_of's DACK-0 fallback, depth, stage_cells and deco; on a v27 route the graph names it
+  `<C>$LUT6`, so node_of raised and search.py skipped the candidate silently. My audit request had listed whatif.py as
+  "not in the flow": wrong, auto_size.sh search_phase runs search.py on every route.
+- Farm, suite_v27 vs suite_v26, same task: "modelled" drops on most finished tasks (collatz 55 -> 54, t6 / t8 18 -> 16,
+  fill 46 -> 45, ...), and the choice differs on t26 (digitdiv s2: v26 chose stage n29__3 1.028x, v27 none) and t93 /
+  t95 (v26 stage n35__3 1.169x / 1.067x, v27 none). Different routes, so not every difference is the miss, but the
+  miss can only remove options: suite_v27's speed column is biased against v27.
+- Fix: G.__init__ renames a `.ctl.u.u$LUT6` node cell to `.ctl.u.u` (the $LUT5 h node is a sink in the graph: on
+  v27's dot2 s1 graph its 24 nodes have 32 arcs in and none out; it keeps its name).
+- Check: committed bd_c2n graphs (au_collatz_1_0, colb_1, c64_1) with their C nodes renamed as v27 names them: HEAD's
+  search models 23 / 27 / 23 of 24 / 27 / 27 candidates, the fix 24 / 27 / 27, and its output is byte-identical to the
+  original graph's on all three. test_whatif_split.py: lookups and stage census equal on c64_1 and au_collatz_1_0; fails
+  on HEAD; negative control (fold undone after loading) loses lookups.
+- Re-swept the flow's call graph (202 scripts reachable from suite_v27.sh) for C-element name matches: place_from.py
+  matches nextpnr's own names on both routes (the split names carry no counter, so they are trusted); gen_runt_mon.py
+  already strips $LUT[56] and finds state nodes by connectivity; tse / hold_pads / spec_select / line_account are only
+  in fifteen/eval_task.sh, not in the flow. No other miss found.
+- Next: suite_v27 (filed at 19e37d233d) cannot be cancelled (research/cluster/README.md has no mechanism) and runs on.
+  Its correctness rows stand; its speed column does not. A rerun with the fix (suite_v27b) after a local check of one
+  task where the choice differed.

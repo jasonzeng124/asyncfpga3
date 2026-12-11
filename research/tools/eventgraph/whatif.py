@@ -36,6 +36,11 @@ class G:
         h = rows[0]
         self.nodes = [dict(zip(h, r)) for r in rows[1:]]
         for n in self.nodes:
+            # bd_c2n_split (cells/rtl/bd_ce.v, flow v27): nextpnr names a link C-element's q half <C>$LUT6 and its hold
+            # half <C>$LUT5.  The q node is the C node every lookup below names <C> (node_of's fallback, depth,
+            # stage_cells, deco): without this, node_of raised a ValueError on it and search.py skipped the candidate
+            # silently (audit T260: collatz 55 -> 54 modelled).  The $LUT5 node (h, the hold loop) keeps its name.
+            if n.get("cell", "").endswith(".ctl.u.u$LUT6"): n["cell"] = n["cell"][:-len("$LUT6")]
             n["id"] = int(n["id"]); n["phase"] = int(n["phase_ps"]); n["inst"] = inst_of(n.get("cell", ""))
         rows = [l.rstrip("\n").split("\t") for l in open(d + "/arcs.tsv")]
         h = rows[0]
