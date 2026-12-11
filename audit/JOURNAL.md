@@ -4873,3 +4873,13 @@ cell, the evidence. Lock was cluster-audit-32193371-1 (this wrapper's previous j
 - No-op: the port on a bd_c2n route (own dot2 v26 final): corner_audit step and ceret_gate byte-identical; ce_return
   differs in one census line (self-feedback LUTs 473 -> 839: latch O5 halves now counted), analysed set the same.
   v26 code on the split route: tighten raises; ce_return n_ce 38 instead of 77 (silent there; ported).
+### progress 13:3x
+- horner s2, own flows both arms (same seed, env): v26 searched 32 / 110 modelled and chose n54__0 + depth+1 n64__0
+  (as the farm's v26); v27 31 / 110 and chose n54__0 only. The candidate v27 LOSES is depth+1 on ulink_n_trueResult_32
+  ("net n_trueResult_32_u_ack: graph nodes {}"), not n64__0, which v27 still models (its graph predicts no gain after
+  n54__0). With the lookup fixed, v27's horner choice is unchanged. So the miss is real on every kernel checked but has
+  not yet been shown to change a choice.
+- v26 / v26b chose link-depth edits (the kind that can be lost) on 18 tasks: horner s2-4, mul_example, nested_loop,
+  quadrec s4, share_test_2, twoloops, vector_rescale. Own v27 flows started for nested_loop s1, quadrec s4,
+  share_test_2 s2, twoloops s1, vector_rescale s1 to see whether the lost candidate is ever one of those.
+- The local collatz / dot2 / horner flows were stopped once their graphs were saved (not needed further).
