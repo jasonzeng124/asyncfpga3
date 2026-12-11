@@ -7,7 +7,8 @@
 # their row in ours_v25.tsv (same kernel and suite seed). Dynamatic = dyn_v25.tsv as it is: v26's forms are v25's (x4 on
 # countloop / xorshift / twoloops / quadrec, x2 elsewhere; suite_v26 (2) 16 / 16 and 0). A part not finished yet gives
 # MISSING rows, which table38.py leaves out: the table then says PARTIAL at its head.
-# Writes research/data/headline38/{ours_v26.tsv, dyn_v26.tsv, table_v26.txt}.
+# Writes research/data/headline38/{ours_v26.tsv, dyn_v26.tsv, table_v26.txt}, and the 37-kernel form (Dynamatic =
+# dyn_v25s.tsv, which has share_test_2's edge): dyn_v26s.tsv, table_v26s.txt.
 set -uo pipefail
 cd "$(dirname "$0")/../../.."; H=research/data/headline38
 git fetch -q origin claude/cluster 2>/dev/null
@@ -61,4 +62,7 @@ cp $H/dyn_v25.tsv $H/dyn_v26.tsv
 nm=$(awk -F'\t' 'NR > 1 && $3 == "MISSING"' $H/ours_v26.tsv | wc -l)
 { [ "$nm" -gt 0 ] && echo "PARTIAL: $nm of $(( $(wc -l < $H/ours_v26.tsv) - 1 )) v26 routes have no ouredge row yet (status MISSING), $(date -u +%FT%TZ)"
   python3 research/tools/headline38/table38.py $H/ours_v26.tsv $H/dyn_v26.tsv; } > $H/table_v26.txt
-tail -4 $H/table_v26.txt
+cp $H/dyn_v25s.tsv $H/dyn_v26s.tsv
+{ [ "$nm" -gt 0 ] && echo "PARTIAL: $nm v26 routes have no ouredge row yet (status MISSING), $(date -u +%FT%TZ)"
+  python3 research/tools/headline38/table38.py $H/ours_v26.tsv $H/dyn_v26s.tsv; } > $H/table_v26s.txt
+tail -4 $H/table_v26.txt; tail -3 $H/table_v26s.txt | head -1

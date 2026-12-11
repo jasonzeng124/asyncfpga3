@@ -16488,3 +16488,13 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   12-10); v25's s2 13104 (+6.1 %). v26vf2 header's prediction for s2-s4 (+0 .. +8 % on v25's same seed): s2 +6.1, s3 +4.0,
   s4 +3.5: held. Left: ouredge38_v26c task 2 (video_filter s1, running since ~05:30).
 
+### progress 11:12 (**flow v26 headline row FINAL, 152 / 152 routes: ours / Dynamatic at the GLS edge 0.989 over 36 kernels, 0.951 over 37**; 8 above 1.5x)
+- ouredge38_v26c task 2 done (video_filter s1: EDGE 13920 ns, +1.8 % on v25's s1); its spec's fasm filled (c1096905).
+  assemble_v26.sh rerun: 151 EDGE + 1 EDGE-AT-FLOOR (while_loop_3 s3, as v25), every row nextpnr 8eb763d9512916cd. It now also
+  writes the 37-kernel form (dyn_v26s.tsv = dyn_v25s.tsv, table_v26s.txt). research/data/headline38/README.md "Flow v26's row".
+- 0.982 -> 0.989 over 36; 0.946 -> 0.951 over 37. Our edge v26 / v25: changed netlists 1.012 over 11 (share_test_2 0.943 ..
+  quadrec / varshift 1.047), unchanged 1.003 over 26. Above 1.5x: v25's 7 + countloop (1.492 -> 1.517).
+- ouredge38_v26a header's predictions: 37-kernel row 0.95 (0.93-0.97) -> 0.951 held; above 1.5x 7 +-1 -> 8 held; per kernel
+  as the suite line (fold64 1.06, horner 1.05, share_test_2 0.94) -> 1.025 / 1.022 / 0.943 held in direction, fold64 and
+  horner smaller; x4 within +-8 % of seeds 5-8 held (+1.7 / -1.5 / -1.8 / +4.7 %).
+- Does not show: silicon (item 72), back-pressure safety (fold64), v26's SLOW_MAX column.

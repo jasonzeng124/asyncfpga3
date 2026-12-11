@@ -202,3 +202,44 @@ Files: ours_smax.tsv, dyn_smax.tsv, table_smax.txt. nextpnr 8eb763d9512916cd (ou
   video_filter's last two seeds moved its row 0.690 -> 0.686 and the geomean not at all.
 - Does not show: why our side gains at SLOW_MAX (each side's edge moves with the arcs on its own critical paths; no
   breakdown was made), anything on silicon (item 64 / 65 measure each side's model error at the band, not at SLOW_MAX).
+
+## Flow v26's row (2026-12-11 11:2x UTC): geomean 0.989 over 36 kernels (0.951 over 37), 8 kernels above 1.5x
+
+Flow v26 = v25 + literal links + the C-element return gate (research/tools/ceret_gate.py) + the runt monitor's .ucap.
+exclusion (research/data/suite_v26/README.md: 152 / 152 PASS 4/4 rule-clean EQUIVALENT). Ours, one row per v26 route: the
+94 routes whose sdf differs from the v25 row's spec (28 kernels; 11 of them have a changed netlist, the other 17 keep v25's netlist
+but were routed differently) take their GLS edge from ouredge38_v26a / b / vf2 / c / d
+(research/data/ouredge38/tasks_v26.txt; 94 / 94 EDGE; v26a task 2 from its local rerun); the 58 byte-identical routes keep
+their v25 row. nextpnr npnr_a18 8eb763d9512916cd on every one of the 152 rows. Dynamatic = dyn_v25.tsv as it is (v26's
+forms are v25's: x4 on countloop / xorshift / twoloops / quadrec). Made by research/tools/headline38/assemble_v26.sh:
+ours_v26.tsv, dyn_v26.tsv, table_v26.txt; with dyn_v25s.tsv (share_test_2's Dynamatic edge): dyn_v26s.tsv, table_v26s.txt.
+
+| kernel (netlist changed by v26) | v25: ours / Dyn (ns per call set) | v26: ours / Dyn | **ratio v25 -> v26** | v26 route extremes |
+|---|---|---|---|---|
+| countloop | 2094 / 1404 | 2130 / 1404 | 1.492 -> **1.517** | 1.390-1.632 |
+| fold64 | 4392 / 2486 | 4500 / 2486 | 1.767 -> **1.810** | 1.605-1.966 |
+| horner | 4575 / 13254 | 4674 / 13254 | 0.345 -> **0.353** | 0.317-0.380 |
+| if_loop_1 | 7470 / 6479 | 7416 / 6479 | 1.153 -> **1.145** | 1.075-1.199 |
+| image_resize | 21228 / 17271 | 22029 / 17271 | 1.229 -> **1.275** | 1.147-1.364 |
+| quadrec | 2898 / 1592 | 3033 / 1592 | 1.820 -> **1.905** | 1.676-2.067 |
+| share_test_2 | 5526 / 21878 | 5211 / 21878 | 0.253 -> **0.238** | 0.209-0.266 |
+| twoloops | 3459 / 2438 | 3396 / 2438 | 1.419 -> **1.393** | 1.227-1.476 |
+| varshift | 4689 / 1936 | 4908 / 1936 | 2.422 -> **2.535** | 2.355-2.727 |
+| video_filter | 13434 / 19943 | 13953 / 19943 | 0.674 -> **0.700** | 0.648-0.757 |
+| xorshift | 9126 / 6136 | 8985 / 6136 | 1.487 -> **1.464** | 1.334-1.595 |
+
+- **Geomean over 36 kernels 0.982 -> 0.989; over 37 (with share_test_2) 0.946 -> 0.951.** Our edge per call set, v26 /
+  v25: changed netlists 1.012 over 11 (0.943 share_test_2 .. 1.047 quadrec / varshift), unchanged netlists 1.003 over 26
+  (0.991 .. 1.039 iterative_division, whose 4 routes were all re-placed). v26 is a correctness step (literal links, the
+  return gate), not a speed step; it costs about 1 % here.
+- Above 1.5x: 7 -> 8, countloop's 1.492 -> 1.517 (its route extremes straddled 1.5 in v25 already).
+- **Prediction (ouredge38_v26a's header, 12-10, before filing): 37-kernel row 0.95 (0.93-0.97) -> 0.951: held. Above 1.5x
+  the same 7 +-1 -> 8: held. Per kernel like the suite line's like-for-like ratio (fold64 1.06, horner 1.05, share_test_2
+  0.94; unchanged 0.999, changed 1.015) -> fold64 1.025, horner 1.022, share_test_2 0.943, unchanged 1.003, changed 1.012:
+  held in direction and within about 4 % per kernel, fold64 and horner smaller than predicted.**
+  x4 kernels as their v25 seeds 5-8 within +-8 %: countloop +1.7, xorshift -1.5, twoloops -1.8, quadrec +4.7 %: held.
+- Dynamatic's column is v25's (same forms, the image's nextpnr 6e5d224472232d5d); the shipped column (0.610) is ours at
+  v26's ship over Dynamatic at its nextpnr clock.
+- Does NOT show: silicon (BOARD-QUEUE item 72: v26's 22 changed seed-1 routes, not run yet); safety under back-pressure
+  (fold64's 4 shipped routes still carry a negative guarded return, s2 loses a token under forced back-pressure:
+  research/data/ceret/split/README.md); the SLOW_MAX column for v26.
