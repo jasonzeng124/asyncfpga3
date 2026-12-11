@@ -16597,3 +16597,19 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   rebuild locally (fixed code, to the search phase) every task whose graph is stride 1 in both arms where v26's search
   chose a candidate and v27's chose none, and report its shipped P beside the farm row. suite_v27's rows are flow v27 at
   19e37d233d (no whatif fold); its correctness rows are the fixed flow's too (the fold changes only what search models).
+
+### 13:20 UTC -- corrections to 12:43 / 13:15; a lead: search on stride-S graphs (fold_stride.py, local experiment)
+- Corrections: t26 is digitsum s2 (12:43 said digitdiv). 13:15's "its correctness rows are the fixed flow's too"
+  holds only for tasks where search makes the same choice with the fold (both rebuilt tasks: yes).
+- Local rebuilds at ae8d32e5fa ended: memsum s1 and digitsum s2 result rows equal suite_v27's (sdf 6fa56980 both on t93).
+- Lead (goal 2): eventgraph.py builds a graph of S iterations when they alternate (its auto stride); whatif.node_of wants
+  one node per net edge, so search models nothing there. suite_v26: 21 of 154 search runs, every seed of branchloop, fir
+  and sumi3_mem, dot2 s1/s3/s4, memsum s2, share_test_1 s4, xorshift's u4 (stride 3). memsum's stride-1 seeds ship 1.17 /
+  1.19 / 1.08x lower measured P from the search (s1 17857 vs 21240, s3 18228 vs 21625, s4 19234 vs 20842).
+- research/tools/eventgraph/fold_stride.py folds a stride-S graph to one iteration: copy k of a net edge = iteration k,
+  offset o' = S*o + k_v - k_u (k cancels round a cycle), phase - k*P, parallel arcs keep the slower copy's weight.
+  On suite_v27 t93's graph (memsum s1, stride 2, rebuilt): folded period 21242 ps = the measured per-iteration P, 0 arcs
+  dropped, 520 of 1006 nodes; search models 27 of 45 (v26's stride-1 s1 graph: 27 of 45) and picks stage n35__3 (v26's
+  pick on s1), 1.094x modelled; unfolded it models 0.
+- Not in the flow on the branch. Local experiment: /tmp/bot/wt_fold (local commit ece1e31ae8: search_phase folds a
+  stride > 1 graph before search.py), memsum s1, fir s1, branchloop s1, sumi3_mem s1 running.
