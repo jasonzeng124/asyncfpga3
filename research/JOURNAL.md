@@ -16697,3 +16697,9 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   The farm's closest ok builds (suite_v27 t83 / t90 / t138 at +7 guarded, all split hold halves) stay >= +2 with LAG <= 4.
   This is a gate change (stricter by a few ps): part of the v28 candidate; fold_v28a ran without it.
 - FOR-NPNR: the a18 patch's async-dpath latch-enable lookup (off in the flow) would miss $LUT6 on v27 netlists.
+
+### 19:14 UTC -- fold_v28a 26 / 28: xorshift s1 x4 8616 vs 9810 ns; suite_v27 150 / 152 (twoloops s4 x4, PASS)
+- xorshift s1: the u4 graph (stride 3) folds to P exactly, search picks the n93__3 / n51__0 edits, the searched x4 route
+  ships: lat_call_sum 8616 vs suite_v27's 9810 (-12 %). xorshift over 4 seeds: 9190 vs 9846 (-6.7 %; v26 9620).
+- sumi3_mem s4: fold = P, no pick, same route. Left: fir s3, sumi3_mem s3 (fold_v28a); quadrec s3, video_filter s1
+  (suite_v27).
