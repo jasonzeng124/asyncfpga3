@@ -16739,3 +16739,11 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - Item 73's dry run (BQ_MOCK=1 BQ_SKIP_REBUILD=1, worktree at 1edae174e0, the 38 seed-1 v28 specs): 38 / 38 PASS, 314
   calls, exit 0. Negative: MOCK_CORRUPT=1 on memsum_s1 + xorshift_s1: 0 of 2 ("odata ffff359b, the C says ffff359a";
   "odata 2b1f4d62, the C says 2b1f4d63"), exit 1.
+
+### 21:18 UTC -- fold_v28a done (28 / 28); sc_v28s1 36 / 38, bp_v28s1 35 / 38: all PASS except **share_test_1 s1 FAIL 0/1 at the slow point** (hold_fallback; being rejudged on the whole netlist)
+- 72 sc / bp rows so far, every rebuild at its v28 spec's sdf, sc and bp agree on each kernel's trimmed fasm; 37 of 38
+  seed-1 specs filled (video_filter left). Runts 0 / 0 / 0 on every point.
+- share_test_1 s1 (sdf 6d17e485): slow (x 1.0, lines 0.854) FAIL 0/1 "o_req transient (hold_fallback) in batch(es) 0",
+  VERDICT EQUIVALENT, runts 0; fast PASS 1/1. The same signature as v26's image_resize s1 at slow (gsplit's harness
+  missing its own 12 ns clock; the whole netlist passed). Not a result until research/tools/corner/whole_rejudge.sh says
+  so: reproducing it here.
