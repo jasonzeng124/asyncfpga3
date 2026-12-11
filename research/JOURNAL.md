@@ -16498,3 +16498,22 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   as the suite line (fold64 1.06, horner 1.05, share_test_2 0.94) -> 1.025 / 1.022 / 0.943 held in direction, fold64 and
   horner smaller; x4 within +-8 % of seeds 5-8 held (+1.7 / -1.5 / -1.8 / +4.7 %).
 - Does not show: silicon (item 72), back-pressure safety (fold64), v26's SLOW_MAX column.
+### progress 11:37 (bd_c2n_split UNPARKED: the rule tools now read the split pair as the bd_c2n it replaces; checked on fold64 s2, local; flow v27 candidate)
+- Why now: the npnr bot has not committed since 12-07, so the router ask (route self-loops first) has no owner at work;
+  v26 ships fold64 s1-s4 with a negative C-element return (s2 loses a token under back-pressure), and 58 of v26's 60
+  gate refusals were link C-elements (`ctl.u.u`, the class bd_c2n_split removes); 2 were a C-tree (g2).
+- The port (worktree /tmp/bot/wt_split, local commits; nothing on the branch yet): tighten.parse_sdf folds
+  `<C>$LUT6` / `<C>$LUT5` into one instance `<C>` whose O6 feeds its own pin, the loop = h's net + the largest O5 - O6
+  IOPATH difference (+28 ps on n126: the O5 output is the slower), the O5 half's arcs dropped; canon_routed_cells does the
+  same for the routed JSON (tighten's 3 readers, skew.py's E_JOIN, corner_audit's _routed_cells); race_find.py names the
+  O6 half where the arcs do. cells/verify/test_split_c.py (passes; its storage test FAILS on HEAD's tighten).
+- Checks, fold64 s2 at its v26 as-built sizes, nextpnr npnr_a18 8eb763d9512916cd (split sdf 2f633139 and control
+  de2cb637, both = the 12-11 experiment's): (a) control route, HEAD tools vs ported tools: all 25 rule-step files
+  byte-identical after path normalisation (both corners, merge, ceret); (b) split route, ported: storage census 4220 =
+  control's, 119 / 119 link C nodes storage, every log names the same 119 links (tighten, verify), 111 (report), 14
+  (skew); (c) race_find on the split route: HEAD skips all 20 steer races (enable pins 0), the port measures 20 / 20.
+  So HEAD's tools on a split route would have dropped rules silently; the port does not.
+- Moving the module to the end of bd_ce.v (ce_return keys cells by source line there; mid-file it relabels bd_c4 rows
+  '?') leaves the route unchanged (sdf 2f633139 again).
+- Running here: suite_v26.sh's body for fold64 s2 on the split tree (in-place sizer, gate, draws), and the new request
+  suite_v27.sh itself on dot2 s1. If both pass: land v27 (cell + port + docs) and file suite_v27 (152 tasks).
