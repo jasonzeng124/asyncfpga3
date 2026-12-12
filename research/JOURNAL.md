@@ -17114,3 +17114,12 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   on this one route (v26 row 2.535), ipow 2316 / 5918 = 0.39 (v26 0.496). One route each: not a claim yet.
 - Next: when tripfuse_a is done, specs for every arm route, and the edge on all of them (an ouredge request) against
   the same on v28's specs (the edge A/B the headline needs; v28 has no edge rows yet).
+### progress 23:23 (same-seed edge A/B on the two winners: **ipow s1 arm 2316 vs v28 2892 (0.80); varshift s3 3624 vs 4440 (0.82)**; filed tfedge_v28 (136) + tfedge_v28vf (4), v28's first edge rows and the A/B's control)
+- edge_task.sh on v28's own specs (research/data/suite/board/v28; worktree 4e9305eda5, npnr_a18 8eb763d9512916cd;
+  files research/data/tripfuse/edge_v28_*): ipow s1 rebuilt byte for byte (sdf 95dac54b), EDGE d4, first fail d5, lat
+  3204 -> 2892 (0.903); varshift s3 (sdf ac7ac250) EDGE d4, first fail d5, 5856 -> 4440 (0.758).
+- Arm / v28, same seed: shipped ipow 2484 / 3204 = 0.78, varshift 3828 / 5856 = 0.65; at the edge 0.80 and 0.82 (v28
+  keeps more edge slack on varshift). Two routes, not a claim.
+- Filed: tfedge_v28 (time 420, 136 tasks) and tfedge_v28vf (time 720, video_filter s1-4): research/data/tripfuse/
+  edge_tasks.txt part v28 / v28vf, body ouredge38_v26a's; prediction in the headers. The arm's part follows when
+  tripfuse_a lands (115 / 132).
