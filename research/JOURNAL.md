@@ -16891,3 +16891,9 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 ### 04:28 UTC -- waiting: sc_v28s1w's fir s1 (whole netlist, slow point), 37 / 38 PASS so far
 
 ### 05:08 UTC -- waiting: sc_v28s1w's fir s1 (whole netlist, slow point; ~3.4 h in)
+
+### 05:20 UTC -- **sc_v28s1w FINAL: 38 / 38 seed-1 routes PASS at the slow corner on the whole netlist** (runts 0, x 0); all 5 predictions held; item 73 updated
+- research/data/corner/sc_v28s1w (rows.tsv, README.md). Every rebuild at its spec's sdf and fasm; gsplit's verdict beside
+  each identical to sc_v28s1's (verdict and cycles) on all 38; the longest task fir s1 3.1 h. T261 Q5's open half
+  (gsplit's slow PASSes unverified) is closed for item 73's routes.
+- BOARD-QUEUE item 73's checks text now cites it (its tree, e8e561fb7b, is unchanged: no seed-1 spec has changed since).

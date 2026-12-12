@@ -231,8 +231,8 @@ trimmed fasms is in any earlier item (checked against every spec in research/dat
 nextpnr a18 8eb763d9512916cd, in place). The corner check sc_v28s1 (research/data/corner/sc_v28s1): 38 / 38 PASS at fast
 and at slow, runts 0 on all 76 points -- share_test_1 s1's slow point judged on the whole netlist (gsplit's harness
 acknowledged in a state its RTL never reaches; audit T261 Q5 traced it, and its negative control shows the whole netlist
-does catch that failure); memsum s1 and dot2 s1's slow points also PASS on the whole netlist (audit). The other slow
-PASSes are gsplit's (T261: unverified as whole-netlist results). The back-pressure check bp_v28s1 (research/data/bp):
+does catch that failure). **Every slow point re-judged on the whole netlist at 24 ns (sc_v28s1w, 2026-12-12,
+research/data/corner/sc_v28s1w): 38 / 38 PASS, runts 0, x 0**, every rebuild at its spec's sdf and trimmed fasm. The back-pressure check bp_v28s1 (research/data/bp):
 38 / 38 PASS with the output held 4 us at fast and mid (research/tools/bp/README.md; the board's bench is a fast
 consumer, so this item cannot repeat that). The C-element return gate with both halves of every split pair read
 (1c5cefb765, audit T261 Q4): the 4 routes checked here >= +169 ps guarded, and no seed-1 build of suite_v27 /

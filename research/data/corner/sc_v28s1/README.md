@@ -19,8 +19,9 @@ md5s equal bp_v28s1's on every kernel (two independent rebuilds per route), and 
   never its level). Reproduced locally to the cycle (task 28 at 1edae174e0). research/tools/corner/whole_rejudge.sh on
   the same point (env/netlist_baked.v, same band, vectors, runt monitor): **PASS 1/1 at 12 ns** (6788 cycles per call)
   **and at 24 ns** (3396), mism_st 2, runts 0. The third slow-point gsplit divergence (ipow s1 under back-pressure,
-  image_resize s1 in sc_v26s1). Audit T261 Q5 is checking that the whole-netlist PASS is a real pass (its own VCD of
-  core_o_req and the bench's level / edge synchronisers).
+  image_resize s1 in sc_v26s1). Audit T261 Q5 CONFIRMED it by a trace (gsplit's bench_o_ack set in a state its RTL
+  never reaches; the kernel's latency identical to the ps) and a negative control the whole netlist catches. All 38
+  slow points re-judged on the whole netlist: research/data/corner/sc_v28s1w (38 / 38 PASS).
 - **video_filter s1, fast:** PASS 1/1, but x on 2 of 1577 nets (chan, ulink_n86__11.uack.chain.g[1]): a constant
   source's link (n86), the same net family as v22's video_filter s1 start-up x's (research/data/corner/sc_v22s1r_vf:
   x before ps7_bench raises aresetn). Not timed here.
