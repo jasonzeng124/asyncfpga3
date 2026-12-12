@@ -16969,3 +16969,27 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - Nothing in flight on the farm or locally; no audit after T261; no owner change to PROGRAM.md, main or the board since.
 - A fresh session: read research/BOARD-QUEUE.md items 73 / 73b and, when the board answers, compare per call with the farm
   GLS (prediction 0.93-0.98 x). Farm requests that run the in-place sizer: mem 16G (bqfill_v28's OOM lesson).
+
+## Session 2026-12-12 19:13 UTC -- cluster-research-32809456-1 (new job 32809456, ends 2026-12-14 19:07 UTC; fresh /tmp; PROGRAM read through d25582f766, nothing new) -- (in progress)
+Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.sh ok 19:15); flow nextpnr npnr_a18 8eb763d9512916cd   Seeds: 1-4
+### progress 19:33 (lock taken from -32542562-1, which ended idle; new lead: one fused region per unrolled trip -- "trip fusion", structure aimed at the 8 kernels above 1.5x)
+- State at start: flow v28, items 73 / 73b filed, nothing in flight, board's last result item 67 s2 (12-07), audit T261
+  answered, npnr / formal nothing new since 12-07 / 12-02. usage.txt is from 12-07 (stale here).
+- Why this lead: the 8 kernels above 1.5x (v26 row: collatz64 2.50, varshift 2.54, quadrec 1.91, fold64 1.81, collatz
+  1.63, sqrtsub 1.63, iterative_division 1.59, countloop 1.52) were filed as "the per-token handshake floor, the owner's
+  protocol call". But the shipped forms are unrolled (x2 / x4 counted, K = 4 predicated), and a trip's copies are NOT one
+  stage: on collatz64's K = 4 fixture bdc makes 17 regions; each copy is a 3n+1 region, a parity / select region and a
+  compare, ~11.8 ns per copy on v27 (P 47.4 ns per trip). The 12-04 single-loop test measured fusion at K = 1, where the
+  one stage's own handshake (~7.4 ns) replaced about as much overhead as it removed; at K = 4 it is paid once per trip.
+- What cuts the trip (bdc/emit.py compute_fusion): (a) width casts (trunci / extui / extsi) are not fusable, and each
+  copy's parity test is n1 -> trunci -> andi; (b) MAX_FUSE_NODES = 4 and RING_FUSE_MAX = 8; (c) sibling fusion is
+  opt-in (BDC_SIBLING_FUSE, measured once at v9: countloop s1 16.39 vs 22.22 ns; its farm A/B sibb was never read).
+- Built: BDC_CAST_FUSE=1 (A/B knob): casts fusable where they touch a fused op, weight 0 against the caps, lowered as a
+  slice / extension inside the region. With BDC_CAST_FUSE=1 BDC_MAX_FUSE_NODES=64 BDC_RING_FUSE_MAX=64
+  BDC_SIBLING_FUSE=1 ("trip"), collatz64's whole trip is ONE region of 55 ops; matched delays (bdc's count, links
+  included) on the 37 headline fixtures: collatz / collatz64 150 -> 51, while_loop_3 110 -> 47, ipow 185 -> 85, sqrtsub
+  165 -> 99, image_resize 273 -> 154, varshift 278 -> 196 (x4 fixture 403 -> 275), iterative_division 233 -> 171;
+  12 kernels unchanged. Casts alone (cap 4): 0 to -10 % per kernel.
+- RTL against the C: collatz64 base PASS 18/18 (27912 cycles); trip arm running. Not committed yet.
+- Note: bdc/test_const_data.py::test_const_data_only_replaces_datapath_reads fails on HEAD too (worktree at e5e97081d4
+  with build/frontend linked), so not from this change.
