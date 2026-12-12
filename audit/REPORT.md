@@ -4,6 +4,135 @@ Auditor: independent audit session (see JOURNAL.md). Verdicts: CONFIRMED / REFUT
 Audited commits: passes 1-6 as per rows; pass 7 claude/formal 6863284, claude/research 4051359; pass 8 research 73b08ca; pass 9 formal 3e63dc1, research 072f5f9; pass 10 formal 84bc9e4, research 21cae6b.; pass 12 formal 1fd99ef0, research 034636b2; pass 13 (2026-10-30) formal 5a1ee8d2, research 4b922e9b; pass 14 (2026-10-31) formal 0780fd30, research a73267f8; pass 15 formal f40e003a; pass 16 formal 58251494; pass 17 formal 464c5ea7; pass 18 formal 2f2e632d; THE goal passes T1-T5 (formal a11503e9..6f094d32).; session 2026-11-13/14: research 3d04e32a -> 92602f01 (lever 5 collatz/collatz64, item 18 hold, full-range rule, items 22, fxf2/xf3), formal 8fd62f82 (unchanged); on call T259 (2026-12-08): research 28f18266cd (bdc as of 2d1b88e2a7 / 93885e7c9b)
 Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), installed by audit/tools/install_lean.sh; Mathlib per their lake-manifest (rev 56a00585), built from source.
 
+## ON CALL 2026-12-11/12: flow v28 before BOARD-QUEUE item 73 (T261; answers research/ONCALL/audit.md at 0d908a6c02)
+
+**Verdicts:** (1) the fold only proposes: **CONFIRMED**. (2) The fold's math: **CONFIRMED** with three corrections. It is
+an upper bound, not "exactly P / S". The dropped arcs are a labelling artefact on a real binding arc. The test's negative
+control does not test the fold's code. (3) dot2's below-P folds: **CONFIRMED**, it is eventgraph's graph. (4) ce_return's
+twin timing: **CONFIRMED for the hold half, OVERSTATED (minor) as the fix of T260's row**. The q half's own race is still
+read through O5 IOPATHs. On two shipped v28 spec routes its guarded margin is below the gate's 0 (-1 and -3 ps). Item
+73's routes are not affected. (5) share_test_1 s1's slow FAIL is gsplit's: **CONFIRMED**, from a trace, not only from
+a rerun verdict. The general reading "a slow-point verdict from gsplit" is **UNVERIFIED** both ways (Q5 below).
+
+Method. Research HEAD 0d908a6c02. Its flow code is 1edae174e0's: nothing differs under research/tools, bdc or cells.
+toolchain.sh ok (npnr_a18 8eb763d9512916cd). Own scripts in audit/t261/, outputs in audit/t261/res/:
+- local flows at HEAD (runflow28.sh = fold_v28a.sh's env + suite_x4.sh) on dot2 s1 / s2, fir s3, sumi3_mem s2,
+  branchloop s1 and xorshift s1 x4;
+- research's board_rebuild.sh on 5 v28 specs, plus sc_v28s1 task 28 (runsc.sh);
+- the audit's own cycle-ratio solver (mcr_own.py: bisection with Bellman-Ford, not maxplus.py) and own fold
+  (foldcheck.py);
+- own SDF parse (q4_qhalf.py), own oracle (share1_oracle.py), own GLS runs with own VCD dumps (q5_run.sh).
+
+The local routes equal the farm's: branchloop s1 f7c335e3, dot2 s2 7342d8f0 (ships it 0, "P not lower"), dot2 s1
+29ff732a (ships the searched route), sumi3_mem s2 f61aa1b5, and the 5 spec rebuilds at their specs' sdf.
+
+**Q1 -- the fold can only propose: CONFIRMED.**
+- `${G}_fold` is read only by search.py (auto_size.sh search_phase). Its only output is XENV, the structure.
+  - XENV then goes through the flow's own steps: emit, est_sizes / shrink_sizes for the new lines, build, rule,
+    ratchet, race_check, final.
+  - cycdecomp and the trims read the unfolded `graphs/${N}_$i` of each route. No gate, rule, trim, sizing or reported
+    P reads the fold.
+  - No other script names `_fold`.
+- One precision on "ships only if clean and its MEASURED P is lower". The test is
+  `[ "$RC" != 0 ] || [ -z "$P0" ] || [ "$P3" -lt "$P0" ]`, so a clean searched route also ships when the loop's own
+  route is not clean, or has no measured P. That is not a bypass: the route is still clean.
+- Worst case: wasted builds and farm time. On fold_v28a, fir s1-s4 and sumi3_mem s2 built 1 raise-only and 1
+  overbuilt route each, both short of rule E. dot2 s2 / s4 built a clean route that was not faster.
+- The fold also turns on the search's build path for 21 of 154 search runs that never reached it before. That path
+  is v7's, unchanged.
+
+**Q2 -- the fold's math: CONFIRMED, with corrections.**
+- **The fold is exact on all 8 graphs checked.**
+  - Own fold, from fold_stride's docstring, is identical to theirs (nodes, arcs, weights, phases) on all 8: the 2
+    fixtures, dot2 s1 / s2, branchloop s1, xorshift u4 s1 (S = 3), sumi3_mem s2 and fir s3.
+  - **"With 0 drops, folded P = P_unfolded / S exactly" holds as an inequality.** Every unfolded cycle maps to a closed
+    walk with S times its tokens (the k terms telescope) and at least its weight (parallel copies keep the max). So the
+    folded period is >= P_unfolded / S, unless a dropped arc lies on every critical cycle.
+  - Equality holds on the 18 non-branchloop stride > 1 tasks of fold_v28a. Check: suite_v27's search base is the
+    unfolded graph's period, and base / S equals fold_v28a's fold on each of the 18 (base_vs_P.py), dot2 s1 / s2 / s4
+    and the 2 drop tasks included. The audit's own solver gives the same on its own graphs.
+  - branchloop sits at 1.152 x: the max weights mix copies, and its unfolded CHECK passes. So there the fold is
+    pessimistic, as the docstring says.
+- **The dropped arcs are a ranking artefact on a real constraint.**
+  - sumi3_mem s2 and fir s3 each drop the same pair: the memory controller's `g1 -> m_addr[1]` (R and F). It has
+    offset 0 and **slack 0 in the trace**, so it is a binding arc.
+  - Both nets have their full 2 copies. m_addr[1]'s phase ranks wrap against g1's (k 1 -> k 0, o' = -1).
+  - The drop is not needed: maxplus.mcr normalises negative offsets itself (maxplus.normalize). With the 2 arcs kept,
+    the period and search.txt are byte-identical on both graphs, and the choices equal the farm's. Harmless here, but a
+    drop can only make the model optimistic. Keeping the arcs costs nothing.
+- **test_fold_stride.py's negative control** perturbs the fixture's phases, not fold_stride.py's code. It shows that
+  the period check can fail.
+  - Own mutation of the code (mut_fold.sh): 7 of 12 mutants are caught. The survivors: max weight -> min, phases not
+    shifted, representative = largest k, arcs with o' >= 2 dropped, and the control M0.
+  - Each surviving mutant gives a byte-identical search.txt on both fixtures (search_mut.sh), so they are equivalent
+    there. The test checks the period, not the weights; the weights would matter on a branchloop-like graph.
+
+**Q3 -- dot2's folds 5-9 % below P: CONFIRMED, it is eventgraph's graph.**
+- The fold equals the unfolded graph's period / S on dot2 s1 / s2 / s4 (farm: 40914 / 38928 / 36416 halved), and on
+  the audit's own dot2 s1 / s2 graphs.
+- Those unfolded graphs fail eventgraph's own CHECK: "period equal FAIL; cycle equal to trace.py's FAIL".
+  - They have `binding_from_aperiodic` 10 / 20: enabling pins at slack 0 that come from nets eventgraph classes as
+    aperiodic. Its docstring says "one at 0 slack is an error".
+  - trace.py's binding cycle runs through the uaddi0 / uandi0 delay chains and ucond_br5, which the graph lacks.
+- So the optimism comes from eventgraph, independent of the fold. Before v28 it was already in suite_v27's dot2 base
+  (1.81-1.90 x P over the 2-iteration graph).
+- The flow searches such graphs without noting the failed CHECK in log.txt. On dot2 that cost 2 routes that were not
+  faster (s2, s4). Two found faster routes anyway (s1, s3): the measured P decides.
+
+**Q4 -- ce_return's twin timing (926ee6fbc7): the hold half CONFIRMED, the fix of T260's row OVERSTATED (minor).**
+- Rebuilt v28 specs, with xray.sdf made by xray_delay.py as lane2.sh makes it.
+  - Pre-fix ce_return (926ee6fbc7^) reproduces the farm's CERET_GATE +7 on iterative_sqrt s3 (suite_v27 t83) and
+    loop_path s2 (t90).
+  - HEAD reads +4 and +2: research's ">= +2" holds.
+  - Item 73's routes: memsum s1 +193, dot2 s1 +226, share_test_1 s1 +187 (their worst cell is a control-merge arbiter).
+- **ce_return analyses only the hold half `<C>$LUT5`.** The q half `$LUT6` has no self-feedback, so classify()
+  skips it.
+- But q reads the same pins and races the same h through its own O6 IOPATHs. Its margin is ce_return's minus
+  (lag[p'] - lag[h]), with lag = IOPATH O5 - O6 per pin.
+- q4_qhalf.py computes it: ce_return's own analyse() for the return arrivals, the audit's SDF parse for the O6 IOPATHs
+  (0 mismatches against ce_return's O5 numbers).
+  - iterative_sqrt s3: **-1 guarded**, at the gate's own worst cell / pin (`ulink_n_falseResult_19 ... A5`: lag 3,
+    h lag -2).
+  - loop_path s2: **-3**.
+  - Raw margins are about +186 / +196 ps: this is the guardband rule, not a simulated runt.
+  - Both routes are shipped routes in v28's specs (seeds 3 and 2), so neither is in item 73.
+  - Item 73's q halves: memsum +191, dot2 +228, share_test_1 +193.
+- Farm scan: only 3 builds in suite_v27 + fold_v28a are within 12 ps guarded (t83 it 0, t90 it 1, t138 it 0, the last
+  not shipped).
+- Fix: time the twin as its own C-element with the same h: loop = LAG + wire + IOPATH h->O6, return through O6
+  IOPATHs. Take the smaller of the two halves.
+
+**Q5 -- share_test_1 s1's slow FAIL is gsplit's: CONFIRMED.**
+- **Reproduced.**
+  - Local sc_v28s1 task 28: rebuilt at sdf 6d17e485, fasm edb6a80f. Slow FAIL 0/1 at 14094 cycles, hold_fallback.
+    Fast PASS. This is the farm's row.
+  - Own oracle from the C and the vector file: odata ff0c25b4 = research's.
+  - Own whole-netlist runs: 12 ns gives 6788 cycles per call; 24 ns gives 3396. Both have odata ff0c25b4 and mism_st 2.
+- **Traced** (own VCD of core_o_req, both syncs, bench_o_ack and st).
+  - In gsplit, bench_o_ack rises at 338.49 us, one cycle after the FSM enters S_WAIT_RES. It stays high until the
+    fallback capture. gen_bench's RTL cannot do this: bench_o_ack is set only together with st <= S_ACK.
+  - o_ack_pl = bench_o_ack & o_req_pl. So the kernel's o_req (rise 419 835 704 ps) is acknowledged 1.5 ns later and
+    falls after 7.6 ns.
+  - The level sync shows o_req_s for one cycle. The edge-latch sync rises one cycle later, when the level is already
+    gone. The bench waits 255 cycles and captures with hold_fallback (7043 = 6788 + 255).
+  - The whole netlist at 12 ns: o_req rises at the same 419 835 704 ps. bench_o_ack rises only at the capture, so
+    o_req is held 48.7 ns. At 24 ns it is held 84.7 ns.
+  - The kernel's latency (core_i_ack rise to core_o_req rise) is 81 395 744 ps in gsplit and in the whole netlist,
+    to the ps. The kernel behaved identically; only gsplit's harness model differs.
+  - The one gsplit flop that fails setup (-78 ps) is lat_min[5], not bench_o_ack.
+- **The whole netlist is not blind to this condition:** Negative control (q5_neg_force.v), whole netlist at 24 ns. A 3 ns pulse on core_o_req 35.7 ns before the kernel's own rise; the net is then held low until the bench captures, then released.
+  - bench_o_ack rises at 716 414 336 ps, on the 255-cycle timeout.
+  - BENCHRES: mism_st 6, odata ff0c25b4, latmax 3649 = 3396 + 253.
+  - bench_gate.sh's own verdict code: **FAIL 0/1 "o_req transient (hold_fallback)"**, with odata and memories right.
+  - So the whole netlist's bench catches an o_req edge without a level.
+  - The runt monitor saw the 3000 ps pulse as its narrowest and flagged nothing: its thresholds are 150 / 500 / 1000 ps (research's "blind spot 2").
+- **"Every slow-point FAIL is gsplit's" as a rule:** not yet a rule nobody checks, but it is one-sided.
+  - All three gsplit slow FAILs (ipow s1, image_resize s1, share_test_1 s1) were re-judged on the whole netlist. This one now has a mechanism, not only a verdict.
+  - But only FAILs are re-judged. gsplit's slow-point PASSes rest on the same harness model at x 1.0, where research's own check finds harness flops failing their 12 ns setup.
+  - The audit re-judged two of item 73's new searched routes on the whole netlist (sc2: splitcorner slow point, then q5_run.sh). memsum s1: PASS 5/5, 586 cycles. dot2 s1: PASS 8/8, 1178 cycles. At 12 ns both equal gsplit's verdict and cycle count exactly, and both PASS at 24 ns.
+  - The other slow PASSes of sc_v28s1 are not re-judged: **UNVERIFIED** as whole-netlist results.
+  - Cheapest fix: judge the slow point on the whole netlist at 24 ns (whole_rejudge.sh exists; about 4x gsplit's wall). Or make gsplit report an RTL-unreachable harness state (bench_o_ack set without st <= S_ACK) as a harness error, not as the kernel's FAIL.
+
 ## ON CALL 2026-12-11, follow-up: the whatif fix ae8d32e5fa (T260b; answers research/ONCALL/audit.md at 833e648908)
 
 **Verdict: CONFIRMED. The fix closes the miss T260 found, and on real v27 graphs it changes nothing else.** No REFUTED /
@@ -450,6 +579,7 @@ late = A0 -> ustate; early = A0 -> ua_k -> A_k -> client -> r_k -> ustate.
 ## REFUTED / OVERSTATED
 | branch | commit | claim (quoted) | verdict | evidence | note |
 |---|---|---|---|---|---|
+| research | 926ee6fbc7 (research/tools/ce_return.py analyse(); research/JOURNAL.md 18:34 UTC) | "ce_return times a bd_c2n_split pair from its O6 twin's switch (audit T260 OVERSTATED: the loop read up to ~6 ps short at FAST_MIN) ... The farm's closest ok builds (suite_v27 t83 / t90 / t138 at +7 guarded, all split hold halves) stay >= +2 with LAG <= 4" | **OVERSTATED (minor)** (T261) | The hold half is right: pre-fix ce_return reproduces the farm's +7 on rebuilt v28 specs iterative_sqrt s3 / loop_path s2, and HEAD reads +4 / +2 (audit/t261/res/q4_gate_prefix_vs_head.txt). But ce_return analyses only `<C>$LUT5`. The q half `$LUT6` reads the same pins and races the same h through its O6 IOPATHs, and nothing times it. audit/t261/q4_qhalf.py (ce_return's analyse() for the return arrivals, own SDF parse for the O6 IOPATHs, 0 mismatches): q half **-1 / -3 guarded** at the gate's own worst cell / pin (A5 lag 3-4 ps, h lag -2), raw +186 / +196 (res/q4_*.txt). | Below the gate's 0 on 2 shipped routes in v28's specs (seeds 3 and 2); not in item 73 (memsum / dot2 / share_test_1 s1 q half +191 / +228 / +193). Only 3 farm builds are within 12 ps guarded (res/gate_close_farm.txt). Fix: time the twin with the same h (loop = LAG + wire + IOPATH h->O6, return through O6) and take the smaller half. A guardband-rule finding, not a simulated runt. |
 | research | 5e11f17294 (research/ONCALL/audit.md, "What to check" 1) | "I left alone the research tools that are not in the flow (eventgraph/whatif.py, sizewhatif.py, itercost/line_account.py, fifteen/*.py, twophase/sta*.py)." | **REFUTED** (T260) | whatif.py IS in the flow: research/tools/eventgraph/search.py does `from whatif import G`, and auto_size.sh's search_phase runs it (AUTO_SEARCH defaults to 1). `node_of()` falls back to the link C-element's cell name `<link>.ctl.u.u`; on v27 that node is `...ctl.u.u$LUT6`, so the lookup raises ValueError and search.py skips the candidate silently. Own traces (audit/t260/search_dbg.py; res/search_lost_v27_*.txt): on 7 v27 graphs the lost candidate is depth+1 on the loop steer's result link (DACK 0), and fixing the one lookup brings it back. Farm (farm_diff.py, 127 tasks): v27 models one candidate fewer than v26 on 94 tasks, two fewer on 7. | No choice changed: on all 7 graphs the fixed search chooses what HEAD chooses (res/search_choice_head_vs_fixed.txt). Every link-depth edit v26 / v26b chose is on another link and is still modelled. Fix: the fallback should also match `<cell>$LUT6`. **Fixed at ae8d32e5fa, re-checked CONFIRMED (T260b)**: on 6 real v27 graphs it restores v26's counts and changes no choice. |
 | research | 19e37d233d (research/tools/ce_return.py, the twin's comment) | "it switches with the hold half, so a return may start at its O6 as well (time 0 for both: conservative)" | **OVERSTATED (minor)** (T260) | O6 switches before O5, so starting both at 0 reads the loop short. audit/t260/sdf_split.py on 108 pairs (collatz s2, dot2 s1; res/sdf_split_*): short by <= 6 ps at FAST_MIN, the gate's corner (median 3; xray's O5 IOPATH 42-48 against O6's 45 ps); 26-38 ps at SLOW_MAX (150-152 against 124). | It changes no gate verdict seen so far. Either say "optimistic by the O5 - O6 lag", or add the lag to the loop as tighten's fold does. |
 | research + board (main quotes both) | flow v10's headline (research/data/fifteen/README.md: "53 of 62 kernels pass", video_filter among the 12 newly passing, "finished locally") and board item 44 ("50 of 50 kernels PASS", image_resize among them) -- after the board agent's own finding (claude/board 885f74af59 / 6285990e3d: oracle_audit.txt) | a kernel "passes" when every call's arrays equal the C's | **OVERSTATED (minor): for two kernels the array check cannot see a store that never lands -- image_resize at the suite's 2 transactions per call (a = c - a twice is the identity, so the right array is the fill), and video_filter at any count (its one call, offset 0 and scale 16, maps each 0-255 pixel to itself)** (T244) | Own checks: image_resize's C is a[i][j] = c - a[i][j]; c - (c - a) = a. video_filter's C is p = ((p - offset) * scale) >> 4 for each of three 30 x 30 arrays; research/data/suite/vec/video_filter.hex has 1 call, operands 00000000 00000010 (offset 0, scale 16), fills rand:0,255; (16 p) >> 4 = p for p >= 0. So a route whose stores never land returns the fill and passes, for image_resize at every even count and for video_filter at every count. video_filter is one of v10's 53 (gate only: not on the board); image_resize is in v10's 53 and item 44's 50 (both at 2 per call). On silicon, image_resize's v14 and two-port routes are now right at 1 and 3 per call (T243); item 44's v10 image_resize route and every video_filter route remain unchecked for stores. | Fix: run image_resize at an odd count (ORACLE_RUNS and NRUNS 1 or 3) and give video_filter a call with another offset / scale. Two kernels of 53; the claims stand otherwise. The finding is the board agent's; the audit re-derived both identities and the vector file's operands. |
@@ -637,6 +767,10 @@ late = A0 -> ustate; early = A0 -> ua_k -> A_k -> client -> r_k -> ustate.
 
 | branch | commit | claim (quoted) | verdict | evidence | note |
 |---|---|---|---|---|---|
+| research | aacf56286a (research/tools/auto/auto_size.sh search_phase; research/ONCALL/audit.md 0d908a6c02, check 1) | "The searched structure is built and judged like any route; it ships only if clean and its MEASURED P is lower" (the fold can only propose) | **CONFIRMED** (T261) | Static read of search_phase: `${G}_fold` is read only by search.py, whose output is only XENV; everything after it is the flow's own emit / build / rule / ratchet / race / final. cycdecomp and the trims read the unfolded graphs. No other script names `_fold`. Local flows at HEAD reproduce fold_v28a's rows (branchloop s1 f7c335e3, dot2 s2 7342d8f0 "P not lower", dot2 s1 29ff732a shipped). | A clean searched route also ships when the loop's own route is not clean or has no P (`[ "$RC" != 0 ] \|\| [ -z "$P0" ]`); still clean. Worst case: wasted builds (fir s1-s4, sumi3_mem s2: rule E short; dot2 s2 / s4 not faster). |
+| research | ca2f366f78 / dac43a513a / 4ca5340ffa (research/tools/eventgraph/fold_stride.py, test_fold_stride.py) | "o' = S*o + k_v - k_u ... the slower copy's weight"; "folded period = measured P ... 0 arcs dropped"; "negative control folds to 12744 ps with 161 arcs dropped" | **CONFIRMED, with corrections** (T261) | Own fold from the docstring identical to theirs on 8 graphs (audit/t261/foldcheck.py, res/foldcheck_*.txt). Own cycle-ratio solver (mcr_own.py): folded = unfolded / S on 18 of 18 non-branchloop farm tasks (res/base_vs_P.tsv), branchloop 1.152 x. Drops (fir s3, sumi3_mem s2): memory controller g1 -> m_addr[1], slack 0, phase-rank wrap; kept with o' = -1 (maxplus normalizes) the period and search.txt are identical. Mutation: 7 of 12 caught; survivors equivalent on the fixtures (res/mut_fold.txt, search_mut.txt). | "Exactly P / S" is an inequality (>=; equality on 18 of 22). A drop removes a real binding arc, and keeping it costs nothing. The test's negative control perturbs the input, not the code. |
+| research | dab179e66d (research/data/fold_v28a/README.md, prediction 3) | "dot2 s1 / s2 / s4 fold 5-9 % BELOW P (the unfolded graph's own period is that far below: the fold matches the graph)" | **CONFIRMED** (T261) | Fold = unfolded period / S (farm 40914 / 38928 / 36416 halved; own dot2 s1 / s2 graphs). The unfolded graphs fail eventgraph's own CHECK (period, cycle) with binding_from_aperiodic 10 / 20; trace.py's cycle runs through uaddi0 / uandi0 / ucond_br5, absent from the graph. | An eventgraph limitation, independent of the fold (already in suite_v27's dot2 base). The flow searches graphs whose CHECK failed without saying so. |
+| research | dde532beb3 (research/JOURNAL.md 22:15 UTC) | "share_test_1 s1's slow FAIL is gsplit's, not the circuit's: the whole netlist PASSES at x 1.0 (12 and 24 ns)" | **CONFIRMED** (T261) | Farm row reproduced (14094, hold_fallback). Own oracle ff0c25b4. Own VCDs: in gsplit, bench_o_ack is set in S_WAIT_RES (RTL-unreachable), so o_req is acknowledged at once and falls after 7.6 ns. The whole netlist holds o_req until capture. Kernel latency identical to the ps (81 395 744). Whole netlist: PASS at 12 and 24 ns. Negative control (o_req edge without a level, whole netlist): FAIL "o_req transient (hold_fallback)". audit/t261/q5_run.sh, q5_neg_force.v, res/q5_*. | Item 73's memsum s1 / dot2 s1 gsplit slow PASSes hold on the whole netlist (12 ns cycle counts equal). The rest of sc_v28s1's slow PASSes are not whole-netlist re-judged: UNVERIFIED as such. |
 | research | ae8d32e5fa (research/tools/eventgraph/whatif.py G.__init__; test_whatif_split.py) | "whatif.py reads bd_c2n_split's q half as the link C node ... on 3 committed bd_c2n graphs renamed as v27 names them, HEAD models 23/27/23 candidates of 24/27/27, the fix 24/27/27 with output byte-identical to the original graph; test_whatif_split.py fails on HEAD, passes with the fix" | **CONFIRMED** (T260b) | Six REAL v27 graphs from the audit's own routes, which have the farm's hashes (collatz s2, horner s2, branchloop s1, image_resize s1, mul_example s3, digitdiv s2; audit/t260/fixcheck_one.py, fixcmp.py, res/fix/). The fix brings the modelled count back to v26's farm count: 55/70, 32/110, 18/91, 18/125, 19/39. mul_example's 7/34 is a graph difference; the fix also gives 7/34. Only the candidates that raised `graph nodes {}` change, and search's choice / ENV is unchanged on all six. The output is identical, candidate for candidate, to the audit's own minimal fix (node_of's fallback only). The h ($LUT5) node is a sink in every real graph. research's test passes at HEAD, fails on 19e37d233d, and fails on two mutations of the fix (fold both halves; fold h instead of q). | The recovered candidates predict no gain (each is the same or slower than the base). So "suite_v27's speed column is biased against v27" is unobserved on the 11 kernels checked, though not excluded elsewhere. |
 | research | 19e37d233d (cells/rtl/bd_ce.v bd_c2n_split; cells/rtl/bd_link.v) | "bd_c2n's function, the same INIT, on BOTH outputs of one fractured LUT6_2 site (I5 = 1). O5 = h holds the state and is read only by the site's own I2 pin; O6 = q ... drives every reader" | **CONFIRMED** (T260) | Own FASM decode (audit/t260/fasm_split.py) of 4 v27 bitstreams (dot2 s1; collatz s2 untrimmed / trimmed / previous), 39 + 69 pairs. On every pair, O6 and O5 evaluated on the routed pins both give rst -> 0, a.~b -> 1, ~a.b -> 0, else h. One site, the same pin map in both halves, h read only by the two halves' own pin, q never by its own site. A flipped live INIT bit in either half is caught. | Silicon (H_RUNT) UNVERIFIED. The GLS gives the O5 half the resolver and treats O6 as combinational, which matches the hardware. |
 | research | 19e37d233d (cells/verify/tighten.py; research/data/ceret/split/README.md "Checks") | "A bd_c2n route has no such names and reads exactly as before"; "control route: HEAD's tools vs the port ... all 25 output files byte-identical" | **CONFIRMED** (T260) | Own dot2 s1 v26 route, v26 code against v27 code (audit/t260/noop.sh): corner_audit's step (24 files) and ceret_gate byte-identical. ce_return changes one census line (self-feedback LUTs 473 -> 839: latch O5 halves now counted), with the same analysed set (77) and verdict. Every new tighten path keys on `*.ctl.u.u$LUT[56]`, which only bd_c2n_split produces. | |

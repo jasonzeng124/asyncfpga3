@@ -4996,3 +4996,24 @@ Lean not needed. Job ends 2026-12-12T22:20Z.
 - Running: negative control (whole netlist 24 ns, a 3 ns o_req pulse then the level held low until capture,
   q5_neg_force.v); splitcorner slow point on memsum s1 / dot2 s1 (to re-judge item 73's gsplit slow PASSes on the
   whole netlist).
+### final 00:3x (2026-12-12)
+- Q5 negative control (whole netlist 24 ns, q5_neg_force.v: a 3 ns o_req pulse, then low until the bench acks):
+  mism_st 6, latmax 3649, verdict FAIL "o_req transient (hold_fallback)" -- the whole-netlist bench CAN fail on this
+  condition, so its PASS at 12 / 24 ns is a real pass. The runt monitor did not flag the 3 ns pulse (thresholds 150 /
+  500 / 1000 ps): only the hold_fallback path caught it.
+- Item 73's gsplit slow PASSes re-judged on the whole netlist (x1.0, own q5_run.sh): memsum s1 PASS 5/5 (586 cycles),
+  dot2 s1 PASS 8/8 (1178 cycles), both equal to gsplit at 12 ns and PASS at 24 ns. The other sc_v28s1 slow PASSes:
+  not re-judged, UNVERIFIED as whole-netlist passes. The "slow FAIL = gsplit's" reading is one-sided (only FAILs get
+  re-judged); recommended: judge the slow point on the whole netlist at 24 ns, or flag RTL-unreachable bench states.
+- Answered in REPORT.md: section "ON CALL 2026-12-11/12: flow v28 before BOARD-QUEUE item 73 (T261)" at the top;
+  OVERSTATED (minor) row for 926ee6fbc7 (q half -1 / -3 guarded on iterative_sqrt s3 / loop_path s2, not item 73's
+  routes); CONFIRMED rows for Q1 (fold only proposes), Q2 (fold math, with corrections), Q3 (dot2's optimism is the
+  unfolded graph's), Q5 (share_test_1 s1 gsplit FAIL), UNVERIFIED for the remaining gsplit slow PASSes.
+### STATE OF PLAY (T261, 2026-12-12T00:3xZ)
+- On-call request research/ONCALL/audit.md at 0d908a6c02: ANSWERED (all 5 checks). Nothing open.
+- Verdict for item 73: no blocker. memsum / dot2 / share_test_1 s1 clear the ce_return gate on both halves by >= +187
+  guarded; share_test_1 s1's slow FAIL is the harness's; memsum / dot2 s1 slow PASSes hold on the whole netlist.
+- For research (not item 73): ce_return should also time the q half (min of the two halves); keep the fold's
+  dropped arcs (o' < 0 normalizes); state that the dot2 graphs fail eventgraph's CHECK; test_fold_stride's negative
+  control perturbs inputs, not code (5 of 12 code mutants survive, equivalent on the fixtures).
+- Scratch only in /tmp/bot (worktrees, flows, VCDs); no background jobs left. Session ends after this push.
