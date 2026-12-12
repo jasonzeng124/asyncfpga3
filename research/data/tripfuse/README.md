@@ -154,3 +154,22 @@ Fast fall on the fork-output links moves the trip's line to the next link withou
 link), whose loop then traverses it twice; on collatz64 s2 the sizer padded that link without bound and the rule still
 called the route clean (PASS 4/4 draws, EQUIVALENT) -- a correct, terrible route. Trip fusion is closed: every arm is
 slower than v27 shipped and, on the one route measured, much slower at the edge.
+
+## The runaway pad, and arm C (CA_PAD_SLOPE): PREDICTION (written 2026-12-13 ~00:00 UTC, before any build)
+
+sqrtsub s1's runaway, rebuilt here byte for byte (sdf 5c044b31) and ruled at the measured band: the binding row is rule E
+at the exit steer ucond_br7, launched at the select's own fork-output link controller (ulink_n77_folink), and it
+"depends on" ucontrol_merge0_rlink for 2664 ps over 205 elements (13 ps per element) and on ulink_n77_folink for 627 ps
+over 3 (~210). corner_audit's pad_target pads the row's attributed knob, else the line of largest slope -- and rule E's
+slope is floored at its nominal 0.97, so the weak line ties and wins on total dependency; credit() then counts its
+observed 0.05 per ps and the loop adds up to 200 elements per round. collatz's n94 folink (73) is the same shape at
+half the select link's slope (0.38 vs 0.77).
+
+corner_audit.py CA_PAD_SLOPE=R (opt-in; unset, the rule's outputs are byte-identical on two routes, checked): where the
+chosen line's observed slope is below R x the best candidate's, pad the best. Arm C = arm + CA_PAD_SLOPE=0.5
+(tripfuse_c.sh), local pilots at the head after this commit, tasks 121 (sqrtsub s1) and 9 (collatz s1):
+1. PASS 4/4 rule-clean EQUIVALENT on both.
+2. sqrtsub s1: no runaway (ucontrol_merge0_rlink < 20 elements); P 27-34 ns (the arm's other seeds 28.5-32.8; arm A s1
+   115.8; v28 34.4).
+3. collatz s1: the exit steers' rows padded on the select's link instead of n94 / n95; P 30-38 ns (arm A 44.0, v27
+   35.7), lat_call_sum_ns 14-17.5 us (A 19.4, v27 15.5).

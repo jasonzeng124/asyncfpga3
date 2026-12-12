@@ -135,6 +135,14 @@ JOINAWARE = os.environ.get("CA_JOINAWARE", "") == "1"
 # 2026-11-30). The ratchet then keeps the runaway. Padding that buys nothing is not a fix; the constraint stays short and
 # is reported as before.
 PAD_STALL = int(os.environ["CA_PAD_STALL_PS"]) if os.environ.get("CA_PAD_STALL_PS") else None
+# CA_PAD_SLOPE=R (opt-in, 2026-12-12, research/data/tripfuse; unset or 0: byte-identical): a short constraint is padded on
+# its attributed knob (else the line of largest slope, ties by total dependency) -- but where that line's OBSERVED slope
+# on the constraint (dM / D: what one more ps of line buys) is below R x the best candidate's, pad the best candidate
+# instead.  Why: rule E's slope is floored at its nominal 0.97, so a line that buys 13 ps per 270-ps element ties with one
+# that buys 210, and the pad loop (credit() at the observed slope) then adds up to 200 elements to the weak one per round:
+# tripfuse_a's sqrtsub s1 grew ucontrol_merge0_rlink 2 -> 205 for one E row at its exit steer (P 34.4 -> 115.8 ns), whose
+# select's own link (ulink_n77_folink, 3 elements) bought 0.8 ps per ps.  verify() re-checks every pad either way.
+PAD_SLOPE = float(os.environ.get("CA_PAD_SLOPE") or 0)
 # CA_BENCHCAP=1 (opt-in, 2026-11-19, with CA_JOINAWARE=1; data: research/data/benchcap/): the kernel's LAST operator --
 # the one whose data is out0's -- is checked against the bench's clocked capture, not against its own request.  Unset,
 # every output of this tool is byte-identical to before.  Why: on every kernel that operator kept A' (row "j": "its data
@@ -1446,17 +1454,31 @@ def main():
         stalled_on = collections.defaultdict(set)   # CA_PAD_STALL_PS: constraint -> lines padding it bought nothing on
         last_pad = {}                                # CA_PAD_STALL_PS: constraint -> (line, its size before, margin then)
 
+        slope_pick = {}                              # CA_PAD_SLOPE: constraint -> the line it would have padded
+
+        def obs_slope(mac, k):
+            D, s_ = d_of(mac), sens[mac][k]
+            return math.inf if s_ == math.inf else (s_ / D if D else 0)
+
         def pad_target(k, p=None):
             c = cons[k]
             cand = [mac for mac in sized_lines if k in sens[mac]
                     and not (TRIM and p is not None and p[mac] >= trim_cap[mac])   # CA_TRIM: a line at N cannot grow
                     and mac not in stalled_on.get(k, ())]
             want = c.get("knob")
+            pick = None
             if want:
                 hit = [mac for mac in cand if knob_path[mac] == want or knob_path[mac].endswith("." + want)]
                 if hit:
-                    return hit[0]
-            return max(cand, key=lambda mac: (slope(mac, k), sens[mac][k]), default=None)
+                    pick = hit[0]
+            if pick is None:
+                pick = max(cand, key=lambda mac: (slope(mac, k), sens[mac][k]), default=None)
+            if PAD_SLOPE and pick is not None:
+                best = max(cand, key=lambda mac: (obs_slope(mac, k), sens[mac][k]))
+                if obs_slope(pick, k) < PAD_SLOPE * obs_slope(best, k):
+                    slope_pick[k] = pick
+                    return best
+            return pick
 
         def credit(k, mac, n_from, m):   # conservative gain on k from padding mac n_from -> m
             if sens[mac].get(k, 0) == math.inf:
@@ -1495,7 +1517,8 @@ def main():
                     for k2 in sens[mac]:
                         gain[k2] += credit(k2, mac, n0, m)
                     why[mac] = (why[mac] + "; " if why.get(mac, "").startswith(("PAD", "verify")) else "") + \
-                        "PAD %d->%d for %s (%+d ps)" % (n0, m, k, -need)
+                        "PAD %d->%d for %s (%+d ps)" % (n0, m, k, -need) + \
+                        (" [CA_PAD_SLOPE: not %s]" % slope_pick[k] if k in slope_pick else "")
                     changed = True
             return changed, gain
 
