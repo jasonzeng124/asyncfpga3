@@ -63,3 +63,29 @@ the trip's data paths (about the sum of today's data-unit chains, plus some wire
 
 If (2) fails on collatz64 (less than -10 %), the per-trip handshake floor is what the K = 1 test said it was, at K = 4
 too, and the 8 kernels are the protocol question after all: say where the time went (cyc_<it>.txt of the arm's route).
+
+## RESULT so far (2026-12-12 20:05 UTC): seed-1 pilots, shipped -- the prediction fails; the edge is the open question
+
+Local, worktree at 48ddba26dc, this directory's tripfuse_a.sh run as tasks 9 / 13 (npnr_a18 8eb763d9512916cd):
+
+| route | P (ps) arm / v27 | lat_call_sum_ns arm / v27 | cycle: chain / inter-wire / other (ps), arm vs v27 |
+|---|---|---|---|
+| collatz s1 | 44038 / 35663 | 19410 / 15510 (+25 %) | 38718 / 4624 / 696 vs 14755 / 15424 / 5484 |
+| collatz64 s1 (it 0) | 46774 / 47392 | (running) | 39656 / 6302 / 816 vs 21822 / 18620 / 6950 |
+
+- The cycle has 4-5 units left (v27: 26), and its handshake share fell from 21-26 ns to 5-7 ns, but the trip's lines
+  (region uori2 42-46 elements + the result folink 73, bound by rule E at the exit steer ucond_br7) grew by the same.
+- Why the line is long (collatz64 s1, the rule at the final sizes, rule_0.31/verify.txt): rule E at ucond_br7 is timed
+  from the trip's input link ulink_n9: the select (the exit bit, through all four copies) arrives at latest 14906 ps
+  (data at band 0.31, CARRY4 0.48); the request's earliest is 18833 ps (lines at 0.20) and must beat 1.1 x / 0.9 x of it.
+  So the shipped trip line carries about 1.9 x the trip's data path. In v27's form most of the cycle was request wire
+  and cells between units, which the sizing rule does not multiply.
+- Dynamatic's collatz64 (same K = 4 input) runs its whole trip in one cycle: edge 14.6-16.3 ns at the measured band
+  (dyn_v26.tsv), against our v26 edge ~39-45 ns per trip (ours_v26.tsv: ship / edge 0.76-0.94).
+- The edge question: at the knife edge (measured band, no guard) the arm's trip line should fall toward the data path
+  (~11-12 ns at the measured band) while v26's edge removed only 6-24 %. If so, the arm is a structural gain in the
+  owner's headline (both at the GLS edge) and a loss in the shipped column: the margin our sizing leaves (ship / edge)
+  would grow. Next: seeds 2-4 of both (running), then research/tools/ouredge/edge_task.sh on the arm's routes.
+- RTL against the C under the arm: 16 / 18 non-memory fixtures PASS (x2 and x4); ipow and sqrtsub HANG. Bisected:
+  BDC_CAST_FUSE alone, the caps alone, sibling fusion alone all PASS; caps 64 + sibling fusion HANG on both: a deadlock
+  the existing _sibling_merge check misses once a region may exceed 8 members. Not the cast code; unfixed so far.
