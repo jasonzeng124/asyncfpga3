@@ -16950,3 +16950,14 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 ### 09:02 UTC -- quadrec s4: a local rebuild (wt_f28, baf808a0d8) agrees with bqfill_v28 task 81 (sdf 400f3fc1, trimmed fasm e6bd2f2f). video_filter s2-s4 (one local rebuild each so far) rebuilding a second time locally against their filled FASMs.
 
 ### 09:57 UTC -- video_filter s2-s4: second local rebuilds (wt_f28 / wt_f28b / wt_f28c, npnr_a18) OK at their sdf with the filled FASM checked by board_rebuild.sh (e9ecb1ad / d5af1d10 / 6166d527). Item 73b's text says so. Nothing in flight.
+
+### progress 09:58 (STATE OF PLAY, supersedes 05:21's; job 32542562 ends 19:03 UTC)
+- Flow v28 as at 05:21. **Board: items 73 (v28 seed 1, 38 routes) and 73b (v28 seeds 2-4, 114 routes, three runs) filed**;
+  every one of v28's 152 specs carries the trimmed fasm of a rebuild at its farm sdf (seeds 2-4: bqfill_v28 / v28b on the
+  farm; quadrec s4, single_loop s2, fir s3, iterative_sqrt s3, loop_path s2 and video_filter s2-s4 by two agreeing rebuilds).
+  The board branch's last result is item 67 seed 2 (12-07); items 68a-73b wait for the operator.
+- Lesson (memory too): in-place rebuilds need mem 16G; at 8G video_filter's sizer is OOM-killed, exits 0 and builds
+  another route (board_rebuild.sh's sdf check refused all three).
+- Nothing in flight; no audit after T261 (answered). Local scratch cleared (worktrees removed, pruned).
+- Open, unchanged: fold o' < 0 drops documented; branchloop's fold 13-16 % above P; dot2's graph fails eventgraph's CHECK
+  (search logs it); speed levers past v28 are the owner's (two-phase / decoupled controller, reported 12-04).
