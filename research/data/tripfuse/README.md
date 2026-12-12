@@ -123,3 +123,20 @@ came from many short lines, each rounded up and guarded; one long trip line has 
 
 **Verdict:** one fused region per unrolled trip makes collatz slower in both columns. Prediction (2) fails. The farm A/B
 (tripfuse_a) gives the other 33 kernels' shipped numbers and LUTs; nothing more is planned for the arm.
+
+## Why the arm's cycle is so long, and arm B (fork-output fast fall): PREDICTION (written 2026-12-12 ~21:00 UTC, before any build)
+
+The arm's collatz s1 critical cycle (t9's auto/cyc_0.txt) is NOT the trip ring: it is the fork-output link
+ulink_n94_folink's own handshake loop -- chain 37474 ps over 146 elements, its 73-element line traversed rising and then
+falling (a fork-output link has no fast request fall: BDC_FORK_OUT_FASTFALL, lever 9, never adopted), plus the exit
+steer's join and the false-result link: P 44038 = chain 38718 + wire 4624 + other 696. In v27 the folinks on critical
+cycles are 3-7 elements (suite_v27 cyc_0 files), so the slow fall costs ~1 ns there and is no general lever.
+
+Arm B = the arm + BDC_FORK_OUT_FASTFALL=1 (RFAST on every fork-output link; tighten.py rule F audits the next rise).
+Local pilots, tripfuse_b.sh (this directory), tasks 9 (collatz s1) and 14 (collatz64 s2), at HEAD after db5f80f156:
+1. Correctness: PASS 4/4 rule-clean EQUIVALENT on both.
+2. The folink loop stops binding (its fall is one hop: ~18.7 ns off that loop); the trip ring becomes critical: the
+   region's line + the folink's rise + the steer / mux / links, about v27's P. collatz s1 P 31-40 ns (A 44.0, v27 35.7),
+   lat_call_sum_ns 14-18 us (A 19.4, v27 15.5); collatz64 s2 P 38-48 ns (A 49.4, v27 47.6).
+3. So B is level with v27 within -10 .. +10 % on collatz and collatz64 as shipped, not the -20 .. -40 % the arm
+   predicted. If B beats v27 by more than 10 % on both, trip fusion is alive (and the folink fall was the whole story).
