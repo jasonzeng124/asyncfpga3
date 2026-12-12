@@ -50,6 +50,7 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
 **2026-12-05: item 66 (run order 1v) DONE, 32 of 32 PASS.** **Item 67 (run order 1w, flow v20's whole suite) comes before any idle-list run.**
 **2026-12-06: item 67 seed 1 DONE, 62 of 62 PASS, 527 of 527 calls (claude/board results/2026-12-05-item67-v20-seed1, ring 0.9239 -> 0.9241); seeds 2, 3, 4 still to run.**
 **2026-12-07: item 67 seed 2 DONE, 62 of 62 PASS, 527 of 527 calls (claude/board results/2026-12-06-item67-v20-seed2, ring 0.9241 -> 0.9246; board / farm GLS per call 0.955 on 55 kernels: research/data/suite/board/item67_s2_board_vs_gls.txt); seeds 3, 4 still to run.**
+**2026-12-12: item 73 (flow v28's 38 seed-1 routes, ~10 h) filed: runnable now, and it SUPERSEDES item 72 (v28 contains v26's changes; these are the routes the flow ships now). Run 73 before 72.**
 **2026-12-11: item 72 (flow v26's 22 changed seed-1 routes, ~6 h) filed: runnable now; v26 is the flow the headline row now comes from.**
 **2026-12-08: item 69 (flow v24's video_filter, 4 routes, ~2 h) filed: runnable now, any time after 68a / 68b; it is short.**
 **2026-12-07: items 68a / 68b (flow v22's 52 new routes; the arbiter tree's 32) filed. Order: 68b and 68a (both runnable now), then item 67's
@@ -217,6 +218,60 @@ negative control fails). Run it before the speed items.
    measured.tsv + raw/) back. Simulated: C32 is 11.1 ns at y = 0.2 and 15.5 ns at y = 1.0 (x 0.288), F16 16.2 / 21.3
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
+
+## 2026-12-12: item 73 -- flow v28 on silicon: its 38 seed-1 routes (the split C-element bd_c2n_split on every link, 3 searched routes on folded graphs), one unattended run
+
+**Why:** flow v27 replaced every link's C-element with bd_c2n_split (cells/rtl/bd_ce.v: bd_c2n's function on both halves of
+one fractured LUT6_2; O5 = the hold loop, read only by the site's own pin; O6 = q). Flow v28 = v27 + the search on
+folded stride-S event graphs (research/data/fold_v28a), which ships faster routes on dot2 s1, memsum s1 and xorshift s1
+(x4); the other 35 seed-1 routes are v27's. The split cell's hold half has never been on silicon, and none of these 38
+trimmed fasms is in any earlier item (checked against every spec in research/data/suite/board/).
+
+**Checks they have passed:** 4 / 4 m50 draws rule-CLEAN, bits EQUIVALENT, ffmux-clean on the farm (suite_v27 / fold_v28a,
+nextpnr a18 8eb763d9512916cd, in place). The corner check sc_v28s1 (research/data/corner/sc_v28s1): 38 / 38 PASS at fast
+and at slow, runts 0 on all 76 points -- share_test_1 s1's slow point judged on the whole netlist (gsplit's harness
+acknowledged in a state its RTL never reaches; audit T261 Q5 traced it, and its negative control shows the whole netlist
+does catch that failure); memsum s1 and dot2 s1's slow points also PASS on the whole netlist (audit). The other slow
+PASSes are gsplit's (T261: unverified as whole-netlist results). The back-pressure check bp_v28s1 (research/data/bp):
+38 / 38 PASS with the output held 4 us at fast and mid (research/tools/bp/README.md; the board's bench is a fast
+consumer, so this item cannot repeat that). The C-element return gate with both halves of every split pair read
+(1c5cefb765, audit T261 Q4): the 4 routes checked here >= +169 ps guarded, and no seed-1 build of suite_v27 /
+fold_v28a is within 12 ps of the gate (audit's farm scan), so none of these 38 flips. **Every spec has
+the trimmed fasm md5 of a rebuild that hit its farm sdf** (sc_v28s1 / bp_v28s1's own rebuilds, which agree on every
+kernel), so board_rebuild.sh refuses any route the farm did not judge. countloop / twoloops / xorshift s1 are the x4
+form: their specs' MLIR= names cloud/fixtures/frontend_u4/K (in the tree). digitdiv and digitsum share one trimmed fasm
+(3f08c06f), as in every flow since v16: the same circuit under two names.
+
+**Toolchain: as items 66-72, `TC=$HOME/dev2/proj/afpga-npnr/tc/x34`.** If x34 refuses a route for an sdf mismatch, stop
+after the first two and send their rebuild.txt: a binary difference, not a board result.
+
+**Tree: exactly __COMMIT__** (the commit that adds this item; any later tree with the same bdc/, cells/ and research/tools/
+rebuilds the same), with `build/frontend` copied from THAT checkout's `cloud/fixtures/frontend`, dynamatic linked, as
+item 67.
+
+73. **Flow v28's seed-1 routes on the board** -- one unattended run, about 10 h (38 in-place rebuilds of ~15 min; the
+    calls take seconds). `XRAY_DB` set. From the repo root:
+
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 cells/verify/toolchain.sh    # must pass
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_v28s1 research/tools/suite/board_suite.sh research/data/suite/board/v28 $(ls research/data/suite/board/v28/*_s1.spec | xargs -n1 basename | sed 's/\.spec$//') 2>&1 | tee ~/board_suite_v28s1.log; echo "exit ${PIPESTATUS[0]}"
+
+    plus the August ring route in the same session (RO_FORCE=1), its median ratio pasted beside the result.
+    **Pass: the last line `board_suite: 38 of 38 kernels PASS`, exit 0.** Please send ~/board_suite_v28s1.log and
+    $HOME/runs/bq_v28s1/*/{rebuild.txt,board.log,judge.txt} back.
+    **Prediction, written 2026-12-12 before any run: 38 of 38 PASS, 314 of 314 calls; per call 0.93-0.98 x the farm GLS**
+    (item 67: 0.950 / 0.955 geomean over seeds 1 / 2).
+    **A FAIL** ("odata X, the C says Y", or an array) is the first silicon counterexample to the split C-element (or, on
+    dot2 / memsum / xorshift, to a searched route): send that kernel's $HOME/runs/bq_v28s1/K_s1 directory and its
+    cells/build/hw/K_bench_gen/; research runs its measured-band GLS on the decoded bits.
+
+**Dry run here (BQ_MOCK=1 BQ_SKIP_REBUILD=1, the 38 specs, at 1edae174e0):** 38 / 38 PASS, 314 calls, exit 0. Negative:
+MOCK_CORRUPT=1 (the return word of call 1 flipped) on memsum_s1 + xorshift_s1: 0 of 2 ("odata ffff359b, the C says
+ffff359a"; "odata 2b1f4d62, the C says 2b1f4d63"), exit 1.
+**Audit (T261, 2026-12-12, audit/REPORT.md):** the fold only proposes (CONFIRMED); the fold's math CONFIRMED with
+corrections; dot2's optimistic graph is eventgraph's (CONFIRMED); ce_return's twin timing OVERSTATED (minor: the q half,
+fixed at 1c5cefb765, not on these routes); share_test_1 s1's slow FAIL is gsplit's (CONFIRMED, traced).
+**Supersedes item 72** for the board's time: v28 contains every v26 change item 72 tests, and these are the routes the
+flow ships now. Run 73 first; 72 only if there is time after.
 
 ## 2026-12-11: item 72 -- flow v26 on silicon: its 22 changed seed-1 routes (literal links, the C-element return gate's re-places, quadrec x4), one unattended run
 

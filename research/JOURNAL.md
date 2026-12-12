@@ -16829,3 +16829,19 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - research/data/ceret/qhalf/PREDICTION.txt: both re-placed by the gate, shipped route ok, PASS 4/4 rule-clean
   EQUIVALENT, lat_call_sum_ns within +-10 % of suite_v27's. Body: fold_v28a.sh + a q_half code check (ceretq_body.sh,
   not a farm request). About 3 h (t83 took 2.7 h on the farm).
+
+### 00:35 UTC -- audit T261 answered (v28 audited); **BOARD-QUEUE item 73 FILED** (flow v28's 38 seed-1 routes; supersedes 72)
+- T261 (audit/REPORT.md): Q1 fold only proposes CONFIRMED; Q2 fold math CONFIRMED with corrections (an upper bound on
+  P / S, equal on the 18 non-branchloop tasks; the 2 + 2 dropped arcs are a phase-rank wrap on a binding arc g1 ->
+  m_addr[1], harmless here but a drop can only make the model optimistic, and maxplus normalises negative offsets: keep
+  them; the test's negative control perturbs phases, not the code: 7 / 12 code mutants caught); Q3 dot2's optimism is
+  eventgraph's graph (fails its own CHECK, binding_from_aperiodic) CONFIRMED -- the flow searches such graphs without a
+  note; Q4 the q half OVERSTATED (minor) -- the fix it describes is 1c5cefb765; Q5 share_test_1's slow FAIL is gsplit's,
+  CONFIRMED by a trace (gsplit's bench_o_ack rises in S_WAIT_RES, unreachable in RTL; the kernel's latency identical to
+  the ps), and a negative control shows the whole netlist catches an o_req edge without a level. Open: gsplit's slow
+  PASSes are UNVERIFIED as whole-netlist results (memsum s1, dot2 s1 re-judged by the audit: PASS).
+- Item 73 (research/BOARD-QUEUE.md): the 38 seed-1 v28 specs, every FASM filled from two agreeing farm rebuilds,
+  sc / bp 38 / 38, dry run 38 / 38 (314 calls) and its negative control 0 / 2; prediction 38 / 38 PASS, per call 0.93-0.98
+  x the farm GLS; it supersedes item 72 (v28 contains v26's changes). Tree hash filled in by the next commit.
+- Next from T261: keep the fold's o' < 0 arcs; mutation-catching fold tests; note a failed eventgraph CHECK in the
+  search log; the slow point's gsplit PASSes (whole netlist at 24 ns, or gsplit flags an RTL-unreachable harness state).

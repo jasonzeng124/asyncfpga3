@@ -32,7 +32,11 @@ pick has the same shape and passes, so it is not a structural filter); sumi3_mem
 What it does not show: silicon (sc_v28s1 / bp_v28s1 on the seed-1 routes, then a BOARD-QUEUE item); ce_return's twin
 timing on the farm (checked on 6 local routes: per-cell loop +0..+4 ps, no verdict changed).
 
-**Flow v28 is declared** on this request (2026-12-11 21:2x UTC; audit called 22:3x on the fold and ce_return's twin timing, research/ONCALL/audit.md -- a finding there reopens this): v27 + whatif's split fold + search on folded stride-S
+**Flow v28 is declared** on this request (2026-12-11 21:2x UTC; audited 2026-12-12, T261 in audit/REPORT.md: the fold only proposes, CONFIRMED; its math
+CONFIRMED with corrections -- the folded period is an upper bound on P_unfolded / S, equal on all 18 non-branchloop stride
+> 1 tasks here, and the dropped arcs are a ranking artefact on a real binding arc, harmless on both graphs; dot2's
+below-P folds are eventgraph's graph, CONFIRMED; ce_return's twin timing OVERSTATED (minor) -- the q half is now read too,
+1c5cefb765, which puts suite_v27 t83 / t90's shipped routes 1 / 3 ps NEG: rerun, research/data/ceret/qhalf): v27 + whatif's split fold + search on folded stride-S
 graphs + ce_return's twin timing. The other 31 kernels are not rerun: their specs take suite_v27's routes (the 6
 stride-1 controls here came out byte-identical; whatif's fold changed no choice on the 13 kernels checked, audit T260b;
 ce_return's lag moves the gate <= 4 ps, and suite_v27's closest ok builds sit at +7 guarded). Board path:
