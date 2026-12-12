@@ -16863,3 +16863,10 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   1002 ok +156; both PASS 4/4 rule-clean EQUIVALENT; lat_call_sum 4392 -> 4368, 5184 -> 5070. All 3 predictions held.
 - research/data/suite/board/v28/{iterative_sqrt_s3,loop_path_s2}.spec regenerated from these runs (mk_board_specs.py
   --all --inplace --stagefix --part-env suite_v27.sh); FASM to fill from a rebuild (next).
+
+### 01:26 UTC -- splitcorner judges the slow point on the whole netlist at 24 ns (T261 Q5); the 2 re-placed v28 specs' FASMs filled
+- research/tools/corner/splitcorner.sh: points at x >= 0.5 take whole_rejudge.sh's verdict at 24 ns, gsplit's beside it.
+  Smoke test on share_test_1 s1 (research/data/corner/sc_wholeslow): slow PASS 1/1 (whole, 6802 cycles), gsplit FAIL
+  0/1 beside it; fast unchanged PASS. ~25 min whole vs ~10 gsplit. The next sc request carries it.
+- iterative_sqrt s3 (seed 1003, sdf 427ea2f6) fasm 85e31441, loop_path s2 (1002, 804a3b05) fasm 3e5a0c3c, from rebuilds at
+  their spec's sdf (wt_bq28 at 3e00aab219); ceret_gate with both halves on them: ok +27 / +156.

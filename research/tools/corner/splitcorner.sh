@@ -16,6 +16,8 @@
 # byte first (board_rebuild.sh: the spec's sdf and trimmed fasm md5s, else no run), as corner_routes.sh rebuilds.
 # Memory kernels (a "// benchvec" vector file): oracle_mem.sh with ORACLE_RUNS=2 and GATE_MEMEXP, as board_suite.sh.
 # Appends one line per route to OUTROOT/rows_WID.tsv:  K  SEED  name=<bench_gate verdict line>  for each point.
+# A point at x >= 0.5 (the slow point) takes the WHOLE netlist's verdict at a 24 ns bench clock (whole_rejudge.sh):
+#   name=<whole verdict> | whole netlist, 24 ns; gsplit 12 ns: <gsplit verdict, cut>   (2026-12-12, audit T261 Q5).
 # Work: OUTROOT/bq (builds; worktree lane sc_WID), OUTROOT/run/K_S/{exp.txt, NAME/{gate.out, chains.band}}.
 # A route with a row in any rows_*.tsv is skipped (resume).
 set -uo pipefail
@@ -63,11 +65,28 @@ while read -r SPEC; do
       "$R/research/tools/eventgraph/bench_gate.sh" "$HW" "$D" "$P" "$R/$V" "$W/exp.txt" env ) > "$P/gate.out" 2>&1 < /dev/null &
   done
   wait
+  # A point at x >= 0.5 (the slow point) is judged on the WHOLE netlist at a 24 ns bench clock (whole_rejudge.sh), its
+  # gsplit verdict kept beside it.  Why (audit T261 Q5, 2026-12-12): there gsplit's clocked harness misses its own 12 ns
+  # setup, and three slow-point FAILs (ipow s1, image_resize s1, share_test_1 s1) were the harness's -- share_test_1's
+  # traced to bench_o_ack set in a state its RTL never reaches -- so gsplit's slow PASSes were unverified too.  The whole
+  # netlist does catch an o_req edge without a level (the audit's negative control).  About 4x gsplit's wall.
+  for p in "${PTS[@]}"; do
+    IFS=: read -r NM X XC <<< "$p"
+    awk -v x="$X" 'BEGIN { exit !(x >= 0.5) }' || continue
+    "$R/research/tools/corner/whole_rejudge.sh" "$W/$NM" "$R/$V" 24000 > "$W/$NM/whole.out" 2>&1 < /dev/null &
+  done
+  wait
   row="$K	$S"
   for p in "${PTS[@]}"; do
     IFS=: read -r NM X XC <<< "$p"
     nc=$(sed -n 's/^# \([0-9]*\) cells.*/\1/p' "$W/$NM/chains.band" 2>/dev/null)
-    row="$row	$NM(x $X, lines $XC, ${nc:-0} line cells)=$(tail -1 "$W/$NM/gate.out" | cut -c1-200)"
+    v=$(tail -1 "$W/$NM/gate.out" | cut -c1-200)
+    if [ -f "$W/$NM/whole.out" ]; then
+      wv=$(tail -1 "$W/$NM/whole.out" | cut -c1-200)
+      case $wv in PASS*|FAIL*) v="$wv | whole netlist, 24 ns; gsplit 12 ns: $(echo "$v" | cut -c1-60)";;
+                  *) v="$v | whole netlist: NO VERDICT ($(echo "$wv" | cut -c1-60))";; esac
+    fi
+    row="$row	$NM(x $X, lines $XC, ${nc:-0} line cells)=$v"
   done
   echo "$row" >> "$OR/rows_$WID.tsv"
 done < "$LIST"
