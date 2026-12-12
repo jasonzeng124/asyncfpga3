@@ -16889,3 +16889,5 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 ### 03:49 UTC -- sc_v28s1w 37 / 38: fill s1 and video_filter s1 whole-netlist slow PASS (runts 0, x 0); fir s1 running
 
 ### 04:28 UTC -- waiting: sc_v28s1w's fir s1 (whole netlist, slow point), 37 / 38 PASS so far
+
+### 05:08 UTC -- waiting: sc_v28s1w's fir s1 (whole netlist, slow point; ~3.4 h in)
