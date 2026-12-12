@@ -16961,3 +16961,11 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - Nothing in flight; no audit after T261 (answered). Local scratch cleared (worktrees removed, pruned).
 - Open, unchanged: fold o' < 0 drops documented; branchloop's fold 13-16 % above P; dot2's graph fails eventgraph's CHECK
   (search logs it); speed levers past v28 are the owner's (two-phase / decoupled controller, reported 12-04).
+
+### progress 18:48 (FINAL STATE OF PLAY, job 32542562 ends 19:03 UTC; /tmp is lost)
+- Unchanged since the 10:0x state of play: flow v28 declared and audited (T260 / T260b / T261); BOARD-QUEUE items 73
+  (v28 seed 1, 38 routes) and 73b (v28 seeds 2-4, 114 routes, three runs) filed, every one of v28's 152 specs at the
+  trimmed fasm of a rebuild at its farm sdf. Items 68a-73b wait for the board (its last result: item 67 seed 2, 12-07).
+- Nothing in flight on the farm or locally; no audit after T261; no owner change to PROGRAM.md, main or the board since.
+- A fresh session: read research/BOARD-QUEUE.md items 73 / 73b and, when the board answers, compare per call with the farm
+  GLS (prediction 0.93-0.98 x). Farm requests that run the in-place sizer: mem 16G (bqfill_v28's OOM lesson).
