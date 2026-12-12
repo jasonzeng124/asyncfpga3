@@ -173,3 +173,26 @@ chosen line's observed slope is below R x the best candidate's, pad the best. Ar
    115.8; v28 34.4).
 3. collatz s1: the exit steers' rows padded on the select's link instead of n94 / n95; P 30-38 ns (arm A 44.0, v27
    35.7), lat_call_sum_ns 14-17.5 us (A 19.4, v27 15.5).
+
+## Arm C result (2026-12-12 23:57 UTC): a no-op -- the premise was read off the wrong route
+
+Both pilots shipped exactly arm A's routes: sqrtsub s1 P 115752, sdf 5c044b31; collatz s1 P 44038, sdf 19e981b3 (the
+same sdf ids as A). The knob never fired: no "[CA_PAD_SLOPE: not ...]" in any round's ca_*.txt. Re-running round 1's rule
+(band 0.31, the sizer's environment) on the saved round-1 route of A's sqrtsub s1 rebuild (lp/diag_sq; round-1 report
+identical to the sizer's but for paths), with a debug print of pad_target's candidates: every exit-steer E row has
+exactly ONE candidate line --
+- E ucond_br7 (LUT5/A1, LUT6/A1): ucontrol_merge0_rlink only, sens 53 ps for a 351 ps probe (observed 0.151 ps/ps;
+  slope() says 0.9);
+- E ucond_br8: ulink_n72_folink only (291 / 324, 0.898); E ucond_br9: ulink_n73_folink only (430 / 478, 0.900).
+With one candidate, "pad the best-slope line" is the same line. The 23:34 diagnosis (n77's link at ~210 ps / element as
+the alternative) came from the FINAL route ruled at the measured band (ke_rule.sh), where the row launches at
+ulink_n77_folink; at round 1 the same rows launch at ulink_n10's latch (sel 11.7-12.1 ns of fused logic, req 8.8-9.7 ns
+over 3-4 lines) and n77's line is not on them. Prediction (2) and (3) fail; C is closed. CA_PAD_SLOPE stays opt-in and
+unused (unset, byte-identical).
+
+What the round-1 data does show: the exit steers' select bit is the fused region's 12 ns combinational output, launched
+at the trip's entry latch, and the rule has to delay every steer's joined request past it, guarded at 0.90 / 1.10 over
+~10 ns paths (about 2 ns of guard per row). The cost is paid on whatever line the req side happens to cross (rlink,
+fork-output links), which is what the four-phase cycle then traverses twice. Process lesson: CA_PAD_SLOPE was checked
+only for unset byte-identity; checking that the SET knob changes round 1's output would have shown the no-op before the
+pilots.

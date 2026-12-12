@@ -17144,3 +17144,11 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   < R x as much. The waiting farm requests (tfedge_*) check out a later head; unset, they run the same rule.
 - Arm C = arm + CA_PAD_SLOPE=0.5 (tripfuse_c.sh), prediction in the README before the build; local pilots at
   7df231f2c3 (worktree /tmp/bot/wt_tc): sqrtsub s1 (121), collatz s1 (9), started 23:34.
+### progress 23:57 (arm C is a no-op: at the sizer's round 1 each exit-steer E row has exactly ONE candidate line, so CA_PAD_SLOPE has nothing to choose; C closed)
+- tripfuse_c pilots shipped A's routes exactly (sqrtsub s1 P 115752 sdf 5c044b31; collatz s1 P 44038 sdf 19e981b3), no
+  "[CA_PAD_SLOPE: not" anywhere. Round 1's rule re-run on A's saved sqrtsub s1 round-1 route (identical report) with a
+  debug print: E ucond_br7 -> rlink only (53 ps per 351 ps probe, 0.151), br8 -> n72 folink only, br9 -> n73 only.
+  The 23:34 alternative (n77's link) exists only on the FINAL route (ke_rule.sh), where the rows launch elsewhere.
+- I checked only that the unset knob is byte-identical, not that the set knob changes round 1: that would have shown
+  the no-op in 10 minutes. README "Arm C result". Waiting: tripfuse_a (118/132), tripfuse_a_r1, tfedge_v28 / v28vf /
+  arm (queued).
