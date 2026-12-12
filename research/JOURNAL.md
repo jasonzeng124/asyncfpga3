@@ -17077,3 +17077,18 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   checked in the emitted text). PREDICTION in the README before any build: B level with v27 within +-10 % (the trip ring
   becomes critical: region line + folink rise + steer / mux / links). Local pilots at 4e9305eda5 (worktree
   /tmp/bot/wt_tb, npnr_a18 8eb763d9512916cd): tasks 9 (collatz s1) and 14 (collatz64 s2), started 20:57.
+### progress 21:22 (arm B fails its prediction: collatz s1 +16 % vs v27 (A +25 %), collatz64 s2 a sizer runaway at P 218 ns; collatz64 A over 4 seeds +6.6 %; **trip fusion closed as negative**; tripfuse_a 51 / 132 back)
+- A, collatz64 s1 rerun (t13): PASS, P 46774, lat 52248 (v27 50808). collatz64 over 4 seeds: lat mean 53794
+  (50628-56742) vs v27 50470 (49782-51078), +6.6 %; P +1.9 %; luts 2526 vs 4136 (-39 %).
+- B (A + BDC_FORK_OUT_FASTFALL=1; 4e9305eda5; npnr_a18 8eb763d9512916cd; RFAST on the 3 folinks checked in the build):
+  collatz s1 PASS, P 41012, lat 17946: -7.5 % vs A, +15.7 % vs v27 (prediction: within +-10 % of v27 -- fails). The
+  critical cycle moved to ucontrol_merge0_rlink's own loop: 61 elements rising and falling (122 el, 33.4 ns); the
+  sizer put the trip's line on the next link without a fast fall. collatz64 s2 PASS rule-clean EQUIVALENT but P 217922
+  (lat 241602, 4.7x v27): the in-place sizer grew ucontrol_merge0_rlink to 402 elements (804 traversed, 210.7 ns) -- a
+  runaway pad the rule accepted (rule-clean, PASS 4/4 draws). Not seen on any v27 / v28 route; noted, not chased.
+- Verdict for the lead: one fused region per trip removes handshake cells (cycle units 26 -> 4-5, LUTs -32 / -39 %),
+  but the trip's data path then has to be covered by ONE line, which the in-place sizer places on a link next to the
+  region, and a link's request returns to zero through its whole line. Every arm tried is slower than v27 shipped
+  (collatz +16..+25 %, collatz64 +7 %), and at the edge (+76 % on collatz s1). The v27 form's many short lines are
+  rounded up and guarded one by one, which is what the edge removes (0.72), so the edge favours it even more.
+  Closed; the farm A/B tripfuse_a finishes as the suite-wide record.

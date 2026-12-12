@@ -140,3 +140,17 @@ Local pilots, tripfuse_b.sh (this directory), tasks 9 (collatz s1) and 14 (colla
    lat_call_sum_ns 14-18 us (A 19.4, v27 15.5); collatz64 s2 P 38-48 ns (A 49.4, v27 47.6).
 3. So B is level with v27 within -10 .. +10 % on collatz and collatz64 as shipped, not the -20 .. -40 % the arm
    predicted. If B beats v27 by more than 10 % on both, trip fusion is alive (and the folink fall was the whole story).
+
+## Arm B result (2026-12-12 21:20 UTC): fails its prediction; the lead is closed
+
+| route | P (ps) | lat_call_sum_ns | vs v27 | critical cycle |
+|---|---|---|---|---|
+| collatz s1, B | 41012 | 17946 | +15.7 % (A +25.1 %) | ucontrol_merge0_rlink's loop: 61 el rising + falling (33.4 ns) |
+| collatz64 s2, B | 217922 | 241602 | 4.7x | the same rlink, padded to 402 el by the in-place sizer (210.7 ns) |
+
+collatz64 with arm A over all 4 seeds (s1 rerun 52248): mean 53794 vs v27 50470, +6.6 %.
+
+Fast fall on the fork-output links moves the trip's line to the next link without one (the control merge's result
+link), whose loop then traverses it twice; on collatz64 s2 the sizer padded that link without bound and the rule still
+called the route clean (PASS 4/4 draws, EQUIVALENT) -- a correct, terrible route. Trip fusion is closed: every arm is
+slower than v27 shipped and, on the one route measured, much slower at the edge.
