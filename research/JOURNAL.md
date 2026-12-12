@@ -16885,3 +16885,5 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 
 ### 03:07 UTC -- sc_v28s1w 35 / 38: every slow point PASSES on the whole netlist, runts 0, x 0; share_test_1 s1 whole PASS with gsplit FAIL beside it (as predicted)
 - Left: fill s1, fir s1, video_filter s1.
+
+### 03:49 UTC -- sc_v28s1w 37 / 38: fill s1 and video_filter s1 whole-netlist slow PASS (runts 0, x 0); fir s1 running
