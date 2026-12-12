@@ -285,8 +285,8 @@ fold_v28a, nextpnr a18 8eb763d9512916cd, in place); iterative_sqrt s3 and loop_p
 the C-element return gate's q half (research/data/ceret/qhalf, seeds 1003 / 1002), the only builds of either request
 within reach of it (audit T261's farm scan). **Not run at seeds 2-4:** the corner check and the back-pressure check (the
 owner's corner check is once per flow, on its seed-1 routes: item 73's). **Every spec has the trimmed fasm md5 of a
-rebuild that hit its farm sdf** (bqfill_v28 / bqfill_v28b on the farm, 2026-12-12; video_filter s2-s4 from local
-rebuilds, their farm tasks having run out of memory or been preempted), so board_rebuild.sh refuses any route the
+rebuild that hit its farm sdf** (bqfill_v28 / bqfill_v28b on the farm, 2026-12-12; video_filter s2-s4 from two
+agreeing local rebuilds each, their farm tasks having run out of memory or been preempted), so board_rebuild.sh refuses any route the
 farm did not judge. countloop / twoloops / xorshift / quadrec (all three seeds each) are the x4 form: their specs'
 MLIR= names cloud/fixtures/frontend_u4/K (in the tree).
 

@@ -16948,3 +16948,5 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   share, per seed). Prediction 114 / 114, per call 0.93-0.98 x the farm GLS. No sc / bp at seeds 2-4 (seed-1 only, item 73).
 
 ### 09:02 UTC -- quadrec s4: a local rebuild (wt_f28, baf808a0d8) agrees with bqfill_v28 task 81 (sdf 400f3fc1, trimmed fasm e6bd2f2f). video_filter s2-s4 (one local rebuild each so far) rebuilding a second time locally against their filled FASMs.
+
+### 09:57 UTC -- video_filter s2-s4: second local rebuilds (wt_f28 / wt_f28b / wt_f28c, npnr_a18) OK at their sdf with the filled FASM checked by board_rebuild.sh (e9ecb1ad / d5af1d10 / 6166d527). Item 73b's text says so. Nothing in flight.
