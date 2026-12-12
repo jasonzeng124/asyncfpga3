@@ -16870,3 +16870,10 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   0/1 beside it; fast unchanged PASS. ~25 min whole vs ~10 gsplit. The next sc request carries it.
 - iterative_sqrt s3 (seed 1003, sdf 427ea2f6) fasm 85e31441, loop_path s2 (1002, 804a3b05) fasm 3e5a0c3c, from rebuilds at
   their spec's sdf (wt_bq28 at 3e00aab219); ceret_gate with both halves on them: ok +27 / +156.
+
+### 01:39 UTC -- sc_v28s1w FILED: item 73's 38 seed-1 routes at the slow point on the whole netlist (T261 Q5's unverified slow PASSes)
+- research/cluster/requests/sc_v28s1w.sh: sc_v28s1's body, SC_POINTS = slow, specs with their FASM (board_rebuild.sh checks
+  it), a code check for the whole-netlist step; time 720 (the cap: the whole netlist is ~4x gsplit's wall; video_filter's
+  gsplit task already took 2.9 h). Local check: task 25 (mul_example s1) end to end, whole PASS 3/3, 11 min.
+  Prediction in its header: 38 / 38 rebuilt, 38 / 38 slow PASS on the whole netlist, runts 0, gsplit's beside it =
+  sc_v28s1's, video_filter perhaps over 720 min.
