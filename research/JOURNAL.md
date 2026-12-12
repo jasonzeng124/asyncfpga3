@@ -16924,3 +16924,14 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - research/cluster/requests/bqfill_v28.sh: 114 tasks, 2 cores, 8G, 240 min. Prediction 114 / 114 OK (header). Then: fill,
   and a board item for seeds 2-4 if the board's queue wants one (item 73 first). video_filter s2 still rebuilding locally
   (times the slowest kind).
+
+### 06:55 UTC -- bqfill_v28 113 / 114: 105 OK at their spec's sdf (101 filled, 4 FASMs agree), video_filter s2-s4 OOM at 8G, 5 node failures; bqfill_v28b filed (16G)
+- bqfill_v28 (filed 0939ed1299, npnr_a18 8eb763d9512916cd): 105 tasks OK at the spec's sdf, median 652 s, max 3797 s;
+  the 4 specs already filled (single_loop s2, fir s3, iterative_sqrt s3, loop_path s2) rebuilt at their FASM too.
+  101 FASMs filled from its report (mk_board_specs.py --fill); video_filter s2 from its local rebuild (280965ea, e9ecb1ad).
+- **My error:** mem 8G (cut from bqfill_v22's 16G on a guess). video_filter s2 / s3 / s4 were OOM-killed inside the
+  in-place sizer (Slurm OUT_OF_MEMORY) and rebuilt to OTHER sdfs (6eef1faa / 67359698 / 8312eebc); board_rebuild.sh
+  refused all three. An OOM there exits 0 and silently changes the route: the sdf check is what caught it.
+- Tasks 8 (collatz64 s3) and 73-76 (mul_example s2-s4, nested_loop s2): FAILED in 2-3 s, empty log (the node, not the body).
+- bqfill_v28b filed: those 8 again at mem 16G (prediction 8 / 8 OK, video_filter s2 at e9ecb1ad, no oom_kill).
+  quadrec s4 (task 81) still running at 33 min. 144 / 152 v28 specs have a FASM.
