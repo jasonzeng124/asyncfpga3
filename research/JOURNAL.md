@@ -16882,3 +16882,6 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - Finished: binary_search, branchloop, collatz, collatz64, digitdiv, digitsum, dot2, fold64, gather, horner, ipow,
   iterative_division, iterative_sqrt, lfsrfind, memsum, mul_example, quadrec, share_test_2, sqrtsub, twoloops, varshift,
   while_loop_3, xorshift (x4): every rebuild at its spec's sdf and fasm. share_test_1 / video_filter and 13 others running.
+
+### 03:07 UTC -- sc_v28s1w 35 / 38: every slow point PASSES on the whole netlist, runts 0, x 0; share_test_1 s1 whole PASS with gsplit FAIL beside it (as predicted)
+- Left: fill s1, fir s1, video_filter s1.
