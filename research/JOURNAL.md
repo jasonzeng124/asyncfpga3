@@ -16857,3 +16857,9 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   the proposal moves (T261 Q1). Documented in fold_stride.py; no fixture shows a drop that matters.
 - auto_size.sh search_phase: "search: the graph fails eventgraph's CHECK (...)" in log.txt when check.txt says so
   (T261 Q3: dot2's graphs; logging only, no route changes).
+
+### 00:52 UTC -- q-half gate reruns done (local): t83 / t90 re-placed, PASS 4/4 clean EQUIVALENT, -0.5 / -2.2 % lat; prediction held; v28 specs updated
+- research/data/ceret/qhalf/README.md: iterative_sqrt s3 seed 3 NEG -1 -> 1003 ok +27; loop_path s2 it 1 seed 2 NEG -3 ->
+  1002 ok +156; both PASS 4/4 rule-clean EQUIVALENT; lat_call_sum 4392 -> 4368, 5184 -> 5070. All 3 predictions held.
+- research/data/suite/board/v28/{iterative_sqrt_s3,loop_path_s2}.spec regenerated from these runs (mk_board_specs.py
+  --all --inplace --stagefix --part-env suite_v27.sh); FASM to fill from a rebuild (next).
