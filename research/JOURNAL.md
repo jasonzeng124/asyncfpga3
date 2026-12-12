@@ -16939,3 +16939,10 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 ### 07:37 UTC -- bqfill_v28b: 5 / 5 non-video_filter specs OK at their sdf at 16G and filled; video_filter s2-s4 tasks PREEMPTED / FAILED in 7 s (the farm); s3 / s4 now rebuilt locally; quadrec s4 (bqfill_v28 task 81) still running. 149 / 152 v28 specs have a FASM.
 
 ### 08:29 UTC -- video_filter s3 / s4 rebuilt locally at their spec's sdf (66fab21f / 06f927a7; worktrees wt_f28 / wt_f28b at baf808a0d8, npnr_a18, 51 min in parallel) and filled (d5af1d10 / 6166d527). 151 / 152 v28 specs have a FASM; quadrec s4 (bqfill_v28 task 81, 2.7 h on the farm) now also rebuilding locally.
+
+### 08:35 UTC -- all 152 v28 board specs have a FASM; BOARD-QUEUE item 73b filed (v28's 114 seed-2-4 routes, three runs, after 73)
+- quadrec s4: bqfill_v28 task 81 OK at its sdf 400f3fc1 (75 min once it started; it had been queued), FASM e6bd2f2f
+  filled; a local rebuild (wt_f28) still running as its second rebuild.
+- Item 73b: dry run (BQ_MOCK=1 BQ_SKIP_REBUILD=1) 114 / 114 PASS, 942 calls (314 per seed), exit 0; MOCK_CORRUPT=1 on
+  fir_s3 + collatz_s4 0 / 2, exit 1. None of the 114 trimmed fasms is in an earlier item's spec (only digitdiv / digitsum
+  share, per seed). Prediction 114 / 114, per call 0.93-0.98 x the farm GLS. No sc / bp at seeds 2-4 (seed-1 only, item 73).

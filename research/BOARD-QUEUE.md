@@ -273,6 +273,47 @@ fixed at 1c5cefb765, not on these routes); share_test_1 s1's slow FAIL is gsplit
 **Supersedes item 72** for the board's time: v28 contains every v26 change item 72 tests, and these are the routes the
 flow ships now. Run 73 first; 72 only if there is time after.
 
+## 2026-12-12: item 73b -- flow v28 on silicon at seeds 2-4: 114 more routes, three unattended runs (after item 73)
+
+**Why:** one route is a sample. Item 73 runs v28's seed-1 routes; these are the same 38 kernels' seed-2, -3 and -4
+routes, as items 62 / 67 ran earlier flows' (the split C-element bd_c2n_split on every link here too). None of these
+114 trimmed fasms is in any earlier item (checked against every spec in research/data/suite/board/); digitdiv and
+digitsum share one per seed, as always (the same circuit under two names).
+
+**Checks they have passed:** 4 / 4 m50 draws rule-CLEAN, bits EQUIVALENT, ffmux-clean on the farm (suite_v27 /
+fold_v28a, nextpnr a18 8eb763d9512916cd, in place); iterative_sqrt s3 and loop_path s2 are the routes re-placed under
+the C-element return gate's q half (research/data/ceret/qhalf, seeds 1003 / 1002), the only builds of either request
+within reach of it (audit T261's farm scan). **Not run at seeds 2-4:** the corner check and the back-pressure check (the
+owner's corner check is once per flow, on its seed-1 routes: item 73's). **Every spec has the trimmed fasm md5 of a
+rebuild that hit its farm sdf** (bqfill_v28 / bqfill_v28b on the farm, 2026-12-12; video_filter s2-s4 from local
+rebuilds, their farm tasks having run out of memory or been preempted), so board_rebuild.sh refuses any route the
+farm did not judge. countloop / twoloops / xorshift / quadrec (all three seeds each) are the x4 form: their specs'
+MLIR= names cloud/fixtures/frontend_u4/K (in the tree).
+
+**Toolchain and tree: as item 73** (`TC=$HOME/dev2/proj/afpga-npnr/tc/x34`; if x34 refuses a route for an sdf mismatch,
+stop after the first two and send their rebuild.txt). **Tree: exactly TREEHASH** (the commit that adds this item; any later tree with the same
+bdc/, cells/ and research/tools/ rebuilds the same), `build/frontend` copied from that checkout's
+`cloud/fixtures/frontend`, dynamatic linked.
+
+73b. **Flow v28's seed-2-4 routes on the board** -- three unattended runs, about 10 h each, one per seed (S = 2, 3, 4).
+     `XRAY_DB` set. From the repo root, for each S:
+
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 cells/verify/toolchain.sh    # must pass
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_v28s$S research/tools/suite/board_suite.sh research/data/suite/board/v28 $(ls research/data/suite/board/v28/*_s$S.spec | xargs -n1 basename | sed 's/\.spec$//') 2>&1 | tee ~/board_suite_v28s$S.log
+
+     plus the August ring route in the same session (RO_FORCE=1), its median ratio pasted beside each run's result.
+     **Pass: each run's last line `board_suite: 38 of 38 kernels PASS`, exit 0.** Please send ~/board_suite_v28s{2,3,4}.log
+     and $HOME/runs/bq_v28s{2,3,4}/*/{rebuild.txt,board.log,judge.txt} back.
+     **Prediction, written 2026-12-12 before any run: 114 of 114 PASS, 314 of 314 calls per run; per call 0.93-0.98 x
+     the farm GLS** (item 67: 0.950 / 0.955 geomean over seeds 1 / 2).
+     **A FAIL** is a silicon counterexample to that route (the split C-element, or on dot2 s3, memsum s3, xorshift s3 /
+     s4 a route the folded-graph search picked): send $HOME/runs/bq_v28s$S/K_s$S and cells/build/hw/K_bench_gen/.
+
+**Dry run here (BQ_MOCK=1 BQ_SKIP_REBUILD=1, the 114 specs):** 114 / 114 PASS, 942 calls (314 per seed), exit 0.
+Negative: MOCK_CORRUPT=1 on fir_s3 + collatz_s4: 0 of 2 ("odata 09e781d9, the C says 09e781d8"; "odata 00000001, the
+C says 00000000"), exit 1.
+**Order:** item 73 first; 73b's seed 2 next; 72 only if there is time after.
+
 ## 2026-12-11: item 72 -- flow v26 on silicon: its 22 changed seed-1 routes (literal links, the C-element return gate's re-places, quadrec x4), one unattended run
 
 **Why:** flow v26 = v25 + bdc's literal links (a link on a source-fired constant is W=1 on 1'b0) + the C-element return
