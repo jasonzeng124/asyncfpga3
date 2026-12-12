@@ -16935,3 +16935,5 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - Tasks 8 (collatz64 s3) and 73-76 (mul_example s2-s4, nested_loop s2): FAILED in 2-3 s, empty log (the node, not the body).
 - bqfill_v28b filed: those 8 again at mem 16G (prediction 8 / 8 OK, video_filter s2 at e9ecb1ad, no oom_kill).
   quadrec s4 (task 81) still running at 33 min. 144 / 152 v28 specs have a FASM.
+
+### 07:37 UTC -- bqfill_v28b: 5 / 5 non-video_filter specs OK at their sdf at 16G and filled; video_filter s2-s4 tasks PREEMPTED / FAILED in 7 s (the farm); s3 / s4 now rebuilt locally; quadrec s4 (bqfill_v28 task 81) still running. 149 / 152 v28 specs have a FASM.
