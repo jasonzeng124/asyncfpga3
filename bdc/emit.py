@@ -919,6 +919,26 @@ BDC_OP_FUSION = _fusion_env == "1"
 # Ops safe to fuse across: DELAY_BEARING minus "mux" -- see the block comment
 # above for why "mux" is excluded.
 FUSABLE_OPS = DELAY_BEARING - {"mux"} - set(compute.DIV)
+# BDC_CAST_FUSE=1 (opt-in, 2026-12-12, research/data/tripfuse; a knob only while its A/B runs): the width casts are
+# fusable too.  A cast passes its handshake straight through (_op_trunci / _op_extui / _op_extsi: no cell, no delay)
+# but it is not in DELAY_BEARING, so it ends the region in front of it and starts a new one behind it: one more join,
+# matched delay and link on whatever path it sits on.  That is the cut research/data/varshift_cycle found in 6 headline
+# kernels (andi > extui > shli, shli > trunci > addi), and the one that keeps every copy of a predicated collatz64 trip
+# in its own regions (n1 -> trunci -> andi -> cmpi, the copy's parity test).  Inside a region a cast is a slice or an
+# extension of its operand's wire (_fused_node_expr): no logic.  Unset: FUSABLE_OPS and the output are as before.
+CAST_OPS = ("trunci", "extui", "extsi")
+# BDC_TRIP_FUSE=1 (opt-in, 2026-12-12, research/data/tripfuse; the A/B's one knob): an unrolled trip's datapath as one
+# region -- BDC_CAST_FUSE on, BDC_MAX_FUSE_NODES and BDC_RING_FUSE_MAX 64 (not 4 / 8), BDC_SIBLING_FUSE on (each still
+# overridden when set explicitly), and a fused region's placeholder DELAY is its longest member path (sum of the
+# members' default_delay along it), not the sum over all members: with 55 members the sum (1702 elements on collatz64's
+# K = 4 trip) counts the copies' parallel compares as if in series.  Why: research/data/tripfuse/README.md.
+TRIP_FUSE = os.environ.get("BDC_TRIP_FUSE", "0") == "1"
+# BDC_TRIP_FUSE_NEGCTL=1: the NEGATIVE CONTROL of the fused casts (never for a build): a fused trunci takes the bits one
+# above the right ones, so a fused cast that a check cannot see would pass it anyway.
+TRIP_FUSE_NEGCTL = os.environ.get("BDC_TRIP_FUSE_NEGCTL", "0") == "1"
+CAST_FUSE = os.environ.get("BDC_CAST_FUSE", "1" if TRIP_FUSE else "0") == "1"
+if CAST_FUSE:
+    FUSABLE_OPS = FUSABLE_OPS | set(CAST_OPS)
 # The dividers (compute.DIV) are not fused either: a fused region writes each op as one expression
 # (_fused_node_expr), a divider is ~W*W/2 primitives of its own (compute.div_datapath), and its own matched delay
 # dwarfs whatever a region would save.  So a divider stays one unit, with its own link in front (DELAY_BEARING).
@@ -927,7 +947,7 @@ FUSABLE_OPS = DELAY_BEARING - {"mux"} - set(compute.DIV)
 # duplicated here (rather than imported from it) because fusion analysis has
 # to walk operands before any Emitter, and before any per-op cell, exists.
 _FUSABLE_CHANS = {
-    op: ({"s": 0, "a": 1, "b": 2} if op == "select" else {"a": 0, "b": 1})
+    op: ({"s": 0, "a": 1, "b": 2} if op == "select" else {"a": 0} if op in CAST_OPS else {"a": 0, "b": 1})
     for op in FUSABLE_OPS
 }
 
@@ -943,7 +963,7 @@ BDC_FORK_FUSION = os.environ.get("BDC_FORK_FUSION", "1") == "1"
 # shifters and their matched delays are sized to them (research/data/itercost: 14.6-16.3 ns of excess delay per
 # iteration on collatz's critical cycle).
 BDC_CONST_DATA = os.environ.get("BDC_CONST_DATA", "0") == "1"
-MAX_FUSE_NODES = int(os.environ.get("BDC_MAX_FUSE_NODES", "4"))
+MAX_FUSE_NODES = int(os.environ.get("BDC_MAX_FUSE_NODES", "64" if TRIP_FUSE else "4"))
 # BDC_RING_FUSE=1 (OFF by default; unset, compute_fusion and the emitted Verilog are byte-identical): fusion goes on
 # through a fork that splits a region's result between a fusable reader and anything else -- the shape of every loop's
 # update and test, `x' = f(x); c = test(x'); steer(c, x')`, where today the fork between f and the test stops fusion
@@ -969,7 +989,7 @@ MAX_FUSE_NODES = int(os.environ.get("BDC_MAX_FUSE_NODES", "4"))
 _RING_FUSE_DEFAULT = "2" if os.environ.get("BDC_AUTO", "0") == "1" else "0"
 RING_FUSE = os.environ.get("BDC_RING_FUSE", _RING_FUSE_DEFAULT) in ("1", "2")
 RING_FUSE_LINK = os.environ.get("BDC_RING_FUSE", _RING_FUSE_DEFAULT) == "2"
-RING_FUSE_MAX = int(os.environ.get("BDC_RING_FUSE_MAX", "8"))
+RING_FUSE_MAX = int(os.environ.get("BDC_RING_FUSE_MAX", "64" if TRIP_FUSE else "8"))
 # BDC_SIBLING_FUSE=1 (opt-in, 2026-11-20; needs BDC_RING_FUSE for multi-result cells; unset, compute_fusion and the
 # emitted Verilog are byte-identical): a fork whose every output feeds a fusable op, in two or more regions, merges
 # those regions into ONE multi-result cell -- one join over their external inputs (the fork's operand read once), one
@@ -979,7 +999,7 @@ RING_FUSE_MAX = int(os.environ.get("BDC_RING_FUSE_MAX", "8"))
 # between them; with it the cell's line covers max(add, compare) instead of the two carry chains in series.  The same
 # conditions as BDC_RING_FUSE (one basic block, at most BDC_RING_FUSE_MAX members, no same-firing path out of the merged
 # region and back into it).
-SIBLING_FUSE = os.environ.get("BDC_SIBLING_FUSE", "0") == "1"
+SIBLING_FUSE = os.environ.get("BDC_SIBLING_FUSE", "1" if TRIP_FUSE else "0") == "1"
 # BDC_RING_FUSE_NEGCTL=1: the NEGATIVE CONTROL of the pass (never for a build): a multi-result region drives every
 # result after the first with the first result's low bits, so a wrong slice is visible in simcheck / memtb.
 RING_FUSE_NEGCTL = os.environ.get("BDC_RING_FUSE_NEGCTL", "0") == "1"
@@ -1025,9 +1045,9 @@ def _auto_apply(func):
 class _UnionFind:
     """Union-find with a hard cap on merged component size."""
 
-    def __init__(self, items):
+    def __init__(self, items, weight=None):
         self.parent = {i: i for i in items}
-        self.size = {i: 1 for i in items}
+        self.size = {i: (1 if weight is None else weight.get(i, 1)) for i in items}
 
     def find(self, x):
         while self.parent[x] != x:
@@ -1455,6 +1475,25 @@ def compute_fusion(func, *, forks=None, max_nodes=None):
             value_consumers.setdefault(o, []).append(i)
 
     fusable = {i for i, n in enumerate(nodes) if n.op in FUSABLE_OPS}
+    weight = None
+    if CAST_FUSE:
+        # BDC_CAST_FUSE: a cast is fused only where it touches a fused op (its producer, or its consumer), directly or
+        # through other such casts -- a cast between two non-fusable nodes stays the pass-through it was, since a
+        # region of its own would ADD a join and a matched delay.  A cast weighs 0 against the size caps: it is no
+        # logic, so it never decides whether two regions may merge.
+        core = {i for i in fusable if nodes[i].op not in CAST_OPS}
+        casts = {i for i in fusable if nodes[i].op in CAST_OPS}
+        grown = True
+        while grown:
+            grown = False
+            for i in sorted(casts - core):
+                n = nodes[i]
+                near = [value_producer.get(o) for o in n.operands] + [c for r in n.results
+                                                                      for c in value_consumers.get(r, [])]
+                if any(j in core for j in near):
+                    core.add(i); grown = True
+        fusable = core
+        weight = {i: (0 if nodes[i].op in CAST_OPS else 1) for i in fusable}
 
     # -- constant absorption ------------------------------------------------
     # A constant folds into whichever fusable node it feeds ONLY when its own
@@ -1498,7 +1537,7 @@ def compute_fusion(func, *, forks=None, max_nodes=None):
     # -- region grouping ------------------------------------------------------
     # Union nodes across every direct fusable-to-fusable edge, in a
     # deterministic order, capped so no component exceeds MAX_FUSE_NODES.
-    uf = _UnionFind(fusable)
+    uf = _UnionFind(fusable, weight)
     edges = []
     for i in fusable:
         for opnd in nodes[i].operands:
@@ -1602,7 +1641,7 @@ def compute_fusion(func, *, forks=None, max_nodes=None):
     return plan
 
 
-def _fused_node_expr(op, width, pred, ports, uniq):
+def _fused_node_expr(op, width, pred, ports, uniq, out_width=None):
     """One interior node's RHS expression inside a fused region.
 
     The same per-op logic bdc/compute.py's emit_unit uses for a standalone
@@ -1649,6 +1688,24 @@ def _fused_node_expr(op, width, pred, ports, uniq):
     elif op in compute.BINARY:
         expr = compute.binary_expr(op, ports["a"], ports["b"], width)
         out_w = width
+    elif op in CAST_OPS:
+        # BDC_CAST_FUSE: the operand through a wire of its own width (so a folded literal can be sliced too), then
+        # its low bits (trunci) or its zero / sign extension (extui / extsi).  No logic: wiring only.
+        if out_width is None or out_width < 1:
+            raise EmitError(f"BDC_CAST_FUSE: {op} needs its result width")
+        if (op == "trunci") != (out_width < width) or out_width == width:
+            raise EmitError(f"BDC_CAST_FUSE: {op} from {width} to {out_width} bits")
+        src = f"ca_{uniq}"
+        extra.append(f"    wire [{width - 1}:0] {src} = {ports['a']};")
+        if op == "trunci" and TRIP_FUSE_NEGCTL:
+            expr = f"{src}[{out_width}:1]"        # the negative control: the bits one above the right ones
+        elif op == "trunci":
+            expr = f"{src}[{out_width - 1}:0]"
+        elif op == "extui":
+            expr = f"{{{{{out_width - width}{{1'b0}}}}, {src}}}"
+        else:
+            expr = f"{{{{{out_width - width}{{{src}[{width - 1}]}}}}, {src}}}"
+        out_w = out_width
     else:
         raise EmitError(f"BDC_OP_FUSION has no fused lowering for {op!r}")
     return extra, expr, out_w
@@ -5536,10 +5593,15 @@ class Emitter:
         default_total = 0
         body_lines = []
         node_wire = {}
+        path_to = {}                      # BDC_TRIP_FUSE: the longest member path ending at each member (topological)
         for i in region.node_ids:
             n = nodes[i]
             w = self.width(n.operands[_FUSABLE_CHANS[n.op]["a"]])
-            default_total += compute.default_delay(n.op, w)
+            ow = self.width(n.results[0]) if n.op in CAST_OPS else None
+            own = 0 if n.op in CAST_OPS else compute.default_delay(n.op, w)
+            default_total += own
+            path_to[i] = own + max([path_to[region.ref[(i, p)][1]] for p in _FUSABLE_CHANS[n.op]
+                                    if region.ref[(i, p)][0] == "wire"] or [0])
             pred = self._predicate(n) if n.op == "cmpi" else None
 
             def ref_expr(port, _i=i, _w=w):
@@ -5552,7 +5614,7 @@ class Emitter:
                 return node_wire[val]
 
             ports = {p: ref_expr(p) for p in _FUSABLE_CHANS[n.op]}
-            extra, expr, out_w = _fused_node_expr(n.op, w, pred, ports, f"n{i}")
+            extra, expr, out_w = _fused_node_expr(n.op, w, pred, ports, f"n{i}", out_width=ow)
             wname = f"w_n{i}"
             body_lines.extend(extra)
             if n.op == "cmpi":
@@ -5565,8 +5627,10 @@ class Emitter:
                 body_lines.append(f"    wire [{out_w - 1}:0] {wname} = {expr};")
             node_wire[i] = wname
 
+        if TRIP_FUSE:
+            default_total = max(path_to.values())
         anchor = nodes[region.anchor]
-        out_w = 1 if anchor.op == "cmpi" else self.width(
+        out_w = 1 if anchor.op == "cmpi" else self.width(anchor.results[0]) if anchor.op in CAST_OPS else self.width(
             anchor.operands[_FUSABLE_CHANS[anchor.op]["a"]])
         z_expr = node_wire[region.anchor]
         if region.outputs is not None:
