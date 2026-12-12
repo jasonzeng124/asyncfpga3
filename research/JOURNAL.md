@@ -17050,3 +17050,21 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   can remove at most ~26 % of the trip's line delay, and the folinks -- most of it -- stay at ship. Whatever EDGE it
   reports is a bound set by which line the sizer lengthened (the last line before the exit steer, a LUT1 chain), not
   the arm's edge. Rungs d1-d4 PASS (3349 -> 3333 cycles).
+### progress 20:52 (trip fusion at the GLS edge: **collatz s1 edge 18972 ns vs v26's 10776 (+76 %)** -- the arm's route has no edge slack (edge / ship 0.995 vs v26's 0.72); trip fusion is negative in both columns on collatz)
+- research/tools/ouredge/edge_task.sh on the arm's collatz s1 (npnr_a18 8eb763d9512916cd, BQ_FASM_REPORT=1; files in
+  research/data/tripfuse/edge_collatz_s1/): rebuild OK (sdf 19e981b3), ship PASS 17/17 3349 cycles; ke STABLE after 2
+  short lines; EDGE = d4 (META 0 / 1 / 2 PASS, lat 18972), FIRST_FAIL = d5 (16/17, MISMATCH -- the negative control
+  fails). lat_ship 19068 -> lat_edge 18972, ratio 0.995. Control (research/data/headline38/ours_v26.tsv): v26 collatz
+  s1 14988 -> 10776 (0.719); s1-4 edges 10368-11232.
+- Why so little slack: the trip's cycle runs through the region's result fork-output links ulink_n94_folink (73
+  elements, 18.8 ns) / n95 (66), bound by rule E at the exit steers, which are LUT1 lines no LUT INIT can trim; cutting
+  the region's own line uori2 by 4 moves cycles only 0.5 % (the folink is on the cycle, not uori2 alone), and d5
+  fails. The rule's REBUILD proposal at the measured band with every guard off (ke_rule.sh KE_TRIM=, every line
+  movable): n94 73 -> 70, n95 66 -> 63, uori2 42 -> 36, ucmpi0 10 -> 6 -- so even a knife-edge re-route would keep ~95 %
+  of the trip's line; the v26 form's ~28 % edge slack came from many short lines each rounded up and guarded, which the
+  edge trims away. Not tested: a GLS of a re-route with shorter folinks (the rule says they are needed; a rebuild is a
+  different route).
+- Decision: trip fusion as built (one region per trip) is a negative result for collatz in both columns: shipped +21 %
+  (4 seeds), edge +76 % (seed 1). collatz64 shipped +8 % (seeds 2-4), its s1 rerun still running. The farm A/B
+  tripfuse_a stays (filed 20:22, submitted; the farm has no withdraw; it gives the suite-wide shipped picture and LUTs,
+  -32 / -39 % on the two pilots). No further work on the arm until it lands.

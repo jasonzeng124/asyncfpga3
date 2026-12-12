@@ -111,3 +111,15 @@ shorten ("trim: kept" in corner_audit's lines.tsv), so the ladder moves only the
 few short ones. The edge this method can measure on the arm's routes is therefore capped near ship; it does not answer
 whether one fused trip would be fast at the edge. Answering that needs the folinks shortened by a rebuild (a different
 route, so not the ouredge method) or the sizer putting the rule-E delay on a trimmable line.
+
+## The GLS edge (2026-12-12 20:49 UTC): negative too
+
+edge_task.sh on the arm's collatz s1 (files in edge_collatz_s1/): EDGE = d4 (lat 18972 ns, META 0 / 1 / 2 PASS),
+FIRST_FAIL = d5 (16/17 MISMATCH); edge / ship 0.995. v26's collatz s1 at its edge: 10776 (edge / ship 0.719; s1-4
+10368-11232). The arm is 76 % slower than v26 at the edge, against +21 % shipped. Its cycle runs through the fork-output
+links (LUT1 lines, untrimmable) bound by rule E at the exit steers; the rule's rebuild proposal at the measured band,
+every guard off and every line movable (kereb_lines.tsv), keeps them at 70 / 63 of 73 / 66. The v26 form's edge slack
+came from many short lines, each rounded up and guarded; one long trip line has little to give.
+
+**Verdict:** one fused region per unrolled trip makes collatz slower in both columns. Prediction (2) fails. The farm A/B
+(tripfuse_a) gives the other 33 kernels' shipped numbers and LUTs; nothing more is planned for the arm.
