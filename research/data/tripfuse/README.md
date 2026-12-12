@@ -155,7 +155,7 @@ link), whose loop then traverses it twice; on collatz64 s2 the sizer padded that
 called the route clean (PASS 4/4 draws, EQUIVALENT) -- a correct, terrible route. Trip fusion is closed: every arm is
 slower than v27 shipped and, on the one route measured, much slower at the edge.
 
-## The runaway pad, and arm C (CA_PAD_SLOPE): PREDICTION (written 2026-12-13 ~00:00 UTC, before any build)
+## The runaway pad, and arm C (CA_PAD_SLOPE): PREDICTION (written 2026-12-12 23:34 UTC, before any build)
 
 sqrtsub s1's runaway, rebuilt here byte for byte (sdf 5c044b31) and ruled at the measured band: the binding row is rule E
 at the exit steer ucond_br7, launched at the select's own fork-output link controller (ulink_n77_folink), and it

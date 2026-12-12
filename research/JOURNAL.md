@@ -17132,3 +17132,15 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   locally but for its SIZES path). research/data/tripfuse/edge_tasks.txt part arm; request tfedge_arm (time 420),
   prediction in its header (arm / v28 at the edge: < 0.90 on ipow, varshift, while_loop_3, iterative_division; > 1.10
   on collatz; geomean 0.93-1.02).
+### progress 23:34 (the runaway pad explained -- corner_audit pads rule E's attributed knob even when it buys 13 ps per element; opt-in CA_PAD_SLOPE added (unset byte-identical); arm C pilots running)
+- sqrtsub s1 (tripfuse_a task 121) rebuilt locally byte for byte (sdf 5c044b31, research/data/tripfuse/board spec);
+  ke_rule.sh (KE_TRIM=) on it: ucontrol_merge0_rlink (205 el) is held by rule E at the exit steer ucond_br7, launched at
+  the select's own link controller ulink_n77_folink; that row "depends on" the rlink for 2664 ps (13 ps per element)
+  and on n77's link for 627 ps over 3 elements (~210 each). pad_target pads the row's knob, else the largest slope --
+  floored at E's nominal 0.97, so every weak line ties -- while credit() counts the observed slope, so the loop added
+  up to 200 elements in the sizer's round 1 (333 added). collatz's n94 folink is the same shape (slope 0.38 vs 0.77).
+- corner_audit.py CA_PAD_SLOPE=R (7df231f2c3; opt-in, unset: sizes.vh / report / verify / lines.tsv identical on the
+  sqrtsub s1 and collatz s1 arm routes but for output paths): pad the best observed-slope line when the chosen one buys
+  < R x as much. The waiting farm requests (tfedge_*) check out a later head; unset, they run the same rule.
+- Arm C = arm + CA_PAD_SLOPE=0.5 (tripfuse_c.sh), prediction in the README before the build; local pilots at
+  7df231f2c3 (worktree /tmp/bot/wt_tc): sqrtsub s1 (121), collatz s1 (9), started 23:34.
