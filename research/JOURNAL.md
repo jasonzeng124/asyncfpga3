@@ -16946,3 +16946,5 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - Item 73b: dry run (BQ_MOCK=1 BQ_SKIP_REBUILD=1) 114 / 114 PASS, 942 calls (314 per seed), exit 0; MOCK_CORRUPT=1 on
   fir_s3 + collatz_s4 0 / 2, exit 1. None of the 114 trimmed fasms is in an earlier item's spec (only digitdiv / digitsum
   share, per seed). Prediction 114 / 114, per call 0.93-0.98 x the farm GLS. No sc / bp at seeds 2-4 (seed-1 only, item 73).
+
+### 09:02 UTC -- quadrec s4: a local rebuild (wt_f28, baf808a0d8) agrees with bqfill_v28 task 81 (sdf 400f3fc1, trimmed fasm e6bd2f2f). video_filter s2-s4 (one local rebuild each so far) rebuilding a second time locally against their filled FASMs.
