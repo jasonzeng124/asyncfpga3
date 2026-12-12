@@ -1,5 +1,5 @@
 #!/bin/bash
-#CLUSTER array=ARRAY cores=2 mem=16G time=720
+#CLUSTER array=1-8,17-20,29-116,121-152 cores=2 mem=16G time=720
 # tripfuse_a (research): flow v28 + BDC_TRIP_FUSE=1 (the A/B's one knob) on the headline kernels whose netlist it
 # changes, all 4 seeds: suite_v27's tasks, numbers, lists, env and step (fold_v28a's body); only the knob differs.
 # The arm (bdc/emit.py, research/data/tripfuse/README.md): an unrolled trip's datapath as ONE fused region -- width casts
@@ -9,6 +9,9 @@
 # critical cycle, inter-wire 18.6 of 47.4 ns); with the arm it is one region of 55 ops.
 # Width / time: suite_v27's (2 cores, 16G: the in-place sizer OOMs at 8G on video_filter; time 720, the cap: suite_v27's
 # tasks median 0.9 h, max 7.3 h, so 3x max is over the cap).  nextpnr npnr_a18 8eb763d9512916cd.
+# Array: the 35 kernels whose netlist the arm changes (not digitdiv, digitsum, single_loop: tasks 21-28, 117-120), less
+# collatz / collatz64 (tasks 9-16), run locally at 48ddba26dc (their netlist is the same at b8e47a3f7d).  Code: b8e47a3f7d on
+# (the ring merge's fork split; _fusion_deadlocks): before it, ipow and sqrtsub deadlocked in RTL.
 # Control: flow v28's rows on the same task numbers: suite_v27's, fold_v28a's for its 28 tasks, and the 2 q-half reruns
 # (research/data/ceret/qhalf: iterative_sqrt s3, loop_path s2).
 KS=(binary_search binary_search binary_search binary_search branchloop branchloop branchloop branchloop collatz collatz collatz collatz collatz64 collatz64 collatz64 collatz64 countloop countloop countloop countloop digitdiv digitdiv digitdiv digitdiv digitsum digitsum digitsum digitsum dot2 dot2 dot2 dot2 fill fill fill fill fir fir fir fir fold64 fold64 fold64 fold64 gather gather gather gather horner horner horner horner if_convert if_convert if_convert if_convert if_loop_1 if_loop_1 if_loop_1 if_loop_1 if_loop_2 if_loop_2 if_loop_2 if_loop_2 iir iir iir iir image_resize image_resize image_resize image_resize ipow ipow ipow ipow iterative_division iterative_division iterative_division iterative_division iterative_sqrt iterative_sqrt iterative_sqrt iterative_sqrt lfsrfind lfsrfind lfsrfind lfsrfind loop_path loop_path loop_path loop_path memsum memsum memsum memsum mul_example mul_example mul_example mul_example nested_loop nested_loop nested_loop nested_loop quadrec quadrec quadrec quadrec share_test_1 share_test_1 share_test_1 share_test_1 share_test_2 share_test_2 share_test_2 share_test_2 single_loop single_loop single_loop single_loop sqrtsub sqrtsub sqrtsub sqrtsub sumi3_mem sumi3_mem sumi3_mem sumi3_mem twoloops twoloops twoloops twoloops varshift varshift varshift varshift vector_rescale vector_rescale vector_rescale vector_rescale video_filter video_filter video_filter video_filter while_loop_3 while_loop_3 while_loop_3 while_loop_3 xorshift xorshift xorshift xorshift)
@@ -31,7 +34,7 @@ grep -q "^def source_literals" bdc/emit.py && grep -q "ceret_gate.py" research/t
   && grep -q "BDC_STORE_LOOPTOKEN_MC" bdc/emit.py && grep -q "bd_c2n_split u " cells/rtl/bd_link.v \
   && grep -q "^def canon_routed_cells" cells/verify/tighten.py && grep -qF 'endswith(".ctl.u.u$LUT6")' research/tools/eventgraph/whatif.py \
   && grep -q "fold_stride.py" research/tools/auto/auto_size.sh && grep -q "^def _ring_merge" bdc/emit.py \
-  && grep -q '^TRIP_FUSE = os.environ.get("BDC_TRIP_FUSE"' bdc/emit.py || { echo "status=FLOW-FAILED (not flow v28 + BDC_TRIP_FUSE's code)" > "$OUT/result.txt"; exit 0; }
+  && grep -q '^TRIP_FUSE = os.environ.get("BDC_TRIP_FUSE"' bdc/emit.py && grep -q "^def _fusion_deadlocks" bdc/emit.py || { echo "status=FLOW-FAILED (not flow v28 + BDC_TRIP_FUSE's code)" > "$OUT/result.txt"; exit 0; }
 FXD=build/frontend/$K/comp
 [ -f cloud/fixtures/frontend/$K/comp/handshake_transformed.mlir ] || { echo "status=FLOW-FAILED (no fixture for $K)" > "$OUT/result.txt"; exit 0; }
 FXNOTE=""
