@@ -87,5 +87,58 @@ class Fold(unittest.TestCase):
             pass
 
 
+# A hand-folded stride-2 graph (audit T261 Q2: the fixtures' period check left 5 of 12 code mutants alive -- weights
+# min instead of max, phases not shifted, arcs with o' >= 2 dropped, ...).  P = 100 ps per iteration, window 200.
+#   a: A0 phase 10 (k 0), A1 110 (k 1)     b: B0 60 (k 0), B1 160 (k 1)     c: one copy, phase 175, k 1 from B1
+#   A0->B0 w 50 o 0 | A1->B1 w 30 o 0 (the same folded arc: keeps 50) | B0->A1 w 50 o 0 -> o' 1 | B1->A0 w 50 o 1 -> o' 1
+#   B1->C w 15 o 0 -> o' 0 | C->A0 w 35 o 1 -> o' 1 | A0->B0 w 250 o 1 -> o' 2 (its own folded arc)
+# Folded by hand: arcs (a,b,0) 50, (b,a,1) 50, (b,c,0) 15, (c,a,1) 35, (a,b,2) 250; phases a 10, b 60, c 175 - 100 = 75;
+# every folded arc at slack 0; every folded cycle 100 ps per token.  Kills the mutants max -> min weight, phases not
+# shifted, o' >= 2 dropped (each run 2026-12-12: FAILED); "representative = largest k" is equivalent on any consistent
+# graph (phase - k*P is the same for every copy) and survives, as on the fixtures.
+SYN_NODES = [("0", "na", "a", "R", "10"), ("1", "na", "a", "R", "110"), ("2", "nb", "b", "R", "60"),
+             ("3", "nb", "b", "R", "160"), ("4", "nc", "c", "R", "175")]
+SYN_ARCS = [(0, 2, 50, 0, "A1"), (1, 3, 30, 0, "A1"), (2, 1, 50, 0, "A2"), (3, 0, 50, 1, "A2"), (3, 4, 15, 0, "A3"),
+            (4, 0, 35, 1, "A4"), (0, 2, 250, 1, "A1")]
+
+
+def write_syn(d):
+    os.makedirs(d)
+    with open(os.path.join(d, "nodes.tsv"), "w") as f:
+        f.write("id\tnet\tname\tedge\tphase_ps\tcell\trole\taliases\n")
+        for i, net, name, e, ph in SYN_NODES:
+            f.write("\t".join((i, net, name, e, ph, "c_" + name, "handshake", name)) + "\n")
+    with open(os.path.join(d, "arcs.tsv"), "w") as f:
+        f.write("u\tv\tw_ps\toffset\tslack_ps\tkind\tpin\tcell\ttyp\twire_ps\tarc_ps\n")
+        for u, v, w, o, pin in SYN_ARCS:
+            f.write("\t".join(map(str, (u, v, w, o, 0, "and", pin, "c_x", "SLICE_LUTX", w, 0))) + "\n")
+    with open(os.path.join(d, "check.txt"), "w") as f:
+        f.write("synthetic: period P = 100 ps per iteration (auto stride 2: 2 iterations = 200 ps, the graph's period)\n")
+
+
+class Golden(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="fold_golden_")
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def test_hand_folded(self):
+        src, out = os.path.join(self.tmp, "syn"), os.path.join(self.tmp, "syn_fold")
+        write_syn(src)
+        self.assertEqual(fold_stride.fold(src, out), 2)
+        nodes = [l.rstrip("\n").split("\t") for l in open(os.path.join(out, "nodes.tsv"))][1:]
+        name = {r[0]: r[2] for r in nodes}
+        self.assertEqual({r[2]: int(r[4]) for r in nodes}, {"a": 10, "b": 60, "c": 75})
+        arcs = [l.rstrip("\n").split("\t") for l in open(os.path.join(out, "arcs.tsv"))][1:]
+        got = sorted((name[r[0]], name[r[1]], int(r[3]), int(r[2])) for r in arcs)
+        self.assertEqual(got, sorted([("a", "b", 0, 50), ("b", "a", 1, 50), ("b", "c", 0, 15), ("c", "a", 1, 35),
+                                      ("a", "b", 2, 250)]))
+        self.assertEqual(sorted(int(r[4]) for r in arcs), [0] * 5)
+        lam, _ = maxplus.mcr(len(nodes), [dict(u=int(r[0]), v=int(r[1]), w=int(r[2]), o=int(r[3])) for r in arcs])
+        self.assertAlmostEqual(lam, 100, delta=0.5)
+        self.assertIn("dropped (o' < 0) 0", open(os.path.join(out, "check.txt")).read())
+
+
 if __name__ == "__main__":
     unittest.main()

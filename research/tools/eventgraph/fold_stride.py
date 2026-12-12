@@ -22,7 +22,13 @@ iteration: a memory port read twice, sumi3_mem) folds to r nodes, one per slot: 
 (a per-slot constant shift of the true iteration if the window starts mid-iteration, so cycle sums still hold); the
 first slot keeps the net's name and the others get "#<slot>" appended to theirs, so whatif.node_of still finds one node
 an edge under the name.  Any other count: each copy its own node, k from its producers as for a short one.  Arcs that would still fold to o' < 0 are dropped and
-counted in check.txt (a negative offset is not a causal arc of one iteration).
+counted in check.txt (a negative offset is not a causal arc of one iteration).  Audit T261 Q2 (2026-12-12): the only
+drops seen (sumi3_mem s2, fir s3: 2 each, fold_v28a) are a phase-rank wrap on a real binding arc (the memory
+controller's g1 -> m_addr[1], slack 0); keeping them there changes nothing (maxplus normalises negative offsets; same
+period, same search).  A drop can only make the model optimistic; keeping one can close a zero-token cycle through the
+merged copies (a folded node stands for all its copies), which makes this fail and the flow search the unfolded graph
+(no model).  Either way only search's proposal moves: the flow ships a searched route only if its measured P is lower.
+Kept as is until a graph shows a drop that matters.
 
 OUT_DIR gets nodes.tsv, arcs.tsv, check.txt ("period P = <per-iteration P>", the folded graph's own period, the counts),
 and every other file of GRAPH_DIR (kernel.v, ...) copied.  A stride-1 graph is copied unchanged.  Exit 0 and prints

@@ -1147,6 +1147,9 @@ search_phase() {
     python3 "$R/research/tools/eventgraph/fold_stride.py" "$G" "$GS" > "$O/fold.txt" 2>&1 || GS=$G
     echo "search: $(tail -n 1 "$O/fold.txt")" >> "$O/log.txt"
   fi
+  # a graph that fails eventgraph's own CHECK (period / cycle vs trace.py) may model the route optimistically (audit T261
+  # Q3: dot2's binding_from_aperiodic arcs); the search still runs -- the route is measured -- but the log says so
+  grep -q '^CHECK.*FAIL' "$G/check.txt" && echo "search: the graph fails eventgraph's CHECK ($(grep -m1 '^CHECK' "$G/check.txt" | cut -c1-120)): its model may be optimistic" >> "$O/log.txt"
   python3 "$R/research/tools/eventgraph/search.py" "$GS" "$O/sizes_$X.vh" ${AUTO_SEARCH_ARGS:---all-sites --buildable-only --wire 1000} \
     > "$O/search.txt" 2>&1
   XENV=$(sed -n 's/^ENV //p' "$O/search.txt")

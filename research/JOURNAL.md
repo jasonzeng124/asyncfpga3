@@ -16845,3 +16845,15 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   x the farm GLS; it supersedes item 72 (v28 contains v26's changes). Tree hash filled in by the next commit.
 - Next from T261: keep the fold's o' < 0 arcs; mutation-catching fold tests; note a failed eventgraph CHECK in the
   search log; the slow point's gsplit PASSes (whole netlist at 24 ns, or gsplit flags an RTL-unreachable harness state).
+
+### 00:40 UTC -- T261 follow-ups: a hand-folded fold test that kills the mutants the fixtures missed; a search-log note for a graph failing eventgraph's CHECK; the fold's drops documented, not changed
+- test_fold_stride.py Golden: a 5-node stride-2 graph folded by hand (parallel copies 50 / 30, an o' = 2 arc, a short net
+  whose phase shifts by P): exact folded arcs, phases, slacks 0, period 100. Mutants (sed on scratch copies): max -> min
+  weight FAILED, phases not shifted FAILED, o' >= 2 dropped FAILED, representative = largest k OK (equivalent on any
+  consistent graph: phase - k*P is the same for every copy). All 3 tests pass on HEAD.
+- The drops (T261: a rank wrap on a binding arc; keeping them changed nothing on sumi3_mem s2 / fir s3): not changed.
+  Keeping an o' < 0 arc can close a zero-token cycle through merged copies (a folded node stands for all its copies),
+  which would fail the fold and leave the search modelless; a drop can only make the model optimistic. Either way only
+  the proposal moves (T261 Q1). Documented in fold_stride.py; no fixture shows a drop that matters.
+- auto_size.sh search_phase: "search: the graph fails eventgraph's CHECK (...)" in log.txt when check.txt says so
+  (T261 Q3: dot2's graphs; logging only, no route changes).
