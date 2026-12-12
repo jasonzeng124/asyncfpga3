@@ -17105,3 +17105,12 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   sizer's round 1 (333 elements added), bound by E at the exit steer ucond_br7; rule-clean, PASS 4/4. Under arm A, so not
   from the fork-output fast fall. Diagnosis tried: BD_SKEW_E_JOIN=1 (depth 1 and 3) on the arm's collatz s1 route moves
   no row (folinks stay at 70 / 63 in the knife-edge rebuild proposal).
+### progress 22:35 (trip fusion at the GLS edge on two winners: **ipow s1 2316 ns vs v26 2916 (0.79); varshift s3 3624 vs v26 5052 (0.72)** -- the gain holds at the edge, unlike collatz; tripfuse_a 103 / 132)
+- edge_task.sh (npnr_a18 8eb763d9512916cd, BQ_FASM_REPORT=1, worktree at 4e9305eda5, specs from the farm's tripfuse_a
+  tasks 73 / 135 via mk_board_specs.py --inplace; files research/data/tripfuse/edge_ipow_s1, edge_varshift_s3):
+  ipow s1 EDGE d3 (first fail d4, the negative control), lat 2484 -> 2316 (0.932); varshift s3 EDGE d2 (first fail
+  d3), 3828 -> 3624 (0.947). Controls (research/data/headline38/ours_v26.tsv): ipow s1 3192 -> 2916, varshift s3 5820
+  -> 5052. Against Dynamatic at the edge (dyn_v26.tsv, the headline table's 4-route means): varshift 3624 / 1936 = 1.87
+  on this one route (v26 row 2.535), ipow 2316 / 5918 = 0.39 (v26 0.496). One route each: not a claim yet.
+- Next: when tripfuse_a is done, specs for every arm route, and the edge on all of them (an ouredge request) against
+  the same on v28's specs (the edge A/B the headline needs; v28 has no edge rows yet).
