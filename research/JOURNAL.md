@@ -17011,3 +17011,26 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   compile lacks bd_mem2p / bd_mem_ff (its file list predates them); not run.
 - Bash was blocked ~5 min at 19:52 by EDQUOT on /home/afpga (the shared pool at 100 %, Claude Code's TMPDIR); local
   launchers now set TMPDIR=/tmp/bot/tmp.
+### progress 20:22 (trip fusion: the ipow / sqrtsub deadlock found and fixed -- a fork left whole, not a cross-region cycle; farm A/B tripfuse_a filed, 132 tasks; GLS edge of the arm's collatz s1 running)
+- The hang: with regions past 8 ops, a region's own result came back into it through a fork the ring merge left whole
+  (sqrtsub: addi -> fork 36 -> cmpi, both ends in one 34-op region). _ring_merge skipped a fork whose readers were all in
+  its producer's region already (merged through another edge), and two such forks each blocked the other's split (each
+  saw the other, still whole, as a path back in). Fixed under BDC_TRIP_FUSE only (b8e47a3f7d): such forks are split; a
+  region's pending feed-back forks count as inside; and _fusion_deadlocks walks the fused graph (each region one node)
+  and refuses the build on any same-firing cycle through a region, with a mem_controller walked as its station (a
+  store's address does not reach a load's data). A cross-region convexity guard was written first and dropped: with the
+  fork split it never bound on any fixture (guard / no guard give the same regions on all 181).
+- Checks: knob off byte-identical on every fixture that emits (frontend, u4, unroll2, exitcond); knob on changes 8
+  headline kernels against 48ddba26dc (fill ipow iterative_division iterative_sqrt share_test_2 sqrtsub, u4 fold64
+  quadrec), collatz / collatz64 identical (the local pilots stand); no fixture trips the check. 5 tests
+  (bdc/test_trip_fusion.py); removing either fork fix fails one; the deadlock check flags a whole fork and a region's own
+  load round trip (its negative controls). RTL against the C under the arm, now: ipow 17/17, sqrtsub 13/13,
+  iterative_division 15/15, iterative_sqrt 12/12 (x1, u4), quadrec u4 10/10, horner, branchloop, varshift, countloop u4
+  PASS; rest running. Memory kernels: rtl_check.sh cannot compile them (no bd_mem2p / bd_mem_ff in its file list).
+- Lost and restarted: the local collatz64 s1 pilot (t13, at search iteration 2) shared a process group with the stale
+  sqrtsub pilot I killed (t121, built before the fix); restarted at 20:18 (t13_killed kept). Seeds 2-4 of both running.
+- Filed tripfuse_a (research/cluster/requests): flow v28 + BDC_TRIP_FUSE=1, the 35 changed kernels x 4 seeds less
+  collatz / collatz64 (132 tasks), code b8e47a3f7d on. Control: v28's rows on the same task numbers.
+- GLS edge of the arm's collatz s1 (research/tools/ouredge/edge_task.sh, spec from mk_board_specs.py --inplace,
+  BQ_FASM_REPORT=1, TC = npnr_a18 8eb763d9512916cd): running locally. Control: v26's collatz rows in
+  research/data/headline38/ours_v26.tsv.

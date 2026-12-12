@@ -87,5 +87,10 @@ Local, worktree at 48ddba26dc, this directory's tripfuse_a.sh run as tasks 9 / 1
   owner's headline (both at the GLS edge) and a loss in the shipped column: the margin our sizing leaves (ship / edge)
   would grow. Next: seeds 2-4 of both (running), then research/tools/ouredge/edge_task.sh on the arm's routes.
 - RTL against the C under the arm: 16 / 18 non-memory fixtures PASS (x2 and x4); ipow and sqrtsub HANG. Bisected:
-  BDC_CAST_FUSE alone, the caps alone, sibling fusion alone all PASS; caps 64 + sibling fusion HANG on both: a deadlock
-  the existing _sibling_merge check misses once a region may exceed 8 members. Not the cast code; unfixed so far.
+  BDC_CAST_FUSE alone, the caps alone, sibling fusion alone all PASS; caps 64 + sibling fusion HANG on both. Cause
+  (fixed in b8e47a3f7d, under the knob only): the ring merge left a fork whole when its readers were already in its
+  producer's region, so the region waited on its own result through it (sqrtsub: addi -> fork -> cmpi in one 34-op
+  region); two such forks each blocked the other's split. Such forks are now split, and _fusion_deadlocks refuses any
+  build with a same-firing cycle through a region (bdc/test_trip_fusion.py). After the fix: ipow 17/17, sqrtsub 13/13
+  PASS; the fix changes 8 headline netlists (fill ipow iterative_division iterative_sqrt share_test_2 sqrtsub, u4 fold64
+  quadrec), not collatz / collatz64.
