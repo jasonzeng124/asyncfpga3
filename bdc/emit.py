@@ -1140,6 +1140,65 @@ def _topo_order(nodes, members, value_producer, member_set, aliases):
     return order
 
 
+def _same_firing_succ(nodes, value_consumers):
+    """BDC_TRIP_FUSE's walks: node -> the readers of its results, less a mem_controller's edges into its loads.  A load
+    and its controller are one station (Emitter._resolve_mem_accessors): the data it returns follows THAT load's own
+    address, which the walk reaches through the load itself; through the controller, a store's address would seem to
+    reach every load's data (share_test_2, video_filter: a false same-firing cycle).  The controller's other results
+    (completion) stay reachable from all its inputs."""
+    succ = {}
+    for i, n in enumerate(nodes):
+        out = [c for r in n.results for c in value_consumers.get(r, [])]
+        if n.op == "mem_controller":
+            out = [c for c in out if nodes[c].op != "load"]
+        succ[i] = out
+    return succ
+
+
+def _fusion_deadlocks(nodes, uf, value_producer, value_consumers, fork_owners, partial):
+    """The fused graph's same-firing cycles: a fused region (its members, and the forks it absorbed whole or in part)
+    whose result reaches one of its own inputs without crossing an iteration boundary (_ITER_BOUNDARY), walking the
+    graph with every region as ONE node (it fires when all its inputs are in).  `value_consumers` is the original map.
+    Returns [(region root, the walk's path of node indices)]; empty means none."""
+    unit = {i: uf.find(i) for i in uf.parent}
+    for f, t in fork_owners.items():
+        unit[f] = uf.find(t)
+    for f in partial:
+        unit[f] = uf.find(value_producer[nodes[f].operands[0]])
+    members = {}
+    for i, u in unit.items():
+        members.setdefault(u, []).append(i)
+    succ = _same_firing_succ(nodes, value_consumers)
+    bad = []
+    for u, ms in sorted(members.items()):
+        if len([i for i in ms if i in uf.parent]) < 2:
+            continue
+        own = set(ms)
+        stack = [(c, (i, c)) for i in ms for c in succ[i] if c not in own]
+        seen = set()
+        while stack:
+            x, path = stack.pop()
+            if x in seen:
+                continue
+            if nodes[x].op in _ITER_BOUNDARY:
+                seen.add(x)
+                continue
+            group = members[unit[x]] if x in unit else [x]
+            seen.update(group)
+            hit = None
+            for m in group:
+                for c in succ[m]:
+                    step = (c,) if m == x else (m, c)
+                    if c in own:
+                        hit = path + step
+                    elif c not in seen:
+                        stack.append((c, path + step))
+            if hit:
+                bad.append((u, hit))
+                break
+    return bad
+
+
 def _build_region(func, members, value_producer, value_consumers, const_of,
                   aliases=None, known=None, leaving=None):
     """`leaving` (BDC_RING_FUSE only; None otherwise, and then nothing below differs from the original): {member:
@@ -1368,6 +1427,7 @@ def _ring_merge(nodes, uf, value_producer, value_consumers, fork_owners, cap):
     branch join's), which is the loop the region is on, not a deadlock: inside one basic block a path can only reach a
     member again through the block's own header.  Checked over the whole graph, not assumed."""
     partial, alias = {}, {}
+    succ = _same_firing_succ(nodes, value_consumers) if TRIP_FUSE else None
     absorbed_by = {}                              # fork index -> uf node it belongs to (fully or partly absorbed)
     for i, t in fork_owners.items():
         absorbed_by[i] = t
@@ -1390,7 +1450,9 @@ def _ring_merge(nodes, uf, value_producer, value_consumers, fork_owners, cap):
             continue
         rp = uf.find(p)
         targets = {uf.find(c[0]) for c in cons if c[0] in uf.parent and uf.find(c[0]) != rp}
-        if not targets:
+        # BDC_TRIP_FUSE: a fork whose readers are already in its producer's region (merged through another edge) is
+        # split the same way -- left whole, the region would wait on its own result through it.
+        if not targets and not (TRIP_FUSE and any(c[0] in uf.parent and uf.find(c[0]) == rp for c in cons)):
             continue
         roots = targets | {rp}
         members = {i for i in uf.parent if uf.find(i) in roots}
@@ -1400,6 +1462,18 @@ def _ring_merge(nodes, uf, value_producer, value_consumers, fork_owners, cap):
             continue
         inside_forks = {i for i, t in absorbed_by.items() if uf.find(t) in roots} | {fi}
         region = members | inside_forks
+        if TRIP_FUSE:
+            # The region's other forks that feed it back (pending, later in this loop) are split too, or
+            # _fusion_deadlocks refuses the build; left outside, two such forks each block the other's split.
+            grow = True
+            while grow:
+                grow = False
+                for j, g in enumerate(nodes):
+                    if (g.op == "fork" and j not in region and j not in absorbed_by and len(g.operands) == 1
+                            and value_producer.get(g.operands[0]) in region
+                            and any(c in members for r in g.results for c in value_consumers.get(r, []))):
+                        region.add(j)
+                        grow = True
         # (3): every reader outside the merged region of a value made inside it, then forward through readers,
         # stopping at iteration boundaries; reaching the region again is a same-firing cycle.
         start = set()
@@ -1416,14 +1490,13 @@ def _ring_merge(nodes, uf, value_producer, value_consumers, fork_owners, cap):
             seen.add(x)
             if nodes[x].op in _ITER_BOUNDARY:
                 continue
-            for r in nodes[x].results:
-                for c in value_consumers.get(r, []):
-                    if c in region:
-                        cyclic = True
-                        break
-                    stack.append(c)
-                if cyclic:
+            readers = (succ[x] if succ is not None else
+                       [c for r in nodes[x].results for c in value_consumers.get(r, [])])
+            for c in readers:
+                if c in region:
+                    cyclic = True
                     break
+                stack.append(c)
         if cyclic:
             continue
         for t in targets:
@@ -1577,6 +1650,14 @@ def compute_fusion(func, *, forks=None, max_nodes=None):
                 for opnd in n.operands:
                     value = aliases.get(opnd, opnd)
                     value_consumers.setdefault(value, []).append(i)
+
+    if TRIP_FUSE:
+        bad = _fusion_deadlocks(nodes, uf, value_producer, orig_consumers, fork_owners, partial)
+        if bad:
+            u, path = bad[0]
+            raise EmitError("BDC_TRIP_FUSE: fused region at %s would wait on its own result: %s" % (
+                nodes[u].results[0] if nodes[u].results else u,
+                " -> ".join("%s:%s" % (nodes[i].op, nodes[i].results[0] if nodes[i].results else i) for i in path)))
 
     groups = {}
     for i in fusable:
