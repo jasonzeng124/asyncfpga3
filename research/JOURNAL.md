@@ -17068,3 +17068,12 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   (4 seeds), edge +76 % (seed 1). collatz64 shipped +8 % (seeds 2-4), its s1 rerun still running. The farm A/B
   tripfuse_a stays (filed 20:22, submitted; the farm has no withdraw; it gives the suite-wide shipped picture and LUTs,
   -32 / -39 % on the two pilots). No further work on the arm until it lands.
+### progress 20:56 (why the arm's cycle is long: the fork-output link's own loop, its 73-element line rising AND falling; arm B = + BDC_FORK_OUT_FASTFALL=1, prediction written, two local pilots running)
+- t9's auto/cyc_0.txt (arm, collatz s1): the critical cycle is ulink_n94_folink's handshake loop -- chain 37474 ps over
+  146 elements (its 73-element line traversed rising, then falling: fork-output links have no fast request fall;
+  BDC_FORK_OUT_FASTFALL, lever 9 on xorshift 11-13, was never adopted), + the exit steer's join and its false-result
+  link. In v27 the folinks on critical cycles are 3-7 elements (suite_v27 cyc_0 files), so the fall costs ~1 ns there.
+- Arm B = arm + BDC_FORK_OUT_FASTFALL=1 (research/data/tripfuse/tripfuse_b.sh; RFAST on all three of collatz's folinks,
+  checked in the emitted text). PREDICTION in the README before any build: B level with v27 within +-10 % (the trip ring
+  becomes critical: region line + folink rise + steer / mux / links). Local pilots at 4e9305eda5 (worktree
+  /tmp/bot/wt_tb, npnr_a18 8eb763d9512916cd): tasks 9 (collatz s1) and 14 (collatz64 s2), started 20:57.
