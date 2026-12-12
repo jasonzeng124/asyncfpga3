@@ -17123,3 +17123,12 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - Filed: tfedge_v28 (time 420, 136 tasks) and tfedge_v28vf (time 720, video_filter s1-4): research/data/tripfuse/
   edge_tasks.txt part v28 / v28vf, body ouredge38_v26a's; prediction in the headers. The arm's part follows when
   tripfuse_a lands (115 / 132).
+### progress 23:25 (filed tfedge_arm (122): the arm's side of the edge A/B; tripfuse_a task 84 failed on the farm side, rerun filed as tripfuse_a_r1)
+- tripfuse_a: 115 / 132 finished; task 84 (iterative_sqrt s4) FAILED after 25 min with no exit code and no result
+  (farm-side; v27 ran it in 58 min) -> tripfuse_a_r1 (array 84, time 180, body unchanged). 17 still running:
+  countloop s3-4, horner s1-4, quadrec s1-4, sumi3_mem s1, twoloops s2 / s4, video_filter s1-4.
+- Specs for the 114 finished farm routes + the 8 local collatz / collatz64 routes: research/data/tripfuse/board (122,
+  mk_board_specs.py --all --inplace --stagefix --part-env tripfuse_a.sh; ipow_s1.spec identical to the one edge-tested
+  locally but for its SIZES path). research/data/tripfuse/edge_tasks.txt part arm; request tfedge_arm (time 420),
+  prediction in its header (arm / v28 at the edge: < 0.90 on ipow, varshift, while_loop_3, iterative_division; > 1.10
+  on collatz; geomean 0.93-1.02).
