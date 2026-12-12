@@ -291,7 +291,7 @@ farm did not judge. countloop / twoloops / xorshift / quadrec (all three seeds e
 MLIR= names cloud/fixtures/frontend_u4/K (in the tree).
 
 **Toolchain and tree: as item 73** (`TC=$HOME/dev2/proj/afpga-npnr/tc/x34`; if x34 refuses a route for an sdf mismatch,
-stop after the first two and send their rebuild.txt). **Tree: exactly TREEHASH** (the commit that adds this item; any later tree with the same
+stop after the first two and send their rebuild.txt). **Tree: exactly 9e62c53afa** (the commit that adds this item; any later tree with the same
 bdc/, cells/ and research/tools/ rebuilds the same), `build/frontend` copied from that checkout's
 `cloud/fixtures/frontend`, dynamatic linked.
 
