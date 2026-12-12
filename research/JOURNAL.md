@@ -16937,3 +16937,5 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   quadrec s4 (task 81) still running at 33 min. 144 / 152 v28 specs have a FASM.
 
 ### 07:37 UTC -- bqfill_v28b: 5 / 5 non-video_filter specs OK at their sdf at 16G and filled; video_filter s2-s4 tasks PREEMPTED / FAILED in 7 s (the farm); s3 / s4 now rebuilt locally; quadrec s4 (bqfill_v28 task 81) still running. 149 / 152 v28 specs have a FASM.
+
+### 08:29 UTC -- video_filter s3 / s4 rebuilt locally at their spec's sdf (66fab21f / 06f927a7; worktrees wt_f28 / wt_f28b at baf808a0d8, npnr_a18, 51 min in parallel) and filled (d5af1d10 / 6166d527). 151 / 152 v28 specs have a FASM; quadrec s4 (bqfill_v28 task 81, 2.7 h on the farm) now also rebuilding locally.
