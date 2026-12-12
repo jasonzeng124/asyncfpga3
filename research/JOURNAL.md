@@ -17092,3 +17092,16 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   (collatz +16..+25 %, collatz64 +7 %), and at the edge (+76 % on collatz s1). The v27 form's many short lines are
   rounded up and guarded one by one, which is what the edge removes (0.72), so the edge favours it even more.
   Closed; the farm A/B tripfuse_a finishes as the suite-wide record.
+### progress 22:00 (**correction: trip fusion is NOT negative suite-wide** -- tripfuse_a 78 / 132 back, 91 paired tasks all PASS rule-clean: big gains on several >1.5x kernels, losses on collatz / collatz64 / share_test_2)
+- research/data/tripfuse/ab_tf.py (arm vs flow v28's rows on the same task numbers: suite_v27, fold_v28a's 28, the
+  q-half t83 / t90; collatz / collatz64 local), lat_call_sum_ns ratio arm / control, kernel mean over the seeds back:
+  varshift 0.677 (2 seeds), iterative_division 0.692 (2), while_loop_3 0.758 (4), ipow 0.789 (4), lfsrfind 0.877 (4),
+  xorshift 0.903 (4), branchloop 0.936, mul_example 0.939, dot2 0.941; losses collatz 1.209, share_test_2 1.171 (2),
+  collatz64 1.066, memsum 1.040, fold64 1.046 (2); sqrtsub 1.373 = the s1 runaway (2.93; others 0.84 / 0.93 / 0.84).
+  Geomean over the 17 kernels with 4 / 4 paired: 0.980; LUTs 0.812.
+- The 21:22 entry's "closed" was premature: it rested on collatz / collatz64, the two kernels where the trip's line
+  lands on a fork-output link loop. The farm row stands as the A/B; the write-up waits for the last 54 tasks.
+- sqrtsub s1's runaway is the same shape as B's collatz64 s2: ucontrol_merge0_rlink padded 2 -> 205 in the in-place
+  sizer's round 1 (333 elements added), bound by E at the exit steer ucond_br7; rule-clean, PASS 4/4. Under arm A, so not
+  from the fork-output fast fall. Diagnosis tried: BD_SKEW_E_JOIN=1 (depth 1 and 3) on the arm's collatz s1 route moves
+  no row (folinks stay at 70 / 63 in the knife-edge rebuild proposal).
