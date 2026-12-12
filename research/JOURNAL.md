@@ -16993,3 +16993,21 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - RTL against the C: collatz64 base PASS 18/18 (27912 cycles); trip arm running. Not committed yet.
 - Note: bdc/test_const_data.py::test_const_data_only_replaces_datapath_reads fails on HEAD too (worktree at e5e97081d4
   with build/frontend linked), so not from this change.
+### progress 19:59 (trip fusion, first routed pilots: **prediction (2) fails as shipped** -- collatz s1 P 44.0 vs v27 35.7 ns, collatz64 s1 it 0 46.8 vs 47.4; seeds 2-4 of both running to make it a 4-seed result)
+- Local, worktree /tmp/bot/wt_tf at 48ddba26dc, research/data/tripfuse/tripfuse_a.sh run as tasks 9 / 13 (npnr_a18
+  8eb763d9512916cd): collatz s1 PASS 4/4 rule-clean EQUIVALENT, lat_call_sum_ns 19410 (v27 15510, +25 %), luts 1867 (2674).
+  collatz64 s1 it 0 EQUIVALENT, P 46774 (search iteration running).
+- Where the time went (auto/cyc_0.txt against v27's): collatz64 chain 21822 -> 39656, inter-wire 18620 -> 6302, other
+  6950 -> 816; collatz chain 14755 -> 38718, inter-wire 15424 -> 4624, other 5484 -> 696. The cycle has 4-5 units left,
+  but the trip's line (region 46 el + its result folink 73 el, the folink bound by rule E at the exit steer) covers the
+  whole trip's data path, wire included. The old cycle's inter-wire was the request wire running beside the data wire
+  between units, not overhead on top of the data path: fusing moves it into the line. The single-loop test's finding
+  (12-04) holds at K = 4: the cycle is the trip's data path, and the per-stage cells are ~5-7 ns of it.
+- Crude edge model (lines x ~0.64 as v26's ouredge edge / ship, wires and cells kept): collatz64 ~-17 %, collatz ~0.
+  Not measured; ouredge would need specs of the arm's routes.
+- RTL against the C under the arm: 16 / 18 non-memory fixtures PASS (x2 and x4 forms); **ipow and sqrtsub HANG**.
+  Bisected: casts alone PASS, caps alone PASS, sibling alone PASS, caps 64 + sibling HANG on both -- a deadlock in the
+  existing _sibling_merge's check once regions may grow past 8 (not the cast code). Memory fixtures: rtl_check.sh's
+  compile lacks bd_mem2p / bd_mem_ff (its file list predates them); not run.
+- Bash was blocked ~5 min at 19:52 by EDQUOT on /home/afpga (the shared pool at 100 %, Claude Code's TMPDIR); local
+  launchers now set TMPDIR=/tmp/bot/tmp.
