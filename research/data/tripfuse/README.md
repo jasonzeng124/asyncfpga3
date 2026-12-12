@@ -94,3 +94,20 @@ Local, worktree at 48ddba26dc, this directory's tripfuse_a.sh run as tasks 9 / 1
   build with a same-firing cycle through a region (bdc/test_trip_fusion.py). After the fix: ipow 17/17, sqrtsub 13/13
   PASS; the fix changes 8 headline netlists (fill ipow iterative_division iterative_sqrt share_test_2 sqrtsub, u4 fold64
   quadrec), not collatz / collatz64.
+
+## 4-seed shipped result and the edge's limit (2026-12-12 ~20:50 UTC)
+
+| kernel (seeds) | lat_call_sum_ns arm mean (range) | v27 mean (range) | change | luts arm / v27 |
+|---|---|---|---|---|
+| collatz (1-4) | 18740 (16368-20640) | 15501 (14874-16422) | +20.9 % | 1805 / 2665 (-32 %) |
+| collatz64 (2-4) | 54310 (50628-56742) | 50358 (49782-51078) | +7.8 % | 2538 / 4131 (-39 %) |
+
+collatz64 s1 is being rerun (the first run was killed by mistake at search iteration 2). The arm loses as shipped on
+both kernels the prediction expected the most from.
+
+The edge (research/tools/ouredge/edge_task.sh on the arm's collatz s1): the trip's long lines are the region's result
+fork-output links (ulink_n94_folink 73 elements / 18.8 ns, n95 66 / 17.3 ns), which are LUT1 lines that no LUT INIT can
+shorten ("trim: kept" in corner_audit's lines.tsv), so the ladder moves only the region's own line (uori2, 42) and a
+few short ones. The edge this method can measure on the arm's routes is therefore capped near ship; it does not answer
+whether one fused trip would be fast at the edge. Answering that needs the folinks shortened by a rebuild (a different
+route, so not the ouredge method) or the sizer putting the rule-E delay on a trimmable line.

@@ -17034,3 +17034,19 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - GLS edge of the arm's collatz s1 (research/tools/ouredge/edge_task.sh, spec from mk_board_specs.py --inplace,
   BQ_FASM_REPORT=1, TC = npnr_a18 8eb763d9512916cd): running locally. Control: v26's collatz rows in
   research/data/headline38/ours_v26.tsv.
+### progress 20:48 (trip fusion, shipped: **collatz +21 % call latency over 4 seeds, collatz64 +8 % over seeds 2-4; LUTs -32 / -39 %**; RTL under the fixed arm 18 / 18 PASS; the arm's edge is capped by an untrimmable fork-output link)
+- Local pilots (48ddba26dc, tripfuse_a.sh, npnr_a18 8eb763d9512916cd), every one PASS 4/4 rule-clean EQUIVALENT, it=0:
+  collatz s1-4 lat_call_sum_ns 19410 / 18540 / 16368 / 20640, mean 18740 (v27 tasks 9-12: mean 15501, 14874-16422):
+  +20.9 %; P mean 42541 (37659-46024) vs 35633 (+19.4 %); luts 1805 vs 2665 (-32 %). collatz64 s2-4: 55560 / 56742 /
+  50628, mean 54310 vs v27 s2-4 50358 (+7.8 %); P 48564 vs 47155 (+3.0 %); luts 2538 vs 4131 (-39 %). collatz64 s1 rerun
+  (t13) still running. Prediction (2) (-20 .. -40 % on both) fails on both kernels, as shipped.
+- RTL against the C under the fixed arm (b8e47a3f7d): all 18 non-memory headline fixtures PASS (x1 / x2 / x4 forms:
+  ipow, sqrtsub, iterative_division, iterative_sqrt x1 + u4, quadrec u4, horner, branchloop, varshift x1 + u4,
+  countloop u4, xorshift x1 + u4, collatz, fold64 x1 + u4, lfsrfind, twoloops u4); collatz64 running.
+- GLS edge of the arm's collatz s1 (edge_task.sh, running): the knife-edge rule moves only 2 short lines (STABLE at
+  step 1) -- the trip's long lines are the fork-output links ulink_n94_folink (73 elements, 18.8 ns) and n95 (66, 17.3
+  ns), and corner_audit's lines.tsv says "trim: kept (no entry can be set by bits: a LUT1 line)". The ladder can move
+  only the region's line uori2 (42 el, 12.2 ns, bound by A'j) and a few short ones. So on this route the edge method
+  can remove at most ~26 % of the trip's line delay, and the folinks -- most of it -- stay at ship. Whatever EDGE it
+  reports is a bound set by which line the sizer lengthened (the last line before the exit steer, a LUT1 chain), not
+  the arm's edge. Rungs d1-d4 PASS (3349 -> 3333 cycles).
