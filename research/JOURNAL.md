@@ -16824,3 +16824,8 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - test_ce_return_lag.py: 3 q-half tests (q tighter by lag[A1] - lag[A3] = 5; plain bd_c2n none; a looser control);
   they error on e0d73d9275's ce_return, the 3 lag tests still pass.
 - Next: the 2 tasks (suite_v27 83, 90) rebuilt under the new gate (re-placed) for their v28 specs; T261's answer.
+
+### 00:03 UTC -- suite_v27 t83 / t90 rerunning locally under the q-half gate (wt_q4 at 1c5cefb765, npnr_a18 8eb763d9512916cd); prediction committed first
+- research/data/ceret/qhalf/PREDICTION.txt: both re-placed by the gate, shipped route ok, PASS 4/4 rule-clean
+  EQUIVALENT, lat_call_sum_ns within +-10 % of suite_v27's. Body: fold_v28a.sh + a q_half code check (ceretq_body.sh,
+  not a farm request). About 3 h (t83 took 2.7 h on the farm).
