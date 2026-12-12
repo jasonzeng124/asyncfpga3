@@ -16914,3 +16914,13 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   uses them); fold_stride's o' < 0 drops are documented, unchanged (T261: harmless where seen); branchloop's fold sits
   13-16 % above P (no pick); speed levers past this are the owner's (two-phase / decoupled controller, reported 12-04).
 - Local: /tmp/bot/wt_* worktrees and /tmp/bot/split, /tmp/bot/q4 hold only rebuildable outputs.
+
+### 05:36 UTC -- bqfill_v28 filed: flow v28's 114 seed-2-4 board specs rebuilt on the farm (FASM fill); fir s3's spec made
+- research/data/suite/board/v28/fir_s3.spec (+ start.vh, trims): from fold_v28a task 39 (PASS 4/4 rule-clean EQUIVALENT,
+  sdf ef2093c6; mk_board_specs.py --all --inplace --stagefix --part-env suite_v27.sh, ENV identical to fir s2's). v28 now
+  has a spec for all 152 routes.
+- Local (worktree /tmp/bot/wt_f28 at baf808a0d8, npnr_a18 8eb763d9512916cd): single_loop s2 OK at its sdf (fasm ff72e41b),
+  fir s3 OK (44808fa0), both filled; the request body run literally on task 88 OK with the FASM checked.
+- research/cluster/requests/bqfill_v28.sh: 114 tasks, 2 cores, 8G, 240 min. Prediction 114 / 114 OK (header). Then: fill,
+  and a board item for seeds 2-4 if the board's queue wants one (item 73 first). video_filter s2 still rebuilding locally
+  (times the slowest kind).
