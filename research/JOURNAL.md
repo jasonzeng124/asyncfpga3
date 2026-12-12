@@ -16897,3 +16897,20 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   each identical to sc_v28s1's (verdict and cycles) on all 38; the longest task fir s1 3.1 h. T261 Q5's open half
   (gsplit's slow PASSes unverified) is closed for item 73's routes.
 - BOARD-QUEUE item 73's checks text now cites it (its tree, e8e561fb7b, is unchanged: no seed-1 spec has changed since).
+
+### progress 05:21 (STATE OF PLAY for a fresh session; job 32542562 ends 2026-12-12 19:03 UTC, /tmp is lost)
+- **Flow: v28** = v27 (bd_c2n_split link C-element, declared on suite_v27) + whatif's split fold + search on folded
+  stride-S graphs (fold_stride.py; fold_v28a: 7 searched routes ship, none slower) + ce_return timing a split pair from
+  its O6 twin AND its q half as an entry of its own (1c5cefb765). Audited: T260 / T260b / T261 (audit/REPORT.md).
+  Headline row stays v26's (0.989 / 0.951): v27 like for like 1.001, v28's fold about -0.4 %: under the 2 % that pays
+  for an ouredge row.
+- **Board: item 73 filed** (research/BOARD-QUEUE.md, tree e8e561fb7b): v28's 38 seed-1 routes, ~10 h, supersedes 72.
+  Every spec names its trimmed fasm (two agreeing farm rebuilds); sc_v28s1 38 / 38 (slow and fast), sc_v28s1w 38 / 38
+  at the slow point on the whole netlist, bp_v28s1 38 / 38; dry run 38 / 38 (314 calls), negative control 0 / 2.
+  When the board answers: compare per call with the farm GLS (item 67: 0.950 / 0.955).
+- **Tools changed this session:** splitcorner.sh judges a point at x >= 0.5 on the whole netlist at 24 ns (gsplit beside
+  it); auto_size.sh logs a graph failing eventgraph's CHECK before searching it; test_fold_stride.py's hand-folded graph.
+- **Open, none in flight:** the v28 specs for seeds 2-4 have no FASM (fill from sc / bp rebuilds before any board item
+  uses them); fold_stride's o' < 0 drops are documented, unchanged (T261: harmless where seen); branchloop's fold sits
+  13-16 % above P (no pick); speed levers past this are the owner's (two-phase / decoupled controller, reported 12-04).
+- Local: /tmp/bot/wt_* worktrees and /tmp/bot/split, /tmp/bot/q4 hold only rebuildable outputs.
