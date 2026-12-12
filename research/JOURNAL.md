@@ -16809,3 +16809,18 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - iterative_sqrt s3 (sdf 66b49026, xray.sdf 7f386d1a) and loop_path s2 (eea8088e, e860f251) rebuilt from their v28
   specs at 1edae174e0: the audit's xray md5s exactly. Test material for a q-half reading in ce_return, if T261's answer
   asks for one.
+
+### 00:02 UTC -- ceret_gate reads a split pair's q half too (ce_return.q_half; audit T261 Q4 interim): 2 shipped v27 / v28 routes go NEG by 1 / 3 ps
+- The race (the new h must act before a return does) is the same at both outputs of the fractured LUT; the halves share
+  pins and arrivals but not pin -> output arcs (lag[x] = O5 - O6 IOPATH, -3 .. +6 ps per pin). A q glitch is a runt on
+  every latch enable it drives, so the q half is an entry of its own: loop_q = loop - IOPATH(h -> O5) + IOPATH(h -> O6),
+  return_q = arrival(p) + IOPATH(p -> O6). ceret_gate's one-loop-per-cell assumption stays true (two entries per pair).
+- Local, on v28 specs rebuilt at 1edae174e0 (worst guarded, hold only -> both halves): iterative_sqrt s3 (suite_v27 t83's
+  shipped route) +4 -> **-1 NEG**, loop_path s2 (t90's) +2 -> **-3 NEG**: the audit's own numbers (its q4_qhalf.py), same
+  cells (the $LUT6 twins), same pair counts (74 / 29). Item 73's routes: memsum s1 193 -> 191, xorshift s1 171 -> 169,
+  dot2 s1 226 -> 226, share_test_1 s1 187 -> 187 (worst is an arbiter). The audit's farm scan: only 3 builds in suite_v27
+  + fold_v28a within 12 ps guarded (t83, t90, t138 not shipped), and the q half moves a pin by at most ~6 ps: no seed-1
+  route flips.
+- test_ce_return_lag.py: 3 q-half tests (q tighter by lag[A1] - lag[A3] = 5; plain bd_c2n none; a looser control);
+  they error on e0d73d9275's ce_return, the 3 lag tests still pass.
+- Next: the 2 tasks (suite_v27 83, 90) rebuilt under the new gate (re-placed) for their v28 specs; T261's answer.

@@ -45,7 +45,10 @@ value, makes the function constant (a reset of either polarity, from INIT); cros
 Path column: the cells after q, in order; "<tb>" marks a 0 ps testbench turnaround, and the cell after it is the
 driver of the forced input net (a harness cell whose output the GLS overrides).
 Output per C-element: its worst data input (min margin), bel, loop, return, margin, class, path (cell names).
+bd_c2n_split (flow v27): the hold half X$LUT5 is the C-element found above; its q half X$LUT6 is timed as an entry of its
+own (q_half(): same pins and arrivals, O6's pin arcs), so a split pair prints two rows.
 Summary line:  CE_RETURN n_ce=.. worst_internal=.. worst_env=.. worst_port=.. n_neg_internal=.. n_neg_env=.. n_neg_port=..
+q_halves=.. (n_ce counts C-elements; the n_neg_* and worst_* figures cover both halves)
 Returns beyond loop+CAP (default 5000 ps) are not searched and print as '-'.
 """
 import argparse, heapq, json, re, sys
@@ -418,6 +421,35 @@ def analyse(adj, io, ic, ci, r, dut_prefix, cap, times=False):
     return loop, rows
 
 
+def q_half(io, ci, r, loop, rows):
+    """bd_c2n_split's q half (the $LUT6 twin, O6 = q, read by every latch enable) as an entry of its own.
+
+    The two halves share the LUT's pins, so h (O5) reaches the hold pin and a return reaches pin p at the same times
+    for both; only the pin -> output arcs differ (O5 vs O6, a few ps either way on the same pin).  The race is the same
+    at both outputs -- the new h must act before the return does -- and a q glitch is a runt on the latch enables, so
+    the q half is timed too: loop_q = loop - IOPATH(h pin -> O5) + IOPATH(h pin -> O6) (the hold loop up to h's arrival
+    at its pin, timed from q's switch as analyse() does), return_q = arrival(p) + IOPATH(p -> O6).  (2026-12-11, audit
+    T261 Q4: read from the hold half only, two shipped v27 routes sat at +4 / +2 guarded while their q half read -1 / -3.)
+    Returns (r_q, loop_q, rows_q) or None (no twin, or an arc missing)."""
+    tw, cn, out = r.get("twin"), r["name"], r.get("out", "O6")
+    tio = io.get(tw, {}) if tw else {}
+    if not tw or (r["fb"], "O6") not in tio or (r["fb"], out) not in io.get(cn, {}):
+        return None
+    qloop = loop - io[cn][(r["fb"], out)][ci] + tio[(r["fb"], "O6")][ci]
+    qrows = []
+    for x in rows:
+        y = dict(x)
+        if x["ret"] is not None:
+            if (x["pin"], "O6") in tio:
+                y["ret"] = x["arr"] + tio[(x["pin"], "O6")][ci]
+                y["margin"] = y["ret"] - qloop
+            else:
+                y["ret"] = None
+        qrows.append(y)
+    rq = dict(r, name=tw, bel=r.get("bel", "?").replace("5LUT", "6LUT"), mod=r.get("mod", "?") + "(q)", twin=None)
+    return rq, qloop, qrows
+
+
 def run(routed_json, sdf, corner, cap=5000, dut_prefix=None, all_ce=False, out=sys.stdout, tsv=None, quiet=False,
         env="tb", times=False, ff_async=None):
     adj, io, ic, ci, ces, info = build(routed_json, sdf, corner, dut_prefix, all_ce, env, ff_async)
@@ -436,12 +468,8 @@ def run(routed_json, sdf, corner, cap=5000, dut_prefix=None, all_ce=False, out=s
     worst = {"INTERNAL": None, "ENV": None, "PORT": None}
     nneg = {"INTERNAL": 0, "ENV": 0, "PORT": 0}
     res = []
-    for r in sorted(ces, key=lambda r: r["name"]):
-        a = analyse(adj, io, ic, ci, r, dp, cap, times)
-        if a is None:
-            pr("%s\t%s\tNO_LOOP_TIMING" % (r["name"], r["bel"]))
-            continue
-        loop, rows = a
+
+    def add(r, loop, rows):
         got = [x for x in rows if x["ret"] is not None]
         for cls in worst:
             cr = [x for x in got if x["cls"] == cls]
@@ -451,6 +479,19 @@ def run(routed_json, sdf, corner, cap=5000, dut_prefix=None, all_ce=False, out=s
                 nneg[cls] += m < 0
         w = min(got, key=lambda x: x["margin"]) if got else None
         res.append((r, loop, w, rows))
+
+    n_ce = n_q = 0
+    for r in sorted(ces, key=lambda r: r["name"]):
+        a = analyse(adj, io, ic, ci, r, dp, cap, times)
+        if a is None:
+            pr("%s\t%s\tNO_LOOP_TIMING" % (r["name"], r["bel"]))
+            continue
+        n_ce += 1
+        add(r, *a)
+        q = q_half(io, ci, r, *a)   # a split pair's q half: an entry of its own (its own loop), named X$LUT6
+        if q:
+            n_q += 1
+            add(*q)
     res.sort(key=lambda t: t[2]["margin"] if t[2] else INF)
     pr("#instance\tbel\tmod\tfb\trst\tpin\tloop\treturn\tmargin\tclass\tports\tpath")
     lines = []
@@ -468,7 +509,7 @@ def run(routed_json, sdf, corner, cap=5000, dut_prefix=None, all_ce=False, out=s
             f.write("instance\tbel\tmod\tfb\trst\tpin\tloop\treturn\tmargin\tclass\tports\tpath\n")
             f.write("\n".join(lines) + "\n")
     fmt = lambda v: "-" if v is None else "%d" % v
-    summ = dict(n_ce=len(res), worst_internal=worst["INTERNAL"], worst_env=worst["ENV"], worst_port=worst["PORT"],
+    summ = dict(n_ce=n_ce, n_q=n_q, worst_internal=worst["INTERNAL"], worst_env=worst["ENV"], worst_port=worst["PORT"],
                 n_neg_internal=nneg["INTERNAL"], n_neg_env=nneg["ENV"], n_neg_port=nneg["PORT"],
                 negs=[(r["name"], w["cls"], w["margin"], w["pin"], loop, w["ret"], ",".join(w["ports"]))
                       for r, loop, w, rows in res if w and w["margin"] < 0],
@@ -476,8 +517,8 @@ def run(routed_json, sdf, corner, cap=5000, dut_prefix=None, all_ce=False, out=s
                 per={r["name"]: (w["cls"], w["margin"], w["pin"], loop, w["ret"], " > ".join(w["path"]))
                      for r, loop, w, rows in res if w})
     print("CE_RETURN n_ce=%d worst_internal=%s worst_env=%s worst_port=%s n_neg_internal=%d n_neg_env=%d "
-          "n_neg_port=%d" % (len(res), fmt(worst["INTERNAL"]), fmt(worst["ENV"]), fmt(worst["PORT"]),
-                             nneg["INTERNAL"], nneg["ENV"], nneg["PORT"]), file=out)
+          "n_neg_port=%d q_halves=%d" % (n_ce, fmt(worst["INTERNAL"]), fmt(worst["ENV"]), fmt(worst["PORT"]),
+                                         nneg["INTERNAL"], nneg["ENV"], nneg["PORT"], n_q), file=out)
     return summ
 
 

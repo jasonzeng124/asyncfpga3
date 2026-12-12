@@ -6,7 +6,8 @@ cells/verify/skew.py applied the way a race is guarded there:
     guarded = GUARD_LO * return - GUARD_HI * loop
 (the return is the path that must be late, so it may run GUARD_LO of its predicted delay; the cell's own feedback loop
 must be early, so it may run GUARD_HI of it).  The worst pin by raw margin is also the worst by guarded margin (one
-loop per cell), so ce_return's per-cell row is all this needs.
+loop per cell), so ce_return's per-cell row is all this needs.  A bd_c2n_split pair is two entries (ce_return.q_half: the
+hold half X$LUT5 and the q half X$LUT6, each with its own loop), so that stays true; n_neg_guarded counts entries.
 Why a gate (adopted 2026-12-09, auto_size.sh build(), unconditional): a negative return lets an input change before the LUT's own feedback holds its new output (a runt; the
 GLS's metastability model absorbs it, silicon's answer is board item 2, H_RUNT, never run).  research/data/ceret/
 srcfork/README.md: after the literal-link fix, 3 of 32 routes still had a negative guarded internal return, every one a
@@ -51,8 +52,8 @@ def main():
     g = lambda v: GUARD_LO * v[4] - GUARD_HI * v[3]   # v = (cls, margin, pin, loop, return, path)
     name, w = min(rows, key=lambda t: g(t[1]))
     nneg = sum(1 for _, v in rows if g(v) < 0)
-    print("CERET_GATE %s n_ce=%d worst_raw=%d worst_guarded=%.0f n_neg_guarded=%d cell=%s loop=%d return=%d" % (
-        "NEG" if nneg else "ok", s["n_ce"], min(v[1] for _, v in rows), g(w), nneg, name, w[3], w[4]))
+    print("CERET_GATE %s n_ce=%d worst_raw=%d worst_guarded=%.0f n_neg_guarded=%d cell=%s loop=%d return=%d q_halves=%d" % (
+        "NEG" if nneg else "ok", s["n_ce"], min(v[1] for _, v in rows), g(w), nneg, name, w[3], w[4], s.get("n_q", 0)))
     return 1 if nneg else 0
 
 
