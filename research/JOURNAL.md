@@ -17802,3 +17802,6 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - It compares against tripsplit3_a / tripcut_a / tripfuse_a / suite_v27 on the same task numbers. Expected, from the
   local x4-forced rows: fold64, horner, varshift and iterative_sqrt ship x4 at 0.77-0.91 of their x2; lfsrfind
   ships x2.
+### progress 17:56 (iterative_sqrt s3 with x4 forced: 3876 ns, 0.90 of the arm's x2 4320; v28 lat_call_sum_ns=4392 form=x2 )
+- PASS 4 / 4, rule clean, EQUIVALENT. iterative_sqrt x4 / x2: s1 0.91, s3 0.90. s2 runs through X4_ALWAYS itself.
+- Farm: tripcut_a submitted (running); x4all_a has no status.txt yet (filed 17:52).
