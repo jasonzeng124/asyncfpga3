@@ -18013,3 +18013,11 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   - X4_ALWAYS: same vectors / corner / checks for both forms, and a possible selection-on-margin risk;
   - comp_ab.py's byte-identity claim for the kernels where tripcut_a's rows stand in.
 - Carrying on meanwhile: x4all_a / x4all_b, forkdd_a, tfedge_cut1 on the farm.
+### progress 21:29 (comp_ab.py's stand-in checked: =3 changes exactly its 6 kernels' 8 forms; the other 39 emit identically)
+- research/data/tripfuse/split3_ident.txt: every suite kernel-form emitted under the arm with and without
+  BDC_TRIP_SPLIT=3.
+  - Changed: countloop x2 / x4, horner x2 / x4, image_resize, share_test_2, twoloops x4, varshift x4.
+  - The other 39 are the same.
+  - Every changed one is a kernel whose composition row comp_ab.py takes from x4all_a / x4all_b / tripsplit3_a.
+- So tripcut_a's rows stand in correctly for the rest. (X4_ALWAYS acts only where frontend_u4 has the kernel, and those
+  9 come from x4all_*.) This is audit question 4's claim, checked here too.
