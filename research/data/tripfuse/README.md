@@ -464,3 +464,26 @@ kernels. The arm + cut column waits for tripcut_a.
   - Stub test: research/tools/suite/test_suite_x4_always.sh.
   - Its farm A/B is research/data/tripfuse/x4all_a.request.sh (start-tested locally, not filed: it waits for tripcut_a
     to run).
+
+## The GLS edge, arm against v28: level (geomean 1.000 over 140 pairs) (2026-12-13 18:05 UTC)
+
+The parts tfedge_v28 / v28vf and tfedge_arm / arm2 / armvf / arm3 / arm4 (edge_tasks.txt) are all done.
+- Every route's own lines were trimmed in GLS until the first failure (lat_edge).
+- Same kernel, same seed, the arm's edge over v28's: edge_pair.py; output edge_arm_v28.txt.
+- 140 pairs (35 kernels x 4). Status EDGE on all of them, except the arm's while_loop_3 s4: EDGE-AT-FLOOR (no failure
+  down to the floor, so its lat_edge 1116 is an upper bound; ship_repro=different(398)).
+
+Geomean 1.000 over all pairs, against 0.958 for the shipped latency. At the edge the arm is level with v28: its shipped
+gain is the sizing's, not the circuit's. Per kernel (geomean of 4):
+
+| edge arm / v28 | kernels |
+|---|---|
+| < 0.90 | varshift 0.745, ipow 0.800, sumi3_mem 0.827, quadrec 0.836, lfsrfind 0.864, video_filter 0.869, xorshift 0.881, iterative_division 0.882, nested_loop 0.892 |
+| 0.90-1.10 | 20 kernels |
+| > 1.10 | collatz 1.608, sqrtsub 1.558 (s1 4.08), collatz64 1.372, countloop 1.272, share_test_2 1.162, fold64 1.146, while_loop_3 1.116 |
+
+- The losers are the kernels whose arm routes carried lap pads (collatz, collatz64, sqrtsub, countloop) or one long
+  fused line (share_test_2).
+- The cut and the split fixed those on the shipped side: collatz 0.71, collatz64 0.60, sqrtsub s1 0.74, share_test_2
+  0.73 of v28.
+- The edge of the arm + cut (+ split) has not been measured. These rows do not speak for it.

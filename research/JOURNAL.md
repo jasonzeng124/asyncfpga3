@@ -17814,3 +17814,14 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   X4_ALWAYS's reason: try x4 after every passing x2 and ship the faster. The cost is one more flow per x4-capable
   kernel.
 - The free local slot is left idle: x4all_a covers the remaining seeds on the farm.
+### progress 18:00 (the arm's GLS edge against v28's: level, geomean 1.000 over 140 pairs; x4all_a waiting behind tripcut_a)
+- All 7 edge parts are done; pairing in research/data/tripfuse/edge_pair.py / edge_arm_v28.txt. 139 EDGE / EDGE pairs,
+  plus the arm's while_loop_3 s4 EDGE-AT-FLOOR (an upper bound).
+- Edge arm / v28, geomean 1.000, against the shipped column's 0.958.
+  - Best: varshift 0.745, ipow 0.800, sumi3_mem 0.827, quadrec 0.836, lfsrfind 0.864.
+  - Worst: collatz 1.608, sqrtsub 1.558, collatz64 1.372, countloop 1.272, share_test_2 1.162, fold64 1.146,
+    while_loop_3 1.116.
+- So the arm alone does not make the circuit faster at its own edge. Its losers are the lap / long-line kernels that
+  the cut and the split fix on the shipped side. Their edge under the cut is not measured.
+- Next for the edge: tripcut_a's routes, once they land, as the same parts.
+- Farm: tfedge_v28 done; tripcut_a running; x4all_a waiting (200 cores).
