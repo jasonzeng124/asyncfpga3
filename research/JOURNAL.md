@@ -17383,3 +17383,9 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   - skew.py with the knob unset is byte-identical;
   - each rebuild must hit its spec's sdf, or the task reports REBUILD-FAILED.
 - tfedge_v28 (136) and tripcut_a (140) wait on the account's 250-task farm limit.
+### progress 07:19 (the arm + cut's collatz s1 rebuilds byte for byte from its spec)
+- board_rebuild.sh research/data/tripfuse/board_cut/collatz_s1.spec (npnr_a18 8eb763d9512916cd, tree a0ef9429a2):
+  - It hit the spec's sdf 1fbb40b9, so the in-nextpnr sizer with BD_SKEW_GATE_LAPS_OFF=1 from the spec's ENV
+    reproduces the route. The trimmed fasm is b2c0e2e5, now filled into the spec.
+  - The run's "rc=1" is only the placeholder FASM, refused before the fill.
+- Corner (splitcorner) and back-pressure (bpcheck) checks are running on all 5 board_cut specs, 2 at a time.
