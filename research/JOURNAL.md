@@ -17332,3 +17332,15 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   - The shared line covers only the outputs without a fork-output link.
   - Each fork-output link's own line (in series after it) covers its own output's remaining path.
   - Whether the in-place sizer keeps that split is the question; a local run of share_test_2 s2 will show it.
+### progress 06:35 (per-output placeholders for fused regions tried on paper and dropped; a lead, not a knob)
+- share_test_2's arm region uaddi6 has two results: the store value w_n102 (shifts and multiplies, the long path) and the
+  loop-carried acc w_n113 = acc + i + 123456 (2 adds). acc goes out through ulink_n108_folink. The store value goes to
+  ulink_n99, which is a 2-stage bd_pipe.
+- A BDC_FUSE_PEROUT draft split the placeholders: the shared line covers outputs with no single-stage line of their
+  own, and each output's single-stage link covers its own remainder.
+- It changes nothing here. The slow output's line is a pipe, and a pipe's stage 1 closes as soon as stage 2 opens, so
+  a remainder there does not protect the capture. Only a single-stage bd_link holds its latch open until its consumer
+  acknowledges, which is what makes the series argument work. The draft was reverted (never committed).
+- The lead, for later: keep a loop-carried value's cone out of the trip's big region (a fusion policy), or give the slow
+  result its own single-stage link. Either needs a route to judge, and the in-place sizer's choice of which line in a
+  series to pad is a second unknown.
