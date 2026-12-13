@@ -17741,3 +17741,14 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - Against v28 (5208 / 5148 / 4962 / 5310): 0.819 / 0.874 / 0.863 / 0.862. Against the arm's x4: 0.881 / 0.928 /
   0.871 / 0.912. Against =3's shipped x2: 0.769-0.782.
 - Started: varshift s3 / s4 with x4 forced (tasks 135 / 136; s2 is running), for 4 seeds there too.
+### progress 15:52 (X4_ALWAYS=1 in suite_x4.sh, opt-in: x4 tried after every passing x2, shipped only if faster; unset byte-for-byte the old choice)
+- Why: under trip fusion the oshare gate (>= 0.5, fitted on v25's unfused routes) kept x2 where x4 is faster (seed-1
+  and 4-seed rows above). Also, suite_x4.sh as it was ships a PASSING x4 even when it is slower, which would have
+  shipped lfsrfind s1's 6330 over 5766.
+- X4_ALWAYS=1: no oshare gate (oshare is still computed and printed when the cycle file exists). x4 ships only if it
+  PASSES with a smaller lat_call_sum_ns; otherwise x2 ships, with " x4=slower x4_lat_call_sum_ns=.. x4_sdf=..".
+- Unset: the script takes the old path unchanged.
+- research/tools/suite/test_suite_x4_always.sh, on stubs (no route): unset, old and new agree on 4 cases, and 7 checks
+  of the choice pass, exit 0. Negative control (the old script under the same test): 4 FAIL, exit 1.
+- Not filed: the farm A/B (=3 + X4_ALWAYS=1 on fold64, horner, iterative_sqrt, lfsrfind, varshift x 4) waits until
+  tripcut_a has started, so that it cannot take cores ahead of it.
