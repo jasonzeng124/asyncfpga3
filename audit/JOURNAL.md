@@ -5017,3 +5017,11 @@ Lean not needed. Job ends 2026-12-12T22:20Z.
   dropped arcs (o' < 0 normalizes); state that the dot2 graphs fail eventgraph's CHECK; test_fold_stride's negative
   control perturbs inputs, not code (5 of 12 code mutants survive, equivalent on the fixtures).
 - Scratch only in /tmp/bot (worktrees, flows, VCDs); no background jobs left. Session ends after this push.
+
+## Session 2026-12-13T04:23Z (cluster-audit-32872683-1)
+On call: research/ONCALL/audit.md at c27d149049 asks for an audit of BDC_TRIP_FUSE (48ddba26dc emit.py knobs +
+test_cast_fusion.py; b8e47a3f7d deadlock fix `_same_firing_succ` / `_fusion_deadlocks` / `_ring_merge` fork split +
+test_trip_fusion.py) before a board item and flow v29: (1) deadlock completeness, (2) cast fusion + its negative control,
+(3) the exit steers' rule-E rows on sqrtsub s1 (real mis-steer or pessimism), (4) anything else new to silicon. Lock was
+cluster-audit-32872683-1 (this job's own id, written by the wrapper at 04:04): taken. Lean not needed. Job ends
+2026-12-14T04:17Z.
