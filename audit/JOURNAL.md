@@ -5120,3 +5120,19 @@ cluster-audit-32872683-1 (this job's own id, written by the wrapper at 04:04): t
   - Those refusals are correct (a real same-firing cycle); the merges just do not check before merging.
 - An audit pkill (pattern too wide) stopped fuzz_run.sh's phase-1 xargs at about tf154. fuzz_resume.sh runs the 434
   missing jobs.
+### progress 05:3x
+- **Incidental, pre-existing (v28, not the arm): bdc emits an undriven channel for an op whose operands are all
+  constants.**
+  - BASE hangs on 6 fuzz fixtures (tf86 / 106 / 125 / 142 / 153 x2 plain, tf28 force-mc). out0's request goes x; the
+    hang is the same under jitter seeds 1 and 2 and with a 5 us bench response; TF passes 4 of the 6.
+  - Traced on tf86 (VCD): the frontend's x2 form keeps `%432 = andi %430, %431` with both operands constants (false /
+    true, on different control tokens). compute_fusion folds both and absorbs both constant nodes.
+  - Its safety net (emit.py ~1284, "Expected to never trigger on a real kernel (the frontend already constant-folds
+    const-op-const ...)") then un-folds one constant back into a live channel. Its producer was absorbed and is never
+    emitted, so n430_req is never driven (z from t=0). At reset release (92208 ns) the region's join goes x, and so does
+    out0's request.
+  - The same in all 6: each BASE netlist has request nets used once only (a port connection, no driver). None of the
+    other 544 emitted netlists has one.
+  - Exposure: constconst.py finds such ops in 23 frontend outputs, all the audit's random kernels; 0 in research/data's
+    213 .mlir and in research's own frontend builds. A kernel that hits it hangs (visible), never answers wrong.
+  - (res/basehang_tf86_undriven.txt)
