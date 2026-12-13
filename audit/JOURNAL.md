@@ -5177,3 +5177,24 @@ job): taken. Lean not needed. Job ends 2026-12-14T07:04Z.
 - Cells (Q2 / Q3): bd_steer = LUT6_2 INIT 8888_8888_2222_2222 (O6 req1 = req & s, O5 req0 = req & ~s), ack = LUT2
   ack0 | ack1 (no s). bd_mux uj0 INIT 0xAE08: j0 rises only on ~s & ctl_req & x_req; with ctl_req low j0 does not depend
   on s (all 4 entries checked); uj1 the mirror. bdc_muxnN: sel[k] = ctl_req & (s == k) into bd_c2.
+### progress 08:2x
+- **collatz s1, arm + cut (tripcut_a task 9) rebuilt from clean at 16f9067b43: sdf 1fbb40b9, P 24114, lat sum 10938, PASS
+  4 / 4: byte-identical to research's local pilot (local_cut/t9_tripcut2_result.txt).** sqrtsub s1 (task 121) still routing.
+- Own select monitor (audit/t263/gen_selmon.py): every bd_steer's two LUTs (O5 req & ~s, O6 req & s) and every bd_mux's uj0
+  / uj1, found from nextpnr's routed json (cell -> BEL) and names.map (BEL -> decoded cell), role pins read from each
+  decoded LUT's OWN physical INIT (all assignments tried over its live pins; O6 / uj1 symmetric, resolved by O5 / uj0's
+  nets). It watches the ICBUF outputs, i.e. what each LUT sees after the routed wire: RISK = s moves while the LUT's gate
+  (steer req / mux ctl_req) is high; MIN = least s-stable time at a gate rise. collatz s1: 18 LUTs (6 steers, 3 muxes).
+  Runner audit/t263/gls_mon.sh (bench_gate.sh builds the env and gives research's verdict; own compile + run + own
+  oracle). Own oracle for col18.hex (Python Collatz from kernels/collatz/collatz.c) = suite exp.txt 17 / 17. Running at
+  max / min / worst / draw:1 / draw:2.
+- Q1 emission diff (header path normalised; the md5 of the dut.v with emit1.sh's path rewritten to run1.sh's), 456
+  fixtures x BASE / TF at 16f9067b43 vs T262's campaign at c27d149049 (audit/t263/res/cmp_emit_partial.txt, 3 slow
+  emissions still running):
+  - BASE: byte-identical on every fixture except exactly the 9 BASE hangs (tf86 / 106 / 125 / 142 / 150 / 153 / 222 / 238
+    plain, tf28 fmc), which changed (e0c79417c5).
+  - TF: byte-identical on every fixture that emitted before, except exactly the 4 hangs (tf7 / 49 / 203 / 227 fmc), which
+    now emit a different partition WITHOUT the fallback (the ring merge's chain-aware walk stops the bad merge).
+  - All 48 earlier self-wait refusals done so far emit, every one by the fallback (the stderr line).
+  - So the T262 verdicts carry over to every unchanged DUT (same netlist, same bench, same oracle). RTL running on the
+    165 jobs that changed: 9 BASE plain, 52 TF x (plain, j1, NEG).
