@@ -291,10 +291,15 @@ ns.
 |---|---|---|---|---|---|
 | sqrtsub s1 | 3420 (P 23594) | 13488 (P 115752) | 4602 | 0.74 | new, PASS 4 / 4 draws, rule clean |
 | collatz s4 | 11844 (P 25626) | 20640 (P 46024) | 16422 | 0.72 | new, PASS 4 / 4 draws, rule clean |
+| collatz s1 | 10938 | 19410 | 15510 | 0.71 | new, PASS 4 / 4, rule clean (tripcut_a.sh at 792507b05b) |
+| collatz s2 | 11172 | 18540 | 14874 | 0.75 | new, PASS 4 / 4, rule clean (tripcut_a.sh at 792507b05b) |
+| collatz s3 | 10296 | 16368 | 15198 | 0.68 | new, PASS 4 / 4, rule clean (tripcut_a.sh at 792507b05b) |
 | share_test_2 s2 | 6210 (P 37870) | 6210 | 5274 | 1.18 | identical to the arm's (sdf e9c38aca) |
 | countloop s4 | running | 3120 | 2316 | | |
 | xorshift s1 | 8274 (x4, P 14318) | 8292 (x4) | 8616 | 0.96 | new route (sdf 7f421218), PASS 4 / 4; its x2 stage P 15306 vs the arm's 14842, one sample |
 
+- collatz over 4 seeds, arm + cut / v28: geomean 0.713, range 0.677-0.751. The arm alone is 1.21.
+- Result lines are in local_cut/.
 - "Rule clean" in this table is judged by the cut rule itself. The GLS draws are the independent check.
 - share_test_2 loses for another reason, the fused region's one matched delay (journal 12-13 06:33).
 

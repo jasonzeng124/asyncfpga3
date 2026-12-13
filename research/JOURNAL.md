@@ -17353,3 +17353,14 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - It queues behind tfedge_v28 and tfedge_arm, which wait for 200 free cores, so it will likely land after this job
   ends (19:07). The A/B to read: ab_tf.py's form, tripcut_a vs tripfuse_a vs v28 per task.
 - research/data/tripfuse/README.md gains the section "Audit T262 and the lap cut" (pilot table).
+### progress 07:02 (collatz at 4 seeds with the lap cut: 0.713 of v28, where the arm alone was 1.21)
+- collatz s1-3 under tripcut_a.sh itself (local, worktree 792507b05b), plus s4 from the pilot:
+  - all PASS 4 / 4 draws, rule clean under the cut, bits EQUIVALENT;
+  - latency sum, arm + cut / arm / v28: s1 10938 / 19410 / 15510, s2 11172 / 18540 / 14874, s3 10296 / 16368 / 15198,
+    s4 11844 / 20640 / 16422;
+  - arm + cut / v28: geomean 0.713, range 0.677-0.751.
+- Result lines: research/data/tripfuse/local_cut/. Table: README "Audit T262 and the lap cut".
+- Running locally under tripcut_a.sh: countloop s1-3, plus s4 from the pilot.
+- Farm: tripcut_a is waiting (200-core cap) behind tfedge_v28 and tfedge_arm.
+- Not shown: the audit's review of the cut (on call); the edge of these routes; the cut on the kernels that did not lose
+  (only xorshift s1 so far: 0.96 of v28, the arm 0.96).
