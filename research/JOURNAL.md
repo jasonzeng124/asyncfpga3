@@ -17902,3 +17902,17 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - BDC_FORK_DEDUP RTL: fold64 x4 on the final code PASS 10 / 10, 1876 cycles against the arm + cut's 1886. Its netlist
   has no repeated input left, and no fork19. Changed kernel-forms PASS against the C: 18 / 18
   (research/data/tripfuse/forkdedup/rtl.txt).
+### progress 19:25 (first fork dedup route: iterative_division s1 1.015 of the arm + cut, LUTs -13 %; first arm + cut edge: fill s1 = the arm's)
+- forkdd_a task 77, iterative_division s1, local at 6ae9ecda73: PASS 4 / 4, rule clean, EQUIVALENT, x2.
+  - Latency sum 7668 against tripcut_a's 7554 (1.015), tripfuse_a's 7728, v27's 10980.
+  - P 23564 against 23875. LUTs 3866 against 4433 (-13 %).
+  - One seed: the speed is level within scatter. The LUT drop is the three forks' outputs, input links and join inputs
+    removed (fork12 alone was 9 -> 1).
+  - research/data/tripfuse/forkdedup/local/t77_result.txt.
+- tfedge_cut1's start test, fill s1 (arm + cut), finished: EDGE.
+  - lat_edge 1212 = lat_ship; the first knife-edge trim (ke1, 15 lines) fails.
+  - The arm's fill s1 edge (tfedge_arm task 23) is 1212 too. v28's (tfedge_v28 task 25) is 1104.
+  - So cut / arm 1.000 (prediction 0.95-1.05) and cut / v28 1.098: one pair.
+  - research/data/tripfuse/edge_cut_local/t16_fill_s1.txt.
+- Still running locally: forkdd_a t20 (countloop s4), tripsplit3_x4a t82 (iterative_sqrt s2 under X4_ALWAYS).
+- Farm: tripcut_a 90 / 140; x4all_a running; forkdd_a and tfedge_cut1 waiting for cores.
