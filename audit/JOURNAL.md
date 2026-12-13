@@ -5144,9 +5144,11 @@ cluster-audit-32872683-1 (this job's own id, written by the wrapper at 04:04): t
   - Q3 rule-E rows OVERSTATED as pessimism: laps; GLS E2 passes at 5 corners, the E4 control mis-steers.
   - Incidental REFUTED: the safety net emits an undriven channel (9 BASE hangs).
   - Q2 casts CONFIRMED.
-- Still running when written (numbers in REPORT are as of 06:1x; no verdict depends on them): fuzz phase-1 tail
-  tf277-292 and NEG runs (/tmp/bot/t262/results.txt), fix_run NEG tail. If a later read changes a count, update the
-  "Random campaign" bullet; a new TF-only hang or wrong value would need a row.
+- 06:5x: the campaign is complete for BASE and TF on all 441 fixtures, and fix_run is done; REPORT counts updated.
+  - TF on the 273 fixtures v28 runs right: 224 PASS, 44 refused, 4 hang (tf7 / 49 / 203 / 227).
+  - Jitter: 208 / 208 PASS. NEG: 62 / 62 fail.
+  - No new TF-only hang or wrong value after 06:1x.
+  - A few long NEG / jitter reruns were still going; they add only NEG and jitter counts.
 - Not done / UNVERIFIED: collatz / countloop / share_test_2's rule-E rows; tf203 / tf227's chain order; whether vvp's
   buffering also lost research's BENCHRES lines.
 - Scratch trees (not committed): /tmp/bot/rsfix (weighted-cap patch), /tmp/bot/t262rb (the sqrtsub s1 rebuild),
