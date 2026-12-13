@@ -17736,3 +17736,8 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - x4 / x2 under fusion so far, seed 1: horner 0.78, varshift 0.79, iterative_sqrt 0.91, lfsrfind 1.10. fold64 is
   running; horner s2 / s4 x4 are running.
 ### progress 15:27 (waiting: fold64 s1 x4 (2.5 h in), horner s2 / s4 x4, varshift s2 x4; tfedge_v28 59 / 136 on the farm, tripcut_a behind it)
+### progress 15:51 (horner =3 with x4 forced, 4 seeds: 0.854 of v28 (0.819-0.874), 0.898 of the arm's x4; the x4 rule's x2 is 1.103)
+- s2: 4500 ns, P 32327. s4: 4578 ns, P 33518. Both PASS 4 / 4, rule clean, EQUIVALENT. s1 / s3 were 4266 / 4284.
+- Against v28 (5208 / 5148 / 4962 / 5310): 0.819 / 0.874 / 0.863 / 0.862. Against the arm's x4: 0.881 / 0.928 /
+  0.871 / 0.912. Against =3's shipped x2: 0.769-0.782.
+- Started: varshift s3 / s4 with x4 forced (tasks 135 / 136; s2 is running), for 4 seeds there too.

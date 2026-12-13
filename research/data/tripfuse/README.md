@@ -448,7 +448,9 @@ kernels. The arm + cut column waits for tripcut_a.
   - With x4 forced (local, tripsplit3_x4.sh = the same body, suite_x4.sh's x4 branch only), seed 1: 4266 ns, 0.82 of
     v28, 0.88 of the arm's x4.
   - Seed 3: 4284 ns, 0.86 of v28, 0.87 of the arm's x4.
-  - Seeds 2 and 4 are running.
+  - Seed 2: 4500 ns (v28 5148, the arm's x4 4848). Seed 4: 4578 ns (5310, 5022).
+  - Over 4 seeds, horner =3 at x4: 0.854 of v28 (0.819-0.874), 0.898 of the arm's x4, 0.775 of its own shipped x2.
+    All PASS 4 / 4, rule clean, EQUIVALENT.
 - **The x4 rule on fused routes**, forced x4 against the shipped x2, seed 1. Kernels emitted as by the arm:
   - lfsrfind: 6330 vs 5766 (1.10, the rule was right);
   - iterative_sqrt: 4068 vs 4470 (0.91; not tried for "no share"; 0.88 of v28).
