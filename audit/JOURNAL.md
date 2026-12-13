@@ -5198,3 +5198,23 @@ job): taken. Lean not needed. Job ends 2026-12-14T07:04Z.
   - All 48 earlier self-wait refusals done so far emit, every one by the fallback (the stderr line).
   - So the T262 verdicts carry over to every unchanged DUT (same netlist, same bench, same oracle). RTL running on the
     165 jobs that changed: 9 BASE plain, 52 TF x (plain, j1, NEG).
+### progress 08:5x
+- **sqrtsub s1, arm + cut (task 121) rebuilt from clean at 16f9067b43: sdf eb5c08b4, P 23594 = research's pilot
+  (local_cut/t121_glpilot_result.txt, built at 66f1082df3 under the all-select-gates cut).** So c067baa937's narrowing
+  to bd_steer leaves this route byte-identical too.
+- Own GLS + select monitor so far (own oracle, audit/t263/gls_mon.sh):
+  - collatz s1 (18 LUTs: 6 steers, 3 muxes): max / min / worst all PASS 17 / 17, RISK 0. Least select-stable time at a
+    gate rise: 864 / 285 / 331 ps, all at a bd_mux uj0.
+  - sqrtsub s1 (24 LUTs): max PASS 13 / 13, RISK 0, least 748 ps (umux0.uj1).
+- Negative control for the monitor: collatz s1 with uori2's matched line (42 elements) collapsed after element 4
+  (q3/sdf_shrink.py on xray.sdf), SLOW_MAX. research's bench: 5 of 17 calls HANG with x data.
+  - Its judge then CRASHES (bench_gate.sh's python: int('X', 16) on mism_st) instead of printing FAIL. That is minor: the
+    script exits non-zero and there is no PASS line. My selmon_sum.py had the same parse; fixed.
+  - The monitored run is still going.
+- Q1 extras:
+  - The 49 fixtures where the arm falls back emit a TF DUT byte-identical to the BASE DUT (header line dropped). So the
+    fallback builds exactly what the base flow builds. tf20 is still running.
+  - NEG therefore passes there: the cast negative control has nothing fused to act on. That is a vacuous control on
+    fallback functions, not a lost catch.
+  - 4 frontend runs hung in dynamatic-opt for over 1 h (tf2 / 101 / 231 / 233, none in T262's set): killed.
+  - tf178 / tf181 got through the frontend this time (T262 lost them): RTL BASE / TF / j1 / NEG queued, with tf20.
