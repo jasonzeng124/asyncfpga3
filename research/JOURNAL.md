@@ -17671,3 +17671,25 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   - So the x4 rule's split of a cycle into O and D does not carry over to fused routes as it is.
 - Comparison script: /tmp/bot/scratch/ts3/cmp.sh (farm rows, local reruns, task 114 from the =1 pilot). arm + cut
   rows wait for tripcut_a.
+### progress 11:48 (tripsplit3_a 15 / 24 + 2 local: image_resize 4 seeds 0.81-0.88 of v28, share_test_2 s1 / s2 0.71 / 0.79; horner 1.06-1.13 through the x4 choice; varshift x2 = arm + cut there, 1.00-1.16 of the arm)
+- =3 / v28 (latency sum; v27 = v28 on these kernels), all PASS rule clean EQUIVALENT:
+  - image_resize s1-4: 0.880 / 0.844 / 0.822 / 0.808 (the arm 1.01 / 1.06 / 1.04 / 0.99).
+  - share_test_2 s1 (local rerun of task 113): 3906 ns, 0.711. s2 (the =1 pilot): 0.788.
+  - horner s1-4: 1.060 / 1.128 / 1.104 / 1.121. All x2: the x4 rule (oshare 0.31-0.36 < 0.5) does not try x4. The arm
+    took x4 on all 4 (4842-5022).
+  - twoloops s2: 3822 (x4) against the arm 3810 and v28 3792.
+  - varshift s1-4: 0.724 / 0.704 / 0.709 / 0.819. Against the arm: 1.003 / 1.054 / 1.089 / 1.161.
+- varshift's x2 emission under =3 is the arm's byte for byte (only its x4 changes), so these rows are arm + cut rows
+  on x2. What makes the difference:
+  - s4: the fused region uxori7's line is 29 elements against the arm's 14. Rule A binds it on the round-1 route: data
+    path 7.9 ns against 5.5 ns.
+  - Round 0 already diverges, because nextpnr's in-place sizer runs the rule with the cut. On s1-3 uxori7 is 20-23
+    against 16-21.
+  - Under the cut 4 lines per route are "on no measured constraint: kept" (~1.7-2.1 ns in all: two fork-output links
+    and control_merge2's olink / rlink), against 0-1 under the arm. The sizer keeps such a line at its current size.
+    None of them is on the critical cycle here.
+  - Read as route scatter between two size vectors plus a mild cost, not a rule defect. tripcut_a has the cut's own
+    4-seed rows on all 35 kernels.
+- Local now: horner s1 / s3 under =3 with x4 FORCED (tripsplit3_a.sh's body, suite_x4.sh's x4 branch only; one
+  worktree each, wt_h4a / wt_h4b at 06a3b8a508). The question: does the split's x4 beat the arm's x4 (4842 / 4920)?
+- Farm: tfedge_arm done; tfedge_v28 and tripcut_a still waiting for 200 free cores.
