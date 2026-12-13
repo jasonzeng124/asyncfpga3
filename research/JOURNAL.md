@@ -17717,3 +17717,8 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
     is the D the rule counts.
 - So "always try x4 under fusion" is not right as stated: x4 won on horner (0.78 of its x2) and lost on lfsrfind s1
   (1.10). fold64, iterative_sqrt and varshift s1 are still running.
+### progress 14:08 (iterative_sqrt s1 with x4 forced: 4068 ns against the shipped x2 4470, 0.91; v28 lat_call_sum_ns=4608 form=x2 )
+- iterative_sqrt s1 under =3 (= the arm's emission), x4 forced: PASS 4 / 4, rule clean, EQUIVALENT, 4068 ns. The arm's
+  x2 was 4470; x4 was not tried because the x2 route had "no share".
+- x4 under fusion so far: horner wins (0.78 of x2), iterative_sqrt wins (0.91), lfsrfind loses (1.10). fold64 and
+  varshift s1 are still running.
