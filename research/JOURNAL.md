@@ -17980,3 +17980,13 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - tripcut_a 135 / 140 (cut_ab_rows_partial.tsv): 33 kernels with 4 / 4 seeds. cut / v28 geomean **0.907**, cut / arm
   0.942, arm / v28 0.963. No row is not PASS-clean.
 - x4all_a 9 / 20; tfedge_cut1 started on the farm.
+### progress 21:27 (filed x4all_b: the v29 candidate composition on countloop, quadrec, twoloops, xorshift)
+- The candidate composition: flow v28 + BDC_TRIP_FUSE=1 + BD_SKEW_GATE_LAPS_OFF=1 + BDC_TRIP_SPLIT=3 + X4_ALWAYS=1.
+  - It differs from tripcut_a (the arm + cut) only where =3 changes the netlist (6 kernels) or where X4_ALWAYS can pick
+    another form (the 9 suite kernels with an x4 fixture).
+  - Covered already: x4all_a (fold64, horner, iterative_sqrt, lfsrfind, varshift) and tripsplit3_a (image_resize,
+    share_test_2: no x4 form).
+  - x4all_b covers the rest: countloop, quadrec, twoloops, xorshift x 4 seeds (16 tasks, 720 min).
+  - Body: x4all_a's from KS= on, but the RQ line. That body runs on the farm (9 / 20 PASS) and had a full local run
+    (task 85).
+- Fork dedup stays out of the composition: level on time (1.002 at 32 / 48), lower on area.
