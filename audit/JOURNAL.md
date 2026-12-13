@@ -5101,3 +5101,22 @@ cluster-audit-32872683-1 (this job's own id, written by the wrapper at 04:04): t
   - fix_run.sh is re-running all 21 self-wait refusals under the patch (emit + RTL TF / j1 / NEG).
 - Fuzz at ~125 / 300 seeds (tally.py). So far: TF vs BASE, 99 both PASS; 14 + 2 TF refused (self-wait); 2 TF hang
   (tf7, tf49). Not the arm: tf28 BASE hang, tf95 the same wrong value in both arms.
+### progress 05:2x
+- E2 (only the lap pads collapsed) at worst / draw:1 / draw:2 / min: PASS 7 / 7, RISK 0, select stable >= 1056 / 1098 / 965 /
+  726 ps (res/gls_mon_e2_*). At worst the region's request rises only 98 ps after the exit bit settles (its own line, the
+  same in the shipped route); 5723 ps at max.
+- Q2's rtl_check question: research's own case rerun with RTL_TBATCH=20000 gives `collatz rtl FAIL 9/17` in 82 s (8 calls
+  HANG at 1665 clocks; res/rtl_check_collatz_negctl_tbatch20us.txt). Each hung 20 us batch costs about 9 s of wall time,
+  so it is a livelock, not a deadlock (a dead DUT would cost ms). At the default 400 us per hung call, research's timeout
+  killed vvp before its verdict.
+- Q1 extras: lazy_fork appears only in LSQ forms (bdc refuses those). Fused regions stay in one basic block: 0 of the
+  2899 multi-member regions in all TF emissions spans two (region_bbs.py).
+- tf95 (both arms, the same wrong word): the kernel has signed overflow (UBSan); clang -O2 gives the RTL's 0000e119 and
+  the oracle's gcc -fwrapv gives 012f10b4. An oracle artifact of fuzz2.py, not bdc.
+- Refusals under the weighted-cap scratch patch: tf111 / 120 / 122 / 144 now emit and PASS (plain + j1; NEG FAILS).
+  - tf100 / 140 / 141 / 142 / 143 / 153 still refuse, by other paths (refuse_diag.py): tf140, the ring merge unites
+    and leaves the fork; tf142, _absorb_forks reaches 83 members / weight 53 and the split is still skipped; tf100, two
+    regions wait on each other (R -> fork absorbed into R2 -> R2's addi -> R).
+  - Those refusals are correct (a real same-firing cycle); the merges just do not check before merging.
+- An audit pkill (pattern too wide) stopped fuzz_run.sh's phase-1 xargs at about tf154. fuzz_resume.sh runs the 434
+  missing jobs.
