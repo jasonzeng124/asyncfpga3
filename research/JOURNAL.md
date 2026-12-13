@@ -17207,3 +17207,8 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   0.906, horner s2 / s4 0.907 / 0.885, iterative_sqrt s4 0.907, sumi3_mem s1 0.965, twoloops s2 / s4 0.926 / 0.891.
   video_filter arm s1 / s3 0.985 / 0.994, v28 s2 / s3 / s4 0.986 / 0.979 / 0.984; the one pair so far, video_filter s3:
   arm / v28 at the edge 12204 / 13692 = 0.891 (shipped 0.877).
+### progress 04:27 (video_filter at the edge: arm / v28 0.843 / 0.891 / 0.848 on s2-4; audit T262 started on BDC_TRIP_FUSE)
+- tfedge_armvf done, 4 / 4 EDGE at ke (edge / ship 0.985-0.994); tfedge_v28vf 3 / 4 (s1 running). Same seed at the edge,
+  arm / v28: s2 11676 / 13848 = 0.843, s3 12204 / 13692 = 0.891, s4 11652 / 13740 = 0.848 (shipped 0.862 over 4 seeds).
+- Audit took the on-call request (claude/audit 6e3828254a, T262). tfedge_v28 / tfedge_arm still waiting for 200 free
+  cores; tfedge_arm3 / arm4 submitted.
