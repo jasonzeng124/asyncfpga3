@@ -17656,3 +17656,18 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   - Rule 2 (cycle_sites) runs on the fusion-oblivious graph and could ask for storage on a dropped copy. Emitter.__init__
     then raises (linked & dead_values), so cycle_sites / ring_depths / token_floor would need to see the aliased graph.
   - The farm queue (tfedge_v28, then tripcut_a, both needing 200 cores) leaves no room for its A/B this job.
+### progress 11:11 (tripsplit3_a first rows: image_resize s3 / s4 0.79 / 0.82 of v28, a new gain; horner s1 / s3 lose 1.06 / 1.10 because the split moves the x4 choice)
+- =3 rows so far. Latency is the sum over the calls; v27 = v28 on these kernels. All PASS, rule clean, EQUIVALENT.
+  - image_resize s3 (farm): 19176, against the arm 24240 and v28 23316: 0.79 of the arm, 0.82 of v28.
+  - image_resize s4 (local rerun of farm task 72, which died on its node): 19284 against 23664 and 23880: 0.81 / 0.81.
+  - horner s1 (farm): 5520 (x2) against the arm 4842 (x4) and v28 5208 (x2): 1.14 / 1.06.
+  - horner s3 (farm): 5478 (x2) against 4920 (x4) and 4962: 1.11 / 1.10.
+- horner is a form choice, not a slower circuit. Against the arm's own x2 form, =3's x2 is faster: 5520 vs 6756, and
+  5478 vs 7152.
+  - suite_x4.sh tries x4 only when the x2 route's timed critical cycle is >= 0.5 per-trip overhead (oshare.py; the
+    rule was fitted on v25's unfused routes).
+  - Under the arm horner's x2 cycle was oshare 1.000, so x4 was tried and won. Under =3 it is 0.314 / 0.308 (the
+    fused datapath is D), so x4 is not tried.
+  - So the x4 rule's split of a cycle into O and D does not carry over to fused routes as it is.
+- Comparison script: /tmp/bot/scratch/ts3/cmp.sh (farm rows, local reruns, task 114 from the =1 pilot). arm + cut
+  rows wait for tripcut_a.
