@@ -107,3 +107,27 @@ def test_mode2_splits_independent_kinds(trip, monkeypatch):
         for o in n.operands:
             vc.setdefault(o, []).append(i)
     assert emit._sink_classes(g.nodes, {0, 2, 4, 5}, vc) == {0: 0, 2: 0, 4: 1, 5: 1}
+
+
+def offcycle():
+    """countloop()'s graph, but the chain reading i' ends in a store's value (O), not a steer: =3 splits it off (a read
+    by an O member does not join), =2 keeps it."""
+    return F([
+        B("addi", ["i", "one"], ["i1"]),                 # 0  S
+        B("fork", ["i1"], ["i1a", "i1b", "i1c"]),        # 1
+        B("cmpi", ["i1a", "n"], ["t"]),                  # 2  S
+        B("addi", ["s", "i1b"], ["u"]),                  # 3  O (reads i')
+        B("xori", ["u", "a"], ["w"]),                    # 4  O
+        B("store", ["w", "addr"], ["wd", "wa"]),         # 5
+        B("cond_br", ["t", "i1c"], ["iT", "iF"]),        # 6
+        N("sink", ["iT"]), N("sink", ["iF"]), N("sink", ["wd"]), N("sink", ["wa"]),
+    ])
+
+
+@pytest.mark.parametrize("mode,want", [("2", [[0, 2, 3, 4]]), ("3", [[0, 2], [3, 4]])])
+def test_mode3_splits_offcycle_readers(trip, monkeypatch, mode, want):
+    monkeypatch.setattr(emit, "TRIP_SPLIT", True)
+    monkeypatch.setattr(emit, "TRIP_SPLIT_EDGE", True)
+    monkeypatch.setattr(emit, "TRIP_SPLIT_OFFCYCLE", mode == "3")
+    plan = emit.compute_fusion(offcycle(), forks=True, max_nodes=64)
+    assert _regions(plan) == want

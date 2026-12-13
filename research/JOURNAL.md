@@ -17566,3 +17566,17 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   - n72 feeds a steer's data, which is captured behind that steer's own link, so its consumer sees more than 41 ps.
     But 41 ps is the thinnest region-line number in the item. T262 had 98 ps on the arm's route.
   - Draws and max are running.
+### progress 10:07 (split pilot share_test_2 s2: 0.79 of v28, the arm + cut was 1.18; BDC_TRIP_SPLIT=3 keeps that and leaves collatz / ipow as the arm)
+- Split pilot share_test_2 s2 (=1, 02f3a8efcb): 4158 ns, P 25136, LUTs 3518. Against arm + cut 6210 / P 37870 and v28
+  5274 / P 32251, that is 0.67 of arm + cut and 0.79 of v28. PASS 4 / 4, rule clean, EQUIVALENT.
+  - Prediction 2 (<= 1.05 of v28) holds. Splitting the store's 32-op chain (O) off acc's adds (C) takes the store's
+    line off acc's ring.
+- So far =1 wins where an off-cycle chain was split off (share_test_2) and loses where a loop-carried kind reads
+  another every trip (collatz 1.066, ipow 1.056).
+- BDC_TRIP_SPLIT=3 (opt-in): =2's read components, but a read by an O member does not join them. What is off every
+  loop cycle may wait one more link; what is on one (S, C) may not.
+  - Byte for byte: collatz and ipow = the arm; share_test_2 and countloop = =1, so the pilots above judge =3 there too.
+  - Changes vs the arm, 6 kernels: countloop (x2 / x4), horner, image_resize, share_test_2, twoloops (x4) and
+    varshift (x4). No fallback.
+  - Tests: test_trip_split.py 9 pass.
+- countloop s2, arm + cut: 2964 ns (arm 2982, v28 2556), 1.16 of v28. countloop s4's split pilot is still running.
