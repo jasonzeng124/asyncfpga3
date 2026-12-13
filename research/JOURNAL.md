@@ -18108,3 +18108,8 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   ones. A fused region has one matched delay, set by its longest member path, which the edge cannot trim below that path.
 - So "1.16 of v28 at the edge" measures how much slack v28's sizing leaves on fold64, not a slower structure at ship.
   No lead opened.
+### progress 23:19 (comp1's local cross-check, share_test_2 s2 under =3: EDGE 3888 ns = 0.651 of the arm's edge, 0.771 of v28's)
+- research/data/tripfuse/edge_cut_local/comp1_t6_share_test_2_s2.txt.
+- All three failed at ke1: 24 / 22 / 17 removed. Each route's edge is within 1-4 % of its ship latency.
+- So =3's split of the region line is a structural gain at the edge as at ship (0.63 of the arm + cut there).
+- One seed, inside tfedge_comp1's prediction (share_test_2 <= 0.75 of the arm). The farm's 8 decide.
