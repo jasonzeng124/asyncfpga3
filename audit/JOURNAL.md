@@ -5153,3 +5153,27 @@ cluster-audit-32872683-1 (this job's own id, written by the wrapper at 04:04): t
   buffering also lost research's BENCHRES lines.
 - Scratch trees (not committed): /tmp/bot/rsfix (weighted-cap patch), /tmp/bot/t262rb (the sqrtsub s1 rebuild),
   /tmp/bot/t262q3 (GLS work dirs).
+
+## Session 2026-12-13T07:05Z (cluster-audit-32891477-1)
+On call: research/ONCALL/audit.md at b6c2437b32 (83e7ab5422 + e0c79417c5), the T262 follow-up: (1) Q1 fix 66f1082df3
+(`_same_firing_succ` walks Emitter.mem_chain; a self-wait falls back to base fusion) on tf7 / 49 / 203 / 227, the 41
+refusals + tfh_cast, any TF-only hang left; the 9 BASE hangs under e0c79417c5; is the chain complete; (2) c067baa937's
+cut of every bd_steer's select -> output arc in rule E's request walk: sound?; (3) bd_mux / bdc_muxnN, if cheap;
+(4) what a board item on the arm + cut routes should carry. Lock was cluster-audit-32872683-1 (this wrapper's previous
+job): taken. Lean not needed. Job ends 2026-12-14T07:04Z.
+### progress 07:2x
+- Worktrees: rs = research HEAD 16f9067b43 (flow code = b6c2437b32's + nothing under bdc / cells / research/tools since);
+  rc = the same commit, clean, for routes. toolchain.sh ok (default TC 6e5d224472232d5d; routes use npnr_a18
+  8eb763d9512916cd as tripcut_a.sh checks). Dynamatic: /home/afpga/dynamatic linked into the worktrees.
+- T262's 456 fixtures rebuilt from audit/t262 (gen.py oracle + fe.sh; frontend code unchanged since c27d149049).
+- Running: emission only, BASE and TF, every fixture (audit/t263/emit1.sh), to diff the DUT md5s against T262's campaign
+  (cmp_emit.py): same md5 = the T262 verdict carries over; changed / newly emitted = RTL again (run1.sh: plain, TF j1,
+  NEG). And two arm + cut routes from research's own request body (route1.sh = tripcut_a.sh tasks 121 sqrtsub s1, 9
+  collatz s1) for an own GLS with the steer monitor (audit/t262/q3).
+- Code read (Q1): mem_chain is filled in _resolve_mem_accessors (:4050) before compute_fusion (:4055). Recorded where a
+  station gets a token (`seq`): two-station ordered[0] -> [1], bank k-1 -> k, tree tsrc -> k; xblock tokens are MLIR
+  operands. STORE_LOOPTOKEN(=2, FIFO, MC) are MLIR rewrites (store_completion_rewrite / _store_looptoken) run before it,
+  so their edges are graph edges; TOKLINK / OPLINK / the FIFO stages are latches (they decouple, add no wait).
+- Cells (Q2 / Q3): bd_steer = LUT6_2 INIT 8888_8888_2222_2222 (O6 req1 = req & s, O5 req0 = req & ~s), ack = LUT2
+  ack0 | ack1 (no s). bd_mux uj0 INIT 0xAE08: j0 rises only on ~s & ctl_req & x_req; with ctl_req low j0 does not depend
+  on s (all 4 entries checked); uj1 the mirror. bdc_muxnN: sel[k] = ctl_req & (s == k) into bd_c2.
