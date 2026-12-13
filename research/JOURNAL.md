@@ -17424,3 +17424,15 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
     - 15-kernel geomean <= 0.97.
   - Pilots run locally once a slot frees.
 - Not shown: any routed effect of the split; the checks of collatz s3-4 / sqrtsub s1; the audit's review.
+### progress 08:18 (the arm + cut's collatz s1-4 all pass the corner and back-pressure checks; dry run of the board loop)
+- research/data/tripfuse/board_cut/checks/, collatz s3 and s4 (s1 / s2 in the 07:39 / 07:54 entries):
+  - Corner check: slow PASS 17 / 17 on the whole netlist (24 ns), fast PASS 17 / 17. EQUIVALENT, runts 0 / 0 / 0.
+  - Back-pressure: fast / mid PASS 17 / 17, lost 0.
+  - Each check rebuilt its spec independently. Both rebuilds hit the spec's sdf and agree on the trimmed fasm: s3
+    fe3bcd15, s4 6af84389. Both are now filled into the specs.
+- Dry run of board_suite.sh on board_cut collatz_s1-3 (BQ_MOCK=1 BQ_SKIP_REBUILD=1): 3 / 3 PASS, exit 0. Negative,
+  MOCK_CORRUPT=1 on collatz_s1: 0 / 1 ("odata 00000001, the C says 00000000"), exit 1.
+- Running: sqrtsub s1's checks; collatz64 s3 / s4 and countloop s1-3 (tripcut_a.sh, local); the split pilot countloop
+  s4 (tsreq, 02f3a8efcb; its emission has the split regions: x2 ucmpi2 80 -> 54 + uxori1 80).
+- Farm: tfedge_arm 89 / 122 done; tfedge_v28 and tripcut_a wait for cores.
+- Not shown: silicon; the audit's review of the cut (T263 under way); sqrtsub s1's checks.
