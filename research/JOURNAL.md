@@ -17710,3 +17710,10 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - Running locally now (=3 with x4 forced, the same body): fold64 s1 (task 41), lfsrfind s1 (85), iterative_sqrt s1
   (81), varshift s1 (133). =3 emits fold64 / lfsrfind / iterative_sqrt exactly as the arm does, and varshift x4
   differently. Each is compared with its shipped x2 row.
+### progress 13:31 (lfsrfind s1 with x4 forced: 6330 ns against the shipped x2 5766, 1.10 -- the x4 rule was right there)
+- lfsrfind s1 under =3, which emits it as the arm does, x4 forced: PASS 4 / 4, rule clean, EQUIVALENT, P 51739, 6330 ns.
+  - The arm's x2 (tripfuse_a, oshare 0.498, x4 not tried) is 5766.
+  - x4 loses by 10 %. lfsrfind's x4 keeps a per-copy exit test (fe_unroll: that exit's trip count is unknown), which
+    is the D the rule counts.
+- So "always try x4 under fusion" is not right as stated: x4 won on horner (0.78 of its x2) and lost on lfsrfind s1
+  (1.10). fold64, iterative_sqrt and varshift s1 are still running.
