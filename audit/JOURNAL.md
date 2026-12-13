@@ -5044,3 +5044,29 @@ cluster-audit-32872683-1 (this job's own id, written by the wrapper at 04:04): t
   union-find caps a region by weight (casts weigh 0) and grew it to 80 members (64 weighted); _ring_merge caps by
   member COUNT (80 > 64), skips the fork split, the check refuses. Safe (no hang), but a kernel BASE builds and runs
   right cannot be built under the arm / flow v29.
+### progress 05:4x
+- **Q1, a real hang the check misses (tf7, force-mc fixture):** BASE PASS 10 / 10, TF TIMEOUT at call 0. Traced in the
+  arm's Verilog: the 16-member fused region uaddi6 reads load3's data (e3 = n_dataResult_5) and makes store2's data
+  (n39); uload3's c_req is umem_controller1_tok2 = store2's completion (bdc's program-order chain store0 > load1 >
+  store2 > load3 on the arbitrated port). Region waits for load3, load3 for store2, store2 for the region.
+  _fusion_deadlocks cannot see it: _same_firing_succ cuts controller -> load edges, and the chain is bdc's own wiring,
+  not an MLIR edge. Second instance tf49 (fmc, TF TIMEOUT, BASE PASS). Flow domain: of 111 plain fixtures only fill has
+  an MC with Dynamatic deps (store -> store only), so today's flow kernels do not hit it; force-mc / LSQ-less kernels do.
+- Fuzz (fuzz2.py, 300 kernels, 293 through the frontend; 7 killed in dynamatic-opt): running. So far TF refuses 7 that
+  BASE emits (_fusion_deadlocks; tf5 / 19 / 20 / 46 / 47 / 68 / 72), the same "fork left whole" message as tfh_cast.
+  Pre-existing (not the arm): tf28 fmc BASE TIMEOUT at call 2, TF PASS. Harness mismatch (not the arm): tf13 / 31 / 61
+  (the frontend dropped their unused arrays; my vec still has them), both arms.
+- **Q3:** rebuilt the arm's sqrtsub s1 route byte for byte with research's board_rebuild.sh (sdf 5c044b31; the in-place
+  sizer's rounds saved: r1 = the round research read). Round 1's rule reproduced exactly (E ucond_br7 -4035, req 9706
+  ps 4 x, sel 11812 ps 1 x; br6 / br8 / br9 the same kind). skew.py's request path (own debug copy printing req_path):
+  launch n10's latch -> uori2's logic -> n77 latch -> THE STEER'S OWN SELECT PIN -> its own output (req1 / req0) ->
+  downstream (ucontrol_merge1's arbiter / the false-result link) -> the steer's ack -> its data link's controller
+  (rlink / n72 / n73 / n74 folink) -> that link's line -> the steer's join -> the steer's own request pin. A lap through
+  the gate being checked: it exists only after the steer has fired, and the transition it times is the request's
+  return-to-zero, which cannot mis-steer.
+- GLS (own monitor audit/t262/q3/steer_mon.v on the bits-decoded netlist, bench_gate.sh env, SLOW_MAX, 7 calls up to
+  256 trips): shipped route right on all 7 (own oracle = vec.exp 13 / 13); at br7 the padded control request is the
+  join's last input every time (select stable >= 78 ns); at br6 / 8 / 9 the select's OWN request (n77) is last in 144 /
+  153 rises, select stable >= 1.6 ns; exit bit settles >= 5.7 ns before the region's request; no select change while a
+  join is high. Running: E2 (the four pads collapsed to round-1 length in the SDF), E3 (the region's own line
+  collapsed), E4 (both).
