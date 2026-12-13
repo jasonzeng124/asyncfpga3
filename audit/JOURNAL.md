@@ -5025,7 +5025,7 @@ test_trip_fusion.py) before a board item and flow v29: (1) deadlock completeness
 (3) the exit steers' rule-E rows on sqrtsub s1 (real mis-steer or pessimism), (4) anything else new to silicon. Lock was
 cluster-audit-32872683-1 (this job's own id, written by the wrapper at 04:04): taken. Lean not needed. Job ends
 2026-12-14T04:17Z.
-### progress 05:0x
+### progress 04:3x (heading corrected: was "05:0x")
 - Method (Q1 / Q2): own kernels through research HEAD c27d149049's frontend (x2 / predicated K = 4 forms; force-mc
   fixtures where Dynamatic would place an LSQ, so bdc's own token orders the accesses), emission in the flow's exact form
   (auto.py, BDC_AUTO=1 + tripfuse_a.sh's BDC_ env), RTL by T259's mtb.py (memtb's bench), verdict by the audit's own gcc
@@ -5044,7 +5044,7 @@ cluster-audit-32872683-1 (this job's own id, written by the wrapper at 04:04): t
   union-find caps a region by weight (casts weigh 0) and grew it to 80 members (64 weighted); _ring_merge caps by
   member COUNT (80 > 64), skips the fork split, the check refuses. Safe (no hang), but a kernel BASE builds and runs
   right cannot be built under the arm / flow v29.
-### progress 05:4x
+### progress 04:5x (heading corrected: was "05:4x")
 - **Q1, a real hang the check misses (tf7, force-mc fixture):** BASE PASS 10 / 10, TF TIMEOUT at call 0. Traced in the
   arm's Verilog: the 16-member fused region uaddi6 reads load3's data (e3 = n_dataResult_5) and makes store2's data
   (n39); uload3's c_req is umem_controller1_tok2 = store2's completion (bdc's program-order chain store0 > load1 >
@@ -5070,3 +5070,34 @@ cluster-audit-32872683-1 (this job's own id, written by the wrapper at 04:04): t
   153 rises, select stable >= 1.6 ns; exit bit settles >= 5.7 ns before the region's request; no select change while a
   join is high. Running: E2 (the four pads collapsed to round-1 length in the SDF), E3 (the region's own line
   collapsed), E4 (both).
+### progress 05:1x
+- **tf49 traced: the same hole through the store's ADDRESS** (tf7's went through its data). Region ucmpi2 (27 members)
+  reads uload1's data (e5) and makes ustore0's address (ucmpi2_zdata[2:0] -> n35). uload1's c_req is ustore0's completion
+  token (program order store0 > load1). So the region waits for the load, the load for the store, the store for the region.
+  BASE PASS 10 / 10.
+- **Q3 settled on the rule's own numbers.** Own debug copy of skew.py (audit/t262/q3/skew_dbg.py, DBGL=<gate> prints
+  every launch's row, flagged lap = the request walk passes through the checked gate) on round 1's and round 3's soak.sdf
+  (res/skewE_launches_r1/r3.txt).
+  - Each steer has 4 launches. The two at n10's latch are laps; they make the binding rows (raw -2106 .. -3266 in r1).
+  - The non-lap launch, the select's own link C node (ulink_n77_folink.ctl), is positive in round 1 before any pad:
+    raw +789 / +1009 / +984 / +560 (br6 / 7 / 8 / 9); guarded +589 / +768 / +722 / +304 at the flow log's 0.9 / 1.1.
+  - The pads moved only the laps (r3: n10 rows +6415 .. +51215 raw); the n77 rows are the same numbers in r1 and r3.
+- Why a lap through the checked steer cannot carry the first race: bd_steer is a LUT6_2 with req0 = req & ~s and
+  req1 = req & s. A change on s reaches an output only while req is high, and that is the violation itself. So the first
+  violation can't come through that arc. (bd_join is a bd_ctree C-element. The flow's links are the simple Muller
+  bd_link: c = C(req_in, ~ack_out), latch enable c, req_out = rdly(c).)
+- **GLS control E4 (pads AND the region's line collapsed): FAILS as a real race should.**
+  - In call 1's first iteration all four joins rise at 4243.3-4244.0 ns. The exit bit then flips to 1 at 4247.8 ns while
+    every join is high: STEERMON RISK at br6-9.
+  - Then HANG with odata x on every call that iterates (5 of 7). Calls n = 0 / 0xffffffff, which do not iterate, PASS.
+  - So the monitor sees a mis-steer, and the bench catches it. The cause is the region's own matched line (rule A at
+    uori2), not the request paths the E rows time.
+- E2 (only the four lap pads collapsed): PASS 7/7, cycles 740 vs 3156 shipped, no RISK, select stable >= 1956 ps at every
+  join rise. Running: E2 at worst / draw:1 / draw:2 / min.
+- **Refusals: the earlier "weighted cap fixes only tfh_cast" was wrong.** The re-emit job was killed after tfh_cast; the
+  other emit logs in t262c/fix were stale, from an older run.
+  - Under the patch, tf68 emits (refuse_diag.py: _absorb_forks unites addi and cmpi into 83 members / weight 64; the
+    ring merge then skips the split by count).
+  - fix_run.sh is re-running all 21 self-wait refusals under the patch (emit + RTL TF / j1 / NEG).
+- Fuzz at ~125 / 300 seeds (tally.py). So far: TF vs BASE, 99 both PASS; 14 + 2 TF refused (self-wait); 2 TF hang
+  (tf7, tf49). Not the arm: tf28 BASE hang, tf95 the same wrong value in both arms.
