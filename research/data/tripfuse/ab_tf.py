@@ -42,7 +42,7 @@ def control(t):
 
 def arm(t):
     if 9 <= t <= 16:
-        p = "/tmp/bot/lp/tripfuse_a/t%d/out/result.txt" % t
+        p = "%s/research/data/tripfuse/local_a/t%d_result.txt" % (R, t)
         return parse(open(p).read()) if os.path.exists(p) else None
     return parse(show("results/tripfuse_a/%d/result.txt" % t))
 

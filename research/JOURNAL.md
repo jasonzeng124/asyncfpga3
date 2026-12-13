@@ -17152,3 +17152,16 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - I checked only that the unset knob is byte-identical, not that the set knob changes round 1: that would have shown
   the no-op in 10 minutes. README "Arm C result". Waiting: tripfuse_a (118/132), tripfuse_a_r1, tfedge_v28 / v28vf /
   arm (queued).
+### progress 00:02 (shipped A/B at 29 kernels x 4 seeds: arm / v28 latency geomean **0.958**, LUTs 0.851; the edge parts wait for 200 free cores)
+- research/data/tripfuse/ab_tf.py (local tasks 9-16 now read from research/data/tripfuse/local_a, archived from /tmp):
+  125 of 133 tasks back, all PASS rule-clean EQUIVALENT (nextpnr npnr_a18 8eb763d9512916cd, both arms). Arm / v28 per
+  kernel, 4 seeds both PASS: varshift 0.686, iterative_division 0.718, while_loop_3 0.758, ipow 0.789, sumi3_mem 0.822,
+  lfsrfind 0.877, xorshift 0.903 ... collatz64 1.066, share_test_2 1.150, collatz 1.209, sqrtsub 1.373 (s1 2.93, the
+  runaway; s2-4 0.84-0.93); countloop 1.234 on 3 seeds. 22 of 29 kernels within 0.93-1.04.
+- The losers share one shape: rule-E rows at the exit steers launched at the trip's entry link (sqrtsub: a data bit of
+  ulink_n10; req earliest 9.7 ns over 4 storage crossings, sel latest 11.8 ns over 1), each with one sized line on its
+  request side, padded at whatever coupling it has. Not a rule change I can make without review and GLS evidence: the
+  rows stay gates.
+- Farm: tfedge_v28 (136) and tfedge_arm (122) each need 200 free cores; tripfuse_a's last 14 tasks (quadrec, video_filter,
+  twoloops s4, horner, countloop s3: 6-7 h in v27) and tfedge_v28vf (video_filter edge, up to ~4.8 h in v26) hold cores
+  until about 04:30 UTC, then the two edge parts run one after the other. Expected: arm edge rows around 10-15 UTC.
