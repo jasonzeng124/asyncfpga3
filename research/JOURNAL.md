@@ -17364,3 +17364,12 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - Farm: tripcut_a is waiting (200-core cap) behind tfedge_v28 and tfedge_arm.
 - Not shown: the audit's review of the cut (on call); the edge of these routes; the cut on the kernels that did not lose
   (only xorshift s1 so far: 0.96 of v28, the arm 0.96).
+### progress 07:05 (board-item groundwork for the arm + cut: specs for collatz s1-4 and sqrtsub s1; rebuild, corner and back-pressure checks running locally)
+- research/data/tripfuse/board_cut/: 5 specs from mk_board_specs.py --all --inplace --stagefix, with --part-env
+  tripcut_a.sh. So each ENV carries BD_SKEW_GATE_LAPS_OFF=1, and the rebuild's in-nextpnr sizer runs with the cut.
+- Part dir: the local runs' out/ dirs (tripcut2 t9-11, glpilot t12 / t121). All are form x2.
+- Running locally:
+  - board_rebuild.sh collatz_s1 (lane cut1, npnr_a18). It must hit sdf 1fbb40b9.
+  - Then splitcorner.sh (sc_v28s1's points) and bpcheck.sh (bp_v28s1's points) on all 5 specs, 2 at a time.
+- Also running locally under tripcut_a.sh: countloop s1-3 and collatz64 s1-2; countloop s4 (pilot).
+- No board item until the audit's review of the cut is back.
