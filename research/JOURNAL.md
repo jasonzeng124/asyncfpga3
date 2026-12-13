@@ -18087,3 +18087,9 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   - 17 old worktrees.
 - Kept: the two live local edge cross-checks (tfedge_cut2 t73, tfedge_comp1 t6) and their worktrees, and each part's
   out/. $SHARED/local_parts holds only research_tc symlinks.
+### progress 22:58 (cut2's local cross-check, xorshift s1 x4: EDGE at 7824 ns, 1.048 of the arm's edge, 1.090 of v28's)
+- research/data/tripfuse/edge_cut_local/t73_xorshift_s1_x4.txt. The cut's route failed its first trim step (ke1, 20
+  removed); the arm's edge removed 42 (to d1), v28's 88 (to d5).
+- At ship it was level with the arm (8028 vs 8076 ns in the edge's vectors). At the edge, the cut's route has less slack
+  left to remove.
+- One seed. Inside cut2's 0.95-1.05 band, at its top. The farm's 76 tasks decide.
