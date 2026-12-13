@@ -17969,3 +17969,14 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - Implication if the full A/B agrees: dedup pays where the duplicated value is a narrow, shallow input and loses where
   one wide value fans out to many members (fork12: 9 copies of a 32-bit value). A cap on k, or on the width x k, would
   be the next variant. Not built until the 48 tasks are in.
+### progress 21:26 (fork dedup level overall at 32 / 48, 1.002 x2 against x2; the arm + cut at 0.907 of v28 over 33 complete kernels, 135 / 140)
+- forkdd_a 32 / 48 (fd_ab_partial_2126.txt). x2 dedup / cut over 10 kernels: geomean **1.002**.
+  - Faster: fold64 0.943 (4 seeds), fill 0.983, while_loop_3 0.980, if_convert 0.989, varshift 0.940 (1 seed).
+  - Slower: iterative_division 1.050, share_test_2 1.055 (3), countloop 1.039, horner 1.024, quadrec 1.026 (2).
+  - LUTs fall everywhere: 0.70-0.99, and much more on the x4 kernels.
+  - The prediction (geomean ~0.97, none worse than 1.03) fails on 4 kernels.
+  - So as built, fork dedup saves area, not time. iterative_division s1's cycle shows the mechanism (20:44 entry: the
+    region's line grows when one latch feeds many members).
+- tripcut_a 135 / 140 (cut_ab_rows_partial.tsv): 33 kernels with 4 / 4 seeds. cut / v28 geomean **0.907**, cut / arm
+  0.942, arm / v28 0.963. No row is not PASS-clean.
+- x4all_a 9 / 20; tfedge_cut1 started on the farm.
