@@ -421,3 +421,37 @@ follow (bdc/emit.py; bdc/test_trip_split.py has 9 tests; unset, all 181 fixtures
   exactly as =1, so the pilots above judge =3 there. collatz and ipow emit the arm byte for byte.
 - Farm: research/cluster/requests/tripsplit3_a.sh, =3 on the 6 changed kernels x 4 seeds (24 tasks), filed 88301d149f
   after a local run of task 113.
+
+## tripsplit3_a: BDC_TRIP_SPLIT=3 on its 6 kernels x 4 seeds (2026-12-13, farm + 2 local reruns)
+
+The arm + cut + BDC_TRIP_SPLIT=3 (research/cluster/requests/tripsplit3_a.sh at 88301d149f, npnr_a18 8eb763d9512916cd).
+Three tasks died on their nodes in 3-8 s with empty logs:
+- 72 and 113 were rerun locally with the same file (local_split3/);
+- 114 is the =1 pilot, whose emission =3 repeats byte for byte (local_split/t114).
+Every row PASS 4 / 4 draws, rule clean, EQUIVALENT. Rows with sources: tripsplit3_a_rows.txt. v27 = v28 on these
+kernels. The arm + cut column waits for tripcut_a.
+
+| kernel | =3 / arm (geomean, range) | =3 / v28 (geomean, range) | form |
+|---|---|---|---|
+| countloop | 0.814 (0.795-0.855) | 1.007 (0.927-1.096) | x4 |
+| horner | 1.158 (1.113-1.198) | 1.103 (1.060-1.128) | x2 (the arm: x4) |
+| image_resize | 0.819 (0.791-0.873) | 0.838 (0.808-0.880) | x2 |
+| share_test_2 | 0.632 (0.608-0.670) | 0.727 (0.701-0.788) | x2 |
+| twoloops | 0.982 (0.967-1.003) | 0.964 (0.930-1.008) | x4 |
+| varshift | 1.075 (1.003-1.161) | 0.738 (0.704-0.819) | x2 |
+| all 24 | 0.896 | 0.885 | |
+
+- **varshift's x2 emission is the arm's byte for byte**, so its rows measure the cut, not the split. s4's fused region
+  uxori7 is 29 elements against 14, set by rule A on that route's data path (7.9 vs 5.5 ns).
+- **horner loses through the form choice.** suite_x4.sh tries x4 only when the x2 route's critical cycle is at least
+  half per-trip overhead (oshare >= 0.5). Under =3 horner's x2 cycle is 0.31-0.36, so x4 was never tried.
+  - With x4 forced (local, tripsplit3_x4.sh = the same body, suite_x4.sh's x4 branch only), seed 1: 4266 ns, 0.82 of
+    v28, 0.88 of the arm's x4.
+  - Seed 3: 4284 ns, 0.86 of v28, 0.87 of the arm's x4.
+  - Seeds 2 and 4 are running.
+- **The x4 rule on fused routes**, forced x4 against the shipped x2, seed 1. Kernels emitted as by the arm:
+  - lfsrfind: 6330 vs 5766 (1.10, the rule was right);
+  - iterative_sqrt: 4068 vs 4470 (0.91; not tried for "no share"; 0.88 of v28).
+  - fold64 and varshift: running.
+  So the threshold is neither right nor uniformly wrong on fused routes: horner and iterative_sqrt lose a win under
+  it, lfsrfind does not.

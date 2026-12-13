@@ -17722,3 +17722,10 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   x2 was 4470; x4 was not tried because the x2 route had "no share".
 - x4 under fusion so far: horner wins (0.78 of x2), iterative_sqrt wins (0.91), lfsrfind loses (1.10). fold64 and
   varshift s1 are still running.
+### progress 14:26 (tripsplit3_a complete in effect, 24 rows: =3 / v28 geomean 0.885, =3 / arm 0.896; tfedge_v28 started on the farm)
+- Per kernel, =3 / v28: countloop 1.007, horner 1.103 (x2 by the x4 rule), image_resize 0.838, share_test_2 0.727,
+  twoloops 0.964, varshift 0.738 (its x2 emission is the arm's: these are cut rows). Table: research/data/tripfuse/
+  README.md, rows tripsplit3_a_rows.txt.
+- Against the =1 prediction (written 07:58): share_test_2 <= 1.05 of v28 holds on 4 / 4 seeds; countloop <= 1.05 holds
+  on s1-3 (0.93-1.03), not s4 (1.096).
+- Farm: tfedge_v28 submitted (running). tripcut_a still waits for 200 free cores.
