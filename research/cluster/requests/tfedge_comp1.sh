@@ -6,7 +6,9 @@
 # (research/data/tripfuse/board_comp, mk_comp_specs.sh; 3 routes from local reruns of tasks that died on their nodes).
 # For the edge A/B against tripcut_a (tfedge_cut2), the arm (tfedge_arm*) and v28 (tfedge_v28*), same (kernel, seed).
 # Body: tfedge_cut1's but for PART.  Time 240: the arm's and v28's edges of these 8 took 34-73 min.
-# LOCAL CHECK before filing: see the commit that moves this file into research/cluster/requests.
+# LOCAL CHECK before filing: task 6 (share_test_2 s2: a local rerun's route, from the =1 pilot whose emission =3 repeats),
+# this file in worktree /tmp/bot/bq/wt/comp1 at 4b3a3947db (build/frontend copied from its cloud/fixtures/frontend),
+# nextpnr 8eb763d9512916cd: board_rebuild OK at the spec's sdf a81ebe28 (trimmed fasm 63a08e6f), the edge phase started.
 # PREDICTION (written before filing): EDGE or EDGE-AT-FLOOR, no REBUILD-FAILED.  =3 at ship: image_resize 0.82,
 #   share_test_2 0.63 of the arm.  The split shortens each region's own matched delay, which the edge cannot trim below
 #   the region's longest member path, so the gain is structural and should hold: at the edge share_test_2 <= 0.75 and

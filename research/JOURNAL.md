@@ -18064,3 +18064,10 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - Local task 73 (xorshift s1, x4) rebuilt at the spec's sdf 7f421218 (trimmed fasm ad85a79a). Its edge phase is still
   running locally as a cross-check of the farm's task 73.
 - research/cluster/requests/tfedge_cut2.sh: array 1-76, time 720. The prediction is in its header.
+### progress 22:41 (tfedge_comp1 filed: the GLS edge on the v29 composition's image_resize / share_test_2 routes)
+- research/data/tripfuse/mk_comp_specs.sh, new: mk_cut_specs.sh's recipe for a list of farm tasks, plus local reruns of
+  tasks that died on their nodes. It wrote board_comp from tripsplit3_a (69-71, 115-116 farm; 72 / 113 / 114 local).
+- Local start test, task 6 (share_test_2 s2, the =1 pilot's route under =3's env): board_rebuild OK at sdf a81ebe28.
+- Prediction (in the header): share_test_2 <= 0.75 and image_resize <= 0.90 of the arm at the edge.
+- x4all_a's 11 x4-shipped routes so far are new routes (comp2 waits for x4all_a to finish). Its x2-shipped rows
+  (lfsrfind s1, iterative_sqrt s2 / s4) are tripcut_a's own sdfs, already in cut1 / cut2.
