@@ -17953,3 +17953,19 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   is 0.987. Not read yet:
   - why removing 8 of fork12's 9 links (and their join inputs) makes iterative_division's trip slower;
   - the region's one remaining input link now fans its data out to 9 members.
+### progress 20:44 (why fork dedup slows iterative_division: the region's matched line grows 28 -> 43 elements)
+- Timed critical cycle of iterative_division s1 (shipped route, it 0), arm + cut against + dedup
+  (research/data/tripfuse/forkdedup/cyc/):
+  - P 23875 -> 23564: the cycle itself is 1.3 % shorter. Inter-wire 8181 -> 5868, since fewer cells (LUTs -13 %) place
+    tighter.
+  - But region uori2's delay line goes **28 -> 43 elements (8039 -> 11280 ps)**. The cycle's other units shrank.
+- Reading: the region now has ONE input latch (n37_fd0) driving 9 members' data. Before, there were 9 latches, each next
+  to its member.
+  - The longest data path from a latch into the region gets longer, and the region's line must cover it (rule A).
+  - The join's request also arrives sooner (N 9 -> fewer levels). In bundled data the line takes up that slack: a
+    faster request path buys nothing while the data path sets the delay.
+  - The per-copy fork-output latches were acting as repeaters.
+- The latency sum (GLS) is 1.5 % worse on s1 even though STA's P is better. Not read yet.
+- Implication if the full A/B agrees: dedup pays where the duplicated value is a narrow, shallow input and loses where
+  one wide value fans out to many members (fork12: 9 copies of a 32-bit value). A cap on k, or on the width x k, would
+  be the next variant. Not built until the 48 tasks are in.
