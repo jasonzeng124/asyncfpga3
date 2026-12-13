@@ -18079,3 +18079,11 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   1 / 4.
 - Where the composition is still behind v28: gather 1.035, loop_path 1.030, memsum 1.024, if_loop_2 1.016, if_loop_1
   1.013, iir 1.002. All are memory kernels, within the 4-seed scatter of their ranges.
+### progress 22:44 (retention, the owner's 12-07 rule: /tmp/bot ~120 GB -> 7.5 GB)
+- Deleted the runs/ trees of finished local parts (their result lines are in research/data/tripfuse/local_*):
+  - tripsplit*, tripcut*, tripfuse_*, glpilot, x4all_a;
+  - the 12-12 / 12-13 edge pilots (summaries in research/data/tripfuse/edge_*);
+  - item 74's 20 board-check worktrees and its regionmon runs (summaries in board_cut/regionmon);
+  - 17 old worktrees.
+- Kept: the two live local edge cross-checks (tfedge_cut2 t73, tfedge_comp1 t6) and their worktrees, and each part's
+  out/. $SHARED/local_parts holds only research_tc symlinks.
