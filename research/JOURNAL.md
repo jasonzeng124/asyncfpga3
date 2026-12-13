@@ -18118,3 +18118,16 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - Local start test, task 11 (varshift s2: x4, =3's x4 emission, retried seed 1002): board_rebuild OK at sdf e6fab3c6.
 - Prediction (header): per kernel, the composition / arm at the edge within 0.07 of its value at ship; geomean <= 0.92.
 - x4all_a 16 / 20, x4all_b 6 / 16: their remaining x4-shipped routes go in a later part.
+### progress 23:49 (tfedge_comp1 done, 8 / 8 EDGE: =3 holds at the GLS edge; share_test_2 0.624, image_resize 0.789 of the arm)
+- research/data/tripfuse/edge_comp.py, new: the composition's edge per (kernel, seed). It is its own route's edge (comp
+  parts), or the arm + cut's where the composition shipped that route (same sdf, checked).
+  - Snapshot edge_comp_partial_2350.txt.
+- At the edge: share_test_2 0.624 of the arm, 0.725 of v28; image_resize 0.789 of the arm, 0.826 of v28.
+- tfedge_comp1's prediction (<= 0.75 / <= 0.90 of the arm) holds on both.
+  - At ship they were 0.63 / 0.82 of the arm + cut. The split is a structural gain, not margin.
+- Over the 21 kernels with an edge so far, composition / arm 0.872, composition / v28 0.891.
+  - Most of these kernels are the arm + cut's own routes; countloop / quadrec / twoloops / xorshift and the x4 routes are
+    still out.
+- Fixed edge_cut.py: it counted comp* parts as the arm's. Its cut1 final table (23:05) predates comp2's lines, and comp1's
+  kernels have no cut1 route, so that table stands. The old code would now have dropped arm rows of fold64 /
+  iterative_sqrt / lfsrfind (checked).

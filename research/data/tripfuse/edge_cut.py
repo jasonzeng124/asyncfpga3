@@ -8,7 +8,10 @@ for l in open("research/data/tripfuse/edge_tasks.txt"):
     if l.startswith("#") or not l.strip(): continue
     p, spec, tc = l.rstrip("\n").split("\t")
     parts.setdefault(p, []).append(spec)
-def side(p): return "v28" if p.startswith("v28") else ("cut" if p.startswith("cut") else "arm")
+def side(p):   # comp* parts (the v29 composition's own routes, edge_comp.py) are not the arm's: before 23:5x UTC 12-13
+    # this returned "arm" for them, harmless for edge_cut1_final.txt (made before comp2's lines; comp1's kernels have no
+    # cut1 route) but it would have replaced the arm's rows of comp1 / comp2's kernels from then on
+    return "v28" if p.startswith("v28") else ("cut" if p.startswith("cut") else ("comp" if p.startswith("comp") else "arm"))
 def res(r, t):
     out = subprocess.run(["git", "show", "origin/claude/cluster:results/%s/%d/result.txt" % (r, t)], capture_output=True, text=True).stdout
     l = [x for x in out.splitlines() if "status=" in x]
