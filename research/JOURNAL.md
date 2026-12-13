@@ -17389,3 +17389,16 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
     reproduces the route. The trimmed fasm is b2c0e2e5, now filled into the spec.
   - The run's "rc=1" is only the placeholder FASM, refused before the fill.
 - Corner (splitcorner) and back-pressure (bpcheck) checks are running on all 5 board_cut specs, 2 at a time.
+### progress 07:39 (collatz64 with the lap cut: 0.61 / 0.58 of v28 on s1 / s2; countloop s4 still loses, to the region's line; collatz s1 passes the corner and back-pressure checks)
+- Under tripcut_a.sh (local, 792507b05b). Latency sum, arm + cut / arm / v28:
+  - collatz64 s1: 30864 / 52248 / 50808 = 0.607 of v28; s2: 29760 / 55560 / 51078 = 0.583. Both PASS 4 / 4 draws, rule
+    clean (under the cut), EQUIVALENT. s3 / s4 running.
+  - countloop s4 (pilot, x4): 2892 / 3120 / 2316 = 1.249 of v28 (the arm alone 1.347).
+- What still binds countloop s4 (u4 auto/cyc_1.txt): the exit-steer pad is gone (ucontrol_merge2_rlink chain 0). The
+  cycle now runs through the fused region ucmpi2's own line, 22 elements, 6.6 of 20.6 ns. That is the region's single
+  matched delay, the same cause as share_test_2 (06:33 entry). The cut cannot fix it; a fusion policy might.
+- collatz s1 (arm + cut, board_cut spec), research/data/tripfuse/board_cut/checks/:
+  - corner check: slow PASS 17 / 17, also on the whole netlist (24 ns), and fast PASS 17 / 17; EQUIVALENT; runts
+    0 / 0 / 0;
+  - back-pressure: fast / mid PASS 17 / 17, lost 0.
+  - Checks on collatz s2-4 and sqrtsub s1 are running.
