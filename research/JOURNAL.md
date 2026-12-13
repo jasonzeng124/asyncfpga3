@@ -18113,3 +18113,8 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - All three failed at ke1: 24 / 22 / 17 removed. Each route's edge is within 1-4 % of its ship latency.
 - So =3's split of the region line is a structural gain at the edge as at ship (0.63 of the arm + cut there).
 - One seed, inside tfedge_comp1's prediction (share_test_2 <= 0.75 of the arm). The farm's 8 decide.
+### progress 23:41 (tfedge_comp2 filed: the GLS edge on the v29 composition's 12 x4-shipped routes so far)
+- From x4all_a: fold64 s1, horner s2-4, iterative_sqrt s1 / s3, lfsrfind s2-4, varshift s1 / s2 / s4 (board_comp).
+- Local start test, task 11 (varshift s2: x4, =3's x4 emission, retried seed 1002): board_rebuild OK at sdf e6fab3c6.
+- Prediction (header): per kernel, the composition / arm at the edge within 0.07 of its value at ship; geomean <= 0.92.
+- x4all_a 16 / 20, x4all_b 6 / 16: their remaining x4-shipped routes go in a later part.

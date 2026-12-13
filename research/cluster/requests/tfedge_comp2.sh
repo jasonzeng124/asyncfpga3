@@ -6,7 +6,9 @@
 # s4; research/data/tripfuse/board_comp, mk_comp_specs.sh; u4/auto runs, frontend_u4 MLIR).  Its x2-shipped rows are
 # tripcut_a's own sdfs (tfedge_cut1 / cut2).  For the edge A/B against tripcut_a, the arm and v28, same (kernel, seed).
 # Body: tfedge_cut1's but for PART.  Time 400: these kernels' edges took up to 7786 s (horner s1, tfedge_arm4).
-# LOCAL CHECK before filing: see the commit that moves this file into research/cluster/requests.
+# LOCAL CHECK before filing: task 11 (varshift s2: x4, =3's own x4 emission, retried placer seed 1002), this file in
+# worktree /tmp/bot/bq/wt/comp2 at c35b47d09c (build/frontend copied from its cloud/fixtures/frontend), nextpnr
+# 8eb763d9512916cd: board_rebuild OK at the spec's sdf e6fab3c6 (trimmed fasm a8d88e08), the edge phase started.
 # PREDICTION (written before filing): EDGE or EDGE-AT-FLOOR, no REBUILD-FAILED.  The x4 gain is fewer per-trip handshakes
 #   per element, structural, so it should hold at the edge: per kernel, composition / arm at the edge within 0.07 of its
 #   value at ship (comp_ab: lfsrfind ~0.82, varshift ~0.78, fold64 ~0.79, horner ~0.90 of the arm + cut); geomean over
