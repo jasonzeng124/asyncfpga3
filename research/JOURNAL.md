@@ -17787,3 +17787,11 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - s3: 3768 ns, P 29230, PASS 4 / 4, rule clean, EQUIVALENT. Against =3's x2 4260, the arm's x2 3912, v28 6012.
 - varshift x4 over s1-4 (3360 / 3276 / 3768 / 3714): 0.598 of v28, 0.811 of =3's x2, 0.872 of the arm's x2.
 - README "tripsplit3_a" updated: fold64 / varshift x4, the X4_ALWAYS knob, the pending x4all_a.
+### progress 17:33 (correction: this job ends 2026-12-14 19:07 UTC, not today; the x4all_a start-test's full run relaunched)
+- Since ~16:00 I had reasoned as if the job ended today at 19:07 UTC. It ends 2026-12-14 19:07 (this session's
+  header). The progress note at 17:22 says the x4all_a start-test was stopped because "it could not finish before the
+  job ends": that reason is wrong.
+- Relaunched to completion: the exact x4all_a.sh at 10236ead20 (worktree wt_x4f, worktrees of the stopped run pruned
+  first), task 85 (lfsrfind s1). It is the knob's first routed run on a kernel where x4 is slower (forced: 6330 vs
+  5766), so it exercises the x4=slower branch. task.txt names nextpnr 8eb763d9512916cd.
+- Running: iterative_sqrt s2 with X4_ALWAYS (tripsplit3_x4a.sh), iterative_sqrt s3 with x4 forced, lfsrfind s1 (above).
