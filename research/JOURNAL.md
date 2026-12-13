@@ -17373,3 +17373,13 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   - Then splitcorner.sh (sc_v28s1's points) and bpcheck.sh (bp_v28s1's points) on all 5 specs, 2 at a time.
 - Also running locally under tripcut_a.sh: countloop s1-3 and collatz64 s1-2; countloop s4 (pilot).
 - No board item until the audit's review of the cut is back.
+### progress 07:08 (video_filter at the GLS edge, 4 seeds: arm / v28 0.869; tfedge_arm is running at 77c2b80fb3)
+- tfedge_v28vf is done: 4 / 4 EDGE. The same seed at the edge, arm / v28:
+  - s1 11832 / 13224 = 0.895; s2 11676 / 13848 = 0.843; s3 12204 / 13692 = 0.891; s4 11652 / 13740 = 0.848;
+  - geomean 0.869, range 0.843-0.895. Shipped it is 0.861, so the arm's gain on video_filter holds at the edge.
+- tfedge_arm was submitted at 07:06 and checked out the head then, 77c2b80fb3, not its filing commit. Its specs still
+  rebuild the same:
+  - every fixture emits as before under 66f1082df3 / e0c79417c5 (362 / 362);
+  - skew.py with the knob unset is byte-identical;
+  - each rebuild must hit its spec's sdf, or the task reports REBUILD-FAILED.
+- tfedge_v28 (136) and tripcut_a (140) wait on the account's 250-task farm limit.
