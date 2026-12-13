@@ -17180,3 +17180,11 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   in their headers. Left for a third part: horner s1 / s3, quadrec s1-4 (still running at 01:30).
 - Shipped A/B at 134 back: 33 kernels x 4 seeds, latency geomean 0.964, LUTs 0.849 (video_filter 0.862, LUTs 0.62;
   countloop 1.236 on 4 seeds).
+### progress 02:53 (filed tfedge_arm3: horner s3 + quadrec s1-4, x4; tripfuse_a 131 / 132; shipped A/B at 34 kernels: geomean 0.958)
+- tripfuse_a: all but horner s1 (task 49, 5.8 h at 02:29) finished, all PASS rule-clean EQUIVALENT. Shipped arm / v28 at
+  139 back: 34 kernels x 4 seeds, latency geomean 0.958, LUTs 0.853. New rows: quadrec 0.798 (s1-4 0.67 / 0.88 / 0.83 /
+  0.86, LUTs 1.00), horner 0.959 on 3 seeds (0.94 / 0.99 / 0.95, LUTs 1.30: x4 shipped on every arm seed).
+- Specs for the 5 (all x4): u4/auto part dir + frontend_u4 MLIR as at 01:46; local check: horner s3 rebuilt to its
+  spec's sdf 21e98790 (worktree 74372ebf1a, npnr_a18 8eb763d9512916cd). Part arm3 of research/data/tripfuse/edge_tasks.txt,
+  request tfedge_arm3 (time 720: quadrec's v26 edge tasks took 2.0-4.9 h). horner s1 follows alone when it lands.
+- Farm 02:29: tfedge_arm2 / tfedge_armvf submitted, tfedge_v28vf running (1 / 4), tfedge_v28 / tfedge_arm waiting.
