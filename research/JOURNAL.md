@@ -18099,3 +18099,12 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - Behind v28 at the edge: fold64 1.159, where the arm alone is 1.146, though level at ship (0.997). v28's fold64 route
   had more to trim. The composition ships fold64 at x4 (comp2 will measure that edge).
 - Next: comp2 (x4all_a's x4 routes) when x4all_a finishes; cut2 and comp1 running.
+### progress 23:05 (fold64's edge loss read: the fused routes ship nearer their edge, not slower)
+- lat_edge / lat_ship per seed:
+  - v28: 0.77 / 0.75 / 0.82 / 0.88;
+  - the arm: 0.91 / 0.93 / 0.97 / 0.89;
+  - the arm + cut: 0.94 / 0.94 / 0.97 / 0.90.
+- At ship the three are level (5.2-6.0 us). The edge removes 91-135 elements from v28's routes and 33-105 from the fused
+  ones. A fused region has one matched delay, set by its longest member path, which the edge cannot trim below that path.
+- So "1.16 of v28 at the edge" measures how much slack v28's sizing leaves on fold64, not a slower structure at ship.
+  No lead opened.
