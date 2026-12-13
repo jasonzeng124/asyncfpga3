@@ -17857,3 +17857,18 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - Next: the local start test of research/cluster/requests/forkdd_a.sh (tripcut_a + the knob, the 12 kernels x 4 seeds,
   48 tasks), then file it.
   - Prediction, written now: 0.94-1.00 of tripcut_a per kernel, geomean ~0.97.
+### progress 18:44 (forkdd_a FILED: tripcut_a + BDC_FORK_DEDUP=1, 12 kernels x 4 seeds, 48 tasks)
+- research/cluster/requests/forkdd_a.sh; a copy is research/data/tripfuse/forkdedup/forkdd_a.request.sh.
+- Start-tested locally in wt_fdd20 / wt_fdd77 at 6ae9ecda73:
+  - tasks 20 (countloop s4) and 77 (iterative_division s1) pass the code checks, on npnr 8eb763d9512916cd;
+  - the knob shows in the flow's own emission (auto.log: countloop x2 fork14 2 -> 1; iterative_division fork12 9 -> 1,
+    fork3 / fork4 3 -> 1);
+  - both routes started.
+  The executable body (KS= on) is byte-identical to the tested one. Both local runs continue to completion.
+- Flow tools parse link names generically (ulink_[A-Za-z0-9_]+), so the new ulink_n<k>_fd<j> links are seen like any
+  other.
+- RTL: 17 of 18 changed kernel-forms PASS on the final code (research/data/tripfuse/forkdedup/rtl.txt). fold64 x4's
+  first run used the code before the fork19 relaxation; its rerun on the final code is running.
+- README "Fork dedup". Pairing: research/data/tripfuse/cut_ab.py's form, against tripcut_a's rows.
+- tripcut_a at 18:30: 43 rows paired with arm and v28 (cut_ab.py, new). 7 kernels have 4 / 4 seeds: geomean
+  cut / v28 0.902, cut / arm 0.933. No row is not PASS-clean.

@@ -487,3 +487,31 @@ gain is the sizing's, not the circuit's. Per kernel (geomean of 4):
 - The cut and the split fixed those on the shipped side: collatz 0.71, collatz64 0.60, sqrtsub s1 0.74, share_test_2
   0.73 of v28.
 - The edge of the arm + cut (+ split) has not been measured. These rows do not speak for it.
+
+## Fork dedup (BDC_FORK_DEDUP=1, opt-in, 2026-12-13 18:30-19:00 UTC): one channel per fork into a fused region
+
+The 10:44 lead in the journal: a fused region that reads several outputs of ONE fork. For example, countloop x4's
+accumulator region read 4 copies of the constant a (fork14), each copy with its own input link and its own request in
+the region's bd_join.
+
+- What the knob does (bdc/emit.py):
+  - fork_dedup_rewrite splits such a fork into F -> [..., v] and F' = fork v -> the k outputs. _absorb_forks takes F'
+    into the region, as it takes any fork whose whole fanout is there.
+  - compute_fusion's late pass absorbs forks whose whole fanout only became one region in _ring_merge (quadrec's
+    fork11; fold64 x4's fork19, region xori1's result into region xori7). It never unions regions.
+  - Each rewrite is kept only if the regions' member sets are unchanged and every F' is absorbed; otherwise it is
+    undone, with a note. Neither happened on any suite kernel.
+  - The region joins one copy instead of k. The fork loses k - 1 outputs and their acknowledges, the region k - 1
+    input links. Every member reads the same value in the same firing.
+- Effect: forkdedup/sweep.sh (output in sweep.txt): 47 kernel-forms under the arm, region inputs that repeat a fork
+  102 -> 0, 18 kernel-forms changed.
+  - countloop x4: fork14 5 -> 2 outputs; bd_join 7 -> 4.
+  - video_filter: 24 rewrites.
+- Unset: all 181 fixtures emit byte-identical to HEAD (stdout and exit code, with and without the arm).
+- Tests: bdc/test_fork_dedup.py, 7.
+- RTL against the C (forkdedup/rtl_dd.sh = research/data/ceret/srcfork/tools/rtl.sh with tripcut_a.sh's env;
+  forkdedup/rtl.txt): every changed kernel-form PASS with the knob. Cycles are equal or lower than without it (RTL
+  cycles are not speed). fold64 x4 on the final code: see the journal.
+- Farm A/B: research/cluster/requests/forkdd_a.sh = tripcut_a.sh + BDC_FORK_DEDUP=1 on the 12 kernels x 4 seeds (48
+  tasks). Start-tested locally (tasks 20 and 77).
+  - **Prediction, written before any route:** 0.94-1.00 of tripcut_a per kernel, geomean ~0.97.
