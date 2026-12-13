@@ -5025,3 +5025,22 @@ test_trip_fusion.py) before a board item and flow v29: (1) deadlock completeness
 (3) the exit steers' rule-E rows on sqrtsub s1 (real mis-steer or pessimism), (4) anything else new to silicon. Lock was
 cluster-audit-32872683-1 (this job's own id, written by the wrapper at 04:04): taken. Lean not needed. Job ends
 2026-12-14T04:17Z.
+### progress 05:0x
+- Method (Q1 / Q2): own kernels through research HEAD c27d149049's frontend (x2 / predicated K = 4 forms; force-mc
+  fixtures where Dynamatic would place an LSQ, so bdc's own token orders the accesses), emission in the flow's exact form
+  (auto.py, BDC_AUTO=1 + tripfuse_a.sh's BDC_ env), RTL by T259's mtb.py (memtb's bench), verdict by the audit's own gcc
+  oracle (cmp.py). Arms: BASE (BDC_TRIP_FUSE=0), TF (=1), NEG (TF + BDC_TRIP_FUSE_NEGCTL=1). audit/t262/.
+- **Research's memory RTL bench hangs at HEAD on every memory kernel, without the arm** (memsum, flow v28 env, all
+  BDC_ variants tried): out0 right, a_end never comes. Bisected to flow v27's bd_c2n_split (bd_link_ctl): HEAD's emission
+  passes with 28f18266cd's cells or with bd_link_ctl back on bd_c2n. VCD: the memory's start link (uhold, req_in =
+  the bench's n_arg2_req) -- memtb lowers req in the same timestep it sees ack (zero-delay bench), q (O6) rises at
+  124 ps, h (O5) would at 152: req falls first, the C-element loses its state (a 124 ps runt on q). A BENCH artifact
+  (the board's bench is clocked), but memtb has been blind since 2026-12-11. Own fix: mtb.py --resp-ps (bench lowers req
+  N ps after ack); memsum PASS 5/5 at 150 / 500 / 1000 ps, TIMEOUT at 0. All audit runs use 1000.
+- Hand shapes (tfh_*: store then load in one trip, load address from the trip, data-dependent exit with memory, 2
+  arrays, casts at the exit test, 64-bit collatz, select-heavy narrowing): TF 8 / 8 that emit PASS, no hang; BASE all
+  PASS; NEG FAILS on all 8 (the negative control acts on memory kernels' index casts too).
+- **tfh_cast: TF refuses to emit** (_fusion_deadlocks: addi23 -> fork26 -> cmpi9 in one region). Cause traced: the
+  union-find caps a region by weight (casts weigh 0) and grew it to 80 members (64 weighted); _ring_merge caps by
+  member COUNT (80 > 64), skips the fork split, the check refuses. Safe (no hang), but a kernel BASE builds and runs
+  right cannot be built under the arm / flow v29.
