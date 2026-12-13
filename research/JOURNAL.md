@@ -17471,3 +17471,34 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - collatz64 s2's checks are running, s3-4's queued.
 - Farm: tfedge_arm 114 / 122.
 - Board item 74 is drafted (the 9 arm + cut routes); it is filed after the audit's answer and collatz64's checks.
+### progress 09:10 (audit T263 answered: Q1 fix and const-op-const fix CONFIRMED, the bd_steer lap cut SOUND; first split pilot ipow s1 is 1.06 of the arm)
+- Audit T263 (claude/audit ab8d8c55e8, audit/REPORT.md):
+  - Q1 fix CONFIRMED. The 4 TF hangs now PASS without the fallback; all 50 refusals emit through the fallback, and each
+    fallback netlist is byte-identical to the BASE one. No TF-only hang is left.
+  - const-op-const fix CONFIRMED: the 9 BASE hangs PASS; no undriven request / ack in 118 rebuilt netlists (positive
+    control flags 6).
+  - The bd_steer lap cut is SOUND for every bd_steer. The argument is an induction on the earliest race, with premises
+    checked on the cell and on 64,452 emitted steers.
+  - Its GLS on our collatz s1 / sqrtsub s1 routes (rebuilt byte-identical): PASS at 5 corners with its own oracle, RISK 0.
+    Least select-stable time at a steer join rise: 422 ps (sqrtsub br9, FAST_MIN). At a mux ctl_req rise: 285 ps (collatz
+    umux0, FAST_MIN). Its control (uori2's line collapsed) FAILs and is flagged.
+  - bd_mux: the same argument holds. bdc_muxnN: UNVERIFIED on a mapped netlist; the cut would buy nothing on the 29
+    SDFs.
+  - Q4, what a board item should carry:
+    - (i) the routes as rebuilt (sdf md5s) with per-call results;
+    - (ii) the steer margins, 0.4-0.7 ns at the fast and drawn corners;
+    - (iii) Q4(b)'s region-line margin re-measured on the new routes (not done by the audit);
+    - (iv) a kernel whose select feeds a bd_mux on the critical cycle.
+  - Incidental: bench_gate.sh's judge raises on an x batch instead of printing FAIL; no false PASS is possible.
+- Acting on it:
+  - (iii): research/tools/regionmon/gen_region_mon.py, a PS_MON_GEN monitor. At every fused region's fork-output link
+    it records the least time the bits are stable at the request rise, and any bit change while the request is high.
+    Its built-in control (REGMON_CTRL=1) pairs the bits with the request BEFORE the region's line. First run: collatz s1
+    at worst.
+  - (iv): collatz's umux0 is in the item.
+  - The bench_gate.sh fix waits until tripcut_a has checked out (research/tools/eventgraph is a memo key).
+- Split pilot ipow s1 (02f3a8efcb): 2724 ns, against the arm's 2580 and v28's 3300. That is 1.056 of the arm (no arm
+  + cut row for ipow), with LUTs 2153 against 1686. Outside the predicted 0.90-1.05 band, one sample.
+  - ipow has no event-graph period (P=NA), so there is no cycle file. Few trips per call, so the split's extra regions
+    and links on the entry / exit path may cost more than the shorter control ring saves. Not shown.
+- Running: split pilots countloop s4, share_test_2 s2, collatz s1; collatz64 s2-4 checks; countloop s1-3 (arm + cut).
