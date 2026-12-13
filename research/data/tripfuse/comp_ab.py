@@ -3,7 +3,7 @@
 BDC_TRIP_SPLIT=3 + X4_ALWAYS=1) per task, against tripcut_a (the arm + cut), the arm (tripfuse_a) and flow v28, same task
 numbers, latency summed over the calls.  The composition's row of a task comes from the request that ran that body:
   x4all_a / x4all_b  -- the 9 kernels with an x4 fixture (X4_ALWAYS can pick another form there);
-  tripsplit3_a       -- image_resize, share_test_2 (=3 changes them, no x4 form); tasks 72 / 113 from their local reruns;
+  tripsplit3_a       -- image_resize, share_test_2 (=3 changes them, no x4 form); tasks 72 / 113 / 114 from their local reruns (114: the =1 pilot);
   tripcut_a          -- every other kernel: the composition emits the arm + cut's netlist byte for byte and has no x4
                         form, so its route is the arm + cut's.
 Kernel ratios: mean / mean over the seeds where all four are PASS-clean; geomean over kernels with 4 such seeds."""
@@ -15,7 +15,10 @@ import ab_tf
 sys.stdout = _o
 X4 = {"countloop", "fold64", "horner", "iterative_sqrt", "lfsrfind", "quadrec", "twoloops", "varshift", "xorshift"}
 S3 = {"image_resize", "share_test_2"}
-LOCAL3 = {72: "t72_tripsplit3_result.txt", 113: "t113_tripsplit3_result.txt"}
+LOCAL3 = {72: "local_split3/t72_tripsplit3_result.txt", 113: "local_split3/t113_tripsplit3_result.txt",
+          # the =1 pilot's run (tripsplit.sh): =3 emits share_test_2 byte for byte as =1, and the route rebuilds under
+          # =3's env at its sdf a81ebe28 (tfedge_comp1's local start test, 2026-12-13 22:41 UTC)
+          114: "local_split/t114_tripsplit_result.txt"}
 
 
 def farm(req, t):
@@ -28,7 +31,7 @@ def comp(t, k):
     if k in S3:
         r = farm("tripsplit3_a", t)
         if (not r or r.get("status") != "PASS") and t in LOCAL3:
-            p = os.path.join(ab_tf.R, "research/data/tripfuse/local_split3", LOCAL3[t])
+            p = os.path.join(ab_tf.R, "research/data/tripfuse", LOCAL3[t])
             return ab_tf.parse(open(p).read()), "tripsplit3_a(local)"
         return r, "tripsplit3_a"
     return farm("tripcut_a", t), "tripcut_a"

@@ -18071,3 +18071,11 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - Prediction (in the header): share_test_2 <= 0.75 and image_resize <= 0.90 of the arm at the edge.
 - x4all_a's 11 x4-shipped routes so far are new routes (comp2 waits for x4all_a to finish). Its x2-shipped rows
   (lfsrfind s1, iterative_sqrt s2 / s4) are tripcut_a's own sdfs, already in cut1 / cut2.
+### progress 22:42 (composition table, 28 complete kernels: 0.873 of v28, 0.970 of the arm + cut; share_test_2 now 4 / 4)
+- comp_ab.py takes task 114 from the =1 pilot's local run. =3 emits share_test_2 byte for byte as =1, and that route
+  rebuilt under =3's env at its own sdf a81ebe28 (tfedge_comp1's start test).
+  - share_test_2: 0.727 of v28, 0.633 of the arm + cut.
+- Still incomplete: countloop, quadrec, twoloops (x4all_b, 1 / 16), fold64 1 / 4, horner 3 / 4, varshift 2 / 4, xorshift
+  1 / 4.
+- Where the composition is still behind v28: gather 1.035, loop_path 1.030, memsum 1.024, if_loop_2 1.016, if_loop_1
+  1.013, iir 1.002. All are memory kernels, within the 4-seed scatter of their ranges.
