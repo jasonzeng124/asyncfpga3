@@ -17545,3 +17545,24 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - countloop s3, arm + cut: 3132 ns, against the arm's 3054 and v28's 2460. That is 1.27 of v28 (the arm 1.24).
   - With s1 (1.22) and s4 (1.25), the cut leaves countloop where the arm was, or slightly worse. The region line binds.
 - The board item waits for the worst / min region-line margins on collatz64 s2-4 and sqrtsub s1 (running).
+### progress 10:03 (split pilot collatz s1: 1.066 of arm + cut, a second loss; BDC_TRIP_SPLIT=2 keeps kinds that read each other; sqrtsub s1's region-line margin at worst 41 ps)
+- Split pilot collatz s1 (tsreq, 02f3a8efcb): 11664 ns, P 25704, LUTs 1848, against arm + cut 10938 / 24114 / 1669.
+  That is 1.066, PASS 4 / 4, rule clean. With ipow s1 (1.056 of the arm), the split loses on both kernels where one
+  kind reads the other's result every trip:
+  - collatz: the step count's selects read the parity predicates;
+  - ipow: the multiplies read the exponent's bits.
+  Each such read now crosses a link and a second join.
+- BDC_TRIP_SPLIT=2 (opt-in, bdc/emit.py): the kind of a node is the first kind of its read component (members joined
+  where one reads another's result, directly or through forks). So a kind is split off only where the region merged
+  it in without a data dependency.
+  - Changes vs the arm: countloop (x2 / x4), horner, image_resize, twoloops (x4), varshift (x4). No fallback.
+  - collatz, ipow, iterative_division and while_loop_3 are now the arm's emission byte for byte.
+  - It no longer splits share_test_2: its store chain reads a value acc's adds also read.
+  - countloop's =2 emission equals =1's, so the running countloop s4 pilot judges both.
+  - Tests: test_trip_split.py 7 pass.
+- Region-line margin, sqrtsub s1 at bench_gate's worst corner (board_cut rebuild):
+  - n72 41 ps, n73 578, n74 1031, and n77 (the exit select) 204; late 0, bench PASS 13 / 13.
+  - At min: 1562-2206.
+  - n72 feeds a steer's data, which is captured behind that steer's own link, so its consumer sees more than 41 ps.
+    But 41 ps is the thinnest region-line number in the item. T262 had 98 ps on the arm's route.
+  - Draws and max are running.

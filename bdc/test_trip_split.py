@@ -71,3 +71,39 @@ def test_union_refuses_across_classes():
     assert uf.union_if(0, 1, 64)
     assert not uf.union_if(0, 2, 64)
     assert uf.find(2) == 2
+
+
+def test_mode2_keeps_kinds_that_read_each_other(trip, monkeypatch):
+    """BDC_TRIP_SPLIT=2: s's chain reads i' (the test's kind) through the fork, so the two kinds are one read
+    component and stay one region; mode 1 splits them."""
+    monkeypatch.setattr(emit, "TRIP_SPLIT", True)
+    monkeypatch.setattr(emit, "TRIP_SPLIT_EDGE", True)
+    plan = emit.compute_fusion(countloop(), forks=True, max_nodes=64)
+    assert _regions(plan) == [[0, 2, 4, 5]]
+
+
+def independent():
+    """The test (S) and an accumulator (C) that share no member: mode 2 still splits them."""
+    return F([
+        B("addi", ["i", "one"], ["i1"]),                 # 0  S
+        B("fork", ["i1"], ["i1a", "i1b"]),               # 1
+        B("cmpi", ["i1a", "n"], ["t"]),                  # 2  S
+        B("fork", ["t"], ["t0", "t1"]),                  # 3
+        B("addi", ["s", "k"], ["u"]),                    # 4  C (reads nothing of the test's)
+        B("xori", ["u", "a"], ["s1"]),                   # 5  C
+        B("fork", ["n"], ["n0"]),                        # 6
+        B("cond_br", ["t0", "s1"], ["sT", "sF"]),        # 7
+        B("cond_br", ["t1", "i1b"], ["iT", "iF"]),       # 8
+        N("sink", ["sT"]), N("sink", ["sF"]), N("sink", ["iT"]), N("sink", ["iF"]),
+    ])
+
+
+def test_mode2_splits_independent_kinds(trip, monkeypatch):
+    monkeypatch.setattr(emit, "TRIP_SPLIT", True)
+    monkeypatch.setattr(emit, "TRIP_SPLIT_EDGE", True)
+    vc = {}
+    g = independent()
+    for i, n in enumerate(g.nodes):
+        for o in n.operands:
+            vc.setdefault(o, []).append(i)
+    assert emit._sink_classes(g.nodes, {0, 2, 4, 5}, vc) == {0: 0, 2: 0, 4: 1, 5: 1}

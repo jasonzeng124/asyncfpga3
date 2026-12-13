@@ -944,7 +944,13 @@ TRIP_FUSE_NEGCTL = os.environ.get("BDC_TRIP_FUSE_NEGCTL", "0") == "1"
 # countloop's exit test behind its accumulator's 8-op chain, share_test_2's acc behind the store's multiplies (both
 # lose to v28 under the arm).  A member reaching several kinds takes the first of S, C, O, so each class is closed
 # under predecessors and the regions it leaves only feed regions of later classes.  Unset: the output is as before.
-TRIP_SPLIT = os.environ.get("BDC_TRIP_SPLIT", "0") == "1"
+TRIP_SPLIT = os.environ.get("BDC_TRIP_SPLIT", "0") in ("1", "2")
+# BDC_TRIP_SPLIT=2 (2026-12-13, after the first pilots: collatz s1 1.066 and ipow s1 1.056 of the arm under =1): a
+# node's kind is the first kind of its READ COMPONENT (members joined wherever one reads another's result, directly or
+# through forks / br / buffer), so a kind is split off only where the region joined it through forks / siblings / rings, never where one
+# kind reads another's result inside the region (collatz's step count reads the parity, ipow's multiplies read the
+# exponent's bits: split, each such read crosses a link every trip).
+TRIP_SPLIT_EDGE = os.environ.get("BDC_TRIP_SPLIT", "0") == "2"
 CAST_FUSE = os.environ.get("BDC_CAST_FUSE", "1" if TRIP_FUSE else "0") == "1"
 if CAST_FUSE:
     FUSABLE_OPS = FUSABLE_OPS | set(CAST_OPS)
@@ -1434,6 +1440,24 @@ def _sink_classes(nodes, fusable, value_consumers):
                 elif n.op == "merge":
                     best = min(best, 1)
         cls[m] = best
+    if TRIP_SPLIT_EDGE:
+        comp = _UnionFind(fusable)
+        for m in fusable:                 # m's result reaches c through forks / br / buffer only: c reads m
+            seen, stack = set(), list(nodes[m].results)
+            while stack:
+                v = stack.pop()
+                if v in seen:
+                    continue
+                seen.add(v)
+                for c in value_consumers.get(v, []):
+                    if c in fusable:
+                        comp.union_if(m, c, len(fusable) + 1)
+                    elif nodes[c].op in _SPLIT_PASS:
+                        stack.extend(nodes[c].results)
+        low = {}
+        for m in fusable:
+            low[comp.find(m)] = min(low.get(comp.find(m), 2), cls[m])
+        cls = {m: low[comp.find(m)] for m in fusable}
     return cls
 
 
