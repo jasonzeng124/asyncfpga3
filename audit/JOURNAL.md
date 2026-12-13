@@ -5298,3 +5298,17 @@ previous job): taken. Job ends 2026-12-14T21:32Z.
 - Own all-storage bundling monitor (gen_linkmon.py): every bd_link and every bd_pipe stage, at the SINK pins (latch LUT data
   pins, the C-element LUT's request pin found from its decoded INIT), each pin's ICBUF source checked against the json
   driver. On collatz s1 (it 0 route): 22 stages, 0 incomplete, all checks ok. Test run at max going.
+### progress 22:1x
+- Monitor test (collatz s1 it-0 route, max, own oracle PASS 17 / 17): stage-0 margins all positive, no late change (region
+  outputs n94 / n95 / n98_folink 10.6-11.6 ns, n9 2.7 ns, n13 1.8 ns; least stage-0 431 ps, n15__1). Late changes only at
+  stage 1 of 2-stage pipes (data from stage 0's latch after stage 1's request; up to +1484 ps, absorbed by the last stage's
+  DELAY: the run passes). So only stage 0 is the producer's (region-line) check; inner stages are reported apart.
+- Negative control for the monitor: uori2's line collapsed after element 4 (q3/sdf_shrink.py) on the same route: running.
+- Fuzz =3: full emission costs minutes per fixture, so which fixtures =3 changes is found with part_diff.py: bdc's own Emitter
+  built up to compute_fusion (same rewrites, its own mem_chain), split off vs on, plan captured. Agrees with the full
+  emission on all 47 suite forms (8 changed) and all 138 emitting research fixtures (38 changed). Fuzz: 197 changed,
+  137 same, 123 refused in both (lsq). tf96 x2_fmc: TF falls back to base fusion, =3 does not (27 regions).
+  The 197 =3 netlists: full emission + RTL plain and j1 (run3.sh, own oracle) running.
+- Storage check negative control: a mutant emit.py without rule 1 on region inputs -> storage_check.py flags NO-STORAGE 18
+  (countloop x2) and 13 (share_test_2).
+- Suite RTL (=3, own C oracle): countloop x2 / x4, horner x2 / x4, image_resize all OWN-OK plain + 2 jitter seeds.
