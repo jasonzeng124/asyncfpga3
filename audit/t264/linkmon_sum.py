@@ -23,6 +23,9 @@ for m in re.finditer(r"^LINKMON LATE (\S+) (\d+) (\d+)", txt, re.M):
     late[m.group(1)] = [max(late.get(m.group(1), [0])[0], int(m.group(2)))]
 for m in re.finditer(r"^LINKMON LATEN (\S+) (\d+)", txt, re.M):
     latn[m.group(1)] = int(m.group(2))
+xch = {}
+for m in re.finditer(r"^LINKMON XCHG (\S+) ", txt, re.M):
+    xch[m.group(1)] = xch.get(m.group(1), 0) + 1
 reg = set()
 if bv:
     src = open(bv).read()
@@ -30,7 +33,8 @@ if bv:
         if "_zdata" in d or re.search(r"\.z_data\(%s\)" % re.escape(d.strip()), src):
             reg.add(name)
 print("%s own-oracle %s | bench_gate: %s" % (col, own, bg))
-print("%s monitored stages with a MIN line: %d; with late changes: %d" % (col, len(mins), len(late)))
+print("%s monitored stages with a MIN line: %d; with late changes: %d; with a data bit going to / from x after reset: %d (%s)"
+      % (col, len(mins), len(late), len(xch), " ".join(sorted(xch)[:8])))
 for k in sorted(mins, key=lambda k: mins[k]):
     tag = " REGION-OUT" if k.split(".")[0] in reg else ""
     st = "stage0" if ".many.stage[" not in k or ".many.stage[0]" in k else "inner"
