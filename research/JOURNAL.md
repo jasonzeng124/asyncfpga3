@@ -17344,3 +17344,12 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - The lead, for later: keep a loop-carried value's cone out of the trip's big region (a fusion policy), or give the slow
   result its own single-stage link. Either needs a route to judge, and the in-place sizer's choice of which line in a
   series to pad is a second unknown.
+### progress 06:40 (filed tripcut_a: the arm + the lap cut, 35 kernels x 4 seeds; xorshift s1 under the exact file PASS x4 at 0.96 of v28)
+- research/cluster/requests/tripcut_a.sh is tripfuse_a's body plus 'export BD_SKEW_GATE_LAPS_OFF=1', one code check and
+  the RQ line. Tasks 1-20, 29-116 and 121-152 (140), 2 cores, 16G, time 720.
+- Tested locally on xorshift s1 (worktree 66f1082df3): PASS x4, 4 / 4 draws, rule clean, latency 8274 ns against arm
+  8292 and v28 8616. It is a new route (sdf 7f421218), so the cut binds in xorshift too. Its x2 stage gave P 15306
+  against the arm's 14842: one sample.
+- It queues behind tfedge_v28 and tfedge_arm, which wait for 200 free cores, so it will likely land after this job
+  ends (19:07). The A/B to read: ab_tf.py's form, tripcut_a vs tripfuse_a vs v28 per task.
+- research/data/tripfuse/README.md gains the section "Audit T262 and the lap cut" (pilot table).

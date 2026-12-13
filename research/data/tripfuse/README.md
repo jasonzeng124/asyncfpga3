@@ -255,3 +255,48 @@ BDC_TRIP_FUSE_NEGCTL=1, frontend fixtures: varshift answers call 1 right (5bd1e9
 hangs; collatz hangs on call 1 (no BENCHRES in 50 min; the arm without the control: 17/17 in ~7 min); iterative_division
 has no trunci and PASSES 15/15, as it must. The check catches a one-bit cast error on both kernels where the control
 acts. Weakness: a hang shows only as rtl_check printing no verdict when its timeout kills it.
+
+## Audit T262 and the lap cut (2026-12-13 05:00-06:40 UTC)
+
+Audit T262 (claude/audit REPORT.md, "ON CALL 2026-12-13") returned four verdicts.
+- **Deadlock completeness: refuted.** The check missed the memory program-order chain (fuzz tf7 / tf49 / tf203 / tf227
+  hung under the arm only). 66f1082df3 now walks the chain the Emitter really builds. A detected self-wait falls back to
+  base fusion instead of refusing; the audit had found 41 of 259 fuzz fixtures refused.
+- **Casts: confirmed.**
+- **Exit-steer rule-E rows: laps, not a mis-steer.** In GLS, sqrtsub s1 with the lap pads collapsed passes 7 / 7 calls
+  at 5 corners, in 740 cycles against 3156 shipped. Collapsing the region's own line as well mis-steers, which is the
+  control.
+- **Incidental: a pre-existing v28 hang**, an undriven channel when a fused op's operands are all literals. Fixed in
+  e0c79417c5.
+
+**The cut: cells/verify/skew.py `--gate-laps-off` / `BD_SKEW_GATE_LAPS_OFF=1`.** It is opt-in. Unset, skew.py's output
+is byte-identical.
+- At a bd_steer, a request walk may not leave the steer being checked.
+- Nor may it take any bd_steer's select -> output arc. With only the checked steer's arc cut, sqrtsub's rows stayed at
+  -2 to -3 ns: the walk lapped through a sibling steer on the same select.
+- c067baa937 limits the cut to bd_steer, the part the audit's argument covers. On all 29 SDFs below, rule E is
+  byte-identical to the all-select-gates version (lapcut_eqv.txt).
+
+What the cut does at rule E (sqrtsub s1, round 1 of the arm's in-place sizing):
+- 16 -> 8 violated rows.
+- br6-9 now bind at the select link's C node: +789 / +1009 / +984 / +560 ps raw, the audit's own numbers. The 8 br2-5
+  rows are unchanged.
+- Negative control: n77's request line set to 1 ps in the SDF. With the cut on, br6-9 are VIOLATED again at -278 /
+  -254 / -358 / -755 ps raw. So the cut removes the laps and keeps the real race.
+
+Local pilots: the arm + cut, tripfuse_a's request body, npnr_a18 8eb763d9512916cd. Latency is the sum over the calls, in
+ns.
+
+| kernel, seed | arm + cut | arm | v28 | arm + cut / v28 | route |
+|---|---|---|---|---|---|
+| sqrtsub s1 | 3420 (P 23594) | 13488 (P 115752) | 4602 | 0.74 | new, PASS 4 / 4 draws, rule clean |
+| collatz s4 | 11844 (P 25626) | 20640 (P 46024) | 16422 | 0.72 | new, PASS 4 / 4 draws, rule clean |
+| share_test_2 s2 | 6210 (P 37870) | 6210 | 5274 | 1.18 | identical to the arm's (sdf e9c38aca) |
+| countloop s4 | running | 3120 | 2316 | | |
+| xorshift s1 | 8274 (x4, P 14318) | 8292 (x4) | 8616 | 0.96 | new route (sdf 7f421218), PASS 4 / 4; its x2 stage P 15306 vs the arm's 14842, one sample |
+
+- "Rule clean" in this table is judged by the cut rule itself. The GLS draws are the independent check.
+- share_test_2 loses for another reason, the fused region's one matched delay (journal 12-13 06:33).
+
+Farm A/B: research/cluster/requests/tripcut_a.sh, the arm + cut on the 35 kernels x 4 seeds, compared against
+tripfuse_a and v28. The audit is asked to review the sibling extension (ONCALL 83e7ab5422).
