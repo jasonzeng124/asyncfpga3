@@ -17872,3 +17872,23 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - README "Fork dedup". Pairing: research/data/tripfuse/cut_ab.py's form, against tripcut_a's rows.
 - tripcut_a at 18:30: 43 rows paired with arm and v28 (cut_ab.py, new). 7 kernels have 4 / 4 seeds: geomean
   cut / v28 0.902, cut / arm 0.933. No row is not PASS-clean.
+### progress 18:49 (tripcut_a 69 / 140: the arm + cut at 0.865 of v28 over 14 complete kernels, all rows PASS-clean; specs for its routes, edge part cut1 being start-tested)
+- research/data/tripfuse/cut_ab.py (rows in its argv[1]). Kernel ratio = mean / mean over the seeds where cut, arm and
+  v28 all PASS.
+  - 14 kernels with 4 / 4: geomean cut / v28 0.865, cut / arm 0.879, arm / v28 0.984.
+  - collatz 0.714 / collatz64 0.600 / sqrtsub 0.727 of v28: the arm was 1.21 / 1.07 / 1.37 on them, so the
+    lap-driven pads were the arm's whole loss there.
+  - iterative_division 0.669, ipow 0.790, iterative_sqrt 0.895, lfsrfind 0.919.
+  - About level: fold64 0.997, if_convert 1.000, fill 0.981, if_loop_1 1.013, if_loop_2 1.016, memsum 1.024.
+  - mul_example (3 / 4) 1.052. s2 is 1.29: a different route from the arm's (trims 0 against 5, P 26478 against
+    21256, LUTs 1010 against 1090). s1 and s3 are the arm's route exactly. One seed; noted, not chased.
+- research/data/tripfuse/mk_cut_specs.sh builds board / edge specs for a request's landed routes.
+  - It follows the 12-13 01:46 recipe: a form=x4 task uses its u4/auto run and the frontend_u4 MLIR.
+  - 64 specs are in research/data/tripfuse/board_cutall, all x2 so far.
+  - edge_tasks.txt part cut1; request tfedge_cut1 written, not filed.
+  - The local start test (wt_ec1, task 16, fill s1) first failed: the worktree had no build/frontend. Fixed by copying
+    the checkout's cloud/fixtures/frontend into it, then relaunched. The farm's tfedge_arm ran without this, so it is a
+    local-worktree setup step.
+  - The main tree's build/frontend is stale on countloop / horner / xorshift. The flow refreshes it per kernel.
+- fold64 x4 RTL with the knob: the first run (code before the fork19 relaxation, 4 repeats left) PASS 10 / 10,
+  cycles 1886 = the arm + cut's. The rerun on the final code is running.
