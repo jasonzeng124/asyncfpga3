@@ -17769,3 +17769,17 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - PASS 4 / 4, rule clean, EQUIVALENT, P 28678. Against: =3's x2 4638, the arm's x2 3996, v28 5664.
 - varshift x4 under =3: s1 3360, s2 3276, s4 3714 (0.57 / 0.55 / 0.66 of v28). s3 is running. Farm: tfedge_v28
   135 / 136.
+### progress 17:22 (x4all_a ready, NOT filed: =3 + X4_ALWAYS=1 on fold64, horner, iterative_sqrt, lfsrfind, varshift x 4 seeds; file it once tripcut_a is running)
+- research/data/tripfuse/x4all_a.request.sh is the body of tripsplit3_a.sh plus:
+  - export X4_ALWAYS=1;
+  - a code check that suite_x4.sh has the knob;
+  - RQ=x4all_a, and #CLUSTER array=41-44,49-52,81-88,133-136 cores=2 mem=16G time=720 (20 tasks).
+  Tasks were checked against the KS / SS arrays: 41-44 fold64, 49-52 horner, 81-84 iterative_sqrt, 85-88 lfsrfind,
+  133-136 varshift.
+- Tested locally, the exact file, at 10236ead20 in a fresh worktree, task 85 (lfsrfind s1):
+  - it passes its code checks, task.txt names nextpnr 8eb763d9512916cd, and su_lfsrfind_1 starts routing;
+  - stopped by PID after ~1 min (it could not finish before the job ends).
+- Why not filed now: tfedge_v28 holds one task, so ~198 cores are free. A 20-task request would start in them, and
+  tripcut_a (100 at a time, 200 cores) would then wait for it too.
+- To file: cp research/data/tripfuse/x4all_a.request.sh research/cluster/requests/x4all_a.sh, commit, push. Do it once
+  tripcut_a's status.txt says submitted / running.
