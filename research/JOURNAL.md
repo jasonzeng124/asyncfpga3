@@ -17916,3 +17916,26 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   - research/data/tripfuse/edge_cut_local/t16_fill_s1.txt.
 - Still running locally: forkdd_a t20 (countloop s4), tripsplit3_x4a t82 (iterative_sqrt s2 under X4_ALWAYS).
 - Farm: tripcut_a 90 / 140; x4all_a running; forkdd_a and tfedge_cut1 waiting for cores.
+### progress 20:08 (fork dedup broke the x4 choice: oshare.py could not place the new links; fixed for later requests; countloop s4 x2 level; X4_ALWAYS on iterative_sqrt s2: x4 slower)
+- forkdd_a task 20 (countloop s4), local: PASS 4 / 4, rule clean, EQUIVALENT. But it shipped **x2, 4140**:
+  x4=not-tried(unknown=1).
+  - oshare.py maps each unit on the x2 critical cycle to its producer in the fixture MLIR. ulink_n54_fd0 (the knob's new
+    link) has no such value, so it is unknown, and suite_x4.sh tries x4 only with unknown=0.
+  - The arm + cut (tripcut_a 20) ships x4 2892. Its x2 was 4146, so dedup's x2 is level (0.999).
+  - Missed by my 18:4x check, which grepped the tools for name patterns and not for name -> MLIR lookups. The flow-path
+    sweep memory says to trace the calls, and this is the case it describes.
+- Fix (research/tools/unroll/oshare.py): a link <F base>_fd<j> with no producer is classed through <F base>#0, one more
+  output of the same fork.
+  - countloop s4's cycle: ulink_n54_fd0 -> link<-mux2, unknown=0, oshare 1.000, so x4 would be tried.
+  - Identical output on all 110 cycle files under /tmp/bot/lp without such a link.
+  - Test research/tools/unroll/test_oshare_fd.sh: PASS on the fix, FAIL on the old code.
+  - Only oshare.py resolves link names against the MLIR. Every other flow step re-emits with the knob set.
+- forkdd_a (on the farm since 19:35 at 548e827f7d) runs the old classifier.
+  - Its x2-only kernels are unaffected.
+  - For kernels where the arm + cut ships x4, compare x2 against tripcut_a's x2_lat_call_sum_ns, and rerun x4 with the
+    fix once forkdd_a shows which tasks fell back.
+- X4_ALWAYS on iterative_sqrt s2 (tripsplit3_x4a t82, local): PASS, x4 tried and slower (4068 against 3876), x2 shipped.
+  The x2 is tripcut_a task 82's route (sdf ac5d6ccb, P=NA: no cyc file, so the old rule never tried x4 there). So both
+  local X4_ALWAYS runs took the "x4 slower" branch. The "x4 faster" branch waits for x4all_a (horner, fold64).
+- Archived: research/data/tripfuse/forkdedup/local/t20_result.txt (+ t20_cyc_1.txt, the test's input),
+  research/data/tripfuse/local_split3/t82_x4always_result.txt.

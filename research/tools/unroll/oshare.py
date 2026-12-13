@@ -150,6 +150,9 @@ class Graph:
                 return "O", "link"
             ref = mlir.channel_ref(unit)
             p = self.base(ref)
+            m = re.match(r"(.+)_fd\d+$", ref) if p is None else None
+            if m:   # BDC_FORK_DEDUP (bdc/emit.py fork_dedup_rewrite): <F's base>_fd<j> is one more output of fork F, which
+                p = self.base(m.group(1) + "#0")   # the fixture has as <base>#0..: the same producer
             if p is None:
                 return "?", "link:no-producer(%s)" % ref
             return self.op_class(p), "link<-%s" % p

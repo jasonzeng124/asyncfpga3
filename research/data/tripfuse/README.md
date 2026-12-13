@@ -515,3 +515,12 @@ the region's bd_join.
 - Farm A/B: research/cluster/requests/forkdd_a.sh = tripcut_a.sh + BDC_FORK_DEDUP=1 on the 12 kernels x 4 seeds (48
   tasks). Start-tested locally (tasks 20 and 77).
   - **Prediction, written before any route:** 0.94-1.00 of tripcut_a per kernel, geomean ~0.97.
+- **Gap found on the first routes (20:0x UTC):** suite_x4.sh's x4 rule (research/tools/unroll/oshare.py) places each
+  critical-cycle unit by its producer in the fixture MLIR. It could not place the knob's new links
+  (ulink_<F>_fd<j>: "link:no-producer"), so unknown=1 and x4 was never tried. forkdd_a task 20 (countloop s4) shipped
+  x2 4140 where the arm + cut ships x4 2892; its x2 is level with the arm + cut's x2 (4146).
+  - Fixed after forkdd_a was filed: such a link is one more output of fork F, and is classed through <F>#0.
+  - Test: research/tools/unroll/test_oshare_fd.sh. The old classifier fails it.
+  - The fix is a no-op elsewhere: identical output on all 110 other cycle files under /tmp/bot/lp.
+  - forkdd_a runs the old classifier. For its x4 kernels, the fair comparison is x2 against tripcut_a's
+    x2_lat_call_sum_ns. x4 needs a rerun with the fix.
