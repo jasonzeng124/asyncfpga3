@@ -17795,3 +17795,10 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   first), task 85 (lfsrfind s1). It is the knob's first routed run on a kernel where x4 is slower (forced: 6330 vs
   5766), so it exercises the x4=slower branch. task.txt names nextpnr 8eb763d9512916cd.
 - Running: iterative_sqrt s2 with X4_ALWAYS (tripsplit3_x4a.sh), iterative_sqrt s3 with x4 forced, lfsrfind s1 (above).
+### progress 17:52 (filed x4all_a: =3 + X4_ALWAYS=1 on fold64, horner, iterative_sqrt, lfsrfind, varshift x 4 seeds, 20 tasks; tripcut_a is now running on the farm)
+- research/cluster/requests/x4all_a.sh is byte-identical to research/data/tripfuse/x4all_a.request.sh, the file
+  start-tested at 10236ead20. Its full run on task 85 continues locally in wt_x4f.
+- Filed now because tripcut_a's status.txt says submitted, so this request cannot take its cores.
+- It compares against tripsplit3_a / tripcut_a / tripfuse_a / suite_v27 on the same task numbers. Expected, from the
+  local x4-forced rows: fold64, horner, varshift and iterative_sqrt ship x4 at 0.77-0.91 of their x2; lfsrfind
+  ships x2.
