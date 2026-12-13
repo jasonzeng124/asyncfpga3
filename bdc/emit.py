@@ -955,6 +955,15 @@ TRIP_SPLIT_EDGE = os.environ.get("BDC_TRIP_SPLIT", "0") in ("2", "3")
 # =2, but a read by an O member (a store's value, the return: off every loop cycle) does not join the components --
 # what is off the cycle may wait one more link; what is on it (S, C) may not.
 TRIP_SPLIT_OFFCYCLE = os.environ.get("BDC_TRIP_SPLIT", "0") == "3"
+# BDC_FORK_DEDUP=1 (opt-in, 2026-12-13, research/data/tripfuse "Fork dedup"; needs BDC_OP_FUSION; unset, the graph and
+# the output are untouched): a fork outside every region with k >= 2 (but not all) of its outputs read by members of
+# ONE fused region gives that region one channel, not k.  fork_dedup_rewrite: F -> [the other outputs, v], and a new
+# fork F' = fork [k] v -> the k outputs, whose whole fanout is in the region, so _absorb_forks takes it as it takes
+# any such fork.  The region joins one copy instead of k (countloop x4's accumulator: 9 requests, 2 C-element levels
+# -> 3, one level), F loses k - 1 outputs (and their acknowledges), and the region k - 1 input links.  Every member
+# still reads the same value; F' and the k copies fire together in one firing of the region, as before.  Applied
+# only if the regions (their member sets) come out the same, else undone with a note.
+FORK_DEDUP = os.environ.get("BDC_FORK_DEDUP", "0") == "1"
 CAST_FUSE = os.environ.get("BDC_CAST_FUSE", "1" if TRIP_FUSE else "0") == "1"
 if CAST_FUSE:
     FUSABLE_OPS = FUSABLE_OPS | set(CAST_OPS)
@@ -1786,6 +1795,39 @@ def compute_fusion(func, *, forks=None, max_nodes=None, mem_chain=None):
         if partial:
             aliases = dict(aliases)
             aliases.update(palias)
+            value_consumers = {}
+            for i, n in enumerate(nodes):
+                if i in fork_owners or i in partial:
+                    continue
+                for opnd in n.operands:
+                    value = aliases.get(opnd, opnd)
+                    value_consumers.setdefault(value, []).append(i)
+
+    if FORK_DEDUP and forks:
+        # BDC_FORK_DEDUP: a fork fed from outside every region whose whole fanout reads members of ONE region that
+        # only _ring_merge made one (quadrec's fork11 into addi4's region; fold64 x4's fork19, region xori1's result
+        # into region xori7) -- _absorb_forks ran before that.  Absorbed here the same way (its outputs alias its
+        # operand), never unioning regions; not when the operand comes from that same region.
+        late = {}
+        for i, n in enumerate(nodes):
+            if n.op != "fork" or i in fork_owners or i in partial or len(n.operands) != 1 or not n.results:
+                continue
+            p = value_producer.get(n.operands[0])
+            if p is None or p in fork_owners or p in partial:
+                continue
+            if orig_consumers.get(n.operands[0]) != [i]:
+                continue
+            cs = [orig_consumers.get(r, []) for r in n.results]
+            if any(len(c) != 1 or c[0] not in uf.parent for c in cs):
+                continue
+            target = {uf.find(c[0]) for c in cs}
+            if len(target) == 1 and not (p in uf.parent and uf.find(p) in target):
+                late[i] = target.pop()
+        if late:
+            fork_owners = dict(fork_owners)
+            fork_owners.update(late)
+            aliases = dict(aliases)
+            aliases.update({r: nodes[i].operands[0] for i in late for r in nodes[i].results})
             value_consumers = {}
             for i, n in enumerate(nodes):
                 if i in fork_owners or i in partial:
@@ -3199,6 +3241,70 @@ def split_shared_sources(func):
     return plan
 
 
+def fork_dedup_rewrite(func, plan):
+    """BDC_FORK_DEDUP (see the knob): rewrite every fork that is outside all regions of `plan` (a FusionPlan of this
+    func) and has k >= 2, but not all, of its outputs read directly by members of one region into F -> [..., v] plus
+    a new F' = fork [k] v appended at the end of func.nodes (existing node indices do not move).  Returns
+    (rewrites, undo): rewrites [(F's name, region anchor's name, [the k outputs], v, F's index)], undo() restores the
+    graph."""
+    nodes = func.nodes
+    n0 = len(nodes)
+    taken = {r for n in nodes for r in n.results} | {a.ssa_name for a in func.args}
+    hnames = {n.attrs.get("handshake.name") for n in nodes}
+    saved, new_nodes, rewrites = [], [], []
+    for fi in range(n0):
+        f = nodes[fi]
+        if f.op != "fork" or fi in plan.region_of or len(f.operands) != 1 or len(f.results) < 3:
+            continue
+        by_region = {}
+        for r in f.results:
+            cs = func.consumers.get(r, [])
+            if len(cs) != 1 or r in FORK_OUT_LINK:
+                continue
+            ci = cs[0][0]
+            reg = plan.region_of.get(ci)
+            if reg is not None and ci in reg.node_ids:
+                by_region.setdefault(reg.anchor, []).append(r)
+        groups = [(a, rs) for a, rs in sorted(by_region.items()) if 2 <= len(rs) < len(f.results)]
+        if not groups:
+            continue
+        saved.append((f, list(f.results), [(it, list(it.items)) for it in f.arg_items
+                                           if isinstance(it, parse.OperandSegment)]))
+        res = list(f.results)
+        base = f.results[0].split("#")[0]
+        for j, (anchor, rs) in enumerate(groups):
+            v, fname = f"{base}_fd{j}", f"{f.attrs.get('handshake.name', 'fork')}_fd{j}"
+            if v in taken or fname in hnames:
+                raise EmitError(f"{func.name}: BDC_FORK_DEDUP: name {v} / {fname} is taken")
+            taken.add(v); hnames.add(fname)
+            res[res.index(rs[0])] = v
+            res = [r for r in res if r not in rs[1:]]
+            attrs = dict(f.attrs); attrs["handshake.name"] = fname
+            new_nodes.append(parse.Node(
+                op="fork", arg_items=[parse.OperandSegment(wrap="[]", items=[parse.LiteralArg(text=str(len(rs)))]),
+                                      parse.OperandSegment(wrap="", items=[parse.OperandItem(value=v)])],
+                results=list(rs), attrs=attrs, src_line=f.src_line, type_sig=f.type_sig))
+            rewrites.append((f.attrs.get("handshake.name"), nodes[anchor].attrs.get("handshake.name"), list(rs), v,
+                             n0 + len(new_nodes) - 1))
+        f.results[:] = res
+        for it in f.arg_items:
+            if isinstance(it, parse.OperandSegment) and it.wrap == "[]":
+                it.items[:] = [parse.LiteralArg(text=str(len(res)))]
+    if not rewrites:
+        return [], lambda: None
+    func.nodes[:] = nodes[:n0] + new_nodes
+    _rebuild_index(func)
+
+    def undo():
+        for f, res, segs in saved:
+            f.results[:] = res
+            for it, items in segs:
+                it.items[:] = items
+        del func.nodes[n0:]
+        _rebuild_index(func)
+    return rewrites, undo
+
+
 def pstore_rewrite(func):
     """BDC_PSTORE (see its comment): rewrite each matching store pair's second store into a predicated store -- operands
     (the address select's true arm, the data select's true arm, the address select's condition), attr bdc.pstore --
@@ -4127,6 +4233,27 @@ class Emitter:
         # site below that checks `self.fusion` takes its original branch and
         # the emitted Verilog is byte-identical to before this existed.
         self.fusion = compute_fusion(func, mem_chain=self.mem_chain) if BDC_OP_FUSION else None
+        if FORK_DEDUP and self.fusion is not None:
+            regions = lambda p: sorted(sorted(r.node_ids) for r in p.anchor_region.values())
+            rewrites, undo = fork_dedup_rewrite(func, self.fusion)
+            if rewrites:
+                fusion = compute_fusion(func, mem_chain=self.mem_chain)
+                lost = [r[0] for r in rewrites if r[4] not in fusion.region_of]
+                if lost:
+                    undo()
+                    print(f"emit: BDC_FORK_DEDUP: {func.name}: a new fork is not absorbed, not applied ({lost})",
+                          file=sys.stderr)
+                elif regions(fusion) == regions(self.fusion):
+                    for fname, aname, rs, v, _fi in rewrites:
+                        x = func.nodes[func.producer[v].node_index].operands[0]
+                        self.ch[v] = self.ch[x]
+                        print(f"emit: BDC_FORK_DEDUP: {func.name}: {fname}: {len(rs)} outputs into the region of "
+                              f"{aname} -> one ({vname(v)})", file=sys.stderr)
+                    self.fusion = fusion
+                else:
+                    undo()
+                    print(f"emit: BDC_FORK_DEDUP: {func.name}: the regions change, not applied "
+                          f"({[r[0] for r in rewrites]})", file=sys.stderr)
         # Channels with storage on them.  A linked channel has TWO net
         # bundles: the producer drives `<v>_u_*` and the link drives `<v>_*`,
         # so consumers need no idea whether a link is there.

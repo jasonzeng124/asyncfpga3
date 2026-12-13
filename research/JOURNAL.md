@@ -17832,3 +17832,28 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   - The x2 5766 equals the arm's tripfuse_a row.
   So the knob changes the choice and nothing else, and the slower branch works end to end.
 - Still running: iterative_sqrt s2 under X4_ALWAYS (tripsplit3_x4a.sh), the branch where x4 is faster.
+### progress 18:41 (new opt-in knob BDC_FORK_DEDUP: a fused region reads one channel per fork, not k; built, tested, RTL against the C; not routed yet)
+- The lead from the 10:44 entry, built now that the job ends 2026-12-14 19:07 and the farm has room after tripcut_a.
+- bdc/emit.py, BDC_FORK_DEDUP=1 (needs BDC_OP_FUSION):
+  - fork_dedup_rewrite: a fork outside every region with k >= 2 (not all) outputs read by members of ONE region becomes
+    F -> [..., v] plus a new fork F' = fork v -> the k outputs. F' is appended, so no node index moves. _absorb_forks
+    then takes F' into the region like any fork whose whole fanout is there. It is applied only if the regions' member
+    sets come out the same and every F' is absorbed; otherwise it is undone with a note. Neither happened on the suite.
+  - compute_fusion's late pass absorbs a fork whose whole fanout reads one region that only _ring_merge made one
+    (quadrec's fork11; fold64 x4's fork19, region xori1's result into region xori7). It never unions regions, and
+    never absorbs a fork whose operand comes from that same region.
+  - The rewritten graph is an ordinary graph, so link_sites / cycle_sites / ring_depths / token_floor all see it.
+    The 10:44 worry (rule 2 asking for storage on a dropped copy) does not arise.
+- Effect under the arm, every suite kernel and form (44 emissions): region inputs that repeat a fork 102 -> 0. Changed:
+  - countloop x2 / x4; fill; fold64 x2 / x4; horner x2 / x4; if_convert; iterative_division; quadrec x2 / x4;
+  - share_test_2; twoloops x2 / x4; varshift x2 / x4; video_filter; while_loop_3.
+  - countloop x4: fork14 5 -> 2 outputs, the accumulator region's bd_join 7 -> 4, 4 input links -> 1.
+- Unset: all 181 fixtures emit byte-identical to HEAD (stdout and exit code, with and without the arm).
+- Tests: bdc/test_fork_dedup.py, 7 pass. bdc 91 pass + the 3 known failures.
+- RTL against the C (rtl.sh's way, env = tripcut_a.sh's exports):
+  - With the knob: every changed kernel-form finished so far PASS (15 of 18; fold64 x4, varshift x4, video_filter
+    running).
+  - Cycles: the knob's are equal or lower than the arm + cut's (countloop x4 698 vs 708, fold64 1806 vs 1828).
+- Next: the local start test of research/cluster/requests/forkdd_a.sh (tripcut_a + the knob, the 12 kernels x 4 seeds,
+  48 tasks), then file it.
+  - Prediction, written now: 0.94-1.00 of tripcut_a per kernel, geomean ~0.97.
