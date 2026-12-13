@@ -1091,6 +1091,9 @@ class Region:
         # BDC_RING_FUSE only: [(ssa value, member that computes it), ...] when the region has more than one result
         # (or its one result is a fork output); None for every region built the original way.
         self.outputs = None
+        # The operand _build_region's safety net un-folded back into a live channel (every operand of the region was a
+        # literal); compute_fusion then emits its constant and source again.  None everywhere else.
+        self.unfolded = None
 
 
 class FusionPlan:
@@ -1322,12 +1325,17 @@ def _build_region(func, members, value_producer, value_consumers, const_of,
         # frontend already constant-folds const-op-const before this backend
         # ever sees it), so this is a safety net, not a measured path: un-fold
         # ONE constant back into a live channel rather than emit a cell with
-        # no way to start.
+        # no way to start.  That channel needs a driver: compute_fusion emits
+        # the constant (and its source) again for `region.unfolded`.  Before it
+        # did, both stayed absorbed and the region's join waited on an
+        # undriven request (audit T262: it does trigger, on the frontend's x2
+        # form of random kernels, `andi %430, %431` of two literals; 9 hung).
         (i, port) = next(iter(region.const_of))
         del region.const_of[(i, port)]
         opnd = nodes[i].operands[_FUSABLE_CHANS[nodes[i].op][port]]
         region.ext_inputs.append(opnd)
         region.ref[(i, port)] = ("ext", 0)
+        region.unfolded = opnd
 
     return region
 
@@ -1780,6 +1788,16 @@ def compute_fusion(func, *, forks=None, max_nodes=None, mem_chain=None):
         plan.region_of[fi] = plan.region_of[value_producer[nodes[fi].operands[0]]]
         plan.skip.add(fi)
         plan.dead_values.update(r for r in nodes[fi].results if r not in leave)
+    # _build_region's safety net un-folded a literal into a live channel: emit its constant and source again, or the
+    # channel has no driver (audit T262's undriven request).  Nothing else is absorbed twice, so nothing else moves.
+    for region in plan.anchor_region.values():
+        if region.unfolded is not None:
+            c = value_producer.get(region.unfolded)
+            if c in absorbed:
+                src = value_producer.get(nodes[c].operands[0])
+                for k in (c, src):
+                    absorbed.discard(k)
+                    plan.skip.discard(k)
     for i in absorbed:
         plan.dead_values.add(nodes[i].results[0])
     for i, target in fork_owners.items():

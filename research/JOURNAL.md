@@ -17295,3 +17295,24 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   said a mux "needs its own argument". Its protocol argument (the select link reopens only after every steer on its
   fork has dropped its join) also covers SIBLING steers. So the knob now cuts the own gate and every select arc only at
   bd_steers. Running: full vs steer-only cut, rule E on all 28 SDFs the pilots' audits left, plus sqrtsub round 1.
+### progress 06:19 (the const-op-const hang in flow v28's bdc fixed; the lap cut narrowed to bd_steer and committed; audit called on both; tfedge_arm3 5 / 5 EDGE)
+- emit.py fixes the audit's T262 incidental, a pre-existing flow-v28 bug.
+  - The bug: when every operand of a region is a literal, _build_region's safety net un-folds one literal back into a
+    live channel. But its constant and source stayed absorbed (skipped), so the channel had no driver and the join
+    hung. In the audit's fuzz that was 9 BASE hangs; none of research's fixtures has the shape.
+  - The fix: compute_fusion emits that constant and source again (Region.unfolded).
+  - test_fusion_sharing.py's _graph() WAS that shape (xori of two literals), and its test asserted the stranded skip.
+    It now has a live operand. The new test_const_op_const_unfolded_constant_is_emitted fails on the old code.
+  - bdc suite: 82 pass, plus the same 3 failures as before. Every fixture (frontend, _u4, _unroll2, _exitcond), knob
+    off and on, emits as before: 362 / 362, masked.
+- skew.py's lap cut is narrowed to bd_steer (c067baa937), the part the audit's argument covers.
+  - The full cut and the steer-only cut give byte-identical rule E on all 29 SDFs: sqrtsub s1 round 1 plus every audit
+    SDF the pilots left (research/data/tripfuse/lapcut_eqv.txt).
+- Audit called (83e7ab5422): re-run tf7 / 49 / 203 / 227 and the 41 refusals under 66f1082df3; review the sibling
+  extension of the cut; muxes only if cheap.
+- tfedge_arm3: 5 / 5 EDGE. horner s3 0.914; quadrec s1-4 0.965 / 0.961 / 0.934 / 0.944.
+- memtb, ring-fusion control (BDC_RING_FUSE_NEGCTL): 10 / 16 so far, all FAIL or TIMEOUT.
+- Running locally:
+  - pilots countloop s4 and share_test_2 s2;
+  - xorshift s1 under research/cluster/requests/tripcut_a.sh, the file's local test before it is filed.
+- Not shown: the 9 audit hangs re-run under this fix (they are in the audit's fuzz, not here).

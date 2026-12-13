@@ -42,13 +42,15 @@ class F:
 
 def _graph(extra_reader_of=None):
     """source -> constant -> xori, with an optional second reader of the
-    constant.  The xori is fusable, so with one reader the constant folds."""
+    constant.  The xori is fusable, so with one reader the constant folds.
+    Its other operand is a live channel `in`: until 2026-12-13 it was a second
+    literal, so the region had no live input at all and the safety net in
+    _build_region un-folded c0 again -- the test passed on the shape the audit
+    found hanging (T262, see test_const_op_const_* below)."""
     nodes = [
         N("source", results=["s0"]),
         N("constant", operands=["s0"], results=["c0"], attrs={"value": 13}),
-        N("source", results=["s1"]),
-        N("constant", operands=["s1"], results=["x0"], attrs={"value": 7}),
-        N("xori", operands=["x0", "c0"], results=["y"]),
+        N("xori", operands=["in", "c0"], results=["y"]),
         N("sink", operands=["y"]),
     ]
     if extra_reader_of is not None:
@@ -134,3 +136,39 @@ if __name__ == "__main__":
             print(f"FAIL  {name}\n      {e}")
     print(f"\n{fails} failure(s)")
     sys.exit(1 if fails else 0)
+
+
+def _const_op_const():
+    """xori(7, 13): both operands source-fed literals, so every operand of the
+    region folds and _build_region's safety net makes one of them a live
+    channel again (audit T262: the frontend's x2 form keeps such ops in random
+    kernels; 9 of them hung under flow v28)."""
+    return F([
+        N("source", results=["s0"]),
+        N("constant", operands=["s0"], results=["c0"], attrs={"value": 13}),
+        N("source", results=["s1"]),
+        N("constant", operands=["s1"], results=["x0"], attrs={"value": 7}),
+        N("xori", operands=["x0", "c0"], results=["y"]),
+        N("sink", operands=["y"]),
+    ])
+
+
+def test_const_op_const_unfolded_constant_is_emitted():
+    """The un-folded literal's channel must have a driver: its constant and
+    source are lowered, not skipped, and its value is not dead.  Before the
+    fix both stayed absorbed (in `skip`), so the region's join waited on a
+    request nothing drove -- this test fails on that code."""
+    graph = _const_op_const()
+    plan = emit.compute_fusion(graph)
+    region = plan.anchor_region[4]
+    assert len(region.ext_inputs) == 1
+    live = region.ext_inputs[0]
+    c = next(i for i, n in enumerate(graph.nodes) if live in n.results)
+    src = next(i for i, n in enumerate(graph.nodes) if graph.nodes[c].operands[0] in n.results)
+    assert graph.nodes[c].op == "constant" and graph.nodes[src].op == "source"
+    assert c not in plan.skip and src not in plan.skip
+    assert live not in plan.dead_values
+    # the other literal stays folded: only the one channel the join needs comes back
+    other = ({1, 3} - {c}).pop()
+    assert other in plan.skip and other - 1 in plan.skip
+
