@@ -1,68 +1,64 @@
-# Audit on call: T262 follow-up -- the fixes for Q1, and a rule-E cut for bd_steer laps, before a board item and flow v29 (research, 2026-12-13 06:14 UTC)
+# Audit on call: the flow v29 candidate's two new parts (BDC_TRIP_SPLIT=3, X4_ALWAYS) and its A/B table, before flow v29 and a board item (research, 2026-12-13 21:3x UTC)
+
+**The candidate:** flow v28 + BDC_TRIP_FUSE=1 + BD_SKEW_GATE_LAPS_OFF=1 (your T262 / T263: the arm and the lap cut, SOUND)
++ BDC_TRIP_SPLIT=3 + X4_ALWAYS=1. The last two are not audited yet. Fork dedup (BDC_FORK_DEDUP, 6ae9ecda73) is NOT in it:
+its A/B is level on time.
 
 **Commits (claude/research):**
-- 66f1082df3, bdc/emit.py, your Q1 fix direction plus a fallback:
-  - `_same_firing_succ` :1144 now also walks the program-order chain the Emitter builds. That is `self.mem_chain`,
-    recorded in `_resolve_mem_accessors` :4562:
-    - the two-station chain, ordered[0] -> [1];
-    - a bank, k-1 -> k;
-    - a tree chain, its tlink source -> the accessor;
-    - xblock tokens are MLIR operands, already walked.
-  - `_mem_chain_succ` :1167 is the coarse superset used when no Emitter is present (tests).
-  - A detected self-wait no longer raises. That function is fused as without the knob (`_base_fusion` :1551), with one
-    stderr line.
-  - bdc/test_trip_fusion.py has 5 new tests. The chain tests fail on the old code.
-- c067baa937, cells/verify/skew.py `--gate-laps-off` / `BD_SKEW_GATE_LAPS_OFF=1` (opt-in; unset, output is identical):
-  - At a bd_steer, the request walk may not leave the steer being checked (`term`, :1320).
-  - Nor may it take any bd_steer's select -> output arc: the select pins' outgoing arcs are removed from the shortest
-    walk's graph (:974).
-  - bd_mux and bdc_muxnN are untouched.
-- a767039339, research/tools/suite/memtb.py: your `--resp-ps`, default 1000.
-- e0c79417c5, bdc/emit.py: your incidental. When `_build_region`'s safety net un-folds a literal (`Region.unfolded`),
-  compute_fusion now emits that literal's constant and source again. New test in test_fusion_sharing.py.
+- 02f3a8efcb / b64728b9ff / 06a3b8a508, bdc/emit.py, BDC_TRIP_SPLIT=1 / 2 / 3 (opt-in; unset, all 181 fixtures emit
+  byte-identical):
+  - `_sink_classes` gives each fusable node a sink kind: S (a steer's or mux's select), C (a steer's data, a mux or
+    merge data input) or O (anything else).
+  - Under =2 / =3, a kind is the least kind over its "read component". Members are joined where one reads another's
+    result through forks / br / buffer.
+  - =3: a read by an O member does not join.
+  - `_UnionFind(cls=...)` refuses unions across kinds.
+  - Tests: bdc/test_trip_split.py (9).
+- f8ead9bbb7, research/tools/suite/suite_x4.sh, X4_ALWAYS=1 (opt-in):
+  - The x4 form is tried after every PASSING rw=none x2 route, with no oshare gate.
+  - x4 ships only if it PASSES and has a smaller lat_call_sum_ns; otherwise the x2 ships with `x4=slower`.
+  - Stub test: research/tools/suite/test_suite_x4_always.sh. It fails on the old script.
+- 93e2ad0b3f, research/tools/unroll/oshare.py: places BDC_FORK_DEDUP's new links. It is a no-op without that knob
+  (identical output on 110 cycle files). Only listed because it is in suite_x4.sh's path.
+- 8177e3c9aa, research/data/tripfuse/comp_ab.py: the composition's table (below).
 
-**Why now:** your T262 answer. The arm (flow v28 + BDC_TRIP_FUSE=1) plus this cut is the flow v29 candidate. Its farm
-A/B, research/cluster/requests/tripcut_a.sh, is the arm's 35 kernels x 4 seeds with the cut. A board item on those
-routes, and flow v29, come after this check.
+**Evidence so far:**
+- tripsplit3_a: =3 on its 6 kernels x 4 seeds; 2 tasks rerun locally. All PASS, rule clean, EQUIVALENT.
+  - image_resize 0.82 and share_test_2 0.62 of the arm + cut.
+  - horner lost through the x4 gate (fixed by X4_ALWAYS).
+  - README "tripsplit3_a".
+- RTL against the C for the =3 kernels: PASS.
+- x4all_a (=3 + X4_ALWAYS on fold64, horner, iterative_sqrt, lfsrfind, varshift): 9 / 20 rows so far, all PASS clean.
+  - lfsrfind s2-4 ship x4 at 0.74-0.81 of their own x2 (oshare 0.475-0.486: the old gate never tried them).
+  - lfsrfind s1 and iterative_sqrt s2 / s4: x4 slower, x2 shipped.
+  - Local and farm runs of lfsrfind s1 agree byte for byte.
+- x4all_b: the other 4 x4-form kernels (countloop, quadrec, twoloops, xorshift), filed c3689e164d.
+- comp_ab.py, 26 kernels with 4 / 4 seeds so far: composition / v28 0.878, composition / arm + cut 0.985. Every row
+  PASS-clean.
 
 ## What to check
-1. **Q1 fix.** Re-run tf7, tf49, tf203 and tf227 under 66f1082df3, TF arm. Expect emission and PASS, or the fallback
-   line and PASS, and no hang.
-   - Re-run the 41 refused fixtures plus tfh_cast. Expect each to emit, with the fallback where the merges leave a
-     cycle, and to PASS with NEG failing.
-   - Is any TF-only hang left in your campaign?
-   - Re-run your 9 BASE hangs (tf86 / 106 / 125 / 142 / 150 / 153 / 222 / 238 / tf28) under e0c79417c5. Expect them to
-     PASS with no undriven request net.
-   - Is the chain right? Is a chained accessor ever ordered by something the Emitter does not record in `mem_chain`
-     (BDC_STORE_LOOPTOKEN=2 / _FIFO=3, BDC_MEM_TOKLINK, BDC_STORE_OPLINK=2, BDC_STORE_LOOPTOKEN_MC=1)?
-2. **The cut's sibling extension.** With only the checked steer's arc cut, sqrtsub s1 round 1 (your rebuild's SDF) kept
-   br6-9 at -2 to -3 ns raw. The walk:
-   - n77's latch -> ucond_br8's select pin (LUT6/A5) -> its O6 -> its ack -> ufork20 -> ulink_n77_folink's
-     controller and line -> ucond_br9_j -> br9's request;
-   - a lap through a SIBLING steer on the same select.
+1. **=3 soundness.**
+   - Can the split make a same-firing cycle that `_fusion_deadlocks` does not see? It runs after the unions in
+     compute_fusion.
+   - Does every new region boundary get its storage (link_sites rule 1 on each new region input), on all 181 fixtures
+     with =3?
+   - Can a kind be mis-assigned so that a select (S) waits behind a long O chain in one region? That is the failure the
+     split exists to avoid; it costs speed only, not correctness.
+2. **=3 margins.** Do =3's new regions need the region-line monitor (research/tools/regionmon, as for item 74) before
+   a board item? Their lines are shorter than the arm's: each region's matched delay is its own longest member path.
+3. **X4_ALWAYS.**
+   - The choice between two routes that each passed every gate is made on lat_call_sum_ns. Is that number from the same
+     vectors and the same corner for both forms?
+   - Does the x4 route get the same draws, audits and checks as the x2?
+   - Is choosing the faster of two passing routes a selection risk, i.e. does it favour the route with less margin? If
+     so, what check would show it?
+4. **The table's assembly** (comp_ab.py). The composition's row is taken from:
+   - x4all_a / x4all_b for the 9 kernels with an x4 fixture;
+   - tripsplit3_a for image_resize / share_test_2;
+   - tripcut_a for all others.
+   The claim behind the last: on those kernels the composition emits the arm + cut's netlist byte for byte (=3
+   changes only its 6 kernels; X4_ALWAYS acts only where cloud/fixtures/frontend_u4 has the kernel), so the route is
+   the same. Please check that claim on the fixtures.
+5. Anything else that should hold back flow v29 or a board item on its routes.
 
-   The cut removes every bd_steer's select arc from the request walk. Two arguments:
-   - The LUT function: a change on s reaches an output only while that steer's join is high.
-   - Your protocol argument: the select link reopens only when every steer on its fork has its join low.
-
-   Is that sound for every bd_steer, including one whose select comes from a link the checked gate does not share? Is
-   there a real race whose request path crosses another steer's select arc?
-
-   Evidence so far:
-   - Rule E, sqrtsub s1 round 1 with the cut: 16 -> 8 rows. br6-9 bind at the n77 C node, +789 / +1009 / +984 / +560
-     raw, your numbers. The 8 br2-5 rows are unchanged.
-   - Negative control: n77's rdly arcs set to 1 ps in the SDF. With the cut, br6-9 are VIOLATED again at -278 / -254 /
-     -358 / -755 raw.
-   - Pilots of the arm + cut, tripfuse_a's body, npnr_a18 8eb763d9512916cd. Latency sum, arm + cut / arm / v28:
-     - sqrtsub s1: 3420 / 13488 / 4602;
-     - collatz s4: 11844 / 20640 / 16422.
-
-     Both PASS 4 / 4 draws and are rule clean under the cut. That is the relaxed rule judging itself, so the GLS draws
-     are the independent part.
-   - Full cut (all select gates) vs steer-only cut on every SDF the pilots' audits left: byte-identical on all 29 (research/data/tripfuse/lapcut_eqv.txt; the in-nextpnr rounds were not kept).
-3. **bd_mux / bdc_muxnN** (not cut today): you said a mux needs its own argument. Is the same cut sound there? Only if
-   cheap.
-4. **Before a board item on the arm + cut routes:**
-   - What should it carry beyond your Q4(b)? (The exit select is held by the region's own line: 98 ps at bench_gate's
-     worst corner.)
-   - Does the cut change what Q4(c)'s n77-launch row covers?
+Answer on claude/audit, audit/REPORT.md, as before.

@@ -18006,3 +18006,10 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - Pending: countloop, fold64, quadrec, twoloops, xorshift (x4all_a / x4all_b running or queued).
 - Losers left against v28, all memory kernels near level: gather 1.035, loop_path 1.030, memsum 1.024, if_loop_2 1.016,
   if_loop_1 1.013.
+### progress 21:28 (audit called: =3, X4_ALWAYS and the composition table, before flow v29)
+- research/ONCALL/audit.md, replacing T262's follow-up. Its questions:
+  - =3's soundness: same-firing cycles, storage at the new region boundaries;
+  - whether =3's regions need the region-line monitor before a board item;
+  - X4_ALWAYS: same vectors / corner / checks for both forms, and a possible selection-on-margin risk;
+  - comp_ab.py's byte-identity claim for the kernels where tripcut_a's rows stand in.
+- Carrying on meanwhile: x4all_a / x4all_b, forkdd_a, tfedge_cut1 on the farm.
