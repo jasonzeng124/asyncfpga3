@@ -17402,3 +17402,25 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
     0 / 0 / 0;
   - back-pressure: fast / mid PASS 17 / 17, lost 0.
   - Checks on collatz s2-4 and sqrtsub s1 are running.
+### progress 07:54 (collatz s2 passes the corner and back-pressure checks; collatz64 s1-2 specs; BDC_TRIP_SPLIT written, prediction before any build)
+- collatz s2 (arm + cut, board_cut spec), research/data/tripfuse/board_cut/checks/. Its rebuild hit the spec's sdf
+  81278438; trimmed fasm 6c64248d, now filled into the spec.
+  - Corner check: slow PASS 17 / 17 on the whole netlist (24 ns), fast PASS 17 / 17. EQUIVALENT, runts 0 / 0 / 0.
+  - Back-pressure: fast / mid PASS 17 / 17, lost 0. "late 2" at mid is the same as s1's: calls still running at the
+    release.
+- board_cut/collatz64_s1, _s2.spec from the local tripcut2 t13 / t14. FASM is a placeholder until a rebuild.
+- New opt-in knob BDC_TRIP_SPLIT=1 (bdc/emit.py, with BDC_TRIP_FUSE=1 only). It targets the arm's last two losers,
+  whose fused region's ONE matched delay binds (06:33 / 07:39 entries).
+  - Each fusable node gets the first sink kind it reaches: S (select), C (loop-carried / live-out data), O (store,
+    load address, return).
+  - The union-find refuses unions across kinds.
+  - Unset: all 181 fixtures emit byte-identical (v28 knobs and the arm). Tests: bdc 87 pass + the 3 pre-existing
+    failures; bdc/test_trip_split.py adds 5.
+  - Set: 15 of the 35 kernels change. countloop's test region placeholder goes 160 -> 54; share_test_2's acc region
+    224 -> 96. No fallback.
+  - PREDICTION in README "Sink-class split", written before any build:
+    - countloop s4 and share_test_2 s2 at <= 1.05 of v28;
+    - the other changed kernels 0.90-1.05 of arm + cut;
+    - 15-kernel geomean <= 0.97.
+  - Pilots run locally once a slot frees.
+- Not shown: any routed effect of the split; the checks of collatz s3-4 / sqrtsub s1; the audit's review.

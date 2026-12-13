@@ -295,7 +295,9 @@ ns.
 | collatz s2 | 11172 | 18540 | 14874 | 0.75 | new, PASS 4 / 4, rule clean (tripcut_a.sh at 792507b05b) |
 | collatz s3 | 10296 | 16368 | 15198 | 0.68 | new, PASS 4 / 4, rule clean (tripcut_a.sh at 792507b05b) |
 | share_test_2 s2 | 6210 (P 37870) | 6210 | 5274 | 1.18 | identical to the arm's (sdf e9c38aca) |
-| countloop s4 | running | 3120 | 2316 | | |
+| countloop s4 | 2892 (x4) | 3120 | 2316 | 1.25 | new; the exit pad is gone, the fused region ucmpi2's own line (22 el) binds |
+| collatz64 s1 | 30864 | 52248 | 50808 | 0.61 | new, PASS 4 / 4, rule clean (tripcut_a.sh at 792507b05b) |
+| collatz64 s2 | 29760 | 55560 | 51078 | 0.58 | new, PASS 4 / 4, rule clean (tripcut_a.sh at 792507b05b) |
 | xorshift s1 | 8274 (x4, P 14318) | 8292 (x4) | 8616 | 0.96 | new route (sdf 7f421218), PASS 4 / 4; its x2 stage P 15306 vs the arm's 14842, one sample |
 
 - collatz over 4 seeds, arm + cut / v28: geomean 0.713, range 0.677-0.751. The arm alone is 1.21.
@@ -305,3 +307,42 @@ ns.
 
 Farm A/B: research/cluster/requests/tripcut_a.sh, the arm + cut on the 35 kernels x 4 seeds, compared against
 tripfuse_a and v28. The audit is asked to review the sibling extension (ONCALL 83e7ab5422).
+
+## Sink-class split (BDC_TRIP_SPLIT=1): PREDICTION (written 2026-12-13 07:58 UTC, before any routed build)
+
+What binds the arm + cut's two remaining losers is the fused region's ONE matched delay (its longest member path):
+- countloop (x4): the exit test (i + 4 < n) sits in one region with the accumulator's 8-op chain; the region's line,
+  22 elements, is on the control cycle (s4: 1.25 of v28).
+- share_test_2: acc = acc + i + 123456 (2 adds) sits in one region with the store value's 32 shifts / multiplies
+  (1.15 of v28 over 4 seeds under the arm; the cut does not change s2's route).
+
+The knob (bdc/emit.py `_sink_classes`, opt-in, only with BDC_TRIP_FUSE=1): every fusable node gets the first sink kind
+its result reaches, forward through fusable nodes, forks, br / buffer and casts. The kinds, in order:
+- S: operand 0 of a cond_br or mux (a select: the loop test, a predicate);
+- C: a cond_br's data, or a mux / merge data input (a loop-carried or live-out value);
+- O: anything else (a store's value or address, a load's address, the return).
+The union-find refuses any union across kinds, as it refuses one past the size cap. Sibling and ring merges take only
+same-kind regions. Each kind is closed under predecessors, so regions only feed later kinds: no new cycle between
+regions. `_fusion_deadlocks` still runs on the result.
+
+Unset, all 181 fixtures emit byte-identical (v28 knobs and the arm). bdc/test_trip_split.py has 5 tests.
+
+Set, on top of the arm: 15 of the 35 kernels emit differently in some form (suite_x4.sh runs both forms where an x4
+fixture exists). x2: branchloop, collatz, collatz64, countloop, fill, horner, if_convert, image_resize, ipow,
+iterative_division, share_test_2, sqrtsub, while_loop_3. x4: countloop, horner, twoloops, varshift. No fallback line
+(no region waits on itself). Regions, arm -> split:
+- countloop: the test's region placeholder 160 -> 54. The accumulator chain (160) is its own region.
+- share_test_2: acc's 4 adds (two copies, C) leave the 36-member region: placeholder 224 -> 96; the store chain (32, O)
+  keeps 216.
+- collatz: the step counter's 7 adds / selects and 3 exit selects leave the 55-member region (S keeps 45).
+- ipow: the exponent's shifts and tests (11, S) leave the multiplies (30, C).
+- iterative_division: the quotient's adds and selects (7 + 3, C) leave the 27-member region (17, S).
+
+PREDICTION (latency sum, arm + cut + split against arm + cut, same seed, npnr_a18):
+1. countloop s4: <= 1.05 of v28 (arm + cut 1.25).
+2. share_test_2 s2: <= 1.05 of v28 (arm + cut 1.18).
+3. The other changed kernels: each within 0.90-1.05 of arm + cut. The split adds a join and a link between a kind's
+   regions, but none of those is on the loop test's cycle.
+4. Over the 15 changed kernels x 4 seeds, the geomean of split / (arm + cut) is <= 0.97.
+A miss on 1 or 2 means the region's delay was not what bound them. A miss on 3 means the extra links cost more on the
+critical cycle than the shorter delay saves.

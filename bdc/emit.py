@@ -936,6 +936,15 @@ TRIP_FUSE = os.environ.get("BDC_TRIP_FUSE", "0") == "1"
 # BDC_TRIP_FUSE_NEGCTL=1: the NEGATIVE CONTROL of the fused casts (never for a build): a fused trunci takes the bits one
 # above the right ones, so a fused cast that a check cannot see would pass it anyway.
 TRIP_FUSE_NEGCTL = os.environ.get("BDC_TRIP_FUSE_NEGCTL", "0") == "1"
+# BDC_TRIP_SPLIT=1 (opt-in, 2026-12-13, research/data/tripfuse "Sink-class split"; only with BDC_TRIP_FUSE=1): no
+# region mixes members whose results end in different kinds of sink (_sink_classes): S, a steer's or a mux's select
+# (the loop test); C, a steer's data or a mux / merge data input (a loop-carried or live-out value); O, anything else
+# (a store's value or address, a load's address, the return).  A fused region has ONE matched delay, its longest
+# member path, so a short loop-carried output in a region with a long one waits for the long one every trip:
+# countloop's exit test behind its accumulator's 8-op chain, share_test_2's acc behind the store's multiplies (both
+# lose to v28 under the arm).  A member reaching several kinds takes the first of S, C, O, so each class is closed
+# under predecessors and the regions it leaves only feed regions of later classes.  Unset: the output is as before.
+TRIP_SPLIT = os.environ.get("BDC_TRIP_SPLIT", "0") == "1"
 CAST_FUSE = os.environ.get("BDC_CAST_FUSE", "1" if TRIP_FUSE else "0") == "1"
 if CAST_FUSE:
     FUSABLE_OPS = FUSABLE_OPS | set(CAST_OPS)
@@ -1045,9 +1054,10 @@ def _auto_apply(func):
 class _UnionFind:
     """Union-find with a hard cap on merged component size."""
 
-    def __init__(self, items, weight=None):
+    def __init__(self, items, weight=None, cls=None):
         self.parent = {i: i for i in items}
         self.size = {i: (1 if weight is None else weight.get(i, 1)) for i in items}
+        self.cls = cls                    # BDC_TRIP_SPLIT: item -> sink class; components never mix classes
 
     def find(self, x):
         while self.parent[x] != x:
@@ -1063,6 +1073,8 @@ class _UnionFind:
         if ra == rb:
             return True
         if self.size[ra] + self.size[rb] > cap:
+            return False
+        if self.cls is not None and self.cls[ra] != self.cls[rb]:
             return False
         self.parent[rb] = ra
         self.size[ra] += self.size[rb]
@@ -1397,6 +1409,34 @@ def _ring_bb(node):
     return getattr(v, "value", v)
 
 
+_SPLIT_PASS = ("fork", "br", "buffer") + CAST_OPS
+
+
+def _sink_classes(nodes, fusable, value_consumers):
+    """BDC_TRIP_SPLIT: fusable node -> its sink class, 0 (S), 1 (C) or 2 (O); see TRIP_SPLIT.  Forward from the node's
+    results through fusable nodes, forks, br / buffer and casts to the first other reader: operand 0 of a cond_br or a
+    mux is S; another operand of a cond_br or a mux, or a merge, is C; any other reader is O.  The class is the
+    smallest kind reached (a node reaching no reader at all is O)."""
+    cls = {}
+    for m in fusable:
+        best, seen, stack = 2, set(), list(nodes[m].results)
+        while stack and best > 0:
+            v = stack.pop()
+            if v in seen:
+                continue
+            seen.add(v)
+            for c in value_consumers.get(v, []):
+                n = nodes[c]
+                if c in fusable or n.op in _SPLIT_PASS:
+                    stack.extend(n.results)
+                elif n.op in ("cond_br", "mux"):
+                    best = min(best, 0 if n.operands and n.operands[0] == v else 1)
+                elif n.op == "merge":
+                    best = min(best, 1)
+        cls[m] = best
+    return cls
+
+
 def _sibling_merge(nodes, uf, value_producer, value_consumers, cap):
     """BDC_SIBLING_FUSE: union the regions fed by one fork when ALL the fork's outputs go to fusable nodes (one each) in
     two or more regions, the fork's operand comes from outside them, and the merge is safe by _ring_merge's three
@@ -1412,6 +1452,8 @@ def _sibling_merge(nodes, uf, value_producer, value_consumers, cap):
         roots = {uf.find(c[0]) for c in cons}
         if len(roots) < 2:
             continue
+        if uf.cls is not None and len({uf.cls[r] for r in roots}) > 1:
+            continue                      # BDC_TRIP_SPLIT: all or none (a subset is not checked by (3) below)
         p = value_producer.get(f.operands[0])
         if p is not None and p in uf.parent and uf.find(p) in roots:
             continue
@@ -1492,6 +1534,8 @@ def _ring_merge(nodes, uf, value_producer, value_consumers, fork_owners, cap, ch
             continue
         rp = uf.find(p)
         targets = {uf.find(c[0]) for c in cons if c[0] in uf.parent and uf.find(c[0]) != rp}
+        if uf.cls is not None:            # BDC_TRIP_SPLIT: only readers of rp's class merge; (3) then checks exactly them
+            targets = {t for t in targets if uf.cls[t] == uf.cls[rp]}
         # BDC_TRIP_FUSE: a fork whose readers are already in its producer's region (merged through another edge) is
         # split the same way -- left whole, the region would wait on its own result through it.
         if not targets and not (TRIP_FUSE and any(c[0] in uf.parent and uf.find(c[0]) == rp for c in cons)):
@@ -1678,7 +1722,8 @@ def compute_fusion(func, *, forks=None, max_nodes=None, mem_chain=None):
     # -- region grouping ------------------------------------------------------
     # Union nodes across every direct fusable-to-fusable edge, in a
     # deterministic order, capped so no component exceeds MAX_FUSE_NODES.
-    uf = _UnionFind(fusable, weight)
+    uf = _UnionFind(fusable, weight,
+                    _sink_classes(nodes, fusable, value_consumers) if TRIP_FUSE and TRIP_SPLIT else None)
     edges = []
     for i in fusable:
         for opnd in nodes[i].operands:
