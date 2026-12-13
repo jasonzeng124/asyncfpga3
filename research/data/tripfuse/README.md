@@ -454,6 +454,13 @@ kernels. The arm + cut column waits for tripcut_a.
 - **The x4 rule on fused routes**, forced x4 against the shipped x2, seed 1. Kernels emitted as by the arm:
   - lfsrfind: 6330 vs 5766 (1.10, the rule was right);
   - iterative_sqrt: 4068 vs 4470 (0.91; not tried for "no share"; 0.88 of v28).
-  - fold64 and varshift: running.
-  So the threshold is neither right nor uniformly wrong on fused routes: horner and iterative_sqrt lose a win under
-  it, lfsrfind does not.
+  - fold64: 4758 vs 6144 (0.77; 0.85 of v28).
+  - varshift under =3 (whose x4 emission differs from the arm's), all 4 seeds: 3360 / 3276 / 3768 / 3714 ns.
+    That is 0.598 of v28 (0.547-0.656), 0.811 of =3's shipped x2 and 0.872 of the arm's x2. All PASS 4 / 4, rule
+    clean, EQUIVALENT.
+  So the threshold is not right on fused routes: it kept x2 on all five kernels and was right only on lfsrfind.
+- **X4_ALWAYS=1** (research/tools/suite/suite_x4.sh, f8ead9bbb7, opt-in) tries x4 after every passing x2 and ships
+  the faster passing form.
+  - Stub test: research/tools/suite/test_suite_x4_always.sh.
+  - Its farm A/B is research/data/tripfuse/x4all_a.request.sh (start-tested locally, not filed: it waits for tripcut_a
+    to run).

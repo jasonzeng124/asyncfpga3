@@ -17783,3 +17783,7 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   tripcut_a (100 at a time, 200 cores) would then wait for it too.
 - To file: cp research/data/tripfuse/x4all_a.request.sh research/cluster/requests/x4all_a.sh, commit, push. Do it once
   tripcut_a's status.txt says submitted / running.
+### progress 17:32 (varshift under =3 with x4 forced, 4 seeds: 0.598 of v28 (0.547-0.656), 0.811 of its shipped x2)
+- s3: 3768 ns, P 29230, PASS 4 / 4, rule clean, EQUIVALENT. Against =3's x2 4260, the arm's x2 3912, v28 6012.
+- varshift x4 over s1-4 (3360 / 3276 / 3768 / 3714): 0.598 of v28, 0.811 of =3's x2, 0.872 of the arm's x2.
+- README "tripsplit3_a" updated: fold64 / varshift x4, the X4_ALWAYS knob, the pending x4all_a.
