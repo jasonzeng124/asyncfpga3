@@ -311,6 +311,20 @@ ns.
 Farm A/B: research/cluster/requests/tripcut_a.sh, the arm + cut on the 35 kernels x 4 seeds, compared against
 tripfuse_a and v28. The audit is asked to review the sibling extension (ONCALL 83e7ab5422).
 
+### tripcut_a, final (2026-12-13 22:17 UTC): 140 / 140 tasks, all PASS-clean; 0.906 of v28, 0.945 of the arm
+
+cut_ab.py over all 35 kernels x 4 seeds (cut_ab_final.txt, rows cut_ab_rows.tsv). Each ratio is the geomean of the
+per-seed lat_call_sum_ns ratios; every task PASS, rule clean, EQUIVALENT.
+- Geomean over 35 kernels: arm + cut / v28 **0.906**, arm + cut / arm **0.945**, arm / v28 0.958.
+- The cut's own gain sits on the lap-bound kernels: sqrtsub 0.530, collatz64 0.563, collatz 0.590, while_loop_3 0.732
+  of the arm; iterative_sqrt 0.918, iterative_division 0.932. Elsewhere it is 0.98-1.05, i.e. routing scatter, except
+  varshift 1.075 and mul_example 1.054 (its s2 is a different route, 1.29 of v28).
+- Against v28, the best: while_loop_3 0.555, collatz64 0.600, iterative_division 0.669, collatz 0.714, sqrtsub 0.727,
+  varshift 0.738, ipow 0.790, quadrec 0.801.
+- Against v28, the losers: countloop 1.225, share_test_2 1.150 (both the arm's one matched delay per region; =3 takes
+  share_test_2 to 0.62 of the arm + cut), gather 1.035, loop_path 1.030, memsum 1.024, if_loop_2 1.016, if_loop_1 1.013.
+- Does not show: the edge (tfedge_cut1), any board run.
+
 ## Sink-class split (BDC_TRIP_SPLIT=1): PREDICTION (written 2026-12-13 07:58 UTC, before any routed build)
 
 What binds the arm + cut's two remaining losers is the fused region's ONE matched delay (its longest member path):

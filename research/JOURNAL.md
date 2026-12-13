@@ -18044,3 +18044,10 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - The composition (comp_ab, 27 complete kernels): 0.878 of v28, 0.985 of the arm + cut, all PASS-clean.
 - Audit T264 interim commits: Q3 (draws / oracle identity of x2 against x4), the storage check on 181 fixtures, its own
   suite oracle + RTL, its own all-storage bundling monitor (work in progress).
+### progress 22:18 (tripcut_a done, 140 / 140 PASS-clean: the arm + cut 0.906 of v28, 0.945 of the arm over 35 kernels x 4 seeds)
+- cut_ab.py final (research/data/tripfuse/cut_ab_final.txt; README "tripcut_a, final").
+  - The cut's gain is on the lap-bound kernels: sqrtsub 0.530, collatz64 0.563, collatz 0.590, while_loop_3 0.732 of the
+    arm. Elsewhere 0.98-1.05 (scatter), except varshift 1.075 and mul_example 1.054.
+  - Losers against v28: countloop 1.225 and share_test_2 1.150 (one matched delay per region; =3 / x4 address both in the
+    composition), memory kernels 1.01-1.04.
+- Next: part cut2 of the edge for tripcut_a's routes not in cut1.
