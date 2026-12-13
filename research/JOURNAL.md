@@ -17436,3 +17436,16 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   s4 (tsreq, 02f3a8efcb; its emission has the split regions: x2 ucmpi2 80 -> 54 + uxori1 80).
 - Farm: tfedge_arm 89 / 122 done; tfedge_v28 and tripcut_a wait for cores.
 - Not shown: silicon; the audit's review of the cut (T263 under way); sqrtsub s1's checks.
+### progress 08:25 (collatz64 with the lap cut over 4 seeds: 0.600 of v28, where the arm alone was 1.065; split pilots launched)
+- tripcut_a.sh (local, 792507b05b, npnr_a18 8eb763d9512916cd). Latency sum, arm + cut / arm / v28:
+  - collatz64 s3: 30546 / 56742 / 49782 = 0.614 of v28;
+  - collatz64 s4: 30042 / 50628 / 50214 = 0.598.
+  - Both PASS 4 / 4 draws, rule clean under the cut, EQUIVALENT.
+  - Over the 4 seeds: geomean 0.600, range 0.583-0.614 (the arm alone 1.065). Result lines in local_cut/.
+- board_cut/collatz64_s3, _s4.spec written. The corner and back-pressure checks are queued on collatz64 s1-4, after
+  sqrtsub s1's.
+- Split pilots (tsreq, 02f3a8efcb), all three emissions checked to carry the split regions:
+  - countloop s4 (running since 07:56);
+  - share_test_2 s2: acc region 96, store chains 216 / 216;
+  - ipow s1: the exponent's control apart from the multiplies.
+- Not shown: the edge of these routes; silicon; the split's routed effect.

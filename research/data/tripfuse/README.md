@@ -298,9 +298,12 @@ ns.
 | countloop s4 | 2892 (x4) | 3120 | 2316 | 1.25 | new; the exit pad is gone, the fused region ucmpi2's own line (22 el) binds |
 | collatz64 s1 | 30864 | 52248 | 50808 | 0.61 | new, PASS 4 / 4, rule clean (tripcut_a.sh at 792507b05b) |
 | collatz64 s2 | 29760 | 55560 | 51078 | 0.58 | new, PASS 4 / 4, rule clean (tripcut_a.sh at 792507b05b) |
+| collatz64 s3 | 30546 | 56742 | 49782 | 0.61 | new, PASS 4 / 4, rule clean (tripcut_a.sh at 792507b05b) |
+| collatz64 s4 | 30042 | 50628 | 50214 | 0.60 | new, PASS 4 / 4, rule clean (tripcut_a.sh at 792507b05b) |
 | xorshift s1 | 8274 (x4, P 14318) | 8292 (x4) | 8616 | 0.96 | new route (sdf 7f421218), PASS 4 / 4; its x2 stage P 15306 vs the arm's 14842, one sample |
 
 - collatz over 4 seeds, arm + cut / v28: geomean 0.713, range 0.677-0.751. The arm alone is 1.21.
+- collatz64 over 4 seeds, arm + cut / v28: geomean 0.600, range 0.583-0.614. The arm alone is 1.065.
 - Result lines are in local_cut/.
 - "Rule clean" in this table is judged by the cut rule itself. The GLS draws are the independent check.
 - share_test_2 loses for another reason, the fused region's one matched delay (journal 12-13 06:33).
