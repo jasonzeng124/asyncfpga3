@@ -196,3 +196,54 @@ at the trip's entry latch, and the rule has to delay every steer's joined reques
 fork-output links), which is what the four-phase cycle then traverses twice. Process lesson: CA_PAD_SLOPE was checked
 only for unset byte-identity; checking that the SET knob changes round 1's output would have shown the no-op before the
 pilots.
+
+## Shipped A/B, final (2026-12-13 03:05 UTC): all 35 changed kernels x 4 seeds, PASS rule-clean EQUIVALENT
+
+ab_tf.py (rows: ab_rows.tsv): the arm (tripfuse_a + tripfuse_a_r1 task 84 + local tasks 9-16 in local_a/) against flow
+v28's rows (suite_v27; fold_v28a for its 28 tasks; q-half t83 / t90), same seeds, nextpnr npnr_a18 8eb763d9512916cd both
+sides. lat = lat_call_sum_ns, 4-seed means; the per-seed column is arm / v28 per seed.
+
+```
+kernel     n_arm  arm_ok  lat arm/ctl (seeds both PASS)  per-seed ratios            luts arm/ctl
+binary_search      4   4   0.987 (4)   1.01 0.97 0.99 0.99        0.997
+branchloop         4   4   0.936 (4)   0.95 0.95 0.90 0.95        0.849
+collatz            4   4   1.209 (4)   1.25 1.25 1.08 1.26        0.677
+collatz64          4   4   1.066 (4)   1.03 1.09 1.14 1.01        0.611
+countloop          4   4   1.236 (4)   1.20 1.17 1.24 1.35        0.950
+dot2               4   4   0.941 (4)   0.91 0.88 0.96 1.02        0.958
+fill               4   4   0.976 (4)   1.01 0.94 0.96 1.00        0.932
+fir                4   4   0.980 (4)   0.96 1.00 1.00 0.95        0.998
+fold64             4   4   0.997 (4)   1.09 0.94 0.95 1.00        0.872
+gather             4   4   1.012 (4)   1.01 0.98 1.00 1.06        0.915
+horner             4   4   0.952 (4)   0.93 0.94 0.99 0.95        1.304
+if_convert         4   4   0.989 (4)   1.00 0.99 0.99 0.97        1.000
+if_loop_1          4   4   0.980 (4)   0.95 0.93 0.99 1.05        0.862
+if_loop_2          4   4   1.011 (4)   0.96 1.03 0.99 1.06        1.003
+iir                4   4   0.998 (4)   1.00 0.98 0.97 1.04        1.000
+image_resize       4   4   1.024 (4)   1.01 1.06 1.04 0.99        0.619
+ipow               4   4   0.789 (4)   0.78 0.78 0.77 0.82        0.529
+iterative_division 4   4   0.718 (4)   0.70 0.68 0.70 0.79        0.871
+iterative_sqrt     4   4   0.975 (4)   0.97 0.96 0.99 0.98        0.874
+lfsrfind           4   4   0.877 (4)   0.87 0.94 0.94 0.75        0.963
+loop_path          4   4   1.026 (4)   0.99 1.05 1.02 1.05        0.997
+memsum             4   4   1.040 (4)   1.13 0.98 1.06 0.99        0.902
+mul_example        4   4   0.939 (4)   0.96 1.05 0.94 0.83        1.027
+nested_loop        4   4   0.964 (4)   0.94 0.95 0.99 0.97        0.932
+quadrec            4   4   0.798 (4)   0.67 0.88 0.83 0.86        1.005
+share_test_1       4   4   0.938 (4)   0.93 0.96 0.91 0.95        1.004
+share_test_2       4   4   1.150 (4)   1.16 1.18 1.09 1.17        0.636
+sqrtsub            4   4   1.373 (4)   2.93 0.84 0.93 0.84        0.682
+sumi3_mem          4   4   0.822 (4)   0.83 0.80 0.85 0.81        0.883
+twoloops           4   4   0.981 (4)   0.98 1.00 0.96 0.99        0.956
+varshift           4   4   0.686 (4)   0.72 0.67 0.65 0.71        0.812
+vector_rescale     4   4   0.981 (4)   0.93 0.96 1.00 1.04        1.003
+video_filter       4   4   0.862 (4)   0.88 0.85 0.87 0.85        0.618
+while_loop_3       4   4   0.758 (4)   0.76 0.79 0.73 0.75        0.649
+xorshift           4   4   0.903 (4)   0.96 0.87 0.90 0.89        0.898
+tasks back 140, PASS rule-clean 140; kernels with 4/4 paired: 35, geomean lat ratio 0.958, geomean luts ratio 0.864
+```
+
+Latency geomean 0.958 (35 kernels), LUTs 0.864. Big wins: varshift 0.69, iterative_division 0.72, while_loop_3 0.76,
+ipow 0.79, quadrec 0.80, sumi3_mem 0.82, video_filter 0.86. Losses: sqrtsub 1.37 (s1's runaway pad 2.93; s2-4 0.84-0.93),
+countloop 1.24, collatz 1.21, share_test_2 1.15, collatz64 1.07. This is the SHIPPED column; the headline is the GLS
+edge (parts tfedge_v28 / v28vf against tfedge_arm / arm2 / armvf / arm3 / arm4, research/data/tripfuse/edge_tasks.txt).

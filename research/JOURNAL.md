@@ -17188,3 +17188,12 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   spec's sdf 21e98790 (worktree 74372ebf1a, npnr_a18 8eb763d9512916cd). Part arm3 of research/data/tripfuse/edge_tasks.txt,
   request tfedge_arm3 (time 720: quadrec's v26 edge tasks took 2.0-4.9 h). horner s1 follows alone when it lands.
 - Farm 02:29: tfedge_arm2 / tfedge_armvf submitted, tfedge_v28vf running (1 / 4), tfedge_v28 / tfedge_arm waiting.
+### progress 03:05 (tripfuse_a done: shipped A/B final, 35 kernels x 4 seeds all PASS rule-clean, latency geomean **0.958**, LUTs 0.864; tfedge_arm4 filed; first edge rows in)
+- README "Shipped A/B, final" (table from ab_tf.py; rows research/data/tripfuse/ab_rows.tsv). horner s1 (the last task):
+  PASS, x4, 4842 vs v28 5208 -> tfedge_arm4 (1 task, time 180; spec form as horner s3's, rebuilt to its sdf at 02:53).
+- First edge rows (EDGE, edge / ship of the same route): arm iterative_sqrt s4 d4 0.907, sumi3_mem s1 ke 0.965; v28
+  video_filter s2 ke 0.986, s3 ke 0.979. Paired arm / v28 rows wait for tfedge_v28. ship_repro=different(N) on the arm
+  rows only says the route is not v16's (measband_v16 table), no meaning for new routes.
+- Cost I did not weigh when filing the small parts: tfedge_v28 and tfedge_arm need 200 FREE cores, so tfedge_armvf
+  (video_filter, up to ~5 h) and tfedge_arm3 (quadrec, up to ~5 h) hold them back to ~08-09 UTC; tfedge_arm then waits
+  for all of tfedge_v28. The edge A/B's control may land only near this job's end (19:07); it stays on claude/cluster.
