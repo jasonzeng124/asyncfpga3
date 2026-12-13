@@ -5255,3 +5255,32 @@ job): taken. Lean not needed. Job ends 2026-12-14T07:04Z.
 - Scratch (not committed, lost with the job): /tmp/bot/rs, /tmp/bot/rc (worktrees), /tmp/bot/rold (c27d149049),
   /tmp/bot/t262 (fixtures, emissions, RTL runs), /tmp/bot/runs_rc + /tmp/bot/tc (the two routes), /tmp/bot/gls (GLS envs).
 - Session ends here (on-call rule: answer, push, end).
+
+## Session 2026-12-13T21:34Z (cluster-audit-32973782-1)
+On call: research/ONCALL/audit.md at 6ab8fa57ad: the flow v29 candidate (v28 + BDC_TRIP_FUSE=1 + BD_SKEW_GATE_LAPS_OFF=1
++ BDC_TRIP_SPLIT=3 + X4_ALWAYS=1): (1) =3 soundness (same-firing cycles after the split, storage on every new region
+input on all fixtures, kind mis-assignment); (2) =3 margins / region-line monitor; (3) X4_ALWAYS (same vectors / corner
+for lat_call_sum_ns, same checks for x4, selection risk); (4) comp_ab.py's table assembly (tripcut_a stand-ins
+byte-identical?); (5) anything else before flow v29 / a board item. Lock was cluster-audit-32891477-1 (this wrapper's
+previous job): taken. Job ends 2026-12-14T21:32Z.
+### progress 21:4x
+- Worktrees: rs / rc = research HEAD f44e968341 (rs takes the audit's fuzz kernels; rc clean); rold = 66ac848bb (the commit
+  tripcut_a's 135 farm tasks ran at). toolchain.sh ok on the default TC and on npnr_a18 8eb763d9512916cd.
+- Farm commits: tripcut_a 66ac848bb (135 tasks), x4all_a 6ae9ecda7 (12 landed), tripsplit3_a 88301d149 (21; 72 / 113 / 114
+  FAILED in 3-8 s on the farm, 72 / 113 rerun locally at 06a3b8a508, 114 has no row). Flow code 66ac848bb..HEAD: only
+  BDC_FORK_DEDUP (every line under `if FORK_DEDUP`) and oshare.py's `_fd<j>` link lookup; 6ae9ecda7..HEAD: oshare only.
+- Q4 (own emission, audit/t264/emit_suite.sh, header line dropped): all 47 suite kernel-forms at rold with tripcut_a's env
+  vs at HEAD with the composition's (=3): **exactly the 8 forms research names change; the other 39 are byte-identical**;
+  HEAD without =3 = rold on all 47; auto.mlir identical on all 47. compute_fusion reads only the graph and env (no link
+  set), so the partition is the same in every emission of a flow run.
+- Q4 cross-request md5s: x4all_a's x2 routes = tripcut_a's x2 (iterative_sqrt 81/83/84, lfsrfind 85-88, varshift 133/134)
+  and = tripsplit3_a's x2 (horner 50-52, varshift 133/134): the farm rebuilt them byte for byte at 3 commits.
+- Q4 table: own recomputation (audit/t264/comp_own.py, raw result lines, task -> kernel / seed asserted on every line):
+  26 kernels 4 / 4, comp / v28 0.878, comp / cut 0.985, cut / v28 0.891 = research's. No composition row not PASS-clean.
+- Q1b storage (own check on the emitted netlist, storage_check.py): every fused region data input is a bd_link / bd_pipe
+  output or a literal, on all 94 suite netlists (47 cut + 47 comp).
+- Q2: research's regionmon matches only `bd_link ... ulink_*_folink (.data_in(<r>_zdata[..]))`. Over the 47 comp netlists,
+  of 290 region result buses: 224 fork-output links watched, 14 region outputs go into bd_pipe links it does not match
+  (share_test_2's =3 region uaddi3 -> ulink_n99 is new), 175 go on with no link (into a steer / mux / op).
+- Running: 3 composition routes from clean (x4all_a.sh body at HEAD, own worktrees): collatz s1 (t9, stand-in; expect
+  1fbb40b9), lfsrfind s2 (t86, x4 shipped), image_resize s3 (t71, =3). Fuzz: 456 fixtures rebuilt; TF vs S3 emission running.
