@@ -17589,3 +17589,27 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
     region 96, the store chains 216).
   - The run continues locally as a pilot.
 - Farm: it queues behind tfedge_v28 and tripcut_a. It compares against tripcut_a's rows on the same task numbers.
+### progress 10:28 (board item 74 filed: the arm + lap cut's 9 routes, region-line margins all positive (thinnest sqrtsub s1 41 ps at worst); split pilot countloop s4 0.88 of arm + cut, 1.10 of v28)
+- **BOARD-QUEUE item 74**: trip fusion + the lap cut (flow v29 candidate) on silicon. It covers collatz s1-4, collatz64 s1-4
+  and sqrtsub s1, one run of ~2.5 h after item 73.
+  - Pass: `board_suite: 9 of 9 kernels PASS`, exit 0.
+  - Prediction, written before any run: 9 / 9, 153 / 153 calls, per call 0.93-0.98 x the routed GLS.
+  - The item quotes: audit T263 (lap cut SOUND, 5-corner GLS RISK 0, select-stable times); the corner and
+    back-pressure checks (9 / 9); the fasm md5s (two rebuilds agree on each route); and the dry run (9 / 9, negative
+    0 / 2).
+- Region-line margins (regionmon, T263 Q4 iii) on all 9 routes, at worst and min for all of them, plus the draws and max
+  where finished. Table: research/data/tripfuse/README.md. Late 0 on every run, every bench PASS EQUIVALENT. Thinnest
+  per family:
+  - collatz s3 worst 1243 ps;
+  - collatz64 s2 min 2139;
+  - sqrtsub s1 worst 41 (n72; the exit select n77 204), 1509 or more at min / draws / max.
+  - collatz64 s2-4's draws / max are still running and will be added to the item.
+- Split pilot countloop s4 (=1, which emits the same as =3 there): x4 2538 ns, P 17494.
+  - Against arm + cut 2892: 0.878. Against v28 2316: 1.096.
+  - Prediction 1 (<= 1.05 of v28) FAILS. The split removes 12 % of the arm + cut's time but not the whole loss.
+  - The x2 form: 3564 vs 4146.
+- Split pilots against the prediction, 4 samples: 1 fails (countloop 1.096), 2 holds (share_test_2 0.79), 3 fails on
+  both (ipow 1.056, collatz 1.066; =2 / =3 leave those two as the arm). The farm's tripsplit3_a has the 4-seed answer for
+  =3.
+- Archived: local_split/ t114 (and the knob line on t73 / t9), local_cut/ t18 (countloop s2), board_cut/regionmon/
+  (38 sums).

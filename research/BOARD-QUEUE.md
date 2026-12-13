@@ -50,6 +50,7 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
 **2026-12-05: item 66 (run order 1v) DONE, 32 of 32 PASS.** **Item 67 (run order 1w, flow v20's whole suite) comes before any idle-list run.**
 **2026-12-06: item 67 seed 1 DONE, 62 of 62 PASS, 527 of 527 calls (claude/board results/2026-12-05-item67-v20-seed1, ring 0.9239 -> 0.9241); seeds 2, 3, 4 still to run.**
 **2026-12-07: item 67 seed 2 DONE, 62 of 62 PASS, 527 of 527 calls (claude/board results/2026-12-06-item67-v20-seed2, ring 0.9241 -> 0.9246; board / farm GLS per call 0.955 on 55 kernels: research/data/suite/board/item67_s2_board_vs_gls.txt); seeds 3, 4 still to run.**
+**2026-12-13: item 74 (trip fusion + the rule-E lap cut, the flow v29 candidate: 9 routes, ~2.5 h) filed: runnable now. Run it after item 73; before 73b if the owner wants the new circuit first.**
 **2026-12-12: item 73 (flow v28's 38 seed-1 routes, ~10 h) filed: runnable now, and it SUPERSEDES item 72 (v28 contains v26's changes; these are the routes the flow ships now). Run 73 before 72.**
 **2026-12-11: item 72 (flow v26's 22 changed seed-1 routes, ~6 h) filed: runnable now; v26 is the flow the headline row now comes from.**
 **2026-12-08: item 69 (flow v24's video_filter, 4 routes, ~2 h) filed: runnable now, any time after 68a / 68b; it is short.**
@@ -218,6 +219,82 @@ negative control fails). Run it before the speed items.
    measured.tsv + raw/) back. Simulated: C32 is 11.1 ns at y = 0.2 and 15.5 ns at y = 1.0 (x 0.288), F16 16.2 / 21.3
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
+
+## 2026-12-13: item 74 -- trip fusion + the rule-E lap cut on silicon: collatz s1-4, collatz64 s1-4, sqrtsub s1 (9 routes), one unattended run
+
+**Why:** this is the flow v29 candidate: flow v28 + BDC_TRIP_FUSE=1 + BD_SKEW_GATE_LAPS_OFF=1.
+- BDC_TRIP_FUSE=1 makes an unrolled trip's datapath ONE fused region with one matched delay
+  (research/data/tripfuse).
+- BD_SKEW_GATE_LAPS_OFF=1 is the lap cut: rule E's request walk may not leave the checked bd_steer, nor take any
+  bd_steer's select -> output arc (cells/verify/skew.py --gate-laps-off).
+- Neither a fused trip region nor a route sized under the cut has been on silicon. None of these 9 trimmed fasms is in
+  any earlier item.
+- These are the candidate's fastest routes against v28. Latency summed over the calls, same seed, routed GLS:
+  - collatz: 0.677-0.751 of v28 (geomean 0.713);
+  - collatz64: 0.583-0.614 (0.600);
+  - sqrtsub s1: 0.74.
+  The fusion alone was 1.21 / 1.07 / 2.93 of v28 on them: its losses on these kernels were lap-driven pads.
+
+**Audit:** T263 (claude/audit ab8d8c55e8, audit/REPORT.md).
+- The bd_steer lap cut is SOUND, for every bd_steer.
+- The audit rebuilt collatz s1 and sqrtsub s1 from clean, byte-identical to these specs' routes.
+- Its own GLS and select monitor: right at 5 corners, RISK 0.
+  - Least select-stable time at a steer join rise: 285-1887 ps, thinnest sqrtsub br9 422 ps at FAST_MIN.
+  - At a bd_mux ctl_req rise: 285 ps (collatz umux0, FAST_MIN).
+
+**Checks they have passed:**
+- 4 / 4 m50 draws, rule-CLEAN under the cut, bits EQUIVALENT, ffmux-clean. These ran locally under
+  research/cluster/requests/tripcut_a.sh's body (792507b05b; sqrtsub s1 at 66f1082df3), nextpnr a18
+  8eb763d9512916cd, in place.
+- The corner check (splitcorner.sh, sc_v28s1's points): 9 / 9 PASS at fast and at slow, the slow point on the whole
+  netlist at 24 ns, runts 0.
+- The back-pressure check (bpcheck.sh, output held 4 us at fast and mid): 9 / 9 PASS, lost 0.
+- Rows: research/data/tripfuse/board_cut/checks/.
+- **Every spec has the trimmed fasm md5 of a rebuild that hit its sdf.** Two independent rebuilds per route (the two
+  checks') agree on all 9, so board_rebuild.sh refuses any route that is not the one judged.
+- **The fused regions' own lines (audit T263 Q4 iii; research/tools/regionmon, research/data/tripfuse/board_cut/regionmon/).**
+  - The measure: at each fork-output link, the least time the region's bits had been stable when the link's request
+    rose. GLS at bench_gate's worst / min / draw:1 / draw:2 / max corners.
+  - Late changes (bits moving while the request is high): 0 on every route and corner.
+  - The monitor's negative control (the same bits against the request BEFORE the region's line) shows 193,379.
+  - Thinnest per route:
+    - collatz s1-4: 1243 ps (s3, worst); 2036 ps or more on every other route and corner;
+    - collatz64 s1-4: 2139 ps (s2, min); 3356 ps or more on s1, s3 and s4 (s2-4's draws / max: being run, added here);
+    - sqrtsub s1: 41 ps (n72, worst) and 204 ps at its exit select n77; 1509 ps or more at min and the draws.
+  - bench_gate's worst corner puts CARRY4 at 1.0 against the measured 0.37 (item 36). sqrtsub's region ends in a
+    carry chain, so 41 ps is that corner's margin, not the board's expected one.
+  - n72 feeds a steer's data, captured behind that steer's own link.
+
+**Toolchain: as items 66-73, `TC=$HOME/dev2/proj/afpga-npnr/tc/x34`.** If x34 refuses a route for an sdf mismatch, stop
+after the first two and send their rebuild.txt: a binary difference, not a board result.
+
+**Tree: exactly COMMIT** (the commit that adds this item; any later tree with the same bdc/, cells/ and research/tools/
+rebuilds the same). Copy `build/frontend` from THAT checkout's `cloud/fixtures/frontend`, dynamatic linked, as item 67.
+The specs' ENV carries BDC_TRIP_FUSE=1 and BD_SKEW_GATE_LAPS_OFF=1, so board_rebuild.sh's in-nextpnr sizer runs the
+flow's rule with the cut.
+
+74. **Trip fusion + the lap cut on the board** -- one unattended run, about 2.5 h (9 in-place rebuilds of ~15 min; the
+    calls take seconds). `XRAY_DB` set. From the repo root:
+
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 cells/verify/toolchain.sh    # must pass
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_cut research/tools/suite/board_suite.sh research/data/tripfuse/board_cut 2>&1 | tee ~/board_suite_cut.log; echo "exit ${PIPESTATUS[0]}"
+
+    Run the August ring route in the same session (RO_FORCE=1) and paste its median ratio beside the result.
+    **Pass: the last line is `board_suite: 9 of 9 kernels PASS`, and the exit code is 0.** Please send ~/board_suite_cut.log
+    and $HOME/runs/bq_cut/*/{rebuild.txt,board.log,judge.txt} back.
+    **Prediction, written 2026-12-13 before any run: 9 of 9 PASS, 153 of 153 calls; per call 0.93-0.98 x the routed
+    GLS** (item 67: 0.950 / 0.955 geomean over seeds 1 / 2).
+    **A FAIL** ("odata X, the C says Y") is the first silicon counterexample to a fused trip region or to the lap cut.
+    - A sqrtsub_s1 FAIL with the other 8 passing points first at its region line (the 41 ps above).
+    - Send that route's $HOME/runs/bq_cut/K_sS directory and its cells/build/hw/K_bench_gen/; research runs its
+      measured-band GLS on the decoded bits.
+
+**Dry run here (BQ_MOCK=1 BQ_SKIP_REBUILD=1, the 9 specs, at 0457e98118):** 9 / 9 PASS, 153 calls, exit 0.
+Negative: MOCK_CORRUPT=1 on collatz64_s1 + sqrtsub_s1: 0 of 2 ("odata 00000001, the C says 00000000"; "odata 00000000,
+the C says 00000001"), exit 1.
+
+**Order:** after item 73 (v28's seed-1 routes, the flow this one is measured against). Before 73b if the owner
+prefers the new circuit first.
 
 ## 2026-12-12: item 73 -- flow v28 on silicon: its 38 seed-1 routes (the split C-element bd_c2n_split on every link, 3 searched routes on folded graphs), one unattended run
 

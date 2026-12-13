@@ -349,3 +349,75 @@ PREDICTION (latency sum, arm + cut + split against arm + cut, same seed, npnr_a1
 4. Over the 15 changed kernels x 4 seeds, the geomean of split / (arm + cut) is <= 0.97.
 A miss on 1 or 2 means the region's delay was not what bound them. A miss on 3 means the extra links cost more on the
 critical cycle than the shorter delay saves.
+
+## Region-line margins on the 9 board_cut routes (regionmon, 2026-12-13 08:30-10:30 UTC)
+
+Audit T263 asked (Q4 iii) for the fused region's line margin to be measured again on the new routes. A fused region has
+ONE matched delay, and every result leaves through a bd_fork onto a fork-output link `ulink_<v>_folink`, whose latch is
+transparent while its request is high. So the region's line is the only thing that keeps the result bits settled
+before that request.
+
+research/tools/regionmon/gen_region_mon.py (b482edf3f8) is a PS_MON_GEN monitor for bench_gate.sh. At each fork-output
+link it watches the request and the region's bits at their driver pins in the netlist decoded from the bitstream, and
+reports per batch:
+- min: the least time the bits had been stable when the request rose;
+- late: bit changes while the request was high.
+The runs used the same routed netlists as the corner check (checks/), whose trimmed fasm each spec carries. Sums are in
+board_cut/regionmon/NAME_CORNER.txt; regionmon.sh / regmon_sum.py make them.
+
+**Negative control** (REGMON_CTRL=1, collatz s1 worst): the same bits measured against `<region>.either`, the request
+BEFORE the region's delay line. Result: min 0 and 193,379 late changes. The monitor does see a race when there is one.
+
+Every run: late 0, and the bench PASS EQUIVALENT. The thinnest min (ps) over the route's links:
+
+| route | worst | min (FAST_MIN) | draw:1 | draw:2 | max (SLOW_MAX) |
+|---|---|---|---|---|---|
+| collatz s1 | 3232 (n98) | 2953 (n95) | 4581 (n98) | 5147 (n95) | 10243 (n95) |
+| collatz s2 | 3042 (n98) | 3049 (n98) | 4393 (n98) | 5781 (n98) | 9677 (n98) |
+| collatz s3 | 1243 (n98) | 2390 (n98) | 2384 (n98) | 3268 (n98) | 6820 (n98) |
+| collatz s4 | 2036 (n98) | 2478 (n98) | 3412 (n98) | 4014 (n98) | 8778 (n98) |
+| collatz64 s1 | 4379 (n96) | 3356 (n96) | 5627 (n96) | 5988 (n96) | 12428 (n96) |
+| collatz64 s2 | 3358 (n97) | 2139 (n97) | 4708 (n97) | 4590 (n97) | (running) |
+| collatz64 s3 | 5653 (n96) | 3941 (n96) | (running) | (running) | (running) |
+| collatz64 s4 | 5991 (n96) | 4237 (n96) | (running) | (running) | (running) |
+| sqrtsub s1 | **41 (n72)**; the exit select n77 204 | 1562 (n72) | 1509 (n72) | 1559 (n72) | 5777 (n72) |
+
+- The worst corner (bench_gate.sh: delay chains 0.21, CARRY4 / F7F8 / FF 1.0, the rest 0.288, plus M scatter) is the
+  adversarial one for a region line: the line's chain is fast and the region's carry logic is slow.
+- sqrtsub s1's region ends in carry chains, hence 41 ps at n72 and 204 ps at the exit select n77 there. The measured
+  board band for CARRY4 is near the rest, not 1.0 (item 36). At min and both draws it is 1509 ps or more.
+- n72 is a steer's data, latched behind that steer's own link. n77 is the steer select that audit T262 measured at 98 ps
+  (E2, at the same corner, on the arm's route before the cut).
+- This does not show the silicon margin. It shows that the GLS bands the flow already gates on leave every region line
+  positive on these 9 routes.
+
+## Split pilots (2026-12-13 08:25-10:28 UTC) and modes 2 / 3
+
+Local pilots of BDC_TRIP_SPLIT=1 on top of the arm + cut (tsreq: tripcut_a.sh's body at 02f3a8efcb, npnr_a18
+8eb763d9512916cd). Latency is the sum over the calls, in ns. Result lines are in local_split/.
+
+| kernel, seed | split | arm + cut | v28 | split / arm + cut | split / v28 | |
+|---|---|---|---|---|---|---|
+| ipow s1 | 2724 | 2580 | 3300 | 1.056 | 0.83 | LUTs 2153 vs 1686 |
+| collatz s1 | 11664 (P 25704) | 10938 | 15510 | 1.066 | 0.75 | |
+| share_test_2 s2 | 4158 (P 25136) | 6210 (P 37870) | 5274 | 0.67 | 0.79 | |
+| countloop s4 (x4) | 2538 (P 17494) | 2892 (P 20634) | 2316 | 0.878 | 1.096 | its x2 form 3564 vs 4146 (0.86) |
+
+Against the prediction above:
+1. countloop s4 <= 1.05 of v28: fails (1.096). The split takes 12 % off the arm + cut, but not the whole loss against v28; what binds now has not been read.
+2. share_test_2 s2 <= 1.05 of v28: holds (0.79).
+3. Each other changed kernel within 0.90-1.05 of arm + cut: fails on 2 of 2 samples (ipow 1.056, collatz 1.066). Both
+   kernels' split regions read each other: ipow's exponent tests feed the multiplies' steers, and collatz's step
+   counter reads the parity region. The split adds a join on the trip's cycle there.
+4. The 4-seed geomean: not run for =1. The farm measures =3 instead (below).
+
+So a split helps where the two kinds do not feed each other's cycle, and costs a link where they do. Two narrower modes
+follow (bdc/emit.py; bdc/test_trip_split.py has 9 tests; unset, all 181 fixtures are still byte-identical):
+- BDC_TRIP_SPLIT=2 keeps kinds that read each other in one region: the kind is the least kind over the "read component",
+  the members joined where one reads another's result through forks. It changes countloop, horner, image_resize,
+  twoloops x4 and varshift x4. collatz and ipow emit the arm byte for byte.
+- BDC_TRIP_SPLIT=3 is like =2, except that a read by an O member (a store's value, a load's address, the return) does
+  not join. Off-cycle readers may split off. It changes =2's kernels plus share_test_2. On share_test_2 and countloop =3 emits
+  exactly as =1, so the pilots above judge =3 there. collatz and ipow emit the arm byte for byte.
+- Farm: research/cluster/requests/tripsplit3_a.sh, =3 on the 6 changed kernels x 4 seeds (24 tasks), filed 88301d149f
+  after a local run of task 113.
