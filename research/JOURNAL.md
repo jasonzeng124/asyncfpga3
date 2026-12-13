@@ -17805,3 +17805,12 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 ### progress 17:56 (iterative_sqrt s3 with x4 forced: 3876 ns, 0.90 of the arm's x2 4320; v28 lat_call_sum_ns=4392 form=x2 )
 - PASS 4 / 4, rule clean, EQUIVALENT. iterative_sqrt x4 / x2: s1 0.91, s3 0.90. s2 runs through X4_ALWAYS itself.
 - Farm: tripcut_a submitted (running); x4all_a has no status.txt yet (filed 17:52).
+### progress 17:57 (on fused routes oshare does not order the x4 outcome, so measuring both forms (X4_ALWAYS) rather than moving the threshold)
+- x4 / shipped x2 against the x2 route's oshare: horner 0.31-0.36 -> 0.775; fold64 0.37 -> 0.77; varshift (=3)
+  0.36-0.42 -> 0.78-0.89; iterative_sqrt "no share" -> 0.90-0.91; lfsrfind s1 0.498 -> 1.10.
+- Where the arm tried x4 (oshare >= 0.5), it won: countloop 0.69-0.79, quadrec 0.70-0.72, twoloops 0.65-0.68,
+  xorshift 0.54-0.56.
+- The one loser sits at the threshold, and the lowest shares win, so no single threshold separates them. That is
+  X4_ALWAYS's reason: try x4 after every passing x2 and ship the faster. The cost is one more flow per x4-capable
+  kernel.
+- The free local slot is left idle: x4all_a covers the remaining seeds on the farm.
