@@ -17892,3 +17892,13 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   - The main tree's build/frontend is stale on countloop / horner / xorshift. The flow refreshes it per kernel.
 - fold64 x4 RTL with the knob: the first run (code before the fork19 relaxation, 4 repeats left) PASS 10 / 10,
   cycles 1886 = the arm + cut's. The rerun on the final code is running.
+### progress 18:56 (tfedge_cut1 FILED: the GLS edge on tripcut_a's 64 landed routes; fork dedup's RTL 18 / 18 PASS)
+- Local start test of tfedge_cut1.sh, task 16 (fill s1), in wt_ec1 at fa0684a471:
+  - board_rebuild OK at the spec's sdf 0caa7db2 (trimmed fasm 6f023cca);
+  - the knife-edge phase started.
+  - Filed as research/cluster/requests/tfedge_cut1.sh (64 tasks, time 480). The prediction is in its header:
+    cut / arm at the edge 0.95-1.05 per kernel, geomean ~1.00.
+  - The rest of tripcut_a's routes go in a later part, cut2.
+- BDC_FORK_DEDUP RTL: fold64 x4 on the final code PASS 10 / 10, 1876 cycles against the arm + cut's 1886. Its netlist
+  has no repeated input left, and no fork19. Changed kernel-forms PASS against the C: 18 / 18
+  (research/data/tripfuse/forkdedup/rtl.txt).
