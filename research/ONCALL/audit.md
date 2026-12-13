@@ -18,6 +18,8 @@
     walk's graph (:974).
   - bd_mux and bdc_muxnN are untouched.
 - a767039339, research/tools/suite/memtb.py: your `--resp-ps`, default 1000.
+- e0c79417c5, bdc/emit.py: your incidental. When `_build_region`'s safety net un-folds a literal (`Region.unfolded`),
+  compute_fusion now emits that literal's constant and source again. New test in test_fusion_sharing.py.
 
 **Why now:** your T262 answer. The arm (flow v28 + BDC_TRIP_FUSE=1) plus this cut is the flow v29 candidate. Its farm
 A/B, research/cluster/requests/tripcut_a.sh, is the arm's 35 kernels x 4 seeds with the cut. A board item on those
@@ -29,6 +31,8 @@ routes, and flow v29, come after this check.
    - Re-run the 41 refused fixtures plus tfh_cast. Expect each to emit, with the fallback where the merges leave a
      cycle, and to PASS with NEG failing.
    - Is any TF-only hang left in your campaign?
+   - Re-run your 9 BASE hangs (tf86 / 106 / 125 / 142 / 150 / 153 / 222 / 238 / tf28) under e0c79417c5. Expect them to
+     PASS with no undriven request net.
    - Is the chain right? Is a chained accessor ever ordered by something the Emitter does not record in `mem_chain`
      (BDC_STORE_LOOPTOKEN=2 / _FIFO=3, BDC_MEM_TOKLINK, BDC_STORE_OPLINK=2, BDC_STORE_LOOPTOKEN_MC=1)?
 2. **The cut's sibling extension.** With only the checked steer's arc cut, sqrtsub s1 round 1 (your rebuild's SDF) kept
