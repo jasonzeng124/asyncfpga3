@@ -17524,3 +17524,14 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   (the arm alone 1.20). The cut does not help countloop; its loss is the region's one line (07:39 entry). s2 / s3
   running.
 - Not shown: the margins at the draws / max / for sqrtsub and collatz64; silicon.
+### progress 09:56 (collatz64 s3 passes both checks, s4 back-pressure; region-line margins on sqrtsub s1 and collatz64 s1)
+- collatz64 s3 (arm + cut): corner slow PASS 18 / 18 on the whole netlist, fast 18 / 18; back-pressure fast / mid
+  18 / 18, lost 0. Both rebuilds agree on fasm 6cef5b6c (filled).
+- collatz64 s4: back-pressure fast / mid 18 / 18, lost 0. Fasm f3388914 filled; its corner check is running.
+- Region-line margin (regionmon; least ps the bits were stable at the fork-output link's request rise), late 0
+  everywhere so far:
+  - collatz s2-4 at min: exit bit 3049 / 2390 / 2478;
+  - collatz64 s1: worst 4379-5247, min 3356-4081;
+  - sqrtsub s1 at min: 1562-2206, its exit select's link n77 1697;
+  - collatz s2 at draw:1: 4393-6574.
+  - Files: research/data/tripfuse/board_cut/regionmon/.
