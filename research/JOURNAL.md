@@ -17613,3 +17613,20 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   =3.
 - Archived: local_split/ t114 (and the knob line on t73 / t9), local_cut/ t18 (countloop s2), board_cut/regionmon/
   (38 sums).
+### progress 10:30 (what binds countloop s4 x4 under the split: the accumulator's own fused region; farm tripsplit3_a tasks 72 / 113 / 114 failed on their nodes)
+- countloop s4 x4 with the split (t20, auto/u4 cyc_1): P 17494, 41 arcs. The cycle is the accumulator's recurrence:
+  - uxori3, the fused C region: chain 5285 ps, 20 elements;
+  - then ufork18 -> ulink_n81_folink -> ucond_br15 (the steer on the test) -> ulink_n_trueResult_22 -> ulink_n51__1.
+  - Chain 7130, inter-wire 7667, other 2697.
+  - v27's route there (suite_v27 task 20, which is v28's) binds on a mux / steer ring instead: 12172 ps of P 14553,
+    chain 4774 (ulink_n59__5 8 el, umux5 6 el).
+  - So the split took the test's line off the cycle (the arm + cut's ucmpi2 22 el). What is left is the 4-trip
+    accumulator chain behind ONE line: ~3 ns more than v28's worst cycle. Whether v28's per-op links run the same
+    chain faster has not been read.
+- Farm tripsplit3_a: tasks 72 (image_resize s4), 113 and 114 (share_test_2 s1 / s2) FAILED in 3-8 s with empty logs.
+  That is the node, not the body, as in earlier requests.
+  - 72: rerun locally (ts3req.sh, wt_sp3 = 06a3b8a508 + the filed request, cmp-identical; task.txt names nextpnr
+    8eb763d9512916cd).
+  - 113: already running locally since 10:09.
+  - 114: =3 emits share_test_2 byte for byte as =1, so its row is the =1 pilot's (local_split/t114). Same seed and
+    nextpnr; the only code difference is bdc/emit.py's knob.
