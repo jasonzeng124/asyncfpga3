@@ -18093,3 +18093,9 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - At ship it was level with the arm (8028 vs 8076 ns in the edge's vectors). At the edge, the cut's route has less slack
   left to remove.
 - One seed. Inside cut2's 0.95-1.05 band, at its top. The farm's 76 tasks decide.
+### progress 23:05 (tfedge_cut1 done, 64 / 64 EDGE: the arm + cut 0.909 of the arm, 0.938 of v28 at the GLS edge over 19 kernels)
+- edge_cut1_final.txt; README "The GLS edge, arm + cut, part cut1 final".
+- The cut's gain at the edge: collatz64 0.517, collatz 0.543, sqrtsub 0.587 of the arm.
+- Behind v28 at the edge: fold64 1.159, where the arm alone is 1.146, though level at ship (0.997). v28's fold64 route
+  had more to trim. The composition ships fold64 at x4 (comp2 will measure that edge).
+- Next: comp2 (x4all_a's x4 routes) when x4all_a finishes; cut2 and comp1 running.

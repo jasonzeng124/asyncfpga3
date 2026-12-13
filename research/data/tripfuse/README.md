@@ -502,6 +502,21 @@ gain is the sizing's, not the circuit's. Per kernel (geomean of 4):
   0.73 of v28.
 - The edge of the arm + cut (+ split) has not been measured. These rows do not speak for it.
 
+## The GLS edge, arm + cut, part cut1 final (2026-12-13 23:05 UTC): 0.909 of the arm, 0.938 of v28 over 19 kernels
+
+tfedge_cut1 (64 routes of tripcut_a, all x2): 64 / 64 EDGE, none at the floor. edge_cut.py, edge_cut1_final.txt.
+Each ratio is the geomean of the per-seed lat_edge ratios over the seeds where all three sides reached an edge (n).
+- **The cut's gain holds at the edge on the lap-bound kernels:** collatz64 0.517, collatz 0.543, sqrtsub 0.587 of the
+  arm. The arm's edge on those is 1.37-1.61 of v28's: the edge stops at the first failing trim, so the lap-driven pads
+  were not margin it could take. iterative_division 0.899, iterative_sqrt 0.897.
+- The rest 0.98-1.07 of the arm: mul_example 1.069, if_loop_1 1.063, lfsrfind 1.050, dot2 1.024, gather 1.022.
+- Against v28 at the edge: fold64 1.159 (the arm 1.146; at ship 0.997), mul_example 1.070, memsum 1.047, gather 1.027,
+  loop_path 1.020. Best: collatz64 0.709, ipow 0.795, iterative_division 0.795.
+- tfedge_cut1's prediction (0.95-1.05 per kernel, geomean ~1.00) fails on collatz / collatz64 / sqrtsub in the cut's
+  favour.
+- Part cut2 (the other 76 routes, 20 x4) is filed. Its local cross-check, xorshift s1 x4, came out 1.048 of the arm's
+  edge: the cut's route failed its first trim step.
+
 ## Fork dedup (BDC_FORK_DEDUP=1, opt-in, 2026-12-13 18:30-19:00 UTC): one channel per fork into a fused region
 
 The 10:44 lead in the journal: a fused region that reads several outputs of ONE fork. For example, countloop x4's
