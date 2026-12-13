@@ -17990,3 +17990,19 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   - Body: x4all_a's from KS= on, but the RQ line. That body runs on the farm (9 / 20 PASS) and had a full local run
     (task 85).
 - Fork dedup stays out of the composition: level on time (1.002 at 32 / 48), lower on area.
+### progress 21:27 (the v29 candidate composition, first table: 0.878 of v28 over 26 complete kernels; comp_ab.py)
+- research/data/tripfuse/comp_ab.py takes each task's composition row from the request that ran its body:
+  - x4all_a / x4all_b for the 9 x4-form kernels;
+  - tripsplit3_a for image_resize and share_test_2;
+  - tripcut_a for the rest, where the composition is the arm + cut byte for byte.
+  It compares them against tripcut_a, the arm and v28. Snapshot: comp_ab_rows_partial.tsv.
+- 26 kernels with 4 / 4: **comp / v28 0.878**, comp / cut 0.985, cut / v28 0.891. Every composition row is PASS-clean.
+- Where the composition differs from the arm + cut:
+  - image_resize 0.821 of cut (0.838 of v28);
+  - share_test_2 0.620 of cut (0.708 of v28, 3 seeds);
+  - lfsrfind 0.822 of cut (0.756 of v28: X4_ALWAYS picks x4 on s2-4);
+  - horner 0.903 of cut (3 seeds);
+  - varshift 0.782 of cut (2 seeds).
+- Pending: countloop, fold64, quadrec, twoloops, xorshift (x4all_a / x4all_b running or queued).
+- Losers left against v28, all memory kernels near level: gather 1.035, loop_path 1.030, memsum 1.024, if_loop_2 1.016,
+  if_loop_1 1.013.
