@@ -268,7 +268,7 @@ negative control fails). Run it before the speed items.
 **Toolchain: as items 66-73, `TC=$HOME/dev2/proj/afpga-npnr/tc/x34`.** If x34 refuses a route for an sdf mismatch, stop
 after the first two and send their rebuild.txt: a binary difference, not a board result.
 
-**Tree: exactly COMMIT** (the commit that adds this item; any later tree with the same bdc/, cells/ and research/tools/
+**Tree: exactly a5c4f9fda4** (the commit that adds this item; any later tree with the same bdc/, cells/ and research/tools/
 rebuilds the same). Copy `build/frontend` from THAT checkout's `cloud/fixtures/frontend`, dynamatic linked, as item 67.
 The specs' ENV carries BDC_TRIP_FUSE=1 and BD_SKEW_GATE_LAPS_OFF=1, so board_rebuild.sh's in-nextpnr sizer runs the
 flow's rule with the cut.
