@@ -17274,3 +17274,24 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   - the cut on kernels that did not lose;
   - the audit's review of the cut. Until then "rule clean" is judged by the relaxed rule itself; the 4 GLS draws are
     the independent evidence.
+### progress 06:12 (audit T262 answered; sqrtsub s1 under the lap cut at 0.74 of v28; the cut narrowed to bd_steer, as far as the audit's argument reaches)
+- Audit T262 (claude/audit REPORT.md "ON CALL 2026-12-13"):
+  - Q1 deadlock completeness: REFUTED. The memory program-order chain: 4 TF-only hangs (tf7 / tf49 traced, tf203 /
+    tf227 presumed the same). 66f1082df3 is their fix direction: walk the chain's links.
+  - The count-vs-weight cap leaves 41 of 259 fuzz fixtures refused. 66f1082df3 now falls back to base fusion for those.
+  - Q2 casts: CONFIRMED. 0 wrong values in 211 fuzz fixtures; NEGCTL fails everywhere it acts.
+  - Q3: the exit-steer rows are laps. GLS with the lap pads collapsed passes 7 / 7 at 5 corners (740 vs 3156 cycles); a
+    control that collapses the region's line mis-steers.
+  - Q4: (a) a board item on the arm's losers would test lap pads, not the fusion. (b) The exit select is held by the
+    region's own line: at bench_gate's worst corner the region's request rises 98 ps after the exit bit settles. The
+    board decides that.
+  - Incidental: a pre-existing v28 bug, an undriven channel when a fused op's operands are all constants (9 BASE hangs
+    in the fuzz).
+  - Not re-run under 66f1082df3: tf7 / tf49 / tf203 / tf227 and the 41 refusals. They need a follow-up call.
+- Pilot (the arm + cut, full-cut version at 66f1082df3): sqrtsub s1 PASS 4 / 4 draws, rule clean, latency sum 3420 ns.
+  The arm gives 13488 and v28 4602, so the cut is 0.74 of v28. P 23594 / 115752 / 34432. With collatz s4 (0.72), that
+  is 2 of the 4 losers so far.
+- The cut is narrowed, uncommitted until checked. The audit proved the checked steer's own arc sound for bd_steer and
+  said a mux "needs its own argument". Its protocol argument (the select link reopens only after every steer on its
+  fork has dropped its join) also covers SIBLING steers. So the knob now cuts the own gate and every select arc only at
+  bd_steers. Running: full vs steer-only cut, rule E on all 28 SDFs the pilots' audits left, plus sqrtsub round 1.
