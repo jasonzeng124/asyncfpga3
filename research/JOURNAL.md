@@ -17247,3 +17247,30 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   - the knob's negative control;
   - any route sized with the knob;
   - the audit's review of the cut.
+### progress 05:52 (memtb sees again: the arm's 16 memory kernels PASS in RTL against the C, and the cast control fails where it changes the netlist; first pilot row for the lap cut: collatz s4 at 0.72 of v28)
+- research/tools/suite/memtb.py --resp-ps, default 1000, ported from the audit's T262 copy:
+  - Since flow v27 (12-11) the zero-delay bench's same-timestep request withdrawal made every memory kernel hang. The
+    audit found the cause: a runt on bd_c2n_split.
+  - Measured here: fir hangs at 0 ps and passes at 1000.
+  - memtb is in no flow gate. Only memorder experiments call it, and their runs since 12-11 are suspect.
+- RTL against the C, the 16 A/B memory kernels with vectors (research/data/tripfuse/memtb/):
+  - v28: 16 / 16 PASS. The arm: 16 / 16 PASS.
+  - arm + NEGCTL: FAILS nested_loop and video_filter, the 2 kernels whose netlist it changes.
+  - Of the 14 NEGCTL passes, 13 are vacuous (identical netlist). image_resize is a blind spot: an address cast
+    changes, and the in-place map hides it.
+  - The ring-fusion control (BDC_RING_FUSE_NEGCTL) is running: so far if_convert FAIL, binary_search TIMEOUT.
+- skew.py cut, negative control. sqrtsub s1 round 1 with n77's request line shrunk in the SDF (10 arcs to 1 ps):
+  - knob on, br6-9 are VIOLATED again at the n77 C-node launch: -278 / -254 / -358 / -755 ps raw;
+  - knob off, they stay bound by the lap rows.
+  - So the cut removes the laps and keeps the real race.
+- Pilot: the arm + BD_SKEW_GATE_LAPS_OFF=1 on the worst seed of each loser. Local, worktree 66f1082df3, npnr_a18
+  8eb763d9512916cd, tripfuse_a's request body.
+  - The knob reaches the in-nextpnr sizer: round-1 skew.log has the line, and collatz s4 / share_test_2 s2 have 0 E rows.
+  - collatz s4: PASS 4 / 4 draws, rule clean (under the cut rule), bits EQUIVALENT, latency sum 11844 ns. The arm
+    gives 20640 and v28 16422, so the knob is 0.72 of v28 (the arm 1.26). P 25626 / 46024 / 37159.
+  - sqrtsub s1, countloop s4 and share_test_2 s2 are running.
+- Not shown:
+  - any seed but the worst one;
+  - the cut on kernels that did not lose;
+  - the audit's review of the cut. Until then "rule clean" is judged by the relaxed rule itself; the 4 GLS draws are
+    the independent evidence.

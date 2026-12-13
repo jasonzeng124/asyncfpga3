@@ -195,6 +195,11 @@ def main():
     ap.add_argument("--vcd", action="store_true")
     ap.add_argument("--dut", help="use this --host-mem Verilog instead of emitting")
     ap.add_argument("--route-ps", type=int, default=0, help="BD_ROUTE_PS (cells/sim/bd_prims_sim.v: ps per arc), as simcheck")
+    ap.add_argument("--resp-ps", type=int, default=1000,
+                    help="the bench lowers each input request this long after its acknowledge (default 1000).  0 is the "
+                         "old same-timestep withdrawal: since flow v27's bd_c2n_split the input link's C node then loses "
+                         "its state (req falls before its h side rises, a 124 ps runt; audit T262, claude/audit 55d4f8f68c) "
+                         "and every memory kernel hangs -- a zero-delay bench artifact, the board's bench is clocked")
     ap.add_argument("--keep-dco", action="store_true",
                     help="keep the emitted DCO (do not cover the RAM model's clock-to-out); the monitor still reports")
     ap.add_argument("--jitter", default="", help="SEED[:PCT]: BD_JITTER, every LUT arc scattered per instance")
@@ -273,7 +278,7 @@ def main():
                     sys.exit(f"memtb: the oracle gave no final contents for call {c} memory {j}")
                 f.write("\n".join("%08x" % v for v in vals) + "\n")
 
-    L = ["`timescale 1ps/1ps", "module tb_memtb;", "    reg rst = 1;"]
+    L = ["`timescale 1ps/1ps", "module tb_memtb;", "    reg rst = 1;", f"    localparam RESP = {a.resp_ps};"]
     conn = ["        .rst(rst)"]
     for b, w in scal:
         L.append(f"    reg {b}_req = 0; wire {b}_ack; reg [{w - 1}:0] {b}_data = 0;")
@@ -404,13 +409,13 @@ def main():
     wi = 0
     for b, w in scal:
         if w == 64:
-            L.append(f"                    begin {b}_data = {{vec[k + {wi + 1}], vec[k + {wi}]}}; #200 {b}_req = 1; wait ({b}_ack === 1'b1); {b}_req = 0; wait ({b}_ack === 1'b0); end")
+            L.append(f"                    begin {b}_data = {{vec[k + {wi + 1}], vec[k + {wi}]}}; #200 {b}_req = 1; wait ({b}_ack === 1'b1); #(RESP) {b}_req = 0; wait ({b}_ack === 1'b0); end")
             wi += 2
         else:
-            L.append(f"                    begin {b}_data = vec[k + {wi}]; #200 {b}_req = 1; wait ({b}_ack === 1'b1); {b}_req = 0; wait ({b}_ack === 1'b0); end")
+            L.append(f"                    begin {b}_data = vec[k + {wi}]; #200 {b}_req = 1; wait ({b}_ack === 1'b1); #(RESP) {b}_req = 0; wait ({b}_ack === 1'b0); end")
             wi += 1
     for b in ctrl:
-        L.append(f"                    begin #200 {b}_req = 1; wait ({b}_ack === 1'b1); {b}_req = 0; wait ({b}_ack === 1'b0); end")
+        L.append(f"                    begin #200 {b}_req = 1; wait ({b}_ack === 1'b1); #(RESP) {b}_req = 0; wait ({b}_ack === 1'b0); end")
     for b, w in res:
         cap = ""
         if w:
