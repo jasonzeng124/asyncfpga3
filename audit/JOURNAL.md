@@ -5313,7 +5313,7 @@ previous job): taken. Job ends 2026-12-14T21:32Z.
   (countloop x2) and 13 (share_test_2).
 - Suite RTL (=3, own C oracle): countloop x2 / x4, horner x2 / x4, image_resize all OWN-OK plain + 2 jitter seeds.
 ### progress 00:0x (2026-12-14)
-- Route from clean, image_resize s3 (t71, =3 region uaddi... changed form) with x4all_a.sh's body at HEAD: PASS, sdf 62960619,
+- Route from clean, image_resize s3 (t71, a form =3 changes) with x4all_a.sh's body at HEAD: PASS, sdf 62960619,
   P 317712, 19176 ns = the farm's tripsplit3_a t71 row byte for byte (at 88301d149). So the =3 composition routes rebuild.
 - Suite RTL (=3, own C oracle) complete: the 8 changed forms x (comp plain / j1 / j2 + cut plain) = 32 runs, all OWN-OK.
 - Storage check re-run and saved (audit/t264/res/storage_*.txt): suite 94 netlists 1653 inputs (1177 storage, 476 literal),
@@ -5325,3 +5325,6 @@ previous job): taken. Job ends 2026-12-14T21:32Z.
   mism_st bit 0, sig): tested PASS on research's memexp turned into a log, FAIL on a 1-word mutant.
 - Running: monitor on image_resize s3 (=3) at max / min (NRUNS 3, MEMDUMP); routes lfsrfind s2 / iterative_sqrt s3 (x4
   phase); fuzz RTL run3 268 / 394.
+- Held-out draws (heldout.sh: research's bench_gate_m50.sh unmodified at draw K, own-oracle verdict on its run.log,
+  latmin x 12 ns): iterative_sqrt s3 x2 route rebuilt from clean = farm (sdf 3aabacd4, 3966 ns); K 10301-10308 running
+  (10301-04 = the choice's points, 10305-08 held out). Own oracle extended to iterative_sqrt / lfsrfind (= farm exp.txt).

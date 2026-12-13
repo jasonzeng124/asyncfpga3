@@ -13,6 +13,8 @@ SPEC = {   # kernel: (C dir, scalar params in order, arrays [(name, elements, C 
     "varshift": ("kernels/varshift", ["x", "n"], [], True),
     "image_resize": ("dynamatic/integration-test/image_resize", ["c"], [("a", 900, "a[N][N]")], False),
     "share_test_2": ("dynamatic/integration-test/sharing/share_test_2", [], [("a", 100, "a[N]")], False),
+    "iterative_sqrt": ("research/data/suite/dynsrc/iterative_sqrt", ["n", "-"], [], True),   # "-": the vector's unused word
+    "lfsrfind": ("kernels/lfsrfind", ["seed", "key"], [], True),
 }
 cdir, scal, arrs, ret = SPEC[K]
 vsrc = f"{RS}/kernels/{K}/vec.hex" if os.path.exists(f"{RS}/kernels/{K}/vec.hex") else f"{RS}/research/data/suite/vec/{K}.hex"
@@ -30,7 +32,7 @@ sx = lambda w: w - (1 << 32) if w & 0x80000000 else w
 drv = ["#include <stdio.h>", "#define main kernel_main_unused", f'#include "{RS}/{cdir}/{K}.c"', "#undef main", "int main(void) {"]
 drv += [f"  static inout_int_t {d};" for _, _, d in arrs]
 for ci, c in enumerate(calls):
-    sv = [str(sx(w)) for w in c[:len(scal)]]; off = len(scal)
+    sv = [str(sx(w)) for w, nm in zip(c, scal) if nm != "-"]; off = len(scal)
     for j, (a, n, d) in enumerate(arrs):
         drv.append("  { static const int v[%d] = {%s}; for (int i = 0; i < %d; i++) ((int *) %s)[i] = v[i]; }" % (n, ", ".join(str(sx(w)) for w in c[off:off + n]), n, a))
         off += n
