@@ -17502,3 +17502,25 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   - ipow has no event-graph period (P=NA), so there is no cycle file. Few trips per call, so the split's extra regions
     and links on the entry / exit path may cost more than the shorter control ring saves. Not shown.
 - Running: split pilots countloop s4, share_test_2 s2, collatz s1; collatz64 s2-4 checks; countloop s1-3 (arm + cut).
+### progress 09:33 (region-line margin, audit T263 Q4 (iii): collatz s1-4 at bench_gate's worst corner, 1243-3232 ps at the exit bit, no late change; collatz64 s2 passes both checks; countloop s1 with the cut 1.22 of v28)
+- research/tools/regionmon/ (new): gen_region_mon.py is a PS_MON_GEN monitor; regionmon.sh / regmon_sum.py run bench_gate.sh with it.
+  - At every fused region's fork-output link it takes, at the driver pins, the least time the data bits had been
+    stable when the link's request rose (MIN), and any bit change while that request was high (LATE).
+  - Negative control (REGMON_CTRL=1): the same bits against the request BEFORE the region's line (<r>.either). On
+    collatz s1 at worst: min 0, 193,379 late changes. The monitor sees a missing line.
+- Arm + cut routes (board_cut rebuilds), research/data/tripfuse/board_cut/regionmon/. Exit bit (ulink_n98_folink),
+  other two links, at bench_gate's worst corner (chains 0.21, CARRY4 / F7F8 / FF / RAMB18 1.0, rest 0.288, + M):
+  - collatz s1: 3232 ps (3674 / 3887);
+  - collatz s2: 3042 ps (4910 / 5351);
+  - collatz s3: 1243 ps (1922 / 2173);
+  - collatz s4: 2036 ps (3006 / 3538);
+  - late 0 everywhere. Each run's own bench PASS 17 / 17.
+  - collatz s1 at min: 3179 ps (3270 / 2953). T262's figure on the arm's sqrtsub s1 was 98 ps at worst.
+- sqrtsub s1's first run used a vector file that does not exist (my wrapper left suite_one.sh's $R unset); re-queued.
+  The draws, max and collatz64 s1-2 are queued.
+- collatz64 s2 (arm + cut): corner slow PASS 18 / 18 on the whole netlist, fast 18 / 18; back-pressure fast / mid
+  18 / 18, lost 0. Both rebuilds agree on fasm b32510ff (filled).
+- countloop s1, arm + cut (local tripcut_a.sh): 2964 ns, against the arm's 2904 and v28's 2424. That is 1.22 of v28
+  (the arm alone 1.20). The cut does not help countloop; its loss is the region's one line (07:39 entry). s2 / s3
+  running.
+- Not shown: the margins at the draws / max / for sqrtsub and collatz64; silicon.
