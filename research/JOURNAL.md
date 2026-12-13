@@ -17462,3 +17462,12 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   - The arm's 49 fallback fixtures emit the base DUT byte for byte.
   - Minor: bench_gate.sh's judge crashes on X data (int('X', 16)) instead of printing FAIL. It still exits non-zero
     with no PASS line. To fix after its answer.
+### progress 08:59 (collatz64 s1, arm + cut, passes the corner and back-pressure checks)
+- research/data/tripfuse/board_cut/checks/, collatz64 s1:
+  - Corner check: slow PASS 18 / 18 on the whole netlist (24 ns), fast PASS 18 / 18. EQUIVALENT, runts 0.
+  - Back-pressure: fast / mid PASS 18 / 18, lost 0. 6 / 10 calls were still running at the release; v28's
+    collatz64 s1 had 10-12 / 15, so this is the faster route.
+  - Both rebuilds hit sdf 83136782 and agree on the trimmed fasm f83a6d55, now filled into the spec.
+- collatz64 s2's checks are running, s3-4's queued.
+- Farm: tfedge_arm 114 / 122.
+- Board item 74 is drafted (the 9 arm + cut routes); it is filed after the audit's answer and collatz64's checks.
