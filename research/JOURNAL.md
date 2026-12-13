@@ -17825,3 +17825,10 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   the cut and the split fix on the shipped side. Their edge under the cut is not measured.
 - Next for the edge: tripcut_a's routes, once they land, as the same parts.
 - Farm: tfedge_v28 done; tripcut_a running; x4all_a waiting (200 cores).
+### progress 18:28 (X4_ALWAYS's first routed run, the exact x4all_a.sh on lfsrfind s1: x4 tried, slower, x2 shipped -- as designed; the x4 route reproduces the forced run's sdf)
+- Result line: status=PASS ... lat_call_sum_ns=5766 form=x2 oshare=0.498 x4=slower x4_lat_call_sum_ns=6330
+  x4_sdf=a2569aaa.
+  - The x4 route is byte for byte the forced-x4 run of 12:58: sdf a2569aaa, 6330 ns.
+  - The x2 5766 equals the arm's tripfuse_a row.
+  So the knob changes the choice and nothing else, and the slower branch works end to end.
+- Still running: iterative_sqrt s2 under X4_ALWAYS (tripsplit3_x4a.sh), the branch where x4 is faster.
