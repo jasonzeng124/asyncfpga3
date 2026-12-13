@@ -5218,3 +5218,22 @@ job): taken. Lean not needed. Job ends 2026-12-14T07:04Z.
     fallback functions, not a lost catch.
   - 4 frontend runs hung in dynamatic-opt for over 1 h (tf2 / 101 / 231 / 233, none in T262's set): killed.
   - tf178 / tf181 got through the frontend this time (T262 lost them): RTL BASE / TF / j1 / NEG queued, with tf20.
+### progress 09:2x
+- RTL on the changed DUTs (audit/t263/res/rtl_tally.txt):
+  - tf7 / 49 / 203 / 227 TF PASS plain + j1, NEG WRONG.
+  - The 9 BASE hangs PASS.
+  - The 50 refusals (tf20 included) TF PASS plain + j1, except tf245 plain / fmc: the harness mismatch, BASE too. NEG
+    PASS: vacuous, the DUT = BASE.
+  - tf178 / tf181 (new) still running.
+- Undriven nets (undriven.py): 0 in 118 rebuilt netlists. Control: tf86 BASE emitted at c27d149049 (worktree rold)
+  flags 6 nets, n430_req among them.
+- Premise of the cut: every bd_steer's req is its own bd_join over its select channel's request (steer_join.py), on
+  64,452 steers in 642 netlists. 0 exceptions.
+- GLS done. collatz s1: PASS 17 / 17 at 5 corners, RISK 0. sqrtsub s1: PASS 13 / 13 at 5 corners, RISK 0. Steer margins
+  >= 422 ps (sqrtsub br9, FAST_MIN), mux margins >= 285 ps (collatz umux0, FAST_MIN).
+- Control (uori2's line collapsed): own FAIL 1 / 17, RISK 32 at br5-7 and umux2. So the monitor catches a real mis-steer.
+- Memory shapes exercised by the campaign's TF netlists: two-station 26, tree 11, xblock 101, TOKLINK 9, loop token
+  applied 50, 2PORT 2, BANK 0, PSTORE 0.
+- REPORT.md: new section "ON CALL 2026-12-13, follow-up ... (T263)" at the top. Q1 fix CONFIRMED, const-op-const
+  CONFIRMED, the cut SOUND for every bd_steer (argument + premise check + GLS), bd_mux sound by the same argument,
+  bdc_muxnN UNVERIFIED, Q4 margins and carry list.

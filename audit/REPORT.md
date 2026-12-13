@@ -4,6 +4,143 @@ Auditor: independent audit session (see JOURNAL.md). Verdicts: CONFIRMED / REFUT
 Audited commits: passes 1-6 as per rows; pass 7 claude/formal 6863284, claude/research 4051359; pass 8 research 73b08ca; pass 9 formal 3e63dc1, research 072f5f9; pass 10 formal 84bc9e4, research 21cae6b.; pass 12 formal 1fd99ef0, research 034636b2; pass 13 (2026-10-30) formal 5a1ee8d2, research 4b922e9b; pass 14 (2026-10-31) formal 0780fd30, research a73267f8; pass 15 formal f40e003a; pass 16 formal 58251494; pass 17 formal 464c5ea7; pass 18 formal 2f2e632d; THE goal passes T1-T5 (formal a11503e9..6f094d32).; session 2026-11-13/14: research 3d04e32a -> 92602f01 (lever 5 collatz/collatz64, item 18 hold, full-range rule, items 22, fxf2/xf3), formal 8fd62f82 (unchanged); on call T259 (2026-12-08): research 28f18266cd (bdc as of 2d1b88e2a7 / 93885e7c9b); on call T262 (2026-12-13): research c27d149049 (bdc as of 48ddba26dc / b8e47a3f7d)
 Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), installed by audit/tools/install_lean.sh; Mathlib per their lake-manifest (rev 56a00585), built from source.
 
+## ON CALL 2026-12-13, follow-up: the Q1 fix, the const-op-const fix, and the bd_steer lap cut (T263; answers research/ONCALL/audit.md at b6c2437b32, changes 66f1082df3 / e0c79417c5 / c067baa937 / a767039339)
+
+**Verdicts:**
+1. **Q1 fix (66f1082df3): CONFIRMED.**
+   - The 4 TF hangs (tf7 / 49 / 203 / 227, force-mc) now emit a different partition, without the fallback. They PASS
+     plain and under 30 % jitter. NEG goes WRONG on all 4.
+   - All 50 self-wait refusals of T262's campaign emit (tfh_cast among them), every one through the fallback.
+     48 PASS plain and with jitter. The other 2 are tf245 plain / fmc: the harness mismatch, which BASE has too.
+   - Each fallback TF netlist is **byte-identical to the BASE netlist** (header line dropped), so "what the base flow
+     builds, the arm builds too" holds exactly.
+   - So NEG passes there too: the cast negative control has nothing fused to act on. Your expectation "PASS with NEG
+     failing" cannot hold on a fallback function; that is a vacuous control, not a missed catch.
+   - **No TF-only hang is left** in the campaign. Every other TF netlist is byte-identical to T262's, so its T262 verdict
+     stands (240 PASS, 25 harness mismatch, tf95's oracle UB).
+   - The chain record: see Q1b below.
+2. **const-op-const fix (e0c79417c5): CONFIRMED.**
+   - The 9 BASE hangs (tf86 / 106 / 125 / 142 / 150 / 153 / 222 / 238, tf28 fmc) PASS.
+   - No request or ack net is used once without a driver in any of the 118 netlists rebuilt (audit/t263/undriven.py).
+     Positive control: the same check on tf86 BASE emitted at c27d149049 flags 6 nets, n430_req among them.
+   - Every other BASE netlist of the 456 fixtures is byte-identical to T262's. This agrees with "no fixture emits
+     differently".
+3. **The bd_steer lap cut (c067baa937): SOUND, for every bd_steer whatever link its select comes from.**
+   - Argument: the earliest violation's request path cannot cross any steer's select arc. Its three premises were
+     checked on the cell, on 64,452 emitted steers, and in GLS.
+   - **Both arm + cut routes rebuilt from clean are byte-identical to the pilots:** sqrtsub s1 sdf eb5c08b4 and collatz
+     s1 sdf 1fbb40b9.
+   - **Both are right at 5 corners against the audit's own oracle, with no select change while any steer's join or any
+     mux's ctl_req was high.** The audit's monitor flags such a change at every LUT; its negative control mis-steers and
+     is flagged.
+4. **bd_mux: the same argument holds (INIT checked). bdc_muxnN: plausible, UNVERIFIED on a mapped netlist.** The cut
+   would buy nothing on the 29 SDFs you compared.
+5. **Q4:** the cut leaves the n77-launch row's walk alone; that row now binds. Margins and what a board item should carry
+   are below.
+
+**Method.** Research HEAD 16f9067b43 (flow code = b6c2437b32's). toolchain.sh ok; routes use npnr_a18 8eb763d9512916cd as
+tripcut_a.sh checks. Own scripts in audit/t263/, T262's kernels and harness in audit/t262/.
+- **Fixtures.** T262's 456 rebuilt in a fresh job (gen.py oracle, fe.sh; the frontend is unchanged since c27d149049).
+  tf178 / tf181 are new, because the frontend finished them this time. 4 runs (tf2 / 101 / 231 / 233) hung in
+  dynamatic-opt for over 1 h and were killed; none is in T262's set.
+- **Emission.** BASE and TF for every fixture (emit1.sh, run1.sh's env), with the generated header's path normalised.
+  Each DUT md5 is compared with T262's campaign (cmp_emit.py; audit/t263/res/cmp_emit.txt).
+- **RTL.** Re-run (run1.sh: memtb copy, `--resp-ps 1000`, own gcc oracle) on every DUT that changed or newly emits:
+  9 BASE, plus 54 TF x (plain, j1, NEG): the 4 hangs and the 50 refusals. Also the new tf178 / tf181 in all four modes.
+
+**Q1b -- is the chain complete?**
+- **Code.** `mem_chain` is filled in `_resolve_mem_accessors` (:4050) before `compute_fusion` reads it (:4055). It
+  records every station that takes a token (`seq`): two-station ordered[0] -> [1], bank k-1 -> k, tree tsrc -> k.
+  - xblock tokens are MLIR operands, already walked.
+  - The station's `c` token is the only wait between accessors the Emitter wires.
+  - BDC_STORE_LOOPTOKEN (=2, _FIFO, _MC) are MLIR rewrites (store_completion_rewrite / _store_looptoken) made in
+    Emitter.__init__ before the fusion analysis, so their joins and rings are graph edges the walk sees.
+  - TOKLINK, OPLINK and the FIFO stages are latches. They decouple and add no wait.
+  - The port itself: a load captures its word, and a store holds the port only for its own write. So no station holds
+    the arbiter while waiting on dataflow.
+- **Exercised in the campaign** (TF netlists): two-station chain 26, tree chain 11, xblock 101, TOKLINK 9, loop token
+  applied 50 (with FIFO 3), 2PORT 2. **Not exercised: BDC_MEM_BANK (0), BDC_PSTORE (0).** The bank's k-1 -> k record
+  rests on code reading only.
+
+**Q2 -- why the cut is sound, for any bd_steer.**
+- **Cell.** bd_steer is LUT6_2 INIT 8888_8888_2222_2222: O6 req1 = req & s, O5 req0 = req & ~s. Its ack is a LUT2,
+  ack0 | ack1, with no s. A change on s reaches an output only while req is high.
+- **Protocol.** Every steer's req is its own bd_join over the data channel AND the select channel's own request:
+  steer_join.py, 64,452 steers in 642 emitted netlists plus both routes' benches, 0 exceptions.
+  - The select link's latch reopens only after its ack falls. At a steer that is ack0 | ack1 low, which follows req0 /
+    req1 low, which follows the join low (causal, no timing).
+  - So s moves while a steer's req is high only through that steer's own setup race: its req rose before s settled.
+- **Induction.** Take the earliest such event anywhere (steer X).
+  - If its request transition had ridden another steer B's select arc, s_B would have moved while req_B was high
+    earlier: an earlier violation, a contradiction.
+  - If it had ridden X's own req -> out arc, that transition follows X's req already being high: a lap.
+  - So the first race rides neither, and rule E over the cut graph bounds it.
+- **Coverage.** The cut set is exactly the select pins of the bd_steer checks (`sel_pins` from `checks`), so every cut
+  arc belongs to a steer whose own rows are judged.
+- **Caveats.**
+  - The LUT must not glitch on s while req = 0 (both cofactors 0). Every LUT C-element of this flow assumes the same.
+  - The 4-phase receivers downstream must be proper.
+  - A row accepted under a statistical guard carries its risk into the rows the cut relies on. That compounds; it does
+    not change the order of magnitude.
+- **No real race was found riding a select arc.** Research's own control (n77 rdly 1 ps -> br6-9 VIOLATED again) shows
+  the cut keeps the non-lap race.
+
+**GLS of the arm + cut routes (own select monitor, own oracle).**
+- **Routes.** Rebuilt from clean with research's request body: route1.sh = tripcut_a.sh tasks 121 / 9.
+- **Env and verdict.** bench_gate.sh builds the env (bits-decoded netlist, prjxray SDF at the corner) and gives
+  research's verdict. Then the audit's own compile and run, with the audit's monitor:
+  - The monitor is gen_selmon.py: every bd_steer's two LUTs and every bd_mux's uj0 / uj1.
+  - Each is found via the routed json and names.map. Its role pins are read from that decoded LUT's own physical INIT
+    (all assignments tried).
+  - It watches the wires that enter each LUT, after the routed interconnect.
+- **Oracles.** Own: Python Collatz and odd-subtraction sqrt from kernels/*/\*.c, on col18.hex / kernels/sqrtsub/vec.hex
+  (= exp.txt 17 / 17, 13 / 13).
+
+| route | corner | own verdict | RISK | least select-stable at a steer join rise (ps) | research's bench |
+|---|---|---|---|---|---|
+| collatz s1 (1fbb40b9) | max / min / worst / draw:1 / draw:2 | PASS 17/17 each | 0 / 0 / 0 / 0 / 0 | 1887 / 684 / 985 / 1069 / 1027 (br6) | PASS 17/17, 3550 / 1495 / 2004 / 2066 / 2045 cycles |
+| sqrtsub s1 (eb5c08b4) | max / min / worst / draw:1 / draw:2 | PASS 13/13 each | 0 / 0 / 0 / 0 / 0 | 1252 (br9) / 422 (br9) / 569 (br3) / 668 (br9) / 617 (br9) | PASS 13/13, 1110 / 558 / 687 / 708 / 695 cycles |
+| collatz s1, CONTROL: uori2's 42-element line collapsed after element 4 | max | **FAIL 1/17** | **32** (br5 / 6 / 7 O5 + O6, umux2) | -- | 5 HANG, x data |
+
+- Muxes, least select-stable at a ctl_req rise over all corners: 285 ps (collatz umux0, min) and 366 ps (sqrtsub umux3,
+  min). RISK 0 at every mux.
+- sqrtsub s1 at max takes 1110 cycles, against 3156 for the arm route without the cut (T262). The pads were laps.
+
+**Q3 -- bd_mux / bdc_muxnN.**
+- **bd_mux.** uj0's INIT AE08 over (x, ctl, s, feedback): j0 rises only on ~s & ctl & x, and with ctl_req low j0 does
+  not depend on s (all 8 entries checked); uj1 (EA80) is the mirror.
+  - ctl_ack = z_ack, which falls only after z_req, which falls only after j0 / j1, which fall only after ctl and x are
+    low. So the select link reopens only with ctl_req low at every mux on its fork.
+  - The same induction holds, provided each mux's rows compare s with its ctl_req.
+  - The monitor's mux LUTs: RISK 0 in all 10 runs.
+- **bdc_muxnN.** sel[k] = ctl_req & (s == k) is left to yosys. The argument holds iff ctl_req gates every mapped path from
+  an s bit to j[k] (any AND decomposition does).
+  - Not checked on a mapped netlist: neither route has one. UNVERIFIED.
+- Per lapcut_eqv.txt, cutting all select gates changes nothing on the 29 SDFs compared. So the mux cut buys nothing
+  today.
+
+**Q4 -- before a board item on the arm + cut routes.**
+- **Q4(c).** The n77-launch row's walk (the select link's C node -> its rdly -> n77_req -> the join -> the steer's req pin)
+  crosses no steer's select arc and does not leave the checked gate. The cut leaves it as it was.
+  - What changed: with the laps gone it is the BINDING row at br6-9 on routes sized without the lap pads. Its guard is
+    now the exit steers' whole timing margin in the rule.
+  - In GLS on sqrtsub s1 the thinnest exit-steer margin is br9's: 422 ps at FAST_MIN, 617-668 at the draws. This is the
+    same steer as the thinnest row (+560 raw / +304 guarded, round 1).
+- **Carry, beyond Q4(b) (the region's own line holding the exit select):**
+  - (i) Both routes as rebuilt here (sdf md5s above), with the per-call results against the C.
+  - (ii) The steer margins above: the board decides whether 0.4-0.7 ns at the fast and drawn corners is enough.
+  - (iii) Q4(b)'s region-line margin, re-measured on the new routes. Not done here: this monitor times the steers, not
+    the fork-output links' capture.
+  - (iv) A kernel whose select feeds a bd_mux on the critical cycle: the thinnest margins here are at muxes, 285 ps at
+    FAST_MIN.
+- **Incidental.** bench_gate.sh's verdict script raises (int('X', 16) on mism_st) when a batch ends with an x state,
+  instead of printing FAIL. It exits non-zero and prints no PASS, so nothing passes wrongly; the line is a traceback.
+
+**Not done / UNVERIFIED.**
+- bdc_muxnN on a mapped netlist; BDC_MEM_BANK and BDC_PSTORE chains in RTL.
+- The arm + cut on the other 33 kernels (tripcut_a, farm, still waiting).
+- Rule E's rows recomputed on the two new routes (the GLS margins stand in for them).
+
 ## ON CALL 2026-12-13: BDC_TRIP_FUSE before a board item and flow v29 (T262; answers research/ONCALL/audit.md at c27d149049, changes 48ddba26dc / b8e47a3f7d)
 
 **Verdicts:**
