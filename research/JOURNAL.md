@@ -17316,3 +17316,19 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   - pilots countloop s4 and share_test_2 s2;
   - xorshift s1 under research/cluster/requests/tripcut_a.sh, the file's local test before it is filed.
 - Not shown: the 9 audit hangs re-run under this fix (they are in the audit's fuzz, not here).
+### progress 06:33 (negative: the lap cut does nothing for share_test_2 s2 -- same route, sdf e9c38aca; its loss is the fused region's one delay)
+- Pilot share_test_2 s2, arm + cut: P 37870, latency sum 6210, sdf e9c38aca, all identical to the arm's farm route
+  (tripfuse_a t114). Its rule E has 0 rows in every audit SDF. So share_test_2's loss (1.17 of v28 over 4 seeds) is NOT
+  laps. My audit request (83e7ab5422) says it "loses the same way"; that is wrong for s2. The local flow also gives the
+  farm's exact route where the cut does not bind.
+- Cause, read from the routes' critical cycles (auto/cyc_1.txt):
+  - The arm's binding cycle is a 1-token datapath loop through two fused regions: uaddi6, 45 elements, 13.7 ns, and
+    uaddi8, 40 elements, 11.1 ns. Delay chains are 27.4 of its 37.9 ns.
+  - In v28 the binding cycle runs through memory instead: 32.3 ns per token, 162 arcs.
+  - The C: acc = acc + i + 123456 (two adds) is loop-carried, while the store value is a chain of multiplies. Fused
+    into one region with ONE matched delay (the longest member path), the loop-carried output waits for the multiplies
+    every trip. v28 kept acc's update in a 3-element region.
+- Next, an opt-in experiment: per-output placeholders in a multi-result region.
+  - The shared line covers only the outputs without a fork-output link.
+  - Each fork-output link's own line (in series after it) covers its own output's remaining path.
+  - Whether the in-place sizer keeps that split is the question; a local run of share_test_2 s2 will show it.
