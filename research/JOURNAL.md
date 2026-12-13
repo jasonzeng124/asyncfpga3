@@ -18060,3 +18060,7 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   - geomean ~0.97.
 - Filed only after the local task 73 (worktree /tmp/bot/bq/wt/cut2 at 36f2184966, nextpnr 8eb763d9512916cd) rebuilds
   at the spec's sdf 7f421218.
+### progress 22:27 (tfedge_cut2 filed: the GLS edge on tripcut_a's other 76 routes)
+- Local task 73 (xorshift s1, x4) rebuilt at the spec's sdf 7f421218 (trimmed fasm ad85a79a). Its edge phase is still
+  running locally as a cross-check of the farm's task 73.
+- research/cluster/requests/tfedge_cut2.sh: array 1-76, time 720. The prediction is in its header.

@@ -7,7 +7,9 @@
 # twoloops, xorshift s1-4: their u4/auto run and the frontend_u4 MLIR, mk_cut_specs.sh).  Specs regenerated into
 # board_cutall: cut1's 64 came out byte-identical.
 # Body: tfedge_cut1's but for PART.  Time 720: the same kernels' arm edges took up to 14315 s (video_filter) under 420.
-# LOCAL CHECK before filing: see the commit that moves this file into research/cluster/requests.
+# LOCAL CHECK before filing: task 73 (xorshift s1, x4), this file in worktree /tmp/bot/bq/wt/cut2 at 36f2184966
+# (build/frontend copied from its cloud/fixtures/frontend), nextpnr 8eb763d9512916cd: board_rebuild OK at the spec's sdf
+# 7f421218 (trimmed fasm ad85a79a), the edge phase started.  The x2 recipe: cut1's local task 16 (EDGE, fill s1).
 # PREDICTION (written before filing; cut1's 55 tasks: 0.901 of the arm): EDGE or EDGE-AT-FLOOR, no REBUILD-FAILED.
 #   These 24 kernels' cut / arm at ship: 0.98-1.05 on most (many routes the arm's own, 1.000), while_loop_3 0.70-0.77
 #   (lap-bound), iterative_division s3 0.93, iterative_sqrt s1 0.92, varshift 1.00-1.16.  At the edge: while_loop_3
