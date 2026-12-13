@@ -17765,3 +17765,7 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - varshift x4 so far: s1 3360, s2 3276 (0.57 / 0.55 of v28). s3 and s4 are running.
 - Running too: iterative_sqrt s2 with X4_ALWAYS=1 at f8ead9bbb7's suite_x4.sh (local variant tripsplit3_x4a.sh = the
   request body + export X4_ALWAYS=1), the knob's first routed run. Farm: tfedge_v28 129 / 136.
+### progress 17:20 (varshift s4 under =3 with x4 forced: 3714 ns, 0.80 of its shipped x2, 0.66 of v28)
+- PASS 4 / 4, rule clean, EQUIVALENT, P 28678. Against: =3's x2 4638, the arm's x2 3996, v28 5664.
+- varshift x4 under =3: s1 3360, s2 3276, s4 3714 (0.57 / 0.55 / 0.66 of v28). s3 is running. Farm: tfedge_v28
+  135 / 136.
