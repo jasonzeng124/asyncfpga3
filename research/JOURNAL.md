@@ -17735,3 +17735,4 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - Against: =3's shipped x2 4272 (oshare 0.42, x4 not tried); the arm's x2 4260; v28 5898.
 - x4 / x2 under fusion so far, seed 1: horner 0.78, varshift 0.79, iterative_sqrt 0.91, lfsrfind 1.10. fold64 is
   running; horner s2 / s4 x4 are running.
+### progress 15:27 (waiting: fold64 s1 x4 (2.5 h in), horner s2 / s4 x4, varshift s2 x4; tfedge_v28 59 / 136 on the farm, tripcut_a behind it)
