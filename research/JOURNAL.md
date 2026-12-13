@@ -18021,3 +18021,18 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   - Every changed one is a kernel whose composition row comp_ab.py takes from x4all_a / x4all_b / tripsplit3_a.
 - So tripcut_a's rows stand in correctly for the rest. (X4_ALWAYS acts only where frontend_u4 has the kernel, and those
   9 come from x4all_*.) This is audit question 4's claim, checked here too.
+### progress 21:48 (the arm + cut at the GLS edge, 36 / 64: 0.921 of the arm, 0.942 of v28; collatz / sqrtsub keep the cut's gain at the edge)
+- research/data/tripfuse/edge_cut.py (snapshot edge_cut_partial_2148.txt). tfedge_cut1: 36 EDGE, none at the floor.
+- Per kernel, geomean of per-seed lat_edge ratios where all three sides reached an edge:
+  - collatz **0.550** of the arm (3 seeds), sqrtsub **0.587** (4).
+  - The rest 0.98-1.05: fill 1.002, if_convert 1.010, ipow 0.993, memsum 0.984, lfsrfind 1.050, dot2 1.033,
+    if_loop_1 1.053 (1 seed), gather 1.022, branchloop 1.000, mul_example 1.000.
+  - Over 12 kernels: cut / arm 0.921, cut / v28 0.942, arm / v28 1.022 on the same pairs.
+- Against the prediction in tfedge_cut1's header (0.95-1.05 per kernel, geomean ~1.00): it fails on collatz and sqrtsub,
+  in the cut's favour.
+  - I had expected the edge to trim the arm's lap-driven pads away anyway.
+  - It does not: the edge stops at the first trim that fails (lat_edge = the last passing rung). On those two the arm's
+    edge stayed 1.62 / 1.56 of v28's.
+  - So the cut's gain there is a structural speed-up at the edge too, not margin the edge would have taken.
+- Audit T264 under way: emission identity reproduced (8 forms change, 39 identical), comp_ab table reproduced
+  (0.878 / 0.985), storage check clean on 94 suite netlists, a regionmon coverage gap counted. No answer yet.
