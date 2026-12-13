@@ -17449,3 +17449,16 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   - share_test_2 s2: acc region 96, store chains 216 / 216;
   - ipow s1: the exponent's control apart from the multiplies.
 - Not shown: the edge of these routes; silicon; the split's routed effect.
+### progress 08:31 (sqrtsub s1, arm + cut, passes the corner and back-pressure checks: all 5 first board_cut routes do)
+- research/data/tripfuse/board_cut/checks/, sqrtsub s1:
+  - Corner check: slow PASS 13 / 13 on the whole netlist (24 ns), fast PASS 13 / 13. EQUIVALENT, runts 0 / 0 / 0.
+  - Back-pressure: fast / mid PASS 13 / 13, lost 0, late 0.
+  - Both rebuilds hit sdf eb5c08b4 and agree on the trimmed fasm 7ab30d7b, now filled into the spec.
+- So collatz s1-4 and sqrtsub s1 all pass both checks. collatz64 s1-4 are next (queued, 2 at a time).
+- Audit T263, on its branch, not yet answered:
+  - It rebuilt collatz s1 and sqrtsub s1 (arm + cut) from clean, byte-identical to our pilots.
+  - Its own select monitor finds no risk: collatz s1 PASS at max / min / worst, least select-stable time 285 ps at a
+    bd_mux uj0; sqrtsub s1 PASS at max.
+  - The arm's 49 fallback fixtures emit the base DUT byte for byte.
+  - Minor: bench_gate.sh's judge crashes on X data (int('X', 16)) instead of printing FAIL. It still exits non-zero
+    with no PASS line. To fix after its answer.
