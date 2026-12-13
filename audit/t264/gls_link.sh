@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # T264: one route at one corner with the audit's all-storage bundling monitor: gls_link.sh HWDIR DESIGN VEC OWN_EXP COL OUT
-#  1. research's bench_gate.sh builds the env (bits-decoded netlist, prjxray SDF at COL) and gives its verdict (kept);
+#  1. research's bench_gate.sh builds the env (bits-decoded netlist, prjxray SDF at COL) and gives its verdict (kept; BG_EXP = its exp file if not OWN_EXP);
 #  2. gen_linkmon.py writes the monitor for every bd_link / bd_pipe stage of that netlist (sink pins, checked);
 #  3. the same simulation (build_ps.sh's compile line, bench_gate.sh's plusargs) with the monitor, judged against the
 #     audit's own oracle OWN_EXP when given (else research's exp, said so), plus the monitor summary (linkmon_sum.py).
 HW=$1; D=$2; VEC=$(readlink -f $3); EXP=$(readlink -f $4); COL=$5; O=$6; mkdir -p $O; O=$(cd $O && pwd)
 T=$(dirname $(readlink -f $0)); R=${RC:-/tmp/bot/rc}; G=$R/cells/gls; CD=${COL/:/_}
-[ -d $O/env/$CD ] || ( cd $R && bash research/tools/eventgraph/bench_gate.sh $HW $D $O/env $VEC $EXP $COL > $O/bench_gate_$CD.txt 2>&1 )
+[ -d $O/env/$CD ] || ( cd $R && bash research/tools/eventgraph/bench_gate.sh $HW $D $O/env $VEC ${BG_EXP:-$EXP} $COL > $O/bench_gate_$CD.txt 2>&1 )
 E=$O/env/$CD; BJ=$(ls $HW/${D}_routed.json); BV=$(ls $HW/*_kernel_bench.v | head -1)
 python3 $T/gen_linkmon.py $BJ $BV $E $O/linkmon_$CD.v > $O/linkmon_$CD.map
 MON=""; for f in mon_gen.v runt_mon.v; do [ -f "$E/$f" ] && MON="$MON $E/$f"; done

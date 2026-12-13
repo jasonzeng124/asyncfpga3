@@ -6,16 +6,35 @@ import re, sys
 log, exp, col, bg = sys.argv[1:5]
 bv = sys.argv[5] if len(sys.argv) > 5 else None
 txt = open(log, errors="replace").read()
-e = [l.split()[0] for l in open(exp) if l.strip()]
-got = {}
+lines = [l.split() for l in open(exp) if l.strip()]
+rb, res = {}, {}
+if lines and lines[0][0] in ("RES", "RB"):   # suite_orc.py's memory-kernel oracle: "RES c r v" / "RB c mem i v"
+    for w in lines:
+        if w[0] == "RB": rb.setdefault((int(w[1]), int(w[2])), {})[int(w[3])] = w[4]
+        elif w[0] == "RES": res[int(w[1])] = w[3]          # the last run's value is the one the bench reports
+    ncall = 1 + max([c for c, _ in rb] + list(res))
+    e = [res.get(c, "00000000") for c in range(ncall)]    # a void kernel: the bench's ODATA is its constant 0
+else:
+    e = [w[0] for w in lines]
+got, memgot, membad = {}, {}, set()
 for l in txt.splitlines():
     if l.startswith("BENCHRES"):
         d = dict(re.findall(r"(\w+)=(\S+)", l)); got[int(d["batch"])] = d
+    elif l.startswith("BENCHMEM ") and "FILL FAILED" in l:
+        membad.add(int(re.search(r"batch=(\d+)", l).group(1)))
+    elif l.startswith("BENCHMEMCHK"):
+        d = dict(re.findall(r"(\w+)=(\S+)", l))
+        if int(d["bad"]): membad.add(int(d["batch"]))
+    elif l.startswith("BENCHMEM "):
+        d = dict(re.findall(r"(\w+)=(\S+)", l)); memgot[(int(d["batch"]), int(d["mem"]))] = d["data"].split(",")
+for (c, m), words in rb.items():   # every array read back after the batch must equal the C's, word for word
+    if memgot.get((c, m)) != [words[i] for i in range(len(words))]: membad.add(c)
+for j in membad: got.pop(j, None)
 def clean(d):     # runs agreed (mism_st bit 0 clear; an x / z mism_st is not clean) and no x / z in sig (as T263's selmon_sum.py)
     m = d.get("mism_st", "0")
     return re.fullmatch(r"[0-9a-fA-F]+", m) is not None and not int(m, 16) & 1 and not re.search(r"[xXzZ]", d.get("sig", ""))
-okn = sum(1 for j, x in enumerate(e) if j in got and got[j]["odata"] == x and clean(got[j]))
-own = ("PASS" if okn == len(e) else "FAIL") + " %d/%d" % (okn, len(e))
+okn = sum(1 for j, x in enumerate(e) if j in got and got[j]["odata"] == x and clean(got[j]) and got[j]["completed"] == got[j]["n"])
+own = ("PASS" if okn == len(e) else "FAIL") + " %d/%d" % (okn, len(e)) + (" (arrays: %d checked, bad batches %s)" % (len(rb), sorted(membad)) if rb else "")
 mins, late, latn = {}, {}, {}
 for m in re.finditer(r"^LINKMON MIN (\S+) (\d+) (\d+)", txt, re.M):
     mins[m.group(1)] = min(mins.get(m.group(1), 1 << 60), int(m.group(2)))

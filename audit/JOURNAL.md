@@ -5312,3 +5312,16 @@ previous job): taken. Job ends 2026-12-14T21:32Z.
 - Storage check negative control: a mutant emit.py without rule 1 on region inputs -> storage_check.py flags NO-STORAGE 18
   (countloop x2) and 13 (share_test_2).
 - Suite RTL (=3, own C oracle): countloop x2 / x4, horner x2 / x4, image_resize all OWN-OK plain + 2 jitter seeds.
+### progress 00:0x (2026-12-14)
+- Route from clean, image_resize s3 (t71, =3 region uaddi... changed form) with x4all_a.sh's body at HEAD: PASS, sdf 62960619,
+  P 317712, 19176 ns = the farm's tripsplit3_a t71 row byte for byte (at 88301d149). So the =3 composition routes rebuild.
+- Suite RTL (=3, own C oracle) complete: the 8 changed forms x (comp plain / j1 / j2 + cut plain) = 32 runs, all OWN-OK.
+- Storage check re-run and saved (audit/t264/res/storage_*.txt): suite 94 netlists 1653 inputs (1177 storage, 476 literal),
+  fixtures 276 netlists 4337 inputs (3266 / 1071), 0 NO-STORAGE; mutant 18 / 13 flagged.
+- Monitor control (uori2's line collapsed after element 4): own oracle FAIL 1 / 17 (bench HANG); 15 stages see a data bit go
+  0 -> x after reset (45 lines), no stage-0 LATE. So the monitor flags it (XCHG), but as x, not as a measured late edge.
+  Graded control (keep 21 elements): research's gate PASS 17 / 17; monitor running.
+- linkmon_sum.py now judges memory kernels (suite_orc.py's RB lines against the bench's BENCHMEM read-back, all runs done,
+  mism_st bit 0, sig): tested PASS on research's memexp turned into a log, FAIL on a 1-word mutant.
+- Running: monitor on image_resize s3 (=3) at max / min (NRUNS 3, MEMDUMP); routes lfsrfind s2 / iterative_sqrt s3 (x4
+  phase); fuzz RTL run3 268 / 394.
