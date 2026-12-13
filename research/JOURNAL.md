@@ -17729,3 +17729,9 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - Against the =1 prediction (written 07:58): share_test_2 <= 1.05 of v28 holds on 4 / 4 seeds; countloop <= 1.05 holds
   on s1-3 (0.93-1.03), not s4 (1.096).
 - Farm: tfedge_v28 submitted (running). tripcut_a still waits for 200 free cores.
+### progress 14:46 (varshift s1 under =3 with x4 forced: 3360 ns, 0.79 of its shipped x2 and 0.57 of v28)
+- varshift s1, =3, x4 forced (=3 changes varshift's x4 emission): PASS 4 / 4, rule clean, EQUIVALENT, P 25136,
+  LUTs 7336, 3360 ns.
+- Against: =3's shipped x2 4272 (oshare 0.42, x4 not tried); the arm's x2 4260; v28 5898.
+- x4 / x2 under fusion so far, seed 1: horner 0.78, varshift 0.79, iterative_sqrt 0.91, lfsrfind 1.10. fold64 is
+  running; horner s2 / s4 x4 are running.
