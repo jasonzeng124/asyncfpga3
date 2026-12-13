@@ -18036,3 +18036,11 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   - So the cut's gain there is a structural speed-up at the edge too, not margin the edge would have taken.
 - Audit T264 under way: emission identity reproduced (8 forms change, 39 identical), comp_ab table reproduced
   (0.878 / 0.985), storage check clean on 94 suite netlists, a regionmon coverage gap counted. No answer yet.
+### progress 22:02 (edge 55 / 64 landed: the arm + cut 0.901 of the arm, 0.931 of v28 at the edge over 17 kernels; audit T264 still working)
+- edge_cut_partial_2202.txt, all 55 EDGE, none at the floor:
+  - collatz 0.543, collatz64 0.551 (2 seeds), sqrtsub 0.587 of the arm; iterative_division 0.899, iterative_sqrt 0.897;
+  - the rest 0.97-1.07: mul_example 1.069, if_loop_1 1.063, lfsrfind 1.050.
+  - Over 17 kernels: cut / arm 0.901, cut / v28 0.931.
+- The composition (comp_ab, 27 complete kernels): 0.878 of v28, 0.985 of the arm + cut, all PASS-clean.
+- Audit T264 interim commits: Q3 (draws / oracle identity of x2 against x4), the storage check on 181 fixtures, its own
+  suite oracle + RTL, its own all-storage bundling monitor (work in progress).
