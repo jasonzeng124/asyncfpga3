@@ -17636,3 +17636,23 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - Every bench in those runs PASS EQUIVALENT. Item 74's margin lines are final: collatz 1243 ps (s3, worst), collatz64
   2139 (s2, min), sqrtsub 41 (s1, worst; 1509 or more at the other corners).
 - Sums in research/data/tripfuse/board_cut/regionmon/ (45 files).
+### progress 10:44 (lead, not built: fused regions that join several outputs of ONE fork; 12 of 38 kernels, ~110 region inputs)
+- countloop x4's accumulator region (split route) joins 9 channels that carry 3 values. e1 / e3 / e5 / e7 are outputs
+  __1-__4 of i's fork n51, e2 / e4 / e6 / e8 are __1-__4 of a's fork n54, plus s.
+  - bd_join N=9 is two C-element levels (bd_ctree chunks of 4); N=3 is one. i's fork N=5 -> 2 also drops a level of its
+    ack tree.
+  - Every copy has its own fork-output link (rule 1 puts storage on each external input of a fused region).
+- Count under the arm (v28 knobs + BDC_TRIP_FUSE=1, bdc/auto.py rewrite, every suite kernel and form;
+  /tmp/bot/scratch/forkdup.py). Fused-region inputs that duplicate another input's fork, out of all inputs:
+  - video_filter 24 / 93; fold64 x4 12 / 37 (x2 5); iterative_division 12 / 22; share_test_2 9 / 46; quadrec x4 9 / 35
+    (x2 4); varshift x4 6 (x2 2);
+  - countloop x4 3 (6 under the split), horner x4 3, twoloops x4 3, if_convert 3, while_loop_3 3, fill 1.
+  - collatz, collatz64, ipow, sqrtsub, xorshift: 0.
+- The change would extend _absorb_forks, which contracts a fork only when its WHOLE fanout reconverges in one region. A
+  fork with k >= 2 outputs read by one region would give that region one of them, aliased k times inside, and the fork
+  would lose k - 1 outputs and their links. The function is the same; it is pure structure.
+- Why not now:
+  - Expected gain about 2 LUT levels on such a cycle: ~0.6-1 ns of countloop x4's 17.5 (3-6 %).
+  - Rule 2 (cycle_sites) runs on the fusion-oblivious graph and could ask for storage on a dropped copy. Emitter.__init__
+    then raises (linked & dead_values), so cycle_sites / ring_depths / token_floor would need to see the aliased graph.
+  - The farm queue (tfedge_v28, then tripcut_a, both needing 200 cores) leaves no room for its A/B this job.
