@@ -350,7 +350,7 @@ PREDICTION (latency sum, arm + cut + split against arm + cut, same seed, npnr_a1
 A miss on 1 or 2 means the region's delay was not what bound them. A miss on 3 means the extra links cost more on the
 critical cycle than the shorter delay saves.
 
-## Region-line margins on the 9 board_cut routes (regionmon, 2026-12-13 08:30-10:30 UTC)
+## Region-line margins on the 9 board_cut routes (regionmon, 2026-12-13 08:30-10:38 UTC): 45 runs, late 0
 
 Audit T263 asked (Q4 iii) for the fused region's line margin to be measured again on the new routes. A fused region has
 ONE matched delay, and every result leaves through a bd_fork onto a fork-output link `ulink_<v>_folink`, whose latch is
@@ -377,9 +377,9 @@ Every run: late 0, and the bench PASS EQUIVALENT. The thinnest min (ps) over the
 | collatz s3 | 1243 (n98) | 2390 (n98) | 2384 (n98) | 3268 (n98) | 6820 (n98) |
 | collatz s4 | 2036 (n98) | 2478 (n98) | 3412 (n98) | 4014 (n98) | 8778 (n98) |
 | collatz64 s1 | 4379 (n96) | 3356 (n96) | 5627 (n96) | 5988 (n96) | 12428 (n96) |
-| collatz64 s2 | 3358 (n97) | 2139 (n97) | 4708 (n97) | 4590 (n97) | (running) |
-| collatz64 s3 | 5653 (n96) | 3941 (n96) | (running) | (running) | (running) |
-| collatz64 s4 | 5991 (n96) | 4237 (n96) | (running) | (running) | (running) |
+| collatz64 s2 | 3358 (n97) | 2139 (n97) | 4708 (n97) | 4590 (n97) | 10194 (n96) |
+| collatz64 s3 | 5653 (n96) | 3941 (n96) | 7241 (n96) | 6945 (n96) | 14691 (n96) |
+| collatz64 s4 | 5991 (n96) | 4237 (n96) | 7351 (n96) | 7338 (n96) | 13543 (n96) |
 | sqrtsub s1 | **41 (n72)**; the exit select n77 204 | 1562 (n72) | 1509 (n72) | 1559 (n72) | 5777 (n72) |
 
 - The worst corner (bench_gate.sh: delay chains 0.21, CARRY4 / F7F8 / FF 1.0, the rest 0.288, plus M scatter) is the

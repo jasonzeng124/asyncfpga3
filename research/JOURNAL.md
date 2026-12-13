@@ -17630,3 +17630,9 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   - 113: already running locally since 10:09.
   - 114: =3 emits share_test_2 byte for byte as =1, so its row is the =1 pilot's (local_split/t114). Same seed and
     nextpnr; the only code difference is bdc/emit.py's knob.
+### progress 10:39 (region-line margins complete: 9 routes x 5 corners, 45 runs, late 0 on all 140 link sums; collatz64 s2-4's draws / max added to item 74)
+- collatz64 thinnest per corner (ps): s2 worst 3358 / min 2139 / draws 4708, 4590 / max 10194. s3 5653 / 3941 / 7241,
+  6945 / 14691. s4 5991 / 4237 / 7351, 7338 / 13543.
+- Every bench in those runs PASS EQUIVALENT. Item 74's margin lines are final: collatz 1243 ps (s3, worst), collatz64
+  2139 (s2, min), sqrtsub 41 (s1, worst; 1509 or more at the other corners).
+- Sums in research/data/tripfuse/board_cut/regionmon/ (45 files).

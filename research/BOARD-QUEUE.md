@@ -255,11 +255,11 @@ negative control fails). Run it before the speed items.
 - **The fused regions' own lines (audit T263 Q4 iii; research/tools/regionmon, research/data/tripfuse/board_cut/regionmon/).**
   - The measure: at each fork-output link, the least time the region's bits had been stable when the link's request
     rose. GLS at bench_gate's worst / min / draw:1 / draw:2 / max corners.
-  - Late changes (bits moving while the request is high): 0 on every route and corner.
+  - Late changes (bits moving while the request is high): 0 on every route and corner, 45 runs (9 routes x 5 corners).
   - The monitor's negative control (the same bits against the request BEFORE the region's line) shows 193,379.
   - Thinnest per route:
     - collatz s1-4: 1243 ps (s3, worst); 2036 ps or more on every other route and corner;
-    - collatz64 s1-4: 2139 ps (s2, min); 3356 ps or more on s1, s3 and s4 (s2-4's draws / max: being run, added here);
+    - collatz64 s1-4: 2139 ps (s2, min); 3356 ps or more on every other route and corner;
     - sqrtsub s1: 41 ps (n72, worst) and 204 ps at its exit select n77; 1509 ps or more at min and the draws.
   - bench_gate's worst corner puts CARRY4 at 1.0 against the measured 0.37 (item 36). sqrtsub's region ends in a
     carry chain, so 41 ps is that corner's margin, not the board's expected one.
