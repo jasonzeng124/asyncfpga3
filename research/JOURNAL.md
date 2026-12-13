@@ -17535,3 +17535,13 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   - sqrtsub s1 at min: 1562-2206, its exit select's link n77 1697;
   - collatz s2 at draw:1: 4393-6574.
   - Files: research/data/tripfuse/board_cut/regionmon/.
+### progress 09:59 (all 9 arm + cut board_cut routes pass the corner and back-pressure checks; board loop dry run 9 / 9; countloop s3 with the cut 1.27 of v28)
+- collatz64 s4: corner slow PASS 18 / 18 on the whole netlist, fast 18 / 18. Both rebuilds agree on fasm f3388914.
+- So all 9 routes pass both checks, and each one's two independent rebuilds hit its sdf with the same trimmed fasm:
+  collatz s1-4, collatz64 s1-4 and sqrtsub s1.
+- Dry run board_suite.sh research/data/tripfuse/board_cut (BQ_MOCK=1 BQ_SKIP_REBUILD=1, all 9): 9 / 9 PASS, exit 0.
+  Negative, MOCK_CORRUPT=1 on collatz64_s1 + sqrtsub_s1: 0 / 2 ("odata 00000001, the C says 00000000"; "odata
+  00000000, the C says 00000001"), exit 1.
+- countloop s3, arm + cut: 3132 ns, against the arm's 3054 and v28's 2460. That is 1.27 of v28 (the arm 1.24).
+  - With s1 (1.22) and s4 (1.25), the cut leaves countloop where the arm was, or slightly worse. The region line binds.
+- The board item waits for the worst / min region-line margins on collatz64 s2-4 and sqrtsub s1 (running).
