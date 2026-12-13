@@ -17694,3 +17694,19 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   worktree each, wt_h4a / wt_h4b at 06a3b8a508). The question: does the split's x4 beat the arm's x4 (4842 / 4920)?
 - Farm: tfedge_arm done; tfedge_v28 and tripcut_a still waiting for 200 free cores.
 ### progress 12:28 (tripsplit3_a 19 / 24; horner x4-forced runs still going)
+### progress 12:59 (horner under =3 with x4 forced: s1 4266, s3 4284 = 0.82 / 0.86 of v28, 0.88 / 0.87 of the arm's x4. The x4 rule threw this away; under the arm it also stopped fold64, varshift, lfsrfind s1-3 and iterative_sqrt at x2)
+- Local runs: tripsplit3_a.sh's body with suite_x4.sh's x4 branch forced, npnr_a18 8eb763d9512916cd, one worktree each.
+  - horner s1 x4: 4266 ns, P 30588, PASS 4 / 4, rule clean, EQUIVALENT.
+  - horner s3 x4: 4284 ns, P 30989, same checks.
+  - Against: =3's shipped x2 5520 / 5478; the arm's x4 4842 / 4920; v28 5208 / 4962.
+  - So under the split horner is a WIN (0.82 / 0.86 of v28), lost only by the form choice.
+- The x4 rule under the arm (tripfuse_a): every kernel where x4 was tried took it, at 0.54-0.78 of its own x2 time.
+  Where it was not tried:
+  - fold64 s1-4, oshare 0.37-0.40;
+  - varshift s1-4, 0.40-0.45;
+  - lfsrfind s1-3, 0.475-0.498 (s4, at 0.504, was tried: x4 4716 vs x2 6030, 0.78);
+  - iterative_sqrt s1-3, "no share".
+  The 0.5 threshold was fitted on v25's unfused routes. On fused routes it looks too strict.
+- Running locally now (=3 with x4 forced, the same body): fold64 s1 (task 41), lfsrfind s1 (85), iterative_sqrt s1
+  (81), varshift s1 (133). =3 emits fold64 / lfsrfind / iterative_sqrt exactly as the arm does, and varshift x4
+  differently. Each is compared with its shipped x2 row.
