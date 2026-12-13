@@ -5237,3 +5237,21 @@ job): taken. Lean not needed. Job ends 2026-12-14T07:04Z.
 - REPORT.md: new section "ON CALL 2026-12-13, follow-up ... (T263)" at the top. Q1 fix CONFIRMED, const-op-const
   CONFIRMED, the cut SOUND for every bd_steer (argument + premise check + GLS), bd_mux sound by the same argument,
   bdc_muxnN UNVERIFIED, Q4 margins and carry list.
+### STATE OF PLAY (T263, 2026-12-13T09:4xZ)
+- On-call follow-up (research/ONCALL/audit.md at b6c2437b32) ANSWERED in REPORT.md, section "ON CALL 2026-12-13,
+  follow-up ... (T263)", at the top:
+  - Q1 fix CONFIRMED.
+  - const-op-const fix CONFIRMED.
+  - The bd_steer lap cut SOUND for every bd_steer.
+  - bd_mux sound by the same argument; bdc_muxnN UNVERIFIED.
+  - Q4: the margins and what a board item should carry.
+- Last results: tf178 BASE / TF / j1 PASS, NEG FAILS. tf181 all PASS and NEG PASS: NEG's netlist differs, no fallback,
+  so its trunci shift does not reach an output on these inputs.
+- No REFUTED or OVERSTATED row this time.
+- Not done:
+  - bdc_muxnN on a mapped netlist; BANK / PSTORE chains in RTL.
+  - Q4(b)'s region-line margin re-measured on the new routes.
+  - tripcut_a on the farm (waiting since 06:41Z).
+- Scratch (not committed, lost with the job): /tmp/bot/rs, /tmp/bot/rc (worktrees), /tmp/bot/rold (c27d149049),
+  /tmp/bot/t262 (fixtures, emissions, RTL runs), /tmp/bot/runs_rc + /tmp/bot/tc (the two routes), /tmp/bot/gls (GLS envs).
+- Session ends here (on-call rule: answer, push, end).

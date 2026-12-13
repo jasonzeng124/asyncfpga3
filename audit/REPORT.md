@@ -16,6 +16,10 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
      builds, the arm builds too" holds exactly.
    - So NEG passes there too: the cast negative control has nothing fused to act on. Your expectation "PASS with NEG
      failing" cannot hold on a fallback function; that is a vacuous control, not a missed catch.
+   - The two fixtures new to this run (the frontend finished them this time):
+     - tf178: BASE / TF / j1 PASS, NEG FAILS.
+     - tf181: BASE / TF / j1 PASS, and NEG PASSES. NEG's netlist differs from TF's and no fallback fired, so here the
+       shifted trunci bits never reach an output on these inputs: a weak control on one fixture, not a defect.
    - **No TF-only hang is left** in the campaign. Every other TF netlist is byte-identical to T262's, so its T262 verdict
      stands (240 PASS, 25 harness mismatch, tf95's oracle UB).
    - The chain record: see Q1b below.
