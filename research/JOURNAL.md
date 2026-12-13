@@ -17580,3 +17580,12 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
     varshift (x4). No fallback.
   - Tests: test_trip_split.py 9 pass.
 - countloop s2, arm + cut: 2964 ns (arm 2982, v28 2556), 1.16 of v28. countloop s4's split pilot is still running.
+### progress 10:08 (filed tripsplit3_a: the arm + cut + BDC_TRIP_SPLIT=3 on the 6 kernels it changes, 24 tasks)
+- research/cluster/requests/tripsplit3_a.sh is tripcut_a.sh's body plus 'export BDC_TRIP_SPLIT=3', one code check (=3 in
+  bdc/emit.py) and the RQ line. Tasks 17-20, 49-52, 69-72, 113-116 and 129-136: countloop, horner, image_resize,
+  share_test_2, twoloops and varshift x 4 seeds. 2 cores, 16G, time 720.
+- Tested locally before filing: the exact file from a worktree at 06a3b8a508, task 113 (share_test_2 s1).
+  - It passes its code checks, task.txt names nextpnr 8eb763d9512916cd, and the emission carries the split (acc's
+    region 96, the store chains 216).
+  - The run continues locally as a pilot.
+- Farm: it queues behind tfedge_v28 and tripcut_a. It compares against tripcut_a's rows on the same task numbers.
