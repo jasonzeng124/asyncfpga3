@@ -17760,3 +17760,8 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   - loss: lfsrfind 1.10.
   The oshare gate kept x2 on all five; it was right on one of them.
 - Farm: tfedge_v28 116 / 136; tripcut_a behind it.
+### progress 16:40 (varshift s2 under =3 with x4 forced: 3276 ns, 0.78 of its shipped x2 and 0.55 of v28)
+- PASS 4 / 4, rule clean, EQUIVALENT, P 24342. Against: =3's x2 4218, the arm's x2 4002, v28 5994.
+- varshift x4 so far: s1 3360, s2 3276 (0.57 / 0.55 of v28). s3 and s4 are running.
+- Running too: iterative_sqrt s2 with X4_ALWAYS=1 at f8ead9bbb7's suite_x4.sh (local variant tripsplit3_x4a.sh = the
+  request body + export X4_ALWAYS=1), the knob's first routed run. Farm: tfedge_v28 129 / 136.
