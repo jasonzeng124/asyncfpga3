@@ -5284,3 +5284,17 @@ previous job): taken. Job ends 2026-12-14T21:32Z.
   (share_test_2's =3 region uaddi3 -> ulink_n99 is new), 175 go on with no link (into a steer / mux / op).
 - Running: 3 composition routes from clean (x4all_a.sh body at HEAD, own worktrees): collatz s1 (t9, stand-in; expect
   1fbb40b9), lfsrfind s2 (t86, x4 shipped), image_resize s3 (t71, =3). Fuzz: 456 fixtures rebuilt; TF vs S3 emission running.
+### progress 22:0x
+- Q3 from the farm data: on all 12 x4all_a pairs the x2 and x4 runs used the same 4 draw points (k = 10000 + 100 S + j;
+  identical model lines: chains, rest, carry, f7f8, ram, ff, strata), the same exp.txt and nvec. Both are judged by the
+  same suite_one.sh (rule loop, fasm_equiv, ffmux, 4 draws). No PASS line in ~1,030 (tripcut_a, tripfuse_a, suite_v27,
+  fold_v28a, x4all_a, tripsplit3_a) is not rule=clean, though X4_ALWAYS (like the old gate) ships on status=PASS alone.
+- ceret worst internal margin (FAST_MIN) on the shipped x4 is below its own x2's in 7 / 10 x4-shipped pairs (lfsrfind s2-s3
+  216 / 221 against 313 / 306), but inside the population (tripcut_a shipped min 189, v27 194).
+- Research's 181 fixtures, TF vs TF + =3 (emit_fx.sh): 138 emit (43 refuse in both, lsq), 38 change, none falls back.
+  storage_check.py on all 276 netlists: 4337 region inputs, every one storage (3266) or a literal (1071).
+- Own oracle for the 6 kernels =3 changes (suite_orc.py: their C with gcc, research's vectors). RTL (t262 harness, own
+  verdict) on the 8 changed forms, =3, plain + 2 jitter seeds: running; countloop x2 / x4 and horner x2 all OWN-OK.
+- Own all-storage bundling monitor (gen_linkmon.py): every bd_link and every bd_pipe stage, at the SINK pins (latch LUT data
+  pins, the C-element LUT's request pin found from its decoded INIT), each pin's ICBUF source checked against the json
+  driver. On collatz s1 (it 0 route): 22 stages, 0 incomplete, all checks ok. Test run at max going.
