@@ -17693,3 +17693,4 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - Local now: horner s1 / s3 under =3 with x4 FORCED (tripsplit3_a.sh's body, suite_x4.sh's x4 branch only; one
   worktree each, wt_h4a / wt_h4b at 06a3b8a508). The question: does the split's x4 beat the arm's x4 (4842 / 4920)?
 - Farm: tfedge_arm done; tfedge_v28 and tripcut_a still waiting for 200 free cores.
+### progress 12:28 (tripsplit3_a 19 / 24; horner x4-forced runs still going)
