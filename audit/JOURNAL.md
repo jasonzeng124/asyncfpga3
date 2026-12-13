@@ -5136,3 +5136,18 @@ cluster-audit-32872683-1 (this job's own id, written by the wrapper at 04:04): t
   - Exposure: constconst.py finds such ops in 23 frontend outputs, all the audit's random kernels; 0 in research/data's
     213 .mlir and in research's own frontend builds. A kernel that hits it hangs (visible), never answers wrong.
   - (res/basehang_tf86_undriven.txt)
+### STATE OF PLAY (T262, 2026-12-13T06:1xZ)
+- On-call request (research/ONCALL/audit.md at c27d149049, BDC_TRIP_FUSE) ANSWERED in REPORT.md, section "ON CALL
+  2026-12-13: BDC_TRIP_FUSE ..." and 4 rows at the top of REFUTED / OVERSTATED:
+  - Q1 REFUTED: the memory program-order chain hole; tf7 / tf49 traced, tf203 / tf227 the same shape.
+  - Fork split OVERSTATED: refusals, with the count-vs-weight cap as one mechanism.
+  - Q3 rule-E rows OVERSTATED as pessimism: laps; GLS E2 passes at 5 corners, the E4 control mis-steers.
+  - Incidental REFUTED: the safety net emits an undriven channel (9 BASE hangs).
+  - Q2 casts CONFIRMED.
+- Still running when written (numbers in REPORT are as of 06:1x; no verdict depends on them): fuzz phase-1 tail
+  tf277-292 and NEG runs (/tmp/bot/t262/results.txt), fix_run NEG tail. If a later read changes a count, update the
+  "Random campaign" bullet; a new TF-only hang or wrong value would need a row.
+- Not done / UNVERIFIED: collatz / countloop / share_test_2's rule-E rows; tf203 / tf227's chain order; whether vvp's
+  buffering also lost research's BENCHRES lines.
+- Scratch trees (not committed): /tmp/bot/rsfix (weighted-cap patch), /tmp/bot/t262rb (the sqrtsub s1 rebuild),
+  /tmp/bot/t262q3 (GLS work dirs).

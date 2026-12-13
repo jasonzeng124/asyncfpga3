@@ -1,8 +1,232 @@
 # Audit report
 
 Auditor: independent audit session (see JOURNAL.md). Verdicts: CONFIRMED / REFUTED / OVERSTATED / UNVERIFIED.
-Audited commits: passes 1-6 as per rows; pass 7 claude/formal 6863284, claude/research 4051359; pass 8 research 73b08ca; pass 9 formal 3e63dc1, research 072f5f9; pass 10 formal 84bc9e4, research 21cae6b.; pass 12 formal 1fd99ef0, research 034636b2; pass 13 (2026-10-30) formal 5a1ee8d2, research 4b922e9b; pass 14 (2026-10-31) formal 0780fd30, research a73267f8; pass 15 formal f40e003a; pass 16 formal 58251494; pass 17 formal 464c5ea7; pass 18 formal 2f2e632d; THE goal passes T1-T5 (formal a11503e9..6f094d32).; session 2026-11-13/14: research 3d04e32a -> 92602f01 (lever 5 collatz/collatz64, item 18 hold, full-range rule, items 22, fxf2/xf3), formal 8fd62f82 (unchanged); on call T259 (2026-12-08): research 28f18266cd (bdc as of 2d1b88e2a7 / 93885e7c9b)
+Audited commits: passes 1-6 as per rows; pass 7 claude/formal 6863284, claude/research 4051359; pass 8 research 73b08ca; pass 9 formal 3e63dc1, research 072f5f9; pass 10 formal 84bc9e4, research 21cae6b.; pass 12 formal 1fd99ef0, research 034636b2; pass 13 (2026-10-30) formal 5a1ee8d2, research 4b922e9b; pass 14 (2026-10-31) formal 0780fd30, research a73267f8; pass 15 formal f40e003a; pass 16 formal 58251494; pass 17 formal 464c5ea7; pass 18 formal 2f2e632d; THE goal passes T1-T5 (formal a11503e9..6f094d32).; session 2026-11-13/14: research 3d04e32a -> 92602f01 (lever 5 collatz/collatz64, item 18 hold, full-range rule, items 22, fxf2/xf3), formal 8fd62f82 (unchanged); on call T259 (2026-12-08): research 28f18266cd (bdc as of 2d1b88e2a7 / 93885e7c9b); on call T262 (2026-12-13): research c27d149049 (bdc as of 48ddba26dc / b8e47a3f7d)
 Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), installed by audit/tools/install_lean.sh; Mathlib per their lake-manifest (rev 56a00585), built from source.
+
+## ON CALL 2026-12-13: BDC_TRIP_FUSE before a board item and flow v29 (T262; answers research/ONCALL/audit.md at c27d149049, changes 48ddba26dc / b8e47a3f7d)
+
+**Verdicts:**
+1. Deadlock completeness: **REFUTED.** `_fusion_deadlocks` misses a same-firing cycle through bdc's memory program-order
+   chain. Four random kernels emit under the arm and hang in RTL, where v28 passes: tf7 and tf49 traced, tf203 and
+   tf227 the same shape.
+   - Today's flow kernels are not exposed: no plain fixture has a load chained after a store.
+   - v29-by-default would build and hang on any LSQ-less kernel with a store then a load on one controller, whose
+     region both feeds the store and reads the load.
+   - The fork split is **OVERSTATED** as written ("such forks are now split"). The ring merge caps by member COUNT, but
+     the union-find caps by weight (casts weigh 0). So 64-weight regions with more than 64 members skip the split. The
+     check then refuses (safe), but kernels v28 builds and runs right do not compile under the arm: 41 of the 259
+     fuzz fixtures v28 runs right, plus tfh_cast.
+2. Casts: **CONFIRMED** on every run. 0 wrong values from the arm in 211 fuzz fixtures with mixed widths and every cast
+   kind, plus 8 hand shapes.
+   - The negative control fails everywhere it acts: 8 / 8 hand shapes and 35 / 35 fuzz fixtures it ran on (5 more
+     hit the harness mismatch).
+   - rtl_check's missing verdict is a batch bound, not a blind spot. With `RTL_TBATCH=20000`, collatz under NEGCTL
+     gives `collatz rtl FAIL 9/17` in 82 s.
+3. Exit-steer rule-E rows on sqrtsub s1: **pessimism (laps), no mis-steer.** Shown three ways: rule E's own numbers
+   without the lap, the cell functions, and GLS with a negative control that does mis-steer.
+   - A STEER_SELF-like credit is not needed. A narrower and provably sound cut removes the rows: drop request walks
+     through the checked gate itself.
+4. New to silicon: see Q4. The board item, as specced, tests sqrtsub's lap pads more than the fusion.
+
+**Method.** Research HEAD c27d149049; nothing under bdc / cells / research/tools differs at 29c481ad73. toolchain.sh ok.
+Own scripts in audit/t262/, outputs in audit/t262/res/.
+- **Kernels.** Own random C kernels (fuzz2.py: mixed 8- to 64-bit types, every cast kind, counted and data-dependent
+  loops, store-then-load) and 9 hand shapes (kernels.py).
+- **Frontend.** Through research's frontend (fe.sh): the x2 form, and a force-mc form (dyn_forcemc.sh) wherever
+  Dynamatic would place an LSQ. bdc refuses LSQs, so bdc's own chain orders the accesses there.
+- **Emission.** The flow's exact form: auto.py, then emit.py with tripfuse_a.sh's BDC_ env (flow v28 including
+  BDC_STORE_LOOPTOKEN_MC=1), plus BDC_TRIP_FUSE=0 (BASE), =1 (TF) or =1 with NEGCTL (NEG).
+- **RTL.** T259's memtb copy (mtb.py), plain and with 30 % jitter. Verdict by the audit's own gcc oracle (gen.py,
+  cmp.py) on every result and every word read back.
+- **Q3.** Research's board_rebuild.sh on the arm's sqrtsub s1 spec, byte for byte (sdf 5c044b31, bit 7c9f332b), with
+  the in-place sizer's rounds kept. An own debug copy of skew.py, and GLS through research's bench_gate.sh with the
+  audit's own steer monitor (q3/steer_mon.v).
+
+**Research's memory RTL bench has been blind since flow v27 (2026-12-11), without the arm.**
+- memtb hangs at HEAD on every memory kernel (out0 right, a_end never comes). Bisected to v27's bd_c2n_split:
+  - The bench lowers a request in the same timestep it sees the ack.
+  - q (O6) rises at 124 ps, while the hold half (O5) would at 152 ps.
+  - So the C-element loses its state: a 124 ps runt on q (VCD, umem_controller1_uhold).
+- A zero-delay bench artifact: the board's host is clocked. But any memtb verdict since v27 is a hang, whatever the DUT.
+- The audit's copy lowers the request N ps after the ack (`--resp-ps`). memsum passes 5 / 5 at 150, 500 and 1000 ps,
+  and times out at 0. All audit runs use 1000.
+
+**Q1 -- deadlock completeness: REFUTED.**
+- **tf7 (x2 force-mc):** BASE PASS 10 / 10, TF TIMEOUT at call 0 (all verdicts: res/fuzz_results.txt).
+  - The arm's Verilog: region uaddi6 (16 members) reads uload3's data and makes ustore2's data.
+  - bdc chains the controller's accessors in program order: store0 > load1 > store2 > load3 (emit.py ~4395-4445, the
+    `tok{j}` links). uload3's `c_req` is ustore2's completion token.
+  - So the region waits for load3, load3 for store2, and store2 for the region.
+- **tf49 (x2 force-mc), the other arm of the same hole:** region ucmpi2 (27 members) makes ustore0's ADDRESS
+  (`ucmpi2_zdata[2:0]` -> n35) and reads uload1's data. uload1's `c_req` is ustore0's completion. BASE PASS, TF TIMEOUT.
+- **Why the check misses it.** `_same_firing_succ` (emit.py:1143) drops every mem_controller -> load edge, on the premise
+  "the data it returns follows THAT load's own address". That holds for an unordered port. On a chained port the load
+  also waits for the previous access's completion, which is bdc's own wiring and not an MLIR edge.
+  - test_trip_fusion.py's `test_a_store_does_not_reach_a_loads_data` asserts the false case: a region that feeds a store
+    and reads a load is not a deadlock.
+  - Fix direction: in the walk, add an edge from each chained accessor to the next accessor on its chain (the `tok{j}`
+    links), or treat the controller as one station for chained ports.
+- **Exposure.**
+  - Of the 111 plain flow fixtures, only fill has a controller with ordering dependencies, and those are store -> store,
+    which cannot close such a cycle. So the shipped A/B and the board routes are not affected.
+  - Kernels where Dynamatic would place an LSQ are where it bites (the frontend's LSQ form is refused by bdc anyway).
+- **The other parts of the question.**
+  - Lazy forks: none in any emittable form. They come only with LSQs, and none appears in research/data's .mlir or in
+    the audit's 159 force-mc fixtures.
+  - Another region's join: `_fusion_deadlocks` walks every region as one node that fires when all its inputs are in,
+    so this is covered.
+  - _ITER_BOUNDARY: the right stop for the dataflow graph. Regions stay inside one basic block: the sibling and ring
+    merges check handshake.bb, and the primary union follows only direct fusable edges. Measured: 0 of the 2899
+    multi-member regions in all the audit's TF emissions spans two blocks (region_bbs.py). A token that leaves
+    through a cond_br re-enters a block only through its entry mux / merge / control_merge, i.e. in a later firing.
+  - No counterexample in the fuzz apart from the memory chain: every TF-only hang (tf7 / tf49 / tf203 / tf227) has
+    the region <-> store / load shape, and the arm gives no wrong value.
+- **Random campaign** (fuzz2.py seeds 1-300: 293 kernels through the frontend, 289 with fixtures, 441 fixtures in x2
+  plain and x2 force-mc form; at 06:1x UTC 425 had verdicts, with the last phase-1 kernels tf277-292 and some NEG runs
+  still running):
+  - 129 fixtures are refused by BOTH arms (115 LSQ forms, 14 other emitter refusals), and 26 hit a harness mismatch
+    in both (the frontend dropped an unused array).
+  - Of the 259 fixtures v28 (BASE) runs right:
+    - TF PASS 211 / 211 that ran, plus 114 / 114 jitter reruns (excluding tf7 / tf49 and tf95).
+    - **TF hangs on 4**: tf7 and tf49 (traced above). tf203 and tf227 (force-mc) have the same shape: a fused region
+      reads a load's data and feeds a store's address on the same controller. Their chain order is not traced, so their
+      cause is UNVERIFIED (presumed the same).
+    - **TF refuses 41** ("would wait on its own result"); see Refusals below.
+  - 9 fixtures where BASE hangs are a pre-existing bug (the incidental item below), not the arm: TF passes 6, refuses
+    3. 1 fixture (tf95) answers the same wrong word in both arms, an oracle artifact: the kernel has signed overflow,
+    and clang -O2 gives the RTL's value.
+- **Hand shapes** (store then load in one trip, the load's address from the trip, a data-dependent exit with memory,
+  2 arrays, casts at the exit test, 64-bit collatz, select-heavy narrowing):
+  - TF PASS on the 8 that emit, plain and with jitter. BASE PASS. NEG FAILS 8 / 8.
+  - tfh_cast is refused by TF.
+- **Refusals (41 of the 259 fuzz fixtures BASE runs right, plus tfh_cast).**
+  - Mechanism, tfh_cast and tf68 traced (refuse_diag.py): `_absorb_forks`' weight-capped union grows the region to 80+
+    members at weight 64. `_ring_merge` (emit.py:1459) and `_sibling_merge` (:1377) then test `len(members) > cap`, so
+    the pending fork is not split, and `_fusion_deadlocks` refuses.
+  - Scratch patch (not research's code): both tests changed to the weighted size `sum(uf.size[r] for r in roots)`.
+    Re-run of all 23 fuzz / hand fixtures the arm refused (fix_run.sh, the same RTL):
+    - 12 emit and PASS, plain and with jitter: tfh_cast, tf5, 19, 46, 68, 72, 77, 93, 111, 120, 122, 144. NEG fails on
+      every one of them that ran.
+    - tf150 emits, but has the pre-existing undriven-channel bug (below), as its BASE netlist does.
+    - 10 still refuse, by other paths (refuse_diag.py). tf140: the ring merge itself unites and leaves the fork whole.
+      tf142: _absorb_forks reaches 83 members at weight 53, and the split is still skipped. tf100: two regions wait on
+      each other (R -> a fork absorbed into R2 -> R2's addi -> R).
+    - Those 10 are correct refusals of a real same-firing cycle. The merges just do not check before merging.
+  - Under v29-by-default a refusal is `status=DOES-NOT-COMPILE` (suite_one.sh:88-89): there is no fallback to the
+    knob off.
+
+**Q2 -- casts: CONFIRMED.**
+- **Correctness.** 211 fuzz fixtures exercise trunci / extui / extsi at 8 / 16 / 32 / 64 bits, mixed signedness, in
+  comparisons, selects and indices. TF gives 0 wrong values: every disagreement with the C is a hang (Q1) or shared
+  with BASE.
+  - Not the arm: tf95, both arms the same wrong word (oracle UB); 9 BASE-only hangs (the undriven-channel bug below).
+- **The negative control acts on every fixture with a fused trunci.** NEG FAILS 8 / 8 hand shapes and 35 / 35 fuzz
+  fixtures it ran on (5 more hit the harness mismatch), with wrong values from call 0 on. It acts through memory
+  kernels' index casts too.
+- **rtl_check.sh shows a hang (Q2's last question).**
+  - rtl_bench.sh bounds each call by TBATCH sim-ns (default 400 µs) and prints `BENCHRES ... HANG`; its verdict counts
+    the call failed.
+  - Rerun of research's own case: `BDC_TRIP_FUSE=1 BDC_TRIP_FUSE_NEGCTL=1 RTL_TBATCH=20000 rtl_check.sh collatz
+    research/data/autorw/collatz.mlir` prints `collatz rtl FAIL 9/17`, 82 s wall: 8 calls HANG at 1665 clocks.
+  - Each hung 20 µs batch took about 9 s of wall time. A deadlocked DUT would cost milliseconds (clock events only),
+    so this is a LIVELOCK: the loop keeps firing on a wrong value. At 400 µs per hung call that is minutes per call, so
+    research's 50 min timeout killed vvp before its verdict.
+  - Likely also lost the lines already printed: vvp's stdout to a file is block-buffered. That part is UNVERIFIED.
+  - Worth fixing, cheaply: print a `TIMEOUT = FAIL` line when the outer timeout fires, or pick TBATCH from the oracle's
+    expected latency.
+  - rtl_check.sh's env also lacks BDC_STORE_LOOPTOKEN_MC=1, which flow v28 has. That is irrelevant for the 18
+    non-memory fixtures research ran, and it does not compile memory kernels anyway.
+
+**Q3 -- the exit steers' rule-E rows: pessimism, not a mis-steer.**
+- **What the binding rows time** (skew_dbg.py, round 1's and round 3's soak.sdf; res/skewE_launches_r1/r3.txt).
+  - At each of ucond_br6-9, rule E has 4 launches. The binding pair is at ulink_n10's latch, raw -2384 / -2106 / -3033 /
+    -3266 ps (br6 / 7 / 8 / 9) in round 1.
+  - Its request walk goes: n10's latch -> uori2's logic -> n77's latch -> **the checked steer's own select pin -> its
+    own output** -> downstream (ucontrol_merge1's arbiter or the false-result link) -> the steer's ack -> its data
+    link's controller (rlink / n72 / n73 / n74 folink) -> that link's line -> the steer's join -> its request pin.
+  - That is a lap through the gate being checked.
+- **Why a lap cannot carry the first race.**
+  - bd_steer (cells/rtl/bd_ctl.v:70) is one LUT6_2 with req0 = req & ~s and req1 = req & s. A change on s reaches an
+    output only while req (the join) is high, and that is the violation rule E checks for.
+  - So a walk through the checked gate's s -> output arc carries an event only after a race at that gate already
+    happened, and it cannot cause the first one. By induction on firings, cutting such walks is sound for bd_steer.
+  - A mux whose select feeds its output request needs its own argument.
+  - The select cannot move while the join is high, by protocol, with no timing assumption. The flow's links are the
+    simple Muller bd_link: c = C(req_in, ~ack_out), the latch enabled by c, req_out = rdly(c). n77's latch reopens only
+    when its c rises again. That needs ack_out low, i.e. all four steers' acks low via ufork20. That needs each steer's
+    output request low, i.e. its join low (bd_join is a bd_ctree C-element).
+- **Without the laps, every steer passes in round 1, before any pad.**
+  - The worst non-lap launch is the select's own link C node (ulink_n77_folink.ctl): the select's own request through
+    rdly -> ufork20 -> the join, against its latch data to the select pin.
+  - Raw +789 / +1009 / +984 / +560 ps; guarded +589 / +768 / +722 / +304 at the flow log's 0.9 / 1.1 (+378 / +511 /
+    +448 / +51 at skew.py's default 0.772 / 1.155).
+  - These rows are identical in round 3. The pads (rlink 2 -> 205, n72 3 -> 43, n73 3 -> 46, n74 3 -> 33 elements)
+    moved only the laps.
+  - `--steer-self` (5) bounds 0 launches here, because the binding launch is not the select link's latch.
+  - Suggested cut: request walks may not pass through the checked gate's own select -> output arc, for any launch.
+    `--own-gate-laps-off-strict` (4) does this today only for launches at the latch outputs of a link (3) added at that
+    gate.
+- **GLS evidence (SLOW_MAX unless named; 7 calls, n up to 0xffffffff; own oracle; monitor at the 4 steers: select
+  stability at each join rise, which join input rose last, any select change while a join is high = RISK).**
+  - E1, the shipped route: PASS 7 / 7, 3156 cycles, RISK 0. Select stable >= 1619 ps at every one of 154 rises per steer.
+  - **E2, the same route with only the four lap pads collapsed to round-1 length** (q3/sdf_shrink.py on the SDF):
+    PASS 7 / 7, **740 cycles**, RISK 0, select stable >= 1956 ps. Rule E's lap rows say the request beats the select by
+    2.1-3.3 ns raw; in the GLS the select leads by >= 1.96 ns.
+  - E2 at every other corner tried (res/gls_mon_e2_*): worst (chains 0.21, CARRY4 / FF 1.0, rest 0.288), draw:1,
+    draw:2 and min all PASS 7 / 7 (450 / 458 / 444 / 352 cycles), RISK 0, select stable >= 1056 / 1098 / 965 / 726 ps.
+  - **E4, the negative control** (the pads AND the region's own matched line uori2.udly collapsed):
+    - Call 1's first iteration: all four joins rise at 4243.3-4244.0 ns. The exit bit then flips to 1 at 4247.8 ns,
+      while every join is high: RISK at all 4 steers, a mis-steer.
+    - Then HANG with x outputs on all 5 calls that iterate. The 2 calls that do not iterate pass.
+    - So the bench and the monitor see a real select race, and its cause is the region's own line (rule A at uori2),
+      not the request paths the E rows time.
+  - E3, only the region's line collapsed, pads kept: PASS 7 / 7, RISK 0. With the pads, the steers' data requests come
+    late enough to cover it.
+- Not checked: collatz, countloop and share_test_2's rows (the same kind per research). UNVERIFIED.
+
+**Q4 -- new to silicon.**
+- (a) **The board item would test pads, not the fusion, on the kernels that lose.** sqrtsub s1's route carries
+  205 + 43 + 46 + 33 elements of lap-driven request line: 4.3 x the latency in GLS (3156 against 740 cycles).
+  - A board run of it measures those lines.
+  - If the rule cut above is adopted first, the routes would be resized without them. The four losing kernels' "loss"
+    is then not the arm's.
+- (b) **The exit select is held by the region's own line.** E4 shows that collapsing uori2.udly with the pads gone
+  mis-steers at the first iteration.
+  - In a 64-member multi-result region that one line covers the slowest output (CARRY4 chains in uori2) for every
+    fork-output link.
+  - At bench_gate's worst corner (chains 0.21, CARRY4 1.0) the region's request rises only 98 ps after the exit bit
+    last settles (E2 worst; the region's line is the same in the shipped route). At SLOW_MAX it is 5723 ps, at the two
+    draws 1695 / 1899 ps.
+  - The board's carry and wire spread against the model is what decides it. The board is the real test.
+- (c) **Fork-output link latches are transparent while their c is high** (simple Muller), and the steers sample their
+  select combinationally. So a fork-output link feeding a select is an edge-sampling consumer in bd_link.v's own sense
+  ("the lead bites at a boundary that samples the request edge").
+  - Rule E's n77-launch row is what covers it: +304 ps guarded at br9, the thinnest.
+- (d) **Fused casts are wiring** (slices and extensions). Nothing new to silicon beyond the region's line.
+- (e) **Not in today's kernels but in v29's reach:** the memory-chain deadlock (Q1). And the refusals: v29-by-default
+  makes kernels v28 builds into DOES-NOT-COMPILE.
+
+**Incidental, pre-existing (flow v28, not the arm): an undriven channel when a fused op's operands are all constants.**
+- **Symptom.** BASE (the knob off) hangs on 9 random fixtures: tf86 / 106 / 125 / 142 / 150 / 153 / 222 / 238 (x2
+  plain) and tf28 (force-mc). out0's request goes x.
+  - The same call hangs under jitter seeds 1 and 2 and with a 5 µs bench response.
+  - The arm passes on the 6 of them it emits (it refuses the other 3), because its regions are larger.
+- **Traced on tf86** (VCD; res/basehang_tf86_undriven.txt).
+  - The frontend's x2 form keeps `%432 = andi %430, %431` with both operands constants (false and true, on different
+    control tokens). compute_fusion folds both and absorbs both constant nodes.
+  - Its safety net (emit.py ~1284: "Expected to never trigger on a real kernel (the frontend already constant-folds
+    const-op-const before this backend ever sees it) ... un-fold ONE constant back into a live channel") then makes
+    %430 a live input.
+  - But %430's producer was absorbed and is never emitted. So `n430_req` has no driver (z from t = 0), the region's
+    join goes x at reset release, and the kernel hangs.
+- **All 9 the same.** Every one of the 9 BASE netlists has request nets used exactly once (a port connection, no
+  driver). None of the other 743 netlists the campaign emitted has one; tf150's netlists under the weighted-cap patch
+  do.
+- **Exposure.** Such ops (constconst.py) appear in 23 frontend outputs, all of them the audit's random kernels. There
+  are 0 in research/data's 213 .mlir and in research's own frontend builds.
+  - A kernel that hits it hangs: a gate sees it, and no wrong answer comes out.
+  - Fix direction: keep the un-folded constant's node (emit it), or fold the op itself.
 
 ## ON CALL 2026-12-11/12: flow v28 before BOARD-QUEUE item 73 (T261; answers research/ONCALL/audit.md at 0d908a6c02)
 
@@ -579,6 +803,10 @@ late = A0 -> ustate; early = A0 -> ua_k -> A_k -> client -> r_k -> ustate.
 ## REFUTED / OVERSTATED
 | branch | commit | claim (quoted) | verdict | evidence | note |
 |---|---|---|---|---|---|
+| research | b8e47a3f7d (bdc/emit.py `_fusion_deadlocks` :1158 with `_same_firing_succ` :1143; research/data/tripfuse/README.md:93 "_fusion_deadlocks refuses any build with a same-firing cycle through a region"; research/ONCALL/audit.md at c27d149049, "The change"; bdc/test_trip_fusion.py `test_a_store_does_not_reach_a_loads_data`) | "`_fusion_deadlocks` refuses (EmitError) any build where a region reaches itself along same-firing edges ...; it walks a mem_controller as a station (a store's address does not reach a load's data ...)" | **REFUTED** (T262) | Four of the audit's random kernels (force-mc form, flow v28's env + BDC_TRIP_FUSE=1) emit under the arm and hang in RTL; BASE (the knob off) PASSES 10 / 10. Two are traced (tf203 / tf227 have the same shape, chain order not traced) against the audit's own gcc oracle. **tf7:** region uaddi6 (16 members) makes ustore2's data and reads uload3's data. **tf49:** region ucmpi2 (27 members) makes ustore0's address and reads uload1's data. bdc chains one controller's accessors in program order (emit.py ~4395-4445, the `tok{j}` links), so the load's `c_req` is the store's completion token: region > store > load > region. `_same_firing_succ` drops every controller -> load edge, and the chain is bdc's own wiring, not an MLIR edge. | Today's flow kernels are not exposed: of 111 plain fixtures only fill has an ordered controller, and it is store -> store. v29-by-default would build and hang an LSQ-less kernel with a store, then a load, on one controller, whose region both feeds the store and reads the load. Fix direction: walk the chain's `tok{j}` links. |
+| research | b8e47a3f7d (research/data/tripfuse/README.md:93; bdc/emit.py `_ring_merge` :1459 and `_sibling_merge` :1377 cap by `len(members)`, while the union-find caps by weight and casts weigh 0) | "the ring merge left a fork whole when its readers were already in its producer's region ... Such forks are now split" | **OVERSTATED** (T262; safe: refusals, no wrong silicon) | Random kernels v28 builds and runs right (own gcc oracle): the arm refuses 41 of 259 (EmitError, safe), plus the hand shape tfh_cast. Traced with refuse_diag.py: `_absorb_forks`' weight-capped union grows a region to 80+ members at weight 64, and the count cap then skips the fork split. A scratch patch capping both merges by weight makes 12 of the 23 refused fixtures emit, and all 12 PASS (plain + jitter; NEG fails on each that ran). The other 10 refuse correctly, a real same-firing cycle that other merges create (`_ring_merge` uniting across a whole fork; two regions waiting on each other). One has the undriven-channel bug. | Under v29-by-default a refusal is `status=DOES-NOT-COMPILE` (suite_one.sh:88-89); there is no fallback to the knob off. Not the board item: all 35 shipped kernels emit. |
+| research (cells/verify/skew.py rule E, as the in-place sizer applies it) | research/ONCALL/audit.md at c27d149049, Q3: the arm's sqrtsub s1, round 1, rows at ucond_br7 / 8 / 9 ("req earliest 9.7 ns with 4 crossings", sel 11.8 ns; skew.py: "the request beats its own select"), which made the sizer pad rlink 2 -> 208 | rule E's rows at the exit steers are races to fix (the pads) | **OVERSTATED: pessimism (laps)** (T262) | The audit's own debug copy of skew.py (rebuilt route, sdf 5c044b31). The binding launch (ulink_n10's latch) has a request walk that runs through **the checked steer's own select -> output arc**. bd_steer is req0 = req & ~s, req1 = req & s, so a change on s passes only while req is high, which is the race itself: such a walk cannot carry the first race. Every non-lap launch is positive in round 1, before any pad: the select link's own C node gives +304 .. +768 ps guarded (0.9 / 1.1). GLS (research's bench_gate.sh and the audit's steer monitor), the shipped route with the four lap pads collapsed: PASS 7 / 7 at max / min / worst / 2 draws, no select change while a join is high, select stable >= 726 ps, 740 against 3156 cycles at max. The negative control (the region's own line also collapsed) mis-steers at the first iteration and hangs. | collatz / countloop / share_test_2's rows are UNVERIFIED (not run). Sound cut: request walks may not pass through the checked gate's own select -> output arc. That is (4) extended to every launch, and it is narrower than a STEER_SELF credit. |
+| research | bdc/emit.py compute_fusion / _build_region's safety net (~1284; long-standing, flow v28 and earlier) | "Expected to never trigger on a real kernel (the frontend already constant-folds const-op-const before this backend ever sees it) ... un-fold ONE constant back into a live channel rather than emit a cell with no way to start" | **REFUTED** (T262; incidental, latent) | Research's frontend leaves const-op-const in x2 forms: tf86's `andi %430, %431`, both constants. The un-folded constant's producer was absorbed and is never emitted, so its channel is undriven (VCD: `n430_req` z from t = 0), and the region's join and out0's request go x at reset release. The v28 emission hangs, the same under jitter and bench timing, on all 9 fixtures where it occurs (tf86 / 106 / 125 / 142 / 150 / 153 / 222 / 238 / 28). Each has a request net with no driver; none of the other 743 netlists does. | Not in research's own fixtures (0 such ops in research/data's 213 .mlir or its frontend builds). A kernel that hits it hangs; it never answers wrong. BDC_TRIP_FUSE happens to avoid it on the 6 such fixtures it emits (it refuses the other 3). |
 | research | 926ee6fbc7 (research/tools/ce_return.py analyse(); research/JOURNAL.md 18:34 UTC) | "ce_return times a bd_c2n_split pair from its O6 twin's switch (audit T260 OVERSTATED: the loop read up to ~6 ps short at FAST_MIN) ... The farm's closest ok builds (suite_v27 t83 / t90 / t138 at +7 guarded, all split hold halves) stay >= +2 with LAG <= 4" | **OVERSTATED (minor)** (T261) | The hold half is right: pre-fix ce_return reproduces the farm's +7 on rebuilt v28 specs iterative_sqrt s3 / loop_path s2, and HEAD reads +4 / +2 (audit/t261/res/q4_gate_prefix_vs_head.txt). But ce_return analyses only `<C>$LUT5`. The q half `$LUT6` reads the same pins and races the same h through its O6 IOPATHs, and nothing times it. audit/t261/q4_qhalf.py (ce_return's analyse() for the return arrivals, own SDF parse for the O6 IOPATHs, 0 mismatches): q half **-1 / -3 guarded** at the gate's own worst cell / pin (A5 lag 3-4 ps, h lag -2), raw +186 / +196 (res/q4_*.txt). | Below the gate's 0 on 2 shipped routes in v28's specs (seeds 3 and 2); not in item 73 (memsum / dot2 / share_test_1 s1 q half +191 / +228 / +193). Only 3 farm builds are within 12 ps guarded (res/gate_close_farm.txt). Fix: time the twin with the same h (loop = LAG + wire + IOPATH h->O6, return through O6) and take the smaller half. A guardband-rule finding, not a simulated runt. |
 | research | 5e11f17294 (research/ONCALL/audit.md, "What to check" 1) | "I left alone the research tools that are not in the flow (eventgraph/whatif.py, sizewhatif.py, itercost/line_account.py, fifteen/*.py, twophase/sta*.py)." | **REFUTED** (T260) | whatif.py IS in the flow: research/tools/eventgraph/search.py does `from whatif import G`, and auto_size.sh's search_phase runs it (AUTO_SEARCH defaults to 1). `node_of()` falls back to the link C-element's cell name `<link>.ctl.u.u`; on v27 that node is `...ctl.u.u$LUT6`, so the lookup raises ValueError and search.py skips the candidate silently. Own traces (audit/t260/search_dbg.py; res/search_lost_v27_*.txt): on 7 v27 graphs the lost candidate is depth+1 on the loop steer's result link (DACK 0), and fixing the one lookup brings it back. Farm (farm_diff.py, 127 tasks): v27 models one candidate fewer than v26 on 94 tasks, two fewer on 7. | No choice changed: on all 7 graphs the fixed search chooses what HEAD chooses (res/search_choice_head_vs_fixed.txt). Every link-depth edit v26 / v26b chose is on another link and is still modelled. Fix: the fallback should also match `<cell>$LUT6`. **Fixed at ae8d32e5fa, re-checked CONFIRMED (T260b)**: on 6 real v27 graphs it restores v26's counts and changes no choice. |
 | research | 19e37d233d (research/tools/ce_return.py, the twin's comment) | "it switches with the hold half, so a return may start at its O6 as well (time 0 for both: conservative)" | **OVERSTATED (minor)** (T260) | O6 switches before O5, so starting both at 0 reads the loop short. audit/t260/sdf_split.py on 108 pairs (collatz s2, dot2 s1; res/sdf_split_*): short by <= 6 ps at FAST_MIN, the gate's corner (median 3; xray's O5 IOPATH 42-48 against O6's 45 ps); 26-38 ps at SLOW_MAX (150-152 against 124). | It changes no gate verdict seen so far. Either say "optimistic by the O5 - O6 lag", or add the lag to the loop as tighten's fold does. |
