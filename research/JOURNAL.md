@@ -17939,3 +17939,17 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   local X4_ALWAYS runs took the "x4 slower" branch. The "x4 faster" branch waits for x4all_a (horner, fold64).
 - Archived: research/data/tripfuse/forkdedup/local/t20_result.txt (+ t20_cyc_1.txt, the test's input),
   research/data/tripfuse/local_split3/t82_x4always_result.txt.
+### progress 20:43 (forkdd_a 24 / 48: fork dedup x2 against the arm + cut x2, 0.987 geomean over 7 kernels (partial); iterative_division 1.05 on all 4 seeds)
+- research/data/tripfuse/forkdedup/fd_ab.py compares x2 forms, each line's own x2 (forkdd_a's old classifier never
+  tried x4 where a new link was on the cycle). Snapshot: fd_ab_partial_2043.txt. All 24 rows PASS, rule clean,
+  EQUIVALENT.
+- x2 dedup / cut, mean over the seeds landed:
+  - fold64 0.961 (3); fill 0.974 (3); while_loop_3 0.980 (4); if_convert 0.989 (4); varshift 0.940 (1);
+  - countloop 1.018 (2);
+  - **iterative_division 1.050 (4 / 4 seeds slower: 1.015 / 1.078 / 1.053 / 1.056)**, with LUTs 0.874.
+- LUTs go down on every kernel, 0.87-0.99 where both forms are x2.
+- Fell back to x2 (x4=not-tried(unknown=1)) on countloop s3 / s4, horner s1 / s3, quadrec s2, varshift s4.
+- Against the prediction (0.94-1.00 per kernel, geomean ~0.97): iterative_division is outside it, and the geomean so far
+  is 0.987. Not read yet:
+  - why removing 8 of fork12's 9 links (and their join inputs) makes iterative_division's trip slower;
+  - the region's one remaining input link now fans its data out to 9 members.
