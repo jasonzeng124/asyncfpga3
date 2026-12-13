@@ -17197,3 +17197,13 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - Cost I did not weigh when filing the small parts: tfedge_v28 and tfedge_arm need 200 FREE cores, so tfedge_armvf
   (video_filter, up to ~5 h) and tfedge_arm3 (quadrec, up to ~5 h) hold them back to ~08-09 UTC; tfedge_arm then waits
   for all of tfedge_v28. The edge A/B's control may land only near this job's end (19:07); it stays on claude/cluster.
+### progress 03:56 (audit called on BDC_TRIP_FUSE; the cast negative control fails as it must; first edge rows: arm2 8 / 8 EDGE)
+- BDC_TRIP_FUSE_NEGCTL=1 run for the first time (README "The cast negative control, run"): varshift wrong at call 2 then
+  hangs, collatz hangs on call 1, iterative_division (no trunci) 15/15. Without it: 10/10, 17/17.
+- research/ONCALL/audit.md: the trip fusion before a board item / flow v29 -- deadlock completeness (memory ordering,
+  _ITER_BOUNDARY), cast semantics, whether the exit steers' rule-E rows that cost the 4 losing kernels are real (sqrtsub
+  s1 round 1: launch at ulink_n10's latch, sel through n77's folink latch, req via the rlink), anything else new to silicon.
+- Edge rows (EDGE, edge / ship): tfedge_arm2 8 / 8 EDGE, no REBUILD-FAILED (x4 specs good): countloop s3 / s4 0.895 /
+  0.906, horner s2 / s4 0.907 / 0.885, iterative_sqrt s4 0.907, sumi3_mem s1 0.965, twoloops s2 / s4 0.926 / 0.891.
+  video_filter arm s1 / s3 0.985 / 0.994, v28 s2 / s3 / s4 0.986 / 0.979 / 0.984; the one pair so far, video_filter s3:
+  arm / v28 at the edge 12204 / 13692 = 0.891 (shipped 0.877).

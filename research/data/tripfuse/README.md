@@ -247,3 +247,11 @@ Latency geomean 0.958 (35 kernels), LUTs 0.864. Big wins: varshift 0.69, iterati
 ipow 0.79, quadrec 0.80, sumi3_mem 0.82, video_filter 0.86. Losses: sqrtsub 1.37 (s1's runaway pad 2.93; s2-4 0.84-0.93),
 countloop 1.24, collatz 1.21, share_test_2 1.15, collatz64 1.07. This is the SHIPPED column; the headline is the GLS
 edge (parts tfedge_v28 / v28vf against tfedge_arm / arm2 / armvf / arm3 / arm4, research/data/tripfuse/edge_tasks.txt).
+
+## The cast negative control, run (2026-12-13 03:56 UTC)
+
+BDC_TRIP_FUSE_NEGCTL=1 had never been run. research/tools/unrw/rtl_check.sh (RTL against the C) under BDC_TRIP_FUSE=1
+BDC_TRIP_FUSE_NEGCTL=1, frontend fixtures: varshift answers call 1 right (5bd1e995) and call 2 with 0 (C: de8ea8f7), then
+hangs; collatz hangs on call 1 (no BENCHRES in 50 min; the arm without the control: 17/17 in ~7 min); iterative_division
+has no trunci and PASSES 15/15, as it must. The check catches a one-bit cast error on both kernels where the control
+acts. Weakness: a hang shows only as rtl_check printing no verdict when its timeout kills it.
