@@ -17165,3 +17165,18 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - Farm: tfedge_v28 (136) and tfedge_arm (122) each need 200 free cores; tripfuse_a's last 14 tasks (quadrec, video_filter,
   twoloops s4, horner, countloop s3: 6-7 h in v27) and tfedge_v28vf (video_filter edge, up to ~4.8 h in v26) hold cores
   until about 04:30 UTC, then the two edge parts run one after the other. Expected: arm edge rows around 10-15 UTC.
+### progress 01:46 (tfedge_arm's 9 x4 specs were wrong -- corrected before it ran; second arm edge part filed: tfedge_arm2 (8) + tfedge_armvf (4))
+- The arm's specs (research/data/tripfuse/board, 23:2x) took every task's auto/, which for the 9 x4-shipped routes
+  (countloop s1-2, lfsrfind s4, twoloops s1 / s3, xorshift s1-4) is the x2 run's, with MLIR=-: their rebuilds would have
+  made the x2 route and failed the sdf check (REBUILD-FAILED, 9 rows lost). v26's recipe (journal 12-10 19:08) handles
+  it: a part dir whose x4 tasks take u4/auto, then MLIR=cloud/fixtures/frontend_u4/K. Regenerated all 134 that way: only
+  those 9 changed (the other 113 identical but for the comment's part-dir name). tfedge_arm is still waiting, so it
+  checks out the corrected specs.
+- Local check (worktree at e46a9b942f + the new specs, TC research_tc/npnr_a18 8eb763d9512916cd, toolchain.sh ok):
+  board_rebuild.sh on xorshift s1 (corrected) and countloop s3 (new), both x4: sdf 12f35caa / f4874a29 as their specs
+  (the only stop is the FASM=00000000 placeholder, as on every spec).
+- Filed tfedge_arm2 (countloop s3-4, horner s2 / s4, iterative_sqrt s4 from tripfuse_a_r1, sumi3_mem s1, twoloops s2 /
+  s4; time 420) and tfedge_armvf (video_filter s1-4; time 720): 24 cores, so they need not wait for 200 free. Predictions
+  in their headers. Left for a third part: horner s1 / s3, quadrec s1-4 (still running at 01:30).
+- Shipped A/B at 134 back: 33 kernels x 4 seeds, latency geomean 0.964, LUTs 0.849 (video_filter 0.862, LUTs 0.62;
+  countloop 1.236 on 4 seeds).

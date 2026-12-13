@@ -44,6 +44,8 @@ def arm(t):
     if 9 <= t <= 16:
         p = "%s/research/data/tripfuse/local_a/t%d_result.txt" % (R, t)
         return parse(open(p).read()) if os.path.exists(p) else None
+    if t == 84:   # the farm lost tripfuse_a task 84; rerun as tripfuse_a_r1 (body unchanged)
+        return parse(show("results/tripfuse_a_r1/84/result.txt"))
     return parse(show("results/tripfuse_a/%d/result.txt" % t))
 
 
