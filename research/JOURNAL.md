@@ -17752,3 +17752,11 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   of the choice pass, exit 0. Negative control (the old script under the same test): 4 FAIL, exit 1.
 - Not filed: the farm A/B (=3 + X4_ALWAYS=1 on fold64, horner, iterative_sqrt, lfsrfind, varshift x 4) waits until
   tripcut_a has started, so that it cannot take cores ahead of it.
+### progress 16:14 (fold64 s1 with x4 forced: 4758 ns against the shipped x2 6144, 0.77; v28 lat_call_sum_ns=5622 form=x2 )
+- fold64 s1 under =3 (= the arm's emission), x4 forced: PASS 4 / 4, rule clean, EQUIVALENT, P 42347, LUTs 9065,
+  4758 ns. The arm's x2 was 6144 (oshare 0.368, x4 not tried).
+- x4 / shipped x2 under fusion, seed 1:
+  - wins: fold64 0.77, horner 0.78 (0.775 over 4 seeds), varshift 0.79, iterative_sqrt 0.91;
+  - loss: lfsrfind 1.10.
+  The oshare gate kept x2 on all five; it was right on one of them.
+- Farm: tfedge_v28 116 / 136; tripcut_a behind it.
