@@ -155,21 +155,20 @@ if "--slack" in _raw:
 STRICT_LAPS = "--own-gate-laps-off-strict" in _raw
 if STRICT_LAPS:
     _raw.remove("--own-gate-laps-off-strict")
-# --gate-laps-off (or BD_SKEW_GATE_LAPS_OFF=1): (4)'s rule for EVERY launch -- no request walk may pass through the
-# gate being checked, NOR through any select gate's select -> output arc.  bd_steer is req0 = req & ~s, req1 = req & s
-# (bd_mux's and bdc_muxnN's decodes the same): a change on s reaches a gate's outputs only while req is HIGH there,
-# which is a race at THAT gate, so the FIRST race in time cannot have travelled through any such arc (induction on the
-# first violation: every select gate is checked here); a walk that does (out through a steer's outputs, round its
-# acknowledge, a link's controller and line, back into a join) times the request's return or the next token, a lap.
-# The checked gate's own arc was the first form found; the same walk with it cut went through a SIBLING steer on the
-# same select (sqrtsub s1 round 1: n77's latch -> ucond_br8's s pin -> its output -> its acknowledge -> ufork20 ->
-# ulink_n77_folink's controller and line -> ucond_br9_j -> ucond_br9's request, 4 crossings, the row still -4 ns), so
-# the rule cuts every select gate's arc.  Only the request (shortest) walk is cut; the select walk is untouched.  Audit T262 (claude/audit, 2026-12-13) traced the
-# arm's sqrtsub s1 exit-steer rows to exactly that path (launch at a latch upstream of the select's own link; the
-# non-lap launch, the select's link C node, positive before any pad) and ran the route with those pads collapsed to
-# round-1 length in GLS: right on 7 / 7 calls, no select change while a join was high, 740 cycles against 3156
-# shipped; collapsing the region's own line as well mis-steers (its control).  Opt-in until reviewed; unset, every
-# output of this file is byte-identical.
+# --gate-laps-off (or BD_SKEW_GATE_LAPS_OFF=1): at a bd_steer, no request walk may pass through the steer being checked
+# (any launch), NOR through any bd_steer's select -> output arc.  bd_steer is one LUT6_2, req0 = req & ~s, req1 = req &
+# s: a change on s reaches its outputs only while req (its join) is high, and by protocol it cannot be (the select
+# link's latch reopens only when its c rises again, which needs its ack low, i.e. every steer on its fork acknowledged
+# low, i.e. each steer's join low: audit T262, claude/audit REPORT.md Q3).  So such an arc never carries an event the
+# first race could ride; a walk through one (out through a steer's outputs, round its acknowledge, a link's controller
+# and line, back into a join) times the request's return or the next token, a lap.  Audit T262 traced the arm's sqrtsub
+# s1 exit-steer rows to the checked steer's own arc and ran the route with those pads collapsed in GLS: right on 7 / 7
+# calls at 5 corners, no select change while a join was high, 740 cycles against 3156 shipped; collapsing the region's
+# own line as well mis-steers (its control).  With only that arc cut the rows stayed (-4 ns), through a SIBLING steer on
+# the same select (n77's latch -> ucond_br8's s pin -> its output -> its ack -> ufork20 -> ulink_n77_folink's controller
+# and line -> ucond_br9_j), so every bd_steer's arc is cut.  bd_mux / bdc_muxnN select arcs are NOT cut (the audit: a
+# mux "needs its own argument").  Only the request (shortest) walk is cut.  Opt-in until reviewed; unset, every output
+# of this file is byte-identical.
 GATE_LAPS_OFF = os.environ.get("BD_SKEW_GATE_LAPS_OFF") == "1" or "--gate-laps-off" in _raw
 if "--gate-laps-off" in _raw:
     _raw.remove("--gate-laps-off")
@@ -864,7 +863,7 @@ def main():
     def fwd(launch, longest, term=None):
         """walk() over this design's graph: every arc for the select's LONGEST
         walk, the fast-fall-side-pruned arcs for the request's shortest
-        (--gate-laps-off: less every select gate's select -> output arc)."""
+        (--gate-laps-off: less every bd_steer's select -> output arc)."""
         return walk(edges if longest else req_edges, stops, binc, feed,
                     launch, longest, term)
 
@@ -969,13 +968,13 @@ def main():
             for sp in sps:
                 checks.append(("bdc_muxn", parent, f"{cell}|{T.pin_split(sp)[1]}", rp, sp))
                 muxn_pairs += 1
-    # --gate-laps-off: the request walk's graph without any select pin's outgoing arcs (its arrivals AT a select pin
-    # are still recorded).  Unset, the request walk's graph is early_edges itself.
+    # --gate-laps-off: the request walk's graph without any bd_steer select pin's outgoing arcs (its arrivals AT such a
+    # pin are still recorded).  Unset, the request walk's graph is early_edges itself.
     if GATE_LAPS_OFF:
-        sel_pins = {c[4] for c in checks}
+        sel_pins = {c[4] for c in checks if c[0] == "bd_steer"}
         req_edges = {p: a for p, a in early_edges.items() if p not in sel_pins}
         print(f"             --gate-laps-off: no request walk leaves the checked gate, nor any of "
-              f"{len(sel_pins)} select pin(s) by its select -> output arc")
+              f"{len(sel_pins)} bd_steer select pin(s) by its select -> output arc")
     else:
         req_edges = early_edges
 
@@ -1318,7 +1317,7 @@ def main():
         wjn = None                  # (6): the binding launch's join-credit case
         for launch in launches:
             m = RE_LATCH_OUT.match(T.pin_split(launch)[0])
-            lap = (STRICT_LAPS and m is not None and m.group(1) in added) or GATE_LAPS_OFF
+            lap = (STRICT_LAPS and m is not None and m.group(1) in added) or (GATE_LAPS_OFF and kind == "bd_steer")
             for d, lng in ((0, False), (1, True)):
                 term = own if (lap and not lng) else None
                 key = (launch, lng, term)
