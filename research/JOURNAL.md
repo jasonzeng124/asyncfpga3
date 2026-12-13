@@ -18051,3 +18051,12 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   - Losers against v28: countloop 1.225 and share_test_2 1.150 (one matched delay per region; =3 / x4 address both in the
     composition), memory kernels 1.01-1.04.
 - Next: part cut2 of the edge for tripcut_a's routes not in cut1.
+### progress 22:21 (edge part cut2 prepared: tripcut_a's other 76 routes, 20 of them x4; local start test on xorshift s1 x4 running)
+- mk_cut_specs.sh rerun into board_cutall: cut1's 64 specs byte-identical, 76 new (edge_tasks.txt part cut2).
+- Request draft research/data/tripfuse/tfedge_cut2.request.sh, with its prediction written before filing:
+  - while_loop_3 <= 0.85 of the arm at the edge;
+  - iterative_* ~0.90;
+  - the rest 0.95-1.05;
+  - geomean ~0.97.
+- Filed only after the local task 73 (worktree /tmp/bot/bq/wt/cut2 at 36f2184966, nextpnr 8eb763d9512916cd) rebuilds
+  at the spec's sdf 7f421218.
