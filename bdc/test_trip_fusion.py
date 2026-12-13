@@ -99,3 +99,84 @@ def test_a_regions_own_load_round_trip_is_a_deadlock():
     vp, vc = _maps(g)
     bad = emit._fusion_deadlocks(g.nodes, _merged([0, 5]), vp, vc, {1: 0}, {})
     assert bad and 3 in bad[0][1]
+
+
+# --- audit T262 (2026-12-13): bdc's program-order chain, the fallback, the cap by weight -----------------------------
+
+def chain_mem(same_block=True):
+    """A store S2 then a load L3 on one controller (program order S2 > L3).  Region {a, b}: a reads L3's data, b makes
+    S2's data -- an unrolled trip's two copies in one region.  In one block bdc chains L3 behind S2's completion, so
+    the region waits for L3, L3 for S2, S2 for the region (T262 tf7).  In different blocks there is no chain."""
+    return F([
+        B("addi", ["ldata", "y"], ["s"]),                         # 0 a: reads L3's data
+        B("subi", ["x", "z"], ["d"]),                             # 1 b: makes S2's data
+        B("store", ["q", "d"], ["sa", "sd"]),                     # 2 S2
+        B("load", ["r", "lm"], ["lad", "ldata"], bb=1 if same_block else 2),   # 3 L3
+        B("mem_controller", ["mem", "go", "sa", "sd", "lad", "end"], ["lm", "done"]),   # 4
+        N("sink", ["s"]), N("sink", ["done"]),                    # 5 6
+    ])
+
+
+def _bbs(g):
+    for n in g.nodes:                      # _bb reads handshake.bb's .value, as the MLIR attribute objects carry it
+        if "handshake.bb" in n.attrs:
+            n.attrs["handshake.bb"] = type("A", (), {"value": n.attrs["handshake.bb"]})()
+    return g
+
+
+def test_mem_chain_links_an_access_to_the_next_one_of_its_block():
+    assert emit._mem_chain_succ(_bbs(chain_mem(True)).nodes) == {2: [3]}
+    assert emit._mem_chain_succ(_bbs(chain_mem(False)).nodes) == {}
+
+
+def test_a_region_waiting_on_a_later_load_through_the_chain_is_a_deadlock():
+    for same, want in ((True, True), (False, False)):
+        g = _bbs(chain_mem(same))
+        vp, vc = _maps(g)
+        bad = emit._fusion_deadlocks(g.nodes, _merged([0, 1]), vp, vc, {}, {})
+        assert bool(bad) == want
+        if want:
+            assert 2 in bad[0][1] and 3 in bad[0][1]          # through S2 and L3
+
+
+def sibling_chain():
+    """A fork feeds a (which also reads L3's data) and b (which makes S2's data): the sibling merge would put the two
+    copies in one region, which then waits for L3 before giving S2 its data -- through the chain, a deadlock."""
+    return _bbs(F([
+        B("addi", ["w", "w"], ["v"]),                             # 0 the fork's producer
+        B("fork", ["v"], ["v0", "v1"]),                           # 1
+        B("addi", ["ldata", "v0"], ["s"]),                        # 2 a
+        B("subi", ["v1", "z"], ["d"]),                            # 3 b
+        B("store", ["q", "d"], ["sa", "sd"]),                     # 4 S2
+        B("load", ["r", "lm"], ["lad", "ldata"]),                 # 5 L3
+        B("mem_controller", ["mem", "go", "sa", "sd", "lad", "end"], ["lm", "done"]),   # 6
+        N("sink", ["s"]), N("sink", ["done"]),
+    ]))
+
+
+def test_the_merges_see_the_chain_and_keep_the_copies_apart(trip):
+    plan = emit.compute_fusion(sibling_chain(), forks=True)
+    assert plan.trip is True
+    assert not any({2, 3} <= set(r.node_ids) for r in plan.anchor_region.values())
+
+
+def test_the_merges_join_the_copies_without_the_chain(trip, monkeypatch):
+    """The same graph with the chain hidden: a and b become one region (so the test above can fail)."""
+    monkeypatch.setattr(emit, "_mem_chain_succ", lambda nodes: {})
+    monkeypatch.setattr(emit, "_fusion_deadlocks", lambda *a: [])
+    plan = emit.compute_fusion(sibling_chain(), forks=True)
+    assert any({2, 3} <= set(r.node_ids) for r in plan.anchor_region.values())
+
+
+def test_a_region_that_would_wait_on_itself_falls_back_to_base_fusion(trip, monkeypatch, capsys):
+    """Whatever the merges let through, the last check's answer is a fallback, not a refusal: the function is fused
+    as without the knob (two_forks: no region of 3 at the base caps), and the build says so."""
+    real = emit._fusion_deadlocks
+    monkeypatch.setattr(emit, "_fusion_deadlocks",
+                        lambda nodes, uf, *a: [(0, [0, 2, 4, 0])] if emit.TRIP_FUSE else real(nodes, uf, *a))
+    before = {k: getattr(emit, k) for k in emit._BASE_KNOBS}
+    plan = emit.compute_fusion(two_forks(), forks=True, max_nodes=64)
+    assert {k: getattr(emit, k) for k in emit._BASE_KNOBS} == before          # the module's knobs restored
+    assert plan.trip is False
+    assert "this function is fused as without the knob" in capsys.readouterr().err
+    assert all(len(r.node_ids) < 3 for r in plan.anchor_region.values())

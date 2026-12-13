@@ -17212,3 +17212,38 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   arm / v28: s2 11676 / 13848 = 0.843, s3 12204 / 13692 = 0.891, s4 11652 / 13740 = 0.848 (shipped 0.862 over 4 seeds).
 - Audit took the on-call request (claude/audit 6e3828254a, T262). tfedge_v28 / tfedge_arm still waiting for 200 free
   cores; tfedge_arm3 / arm4 submitted.
+### progress 05:27 (audit T262's memory-order hole fixed in emit.py, with a fallback instead of a refusal; the exit-steer rows' laps also run through SIBLING steers, and an opt-in skew.py cut removes both)
+- emit.py, after audit T262 (claude/audit fc398ed472 / 23ace9e1cd): fuzz kernels tf7 / tf49 hung under BDC_TRIP_FUSE
+  because a region waited on itself through a memory controller's program-order chain (a load's c_req is the previous
+  accessor's completion token; tf7 through the store's data, tf49 through its address). `_same_firing_succ` now also
+  walks the chain edges the Emitter really builds (`self.mem_chain`, recorded in _resolve_mem_accessors: two-station
+  ordered[0] -> [1], bank k-1 -> k, tree tlink source -> accessor; xblock tokens are MLIR operands, already walked).
+- A detected self-wait no longer raises EmitError. That function is fused as without the knob (base caps, casts as
+  BDC_CAST_FUSE), with one stderr line; FusionPlan.trip records which, and the placeholder delay follows it.
+- Not taken: the audit's weighted-cap scratch patch. It changes video_filter's arm regions (checked), so it needs its
+  own A/B; the fallback covers the count / weight mismatch that it fixes.
+- Checks:
+  - test_trip_fusion.py: 15 pass, 5 of them new (the chain tests fail on the old code).
+  - bdc suite: 81 pass, plus the 3 failures that were already there (test_const_data, test_slack fir / gcd).
+  - Every fixture in frontend, _u4, _unroll2 and _exitcond, knob off and on, emits as at 74372ebf1a: 362 / 362 equal
+    after masking EmitError traceback paths. So the 35 A/B kernels and the waiting tfedge_arm parts are unchanged.
+- skew.py --gate-laps-off / BD_SKEW_GATE_LAPS_OFF=1 (opt-in, in no flow):
+  - Cutting only the checked steer was not enough. On sqrtsub s1 round 1 (arm, npnr_a18 8eb763d9512916cd) br6-9 stayed
+    violated, by a walk n77's latch -> ucond_br8's s pin (LUT6/A5) -> its output -> its ack -> ufork20 ->
+    ulink_n77_folink's controller and line -> ucond_br9_j -> br9's request. That is a lap through a sibling steer on the
+    same select.
+  - The knob now cuts every select gate's select -> output arc out of the request walk. Argument: a change on s reaches
+    a gate's outputs only while its request is high, which is a race at that gate, so the first race cannot travel
+    through one.
+  - Result: 16 -> 8 rows violated. br6-9 bind at the n77 C node launch: +789 / +1009 / +984 / +560 ps raw, +589 / +768 /
+    +722 / +304 guarded, the audit's own numbers. The 8 br2-5 rows are unchanged (launch at ulink_n1__1's C node).
+  - Unset: identical output on that route; test_skew_walk.py 5 pass.
+- Edge rows (EDGE, edge / ship):
+  - tfedge_arm4: horner s1 0.926.
+  - tfedge_arm3, 4 of 5 tasks: horner s3 0.914; quadrec s1 / s2 / s3 0.965 / 0.961 / 0.934.
+  - tfedge_v28 / tfedge_arm still wait for 200 free cores.
+- Not shown:
+  - that the fallback catches every self-wait: tf7 / tf49 not yet re-run under this tree;
+  - the knob's negative control;
+  - any route sized with the knob;
+  - the audit's review of the cut.

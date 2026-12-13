@@ -1110,6 +1110,7 @@ class FusionPlan:
         self.region_of = {}
         self.anchor_region = {}
         self.dead_values = set()
+        self.trip = TRIP_FUSE        # False for a function _base_fusion fell back on (its regions get the base placeholder)
 
 
 def _topo_order(nodes, members, value_producer, member_set, aliases):
@@ -1140,22 +1141,55 @@ def _topo_order(nodes, members, value_producer, member_set, aliases):
     return order
 
 
-def _same_firing_succ(nodes, value_consumers):
+def _same_firing_succ(nodes, value_consumers, chain=None):
     """BDC_TRIP_FUSE's walks: node -> the readers of its results, less a mem_controller's edges into its loads.  A load
     and its controller are one station (Emitter._resolve_mem_accessors): the data it returns follows THAT load's own
     address, which the walk reaches through the load itself; through the controller, a store's address would seem to
     reach every load's data (share_test_2, video_filter: a false same-firing cycle).  The controller's other results
-    (completion) stay reachable from all its inputs."""
+    (completion) stay reachable from all its inputs.
+
+    And bdc's own PROGRAM-ORDER CHAIN, which is wiring, not an MLIR edge: an access waits for the access before it on
+    its controller, in the same block, to complete (Emitter._resolve_mem_accessors: a load's z or a store's completion
+    is the next station's token).  So an access reaches the next one: `chain`, the Emitter's own record of the chains
+    it builds (Emitter.mem_chain), or without one (a graph built by hand) _mem_chain_succ's superset.  Without it, a region that
+    reads a later load's data and makes an earlier store's data -- an unrolled trip's two copies in one region -- waits
+    on itself through the port and hangs (audit T262 tf7 / tf49, force-mc fixtures)."""
+    chain = _mem_chain_succ(nodes) if chain is None else chain
     succ = {}
     for i, n in enumerate(nodes):
         out = [c for r in n.results for c in value_consumers.get(r, [])]
         if n.op == "mem_controller":
             out = [c for c in out if nodes[c].op != "load"]
-        succ[i] = out
+        succ[i] = out + chain.get(i, [])
     return succ
 
 
-def _fusion_deadlocks(nodes, uf, value_producer, value_consumers, fork_owners, partial):
+def _mem_chain_succ(nodes):
+    """access -> [the access its completion releases]: for every mem_controller, its accessors in program order (its
+    operands between memStart and ctrlEnd, as Emitter._resolve_mem_accessors reads them), each followed by the next one
+    OF THE SAME BLOCK.  A superset of the chains the emitter builds (it chains only within one block, and not a
+    BDC_PSTORE pair or an arbiter-less port): an edge it does not build can only make the walk see a cycle that is not
+    there, which costs a fallback, never a hang."""
+    producer = {r: i for i, n in enumerate(nodes) for r in n.results}
+    nxt = {}
+    for n in nodes:
+        if n.op != "mem_controller":
+            continue
+        ordered = []
+        for v in n.operands[2:-1]:
+            p = producer.get(v)
+            if p is not None and nodes[p].op in ("load", "store") and p not in ordered:
+                ordered.append(p)
+        last = {}
+        for a in ordered:
+            b = _bb(nodes[a])
+            if b in last:
+                nxt.setdefault(last[b], []).append(a)
+            last[b] = a
+    return nxt
+
+
+def _fusion_deadlocks(nodes, uf, value_producer, value_consumers, fork_owners, partial, chain=None):
     """The fused graph's same-firing cycles: a fused region (its members, and the forks it absorbed whole or in part)
     whose result reaches one of its own inputs without crossing an iteration boundary (_ITER_BOUNDARY), walking the
     graph with every region as ONE node (it fires when all its inputs are in).  `value_consumers` is the original map.
@@ -1168,7 +1202,7 @@ def _fusion_deadlocks(nodes, uf, value_producer, value_consumers, fork_owners, p
     members = {}
     for i, u in unit.items():
         members.setdefault(u, []).append(i)
-    succ = _same_firing_succ(nodes, value_consumers)
+    succ = _same_firing_succ(nodes, value_consumers, chain)
     bad = []
     for u, ms in sorted(members.items()):
         if len([i for i in ms if i in uf.parent]) < 2:
@@ -1413,7 +1447,7 @@ def _sibling_merge(nodes, uf, value_producer, value_consumers, cap):
     return {uf.find(r) for r in roots_out}
 
 
-def _ring_merge(nodes, uf, value_producer, value_consumers, fork_owners, cap):
+def _ring_merge(nodes, uf, value_producer, value_consumers, fork_owners, cap, chain=None):
     """BDC_RING_FUSE: merge a region with the fusable readers of a fork that splits its result, the fork's other
     outputs becoming results of the merged region.  `value_consumers` is the ORIGINAL map (every reader of every value,
     forks included).  Returns ({fork index: [its outputs that leave the merged region]}, {fork output read inside: the
@@ -1427,7 +1461,7 @@ def _ring_merge(nodes, uf, value_producer, value_consumers, fork_owners, cap):
     branch join's), which is the loop the region is on, not a deadlock: inside one basic block a path can only reach a
     member again through the block's own header.  Checked over the whole graph, not assumed."""
     partial, alias = {}, {}
-    succ = _same_firing_succ(nodes, value_consumers) if TRIP_FUSE else None
+    succ = _same_firing_succ(nodes, value_consumers, chain) if TRIP_FUSE else None
     absorbed_by = {}                              # fork index -> uf node it belongs to (fully or partly absorbed)
     for i, t in fork_owners.items():
         absorbed_by[i] = t
@@ -1456,8 +1490,10 @@ def _ring_merge(nodes, uf, value_producer, value_consumers, fork_owners, cap):
             continue
         roots = targets | {rp}
         members = {i for i in uf.parent if uf.find(i) in roots}
-        if len(members) > cap:
-            continue
+        if len(members) > cap:      # by COUNT, while union_if caps by weight (a fused cast weighs 0): a region the
+            continue                # union-find grew past cap members is not split here, and if it then waits on
+                                    # itself compute_fusion falls back to base fusion (audit T262 tfh_cast / tf68).
+                                    # Capping by weight here too changes video_filter's regions: its own A/B.
         if len({_ring_bb(nodes[i]) for i in members} | {_ring_bb(f)}) != 1 or _ring_bb(f) is None:
             continue
         inside_forks = {i for i, t in absorbed_by.items() if uf.find(t) in roots} | {fi}
@@ -1509,10 +1545,34 @@ def _ring_merge(nodes, uf, value_producer, value_consumers, fork_owners, cap):
     return partial, alias
 
 
-def compute_fusion(func, *, forks=None, max_nodes=None):
+_BASE_KNOBS = ("TRIP_FUSE", "CAST_FUSE", "FUSABLE_OPS", "MAX_FUSE_NODES", "RING_FUSE_MAX", "SIBLING_FUSE")
+
+
+def _base_fusion(func, forks, mem_chain=None):
+    """BDC_TRIP_FUSE's fallback for a function whose trip fusion would wait on itself (compute_fusion): the function's
+    fusion as without the knob -- every knob BDC_TRIP_FUSE changes at its default (an explicit BDC_* setting still
+    wins), for this one call; the module's values are restored after it.  What the base flow builds for this function,
+    the arm builds too."""
+    g = globals()
+    keep = {k: g[k] for k in _BASE_KNOBS}
+    cast = os.environ.get("BDC_CAST_FUSE", "0") == "1"
+    try:
+        g.update(TRIP_FUSE=False, CAST_FUSE=cast,
+                 FUSABLE_OPS=keep["FUSABLE_OPS"] if cast else keep["FUSABLE_OPS"] - set(CAST_OPS),
+                 MAX_FUSE_NODES=int(os.environ.get("BDC_MAX_FUSE_NODES", "4")),
+                 RING_FUSE_MAX=int(os.environ.get("BDC_RING_FUSE_MAX", "8")),
+                 SIBLING_FUSE=os.environ.get("BDC_SIBLING_FUSE", "0") == "1")
+        return compute_fusion(func, forks=forks, mem_chain=mem_chain)
+    finally:
+        g.update(keep)
+
+
+def compute_fusion(func, *, forks=None, max_nodes=None, mem_chain=None):
     """BDC_OP_FUSION's whole analysis: which nodes fuse, which constants
     fold.  Pure graph analysis -- no widths needed, so this can run before
     Emitter._resolve_widths, and does not depend on the Emitter at all.
+    `mem_chain` (BDC_TRIP_FUSE's walks): the Emitter's program-order chains, access -> [the access it releases]
+    (Emitter.mem_chain); None: _mem_chain_succ's superset.
     """
     forks = BDC_FORK_FUSION if forks is None else forks
     max_nodes = MAX_FUSE_NODES if max_nodes is None else max_nodes
@@ -1639,7 +1699,8 @@ def compute_fusion(func, *, forks=None, max_nodes=None):
 
     partial = {}
     if RING_FUSE:
-        partial, palias = _ring_merge(nodes, uf, value_producer, orig_consumers, fork_owners, RING_FUSE_MAX)
+        partial, palias = _ring_merge(nodes, uf, value_producer, orig_consumers, fork_owners, RING_FUSE_MAX,
+                                      mem_chain)
         if partial:
             aliases = dict(aliases)
             aliases.update(palias)
@@ -1652,12 +1713,17 @@ def compute_fusion(func, *, forks=None, max_nodes=None):
                     value_consumers.setdefault(value, []).append(i)
 
     if TRIP_FUSE:
-        bad = _fusion_deadlocks(nodes, uf, value_producer, orig_consumers, fork_owners, partial)
+        bad = _fusion_deadlocks(nodes, uf, value_producer, orig_consumers, fork_owners, partial, mem_chain)
         if bad:
+            # A region that would wait on its own result is never built.  This function is fused as WITHOUT the knob
+            # instead (audit T262: refusing, as before, left kernels the base flow builds and runs unbuildable).
             u, path = bad[0]
-            raise EmitError("BDC_TRIP_FUSE: fused region at %s would wait on its own result: %s" % (
+            why = "fused region at %s would wait on its own result: %s" % (
                 nodes[u].results[0] if nodes[u].results else u,
-                " -> ".join("%s:%s" % (nodes[i].op, nodes[i].results[0] if nodes[i].results else i) for i in path)))
+                " -> ".join("%s:%s" % (nodes[i].op, nodes[i].results[0] if nodes[i].results else i) for i in path))
+            print("emit: BDC_TRIP_FUSE: @%s: %s; this function is fused as without the knob"
+                  % (getattr(func, "name", "?"), why), file=sys.stderr)
+            return _base_fusion(func, forks, mem_chain)
 
     groups = {}
     for i in fusable:
@@ -3968,7 +4034,7 @@ class Emitter:
         # constants fold into a literal.  None when the flag is off, so every
         # site below that checks `self.fusion` takes its original branch and
         # the emitted Verilog is byte-identical to before this existed.
-        self.fusion = compute_fusion(func) if BDC_OP_FUSION else None
+        self.fusion = compute_fusion(func, mem_chain=self.mem_chain) if BDC_OP_FUSION else None
         # Channels with storage on them.  A linked channel has TWO net
         # bundles: the producer drives `<v>_u_*` and the link drives `<v>_*`,
         # so consumers need no idea whether a link is there.
@@ -4210,6 +4276,7 @@ class Emitter:
 
         self.mem_absorbed = set()
         self.accessor_info = {}
+        self.mem_chain = {}     # access node -> [the access whose program-order token its completion is] (compute_fusion)
         self.mc_info = {}
         self.store_oplink = set()
         self.sl_oplink = set()      # the store-before-load fork's store operands (always links: see ss_fork)
@@ -4416,6 +4483,7 @@ class Emitter:
                         if nodes[ordered[k]].op == "store" and any(nodes[ordered[m]].op == "load" for m in ks[j + 1:]):
                             tree_sl.add(k)
             accessors_desc = []
+            tsrc = {t: a for a, t in tlink_out.items()}
             for k, acc_idx in enumerate(ordered):
                 acc = nodes[acc_idx]
                 if xb:
@@ -4489,6 +4557,9 @@ class Emitter:
                 if seq:
                     info["c_req"] = tq
                     info["c_ack"] = ta
+                    if not xb:                    # (BDC_MEM_XBLOCK's token is an MLIR operand: the walks follow it)
+                        pk = k - 1 if bank is not None else tsrc[(tq, ta)] if tree else 0
+                        self.mem_chain.setdefault(ordered[pk], []).append(acc_idx)
                 self.accessor_info[addr_res] = info
                 self.mem_absorbed.add(acc.results[0])
                 if acc.op == "store":
@@ -5708,7 +5779,7 @@ class Emitter:
                 body_lines.append(f"    wire [{out_w - 1}:0] {wname} = {expr};")
             node_wire[i] = wname
 
-        if TRIP_FUSE:
+        if TRIP_FUSE and getattr(self.fusion, "trip", True):
             default_total = max(path_to.values())
         anchor = nodes[region.anchor]
         out_w = 1 if anchor.op == "cmpi" else self.width(anchor.results[0]) if anchor.op in CAST_OPS else self.width(
