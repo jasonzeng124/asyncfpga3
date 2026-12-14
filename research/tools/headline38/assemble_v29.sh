@@ -21,7 +21,10 @@
 set -uo pipefail
 cd "$(dirname "$0")/../../.."; H=research/data/headline38
 git fetch -q origin claude/cluster 2>/dev/null
-research/tools/dyn38/collect38.sh origin/claude/cluster:results/dynedge38_u4b > $H/dynedge38_u4b.tsv 2> $H/dynedge38_u4b.sum
+# Dynamatic tasks the farm never reported, run locally (request body at a later commit): research/data/dynsame/local_u4b/K_sS/
+# (collect38.sh's local-root form). Listed first, so a farm row for the same (kernel, seed) replaces it.
+research/tools/dyn38/collect38.sh $( [ -d research/data/dynsame/local_u4b ] && echo research/data/dynsame/local_u4b ) \
+  origin/claude/cluster:results/dynedge38_u4b > $H/dynedge38_u4b.tsv 2> $H/dynedge38_u4b.sum
 python3 - <<'PY' || exit 1
 import collections, csv, os, re, subprocess, sys
 H = "research/data/headline38"
