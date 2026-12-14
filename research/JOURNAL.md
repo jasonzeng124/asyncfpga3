@@ -18594,3 +18594,7 @@ come.
   digitsum s2 at the same rung d4, as predicted); single_loop s1-4 0.968 / 0.987 / 0.956 / **0.921** (predicted
   0.93-1.00: s4 just under). All EDGE, ke ok, no REBUILD-FAILED.
 - PARTIAL (5 of ours, 4 of Dynamatic's rows not landed): **0.841 over 36 kernels** (table_v29s.txt).
+### progress 08:56 (tfedge_comp2 done 12 / 12; comp4 9 / 12; dynedge38_u4b 13 / 17)
+- comp2's last, fold64 s1 x4: status=EDGE ratio=0.8827 
+- edge_comp.py: geomean over kernels with the side on every seed: comp/arm 0.904 (35)  comp/v28 0.903 (35)  comp/cut 0.958 (35)
+- v29 headline PARTIAL: geomean over 36 kernels (one row for: digitsum as digitdiv): ours / Dynamatic, both at the GLS edge: 0.841
