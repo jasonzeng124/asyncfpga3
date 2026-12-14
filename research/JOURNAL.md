@@ -18538,3 +18538,22 @@ come.
   1.13, varshift 0.82 (cycle ratio x its clock rise 1.2-1.5 seen in u4s). On horner / iterative_sqrt / lfsrfind the x4
   input is predicted SLOWER for Dynamatic, so the form-matched ratio flatters us there: the v29 table will carry both
   columns (form-matched; Dynamatic's faster form), never the form-matched one alone.
+### progress 06:41 (tfedge_comp4 FILED: our edge on digitdiv / digitsum / single_loop s1-4; research/tools/headline38/assemble_v29.sh; first PARTIAL v29 headline)
+- Correction to 06:35: dynedge38_u4b's header says its prediction was "written 06:40 UTC" and its local GLS "(06:36)";
+  both were written before 06:35 (the filing commit 832aecb0a1 is 06:35:43 UTC). Estimated times, not taken from date.
+- tfedge_comp4.sh: comp3's body, PART comp4 = research/data/tripfuse/board_comprest (mk_comp_specs.sh over comprest_a
+  tasks 21-28, 117-120): the 3 kernels no edge part ran (digitdiv / digitsum ship v28's own sdfs, which no part ran
+  either). 12 x 2 cores, 400 min. Local start test: single_loop s1's spec rebuilt from HEAD (knob-free v29 code) OK at
+  its sdf f17b9e04 (board_comprest/single_loop_s1.localrebuild.txt); digitdiv s1 rebuilding locally as a second kind.
+  Prediction (in the request): 12 / 12 EDGE(-AT-FLOOR); edge / ship digitdiv / digitsum 0.85-0.95, single_loop 0.93-1.00.
+- research/tools/headline38/assemble_v29.sh: ours_v29.tsv = per (kernel, seed) the edge of the route v29 ships, chosen
+  as edge_comp.py chooses it (own comp part, else the arm + cut's), with its form (x4 when the spec builds from
+  frontend_u4: 33 rows, the 33 expected); dyn_v29s.tsv = dyn_v26s with the 17 u4b rows (form check: every x4 row of ours
+  has an x4 Dynamatic row and no x2 row an x4 one, else exit); dyn_v29best.tsv = Dynamatic's faster form per
+  (kernel, seed), the sensitivity. While rows are missing, a (kernel, seed) not landed on one side is left out on the
+  other (table38 means each side over its own rows: without this, iterative_sqrt compared Dynamatic's 2 x2 seeds with
+  our 4 incl. 2 x4).
+- **PARTIAL (13 of ours, 17 of Dynamatic's rows not landed), 06:4x UTC: ours / Dynamatic at the GLS edge 0.859 over 32
+  kernels** (fold64 / horner / varshift / digitdiv / single_loop not yet); over the same 32 kernels v26's table says
+  0.948, so v29 / v26 0.907. Above 1.5x: 4 (collatz 1.501, collatz64 1.600, countloop 1.560, quadrec 1.641), v26 8.
+  countloop (1.517 -> 1.560) and loop_path (1.444 -> 1.496) are worse than v26's. Not a result until 152 / 152.
