@@ -6,6 +6,14 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
 
 ## ON CALL 2026-12-13 (2): the flow v29 candidate's =3 split, X4_ALWAYS and comp_ab.py's table (T264; answers research/ONCALL/audit.md at 6ab8fa57ad; research HEAD f44e968341)
 
+**Bottom line:**
+- =3 and X4_ALWAYS: no correctness problem found (Q1, Q4 CONFIRMED; 0 wrong values or hangs from =3 in 394 fuzz runs and 32
+  suite runs).
+- Before a board item:
+  - regionmon misses 198 of 422 region-output storage stages (OVERSTATED row);
+  - research's own regionmon gives late > 0 on lfsrfind s2's routes, so the board_cut "late 0" does not carry over.
+- X4_ALWAYS's gain on a near-tie is partly selection: 0.977 on the choice's draws, 0.991 held out.
+
 **OVERSTATED (put first):**
 - **"Every result leaves through a bd_fork onto a fork-output link" (research/tools/regionmon/gen_region_mon.py's docstring,
   repeated in research/data/tripfuse/README.md: "so the region's line is the only thing that keeps the result bits settled
@@ -92,7 +100,9 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
    - Suite (own oracle, suite_orc.py: the kernel's C with gcc on research's vectors): the 8 changed forms under =3, plain and
      2 jitter seeds, plus the cut arm plain: 32 / 32 OWN-OK (res/rtl_suite.txt).
 4. **Q2, margins: yes, =3's regions need a per-storage bundling monitor before a board item, and regionmon as it stands is not
-   it** (see the OVERSTATED row).
+   it** (see the OVERSTATED row). Measured: on both =3 routes (image_resize s3, share_test_2 s3), =3's new region outputs
+   have positive margins with no change in an open latch. The thin region lines found are on lfsrfind s2, which =3 does
+   not change.
    - Own monitor, gen_linkmon.py, watches every bd_link and every bd_pipe stage of the decoded netlist at the SINK pins:
      - data at the latch LUT pins;
      - the request at the C-element pin, found from the decoded INIT;
@@ -127,6 +137,7 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
      | lfsrfind s2 x4 (shipped) max / min / worst | 10/10 | 374 / 1100; 113 / 327; 47 / 248 | 0 / 0 / **1 (n85_folink, +22 ps)** | 0 / 1 (n116, +11 ps) / 3 (to +361 ps) |
      | lfsrfind s2 x2 (tripcut_a's) max / min / worst | 10/10 | 1086 / 1665; 92 / 294; 197 / 137 | 0 | 0 / 0 / 1 (n54_folink, +129 ps) |
      | image_resize s3 (=3) max / min / worst | 2/2 (arrays) | 430 / 877; 400 / 595; **47 / 194** (the bd_pipe-fed n68 / n80 / n97 / n109: >= 405 / 595 at max / min; at worst n97 83 / 249, the others >= 213 / 576) | 0 | 0 / 0 / **n96_folink 10+ (+73 ps), bd_pipe n97 100+ (+18 ps)** |
+     | share_test_2 s3 (=3) max / min / worst | 3/3 (arrays) | 703 / 1866; 307 / 646; 167 / 821 (n104, bd_pipe). =3's new n99 / n67__1 / n67__2: >= 8630 / 10688, 3472 / 4144, 2873 / 3165 | 0 | 0 |
 
    - **research's own regionmon (unmodified, regionmon.sh) on the lfsrfind s2 routes** (res/regionmon_research/):
      - shipped x4: at max `ulink_n116_folink late=1 first-late=167`; at worst late on 4 links: n147 late=12 (first +33 ps),
@@ -144,7 +155,7 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
    - Inner stages of a bd_pipe (stage >= 1) show OPEN changes in every route, unmodified ones included (up to +1435 ps).
      That is the design: SDELAY is shorter, and the last stage's DELAY absorbs it. So a "LATE / OPEN = 0" rule belongs to
      stage 0 only.
-   - share_test_2 s3 (=3; the region-output bd_pipes n99 / n67__1 / n67__2 that regionmon does not watch): route from clean at HEAD running; own monitor to follow.
+   - share_test_2 s3 (=3), the route that carries =3's new bd_pipe-fed region outputs regionmon cannot see (n99 from the split-off uaddi3; n67__1 / n67__2 from uaddi6): own oracle 3 / 3 on the arrays at max / min / worst. Those three are wide (least MIN 2873 ps, ENMIN 3165 ps, at worst), and no stage-0 change lands in an open latch. Its non-region ulink_n109__1 / n103__1 are late at the request pin (to +206 ps), never open. So on the two =3 routes measured (image_resize, share_test_2), =3's own new region outputs are not the thin ones. What is missing is the coverage, not the margin.
 5. **Q3, X4_ALWAYS: same vectors, oracle, draw points and checks: CONFIRMED. Selection: real but small on the near-tie tested; the shipped gain shrinks on unseen draws.**
    - On all 12 x4all_a pairs, x2 and x4 used the same exp.txt and nvec, and the same 4 draw points (k = 10000 + 100 S + j,
      identical model lines). Both are judged by the same suite_one.sh: rule loop, fasm_equiv, ffmux, 4 draws.

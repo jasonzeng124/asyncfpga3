@@ -5394,3 +5394,24 @@ previous job): taken. Job ends 2026-12-14T21:32Z.
 - linkmon_sum.py REGION-OUT now follows fork `assign` aliases (as regout_cov2.py): adds bd_pipe-fed region outputs (lfsrfind
   n14 / trueResult_*, image_resize n80 / n109). Table numbers recomputed: lfsrfind x4 ENMIN max 1100, MIN min 113;
   image_resize max MIN / ENMIN 430 / 877 (n80). No new OPEN or LATE at stage 0.
+### progress 03:3x
+- share_test_2 s3 (=3) monitor, max / min / worst: own oracle 3 / 3 on the arrays each; =3's new region outputs n99 (split-off
+  uaddi3) / n67__1 / n67__2 (uaddi6 slices; bd_pipe, unwatched by regionmon): MIN >= 8630 / 3472 / 2873 ps, ENMIN >= 3165,
+  no stage-0 OPEN anywhere; region outputs overall least MIN / ENMIN 167 / 646 (n104 bd_pipe). Non-region n109__1 / n103__1
+  late at the request pin (to +206 ps), never open.
+- REPORT.md T264 section final (bottom line + OVERSTATED row first; template / fill / filler kept in audit/t264/).
+### STATE OF PLAY (T264, 2026-12-14T03:25Z)
+On-call request research/ONCALL/audit.md at 6ab8fa57ad (flow v29 candidate) ANSWERED in REPORT.md "ON CALL 2026-12-13 (2)":
+- OVERSTATED: regionmon's premise "every result leaves through a bd_fork onto a fork-output link": 198 / 422 region-output
+  storage stages in the composition's emissions are not watched (186 bd_pipe, 12 single-result bd_link); flow-added links
+  too (lfsrfind x2 n24__1_folink).
+- Q4 CONFIRMED (8 forms change, 39 byte-identical; 5 routes rebuilt from clean = farm byte for byte; table 0.878 / 0.985 /
+  0.891 recomputed). Q1b CONFIRMED (storage on every region input, 370 netlists, mutant control). Q1a / Q1c: 0 wrong /
+  hang from =3 (394 fuzz runs, 32 suite runs; kinds read only by union refusals; mis-assignment itself UNVERIFIED).
+- Q2: own all-storage monitor (sink pins, request- and enable-referenced), cross-checked against regionmon on the same
+  route; graded control shows a half-length line passes every results check; =3's new region outputs are wide on both
+  =3 routes; research's own regionmon gives late > 0 on lfsrfind s2 x2 and x4 (not =3).
+- Q3: same vectors / draws / checks CONFIRMED; near-tie gain partly selection (iterative_sqrt s3 0.977 -> 0.991 held out).
+- Nothing running. Scratch under /tmp/bot (worktrees rs / rc / rold / rmut / wt_comp_*; runs_comp_*; lm/; ho/) is not
+  needed for the answer; all evidence lines are in audit/t264/res/.
+Per PROGRAM.md's on-call rule this session ends here.
