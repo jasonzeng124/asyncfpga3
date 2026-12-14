@@ -14,9 +14,11 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
     no unit in between (directly, a slice, or through a fork's `assign` alias).
   - In the composition's 47 netlists, 422 such stages:
     - 224 match regionmon's pattern;
-    - **198 do not**: 186 bd_pipe stage-0s, and 12 bd_link fed by a single-result region's z_data net. One example is
-      lfsrfind s2 x2's ulink_n24__1_folink, fed by bdc_fused_ucmpi0's z_data: research's own regionmon run on that route
-      does not list it.
+    - **198 do not**: 186 bd_pipe stage-0s, and 12 bd_link fed by a single-result region's z_data through a fork alias
+      (branchloop, fold64 x4, nested_loop, video_filter).
+    - These counts are of the emission. The flow's iterations can add links: lfsrfind s2 x2's shipped route has
+      ulink_n24__1_folink, fed by bdc_fused_ucmpi0's z_data with no `_zdata[` bus, which its plain emission lacks.
+      research's own regionmon run on that route does not list it.
   - By bus, of 290 region result buses: 101 have a pattern link, 109 reach storage only through unwatched stages, and 80
     reach no storage directly (a steer / mux / op comes first).
   - In the cut netlists the split is 228 / 184, so the gap predates =3. =3 adds to it: share_test_2's ulink_n99 is now fed
@@ -61,11 +63,16 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
        storage and 1071 literal. None is neither.
    - Negative control: an emit.py mutant without rule 1 on region inputs is flagged (18 inputs on countloop x2, 13 on
      share_test_2).
-3. **Q1a, same-firing cycles: no wrong value or hang caused by =3 found (code argument + fuzz + suite).**
+3. **Q1a / Q1c, same-firing cycles and kinds: no wrong value or hang caused by =3 found (code argument + fuzz + suite).**
    - Code: the split only refuses unions (union_if, the sibling merge "all or none", the ring merge's same-kind targets).
      _fusion_deadlocks then walks the FINAL partition (uf, fork_owners, partial, the Emitter's mem_chain) as before, and
      falls back to base fusion on a self-wait. So the split adds no new kind of hazard; it gives the same check new
      partitions.
+   - Q1c (a kind mis-assigned): the class map is read in exactly three places: _UnionFind.union_if (refuse a cross-class
+     union), the sibling merge (all or none) and the ring merge (same-class targets). Nothing else (DELAY, storage, joins,
+     _fusion_deadlocks) reads it. So any assignment, right or wrong, only changes which unions are refused. The partition
+     it yields goes through the same deadlock check and rule 1 (Q1b), and a wrong kind can cost speed, not correctness:
+     CONFIRMED as a code property. Whether any kind IS mis-assigned on the suite was not measured: UNVERIFIED.
    - Kind ordering (S < C < O) is monotone along fusable / fork / br / buffer / cast edges under =3 (an O member is a
      singleton read component), so a region cannot reach a lower kind's region through members.
    - Fuzz test, the audit's fixtures (T262's kernels, own gcc oracle):
@@ -118,14 +125,14 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
      | collatz s1 max / worst | 17/17 | 10641 / 11278; 3472 / 3968 | 0 | 0 |
      | lfsrfind s2 x4 (shipped) max / min / worst | 10/10 | 374 / 1120; 123 / 327; 47 / 248 | 0 / 0 / **1 (n85_folink, +22 ps)** | 0 / 1 (n116, +11 ps) / 3 (to +361 ps) |
      | lfsrfind s2 x2 (tripcut_a's) max / min / worst | 10/10 | 1086 / 1665; 92 / 294; 197 / 137 | 0 | 0 / 0 / 1 (n54_folink, +129 ps) |
-     | image_resize s3 (=3) max / min / worst | 2/2 (arrays) | 647 / 1097; 400 / 595; **47 / 194** (the bd_pipe-fed n68 / n97: 405-1432 at max / min, 83 / 249 at worst) | 0 | 0 / 0 / **n96_folink 10+ (+73 ps), bd_pipe n97 100+ (+18 ps)** |
+     | image_resize s3 (=3) max / min / worst | 2/2 (arrays) | 647 / 1097; 400 / 595; **47 / 194** (the bd_pipe-fed n68 / n97: 405-1432 at max / min; at worst n97 83 / 249, n68 213 / 576) | 0 | 0 / 0 / **n96_folink 10+ (+73 ps), bd_pipe n97 100+ (+18 ps)** |
 
    - **research's own regionmon (unmodified, regionmon.sh) on the lfsrfind s2 routes** (res/regionmon_research/):
      - shipped x4: at max `ulink_n116_folink late=1 first-late=167`; at worst late on 4 links: n147 late=12 (first +33 ps),
        n116 1 (+500), n54 1 (+251), n85 1 (+515);
      - x2 (tripcut_a's route): at worst `ulink_n54_folink late=3 first-late=197`.
-     - The bench PASSes every time. By research's own tool and its own "late 0" standard, both routes fail. The 9 board_cut
-       routes are not representative of the suite.
+     - The bench PASSes every time. By research's own tool and its own "late 0" standard, both routes fail. The "late 0" measured on the 9
+       board_cut routes does not carry over to these.
    - On =3's image_resize, a bd_pipe-fed region output regionmon cannot see (n97) is late at the request pin at worst,
      100+ times. No change lands in an open latch, so this route is clean by ENMIN / OPEN but not by "late 0".
    - Non-region stage-0 links late at the request pin:
@@ -158,8 +165,9 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
        - Bundling (table above): lfsrfind s2's x4 has the thinner region-line margins. At worst, one stage-0 region-output
          change lands 22 ps inside the open latch. research's regionmon reports late on 1 link at max and 4 at worst (x2:
          1 link at worst). The x2 has no change in an open latch.
-       - So X4_ALWAYS can trade margin for speed where the old gate kept the x2. A check per shipped x4 (own monitor, or
-         regionmon with the coverage fixed) belongs in the gate, not only in the board item.
+       - X4_ALWAYS ships the x4 on speed alone. On lfsrfind s2 that is the route with the thinner region-line margins. A
+         bundling check per shipped route (own monitor, or regionmon with its coverage fixed) belongs in the gate, not only
+         in a board item.
 6. **Q5, other things holding back flow v29 or a board item:**
    - The table's missing rows (above). v29 over the suite needs countloop / fold64 / quadrec / twoloops / xorshift,
      share_test_2's 4th seed, and digitdiv / digitsum / single_loop.
