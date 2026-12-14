@@ -18337,3 +18337,22 @@ come.
 - v28 control's start test (v28 collatz s1, sdf 2327b33f) found a generator bug: uselect10's line has 1 element, and
   the half-line control aborted the monitor. Fixed: the half control is skipped, with a comment, for a line under 2
   elements. Rerunning.
+### progress 03:41 (filed sm_v29s1 (35 routes) and its control sm_v28s1 (item 73's 38 v28 routes): the stage monitor at max / min / worst. v28 collatz s1's start test: request-pin LATE on region stages already at max (to +603 ps), open 0, latch setup / hold >= 2044 / 769 ps)
+- v28 collatz s1 (sdf 2327b33f, trimmed fasm cd53f613, npnr_a18 8eb763d9512916cd): 55 stages (41 REGION, 14 PLAIN), 81
+  controls, bench PASS 17/17 at every corner.
+
+  | corner | late stages (latest) | open | least clmin | least holdmin | either / half late |
+  |---|---|---|---|---|---|
+  | max | 2: n91__0 / n91__1 (+603 ps) | 0 | 5854 | 2175 | 38/41, 36/40 |
+  | min | 2 (+271) | 0 | 2044 | 769 | 38/41, 37/40 |
+  | worst | 6 (+413) | 0 | 2729 | 1154 | 38/41, 37/40 |
+
+  - n91__1 at max: late to +603 ps after the request reached its controller, yet enmin 794 ps. The bits settle after
+    the request pin but before the enable reaches the latch: the controller's own delay and the enable's route cover
+    them.
+  - So request-pin LATE is the strictest view, and it is already on v28's routes. OPEN (after the enable rose, at the
+    latch pin) is the sender's-half measure; it is 0 here.
+  - `either` LATE on 38 / 41, not all: a region whose data settles before its own join cannot show it. My draft
+    prediction ("every REGION stage") was wrong before filing. Corrected to >= 90 % in both requests.
+- Filed research/cluster/requests/sm_v29s1.sh (array 35, cores 3, time 300) and sm_v28s1.sh (array 38, the control),
+  both tested locally with the committed tools (cmp-checked). Predictions in their headers.
