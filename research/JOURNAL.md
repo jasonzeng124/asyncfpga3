@@ -18650,3 +18650,4 @@ come.
   at META 0, then 1 and 2 on the passing ones. META 0: FAIL up to 18185, PASS from 18210. If the farm tasks time out, the
   local s1 row is fold64's Dynamatic x4 column.
 - PARTIAL row: 0.841 over 36 kernels (fold64 not in it: no Dynamatic x4 row yet).
+- 14:37: waiting on Dynamatic's fold64 x4 (farm u4b 13 / 17, status file from 08:02; local task 1's sweep 100 runs). comp4's farm tasks 1 / 5 not landed (digitdiv s1 covered locally). No audit answer.
