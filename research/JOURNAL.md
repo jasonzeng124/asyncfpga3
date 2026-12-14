@@ -18184,3 +18184,12 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   Every one is within its seeds' range.
 - Waiting on audit T264's answer and the edges (cut2 66 / 76, comp2 4 / 12, comp3 queued) before flow v29 and its board
   item.
+### progress 01:35 (sc_v29s1 / bp_v29s1 filed: the corner and back-pressure checks on the v29 composition's 32 unchecked seed-1 routes)
+- research/data/tripfuse/v29s1_list.txt: board_comp's 8 own routes and board_cutall's 24 arm + cut routes. Item 74's
+  collatz / collatz64 / sqrtsub s1 are the same sdfs and were checked in board_cut/checks.
+- Local start tests at b35df0a155, JOBS=2:
+  - sc task 3 (countloop s1, x4 =3): rebuilt at sdf 254909f6, trimmed fasm e4aa7797, matching tfedge_comp3's start test.
+  - bp task 25 (share_test_2 s1, =3): rebuilt at sdf 2ba955df. PASS at fast and mid, lost 0.
+- Filed before audit T264's answer. If the audit asks for a change, only the 8 board_comp routes can change; the other
+  24 are arm + cut routes (T263 SOUND).
+- These give the board item its trimmed fasm md5s and its corner / back-pressure rows.

@@ -6,7 +6,10 @@
 # points with the kernel's output acknowledge held 4 us from each rise.  Why: a fused region has one matched delay and
 # its results leave through fork-output links; =3 splits regions, X4_ALWAYS ships x4 forms the old gate never tried.
 # Body: bp_v28s1's, the list changed.  Time 440: bp_v28s1's 38 tasks took at most 8785 s.
-# LOCAL CHECK before filing: see the commit that moves this file into research/cluster/requests.
+# LOCAL CHECK before filing (this body + list + specs at b35df0a155, worktree /tmp/bot/bq/wt/bp29, npnr_a18
+#   8eb763d9512916cd, JOBS=2, 2026-12-14 01:18-01:35 UTC): TASK 25 share_test_2 s1 (=3, a local rerun's route): rebuilt at
+#   the spec's sdf 2ba955df, trimmed fasm 20daf219; PASS 3/3 at fast and mid, EQUIVALENT, runts 0/0/0; held 6, released 5,
+#   late 5, lost 0.
 # PREDICTION (written before filing): 32 / 32 rebuilt; PASS at both points on all 32; lost > 0 (reissued) only on kernels
 #   whose start waits on the end join (memory kernels with out0, as fill), as bp_v28s1.
 set -uo pipefail

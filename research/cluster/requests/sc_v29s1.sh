@@ -6,7 +6,10 @@
 # routes, board_cutall's 24 arm + cut routes; item 74's collatz / collatz64 / sqrtsub s1 are the same sdfs, checked).
 # Body: sc_v28s1's, the list changed.  Time 520: sc_v28s1's 38 tasks took at most 10341 s.
 # BQ_FASM_REPORT=1: the specs' FASM is the placeholder; each rebuild reports the trimmed fasm md5 (filled after the sdf check).
-# LOCAL CHECK before filing: see the commit that moves this file into research/cluster/requests.
+# LOCAL CHECK before filing (this body + list + specs at b35df0a155, worktree /tmp/bot/bq/wt/sc29, npnr_a18
+#   8eb763d9512916cd, JOBS=2, 2026-12-14 01:18-01:35 UTC): TASK 3 countloop s1 (x4, =3, search-phase BDC_FORK_OUT_LINK):
+#   rebuilt at the spec's sdf 254909f6, trimmed fasm e4aa7797 (tfedge_comp3's start test rebuilt the same fasm); the two
+#   points' GLS running at filing.
 # PREDICTION (written before filing): 32 / 32 rebuilt to their spec's sdf; PASS at both points, EQUIVALENT, on all 32;
 #   runts 0 / 0 / 0 on all but at most 2 memory routes (as sc_v28s1).
 set -uo pipefail
