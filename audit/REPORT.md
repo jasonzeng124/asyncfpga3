@@ -4,6 +4,119 @@ Auditor: independent audit session (see JOURNAL.md). Verdicts: CONFIRMED / REFUT
 Audited commits: passes 1-6 as per rows; pass 7 claude/formal 6863284, claude/research 4051359; pass 8 research 73b08ca; pass 9 formal 3e63dc1, research 072f5f9; pass 10 formal 84bc9e4, research 21cae6b.; pass 12 formal 1fd99ef0, research 034636b2; pass 13 (2026-10-30) formal 5a1ee8d2, research 4b922e9b; pass 14 (2026-10-31) formal 0780fd30, research a73267f8; pass 15 formal f40e003a; pass 16 formal 58251494; pass 17 formal 464c5ea7; pass 18 formal 2f2e632d; THE goal passes T1-T5 (formal a11503e9..6f094d32).; session 2026-11-13/14: research 3d04e32a -> 92602f01 (lever 5 collatz/collatz64, item 18 hold, full-range rule, items 22, fxf2/xf3), formal 8fd62f82 (unchanged); on call T259 (2026-12-08): research 28f18266cd (bdc as of 2d1b88e2a7 / 93885e7c9b); on call T262 (2026-12-13): research c27d149049 (bdc as of 48ddba26dc / b8e47a3f7d)
 Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), installed by audit/tools/install_lean.sh; Mathlib per their lake-manifest (rev 56a00585), built from source.
 
+## ON CALL 2026-12-13 (2): the flow v29 candidate's =3 split, X4_ALWAYS and comp_ab.py's table (T264; answers research/ONCALL/audit.md at 6ab8fa57ad; research HEAD f44e968341)
+
+**OVERSTATED (put first):**
+- **research/tools/regionmon/gen_region_mon.py's premise: OVERSTATED.**
+  - The claim: "every result leaves through a bd_fork onto a fork-output link, `bd_link ... ulink_<v>_folink
+    (.data_in(<r>_zdata[..]))`", and the monitor watches only those links.
+  - In the composition's 47 netlists (=3 / X4_ALWAYS, own emission), of 290 region result buses:
+    - 224 do leave that way;
+    - 14 go straight into a **bd_pipe**, which the monitor does not match. One of them is new under =3: share_test_2's
+      split-off region uaddi3 -> ulink_n99. The others are in image_resize (n68, n97), mul_example, vector_rescale and
+      video_filter;
+    - 175 go into a steer / mux / op with no link of their own. Their bundling constraint is met, or not, only at the
+      next storage.
+  - So a regionmon run on =3 routes says nothing about part of what =3 changes. audit/t264/regout_cov.py.
+
+**Verdicts:**
+1. **Q4, the table's assembly: CONFIRMED.**
+   - Own emission of all 47 suite kernel-forms: tripcut_a's env at 66ac848bb (the commit its 135 farm tasks ran at) against
+     the composition's env (+ BDC_TRIP_SPLIT=3) at HEAD.
+     - Exactly the 8 forms research names change: countloop x2 / x4, horner x2 / x4, image_resize, share_test_2, twoloops x4,
+       varshift x4.
+     - The other 39 emit byte-identically (header line dropped). auto.mlir is identical on all 47. HEAD without =3 equals
+       66ac848bb on all 47.
+   - compute_fusion reads only the graph and the env, not the link set. So every emission of a flow run has the same
+     partition, and the route follows.
+   - Flow code since 66ac848bb: only BDC_FORK_DEDUP (every line under its knob) and oshare.py's `_fd<j>` lookup.
+   - **Routes rebuilt from clean at HEAD with research's own request bodies, unmodified, in their own worktrees.** Each equals
+     the farm row byte for byte (sdf, P, lat_call_sum_ns):
+     - collatz s1: tripcut_a's stand-in. x4all_a body: sdf 1fbb40b9, P 24114, 10938 ns = tripcut_a t9 at 66ac848bb.
+     - image_resize s3: =3. x4all_a body: sdf 62960619, P 317712, 19176 ns = tripsplit3_a t71 at 88301d149.
+     - lfsrfind s2: X4_ALWAYS ships x4. x4 sdf 668a27e0, P 35000, 4542 ns; x2 5b55bbe9, 6078 ns = x4all_a t86.
+     - iterative_sqrt s3: x2 sdf 3aabacd4, 3966 ns = x4all_a t83.
+   - The farm agrees with itself across requests. x4all_a's x2 routes = tripcut_a's: iterative_sqrt 81 / 83 / 84,
+     lfsrfind 85-88, varshift 133 / 134. They also = tripsplit3_a's: horner 50-52, varshift 133 / 134.
+   - **Own recomputation of the table** (audit/t264/comp_own.py, raw result lines, task -> kernel / seed asserted on every
+     line): 26 kernels 4 / 4, comp / v28 **0.878**, comp / cut **0.985**, cut / v28 **0.891**, = research's. No composition
+     row is not PASS-clean.
+   - Caveats for the headline:
+     - The rows come from 3 commits plus local runs at 06a3b8a508 (tasks 72 / 113). This is shown harmless above.
+     - share_test_2 has 3 seeds: tripsplit3_a 114 never ran (FAILED in 8 s on the farm).
+     - countloop / fold64 / quadrec / twoloops / xorshift are pending.
+     - digitdiv / digitsum / single_loop are outside the table. The lap cut can change their sizing even though the arm does
+       not change their netlist, so "v29 over the suite" needs their rows too.
+2. **Q1b, storage on every region input: CONFIRMED.**
+   - Own check on the EMITTED netlist (storage_check.py, not bdc's link_sites): every data input of every bdc_fused_*
+     instance must be a bd_link / bd_pipe data_out or a literal (an assign chain ending in a constant).
+   - Results:
+     - 94 suite netlists (cut + comp): 1653 inputs, 1177 storage and 476 literal.
+     - 276 netlists of research's 181 fixtures (138 emit, TF and =3; 43 refuse in both arms, lsq): 4337 inputs, 3266
+       storage and 1071 literal. None is neither.
+   - Negative control: an emit.py mutant without rule 1 on region inputs is flagged (18 inputs on countloop x2, 13 on
+     share_test_2).
+3. **Q1a, same-firing cycles: IN PROGRESS: no wrong value or hang caused by =3 so far (tf128 x2_plain under =3 being rerun).**
+   - Code: the split only refuses unions (union_if, the sibling merge "all or none", the ring merge's same-kind targets).
+     _fusion_deadlocks then walks the FINAL partition (uf, fork_owners, partial, the Emitter's mem_chain) as before, and
+     falls back to base fusion on a self-wait. So the split adds no new kind of hazard; it gives the same check new
+     partitions.
+   - Kind ordering (S < C < O) is monotone along fusable / fork / br / buffer / cast edges under =3 (an O member is a
+     singleton read component), so a region cannot reach a lower kind's region through members.
+   - Fuzz test, the audit's 456 fixtures (T262's kernels, own gcc oracle):
+     - Which fixtures =3 changes was found with part_diff.py: bdc's own Emitter built up to compute_fusion, split off / on.
+       It agrees with the full emission on all 47 suite forms and all 138 emitting research fixtures (38 change, none
+       falls back).
+     - 197 of the 334 that emit change. tf96 x2_fmc: the arm falls back to base fusion, =3 fuses 27 regions.
+     - Full =3 emission + RTL (t262 harness, own verdict), plain and 30 % jitter j1: IN PROGRESS, 336 / 394 runs so far: 20 EMIT-REFUSED, 2 OWN-BAD, 12 OWN-INCOMPLETE, 300 OWN-OK, 2 WALLTIMEOUT. The non-OK lines are pre-existing (EMIT-REFUSED as TF: "a store and a result no call bounds"; OWN-INCOMPLETE tf13 / 112 / 255: T262's harness mismatch, arrays optimised out; OWN-BAD tf95: the same wrong word in BASE and TF, the oracle's UB, T263) except tf128 x2_plain (below).
+   - Suite (own oracle, suite_orc.py: the kernel's C with gcc on research's vectors): the 8 changed forms under =3, plain and
+     2 jitter seeds, plus the cut arm plain: 32 / 32 OWN-OK.
+4. **Q2, margins: yes, =3's regions need a per-storage monitor before a board item, and regionmon as it stands is not it**
+   (see the OVERSTATED row).
+   - Own monitor, gen_linkmon.py, watches every bd_link and every bd_pipe stage at the SINK pins:
+     - data at the latch LUT pins;
+     - the request at the C-element pin, found from the decoded INIT;
+     - each pin's interconnect source checked against the json driver.
+     Per stage it reports the least time the data was stable at a request rise (MIN), changes while the request was high
+     (LATE), and data bits going to or from x after reset (XCHG).
+   - **Results-only checks cannot see a short region line** (graded control: collatz s1 route at max, with uori2's 42-element
+     line acting as 21, t262/q3/sdf_shrink.py):
+     - research's gate PASS 17 / 17; own oracle PASS 17 / 17;
+     - the monitor: the region's stage-0 margins at n94 / n95 / n98_folink fall from 10.6-11.6 ns to 0 / 101 / 239 ps,
+       with 100+ late changes up to +33.9 ns (n94).
+     - At 4 elements the run hangs (own oracle 1 / 17) and the monitor shows 45 x changes on 15 stages.
+   - Unmodified routes:
+     - collatz s1 (max): own oracle 17 / 17. All 13 stage-0 MINs are positive (least 431 ps) with no late change; region
+       outputs 1.8-11.6 ns.
+     - image_resize s3 (=3), max / min: research's gate PASS (arrays); own monitor running.
+     - share_test_2 s3 (=3, the new bd_pipe-fed region output uaddi3 -> ulink_n99): route from clean running.
+   - Inner stages of a bd_pipe (stage >= 1) show late data in every route, unmodified ones included (up to +1484 ps; stage
+     0's latch output after stage 1's request). The last stage's DELAY absorbs it, so a LATE = 0 rule must apply to stage 0
+     (the producer's line) and not to inner stages.
+5. **Q3, X4_ALWAYS: same vectors, oracle, draw points and checks: CONFIRMED. Selection: IN PROGRESS.**
+   - On all 12 x4all_a pairs, x2 and x4 used the same exp.txt and nvec, and the same 4 draw points (k = 10000 + 100 S + j,
+     identical model lines). Both are judged by the same suite_one.sh: rule loop, fasm_equiv, ffmux, 4 draws.
+   - lat_call_sum_ns is the median over those 4 draws of each vector's latency, summed. The corner is the m50 draw model at
+     those points, not a fixed corner, and it is the same for both forms. Own recomputation from the run.logs at those
+     points: iterative_sqrt s3 x2 3966 ns = the farm.
+   - X4_ALWAYS (like the old gate) ships x4 on status=PASS alone. PASS does not require rule=clean (suite_one.sh: "the
+     static rule is a tool, not a gate"). Not observed: no PASS line in ~1,030 farm lines is not rule-clean. Requiring
+     rule=clean for the x4 to replace a clean x2 costs nothing.
+   - Selection risk:
+     - The choice and the reported latency come from the SAME 4 draws. Where the forms are near-tied, the shipped number
+       is the minimum of two: iterative_sqrt s1 / s3 at 0.99 / 0.98, and s4 where x4 was 2 % slower.
+     - The check: re-time both shipped routes at draw points the choice never saw (j = 5..8: m50's strata repeat, fresh
+       points), judged by the own oracle. iterative_sqrt s3 x2: 3966 ns at the choice's points, 3888 at 3 held-out points, own oracle 12 / 12 on each; x4 route rebuilding.
+     - Margins: the shipped x4 has a lower worst internal C-element margin (ceret FAST_MIN) than its own x2 in 7 / 10
+       pairs, e.g. lfsrfind s2 / s3: 216 / 221 against 313 / 306 ps. That is still inside the shipped population (tripcut_a
+       min 189, v27 194). Bigger netlists have more races, so the minimum falls. Own monitor on lfsrfind s2's x2 and x4 (max / min): running.
+6. **Q5, other things holding back flow v29 or a board item:**
+   - The table's missing rows (above). v29 over the suite needs countloop / fold64 / quadrec / twoloops / xorshift,
+     share_test_2's 4th seed, and digitdiv / digitsum / single_loop.
+   - A board item on =3 needs its region lines measured where the bits land, including bd_pipe-fed and no-link outputs.
+     A gate pass is not evidence of margin: the graded control passes every results check with half its line gone.
+   - tf128 x2_plain under =3 gave no result within the 2400 s wall limit, while BASE and TF pass (540-653 us simulated, 528-1529 s wall at T262 / T263 load). Rerun with 12000 s (and TF beside it, same load) running: slow or hung is not yet known.
+
 ## ON CALL 2026-12-13, follow-up: the Q1 fix, the const-op-const fix, and the bd_steer lap cut (T263; answers research/ONCALL/audit.md at b6c2437b32, changes 66f1082df3 / e0c79417c5 / c067baa937 / a767039339)
 
 **Verdicts:**
