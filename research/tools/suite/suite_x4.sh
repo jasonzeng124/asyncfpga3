@@ -61,6 +61,11 @@ L4=$(cat "$RUNS/suite/${K}_${S}_u4/result.txt" 2>/dev/null)
 st4=$(echo "$L4" | grep -o ' status=[^ ]*' | head -1 | cut -d= -f2)
 if [ "$st4" = PASS ] && [ "${X4_ALWAYS:-0}" = 1 ]; then
   l4=$(echo "$L4" | grep -o ' lat_call_sum_ns=[^ ]*' | head -1 | cut -d= -f2); l2=$(kv lat_call_sum_ns)
+  # a rule-CLEAN x2 is replaced only by a rule-clean x4 (audit T264 Q3, 2026-12-14: PASS does not require rule=clean in
+  # suite_one.sh; no farm PASS line was ever not clean, so this changes no shipped route so far)
+  r4=$(echo "$L4" | grep -o ' rule=[^ ]*' | head -1 | cut -d= -f2)
+  [ "$(kv rule)" = clean ] && [ "$r4" != clean ] \
+    && out "$L2 form=x2 oshare=$os x4=not-clean(rule=${r4:-none}) x4_lat_call_sum_ns=$l4 x4_sdf=$(echo "$L4" | grep -o ' sdf=[^ ]*' | head -1 | cut -d= -f2)"
   python3 -c "import sys; sys.exit(0 if float('$l4') < float('$l2') else 1)" 2>/dev/null \
     || out "$L2 form=x2 oshare=$os x4=slower x4_lat_call_sum_ns=$l4 x4_sdf=$(echo "$L4" | grep -o ' sdf=[^ ]*' | head -1 | cut -d= -f2)"
 fi

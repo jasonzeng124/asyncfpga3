@@ -18241,3 +18241,10 @@ come.
   3. Extend regionmon to every region-fed stage-0 (bd_pipe and fork alias), with the audit's graded control (half the
      region line) as its negative control.
   4. Run it on v29's seed-1 routes at the corners before the board item.
+### progress 02:29 (X4_ALWAYS: a rule-clean x2 is replaced only by a rule-clean x4, audit T264 Q3)
+- research/tools/suite/suite_x4.sh. No farm PASS line has ever been non-clean (the audit's count, ~1,030 lines), so no
+  shipped route changes.
+- test_suite_x4_always.sh has 2 new cases:
+  - clean x2 and faster non-clean x4 -> x2 "x4=not-clean(rule=E)";
+  - neither clean -> x4, as before.
+  - All 13 cases PASS on the new script; the new case FAILS on the old one.
