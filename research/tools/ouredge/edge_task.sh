@@ -124,9 +124,18 @@ judge() {   # judge RUNG META TBATCH_NS -> $O/g/RUNG_mMETA/verdict.txt
   mkdir -p "$W"
   if ! [ -s "$O/h/$r/md5.txt" ]; then echo "MKRUNG-FAILED $(tail -1 "$O/h_$r.txt")" > "$W/verdict.txt"; return 0; fi
   local pa=""; [ "$m" = 0 ] || pa="+META_SEED=$m"
-  ( [ -n "$ME" ] && export GATE_MEMEXP=$ME
-    GATE_PLUSARGS=$pa GATE_TBATCH=$3 "$R/research/tools/margin/margin_gate.sh" "$O/h/$r" "$K" "$R/$V" "$O/exp.txt" "$W/meas" "$OCOR" \
-      < /dev/null 2>&1 | tail -1 ) > "$W/verdict.txt"
+  # An EMPTY verdict is the judge failing, not the rung (2026-12-14: with many judges at once, xray's prjxray-db file
+  # lock timed out -- "ERROR TIMEOUT: could not lock file" in meas/xray.log -- and pass() read the empty line as a fail,
+  # stopping two local edges a rung early).  Re-judge it, up to 3 tries; a rung still empty after that fails as before.
+  local try
+  for try in 1 2 3; do
+    ( [ -n "$ME" ] && export GATE_MEMEXP=$ME
+      GATE_PLUSARGS=$pa GATE_TBATCH=$3 "$R/research/tools/margin/margin_gate.sh" "$O/h/$r" "$K" "$R/$V" "$O/exp.txt" "$W/meas" "$OCOR" \
+        < /dev/null 2>&1 | tail -1 ) > "$W/verdict.txt"
+    [ -s "$W/verdict.txt" ] && break
+    log "judge $r META $m: empty verdict, try $try ($(tail -1 "$W/meas/xray.log" 2>/dev/null | cut -c1-120))"
+    [ $try -lt 3 ] && { rm -rf "$W/meas"; sleep $((${OE_JUDGE_RETRY_SLEEP:-30} * try)); }
+  done
   grep -E '^(BENCHRES|RUNT|MEMPORT|RAMB18)' "$W/meas/env/run.log" > "$W/benchres.txt" 2>/dev/null
   find "$W/meas" -type f \( -name '*.vvp' -o -name 'netlist*.v' -o -name '*.sdf' -o -name '*.json' -o -name '*.fasm' \) -delete 2>/dev/null
   find "$W/meas" -type d -name fid -exec rm -rf {} + 2>/dev/null

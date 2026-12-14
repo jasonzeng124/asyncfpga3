@@ -514,8 +514,10 @@ Each ratio is the geomean of the per-seed lat_edge ratios over the seeds where a
   loop_path 1.020. Best: collatz64 0.709, ipow 0.795, iterative_division 0.795.
 - tfedge_cut1's prediction (0.95-1.05 per kernel, geomean ~1.00) fails on collatz / collatz64 / sqrtsub in the cut's
   favour.
-- Part cut2 (the other 76 routes, 20 x4) is filed. Its local cross-check, xorshift s1 x4, came out 1.048 of the arm's
-  edge: the cut's route failed its first trim step.
+- Part cut2 (the other 76 routes, 20 x4) is filed. Its local cross-check (xorshift s1 x4) is NOT an edge.
+  - ke1's GLS judge printed no verdict: its xray step timed out on the prjxray-db file lock, with many local judges at once.
+  - edge_task.sh read that as a fail. d1 passes at ~0.99 of the arm's edge (journal 12-14 00:4x).
+  - Farm edges have no empty verdicts (407 results scanned).
 
 ## Fork dedup (BDC_FORK_DEDUP=1, opt-in, 2026-12-13 18:30-19:00 UTC): one channel per fork into a fused region
 

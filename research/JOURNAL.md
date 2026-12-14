@@ -18154,3 +18154,13 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - The ValueError rungs (bench_gate's int('X', 16), deferred fix) are not this. Where all rungs ran (local), every one sits
   deeper than real FAILs with no PASS beyond it: X data, a failure. 74 farm edges stop at one; they stand.
 - Fix next: edge_task.sh re-judges a rung whose verdict is empty (up to 3 tries) and logs it.
+### progress 00:39 (edge_task.sh: an empty GLS verdict is re-judged, up to 3 tries; test fails on the old script)
+- research/tools/ouredge/edge_task.sh judge(): an empty verdict is a judge failure. It is logged with xray's last line,
+  meas/ is cleared, and the rung is re-judged after 30 / 60 s (OE_JUDGE_RETRY_SLEEP). After 3 empty tries the rung
+  fails, as before.
+- Behaviour is unchanged whenever a verdict is non-empty, which is every rung of the 407 farm edge results so far. Parts
+  already filed (cut2, comp2) run the old script; comp3 and later get the fix.
+- research/tools/ouredge/test_judge_retry.sh runs judge() against a stub margin_gate.sh:
+  - empty first, then PASS -> PASS after 2 calls;
+  - control, never a verdict -> empty after 3 calls.
+  - PASS on the new script. FAIL on the old one, which takes the first empty verdict.
