@@ -18297,3 +18297,22 @@ come.
   - lost > 0 (reissued) only on fill s1 (2 at each point), the memory kernel whose start waits on the end join.
   - Prediction held. Rows: research/data/tripfuse/checks_v29s1/.
 - image_resize s1 start test of stagemon_routes.sh: rebuild running.
+### progress 03:13 (v29 seed-1 specs: 32 FASMs filled from bp_v29s1's rebuilds, sc_v29s1's 27 so far agree; research/data/suite/board/v29 (35 specs) dry run 35 / 35, 277 calls, negative 0 of 2; sc_v29s1 27 / 27 PASS so far)
+- FASM: board_rebuild refuses a placeholder FASM ("NOT the bits judged"), as it should; the start test of
+  stagemon_routes.sh hit it. Filled the 24 board_cutall + 8 board_comp seed-1 specs from bp_v29s1's rebuilds (each at its
+  spec's sdf; if_convert's seed is 1001). sc_v29s1's 27 finished rebuilds give the same trimmed fasm on all 27; 5 to come.
+- research/data/suite/board/v29/: the 35 seed-1 specs of the v29 candidate composition (v29s1_all_list.txt), for the
+  board item. 8 are x4 (X4_ALWAYS: countloop, fold64, horner, iterative_sqrt, quadrec, twoloops, varshift, xorshift;
+  MLIR= frontend_u4).
+  - Dry run (BQ_MOCK=1 BQ_SKIP_REBUILD=1): 35 / 35 PASS, 277 calls, exit 0.
+  - Negative: MOCK_CORRUPT=1 on memsum_s1 + xorshift_s1: 0 of 2 ("odata ffff359b, the C says ffff359a"; "odata 2b1f4d62,
+    the C says 2b1f4d63"), exit 1. Logs in v29/dry_run.txt.
+- sc_v29s1 27 / 32: all PASS at slow (whole netlist, 24 ns) and fast, runts 0.
+- Not yet a board item: it waits for sc_v29s1's last 5 and the stage monitor on all 35 (sm_v29s1, to be filed after
+  its start test).
+- Rule reading (cells/verify/tighten.py): rule A times a fused region's request at its line's tail OUTPUT against its
+  data at the region's output pins. The data at the next stage's latch pins against that stage's enable (the "sender's
+  half", tighten.input_lead) is audited by no rule in the flow; only bdc/fusion_bench.py calls input_lead. The library's
+  contract lets data trail a request into a transparent latch (skew.py's header). But rule D / E downstream assume d was
+  stable when the latch opened (en -> Q). So OPEN at a stage-0 is margin taken from downstream checks, not a direct
+  fault. The stage monitor measures exactly this half.
