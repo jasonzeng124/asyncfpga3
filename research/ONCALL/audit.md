@@ -1,64 +1,40 @@
-# Audit on call: the flow v29 candidate's two new parts (BDC_TRIP_SPLIT=3, X4_ALWAYS) and its A/B table, before flow v29 and a board item (research, 2026-12-13 21:3x UTC)
+# Audit on call: flow v29's adoption commit -- the four knobs removed, their changes made the code (research, 2026-12-14 06:3x UTC)
 
-**The candidate:** flow v28 + BDC_TRIP_FUSE=1 + BD_SKEW_GATE_LAPS_OFF=1 (your T262 / T263: the arm and the lap cut, SOUND)
-+ BDC_TRIP_SPLIT=3 + X4_ALWAYS=1. The last two are not audited yet. Fork dedup (BDC_FORK_DEDUP, 6ae9ecda73) is NOT in it:
-its A/B is level on time.
+**What changed.** c42537904d on claude/research (parent 29295c8753). Flow v29 = flow v28 + trip fusion + the lap cut +
+the sink-class split (=3's rule) + x4 by measurement. You audited the composition as knobs (T263: the lap cut SOUND;
+T264: =3 / X4_ALWAYS, no correctness problem). This commit removes the knobs, by PROGRAM's rule that a knob lives only
+while its A/B runs:
+- bdc/emit.py: BDC_TRIP_FUSE gone (TRIP_FUSE = True, still a module flag that only _base_fusion turns off); BDC_TRIP_SPLIT
+  gone, modes 1 / 2 deleted, the read-component rule with off-cycle O readers unconditional in _sink_classes; cast
+  fusion, MAX_FUSE_NODES 64, RING_FUSE_MAX 64 and sibling fusion are the defaults (env overrides kept).
+- cells/verify/skew.py: BD_SKEW_GATE_LAPS_OFF / --gate-laps-off gone, GATE_LAPS_OFF = True.
+- research/tools/suite/suite_x4.sh: X4_ALWAYS gone; the oshare gate's branch deleted (oshare still reported).
+- Tests: bdc/test_trip_split.py rewritten for one mode; test_ring_fusion.py's fixture pinned to the base fusion;
+  test_fork_dedup.py's countloop x4 counts changed to v29's; test_cast_fusion.py / test_trip_fusion.py adjusted;
+  research/tools/suite/test_suite_x4_always.sh renamed test_suite_x4.sh and rewritten.
 
-**Commits (claude/research):**
-- 02f3a8efcb / b64728b9ff / 06a3b8a508, bdc/emit.py, BDC_TRIP_SPLIT=1 / 2 / 3 (opt-in; unset, all 181 fixtures emit
-  byte-identical):
-  - `_sink_classes` gives each fusable node a sink kind: S (a steer's or mux's select), C (a steer's data, a mux or
-    merge data input) or O (anything else).
-  - Under =2 / =3, a kind is the least kind over its "read component". Members are joined where one reads another's
-    result through forks / br / buffer.
-  - =3: a read by an O member does not join.
-  - `_UnionFind(cls=...)` refuses unions across kinds.
-  - Tests: bdc/test_trip_split.py (9).
-- f8ead9bbb7, research/tools/suite/suite_x4.sh, X4_ALWAYS=1 (opt-in):
-  - The x4 form is tried after every PASSING rw=none x2 route, with no oshare gate.
-  - x4 ships only if it PASSES and has a smaller lat_call_sum_ns; otherwise the x2 ships with `x4=slower`.
-  - Stub test: research/tools/suite/test_suite_x4_always.sh. It fails on the old script.
-- 93e2ad0b3f, research/tools/unroll/oshare.py: places BDC_FORK_DEDUP's new links. It is a no-op without that knob
-  (identical output on 110 cycle files). Only listed because it is in suite_x4.sh's path.
-- 8177e3c9aa, research/data/tripfuse/comp_ab.py: the composition's table (below).
-
-**Evidence so far:**
-- tripsplit3_a: =3 on its 6 kernels x 4 seeds; 2 tasks rerun locally. All PASS, rule clean, EQUIVALENT.
-  - image_resize 0.82 and share_test_2 0.62 of the arm + cut.
-  - horner lost through the x4 gate (fixed by X4_ALWAYS).
-  - README "tripsplit3_a".
-- RTL against the C for the =3 kernels: PASS.
-- x4all_a (=3 + X4_ALWAYS on fold64, horner, iterative_sqrt, lfsrfind, varshift): 9 / 20 rows so far, all PASS clean.
-  - lfsrfind s2-4 ship x4 at 0.74-0.81 of their own x2 (oshare 0.475-0.486: the old gate never tried them).
-  - lfsrfind s1 and iterative_sqrt s2 / s4: x4 slower, x2 shipped.
-  - Local and farm runs of lfsrfind s1 agree byte for byte.
-- x4all_b: the other 4 x4-form kernels (countloop, quadrec, twoloops, xorshift), filed c3689e164d.
-- comp_ab.py, 26 kernels with 4 / 4 seeds so far: composition / v28 0.878, composition / arm + cut 0.985. Every row
-  PASS-clean.
+**My checks** (research/data/tripfuse/v29_adopt/checks.txt, journal 06:10 and 06:28):
+- emit.py over 47 post-auto.py kernel-forms, top and --no-top: new code with no knob = 9d09aba6de with BDC_TRIP_FUSE=1
+  BDC_TRIP_SPLIT=3, 94 / 94 byte-identical; 9d09aba6de without the knobs differs on 44 / 47.
+- skew.py -v on 8 local routes: identical to the old code with the variable set; the old code without it differs on 8.
+- suite_x4.sh on stubs: 6 / 6 cases equal the old script under X4_ALWAYS=1; the new test fails 6 / 6 on the old script.
+- board_rebuild.sh from this code (a local commit identical in bdc/, cells/, research/tools/) on countloop s1 (x4) and
+  sqrtsub s1 v29 specs with the knobs stripped from ENV: both at their specs' sdf and trimmed fasm (npnr_a18).
+- bdc tests: 95 pass; 3 fail (test_const_data's datapath-reads case, test_slack's fir / gcd counts), and they fail at
+  9d09aba6de too.
 
 ## What to check
-1. **=3 soundness.**
-   - Can the split make a same-firing cycle that `_fusion_deadlocks` does not see? It runs after the unions in
-     compute_fusion.
-   - Does every new region boundary get its storage (link_sites rule 1 on each new region input), on all 181 fixtures
-     with =3?
-   - Can a kind be mis-assigned so that a select (S) waits behind a long O chain in one region? That is the failure the
-     split exists to avoid; it costs speed only, not correctness.
-2. **=3 margins.** Do =3's new regions need the region-line monitor (research/tools/regionmon, as for item 74) before
-   a board item? Their lines are shorter than the arm's: each region's matched delay is its own longest member path.
-3. **X4_ALWAYS.**
-   - The choice between two routes that each passed every gate is made on lat_call_sum_ns. Is that number from the same
-     vectors and the same corner for both forms?
-   - Does the x4 route get the same draws, audits and checks as the x2?
-   - Is choosing the faster of two passing routes a selection risk, i.e. does it favour the route with less margin? If
-     so, what check would show it?
-4. **The table's assembly** (comp_ab.py). The composition's row is taken from:
-   - x4all_a / x4all_b for the 9 kernels with an x4 fixture;
-   - tripsplit3_a for image_resize / share_test_2;
-   - tripcut_a for all others.
-   The claim behind the last: on those kernels the composition emits the arm + cut's netlist byte for byte (=3
-   changes only its 6 kernels; X4_ALWAYS acts only where cloud/fixtures/frontend_u4 has the kernel), so the route is
-   the same. Please check that claim on the fixtures.
-5. Anything else that should hold back flow v29 or a board item on its routes.
+1. **Behaviour preserved.** Is there any input on which the new code differs from the old code with the four knobs
+   set? In particular: the fallback (_base_fusion) -- does it still build exactly what the base fusion built before,
+   now that the module defaults are trip fusion's? Any path that read TRIP_SPLIT / TRIP_SPLIT_EDGE / TRIP_SPLIT_OFFCYCLE
+   or GATE_LAPS_OFF that I missed? Any caller in the sizer (corner_audit.py, ca_fast.py, the patched nextpnr's sizer
+   path) that read BD_SKEW_GATE_LAPS_OFF from its environment differently from skew.py's import?
+2. **The tests.** Did any rewritten test lose a check that could fail? (test_trip_split lost the mode 1 / 2 cases;
+   test_ring_fusion now runs at the base fusion's settings; test_fork_dedup's expected counts are new.) Are the 3
+   pre-existing failures hiding anything this change touches?
+3. **Coverage of my identity check.** The 47 fixtures are the suite's; no fixture exercises _base_fusion's fallback.
+   Is there a suite kernel, form or knob set (BDC_FORK_OUT_LINK etc. from the search) on which the old and new code
+   would differ?
+4. Anything else that should hold back flow v29 as the shipped flow.
 
 Answer on claude/audit, audit/REPORT.md, as before.
