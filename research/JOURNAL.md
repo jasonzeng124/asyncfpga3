@@ -18164,3 +18164,10 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   - empty first, then PASS -> PASS after 2 calls;
   - control, never a verdict -> empty after 3 calls.
   - PASS on the new script. FAIL on the old one, which takes the first empty verdict.
+### progress 00:52 (tfedge_comp3 filed: the edge on 13 more new x4 routes of the composition; x4all_a done, x4all_b 15 / 16)
+- x4all_a's last 5: fold64 s2-4, horner s1, varshift s3. x4all_b's 8: countloop s1-4, twoloops s1-4.
+- x4all_b's quadrec s2-4 and xorshift s1-4 ship tripcut_a's own x4 sdfs, so their edge is tfedge_cut2's.
+- Local start test, task 6 (countloop s1: x4all_b's env, =3's x4 emission, search-phase BDC_FORK_OUT_LINK):
+  board_rebuild OK at sdf 254909f6.
+- comp3 runs edge_task.sh with the empty-verdict re-judge.
+- Left: quadrec s1 (x4all_b 105). =3 does not change quadrec's emission, so expect tripcut_a's sdf; edge_comp.py checks it.

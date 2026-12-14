@@ -1,11 +1,15 @@
 #!/bin/bash
-#CLUSTER array=1-12 cores=2 mem=16G time=400
+#CLUSTER array=1-13 cores=2 mem=16G time=400
 # tfedge_comp3 (2026-12-14 by research): OUR GLS edge (research/tools/ouredge/edge_task.sh) on the flow v29 candidate
-# composition's other new x4 routes: x4all_a's last 5 (fold64 s2-4, horner s1, varshift s3) and x4all_b's 7 landed by
-# 00:3x UTC (countloop s1-4, twoloops s1-3); research/data/tripfuse/board_comp, mk_comp_specs.sh.  x4all_b's quadrec /
+# composition's other new x4 routes: x4all_a's last 5 (fold64 s2-4, horner s1, varshift s3) and x4all_b's 8 landed by
+# 00:5x UTC (countloop s1-4, twoloops s1-4); research/data/tripfuse/board_comp, mk_comp_specs.sh.  x4all_b's quadrec /
 # xorshift rows ship tripcut_a's own x4 sdfs (their edge is tfedge_cut2's).  Body: tfedge_comp2's but for PART.
 # Time 400: as tfedge_comp2 (these kernels' edges took up to 7786 s).
-# LOCAL CHECK before filing: see the commit that moves this file into research/cluster/requests.
+# LOCAL CHECK before filing: task 6 (countloop s1: x4all_b's part env, =3's x4 emission, the search phase's
+# BDC_FORK_OUT_LINK), this file in worktree /tmp/bot/bq/wt/comp3 at e554a79b08 (build/frontend copied from its
+# cloud/fixtures/frontend), nextpnr 8eb763d9512916cd: board_rebuild OK at the spec's sdf 254909f6 (trimmed fasm e4aa7797).
+# twoloops s4 (task 13) was added after that test, from the same recipe (sdf 2e692f0a).  Runs edge_task.sh with the
+# empty-verdict re-judge (5a79d20937); cut2 / comp2 run it without (no empty verdict in 407 farm results).
 # PREDICTION (written before filing): EDGE or EDGE-AT-FLOOR, no REBUILD-FAILED.  As tfedge_comp2: per kernel the
 #   composition / arm at the edge within 0.07 of its value at ship (comp_ab, of the arm + cut: countloop ~0.79,
 #   twoloops ~0.98, fold64 ~0.83, horner ~0.89, varshift ~0.79).
