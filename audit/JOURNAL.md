@@ -5338,7 +5338,7 @@ previous job): taken. Job ends 2026-12-14T21:32Z.
 - iterative_sqrt s3 x2 at the choice's draws 10301-04: lat_call_sum_ns 3966 = farm (own computation from run.logs), own
   oracle 12 / 12 on each; held-out 10305-07: 3888, 12 / 12. x4 route still building.
 - image_resize s3 (=3): research's gate PASS at max and min (arrays); own monitor running.
-### progress 01:1x
+### progress 00:5x
 - Monitor on image_resize s3 (=3), max / min (NRUNS 3, arrays read back, own oracle on the arrays): PASS 2 / 2 both; 44
   stage-0 stages all positive (least 193 / 66 ps), the region outputs incl. the bd_pipe-fed n68 / n97 546-1432 ps, no
   stage-0 late change except ulink_n38__1/3/4 (a 5-way fork of ucontrol_merge1_olink's index bit, no region): stable 10-30 ns
@@ -5356,3 +5356,20 @@ previous job): taken. Job ends 2026-12-14T21:32Z.
   (research's adversarial one for region lines) added for collatz, image_resize s3, lfsrfind x2 / x4.
 - Killed 4 T262 frontend jobs (tf2 / 101 / 231 / 233, dynamatic-opt stuck 3 h 19 m at ~80 % CPU each; they have no fixture
   and are not in the fuzz).
+### progress 01:1x
+- Fuzz complete: 394 runs (197 =3-changed fixture-forms x plain / j1): 356 OWN-OK, 22 refused as TF refuses (11 forms), 12
+  T262 harness mismatch, 2 tf95 (pre-existing oracle UB), 2 tf128 wall timeouts under load -> rerun 12000 s: plain OWN-OK
+  (2389 s, same netlist; TF beside it 2419 s, identical); j1 rerunning.
+- **REGION-OUT tag fixed** (linkmon_sum.py): only stages fed by a bdc_fused_* result. Earlier summaries tagged any `.z_data`
+  driver (bd_mux too): collatz n9 / n13 and lfsrfind x2 n20__0_folink are mux outputs, not region outputs. Report fixed.
+- **OVERSTATED row recounted** (regout_cov2.py, follows fork `assign` aliases; regout_cov.py mixed links and buses): comp
+  netlists, 422 region-output storage stages, 224 regionmon-pattern, 198 not (186 bd_pipe, 12 bd_link fed by a single-
+  result z_data); cut 228 / 184. =3's new ones on share_test_2: n99 (now uaddi3's z_data), n67__1 / n67__2.
+- Enable-referenced monitor results: collatz s1 unmodified stage-0 OPEN 0 (max, worst); graded control OPEN 100+ at the
+  region's outputs (ENMIN 13 / 60 / 180 ps); lfsrfind x4 (shipped) worst: 1 OPEN at n85_folink (+22 ps); x2 none.
+- Cross-check: research's regionmon vs own on collatz s1 (same SDF): max 11134 / 10243 / 10264 vs 11611 / 10827 / 10641;
+  worst 3887 / 3674 / 3232 vs 4141 / 4006 / 3472 (n94 / n95 / n98).
+- research's own regionmon (unmodified) on lfsrfind s2: x4 max n116 late=1; x4 worst late on n147 (12) / n116 / n54 / n85;
+  x2 worst n54 late=3. Bench PASS each time. Their "late 0" holds on the 9 board_cut routes, not here.
+- REPORT.md T264 section rewritten with these (interim: image_resize enable run, share_test_2 route, iterative_sqrt x4
+  held-out pending).

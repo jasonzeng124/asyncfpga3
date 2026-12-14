@@ -53,10 +53,14 @@ xch = {}
 for m in re.finditer(r"^LINKMON XCHG (\S+) ", txt, re.M):
     xch[m.group(1)] = xch.get(m.group(1), 0) + 1
 reg = set()
-if bv:
+if bv:   # a stage is a REGION-OUT only if its data comes from a bdc_fused_* instance (its <r>_zdata bus or its z_data net)
     src = open(bv).read()
+    fz = set()
+    for body in re.findall(r"\bbdc_fused_\w+\s*(?:#\((?:[^()]|\([^()]*\))*\))?\s*\w+\s*\((.*?)\);", src, re.S):
+        fz.update(re.findall(r"\.z_data\((\w+)", body))
     for name, d in re.findall(r"(?:bd_link|bd_pipe)\s*#\((?:[^()]|\([^()]*\))*\)\s*(\w+)\s*\(.*?\.data_in\(([^)]*)\)", src, re.S):
-        if "_zdata" in d or re.search(r"\.z_data\(%s\)" % re.escape(d.strip()), src):
+        d = d.strip()
+        if "_zdata" in d or re.sub(r"\[.*", "", d) in fz:
             reg.add(name)
 print("%s own-oracle %s | bench_gate: %s" % (col, own, bg))
 print("%s monitored stages with a MIN line: %d; with late changes: %d; with a change while the latch was open: %d; with a data bit going to / from x after reset: %d (%s)"
