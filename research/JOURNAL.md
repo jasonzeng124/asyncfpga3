@@ -18589,3 +18589,8 @@ come.
 - Form-matching: on horner s2-4 / iterative_sqrt s3 / varshift s2-3 the x4 input is the slower one for Dynamatic
   (x4 / x2 1.01-1.12), so table_v29best.txt (Dynamatic's faster form) is the check that the headline does not lean on it.
 - PARTIAL (12 of ours, 5 of Dynamatic's rows not landed): ours / Dynamatic at the GLS edge 0.856 over 35 kernels.
+### progress 08:15 (tfedge_comp4 7 / 12 EDGE; dynedge38_u4b 13 / 17; PARTIAL v29 headline 0.841 over 36 kernels)
+- comp4 (edge / ship): digitdiv s2 0.860, digitsum s2-4 0.860 / 0.871 / 0.862 (predicted 0.85-0.95: in; digitdiv s2 and
+  digitsum s2 at the same rung d4, as predicted); single_loop s1-4 0.968 / 0.987 / 0.956 / **0.921** (predicted
+  0.93-1.00: s4 just under). All EDGE, ke ok, no REBUILD-FAILED.
+- PARTIAL (5 of ours, 4 of Dynamatic's rows not landed): **0.841 over 36 kernels** (table_v29s.txt).
