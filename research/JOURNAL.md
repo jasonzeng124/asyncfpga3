@@ -18193,3 +18193,7 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - Filed before audit T264's answer. If the audit asks for a change, only the 8 board_comp routes can change; the other
   24 are arm + cut routes (T263 SOUND).
 - These give the board item its trimmed fasm md5s and its corner / back-pressure rows.
+### progress 01:39 (sc_v29s1's local start test, countloop s1 x4 under =3: PASS at slow and fast, runts 0)
+- slow (x 1.0, lines 0.854): PASS 10 / 10, EQUIVALENT, runts 0 on 827 nets, narrowest 3065 ps. Whole netlist at 24 ns
+  and gsplit at 12 ns: PASS.
+- fast (x 0.046, lines 0): see the rows file. One route; the farm's 32 decide.
