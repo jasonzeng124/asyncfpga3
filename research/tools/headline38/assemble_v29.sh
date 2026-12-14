@@ -29,7 +29,8 @@ X4 = {"countloop", "fold64", "horner", "iterative_sqrt", "lfsrfind", "quadrec", 
 S3 = {"image_resize", "share_test_2"}
 U4S = {"countloop", "xorshift", "twoloops", "quadrec"}
 # farm tasks with no result, rerun locally (the request's body at a later commit; research/JOURNAL.md says why)
-LOCAL = {("comp2", 1): "research/data/tripfuse/local_comp2_t1/result.txt"}   # fold64 s1 x4: preempted, then TIMEOUT
+LOCAL = {("comp2", 1): "research/data/tripfuse/local_comp2_t1/result.txt",   # fold64 s1 x4: preempted, then TIMEOUT
+         ("comp4", 1): "research/data/tripfuse/local_comp4_t1/result.txt"}   # digitdiv s1: insurance, farm task near its limit
 keys = "status kernel seed edge first_fail removed lat_ship lat_edge ratio cyc_ship cyc_edge ship_repro ke nextpnr runs".split()
 
 

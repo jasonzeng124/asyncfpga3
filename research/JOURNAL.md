@@ -18611,3 +18611,8 @@ come.
 - 10:58: waiting. fold64 s1's local edge rerun in ke step 2 (rule-guided trims; corner_audit running). comp4 10 / 12, dynedge38_u4b 13 / 17. No audit answer.
 - 11:38: fold64 s1's local edge rerun: ke done (3 steps), ship GLS PASS 10 / 10, 878 cycles (11:26), rungs running. comp4 10 / 12, dynedge38_u4b 13 / 17. No audit answer.
 - 12:19: fold64 s1 local edge: ke1 PASS 841 cycles, d4 PASS 788, d5 FAIL 6 / 10 (edge near d4, confirmations running). comp4 10 / 12, dynedge38_u4b 13 / 17. No audit answer.
+- 12:20: comp4's tasks 1 / 5 (digitdiv s1, digitsum s1) still RUNNING at ~5.5 h of their 400 min (the farm's status file
+  is from 09:34; others took 0.7-2.8 h), as fold64 s1 before its TIMEOUT. digitsum is digitdiv's circuit (table38 --same:
+  one row per seed), so one of them covers seed 1: insurance rerun of digitdiv s1 locally (worktree /tmp/bot/wt_c4r at
+  59cb4d4acd, JOBS=3, nextpnr 8eb763d9512916cd checked); stopped if the farm's lands first.
+  assemble_v29.sh takes a local result only where the farm task has none.
