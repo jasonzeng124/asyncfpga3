@@ -5387,3 +5387,10 @@ previous job): taken. Job ends 2026-12-14T21:32Z.
   the near-tie's gain by ~1.4 points; x4 is not slower.
 - tf128 x2_plain =3 j1 rerun (12000 s): OWN-OK. tf128 was slow under load, not hung. Fuzz: 0 caused by =3.
 - Report filled (Q3 selection, tf128, sqrt route). Pending: share_test_2 s3 route (it 1 building) + own monitor.
+### progress 03:2x
+- share_test_2 s3 (t115) rebuilt from clean with tripsplit3_a's body at HEAD: = farm (sdf b78570a8, P 23715, 3888 ns).
+  Own monitor (max / min / worst; arrays read back; own oracle = farm memexp) running; its map covers ulink_n99 / n67__1 /
+  n67__2 (both stages each), 62 stages, 0 incomplete.
+- linkmon_sum.py REGION-OUT now follows fork `assign` aliases (as regout_cov2.py): adds bd_pipe-fed region outputs (lfsrfind
+  n14 / trueResult_*, image_resize n80 / n109). Table numbers recomputed: lfsrfind x4 ENMIN max 1100, MIN min 113;
+  image_resize max MIN / ENMIN 430 / 877 (n80). No new OPEN or LATE at stage 0.

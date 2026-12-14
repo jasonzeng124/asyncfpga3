@@ -58,9 +58,17 @@ if bv:   # a stage is a REGION-OUT only if its data comes from a bdc_fused_* ins
     fz = set()
     for body in re.findall(r"\bbdc_fused_\w+\s*(?:#\((?:[^()]|\([^()]*\))*\))?\s*\w+\s*\((.*?)\);", src, re.S):
         fz.update(re.findall(r"\.z_data\((\w+)", body))
+    for body in re.findall(r"\bbdc_fused_\w+\s*(?:#\((?:[^()]|\([^()]*\))*\))?\s*\w+\s*\((.*?)\);", src, re.S):
+        fz.update(re.findall(r"\.zdata\((\w+)", body))
+    alias = dict(re.findall(r"^\s*assign\s+(\w+)\s*=\s*(\w+)(?:\[[^\]]*\])?\s*;", src, re.M))   # a fork's outputs
+    def root(x):
+        for _ in range(20):
+            if x not in alias: break
+            x = alias[x]
+        return x
     for name, d in re.findall(r"(?:bd_link|bd_pipe)\s*#\((?:[^()]|\([^()]*\))*\)\s*(\w+)\s*\(.*?\.data_in\(([^)]*)\)", src, re.S):
         d = d.strip()
-        if "_zdata" in d or re.sub(r"\[.*", "", d) in fz:
+        if "_zdata" in d or root(re.sub(r"\[.*", "", d)) in fz:
             reg.add(name)
 print("%s own-oracle %s | bench_gate: %s" % (col, own, bg))
 print("%s monitored stages with a MIN line: %d; with late changes: %d; with a change while the latch was open: %d; with a data bit going to / from x after reset: %d (%s)"

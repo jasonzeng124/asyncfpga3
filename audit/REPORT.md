@@ -41,6 +41,7 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
      the farm row byte for byte (sdf, P, lat_call_sum_ns; res/routes_done.txt):
      - collatz s1: tripcut_a's stand-in. x4all_a body: sdf 1fbb40b9, P 24114, 10938 ns = tripcut_a t9 at 66ac848bb.
      - image_resize s3: =3. x4all_a body: sdf 62960619, P 317712, 19176 ns = tripsplit3_a t71 at 88301d149.
+     - share_test_2 s3: =3. tripsplit3_a body: sdf b78570a8, P 23715, 3888 ns = tripsplit3_a t115 at 88301d149.
      - lfsrfind s2: X4_ALWAYS ships x4. x4 sdf 668a27e0, P 35000, 4542 ns; x2 5b55bbe9, 6078 ns = x4all_a t86.
      - iterative_sqrt s3: x2 sdf 3aabacd4, 3966 ns = x4all_a t83. Its x4: sdf 63bdc192, 3876 ns = x4all_a t83.
    - The farm agrees with itself across requests. x4all_a's x2 routes = tripcut_a's: iterative_sqrt 81 / 83 / 84,
@@ -102,7 +103,7 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
      - ENMIN / OPEN: data stable time when the latch opened, and changes while it was open. A LATE change that is not OPEN
        never passed the latch.
      - XCHG: data bits going to or from x after reset.
-     - REGION-OUT: the stage is fed by a bdc_fused_* result.
+     - REGION-OUT: the stage is fed by a bdc_fused_* result (directly, a slice, or through a fork's `assign` alias).
    - **It agrees with research's regionmon on the same route** (collatz s1, SDF 1fbb40b9 = research's board_cut
      collatz_s1.spec; theirs at the driver pins, mine at the sink pins):
 
@@ -123,9 +124,9 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
      | route | own oracle | stage-0 region outputs: least MIN / ENMIN (ps) | stage-0 OPEN | stage-0 LATE (request pin) |
      |---|---|---|---|---|
      | collatz s1 max / worst | 17/17 | 10641 / 11278; 3472 / 3968 | 0 | 0 |
-     | lfsrfind s2 x4 (shipped) max / min / worst | 10/10 | 374 / 1120; 123 / 327; 47 / 248 | 0 / 0 / **1 (n85_folink, +22 ps)** | 0 / 1 (n116, +11 ps) / 3 (to +361 ps) |
+     | lfsrfind s2 x4 (shipped) max / min / worst | 10/10 | 374 / 1100; 113 / 327; 47 / 248 | 0 / 0 / **1 (n85_folink, +22 ps)** | 0 / 1 (n116, +11 ps) / 3 (to +361 ps) |
      | lfsrfind s2 x2 (tripcut_a's) max / min / worst | 10/10 | 1086 / 1665; 92 / 294; 197 / 137 | 0 | 0 / 0 / 1 (n54_folink, +129 ps) |
-     | image_resize s3 (=3) max / min / worst | 2/2 (arrays) | 647 / 1097; 400 / 595; **47 / 194** (the bd_pipe-fed n68 / n97: 405-1432 at max / min; at worst n97 83 / 249, n68 213 / 576) | 0 | 0 / 0 / **n96_folink 10+ (+73 ps), bd_pipe n97 100+ (+18 ps)** |
+     | image_resize s3 (=3) max / min / worst | 2/2 (arrays) | 430 / 877; 400 / 595; **47 / 194** (the bd_pipe-fed n68 / n80 / n97 / n109: >= 405 / 595 at max / min; at worst n97 83 / 249, the others >= 213 / 576) | 0 | 0 / 0 / **n96_folink 10+ (+73 ps), bd_pipe n97 100+ (+18 ps)** |
 
    - **research's own regionmon (unmodified, regionmon.sh) on the lfsrfind s2 routes** (res/regionmon_research/):
      - shipped x4: at max `ulink_n116_folink late=1 first-late=167`; at worst late on 4 links: n147 late=12 (first +33 ps),
