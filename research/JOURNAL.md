@@ -18197,3 +18197,16 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - slow (x 1.0, lines 0.854): PASS 10 / 10, EQUIVALENT, runts 0 on 827 nets, narrowest 3065 ps. Whole netlist at 24 ns
   and gsplit at 12 ns: PASS.
 - fast (x 0.046, lines 0): see the rows file. One route; the farm's 32 decide.
+### progress 02:23 (farm confirms the 00:38 correction; edges so far: the composition 0.901 of v28 at the GLS edge over 32 kernels; checks clean so far)
+- tfedge_cut2 task 73 (xorshift s1, the arm + cut):
+  - EDGE at d1, 7416 ns = 0.994 of the arm's edge.
+  - ke1 PASSES 19 / 19 on the farm. Locally its judge had timed out on the prjxray-db lock.
+- Edge snapshots (edge_cut_partial_0222.txt, edge_comp_partial_0222.txt):
+  - the arm + cut over 34 kernels: 0.942 of the arm, 0.946 of v28; 136 EDGE, none at the floor;
+  - the composition over 32 kernels: 0.902 of the arm, 0.901 of v28, 0.959 of the arm + cut.
+  - Composition / arm at the edge, for the comp2 / comp3 prediction (within 0.07 of ship): share_test_2 0.624,
+    image_resize 0.789, countloop 0.822, varshift 0.897 (3 seeds), lfsrfind 0.901, horner 0.919 (3).
+  - Still out: fold64, twoloops and 2 other own routes; video_filter's cut2 tasks.
+- sc_v29s1 16 / 32, bp_v29s1 26 / 32. Every landed route PASSes at both points.
+  - fill s1 lost 2 / reissued 2, as v28's fill s1 and as predicted.
+- Earlier, sc's local start test fast point: PASS 10 / 10, narrowest 1195 ps.
