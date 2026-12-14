@@ -18569,3 +18569,13 @@ come.
 - In flight: farm dynedge38_u4b (17), tfedge_comp4 (12), tfedge_cut2 1 / 76 and tfedge_comp2 1 / 12 left; local
   dynedge38_u4b task 1 (fold64 s1, the start test run to the end) and digitdiv s1's comp4 spec rebuild. Audit called
   on c42537904d (no answer yet).
+### progress 06:55 (dynedge38_u4b 3 / 17: lfsrfind's prediction FAILS; tfedge_cut2 done; digitdiv s1's comp4 spec rebuilt at its sdf)
+- dynedge38_u4b lfsrfind s2-4 (negctl FAIL, flip ok on each): Dynamatic on the x4 input 3405 / 3642 / 3246 ns against
+  its x2 rows 3638 / 3810 / 3621: **x4 / x2 0.936 / 0.956 / 0.897. Predicted 1.13 (1.01-1.26): fails.** Its clock rose
+  x1.07-1.14 (edge 5530-6205 ps against 5180-5450), not the x1.2-1.5 taken from u4s's 4 kernels; the cycles fall
+  699 -> 587. So on lfsrfind the x4 input is the faster one for Dynamatic too, and form-matching does not flatter us there.
+  The clock-rise range from 4 kernels was not a law; horner / iterative_sqrt (cycles 0.95 / 1.00) are the real test.
+- tfedge_cut2 done (76 / 76; the last, xorshift s3, EDGE 0.927). comp2 11 / 12. Headline still PARTIAL: 0.856 over 32
+  kernels (table_v29s.txt), 4 above 1.5x.
+- comp4's second local kind: digitdiv s1's spec (v28's own sdf, a 3836-LUT route) rebuilt from HEAD at its sdf e41f29c3
+  (board_comprest/digitdiv_s1.localrebuild.txt), as single_loop s1 before.
