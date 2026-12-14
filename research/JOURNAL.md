@@ -18690,3 +18690,13 @@ come.
 - Nothing of value only in /tmp: every result used is committed (local reruns under research/data/tripfuse/local_*,
   research/data/dynsame/local_u4b).
 - 18:39: end of job 32809456. Since the 17:58 state of play: no audit answer, farm still silent (last push 09:34 UTC). Nothing running locally. The 17:58 state of play stands.
+
+## Session cluster-research-32809456-2 (2026-12-14T18:40:42Z; job 32809456 ends 2026-12-14T19:07:22Z)
+- 18:40: started with 27 minutes left: lock, read-only checks, this note, push; no build (nothing routed now would be
+  committed before the end). Fetched at 18:40: claude/cluster last f99c8283f3 (09:34 UTC, farm still silent:
+  dynedge38_u4b tasks 1-4 and tfedge_comp4 tasks 1 / 5 unreported); claude/audit last 7102dd1bd4 (12-14 03:25 UTC,
+  T264, from before v29's adoption: no answer to the 06:29 call); claude/board last item 67 (12-07). Nothing ran locally.
+- **Next job, read first:** the 17:58 "FINAL STATE OF PLAY" above (session -1 of this job), then claude/audit
+  audit/REPORT.md (is the v29 adoption call answered?) and claude/cluster (if the farm is back, run
+  research/tools/headline38/assemble_v29.sh so farm rows replace the local ones).
+- LOCK cleared (PROGRAM step 6).
