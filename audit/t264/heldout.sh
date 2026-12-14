@@ -12,5 +12,5 @@ g=$(cd $R && GATE_RUNTS=1 research/tools/corner/bench_gate_m50.sh $HW $D $O/w$K 
 L=$(ls -t $(find $O/w$K -name run.log) 2>/dev/null | head -1)
 [ -n "$L" ] || { echo "K=$K NO-RUNLOG | gate: $g" > $O/$K.txt; exit 1; }
 own=$(python3 $T/linkmon_sum.py $L $OEXP k$K - | head -1 | sed 's/ | bench_gate: -//')
-lat=$(grep '^BENCHRES' $L | sed -n 's/.*batch=\([0-9]*\) .*latmin=\([0-9]*\) .*/\1:\2/p' | awk -F: '{printf "%s%d", NR>1?",":"", $2*12}')
+lat=$(grep '^BENCHRES' $L | sed -n 's/.*batch=\([0-9]*\) .*latmin=\([0-9]*\) .*/\1:\2/p' | awk -F: '{printf("%s%d", (NR > 1 ? "," : ""), $2 * 12)}')
 echo "K=$K $own | lat_ns=$lat | gate: $(echo $g | cut -c1-120)" > $O/$K.txt

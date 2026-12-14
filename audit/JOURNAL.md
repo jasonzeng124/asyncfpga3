@@ -5328,3 +5328,13 @@ previous job): taken. Job ends 2026-12-14T21:32Z.
 - Held-out draws (heldout.sh: research's bench_gate_m50.sh unmodified at draw K, own-oracle verdict on its run.log,
   latmin x 12 ns): iterative_sqrt s3 x2 route rebuilt from clean = farm (sdf 3aabacd4, 3966 ns); K 10301-10308 running
   (10301-04 = the choice's points, 10305-08 held out). Own oracle extended to iterative_sqrt / lfsrfind (= farm exp.txt).
+### progress 00:3x
+- **Monitor graded control** (collatz s1 route, max; uori2's 42-element line acting as 21 via t262/q3/sdf_shrink.py
+  uori2=21): research's gate PASS 17 / 17 and own oracle PASS 17 / 17, but the monitor's stage-0 margins at the region's
+  outputs fall from 10.6-11.6 ns to 0 / 101 / 239 ps (n94 / n95 / n98_folink), with 100+ late changes up to +33.9 ns (n94).
+  So a half-length region line passes every results check, and only a per-storage monitor sees it; it sees it clearly.
+- lfsrfind s2 (t86) rebuilt from clean at HEAD (x4all_a body): = farm byte for byte (x4 sdf 668a27e0 P 35000 4542 ns; x2
+  5b55bbe9 6078 ns). Own monitor on its x2 and x4 at max / min: running.
+- iterative_sqrt s3 x2 at the choice's draws 10301-04: lat_call_sum_ns 3966 = farm (own computation from run.logs), own
+  oracle 12 / 12 on each; held-out 10305-07: 3888, 12 / 12. x4 route still building.
+- image_resize s3 (=3): research's gate PASS at max and min (arrays); own monitor running.
