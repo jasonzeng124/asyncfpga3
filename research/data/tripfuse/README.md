@@ -555,3 +555,13 @@ the region's bd_join.
   - The fix is a no-op elsewhere: identical output on all 110 other cycle files under /tmp/bot/lp.
   - forkdd_a runs the old classifier. For its x4 kernels, the fair comparison is x2 against tripcut_a's
     x2_lat_call_sum_ns. x4 needs a rerun with the fix.
+- **Result, forkdd_a final (2026-12-14 00:55 UTC), 48 / 48 PASS-clean: level on time, smaller.**
+  - Source: forkdedup/fd_ab_final.txt. x2 forms against tripcut_a's x2, same task numbers.
+  - Time: geomean **1.009** over 12 kernels. Per kernel 0.943 (fold64) to 1.075 (quadrec): fold64 0.943, varshift 0.954,
+    while_loop_3 0.980, twoloops 0.982, fill 0.983, if_convert 0.989; horner 1.024, countloop 1.039, share_test_2
+    1.047, iterative_division 1.050, video_filter 1.050, quadrec 1.075.
+  - LUTs: 0.70 (countloop) to 0.99.
+  - **The prediction (0.94-1.00 per kernel, geomean ~0.97) fails.** One channel per fork does not shorten the cycle:
+    the region line grows where one latch now feeds many members (iterative_division uori2 28 -> 43 elements, 12-13).
+  - Not in flow v29. The knob stays opt-in. If the owner wants area, it saves up to 30 % of LUTs at no time cost.
+    The x4 rerun with the fixed classifier was not run: the x2 result gives no speed reason to.

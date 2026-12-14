@@ -18171,3 +18171,9 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   board_rebuild OK at sdf 254909f6.
 - comp3 runs edge_task.sh with the empty-verdict re-judge.
 - Left: quadrec s1 (x4all_b 105). =3 does not change quadrec's emission, so expect tripcut_a's sdf; edge_comp.py checks it.
+### progress 00:55 (forkdd_a done, 48 / 48 PASS-clean: fork dedup is level on time (1.009 of the arm + cut at x2), LUTs 0.70-0.99; prediction fails)
+- forkdedup/fd_ab_final.txt; README "Fork dedup", Result.
+- Per kernel: 0.943 (fold64) to 1.075 (quadrec). The prediction (geomean ~0.97) fails: the region line grows where one
+  latch feeds many members.
+- Not in v29. No x4 rerun with the fixed oshare: there is no speed reason. The area saving (up to 30 % LUTs) is noted
+  for the owner.
