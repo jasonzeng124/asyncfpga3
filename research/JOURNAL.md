@@ -18481,3 +18481,12 @@ come.
 - comprest_a final (research/data/tripfuse/comprest_a_vs_v27.txt): **12 / 12 PASS rule-clean EQUIVALENT** (held); 8
   the same route as v28 (digitdiv / digitsum s1-4); single_loop s1-4 0.94 / 1.01 / 1.02 / 1.04 of v28, geomean 1.001
   (prediction 0.95-1.05 per kernel held; s1 alone is 0.94). So the composition covers all 38 suite kernels.
+### progress 05:59 (video_filter s1's worst FAIL is the RAM too; BOARD-QUEUE item 75 filed: the v29 candidate's 35 seed-1 routes)
+- video_filter s1 v29 (local rebuild at the spec's sdf c0030bec / fasm db79aa8d, npnr_a18): worst with the fixed
+  monitor FAIL (arrays wrong, no RAMB18 timing event); worst with only the RAM at y 0.8 (no monitor) PASS 1/1
+  (stagemon/memfix/video_filter_worst_ram.txt). v28's route fails at worst on the farm too.
+- So every route's bench is right at max and min; at worst the two that fail do so with the RAM at y 1.0 and pass at 0.8.
+- **BOARD-QUEUE item 75 filed**: research/data/suite/board/v29 (35 specs), ~9 h, pass line "35 of 35 kernels PASS";
+  prediction 35 / 35, 277 calls, per call 0.93-0.98 x GLS, v29 / v28 per kernel within 0.05 of the GLS's (with item
+  73). bdc/, cells/, research/tools/ (but regionmon) and cloud/fixtures are unchanged since 6dd32053e0, the tree of the
+  local rebuilds that hit these specs' sdfs.

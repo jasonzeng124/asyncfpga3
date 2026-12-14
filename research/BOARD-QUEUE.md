@@ -50,6 +50,7 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
 **2026-12-05: item 66 (run order 1v) DONE, 32 of 32 PASS.** **Item 67 (run order 1w, flow v20's whole suite) comes before any idle-list run.**
 **2026-12-06: item 67 seed 1 DONE, 62 of 62 PASS, 527 of 527 calls (claude/board results/2026-12-05-item67-v20-seed1, ring 0.9239 -> 0.9241); seeds 2, 3, 4 still to run.**
 **2026-12-07: item 67 seed 2 DONE, 62 of 62 PASS, 527 of 527 calls (claude/board results/2026-12-06-item67-v20-seed2, ring 0.9241 -> 0.9246; board / farm GLS per call 0.955 on 55 kernels: research/data/suite/board/item67_s2_board_vs_gls.txt); seeds 3, 4 still to run.**
+**2026-12-14: item 75 (the flow v29 candidate's 35 seed-1 routes, ~9 h) filed: runnable now. Run it after items 73 and 74 (73 is its A/B control); before 73b.**
 **2026-12-13: item 74 (trip fusion + the rule-E lap cut, the flow v29 candidate: 9 routes, ~2.5 h) filed: runnable now. Run it after item 73; before 73b if the owner wants the new circuit first.**
 **2026-12-12: item 73 (flow v28's 38 seed-1 routes, ~10 h) filed: runnable now, and it SUPERSEDES item 72 (v28 contains v26's changes; these are the routes the flow ships now). Run 73 before 72.**
 **2026-12-11: item 72 (flow v26's 22 changed seed-1 routes, ~6 h) filed: runnable now; v26 is the flow the headline row now comes from.**
@@ -219,6 +220,92 @@ negative control fails). Run it before the speed items.
    measured.tsv + raw/) back. Simulated: C32 is 11.1 ns at y = 0.2 and 15.5 ns at y = 1.0 (x 0.288), F16 16.2 / 21.3
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
+
+## 2026-12-14: item 75 -- the flow v29 candidate composition on silicon: its 35 seed-1 routes (fused trip regions, the lap cut, the sink-class split, x4 by measurement), one unattended run
+
+**Why:** the flow v29 candidate is flow v28 + BDC_TRIP_FUSE=1 + BD_SKEW_GATE_LAPS_OFF=1 + BDC_TRIP_SPLIT=3 + X4_ALWAYS=1
+(research/data/tripfuse/README.md, "The flow v29 candidate composition, final").
+- BDC_TRIP_FUSE=1: an unrolled trip's datapath is ONE fused region with one matched delay.
+- BD_SKEW_GATE_LAPS_OFF=1 (the lap cut): rule E's request walk may not leave the checked bd_steer.
+- BDC_TRIP_SPLIT=3: no fused region mixes members whose results end in different kinds of sink.
+- X4_ALWAYS=1: suite_x4.sh tries x4 after every passing x2 route and ships it only if it measures faster.
+- Item 74 puts 9 of the candidate's routes on silicon (collatz / collatz64 s1-4, sqrtsub s1). This item is the
+  candidate's whole seed 1: 35 kernels, the same kernels and seed as item 73 (flow v28), so 73 against 75 is the A/B.
+  collatz / collatz64 / sqrtsub s1 are item 74's routes (same specs, same sdfs); the other 32 trimmed fasms are in no
+  earlier item.
+- Latency summed over the calls, routed GLS, composition / v28 at seed 1: geomean 0.864 (0.56 while_loop_3 to 1.15
+  memsum); over seeds 1-4, 140 / 140 PASS-clean, 0.866 (research/data/tripfuse/comp_ab_final.txt). At the GLS edge
+  (research/tools/ouredge, delay lines trimmed until the GLS fails): 0.904 of v28 over 35 kernels
+  (research/data/tripfuse/edge_comp_partial_0456.txt).
+
+**Audits:** T263 (the lap cut SOUND, every bd_steer) and T264 (claude/audit, audit/REPORT.md: =3 and X4_ALWAYS, no
+correctness problem; it asked for a bundling check at every storage stage and for lfsrfind s2's late changes to be
+explained before a board item -- both below).
+
+**Checks they have passed:**
+- 4 / 4 m50 draws rule-CLEAN, bits EQUIVALENT, ffmux-clean on the farm (tripcut_a / tripsplit3_a / x4all_a / x4all_b,
+  nextpnr a18 8eb763d9512916cd, in place).
+- The corner check (sc_v29s1, splitcorner.sh, sc_v28s1's points): 32 / 32 PASS at fast and at slow, the slow point on
+  the whole netlist, runts 0, 96 EQUIVALENT (research/data/tripfuse/checks_v29s1/sc_rows.tsv); item 74's 3 in
+  research/data/tripfuse/board_cut/checks/.
+- The back-pressure check (bp_v29s1, output held 4 us at fast and mid): 32 / 32 PASS, lost 0 (checks_v29s1/bp_rows.tsv).
+- **Every spec has the trimmed fasm md5 of a rebuild that hit its sdf**, and sc_v29s1's and bp_v29s1's independent
+  rebuilds agree on all 32, so board_rebuild.sh refuses any route that is not the one judged.
+- **A bundling check at every storage stage (audit T264 Q2; research/data/tripfuse/README.md "The composition's checks
+  before a board item").** research/tools/regionmon/gen_stage_mon.py watches the first latch of every bd_link / bd_pipe
+  in the routed GLS (request at the controller's pin, data and enable at the latch's pins), on all 35 routes at
+  bench_gate's max / min / worst (farm sm_v29s1; v28's 38 seed-1 routes as the control, sm_v28s1; tables
+  research/data/tripfuse/stagemon/). 278 stages are fed by a fused region, 1140 by anything else.
+  - The latch's own conditions hold on every stage at every corner: data stable at the close >= 2906 ps, and from the
+    close to the next change >= 507 ps (v28's routes: 2044 / 336).
+  - Region-fed stages: no bit moves while the latch is open at max or min (0 of 278); at worst 8 stages, <= 380 ps,
+    against 18 stages, <= 881 ps on v28's routes.
+  - The negative control fires: the same bits against the region's request taken BEFORE its line are late on 272-274 of
+    278 stages.
+  - lfsrfind s2 (audit T264's other question; not a route of this item): its late changes are mid-run tokens on 1-bit
+    region results, each stable >= 5.3 ns before its latch closes (stagemon/lfsrfind_s2_x4).
+  - **Bench answers at max / min / worst** (the farm runs printed the monitor in the bench's output and corrupted the
+    memory dumps; fixed and rerun locally): every route right at max and min. At worst, vector_rescale s1 and
+    video_filter s1 return wrong arrays, on v28's routes (item 73) as on these. It is the RAM: worst runs the RAMB18
+    at y 1.0 of prjxray's SLOW_MAX against delay lines at 0.21; with only the RAM moved to y 0.8 both PASS
+    (vector_rescale also at 0.5 / 0.65; research/data/tripfuse/stagemon/memfix/). Item 50 measured the RAM's CLK -> DO at
+    y 0.30 on silicon, on the write-first path; the READ path has never been timed.
+
+**Toolchain: as items 66-74, `TC=$HOME/dev2/proj/afpga-npnr/tc/x34`.** If x34 refuses a route for an sdf mismatch, stop
+after the first two and send their rebuild.txt: a binary difference, not a board result.
+
+**Tree: exactly the commit that adds this item** (hash in the next commit; any later tree with the same bdc/, cells/ and
+research/tools/ rebuilds the same), with `build/frontend` copied from THAT checkout's `cloud/fixtures/frontend`,
+dynamatic linked, as item 67. countloop / fold64 / horner / iterative_sqrt / quadrec / twoloops / varshift / xorshift s1
+are x4: their specs' MLIR= names cloud/fixtures/frontend_u4/K (in the tree). Each spec's ENV carries the knobs of the
+request that built its route, so board_rebuild.sh's in-nextpnr sizer runs the same rules: the 8 composition-own routes
+(research/data/tripfuse/board_comp: 6 x4 with X4_ALWAYS=1, image_resize / share_test_2 under =3) all four knobs; the
+other 27 are the arm + cut's own routes (BDC_TRIP_FUSE=1 BD_SKEW_GATE_LAPS_OFF=1), which =3 and X4_ALWAYS do not change
+(audit T264 reproduced that emission identity).
+
+75. **The v29 candidate's seed-1 routes on the board** -- one unattended run, about 9 h (35 in-place rebuilds of
+    ~15 min; the calls take seconds). `XRAY_DB` set. From the repo root:
+
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 cells/verify/toolchain.sh    # must pass
+        TC=$HOME/dev2/proj/afpga-npnr/tc/x34 BQ_OUT=$HOME/runs/bq_v29s1 research/tools/suite/board_suite.sh research/data/suite/board/v29 2>&1 | tee ~/board_suite_v29s1.log; echo "exit ${PIPESTATUS[0]}"
+
+    plus the August ring route in the same session (RO_FORCE=1), its median ratio pasted beside the result.
+    **Pass: the last line is `board_suite: 35 of 35 kernels PASS`, and the exit code is 0.** Please send
+    ~/board_suite_v29s1.log and $HOME/runs/bq_v29s1/*/{rebuild.txt,board.log,judge.txt} back.
+    **Prediction, written 2026-12-14 before any run: 35 of 35 PASS, 277 of 277 calls; per call 0.93-0.98 x the routed
+    GLS** (item 67: 0.950 / 0.955 geomean over seeds 1 / 2); **with item 73 run, the board's latency sum v29 / v28 per
+    kernel within 0.05 of the GLS's** (0.864 geomean at seed 1).
+    **A FAIL** ("odata X, the C says Y", or an array) is the first silicon counterexample to the composition: send that
+    kernel's $HOME/runs/bq_v29s1/K_s1 directory and its cells/build/hw/K_bench_gen/; research runs its measured-band
+    GLS on the decoded bits. A vector_rescale_s1 or video_filter_s1 FAIL
+    with an array wrong and the others passing points first at the RAM's read path (above), and item 73's same two
+    kernels tell whether it is v29's.
+
+**Dry run here (BQ_MOCK=1 BQ_SKIP_REBUILD=1, the 35 specs, at 44345957cf + the v29 dir):** 35 / 35 PASS, 277 calls,
+exit 0 (research/data/suite/board/v29/dry_run.txt). Negative: MOCK_CORRUPT=1 on memsum_s1 + xorshift_s1: 0 of 2
+("odata ffff359b, the C says ffff359a"; "odata 2b1f4d62, the C says 2b1f4d63"), exit 1.
+
+**Order:** after items 73 (the A/B's control) and 74 (9 of these routes, a short run). Before 73b.
 
 ## 2026-12-13: item 74 -- trip fusion + the rule-E lap cut on silicon: collatz s1-4, collatz64 s1-4, sqrtsub s1 (9 routes), one unattended run
 
