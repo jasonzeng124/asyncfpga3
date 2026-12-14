@@ -18458,3 +18458,26 @@ come.
   The worst corner's FAIL here is that corner's RAM assumption; v29 is no worse than v28 (the same bracket).
 - Not shown: the read path's own y on silicon (never timed); other memory kernels' brackets.
 - video_filter s1 (v29) at worst with the fixed monitor: rebuilt at the spec's sdf c0030bec / fasm db79aa8d, simulating.
+### progress 05:46 (sm_v29s1 / sm_v28s1 done: the latch's own conditions hold on every stage; 2 of 6 v29 predictions fail as worded; comprest_a 12 / 12 PASS-clean)
+- Tables: research/data/tripfuse/stagemon/sm_v29s1_table.txt, sm_v28s1_table.txt (sm_table.py). Both requests ran the
+  monitor BEFORE the interleaving fix (471f3870c6): a bench verdict on a memory kernel is reliable only where it passed.
+- v29, 35 routes, 278 REGION / 1140 PLAIN stages at each of max / min / worst. Against the header's predictions:
+  - 35 / 35 rebuilt to the spec's sdf: **held**.
+  - bench PASS at all 3 corners on all 35: **failed**. iir at all 3 was the interleaving (PASS x3 with the fix,
+    local); vector_rescale at worst is the corner's RAM at y 1.0 (passes at 0.8; v28 the same); video_filter at worst:
+    rerun with the fix running (v28 fails there too).
+  - either LATE >= 90 % of REGION: **held**, 272 / 270 / 274 of 278.
+  - clmin > 0 and holdmin > 0 on every stage: **held**; least clmin 7422 / 2906 / 3056, holdmin 1403 / 507 / 670 ps
+    (v28 control: 5854 / 2044 / 2729, 1354 / 336 / 663).
+  - open 0 at max / min on every stage of >= 33 / 35 routes, <= 50 ps where > 0: **failed as worded**. REGION stages:
+    0 at max and min on all 278. PLAIN stages: 5 routes at max (8 stages, up to 600 ps, twoloops n46) and 5 at min (7,
+    up to 243). By the library's contract (bd_link.v header) a PLAIN stage's data may trail its request into the open
+    latch; what must hold is clmin (>= 23.6 ns at max on twoloops n45 / n46). v28 shows the same: 10 / 9 routes, up to
+    461748 ps on branchloop n47__1 at max (clmin 18398 there; not traced).
+  - late > 0 on some REGION stage at max: **held**, 8 stages on 6 routes, up to 365 ps (fold64 n_trueResult_50).
+- At worst, REGION open: v29 8 stages on 6 routes (latest 380 ps, xorshift n35), v28 18 on 11 (881 ps).
+- Late values of microseconds (e.g. fold64 n83__4 7.45 us at min) are a request held high while its latch is closed
+  (open 0 there): no capture is involved.
+- comprest_a final (research/data/tripfuse/comprest_a_vs_v27.txt): **12 / 12 PASS rule-clean EQUIVALENT** (held); 8
+  the same route as v28 (digitdiv / digitsum s1-4); single_loop s1-4 0.94 / 1.01 / 1.02 / 1.04 of v28, geomean 1.001
+  (prediction 0.95-1.05 per kernel held; s1 alone is 0.94). So the composition covers all 38 suite kernels.
