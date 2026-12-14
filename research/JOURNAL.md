@@ -18436,3 +18436,18 @@ come.
 - So on varshift and lfsrfind about 0.08 of the x4 gain seen at ship is not there at the edge: some of it was margin,
   not handshakes. countloop / fold64 / horner / twoloops keep theirs. iterative_sqrt's composition edge is 1.024 of the
   arm + cut's (X4_ALWAYS shipped x4 on some seeds there; the near-tie caveat in research/data/tripfuse/README.md).
+### progress 05:05 (vector_rescale s1's worst-corner FAIL is the corner's RAM at y 1.0, in v28 and v29 alike; v29 iir passes at all 3)
+- Fixed-monitor reruns (local, npnr_a18 8eb763d9512916cd, specs' sdfs): **v29 iir s1 PASS at max / min / worst**
+  (cycles 10888 / 4074 / 5648); v29 vector_rescale s1 PASS at max / min, FAIL at worst; v28 vector_rescale s1 FAIL at
+  worst **without the monitor too** (bench_gate alone): a real wrong answer at that corner, not the monitor.
+- The wrong words differ from the C's by c x k x 2^14 (c = 3, k = 1, 2, -3): the multiplier got a wrong but stable
+  a[i]; the link after it (ulink_n22) is clean (data stable >= 2.6 ns before its request, no change while open). So
+  the load returned wrong bits.
+- Diagnosis, v28 route, bench_gate worst with one class moved (COL=env, the same chains band and scatter seed):
+  RAMB18 back at 0.288 (CARRY4 / SELMUX / FF still 1.0): **PASS 2/2**; CARRY4 / SELMUX / FF at 0.288 with RAMB18 at
+  1.0: **FAIL** (arrays wrong). The RAM decides.
+- Why: rule C sizes each port's clock-to-out line for T_CO = 2454 ps (prjxray SLOW_MAX), assuming the RAM and the
+  lines scale together; worst runs the RAM at y 1.0 and the lines at 0.21. Item 50 measured the RAM's CLK -> DO at y
+  0.30 +- 0.01 on silicon (write-first path; the READ path was not timed: research/data/ramband/README.md).
+- Running: a RAM sweep (y 0.5 / 0.65 / 0.8, the rest as worst) on both routes, to give the read path's y each route
+  tolerates.
