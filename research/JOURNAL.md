@@ -18490,3 +18490,21 @@ come.
   prediction 35 / 35, 277 calls, per call 0.93-0.98 x GLS, v29 / v28 per kernel within 0.05 of the GLS's (with item
   73). bdc/, cells/, research/tools/ (but regionmon) and cloud/fixtures are unchanged since 6dd32053e0, the tree of the
   local rebuilds that hit these specs' sdfs.
+### progress 06:10 (flow v29 adoption under way: the four knobs out, their changes the code; identity checks pass, end-to-end rebuild running)
+- bdc/emit.py: trip fusion and the sink-class split (=3's rule; modes 1 / 2 gone) are the code; cast / caps / sibling
+  defaults are trip fusion's. cells/verify/skew.py: the lap cut is the rule (flag and variable gone).
+  research/tools/suite/suite_x4.sh: x4 tried after every passing x2, shipped only if faster (oshare reported, not used).
+- Identity: all 47 kernel-forms (/tmp/bot/scratch/fdd/sweep3, after bdc/auto.py, flow v28's knobs), top and --no-top:
+  the new code with no knob = 9d09aba6de with BDC_TRIP_FUSE=1 BDC_TRIP_SPLIT=3, **94 / 94 byte-identical** (Verilog and
+  stderr). Negative control: 9d09aba6de without the knobs differs on 44 / 47.
+- Rule E (skew.py -v) on 8 local routes (v28 / v29 iir, vector_rescale; v29 video_filter, image_resize, lfsrfind s2 x4;
+  v28 collatz): new = old with BD_SKEW_GATE_LAPS_OFF=1 on 8 / 8 (but the cut's own line, reworded); old without it
+  differs on 8 / 8.
+- suite_x4.sh on stubs (test_suite_x4.sh, renamed): 6 / 6 cases = the old script under X4_ALWAYS=1; the test FAILS 6 / 6
+  on the old script without it.
+- bdc tests: 95 pass; the 3 failing (test_const_data's datapath-reads case, test_slack's fir / gcd cycle counts) fail
+  at 9d09aba6de too. test_trip_split rewritten for the one mode; test_ring_fusion's fixture pinned to the base fusion
+  (cast fusion on made its "unfused" extui fusable); test_fork_dedup's countloop x4 counts are v29's (6 -> 0).
+- Running: board_rebuild.sh from a local test commit (24aadf7c83, not pushed) on countloop s1 (x4) and sqrtsub s1 specs
+  with the four knobs stripped from ENV: they must hit the specs' sdf / trimmed fasm (254909f6 / e4aa7797, eb5c08b4 /
+  7ab30d7b).
