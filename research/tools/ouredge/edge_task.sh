@@ -17,7 +17,8 @@
 #      decoded from the rung's own bits, every answer against the C). ship first at measband's GATE_TBATCH 1.2 ms: it
 #      must PASS (else SHIP-FAILED) and its cycles are compared with research/data/corner/measband_v16/gls_rows.tsv
 #      (ship_repro); then GATE_TBATCH = max(30 us, 8 x ship's longest batch). The rungs below ship run at META seed 0,
-#      OE_J at a time, top down, stopping after the batch holding the first failure; the lowest rung passing above it
+#      OE_J at a time, top down, stopping after the batch holding the first failure (in that batch the rungs below the
+#      first failure are stopped once it fails: batch(), test_batch_stop.sh); the lowest rung passing above it
 #      is then run at META seeds 1 and 2 (+META_SEED, cells/gls/prims.v) and must pass both, else the rung above it is
 #      tried (it passed META 0 already). EDGE = the shortest rung that passes META 0, 1 and 2 with every rung above it
 #      passing META 0; FIRST_FAIL = the rung below it, whose failing run is the task's demonstrated failure (the
@@ -155,6 +156,34 @@ print(sum(per.values()) if per else "NA")
 PY
 }
 pass() { head -1 "$O/g/${1}_m$2/verdict.txt" 2>/dev/null | grep -q '^PASS '; }
+killtree() { local c; for c in $(pgrep -P "$1"); do killtree "$c"; done; kill "$1" 2>/dev/null; }
+batch() {   # batch TBATCH_NS RUNG... : judge the rungs (longest first) at META 0 at once. Returns once every rung ABOVE the
+  # first failing one has its verdict; rungs BELOW it are stopped, since the chain is monotone and the loop after this
+  # reads only the first failure in order, so their verdicts cannot move EDGE or FIRST_FAIL.  (2026-12-14: a failing
+  # rung can stall and simulate to TEND -- fold64 s1's d6 ran 1 h 50 locally after d5 had failed in 10 min, and the
+  # farm task ran out of its 400 min; digitdiv s1's d6 the same.)  OE_BATCH_POLL: seconds between checks.
+  local tb=$1; shift; local -a B=("$@") P=(); local k f r st
+  for r in "${B[@]}"; do judge "$r" 0 "$tb" & P+=($!); done
+  while :; do
+    f=""; st=1
+    for k in "${!B[@]}"; do
+      if kill -0 "${P[$k]}" 2>/dev/null; then st=0; elif [ -z "$f" ] && ! pass "${B[$k]}" 0; then f=$k; fi
+      [ -n "$f" ] && break
+    done
+    if [ -n "$f" ]; then   # stop the rungs below f; the rungs above it may still run (one may fail too): wait for them
+      for k in "${!B[@]}"; do
+        [ "$k" -gt "$f" ] || continue
+        kill -0 "${P[$k]}" 2>/dev/null || continue
+        killtree "${P[$k]}"; mkdir -p "$O/g/${B[$k]}_m0"; echo "STOPPED below ${B[$f]}, which failed" > "$O/g/${B[$k]}_m0/verdict.txt"
+        log "run ${B[$k]} META 0: STOPPED (below ${B[$f]}, which failed; its verdict cannot move the edge)"
+      done
+      st=1; for k in "${!B[@]}"; do [ "$k" -lt "$f" ] && kill -0 "${P[$k]}" 2>/dev/null && st=0; done
+    fi
+    [ $st = 1 ] && break
+    sleep "${OE_BATCH_POLL:-10}"
+  done
+  wait
+}
 cyc() { head -1 "$O/g/${1}_m$2/verdict.txt" | sed -n 's/.* cycles \([0-9]*\).*/\1/p'; }
 
 mk ship; judge ship 0 1200000
@@ -174,7 +203,7 @@ ff=""; i=1; N=${#L[@]}
 while [ $i -lt $N ] && [ -z "$ff" ]; do
   B=("${L[@]:$i:$J}")
   for r in "${B[@]}"; do mk "$r"; done
-  for r in "${B[@]}"; do judge "$r" 0 "$TB" & done; wait
+  batch "$TB" "${B[@]}"
   for k in "${!B[@]}"; do pass "${B[$k]}" 0 || { ff=$((i + k)); break; }; done
   i=$((i + J))
 done

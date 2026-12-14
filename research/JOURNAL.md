@@ -18617,3 +18617,19 @@ come.
   59cb4d4acd, JOBS=3, nextpnr 8eb763d9512916cd checked); stopped if the farm's lands first.
   assemble_v29.sh takes a local result only where the farm task has none.
 - 13:00: waiting. Local edges: fold64 s1 run d5 META 0: FAIL 6/10 cycles 5986 VERDICT: EQUIVALENT  | MISMATCH ; digitdiv s1 in its rebuild. Farm comp4 10 / 12, dynedge38_u4b 13 / 17. No audit answer.
+### progress 13:45 (why the s1 edges run out of time: a failing rung below the first failure stalls to TEND; edge_task.sh fixed)
+- fold64 s1's local edge rerun: d3 / d4 PASS, d5 FAIL 6 / 10 at 12:05, then **nothing for 1 h 36**: d6 (in d5's batch of
+  4, below it) simulated toward TEND = 2 ms (vvp in state R the whole time). edge_task.sh starts a batch's rungs at once
+  and waits for all, though only the first failure in order is read (EDGE = the shortest rung passing above it), so
+  d6's verdict cannot move the result. The farm task (2 cores, so batches of 2 and slower sims) ran out of its 400 min
+  the same way (its gls-sim 11601 s vs fold64 s3's 2661). digitdiv s1's local rerun (JOBS=3): d5 FAIL 11 / 18, d7 an X
+  in the output, d6 still simulating at 39 min.
+- **I killed the two d6 vvp processes by PID** (13:41-13:42; fold64 s1 after 1 h 50, digitdiv s1 after 39 min). Their
+  rows read FAIL 4 / 10 and 4 / 18 (cut-short runs); by the rule above they do not enter EDGE / FIRST_FAIL. Both tasks
+  went on to the META 1 / 2 confirmations of the lowest passing rung.
+- Fix (research/tools/ouredge/edge_task.sh, batch()): within a META 0 batch, once a rung fails, the rungs below it are
+  stopped (verdict "STOPPED below X"), the rungs above it are waited for (one of them may fail and become the first).
+  EDGE / FIRST_FAIL are unchanged by construction. Test research/tools/ouredge/test_batch_stop.sh (stub judge): 3 cases
+  + a control (the old wait-for-all step is still blocked after 30 s on the stalled stub) PASS; FAILS on the old script
+  (no batch()). test_judge_retry.sh still PASSES. Not yet run on a real edge.
+- comp4's farm tasks 1 / 5 (digitdiv s1, digitsum s1) are likely in the same state.
