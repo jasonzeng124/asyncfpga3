@@ -18414,3 +18414,12 @@ come.
   Next: the iir s1 test with the fix, then fixed reruns of the memory routes.
 - sc_v29s1 final (research/data/tripfuse/checks_v29s1/sc_rows.tsv, sc_rebuilds.txt): 32 / 32 PASS slow (whole netlist)
   and fast, runts 0, 96 EQUIVALENT, fasm = bp_v29s1's on 32 / 32.
+### progress 04:55 (the monitor fix holds on iir; vector_rescale at worst FAILS without the interleaving)
+- iir v28 s1 at max with the fixed monitor (471f3870c6, npnr_a18 8eb763d9512916cd): bench PASS 1/1 cycles 10658, as
+  without it; 0 STAGEMON lines in run.log; the monitor's numbers are the farm row's (late 1 at ulink_n13 +8 ps, least
+  clmin 13610, holdmin 2271).
+- vector_rescale v28 s1 at worst with the fixed monitor: still FAIL 0/2 "MEMORY wrong in batch(es) 0,1", and run.log
+  has no STAGEMON line, so this one is not the interleaving. The arrays really differ: word 0 97b4ccc9, the C says
+  97b40cc9; word 2 31a80ab1 against 31a68ab1 (bits in the middle of the word). The kernel is a[i] = a[i] * c (a
+  multiplier). bench_gate's worst puts CARRY4 and the RAMB18 at 1.0 (measured CARRY4 0.37, item 36), so a late carry
+  is the first suspect. Not yet shown: that the run fails without the monitor (running now), nor which path is late.
