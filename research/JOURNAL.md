@@ -18356,3 +18356,15 @@ come.
     prediction ("every REGION stage") was wrong before filing. Corrected to >= 90 % in both requests.
 - Filed research/cluster/requests/sm_v29s1.sh (array 35, cores 3, time 300) and sm_v28s1.sh (array 38, the control),
   both tested locally with the committed tools (cmp-checked). Predictions in their headers.
+### progress 03:43 (audit T264 final (7102dd1bd4): =3 / X4_ALWAYS no correctness problem; before a board item: full stage coverage and lfsrfind s2's late region stages. sc_v29s1 31 / 32)
+- Bottom line, verbatim in substance:
+  - =3 and X4_ALWAYS: 0 wrong values or hangs (394 fuzz runs, 32 suite runs).
+  - Before a board item: regionmon's coverage (198 of 422 missed); research's own regionmon gives late > 0 on lfsrfind
+    s2's routes.
+  - X4_ALWAYS on a near-tie: 0.977 on the choice's draws, 0.991 held out.
+- share_test_2 s3 (=3): =3's new bd_pipe-fed outputs n99 / n67__1 / n67__2 wide at every corner (least MIN 2873, ENMIN
+  3165 ps at worst), no stage-0 change in an open latch. The thin lines the audit found are on lfsrfind s2, which =3
+  does not change.
+- Answers in progress: the stage monitor covers every stage-0 (sm_v29s1 / sm_v28s1 queued). lfsrfind s2 is not a
+  seed-1 route; the v29 board item is seed 1, and sm_v29s1 runs lfsrfind s1.
+- README (composition section): the held-out caveat on X4_ALWAYS's near-ties, and the rule=clean condition.

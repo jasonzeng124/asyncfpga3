@@ -546,6 +546,11 @@ Every row PASSes 4 / 4 draws, rule clean, EQUIVALENT.
   - share_test_2 0.633, varshift 0.812, image_resize 0.821, countloop 0.822, lfsrfind 0.822, fold64 0.825, horner 0.889,
     twoloops 0.981, iterative_sqrt 0.992.
   - quadrec / xorshift: X4_ALWAYS ships the arm + cut's own x4 routes (same sdf).
+  - Selection inflates the near-ties (audit T264 Q3, claude/audit e9888f1e41, res/heldout_iterative_sqrt_s3.txt): on
+    iterative_sqrt s3, both routes rebuilt from clean and timed at 4 held-out draw points, x4 / x2 is 0.991, against
+    0.977 at the 4 points that chose it. x4 was faster at 6 of 8 draws, tied at 2. So read |1 - r| < 0.03 as level; the
+    large gains above (0.63-0.89) are not near-ties.
+  - Since 22d4b841ba a clean x2 is replaced only by a rule-clean x4 (no farm PASS line was ever not clean).
 - Best against v28: while_loop_3 0.555, varshift 0.599, collatz64 0.600, iterative_division 0.669, collatz 0.714,
   sqrtsub / share_test_2 0.727, lfsrfind 0.756.
 - At or behind v28: gather 1.035, loop_path 1.030, memsum 1.024, if_loop_2 1.016, if_loop_1 1.013, countloop 1.007,
