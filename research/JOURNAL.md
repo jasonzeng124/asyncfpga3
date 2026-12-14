@@ -18131,3 +18131,11 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - Fixed edge_cut.py: it counted comp* parts as the arm's. Its cut1 final table (23:05) predates comp2's lines, and comp1's
   kernels have no cut1 route, so that table stands. The old code would now have dropped arm rows of fold64 /
   iterative_sqrt / lfsrfind (checked).
+### progress 00:11 (composition table, 31 complete kernels: 0.871 of v28, 0.963 of the arm + cut; countloop's loss gone so far)
+- comp_ab.py (rows comp_ab_rows_partial.tsv): every row PASS-clean.
+- x4 kernels, composition / v28:
+  - varshift 0.590 (3 seeds), lfsrfind 0.756, fold64 0.822, horner 0.855, quadrec 0.859 (2), iterative_sqrt 0.887,
+    xorshift 0.896 (the arm + cut's own routes);
+  - countloop 0.957 (2 seeds; the arm + cut was 1.215), twoloops 0.961 (3).
+- x4all_a 19 / 20, x4all_b 11 / 16, tfedge_cut2 26 / 76, tfedge_comp2 queued. The audit has not answered (last commit
+  22:07).
