@@ -5373,3 +5373,10 @@ previous job): taken. Job ends 2026-12-14T21:32Z.
   x2 worst n54 late=3. Bench PASS each time. Their "late 0" holds on the 9 board_cut routes, not here.
 - REPORT.md T264 section rewritten with these (interim: image_resize enable run, share_test_2 route, iterative_sqrt x4
   held-out pending).
+### progress 01:3x
+- image_resize s3 (=3) enable-referenced, max / min / worst, own oracle 2 / 2 (arrays) each: stage-0 OPEN 0 at every corner;
+  region outputs MIN / ENMIN 647 / 1097, 400 / 595, 47 / 194 ps. At worst the bd_pipe-fed region output n97 (not watched
+  by regionmon) is late at the request pin 100+ times (+18 ps) and n96_folink 10+ (+73 ps), never in an open latch.
+  ulink_n38__1/3/4 late +77-151 ps at every corner, never open (ENMIN >= 187).
+- share_test_2 own oracle (suite_orc.py, 2 runs) = the farm's memexp on all 3 calls; its monitor is queued behind the route
+  (st2_mon.sh: max / min / worst on the hw dir whose SDF md5 is the farm's b78570a8).

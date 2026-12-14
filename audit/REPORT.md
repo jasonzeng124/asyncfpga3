@@ -118,7 +118,7 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
      | collatz s1 max / worst | 17/17 | 10641 / 11278; 3472 / 3968 | 0 | 0 |
      | lfsrfind s2 x4 (shipped) max / min / worst | 10/10 | 374 / 1120; 123 / 327; 47 / 248 | 0 / 0 / **1 (n85_folink, +22 ps)** | 0 / 1 (n116, +11 ps) / 3 (to +361 ps) |
      | lfsrfind s2 x2 (tripcut_a's) max / min / worst | 10/10 | 1086 / 1665; 92 / 294; 197 / 137 | 0 | 0 / 0 / 1 (n54_folink, +129 ps) |
-     | image_resize s3 (=3) max / min | 2/2 (arrays) | 647 / (enable margins running); 400 / (running) (incl. the bd_pipe-fed n68 / n97: 405-1432) | running (enable-referenced re-run) | 0 |
+     | image_resize s3 (=3) max / min / worst | 2/2 (arrays) | 647 / 1097; 400 / 595; **47 / 194** (the bd_pipe-fed n68 / n97: 405-1432 at max / min, 83 / 249 at worst) | 0 | 0 / 0 / **n96_folink 10+ (+73 ps), bd_pipe n97 100+ (+18 ps)** |
 
    - **research's own regionmon (unmodified, regionmon.sh) on the lfsrfind s2 routes** (res/regionmon_research/):
      - shipped x4: at max `ulink_n116_folink late=1 first-late=167`; at worst late on 4 links: n147 late=12 (first +33 ps),
@@ -126,10 +126,13 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
      - x2 (tripcut_a's route): at worst `ulink_n54_folink late=3 first-late=197`.
      - The bench PASSes every time. By research's own tool and its own "late 0" standard, both routes fail. The 9 board_cut
        routes are not representative of the suite.
+   - On =3's image_resize, a bd_pipe-fed region output regionmon cannot see (n97) is late at the request pin at worst,
+     100+ times. No change lands in an open latch, so this route is clean by ENMIN / OPEN but not by "late 0".
    - Non-region stage-0 links late at the request pin:
      - lfsrfind x2's mux output ulink_n20__0_folink (+281 ps max, +148 worst), n20__1 and n22__0/1, never while the latch was
        open. On n20__0_folink and n20__1, data bits go 0 -> x at 6.83 us (max); the run still passes;
-     - image_resize's control-merge index fork ulink_n38__1/3/4 (+77-113 ps, max and min; open: running).
+     - image_resize's control-merge index fork ulink_n38__1/3/4 (+77-151 ps, every corner), never while the latch was open
+       (ENMIN >= 187 ps); its n_dataResult_5 at worst (+271 ps, 1000+ times, ENMIN 94 ps), never open.
    - Inner stages of a bd_pipe (stage >= 1) show OPEN changes in every route, unmodified ones included (up to +1435 ps).
      That is the design: SDELAY is shorter, and the last stage's DELAY absorbs it. So a "LATE / OPEN = 0" rule belongs to
      stage 0 only.
