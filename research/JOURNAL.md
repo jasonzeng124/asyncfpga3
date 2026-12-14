@@ -18616,3 +18616,4 @@ come.
   one row per seed), so one of them covers seed 1: insurance rerun of digitdiv s1 locally (worktree /tmp/bot/wt_c4r at
   59cb4d4acd, JOBS=3, nextpnr 8eb763d9512916cd checked); stopped if the farm's lands first.
   assemble_v29.sh takes a local result only where the farm task has none.
+- 13:00: waiting. Local edges: fold64 s1 run d5 META 0: FAIL 6/10 cycles 5986 VERDICT: EQUIVALENT  | MISMATCH ; digitdiv s1 in its rebuild. Farm comp4 10 / 12, dynedge38_u4b 13 / 17. No audit answer.
