@@ -18608,3 +18608,4 @@ come.
   into the v29 row as a local rerun, as v26a task 2 did.
 - 09:37: waiting. comp4 9 / 12, dynedge38_u4b 13 / 17 (fold64 s1-4's Dynamatic x4 edges; its local task 1, fold64 s1, sweeping at FCLK ~17.4 ns), fold64 s1's local edge rerun in its rebuild (nextpnr's in-place sizer, 41 min). No audit answer yet.
 - 10:18: fold64 s1 x4's local edge rerun: rebuilt from v29 code at the spec's sdf 5c7e9768 (trimmed fasm 22c0d0ee) at 09:51, rungs running. comp4 10 / 12, dynedge38_u4b 13 / 17 (fold64's 4 left). No audit answer.
+- 10:58: waiting. fold64 s1's local edge rerun in ke step 2 (rule-guided trims; corner_audit running). comp4 10 / 12, dynedge38_u4b 13 / 17. No audit answer.
