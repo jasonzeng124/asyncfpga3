@@ -18401,3 +18401,16 @@ come.
   random wire scatter beyond a 3 % / 50 ps guard. They are not an unaudited path. I only read tighten.py at 03:13.
   Corrected in gen_stage_mon.py's docstring too. The 03:13 entry's other statements (rule A at the region's output pins
   in tighten.py; D / E assume d stable at open) stand.
+### progress 04:39 (**the stage monitor corrupted the bench's memory verdict**; fixed, not yet re-tested)
+- iir v28 s1 at max, locally (npnr_a18 8eb763d9512916cd): bench PASS 1/1 (cycles 10658) without the monitor, FAIL
+  "MEMORY wrong in batch(es) 0" with it, same routed netlist and sdf.
+- Cause: the bench writes each BENCHMEM line in pieces ($write); a monitor $display landed between them
+  (run.log: `BENCHMEM batch=0 mem=0 n=1000 data=00014ba4STAGEMON HOLDMIN ulink_n5 ...`). bench_gate.sh then reads a
+  short data field, and the glued STAGEMON line is lost to the summary.
+- So every memory kernel's bench verdict in sm_v28s1 and sm_v29s1 (both filed before this) is unreliable: iir at all
+  corners, vector_rescale at worst so far. The non-memory kernels print no BENCHMEM and are not affected. The monitor's
+  numbers lose at most the few lines glued to a BENCHMEM piece.
+- Fix: gen_stage_mon.py writes to its own file ($fdisplay to stagemon.log beside run.log); stagemon.sh summarises that.
+  Next: the iir s1 test with the fix, then fixed reruns of the memory routes.
+- sc_v29s1 final (research/data/tripfuse/checks_v29s1/sc_rows.tsv, sc_rebuilds.txt): 32 / 32 PASS slow (whole netlist)
+  and fast, runts 0, 96 EQUIVALENT, fasm = bp_v29s1's on 32 / 32.

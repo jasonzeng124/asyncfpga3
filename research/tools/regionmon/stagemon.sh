@@ -11,5 +11,5 @@ HW=$1; D=$2; VEC=$(readlink -f "$3"); EXP=$(readlink -f "$4"); COL=$5; mkdir -p 
 ( cd "$R" && PS_MON_GEN=$T/gen_stage_mon.py bash research/tools/eventgraph/bench_gate.sh "$HW" "$D" "$O/env" "$VEC" "$EXP" "$COL" ) \
   > "$O/gate_$CD.txt" 2>&1
 grep -h 'gen_stage_mon' "$O/gate_$CD.txt" "$O/env/$CD.build.log" 2>/dev/null | sort -u > "$O/gen_$CD.txt"
-python3 "$T/stagemon_sum.py" "$O/env/$CD/run.log" "$COL" "$(tail -1 "$O/gate_$CD.txt" | cut -c1-100)" > "$O/sum_$CD.txt"
+python3 "$T/stagemon_sum.py" "$O/env/$CD/stagemon.log" "$COL" "$(tail -1 "$O/gate_$CD.txt" | cut -c1-100)" > "$O/sum_$CD.txt"
 cat "$O/gen_$CD.txt" "$O/sum_$CD.txt"
