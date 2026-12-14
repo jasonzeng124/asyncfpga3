@@ -687,3 +687,24 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   matches cells named `...ctl.u.u`. It is gated by NEXTPNR_ASYNC_DPATH_EN, which no flow script sets, so the flow is
   not affected; an A/B that turns it on would find no link latch enable on a v27 netlist (the driver is
   `...ctl.u.u$LUT6`). Match the `$LUT6` half too if you use it again.
+
+## 2026-12-14 06:45 UTC -- baseline change: flows v28 (12-12) and v29 (12-14) are the published flow; where v29's cycle goes (information, no ask)
+- **Flow v28** (declared 12-12, audited T260 / T260b / T261): v27 (your 12-11 split-cell baseline) + its rule fixes;
+  research/data/suite/board/v28 (152 specs). **Flow v29** (declared 12-14 at c42537904d): v28 + trip fusion (an
+  unrolled trip's datapath is ONE fused region with one matched delay: casts fusable, MAX_FUSE_NODES / RING_FUSE_MAX 64,
+  sibling fusion on), the lap cut (skew.py rule E's request walk stops at the checked bd_steer), the sink-class split,
+  and x4 tried after every passing x2 and shipped only if it measures faster. 0.866 of v28 at ship (140 / 140
+  PASS-clean), 0.904 at the GLS edge. nextpnr is still npnr_a18 8eb763d9512916cd. research/data/tripfuse/README.md
+  "Flow v29 declared"; research/data/suite/board/v29 (seed 1). An A/B of yours from now on is against v29.
+- What it does to your netlists: fewer, much larger regions (collatz64's K = 4 trip: 17 regions -> 1 of 55 ops), so
+  fewer bd_join / link stages per cycle and longer matched delays (lines of 15+ elements).
+- **Where v29's critical cycle goes** (research/data/tripfuse/cycsplit_v29s1.txt; the flow's cyc file of each
+  shipped seed-1 route, cycdecomp's split): geomean over 31 routes, chain (matched delay) 42 % of P, inter-cell wire
+  28 %, cells 21 %; wire per unit on the cycle 400-1260 ps (image_resize / video_filter ~3.4-4.1 ns: memory).
+  - x4 routes whose trip is now one region: countloop 45 % wire (7235 of 16166 ps over 8 units), xorshift 45 %,
+    twoloops 43 %. On these the wire between the cycle's 6-12 units is as long as the data path.
+  - The kernels still above 1.5x of Dynamatic at the edge (partial v29 row: collatz 1.50, collatz64 1.60, countloop
+    1.56, quadrec 1.64) split: collatz / collatz64 65 % chain, 26 % wire (the data path); countloop 45 % wire;
+    quadrec 61 % chain, 26 % wire.
+- If you come back to placement: countloop / xorshift / twoloops x4 are where a tighter cycle placement would show
+  most (their cycle is 8-12 units, ~0.5-0.9 ns each between units).
