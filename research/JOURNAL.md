@@ -18598,3 +18598,11 @@ come.
 - comp2's last, fold64 s1 x4: status=EDGE ratio=0.8827 
 - edge_comp.py: geomean over kernels with the side on every seed: comp/arm 0.904 (35)  comp/v28 0.903 (35)  comp/cut 0.958 (35)
 - v29 headline PARTIAL: geomean over 36 kernels (one row for: digitsum as digitdiv): ours / Dynamatic, both at the GLS edge: 0.841
+### progress 08:57 (correction: comp2's last task was varshift s4; fold64 s1 TIMED OUT on the farm, rerun locally)
+- Correction to 08:56: tfedge_comp2 task 12 is varshift s4 (EDGE 0.883), not fold64 s1. fold64 s1 x4 (task 1) has no
+  edge: preempted 1 h 50 in, then TIMEOUT at 400 min (2 cores; phases: gls-sim 11601 s wall against fold64 s3's 2661,
+  rule 10118 against 7504). The status line "11 of 12 finished" counted it as finished.
+- Rerun locally (not on the farm: it starts now and I can watch it): tfedge_comp2.sh task 1 in worktree /tmp/bot/wt_c2r at
+  b3f2235606 (flow v29 code, whose emission is the knobs-on code the spec was built with; its rebuild must hit
+  the spec's sdf or edge_task refuses), JOBS=4, nextpnr npnr_a18 8eb763d9512916cd (task.txt checked). Its result goes
+  into the v29 row as a local rerun, as v26a task 2 did.
