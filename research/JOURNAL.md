@@ -18368,3 +18368,22 @@ come.
 - Answers in progress: the stage monitor covers every stage-0 (sm_v29s1 / sm_v28s1 queued). lfsrfind s2 is not a
   seed-1 route; the v29 board item is seed 1, and sm_v29s1 runs lfsrfind s1.
 - README (composition section): the held-out caveat on X4_ALWAYS's near-ties, and the rule=clean condition.
+### progress 03:52 (the stage monitor on the audit's thin route, lfsrfind s2 x4 (the composition's, sdf 668a27e0): reproduces the audit's late / open exactly; the latch's own setup / hold >= 5302 / 1492 ps at worst)
+- Local, worktree at 6dd32053e0 + the committed regionmon tools, npnr_a18 8eb763d9512916cd. board_comp/lfsrfind_s2.spec
+  (seed 1002, x4 MLIR): rebuilt at sdf 668a27e0, trimmed fasm f9ed58b4 (BQ_FASM_REPORT=1: the spec's FASM is a
+  placeholder). 44 stages (13 REGION, 31 PLAIN). The bench PASS 10/10 at each corner.
+
+  | corner | late (latest) | open (latest) | least clmin | least holdmin | either / half late |
+  |---|---|---|---|---|---|
+  | max | 0 | 0 | 9573 | 2839 | 13/13, 7/9 |
+  | min | n116_folink 1 change (+11 ps) | 0 | 3536 | 1015 | 13/13, 7/9 |
+  | worst | n116 / n147 / n54 / n85_folink, 1-4 changes each (+361 ps, n85) | n85_folink 1 change (+22 ps) | 5302 | 1492 | 13/13, 8/9 |
+
+- The audit's own monitor (min: 1 late n116 +11 ps; worst: 3 late to +361 ps, open 1 n85_folink +22 ps) and
+  regionmon's lists name the same links. Three tools agree.
+- The late changes are mid-run tokens (rises 63-173), not reset settling. All are 1-bit region results, bit 0.
+  - Each settles at its latch at least 5.3 ns before the latch closes (clmin). The latch captures the right value.
+  - The one change in an open latch (+22 ps) shows on the link's output 22 ps later than rule D / E assume
+    (en -> Q). That is inside rule E's 95/95 guard (GUARD_LO / GUARD_HI) at any margin over ~22 ps. The downstream
+    margins themselves are not measured here.
+- Files: research/data/tripfuse/stagemon/lfsrfind_s2_x4/.
