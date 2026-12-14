@@ -40,7 +40,11 @@ for p, specs in parts.items():
     for i, spec in enumerate(specs, 1):
         m = re.search(r"/([a-z0-9_]+)_s(\d)\.spec$", spec)
         k, s = m.group(1), int(m.group(2))
-        rows.setdefault((k, s), {})[side(p)] = kv(show("results/tfedge_%s/%d/result.txt" % (p, i)))
+        d = kv(show("results/tfedge_%s/%d/result.txt" % (p, i)))
+        lf = "research/data/tripfuse/local_%s_t%d/result.txt" % (p, i)   # a farm task with no result, rerun locally
+        if not d and os.path.exists(lf):
+            d = kv(open(lf).read())
+        rows.setdefault((k, s), {})[side(p)] = d
         if side(p) == "cut":
             t = re.search(r"farm results tripcut_a/(\d+)", open(spec).read())
             task_of[(k, s)] = int(t.group(1)) if t else None

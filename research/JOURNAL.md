@@ -18637,3 +18637,16 @@ come.
   PASS 18 / 18; 12 runs; nextpnr 8eb763d9512916cd); predicted 0.85-0.95: just under. research/data/tripfuse/local_comp4_t1/.
   The v29 row takes it unless the farm task lands (assemble_v29.sh's LOCAL). PARTIAL: 2 of ours (fold64 s1, digitsum s1:
   the latter is digitdiv's circuit, so seed 1 is covered), 4 of Dynamatic's (fold64 x4) left.
+### progress 13:56 (our side of the v29 row complete; v29 at the GLS edge 0.904 of v28 on all 35 kernels x 4 seeds; Dynamatic's fold64 x4 left)
+- fold64 s1 x4's local edge (farm comp2 task 1 TIMED OUT): **EDGE d4, first_fail d5, edge / ship 0.884** (META 1 / 2
+  PASS; 11 runs; nextpnr 8eb763d9512916cd); research/data/tripfuse/local_comp2_t1/. edge_comp.py and assemble_v29.sh
+  read a local rerun where the farm task has none (research/data/tripfuse/local_<part>_t<task>/result.txt).
+- **research/data/tripfuse/edge_comp_final.txt: flow v29 at the GLS edge = 0.904 of v28 (35 kernels, every seed), 0.957
+  of the arm + cut, 0.904 of the arm.** (At ship it was 0.866.) Ours in the v29 row: 151 / 152 (digitsum s1 = digitdiv
+  s1's circuit, which the row has).
+- Dynamatic: dynedge38_u4b's fold64 s1-4 (x4) not landed; the farm's status file is from 08:02 (tasks 2-4 RUNNING 1 h
+  21 then; limit 360 min). Why slow: my local task 1 (fold64 s1) is at 7 h 20: each x4 GLS sim takes ~15 min, and
+  edge38.sh walks every 25 ps step of the window between the grid's FIRST_FAIL and EDGE (here 17160 .. 18880, 68 steps)
+  at META 0, then 1 and 2 on the passing ones. META 0: FAIL up to 18185, PASS from 18210. If the farm tasks time out, the
+  local s1 row is fold64's Dynamatic x4 column.
+- PARTIAL row: 0.841 over 36 kernels (fold64 not in it: no Dynamatic x4 row yet).
