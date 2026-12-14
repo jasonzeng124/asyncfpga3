@@ -26,6 +26,10 @@ its latch LUT, and that LUT's enable pin, and prints (ps):
   STAGEMON OPEN <stage> <ps> <n>   a latch LUT's bit changed <ps> after its enable rose, while it was high (first 5)
 and, when a batch ends (bench_busy falls), per stage:
   STAGEMON SUM <stage> <kind> rises=<n> min=<ps> late=<n> enmin=<ps> open=<n> openmax=<ps>
+Every change of a watched pin counts, a change to or from x included (the first token's data settling from x after
+reset): conservative.  On collatz s1 at max this is the only difference from the audit's gen_linkmon.py (which counts
+0 <-> 1 changes only): with its definition this monitor gives its MIN on all 14 stage-0s (n95 10827, n13 1849,
+falseResult_5 2664; with x changes 9954 / 1673 / 2425, all at the first request rise).
 <kind> is REGION when a latched bit is driven by a cell of a bdc_fused_* instance, else PLAIN.  Constant bits (GND /
 VCC / unconnected) are left out; a stage with no live bit is listed in a comment (a token-only stage).  A stage whose
 controller or latch pins cannot be resolved is an ERROR (exit 1), not an omission.

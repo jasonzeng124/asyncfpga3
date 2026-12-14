@@ -18281,3 +18281,19 @@ come.
   choice's draws, 0.991 held out).
 - Next: local start test of stagemon_routes.sh on image_resize s1 (=3, bd_pipe-fed region results, memory oracle),
   running. Then file it on the v29 composition's 35 seed-1 routes at max / min / worst.
+### progress 03:09 (the stage monitor's 5 lower minima explained: x-settling of the first token; with the audit's 0 <-> 1 definition it gives the audit's numbers on 14 / 14 stages. bp_v29s1 final: 32 / 32 PASS, prediction holds)
+- One-off GLS run on collatz s1 at max with both definitions side by side on n95 / n13 / falseResult_5
+  (research/data/tripfuse/stagemon/collatz_s1/gen_x01_experiment.py):
+  - only 0 <-> 1 changes counted (gen_linkmon.py's definition): 10827 / 1849 / 2664, the audit's numbers exactly, at rises
+    379 / 2 / 264;
+  - every change counted, to and from x included (gen_stage_mon.py's): 9954 / 1673 / 2425, all at rise 1. Those are the
+    first token's data settling from x after reset.
+  - So the two independently written monitors agree on all 14 stage-0 MINs once the definitions match. Mine is the
+    conservative one; kept. stagemon_sum.py now prints min=<ps>@<rise>.
+  - An earlier guess (each bit's first change dropped) was tested the same way and REJECTED: it left the numbers unchanged.
+- bp_v29s1 done (farm, request at bfa188f6d8 era; npnr_a18 8eb763d9512916cd checked in the body):
+  - 32 / 32 rebuilt OK to their spec's sdf (board_rebuild lines in checks_v29s1/bp_rebuilds.txt, with trimmed fasm md5s);
+  - PASS at fast and mid on all 32, runts 0 / 0 / 0;
+  - lost > 0 (reissued) only on fill s1 (2 at each point), the memory kernel whose start waits on the end join.
+  - Prediction held. Rows: research/data/tripfuse/checks_v29s1/.
+- image_resize s1 start test of stagemon_routes.sh: rebuild running.
