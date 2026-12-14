@@ -274,7 +274,7 @@ explained before a board item -- both below).
 **Toolchain: as items 66-74, `TC=$HOME/dev2/proj/afpga-npnr/tc/x34`.** If x34 refuses a route for an sdf mismatch, stop
 after the first two and send their rebuild.txt: a binary difference, not a board result.
 
-**Tree: exactly the commit that adds this item** (hash in the next commit; any later tree with the same bdc/, cells/ and
+**Tree: exactly 3d9e578be3** (the commit that adds this item; any later tree with the same bdc/, cells/ and
 research/tools/ rebuilds the same), with `build/frontend` copied from THAT checkout's `cloud/fixtures/frontend`,
 dynamatic linked, as item 67. countloop / fold64 / horner / iterative_sqrt / quadrec / twoloops / varshift / xorshift s1
 are x4: their specs' MLIR= names cloud/fixtures/frontend_u4/K (in the tree). Each spec's ENV carries the knobs of the
