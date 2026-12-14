@@ -18423,3 +18423,16 @@ come.
   97b40cc9; word 2 31a80ab1 against 31a68ab1 (bits in the middle of the word). The kernel is a[i] = a[i] * c (a
   multiplier). bench_gate's worst puts CARRY4 and the RAMB18 at 1.0 (measured CARRY4 0.37, item 36), so a late carry
   is the first suspect. Not yet shown: that the run fails without the monitor (running now), nor which path is late.
+### progress 04:57 (tfedge_comp3 done, 13 / 13 EDGE: the composition's GLS edge is 0.904 of v28's over 35 kernels; 2 of the x4 predictions miss)
+- research/data/tripfuse/edge_comp_partial_0456.txt (edge_comp.py; the 02:22 / 23:50 snapshots removed, in history).
+  Not yet: fold64 s1 (tfedge_comp2 task 1, running), video_filter s4 (tfedge_cut2's last).
+- 35 kernels with the side on every seed: **comp / v28 0.904**, comp / arm 0.904, comp / cut 0.958. At 02:22 (32
+  kernels) 0.901 / 0.902 / 0.959.
+- comp3's tasks: all EDGE, no REBUILD-FAILED (prediction held). Per kernel, against "within 0.07 of comp / arm at ship":
+  countloop 0.822 (ship ~0.79), twoloops 0.998 (~0.98), fold64 0.829 over s2-4 (~0.83), horner 0.921 (~0.89) hold;
+  **varshift 0.872 against ~0.79 misses** (0.08).
+- comp2's (11 / 12): lfsrfind 0.901 against ~0.82 **misses** (0.08); varshift the same miss; horner 0.921 (~0.90) and
+  iterative_sqrt 0.920 hold; its part geomean is under 0.92.
+- So on varshift and lfsrfind about 0.08 of the x4 gain seen at ship is not there at the edge: some of it was margin,
+  not handshakes. countloop / fold64 / horner / twoloops keep theirs. iterative_sqrt's composition edge is 1.024 of the
+  arm + cut's (X4_ALWAYS shipped x4 on some seeds there; the near-tie caveat in research/data/tripfuse/README.md).
