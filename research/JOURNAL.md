@@ -18657,3 +18657,4 @@ come.
   Dynamatic fold64 s1 x4 (local task 1, 8.5 h so far; META 0 done, META 1 16 runs) should end ~17:30; s2-4 would take as
   long each, so they do not fit this job. digitdiv s1 / fold64 s1 (ours) are already local. If the farm stays silent,
   fold64's Dynamatic x4 column is seed 1 alone (the row's pairing then takes our fold64 s1 alone).
+- 15:58: waiting. Dynamatic fold64 s1 local: META 0 96 runs, META 1 24. Farm silent (last push 09:34). No audit answer.
