@@ -18651,3 +18651,9 @@ come.
   local s1 row is fold64's Dynamatic x4 column.
 - PARTIAL row: 0.841 over 36 kernels (fold64 not in it: no Dynamatic x4 row yet).
 - 14:37: waiting on Dynamatic's fold64 x4 (farm u4b 13 / 17, status file from 08:02; local task 1's sweep 100 runs). comp4's farm tasks 1 / 5 not landed (digitdiv s1 covered locally). No audit answer.
+- 15:18: **farm runner silent since 09:34 UTC** (last claude/cluster commit f99c8283f3, "tfedge_comp4: 10 of 12"): no
+  report of dynedge38_u4b's fold64 tasks (360-min limit, due ~12:45) or comp4's tasks 1 / 5 (400 min, due ~13:25),
+  which must have ended by now. Per research/cluster/README.md: noted, and the work done locally where it fits:
+  Dynamatic fold64 s1 x4 (local task 1, 8.5 h so far; META 0 done, META 1 16 runs) should end ~17:30; s2-4 would take as
+  long each, so they do not fit this job. digitdiv s1 / fold64 s1 (ours) are already local. If the farm stays silent,
+  fold64's Dynamatic x4 column is seed 1 alone (the row's pairing then takes our fold64 s1 alone).
