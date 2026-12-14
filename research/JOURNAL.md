@@ -18579,3 +18579,13 @@ come.
   kernels (table_v29s.txt), 4 above 1.5x.
 - comp4's second local kind: digitdiv s1's spec (v28's own sdf, a 3836-LUT route) rebuilt from HEAD at its sdf e41f29c3
   (board_comprest/digitdiv_s1.localrebuild.txt), as single_loop s1 before.
+### progress 07:35 (dynedge38_u4b 12 / 17: the prediction fails on 11 of 12 rows, both ways; PARTIAL v29 headline 0.856 over 35 kernels)
+- Dynamatic x4 / x2 call time (negctl FAIL, flip ok on every row): horner s1-4 0.947 / 1.034 / 1.047 / 1.115 (predicted
+  1.29, 1.14-1.43), iterative_sqrt s3 1.109 (1.35, 1.20-1.50), lfsrfind s2-4 0.90-0.96 (1.13), varshift s1-4 0.932 /
+  1.043 / 1.009 / 0.861 (0.82, 0.73-0.91). In range: varshift s4 only. **The prediction fails.** Its model (cycle ratio
+  x one clock rise of x1.2-1.5 from u4s's 4 kernels) is wrong per kernel: the clock rose x0.99-1.17 on horner, x1.07-1.14
+  on lfsrfind, but x1.42-1.72 on varshift (its x4 copies chain the barrel shifts into one stage). Lesson: Dynamatic's
+  clock on a new input is a measurement, not a factor carried across kernels.
+- Form-matching: on horner s2-4 / iterative_sqrt s3 / varshift s2-3 the x4 input is the slower one for Dynamatic
+  (x4 / x2 1.01-1.12), so table_v29best.txt (Dynamatic's faster form) is the check that the headline does not lean on it.
+- PARTIAL (12 of ours, 5 of Dynamatic's rows not landed): ours / Dynamatic at the GLS edge 0.856 over 35 kernels.
