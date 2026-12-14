@@ -18451,3 +18451,10 @@ come.
   0.30 +- 0.01 on silicon (write-first path; the READ path was not timed: research/data/ramband/README.md).
 - Running: a RAM sweep (y 0.5 / 0.65 / 0.8, the rest as worst) on both routes, to give the read path's y each route
   tolerates.
+### progress 05:45 (RAM sweep: vector_rescale s1 passes with the RAM's read at y 0.5 / 0.65 / 0.8 on both routes, fails at 1.0)
+- research/data/tripfuse/stagemon/memfix/vector_rescale_ramsweep.txt: bench_gate worst with only the RAMB18E1 band
+  moved. v28 (sdf ffd632a7) and v29 (0e592cdc): PASS 2/2 at y 0.5, 0.65, 0.8; FAIL at 1.0 (= worst).
+- So the read-path y at which these routes fail is in (0.8, 1.0], against item 50's 0.30 +- 0.01 on the write-first path.
+  The worst corner's FAIL here is that corner's RAM assumption; v29 is no worse than v28 (the same bracket).
+- Not shown: the read path's own y on silicon (never timed); other memory kernels' brackets.
+- video_filter s1 (v29) at worst with the fixed monitor: rebuilt at the spec's sdf c0030bec / fasm db79aa8d, simulating.
