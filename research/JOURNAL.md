@@ -18689,3 +18689,4 @@ come.
   BDC_FORK_DEDUP (opt-in, level on time, up to 30 % fewer LUTs) waits for the owner's call (keep for area or remove).
 - Nothing of value only in /tmp: every result used is committed (local reruns under research/data/tripfuse/local_*,
   research/data/dynsame/local_u4b).
+- 18:39: end of job 32809456. Since the 17:58 state of play: no audit answer, farm still silent (last push 09:34 UTC). Nothing running locally. The 17:58 state of play stands.
