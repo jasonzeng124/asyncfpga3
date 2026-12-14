@@ -519,6 +519,31 @@ Each ratio is the geomean of the per-seed lat_edge ratios over the seeds where a
   - edge_task.sh read that as a fail. d1 passes at ~0.99 of the arm's edge (journal 12-14 00:38).
   - Farm edges have no empty verdicts (407 results scanned).
 
+## The flow v29 candidate composition, final (2026-12-14 01:16 UTC): 0.866 of v28, 0.956 of the arm + cut, 140 / 140 PASS-clean
+
+The composition is v28 + BDC_TRIP_FUSE=1 + BD_SKEW_GATE_LAPS_OFF=1 + BDC_TRIP_SPLIT=3 + X4_ALWAYS=1. Source:
+comp_ab.py, comp_ab_final.txt (rows comp_ab_rows.tsv). Each row comes from the request that ran that body:
+- x4all_a / x4all_b for the 9 kernels with an x4 fixture;
+- tripsplit3_a for image_resize / share_test_2 (tasks 72 / 113 / 114 from local reruns);
+- tripcut_a elsewhere. On those kernels the composition emits the arm + cut's netlist byte for byte (split3_ident.txt;
+  audit T264's Q4 reproduced it).
+
+Every row PASSes 4 / 4 draws, rule clean, EQUIVALENT.
+- Geomean over 35 kernels x 4 seeds: composition / v28 **0.866**, composition / arm + cut **0.956**, arm + cut / v28
+  0.906.
+- Where =3 / X4_ALWAYS add to the arm + cut (composition / arm + cut):
+  - share_test_2 0.633, varshift 0.812, image_resize 0.821, countloop 0.822, lfsrfind 0.822, fold64 0.825, horner 0.889,
+    twoloops 0.981, iterative_sqrt 0.992.
+  - quadrec / xorshift: X4_ALWAYS ships the arm + cut's own x4 routes (same sdf).
+- Best against v28: while_loop_3 0.555, varshift 0.599, collatz64 0.600, iterative_division 0.669, collatz 0.714,
+  sqrtsub / share_test_2 0.727, lfsrfind 0.756.
+- At or behind v28: gather 1.035, loop_path 1.030, memsum 1.024, if_loop_2 1.016, if_loop_1 1.013, countloop 1.007,
+  iir 1.002, if_convert 1.000.
+  - The memory kernels' per-seed ranges straddle 1.
+  - countloop went from 1.225 (the arm + cut) to 1.007: level, not a gain.
+- Does not show: the edge of all the composition's routes (tfedge_comp1 done; comp2 / comp3 / cut2 running), audit
+  T264's answer, any board run.
+
 ## Fork dedup (BDC_FORK_DEDUP=1, opt-in, 2026-12-13 18:30-19:00 UTC): one channel per fork into a fused region
 
 The 10:44 lead in the journal: a fused region that reads several outputs of ONE fork. For example, countloop x4's

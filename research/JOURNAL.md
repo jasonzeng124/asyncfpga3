@@ -18177,3 +18177,10 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   latch feeds many members.
 - Not in v29. No x4 rerun with the fixed oshare: there is no speed reason. The area saving (up to 30 % LUTs) is noted
   for the owner.
+### progress 01:16 (the v29 candidate composition, final: 140 / 140 PASS-clean, 0.866 of v28, 0.956 of the arm + cut over 35 kernels x 4 seeds)
+- comp_ab_final.txt; README "The flow v29 candidate composition, final".
+- x4all_b done. quadrec s1 ships tripcut_a's own sdf (a56eb8f1), as expected.
+- At or behind v28: gather 1.035, loop_path 1.030, memsum 1.024, if_loop_2 1.016, if_loop_1 1.013, countloop 1.007.
+  Every one is within its seeds' range.
+- Waiting on audit T264's answer and the edges (cut2 66 / 76, comp2 4 / 12, comp3 queued) before flow v29 and its board
+  item.
