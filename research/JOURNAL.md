@@ -18658,3 +18658,4 @@ come.
   long each, so they do not fit this job. digitdiv s1 / fold64 s1 (ours) are already local. If the farm stays silent,
   fold64's Dynamatic x4 column is seed 1 alone (the row's pairing then takes our fold64 s1 alone).
 - 15:58: waiting. Dynamatic fold64 s1 local: META 0 96 runs, META 1 24. Farm silent (last push 09:34). No audit answer.
+- 17:19: Dynamatic fold64 s1 local: META 2 16 / 28 (18210 / 18235 FAIL, 18260.. PASS so far): its edge near 18260 ps unless a higher step fails. Farm silent. No audit answer.
