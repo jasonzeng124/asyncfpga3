@@ -18387,3 +18387,17 @@ come.
     (en -> Q). That is inside rule E's 95/95 guard (GUARD_LO / GUARD_HI) at any margin over ~22 ps. The downstream
     margins themselves are not measured here.
 - Files: research/data/tripfuse/stagemon/lfsrfind_s2_x4/.
+### progress 03:53 (**correction: the sender's half IS audited** -- the 03:13 entry said "audited by no rule in the flow"; WRONG)
+- research/tools/corner_audit.py with CA_JOINAWARE=1 checks every generated operator's data where a latch captures it:
+  D -> Q against the enable's EN -> Q (row A'j, sized).
+  - It is on by default in the sizer (research/tools/inplace/size_step.sh and auto/auto_size.sh: CA_JOINAWARE=${CA_JOINAWARE:-1}).
+  - It runs at the corner audit's bands 0.20 / 0.31, guard max(3 % of the data, 50 ps).
+  - lfsrfind s2 x4's rebuild: "10 operator(s) sized at their data's captures" in its final round.
+  - A fused region is such an operator.
+  - Outside it: a cell whose cone reaches something else keeps A' with an unsized "j" row; PLAIN stages (link to link,
+    by the library's contract); and bench_gate's worst corner, whose per-wire scatter (0.126, random per wire) is beyond
+    that guard.
+- So open changes at worst (+7 ps image_resize s1, +22 ps lfsrfind s2, the audit's +18 ps image_resize s3) are the
+  random wire scatter beyond a 3 % / 50 ps guard. They are not an unaudited path. I only read tighten.py at 03:13.
+  Corrected in gen_stage_mon.py's docstring too. The 03:13 entry's other statements (rule A at the region's output pins
+  in tighten.py; D / E assume d stable at open) stand.

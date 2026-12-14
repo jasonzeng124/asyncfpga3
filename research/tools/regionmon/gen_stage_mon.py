@@ -32,7 +32,10 @@ and, when a batch ends (bench_busy falls), per stage:
 LATE / OPEN are not faults by themselves: the library lets data trail its request into a transparent latch (a link's
 request leads its own data by a latch arc by construction, cells/verify/skew.py's header), and the latch's condition is
 CLMIN / HOLDMIN.  What LATE / OPEN at a stage measure is margin taken from the checks downstream of it (rule D / E
-assume the data was stable when the latch opened; tighten.input_lead, the sender's half, is audited by no rule).
+assume the data was stable when the latch opened).  The sender's half (data at the latch against its enable) is
+checked by the sizer's corner audit for generated operators (research/tools/corner_audit.py CA_JOINAWARE=1, on by
+default in size_step.sh / auto_size.sh: row A'j, at its bands 0.20 / 0.31, guard max(3 %, 50 ps)), not by tighten.py,
+and not under bench_gate's worst corner's per-wire scatter (0.126).
 Every change of a watched pin counts, a change to or from x included (the first token's data settling from x after
 reset): conservative.  On collatz s1 at max this is the only difference from the audit's gen_linkmon.py (which counts
 0 <-> 1 changes only): with its definition this monitor gives its MIN on all 14 stage-0s (n95 10827, n13 1849,
