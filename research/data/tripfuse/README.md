@@ -560,6 +560,35 @@ Every row PASSes 4 / 4 draws, rule clean, EQUIVALENT.
 - Does not show: the edge of all the composition's routes (tfedge_comp1 done; comp2 / comp3 / cut2 running), audit
   T264's answer, any board run.
 
+## The composition's checks before a board item (2026-12-14 05:46 UTC): edge, coverage, every storage stage
+
+**The GLS edge** (edge_comp.py, edge_comp_partial_0456.txt; fold64 s1 and video_filter s4 still out): over 35 kernels
+composition / v28 **0.904**, composition / arm 0.904, composition / arm + cut 0.958. The x4 gain at the edge is the
+gain at ship within 0.07 on countloop / fold64 / horner / twoloops; on varshift (0.872 against ~0.79) and lfsrfind
+(0.901 against ~0.82) about 0.08 of it is not there at the edge.
+
+**The 3 kernels no earlier part ran** (comprest_a, comprest_a_vs_v27.txt): digitdiv / digitsum s1-4 are v28's routes
+(same sdf); single_loop s1-4 0.94-1.04 of v28 (geomean 1.001). All 12 PASS rule-clean EQUIVALENT, so the composition
+covers the whole suite (38 kernels).
+
+**Every storage stage** (audit T264 Q2; research/tools/regionmon/gen_stage_mon.py, stagemon_routes.sh; tables
+stagemon/sm_v29s1_table.txt and the v28 control sm_v28s1_table.txt): the first latch of every bd_link / bd_pipe on the
+35 seed-1 routes, at bench_gate's max / min / worst; 278 REGION (fed by a fused region) and 1140 PLAIN stages.
+- The latch's own conditions hold on every stage at every corner: data stable at the close >= 2906 ps (v28 2044) and
+  from the close to the next change >= 507 ps (v28 336).
+- REGION stages: no bit changes while the latch is open at max or min (0 of 278); at worst 8 stages, <= 380 ps (v28:
+  18, <= 881 ps). The negative controls fire: the region's request taken before its line shows LATE on 272-274 of 278.
+- PLAIN stages: changes while the latch is open on 5 routes at max (<= 600 ps, twoloops n46), as in v28. By the
+  library's contract (cells/rtl/bd_link.v header) a link's data may trail its request into an open latch; the close
+  is what must hold, and it does (>= 23.6 ns on twoloops n45 / n46 at max).
+- Bench verdicts: the farm runs printed the monitor on stdout, which split the bench's BENCHMEM lines (fixed at
+  471f3870c6). A memory kernel's FAIL there needs a rerun: iir s1 PASSes at all 3 corners with the fix.
+- **vector_rescale s1 FAILS at worst, v28 and v29 alike, and it is the RAM**: with only RAMB18E1 moved from y 1.0 to
+  0.288 it PASSes; with CARRY4 / mux / FF moved it still FAILS; with the RAM at y 0.5 / 0.65 / 0.8 it PASSes on both
+  routes (stagemon/memfix/). Rule C sizes the clock-to-out line for prjxray's SLOW_MAX (2454 ps), and worst runs the
+  lines at 0.21 against the RAM at 1.0. Item 50 measured the RAM's CLK -> DO at y 0.30 on silicon, on the write-first
+  path; the read path has not been timed, so these routes rely on it being under ~0.8.
+
 ## Fork dedup (BDC_FORK_DEDUP=1, opt-in, 2026-12-13 18:30-19:00 UTC): one channel per fork into a fused region
 
 The 10:44 lead in the journal: a fused region that reads several outputs of ONE fork. For example, countloop x4's
