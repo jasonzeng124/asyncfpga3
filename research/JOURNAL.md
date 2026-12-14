@@ -18139,3 +18139,18 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
   - countloop 0.957 (2 seeds; the arm + cut was 1.215), twoloops 0.961 (3).
 - x4all_a 19 / 20, x4all_b 11 / 16, tfedge_cut2 26 / 76, tfedge_comp2 queued. The audit has not answered (last commit
   22:07).
+### progress 00:38 (CORRECTION: the 22:58 local cut2 cross-check was a tool failure, not an edge; empty GLS verdicts read as FAIL)
+- **Wrong at 22:58:** "xorshift s1 x4, the arm + cut: EDGE 7824 ns, 1.048 of the arm's edge; the cut's route failed its
+  first trim step (ke1)".
+  - ke1's judge printed nothing. Its xray step died on `ERROR TIMEOUT: could not lock file:
+    .../prjxray-db/zynq7/tile_type_PSS2.json`.
+  - edge_task.sh's pass() reads an empty verdict as a fail, so the edge stopped at ke.
+  - The next rung, d1, PASSED (meta 0) at 7416 ns: about 0.99 of the arm's edge, not 1.048.
+  - The farm's task 73 of tfedge_cut2 gives the real number.
+- Same failure in the local comp2 run (varshift s2: d1 empty, d2 PASS); I had not reported that result.
+  - comp1's local run is unaffected: its ke1 is a real FAIL (memory wrong), and its empty rung d13 is past the edge.
+- **The farm is unaffected:** no empty verdict in any rung of the 407 tfedge_* results (scan of every rows.tsv).
+  - Farm tasks judge 2 rungs at a time (JOBS=2). My local runs judged many at once against one prjxray-db under /home.
+- The ValueError rungs (bench_gate's int('X', 16), deferred fix) are not this. Where all rungs ran (local), every one sits
+  deeper than real FAILs with no PASS beyond it: X data, a failure. 74 farm edges stop at one; they stand.
+- Fix next: edge_task.sh re-judges a rung whose verdict is empty (up to 3 tries) and logs it.
