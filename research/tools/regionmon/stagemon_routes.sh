@@ -6,7 +6,7 @@
 # Rebuild and oracle as research/tools/corner/splitcorner.sh (rebuild to the spec's sdf, else REBUILD-FAILED; the
 # suite_one.sh vector block; memory kernels through oracle_mem.sh and GATE_MEMEXP).
 # Appends one line per route to OUTROOT/rows_WID.tsv:
-#   K  SEED  <col>: <stagemon_sum.py's "stages" line> | <its "controls" line> | <bench verdict>   for each corner
+#   K  SEED  <col>: <stagemon_sum.py's "stages" line> | <its "latch" line> | <its "controls" line> | <bench verdict>   for each corner
 # and keeps every corner's sum / gen files in OUTROOT/run/K_S/<col>/.  A route with a row in any rows_*.tsv is skipped.
 set -uo pipefail
 LIST=$1; WID=$2; OR=$3
@@ -52,7 +52,7 @@ while read -r SPEC; do
   for c in "${COLS[@]}"; do
     f=$W/${c/:/_}/sum_${c/:/_}.txt
     if [ -s "$f" ] && grep -q ' stages: ' "$f"; then
-      row="$row	$c: $(grep ' stages: ' "$f" | cut -d' ' -f3- | cut -c1-300) | $(grep ' controls: ' "$f" | cut -d' ' -f3-) | $(grep ' verdict: ' "$f" | cut -d' ' -f3- | cut -c1-80)"
+      row="$row	$c: $(grep ' stages: ' "$f" | cut -d' ' -f3- | cut -c1-300) | $(grep ' latch: ' "$f" | cut -d' ' -f3-) | $(grep ' controls: ' "$f" | cut -d' ' -f3-) | $(grep ' verdict: ' "$f" | cut -d' ' -f3- | cut -c1-80)"
     else
       row="$row	$c: NO-MONITOR $(tail -1 "$W/${c/:/_}/gen_${c/:/_}.txt" 2>/dev/null | cut -c1-120) $(tail -1 "$W/${c/:/_}.out" | cut -c1-120)"
     fi

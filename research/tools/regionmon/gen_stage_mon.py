@@ -24,8 +24,15 @@ its latch LUT, and that LUT's enable pin, and prints (ps):
   STAGEMON LATE <stage> <ps> <n>   a data bit changed <ps> after the request rose, while it was high (first 5 per stage)
   STAGEMON ENMIN <stage> <ps> <n>  a new least time a latch LUT's bit had been stable when its enable rose
   STAGEMON OPEN <stage> <ps> <n>   a latch LUT's bit changed <ps> after its enable rose, while it was high (first 5)
+  STAGEMON CLMIN <stage> <ps> <n>  a new least time a latch LUT's bit had been stable when its enable FELL (the latch
+                                   closed): the latch's own setup condition, > 0 or the latch held a moving value
+  STAGEMON HOLDMIN <stage> <ps> <n>  a new least time from a latch LUT's close to its bit's next change: its hold
 and, when a batch ends (bench_busy falls), per stage:
-  STAGEMON SUM <stage> <kind> rises=<n> min=<ps> late=<n> enmin=<ps> open=<n> openmax=<ps>
+  STAGEMON SUM <stage> <kind> rises=<n> min=<ps> late=<n> latemax=<ps> enmin=<ps> open=<n> openmax=<ps> clmin=<ps> holdmin=<ps>
+LATE / OPEN are not faults by themselves: the library lets data trail its request into a transparent latch (a link's
+request leads its own data by a latch arc by construction, cells/verify/skew.py's header), and the latch's condition is
+CLMIN / HOLDMIN.  What LATE / OPEN at a stage measure is margin taken from the checks downstream of it (rule D / E
+assume the data was stable when the latch opened; tighten.input_lead, the sender's half, is audited by no rule).
 Every change of a watched pin counts, a change to or from x included (the first token's data settling from x after
 reset): conservative.  On collatz s1 at max this is the only difference from the audit's gen_linkmon.py (which counts
 0 <-> 1 changes only): with its definition this monitor gives its MIN on all 14 stage-0s (n95 10827, n13 1849,
@@ -35,8 +42,8 @@ VCC / unconnected) are left out; a stage with no live bit is listed in a comment
 controller or latch pins cannot be resolved is an ERROR (exit 1), not an omission.
 STAGEMON_CTRL=1 adds the negative controls, for every REGION stage and each region feeding it, as stages with kind
 CTRL: the same data against the region's request taken BEFORE its line (`<r>.either`, at its driver) and HALFWAY along
-it (the output of `<r>.udly.chain.g[N/2-1]`).  `either` must show LATE changes; `half` shows what a half-length line
-would leave (min and late), the audit's graded control.
+it (the output of `<r>.udly.chain.g[N/2-1]`; none for a line of fewer than 2 elements).  `either` must show LATE
+changes; `half` shows what a half-length line would leave (min and late), the audit's graded control.
 """
 import glob, json, os, re, sys
 
@@ -168,10 +175,13 @@ def main():
                 ew = out_wire((nets.get(PFX + r_ + ".either") or {"bits": [None]})["bits"][0])
                 ch = sorted((int(re.search(r"g\[(\d+)\]", cn).group(1)), cn) for cn in cells
                             if re.match(re.escape(PFX + r_ + ".udly.chain.g[") + r"\d+\]\.u$", cn))
-                if ew is None or len(ch) < 2:
-                    die("control for %s: region %s has no either net (%s) or a line of %d LUTs" % (name, r_, ew, len(ch)))
-                hw = out_wire(cells[ch[len(ch) // 2 - 1][1]]["connections"]["O6"][0])
+                if ew is None:
+                    die("control for %s: region %s has no either net" % (name, r_))
                 mons.append(("CTRL_either_%s_%s" % (name, r_), "CTRL", ew, groups))
+                if len(ch) < 2:     # a line of 0 / 1 element has no halfway point (v28 collatz s1's uselect10)
+                    L.append("    // no half-line control for %s / %s: its line has %d element(s)" % (name, r_, len(ch)))
+                    continue
+                hw = out_wire(cells[ch[len(ch) // 2 - 1][1]]["connections"]["O6"][0])
                 mons.append(("CTRL_half%d_%s_%s" % (len(ch) // 2, name, r_), "CTRL", hw, groups))
     if tokens:
         L.append("    // token-only stages (no live latched bit): %s" % " ".join(tokens))
@@ -179,16 +189,19 @@ def main():
     for i, (lk, kind, rw, groups) in enumerate(mons):
         v = "s%d" % i
         dws = [g[2] for g in groups]
+        W = len(dws)
         L.append("    wire %s_r = tb_ps.dut.%s;" % (v, rw))
         L.append("    // %s bits: %s" % (lk, " ".join("%d=%s/%s" % (k, bel(g[0]), g[4]) for k, g in enumerate(groups))))
-        L.append("    wire [%d:0] %s_d = {%s};" % (len(dws) - 1, v, ", ".join("tb_ps.dut." + w for w in reversed(dws))))
-        L.append("    reg [%d:0] %s_p = 0; integer %s_lb = -1, %s_k;" % (len(dws) - 1, v, v, v))
-        L.append("    realtime %s_td = 0, %s_tr = 0, %s_mn = 1.0e18, %s_bmn = 1.0e18, %s_ben = 1.0e18, %s_bom = 0;" % ((v,) * 6))
+        L.append("    wire [%d:0] %s_d = {%s};" % (W - 1, v, ", ".join("tb_ps.dut." + w for w in reversed(dws))))
+        L.append("    reg [%d:0] %s_p = {%d{1'bx}}; integer %s_lb = -1, %s_k;" % (W - 1, v, W, v, v))
+        L.append("    realtime %s_td = 0, %s_tr = 0, %s_mn = 1.0e18, %s_bmn = 1.0e18, %s_ben = 1.0e18, %s_bom = 0, %s_blm = 0;" % ((v,) * 7))
+        L.append("    realtime %s_cl = 1.0e18, %s_bcl = 1.0e18, %s_ho = 1.0e18, %s_bho = 1.0e18;" % ((v,) * 4))
         L.append("    integer %s_n = 0, %s_nl = 0, %s_bn = 0, %s_bl = 0, %s_bo = 0, %s_no = 0;" % ((v,) * 6))
         L.append("    always @(%s_d) begin %s_td = $realtime;" % (v, v))
         L.append("        for (%s_k = 0; %s_k < %d; %s_k = %s_k + 1) if (%s_d[%s_k] !== %s_p[%s_k]) %s_lb = %s_k; %s_p = %s_d;"
-                 % (v, v, len(dws), v, v, v, v, v, v, v, v, v, v))
+                 % (v, v, W, v, v, v, v, v, v, v, v, v, v))
         L.append("        if (%s_r === 1'b1 && %s_tr > 0) begin %s_nl = %s_nl + 1; %s_bl = %s_bl + 1;" % ((v,) * 6))
+        L.append("            if ($realtime - %s_tr > %s_blm) %s_blm = $realtime - %s_tr;" % ((v,) * 4))
         L.append('            if (%s_nl <= 5) $display("STAGEMON LATE %s %%0t %%0d bit=%%0d", $realtime - %s_tr, %s_n, %s_lb); end' % (v, lk, v, v, v))
         L.append("    end")
         L.append("    always @(posedge %s_r) begin %s_tr = $realtime;" % (v, v))
@@ -201,24 +214,33 @@ def main():
             for gi, (cn, ew, dw, _b, _p) in enumerate(groups):
                 g = "%s_g%d" % (v, gi)
                 L.append("    wire %s_e = tb_ps.dut.%s, %s_d = tb_ps.dut.%s;   // %s" % (g, ew, g, dw, bel(cn)))
-                L.append("    realtime %s_td = 0, %s_te = 0; integer %s_k = 0;" % (g, g, g))
-                L.append("    always @(posedge %s_e) begin %s_te = $realtime; %s_k = %s_k + 1;" % ((g,) * 4))
+                L.append("    realtime %s_td = 0, %s_te = 0, %s_tc = 0; integer %s_k = 0; reg %s_ha = 0;" % ((g,) * 5))
+                L.append("    always @(posedge %s_e) begin %s_te = $realtime; %s_k = %s_k + 1; %s_ha = 0;" % ((g,) * 5))
                 L.append("        if (%s_d !== 1'bx && $realtime - %s_td < %s_ben) begin %s_ben = $realtime - %s_td;" % (g, g, v, v, g))
                 L.append('            $display("STAGEMON ENMIN %s %%0t %%0d", %s_ben, %s_k); end' % (lk, v, g))
+                L.append("    end")
+                L.append("    always @(negedge %s_e) if (%s_te > 0) begin %s_tc = $realtime; %s_ha = 1;" % ((g,) * 4))
+                L.append("        if (%s_d !== 1'bx && $realtime - %s_td < %s_bcl) %s_bcl = $realtime - %s_td;" % (g, g, v, v, g))
+                L.append("        if (%s_d !== 1'bx && $realtime - %s_td < %s_cl) begin %s_cl = $realtime - %s_td;" % (g, g, v, v, g))
+                L.append('            $display("STAGEMON CLMIN %s %%0t %%0d", %s_cl, %s_k); end' % (lk, v, g))
                 L.append("    end")
                 L.append("    always @(%s_d) begin %s_td = $realtime;" % (g, g))
                 L.append("        if (%s_e === 1'b1 && %s_te > 0) begin %s_bo = %s_bo + 1; %s_no = %s_no + 1;" % (g, g, v, v, v, v))
                 L.append("            if ($realtime - %s_te > %s_bom) %s_bom = $realtime - %s_te;" % (g, v, v, g))
                 L.append('            if (%s_no <= 5) $display("STAGEMON OPEN %s %%0t %%0d", $realtime - %s_te, %s_k); end' % (v, lk, g, g))
+                L.append("        if (%s_ha && %s_e === 1'b0) begin %s_ha = 0;" % (g, g, g))
+                L.append("            if ($realtime - %s_tc < %s_bho) %s_bho = $realtime - %s_tc;" % (g, v, v, g))
+                L.append("            if ($realtime - %s_tc < %s_ho) begin %s_ho = $realtime - %s_tc;" % (g, v, v, g))
+                L.append('                $display("STAGEMON HOLDMIN %s %%0t %%0d", %s_ho, %s_k); end end' % (lk, v, g))
                 L.append("    end")
         ends.append((v, lk, kind))
     L.append("    reg busy_q = 1'b0;")
     L.append("    always @(bench_busy) begin")
     L.append("      if (busy_q === 1'b1 && bench_busy === 1'b0) begin")
     for v, lk, kind in ends:
-        L.append('        $display("STAGEMON SUM %s %s rises=%%0d min=%%0t late=%%0d enmin=%%0t open=%%0d openmax=%%0t", '
-                 '%s_bn, %s_bmn, %s_bl, %s_ben, %s_bo, %s_bom);' % (lk, kind, v, v, v, v, v, v))
-        L.append("        %s_bn = 0; %s_bl = 0; %s_bo = 0; %s_bmn = 1.0e18; %s_ben = 1.0e18; %s_bom = 0;" % ((v,) * 6))
+        L.append('        $display("STAGEMON SUM %s %s rises=%%0d min=%%0t late=%%0d latemax=%%0t enmin=%%0t open=%%0d openmax=%%0t clmin=%%0t holdmin=%%0t", '
+                 '%s_bn, %s_bmn, %s_bl, %s_blm, %s_ben, %s_bo, %s_bom, %s_bcl, %s_bho);' % ((lk, kind) + (v,) * 9))
+        L.append("        %s_bn = 0; %s_bl = 0; %s_bo = 0; %s_bmn = 1.0e18; %s_ben = 1.0e18; %s_bom = 0; %s_blm = 0; %s_bcl = 1.0e18; %s_bho = 1.0e18;" % ((v,) * 9))
     L.append("      end")
     L.append("      busy_q = bench_busy;")
     L.append("    end")

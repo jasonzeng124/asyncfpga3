@@ -18316,3 +18316,24 @@ come.
   contract lets data trail a request into a transparent latch (skew.py's header). But rule D / E downstream assume d was
   stable when the latch opened (en -> Q). So OPEN at a stage-0 is margin taken from downstream checks, not a direct
   fault. The stage monitor measures exactly this half.
+### progress 03:38 (stage monitor start test, image_resize s1 (=3): the latch's own setup / hold >= 3873 / 1106 ps at every corner; at worst LATE on 3 REGION + 1 memory-fed PLAIN stage, up to +469 ps, OPEN 8 changes up to +7 ps; the bench PASS at all 3)
+- First run: LATE at worst on n109, n114_folink, n80 (REGION) and n38__3 (PLAIN, data straight from mem_controller1:
+  the worst corner puts the RAM at 1.0 of its SDF max and the lines at 0.21). By design a link's request leads its own
+  data by a latch arc (skew.py's header), so LATE / OPEN are not the latch's condition. They are margin taken from the
+  checks downstream (rule D / E assume d was stable when the latch opened).
+- So the monitor now also measures the latch's own conditions, per latch LUT: CLMIN (bit stable when the enable falls,
+  the latch's setup) and HOLDMIN (close to the bit's next change). It also reports latemax, and the last-changed bit
+  across x (p starts at x).
+- Rerun (rebuild reused: sdf 06665ac9, trimmed fasm 0ad235ea = bp_v29s1's), 44 stages (10 REGION, 34 PLAIN), 20
+  controls:
+
+  | corner | late / open stages | latest late / open | least clmin | least holdmin | either / half late | bench |
+  |---|---|---|---|---|---|---|
+  | max | 0 / 0 | 0 / 0 | 7422 (n97) | 2092 | 10/10, 9/10 | PASS 2/2 |
+  | min | 0 / 0 | 0 / 0 | 2906 (n68) | 772 | 10/10, 9/10 | PASS 2/2 |
+  | worst | 4 / 1 | 469 (n80) / 7 (n80) | 3873 (n97) | 1106 | 10/10, 10/10 | PASS 2/2 |
+
+- The task's wall: ~15 min (rebuild ~6, 3 corners side by side ~8).
+- v28 control's start test (v28 collatz s1, sdf 2327b33f) found a generator bug: uselect10's line has 1 element, and
+  the half-line control aborted the monitor. Fixed: the half control is skipped, with a comment, for a line under 2
+  elements. Rerunning.
