@@ -9,6 +9,10 @@ data bit where it enters the latch LUT(s).
   LINKMON MIN <stage> <ps> <rise#>   a new least time all data bits had been stable when req_in rose (at the C-element);
   LINKMON LATE <stage> <ps> <rise#>  a new latest change of a data bit, <ps> after req_in rose, while it was high;
   LINKMON LATEN <stage> <count>       running count of such changes (printed at 1, 10, 100, 1000, ...).
+  LINKMON ENMIN <stage> <ps> <open#>  a new least time all data bits had been stable when the latch enable (c) rose at the
+                                      latch pins (the latch is transparent while c is high: the capture-side margin);
+  LINKMON OPEN <stage> <ps> <open#>   a new latest change of a data bit while the latch was open, <ps> after it opened
+                                      (OPENN: the running count). A LATE change that is not OPEN never passed the latch.
 usage: gen_linkmon.py ROUTED_JSON KERNEL_BENCH_V ENVDIR OUT_V > report"""
 import json, re, sys
 from collections import defaultdict
@@ -153,6 +157,12 @@ for P in sorted(stages):
                 w, ok = sink_wire(cn, pin); chk.append(ok)
                 if w: rw.add(w)
     lat_out = set().union(*[out_bits(cn) for cn in lats]) if lats else set()
+    ew = set()   # the latch enable (= c, transparent while high) at every latch LUT's pin
+    for cn in lats:
+        for pin, bb in cells[cn]["connections"].items():
+            if pin.startswith("A") and bb and bb[0] == bit_c:
+                w, ok = sink_wire(cn, pin); chk.append(ok)
+                if w: ew.add(w)
     for cn in lats:
         for pin, bb in cells[cn]["connections"].items():
             if not pin.startswith("A") or not bb or not isinstance(bb[0], int):
@@ -168,15 +178,24 @@ for P in sorted(stages):
         report.append(f"INCOMPLETE {P} req_wires=0{flag}"); bad += 1; continue
     if not dw:
         report.append(f"REQONLY {P} (no live data bit)"); continue
-    mons.append((P[len("bridge_i.udut."):], sorted(rw), sorted(dw)))
+    mons.append((P[len("bridge_i.udut."):], sorted(rw), sorted(dw), sorted(ew)))
     report.append(f"stage {P[len('bridge_i.udut.'):]} req_wires={len(rw)} data_bits={nbits} data_wires={len(dw)}{flag}")
 
 L = ["`timescale 1ps/1ps", "module audit_linkmon;"]
-for i, (name, rws, dws) in enumerate(mons):
+for i, (name, rws, dws, ews) in enumerate(mons):
     req = " | ".join(f"tb_ps.dut.{w}" for w in rws)
-    L += [f"  // {name}: req {' '.join(rws)}; data {' '.join(dws)}",
+    # the enable seen by the EARLIEST latch pin to open (an OR of the pins): data must be settled when it opens and stay
+    # settled while it is open; a change while every enable pin is low cannot pass the latch
+    en = " | ".join(f"tb_ps.dut.{w}" for w in ews) if ews else "1'b0"
+    L += [f"  // {name}: req {' '.join(rws)}; data {' '.join(dws)}; en {' '.join(ews)}",
+          f"  realtime te{i} = 0, me{i} = 1e12, lo{i} = 0; integer ne{i} = 0, no{i} = 0; wire en{i} = {en};",
+          f"  always @(posedge en{i}) begin ne{i} = ne{i} + 1; te{i} = $realtime; if ($realtime - td{i} < me{i} && $realtime > 0) begin me{i} = $realtime - td{i}; "
+          f"$display(\"LINKMON ENMIN {name} %0t %0d\", me{i}, ne{i}); end end",
           f"  realtime td{i} = 0, tr{i} = 0, mn{i} = 1e12; integer nr{i} = 0, nl{i} = 0, nx{i} = 0; wire rq{i} = {req};",
-          f"  realtime lm{i} = 0; task chg{i}; begin td{i} = $realtime; if (rq{i} === 1'b1 && nr{i} > 0) begin nl{i} = nl{i} + 1; "
+          f"  realtime lm{i} = 0; task chg{i}; begin td{i} = $realtime; "
+          f"if (en{i} === 1'b1 && ne{i} > 0) begin no{i} = no{i} + 1; if ($realtime - te{i} > lo{i}) begin lo{i} = $realtime - te{i}; $display(\"LINKMON OPEN {name} %0t %0d\", lo{i}, ne{i}); end "
+          f"if (no{i} == 1 || no{i} == 10 || no{i} == 100 || no{i} == 1000 || no{i} == 10000) $display(\"LINKMON OPENN {name} %0d\", no{i}); end "
+          f"if (rq{i} === 1'b1 && nr{i} > 0) begin nl{i} = nl{i} + 1; "
           f"if ($realtime - tr{i} > lm{i}) begin lm{i} = $realtime - tr{i}; $display(\"LINKMON LATE {name} %0t %0d\", lm{i}, nr{i}); end "
           f"if (nl{i} == 1 || nl{i} == 10 || nl{i} == 100 || nl{i} == 1000 || nl{i} == 10000) $display(\"LINKMON LATEN {name} %0d\", nl{i}); end end endtask",
           f"  always @(posedge rq{i}) begin nr{i} = nr{i} + 1; tr{i} = $realtime; if ($realtime - td{i} < mn{i} && $realtime > 0) begin mn{i} = $realtime - td{i}; "

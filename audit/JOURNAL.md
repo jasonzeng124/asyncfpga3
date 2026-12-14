@@ -5338,3 +5338,21 @@ previous job): taken. Job ends 2026-12-14T21:32Z.
 - iterative_sqrt s3 x2 at the choice's draws 10301-04: lat_call_sum_ns 3966 = farm (own computation from run.logs), own
   oracle 12 / 12 on each; held-out 10305-07: 3888, 12 / 12. x4 route still building.
 - image_resize s3 (=3): research's gate PASS at max and min (arrays); own monitor running.
+### progress 01:1x
+- Monitor on image_resize s3 (=3), max / min (NRUNS 3, arrays read back, own oracle on the arrays): PASS 2 / 2 both; 44
+  stage-0 stages all positive (least 193 / 66 ps), the region outputs incl. the bd_pipe-fed n68 / n97 546-1432 ps, no
+  stage-0 late change except ulink_n38__1/3/4 (a 5-way fork of ucontrol_merge1_olink's index bit, no region): stable 10-30 ns
+  before the request, then a change 77-113 ps after it, 100+ times, at both corners.
+- Monitor on lfsrfind s2, own oracle 10 / 10 everywhere. x4 (shipped by X4_ALWAYS): stage-0 >= 275 / 77 ps (max / min),
+  region outputs >= 374 / 123 ps, 1 late change of 11 ps (n116_folink, min). **x2 (= tripcut_a's route, the cut table's
+  form): region output ulink_n20__0_folink min 159 / 15 ps with late changes to +281 / +25 ps, n20__1 58 / 14 ps +228 /
+  +22 ps, and data bits going 0 -> x after reset on both (6.83 us, max).** A fork-output link, i.e. in regionmon's scope;
+  research's regionmon ran only on the 9 board_cut routes (collatz / collatz64 / sqrtsub).
+- Cross-check of the two monitors on the same route (collatz s1, SDF 1fbb40b9 = research's board_cut collatz_s1.spec), max:
+  research's regionmon (driver pins) n94 / n95 / n98 11134 / 10243 / 10264 ps; own (sink pins) 11611 / 10827 / 10641.
+- gen_linkmon.py now also watches each latch's enable (c; the latch LUT is transparent while it is high, INIT B8 on
+  I2 I1 I0): ENMIN = data stable time when the enable rose at the latch pins, OPEN = a change while it was high. A LATE
+  change that is not OPEN never passed the latch. Re-running on all of the above + the graded control; worst corner
+  (research's adversarial one for region lines) added for collatz, image_resize s3, lfsrfind x2 / x4.
+- Killed 4 T262 frontend jobs (tf2 / 101 / 231 / 233, dynamatic-opt stuck 3 h 19 m at ~80 % CPU each; they have no fixture
+  and are not in the fuzz).

@@ -42,6 +42,13 @@ for m in re.finditer(r"^LINKMON LATE (\S+) (\d+) (\d+)", txt, re.M):
     late[m.group(1)] = [max(late.get(m.group(1), [0])[0], int(m.group(2)))]
 for m in re.finditer(r"^LINKMON LATEN (\S+) (\d+)", txt, re.M):
     latn[m.group(1)] = int(m.group(2))
+emin, opn, opnn = {}, {}, {}
+for m in re.finditer(r"^LINKMON ENMIN (\S+) (\d+) (\d+)", txt, re.M):
+    emin[m.group(1)] = min(emin.get(m.group(1), 1 << 60), int(m.group(2)))
+for m in re.finditer(r"^LINKMON OPEN (\S+) (\d+) (\d+)", txt, re.M):
+    opn[m.group(1)] = max(opn.get(m.group(1), 0), int(m.group(2)))
+for m in re.finditer(r"^LINKMON OPENN (\S+) (\d+)", txt, re.M):
+    opnn[m.group(1)] = int(m.group(2))
 xch = {}
 for m in re.finditer(r"^LINKMON XCHG (\S+) ", txt, re.M):
     xch[m.group(1)] = xch.get(m.group(1), 0) + 1
@@ -52,9 +59,10 @@ if bv:
         if "_zdata" in d or re.search(r"\.z_data\(%s\)" % re.escape(d.strip()), src):
             reg.add(name)
 print("%s own-oracle %s | bench_gate: %s" % (col, own, bg))
-print("%s monitored stages with a MIN line: %d; with late changes: %d; with a data bit going to / from x after reset: %d (%s)"
-      % (col, len(mins), len(late), len(xch), " ".join(sorted(xch)[:8])))
+print("%s monitored stages with a MIN line: %d; with late changes: %d; with a change while the latch was open: %d; with a data bit going to / from x after reset: %d (%s)"
+      % (col, len(mins), len(late), len(opn), len(xch), " ".join(sorted(xch)[:8])))
 for k in sorted(mins, key=lambda k: mins[k]):
     tag = " REGION-OUT" if k.split(".")[0] in reg else ""
     st = "stage0" if ".many.stage[" not in k or ".many.stage[0]" in k else "inner"
-    print("%s %s %s min=%d late=%s%s" % (col, st, k, mins[k], ("%d(latest +%dps)" % (latn.get(k, 1), late[k][0])) if k in late else 0, tag))
+    en = (" enmin=%s open=%s" % (emin.get(k, "NA"), ("%d(latest +%dps)" % (opnn.get(k, 1), opn[k])) if k in opn else 0)) if emin or opn else ""
+    print("%s %s %s min=%d late=%s%s%s" % (col, st, k, mins[k], ("%d(latest +%dps)" % (latn.get(k, 1), late[k][0])) if k in late else 0, en, tag))
