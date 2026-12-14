@@ -18557,3 +18557,15 @@ come.
   kernels** (fold64 / horner / varshift / digitdiv / single_loop not yet); over the same 32 kernels v26's table says
   0.948, so v29 / v26 0.907. Above 1.5x: 4 (collatz 1.501, collatz64 1.600, countloop 1.560, quadrec 1.641), v26 8.
   countloop (1.517 -> 1.560) and loop_path (1.444 -> 1.496) are worse than v26's. Not a result until 152 / 152.
+### progress 06:45 (next lead chosen against the data: where v29's cycle goes; RAM read-path ring not built)
+- research/data/tripfuse/cycsplit_v29s1.txt: the shipped seed-1 routes' critical cycle split (33 of 38): chain 42 %,
+  inter-cell wire 28 %, cells 21 % (geomean). The kernels still above 1.5x split two ways: collatz / collatz64 / quadrec
+  are chain-bound (61-65 %), countloop / xorshift / twoloops x4 wire-bound (43-45 %, ~0.5-0.9 ns per hop). Told the
+  npnr bot (research/FOR-NPNR.md: v28 / v29 had never been announced as its baseline, as PROGRAM asks).
+- Not built now: a READ-path RAM toggle ring (item 75's caveat). The worst-corner FAIL needs the RAM above ~3.8x the
+  lines' speed (y 0.8 against 0.21); silicon gave 1.3x on the write-first arc (item 50) and prjxray / the vendor have
+  one CLK -> DO arc for both. A read ring needs RAM INIT in the bit decoder and the GLS RAM model (item 50's note):
+  worth it if items 73 / 75 fail on vector_rescale / video_filter, not before.
+- In flight: farm dynedge38_u4b (17), tfedge_comp4 (12), tfedge_cut2 1 / 76 and tfedge_comp2 1 / 12 left; local
+  dynedge38_u4b task 1 (fold64 s1, the start test run to the end) and digitdiv s1's comp4 spec rebuild. Audit called
+  on c42537904d (no answer yet).
