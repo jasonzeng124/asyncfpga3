@@ -560,6 +560,26 @@ Every row PASSes 4 / 4 draws, rule clean, EQUIVALENT.
 - Does not show: the edge of all the composition's routes (tfedge_comp1 done; comp2 / comp3 / cut2 running), audit
   T264's answer, any board run.
 
+## Flow v29 declared (2026-12-14): the composition is the code, its four knobs removed
+
+Flow v29 = flow v28 + trip fusion + the lap cut + the sink-class split (=3's rule) + x4 by measurement, the composition
+measured above (0.866 of v28 at ship, 140 / 140 PASS-clean; 0.904 at the GLS edge; audits T263 / T264; the board item is
+BOARD-QUEUE 75). By PROGRAM's rule (a knob lives only while its A/B runs) the knobs are gone:
+- bdc/emit.py: BDC_TRIP_FUSE (TRIP_FUSE is now a module flag only _base_fusion turns off), BDC_TRIP_SPLIT (modes 1 / 2
+  deleted; the read-component rule with off-cycle O readers is the split); cast fusion, MAX_FUSE_NODES 64,
+  RING_FUSE_MAX 64 and sibling fusion are the defaults.
+- cells/verify/skew.py: BD_SKEW_GATE_LAPS_OFF / --gate-laps-off (the cut is the rule).
+- research/tools/suite/suite_x4.sh: X4_ALWAYS (no oshare gate; oshare still reported).
+Checks (v29_adopt/checks.txt): emission byte-identical to the knobs-on code on all 47 kernel-forms, top and --no-top
+(94 / 94; the knob-free old code differs on 44 / 47); rule E identical on 8 routes (the knob-free old code differs on
+8 / 8); suite_x4.sh's choice identical on 6 stub cases; and two v29 specs with the knobs stripped from ENV rebuilt from
+the new code to their sdf and trimmed fasm (countloop s1 x4, sqrtsub s1). Older specs and request bodies that set the
+knobs still rebuild the same: an unknown variable is ignored. Request bodies that CHECK for a knob in the code (e.g.
+x4all_a's `grep X4_ALWAYS`) are pre-v29 and must not be copied as they are.
+Knobs left on this code: BDC_CAST_FUSE / BDC_MAX_FUSE_NODES / BDC_RING_FUSE_MAX / BDC_SIBLING_FUSE (overrides of the
+defaults; _base_fusion's fallback uses their pre-v29 values), BDC_TRIP_FUSE_NEGCTL (a negative control, never for a
+build), BDC_FORK_DEDUP (its A/B ended "not in v29": area only; to be removed unless the owner wants the area).
+
 ## The composition's checks before a board item (2026-12-14 05:46 UTC): edge, coverage, every storage stage
 
 **The GLS edge** (edge_comp.py, edge_comp_partial_0456.txt; fold64 s1 and video_filter s4 still out): over 35 kernels

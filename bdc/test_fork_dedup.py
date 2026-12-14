@@ -2,7 +2,8 @@
 outputs of ONE fork reads one channel instead.  fork_dedup_rewrite splits such a fork into F -> [..., v] and
 F' = fork v -> the k outputs, which _absorb_forks then takes into the region; compute_fusion's late pass absorbs a
 fork whose whole fanout only became one region in _ring_merge.  Emitted the flow's way (bdc/auto.py, then emit.py
-under flow v28's knobs and BDC_TRIP_FUSE=1), on the fixtures the change was measured on."""
+under the flow's knobs; trip fusion and the sink-class split are the code since flow v29), on the fixtures the change
+was measured on (measured under the arm, BDC_TRIP_FUSE=1 without the split; the counts below are v29's)."""
 import os
 import re
 import subprocess
@@ -14,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FX = os.path.join(HERE, "..", "cloud", "fixtures")
 ARM = dict(BDC_AUTO="1", BDC_AUTO_REWRITES="0", BDC_MEM_FASTFALL="2", BDC_SHIFT_MASK="1", BDC_STORE_LOOPTOKEN="2",
            BDC_MEM_TOKLINK="1", BDC_STORE_LOOPTOKEN_FIFO="3", BDC_MEM_2PORT="1", BDC_STORE_OPLINK="2",
-           BDC_MEM_TOKLINK_DEPTH="2", BDC_STORE_LOOPTOKEN_MC="1", BDC_TRIP_FUSE="1")
+           BDC_MEM_TOKLINK_DEPTH="2", BDC_STORE_LOOPTOKEN_MC="1")
 
 
 def emit(tmp_path, kernel, form, dedup):
@@ -44,13 +45,15 @@ def duplicates(v):
 
 
 def test_countloop_x4_one_channel_per_fork(tmp_path):
-    """The accumulator region read 4 outputs of fork14 (the constant a): now one channel, fork14 5 -> 2 outputs."""
+    """The accumulator region (xori3's since the sink-class split) read 4 outputs each of fork13 and fork14 (the constant
+    a): now one channel each, fork14 5 -> 2 outputs."""
     base, _ = emit(tmp_path, "countloop", "frontend_u4", None)
     dd, err = emit(tmp_path, "countloop", "frontend_u4", "1")
-    assert duplicates(base) == 3 and duplicates(dd) == 0
-    assert "fork14: 4 outputs into the region of cmpi2 -> one (n54_fd0)" in err
+    assert duplicates(base) == 6 and duplicates(dd) == 0
+    assert "fork13: 4 outputs into the region of xori3 -> one (n51_fd0)" in err
+    assert "fork14: 4 outputs into the region of xori3 -> one (n54_fd0)" in err
     assert "bd_fork #(.N(5)) ufork14 (" in base and "bd_fork #(.N(2)) ufork14 (" in dd
-    assert re.search(r"bd_join #\(\.N\(7\)\)", base) and not re.search(r"bd_join #\(\.N\(7\)\)", dd)
+    assert re.search(r"bd_join #\(\.N\(9\)\)", base) and not re.search(r"bd_join #\(\.N\(9\)\)", dd)
     assert "ulink_n54__1" in base and "ulink_n54__1" not in dd and "ulink_n54_fd0" in dd
 
 

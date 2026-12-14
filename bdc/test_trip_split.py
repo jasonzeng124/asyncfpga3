@@ -1,7 +1,9 @@
-"""BDC_TRIP_SPLIT (research/data/tripfuse, "Sink-class split"): under BDC_TRIP_FUSE a region has one matched delay, its
-longest member path, so a short loop-carried output fused with a long chain waits for the chain every trip.  The split
-keeps members whose results end in different kinds of sink -- S (a steer's or a mux's select), C (a steer's data, a mux
-or merge data input), O (anything else) -- out of one region."""
+"""The sink-class split (flow v29; research/data/tripfuse, "Sink-class split"; adopted from BDC_TRIP_SPLIT=3, whose
+modes 1 / 2 are gone): under trip fusion a region has one matched delay, its longest member path, so a short
+loop-carried output fused with a long chain waits for the chain every trip.  The split keeps members whose results end
+in different kinds of sink -- S (a steer's or a mux's select), C (a steer's data, a mux or merge data input), O
+(anything else) -- out of one region, except where one kind reads another's result inside the region (a read component
+takes its lowest kind); a read by an O member does not join a component."""
 import pytest
 
 from test_fusion_sharing import F, N
@@ -17,16 +19,27 @@ def trip(monkeypatch):
     monkeypatch.setattr(emit, "SIBLING_FUSE", True)
 
 
+def _vc(g):
+    vc = {}
+    for i, n in enumerate(g.nodes):
+        for o in n.operands:
+            vc.setdefault(o, []).append(i)
+    return vc
+
+
+def _regions(plan):
+    return sorted(sorted(r.node_ids) for r in plan.anchor_region.values())
+
+
 def countloop():
-    """i' = i + 1; t = i' < n (the exit test, a steer's select); s' = (s + i) ^ a (the accumulator, a steer's data).
-    i' is read by the test and by s's chain through a fork; s's chain also reads i through it.  Without the split the
-    fork's readers all fuse with i' into one region, whose delay is s's chain's."""
+    """i' = i + 1; t = i' < n (the exit test, a steer's select); s' = (s + i') ^ a (the accumulator, a steer's data).
+    s's chain reads i' (the test's kind) through a fork, so the two kinds are one read component."""
     return F([
         B("addi", ["i", "one"], ["i1"]),                 # 0  i'          S (reaches the test)
         B("fork", ["i1"], ["i1a", "i1b", "i1c"]),        # 1
         B("cmpi", ["i1a", "n"], ["t"]),                  # 2  test        S
         B("fork", ["t"], ["t0", "t1"]),                  # 3
-        B("addi", ["s", "i1b"], ["u"]),                  # 4  s + i'      C
+        B("addi", ["s", "i1b"], ["u"]),                  # 4  s + i'      C, reads i'
         B("xori", ["u", "a"], ["s1"]),                   # 5  ^ a         C
         B("cond_br", ["t0", "s1"], ["sT", "sF"]),        # 6  s steered by the test
         B("cond_br", ["t1", "i1c"], ["iT", "iF"]),       # 7  i' steered by the test
@@ -34,36 +47,24 @@ def countloop():
     ])
 
 
-def _regions(plan):
-    return sorted(sorted(r.node_ids) for r in plan.anchor_region.values())
-
-
-def test_classes():
+def test_kinds_that_read_each_other_are_one_component():
     g = countloop()
-    vc = {}
-    for i, n in enumerate(g.nodes):
-        for o in n.operands:
-            vc.setdefault(o, []).append(i)
-    assert emit._sink_classes(g.nodes, {0, 2, 4, 5}, vc) == {0: 0, 2: 0, 4: 1, 5: 1}
+    assert emit._sink_classes(g.nodes, {0, 2, 4, 5}, _vc(g)) == {0: 0, 2: 0, 4: 0, 5: 0}
 
 
-def test_without_the_split_one_region(trip):
+def test_kinds_that_read_each_other_stay_one_region(trip):
     plan = emit.compute_fusion(countloop(), forks=True, max_nodes=64)
     assert _regions(plan) == [[0, 2, 4, 5]]
 
 
-def test_split_keeps_the_test_apart_from_the_accumulator(trip, monkeypatch):
-    monkeypatch.setattr(emit, "TRIP_SPLIT", True)
-    plan = emit.compute_fusion(countloop(), forks=True, max_nodes=64)
-    assert _regions(plan) == [[0, 2], [4, 5]]
+def test_no_split_under_the_base_fusion(monkeypatch):
+    """_base_fusion runs compute_fusion with TRIP_FUSE off: the split must not be consulted there."""
+    monkeypatch.setattr(emit, "TRIP_FUSE", False)
 
-
-def test_split_needs_trip_fuse(monkeypatch):
-    """Under the base fusion (as _base_fusion runs it) the knob does nothing."""
-    monkeypatch.setattr(emit, "TRIP_SPLIT", True)
-    a = _regions(emit.compute_fusion(countloop(), forks=True, max_nodes=4))
-    monkeypatch.setattr(emit, "TRIP_SPLIT", False)
-    assert a == _regions(emit.compute_fusion(countloop(), forks=True, max_nodes=4))
+    def boom(*a):
+        raise AssertionError("_sink_classes called under the base fusion")
+    monkeypatch.setattr(emit, "_sink_classes", boom)
+    emit.compute_fusion(countloop(), forks=True, max_nodes=4)
 
 
 def test_union_refuses_across_classes():
@@ -73,17 +74,8 @@ def test_union_refuses_across_classes():
     assert uf.find(2) == 2
 
 
-def test_mode2_keeps_kinds_that_read_each_other(trip, monkeypatch):
-    """BDC_TRIP_SPLIT=2: s's chain reads i' (the test's kind) through the fork, so the two kinds are one read
-    component and stay one region; mode 1 splits them."""
-    monkeypatch.setattr(emit, "TRIP_SPLIT", True)
-    monkeypatch.setattr(emit, "TRIP_SPLIT_EDGE", True)
-    plan = emit.compute_fusion(countloop(), forks=True, max_nodes=64)
-    assert _regions(plan) == [[0, 2, 4, 5]]
-
-
 def independent():
-    """The test (S) and an accumulator (C) that share no member: mode 2 still splits them."""
+    """The test (S) and an accumulator (C) that share no member: they are split."""
     return F([
         B("addi", ["i", "one"], ["i1"]),                 # 0  S
         B("fork", ["i1"], ["i1a", "i1b"]),               # 1
@@ -98,20 +90,14 @@ def independent():
     ])
 
 
-def test_mode2_splits_independent_kinds(trip, monkeypatch):
-    monkeypatch.setattr(emit, "TRIP_SPLIT", True)
-    monkeypatch.setattr(emit, "TRIP_SPLIT_EDGE", True)
-    vc = {}
+def test_independent_kinds_are_split():
     g = independent()
-    for i, n in enumerate(g.nodes):
-        for o in n.operands:
-            vc.setdefault(o, []).append(i)
-    assert emit._sink_classes(g.nodes, {0, 2, 4, 5}, vc) == {0: 0, 2: 0, 4: 1, 5: 1}
+    assert emit._sink_classes(g.nodes, {0, 2, 4, 5}, _vc(g)) == {0: 0, 2: 0, 4: 1, 5: 1}
 
 
 def offcycle():
-    """countloop()'s graph, but the chain reading i' ends in a store's value (O), not a steer: =3 splits it off (a read
-    by an O member does not join), =2 keeps it."""
+    """countloop()'s graph, but the chain reading i' ends in a store's value (O), not a steer: a read by an O member
+    does not join the components, so the chain is split off (the former mode 2 kept it)."""
     return F([
         B("addi", ["i", "one"], ["i1"]),                 # 0  S
         B("fork", ["i1"], ["i1a", "i1b", "i1c"]),        # 1
@@ -124,10 +110,6 @@ def offcycle():
     ])
 
 
-@pytest.mark.parametrize("mode,want", [("2", [[0, 2, 3, 4]]), ("3", [[0, 2], [3, 4]])])
-def test_mode3_splits_offcycle_readers(trip, monkeypatch, mode, want):
-    monkeypatch.setattr(emit, "TRIP_SPLIT", True)
-    monkeypatch.setattr(emit, "TRIP_SPLIT_EDGE", True)
-    monkeypatch.setattr(emit, "TRIP_SPLIT_OFFCYCLE", mode == "3")
+def test_offcycle_readers_are_split_off(trip):
     plan = emit.compute_fusion(offcycle(), forks=True, max_nodes=64)
-    assert _regions(plan) == want
+    assert _regions(plan) == [[0, 2], [3, 4]]

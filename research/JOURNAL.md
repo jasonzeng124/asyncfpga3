@@ -18508,3 +18508,18 @@ come.
 - Running: board_rebuild.sh from a local test commit (24aadf7c83, not pushed) on countloop s1 (x4) and sqrtsub s1 specs
   with the four knobs stripped from ENV: they must hit the specs' sdf / trimmed fasm (254909f6 / e4aa7797, eb5c08b4 /
   7ab30d7b).
+### progress 06:28 (**flow v29 declared**: trip fusion, the lap cut, the sink-class split and x4 by measurement are the code; four knobs removed)
+- End to end: board_rebuild.sh from a local commit of this change (24aadf7c83, the same files), npnr_a18
+  8eb763d9512916cd, on research/data/suite/board/v29's countloop s1 (x4) and sqrtsub s1 specs with BDC_TRIP_FUSE /
+  BDC_TRIP_SPLIT / BD_SKEW_GATE_LAPS_OFF / X4_ALWAYS stripped from ENV: **both OK at their specs' sdf and trimmed fasm**
+  (254909f6 / e4aa7797, eb5c08b4 / 7ab30d7b). board_rebuild refuses any other sdf, so this check can fail.
+- With the 06:10 identity checks (research/data/tripfuse/v29_adopt/checks.txt; its rule E section was rewritten: two
+  route names collided in my first loop, so v28's and v29's iir / vector_rescale outputs overwrote each other; rerun
+  under distinct names, all 8 SAME, the knob-free old code differs on 8 / 8).
+- Declared on: the composition's A/B (0.866 of v28 at ship, 140 / 140 PASS-clean), the edge (0.904), audits T263 / T264,
+  the checks (sc / bp / stage monitor), item 75 filed. README "Flow v29 declared" lists the knobs left (BDC_CAST_FUSE,
+  BDC_MAX_FUSE_NODES, BDC_RING_FUSE_MAX, BDC_SIBLING_FUSE as overrides; BDC_TRIP_FUSE_NEGCTL; BDC_FORK_DEDUP, whose A/B
+  ended "not in v29").
+- Item 75's tree stays 3d9e578be3 (its specs carry the knobs; at this tree they are ignored and rebuild the same).
+- Request bodies that grep the code for a knob (x4all_a / x4all_b's X4_ALWAYS check, and their ancestors') are pre-v29:
+  copying one would FLOW-FAIL at once.

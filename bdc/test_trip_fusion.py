@@ -1,4 +1,4 @@
-"""BDC_TRIP_FUSE (research/data/tripfuse): with regions past a few ops, a region's own result can come back into it
+"""Trip fusion (flow v29, adopted from BDC_TRIP_FUSE=1; research/data/tripfuse): with regions past a few ops, a region's own result can come back into it
 through a fork that the ring merge left whole -- the region then waits on itself (ipow and sqrtsub hung in RTL with caps
 64 + sibling fusion).  The ring merge now splits such forks (also when two of them each block the other), and
 _fusion_deadlocks refuses any build that still has a same-firing cycle through a region.  It walks a mem_controller as
@@ -170,7 +170,7 @@ def test_the_merges_join_the_copies_without_the_chain(trip, monkeypatch):
 
 def test_a_region_that_would_wait_on_itself_falls_back_to_base_fusion(trip, monkeypatch, capsys):
     """Whatever the merges let through, the last check's answer is a fallback, not a refusal: the function is fused
-    as without the knob (two_forks: no region of 3 at the base caps), and the build says so."""
+    as the base fusion, as before flow v29 (two_forks: no region of 3 at the base caps), and the build says so."""
     real = emit._fusion_deadlocks
     monkeypatch.setattr(emit, "_fusion_deadlocks",
                         lambda nodes, uf, *a: [(0, [0, 2, 4, 0])] if emit.TRIP_FUSE else real(nodes, uf, *a))
@@ -178,5 +178,5 @@ def test_a_region_that_would_wait_on_itself_falls_back_to_base_fusion(trip, monk
     plan = emit.compute_fusion(two_forks(), forks=True, max_nodes=64)
     assert {k: getattr(emit, k) for k in emit._BASE_KNOBS} == before          # the module's knobs restored
     assert plan.trip is False
-    assert "this function is fused as without the knob" in capsys.readouterr().err
+    assert "this function is fused as the base fusion" in capsys.readouterr().err
     assert all(len(r.node_ids) < 3 for r in plan.anchor_region.values())

@@ -1,0 +1,18 @@
+# flow v29 adoption checks, 2026-12-14 (local; npnr_a18 8eb763d9512916cd for the rebuilds)
+## emission: 47 kernel-forms (post-auto.py fixtures), flow v28's knobs, top and --no-top
+new code, no knob  vs  9d09aba6de + BDC_TRIP_FUSE=1 BDC_TRIP_SPLIT=3: 94 / 94 byte-identical (Verilog and stderr)
+negative control: 9d09aba6de without the knobs vs the same baseline: 44 / 47 (--no-top) differ
+## rule E (cells/verify/skew.py -v), md5 of the output less the walk() compile line
+# routes: lt28 = v28 collatz s1; lt = v29 image_resize s1; lf2 = lfsrfind s2 x4 (the composition, seed 1002); vf = v29 video_filter s1; iir / vr = v28 iir / vector_rescale s1; v29mem = v29 iir / vector_rescale s1
+/tmp/bot/sm/lt28/out/bq/hw/bq_collatz_1/collatz_bench_gen.sdf: old+BD_SKEW_GATE_LAPS_OFF=1 b9a73563, new b9a73563 SAME, old without dc686e04 differs | 18 select gates, 18 measured, 0 violated
+/tmp/bot/sm/lt/out/bq/hw/bq_image_resize_1/image_resize_bench_gen.sdf: old+BD_SKEW_GATE_LAPS_OFF=1 37006b74, new 37006b74 SAME, old without 7837a2f8 differs | 36 select gates, 36 measured, 0 violated
+/tmp/bot/sm/lf2/out/bq/hw/bq_lfsrfind_1002/lfsrfind_bench_gen.sdf: old+BD_SKEW_GATE_LAPS_OFF=1 4b40613d, new 4b40613d SAME, old without 2e6ecb1b differs | 54 select gates, 54 measured, 0 violated
+/tmp/bot/sm/vf/out/bq/hw/bq_video_filter_1/video_filter_bench_gen.sdf: old+BD_SKEW_GATE_LAPS_OFF=1 d9cac986, new d9cac986 SAME, old without fee19868 differs | 68 select gates, 68 measured, 0 violated
+/tmp/bot/sm/iir/out/bq/hw/bq_iir_1/iir_bench_gen.sdf: old+BD_SKEW_GATE_LAPS_OFF=1 413d3105, new 413d3105 SAME, old without 55107d06 differs | 18 select gates, 18 measured, 0 violated
+/tmp/bot/sm/vr/out/bq/hw/bq_vector_rescale_1/vector_rescale_bench_gen.sdf: old+BD_SKEW_GATE_LAPS_OFF=1 c0155d8c, new c0155d8c SAME, old without 93243d34 differs | 14 select gates, 14 measured, 0 violated
+/tmp/bot/sm/v29mem/out/bq/hw/bq_iir_1/iir_bench_gen.sdf: old+BD_SKEW_GATE_LAPS_OFF=1 12da29cf, new 12da29cf SAME, old without 2a187440 differs | 18 select gates, 18 measured, 0 violated
+/tmp/bot/sm/v29mem/out/bq/hw/bq_vector_rescale_1/vector_rescale_bench_gen.sdf: old+BD_SKEW_GATE_LAPS_OFF=1 a9a5b5ed, new a9a5b5ed SAME, old without befe4623 differs | 14 select gates, 14 measured, 0 violated
+## suite_x4.sh: research/tools/suite/test_suite_x4.sh with OLD=9d09aba6de's suite_x4.sh: 6 / 6 = OLD under X4_ALWAYS=1, all PASS; the test on OLD itself: 6 FAIL
+## end to end: board_rebuild.sh from a local commit of this change, the v29 specs with the four knobs stripped from ENV
+board_rebuild: sqrtsub seed 1 OK -- sdf eb5c08b4, trimmed fasm 7ab30d7b, bit 7172fe37 in cells/build/hw/sqrtsub_bench_gen/ (an older bit there: sqrtsub_bench_gen.bit.before_bq)
+board_rebuild: countloop seed 1 OK -- sdf 254909f6, trimmed fasm e4aa7797, bit 5a91316e in cells/build/hw/countloop_bench_gen/ (an older bit there: countloop_bench_gen.bit.before_bq)

@@ -5,7 +5,7 @@ bench route (audit T263 Q4 (iii): "Q4(b)'s region-line margin, re-measured on th
     python3 research/tools/regionmon/gen_region_mon.py ROUTED_JSON NETS_MAP OUT.v
     (or PS_MON_GEN=research/tools/regionmon/gen_region_mon.py research/tools/eventgraph/bench_gate.sh ...)
 
-A fused region (BDC_OP_FUSION / BDC_TRIP_FUSE) has ONE matched delay: its request z_req rises DELAY after its join.
+A fused region (BDC_OP_FUSION; trip fusion since flow v29) has ONE matched delay: its request z_req rises DELAY after its join.
 This monitor watches the results that leave through a bd_fork onto a fork-output link, `bd_link ... ulink_<v>_folink
 (.req_in(F), .data_in(<r>_zdata[hi:lo]) ...)`.  NOT every result does (audit T264, 2026-12-14: of 422 storage stages
 fed by a region in the v29 composition's netlists, 198 are not this pattern -- bd_pipe stage-0s, single-result regions

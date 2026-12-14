@@ -919,42 +919,37 @@ BDC_OP_FUSION = _fusion_env == "1"
 # Ops safe to fuse across: DELAY_BEARING minus "mux" -- see the block comment
 # above for why "mux" is excluded.
 FUSABLE_OPS = DELAY_BEARING - {"mux"} - set(compute.DIV)
-# BDC_CAST_FUSE=1 (opt-in, 2026-12-12, research/data/tripfuse; a knob only while its A/B runs): the width casts are
-# fusable too.  A cast passes its handshake straight through (_op_trunci / _op_extui / _op_extsi: no cell, no delay)
+# Cast fusion (on by default since flow v29, 2026-12-14, with trip fusion below; BDC_CAST_FUSE=0 turns it off, and
+# _base_fusion uses that off value): the width casts are fusable too.  A cast passes its handshake straight through (_op_trunci / _op_extui / _op_extsi: no cell, no delay)
 # but it is not in DELAY_BEARING, so it ends the region in front of it and starts a new one behind it: one more join,
 # matched delay and link on whatever path it sits on.  That is the cut research/data/varshift_cycle found in 6 headline
 # kernels (andi > extui > shli, shli > trunci > addi), and the one that keeps every copy of a predicated collatz64 trip
 # in its own regions (n1 -> trunci -> andi -> cmpi, the copy's parity test).  Inside a region a cast is a slice or an
-# extension of its operand's wire (_fused_node_expr): no logic.  Unset: FUSABLE_OPS and the output are as before.
+# extension of its operand's wire (_fused_node_expr): no logic.
 CAST_OPS = ("trunci", "extui", "extsi")
-# BDC_TRIP_FUSE=1 (opt-in, 2026-12-12, research/data/tripfuse; the A/B's one knob): an unrolled trip's datapath as one
-# region -- BDC_CAST_FUSE on, BDC_MAX_FUSE_NODES and BDC_RING_FUSE_MAX 64 (not 4 / 8), BDC_SIBLING_FUSE on (each still
-# overridden when set explicitly), and a fused region's placeholder DELAY is its longest member path (sum of the
-# members' default_delay along it), not the sum over all members: with 55 members the sum (1702 elements on collatz64's
-# K = 4 trip) counts the copies' parallel compares as if in series.  Why: research/data/tripfuse/README.md.
-TRIP_FUSE = os.environ.get("BDC_TRIP_FUSE", "0") == "1"
+# Trip fusion (flow v29, 2026-12-14: adopted from the BDC_TRIP_FUSE=1 A/B, research/data/tripfuse, and the knob
+# removed): an unrolled trip's datapath as one region -- cast fusion on, BDC_MAX_FUSE_NODES and BDC_RING_FUSE_MAX 64
+# (not 4 / 8), BDC_SIBLING_FUSE on (each still overridden when set explicitly), and a fused region's placeholder DELAY
+# is its longest member path (sum of the members' default_delay along it), not the sum over all members: with 55
+# members the sum (1702 elements on collatz64's K = 4 trip) counts the copies' parallel compares as if in series.
+# Why: research/data/tripfuse/README.md.  TRIP_FUSE is a module flag only so that _base_fusion can build one function
+# as the base fusion (a trip region that would wait on its own result); nothing outside this file sets it.
+TRIP_FUSE = True
 # BDC_TRIP_FUSE_NEGCTL=1: the NEGATIVE CONTROL of the fused casts (never for a build): a fused trunci takes the bits one
 # above the right ones, so a fused cast that a check cannot see would pass it anyway.
 TRIP_FUSE_NEGCTL = os.environ.get("BDC_TRIP_FUSE_NEGCTL", "0") == "1"
-# BDC_TRIP_SPLIT=1 (opt-in, 2026-12-13, research/data/tripfuse "Sink-class split"; only with BDC_TRIP_FUSE=1): no
-# region mixes members whose results end in different kinds of sink (_sink_classes): S, a steer's or a mux's select
-# (the loop test); C, a steer's data or a mux / merge data input (a loop-carried or live-out value); O, anything else
-# (a store's value or address, a load's address, the return).  A fused region has ONE matched delay, its longest
-# member path, so a short loop-carried output in a region with a long one waits for the long one every trip:
-# countloop's exit test behind its accumulator's 8-op chain, share_test_2's acc behind the store's multiplies (both
-# lose to v28 under the arm).  A member reaching several kinds takes the first of S, C, O, so each class is closed
-# under predecessors and the regions it leaves only feed regions of later classes.  Unset: the output is as before.
-TRIP_SPLIT = os.environ.get("BDC_TRIP_SPLIT", "0") in ("1", "2", "3")
-# BDC_TRIP_SPLIT=2 (2026-12-13, after the first pilots: collatz s1 1.066 and ipow s1 1.056 of the arm under =1): a
-# node's kind is the first kind of its READ COMPONENT (members joined wherever one reads another's result, directly or
-# through forks / br / buffer), so a kind is split off only where the region joined it through forks / siblings / rings, never where one
-# kind reads another's result inside the region (collatz's step count reads the parity, ipow's multiplies read the
-# exponent's bits: split, each such read crosses a link every trip).
-TRIP_SPLIT_EDGE = os.environ.get("BDC_TRIP_SPLIT", "0") in ("2", "3")
-# BDC_TRIP_SPLIT=3 (2026-12-13, after share_test_2 s2 under =1: 0.79 of v28, its store chain split off acc's adds):
-# =2, but a read by an O member (a store's value, the return: off every loop cycle) does not join the components --
-# what is off the cycle may wait one more link; what is on it (S, C) may not.
-TRIP_SPLIT_OFFCYCLE = os.environ.get("BDC_TRIP_SPLIT", "0") == "3"
+# The sink-class split (flow v29, 2026-12-14: adopted from the BDC_TRIP_SPLIT=3 A/B, research/data/tripfuse
+# "Sink-class split", the knob and its modes 1 / 2 removed; trip fusion only): no region mixes members whose results
+# end in different kinds of sink (_sink_classes): S, a steer's or a mux's select (the loop test); C, a steer's data or a
+# mux / merge data input (a loop-carried or live-out value); O, anything else (a store's value or address, a load's
+# address, the return).  A fused region has ONE matched delay, its longest member path, so a short loop-carried output
+# in a region with a long one waits for the long one every trip: countloop's exit test behind its accumulator's 8-op
+# chain, share_test_2's acc behind the store's multiplies (both lost to v28 under trip fusion alone).  A node's kind is
+# the first of S, C, O over its READ COMPONENT (members joined wherever one reads another's result, directly or through
+# forks / br / buffer), so a kind is split off only where the region joined it through forks / siblings / rings, never
+# where one kind reads another's result inside the region (collatz's step count reads the parity: split, each such
+# read would cross a link every trip) -- but a read by an O member (a store's value, the return: off every loop cycle)
+# does not join the components: what is off the cycle may wait one more link; what is on it (S, C) may not.
 # BDC_FORK_DEDUP=1 (opt-in, 2026-12-13, research/data/tripfuse "Fork dedup"; needs BDC_OP_FUSION; unset, the graph and
 # the output are untouched): a fork outside every region with k >= 2 (but not all) of its outputs read by members of
 # ONE fused region gives that region one channel, not k.  fork_dedup_rewrite: F -> [the other outputs, v], and a new
@@ -964,7 +959,7 @@ TRIP_SPLIT_OFFCYCLE = os.environ.get("BDC_TRIP_SPLIT", "0") == "3"
 # still reads the same value; F' and the k copies fire together in one firing of the region, as before.  Applied
 # only if the regions (their member sets) come out the same, else undone with a note.
 FORK_DEDUP = os.environ.get("BDC_FORK_DEDUP", "0") == "1"
-CAST_FUSE = os.environ.get("BDC_CAST_FUSE", "1" if TRIP_FUSE else "0") == "1"
+CAST_FUSE = os.environ.get("BDC_CAST_FUSE", "1") == "1"
 if CAST_FUSE:
     FUSABLE_OPS = FUSABLE_OPS | set(CAST_OPS)
 # The dividers (compute.DIV) are not fused either: a fused region writes each op as one expression
@@ -991,7 +986,7 @@ BDC_FORK_FUSION = os.environ.get("BDC_FORK_FUSION", "1") == "1"
 # shifters and their matched delays are sized to them (research/data/itercost: 14.6-16.3 ns of excess delay per
 # iteration on collatz's critical cycle).
 BDC_CONST_DATA = os.environ.get("BDC_CONST_DATA", "0") == "1"
-MAX_FUSE_NODES = int(os.environ.get("BDC_MAX_FUSE_NODES", "64" if TRIP_FUSE else "4"))
+MAX_FUSE_NODES = int(os.environ.get("BDC_MAX_FUSE_NODES", "64"))    # 4 before flow v29 (trip fusion)
 # BDC_RING_FUSE=1 (OFF by default; unset, compute_fusion and the emitted Verilog are byte-identical): fusion goes on
 # through a fork that splits a region's result between a fusable reader and anything else -- the shape of every loop's
 # update and test, `x' = f(x); c = test(x'); steer(c, x')`, where today the fork between f and the test stops fusion
@@ -1017,7 +1012,7 @@ MAX_FUSE_NODES = int(os.environ.get("BDC_MAX_FUSE_NODES", "64" if TRIP_FUSE else
 _RING_FUSE_DEFAULT = "2" if os.environ.get("BDC_AUTO", "0") == "1" else "0"
 RING_FUSE = os.environ.get("BDC_RING_FUSE", _RING_FUSE_DEFAULT) in ("1", "2")
 RING_FUSE_LINK = os.environ.get("BDC_RING_FUSE", _RING_FUSE_DEFAULT) == "2"
-RING_FUSE_MAX = int(os.environ.get("BDC_RING_FUSE_MAX", "64" if TRIP_FUSE else "8"))
+RING_FUSE_MAX = int(os.environ.get("BDC_RING_FUSE_MAX", "64"))      # 8 before flow v29 (trip fusion)
 # BDC_SIBLING_FUSE=1 (opt-in, 2026-11-20; needs BDC_RING_FUSE for multi-result cells; unset, compute_fusion and the
 # emitted Verilog are byte-identical): a fork whose every output feeds a fusable op, in two or more regions, merges
 # those regions into ONE multi-result cell -- one join over their external inputs (the fork's operand read once), one
@@ -1027,7 +1022,7 @@ RING_FUSE_MAX = int(os.environ.get("BDC_RING_FUSE_MAX", "64" if TRIP_FUSE else "
 # between them; with it the cell's line covers max(add, compare) instead of the two carry chains in series.  The same
 # conditions as BDC_RING_FUSE (one basic block, at most BDC_RING_FUSE_MAX members, no same-firing path out of the merged
 # region and back into it).
-SIBLING_FUSE = os.environ.get("BDC_SIBLING_FUSE", "1" if TRIP_FUSE else "0") == "1"
+SIBLING_FUSE = os.environ.get("BDC_SIBLING_FUSE", "1") == "1"      # off before flow v29 (trip fusion)
 # BDC_RING_FUSE_NEGCTL=1: the NEGATIVE CONTROL of the pass (never for a build): a multi-result region drives every
 # result after the first with the first result's low bits, so a wrong slice is visible in simcheck / memtb.
 RING_FUSE_NEGCTL = os.environ.get("BDC_RING_FUSE_NEGCTL", "0") == "1"
@@ -1076,7 +1071,7 @@ class _UnionFind:
     def __init__(self, items, weight=None, cls=None):
         self.parent = {i: i for i in items}
         self.size = {i: (1 if weight is None else weight.get(i, 1)) for i in items}
-        self.cls = cls                    # BDC_TRIP_SPLIT: item -> sink class; components never mix classes
+        self.cls = cls                    # the sink-class split: item -> sink class; components never mix classes
 
     def find(self, x):
         while self.parent[x] != x:
@@ -1176,7 +1171,7 @@ def _topo_order(nodes, members, value_producer, member_set, aliases):
 
 
 def _same_firing_succ(nodes, value_consumers, chain=None):
-    """BDC_TRIP_FUSE's walks: node -> the readers of its results, less a mem_controller's edges into its loads.  A load
+    """Trip fusion's walks: node -> the readers of its results, less a mem_controller's edges into its loads.  A load
     and its controller are one station (Emitter._resolve_mem_accessors): the data it returns follows THAT load's own
     address, which the walk reaches through the load itself; through the controller, a store's address would seem to
     reach every load's data (share_test_2, video_filter: a false same-firing cycle).  The controller's other results
@@ -1432,7 +1427,7 @@ _SPLIT_PASS = ("fork", "br", "buffer") + CAST_OPS
 
 
 def _sink_classes(nodes, fusable, value_consumers):
-    """BDC_TRIP_SPLIT: fusable node -> its sink class, 0 (S), 1 (C) or 2 (O); see TRIP_SPLIT.  Forward from the node's
+    """The sink-class split: fusable node -> its sink class, 0 (S), 1 (C) or 2 (O); see its block comment.  Forward from the node's
     results through fusable nodes, forks, br / buffer and casts to the first other reader: operand 0 of a cond_br or a
     mux is S; another operand of a cond_br or a mux, or a merge, is C; any other reader is O.  The class is the
     smallest kind reached (a node reaching no reader at all is O)."""
@@ -1453,25 +1448,25 @@ def _sink_classes(nodes, fusable, value_consumers):
                 elif n.op == "merge":
                     best = min(best, 1)
         cls[m] = best
-    if TRIP_SPLIT_EDGE:
-        comp = _UnionFind(fusable)
-        for m in fusable:                 # m's result reaches c through forks / br / buffer only: c reads m
-            seen, stack = set(), list(nodes[m].results)
-            while stack:
-                v = stack.pop()
-                if v in seen:
-                    continue
-                seen.add(v)
-                for c in value_consumers.get(v, []):
-                    if c in fusable:
-                        if not (TRIP_SPLIT_OFFCYCLE and cls[c] == 2):
-                            comp.union_if(m, c, len(fusable) + 1)
-                    elif nodes[c].op in _SPLIT_PASS:
-                        stack.extend(nodes[c].results)
-        low = {}
-        for m in fusable:
-            low[comp.find(m)] = min(low.get(comp.find(m), 2), cls[m])
-        cls = {m: low[comp.find(m)] for m in fusable}
+    # the read components (the split's former mode 2): a node's class is the lowest over its component
+    comp = _UnionFind(fusable)
+    for m in fusable:                 # m's result reaches c through forks / br / buffer only: c reads m
+        seen, stack = set(), list(nodes[m].results)
+        while stack:
+            v = stack.pop()
+            if v in seen:
+                continue
+            seen.add(v)
+            for c in value_consumers.get(v, []):
+                if c in fusable:
+                    if cls[c] != 2:   # an O reader does not join (the former mode 3)
+                        comp.union_if(m, c, len(fusable) + 1)
+                elif nodes[c].op in _SPLIT_PASS:
+                    stack.extend(nodes[c].results)
+    low = {}
+    for m in fusable:
+        low[comp.find(m)] = min(low.get(comp.find(m), 2), cls[m])
+    cls = {m: low[comp.find(m)] for m in fusable}
     return cls
 
 
@@ -1491,7 +1486,7 @@ def _sibling_merge(nodes, uf, value_producer, value_consumers, cap):
         if len(roots) < 2:
             continue
         if uf.cls is not None and len({uf.cls[r] for r in roots}) > 1:
-            continue                      # BDC_TRIP_SPLIT: all or none (a subset is not checked by (3) below)
+            continue                      # the sink-class split: all or none (a subset is not checked by (3) below)
         p = value_producer.get(f.operands[0])
         if p is not None and p in uf.parent and uf.find(p) in roots:
             continue
@@ -1572,9 +1567,9 @@ def _ring_merge(nodes, uf, value_producer, value_consumers, fork_owners, cap, ch
             continue
         rp = uf.find(p)
         targets = {uf.find(c[0]) for c in cons if c[0] in uf.parent and uf.find(c[0]) != rp}
-        if uf.cls is not None:            # BDC_TRIP_SPLIT: only readers of rp's class merge; (3) then checks exactly them
+        if uf.cls is not None:            # the sink-class split: only readers of rp's class merge; (3) then checks exactly them
             targets = {t for t in targets if uf.cls[t] == uf.cls[rp]}
-        # BDC_TRIP_FUSE: a fork whose readers are already in its producer's region (merged through another edge) is
+        # trip fusion: a fork whose readers are already in its producer's region (merged through another edge) is
         # split the same way -- left whole, the region would wait on its own result through it.
         if not targets and not (TRIP_FUSE and any(c[0] in uf.parent and uf.find(c[0]) == rp for c in cons)):
             continue
@@ -1639,8 +1634,8 @@ _BASE_KNOBS = ("TRIP_FUSE", "CAST_FUSE", "FUSABLE_OPS", "MAX_FUSE_NODES", "RING_
 
 
 def _base_fusion(func, forks, mem_chain=None):
-    """BDC_TRIP_FUSE's fallback for a function whose trip fusion would wait on itself (compute_fusion): the function's
-    fusion as without the knob -- every knob BDC_TRIP_FUSE changes at its default (an explicit BDC_* setting still
+    """Trip fusion's fallback for a function whose trip fusion would wait on itself (compute_fusion): the function's
+    fusion as before flow v29 -- every setting trip fusion changes at its old default (an explicit BDC_* setting still
     wins), for this one call; the module's values are restored after it.  What the base flow builds for this function,
     the arm builds too."""
     g = globals()
@@ -1661,7 +1656,7 @@ def compute_fusion(func, *, forks=None, max_nodes=None, mem_chain=None):
     """BDC_OP_FUSION's whole analysis: which nodes fuse, which constants
     fold.  Pure graph analysis -- no widths needed, so this can run before
     Emitter._resolve_widths, and does not depend on the Emitter at all.
-    `mem_chain` (BDC_TRIP_FUSE's walks): the Emitter's program-order chains, access -> [the access it releases]
+    `mem_chain` (trip fusion's walks): the Emitter's program-order chains, access -> [the access it releases]
     (Emitter.mem_chain); None: _mem_chain_succ's superset.
     """
     forks = BDC_FORK_FUSION if forks is None else forks
@@ -1761,7 +1756,7 @@ def compute_fusion(func, *, forks=None, max_nodes=None, mem_chain=None):
     # Union nodes across every direct fusable-to-fusable edge, in a
     # deterministic order, capped so no component exceeds MAX_FUSE_NODES.
     uf = _UnionFind(fusable, weight,
-                    _sink_classes(nodes, fusable, value_consumers) if TRIP_FUSE and TRIP_SPLIT else None)
+                    _sink_classes(nodes, fusable, value_consumers) if TRIP_FUSE else None)
     edges = []
     for i in fusable:
         for opnd in nodes[i].operands:
@@ -1845,7 +1840,7 @@ def compute_fusion(func, *, forks=None, max_nodes=None, mem_chain=None):
             why = "fused region at %s would wait on its own result: %s" % (
                 nodes[u].results[0] if nodes[u].results else u,
                 " -> ".join("%s:%s" % (nodes[i].op, nodes[i].results[0] if nodes[i].results else i) for i in path))
-            print("emit: BDC_TRIP_FUSE: @%s: %s; this function is fused as without the knob"
+            print("emit: trip fusion: @%s: %s; this function is fused as the base fusion (_base_fusion)"
                   % (getattr(func, "name", "?"), why), file=sys.stderr)
             return _base_fusion(func, forks, mem_chain)
 
@@ -5964,7 +5959,7 @@ class Emitter:
         default_total = 0
         body_lines = []
         node_wire = {}
-        path_to = {}                      # BDC_TRIP_FUSE: the longest member path ending at each member (topological)
+        path_to = {}                      # trip fusion: the longest member path ending at each member (topological)
         for i in region.node_ids:
             n = nodes[i]
             w = self.width(n.operands[_FUSABLE_CHANS[n.op]["a"]])

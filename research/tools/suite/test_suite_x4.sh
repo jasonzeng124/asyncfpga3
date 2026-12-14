@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# test_suite_x4_always.sh -- suite_x4.sh's form choice on stubs (suite_one.sh / oshare.py replaced), no route built.
-# Unset X4_ALWAYS: the choice must be what it was before the knob (OLD=path to that suite_x4.sh, default: git HEAD~ of it
-# is not assumed -- pass OLD to compare; without OLD only the knob's cases run).  X4_ALWAYS=1: x4 tried with no oshare
-# gate, shipped only if it PASSES and is faster.  Prints PASS / FAIL per case; exit 1 on any FAIL.
+# test_suite_x4.sh -- suite_x4.sh's form choice on stubs (suite_one.sh / oshare.py replaced), no route built.  Since flow
+# v29 x4 is tried after every passing x2 route (no oshare gate) and ships only if it PASSES, is faster, and is rule-clean
+# where the x2 route is.  OLD=path to a pre-v29 suite_x4.sh (e.g. `git show 9d09aba6de:research/tools/suite/suite_x4.sh`):
+# every case must then give what OLD gave under X4_ALWAYS=1, the knob this adopted.  Prints PASS / FAIL per case; exit 1
+# on any FAIL.
 set -uo pipefail
 NEW=$(cd "$(dirname "$0")" && pwd)/suite_x4.sh; OLD=${OLD:-}
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
@@ -22,17 +23,15 @@ run() { local scr=$1; shift; rm -rf $T/runs; env RUNS=$T/runs "$@" bash $T/resea
 bad=0
 chk() { if echo "$2" | grep -q -- "$3"; then echo "PASS $1"; else echo "FAIL $1: want /$3/ in: $2"; bad=1; fi; }
 if [ -n "$OLD" ]; then
-  for c in "OS=0.3 L2=100 L4=80 ST4=PASS" "OS=0.7 L2=100 L4=80 ST4=PASS" "OS=0.7 L2=100 L4=120 ST4=PASS" "OS=0.3 L2=100 L4=80 ST4=PASS NOCYC=1"; do
-    o=$(run old.sh $c); n=$(run new.sh $c); [ "$o" = "$n" ] && echo "PASS unset same as OLD [$c]" || { echo "FAIL unset [$c]: <$o> vs <$n>"; bad=1; }
+  for c in "OS=0.3 L2=100 L4=80 ST4=PASS" "OS=0.7 L2=100 L4=120 ST4=PASS" "OS=0.3 L2=100 L4=80 ST4=FAIL" "OS=0.3 L2=100 L4=80 ST4=PASS NOCYC=1" "OS=0.3 L2=100 L4=80 ST4=PASS R4=E" "OS=0.3 L2=100 L4=80 ST4=PASS R4=E R2=E"; do
+    o=$(run old.sh X4_ALWAYS=1 $c); n=$(run new.sh $c); [ "$o" = "$n" ] && echo "PASS same as OLD under X4_ALWAYS=1 [$c]" || { echo "FAIL vs OLD [$c]: <$o> vs <$n>"; bad=1; }
   done
 fi
-chk "unset, oshare 0.3: x2"                      "$(run new.sh OS=0.3 L2=100 L4=80 ST4=PASS)" 'form=x2 oshare=0.3$'
-chk "unset, oshare 0.7, x4 slower: x4 (as ever)" "$(run new.sh OS=0.7 L2=100 L4=120 ST4=PASS)" 'lat_call_sum_ns=120 .*form=x4'
-chk "always, oshare 0.3, x4 faster: x4"          "$(run new.sh X4_ALWAYS=1 OS=0.3 L2=100 L4=80 ST4=PASS)" 'fx=x4fix form=x4 oshare=0.3 x2_lat_call_sum_ns=100'
-chk "always, x4 slower: x2"                      "$(run new.sh X4_ALWAYS=1 OS=0.7 L2=100 L4=120 ST4=PASS)" 'lat_call_sum_ns=100 form=x2 .*x4=slower x4_lat_call_sum_ns=120'
-chk "always, x4 FAIL: x2"                        "$(run new.sh X4_ALWAYS=1 OS=0.3 L2=100 L4=80 ST4=FAIL)" 'form=x2 oshare=0.3 x4=FAIL'
-chk "always, no cyc: x4 still tried"             "$(run new.sh X4_ALWAYS=1 OS=0.3 L2=100 L4=80 ST4=PASS NOCYC=1)" 'form=x4 oshare=NA'
-chk "always, x4 faster but not rule-clean, x2 clean: x2" "$(run new.sh X4_ALWAYS=1 OS=0.3 L2=100 L4=80 ST4=PASS R4=E)" 'lat_call_sum_ns=100 form=x2 .*x4=not-clean(rule=E) x4_lat_call_sum_ns=80'
-chk "always, x4 faster, neither clean: x4"       "$(run new.sh X4_ALWAYS=1 OS=0.3 L2=100 L4=80 ST4=PASS R4=E R2=E)" 'form=x4 oshare=0.3 x2_lat_call_sum_ns=100'
+chk "oshare 0.3, x4 faster: x4"                        "$(run new.sh OS=0.3 L2=100 L4=80 ST4=PASS)" 'fx=x4fix form=x4 oshare=0.3 x2_lat_call_sum_ns=100'
+chk "oshare 0.7, x4 slower: x2 (pre-v29: x4)"          "$(run new.sh OS=0.7 L2=100 L4=120 ST4=PASS)" 'lat_call_sum_ns=100 form=x2 .*x4=slower x4_lat_call_sum_ns=120'
+chk "x4 FAIL: x2"                                      "$(run new.sh OS=0.3 L2=100 L4=80 ST4=FAIL)" 'form=x2 oshare=0.3 x4=FAIL'
+chk "no cyc: x4 still tried"                           "$(run new.sh OS=0.3 L2=100 L4=80 ST4=PASS NOCYC=1)" 'form=x4 oshare=NA'
+chk "x4 faster but not rule-clean, x2 clean: x2"       "$(run new.sh OS=0.3 L2=100 L4=80 ST4=PASS R4=E)" 'lat_call_sum_ns=100 form=x2 .*x4=not-clean(rule=E) x4_lat_call_sum_ns=80'
+chk "x4 faster, neither clean: x4"                     "$(run new.sh OS=0.3 L2=100 L4=80 ST4=PASS R4=E R2=E)" 'form=x4 oshare=0.3 x2_lat_call_sum_ns=100'
 chk "fixture restored"                           "$(cat $T/build/frontend/kk/comp/handshake_transformed.mlir)" '^x2fix$'
 exit $bad

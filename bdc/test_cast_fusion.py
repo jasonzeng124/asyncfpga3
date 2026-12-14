@@ -1,4 +1,4 @@
-"""BDC_CAST_FUSE / BDC_TRIP_FUSE (research/data/tripfuse): a width cast between fused ops joins the region instead of
+"""Cast fusion (on since flow v29 with trip fusion; research/data/tripfuse): a width cast between fused ops joins the region instead of
 cutting it; a cast with no fused neighbour stays the pass-through it was; a cast weighs 0 against the size cap; the
 fused lowering is a slice / extension of the operand.  The negative control on a real kernel is in the README
 (BDC_TRIP_FUSE_NEGCTL=1: a fused trunci one bit off, which the RTL check against the C must FAIL)."""
@@ -32,7 +32,10 @@ def chain():
     ])
 
 
-def test_cast_cuts_the_region_without_the_knob():
+def test_cast_cuts_the_region_with_cast_fusion_off(monkeypatch):
+    """Cast fusion off (BDC_CAST_FUSE=0, or _base_fusion's settings): the cast ends the region."""
+    monkeypatch.setattr(emit, "CAST_FUSE", False)
+    monkeypatch.setattr(emit, "FUSABLE_OPS", emit.FUSABLE_OPS - set(emit.CAST_OPS))
     plan = emit.compute_fusion(chain(), forks=True, max_nodes=4)
     assert sorted(plan.anchor_region) == [0, 2]          # addi and andi apart: the cast is not fusable
     assert 1 not in plan.region_of
