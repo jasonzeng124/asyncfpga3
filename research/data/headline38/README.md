@@ -243,3 +243,30 @@ ours_v26.tsv, dyn_v26.tsv, table_v26.txt; with dyn_v25s.tsv (share_test_2's Dyna
 - Does NOT show: silicon (BOARD-QUEUE item 72: v26's 22 changed seed-1 routes, not run yet); safety under back-pressure
   (fold64's 4 shipped routes still carry a negative guarded return, s2 loses a token under forced back-pressure:
   research/data/ceret/split/README.md); the SLOW_MAX column for v26.
+
+## Flow v29's row (PARTIAL, 2026-12-14T13:57Z): geomean 0.841 over 36 kernels, 5 kernels above 1.5x; fold64 waits for Dynamatic's x4 edges
+
+Flow v29 = v28 + trip fusion + the lap cut + the sink-class split + x4 by measurement (c42537904d; research/data/tripfuse/
+README.md "Flow v29 declared"). Ours, one row per (kernel, seed), the edge of the route v29 ships there, chosen as
+research/data/tripfuse/edge_comp.py chooses it (the composition's own route's edge: parts comp1-4; else the arm + cut's:
+cut1 / cut2, which =3 and X4_ALWAYS leave alone); 151 / 152 rows (digitsum s1 missing: it is digitdiv's circuit, whose s1
+row is there; two farm tasks with no result rerun locally: fold64 s1 x4, digitdiv s1 -- research/data/tripfuse/
+local_comp2_t1, local_comp4_t1). nextpnr npnr_a18 8eb763d9512916cd on every row. 33 rows are x4.
+**Form-matched** (PROGRAM): Dynamatic = dyn_v26s.tsv with the 17 x4 (kernel, seed) outside dynedge38_u4s replaced by
+dynedge38_u4b's rows, built from the same x4 input (research/data/dynsame/front_u4b.txt); assemble_v29.sh exits if an
+x4 row of ours lacks an x4 Dynamatic row. While a row is missing on one side, that (kernel, seed) is left out on both.
+Made by research/tools/headline38/assemble_v29.sh: ours_v29.tsv, dyn_v29s.tsv, table_v29s.txt; the sensitivity with
+Dynamatic at its faster form per (kernel, seed): dyn_v29best.tsv, table_v29best.txt.
+
+- **Geomean (table_v29s.txt) 0.841 over 36 kernels**; over the same 36, v26's row (table_v26s.txt) gave 0.935: v29 / v26
+  0.900, our edge v29 / v26 0.898 (research/tools/headline38/cmp_tables.py). Without share_test_2: 0.972 -> 0.880.
+- Above 1.5x: 8 -> 5 (collatz 1.501, collatz64 1.600, countloop 1.560, quadrec 1.641, varshift 1.725). fold64 (v26
+  1.810) is not in the row yet; at Dynamatic's x2 it is 1.705 (table_v29best.txt).
+- Worse than v26: countloop 1.517 -> 1.560, loop_path 1.444 -> 1.496 (our edge +2.8 % / +3.7 %; Dynamatic the same).
+- **Form-matching does not carry the number**: with Dynamatic at its faster form (x2 or x4, per (kernel, seed)) the 36
+  common kernels give 0.842 (table_v29best.txt). Dynamatic's x4 is slower than its x2 on horner s2-4, iterative_sqrt s3,
+  varshift s2 / s3 (x4 / x2 1.01-1.12), faster on lfsrfind s2-4 (0.90-0.96), countloop / quadrec / twoloops / xorshift.
+- dynedge38_u4b's prediction (x4 / x2 from the cycle ratio times one clock rise of x1.2-1.5) failed on 11 of 12 rows:
+  Dynamatic's clock rise on the x4 input is per kernel (horner x0.99-1.17, varshift x1.42-1.72).
+- At ship (not the headline): shipped column 0.515.
+- Does NOT show: silicon (BOARD-QUEUE item 75, v29's 35 seed-1 routes, not run); fold64's row.
