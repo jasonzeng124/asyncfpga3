@@ -18606,3 +18606,4 @@ come.
   b3f2235606 (flow v29 code, whose emission is the knobs-on code the spec was built with; its rebuild must hit
   the spec's sdf or edge_task refuses), JOBS=4, nextpnr npnr_a18 8eb763d9512916cd (task.txt checked). Its result goes
   into the v29 row as a local rerun, as v26a task 2 did.
+- 09:37: waiting. comp4 9 / 12, dynedge38_u4b 13 / 17 (fold64 s1-4's Dynamatic x4 edges; its local task 1, fold64 s1, sweeping at FCLK ~17.4 ns), fold64 s1's local edge rerun in its rebuild (nextpnr's in-place sizer, 41 min). No audit answer yet.
