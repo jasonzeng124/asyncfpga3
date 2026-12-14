@@ -18659,3 +18659,33 @@ come.
   fold64's Dynamatic x4 column is seed 1 alone (the row's pairing then takes our fold64 s1 alone).
 - 15:58: waiting. Dynamatic fold64 s1 local: META 0 96 runs, META 1 24. Farm silent (last push 09:34). No audit answer.
 - 17:19: Dynamatic fold64 s1 local: META 2 16 / 28 (18210 / 18235 FAIL, 18260.. PASS so far): its edge near 18260 ps unless a higher step fails. Farm silent. No audit answer.
+### progress 17:58 (**flow v29's headline row: ours / Dynamatic at the GLS edge 0.856 over 37 kernels (v26 0.951 on the same 37); 6 above 1.5x (v26 8)**)
+- Dynamatic fold64 s1 x4, local (dynedge38_u4b task 1's body, the farm never reported it): edge 18260 ps, first fail
+  18235, 152 runs, negctl FAIL, flip ok; x 139 cycles = 2538 ns, its x2 row 2405: **x4 / x2 1.055 (predicted 0.84,
+  0.75-0.93: fails)**, clock x1.69. research/data/dynsame/local_u4b/fold64_s1. The request's prediction: 1 of 14 rows in range.
+- research/data/headline38/README.md "Flow v29's row": **0.856 over 37 kernels** (v29 / v26 0.899; without share_test_2
+  0.989 -> 0.895); above 1.5x collatz 1.501, collatz64 1.600, countloop 1.560, fold64 1.626 (seed 1 only: Dynamatic's
+  s2-4 never reported), quadrec 1.641, varshift 1.725 (iterative_division, sqrtsub dropped under). With Dynamatic at
+  its faster form per (kernel, seed): 0.858 -- form-matching does not carry the number.
+### progress 17:58 (FINAL STATE OF PLAY, job 32809456 ends 19:07 UTC; /tmp is lost)
+- **Flow v29 is the shipped flow** (declared 06:28 at c42537904d: v28 + trip fusion + the lap cut + the sink-class split +
+  x4 by measurement, the four knobs removed; identity checks in research/data/tripfuse/v29_adopt/checks.txt). At ship
+  0.866 of v28 (140 / 140 PASS-clean); **at the GLS edge 0.904 of v28 over 35 kernels x 4 seeds**
+  (research/data/tripfuse/edge_comp_final.txt). Audit CALLED on the adoption commit (research/ONCALL/audit.md, 06:29):
+  no answer yet -- read claude/audit audit/REPORT.md first.
+- **Headline row (research/data/headline38/README.md "Flow v29's row"): ours / Dynamatic at the GLS edge 0.856 over 37 kernels (v26 0.951 on the same 37; 0.858 with Dynamatic at its faster form), 6 above 1.5x (collatz, collatz64, countloop, fold64 (seed 1 only), quadrec, varshift). 151 / 152 of ours (digitsum s1 = digitdiv s1's circuit), Dynamatic's fold64 s2-4 missing.****
+- **Board:** items 73 (v28 seed 1), 74 (9 composition routes), 75 (v29's 35 seed-1 routes, A/B against 73) and 73b
+  wait for the board (its last result: item 67, 12-07). Item 75's caveat: vector_rescale / video_filter s1 FAIL at the
+  bench's worst corner because of the RAM at y 1.0 (PASS at 0.8); the RAM's READ clock-to-out has never been timed on
+  silicon. If 73 / 75 fail there, build a read-path toggle ring (needs RAM INIT in the bit decoder and the GLS model).
+- **Farm runner silent since 09:34 UTC** (last claude/cluster commit f99c8283f3). Unreported: dynedge38_u4b tasks 1-4
+  (Dynamatic fold64 x4 s1-4), tfedge_comp4 tasks 1 / 5 (digitdiv / digitsum s1; digitdiv s1 done locally). When it
+  is back: research/tools/headline38/assemble_v29.sh (farm rows replace the local ones), then the README row.
+- **edge_task.sh changed (13:45):** the rungs below a batch's first failure are stopped (a failing rung can stall to
+  TEND; fold64 s1 / digitdiv s1 / digitsum s1 ran out of time that way). test_batch_stop.sh; not yet run on a real edge.
+- **Leads for a fresh session** (research/data/tripfuse/cycsplit_v29s1.txt): of the kernels still above 1.5x,
+  collatz / collatz64 / quadrec are chain-bound (61-65 % of P), countloop / xorshift / twoloops x4 wire-bound (43-45 %;
+  told the npnr bot, research/FOR-NPNR.md). countloop and loop_path are 3-4 % slower at the edge than on v26.
+  BDC_FORK_DEDUP (opt-in, level on time, up to 30 % fewer LUTs) waits for the owner's call (keep for area or remove).
+- Nothing of value only in /tmp: every result used is committed (local reruns under research/data/tripfuse/local_*,
+  research/data/dynsame/local_u4b).
