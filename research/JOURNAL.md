@@ -18633,3 +18633,7 @@ come.
   + a control (the old wait-for-all step is still blocked after 30 s on the stalled stub) PASS; FAILS on the old script
   (no batch()). test_judge_retry.sh still PASSES. Not yet run on a real edge.
 - comp4's farm tasks 1 / 5 (digitdiv s1, digitsum s1) are likely in the same state.
+- 13:45: digitdiv s1's local edge (insurance for farm comp4 task 1): **EDGE d4, first_fail d5, edge / ship 0.840** (META 1 / 2
+  PASS 18 / 18; 12 runs; nextpnr 8eb763d9512916cd); predicted 0.85-0.95: just under. research/data/tripfuse/local_comp4_t1/.
+  The v29 row takes it unless the farm task lands (assemble_v29.sh's LOCAL). PARTIAL: 2 of ours (fold64 s1, digitsum s1:
+  the latter is digitdiv's circuit, so seed 1 is covered), 4 of Dynamatic's (fold64 x4) left.
