@@ -18254,3 +18254,30 @@ come.
 - Prediction (header): 12 / 12 PASS-clean, 0.95-1.05 of v28 per kernel.
 - No local start test: the body is byte-identical to x4all_a's (36 farm tasks with it, all PASS-clean; task 85 tested
   locally). Only the RQ line and the array differ.
+### progress 03:05 (a per-storage bundling monitor, research's own (audit T264 Q2): first stage of every bd_link / bd_pipe at the pins where the bits land; collatz s1 clean at max / min, both controls fire)
+- research/tools/regionmon/gen_stage_mon.py (new, a PS_MON_GEN monitor); stagemon.sh runs one corner, stagemon_sum.py
+  summarises, stagemon_routes.sh runs a spec list (rebuild + oracle as splitcorner.sh) at max / min / worst.
+  - Pins come from nextpnr's X_ORIG_PORT_A<k>: controller I0 = req_in, latch I1 = enable, I0 / I3 = the bit that LUT half
+    latches. No net aliases needed (the json has no `n7_u_data`).
+  - Each pin's GLS wire is its own ICBUF output, checked against the json driver (600 pins on collatz s1).
+  - Prints MIN / LATE at the request pin, ENMIN / OPEN per latch LUT, and per-batch SUM lines. Kind: REGION when a latched
+    bit is driven by a bdc_fused_* cell, else PLAIN.
+  - STAGEMON_CTRL=1 adds the controls per REGION stage: the region's request before its line (`either`) and halfway
+    along it (udly.chain.g[N/2-1]).
+- collatz s1, local rebuild = spec (sdf 1fbb40b9, trimmed fasm b2c0e2e5), npnr_a18 8eb763d9512916cd:
+  - 18 instances: 14 stages watched (3 REGION, 11 PLAIN), 4 token-only.
+  - max: late 0, open 0 on all 14; least min 431 ps (ulink_n15__1); region n94 / n95 / n98: 11611 / 9954 / 10641.
+  - Controls at max: `either` LATE on 3 / 3. Half line (21 of 42 elements): min 1-3 ps, LATE on 3 / 3. Bench PASS 17 / 17 at
+    both: the bench cannot see a half line, the monitor can.
+  - min: late 0, open 0; least min 151 ps; region 3473 / 2895 / 3358. regionmon (driver pins) reproduced at max: 11134 /
+    10243 / 10264, late 0.
+- Against the audit's gen_linkmon.py on the same route at max:
+  - MIN is equal on 9 of 14 stage-0s, including n94 11611 and n98 10641.
+  - Mine is LOWER on 5: n95 9954 vs 10827, n13 1673 vs 1849, falseResult_5 2425 vs 2664. Never higher.
+  - Not pin choice: the LUT5 / LUT6 halves' ICBUF delays are equal.
+  - Hypothesis, on test: the audit's per-wire `p` starts at x, so each bit's FIRST change after reset is not counted. A
+    one-off run computes both definitions side by side on those 3 stages.
+- The audit's latest (e9888f1e41): X4_ALWAYS's near-tie gain shrinks on held-out draws (iterative_sqrt s3: 0.977 on the
+  choice's draws, 0.991 held out).
+- Next: local start test of stagemon_routes.sh on image_resize s1 (=3, bd_pipe-fed region results, memory oracle),
+  running. Then file it on the v29 composition's 35 seed-1 routes at max / min / worst.
