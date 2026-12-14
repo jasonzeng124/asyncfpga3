@@ -40,7 +40,7 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
      - collatz s1: tripcut_a's stand-in. x4all_a body: sdf 1fbb40b9, P 24114, 10938 ns = tripcut_a t9 at 66ac848bb.
      - image_resize s3: =3. x4all_a body: sdf 62960619, P 317712, 19176 ns = tripsplit3_a t71 at 88301d149.
      - lfsrfind s2: X4_ALWAYS ships x4. x4 sdf 668a27e0, P 35000, 4542 ns; x2 5b55bbe9, 6078 ns = x4all_a t86.
-     - iterative_sqrt s3: x2 sdf 3aabacd4, 3966 ns = x4all_a t83. Its x4 route is rebuilding (local load).
+     - iterative_sqrt s3: x2 sdf 3aabacd4, 3966 ns = x4all_a t83. Its x4: sdf 63bdc192, 3876 ns = x4all_a t83.
    - The farm agrees with itself across requests. x4all_a's x2 routes = tripcut_a's: iterative_sqrt 81 / 83 / 84,
      lfsrfind 85-88, varshift 133 / 134. They also = tripsplit3_a's: horner 50-52, varshift 133 / 134.
    - **Own recomputation of the table** (audit/t264/comp_own.py, raw result lines, task -> kernel / seed asserted on every
@@ -80,7 +80,7 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
        - 12 OWN-INCOMPLETE: tf13 / 112 / 255, T262's harness mismatch (arrays optimised out of the signature);
        - 2 OWN-BAD: tf95, the same wrong word as BASE and TF (the kernel's signed overflow, T263);
        - 2 WALLTIMEOUT: tf128 x2_plain at the 2400 s wall limit under load. Rerun with 12000 s: plain OWN-OK, same netlist
-         (2389 s; TF beside it 2419 s, identical results and timing). j1 rerun with 12000 s running.
+         (2389 s; TF beside it 2419 s, identical results and timing). j1 rerun: OWN-OK too. So tf128 is slow under load, not hung.
    - Suite (own oracle, suite_orc.py: the kernel's C with gcc on research's vectors): the 8 changed forms under =3, plain and
      2 jitter seeds, plus the cut arm plain: 32 / 32 OWN-OK (res/rtl_suite.txt).
 4. **Q2, margins: yes, =3's regions need a per-storage bundling monitor before a board item, and regionmon as it stands is not
@@ -137,7 +137,7 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
      That is the design: SDELAY is shorter, and the last stage's DELAY absorbs it. So a "LATE / OPEN = 0" rule belongs to
      stage 0 only.
    - share_test_2 s3 (=3; the region-output bd_pipes n99 / n67__1 / n67__2 that regionmon does not watch): route from clean at HEAD running; own monitor to follow.
-5. **Q3, X4_ALWAYS: same vectors, oracle, draw points and checks: CONFIRMED. Selection: IN PROGRESS.**
+5. **Q3, X4_ALWAYS: same vectors, oracle, draw points and checks: CONFIRMED. Selection: real but small on the near-tie tested; the shipped gain shrinks on unseen draws.**
    - On all 12 x4all_a pairs, x2 and x4 used the same exp.txt and nvec, and the same 4 draw points (k = 10000 + 100 S + j,
      identical model lines). Both are judged by the same suite_one.sh: rule loop, fasm_equiv, ffmux, 4 draws.
    - lat_call_sum_ns is the median over those 4 draws of each vector's latency, summed. The corner is the m50 draw model at
@@ -150,7 +150,7 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
      - The choice and the reported latency come from the SAME 4 draws. Where the forms are near-tied, the shipped number
        is the minimum of two: iterative_sqrt s1 / s3 at 0.99 / 0.98, and s4 where x4 was 2 % slower.
      - The check: re-time both shipped routes at draw points the choice never saw (j = 5..8: m50's strata repeat, fresh
-       points), judged by the own oracle (heldout.sh, ho_sum.py). iterative_sqrt s3 x2: 3966 ns at the choice's 4 points (= the farm), 3888 at 3 held-out points, own oracle 12 / 12 at each; its x4 is rebuilding.
+       points), judged by the own oracle (heldout.sh, ho_sum.py). iterative_sqrt s3 (the near-tie, 0.977), both routes rebuilt from clean = the farm, timed at all 8 points, own oracle 12 / 12 on all 16 runs (res/heldout_iterative_sqrt_s3.txt). At the choice's 4 points x2 3966 / x4 3876 ns (= the farm's numbers, own recomputation from the run.logs): 0.977. At the 4 held-out points x2 3858 / x4 3822: **0.991**. Draw by draw x4 is faster at 6 of 8 and tied at 2 (both held out). So x4 is not slower here, but about 1.4 points of the reported 2.3 % is selection on shared draws. Read near-ties (|1 - ratio| < ~0.03) as level, or report the held-out number.
      - Margins:
        - The shipped x4 has a lower worst internal C-element margin (ceret FAST_MIN) than its own x2 in 7 / 10 pairs, e.g.
          lfsrfind s2 / s3: 216 / 221 against 313 / 306 ps. That is still inside the shipped population (tripcut_a min 189,

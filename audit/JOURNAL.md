@@ -5380,3 +5380,10 @@ previous job): taken. Job ends 2026-12-14T21:32Z.
   ulink_n38__1/3/4 late +77-151 ps at every corner, never open (ENMIN >= 187).
 - share_test_2 own oracle (suite_orc.py, 2 runs) = the farm's memexp on all 3 calls; its monitor is queued behind the route
   (st2_mon.sh: max / min / worst on the hw dir whose SDF md5 is the farm's b78570a8).
+### progress 02:2x
+- iterative_sqrt s3 x4 rebuilt from clean = farm (sdf 63bdc192, 3876 ns). Held-out draws (heldout.sh, research's
+  bench_gate_m50.sh unmodified at K, own oracle 12 / 12 on all 16): choice points x2 3966 / x4 3876 (0.977, = farm);
+  held-out 10305-08 x2 3858 / x4 3822 (0.991). x4 faster at 6 / 8 draws, tied at 2 (both held out). Selection inflates
+  the near-tie's gain by ~1.4 points; x4 is not slower.
+- tf128 x2_plain =3 j1 rerun (12000 s): OWN-OK. tf128 was slow under load, not hung. Fuzz: 0 caused by =3.
+- Report filled (Q3 selection, tf128, sqrt route). Pending: share_test_2 s3 route (it 1 building) + own monitor.
