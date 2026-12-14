@@ -16,7 +16,7 @@
 # Dynamatic, its faster form (dyn_v29best.tsv; NOT the headline, the sensitivity dynedge38_u4b's header promises): per
 # (kernel, seed), of its x2 row (dyn_v24.tsv for the 4 u4s kernels, else dyn_v26s.tsv) and its x4 row where one exists,
 # the smaller edge_ps x cycles.
-# A row not landed is status MISSING (table38.py leaves it out); the tables then say PARTIAL at their head.
+# A farm task with no result may be taken from its local rerun (LOCAL below). A row not landed is status MISSING (table38.py leaves it out); the tables then say PARTIAL at their head.
 # Writes research/data/headline38/{ours_v29.tsv, dyn_v29s.tsv, dyn_v29best.tsv, table_v29s.txt, table_v29best.txt}.
 set -uo pipefail
 cd "$(dirname "$0")/../../.."; H=research/data/headline38
@@ -28,6 +28,8 @@ H = "research/data/headline38"
 X4 = {"countloop", "fold64", "horner", "iterative_sqrt", "lfsrfind", "quadrec", "twoloops", "varshift", "xorshift"}
 S3 = {"image_resize", "share_test_2"}
 U4S = {"countloop", "xorshift", "twoloops", "quadrec"}
+# farm tasks with no result, rerun locally (the request's body at a later commit; research/JOURNAL.md says why)
+LOCAL = {("comp2", 1): "research/data/tripfuse/local_comp2_t1/result.txt"}   # fold64 s1 x4: preempted, then TIMEOUT
 keys = "status kernel seed edge first_fail removed lat_ship lat_edge ratio cyc_ship cyc_edge ship_repro ke nextpnr runs".split()
 
 
@@ -57,7 +59,10 @@ for l in open("research/data/tripfuse/edge_tasks.txt"):
     if side(p) not in ("cut", "comp"):
         continue
     k, s = re.search(r"/([a-z0-9_]+)_s(\d)\.spec$", spec).groups()
-    ent[(k, int(s))][side(p)] = (p, n[p], spec, kv(show("results/tfedge_%s/%d/result.txt" % (p, n[p]))))
+    d = kv(show("results/tfedge_%s/%d/result.txt" % (p, n[p])))
+    if (p, n[p]) in LOCAL and not (d and d.get("status")) and os.path.exists(LOCAL[(p, n[p])]):
+        d = kv(open(LOCAL[(p, n[p])]).read())       # a farm task with no result, rerun locally
+    ent[(k, int(s))][side(p)] = (p, n[p], spec, d)
 
 
 def first_sdf(r):
