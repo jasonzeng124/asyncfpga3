@@ -367,9 +367,20 @@ critical cycle than the shorter delay saves.
 ## Region-line margins on the 9 board_cut routes (regionmon, 2026-12-13 08:30-10:38 UTC): 45 runs, late 0
 
 Audit T263 asked (Q4 iii) for the fused region's line margin to be measured again on the new routes. A fused region has
-ONE matched delay, and every result leaves through a bd_fork onto a fork-output link `ulink_<v>_folink`, whose latch is
-transparent while its request is high. So the region's line is the only thing that keeps the result bits settled
-before that request.
+ONE matched delay. Its results are taken by storage stages whose latches are transparent while their request is high,
+so the region's line is what keeps the result bits settled before those requests.
+
+**OVERSTATED, corrected 2026-12-14 (audit T264):** this section first said "every result leaves through a bd_fork onto a
+fork-output link `ulink_<v>_folink`". Not so, and regionmon watches only that pattern.
+- The audit's count over the composition's 47 netlists: 422 storage stages take a region's result with no unit in
+  between. 224 match the pattern; **198 do not**:
+  - 186 bd_pipe stage-0s;
+  - 12 bd_links fed through a fork alias by a single-result region (branchloop, fold64 x4, nested_loop, video_filter).
+- The flow's own iterations can add more, e.g. lfsrfind s2 x2's ulink_n24__1_folink, fed by z_data with no `_zdata[` bus.
+- So "late 0" below covers the pattern links of these 9 routes only.
+- On other routes it does not hold. On lfsrfind s2, regionmon itself reports late > 0 at the worst corner on both the
+  x2 (the arm + cut's) and the shipped x4. The x4 also has a change 22 ps inside an open latch there (the audit's
+  sink-pin monitor).
 
 research/tools/regionmon/gen_region_mon.py (b482edf3f8) is a PS_MON_GEN monitor for bench_gate.sh. At each fork-output
 link it watches the request and the region's bits at their driver pins in the netlist decoded from the bitstream, and

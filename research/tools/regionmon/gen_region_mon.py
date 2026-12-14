@@ -5,10 +5,13 @@ bench route (audit T263 Q4 (iii): "Q4(b)'s region-line margin, re-measured on th
     python3 research/tools/regionmon/gen_region_mon.py ROUTED_JSON NETS_MAP OUT.v
     (or PS_MON_GEN=research/tools/regionmon/gen_region_mon.py research/tools/eventgraph/bench_gate.sh ...)
 
-A fused region (BDC_OP_FUSION / BDC_TRIP_FUSE) has ONE matched delay: its request z_req rises DELAY after its join,
-and every result leaves through a bd_fork onto a fork-output link, `bd_link ... ulink_<v>_folink (.req_in(F),
-.data_in(<r>_zdata[hi:lo]) ...)`.  That link's latch is transparent while its c is high, so the region's line is what
-keeps each result's bits settled before the link's request.  For every such link this monitor watches its request F
+A fused region (BDC_OP_FUSION / BDC_TRIP_FUSE) has ONE matched delay: its request z_req rises DELAY after its join.
+This monitor watches the results that leave through a bd_fork onto a fork-output link, `bd_link ... ulink_<v>_folink
+(.req_in(F), .data_in(<r>_zdata[hi:lo]) ...)`.  NOT every result does (audit T264, 2026-12-14: of 422 storage stages
+fed by a region in the v29 composition's netlists, 198 are not this pattern -- bd_pipe stage-0s, single-result regions
+through a fork alias, links the flow's iterations add), so a clean run here covers these links only.  That link's latch
+is transparent while its c is high, so the region's line is what keeps each result's bits settled before the link's
+request.  For every such link this monitor watches its request F
 and its data bits, at their DRIVER pins in the netlist the bench gate simulates (gen_memport_mon.py's resolution:
 json net -> driver BEL / port -> nets.map), and prints
   REGMON MIN <link> <ps> <n>      a new least time the bits had been stable when F rose (n = that rise's count);

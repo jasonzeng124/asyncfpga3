@@ -256,6 +256,9 @@ negative control fails). Run it before the speed items.
   - The measure: at each fork-output link, the least time the region's bits had been stable when the link's request
     rose. GLS at bench_gate's worst / min / draw:1 / draw:2 / max corners.
   - Late changes (bits moving while the request is high): 0 on every route and corner, 45 runs (9 routes x 5 corners).
+    **Coverage caveat (audit T264, 2026-12-14):** this is on the fork-output links regionmon watches. Region outputs
+    taken by a bd_pipe stage-0, or through a fork alias, were not watched; the audit counts 198 such stages over the v29
+    composition's netlists. These 9 routes' regionmon claim stands for the watched links only.
   - The monitor's negative control (the same bits against the request BEFORE the region's line) shows 193,379.
   - Thinnest per route:
     - collatz s1-4: 1243 ps (s3, worst); 2036 ps or more on every other route and corner;

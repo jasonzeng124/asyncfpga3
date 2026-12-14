@@ -18210,3 +18210,34 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (toolchain.s
 - sc_v29s1 16 / 32, bp_v29s1 26 / 32. Every landed route PASSes at both points.
   - fill s1 lost 2 / reissued 2, as v28's fill s1 and as predicted.
 - Earlier, sc's local start test fast point: PASS 10 / 10, narrowest 1195 ps.
+### progress 02:28 (audit T264 answered in substance: Q4 / Q1b CONFIRMED, =3 adds no hazard; my regionmon claim OVERSTATED; =3 needs a full-coverage bundling monitor before a board item)
+claude/audit 74e4b07f22, audit/REPORT.md "ON CALL 2026-12-13 (2)". The audit's share_test_2 s3 monitor run is still to
+come.
+- **OVERSTATED:** "every region result leaves through a fork-output link".
+  - regionmon watches only that pattern. 198 of 422 region-fed storage stages are not it: bd_pipe stage-0s, and
+    single-result regions through a fork alias.
+  - "late 0" holds only for the watched links of item 74's 9 routes. On lfsrfind s2, regionmon itself reports late > 0
+    at the worst corner on both the x2 and the shipped x4.
+  - The audit's sink-pin monitor sees one change 22 ps inside an open latch on the x4 at worst.
+  - Corrected: README (Region-line margins), gen_region_mon.py's docstring, BOARD-QUEUE item 74 (coverage caveat).
+  - The audit's full monitor on collatz s1 (an item 74 route): stage-0 region outputs OPEN 0, LATE 0 at max and worst.
+    Item 74 stands.
+- **CONFIRMED:**
+  - Q4: the table's assembly; the stand-in routes rebuilt from clean equal the farm rows.
+  - Q1b: storage on every region input, with a negative control.
+  - Q1a / Q1c: no wrong value or hang caused by =3, by code argument, fuzz (197 changed fixtures, 356 OK) and suite RTL
+    (32 / 32). Kinds only refuse unions.
+- **Q3 (X4_ALWAYS):** same vectors, oracle and draws for both forms.
+  - Selection on near-ties: iterative_sqrt s3 is 0.977 on the choice's draws, 0.991 held out. Read |1 - r| < 0.03 as
+    level.
+  - Require rule=clean for x4 to replace x2. It costs nothing: no PASS line in ~1,030 is not clean.
+- **Q2 / Q5:**
+  - A board item on =3 routes needs a per-storage bundling monitor covering the bd_pipe-fed results. A results-only gate
+    is no evidence: a half-length region line passes every results check.
+  - "v29 over the suite" needs digitdiv / digitsum / single_loop rows (the cut can change their sizing).
+- **Plan, in order:**
+  1. X4_ALWAYS requires rule=clean.
+  2. File the composition on digitdiv / digitsum / single_loop.
+  3. Extend regionmon to every region-fed stage-0 (bd_pipe and fork alias), with the audit's graded control (half the
+     region line) as its negative control.
+  4. Run it on v29's seed-1 routes at the corners before the board item.
