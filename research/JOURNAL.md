@@ -18248,3 +18248,9 @@ come.
   - clean x2 and faster non-clean x4 -> x2 "x4=not-clean(rule=E)";
   - neither clean -> x4, as before.
   - All 13 cases PASS on the new script; the new case FAILS on the old one.
+### progress 02:29 (comprest_a filed: the composition on digitdiv / digitsum / single_loop x 4 seeds, audit T264 Q5)
+- x4all_a's body, RQ only changed. The arm leaves these netlists alone, but the cut can change their sizing.
+- Control: suite_v27's rows (v28's for these tasks).
+- Prediction (header): 12 / 12 PASS-clean, 0.95-1.05 of v28 per kernel.
+- No local start test: the body is byte-identical to x4all_a's (36 farm tasks with it, all PASS-clean; task 85 tested
+  locally). Only the RQ line and the array differ.
