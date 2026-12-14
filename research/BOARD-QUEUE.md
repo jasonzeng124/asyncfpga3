@@ -50,7 +50,7 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
 **2026-12-05: item 66 (run order 1v) DONE, 32 of 32 PASS.** **Item 67 (run order 1w, flow v20's whole suite) comes before any idle-list run.**
 **2026-12-06: item 67 seed 1 DONE, 62 of 62 PASS, 527 of 527 calls (claude/board results/2026-12-05-item67-v20-seed1, ring 0.9239 -> 0.9241); seeds 2, 3, 4 still to run.**
 **2026-12-07: item 67 seed 2 DONE, 62 of 62 PASS, 527 of 527 calls (claude/board results/2026-12-06-item67-v20-seed2, ring 0.9241 -> 0.9246; board / farm GLS per call 0.955 on 55 kernels: research/data/suite/board/item67_s2_board_vs_gls.txt); seeds 3, 4 still to run.**
-**2026-12-14: item 75 (the flow v29 candidate's 35 seed-1 routes, ~9 h) filed: runnable now. Run it after items 73 and 74 (73 is its A/B control); before 73b.**
+**2026-12-14: item 75 (the flow v29 candidate's 35 seed-1 routes, ~9 h) filed: runnable now. Run it after items 73 and 74 (73 is its A/B control); before 73b.** Flow v29 was declared the same day (c42537904d: the candidate's knobs became the code): item 75 is the shipped flow's seed 1; its specs and tree stay as written (the knobs in their ENV are ignored at later trees and rebuild the same).
 **2026-12-13: item 74 (trip fusion + the rule-E lap cut, the flow v29 candidate: 9 routes, ~2.5 h) filed: runnable now. Run it after item 73; before 73b if the owner wants the new circuit first.**
 **2026-12-12: item 73 (flow v28's 38 seed-1 routes, ~10 h) filed: runnable now, and it SUPERSEDES item 72 (v28 contains v26's changes; these are the routes the flow ships now). Run 73 before 72.**
 **2026-12-11: item 72 (flow v26's 22 changed seed-1 routes, ~6 h) filed: runnable now; v26 is the flow the headline row now comes from.**
