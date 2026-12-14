@@ -18523,3 +18523,18 @@ come.
 - Item 75's tree stays 3d9e578be3 (its specs carry the knobs; at this tree they are ignored and rebuild the same).
 - Request bodies that grep the code for a knob (x4all_a / x4all_b's X4_ALWAYS check, and their ancestors') are pre-v29:
   copying one would FLOW-FAIL at once.
+### progress 06:35 (dynedge38_u4b FILED: Dynamatic's GLS edge on the x4 input for v29's other 17 x4-shipped routes)
+- The v29 headline is form-matched (PROGRAM): an x4 route against Dynamatic built from the same x4 input. v29 ships x4 on
+  33 / 140 routes; dynedge38_u4s covers countloop / xorshift / twoloops / quadrec (16), not fold64 s1-4, horner s1-4,
+  iterative_sqrt s1 / s3, lfsrfind s2-4, varshift s1-4 (17).
+- Staged: front_same.sh on cloud/fixtures/frontend_u4/K (cmp-equal to research/data/unroll4/fixtures/K) in a worktree at
+  7d23da50fd: 5 / 5 ok, 0 calls differ (research/data/dynsame/front_u4b.txt); $SHARED/dyn38/front_u4/K, 265 manifest
+  lines appended to front_u4_manifest.sha256 (all 486 check). Dynamatic's cycles x4 / x2: fold64 139 / 223, horner
+  1838 / 1930, iterative_sqrt 819 / 819, lfsrfind 587 / 699, varshift 152 / 250.
+- research/cluster/requests/dynedge38_u4b.sh: dynedge38_u4s's body, task -> (kernel, seed) from k_u4b.txt; 17 x 4 cores,
+  360 min (u4s max 112 min; the x2 fold64 edges up to 78 min). Local start test task 1 (fold64 s1): manifest, toolchain
+  at both checkouts, run38.sh into build and GLS; left running to finish beside farm task 1.
+- **Prediction (in the request):** Dynamatic x4 / x2 call time fold64 0.84, horner 1.29, iterative_sqrt 1.35, lfsrfind
+  1.13, varshift 0.82 (cycle ratio x its clock rise 1.2-1.5 seen in u4s). On horner / iterative_sqrt / lfsrfind the x4
+  input is predicted SLOWER for Dynamatic, so the form-matched ratio flatters us there: the v29 table will carry both
+  columns (form-matched; Dynamatic's faster form), never the form-matched one alone.
