@@ -16,6 +16,10 @@ def cmp(name, label, a, b):
     if a is None or b is None:
         cnt[(label, "missing")] += 1; return
     same = a == b
+    # a refusal's log carries the Python traceback's file paths / line numbers (old and new trees differ): equal status,
+    # dut, auto and fb on a REFUSED pair, differing in the log only, is counted "same-refusal"
+    if not same and a[0].startswith("REFUSED") and a[:4] == b[:4]:
+        cnt[(label, "same-refusal")] += 1; return
     cnt[(label, "same" if same else "DIFF")] += 1
     if not same:
         fields = [("status", 0), ("fb", 1), ("dut", 2), ("auto", 3), ("log", 4)]

@@ -5439,3 +5439,21 @@ d6d3b2e0ed; bdc / cells / research/tools/suite unchanged since c42537904d). Lean
 - Running: emission of all 183 cloud/fixtures x 13 knob sets, old vs new; T262's fuzz fixtures (frontend); 5 board_rebuild.sh
   of item 75 specs at HEAD with the knobs stripped (share_test_2, image_resize, horner, collatz, vector_rescale s1);
   17 mutants (research's tests + suite-form emission per mutant).
+### progress 20:1x
+- Emission, all cloud/fixtures (181 found: frontend 111, exitcond 38, unroll2 22, u4 12... as globbed), old + knobs vs
+  new, flow env and 12 knob sets (dedup, cast0, caps 4/8 and 16/16, sib0, const data, ring 0 / 1, op fusion 0, negctl,
+  fork fusion 0, BDC_AUTO=0): 138 emitting fixtures byte-identical in all 13 (dut, auto.mlir, normalised log); the 43
+  that refuse (38 lsq, 3 handshake.ram, 2 memory size) refuse identically in both (only traceback line numbers differ).
+  New with the removed names set (TF=1 / SPLIT=3 / LAPS=1 / X4=1; TF=0; SPLIT=1; SPLIT=2) = new flow on 181 / 181: the
+  names are ignored. v28 (old, no knob) differs from new on 114 / 138 emitting.
+- globals_eq.py: emit.py's 81 module-level values equal (old + knobs vs new) under 87 environments; control (old without
+  knobs) differs in 87 / 87.
+- Mutants (17): research's tests catch m1-m8, m10, m13 (split modes, trip off, cast / caps / sibling defaults, base keeps
+  trip on, off-cycle rule on the wrong node), suite_x4's two; NOT caught: m9 / m11 / m12 / m14 (_base_fusion's caps,
+  sibling, cast, ring cap) -- no test and no suite form (0 / 47 change) -- and m15 (lap cut off: cells/verify's 109 tests
+  pass; no unit test of the cut, before or after).
+- board_rebuild.sh at HEAD 678060fc91, knobs stripped from ENV, npnr_a18: collatz s1 (sdf 1fbb40b9, fasm b2c0e2e5) and
+  vector_rescale s1 (0e592cdc, 3da86950) = their specs. skew.py -v on both: old + BD_SKEW_GATE_LAPS_OFF=1 = new
+  (renamed line normalised); old without it differs (133 / 1 lines).
+- Fuzz: 456 fixtures rebuilt (fe_all.sh, = T263's count); emission restarted fallback-forms first (49 forms: flow pair,
+  v28, 5 base mutants), then every fixture's flow pair. 3 more rebuilds running (share_test_2, image_resize, horner).
