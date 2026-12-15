@@ -42,3 +42,27 @@ about -12 %. Calls add fixed costs and the exit trip's wasted copies.
 task did, at 19:25 UTC, in its first seconds). As for the x4 fixtures (rows "unroll4") and the K = 4 predicated ones
 ("predicate"), the 9 K = 8 fixtures get rows "none ... pred8" in research/data/autorw/cache_v11.tsv: no proved rewrite,
 the fixture as it is. The isprime K = 4 control (tasks 33-36) has its row and was not affected.
+
+## 2026-12-15 22:25 UTC: the fusion cap cuts the K = 8 trip -- the rest of the part runs at caps 128
+
+- First K = 8 routes at the default caps (MAX_FUSE_NODES / RING_FUSE_MAX 64; call latency sum against v29's K = 4 route):
+  collatz s1 9288 / 10938 (-15.1 %), s2 9108 / 11172 (-18.5 %); collatz64 s1 30882 / 30864 (+0.1 %); iterative_division
+  s1 5364 / 7554 (-29.0 %); branchloop s1 5424 / 5466 (-0.8 %), s2 5322 / 5388 (-1.2 %); while_loop_3 s1 792 / 918
+  (-13.7 %, predicted a loss); ipow s1 3240 / 2598 (+24.7 %). All PASS 4 / 4 rule-clean, EQUIVALENT.
+- **Why collatz64 gained nothing:** its K = 8 cycle (auto/cyc_0.txt) runs through 6 fused regions (uselect5, uselect9,
+  uselect13, uori6, uselect0, uselect1) with links between them: inter-wire 21.3 of 56.1 ns. At K = 4 the trip was 2
+  regions (tripfuse README: 17 -> 2); at K = 8 the 64-node cap cuts it. collatz's K = 8 trip is cut the same way and still
+  gained.
+- **The caps at 128** (BDC_MAX_FUSE_NODES=128 BDC_RING_FUSE_MAX=128, the existing overrides): collatz / collatz64's K = 8
+  netlist goes from 43 links to 10; the first routes' P: collatz s1 34524 (39641 at 64; v29 K = 4: 48228 per 8 steps),
+  collatz64 s1 42376 untrimmed (56089 at 64; v29 55698 per 8 steps).
+- **What caps 128 change elsewhere: nothing that ships.** capdiff_run.sh / capdiff_128.txt: bdc's emission of every
+  suite kernel's base, x4 and K = 8 forms (83) at the default caps and at 128: 77 byte-identical (every base and x4 form,
+  and the K = 8 forms of branchloop, iterative_division, while_loop_3); the 6 that differ are K = 8 forms (collatz,
+  collatz64, gcd, ipow, isprime, sqrtsub). So the candidate is "K = 8 tried by measurement, with caps 128", and caps
+  128 alone changes no route built today.
+- **The part from here:** the 5 affected tasks in flight at 64 were stopped (collatz s3, collatz64 s2, ipow s2, isprime
+  s1 / s2); every affected task (collatz, collatz64, ipow, isprime, sqrtsub, all seeds) runs at caps 128 as local part
+  pred8c128 (same request body, the two variables in the task's environment); branchloop, iterative_division and
+  while_loop_3 stay in pred8_v29 (their K = 8 emission does not depend on the cap). The cap-64 rows above are kept as
+  the record, not the candidate.

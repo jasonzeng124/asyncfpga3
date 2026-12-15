@@ -18739,3 +18739,9 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
 - pred8_v29: 2 / 32 K = 8 routes in. **collatz s1 9288 ns against v29's 10938 (-15.1 %)**, P 39641 per 8 steps against
   24114 per 4 (0.822 per step: the one-region case of the prediction); branchloop s1 5424 / 5466 (-0.8 %). Both PASS
   4 / 4 rule-clean, EQUIVALENT. Routes take ~45-50 min on 2 cores here.
+### progress 22:25 (K = 8 at v29: collatz -15 / -18 %, iterative_division -29 %, while_loop_3 -14 %, ipow +25 %; collatz64 flat because the 64-node fusion cap cuts its K = 8 trip into 6 regions -- caps 128 change no shipped form, so the A/B continues at 128)
+- Details and rows: research/data/pred8v29/README.md (2026-12-15 22:25 section). Caps 128: collatz64 s1 K = 8 P 56089 ->
+  42376 (untrimmed), collatz s1 39641 -> 34524; bdc's emission of all 83 suite forms at 64 vs 128: only 6 K = 8 forms
+  differ (capdiff_128.txt).
+- The prediction's while_loop_3 (+10 .. +30 %) already fails on s1 (-13.7 %); ipow inside (+24.7 vs +5 .. +15: above).
+- Running: pred8c128 (18 tasks, caps 128) and pred8_v29's 3 unaffected kernels' remaining seeds; 6 + 5 slots x 2 cores.
