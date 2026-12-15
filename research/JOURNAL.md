@@ -18708,3 +18708,16 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
   local. claude/audit: a fresh audit lock (cluster-audit-33034503-1, 19:18 UTC today), REPORT.md still T264 (no answer to
   the v29 adoption call yet). claude/board: last item 67 (12-07). No PROGRAM section since 12-10 18:05.
 - cluster: this node's /tmp is a 433 GB disk (not the 409600-inode tmpfs of earlier jobs); 16 cores, 64 GB cgroup.
+### progress 19:28 (lead chosen: K = 8 predication by measurement, as v29 picks x4; local part pred8_v29 running, prediction committed first)
+- Why this lead: of v29's 6 kernels above 1.5x, collatz (1.501) and collatz64 (1.600) are step 4e's predicated loops at
+  K = 4, chain-bound (65 % of P). The 12-06 K = 8 A/B (v21) measured collatz -10.0 / collatz64 -14.4 / sqrtsub -10.2 /
+  iterative_division -14.2 % but was not adopted for want of a structural criterion (iterations per call separated
+  winners from losers). v29 now picks x4 by measurement (suite_x4.sh), which needs no criterion: the same step can try
+  K = 8. The question is whether K = 8 still pays under trip fusion.
+- research/data/pred8v29/: fixtures cloud/fixtures/frontend_p8 (HEAD's frontend with FE_PRED_K=8 = research/data/pred8's
+  byte for byte; FE_PRED_K=4 reproduces the committed collatz / sqrtsub fixtures), request pred8_v29.sh (v29 body,
+  suite_one.sh SUITE_TAG=p8; 8 kernels x 4 seeds + isprime K = 4 control), control_v29.txt (tripcut_a's v29 routes),
+  PREDICTION in README.md (collatz / collatz64 -8 .. -18 %, sqrtsub / iterative_division -5 .. -15, while_loop_3 / ipow lose).
+- Run locally (farm silent): /tmp/bot/p8/run_part.sh, 8 slots x 2 cores, worktrees /tmp/bot/wt_p8*_N at ad0d044d93,
+  nextpnr npnr_a18 8eb763d9512916cd (task.txt checked). First launch: every K = 8 task stopped in seconds (AUTO_PROVED_RW=cache
+  has no memo for a new fixture); rows "none ... pred8" added to cache_v11.tsv as for the x4 / K = 4 fixtures, relaunched 19:27.
