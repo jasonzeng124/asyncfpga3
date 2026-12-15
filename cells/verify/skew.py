@@ -171,6 +171,11 @@ if STRICT_LAPS:
 # mux "needs its own argument").  Only the request (shortest) walk is cut.  Audit T263 (claude/audit REPORT.md): SOUND
 # for every bd_steer.
 GATE_LAPS_OFF = True
+# The removed variable is REFUSED when set to anything but the cut's own value (audit T265, 2026-12-15: BD_SKEW_GATE_LAPS_OFF=0
+# ran the cut silently).  BD_SKEW_GATE_LAPS_OFF=1 (what the v29 A/B set, and older specs carry) still passes.
+if os.environ.get("BD_SKEW_GATE_LAPS_OFF", "1") != "1":
+    sys.exit("skew.py: BD_SKEW_GATE_LAPS_OFF=%s asks for the rule without the lap cut, removed in flow v29; run a pre-v29 "
+             "tree for that" % os.environ["BD_SKEW_GATE_LAPS_OFF"])
 # --steer-self (or BD_SKEW_STEER_SELF=1): at a select gate whose request is a
 # positive C-element (a bd_join's bd_ctree) with the select's OWN channel
 # request among its inputs, a launch at a latch output of the select's source

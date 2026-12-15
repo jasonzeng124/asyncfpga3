@@ -20,6 +20,9 @@ set -uo pipefail
 K=$1; S=$2
 R=$(cd "$(dirname "$0")/../../.." && pwd); RUNS=${RUNS:-/home/user/runs}; export RUNS
 [ -z "${SUITE_TAG:-}" ] || { echo "$K $S status=BAD-ENV (suite_x4.sh sets SUITE_TAG itself)"; exit 0; }
+# X4_ALWAYS was removed in flow v29 (x4 is tried after every passing x2 route); set to anything but 1, its old meaning (the
+# oshare gate) is asked for: refused, not ignored (audit T265, 2026-12-15)
+[ "${X4_ALWAYS:-1}" = 1 ] || { echo "$K $S status=BAD-ENV (X4_ALWAYS=$X4_ALWAYS asks for the pre-v29 oshare gate, removed in flow v29)"; exit 0; }
 O=$RUNS/suite/${K}_$S
 "$R/research/tools/suite/suite_one.sh" "$@" > /dev/null
 L2=$(cat "$O/result.txt" 2>/dev/null); cp "$O/result.txt" "$O/result_x2.txt" 2>/dev/null

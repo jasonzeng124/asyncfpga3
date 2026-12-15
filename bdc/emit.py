@@ -935,6 +935,15 @@ CAST_OPS = ("trunci", "extui", "extsi")
 # Why: research/data/tripfuse/README.md.  TRIP_FUSE is a module flag only so that _base_fusion can build one function
 # as the base fusion (a trip region that would wait on its own result); nothing outside this file sets it.
 TRIP_FUSE = True
+# The removed names are REFUSED when they ask for the code they used to switch off (audit T265, 2026-12-15: BDC_TRIP_FUSE=0
+# and BDC_TRIP_SPLIT=1 / 2 built flow v29 silently, so a "v28 control" run at HEAD would have been v29 without saying so).
+# The values the v29 A/B arms set (BDC_TRIP_FUSE=1, BDC_TRIP_SPLIT=3) still pass, so older specs and requests rebuild as
+# before.  A pre-v29 build comes from a pre-v29 tree.
+REMOVED_KNOBS = (("BDC_TRIP_FUSE", "1"), ("BDC_TRIP_SPLIT", "3"))
+for _name, _v29 in REMOVED_KNOBS:
+    if os.environ.get(_name, _v29) != _v29:
+        sys.exit("bdc/emit.py: %s=%s asks for code removed in flow v29 (only %s=%s, its behaviour, is accepted); "
+                 "build that from a pre-v29 tree" % (_name, os.environ[_name], _name, _v29))
 # BDC_TRIP_FUSE_NEGCTL=1: the NEGATIVE CONTROL of the fused casts (never for a build): a fused trunci takes the bits one
 # above the right ones, so a fused cast that a check cannot see would pass it anyway.
 TRIP_FUSE_NEGCTL = os.environ.get("BDC_TRIP_FUSE_NEGCTL", "0") == "1"

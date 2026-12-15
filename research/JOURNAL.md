@@ -18721,3 +18721,21 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
 - Run locally (farm silent): /tmp/bot/p8/run_part.sh, 8 slots x 2 cores, worktrees /tmp/bot/wt_p8*_N at ad0d044d93,
   nextpnr npnr_a18 8eb763d9512916cd (task.txt checked). First launch: every K = 8 task stopped in seconds (AUTO_PROVED_RW=cache
   has no memo for a new fixture); rows "none ... pred8" added to cache_v11.tsv as for the x4 / K = 4 fixtures, relaunched 19:27.
+### progress 20:38 (audit T265 interim: v29's adoption CONFIRMED; its hazard fixed -- the removed knobs are refused, not ignored; 3 stale bdc tests fixed)
+- claude/audit 8324737e14 (T265, INTERIM): behaviour preserved CONFIRMED (181 fixtures x 13 knob sets, 35 / 35 item-75
+  specs, 5 board routes rebuilt to their sdf / trimmed fasm). Nothing holds v29 back. Two test gaps (no test fails on
+  _base_fusion's settings, nor on the lap cut) and one hazard: BDC_TRIP_FUSE=0, BDC_TRIP_SPLIT=1 / 2,
+  BD_SKEW_GATE_LAPS_OFF / X4_ALWAYS set to anything built v29 silently.
+- **Hazard fixed:** bdc/emit.py refuses BDC_TRIP_FUSE / BDC_TRIP_SPLIT other than 1 / 3 (the v29 arms' values, which older
+  specs carry); cells/verify/skew.py refuses BD_SKEW_GATE_LAPS_OFF other than 1; suite_x4.sh refuses X4_ALWAYS other than
+  1 (BAD-ENV). bdc/test_removed_knobs.py: 16 cases, 10 of them FAIL on the code before (checked in a worktree at HEAD~).
+- **Found on the way: 3 bdc tests red since flow v19 / v20 wherever build/frontend exists** (they skip without it, so
+  fresh worktrees and the farm never saw them): test_slack fir / gcd (node counts of the pre-unroll / pre-predicate
+  fixtures: 40 -> 50, 239 -> 525) and test_const_data (literal port numbers that trip fusion renumbered). Pinned to the
+  fixtures they were written for (bdc/testdata/*_pre_v19.mlir = git show 31174bb6c7:...) and the port numbers made
+  patterns; the mechanism each checks holds. bdc 114 / 114 (with build/frontend), cells/verify 109 / 109,
+  test_suite_x4.sh all PASS.
+- The two test gaps wait for the audit's final section.
+- pred8_v29: 2 / 32 K = 8 routes in. **collatz s1 9288 ns against v29's 10938 (-15.1 %)**, P 39641 per 8 steps against
+  24114 per 4 (0.822 per step: the one-region case of the prediction); branchloop s1 5424 / 5466 (-0.8 %). Both PASS
+  4 / 4 rule-clean, EQUIVALENT. Routes take ~45-50 min on 2 cores here.
