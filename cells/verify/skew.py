@@ -801,6 +801,23 @@ def path_to(pred_out, level, node):
     return chain
 
 
+def lap_cut_edges(checks, early_edges):
+    """The lap cut's request graph (GATE_LAPS_OFF): early_edges less every arc leaving a bd_steer's select pin (checks'
+    rows are (kind, parent, cell, request pin, select pin)); bd_mux / bdc_muxn select arcs are kept.  Returns (the
+    graph, the cut select pins).  cells/verify/test_lap_cut.py checks it (audit T265 rec. 3)."""
+    if not GATE_LAPS_OFF:
+        return early_edges, set()
+    sel_pins = {c[4] for c in checks if c[0] == "bd_steer"}
+    return {p: a for p, a in early_edges.items() if p not in sel_pins}, sel_pins
+
+
+def lap_launch(kind, launch_in_added):
+    """Whether a launch's request walk to this gate is cut at the gate itself (term = the gate's own cell): every
+    launch at a bd_steer (GATE_LAPS_OFF), and under --own-gate-laps-off-strict a launch from a link's latch outputs
+    whose C node (3) added at this gate."""
+    return (STRICT_LAPS and launch_in_added) or (GATE_LAPS_OFF and kind == "bd_steer")
+
+
 def main():
     if not SDF.exists():
         print(f"no routed SDF at {SDF} -- run ./flow.sh first", file=sys.stderr)
@@ -974,13 +991,10 @@ def main():
                 muxn_pairs += 1
     # The lap cut: the request walk's graph without any bd_steer select pin's outgoing arcs (its arrivals AT such a
     # pin are still recorded).
+    req_edges, sel_pins = lap_cut_edges(checks, early_edges)
     if GATE_LAPS_OFF:
-        sel_pins = {c[4] for c in checks if c[0] == "bd_steer"}
-        req_edges = {p: a for p, a in early_edges.items() if p not in sel_pins}
         print(f"             lap cut: no request walk leaves the checked gate, nor any of "
               f"{len(sel_pins)} bd_steer select pin(s) by its select -> output arc")
-    else:
-        req_edges = early_edges
 
     # Bounded cache.  fwd() returns arrival tables AND predecessor tables, one
     # per crossing level, and rule E walks up to four candidate launches per
@@ -1321,7 +1335,7 @@ def main():
         wjn = None                  # (6): the binding launch's join-credit case
         for launch in launches:
             m = RE_LATCH_OUT.match(T.pin_split(launch)[0])
-            lap = (STRICT_LAPS and m is not None and m.group(1) in added) or (GATE_LAPS_OFF and kind == "bd_steer")
+            lap = lap_launch(kind, m is not None and m.group(1) in added)
             for d, lng in ((0, False), (1, True)):
                 term = own if (lap and not lng) else None
                 key = (launch, lng, term)

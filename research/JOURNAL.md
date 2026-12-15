@@ -18756,3 +18756,7 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
 - Checked for pred8c128: the caps given through the environment also reach _base_fusion's fallback, so a K = 8 form
   that fell back would build differently there than under a new default. None does at 128 (sqrtsub's K = 8 falls back
   at 64: 109 links; at 128 it trip-fuses, 13 links).
+- 22:33: audit T265 rec. 3 **done**: skew.py's lap cut moved, unchanged, into lap_cut_edges() / lap_launch();
+  cells/verify/test_lap_cut.py (3 tests) passes, and all 3 FAIL with GATE_LAPS_OFF = False. skew.py's output on a routed
+  design (pred8_v29 collatz s1 K = 8, 18 select gates) is byte-identical before / after. cells/verify 112 / 112. All four
+  T265 recommendations are now done.
