@@ -6,22 +6,20 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
 
 ## ON CALL 2026-12-14: flow v29's adoption commit c42537904d, the four knobs removed (T265; answers research/ONCALL/audit.md at ad4d8061c1; research HEAD 678060fc91)
 
-**INTERIM (fuzz emission still running; @@ marks fill in when it ends).**
-
 **Bottom line:**
 - **Behaviour preserved: CONFIRMED.** I found no input on which c42537904d with no knob builds anything other than
   29295c8753 with BDC_TRIP_FUSE=1 BDC_TRIP_SPLIT=3 (BD_SKEW_GATE_LAPS_OFF=1, X4_ALWAYS=1). That covers every fixture in
-  the tree under 13 knob sets, all 35 of item 75's specs, @@FZN@@ fuzz / hand fixtures (@@FZFB@@ of them through the
+  the tree under 13 knob sets, all 35 of item 75's specs, 456 fuzz / hand fixtures (48 of them through the
   fallback), 5 board routes rebuilt from clean and rule E on them.
 - **Nothing here holds back flow v29.** Item 75's routes are what the knob-free code builds: 35 / 35 netlists, and
   7 / 35 routes rebuilt (5 here, 2 by research).
 - **Two gaps in the tests, both older than this commit and not losses from it.** No test can fail on:
   - **`_base_fusion`'s settings.** 4 mutants of its caps / sibling / cast defaults pass every test, and change none of
-    the 47 suite forms. Yet they change the netlist of @@FBMUT@@ fuzz functions that fall back.
+    the 47 suite forms. Yet they change the netlist of 48 / 48 fuzz functions that fall back.
   - **The lap cut.** With `GATE_LAPS_OFF = False`, cells/verify's 109 tests and bdc's tests all pass.
 - **One hazard: the removed names are ignored, not refused.** BDC_TRIP_FUSE=0, BDC_TRIP_SPLIT=1 / 2 and
-  BD_SKEW_GATE_LAPS_OFF / X4_ALWAYS set to anything build v29, silently: 181 / 181 fixtures equal the plain new
-  emission. A v28 control run at HEAD would be v29 without saying so. The board items are safe: each pins its tree, and
+  BD_SKEW_GATE_LAPS_OFF / X4_ALWAYS set to anything build v29, silently: emission on 181 / 181 fixtures equals the plain
+  new emission, and skew.py / suite_x4.sh no longer read their variables. A v28 control run at HEAD would be v29 without saying so. The board items are safe: each pins its tree, and
   board_rebuild.sh checks the sdf.
 
 **Verdicts:**
@@ -49,9 +47,10 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
    - **The fallback** (research: "no fixture exercises _base_fusion's fallback"): true of the suite and of cloud/fixtures
      (fb 0 everywhere).
      - It is reached on T262's fuzz / hand fixtures, rebuilt here (audit/t265/fe_all.sh, 456 fixtures).
-     - On the @@FBN@@ fallback-list forms (T263's 49) with a result: old + knobs = new, and new = v28 byte for byte, so
-       the fallback still builds exactly the base fusion.
-     - All fuzz fixtures, flow pair: @@FZPAIR@@ (res/fz_sum.txt).
+     - T263's 49 fallback forms: 48 still fall back, and on each one old + knobs = new = v28 byte for byte, so the
+       fallback still builds exactly the base fusion. The 49th (tf96 fmc) no longer falls back under the split; there
+       too old + knobs = new.
+     - All fuzz fixtures, flow pair: 456 / 456 identical, old + knobs vs new: 271 trip-fused, 48 through the fallback, 137 refused alike (123 lsq; tf20's emission ran past 580 s and is not in the count) (res/fz_sum.txt).
    - **Routes, end to end.** Research's board_rebuild.sh, unmodified, in clean worktrees of HEAD 678060fc91, with the four
      names stripped from each spec's ENV, nextpnr npnr_a18 8eb763d9512916cd, toolchain.sh 0. All five are their specs'
      sdf and trimmed fasm byte for byte (res/rebuild_*.txt):
@@ -95,8 +94,9 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
      - test_kinds_that_read_each_other_stay_one_region cannot tell "split" from "no split" (one region either way), but
        test_offcycle can.
    - **Not caught: `_base_fusion`'s MAX_FUSE_NODES 4 -> 64, RING_FUSE_MAX 8 -> 64, SIBLING 0 -> 1, CAST 0 -> 1.**
-     - Each passes all 98 tests and changes 0 / 47 suite netlists.
-     - Each changes the netlist on @@FBMUT@@ fuzz fallback functions. So it is a real setting that only the fuzz sees.
+     - Each passes every test the unmutated code passes (95; the 3 pre-existing failures fail as before), and changes
+       0 / 47 suite netlists.
+     - Each changes the netlist on 48 / 48 fuzz fallback functions. So it is a real setting that only the fuzz sees.
      - test_a_region_that_would_wait_on_itself_falls_back_to_base_fusion checks "no region of 3", which its two_forks
        graph meets at any cap.
    - **Not caught: the lap cut off** (`GATE_LAPS_OFF = False`): no unit test, before or after the commit. Research's

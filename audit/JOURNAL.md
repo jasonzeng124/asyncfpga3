@@ -5464,3 +5464,21 @@ d6d3b2e0ed; bdc / cells / research/tools/suite unchanged since c42537904d). Lean
 - Fuzz fallback forms so far (19 emitting): old + knobs = new, new = v28 byte for byte (fallback = base fusion), and each
   base-fusion mutant (m9 / m10 / m11 / m12 / m14) changes the netlist on 18-19 of 19: real settings no test watches.
 - Fuzz fixtures take 1-3 min each; xargs raised to 14 (SIGUSR1). REPORT.md T265 section inserted as INTERIM.
+### progress 22:2x
+- Fuzz / hand fixtures complete (res/fz_sum.txt): 456 with both sides (tf20's emission ran past 580 s, left out):
+  old + knobs = new on 456 / 456 (271 trip-fused, 48 through the fallback, 137 refused alike, 123 of them lsq).
+  T263's 49 fallback forms: 48 still fall back, old = new = v28 byte for byte; tf96 fmc no longer falls back (old = new).
+  The 4 base-fusion mutants (and m10) change the netlist on 48 / 48 fallback functions.
+- REPORT.md T265 section final (no REFUTED / OVERSTATED row: research's checks all reproduced; "44 / 47" is on an unnamed
+  set, mine 47 / 47).
+### STATE OF PLAY (T265, 2026-12-15T22:2xZ)
+On-call request research/ONCALL/audit.md at ad4d8061c1 (flow v29's adoption commit c42537904d, knobs removed) ANSWERED in
+REPORT.md "ON CALL 2026-12-14":
+- Q1 behaviour preserved CONFIRMED: 181 fixtures x 13 knob sets, 35 / 35 item-75 specs, 456 fuzz (48 fallback = v28),
+  globals 87 / 87, 5 board routes rebuilt at HEAD knob-free = specs (collatz, vector_rescale, share_test_2, image_resize,
+  horner s1), skew.py identical on them, suite_x4 13 / 13.
+- Q2: no lost check; 3 failures pre-existing and identical; gaps (pre-existing): _base_fusion's settings (4 mutants pass
+  every test, change 48 / 48 fallback netlists) and the lap cut (no unit test).
+- Q4: nothing holds back v29; hazard: removed names silently ignored (recommend refusing them).
+- Nothing running. Scratch /tmp/bot (w_*, wm_*, wr_*, t265/) not needed; evidence in audit/t265/res/.
+Per PROGRAM.md's on-call rule this session ends here.
