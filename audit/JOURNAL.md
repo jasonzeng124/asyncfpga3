@@ -5457,3 +5457,10 @@ d6d3b2e0ed; bdc / cells / research/tools/suite unchanged since c42537904d). Lean
   (renamed line normalised); old without it differs (133 / 1 lines).
 - Fuzz: 456 fixtures rebuilt (fe_all.sh, = T263's count); emission restarted fallback-forms first (49 forms: flow pair,
   v28, 5 base mutants), then every fixture's flow pair. 3 more rebuilds running (share_test_2, image_resize, horner).
+### progress 20:3x
+- 3 more rebuilds at HEAD, knobs stripped: share_test_2 s1 (2ba955df / 20daf219), image_resize s1 (06665ac9 / 0ad235ea),
+  horner s1 x4 (ad21f4db / 41b62281) = their specs. skew.py old + cut = new on all 5 routes (control differs by
+  133 / 169 / 269 lines on collatz / image_resize / horner; on vector_rescale / share_test_2 only the printed line).
+- Fuzz fallback forms so far (19 emitting): old + knobs = new, new = v28 byte for byte (fallback = base fusion), and each
+  base-fusion mutant (m9 / m10 / m11 / m12 / m14) changes the netlist on 18-19 of 19: real settings no test watches.
+- Fuzz fixtures take 1-3 min each; xargs raised to 14 (SIGUSR1). REPORT.md T265 section inserted as INTERIM.
