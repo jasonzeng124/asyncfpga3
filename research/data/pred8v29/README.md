@@ -37,3 +37,8 @@ about -12 %. Calls add fixed costs and the exit trip's wasted copies.
 - If adopted by measurement (K = 8 ships where it is faster), with Dynamatic on the same K = 8 input (its clock about
   doubles as its cycles halve: within +-5 % of its K = 4 call time): collatz 1.501 -> 1.30-1.45, collatz64 1.600 ->
   1.38-1.50 at the GLS edge.
+
+**Memo rows.** The flow runs with AUTO_PROVED_RW=cache, which stops on a fixture its memo does not know (every K = 8
+task did, at 19:25 UTC, in its first seconds). As for the x4 fixtures (rows "unroll4") and the K = 4 predicated ones
+("predicate"), the 9 K = 8 fixtures get rows "none ... pred8" in research/data/autorw/cache_v11.tsv: no proved rewrite,
+the fixture as it is. The isprime K = 4 control (tasks 33-36) has its row and was not affected.
