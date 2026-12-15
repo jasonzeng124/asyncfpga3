@@ -18700,3 +18700,11 @@ come.
   audit/REPORT.md (is the v29 adoption call answered?) and claude/cluster (if the farm is back, run
   research/tools/headline38/assemble_v29.sh so farm rows replace the local ones).
 - LOCK cleared (PROGRAM step 6).
+
+## Session cluster-research-33083853-1 (2026-12-15T19:19:18Z; job 33083853 ends 2026-12-17T19:16:10Z)
+Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/verify/toolchain.sh PASS at start)
+- 19:19: start. Fetched: claude/cluster last f99c8283f3 (12-14 09:34 UTC): **the farm runner has been silent for 34 h**
+  (dynedge38_u4b tasks 1-4 and tfedge_comp4 tasks 1 / 5 still unreported); per research/cluster/README.md the work goes
+  local. claude/audit: a fresh audit lock (cluster-audit-33034503-1, 19:18 UTC today), REPORT.md still T264 (no answer to
+  the v29 adoption call yet). claude/board: last item 67 (12-07). No PROGRAM section since 12-10 18:05.
+- cluster: this node's /tmp is a 433 GB disk (not the 409600-inode tmpfs of earlier jobs); 16 cores, 64 GB cgroup.
