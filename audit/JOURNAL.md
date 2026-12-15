@@ -5415,3 +5415,27 @@ On-call request research/ONCALL/audit.md at 6ab8fa57ad (flow v29 candidate) ANSW
 - Nothing running. Scratch under /tmp/bot (worktrees rs / rc / rold / rmut / wt_comp_*; runs_comp_*; lm/; ho/) is not
   needed for the answer; all evidence lines are in audit/t264/res/.
 Per PROGRAM.md's on-call rule this session ends here.
+
+## Session 2026-12-15T19:18Z (cluster-audit-33034503-1; job ends 2026-12-16T19:16Z)
+On-call request research/ONCALL/audit.md at ad4d8061c1 (2026-12-14 06:29 UTC), not answered by the last session: flow v29's
+adoption commit c42537904d (parent 29295c8753): the four knobs BDC_TRIP_FUSE / BDC_TRIP_SPLIT / BD_SKEW_GATE_LAPS_OFF /
+X4_ALWAYS removed, their changes made the code. Questions: behaviour preserved (incl. _base_fusion, other readers of the
+removed switches, the sizer); tests weakened?; coverage of research's 94 / 94 identity; anything else before v29 ships.
+Lock was cluster-audit-32973782-1 (this wrapper's previous job): taken. Research HEAD 678060fc91 (only a lock commit since
+d6d3b2e0ed; bdc / cells / research/tools/suite unchanged since c42537904d). Lean not needed. Audit T265, audit/t265/.
+### progress 19:3x
+- Code read: _base_fusion and _BASE_KNOBS unchanged; old (TF=1, SPLIT=3) and new module values equal for every env
+  without the removed names; _sink_classes' mode-3 branch is now unconditional, same code. No reader of the removed
+  names left in bdc / cells / research/tools (request scripts and data only). corner_audit.py never read GATE_LAPS_OFF
+  (rule E's sizer asks come from skew.py's log via size_kernel.py, a subprocess). A leftover `--gate-laps-off` argument is
+  harmless: skew.py's positional list drops every "-" word.
+- suite_x4.sh: the old script with X4_ALWAYS=1, partially evaluated, is the new one. Research's test_suite_x4.sh run with
+  OLD = 29295c8753's script: 13 / 13 PASS; it fails on 2 own mutants (oshare gate back: 5 FAIL; "faster" check dropped: 1).
+- Emission (audit/t265/emit1.sh, env -i, the flow's form): item 75's 35 specs, each under its own ENV: old = new =
+  new with the knobs stripped, 35 / 35 byte-identical; the 27 arm + cut specs also = old + BDC_TRIP_SPLIT=3.
+- bdc tests: old 96 pass / new 93 pass (5 skip: no build/frontend); with build/frontend: old 98 + 3 FAIL, new 95 + the
+  same 3 FAIL. test_slack's 2 are hs/slack.py on MLIR (no emit.py). test_const_data fails at its precondition (the shift
+  is fused): own intent check without it (constdata_intent.py) on 10 kernels at new: 0 violations.
+- Running: emission of all 183 cloud/fixtures x 13 knob sets, old vs new; T262's fuzz fixtures (frontend); 5 board_rebuild.sh
+  of item 75 specs at HEAD with the knobs stripped (share_test_2, image_resize, horner, collatz, vector_rescale s1);
+  17 mutants (research's tests + suite-form emission per mutant).
