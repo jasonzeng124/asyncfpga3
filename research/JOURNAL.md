@@ -18745,3 +18745,14 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
   differ (capdiff_128.txt).
 - The prediction's while_loop_3 (+10 .. +30 %) already fails on s1 (-13.7 %); ipow inside (+24.7 vs +5 .. +15: above).
 - Running: pred8c128 (18 tasks, caps 128) and pred8_v29's 3 unaffected kernels' remaining seeds; 6 + 5 slots x 2 cores.
+### progress 22:28 (audit T265 final: recommendations 1, 2 and 4 done; 3 (a lap-cut unit test on a committed route) open)
+- T265 final (1cba0bdd99): v29 preserves behaviour (181 x 13 fixtures, 35 specs, 456 fuzz incl. 48 through the
+  fallback = v28, 5 rebuilds = specs). Recommended: (1) refuse the removed names -- done at 982739f182; (2) pin
+  _base_fusion -- **done**: bdc/test_base_fusion_pin.py, the audit's T262 kernel tfh_cast through HEAD's frontend
+  (bdc/testdata/tfh_cast_fallback.mlir) reaches the fallback, and its netlist must equal flow v28's (29295c8753, no knob)
+  byte for byte (md5 ccb63bdb); each of the audit's 4 mutants (caps 4 -> 64, ring 8 -> 64, sibling, cast) fails it
+  (research/data/tripfuse/t265_base_fusion_mutants.txt); (3) a lap-cut unit test on a small committed route -- open;
+  (4) test_const_data's precondition -- done at 982739f182 (pinned fixture).
+- Checked for pred8c128: the caps given through the environment also reach _base_fusion's fallback, so a K = 8 form
+  that fell back would build differently there than under a new default. None does at 128 (sqrtsub's K = 8 falls back
+  at 64: 109 links; at 128 it trip-fuses, 13 links).
