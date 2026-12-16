@@ -18873,3 +18873,9 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
 - collatz64 s1: Dynamatic (resumed) edge 25175 ps x 559 = 14073 ns (its K = 4 16167), negctl FAIL, flip ok, 38 runs over
   two tries; ours 20892: **1.485** (v29 s1 1.701). Its result line said RESUME-ROUTE-DIFFERS; relabelled OK after the check
   (fasm and sdf md5 identical before / after; the .bit and logs differ by their dates). One seed: not yet a claim.
+- 20:58: K = 8 edges since 18:00 -- ours: collatz64 s4 21036 (collatz64 4 seeds 20988 mean, v29 26442: -20.6 %),
+  iterative_division s1 4764 (v29 6816: -30.1 %), while_loop_3 s1 600 (v29 900: -33.3 %; edge d38, ship / edge 0.77).
+  Dynamatic: **while_loop_3 s1 9850 ps x 86 = 847 ns, pair 0.708** (v29 had no s1 pair: Dynamatic's K = 4 GLS failed);
+  **ipow s1 BUILD-FAILED** -- no legal placement for a sliced multiplier's DSP48E1 (48 / 80), as our ipow K = 8 s3. If
+  Dynamatic's K = 8 ipow fails on s2 / s4 too, ipow cannot be compared on the same input; PROGRAM then allows both
+  without the rewrite (v29's x2 pair), said in the table. Decided when s2 / s4 land.
