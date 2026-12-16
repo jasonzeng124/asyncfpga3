@@ -18778,3 +18778,12 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
   research/data/pred8v29/specs/{collatz,collatz64}_s1.spec (mk_board_specs.py from the local outputs; MLIR = the K = 8
   fixture, caps 128 in ENV), worktrees at 3c852252c2, npnr_a18 8eb763d9512916cd; Dynamatic's, dynedge38_u4b's body with
   FR = $SHARED/dyn38/front_p8 (worktree at 8acc13adfc, image nextpnr 6e5d224472232d5d). Seeds 2-4 follow as cores free.
+### progress 04:27 (sqrtsub K = 8 caps 128 s1 / s3 **-19.3 % / -18.4 %**; isprime K = 8 all 4 seeds **timed out** in the draws, not judged)
+- pred8c128 sqrtsub, lat_call_sum_ns against v29 (tripcut_a/121-124): s1 2760 / 3420 (-19.3 %), s3 2760 / 3384 (-18.4 %);
+  PASS 4 / 4 rule-clean, EQUIVALENT, ffmux-clean, P ~34 ns per 8 steps (v29 ~23.6 ns per 4), LUTs ~3240 (v29 2100);
+  nextpnr 8eb763d9512916cd. s2 / s4 still running. Prediction (-5 .. -15 %): beyond its range, as for collatz.
+- pred8c128 isprime s1-s4 (tasks 29-32): each passed the size search (P ~108-112 ns against the local K = 4 control's
+  134-139 ns, tasks 33-36) and the final equivalence (EQUIVALENT), then was killed at 04:24 by the part's 6 h
+  `timeout 21600` inside the GLS draws (run_baked.vvp 20-23 ks CPU each; the node runs ~22 of our processes on 16
+  CPUs). No status line, so **no isprime K = 8 result**: it is neither a gain nor a loss. The K = 4 control took ~2 h a
+  task. To rerun with a 12 h limit once the A/B queue drains; until then isprime keeps K = 4 in any adoption.
