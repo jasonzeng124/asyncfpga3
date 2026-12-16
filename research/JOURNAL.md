@@ -18769,3 +18769,12 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
   seeds 2-4 run next; 2 more slots started (8 tasks at once). Farm still silent (claude/cluster last 12-14 09:34 UTC).
 - If the 4-seed means hold, the headline row moves on two of the 6 kernels above 1.5x (collatz 1.501, collatz64 1.600),
   pending our edge on the K = 8 routes and Dynamatic's edge on the same K = 8 input (staged: front_p8).
+### progress 03:41 (**K = 8 caps 128, 4 seeds each: collatz -23.0 % (-21.0 .. -25.4), collatz64 -19.3 % (-17.4 .. -22.1)** call latency against v29; both edges started)
+- pred8c128 against v29's K = 4 routes (tripcut_a), lat_call_sum_ns: collatz 8340 / 8736 / 8136 / 8838 vs 10938 / 11172 /
+  10296 / 11844; collatz64 24054 / 24462 / 25224 / 24102 vs 30864 / 29760 / 30546 / 30042. Every route PASS 4 / 4
+  rule-clean, EQUIVALENT, ffmux-clean; LUTs collatz ~2500 (v29 1669), collatz64 ~4080 (v29 2390). Prediction
+  (-8 .. -18 %, central -12): **both beyond its range** -- it did not foresee the caps (written for one 64-capped region).
+- Edges started locally (the farm is still silent): ours, research/tools/ouredge/edge_task.sh on
+  research/data/pred8v29/specs/{collatz,collatz64}_s1.spec (mk_board_specs.py from the local outputs; MLIR = the K = 8
+  fixture, caps 128 in ENV), worktrees at 3c852252c2, npnr_a18 8eb763d9512916cd; Dynamatic's, dynedge38_u4b's body with
+  FR = $SHARED/dyn38/front_p8 (worktree at 8acc13adfc, image nextpnr 6e5d224472232d5d). Seeds 2-4 follow as cores free.
