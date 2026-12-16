@@ -18787,3 +18787,15 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
   `timeout 21600` inside the GLS draws (run_baked.vvp 20-23 ks CPU each; the node runs ~22 of our processes on 16
   CPUs). No status line, so **no isprime K = 8 result**: it is neither a gain nor a loss. The K = 4 control took ~2 h a
   task. To rerun with a 12 h limit once the A/B queue drains; until then isprime keeps K = 4 in any adoption.
+### progress 05:43 (K = 8, 4 seeds: **sqrtsub -19.0 % (-13.1 .. -25.1)**, **branchloop +0.6 % (-2.7 .. +7.0)**; while_loop_3 3 seeds -14.6 %; ipow K = 8 caps 128 s3 BUILD-FAILED, DSP placement)
+- lat_call_sum_ns against v29's routes (tripcut_a), every route PASS 4 / 4 rule-clean, EQUIVALENT, nextpnr 8eb763d9512916cd;
+  all result lines in research/data/pred8v29/results_local.txt:
+  - sqrtsub (caps 128) 2760 / 2952 / 2760 / 2634 vs 3420 / 3396 / 3384 / 3516: **-19.0 %** (prediction -5 .. -15: beyond it).
+  - branchloop 5424 / 5322 / 5628 / 5244 vs 5466 / 5388 / 5262 / 5388: **+0.6 % (-2.7 .. +7.0)**, a wash; the prediction
+    (-5 .. +8) holds. Under "by measurement" it would ship on 3 seeds of 4, for under 3 %.
+  - while_loop_3 s1 / s2 / s4 792 / 780 / 774 vs 918 / 936 / 894: -14.6 % (prediction +10 .. +30: **wrong sign**; the
+    12-06 v21 A/B had it +23.6 %, before trip fusion). s3 running.
+  - iterative_division s1 / s2 -29.0 / -25.5 %; s3 / s4 running.
+- ipow K = 8 caps 128 s3: **BUILD-FAILED in 1 min** ("Unable to find legal placement" for a sliced multiplier's DSP48E1;
+  48 / 80 DSPs, 6400 LUTs: the cascades, not the count). At caps 64 s1 was +24.7 % slower. s1 / s2 / s4 at 128 running.
+  Under "by measurement" a failed or slower form never ships, so ipow keeps x2 either way.
