@@ -929,7 +929,7 @@ FUSABLE_OPS = DELAY_BEARING - {"mux"} - set(compute.DIV)
 CAST_OPS = ("trunci", "extui", "extsi")
 # Trip fusion (flow v29, 2026-12-14: adopted from the BDC_TRIP_FUSE=1 A/B, research/data/tripfuse, and the knob
 # removed): an unrolled trip's datapath as one region -- cast fusion on, BDC_MAX_FUSE_NODES and BDC_RING_FUSE_MAX 64
-# (not 4 / 8), BDC_SIBLING_FUSE on (each still overridden when set explicitly), and a fused region's placeholder DELAY
+# (128 from flow v30; not 4 / 8), BDC_SIBLING_FUSE on (each still overridden when set explicitly), and a fused region's placeholder DELAY
 # is its longest member path (sum of the members' default_delay along it), not the sum over all members: with 55
 # members the sum (1702 elements on collatz64's K = 4 trip) counts the copies' parallel compares as if in series.
 # Why: research/data/tripfuse/README.md.  TRIP_FUSE is a module flag only so that _base_fusion can build one function
@@ -995,7 +995,11 @@ BDC_FORK_FUSION = os.environ.get("BDC_FORK_FUSION", "1") == "1"
 # shifters and their matched delays are sized to them (research/data/itercost: 14.6-16.3 ns of excess delay per
 # iteration on collatz's critical cycle).
 BDC_CONST_DATA = os.environ.get("BDC_CONST_DATA", "0") == "1"
-MAX_FUSE_NODES = int(os.environ.get("BDC_MAX_FUSE_NODES", "64"))    # 4 before flow v29 (trip fusion)
+# The caps are 128 from flow v30 (2026-12-16, research/data/pred8v29): at 64 a predicated loop at K = 8 (step 4e,
+# FE_PRED_K=8, the p8 form suite_x4.sh tries) split its trip into several regions (collatz64 K = 8: no faster than
+# K = 4) or fell back to the base fusion (sqrtsub K = 8, 109 links; 13 at 128); at 128 no shipped form of flow v29
+# changes (77 / 77 suite forms and 63 / 63 (MLIR, BDC_* knob set) pairs of v29's shipped specs byte-identical).
+MAX_FUSE_NODES = int(os.environ.get("BDC_MAX_FUSE_NODES", "128"))   # 4 before flow v29 (trip fusion), 64 in v29
 # BDC_RING_FUSE=1 (OFF by default; unset, compute_fusion and the emitted Verilog are byte-identical): fusion goes on
 # through a fork that splits a region's result between a fusable reader and anything else -- the shape of every loop's
 # update and test, `x' = f(x); c = test(x'); steer(c, x')`, where today the fork between f and the test stops fusion
@@ -1021,7 +1025,7 @@ MAX_FUSE_NODES = int(os.environ.get("BDC_MAX_FUSE_NODES", "64"))    # 4 before f
 _RING_FUSE_DEFAULT = "2" if os.environ.get("BDC_AUTO", "0") == "1" else "0"
 RING_FUSE = os.environ.get("BDC_RING_FUSE", _RING_FUSE_DEFAULT) in ("1", "2")
 RING_FUSE_LINK = os.environ.get("BDC_RING_FUSE", _RING_FUSE_DEFAULT) == "2"
-RING_FUSE_MAX = int(os.environ.get("BDC_RING_FUSE_MAX", "64"))      # 8 before flow v29 (trip fusion)
+RING_FUSE_MAX = int(os.environ.get("BDC_RING_FUSE_MAX", "128"))     # 8 before flow v29 (trip fusion), 64 in v29; 128: see MAX_FUSE_NODES
 # BDC_SIBLING_FUSE=1 (opt-in, 2026-11-20; needs BDC_RING_FUSE for multi-result cells; unset, compute_fusion and the
 # emitted Verilog are byte-identical): a fork whose every output feeds a fusable op, in two or more regions, merges
 # those regions into ONE multi-result cell -- one join over their external inputs (the fork's operand read once), one

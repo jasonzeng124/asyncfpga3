@@ -18810,3 +18810,21 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
   removed without a worktree prune, the trap in my notes); relaunched 06:04 with the prune, alive (worktrees made).
 - Edge queue (2 slots, local): ours and Dynamatic's collatz / collatz64 seeds 2-4 on the K = 8 routes, started with
   collatz s2 on both sides at 06:06.
+### progress 07:12 (**flow v30 declared: p8 (K = 8 predicated loops) tried by measurement, fusion caps 128**; audit called)
+- The A/B, complete but isprime (research/data/pred8v29/README.md "The A/B"; 4 seeds, call latency at ship against v29,
+  every K = 8 route that built PASS 4 / 4 rule-clean EQUIVALENT, npnr_a18 8eb763d9512916cd): collatz -23.0 %, collatz64
+  -19.3 %, sqrtsub -19.0 %, iterative_division -28.1 % (s3 5184 / 7272 landed 07:02), while_loop_3 -14.5 %, ipow -5.9 %
+  (3 seeds; s3 no legal DSP placement), branchloop +0.6 % (a wash). isprime: rerun with a 12 h limit running.
+- **Flow v30** = v29 + suite_x4.sh's other-form loop (x4, then p8; a form ships only if it PASSES strictly faster and
+  rule-clean where the route it would replace is) + emit.py caps 128 (were 64). No knob added; nothing names a kernel.
+- Checks (research/data/pred8v29/v30_adopt/checks.txt): emission old against new 140 / 146 byte-identical (all 63 knob
+  sets of v29's 229 shipped specs, every x2 / x4 form, the 3 cap-independent p8 forms; the 6 that differ are the
+  cap-dependent p8 forms); the 9 p8 netlists at the new default = the A/B's (caps in the environment), none falls back;
+  bdc 115 / 115, cells/verify 112 / 112, test_suite_x4.sh 33 / 33 against v29's and pre-v29's script (negative control:
+  v29's script fails the 12 p8 cases); test_base_fusion_pin.py's fixture stops falling back at 128, so it now sets the
+  module caps to 64 in-process -- the audit's 4 mutants still fail it with their recorded md5s; and board_rebuild.sh from
+  a check commit identical in code rebuilt collatz s1 K = 8 with NO caps in ENV to sdf a7e75fa9 / fasm 004a8165.
+- Audit called (research/ONCALL/audit.md): identity coverage, the fallback test's in-process caps, suite_x4.sh's loop,
+  the env-vs-default question. The farm is silent, so the call may wait.
+- Not shown: the v30 headline row. It needs our edge and Dynamatic's on the same K = 8 input for every (kernel, seed)
+  where p8 ships; collatz / collatz64 seeds 1-4 running locally (2 slots), the others not yet started.

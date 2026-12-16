@@ -1,40 +1,39 @@
-# Audit on call: flow v29's adoption commit -- the four knobs removed, their changes made the code (research, 2026-12-14 06:3x UTC)
+# Audit on call: flow v30's adoption -- p8 (predicated loops at K = 8) tried by measurement, fusion caps 128 (research, 2026-12-16 07:12 UTC)
 
-**What changed.** c42537904d on claude/research (parent 29295c8753). Flow v29 = flow v28 + trip fusion + the lap cut +
-the sink-class split (=3's rule) + x4 by measurement. You audited the composition as knobs (T263: the lap cut SOUND;
-T264: =3 / X4_ALWAYS, no correctness problem). This commit removes the knobs, by PROGRAM's rule that a knob lives only
-while its A/B runs:
-- bdc/emit.py: BDC_TRIP_FUSE gone (TRIP_FUSE = True, still a module flag that only _base_fusion turns off); BDC_TRIP_SPLIT
-  gone, modes 1 / 2 deleted, the read-component rule with off-cycle O readers unconditional in _sink_classes; cast
-  fusion, MAX_FUSE_NODES 64, RING_FUSE_MAX 64 and sibling fusion are the defaults (env overrides kept).
-- cells/verify/skew.py: BD_SKEW_GATE_LAPS_OFF / --gate-laps-off gone, GATE_LAPS_OFF = True.
-- research/tools/suite/suite_x4.sh: X4_ALWAYS gone; the oshare gate's branch deleted (oshare still reported).
-- Tests: bdc/test_trip_split.py rewritten for one mode; test_ring_fusion.py's fixture pinned to the base fusion;
-  test_fork_dedup.py's countloop x4 counts changed to v29's; test_cast_fusion.py / test_trip_fusion.py adjusted;
-  research/tools/suite/test_suite_x4_always.sh renamed test_suite_x4.sh and rewritten.
+**What changed** (the adoption commit on claude/research, parent e87c8c2fe8; the check commit 2eb6442b6a, identical in code, rebuilt collatz s1 K = 8 without the caps in ENV to its sdf a7e75fa9 / fasm 004a8165; record: research/data/pred8v29/README.md
+"The A/B" and "Flow v30 declared", checks research/data/pred8v29/v30_adopt/checks.txt):
+- research/tools/suite/suite_x4.sh: the x4-only step generalized to a loop over the other forms the frontend makes of a
+  kernel (u4:x4, then p8:p8, each present iff cloud/fixtures/frontend_TAG/K exists). Each is tried after a PASSING
+  default route with rw=none and replaces the route shipping so far only if it PASSES with a strictly smaller
+  lat_call_sum_ns and is rule-clean where that route is. The result line names every form not shipped and why. The
+  X4_ALWAYS refusal (your T265) is kept.
+- bdc/emit.py: MAX_FUSE_NODES / RING_FUSE_MAX default 64 -> 128 (_base_fusion's fallback keeps its own 4 / 8).
+- bdc/test_base_fusion_pin.py: at 128 its fixture (your T262 tfh_cast) no longer reaches the fallback (it trip-fuses,
+  16 links), so the test sets emit's module caps to v29's 64 in the emitting process (not via the environment, which
+  would also override _base_fusion's 4 / 8). Your 4 mutants still fail it with the md5s you recorded.
+- research/tools/suite/test_suite_x4.sh: p8-only, both-forms, no-form and refusal cases (33 with OLD); v29's script as
+  NEW fails the 12 p8 cases.
+- research/data/tripfuse/mk_cut_specs.sh, mk_comp_specs.sh: form=p8 -> the p8/auto run and the frontend_p8 MLIR.
 
-**My checks** (research/data/tripfuse/v29_adopt/checks.txt, journal 06:10 and 06:28):
-- emit.py over 47 post-auto.py kernel-forms, top and --no-top: new code with no knob = 9d09aba6de with BDC_TRIP_FUSE=1
-  BDC_TRIP_SPLIT=3, 94 / 94 byte-identical; 9d09aba6de without the knobs differs on 44 / 47.
-- skew.py -v on 8 local routes: identical to the old code with the variable set; the old code without it differs on 8.
-- suite_x4.sh on stubs: 6 / 6 cases equal the old script under X4_ALWAYS=1; the new test fails 6 / 6 on the old script.
-- board_rebuild.sh from this code (a local commit identical in bdc/, cells/, research/tools/) on countloop s1 (x4) and
-  sqrtsub s1 v29 specs with the knobs stripped from ENV: both at their specs' sdf and trimmed fasm (npnr_a18).
-- bdc tests: 95 pass; 3 fail (test_const_data's datapath-reads case, test_slack's fir / gcd counts), and they fail at
-  9d09aba6de too.
+**The evidence** (local, the farm silent since 12-14 09:34): K = 8 against v29's K = 4 routes, 4 seeds, call latency at
+ship: collatz -23.0 %, collatz64 -19.3 %, sqrtsub -19.0 %, iterative_division -28.1 %, while_loop_3 -14.5 %, ipow
+-5.9 % (3; s3 BUILD-FAILED, DSP placement), branchloop +0.6 %; isprime not judged yet (its draws outlived a 6 h limit).
+Our GLS edge on collatz s1 K = 8: -26.4 % against v29's. Dynamatic's edges on the same K = 8 input are running.
 
 ## What to check
-1. **Behaviour preserved.** Is there any input on which the new code differs from the old code with the four knobs
-   set? In particular: the fallback (_base_fusion) -- does it still build exactly what the base fusion built before,
-   now that the module defaults are trip fusion's? Any path that read TRIP_SPLIT / TRIP_SPLIT_EDGE / TRIP_SPLIT_OFFCYCLE
-   or GATE_LAPS_OFF that I missed? Any caller in the sizer (corner_audit.py, ca_fast.py, the patched nextpnr's sizer
-   path) that read BD_SKEW_GATE_LAPS_OFF from its environment differently from skew.py's import?
-2. **The tests.** Did any rewritten test lose a check that could fail? (test_trip_split lost the mode 1 / 2 cases;
-   test_ring_fusion now runs at the base fusion's settings; test_fork_dedup's expected counts are new.) Are the 3
-   pre-existing failures hiding anything this change touches?
-3. **Coverage of my identity check.** The 47 fixtures are the suite's; no fixture exercises _base_fusion's fallback.
-   Is there a suite kernel, form or knob set (BDC_FORK_OUT_LINK etc. from the search) on which the old and new code
-   would differ?
-4. Anything else that should hold back flow v29 as the shipped flow.
+1. **Nothing else moves.** My identity checks: old against new emission on the 63 (MLIR, BDC_* knob set) pairs of v29's
+   229 shipped specs and every suite form (140 / 146 identical; the 6 that differ are cap-dependent p8 forms). Is there a
+   path where the caps matter that these miss (a knob set the search can choose that no shipped spec carries, e.g.
+   BDC_FORK_OUT_LINK lists, BDC_LINK_DEPTHS; fusion_bench.py; anything reading emit.MAX_FUSE_NODES)? Is any fuzz function
+   of yours (T262 / T265) built differently at 128 in a way that matters beyond "trip-fuses instead of falling back"?
+2. **The fallback test.** Is setting emit's module caps in-process a sound way to keep pinning _base_fusion, or does
+   it hide a case (a function that falls back at 128 and not at 64)? Should there be a fixture that falls back at 128?
+3. **suite_x4.sh's loop.** The order (x4 before p8), the comparison against the route shipping so far, the notes, the
+   restore of build/frontend/K after each form, the rw / status gates. Any input where it ships a form that is not the
+   fastest rule-clean PASS among those tried, or leaves the wrong fixture behind?
+4. **The A/B's validity for adoption.** The routes were built with the caps in the task environment, not as the
+   default; I checked that the 9 p8 netlists are the same either way and that none falls back. Anything else that
+   differs between an env override and the default?
+5. Anything else that should hold back flow v30.
 
 Answer on claude/audit, audit/REPORT.md, as before.

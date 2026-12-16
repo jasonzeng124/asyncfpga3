@@ -66,3 +66,45 @@ the fixture as it is. The isprime K = 4 control (tasks 33-36) has its row and wa
   pred8c128 (same request body, the two variables in the task's environment); branchloop, iterative_division and
   while_loop_3 stay in pred8_v29 (their K = 8 emission does not depend on the cap). The cap-64 rows above are kept as
   the record, not the candidate.
+
+## The A/B (2026-12-16 07:0x UTC): K = 8 against v29's K = 4, call latency at ship (lat_call_sum_ns)
+
+results_local.txt (every line); nextpnr npnr_a18 8eb763d9512916cd; flow v29 at ad0d044d93; caps 128 for the
+cap-dependent kernels; control = v29's routes (control_v29.txt, tripcut_a). Every K = 8 route that built PASSED 4 / 4
+draws, rule-clean, bits EQUIVALENT, ffmux-clean.
+
+| kernel | seeds | K = 8 / v29 | range | prediction |
+|---|---|---|---|---|
+| collatz | 4 | -23.0 % | -21.0 .. -25.4 | -8 .. -18 (beyond: the caps) |
+| collatz64 | 4 | -19.3 % | -17.4 .. -22.1 | -8 .. -18 (beyond) |
+| sqrtsub | 4 | -19.0 % | -13.1 .. -25.1 | -5 .. -15 (beyond) |
+| iterative_division | 4 | -28.1 % | -25.5 .. -29.0 | -5 .. -15 (beyond) |
+| while_loop_3 | 4 | -14.5 % | -13.4 .. -16.7 | +10 .. +30 (**wrong sign**) |
+| ipow | 3 (s3 BUILD-FAILED) | -5.9 % | -5.1 .. -6.6 | +5 .. +15 (**wrong sign** at 128; at 64 s1 was +24.7 %) |
+| branchloop | 4 | +0.6 % | -2.7 .. +7.0 | -5 .. +8 (held) |
+| isprime | 0 | not judged | -- | 0 .. -10 |
+| gcd | not run | -- | -- | (v21: no legal placement at K = 8) |
+
+- ipow s3: "Unable to find legal placement" for a sliced multiplier's DSP48E1 (48 / 80 DSPs: the cascades, not the count).
+- isprime: all 4 passed the size search (P 108-112 ns against 134-139 at K = 4) and the final equivalence, then hit the
+  part's 6 h limit inside the draws (each K = 8 draw ~10x the K = 4 draw's simulation CPU); rerun with 12 h running.
+- Our GLS edge on collatz s1 K = 8 (edges_local.txt): 7296 ns against v29's 9912 (-26.4 %), edge / ship 0.897.
+
+## Flow v30 declared (2026-12-16): p8 tried by measurement, caps 128
+
+Flow v30 = flow v29 + (1) research/tools/suite/suite_x4.sh tries every other form the frontend makes of a kernel, in
+the order x4 then p8 (cloud/fixtures/frontend_p8: step 4e at FE_PRED_K=8), after a PASSING default route with rw=none,
+and ships a form only if it PASSES with a smaller lat_call_sum_ns than the route shipping so far (and is rule-clean
+where that route is); (2) bdc/emit.py's MAX_FUSE_NODES / RING_FUSE_MAX default 128 (was 64). No kernel has both an x4
+and a p8 form today. Nothing here names a kernel; no knob is added.
+- On the A/B above, by-measurement ships K = 8 on collatz, collatz64, sqrtsub, iterative_division and while_loop_3 at
+  every seed, ipow on 3 of 4 (s3 fails placement: x2 ships), branchloop on 3 of 4 (by <= 2.7 %); isprime as its rerun says.
+- **What it changes nothing on** (v30_adopt/checks.txt): emission old code against new is byte-identical on all 63
+  (MLIR, BDC_* knob set) pairs of v29's 229 shipped specs and on every x2 / x4 form and the 3 cap-independent p8 forms
+  (140 / 146); the 6 that differ are the cap-dependent p8 forms, and for all 9 p8 forms the new default builds what the
+  A/B built with the caps in its environment (none falls back). suite_x4.sh equals v29's (and pre-v29's under
+  X4_ALWAYS=1) on every x4-only stub case.
+- Costs: a predicated kernel's task runs a second flow (as an x4 kernel's does since v25). isprime's K = 8 GLS draws are
+  ~10x its K = 4 ones: set farm `time` for isprime from that, not from v29's history.
+- Request bodies from v30 on must save the p8 run too (`for T in "" _u4 _p8`, N=p8, D=$OUT/p8), and the spec makers
+  (research/data/tripfuse/mk_cut_specs.sh, mk_comp_specs.sh) now take form=p8 -> p8/auto with the frontend_p8 MLIR.
