@@ -18760,3 +18760,12 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
   cells/verify/test_lap_cut.py (3 tests) passes, and all 3 FAIL with GATE_LAPS_OFF = False. skew.py's output on a routed
   design (pred8_v29 collatz s1 K = 8, 18 select gates) is byte-identical before / after. cells/verify 112 / 112. All four
   T265 recommendations are now done.
+### progress 00:16 (**K = 8 at caps 128: collatz s1 -23.8 %, collatz64 s1 -22.1 %** against v29's K = 4 routes; iterative_division s2 -25.5 %, while_loop_3 s2 -16.7 %)
+- pred8c128 (K = 8, BDC_MAX_FUSE_NODES=128 BDC_RING_FUSE_MAX=128), call latency sum against v29 (tripcut_a): collatz s1
+  8340 / 10938 (-23.8 %; P 34524 per 8 steps, LUTs 2495 vs 1669 at K = 4 and 3264 at K = 8 cap 64); collatz64 s1 24054 /
+  30864 (-22.1 %; P 42230, LUTs 4082). pred8_v29 (cap-independent kernels): iterative_division s2 5262 / 7062 (-25.5 %),
+  while_loop_3 s2 780 / 936 (-16.7 %). All PASS 4 / 4 rule-clean, EQUIVALENT, nextpnr 8eb763d9512916cd.
+- The node is oversubscribed (load ~20 on our 16 CPUs): a route takes 2-3 h. Queue reordered so collatz / collatz64's
+  seeds 2-4 run next; 2 more slots started (8 tasks at once). Farm still silent (claude/cluster last 12-14 09:34 UTC).
+- If the 4-seed means hold, the headline row moves on two of the 6 kernels above 1.5x (collatz 1.501, collatz64 1.600),
+  pending our edge on the K = 8 routes and Dynamatic's edge on the same K = 8 input (staged: front_p8).
