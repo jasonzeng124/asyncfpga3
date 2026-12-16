@@ -18837,3 +18837,6 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
 - research/tools/headline38/assemble_v30.sh's tables are PARTIAL (25 of ours, 28 of Dynamatic's p8 rows not landed):
   their geomean leaves out the kernels v30 changes and is not quoted. Edge queue: 4 seeds x 7 kernels on both sides,
   at most 5 edges at once while the isprime reruns hold 8 cores; ours ~2-6 h, Dynamatic's ~6 h each under load.
+- 10:36: **collatz s2 pair 1.266** (Dynamatic K = 8: 25240 ps x 243 = 6133 ns, its K = 4 6589; ours 7764; v29 s2 1.579), so
+  collatz s1 / s2 1.333 / 1.266. Our collatz64 s1 K = 8 edge 20892 ns (v29 27504, -24.0 %; d3, first fail d4, 13 runs);
+  Dynamatic's collatz64 s1 still sweeping (~32 ns: its K = 8 may be slower than its K = 4 there).
