@@ -57,6 +57,28 @@ class NoPeriod(Exception):
     """The run has no period to measure (no loop, or no steady state): check.txt says why, and has no P."""
 
 
+class NeedWhole(Exception):
+    """A split dump (fullstack_dump.sh: dump_split.flag) cannot answer what the graph asks: main() redumps the whole
+    netlist (WORK/whole_dump.sh) and runs again.  gsplit.py runs the clocked bench harness's interior at the cycle level
+    (research/data/gsplit/README.md section 7): those nets are not in the dump, or not with the whole netlist's times."""
+
+
+SPLIT_FLAG = "dump_split.flag"
+
+
+class SplitTimes(dict):
+    """Trace.times on a split dump: a lookup of a net a harness interior cell drives (every read of another net's edges
+    goes through .get: a pin's source, trace.py's cause / val_at / chain) raises NeedWhole."""
+    def __init__(self, d, interior):
+        super().__init__(d)
+        self.interior = interior
+
+    def get(self, n, default=None):
+        if n in self.interior:
+            raise NeedWhole("net %s is a harness interior cell's output" % n)
+        return dict.get(self, n, default)
+
+
 class Graph:
     def __init__(self):
         self.nodes, self.arcs = [], []        # nodes: dict(net, name, phase, edge, t); arcs: dict(u, v, w, o, ...)
@@ -73,6 +95,11 @@ def build(work, marker, K=KWIN):
     N = Net(work, PRIMS)
     ev = load_vcd(work + "/dump.vcd")
     T = Trace(N, ev)
+    split = None                  # the bench clock period of a split dump (dump_split.flag), else None
+    if os.path.exists(os.path.join(work, SPLIT_FLAG)):
+        split = int(open(os.path.join(work, SPLIT_FLAG)).read().split()[0])
+        cls = dict(l.rstrip("\n").split("\t")[:2] for l in open(os.path.join(work, "netlist_split.v.class.tsv")))
+        T.times = SplitTimes(T.times, {n for n, (c, _) in N.drv.items() if cls.get(c) == "interior"})
     # Only the kernel's own rises mark iterations.  A kernel with memories has the bench's host slot on every memory
     # port (research/data/suite/bench/README.md): between calls the host fills (and reads back) the arrays through the
     # port, one access per 13 aclk (156 ns), so the port's merged request m_req rises at that clocked cadence.  On dot2
@@ -176,6 +203,11 @@ def build(work, marker, K=KWIN):
         raise NoPeriod("NO STEADY STATE: marker %s (%s), %d rises; longest run of equal intervals %d < %d (mode %d ps); "
                        "intervals min %d / median %d / max %d ps" % (marker, mk, len(rises), run, K + 6, P, srt[0],
                                                                    srt[len(srt) // 2], srt[-1]))
+    if split and P % split == 0:
+        # A net the bench harness clocks can only repeat with period P if P is a whole number of its clock periods
+        # (divmods / divmodu: the per-call marker, P = 107 x 12 ns).  Then its edges may be nodes of the whole
+        # netlist's graph, and the split dump has none of them.
+        raise NeedWhole("the period %d ps is a multiple of the bench clock's %d ps" % (P, split))
     i0 = s0 + run // 2 - K // 2
     t0 = rises[i0]
     lo, hi = t0 - 2 * P, t0 + K * P
@@ -272,6 +304,33 @@ def trace_cycle(T, mk, t_rise):
 
 
 def main():
+    """On a split dump, the output is held back until the graph is known not to need the whole netlist; if it does,
+    WORK/whole_dump.sh redumps it (the flag goes) and this program runs again with the same arguments."""
+    av = [x for x in sys.argv[1:]]
+    if "--stride" in av: i = av.index("--stride"); del av[i:i + 2]
+    if "--k" in av: i = av.index("--k"); del av[i:i + 2]
+    W = [x for x in av if not x.startswith("--")][0]
+    if not os.path.exists(os.path.join(W, SPLIT_FLAG)):
+        return main1()
+    import io, subprocess
+    real, buf = sys.stdout, io.StringIO()
+    sys.stdout = buf
+    try:
+        main1()
+    except NeedWhole as e:
+        sys.stdout = real
+        sh = os.path.join(W, "whole_dump.sh")
+        rc = subprocess.call(["bash", sh, "eventgraph.py: %s" % e])
+        if rc != 0 or os.path.exists(os.path.join(W, SPLIT_FLAG)):
+            sys.exit("eventgraph: the whole-netlist redump (%s) failed: %s" % (sh, e))
+        os.execv(sys.executable, [sys.executable] + sys.argv)
+    finally:
+        if sys.stdout is buf:
+            sys.stdout = real
+            real.write(buf.getvalue())
+
+
+def main1():
     av = sys.argv[1:]
     if "--stride" in av: i = av.index("--stride"); del av[i:i + 2]
     if "--k" in av: i = av.index("--k"); del av[i:i + 2]

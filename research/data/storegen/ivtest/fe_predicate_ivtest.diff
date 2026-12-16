@@ -1,0 +1,63 @@
+diff --git a/bdc/fe_predicate.py b/bdc/fe_predicate.py
+index 6f17e81582..149cba7ab2 100644
+--- a/bdc/fe_predicate.py
++++ b/bdc/fe_predicate.py
+@@ -161,6 +161,28 @@ def store_copy(ops, m, sp, c, flag, ind, prev):
+     return out
+ 
+ 
++def iv_test(ops, back, cond):
++    """A counted exit test: cond = icmp slt|sle|ult|ule (add [nsw|nuw] P, C), B with P a phi whose back-edge value is
++    that add, C a positive constant and B from outside the block (loop-invariant).  Returns (pred, P, C, B, type) or
++    None.  In exact integers copy k's test is then P + k*C < B (<=), which implies every earlier copy's: the trip's go_K
++    is copy K's test alone.  It is computed in the type, without wrap, as (P + K*C < B) and (P + K*C > P): if P + K*C
++    wraps, the exact test is false (P + K*C exceeds the type's maximum >= B) and so is the second compare."""
++    byname = {re.match(r"^\s*(%s) =" % NAME, l).group(1): l for l in ops if re.match(r"^\s*%s =" % NAME, l)}
++    mc = re.match(r"^\s*%s = icmp (slt|sle|ult|ule) (i\d+) (%s), (%s)\s*$" % (NAME, NAME, NAME), byname.get(cond, ""))
++    if not mc:
++        return None
++    pred, t, av, bv = mc.groups()
++    if bv in byname or bv in back:
++        return None
++    ma = re.match(r"^\s*%s = add(?: nuw| nsw)* %s (%s), (\d+)\s*$" % (NAME, re.escape(t), NAME), byname.get(av, ""))
++    if not ma or int(ma.group(2)) <= 0:
++        return None
++    pv, cst = ma.group(1), int(ma.group(2))
++    if pv not in back or back[pv][1] != av:
++        return None
++    return pred, pv, cst, bv, t
++
++
+ def exit_holds(seg, need, val, gos, k, me, typ, cont_on_true, ind):
+     """Rewrite, in the lines seg (outside the loop block), each phi with an incoming [V, B] for a held value V into K
+     phis of copy 1..K's values and K-1 phis of go_1..go_{K-1} (the other incomings: their own value, and false -- or
+@@ -313,8 +335,11 @@ def predicate(lines, a, b, label, k, why, store_ok=False):
+         if v not in typ:
+             why.append("%s: no type for %s" % (label, v))
+             return False
+-    # FE_PRED_STORE's loops: the holds after the loop (exit_holds), not in it
++    # FE_PRED_STORE's loops: the holds after the loop (exit_holds), not in it; a counted exit test's go_K from the phi
++    # (iv_test), so the branch does not wait for copy 1's own test
+     xh = (sp is not None or exithold) and not negraw
++    ivt = iv_test(ops, back, cond) if sp is not None and cont_on_true and os.environ.get("FE_PRED_IVTEST", "1") == "1" \
++        else None
+     new = [lines[s]] + phis
+     val = {1: {v: v for v in list(back) + list(defs)}}   # value of V in copy k
+     new += ops
+@@ -339,7 +364,15 @@ def predicate(lines, a, b, label, k, why, store_ok=False):
+                 new.append("%s%s = select i1 %s, %s %s, %s %s" % (ind, h, flag, typ[v], held[v], typ[v], val[c][v]))
+             held[v] = h
+         f = "%%bdcg%d.%s" % (c, label.strip('"'))
+-        if cont_on_true:
++        if ivt is not None and c == k:
++            pred, pv, cst, bv, t = ivt
++            w = "%%bdcw.%s" % label.strip('"')
++            upred = {"slt": "sgt", "sle": "sgt", "ult": "ugt", "ule": "ugt"}[pred]
++            new.append("%s%s.a = add %s %s, %d" % (ind, w, t, pv, k * cst))
++            new.append("%s%s.c = icmp %s %s %s.a, %s" % (ind, w, pred, t, w, bv))
++            new.append("%s%s.o = icmp %s %s %s.a, %s" % (ind, w, upred, t, w, pv))
++            new.append("%s%s = and i1 %s.c, %s.o" % (ind, f, w, w))
++        elif cont_on_true:
+             new.append("%s%s = select i1 %s, i1 %s, i1 false" % (ind, f, flag, ccond))
+         else:
+             new.append("%s%s = select i1 %s, i1 true, i1 %s" % (ind, f, flag, ccond))

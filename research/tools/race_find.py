@@ -66,6 +66,8 @@ def main():
             continue
         seen.add(key)
         ctl = L + ".ctl.u.u/O6"
+        if not any(ctl in ss for ss in ic.values()):      # bd_c2n_split (cells/rtl/bd_ce.v): q is the O6 half's
+            ctl = L + ".ctl.u.u$LUT6/O6"
         lat = L + ".lat.odd.u"
         en = [d for d, ss in ic.items() if d.startswith(lat + "/") and ctl in ss]
         g0 = [d for d, ss in ic.items() if re.match(re.escape(L) + r"\.rdly\.chain\.g\[0\]\.u/A\d$", d) and ctl in ss]

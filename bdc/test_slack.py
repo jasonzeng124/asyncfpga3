@@ -212,8 +212,13 @@ handshake.func @clean(%arg0: !handshake.control<>, ...) -> !handshake.control<> 
 CORPUS_ROOT = os.path.join(ROOT, "build", "frontend")
 
 
-def _load(kernel):
-    path = os.path.join(CORPUS_ROOT, kernel, "comp", "handshake_transformed.mlir")
+def _load(kernel, pinned=False):
+    # pinned=True: the fixture as it was before flow v19 / v20 changed it (counted loops unrolled x2, data-dependent loops
+    # predicated), kept in bdc/testdata/ (git show 31174bb6c7:cloud/fixtures/frontend/K/...): the counts below were taken
+    # on those graphs, and the live fixtures moved on (fir 40 -> 50 nodes, gcd 239 -> 525), which failed these tests
+    # wherever build/frontend existed (they skip without it).
+    path = (os.path.join(os.path.dirname(os.path.abspath(__file__)), "testdata", kernel + "_pre_v19.mlir") if pinned
+            else os.path.join(CORPUS_ROOT, kernel, "comp", "handshake_transformed.mlir"))
     if not os.path.exists(path):
         raise unittest.SkipTest(
             f"{path} not built -- run bdc/frontend.sh {kernel} first")
@@ -272,7 +277,7 @@ class TestRealKernels(unittest.TestCase):
         together with the induction-variable loop and the accumulator loop
         that is four SCCs total, all storage-free for the same reason as
         single_loop (no `buffer` op in the file)."""
-        func = _load("fir")
+        func = _load("fir", pinned=True)
         cyc = slack.check_cycles(func)
         tok = slack.check_tokens(func)
         self.assertEqual(cyc.n_nodes, 40)
@@ -289,7 +294,7 @@ class TestRealKernels(unittest.TestCase):
         gcd's basic blocks pass several live variables through unchanged,
         each getting its own merge/mux pair and its own short cycle), all
         storage-free for the same reason as the other two loop kernels."""
-        func = _load("gcd")
+        func = _load("gcd", pinned=True)
         cyc = slack.check_cycles(func)
         tok = slack.check_tokens(func)
         self.assertEqual(cyc.n_nodes, 239)

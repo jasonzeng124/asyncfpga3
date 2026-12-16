@@ -88,10 +88,45 @@ CE=$O/compile; mkdir -p "$CE"
 python3 "$R/bdc/auto.py" "$FX" "$CE/auto.mlir" > "$CE/log" 2>&1 && BDC_AUTO=1 python3 "$R/bdc/emit.py" "$CE/auto.mlir" --no-top \
   -o "$CE/kernel.v" >> "$CE/log" 2>&1 || fin "status=DOES-NOT-COMPILE (bdc: $(grep -E 'Error' "$CE/log" | tail -1 | cut -c1-140))"
 [ -f "$R/$V" ] || fin "status=NO-VECTORS ($V)"
+# SUITE_NRUNS_NONDEGEN=1 (opt-in, 2026-11-30; audit T243): a memory kernel whose arrays, after GATE_NRUNS transactions
+# per call, are the host's fill again although one transaction changes them (an involution: image_resize's
+# a = c - a) cannot show a lost store at that count. The memory oracle is run at 0 (the fill), 1 and GATE_NRUNS
+# transactions; while some call is degenerate that way, the count goes up by one (to at most 5), for the oracle and
+# the gate alike (GATE_NRUNS is exported). Nothing names a kernel. Unset: the count is GATE_NRUNS (default 2) as before.
+if [ "$MEMV" = 1 ] && [ "${SUITE_NRUNS_NONDEGEN:-0}" = 1 ]; then
+  NR=${GATE_NRUNS:-2}
+  for r in 0 1; do ( cd "$R" && ORACLE_RUNS=$r ORACLE_MEMOUT="$O/memexp_r$r.txt" research/tools/suite/oracle_mem.sh "$K" "$V" ) \
+    > /dev/null 2> "$O/oracle.err" || fin "status=NO-ORACLE ($(head -1 "$O/oracle.err"))"; done
+  while :; do
+    ( cd "$R" && ORACLE_RUNS=$NR ORACLE_MEMOUT="$O/memexp_r$NR.txt" research/tools/suite/oracle_mem.sh "$K" "$V" ) \
+      > /dev/null 2> "$O/oracle.err" || fin "status=NO-ORACLE ($(head -1 "$O/oracle.err"))"
+    python3 - "$O/memexp_r0.txt" "$O/memexp_r1.txt" "$O/memexp_r$NR.txt" <<'PYD' && break
+import sys
+def calls(p):
+    c = {}
+    for l in open(p):
+        w = l.split()
+        if w: c.setdefault(w[0], []).append(l.strip())
+    return c
+f, a, b = (calls(p) for p in sys.argv[1:4])
+sys.exit(1 if any(a.get(k) != f[k] and b.get(k) == f[k] for k in f) else 0)
+PYD
+    [ "$NR" -ge 5 ] && fin "status=NO-ORACLE (every count up to 5 returns some call's fill)"
+    NR=$((NR + 1))
+  done
+  [ "$NR" != "${GATE_NRUNS:-2}" ] && echo "nondegen: GATE_NRUNS ${GATE_NRUNS:-2} -> $NR (some call's arrays at ${GATE_NRUNS:-2} are its fill)" >> "$O/oracle.note"
+  export GATE_NRUNS=$NR
+fi
 if [ "$MEMV" = 1 ]; then
   ( cd "$R" && ORACLE_RUNS=${GATE_NRUNS:-2} ORACLE_MEMOUT="$O/memexp.txt" research/tools/suite/oracle_mem.sh "$K" "$V" ) > "$O/exp.txt" 2> "$O/oracle.err" \
     || fin "status=NO-ORACLE ($(head -1 "$O/oracle.err"))"
   export GATE_MEMEXP="$O/memexp.txt"   # bench_gate.sh: every array read back after each call must equal the C's
+  # 2026-12-08 (farm xblock_neg, au_it): a call whose return differs between the bench's runs (it reads a word an
+  # earlier run of the same call wrote) fails bench_gate.sh's repeatability latch on a RIGHT route. Refused before the
+  # route is built (research/tools/suite/runstable.sh). Unchanged: every suite memory file at 2..5 runs, and bicg at
+  # memorder_cov's GATE_NRUNS=1 (research/data/memorder/xblock/runstable.txt).
+  "$R/research/tools/suite/runstable.sh" "$K" "$V" "${GATE_NRUNS:-2}" > "$O/runstable.txt" 2>&1 \
+    || fin "status=NO-ORACLE ($(head -1 "$O/runstable.txt" | cut -c1-160))"
 else
   ( cd "$R" && $OR < "$V" ) > "$O/exp.txt" 2> "$O/oracle.err" || fin "status=NO-ORACLE ($(head -1 "$O/oracle.err"))"
   [ "$(grep -c . "$O/exp.txt")" = "$(grep -c . "$R/$V")" ] || fin "status=NO-ORACLE (line count)"
@@ -135,7 +170,25 @@ lat=$(grep BENCHRES "$RD/run.log" 2>/dev/null | grep -o 'latmax=[0-9]*' | cut -d
 # to the line (absent otherwise, so the default line is unchanged)
 P0=$(grep -o 'P=[0-9A-Z]*' "$RUNS/auto/$N/it_${IT}_untrimmed.txt" 2>/dev/null | head -1 | cut -d= -f2)
 TR=""; [ -n "$P0" ] && TR=" P_untrimmed=$P0 trims=$(cat "$RUNS/auto/$N/trim_$IT.txt" 2>/dev/null | grep -c .)"
-base="P=${P:-NA}$TR lat_max_cyc=${lat:-NA} luts=$luts sdf=$md5 rule=$RULE it=$IT bits=$eq $ff$RW"
+# The C-element return audit on the judged route (research/tools/ce_return.py; 2026-12-08,
+# research/data/ceret/srcfork/README.md): REPORT ONLY. ceret_int_ps=FAST/SLOW is the worst INTERNAL margin (the shortest
+# return from a C-element's output back to one of its other inputs, minus its own feedback loop) at FAST_MIN / SLOW_MAX;
+# negative = an input can change before the cell's own feedback has held its new state. The GLS's runt model accepts
+# that (sl_raw s1: -28 ps, a 12 ps dip, PASS); whether silicon does is H_RUNT's question. The per-cell tables are
+# ceret_{fast_min,slow_max}.tsv beside this result; ceret_low.txt holds their rows under 500 ps.
+CR=""
+if [ -f "$RD/xray.sdf" ]; then
+  for c in fast_min slow_max; do
+    python3 "$R/research/tools/ce_return.py" "$HW/${D}_routed.json" "$RD/xray.sdf" --corner $c --dut-prefix bridge_i.udut. \
+      --tsv "$O/ceret_$c.tsv" > "$O/ceret_$c.log" 2>&1 || :
+  done
+  # the rows under 500 ps at either corner, the one file a request copies out (its *.txt)
+  for c in fast_min slow_max; do awk -F'\t' -v c=$c 'NR > 1 && $9 != "-" && $9 + 0 < 500 {print c "\t" $0}' "$O/ceret_$c.tsv" 2>/dev/null
+  done > "$O/ceret_low.txt"
+  cwi() { sed -n 's/^CE_RETURN .*worst_internal=\([-0-9]*\).*/\1/p' "$O/ceret_$1.log" 2>/dev/null | tail -1; }
+  CR=" ceret_int_ps=$(cwi fast_min | grep . || echo NA)/$(cwi slow_max | grep . || echo NA)"
+fi
+base="P=${P:-NA}$TR lat_max_cyc=${lat:-NA} luts=$luts sdf=$md5 rule=$RULE it=$IT bits=$eq $ff$RW$CR"
 if [ "$eq" != EQUIVALENT ] || [ "$ff" != ffmux-clean ]; then fin "status=NOT-A-BOARD-ROUTE $base"; fi
 # DRAW_JOBS draws at a time (default 1); each draw has its own work directory and draw file
 # GATE_RUNTS=1 by default (report only: the verdict line gains a "runts" field, a pass stays a pass; subagent steerrunt,

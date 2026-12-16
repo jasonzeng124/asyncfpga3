@@ -97,10 +97,11 @@
 
 `default_nettype none
 
-// -- one stage's controller ------------------------------------- 1 LUT6 ----
+// -- one stage's controller ----------------------------------- 1 LUT6_2 ----
+// bd_c2n_split (rtl/bd_ce.v): bd_c2n's function, its hold loop on O5 (one reader: the site's own pin), q on O6.
 module bd_link_ctl (input wire req_in, input wire c_next, input wire rst,
                     output wire c);
-    bd_c2n u (.a(req_in), .b(c_next), .rst(rst), .q(c));
+    bd_c2n_split u (.a(req_in), .b(c_next), .rst(rst), .q(c));
 endmodule
 
 // -- the decoupled controller ------------------------------------ 4 LUT6 ---

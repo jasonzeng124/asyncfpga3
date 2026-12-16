@@ -26,4 +26,13 @@ if [ "$TR" != - ] && [ -n "$TR" ]; then
     "$H/${D}_routed.json" "$H/$D.fasm" $(cat "$R/$TR") > "$H/trim.log" 2>&1 || { echo "rebuild_variant: trim FAILED"; exit 1; }
   ref=$(grep -c '^REFUSED' "$H/trim.log")
 fi
+# the .bit from the fasm as trimmed, as board_rebuild.sh does (p_corner.sh decodes the .bit; before 2026-11-30 this
+# script left the build's UNTRIMMED .bit here, so its routes were timed untrimmed -- claude/npnr FOR-RESEARCH 00:4x).
+# For a fixed-size A/B of two placements prefer research/tools/corner/variant_bit.sh ... untrimmed on both arms:
+# trims chosen for one route's margins can break another placement's (FOR-RESEARCH 00:53).
+P=xc7z010clg400-1; DB=$TC/openxc7/share/nextpnr/prjxray-db/zynq7; PX=$TC/openxc7-src/prjxray
+PYTHONPATH="$PX:$TC/openxc7/lib/python" python3 "$PX/utils/fasm2frames.py" --db-root "$DB" --part "$P" "$H/$D.fasm" \
+  > "$H/$D.frames" 2> "$H/frames.log" &&
+"$TC/openxc7/bin/xc7frames2bit" --part_file "$DB/$P/part.yaml" --part_name "$P" --frm_file "$H/$D.frames" \
+  --output_file "$H/$D.bit" > "$H/bit.log" 2>&1 || { echo "rebuild_variant: bitstream FAILED (see $H/frames.log, bit.log)"; exit 1; }
 echo "rebuild_variant: $K seed $S built under '${BD_PNR_EXTRA:-}': sdf $(md5sum < "$H/$D.sdf" | cut -c1-8), trims refused $ref, in $H"

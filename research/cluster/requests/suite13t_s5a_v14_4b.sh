@@ -1,5 +1,5 @@
 #!/bin/bash
-#CLUSTER array=1-31 cores=2 mem=16G time=240
+#CLUSTER array=1-31 cores=2 mem=16G time=720
 # AMENDED 2026-11-29 12:2x (before this part was submitted): AUTO_PNR_RETRY=1 -- an iteration whose nextpnr run fails
 # its own post-placement validity check (a placer defect another seed walks past; video_filter s1 lost at it 0 in v13_1b
 # and v14_1b, SLICE_X0Y12/A5FF) is built again on seed S + 100 / S + 200, as a missed bench clock already was. It changes

@@ -17,9 +17,21 @@ GLS=$(cd "$(dirname "$0")/.." && pwd); PS=$GLS/ps
 D=${PS_DESIGN:-gcd_ps}; HOST=$PS/${PS_HOST:-ps7_master.v}
 J=$HW/${D}_routed.json; S=${GLS_SDF:-$HW/$D.sdf}
 if [ "$SRC" = bit ]; then
-    python3 "$GLS/fid/fasm2net.py" --ps7 --bit "$HW/$D.bit" --out "$WORK/fid" --names "$J" --sdf "$S"
-    python3 "$GLS/fid/fasm_equiv.py" "$J" "$WORK/fid/fasm_routed.json" "$WORK/fid/routes.tsv" \
-        "$WORK/fid/stubs.tsv" --out "$WORK/fid/equiv.txt" --max 4 | grep -E "VERDICT" || true
+    # the netlist decoded from the bits and its equivalence verdict depend on the bits, the routed JSON and the SDF
+    # only: made once per route (gls_cache.sh's key: those files and both tools)
+    C=$HW/gls_cache; mkdir -p "$C"
+    K=$({ cat "$HW/$D.bit" "$J" "$S" "$GLS/fid/fasm2net.py" "$GLS/fid/fasm_equiv.py"
+          printf '%s|' "${TC-}" "${PRJXRAY_SRC-}" "${PRJXRAY_DB-}" "${PART-}"; } | md5sum | cut -c1-16)
+    if [ -s "$C/fid_$K/equiv.txt" ] && [ -s "$C/fid_$K.verdict" ]; then
+        rm -rf "$WORK/fid"; cp -r "$C/fid_$K" "$WORK/fid"; cat "$C/fid_$K.verdict"
+    else
+        python3 "$GLS/fid/fasm2net.py" --ps7 --bit "$HW/$D.bit" --out "$WORK/fid" --names "$J" --sdf "$S"
+        python3 "$GLS/fid/fasm_equiv.py" "$J" "$WORK/fid/fasm_routed.json" "$WORK/fid/routes.tsv" \
+            "$WORK/fid/stubs.tsv" --out "$WORK/fid/equiv.txt" --max 4 | grep -E "VERDICT" > "$WORK/fid.verdict" || true
+        cat "$WORK/fid.verdict"
+        rm -rf "$C/.f$$"; cp -r "$WORK/fid" "$C/.f$$" && cp "$WORK/fid.verdict" "$C/.f$$.verdict" \
+            && mv "$C/.f$$.verdict" "$C/fid_$K.verdict" && { [ -d "$C/fid_$K" ] && rm -rf "$C/.f$$" || mv "$C/.f$$" "$C/fid_$K"; }
+    fi
     cp "$WORK/fid/fasm_routed.json" "$WORK/routed.json"; cp "$WORK/fid/fasm.sdf" "$WORK/routed.sdf"
 else
     cp "$J" "$WORK/routed.json"; cp "$S" "$WORK/routed.sdf"
@@ -36,7 +48,8 @@ cat "$WORK/provenance.txt"
 if [ -n "$VEC" ]; then cp "$VEC" "$WORK/ps_vec.hex"; else python3 "$PS/gen_vectors.py" "$WORK/ps_vec.hex"; fi
 cd "$WORK"; export GLS_WORK=$WORK
 python3 "$GLS/gen.py"
-iverilog -gspecify -I. -o gate.vvp "$GLS/tb_gate.v" netlist.v "$GLS/prims.v" "$HOST"
+# (gate.vvp, the SDF through iverilog's annotator, is compiled by the callers that run it: bench_gate.sh with
+# GATE_ANNOTATE=1, fid/bram/memport_gate.sh)
 FIDDEF=""; [ "${GLS_MODEL:-}" = fid ] && FIDDEF="-DGLS_FID -I$GLS"
 # PS_BUNDLE=1: add gen_bundle_mon.py's out0 bundling monitor (the host cannot see an out0 bundling
 # violation: it reads O_DATA two synchronizer clocks after o_req).
@@ -45,7 +58,21 @@ if [ "${PS_BUNDLE:-0}" = 1 ]; then python3 "$PS/gen_bundle_mon.py" "$J" nets.map
 # PS_RUNTS=1 (opt-in, 2026-11-19; research/tools/eventgraph/bench_gate.sh GATE_RUNTS sets it): add gen_runt_mon.py's
 # narrow-pulse monitor on the kernel's handshake outputs (steers, muxes, C-elements, link enables). Unset: unchanged.
 if [ "${PS_RUNTS:-0}" = 1 ]; then python3 "$PS/gen_runt_mon.py" "$J" nets.map runt_mon.v; MON="$MON runt_mon.v"; fi
+# The clocked bench harness at the cycle level (cells/gls/ps/gsplit.py; research/data/gsplit, owner 2026-12-04 19:00): on a
+# gen_bench.py bench (PS_HOST=ps7_bench.v) the harness's interior is one process per clock edge and the kernel with its
+# launch / capture boundary stays at gate level with its delays (netlist_split.v). gsplitval_61: the same verdict and
+# every BENCH / RUNT / MEMPORT / RAMB18 line on one route of each of 61 kernels, at 0.25 of the draw's wall. Other hosts
+# (ps7_master.v's gcd_ps) simulate the whole netlist.
+# PS_NO_RUN=1 (a caller that compiles its own run from netlist_baked.v and deletes run_baked.vvp unrun:
+# research/tools/eventgraph/fullstack_dump.sh, research/tools/corner/fullstack_bands.sh): stop after gen.py and the
+# monitors; run_baked.vvp is neither split nor compiled (it cost a compile of up to ~100 s per route build, unused).
+if [ "${PS_NO_RUN:-0}" = 1 ]; then echo "built in $WORK (PS_NO_RUN=1: no run_baked.vvp)"; exit 0; fi
+NB=netlist_baked.v
+if [ "$(basename "$HOST")" = ps7_bench.v ]; then
+    # shellcheck disable=SC2086
+    python3 "$PS/gsplit.py" "$WORK" "$J" netlist_split.v $MON > gsplit.log; NB=netlist_split.v
+fi
 # shellcheck disable=SC2086
-iverilog -gspecify -DGLS_TRANSPORT_IC $FIDDEF -I. -o run_baked.vvp "$PS/tb_ps.v" netlist_baked.v "$GLS/prims.v" "$HOST" $MON 2>&1 \
+iverilog -gspecify -DGLS_TRANSPORT_IC $FIDDEF -I. -o run_baked.vvp "$PS/tb_ps.v" $NB "$GLS/prims.v" "$HOST" $MON 2>&1 \
     | grep -v 'procedural continuous' || true
 echo "built in $WORK"

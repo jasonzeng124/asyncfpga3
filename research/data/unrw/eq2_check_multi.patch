@@ -1,0 +1,110 @@
+diff --git a/formal/tools-A/rewrite/eq2_check.py b/formal/tools-A/rewrite/eq2_check.py
+index c8f20f7b4c..93878d7996 100644
+--- a/formal/tools-A/rewrite/eq2_check.py
++++ b/formal/tools-A/rewrite/eq2_check.py
+@@ -142,6 +142,10 @@ class Plan:
+         for l in sorted(set(self.sinks), reverse=True): self.do(('drop', l))
+ 
+ def plan_in(rs):
++    """IN: the test reads a fork of the update (the first candidate; plans_in yields them all)."""
++    return next(plans_in(rs), None)
++
++def plans_in(rs):
+     """IN: the test reads a fork of the update."""
+     for F, rf in enumerate(rs):
+         if rf[0] != 'fork' or len(rf[2]) != 2: continue
+@@ -160,12 +164,29 @@ def plan_in(rs):
+                 p.do(('absorb', n0 if t == rf[2][1] else F, T))
+                 if p.rs[T][3] != colLhs(w): continue
+                 p.do(('ident', T, w)); p.drops()
+-                return p
++                yield p
+             except AssertionError:
+                 continue
+-    return None
+ 
+ def plan_out(rs):
++    """OUT (the first candidate; plans_out yields them all)."""
++    return next(plans_out(rs), None)
++
++def region_of(rs, L, X):
++    """The outputs of fork X that the single-reader comp tree ending at comp L reads (collapse's region)."""
++    acc, todo, seen = [], [L], set()
++    while todo:
++        l = todo.pop()
++        if l in seen: continue
++        seen.add(l)
++        for i in rs[l][1]:
++            W = writers(rs, i)
++            if len(W) != 1: continue
++            if W[0] == X: acc.append(i)
++            elif rs[W[0]][0] == 'comp' and readers(rs, i) == [l]: todo.append(W[0])
++    return acc
++
++def plans_out(rs):
+     """OUT: the test reads a fork output of the loop value directly."""
+     for T, rt in enumerate(rs):
+         if rt[0] != 'comp' or len(rt[1]) != 1: continue
+@@ -186,17 +207,23 @@ def plan_out(rs):
+                 seen.add(l); cands.append(l); frontier.append(rs[l][2])
+         for L in cands:
+             try:
+-                p = Plan(rs)
+-                if os_ != region + [t]: p.do(('forder', X, region + [t]))
++                p = Plan(rs); Xl = X; reg = region
++                rl = region_of(rs, L, X); others = [c for c in region if c not in rl]
++                if rl and others:   # the value's fork also feeds readers outside L's region (another test): split
++                    # [L's region + the test] off it first, as plan_in's collapse leaves the others on the fork
++                    p.do(('forder', X, rl + [t] + others))
++                    e0 = maxch(p.rs) + 1; Xl = len(p.rs)
++                    p.do(('forksplit', X, len(rl) + 1, e0)); reg = rl
++                    p.do(('forder', X, [e0] + others))
++                if p.rs[Xl][2] != reg + [t]: p.do(('forder', Xl, reg + [t]))
+                 e = maxch(p.rs) + 1; E = len(p.rs)
+-                p.do(('forksplit', X, len(region), e))
++                p.do(('forksplit', Xl, len(reg), e))
+                 Lc = p.collapse(L)
+                 if Lc != E: continue
+                 p.drops()
+-                return p
++                yield p
+             except AssertionError:
+                 continue
+-    return None
+ 
+ def ser_step(st):
+     k = st[0]; a = st[1:]
+@@ -228,16 +255,24 @@ def run(inp, out, tmp):
+     if Ri == Ro: print('eq2_check: IN and OUT import to the same rules'); return 3
+     if nai != nao: return refuse('IN and OUT have different numbers of inputs')
+     if oi is None or oo is None: return refuse('no data output channel (chOut) in the import')
+-    p1 = plan_in(Ri)
+-    if p1 is None: return refuse('no plan for IN (no test on a forked update whose folded form is a library identity)')
+-    p2 = plan_out(Ro)
+-    if p2 is None: return refuse('no plan for OUT')
++    P1 = list(plans_in(Ri))
++    if not P1: return refuse('no plan for IN (no test on a forked update whose folded form is a library identity)')
++    P2 = list(plans_out(Ro))
++    if not P2: return refuse('no plan for OUT')
++    # (unrw patch, 2026-12-03) every pair of candidate plans, the first whose normal forms are the same graph: with two
++    # tests of the identity's shape (an unrolled loop's copies), the first-found plans need not be about the same test.
++    # The plans are untrusted search; Lean checks the chosen pair as before.
+     n1, n2 = os.path.join(tmp, 'nf1.lean'), os.path.join(tmp, 'nf2.lean')
+-    open(n1, 'w').write('def rules : List Rule := ' + PP.ser_rules(p1.rs) + '\n')
+-    open(n2, 'w').write('def rules : List Rule := ' + PP.ser_rules(p2.rs) + '\n')
+-    mp = os.path.join(tmp, 'maps.json')
+-    ri = subprocess.run([sys.executable, os.path.join(HERE, 'rules_iso.py'), n1, n2, mp], capture_output=True, text=True)
+-    if ri.returncode != 0: return refuse('the two normal forms are not the same graph: ' + ri.stdout[-300:])
++    mp = os.path.join(tmp, 'maps.json'); last = ''
++    for p1 in P1:
++        for p2 in P2:
++            open(n1, 'w').write('def rules : List Rule := ' + PP.ser_rules(p1.rs) + '\n')
++            open(n2, 'w').write('def rules : List Rule := ' + PP.ser_rules(p2.rs) + '\n')
++            ri = subprocess.run([sys.executable, os.path.join(HERE, 'rules_iso.py'), n1, n2, mp], capture_output=True, text=True)
++            if ri.returncode == 0: break
++            last = ri.stdout[-300:]
++        if ri.returncode == 0: break
++    if ri.returncode != 0: return refuse(f'the two normal forms are not the same graph ({len(P1)} x {len(P2)} plans): ' + last)
+     import json
+     m = json.load(open(mp))
+     ch = {int(a): b for a, b in m['chan'].items()}; ru = {int(a): b for a, b in m['rule'].items()}

@@ -1,0 +1,93 @@
+--- a/research/tools/corner_audit.py
++++ b/research/tools/corner_audit.py
+@@ -91,6 +91,8 @@
+ SIZERULE = os.environ.get("CA_SIZERULE", "") == "1"
+ SIZERULE_FLOOR = os.environ.get("CA_SIZERULE_FLOOR", "")
+ SIZERULE_MLO = os.environ.get("CA_SIZERULE_MLO", "") == "1"
++PROBE_LINES = 4   # CA_SIZERULE step 2b: how many priced-short lines (longest first) get a measured probe
++PROBE_STEPS = 4   # CA_SIZERULE step 2b: bisection runs per line after the first two probes
+ # CA_TRIM=1 (opt-in, 2026-11-20; research/data/trim/README.md): the proposal is for THIS route's bits, not for a new
+ # route.  A line whose elements g[1..N-1] are LUT2s with a side input can be re-entered at any g[k] by LUT INIT
+ # (research/tools/auto/trim_lines.py), so its length can move anywhere in 1..N (N = the elements placed) with no
+@@ -1518,6 +1520,7 @@
+         _, gained = fix_negative(prop, {k: cons[k]["margin"] for k in sized if cons[k]["margin"] < a.slack})
+         # 2. greedy shrink, longest line first
+         budget = {k: cons[k]["margin"] - a.slack + gained[k] for k in sized}
++        priced = {}                 # mac -> (on, the constraint whose price stopped it): step 2b measures these
+         for mac in sorted(sized_lines, key=lambda m: -d_of(m)):
+             if padded.get(mac):
+                 continue
+@@ -1548,6 +1551,73 @@
+             prop[mac] = best
+             bind = min(on, key=lambda k: budget[k])
+             why[mac] = ("floor %d" % a.floor if best == a.floor else "bound by %s (%d ps left)" % (bind, budget[bind]))
++            if best > a.floor:
++                priced[mac] = (on, bind)
++        # 2b. measured, not priced (CA_SIZERULE): step 2 charges every element of a line at a constraint's slope (the
++        # rule's nominal one, or what the zeroed-line run saw), from the line's length down.  A constraint whose latest
++        # input arrives another way is flat over the range the shrink works in and moves only once the line is far
++        # shorter (the zeroed run sees that end): the predicated collatz ring's rule E at the steer's select stayed the
++        # same to the ps from 84 to 41 elements while step 2 priced every element against it
++        # (research/data/unroll_collatz/README.md, "What holds the chain").  So for the PROBE_LINES longest lines a
++        # price stopped above the floor: one verify run (step 3's) with the line at the length the OTHER constraints'
++        # prices allow; if every sized constraint verifies there, that length stands.  Else, if one element off the
++        # priced length verifies, a bisection between the two (PROBE_STEPS runs; monotone assumed, as step 4 assumes);
++        # else the priced length stands (2 runs: the price was right).  The rebuilt route is re-timed by the next round
++        # as always.
++        nonlocal_n = [0]          # verify runs step 2b made
++        if SIZERULE and priced:
++            for mac in sorted(priced, key=lambda m: -d_of(m))[:PROBE_LINES]:
++                on, _ = priced[mac]
++                best = prop[mac]
++                b0 = {k: budget[k] + drop(mac, k, best) for k in on}   # the budgets before this line's own shrink
++                stop = {k for k in on if drop(mac, k, best - 1) > b0[k]}  # every row whose price stops it here
++                free = best
++                for m in range(best - 1, a.floor - 1, -1):
++                    if all(drop(mac, k, m) <= b0[k] for k in on if k not in stop):
++                        free = m
++                    else:
++                        break
++                if free >= best:
++                    continue
++
++                def probe(m):           # verify with this line at m (the others as proposed); None = it verifies
++                    nonlocal_n[0] += 1
++                    trial = dict(prop)
++                    trial[mac] = m
++                    b2, v2 = verify(trial)
++                    if b2:
++                        kb = min(b2, key=lambda k: b2[k])
++                        return "%s %+d" % (kb[:60], b2[kb]), v2
++                    return None, v2
++                # the length the other rows allow first; then, if one element off verifies, a bisection between
++                # (PROBE_STEPS runs at most); a row the price stopped rightly fails at once (2 runs)
++                ok, vok = None, None
++                f1, v1 = probe(free)
++                if f1 is None:
++                    ok, vok = free, v1
++                else:
++                    why[mac] += "; probe %d: %s" % (free, f1)
++                    f2, v2 = probe(best - 1)
++                    if f2 is None:
++                        ok, vok = best - 1, v2
++                        lo, hi = free, best - 1          # lo fails, hi verifies
++                        for _ in range(PROBE_STEPS):
++                            if hi - lo <= 1:
++                                break
++                            mid = (lo + hi) // 2
++                            fm, vm = probe(mid)
++                            if fm is None:
++                                hi, ok, vok = mid, mid, vm
++                            else:
++                                lo = mid
++                if ok is None:
++                    continue
++                for k in on:
++                    budget[k] = (b0[k] - drop(mac, k, ok) if k not in stop else
++                                 min(budget[k], vok["constraints"].get(k, {}).get("margin", a.slack) - a.slack))
++                why[mac] += "; measured: %d row(s) that priced it (%s) verify at %d, %d->%d" % (
++                    len(stop), ", ".join(sorted({k.split()[0] for k in stop})), ok, best, ok)
++                prop[mac] = ok
+         if SIZERULE and SIZERULE_FLOOR:      # never below the largest size that failed a draw (+1), per line
+             for mac, v in read_sizes(pathlib.Path(SIZERULE_FLOOR))[0].items():
+                 if mac in prop and prop[mac] < min(v, sizes[mac]) and not padded.get(mac):

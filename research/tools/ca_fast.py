@@ -39,7 +39,7 @@ function's result depends only on its arguments' content and the arcs in its rea
 object (starts_reaching's result is, by rule D: it is handed out as a copy).  research/tools/auto/ca_fast_check.py
 compares runs with the old path one by one, research/tools/auto/ca_fast_e2e.sh the whole rule's outputs.  Off (unset),
 nothing here is imported."""
-import collections, contextlib, heapq, io, json, math, os, re, sys, tempfile, time
+import collections, contextlib, copy, heapq, io, json, math, os, re, sys, tempfile, time
 
 # ---------------------------------------------------------------- fingerprints (topology only, order-sensitive)
 
@@ -152,9 +152,15 @@ class Memo:
         self.gen = 0             # 0: the base run (the parent); 1: a forked run
         self.changed = frozenset()
         self.decrease_only = False   # every scaled line at a factor <= 1 (a sensitivity run): weights only fall
-        self.acc = []            # read-set accumulators of the composites being computed
+        self.acc = []            # read-set accumulators of the composites being computed (innermost last)
+        self.facc = []           # their per-pin walk reads (_fine): {walk key: {pin: deepest level read}}
+        self.fs = {}             # a forked run's first_stale per walk key (_fine_ok)
+        self.accn = []           # each one's serial (_push), for _Walk.touch
+        self.nacc = 0
         self._stale = None
+        self._stw = None         # (stale_keys(), its twalk index): _stale_twalk
         self.stats = collections.Counter()
+        self.kept = []           # a forked run's replaced base-run entries (_put)
 
 
 M = Memo()
@@ -169,14 +175,84 @@ def stale_keys():
     return M._stale
 
 
+_NO = object()
+
+
+def _stale_twalk():
+    """stale_keys()'s tighten.walk entries of the earliest walk (longest False, confine None), indexed
+    {(fp_graph, fp_set): {start pin}}, once per run: `("twalk",) + k + (s, False, None) in stale_keys()` is
+    `s in this[k]`, with the same == and hash, without building a key per pin."""
+    st = stale_keys()
+    if M._stw is None or M._stw[0] is not st:
+        ix = {}
+        for k in st:
+            if len(k) == 6 and k[0] == "twalk" and k[4] == False and k[5] == None:   # noqa: E711,E712 (tuple ==)
+                ix.setdefault((k[1], k[2]), set()).add(k[3])
+        M._stw = (st, ix)
+    return M._stw[1]
+
+
+def _put(key, v):
+    """M.store[key] = v.  A forked run keeps the base run's entry it replaces (in M.kept, which nothing reads)
+    instead of freeing it.  The entry and everything it holds (a read set, a walk's tables) are the parent's memory:
+    freeing them in the fork writes every object's count, a copy-on-write fault per page, to give back memory
+    os._exit gives back anyway."""
+    if M.gen:
+        old = M.store.get(key)
+        if old is not None and old[0] == 0:
+            M.kept.append(old)
+    M.store[key] = v
+
+
 def _valid(e):
-    return e[1] is None or e[0] != 0 or M.gen == 0 or e[1].isdisjoint(M.changed)
+    if e[1] is None or e[0] != 0 or M.gen == 0:
+        return True
+    if not e[1].isdisjoint(M.changed):
+        return False
+    return len(e) < 5 or not e[4] or _fine_ok(e[4])
 
 
 def _note(rs):
+    """Add rs to the innermost composite's read set only: each composite hands its whole read set to the one around
+    it when it ends (_pop and the _note after it), so every enclosing one ends with the same set as when each note
+    went to all of them."""
     if rs and M.acc:
-        for a in M.acc:
-            a.update(rs)
+        M.acc[-1].update(rs)
+
+
+def _note_fine(f):
+    """Add per-pin walk reads {walk key: {pin: level}} to the innermost composite's (the deeper level wins)."""
+    if f and M.facc:
+        d = M.facc[-1]
+        for wk, pins in f.items():
+            t = d.get(wk)
+            if t is None:
+                d[wk] = dict(pins)
+                continue
+            for p, k in pins.items():
+                if t.get(p, -1) < k:
+                    t[p] = k
+
+
+def _push():
+    acc = set()
+    M.nacc += 1
+    M.acc.append(acc)
+    M.accn.append(M.nacc)
+    M.facc.append({})
+    return acc
+
+
+def _pop(acc, ok):
+    """ok: the caller notes the finished read set itself; on an exception the enclosing composite still gets what
+    this one read (as it did when notes went to every composite at once)."""
+    M.acc.pop()
+    M.accn.pop()
+    f = M.facc.pop()
+    if not ok and acc and M.acc:
+        M.acc[-1].update(acc)
+    if not ok:
+        _note_fine(f)
 
 
 def memo_topo(name, fn, keyf, copy=None):
@@ -189,13 +265,32 @@ def memo_topo(name, fn, keyf, copy=None):
         if e is None:
             M.stats[name + " miss"] += 1
             r = fn(*a, **k)
-            M.store[key] = (M.gen, None, r, None)
+            _put(key, (M.gen, None, r, None))
         else:
             M.stats[name + " hit"] += 1
             r = e[2]
         return copy(r) if copy else r
     wrapped.__wrapped__ = fn
     return wrapped
+
+
+_FORK_RS = """A forked run (M.gen 1) keeps no read sets: nothing reads them.  _valid takes a forked run's own entry as valid
+on e[0] != 0 before it looks at the set; stale_keys() and _stale_twalk() read the base run's entries only; and a
+read set noted into an enclosing composite only ever becomes that composite's read set, another forked-run entry's.
+The run's results go back to the parent as JSON, and its memo dies with it.  So its entries are stored with read set
+None (which _valid also takes as valid), and no composite accumulator is open in it (Pool.run empties the stack it
+inherits), which makes _note and _Walk.touch's noting no-ops there."""
+
+
+def _run(fn, a, k, prints):
+    if prints:
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            r = fn(*a, **k)
+        txt = buf.getvalue()
+        sys.stdout.write(txt)
+        return r, txt
+    return fn(*a, **k), None
 
 
 def memo_weight(name, fn, keyf, readset, prints=False):
@@ -209,29 +304,31 @@ def memo_weight(name, fn, keyf, readset, prints=False):
         if e is not None and _valid(e):
             M.stats[name + " hit"] += 1
             _note(e[1])
+            if len(e) > 4:
+                _note_fine(e[4])
             if e[3]:
                 sys.stdout.write(e[3])
             return e[2]
         M.stats[name + (" miss" if e is None else " stale")] += 1
-        acc = set()
-        M.acc.append(acc)
+        if M.gen:           # a forked run keeps no read sets (_FORK_RS)
+            r, txt = _run(fn, a, k, prints)
+            _put(key, (M.gen, None, r, txt or None))
+            return r
+        acc = _push()
+        facc = M.facc[-1]
+        ok = False
         try:
-            if prints:
-                buf = io.StringIO()
-                with contextlib.redirect_stdout(buf):
-                    r = fn(*a, **k)
-                txt = buf.getvalue()
-                sys.stdout.write(txt)
-            else:
-                r, txt = fn(*a, **k), None
+            r, txt = _run(fn, a, k, prints)
+            ok = True
         finally:
-            M.acc.pop()
+            _pop(acc, ok)
         own = readset(r, a, k) if readset else None
         if own:
             acc.update(own)
         rs = frozenset(acc)
-        M.store[key] = (M.gen, rs, r, txt or None)
+        _put(key, (M.gen, rs, r, txt or None, facc or None))
         _note(rs)
+        _note_fine(facc)
         return r
     wrapped.__wrapped__ = fn
     return wrapped
@@ -267,10 +364,22 @@ class _Walk:
     def __init__(self, r, upto=None, redo=None):
         self.out, self.pred = r
         self.upto, self.redo = upto, redo
+        self.noted = None        # (serial of the composite, k): levels 0..k are already in its read set
+        self.key = None          # its memo key (memo_levels)
+        self.base = None         # a forked run's walk: the base-run walk it replaces (_fine_ok compares with it)
         self.views = (_Lv(), _Lv())
         list.extend(self.views[0], self.out)
         list.extend(self.views[1], self.pred)
         self.views[0]._w = self.views[1]._w = self
+
+    def touch_quiet(self, k):
+        """touch(k) without noting levels 0..k to a composite: a per-pin read (_fine) notes the pin itself."""
+        if self.upto is not None and min(k, len(self.out) - 1) > self.upto:
+            acc, M.acc = M.acc, []
+            try:
+                self.touch(k)
+            finally:
+                M.acc = acc
 
     def touch(self, k):
         if k >= len(self.out):
@@ -280,14 +389,19 @@ class _Walk:
         if self.upto is not None and k > self.upto:
             M.stats["walk redo"] += 1
             self.out, self.pred = self.redo()
-            self.upto = self.redo = None
+            self.upto = self.redo = self.noted = None
             list.__setitem__(self.views[0], slice(None), self.out)
             list.__setitem__(self.views[1], slice(None), self.pred)
         if M.acc:
-            rs = set()
-            for tab in self.out[:k + 1]:
-                rs.update(tab)
-            _note(rs)
+            # Levels 0..k into the innermost composite's read set; the levels this composite already has from this
+            # walk are not added again (a read set only grows, and these tables change only by the redo above).
+            n = M.accn[-1]
+            k0 = self.noted[1] if self.noted is not None and self.noted[0] == n else -1
+            if k > k0:
+                a = M.acc[-1]
+                for tab in self.out[k0 + 1:k + 1]:
+                    a.update(tab)
+                self.noted = (n, k)
 
     def first_stale(self, C):
         for i, tab in enumerate(self.out):
@@ -295,6 +409,116 @@ class _Walk:
                 if c in tab:
                     return i
         return None
+
+
+def _fork_walk(key, e, fs, name, fn, a, k):
+    """memo_levels in a forked run, on the base-run walk entry e whose first level holding a changed pin is fs > 0:
+    levels 0..fs-1 are the base run's, and the redo (from level fs - 1, _resume) on THIS run's arguments (a, k: its
+    arcs) is made before a deeper level is read."""
+    W = e[2]
+    if fs > 0:
+        if name in ("skew_walk", "walk_floor"):   # the redo goes on from level fs - 1 (_resume), not from 0
+            pre = (W.out[:fs], W.pred[:fs])
+            W2 = _Walk((W.out, W.pred), fs - 1, lambda: fn(*a, **k, _resume=pre))
+        else:
+            W2 = _Walk((W.out, W.pred), fs - 1, lambda: fn(*a, **k))
+    else:
+        W2 = _Walk(fn(*a, **k))
+    W2.key, W2.base = key, W
+    _put(key, (M.gen, None, W2, None))
+    return W2
+
+
+_NO_ENTRY = object()
+
+
+def _fine_ok(fine):
+    """A forked run: do the walks give every pin a base-run composite read pin by pin (_fine) the same entries --
+    arrival and predecessor, at every level up to the deepest it read -- as they gave the base run?  A level below
+    the walk's first one holding a changed pin is the base run's own; deeper ones are compared on this run's walk
+    (made, or resumed, as memo_levels makes it for any reader).  A walk this run has not asked for yet, with a pin
+    read at or past its first changed level, makes the composite stale: only memo_levels has this run's arcs to make
+    it on, and the composite's own recomputation asks for it; the composites after it then compare against it."""
+    for wk, pins in fine.items():
+        e = M.store.get(wk)
+        if e is None:
+            return False
+        W = e[2]
+        base = W if e[0] == 0 else W.base
+        if base is None:
+            return False
+        fs = M.fs.get(wk, _NO_ENTRY)
+        if fs is _NO_ENTRY:
+            fs = M.fs[wk] = base.first_stale(M.changed)
+        if fs is None:
+            continue
+        need = [(p, kp) for p, kp in pins.items() if kp >= fs]
+        if not need:
+            continue
+        if e[0] == 0:
+            return False
+        W.touch_quiet(max(kp for _, kp in need))
+        for p, kp in need:
+            for lv in range(fs, min(kp, len(base.out) - 1) + 1):
+                if lv >= len(W.out):
+                    return False
+                if (W.out[lv].get(p, _NO_ENTRY) != base.out[lv].get(p, _NO_ENTRY)
+                        or W.pred[lv].get(p, _NO_ENTRY) != base.pred[lv].get(p, _NO_ENTRY)):
+                    return False
+            if len(W.out) != len(base.out):
+                return False
+    return True
+
+
+def _fine(W, k, pin):
+    """A per-pin read of pin's entries in levels 0..k of walk W, into the innermost composite (base run only)."""
+    if M.facc and W.key is not None:
+        d = M.facc[-1].get(W.key)
+        if d is None:
+            d = M.facc[-1][W.key] = {}
+        if d.get(pin, -1) < k:
+            d[pin] = k
+
+
+def fine_level_at(levels, pin):
+    """skew.level_at, noting pin by pin (the original notes every pin of the levels it reads)."""
+    if not isinstance(levels, _Lv):
+        return _ORIG_LEVEL[0](levels, pin)
+    W = levels._w
+    n = list.__len__(levels)
+    for k in range(n):
+        W.touch_quiet(k)
+        tab = list.__getitem__(levels, k)
+        if pin in tab:
+            _fine(W, k, pin)
+            return tab[pin], k
+    _fine(W, n - 1, pin)
+    return None
+
+
+def fine_level_get(levels, k, pin):
+    if not isinstance(levels, _Lv):
+        return _ORIG_LEVEL[1](levels, k, pin)
+    W = levels._w
+    kk = k if k >= 0 else list.__len__(levels) + k
+    W.touch_quiet(kk)
+    tab = list.__getitem__(levels, k)
+    _fine(W, kk, pin)
+    return tab.get(pin)
+
+
+def fine_level_item(levels, k, pin):
+    if not isinstance(levels, _Lv):
+        return _ORIG_LEVEL[2](levels, k, pin)
+    W = levels._w
+    kk = k if k >= 0 else list.__len__(levels) + k
+    W.touch_quiet(kk)
+    tab = list.__getitem__(levels, k)
+    _fine(W, kk, pin)
+    return tab[pin]
+
+
+_ORIG_LEVEL = []
 
 
 def memo_levels(name, fn, keyf):
@@ -318,12 +542,13 @@ def memo_levels(name, fn, keyf):
                 return W.views
             if fs > 0:
                 M.stats[name + " partial"] += 1
-                W2 = _Walk((W.out, W.pred), fs - 1, lambda: fn(*a, **k))
-                M.store[key] = (M.gen, None, W2, None)
-                return W2.views
+                return _fork_walk(key, e, fs, name, fn, a, k).views
         M.stats[name + (" miss" if e is None else " stale")] += 1
         W = _Walk(fn(*a, **k))
-        M.store[key] = (M.gen, None, W, None)
+        W.key = key
+        if M.gen and e is not None:
+            W.base = e[2]
+        _put(key, (M.gen, None, W, None))
         return W.views
     wrapped.__wrapped__ = fn
     return wrapped
@@ -421,9 +646,78 @@ def install(T, skew, ca):
         self.early_edges, self.fall_edges = side_pruned(edges, ff), side_pruned(edges, fr)
         self._late, self._early, self._fall, self._any = {}, {}, {}, {}
     T.Timing.__init__ = tinit
+
+    # tighten.main / skew.main's false-arc cut, tighten.main's reverse map and its cycle-check graph: built in the base
+    # run; a forked run with the same topology re-cuts only the pins the base run cut (a pin's other arcs, the same
+    # dsts, keep their list), takes the reverse map's sets (pins only; nothing adds to them after) in a fresh dict, and
+    # takes every fingerprint from the base run instead of hashing the whole graph again.
+    o_prune, o_back, o_nost = T.prune_dead, T.back_map, T.no_storage
+
+    def prune_dead(edges, dead):
+        if not isinstance(edges, G) or edges._tfp is None:
+            return o_prune(edges, dead)
+        k = ("prune_dead", edges._tfp, fp_set(dead))
+        d = _DER.get(k)
+        if d is None or M.gen == 0:
+            srcs = [s for s, lst in edges.items() if any((s, x) in dead for x, _ in lst)]
+            cut = o_prune(edges, dead)
+            if M.gen == 0 and d is None:
+                _DER[k] = (srcs, cut, fp_graph(edges))
+            return cut
+        srcs, cut, fpa = d
+        for s in srcs:
+            dict.__setitem__(edges, s, [(x, w) for x, w in edges[s] if (s, x) not in dead])
+        edges._tfp = None            # drops the reaches cache, as the plain cut's assignments do
+        edges._tfp = fpa
+        return cut
+    T.prune_dead = prune_dead
+
+    def back_map(edges):
+        k = ("back_map", fp_graph(edges))
+        d = _DER.get(k)
+        if d is None or M.gen == 0:
+            b = o_back(edges)
+            if M.gen == 0 and d is None:
+                snap = dict(b)
+                _DER[k] = (snap, _back_fp(snap))
+            return b
+        snap, fpb = d
+        b = collections.defaultdict(set)
+        dict.update(b, snap)
+        _IDFP[id(b)] = (b, len(b), "b", fpb)
+        return b
+    T.back_map = back_map
+
+    def no_storage(edges, stops):
+        r = o_nost(edges, stops)
+        k = ("no_storage", fp_graph(edges), fp_set(stops))
+        d = _DER.get(k)
+        if d is None:
+            if M.gen == 0:
+                _DER[k] = fp_graph(r)
+        else:
+            _IDFP[id(r)] = (r, len(r), "g", d)
+        return r
+    T.no_storage = no_storage
     T.site_peers = memo_topo("site_peers", T.site_peers,
                              lambda e, st, parent, head, tail, links: (fp_graph(e), fp_set(st), parent, head, tail,
                                                                        tuple(links)))
+    # skew.main's rule E, one gate at a time (skew.main's one_check): a composite like corner_audit's per-site rows,
+    # keyed by the gate, the topology and every switch its check reads; its read set is what its walks noted plus the
+    # arcs it reads directly (skew._NOTE: steer_self_site's J -> request arc, self_request_floor's arcs into J).  The
+    # result goes out as a deep copy: the base run's entry is what every forked run reuses, so no caller may share it.
+    skew._NOTE = _note
+    # per-pin walk reads (6a): skew's three table readers note the pin, not the levels; a composite that read the
+    # walk only through them is reused in a forked run while the walk gives those pins the same entries
+    _ORIG_LEVEL[:] = [skew.level_at, skew.level_get, skew.level_item]
+    skew.level_at, skew.level_get, skew.level_item = fine_level_at, fine_level_get, fine_level_item
+
+    def check_memo(graph, fn, *gate):
+        edges, stops = graph
+        key = ("echeck", fp_graph(edges), fp_set(stops), fp_small(skew.AND_NODES), skew.K, skew.GUARD_LO,
+               skew.GUARD_HI, skew.STRICT_LAPS, skew.STEER_SELF, skew.AND_JOIN) + gate
+        return copy.deepcopy(call(key, fn, *gate, name="echeck"))
+    skew._CHECK_MEMO = check_memo
     skew.back_reach = memo_topo("back_reach", skew.back_reach,
                                 lambda pin, so, fd, bi, st: (fp_back(so), fp_set(fd), fp_graph(bi), fp_set(st), skew.K,
                                                              pin))
@@ -438,6 +732,9 @@ def install(T, skew, ca):
     T.request_sites = memo_topo("request_sites", T.request_sites,
                                 lambda e, b, c: (fp_graph(e), fp_back(b), fp_back(c)))
     T.find_chains = memo_topo("find_chains", T.find_chains, lambda e: (fp_graph(e),))
+    T.link_pins = memo_topo("link_pins", T.link_pins, lambda e, b: (fp_graph(e), fp_back(b)))
+    skew._side_pruned = side_pruned      # skew.main's early_edges: the base run's, re-read at the changed pins
+    skew._incoming = incoming            # skew.main's binc / srcs_of / feed: the same
     T.storage_nodes = memo_topo("storage_nodes", T.storage_nodes, lambda e: (fp_graph(e),))
     T.state_nodes = memo_topo("state_nodes", T.state_nodes, lambda e: (fp_graph(e),))
     T.chain_side_arcs = memo_topo("chain_side_arcs", T.chain_side_arcs, lambda e: (fp_graph(e),))
@@ -544,30 +841,40 @@ def incoming(edges, stops):
     return binc, ps, pf
 
 
-def call(key, fn, *a):
+def call(key, fn, *a, name="site"):
     """fn(*a), memoized under `key` like a composite: its read set is everything the memoized functions it calls
     read, and a base-run result is reused while none of that changed."""
     e = M.store.get(key)
     if e is not None and _valid(e):
-        M.stats["site hit"] += 1
+        M.stats[name + " hit"] += 1
         _note(e[1])
+        if len(e) > 4:
+            _note_fine(e[4])
         return e[2]
-    M.stats["site " + ("miss" if e is None else "stale")] += 1
-    acc = set()
-    M.acc.append(acc)
+    M.stats[name + " " + ("miss" if e is None else "stale")] += 1
+    if M.gen:               # a forked run keeps no read sets (_FORK_RS)
+        r = fn(*a)
+        _put(key, (M.gen, None, r, None))
+        return r
+    acc = _push()
+    facc = M.facc[-1]
+    ok = False
     try:
         r = fn(*a)
+        ok = True
     finally:
-        M.acc.pop()
+        _pop(acc, ok)
     rs = frozenset(acc)
-    M.store[key] = (M.gen, rs, r, None)
+    _put(key, (M.gen, rs, r, None, facc or None))
     _note(rs)
+    _note_fine(facc)
     return r
 
 
 _ED_KEY = [None]
 _SA = {}             # id(table) -> (table, [(stop, arrival)] in table order): the stop entries of a walk table
 _ED_DATA = {}        # earliest_disturbance key -> (hit, best, {node: its nearest target}, start, falls)
+_ED_ANY = {}         # _fp_timing -> {state node: (its early_any table, that table's stop entries)}: the base run's
 
 
 def _stop_arcs(tab, stops):
@@ -606,18 +913,39 @@ def _ed(T):
                 m = v
         return m
 
-    def full(timing, start, targets, skip, falls):
+    def full(timing, start, targets, skip, falls, old=None):
         best, heap, near = {start: 0}, [(0, start)], {}
         stops = timing.stops
+        # Speed, not semantics (2026-12-05, npnr's rule6e).  The base run keeps every node's early_any table and its
+        # stop entries (_ED_ANY).  A forked run that has to make the Dijkstra in full (a verify run: some lines
+        # longer) takes them for every node other than the start whose earliest walk is not stale -- that walk read
+        # no changed pin, so the run's table is the base run's own object -- with the node's nearest target from the
+        # base run's call of this key when the base popped it (the same table and targets, so the same value).
+        # The pops, pushes and labels are the plain loop's, in its order.
+        tfp = _fp_timing(timing)
+        if M.gen:
+            node = _ED_ANY.get(tfp)
+            sf = _stale_twalk().get(tfp, ())
+            best0, near0 = (old[1], old[2]) if old is not None else ((), None)
+        else:
+            node, keep = None, _ED_ANY.setdefault(tfp, {})
         while heap:
             t, s = heapq.heappop(heap)
             if t > best.get(s, t):
                 continue
-            tab = table(timing, s, start, falls)
-            m = nearest(tab, targets)
+            e = node.get(s) if node is not None and s != start and s not in sf else None
+            if e is not None:
+                tab, sa = e
+                m = near0.get(s) if s in best0 else nearest(tab, targets)
+            else:
+                tab = table(timing, s, start, falls)
+                m = nearest(tab, targets)
+                sa = _stop_arcs(tab, stops)
+                if node is None and not M.gen and s != start:
+                    keep[s] = (tab, sa)
             if m is not None:
                 near[s] = m
-            for pin, d in _stop_arcs(tab, stops):
+            for pin, d in sa:
                 if pin == s:
                     continue
                 at = t + d
@@ -627,20 +955,39 @@ def _ed(T):
         return best, near
 
     def incremental(timing, start, targets, skip, falls, old):
+        """-> (best, near, same): `same` when neither changed, so they are the base run's own dicts (not copied:
+        `best` is read only for membership by its callers, `near` only here) and the base run's hit stands."""
         _, best0, near0, _, _ = old
-        stale = stale_keys()
+        tw = _stale_twalk()
         kf = (fp_graph(timing.edges), fp_set(timing.stops))
         ks = (fp_graph(timing.fall_edges if falls else timing.early_edges), kf[1])
-        changed = [s for s in best0
-                   if (("twalk",) + ((ks + (s, False, None)) if s == start else (kf + (s, False, None)))) in stale]
-        best, near = dict(best0), dict(near0)
+        sf, ss = tw.get(kf, ()), tw.get(ks, ())
+        # The labelled nodes whose table this run recomputes: the start if ss has it, every other one if sf has it.
+        # Read from the smaller side.  Their order reaches no result: the heap pops its distinct (label, node) entries
+        # in one order whatever order they went in, so `best` gets the same writes in the same order, and `hit` is a
+        # minimum.
+        if not (sf or ss):
+            changed = []
+        elif len(sf) < len(best0):
+            changed = [s for s in sf if s != start and s in best0]
+            if start in ss:
+                changed.append(start)
+        else:
+            changed = [s for s in best0 if s in (ss if s == start else sf)]
+        best, near = best0, near0          # copied on the first write
+        cb = cn = False
         new = {}
         for s in changed:
             tab = new[s] = table(timing, s, start, falls)
             m = nearest(tab, targets)
             if m is None:
-                near.pop(s, None)
-            else:
+                if s in near:
+                    if not cn:
+                        near, cn = dict(near), True
+                    del near[s]
+            elif near.get(s, _NO) != m:
+                if not cn:
+                    near, cn = dict(near), True
                 near[s] = m
         heap = [(best[s], s) for s in changed]
         heapq.heapify(heap)
@@ -655,22 +1002,28 @@ def _ed(T):
                     continue
                 at = t + d
                 if at < best.get(pin, math.inf) and not skip(pin):
+                    if not cb:
+                        best, cb = dict(best), True
                     best[pin] = at
                     heapq.heappush(heap, (at, pin))
-        return best, near
+        return best, near, not (cb or cn)
 
     def ed(timing, start, targets, skip, falls=True):
         key = _ED_KEY[0](timing, start, targets, skip, falls)
         old = _ED_DATA.get(key) if key is not None else None
+        same = False
         if old is not None and M.gen and M.decrease_only:
-            best, near = incremental(timing, start, targets, skip, falls, old)
+            best, near, same = incremental(timing, start, targets, skip, falls, old)
         else:
-            best, near = full(timing, start, targets, skip, falls)
-        hit = None
-        for s, m in near.items():
-            at = best[s] + m
-            if hit is None or at < hit:
-                hit = at
+            best, near = full(timing, start, targets, skip, falls, old)
+        if same:
+            hit = old[0]
+        else:
+            hit = None
+            for s, m in near.items():
+                at = best[s] + m
+                if hit is None or at < hit:
+                    hit = at
         if key is not None and M.gen == 0:
             _ED_DATA[key] = (hit, best, near, start, falls)
         if check:
@@ -682,23 +1035,45 @@ def _ed(T):
     return ed
 
 
-def changed_pins(scale, RE_LINK, pin_split):
+_CP = {}    # raw sdf path -> (its graph, {line base: [(position, src), ...]}, {instance: line base or None})
+
+
+def changed_pins(scale, RE_LINK, pin_split, prime=False):
     """The pins whose outgoing arcs a scale changes: exactly the srcs corner_audit.worker's parse rewrites with a
-    weight that differs."""
+    weight that differs.  Each raw graph's line pins are indexed once (prime=True: by the base run, so every fork
+    inherits the index); the set is filled in the graphs' own order, as a scan of every pin would fill it."""
+    hits = []
+    for n, (p, (g, _, _, _)) in enumerate(install.raw.items()):
+        e = _CP.get(p)
+        if e is None or e[0] is not g:
+            lb = {}
+            by = collections.defaultdict(list)
+            for k, src in enumerate(g):
+                i = pin_split(src)[0]
+                if i not in lb:
+                    m = RE_LINK.match(i)
+                    lb[i] = m.group("base") if m else None
+                if lb[i] is not None:
+                    by[lb[i]].append((k, src))
+            e = _CP[p] = (g, dict(by), lb)
+        if prime:
+            continue
+        _, by, lb = e
+        for b, f in scale.items():
+            for k, src in by.get(b, ()):
+                for dst, w in g[src]:
+                    i = pin_split(dst)[0]
+                    if i not in lb:
+                        m = RE_LINK.match(i)
+                        lb[i] = m.group("base") if m else None
+                    if lb[i] == b and int(round(w * f)) != w:
+                        hits.append((n, k, src))
+                        break
     if not scale:
         return frozenset()
     out = set()
-    for p, (g, _, _, _) in install.raw.items():
-        for src, lst in g.items():
-            ms = RE_LINK.match(pin_split(src)[0])
-            if not ms or ms.group("base") not in scale:
-                continue
-            f = scale[ms.group("base")]
-            for dst, w in lst:
-                md = RE_LINK.match(pin_split(dst)[0])
-                if md and md.group("base") == ms.group("base") and int(round(w * f)) != w:
-                    out.add(src)
-                    break
+    for _, _, src in sorted(hits):
+        out.add(src)
     return frozenset(out)
 
 
@@ -730,6 +1105,10 @@ class Pool:
                     code = 0
                     try:
                         M.gen = 1
+                        M.acc, M.accn, M.facc = [], [], []      # no read sets in a forked run (_FORK_RS)
+                        M.fs = {}
+                        gc.disable()        # a forked run's collections find nothing (gcd 0.31: 0 objects in 261
+                        #                     runs) and os._exit ends it; results never depend on when one runs
                         r = fn(specs[i])
                         with open(path + ".tmp", "w") as f:
                             json.dump(r, f)

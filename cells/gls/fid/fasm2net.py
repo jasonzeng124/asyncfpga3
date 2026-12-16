@@ -804,6 +804,26 @@ class Design:
             return ("drv", src[1])
         return ("const", src[1], "site")
 
+    def lut_const_drv(self, d):
+        """('const', v, 'lut') when the driver d is a decoded LUT whose INIT is all 0 / all 1 -- its output is that
+        constant whatever its inputs -- else d unchanged. nextpnr can route a GND / VCC tie out of a LUT in a
+        CONFIGURED slice (the unused-slice case is folded in sink_root already). Added 2026-11-30: share_test_2's
+        v14st2 routes s2-s4 tie a DSP48E1's CARRYINSEL to GND through SLICE_X2Y43/A6LUT (INIT 0), check_dsp refused
+        the DSP as "not a constant", and the full stack built no netlist (P=NA, NOT-A-BOARD-ROUTE). fasm_equiv.py's
+        lut_const() folds the same LUTs on the json / bits comparison."""
+        try:
+            c = self.cells.get(d[1][0])
+        except (IndexError, TypeError):
+            return d
+        if c is None or c.type != "SLICE_LUTX":
+            return d
+        init = str(c.params.get("INIT", ""))
+        if init and set(init) <= {"0"}:
+            return ("const", 0, "lut")
+        if init and set(init) <= {"1"}:
+            return ("const", 1, "lut")
+        return d
+
     # ------------------------------------------------------------- checks
     # ------------------------------------------------------------- DSP48E1
     DSP_IN = [("A", 30), ("ACIN", 30), ("B", 18), ("C", 48), ("PCIN", 48)]
@@ -1015,6 +1035,8 @@ class Design:
                                          "%s/%s" % (c.name, pin))
                         c.params.pop("IS_%s_INVERTED" % pin, None)
                     else:
+                        if d[0] == "drv":
+                            d = self.lut_const_drv(d)
                         if d[0] != "const":
                             why.append("control pin %s is not a constant (%s)" % (pin, d))
                             continue
@@ -1133,12 +1155,17 @@ class Design:
     # the pins prims.v reads; every other input may float (port B, the output
     # register's pins) -- check_bram() proves port B is off
     BRAM_READ = re.compile(r"^(ADDRARDADDR\d+|DIADI\d+|DIPADIP\d|WEA\d|CLKARDCLK|ENARDEN|RSTRAMARSTRAM)$")
+    # port B's pins prims.v reads when port B is a write port (2026-11-30, rtl/optin/bd_mem2p.v: READ/WRITE_WIDTH_B_18;
+    # check_bram() proves the rest of that configuration): the address, data, the four write enables of an x18 port,
+    # its clock and enable.  For a RAM with port B off they may float, as before.
+    BRAM_READ_B = re.compile(r"^(ADDRBWRADDR\d+|DIBDI\d+|DIPBDIP\d|WEBWE[0-3]|CLKBWRCLK|ENBWREN)$")
     BRAM_INV = ("CLKARDCLK", "CLKBWRCLK", "ENARDEN", "ENBWREN", "RSTRAMARSTRAM", "RSTRAMB",
                 "RSTREGARSTREG", "RSTREGB")
     # configuration features of a USED half that this model accepts (value
     # checked in check_bram), and the all-zero encodings bit2fasm prints for
     # an UNUSED half and for the tile (the defaults: nothing configured)
     BRAM_USED_OK = {"IN_USE", "READ_WIDTH_A_18", "WRITE_WIDTH_A_18", "READ_WIDTH_B_1", "WRITE_WIDTH_B_1",
+                    "READ_WIDTH_B_18", "WRITE_WIDTH_B_18",
                     "RDADDR_COLLISION_HWCONFIG_DELAYED_WRITE", "RSTREG_PRIORITY_A_RSTREG",
                     "RSTREG_PRIORITY_B_RSTREG", "ZINIT_A", "ZINIT_B", "ZSRVAL_A", "ZSRVAL_B"} | \
         {"ZINV_" + p for p in BRAM_INV}
@@ -1176,7 +1203,9 @@ class Design:
             for p in c.outs:
                 self.sout(tile, pins, sname, p, (c.name, p))
             c._bram = (tile, h, pfx)
-            c._float_ok = {p for p in c.ins if not self.BRAM_READ.match(p)}
+            portb = self.has(tile, pfx + "READ_WIDTH_B_18") or self.has(tile, pfx + "WRITE_WIDTH_B_18")
+            c._portb = portb
+            c._float_ok = {p for p in c.ins if not (self.BRAM_READ.match(p) or (portb and self.BRAM_READ_B.match(p)))}
         # every configuration feature of the tile (pips were consumed by collect_pips)
         for f, v in fs.items():
             if not v or (tile, f) in self.used:
@@ -1219,13 +1248,29 @@ class Design:
                 return (d[1] ^ int(inv.get(p, False))) if d[0] == "const" else d[0]
             if not (has("READ_WIDTH_A_18") and has("WRITE_WIDTH_A_18")):
                 why.append("port A is not x18 (READ/WRITE_WIDTH_A_18)")
-            if not (has("READ_WIDTH_B_1") and has("WRITE_WIDTH_B_1")):
-                why.append("port B width is not the unused-port encoding (_1)")
-            # port B must be OFF: its enable a constant 0 after the site inverter.
-            # Only then are READ/WRITE_WIDTH_B_1 the unused encoding (nextpnr's
-            # netlist says 0), and nothing on port B can touch the array.
-            if eff("ENBWREN") != 0:
-                why.append("port B is not provably off (ENBWREN %s)" % (eff("ENBWREN"),))
+            portb = getattr(c, "_portb", False)
+            if not portb:
+                if not (has("READ_WIDTH_B_1") and has("WRITE_WIDTH_B_1")):
+                    why.append("port B width is not the unused-port encoding (_1)")
+                # port B must be OFF: its enable a constant 0 after the site inverter.
+                # Only then are READ/WRITE_WIDTH_B_1 the unused encoding (nextpnr's
+                # netlist says 0), and nothing on port B can touch the array.
+                if eff("ENBWREN") != 0:
+                    why.append("port B is not provably off (ENBWREN %s)" % (eff("ENBWREN"),))
+            else:
+                # port B a WRITE port (2026-11-30, bd_mem2p): x18, always enabled, its clock a net, its address
+                # tie-highs as port A's; what it reads is prims.v's PORTB block (BRAM_READ_B above)
+                if not (has("READ_WIDTH_B_18") and has("WRITE_WIDTH_B_18")):
+                    why.append("port B is on but not x18 (READ/WRITE_WIDTH_B_18)")
+                if eff("ENBWREN") != 1:
+                    why.append("port B is on but its enable is %s, not a constant 1" % (eff("ENBWREN"),))
+                if self.driver_of(c, "CLKBWRCLK")[0] != "drv":
+                    why.append("CLKBWRCLK is %s, not a net" % (self.driver_of(c, "CLKBWRCLK"),))
+                if eff("RSTRAMB") != 0:
+                    why.append("port B's RSTRAMB is %s, not a constant 0" % (eff("RSTRAMB"),))
+                for p in ("ADDRBTIEHIGH0", "ADDRBTIEHIGH1"):
+                    if eff(p) != 1:
+                        why.append("%s is %s (nextpnr ties it high; anything else is not modelled)" % (p, eff(p)))
             for o in [o for o in c.outs if re.match(r"^DOP?BDOP?\d+$", o)]:
                 if readers.get((c.name, o)):
                     why.append("port B output %s is read (%s)" % (o, readers[(c.name, o)][0]))
@@ -1238,7 +1283,7 @@ class Design:
             self.val(tile, pfx + "ZINIT_B"), self.val(tile, pfx + "ZSRVAL_B")
             c.params.update({
                 "RAM_MODE": "TDP", "READ_WIDTH_A": format(18, "032b"), "WRITE_WIDTH_A": format(18, "032b"),
-                "READ_WIDTH_B": format(0, "032b"), "WRITE_WIDTH_B": format(0, "032b"),
+                "READ_WIDTH_B": format(18 if portb else 0, "032b"), "WRITE_WIDTH_B": format(18 if portb else 0, "032b"),
                 "DOA_REG": format(0, "032b"), "DOB_REG": format(0, "032b"),
                 "WRITE_MODE_A": "WRITE_FIRST", "WRITE_MODE_B": "WRITE_FIRST",
                 "INIT_A": format(~zi & 0x3FFFF, "018b"), "SRVAL_A": format(~zs & 0x3FFFF, "018b")})
@@ -1249,6 +1294,8 @@ class Design:
                 c.ins.pop(p)            # an unread pin with no driver: left unconnected
             c.attrs["FASM2NET_RAM"] = "x18 TDP WRITE_FIRST DOA_REG=0 EN=%s RST=%s ENB=%s CLK%s" % (
                 eff("ENARDEN"), eff("RSTRAMARSTRAM"), eff("ENBWREN"), " inverted" if inv["CLKARDCLK"] else "")
+            if portb:
+                c.attrs["FASM2NET_RAM"] += " PORTB=write x18 CLKB%s" % (" inverted" if inv["CLKBWRCLK"] else "")
             if why:
                 self.problem("REFUSED: RAMB18E1 outside bd_mem's configuration", "%s: %s" % (c.name, "; ".join(why)))
                 c.attrs["FASM2NET_REFUSED"] = "; ".join(why)

@@ -190,7 +190,7 @@ def dsp_regs(c):
                                  for k in dsp_model.REGS + dsp_model.REGS_REFUSED})
 
 
-def dsp_config(cname, c, netname):
+def dsp_config(cname, c, netname, lut_const_bits=None):
     """-> (ZMUX, ACASC, extra parameter text) for the routed DSP48E1 `c`, or
     exit naming what is not modelled (dsp_model.config() decides).  A control pin's value is its connected constant net, or
     the tile constant nextpnr recorded in DSP_VCC_PINS / DSP_GND_PINS (pins
@@ -242,6 +242,10 @@ def dsp_config(cname, c, netname):
                 v = 1
             elif name == "$PACKER_GND_NET":
                 v = 0
+            elif lut_const_bits and bl[0] in lut_const_bits:
+                # a LUT whose INIT is all 0 / all 1 (nextpnr ties the pin through a LUT in a configured slice;
+                # fasm2net.lut_const_drv and fasm_equiv.lut_const fold the same LUTs; 2026-11-30)
+                v = lut_const_bits[bl[0]]
             else:
                 refuse("control pin %s is driven by %r, not a constant" % (pin, name))
         elif pin in vcc:
@@ -341,8 +345,8 @@ PORT_ORDER[RAM_T] = (["CLKARDCLK", "ENARDEN", "RSTRAMARSTRAM", "WEA0", "WEA1", "
 # mode would otherwise simulate as this one.  READ/WRITE_WIDTH_B 0 is "port B
 # unused" in nextpnr's netlist; fasm2net.py decodes the bits' unused-port width
 # (1) to the same 0 once it has proved ENBWREN is a constant 0.
-RAM_PARAMS = {"RAM_MODE": "TDP", "READ_WIDTH_A": 18, "WRITE_WIDTH_A": 18, "READ_WIDTH_B": 0,
-              "WRITE_WIDTH_B": 0, "DOA_REG": 0, "DOB_REG": 0, "WRITE_MODE_A": "WRITE_FIRST",
+RAM_PARAMS = {"RAM_MODE": "TDP", "READ_WIDTH_A": 18, "WRITE_WIDTH_A": 18, "READ_WIDTH_B": None,
+              "WRITE_WIDTH_B": None, "DOA_REG": 0, "DOB_REG": 0, "WRITE_MODE_A": "WRITE_FIRST",
               "WRITE_MODE_B": "WRITE_FIRST", "SIM_DEVICE": None, "INIT_A": None, "SRVAL_A": None,
               "INIT_B": None, "SRVAL_B": None, "RDADDR_COLLISION_HWCONFIG": "DELAYED_WRITE",
               "RSTREG_PRIORITY_A": None, "RSTREG_PRIORITY_B": None}
@@ -352,6 +356,20 @@ RAM_INV = ("CLKARDCLK", "ENARDEN", "RSTRAMARSTRAM", "CLKBWRCLK", "ENBWREN", "RST
 RAM_SH_CLASS = (("ADDR", re.compile(r"^ADDRARDADDR\d+$")), ("DI", re.compile(r"^DIP?ADIP?\d+$")),
                 ("WE", re.compile(r"^WEA\d$")), ("EN", re.compile(r"^ENARDEN$")),
                 ("RST", re.compile(r"^RSTRAMARSTRAM$")))
+# PORT B as a write port (2026-11-30, rtl/optin/bd_mem2p.v; fasm2net.py decodes READ/WRITE_WIDTH_B 18 only then):
+# the model's PORTB block reads these pins and checks these classes.  READ/WRITE_WIDTH_B are 0 (port B off, proved
+# below as before) or both 18 (port B a write port); any other value is refused.
+PORT_ORDER_2P = PORT_ORDER[RAM_T] + (["CLKBWRCLK", "ENBWREN", "WEBWE0", "WEBWE1", "WEBWE2", "WEBWE3"]
+                                     + ["ADDRBWRADDR%d" % i for i in range(14)] + ["DIBDI%d" % i for i in range(16)]
+                                     + ["DIPBDIP0", "DIPBDIP1"])
+RAM_SH_CLASS_B = (("ADDRB", re.compile(r"^ADDRBWRADDR\d+$")), ("DIB", re.compile(r"^DIP?BDIP?\d+$")),
+                  ("WEB", re.compile(r"^WEBWE[0-3]$")), ("ENB", re.compile(r"^ENBWREN$")))
+
+
+def ram_portb(c):
+    """True for a RAMB18E1 whose port B is a write port (READ/WRITE_WIDTH_B 18); ram_config() checks the rest."""
+    v = c.get("parameters", {}).get("WRITE_WIDTH_B")
+    return v is not None and (int(v, 2) if isinstance(v, str) and v and set(v) <= set("01") else v) == 18
 
 
 def ram_config(cname, c, netname, arcs, shs, read_bits, const_bits):
@@ -377,6 +395,10 @@ def ram_config(cname, c, netname, arcs, shs, read_bits, const_bits):
             refuse("parameter %s=%s is not one this model knows" % (k, v))
         elif RAM_PARAMS[k] is not None and val(v) != RAM_PARAMS[k]:
             refuse("%s=%s (modelled: %s)" % (k, v, RAM_PARAMS[k]))
+    portb = ram_portb(c)
+    wb = (val(params.get("READ_WIDTH_B", 0)), val(params.get("WRITE_WIDTH_B", 0)))
+    if wb not in ((0, 0), (18, 18)):
+        refuse("READ/WRITE_WIDTH_B=%s/%s (modelled: 0/0, port B off, or 18/18, port B a write port)" % wb)
 
     def const_of(pin):
         # by the net's DRIVER (PSEUDO_VCC/GND) or its packer name: fasm2net's
@@ -389,9 +411,13 @@ def ram_config(cname, c, netname, arcs, shs, read_bits, const_bits):
         n = netname.get(bl[0], "")
         return 1 if n == "$PACKER_VCC_NET" else 0 if n == "$PACKER_GND_NET" else None
     enb = const_of("ENBWREN")
-    if enb is None or enb ^ inv.get("ENBWREN", 0):
+    if not portb and (enb is None or enb ^ inv.get("ENBWREN", 0)):
         refuse("port B is not provably off (ENBWREN %s, IS_ENBWREN_INVERTED %d)"
                % ("live" if enb is None else enb, inv.get("ENBWREN", 0)))
+    if portb and (enb is None or not (enb ^ inv.get("ENBWREN", 0))):
+        refuse("port B is a write port but its enable is not a constant 1 (ENBWREN %s)" % ("live" if enb is None else enb))
+    if portb and not conns.get("CLKBWRCLK"):
+        refuse("port B is a write port but CLKBWRCLK is not connected")
     # an output is a problem only if something READS it (fasm2net's netlist gives
     # every output pin of a decoded bel its own net, read or not)
     for p, bl in conns.items():
@@ -415,7 +441,12 @@ def ram_config(cname, c, netname, arcs, shs, read_bits, const_bits):
             if rx.match(sig):
                 s0, h0 = cls.get(name, (0, 0))
                 cls[name] = (max(s0, su), max(h0, hd))
-    missing = [n for n, _ in RAM_SH_CLASS if n not in cls]
+    for _e, sig, su, hd in (shs if portb else []):
+        for name, rx in RAM_SH_CLASS_B:
+            if rx.match(sig):
+                s0, h0 = cls.get(name, (0, 0))
+                cls[name] = (max(s0, su), max(h0, hd))
+    missing = [n for n, _ in RAM_SH_CLASS + (RAM_SH_CLASS_B if portb else ()) if n not in cls]
     if missing and os.environ.get("GLS_RAM_NOMINAL") != "1":
         refuse("the SDF has no SETUPHOLD for %s (the RAM boundary is a bundling boundary; "
                "use the SDF from cells/gls/fid/xray_delay.py)" % ", ".join(missing))
@@ -428,12 +459,15 @@ def ram_config(cname, c, netname, arcs, shs, read_bits, const_bits):
                         for p in ("CLKARDCLK", "ENARDEN", "RSTRAMARSTRAM")]
                        + [".INIT_A(18'h%05x)" % (p18("INIT_A") & 0x3FFFF),
                           ".SRVAL_A(18'h%05x)" % (p18("SRVAL_A") & 0x3FFFF)])
+    if portb:
+        shared += ", .PORTB(1), " + ", ".join("%s(1'b%d)" % (".IS_%s_INVERTED" % p, inv.get(p, 0))
+                                              for p in ("CLKBWRCLK", "ENBWREN"))
     timing = ""
     if tdo:
         timing += ", .TCLK_DO(%d)" % max(tdo)
     if tdp:
         timing += ", .TCLK_DOP(%d)" % max(tdp)
-    for name, _ in RAM_SH_CLASS:
+    for name, _ in RAM_SH_CLASS + (RAM_SH_CLASS_B if portb else ()):
         if name in cls:
             timing += ", .TSU_%s(%d), .THD_%s(%d)" % (name, cls[name][0], name, cls[name][1])
     return shared, timing
@@ -979,6 +1013,7 @@ def main():
 
     unexpected = []
     read_bits = const_bits = None   # bits some input reads, constant bits (built on the first RAMB18E1)
+    lut_const_bits = None           # output bits of LUTs whose INIT is all 0 / all 1 (built on the first DSP48E1)
     for cname in order:
         c = cells[cname]
         t = c["type"]
@@ -1024,7 +1059,7 @@ def main():
             return "1'b%d" % d
 
         conn = []
-        for p in PORT_ORDER[t]:
+        for p in (PORT_ORDER_2P if t == RAM_T and ram_portb(c) else PORT_ORDER[t]):
             if t == "SLICE_LUTX" and p in ("O5", "O6") and not conns.get(p):
                 continue
             v = arg(p)
@@ -1055,8 +1090,11 @@ def main():
             init = expand_lut_init(params.get("INIT", "0"), attrs, out_port)
             L.append("  SLICE_LUTX #(.INIT(64'h%016x)) %s (%s);"
                      % (init & ((1 << 64) - 1), nn, ", ".join(conn)))
-            B.append("  SLICE_LUTX #(.INIT(64'h%016x)%s) %s (%s);"
-                     % (init & ((1 << 64) - 1), tps, nn, ", ".join(conn)))
+            # the one output this bel drives (checked above: never both): prims.v's GLS_FID model builds only that
+            # half of the cell (pin copies, mux tree, sampler, resolver); the other half has no reader
+            ouse = (", .OUSE(%d)" % (6 if out_port == "O6" else 5)) if fid and not (conns.get("O6") and conns.get("O5")) else ""
+            B.append("  SLICE_LUTX #(.INIT(64'h%016x)%s%s) %s (%s);"
+                     % (init & ((1 << 64) - 1), tps, ouse, nn, ", ".join(conn)))
         elif t == "SLICE_FFX" and attrs.get("X_ORIG_TYPE") in ("LDCE", "LDPE"):
             # A transparent latch on the FF bel (nextpnr marks it X_FF_AS_LATCH).
             # Simulating it as SLICE_FFX would make it edge-triggered.  Open
@@ -1108,7 +1146,19 @@ def main():
             L.append("  %s #(%s) %s (%s);" % (t, shared, nn, ", ".join(conn)))
             B.append("  %s #(%s%s) %s (%s);" % (t, shared, timing, nn, ", ".join(conn)))
         elif t == DSP_T:
-            zmux, acasc, extra = dsp_config(cname, c, netname)
+            if lut_const_bits is None:
+                lut_const_bits = {}
+                for c2 in cells.values():
+                    if c2.get("type") != "SLICE_LUTX":
+                        continue
+                    init = str(c2.get("parameters", {}).get("INIT", ""))
+                    lv = 0 if init and set(init) <= {"0"} else 1 if init and set(init) <= {"1"} else None
+                    if lv is None:
+                        continue
+                    for p2, bl2 in c2.get("connections", {}).items():
+                        if bl2 and c2.get("port_directions", {}).get(p2) == "output":
+                            lut_const_bits[bl2[0]] = lv
+            zmux, acasc, extra = dsp_config(cname, c, netname, lut_const_bits)
             cfg = ".ZMUX(%d), .ACASC(%d)%s" % (zmux, acasc, extra)
             gp = "".join(", .T%s_%s(%d)" % (ga, gz, ps)
                          for (ga, gz), ps in sorted(dsp_group_ps.get(cname, {}).items()))

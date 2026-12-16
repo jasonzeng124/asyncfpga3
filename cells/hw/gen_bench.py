@@ -169,9 +169,13 @@ _RESERVED = {
 }
 
 
+def _needs_prefix(s):
+    return s in _RESERVED or not s[:1].isalpha() or (s.startswith("p_") and _needs_prefix(s[2:]))
+
+
 def portname(name):
     s = re.sub(r"[^A-Za-z0-9_]", "_", name)
-    return "p_" + s if s in _RESERVED or not s[:1].isalpha() else s
+    return "p_" + s if _needs_prefix(s) else s
 
 
 def host_mem_lines(mems):

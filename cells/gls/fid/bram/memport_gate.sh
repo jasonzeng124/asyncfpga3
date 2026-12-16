@@ -20,6 +20,7 @@ export GLS_SDF_FIELD=band GLS_SDF_BAND=0.288 GLS_SDF_BAND_CELL=${BAND_CELL:-CARR
 for kv in "$@"; do export "${kv?}"; done
 "$R/research/tools/compile_slot.sh" "$G/ps/build_ps.sh" "$HW" "$W/run" "" bit > "$W/build.log" 2>&1
 cd "$W/run"
+"$R/research/tools/compile_slot.sh" iverilog -gspecify -I. -o gate.vvp "$G/tb_gate.v" netlist.v "$G/prims.v" "$G/ps/$PS_HOST" > gate_build.log 2>&1 || true
 vvp gate.vvp > gate.log 2>&1 || true
 echo "gate: $(grep -c ANNOTATE_DONE gate.log) ANNOTATE_DONE, $(grep -ci 'warning' gate.log) warning line(s), $(grep -ci 'error' gate.log) error line(s)"
 rm -f gate.vvp

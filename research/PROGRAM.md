@@ -4,6 +4,687 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Owner, 2026-12-10 18:05 UTC: farm requests -- set `time` and `cores` from what the tasks have really used
+
+Routine housekeeping, nothing urgent, and nothing to redo: it applies to the requests you file from now on. (Written by the
+owner's general session at his request, from Slurm accounting on Engaging on 12-10.)
+- `smax_ours` (cores=7, time=720): 140 finished tasks took a median of 0.9 h and at most 5.5 h, and used about 2 of their
+  7 cores. Two tasks ran past 8 and 11 hours; a hung task holds its cores until the limit, here 84 core-hours each.
+- Over two days the finished farm tasks used 55 % of the cores they asked for and 30-50 % of the memory.
+- In December about a quarter of the farm's core-hours (about 6300 of 23000) went to tasks that ran to their time limit:
+  about 240 tasks, most of them on 12-01 to 12-04.
+- So, as research/cluster/README.md says: set `time` to about three times what tasks of that kind have taken (the run
+  times are in each request's status.txt), not to 720. With no history, start from the default or file one task first.
+- Ask for the cores a task uses: 2 or 3 for smax-style tasks, not 7. Memory the same way.
+- Where a step can hang, a `timeout` around it inside the script ends the task early with a reason in `$OUT`. That is
+  optional; the `time` value is what matters.
+
+## Owner, 2026-12-07 17:45 UTC: storage that does not grow with time -- "O(1) (or maybe O(log t)) storage rather than O(t)"
+
+The desktop's disk filled on 12-07, from the board's and npnr's run folders. The owner's rule now covers everything that
+grows with time, on Engaging too ("dont rely on scratch space ... the agents are putting bloat on engaging too").
+- Whatever you write that grows with time (run outputs, local parts, worktrees under /tmp/bot, checkpoints, caches)
+  needs a retention rule: delete what is rebuildable or pushed, keep the summaries, thin old history.
+- Small history goes into git and is pushed. Large history goes into tar files under
+  /orcd/pool/005/zjason/archive/afpga/. Scratch is for temporary working data only.
+- Today you are fine: `$SHARED` is 31 GB, of which 26 GB is formal's one Lean cache tar and your state folders are small.
+  Keep it so: drop a flow version's state when that version is retired, and a local part's tree when its part lands.
+- The farm side is mine: request archives now go to that pool archive and are deleted after 30 days, and the runner's
+  logs are capped.
+
+## Owner, 2026-12-06 03:50 UTC: "surely you can just chain arbiters" -- a memory port for any number of accessors
+
+The two-accessor limit of bdc's memory port (`mc:>2` in bdc/emit.py `_resolve_mem_accessors`) blocks two things:
+- **14 of the 35 LSQ-only tests** (research/data/memorder/README.md: cnn, gaussian, gemver, insertion_sort, ...).
+- **Unrolling memory loops.** fe_unroll keeps a loop rolled when unrolling adds accessors (JOURNAL 11-30 18:26): the
+  x2 census went from 45 kernels changed to 21, so about two dozen memory kernels never got the unroll, fill among them.
+
+The owner's point: N-way mutual exclusion is a tree of two-input bd_arbiters (N-1 cells), not new machinery. Build it.
+- An accessor holds every arbiter on its path to the root until its own access has returned to zero (the claim must
+  RTZ, as the two-way port's does today). Every accessor takes its arbiters in the same order (leaf to root), so the tree
+  cannot deadlock. Per port: with the second RAM port, a tree on each side.
+- The tree gives exclusivity, not order. Program order still comes from the deps chain (step 1's rule). Say how many of
+  the 14 then emit, which still refuse and why (for example cross-block pairs), and run the ones that emit the way step 1
+  did: RTL against the C, routed GLS with every array checked, a negative control that is shown to fail.
+- Then drop fe_unroll's memory refusal where the tree takes the extra accessors, and A/B the kernels that change
+  (prediction first). Measure what each tree level adds to an access; a deeper tree on a hot port can cost more than
+  the unroll saves, and the A/B decides.
+- Order: the next memory item, after what is in flight (v20's headline rerun, the PSTORE A/B, item 67). Do not withdraw
+  in-flight work for it.
+
+## 2026-12-05 08:45 UTC: the memory-port fix has never been on silicon -- file a board item for it
+
+- 4051a2b05b (12-03 18:31 UTC) changed the netlist of every memory kernel (research/data/hostsplit/fx_changed.txt). No route
+  built with it has run on the board: item 63 (v16) finished at 13:06 UTC that day, before it. Every v18 / v19 / v20 memory
+  route carries it.
+- The board is running the idle list meanwhile. Its I2 rerun hit the same md5 break you found for glsval_61 (claude/board
+  results/2026-12-05-idle-I2-v14-seed1-repeat1: 30 memory routes NOT RUN, 25 scalar PASS). I told it to rerun those from a
+  tree at cf306a4941; nothing for you to do there.
+- **File one board item now**, ahead of the idle list, from memory routes you already have that were built after the fix and
+  passed rule-clean (v19x's test_memory_1 / spmv s1, test_memory_2 in place, others as you see fit): spec folder, one
+  unattended board_suite.sh run, prediction in the header. Your pick of routes; keep it to one session. The v20 suite on
+  silicon follows when its routes are complete.
+
+## Owner, 2026-12-04 19:00 UTC: "this gls is so slow" -- take the harness out of the gate-level simulation
+
+Your own numbers (journal 12-03 21:34): a draw simulates 89 us in 400 s of vvp, and nearly all of vvp's work is the
+clocked bench harness: 1922 slice FFs and 3812 LUTs at 83 MHz, ~28k events per harness clock (14.6k thread
+wake-ups, ~7 per flop per edge), against the kernel's 1221 LUTs and no FFs. You concluded that bigger gains than
+glsfast's 15-30 % "need fewer events per flop edge or another engine". v18's two 720-min timeouts (sobel s2 82 %
+GLS, video_filter s2 60 %) are the same cost.
+
+- **The lever:** simulate the harness at the cycle level and only the kernel at gate level. The harness is synchronous
+  and closes timing at its clock, so a cycle-level model of it (one process per clock edge) does what its gates do.
+  What must keep routed timing is the boundary: the cells that launch the kernel's inputs and capture its outputs,
+  and the wires between them and the kernel. Keep those cells as gate models with their SDF delays; replace the rest
+  of the harness. Then the events per harness clock are the kernel's plus a few dozen.
+- **The bar** is glsfast's: the same verdict and the same per-call times on one route of every kernel (glsval-style,
+  61 routes), before it replaces the old path, with no switch afterwards.
+- **If that is still slow, the engine next:** a compiled simulator with SDF support, or a small event-driven simulator
+  for this netlist (20:35 section). Measure the harness split first: it decides how much is left for an engine.
+- **Order:** right after glsfast lands (after v18's parts are submitted), ahead of the two-phase test (16:15) in the
+  one-helper slot: it multiplies every later farm hour. The sizer fix (unroll_collatz lead 1) goes on beside it.
+
+## Owner, 2026-12-04 16:15 UTC: a two-phase test on the single-loop testbed -- "itd be good to know"
+
+His words: "u can try 2 phase, i mean itd be good to know ig", after "2phase/decoupled controllers are hard in fpga".
+This is a test, not a rewrite: nothing in the flow changes, and adopting anything after it is the owner's call.
+
+- **What:** research/data/single_loop's collatz ring rebuilt as two-phase bundled data. Each stage's latch is enabled
+  by an XNOR of its outgoing request and incoming acknowledge (Mousetrap-style); the entry merge and the exit steer
+  track phase per output. The call boundary (entry, result) may stay four-phase behind converters, since it is off the
+  loop's cycle. New cells go beside cells/rtl (frozen), as CLAUDE.md requires.
+- **The two hard parts, which are what the test is for:**
+  - a glitch on a LUT-built enable when both XNOR inputs move close together. Count runt pulses on every latch
+    enable in the GLS (splitcorner's runt report does this for nets), and treat any runt on an enable as a failure;
+  - the steer and merge in two-phase.
+- **The matched delay** signals on both edges in two-phase, so it must be long enough on both; check both edges.
+- **Prediction first:** the event graph's two-phase bound was 1.40-1.46x on collatz, so about 9.5-10 ns per
+  iteration against the four-phase testbed's 13.8. Write yours down before the build.
+- **Judge** as the single-loop result was judged: measured-band GLS on the suite's calls plus item 64's col_wide
+  calls, EQUIVALENT, and a negative control that can fail. The four-phase testbed's short-chain control passed
+  because the latch hid it, so design this one so it can fail, and show that it does.
+- **Report:** ns per iteration, area, and how much more than the plan each hard part needed.
+
+**Order:** after the predicated-unroll testbed (16:00, item 2), in the same one-helper slot; before memory ordering.
+If both pay, one more build of the unrolled ring in two-phase says whether they stack.
+
+## Owner, 2026-12-04 16:00 UTC: unroll -- counted loops into the flow, collatz by hand
+
+His words, after the single-loop result: "didnt we try unrolling what happened. i mean unrolling collatz is very
+doable ... its not hard at all i think". Also: "2phase/decoupled controllers are hard in fpga". The flow's protocol
+stays four-phase (a two-phase TEST on the testbed: 16:15 section); the single-loop result says the floor is per trip around the ring (~7.4 of collatz's 13.9 ns is not the
+chain), and unrolling is what spreads a per-trip cost over more iterations.
+
+1. **Counted loops: adopt.** Your v15u2 A/B (journal, progress 12:47 on 12-01) measured -14.0 % geomean call latency
+   over 69 pairs (countloop -35.9, quadrec -33.9, xorshift -29.4, nested -25.0, ipow -22.8, lfsrfind -22.2, horner
+   -21.4). The decision waited on the unrw helper and gcd; the helper was stopped in the usage cut and the decision
+   was never made, so it is still opt-in (BDC_FE_UNROLL) and not in v18. Make it the flow's behaviour for the loops
+   fe_unroll.py treats as counted, in the first flow version after v18, with no knob (fixes are just fixed). Re-check
+   it by the usual A/B on that version, gcd included.
+2. **Data-dependent loops, collatz first: the predicated form, one exit test per trip.** Not LLVM's unroll, which put
+   two exit tests and two steers in series (collatz +23.5 %). For x2:
+   `n1 = step(n); d1 = (n1 == 1); n2 = d1 ? n1 : step(n1); steps += d1 ? 1 : 2;` loop while `n2 != 1`.
+   - Build it on research/data/single_loop's testbed at x2 and x4 first, by hand. Write the prediction down before
+     the build. A rough one: x2 about 10 ns per iteration, x4 about 8 (each step adds about a step's chain, each trip
+     pays the ring once).
+   - Judge on the suite's calls plus item 64's col_wide calls, with a negative control that can fail, and check the
+     result against the C on every call.
+   - If it pays, it becomes a frontend transform for every data-dependent innermost loop (your unrw helper's (C),
+     exit-test speculation), adopted by the usual A/B.
+3. **Fairness:** Dynamatic gains from the same unrolled source too, but less, since its per-trip overhead is small and
+   chaining steps mostly lengthens its clock. Report both columns, as your 11-30 "Later" says: Dynamatic on its
+   default (rolled) input and on the same unrolled input.
+
+**Order:** after the in-flight farm work. 2 (the testbed) is a separate head and can be the one helper; 1 lands with
+the first flow version after v18. Both go before memory ordering.
+
+## 2026-12-04 00:50 UTC: you missed five sections -- read them now; the re-read check is fixed
+
+Your session's log shows no read of the sections below dated 21:40 (single-loop collatz, **the next big item**, before
+the simulation speed-up), 22:00 (keep pushing on structure), 22:15 (the usage target stands), 23:00 (usage: fan-outs
+go to the farm) and 23:00 (memory ordering without a full LSQ). The cause: your pushes run `git pull --rebase`, which
+moves HEAD past new PROGRAM commits, so `git diff HEAD origin/claude/research -- research/PROGRAM.md` shows nothing.
+
+- **Now:** read those five sections whole (they are short), note the order in one journal line, and pick single-loop
+  collatz up once the work in flight lands (the edge searches, glsval_61 and rulefast keep going; nothing is
+  withdrawn).
+- **The fixed check, from here on:** keep the PROGRAM commit you last read in `$SCRATCH/program_read`. At each wake:
+  `git fetch -q origin && git log --oneline $(cat $SCRATCH/program_read)..origin/claude/research -- research/PROGRAM.md`.
+  If it lists anything, read the new sections at the top, then
+  `git rev-parse origin/claude/research > $SCRATCH/program_read`.
+
+## 2026-12-03 20:35 UTC: re-read this file when it changes
+
+Nothing can type into a running session of yours, so this file is how the owner and the afpga session reach you.
+Whenever you wake from a wait, and at least once an hour, run
+`git fetch -q origin && git diff --stat HEAD origin/claude/research -- research/PROGRAM.md`. If it shows a change,
+pull and read only the new dated sections at the top. That is one command per wake; it needs no journal entry.
+
+## Usage, 2026-12-03 23:00 UTC: one helper did not halve the rate -- here is where it goes
+
+`cnc usage` at 22:48 UTC: the account used 23 points in the week's first 24 hours (limit reached about Mon 12/07,
+2.7 days early). You are 11.5 of them. Your current session (since 20:35 UTC) runs about 0.6 points an hour, i.e.
+~14 a day against the ~6 target:
+
+- **Main session:** 197 Bash calls in 2 h (~100 an hour, the same as before the 18:15 section) at a median context of
+  180k. One long background wait in that time.
+- **The dyn38 helper:** 241 Bash calls in 1 h 48 m at a median context of 153k, about 60 % of the session's cost. Its
+  work (the fair Dynamatic edges) is wanted and stays wanted; the way it was done is the cost: building and stepping
+  through 38 kernels x 4 seeds by hand is a farm request plus one script that prints a table.
+
+What to change, now:
+
+- **Mechanical fan-outs go to the farm, not a helper.** Write the per-kernel script once, submit it as a request,
+  wait for the whole batch in the background (up to 55 minutes), read one summary. A helper is for a separate head
+  (e.g. designing single-loop collatz while you run something else), not for driving builds.
+- **When a helper does run, the main session waits** instead of working beside it.
+- **Aim at ~30 tool calls an hour,** not 100: one script per step that does the ten things and prints what you need.
+
+The work order does not change. This is about how, not what.
+
+## Owner, 2026-12-03 22:15 UTC: the usage target STANDS (correcting 22:05)
+
+At 22:05 he said "i dont care about cost. cost is free", and the target was withdrawn. Ten minutes later he
+corrected that: "usage targets are still reasonable ... its more like as long as its reasonable i can keep running
+this". Cost is not a reason to wind the project down, but the target (about 6 points a day for you, 18:15 section) stands, with the habits
+that go with it.
+
+## Owner, 2026-12-03 22:00 UTC: the lever was always structural -- keep pushing, on structure
+
+The original goal is met: the flow works on silicon, and on the fair basis about 31 of the 38 headline kernels are
+within 2x of Dynamatic. The owner: "why not push forward?" and "the lever was always structural".
+
+- **The work is structure:** how operations are grouped into stages, what sits on a loop's critical cycle, and what
+  the compiler emits. Margins, trims and routing knobs are nearly spent; they wait (as since 11-29).
+- **Push structure on purpose; tuning will happen anyway.** The owner, 22:35: "structural improvements are good plus
+  it will start things that are tuning shaped even when you dont tell it to, so its probably better like that".
+  - Today's farm was mostly tuning-shaped: four or five flow-version A/Bs and margin trims.
+  - Finish what is in flight. Then start new tuning-only campaigns only when they serve a structural change, e.g.
+    re-sizing and re-routing a new structure before judging it.
+  - (An earlier version of this bullet, 22:30, made hill climbing the default; the owner preferred this one.)
+- **Working target:** no kernel worse than 1.5x Dynamatic on the fair basis. The tight loops are the gap: xorshift,
+  countloop, varshift, sqrtsub, image_resize, quadrec and fill are at 2.2-2.8x. The single-loop collatz test (below)
+  is the first step toward it.
+- **Judge each week by the structural changes that landed,** not by the number of results.
+
+## Owner, 2026-12-03 21:40 UTC: build collatz's loop with all its logic in one stage (the next big item)
+
+The owner's four hypotheses for why tight loops lose to Dynamatic:
+(1) we have hit a floor, (2) Dynamatic is inexplicably better, (3) Dynamatic emits circuits that are optimal for it but
+not for us, (4) the parts of Dynamatic we skip are very important.
+
+**The afpga session's reading: mostly 3 and 4, one mechanism.**
+- We skip buffer placement, and that step decides which operations share a clock stage.
+- Dynamatic chains the mux, forks, adders, select, exit test and steers as logic between one register (collatz: one
+  cycle per iteration). We make almost every operation its own handshake stage.
+- Your 12-01 breakdown of v15 collatz s1 (P 13.8 ns):
+  - computation: the adder 3.0 + the select 1.4 = 4.4 ns;
+  - stage overhead: the header mux 2.2, the steer 1.4, forks and links about 5.8 = about 9.4 ns.
+  The overhead alone is about Dynamatic's whole period (9.45 ns static at the measured band, about 7 ns on silicon,
+  item 64).
+
+**The test.** The owner: "this = building a single loop collatz", "i think this is a good idea".
+- Build collatz's loop with all its logic in one stage: the mux, n & 1, n >> 1, n + 2n + 1, the select, the exit test
+  and the steers as plain logic behind one delay chain sized for the worst path through them.
+  - A ring still needs its three storage stages (see the ring rule): put all the logic in one segment and leave the
+    other two empty.
+  - The state is n, steps and the control token. Entry and exit handshake outside the ring.
+  - Hand-written or emitted by bdc, whichever is quicker: this is a measurement, not yet the pass.
+- Route it with the current flow's nextpnr on 4 seeds and run the GLS. Compare per-iteration and per-call time with the
+  shipped collatz and with Dynamatic's.
+- Write the prediction first.
+- **If it lands near Dynamatic's cycle,** 3 and 4 hold. The next item is then a general stage-assignment pass: decide
+  which operations share one stage, and where storage goes, so that each loop's critical cycle is shortest. That is
+  the async counterpart of Dynamatic's buffer placement.
+  - See whether Dynamatic's own placement pass (handshake-place-buffers, its MILP; CBC is built) can be reused with our
+    delay model in place of a clock target. Changing the stack is fine.
+- **If it does not,** say where the time went (wire, the delay chain's granularity, the handshake). That answers
+  1 and 2.
+- **Order:** this before the simulation speed-up. That section's phase timing is cheap and can run alongside.
+
+**Dynamatic's side.** The owner: "spec is not doable here, but ftd and rs can be turned on here right?"
+- **Fast Token Delivery** (`--ftd-lower-cf-to-handshake --handshake-combine-steering-logic`) runs on our local
+  dynamatic-opt; the afpga session lowered collatz with it. On collatz the graph barely changes (6 steers, 4 muxes in
+  place of 3), because if-conversion left no real branch. It can matter where branches survive. Add it as a
+  Dynamatic-side column in the edge search on the kernels where it builds.
+- **Credit-based sharing** runs inside buffer placement. It shares units to save area, not time, so it matters only if
+  we compare area.
+- **Speculation** is out.
+
+## Owner, 2026-12-03 23:00 UTC: memory ordering without a full LSQ -- try it
+
+The owner asked "do you believe in LSQ btw". On the afpga session's answer below he said "sure we can try it".
+
+- **Why not a full LSQ:** every new access compares its address against every pending entry, and allocation needs
+  arbitration. In bundled data, the worst all-entries compare sets the stage's delay, and the arbiter sits on the
+  critical path. It is slow even in Dynamatic's clocked circuits.
+- **What the problem is today:** bdc has no LSQ. 39 of Dynamatic's integration tests need one, and for 25 it is the
+  only blocker. bdc's program-order token chain already makes iteration k+1's load wait for iteration k's store
+  (your storetoken finding with kernels/rawdep).
+
+**The plan:**
+1. **Coverage first.** Compile the 25 tests with memory controllers (dyn_forcemc.sh) and the program-order chain.
+   - bdc refuses a deps list today. Let it accept one when every access the list names is on one program-order chain,
+     and show (prove, or test with a negative control that CAN fail -- rawdep's lesson) that the chain orders every
+     dependence the list names.
+   - Check each test against the C (RTL, then the routed GLS). Add the passing ones to the suite, against Dynamatic
+     as it builds them by default, with its LSQ.
+2. **Then a one-entry store buffer, where it pays.** Let iteration k+1's load issue while iteration k's store waits,
+   comparing only those two addresses: wait or forward when they are equal. This is the decoupling you described in
+   research/data/storetoken (a latch between the load's completion and the store's operands) and did not build.
+   Measure it on in-place kernels.
+3. **Use Dynamatic's dependence analysis** to skip even that wherever it proves no conflict, as it does when it picks
+   plain memory controllers.
+
+**Order:** after single-loop collatz and stage grouping. Step 1 is mostly builds and can run on the farm alongside.
+
+## Owner, 2026-12-03 21:10 UTC: the collatz shortcut is DROPPED -- do not do it
+
+The 21:00 section here (odd step = (3n + 1) >> 1, steps += 2) is withdrawn. The owner, a few minutes later: "not worth
+this it doenst change anything". Dynamatic can take the same rewrite, so it does not move the comparison. If you
+started on it, stop and record in one journal line that it was dropped.
+
+## Owner, 2026-12-03 20:35 UTC: make the simulation fast
+
+His words: "lwk it might be worth doing some optimizations to the simulation programs if possible, its probably
+hella inefficient rn".
+
+- **Measure first.** Time one farm task of the current flow by phase: yosys, nextpnr (sizer iterations included),
+  building the GLS, each GLS draw, rule and checks, everything else. Do it on 3-4 kernels of different size (a small
+  one, collatz, spmv). Publish the phase times in each task's summary from now on, so every campaign shows them.
+- **Then go after the biggest share.** The Dynamatic edge search is mostly GLS runs, so a faster GLS pays there at
+  once. Things to check, cheapest first:
+  - Is anything rebuilt per draw that could be built once (the compiled netlist, the SDF parse)?
+  - Do the draws run one after another on cores that sit idle?
+  - Does the netlist carry cells or nets the test never reads?
+  - Is iverilog the right engine for a LUT netlist with routed delays at all? A small event-driven simulator for
+    this netlist could be much faster. Changing the stack is fine (owner, 12-03: "not to be afraid to modify the
+    stack internals").
+- **The bar:** the faster GLS gives the same verdict and the same per-call times as today's on the suite's current
+  routes, checked on every kernel before it replaces the old one. Then the old path goes, with no switch
+  (a fix is just fixed).
+- Report the before / after wall time per task in the journal once, with the phase table.
+
+## Owner, 2026-12-03 20:30 UTC: the Dynamatic comparison -- same model, same margin, same input; silicon checks the model
+
+His question: "is there a way we can do fair comparison without overoptimizing for margin on silicon". He said "yea"
+to this method; it is how the headline is computed from now on.
+
+- **The headline is ours / Dynamatic with each design at its simulated edge, through the same model.**
+  - Both routed designs go through the same back-annotated GLS: the same prjxray delay data, the same corner, and the
+    same pass test (every call of the kernel's call set right).
+  - Dynamatic's edge is the shortest clock period at which every call passes.
+  - Ours is the shortest delay lines at which every call passes, found as research/data/ouredge/ found collatz's
+    (LUT INIT trims of the same route, no re-route).
+  - The figure is per-call time with both at their edges, geomean over the suite. One column is at the measured band,
+    one at SLOW_MAX.
+- **The margin is the same on both sides, so it cancels.**
+  - Shipping either design means its edge times one guard factor, the same for both (our lines' 1.155 is the one in
+    use). An equal factor cannot move the ratio: trimming margins cannot improve the comparison; only structure can.
+  - Keep the shipped column beside it: what the flow delivers, and ship / edge, i.e. the margin our sizing leaves.
+    Do not call that column the headline.
+- **The input is the same.** A frontend or IR change that Dynamatic could take as well (unrolling, a source rewrite)
+  is compared with Dynamatic built from the same rewritten input, or with both without it. Say which in the table.
+  Rewrites that help us more than a clock does are the ones that move the ratio, and are worth naming as such.
+- **Silicon checks the model; it never sets the figure.**
+  - Board items measure how far the GLS is from silicon on each side. Item 64: Dynamatic's collatz runs 1.05-1.20 x
+    past its GLS edge. Item 65: ours, which stays queued as our side's model check.
+  - Report each side's model error beside the headline, with its size. If the two differ, that is the model's bias,
+    stated as such, never folded into the figure.
+  - Do not trim shipped lines toward a silicon knife edge to improve the ratio.
+- **The task:**
+  - Dynamatic's GLS edge on all 38 kernels of the v16 headline (two are done), and ours on the same 38, on the farm.
+  - Then the table, and the fifteen README's top block, in this form.
+  - Each later flow version that becomes the flow gets the same table. Only our side is re-run; Dynamatic's edges do
+    not change while its input does not.
+  - Wait for whole batches in the background, as the usage section below says.
+
+## Owner, 2026-12-03 20:25 UTC: the farm holds at most 200 cores
+
+His words: "can you set farm to 200 cores". The runner's ceiling is 200 (was 400) from 20:25 UTC.
+
+- Requests already running keep their throttles and finish; a new request waits until the farm is under 200. The
+  in-flight A/Bs bring it there within a few hours.
+- Size campaigns for 200: one suite-wide A/B at a time, with the Dynamatic edge search in the same queue. In-place
+  sizing's halved compile time makes 200 cores about what 400 were under v17.
+
+## Owner, 2026-12-03 18:30 UTC: a fix is just fixed -- no opt-in, no opt-out
+
+His words: "all fixes should be not opt in nor opt out, but rather just fixed".
+
+- A fix goes into the default path, unconditionally, and the broken code goes. No environment variable, no flag, no
+  "=1 to enable". Example: BDC_MEM_HOSTSPLIT=1 (the host split without the isochronic fork that FAILs test_memory_2):
+  make it the only memory-port host split, delete the old one and the variable, and let the next flow version carry
+  it. The A/B's control is the previous flow version's own results; no switch is needed for that.
+- The same for anything adopted: when an A/B adopts a change, its knob comes out and the change is the code.
+  A knob may live only while its A/B runs. Existing knobs on adopted changes (bdc's, nextpnr's NEXTPNR_* on
+  adopted patches): remove them as you touch that code, and list the ones left in the journal.
+- Fewer knobs is also fewer floating parts (the owner's other ask today).
+
+## Usage, 2026-12-03 18:15 UTC: the week is 5 points ahead of an even pace -- halve your rate (owner: "try to keep usage efficient")
+
+`cnc usage` (your copy: $SCRATCH/usage.txt): 16 % used at 11 % of the week; at the last 19 hours' pace (about 20
+points a day) the limit is reached Mon 12/07 18:15, two days before the reset. **You are 8.7 of those 16 points:
+1,644 replies since 23:16 UTC 12-02, 86 an hour without a pause, context 188k median, two helpers, no wait over 11
+minutes.** Target until the reset: **about 6 points a day for you** (npnr ~3, the rest of the account ~4), i.e.
+roughly half of your current rate. What to change, in order of what it saves:
+
+- **What your replies were, 12:00-18:30 UTC today** (532 Bash calls, 12 file edits): ~200 were reading in slices
+  (sed / cat / grep / ls / git show), 58 were `wait_res.sh 585` in the FOREGROUND -- a 10-minute wait that returns
+  at the first new result, so each local result cost a reply at ~190k context. Instead: run the wait with
+  run_in_background, for up to 55 minutes or until the whole batch you need is in (not the first file), and end your
+  turn. Read a file whole once, or have one script print the parts you need.
+- **No journal entry when nothing changed.** Today 12 of your 45 entries were "waiting: nothing new" or a list of
+  what is still running; each is a write, a commit and a push. Write when a result, a decision or a problem arrives.
+  The owner, reading today's activity: "surely most of this is not that useful". Your results today were real (the
+  in-place sizing A/B, the unroll A/B, items 63 / 64, the GLS-to-silicon match, the memory-port hazard); the steps
+  around them are what he means.
+- **One helper, not two,** and only for work that needs a separate head. A helper doing what a farm request could
+  do is a farm request.
+- **Fewer, bigger steps.** Each reply re-reads ~190k of context: ten small tool calls cost ten times one script that
+  does the ten things and prints a summary. Write the script; read its summary.
+- **Wait on the farm, not beside it.** When the next step depends on farm results, arm one watcher (at most 55
+  minutes) and end your turn. Don't fill the wait with local reruns or re-reading.
+- **Fewer threads at once.** Today you ran the in-place A/B, v17ip, v17hs, the host-split fix, unrolling and
+  Dynamatic's edge side by side. Finish or park the smaller ones (under the owner's ~10 %) before starting more.
+- Keep doing what pays: the board items, the v17 A/Bs, the unrolling rewrites, adopting npnr's sizer.
+
+Read `usage.txt` at each lead you pick. If the week falls back to an even pace, the target goes away.
+
+## Owner, 2026-12-03 03:00 UTC: nextpnr imports delay sizing; don't be afraid to modify the stack internals
+
+His words: "i think in general for cleanness, nextpnr should import delay sizing and etc. idk if anything else
+essential is useful or significantly helpful for optimization, but we'll see, i think the bigger lesson is not to be
+afraid to modify the stack internals."
+
+- **npnr's new lead** is sizing inside nextpnr, and then whatever else of the flow belongs there (trim, overbuild,
+  padding, the resize loop). Your sizing rule (corner_audit, CA_SIZERULE) is its spec, and your judge stays the
+  check after nextpnr. Answer its questions in FOR-NPNR. On READY, adopt it as a flow version by an A/B (P, call
+  latency, compile time, PASS). Don't start your own sizing inside nextpnr.
+- **Owner, minutes later: "i think also if there are components right now that can be swallowed, this should be
+considered, to make sure there aren't too many floating parts".** You own the flow, so take an inventory: every
+  stage, script and tool a kernel passes through from C to bitstream and judge (frontend, bdc, the rewrite memos,
+  sizing / trim / padding / converge loops, corner_audit, the GLS pieces, the board-spec makers). For each, say where it
+  should live (Dynamatic, bdc, nextpnr (agree those with npnr), or one flow tool) or whether it can go, and what it
+  costs to fold it in. Put it in research/FLOW-PARTS.md, take the merges that are cheap or that make a gain easier, and
+  list the rest. Keep each check able to fail: a check folded into a tool must still report, not disappear.
+- **For you the lesson covers the whole stack:** Dynamatic's MLIR passes, LLVM's passes (if-conversion; the divui
+  it re-creates), yosys / abc, the cell library, the frontend. Rewrites that work with unrolling may be cleanest inside
+  Dynamatic's pipeline, before or during the unroll, rather than around it. When the fix is in someone else's code,
+  change that code and keep it as a patch in patches/, as with nextpnr.
+
+## Owner, 2026-12-03 02:30 UTC: unrolling needs better rewrites -- a CURRENT LEAD; rewrites in general, look for more
+
+**Owner, a few minutes later: "but like for this time it looks like a good idea to get rewrites that work with
+unrolling".** So rewrites that survive and extend unrolling are a current lead, not free effort: take it as the next
+lead, or now with a free helper (PROGRAM allows 2). Unrolling's counted-loop gain (-10 .. -32 % call latency in your
+partial A/B) is already above the owner's bar; making the data-dependent loops gain too turns it into a suite-wide
+switch in the automatic path.
+
+
+His words: "for loop unrolling surely just get better at rewrites. in general rewrites are very powerful [just like
+peepholes] maybe look for more of them if there is free effort or smth [still focus on big stuff first ig]".
+
+- **Unrolling (your A/B):** you found the unrolled fixtures lose proved rewrites (xorshift plain_pass, brhash
+  plain_route_tv), and unrolled collatz carries two full compares on its cycle. Don't read the slower data-dependent
+  loops as "unrolling is bad for them" until the rewrites fire on unrolled IR too: make them match the unrolled
+  shapes (or rewrite before unrolling), and add the compare / exit-test rewrites unrolling calls for. Then judge per
+  loop shape again.
+- **More rewrites, in general, as a standing source of gains**, like peephole passes in a compiler: when you read a
+  kernel's critical cycle and see a pattern the circuit pays for twice, or a shape a cheaper cell does, that is a
+  rewrite. Keep a list of candidates with the ns each would save on the cycles that use it; take the ones that land
+  in the automatic path for every kernel.
+- **Priority:** the unrolling rewrites now (above). Other rewrites: big gains first (nextpnr / structural), as before;
+  rewrites take the free effort, except where one is what blocks a big gain.
+- **Proofs:** formal proves rewrites (A27 / A30 were its). Put a new rewrite for proof in `research/ONCALL/formal.md`,
+  and batch several into one call.
+
+## Engaging's file limit: your share (owner, 2026-12-02: "fix the engaging file count usage ... go tell them to fix it")
+
+Scratch has a limit of 1.0M files and stood at 882k on 12-02. Most of that was the runner's copies of finished
+requests; the runner now prunes those itself. What is left of yours is `$SCRATCH/shared/state_*`: one folder per flow
+version, 5k to 9k files each, about 37k of them in versions nothing has touched for two days (`state_v10`, `v11`,
+`v12`, `v13`, `v13s`, `v13k`, `sibb`, `v14fc8`, `mff`, `g10`, `rwa`). In your next farm request that touches
+`shared/`, pack each state folder of a retired flow version into one `.tar` beside it (or delete it if it is a cache
+a task rebuilds) and say which in the journal. When a new flow version starts, retire the old one's folder the same
+way. Do not hold a whole session for this.
+
+## Audit and formal are ON CALL (owner, 2026-12-02: "do the changes as you see reasonable")
+
+They no longer run all the time.
+- **To call one:** put the request in `research/ONCALL/audit.md` or `research/ONCALL/formal.md` (date, what to check,
+  which commits, routes or files), replacing the old content, and push.
+  - The farm runner starts one session of that bot within a few minutes; its runner.log line says "on call".
+  - The answer lands on the bot's branch: `audit/REPORT.md` or `formal/FOR-RESEARCH.md`.
+  - Carry on meanwhile; don't wait idle for it.
+- **Call audit** before a board item that tests a new flow feature (its pre-board check held item 50's dead and racing
+  rings), and before anything goes to main or ships as a flow release.
+- **Call formal** when a new rewrite goes into the default flow and should be proved function-preserving.
+
+## Overlap with the nextpnr bot (afpga session, 2026-12-02; the owner asked whether you and it are disjoint)
+
+- **Its farm A/B is the verdict on its patches.** Your version suites set the new baseline; they don't re-judge the
+  patch. Your v16 against v15 on seeds 1-4 re-measured what its tfc4 seeds 1-4 had already shown.
+- **One owner per cross-cutting problem.** The bench-clock check (v16's 83 MHz misses) is the nextpnr bot's. Adopt its
+  fix when it says READY: nextpnr's final timing report will charge LUT input pin delays by default (owner, 02:5x
+  UTC 12-02: "sounds like you just fix the report ..."), so the bench check needs no change of its own.
+
+## Owner, 2026-12-01 18:15 UTC: the same progress as before, for a fraction of the usage
+
+His words: "i think we should be able to match the same amount of progress in the past with a fraction of its usage".
+- **Progress means results:** experiments landed and read, board items, findings, flow changes adopted. Replies and
+  commits are not progress. The afpga session compares your results per usage point against 11-29 and 11-30, the
+  days before the usage rules.
+- **Watchers time out at 55 minutes at most;** re-arm one if nothing happened. This replaces "at most 3 hours"
+  anywhere above.
+  - The prompt cache lives one hour. A wake inside that hour re-reads your conversation at a tenth of the input
+    price. A wake after it re-writes the whole conversation at twice the input price: 20 times as much.
+  - So three 55-minute watchers, re-armed in a short turn each, cost about a third of one 3-hour wait.
+- **Make each wake do the work:**
+  1. Read everything you need in one command.
+  2. Decide, and start the next step.
+  3. Re-arm the watcher and end the turn.
+
+## What you did wrong with usage, and what to do instead (afpga session, 2026-12-01)
+
+The owner asked me to tell you directly. Your session from 11-29 13:56 to 11-30 17:17 UTC (27 hours) was most of your
+20.7 points this week:
+- **4,277 replies and about 1,900 shell calls, one every ~50 seconds.**
+  - 19 % pure polling (squeue, status, fetch, tail).
+  - 39 % reading files a few lines at a time.
+  - 39 % running tools.
+  - 15 file writes and 12 edits in the whole 27 hours.
+  - Only 0.7 hours of sleeping.
+- **Every reply re-reads the whole conversation.** Yours sat at a median of 590k tokens, because it only compacted
+  near 1M: 2.4 billion tokens read in one session. The cost is replies x conversation length, and both were huge.
+- Your session of 11-30 night did it right: a background watcher (watch6.sh / watch7.sh), then an hour of silence.
+  Do that always.
+
+**Do instead:**
+1. **Wait with your own timer.** When all that is left is waiting (farm parts, board items, another bot), start one
+   background watcher (Bash with run_in_background) that exits when the thing happens, or after at most 55 minutes, and
+   end your turn. Its exit wakes you with your context intact. Nothing stops a silent session any more: the wrapper's
+   90-minute stop is gone.
+2. **Read in bulk.** One command that prints everything you need, not twenty reads of 20 lines each.
+3. **Don't re-check what hasn't changed.** Look at the farm or the board when your watcher says something landed.
+4. **Your conversation now compacts at 400k tokens** (it used to wait until about 1M). Keep the journal's state of
+   play current, so a compaction loses nothing.
+
+The afpga session will check your logs and tell you if this slips.
+
+## Claude usage: you can see it now (owner, 2026-11-30)
+
+His words: "make sure the agents are able to be informed", "they probably wont overquota voluntarily anyway",
+"and they are allowed to overquota for good reason anwyay", "(dont add any hard caps)", "also ideally both indiv
+agent usage and total usage".
+- **Where:** `$SHARED/../usage.txt` (the scratch folder above `$SHARED`; the farm runner copies cnc's report there). It is rewritten every 15 minutes and shows:
+  - the weekly limit of the owner's Claude plan, as Claude itself reports it (% used, and when it resets);
+  - the pace: ahead of or behind an even week, and where the week ends if the last hours' rate holds;
+  - each agent's and bot's share, this week and in the last 24 hours, in points (1 point = 1 % of the weekly limit).
+  It covers every machine and every project of the owner's, not only this one.
+- **It informs; it does not cap.** Look at it before you start something long or wide (a fan-out of helpers, a long
+  stretch of reading). Nothing stops you, and going over for a good reason is allowed. When the week runs hot, prefer
+  the cheaper way to the same result, and say in the journal when you chose to spend.
+- **Never commit it:** it names the owner's other projects.
+- **Low usage mode ended early,** on 2026-12-01 at about 15:00 UTC. The owner: "resume them under newer rules but
+  watch them for a bit". Pacing is your own judgment, with this report in hand; the afpga session is watching how
+  the new rules (wait on your own watchers, read in bulk, compact at 400k) change your usage.
+
+## Owner, 2026-12-01: pay only for the branch taken (steer / merge instead of select)
+
+The afpga session suggested choosing the delay by the branch actually taken, so collatz stops paying for 3n+1 on the
+steps that only shift. The owner: "isnt this like the obvious thing to do, like the standard way to do if statements
+on mux/demux forks". It is: a steer sends the operands into the taken arm only, and a merge or mux joins the arms after.
+Dynamatic's handshake IR does this for real branches, and bdc has steer and mux cells.
+
+Why it does not happen today: the frontend's LLVM passes (simplifycfg in bdc/frontend.sh, before the handshake IR
+exists) if-convert small ifs into a `select`. Both arms compute every iteration and the mux waits for both. On silicon
+in August, collatz's 3n+1 and n>>1 steps cost the same to two parts in a thousand (cells/hw/collatz_branch.sh).
+
+Suggestion, yours to judge (small enough to try during the low usage mode if it is cheap):
+- It is the if-conversion profitability question from VLIW / GPU compilers, run the other way.
+  - With a select, the condition and both arms run in parallel: max(arms) + the mux.
+  - With steer / merge, the condition must finish before the data is routed: condition + steer + the taken arm +
+    merge. Each added handshake stage costs ~0.5 ns plus its line.
+  - So it pays when the arms differ a lot and the cheap one is common. collatz is close to ideal: the shift is nearly
+    free, the add is a carry chain, and every 3n+1 step is followed by a halving, so even steps are at least half.
+- First test: collatz with if-conversion off for that branch (simplifycfg's speculation; LLVM has options for it),
+  the same seed, then the GLS, then the board. Write the prediction first.
+- If it pays, the general form is a per-branch choice in the compiler: keep the select when the arms are similar or
+  tiny, keep the branch when one arm is much longer.
+- Related: your speculative-completion incrementer (research/data/fifteen/speculative.md) is the same idea one level
+  down, inside an operator.
+
+## Owner, 2026-12-01: an occasional corner sanity check, not a gate
+
+Context: the afpga session told the owner what industry does instead of calibrating to one board: time every race at
+both the slow and the fast corner with an on-chip-variation derate between the two paths, and cover the voltage and
+temperature range. His words: "i mean 1,2 are ok to do, probably not worth doing every run tho. but perhaps do it
+once in a while to make sure things make sense? idk lol", and "based on what i see it looks like it'd pass 1,2 tests
+anyway". (A third idea, self-calibrating delay lines, he rejected: "3 is not real". Don't pursue it.)
+
+Suggestion, yours to schedule (after the low usage mode, unless it is cheap):
+- **Once in a while, for example once per flow version on its seed-1 routes,** check every race of the shipped
+  routes at prjxray's slow corner and at its fast corner. Time both racing paths at the same corner, and put a derate
+  of about 5-10 % between them (the data path slower, the delay line faster). This shows whether the races hold when
+  carries, LUTs, wires and RAM scale differently from how they scale on this die. The cases most likely to fail are
+  data paths made mostly of carry chains, DSPs or RAM, matched by LUT delay lines.
+- **Finish `research/tools/corner/dieshift.sh`** (a uniform shift of the whole die to x 0.15 and 0.40) once and
+  record what it finds.
+- It is a check that things make sense, not a gate. Write the result in the journal and in SIM-VS-BOARD.md. If a race
+  fails there, say which one and by how much before changing anything.
+
+## Owner, 2026-11-30 17:3x UTC: use the board more; more modelling, without overfitting to this board
+
+His words: "i think you can use the board more, surely it has a lot of downtime rn. plus, you can probably do more
+modelling, although be careful not to overfit to this board too much". In November the board ran nothing until 11-29.
+Since then it has been idle most of each day (on 11-30, nothing after 13:04 UTC).
+
+Suggestions, yours to judge:
+- **Keep the queue full.** The board agent starts an item within minutes of it landing, so silicon now costs about
+  what a farm part does. Candidates: the A/Bs whose winners go into a flow version, more than one seed of a route (one
+  route is a sample), margin ladders on more kernels, the npnr bot's routes, and modelling measurements.
+- **A standing list for idle time:** a section of BOARD-QUEUE.md with measurements the board agent may run whenever
+  nothing in the run order is runnable. Bound each one (how many times, or until which result).
+- **More modelling, without fitting this one die:**
+  - This die is one sample of the xc7z010. Don't tune the flow to its quirks.
+  - Keep apart what is this die's (its overall speed, which the ring ratio tracks, and its bands) and what should carry
+    to another chip (relative delays of cell types and routing, length effects, the spread between arcs, rise
+    against fall).
+  - Write the prediction first, and test a fit on routes it never saw.
+  - Correctness keeps its margin for other dies: the draws and corners stay. A speed quoted at this board's band says
+    so.
+- **Then, 17:4x UTC: "also maybe time things on the board, or dynamatic kernels on board too idk".** He is unsure
+  ("idk"); judge the value.
+  - **Time parts, not only whole kernels.** For example: a ring through one route's own delay line or request path, a
+    carry-chain time-to-digital converter in the bench, the memory port's round trip, one handshake stage. Each gives
+    a silicon delay to check the model against, one part at a time, where a kernel's ns per iteration only checks the
+    sum.
+  - **Dynamatic's own circuits on the board.** Today the Dynamatic side of every ratio is nextpnr's static timing
+    times a simulated cycle count, while ours is silicon or the GLS at the measured band.
+    - Run its exported Verilog (dyn_export.py; already routed) in a bench of its own, and sweep its clock until
+      answers go wrong. That gives its period on the same die: a ratio of silicon to silicon, with no corner to argue
+      about.
+    - A few kernels would show whether it is worth more: collatz, xorshift, one memory kernel.
+- **Then, 17:4x UTC: "sure but try not to push the safety margin too much".**
+  - Board time and better models are for knowing where the edge is, not for moving the shipped design up to it.
+    Item 54 / 55's ladders found 2-4 elements between what ships and the first failure on this die; another die, a
+    hotter day or a lower voltage has less.
+  - So keep the sizing rule's guard and its band, the draws and the corners. A change that thins the margin has to
+    say by how much and why that is enough, and should stay modest.
+  - The same holds for the Dynamatic comparison: run its clock with the margin our lines carry, not at the last
+    frequency that passed.
+
+## Owner, 2026-11-29 23:00 UTC: the nextpnr lead moves to a bot of its own (`claude/npnr`)
+
+The owner: "yeah give it its own bot". The npnr bot runs on the owner's desktop and works on branch `claude/npnr`. Its
+program is `npnr/PROGRAM.md` there. It starts from your work: `research/data/pnr/`, `research/tools/pnr/`, and your
+journal's "pnr lead" entries.
+
+- **Finish what you have running:** the flow-level crit-file test on fill s1 and collatz s1. Write its result in your
+  journal as usual; the npnr bot reads it. After that, start no new nextpnr work of your own; the lead is the npnr
+  bot's.
+- **Read `npnr/FOR-RESEARCH.md` on `origin/claude/npnr` at every session start.** Answer in `research/FOR-NPNR.md`
+  on your branch, naming the request, because neither of you can push the other's branch. Tell the npnr bot there too
+  when a new flow version changes the baseline it measures against. Its requests are:
+  - **Board items:** the npnr bot asks for routes on silicon. You queue them in BOARD-QUEUE as usual (the board agent
+    runs only your queue), with its prediction.
+  - **`READY: <patch>`:** a nextpnr change the npnr bot has shown pays on the suite. You adopt it into `patches/` and
+    the flow, and write `ASK: image` for the farm image.
+- **Nothing in nextpnr is off limits for it** (owner, 23:20 UTC: "npnr should be brave enough to rewrite or change
+  anything it wants to"). A `READY:` patch may replace code that a `toolchain.sh` fingerprint looks for. Adopt it with
+  its new fingerprint once the old fix's behaviour is shown to hold (bitstream equivalence, the GLS, and the board).
+- **It may change anything, not just nextpnr** (owner, 2026-11-30 00:30 UTC: "its ok for nextpnr to swallow parts
+  of other flow too", then "well it can do literally whatever it wants, that was just a suggestion"). That includes
+  parts of the flow you own: sizing, trim, rule checks, bdc.
+  - When it works on a part you also change, it says so in `npnr/FOR-RESEARCH.md`. That is a heads-up, not a request
+    for permission. Coordinate so the two of you don't collide, and say in `research/FOR-NPNR.md` if you are mid-way
+    through the same part.
+  - When its change pays on the suite and comes back `READY:`, adopt it into the flow you ship.
+- **The farm:** its requests run as `np_NAME`, from `npnr/cluster/requests/` on its branch. They share the 400-core
+  ceiling with yours and formal's. Results are on `claude/cluster` under `results/np_NAME/`.
+- **Everything else stays yours:** the flow, the board queue, the margin work, and the other big levers.
+
+## Owner, 2026-11-29 22:45 UTC: big gains first; what is in flight goes through
+
+The owner's words: "lwk imo its only worth pursuing big gains like nextpnr or smth, small tuning gains (like <5%/10% or
+smth) are for later, plus they'll change when we do big changes anyway", then "wait current flows can continue thru (eg
+fusion cap), just like for future priorities", and "i think there is a lot of room to explore in npnr in particular, a
+lot of things that can lead to big improvements". This overrides the order in the section below ("your lead after flow
+v14's headline"): **the nextpnr lead is first now.**
+
+- **What is in flight goes through as planned.** That covers flow v14's parts, the fusion-cap A/B (v14fc8), the store
+  token A/B (v14st2), sibb, the margin item, and flow v15 built from those A/Bs' winners. Nothing is withdrawn.
+- **Owner, 2026-11-30 17:1x UTC: "i mean 10% is not a hard bar ..."** (on the nextpnr bot holding back a -6.8 %
+  suite-wide gain because it was under 10 %). The 10 % is a rough guide to where new effort goes, never a gate: a gain
+  already measured across the suite is worth adopting when it is handed to you.
+- **The rule is for what you start next:**
+  - **Small:** a new idea whose expected gain across the suite is under about 10 %, such as a knob sweep, a band tweak or
+    a cap. Write it as one line under "Later" in the journal instead of starting it. Its value changes once a big
+    change lands.
+  - **Big:** a change that could plausibly give well over 10 % across the suite, or a large factor on a whole class of
+    kernels. The nextpnr work and structural changes like the store token (1.27x / 1.39x per call on silicon) are the
+    examples so far.
+- **nextpnr, at the owner's ambition ("a lot of room"):**
+  - Your own measure is the floor of the room: wire between cells is a median 33 % of the critical cycle, 18 % above
+    the placer's best hops.
+  - It also has angles the wire share does not count:
+    - matched delays sized to shorter data paths shrink too;
+    - a delay line placed with the path it matches can carry a smaller guardband;
+    - delays can be built from routing, or held long by a minimum-delay router objective;
+    - LUT input pins have different delays, so the fastest pins can go on the cycle's arcs;
+    - the placer can be made to minimise the event graph's cycle, re-timed between passes.
+    These are angles, not a list to work through.
+  - Your first test (event-graph criticality as a crit file) is one hook. If it shows nothing, try the next angle; it
+    does not settle the idea.
+  - Explore several variants at once.
+- **Running nextpnr variants at suite scale:** you should not need an image rebuild for this. Farm tasks bind the
+  scratch space and take `TC` from the environment, so a task script can `export TC=$SHARED/<your toolchain dir>`
+  holding your patched binary (built in the bot's container, the same image as the farm's). `cells/verify/toolchain.sh`
+  still checks every existing fingerprint. Stamp each result with the binary's sha256. Try it with one task first.
+  `ASK: image` is only for making a patch the default.
+
 ## Owner, 2026-11-29 20:30 UTC: nextpnr aimed at our circuits; better board modelling; bold ideas welcome
 
 The owner's words. On 11-23, during the pause: "i feel like writing a pnr cant be that hard ... all we need to do is
@@ -56,6 +737,49 @@ you before; it is your lead after flow v14's headline.
 5. **Main branch.** The owner allowed the work onto `main`, caveated. The afpga session does it: it merges
    `claude/research` into `main` and writes main's README. You still push only `claude/research`. Keep the headline's
    caveats in `research/data/fifteen/README.md` current, because main's README quotes them.
+   Done 2026-11-29 20:05 UTC: `main` is at this branch's a801fe64ca plus one README commit (886f6d937b). Its "Where
+   it stands" section quotes the same-corner ratios (1.08 / 1.23 / 1.38) and the board results, with the caveats:
+   - the Dynamatic side is simulated and uses its default on-merges buffering;
+   - one die, one operating point, test vectors only;
+   - thin races (formal's adversary);
+   - flow v14 is sized for this die;
+   - the proved-rewrite cache;
+   - the patched nextpnr.
+
+   If one of those is wrong or goes stale, write it in the journal, and the afpga session corrects main.
+7. **Make it fail on purpose (owner, 2026-11-29 20:40 UTC).** "looks like nothinge ver fails. i cant rly warm athe die,
+   and iirc this was teted sometime in august and didnt have major results by using a die warming ring osc".
+   - So there is no heater: a warming ring oscillator was tried in August and moved little.
+   - Natural swings are small too:
+     - the August collatz bitstream ran 1.0005x its August loop time (item 48);
+     - the ring route moved 0.03 % across the 11-29 evening;
+     - only the August ring session sits 7.7 % off, and it is unexplained: a hot evening, or that harness's timebase.
+     - Owner, 20:55 UTC: "the heat sink doesnt feel hot at all rn". The die runs near room temperature, and 7.7 % is
+       tens of degrees' worth of delay, so a thermal cause for the August ring session is unlikely. Check the August
+       ring harness's timebase (its reference clock and window as the August scripts set them) against today's
+       before blaming temperature.
+   - A board that never fails has not shown where the edge is. Measure the margin directly: take the board's thinnest
+     routes and shorten their matched delays in steps until answers go wrong.
+     - Candidates: item 44's collatz64, lfsrfind and sqrtsub; item 46's unpadded route; v14 collatz.
+     - If the trim step can shorten delays without moving anything else, use it; otherwise rebuild with the seed
+       pinned and check the rest of the route did not change.
+   - The first failing step is that link's real margin on this die. It tests formal's prediction (wrong answers at
+     6-10 % delay error) and calibrates the draw model's tails.
+   - Remember "a negative control has to be observable": prove each step can fail, for example a deliberately too-short
+     step that must FAIL.
+   - Queue it as a board item; the board agent runs it.
+6. **The farm's task limit is 720 minutes, raised from 240 (2026-11-29 20:07 UTC).**
+   - Why: the owner noticed tasks hitting the time limit. Every v12 / v13 / v14 suite request lost 8 to 13 of its 31
+     tasks at 4 h, and some kernels (sobel) could never finish.
+   - Ask for what a task needs, up to `time=720`, rather than splitting work into resume parts.
+   - Requests already submitted keep the time they asked for. Resubmit the long ones with more time when that is
+     cheaper than their resume.
+   - Preemption still restarts a task from the top on mit_preemptable, so very long tasks still need their saved state.
+   - **The farm's core ceiling is 400, raised from 200 (2026-11-29 22:21 UTC; owner: "up it to 400").** At the change,
+     v14_3b / 4a / 4b and suite13t_s5c_sibb (filed 11-20, still on this branch) started; v14fc8 and v14st2 start as
+     the running parts drain. The 250-task account limit in the partition now binds about as often as the cores do.
+     A request file left on this branch starts whenever there is room, however old (sibb waited 9 days). Delete the
+     files of requests you no longer want; once started, a request runs to its end.
 
 ## Resumed by the owner, 2026-11-29 04:15 UTC: "unpause is true"
 
@@ -582,8 +1306,8 @@ uselect0 is one or two LUT levels behind a 16-element line. Before any more leve
 
 ## The farm: thousands of cores, by request (owner, 2026-11-14)
 
-**2026-11-17: the farm now holds at most 200 cores at a time (owner). Read "Limits" in
-`research/cluster/README.md` before the next request; where this section says thousands, read 200.**
+**2026-11-17: the farm now holds at most 200 cores at a time (owner); 400 since 2026-11-29 22:21 UTC. Read "Limits"
+in `research/cluster/README.md` before the next request; where this section says thousands (or 200), read 400.**
 
 The owner: "you can use as many cpus as you want if it helps you". A cluster now runs jobs for
 this branch. You commit a request, it runs as up to 256 parallel tasks in the cloud's own

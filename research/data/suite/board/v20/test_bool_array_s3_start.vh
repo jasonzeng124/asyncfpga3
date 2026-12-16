@@ -1,0 +1,16 @@
+// start_sizes.py: emit's estimate x the kind's v16 median, >= 2 (nextpnr's in-place line sizing)
+`define BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER1_UMEM0_USETUP 8   // est 8
+`define BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER1_UMEM0_UCO 12   // est 12
+`define BD_SZ_BRIDGE_I_UDUT_UMEM_CONTROLLER1_UHOLD 0   // est 0
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_ULOAD0_TOKLINK 3   // est 3
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_ULOAD0_TOKLINK_UACK 0   // est 0
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_ULOAD0_TOKLINK_SDELAY 2   // est 3
+`define BD_SZ_BRIDGE_I_UDUT_UORI0 5   // est 16
+`define BD_SZ_BRIDGE_I_UDUT_UCMPI0 10   // est 38
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N6 0   // est 0
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N6_UACK 2   // est 6
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N6_SDELAY 2   // est 3
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_DATARESULT 0   // est 0
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_DATARESULT_UACK 2   // est 6
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_DATARESULT_1 0   // est 0
+`define BD_SZ_BRIDGE_I_UDUT_ULINK_N_DATARESULT_1_UACK 2   // est 6
