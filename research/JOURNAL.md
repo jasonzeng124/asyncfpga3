@@ -18853,3 +18853,9 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
 - 15:03: isprime K = 8 s1 (task 29, the one rerun kept): **PASS 4 / 4 rule-clean EQUIVALENT, 28950 ns against the local K = 4
   control's 32910 (-12.0 %)**, P 109477, LUTs 7232 (K = 4 5405); the task took 8 h 45 min under load (K = 4 ~2 h). One
   seed: an indication, not a claim (prediction 0 .. -10 %). Edge limit 8.
+- 15:50: **Dynamatic's collatz64 s1 on the K = 8 input hit dyn_run.sh's 12 h limit** (15:40; FLOW-FAILED, no result): each of
+  its GLS runs takes 40-55 min under load, and its sweep is not monotone (FAIL 24900-24950, PASS 24975, FAIL 25000-25050,
+  PASS 25075 / 25100, FAIL 25125 / 25150, PASS 25175 and every period above, META 0). Resumed at 15:49 on the same root
+  with DYN38_RESUME=1 (edge38.sh reruns only what is missing: 25175 at META 1 / 2, the 0.5 x STA control), the route's
+  fasm / sdf / bit md5s recorded to check the rebuild is the same route. No edge quoted until it ends. Its seeds 2-4
+  (started 09:32 / 12:08 / 13:40) may hit the same limit; they would be resumed the same way.
