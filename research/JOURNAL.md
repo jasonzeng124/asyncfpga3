@@ -18828,3 +18828,12 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
   the env-vs-default question. The farm is silent, so the call may wait.
 - Not shown: the v30 headline row. It needs our edge and Dynamatic's on the same K = 8 input for every (kernel, seed)
   where p8 ships; collatz / collatz64 seeds 1-4 running locally (2 slots), the others not yet started.
+### progress 10:09 (first K = 8 pair: **collatz s1 ours / Dynamatic at the GLS edge 1.333** (v29's collatz 1.501 over 4 seeds, s1 1.521); one seed only)
+- Dynamatic on the K = 8 input, collatz s1 (local, dynedge38_u4b's body at 8acc13adfc, image nextpnr 6e5d224472232d5d):
+  edge 22525 ps, first fail 22500, 243 cycles = 5474 ns per call set (its K = 4: 14675 ps x 444 = 6516), negctl FAIL,
+  flip ok, 114 runs, 10.8 h of sim CPU. Its clock rises 1.53x, its cycles fall 1.83x: K = 8 helps it 16 %.
+- Ours on the same input: 7296 ns (v29's K = 4 route 9912). So K = 8 helps us 26 % and Dynamatic 16 %; the pair is
+  **1.333** (v29's same seed 1.521). Dynamatic's faster form on s1 is its K = 8, so the sensitivity is the same pair.
+- research/tools/headline38/assemble_v30.sh's tables are PARTIAL (25 of ours, 28 of Dynamatic's p8 rows not landed):
+  their geomean leaves out the kernels v30 changes and is not quoted. Edge queue: 4 seeds x 7 kernels on both sides,
+  at most 5 edges at once while the isprime reruns hold 8 cores; ours ~2-6 h, Dynamatic's ~6 h each under load.
