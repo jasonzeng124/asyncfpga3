@@ -18799,3 +18799,14 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
 - ipow K = 8 caps 128 s3: **BUILD-FAILED in 1 min** ("Unable to find legal placement" for a sliced multiplier's DSP48E1;
   48 / 80 DSPs, 6400 LUTs: the cascades, not the count). At caps 64 s1 was +24.7 % slower. s1 / s2 / s4 at 128 running.
   Under "by measurement" a failed or slower form never ships, so ipow keeps x2 either way.
+### progress 06:07 (**our edge on collatz s1 K = 8: 7296 ns, -26.4 % against v29's K = 4 edge** (9912); Dynamatic's K = 8 edges pending; seeds 2-4 queued)
+- ours, research/tools/ouredge/edge_task.sh on specs/collatz_s1.spec (local, 2 h 08): EDGE d4, first_fail d5, lat_ship
+  8136, lat_edge 7296 ns (edge / ship 0.897; v29's collatz s1 0.929), 11 runs, nextpnr 8eb763d9512916cd. ship_repro
+  "different" compares with measband_v16's cycles, as on most v29 rows. research/data/pred8v29/edges_local.txt.
+- Dynamatic's K = 8 collatz s1 is still sweeping; its routed STA at the GLS band is 31.0 ns against 20.3 ns at K = 4
+  (collatz64 37.7 against 22.1), for 243 cycles against 444 (559 against 1076). So K = 8 lengthens its clock 1.5-1.7x
+  while it halves its cycles; whether the ratio moves waits for its edge (no estimate quoted as a result).
+- isprime K = 8 rerun (12 h limit): the first relaunch failed in seconds (BUILD-FAILED "add -f": the old RUNS dir was
+  removed without a worktree prune, the trap in my notes); relaunched 06:04 with the prune, alive (worktrees made).
+- Edge queue (2 slots, local): ours and Dynamatic's collatz / collatz64 seeds 2-4 on the K = 8 routes, started with
+  collatz s2 on both sides at 06:06.
