@@ -18864,3 +18864,12 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
   come from the identical fasm, so the route and the GLS netlist (decoded from the bits) are the same, and the sweep
   cache stands. dyn_resume.sh (v1) also hashed the route's logs, so its result line will say RESUME-ROUTE-DIFFERS; the
   fasm / sdf comparison above is the check. Our sqrtsub s1 K = 8 edge: 2508 ns (v29's 3048, -17.7 %).
+### progress 17:58 (**collatz under flow v30, 4 seeds: ours / Dynamatic at the GLS edge 1.279** (v29 1.501), both on the K = 8 input; collatz64 s1 1.485 (v29 s1 1.701))
+- table_v30s.txt (assemble_v30.sh, PARTIAL for other kernels): collatz 4 / 4 seeds, ours 7509 ns mean (7296 / 7764 / 7212
+  / 7764), Dynamatic 5873 (5474 / 6133 / 5981 / 5904: 22525 / 25240 / 24615 / 24295 ps x 243 cycles), **1.279**, extreme
+  routes 1.176-1.418; per seed 1.333 / 1.266 / 1.206 / 1.315 against v29's 1.521 / 1.579 / 1.329 / 1.581. Dynamatic's
+  K = 8 is faster than its K = 4 on every seed (5474-6133 against 6516-6889 ns), so its faster form gives the same pairs.
+  collatz leaves the list above 1.5x. nextpnr: ours npnr_a18 8eb763d9512916cd, Dynamatic image 6e5d224472232d5d.
+- collatz64 s1: Dynamatic (resumed) edge 25175 ps x 559 = 14073 ns (its K = 4 16167), negctl FAIL, flip ok, 38 runs over
+  two tries; ours 20892: **1.485** (v29 s1 1.701). Its result line said RESUME-ROUTE-DIFFERS; relabelled OK after the check
+  (fasm and sdf md5 identical before / after; the .bit and logs differ by their dates). One seed: not yet a claim.
