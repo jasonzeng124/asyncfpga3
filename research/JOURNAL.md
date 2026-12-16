@@ -18859,3 +18859,8 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
   with DYN38_RESUME=1 (edge38.sh reruns only what is missing: 25175 at META 1 / 2, the 0.5 x STA control), the route's
   fasm / sdf / bit md5s recorded to check the rebuild is the same route. No edge quoted until it ends. Its seeds 2-4
   (started 09:32 / 12:08 / 13:40) may hit the same limit; they would be resumed the same way.
+- 16:35: **correction to aff2bce0b4's message**: the resumed collatz64 s1 rebuild has the same fasm and sdf md5 as before, but
+  NOT the same .bit md5 -- the .bit header carries xc7frames2bit's build date / time ("2026/12/16 15:50:0x"); the frames
+  come from the identical fasm, so the route and the GLS netlist (decoded from the bits) are the same, and the sweep
+  cache stands. dyn_resume.sh (v1) also hashed the route's logs, so its result line will say RESUME-ROUTE-DIFFERS; the
+  fasm / sdf comparison above is the check. Our sqrtsub s1 K = 8 edge: 2508 ns (v29's 3048, -17.7 %).
