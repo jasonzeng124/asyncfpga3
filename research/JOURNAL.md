@@ -18840,3 +18840,10 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
 - 10:36: **collatz s2 pair 1.266** (Dynamatic K = 8: 25240 ps x 243 = 6133 ns, its K = 4 6589; ours 7764; v29 s2 1.579), so
   collatz s1 / s2 1.333 / 1.266. Our collatz64 s1 K = 8 edge 20892 ns (v29 27504, -24.0 %; d3, first fail d4, 13 runs);
   Dynamatic's collatz64 s1 still sweeping (~32 ns: its K = 8 may be slower than its K = 4 there).
+### progress 12:10 (edge throughput: isprime K = 8 reruns 30-32 stopped for cores; task 29 kept as a one-seed indication)
+- Edges land at ~2 per 1.5 h with 5 at once; ~50 are left and the job has ~31 h, so the v30 row would not finish. The
+  4 isprime K = 8 reruns (12 h limit) held 8 of 16 cores and after 6 h only task 29 had a draw done. isprime is not a
+  headline kernel; I stopped tasks 30-32 (12:07, by PID tree) and kept 29. **isprime K = 8 stays not judged** (no 4-seed
+  result): what is known is its search P (108-112 ns against 134-139 at K = 4) and that its draws cost ~10x K = 4's.
+- Edge limit 5 -> 7 at once (2 more queue slots). Order: collatz / collatz64 seeds 3-4 first, then sqrtsub,
+  iterative_division, while_loop_3, ipow, branchloop by seed.
