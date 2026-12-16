@@ -18847,3 +18847,6 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
   result): what is known is its search P (108-112 ns against 134-139 at K = 4) and that its draws cost ~10x K = 4's.
 - Edge limit 5 -> 7 at once (2 more queue slots). Order: collatz / collatz64 seeds 3-4 first, then sqrtsub,
   iterative_division, while_loop_3, ipow, branchloop by seed.
+- 13:33: **our collatz K = 8 edges, 4 seeds: 7296 / 7764 / 7212 / 7764 ns, mean 7509 against v29's 9966 (-24.7 %)**;
+  collatz64 s1 / s2 20892 / 20040 (v29 27504 / 25632: -24.0 / -21.8 %). Dynamatic's collatz s3 / s4 and collatz64 s1-3
+  still running, so collatz is paired on s1 / s2 only (1.333 / 1.266).
