@@ -18850,3 +18850,6 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
 - 13:33: **our collatz K = 8 edges, 4 seeds: 7296 / 7764 / 7212 / 7764 ns, mean 7509 against v29's 9966 (-24.7 %)**;
   collatz64 s1 / s2 20892 / 20040 (v29 27504 / 25632: -24.0 / -21.8 %). Dynamatic's collatz s3 / s4 and collatz64 s1-3
   still running, so collatz is paired on s1 / s2 only (1.333 / 1.266).
+- 15:03: isprime K = 8 s1 (task 29, the one rerun kept): **PASS 4 / 4 rule-clean EQUIVALENT, 28950 ns against the local K = 4
+  control's 32910 (-12.0 %)**, P 109477, LUTs 7232 (K = 4 5405); the task took 8 h 45 min under load (K = 4 ~2 h). One
+  seed: an indication, not a claim (prediction 0 .. -10 %). Edge limit 8.
