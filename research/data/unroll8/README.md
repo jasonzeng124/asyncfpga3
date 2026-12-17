@@ -38,3 +38,20 @@ split adds a stage; the exit trip runs up to 7 wasted copies; countloop / quadre
   these): fold64's in-place sizer took ~35 min a round (corner_audit.py ~8 GB each, two at once) on a contended 16-CPU
   job; quadrec was in its trims. 4 / 5 / 6 stopped (could not end before the job). oom_kill stayed 0 throughout.
 - research/cluster/requests/u8_v30.sh: tasks 2-16, the same body by exec, cores 2, mem 32G, time 720.
+
+## Dynamatic on the same x8 input (2026-12-17 21:00 UTC, research job 33458671): staged, PREDICTION before any run
+- Export: research/tools/dynsame/front_same.sh on the four x8 fixtures (front_u8.txt; manifest front_u8_manifest.sha256,
+  231 files at $SHARED/dyn38/front_u8). dyn_vsim 0 calls differ on all four; vec.hex / vec.src are front_u4's (the same
+  call sets). Dynamatic's cycles over the call set, x8 / x4: countloop 103 / 149 (0.691), fold64 102 / 139 (0.734),
+  quadrec 99 / 139 (0.712), varshift 112 / 152 (0.737).
+- Body: dynedge38_u8.sh (= dynedge38_p8's, 6fe013bccf, with the x8 export; diff: name, task list k_dynu8.txt, export dir,
+  manifest). Run locally (2 slots, DYN38_J=4), with dynedge38_u4b's tasks 2-4 (fold64 s2-4 on the x4 input: never
+  reported by the farm, so v29 / v30's fold64 row is paired on s1 only).
+- **PREDICTION (Dynamatic, call time at its GLS edge, x8 / x4 on the same seed).** on-merges buffering leaves the unrolled
+  body as one combinational stage, so its clock grows with the chained copies: countloop ((s + i) ^ a per copy), varshift
+  (variable shifts on acc per copy) and fold64 (64-bit add, compare, select per copy) chain serially: clock x1.4-1.9
+  (central 1.65); quadrec chains one 3-input add per copy (d = t of the copy before): x1.3-1.8 (central 1.5). Call time =
+  cycles ratio x clock ratio: countloop 1.14 (0.97-1.31), fold64 1.21 (1.03-1.39), quadrec 1.07 (0.93-1.28), varshift 1.22
+  (1.03-1.40). So on three of four, x8 is predicted SLOWER for Dynamatic than its x4: if our x8 pays, the form-matched
+  ratio falls by more than our own gain (a rewrite that helps us more than a clock, PROGRAM 12-03 20:30); the sensitivity
+  column (Dynamatic's faster form, x4 there) is reported beside it, never left out. Every task EDGE, negative control FAIL.
