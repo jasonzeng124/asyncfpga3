@@ -18879,3 +18879,18 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
   **ipow s1 BUILD-FAILED** -- no legal placement for a sliced multiplier's DSP48E1 (48 / 80), as our ipow K = 8 s3. If
   Dynamatic's K = 8 ipow fails on s2 / s4 too, ipow cannot be compared on the same input; PROGRAM then allows both
   without the rewrite (v29's x2 pair), said in the table. Decided when s2 / s4 land.
+### progress 05:18 (K = 8 pairs since 21:00: **collatz64 3 seeds 1.455** (s1 1.485 / s3 1.510 / s4 1.375; v29 1.600), sqrtsub 2 seeds 1.153 (v29 1.342), branchloop 3 seeds 0.863 (v29 1.045); ipow compared both without p8 on s1 / s2)
+- Dynamatic on the K = 8 input (image nextpnr 6e5d224472232d5d): collatz64 s3 26050 ps x 559 = 14562 ns and s4 27370 x 559
+  = 15300 ns, both resumed after the 12 h limit with fasm / sdf md5 the same before and after; sqrtsub s1 25900 x 84 = 2176,
+  s2 27250 x 84 = 2289; while_loop_3 s2 10720 x 86 = 922; branchloop s2 9205 x 595 = 5477; ipow s2 BUILD-FAILED like s1
+  (same DSP48E1 legalization error, 48 / 80 used).
+- Ours (npnr_a18 8eb763d9512916cd): while_loop_3 s2 756 ns (edge = ship route), iterative_division s2 5004, branchloop s2
+  4056, ipow s2 2148 (not in the row, see below).
+- **Rule added to assemble_v30.sh** (dacf3e61f4): a (kernel, seed) whose Dynamatic K = 8 route lands without an edge is
+  compared both without p8 (v29's pair on both sides), listed at the table head. v29's rule (a failed Dynamatic route is
+  left out of Dynamatic's mean only) had averaged our K = 8 ipow routes against Dynamatic's v29-form s3 (0.369 on 2 / 1).
+  Set before Dynamatic's ipow s4 landed (it is past the build now, running). ipow: 0.384 on 3 / 3 v29 pairs.
+- table_v30s.txt is PARTIAL (geomean 0.827 over 36 kernels so far). Still running or queued: Dynamatic collatz64 s2
+  (resume), iterative_division s1 / s2 / s4, sqrtsub s3 / s4, while_loop_3 s3 / s4, ipow s4, branchloop s4; ours sqrtsub
+  s3 / s4, iterative_division s3 / s4, while_loop_3 s3 / s4, ipow s4, branchloop s4 (12 queued, 7 running). What does not
+  land by ~18:45 goes to farm requests (time from history, max 720; Dynamatic collatz64 does not fit in 720 min).
