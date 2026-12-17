@@ -8,7 +8,7 @@ loops: does x8 pay where x4 already does? No earlier x8 attempt (JOURNAL, data R
 
 **Fixtures.** fe8.sh = research/data/unroll4/fe4.sh with FE_UNROLL_N=8 (the existing opt-in knob of bdc/frontend.sh step
 4d), HEAD's frontend; HEAD's frontend at FE_UNROLL_N=4 remakes cloud/fixtures/frontend_u4 byte-identical for all four
-(checked 2026-12-17 ~10:55 UTC). census.txt: countloop 11 -> 58 instructions (x4: 46), fold64 24 -> 113 (77), quadrec
+(checked 2026-12-17 before 10:49 UTC, the commit that adds this file). census.txt: countloop 11 -> 58 instructions (x4: 46), fold64 24 -> 113 (77), quadrec
 25 -> 81 (65), varshift 18 -> 121 (81); one loop each, none kept rolled. Memo rows "none ... unroll8" in
 research/data/autorw/cache_v11.tsv (no proved rewrite, the fixture as it is), as for unroll4 / pred8.
 
