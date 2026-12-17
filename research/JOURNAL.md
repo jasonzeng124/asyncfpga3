@@ -18951,3 +18951,15 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
   x8 / x4 1.07-1.22 (its clock grows with the chained copies). 2 local slots at DYN38_J=4: dynedge38_u8 tasks 1-12
   (countloop / varshift / quadrec s1-4), and dynedge38_u4b tasks 2-4 (fold64 s2-4 on the x4 input; the farm never reported
   them, so v29 / v30's fold64 row, 1.626, is paired on s1 only).
+### progress 21:28 (Dynamatic countloop s1 on the x8 input: **18295 ps x 103 = 1884 ns, 1.335x its x4** (1412 ns) -- above the predicted range; a memory near-miss handled)
+- dynedge38_u8 task 1 (local, image nextpnr 6e5d224472232d5d, 40 min at J=4): EDGE 18295 ps, first fail 18270, negctl 0.5 x
+  STA FAIL, flip ok, 33 runs; its x4 edge on s1 was 9475 ps x 149. Clock x1.93, cycles x0.691, call time **x1.335**
+  (predicted 1.14, range 0.97-1.31: **outside**, on the slow side for Dynamatic). research/data/unroll8/dyn_local/.
+  Our x8 side on s1: 2208 ns at ship (12-17); our x8 EDGE is not measured yet (needs the route's sizes: countloop s1 x8
+  requeued locally to regenerate them, check that it reproduces sdf 7f018892). No pair quoted until it is.
+- Memory: four x8 sizers of fold64 / varshift at once (corner_audit.py up to 8 GB per process, two per task) took the job
+  to **60 GB of 64** (oom_kill 0). Stopped one slot's task (varshift s2, requeued; nothing from it was used) and started a
+  guard (/tmp/bot/scripts/memguard2.sh: SIGSTOP the newest task at >= 57 GB, at most 2, SIGCONT at <= 50 GB; pausing
+  changes no result). Each task's oom_kill count before / after is in its result line: any task with a kill is rerun.
+- Each slot's process tree is pinned to its own core(s) (taskset), as a 2-core farm task: the flow's nextpnr ran 16-32
+  threads per process (OMP_NUM_THREADS=16 in this job's environment), 76-107 runnable threads on 32 hardware threads.
