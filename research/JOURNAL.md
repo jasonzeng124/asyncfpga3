@@ -18963,3 +18963,15 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
   changes no result). Each task's oom_kill count before / after is in its result line: any task with a kill is rerun.
 - Each slot's process tree is pinned to its own core(s) (taskset), as a 2-core farm task: the flow's nextpnr ran 16-32
   threads per process (OMP_NUM_THREADS=16 in this job's environment), 76-107 runnable threads on 32 hardware threads.
+### progress 21:47 (**6 OOM kills 21:23-21:47 that the job-level counter did not show**; fold64 s1 / s2 x8 lost to them, rerun later two big tasks at a time)
+- The job-level memory.oom_control said oom_kill 0 throughout; the kills are counted in step_batch/task_0 (6) and in
+  dmesg: six python3 of 6.8-8.3 GB (corner_audit.py: the in-place sizer's rule, a parent plus CA_JOBS forks per band).
+  So "oom_kill stayed 0" in earlier sessions' notes read the wrong counter (12-16 / 12-17 ran on another node: its
+  dmesg is not here, so whether those local parts saw kills cannot be checked; a kill inside the rule ends in a
+  failed round, as below, not in a clean verdict).
+- u8_v30 task 6 (fold64 s2): FLOW-FAILED (RULE FAILED it=0): its round-1 rule at band 0.20 got "CA_FAST run failed:
+  status 9". Task 2 (fold64 s1): the same in both evaluations, stopped by hand. Neither is an x8 result; both rerun.
+- Now: big pool 2 slots (varshift s1 running, s2 waiting for memory; then varshift s3 / s4, then fold64 s1-4), small pool
+  4 slots (quadrec / countloop), Dynamatic 2 slots; new tasks start only under 36 GB; the guard pauses the newest task at
+  57 GB; /tmp/bot/scripts/oomlog.sh logs every task_0 kill with the tasks running then, and a task's result is used only
+  with no "status 9" in its runs/sizer and runs/ca.
