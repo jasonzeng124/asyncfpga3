@@ -30,3 +30,11 @@ split adds a stage; the exit trip runs up to 7 wasted copies; countloop / quadre
 - Consequence: at the central values, with Dynamatic's edge on its own x8 input unchanged from x4, fold64 1.626 -> 1.53,
   varshift 1.725 -> 1.62, countloop 1.560 -> 1.51, quadrec 1.641 -> 1.59: x8 alone brings none under 1.5 unless it gains
   more than ~4-13 %. A ship by measurement needs Dynamatic's edge on the same x8 input (as dynedge38_u4b / p8).
+
+## Local part (2026-12-17, research job): 1 of 16 tasks ended -- the rest filed as request u8_v30 (tasks 2-16)
+- task 1, countloop s1: PASS 4 / 4 rule-clean EQUIVALENT, lat_call_sum_ns **2208** against v29's x4 2484 (**-11.1 %**;
+  predicted -10 .. +5), P 26969 ps, lat_max_cyc 77 (x4 93), luts 6742, nextpnr 8eb763d9512916cd. One route: not a claim.
+- tasks 2 (fold64 s1) / 3 (quadrec s1) hit the local runner's 6 h limit (set from the p8 tasks' 42-54 min; wrong for
+  these): fold64's in-place sizer took ~35 min a round (corner_audit.py ~8 GB each, two at once) on a contended 16-CPU
+  job; quadrec was in its trims. 4 / 5 / 6 stopped (could not end before the job). oom_kill stayed 0 throughout.
+- research/cluster/requests/u8_v30.sh: tasks 2-16, the same body by exec, cores 2, mem 32G, time 720.

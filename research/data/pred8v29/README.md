@@ -117,3 +117,15 @@ Dynamatic's v29-form routes (the ipow row read 0.369 on 2 / 1 routes). assemble_
 seed) both without p8: v29's pair for that seed on both sides (PROGRAM: "or with both without it"), listed at the
 table head and in headline38/p8_bothwithout.txt. A run still going is not this case (MISSING). Decided on s1 / s2,
 before Dynamatic's ipow s4 landed; the rule does not look at s4.
+
+## Flow v30's headline, p8 part complete (2026-12-17 18:15 UTC): 0.829 over 37 kernels (v29 0.856)
+research/data/headline38/table_v30s.txt (assemble_v30.sh): every p8 (kernel, seed) paired, ours (npnr_a18
+8eb763d9512916cd) against Dynamatic on the same K = 8 input (image nextpnr 6e5d224472232d5d), 4 / 4 seeds each:
+collatz **1.279** (v29 1.501), collatz64 **1.453** (1.600), sqrtsub 1.123 (1.342), iterative_division 0.981 (1.130),
+while_loop_3 0.780 (1.064), branchloop 0.857 (1.045), ipow 0.352 (0.387; s1 / s2 both without p8, Dynamatic's K = 8
+BUILD-FAILED; s3 v29's pair, ours BUILD-FAILED; s4 0.278). The table's PARTIAL is v29's (digitsum s1 ours, fold64 s2-4
+Dynamatic). Against Dynamatic's faster form per (kernel, seed) (table_v30best.txt, NOT the headline): 0.840; there
+branchloop 1.030, while_loop_3 0.855, ipow 0.380 -- Dynamatic's K = 8 is slower than its K = 4 on those, so part of
+their form-matched gain is Dynamatic's loss on the K = 8 input. Above 1.5x: countloop 1.560, fold64 1.626, quadrec
+1.641, varshift 1.725 (no p8 form; see research/data/unroll8). Dynamatic's iterative_division s3 ran locally at
+DYN38_J=4 (OK, 5077 ns); request dynedge38_p8 (filed for it, never picked up) is withdrawn.

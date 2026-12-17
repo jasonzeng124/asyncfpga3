@@ -18908,3 +18908,30 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
 - Also landed: Dynamatic iterative_division s2 25085 ps x 195 = 4892 ns (pair with ours 5004 = 1.023; 8.6 h, no
   resume), our while_loop_3 s4 600 ns (pair 0.665) and s3 756 ns (edge = ship route; Dynamatic's s3 running).
   Filed dynedge38_p8 (6fe013bccf: Dynamatic's iterative_division s3, which cannot end here before the job does).
+### progress 18:15 -- STATE OF PLAY at the job's end (19:16 UTC): **flow v30's headline 0.829 over 37 kernels** (v29 0.856), p8 part complete on 4 seeds; collatz 1.279 and collatz64 1.453 now under 1.5x
+- **Flow v30** (declared 12-16 07:12, ca6b90703a: p8 tried by measurement after x4 in suite_x4.sh, fusion caps 128).
+  Audit called (research/ONCALL/audit.md); **no answer yet** (claude/audit last moved 12-15 22:22 UTC). Read
+  origin/claude/audit:audit/REPORT.md first next session.
+- **Headline** (research/data/headline38/table_v30s.txt, assemble_v30.sh; ours npnr_a18 8eb763d9512916cd, Dynamatic image
+  nextpnr 6e5d224472232d5d, both on the same K = 8 input where p8 ships): collatz 1.279 (v29 1.501), collatz64 1.453
+  (1.600; per seed 1.485 / 1.446 / 1.510 / 1.375), sqrtsub 1.123 (1.342), iterative_division 0.981 (1.130), while_loop_3
+  0.780 (1.064), branchloop 0.857 (1.045), ipow 0.352 (0.387). Every other kernel = v29's row. PARTIAL only where v29 was
+  (digitsum s1 ours, fold64 s2-4 Dynamatic). Against Dynamatic's faster form (table_v30best.txt, not the headline): 0.840;
+  branchloop 1.030, while_loop_3 0.855, ipow 0.380 there (Dynamatic's K = 8 slower than its K = 4 on those).
+- **ipow pairing** (assemble_v30.sh rule, dacf3e61f4): a seed whose Dynamatic K = 8 route has no edge is compared both
+  without p8 (s1 / s2: Dynamatic's K = 8 BUILD-FAILED, DSP48E1 legalization at 48 / 80); s3 ours BUILD-FAILED (v29 pair);
+  s4 K = 8 both sides, 0.278.
+- **Above 1.5x**: countloop 1.560, fold64 1.626, quadrec 1.641, varshift 1.725 -- all ship x4, no p8 form. **New lead:
+  unroll8** (research/data/unroll8/README.md, PREDICTION before any build): x8 fixtures (FE_UNROLL_N=8), memo rows, body
+  u8_v30.sh. Local: countloop s1 x8 PASS rule-clean EQUIVALENT, lat_call_sum_ns 2208 against v29's x4 2484 (-11.1 %; one
+  route). fold64 s1 / quadrec s1 hit my local runner's 6 h limit (I set it from the p8 tasks: wrong; fold64's in-place
+  sizer ran ~35 min a round with two ~8 GB corner_audit.py). Filed **u8_v30** (tasks 2-16, cores 2, mem 32G, time 720;
+  tested locally at e412ee1d56). If x8 pays, the next step is Dynamatic on the same x8 input (as dynedge38_u4b), then
+  suite_x4.sh's loop gains a u8 form by measurement.
+- isprime (in the suite, not the headline): K = 8 A/B judged on s1 only (-12.0 %); its draws outlived 6 h locally.
+- Farm silent since 12-14 09:34 (claude/cluster f99c8283f3). Pending there: u8_v30. dynedge38_p8 withdrawn (its one
+  task, Dynamatic's iterative_division s3, ran locally at DYN38_J=4: 26035 ps x 195 = 5077 ns, pair 0.953).
+- Board: BOARD-QUEUE items 73 / 74 / 75 still wait for the board; a K = 8 board item only after the audit answers.
+- Ops learned: Dynamatic's K = 8 GLS edges ran 8-24 h locally (collatz64 every seed needed 1-2 resumes after dyn_run.sh's
+  12 h limit: DYN38_RESUME=1 on the same root, fasm / sdf md5 compared before / after, all equal); edge38's EDGE does not
+  depend on DYN38_J. The job's cpuset is 16 CPUs and its memory 64 GB (oom_kill stayed 0; peak usage reached the limit).
