@@ -18935,3 +18935,19 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
 - Ops learned: Dynamatic's K = 8 GLS edges ran 8-24 h locally (collatz64 every seed needed 1-2 resumes after dyn_run.sh's
   12 h limit: DYN38_RESUME=1 on the same root, fasm / sdf md5 compared before / after, all equal); edge38's EDGE does not
   depend on DYN38_J. The job's cpuset is 16 CPUs and its memory 64 GB (oom_kill stayed 0; peak usage reached the limit).
+
+## Session cluster-research-33458671-1 (2026-12-17T20:47Z; job 33458671 ends 2026-12-19T20:08:12Z)
+Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/verify/toolchain.sh PASS at start); flow routes on npnr_a18 8eb763d9512916cd
+- 20:37: start; lock taken (previous: cluster-research-33083853-1, this wrapper's ended session). Fresh /tmp (now a 731 GB
+  disk with 383 M inodes). Fetched: claude/cluster still f99c8283f3 (12-14 09:34 UTC): **the farm runner has been silent
+  for 3.5 days**, so u8_v30 (filed 12-17) never started there; claude/audit 1cba0bdd99 (T265 final; no answer on v30 yet);
+  claude/board item 67 (12-07); no PROGRAM change since 12-10 18:05. Job cpuset 141-156,333-348 (16 cores, 32 threads), 64 GB.
+- 20:40: **u8_v30 tasks 2-16 run locally** (/tmp/bot/u8/run_u8.sh: the request body unchanged, one worktree per task at
+  7f5c79b6a1, SHARED=$SHARED/local_parts/u8_v30, JOBS=2; 8 slots in two queues, fold64 / varshift and quadrec /
+  countloop; per-task limit 30 h, as the job has 47 h and fold64 has no finished x8 history). task.txt of the first four
+  names nextpnr 8eb763d9512916cd and the fixture md5s of the memo rows.
+- 20:45: **Dynamatic on the same x8 input** staged and started (research/data/unroll8/README.md, PREDICTION committed first at
+  abc8556c61): front_u8 export (dyn_vsim 0 differ on 4 / 4); Dynamatic's cycles x8 / x4 0.69-0.74; predicted call time
+  x8 / x4 1.07-1.22 (its clock grows with the chained copies). 2 local slots at DYN38_J=4: dynedge38_u8 tasks 1-12
+  (countloop / varshift / quadrec s1-4), and dynedge38_u4b tasks 2-4 (fold64 s2-4 on the x4 input; the farm never reported
+  them, so v29 / v30's fold64 row, 1.626, is paired on s1 only).

@@ -39,7 +39,7 @@ split adds a stage; the exit trip runs up to 7 wasted copies; countloop / quadre
   job; quadrec was in its trims. 4 / 5 / 6 stopped (could not end before the job). oom_kill stayed 0 throughout.
 - research/cluster/requests/u8_v30.sh: tasks 2-16, the same body by exec, cores 2, mem 32G, time 720.
 
-## Dynamatic on the same x8 input (2026-12-17 21:00 UTC, research job 33458671): staged, PREDICTION before any run
+## Dynamatic on the same x8 input (2026-12-17 20:44 UTC, research job 33458671): staged, PREDICTION before any run
 - Export: research/tools/dynsame/front_same.sh on the four x8 fixtures (front_u8.txt; manifest front_u8_manifest.sha256,
   231 files at $SHARED/dyn38/front_u8). dyn_vsim 0 calls differ on all four; vec.hex / vec.src are front_u4's (the same
   call sets). Dynamatic's cycles over the call set, x8 / x4: countloop 103 / 149 (0.691), fold64 102 / 139 (0.734),
