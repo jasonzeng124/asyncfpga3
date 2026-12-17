@@ -18894,3 +18894,17 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
   (resume), iterative_division s1 / s2 / s4, sqrtsub s3 / s4, while_loop_3 s3 / s4, ipow s4, branchloop s4; ours sqrtsub
   s3 / s4, iterative_division s3 / s4, while_loop_3 s3 / s4, ipow s4, branchloop s4 (12 queued, 7 running). What does not
   land by ~18:45 goes to farm requests (time from history, max 720; Dynamatic collatz64 does not fit in 720 min).
+### progress 09:42 (**collatz64 under flow v30, 4 seeds: ours / Dynamatic at the GLS edge 1.453** (v29 1.600), both on the K = 8 input; Dynamatic's K = 8 is also its faster form here)
+- Dynamatic collatz64 K = 8 (image nextpnr 6e5d224472232d5d), edge_ps x 559 cycles: s1 25175 = 14073 ns, s2 24800 = 13863,
+  s3 26050 = 14562, s4 27370 = 15300 (mean 14449; its K = 4 mean 16525). Every seed outlived dyn_run.sh's 12 h limit and
+  was resumed on the same root (DYN38_RESUME=1); s2 twice (second resume by /tmp/bot/p8/auto_resume_r.sh): every
+  resume's fasm / sdf md5 equal before and after. s2's sweep: 24775 FAIL, 24800-25025 PASS at META 0 / 1 / 2 (each
+  2243-3085 s, completed before the limit), passes below FIRST_FAIL at 24725 / 24625 / 24500 (non-monotone, as s1).
+  Negative control 0.5 x STA FAIL and flip ok on all four.
+- Ours (npnr_a18 8eb763d9512916cd): 20892 / 20040 / 21984 / 21036, mean 20988 (v29 26442). Pairs 1.485 / 1.446 / 1.510 /
+  1.375 (s3 alone stays above 1.5); extreme routes 1.310-1.586. collatz64 leaves the above-1.5x list on 4 seeds;
+  collatz (1.279) left it at 17:58 yesterday. Still above 1.5x from v29, none of them a p8 kernel: countloop 1.560,
+  fold64 1.626, quadrec 1.641, varshift 1.725.
+- Also landed: Dynamatic iterative_division s2 25085 ps x 195 = 4892 ns (pair with ours 5004 = 1.023; 8.6 h, no
+  resume), our while_loop_3 s4 600 ns (pair 0.665) and s3 756 ns (edge = ship route; Dynamatic's s3 running).
+  Filed dynedge38_p8 (6fe013bccf: Dynamatic's iterative_division s3, which cannot end here before the job does).
