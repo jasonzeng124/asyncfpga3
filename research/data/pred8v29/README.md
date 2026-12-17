@@ -108,3 +108,12 @@ and a p8 form today. Nothing here names a kernel; no knob is added.
   ~10x its K = 4 ones: set farm `time` for isprime from that, not from v29's history.
 - Request bodies from v30 on must save the p8 run too (`for T in "" _u4 _p8`, N=p8, D=$OUT/p8), and the spec makers
   (research/data/tripfuse/mk_cut_specs.sh, mk_comp_specs.sh) now take form=p8 -> p8/auto with the frontend_p8 MLIR.
+
+## Dynamatic's K = 8 route without an edge: that seed is compared both without p8 (2026-12-17 ~02:55 UTC)
+Dynamatic's ipow s1 and s2 on the K = 8 input are BUILD-FAILED: nextpnr 6e5d224472232d5d cannot legalize a cascaded
+`muli` DSP slice (48 of 80 DSP48E1 used, so not capacity; our ipow s3 K = 8 failed the same way and ships v29's route).
+v29's rule (a failed Dynamatic route is left out of Dynamatic's mean only) would then average our K = 8 routes against
+Dynamatic's v29-form routes (the ipow row read 0.369 on 2 / 1 routes). assemble_v30.sh now compares such a (kernel,
+seed) both without p8: v29's pair for that seed on both sides (PROGRAM: "or with both without it"), listed at the
+table head and in headline38/p8_bothwithout.txt. A run still going is not this case (MISSING). Decided on s1 / s2,
+before Dynamatic's ipow s4 landed; the rule does not look at s4.

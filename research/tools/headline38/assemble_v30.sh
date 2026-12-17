@@ -61,6 +61,18 @@ def load(p):
     return list(rd.fieldnames), r
 
 
+_, D8 = load(H + "/dyn_p8.tsv")
+B8 = {(r["kernel"], r["seed"]): r for r in D8}
+# A (kernel, seed) in P8 whose Dynamatic K = 8 route landed without an edge (BUILD-FAILED, GLS-FAILED, ...; not a run
+# still going, which is absent = MISSING) has no same-input pair: it is compared both without p8 (PROGRAM), i.e. v29's
+# pair for that seed on both sides. (v29's rule, which leaves a failed Dynamatic route out of Dynamatic's mean only,
+# would average our K = 8 routes against Dynamatic's other-form routes once a kernel's forms differ by seed: ipow.)
+# Decided 2026-12-17 02:5x UTC on ipow s1 / s2, before ipow s4 landed.
+nodyn = sorted(ks for ks in p8 if ks in B8 and B8[ks]["status"] not in ("OK", "MISSING"))
+p8 -= set(nodyn)
+with open(H + "/p8_bothwithout.txt", "w") as o:
+    for ks in nodyn:
+        o.write("%s s%s (Dynamatic's K = 8 %s)\n" % (ks[0], ks[1], B8[ks]["status"]))
 ho, O = load(H + "/ours_v29.tsv")
 keys = "status kernel seed edge first_fail removed lat_ship lat_edge ratio cyc_ship cyc_edge ship_repro ke nextpnr runs".split()
 out = []
@@ -82,8 +94,6 @@ with open(H + "/ours_v30.tsv", "w") as o:
         o.write("\t".join(r[h] for h in ho) + "\n")
 hd, DS = load(H + "/dyn_v29s.tsv")
 _, DB = load(H + "/dyn_v29best.tsv")
-_, D8 = load(H + "/dyn_p8.tsv")
-B8 = {(r["kernel"], r["seed"]): r for r in D8}
 missing = lambda k, s: dict({h: "NA" for h in hd}, kernel=k, seed=s, status="MISSING")
 cost = lambda r: float(r["edge_ps"]) * float(r["cycles"]) if r and r.get("status") == "OK" else float("inf")
 ds, db, picks = [], [], 0
@@ -102,6 +112,8 @@ for name, rs in (("dyn_v30s.tsv", ds), ("dyn_v30best.tsv", db)):
             o.write("\t".join(r.get(h, "NA") for h in hd) + "\n")
 print("assemble_v30: p8 ships on %d (kernel, seed) of the headline: %s" % (len(p8), " ".join("%s_s%s" % x for x in sorted(p8))))
 print("assemble_v30: p8 not shipped: %s" % ("; ".join(why) or "-"))
+print("assemble_v30: both without p8 (v29's pair; Dynamatic's K = 8 route has no edge): %s"
+      % (" ".join("%s_s%s" % x for x in nodyn) or "-"))
 print("assemble_v30: ours %d rows (%d MISSING); Dynamatic form-matched %d MISSING; faster form takes K = 8 on %d"
       % (len(out), sum(r["status"] == "MISSING" for r in out), sum(r["status"] == "MISSING" for r in ds), picks))
 PY
@@ -127,6 +139,7 @@ for p, h, R, k, other in ((sys.argv[3], ho, O, ko, md), (sys.argv[4], hd, D, kd,
 PY
   no=$(awk -F'\t' 'NR > 1 && $3 == "MISSING"' $H/ours_v30.tsv | wc -l); nd=$(awk -F'\t' 'NR > 1 && $3 == "MISSING"' $D | wc -l)
   { [ $((no + nd)) -gt 0 ] && echo "PARTIAL: $no of ours, $nd of Dynamatic's rows not landed (status MISSING; their other side left out), $(date -u +%FT%TZ)"
+    [ -s $H/p8_bothwithout.txt ] && echo "BOTH WITHOUT p8 (v29's pair on both sides; Dynamatic's K = 8 route of the same input has no edge): $(tr '\n' ';' < $H/p8_bothwithout.txt | sed 's/;$//; s/;/; /g')"
     [ $v = best ] && echo "NOT THE HEADLINE: Dynamatic at its faster form per (kernel, seed) (x2, x4 or K = 8), ours as shipped"
     python3 research/tools/headline38/table38.py $TD/ours.tsv $TD/dyn.tsv; } > $H/table_v30$v.txt
 done
