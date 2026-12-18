@@ -19131,3 +19131,7 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   c3733279, nvec 19 (the control's 19: the same call set), oom 0. Per call: x2 15816 -> x4 8274 -> x8 5310. The prediction
   took countloop's P growth (x8 P up ~2x the x4's chain) as the model; xorshift's P barely moved, so the halved trip
   count shows almost whole. Why P moved so little is the thing to read on the graph before generalising. One seed.
+### progress 20:11 (u8b: **horner s1 x8 4404 ns against v29's x4 4266 (+3.2 %)**, PASS 4 / 4 rule-clean EQUIVALENT; predicted -10 .. +5 %: inside)
+- u8b task 1 (local, npnr_a18 8eb763d9512916cd, 5 h 33 min): P 58227 (it 1), LUTs 6841, sdf d0bed80a, nvec 11, oom 0. u8b s1 so
+  far: xorshift -35.8, lfsrfind +2.0 (vs x2), horner +3.2 %. Running: varshift / quadrec s1 x8 (trim), Dynamatic's varshift
+  s1 x8 edge (resumable runner, route saved), twoloops s2 x8 (u8b task 6).
