@@ -19073,3 +19073,8 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 - u8_v30 task 1 (local, job_u8r.sh fresh, npnr_a18 8eb763d9512916cd, 2 h 19 min): the same route as 12-17's (sdf, P 26969,
   lat_call_sum_ns 2208). research/data/unroll8/local/t1 now holds the files its spec needs; specs/countloop_s1.spec by
   mkspec.sh (mk_board_specs.py, as s2 / s3). Edge queued at the head.
+### progress 09:27 (countloop x8 at ship complete on 4 seeds: **-11.1 / -8.9 / -13.3 / -14.9 %** against v29's x4, mean -12.1 %; all PASS 4 / 4 rule-clean EQUIVALENT)
+- u8_v30 task 13 (countloop s4, local, npnr_a18 8eb763d9512916cd, 2 h 25 min): P 25548, lat_call_sum_ns 2160 (x4 control
+  2538), sdf 444593e7, luts 6735. Prediction was -10 .. +5 % (central -3): countloop gained more than predicted on every
+  seed (x8 / x4 at ship 0.851-0.911). Its edge spec made (mkspec.sh), edge queued.
+- Countloop edges so far (x8 vs v30's x4 edge): s2 -4.6 %, s3 -14.1 %; s1 running, s4 queued.
