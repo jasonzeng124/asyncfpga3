@@ -19069,3 +19069,7 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 - s3 against v30 (x4 edge 2208): **-14.1 %** at the edge (-13.3 % at ship). Countloop so far, x8 edge vs x4 edge:
   s2 -4.6 %, s3 -14.1 %. Seeds 1 / 4 need their routes (x8 s1 / s4 running, then their edges).
 - Scheduler restarted at BUDGET 56 (RSS was 24 GB at 40 GB reserved; memguard still pauses at 58).
+### progress 09:22 (countloop s1 x8 rerun reproduces its route: **sdf 7f018892**, PASS 4 / 4 rule-clean EQUIVALENT, 2208 ns; its edge spec made, edge queued)
+- u8_v30 task 1 (local, job_u8r.sh fresh, npnr_a18 8eb763d9512916cd, 2 h 19 min): the same route as 12-17's (sdf, P 26969,
+  lat_call_sum_ns 2208). research/data/unroll8/local/t1 now holds the files its spec needs; specs/countloop_s1.spec by
+  mkspec.sh (mk_board_specs.py, as s2 / s3). Edge queued at the head.
