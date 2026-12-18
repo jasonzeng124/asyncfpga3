@@ -19134,4 +19134,9 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 ### progress 20:11 (u8b: **horner s1 x8 4404 ns against v29's x4 4266 (+3.2 %)**, PASS 4 / 4 rule-clean EQUIVALENT; predicted -10 .. +5 %: inside)
 - u8b task 1 (local, npnr_a18 8eb763d9512916cd, 5 h 33 min): P 58227 (it 1), LUTs 6841, sdf d0bed80a, nvec 11, oom 0. u8b s1 so
   far: xorshift -35.8, lfsrfind +2.0 (vs x2), horner +3.2 %. Running: varshift / quadrec s1 x8 (trim), Dynamatic's varshift
-  s1 x8 edge (resumable runner, route saved), twoloops s2 x8 (u8b task 6).
+  s1 x8 edge (resumable runner, route saved), horner s2 x8 (u8b task 6). Controls checked: the same nvec (horner 11, xorshift 19); horner's x8 P 58227 against its x4 30588 (x1.90, as countloop), xorshift's x1.07.
+- Why xorshift's P barely moved (hypothesis, to check on the cycle files): its body is linear over GF(2) (shifts and XORs),
+  so eight chained copies are still one XOR per output bit over a fixed set of input bits, which synthesis flattens to a
+  LUT tree one or two levels deeper than x4's; countloop / horner / lfsrfind carry adds or multiplies (carry chains, a DSP)
+  that do not collapse, and their P grew x1.9-4.2 (lfsrfind's x2 control P 22854, x8 95576). If so, the unroll factor
+  that pays depends on whether the body's ops compose, which is what trying each form by measurement already captures.
