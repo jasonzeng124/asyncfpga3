@@ -19093,3 +19093,6 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   `kill -STOP -- -PGID` (the wrapper's group) stopped only the wrapper shell. memguard4.sh stops / continues the job's whole
   session (sched.sh starts each job with setsid); running now, restart.sh uses it, BUDGET default 56. Measured per job
   (by session): a Dynamatic x8 edge 7-11 GB (reserved 12). No pause was needed this start (peak RSS 36 GB).
+### progress 13:00 (Dynamatic varshift s2 on the x8 input: **23530 ps x 112 = 2635 ns, 1.328x its x4** (13055 x 152 = 1984); predicted 1.22, 1.03-1.40: inside)
+- dynedge38_u8 task 5 (local, image nextpnr 6e5d224472232d5d, DYN38_J=4, 4 h 0 min, 55 runs, sim 51090 s): EDGE 23530, first
+  fail 23505, negctl FAIL, flip ok, oom 0. research/data/unroll8/dyn_local/u8_varshift_s2.
