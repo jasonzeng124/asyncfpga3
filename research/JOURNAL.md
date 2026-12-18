@@ -19005,9 +19005,20 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
   which likely does not fit in this job: the farm request u8_v30 stays filed for it.
 
 ## Session cluster-research-33458671-1, requeued (2026-12-18T04:37Z; job 33458671 now ends 2026-12-20T04:36:09Z)
-Toolchain: (checking)
+Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verify/toolchain.sh PASS at 04:40); flow routes on npnr_a18 8eb763d9512916cd
 - 04:37: the job was requeued under the same id: /tmp is fresh (container started 04:36), so every local task of the
   previous start is gone (u8_v30 tasks 3 / 7 / 8 in draws or search, Dynamatic's fold64 x4 s2 at 161 sweep runs, and
   the scheduler). What survived is what was pushed: x8 countloop s1-s3 (-11.1 / -8.9 / -13.3 %) and Dynamatic's
   countloop s1 x8 edge (1884 ns). Lock taken (same id, previous start ended). Farm: claude/cluster still f99c8283f3
   (12-14 09:34 UTC), silent 4 days; audit: no answer on v30; board: item 67 (12-07); PROGRAM: nothing since 12-10 18:05.
+### progress 04:43 (unroll8 restarted locally from what was pushed: 34 jobs queued by memory reservation)
+- Node: cpuset 21-22,42,44,61-70,72-73 (+ siblings), 64 GB. The scheduler (research/data/unroll8/local_tools/sched.sh, now
+  this node's cores) reserves 40 GB for jobs; one timed event graph at a time (egate.sh) rides above it; memguard3.sh
+  pauses the newest job's process group at 58 GB RSS; oomlog.sh logs step_batch/task_0 kills.
+- Queue, in order: our GLS edges on countloop s2 / s3 x8 (s3's spec made from the committed local/t9, FASM from the
+  rebuild via BQ_FASM_REPORT=1, SDF still checked), countloop s4 (task 13) and s1 (task 1, rerun for its sizes: s1's
+  start sizes were never committed), Dynamatic's countloop s2-s4 x8 edges, then varshift / quadrec / fold64 x8 by seed,
+  their Dynamatic x8 edges, and Dynamatic's fold64 x4 s2-4 (dynedge38_u4b 2-4). Countloop's row first: it is the one that
+  can be complete on both sides within this job.
+- Elsewhere: usage.txt last written 12-07 18:15 and claude/cluster, board and npnr all last moved 12-07..12-14: the
+  owner's desk side looks offline. Nothing for me to do about it but keep work local and pushed.
