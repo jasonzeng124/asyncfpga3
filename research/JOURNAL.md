@@ -19062,3 +19062,10 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   elements removed, lat_edge / lat_ship 0.927. research/data/unroll8/edge_local/countloop_s2.
 - Seed 2 against v30 (x4 edge 2076, tfedge comp3 task 7): x8 is **-4.6 %** at the edge (-8.9 % at ship). Pairs on s2:
   form-matched (Dynamatic x8 1955) 1.013; Dynamatic's faster form (x4 1368) 1.447; v30 1.518. One seed: no claim yet.
+### progress 08:59 (our countloop s3 x8 GLS edge **1896 ns** (ship 2028): pair with Dynamatic x8 **0.973**, with its x4 1.315; v30's x4 pair 1.531)
+- edge_task.sh on specs/countloop_s3.spec (local, 7cf471acaf, npnr_a18 8eb763d9512916cd, 1 h 57 min): EDGE d6, first fail d7,
+  d6 passes META 0 / 1 / 2, 117 elements removed. The failing rungs d7 / d8 end with X on an output (the judge's parse
+  error on 'X'), not a value mismatch: the same kind of failure earlier edges accepted (pred8v29 / ouredge38 rows).
+- s3 against v30 (x4 edge 2208): **-14.1 %** at the edge (-13.3 % at ship). Countloop so far, x8 edge vs x4 edge:
+  s2 -4.6 %, s3 -14.1 %. Seeds 1 / 4 need their routes (x8 s1 / s4 running, then their edges).
+- Scheduler restarted at BUDGET 56 (RSS was 24 GB at 40 GB reserved; memguard still pauses at 58).
