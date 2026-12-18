@@ -18991,3 +18991,15 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
 - Our countloop s2 x8 edge: the first try stopped on the spec's placeholder FASM (sdf 9c6e9867 matched; FASM e59f29f6
   filled in, 812b6f07d8); the relaunch failed at once on a stale worktree registration (rm -rf without prune, my own
   runner: fixed). Relaunched when memory allows.
+### progress 00:44 (9th OOM kill: quadrec s1's stride-2 fallback graph, 22 GB; **local jobs now start by memory reservation**)
+- 00:40: the fallback eventgraph.py of task 3 (quadrec s1 x8) was killed too (22.4 GB): task 3 has no timed graph (P / trim
+  scope); it goes on to its draws and its line will be marked. An x8 quadrec timed graph needs 22-27 GB by itself.
+- One scheduler for every local job (research/data/unroll8/local_tools/sched.sh, copies of the running scripts): a job
+  starts only when the reserved GB of what runs plus its own fit in 60 GB (reservations by class: x8 quadrec 28, fold64 30,
+  varshift 18, countloop 8, a Dynamatic edge 11-12, our edge 10), each on its own physical cores. Tasks 4 (varshift s1, 49
+  min in) and 11 (quadrec s3, 42 min in) were stopped to make room and are requeued; the old slots finish tasks 3 / 7 / 8
+  and Dynamatic's fold64 x4 s2 under reservations, then exit. Every result line now carries the task_0 OOM count before /
+  after and the count of killed-worker marks in its runs.
+- Consequence: about half the earlier concurrency. Order: our countloop s2 edge, Dynamatic's countloop / quadrec x8
+  edges, countloop s4 and s1 (s1 for its sizes, to build its spec), quadrec s3 / s4, varshift s1 / s3 / s4, then fold64,
+  which likely does not fit in this job: the farm request u8_v30 stays filed for it.
