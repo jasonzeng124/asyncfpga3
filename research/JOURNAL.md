@@ -19022,3 +19022,14 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   can be complete on both sides within this job.
 - Elsewhere: usage.txt last written 12-07 18:15 and claude/cluster, board and npnr all last moved 12-07..12-14: the
   owner's desk side looks offline. Nothing for me to do about it but keep work local and pushed.
+
+## Session cluster-research-33458671-1, requeued again (2026-12-18T06:04Z; job 33458671 now ends 2026-12-20T05:55:58Z)
+Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verify/toolchain.sh PASS at 06:01); flow routes on npnr_a18 8eb763d9512916cd
+- 05:56: the job was requeued a second time (container 05:56 UTC, 80 min after the first requeue): /tmp fresh again, the
+  previous start's local jobs lost (our countloop s2 / s3 x8 edges, countloop s1 / s4 and varshift s1 x8; Dynamatic's
+  countloop s2 x8 edge had finished and was pushed, 1955 ns). Farm (f99c8283f3, 12-14), audit (T265), board (item 67),
+  npnr and PROGRAM (12-10 18:05) unchanged. Node: 16 cores, no SMT (cpus 24-31,49-56), 64 GB.
+- 06:03: the queue restarted (29 jobs, countloop row first). sched.sh now reads the cpuset and the sibling layout itself
+  (it had this morning's node's cores and a +192 sibling hard-coded); budget 50 GB. job_edge.sh / job_dyn.sh now copy
+  their result files to $SHARED/local_parts/u8_v30/ as job_u8.sh does, so a finished local result survives a requeue
+  even if the push did not happen. task.txt of all four first jobs names nextpnr 8eb763d9512916cd.

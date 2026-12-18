@@ -7,9 +7,13 @@
 #   ext    /tmp/bot/sched/ext    lines "PID GB CPULIST NAME": already-running jobs (started by the old runners) whose
 #          reservation holds until PID exits
 #   state  /tmp/bot/sched/running (PID GB CPULIST NAME), log /tmp/bot/sched/sched.log
-BUDGET=${BUDGET:-40}
+BUDGET=${BUDGET:-50}
 D=/tmp/bot/sched; Q=$D/queue; RUN=$D/running; LOG=$D/sched.log; touch $Q $RUN $D/ext
-CORES=(21 22 42 44 61 62 63 64 65 66 67 68 69 70 72 73)
+# cores: this node's cpuset, one entry per physical core (its hyperthread siblings added when the job is pinned)
+expand(){ echo "$1" | tr ',' '\n' | while IFS=- read a b; do seq $a ${b:-$a}; done; }
+CORES=(); for c in $(expand "$(awk '/^Cpus_allowed_list/{print $2}' /proc/self/status)"); do
+  f=$(cut -d, -f1 /sys/devices/system/cpu/cpu$c/topology/thread_siblings_list | cut -d- -f1); [ "$f" = "$c" ] && CORES+=($c); done
+sib(){ expand "$(cat /sys/devices/system/cpu/cpu$1/topology/thread_siblings_list)" | tr '\n' ',' | sed 's/,$//'; }
 log(){ echo "$(date -u +%FT%TZ) $*" >> $LOG; }
 headsince=0; headline=""
 while true; do
@@ -36,7 +40,7 @@ while true; do
   if [ -n "$pick" ]; then
     gb=$(echo "$pick" | awk -F'|' '{print $2}' | awk '{print $1}'); nc=$(echo "$pick" | awk -F'|' '{print $2}' | awk '{print $2}')
     flock $D/q.lock bash -c "grep -vxF -- '$pick' $Q > $Q.tmp; mv $Q.tmp $Q"
-    cs=""; for c in "${free[@]:0:$nc}"; do cs="$cs,$c,$((c+192))"; done; cs=${cs#,}
+    cs=""; for c in "${free[@]:0:$nc}"; do cs="$cs,$(sib $c)"; done; cs=${cs#,}
     set -- $(echo "$pick" | awk -F'|' '{print $1}')
     case $1 in
       u8)   setsid taskset -c $cs $D/job_u8.sh $2 > /dev/null 2>&1 < /dev/null & pid=$!; name=u8_t$2;;

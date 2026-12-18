@@ -10,4 +10,5 @@ O0=$(awk '/^oom_kill /{print $2}' $F); T0=$(date +%s)
 RC=$?; O1=$(awk '/^oom_kill /{print $2}' $F); W=$(( $(date +%s) - T0 ))
 RL=$(grep -h status= $B/out/result.txt 2>/dev/null | head -1); [ -n "$RL" ] || RL="status=NO-RESULT (rc $RC)"
 echo "$NAME :: $RL wall_s=$W task0_oom=$O0->$O1 rc=$RC" >> /tmp/bot/dyn/results.txt
+mkdir -p $SHARED/local_parts/u8_v30/dyn_$NAME && cp $B/out/*.txt $B/out/*.tsv $SHARED/local_parts/u8_v30/dyn_$NAME/ 2>/dev/null
 rm -rf $B/runs $WT; git -C $R worktree prune
