@@ -19033,3 +19033,8 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   (it had this morning's node's cores and a +192 sibling hard-coded); budget 50 GB. job_edge.sh / job_dyn.sh now copy
   their result files to $SHARED/local_parts/u8_v30/ as job_u8.sh does, so a finished local result survives a requeue
   even if the push did not happen. task.txt of all four first jobs names nextpnr 8eb763d9512916cd.
+
+## Session cluster-research-33458671-1, requeued a third time (2026-12-18T06:57Z; job 33458671 now ends 2026-12-20T06:51:47Z)
+- 06:57: the job was requeued again (container 06:51 UTC, 55 min after the second start): /tmp fresh, the
+  second start's local queue lost (nothing in $SHARED/local_parts/u8_v30 newer than 12-17 19:26). Lock taken (same id).
+  Farm (f99c8283f3, 12-14), audit (T265), board (item 67), npnr (12-07) and PROGRAM (12-10 18:05) unchanged.
