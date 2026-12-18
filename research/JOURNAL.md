@@ -19051,3 +19051,8 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   flip ok, 67 runs, oom 0. Dynamatic x8 / x4 on countloop: s1 1.335, s2 1.429, s3 1.351 (predicted 1.14, range 0.97-1.31:
   all three above it; its clock grows x1.93-2.07 for cycles x0.691). research/data/unroll8/dyn_local/u8_countloop_s3.
 - Running: our countloop s2 / s3 x8 edges, countloop s4 / s1 x8 routes, Dynamatic's countloop s4 x8 edge. RSS 11.5 GB.
+### progress 08:37 (Dynamatic countloop on the x8 input complete on 4 seeds: **x8 / x4 = 1.335 / 1.429 / 1.351 / 1.389, geomean 1.376**)
+- dynedge38_u8 task 10 (s4, local, image nextpnr 6e5d224472232d5d, 52 min): EDGE 18805 ps x 103 = 1937 ns (x4 s4: 9360 x 149
+  = 1395), negctl FAIL, flip ok, 78 runs, oom 0. Every seed above the predicted range (0.97-1.31): Dynamatic's x8 clock is
+  1.93-2.07x its x4 for 0.691x the cycles. So on countloop the x8 input is ~38 % slower for Dynamatic; its faster form
+  stays x4 (the sensitivity column).
