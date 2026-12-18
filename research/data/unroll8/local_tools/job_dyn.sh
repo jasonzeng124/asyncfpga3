@@ -1,14 +1,59 @@
 #!/bin/bash
-# job_dyn.sh BODY T NAME -- one Dynamatic edge task (a request body) in its own worktree at $COMMIT, real $SHARED, JOBS=4.
+# job_dyn.sh BODY T NAME -- job_dyn.sh made requeue-proof (2026-12-18: four requeues in one day each lost the Dynamatic
+# edges in flight, 4-24 h apiece). The body, its worktree commit and the pinned tools (run38.sh / edge38.sh at
+# 8acc13adfc) are unchanged. What is added, all in this runner:
+#  - a saver (every 5 min while the body runs) copies the edge sweep (sweep.tsv, each run's .log / .judge, the passing
+#    runs' array dumps) and the route's identity (md5 of route/*.fasm and route/*.sdf, once they exist) to
+#    $SHARED/local_parts/u8_v30/dynstate/NAME/;
+#  - a restart of NAME with saved state rebuilds the route from the top (same body, same seed) and re-enters the sweep only
+#    if the rebuilt route has the SAME fasm and sdf md5 as the saved one: the saved sweep waits in $B/resume_sweep and is
+#    moved into W/edge/sweep before edge38.sh starts (DYN38_RESUME=1 then runs only the periods not yet run). If the route
+#    differs, or edge38.sh started before the check, the saved sweep is not used (logged) and the edge runs from scratch.
+#  - the result line says resume=no|yes(N rows kept)|route-differs|missed.
 BODY=$1; T=$2; NAME=$3; R=/tmp/bot/repo; COMMIT=abc8556c61a9db9edb452345a6dc13ef6392fe99
-F=/sys/fs/cgroup/memory/slurm/uid_$(id -u)/job_33458671/step_batch/task_0/memory.oom_control
-B=/tmp/bot/dyn/$NAME; WT=/tmp/bot/dyn/wt_$NAME
-rm -rf $B $WT; git -C $R worktree prune; mkdir -p $B/out $B/runs
+J=${SLURM_JOB_ID:-$(basename "$(ls -d /sys/fs/cgroup/memory/slurm/uid_$(id -u)/job_* | head -1)" | sed s/job_//)}
+F=/sys/fs/cgroup/memory/slurm/uid_$(id -u)/job_$J/step_batch/task_0/memory.oom_control
+B=/tmp/bot/dyn/$NAME; WT=/tmp/bot/dyn/wt_$NAME; ST=$SHARED/local_parts/u8_v30/dynstate/$NAME
+K=$(echo "$NAME" | sed -E 's/^u[0-9a-z]+_//; s/_s[0-9]+$//'); S=$(echo "$NAME" | grep -oP '_s\K[0-9]+$')
+W=$B/runs/dyn38/${K}_s$S
+rm -rf $B $WT; git -C $R worktree prune; mkdir -p $B/out $B/runs $ST; rm -f $ST/route.md5.cur
 git -C $R worktree add -q --detach $WT $COMMIT || exit 1
+RES=no
+if [ -s $ST/sweep/sweep.tsv ] && [ -s $ST/route.md5 ]; then
+  mkdir -p $B/resume_sweep && cp -r $ST/sweep/. $B/resume_sweep/ && RES=pending
+  echo "$(date -u +%FT%TZ) $NAME: saved sweep found ($(wc -l < $ST/sweep/sweep.tsv) rows), waiting for the rebuilt route" >> $ST/resume.log
+fi
+saver() {   # runs beside the body; exits when the body's pid ends
+  local bp=$1 last=0
+  while kill -0 $bp 2>/dev/null; do
+    if [ "$RES" = pending ] && ls $W/route/*.fasm $W/route/*.sdf > /dev/null 2>&1 && [ -s $W/route/route.txt ]; then
+      ( cd $W/route && md5sum *.fasm *.sdf ) > $B/route.md5.new 2>/dev/null
+      if [ -e $W/edge.log ] || [ -d $W/edge/sweep ]; then RES=missed
+      elif cmp -s $B/route.md5.new $ST/route.md5; then
+        { mkdir -p $W/edge && mv -T $B/resume_sweep $W/edge/sweep 2>/dev/null && RES="yes($(wc -l < $W/edge/sweep/sweep.tsv))"; } || RES=missed
+      else RES=route-differs; fi
+      echo "$(date -u +%FT%TZ) $NAME: resume=$RES" >> $ST/resume.log; echo "$RES" > $B/resume.state
+    fi
+    if [ "$RES" != pending ] && [ ! -s $ST/route.md5.cur ] && [ -s $W/route/route.txt ] && ls $W/route/*.fasm $W/route/*.sdf > /dev/null 2>&1 && [ -s $W/gls/xray.sdf ]; then
+      ( cd $W/route && md5sum *.fasm *.sdf ) > $ST/route.md5.cur
+    fi
+    if [ $(( $(date +%s) - last )) -ge 300 ] && [ -s $W/edge/sweep/sweep.tsv ] && [ -s $ST/route.md5.cur ]; then
+      rsync -a --max-size=200M $W/edge/sweep/ $ST/sweep.tmp/ && rm -rf $ST/sweep.old && { [ -d $ST/sweep ] && mv $ST/sweep $ST/sweep.old; true; } \
+        && mv $ST/sweep.tmp $ST/sweep && cp $ST/route.md5.cur $ST/route.md5 && rm -rf $ST/sweep.old; last=$(date +%s)
+    fi
+    sleep 15
+  done
+}
+echo pending-or-no > $B/resume.state
 O0=$(awk '/^oom_kill /{print $2}' $F); T0=$(date +%s)
-( cd $WT && TASK=$T OUT=$B/out RUNS=$B/runs JOBS=4 timeout -k 120 86400 bash $BODY ) > $B/out/request.log 2>&1
-RC=$?; O1=$(awk '/^oom_kill /{print $2}' $F); W=$(( $(date +%s) - T0 ))
+( cd $WT && export DYN38_RESUME=1 && TASK=$T OUT=$B/out RUNS=$B/runs JOBS=4 timeout -k 120 86400 bash $BODY ) > $B/out/request.log 2>&1 &
+BP=$!; saver $BP & SP=$!
+wait $BP; RC=$?; wait $SP
+RES=$(cat $B/resume.state 2>/dev/null); [ "$RES" = pending-or-no ] && RES=$( [ -s $B/resume_sweep/sweep.tsv ] && echo never-checked || echo no)
+O1=$(awk '/^oom_kill /{print $2}' $F); W_S=$(( $(date +%s) - T0 ))
 RL=$(grep -h status= $B/out/result.txt 2>/dev/null | head -1); [ -n "$RL" ] || RL="status=NO-RESULT (rc $RC)"
-echo "$NAME :: $RL wall_s=$W task0_oom=$O0->$O1 rc=$RC" >> /tmp/bot/dyn/results.txt
+echo "$NAME :: $RL wall_s=$W_S task0_oom=$O0->$O1 rc=$RC resume=$RES" >> /tmp/bot/dyn/results.txt
 mkdir -p $SHARED/local_parts/u8_v30/dyn_$NAME && cp $B/out/*.txt $B/out/*.tsv $SHARED/local_parts/u8_v30/dyn_$NAME/ 2>/dev/null
+echo "resume=$RES wall_s_this_start=$W_S" > $SHARED/local_parts/u8_v30/dyn_$NAME/local_resume.txt
+case "$RL" in *status=OK*|*CONTROL-FAILED*|*BUILD-FAILED*) rm -rf $ST;; esac
 rm -rf $B/runs $WT; git -C $R worktree prune

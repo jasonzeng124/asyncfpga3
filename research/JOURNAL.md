@@ -19105,3 +19105,17 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 - local_tools: job_u8b.sh (job_u8r.sh at 5582a3614d, $SHARED/local_parts/u8b_v30, resumable), sched.sh type u8b,
   restart.sh knows it. Queue: u8b s1 (5 tasks) after the quadrec / varshift x8 routes and Dynamatic edges, before fold64;
   u8b s2-4 after fold64's routes.
+
+## Session cluster-research-33458671-1, requeued a fourth time (2026-12-18T14:30Z; job 33458671 now ends 2026-12-20T14:30:45Z)
+Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verify/toolchain.sh PASS at 14:36); flow routes on npnr_a18 8eb763d9512916cd
+- 14:30: requeued again (container 14:30 UTC, 7.6 h after the third start): /tmp fresh. Lost: the varshift s1 x8 route (its
+  auto/ state survives in $SHARED, saved 14:12), Dynamatic's varshift s1 and quadrec s1 x8 edges (~5.5 h each, from the top
+  again), quadrec s1 x8. Farm (f99c8283f3, 12-14), audit (T265), board (item 67), npnr (12-07), PROGRAM (12-10 18:05) and
+  usage.txt (12-07) unchanged. Node: 16 cores (no SMT pairs in the cpuset), 64 GB. restart.sh at 14:36: 46 lines queued,
+  9 skipped as kept; first: varshift s1 x8 (resumed), quadrec s1 x8, xorshift x8 s1 (u8b task 1).
+- 14:50: **Dynamatic edges made requeue-proof** (local_tools/job_dyn.sh, replacing the old runner; run38.sh / edge38.sh at
+  8acc13adfc unchanged): a saver copies the edge sweep (sweep.tsv, logs, judges) and the route's fasm / sdf md5 to
+  $SHARED/local_parts/u8_v30/dynstate/NAME every 5 min; a restart rebuilds the route and re-enters the saved sweep only
+  if the rebuilt fasm and sdf md5 equal the saved ones (edge38's DYN38_RESUME=1 then runs only what is missing), else
+  runs from scratch; the result line says resume=no|yes(N)|route-differs|missed. This is the same check the 12-16 resumes
+  after dyn_run.sh's 12 h limit used (fasm / sdf equal, sweep cache kept).
