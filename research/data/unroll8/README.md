@@ -68,3 +68,18 @@ calls on s1 / s4, d5 7 / 10 on s2, d7 / d8 X on an output on s3). Dynamatic: dyn
   Dynamatic's faster form (its x4) **1.400** (1.315-1.448); v30 1.560. Countloop is under 1.5x in both columns.
 - Does NOT show: silicon (no board item yet); the flow choosing x8 by itself (suite_x4.sh's forms loop has no u8 form yet:
   that is the step after the other three kernels).
+
+## u8b: x8 on the five other headline kernels with an x4 form (2026-12-18, research job 33458671) -- PREDICTION before any build
+- Fixtures: fe8.sh on the 8 other kernels with a cloud/fixtures/frontend_u4 form. x8 differs from x4 on horner (x4 199 ->
+  x8 223 MLIR ops), iterative_sqrt (229 -> 441), lfsrfind (207 -> 375), nested (301 -> 333), twoloops (339 -> 381) and
+  xorshift (178 -> 214); brhash and nest3's x8 output is byte-identical to their x4 (no x8 form). nested is not a headline
+  kernel and has no v29 control row: fixture and memo row kept, not run. Memo rows "none ... unroll8" in cache_v11.tsv.
+- Body u8b_v30.sh (u8_v30.sh with the 5 x 4 task list), control control_u8b.txt (v29's comp arm: x4 on 16, x2 on 4 routes).
+- **PREDICTION** (lat_call_sum_ns at ship, x8 / control; model call ~ N (O / n + c), calibrated on countloop's -12.1 %):
+  - xorshift (wire-bound, a short chain per copy, like countloop): -12 .. -3 % (central -7);
+  - lfsrfind (x4 paid -25 % over x2 on s2-4; s1 ships x2): -18 .. +2 % (central -9; s1 against x2 larger);
+  - twoloops (two loops, each a short body): -12 .. +3 % (central -5);
+  - horner (x8 adds only 24 ops: a short trip count; each copy a DSP multiply-add, chain-heavy): -10 .. +5 % (central -3);
+  - iterative_sqrt (x8 nearly doubles the body; x4 paid only on s1 / s3): -8 .. +8 % (central 0).
+  - Every route builds and PASSES 4 / 4 draws rule-clean, EQUIVALENT. If >= 3 of 5 kernels gain on >= 3 seeds, suite_x4.sh
+    gets a u8 form (tried by measurement after x4, as x4 and p8 are) in the next flow version.
