@@ -19111,7 +19111,7 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 - 14:30: requeued again (container 14:30 UTC, 7.6 h after the third start): /tmp fresh. Lost: the varshift s1 x8 route (its
   auto/ state survives in $SHARED, saved 14:12), Dynamatic's varshift s1 and quadrec s1 x8 edges (~5.5 h each, from the top
   again), quadrec s1 x8. Farm (f99c8283f3, 12-14), audit (T265), board (item 67), npnr (12-07), PROGRAM (12-10 18:05) and
-  usage.txt (12-07) unchanged. Node: 16 cores (no SMT pairs in the cpuset), 64 GB. restart.sh at 14:36: 46 lines queued,
+  usage.txt (12-07) unchanged. Node: 16 CPUs = 8 physical cores with their SMT siblings, 64 GB. restart.sh at 14:36: 46 lines queued,
   9 skipped as kept; first: varshift s1 x8 (resumed), quadrec s1 x8, horner x8 s1 (u8b task 1).
 - 14:38: **Dynamatic edges made requeue-proof** (local_tools/job_dyn.sh, replacing the old runner; run38.sh / edge38.sh at
   8acc13adfc unchanged): a saver copies the edge sweep (sweep.tsv, logs, judges) and the route's fasm / sdf md5 to
@@ -19119,3 +19119,7 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   if the rebuilt fasm and sdf md5 equal the saved ones (edge38's DYN38_RESUME=1 then runs only what is missing), else
   runs from scratch; the result line says resume=no|yes(N)|route-differs|missed. This is the same check the 12-16 resumes
   after dyn_run.sh's 12 h limit used (fasm / sdf equal, sweep cache kept).
+- 17:31: the first three jobs (varshift s1 x8 resumed, quadrec s1 x8, horner s1 x8) still running after 3 h, RSS 23 GB
+  (peak 37) against 54 GB reserved: scheduler BUDGET 56 -> 66 (memguard4 still pauses the newest job at 58 GB RSS); it
+  admitted lfsrfind s1 x8 (u8b task 3) on the last 2 physical cores. Cores, not memory, now bind: the Dynamatic
+  varshift / quadrec s1 x8 edges at the queue head (4 cores each) start when two jobs end.
