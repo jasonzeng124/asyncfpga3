@@ -43,7 +43,7 @@ while true; do
     cs=""; for c in "${free[@]:0:$nc}"; do cs="$cs,$(sib $c)"; done; cs=${cs#,}
     set -- $(echo "$pick" | awk -F'|' '{print $1}')
     case $1 in
-      u8)   setsid taskset -c $cs $D/job_u8.sh $2 > /dev/null 2>&1 < /dev/null & pid=$!; name=u8_t$2;;
+      u8)   setsid taskset -c $cs $D/job_u8r.sh $2 > /dev/null 2>&1 < /dev/null & pid=$!; name=u8_t$2;;
       dyn)  setsid taskset -c $cs $D/job_dyn.sh $2 $3 $4 > /dev/null 2>&1 < /dev/null & pid=$!; name=$4;;
       edge) setsid taskset -c $cs $D/job_edge.sh $2 > /dev/null 2>&1 < /dev/null & pid=$!; name=edge_$2;;
       *) log "bad queue line: $pick"; pid="";;

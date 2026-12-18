@@ -19038,3 +19038,11 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 - 06:57: the job was requeued again (container 06:51 UTC, 55 min after the second start): /tmp fresh, the
   second start's local queue lost (nothing in $SHARED/local_parts/u8_v30 newer than 12-17 19:26). Lock taken (same id).
   Farm (f99c8283f3, 12-14), audit (T265), board (item 67), npnr (12-07) and PROGRAM (12-10 18:05) unchanged.
+- 07:01: toolchain.sh PASS (patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d). **Local jobs made
+  requeue-proof**: research/data/unroll8/local_tools/job_u8r.sh (= job_u8.sh plus the farm's resume block of
+  srclit_u4r.sh: the task's auto/ state and AUTO_CKPT memos go to $SHARED/local_parts/u8_v30/state/tT every 5 min; a rerun
+  of T resumes with AUTO_RESUME, or AUTO_TRIM_ONLY when the loop had finished; the body u8_v30.sh at 7f5c79b6a1 unchanged),
+  and restart.sh (one command after a requeue: helpers, the queue from queue.txt minus the lines whose results survive in
+  $SHARED or are committed). Our / Dynamatic edges still restart from the top (their roots are in /tmp). Queue restarted
+  07:00 (33 lines, countloop row first); first three: our countloop s2 / s3 x8 edges, countloop s4 x8; task.txt names
+  nextpnr 8eb763d9512916cd.
