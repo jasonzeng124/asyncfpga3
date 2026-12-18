@@ -7,9 +7,9 @@
 #   ext    /tmp/bot/sched/ext    lines "PID GB CPULIST NAME": already-running jobs (started by the old runners) whose
 #          reservation holds until PID exits
 #   state  /tmp/bot/sched/running (PID GB CPULIST NAME), log /tmp/bot/sched/sched.log
-BUDGET=${BUDGET:-58}
+BUDGET=${BUDGET:-40}
 D=/tmp/bot/sched; Q=$D/queue; RUN=$D/running; LOG=$D/sched.log; touch $Q $RUN $D/ext
-CORES=(141 142 143 144 145 146 147 148 149 150 151 152 153 154 155 156)
+CORES=(21 22 42 44 61 62 63 64 65 66 67 68 69 70 72 73)
 log(){ echo "$(date -u +%FT%TZ) $*" >> $LOG; }
 headsince=0; headline=""
 while true; do
