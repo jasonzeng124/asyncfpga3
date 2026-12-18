@@ -19123,3 +19123,6 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   (peak 37) against 54 GB reserved: scheduler BUDGET 56 -> 66 (memguard4 still pauses the newest job at 58 GB RSS); it
   admitted lfsrfind s1 x8 (u8b task 3) on the last 2 physical cores. Cores, not memory, now bind: the Dynamatic
   varshift / quadrec s1 x8 edges at the queue head (4 cores each) start when two jobs end.
+### progress 18:31 (u8b: **lfsrfind s1 x8 5880 ns against v29's 5766 (s1 ships x2): +2.0 %**, PASS 4 / 4 rule-clean EQUIVALENT; at the top of the predicted -18 .. +2 %)
+- u8b task 3 (local, job_u8b.sh fresh, npnr_a18 8eb763d9512916cd, 1 h 0 min): P 95576 (it 1), LUTs 2721, sdf 4482965e, no killed rule
+  worker, oom 0. One seed of five kernels; s2-4 (control x4) are the ones that decide lfsrfind. research/data/unroll8/local/u8b_t3.
