@@ -55,3 +55,16 @@ split adds a stage; the exit trip runs up to 7 wasted copies; countloop / quadre
   (1.03-1.40). So on three of four, x8 is predicted SLOWER for Dynamatic than its x4: if our x8 pays, the form-matched
   ratio falls by more than our own gain (a rewrite that helps us more than a clock, PROGRAM 12-03 20:30); the sensitivity
   column (Dynamatic's faster form, x4 there) is reported beside it, never left out. Every task EDGE, negative control FAIL.
+
+## Countloop's row, complete on 4 seeds both sides (2026-12-18, research job 33458671, local)
+countloop_row.txt. Ours: u8_v30 tasks 1 / 5 / 9 / 13 (PASS 4 / 4 draws rule-clean EQUIVALENT each), GLS edges by
+edge_task.sh on specs/countloop_s1-4.spec (npnr_a18 8eb763d9512916cd; each edge's first failing rung seen to fail: d6 9 / 10
+calls on s1 / s4, d5 7 / 10 on s2, d7 / d8 X on an output on s3). Dynamatic: dynedge38_u8 tasks 1 / 4 / 7 / 10 (image nextpnr
+6e5d224472232d5d, negctl FAIL, flip ok each); its x4 from dynedge38_u4s.
+- **Ours x8 / x4**: at ship 0.879 (-12.1 %; per seed -8.9 .. -14.9; predicted -10 .. +5), at the edge 0.897 (-10.3 %;
+  -4.6 .. -14.1).
+- **Dynamatic x8 / x4**: 1.375 (1.335-1.429; predicted 1.14, 0.97-1.31): its clock x1.93-2.07 for 0.691x the cycles.
+- **Ratio (ratio of seed means, as table_v30s)**: form-matched (both x8) **1.018** (per seed 0.973-1.070); against
+  Dynamatic's faster form (its x4) **1.400** (1.315-1.448); v30 1.560. Countloop is under 1.5x in both columns.
+- Does NOT show: silicon (no board item yet); the flow choosing x8 by itself (suite_x4.sh's forms loop has no u8 form yet:
+  that is the step after the other three kernels).

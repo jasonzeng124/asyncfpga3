@@ -19082,3 +19082,10 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 - edge_task.sh on specs/countloop_s4.spec (local, npnr_a18 8eb763d9512916cd, 1 h 29 min): EDGE d5, first fail d6, d5 passes
   META 0 / 1 / 2, 110 elements removed. Against v30's x4 edge (2292): **-14.1 %**. Countloop x8 edge vs x4 edge: s2 -4.6,
   s3 -14.1, s4 -14.1 %; s1 running.
+### progress 11:02 (**countloop row complete on 4 seeds: ours x8 / Dynamatic x8 = 1.018, ours x8 / Dynamatic x4 = 1.400** (v30 1.560); our x8 edge -10.3 % vs x4)
+- Our countloop s1 x8 edge: 2016 ns (ship 2160; d6 fails 9 / 10; npnr_a18, 1 h 39 min); x4 edge 2184: -7.7 %.
+- research/data/unroll8/countloop_row.txt and README "Countloop's row". Ours x8 / x4: ship -12.1 % (-8.9 .. -14.9), edge
+  -10.3 % (-4.6 .. -14.1). Dynamatic x8 / x4 1.375. Countloop leaves the above-1.5x list in both columns (form-matched and
+  Dynamatic's faster form). One kernel; the flow does not choose x8 by itself yet.
+- Next on the node: varshift s1 x8 route (started 11:00), Dynamatic's varshift s1 / s2 and quadrec s1 x8 edges (running
+  2.5 h), then quadrec / varshift x8 routes by seed.
