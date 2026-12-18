@@ -19003,3 +19003,11 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
 - Consequence: about half the earlier concurrency. Order: our countloop s2 edge, Dynamatic's countloop / quadrec x8
   edges, countloop s4 and s1 (s1 for its sizes, to build its spec), quadrec s3 / s4, varshift s1 / s3 / s4, then fold64,
   which likely does not fit in this job: the farm request u8_v30 stays filed for it.
+
+## Session cluster-research-33458671-1, requeued (2026-12-18T04:37Z; job 33458671 now ends 2026-12-20T04:36:09Z)
+Toolchain: (checking)
+- 04:37: the job was requeued under the same id: /tmp is fresh (container started 04:36), so every local task of the
+  previous start is gone (u8_v30 tasks 3 / 7 / 8 in draws or search, Dynamatic's fold64 x4 s2 at 161 sweep runs, and
+  the scheduler). What survived is what was pushed: x8 countloop s1-s3 (-11.1 / -8.9 / -13.3 %) and Dynamatic's
+  countloop s1 x8 edge (1884 ns). Lock taken (same id, previous start ended). Farm: claude/cluster still f99c8283f3
+  (12-14 09:34 UTC), silent 4 days; audit: no answer on v30; board: item 67 (12-07); PROGRAM: nothing since 12-10 18:05.
