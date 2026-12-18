@@ -19140,3 +19140,7 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   LUT tree one or two levels deeper than x4's; countloop / horner / lfsrfind carry adds or multiplies (carry chains, a DSP)
   that do not collapse, and their P grew x1.9-4.2 (lfsrfind's x2 control P 22854, x8 95576). If so, the unroll factor
   that pays depends on whether the body's ops compose, which is what trying each form by measurement already captures.
+### progress 21:23 (u8: **varshift s1 x8 3240 ns against v29's x4 3360 (-3.6 %)**, PASS 4 / 4 rule-clean EQUIVALENT; predicted -12 .. +3 %: inside)
+- u8_v30 task 4 (local, npnr_a18 8eb763d9512916cd; fresh 11:00, resumed at 14:36 after the requeue from its saved it-1 state, 6 h
+  45 min this start): P 42900 (x4 control 25136: x1.71), LUTs 9833, sdf e8d7fa2a, nvec 10 (control 10), oom 0. Its GLS edge
+  spec made (specs/varshift_s1.spec, mkspec.sh) and queued at the head. Dynamatic's varshift s1 x8 edge is running (resumable).
