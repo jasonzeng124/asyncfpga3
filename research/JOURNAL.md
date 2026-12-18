@@ -18983,3 +18983,11 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
 - u8_v30 task 9 (local, npnr_a18 8eb763d9512916cd): PASS 4 / 4 rule-clean EQUIVALENT, P 23856, sdf 3d9a7349, no killed rule
   worker in its runs. Our GLS edge on countloop s2 x8 started 00:02 (edge_task.sh, spec research/data/unroll8/specs).
   The memory guard paused / resumed tasks 4 and 11 around a 59 GB peak (00:1x); no kill since 21:57.
+### progress 00:36 (8th OOM kill: **quadrec s1 x8's timed event graph (eventgraph.py) took 27 GB**; one-at-a-time gate added)
+- 00:35: the kernel killed a 26.8 GB python3: lane2_run.sh's eventgraph.py on quadrec s1 x8's kept route (it 0, sized
+  clean); lane2_run.sh then falls back to the stride-2 graph (running). The timed graph sets P and the trim scope
+  (AUTO_TRIM_SCOPE=cycle), not the draws' verdict: task 3's result will be marked as having lost its first graph.
+  /tmp/bot/scripts/egate.sh now lets one eventgraph.py run at a time (others SIGSTOPped until it ends).
+- Our countloop s2 x8 edge: the first try stopped on the spec's placeholder FASM (sdf 9c6e9867 matched; FASM e59f29f6
+  filled in, 812b6f07d8); the relaunch failed at once on a stale worktree registration (rm -rf without prune, my own
+  runner: fixed). Relaunched when memory allows.
