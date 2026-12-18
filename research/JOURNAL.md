@@ -18975,3 +18975,7 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
   4 slots (quadrec / countloop), Dynamatic 2 slots; new tasks start only under 36 GB; the guard pauses the newest task at
   57 GB; /tmp/bot/scripts/oomlog.sh logs every task_0 kill with the tasks running then, and a task's result is used only
   with no "status 9" in its runs/sizer and runs/ca.
+### progress 00:01 (x8 countloop s2: **2160 ns against v29's x4 2370 (-8.9 %)**, PASS 4 / 4 rule-clean EQUIVALENT; countloop s1 / s2 -11.1 / -8.9 %)
+- u8_v30 task 5 (local, 3 h 20 min, npnr_a18 8eb763d9512916cd): P 25879 (it 1, search), LUTs 6762, sdf 9c6e9867, no killed
+  rule worker in its runs (it ran through the 21:23-21:57 kills). Concurrency since 21:59: one big (fold64 / varshift) slot,
+  three small, one Dynamatic; a second big slot from 23:54 (varshift s1's rerun) at a 36 GB peak. No kill since 21:57.
