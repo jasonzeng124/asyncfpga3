@@ -18979,3 +18979,7 @@ Toolchain: patches 0d42657914fc25d3, nextpnr sha256 6e5d224472232d5d (cells/veri
 - u8_v30 task 5 (local, 3 h 20 min, npnr_a18 8eb763d9512916cd): P 25879 (it 1, search), LUTs 6762, sdf 9c6e9867, no killed
   rule worker in its runs (it ran through the 21:23-21:57 kills). Concurrency since 21:59: one big (fold64 / varshift) slot,
   three small, one Dynamatic; a second big slot from 23:54 (varshift s1's rerun) at a 36 GB peak. No kill since 21:57.
+### progress 00:26 (x8 countloop s3: **2106 ns against v29's x4 2430 (-13.3 %)**; countloop 3 seeds -11.1 / -8.9 / -13.3 %)
+- u8_v30 task 9 (local, npnr_a18 8eb763d9512916cd): PASS 4 / 4 rule-clean EQUIVALENT, P 23856, sdf 3d9a7349, no killed rule
+  worker in its runs. Our GLS edge on countloop s2 x8 started 00:02 (edge_task.sh, spec research/data/unroll8/specs).
+  The memory guard paused / resumed tasks 4 and 11 around a 59 GB peak (00:1x); no kill since 21:57.
