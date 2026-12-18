@@ -7,13 +7,14 @@ set -u
 R=/tmp/bot/repo; L=$R/research/data/unroll8/local_tools; D=/tmp/bot/sched; SH=$SHARED/local_parts/u8_v30
 J=${SLURM_JOB_ID:-$(basename "$(ls -d /sys/fs/cgroup/memory/slurm/uid_$(id -u)/job_* | head -1)" | sed s/job_//)}
 echo 4 > /tmp/eventgraph_compile.slots
-mkdir -p $D /tmp/bot/scripts /tmp/bot/u8 /tmp/bot/dyn /tmp/bot/edge
-for f in sched.sh job_u8r.sh job_dyn.sh job_edge.sh; do cp $L/$f $D/; done
+mkdir -p $D /tmp/bot/scripts /tmp/bot/u8 /tmp/bot/u8b /tmp/bot/dyn /tmp/bot/edge
+for f in sched.sh job_u8r.sh job_u8b.sh job_dyn.sh job_edge.sh; do cp $L/$f $D/; done
 for f in egate.sh memguard4.sh oomlog.sh; do sed "s/job_33458671/job_$J/g" $L/$f > /tmp/bot/scripts/$f; done
 chmod +x $D/*.sh /tmp/bot/scripts/*.sh
 done_line() { set -- $(echo "$1" | awk -F'|' '{print $1}')
   case $1 in
     u8)   grep -q 'status=' $SH/task$2.result 2>/dev/null && ! grep -q 'NO-RESULT' <(tail -1 $SH/task$2.result);;
+    u8b)  grep -q 'status=' $SHARED/local_parts/u8b_v30/task$2.result 2>/dev/null && ! grep -q 'NO-RESULT' <(tail -1 $SHARED/local_parts/u8b_v30/task$2.result);;
     edge) grep -q 'status=' $SH/edge_$2/result.txt 2>/dev/null;;
     dyn)  grep -q 'status=' $SH/dyn_$4/result.txt 2>/dev/null || grep -q 'status=' $R/research/data/unroll8/dyn_local/$4/result.txt 2>/dev/null;;
   esac; }

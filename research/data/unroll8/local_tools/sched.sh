@@ -44,6 +44,7 @@ while true; do
     set -- $(echo "$pick" | awk -F'|' '{print $1}')
     case $1 in
       u8)   setsid taskset -c $cs $D/job_u8r.sh $2 > /dev/null 2>&1 < /dev/null & pid=$!; name=u8_t$2;;
+      u8b)  setsid taskset -c $cs $D/job_u8b.sh $2 > /dev/null 2>&1 < /dev/null & pid=$!; name=u8b_t$2;;
       dyn)  setsid taskset -c $cs $D/job_dyn.sh $2 $3 $4 > /dev/null 2>&1 < /dev/null & pid=$!; name=$4;;
       edge) setsid taskset -c $cs $D/job_edge.sh $2 > /dev/null 2>&1 < /dev/null & pid=$!; name=edge_$2;;
       *) log "bad queue line: $pick"; pid="";;

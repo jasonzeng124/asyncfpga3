@@ -19096,3 +19096,12 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 ### progress 13:00 (Dynamatic varshift s2 on the x8 input: **23530 ps x 112 = 2635 ns, 1.328x its x4** (13055 x 152 = 1984); predicted 1.22, 1.03-1.40: inside)
 - dynedge38_u8 task 5 (local, image nextpnr 6e5d224472232d5d, DYN38_J=4, 4 h 0 min, 55 runs, sim 51090 s): EDGE 23530, first
   fail 23505, negctl FAIL, flip ok, oom 0. research/data/unroll8/dyn_local/u8_varshift_s2.
+### progress 13:46 (**u8b staged**: x8 on the five other headline kernels with an x4 form, PREDICTION committed first; 20 local tasks queued)
+- fe8.sh on the 8 other x4-form kernels (2 idle cores): x8 differs from x4 on horner, iterative_sqrt, lfsrfind, nested,
+  twoloops, xorshift; brhash / nest3 x8 = x4 byte for byte. Fixtures + memo rows + body u8b_v30.sh (u8_v30.sh with a 5 x 4
+  task list; flow code identical to 7f5c79b6a1's: no change under bdc / research/tools / cells / patches since) +
+  control_u8b.txt (v29 comp arm) + PREDICTION (README "u8b", 5582a3614d): xorshift -7, lfsrfind -9, twoloops -5, horner -3,
+  iterative_sqrt 0 % central; adopt a u8 form in suite_x4.sh if >= 3 of 5 kernels gain on >= 3 seeds.
+- local_tools: job_u8b.sh (job_u8r.sh at 5582a3614d, $SHARED/local_parts/u8b_v30, resumable), sched.sh type u8b,
+  restart.sh knows it. Queue: u8b s1 (5 tasks) after the quadrec / varshift x8 routes and Dynamatic edges, before fold64;
+  u8b s2-4 after fold64's routes.
