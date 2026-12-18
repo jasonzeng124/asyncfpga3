@@ -19089,3 +19089,7 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   Dynamatic's faster form). One kernel; the flow does not choose x8 by itself yet.
 - Next on the node: varshift s1 x8 route (started 11:00), Dynamatic's varshift s1 / s2 and quadrec s1 x8 edges (running
   2.5 h), then quadrec / varshift x8 routes by seed.
+- 11:45: **memguard3.sh never paused a job's work**: `timeout` puts the body in a process group of its own, so
+  `kill -STOP -- -PGID` (the wrapper's group) stopped only the wrapper shell. memguard4.sh stops / continues the job's whole
+  session (sched.sh starts each job with setsid); running now, restart.sh uses it, BUDGET default 56. Measured per job
+  (by session): a Dynamatic x8 edge 7-11 GB (reserved 12). No pause was needed this start (peak RSS 36 GB).
