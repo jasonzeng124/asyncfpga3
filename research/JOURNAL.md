@@ -19046,3 +19046,8 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   $SHARED or are committed). Our / Dynamatic edges still restart from the top (their roots are in /tmp). Queue restarted
   07:00 (33 lines, countloop row first); first three: our countloop s2 / s3 x8 edges, countloop s4 x8; task.txt names
   nextpnr 8eb763d9512916cd.
+### progress 07:45 (Dynamatic countloop s3 on the x8 input: **18910 ps x 103 = 1948 ns, 1.351x its x4** (9675 x 149 = 1442))
+- dynedge38_u8 task 7 (local, image nextpnr 6e5d224472232d5d, DYN38_J=4, 43 min): EDGE 18910, first fail 18885, negctl FAIL,
+  flip ok, 67 runs, oom 0. Dynamatic x8 / x4 on countloop: s1 1.335, s2 1.429, s3 1.351 (predicted 1.14, range 0.97-1.31:
+  all three above it; its clock grows x1.93-2.07 for cycles x0.691). research/data/unroll8/dyn_local/u8_countloop_s3.
+- Running: our countloop s2 / s3 x8 edges, countloop s4 / s1 x8 routes, Dynamatic's countloop s4 x8 edge. RSS 11.5 GB.
