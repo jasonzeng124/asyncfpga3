@@ -19126,3 +19126,8 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 ### progress 18:31 (u8b: **lfsrfind s1 x8 5880 ns against v29's 5766 (s1 ships x2): +2.0 %**, PASS 4 / 4 rule-clean EQUIVALENT; at the top of the predicted -18 .. +2 %)
 - u8b task 3 (local, job_u8b.sh fresh, npnr_a18 8eb763d9512916cd, 1 h 0 min): P 95576 (it 1), LUTs 2721, sdf 4482965e, no killed rule
   worker, oom 0. One seed of five kernels; s2-4 (control x4) are the ones that decide lfsrfind. research/data/unroll8/local/u8b_t3.
+### progress 19:54 (u8b: **xorshift s1 x8 5310 ns against v29's x4 8274 (-35.8 %)**, PASS 4 / 4 rule-clean EQUIVALENT; predicted -12 .. -3 %: far outside, on the fast side)
+- u8b task 5 (local, npnr_a18 8eb763d9512916cd, 1 h 23 min): P 15297 (x4 control 14318: +6.8 %), it 0, 1 trim, LUTs 3259, sdf
+  c3733279, nvec 19 (the control's 19: the same call set), oom 0. Per call: x2 15816 -> x4 8274 -> x8 5310. The prediction
+  took countloop's P growth (x8 P up ~2x the x4's chain) as the model; xorshift's P barely moved, so the halved trip
+  count shows almost whole. Why P moved so little is the thing to read on the graph before generalising. One seed.
