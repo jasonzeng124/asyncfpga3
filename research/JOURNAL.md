@@ -19112,7 +19112,7 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   auto/ state survives in $SHARED, saved 14:12), Dynamatic's varshift s1 and quadrec s1 x8 edges (~5.5 h each, from the top
   again), quadrec s1 x8. Farm (f99c8283f3, 12-14), audit (T265), board (item 67), npnr (12-07), PROGRAM (12-10 18:05) and
   usage.txt (12-07) unchanged. Node: 16 cores (no SMT pairs in the cpuset), 64 GB. restart.sh at 14:36: 46 lines queued,
-  9 skipped as kept; first: varshift s1 x8 (resumed), quadrec s1 x8, xorshift x8 s1 (u8b task 1).
+  9 skipped as kept; first: varshift s1 x8 (resumed), quadrec s1 x8, horner x8 s1 (u8b task 1).
 - 14:38: **Dynamatic edges made requeue-proof** (local_tools/job_dyn.sh, replacing the old runner; run38.sh / edge38.sh at
   8acc13adfc unchanged): a saver copies the edge sweep (sweep.tsv, logs, judges) and the route's fasm / sdf md5 to
   $SHARED/local_parts/u8_v30/dynstate/NAME every 5 min; a restart rebuilds the route and re-enters the saved sweep only
