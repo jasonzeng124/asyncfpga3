@@ -19056,3 +19056,9 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   = 1395), negctl FAIL, flip ok, 78 runs, oom 0. Every seed above the predicted range (0.97-1.31): Dynamatic's x8 clock is
   1.93-2.07x its x4 for 0.691x the cycles. So on countloop the x8 input is ~38 % slower for Dynamatic; its faster form
   stays x4 (the sensitivity column).
+### progress 08:45 (our countloop s2 x8 GLS edge **1980 ns** (ship 2136): pair with Dynamatic x8 **1.013**, with its faster x4 1.447; v30's x4 pair 1.518)
+- edge_task.sh on research/data/unroll8/specs/countloop_s2.spec (local, worktree at 7cf471acaf, npnr_a18 8eb763d9512916cd, 1 h
+  44 min): EDGE d4, first fail d5 (7 / 10 calls, a mismatch: the negative control fails), d4 passes META 0 / 1 / 2, 111
+  elements removed, lat_edge / lat_ship 0.927. research/data/unroll8/edge_local/countloop_s2.
+- Seed 2 against v30 (x4 edge 2076, tfedge comp3 task 7): x8 is **-4.6 %** at the edge (-8.9 % at ship). Pairs on s2:
+  form-matched (Dynamatic x8 1955) 1.013; Dynamatic's faster form (x4 1368) 1.447; v30 1.518. One seed: no claim yet.
