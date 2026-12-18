@@ -19078,3 +19078,7 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   2538), sdf 444593e7, luts 6735. Prediction was -10 .. +5 % (central -3): countloop gained more than predicted on every
   seed (x8 / x4 at ship 0.851-0.911). Its edge spec made (mkspec.sh), edge queued.
 - Countloop edges so far (x8 vs v30's x4 edge): s2 -4.6 %, s3 -14.1 %; s1 running, s4 queued.
+### progress 10:57 (our countloop s4 x8 GLS edge **1968 ns** (ship 2148): pair with Dynamatic x8 **1.016**, with its x4 1.411; v30's x4 pair 1.643)
+- edge_task.sh on specs/countloop_s4.spec (local, npnr_a18 8eb763d9512916cd, 1 h 29 min): EDGE d5, first fail d6, d5 passes
+  META 0 / 1 / 2, 110 elements removed. Against v30's x4 edge (2292): **-14.1 %**. Countloop x8 edge vs x4 edge: s2 -4.6,
+  s3 -14.1, s4 -14.1 %; s1 running.
