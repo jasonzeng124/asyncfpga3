@@ -19167,3 +19167,9 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   (/tmp/bot/tmp/mks_3), which the edge's worktree never sees (countloop / varshift shipped untrimmed: TRIMS=-). Fixed in
   mkspec.sh (the trims file is copied beside the spec, TRIMS= points there, and a TRIMS= that is not a repo file stops it);
   specs/quadrec_s1.spec remade, its SHARED copy of the failed result removed (restart.sh would have skipped it), requeued.
+### progress 07:57 (u8b: **lfsrfind s2 x8 5916 ns against v29's x4 4542 (+30.3 %)**, PASS 4 / 4 rule-clean EQUIVALENT; predicted -18 .. +2 %: outside, on the slow side)
+- u8b task 8 (local, npnr_a18 8eb763d9512916cd, 55 min): P 96549 (s1's x8 95576), LUTs 2719, sdf 822c1344, nvec 10, oom 0.
+  lfsrfind's forms on s1: x2 5766 (shipped), x4 forced 6330 (t85_x4forced, P 51739), x8 5880; on s2: x4 4542 (shipped), x8
+  5916. x8's P is ~1.9x x4's (s1), the whole halved trip count and more: lfsrfind's body (an LFSR step and a compare per
+  copy) does not compose as xorshift's does. Its own exit test per copy is the likely cost. lfsrfind loses at x8 unless s3 / s4
+  differ. Our quadrec s1 x8 edge restarted 07:56 with the fixed spec.
