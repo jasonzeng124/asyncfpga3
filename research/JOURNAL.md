@@ -19173,3 +19173,5 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   5916. x8's P is ~1.9x x4's (s1), the whole halved trip count and more: lfsrfind's body (an LFSR step and a compare per
   copy) does not compose as xorshift's does. Its own exit test per copy is the likely cost. lfsrfind loses at x8 unless s3 / s4
   differ. Our quadrec s1 x8 edge restarted 07:56 with the fixed spec.
+### progress 08:26 (u8b: **xorshift s2 x8 5244 ns against v29's x4 8358 (-37.3 %)**, PASS 4 / 4 rule-clean EQUIVALENT; xorshift s1 / s2 -35.8 / -37.3 %)
+- u8b task 10 (local, npnr_a18 8eb763d9512916cd, 1 h 23 min): P 15042 (it 0, no trim), LUTs 3254, sdf 8d099b80, nvec 19, oom 0.
