@@ -83,3 +83,17 @@ calls on s1 / s4, d5 7 / 10 on s2, d7 / d8 X on an output on s3). Dynamatic: dyn
   - iterative_sqrt (x8 nearly doubles the body; x4 paid only on s1 / s3): -8 .. +8 % (central 0).
   - Every route builds and PASSES 4 / 4 draws rule-clean, EQUIVALENT. If >= 3 of 5 kernels gain on >= 3 seeds, suite_x4.sh
     gets a u8 form (tried by measurement after x4, as x4 and p8 are) in the next flow version.
+
+## u8b on Dynamatic's side: the same x8 input (2026-12-19, research job 33458671) -- PREDICTION before staging or any run
+- Why now: xorshift x8 gained -35.8 / -37.3 % at ship on s1 / s2 (u8b tasks 5 / 10), so its form-matched pair needs Dynamatic
+  built from the same x8 fixture (PROGRAM 12-03 20:30). Dynamatic's xorshift today is dynedge38_u4s (the x4 input): 550 cycles
+  over the 19 calls, edges 11845 / 10685 / 11155 / 10940 ps.
+- Plan: front_same.sh on the five u8b x8 fixtures (export only; cheap) into $SHARED/dyn38/front_u8b, manifest
+  front_u8b_manifest.sha256; body dynedge38_u8b.sh (= dynedge38_u8.sh with that export, manifest and task list
+  k_dynu8b.txt); xorshift s1-4 queued locally first; the other four only if our x8 ships on them.
+- **PREDICTION (xorshift, Dynamatic at its GLS edge, x8 / x4 on the same seed):** on-merges buffering leaves the body one
+  combinational stage, as at x4. xorshift's body is GF(2)-linear, so eight chained copies flatten to an XOR tree one or two
+  LUT levels deeper than four (our own P rose only x1.07): clock x1.05-1.25 (central 1.12). Cycles: the trips halve, the
+  call's fixed cycles stay: x0.55-0.62 (central 0.58). Call time x8 / x4: 0.58-0.78 (central 0.65), i.e. Dynamatic gains
+  about as much as we do, and the form-matched xorshift ratio stays near v30's 1.165 (0.95-1.35), while against Dynamatic's
+  x4 (its faster form if this prediction fails on the slow side) ours x8 would be ~0.75. Every task EDGE, negctl FAIL, flip ok.
