@@ -19157,3 +19157,8 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 - dynedge38_u8 task 2 (local, the resumable runner, resume=no: it ran through, image nextpnr 6e5d224472232d5d, DYN38_J=4 on 2
   physical cores, 10 h 8 min, 80 runs, sim 135945 s): EDGE 22605, first fail 22580, negctl FAIL, flip ok, oom 0. Dynamatic x8 /
   x4 on varshift: s1 1.370, s2 1.328. research/data/unroll8/dyn_local/u8_varshift_s1. Our varshift s1 x8 edge is running.
+### progress 07:01 (our varshift s1 x8 GLS edge **3072 ns** (ship 3132): pair with Dynamatic x8 **1.213**, with its x4 1.663; v30's x4 pair 1.702)
+- edge_task.sh on specs/varshift_s1.spec (local, worktree at a2c0bedce9, npnr_a18 8eb763d9512916cd, 6 h 16 min, 7 runs): rebuild
+  sdf e8d7fa2a (the shipped route), EDGE ke1, first fail d1 (6 / 10, value mismatches: the negative control fails), 54
+  elements removed, lat_edge / lat_ship 0.981 -- the ship sits close to its edge here (countloop's ratio was 0.92-0.93).
+  Against v30's x4 edge on s1 (3144): -2.3 %. research/data/unroll8/edge_local/varshift_s1. One seed: no claim.
