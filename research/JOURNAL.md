@@ -19153,3 +19153,7 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   (one at a time, egate). Its GLS edge spec made (specs/quadrec_s1.spec) and queued at the head. x8 at ship so far, against
   v29: countloop -12.1 % (4 seeds), varshift s1 -3.6, quadrec s1 -6.0; u8b s1-2: xorshift -35.8, lfsrfind +2.0 (vs x2),
   horner +3.2 / -7.2 %.
+### progress 06:04 (Dynamatic varshift s1 on the x8 input: **22605 ps x 112 = 2532 ns, 1.370x its x4** (12155 x 152 = 1848); predicted 1.22, 1.03-1.40: inside)
+- dynedge38_u8 task 2 (local, the resumable runner, resume=no: it ran through, image nextpnr 6e5d224472232d5d, DYN38_J=4 on 2
+  physical cores, 10 h 8 min, 80 runs, sim 135945 s): EDGE 22605, first fail 22580, negctl FAIL, flip ok, oom 0. Dynamatic x8 /
+  x4 on varshift: s1 1.370, s2 1.328. research/data/unroll8/dyn_local/u8_varshift_s1. Our varshift s1 x8 edge is running.
