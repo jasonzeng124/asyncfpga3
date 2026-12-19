@@ -19144,3 +19144,6 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 - u8_v30 task 4 (local, npnr_a18 8eb763d9512916cd; fresh 11:00, resumed at 14:36 after the requeue from its saved it-1 state, 6 h
   45 min this start): P 42900 (x4 control 25136: x1.71), LUTs 9833, sdf e8d7fa2a, nvec 10 (control 10), oom 0. Its GLS edge
   spec made (specs/varshift_s1.spec, mkspec.sh) and queued at the head. Dynamatic's varshift s1 x8 edge is running (resumable).
+### progress 00:45 (u8b: **horner s2 x8 4176 ns against v29's x4 4500 (-7.2 %)**, PASS 4 / 4 rule-clean EQUIVALENT; horner s1 / s2 +3.2 / -7.2 %)
+- u8b task 6 (local, npnr_a18 8eb763d9512916cd, 4 h 34 min): P 54990 (x4 control 32327: x1.70), LUTs 6834, sdf 5378bc4f, nvec 11
+  (control 11), oom 0. Our varshift s1 x8 GLS edge started 00:44 (worktree at a2c0bedce9, npnr_a18).
