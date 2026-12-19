@@ -19185,3 +19185,6 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 - u8b task 11 (local, npnr_a18 8eb763d9512916cd, 5 h 57 min): P 59056, LUTs 6834, sdf 8fc60623, nvec 11, oom 0. horner gains on 1
   of 3 seeds: it does not count as a gaining kernel unless s4 and the spread change. Dynamatic's xorshift s1 x8 edge started
   14:23 (u8b_xorshift_s1).
+### progress 14:47 (u8: **varshift s2 x8 3096 ns against v29's x4 3276 (-5.5 %)**, PASS 4 / 4 rule-clean EQUIVALENT; varshift s1 / s2 -3.6 / -5.5 %)
+- u8_v30 task 8 (local, npnr_a18 8eb763d9512916cd, 9 h 24 min): P 39920, LUTs 9813, sdf 63da8c81, nvec 10, oom 0. Its edge spec
+  made (specs/varshift_s2.spec, untrimmed) and queued at the head. Dynamatic's xorshift s1 / s2 x8 edges running.
