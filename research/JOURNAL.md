@@ -19162,3 +19162,8 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   sdf e8d7fa2a (the shipped route), EDGE ke1, first fail d1 (6 / 10, value mismatches: the negative control fails), 54
   elements removed, lat_edge / lat_ship 0.981 -- the ship sits close to its edge here (countloop's ratio was 0.92-0.93).
   Against v30's x4 edge on s1 (3144): -2.3 %. research/data/unroll8/edge_local/varshift_s1. One seed: no claim.
+- 07:02: our quadrec s1 x8 edge **FLOW-FAILED before its first run** (edge_task.sh: "trimset FAILED ... no such file
+  ke/trims_0.txt"): quadrec s1 shipped with 1 trim, and mkspec.sh left the spec's TRIMS= pointing into its scratch folder
+  (/tmp/bot/tmp/mks_3), which the edge's worktree never sees (countloop / varshift shipped untrimmed: TRIMS=-). Fixed in
+  mkspec.sh (the trims file is copied beside the spec, TRIMS= points there, and a TRIMS= that is not a repo file stops it);
+  specs/quadrec_s1.spec remade, its SHARED copy of the failed result removed (restart.sh would have skipped it), requeued.

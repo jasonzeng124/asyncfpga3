@@ -26,10 +26,14 @@ python3 $R/research/tools/suite/mk_board_specs.py $M $U/local --inplace --all --
   --cache $R/research/data/autorw/cache_v11.tsv > $M/log.txt 2>&1
 [ -f $M/$N.spec ] || { echo "t$T: mk_board_specs made no $N.spec"; cat $M/log.txt; exit 1; }
 cp $M/${N}_start.vh $U/specs/${N}_start.vh
+# a trimmed ship route (trims>0) names its trims file inside $M (TRIMS=<path to $M>/N_trims.txt), which no worktree sees: copy it
+# beside the spec and point TRIMS there (12-19: quadrec_s1 FLOW-FAILED on it); TRIMS=- (untrimmed) is left as it is
+TR=-; [ -f $M/${N}_trims.txt ] && { cp $M/${N}_trims.txt $U/specs/${N}_trims.txt; TR=research/data/unroll8/specs/${N}_trims.txt; }
 sed -e "1s|\$| [MLIR set by hand to the x8 fixture: mk_board_specs.py gives \"-\" for rw=none; spec made $(date -u +%F) from research/data/unroll8/local/t$T by mkspec.sh]|" \
-    -e "s|^SIZES=.*|SIZES=research/data/unroll8/specs/${N}_start.vh|" -e "s|^MLIR=-\$|MLIR=research/data/unroll8/fixtures/$K.mlir|" \
+    -e "s|^SIZES=.*|SIZES=research/data/unroll8/specs/${N}_start.vh|" -e "s|^MLIR=-\$|MLIR=research/data/unroll8/fixtures/$K.mlir|" -e "s|^TRIMS=.*_trims.txt\$|TRIMS=$TR|" \
     $M/$N.spec > $U/specs/$N.spec
 grep -q "^MLIR=research/data/unroll8/fixtures/$K.mlir" $U/specs/$N.spec || { echo "t$T: MLIR line not set"; exit 1; }
+T2=$(grep -oP "^TRIMS=\K.*" $U/specs/$N.spec); [ "$T2" = - ] || [ -f $R/$T2 ] || { echo "t$T: TRIMS=$T2 is not a repo file"; exit 1; }
 L="edge $N | 10 2"
 grep -qxF "$L" $U/local_tools/queue.txt || { n=$(grep -n '^edge ' $U/local_tools/queue.txt | tail -1 | cut -d: -f1); sed -i "${n}a $L" $U/local_tools/queue.txt; }
 echo "t$T: local/t$T, specs/$N.spec ($(grep '^SDF=' $U/specs/$N.spec)); queue.txt has: $L; after the push: mkspec.sh --queue $N"
