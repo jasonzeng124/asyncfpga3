@@ -19175,3 +19175,9 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   differ. Our quadrec s1 x8 edge restarted 07:56 with the fixed spec.
 ### progress 08:26 (u8b: **xorshift s2 x8 5244 ns against v29's x4 8358 (-37.3 %)**, PASS 4 / 4 rule-clean EQUIVALENT; xorshift s1 / s2 -35.8 / -37.3 %)
 - u8b task 10 (local, npnr_a18 8eb763d9512916cd, 1 h 23 min): P 15042 (it 0, no trim), LUTs 3254, sdf 8d099b80, nvec 19, oom 0.
+- 08:28: **Dynamatic on the u8b x8 input staged** (PREDICTION first, 61b2235028: xorshift x8 / x4 call time 0.58-0.78):
+  front_same.sh on the five u8b fixtures, $SHARED/dyn38/front_u8b (front_u8b.txt, manifest 274 files), dyn_vsim 0 differ on all
+  five. Dynamatic's cycles x8 / x4: xorshift 330 / 550 (0.600, inside the predicted 0.55-0.62), twoloops 196 / 242, lfsrfind 531 /
+  587, horner 1796 / 1838, iterative_sqrt 819 / 819 (no change). Body dynedge38_u8b.sh (= dynedge38_u8.sh with that export,
+  manifest, k_dynu8b.txt: xorshift s1-4); local_tools/job_dyn.sh runs a body committed after abc8556c61 from HEAD (the body
+  pins its tools at 8acc13adfc either way). xorshift s1-4 queued at the head (2 cores each).
