@@ -19181,3 +19181,7 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   587, horner 1796 / 1838, iterative_sqrt 819 / 819 (no change). Body dynedge38_u8b.sh (= dynedge38_u8.sh with that export,
   manifest, k_dynu8b.txt: xorshift s1-4); local_tools/job_dyn.sh runs a body committed after abc8556c61 from HEAD (the body
   pins its tools at 8acc13adfc either way). xorshift s1-4 queued at the head (2 cores each).
+### progress 14:23 (u8b: **horner s3 x8 4380 ns against v29's x4 4284 (+2.2 %)**, PASS 4 / 4 rule-clean EQUIVALENT; horner s1-3 +3.2 / -7.2 / +2.2 %)
+- u8b task 11 (local, npnr_a18 8eb763d9512916cd, 5 h 57 min): P 59056, LUTs 6834, sdf 8fc60623, nvec 11, oom 0. horner gains on 1
+  of 3 seeds: it does not count as a gaining kernel unless s4 and the spread change. Dynamatic's xorshift s1 x8 edge started
+  14:23 (u8b_xorshift_s1).
