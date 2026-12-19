@@ -19147,3 +19147,9 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 ### progress 00:45 (u8b: **horner s2 x8 4176 ns against v29's x4 4500 (-7.2 %)**, PASS 4 / 4 rule-clean EQUIVALENT; horner s1 / s2 +3.2 / -7.2 %)
 - u8b task 6 (local, npnr_a18 8eb763d9512916cd, 4 h 34 min): P 54990 (x4 control 32327: x1.70), LUTs 6834, sdf 5378bc4f, nvec 11
   (control 11), oom 0. Our varshift s1 x8 GLS edge started 00:44 (worktree at a2c0bedce9, npnr_a18).
+### progress 05:24 (u8: **quadrec s1 x8 2634 ns against v29's x4 2802 (-6.0 %)**, PASS 4 / 4 rule-clean EQUIVALENT; predicted -10 .. +5 %: inside)
+- u8_v30 task 3 (local, npnr_a18 8eb763d9512916cd, 14 h 46 min, of which ~4.5 h the slow-max corner P run): P 31567 (it 0, search
+  chose nothing), LUTs 8886, sdf e24f36e6, nvec 10 (kernels/quadrec/vec.hex), oom 0; its timed event graph ran this time
+  (one at a time, egate). Its GLS edge spec made (specs/quadrec_s1.spec) and queued at the head. x8 at ship so far, against
+  v29: countloop -12.1 % (4 seeds), varshift s1 -3.6, quadrec s1 -6.0; u8b s1-2: xorshift -35.8, lfsrfind +2.0 (vs x2),
+  horner +3.2 / -7.2 %.
