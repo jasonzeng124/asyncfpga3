@@ -19188,3 +19188,10 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 ### progress 14:47 (u8: **varshift s2 x8 3096 ns against v29's x4 3276 (-5.5 %)**, PASS 4 / 4 rule-clean EQUIVALENT; varshift s1 / s2 -3.6 / -5.5 %)
 - u8_v30 task 8 (local, npnr_a18 8eb763d9512916cd, 9 h 24 min): P 39920, LUTs 9813, sdf 63da8c81, nvec 10, oom 0. Its edge spec
   made (specs/varshift_s2.spec, untrimmed) and queued at the head. Dynamatic's xorshift s1 / s2 x8 edges running.
+### progress 21:23 (Dynamatic's quadrec s1 x8 edge hit job_dyn.sh's 24 h limit; resumed on its saved sweep)
+- dynedge38_u8 task 3 (u8_quadrec_s1, started 12-18 21:22): NO-RESULT (rc 124) at 21:22 after 34 GLS runs of ~2.8-3.1 h each
+  (4 at a time on 2 physical cores). META 0: FAIL 20635, PASS 20660 and up; edge38.sh's refinement then reruns the whole
+  first window (20660-21060, 17 steps) at META 1 and 2: about 30 more runs. The saved sweep (34 rows, route md5) is in
+  $SHARED/local_parts/u8_v30/dynstate/u8_quadrec_s1; requeued 21:22 at the head: the runner rebuilds the route and re-enters
+  the sweep only if the fasm / sdf md5 match. Remaining ~30 runs / 4 x 3 h: it does not end in this job (ends 12-20 14:30); the
+  next job's restart.sh requeues it (no status line in its SHARED result) and the state carries.
