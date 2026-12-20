@@ -5589,3 +5589,12 @@ research/tools/suite unchanged since ca6b90703a (only research/tools/headline38/
 - (06:0x) Queue mix-up, mine: killing the old xargs made its parent shell write the "done" marks, I read them as the new
   queues having ended and started duplicates; the duplicates (and their orphans) killed within ~30 s. Jobs they touched
   (8 p8 fuzz, 4 fuzz) are listed in p8/rerun.txt / fz/rerun.txt and are re-run after the queues end.
+### progress 07:3x
+- Fuzz RTL done (res/fz_rtl.txt, fz_rtl_sum.txt): the 60 fuzz functions v30 builds differently or through the fallback,
+  NEW plain / NEW jitter 1 / OLD plain, own oracle: 0 wrong, 0 hang. 58 OK on every run; tf245 not judged on either tree
+  (its array is optimized out of the MLIR, the vectors carry it: my bench refuses); tf129's v29 build (trip-fused)
+  outlived the 2400 s wall limit, its v30 build (fallback) OK plain and jitter. The 4 that newly fall back at 128
+  (tf129 / tf268 / tf291 / tf65 fmc) compute right.
+- p8 fuzz: p8 NEW plain 79 OK, 16 outlived the wall limit (huge netlists: nested whiles unrolled x2 and predicated x8;
+  pf8032's dut.v 1.7 MB); those re-run on the first 6 calls with a 2 h limit (run2.sh mode c6). Default forms and jitter
+  running. 0 wrong, 0 hang so far.
