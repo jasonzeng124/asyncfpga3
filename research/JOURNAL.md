@@ -19195,3 +19195,11 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   $SHARED/local_parts/u8_v30/dynstate/u8_quadrec_s1; requeued 21:22 at the head: the runner rebuilds the route and re-enters
   the sweep only if the fasm / sdf md5 match. Remaining ~30 runs / 4 x 3 h: it does not end in this job (ends 12-20 14:30); the
   next job's restart.sh requeues it (no status line in its SHARED result) and the state carries.
+### progress 01:00 (our quadrec s1 x8 edge: rung d5 stopped by hand after 6 h 53 min of simulation and counted as FAIL -- the longer-delay direction)
+- edge_task.sh on specs/quadrec_s1.spec (local, npnr_a18 8eb763d9512916cd; route rebuilt with sdf e24f36e6 = the shipped one):
+  ship / ke / ke1 / d1-d4 PASS 10 / 10 META 0 (each ~2 h of vvp), d6 FAIL 5 / 10 (5 hangs, 18 min). d5 META 0's vvp ran
+  6 h 53 min (3.4x any other rung) without finishing its 10 calls; I killed it (01:00, by PID). Its judge then read
+  FAIL 3 / 10 (3 calls done before the kill). Counting it as a fail can only make our edge LONGER (EDGE = d4 instead of
+  possibly d5), the conservative side; so the quadrec s1 edge, when it lands, is an upper bound by at most one rung.
+  edge_task.sh has no per-run wall limit: a rung whose circuit livelocks with dense events (the batch bound GATE_TBATCH is
+  in simulated time) can hold its cores for days. Noted for the tool, not changed while edges are in flight.
