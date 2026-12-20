@@ -19383,3 +19383,4 @@ Toolchains: ours npnr_a18 8eb763d9512916cd (every route and edge here); Dynamati
   -31 / -36 % at the edge, and the above-1.5x kernels' u8 lead: countloop / varshift / quadrec, all faster at x8). A u8
   form tried by measurement (falling back to x4 where x8 fails to build or is slower) is a different proposal and needs
   its own PREDICTION and rule before it is judged; the remaining u8b tasks (farm) still give its data.
+- 13:46: state-of-play update: the u8b adoption rule is now decided (FAILS, entry above; README u8b OUTCOME line). Dynamatic xorshift s4 x8 done; locally at the end: u8b 7 / 15 / 20 and Dynamatic xorshift s3 (all resumable).

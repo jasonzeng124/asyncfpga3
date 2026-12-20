@@ -83,6 +83,11 @@ calls on s1 / s4, d5 7 / 10 on s2, d7 / d8 X on an output on s3). Dynamatic: dyn
   - iterative_sqrt (x8 nearly doubles the body; x4 paid only on s1 / s3): -8 .. +8 % (central 0).
   - Every route builds and PASSES 4 / 4 draws rule-clean, EQUIVALENT. If >= 3 of 5 kernels gain on >= 3 seeds, suite_x4.sh
     gets a u8 form (tried by measurement after x4, as x4 and p8 are) in the next flow version.
+- **OUTCOME (2026-12-20, journal 13:46): the rule FAILS.** iterative_sqrt x8 BUILD-FAILED on s1 (local: nextpnr's DSP48E1
+  legaliser at 48 / 80) and s3 (farm, same signature), so it can gain on at most 2 seeds; horner (+3.2 / -7.2 / +2.2 % on
+  s1-3) and lfsrfind (+2.0 / +30.3 % on s1-2) cannot reach 3; at most xorshift (-35.8 / -37.3 % at ship, s1 / s2) and
+  twoloops (-10.1 %, s1) remain. Every route that built PASSED 4 / 4 rule-clean EQUIVALENT. Remaining u8b tasks run on
+  the farm (u8b_v30, filed 12-20) as data, not as a decision.
 
 ## u8b on Dynamatic's side: the same x8 input (2026-12-19, research job 33458671) -- PREDICTION before staging or any run
 - Why now: xorshift x8 gained -35.8 / -37.3 % at ship on s1 / s2 (u8b tasks 5 / 10), so its form-matched pair needs Dynamatic
