@@ -19249,3 +19249,9 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 - Our side: the x8 ship's lat_call_sum is 5310 ns, so the form-matched pair is at most about 0.89 (ours x8 / Dynamatic x8)
   and 0.82 against Dynamatic's x4 -- provisional: the two measures differ (edge_task's lat_ship ran 3 % below lat_call_sum
   on varshift), and our s1 x8 edge (started 07:07) gives the number. v30's x4 pair on s1: 7416 / 6515 = 1.138.
+### progress 07:19 (Dynamatic xorshift s2 on the x8 input: **18550 ps x 330 = 6122 ns, 1.042x its x4** (10685 x 550 = 5877); s1 / s2 0.916 / 1.042)
+- dynedge38_u8b task 2 (local, resume=no, 16 h 31 min, image nextpnr 6e5d224472232d5d, 50 runs, sim 209472 s): EDGE 18550,
+  first fail 18525, negctl FAIL, flip ok, oom 0. research/data/unroll8/dyn_local/u8b_xorshift_s2.
+- Cycles x0.600 again (inside 0.55-0.62); clock x1.736 (STA x1.536): the slow-side miss repeats, larger. On s2 Dynamatic's x4
+  stays its faster form. Our x8 ship's lat_call_sum (5244 ns) bounds the pair at about 0.86 against Dynamatic x8 and 0.89
+  against its x4 (provisional, as for s1; our s2 x8 edge started 07:12). v30's x4 pair on s2: 6924 / 5877 = 1.178.
