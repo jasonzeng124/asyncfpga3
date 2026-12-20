@@ -5534,3 +5534,12 @@ research/tools/suite unchanged since ca6b90703a (only research/tools/headline38/
   branchloop s3 f85c9d49 (5262 ns) (tripcut_a t145 / t121 / t7). p8 runs in progress.
 - Started p8 fuzz (audit/t266/p8fz: fuzz8.py = T262's fuzz2.py made scalar, whiles mostly, 16 calls, bounds to 31;
   160 kernels; fe8.sh default + FE_PRED_K=8; run2.sh: def/NEW, p8/NEW, p8/OLD plain, p8/NEW jitter 1 and 2; own oracle).
+### progress 02:0x
+- e2e branchloop s3 (suite_x4.sh at ca6b90703a, no caps in env, 57 min): default x2 route f85c9d49 / 5262 ns (= v29's
+  tripcut_a t7); p8 route 6319933b / 5628 ns (= the A/B's pred8_v29 task 3, built there at caps 64: the default 128 builds
+  the same route); result.txt "form=x2 ... p8=slower p8_lat_call_sum_ns=5628 p8_sdf=6319933b"; build/frontend/branchloop
+  restored (593601fe = cloud fixture). res/e2e_branchloop_3.txt.
+- Fuzz rebuilt (fe_all.sh at ca6b90703a: 458 fixtures, 5 frontend failures); emission old/new/e128/n128/n64 running.
+- p8 fuzz: 97 of 160 fuzz8 kernels predicated by step 4e (lsq 0). My first run2.sh pointed the bench at a tree without
+  the kernels' C (every run "32 missing", results_broken.txt): fixed (bench = w_fe2; cells/ identical at both commits)
+  and restarted; pf8018 p8 NEW now OWN-OK 32 / 32.

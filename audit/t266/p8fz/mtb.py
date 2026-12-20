@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""memtb.py -- RTL check of a memory kernel, the recipe of research/tools/suite/tb_store1.v made generic.
+"""T266 copy: MTB_MLIR (the fixture under test) overrides R/build/frontend/K.
+memtb.py -- RTL check of a memory kernel, the recipe of research/tools/suite/tb_store1.v made generic.
 
     memtb.py KERNEL VEC.hex [--runs R] [--calls N] [--timeout-us T] [--out DIR] [--vcd] [--dut FILE]
 
@@ -213,7 +214,7 @@ def main():
     a = ap.parse_args()
     k = a.kernel
     vec = os.path.abspath(a.vec)
-    mlir = os.path.join(R, "build", "frontend", k, "comp", "handshake_transformed.mlir")
+    mlir = os.environ.get("MTB_MLIR") or os.path.join(R, "build", "frontend", k, "comp", "handshake_transformed.mlir")   # T266: MTB_MLIR, the fixture run
     func = [f for f in parse.parse_module(open(mlir).read(), filename=mlir) if not f.is_declaration][0]
     out = os.path.abspath(a.out or os.path.join(R, "cells", "build", "memtb", k))
     os.makedirs(out, exist_ok=True)
