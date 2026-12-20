@@ -19390,3 +19390,5 @@ Toolchains: ours npnr_a18 8eb763d9512916cd (every route and edge here); Dynamati
   as **u8edge_u8fm** (task 4 only, mem=32G; body byte-identical past the header). Tasks 1-3 (quadrec s2 / s3, varshift
   s3) were running at 45 min: **next session, refile at 32G any of them that also ends OUT_OF_MEMORY / REBUILD-FAILED.**
 - 14:23: u8b task 7 **iterative_sqrt s2 x8 PASS** 4 / 4 rule-clean EQUIVALENT, lat_call_sum_ns 3828 against v29's 3876 (-1.2 %), sdf 17bf97cb, P=NA (its it=0 route; not looked into). research/data/unroll8/local/u8b_t7. Last entry of job 33458671.
+
+## Session cluster-research-33829571-1 (2026-12-20T14:58Z; new job 33829571, ends 2026-12-22T14:49:21Z; fresh /tmp; PROGRAM read through d25582f766, nothing new)
