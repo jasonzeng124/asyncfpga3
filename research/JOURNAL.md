@@ -19433,3 +19433,10 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   manifest and toolchain.sh passed, yosys running after ~1 min; stopped by PID, the empty state folder it made removed.
   The five lines left the local queue (which keeps twoloops s1 x8 and u4b fold64 s2-4 for Dynamatic).
 - Twoloops / horner / iterative_sqrt x8 tasks added to k_dynu8b.txt (5-10); Dynamatic twoloops s1 x8 queued locally.
+### progress 16:15 (u8b: **xorshift s3 / s4 x8 5202 / 5412 ns against v29's x4 7968 / 8328 (-34.7 / -35.0 %)**, PASS 4 / 4 rule-clean EQUIVALENT; Dynamatic xorshift s3 x8 **18360 ps x 330 = 6059 ns, 0.988x its x4**)
+- u8b tasks 15 / 20 (local, npnr_a18 8eb763d9512916cd): P 14964 / 15545, it 0, untrimmed, LUTs 3252 / 3253, sdf ae73e94b / b238a49a,
+  nvec 19. u8m PREDICTION -28 .. -40 %: inside. xorshift x8 at ship on 4 seeds: -35.8 / -37.3 / -34.7 / -35.0 %. Specs
+  xorshift_s3 / s4 made (PART=u8b mkspec.sh); our edges queued locally after this push.
+- dynedge38_u8b task 3 (local, resumed on its saved sweep, resume=yes(32), image nextpnr 6e5d224472232d5d, 34 runs): EDGE 18360,
+  first fail 18335, negctl FAIL, flip ok. Its x4 s3: 11155 x 550 = 6135 ns. Dynamatic x8 / x4 on xorshift s1-4: 0.916 / 1.042 /
+  0.988 / 1.016 (u8m PREDICTION for s3 0.90-1.06: inside). research/data/unroll8/dyn_local/u8b_xorshift_s3.
