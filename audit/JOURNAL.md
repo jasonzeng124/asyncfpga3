@@ -5482,3 +5482,25 @@ REPORT.md "ON CALL 2026-12-14":
 - Q4: nothing holds back v29; hazard: removed names silently ignored (recommend refusing them).
 - Nothing running. Scratch /tmp/bot (w_*, wm_*, wr_*, t265/) not needed; evidence in audit/t265/res/.
 Per PROGRAM.md's on-call rule this session ends here.
+
+## Session 2026-12-20T01:05Z (cluster-audit-33763801-1; job ends 2026-12-21T01:03Z)
+On-call request research/ONCALL/audit.md at ca6b90703a (2026-12-16 07:12 UTC), not answered by the last session: flow v30's
+adoption commit ca6b90703a (parent e87c8c2fe8): suite_x4.sh tries the p8 form (predicated loops at K = 8) after x4 by
+measurement; bdc/emit.py MAX_FUSE_NODES / RING_FUSE_MAX 64 -> 128; test_base_fusion_pin.py sets the caps to 64 in-process.
+Questions: (1) nothing else moves (knob sets the search can choose, fusion_bench, readers of emit.MAX_FUSE_NODES, fuzz at 128);
+(2) the in-process fallback pin; (3) suite_x4.sh's forms loop; (4) env-override A/B vs the default; (5) anything else.
+Lock was cluster-audit-33034503-1 (this wrapper's previous job): taken. Research HEAD 2b22f4a8e7: bdc / cells / cloud /
+research/tools/suite unchanged since ca6b90703a (only research/tools/headline38/assemble_v30.sh added). "The check commit
+2eb6442b6a" named in the request is not on origin (unknown revision). Lean not needed. Audit T266, audit/t266/.
+### progress 01:1x
+- Code read: the caps are read at call time (compute_fusion's max_nodes = MAX_FUSE_NODES; RING_FUSE_MAX passed to
+  _sibling_merge / _ring_merge); no default argument or derived module value captures them; emit.py's __main__ is
+  sys.exit(main()) only, and no module emit imports imports emit back (ring_stages / simcheck / fe_pstore_check do, none on
+  emit's own path). _base_fusion reads BDC_MAX_FUSE_NODES / BDC_RING_FUSE_MAX from the ENVIRONMENT (default 4 / 8): an env
+  override of the caps also changes the fallback; a module assignment does not. fusion_bench.py: --caps sweep sets the
+  module cap explicitly; --mlir uses the module default (128 now); not on the flow's path.
+- Between the A/B's code (ad0d044d93) and v30: emit.py's removed-knob refusal, skew.py's lap cut moved into functions
+  (e988832f38), the caps, suite_x4.sh. The A/B ran branchloop / iterative_division / while_loop_3 K = 8 at caps 64
+  (pred8_v29), collatz / collatz64 / ipow / sqrtsub at 128 in ENV (pred8c128).
+- Started: e2e.sh (suite_x4.sh unmodified at ca6b90703a, own clean worktree, no caps in env, pred8_v29.sh's request env,
+  npnr_a18, toolchain.sh ok) on while_loop_3 s1, sqrtsub s1, branchloop s3 (expect p8 / p8 / x2 with p8=slower).
