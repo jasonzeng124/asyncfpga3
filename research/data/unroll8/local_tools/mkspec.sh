@@ -28,6 +28,8 @@ SRC=$SH/out_t$T; PARTS="$U/local"
 # FARM=DIR (2026-12-20): u8_v30 task T from the farm's results (DIR = an extracted results/u8_v30 of claude/cluster):
 # copied to farm/tT, mk_board_specs.py over local + farm (a later part supersedes an earlier one for the same seed)
 if [ -n "${FARM:-}" ]; then SRC=$FARM/$T; LD=farm/t$T; PARTS="$U/local $U/farm"; fi
+# PART=u8b FARM=DIR (2026-12-20 evening): a u8b_v30 task from the farm (DIR = an extracted results/u8b_v30), copied to farm/u8b_tT
+if [ -n "${FARM:-}" ] && [ "${PART:-u8}" = u8b ]; then LD=farm/u8b_t$T; fi
 NK=${#KS[@]}; K=${KS[$(( (T - 1) % NK ))]}; S=$(( (T - 1) / NK + 1 )); N=${K}_s$S
 grep -q 'status=PASS' $SRC/result.txt || { echo "t$T: no PASS in $SRC/result.txt"; exit 1; }
 rm -rf $U/$LD; mkdir -p $U/$LD

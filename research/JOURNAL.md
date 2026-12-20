@@ -19466,3 +19466,23 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   3036, lat_edge / lat_ship 0.964 (PREDICTION 0.90-0.98: inside), cycles 606 -> 588, ke ok, 9 runs. Against our v30 x4 edge
   3252: **-10.0 %** (PREDICTION -6 .. -18 %: inside). research/data/unroll8/farm/edge_varshift_s4. u8edge_u8f tasks 1-3
   (quadrec s2 / s3, varshift s3) had run 45 min at the farm's last status update for that request; not landed yet.
+### progress 20:39 (**filed u8edge_u8g** (our x8 GLS edge on twoloops s1 / s2 / s4, horner s2 / s4, iterative_sqrt s2) and **dynedge38_u8bf** (Dynamatic's x8 edge on twoloops s2-4, horner s2 / s4, iterative_sqrt s2): the u8m pairs where our x8 would ship and no edge exists)
+- Where x8 would ship under u8m (PASS and lat_call_sum_ns below the shipping route's; u8b x8 against v29's control): horner s2 / s4
+  (-7.2 / -5.2 %), iterative_sqrt s2 (-1.2 %), twoloops s1 / s2 / s4 (-10.1 / -11.5 / -8.7 %; s3 pending on the farm), xorshift s1-4
+  (-35 .. -37 %). Not shipping: horner s1 / s3 (+3.2 / +2.2 %), lfsrfind s1-4 (+2 .. +30 %), iterative_sqrt s1 / s3 BUILD-FAILED,
+  s4 FAIL. Rule (2) needs our x8 edge on every shipping pair: six had no spec. Specs by mkspec.sh (PART=u8b for local t4 / t6 / t7;
+  PART=u8b FARM= for farm t9 / t16 / t19, a 2-line extension) -> research/data/unroll8/specs/{twoloops_s1,s2,s4, horner_s2,s4,
+  iterative_sqrt_s2}.spec, edge_tasks.txt part u8g. k_dynu8b.txt gains line 11 (horner 4).
+- research/cluster/requests/u8edge_u8g.sh: u8edge_u8fm.sh with PART=u8g only (array 1-6, 2 cores, 32G, 720 min). dynedge38_u8bf.sh:
+  dynedge38_u8r.sh with BODY dynedge38_u8b.sh, k_dynu8b.txt and the u8b_ name prefix (the local runner's) only (array 6-11, 8 cores,
+  24G, 720 min, the same $SHARED resume). **LOCAL CHECK** (a worktree with these files committed, detached, not pushed): u8g TASK=6
+  (iterative_sqrt s2, the P=NA route): toolchain.sh passed, task.txt "nextpnr 8eb763d9512916cd", the rebuild in nextpnr after
+  ~1 min; u8bf TASK=11 (horner 4, the new line): task line "u8b_horner_s4", body task.txt "kernel horner seed 4, nextpnr
+  6e5d224472232d5d", manifest passed, fasm2frames after ~2 min. Both stopped by session id; the empty dynstate/u8b_horner_s4 removed.
+- **PREDICTION (u8g, our x8 edge):** each lat_edge / lat_ship 0.90-0.98; our x8 edge below our v30 x4 edge (ours_v30.tsv) on twoloops
+  s1 / s2 / s4 by 3-12 % (x4 edges 3276 / 3432 / 3324) and horner s2 / s4 by 0-8 % (4008 / 4044); iterative_sqrt s2 within +-4 % of its
+  x2 edge 3396 (a ship gain of only 1.2 %). So rule (2) (>= 80 % of shipping pairs with both edges gain at the edge) passes unless
+  iterative_sqrt s2 and one more lose.
+- **PREDICTION (u8bf, Dynamatic x8 / its x4 edge call time):** twoloops s2-4 0.95-1.25 (u8m's; its x8 cycles x0.81); horner s2 / s4
+  1.15-1.45 (x8 cycles 1796 against 1838: x0.98, the clock rises as on every kernel so far); iterative_sqrt s2 1.10-1.50 (819 cycles
+  at both x4 and x8).
