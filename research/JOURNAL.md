@@ -19384,3 +19384,8 @@ Toolchains: ours npnr_a18 8eb763d9512916cd (every route and edge here); Dynamati
   form tried by measurement (falling back to x4 where x8 fails to build or is slower) is a different proposal and needs
   its own PREDICTION and rule before it is judged; the remaining u8b tasks (farm) still give its data.
 - 13:46: state-of-play update: the u8b adoption rule is now decided (FAILS, entry above; README u8b OUTCOME line). Dynamatic xorshift s4 x8 done; locally at the end: u8b 7 / 15 / 20 and Dynamatic xorshift s3 (all resumable).
+- 14:15: **farm u8edge_u8f task 4 (varshift s4): OUT_OF_MEMORY at 16G after 34 min, REBUILD-FAILED** (board_rebuild sdf
+  5270d92c, not the spec's b3a9c861: the in-place sizer's oom_kill gave another route; edge_task.sh refused it, as it
+  should). My mem=16G was wrong (local edges were reserved 10 GB of RSS, but the rebuild's sizer peaks higher). Refiled
+  as **u8edge_u8fm** (task 4 only, mem=32G; body byte-identical past the header). Tasks 1-3 (quadrec s2 / s3, varshift
+  s3) were running at 45 min: **next session, refile at 32G any of them that also ends OUT_OF_MEMORY / REBUILD-FAILED.**
