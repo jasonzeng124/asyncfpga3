@@ -19230,3 +19230,11 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   lfsrfind (+2.0 / +30.3 % on s1-2) can no longer gain on 3 seeds, so it now needs xorshift, iterative_sqrt AND twoloops each
   to gain on >= 3 of 4. iterative_sqrt and twoloops have no x8 result yet: u8b 2 / 4 (their s1) move ahead of u8 7 in the
   live queue and in queue.txt. horner s4, lfsrfind s3-4 stay queued (data), but cannot change the decision.
+### progress 07:07 (our varshift s2 x8 GLS edge **2892 ns** (ship 3000): pair with Dynamatic x8 **1.097**, with its x4 1.457; v30's x4 pair 1.554)
+- edge_task.sh on specs/varshift_s2.spec (local, worktree at 2b22f4a8e7, npnr_a18 8eb763d9512916cd, 5 h 56 min, 9 runs):
+  rebuild sdf 63da8c81 (the shipped route, = the spec's SDF), trimmed fasm ae292953, EDGE d3 (PASS at META 0 / 1 / 2), first
+  fail d4 (9 / 10, 4031 cycles: the negative control fails), 91 elements removed, lat_edge / lat_ship 0.964. Against v30's x4
+  edge on s2 (3084): **-6.2 %**. research/data/unroll8/edge_local/varshift_s2.
+- varshift on 2 seeds: ours x8 / Dynamatic x8 1.213 / 1.097; ours x8 / Dynamatic x4 (its faster form) 1.663 / 1.457 (v30 x4
+  pairs 1.702 / 1.554). s2's sensitivity ratio is the first below 1.5 for varshift. Two seeds: no claim; s3-4 need u8 12 / 16
+  (ours) and dyn varshift s3 / s4, all queued.
