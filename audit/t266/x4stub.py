@@ -10,7 +10,8 @@ Kernel kb has both other forms (x4 then p8), kp / kk one each.  Per case the aud
      against the DEFAULT (reported where it differs from R1, not a failure of the documented rule);
   R3 every form not shipped is named in a note; the default's line is in result_x2.txt;
   R4 build/frontend/K holds the default fixture afterwards;
-  R5 each form ran on its own fixture.
+  R5 each form ran on its own fixture;
+  R6 a run that wrote no line is never shipped, even if an earlier task left a result.txt in its directory (STALE).
 usage: x4stub.py SCR  -> counts, every failing case"""
 import itertools, os, subprocess, sys, tempfile, shutil
 SCR = os.path.abspath(sys.argv[1])
@@ -28,13 +29,15 @@ fx=$(cat $(dirname $0)/../../../build/frontend/$K/comp/handshake_transformed.mli
 echo "$tag $fx" >> $RUNS/ran.txt
 eval "st=\${ST_$tag}; l=\${L_$tag}; r=\${R_$tag}; rw=\${RW_$tag:-none(x)}"
 [ "$st" = DIED ] && exit 1
+# STALE: this run dies too, but an earlier task left a PASSING, fast result.txt in its directory
+[ "$st" = STALE ] && { echo "$K $S status=PASS it=1 rule=clean rw=none(x) sdf=sdf_STALE lat_call_sum_ns=1 fx=stale" > $d/result.txt; exit 1; }
 echo "$K $S status=$st it=1 rule=$r rw=$rw sdf=sdf_$tag lat_call_sum_ns=$l fx=$fx" > $d/result.txt
 echo cyc > $RUNS/auto/su_${K}_$S/cyc_1.txt
 '''
 open(f"{T}/research/tools/suite/suite_one.sh", "w").write(STUB); os.chmod(f"{T}/research/tools/suite/suite_one.sh", 0o755)
 open(f"{T}/research/tools/unroll/oshare.py", "w").write('print("oshare=0.5 P=1")\n')
 shutil.copy(SCR, f"{T}/research/tools/suite/suite_x4.sh")
-ST = ["PASS", "FAIL", "BUILD-FAILED", "DIED"]; LAT = ["80", "100", "120", "NA"]; RULE = ["clean", "E"]
+ST = ["PASS", "FAIL", "BUILD-FAILED", "DIED", "STALE"]; LAT = ["60", "80", "100", "120", "NA"]; RULE = ["clean", "E"]
 def fl(x):
     try: return float(x)
     except ValueError: return None
@@ -96,6 +99,8 @@ for K in ("kp", "kk", "kb"):
             t, fx = line.split()
             if fx != f"{t}fix":
                 why.append(f"R5 {t} ran on {fx}")
+        if "sdf_STALE" in out:
+            why.append("R6 shipped a STALE result.txt left by an earlier task")
         if why:
             fails.append(f"{K} {c}: {why} :: {out}")
 print(f"cases {n}, failing {len(fails)}, R1 != global {len(r2)}")

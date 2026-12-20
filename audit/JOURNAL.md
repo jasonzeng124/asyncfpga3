@@ -5504,7 +5504,7 @@ research/tools/suite unchanged since ca6b90703a (only research/tools/headline38/
   (pred8_v29), collatz / collatz64 / ipow / sqrtsub at 128 in ENV (pred8c128).
 - Started: e2e.sh (suite_x4.sh unmodified at ca6b90703a, own clean worktree, no caps in env, pred8_v29.sh's request env,
   npnr_a18, toolchain.sh ok) on while_loop_3 s1, sqrtsub s1, branchloop s3 (expect p8 / p8 / x2 with p8=slower).
-### progress 01:5x
+### progress 01:2x
 - fusion_caps.py (in-process, NEW tree; compute_fusion wrapped to fuse each function at module caps 64 AND 128, fallback
   nested calls untouched): 190 cloud fixtures x the 64 combinations of the six fusion-affecting flags (CONST_DATA,
   FORK_FUSION, CAST_FUSE, FORK_DEDUP, RING_FUSE 0/2, SIBLING_FUSE): under the flow's combination only the 6 cap-dependent
@@ -5518,3 +5518,19 @@ research/tools/suite unchanged since ca6b90703a (only research/tools/headline38/
   old = new on 635; the one DIFF is v30_adopt/collatz_s1_nocaps (a p8 spec, expected); specs with caps in ENV = stripped.
 - A/B recomputed from raw lines (ab_recompute.py; controls read from claude/cluster results/tripcut_a/T/result.txt, =
   control_v29.txt rows): every kernel's mean and range = README's; nvec equal on both sides for every pair.
+### progress 01:4x
+- x4stub.py (own exhaustive stub harness of suite_x4.sh: every combination of the default's status / lat / rule and each
+  other form's PASS / FAIL / BUILD-FAILED / died x lat 80 / 100 / 120 / NA x rule; kernels with x4 only, p8 only, both):
+  4384 cases, 0 failing (shipped form = the documented sequential rule, its own line, every unshipped form noted,
+  result_x2.txt, fixture restored, each form on its own fixture). Rerunning with lat 60 and a STALE case (a died run
+  whose directory holds an earlier task's result.txt; the farm deletes RUNS per task, research/cluster/README.md).
+- research's tests at ca6b90703a: bdc 115 pass, cells/verify 112 pass, test_suite_x4.sh (OLD = e87c8c2fe8's script) 33
+  pass; bdc at e87c8c2fe8 115 pass. Pin test (pin_mut.sh): passes unmutated; fails on m9 / m10 / m11 / m12 / m14 (T265's
+  base-fusion mutants), on _base_fusion inheriting the module cap, on the cap frozen at import (the override would not
+  reach compute_fusion: the test's own "still reaches the fallback" assertion fails) and on the fallback removed.
+- The 9 p8 fixtures (and the 9 default ones) remade from ca6b90703a's bdc/frontend.sh with FE_PRED_K=8 / unset: byte-
+  identical to cloud/fixtures/frontend_p8 / frontend (fe_p8.sh). Memo rows "none ... pred8" in cache_v11.tsv = their md5s.
+- e2e: default routes at v30 = v29's controls byte for byte: while_loop_3 s1 a396f26d, sqrtsub s1 eb5c08b4 (3420 ns),
+  branchloop s3 f85c9d49 (5262 ns) (tripcut_a t145 / t121 / t7). p8 runs in progress.
+- Started p8 fuzz (audit/t266/p8fz: fuzz8.py = T262's fuzz2.py made scalar, whiles mostly, 16 calls, bounds to 31;
+  160 kernels; fe8.sh default + FE_PRED_K=8; run2.sh: def/NEW, p8/NEW, p8/OLD plain, p8/NEW jitter 1 and 2; own oracle).
