@@ -19329,3 +19329,8 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 - The four edge lines stay in queue.txt for the next local job: drop each one whose farm result has landed (restart.sh's
   skip test does not read the farm).
 - 12:31: the farm took both: u8b_v30 submitted 11:51:44Z at fd16ae50ad (8 tasks, 8 at a time), u8edge_u8f 11:54:00Z at 5898fd4ad6 (4 tasks).
+### progress 13:10 (u8b: **twoloops s1 x8 3294 ns against v29's x4 3666 (-10.1 %)**, PASS 4 / 4 rule-clean EQUIVALENT; predicted -12 .. +3 %: inside)
+- u8b task 4 (local, npnr_a18 8eb763d9512916cd, 3 h 44 min): P 17752, sdf 74c3cb5c, 8153 LUTs, it=1, rw=none(memo@unroll8).
+  research/data/unroll8/local/u8b_t4. Adoption rule: xorshift gains on s1 / s2, twoloops on s1, iterative_sqrt s1 failed
+  to build (s2 running here); twoloops s2-4 and iterative_sqrt s3-4 are on the farm (u8b_v30). xorshift s3 (u8b 15)
+  started 13:10, fixture md5 06f1aad4, nextpnr 8eb763d9512916cd.
