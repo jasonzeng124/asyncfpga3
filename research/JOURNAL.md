@@ -19317,3 +19317,14 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   auto_size.sh started; stopped after 80 s. Those 8 dropped from the local queue; u8b 15 / 20 (xorshift s3 / s4) stay local.
 - Audit: origin/claude/audit 7f630de01d (12-20 07:2x UTC) is T266's INTERIM report on flow v30 ("nothing else moves:
   CONFIRMED on the flow's own path"; p8 fuzz runs pending). Read audit/REPORT.md there when it is final.
+### progress 11:53 (**filed u8edge_u8f**: our GLS edge on the four farm x8 routes, quadrec s2 / s3, varshift s3 / s4)
+- research/cluster/requests/u8edge_u8f.sh = tfedge_v28.sh with PART / NAME / task file changed (research/data/unroll8/
+  edge_tasks.txt, part u8f, npnr_a18); cores 2, mem 16G, time 720. **LOCAL CHECK** (worktree at fd16ae50ad + the two
+  files, TASK=3 = varshift_s3, the trimmed spec): task line "u8edge_u8f task 3: .../varshift_s3.spec (TC npnr_a18;
+  nextpnr 8eb763d9512916cd)", toolchain.sh 10 ok, edge_task.sh started, board_rebuild.sh running on the spec; stopped
+  after ~1.5 min. The same edge_task.sh rebuilt all six local x8 specs to their sdf.
+- **PREDICTION** (before any result): every task EDGE, rebuild = the spec's sdf (including quadrec s3, the OOM-touched
+  route); lat_edge / lat_ship 0.90-0.98 (local x8: 0.926-0.981); x8 edge against v30's x4 edge -1 .. -15 % (varshift s3 / s4
+  x4 3336 / 3252; quadrec s2 / s3 2580 / 2568). A quadrec task may hit 720 min on a stalled rung (as s1's d5): then no result.
+- The four edge lines stay in queue.txt for the next local job: drop each one whose farm result has landed (restart.sh's
+  skip test does not read the farm).
