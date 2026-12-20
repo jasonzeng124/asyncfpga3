@@ -93,7 +93,7 @@
      no suite form falls back under the flow's knobs. frontend/sqrtsub falls back only with BDC_FORK_FUSION=0 +
      BDC_FORK_DEDUP=1. Kernels outside the suite do reach it (res/fc_fz_counts.txt):
      - 15 / 317 of T262's fuzz functions;
-     - of my scalar while-loop kernels (Q5), 52 / 96 p8 forms and 25 / 95 default forms built so far (res/p8fz_sum.txt).
+     - of my scalar while-loop kernels (Q5), 52 / 96 p8 forms and 25 / 97 default forms (res/p8fz_sum.txt).
    - **Candidate fixture: tf129** (audit/t262's fuzz2.py seed 129, x2 plain). It falls back at 128 and not at 64, so with
      no override it pins both the trigger at v30's caps and the fallback's settings. Its v30 build is right in RTL. The
      present fixture, tfh_cast, trip-fuses at 128 and reaches the fallback only through the override.
@@ -156,8 +156,8 @@
      - not judged, 5: pf8032 / pf8099 / pf8100 / pf8119 outlived 2 h on 6 calls as well; pf8040's run was killed in
        a queue restart of mine (its netlist is 3.6 MB, emission alone 27 min);
      - 50 of the 92 are built through the fallback at 128;
-     - jitter 1 (30 %) on the p8 form: 79 OK, 17 outlived the wall limit, 1 (pf8040) still running at this writing;
-     - the default form: 75 OK, 20 outlived the wall limit, 2 still running (8 re-run after the same restart);
+     - jitter 1 (30 %) on the p8 form: 79 OK, 18 outlived the wall limit;
+     - the default form: 77 OK, 20 outlived the wall limit (8 of them re-run after the same restart);
      - early in the queue 7 kernels also ran a second jitter seed and their v29 (caps 64) p8 build: 6 OK, 1 wall each;
      - every wall timeout is a large netlist (pf8032 1.7 MB, pf8040 3.6 MB: nested whiles unrolled x2 and predicated
        x8), and every run cut short had 0 wrong words before it stopped.

@@ -5609,3 +5609,22 @@ research/tools/suite unchanged since ca6b90703a (only research/tools/headline38/
   default-form runs (counts to be refreshed in res/p8fz_sum.txt when they end; they cannot change a verdict).
 - 12:5x: p8 fuzz counts refreshed in REPORT / res: jitter 79 OK / 17 wall, default form 75 OK / 20 wall, pf8119's
   6 calls outlived 2 h too (not judged 5). 0 wrong / hang. Left: pf8040 j1, pf8059 / pf8067 default form.
+- 13:2x: p8 fuzz finished (P8DONE / C6DONE / DEF8DONE): p8 form right on 92 / 97 (79 full, 13 first 6 calls), jitter
+  79 OK / 18 wall, default form 77 OK / 20 wall; 0 wrong / hang in any run. REPORT and res/p8fz_sum.txt final.
+
+### STATE OF PLAY (T266, 2026-12-20T13:2xZ)
+On-call request research/ONCALL/audit.md at ca6b90703a (flow v30's adoption: p8 tried by measurement, fusion caps 128)
+ANSWERED in REPORT.md "ON CALL 2026-12-16"; no REFUTED / OVERSTATED row:
+- Q1 CONFIRMED for the flow: only the 6 p8 forms move (190 fixtures x 64 fusion-flag settings, 636 spec items, real
+  emission old / new); off the flow 49 / 317 fuzz functions change, 4 newly fall back (slower, not wrong); RTL of all
+  60 changed / fallback functions right against the own oracle.
+- Q2 pin SOUND (9 / 9 mutants fail it); at 128 no suite form reaches the fallback: recommend a fixture that falls back
+  at the default caps (tf129).
+- Q3 suite_x4.sh's loop CONFIRMED (10,432 stub cases, 4 real kernels end to end, fixtures restored); hazard older than
+  v30: a stale result.txt (rm -f before each form's run).
+- Q4 A/B CONFIRMED (numbers recomputed; routes rebuilt at v30 with no caps equal); caps in ENV != default wherever
+  _base_fusion is reached: run A/Bs at the default.
+- Q5 nothing holds back v30: p8 fuzz 92 / 97 right, 0 wrong / hang; gcd's p8 form now places and passes (s1 +1.8 %,
+  x2 ships; README row out of date); a second full flow per predicated kernel (1-4 h locally).
+- Nothing running. Scratch /tmp/bot (w_*, we_*, wpin, t266/) not needed; evidence in audit/t266/res/.
+Per PROGRAM.md's on-call rule this session ends here.
