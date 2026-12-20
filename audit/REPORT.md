@@ -21,8 +21,8 @@ running. Everything below is measured; the pending lines say so.**
   request sets that. The search's own knobs (BDC_LINK_DEPTHS, BDC_FORK_OUT_LINK, the merge links) cannot reach the
   fusion: compute_fusion's call closure does not read them.
 - **The A/B's env override equals the default** on all 190 fixtures and on the specs that carry the caps. Three of
-  the A/B's routes, rebuilt end to end by suite_x4.sh at v30 with no caps in the environment, are the A/B's routes byte
-  for byte (sdf).
+  the A/B's routes (two built at 64, one with 128 in ENV), rebuilt end to end by suite_x4.sh at v30 with no caps in the
+  environment, are the A/B's routes (sdf, and the whole result line).
 - **suite_x4.sh's loop does what its header says.** That holds on 10,432 stub cases and on 3 real kernels: p8 shipped,
   p8 slower, and x2 shipped. There is one hazard, older than v30 and not reachable on the farm (a stale result.txt).
 - **The fallback pin is sound but pins a path the suite no longer takes.** At 128 no cloud fixture falls back under the
@@ -106,7 +106,7 @@ running. Everything below is measured; the pending lines say so.**
      |---|---|---|---|---|
      | branchloop s3 | f85c9d49, 5262 ns (tripcut_a t7) | 6319933b, 5628 ns (pred8_v29 t3, built at 64) | form=x2 ... p8=slower p8_lat_call_sum_ns=5628 | restored |
      | while_loop_3 s1 | a396f26d, 918 ns (t145) | 4c3d1d52, 792 ns (pred8_v29 t25, built at 64) | form=p8 ... x2_lat_call_sum_ns=918 x2_sdf=a396f26d | restored |
-     | sqrtsub s1 | eb5c08b4, 3420 ns (t121) | PENDING (A/B: 765c8f8a, 2760 ns, built at 128 in ENV) | PENDING | |
+     | sqrtsub s1 | eb5c08b4, 3420 ns (t121) | 765c8f8a, 2760 ns, P 33874 (pred8c128 t21, built with the caps in ENV: the whole line equal) | form=p8 ... x2_lat_call_sum_ns=3420 x2_sdf=eb5c08b4 | restored |
      | gcd s1 (never in the A/B) | PENDING | PENDING | PENDING | |
    - research's test_suite_x4.sh (OLD = e87c8c2fe8's script): 33 / 33 pass.
 4. **Q4, the A/B's validity for adoption: CONFIRMED so far.**

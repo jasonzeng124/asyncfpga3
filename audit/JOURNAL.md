@@ -5558,3 +5558,9 @@ research/tools/suite unchanged since ca6b90703a (only research/tools/headline38/
   built there at caps 64); result.txt "form=p8 oshare=NA x2_lat_call_sum_ns=918 x2_sdf=a396f26d"; fixture restored.
 - p8 fuzz first results: OWN-OK so far; random scalar kernels DO reach the fallback at caps 128 (pf8001's default form,
   pf8002 / pf8008's p8 forms: fb 1 at NEW). fusion_caps.py (flow combination) over all fuzz fixtures running (fc_fz.txt).
+### progress 04:2x
+- e2e sqrtsub s1 (3 h 19 min under load): default eb5c08b4 / 3420 (= v29 t121); p8 765c8f8a / 2760, P 33874: the A/B's
+  pred8c128 task 21 line field for field (built there with the caps in ENV); form=p8; fixture restored.
+- e2e gcd s1: default c39b2a5c PASS (P 30800; no v29 gcd s1 route recorded on research / cluster to compare); p8 in sizing.
+- Fuzz emission 1796 / 2290; p8 fuzz 56 runs (all OWN-OK except pf8021, whose every form, default included, outlived
+  the 2400 s wall limit: a long kernel, not a p8 effect).
