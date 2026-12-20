@@ -5543,3 +5543,13 @@ research/tools/suite unchanged since ca6b90703a (only research/tools/headline38/
 - p8 fuzz: 97 of 160 fuzz8 kernels predicated by step 4e (lsq 0). My first run2.sh pointed the bench at a tree without
   the kernels' C (every run "32 missing", results_broken.txt): fixed (bench = w_fe2; cells/ identical at both commits)
   and restarted; pf8018 p8 NEW now OWN-OK 32 / 32.
+### progress 02:1x
+- x4stub.py v2 (lat 60 added; STALE = a form's run dies while an earlier task's PASSING result.txt sits in its dir):
+  10432 cases; every one of the 3680 failures is a STALE case (suite_x4.sh reads K_S_TAG/result.txt without clearing it
+  first; suite_one.sh writes it only at its end): it ships the stale line. Not reachable on the farm (RUNS is the
+  task's own and deleted at its end, research/cluster/README.md); the same read for x4 since v25. 0 other failures.
+  The one case where the documented sequential rule differs from "fastest PASS, clean where the default is": default
+  NOT clean, x4 clean and faster, p8 not clean and fastest -> x4 ships, p8 noted not-clean (the clean gate is against
+  the route shipping so far). Needs a non-clean default PASS, which no farm line has had.
+- Started e2e gcd s1 (v30 tries gcd's p8 form; the A/B never ran gcd: "no legal placement at K = 8" in v21, but at 128
+  its emission changes, 112 -> 57 links).
