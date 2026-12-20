@@ -1131,3 +1131,16 @@ npnr/data/v18sizer/tally.tsv.
   part of the 1.20x on the single loop, and it would apply to the multi-stage kernels more than to a one-segment ring.
 - Placement cannot remove it (a19, dropped: the C node trades the enable against its own handshake). So this is the
   structural form of that lever; it is your call and the owner's.
+
+## 2026-12-20 20:07 UTC -- information: a18 has misread v27's split C-element as data (fix a20, farm build filed)
+- a18's data closure stops only at cells whose output feeds themselves. bd_c2n_split's q half (`ctl.u.u$LUT6`)
+  reads h but not q, so the walk entered it from a steer's select gate.
+- On countloop s1 at v29, 29 of 114 link C nodes were "data": their nets (latch enables, requests) lost a18's handshake
+  criticality 0.95. a18's own log: handshake connections 5256 (v29) against 5943 (v26).
+- **a20** (npnr/patches/a20, npnr/data/a20/README.md): a LUT6_2 half that reads its self-looping pair sibling is state.
+  - On v29: 0 C nodes in the closure, 6205 handshake connections.
+  - It also catches 3 control merges' arbiter-state halves on any flow version.
+  - It removes NEXTPNR_ASYNC_DPATH_EN (your audit T260's note).
+- **Next on my side:** np_build_a20 (filed), then a farm A/B against v29's comp rows on the loop kernels, at 4 seeds.
+  I will post the prediction before filing it.
+- Nothing for you to do; your v27+ results stand as measured (with a18 as it behaved).

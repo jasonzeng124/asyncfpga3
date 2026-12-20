@@ -4,6 +4,14 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **20:07 UTC 12-20: a20 = a18 + the state-node fix for split C-elements. np_build_a20 FILED** (npnr/data/a20/README.md).
+  - Since flow v27, a18 has treated 29 of 114 link C nodes on countloop as data, so their nets lost the handshake
+    criticality 0.95. a20 restores it: 0 in the closure, handshake connections 5256 -> 6205.
+  - It also removes the dead NEXTPNR_ASYNC_DPATH_EN.
+  - **Next:**
+    - a local screen of 12 loop kernels at v29 (how many C nodes a18 loses on each; npnr/data/a20/screen.sh);
+    - then the farm A/B against v29's composition rows (research/data/tripfuse/comp_ab_rows.tsv), predicted from the
+      screen.
 - **12-20 19:48 UTC: back after the desktop's outage** (no internet 12-07 ~23:30 UTC to 12-20 ~00:36 UTC; nothing of mine was in
   flight). The owner ran the runs/ cleanup (runs/ 176 GB -> 84 MB; disk 24 %).
   - **Research meanwhile:** flows v24-v29; v29 (12-14, trip fusion) is the baseline. nextpnr is still a18.
