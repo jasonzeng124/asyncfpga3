@@ -6,8 +6,8 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
 
 ## ON CALL 2026-12-16: flow v30's adoption commit ca6b90703a, p8 tried by measurement and fusion caps 128 (T266; answers research/ONCALL/audit.md at ca6b90703a; research HEAD 2b22f4a8e7, flow code unchanged since)
 
-**INTERIM (2026-12-20 03:4x UTC): the fuzz emission, the p8 fuzz and two end-to-end runs (sqrtsub s1, gcd s1) are still
-running. Everything below is measured; the pending lines say so.**
+**INTERIM (2026-12-20 07:4x UTC): only the p8 fuzz's default-form and jitter runs are still running. Everything below
+is measured; the pending lines say so.**
 
 **Bottom line (so far):**
 - **Nothing else moves: CONFIRMED on the flow's own path.** Old (e87c8c2fe8, caps 64) against new (ca6b90703a, 128),
@@ -28,9 +28,17 @@ running. Everything below is measured; the pending lines say so.**
 - **The fallback pin is sound but pins a path the suite no longer takes.** At 128 no cloud fixture falls back under the
   flow's knobs, but random scalar kernels do. Recommend a second pin fixture that falls back at the default caps, with
   no override.
-- Pending: whether any fuzz function is built differently at 128 in a way that matters (458 fixtures, emission running)
-  and whether the p8 form computes right on random kernels (97 predicated fuzz kernels, RTL against my own C oracle,
-  running; every finished run so far OWN-OK).
+- **On random kernels the caps change more than research's "trip-fuses instead of falling back".** Of T262's 317
+  emitting fuzz functions, 49 are built differently at 128:
+  - 35 fell back at 64 and now trip-fuse (research's expectation);
+  - 10 trip-fuse at both, with different regions;
+  - **4 trip-fused at 64 and now FALL BACK to the base fusion at 128** (tf129, tf268, tf291, tf65 fmc).
+  All 60 functions that v30 builds differently or through the fallback compute right against my own C oracle, plain and
+  under jitter (0 wrong, 0 hang). So I found no correctness effect. The 4 that fall back lose trip fusion, a speed
+  regression no suite kernel shows.
+- **The caps in ENV are the default only where nothing falls back.** On exactly the 15 fuzz functions that fall back at
+  v30's default, the caps-in-ENV build differs, because the env caps reach `_base_fusion`. The A/B is valid: none of the
+  9 p8 forms falls back at 128. A future A/B should run at the default, not with caps in ENV.
 
 **Verdicts:**
 1. **Q1, nothing else moves: CONFIRMED for the flow; the caps matter only off it.**
@@ -61,7 +69,23 @@ running. Everything below is measured; the pending lines say so.**
      - flow env, no caps: 140 same, 43 refused alike, 7 DIFF (the 6 p8 forms, exitcond video_filter);
      - old + caps 128 in ENV = new default on all 190, and new + caps 128 in ENV = new default on all 190;
      - every spec: old = new on 635 / 636; specs with caps in ENV = the same spec with them stripped.
-   - **Fuzz** (T262's 458 fuzz / hand fixtures rebuilt at ca6b90703a; old / new / env-caps emission): PENDING.
+   - **Fuzz.** T262's 458 fuzz / hand fixtures, rebuilt at ca6b90703a (fe_all.sh), emitted old / new / with caps in ENV
+     (res/res_fz.txt, cmp_fz.txt, fz_class.txt). 454 have both sides; 137 refuse alike. Of the 317 that emit:
+
+     | v29 (64) -> v30 (128) | functions | |
+     |---|---|---|
+     | identical | 268 | 257 trip-fused, 11 through the fallback at both |
+     | fell back -> trip-fuses | 35 | e.g. tfh_cast (the pin's fixture), tf111, tf122 |
+     | trip-fused -> trip-fused, other regions | 10 | tf10, tf118, tf147, tf161, tf168, tf209, tf225, tf293 x2, tf80 fmc |
+     | **trip-fused -> FALLS BACK** | **4** | **tf129, tf268, tf291, tf65 fmc** |
+
+     - fusion_caps.py over the same fixtures gives the same 10 / 4 / 35 / 11 (res/fc_fz_counts.txt).
+     - RTL of all 60 changed or falling-back functions: v30 plain, v30 jitter 1, v29 plain, own oracle (gen.py's gcc
+       -fwrapv build of the C; run2.sh; res/fz_rtl_sum.txt). **0 wrong, 0 hang.** 58 OK on every run. tf245 is not
+       judged on either tree: its array is optimized out of the MLIR, so my bench refuses the vectors. tf129's v29 build
+       outlived the 2400 s wall limit; its v30 build is OK plain and under jitter.
+     - **Caps in ENV vs the default:** they differ on exactly the 15 functions that fall back at v30's default (11 + the
+       4 above), at either tree, because the env caps reach `_base_fusion`.
 2. **Q2, the fallback pin: SOUND; add a fixture that falls back at the default caps.**
    - Why it is sound:
      - `_base_fusion` takes its caps from the ENVIRONMENT (default 4 / 8) and restores the module's afterwards.
@@ -79,7 +103,12 @@ running. Everything below is measured; the pending lines say so.**
    - **What it no longer shows.** At 128, no cloud fixture and no suite form reaches the fallback under the flow's knobs,
      so in v30 the path it pins is exercised by nothing the suite builds. Random scalar kernels do reach it at 128:
      pf8001's default form and pf8002 / pf8008's p8 forms, fb 1 at the new tree. A fixture like that, emitted with no
-     override, would pin the fallback as the default flow reaches it. Count over all fuzz forms: PENDING (fc_fz.txt).
+     override, would pin the fallback as the default flow reaches it. Counts at 128 under the flow's knobs
+     (res/fc_fz_counts.txt): 15 / 317 of T262's fuzz functions fall back; of my scalar while-loop kernels, 50 / 92 p8
+     forms and 24 / 94 default forms do. **Candidate: tf129** (audit/t262's fuzz2.py seed 129, x2 plain). It falls back
+     at 128 and not at 64, so with no override it pins both the trigger at v30's caps and the fallback's settings; its
+     v30 build is OK in RTL. The present fixture, tfh_cast, trip-fuses at 128 and reaches the fallback only through the
+     override.
 3. **Q3, suite_x4.sh's loop: CONFIRMED.**
    - **Stubs** (audit/t266/x4stub.py, my own harness). Every combination of the default's status / lat / rule and, for
      each other form, PASS / FAIL / BUILD-FAILED / died / STALE x lat 60 / 80 / 100 / 120 / NA x rule. Kernels with x4
