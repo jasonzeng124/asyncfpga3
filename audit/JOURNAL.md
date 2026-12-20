@@ -5586,3 +5586,6 @@ research/tools/suite unchanged since ca6b90703a (only research/tools/headline38/
   x2 ships, "p8=slower". gcd is outside research's headline (assemble_v30.sh leaves isprime / gcd out), so its untested
   p8 form changes no headline number; on other seeds it may ship (a near tie).
 - Restarted the p8 fuzz queue at P = 9 (211 jobs) and, after my restart script also stopped it, the fuzz RTL queue (104).
+- (06:0x) Queue mix-up, mine: killing the old xargs made its parent shell write the "done" marks, I read them as the new
+  queues having ended and started duplicates; the duplicates (and their orphans) killed within ~30 s. Jobs they touched
+  (8 p8 fuzz, 4 fuzz) are listed in p8/rerun.txt / fz/rerun.txt and are re-run after the queues end.
