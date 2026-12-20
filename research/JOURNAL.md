@@ -19214,8 +19214,19 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 ### progress 03:00 (our quadrec s1 x8 GLS edge **2400 ns** (ship 2580): pair with Dynamatic x8 **1.173**, with its x4 1.560; v30's x4 pair 1.716)
 - edge_task.sh on specs/quadrec_s1.spec (local, worktree at bfb8fb8748, npnr_a18 8eb763d9512916cd, 19 h, 11 runs; restarted once
   after the TRIMS FLOW-FAILED): rebuild sdf e24f36e6, trimmed fasm d0e83809 (the shipped route), EDGE d4 (PASS at META 0 / 1 / 2),
-  first fail d5 (the stopped run, counted FAIL: see 01:12's predecessor), 148 elements removed, lat_edge / lat_ship 0.930.
+  first fail d5 (the run stopped after 6.9 h, counted FAIL: see the entry before 01:12), 148 elements removed, lat_edge / lat_ship 0.930.
   d6 FAIL 5 / 10 independently. Against v30's x4 edge on s1 (2640): **-9.1 %**, the largest x8 gain of the four above-1.5x
   kernels so far (countloop and varshift s1: -2 to -3 %). research/data/unroll8/edge_local/quadrec_s1. One seed: no claim.
 - Pairs at x8 / x8 so far: countloop 1.018 (4 seeds), varshift 1.213 (s1), quadrec 1.173 (s1). Dynamatic's x4 is still its
   faster form on all three, so the sensitivity column (ours x8 / Dynamatic x4) stays above 1.5 for varshift and quadrec.
+### progress 03:02 (our xorshift s1 / s2 x8 edges staged; u8b's adoption test now rests on iterative_sqrt and twoloops)
+- mkspec.sh takes PART=u8b (a u8b_v30 task: 5 kernels per seed, local/u8b_tT, part-env u8b_v30.sh, whose exports are
+  identical to u8_v30.sh's). specs/xorshift_s1.spec (sdf c3733279, 1 trim, trims file beside it) and xorshift_s2.spec (sdf
+  8d099b80, untrimmed), from local/u8b_t5 / u8b_t10 (re-copied from $SHARED: no diff). They are our side of the
+  form-matched xorshift pair, whose Dynamatic side (dynedge38_u8b s1-3) is running.
+- Live queue: the two xorshift edges go to the head. Ours are not resumable and xorshift is small (3254 LUTs, 47-cycle
+  latency), so they should end inside this job (ends 14:30); dyn xorshift s4 (12-24 h, resumable) starts after them.
+- **u8b adoption rule (README, "if >= 3 of 5 kernels gain on >= 3 seeds"):** horner (+3.2 / -7.2 / +2.2 % on s1-3) and
+  lfsrfind (+2.0 / +30.3 % on s1-2) can no longer gain on 3 seeds, so it now needs xorshift, iterative_sqrt AND twoloops each
+  to gain on >= 3 of 4. iterative_sqrt and twoloops have no x8 result yet: u8b 2 / 4 (their s1) move ahead of u8 7 in the
+  live queue and in queue.txt. horner s4, lfsrfind s3-4 stay queued (data), but cannot change the decision.
