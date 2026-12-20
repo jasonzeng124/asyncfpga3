@@ -5607,3 +5607,5 @@ research/tools/suite unchanged since ca6b90703a (only research/tools/headline38/
   cost; recommendations (rm -f each form's result.txt; a pin fixture that falls back at the default caps, tf129;
   A/Bs at the default). Research HEAD 5898fd4ad6: no flow change since v30. Still running: the last p8 jitter /
   default-form runs (counts to be refreshed in res/p8fz_sum.txt when they end; they cannot change a verdict).
+- 12:5x: p8 fuzz counts refreshed in REPORT / res: jitter 79 OK / 17 wall, default form 75 OK / 20 wall, pf8119's
+  6 calls outlived 2 h too (not judged 5). 0 wrong / hang. Left: pf8040 j1, pf8059 / pf8067 default form.
