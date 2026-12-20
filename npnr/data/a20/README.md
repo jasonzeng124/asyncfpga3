@@ -36,7 +36,7 @@
   flow re-places on that; how often it happens is part of the A/B.
 
 ## Screen (screen.sh, flow v29, a18 = tc/x34, estimate sizes, seed 1): a18 takes C halves on every kernel
-Partial at 2026-12-20T20:21Z (screen_partial.txt; varshift / xorshift / iterative_sqrt still running at the desktop's restart).
+Complete (screen.txt; the last three finished 20:22 UTC). First written 2026-12-20T20:21Z 
 Link C-node q halves in a18's data closure:
 - 9: collatz, collatz64.
 - 12: sqrtsub.
@@ -45,6 +45,7 @@ Link C-node q halves in a18's data closure:
 - 33: fold64.
 - 48: twoloops.
 - 62: quadrec.
+- And xorshift 26, iterative_sqrt 33, varshift 37: every kernel screened.
 
 That is roughly a fifth to a quarter of each kernel's link C nodes. Arbiter-state halves: 6-18 per kernel.
 
