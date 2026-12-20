@@ -103,7 +103,7 @@ calls on s1 / s4, d5 7 / 10 on s2, d7 / d8 X on an output on s3). Dynamatic: dyn
   about as much as we do, and the form-matched xorshift ratio stays near v30's 1.165 (0.95-1.35), while against Dynamatic's
   x4 (its faster form if this prediction fails on the slow side) ours x8 would be ~0.75. Every task EDGE, negctl FAIL, flip ok.
 
-## u8m: x8 tried by measurement (a flow v31 candidate) -- PROPOSAL and PREDICTION (2026-12-20 ~15:45 UTC, research job 33829571)
+## u8m: x8 tried by measurement (a flow v31 candidate) -- PROPOSAL and PREDICTION (2026-12-20 15:11 UTC, research job 33829571; commit 552d88a10d)
 Written after the u8b rule failed and before these land: xorshift s3 / s4 x8 (u8b 15 / 20, local), twoloops s2-4, horner s4,
 iterative_sqrt s4 (u8b_v30, farm), quadrec s4 x8 (u8 15, local; the farm's TIMED OUT at 12 h), our edges on varshift s3 / s4
 and quadrec s2 / s3 (u8edge_u8f / u8fm, farm) and xorshift s3 / s4, quadrec s4 (local), Dynamatic's x8 edges on quadrec
