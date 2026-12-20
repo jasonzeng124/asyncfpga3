@@ -19288,3 +19288,7 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 - xorshift x8, 2 seeds: ours / Dynamatic's faster form = 0.801 / 0.813 (v30 x4: 1.138 / 1.178). Below 1 on both seeds so far;
   two seeds: no claim. Dynamatic s3 / s4 x8 running; our s3 / s4 x8 routes (u8b 15 / 20) next in the queue after u8b 7.
 - u8b 7 (iterative_sqrt s2 x8) started 09:34 on nextpnr 8eb763d9512916cd.
+- 09:39: **iterative_sqrt s2 x8 placed** (same 48 / 80 DSP48E1; nextpnr is routing at 09:39), so s1's legaliser failure depends
+  on the placer seed, not on the design not fitting. The rule counts s1 as no gain (the flow as run gets one attempt, and
+  with x8 tried after x4 it would fall back to x4 there), so iterative_sqrt must gain on all of s2-4. Whether
+  AUTO_PNR_RETRY=2 places s1 is open: not run (it would be a different flow setting from the other 19 u8b tasks).
