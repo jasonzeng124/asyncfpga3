@@ -19211,3 +19211,11 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   four of them, 20660-20735, had passed META 1 before the limit). Fewer (period, META) runs can only leave EDGE equal or LOWER,
   i.e. Dynamatic faster: the conservative side for our ratio. The 12-16 collatz64 resumes had the same property.
 - Dynamatic x8 / x4 so far: countloop 1.375 (4 seeds), varshift 1.370 / 1.328 (s1 / s2), quadrec 1.329 (s1): every one slower.
+### progress 03:00 (our quadrec s1 x8 GLS edge **2400 ns** (ship 2580): pair with Dynamatic x8 **1.173**, with its x4 1.560; v30's x4 pair 1.716)
+- edge_task.sh on specs/quadrec_s1.spec (local, worktree at bfb8fb8748, npnr_a18 8eb763d9512916cd, 19 h, 11 runs; restarted once
+  after the TRIMS FLOW-FAILED): rebuild sdf e24f36e6, trimmed fasm d0e83809 (the shipped route), EDGE d4 (PASS at META 0 / 1 / 2),
+  first fail d5 (the stopped run, counted FAIL: see 01:12's predecessor), 148 elements removed, lat_edge / lat_ship 0.930.
+  d6 FAIL 5 / 10 independently. Against v30's x4 edge on s1 (2640): **-9.1 %**, the largest x8 gain of the four above-1.5x
+  kernels so far (countloop and varshift s1: -2 to -3 %). research/data/unroll8/edge_local/quadrec_s1. One seed: no claim.
+- Pairs at x8 / x8 so far: countloop 1.018 (4 seeds), varshift 1.213 (s1), quadrec 1.173 (s1). Dynamatic's x4 is still its
+  faster form on all three, so the sensitivity column (ours x8 / Dynamatic x4) stays above 1.5 for varshift and quadrec.
