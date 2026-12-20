@@ -27,6 +27,9 @@ R=$(cd "$(dirname "$0")/../../.." && pwd); RUNS=${RUNS:-/home/user/runs}; export
 # oshare gate) is asked for: refused, not ignored (audit T265, 2026-12-15)
 [ "${X4_ALWAYS:-1}" = 1 ] || { echo "$K $S status=BAD-ENV (X4_ALWAYS=$X4_ALWAYS asks for the pre-v29 oshare gate, removed in flow v29)"; exit 0; }
 O=$RUNS/suite/${K}_$S
+# each form's result.txt is cleared before its run: suite_one.sh writes it only at its end, so a run that dies would
+# otherwise leave an earlier task's line to be read and shipped (audit T266 Q3; reachable only where RUNS is reused)
+rm -f "$O/result.txt" "$O/result_x2.txt"
 "$R/research/tools/suite/suite_one.sh" "$@" > /dev/null
 L2=$(cat "$O/result.txt" 2>/dev/null); cp "$O/result.txt" "$O/result_x2.txt" 2>/dev/null
 out() { echo "$*" | tee "$O/result.txt"; exit 0; }
@@ -53,6 +56,7 @@ BEST=$L2; BF=x2; NOTES=""
 for f in $FORMS; do
   tag=${f%%:*}; nm=${f#*:}
   cp "$R/cloud/fixtures/frontend_$tag/$K/comp/handshake_transformed.mlir" "$FX"
+  rm -f "$RUNS/suite/${K}_${S}_$tag/result.txt"
   SUITE_TAG=$tag "$R/research/tools/suite/suite_one.sh" "$@" > /dev/null
   restore
   LF=$(cat "$RUNS/suite/${K}_${S}_$tag/result.txt" 2>/dev/null)

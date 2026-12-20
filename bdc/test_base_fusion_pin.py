@@ -42,3 +42,27 @@ def test_the_fallback_builds_what_v28_built(tmp_path):
     md5, err = emit_netlist(tmp_path)
     assert "this function is fused as the base fusion" in err      # the fixture still reaches the fallback
     assert md5 == V28_MD5
+
+
+# A second fixture that reaches the fallback at the module's default caps, with no override (audit T266, 2026-12-20,
+# Q2's recommendation). bdc/testdata/tf129_fallback.mlir is the audit's T262 fuzz kernel tf129 (audit/t262/fuzz2.py seed
+# 129; C written as audit/t262/gen.py writes it) through HEAD's bdc/frontend.sh (x2, 2026-12-20, md5 d9e1b267). At flow
+# v30's caps 128 its trip fusion would wait on itself (at v29's 64 it trip-fused), so this pins both the trigger at the
+# default caps and the fallback's settings: the netlist must equal flow v28's (29295c8753, no knob; the audit's T266 RTL
+# run of it, dut d05307c072, computes right). The audit's four _base_fusion mutants each change it:
+# research/data/tripfuse/t266_tf129_mutants.txt.
+FX129 = os.path.join(HERE, "testdata", "tf129_fallback.mlir")
+TF129_V28_MD5 = "d05307c072173d63149c433dc27a0916"
+
+
+def test_tf129_falls_back_at_the_default_caps_and_builds_what_v28_built(tmp_path):
+    env = {k: v for k, v in os.environ.items() if not k.startswith("BDC_")}
+    env["BDC_AUTO"] = "1"
+    a = tmp_path / "auto.mlir"
+    v = tmp_path / "k.v"
+    subprocess.run([sys.executable, "auto.py", FX129, str(a)], cwd=HERE, env=env, check=True, capture_output=True)
+    r = subprocess.run([sys.executable, "emit.py", str(a), "--no-top", "-o", str(v)], cwd=HERE, env=env, check=True,
+                       capture_output=True, text=True)
+    assert "this function is fused as the base fusion" in r.stderr   # reached with the module's own caps
+    body = "".join(open(v).readlines()[1:])
+    assert hashlib.md5(body.encode()).hexdigest() == TF129_V28_MD5

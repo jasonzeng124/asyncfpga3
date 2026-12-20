@@ -18,6 +18,7 @@ for k in kp kb; do mkdir -p $T/cloud/fixtures/frontend_p8/$k/comp; echo p8fix > 
 cat > $T/research/tools/suite/suite_one.sh <<'EOF'
 #!/bin/bash
 K=$1; S=$2; d=$RUNS/suite/${K}_$S${SUITE_TAG:+_$SUITE_TAG}; mkdir -p $d $RUNS/auto/su_${K}_$S
+[ "${SUITE_TAG:-}${ST2:-}" = DIE ] && exit 0; [ "${SUITE_TAG:-}" = u4 ] && [ "${ST4:-}" = DIE ] && exit 0; [ "${SUITE_TAG:-}" = p8 ] && [ "${ST8:-}" = DIE ] && exit 0
 fx=$(cat $(dirname $0)/../../../build/frontend/$K/comp/handshake_transformed.mlir)
 case ${SUITE_TAG:-} in
   u4) echo "$K $S status=$ST4 it=1 rule=${R4:-clean} rw=none(x) sdf=s4 lat_call_sum_ns=$L4 fx=$fx" > $d/result.txt;;
@@ -31,6 +32,10 @@ echo 'import os; print("oshare=%s P=1 total=1 O=1 D=1 unknown=0" % os.environ.ge
 chmod +x $T/research/tools/suite/suite_one.sh; cp "$NEW" $T/research/tools/suite/new.sh
 [ -n "$OLD" ] && cp "$OLD" $T/research/tools/suite/old.sh
 run() { local scr=$1 k=${KK:-kk}; shift; rm -rf $T/runs; env RUNS=$T/runs "$@" bash $T/research/tools/suite/$scr $k 1 4 4 | sed "s/^$k 1 //"; }
+# a reused RUNS holding an earlier task's PASS line for the same kernel, seed and form (STALE)
+run_stale() { local scr=$1 k=${KK:-kk}; shift; rm -rf $T/runs; mkdir -p $T/runs/suite/${k}_1 $T/runs/suite/${k}_1_p8 $T/runs/suite/${k}_1_u4
+  for d in ${k}_1 ${k}_1_p8 ${k}_1_u4; do echo "$k 1 status=PASS it=1 rule=clean rw=none(x) sdf=stale lat_call_sum_ns=50 fx=stale" > $T/runs/suite/$d/result.txt; done
+  env RUNS=$T/runs "$@" bash $T/research/tools/suite/$scr $k 1 4 4 | sed "s/^$k 1 //"; }
 bad=0
 chk() { if echo "$2" | grep -q -- "$3"; then echo "PASS $1"; else echo "FAIL $1: want /$3/ in: $2"; bad=1; fi; }
 if [ -n "$OLD" ]; then
@@ -65,6 +70,10 @@ chk "x2 FAIL: neither tried"                           "$(KK=kb run new.sh L2=10
 chk "fixture restored (kb)"                            "$(cat $T/build/frontend/kb/comp/handshake_transformed.mlir)" '^x2fix$'
 # neither (kn)
 chk "no other form: x2"                                "$(KK=kn run new.sh L2=100)" 'lat_call_sum_ns=100 form=x2 oshare=-$'
+# stale result lines (audit T266 Q3): a form whose run dies must not ship an earlier task's line
+chk "p8 run dies, stale p8 PASS line: x2"              "$(KK=kp run_stale new.sh L2=100 ST8=DIE)" 'lat_call_sum_ns=100 form=x2 oshare=0.3 p8=$'
+chk "x4 run dies, stale x4 PASS line: x2"              "$(run_stale new.sh L2=100 ST4=DIE)" 'lat_call_sum_ns=100 form=x2 oshare=0.3 x4=$'
+chk "x2 run dies, stale x2 PASS line: no PASS"         "$(KK=kn run_stale new.sh ST2=DIE)" '^ *form=x2 oshare=-$'
 # refusals
 chk "SUITE_TAG set: refused"                           "$(run new.sh SUITE_TAG=u4 L2=100)" 'status=BAD-ENV (suite_x4.sh sets SUITE_TAG itself)'
 chk "X4_ALWAYS=0: refused"                             "$(run new.sh X4_ALWAYS=0 L2=100)" 'status=BAD-ENV (X4_ALWAYS=0'

@@ -19392,3 +19392,29 @@ Toolchains: ours npnr_a18 8eb763d9512916cd (every route and edge here); Dynamati
 - 14:23: u8b task 7 **iterative_sqrt s2 x8 PASS** 4 / 4 rule-clean EQUIVALENT, lat_call_sum_ns 3828 against v29's 3876 (-1.2 %), sdf 17bf97cb, P=NA (its it=0 route; not looked into). research/data/unroll8/local/u8b_t7. Last entry of job 33458671.
 
 ## Session cluster-research-33829571-1 (2026-12-20T14:58Z; new job 33829571, ends 2026-12-22T14:49:21Z; fresh /tmp; PROGRAM read through d25582f766, nothing new)
+Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verify/toolchain.sh PASS at 14:59); flow routes on npnr_a18 8eb763d9512916cd
+- 14:58: new job, fresh /tmp (node /tmp is now a 109M-inode disk, not the 409k-inode tmpfs). PROGRAM unchanged since
+  d25582f766. Usage (usage.txt 14:52): week 34 % at 52 % of the week; research 2.4 points this week, 0.5 in 24 h.
+  restart.sh at 15:02: local queue rebuilt; **dropped** the four edge lines the farm runs (u8edge_u8f quadrec s2 / s3,
+  varshift s3; u8edge_u8fm varshift s4) and **added u8 15** (quadrec s4 x8: farm u8_v30 task 15 TIMEOUT at 12 h; local
+  quadrec s1 took 14.8 h). Running: u8b 15 / 20 (xorshift s3 / s4 x8; s3 resumed from its saved state), then Dynamatic's
+  xorshift s3 x8 edge (resumable), u8 15, Dynamatic's quadrec / varshift / fold64 x8 edges.
+- Farm since 13:46: **u8_v30 done** -- tasks 6 / 10 / 14 (fold64 s2-4 x8) and 15 (quadrec s4 x8) TIMEOUT at 12 h; with s1's
+  PNR-TIMEOUT, **fold64 x8 does not finish on any seed** inside the farm's limit. **u8b_v30**: lfsrfind s3 x8 5490 ns against
+  v29's x4 4548 (**+20.7 %**), s4 5766 against 4716 (**+22.3 %**), both PASS 4 / 4 rule-clean EQUIVALENT (P 88902 / 93237).
+  lfsrfind x8 is slower than x4 on s2-4 (+30.3 / +20.7 / +22.3 %; s1 +2.0 % against its shipped x2). research/data/unroll8/
+  farm/u8b_t13, u8b_t18. 5 u8b tasks and 3 u8edge_u8f tasks still running.
+### progress 15:07 (audit T266 answered: suite_x4.sh's stale result.txt fixed; a second fallback pin, tf129, at the default caps; gcd's README row)
+- T266 (claude/audit 94ca8b1c92, final): no REFUTED / OVERSTATED row; three recommendations, all taken:
+  - **Q3, stale result.txt:** suite_x4.sh now removes each form's result.txt (x2: result.txt / result_x2.txt; each
+    other form: its own) before its run. test_suite_x4.sh gains three STALE cases (a form's run dies with an earlier
+    task's PASS line in a reused RUNS): all 30 cases PASS on the new script; the 3 new ones FAIL on the old one (it
+    ships the stale line), so the test can fail. No farm route was affected (RUNS is per task there).
+  - **Q2, a pin that needs no override:** bdc/testdata/tf129_fallback.mlir (the audit's fuzz kernel tf129 through HEAD's
+    frontend, x2, md5 d9e1b267) reaches the fallback at the default caps 128 with no override, and emits flow v28's
+    netlist (29295c8753: d05307c072..., = the audit's T266 RTL dut, which computed right). New test in
+    bdc/test_base_fusion_pin.py (2 / 2 pass); each of the audit's 4 _base_fusion mutants changes the netlist, so the
+    test fails on each (research/data/tripfuse/t266_tf129_mutants.txt).
+  - **Q5, gcd:** research/data/pred8v29/README.md's gcd row now says its p8 form places at caps 128 (audit: s1 PASS,
+    +1.8 %, x2 ships) and that v30 may ship it where it wins, a form no A/B measured (gcd is outside the headline).
+  - Q4 (run future A/Bs at the default tree): noted; the u8 / u8b parts run at the default (no caps in the environment).

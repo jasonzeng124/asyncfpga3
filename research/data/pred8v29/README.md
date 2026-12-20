@@ -83,7 +83,7 @@ draws, rule-clean, bits EQUIVALENT, ffmux-clean.
 | ipow | 3 (s3 BUILD-FAILED) | -5.9 % | -5.1 .. -6.6 | +5 .. +15 (**wrong sign** at 128; at 64 s1 was +24.7 %) |
 | branchloop | 4 | +0.6 % | -2.7 .. +7.0 | -5 .. +8 (held) |
 | isprime | 0 | not judged | -- | 0 .. -10 |
-| gcd | not run | -- | -- | (v21: no legal placement at K = 8) |
+| gcd | not run in this A/B | -- | -- | (v21: no legal placement at K = 8; at v30's caps 128 its p8 form PLACES: audit T266 built gcd s1 K = 8, PASS 4 / 4 rule-clean EQUIVALENT, 2436 ns against x2's 2394 (+1.8 %, so x2 ships); v30 tries it on every seed and may ship it where it wins, a form no A/B measured; gcd is outside the headline) |
 
 - ipow s3: "Unable to find legal placement" for a sliced multiplier's DSP48E1 (48 / 80 DSPs: the cascades, not the count).
 - isprime: all 4 passed the size search (P 108-112 ns against 134-139 at K = 4) and the final equivalence, then hit the
