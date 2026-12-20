@@ -5598,3 +5598,7 @@ research/tools/suite unchanged since ca6b90703a (only research/tools/headline38/
 - p8 fuzz: p8 NEW plain 79 OK, 16 outlived the wall limit (huge netlists: nested whiles unrolled x2 and predicated x8;
   pf8032's dut.v 1.7 MB); those re-run on the first 6 calls with a 2 h limit (run2.sh mode c6). Default forms and jitter
   running. 0 wrong, 0 hang so far.
+- 11:5x: p8 fuzz per kernel (audit/t266/p8_sum.py): 97 predicated; p8 at v30 right on 92 (79 full, 13 first 6 calls),
+  5 too large; jitter 67 OK / 13 wall / 17 queued; default form 72 OK / 17 wall / 8 re-queued (lost in the queue
+  mix-up); 50 of the 92 built through the fallback. 0 wrong / hang. Final T266 text drafted in t266/report_section.md;
+  going into REPORT.md next. (Push gap 07:23 -> 11:5x: too long, my lapse while waiting on the queue.)
