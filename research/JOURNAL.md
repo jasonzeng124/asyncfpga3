@@ -19238,3 +19238,14 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 - varshift on 2 seeds: ours x8 / Dynamatic x8 1.213 / 1.097; ours x8 / Dynamatic x4 (its faster form) 1.663 / 1.457 (v30 x4
   pairs 1.702 / 1.554). s2's sensitivity ratio is the first below 1.5 for varshift. Two seeds: no claim; s3-4 need u8 12 / 16
   (ours) and dyn varshift s3 / s4, all queued.
+### progress 07:14 (Dynamatic xorshift s1 on the x8 input: **18075 ps x 330 = 5965 ns, 0.916x its x4** (11845 x 550 = 6515): the first kernel where x8 helps Dynamatic; predicted 0.58-0.78: outside, slow side)
+- dynedge38_u8b task 1 (local, the resumable runner, resume=no: ran through in 16 h 49 min, image nextpnr 6e5d224472232d5d,
+  DYN38_J=4 on 2 physical cores, 51 runs, sim 219259 s): EDGE 18075, first fail 18050, negctl 0.5 x STA FAIL, flip ok, oom 0.
+  research/data/unroll8/dyn_local/u8b_xorshift_s1.
+- Against the 12-19 PREDICTION: cycles x0.600 (predicted 0.55-0.62: inside); clock x1.526 (predicted 1.05-1.25: outside, slow
+  side; its STA rose x1.49, 13890 -> 20716 ps, so the deeper body is real logic depth, not a GLS artefact). The XOR-tree
+  argument held for our flow (P x1.07) but not for Dynamatic's: eight chained copies stay a deeper combinational stage
+  there. Net call time x0.916.
+- Our side: the x8 ship's lat_call_sum is 5310 ns, so the form-matched pair is at most about 0.89 (ours x8 / Dynamatic x8)
+  and 0.82 against Dynamatic's x4 -- provisional: the two measures differ (edge_task's lat_ship ran 3 % below lat_call_sum
+  on varshift), and our s1 x8 edge (started 07:07) gives the number. v30's x4 pair on s1: 7416 / 6515 = 1.138.
