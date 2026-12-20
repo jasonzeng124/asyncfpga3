@@ -19490,3 +19490,9 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   lat_edge / lat_ship 0.922 (PREDICTION 0.90-0.98: inside), cycles 640 -> 598, ke ok. Against our v30 x4 edge 3336: **-10.4 %**
   (PREDICTION -6 .. -18 %: inside). varshift x8 edge on 4 seeds now: s1-4 against x4 -2.3 / -6.2 / -10.4 / -10.0 %. Tasks 1 / 2
   (quadrec s2 / s3) show "RUNNING 00:23" in the farm's status: restarted on the farm (requeued); not refiled.
+### progress 22:23 (our **xorshift s3 x8 GLS edge 4848 ns**: -33.4 % against our v30 x4 edge 7284; **pair with Dynamatic x8 0.800** (its faster form on s3), v30's x4 pair 1.187)
+- Local edge (job_edge.sh, npnr_a18 8eb763d9512916cd, rebuilt sdf ae73e94b = the spec's): EDGE d1 (first fail d2), removed 44, ship 5136
+  -> edge 4848 (0.944; PREDICTION 0.90-0.98: inside), cycles 1046 -> 998, ke ok, 7 runs. Against our x4 edge: -33.4 % (PREDICTION
+  -28 .. -38 %: inside). Dynamatic s3: x8 6059, x4 6135 ns. research/data/unroll8/edge_local/xorshift_s3.
+- Local scheduling: u8b 17 (the iterative_sqrt s4 replay route, 18 GB) had been passed twice by 12-GB Dynamatic jobs; I stopped u4b
+  fold64 s2 after 1.5 min (its state folder was still empty) and hold the three fold64 lines until u8b 17 starts.
