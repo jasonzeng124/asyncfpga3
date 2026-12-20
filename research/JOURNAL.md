@@ -19328,3 +19328,4 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   x4 3336 / 3252; quadrec s2 / s3 2580 / 2568). A quadrec task may hit 720 min on a stalled rung (as s1's d5): then no result.
 - The four edge lines stay in queue.txt for the next local job: drop each one whose farm result has landed (restart.sh's
   skip test does not read the farm).
+- 12:31: the farm took both: u8b_v30 submitted 11:51:44Z at fd16ae50ad (8 tasks, 8 at a time), u8edge_u8f 11:54:00Z at 5898fd4ad6 (4 tasks).
