@@ -19292,3 +19292,28 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   on the placer seed, not on the design not fitting. The rule counts s1 as no gain (the flow as run gets one attempt, and
   with x8 tried after x4 it would fall back to x4 there), so iterative_sqrt must gain on all of s2-4. Whether
   AUTO_PNR_RETRY=2 places s1 is open: not run (it would be a different flow setting from the other 19 u8b tasks).
+### progress 11:51 (**the farm is back**: u8_v30 ran there (submitted 12-20 00:58 UTC), 10 of 15 done; **5 of 5 routes it shares with my local runs are byte-identical** (sdf); new x8 routes: quadrec s2 / s3 **-3.2 / -1.9 %**, varshift s3 / s4 **-11.5 / -16.5 %** at ship)
+- origin/claude/cluster 75496aab20 (11:02 UTC): results/u8_v30 tasks 2, 4, 5, 7, 8, 9, 11, 12, 13, 16 finished; 3, 6, 10, 14, 15
+  running (quadrec s1 / s4, fold64 s2-4). Same sdf as my local runs on tasks 4 / 5 / 8 / 9 / 13 (e8d7fa2a, 9c6e9867, 63da8c81,
+  3d9a7349, 444593e7): the farm and this node give the same route for a seed, as the farm README says.
+- New (lat_call_sum_ns at ship, x8 against v29's x4 control): quadrec s2 2706 / 2796 (-3.2 %), quadrec s3 2742 / 2796 (-1.9 %),
+  varshift s3 3336 / 3768 (-11.5 %), varshift s4 3102 / 3714 (-16.5 %); all PASS 4 / 4 rule-clean EQUIVALENT. Against the u8
+  PREDICTION (quadrec -10 .. +5, varshift -12 .. +3): inside, except varshift s4 (outside on the fast side). fold64 s1
+  (task 2): **PNR-TIMEOUT** (the flow's PNR_TIMEOUT=21600) -- as my local run, which hit my 6 h limit on 12-17.
+- **Caveat, quadrec s3 (task 11):** Slurm state OUT_OF_MEMORY, "2 oom_kill events" at 05:23 (4.3 h in), exit 0, result PASS
+  with P_slowmax=NA. The killed process is not named; its route passed every gate, but whether an unkilled run gives the
+  same sdf is open. Its edge's rebuild (board_rebuild from the spec) is that check.
+- Copied to research/data/unroll8/farm/t7 / t11 / t12 / t16 (mkspec.sh FARM=DIR: mk_board_specs.py over local + farm).
+  Specs quadrec_s2 (sdf 2d38b623), quadrec_s3 (d793bc10), varshift_s3 (1cc56de7, 1 trim), varshift_s4 (b3a9c861). Default
+  and PART=u8b modes still regenerate quadrec_s1 / xorshift_s1 byte for byte (only the date in the header moved;
+  restored). Their edges are in queue.txt (the next job's first lines), not in the live queue: our edges cannot resume,
+  and none of them ends in the 2.5 h left.
+- Local queue: u8 6 / 7 / 10 / 11 / 12 / 14 / 15 / 16 dropped (done or running on the farm); u8 2 (fold64 s1) kept at the end.
+  Queued Dynamatic edges now reserve 2 physical cores (12 2), as the u8b ones do.
+- **Filed u8b_v30** (research/cluster/requests/u8b_v30.sh, exec of the body unchanged): tasks 9, 12, 13, 14, 16, 17, 18, 19
+  (twoloops s2-4, iterative_sqrt s3-4, lfsrfind s3-4, horner s4), cores 2, mem 32G, time 720. Flow code unchanged since
+  the local runs' 5582a3614d. **LOCAL CHECK** (this file at 7ab2eeca14, TASK=9, worktree, 11:51 UTC): task line "twoloops seed
+  2 form u8", fixture md5 8eca98d0 = its memo row and twoloops s1's, nextpnr 8eb763d9512916cd, toolchain.sh 10 ok,
+  auto_size.sh started; stopped after 80 s. Those 8 dropped from the local queue; u8b 15 / 20 (xorshift s3 / s4) stay local.
+- Audit: origin/claude/audit 7f630de01d (12-20 07:2x UTC) is T266's INTERIM report on flow v30 ("nothing else moves:
+  CONFIRMED on the flow's own path"; p8 fuzz runs pending). Read audit/REPORT.md there when it is final.
