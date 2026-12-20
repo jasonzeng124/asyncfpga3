@@ -19334,3 +19334,39 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   research/data/unroll8/local/u8b_t4. Adoption rule: xorshift gains on s1 / s2, twoloops on s1, iterative_sqrt s1 failed
   to build (s2 running here); twoloops s2-4 and iterative_sqrt s3-4 are on the farm (u8b_v30). xorshift s3 (u8b 15)
   started 13:10, fixture md5 06f1aad4, nextpnr 8eb763d9512916cd.
+### progress 13:11 -- STATE OF PLAY at the job's end (job 33458671 ends 14:30:45 UTC; /tmp is lost): **unroll8** -- x8 pays for us on every kernel tried at the edge; Dynamatic's x8 is slower than its x4 on 9 of 10 (kernel, seed) pairs so far
+Toolchains: ours npnr_a18 8eb763d9512916cd (every route and edge here); Dynamatic image nextpnr 6e5d224472232d5d.
+- **Above-1.5x kernels, x8 (GLS edge, ours / Dynamatic on the same x8 input; / Dynamatic's x4 = the sensitivity
+  column):** countloop 4 seeds 1.018 / 1.400 (v30 x4 1.560); varshift s1 1.213 / 1.663, s2 1.097 / 1.457; quadrec s1
+  1.173 / 1.560. Our x8 edge vs our x4 edge: countloop -10.3 % (4 seeds), varshift -2.3 / -6.2 %, quadrec -9.1 %.
+  Dynamatic x8 / x4: countloop 1.376 (4 seeds), varshift 1.370 / 1.328, quadrec 1.329: its x4 stays its faster form.
+- **xorshift (u8b), x8:** ours 4776 / 4776 ns at the edge (s1 / s2; x4 7416 / 6924: -35.6 / -31.0 %); Dynamatic x8 / x4
+  0.916 / 1.042; ours against Dynamatic's faster form 0.801 / 0.813 (v30 x4 1.138 / 1.178). The 12-19 PREDICTION (pair
+  near 1.165) failed on our side: Dynamatic's clock rose x1.53-1.74 at x8 where ours rose x1.07.
+- **u8b adoption rule** (README: >= 3 of 5 kernels gain on >= 3 seeds): horner and lfsrfind can no longer; xorshift gains
+  s1 / s2, twoloops s1 (-10.1 %), iterative_sqrt s1 BUILD-FAILED (placer legaliser, 48 / 80 DSP48E1; seed-dependent: s2
+  placed and is running). Open until xorshift s3-4, twoloops s2-4, iterative_sqrt s2-4 land.
+- **Farm** (alive again since 12-20 ~01:00 UTC; it reproduced 5 / 5 local u8 routes byte for byte):
+  - u8_v30: 10 / 15 done (new: quadrec s2 / s3 -3.2 / -1.9 %, varshift s3 / s4 -11.5 / -16.5 % at ship; fold64 s1
+    PNR-TIMEOUT; quadrec s3 met 2 oom_kills, result PASS, P_slowmax=NA); running 3 (quadrec s1, a duplicate of local t3),
+    6 / 10 / 14 (fold64 s2-4), 15 (quadrec s4). When 15 lands: FARM=<extracted results/u8_v30> mkspec.sh 15, commit, and
+    its edge to the farm or to queue.txt.
+  - u8b_v30 (filed 11:51): tasks 9, 12, 13, 14, 16, 17, 18, 19 -> results go to local/.. via the same copy as farm/tT
+    (mkspec.sh FARM= is for u8_v30's 4-kernel numbering only; for u8b copy by hand or extend it).
+  - u8edge_u8f (filed 11:54): our edges on quadrec s2 / s3, varshift s3 / s4, PREDICTION in the filing entry. Their four
+    "edge" lines are also in queue.txt: **drop each one whose farm result has landed before running restart.sh**.
+- **Local at the end** (all resumable from $SHARED; restart.sh rebuilds the queue from queue.txt, which now starts with
+  them): u8b 7 (iterative_sqrt s2 x8, job_u8b.sh state), u8b 15 (xorshift s3 x8, started 13:10), Dynamatic xorshift s3 /
+  s4 x8 edges (dynstate saved every 300 s; 90 / 69 runs at 13:10). Then u8b 20 (xorshift s4), the four edges (see above),
+  Dynamatic quadrec s2-4 / varshift s3-4 / fold64 s1-4 x8, u4b fold64 s2-4. Dropped: u8 2 (fold64 s1: PNR-TIMEOUT on
+  the farm and past my 6 h limit locally; another run gives the same timeout), and every u8 / u8b task the farm has.
+- **Next steps:** (1) xorshift s3 / s4: when u8b 15 / 20 PASS, PART=u8b mkspec.sh 15 / 20, commit, mkspec.sh --queue (our
+  edges), to complete the 4-seed xorshift pair; (2) the above-1.5x rows on 4 seeds (farm edges + local Dynamatic
+  edges); (3) the u8b adoption decision; (4) fold64 at x8 (farm s2-4). Only then a headline table with an x8 column,
+  and a flow version with u8 tried by measurement if the rule passes.
+- **Tooling debts (not changed while runs were in flight):** edge_task.sh has no per-run wall limit (quadrec s1's d5 held
+  2 cores 6.9 h); nextpnr's DSP legaliser fails at 48 / 80 DSP48E1 on some placer seeds (Dynamatic's ipow K = 8 s1 / s2 on
+  12-16, our iterative_sqrt x8 s1 today): AUTO_PNR_RETRY=1 gives one attempt; whether a second placement seed is fair
+  for the flow is a flow-version question.
+- Audit: T266 interim (claude/audit 7f630de01d) on flow v30; read its final REPORT. Board: no new item (no x8 claim is
+  board-ready); BOARD-QUEUE unchanged.
