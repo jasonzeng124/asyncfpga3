@@ -5571,3 +5571,13 @@ research/tools/suite unchanged since ca6b90703a (only research/tools/headline38/
   (tf129, tf268, tf291 plain; tf65 fmc). 15 fall back at v30's default (11 as at v29 + those 4). On exactly these 15
   the A/B's way (caps 128 in ENV, at either tree) differs from v30's default (the env caps reach _base_fusion).
 - RTL of the 60 changed / falling-back fuzz functions (NEW plain, OLD plain, NEW jitter 1; own oracle) started.
+### progress 06:1x
+- fusion_caps.py over every fuzz form (flow combination; res/fc_fz_counts.txt): the T262 set agrees with the real
+  emission exactly (10 / 4 / 35 / 11). fuzz8's scalar while-loop kernels: of 92 predicated p8 forms that emit, 50 FALL
+  BACK at v30's default (45 also at 64, 5 newly), 26 fell back at 64 and trip-fuse at 128, 12 trip-fuse into other
+  regions; of 94 default (K = 4) forms 24 fall back at 128 (2 newly). The fallback is a live path for kernels outside the
+  suite.
+- Fuzz RTL (60 changed / falling-back functions): 58 / 58 judged OWN-OK so far; tf129 OLD (v29, trip-fused) outlived the
+  wall limit, its v30 build (fallback) OWN-OK plain and jitter.
+- e2e gcd s1: p8 form PLACES at caps 128 (a01a19cf, P 32669, EQUIVALENT; default c39b2a5c P 30800); draws running. v21
+  found no legal placement at K = 8 (at the old fusion); the A/B never built it.
