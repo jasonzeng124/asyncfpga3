@@ -19418,3 +19418,18 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   - **Q5, gcd:** research/data/pred8v29/README.md's gcd row now says its p8 form places at caps 128 (audit: s1 PASS,
     +1.8 %, x2 ships) and that v30 may ship it where it wins, a form no A/B measured (gcd is outside the headline).
   - Q4 (run future A/Bs at the default tree): noted; the u8 / u8b parts run at the default (no caps in the environment).
+### progress 15:13 (u8m proposal + PREDICTION written before the remaining x8 data; **filed dynedge38_u8r**: Dynamatic's x8 edges on quadrec s2-4 / varshift s3 / s4, resumable on the farm)
+- research/data/unroll8/README.md "u8m": x8 tried by measurement in suite_x4.sh (after x4, as x4 / p8 are), one (kernel,
+  seed, form) per farm task with suite_x4.sh's rule applied at assembly (x2 + x4 + x8 does not fit 720 min on varshift /
+  quadrec / fold64). PREDICTION for every pending x8 route, edge and Dynamatic x8 edge, and the adoption rule: every
+  shipping x8 route PASSES rule-clean EQUIVALENT; our x8 edge < x4 edge on >= 80 % of the shipping pairs with both edges;
+  form-matched geomean 0.829 -> <= 0.804 (predicted 0.78-0.81; above-1.5x kernels 4 -> 1, fold64).
+- **dynedge38_u8r** (research/cluster/requests/): tasks 6 / 8 / 9 / 11 / 12 of dynedge38_u8.sh (quadrec s2, varshift s3,
+  quadrec s3, varshift s4, quadrec s4), cores 8 (DYN38_J=8; edge38's EDGE does not depend on J), mem 24G, time 720. The
+  body runs unchanged in a worktree at the request's commit; the wrapper adds job_dyn.sh's saver/resume with the SAME
+  $SHARED state folders as the local runner, and stops the body at 690 min, so a task that runs out is refiled (farm or
+  local) and continues if its rebuilt route's fasm / sdf md5 match. **LOCAL CHECK** (worktree at 807c3a62d2 + the file,
+  TASK=6, JOBS=8): task line "u8_quadrec_s2", the body's task.txt "kernel quadrec seed 2, nextpnr 6e5d224472232d5d",
+  manifest and toolchain.sh passed, yosys running after ~1 min; stopped by PID, the empty state folder it made removed.
+  The five lines left the local queue (which keeps twoloops s1 x8 and u4b fold64 s2-4 for Dynamatic).
+- Twoloops / horner / iterative_sqrt x8 tasks added to k_dynu8b.txt (5-10); Dynamatic twoloops s1 x8 queued locally.
