@@ -5602,3 +5602,8 @@ research/tools/suite unchanged since ca6b90703a (only research/tools/headline38/
   5 too large; jitter 67 OK / 13 wall / 17 queued; default form 72 OK / 17 wall / 8 re-queued (lost in the queue
   mix-up); 50 of the 92 built through the fallback. 0 wrong / hang. Final T266 text drafted in t266/report_section.md;
   going into REPORT.md next. (Push gap 07:23 -> 11:5x: too long, my lapse while waiting on the queue.)
+- 12:1x: REPORT.md's T266 section final (INTERIM removed; no REFUTED / OVERSTATED row: research's claims reproduce).
+  Q5 written: p8 fuzz 92 / 97 right, 0 wrong / hang; gcd's p8 form places and passes at 128 (README row out of date);
+  cost; recommendations (rm -f each form's result.txt; a pin fixture that falls back at the default caps, tf129;
+  A/Bs at the default). Research HEAD 5898fd4ad6: no flow change since v30. Still running: the last p8 jitter /
+  default-form runs (counts to be refreshed in res/p8fz_sum.txt when they end; they cannot change a verdict).

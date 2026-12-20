@@ -1,13 +1,14 @@
-## ON CALL 2026-12-16: flow v30's adoption commit ca6b90703a, p8 tried by measurement and fusion caps 128 (T266; answers research/ONCALL/audit.md at ca6b90703a; research HEAD 2b22f4a8e7, flow code unchanged since)
+## ON CALL 2026-12-16: flow v30's adoption commit ca6b90703a, p8 tried by measurement and fusion caps 128 (T266; answers research/ONCALL/audit.md at ca6b90703a; research HEAD 5898fd4ad6: since v30 only three new request files under research/cluster; bdc, cells and the suite scripts unchanged)
 
-**Bottom line:**
+**Bottom line:** no REFUTED / OVERSTATED row. Research's claims reproduce.
+
 - **Nothing I found holds back flow v30.** Every check in the request reproduces: the identity sets, the 33 stub cases,
   the A/B's numbers and the env-caps routes. Three A/B routes, rebuilt end to end by suite_x4.sh at v30 with no caps in
   the environment, are the A/B's.
 - **Q1: on the flow's path only research's 6 p8 forms move.** That holds for every fixture and every research spec, and
   over all 64 settings of the flags the fusion reads. The search's knobs cannot reach the fusion. Off that path the
   caps matter more than "trip-fuses instead of falling back":
-  - frontend/video_filter fuses differently with BDC_SIBLING_FUSE=0, a setting no spec or request uses;
+  - frontend/video_filter fuses differently only with BDC_SIBLING_FUSE=0, a setting no research spec builds it with;
   - of 317 random fuzz functions, 49 change at 128. 10 trip-fuse into other regions, and **4 that trip-fused at 64
     now fall back to the base fusion**: slower, not wrong.
   - Every changed function computes right against my own C oracle.
@@ -20,8 +21,8 @@
 - **Q4: the A/B is valid, but caps in ENV are not the default in general.** They differ wherever `_base_fusion` is
   reached (15 / 317 fuzz functions); none of the 9 p8 forms reaches it. **Run future A/Bs at the default.**
 - **Q5:**
-  - The p8 form computes right on 92 of 97 random predicated kernels, 0 wrong and 0 hang (the other 5 are too large
-    to simulate).
+  - The p8 form computes right on 92 of 97 random predicated kernels, with 0 wrong and 0 hang in any run. The other 5
+    were too large to simulate in the time, or their run was lost; none of their runs read a wrong word.
   - **gcd's p8 form now places and PASSES** (s1: +1.8 %, so x2 ships), so v30 may ship it on some seeds. The A/B never
     measured it, and gcd is outside the headline. The README's "gcd: not run (v21: no legal placement at K = 8)" is
     out of date at 128.
@@ -92,7 +93,7 @@
      no suite form falls back under the flow's knobs. frontend/sqrtsub falls back only with BDC_FORK_FUSION=0 +
      BDC_FORK_DEDUP=1. Kernels outside the suite do reach it (res/fc_fz_counts.txt):
      - 15 / 317 of T262's fuzz functions;
-     - of my scalar while-loop kernels, 50 / 92 p8 forms and 24 / 94 default forms.
+     - of my scalar while-loop kernels (Q5), 52 / 96 p8 forms and 24 / 89 default forms built so far (res/p8fz_sum.txt).
    - **Candidate fixture: tf129** (audit/t262's fuzz2.py seed 129, x2 plain). It falls back at 128 and not at 64, so with
      no override it pins both the trigger at v30's caps and the fallback's settings. Its v30 build is right in RTL. The
      present fixture, tfh_cast, trip-fuses at 128 and reaches the fallback only through the override.
@@ -150,11 +151,17 @@
    - **The p8 form on random kernels: no wrong result, no hang.** audit/t266/p8fz: fuzz8.py is T262's fuzz2.py made
      scalar, mostly data-dependent whiles, 16 calls each, bounds up to 31 so that every exit position in a K = 8 trip
      occurs. 160 kernels; step 4e predicates 97. RTL at v30 against my own C oracle (res/p8fz_sum.txt):
-     - the p8 form is right on 92 / 97: 79 on the full run, 13 on its first 6 calls (the full run outlived the wall
-       limit);
-     - the remaining 5 are too large to simulate in 2 h;
+     - the p8 form is right on 92 / 97: 79 on the full 16 calls, 13 on their first 6 calls (run2.sh mode c6, 2 h
+       limit, the oracle cut to the same calls) after the full run outlived the 40 min wall limit;
+     - not judged, 5: pf8032 / pf8099 / pf8100 outlived 2 h on 6 calls as well; pf8119's 6-call run was still
+       running at this writing; pf8040's run was killed in a queue restart of mine (its netlist is 3.6 MB, emission
+       alone 27 min);
      - 50 of the 92 are built through the fallback at 128;
-     - jitter and the default form: see res/p8fz_sum.txt (all judged runs OK).
+     - jitter 1 (30 %) on the p8 form: 67 OK, 13 outlived the wall limit, 17 still running at this writing;
+     - the default form: 72 OK, 17 outlived the wall limit, 8 re-run (lost in the same restart);
+     - early in the queue 7 kernels also ran a second jitter seed and their v29 (caps 64) p8 build: 6 OK, 1 wall each;
+     - every wall timeout is a large netlist (pf8032 1.7 MB, pf8040 3.6 MB: nested whiles unrolled x2 and predicated
+       x8), and every run cut short had 0 wrong words before it stopped.
    - **gcd** (above). Its p8 form changes at 128 from 112 to 57 links, places, and passes on s1 at +1.8 %. v30 tries it
      on every seed and may ship it where it wins, a form no A/B measured. gcd is outside research's headline
      (assemble_v30.sh), so no headline number changes. The README's table row "gcd: not run (v21: no legal placement

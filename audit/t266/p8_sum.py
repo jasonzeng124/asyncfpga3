@@ -28,3 +28,8 @@ for k in ks:
 print("predicated kernels:", len(ks))
 for key in sorted(c): print(f"  {key}: {c[key]}")
 print("any WRONG / HANG / other:", bad)
+fb = collections.Counter((f, last[(k, f, "NEW", "plain")][1]) for k in ks for f in ("p8", "def") if (k, f, "NEW", "plain") in last)
+for key in sorted(fb): print(f"  {key[0]} form at v30 (128), any verdict, built through the fallback: {key[1]}: {fb[key]}")
+raw = collections.Counter((k[1], k[2], k[3], x[0].split()[0]) for k, x in last.items())
+print("all runs (form arm mode first-word):")
+for key in sorted(raw): print("  ", *key, raw[key])
