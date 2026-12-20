@@ -34,3 +34,33 @@
   98.50 MHz, identical over two runs.
 - One v29 build (countloop s1, estimate sizes) missed the bench harness's 83 MHz at its first seed (81.25 MHz). The
   flow re-places on that; how often it happens is part of the A/B.
+
+## Screen (screen.sh, flow v29, a18 = tc/x34, estimate sizes, seed 1): a18 takes C halves on every kernel
+Partial at 2026-12-20T20:21Z (screen_partial.txt; varshift / xorshift / iterative_sqrt still running at the desktop's restart).
+Link C-node q halves in a18's data closure:
+- 9: collatz, collatz64.
+- 12: sqrtsub.
+- 20: lfsrfind.
+- 29: horner, iterative_division (and countloop).
+- 33: fold64.
+- 48: twoloops.
+- 62: quadrec.
+
+That is roughly a fifth to a quarter of each kernel's link C nodes. Arbiter-state halves: 6-18 per kernel.
+
+## The farm A/B (draft: ab_body.draft; filed after np_build_a20 gives the farm binary's sha)
+- **Setup:** flow v29 (research c42537904d) with a20, on 12 loop kernels x 4 seeds (collatz, collatz64, countloop,
+  fold64, horner, iterative_division, lfsrfind, quadrec, sqrtsub, twoloops, varshift, xorshift). It runs as two parts
+  of 24 tasks x 2 cores.
+- **Control:** v29's composition rows (research/data/tripfuse/comp_ab_rows.tsv: comp_lat, comp_form), the same
+  (kernel, seed).
+- **PREDICTION** (written 2026-12-20T20:21Z, before the build or any A/B task):
+  - Call latency over the 48 tasks: geomean -1 .. -5 % against v29 (central -2.5 %). No kernel's 4-seed mean worse
+    than +4 %.
+  - PASS, rule-clean, EQUIVALENT wherever v29's row is.
+  - The shipped form (x2 / x4) is the same on at least 40 of 48.
+  - **Why:** a fifth to a quarter of each kernel's link C nodes get their handshake weight back. Their nets are the
+    latch enables (28-45 % of a binding data path, npnr/data/dpen) and the requests into the lines. a18 was tuned with
+    them at 0.95, which is what the flows up to v26 ran.
+  - **What would falsify it:** a geomean at or above v29's, or a kernel worse than +4 %. Either would mean the
+    "data" placement these nets got by accident since v27 was better for them.
