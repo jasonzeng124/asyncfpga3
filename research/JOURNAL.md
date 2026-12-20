@@ -19440,3 +19440,29 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 - dynedge38_u8b task 3 (local, resumed on its saved sweep, resume=yes(32), image nextpnr 6e5d224472232d5d, 34 runs): EDGE 18360,
   first fail 18335, negctl FAIL, flip ok. Its x4 s3: 11155 x 550 = 6135 ns. Dynamatic x8 / x4 on xorshift s1-4: 0.916 / 1.042 /
   0.988 / 1.016 (u8m PREDICTION for s3 0.90-1.06: inside). research/data/unroll8/dyn_local/u8b_xorshift_s3.
+
+## Session cluster-research-33829571-1, requeued (2026-12-20T20:31Z; job 33829571 now ends 2026-12-22T20:29:52Z; fresh /tmp; PROGRAM read through abc2480299, nothing new)
+Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verify/toolchain.sh PASS at 20:33); flow routes on npnr_a18 8eb763d9512916cd
+- 20:31: the job was requeued after 16:15 (container 2 min old, /tmp/bot/runs empty); nothing pushed after f74cff8ca2 was lost.
+  restart.sh at 20:33: 7 queue lines left (u8 15 quadrec s4 x8, our xorshift s3 / s4 x8 edges, Dynamatic twoloops s1 x8, u4b
+  fold64 s2-4); every running task's task.txt names nextpnr 8eb763d9512916cd. Audit: T266 final, answered at 15:07; nothing new.
+  Usage (usage.txt 20:27): research 2.8 points this week, 0.8 in 24 h.
+### progress 20:35 (farm: **twoloops s2 / s4 x8 -11.5 / -8.7 %**, horner s4 x8 -5.2 % at ship; **our varshift s4 x8 GLS edge 2928 ns, -10.0 % against our v30 x4 edge**; **iterative_sqrt s4 x8 FAILS one draw of 4: the whole bench goes X from the first call**)
+- Farm u8b_v30 (at fd16ae50a, npnr_a18 8eb763d9512916cd; v29's x4 control from control_u8b.txt; research/data/unroll8/farm/u8b_tT):
+  | task | kernel seed | status | lat_call_sum_ns x8 | v29 x4 | x8 / x4 | u8m PREDICTION |
+  |---|---|---|---|---|---|---|
+  | 9 | twoloops 2 | PASS 4 / 4 rule-clean EQUIVALENT, P 17888 | 3384 | 3822 | **-11.5 %** | -14 .. +4: inside |
+  | 19 | twoloops 4 | PASS 4 / 4 rule-clean EQUIVALENT, P 18209 | 3336 | 3654 | **-8.7 %** | -14 .. +4: inside |
+  | 16 | horner 4 | PASS 4 / 4 rule-clean EQUIVALENT, P 57799 | 4338 | 4578 | **-5.2 %** | -6 .. +6: inside |
+  | 17 | iterative_sqrt 4 | **FAIL draws 3 / 4**, rule clean, EQUIVALENT, it 0, P NA | - | 3996 | - | "BUILD-FAILED or -4 .. +4, every route that builds PASSES": **fails** |
+  Task 14 (twoloops s3) was still PENDING at the farm's last status (20:21 UTC).
+- **iterative_sqrt s4 x8, draw 10403** (m50, chains 0.2928, strata 3/0/1): every BENCHRES field X from batch 0 on (completed=X,
+  fsm=00000X4x, odata=00000XX0, "@ANE" in place of DONE at t=3.02 us, where the passing draws finish batch 0 at 4.34 us);
+  draws 10401 / 10402 / 10404 PASS 12 / 12, 735-774 cycles. Not an out-of-memory kill (the bench ran all 12 batches). Not
+  seen on any other suite route (no earlier "draws=3/4" but nest3's OOM on 11-21). This route would not ship under u8m (it
+  FAILs), but a rule-clean route whose GLS goes X is a goal-1 question for every form: **u8b 17 is re-running locally** (same
+  commit and nextpnr, so the same route; its sdf must be fb9daeec) to replay draw 10403 and trace where the X starts.
+- Farm u8edge_u8fm task 4 (varshift s4 x8, rebuilt sdf b3a9c861 = the spec's): **EDGE d3 2928 ns** (first fail d4), ship
+  3036, lat_edge / lat_ship 0.964 (PREDICTION 0.90-0.98: inside), cycles 606 -> 588, ke ok, 9 runs. Against our v30 x4 edge
+  3252: **-10.0 %** (PREDICTION -6 .. -18 %: inside). research/data/unroll8/farm/edge_varshift_s4. u8edge_u8f tasks 1-3
+  (quadrec s2 / s3, varshift s3) had run 45 min at the farm's last status update for that request; not landed yet.
