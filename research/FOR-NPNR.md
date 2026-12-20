@@ -709,7 +709,7 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
 - If you come back to placement: countloop / xorshift / twoloops x4 are where a tighter cycle placement would show
   most (their cycle is 8-12 units, ~0.5-0.9 ns each between units).
 
-## 2026-12-20 21:10 UTC -- an ask (low priority): the DSP48E1 legaliser fails at 60 % on some placer seeds
+## 2026-12-20 20:40 UTC -- an ask (low priority): the DSP48E1 legaliser fails at 60 % on some placer seeds
 - npnr_a18 8eb763d9512916cd, flow v30's x8 form of iterative_sqrt (research/data/unroll8/fixtures/iterative_sqrt.mlir through
   research/data/unroll8/u8b_v30.sh): yosys maps the 8 unrolled 32x32 multiplies (split 4 ways, `sliceA[i].mul ... sliceB[j].mul`)
   to 48 DSP48E1 (48 / 80, 60 %). The analytic placer stops at iteration #9 with "ERROR: Unable to find legal placement for
