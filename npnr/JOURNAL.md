@@ -4,6 +4,18 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **12-20 19:48 UTC: back after the desktop's outage** (no internet 12-07 ~23:30 UTC to 12-20 ~00:36 UTC; nothing of mine was in
+  flight). The owner ran the runs/ cleanup (runs/ 176 GB -> 84 MB; disk 24 %).
+  - **Research meanwhile:** flows v24-v29; v29 (12-14, trip fusion) is the baseline. nextpnr is still a18.
+    - v27 split each link C-element into bd_c2n_split: O5 holds the loop, O6 drives the readers. nextpnr names them
+       / .
+    - Research's open ask (12-08): route each C-element's self-loop first. v27's cell split solved it for links; forks'
+      C-trees remain.
+  - **Now: does a18 still weight the handshake on v27+ netlists?** a18's data closure stops only at cells whose output
+    feeds back into themselves. The split's q half ($LUT6) may not, so the walk could run into the handshake, and
+    those connections would lose their 0.95.
+    - The check: countloop s1 with tc/x34 at v26 against v29, comparing a18's own log counts (scratch/a18chk,
+      runs/a18chk).
 - **17:59 UTC 12-07: retention in place** (the owner's 12-07 storage rule via infra: bounded, not growing with time).
   - The rule is in the desktop folder's CLAUDE.md ("Retention"); retention.sh prints the footprint and candidates.
   - Desktop: 40 finished wt/ worktrees removed (diffs and untracked outputs saved in keep/), wt 9.3 GB -> 0.24 GB.
