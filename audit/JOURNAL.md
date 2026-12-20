@@ -5553,3 +5553,8 @@ research/tools/suite unchanged since ca6b90703a (only research/tools/headline38/
   the route shipping so far). Needs a non-clean default PASS, which no farm line has had.
 - Started e2e gcd s1 (v30 tries gcd's p8 form; the A/B never ran gcd: "no legal placement at K = 8" in v21, but at 128
   its emission changes, 112 -> 57 links).
+### progress 02:3x
+- e2e while_loop_3 s1 (82 min): default a396f26d / 918 ns (= v29), p8 4c3d1d52 / 792 ns (= the A/B's pred8_v29 task 25,
+  built there at caps 64); result.txt "form=p8 oshare=NA x2_lat_call_sum_ns=918 x2_sdf=a396f26d"; fixture restored.
+- p8 fuzz first results: OWN-OK so far; random scalar kernels DO reach the fallback at caps 128 (pf8001's default form,
+  pf8002 / pf8008's p8 forms: fb 1 at NEW). fusion_caps.py (flow combination) over all fuzz fixtures running (fc_fz.txt).
