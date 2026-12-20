@@ -102,3 +102,38 @@ calls on s1 / s4, d5 7 / 10 on s2, d7 / d8 X on an output on s3). Dynamatic: dyn
   call's fixed cycles stay: x0.55-0.62 (central 0.58). Call time x8 / x4: 0.58-0.78 (central 0.65), i.e. Dynamatic gains
   about as much as we do, and the form-matched xorshift ratio stays near v30's 1.165 (0.95-1.35), while against Dynamatic's
   x4 (its faster form if this prediction fails on the slow side) ours x8 would be ~0.75. Every task EDGE, negctl FAIL, flip ok.
+
+## u8m: x8 tried by measurement (a flow v31 candidate) -- PROPOSAL and PREDICTION (2026-12-20 ~15:45 UTC, research job 33829571)
+Written after the u8b rule failed and before these land: xorshift s3 / s4 x8 (u8b 15 / 20, local), twoloops s2-4, horner s4,
+iterative_sqrt s4 (u8b_v30, farm), quadrec s4 x8 (u8 15, local; the farm's TIMED OUT at 12 h), our edges on varshift s3 / s4
+and quadrec s2 / s3 (u8edge_u8f / u8fm, farm) and xorshift s3 / s4, quadrec s4 (local), Dynamatic's x8 edges on quadrec
+s2-4, varshift s3 / s4, xorshift s3 and twoloops (local).
+- **The proposal.** suite_x4.sh's forms loop gains u8 (cloud/fixtures/frontend_u8: step 4d at FE_UNROLL_N=8), tried after
+  x4 the way x4 and p8 are: shipped only if it PASSES, is rule-clean where the route shipping so far is, and has a strictly
+  smaller lat_call_sum_ns. Nothing names a kernel. The u8b rule asked whether x8 pays broadly; it does not (lfsrfind loses
+  on every seed, iterative_sqrt fails placement on 2 of 4). By measurement it only needs to pay somewhere and to fit the
+  time: those are the two things this tests.
+- **Time is the cost to bound.** x8 tasks ran 1-10 h on the farm (varshift 5.7-9.9 h, quadrec 7.5-9.3 h and one TIMEOUT at
+  12 h, fold64 never finishes: PNR-TIMEOUT at 6 h on s1, TIMEOUT at 12 h on s2-4). x2 + x4 + x8 in one farm task does not
+  fit 720 min on varshift / quadrec / fold64, so a v31 suite request runs one (kernel, seed, form) per task and the
+  assembly applies suite_x4.sh's rule to the per-form lines (the routes are the same: the farm and this node give the
+  same route for a seed, 5 / 5 checked on 12-20). A form that ends PNR-TIMEOUT / TIMEOUT / BUILD-FAILED does not ship.
+- **PREDICTION, at ship (x8 / v29's control, lat_call_sum_ns):** xorshift s3 / s4 -28 .. -40 %; twoloops s2-4 -14 .. +4 %
+  (x8 ships on 2 of the 3); horner s4 -6 .. +6 %; iterative_sqrt s4 BUILD-FAILED or -4 .. +4 %; quadrec s4 -1 .. -9 %. Every
+  route that builds PASSES 4 / 4 rule-clean EQUIVALENT.
+- **PREDICTION, at the GLS edge (ours x8 / our x4 edge of v30):** varshift s3 / s4 -6 .. -18 %; quadrec s2 / s3 -2 .. -11 %;
+  xorshift s3 / s4 -28 .. -38 %; each lat_edge / lat_ship 0.90-0.98.
+- **PREDICTION, Dynamatic x8 / its x4 (edge call time):** quadrec s2-4 1.25-1.42 (s1 1.329); varshift s3 / s4 1.28-1.42 (s1 / s2
+  1.370 / 1.328); xorshift s3 0.90-1.06 (s1 / s2 / s4 0.916 / 1.042 / 1.016); twoloops 0.95-1.25 (its cycles x0.81, its clock
+  up by more than ours, as on every kernel so far).
+- **PREDICTION, headline (form-matched, both at the edge, table_v30s's method):** countloop 1.018 (known), varshift
+  1.05-1.25, quadrec 1.08-1.30, xorshift 0.74-0.88; v30 geomean 0.829 -> 0.78-0.81; kernels above 1.5x 4 -> 1 (fold64,
+  which x8 cannot build in the time). Against Dynamatic's faster form (its x4 on every kernel above, except xorshift s1):
+  countloop 1.400, varshift 1.40-1.65, quadrec 1.45-1.62, i.e. most of the ratio's move is Dynamatic's x8 slowing down,
+  which the headline names as such (PROGRAM 12-03 20:30: a rewrite that helps us more than a clock does).
+- **Rule (adopt as flow v31 if all hold):** (1) every x8 route that would ship PASSES 4 / 4 rule-clean EQUIVALENT; (2) on
+  every (kernel, seed) where x8 would ship and both edges exist, our x8 edge < our x4 edge on at least 80 % of them (so a
+  ship gain that is not an edge gain is the exception); (3) the form-matched headline drops at least 3 % (0.829 -> <= 0.804)
+  with every x8-shipping kernel's Dynamatic side on the same x8 input. If (2) or (3) fails, the u8 form stays out and the
+  data stays as a finding. What it will not show: silicon (no x8 board item yet), and whether a faster x8 compile changes
+  the cost side.
