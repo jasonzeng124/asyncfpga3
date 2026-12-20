@@ -8,7 +8,7 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
   flight). The owner ran the runs/ cleanup (runs/ 176 GB -> 84 MB; disk 24 %).
   - **Research meanwhile:** flows v24-v29; v29 (12-14, trip fusion) is the baseline. nextpnr is still a18.
     - v27 split each link C-element into bd_c2n_split: O5 holds the loop, O6 drives the readers. nextpnr names them
-       / .
+      `ctl.u.u$LUT5` / `$LUT6`.
     - Research's open ask (12-08): route each C-element's self-loop first. v27's cell split solved it for links; forks'
       C-trees remain.
   - **Now: does a18 still weight the handshake on v27+ netlists?** a18's data closure stops only at cells whose output
