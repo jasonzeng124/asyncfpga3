@@ -19334,7 +19334,7 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   research/data/unroll8/local/u8b_t4. Adoption rule: xorshift gains on s1 / s2, twoloops on s1, iterative_sqrt s1 failed
   to build (s2 running here); twoloops s2-4 and iterative_sqrt s3-4 are on the farm (u8b_v30). xorshift s3 (u8b 15)
   started 13:10, fixture md5 06f1aad4, nextpnr 8eb763d9512916cd.
-### progress 13:11 -- STATE OF PLAY at the job's end (job 33458671 ends 14:30:45 UTC; /tmp is lost): **unroll8** -- x8 pays for us on every kernel tried at the edge; Dynamatic's x8 is slower than its x4 on 9 of 10 (kernel, seed) pairs so far
+### progress 13:11 -- STATE OF PLAY at the job's end (job 33458671 ends 14:30:45 UTC; /tmp is lost): **unroll8** -- our x8 edge beats our x4 edge on all 9 (kernel, seed) pairs measured; Dynamatic's x8 is slower than its x4 on 8 of those 9
 Toolchains: ours npnr_a18 8eb763d9512916cd (every route and edge here); Dynamatic image nextpnr 6e5d224472232d5d.
 - **Above-1.5x kernels, x8 (GLS edge, ours / Dynamatic on the same x8 input; / Dynamatic's x4 = the sensitivity
   column):** countloop 4 seeds 1.018 / 1.400 (v30 x4 1.560); varshift s1 1.213 / 1.663, s2 1.097 / 1.457; quadrec s1
