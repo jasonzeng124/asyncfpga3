@@ -5564,3 +5564,10 @@ research/tools/suite unchanged since ca6b90703a (only research/tools/headline38/
 - e2e gcd s1: default c39b2a5c PASS (P 30800; no v29 gcd s1 route recorded on research / cluster to compare); p8 in sizing.
 - Fuzz emission 1796 / 2290; p8 fuzz 56 runs (all OWN-OK except pf8021, whose every form, default included, outlived
   the 2400 s wall limit: a long kernel, not a p8 effect).
+### progress 05:1x
+- Fuzz emission done (res_fz.txt; fz_class.py -> res/fz_class.txt). 458 fixtures, 454 with both sides, 137 refused alike,
+  317 emitting. v29 (old, no caps) vs v30 (new, no caps): 268 identical; 49 differ: 35 fell back at 64 and trip-fuse at
+  128 (research's expectation), 10 trip-fused at both with different regions, 4 trip-fused at 64 and FALL BACK at 128
+  (tf129, tf268, tf291 plain; tf65 fmc). 15 fall back at v30's default (11 as at v29 + those 4). On exactly these 15
+  the A/B's way (caps 128 in ENV, at either tree) differs from v30's default (the env caps reach _base_fusion).
+- RTL of the 60 changed / falling-back fuzz functions (NEW plain, OLD plain, NEW jitter 1; own oracle) started.
