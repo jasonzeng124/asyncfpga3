@@ -19496,3 +19496,16 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   -28 .. -38 %: inside). Dynamatic s3: x8 6059, x4 6135 ns. research/data/unroll8/edge_local/xorshift_s3.
 - Local scheduling: u8b 17 (the iterative_sqrt s4 replay route, 18 GB) had been passed twice by 12-GB Dynamatic jobs; I stopped u4b
   fold64 s2 after 1.5 min (its state folder was still empty) and hold the three fold64 lines until u8b 17 starts.
+### progress 22:27 (our **xorshift s4 x8 GLS edge 4944 ns** (-29.1 % against our x4 edge 6972): **xorshift's x8 row is complete on 4 seeds: ours / Dynamatic, both x8 at the edge, geomean 0.797** (v30's x4 pair 1.165))
+- Local edge (npnr_a18 8eb763d9512916cd, rebuilt sdf b238a49a = the spec's): EDGE d1 (first fail d2), removed 45, ship 5196 -> edge 4944
+  (0.952; PREDICTION 0.90-0.98: inside), cycles 1058 -> 1016, ke ok, 7 runs. PREDICTION -28 .. -38 %: inside (at its slow end).
+- **xorshift, 4 seeds, GLS edge call time (ns):**
+  | seed | ours x8 | ours x4 (v30) | x8 / x4 | Dynamatic x8 | Dynamatic x4 | ours x8 / Dyn x8 | ours x8 / Dyn faster form | v30 x4 pair |
+  |---|---|---|---|---|---|---|---|---|
+  | 1 | 4776 | 7416 | -35.6 % | 5965 | 6515 | 0.801 | 0.801 (x8) | 1.138 |
+  | 2 | 4776 | 6924 | -31.0 % | 6122 | 5877 | 0.780 | 0.813 (x4) | 1.178 |
+  | 3 | 4848 | 7284 | -33.4 % | 6059 | 6135 | 0.800 | 0.800 (x8) | 1.187 |
+  | 4 | 4944 | 6972 | -29.1 % | 6112 | 6017 | 0.809 | 0.822 (x4) | 1.159 |
+  | geomean | | | | | | **0.797** | 0.809 | 1.165 |
+  u8m PREDICTION (headline xorshift 0.74-0.88): inside. Our x8 edge < our x4 edge on 4 / 4 seeds (rule (2) input).
+- 22:24: u8b 17 (iterative_sqrt s4 x8, the replay route) started locally; the held fold64 lines went back to the queue behind it.
