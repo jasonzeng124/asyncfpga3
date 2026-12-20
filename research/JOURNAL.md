@@ -19514,3 +19514,11 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   flip ok, STA 30380 (edge / STA 0.835). Clock x2.233 at x8 for cycles x0.737: Dynamatic's chained x8 shifter body nearly doubles
   its clock beyond what the fewer cycles buy (s1 / s2 x8 / x4 were 1.370 / 1.328). research/data/unroll8/dyn_farm/u8_varshift_s4.
   Tasks 6 (quadrec s2) running 2.9 h; 8 / 9 / 12 pending.
+### progress 23:32 (Dynamatic **twoloops s1 on the x8 input: 19205 ps x 196 = 3764 ns, 1.613x its x4** (9640 x 242 = 2333); PREDICTION 0.95-1.25: **outside, slow side** -- the second miss in a row: its clock rises x1.99 for cycles x0.81)
+- Local job_dyn.sh (image nextpnr 6e5d224472232d5d, 43 runs, 13 h of sim CPU): EDGE 19205, first fail 19180, negctl FAIL, flip ok, edge / STA
+  0.913. research/data/unroll8/dyn_local/u8b_twoloops_s1. Our twoloops s1 x8 edge is on the farm (u8edge_u8g task 1); against our x8
+  ship 3294 the pair will be about 0.80-0.87 (v30's x4 pair 1.404).
+- What the two misses say: my u8m PREDICTION took Dynamatic's x8 clock to rise "by more than ours, as on every kernel so far" but
+  bounded it from xorshift / countloop / quadrec (x1.47-1.74). On varshift s4 and twoloops s1 it rises x2.0-2.2. Dynamatic's x8 is
+  then its slower form by 1.6x, so the form-matched pair (ours x8 / its x8) and the faster-form pair (ours x8 / its x4) split far
+  apart on these kernels; the headline must carry both columns, as PROGRAM 12-03 20:30 and the u8m README say.
