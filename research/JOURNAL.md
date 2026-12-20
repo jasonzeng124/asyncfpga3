@@ -19265,3 +19265,6 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   seed: no claim; s1's edge is at d2 now, Dynamatic s3 / s4 x8 are running, our s3 / s4 x8 routes (u8b 15 / 20) are queued.
 - u8b task 2 (iterative_sqrt s1, the first of the two kernels the adoption rule now rests on) started 09:25, nextpnr
   8eb763d9512916cd as named.
+- 09:25: u8b 15 / 20 (xorshift s3 / s4 x8, ~1.4 h each on s1 / s2) move up behind u8b 4, ahead of u8 7, in the live queue and
+  queue.txt: they are cheap, xorshift needs them for both the 4-seed pair and the adoption rule, and their edges can then
+  follow Dynamatic's s3 / s4.
