@@ -19509,3 +19509,8 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   | geomean | | | | | | **0.797** | 0.809 | 1.165 |
   u8m PREDICTION (headline xorshift 0.74-0.88): inside. Our x8 edge < our x4 edge on 4 / 4 seeds (rule (2) input).
 - 22:24: u8b 17 (iterative_sqrt s4 x8, the replay route) started locally; the held fold64 lines went back to the queue behind it.
+### progress 23:24 (Dynamatic **varshift s4 on the x8 input: 25390 ps x 112 = 2844 ns, 1.645x its x4** (11370 x 152 = 1728); PREDICTION 1.28-1.42: **outside, slow side**; pair with our x8 edge 2928: **1.030**, with its x4 1.694; v30's x4 pair 1.882)
+- Farm dynedge38_u8r task 11 (image nextpnr 6e5d224472232d5d, resume=no, 2.7 h, 65 runs): EDGE 25390, first fail 25365, negctl FAIL,
+  flip ok, STA 30380 (edge / STA 0.835). Clock x2.233 at x8 for cycles x0.737: Dynamatic's chained x8 shifter body nearly doubles
+  its clock beyond what the fewer cycles buy (s1 / s2 x8 / x4 were 1.370 / 1.328). research/data/unroll8/dyn_farm/u8_varshift_s4.
+  Tasks 6 (quadrec s2) running 2.9 h; 8 / 9 / 12 pending.
