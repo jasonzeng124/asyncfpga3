@@ -5581,3 +5581,8 @@ research/tools/suite unchanged since ca6b90703a (only research/tools/headline38/
   wall limit, its v30 build (fallback) OWN-OK plain and jitter.
 - e2e gcd s1: p8 form PLACES at caps 128 (a01a19cf, P 32669, EQUIVALENT; default c39b2a5c P 30800); draws running. v21
   found no legal placement at K = 8 (at the old fusion); the A/B never built it.
+### progress 06:2x
+- e2e gcd s1 (3 h 50 min): default c39b2a5c 2394 ns; p8 a01a19cf PASS 4 / 4 rule-clean EQUIVALENT, 2436 ns (+1.8 %):
+  x2 ships, "p8=slower". gcd is outside research's headline (assemble_v30.sh leaves isprime / gcd out), so its untested
+  p8 form changes no headline number; on other seeds it may ship (a near tie).
+- Restarted the p8 fuzz queue at P = 9 (211 jobs) and, after my restart script also stopped it, the fuzz RTL queue (104).

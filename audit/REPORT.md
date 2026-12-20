@@ -107,7 +107,7 @@ running. Everything below is measured; the pending lines say so.**
      | branchloop s3 | f85c9d49, 5262 ns (tripcut_a t7) | 6319933b, 5628 ns (pred8_v29 t3, built at 64) | form=x2 ... p8=slower p8_lat_call_sum_ns=5628 | restored |
      | while_loop_3 s1 | a396f26d, 918 ns (t145) | 4c3d1d52, 792 ns (pred8_v29 t25, built at 64) | form=p8 ... x2_lat_call_sum_ns=918 x2_sdf=a396f26d | restored |
      | sqrtsub s1 | eb5c08b4, 3420 ns (t121) | 765c8f8a, 2760 ns, P 33874 (pred8c128 t21, built with the caps in ENV: the whole line equal) | form=p8 ... x2_lat_call_sum_ns=3420 x2_sdf=eb5c08b4 | restored |
-     | gcd s1 (never in the A/B) | PENDING | PENDING | PENDING | |
+     | gcd s1 (never in the A/B) | c39b2a5c, 2394 ns (no v29 gcd s1 route on record) | a01a19cf, 2436 ns, PASS 4 / 4, rule-clean, EQUIVALENT: K = 8 now PLACES (v21: no legal placement) | form=x2 ... p8=slower p8_lat_call_sum_ns=2436 (+1.8 %) | restored |
    - research's test_suite_x4.sh (OLD = e87c8c2fe8's script): 33 / 33 pass.
 4. **Q4, the A/B's validity for adoption: CONFIRMED so far.**
    - The env override and the default differ only inside `_base_fusion`, which reads the environment. None of the 9 p8
