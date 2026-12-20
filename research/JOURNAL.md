@@ -19268,3 +19268,13 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 - 09:25: u8b 15 / 20 (xorshift s3 / s4 x8, ~1.4 h each on s1 / s2) move up behind u8b 4, ahead of u8 7, in the live queue and
   queue.txt: they are cheap, xorshift needs them for both the 4-seed pair and the adoption rule, and their edges can then
   follow Dynamatic's s3 / s4.
+### progress 09:28 (u8b: **iterative_sqrt s1 x8 BUILD-FAILED** -- nextpnr's placer found no legal site for a DSP48E1 at 48 / 80 DSPs; the PREDICTION "every route builds" fails here)
+- u8b task 2 (local, npnr_a18 8eb763d9512916cd, 52 s): yosys mapped the x8 body's multiplies to 48 DSP48E1 (horner x8: 27);
+  the analytic placer's legaliser stopped at iteration 9: "Unable to find legal placement for cell
+  bridge_i.udut.ucmpi1.$mul...sliceA[0].mul...sliceB[0].mul" (one of the 4-way split wide multiplies). One placement
+  attempt (AUTO_PNR_RETRY=1), as for every u8b task. research/data/unroll8/local/u8b_t2 (pnr_tail.txt), row in
+  results_local.txt. Not diagnosed: whether a placer seed places it (s2-4 tell), or whether the split multiplies' cascades
+  (4 DSPs each, in a column) are what the legaliser cannot fit at 60 %.
+- **Adoption rule:** if iterative_sqrt x8 fails on 2 or more of its 4 seeds it cannot gain on 3, which leaves at most
+  xorshift and twoloops: the rule fails. u8b 7 (its s2) moves to the queue head, u8b 12 / 17 behind xorshift s3 / s4 (u8b
+  15 / 20): a systematic failure costs a minute each. twoloops s1 (u8b 4) started 09:26.
