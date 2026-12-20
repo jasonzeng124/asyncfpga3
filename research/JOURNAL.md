@@ -19370,3 +19370,16 @@ Toolchains: ours npnr_a18 8eb763d9512916cd (every route and edge here); Dynamati
   for the flow is a flow-version question.
 - Audit: T266 interim (claude/audit 7f630de01d) on flow v30; read its final REPORT. Board: no new item (no x8 claim is
   board-ready); BOARD-QUEUE unchanged.
+### progress 13:46 (Dynamatic xorshift s4 x8 **18520 ps x 330 = 6112 ns, 1.016x its x4**; farm: **iterative_sqrt s3 x8 BUILD-FAILED** too -> **the u8b adoption rule fails**)
+- dynedge38_u8b task 4 (local, resume=no, 6 h 27 min, image nextpnr 6e5d224472232d5d, 30 runs): EDGE 18520, first fail 18505,
+  negctl FAIL, flip ok. Clock x1.693 (STA x1.466), cycles x0.600. Dynamatic x8 / x4 on xorshift: 0.916 / 1.042 / - / 1.016
+  (s1 / s2 / s3 running / s4). research/data/unroll8/dyn_local/u8b_xorshift_s4. Our s4 x8 route (u8b 20) started 13:46.
+- Farm u8b_v30 task 12 (iterative_sqrt s3, at fd16ae50ad, fixture md5 b6e66efe as s1): BUILD-FAILED "PNR FAILED on attempt
+  1/1" after 78 s of nextpnr, the same signature as s1 (whose pnr.log showed the DSP48E1 legaliser error; the farm does not
+  return pnr.log, so s3's exact error is not seen). research/data/unroll8/farm/u8b_t12.
+- **Adoption rule (README u8b, written before any build): FAILS.** iterative_sqrt fails to build on s1 and s3, so it can
+  gain on at most 2 seeds; horner and lfsrfind could not reach 3 already; that leaves at most xorshift and twoloops, 2 < 3.
+  So suite_x4.sh gets no u8 form on this rule. What it does not say: x8 gains large where it builds and helps (xorshift
+  -31 / -36 % at the edge, and the above-1.5x kernels' u8 lead: countloop / varshift / quadrec, all faster at x8). A u8
+  form tried by measurement (falling back to x4 where x8 fails to build or is slower) is a different proposal and needs
+  its own PREDICTION and rule before it is judged; the remaining u8b tasks (farm) still give its data.
