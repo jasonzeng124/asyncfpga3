@@ -19255,3 +19255,13 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 - Cycles x0.600 again (inside 0.55-0.62); clock x1.736 (STA x1.536): the slow-side miss repeats, larger. On s2 Dynamatic's x4
   stays its faster form. Our x8 ship's lat_call_sum (5244 ns) bounds the pair at about 0.86 against Dynamatic x8 and 0.89
   against its x4 (provisional, as for s1; our s2 x8 edge started 07:12). v30's x4 pair on s2: 6924 / 5877 = 1.178.
+### progress 09:25 (our xorshift s2 x8 GLS edge **4776 ns** (ship 5124): pair with Dynamatic x8 **0.780**, with its x4 (its faster form on s2) **0.813**; v30's x4 pair 1.178)
+- edge_task.sh on specs/xorshift_s2.spec (local, worktree at b13a22bf0f, npnr_a18 8eb763d9512916cd, 2 h 12 min, 9 runs):
+  rebuild sdf 8d099b80 (= the spec's), EDGE d3 (PASS 19 / 19 at META 0 / 1 / 2), first fail d4 (17 / 19, value mismatch in
+  batch 18: the negative control fails), 67 elements removed, lat_edge / lat_ship 0.932. Against v30's x4 edge on s2 (6924):
+  **-31.0 %**. research/data/unroll8/edge_local/xorshift_s2.
+- Against the 12-19 PREDICTION ("the form-matched xorshift ratio stays near v30's 1.165 (0.95-1.35)"): 0.780, outside on our
+  side, because Dynamatic's clock rose x1.74 where ours rose x1.07. On s2 our x8 is below Dynamatic in both columns. One
+  seed: no claim; s1's edge is at d2 now, Dynamatic s3 / s4 x8 are running, our s3 / s4 x8 routes (u8b 15 / 20) are queued.
+- u8b task 2 (iterative_sqrt s1, the first of the two kernels the adoption rule now rests on) started 09:25, nextpnr
+  8eb763d9512916cd as named.
