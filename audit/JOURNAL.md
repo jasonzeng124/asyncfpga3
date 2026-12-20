@@ -5504,3 +5504,17 @@ research/tools/suite unchanged since ca6b90703a (only research/tools/headline38/
   (pred8_v29), collatz / collatz64 / ipow / sqrtsub at 128 in ENV (pred8c128).
 - Started: e2e.sh (suite_x4.sh unmodified at ca6b90703a, own clean worktree, no caps in env, pred8_v29.sh's request env,
   npnr_a18, toolchain.sh ok) on while_loop_3 s1, sqrtsub s1, branchloop s3 (expect p8 / p8 / x2 with p8=slower).
+### progress 01:5x
+- fusion_caps.py (in-process, NEW tree; compute_fusion wrapped to fuse each function at module caps 64 AND 128, fallback
+  nested calls untouched): 190 cloud fixtures x the 64 combinations of the six fusion-affecting flags (CONST_DATA,
+  FORK_FUSION, CAST_FUSE, FORK_DEDUP, RING_FUSE 0/2, SIBLING_FUSE): under the flow's combination only the 6 cap-dependent
+  p8 forms differ, plus frontend_exitcond/video_filter (not a flow form: trim_farm.sh only); under other combinations also
+  frontend/video_filter (sibling fusion OFF, 8 / 64). No fixture falls back at 128 and not at 64; frontend/sqrtsub falls
+  back at both under FORK_FUSION=0 + FORK_DEDUP=1 (4 combos). res/fc_sum.txt.
+- Real emission (emit1.sh, env -i), OLD e87c8c2fe8 vs NEW ca6b90703a: flow env, no caps: 140 same + 43 refused alike + 7
+  DIFF (the 6 p8 forms, exitcond video_filter); OLD + caps 128 in ENV = NEW default on all 190; NEW + caps 128 in ENV =
+  NEW default on all 190 (the A/B's override = the default everywhere); NEW + caps 64 in ENV != OLD on p8 sqrtsub (an
+  env cap also moves the fallback's 4 / 8). Every research spec (research/data/**/*.spec, 636 unique (MLIR, ENV) items):
+  old = new on 635; the one DIFF is v30_adopt/collatz_s1_nocaps (a p8 spec, expected); specs with caps in ENV = stripped.
+- A/B recomputed from raw lines (ab_recompute.py; controls read from claude/cluster results/tripcut_a/T/result.txt, =
+  control_v29.txt rows): every kernel's mean and range = README's; nvec equal on both sides for every pair.
