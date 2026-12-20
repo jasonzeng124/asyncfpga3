@@ -19203,3 +19203,11 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   possibly d5), the conservative side; so the quadrec s1 edge, when it lands, is an upper bound by at most one rung.
   edge_task.sh has no per-run wall limit: a rung whose circuit livelocks with dense events (the batch bound GATE_TBATCH is
   in simulated time) can hold its cores for days. Noted for the tool, not changed while edges are in flight.
+### progress 01:12 (Dynamatic quadrec s1 on the x8 input: **20660 ps x 99 = 2045 ns, 1.329x its x4** (11070 x 139 = 1539); predicted 1.07, 0.93-1.28: outside, slow side)
+- dynedge38_u8 task 3 (local; 24 h on its first start, then resumed on the identical rebuilt route, resume=yes(34); image nextpnr
+  6e5d224472232d5d): EDGE 20660 (PASS at META 0 / 1 / 2), first fail 20635, negctl 0.5 x STA FAIL, flip ok, 36 runs, sim 332549 s.
+  research/data/unroll8/dyn_local/u8_quadrec_s1. **What the resume changed:** edge38.sh restarted its refinement from the saved
+  sweep, so its first window was {20660} alone; the uninterrupted run would have rerun 20660-21060 at META 1 and 2 (17 steps;
+  four of them, 20660-20735, had passed META 1 before the limit). Fewer (period, META) runs can only leave EDGE equal or LOWER,
+  i.e. Dynamatic faster: the conservative side for our ratio. The 12-16 collatz64 resumes had the same property.
+- Dynamatic x8 / x4 so far: countloop 1.375 (4 seeds), varshift 1.370 / 1.328 (s1 / s2), quadrec 1.329 (s1): every one slower.
