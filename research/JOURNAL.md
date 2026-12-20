@@ -19278,3 +19278,13 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 - **Adoption rule:** if iterative_sqrt x8 fails on 2 or more of its 4 seeds it cannot gain on 3, which leaves at most
   xorshift and twoloops: the rule fails. u8b 7 (its s2) moves to the queue head, u8b 12 / 17 behind xorshift s3 / s4 (u8b
   15 / 20): a systematic failure costs a minute each. twoloops s1 (u8b 4) started 09:26.
+### progress 09:35 (our xorshift s1 x8 GLS edge **4776 ns** (ship 5160): pair with Dynamatic x8 (its faster form on s1) **0.801**, with its x4 0.733; v30's x4 pair 1.138)
+- edge_task.sh on specs/xorshift_s1.spec (local, worktree at ab2ebfb59a, npnr_a18 8eb763d9512916cd, 2 h 27 min, 7 runs):
+  rebuild sdf c3733279 (= the spec's), trimmed fasm a1ab761a, EDGE d1 (PASS 19 / 19 at META 0 / 1 / 2), first fail d2
+  (14 / 19, mismatches in batches 14-17), 47 elements removed, lat_edge / lat_ship 0.926. Against v30's x4 edge on s1 (7416):
+  **-35.6 %**. research/data/unroll8/edge_local/xorshift_s1.
+- s1 and s2 both land at 4776 ns / 986 cycles: different routes (fasm d2f08e7e / b2c6f296 at the edge rung), and every
+  edge_task latency is a multiple of 12 ns (398 x 12 here), so a tie is not surprising.
+- xorshift x8, 2 seeds: ours / Dynamatic's faster form = 0.801 / 0.813 (v30 x4: 1.138 / 1.178). Below 1 on both seeds so far;
+  two seeds: no claim. Dynamatic s3 / s4 x8 running; our s3 / s4 x8 routes (u8b 15 / 20) next in the queue after u8b 7.
+- u8b 7 (iterative_sqrt s2 x8) started 09:34 on nextpnr 8eb763d9512916cd.
