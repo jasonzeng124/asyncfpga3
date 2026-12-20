@@ -19486,3 +19486,7 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 - **PREDICTION (u8bf, Dynamatic x8 / its x4 edge call time):** twoloops s2-4 0.95-1.25 (u8m's; its x8 cycles x0.81); horner s2 / s4
   1.15-1.45 (x8 cycles 1796 against 1838: x0.98, the clock rises as on every kernel so far); iterative_sqrt s2 1.10-1.50 (819 cycles
   at both x4 and x8).
+- 20:57: farm u8edge_u8f task 3 (varshift s3 x8, rebuilt sdf 1cc56de7 = the spec's, 7.4 h): **EDGE d2 2988 ns** (first fail d3), ship 3240,
+  lat_edge / lat_ship 0.922 (PREDICTION 0.90-0.98: inside), cycles 640 -> 598, ke ok. Against our v30 x4 edge 3336: **-10.4 %**
+  (PREDICTION -6 .. -18 %: inside). varshift x8 edge on 4 seeds now: s1-4 against x4 -2.3 / -6.2 / -10.4 / -10.0 %. Tasks 1 / 2
+  (quadrec s2 / s3) show "RUNNING 00:23" in the farm's status: restarted on the farm (requeued); not refiled.
