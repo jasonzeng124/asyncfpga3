@@ -30,13 +30,29 @@ cells/verify/toolchain.sh >> "$OUT/toolchain.txt" 2>&1 \
 # opt-in DYN38_WIDE_ARGS=1, N words per vec.hex line and the host's stride max(2, N); with 1-2 words the same vec.hex and
 # the same RTL run (fill, collatz64: every exp38 output and DYNRES line equal to 8acc13adfc's); a stride-2 host on the
 # wide file FAILS (the control). Every other kernel runs 8acc13adfc's tools unchanged.
-if grep -qx "$K" "$OLDPWD/research/data/validation/dyn/wide_args.txt"; then
-  git apply "$OLDPWD/research/data/validation/dyn/wide_args.patch" && sha256sum -c --quiet "$OLDPWD/research/data/validation/dyn/wide_args.sha256" \
-    || { echo "status=FLOW-FAILED kernel=$K seed=$S (dyn/wide_args.patch did not apply to 8acc13adfc's research/tools/dyn38)" > "$OUT/result.txt"; exit 0; }
-  export DYN38_WIDE_ARGS=1; echo "dyn/wide_args.patch applied, DYN38_WIDE_ARGS=1" >> "$OUT/task.txt"
-fi
+# crcu8 takes an 8- and a 16-bit argument: 8acc13adfc's research/tools/dynsil/oracle.sh (exp38.py's scalar oracle) refuses
+# arguments narrower than 32 bits and stops at a "//" line of the vector file (0 results; val_dyn_s1m tasks 7 / 71). For the
+# kernels of dyn/narrow_args.txt only, dyn/narrow_args.patch makes it take such an argument from one word's low bits (what
+# wrap38.py drives: arg[w-1:0]) and skip a line that is not two hex words (as exp38.py's own reader does); its answers equal
+# kernels/crcu8/vec.exp, and exp38.py checks them against the estimator's C run.
+for P in wide_args narrow_args; do
+  if grep -qx "$K" "$OLDPWD/research/data/validation/dyn/$P.txt"; then
+    git apply "$OLDPWD/research/data/validation/dyn/$P.patch" && sha256sum -c --quiet "$OLDPWD/research/data/validation/dyn/$P.sha256" \
+      || { echo "status=FLOW-FAILED kernel=$K seed=$S (dyn/$P.patch did not apply to 8acc13adfc's tools)" > "$OUT/result.txt"; exit 0; }
+    echo "dyn/$P.patch applied" >> "$OUT/task.txt"
+  fi
+done
+grep -qx "$K" "$OLDPWD/research/data/validation/dyn/wide_args.txt" && { export DYN38_WIDE_ARGS=1; echo "DYN38_WIDE_ARGS=1" >> "$OUT/task.txt"; }
 # a ported kernel's C (kernels/K, after 8acc13adfc): exp38.py's oracle compiles it; the tools and their tree ids are untouched
 if [ -d "$OLDPWD/kernels/$K" ] && [ ! -e "kernels/$K" ]; then cp -r "$OLDPWD/kernels/$K" "kernels/$K" || { echo "status=FLOW-FAILED (kernels/$K copy)" > "$OUT/result.txt"; exit 0; }; fi
+# a Dynamatic test's C that 8acc13adfc's research/data/suite/dynsrc lacks (test_memory_10 / 12 / 18, if_loop_3 were copied
+# there later; data, not tools: val_dyn_s1m tasks 13-17 found no source), and the validation fixture of the task's form as
+# build/frontend/K -- oracle_mem.sh reads the handshake's array list there, as it did when vstage.sh staged the export
+if [ -d "$OLDPWD/research/data/suite/dynsrc/$K" ] && [ ! -e "research/data/suite/dynsrc/$K" ]; then
+  cp -r "$OLDPWD/research/data/suite/dynsrc/$K" "research/data/suite/dynsrc/$K" || { echo "status=FLOW-FAILED (dynsrc/$K copy)" > "$OUT/result.txt"; exit 0; }; fi
+VF=$OLDPWD/research/data/validation/fixtures; mkdir -p "build/frontend/$K/comp" && cp "$VF/frontend/$K/comp/"* "build/frontend/$K/comp/" \
+  && { [ "$F" = x2 ] || cp "$VF/frontend_$F/$K/comp/handshake_transformed.mlir" "build/frontend/$K/comp/handshake_transformed.mlir"; } \
+  || { echo "status=FLOW-FAILED (fixture copy for $K $F)" > "$OUT/result.txt"; exit 0; }
 echo "nextpnr $(sha256sum "$TC"/openxc7/bin/nextpnr-xilinx | cut -c1-16)" >> "$OUT/task.txt"
 export DYN38_J=${JOBS:-4}
 research/tools/dyn38/run38.sh "$K" "$S" "$FR" "$RUNS/dyn38" > "$OUT/summary.txt" 2>&1

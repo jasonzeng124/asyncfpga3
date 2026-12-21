@@ -19804,3 +19804,18 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 - Saved sweep ($SHARED/local_parts/u8_v30/dynstate/u8_quadrec_s4): every period at or below 21215 ps FAILS; from 21240 to
   21630 ps the META seeds disagree (e.g. 21290 PASS x3, 21315 PASS / FAIL, 21615 PASS / PASS / FAIL), so the edge is not yet
   settled. The quadrec s2 refile (u8rr) resumed at 09:24 with 35 rows (resume.log); u8r task 9 (s3) resumed with 8.
+### progress 12:16 (validation, Dynamatic's side: **two bugs in vdyn.sh found by val_dyn_s1m and fixed**; seed 1's 7 affected tasks rerun as val_dyn_s1r, seeds 2-4 (withdrawn unrun) refiled as val_dyn_s2n-s4n; first Dynamatic edges: fibcall 6880 ps, usqrt 12155, bit_count 13685 (s1 x2))
+- val_dyn_s1m (e4d77653bd), 11 of 21 back: **OK** fibcall s1 (EDGE 6880 ps x 182 cycles), usqrt s1 (12155 x 252), bit_count s1
+  (13685 x 102), all negctl FAIL / flip ok, 0 oom_kill, 0 ERROR rows; expint s1 BUILD-FAILED (placement, as locally).
+- **Bug 1:** test_memory_10 / 12 / 18 and if_loop_3 (13-15, 17, 73): "oracle_mem.sh: no source" -- their C was copied into
+  research/data/suite/dynsrc after 8acc13adfc, and vdyn.sh copied only kernels/K into that worktree. **Bug 2:** crcu8 (7, 71):
+  "12 argument rows, 0 C results" -- 8acc13adfc's dynsil/oracle.sh stops reading at the vector file's first "//" line, and
+  refuses 8- / 16-bit arguments anyway. My 08:05 note "dynsil/oracle.sh masks narrow bytes" was wrong: I had not run that
+  oracle at 8acc13adfc on that file. The local start-tests (fibcall, expint) had no memory kernel and no narrow argument.
+- Fix (vdyn.sh): copy research/data/suite/dynsrc/K (data) and the validation fixture of the task's form as build/frontend/K
+  (oracle_mem.sh reads the handshake's array list there, as when vstage.sh staged) into the 8acc13adfc worktree; for the
+  kernels of dyn/narrow_args.txt (crcu8) apply dyn/narrow_args.patch to dynsil/oracle.sh (a 1- / 2-byte argument from one
+  word's low bits, as wrap38.py drives arg[w-1:0]; a line that is not two hex words skipped, as exp38.py's reader does).
+  Its 12 answers = kernels/crcu8/vec.exp; exp38.py checks them against the estimator's C run.
+- Local, the fixed vdyn.sh (working tree over a HEAD worktree) to the RTL verdict: crcu8 s1 x2 12 / 12, crcu8 s1 x4 12 / 12,
+  test_memory_10 s1 7 / 7, if_loop_3 s1 10 / 10, test_memory_12 s1 x4 3 / 3 -- all PASS.
