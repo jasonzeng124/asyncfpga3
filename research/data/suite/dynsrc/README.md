@@ -75,4 +75,6 @@ c12815710c434defd39f3084b5e4e7a22898823f53bce1be2b13082a64dc7107  path_profiling
 6a040ee9e7d6e60099ae1184b9c9b51ca7ca62ff0d5ef2898e797c4007bed65f  jacobi_1d_imper/jacobi_1d_imper.c   (added 2026-12-08, xblock_cov2: BDC_MEM_XBLOCK's routed check, the 7 small-array tests xblock_cov left)
 b86f22d2232a4a53178338510060e08301b9e2a9e200f4af7ed9346a553e07c2  jacobi_1d_imper/jacobi_1d_imper.h
 c0b3c81439da081c3b9c0dd538a36d5a683db6415bc8136018d7642da7197998  test_memory_4/test_memory_4.c   (added 2026-12-08, sl: the store-before-load fork's routed check)
+76e7a01064b33d49b5cf3e8a44b32d90187853e1de90b338e92f0acaea3fd72a  if_loop_3/if_loop_3.c   (added 2026-12-21, research/data/validation: the held-out set's oracle; never a suite kernel)
+a60b38573d116b387128cb84b4733768a01b34e56ddf35403e5837bb29f00a3c  if_loop_3/if_loop_3.h
 ```
