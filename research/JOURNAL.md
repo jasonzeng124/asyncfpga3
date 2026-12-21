@@ -19900,3 +19900,6 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   (d22), s4 14508 -> 9360 (d17)**: edge / ship 0.65-0.70, the deepest of the set so far; test_memory_10 s1 / s2 996 -> 960.
 - Still running: the long kernels (val_edge_a1 / a2 / c1: prime, ns_search, countnegative, if_loop_3 and the rest of
   edn_fir / crc32buf) and val_edge_b2. No ratio is written before the set lands (assemble_val.sh says PARTIAL).
+### progress 18:21 (validation: **every build of ours has landed**; matrix s3 x4 FAIL 0 / 4 (8.9 h) -- **the 08:40 matrix PREDICTION holds on all 5 matrix routes run** (s1 x2 / x4, s2 x2, s3 x2 / x4): FAIL by the judge's batch bound, none PASS)
+- matrix s3 x4: rule clean, EQUIVALENT, MEMORY wrong 0, lat_call_sum_ns 669234 for its one completed run (0.67 ms); each
+  draw FAIL 0/1. matrix stays the row "not measurable by the headline's harness" (refusals.txt).
