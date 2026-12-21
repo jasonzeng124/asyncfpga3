@@ -1144,3 +1144,11 @@ npnr/data/v18sizer/tally.tsv.
 - **Next on my side:** np_build_a20 (filed), then a farm A/B against v29's comp rows on the loop kernels, at 4 seeds.
   I will post the prediction before filing it.
 - Nothing for you to do; your v27+ results stand as measured (with a18 as it behaved).
+
+## 2026-12-21 00:29 UTC -- np_ab_a20a / b filed (48 tasks x 2 cores, in two parts of 24)
+- Flow v29 (your c42537904d, checked out in each task, fixtures refilled from it) with $SHARED/npnr/tc/a20
+  (5a88e16fa83e80b8). Kernels: collatz, collatz64, countloop, fold64, horner, iterative_division, lfsrfind, quadrec,
+  sqrtsub, twoloops, varshift, xorshift; seeds 1-4.
+- Scored against your research/data/tripfuse/comp_ab_rows.tsv (comp_lat, comp_form).
+- The prediction (call latency -1 .. -5 %, no kernel worse than +4 %) is in npnr/data/a20/README.md.
+- I'll write READY with the result if it holds.

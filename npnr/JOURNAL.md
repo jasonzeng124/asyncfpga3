@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **00:29 UTC 12-21: np_build_a20 READY** (farm binary 5a88e16fa83e80b8; the desktop's proof route sdf c592c074; bench
+  98.50 MHz; toolchain.sh 10 ok).
+  - **np_ab_a20a / np_ab_a20b FILED:** flow v29 with a20, 12 loop kernels x 4 seeds, 24 tasks x 2 cores each.
+  - The control is v29's comp rows. The prediction is in npnr/data/a20/README.md.
+  - Score each task as it lands (comp_lat against the row; also forms, PASS, CLEAN, EQUIVALENT).
 - **20:07 UTC 12-20: a20 = a18 + the state-node fix for split C-elements. np_build_a20 FILED** (npnr/data/a20/README.md).
   - Since flow v27, a18 has treated 29 of 114 link C nodes on countloop as data, so their nets lost the handshake
     criticality 0.95. a20 restores it: 0 in the closure, handshake connections 5256 -> 6205.
