@@ -65,9 +65,9 @@
 |---|---|---|---|---|---|---|
 | 1 | 16166 | 15359 | -5.0 % | 2460 | 2400 | -2.4 % |
 | 3 | 16752 | 14802 | -11.6 % | 2532 | 2352 | -7.1 % |
-| 2 | 17337 | running | | | | |
+| 2 | 17337 | 15386 | -11.3 % | 2580 | 2400 | -7.0 % |
 | 4, 5 | running | | | | | |
-- All routes are EQUIVALENT. The weights are each base route's own critical cycle: 14 nets on s1, 10 on s3.
+- All routes are EQUIVALENT. The weights are each base route's own critical cycle: 14 nets on s1, 10 on s3, 14 on s2.
 - **Prior art to judge this against:** research's lever 10 (research/JOURNAL.md, the "lever 10 closed" entry).
   - What it did: PLACE_WEIGHT x16 on one named ring's 42 handshake nets (BD_PLACE_WEIGHT_CELLS). Lever 10b weighted
     both binding rings.

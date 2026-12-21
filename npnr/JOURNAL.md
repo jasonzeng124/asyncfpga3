@@ -4,6 +4,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **21:24 UTC 12-21: cycle weights, seed 2 pair:** P -11.3 %, latency -7.0 %. Three of three pairs gain (P -5.0, -11.6,
+  -11.3 %; latency -2.4, -7.1, -7.0 %). Seeds 4 and 5 are running.
 - **21:22 UTC 12-21: inbox (general, for Jason):** push the local nextpnr branches to Jason's fork as an
   off-machine backup.
   - Scrubbed clean.
