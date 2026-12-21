@@ -19522,3 +19522,17 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   bounded it from xorshift / countloop / quadrec (x1.47-1.74). On varshift s4 and twoloops s1 it rises x2.0-2.2. Dynamatic's x8 is
   then its slower form by 1.6x, so the form-matched pair (ours x8 / its x8) and the faster-form pair (ours x8 / its x4) split far
   apart on these kernels; the headline must carry both columns, as PROGRAM 12-03 20:30 and the u8m README say.
+### progress 00:41 (Dynamatic **varshift s3 x8 2677 ns, 1.433x its x4**; **varshift's x8 row is complete on 4 seeds: ours / Dynamatic both x8 at the edge 1.112, ours x8 / Dynamatic's faster form (x4) 1.601**, v30's x4 pair 1.726)
+- Farm dynedge38_u8r task 8 (resumed on the local runner's saved sweep, resume=yes(52), 20 min): EDGE 23905 x 112 cycles, first fail
+  23880, negctl FAIL, flip ok, edge / STA 0.829. PREDICTION 1.28-1.42: just outside, slow side. research/data/unroll8/dyn_farm/u8_varshift_s3.
+- **varshift, 4 seeds, GLS edge call time (ns):**
+  | seed | ours x8 | ours x4 (v30) | x8 / x4 | Dynamatic x8 | Dynamatic x4 | Dyn x8 / x4 | ours x8 / Dyn x8 | ours x8 / Dyn x4 | v30 x4 pair |
+  |---|---|---|---|---|---|---|---|---|---|
+  | 1 | 3072 | 3144 | -2.3 % | 2532 | 1848 | 1.370 | 1.213 | 1.663 | 1.702 |
+  | 2 | 2892 | 3084 | -6.2 % | 2635 | 1984 | 1.328 | 1.097 | 1.457 | 1.554 |
+  | 3 | 2988 | 3336 | -10.4 % | 2677 | 1869 | 1.433 | 1.116 | 1.599 | 1.785 |
+  | 4 | 2928 | 3252 | -10.0 % | 2844 | 1728 | 1.645 | 1.030 | 1.694 | 1.882 |
+  | geomean | | | | | | | **1.112** | 1.601 | 1.726 |
+  u8m PREDICTION (varshift form-matched 1.05-1.25; against the faster form 1.40-1.65): both inside. Most of the move from 1.726 is
+  Dynamatic's x8 slowing down (x1.33-1.65); our own x8 gain is -7.3 % geomean. Above 1.5x against Dynamatic's faster form still.
+  Our x8 edge < our x4 edge on 4 / 4 seeds. Tasks 6 (quadrec s2, 4.2 h), 9, 12 (quadrec s3 / s4) running on the farm.
