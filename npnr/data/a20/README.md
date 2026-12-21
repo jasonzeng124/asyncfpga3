@@ -65,3 +65,26 @@ That is roughly a fifth to a quarter of each kernel's link C nodes. Arbiter-stat
     them at 0.95, which is what the flows up to v26 ran.
   - **What would falsify it:** a geomean at or above v29's, or a kernel worse than +4 %. Either would mean the
     "data" placement these nets got by accident since v27 was better for them.
+
+## A/B progress (12-21 01:56 UTC, 18 of 48 tasks; score_partial.txt)
+- **The setup reproduces v29 exactly.** repro.sh runs the A/B body's checkout and env locally with a18 (tc/x34) on
+  sqrtsub s1. It gives sdf eb5c08b4, P=23594, 3420 ns: v29's row byte for byte. Every A/B difference is a20's.
+- **Kernel ratios so far:**
+
+  | kernel | seeds | a20 / v29 |
+  |---|---|---|
+  | collatz | 4 | 0.974 |
+  | collatz64 | 4 | 0.992 |
+  | iterative_division | 4 | 1.018 |
+  | sqrtsub | 3 | 1.018 |
+  | lfsrfind | 3 | 1.201 |
+
+  Everything else is PASS, clean, EQUIVALENT; forms are the same except lfsrfind s2.
+- **lfsrfind: the x2 route is neutral.** a20 / v29 x2 is 1.037, 0.934 and 1.044 on seeds 2-4.
+- **The loss is the x4 form's search pick.**
+  - From the it 0 route (P ~51-54k in both arms), the search picks a BDC_FORK_OUT_LINK set.
+  - The set with n55__1 leaves 4 cycles unfixable, finds no clean route, and ships it 0. v29 drew it on s1 (so its
+    s1 row is x2 5766), a20 on s2: x4 6504 > x2 6300, so x2 ships, +39 % against v29's x4.
+  - The other sets reach P 35-36k (v29 s2-s4; a20 s3 36708).
+  - a20 s4 drew a third set (with n_result_30, without n55__4): 45305, +20 %.
+  - So it is a discrete draw on the it 0 route. a20 has drawn badly 2 of 3, v29 1 of 4: not yet separable from chance.

@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **01:56 UTC 12-21: A/B 18 of 48.** The setup reproduces v29 byte for byte (a18 sqrtsub s1 locally: eb5c08b4 3420).
+  - collatz 0.974, collatz64 0.992, iterative_division 1.018, sqrtsub 1.018 (3 seeds); lfsrfind 1.201 (3 seeds).
+  - lfsrfind's loss is the x4 search's discrete link-set draw, not its x2 route (README).
+  - The prediction's "no kernel > +4 %" fails on lfsrfind if it holds at s1. Waiting for the other 30 tasks.
 - **01:03 UTC 12-21: first A/B task back:** sqrtsub s3 PASS clean EQUIVALENT x2, 3426 ns vs v29's 3384 (+1.2 %; one
   seed). Scorer: npnr/data/a20/score.py (research's comp_ab.py rule); running table: score_partial.txt.
 - **00:29 UTC 12-21: np_build_a20 READY** (farm binary 5a88e16fa83e80b8; the desktop's proof route sdf c592c074; bench
