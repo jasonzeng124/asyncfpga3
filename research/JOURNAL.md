@@ -19700,3 +19700,12 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   countnegative, test_memory_10 / 18, if_loop_3 differs from x2. No lsq in any form.
 - matrix RTL with its suite vector (1 call, 27000 MACs): HANG at the default 400 us batch window (completed 0); rerunning with
   RTL_TBATCH 8 ms to tell a long call from a deadlock (the journal has "matrix hangs" from 12-06 and a "harness problem").
+### progress 07:54 (validation: the flow's **proved-rewrite memo** has no rows for the new fixtures -- a helper is making them the way cache_v11's rows were made (formal 5b4c68912 auto_rewrites.sh, then A34's translation-validated move at cf2aca89f), setup proven by reproducing existing rows first)
+- suite_one.sh under the flow's AUTO_PROVED_RW=cache stops on a fixture the memo does not know. The headline's x2 rows come from
+  formal's passes run on each fixture (8 headline tight loops carry a PROVED rewrite); its x4 / p8 / x8 rows were asserted
+  "none" (unroll4 / pred8 / unroll8). Writing "none" for the validation's x2 fixtures would deny its tight loops a step the
+  headline's get, so the passes run on them; the other forms follow the headline's precedent (asserted none).
+- **Plan change, stated:** the README said the first validation build starts after the u8m verdict. The x2 / x4 / p8 builds do
+  not depend on it (u8m only adds an x8 trial; nothing else in the flow changes), so they will be filed on v30 once the memo and
+  a local start-test are done; x8 rows follow if u8m is adopted. The farm runs earlier requests first, so u8m's remaining
+  tasks are not delayed.
