@@ -19598,3 +19598,13 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   impossible there and turn this kind of FAIL into the delay it is on silicon; it changes every route, so it is a flow-version A/B, not
   a patch to u8m. Parked behind u8m.
 - Local queue: u8 15 (quadrec s4 x8, started 20:33) and Dynamatic u4b fold64 s2-4 run; nothing waits.
+### progress 03:10 (**assemble_u8m.sh**: the u8m row and rule from what has landed -- PARTIAL (10 of ours, 7 of Dynamatic's rows missing; twoloops has no pair yet): rule (2) **13 / 13**, form-matched geomean **0.786** over 36 kernels, above 1.5x: **fold64 only**)
+- research/tools/headline38/assemble_u8m.sh (assemble_v30.sh's method; selection = README u8m's rule from the x8 result lines and v29's
+  controls (= v30's routes for these kernels); ours from edge_local/ or farm/edge_K_sS; Dynamatic x8 through collect38.sh over
+  dyn_local/ + dyn_farm/). Writes headline38/{ours_u8m, dyn_u8m, dyn_u8ms, dyn_u8mbest}.tsv, table_u8m{s,best}.txt, u8m_rule.txt.
+- x8 ships on 24 (kernel, seed): countloop s1-4, quadrec s1-3 (s4 running locally), varshift s1-4, horner s2 / s4, iterative_sqrt s2,
+  twoloops s1-4, xorshift s1-4. Not: fold64 (never builds in time), horner s1 / s3, lfsrfind s1-4 (slower), iterative_sqrt s1 / s3
+  (BUILD-FAILED), s4 (FAIL, start-up class).
+- Rule (2) so far: our x8 edge < our x4 edge on 13 of 13 pairs with both edges (countloop 4, quadrec s1, varshift 4, xorshift 4); 9
+  shipping pairs wait for their edge (u8edge_u8f / u8g / u8h on the farm, quadrec s4 locally). Rule (3) PARTIAL: 0.786 against the
+  0.804 bar, but twoloops (no pair), quadrec s2 / s3, horner, iterative_sqrt s2 are missing on one side; not a verdict.
