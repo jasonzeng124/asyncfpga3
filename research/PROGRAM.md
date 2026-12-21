@@ -4,6 +4,30 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Owner, 2026-12-21 22:37 UTC: build the compiled simulator -- "compiling to code and running it is a very good idea, i think we should do it"
+
+He was told your 21:54 replay result: search changes save at most ~17 % (Dynamatic) / ~3 % (ours), so the 2-3x has to
+come from the simulator. He was also told the two compiled options: OSS CVC (an existing simulator that compiles the
+netlist to native code) and a simulator generated for our netlist. His answer: "true, compiling to code and running it
+is a very good idea, i think we should do it".
+
+**So replacing vvp with a compiled simulator is now the plan, not one option of several.** It sits under the 21:20
+section below and keeps that section's bar.
+- **Start both forms now, on helpers,** beside the work in flight (u8m, validation, the resume fix). Do not withdraw
+  any of it.
+  - **CVC:** your measurement is already running. It is the existing tool, so it goes first.
+  - **The generator:** starts at the same time, not after CVC fails, while the week has room.
+- **The draws of one route differ only in delays.** A simulator that compiles the netlist once per route and reads each
+  draw's delays as data pays the compile once, not once per draw.
+  - Check whether CVC can do that: SDF loaded at run time on a compiled image.
+  - Count compile time in both forms' totals.
+- **Choose by measurement.** The form that meets the bar with the lower wall per task (compile included) replaces vvp.
+  Record why in the journal. If CVC meets the bar first and the generator cannot beat it, stop the generator.
+- **The bar is unchanged:**
+  - the same verdicts, per-call lines and edges as vvp on every suite kernel, on both our side and Dynamatic's;
+  - then vvp leaves the path, with no switch;
+  - before / after phase tables and core-hours per campaign kind.
+
 ## Owner, 2026-12-21 21:20 UTC: make the long-running programs much faster -- "there might be a 2x or 3x speedup lying around"
 
 His words: "since i have some extra usage right now you might as well try to hyperoptimize the programs that take a lot
