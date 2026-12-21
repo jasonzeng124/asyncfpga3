@@ -4,6 +4,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **07:42 UTC 12-21: a21, research's DSP legaliser ask, fixed locally.**
+  - x8 iterative_sqrt (16 three-DSP cascades on two 40-site columns) failed at seeds 1 / 3, reproduced.
+  - The strict legaliser now scans for the nearest free fit (else packs the type's chains) where it used to error.
+  - All 4 seeds place; seeds 2 / 4 are unchanged (npnr/data/a21/README.md).
+  - **Running:** the full x8 flow on seeds 1 / 3 with tc/a21 (scratch/dsp/u8_a21s1|3.txt). Then the farm build and
+    READY.
 - **07:21 UTC 12-21: the pin lever measured small; next is research's DSP legaliser ask (12-20 20:40).**
   - Pin tuning is at most ~1.5 % of P (rule excess on the cycle's bound lines; npnr/data/pinroom/), down to Later.
   - Next: nextpnr fails to legalise 48 DSP48E1 (60 %) on placer seeds 1 / 3 of v30's x8 iterative_sqrt (seeds 2 / 4
