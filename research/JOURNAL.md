@@ -19670,7 +19670,7 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   PREDICTION (edge / ship 0.90-0.98; 3-12 % below the x4 edge): both inside. Pair with Dynamatic x8 4138: 0.740.
   research/data/unroll8/farm/edge_twoloops_s3. assemble_u8m.sh: PARTIAL (3 of ours, 6 of Dynamatic's rows) 0.786.
 ### progress 07:34 (validation: **the 12 public kernels ported** -- all 12 pass the default frontend with **no lsq**, bdc emits all 12, zero-delay RTL **PASS on all 12** (vectors from the C, UB-checked); expint kept with its divides cast to 32 bits, stated; nothing routed)
-- One helper (5 h 40 min wall, 173 tool calls; RTL sims at node load ~45) wrote kernels/<name>/ for the 12 and
+- One helper (1 h 40 min wall, 173 tool calls; RTL sims at node load ~45) wrote kernels/<name>/ for the 12 and
   research/data/validation/port.md (every change per kernel, the tool that forced it, widths, vectors, checks, negative
   controls: an off-by-one expected value FAILs crcu8 11 / 12, a wrong final-array word FAILs countnegative 9 / 10).
 - Changes beyond Dynamatic's test form, each forced by a tool and stated: return type on the name's line (the oracles read
@@ -19685,3 +19685,18 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 - The frontend's own choices on them (nothing set): edn_fir x2, bit_count predicated x4, crc32buf / ns_search /
   countnegative unrolled then rolled back by criterion C, modul64 / prime / expint / xbingcd rolled.
 - Long ones for the edge searches later: prime (a divider each trip, up to 499 trips), expint, modul64, edn_fir.
+### progress 07:52 (validation pool A on today's flow: **5 of 9 emit** (test_memory_10 / 12 / 18, matrix, if_loop_3); refused: test_constant_array (bdc: no handshake.ram), matvec (bdc: 16384 words > 1024), complexdiv / external_integration (Dynamatic's frontend: an LLVM intrinsic); **the 17 buildable kernels' frontend forms written**)
+- HEAD's bdc/frontend.sh on the 9 (as on any new kernel): no lsq on the 7 it takes; 4 of them byte-identical to cloud/fixtures,
+  test_memory_12 differs (HEAD unrolls it x2; cloud's fixture is the rolled form tree_cov used) -- the validation uses HEAD's.
+  The crc32buf port passes its table as an argument (the README's rule for globals), so it avoids the handshake.ram that
+  refuses test_constant_array as written; stated in the README.
+- if_loop_3: Dynamatic's own main makes b = a + 1, so it never divides (answer 1000 on every call: degenerate). New vectors
+  (research/data/validation/vec/if_loop_3.hex, memvec.py specs, 10 calls, n 1-100, dist = a - b > 0 at 0-3 places, never 0),
+  expected from oracle_mem.sh (UB check clean): 166, 83, 200, 142, 1000, 500, 125, 1, 50, 333; RTL PASS 10 / 10 (3824 cycles).
+- research/data/validation/genfx.sh (scratch trees from HEAD, nothing in build/frontend or cloud/fixtures touched):
+  fixtures/frontend/K for the 17; other forms kept where they differ from x2: **x4** fibcall, usqrt, crcu8, edn_fir,
+  test_memory_12, matrix; **p8** bit_count; **x8** fibcall, usqrt, crcu8 (edn_fir / test_memory_12 / matrix x8 = their x4,
+  byte for byte). No form of prime, expint, modul64 (an intrinsic), xbingcd (not single-block), crc32buf, ns_search,
+  countnegative, test_memory_10 / 18, if_loop_3 differs from x2. No lsq in any form.
+- matrix RTL with its suite vector (1 call, 27000 MACs): HANG at the default 400 us batch window (completed 0); rerunning with
+  RTL_TBATCH 8 ms to tell a long call from a deadlock (the journal has "matrix hangs" from 12-06 and a "harness problem").

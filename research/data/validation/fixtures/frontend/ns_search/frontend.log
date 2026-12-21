@@ -1,0 +1,31 @@
+== ns_search: source /tmp/bot/tmp/vfx/ns_search_x2/kernels/ns_search/ns_search.c ==
+== ns_search: 0/8 copy source ==
+== ns_search: 1/8 source-rewriter (disable short-circuit) ==
+[WARNING] Dynamatic does not use short-circuiting on logical AND (&&) and logical OR (||) operators.  Short-circuiting can be enabled by passing --enable-short-circuit to the compile command, but this may come at a performance cost.== ns_search: 2/8 clang -> LLVM IR ==
+== ns_search: 3/8 sed cleanups on .ll ==
+== ns_search: 4/8 opt canonicalization passes ==
+== ns_search: 4d/8 loop-unroll innermost counted loops x2 ==
+fe_unroll: ns_search 1 loop(s) unrolled x2 (3 outer and 0 data-dependent loop(s) kept rolled); 48 -> 55 instructions; memory accesses added (3 -> 4)
+== ns_search: 4e/8 predicated data-dependent innermost loops x4 ==
+fe_predicate: ns_search no loop predicated (0 data-dependent single-block innermost loop(s)); unchanged
+== ns_search: 5/8 mem-dep-analysis ==
+== ns_search: 6/8 translate-llvm-to-std -> cf.mlir ==
+== ns_search: 7/8 cf transformations + lower-cf-to-handshake ==
+== ns_search: 8/8 handshake transformations -> handshake_transformed.mlir ==
+fe_unroll_check: C fails: mem_controller3 3 (more than 2 accessors and not 4, so not bankable)
+== ns_search: the unrolled form has an LSQ or fails criterion C; made again rolled ==
+== ns_search: source /tmp/bot/tmp/vfx/ns_search_x2/kernels/ns_search/ns_search.c ==
+== ns_search: 0/8 copy source ==
+== ns_search: 1/8 source-rewriter (disable short-circuit) ==
+[WARNING] Dynamatic does not use short-circuiting on logical AND (&&) and logical OR (||) operators.  Short-circuiting can be enabled by passing --enable-short-circuit to the compile command, but this may come at a performance cost.== ns_search: 2/8 clang -> LLVM IR ==
+== ns_search: 3/8 sed cleanups on .ll ==
+== ns_search: 4/8 opt canonicalization passes ==
+== ns_search: 4d/8 loop-unroll innermost counted loops x2 ==
+fe_unroll: ns_search NOT unrolled (more memory accesses (frontend.sh's fallback: criterion C does not hold on the unrolled form)); 48 instructions as before
+== ns_search: 4e/8 predicated data-dependent innermost loops x4 ==
+fe_predicate: ns_search no loop predicated (0 data-dependent single-block innermost loop(s)); unchanged
+== ns_search: 5/8 mem-dep-analysis ==
+== ns_search: 6/8 translate-llvm-to-std -> cf.mlir ==
+== ns_search: 7/8 cf transformations + lower-cf-to-handshake ==
+== ns_search: 8/8 handshake transformations -> handshake_transformed.mlir ==
+== ns_search: done -> build/frontend/ns_search/comp/handshake_transformed.mlir ==
