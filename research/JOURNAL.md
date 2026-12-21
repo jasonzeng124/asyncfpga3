@@ -19800,3 +19800,7 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   P=34311, sdf 034eaf88, wall 5.1 h. research/data/unroll8/local/t15; specs/quadrec_s4.spec (mkspec.sh; = quadrec_s3.spec but
   for seed / SDF). Edge: job_edge.sh in the local scheduler (npnr_a18). Waiting for u8m: our horner s2 / iterative_sqrt s2 x8
   edges (u8edge_u8g 4 / 6), quadrec s4's edge (local), Dynamatic quadrec s2 / s3 / s4 x8 (u8rr 6, u8r 9 / 12), fold64 s2-4 x4 (local).
+### progress 11:52 (farm dynedge38_u8r task 12, Dynamatic quadrec s4 x8: **NO-RESULT at the 690-min stop** (rc 124, 0 oom_kill), 54 sweep rows saved; refiled to resume as **dynedge38_u8rs** (array 12, body byte-identical))
+- Saved sweep ($SHARED/local_parts/u8_v30/dynstate/u8_quadrec_s4): every period at or below 21215 ps FAILS; from 21240 to
+  21630 ps the META seeds disagree (e.g. 21290 PASS x3, 21315 PASS / FAIL, 21615 PASS / PASS / FAIL), so the edge is not yet
+  settled. The quadrec s2 refile (u8rr) resumed at 09:24 with 35 rows (resume.log); u8r task 9 (s3) resumed with 8.
