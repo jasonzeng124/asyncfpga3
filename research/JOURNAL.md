@@ -19780,3 +19780,18 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   50 / 88): they run as the evidence. **PREDICTION (before they end): FAIL (HANG) or the time limit, no PASS.**
 - Withdrawn unrun (all "waiting", checked): val_build_s4, val_dyn_s1-s4 -> research/data/validation/withdrawn/. Refiled
   without matrix, bodies byte-identical: val_build_s4m (22 tasks), val_dyn_s1m-s4m (21 each). README section "matrix".
+### progress 09:47 (validation, first farm rows: **17 of 17 finished non-expint builds PASS** (4 / 4 draws, rule clean, EQUIVALENT, rw=none from cache_val); **expint fails place-and-route on all 3 seeds so far** -- a design at the device's edge, on Dynamatic's side too)
+- val_build_s1-s3 (00e44cfee0), 20 of 72 tasks back: PASS on crcu8 s1-s3 (x2 + x4 on s1 / s3), test_memory_12 s1-s3 (+ x4 s1 / s2),
+  test_memory_18 s1 / s2, test_memory_10 s2 / s3, fibcall / usqrt / bit_count s2. Form pairs so far: crcu8 x4 faster
+  (lat_call_sum 864 vs 1152 / 1008 ns), test_memory_12 x4 slower (576 vs 378 / 360): suite_x4.sh's rule decides at assembly.
+- **expint s1 / s3 "PNR-TIMEOUT", s2 BUILD-FAILED (PNR FAILED).** s1 reproduced locally (vbuild.sh task 8, worktree at HEAD):
+  nextpnr (npnr_a18, 8eb763d9512916cd) aborts after placement, "Assertion failure: bel != BelId() (arch.h:924)" at router2
+  setup, 34 FFs with no CK sink wire (cells left unplaced). Synthesis: ~17.2k LUT cells (6019 LUT6_2 latch pairs, 1905 LUT6,
+  9275 LUT1-5; 4874 latch LUTs), 970 CARRY4, ~2.0k FFs on a part of 17.6k LUT sites: 72-98 % of the sites before packing.
+  Three 32-bit dividers' delay lines. Dynamatic's expint s1 also fails to place ("Unable to find legal placement", 56 % of LUT
+  bels, 66 / 80 DSP). Reading, if s4 agrees: expint does not fit the xc7z010 on either side -- a row, not a ratio.
+- **Harness label bug (not fixed: the flow is frozen for the validation):** build_bench.sh prints "per-seed timeout" when
+  pnr.log has no ERROR line, and suite_one.sh turns that into PNR-TIMEOUT -- but here nextpnr ABORTED after ~3 min (the limit
+  is 6 h). A crash is labelled a timeout. Fix after the validation: tell exit 124 (timeout) from a signal / abort.
+- Local check of val_dyn_a's wrapper to the end (task 76, fibcall s2 x4): status=OK EDGE 7990 ps x 132 cycles, negctl FAIL,
+  flip ok, 0 ERROR rows, 15 min; result kept in $SHARED/local_parts/val_dyn_a (the farm's val_dyn_s2m reruns it: a repeat).
