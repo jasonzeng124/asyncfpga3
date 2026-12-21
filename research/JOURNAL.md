@@ -19742,3 +19742,14 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 ### progress 08:12 (farm dynedge38_u8bfm task 10: **Dynamatic's iterative_sqrt s2 x8 edge 13890 ps x 819 cycles** at 48G -- 0 oom_kill, 0 ERROR rows; the 24G run's EDGE 27155 that its 64 oom_kills produced was wrong by 2x, as suspected)
 - Landed at research/data/unroll8/dyn_farm/u8b_iterative_sqrt_s2 (negctl FAIL, flip ok, 63 runs, 1 start of 42 min). Its x8
   pair waits on our side (u8edge_u8g task 6, still PENDING); assemble_u8m.sh unchanged: rule (2) 20 / 20, rule (3) PARTIAL 0.786.
+### progress 08:16 (validation, Dynamatic's side: **expint / xbingcd unblocked** -- an opt-in wide-argument host (dyn/wide_args.patch on 8acc13adfc's exp38.py / host38.py) passes their zero-delay RTL 15 / 15 and 13 / 13; default output byte-identical; the stride-2 control FAILS)
+- The limit was ours: exp38.py wrote 2 words per call and the host read call j at words 2j.. (wrap38.py's wrapper already holds
+  up to 8 argument registers). Patch: DYN38_WIDE_ARGS=1 -> N words per vec.hex line (N > 2) and the host's stride max(2, N).
+- Checks (build38.sh's steps 1-3 in a worktree at 8acc13adfc, /tmp/bot/scratch/wide_test.sh): on fill (2 words + an array)
+  and collatz64 (one i64), patched without the switch = 8acc13adfc's in every output (vec.hex, vec.exp, tcall, mem/,
+  dynsil_top.v, both host files) and in the RTL run's DYNRES lines; with the switch, only the host text differs and the
+  DYNRES lines (times included) are equal. expint / xbingcd: unpatched still refuses; patched + switch: RTL PASS 15 / 15 and
+  13 / 13, every echo ok, results = the C's (exp38's own cross-check with the estimator). **Control:** the wide vec.hex on
+  8acc13adfc's stride-2 host FAILS (expint right 1, hang 1; xbingcd right 1, hang 1).
+- vdyn.sh applies the patch (sha256 checked) only for the kernels in dyn/wide_args.txt (expint, xbingcd); the other 14 run
+  8acc13adfc's tools untouched. So Dynamatic's side covers 16 of 17 (modul64 refused by Dynamatic itself).

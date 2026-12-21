@@ -25,6 +25,16 @@ cd "$T8" || exit 0
   || { echo "status=FLOW-FAILED task=$TASK (cells/gls or research/tools/dyn38 is not dynedge38_c's 8acc13adfc)" > "$OUT/result.txt"; exit 0; }
 cells/verify/toolchain.sh >> "$OUT/toolchain.txt" 2>&1 \
   || { echo "status=FLOW-FAILED kernel=$K seed=$S (cells/verify/toolchain.sh at 8acc13adfc)" > "$OUT/result.txt"; exit 0; }
+# expint / xbingcd take 3 / 4 argument words; exp38.py's host format holds 2 -- our harness's limit, not Dynamatic's (the
+# wrapper, wrap38.py, takes up to 8). For the kernels of dyn/wide_args.txt only, dyn/wide_args.patch is applied here:
+# opt-in DYN38_WIDE_ARGS=1, N words per vec.hex line and the host's stride max(2, N); with 1-2 words the same vec.hex and
+# the same RTL run (fill, collatz64: every exp38 output and DYNRES line equal to 8acc13adfc's); a stride-2 host on the
+# wide file FAILS (the control). Every other kernel runs 8acc13adfc's tools unchanged.
+if grep -qx "$K" "$OLDPWD/research/data/validation/dyn/wide_args.txt"; then
+  git apply "$OLDPWD/research/data/validation/dyn/wide_args.patch" && sha256sum -c --quiet "$OLDPWD/research/data/validation/dyn/wide_args.sha256" \
+    || { echo "status=FLOW-FAILED kernel=$K seed=$S (dyn/wide_args.patch did not apply to 8acc13adfc's research/tools/dyn38)" > "$OUT/result.txt"; exit 0; }
+  export DYN38_WIDE_ARGS=1; echo "dyn/wide_args.patch applied, DYN38_WIDE_ARGS=1" >> "$OUT/task.txt"
+fi
 # a ported kernel's C (kernels/K, after 8acc13adfc): exp38.py's oracle compiles it; the tools and their tree ids are untouched
 if [ -d "$OLDPWD/kernels/$K" ] && [ ! -e "kernels/$K" ]; then cp -r "$OLDPWD/kernels/$K" "kernels/$K" || { echo "status=FLOW-FAILED (kernels/$K copy)" > "$OUT/result.txt"; exit 0; }; fi
 echo "nextpnr $(sha256sum "$TC"/openxc7/bin/nextpnr-xilinx | cut -c1-16)" >> "$OUT/task.txt"
