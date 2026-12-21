@@ -34,3 +34,10 @@
 - **x8 iterative_sqrt seed 1, full flow with tc/a21** (12:10 UTC):
   - PASS, draws 4/4, it 0 clean as sized (5 rounds, 1128 elements), EQUIVALENT, ffmux-clean.
   - lat_call_sum_ns 3882, sdf 27e61d61. P is NA: the flow has no event graph for u8 routes.
+- **x8 iterative_sqrt seed 3, with tc/a21** (12-21 12:09-16:2x UTC):
+  - It placed; a18 did not.
+  - Its in-place sizer ran five rounds: rule short 41 -> 19 -> ... -> 13 -> 1; 1121 elements; bench clock 83.79 MHz.
+  - Then the flow's CERET gate found a C-element return below 0 guarded (worst_guarded -9 ps, 2 negative;
+    ulink_n_falseResult_107) and moved to seed 1003. That is the flow's own re-seed, which also happens under a18
+    (e.g. v29's x4 lfsrfind s3: seed 3 -> 1003). It is not a placement failure.
+  - I stopped the run there: the rest is another placer seed, and the desktop's memory was at 5 GB.

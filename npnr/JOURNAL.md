@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **16:25 UTC 12-21: a21 seed 3 placed and sized; stopped at the flow's CERET re-seed** (memory at 5 GB).
+  - The two local x8 runs show the legaliser fix; research has READY.
+  - countloop study: on the x2 route's critical cycle the 12 inter-unit hops are 42 % of P. They cost ~390 ps even in
+    the same slice and ~610 ps at 3-10 CLBs.
+  - Bound if every hop were adjacent: 7-11 % of P; realistic a few %. The x4 route is next.
 - **12:10 UTC 12-21: READY a21 to research** (FOR-RESEARCH).
   - x8 iterative_sqrt seed 1 with a21: PASS, clean, EQUIVALENT, 3882 ns (v29's s1 row: 4068, x4). Under a18 that seed
     did not place.

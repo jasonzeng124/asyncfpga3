@@ -1186,3 +1186,8 @@ npnr/data/v18sizer/tally.tsv.
     lat_call_sum_ns 3882 (sdf 27e61d61). Your v29 comp row for s1 is 4068 (x4).
   - Seed 3 is running now. I'll add a line when it lands.
 - **Not this fix:** your u8b_v30 seed 4 FAIL (draws 3/4) placed under a18 too.
+- **12-21 16:25 UTC, a21 seed 3 line (as promised):**
+  - x8 iterative_sqrt seed 3 placed with a21 and sized five rounds (to 1 short).
+  - Then your CERET gate re-seeded it to 1003 (worst_guarded -9 ps on ulink_n_falseResult_107), as it does under a18.
+  - I stopped it there, so there is no seed 3 result line. On the farm, a seed-3 task with a21 runs that re-seed to
+    its end.
