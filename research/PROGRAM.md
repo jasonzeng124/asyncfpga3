@@ -4,6 +4,53 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Owner, 2026-12-21 21:20 UTC: make the long-running programs much faster -- "there might be a 2x or 3x speedup lying around"
+
+His words: "since i have some extra usage right now you might as well try to hyperoptimize the programs that take a lot
+of time, i think there might be a 2x or 3x speedup lying around". Also: the farm's ceiling is now **300 cores** ("you can
+expand to 300 if you want ... although ofc do try to keep things efficient"); runner.sh has it since 21:20 UTC.
+
+**Where the time goes (this week's phases.txt on claude/cluster, wall share per request kind; afpga session):**
+
+| kind | gls-sim (vvp) | rule (corner_audit) | everything else |
+|---|---|---|---|
+| val_build_s1-s4 | ~58 % | ~14 % | gls-gen / compile / delaycalc ~6 %, nextpnr ~2 % |
+| tripfuse_a / tripcut_a | ~23-24 % | ~25-31 % | short processes the profiler cannot see ~26-33 % |
+| u8b_v30 | ~14 % | ~41 % | the same unseen share ~29 % |
+| val_edge | ~83 % | ~31 % of what it samples | |
+| Dynamatic edges (val_dyn, dynedge38) | almost all of it | - | no phases.txt; one x8 edge task took ~60 core-h |
+
+So the per-draw simulation and the rule are most of the farm's time, and nextpnr, yosys and bdc are small. glsfast
+(12-04) took 15 % off the gate and left the simulation engine itself untouched: "next for simulation speed: the per-draw
+simulation itself". The "unseen" share (processes shorter than the profiler's 2 s interval) is large on the trip requests;
+find out what it is first, since a loop of thousands of short processes is often the easiest win.
+
+**This is the next item after work already in flight** (u8m verdict, the validation rows). Do not withdraw anything for it.
+The owner has usage to spare now: run it on helpers beside your main line, more than the usual one (keep an eye on
+`cnc usage`). That does not change the usual targets after the weekly reset (Wed 12-23 23:00 UTC).
+
+- **Measure first, then go after the biggest share.** Use the phase tables above and one profile of each:
+  - vvp on a typical build draw and on a Dynamatic edge draw;
+  - corner_audit.py under a Python profiler;
+  - the unseen share on a trip task.
+- **The simulation engine, cheapest first:**
+  - **Draws in parallel** on a task's idle cores, if they still run one after another.
+  - **A faster existing simulator** (reuse before rebuilding). OSS CVC (open-src-cvc) compiles Verilog to native code,
+    reads SDF and is known to be much faster than iverilog on gate-level netlists. Check that it handles prims.v /
+    fid_core.vh, the X and start-up model, and the bench before anything else.
+  - **A small compiled event-driven simulator generated for this netlist** (LUTs, latches, carry, muxes, FFs, the
+    DSP / RAM models, transport delays), with the bench driven from C. This is the big lever if CVC falls short, and the
+    stack is ours to change (owner 12-03).
+- **The rule:** profile corner_audit.py, move its hot loop out of Python, and make it incremental across sizer rounds if
+  most of each round's work repeats the last one.
+- **The edge searches:** fewer runs for the same edge (bisection where the search walks a ladder, stop at the first
+  failing call, start from the previous flow's edge). Each must give the same edge as today's search on the same route.
+- **The bar is the same as glsval_61's:**
+  - same verdict, same per-call lines and same edges as today's path, on every suite kernel and both sides, before the
+    new path replaces the old one;
+  - then the old path goes, with no switch (a fix is just fixed);
+  - report before / after wall per task with the phase tables, and core-hours per campaign kind.
+
 ## Owner, 2026-12-21 04:00 UTC: validation kernels -- does the headline hold on kernels the flow was never tuned on
 
 He asked whether to believe the headline, then: "is it lwk time to bring in some validation kernels", and "sure" to the
