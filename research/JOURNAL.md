@@ -19885,3 +19885,11 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   though x8 ships by the build's rule (3828 < 3876 at ship). Rule (2): 20 of 21 shipping pairs (95 %; needs 80 %): holds.
 - assemble_u8m.sh: form-matched 0.782 (needs <= 0.804), faster form 0.825; still PARTIAL: ours horner s2 / quadrec s4
   (local edges), Dynamatic quadrec s3 / s4 x8 (u8r task 9, u8rs) and fold64 s2-4 x4 (local), + v30's digitsum s1.
+### progress 17:30 (u8m: **Dynamatic quadrec s3 x8 stopped at the time limit again** (u8r task 9: NO-RESULT rc 124, its 3rd start, 11.5 h); **refiled to resume as dynedge38_u8rt**; validation: 7 of our edges landed, the farm's crcu8 s1 x4 = the local check)
+- quadrec s3 x8 saved sweep: 43 rows (last 15:49 UTC; the share's ls shows local time, UTC-5): every period 21595-36090 ps
+  PASSES at META 0; META 1 FAILS at 21195 and 21445-21570 but PASSES at 21245 (the META-seed disagreement s2 / s4 also
+  show); the META-1 runs at 21595-21650 were in flight (~2 h each, ~7300 s per run in sweep.tsv). The wrapper resumes them
+  if the rebuilt route has the same fasm / sdf md5, as u8rr did for s2. quadrec s4 (u8rs) is running (62 rows, saving).
+- Validation, ours (status, lat ship -> edge ns): edn_fir s2 EDGE ke 417696 -> 409152; crc32buf s1 EDGE ship 24000, s3 EDGE
+  ke 24648 -> 24060; crcu8 x4 s1 EDGE-AT-FLOOR 864 -> 720 (**= the 15:3x local check: same rung, lat, runs**), s4
+  EDGE-AT-FLOOR 720; test_memory_10 s1 / s2 EDGE ke 996 -> 960. All 5 val_edge requests are on the farm (b2 since 17:19).
