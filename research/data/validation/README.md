@@ -161,3 +161,23 @@ divides to 32 bits and keeps every 64-bit value, multiply and add. Its vectors a
 answers equal the as-written C's (checked on the host with 64-bit divides), so on the test inputs it computes the original
 function. The row stays in the set with this change stated; its PREDICTION (0.40, written assuming 64-bit dividers) is
 not revised.
+
+## The 21 on today's flow, before any route (2026-12-21)
+
+| kernels | frontend (HEAD's bdc/frontend.sh) | bdc | RTL |
+|---|---|---|---|
+| the 12 public kernels | ok, no lsq | emits | PASS (port.md) |
+| test_memory_10, test_memory_18, if_loop_3 | ok, no lsq (= cloud/fixtures) | emits | test_memory_10 / 18: tree_cov's; if_loop_3: PASS 10 / 10 on new vectors (vec/) |
+| test_memory_12 | ok, no lsq; HEAD unrolls it x2 (cloud/fixtures still holds the rolled form tree_cov built) | emits | - |
+| matrix | ok, no lsq | emits | open: HANG at the default 400 us batch window (one 27000-MAC call); rerun with an 8 ms window |
+| test_constant_array | ok, no lsq | **refused**: bdc's parser has no `handshake.ram` (the constant array as a ROM) | - |
+| matvec | ok, no lsq | **refused**: m[100][100] is 16384 words of address space, one bd_mem is 1024 | - |
+| complexdiv, external_integration | **refused** by Dynamatic's frontend ("Not implemented llvm intrinsic function handling"), so neither side builds them | - | - |
+
+So 17 kernels go to the routed comparison, 4 are refusal rows. One asymmetry, stated: crc32buf's port passes its CRC table as
+an argument (this README's rule for globals a pool-B function reads), which avoids the handshake.ram that refuses
+test_constant_array as written; pool-A tests are never changed.
+
+The forms the flow will try by measurement (fixtures/, genfx.sh; kept only where they differ from x2): x4 on fibcall,
+usqrt, crcu8, edn_fir, test_memory_12, matrix; p8 on bit_count; x8 (if u8m is adopted) on fibcall, usqrt, crcu8 (edn_fir,
+test_memory_12 and matrix's x8 are byte-identical to their x4).
