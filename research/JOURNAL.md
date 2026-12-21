@@ -19947,3 +19947,19 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   same batch, and a failure there would put the edge above 21620. **So these rows' edges may be too LOW** (Dynamatic too
   fast: against us, and against u8m's rule (3)). The helper is listing every missing run per task; the fix is to run
   them (same route, same tools) before the u8m verdict uses these rows. val_dyn_pr (prime) uses the same resume path.
+### progress 22:22 (resume gap: **a fix written and under test** (research/tools/dyn38c/edge38_cache.patch, not committed yet): a resumed Dynamatic edge search now replays from the ladder with the saved rows as a cache)
+- The fix: with DYN38_RESUME=1 every saved row is a cache entry and the search restarts at the top of the ladder with an
+  empty sweep.tsv; a (period, META) the cache holds is copied, anything else is run. So edge_of / failed_any see only
+  the rows this search asked for: a resumed search makes the uninterrupted one's runs. Seeding (DYN38_SEED_ROWS, used only
+  if the rebuilt route's five STA columns equal the seed's edge.txt) lets a verification task start from a farm result.
+  The flip control's log is rerun if absent and must give the cached row. Without DYN38_RESUME nothing changes.
+- Tests so far: stub harness (fake verdict tables, the real edge38.sh logic): without resume the patched script = 8acc13adfc's
+  on 8 / 8 tables (same sweep.tsv byte for byte, same edge.txt); resumed from k rows = the uninterrupted search on 10 / 10
+  kill points so far (and after 3 starts, 10 / 10); **8acc13adfc's resume differs on 6 of those 10** (the control can
+  fail). Real fibcall (local x2 build, interrupted mid-window at 30 rows): the patched resume makes exactly the 8 runs
+  the replay lists (6980 / 7000 m1, 6880-7000 m2); the uninterrupted reference is still running.
+- Verification request dynedge38_u8v (quadrec s2 / varshift s3 / quadrec s3, seeded from the landed farm rows) is written
+  and in its local check (varshift s3 rebuilding); filed only after that check.
+- Also resumed with 8acc13adfc's semantics and still running: quadrec s4 x8 (u8rs/12, farm, from 54 rows) and fold64
+  s2 / s3 / s4 x4 (local, from 20 / 4 / 4 rows). Each is replayed when it lands (missing runs above FIRST_FAIL -> verify).
+  val_dyn_pr (prime) started without saved rows: exact unless refiled; a refile now gets the patch through vdyn.sh.
