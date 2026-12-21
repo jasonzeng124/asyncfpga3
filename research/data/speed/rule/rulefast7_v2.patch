@@ -1,0 +1,79 @@
+diff --git a/research/tools/ca_fast.py b/research/tools/ca_fast.py
+index d5317ddff6..a5340e92a3 100644
+--- a/research/tools/ca_fast.py
++++ b/research/tools/ca_fast.py
+@@ -777,6 +777,28 @@ def install(T, skew, ca):
+         lambda timing, back, confine, links, srcs: (_fp_timing(timing), fp_back(back), confine, tuple(links),
+                                                     fp_small(srcs)), None, prints=True)
+ 
++    def guard_key(g):          # rulefast7: a guard function by what it computes -- its code, its closure's values
++        code = getattr(g, "__code__", None)
++        if code is None or getattr(g, "__defaults__", None) or getattr(g, "__kwdefaults__", None):
++            return None
++        try:
++            vals = tuple(c.cell_contents for c in (g.__closure__ or ()))
++            hash(vals)
++        except (TypeError, ValueError):
++            return None
++        return (code, vals, getattr(T, "SLACK", None))
++
++    def ck_key(timing, srcs, late_pins, early_pin, guard_of, confine=None):
++        gk = guard_key(guard_of)
++        if gk is None:
++            return None
++        return (_fp_timing(timing), fp_small(srcs), fp_small(late_pins), early_pin, gk, confine)
++    # rulefast7: rule A's pairing per site (tighten.main calls check / check_bundled by their module names): a
++    # composite of the walk tables it reads, as upstream_data_lag; a forked run reuses the base run's result while no
++    # table it read holds a changed pin
++    T.check = memo_weight("check", T.check, ck_key, None)
++    T.check_bundled = memo_weight("check_bundled", T.check_bundled, ck_key, None)
++
+     def sw_key(we, stops, binc, feed, launch, longest, term=None, floor=None, fhit=None):
+         if floor is not None or fhit is not None:
+             return None
+diff --git a/research/tools/corner_audit.py b/research/tools/corner_audit.py
+index 9f02d454bc..ccfb6f1ee4 100644
+--- a/research/tools/corner_audit.py
++++ b/research/tools/corner_audit.py
+@@ -480,21 +480,37 @@ def rule_a_from_link(T, skew, sdf):
+             unc = []
+             if ups and os.environ.get("CA_MUX_PEERS") != "0":
+                 conf = region
+-                unc = [p for p in peers if not any(p in timing.late(s, conf) and tail in timing.early(s, conf)
+-                                                   for s in srcs)]
++                # each table looked up once per site (rulefast7): the same distinct calls, first made in the same order
++                lt_, et_ = {}, {}
++
++                def late_(s):
++                    if s not in lt_:
++                        lt_[s] = timing.late(s, conf)
++                    return lt_[s]
++
++                def early_(s):
++                    if s not in et_:
++                        et_[s] = timing.early(s, conf)
++                    return et_[s]
++                unc = [p for p in peers if not any(p in late_(s) and tail in early_(s) for s in srcs)]
+             if not unc:
+                 if os.environ.get("CA_DEBUG_FOREIGN"):
+                     with open(os.environ["CA_DEBUG_FOREIGN"], "a") as dbg:
+                         print("A' not tried at %s: %s" % (parent, "no upstream link" if not ups else "common source"), file=dbg)
+                 return None                            # common-source pairing: tighten's A is already exact
+             peers, partial = unc, True
+-        inside = lambda p: any(T.pin_split(p)[0] == r or T.pin_split(p)[0].startswith(r + ".") for r in region)
++        def inside(p):
++            i = T.pin_split(p)[0]
++            return any(i == r or i.startswith(r + ".") for r in region)
+         # a source outside the region that reaches a peer WITHOUT crossing one of the links' latches would launch
+         # data this measurement does not see: then keep tighten's A
+         # (an outside combinational source -- logic fused between the link and the cell -- is fine when everything
+         # that drives it is itself one of the region's storage nodes, which the walk crosses)
+         def foreign(s):
+-            if inside(s) or T.is_const(s) or not any(p in timing.late(s, region) for p in peers):
++            if inside(s) or T.is_const(s) or not peers:
++                return False
++            lt = timing.late(s, region)     # rulefast7: one lookup per source, not one per peer
++            if not any(p in lt for p in peers):
+                 return False
+             return s in stops or any(not inside(x) for x in T.starts_reaching(back, s, stops))
+         if any(foreign(s) for s in srcs):
