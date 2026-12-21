@@ -19560,3 +19560,9 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   toolchain.sh passed, board_rebuild in lane2 after 80 s; stopped by session id, worktree removed. PREDICTION: lat_edge / lat_ship
   0.90-0.98; below our v30 x4 edge 3324 by 3-12 %.
 - u8b 17 (iterative_sqrt s4 x8 replay route): still in trim's audits at 02:23 (4 h in); no draw yet.
+### progress 02:43 (**iterative_sqrt s4 x8's X failure reproduces locally**: same route (sdf fb9daeec), draw 10403 all-X again, 10401 / 10402 / 10404 PASS 12 / 12 with the farm's cycles; replaying 10403 with a VCD of every kernel net)
+- u8b 17 (local, npnr_a18 8eb763d9512916cd, worktree at 5582a3614d = the farm's commit's tools): draws 10401 / 10402 / 10404 PASS 12 / 12,
+  755 / 735 / 774 cycles (= the farm's); draw 10403 "ValueError: invalid literal for int() with base 16: 'X'", every BENCHRES field X
+  from batch 0, as on the farm. So it is deterministic in the model, not a farm fault.
+- Replay: bench_gate_m50.sh on a copy of the route (/tmp/bot/xtr), K = 10403, GATE_RUNTS=1 as the draw, plus a PS_MON_GEN hook (a new
+  script outside the repo: $dumpvars(1, tb_ps.dut) from 0 to 3.3 us, then $finish) to find the first kernel net that goes X.
