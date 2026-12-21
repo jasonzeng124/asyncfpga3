@@ -19936,3 +19936,14 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   s1-s4 360 (s3 396 -> 360), test_memory_18 s1-s4 912-960; usqrt x4 s1 0.96, s2 0.89, s3 0.84 (d16), s4 0.79 (d25);
   xbingcd s1 0.94, s2-s4 0.86-0.89.
 - Left: prime s2, ns_search s2 / s3 (a1), ns_search s4 (c1). No ratio before they land.
+### progress 21:54 (speed item: **the edge-search replay is done** (helper; research/data/speed/search/): today's searches replay exactly on 350 / 354 Dynamatic and 966 / 966 of our recorded tasks; **no exact search change saves more than ~17 % of Dynamatic's or ~3 % of our search cost, so the 2-3x must come from the simulator**; a **resume gap** found in 3 resumed Dynamatic x8 edges)
+- Floors: Dynamatic 539 of 647 vvp core-h, ours 7611 of 7876 runs. Exact and worth it: Dynamatic's refinement window
+  walked top down (-9 % core-h, -15 % latency; x8 -24 %); stopping a run at its first failing call / batch (ours ~17 %
+  of simulated time: a hung batch runs to its timeout). Not exact: bisection (non-monotone outcomes on 4-42 tasks), META
+  1 / 2 on the candidate only (9-11 lower edges), a start from the previous flow's edge.
+- **Resume gap:** the 3 resumed tasks (u8r/8 varshift s3, u8rr/6 quadrec s2, u8rt/9 quadrec s3) are not what an
+  uninterrupted search would have run. quadrec s3: META 1 at 21595-21650 was in flight at the stop; after the resume only
+  21595 m1 (FAIL) and 21620 m1 / m2 (PASS) ran, 21645 / 21650 never ran META 1 -- an uninterrupted search ran them in the
+  same batch, and a failure there would put the edge above 21620. **So these rows' edges may be too LOW** (Dynamatic too
+  fast: against us, and against u8m's rule (3)). The helper is listing every missing run per task; the fix is to run
+  them (same route, same tools) before the u8m verdict uses these rows. val_dyn_pr (prime) uses the same resume path.
