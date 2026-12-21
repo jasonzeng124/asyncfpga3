@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **07:54 UTC 12-21:** a20's A/B complete: 1.007 over 48 / 48 (DROPPED stands).
+  - **np_build_a21 filed:** it builds a21 at $SHARED/npnr/tc/a21 and deletes $SHARED/npnr/tc/a20. Gate: a18's
+    proof route to the byte, sdf 27c6fabb.
+  - The local x8 flow on seeds 1 / 3 with a21 is running.
 - **07:42 UTC 12-21: a21, research's DSP legaliser ask, fixed locally.**
   - x8 iterative_sqrt (16 three-DSP cascades on two 40-site columns) failed at seeds 1 / 3, reproduced.
   - The strict legaliser now scans for the nearest free fit (else packs the type's chains) where it used to error.

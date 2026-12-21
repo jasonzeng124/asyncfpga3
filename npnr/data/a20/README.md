@@ -112,3 +112,7 @@ That is roughly a fifth to a quarter of each kernel's link C nodes. Arbiter-stat
   - the screen, repro.sh and this table.
 - **For research:** on lfsrfind and varshift, the x4 search's link-set pick is a discrete draw on the it 0 route, worth
   up to 40 % per seed (FOR-RESEARCH 12-21).
+
+## Final (12-21 07:54 UTC, 48 of 48): a20 / v29 geomean 1.007 over 12 kernels x 4 seeds; all PASS-clean. Verdict unchanged.
+- The last two tasks: fold64 s1 0.975, varshift s1 1.073 (x4 both arms).
+- Per kernel: fold64 0.982, varshift 0.958; the rest as in the table above.
