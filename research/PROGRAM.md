@@ -4,6 +4,39 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Owner, 2026-12-21 04:00 UTC: validation kernels -- does the headline hold on kernels the flow was never tuned on
+
+He asked whether to believe the headline, then: "is it lwk time to bring in some validation kernels", and "sure" to the
+method below. It comes after the u8m verdict, which is in flight; do not withdraw anything for it.
+
+**Why.** Every flow change since v16 (x4 / p8 / u8 by measurement, trip fusion, the lap cut, the fusion caps, ...) was
+adopted by measuring the same 37 headline kernels, so the headline is scored on the set it was tuned on. The table also
+leans on a few kernels: v30's geomean is 0.829 but its median is 0.981 (19 faster, 18 slower); without share_test_2 it
+is 0.866, and without the four biggest wins (share_test_2, horner, ipow, iterative_sqrt) 0.943. A held-out set says how
+much of the gain is the suite.
+
+- **Choose the set before building any of it, and commit the list first:** kernel, source, why it is in, and that no
+  flow decision has measured it (check the journal and the suite lists).
+  - Sources: Dynamatic's own integration tests that are not among the 37 and never entered an A/B; then public suites
+    the frontend takes (PolyBench/C, MachSuite, CHStone, ...), changed only as far as the frontend needs, each change
+    stated.
+  - About 20 kernels, with tight single loops, memory kernels and multi-block kernels in about the headline's
+    proportions, chosen by kind, not by any result.
+  - A kernel that the frontend or either back end refuses stays in the list with its reason; never drop one silently.
+- **A PREDICTION before any result:** the set's geomean and median, and which kernels will be above 1.5x.
+- **Freeze the flow** at the version current when the list is committed.
+  - The choices the flow makes per kernel by measurement at compile time (x4 / p8 / u8) are part of the flow and run as
+    they would on any new kernel.
+  - Nothing is adopted, tuned or changed because of a validation kernel's result, and the validation kernels never
+    join suite_x4.sh, an A/B or an adoption rule.
+  - A bug the set exposes is fixed like any bug; then rerun the affected rows on the fixed flow and report both results.
+- **Measure exactly as the headline:** both sides at the GLS edge, measured band, 4 seeds, the same input, plus the
+  column against Dynamatic's faster form.
+  - Report the geomean, the median, the count faster / slower, the kernels above 1.5x, and the geomean without the four
+    biggest wins, for the set and for the 37 side by side.
+- **Report whatever comes out,** as its own table beside the headline, never merged into it. If it differs from the 37,
+  that difference is the finding. Later flow versions rerun our side on it, as for the headline, and are never tuned on it.
+
 ## Owner, 2026-12-10 18:05 UTC: farm requests -- set `time` and `cores` from what the tasks have really used
 
 Routine housekeeping, nothing urgent, and nothing to redo: it applies to the requests you file from now on. (Written by the
