@@ -20037,3 +20037,10 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
     check refusing, as it must.
   - The check moves to the 175 routes v30 actually ships: ours_v30.tsv's specs plus the u8m x8 specs. Local check
     running; the request is filed only if it passes.
+### progress 23:50 (u8m: **ours horner s2 x8 landed: EDGE d7** (lat 4044 -> 3636 ns, 0.899; d8 FAIL as above, d7 META 1 / 2 PASS); rule (2) 21 / 22, rule (3) **0.781 PARTIAL**)
+- Landed into research/data/unroll8/edge_local/horner_s2/, with d8's STOPPED.txt and run_replica.log.
+  research/tools/headline38/assemble_u8m.sh rerun.
+- Still out:
+  - ours: quadrec s4 (local; d7 / d8 running);
+  - Dynamatic: quadrec s4 x8 (u8rs/12, farm) and fold64 s2-s4 (local);
+  - the three verification reruns (dynedge38_u8v). These can only move Dynamatic's edges up, so rule (3) can only fall.
