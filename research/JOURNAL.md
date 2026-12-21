@@ -19819,3 +19819,7 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   Its 12 answers = kernels/crcu8/vec.exp; exp38.py checks them against the estimator's C run.
 - Local, the fixed vdyn.sh (working tree over a HEAD worktree) to the RTL verdict: crcu8 s1 x2 12 / 12, crcu8 s1 x4 12 / 12,
   test_memory_10 s1 7 / 7, if_loop_3 s1 10 / 10, test_memory_12 s1 x4 3 / 3 -- all PASS.
+### progress 12:23 (farm u8edge_u8g task 4, **our horner s2 x8 edge: TIMEOUT at 12 h, no result** (run_baked.vvp 32627 s of 42918 s sampled; horner s4's took 3.0 h); rerun **locally** (job_edge.sh, 24-h limit), started 12:23 at cc08fab6b0, npnr_a18 8eb763d9512916cd)
+- edge_task.sh has no resume and no per-run wall limit (quadrec s1's local edge lost 6.9 h to one stalled rung); a farm refile
+  would meet the same 720-min cap. Local queue now: quadrec s4 (since 10:43), horner s2. u8m still waits on those two,
+  u8g task 6 (iterative_sqrt s2, farm), Dynamatic quadrec s2 / s3 / s4 x8 (u8rr, u8r 9, u8rs) and fold64 s2-4 x4 (local).
