@@ -48,4 +48,14 @@
 ## Sized pair (18:34 UTC, one arm at a time: seq_ip.sh)
 - **base_ip** (tc/x34 + nextpnr's sizer): sdf **254909f6**, P **16166**, EQUIVALENT. That is research's v29 route,
   reproduced exactly (sizer CLEAN after 5 evaluations, 710 -> 509 elements). The first half of the prediction held.
-- **cw8_ip** (tc/cw, weights): running from 18:33 UTC.
+- **cw8_ip** (tc/cw, weight 8 on the 14 nets): sdf 48dfc394, **P 15359 (-5.0 %)**, EQUIVALENT; sizer CLEAN after 4
+  evaluations, 521 elements.
+- **Call latency, which research's comp_ab rule judges:** 2460 -> **2400 ns (-2.4 %)**. That is the sum over the 10
+  bench batches of latmax x 12 ns (pc_worst.txt).
+- **Mechanism:** the weight did shorten its arcs. The 7 of the 19 reference cycle arcs still present in cw8_ip carry
+  2442 ps of wire, and the reference cycle had 9761. But the critical cycle moved to other far hops: ucond_br20 and
+  n59__0_u_req, three hops of more than 10 CLBs at 873 ps.
+- **Reading:** one sample. v29's own four seeds spread 2370-2538 ns in latency (+-3.5 %). a20 against v29 moved one
+  seed 7 %.
+- **Next (running 19:25 UTC):** seeds.sh pairs at placer seeds 2, 3 and 4, each weighted on its own base route's
+  critical cycle. Prediction: mean P -1..-5 %, mean latency 0..-3 % over the four pairs.

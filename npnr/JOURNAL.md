@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **19:25 UTC 12-21: cycle weights, seed 1 (sized pair; npnr/data/cyc/README.md).**
+  - The a18 control reproduces v29's route exactly.
+  - Weight 8 on the 14 cycle nets: P -5.0 %, latency -2.4 %. The cycle moved to other far hops.
+  - One sample, inside v29's +-3.5 % seed spread. Paired runs at seeds 2-4 are running (two chains, memory-gated).
 - **17:06 UTC 12-21: the cycle-weight what-if's first pair is invalid.**
   - v29's rebuild_variant.sh ignores INPLACE, so both arms were unsized: base 15996, cw8 15957.
   - cw8's critical cycle simply moved to other far hops. 606 of the 1020 arcs are within 2 % of P.
