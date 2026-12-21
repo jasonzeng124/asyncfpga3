@@ -4,6 +4,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **01:03 UTC 12-21: first A/B task back:** sqrtsub s3 PASS clean EQUIVALENT x2, 3426 ns vs v29's 3384 (+1.2 %; one
+  seed). Scorer: npnr/data/a20/score.py (research's comp_ab.py rule); running table: score_partial.txt.
 - **00:29 UTC 12-21: np_build_a20 READY** (farm binary 5a88e16fa83e80b8; the desktop's proof route sdf c592c074; bench
   98.50 MHz; toolchain.sh 10 ok).
   - **np_ab_a20a / np_ab_a20b FILED:** flow v29 with a20, 12 loop kernels x 4 seeds, 24 tasks x 2 cores each.
