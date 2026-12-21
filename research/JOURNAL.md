@@ -19767,3 +19767,8 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 - README "Which flow": the plan change of 07:54 written into the section (x2 / x4 / p8 rows are the same under either u8m
   verdict; x8 rows on fibcall / usqrt / crcu8 only if u8m passes).
 - Our edges follow the builds (an edge request on the rows that ship); the faster-form column comes from the same rows.
+### progress 08:25 (validation requests **refiled per seed**: val_build_a / val_dyn_a waited for 192 / 200 free cores and were withdrawn unrun -> val_build_s1-s4 (24 tasks, 2 cores: 48 each) and val_dyn_s1-s4 (23 tasks, 4 cores: 92 each); bodies byte-identical)
+- The farm runs floor(200 / cores) of a request's tasks at a time and submits a request only when that many cores are free:
+  96 x 2 and 50 x 4 could not start beside u8r / u8rr / u8g (~36 cores held, for up to ~12 h more). Both still said
+  "waiting" at the withdrawal; the files are in research/data/validation/withdrawn/. Per-seed requests (each a complete
+  seed: 17 x2 lines + the 7 form lines of tasks_*.txt; modul64 not on Dynamatic's side) fit the free cores in order.
