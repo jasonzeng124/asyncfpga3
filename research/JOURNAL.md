@@ -19665,3 +19665,7 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 - Rebuilt sdf = the spec's, no oom_kill; EDGE d3, ship 3336 -> 3084 (0.925), cycles 666 -> 625, 9 runs, nextpnr 8eb763d9512916cd.
   research/data/unroll8/farm/edge_twoloops_s2. u8g task 4 (horner s2) still running (7.1 h); task 6 (iterative_sqrt s2) shows
   PENDING again (requeued on the farm, not refiled).
+### progress 07:31 (farm u8edge_u8h: our **twoloops s3 x8 edge 3060 ns (-7.9 % vs x4 3324)**; **twoloops' u8m row complete on 4 seeds: 0.812** form-matched (v30 x4 pair 1.369); rule (2) **20 / 20**)
+- Rebuilt sdf = the spec's, no oom_kill; EDGE d2, ship 3264 -> 3060 (0.938), cycles 654 -> 620, 9 runs, nextpnr 8eb763d9512916cd.
+  PREDICTION (edge / ship 0.90-0.98; 3-12 % below the x4 edge): both inside. Pair with Dynamatic x8 4138: 0.740.
+  research/data/unroll8/farm/edge_twoloops_s3. assemble_u8m.sh: PARTIAL (3 of ours, 6 of Dynamatic's rows) 0.786.
