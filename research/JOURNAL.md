@@ -19868,3 +19868,12 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   ladders run on. A first launch took the job's JOBS=16 (J 16): killed by process group at once, rerun with J 2.
 - PREDICTION (in the requests): every task EDGE / EDGE-AT-FLOOR, no REBUILD- / SHIP-FAILED, none at the limit; edge / ship
   as the headline's (median 0.94). Risk written down: prime / ns_search edges may need 6-10 h (no resume in edge_task.sh).
+### progress 16:08 (validation, ours: the **last 3 builds landed** -- crc32buf s4 PASS 29496, ns_search s4 PASS 178524, edn_fir s3 x4 PASS 381216 (< x2 429744: x4 ships); **val_edge_c1 FILED** (edge_tasks.txt lines 58-60); the local edge checks ended)
+- vspecs.sh rerun on val_build_s1-s3 / s4m: the 3 new specs added, every earlier spec byte-identical (git: no change).
+  Ours now has all 60 shipped routes in edge_tasks.txt (15 kernels x 4 seeds); no build of ours is left but matrix s3 x4
+  (the 08:40 prediction's evidence, running).
+- The two local checks of vedge.sh (12-21 15:3x entry), to the end: crcu8 s1 x4 EDGE-AT-FLOOR d4, lat 864 -> 720 ns (ratio
+  0.833, d4 PASS at META 0 / 1 / 2, 9 runs); test_memory_12 s1 x2 EDGE d1 (first fail d2), lat 360 = ship (7 runs). The farm
+  runs the same two (tasks 26, 42): they are this filing's farm-vs-local check.
+- assemble_val.sh (committed) dry run: on the 37 it reproduces the headline (0.829; 0.943 without its 4 biggest wins);
+  Dynamatic's expint is BUILD-FAILED on 4 / 4 seeds as well (placement), so neither side builds expint.
