@@ -44,3 +44,8 @@
   So weighting one cycle's nets may only hand the bound to the next.
 - **The rerun:** a copy, rebuild_variant_ip.sh, adds board_rebuild.sh's sizer variables. Prediction: base_ip =
   254909f6 / 16166, and cw8_ip -2..+2 %.
+
+## Sized pair (18:34 UTC, one arm at a time: seq_ip.sh)
+- **base_ip** (tc/x34 + nextpnr's sizer): sdf **254909f6**, P **16166**, EQUIVALENT. That is research's v29 route,
+  reproduced exactly (sizer CLEAN after 5 evaluations, 710 -> 509 elements). The first half of the prediction held.
+- **cw8_ip** (tc/cw, weights): running from 18:33 UTC.
