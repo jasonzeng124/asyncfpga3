@@ -19919,3 +19919,12 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 - u8m still waits on: ours horner s2 (local, last rung logged d7 PASS 16:20) and quadrec s4 (local, d4 PASS 20:35);
   Dynamatic quadrec s4 x8 (u8rs, farm) and fold64 s2-4 x4 (local: 73 / 64 / 56 sweep rows). The node's load is ~62 on
   16 CPUs, so the local runs are slow.
+### progress 21:31 (**owner's new item read** (PROGRAM 2026-12-21 21:20 UTC: make the long-running programs 2-3x faster; farm ceiling 300 cores): rebased onto it; **measurement started on 4 helpers** beside the in-flight work (u8m, validation), nothing withdrawn)
+- Usage at 21:2x: 44 % of the week at 70 % of it (2.1 days left), so the 4 helpers are within the week. Each works only in
+  /tmp/bot/speed/{vvp,cvc,rule,search} on copies (never in the live edge / dyn dirs, never committing), at most 3 cores, by
+  the owner's order "measure first": (1) vvp: where a GLS run's time goes (ours: quadrec s4's ship judge; Dynamatic: a
+  fold64 period run) and where a task's cores sit idle; (2) OSS CVC on our bench, identical BENCH / RUNT / MEMPORT / RAMB18
+  lines as the bar; (3) corner_audit.py under cProfile and the repeat fraction across sizer rounds (ruleval.sh as the
+  bar); (4) a replay of today's edge searches (dyn38's period sweep, ouredge's ladder) on every recorded farm task:
+  runs each alternative policy (bisection, previous edge as start, fewer META checks) would need, and whether its edge is
+  today's on every task.
