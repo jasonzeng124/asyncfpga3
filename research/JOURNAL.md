@@ -19725,3 +19725,16 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   harness's limit, not Dynamatic's, so dropping them would bias the set by a tool. Plan: an opt-in stride in host38 / exp38
   (the routed wrapper already sizes its argument registers from the kernel), checked byte-identical by default on 2 headline
   kernels, as WRAP38_PORTB was; their 8 Dynamatic tasks are filed after it. Until then they are open, not refused.
+### progress 08:10 (validation memo: **formal's passes prove nothing on any of the 17 x2 fixtures** -- every row `none`; and **formal's importer cannot read HEAD's bdc** since c42537904d (flow v29), so the live AUTO_PROVED_RW=1 mode would drop 4 of the 8 proved rewrites today; the flow's cache mode is unaffected)
+- research/data/validation/autorw/cache_val.tsv = cache_v11.tsv byte for byte + 17 x2 rows (helper, made as cache_v11's: formal
+  5b4c68912's census passes, then A34's translation-validated move at cf2aca89f) + 10 form rows asserted none (x4 / p8 / x8,
+  the headline's precedent). The helper first reproduced the committed memo: census 56 / 56 rows equal with the census
+  commit's bdc (8 PROVED outputs byte-identical), brhash / nested PROVED by A34's move with byte-identical outputs.
+- (a) matched nothing on the 17. (b) edited 8 and proved none of them -- formal's C reader (cfront) cannot read their C (array
+  parameters, uint64 / short / long, 2e6): "not proved" = not checked, not a counterexample. The other 9 had no test the
+  move accepts. So the validation kernels build with no proved rewrite, as 22 of the headline's 30 x2 kernels do.
+- **Importer break (negative result, for the formal side):** formal's mlir2lean.py stops with KeyError 'b' on HEAD's bdc
+  (a binary op with one port in bdc's fusion plan), bisected to c42537904d (trip fusion as code; 6ae9ecda73 imports). With
+  HEAD's bdc the census gives 52 / 56: collatz, collatz64, twoloops, varshift refused. A new kernel's memo rows must be
+  made with an older bdc (as here, fc64d03dcb / eb22cf39e), and AUTO_PROVED_RW=1 (live) is not usable on v29+. Details:
+  research/data/validation/autorw/README.md.
