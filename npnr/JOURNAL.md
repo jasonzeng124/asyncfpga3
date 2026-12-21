@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **09:29 UTC 12-21: np_build_a21 READY** (farm binary e5015ac1c00ecc25): it rebuilds a18's proof route to the byte (sdf 27c6fabb,
+  91.02 MHz). $SHARED/npnr/tc/a20 is deleted.
+  - Waiting on the local full x8 flow, seed 1 (sizer round 3 of an x8 route, ~30 min a round). Seed 3 follows it,
+    one x8 flow at a time for memory. Then READY to research.
 - **07:54 UTC 12-21:** a20's A/B complete: 1.007 over 48 / 48 (DROPPED stands).
   - **np_build_a21 filed:** it builds a21 at $SHARED/npnr/tc/a21 and deletes $SHARED/npnr/tc/a20. Gate: a18's
     proof route to the byte, sdf 27c6fabb.
