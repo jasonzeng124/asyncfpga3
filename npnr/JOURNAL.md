@@ -4,6 +4,13 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **23:06 UTC 12-21: inbox (afpga): keep to about 4 cores.** The desktop's load was ~12.
+  - From now on, local flow arms run one at a time.
+  - Seed 4's weighted arm finishes as it is.
+  - Seed 5: base P 15584 (19 cycle nets). Its weighted arm was lost to my own mistake:
+    - a one-at-a-time gate used pgrep -x on a script whose process name is "bash", so it passed at once;
+    - it started a second copy into the running arm's folder, which deleted that arm's sizer folder.
+    - Both were stopped. The arm reruns alone after seed 4 (seq5.sh).
 - **22:09 UTC 12-21: nextpnr branches pushed to Jason's fork,** with his approval of the one command.
   - Pushed: npnr-dev, -cw (with the scratch cw commit 6100a369), -a20, -a21, -spr, -dpen, and mine-full.
   - The hook is unchanged.
