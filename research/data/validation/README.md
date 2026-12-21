@@ -188,3 +188,14 @@ test_constant_array as written; pool-A tests are never changed.
 The forms the flow will try by measurement (fixtures/, genfx.sh; kept only where they differ from x2): x4 on fibcall,
 usqrt, crcu8, edn_fir, test_memory_12, matrix; p8 on bit_count; x8 (if u8m is adopted) on fibcall, usqrt, crcu8 (edn_fir,
 test_memory_12 and matrix's x8 are byte-identical to their x4).
+
+## matrix: beyond the flow's GLS judge (2026-12-21 08:40, after the filing, before any matrix result)
+
+matrix's bounds are constants (30 x 30 x 30): every call is 27000 multiply-adds. Its RTL bench (1 call, the suite vector)
+PASSES 1 / 1 in **112570 FCLK cycles = 1.35 ms of circuit time** (RTL_TBATCH 8 ms; the default 400 us batch window calls it a
+HANG). The flow's GLS judge (suite_one.sh's draws through bench_gate*.sh) bounds a batch (2 runs of a call) at 1.2 ms, and
+GLS runs at ~0.1-0.2 us of circuit time per wall second, so each matrix draw ends as a HANG after hours. matrix's x2 / x4
+tasks of seeds 1-3 (val_build_s1-s3, already submitted) run as the evidence; **PREDICTION: they end FAIL (HANG) or at the
+time limit, not PASS.** Seed 4's matrix tasks and all of Dynamatic's matrix tasks were withdrawn before they started
+(val_build_s4m, val_dyn_s1m-s4m). If the prediction holds, matrix is a row "not measurable by the headline's harness"
+(like matvec's size refusal), not in a ratio; if a seed PASSES, the rest are filed.

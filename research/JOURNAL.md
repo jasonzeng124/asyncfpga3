@@ -19772,3 +19772,11 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   96 x 2 and 50 x 4 could not start beside u8r / u8rr / u8g (~36 cores held, for up to ~12 h more). Both still said
   "waiting" at the withdrawal; the files are in research/data/validation/withdrawn/. Per-seed requests (each a complete
   seed: 17 x2 lines + the 7 form lines of tasks_*.txt; modul64 not on Dynamatic's side) fit the free cores in order.
+### progress 08:30 (validation: **matrix is beyond the flow's GLS judge** -- RTL PASS 1 / 1 but its one call is 112570 cycles = 1.35 ms of circuit time; the judge bounds a batch at 1.2 ms and GLS runs ~0.1-0.2 us/s; seed 4's matrix tasks and Dynamatic's 8 withdrawn unrun; refiled val_build_s4m, val_dyn_s1m-s4m)
+- matrix RTL (RTL_TBATCH 8 ms, 37 min of wall): **PASS 1 / 1, 112570 cycles** -- the 07:52 HANG was the 400 us window, not a
+  deadlock. Its loops have constant bounds (30^3 = 27000 MACs per call), so no vector shortens a call.
+- The flow's GLS verdict (suite_one.sh -> bench_gate_m50.sh, GATE_TBATCH default 1.2 ms per batch of 2 runs) would call it
+  a HANG after hours of wall per draw. val_build_s1-s3 were already submitted with matrix's x2 / x4 tasks (16 / 74, 33 / 81,
+  50 / 88): they run as the evidence. **PREDICTION (before they end): FAIL (HANG) or the time limit, no PASS.**
+- Withdrawn unrun (all "waiting", checked): val_build_s4, val_dyn_s1-s4 -> research/data/validation/withdrawn/. Refiled
+  without matrix, bodies byte-identical: val_build_s4m (22 tasks), val_dyn_s1m-s4m (21 each). README section "matrix".
