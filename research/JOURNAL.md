@@ -19536,3 +19536,10 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   u8m PREDICTION (varshift form-matched 1.05-1.25; against the faster form 1.40-1.65): both inside. Most of the move from 1.726 is
   Dynamatic's x8 slowing down (x1.33-1.65); our own x8 gain is -7.3 % geomean. Above 1.5x against Dynamatic's faster form still.
   Our x8 edge < our x4 edge on 4 / 4 seeds. Tasks 6 (quadrec s2, 4.2 h), 9, 12 (quadrec s3 / s4) running on the farm.
+### progress 01:02 (Dynamatic **horner s4 on the x8 input: 7795 ps x 1796 = 14000 ns, 0.957x its x4** (7955 x 1838 = 14621); PREDICTION 1.15-1.45: **outside, fast side**; **u8b 17's local route is the farm's (sdf fb9daeec)**, its draws are next)
+- Farm dynedge38_u8bf task 11 (image nextpnr 6e5d224472232d5d, resume=no, 30 min, 42 runs): EDGE 7795, first fail 7770, negctl FAIL, flip
+  ok; edge / STA 0.654 (11875: x8's STA rose x1.17, but the GLS edge fell 2 %: the STA-critical path is not what the calls exercise).
+  So the clock does not rise on every kernel at x8 (my PREDICTION's premise): horner's loop-carried path is the multiply-add chain,
+  which x8 repeats in series but its GLS edge is set elsewhere. research/data/unroll8/dyn_farm/u8b_horner_s4. Tasks 6-10 running.
+- u8b 17 (iterative_sqrt s4 x8, local, npnr_a18): it 0 sized in place, **sdf fb9daeec = the farm's route**, rule round 5 clean; trim and
+  the 4 draws (10401-10404) follow. If draw 10403 goes X again, the replay is reproduced.
