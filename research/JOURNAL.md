@@ -19857,3 +19857,14 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   x2 / x4 routes of a (kernel, seed) never mix): 58 x2, 19 x4, 4 p8 so far. vedge.sh (tfedge_v28.sh's body + the task
   form's fixture as build/frontend/K) in a local test now (fibcall s1 x2, crcu8 s1 x4); filed only after both rebuild their
   SDF byte for byte.
+### progress 15:33 (validation, ours: **the edge stage FILED** -- val_edge_a1 / a2 / b1 / b2, 57 shipped routes; local check passed the rebuild and the ship GLS)
+- Ours = per (kernel, seed) the edge of the route that ships by suite_x4.sh's rule (as assemble_v29/v30.sh): x4 ships on
+  fibcall / usqrt / crcu8 4 / 4 seeds and edn_fir s1 / s4, p8 on bit_count 4 / 4; x2 elsewhere. edge_tasks.txt lines 1-21
+  (prime, edn_fir, ns_search, countnegative, crc32buf, if_loop_3: 2000-4200 CPU s per GLS run in their builds) at cores 4 /
+  32G / 720; lines 22-57 at tfedge_v28's 2 / 16G / 420. Pending builds (crc32buf s4, ns_search s4, edn_fir s3 x4) get lines
+  58 on when they land.
+- Local check (worktree at 3a5d48da66 + the working validation dir, JOBS 2): crcu8 s1 x4 and test_memory_12 s1 x2 rebuilt
+  with their specs' sdf (1a3a305f / 36c65f86) in 7 min, vectors found, ke=ok, ship PASS 12/12 and 3/3 EQUIVALENT; the
+  ladders run on. A first launch took the job's JOBS=16 (J 16): killed by process group at once, rerun with J 2.
+- PREDICTION (in the requests): every task EDGE / EDGE-AT-FLOOR, no REBUILD- / SHIP-FAILED, none at the limit; edge / ship
+  as the headline's (median 0.94). Risk written down: prime / ns_search edges may need 6-10 h (no resume in edge_task.sh).
