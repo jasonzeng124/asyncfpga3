@@ -19753,3 +19753,17 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   8acc13adfc's stride-2 host FAILS (expint right 1, hang 1; xbingcd right 1, hang 1).
 - vdyn.sh applies the patch (sha256 checked) only for the kernels in dyn/wide_args.txt (expint, xbingcd); the other 14 run
   8acc13adfc's tools untouched. So Dynamatic's side covers 16 of 17 (modul64 refused by Dynamatic itself).
+### progress 08:22 (**validation FILED on v30**: val_build_a (ours, 96 tasks: 17 kernels x2 x 4 seeds + x4 on 6 + p8 on 1; 2 cores, 16G, 720) and val_dyn_a (Dynamatic, 92 tasks: modul64's 4 not filed; 4 cores, 16G, 720, the resume wrapper); local start-tests pass; **Dynamatic's expint s1 does not place** on the xc7z010)
+- Local checks in worktrees at HEAD (the request files copied in): vbuild.sh task 1 (fibcall s1 x2) and val_build_a task 69
+  (fibcall s1 x4) reached auto_size with their memo rows (md5 fb3f3b53 / ff5597de) and nextpnr 8eb763d9512916cd; vdyn.sh
+  task 1 (fibcall s1 x2) RTL PASS 13 / 13, routed, GLS built, edge sweep started (nextpnr 6e5d224472232d5d, as the 45 landed
+  Dynamatic rows); val_dyn_a task 76 (fibcall s2 x4, through the wrapper) RTL PASS 13 / 13 (max 18 cycles against x2's 27),
+  left running to the end as the wrapper's full check.
+- **vdyn.sh task 8 (expint s1 x2, wide patch): RTL PASS 15 / 15, then nextpnr "Unable to find legal placement"** (analytical
+  placer) at 19884 LUTs (56 %), 16821 FFs, 66 / 80 DSP48E1: Dynamatic's expint carries three dividers. Seeds 2-4 run on the
+  farm; if no seed places, expint is a Dynamatic "does not fit / place" row, reported as such (not in a ratio).
+- Sizes from history: our x2 builds (suite_v27: at most 7.3 h on 2 cores, 16G; v26b 11.5 h) -> 720; Dynamatic x2 edges
+  (dynedge38_b1-b4 / _c: 4 cores, 16G, at most 3.9 h; fold64's x4 hit 6 h) -> 720 with the 690-min stop and resume.
+- README "Which flow": the plan change of 07:54 written into the section (x2 / x4 / p8 rows are the same under either u8m
+  verdict; x8 rows on fibcall / usqrt / crcu8 only if u8m passes).
+- Our edges follow the builds (an edge request on the rows that ship); the faster-form column comes from the same rows.

@@ -15,7 +15,14 @@ proposal whose rule and PREDICTION were committed on 12-20, before this list; it
 The owner put this item after that verdict, so the first validation build starts after it, on the flow the verdict leaves:
 **v30 if u8m fails, v30 + u8m if it passes** (named with its commit in the journal entry that records the verdict, before
 any validation build). In the second case that is the owner's "later flow version", run before any v30 validation result
-exists, so there is one run and v30 rows are not built. Either way:
+exists, so there is one run and v30 rows are not built.
+
+**Changed 2026-12-21, before any validation build (journal 07:54, stated there):** u8m adds only an x8 trial after x4;
+nothing else in the flow differs between v30 and v30 + u8m. So the x2 / x4 / p8 builds are the same under either verdict
+and are filed now on v30 (research/cluster/requests/val_build_a.sh, val_dyn_a.sh). If u8m passes, the x8 form is tried
+on the kernels that have one (fibcall, usqrt, crcu8; fixtures/frontend_u8) as the adopted flow tries it, and those rows join
+the same table; if it fails, there are no x8 rows. Either way there is one set of rows, and the table names the flow.
+Either way:
 - the per-kernel choices the flow makes by measurement at compile time (x2 / x4 / p8, and x8 if adopted) run as on any new
   kernel;
 - nothing is adopted, tuned or changed because of a validation result; these kernels never join suite_x4.sh, an A/B or
