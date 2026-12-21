@@ -1,0 +1,33 @@
+# cyc: how much of the x4 cycles' wire placement could take back (lead after a21; FOR-NPNR 12-14)
+
+## Measured on v29's countloop seed 1 (run.sh: wt/v29 c42537904d, tc/x34 = a18)
+- **The route reproduces v29's spec exactly:** x4 shipped, P 16166, sdf 254909f6.
+- **x4 critical cycle** (hops.py; hops_countloop_x4_s1_v29.txt): wire 13782 + cells 2384 = P 16166.
+  - Inter-unit: 12 hops, 7235 ps (45 % of P).
+  - Intra-unit: 7 hops, 2526 ps. Chain: 18 hops, 4021 ps.
+- **Inter-unit hops by distance:**
+
+  | distance | hops | mean wire |
+  |---|---|---|
+  | same CLB | 2 | 350 ps |
+  | 1-2 CLBs | 3 | 498 ps |
+  | 3-5 | 1 | 732 ps |
+  | 6-10 | 1 | 663 ps |
+  | more than 10 | 5 | 729 ps |
+
+  - The long hops cluster around one unit, ucond_br15 (the loop's branch), which sits 8-14 rows from its cycle
+    partners n81 / n78 / n_trueResult_22. The 4-phase cycle crosses those hops twice, rising and falling.
+  - The branch also reads its condition from the data path, which pulls it away.
+- **Bounds:** long hops brought to 1-2 CLBs: ~1.5 ns (9.5 % of P); to same-CLB cost: ~2.6 ns (16 %).
+- **The x2 route** (hops_countloop_x2_s1_v29.txt, P 15136): inter-unit hops are 42 % of P; ~390 ps even in the same
+  slice, ~610 ps at 3-10 CLBs. Bound 7-11 %.
+
+## The what-if (running, 16:53 UTC)
+- **What it tests:** does weighting the critical cycle's nets move the cycle?
+- **Setup:**
+  - tc/cw = a18 + a scratch reader (nextpnr npnr-cw, never adopted): NEXTPNR_NET_WEIGHTS gives the named nets a
+    placement weight.
+  - cw8.txt holds the 14 nets of the x4 cycle outside delay chains (cwnets.py), at weight 8.
+  - Both arms rebuild research's v29 spec (countloop_s1.spec, INPLACE=1, so lines are re-sized in nextpnr on the new
+    placement) and are timed at the flow column (fixed_ab.sh run in wt/v29).
+- **Prediction** (PREDICT.txt): P -3 .. -10 % against base, and base reproduces 16166.

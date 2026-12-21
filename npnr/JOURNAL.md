@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **16:53 UTC 12-21: cycle placement study (npnr/data/cyc/README.md).**
+  - countloop x4 s1 rebuilt locally at v29 = research's route (P 16166).
+  - Inter-unit hops are 45 % of P; five of the twelve run more than 10 CLBs, around the branch ucond_br15. Bound
+    9.5-16 % of P.
+  - **Running:** a what-if with weight 8 on the cycle's 14 nets (scratch tc/cw), predicted -3..-10 %.
 - **16:25 UTC 12-21: a21 seed 3 placed and sized; stopped at the flow's CERET re-seed** (memory at 5 GB).
   - The two local x8 runs show the legaliser fix; research has READY.
   - countloop study: on the x2 route's critical cycle the 12 inter-unit hops are 42 % of P. They cost ~390 ps even in
