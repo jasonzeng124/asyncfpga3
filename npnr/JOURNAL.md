@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **07:21 UTC 12-21: the pin lever measured small; next is research's DSP legaliser ask (12-20 20:40).**
+  - Pin tuning is at most ~1.5 % of P (rule excess on the cycle's bound lines; npnr/data/pinroom/), down to Later.
+  - Next: nextpnr fails to legalise 48 DSP48E1 (60 %) on placer seeds 1 / 3 of v30's x8 iterative_sqrt (seeds 2 / 4
+    place), so the x8 form is lost on half the seeds.
+  - After it, placement for the x4 cycles (wire 43-45 % of P on countloop / xorshift / twoloops; FOR-NPNR 12-14).
 - **07:19 UTC 12-21: a20 DROPPED (prediction failed).** a20 / v29 geomean 1.004 over 12 kernels x 4 seeds (46/48
   back). All PASS, clean, EQUIVALENT.
   - The bug (a18 takes 9-62 link C halves into its data closure on v27+ netlists) is harmless.
@@ -685,6 +690,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 - (12-04) The skew walk's C call re-syncs its cached graph rows on every call (gcd: 9 % of the rule, plus 7 % building
   the output dicts): skipping the scan when the dict's version tag is unchanged is exact (the scan already trusts
   list identity) and would give ~5-8 % of the rule on the long routes, ~1 % of a task.
+- (12-21, measured) Sub-element tuning by pin is worth at most ~1.5 % of P, not 3-5 %: the rule's own excess on the critical cycle's
+  bound lines, at its tighter corner, is a median 1.4 % (mean 1.7 %, quartiles 0.6 / 2.6 %) of P over 46 shipped v29 + a20
+  routes, 113 ps per line (npnr/data/pinroom/). Trim and the in-place sizer already take whole elements; x4 routes have 0-1 %.
 - (12-02) Sub-element line tuning by pin: a delay-line LUT's input pin sets ~5-516 ps of its delay (A6 .. A1), so the
   last element's pin could take the line to 1.22 D instead of rounding up to a whole element (~half an element per
   line, ~6.5 lines a cycle: ~3-5 % of P). Needs the sizing rule to ask for a pin and nextpnr to honour it.
