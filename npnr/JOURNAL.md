@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **17:06 UTC 12-21: the cycle-weight what-if's first pair is invalid.**
+  - v29's rebuild_variant.sh ignores INPLACE, so both arms were unsized: base 15996, cw8 15957.
+  - cw8's critical cycle simply moved to other far hops. 606 of the 1020 arcs are within 2 % of P.
+  - **Rerunning with nextpnr's sizer**, predicted null (-2..+2 %). If null, the lead needs weights on every
+    near-critical cycle, not the one critical cycle.
 - **16:53 UTC 12-21: cycle placement study (npnr/data/cyc/README.md).**
   - countloop x4 s1 rebuilt locally at v29 = research's route (P 16166).
   - Inter-unit hops are 45 % of P; five of the twelve run more than 10 CLBs, around the branch ucond_br15. Bound

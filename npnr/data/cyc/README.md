@@ -22,7 +22,7 @@
 - **The x2 route** (hops_countloop_x2_s1_v29.txt, P 15136): inter-unit hops are 42 % of P; ~390 ps even in the same
   slice, ~610 ps at 3-10 CLBs. Bound 7-11 %.
 
-## The what-if (running, 16:53 UTC)
+## The what-if (first pair invalid; rerun with the sizer from 17:05 UTC; written 16:53 UTC)
 - **What it tests:** does weighting the critical cycle's nets move the cycle?
 - **Setup:**
   - tc/cw = a18 + a scratch reader (nextpnr npnr-cw, never adopted): NEXTPNR_NET_WEIGHTS gives the named nets a
@@ -31,3 +31,16 @@
   - Both arms rebuild research's v29 spec (countloop_s1.spec, INPLACE=1, so lines are re-sized in nextpnr on the new
     placement) and are timed at the flow column (fixed_ab.sh run in wt/v29).
 - **Prediction** (PREDICT.txt): P -3 .. -10 % against base, and base reproduces 16166.
+
+## First pair: invalid (17:06 UTC)
+- **Results:** base 15996 (sdf 0bcf70e0), cw8 15957 (-0.2 %); both EQUIVALENT.
+- **Why it doesn't count:** v29's research/tools/corner/rebuild_variant.sh ignores the spec's INPLACE=1. Both arms were
+  built at the iteration's start sizes and never re-sized. That is why base is not the spec's route.
+- **Base's event graph is broken too:** it has 74 nodes and no cycle through the marker, so its P is only the marker's
+  measured period.
+- **What cw8 still shows:** its critical cycle moved to other far hops (ucond_br20, ucontrol_merge2, n59__0_u_req:
+  1148 ps across 15 rows).
+- **How near-critical the reference graph is** (cwslack.py): 606 of its 1020 arcs, on 148 nets, are within 2 % of P.
+  So weighting one cycle's nets may only hand the bound to the next.
+- **The rerun:** a copy, rebuild_variant_ip.sh, adds board_rebuild.sh's sizer variables. Prediction: base_ip =
+  254909f6 / 16166, and cw8_ip -2..+2 %.
