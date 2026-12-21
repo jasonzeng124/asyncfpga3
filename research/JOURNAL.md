@@ -19709,3 +19709,19 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   not depend on it (u8m only adds an x8 trial; nothing else in the flow changes), so they will be filed on v30 once the memo and
   a local start-test are done; x8 rows follow if u8m is adopted. The farm runs earlier requests first, so u8m's remaining
   tasks are not delayed.
+### progress 08:05 (validation, Dynamatic's side staged: **16 of 17 x2 fixtures, 6 / 6 x4, 1 / 1 p8** through research/tools/dynsame/front_same.sh, every call equal to the estimator; **modul64 refused by Dynamatic**; exp38's host format blocks expint / xbingcd)
+- research/data/validation/vstage.sh FORM [K...] stages $SHARED/dyn38/front_val[_FORM]/K (front_same.sh: Dynamatic built from
+  the validation fixture, as front_u8b was) with a sha256 manifest in research/data/validation/dyn/; vdyn.sh is
+  dynedge38_u8b.sh's body on those exports (worktree at 8acc13adfc, the cells/gls and research/tools/dyn38 tree ids checked;
+  a ported kernel's C copied into the worktree for exp38's oracle); vbuild.sh is u8_v30.sh's body on the validation fixtures
+  (memo research/data/validation/autorw/cache_val.tsv, to come from the helper). tasks_build.txt = tasks_dyn.txt: 17 kernels
+  x2 x 4 seeds, then x4 on 6 and p8 on 1 (96 lines). Nothing filed yet; a local start-test comes first.
+- **modul64: Dynamatic refuses it** (dynamatic-opt fails on an i128 constant LLVM makes from the 64-bit funnel shift). A
+  refusal row on Dynamatic's side; our side still builds it (ours-only column, not in a ratio).
+- crcu8: the estimator refuses a v2 vector file with 8- and 16-bit scalars; vec/crcu8.dyn.hex holds the same 12 calls in v1
+  layout (dynamatic_est 12 / 12; dynsil/oracle.sh masks narrow bytes). if_loop_3 had no C in 8acc13adfc's tree: its copy
+  went into research/data/suite/dynsrc (4a24c5ec84).
+- **expint (3 argument words) and xbingcd (4) exceed exp38's host format (2 words per call)** -- our bench takes 10. This is our
+  harness's limit, not Dynamatic's, so dropping them would bias the set by a tool. Plan: an opt-in stride in host38 / exp38
+  (the routed wrapper already sizes its argument registers from the kernel), checked byte-identical by default on 2 headline
+  kernels, as WRAP38_PORTB was; their 8 Dynamatic tasks are filed after it. Until then they are open, not refused.

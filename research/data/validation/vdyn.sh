@@ -1,0 +1,41 @@
+#!/bin/bash
+# vdyn.sh -- one validation task on Dynamatic's side: its GLS edge on the SAME input as ours (research/data/validation/
+# README.md). Body = research/data/unroll8/dynedge38_u8b.sh's (a worktree at 8acc13adfc, cells/gls and research/tools/dyn38
+# tree ids checked, so every Dynamatic column of the headline and of this set shares one pipeline and one GLS version),
+# with the validation exports (research/data/validation/vstage.sh: research/tools/dynsame/front_same.sh on the validation
+# fixture of the task's form, staged at $SHARED/dyn38/front_val[_FORM]/K under the manifest dyn/front_val[_FORM]_manifest.sha256)
+# and the task list tasks_dyn.txt ("kernel seed form", the same set as tasks_build.txt).
+set -uo pipefail
+NAME=${RQ:-val_dyn}
+read -r K S F < <(grep -v '^#' research/data/validation/tasks_dyn.txt | sed -n "${TASK}p")
+[ -n "${K:-}" ] && [ -n "${S:-}" ] && [ -n "${F:-}" ] || { echo "status=FLOW-FAILED task=$TASK (no line $TASK in tasks_dyn.txt)" > "$OUT/result.txt"; exit 0; }
+SUF=; [ "$F" = x2 ] || SUF=_$F
+echo "$NAME task $TASK: kernel $K seed $S form $F" > "$OUT/task.txt"
+FR=$SHARED/dyn38/front_val$SUF
+MF=research/data/validation/dyn/front_val${SUF}_manifest.sha256
+grep " \./$K/" "$MF" > "$RUNS/manifest_$K.sha256"
+[ -s "$RUNS/manifest_$K.sha256" ] || { echo "status=FLOW-FAILED kernel=$K seed=$S form=$F (no manifest lines for $K)" > "$OUT/result.txt"; exit 0; }
+( cd "$FR" && sha256sum -c --quiet "$RUNS/manifest_$K.sha256" ) > "$OUT/manifest.txt" 2>&1 \
+  || { echo "status=FLOW-FAILED kernel=$K seed=$S form=$F (staged export at \$SHARED/dyn38/front_val$SUF/$K differs from the manifest)" > "$OUT/result.txt"; exit 0; }
+cells/verify/toolchain.sh > "$OUT/toolchain.txt" 2>&1 \
+  || { echo "status=FLOW-FAILED kernel=$K seed=$S (cells/verify/toolchain.sh at HEAD)" > "$OUT/result.txt"; exit 0; }
+T8=$RUNS/t8; git worktree add -q --detach "$T8" 8acc13adfc > /dev/null 2>&1 || { echo "status=FLOW-FAILED kernel=$K seed=$S (worktree at 8acc13adfc)" > "$OUT/result.txt"; exit 0; }
+cd "$T8" || exit 0
+[ "$(git rev-parse HEAD:cells/gls)" = 509229e060058417fcd0e720ebab87cd9bd599b7 ] && [ "$(git rev-parse HEAD:research/tools/dyn38)" = 931a6cd90692866b4d36fc1dc87ac31b0b688b50 ] \
+  || { echo "status=FLOW-FAILED task=$TASK (cells/gls or research/tools/dyn38 is not dynedge38_c's 8acc13adfc)" > "$OUT/result.txt"; exit 0; }
+cells/verify/toolchain.sh >> "$OUT/toolchain.txt" 2>&1 \
+  || { echo "status=FLOW-FAILED kernel=$K seed=$S (cells/verify/toolchain.sh at 8acc13adfc)" > "$OUT/result.txt"; exit 0; }
+# a ported kernel's C (kernels/K, after 8acc13adfc): exp38.py's oracle compiles it; the tools and their tree ids are untouched
+if [ -d "$OLDPWD/kernels/$K" ] && [ ! -e "kernels/$K" ]; then cp -r "$OLDPWD/kernels/$K" "kernels/$K" || { echo "status=FLOW-FAILED (kernels/$K copy)" > "$OUT/result.txt"; exit 0; }; fi
+echo "nextpnr $(sha256sum "$TC"/openxc7/bin/nextpnr-xilinx | cut -c1-16)" >> "$OUT/task.txt"
+export DYN38_J=${JOBS:-4}
+research/tools/dyn38/run38.sh "$K" "$S" "$FR" "$RUNS/dyn38" > "$OUT/summary.txt" 2>&1
+W=$RUNS/dyn38/${K}_s$S
+cp "$W/result.txt" "$W/phases.txt" "$W/toolchain.txt" "$W/exp.log" "$OUT/" 2>/dev/null
+cp "$W/rtl/judge.txt" "$OUT/rtl_judge.txt" 2>/dev/null
+cp "$W/route/route.txt" "$W/route/fasm_audit.log" "$OUT/" 2>/dev/null
+cp "$W/gls/provenance.txt" "$OUT/gls_provenance.txt" 2>/dev/null
+cp "$W/edge/edge.txt" "$W/edge/sta.txt" "$W/edge/flip.judge" "$W/edge/sweep/sweep_sorted.tsv" "$OUT/" 2>/dev/null
+tail -5 "$W/build.log" "$W/gls.log" "$W/edge.log" > "$OUT/tails.txt" 2>/dev/null
+[ -f "$OUT/result.txt" ] || echo "status=FLOW-FAILED kernel=$K seed=$S (run38.sh left no result)" > "$OUT/result.txt"
+exit 0
