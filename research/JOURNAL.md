@@ -19835,3 +19835,13 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   (AUTO_PNR_RETRY=1). As in the headline (table38.py: each side's mean over the routes it has), a lost route, not a rerun.
 - Ours: expint s4 also "PNR-TIMEOUT" (the abort): **expint fails place-and-route on all 4 seeds on our side** (~17.2k LUT
   cells). Row: does not fit the xc7z010 (ours; Dynamatic's seeds 3 / 4 pending).
+### progress 14:30 (val_build_s1 done: **seed 1, ours: 15 of 17 kernels PASS at x2** (+ x4 on 6, p8 on 1: 6 PASS); **matrix FAIL as predicted at 08:40** -- 0 / 4 draws, each batch's 2nd run cut by the judge's 1.2 ms bound; expint P&R)
+- matrix s1 x2 (3.3 h) / x4 (4.9 h): FAIL draws 0 / 4, rule clean, EQUIVALENT, MEMORY wrong 0. BENCHRES: n=2 completed=1 in
+  99958 cycles (the 1.2 ms batch bound at 12 ns), the completed run 57784-67967 cycles (0.69-0.82 ms): the second run of
+  the batch did not fit. **The 08:40 PREDICTION (FAIL by the bound or the time limit, no PASS) holds**; by the rule written
+  then (README "matrix"), matrix is a row "not measurable by the headline's harness", not in a ratio. Not done: raising
+  GATE_TBATCH for matrix alone would be a harness change for one kernel of a frozen flow; seeds 2 / 3 run as filed.
+- Seed 1, ours, PASS (lat_call_sum_ns, x2): fibcall 3012, prime 522762, usqrt 5964, bit_count 2856, modul64 15444, xbingcd
+  12756, crcu8 1152, crc32buf 24720, edn_fir 444576, ns_search 178620, countnegative 170244, test_memory_10 1014 /
+  12 378 / 18 960, if_loop_3 146376. Forms: x4 fibcall 2280, usqrt 4200, crcu8 864, edn_fir 403968, test_memory_12 576;
+  p8 bit_count 2412 (suite_x4.sh's rule applied at assembly). Every PASS rule clean, 4 / 4 draws, EQUIVALENT.
