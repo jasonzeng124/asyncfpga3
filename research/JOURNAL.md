@@ -19543,3 +19543,9 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   which x8 repeats in series but its GLS edge is set elsewhere. research/data/unroll8/dyn_farm/u8b_horner_s4. Tasks 6-10 running.
 - u8b 17 (iterative_sqrt s4 x8, local, npnr_a18): it 0 sized in place, **sdf fb9daeec = the farm's route**, rule round 5 clean; trim and
   the 4 draws (10401-10404) follow. If draw 10403 goes X again, the replay is reproduced.
+### progress 01:38 (Dynamatic x8 edges: **horner s2 15024 ns, 1.145x its x4**; **twoloops s2 3520 ns, 1.502x its x4**)
+- Farm dynedge38_u8bf (image nextpnr 6e5d224472232d5d, resume=no): task 9 horner s2: EDGE 8365 x 1796 (x4 7140 x 1838 = 13123), first fail
+  8340, negctl FAIL, flip ok, 70 runs; PREDICTION 1.15-1.45: just outside, fast side. Task 6 twoloops s2: EDGE 17960 x 196 (x4 9685 x 242
+  = 2344), first fail 17955, negctl FAIL, flip ok, 38 runs; PREDICTION 0.95-1.25: outside, slow side (s1 1.613). research/data/unroll8/
+  dyn_farm/u8b_{horner,twoloops}_s2. Tasks 7 / 8 / 10 running.
+- u8b 17 (iterative_sqrt s4 x8): trim audits running (no trim on the untrimmed cycle in round 1); draws not started.
