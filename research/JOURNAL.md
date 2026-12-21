@@ -19655,3 +19655,9 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   the verdict leaves (v30, or v30 + u8m as the "later version" before any v30 validation row exists); declared with its
   commit in the verdict's entry. Next for this item (after the verdict): the 12 public kernels in Dynamatic's test form
   (changes stated per kernel), vectors from the C, then one farm request per side.
+### progress 06:33 (farm u8edge_u8f: our **quadrec s2 / s3 x8 edges 2532 / 2532 ns** (-1.9 % / -2.0 % vs x4 2580 / 2584); u8m rule (2) **18 / 18**; PARTIAL 0.786)
+- u8edge_u8f tasks 1 / 2 (quadrec s2 / s3; rebuilt sdf = the specs', no oom_kill in the edge tasks' logs): EDGE d2 / d3, ship 2664 -> 2532
+  (0.951) / 2688 -> 2532 (0.942), 15 / 9 runs, nextpnr 8eb763d9512916cd. research/data/unroll8/farm/edge_quadrec_s{2,3}. (Task 2
+  finished 12-20 and had not been landed.) assemble_u8m.sh: rule (2) 18 / 18; PARTIAL (5 of ours, 6 of Dynamatic's rows) 0.786.
+- Validation port: one helper is writing the 12 public kernels (kernels/<name>, vectors from the C, frontend + RTL only; no
+  route); research/data/validation/port.md when it reports.
