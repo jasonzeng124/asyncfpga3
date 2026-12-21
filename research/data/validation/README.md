@@ -199,3 +199,19 @@ tasks of seeds 1-3 (val_build_s1-s3, already submitted) run as the evidence; **P
 time limit, not PASS.** Seed 4's matrix tasks and all of Dynamatic's matrix tasks were withdrawn before they started
 (val_build_s4m, val_dyn_s1m-s4m). If the prediction holds, matrix is a row "not measurable by the headline's harness"
 (like matvec's size refusal), not in a ratio; if a seed PASSES, the rest are filed.
+
+## Our edge (2026-12-21 15:5x, before any validation edge)
+
+As the headline (research/tools/headline38/assemble_v29.sh / v30.sh): ours is, per (kernel, seed), the GLS edge of the route
+the flow **ships** there, by suite_x4.sh's rule applied to the builds' result lines (another form ships only if the x2 route
+PASSes with rw=none and the form PASSes with a smaller lat_call_sum_ns, rule-clean where x2 is); Dynamatic is form-matched
+(its x4 / p8 row where ours ships that form) and, separately, its faster form per (kernel, seed).
+- vspecs.sh REQ...: board_rebuild.sh specs from the build requests' farm results (mk_board_specs.py --inplace --all --stagefix
+  --part-env vbuild.sh --cache autorw/cache_val.tsv, one part per form), into specs/F/K_sS.spec (+ SIZES / TRIMS copied
+  beside them); specs/routes.tsv is every build task's result line. Specs exist for every PASS route of every form.
+- edge_tasks.txt: one line per (kernel, seed), the shipped route ("form kernel seed"), long kernels first.
+- vedge.sh: tfedge_v28.sh's body (edge_task.sh, npnr_a18 8eb763d9512916cd, OE_J = CA_JOBS = JOBS) with the task form's
+  fixture as build/frontend/K and if_loop_3's vectors supplied, as vbuild.sh supplied them to the build; it refuses to run
+  on a tree that is not flow v30's code. The rebuild's sdf md5 must equal the spec's (edge_task.sh: else REBUILD-FAILED).
+- Requests val_edge_a1 / a2 (lines 1-21, the six long kernels, cores 4, time 720) and val_edge_b1 / b2 (lines 22-57, cores
+  2, time 420). Not built: x2 edges where another form ships (the headline has none either).
