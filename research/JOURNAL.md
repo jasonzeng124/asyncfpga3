@@ -20007,3 +20007,33 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   request; it is filed only after a local check.
 - Helper cap: I briefly resumed the rule helper for this while 4 others ran, then stopped it within a minute. It had
   started no process.
+### progress 23:44 (speed item: **the vvp profile is done** (helper; research/data/speed/vvp/): **> 98 % of a quadrec x8 judge is a glitch storm** (~30 ps pulse trains the transport wire model passes and multiplies); an exact scheduler patch cuts 15-35 %; inertial wires would cut 15-60x but MOVE a Dynamatic edge (owner's decision); horner s2 x8's d8 rung stopped after a replica showed its HANG)
+- vvp, our side (quadrec s4 x8 ship):
+  - load 28 s; ~1 s CPU per us simulated between batches;
+  - then **~240 s CPU per 100 ns inside the n=256 batch**: ~30 ps pulse trains in the x8 body's fused add chain
+    (uaddi16: 2272 cells, 64 CARRY4). There is no combinational loop: the transport model (-DGLS_TRANSPORT_IC) passes
+    every pulse.
+- vvp, Dynamatic side (fold64 s2): one run at 37040 ps costs 872 s; inside long calls ~400 s per us, the same storm.
+- Exact candidate A (vvp_sched_index.patch: an index over pending time steps):
+  - event counts identical; storm-window VCD byte-identical; Dynamatic run.log identical;
+  - Dynamatic full run 872 -> 674 s; with a faster lexer 555 s;
+  - our side's full before / after pair is still running (the helper's PIDs; finish_check.sh compares them).
+- **NOT exact:** inertial wires. Quadrec's judge drops to 103 s, with the same verdict and BENCHRES lines. Dynamatic
+  drops to 58 s, but at 19645 ps call 5 passes where transport fails: it MOVES an edge.
+  - This is a model question for the owner, with board evidence (CLAUDE.md: simulation is not silicon). Rejecting
+    pulses shorter than a minimum width is the single biggest lever (15-60x).
+  - It matters for the compiled simulator too: a storm costs the same events in any engine unless the model changes.
+- **horner s2 x8 (ours, local u8m edge): rung d8 META 0 ran 7.4 h (16:18-23:44 UTC); d1-d7 took ~5 min each.**
+  - A replica of the same image and plusargs, line-buffered, printed batch 0 DONE, then **batch 1 HANG (completed=0,
+    fsm=000000X3) and batch 2 HANG**. So the run FAILS whatever its later batches do: a HANG fails the run and vvp is
+    deterministic.
+  - I stopped the live run (kill by PID). vvp flushed on SIGTERM, so the judge read the run's own batches 0-2:
+    'FAIL 1/11 cycles 7861', equal to the replica's lines.
+  - Record: /tmp/bot/edge/horner_s2/g/d8_m0/meas/env/{STOPPED.txt, run_replica.log}. Copied to $SHARED with the edge
+    when it lands.
+  - The edge continues with META 1 / 2 on d7. Why stop it: the later batches would have outlasted this job (05:31 UTC).
+- Rule-speed-up check (rulefast7 v3): rule6's 61 routes no longer rebuild at HEAD.
+  - brhash s2 gave sdf 14f3659e, not 29173a5a; xorshift s1's npnr_a13 has no yosys at its old path. That is the md5
+    check refusing, as it must.
+  - The check moves to the 175 routes v30 actually ships: ours_v30.tsv's specs plus the u8m x8 specs. Local check
+    running; the request is filed only if it passes.
