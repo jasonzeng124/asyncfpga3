@@ -19992,3 +19992,18 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 - Resume-fix stub sweep, final: **62 / 62** kill points (9 tables) = the uninterrupted search; 8acc13adfc's resume
   differs on 35 / 62.
 - dynedge38_u8v: picked up at 22:37:23 UTC at the owner's commit edd65b0e16 (PROGRAM.md only, on top of e3fb23dac5).
+### progress 23:23 (speed item: **the rule profile is done** (helper; research/data/speed/rule/): an exact prototype, rulefast7 v3, takes the rule to **0.684 of its CPU** on 5 inputs (SAME at both bands; negative control DIFFERENT); not landed)
+- Where the rule's time goes:
+  - 45 % of fork time is one generator in rule A-prime's foreign(): the same lookup repeated once per peer;
+  - check_bundled is not memoized (20 % on horner x8);
+  - verify forks run one at a time whatever CA_JOBS is.
+- Sizer rounds repeat: from r2 -> r3 on, >= 99.4 % of corner-SDF arcs and 58-99 % of per-line sensitivity are identical.
+  Yet every round costs the same, because memo keys fingerprint the whole graph. Reuse across rounds, plus tighten.walk
+  in C, is the path to 2-3x on the rule. The rule alone cannot give 2-3x on a task (it is 14-41 % of task wall).
+- v3 = foreign() / A-prime-m look each walk table up once per source; check / check_bundled memoized; output-pin lists
+  built once per topology. Expected ~5-14 % of task wall.
+- Bar before it lands: research/tools/rulefast/ruleval.sh on routes.txt's 61 routes at both bands (rule6's precedent),
+  plus a check under flow v30's rule environment, which ruleval's v18 environment may not exercise. I am preparing that
+  request; it is filed only after a local check.
+- Helper cap: I briefly resumed the rule helper for this while 4 others ran, then stopped it within a minute. It had
+  started no process.
