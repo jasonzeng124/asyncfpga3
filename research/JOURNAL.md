@@ -20044,3 +20044,20 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   - ours: quadrec s4 (local; d7 / d8 running);
   - Dynamatic: quadrec s4 x8 (u8rs/12, farm) and fold64 s2-s4 (local);
   - the three verification reruns (dynedge38_u8v). These can only move Dynamatic's edges up, so rule (3) can only fall.
+### progress 23:59 (speed item: **OSS CVC runs our quadrec s4 x8 ship judge with vvp's verdict and all 11 BENCH lines identical, at ~10x less simulation CPU** (helper; research/data/speed/cvc/); DSP48E1 crashes it; compile-once is impossible but a recompile costs ~1.6 %)
+- Per draw, compile included: vvp 8067 s CPU / 2 h 26 min wall; CVC ~850-950 s / ~17-20 min.
+  - A negative control (+FID_LEVEL_PS=2) comes out DIFFERENT.
+  - SDF: 106381 / 106381 IOPATHs set; an unknown instance, a wrong port and an unmatched path are each errors.
+- CVC needed changes, made on copies (cvc_bench.patch, cvc_prep.py): generate-free LUT variants (per-instance module
+  copies took 22.6 GB: that is the job cgroup's oom_kill 1); static PS7 tasks; $sdf_annotate ifdef'd out of the baked
+  run.
+- **Blocker: DSP48E1 segfaults** (horner).
+- Owner's question: CVC cannot load delays at run time. A recompile per draw is 12.6 s, ~1.6 %.
+- Next (CVC helper, stage 2, nothing filed):
+  - DSP48E1 and the other bench paths;
+  - Dynamatic's side (sweep38 / judge38, META_SEED 1);
+  - cvc64 under $SHARED/research_tc with a fingerprint check that can fail;
+  - a farm body comparing vvp and CVC on the 175 v30 routes.
+- The generator helper has CVC's numbers as its bar. The owner's rule: if CVC meets the bar first and the generator
+  cannot beat it, stop the generator.
+- Helpers now: CVC (stage 2), generator, unseen share (3).
