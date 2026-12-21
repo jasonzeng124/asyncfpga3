@@ -19661,3 +19661,7 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   finished 12-20 and had not been landed.) assemble_u8m.sh: rule (2) 18 / 18; PARTIAL (5 of ours, 6 of Dynamatic's rows) 0.786.
 - Validation port: one helper is writing the 12 public kernels (kernels/<name>, vectors from the C, frontend + RTL only; no
   route); research/data/validation/port.md when it reports.
+### progress 07:26 (farm u8edge_u8g task 2: our **twoloops s2 x8 edge 3084 ns (-10.1 % vs x4 3432)**; pair with Dynamatic x8 3520: 0.876; u8m rule (2) **19 / 19**; PARTIAL 0.787)
+- Rebuilt sdf = the spec's, no oom_kill; EDGE d3, ship 3336 -> 3084 (0.925), cycles 666 -> 625, 9 runs, nextpnr 8eb763d9512916cd.
+  research/data/unroll8/farm/edge_twoloops_s2. u8g task 4 (horner s2) still running (7.1 h); task 6 (iterative_sqrt s2) shows
+  PENDING again (requeued on the farm, not refiled).
