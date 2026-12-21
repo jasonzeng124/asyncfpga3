@@ -19549,3 +19549,14 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   = 2344), first fail 17955, negctl FAIL, flip ok, 38 runs; PREDICTION 0.95-1.25: outside, slow side (s1 1.613). research/data/unroll8/
   dyn_farm/u8b_{horner,twoloops}_s2. Tasks 7 / 8 / 10 running.
 - u8b 17 (iterative_sqrt s4 x8): trim audits running (no trim on the untrimmed cycle in round 1); draws not started.
+### progress 02:25 (farm u8b 14: **twoloops s3 x8 3330 ns against v29's x4 3720 (-10.5 %)**, PASS 4 / 4 rule-clean EQUIVALENT -- **u8b_v30 is done**; Dynamatic **twoloops s3 x8 4138 ns, 1.755x its x4**; **filed u8edge_u8h** (our twoloops s3 x8 edge))
+- u8b_v30 task 14 (farm, 5.8 h, npnr_a18 8eb763d9512916cd): P 18161, trims 1, LUTs 8137, sdf 1d4390e3, nvec 11. u8m PREDICTION twoloops
+  s2-4 -14 .. +4 % "x8 ships on 2 of the 3": the range holds (-11.5 / -10.5 / -8.7 %), x8 ships on 3 of 3. twoloops x8 at ship on 4
+  seeds: -10.1 / -11.5 / -10.5 / -8.7 %. research/data/unroll8/farm/u8b_t14; spec specs/twoloops_s3.spec.
+- Farm dynedge38_u8bf task 7 (twoloops s3): EDGE 21110 x 196 (x4 9745 x 242 = 2358), first fail 21085, negctl FAIL, flip ok, 54 runs,
+  edge / STA 0.987. Dynamatic twoloops x8 / x4: 1.613 / 1.502 / 1.755 (s1-3). research/data/unroll8/dyn_farm/u8b_twoloops_s3.
+- **u8edge_u8h** (research/cluster/requests): u8edge_u8g.sh with PART=u8h (edge_tasks.txt: twoloops_s3.spec), array 1. LOCAL CHECK (a
+  detached worktree with the files committed): task.txt "u8edge_u8h task 1: .../twoloops_s3.spec, nextpnr 8eb763d9512916cd",
+  toolchain.sh passed, board_rebuild in lane2 after 80 s; stopped by session id, worktree removed. PREDICTION: lat_edge / lat_ship
+  0.90-0.98; below our v30 x4 edge 3324 by 3-12 %.
+- u8b 17 (iterative_sqrt s4 x8 replay route): still in trim's audits at 02:23 (4 h in); no draw yet.
