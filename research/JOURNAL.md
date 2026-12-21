@@ -19823,3 +19823,15 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 - edge_task.sh has no resume and no per-run wall limit (quadrec s1's local edge lost 6.9 h to one stalled rung); a farm refile
   would meet the same 720-min cap. Local queue now: quadrec s4 (since 10:43), horner s2. u8m still waits on those two,
   u8g task 6 (iterative_sqrt s2, farm), Dynamatic quadrec s2 / s3 / s4 x8 (u8rr, u8r 9, u8rs) and fold64 s2-4 x4 (local).
+### progress 13:47 (validation, Dynamatic's side: **vdyn.sh's fix holds on the farm** (val_dyn_s2n: crcu8 x2 / x4, test_memory_10 / 12 OK); **16 Dynamatic edges so far**; the farm's fibcall s2 x4 = the local wrapper check (7990 ps); our **expint fails P&R on 4 / 4 seeds**)
+- OK (EDGE ps x cycles; negctl FAIL, flip ok, 0 oom_kill, 0 ERROR rows on every one): s1 fibcall 6880 x 182, usqrt 12155 x 252,
+  bit_count 13685 x 102, xbingcd 8035 x 1286 (wide-argument host), crc32buf 9175 x 2662, x4 fibcall 7795 x 132, x4 usqrt
+  20410 x 140, p8 bit_count 23575 x 68; s2 fibcall 6650, usqrt 12480, bit_count 14895, crcu8 8105 x 72, test_memory_10 6945 x
+  44, test_memory_12 4495 x 21, x4 fibcall 7990 x 132 (**= the local run of 08:34, same ps**), x4 crcu8 13085 x 48, x4
+  test_memory_12 4615 x 39.
+- BUILD-FAILED: expint s1 / s2 (placement; Dynamatic's expint at 56 % of LUT bels, 66 / 80 DSP); **test_memory_18 s2**:
+  reproduced locally, nextpnr "post-placement validity check failed for Bel 'SLICE_X0Y74/A5FF' (no cell)" -- the
+  seed-dependent placer bug build_bench.sh documents (collatz64_null); build38.sh tries one placer seed, as our flow does
+  (AUTO_PNR_RETRY=1). As in the headline (table38.py: each side's mean over the routes it has), a lost route, not a rerun.
+- Ours: expint s4 also "PNR-TIMEOUT" (the abort): **expint fails place-and-route on all 4 seeds on our side** (~17.2k LUT
+  cells). Row: does not fit the xc7z010 (ours; Dynamatic's seeds 3 / 4 pending).
