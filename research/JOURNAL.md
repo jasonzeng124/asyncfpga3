@@ -19928,3 +19928,11 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   bar); (4) a replay of today's edge searches (dyn38's period sweep, ouredge's ladder) on every recorded farm task:
   runs each alternative policy (bisection, previous edge as start, fewer META checks) would need, and whether its edge is
   today's on every task.
+### progress 21:42 (validation, ours: **val_edge_a2 and b2 done** (10 / 10, 18 / 18); **56 of 60 edges landed, all EDGE or EDGE-AT-FLOOR**; the farm's test_memory_12 s1 = the local check, line for line)
+- Farm-vs-local check of the filing: both tasks run locally first (crcu8 s1 x4, test_memory_12 s1 x2) gave the identical
+  result line on the farm (same rung, first fail, removed, lat, cycles, runs).
+- a2 / b2 (ship -> edge ns): countnegative s2-s4 ~0.95; crc32buf s1 1.00 / s2 / s3 0.98; **if_loop_3 s1-s4 at 0.9995-0.9997**
+  (ship 137916-150504: no line the bits can move shortens its cycle); test_memory_10 s3 / s4 0.95 / 1.00, test_memory_12
+  s1-s4 360 (s3 396 -> 360), test_memory_18 s1-s4 912-960; usqrt x4 s1 0.96, s2 0.89, s3 0.84 (d16), s4 0.79 (d25);
+  xbingcd s1 0.94, s2-s4 0.86-0.89.
+- Left: prime s2, ns_search s2 / s3 (a1), ns_search s4 (c1). No ratio before they land.
