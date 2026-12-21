@@ -19913,3 +19913,9 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   val_dyn_s1r row (same nextpnr_ps 8608.8); stopped at 120 s (8 sweep rows saved), rerun: resume=yes(8), OK, 4335 ps.
 - Ours so far (assemble_val.sh, PARTIAL, not a result): edn_fir / crc32buf / countnegative / ns_search s1 edges at
   0.94-0.98 of ship, prime s1 / s3 / s4 at 0.79 / 0.78 / 0.94, if_loop_3 s2 / s3 at 1.00, modul64 0.65-0.70 (ours only).
+### progress 21:28 (u8m: **Dynamatic quadrec s3 x8 landed** (dynedge38_u8rt resumed from 43 rows, 3.9 h): OK edge 21620 ps x 99; rule (3) still **0.782 PARTIAL**; val_dyn_pr's 4 tasks started 20:54-20:56 UTC (their state dirs exist))
+- quadrec s3 x8 Dynamatic: first fail 21595, negctl FAIL, flip ok, 0 ERROR rows, runs 47, nextpnr 6e5d224472232d5d:
+  research/data/unroll8/dyn_farm/u8_quadrec_s3. The resume took the 21595-21650 META-1 runs in flight at the stop.
+- u8m still waits on: ours horner s2 (local, last rung logged d7 PASS 16:20) and quadrec s4 (local, d4 PASS 20:35);
+  Dynamatic quadrec s4 x8 (u8rs, farm) and fold64 s2-4 x4 (local: 73 / 64 / 56 sweep rows). The node's load is ~62 on
+  16 CPUs, so the local runs are slow.
