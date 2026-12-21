@@ -19845,3 +19845,15 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   12756, crcu8 1152, crc32buf 24720, edn_fir 444576, ns_search 178620, countnegative 170244, test_memory_10 1014 /
   12 378 / 18 960, if_loop_3 146376. Forms: x4 fibcall 2280, usqrt 4200, crcu8 864, edn_fir 403968, test_memory_12 576;
   p8 bit_count 2412 (suite_x4.sh's rule applied at assembly). Every PASS rule clean, 4 / 4 draws, EQUIVALENT.
+### progress 15:21 (validation, Dynamatic's side: **val_dyn_s1r done, 7 / 7 OK** -- seed 1's reruns after the vdyn.sh fix; u8m: **our iterative_sqrt s2 x8 edge = ship** (u8g task 6); our side's edge specs made)
+- val_dyn_s1r (EDGE ps x cycles; every task COMPLETED exit 0, negctl FAIL, flip ok, 0 ERROR rows, nextpnr 6e5d224472232d5d):
+  crcu8 7770 x 72, test_memory_10 6425 x 44, test_memory_12 4335 x 21, test_memory_18 4520 x 80, if_loop_3 8195 x 2325,
+  x4 crcu8 13570 x 48, x4 test_memory_12 5300 x 39. With 12-21 13:47's 16: Dynamatic's seed 1 has every x2 kernel but
+  modul64 (refused), matrix (withdrawn), expint (placement); seeds 2-4 run (val_dyn_s2n-s4n, 13-17 of 21 done each).
+- u8edge_u8g task 6 (farm, 5.2 h): iterative_sqrt s2 x8 status=EDGE edge=ship first_fail=ke, lat 3732 = ship (runs 4).
+  u8m still waits on our quadrec s4 / horner s2 edges (local) and Dynamatic's quadrec s2-s4 x8 and fold64 s2-4 x4.
+- Ours, the edge stage: research/data/validation/vspecs.sh made board_rebuild.sh specs from val_build_s1-s3 / s4m's PASS
+  routes (mk_board_specs.py --inplace --all --stagefix, the build body's export line, cache_val.tsv; one part per form so
+  x2 / x4 routes of a (kernel, seed) never mix): 58 x2, 19 x4, 4 p8 so far. vedge.sh (tfedge_v28.sh's body + the task
+  form's fixture as build/frontend/K) in a local test now (fibcall s1 x2, crcu8 s1 x4); filed only after both rebuild their
+  SDF byte for byte.
