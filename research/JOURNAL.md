@@ -19795,3 +19795,8 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   is 6 h). A crash is labelled a timeout. Fix after the validation: tell exit 124 (timeout) from a signal / abort.
 - Local check of val_dyn_a's wrapper to the end (task 76, fibcall s2 x4): status=OK EDGE 7990 ps x 132 cycles, negctl FAIL,
   flip ok, 0 ERROR rows, 15 min; result kept in $SHARED/local_parts/val_dyn_a (the farm's val_dyn_s2m reruns it: a repeat).
+### progress 10:42 (local u8 15: **our quadrec s4 x8 PASS, lat_call_sum 2802 ns vs v30 x4 2976 (-5.8 %): ships** under u8m (prediction -1 .. -9 %); its edge queued locally)
+- u8_v30 task 15 (local, resumed trim-only after the requeue): PASS 4 / 4 draws, rule clean, EQUIVALENT, rw=none(memo@unroll8),
+  P=34311, sdf 034eaf88, wall 5.1 h. research/data/unroll8/local/t15; specs/quadrec_s4.spec (mkspec.sh; = quadrec_s3.spec but
+  for seed / SDF). Edge: job_edge.sh in the local scheduler (npnr_a18). Waiting for u8m: our horner s2 / iterative_sqrt s2 x8
+  edges (u8edge_u8g 4 / 6), quadrec s4's edge (local), Dynamatic quadrec s2 / s3 / s4 x8 (u8rr 6, u8r 9 / 12), fold64 s2-4 x4 (local).
