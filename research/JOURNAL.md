@@ -19903,3 +19903,13 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 ### progress 18:21 (validation: **every build of ours has landed**; matrix s3 x4 FAIL 0 / 4 (8.9 h) -- **the 08:40 matrix PREDICTION holds on all 5 matrix routes run** (s1 x2 / x4, s2 x2, s3 x2 / x4): FAIL by the judge's batch bound, none PASS)
 - matrix s3 x4: rule clean, EQUIVALENT, MEMORY wrong 0, lat_call_sum_ns 669234 for its one completed run (0.67 ms); each
   draw FAIL 0/1. matrix stays the row "not measurable by the headline's harness" (refusals.txt).
+### progress 20:44 (validation, Dynamatic's side: **prime s1-s4 FILED again under a resume wrapper** (val_dyn_pr, research/data/validation/vdynr.sh), in parallel with the four running tasks that have none; 53 of our 60 edges landed, none failed)
+- Every other Dynamatic validation task landed in 0.1-6.5 h (edn_fir x4, 120032 cycles: 2.3-6.5 h); prime's four (~86600
+  cycles per call set, est.txt; 45 cycles per trip with a divider on the exit test) have run 6-9 h without a result, and
+  vdyn.sh has no resume: at the 720-min limit (s1m's at ~23:17 UTC) it loses everything, and a refile after that starts
+  from zero. vdynr.sh = dynedge38_u8r.sh's saver / resume around vdyn.sh unchanged (state in $SHARED/local_parts/val_dyn/
+  dynstate/val_K_sS_F), cores 8.
+- Local check of vdynr.sh on test_memory_12 s1 (JOBS 2, its own state tag): straight through OK, edge 4335 ps = the farm's
+  val_dyn_s1r row (same nextpnr_ps 8608.8); stopped at 120 s (8 sweep rows saved), rerun: resume=yes(8), OK, 4335 ps.
+- Ours so far (assemble_val.sh, PARTIAL, not a result): edn_fir / crc32buf / countnegative / ns_search s1 edges at
+  0.94-0.98 of ship, prime s1 / s3 / s4 at 0.79 / 0.78 / 0.94, if_loop_3 s2 / s3 at 1.00, modul64 0.65-0.70 (ours only).
