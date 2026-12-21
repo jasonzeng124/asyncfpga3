@@ -19732,9 +19732,13 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   commit's bdc (8 PROVED outputs byte-identical), brhash / nested PROVED by A34's move with byte-identical outputs.
 - (a) matched nothing on the 17. (b) edited 8 and proved none of them -- formal's C reader (cfront) cannot read their C (array
   parameters, uint64 / short / long, 2e6): "not proved" = not checked, not a counterexample. The other 9 had no test the
-  move accepts. So the validation kernels build with no proved rewrite, as 22 of the headline's 30 x2 kernels do.
+  move accepts. So the validation kernels build with no proved rewrite (cache_v11 has 10 proved rows: xorshift, collatz,
+  collatz64, countloop, twoloops, brhash, quadrec, horner, varshift, nested; the other headline kernels build without one).
 - **Importer break (negative result, for the formal side):** formal's mlir2lean.py stops with KeyError 'b' on HEAD's bdc
   (a binary op with one port in bdc's fusion plan), bisected to c42537904d (trip fusion as code; 6ae9ecda73 imports). With
   HEAD's bdc the census gives 52 / 56: collatz, collatz64, twoloops, varshift refused. A new kernel's memo rows must be
   made with an older bdc (as here, fc64d03dcb / eb22cf39e), and AUTO_PROVED_RW=1 (live) is not usable on v29+. Details:
   research/data/validation/autorw/README.md.
+### progress 08:12 (farm dynedge38_u8bfm task 10: **Dynamatic's iterative_sqrt s2 x8 edge 13890 ps x 819 cycles** at 48G -- 0 oom_kill, 0 ERROR rows; the 24G run's EDGE 27155 that its 64 oom_kills produced was wrong by 2x, as suspected)
+- Landed at research/data/unroll8/dyn_farm/u8b_iterative_sqrt_s2 (negctl FAIL, flip ok, 63 runs, 1 start of 42 min). Its x8
+  pair waits on our side (u8edge_u8g task 6, still PENDING); assemble_u8m.sh unchanged: rule (2) 20 / 20, rule (3) PARTIAL 0.786.
