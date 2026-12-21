@@ -19582,3 +19582,19 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   latch (SIM-VS-BOARD row 6; the owner keeps x start-up in the gate, so the route stays a FAIL in the record and u8m does not ship
   it). Running: draw 10403 with +META_INIT=0 and =1 (fid_core.vh: state nodes start defined). If both PASS, it is the start-up class
   as ipow s4 (v1) was; if either fails, a defined start-up value breaks it, which would be a real hazard.
+### progress 03:08 (**iterative_sqrt s4 x8's FAIL is the start-up class: draw 10403 with +META_INIT=0 and =1 PASSES 12 / 12 EQUIVALENT, 791 cycles**; a defined power-up value of the index latch removes it; kept a FAIL by the owner's start-up rule)
+- Local u8b 17 ended as the farm's task 17: FAIL draws 3 / 4, sdf fb9daeec, rule clean, 4.3 h ($SHARED/local_parts/u8b_v30/task17.result).
+- Draw 10403 replayed with GATE_PLUSARGS=+META_INIT=0 / =1 (fid_core.vh: every state node starts at that value and holds it against x
+  until 5 ns): both PASS 12 / 12, cycles 791 (the 3 passing draws: 735-774). With =0 the race still fires on every call as 0/1 runts on
+  umux3's select nets (runts <150/500/1000 ps 4 / 9 / 18 on 10 mux nets, none x); with =1, 7 x pulses before 5 ns, then the same. So a
+  defined start-up value of ulink_n_index_179's latch removes the failure; what remains is the select-join race at the exit mux,
+  formal C17's class (a stale select at a mux join only delays: the stale index's data request is low, so its j does not fire).
+  research/data/unroll8/xtrace/d10403_meta_init{0,1}.txt; SIM-VS-BOARD row 6 gains this case.
+- **For u8m:** the route stays a FAIL (the gate keeps x start-up, owner 11-16), so x8 does not ship on iterative_sqrt s4 (x2 ships, as
+  in v30). The u8m PREDICTION "every route that builds PASSES 4 / 4" failed on this one route for a known model reason; rule (1) is
+  about routes that would ship, and this one would not. Nothing here says a shipped route of any flow is wrong.
+- **A lead it leaves (not started):** the class needs both an unreset data latch and a request that reaches a mux decode before its
+  data. Resetting the select-index links' data latches (a reset polarity, CLAUDE.md, not a new primitive) would make start-up x
+  impossible there and turn this kind of FAIL into the delay it is on silicon; it changes every route, so it is a flow-version A/B, not
+  a patch to u8m. Parked behind u8m.
+- Local queue: u8 15 (quadrec s4 x8, started 20:33) and Dynamatic u4b fold64 s2-4 run; nothing waits.
