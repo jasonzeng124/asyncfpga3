@@ -4,6 +4,14 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **07:19 UTC 12-21: a20 DROPPED (prediction failed).** a20 / v29 geomean 1.004 over 12 kernels x 4 seeds (46/48
+  back). All PASS, clean, EQUIVALENT.
+  - The bug (a18 takes 9-62 link C halves into its data closure on v27+ netlists) is harmless.
+  - The two outliers (lfsrfind 1.085, varshift 0.922) are the x4 search's link-set draw, not the route
+    (npnr/data/a20/README.md "VERDICT").
+  - a18 stays. Cleanup: runs/a18chk, runs/a20ab, runs/a20ref and their lane worktrees; tc/a20;
+    $SHARED/npnr/tc/a20 after the last two tasks.
+  - Next: the program's standing lead (nextpnr imports delay sizing).
 - **01:56 UTC 12-21: A/B 18 of 48.** The setup reproduces v29 byte for byte (a18 sqrtsub s1 locally: eb5c08b4 3420).
   - collatz 0.974, collatz64 0.992, iterative_division 1.018, sqrtsub 1.018 (3 seeds); lfsrfind 1.201 (3 seeds).
   - lfsrfind's loss is the x4 search's discrete link-set draw, not its x2 route (README).

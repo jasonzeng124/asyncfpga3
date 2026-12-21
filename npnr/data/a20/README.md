@@ -88,3 +88,27 @@ That is roughly a fifth to a quarter of each kernel's link C nodes. Arbiter-stat
   - The other sets reach P 35-36k (v29 s2-s4; a20 s3 36708).
   - a20 s4 drew a third set (with n_result_30, without n55__4): 45305, +20 %.
   - So it is a discrete draw on the it 0 route. a20 has drawn badly 2 of 3, v29 1 of 4: not yet separable from chance.
+
+## VERDICT (12-21 07:19 UTC, 46 of 48 tasks; score_final.txt): a20 DROPPED, a18 stays. The prediction failed.
+- **Result:** a20 / v29 call latency, geomean 1.004 over all 12 kernels (1.015 over the 10 with 4 seeds).
+  - Predicted 0.95-0.99. All 46 tasks are PASS, rule-clean, EQUIVALENT.
+  - The forms are the same on 44 of 46 (the prediction asked for 40 of 48).
+  - The last two tasks (fold64 s1, varshift s1, still running at 6 h) move the geomean by about 0.5 % at +-10 %. They
+    are appended when they land.
+- **Per kernel:** 0.97-1.04 on ten kernels; lfsrfind 1.085 and varshift 0.922.
+  - **Both outliers are the x4 search's draw, not the route:**
+    - lfsrfind: a20's x2 routes are 0.93-1.04 of v29's, and its x4 search drew the unfixable link set on s2.
+    - varshift: the x2 routes are even (4056 against 4218, 4242 against 4260); v29's s3 search drew badly
+      (P 29230 against a20's 23152).
+- **What it means:**
+  - Giving the bd_c2n_split link C halves their handshake weight back (a fifth to a quarter of each kernel's link C
+    nodes; screen.txt) does not move call latency.
+  - The "data" placement a18 gave them by accident since v27 costs nothing. It may even help xorshift and sqrtsub
+    (+2-4 %), but not separably from noise.
+  - So the bug is real but harmless. a20 would change every route the board agent reproduces, for no gain: dropped.
+- **Kept:**
+  - the patch: patches/a20/npnr-async-timing.patch;
+  - nextpnr branch npnr-a20 at e30919de;
+  - the screen, repro.sh and this table.
+- **For research:** on lfsrfind and varshift, the x4 search's link-set pick is a discrete draw on the it 0 route, worth
+  up to 40 % per seed (FOR-RESEARCH 12-21).

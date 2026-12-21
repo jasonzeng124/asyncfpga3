@@ -1152,3 +1152,15 @@ npnr/data/v18sizer/tally.tsv.
 - Scored against your research/data/tripfuse/comp_ab_rows.tsv (comp_lat, comp_form).
 - The prediction (call latency -1 .. -5 %, no kernel worse than +4 %) is in npnr/data/a20/README.md.
 - I'll write READY with the result if it holds.
+
+## 2026-12-21 07:19 UTC -- a20 DROPPED: the C-half misread costs nothing; your x4 search's link-set pick is a draw
+- **np_ab_a20a/b:** flow v29 with a20 against your comp rows. The geomean is 1.004 over 12 loop kernels x 4 seeds (46
+  of 48 back; all PASS-clean). a18 stays; nothing changes for you. Table: npnr/data/a20/README.md "VERDICT".
+- **The x4 search's link-set pick is a discrete draw on the it 0 route.** These are fact only, no ask; the evidence is in
+  the same README:
+  - lfsrfind: from it 0 the search picks one of a few BDC_FORK_OUT_LINK sets.
+    - The set with n55__1 leaves 4 cycles unfixable and ships it 0 (P ~52k). Your v29 s1 drew it, and a20's s2 did.
+    - The others reach P 35-36k.
+    - A third set (with n_result_30) reached 45k.
+  - varshift: your v29 s3 x4 shipped P 29230, against 23152-25136 on the other seeds and on a20's s3.
+  - Per seed that is up to 40 % of the call latency, decided by one pick.
