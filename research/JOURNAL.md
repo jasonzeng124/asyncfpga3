@@ -19615,3 +19615,9 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   (PREDICTION 0 .. -8 %: inside). Dynamatic x8 14000 is also its faster form (x4 14621): pair 0.273.
 - /tmp/bot/scripts/land_edges.sh copies each landed u8f / u8g / u8h task to research/data/unroll8/farm/edge_K_sS (checks the rebuilt sdf).
 - assemble_u8m.sh rerun: rule (2) 15 / 15; table PARTIAL (8 of ours, 7 of Dynamatic's rows) 0.786 over 37 kernels; faster-form 0.826.
+### progress 04:07 (PROGRAM 3a248fc833 read: **validation kernels** after the u8m verdict; census of candidates started)
+- Order taken: u8m's verdict first (in flight, nothing withdrawn); meanwhile the candidate census for the held-out set (Dynamatic's
+  integration tests not among the 37 and never measured by a flow decision; then public suites), read-only, by one Explore helper.
+  The list is committed BEFORE any of it is built, with the PREDICTION; the flow frozen for it is the version declared at the u8m
+  verdict (v30 if u8m's rule fails, the u8m flow if it passes), since the owner puts this after that verdict and no validation
+  result will exist before it.
