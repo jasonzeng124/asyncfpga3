@@ -19877,3 +19877,11 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   runs the same two (tasks 26, 42): they are this filing's farm-vs-local check.
 - assemble_val.sh (committed) dry run: on the 37 it reproduces the headline (0.829; 0.943 without its 4 biggest wins);
   Dynamatic's expint is BUILD-FAILED on 4 / 4 seeds as well (placement), so neither side builds expint.
+### progress 16:52 (u8m: **Dynamatic quadrec s2 x8 landed** (dynedge38_u8rr, resumed: 35 saved rows + 5, 7.5 h) and **our iterative_sqrt s2 x8 edge landed**; rule (2) **20 of 21**, rule (3) **0.782 PARTIAL**)
+- Dynamatic quadrec s2 x8: OK, edge 21385 ps x 99 cycles (first fail 21360; negctl FAIL, flip ok, 0 ERROR rows, nextpnr
+  6e5d224472232d5d; resume=yes(35)): research/data/unroll8/dyn_farm/u8_quadrec_s2.
+- Ours iterative_sqrt s2 x8 (u8edge_u8g task 6, land_edges.sh: sdf = spec, no oom_kill): EDGE at ship 3732 ns, the ke rung
+  fails. Against v30's route there (x2) at its edge, 3396: **the first u8m pair where x8 is slower at the edge** (+9.9 %),
+  though x8 ships by the build's rule (3828 < 3876 at ship). Rule (2): 20 of 21 shipping pairs (95 %; needs 80 %): holds.
+- assemble_u8m.sh: form-matched 0.782 (needs <= 0.804), faster form 0.825; still PARTIAL: ours horner s2 / quadrec s4
+  (local edges), Dynamatic quadrec s3 / s4 x8 (u8r task 9, u8rs) and fold64 s2-4 x4 (local), + v30's digitsum s1.
