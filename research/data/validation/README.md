@@ -1,0 +1,147 @@
+# validation: kernels the flow was never tuned on (PROGRAM, owner 2026-12-21 04:00 UTC)
+
+**The question:** does the headline (ours / Dynamatic, both at the GLS edge; v30 0.829 form-matched over 37 kernels,
+median 0.981) hold on kernels that no flow decision has measured? Every flow change since v16 was adopted on the same 37.
+
+**State: LIST AND PREDICTION COMMITTED (2026-12-21, research session cluster-research-33829571-1). Nothing below has been
+built.** The list was chosen from the sources by the rules below, by kind; no frontend, bdc, route or simulation was run on
+any kernel added here before this commit. The flow-history check used only the journal, the farm requests and the
+suite lists.
+
+## Which flow (frozen)
+
+The flow current at this commit is **v30** (x4 / p8 by measurement). u8m (x8 by measurement, research/data/unroll8) is a
+proposal whose rule and PREDICTION were committed on 12-20, before this list; its verdict is pending on headline data only.
+The owner put this item after that verdict, so the first validation build starts after it, on the flow the verdict leaves:
+**v30 if u8m fails, v30 + u8m if it passes** (named with its commit in the journal entry that records the verdict, before
+any validation build). In the second case that is the owner's "later flow version", run before any v30 validation result
+exists, so there is one run and v30 rows are not built. Either way:
+- the per-kernel choices the flow makes by measurement at compile time (x2 / x4 / p8, and x8 if adopted) run as on any new
+  kernel;
+- nothing is adopted, tuned or changed because of a validation result; these kernels never join suite_x4.sh, an A/B or
+  an adoption rule;
+- a bug the set exposes is fixed like any bug, the affected rows are rerun on the fixed flow, and both results are reported.
+
+## Sources and rules
+
+**Pool A, Dynamatic's integration tests (dynamatic/integration-test, 95 tests + memory/ 23): taken mechanically, all that
+qualify, no choice.** A test qualifies if it is
+1. not among the 38 headline kernels and not in research/tools/suite/kernels.txt (the suite that run_suite.sh, the A/Bs
+   and the flow-version parts run: every kernel there has been measured by some A/B);
+2. integer (bdc lowers no float; 33 tests use float or double in the kernel function: admm, atax_float, bicg_float,
+   cordic, correlation_float, covariance_float, dct, fixed, float_basic, gemm (float tmp), gemm_float, gemver_float,
+   gesummv_float, get_tanh, gsum, gsumif, histogram, if_loop_add, if_loop_mul, kernel_2mm_float, kernel_3mm_float, lu,
+   matching, matching_2, mvt_float, prediction, sparse, subdiag, subdiag_fast, symm_float, syr2k_float, test_double,
+   test_fneg);
+3. in the headline's memory class: the flow's frontend (cloud/fixtures/frontend, committed long before this item) gives it
+   memory controllers only, no `lsq`. **All 37 headline kernels are in that class** (bdc lowers no LSQ), so LSQ kernels are
+   a kind the headline has none of; a validation row of that kind would test coverage, not speed. They are listed below,
+   not dropped. A test the frontend itself refuses is kept (its class cannot be read; it is a frontend refusal);
+4. never measured by a flow decision (the journal and every farm request were searched for its name; coverage and
+   correctness runs are not decisions, and are named).
+
+**Pool B, public suites: chosen by kind to bring the set to the headline's proportions.** Pool A is all memory kernels
+(Dynamatic's remaining integer tests have no scalar loop), so the tight single loops and the multi-block scalar kernel come
+from public suites, plus four memory kernels. Integer kernels, one C function each, from: the Malardalen WCET benchmarks
+(www.mrtc.mdh.se/projects/wcet/wcet_bench, fetched 2026-12-21), MiBench (github.com/embecosm/mibench 0f3cbcf6b3d5),
+Embench-IoT (github.com/embench/embench-iot 09c2ed8c3b70), CoreMark (github.com/eembc/coremark 96a71e474305) and
+TACLeBench (github.com/tacle/tacle-bench c6a0d73e47bb). PolyBench/C, MachSuite and CHStone were considered: PolyBench's
+integer kernels are Dynamatic's own tests above (atax, bicg, gemver, 2mm, 3mm, jacobi_1d, trisolv, covariance: all LSQ);
+MachSuite's integer kernels are LSQ-shaped (sort, nw, bfs, kmp, aes), over bdc's 1024-word memory (gemm 4096, stencil3d
+16384) or the suite's (stencil2d is stencil_2d, crs is spmv); CHStone's programs are whole applications with global state.
+A pool-B kernel is changed only as far as the frontend and the bench need (Dynamatic's test form: the function and a
+main() with CALL_KERNEL; globals the function reads become arguments; results written to globals or through pointers
+become one output array or the return value); each change is stated in its folder when it is built.
+
+## The list (21 kernels)
+
+Kinds as in the headline: **T** tight single scalar loop (headline 14 of 37), **S** scalar multi-block (2: branchloop,
+twoloops), **M** memory (21). Here: T 7, S 1, M 12, plus one straight-line test the frontend refuses.
+
+| # | kernel | source | kind | why in / history | known before building |
+|---|---|---|---|---|---|
+| 1 | test_constant_array | Dynamatic memory/ | M (2-D read + a constant global array, sum) | pool A; no journal mention, no request | a global constant array: new to bdc |
+| 2 | test_memory_10 | Dynamatic memory/ | M (a[i] = a[i] + a[i+1] + 5, 3 accessors, tree) | pool A; tree_cov coverage routes (correctness), sc_v22s1 corner check, glsfast speed test of the simulator; no A/B | emits since the tree (12-06) |
+| 3 | test_memory_12 | Dynamatic memory/ | M (4 stores per trip, one conditional; tree) | pool A; tree_cov coverage only | emits since the tree |
+| 4 | test_memory_18 | Dynamatic memory/ | M (x[i] = x[i] * y[i] + x[0]) | pool A; tree_cov coverage only | emits since the tree |
+| 5 | matrix | Dynamatic | M (matrix product, 3-deep nest, multiply) | pool A; 11-2x deadlock fix and RTL coverage; not put in the suite ("hours per call in the gate") | long calls: may not fit a farm task |
+| 6 | matvec | Dynamatic | M (matrix-vector product, 2-deep nest) | pool A; no journal mention | N = 100: a 10000-word array, over bdc's 1024 words (11-18: mem>1024) |
+| 7 | if_loop_3 | Dynamatic | M (sum /= dist under a branch: signed division on the loop-carried path) | pool A; 11-2x divsi coverage, "no vector" | |
+| 8 | complexdiv | Dynamatic | M | pool A, integer | 11-18: the frontend refuses it |
+| 9 | external_integration | Dynamatic | straight-line, calls an external function | pool A, integer | 11-18: the frontend refuses it |
+| 10 | fibcall (`fib`) | Malardalen fibcall.c | T (counted, adds) | tight counted loop on a 2-value recurrence | |
+| 11 | prime | Malardalen prime.c | T (data-dependent exit, unsigned remainder, i * i <= n) | tight loop with a divider on the exit test | |
+| 12 | usqrt | MiBench basicmath/isqrt.c | T (counted 32 trips, shift / add / compare / subtract) | bit-serial square root | |
+| 13 | bit_count | MiBench bitcount/bitcnt_1.c | T (data-dependent, x &= x - 1) | the cheapest possible trip | |
+| 14 | modul64 | Embench aha-mont64/mont64.c | T (64-bit, counted 64 trips, shift-subtract) | 64-bit tight loop | needs x < z (its own precondition) |
+| 15 | xbinGCD | Embench aha-mont64/mont64.c | T (64-bit, data-dependent count, branch) | 64-bit tight loop with a two-way update | two results through pointers |
+| 16 | crcu8 | CoreMark core_util.c | T (counted 8 trips, 8 / 16-bit, branches) | short calls: the call overhead counts | |
+| 17 | expint | Malardalen expint.c | S (two loops in an if / else, 64-bit multiply and signed divide) | the multi-block scalar kind | |
+| 18 | crc32buf | MiBench telecomm/CRC32/crc_32.c | M (table lookup on the loop-carried path) | a load inside the critical cycle | the 256-entry table is a global constant |
+| 19 | edn_fir (`fir`) | Embench edn/libedn.c | M (2-deep nest, 16-bit multiply-accumulate, output array) | a nested memory kernel with a multiplier | |
+| 20 | ns (`foo`) | Malardalen ns.c | M (4-deep nest over two 5x5x5x5 arrays, early exit) | nested search, multi-block memory | global arrays become arguments |
+| 21 | countnegative_sum | TACLeBench kernel/countnegative | M (20 x 20 read, two accumulators under a branch) | branchy memory reduction | four results in globals |
+
+Inputs: every call set is derived from the C (the C compiled on the host gives the expected values), with no degenerate
+vector (an answer equal to a failure value such as 0 or the initial value), inside each kernel's own preconditions.
+
+### Integer Dynamatic tests NOT in the set, and why (none dropped silently)
+
+- **LSQ kind (rule 3), 39 tests:** atax, bicg, cnn, divergent_paths, gaussian, gemver, insertion_sort, jacobi_1d_imper,
+  kernel_2mm, kernel_3mm, kmp, loop_array, matrix_power, nested_conditionals_1, nested_conditionals_2, path_profiling,
+  pivot, polyn_mult, triangular, trisolv, while_loop_1, while_loop_2, wrap_if, test_memory_3 .. 9, 11, 13 .. 17,
+  test_smallbound, test_unroll, test_internal_array. (Coverage of many of them through force-mc fixtures is
+  research/data/memorder, research/data/tree and research/data/suite/board/xblock; the flow's frontend does not take that
+  path on its own.)
+- **Measured by a flow decision (rule 4), besides being LSQ:** covariance (srclit_u4r, the routed A/B of bdc's literal
+  links), threshold (suite13t_s5g_g10, the AUTO_GUARD_E A/B; selneg2), matrix_power (a tree level's cost,
+  levelcost.py, was measured on its routes in the unrollmem work).
+- **In the suite (rule 1):** binary_search .. while_loop_3 of the headline, and factorial, gcd, simple_example_1, sobel,
+  spmv, stencil_2d, test_bitint, test_bool_array, test_divui, test_flatten_array, test_int16, test_loop_free,
+  test_memory_1, test_memory_2, test_stdint, unused_arg.
+
+## Method (as the headline)
+
+Both sides at the GLS edge (ours: research/tools/ouredge edge_task.sh; Dynamatic: research/tools/dyn38 edge38), the
+measured band, placer seeds 1-4, the same input to both, plus the column against Dynamatic's faster form (x2 / x4 / K = 8
+of the same input, as the headline's). Reported for the set and for the 37 side by side: geomean, median, faster /
+slower count, the kernels above 1.5x, the geomean without the four biggest wins. A kernel either side refuses stays a row
+with its reason. The table stands beside the headline, never merged into it.
+
+## PREDICTION (before any build; ours / Dynamatic per call set, both at the GLS edge, form-matched, on v30)
+
+The mechanism read from the 37: we win where a multiplier or divider sits on Dynamatic's clock or loop-carried path
+(horner 0.30, ipow 0.38, digitdiv 0.46, mul_example 0.42) and lose on tight loops of cheap operations (countloop 1.56,
+quadrec 1.64, varshift 1.75, fold64 1.71). Per kernel (point, range):
+
+| kernel | predicted | why |
+|---|---|---|
+| fibcall | 1.55 (1.30-1.85) | counted add recurrence: countloop's kind |
+| prime | 0.50 (0.35-0.75) | an unsigned remainder decides every trip's exit (digitdiv's kind) |
+| usqrt | 1.30 (1.05-1.60) | counted, cheap ops, a compare-select chain (sqrtsub / quadrec between) |
+| bit_count | 1.40 (1.15-1.70) | one AND and one add per trip, data-dependent exit |
+| modul64 | 1.50 (1.25-1.80) | 64-bit counted cheap ops (fold64 / collatz64's kind) |
+| xbinGCD | 1.50 (1.25-1.80) | the same, data-dependent |
+| crcu8 | 1.40 (1.10-1.80) | 8 trips of cheap ops; the call overhead weighs more |
+| expint | 0.40 (0.25-0.65) | 64-bit multiplies and signed divides in both loops |
+| test_constant_array | 0.65 (0.45-0.95) | a small read-and-add nest (memsum 0.53) |
+| test_memory_10 | 1.30 (1.00-1.60) | adds only on a 3-accessor tree port (fill 1.26, loop_path 1.50) |
+| test_memory_12 | 1.30 (0.95-1.70) | stores only, 4-accessor tree |
+| test_memory_18 | 0.50 (0.35-0.75) | a multiply per element (mul_example) |
+| matrix | 0.55 (0.40-0.80) | multiply-accumulate nest (share_test_1 0.55) |
+| matvec | 0.55 (0.40-0.80) | the same, if it builds (predicted: refused, mem>1024) |
+| if_loop_3 | 0.35 (0.20-0.60) | a signed divide on the loop-carried path |
+| crc32buf | 1.00 (0.70-1.30) | a load on the loop-carried path costs both sides (binary_search 1.27, gather 0.62) |
+| edn_fir | 0.70 (0.50-0.90) | 16-bit MAC nest (fir 0.76) |
+| ns | 1.10 (0.85-1.40) | a nest of compares with an early exit (nested_loop 1.02, image_resize 1.07) |
+| countnegative_sum | 1.15 (0.90-1.45) | branchy read reduction (if_loop_1 1.16, single_loop 1.19) |
+| complexdiv, external_integration | no row | the frontend refuses them (11-18) |
+
+**Set level, over the 18 kernels predicted to have a row (not matvec, complexdiv, external_integration):** geomean
+**0.90** (0.75-1.05), median **1.12** (0.95-1.25), faster / slower **7 / 10** (crc32buf at 1.00 either way); above 1.5x: **fibcall**, and modul64 / xbinGCD near the line (1 to 4 kernels in all; bit_count
+the next). Without the four biggest wins (if_loop_3, expint, prime, test_memory_18): about 1.12. Against the 37's 0.829
+(0.943 without its four), so **the prediction is that the headline does NOT fully hold:** the set has a larger share of
+cheap-op tight loops relative to multiply / divide kernels than the 37's wins, and the 37's geomean leans on its four
+biggest wins, as the owner's note says. With u8m adopted the T rows fall about 5-10 % (xorshift-like loops up to 35 %),
+which moves the set's geomean down by about 0.03.
+If matvec builds (predicted not), it joins the set; complexdiv / external_integration stay refusals.

@@ -19640,3 +19640,18 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   The other 10 landed Dynamatic / edge tasks of u8bf / u8g / u8r: 0 oom_kill, 0 ERROR rows (checked).
 - assemble_u8m.sh: rule (2) 16 / 16; PARTIAL (7 of ours, 6 of Dynamatic's rows missing) form-matched 0.786, faster-form 0.824, above
   1.5x: fold64. Waiting: u8edge_u8f 1 (quadrec s2), u8g 2 / 4 / 6, u8h 1, dynedge38_u8r 6 / 9 / 12, u8bfm 10; local u8 15, fold64 s2-4.
+### progress 05:51 (**validation kernels: the LIST and PREDICTION committed before any build** -- research/data/validation/README.md: 21 kernels, 9 from Dynamatic's tests taken mechanically, 12 public by kind; predicted set geomean **0.90**, median **1.12**: the headline does not fully hold)
+- Census (journal, every farm request, suite lists; no build): of Dynamatic's integer tests outside the 38 and the suite, 39 are
+  the LSQ kind (the flow's frontend gives them an lsq; none of the 37 is that kind), covariance / threshold / matrix_power were
+  also measured by flow decisions; 9 qualify and are all in (test_constant_array, test_memory_10 / 12 / 18, matrix, matvec,
+  if_loop_3, complexdiv, external_integration; the last two refused by the frontend since 11-18, matvec over 1024 words).
+  Those are all memory kernels, so the tight loops and the multi-block scalar kernel come from public suites: fibcall, prime,
+  expint, ns (Malardalen), usqrt, bit_count, crc32buf (MiBench), modul64, xbinGCD, edn fir (Embench), crcu8 (CoreMark),
+  countnegative_sum (TACLeBench); sources and commits in the README. Kinds T 7 / S 1 / M 12 (+1 straight-line) against the
+  headline's 14 / 2 / 21.
+- PREDICTION (per kernel in the README): 18 rows; geomean 0.90 (0.75-1.05), median 1.12, 7 faster / 10 slower, above 1.5x
+  fibcall (modul64 / xbinGCD near); without the four biggest wins about 1.12 (the 37: 0.829 / 0.943).
+- Frozen flow: v30 at this commit; the owner put the item after the u8m verdict, so the builds start after it on the flow
+  the verdict leaves (v30, or v30 + u8m as the "later version" before any v30 validation row exists); declared with its
+  commit in the verdict's entry. Next for this item (after the verdict): the 12 public kernels in Dynamatic's test form
+  (changes stated per kernel), vectors from the C, then one farm request per side.
