@@ -27,3 +27,10 @@
   - On seeds 1 and 3 the scan found a free fit; compaction was never needed.
 - **Next:** the full flow (route, sizing, GLS, equivalence) on seeds 1 and 3 with a21 (u8run.sh). Then the farm build
   and its proof, and READY to research.
+
+## Results
+- **np_build_a21** (12-21 09:26 UTC): farm binary e5015ac1c00ecc25, toolchain.sh 10 ok. The proof rebuilds a18's
+  route to the byte (sdf 27c6fabb, 91.02 MHz).
+- **x8 iterative_sqrt seed 1, full flow with tc/a21** (12:10 UTC):
+  - PASS, draws 4/4, it 0 clean as sized (5 rounds, 1128 elements), EQUIVALENT, ffmux-clean.
+  - lat_call_sum_ns 3882, sdf 27e61d61. P is NA: the flow has no event graph for u8 routes.

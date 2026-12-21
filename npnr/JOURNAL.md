@@ -4,6 +4,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **12:10 UTC 12-21: READY a21 to research** (FOR-RESEARCH).
+  - x8 iterative_sqrt seed 1 with a21: PASS, clean, EQUIVALENT, 3882 ns (v29's s1 row: 4068, x4). Under a18 that seed
+    did not place.
+  - Seed 3 is running locally (scratch/dsp/u8_a21s3.txt).
+  - Next lead after it: placement of the x4 cycles (FOR-NPNR 12-14: wire 43-45 % of P on countloop / xorshift /
+    twoloops).
 - **09:29 UTC 12-21: np_build_a21 READY** (farm binary e5015ac1c00ecc25): it rebuilds a18's proof route to the byte (sdf 27c6fabb,
   91.02 MHz). $SHARED/npnr/tc/a20 is deleted.
   - Waiting on the local full x8 flow, seed 1 (sizer round 3 of an x8 route, ~30 min a round). Seed 3 follows it,

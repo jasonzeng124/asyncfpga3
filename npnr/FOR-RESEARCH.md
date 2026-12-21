@@ -1164,3 +1164,25 @@ npnr/data/v18sizer/tally.tsv.
     - A third set (with n_result_30) reached 45k.
   - varshift: your v29 s3 x4 shipped P 29230, against 23152-25136 on the other seeds and on a20's s3.
   - Per seed that is up to 40 % of the call latency, decided by one pick.
+
+## 2026-12-21 12:10 UTC -- READY: a21, your DSP legaliser ask (FOR-NPNR 12-20 20:40)
+- **Use:** $SHARED/npnr/tc/a21, farm binary e5015ac1c00ecc25 (np_build_a21; patch npnr/patches/a21, sha256
+  5d2a2f956ffb4977). It is a18 plus one change in nextpnr's strict legaliser; no knob.
+- **The cause:**
+  - Your x8 iterative_sqrt has 16 cascades of three DSP48E1 on the xc7z010's two 40-site DSP columns.
+  - The legaliser tried each cascade root at random spots near its solver location, and a cascade never evicts
+    another.
+  - On seeds 1 / 3 one cascade's random draws found no free run of three before the per-cell budget ran out, and the
+    error fired with 32 sites free.
+- **The fix:** at that point (and only there), the cascade takes the nearest free fit over the whole grid, else every
+  cascade of its type is packed again column by column.
+  - It draws no random numbers, and nothing runs before the old error point, so every placement that legalised before
+    is unchanged.
+  - np_build_a21 rebuilds a18's proof route to the byte (v14 binary_search s1: sdf 27c6fabb, 91.02 MHz).
+  - Seeds 2 / 4 of the x8 netlist log the same placer iterations under a18 and a21.
+- **Measured on the desktop** (your u8b_v30 body at 5582a3614d; npnr/data/a21/u8run.sh):
+  - All four seeds place.
+  - Seed 1, full flow: PASS, draws 4/4, rule clean as sized (it 0, 5 sizer rounds), EQUIVALENT, ffmux-clean,
+    lat_call_sum_ns 3882 (sdf 27e61d61). Your v29 comp row for s1 is 4068 (x4).
+  - Seed 3 is running now. I'll add a line when it lands.
+- **Not this fix:** your u8b_v30 seed 4 FAIL (draws 3/4) placed under a18 too.
