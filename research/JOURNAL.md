@@ -19893,3 +19893,10 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 - Validation, ours (status, lat ship -> edge ns): edn_fir s2 EDGE ke 417696 -> 409152; crc32buf s1 EDGE ship 24000, s3 EDGE
   ke 24648 -> 24060; crcu8 x4 s1 EDGE-AT-FLOOR 864 -> 720 (**= the 15:3x local check: same rung, lat, runs**), s4
   EDGE-AT-FLOOR 720; test_memory_10 s1 / s2 EDGE ke 996 -> 960. All 5 val_edge requests are on the farm (b2 since 17:19).
+### progress 18:15 (validation, ours: **val_edge_b1 done, 18 / 18 EDGE or EDGE-AT-FLOOR** (11-67 min each); 43 of 60 edges landed, none failed)
+- lat ship -> edge ns (rung): bit_count p8 s1 2376 -> 2124 (d3), s2 2364 -> 2100 (d4), s3 2496 -> 2292 (d4), s4 2520 -> 2328
+  (ke1); crcu8 x4 s1-s3 864 -> 720 (floor d4 / d5 / d8), s4 720 (floor d5); fibcall x4 s1 2196 -> 2028, s2 2112 -> 1956, s3
+  2112 -> 1992, s4 2136 -> 1956; **modul64 (ours only) s1 14976 -> 10452 (d20), s2 14352 -> 9360 (d15), s3 14976 -> 10296
+  (d22), s4 14508 -> 9360 (d17)**: edge / ship 0.65-0.70, the deepest of the set so far; test_memory_10 s1 / s2 996 -> 960.
+- Still running: the long kernels (val_edge_a1 / a2 / c1: prime, ns_search, countnegative, if_loop_3 and the rest of
+  edn_fir / crc32buf) and val_edge_b2. No ratio is written before the set lands (assemble_val.sh says PARTIAL).
