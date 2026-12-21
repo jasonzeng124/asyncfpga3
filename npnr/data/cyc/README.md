@@ -59,3 +59,12 @@
   seed 7 %.
 - **Next (running 19:25 UTC):** seeds.sh pairs at placer seeds 2, 3 and 4, each weighted on its own base route's
   critical cycle. Prediction: mean P -1..-5 %, mean latency 0..-3 % over the four pairs.
+
+## Paired seeds (seeds.sh; lat.sh gives P and call latency), 21:17 UTC
+| seed | base P | cw8 P | dP | base lat ns | cw8 lat ns | dlat |
+|---|---|---|---|---|---|---|
+| 1 | 16166 | 15359 | -5.0 % | 2460 | 2400 | -2.4 % |
+| 3 | 16752 | 14802 | -11.6 % | 2532 | 2352 | -7.1 % |
+| 2 | 17337 | running | | | | |
+| 4, 5 | running | | | | | |
+- All routes are EQUIVALENT. The weights are each base route's own critical cycle: 14 nets on s1, 10 on s3.

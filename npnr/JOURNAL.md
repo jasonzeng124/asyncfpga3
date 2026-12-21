@@ -4,6 +4,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **21:17 UTC 12-21: cycle weights, seed 3 pair:** P -11.6 %, latency -7.1 % (seed 1: -5.0 % / -2.4 %).
+  - Pairs at seeds 2, 4 and 5 are running.
 - **19:25 UTC 12-21: cycle weights, seed 1 (sized pair; npnr/data/cyc/README.md).**
   - The a18 control reproduces v29's route exactly.
   - Weight 8 on the 14 cycle nets: P -5.0 %, latency -2.4 %. The cycle moved to other far hops.
