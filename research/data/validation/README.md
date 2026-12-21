@@ -3,7 +3,7 @@
 **The question:** does the headline (ours / Dynamatic, both at the GLS edge; v30 0.829 form-matched over 37 kernels,
 median 0.981) hold on kernels that no flow decision has measured? Every flow change since v16 was adopted on the same 37.
 
-**State: LIST AND PREDICTION COMMITTED (2026-12-21, research session cluster-research-33829571-1). Nothing below has been
+**State: LIST AND PREDICTION COMMITTED (cda31b6ec1) (2026-12-21, research session cluster-research-33829571-1). Nothing below has been
 built.** The list was chosen from the sources by the rules below, by kind; no frontend, bdc, route or simulation was run on
 any kernel added here before this commit. The flow-history check used only the journal, the farm requests and the
 suite lists.
@@ -74,13 +74,13 @@ twoloops), **M** memory (21). Here: T 7, S 1, M 12, plus one straight-line test 
 | 12 | usqrt | MiBench basicmath/isqrt.c | T (counted 32 trips, shift / add / compare / subtract) | bit-serial square root | |
 | 13 | bit_count | MiBench bitcount/bitcnt_1.c | T (data-dependent, x &= x - 1) | the cheapest possible trip | |
 | 14 | modul64 | Embench aha-mont64/mont64.c | T (64-bit, counted 64 trips, shift-subtract) | 64-bit tight loop | needs x < z (its own precondition) |
-| 15 | xbinGCD | Embench aha-mont64/mont64.c | T (64-bit, data-dependent count, branch) | 64-bit tight loop with a two-way update | two results through pointers |
+| 15 | xbingcd (`xbinGCD`) | Embench aha-mont64/mont64.c | T (64-bit, data-dependent count, branch) | 64-bit tight loop with a two-way update | two results through pointers |
 | 16 | crcu8 | CoreMark core_util.c | T (counted 8 trips, 8 / 16-bit, branches) | short calls: the call overhead counts | |
 | 17 | expint | Malardalen expint.c | S (two loops in an if / else, 64-bit multiply and signed divide) | the multi-block scalar kind | |
 | 18 | crc32buf | MiBench telecomm/CRC32/crc_32.c | M (table lookup on the loop-carried path) | a load inside the critical cycle | the 256-entry table is a global constant |
 | 19 | edn_fir (`fir`) | Embench edn/libedn.c | M (2-deep nest, 16-bit multiply-accumulate, output array) | a nested memory kernel with a multiplier | |
-| 20 | ns (`foo`) | Malardalen ns.c | M (4-deep nest over two 5x5x5x5 arrays, early exit) | nested search, multi-block memory | global arrays become arguments |
-| 21 | countnegative_sum | TACLeBench kernel/countnegative | M (20 x 20 read, two accumulators under a branch) | branchy memory reduction | four results in globals |
+| 20 | ns_search (`foo`) | Malardalen ns.c | M (4-deep nest over two 5x5x5x5 arrays, early exit) | nested search, multi-block memory | global arrays become arguments |
+| 21 | countnegative (`countnegative_sum`) | TACLeBench kernel/countnegative | M (20 x 20 read, two accumulators under a branch) | branchy memory reduction | four results in globals |
 
 Inputs: every call set is derived from the C (the C compiled on the host gives the expected values), with no degenerate
 vector (an answer equal to a failure value such as 0 or the initial value), inside each kernel's own preconditions.
@@ -145,3 +145,19 @@ cheap-op tight loops relative to multiply / divide kernels than the 37's wins, a
 biggest wins, as the owner's note says. With u8m adopted the T rows fall about 5-10 % (xorshift-like loops up to 35 %),
 which moves the set's geomean down by about 0.03.
 If matvec builds (predicted not), it joins the set; complexdiv / external_integration stay refusals.
+
+## Port of the 12 public kernels (2026-12-21, after the list; port.md)
+
+kernels/<name>/ for the names in rows 10-21 (final names: fibcall, prime, usqrt, bit_count, modul64, xbingcd, crcu8,
+expint, crc32buf, edn_fir, ns_search, countnegative), each with its changes stated in the .c header and in port.md, vectors
+from the C (oracle.sh / oracle_mem.sh, UB-checked), RTL only (no route). **All 12 pass the default frontend with no `lsq`,
+bdc emits all 12, and the zero-delay RTL check passes on all 12** (prime on its 12 calls in four subsets). These kernels are
+in kernels/ only because bdc/frontend.sh finds sources there; they are not in research/tools/suite/kernels.txt and never
+join it, suite_x4.sh, an A/B or an adoption rule.
+
+**expint: kept, with a stated change.** As written, Dynamatic's own frontend refuses it (its handshake divsi takes 32-bit
+operands; expint's three divides are on `long`), so neither side could build it as written. The port casts the three
+divides to 32 bits and keeps every 64-bit value, multiply and add. Its vectors are restricted to inputs where the port's
+answers equal the as-written C's (checked on the host with 64-bit divides), so on the test inputs it computes the original
+function. The row stays in the set with this change stated; its PREDICTION (0.40, written assuming 64-bit dividers) is
+not revised.

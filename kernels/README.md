@@ -71,3 +71,10 @@ not from the emitted MLIR or Verilog -- an answer that shares assumptions with
 the thing it is checking is not a check.
 
     python3 bdc/simcheck.py build/frontend/<name>/comp/handshake_transformed.mlir
+
+## Validation kernels (not suite kernels)
+
+fibcall, prime, usqrt, bit_count, modul64, xbingcd, crcu8, expint, crc32buf, edn_fir, ns_search and countnegative are
+public-suite kernels ported for the held-out validation set (research/data/validation: why, the list, the PREDICTION, and
+port.md for every change made to each source). They live here only because bdc/frontend.sh finds sources here. They are
+never added to research/tools/suite/kernels.txt, suite_x4.sh, an A/B or an adoption rule (owner, 2026-12-21).

@@ -19669,3 +19669,19 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 - Rebuilt sdf = the spec's, no oom_kill; EDGE d2, ship 3264 -> 3060 (0.938), cycles 654 -> 620, 9 runs, nextpnr 8eb763d9512916cd.
   PREDICTION (edge / ship 0.90-0.98; 3-12 % below the x4 edge): both inside. Pair with Dynamatic x8 4138: 0.740.
   research/data/unroll8/farm/edge_twoloops_s3. assemble_u8m.sh: PARTIAL (3 of ours, 6 of Dynamatic's rows) 0.786.
+### progress 07:34 (validation: **the 12 public kernels ported** -- all 12 pass the default frontend with **no lsq**, bdc emits all 12, zero-delay RTL **PASS on all 12** (vectors from the C, UB-checked); expint kept with its divides cast to 32 bits, stated; nothing routed)
+- One helper (5 h 40 min wall, 173 tool calls; RTL sims at node load ~45) wrote kernels/<name>/ for the 12 and
+  research/data/validation/port.md (every change per kernel, the tool that forced it, widths, vectors, checks, negative
+  controls: an off-by-one expected value FAILs crcu8 11 / 12, a wrong final-array word FAILs countnegative 9 / 10).
+- Changes beyond Dynamatic's test form, each forced by a tool and stated: return type on the name's line (the oracles read
+  one line), const dropped (oracle_mem.sh), size_t -> unsigned long (the frontend typed it i32), sized array parameters
+  (unsized / typedef'd ones segfault translate-llvm-to-std), 64-bit memory elements -> 32-bit values unchanged (the bench),
+  globals -> arguments (as the README's rules allow; ns_search's 4-D initializers abort the translator).
+- **expint, as written, is refused by Dynamatic's frontend** (handshake divsi verifies 32-bit operands; its three divides are
+  i64). Kept with the divides cast to 32 bits, all 64-bit values / multiplies / adds as written, and vectors only where the
+  port's answers equal the as-written C's (host check), so on its inputs it computes the original function. Its PREDICTION
+  (0.40, which assumed 64-bit dividers) is NOT revised. Also: its x > 1 leg is defined only when it returns on trip 1-2
+  (the original main's own (50, 21) call is UB), so the 100-trip x <= 1 leg carries the work.
+- The frontend's own choices on them (nothing set): edn_fir x2, bit_count predicated x4, crc32buf / ns_search /
+  countnegative unrolled then rolled back by criterion C, modul64 / prime / expint / xbingcd rolled.
+- Long ones for the edge searches later: prime (a divider each trip, up to 499 trips), expint, modul64, edn_fir.
