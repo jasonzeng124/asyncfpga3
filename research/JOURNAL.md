@@ -19621,3 +19621,22 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   The list is committed BEFORE any of it is built, with the PREDICTION; the flow frozen for it is the version declared at the u8m
   verdict (v30 if u8m's rule fails, the u8m flow if it passes), since the owner puts this after that verdict and no validation
   result will exist before it.
+
+## Session cluster-research-33829571-1, requeued a second time (2026-12-21T05:36Z; job 33829571 now ends 2026-12-23T05:31:31Z; fresh /tmp; PROGRAM read through 3a248fc833, nothing new)
+Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verify/toolchain.sh PASS at 05:38); flow routes on npnr_a18 8eb763d9512916cd
+- 05:36: requeued after 04:07 (container ~5 min old, /tmp/bot/runs empty, node1461); nothing pushed after 32abe335f4 was lost; the
+  04:07 census helper's notes were (nothing of it was committed): the census restarts. Audit: nothing after T266 (answered 12-20).
+  restart.sh at 05:40: 4 queue lines (u8 15 quadrec s4 x8 resumed from state/t15, task.txt names npnr 8eb763d9512916cd;
+  Dynamatic u4b fold64 s2-4 resumed from dynstate).
+### progress 05:40 (our **twoloops s4 x8 edge 3048 ns (-8.3 % vs x4 3324)**; Dynamatic **twoloops s4 x8 18865 ps x 196 = 3698 ns**; u8m rule (2) **16 / 16**; Dynamatic iterative_sqrt s2 x8 **OOM-contaminated, refiled as dynedge38_u8bfm** at 48G)
+- u8edge_u8g task 3 (twoloops s4, rebuilt sdf 5f76be1a = the spec's, no oom_kill): EDGE d2, ship 3264 -> 3048 (0.934), cycles 654 -> 618,
+  9 runs, nextpnr 8eb763d9512916cd. research/data/unroll8/farm/edge_twoloops_s4 (landed by the new
+  research/data/unroll8/local_tools/land_edges.sh: refuses an sdf mismatch or an oom_kill in the task's log).
+- dynedge38_u8bf task 8 (twoloops s4 x8; image nextpnr 6e5d224472232d5d, 84 runs, no ERROR rows): EDGE 18865, first fail 18840, negctl
+  FAIL, flip ok, edge / STA 0.961. Pair ours x8 / Dynamatic x8: 3048 / 3698 = 0.824. research/data/unroll8/dyn_farm/u8b_twoloops_s4.
+- **dynedge38_u8bf task 10 (Dynamatic iterative_sqrt s2 x8) is NOT a result:** status=OK EDGE 27155, but its log has 64 oom_kill events in
+  the batch step and its sweep 85 ERROR rows (sims killed), 14 passes below FIRST_FAIL. Not landed; its SHARED copy renamed
+  dyn_u8b_iterative_sqrt_s2.oom24G. Refiled as **dynedge38_u8bfm** (task 10, cores 8, mem 48G, time 720; body byte-identical).
+  The other 10 landed Dynamatic / edge tasks of u8bf / u8g / u8r: 0 oom_kill, 0 ERROR rows (checked).
+- assemble_u8m.sh: rule (2) 16 / 16; PARTIAL (7 of ours, 6 of Dynamatic's rows missing) form-matched 0.786, faster-form 0.824, above
+  1.5x: fold64. Waiting: u8edge_u8f 1 (quadrec s2), u8g 2 / 4 / 6, u8h 1, dynedge38_u8r 6 / 9 / 12, u8bfm 10; local u8 15, fold64 s2-4.
