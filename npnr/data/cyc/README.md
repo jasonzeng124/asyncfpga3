@@ -68,3 +68,11 @@
 | 2 | 17337 | running | | | | |
 | 4, 5 | running | | | | | |
 - All routes are EQUIVALENT. The weights are each base route's own critical cycle: 14 nets on s1, 10 on s3.
+- **Prior art to judge this against:** research's lever 10 (research/JOURNAL.md, the "lever 10 closed" entry).
+  - What it did: PLACE_WEIGHT x16 on one named ring's 42 handshake nets (BD_PLACE_WEIGHT_CELLS). Lever 10b weighted
+    both binding rings.
+  - What it found: every variant gained on one seed and lost ~1 ns on the other. The cycle moved to the ring the
+    weighting pulled apart. Research closed it: "the placer has no objective for the ring's period, so weights move
+    the problem."
+  - Where this test differs: the weights here are each route's own measured critical cycle, re-derived per seed, and
+    nextpnr's sizer re-sizes after the move. The paired seeds will show whether that differs or only repeats lever 10.
