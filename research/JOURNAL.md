@@ -19566,3 +19566,19 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   from batch 0, as on the farm. So it is deterministic in the model, not a farm fault.
 - Replay: bench_gate_m50.sh on a copy of the route (/tmp/bot/xtr), K = 10403, GATE_RUNTS=1 as the draw, plus a PS_MON_GEN hook (a new
   script outside the repo: $dumpvars(1, tb_ps.dut) from 0 to 3.3 us, then $finish) to find the first kernel net that goes X.
+### progress 03:03 (iterative_sqrt s4 x8 draw 10403 **traced**: an X pulse from the **exit mux umux3's select decode** -- its index request arrives before the index data, and on the first call that data is a never-written latch (x) -- reaches **core_o_req**; the harness's o_req capture latch / synchronizer catch it in this draw only)
+- Replays on a copy of the route (/tmp/bot/xtr, the u8b 17 worktree's tools, GLS model fid as every draw), with a VCD of tb_ps.dut from
+  0 to 3.3 us (PS_MON_GEN hook, research/data/unroll8/xtrace/gen_xdump.py; tracers beside it). Chain back from the synchronizer's D
+  (xchain_d10403.txt): sync_o_reql[0] D x at 2334.5 ns <- harness latch SLICE_X15Y6/CFF (gate = core_o_req) <- **core_o_req x at
+  2330.5 ns** <- umux3.either <- umux3.udly.gate <- umux3.j[2] <- **umux3.sel[2] x at 2329.0 ns** = n_index_179_req (at the pin
+  2328.92) AND two index-decode bits that are still x: n_index_179_data[0] / [1] change at their drivers at 2328.85 / 2328.76, i.e.
+  170-260 ps AFTER the request left its driver (2328.59), and reach the decode later still. Before that they hold
+  ulink_n_index_179's data latch, never written before the first call (x since t = 0).
+- **The same race happens in the passing draws:** 10401 shows the same x pulses on umux3.sel (RUNT lvl=x, 750-860 ps, at 2286 ns) and
+  the same x on sync_o_reql[0]'s D (2291.8 ns), but its Q stays defined: the pulse misses the clock edge (bf_x_d10401.txt vs
+  bf_x_d10403.txt). No FF setup / hold violation is reported in either.
+- Reading so far: this is the select-arrival race at a mux (rule E's class that formal C17 and selneg3 showed only delays at
+  loop-header muxes), here at an x8 trip's EXIT mux (17 inputs, one per exit), made a failure by the start-up x of an unreset data
+  latch (SIM-VS-BOARD row 6; the owner keeps x start-up in the gate, so the route stays a FAIL in the record and u8m does not ship
+  it). Running: draw 10403 with +META_INIT=0 and =1 (fid_core.vh: state nodes start defined). If both PASS, it is the start-up class
+  as ipow s4 (v1) was; if either fails, a defined start-up value breaks it, which would be a real hazard.
