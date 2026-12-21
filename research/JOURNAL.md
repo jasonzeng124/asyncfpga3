@@ -19980,3 +19980,15 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   plus 1 flip rerun each; quadrec ~5-9 h, varshift ~1.5 h.
 - PREDICTION in the request: no strong prior; at least one EDGE moves up, or all equal.
 - u8m's verdict waits for these three rows and for the four edges still out.
+### progress 22:40 (**owner's 22:37 item read** (build the compiled simulator: CVC and a generated one, chosen by measurement): **the generator started on a helper**; dynedge38_u8v picked up by the farm 22:37 UTC)
+- Helpers now: vvp profile, CVC (told about the run-time SDF / compile-once question and to count compile time), the
+  corner_audit profile, and **the generated simulator**: a prototype in /tmp/bot/speed/gen.
+  - It generates C from one baked netlist, reads delays per arc at run time (one compile per route), and drives the bench
+    from C.
+  - Its check is per-call lines and verdict equal to vvp's on two draws of one route, plus a control that must fail.
+- To make room for the generator I stopped a helper started 3 min earlier on the "unseen" share. Its target is
+  u8b_v30/18 (lfsrfind s4 x8): wall 2121 s, sampled CPU 1684 s, **unseen 2200 CPU-s** (processes under 2 s). It is
+  relaunched when a slot frees.
+- Resume-fix stub sweep, final: **62 / 62** kill points (9 tables) = the uninterrupted search; 8acc13adfc's resume
+  differs on 35 / 62.
+- dynedge38_u8v: picked up at 22:37:23 UTC at the owner's commit edd65b0e16 (PROGRAM.md only, on top of e3fb23dac5).

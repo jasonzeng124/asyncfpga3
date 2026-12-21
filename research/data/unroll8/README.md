@@ -152,8 +152,8 @@ s2-4, varshift s3 / s4, xorshift s3 and twoloops (local).
     (a META-0 threshold, META 1 / 2 offsets, 4 % sporadic failures above it, 25 % passes in a 400 ps band below it).
   - Without resume, the patched script equals 8acc13adfc's on 8 / 8 tables (same sweep.tsv byte for byte, same edge.txt).
   - Resumed from the first k rows of the uninterrupted run, and also killed twice more: equal to the uninterrupted run
-    on every kill point, in run set and edge.txt row. **8acc13adfc's resume differs on about half of them**, so the
-    control can fail. Final counts: the journal.
+    on **62 / 62 kill points** over 9 tables (61 / 61 after 3 starts; one 3-start case unfinished at the 30-min
+    limit), in run set and edge.txt row. **8acc13adfc's resume differs on 35 / 62**, so the control can fail.
   - Real (fibcall s1 x2, a local Dynamatic build whose sweep had stopped mid-window at 30 rows):
     - resumed: 39 rows asked for, 30 from the cache, 9 run; run set, rows and edge.txt row (but sim wall) equal to the
       uninterrupted reference's (EDGE 6880, FIRST_FAIL 6855, 39 runs).
