@@ -137,3 +137,27 @@ s2-4, varshift s3 / s4, xorshift s3 and twoloops (local).
   with every x8-shipping kernel's Dynamatic side on the same x8 input. If (2) or (3) fails, the u8 form stays out and the
   data stays as a finding. What it will not show: silicon (no x8 board item yet), and whether a faster x8 compile changes
   the cost side.
+
+## Resume gap: three resumed Dynamatic x8 edges are verified (2026-12-21 22:32 UTC, research job 33829571)
+- Found by the edge-search replay (research/data/speed/search/): 8acc13adfc's DYN38_RESUME=1 kept every saved row and
+  re-entered the refinement loop with edge_of() over them, a half-finished iteration's included. The window it
+  re-derived was narrower, so runs of the interrupted window were never made. dynedge38_u8r/8 (varshift s3), u8rr/6
+  (quadrec s2), u8rt/9 (quadrec s3) lack 17 / 18 / 5 of the uninterrupted search's runs (META 1 / 2 at or above the
+  recorded EDGE). Each recorded EDGE is right if all of them pass and too LOW if one fails; never too high.
+- Fix: research/tools/dyn38c/edge38_cache.patch (header there), applied by dynedge38_u8.sh and validation/vdyn.sh
+  after the tree-id check, only when DYN38_RESUME=1. The saved rows are a cache and the search replays from the ladder.
+  Optional seeding: DYN38_SEED_ROWS + DYN38_SEED_STA, used only if the rebuilt route's five STA columns are equal.
+- Tests (local, /tmp/bot/scratch/e38, not kept):
+  - Stub harness: the real edge38.sh with sweep38.sh / judge38.py / dyn_sta.py replaced by a deterministic verdict table
+    (a META-0 threshold, META 1 / 2 offsets, 4 % sporadic failures above it, 25 % passes in a 400 ps band below it).
+  - Without resume, the patched script equals 8acc13adfc's on 8 / 8 tables (same sweep.tsv byte for byte, same edge.txt).
+  - Resumed from the first k rows of the uninterrupted run, and also killed twice more: equal to the uninterrupted run
+    on every kill point, in run set and edge.txt row. **8acc13adfc's resume differs on about half of them**, so the
+    control can fail. Final counts: the journal.
+  - Real (fibcall s1 x2, a local Dynamatic build whose sweep had stopped mid-window at 30 rows):
+    - resumed: 39 rows asked for, 30 from the cache, 9 run; run set, rows and edge.txt row (but sim wall) equal to the
+      uninterrupted reference's (EDGE 6880, FIRST_FAIL 6855, 39 runs).
+    - Seeded from the reference's sweep_sorted.tsv: 0 runs; the flip rerun equals its row; edge.txt row equal.
+    - A seed with one STA column 0.1 ps off: refused, 0 runs.
+- Verification: request dynedge38_u8v (tasks 6, 8, 9), seeded from dyn_farm/u8_K_sS; J = 8 as recorded. Its result
+  replaces those three dyn_farm rows (the old ones stay in git history).

@@ -19963,3 +19963,20 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 - Also resumed with 8acc13adfc's semantics and still running: quadrec s4 x8 (u8rs/12, farm, from 54 rows) and fold64
   s2 / s3 / s4 x4 (local, from 20 / 4 / 4 rows). Each is replayed when it lands (missing runs above FIRST_FAIL -> verify).
   val_dyn_pr (prime) started without saved rows: exact unless refiled; a refile now gets the patch through vdyn.sh.
+### progress 22:36 (resume gap: **fix tested and committed; dynedge38_u8v FILED** to verify the three resumed x8 Dynamatic edges (quadrec s2 / varshift s3 / quadrec s3))
+- research/tools/dyn38c/edge38_cache.patch (+ .sha256; it fails on the unpatched file). Applied by dynedge38_u8.sh and
+  validation/vdyn.sh after the tree-id check, **only when DYN38_RESUME=1**; first starts are unchanged.
+- **Tests** (research/data/unroll8/README.md "Resume gap"):
+  - Stub harness, without resume: patched = 8acc13adfc's on 9 / 9 tables (byte-identical sweep.tsv and edge.txt).
+  - Stub harness, resumed: = the uninterrupted search on **57 / 57 kill points** over 8 tables, and 57 / 57 after 3 starts.
+    **8acc13adfc's resume differs on 30 / 57.** Table 4 (282 runs) is still running.
+  - Real fibcall s1 x2 sweep, stopped mid-window at 30 rows:
+    - resumed: 30 rows from the cache, 9 run; rows and edge.txt row equal to the uninterrupted run's (EDGE 6880, 39 runs).
+    - Seeded with no logs: 0 runs, flip rerun equal, edge.txt row equal (sim wall included).
+    - A seed with one STA column 0.1 ps off: refused.
+  - dynedge38_u8v task 8, run locally then stopped: patch applied; the rebuilt route's five STA columns = the farm
+    result's; seed accepted; its first runs were exactly the 4 missing META-1 runs the replay lists.
+- dynedge38_u8v: array 6, 8, 9; cores 8 (J = 8 as recorded); 24G; 720 min. New runs on the all-PASS path: 18 / 17 / 5,
+  plus 1 flip rerun each; quadrec ~5-9 h, varshift ~1.5 h.
+- PREDICTION in the request: no strong prior; at least one EDGE moves up, or all equal.
+- u8m's verdict waits for these three rows and for the four edges still out.
