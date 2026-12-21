@@ -19608,3 +19608,10 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 - Rule (2) so far: our x8 edge < our x4 edge on 13 of 13 pairs with both edges (countloop 4, quadrec s1, varshift 4, xorshift 4); 9
   shipping pairs wait for their edge (u8edge_u8f / u8g / u8h on the farm, quadrec s4 locally). Rule (3) PARTIAL: 0.786 against the
   0.804 bar, but twoloops (no pair), quadrec s2 / s3, horner, iterative_sqrt s2 are missing on one side; not a verdict.
+### progress 03:26 (farm u8edge_u8g: our **twoloops s1 x8 edge 3084 ns (-5.9 % vs x4)**, **horner s4 x8 edge 3828 ns (-5.3 %)**; u8m rule (2) now 15 / 15; PARTIAL geomean 0.786 over 37 kernels)
+- u8edge_u8g task 1 (twoloops s1, rebuilt sdf 74c3cb5c = the spec's): EDGE d1, ship 3216 -> 3084 (0.959), cycles 646 -> 624, 7 runs; x4 edge
+  3276: -5.9 % (PREDICTION -3 .. -12 %: inside). Pair with Dynamatic x8 3764: 0.819; with its x4 2333 (its faster form): 1.322 (v30 1.404).
+- Task 5 (horner s4, sdf 839b4239 = the spec's): EDGE d4, ship 4176 -> 3828 (0.917), cycles 806 -> 748, 11 runs; x4 edge 4044: -5.3 %
+  (PREDICTION 0 .. -8 %: inside). Dynamatic x8 14000 is also its faster form (x4 14621): pair 0.273.
+- /tmp/bot/scripts/land_edges.sh copies each landed u8f / u8g / u8h task to research/data/unroll8/farm/edge_K_sS (checks the rebuilt sdf).
+- assemble_u8m.sh rerun: rule (2) 15 / 15; table PARTIAL (8 of ours, 7 of Dynamatic's rows) 0.786 over 37 kernels; faster-form 0.826.
