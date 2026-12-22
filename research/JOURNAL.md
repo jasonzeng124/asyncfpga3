@@ -21428,3 +21428,18 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
     - whether a v3 keeps if_loop_3's 6x without the failures.
   - research/data/divack/README.md section 7.
 - Running (9): fofall, trace38, gsx, retime, earlystop, dynroute, firffm, iflanding, divack3. Local: qfinish.
+
+### progress 14:49 (helper exitwide launched: 4h v2 = formal A107's Q5 checks + Q4's widening to any total pure latch)
+- Formal A107 Q4: 4h's latch condition is stricter than the proof needs. Any total pure latch is exact (prime's
+  `i * i > n`; expint's one-entry phis). Dividers, loads, stores and calls stay out.
+- Helper **exitwide** (due 19:00) writes fe_exitmerge v2, which adds:
+  - Q5's two refusals;
+  - the widening.
+- Its checks:
+  - v1's rewrites stay byte-identical;
+  - every newly rewritten kernel gets an IR differential and bdc RTL with must-fail mutants (expected values from
+    the C);
+  - for any headline or validation kernel it takes (prime is one candidate), a 4-seed A/B design with a timestamped
+    PREDICTION.
+- Nothing will be filed before loopexit_ab's ns_search half decides v1.
+- Running (10): fofall, trace38, gsx, retime, earlystop, dynroute, firffm, iflanding, divack3, exitwide. Local: qfinish.
