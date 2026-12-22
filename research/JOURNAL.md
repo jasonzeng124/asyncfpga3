@@ -20339,3 +20339,13 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   divider kernel, A/B on the kernels it changes. amscan (running) now classifies A'm lines by this shape. No line is
   shortened on this answer alone: mux3's other rows (E, D), the divider no longer hidden in mux3's fall, and corner GLS
   with scatter are untouched.
+### progress 03:29 (speed item: **CVC stage 2 done (cvc helper) -- every bench path the generator runs (and registered DSPs, which it refuses); vvp / CVC / generator agree on 30 runs (10 failing), 12.2 M net changes on 6 trace windows; CVC flags a real generator bug (inverted RAM clock: 18 missing / 36 extra VIOLATION lines) that gen_prim's uncommitted patches fix**)
+- research/data/speed/cvc/ (cvc_bench.patch updated; stage2/: REPORT.md, scripts incl. threeway.sh, tables, the
+  fingerprint): $SHARED/research_tc/cvc_940440a4 + cvc_check.sh, shown to fail on a swapped binary, an edited wrapper
+  and a build without -fwrapv.
+- Same-picosecond races are left to each simulator's order: CVC equals vvp on 157 / 190 primitive stimuli; 30 of the rest
+  are races (the generator copies vvp's order), 3 x / z handling. Compared as sorted line sets, CVC referees content.
+- Cost per draw incl. compile (user-s): quadrec x8 full judge CVC 730-849, generator 172-185 (+69 s gcc once per route),
+  vvp 7983. Decision stands (owner 22:37): the generator replaces vvp; CVC is a panel run per generator change (~5 CPU-min),
+  not per draw.
+- Not run: RAMB18 port B, the PS_MON_GEN / PS_BUNDLE monitors under CVC.
