@@ -20649,3 +20649,8 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   Lean. So, as for if_loop_3 (A103: -297 ps on one die's mix), today's uhold leaves prime's path false only by a short,
   untimed race: the case for divack's LUT6_2 (formal's "ackthru"), which removes the race, not for cutting the path on
   today's cells. Not shown: the E row's request walk against the cut select, UCMPI4's needed size, GLS, the board.
+### progress 05:07 (validation flow work, M3: **mt_ab filed** -- the tree port's token latch + store operand links on test_memory_10 / 18, seeds 1-4, + 2 ctl (10 tasks x 2 cores, time 120); local task 1 as the farm runs it: PASS 4 / 4, EQUIVALENT, rule clean, 990 vs v30's 1014 ns (0.976))
+- Local check (fresh worktree at b0f9e812bf, no build/frontend): lane head 577f734a3a = HEAD^ + mt3.patch (local only);
+  every route netlist 1 toklink, 93 slt_; ships x2, sdf 60491e29; wall 23.2 min. Files:
+  research/data/memtree/local_task1/. PREDICTION (memtree README, 04:10, before any pilot): 0.95 per kernel, nothing
+  lost. M2 (test_memory_12) held: one pilot at 1.143; formal A104's guard to be checked first.
