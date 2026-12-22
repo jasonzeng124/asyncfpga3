@@ -20379,3 +20379,38 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   submission) reads the same fixtures before or after the merge (helper's block test with a negative control).
 - Checks: emission 24/24 byte-identical on the moved fixtures; the assembler reproduces both groups' committed tables
   line for line; refusals stay rows with reasons. No route run. Not done: dyn38 does not take the 21 yet (vdyn.sh does).
+### progress 03:47 (owner 02:05 "whatever valslow finds": **valslow done -- seven mechanisms behind the validation's slow kernels, five kernels traced by routed GLS at the farm's edge rung** (seed 1 each, sdf / fasm = the farm's, ANNOTATE_DONE, 0 SDF warnings; research/data/validation/trace/valslow/))
+- Per kernel (table ratio -> less the bench's 36 ns per call -> GLS kernel window): test_memory_12 3.63 -> 2.54 -> 2.21;
+  test_memory_10 3.23 -> 2.39 -> 2.05; test_memory_18 2.73 -> 2.30 -> 2.21; fibcall 1.92 -> 1.47 -> 1.39; countnegative
+  1.35 (1.39 per element). bit_count (1.36 -> 1.05) and ns_search (1.42): farm data only, mechanisms HYPOTHESES.
+- M1 the memory port: ~9 ns rising + 4.5-6.6 ns return per serialized access, against Dynamatic's one access per
+  4.2-6.8 ns cycle. DSETUP / DCO are rule B / C bound and stay; no bdc fix (a port overlapping the next slot's request
+  with the return to zero is a cell-level HYPOTHESIS, cells/rtl frozen).
+- M2 stores in more than one block keep the per-block join (_store_looptoken requires one block): test_memory_12 only;
+  ESTIMATE -13 % of its kernel window.
+- M3 BDC_STORE_OPLINK / BDC_MEM_TOKLINK only on two-accessor ports (emit.py's `elif tree:` gets neither):
+  test_memory_10 / 18 only; ESTIMATE trip 57.5-62 -> 35-40 ns. Needs formal (the pair's proofs, FOR-FORMAL 11-30, do
+  not cover a second load in the chain).
+- M4 no link fast fall on memory kernels = ffm_ab2 (filed). valslow proposes "extend rule F's audit" first: NOT needed.
+  Rule F (tighten.py audit_fastfall, :728) audits every FASTFALL line found in the netlist, memory or not; checked on
+  ffm_ab2's local arm route (test_memory_12 s1, ca/su_test_memory_12_1_1t1/rule_0.31/tighten.log): "8 fast-fall lines
+  audited; worst margin 933 ps", RAM boundary rows (B) ok. emit.py's "not audited" refusal is what ffm.patch removes.
+- M5 the bench's per-call cost (36 ns + the round-up to the 12 ns aclk grid: 11.1 ns on test_memory_12, 5.1 on
+  test_memory_18), measured as bench latency minus GLS kernel window. See ASK OWNER below.
+- M6 fork-out links keep a slow request fall (BDC_FORK_OUT_FASTFALL off; ~1.9 ns per two fibcall iterations). Its one
+  trial (tripfuse arm B, 12-1x 21:22) ended in a sizer runaway on collatz64; not reopened here.
+- M7 a counted loop's index passing an if/else join every trip (countnegative; same shape if_loop_1 / 2 / 3): an
+  if-conversion in the frontend, HYPOTHESIS, ESTIMATE 38 -> 15-20 ns per element.
+- Next flow work from this (owner 02:05): M3 + M2 as one bdc helper (memtree) with a formal question for M3;
+  M7 later (a frontend change, larger).
+- **ASK OWNER (M5, how a call is timed):** our per-call latency is the bench's (latmin x 12 ns: the host handshake's
+  36 ns plus the round-up to the 12 ns aclk), Dynamatic's is cycles x period (the kernel only). The headline README
+  already shows "less 36 ns" as a diagnostic (1.036 at v2x); the round-up is in neither. Options:
+  (a) keep as is: costs nothing; biased against us by up to 12 ns + 36 ns per call, which decides short-call kernels
+      (bit_count 1.36 vs 1.05, test_memory_12 3.63 vs 2.21) and hardly moves the 37's long calls;
+  (b) time the kernel window (core request rise -> done rise, in ps) in the GLS: the bench prints the two edges' times;
+      a bench change, so it rides the next GLS version (the generator's switch, which already changes the simulator),
+      and is filled in at the next headline refresh; like with like against cycles x period;
+  (c) charge Dynamatic its host I/O: needs a model of a handshake Dynamatic's bench does not have; arbitrary.
+  Recommendation: (b) as a reported column beside today's figure, today's figure stays the headline until you say
+  otherwise. Nothing changes until then.
