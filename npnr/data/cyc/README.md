@@ -441,3 +441,12 @@ Keep, per pair, the route whose P (p_corner worst, which nextpnr's cycle step al
     s1, no event graph).
   - Letting pass 2 re-place after a missed clock is worth perhaps 0.3 % suite-wide (3 of 45 builds at ~5 %): not built.
   - The marker bug is reported to research.
+- **22:48 UTC 12-22: np_sel FINAL, 48 of 48** (np_sel_c re-ran np_sel_a's 3 node failures: quadrec s1, twoloops s2, varshift
+  s2; all COMPLETED, none failed). Scores in score_sel.txt.
+  - **Latency 0.978** (23 faster, 3 slower, 22 even), P 0.969, wall 1.97x (median 2.02x). The 45-task partial was
+    0.977.
+  - **Exact:** 43 of 48 pairs; all 5 exceptions are explained.
+    - **The k > 0 path (3):** horner s1, xorshift s4 and, new, quadrec s1. The base route shipped attempt 3, so pass 2
+      re-placed on seed 301 ("attempt 4 starts again on its own seed (301)"), not on np_cw's seed 1.
+    - **fold64 s3:** pass 2 asked for a re-place, and pass 1 shipped.
+    - **twoloops s1:** no np_cw pair to check against.

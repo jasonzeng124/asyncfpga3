@@ -4,6 +4,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **22:48 UTC 12-22: np_sel FINAL 48/48: latency 0.978** (23 faster, 3 slower), P 0.969, wall 1.97x.
+  - Exact 43/48, all exceptions explained (npnr/data/cyc/README.md, score_sel.txt).
+  - np_self: 21 + 22 of 24 tasks finished, still running.
 - **22:33 UTC 12-22: the bar for the C++ rule is now outcomes, not bytes** (PROGRAM 22:25, afpga relay 22:38).
   - Same proposals up to sub-ps noise. A line may come out one element shorter only within ~1 ps of an element
     boundary; where real margin is at stake, take the longer.
