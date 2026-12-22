@@ -273,3 +273,31 @@ Keep, per pair, the route whose P (p_corner worst, which nextpnr's cycle step al
     within 20 min, each with a lane.
   - The np_sel arms now delete their trees as soon as they are timed.
   - np_sel's parts and np_self are filed one at a time, not together.
+
+## The selecting pass: built and tested (06:12 UTC 12-22; helper's write-up in sel/README.md, predictions in sel/PREDICT.txt)
+- **The build:** nextpnr npnr-sel e1068723 = npnr-cyc + 3 files, +450 / -17 (common/cycle_select.h, command.cc,
+  line_size.cc).
+  - Patch npnr/patches/sel (ca3dc725c59182d8); desktop tc/sel 3b4f26ac478b4c72, toolchain.sh 10 ok.
+- **How it ships the better route:**
+  - At pass 1's cycle point a forked copy holds pass 1's state. The original runs pass 2 and times it
+    (cycle_step.sh DIR measure).
+  - The lower P ships; ties and every pass-2 failure ship pass 1.
+  - Why a fork: libgomp's thread pool does not survive one, so the copy only finishes pass 1, which uses no OpenMP after
+    that point. Python cannot restart, so pass 1 cannot finish first.
+  - The measuring write runs in a forked copy too. Writing the route one extra time re-ordered the shipped SDF's
+    IOPATH lines and json ports (the same content, sorted): a defect of cyc that sel fixes.
+- **Tests, all as predicted:**
+  - countloop s1: P1 16166, P2 15359, pass 2 ships = cw8_ip's route to the byte (json too).
+  - countloop s5: P1 15584, P2 15833, pass 1 ships = base_s5's route to the byte (sdf 0d3bacca, fasm fe4f5405; json
+    without its creator line; BENCHRES, sizer files).
+  - Bare runs: pass-1 win, pass-2 win and a failed step each equal a21 or cw byte for byte.
+- **Cost:** +26 min on a ~25-min build (step 3.2, pass 2 ~20, measure 3.1), whichever pass ships. The keeper uses
+  ~300 MB. The sizer dir's cyc/ is ~950 MB.
+- **Not run yet:**
+  - pass 2 asking for a re-place, or stopping on an ERROR (both reach the tested pass-1-ships path);
+  - a process dying mid-run;
+  - the pass on a re-placed attempt (k > 0);
+  - other kernels, and the farm.
+- **Filed: np_build_sel** (gate: every fingerprint, and binary_search s1 = a18's route to the byte with the pass
+  unset).
+  - np_sel_a follows when it is READY. Then np_sel_b, then np_self, one at a time for the farm's file quota.

@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
-# cycle_step.sh DIR -- the command of nextpnr's cycle pass (NEXTPNR_CYCLE=<this script>; nextpnr npnr-cyc,
-# xilinx/line_size.cc's Arch::cyclePass).  nextpnr has written its route as it ships, after the in-place sizer's last
-# evaluation, to DIR (routed.json and nextpnr.sdf as a sizer round writes them, routed.fasm in the same state).  This
+# cycle_step.sh DIR [measure] -- the command of nextpnr's cycle pass (NEXTPNR_CYCLE=<this script>; nextpnr npnr-cyc,
+# npnr-sel, xilinx/line_size.cc's Arch::cyclePass).  nextpnr has written its route as it ships, after the in-place
+# sizer's last evaluation, to DIR (routed.json and nextpnr.sdf as a sizer round writes them, routed.fasm in the same
+# state).  This
 # times that route at the flow column, as research's p_corner.sh worst does on a built route (the netlist decoded from
 # the bits, prjxray SDF, the event graph's period), and writes DIR/nets.txt: the nets of its critical cycle outside
 # delay chains, "net weight" at weight 8 (cwnets.py beside this file).  nextpnr then places again from the input netlist
 # on the same seed with those nets weighted; that route is its output.  No nets.txt (or a failure): nextpnr keeps the
 # first route.
+# "measure" (nextpnr npnr-sel, on its second route: the selection ships the route with the lower P): the period only,
+# no nets.txt; prints "cycle_step: K P=<ps> measure (VERDICT: ...) Ts" and exits 0 when P is a number, else 1.
 # Env (all optional but TC):
 #   TC          the toolchain (prjxray, fasm2frames, xc7frames2bit; nextpnr's flow exports it)
 #   CYC_R       a checkout of claude/research at the flow's commit (default SZ_R, the sizer's; else the worktree nextpnr
@@ -21,6 +24,7 @@
 set -uo pipefail
 t0=$(date +%s)
 DIR=$(cd "$1" && pwd) || { echo "cycle_step: no dir $1"; exit 2; }
+MODE=${2:-weights}
 H=$(cd "$(dirname "$0")" && pwd)
 : "${TC:?cycle_step: TC (the toolchain) is not set}"
 for f in routed.json nextpnr.sdf routed.fasm; do
@@ -57,6 +61,11 @@ rm -f "$HW/$D.frames"
 for v in $(compgen -e | grep -E '^(GLS_|GSPLIT_|DUMP_|PS_|XRAY_SDF_IN$|GATE_PLUSARGS$)'); do unset "$v"; done
 "$R/research/tools/corner/p_corner.sh" "$HW" "$K" "$DIR/pc" "$VF" worst > "$DIR/pc.txt" 2>&1
 PP=$(grep -o 'P=[0-9A-Z]*' "$DIR/pc.txt" | head -1)
+if [ "$MODE" = measure ]; then
+  V=$(grep -o 'VERDICT: [A-Z ]*[A-Z]' "$DIR/pc.txt" | head -1)
+  case $PP in P=[0-9]*) echo "cycle_step: $K $PP measure (${V:-VERDICT ?}) $(( $(date +%s) - t0 ))s"; exit 0;; esac
+  echo "cycle_step: $K ${PP:-P=NA} measure: no period (see $DIR/pc.txt)"; exit 1
+fi
 [ -d "$DIR/pc/eventgraph" ] || { echo "cycle_step: $K ${PP:-P=NA}: no event graph (see $DIR/pc.txt)"; exit 1; }
 PYTHONPATH="$R/research/tools/eventgraph" python3 "$H/cwnets.py" "$DIR/pc/eventgraph" "$HW/${D}_routed.json" "$W" \
   > "$DIR/nets.new" 2> "$DIR/cwnets.log" || { echo "cycle_step: $K ${PP:-P=NA}: cwnets.py FAILED ($(tail -1 "$DIR/cwnets.log"))"; exit 1; }

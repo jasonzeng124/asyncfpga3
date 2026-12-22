@@ -1,0 +1,101 @@
+PREDICTIONS (cyc4: the selecting cycle pass, nextpnr npnr-sel, tc/sel). Written before each run.
+
+## 0. bare machinery tests (scratch/cyc4/bare.sh: nextpnr alone, countloop input netlist copied from helper B's
+## v29 lane, --seed 1 --freq 83, no sizer; NEXTPNR_CYCLE=fake_step.sh: pass 1 nets = scratch/cyc/cw8.txt, P1/P2 fake)
+## binary runs/cyc4/bin/nextpnr-xilinx-t1 (sha256 14ff018056c7b742, npnr-sel work tree). Written ~22:38 local 12-21 (~03:38Z 12-22).
+References (scratch/cyc2/PREDICT.txt, cyc2's bare tests on countloop s1's input netlist): plain a21 = sdf 0bcf70e0,
+fasm 94b64ec0, json 227caeec; weighted cw8 = sdf ee73fff4, fasm d8c11a1c, json babe596b.  Valid here only if this
+netlist is the same as cyc2's (same v29 synthesis of the same sizes: likely).
+- ship1 (P1 100 < P2 200): pass 1 ships: sdf 0bcf70e0 fasm 94b64ec0 json 227caeec; selection "pass 1 P=100 ps, pass 2
+  P=200 ps: pass 1 ships"; rc 0; the log ends with pass 1's final report (fmax = the plain run's).
+- ship2 (P1 200 > P2 100): pass 2 ships: sdf ee73fff4 fasm d8c11a1c json babe596b; rc 0.
+- fail2 (pass 2's step fails): pass 1 ships (warning): = ship1's files.
+If ship1 / ship2 miss the references by all three md5s alike, first suspect: the netlist differs from cyc2's (then run
+plain and weighted references on it); if only one file differs, the selection is not exact.
+
+## 1. sel_s1: countloop seed 1, v29 spec (scratch/cyc/countloop_s1.spec), tc/sel, nextpnr's in-place sizer,
+## NEXTPNR_CYCLE=repo/npnr/data/cyc/cycle_step.sh (fab.sh).  Written ~22:41 local 12-21 (~03:41Z), before the run.
+References: scratch/cyc4/ref_base_ip.txt (plain x34 = a21 here; cyc2 showed cyc's pass 1 = base_ip) and
+ref_cw8_ip.txt (tc/cw + scratch/cyc/cw8.txt; cyc2 showed cyc's pass 2 = cw8_ip).
+- pass 1 = base_ip: sizer rows as base_ip's (5 evaluations, 509 final); cyc/nextpnr.sdf 254909f6, cyc/routed.fasm
+  e4aa7797; step P=16166, nets.txt == scratch/cyc/cw8.txt (14 nets).  Fork: pass 1 waits in a copy.
+- pass 2 = cw8_ip (log in sizer/.../cyc/pass2.log, appended to pnr.log at the selection): 4 evaluations, 521 final;
+  measure on cyc/p2: P=15359 (cyc/p2's sdf/fasm = cw8_ip's final 48dfc394 / 8d96ed07, as pass 1's pre-fixup files
+  equal its final ones).
+- selection: "pass 1 P=16166 ps, pass 2 P=15359 ps: pass 2 ships".
+- shipped = cw8_ip's: sdf 48dfc394, fasm 8d96ed07, json-creator 70b9b992, pnr.log last fmax 91.65, P=15359
+  EQUIVALENT; sizer files = cw8_ip's (summary without seconds 14b20a3c, chains_final 8eb50394, r1-r4 chains / json
+  as ref_cw8_ip.txt); sizer dir entries: chains_final.tsv cyc r1 r2 r3 r4 race_lines.txt summary.txt.
+- Time: pass 1 45-60 min, step 4-6 min, pass 2 20-45 min, measure 4-6 min: ~1.3-2 h (cyc's arm + one more step).
+- Risk: the extra sizerWrite before fixupRouting in the shipping pass (cyc never shipped a pass that had one) changes
+  the final state: then pass 2's final files differ from cw8_ip's while the measured cyc/p2 ones match.
+
+## 2. sel_s5: countloop seed 5 (scratch/cyc/countloop_seed5.spec), same setup.  Written ~22:41 local 12-21 (~03:41Z).
+References: ref_base_s5.txt (x34; a21 assumed equal on this seed) and ref_cw8_s5.txt (tc/cw + scratch/cyc/cw8_s5.txt,
+nets from base_s5's FINAL json and event graph).
+- pass 1 = base_s5: 5 evaluations; cyc/ sdf 0d3bacca, fasm fe4f5405; step P=15584; nets.txt == cw8_s5.txt (19).
+- pass 2 = cw8_s5 (if nets.txt == cw8_s5.txt): measure P=15833.
+- selection: "pass 1 P=15584 ps, pass 2 P=15833 ps: pass 1 ships".
+- shipped = base_s5's byte for byte: sdf 0d3bacca, fasm fe4f5405, json-creator d5155aa2, pnr.log last fmax 92.58
+  (pnr.log holds no pass-2 line but the selection's; pass 2's in cyc/pass2.log), P=15584 EQUIVALENT; sizer files =
+  base_s5's (summary without seconds 44b381b8, chains_final 02f10e1c, r1-r5 as ref_base_s5.txt); entries:
+  chains_final.tsv cyc r1 r2 r3 r4 r5 race_lines.txt summary.txt; cw8_s5's sizer files in cyc/pass2.
+- If a21 differs from x34 on seed 5 (its legaliser fallback), pass 1 = a21's route, not base_s5: then the P / sdf
+  differ from base_s5 in pass 1's own cyc/ files already (before any selection), and a plain tc/a21 run is the reference.
+
+### bare RESULT with t1 (~22:44 local): NOT as predicted -- the selection picked right, but neither pass shipped exact.
+- ship1: fasm 94b64ec0 (= plain), but sdf d2be3949 / json 4ad9b457 (plain: 0bcf70e0 / 227caeec).  Its cyc/nextpnr.sdf
+  (the cycle pass's write) is 0bcf70e0 = the plain run's final SDF, so the netlist is cyc2's.
+- ship2: fasm d8c11a1c (= cw), sdf 8604a46d / json 6956bca3 (cw: ee73fff4 / babe596b); cyc/p2/nextpnr.sdf = ee73fff4.
+- Cause: sorted, the shipped SDF equals the plain one; only IOPATH lines' order differs.  sizerWrite's undo restores
+  each LUT's connections but rebuilds its port map (ports.clear() + re-insert), which changes the ports' iteration
+  order, so a route written once more than a plain run writes it ships its SDF IOPATHs and json ports reordered.
+- Fix (t2, sha256 f5fbc2c5b37b12d6): the cycle pass's write runs in a forked copy of the process (sizerWrite, then
+  _exit); the route's own state is never touched.  fail2 was stopped (t1).
+
+## 0b. bare tests again with t2 (predictions as in 0, now for the exact files): ship1 = 0bcf70e0 / 94b64ec0 / 227caeec;
+## ship2 = ee73fff4 / d8c11a1c / babe596b; fail2 = ship1's.  Written ~22:47 local (~03:47Z 12-22).
+
+## Note before sel_s1 / sel_s5 (22:54 local 12-21, 03:54Z 12-22): the binary is tc/sel (sha256 3aa269c213d6afab, npnr-sel
+## fed0432b = t2 + a fix in a keeper-gone path + comments), whose cycle-pass write runs in a forked copy (t1's
+## finding).  The predictions in 1 and 2 stand; the "Risk" line of 1 is now answered by construction.  pnr.log no
+## longer carries the cycle write's own lines (they are in cyc/write.log, cyc/p2/write.log).
+## bare tests with tc/sel 3b4f26ac478b4c72 (npnr-sel e1068723), 23:03 local; predicted: ship1 = 0bcf70e0 / 94b64ec0 / 227caeec, ship2 = ee73fff4 / d8c11a1c / babe596b, fail2 = ship1's with a Warning line
+### bare RESULT with t2 (sha256 f5fbc2c5b37b12d6), 22:50-22:58 local: as predicted, all exact.
+- ship1 sdf 0bcf70e0 fasm 94b64ec0 json 227caeec (= plain a21); ship2 ee73fff4 d8c11a1c babe596b (= cw8); fail2 = ship1's
+  ("pass 2 not measured (rc 256: ...): pass 1 ships"; that line was an Info, now a Warning, and rc the exit status).
+- pnr.log: ship1 has pass 1's lines, the cycle lines and the selection line, then pass 1's final report; ship2 has pass 2's
+  log appended before its selection line.
+### bare RESULT with tc/sel 3b4f26ac478b4c72 (23:03-23:15 local): as predicted, all exact.
+- ship1 0bcf70e0 / 94b64ec0 / 227caeec; ship2 ee73fff4 / d8c11a1c / babe596b; fail2 = ship1's, its selection line a Warning
+  ("pass 2 not measured (rc 1: ...): pass 1 ships").
+
+### sel_s1 RESULT (tc/sel; 04:08:58Z-05:04:28Z 12-22, load 4-7): as predicted, all values.
+- pass 1 = base_ip: sizer 47/20/233/+51-238/523; 9/9/22/+9-39/493; 36/12/+15/508; 2/1/+1/509; clean 509 ("CLEAN after 5
+  evaluation(s): 710 -> 509", 1413.6 s); cyc/ sdf 254909f6, fasm e4aa7797; step P=16166, nets.txt == cw8.txt (14), 193.5 s.
+- pass 2 = cw8_ip: 62/24/227/+60-235/535; 15/7/24/+8-34/509; 18/10/+12/521; clean 521 (1105.1 s); cyc/p2 sdf 48dfc394,
+  fasm 8d96ed07 (= cw8_ip's final, as predicted); measure "P=15359 measure (VERDICT: EQUIVALENT) 186s".
+- selection "pass 1 P=16166 ps, pass 2 P=15359 ps: pass 2 ships".
+- shipped = cw8_ip's in every file the flow reads (scratch/cyc4/sig_sel_s1.txt against ref_cw8_ip.txt): sdf 48dfc394,
+  fasm 8d96ed07, routed json 1079a0ff (creator line included: tc/cw and tc/sel carry the same version string), pnr.log
+  last fmax 91.65, P=15359 EQUIVALENT, BENCHRES lines identical; sizer summary (without seconds), race_lines.txt,
+  chains_final.tsv, r1-r4 chains / status / json identical.  The sizer dir has one more entry, cyc/.
+- Times (file mtimes): nextpnr 04:09:15 -> pass 1 sized 04:34:15 (25.0 min) -> step 04:37:28 (3.2) -> pass 2 sized
+  04:57:09 (19.7) -> measured 05:00:17 (3.1) -> outputs 05:00:48.  The selecting cycle pass cost +26 min on a 25.5-min
+  build (cyc's +23 min, plus the measure's 3.1 min).  Keeper 301 MB RSS, runner 344 MB.
+
+### sel_s5 RESULT (tc/sel; 05:13:36Z-06:09:23Z 12-22, load ~4-6): as predicted, all values.
+- pass 1 = base_s5 (so a21 = x34 on this seed): sizer 44/18/234/+50-240/520; 4/2/19/+2-29/493; 20/9/+10/503; 2/1/+1/504;
+  clean 504 (1368.2 s); cyc/ sdf 0d3bacca, fasm fe4f5405; step P=15584, nets.txt == scratch/cyc/cw8_s5.txt (19), 198 s.
+- pass 2 = cw8_s5: short 67 / 4 / 18 / clean, 507 final (1115.1 s); cyc/p2 sdf 76474dfa, fasm ef2ff98b (= cw8_s5's final);
+  measure "P=15833 measure (VERDICT: EQUIVALENT) 180s".
+- selection "pass 1 P=15584 ps, pass 2 P=15833 ps: pass 1 ships".
+- shipped = base_s5's in every file the flow reads (sig_sel_s5.txt against ref_base_s5.txt): sdf 0d3bacca, fasm fe4f5405,
+  routed json d5155aa2 without its creator line (the creator line names tc/sel's build, base_s5's names x34's: the only
+  json difference), pnr.log last fmax 92.58, P=15584 EQUIVALENT, BENCHRES identical; sizer summary (without seconds)
+  44b381b8, race_lines.txt, chains_final.tsv 02f10e1c, r1-r5 chains / status / json identical.  cyc/pass2 holds cw8_s5's
+  sizer files (summary e452b00b, chains_final d0764068 = cw8_s5's); cyc/pass1 is gone (moved back).
+- pnr.log: base_s5's line for line (5469 lines) plus the 4 cycle lines, apart from times, paths and router2's per-net
+  time profile; no pass-2 line (they are in cyc/pass2.log).
+- Times: nextpnr 05:13:57 -> pass 1 sized 05:38:49 (24.9 min) -> step 05:42:09 (3.3) -> pass 2 sized 06:02:10 (20.0)
+  -> measured 06:05:12 (3.0) -> pass 1's outputs (from the keeper) 06:05:42.  +26.3 min on a ~25.4-min build.

@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **06:12 UTC 12-22: the selecting pass is built and tested** (helper C).
+  - nextpnr npnr-sel e1068723, patch sel ca3dc725c59182d8, tc/sel 3b4f26ac478b4c72.
+  - countloop s1 ships pass 2 = cw8, s5 ships pass 1 = a18, both to the byte. Cost +26 min per build.
+  - Filed np_build_sel; np_sel_a waits for its READY. See npnr/data/cyc/README.md.
 - **06:05 UTC 12-22: np_cw final.**
   - 0.993 over 47 (22/21/4): not a suite lever. countloop 0.946 on 4 seeds holds; selection 0.976 carries over.
   - Farm scratch quota hit 01:34-02:03 UTC killed 2 tasks: afpga told.
