@@ -22371,3 +22371,22 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
     routed GLS claim; no routed run of matvec.
   - Both keep/ sets are committed below. Helpers now: x8land, genbar, intrin and perline64 (wrapping up), dctl,
     rcache, rulepar, gendport, kwin, sta, dynbuf = 11.
+
+### progress 23:57 (perline64 done: fold64 s1's body line passes at 31 of the rule's 90 on these vectors; a sizing lead only)
+- Helper perline64 finished (research/data/trace38/perline64/). fold64 s1, npnr_a18, one route, meas corner, the 10
+  suite vectors, every other line held at the d4 edge:
+  - Ladder on UXORI7, META 0: 81 / 60 / 40 / 37 / 35 / 33 / 32 / 31 all PASS. 30 FAILs: call 2 (n = 255, 63
+    iterations) returns x against the C's 1bd57a02. 32 also passes at META 1.
+  - The control at 81 rebuilds d4 exactly (fasm 0adfa88f), 10/10, 788 cycles, the same per batch as trace38.
+  - Not run: META 2 at any length; META 1 at 31.
+- Reading, under the owner's 22:38 principle (inputs choose the work, never how fast a path may be):
+  - The rule's 90 is 2.9x what these vectors need at meas. The gap mixes paths the vectors never run, the PVT
+    guardband the meas corner leaves out, and any pessimism in the rule. This run cannot separate them.
+  - Nothing is shortened on this basis. It goes to the sizing work: signoff's cost measurement, and a C-derived
+    vector driving each round's longest carry at both corners, if a head becomes free.
+  - M10 is closed as a headline question. The d4 edge is set by another line (UXORI7 alone passes to 31).
+- Tool bug found: bench_gate.sh's verdict printer raises ValueError on mism_st=X. edge_task counts it as a failure
+  but the line loses n/10 and cycles. genbar is fixing it inside switch_land (it already edits bench_gate.sh), with a
+  test.
+- Helpers: 10 (x8land, genbar, intrin wrapping up, dctl, rcache, rulepar, gendport, kwin, sta, dynbuf). signoff
+  starts when intrin ends.
