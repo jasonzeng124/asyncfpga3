@@ -20077,3 +20077,15 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   - RAMB18 / DSP48E1, memory kernels, the monitors if the flow uses them, Dynamatic's host bench;
   - more routes with vvp references and net-trace windows;
   - a sketch of the bench_gate / sweep38 replacement (a flow-version change: cells/gls and eventgraph are memo keys).
+### progress 00:41 (speed item: **ruleval_v3 FILED** -- rulefast7 v3's landing check on the 175 routes v30 ships (x2 / x4 / p8 / x8), byte for byte at both bands AND under the knife-edge rule; local check SAME on 2 routes)
+- Why not rule6's check as it was: its 61 v14 / v16 routes no longer rebuild at HEAD. Some v30 specs do not either
+  (binary_search s1 cut1: sdf 39de5d0b, not 46615871), and others carry FASM=00000000.
+- The question is old code vs new code on the SAME inputs, so:
+  - research/tools/rulefast/ruleval_any.sh (= ruleval.sh plus two recorded fallbacks: the rebuilt route whatever its
+    md5, the spec's sizes untrimmed when trimset refuses its trims);
+  - research/data/speed/rule/rv3_task.sh adds the knife-edge rule (ke_rule.sh: trim mode, measured band, no guard),
+    which the build environment never runs.
+- Local check:
+  - branchloop s1 p8: SAME / SAME / ke SAME (rule 136 -> 97 s, ke 200 -> 168 s);
+  - binary_search s1 x2: SAME / SAME / ke SAME (94 -> 84, 107 -> 94), on a rebuilt route with untrimmed sizes.
+- Results: SAME | DIFFERS (fails the bar) | NO-CHECK (a coverage gap, listed). Any DIFFERENT stops the landing.
