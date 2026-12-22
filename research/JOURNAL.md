@@ -21517,3 +21517,26 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - a negative control;
   - an A/B design with a PREDICTION. Not filed.
 - Running (8): fofall, trace38, retime, earlystop, dynroute, divack3, exitwide, pmarker.
+
+### progress 15:35 (dynroute: Dynamatic local vs farm rebuilds are the SAME routes; the build dir sits in yosys names in the sdf; route_id.sh LANDED for the resume check)
+- Helper **dynroute** finished (research/data/dynsame/dynroute/REPORT.md).
+  - build38.sh passes the export to yosys by absolute path, so the build directory ends up in the names of ordered
+    compares: 30 CARRY4 + 210 LUTs, 1466 sdf lines on fold64 x4.
+  - The resume check's `md5sum *.fasm *.sdf` therefore called the same route "route-differs" (u4bc s2-s4).
+  - Rebuilt at both directories: fasm identical, sdf identical once the directory is replaced, sta.txt byte-identical
+    to the farm's (3 / 3), GLS image identical, one GLS row identical. nextpnr 6e5d224472232d5d both sides.
+  - .bit md5 never reproduces: its header holds a path and a date; the payload is identical.
+  - Nothing measured changes. Tables mixing local- and farm-built Dynamatic rows are not mixing environments.
+- **Corrections:**
+  - (12:39 / the unroll8 README) the u4bc replay PREDICTION IS tested and not contradicted: 20095 / 17680 / 16990
+    against 19970 / 17580 / 16965.
+  - (line ~19526, 00:41 entry) varshift s3's resume=yes(52) used the farm's own rows, saved before a preemption, not
+    the local runner's.
+- **LANDED: research/tools/dyn38c/route_id.sh**, used by the savers of vdynr.sh and job_dyn.sh. Identity = fasm md5
+  + sdf md5 with the build directory replaced, and nothing else normalised. Old raw-md5 states are still accepted.
+  - Fingerprint route_id_test.sh: the legacy recipe FAILS on fold64 s2 / s4; the new one passes 6 / 6, including 4
+    must-differ cases (another seed, +1 ps in one SDF delay, a name, a dropped fasm line).
+  - End to end, vdynr.sh on fibcall s3 x2 across two dirs: resume=yes(2), and the result equals val_dyn_s3n/35
+    row for row.
+  - job_dyn.sh was only syntax-checked. dyn38 (tree-id checked) is untouched; route_id.sh is in dyn38c.
+  - val_dyn_pr2 (running) has its own checkout; nothing waiting uses these savers.

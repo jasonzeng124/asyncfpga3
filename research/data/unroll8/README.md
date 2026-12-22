@@ -179,7 +179,12 @@ s2-4, varshift s3 / s4, xorshift s3 and twoloops (local).
   FAIL, flip ok; 107 / 121 / 209 runs, 7.8 / 6.8 / 10.5 h). EDGE / FIRST_FAIL 20095 / 20070, 17680 / 17655, 16990 / 16965 ps.
   Every task says resume=route-differs: the farm's rebuild did not have the local runner's fasm / sdf md5, so each
   search started over, which is the safe path. So the replay PREDICTION (19970 / 17580 / 16965) was made on another
-  route and is not tested by these rows; all three edges are at or above it. Why the local and farm Dynamatic
+  route and is not tested by these rows; all three edges are at or above it.
+  [CORRECTED 2026-12-22 15:4x, helper dynroute (research/data/dynsame/dynroute/REPORT.md):
+  - The farm rebuilt the SAME routes. fasm is identical, the sdf is identical once the build directory in yosys's
+    compare-cell names is replaced, and sta.txt is byte-identical to the farm's for all three seeds.
+  - So the replay PREDICTION was made on these routes and is TESTED, not contradicted: 20095 / 17680 / 16990 against
+    19970 / 17580 / 16965, each at or above it, as a resume gap can only make an edge too low.] Why the local and farm Dynamatic
   rebuilds differ was not chased. assemble_v29.sh now also collects results/dynedge38_u4bc, and the v29 / v30 tables
   were re-assembled: fold64 4 / 4 routes, table_v30s 1.670 (1.478-1.855; was 1.626 on s1 alone), geomean 0.829 -> 0.830;
   table_v30best fold64 1.744, 0.840 -> 0.841. The u8m verdict now waits only for our local quadrec s4 x8 edge.

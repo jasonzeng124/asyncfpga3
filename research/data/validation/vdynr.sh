@@ -16,6 +16,10 @@ B=$RUNS/jd; WT=$RUNS/wt_jd; ST=$SHARED/local_parts/val_dyn/dynstate/$NAME; W=$B/
 mkdir -p $B/out $B/runs $ST; rm -f $ST/route.md5.cur
 echo "${RQ:-val_dynr} task $T: $NAME at ${COMMIT:0:10} (body $BODY, resume state $ST)" > "$OUT/task.txt"
 git worktree add -q --detach $WT $COMMIT || { echo "status=FLOW-FAILED $NAME (worktree)" > "$OUT/result.txt"; exit 0; }
+# Route identity = research/tools/dyn38c/route_id.sh (fasm md5 + sdf md5 with the build dir replaced): build38.sh's sdf carries
+# the build dir in yosys names of ordered compares (fold64 / fibcall ...), so `md5sum *.fasm *.sdf` differed between the
+# local runner's and the farm's dirs for the SAME route (dynedge38_u4bc, helper dynroute 2026-12-22).
+RID=$B/route_id.sh; cp research/tools/dyn38c/route_id.sh $RID || { echo "status=FLOW-FAILED $NAME (no research/tools/dyn38c/route_id.sh)" > "$OUT/result.txt"; exit 0; }
 RES=no
 if [ -s $ST/sweep/sweep.tsv ] && [ -s $ST/route.md5 ]; then
   mkdir -p $B/resume_sweep && cp -r $ST/sweep/. $B/resume_sweep/ && RES=pending
@@ -25,15 +29,15 @@ saver() {   # dynedge38_u8r.sh's saver, unchanged but for the log tag
   local bp=$1 last=0
   while kill -0 $bp 2>/dev/null; do
     if [ "$RES" = pending ] && ls $W/route/*.fasm $W/route/*.sdf > /dev/null 2>&1 && [ -s $W/route/route.txt ]; then
-      ( cd $W/route && md5sum *.fasm *.sdf ) > $B/route.md5.new 2>/dev/null
+      bash $RID $W > $B/route.md5.new 2>/dev/null; ( cd $W/route && md5sum *.fasm *.sdf ) > $B/route.md5.raw 2>/dev/null
       if [ -e $W/edge.log ] || [ -d $W/edge/sweep ]; then RES=missed
-      elif cmp -s $B/route.md5.new $ST/route.md5; then
+      elif cmp -s $B/route.md5.new $ST/route.md5 || cmp -s $B/route.md5.raw $ST/route.md5; then   # route_id.sh identity, or a state saved before it (raw md5)
         { mkdir -p $W/edge && mv -T $B/resume_sweep $W/edge/sweep 2>/dev/null && RES="yes($(wc -l < $W/edge/sweep/sweep.tsv))"; } || RES=missed
-      else RES=route-differs; fi
+      else RES=route-differs; [ "$(head -1 $B/route.md5.new)" = "$(head -1 $ST/route.md5)" ] && echo "$(date -u +%FT%TZ) $NAME: route-differs with the SAME fasm md5 (sdf only)" >> $ST/resume.log; fi
       echo "$(date -u +%FT%TZ) $NAME (farm): resume=$RES" >> $ST/resume.log; echo "$RES" > $B/resume.state
     fi
     if [ "$RES" != pending ] && [ ! -s $ST/route.md5.cur ] && [ -s $W/route/route.txt ] && ls $W/route/*.fasm $W/route/*.sdf > /dev/null 2>&1 && [ -s $W/gls/xray.sdf ]; then
-      ( cd $W/route && md5sum *.fasm *.sdf ) > $ST/route.md5.cur
+      bash $RID $W > $ST/route.md5.cur
     fi
     if [ $(( $(date +%s) - last )) -ge 300 ] && [ -s $W/edge/sweep/sweep.tsv ] && [ -s $ST/route.md5.cur ]; then
       rsync -a --max-size=200M $W/edge/sweep/ $ST/sweep.tmp/ && rm -rf $ST/sweep.old && { [ -d $ST/sweep ] && mv $ST/sweep $ST/sweep.old; true; } \
