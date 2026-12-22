@@ -412,3 +412,6 @@ Keep, per pair, the route whose P (p_corner worst, which nextpnr's cycle step al
   - Fixed weights gave 0.997 in the same flow (np_cwf). Wall time per task about 2x np_cwf's (20-227 min there).
 - **14:11 UTC:** np_sel_a done. np_self_b FILED. Concurrency stays ~60 tasks (np_sel_b 10 left, np_self 48), far below
   the ~190 of the quota hit.
+- **14:45 UTC: the first np_self result:** collatz s2, PASS, draws 4/4, it 0, sdf 81278438 = np_cw's base.
+  - The pass ran inside the full flow: budget 450 / 724 s projected against PNR_TIMEOUT 21600.
+  - Pass 1 P 24738, pass 2 P 25155 (= np_cw's cw P): pass 1 ships. 243 cycle lines in the flow's logs.
