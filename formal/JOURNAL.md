@@ -5168,3 +5168,22 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - STATE OF PLAY (2026-12-22T20:23:59Z): A110: the IR level is sound (Lean, check.sh OK). In the flow, step 4h's form a (v1 and v2) can
   make Dynamatic miscompile; 3 reproductions, all from generated or hand-made kernels. Next: finish the runs, write
   the A110 entry, then A109's rerun.
+### progress 20:49 -- A110: the wide main run is clean; RTL 160 / 161 with the one FAIL being the known shape; u4 / p8 scans 0
+- Wide main run (gen_w.py, seeds 1-8000 x 500, COUNT): 7995 kernels, 2883 rewritten, 3451 loops (form b 175, c 1487,
+  a 1789), MISMATCH 0. In 1119 kernels some call breaks exactly where the moved op overflows (151608 calls).
+  - Widened latches in 2779 kernels: add 4972, icmp 3769, mul 1906, shl 1644, and 1117, xor 1051, ashr 947,
+    lshr 898, trunc 570, select 382, sext 194, or 169, zext 158, sub 72.
+  - ERR 3 and seeds 4200-4204 missing (unroll / build errors in one window). Rerunning seeds 4198-4205.
+- Mutants (gen_w, seeds 1-600 x 300): exit 187 / 205 rewritten kernels MISMATCH; nexti 178 / 205.
+  - andp, pol and cpswap gave ERR on every seed: mutants.sh passed a relative mutant path and one.sh cds away from
+    it. Fixed (OD made absolute); rerunning. The ERR outputs are set aside in out/wmut/err1/, uncommitted.
+- bdc RTL of every kernel v2 rewrote in the frequency scan (out/rtl_scan.txt): 160 PASS, 1 FAIL (gw129 = gx129, the
+  known shape).
+- research's 125 kernels, v2, forms u4 (FE_UNROLL_N=4) and p8 (FE_PRED_K=8): 0 same-target cond_br in 250 builds
+  (out/samecond_125_u4p8.txt).
+- The control tree /tmp/rsb is at research c98e1ea780. It differs from e16fce0a4e (the arms' tree) in 2 files outside
+  bdc/, kernels/ and cells/, so the controls differ from the arms by 4h alone.
+- FOR-RESEARCH A107: a CORRECTION line was added under its title (the flow is not covered; see A110).
+- Research landed A111's two tightenings (003638fb16).
+- STATE OF PLAY (2026-12-22T20:49:19Z): A110 entry drafted (/tmp/a110_entry.md, not yet in FOR-RESEARCH). Waiting on: the copy-injection
+  run (INJECT=1, seeds 1-2000), the mutant reruns, the main-run rerun of 8 seeds. Then: the entry, then A109.

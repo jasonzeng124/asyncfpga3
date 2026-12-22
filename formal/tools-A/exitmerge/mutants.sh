@@ -9,7 +9,7 @@
 #           UB in LLVM when %c is poison on the E1 trip); whether -O2 then miscompiles is an observation
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
-F=$1; L=$2; T=$3; OD=$4; J=${5:-8}; SRC=${EXITMERGE_SRC:-/tmp/rs/bdc/fe_exitmerge.py}
+F=$1; L=$2; T=$3; OD=$(mkdir -p "$4" && cd "$4" && pwd); J=${5:-8}; SRC=${EXITMERGE_SRC:-/tmp/rs/bdc/fe_exitmerge.py}  # OD absolute: one.sh runs in its work dir
 mkdir -p "$OD/py"
 sed 's/exitc = "false" if cont_on_true else "true"/exitc = "true" if cont_on_true else "false"/' "$SRC" > "$OD/py/pol.py"
 python3 - "$SRC" "$OD/py/andp.py" <<'PY'
