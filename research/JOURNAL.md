@@ -21675,3 +21675,14 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - **The held switch chain no longer applies at HEAD.** gensim_switch.patch fails on dg_task.sh v2, and gen_vcd v2 on
   gen/README.md, both since gsx's v2 landing (580cd40472). It needs a re-cut, folding earlystop's dg_task line in;
   that is a helper task.
+
+### progress 16:15 (earlystop committed as held (58f809b309); helper chaincut launched to re-cut the switch chain at HEAD)
+- earlystop's patch is in research/data/speed/held/earlystop/ and its evidence in research/data/speed/search/earlystop/.
+  It is held; it goes with the switch.
+- Helper **chaincut** (due 20:30) re-cuts the held chain at HEAD:
+  gensim_switch -> repin -> gen_vcd v2 -> gen_annot -> gen_annot_repin -> earlystop.
+  - Conflict rule: keep both sides, never drop a check.
+  - One combined re-pin for the chain.
+  - Each patch's own negative controls rerun on the re-cut tree.
+- Running (7): retime, exitwide, pmarker, u8board, chaincut. Plus trace38's leftover fold64 / collatz64 runs and
+  fofall's queue4 pilots, both local processes.
