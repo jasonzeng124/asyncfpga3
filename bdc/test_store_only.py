@@ -127,12 +127,12 @@ import emit
 seen = []
 orig = emit._so_completion_feedback
 
-def spy(nodes, si, producer, consumers):
-    r = orig(nodes, si, producer, consumers)
+def spy(nodes, si, producer, consumers, *a):
+    r = orig(nodes, si, producer, consumers, *a)
     ex = [n for n in nodes if n.op == "join" and str(n.attrs.get("handshake.name") or "").startswith("slt_exit")]
     for n in ex:
         n.op = "join_uncut"
-    seen.append({"cut": len(r), "uncut": len(orig(nodes, si, producer, consumers)),
+    seen.append({"cut": len(r), "uncut": len(orig(nodes, si, producer, consumers, *a)),
                  "exits": [str(n.attrs.get("handshake.name")) for n in ex]})
     for n in ex:
         n.op = "join"
@@ -158,3 +158,64 @@ def test_completion_feeding_its_operands_is_refused(tmp_path):
     text, so = emit(tmp_path, "loop_path", feedback=True)
     assert len(so) == 1 and so[0].startswith("emit: store-only controller: loop_path: store2: " + REFUSED), so
     assert pipes(text, ARM_LINKS["loop_path"]) == {}       # the old form: neither link is a 2-stage pipe
+
+
+# formal A111's two tightenings (research 2026-12-22), each on bdc's own graph of a real kernel, mutated in process for
+# the one call (the emission itself is unchanged): (1) only the store's OWN controller's slt_exit join is an exemption --
+# nested_loop's exit join renamed to another controller's name no longer cuts the 63-node path; (2) a fusable op on the
+# completion's forward walk refuses the links (compute_fusion could join it with the operands' producers) -- loop_path's
+# first consumer of the completion relabelled as a fusable op. Both pass vacuously on a bdc without the tightenings:
+# the old walk cut any slt_exit* join and never looked at op kinds, so each assertion below fails there.
+A111 = r'''
+import json, sys
+fx, mode = sys.argv[1], sys.argv[2]
+sys.argv = ["emit"]
+import emit
+seen = []
+orig = emit._so_completion_feedback
+
+def spy(nodes, si, producer, consumers, *a):
+    r = orig(nodes, si, producer, consumers, *a)
+    if mode == "other_exit":
+        ex = [n for n in nodes if n.op == "join" and str(n.attrs.get("handshake.name") or "").startswith("slt_exit")]
+        keep = [n.attrs.get("handshake.name") for n in ex]
+        for n in ex:
+            n.attrs["handshake.name"] = "slt_exit_mem_controller_other"
+        m = orig(nodes, si, producer, consumers, *a)
+        for n, k in zip(ex, keep):
+            n.attrs["handshake.name"] = k
+    else:
+        c = [i for i in consumers.get(nodes[si].results[2], [])]
+        keep = [nodes[i].op for i in c]
+        for i in c:
+            nodes[i].op = sorted(emit.FUSABLE_OPS)[0]
+        m = orig(nodes, si, producer, consumers, *a)
+        for i, k in zip(c, keep):
+            nodes[i].op = k
+    seen.append({"real": r, "mutated": m})
+    return r
+
+emit._so_completion_feedback = spy
+emit.generate(fx, top=False)
+print(json.dumps(seen))
+'''
+
+
+def _a111(tmp_path, kernel, mode):
+    a = _auto(tmp_path, kernel)
+    p = subprocess.run([sys.executable, "-c", A111, str(a), mode], cwd=HERE, env=dict(_env(), BDC_AUTO="1"),
+                       capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr[-2000:]
+    return json.loads(p.stdout.strip().splitlines()[-1])
+
+
+def test_another_controllers_exit_join_is_no_exemption(tmp_path):
+    seen = _a111(tmp_path, "nested_loop", "other_exit")
+    assert len(seen) == 1 and seen[0]["real"] == []
+    assert len([x for x in seen[0]["mutated"] if not x.startswith("fusable:")]) > 0
+
+
+def test_fusable_op_on_the_completion_walk_is_refused(tmp_path):
+    seen = _a111(tmp_path, "loop_path", "fusable")
+    assert len(seen) == 1 and seen[0]["real"] == []
+    assert any(x.startswith("fusable:") for x in seen[0]["mutated"])

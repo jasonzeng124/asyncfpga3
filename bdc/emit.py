@@ -4199,7 +4199,7 @@ def xblock_ring_check(func, linked, depth, exclude=frozenset()):
     return on_cycle, worst, count
 
 
-def _so_completion_feedback(nodes, si, producer, consumers):
+def _so_completion_feedback(nodes, si, producer, consumers, mc_name=None):
     """The structural assert for a store-only controller's operand links (so_link in Emitter._resolve_mem_accessors;
     formal A108 Q5 (iv), research/data/storeonly/README.md): the names of the nodes on a path from store `si`'s
     completion (its third result, `_stdone`) to the producers of its address or data operand that passes no `slt_exit`
@@ -4211,10 +4211,20 @@ def _so_completion_feedback(nodes, si, producer, consumers):
     inner loop's exit token joined with the ring's, which the enclosing loop's control waits for: a nest, one outer token
     per inner run, A108's soG shape per outer trip); every other one refuses the links. This is formal's socheck.py
     `cycle` on bdc's own graph: forward from the completion and backward from the operands, neither crossing a slt_exit
-    join; a node in both is on such a path. `producer`: SSA name -> node index; `consumers`: SSA name -> [node index]."""
+    join; a node in both is on such a path. `producer`: SSA name -> node index; `consumers`: SSA name -> [node index].
+
+    Formal A111's two tightenings (both refuse more, neither changes any fixture's emission):
+    - only the store's OWN controller's exit join is cut (`slt_exit_<mc>`, `mc_name` = the controller's handshake.name,
+      sanitized as the join's name is built); A108's nest argument covers that join, not another controller's;
+      no `mc_name`: nothing is cut;
+    - the walk runs before compute_fusion, which may fuse a fusable op with an op that feeds the operands into one
+      multi-result cell (a dependency the graph does not have): if the completion's forward walk holds any op in
+      FUSABLE_OPS, the links are refused too (returned as "fusable:<inst>" entries)."""
+    own_exit = ("slt_exit_" + re.sub(r"[^A-Za-z0-9_]", "_", str(mc_name))) if mc_name else None
+
     def cut(i):
         n = nodes[i]
-        return n.op == "join" and str(n.attrs.get("handshake.name") or "").startswith("slt_exit")
+        return own_exit is not None and n.op == "join" and str(n.attrs.get("handshake.name") or "") == own_exit
 
     fwd, todo = set(), list(consumers.get(nodes[si].results[2], []))
     while todo:
@@ -4231,7 +4241,8 @@ def _so_completion_feedback(nodes, si, producer, consumers):
             continue
         back.add(i)
         todo.extend(producer[o] for o in nodes[i].operands if o in producer)
-    return sorted(instname(nodes[i], i) for i in fwd & back)
+    fus = sorted("fusable:" + instname(nodes[i], i) for i in fwd if nodes[i].op in FUSABLE_OPS)
+    return sorted(instname(nodes[i], i) for i in fwd & back) + fus
 
 
 # ---------------------------------------------------------------------------
@@ -4802,12 +4813,18 @@ class Emitter:
                 # formal A108 Q5 (iv): the links are built only where the loop waits for nothing of this store's, i.e. no
                 # path from its completion to its operands' producers but through a slt_exit join (_so_completion_feedback);
                 # otherwise the store keeps its old form (no links), said in one line
-                fb = _so_completion_feedback(nodes, ordered[0], producer, consumers) if so_link else []
+                fb = (_so_completion_feedback(nodes, ordered[0], producer, consumers, nodes[mc_idx].attrs.get("handshake.name"))
+                      if so_link else [])
                 if fb:
                     so_link = False
+                    path = [x for x in fb if not x.startswith("fusable:")]
+                    fus = [x[len("fusable:"):] for x in fb if x.startswith("fusable:")]
+                    why = (f"its completion reaches its operands' producers not through its own slt_exit join, via "
+                           f"{len(path)} node(s) {path[:6]}{' ...' if len(path) > 6 else ''}" if path else
+                           f"its completion's forward walk holds {len(fus)} fusable op(s) {fus[:6]}{' ...' if len(fus) > 6 else ''}"
+                           f" (formal A111: compute_fusion could join them with its operands' producers)")
                     print(f"emit: store-only controller: {self.func.name}: {_acc_name(st0)}: no operand links (refused: "
-                          f"its completion reaches its operands' producers not through a slt_exit join, via "
-                          f"{len(fb)} node(s) {fb[:6]}{' ...' if len(fb) > 6 else ''})", file=sys.stderr)
+                          f"{why})", file=sys.stderr)
                 if so_link:
                     self.so_oplink.update(st0.operands[:2])   # the store's address and data: links (see so_link)
             accessors_desc = []

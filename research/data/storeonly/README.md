@@ -411,3 +411,26 @@ Nothing lost against the ctl so far. No decision until the last 4 tasks are back
     - Result: 122 passed.
   - Formal is asked (research/ONCALL/formal.md, top, low priority) to read `_so_completion_feedback` against A108 Q5 (iv).
   - racefind_v1 (waiting) is left as filed. Its 16 tasks on these 4 kernels will say route=rebuilt.
+
+## Formal A111 and its two tightenings (research, 20:08 UTC)
+- **A111:** the landed `_so_completion_feedback` is the walk A108 meant: same direction, same start sets, same slt_exit
+  exemption, and stricter where it differs.
+  - On all 25 store-only stores in 263 fixtures × 2 forms, landed = socheck = own-exit, node for node.
+  - The 7 linked stores have no path in any of the four walks.
+  - The negative control finds a path on 25 / 25.
+- **Formal named two shapes it would miss, in no fixture. Both are now refused (bdc/emit.py):**
+  1. Another controller's exit join. Only the store's OWN `slt_exit_<mc>` is cut now, where mc is the controller's
+     handshake.name sanitized as the join is named. With no name, nothing is cut.
+  2. A fusable op on the completion's forward walk. compute_fusion could fuse it with an operand producer into one
+     multi-result cell, a dependency the pre-fusion walk does not see. The links are now refused, with a log line
+     naming the op(s). This is formal's conservative option; it holds on all 7 linked stores.
+- **Tests:** bdc/test_store_only.py has 2 new tests on bdc's own graphs, mutated in process for the one call:
+  - nested_loop's exit join renamed to another controller's name: path found;
+  - loop_path's first completion consumer relabelled fusable: refused.
+  Both FAIL against the pre-change emit.py (the other 6 still pass there). The suite gives 124 passed.
+- **Emission** (landing/a111/emission_a111.txt): HEAD vs the change on every handshake fixture in the repo (263),
+  --no-top and --host-mem, under flow v30's knobs.
+  - 218 are byte-identical in both forms; 45 are refused by both trees; neither tree logs a refusal.
+  - NEG: an always-refusing mutant gives DIFF and a refusal on loop_path, single_loop, nested_loop, if_convert and
+    exitcond fill.
+  - No route changes, so no timing is needed.

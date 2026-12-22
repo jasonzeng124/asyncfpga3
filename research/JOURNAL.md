@@ -21915,3 +21915,12 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - This figure is NOT recorded; table/ is unchanged.
   - The recording waits for s3 (~20:29Z). Then I decide whether to record prime's seeds as they stand (owner 02:05:
     "record it as it stands") or wait for s2.
+
+### progress 20:08 (formal A111: the landed store-only assert is A108's walk; its two suggested tightenings applied, emission unchanged on all 263 fixtures)
+- A111 confirms `_so_completion_feedback`: landed = socheck = own-exit on all 25 store-only stores.
+- Applied formal's two one-line tightenings, both of which only refuse more:
+  - only the store's OWN slt_exit join is an exemption;
+  - a fusable op on the completion's forward walk refuses the links.
+- Two new tests fail on the old code. bdc suite: 124 passed.
+- Emission is byte-identical on 218 / 263 fixtures × 2 forms (45 refused by both), with no refusal logged. An
+  always-refusing mutant shows DIFF on the linked stores. No route changes, so no timing.
