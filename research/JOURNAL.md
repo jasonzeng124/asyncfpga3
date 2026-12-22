@@ -21645,3 +21645,33 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - Both halves check out this tree at submission: dg_task.sh v2 (580cd40472), whose interface (PART N OUTDIR) is
   unchanged.
 - gendyn_v (75 tasks) still waits on the core cap. It is left as filed.
+
+### progress 16:14 (divack3: both divack failures are tool artefacts + placement; v3 A/B designed, held; earlystop delivered; the held switch chain needs a re-cut after gs/dg v2)
+- **divack3 finished** (research/data/divack3/; divack README section 8). Both divack_ab failures are tools and
+  placement, not the circuit:
+  - (1) rule A "unfixable" at udivsi0 is corner_audit's verify re-timing a padded line with per-arc
+    `int(round(w*f))`. On a ~105 ns line a 1-link pad is credited +2 ps, so the stall rule undoes it. The ctl has the
+    same row (tasks 47 / 50).
+  - (2) the CERET NEG at the divider join times a joined -> O6 arc that does not exist (O6 does not depend on that
+    pin). The real return there is 7061 ps.
+  - (3) test_divui +4.9 % is the divider line placed longer: the bar is ~1.3 sd on that kernel.
+  - Fixes as patches: scale_exact.patch and ceret_dead.patch. Both apply at HEAD.
+  - Scope of (1) by git grep over every farm lines_*.txt: 1210 stall undos in all; only 16 are on lines >= 200
+    elements, all divider rule A rows bar one memory port's rule F.
+  - divack's verdict stands (not adopted as filed). The v3 A/B (97 tasks, three arms, seeds 5-8, PREDICTION 15:22) is
+    held behind gendyn_a1 / a2.
+  - The tool fixes are opt-in env vars in the patches. As tool corrections they should land unconditionally. Their
+    files (corner_audit.py) are memo keys, so they land in a quiet window.
+- **earlystop finished** ($SHARED/helpers/earlystop/keep/, not yet committed).
+  - A failing GLS run ends at its first failing batch (ours, opt-in in edge_task's judge only) or first wrong call
+    (Dynamatic, sweep38 default; dg_task turns it off), with the same verdict word. Passing runs are byte-identical.
+  - Results:
+    - quadrec d7 HANG: 0.35 s against more than 1794 s;
+    - fold64 d5: 0.58 s against 36.6 s;
+    - Dynamatic edges on 3 kernels unchanged, with 0-12.6 % less simulated time.
+  - Negative controls: a wrong stop table is refused, and with the refusal removed the control fails.
+  - It re-pins pin38 (code key), so it belongs in the switch's quiet window.
+  - Found and not fixed: bench_gate.sh's verdict code crashes when mism_st is X (186 recorded farm runs).
+- **The held switch chain no longer applies at HEAD.** gensim_switch.patch fails on dg_task.sh v2, and gen_vcd v2 on
+  gen/README.md, both since gsx's v2 landing (580cd40472). It needs a re-cut, folding earlystop's dg_task line in;
+  that is a helper task.

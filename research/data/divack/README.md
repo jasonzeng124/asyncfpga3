@@ -268,3 +268,36 @@ divmods s3 arm (task 11 FAILED after 1 h 32 in the rule phase with no exit line:
 - **What this does NOT show:** the mechanism of either failure (helper divack3 is on it, launched 14:46 UTC). The if_loop_3
   gain is real on 4 / 4 seeds, but it is not shippable with an unfixable rule A row. No routed GLS of the shortened
   mux3 line at the slow / fast corners was run, and no board.
+
+## 8. Why both tests failed (helper divack3, 2026-12-22 16:1x; research/data/divack3/README.md): tool artefacts and placement, not the circuit
+- **Test 1 (if_loop_3 s3, rule A at udivsi0, "unfixable"):** this is tighten's own rule A; the ack cut does not
+  touch it.
+  - The latest data path is joined -> uhold O5 -> the 264-link chain -> mux8 (~105 ns).
+  - corner_audit's verify step re-times the padded line arc by arc with `int(round(w*f))`. On a line this long, a
+    1-link pad is credited +2 ps instead of ~+130. The stall rule (CA_PAD_STALL_PS=10) then undoes it and reports
+    "unfixable".
+  - The ctl has the same row: tasks 47 / 50, A -111 at udivui0, "+9 ps".
+  - Fix: scale_exact.patch carries the rounding residual along the line. On a route that reproduces the failure, the
+    pad verifies +72 ps and passes; every other line's proposal is unchanged there.
+- **CERET NEG at the divider's join (arm 4/28):** ce_return times a joined -> O6 arc of the uhold LUT6_2 that does not
+  exist, since O6 does not depend on that pin. Pruning such false arcs removes the 1748 ps "return" (il3 s1). On
+  test_divui s1 the real return is 7061 ps, margin 6669. So raw -33 ps is not a race. This is inferred for the 4
+  farm routes, which were not rebuilt. Fix: ceret_dead.patch.
+- **Test 2 (test_divui 1.049):** real on those 4 routes. The cause is the divider line placed longer (+4.8 to +7.1 ns
+  per seed), not the ack. Over 22 arm / ctl divider pairs the line is +1.3 ns (se 1.3), with no mechanism. The 1.03
+  bar is ~1.3 sd on this tiny kernel: a ~20 % chance of a false fail.
+- **The verdict stands:** NOT adopted as filed. Both decision tests failed, and the rule was fixed before the data. A
+  new design is needed rather than a re-reading of this one.
+- **v3** = divack v2 + the two tool fixes. The A/B is designed and NOT filed:
+  - research/data/divack3/ (97 tasks: arms base / tools-only / dv3, seeds 5-8, test_divui 9-12, a replay of task 23);
+  - PREDICTION written 15:22 UTC, before any v3 build;
+  - the one local v3 task (test_divui s1): PASS, clean, EQUIVALENT, 1944 ns, the same as v2.
+  - The tool fixes are opt-in env vars in the patches. Owner: no knobs. They are tool corrections, so they should
+    land unconditionally, which is the point of the tools-only arm.
+  - Held behind gendyn_a1 / a2 on the farm.
+- **Scope of the rounding bug (research agent, git grep over every farm lines_*.txt, 16:2x):**
+  - 1210 STALL undo lines in all, every one buying < 20 ps.
+  - Only 16 are on lines of >= 200 elements, where `int(round(w*f))` per arc can swallow a 1-link pad: 15 at a
+    divider's rule A row (udivui0 / udivsi0, 350-423 links) and 1 at a memory port's rule F (220 -> 280).
+  - So the bug's reach is the dividers' long lines, plus one memory port.
+  - The short-line stalls are not shown to be this bug: there the per-arc rounding is small against a link.
