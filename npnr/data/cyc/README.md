@@ -389,3 +389,9 @@ Keep, per pair, the route whose P (p_corner worst, which nextpnr's cycle step al
   - More draws give more: best of 4 routes is 0.968. Each costs another ~20-min place / route / size, so sel2 keeps one
     draw until np_sel shows the cost.
 - All four cycle-weight A/Bs are done. The selecting pass is under test as np_sel_a.
+- **np_sel_a partial, 11:10 UTC** (score_sel.py, 11 of 24):
+  - Latency sel / base **0.983** (6 faster, 0 slower, 5 even), P 0.976.
+  - **Exact on 11 of 11:** base = np_cw's base, and sel ships the route np_cw's own Ps pick. The pass's in-process P
+    equals the farm's p_corner P (collatz s1: 24114 / 24969, the same as np_cw).
+  - Wall time **2.13x** base's (median 2.08x), above the predicted 1.4-1.6x. On the farm the two steps (~2 min each)
+    and pass 2 weigh more against a short base build than on the desktop.
