@@ -21829,3 +21829,9 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   is 400/400 OK and its controls fail. One text correction: C0 < N is REQUIRED (the code refuses C0 >= N). The
   prefetch README is corrected; fe_prefetch.py's docstring and the os.listdir('') guard are fixed at landing.
   pf_ab is submitted.
+
+### progress 18:10
+- divack_ab done, 55/56 back; divmods s3's arm was preempted. prime is 0.531 over 4 seeds against same-checkout ctls
+  (0.514-0.548; predicted 0.55). The decision is unchanged: not adopted as is. if_loop_3 s3's rule is unfixable and
+  test_divui is at 1.049, both traced by divack3 to tool artefacts and placement. divack3_ab stays held until
+  gendyn_a2 / v are submitted (gendyn_a1 started 16:59, 360-min limit).

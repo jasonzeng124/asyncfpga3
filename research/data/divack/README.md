@@ -301,3 +301,34 @@ divmods s3 arm (task 11 FAILED after 1 h 32 in the rule phase with no exit line:
     divider's rule A row (udivui0 / udivsi0, 350-423 links) and 1 at a memory port's rule F (220 -> 280).
   - So the bug's reach is the dividers' long lines, plus one memory port.
   - The short-line stalls are not shown to be this bug: there the per-arc rounding is small against a link.
+
+## 9. divack_ab done (18:10 UTC): final pairs, decision unchanged (NOT ADOPTED as is; divack3's v3 A/B is held)
+- 55 of 56 tasks back. divmods s3's arm (task 11) FAILED in the 12:32Z preemption wave and is not rerun: v3 re-measures
+  every kernel.
+- All 4 prime seeds are now judged against same-checkout ctls (tasks 35, 54-56). Those ctls reproduce v30's
+  val_build latencies.
+
+  | prime seed | arm | ctl | ratio |
+  |---|---|---|---|
+  | s1 | 286350 | 522762 | 0.548 |
+  | s2 | 287070 | 558708 | 0.514 |
+  | s3 | 296532 | 558282 | 0.531 |
+  | s4 | 286764 | 538662 | 0.532 |
+  | geomean | | | 0.531 |
+
+  The amended prediction was 0.55 (0.40-0.80).
+- The other kernels, geomean over the seeds back (unchanged from section 7):
+
+  | kernel | seeds | geomean | note |
+  |---|---|---|---|
+  | if_loop_3 | 4 | 0.166 | |
+  | digitdiv | 4 | 1.005 | |
+  | digitsum | 4 | 1.010 | |
+  | divmods | 3 | 0.991 | |
+  | divmodu | 4 | 1.000 | |
+  | test_divui | 4 | 1.049 | above 1.03 |
+
+- The two failed tests stand as in sections 7-8: if_loop_3 s3's rule is not clean (unfixable), and test_divui is at
+  1.049. Section 8 traces both to tool artefacts and placement.
+- The fix is divack3 (research/data/divack3), filed after gendyn_a2 / v are submitted.
+- Pairs: ab_pair_divack_ab_done_1810Z.txt.
