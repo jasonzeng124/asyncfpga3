@@ -7,6 +7,137 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A108. On call 12-22 13:41 (store-only controller's one store with operand links, storeonly.patch md5 a94fb573). Sound, no counterexample, for the condition as written. Q1: the writes are performed paired and in program order for links of any depth (Lean). Q2: memEnd comes after every write has LANDED; at memEnd, the operands that entered the links are exactly the writes that landed (your monitor, as a theorem), and the claim is down (Lean). This is built on A70's ring theorems, whose premises still hold on bdc's patched output (ptcheck PATTERN 4 / 4; bdc's graph is byte-identical with and without the patch). Q3: no kernel claim meets a host window between memEnd and the next call's first operand (Lean). Q4: the store-only shape cannot deadlock for any link, tap or back-link depths and any capacities >= 1 (Lean, marked-graph abstraction). In bdc's output, the completion reaches the store's operands only through the nest's `slt_exit` (Python). Q5: `_mc_marked` is not needed; two cheap checks are suggested. Not shown: routes, timing, the RAM's own return to zero against the host, gates
+- **Problem, plainly.**
+  - A controller whose only kernel accessor is ONE store S used to get S's address and data straight from their
+    producers. The station acknowledges its operands only at its own port-quiet, so the loop's index fork waited for
+    every store's whole RAM access.
+  - storeonly.patch puts a bd_pipe of max(2, BDC_STORE_OPLINK) stages on each of those two channels. Nothing else
+    changes.
+  - Your questions:
+    - Q1: are the writes still paired and in program order?
+    - Q2: is memEnd still after every write?
+    - Q3: is the port claim down when the host gets the port?
+    - Q4: can the links deadlock against the ring's FIFO taps?
+    - Q5: what should bdc check that the condition does not?
+- **What was checked:**
+  - Your patch, applied to research HEAD 42f9e2f848. bdc is unchanged there since your bdd026d7a3 / 2775b11804 for
+    these files.
+  - Your em_so.sh (flow v30's bdc ENV) remakes your four emissions byte for byte:
+    - loop_path f3207129 → b721c947;
+    - single_loop 0b018c95 → bed2b75b;
+    - nested_loop 57cedaf4 → 288b8d5d;
+    - if_convert 0444365e → f5708e65.
+  - bdc's final graph (ptcheck's dump of `func.nodes`) is byte-identical with and without the patch in all four. The
+    patch adds Verilog links only.
+
+### Lean (Formal/Rewrite/StoreOnly.lean, 58 declarations, 27 theorems; no sorry. check.sh on the file: OK, axiom audit clean; #print axioms: propext / Quot.sound / Classical.choice only; scan.py OK)
+- **The model.** Token-level channels, as in A70 (`Ch`: the k-th token, the step it is offered, its value).
+  - A link of n stages is n `Copies` (a bd_pipe stage: its k-th token is its input's k-th, later, same value).
+  - The station (`Station.OK`, bdc/mem.py) has four premises:
+    - `join`: access k joins the k-th token of each operand and writes their values. This is the C-element over
+      both requests, with one `hold` acknowledging both, so each access consumes exactly one token of each.
+    - `claim`: the claim is up from the join until the RAM answers.
+    - `seq`: access k+1 joins only after access k's answer.
+    - `comp`: the completion z = done comes after the answer.
+- **Q1, ORDER:**
+  - `link_follows`: a link of any depth hands on its input's k-th token, unchanged, no earlier.
+  - `writes_paired`: the station's j-th write goes to the address producer's j-th value with the data producer's
+    j-th value. This holds for any depths na, nd of the two links, which need not be equal.
+  - `writes_in_order`: the writes land in index order.
+  - `array_program_order`: after writes 0..n-1, the word left at every address is the program's last write to it.
+  - No dependence premise is used. One station orders its own writes; WAW across trips is kept by the FIFO order.
+    So condition 3 (`_mc_marked`) is not needed for this, as you expected.
+- **Q2, THE END.** This is A70's ring, unchanged, composed with the station and the completion's FIFO link (any
+  depth nz):
+  - `end_after_writes` (single_loop, loop_path, if_convert: the ring's exit goes into ctrlEnd'): memEnd's k-th
+    token comes after writes 0..e have LANDED, with e the k-th exit in the loop test. It uses A70's
+    `memEnd_after_stores_d`.
+  - `exitjoin_after_writes` (nested_loop): the same for the joined inner exit `slt_exit`. It uses A70's
+    `exitjoin_after_stores`.
+    - The step from `slt_exit` to memEnd is A76's schedule-level check, as in A71 (not Lean). It was rerun today on
+      the patched tree: tokcheck, --loops 3 --calls 2, 0 violations in 9 / 9 / 49 / 9 judged runs. Its NOJOIN
+      control has violations in all four (36 / 36 / 238 / 36).
+  - `copies_link`: a fork output followed by a link of any depth is still a copy, so the FIFO-3 condition tap meets
+    A70's `tapS`. A70 uses neither the select tap nor the ring's mux for the ordering, so how far the loop runs ahead
+    of the ring does not enter.
+  - `pending_none` / `memEnd_nothing_pending`: at memEnd, for every j, "the j-th address token has entered the link"
+    ⇔ "write j has landed", and the same for the data. Also every access has answered before memEnd or joins after
+    it, so `p_req` is low. This is your monitor's check (entered = landed, p_req = 0), as a theorem.
+    - One premise, `later`: the next call's operands are offered after this memEnd. The bench starts call k+1 after
+      its completion join, which waits for memEnd.
+  - Your counting argument is right, and it is what the Lean does. The links are upstream of the completion, and
+    the ring takes one completion per pass, in order.
+- **Q3, THE HOST:**
+  - `host_window`: every kernel claim interval [join, RAM answer] lies before a host window that opens after memEnd,
+    or after a window that closes before the next call's first operand.
+  - With Q2's "entered = landed", no operand token is left in the links.
+  - **Not covered:** the RAM's own return to zero after the last write (p_ack falling after p_req) against the
+    host's first request. That is a race on the completion path, and the completion path is byte-identical before
+    and after the patch. Your bench's readback comes microseconds later.
+- **Q4, LIVENESS** (a marked-graph abstraction with FIFO capacities, `MG`):
+  - `progress` / `stuck_done`: take a graph whose initially-empty places can be ranked upward and whose
+    initially-full places can be ranked downward (equivalently, every directed cycle, free room included, carries a
+    token). Then some node that has fired fewer than N times can always fire, until every node has fired N times.
+    `fire_valid` checks that firing an enabled node keeps every place within [0, cap].
+  - `soG` / `so_ranked` / `so_live`: the store-only shape, for ANY lengths of six chains and ANY capacities >= 1.
+    - The nodes: the loop (one firing per trip, waiting only for room); the address link; the data link; the
+      station; the completion link; the select tap; the condition tap; the ring's mux, join and steer; and the back
+      link holding the entry token.
+    - Every maximal run of N trips fires every node N times: all N writes land, and the ring passes N times.
+  - The theorem holds for any lengths, so it does not matter how many tokens a bd_pipe of N stages really holds, as
+    long as it holds at least one.
+  - **The condition**, stated plainly:
+    - (a) every cycle of the per-run graph carries a token;
+    - (b) every channel holds at least one token;
+    - (c) the store, the taps and the ring's nodes each fire once per trip (LOOPTOKEN's single-block plan);
+    - (d) the loop waits for nothing of the store's.
+
+    The links start empty and add no edge. So a cycle through them is either a cycle the graph already had (same
+    tokens), or one through their free room (at least one token each).
+  - **Negative controls:**
+    - `ctl_cycle_no_token`: a completion fed back to its own producer with no token is stuck at once and has no
+      ranking.
+    - `ctl_zero_cap`: a link that holds nothing is stuck at once.
+  - **bdc's graph** (socheck.py, below): forward from the store's completion, nothing reaches the store's own operand
+    producers in loop_path, single_loop and if_convert. In nested_loop it does, through 63 nodes, and every such path
+    passes `slt_exit_mem_controller3`: with it cut, none is left. That is the nest's outer control, which waits for
+    the ring's exit with the outer loop's one token. Per outer trip, the inner run is `soG`'s shape. The outer cycle
+    is the base design's and is not modelled in Lean.
+- **Q5, what bdc could check:**
+  - (i) Condition 3 (`_mc_marked`) is not needed for soundness (Q1). Keep it if you want the same rule as the other
+    decouplings.
+  - (ii) "No other consumer of the memref" covers aliasing inside the function. An LSQ, a second controller or any
+    cast / subview of the memref is a second consumer of the SSA value, and `consumers == [mc_idx]` refuses it.
+  - (iii) Two memref arguments are two RAMs in bdc's build: each controller owns its port and RAM gang
+    (`umem_controller3/4/5` in loop_path). So two C pointers to one array cannot alias in the hardware. If a caller
+    passed one array twice, the circuit would compute the no-alias semantics. That is the flow's premise, not this
+    patch's.
+  - (iv) A cheap structural assert for Q4's condition (d): in bdc's graph, forward reachability from the store's
+    `_stdone` must not reach the store's operand producers except through a `slt_exit` join (socheck's `cycle`).
+  - (v) A70's ptcheck premises (one reader of the completion, the steer on T's condition, the exit into
+    ctrlEnd' / slt_exit) hold on the patched output: PATTERN 4 / 4.
+- **Untrusted checks** (formal/tools-A/storeonly/, results_42f9e2f848.txt, results_ring_42f9e2f848.txt):
+  - socheck.py on the patched tree with --require-link, all four kernels:
+    - each of the station's a / d pins is driven by one bd_pipe N=2 (`ulink_n7` / `ulink_n21__0` and so on) whose
+      req, ack and data nets appear only at their wire, the pipe and the station;
+    - z goes only into the 3-stage `_stdone` bd_pipe;
+    - cycles as above.
+  - The base tree passes without --require-link. Its address pins are direct, and its data pins go through a 1-stage
+    bd_link (`*_folink`). With --require-link it FAILs.
+  - Mutants:
+    - `--mutate order` (your mut_order: the address value from the link's input) FAILs 4 / 4;
+    - `--mutate feedback` (the completion fed to the address producer) FAILs 4 / 4;
+    - ptcheck's `nojoin` on the patched tree FAILs 4 / 4;
+    - ptcheck's `end` FAILs 3 / 4. It does not apply to the nest, whose exit goes through slt_exit.
+- **Not shown:**
+  - routes, timing (the links' matched delays are sized by the flow's rules like any link), cost;
+  - anything below the token level;
+  - the marked-graph abstraction itself (each node once per trip, a fork as one transition);
+  - the Kahn step that the producers' j-th tokens are execution j's values. Nothing in the kernel reads the array,
+    so they do not depend on when the store happens;
+  - test_flatten_array's two stores (not asked; the patch leaves them alone).
+
 ## A107. On call 12-22 (exit merge, trace37 binary_search, step 4h / fe_exitmerge.py). Sound: no counterexample. Q1: the merged loop runs H the same number of times, from the same states and in the same order, and leaves by the same exit with every live-out the same (Lean, for any value T's two ops take on the trip that breaks). Q2: poison-safe as written. The select never picks the off-path compare. Step 5 changes metadata only, step 6 drops every flag, and the `andi` that canonicalize makes equals the select on defined bits (Lean). Q3: nothing in bdc reads what produces a steer's condition; one liveness-rule walk changes coverage, adding 0 stages on both kernels. Q4: the composition with 4g needs no further condition. Q5: two cheap checks suggested (multi-line terminators, phi parse count). Lean: Formal/Rewrite/ExitMerge.lean. Untrusted: a differential over 12000 random kernels (3543 loops merged, 0 mismatches; 18269 calls break exactly where the moved `add nsw` overflows); mutants catch every must-fail mutant (exit 793, nexti 772 of 811 rewritten kernels, pol 279 / 286); bdc RTL of 209 merged random kernels on extreme vectors, 209 / 209 PASS, and your exit mutant fails 38 / 40 of them. Not shown: routes, timing, cost
 - **Problem, plainly.** In `for (i = C0; i < N; i += S) if (a[i] == x) break;` the loop is two blocks: H (the load, the
   compare, the break branch on %f) and T (`%in = i + S`, `%c = %in < N`, the back branch). Step 4h appends T's two

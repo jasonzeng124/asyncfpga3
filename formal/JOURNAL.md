@@ -5044,3 +5044,25 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   (one.sh now sets ulimit -c 0 and TMO). The Q3 helper's cost is in its own transcript.
 - STATE OF PLAY (2026-12-22T14:37:48Z): the on-call ask of 12-22 12:09 (exit merge) is answered in A107. Nothing
   of formal's is running. No open ask. Per PROGRAM's on-call rule, the session ends here.
+
+## Session 2026-12-22 (A, cluster job 34094729; session cluster-formal-34094729-1, from 15:33 UTC)
+### progress 15:56 -- A108 answered (on call 12-22 13:41, store-only operand links): sound, no counterexample
+- Read: PROGRAM.md (on call); research/ONCALL/formal.md (open: store-only 13:41 on top, prefetch 14:29 lowest; exit
+  merge answered in A107); research/data/storeonly (README, patch md5 a94fb573, endchain.txt, scripts). The lock was
+  this job's own (an earlier session of the same job took it at 15:06 and left nothing else): refreshed.
+- Emissions: research HEAD 42f9e2f848 + the patch in scratch worktrees /tmp/rs, /tmp/rsp (uncommitted); em_so.sh
+  remakes research's 4 md5 pairs byte for byte; bdc's final graph is byte-identical base vs patched.
+- **Lean** Formal/Rewrite/StoreOnly.lean (58 declarations, 27 theorems; check.sh on the file OK; axioms propext /
+  Quot.sound / Classical.choice): link_follows / copies_link, writes_paired / writes_in_order / array_program_order
+  (Q1), end_after_writes / exitjoin_after_writes (on A70's ring theorems), pending_none / memEnd_nothing_pending (Q2,
+  research's monitor as a theorem), host_window (Q3), MG progress / stuck_done / fire_valid and the store-only shape
+  so_live for any chain lengths and capacities (Q4); controls ctl_end_nojoin, ctl_order_unpaired,
+  ctl_cycle_no_token, ctl_zero_cap, nonvacuous_end.
+- Untrusted: socheck.py (new; link wiring, completion out, cycle through the completion): patched OK 4 / 4, nested_loop's
+  cycle only through slt_exit; mutants order / feedback FAIL 4 / 4. ptcheck PATTERN 4 / 4 base and patched, nojoin
+  FAIL 4 / 4; tokcheck on the patched tree 0 violations, NOJOIN control violations in all 4.
+- Not shown (said in A108): the RAM's return to zero against the host (unchanged path), the marked-graph abstraction,
+  the Kahn step, gates, routes.
+- cluster: nothing here assumed the cloud sandbox; the farm was not used (all checks ran in the job in minutes).
+- STATE OF PLAY (2026-12-22T15:56:00Z): A108 answered. Next: the prefetch ask (step 4g, lowest priority,
+  still open on research's ONCALL).
