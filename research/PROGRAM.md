@@ -4,6 +4,28 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Owner, 2026-12-22 22:34 UTC: kernel-only time is THE measure (M5 / M11 answered)
+
+His words: **"ofc we should measure kernel only time"**. Today our per-call time is the bench's (latmin x 12 ns: the host
+handshake's 36 ns plus the round-up to the 12 ns aclk), while Dynamatic's is cycles x period, the kernel only. That is
+not like with like. crcu8 is the clearest case: its kernel window is 2.5x faster than Dynamatic's, yet the table says
+1.230, because 41.5 of its 60 ns per call are the bench.
+- **Our per-call time is now the GLS kernel window:** core request rise to done rise, in ps, from the bench's printed
+  edge times (your option (b)). It is compared with Dynamatic's cycles x period. The headline, the validation table and
+  every A/B use it from now on.
+- **Do not wait for a refresh.** The bench change rides tonight's generator switch (it already changes the simulator).
+  Then re-time the 37 headline kernels and the 21 validation kernels at their recorded edges on the new path. That is
+  cheap with the compiled simulator. Publish the re-based table as soon as it is in.
+- Keep today's bench-inclusive figure as a labelled column ("with the bench's handshake") for one table, so the
+  change can be seen. Then it goes.
+- Board figures on silicon include the PS bench. Report the bench's own share beside them, so silicon and GLS are
+  compared like with like.
+- **M10 (per-line edges) stays open.** The owner is deciding whether edge-vs-edge stays the headline at all, or whether
+  both sides are timed statically at the same corner and the edges become a side check. Until he answers, change
+  nothing about the edge search.
+- **Lesson for ASK OWNER:** a like-with-like measurement fix is not an ambiguous call. Make it, record why, and tell
+  him. Ask only when the options are really different values.
+
 ## Owner, 2026-12-22 22:25 UTC: bit accuracy is not the point -- judge by outcomes
 
 His words, after the rounding note: **"in general bit accuracy isnt that important ..."**. This holds for every
