@@ -5149,3 +5149,22 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   lowering of a same-target cond_br). Running: wide main, the samecond frequency scan. Next: mutants (gen_w), the A110
   entry with a guard suggestion (fail the frontend on a same-target cond_br; or refuse form a when an exit is a
   passthrough), then A109's rerun.
+### progress 20:23 -- A110: the shape also hits v1, a second kernel, the diagnosis confirmed by an edge split; check.sh OK
+- **check.sh Formal/Rewrite/ExitMergeV2.lean: OK** (lake env lean against this job's olean; axiom audit, 517
+  declarations).
+- scgen.sh frequency scan (FE_UNROLL_N=1):
+  - gen_w seeds 41-160: v2 1 / 120 (gx129), base 0 / 120.
+  - gen.py seeds 1-120: v1 0 / 120, v2 0 / 120.
+  - gx129: bdc RTL FAIL at vector 12, the only vector that enters the loop. The fair control passes. 4h's IR, compiled
+    natively, matches the oracle on 32 / 32 (out/gx129/).
+- **v1 too**: gv1 = gy7 with the test `i2 < q`. v1 (fe_exitmerge.py acdbc645) takes it unwidened, and gives the same
+  folded cond_br and the same RTL failure. The control passes and the native IR matches 32 / 32 (out/gv1/). So
+  A107's "no counterexample" holds for 4h's IR, not for the flow.
+- **Diagnosis confirmed**: split_same.py moves the false edge of a same-target cond_br into a new block, between
+  --mark-memory-interfaces and --lower-cf-to-handshake (in a scratch copy of frontend.sh). With 4h still applied, gy7
+  and gx129 then PASS on 32 / 32 (out/split_check.txt).
+- Running: the wide main run (5013 / 8000 seeds read, 0 mismatches); wide mutants (exit: 154 caught of 167
+  rewritten so far); then cpswap (INJECT=1) and the copy-injection positive run.
+- STATE OF PLAY (2026-12-22T20:23:59Z): A110: the IR level is sound (Lean, check.sh OK). In the flow, step 4h's form a (v1 and v2) can
+  make Dynamatic miscompile; 3 reproductions, all from generated or hand-made kernels. Next: finish the runs, write
+  the A110 entry, then A109's rerun.
