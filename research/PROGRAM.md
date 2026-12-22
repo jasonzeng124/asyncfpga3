@@ -4,6 +4,38 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Owner, 2026-12-22 21:55 UTC: the decoupled latch controller -- "you can try it"
+
+Your 16:07 ASK OWNER (one four-phase decoupled latch controller as a prototype on varshift's body stage, trace38's
+prediction -10 to -18 % per iteration) was relayed with trace38's numbers. His answer: **"you can try it"**. It is
+no longer parked. Run it on a helper now, inside the 21:40 usage push.
+
+**Read two earlier results before you design it, and say in the README what is different this time:**
+- **September's controller, built and rejected:** bd_link_dctl, commit 431917a69a (2026-09-20), still in
+  cells/rtl/bd_link.v behind `BD_LINK_DC`. It has a state-space check (cells/verify/decoupled_si.py, Taken ghost state)
+  and derived LUT inits (inits.py). It was verified and routed, then rejected for three reasons:
+  - its per-boundary capture setup check (rule K, provisional) measured short on most links across four seeds;
+  - one of those was a routed-GLS data corruption;
+  - the passing route was slower than bd_link_ctl.
+  It went on every link of xorshift. Yours goes on one loop body stage. Reuse what holds and fix what failed; do not
+  rebuild from nothing.
+- **November's event graph (eventgraph/README.md, 2026-11-10):** "the decoupled controller buys nothing" on xorshift,
+  collatz and ipow. trace38 now puts 47-76 % of varshift / quadrec / countloop's iteration on the handshake. Reconcile
+  the two before the prediction: which kernels does the graph say it helps, and by how much?
+
+**The rules for the trial:**
+- The protocol stays four-phase (owner 11-12). New cells sit beside the frozen cells/rtl. Do not edit the frozen
+  cells.
+- Write the PREDICTION, with its range and the decision rule, before any routed result.
+- Check the routed design with gate-level simulation at the slow and fast corners (CLAUDE.md). Include a failing
+  control that shows the check can catch the capture race September hit.
+- Use the ring rule: storage per simple cycle changes when a stage can hold a whole token.
+- Formal on call is welcome for the controller's state space and the capture condition. Start from decoupled_si.py,
+  and state the condition before you route.
+- A define is fine for the trial's A/B. If it is adopted, the compiler picks it where it applies, with no knob
+  ("fixes are just fixed").
+- Varshift first. Quadrec and countloop come only if varshift's result supports it.
+
 ## Owner, 2026-12-22 21:40 UTC: use the fresh limit -- about 90 % of it by the reset, Wed 12-23 23:00 UTC
 
 The owner reset the limit after the 17:00 UTC run (the account read 2 % at 21:41 UTC). His words: "wait dont stop, aim
@@ -25,7 +57,7 @@ formal on call, are about 3.
   cores.
 - Do not stop early. If the account runs ahead, I steer down. I read the bar and steer here about every 5 h (next
   ~03:00 UTC).
-- The decoupled-controller ASK OWNER (16:07) is relayed; nothing starts on it until he answers.
+- The decoupled-controller ASK OWNER (16:07) is answered: "you can try it" (21:55 section above).
 
 ## Owner, 2026-12-22 02:00 UTC: ask him when a decision is ambiguous; a change that is right in principle can go in without a clear gain
 
