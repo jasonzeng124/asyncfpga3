@@ -4,7 +4,7 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
-## Owner, 2026-12-22 22:30 UTC: cache the routed files -- stop re-routing every route in every farm task
+## Owner, 2026-12-22 22:05 UTC: cache the routed files -- stop re-routing every route in every farm task
 
 His words: "wait of course we should cache the routed files ...". He learned that every farm task's step 1 re-runs
 synthesis and place-and-route from the spec, byte for byte (edge_task.sh step 1, gs_task, dg_task and the A/B bodies
