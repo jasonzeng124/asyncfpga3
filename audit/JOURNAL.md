@@ -5690,3 +5690,8 @@ Account 74 % at 09:46 UTC.
   rows are single-start prefixes, 117 / 117 backed by complete logs with matching judges, no ERROR rows, in-flight runs
   left only 0-byte logs (overwritten on rerun), inputs unchanged but vdyn.sh's patch lines. CONFIRMED (process); edges
   pending. REPORT.md T268 section opened (INTERIM).
+### progress 10:4x
+- m3 helper reported (10:41): Q1 CONFIRMED on all three parts (rows 1a-1c). Spot-checked by me: ab_recompute.tsv
+  (ratios, geomeans 0.9579 / 0.9322), emission scan fail reasons (the suite's transformed fixtures emit; the 45 fails
+  are LSQ / ram / RAMB size refusals alike on all sides), rtl_results.txt (deps-stripped control FAILS 0 / 4 slowed).
+  Caveats: ctl rebuilt for seed 1 only; no fasm md5 recorded anywhere; operand order / marks trusted.

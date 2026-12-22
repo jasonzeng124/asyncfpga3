@@ -1,0 +1,70 @@
+655c655
+< module bdc_test_memory_10 #(parameter DELAY_UMEM_CONTROLLER1_UMEM0_USETUP = 8, parameter DELAY_UMEM_CONTROLLER1_UMEM0_UCO = 12, parameter DELAY_UMEM_CONTROLLER1_UMEM1_USETUP = 8, parameter DELAY_UMEM_CONTROLLER1_UMEM1_UCO = 12, parameter DELAY_UMEM_CONTROLLER1_UHOLD = 0, parameter DELAY_UCMPI0 = 5
+---
+> module bdc_test_memory_10 #(parameter DELAY_UMEM_CONTROLLER1_UMEM0_USETUP = 8, parameter DELAY_UMEM_CONTROLLER1_UMEM0_UCO = 12, parameter DELAY_UMEM_CONTROLLER1_UMEM1_USETUP = 8, parameter DELAY_UMEM_CONTROLLER1_UMEM1_UCO = 12, parameter DELAY_UMEM_CONTROLLER1_UHOLD = 0, parameter DELAY_UCMPI0 = 5
+730a731,732
+>     wire n14_u_req, n14_u_ack;
+>     wire [1:0] n14_u_data;
+764a767,768
+>     wire n28_u_req, n28_u_ack;
+>     wire [31:0] n28_u_data;
+862c866
+<     integer umem_controller1_ord0_next = 0, umem_controller1_ord0_bad = 0;
+---
+>     integer umem_controller1_ord0_next = 0, umem_controller1_ord0_bad = 0, umem_controller1_ord0_nl = 0, umem_controller1_ord0_ns = 0;
+865c869
+<             if (umem_controller1_ord0_next != 0) begin umem_controller1_ord0_bad = umem_controller1_ord0_bad + 1; if (umem_controller1_ord0_bad <= 5) $display("  FAIL bdc tree chain umem_controller1 block 1: slot 0 at %0t, out of program order (slots 0 1 2)", $time); end
+---
+>             if (umem_controller1_ord0_next != 0) begin umem_controller1_ord0_bad = umem_controller1_ord0_bad + 1; if (umem_controller1_ord0_bad <= 5) $display("  FAIL bdc tree chain umem_controller1 block 1: slot 0 at %0t, out of program order (loads 0 1)", $time); end
+869,870c873,875
+<             if (umem_controller1_ord0_next != 1) begin umem_controller1_ord0_bad = umem_controller1_ord0_bad + 1; if (umem_controller1_ord0_bad <= 5) $display("  FAIL bdc tree chain umem_controller1 block 1: slot 1 at %0t, out of program order (slots 0 1 2)", $time); end
+<             umem_controller1_ord0_next = 2;
+---
+>             if (umem_controller1_ord0_next != 1) begin umem_controller1_ord0_bad = umem_controller1_ord0_bad + 1; if (umem_controller1_ord0_bad <= 5) $display("  FAIL bdc tree chain umem_controller1 block 1: slot 1 at %0t, out of program order (loads 0 1)", $time); end
+>             umem_controller1_ord0_next = 0;
+>             umem_controller1_ord0_nl = umem_controller1_ord0_nl + 1;
+873,874c878,879
+<             if (umem_controller1_ord0_next != 2) begin umem_controller1_ord0_bad = umem_controller1_ord0_bad + 1; if (umem_controller1_ord0_bad <= 5) $display("  FAIL bdc tree chain umem_controller1 block 1: slot 2 at %0t, out of program order (slots 0 1 2)", $time); end
+<             umem_controller1_ord0_next = 0;
+---
+>             if (umem_controller1_ord0_ns >= umem_controller1_ord0_nl) begin umem_controller1_ord0_bad = umem_controller1_ord0_bad + 1; if (umem_controller1_ord0_bad <= 5) $display("  FAIL bdc tree chain umem_controller1 block 1: store slot 2 at %0t before its trip's last load", $time); end
+>             umem_controller1_ord0_ns = umem_controller1_ord0_ns + 1;
+1007,1009c1012,1014
+<     assign n14_req = n11__1_req;
+<     assign n11__1_ack = n14_ack;
+<     assign n14_data = n11__1_data[1:0];
+---
+>     assign n14_u_req = n11__1_req;
+>     assign n11__1_ack = n14_u_ack;
+>     assign n14_u_data = n11__1_data[1:0];
+1108a1114
+>     wire uload1_tl_req, uload1_tl_ack;
+1110c1116,1120
+<         .req_out({umem_controller1_tok1_req, n_dataResult_5_u_req}), .ack_in({umem_controller1_tok1_ack, n_dataResult_5_u_ack}));
+---
+>         .req_out({uload1_tl_req, n_dataResult_5_u_req}), .ack_in({uload1_tl_ack, n_dataResult_5_u_ack}));
+>     bd_pipe #(.W(1), .N(2), .DELAY(DELAY_ULINK_ULOAD1_TOKLINK), .SDELAY(DELAY_ULINK_ULOAD1_TOKLINK_SDELAY), .DACK(DELAY_ULINK_ULOAD1_TOKLINK_UACK)) ulink_uload1_toklink (
+>         .rst(rst),
+>         .req_in(uload1_tl_req), .ack_in(uload1_tl_ack), .data_in(1'b0),
+>         .req_out(umem_controller1_tok1_req), .ack_out(umem_controller1_tok1_ack), .data_out());
+1124c1134
+<         .z_req(n28_req), .z_ack(n28_ack), .z_data(n28_data));
+---
+>         .z_req(n28_u_req), .z_ack(n28_u_ack), .z_data(n28_u_data));
+1311a1322,1325
+>     bd_pipe #(.W(2), .N(2), .DELAY(DELAY_ULINK_N14), .SDELAY(DELAY_ULINK_N14_SDELAY), .DACK(DELAY_ULINK_N14_UACK)) ulink_n14 (
+>         .rst(rst),
+>         .req_in(n14_u_req), .ack_in(n14_u_ack), .data_in(n14_u_data),
+>         .req_out(n14_req), .ack_out(n14_ack), .data_out(n14_data));
+1323a1338,1341
+>     bd_pipe #(.W(32), .N(2), .DELAY(DELAY_ULINK_N28), .SDELAY(DELAY_ULINK_N28_SDELAY), .DACK(DELAY_ULINK_N28_UACK)) ulink_n28 (
+>         .rst(rst),
+>         .req_in(n28_u_req), .ack_in(n28_u_ack), .data_in(n28_u_data),
+>         .req_out(n28_req), .ack_out(n28_ack), .data_out(n28_data));
+4a5
+> emit: BDC_STORE_OPLINK: test_memory_10: 2 stage(s) on ['ulink_n14', 'ulink_n28']
+6c7,8
+< wrote kernel.v: module bdc_test_memory_10, 75 matched delay(s)
+---
+> emit: BDC_MEM_TOKLINK: uload1: a latch on its program-order token (ulink_uload1_toklink)
+> wrote kernel.v: module bdc_test_memory_10, 84 matched delay(s)
