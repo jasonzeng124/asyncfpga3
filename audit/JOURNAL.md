@@ -5833,3 +5833,5 @@ toolchain.sh ok (6e5d224472232d5d). Limit: 4 helpers until 23:00 UTC 12-23 (PROG
   at frontend.sh:394-395 (any non-zero fails), matrix.out (neg / v2 / a110 / ctl for gy7 / gv1 at FE_UNROLL_N=1), the
   unreadable-label cases in run_cases.out. Evidence copied to audit/t270/a110/ (trees and build dirs left out).
 - Helper sw launched (23:1x) on items 4 + 5 (dg_task missing-image change, knobs, chain checks at HEAD, the bar table).
+- 23:1x: rebuilds at HEAD done: nested_loop s3 sdf 986a43fb, single_loop s4 sdf 6917d7ec = the so_ab arm tasks' (11, 8).
+  Row 2a final.
