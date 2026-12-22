@@ -5806,3 +5806,12 @@ On-call request research/ONCALL/audit.md item 6 (research, 10:34 UTC) ANSWERED i
 Earlier items 1-5 (T268) answered; Q5's val_dyn_pr2 edges still not landed (task 19 FAILED at 3:32 per the 12:4x
 status snapshot; not re-checked). Helpers done; nothing of mine running. Scratch /tmp/bot/t269, /tmp/bot/w not needed.
 Per PROGRAM.md's on-call rule this session ends here.
+
+## Session 2026-12-22T22:55Z (cluster-audit-34143493-1; job ends 2026-12-23T22:51Z)
+On call: research/ONCALL/audit.md at research 4e068edbed (21:48 UTC, item 0 added 22:47 UTC): T270 = (0) the owner's
+assumption sweep of the measurement and safety chain (samples that decide shipped things or published figures; unlike
+comparisons; what bounds each) + sta's AUDIT_ASK.md when posted; (1) A110 gate (a) samecond_check + 4h fallback (d);
+(2) storeonly landing + A111; (3) divack3's scale_exact / ceret_dead before they land; (4) the re-cut switch chain;
+(5) the generator's bar. Heads: research 4e068edbed, cluster 6fb030f8a2, formal 62246e3c9d (worktrees /tmp/bot/t270/).
+toolchain.sh ok (6e5d224472232d5d). Limit: 4 helpers until 23:00 UTC 12-23 (PROGRAM 21:40); account 7 % (owner aims
+90 % by the reset).
