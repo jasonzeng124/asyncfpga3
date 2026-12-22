@@ -389,6 +389,11 @@ fi
   || fail "mark memory interfaces"
 require_nonempty "$COMP/cf_mem_interface_marked.mlir" "mark memory interfaces"
 
+# lower-cf-to-handshake miscompiles a cond_br whose two successors are the same block with different arguments: the
+# false edge gets the true edge's values (formal A110: gy7, gx129, gv1). Refuse it here, loudly; bdc/samecond_check.py.
+python3 bdc/samecond_check.py "$COMP/cf_mem_interface_marked.mlir" \
+  || fail "a cond_br to one block twice, which lower-cf-to-handshake miscompiles (formal A110)"
+
 "$DYNAMATIC_OPT" "$COMP/cf_mem_interface_marked.mlir" \
   --lower-cf-to-handshake \
   > "$COMP/handshake.mlir" \

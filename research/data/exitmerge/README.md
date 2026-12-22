@@ -251,3 +251,22 @@ commits c6db67cdff .. 62246e3c9d (formal/tools-A/exitmerge/out/{gy7,gx129,gv1}/,
      gy7, gx129 and gv1 from FAIL into refuse-or-PASS. The NEG check is the gate removed, which must FAIL on gy7.
 - Not shown: whether Dynamatic can produce the shape WITHOUT 4h, from some other canonicalize fold. If it can, (a) or
   (c) is a flow fix in its own right.
+- **Gate (a) LANDED (20:58 UTC) as a flow fix in its own right, independent of 4h.**
+  - bdc/frontend.sh now runs bdc/samecond_check.py on cf_mem_interface_marked.mlir, the exact file
+    --lower-cf-to-handshake reads. On a cond_br whose two successors are the same block, it fails loudly ("FAILED at
+    step: a cond_br to one block twice ..."). A cond_br whose successors it cannot read exits 2, which also fails.
+  - Measured in a worktree at dc269664ec + fe_exitmerge_v2.patch (logs /tmp/bot/tmp/samecond/fe/, not kept):
+    - gy7 and gv1 (formal's sources), FE_UNROLL_N=1 FE_EXITMERGE=1: both refused at the check, naming the line formal
+      found (gy7 :29, gv1 :26).
+    - Their no-4h controls: rc 0.
+    - binary_search, ns_search, prime and expint with FE_EXITMERGE=1 (default form): rc 0, no hit.
+    - NEG: the same frontend with the check's two lines deleted lowers gy7 with rc 0. That is the miscompile formal
+      measured in RTL.
+  - Reach on our own files: the checker passes all 234 cf_mem_interface_marked.mlir in build/frontend (123) and
+    cloud/fixtures/frontend (111), over 631 cond_brs, all with two ^bb labels. With formal's scans (0 over 125 kernels,
+    base / v1 / v2 / u4 / p8), no fixture's emission changes: the check writes nothing.
+  - Tests: bdc/test_samecond.py (gy7 refused at :29, fixtures pass, synthetic same / different / unreadable). bdc:
+    127 passed.
+  - What (a) does NOT do: a 4h kernel that meets the shape now fails to compile instead of falling back to no-4h. So the
+    4h landing still needs (b) or (c), so that it refuses quietly. That choice waits for A110's gate. (a) stays as the
+    safety net under either.

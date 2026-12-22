@@ -21964,3 +21964,16 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - 4h (v1 or v2) does not land until its patch carries a gate. Options (a)/(b)/(c) and their acceptance checks are in
     research/data/exitmerge/README.md "Formal A110". I will choose when formal posts A110's gate.
 - Open, not shown: whether Dynamatic can reach the doubled edge without 4h.
+
+### progress 20:58
+- **Formal A110's gate (a) LANDED as a frontend safety check, independent of 4h.**
+  - The check: bdc/samecond_check.py runs on the file --lower-cf-to-handshake reads. A cond_br to one block twice
+    fails the frontend loudly instead of being silently miscompiled.
+  - Measured with fe_exitmerge v2 applied in a worktree:
+    - gy7 and gv1 are refused at the line formal named, and their no-4h controls pass.
+    - binary_search, ns_search, prime and expint under 4h pass.
+    - NEG: with the check deleted, gy7 lowers (rc 0) into the miscompile.
+    - Our 234 frontend files (631 cond_brs) give 0 hits, and with formal's 5-form scans no emission changes.
+    - bdc: 127 passed, including bdc/test_samecond.py.
+- 4h's own refusal, (b) or (c), is still needed before 4h lands: under (a) alone, a 4h kernel with the shape fails
+  instead of falling back. This waits for A110's posted gate.
