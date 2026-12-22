@@ -20865,3 +20865,20 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - modul64 has no Dynamatic row because Dynamatic refuses it (an i128 constant from a 64-bit funnel shift; 12-21 08:05),
   so it stays a "no ratio" row.
 - Helpers: divack and valslow2 run. Six more are being launched (next entry).
+
+### progress 09:13 (**six helpers launched**: 8 run, per the 09:10 steer)
+- gen_vcd: makes fullstack_dump.sh run without vvp, so the generator writes what its consumers read. It must be
+  byte-identical on 6+ routes of every kind, with a negative control. Report by 15:00.
+- gen_switch: rebases the flow switch patches (gen/flow) onto HEAD + the held patches, re-runs every check, lists
+  every vvp / iverilog call site left, and makes the switch "no switch". Writes a landing checklist. Report by 15:00.
+- v31prep: the farm campaign that re-times v31 = v30 + M3 + ffm on every changed (kernel, form, seed). That means
+  the changed-kernel table, the builds still missing, the edge request, times from history, and dry runs. Ready to
+  file within minutes of ffm's adoption, before 17:00. Report by 12:30.
+- rule_dict: skew.walk's per-level dict building (62 of ~441 s a horner x8 round), exact against the rule's
+  byte-for-byte bar, on top of v3 + rulefast8_c. A negative result is acceptable. Report by 15:00.
+- ackscan: how general divack's false path is (a walk leaving through its own launch node's ack) across every v30
+  route of the 37 and the validation set. Which unit, the size if cut, whether it is on the critical cycle. Report by
+  14:00.
+- trace37: valslow's method on the 37's unowned slow kernels, loop_path 1.50, twoloops 1.37, binary_search 1.27 and
+  fill 1.26 (the x8 line owns varshift / fold64 / quadrec / countloop). Report by 14:30.
+- Running from before: divack (report by 12:00) and valslow2 (13:30).
