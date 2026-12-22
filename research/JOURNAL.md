@@ -21623,3 +21623,12 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - Question: may research build ONE such cell as an opt-in prototype on varshift's body stage? Prediction from
     trace38: -10 to -18 % per iteration. If yes, it would be prototyped with a written prediction and the
     slow / fast-corner GLS that CLAUDE.md requires. Until the owner answers, nothing is started.
+
+### progress 16:08 (helper u8board launched: an x8 board item, since the headline now rests on x8 routes never run on silicon)
+- Helper **u8board** (due 21:00) prepares a board item for the x8 routes to item 75's standard:
+  - the seed-1 route of each x8-shipping kernel (horner s2, iterative_sqrt s2), 7 routes;
+  - trimmed fasm md5 in every spec;
+  - the corner, back-pressure, stage-monitor and runt checks, local or as unfiled farm drafts;
+  - a predicted per-call latency on silicon and exact commands.
+  Not filed; the research agent adds it to BOARD-QUEUE.md after reading the checks.
+- Running (6): retime, earlystop, divack3, exitwide, pmarker, u8board.
