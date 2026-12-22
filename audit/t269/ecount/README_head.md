@@ -33,7 +33,8 @@ flow's 0.90 / 1.10, and under the owner's corner-check derates (0.95 / 1.05, 1.0
    which guard is taken as the decided one.
 4. Which lines: **@@NONE@@ of the @@NNEG@@ rows that are negative under 0.772 / 1.155 at FAST_MIN have a delay line
    on their request leg that the flow's shipped lines files call E-bound** (attribution from skew.py's own
-   recorded request walks; b_lines_of.tsv). The rest are bd_mux join rows behind link lines that the shipped lines
-   files bind by another rule, floor or "trim: kept". The negatives are the sizer's own E targets, not a side
-   effect.
+   recorded request walks; b_lines_of.tsv). The rest sit behind lines that the shipped lines files bind by another
+   rule, hold at their floor or keep ("trim: kept"): 11 bd_mux join rows, plus horner's 14 ucond_br21-27 rows
+   behind UCMPI3 at "floor 1", which fail 0.772 / 1.155 with the line at one element. Most negatives are the
+   sizer's own E targets, not a side effect.
 

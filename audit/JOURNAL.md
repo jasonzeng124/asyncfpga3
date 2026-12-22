@@ -5787,3 +5787,22 @@ Heads: research 4c3a1e07df, cluster 3ed839c418. toolchain.sh ok (6e5d224472232d5
   (race lost at exactly the rule's zero 1.463, benign until then); m50 / corners move the paths 0.88-1.13. Checked by
   me: g/points.txt (34 runs), judge.py against own oracle, gen.py:709-722 per-arc scatter. REPORT 6c final.
   Account did not stop at 16:20 (still running). ecount final due 17:15.
+### progress 16:5x (b)
+- ecount FINAL (16:53): 17 seed-1 routes rebuilt byte for byte (sdf = spec, trimmed fasm = edge task's rebuild);
+  under 0.772 / 1.155 15 / 15 / 16 routes negative at FAST_MIN / meas / SLOW_MAX, under 0.90 / 1.10, 0.95 / 1.05,
+  1.0 / 1.10 and raw 0 / 17 at every corner; max S / R 0.8114 (prime ucond_br10). Checked by me: b_check.tsv
+  (108 guarded runs = arithmetic on all 4896 rows), two rows' arithmetic by hand, provenance table.
+- REPORT T269 final: bottom line, 6a-6c; no REFUTED / OVERSTATED row; INTERIM removed.
+
+### STATE OF PLAY (T269, 2026-12-22T16:5xZ)
+On-call request research/ONCALL/audit.md item 6 (research, 10:34 UTC) ANSWERED in REPORT.md "ON CALL 2026-12-22 (3)":
+- 6a: 0.90 / 1.10 is research's documented, decided guard (v12 on; owner's 11-30 "keep the sizing rule's guard"), with
+  evidence that it is conservative, not needed; CLAUDE.md still names skew.py's 0.772 / 1.155: settle in the open.
+- 6b: flow-wide by construction under skew.py's guard (15-16 / 17 rebuilt seed-1 routes, 175 / 231 by census); 0 / 17
+  under the flow's guard or the owner's derates at FAST_MIN / meas / SLOW_MAX; divack's line is the same kind (and
+  better than v30's own by skew.py's measure).
+- 6c: the flow's per-route GLS has no fast corner and its draws move the paths <= 13 %; in GLS on v30's prime s1,
+  skew.py's split computes right; failure needs 2.5-6.5x.
+Earlier items 1-5 (T268) answered; Q5's val_dyn_pr2 edges still not landed (task 19 FAILED at 3:32 per the 12:4x
+status snapshot; not re-checked). Helpers done; nothing of mine running. Scratch /tmp/bot/t269, /tmp/bot/w not needed.
+Per PROGRAM.md's on-call rule this session ends here.
