@@ -20668,3 +20668,10 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - ESTIMATE 170-430 core-h. With racefind_v1 / ruleval_v3 / ruleval_v8 these wait in file-name order behind the 250-task
   account limit; gensuite_* files first.
 ### progress 05:12 (helpers: **rule_walk launched** -- an exact speed-up of the rule's longest walks (rule_inc's side finding: the loop re-expands pins, 8x per walk; horner x8 288 walks = 65 of 89.5 s of walk CPU), on top of v3 + rulefast8_c, byte-identical bar, task body prepared not filed. Running 4: divack, ifab, gen_s6, rule_walk. usage 66 % at ~04:58, flat since 04:42.)
+### progress 05:42 (ffm_ab2 **partial, 16 of 85 back -- no conclusion yet**; research/data/ffmem/ab_judge.py, the judge as the README pins it: arm vs v30's build result named in each shipped spec's header)
+- So far nothing lost (PASS / EQUIVALENT / clean rule on every arm task); ctl tasks 81-83 (test_memory_10 / 12 / 18 s1)
+  rebuild v30's records byte for byte (same sdf, same lat).
+- Ratios so far (arm / control lat_call_sum_ns): test_memory_10 4 seeds 1.000 (0.982-1.018), test_memory_18 4 seeds
+  0.994 (0.952-1.025), test_memory_12 2 seeds 1.024, memsum 2 seeds 0.989 (0.902-1.084), fill 1 seed 0.948. The
+  PREDICTION for test_memory was 0.92 (0.80-1.01): at its top so far. lat_call_sum_ns is quantized to the 12 ns aclk per
+  call (bench latmin x 12), so a few ns per trip on short calls can vanish into it (valslow's M5); read at the end.
