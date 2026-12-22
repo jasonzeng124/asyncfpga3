@@ -40,6 +40,19 @@ how fast a path is allowed to be.** Delays and clock periods come from static ti
   generator switch and kernel-only times. Publish the re-based table with the old edge-vs-edge column beside it once,
   then drop that column.
 - **Audit:** call audit on the new method, the matched margin, and the re-based table before it is published.
+- **Before the static table is trusted, close the holes in static timing** (afpga session, 22:45; owner asked "so without
+  the edge searches we are doing it correctly right"):
+  - **Dynamatic's registered DSP48E1s have no timing in its STA.** nextpnr gives them no SDF arcs (a nominal 1000 ps
+    clock-to-out, no setup check), and dyn_sta.py does not launch from them. Its edge / STA is 1.16-1.32 on those
+    kernels (headline38/README, share_test_2), so the STA misses real paths and its period is too short: the static
+    figure would favour Dynamatic on every kernel with a multiply. Give the DSP (and any other cell without arcs,
+    e.g. RAMB18) its clock-to-out and setup from prjxray / the datasheet in dyn_sta.py, and check that the STA is
+    never below the GLS edge on any route. A static period shorter than a simulated pass means a missed path.
+  - The same check on ours: no static figure below the route's own GLS edge, and every primitive our rule times has
+    arcs.
+  - **Corner and margin:** the measured band is one board's calibration, and the 8.5 % guardband covers about the median
+    of the measured scatter, not a worst case. Matching the margin keeps the RATIO fair, but neither side is shown
+    safe across dies by it. Keep the SLOW_MAX column as the conservative figure, and say so in the table.
 
 ## Owner, 2026-12-22 22:34 UTC: kernel-only time is THE measure (M5 / M11 answered)
 
