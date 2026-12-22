@@ -20257,3 +20257,11 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - assemble_val.sh rerun; it now reads val_dyn_pr after s4n (prime's four tasks). prime s1-s4 are NO-RESULT on Dynamatic's
   side in s1m / s2n / s3n / s4n (the 720-min limit); val_dyn_pr (8 cores) is queued.
 - Once prime lands, the table is recorded as final and the 21 join the suite (owner 02:05).
+### progress 03:04 (**ffm_ab withdrawn unrun, refiled as ffm_ab2**: an uncommitted patch never reaches the routes -- the flow's lanes check out HEAD; the body now commits it in a private worktree and records what each route was built from)
+- Found by the local pilot: test_memory_10 s1 in the patched tree shipped sdf 0fbdbc2d, v30's own, although its compile
+  step said "link fast fall 1". research/tools/fifteen/lane2.sh builds in a worktree at git HEAD.
+- Fixed body (research/data/ffmem/ffm_ab.sh): worktree $RUNS/wt_ffm, ffm.patch applied and committed locally there
+  (rebuild_prefix.sh's way), the flow run from it; built_from.txt per task. Local check, task 53 (test_memory_12 s1):
+  lane head = the local ffm.patch commit, its netlist 5 RFAST / FASTFALL(1). The run continues as the full local check.
+- The if_loop_3 pilot and the first start-test of task 53 were building v30 too: stopped. fill s1 ctl (task 69) runs on.
+- The PREDICTION still precedes every arm result: no arm route has been built yet.

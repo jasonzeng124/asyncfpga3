@@ -47,7 +47,7 @@ emitted). The 51 are exactly the fixtures with a memory port:
 - validation: countnegative, crc32buf, edn_fir (x2, u4, u8), if_loop_3, matrix (x2, u4, u8), ns_search, test_memory_10,
   test_memory_12 (x2, u4, u8), test_memory_18.
 
-## The A/B (research/cluster/requests/ffm_ab.sh, body ffm_ab.sh, tasks.txt)
+## The A/B (research/cluster/requests/ffm_ab2.sh, body ffm_ab.sh, tasks.txt)
 
 Per the owner's 02:00 rule (time only what changes; a sample by kind when many change, chosen before the result):
 - **Sample, chosen before any result:** every changed kernel has a memory port, so the kinds are memory kinds. From the
@@ -60,6 +60,15 @@ Per the owner's 02:00 rule (time only what changes; a sample by kind when many c
 - **Control:** v30's own records (research/data/headline38/ours_v30.tsv; research/data/validation/table/ours_val.tsv),
   plus one ctl task per kernel (seed 1, no patch) that checks today's checkout rebuilds the recorded route (sdf). Where it
   does not, that kernel's control is rebuilt on all seeds before it is judged.
+
+**ffm_ab withdrawn, ffm_ab2 filed (2026-12-22 03:1x UTC).** The first body applied ffm.patch to the task's checkout without
+committing it. The flow builds each route in a lane worktree checked out at HEAD (research/tools/fifteen/lane2.sh), so the
+arm would have built v30's routes: the local pilot of test_memory_10 s1 in the patched tree shipped sdf 0fbdbc2d, v30's
+own (val_build_s1/13), although its compile step said "link fast fall 1". The body now commits the patch in a private
+worktree ($RUNS/wt_ffm, as research/tools/rebuild_prefix.sh does) and records built_from.txt (the lane's head, bdc's line,
+the RFAST count of each route's netlist). Checked locally on task 53 (test_memory_12 s1): the lane's head is the local
+ffm.patch commit and its kernel_bench.v has 5 RFAST / FASTFALL(1). The pilots' v30 results are not arm results, so the
+PREDICTION below still precedes every arm result.
 
 ## PREDICTION (2026-12-22 02:29 UTC, before any arm result; ratio = arm / control lat_call_sum_ns at ship, per kernel the
 geomean over 4 seeds)
