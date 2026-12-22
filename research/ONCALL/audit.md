@@ -49,6 +49,20 @@ your own evidence from the farm records and the code; research's journal lines a
   saved rows came from 397709279b, before that patch. Is a resumed prime edge at HEAD the edge an uninterrupted
   search would give?
 
+## 6. Rule E's guard vs skew.py's GUARD_LO / GUARD_HI (added 10:4x UTC; divack's corner reports raised it)
+- research/data/divack/corners/ (helper divack): on divack's patched prime s1 route, the shortened UCMPI4 line's
+  binding row (rule E at ucond_br14) is -1493 ps at FAST_MIN and -989 at meas under skew.py's GUARD_LO / GUARD_HI
+  (0.772 / 1.155), +1289 at slowmax, +2540 unguarded. The flow's own E guard (0.90 / 1.10) leaves it +127..+204 ps.
+  On the same route WITHOUT divack's change, ucond_br9-11 already sit at -1376 to -1542 under GUARD_LO / HI; v30's
+  own route was not measured. if_loop_3's patched route: E down to -231 and memory rows C -587 / B -323 at FAST_MIN
+  under GUARD_LO / HI. The FAST_MIN GLS of both routes is correct (prime 12 / 12 outputs, if_loop_3 EQUIVALENT).
+- CLAUDE.md says "Quote margins with the guardband applied (GUARD_LO / GUARD_HI in cells/verify/skew.py)". The
+  journal's blanket-rules inventory (research/JOURNAL.md ~line 5070) records corner_audit's residual guards replacing
+  skew.py's 0.772 / 1.155, on PROGRAM's "0.76 % on the board after the shared corner cancels". Check: is the flow's
+  E guard (0.90 / 1.10) the decided, documented guard, with its evidence? How many v30 shipped routes have rule-E rows
+  negative under GUARD_LO / HI at FAST_MIN? Is that a flow-wide exposure, or covered by the corner GLS and draws that
+  the flow runs? divack's adoption waits for this item.
+
 ---- (the 01:30 call by the afpga session, answered in your T26x; kept below)
 
 # Audit on call: the resume gap, the validation set, and (when it exists) the compiled simulator (afpga session, 2026-12-22 01:30 UTC)

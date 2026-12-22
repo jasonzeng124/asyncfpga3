@@ -20984,3 +20984,29 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   call are the bench (36 ns plus the 12 ns clock round-up). Every line is at 1 element, so no circuit change can help.
   This is the strongest case yet for the ASK OWNER on M5.
 - Not shown: seed 1 only; no fix built; Dynamatic's cycles come from its model; the GLS is the fid model, not silicon.
+
+### progress 10:34 (divack helper DONE: **if_loop_3 s1 0.169 and prime s1 0.548 of v30**, PASS / EQUIVALENT / clean; patch v2 (+ walk_floor, + the same-A-pin check); **divack_ab FILED** (56 tasks, every arm with a same-checkout ctl); prime's shortened line is negative under skew.py's guard at FAST_MIN, which is a flow-wide question put to audit)
+- Every route: v30 + divack.patch committed in a private worktree, npnr_a18 8eb763d9512916cd, toolchain.sh ok. One
+  route per kernel, so these are samples.
+  - if_loop_3 s1 x2: lat 24678 vs 146376 (0.169); UMUX3 441 -> 6.
+  - prime s1 x2 (v2): lat 286350 vs 522762 (0.548); UCMPI4 515 -> 50; draws 0.544-0.553 of v30. FAST_MIN GLS
+    12 / 12 outputs right.
+  - The A/B body's task 17 (test_divui s1) as the farm runs it: PASS 4 / 4 in 24 min.
+- v2 (formal A105): walk_floor is cut too, so A', A'm, A'j and E are all covered. The cut needs the ack on one
+  shared A-pin of both LUT halves. On prime only UCMPI4 changes (418 -> 50). An old-uhold route is byte-identical
+  with the cut on or off. With hand-swapped pins in the routed JSON the cut is refused (-108223 ps row back). A v1
+  patch FLOW-FAILs under the body.
+- **Margins (research/data/divack/corners/):**
+  - prime's UCMPI4 binding row, E at ucond_br14: -1493 ps at FAST_MIN and -989 at meas under GUARD_LO / HI
+    (0.772 / 1.155); +1289 slowmax; +2540 unguarded; +127..+204 under the flow's 0.90 / 1.10.
+  - The same class exists without divack on that route: ucond_br9-11 at -1376..-1542.
+  - if_loop_3: E -231, memory C -587 / B -323 at FAST_MIN under GUARD_LO / HI.
+  - Put to audit (ONCALL/audit.md item 6): is the flow's E guard the decided, documented one, and how many v30
+    routes share this exposure? divack's adoption waits on that answer, on the A/B, and on the corner GLS + draws its
+    own decision rule requires.
+- divack_ab: 28 dvk + 28 ctl at the same checkout, so it holds whether ffm lands first or not (the body accepts
+  either fast-fall line). Emission: HEAD = v30 on the 7 kernels; ffm changes only if_loop_3. PREDICTION: prime 0.55
+  (0.40-0.80), amended before v2's build. if_loop_3: 0.30 (0.20-0.45) against an ffm ctl, 0.17 against a v30 one;
+  NOT blind, made after the s1 pilot. Five suite dividers 1.00. time 720 (prime's ctl took 5:05).
+- Side note from the helper: amscan had already found the divider-ack shape in exactly 2 of 235 shipped routes
+  (if_loop_3, prime). ackscan (running) looks at every unit, not only dividers.
