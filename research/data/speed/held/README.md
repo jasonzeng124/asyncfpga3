@@ -10,3 +10,21 @@ out HEAD when they are submitted, and all four must test the same generator (9ec
   -> 175 accepted, 0 refused. Dynamatic side: 171 accepted, 4 refused (image_resize x2 s1-s4, the WRAP38_PORTB host).
   Not shown: the annotation gate, Dynamatic's port B host, and routes_x.tsv beyond the routes checked.
   Lands in its own commit once gensuite_a AND gensuite_v are both submitted (M3 needs only gensuite_v).
+
+- gen_dyn (helper, 2026-12-22 09:0x UTC; gen_dyn_MANIFEST.txt, gen_dyn_REPORT.md). Apply AFTER gen_s6.patch, in this
+  order: gen_dyn_wide.patch (md5 6e82ce51), gen_dyn_portb.patch (7f02a4bc), gendyn_campaign.patch (29bc4362). Checked at
+  44484e2272: all four apply, and research/data/speed/gen/ is then identical to the helper's tested tree (96a221bff5;
+  only __pycache__ differs).
+  - gen_dyn_wide: the generator accepts the wide_args Dynamatic host (xbingcd). s1 / s4 are SAME, a failing row and
+    its call trace are byte-identical to vvp, and a control without the change HANGs.
+  - gen_dyn_portb: evidence plus the census. The WRAP38_PORTB refusal was a wrong prediction: that flag does not touch
+    dynsil_ps7.v (still the pinned sha), so no generator change was needed. image_resize x2 s1-s4: 108 / 108 sweep rows
+    SAME, a fresh vvp vs generator byte compare at 5 periods (including a HANG and a wrong_array FAIL), whole-run
+    traces IDENTICAL with port B active. Dynamatic census 175 / 175.
+  - gendyn_campaign: the Dynamatic-side campaign body suite/dyn/dg_task.sh, with 226 routes that have references and
+    requests gendyn_a (151 tasks) / gendyn_v (75), 2 cores, 16G, 360 min, ~136 core-h. Local runs: 24 routes, 23 SAME
+    and 1 NO-CHECK as predicted (share_test_2 s1: its reference is a result line only). A +1 ps negative control comes
+    out DIFFERS, caught only by the trace; rows and edge cannot see it below the 25 ps sweep step. Two body bugs were
+    found locally and fixed: yosys cell names carry the build path, so the body now builds where the references did;
+    and the edge columns of resumed references depend on which rows ran.
+  - The requests are filed only after this whole set lands at HEAD and gensuite has drained (250 tasks per account).

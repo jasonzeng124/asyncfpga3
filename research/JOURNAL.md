@@ -20842,3 +20842,18 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   fall shortens. Report by 13:30 UTC.
 - Helpers: divack, gen_dyn, valslow2 (3). ffm_ab2's last 9 tasks are video_filter, edn_fir and if_loop_3 s2, all
   long builds; ffm's decision waits for them.
+
+### progress 09:00 (gen_dyn helper DONE: **Dynamatic side 175 / 175 routes accepted; the campaign body dg_task.sh is built and SAME on 23 / 24 local routes**; 3 patches HELD with gen_s6)
+- No generator change was needed for WRAP38_PORTB: the census refusal was a wrong prediction (dynsil_ps7.v keeps
+  its pinned sha). image_resize x2 s1-s4: 108 / 108 sweep rows SAME and 5 byte compares against a fresh vvp, with
+  port B active. A new change, gen_dyn_wide, covers xbingcd's wide_args host.
+- dg_task.sh rebuilds each route (nextpnr 6e5d224472232d5d, sta / route = the farm's), generates and compiles once
+  per route, replays every sweep row, recomputes EDGE / FIRST_FAIL, and does a fresh vvp byte compare plus a net trace.
+  24 local routes, every reference source and form (x2 / x4 / p8, DSP, port B): 23 SAME, share_test_2 s1 NO-CHECK
+  (predicted). collatz64 s2 p8: 74 / 74 rows SAME in 40 min. The +1 ps negative control is DIFFERS.
+- Still between us and "every suite kernel, both sides": nothing of this is at HEAD; the gendyn requests have not
+  run; 22 Dynamatic rows have no route (prime x4 until val_dyn_pr2, expint x4, modul64 x4, matrix x8, nested_loop s3,
+  test_memory_18 s2); 9 references can only be checked in part; the switch patches (gen/flow) are not applied;
+  fullstack_dump.sh still needs vvp for its VCD.
+- Order once gensuite_a is submitted: land gen_s6 + gen_dyn_wide + gen_dyn_portb + gendyn_campaign, then a re-scoped
+  gensuite_x (the @ANE NO-CHECKs). File gendyn_a / v when the account has room. Helpers: divack, valslow2.

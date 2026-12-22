@@ -1,0 +1,472 @@
+diff --git a/research/data/speed/gen/bench_dyn.c b/research/data/speed/gen/bench_dyn.c
+index fc54824123..56745db3ea 100644
+--- a/research/data/speed/gen/bench_dyn.c
++++ b/research/data/speed/gen/bench_dyn.c
+@@ -14,6 +14,17 @@ static ucontext_t ctx_main, ctx_bench;
+ static char *bench_stack;
+ static int fclk_ps, hi_ps, lo_ps, nwords, ncall, tcall, settle, nhang, necho, nvf, noabort, aborted, tend_ns = 5000000;
+ static w4 vmem[8192], tcm[4096];
++// the host's vector stride vs: 2 words per call (dynsil_ps7.v); DYN_WIDE (gen_sim.py: the wide_args.patch host):
++// vs = (nwords > 2) ? nwords : 2. vm(i): vmem[i] with Verilog's out-of-range read (all x)
++static int vs = 2;
++// HL(n): the host's source line n as printed ($finish / $readmemh); the wide host has one more line (vs = ...) at
++// line 218, so its lines from 218 on are one later (every HL() line here is > 217)
++#ifdef DYN_WIDE
++#define HL(n) ((n) + 1)
++#else
++#define HL(n) (n)
++#endif
++static w4 vm(int i) { if (i < 0 || i >= 8192) { w4 x = {~0u, ~0u}; return x; } return vmem[i]; }
+ static v4 fclk = V0, fclk_phase_hi = 0;
+ static int wait_fclk;
+ static v4 r_aresetn = V0, r_go = V0, r_ld = V0;
+@@ -221,13 +232,13 @@ static void bench_main(void) {
+     if (!eq3(echo, W(0xA5A5A5A5u))) {
+         fmt_h(h1, echo, 32, 1);
+         printf("DYNSUMMARY PLUMBING FAILED: arg0 echo %s after loading a5a5a5a5\n", h1);
+-        b_finish(265);
++        b_finish(HL(265));
+     }
+     w4 stt = rd(3);
+     if (!(((stt.a >> 1) & 3) == 0 && ((stt.b >> 1) & 3) == 0)) {      // stt[2:1] !== 2'd0
+         fmt_h(h1, stt, 32, 1);
+         printf("DYNSUMMARY PLUMBING FAILED: status %s, FSM not idle after reset\n", h1);
+-        b_finish(270);
++        b_finish(HL(270));
+     }
+     int j;
+     for (j = 0; j < ncall && !aborted; j++) {
+@@ -236,10 +247,10 @@ static void bench_main(void) {
+         else if (tcm[j].b) { fprintf(stderr, "tcall.hex word %d partly x: not covered\n", j); exit(4); }
+         else tcj = (int)tcm[j].a;
+         dm_fill(j);                                   // dyn38_mem.fill(j)
+-        for (int k = 0; k < nwords; k++) load((uint32_t)k, vmem[2 * j + k]);
+-        for (int k = 0; k < nwords; k++) { echo = rd(8 + (uint32_t)k); if (!eq3(echo, vmem[2 * j + k])) eok = 0; }
++        for (int k = 0; k < nwords; k++) load((uint32_t)k, vm(vs * j + k));
++        for (int k = 0; k < nwords; k++) { echo = rd(8 + (uint32_t)k); if (!eq3(echo, vm(vs * j + k))) eok = 0; }
+         if (!eok) necho++;
+-        w4 a0 = vmem[2 * j], a1 = vmem[2 * j + 1];
++        w4 a0 = vm(vs * j), a1 = vm(vs * j + 1);
+         v4 dt0 = rdsig(ps_rvalid);
+         r_go = vnot(r_go); wrsig(ps_awvalid, r_go);
+         int n = 0;
+@@ -265,7 +276,7 @@ static void bench_main(void) {
+     printf("DYNSUMMARY calls=%d hang=%d echo_bad=%d fclk_ps=%d t_end=%llu aborted=%d ran=%d\n", ncall, nhang, necho, fclk_ps,
+            (unsigned long long)now, aborted, j);
+     b_delay(10);      // -> fin (no monitor in this build); #10
+-    b_finish(308);
++    b_finish(HL(308));
+ }
+ static void bench_entry(void) { bench_main(); for (;;) bench_yield(); }
+ 
+@@ -303,17 +314,21 @@ static void bench_init(void) {
+     hreg_write(0, W(0)); hreg_write(32, W(0)); hreg_write(64, W(0));
+     // the plusargs initial
+     fclk_ps = 20000; nwords = 1; tcall = 4000; settle = 50000; ncall = -1;
+-    pa_int("FCLK_PS", &fclk_ps); pa_int("NWORDS", &nwords); pa_int("TCALL", &tcall); pa_int("SETTLE", &settle);
++    pa_int("FCLK_PS", &fclk_ps); pa_int("NWORDS", &nwords);
++#ifdef DYN_WIDE
++    vs = (nwords > 2) ? nwords : 2;
++#endif
++    pa_int("TCALL", &tcall); pa_int("SETTLE", &settle);
+     hi_ps = fclk_ps / 2; lo_ps = fclk_ps - hi_ps;
+     for (int j = 0; j < 8192; j++) { vmem[j].a = ~0u; vmem[j].b = ~0u; }
+     nvf = 0;
+     if ((e = plusarg("VECFILE"))) {
+-        readmemh_arr(e, vmem, 8192, 224);
+-        while (nvf < 4096 && !isxw(vmem[2 * nvf + 1])) nvf++;
++        readmemh_arr(e, vmem, 8192, HL(224));
++        while (nvf < 4096 && !isxw(vm(vs * nvf + vs - 1))) nvf++;
+     }
+     if (!pa_int("NCALL", &ncall)) ncall = nvf;
+     for (int j = 0; j < 4096; j++) { tcm[j].a = ~0u; tcm[j].b = ~0u; }
+-    if ((e = plusarg("TCFILE"))) readmemh_arr(e, tcm, 4096, 229);
++    if ((e = plusarg("TCFILE"))) readmemh_arr(e, tcm, 4096, HL(229));
+     // dyn38_mem.v's initial: dir / dout (a value of 1024 characters or more would be cut by its reg: refused)
+     if ((e = getenv("GENSIM_MEM_SRC"))) MEM_SRC = e;
+     if ((e = plusarg("MEMDIR"))) { if (!*e || strlen(e) >= 1024) dm_refuse(e, "+MEMDIR empty or too long"); dm_dir = e; }
+diff --git a/research/data/speed/gen/dynwide/README.md b/research/data/speed/gen/dynwide/README.md
+new file mode 100644
+index 0000000000..453f9c029e
+--- /dev/null
++++ b/research/data/speed/gen/dynwide/README.md
+@@ -0,0 +1,67 @@
++# The wide-args Dynamatic host (xbingcd x2) on the generator (helper gen_dyn, 2026-12-22 07:1x-07:5x UTC)
++
++**Change (gen_dyn_wide.patch, on top of gen_s6.patch).** The generator now accepts the Dynamatic validation routes built
++with research/data/validation/dyn/wide_args.patch (DYN38_WIDE_ARGS=1). Of the routes that exist, these are xbingcd
++x2 s1-s4: expint, the only other kernel listed in wide_args.txt, has no route (BUILD-FAILED x4). Before this change,
++gen_sim.py refused those routes: "GENSIM_DYN_HOST: not the checked file".
++
++**Why the host differs (checks/host_diff.txt).** Under DYN38_WIDE_ARGS=1, host38.py writes a dynsil_ps7.v with sha256
++08166748..., not the pinned 7ff8d4dd... It differs only in the argument-vector stride:
++- call j's words are vmem[vs*j + k], where vs = (nwords > 2) ? nwords : 2, set right after +NWORDS;
++- the vector count stops at the first x in vmem[vs*nvf + vs - 1];
++- one added source line (the vs assignment, line 218) moves every later line down by one. That matters because the
++  bench prints host line numbers: in the $readmemh WARNINGs at lines 225 and 230 (not 224 and 229), which open every
++  run.log, and in the $finish lines.
++
++xbingcd takes two 64-bit arguments, so NWORDS = 4 and vs = 4.
++
++**Code.**
++- gen_sim.py pins the second sha (DYN_HOST_WIDE_SHA) and emits `#define DYN_WIDE 1` for it. The structure hash gets a
++  'wide' tag, so narrow hosts keep their hash.
++- bench_dyn.c:
++  - vs = 2, or max(2, NWORDS) under DYN_WIDE;
++  - vm(i), which reads vmem[i] with Verilog's out-of-range value (all x);
++  - HL(n), which gives the host line numbers, +1 under DYN_WIDE.
++- A narrow host's generated C, delays and outputs are unchanged (checks/narrow_regression.txt). For image_resize s1 the
++  structure hash stays e9d3248d64eeb034, and net_gen.c and delays.bin are byte-identical to gen_s6's. Four runs (6315 m0
++  and m2 PASS, 6290 m0 HANG, 3600 m0) give log, judge and dumps byte-identical to the gen_s6 binary's.
++
++## Checks against vvp (nextpnr 6e5d224472232d5d, the Dynamatic image's; worktree at 28e87d405c = gen_s6 + this change)
++suite/dyn/dg_task.sh (gendyn_campaign.patch) ran on part v routes 25 (xbingcd s1 x2, reference val_dyn_s1m/6) and 24
++(xbingcd s4 x2, val_dyn_s4n/57). It applied VAL plus wide_args.patch exactly as vdyn.sh does.
++- **Route check:** route.txt without its bit field, edge38's sta.txt and the gls provenance lines are byte-identical to
++  the references'. The references were built with 8acc13adfc's tools; these were rebuilt at 28e87d405c.
++- **Replay:** edge38.sh ran with the binary at DYN38_J = 4 (edge_sim.py). s1 gave 29/29 rows SAME, with the same row
++  set and edge.txt. These validation references keep no flip.judge.
++- **Fresh vvp of run_baked.vvp at EDGE and FIRST_FAIL (META 0):** run.log, judge38 and dumps are byte-identical. That
++  includes the two WARNING lines with host lines 225 / 230.
++  - s1 8035 PASS and 8010 PASS. FIRST_FAIL 8010 PASSes at META 0 and FAILs at META 1, where call 9 gives the wrong
++    result.
++  - vvp takes 330-353 s a run; the generator takes 1.9 s.
++- **The failing run, s1 8010 m1 (checks/vvp_fail_m1.txt):** this is the reference's FAIL row. A fresh vvp against the
++  binary gives run.log (17 lines), judge38 (FAIL, call 9 result c1ef66dc where the C oracle gives c1ef7edc) and dumps
++  byte-identical. vvp takes 389 s; the generator takes 2.1 s.
++- **Traces:**
++  - the 3 us window from t = 0 at 8010 m0 is IDENTICAL: 37439 nets, 3169583 changes;
++  - the failing call 9 at 8010 m1, a 3 us window from its start (17.44-20.44 us), is IDENTICAL: 2885730 changes
++    (checks/trace_fail_m1.txt).
++- **s4 (checks/dg_task_xbingcd_s4.txt): SAME.**
++  - route check passed; 28/28 rows with the same row set and edge.txt;
++  - fresh vvp at EDGE 8365 m0 (PASS) and FIRST_FAIL 8340 m0 (FAIL, wrong_result = 1) identical;
++  - the trace from FIRST_FAIL's first failing call (4.43-7.43 us) IDENTICAL: 2733426 changes.
++
++## Negative control (checks/negctl_nowide.txt)
++The control is the same net_gen.c with `#define DYN_WIDE 1` deleted, which gives stride 2 and the narrow host's line
++numbers. It uses the same delays and the same paths, and is compared with the same fresh vvp logs:
++- at 8035 m0 and 8010 m0: log DIFF and judge DIFF;
++- the readmemh WARNINGs name lines 224 / 229;
++- call 1 loads the wrong words (args 3928f89f,fae84927 instead of 00000001,00000000) and HANGs, giving FAIL (right = 1,
++  hang = 1) where vvp PASSes 13 / 13.
++
++The binary with DYN_WIDE equals vvp on the same runs.
++
++## Not shown
++- expint, the other wide kernel, has no route (BUILD-FAILED x4 at val_dyn); its wide host is the same file (the host
++  does not depend on the kernel: the same sha on xbingcd s1 and s4).
++- NWORDS 3 or 5-8; the vm() out-of-range branch, since no route has more than 2048 calls of 4 words.
++- META > 2. Nothing here bears on silicon.
+diff --git a/research/data/speed/gen/dynwide/checks/dg_task_xbingcd_s1.txt b/research/data/speed/gen/dynwide/checks/dg_task_xbingcd_s1.txt
+new file mode 100644
+index 0000000000..d0e15aeae6
+--- /dev/null
++++ b/research/data/speed/gen/dynwide/checks/dg_task_xbingcd_s1.txt
+@@ -0,0 +1,62 @@
++# suite/dyn/dg_task.sh: xbingcd s1 x2 (part v 25; VAL + dyn/wide_args.patch, in a second worktree at 28e87d405c); local (helpers/gen_dyn/local/xbg_s1), wall 764.90 user 1293.41 sys 13.78 maxrss_kb 2518588
++status=SAME kernel=xbingcd seed=1 form=x2 part=v rows=29/29 rowset=same edge=same flip=- vvp=2/2 trace=identical route=ok jref=4 replay=full gen=28e87d405c gen_mode=faithful gen_md5=48771fde opt=-O1 gcc="gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0" nextpnr=6e5d224472232d5d ref=origin/claude/cluster:results/val_dyn_s1m/6
++## log
++2026-12-22T07:21:22Z dg_task v 25: xbingcd s1 x2 part v front front_val env VAL ref origin/claude/cluster:results/val_dyn_s1m/6 (8acc13adfc) TC /home/afpga/dev2/lib/fpgatoolchain nextpnr 6e5d224472232d5d gen 28e87d405c gen_mode faithful gen_md5 48771fde gcc gc
++2026-12-22T07:21:22Z NOTE VAL: dyn/wide_args.patch applied to this checkout's tools
++2026-12-22T07:26:03Z route = the reference's (route.txt without bit, sta.txt, gls provenance): xbingcd seed 1: nextpnr Fmax 77.99 MHz (period 12.822 ns); synth LUTs 2652; RAMB18 0; nextpnr 6e5d224472232d5d; bit f134ba31
++2026-12-22T07:26:05Z generator: hash ad643b5f5ea688e4  sigs 37441  pins 30631  delays 63043
++2026-12-22T07:26:06Z edge38 (generator, gensim.sh from patch) starts: DYN38_J=4 (edge_sim.py), parallel 2
++2026-12-22T07:26:45Z rows 29/29 rowset same first diff - edge same flip -
++2026-12-22T07:32:42Z fresh vvp: 2/2 identical; at the first differing row: -
++2026-12-22T07:34:06Z trace p8010_m0 [0, 3000000]: nets compared 37439 (vvp side 37439, gensim side 37441); changes vvp 3169583 gensim 3169583; nets differing 0 -> IDENTICAL
++2026-12-22T07:34:06Z RESULT status=SAME kernel=xbingcd seed=1 form=x2 part=v rows=29/29 rowset=same edge=same flip=- vvp=2/2 trace=identical route=ok jref=4 replay=full gen=28e87d405c gen_mode=faithful gen_md5=48771fde opt=-O1 gcc="gcc (Ubuntu 13.3.0-6ubuntu2~
++## rows_sum.txt
++rows=29/29 rowset=same firstdiff=-
++## rows.tsv (period meta compare verdict ...)
++# period	meta	status	in	ref cols 3-12	gen cols 3-12	gen_wall_s
++4500	0	SAME	both	FAIL 13 0 0 0 1 0 0 0 1	FAIL 13 0 0 0 1 0 0 0 1	0
++7910	0	SAME	both	FAIL 13 11 2 0 0 0 0 0 13	FAIL 13 11 2 0 0 0 0 0 13	1
++7935	0	SAME	both	FAIL 13 12 1 0 0 0 0 0 13	FAIL 13 12 1 0 0 0 0 0 13	2
++7960	0	SAME	both	FAIL 13 12 1 0 0 0 0 0 13	FAIL 13 12 1 0 0 0 0 0 13	2
++7985	0	SAME	both	FAIL 13 12 1 0 0 0 0 0 13	FAIL 13 12 1 0 0 0 0 0 13	2
++8010	0	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++8010	1	SAME	both	FAIL 13 12 1 0 0 0 0 0 13	FAIL 13 12 1 0 0 0 0 0 13	3
++8035	0	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++8035	1	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++8035	2	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++8060	0	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++8060	1	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++8060	2	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++8085	0	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++8085	1	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++8085	2	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++8090	0	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++8090	1	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	3
++8090	2	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	3
++8270	0	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++8450	0	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++8630	0	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++8810	0	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++8990	0	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	3
++9890	0	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++10790	0	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++11690	0	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++12590	0	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++13490	0	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++## vvp_cmp.txt
++p8035_m0 log=SAME(17l) judge=SAME mem=SAME(0f) | JUDGE fclk_ps=8035 calls=13 right=13 wrong_result=0 wrong_cycles=0 hang=0 echo_bad=0 collision=0 wrong_array=0 ran=13 aborted=0 VERDICT PASS
++p8010_m0 log=SAME(17l) judge=SAME mem=SAME(0f) | JUDGE fclk_ps=8010 calls=13 right=13 wrong_result=0 wrong_cycles=0 hang=0 echo_bad=0 collision=0 wrong_array=0 ran=13 aborted=0 VERDICT PASS
++## trace
++nets compared 37439 (vvp side 37439, gensim side 37441); changes vvp 3169583 gensim 3169583; nets differing 0
++IDENTICAL
++## notes.txt
++VAL: dyn/wide_args.patch applied to this checkout's tools
++## cost.tsv (item wall user sys rc)
++build	115.414	335.801	1.744	0
++gls	159.024	153.357	3.225	0
++sta	5.765	5.438	0.185	0
++gen_gcc	2.524	2.333	0.131	0
++edge	38.967	58.864	1.321	0
++vvp_p8010_m0	330.251	314.769	1.795	0
++vvp_p8035_m0	352.901	338.733	1.788	0
++trace_vvp	54.330	52.681	1.269	0
+diff --git a/research/data/speed/gen/dynwide/checks/dg_task_xbingcd_s4.txt b/research/data/speed/gen/dynwide/checks/dg_task_xbingcd_s4.txt
+new file mode 100644
+index 0000000000..bc989f90a0
+--- /dev/null
++++ b/research/data/speed/gen/dynwide/checks/dg_task_xbingcd_s4.txt
+@@ -0,0 +1,61 @@
++# suite/dyn/dg_task.sh: xbingcd s4 x2 (part v 24; VAL + dyn/wide_args.patch, in a second worktree at 28e87d405c); local (helpers/gen_dyn/local/xbg_s4), wall 1223.50 user 1381.06 sys 15.02 maxrss_kb 2518672
++status=SAME kernel=xbingcd seed=4 form=x2 part=v rows=28/28 rowset=same edge=same flip=- vvp=2/2 trace=identical route=ok jref=4 replay=full gen=28e87d405c gen_mode=faithful gen_md5=48771fde opt=-O1 gcc="gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0" nextpnr=6e5d224472232d5d ref=origin/claude/cluster:results/val_dyn_s4n/57
++## log
++2026-12-22T07:27:46Z dg_task v 24: xbingcd s4 x2 part v front front_val env VAL ref origin/claude/cluster:results/val_dyn_s4n/57 (8acc13adfc) TC /home/afpga/dev2/lib/fpgatoolchain nextpnr 6e5d224472232d5d gen 28e87d405c gen_mode faithful gen_md5 48771fde gcc g
++2026-12-22T07:27:47Z NOTE VAL: dyn/wide_args.patch already applied in this checkout
++2026-12-22T07:33:33Z route = the reference's (route.txt without bit, sta.txt, gls provenance): xbingcd seed 4: nextpnr Fmax 76.60 MHz (period 13.055 ns); synth LUTs 2652; RAMB18 0; nextpnr 6e5d224472232d5d; bit 1c79124b
++2026-12-22T07:33:35Z generator: hash caaae801b8421c38  sigs 37441  pins 30631  delays 63043
++2026-12-22T07:33:36Z edge38 (generator, gensim.sh from patch) starts: DYN38_J=4 (edge_sim.py), parallel 1
++2026-12-22T07:34:41Z rows 28/28 rowset same first diff - edge same flip -
++2026-12-22T07:46:03Z fresh vvp: 2/2 identical; at the first differing row: -
++2026-12-22T07:48:08Z trace p8340_m0 [4432510, 7432510]: nets compared 37439 (vvp side 37439, gensim side 37441); changes vvp 2733426 gensim 2733426; nets differing 0 -> IDENTICAL
++2026-12-22T07:48:08Z RESULT status=SAME kernel=xbingcd seed=4 form=x2 part=v rows=28/28 rowset=same edge=same flip=- vvp=2/2 trace=identical route=ok jref=4 replay=full gen=28e87d405c gen_mode=faithful gen_md5=48771fde opt=-O1 gcc="gcc (Ubuntu 13.3.0-6ubuntu2~
++## rows_sum.txt
++rows=28/28 rowset=same firstdiff=-
++## rows.tsv (period meta compare verdict ...)
++# period	meta	status	in	ref cols 3-12	gen cols 3-12	gen_wall_s
++4680	0	SAME	both	FAIL 13 0 0 0 1 0 0 0 1	FAIL 13 0 0 0 1 0 0 0 1	0
++8240	0	SAME	both	FAIL 13 1 1 1 1 0 0 0 3	FAIL 13 1 1 1 1 0 0 0 3	0
++8265	0	SAME	both	FAIL 13 11 2 2 0 0 0 0 13	FAIL 13 11 2 2 0 0 0 0 13	2
++8290	0	SAME	both	FAIL 13 11 2 2 0 0 0 0 13	FAIL 13 11 2 2 0 0 0 0 13	3
++8315	0	SAME	both	FAIL 13 1 1 1 1 0 0 0 3	FAIL 13 1 1 1 1 0 0 0 3	1
++8340	0	SAME	both	FAIL 13 12 1 1 0 0 0 0 13	FAIL 13 12 1 1 0 0 0 0 13	2
++8365	0	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++8365	1	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++8365	2	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++8390	0	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++8390	1	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++8390	2	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	3
++8415	0	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++8415	1	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++8415	2	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++8420	0	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++8420	1	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	3
++8420	2	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++8610	0	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	3
++8800	0	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	3
++8980	0	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	3
++9170	0	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++9360	0	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++10300	0	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++11230	0	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	1
++12170	0	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++13100	0	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	2
++14040	0	SAME	both	PASS 13 13 0 0 0 0 0 0 13	PASS 13 13 0 0 0 0 0 0 13	3
++## vvp_cmp.txt
++p8365_m0 log=SAME(17l) judge=SAME mem=SAME(0f) | JUDGE fclk_ps=8365 calls=13 right=13 wrong_result=0 wrong_cycles=0 hang=0 echo_bad=0 collision=0 wrong_array=0 ran=13 aborted=0 VERDICT PASS
++p8340_m0 log=SAME(17l) judge=SAME mem=SAME(0f) | JUDGE fclk_ps=8340 calls=13 right=12 wrong_result=1 wrong_cycles=1 hang=0 echo_bad=0 collision=0 wrong_array=0 ran=13 aborted=0 VERDICT FAIL
++## trace
++nets compared 37439 (vvp side 37439, gensim side 37441); changes vvp 2733426 gensim 2733426; nets differing 0
++IDENTICAL
++## notes.txt
++VAL: dyn/wide_args.patch already applied in this checkout
++## cost.tsv (item wall user sys rc)
++build	144.555	370.620	2.121	0
++gls	195.633	189.131	3.353	0
++sta	5.944	5.564	0.222	0
++gen_gcc	2.427	2.222	0.150	0
++edge	65.197	54.456	1.412	0
++vvp_p8365_m0	383.168	345.108	2.822	0
++vvp_p8340_m0	294.861	290.118	1.358	1
++trace_vvp	97.365	94.400	1.621	0
+diff --git a/research/data/speed/gen/dynwide/checks/host_diff.txt b/research/data/speed/gen/dynwide/checks/host_diff.txt
+new file mode 100644
+index 0000000000..c259c4c283
+--- /dev/null
++++ b/research/data/speed/gen/dynwide/checks/host_diff.txt
+@@ -0,0 +1,25 @@
++# the GLS host of a narrow route (image_resize s1, rebuilt) vs the wide_args.patch host (xbingcd s1, rebuilt)
++7ff8d4dde7fc161ed013e002793cbf5b251190116d1f4454ed6fd6686adfe2bf  dyn/image_resize_s1/host/dynsil_ps7.v
++08166748be43a0e27733bd1d0dc12d530a1721d5019db84aa1cc3ffc9fe4f82c  dyn/xbingcd_s1/host/dynsil_ps7.v
++206c206
++<     integer fclk_ps, hi_ps, lo_ps, nwords, ncall, tcall, settle, j, k, n, nhang, necho, nvf, tcj, noabort, aborted;
++---
++>     integer vs, fclk_ps, hi_ps, lo_ps, nwords, ncall, tcall, settle, j, k, n, nhang, necho, nvf, tcj, noabort, aborted;
++217a218
++>         vs = (nwords > 2) ? nwords : 2;
++225c226
++<             while (nvf < 4096 && vmem[2 * nvf + 1] !== 32'hxxxxxxxx) nvf = nvf + 1;
++---
++>             while (nvf < 4096 && vmem[vs * nvf + vs - 1] !== 32'hxxxxxxxx) nvf = nvf + 1;
++276c277
++<             for (k = 0; k < nwords; k = k + 1) load(k, vmem[2 * j + k]);
++---
++>             for (k = 0; k < nwords; k = k + 1) load(k, vmem[vs * j + k]);
++279c280
++<                 if (echo !== vmem[2 * j + k]) eok = 1'b0;
++---
++>                 if (echo !== vmem[vs * j + k]) eok = 1'b0;
++282c283
++<             a0 = vmem[2 * j]; a1 = vmem[2 * j + 1];
++---
++>             a0 = vmem[vs * j]; a1 = vmem[vs * j + 1];
+diff --git a/research/data/speed/gen/dynwide/checks/narrow_regression.txt b/research/data/speed/gen/dynwide/checks/narrow_regression.txt
+new file mode 100644
+index 0000000000..9317931496
+--- /dev/null
++++ b/research/data/speed/gen/dynwide/checks/narrow_regression.txt
+@@ -0,0 +1,11 @@
++# narrow-host regression of gen_dyn_wide (28e87d405c) on image_resize s1 x2 (dynedge38_v22pb/1 route rebuilt in
++# helpers/gen_dyn/dyn/image_resize_s1): the sim generated + compiled at 28e87d405c vs the one at 9d7d27561b (gen_s6),
++# then 4 runs of the new binary vs the old binary's runs (helpers/gen_dyn/cmp/image_resize_s1/gen), 2026-12-22T07:33:27Z
++new gen.log: hash e9d3248d64eeb034  sigs 16773  pins 13154  delays 30699
++net_gen.c: SAME as 9d7d27561b's
++delays.bin: SAME as 9d7d27561b's
++DYN_WIDE lines in net_gen.c: 0
++p6315 m0: log=SAME judge=SAME mem=SAME(4 files) :: right=2 wrong_result=0 wrong_cycles=0 hang=0 echo_bad=0 collision=0 wrong_array=0 ran=2 aborted=0 VERDICT PASS
++p6290 m0: log=SAME judge=SAME mem=-(no dumps kept by the old run: 0 files now) :: right=0 wrong_result=0 wrong_cycles=0 hang=1 echo_bad=0 collision=0 wrong_array=0 ran=1 aborted=1 VERDICT FAIL
++p3600 m0: log=SAME judge=SAME mem=-(no dumps kept by the old run: 0 files now) :: right=0 wrong_result=0 wrong_cycles=0 hang=0 echo_bad=0 collision=0 wrong_array=0 ran=0 aborted=1 VERDICT FAIL
++p6315 m2: log=SAME judge=SAME mem=SAME(4 files) :: right=2 wrong_result=0 wrong_cycles=0 hang=0 echo_bad=0 collision=0 wrong_array=0 ran=2 aborted=0 VERDICT PASS
+diff --git a/research/data/speed/gen/dynwide/checks/negctl_nowide.txt b/research/data/speed/gen/dynwide/checks/negctl_nowide.txt
+new file mode 100644
+index 0000000000..8a62facb7f
+--- /dev/null
++++ b/research/data/speed/gen/dynwide/checks/negctl_nowide.txt
+@@ -0,0 +1,21 @@
++# xbingcd s1 x2 (val_dyn_s1m/6 route, rebuilt by dg_task.sh v 25 in helpers/gen_dyn/local/xbg_s1; host dynsil_ps7.v sha
++# 08166748be43a0e27733bd1d0dc12d530a1721d5019db84aa1cc3ffc9fe4f82c, NWORDS=4). The fresh vvp runs are dg_task's (vv/vvp, run_baked.vvp).
++# gen = the binary of 28e87d405c (DYN_WIDE defined by gen_sim.py); nowide = the same net_gen.c with '#define DYN_WIDE 1' deleted
++# (bench_dyn.c's stride back to 2, host lines back to the narrow host's), same delays.bin, gcc -O1. run_gen.sh, same paths as vvp.
++gen p8035 m0 vs fresh vvp: log=SAME judge=SAME mem=SAME(0 files: no memories) :: right=13 wrong_result=0 wrong_cycles=0 hang=0 echo_bad=0 collision=0 wrong_array=0 ran=13 aborted=0 VERDICT PASS :: wall 1.86 s
++gen p8010 m0 vs fresh vvp: log=SAME judge=SAME mem=SAME(0 files: no memories) :: right=13 wrong_result=0 wrong_cycles=0 hang=0 echo_bad=0 collision=0 wrong_array=0 ran=13 aborted=0 VERDICT PASS :: wall 1.90 s
++nowide p8035 m0 vs fresh vvp: log=DIFF judge=DIFF mem=SAME(0 files: no memories) :: right=1 wrong_result=0 wrong_cycles=0 hang=1 echo_bad=0 collision=0 wrong_array=0 ran=2 aborted=1 VERDICT FAIL :: wall 0.40 s
++nowide p8010 m0 vs fresh vvp: log=DIFF judge=DIFF mem=SAME(0 files: no memories) :: right=1 wrong_result=0 wrong_cycles=0 hang=1 echo_bad=0 collision=0 wrong_array=0 ran=2 aborted=1 VERDICT FAIL :: wall 0.42 s
++## vvp p8035 m0 vs nowide p8035 m0 (diff, first 12 lines, cut at 200 characters)
++1,2c1,2
++< WARNING: /orcd/scratch/orcd/012/zjason/afpga/shared/helpers/gen_dyn/local/xbg_s1/b/host/dynsil_ps7.v:225: $readmemh(/orcd/scratch/orcd/012/zjason/afpga/shared/helpers/gen_dyn/local/xbg_s1/b/vec.hex)
++< WARNING: /orcd/scratch/orcd/012/zjason/afpga/shared/helpers/gen_dyn/local/xbg_s1/b/host/dynsil_ps7.v:230: $readmemh(/orcd/scratch/orcd/012/zjason/afpga/shared/helpers/gen_dyn/local/xbg_s1/b/tcall.he
++---
++> WARNING: /orcd/scratch/orcd/012/zjason/afpga/shared/helpers/gen_dyn/local/xbg_s1/b/host/dynsil_ps7.v:224: $readmemh(/orcd/scratch/orcd/012/zjason/afpga/shared/helpers/gen_dyn/local/xbg_s1/b/vec.hex)
++> WARNING: /orcd/scratch/orcd/012/zjason/afpga/shared/helpers/gen_dyn/local/xbg_s1/b/host/dynsil_ps7.v:229: $readmemh(/orcd/scratch/orcd/012/zjason/afpga/shared/helpers/gen_dyn/local/xbg_s1/b/tcall.he
++4,17c4,6
++< DYNRES call=1 fclk_ps=8035 args=00000001,00000000 result=0000000040000000 cycles=5 status=00000018 echo=ok DONE t=4392043
++< DYNRES call=2 fclk_ps=8035 args=00000000,80000000 result=0000000000000001 cycles=194 status=00000019 echo=ok DONE t=7099838
++< DYNRES call=3 fclk_ps=8035 args=00000000,00000001 result=0000000080000001 cycles=101 status=00000018 echo=ok DONE t=9060378
++< DYNRES call=4 fclk_ps=8035 args=00000000,00000000 result=0000000000000001 cycles=2 status=00000019 echo=ok DONE t=10225453
++< DYNRES call=5 fclk_ps=8035 args=00000400,00000000 result=00000000000aa009 cycles=35 status=00000018 echo=ok DONE t=11655683
+diff --git a/research/data/speed/gen/dynwide/checks/trace_fail_m1.txt b/research/data/speed/gen/dynwide/checks/trace_fail_m1.txt
+new file mode 100644
+index 0000000000..d721c7e963
+--- /dev/null
++++ b/research/data/speed/gen/dynwide/checks/trace_fail_m1.txt
+@@ -0,0 +1,7 @@
++# xbingcd s1 x2 8010 META 1 (the FAIL run: call 9 wrong result), window [17435455, 20435455] ps = from call 8's DYNRES line (call 9's
++# start) for 3 us: scripts/trace_dyn.sh (iverilog + suite/zz_dump2.v vs gensim -trace, every depth-1 net of tb_ps.dut), cmp_trace.py
++nets compared 37439 (vvp side 37439, gensim side 37441); changes vvp 2885730 gensim 2885730; nets differing 0
++IDENTICAL
++vvp (dump) wall/user/maxrss_kb: 259.31 255.78 1310648
++vvp_dump.log DYNRES call=9: DYNRES call=9 fclk_ps=8010 args=00000000,00000002 result=00000000c1ef66dc cycles=104 status=00000018 echo=ok DONE t=19413925
++gs_trace.log DYNRES call=9: DYNRES call=9 fclk_ps=8010 args=00000000,00000002 result=00000000c1ef66dc cycles=104 status=00000018 echo=ok DONE t=19413925
+diff --git a/research/data/speed/gen/dynwide/checks/vvp_fail_m1.txt b/research/data/speed/gen/dynwide/checks/vvp_fail_m1.txt
+new file mode 100644
+index 0000000000..53df662ed5
+--- /dev/null
++++ b/research/data/speed/gen/dynwide/checks/vvp_fail_m1.txt
+@@ -0,0 +1,24 @@
++# xbingcd s1 x2: FIRST_FAIL 8010 at META 1, the reference's failing row (sweep_sorted: FAIL 13 12 1 ...), fresh vvp of
++# run_baked.vvp (helpers/gen_dyn/dyn/xbingcd_s1 = dg_task's build, hard-linked) vs the binary of 28e87d405c, same paths
++# (run_vvp.sh / run_gen.sh; GENSIM_BENCH_SRC = the path vvp's compile recorded)
++log: SAME (17 lines)
++judge: SAME (2 lines)
++memory dumps: SAME (0 files: the kernel has no memories)
++vvp wall/user/maxrss_kb: 389.25 348.37 1310728; generator: 2.10 1.96 8920
++## judge38 (both)
++JUDGE fclk_ps=8010 calls=13 right=12 wrong_result=1 wrong_cycles=0 hang=0 echo_bad=0 collision=0 wrong_array=0 ran=13 aborted=0 VERDICT FAIL
++  call 9 args=00000000,00000002: result c1ef66dc, C c1ef7edc
++## run.log DYNRES lines (both)
++DYNRES call=0 fclk_ps=8010 args=00000000,80000000 result=00000000f6303af2 cycles=194 status=00000019 echo=ok DONE t=3193675
++DYNRES call=1 fclk_ps=8010 args=00000001,00000000 result=0000000040000000 cycles=5 status=00000018 echo=ok DONE t=4379155
++DYNRES call=2 fclk_ps=8010 args=00000000,80000000 result=0000000000000001 cycles=194 status=00000019 echo=ok DONE t=7078525
++DYNRES call=3 fclk_ps=8010 args=00000000,00000001 result=0000000080000001 cycles=101 status=00000018 echo=ok DONE t=9032965
++DYNRES call=4 fclk_ps=8010 args=00000000,00000000 result=0000000000000001 cycles=2 status=00000019 echo=ok DONE t=10194415
++DYNRES call=5 fclk_ps=8010 args=00000400,00000000 result=00000000000aa009 cycles=35 status=00000018 echo=ok DONE t=11620195
++DYNRES call=6 fclk_ps=8010 args=00000000,40000000 result=00000000f2000000 cycles=191 status=00000019 echo=ok DONE t=14295535
++DYNRES call=7 fclk_ps=8010 args=00000002,00000000 result=0000000079aae7ec cycles=8 status=00000018 echo=ok DONE t=15505045
++DYNRES call=8 fclk_ps=8010 args=80000000,00000000 result=000000000e9e5325 cycles=98 status=00000019 echo=ok DONE t=17435455
++DYNRES call=9 fclk_ps=8010 args=00000000,00000002 result=00000000c1ef66dc cycles=104 status=00000018 echo=ok DONE t=19413925
++DYNRES call=10 fclk_ps=8010 args=00000000,00008000 result=000000002bd14442 cycles=146 status=00000019 echo=ok DONE t=21728815
++DYNRES call=11 fclk_ps=8010 args=00000008,00000000 result=000000000000000d cycles=14 status=00000018 echo=ok DONE t=22986385
++DYNRES call=12 fclk_ps=8010 args=00000000,80000000 result=0000000000000004 cycles=194 status=00000019 echo=ok DONE t=25685755
+diff --git a/research/data/speed/gen/gen_sim.py b/research/data/speed/gen/gen_sim.py
+index b4041e8386..84fbf72ef8 100644
+--- a/research/data/speed/gen/gen_sim.py
++++ b/research/data/speed/gen/gen_sim.py
+@@ -31,6 +31,10 @@ PS_IN = ['MAXIGP0ACLK', 'MAXIGP0ARREADY', 'MAXIGP0AWREADY'] + ['MAXIGP0BID%d' %
+ 
+ 
+ DYN_HOST_SHA = '7ff8d4dde7fc161ed013e002793cbf5b251190116d1f4454ed6fd6686adfe2bf'   # host38.py's dynsil_ps7.v (fibcall_s1)
++# the same host under research/data/validation/dyn/wide_args.patch (DYN38_WIDE_ARGS=1; xbingcd/expint): call j's words
++# at vmem[vs*j ..] with vs = max(2, NWORDS) instead of vmem[2*j ..]; it differs from DYN_HOST_SHA by that stride only
++# (gen_dyn_wide.patch; bench_dyn.c's DYN_WIDE)
++DYN_HOST_WIDE_SHA = '08166748be43a0e27733bd1d0dc12d530a1721d5019db84aa1cc3ffc9fe4f82c'   # fibcall_s1, wide_args.patch
+ DYN_MEM_SHA = '98db54eb77ba8291a387a24ff62785aadddc947e53b72bfdb195e3fa07925651'    # dyn38_mem.v with empty fill / dump; since
+ # coverage (2026-12-22) the sha256 of any dyn38_mem.v's SKELETON (its per-slice table lines removed, ext.dynmem_parse)
+ 
+@@ -100,11 +104,15 @@ def build(ir, rmon=None):
+     # the host: ps7_bench.v (+ tb_ps.v; bench.c) beside a gsplit model; research/tools/dyn38's dynsil_ps7.v + dyn38_mem.v
+     # (bench_dyn.c) on netlist_baked.v, the one host file checked (pinned), its memory module empty
+     host = os.environ.get('GENSIM_HOST', 'ps7_bench')
++    dyn_wide = 0
+     if host == 'dyn38':
+         if has_model:
+             raise SystemExit('GENSIM_HOST=dyn38 on a gsplit netlist')
+         fn = os.environ.get('GENSIM_DYN_HOST')
+-        if not fn or hashlib.sha256(open(fn, 'rb').read()).hexdigest() != DYN_HOST_SHA:
++        hsha = hashlib.sha256(open(fn, 'rb').read()).hexdigest() if fn else None
++        if hsha == DYN_HOST_WIDE_SHA:
++            dyn_wide = 1
++        elif hsha != DYN_HOST_SHA:
+             raise SystemExit('GENSIM_DYN_HOST: not the checked file (%s)' % fn)
+         if not os.environ.get('GENSIM_DYN_MEM'):
+             raise SystemExit('GENSIM_DYN_MEM: no dyn38_mem.v given')
+@@ -493,7 +501,7 @@ def build(ir, rmon=None):
+         fo[rmon['busy']].append((FO_RBUSY, 0))
+         S.append(('rmon', rmon['skel'], rmon['busy'], tuple(rmon['nets']), tuple(rmon['ck']), tuple(rmon['cn']), tuple(rmon['nm'])))
+     if host != 'ps7_bench':
+-        S.append(('host', host))
++        S.append(('host', host) + (('wide',) if dyn_wide else ()))
+     h = hashlib.sha256(repr(S).encode()).hexdigest()
+     lay = dict(N_IC=len(ics), DB_LUT=DB_LUT, DB_MUX=DB_MUX, DB_C4=DB_C4, DB_FF=DB_FF, DB_LAT=DB_LAT, DB_BUFG=DB_BUFG,
+                DB_OUTQ=DB_OUTQ, DB_RAM=DB_RAM, DB_RAMB=DB_RAMB, DB_DSP=DB_DSP, DB_RMON=DB_RMON, N_DLY=len(D))
+@@ -501,7 +509,7 @@ def build(ir, rmon=None):
+                 lut_flags=lut_flags, lut_fb=lut_fb, lut_seed=lut_seed, mux_out=mux_out, c4_out=c4_out, c4_used=c4_used,
+                 ff_out=ff_out, ff_init=ff_init, ff_srval=ff_srval, ff_async=ff_async, ff_seed=ff_seed, lat_out=lat_out,
+                 lat_init=lat_init, lat_srval=lat_srval, lat_ghigh=lat_ghigh, bufg_out=bufg_out, consts=consts,
+-                psmap=psmap, model_c=model_c, nm=len(mnames), nn=len(nnames), gs_half0=ir.get('gs_half0') or 0, has_model=has_model, host=host,
++                psmap=psmap, model_c=model_c, nm=len(mnames), nn=len(nnames), gs_half0=ir.get('gs_half0') or 0, has_model=has_model, host=host, dyn_wide=dyn_wide,
+                 gs_init=md['init'], ram_pin=ram_pin, ram_outs=ram_outs, ram_st=ram_st, ramb_idx=ramb_idx, ramb_pin=ramb_pin, ramb_inv=ramb_inv, rmon=rmon, dsp_pin=dsp_pin, dsp_outs=dsp_outs, dsp_cfg=dsp_cfg, dsp_ctlo=dsp_ctlo, dm=dm)
+     return h, D, lay, data
+ 
+@@ -533,6 +541,8 @@ def write_code(h, D, lay, d, outdir):
+     o.append('#define HAS_MODEL %d' % (1 if d['has_model'] else 0))
+     if d['host'] == 'dyn38':
+         o.append('#define HOST_DYN38 1')
++        if d['dyn_wide']:
++            o.append('#define DYN_WIDE 1')
+     o.append('#define GS_INIT_T %dULL' % d['gs_init'])
+     o.append('enum { FO_IC = 1, FO_PIN = 2, FO_BUF = 3, FO_MCLK = 4, FO_BCLK = 5, FO_NET = 6, FO_RAM = 7, FO_RMON = 8, FO_RBUSY = 9, FO_DSP = 10, FO_RAMB = 11 };')
+     o.append('enum { PT_LUT = 1, PT_MUX = 2, PT_C4 = 3, PT_FF = 4, PT_LAT = 5, PT_BUFG = 6 };')
