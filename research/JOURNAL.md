@@ -21888,3 +21888,17 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - u8val_after_both.patch (x8 fixtures for fibcall / usqrt / crcu8): APPLY after both landings, per owner 02:05.
 - The join waits for prime's Dynamatic rows (val_dyn_pr2 s3 / s4 running, pr3 s2 running) and the recorded held-out
   table.
+
+### progress 19:17 (pmarker done: auto_size's P-level fix + pm_ab designed; HELD with fofall / divack3)
+- Helper pmarker delivered pmarker.patch (5dced10f): research/tools/auto/pmark.py + auto_size.sh, no knob, no memo key.
+  - The search compares P only when both P's are periods of one loop; otherwise it compares latency per call.
+  - (i) The routes the old test refused, rebuilt with sdf and P matching the farm: edn_fir u4 s1 0.650 and s2 0.655;
+    countnegative x2 s1 0.706, s2 0.594, s4 0.634. The fixed comparison ships each.
+  - (ii) The one-loop path is unchanged: 10/10 replay comparisons SAME.
+  - (iii) The mutants fail.
+- pm_ab: 48 tasks over edn_fir, countnegative, fold64, branchloop, image_resize and twoloops, s1-4, arm + same-checkout
+  ctl. PREDICTION 16:58Z: exactly 5 pairs change. pm_judge.py adds test 3: an unchanged pair must be byte-identical.
+- research/data/pmarker/ committed. pm_ab.sh's set-v guard was made join-robust; dry runs before and after the join
+  are identical, and the unmodified body's control fails.
+- HELD: file pm_ab with fofall / divack3 once gendyn_a2 / v are submitted, and before the x8 landing.
+- Not shown: no full auto_size run with the patch; arm latencies are predicted, not measured.
