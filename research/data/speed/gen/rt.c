@@ -569,10 +569,26 @@ static void pin_run(uint32_t p) {
 // K_NETRUN: the ICBUF threads of net s, each `o <= #D I`; collapsed (default): an ICBUF whose reader is a LUT / MUX /
 // CARRY4 / LAT pin schedules that pin's copy NBA(s) at D + d directly (the w-net NBA and the pin thread skipped: the
 // copy lands in round 1 of now+D+d either way, and those consumers are pure functions read through a sampler)
+// ORDER (2026-12-22, gen_cover): the ICBUFs of one net share ONE vvp event (iverilog merges the `@(I)` probes of one
+// nexus: a single `.event anyedge` that every ICBUF thread %waits on), and its wait list comes back in the opposite
+// order after each wake.  So the ICBUF threads -- and their `o <= #D I` events of one time step -- run in netlist order
+// on the net's 1st, 3rd, 5th ... wake and in reverse netlist order on the 2nd, 4th ...  (iverilog 12 toy:
+// research/data/speed/gen/stage4/ord_toy.v, six transitions.)  Only an order-sensitive reader shows it: two RAMB18s
+// clocked through ICBUFs of equal D print their VIOLATION lines in this order (Dynamatic fill s1: 5657 ps, the clock
+// net's 2nd wake, reverse).  ic_par = the parity of the net's wakes.  GENSIM_ICFWD (compile-time) = stage 3's order
+// (always netlist order).
+static uint8_t *ic_par;        // per net: the parity of its ICBUF event's wakes (init_state allocates it)
 static void net_run(uint32_t s) {
     ic_wait[s] = 1;
     v4 v = val[s];
-    for (uint32_t j = net_ic_start[s]; j < net_ic_start[s + 1]; j++) {
+    uint32_t j0 = net_ic_start[s], nj = net_ic_start[s + 1] - j0;
+#ifdef GENSIM_ICFWD
+    int rev = 0;
+#else
+    int rev = ic_par[s]; ic_par[s] ^= 1;
+#endif
+    for (uint32_t i = 0; i < nj; i++) {
+        uint32_t j = rev ? j0 + nj - 1 - i : j0 + i;
         uint32_t k = net_ic[j];
         int32_t D = DLY[k];
         // at time 0 the `#0` pin samplings (INACTIVE) schedule copy NBAs too, and a collapsed NBA scheduled from the
@@ -734,6 +750,7 @@ static void init_state(void) {
     lut_masks();
     val = malloc(N_SIG); for (uint32_t s = 0; s < N_SIG; s++) val[s] = VX;
     ic_wait = malloc(N_SIG); memset(ic_wait, 1, N_SIG);
+    ic_par = calloc(N_SIG, 1);
     pin_wait = malloc(N_PIN); memset(pin_wait, 1, N_PIN);
     pa_int("FID_LEVEL_PS", &fid_level);
     pa_int("META_OFF", &meta_off); pa_int("META_TAU", &meta_tau); pa_int("META_WIN", &meta_win);

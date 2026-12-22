@@ -1,5 +1,6 @@
 // bench_dyn.c -- research/tools/dyn38/host38.py's PS7_PS7 host (dynsil_ps7.v, the one checked: sha256 pinned by
-// gen_sim.py) + dyn38_mem.v (empty fill/dump only) + tb_ps.v, in C, included by rt.c when HOST_DYN38 is defined.
+// gen_sim.py) + dyn38_mem.v (memmap38.py's template, its skeleton pinned by gen_sim.py; the slices in net_gen.c's dm_*)
+// + tb_ps.v, in C, included by rt.c when HOST_DYN38 is defined.
 // One coroutine for the main initial (its waits: #1, @(posedge fclk), #(settle), #10); the fclk always block and
 // tb_ps's timeout are events.  The host's vector regs reach its output ports through `.part` functors (deferred,
 // coalescing, as vvp_fun_part_sa; fanout order bit 31 first, vvp's link order for this file); 1-bit regs and fclk
@@ -117,6 +118,83 @@ static void readmemh_arr(const char *fn, w4 *mem, int size, int line) {   // $re
         printf("WARNING: %s:%d: $readmemh(%s): Not enough words in the file for the requested range [0:%d].\n", BENCH_SRC, line, fn, size - 1);
 }
 
+// ---- dyn38_mem.v: fill(j) / dump(j), called by the host with the kernel in reset.  $readmemh / $writememh act on
+// the RAM cells' `reg [17:0] mem [0:1023]` directly: no event (prims.v reads mem only inside its always blocks).
+// dir / dout: its initial's $value$plusargs (nothing reads them before the first call).
+static const char *MEM_SRC = "dyn38_mem.v";      // the path vvp prints in its messages (gls38.sh compiles it so)
+static const char *dm_dir = "mem", *dm_out = ".";
+static void dm_refuse(const char *fn, const char *why) {
+    fprintf(stderr, "dyn38_mem: %s: %s: not covered\n", fn, why); exit(4);
+}
+static void dm_readmemh(const char *fn, uint32_t r, int line) {   // $readmemh(fn, c.mem) into 18-bit words [0:1023]
+    FILE *fp = fopen(fn, "r");
+    if (!fp) { printf("ERROR: %s:%d: $readmemh: Unable to open %s for reading.\n", MEM_SRC, line, fn); return; }
+    ram_s *m = &RAM[r];
+    int addr = 0, c, more = 0; char tok[64]; int tn = 0;
+    for (;;) {
+        c = fgetc(fp);
+        if (c == '/') {
+            int c2 = fgetc(fp);
+            if (c2 == '/') { while ((c = fgetc(fp)) != EOF && c != '\n'); }
+            else if (c2 == '*') { int p = 0; while ((c = fgetc(fp)) != EOF) { if (p == '*' && c == '/') break; p = c; } }
+            else dm_refuse(fn, "a '/' outside a comment");
+            c = ' ';
+        }
+        if (c == EOF || c == ' ' || c == '\t' || c == '\n' || c == '\r') {
+            if (tn) {
+                tok[tn] = 0;
+                if (tn > 5) dm_refuse(fn, "a word of more than 5 digits");
+                if (addr >= 1024) { more = 1; break; }
+                uint32_t a = 0, b = 0;
+                for (char *q = tok; *q; q++) {
+                    uint32_t xa, xb;
+                    // x / z digits (and iverilog's "Invalid input character" ERROR on '?') are not modelled: memmap38.py
+                    // writes plain hex only, so anything else is refused (iverilog 12 toy, 2026-12-22)
+                    if ((*q >= '0' && *q <= '9') || ((*q | 32) >= 'a' && (*q | 32) <= 'f')) { xa = (*q <= '9') ? *q - '0' : (*q | 32) - 'a' + 10; xb = 0; }
+                    else { dm_refuse(fn, "a token that is not a plain hex word (x, z, ?, @, _ or another character)"); xa = xb = 0; }
+                    a = (a << 4) | xa; b = (b << 4) | xb;
+                }
+                m->ma[addr] = a & 0x3ffff; m->mb[addr] = b & 0x3ffff; addr++;
+                tn = 0;
+            }
+            if (c == EOF) break;
+        } else if (tn < 63) tok[tn++] = (char)c;
+        else dm_refuse(fn, "a token of 64 characters or more");
+    }
+    fclose(fp);
+    if (more)
+        printf("WARNING: %s:%d: $readmemh(%s): Too many words in the file for the requested range [0:1023].\n", MEM_SRC, line, fn);
+    else if (addr < 1024)
+        printf("WARNING: %s:%d: $readmemh(%s): Not enough words in the file for the requested range [0:1023].\n", MEM_SRC, line, fn);
+}
+static void dm_writememh(const char *fn, uint32_t r, int line) {  // $writememh(fn, c.mem): "// 0x%08x" every 16 words
+    FILE *fp = fopen(fn, "w");
+    if (!fp) { printf("ERROR: %s:%d: $writememh: Unable to open %s for writing.\n", MEM_SRC, line, fn); return; }
+    ram_s *m = &RAM[r];
+    char h[16];
+    for (int i = 0; i < 1024; i++) {
+        if (!(i & 15)) fprintf(fp, "// 0x%08x\n", i);
+        w4 w = {m->ma[i], m->mb[i]};
+        fmt_h(h, w, 18, 1);
+        fprintf(fp, "%s\n", h);
+    }
+    fclose(fp);
+}
+static void dm_fill(int j) {
+    char fn[2200];
+    for (uint32_t s = 0; s < DM_N; s++) {
+        snprintf(fn, sizeof fn, "%s/in_%d_%s_%u.hex", dm_dir, j, dm_name[s], dm_k[s]);
+        dm_readmemh(fn, dm_ram[s], (int)dm_fline[s]);
+    }
+}
+static void dm_dump(int j) {
+    char fn[2200];
+    for (uint32_t s = 0; s < DM_N; s++) {
+        snprintf(fn, sizeof fn, "%s/out_%d_%s_%u.hex", dm_out, j, dm_name[s], dm_k[s]);
+        dm_writememh(fn, dm_ram[s], (int)dm_dline[s]);
+    }
+}
+
 // tasks
 static void load(uint32_t idx, w4 v) {
     hreg_write(0, W(idx)); hreg_write(32, v);
@@ -157,7 +235,7 @@ static void bench_main(void) {
         if (isxw(tcm[j])) tcj = tcall;
         else if (tcm[j].b) { fprintf(stderr, "tcall.hex word %d partly x: not covered\n", j); exit(4); }
         else tcj = (int)tcm[j].a;
-        // dyn38_mem.fill(j): empty (gen_sim.py checks dyn38_mem.v)
+        dm_fill(j);                                   // dyn38_mem.fill(j)
         for (int k = 0; k < nwords; k++) load((uint32_t)k, vmem[2 * j + k]);
         for (int k = 0; k < nwords; k++) { echo = rd(8 + (uint32_t)k); if (!eq3(echo, vmem[2 * j + k])) eok = 0; }
         if (!eok) necho++;
@@ -169,7 +247,7 @@ static void bench_main(void) {
         int dn = rdsig(ps_rvalid) != dt0;
         b_delay((uint64_t)settle);
         w4 rlo = rd(0), rhi = rd(1), cyc = rd(2); stt = rd(3);
-        // if (dn) dyn38_mem.dump(j): empty
+        if (dn) dm_dump(j);                           // if (dn) dyn38_mem.dump(j)
         fmt_h(h1, a0, 32, 1); fmt_h(h2, a1, 32, 1); fmt_h(h3, rhi, 32, 1); fmt_h(h4, rlo, 32, 1); fmt_h(h5, stt, 32, 1); fmt_d(d1, cyc, 32);
         if (nwords > 1)
             printf("DYNRES call=%d fclk_ps=%d args=%s,%s result=%s%s cycles=%s status=%s echo=%s %s t=%llu\n",
@@ -236,6 +314,10 @@ static void bench_init(void) {
     if (!pa_int("NCALL", &ncall)) ncall = nvf;
     for (int j = 0; j < 4096; j++) { tcm[j].a = ~0u; tcm[j].b = ~0u; }
     if ((e = plusarg("TCFILE"))) readmemh_arr(e, tcm, 4096, 229);
+    // dyn38_mem.v's initial: dir / dout (a value of 1024 characters or more would be cut by its reg: refused)
+    if ((e = getenv("GENSIM_MEM_SRC"))) MEM_SRC = e;
+    if ((e = plusarg("MEMDIR"))) { if (!*e || strlen(e) >= 1024) dm_refuse(e, "+MEMDIR empty or too long"); dm_dir = e; }
+    if ((e = plusarg("MEMOUT"))) { if (!*e || strlen(e) >= 1024) dm_refuse(e, "+MEMOUT empty or too long"); dm_out = e; }
     noabort = 0; aborted = 0;
     pa_int("NOABORT", &noabort);
     if (ncall > nvf) ncall = nvf;

@@ -122,3 +122,40 @@ def dsp_cells(cells):
         dl = [netparse.pval(pd.get(k, '1000')) for k in DSP_DLY]
         out.append((name, st['ZMUX'], st['ACASC'], [pt.get(p) for p in pins_in], [pt.get(p) for p in pins_out], dl))
     return out
+
+
+# ---- dyn38_mem.v (research/tools/dyn38/memmap38.py): the memory backdoor of Dynamatic's host.  fill(j) $readmemh's
+# call j's slices into the RAMB18 cells' `mem` arrays, dump(j) $writememh's them back; host38.py calls both with the
+# kernel in reset (S_IDLE).  The per-route table lines (one $sformat + $readmemh / $writememh line per slice) vary;
+# everything else must be the template the pinned EMPTY file is (its sha256 is the skeleton's), or it is refused.
+DM_FILL = re.compile(r'^      \$sformat\(fn, "%0s/in_%0d_(\w+?)_(\d+)\.hex", dir, j\); \$readmemh\(fn, `DYN38_TOP\.(\w+)\.mem\);$')
+DM_DUMP = re.compile(r'^      \$sformat\(fn, "%0s/out_%0d_(\w+?)_(\d+)\.hex", dout, j\); \$writememh\(fn, `DYN38_TOP\.(\w+)\.mem\);$')
+
+
+def dynmem_parse(path, skel_sha, ram_names):
+    """-> (skeleton sha, [(memref, k, ram index, fill line, dump line)]) in the file's order; refuses anything else"""
+    L = open(path).read().split('\n')
+    fills = [(i + 1, DM_FILL.match(l)) for i, l in enumerate(L) if DM_FILL.match(l)]
+    dumps = [(i + 1, DM_DUMP.match(l)) for i, l in enumerate(L) if DM_DUMP.match(l)]
+    skel = '\n'.join(l for l in L if not (DM_FILL.match(l) or DM_DUMP.match(l)))
+    sh = hashlib.sha256(skel.encode()).hexdigest()
+    if sh != skel_sha:
+        raise SystemExit('dyn38_mem.v %s: template differs from the one ported (skeleton %s)' % (path, sh[:16]))
+    # the table lines must sit inside fill's / dump's begin..end, in that order, the same slices in the same order
+    i_fill, i_dump = L.index('  task fill(input integer j);'), L.index('  task dump(input integer j);')
+    if [ln for ln, _ in fills] != list(range(i_fill + 3, i_fill + 3 + len(fills))) or \
+            [ln for ln, _ in dumps] != list(range(i_dump + 3, i_dump + 3 + len(dumps))):
+        raise SystemExit('dyn38_mem.v: table lines out of place')
+    if [m.groups() for _, m in fills] != [m.groups() for _, m in dumps]:
+        raise SystemExit('dyn38_mem.v: fill and dump name different slices')
+    ri = {n: r for r, n in enumerate(ram_names)}
+    out, seen = [], set()
+    for (lf, mf), (ld, md) in zip(fills, dumps):
+        n, k, c = mf.groups()
+        if c not in ri:
+            raise SystemExit('dyn38_mem.v: %s is not a RAMB18E1 cell of this netlist' % c)
+        if c in seen:
+            raise SystemExit('dyn38_mem.v: %s filled twice' % c)
+        seen.add(c)
+        out.append((n, int(k), ri[c], lf, ld))
+    return sh, out

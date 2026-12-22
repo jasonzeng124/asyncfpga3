@@ -20265,3 +20265,14 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   lane head = the local ffm.patch commit, its netlist 5 RFAST / FASTFALL(1). The run continues as the full local check.
 - The if_loop_3 pilot and the first start-test of task 53 were building v30 too: stopped. fill s1 ctl (task 69) runs on.
 - The PREDICTION still precedes every arm result: no arm route has been built yet.
+### progress 03:05 (speed item, compiled simulator: **generator stage 4 landed (gen_cover helper)** -- Dynamatic's memory kernels (+20 routes) and an event-order fix (iverilog fires one net's ICBUFs in netlist order on odd wakes, reversed on even); byte-identical to vvp on every comparison; census of what is still refused)
+- research/data/speed/gen/ (gen_cover.patch applied; md5s = the helper's new_md5.txt), stage4/ (REPORT.md, checks, scripts).
+- Census (census.tsv, 350 routes: emit + yosys synth, not routed, except the 8 checked): ours 139 / 175 OK (refused:
+  28 RAMB18 port B (bd_mem2p), 8 DSP BCASC=1 (gather, memsum)); Dynamatic 68 -> 88 / 175 (refused: 83 registered
+  DSP48E1 (mul_4_stage), 4 port-B host).
+- Checks (seed 1, Dynamatic's side, nextpnr 6e5d224472232d5d): fill / loop_path identical run.log, judge38 and memory dumps
+  at PASS and FAIL periods and META 1-2, whole-run net traces identical (3.0 M / 5.58 M changes); binary_search, if_loop_1
+  / 2: the generator's PASS / FAIL pair reproduced by vvp. Injected RAM-clock controls: only the alternating order matches
+  vvp on all four. Stage 1-3 references still SAME. 0.3-0.6 s per period against vvp's 12-70 s CPU.
+- gen_prim's fixes apply on top (checked 16 / 16 identical); they land when gen_prim reports.
+- Not shown: seeds 2-4 of the memory kernels; full edge38 definitions; META > 2.

@@ -167,3 +167,81 @@ Compile: gcc -O2 65-68 s for horner, 1.2 s for fibcall, against iverilog's ~52 s
 - Dynamatic kernels with memories (dyn38_mem.v must be the pinned empty one);
 - other dyn host versions;
 - DSP start-up events and the clip-to-0 branch.
+
+## Stage 4 (2026-12-22 01:4x-03:xx UTC, helper gen_cover): coverage census, Dynamatic memories, ICBUF event order
+**Code:** ext.py (dynmem_parse), gen_sim.py, bench_dyn.c, rt.c (net_run order); new stage4/ord_toy.v, census.tsv.
+
+**Census (census.tsv, 350 routes: 175 per side).** Our side = research/data/headline38/ours_v30.tsv's specs and
+research/data/unroll8/specs/; Dynamatic's = the form-matched dyn38 front of each kernel. Taken from the cheapest
+artefact: bdc/emit.py on each spec (bd_mem / bd_mem_ff / bd_mem2p counts), yosys synth_xilinx through DSP mapping
+(not routed) for the DSP48E1 configurations, the dyn38 fronts' memory inventory; then the generator's acceptance
+rules. Five Dynamatic routes were rebuilt and run (below); the other rows are predictions from those artefacts.
+
+| side | OK | refused |
+|---|---|---|
+| ours | 139 | 28 RAMB18 PORTB=1 (bd_mem2p: the store on port B); 8 DSP48E1 BCASC=1 (gather, memsum x2) |
+| Dynamatic | 88 (was 68) | 83 DSP48E1 registered (mul_4_stage: AREG/BREG/ACASCREG/BCASCREG/PREG); 4 RAMB18 PORTB with host38's WRAP38_PORTB host (dynedge38_v22pb) |
+
+The 20 newly covered Dynamatic routes are the memory kernels without a multiply: binary_search, fill, if_loop_1,
+if_loop_2 and loop_path (x2, seeds 1-4).
+
+**Dynamatic memories.** dyn38_mem.v (memmap38.py) is accepted when its skeleton, meaning the file without its per-slice
+`$sformat` + `$readmemh` / `$writememh` lines, has the pinned sha256. The table lines must sit in fill / dump in
+that order, name the same slices, and each must name a distinct RAMB18E1 cell of the netlist. Anything else is
+refused. bench_dyn.c's fill(j) / dump(j) $readmemh / $writememh act directly on the RAM cells' 18-bit x 1024 `mem`.
+Their messages ("Not enough words", "Too many words", "Unable to open") and the `// 0x%08x` dump layout were checked
+against iverilog 12 on a toy. At run time (exit 4) it refuses: tokens other than plain hex (x / z digits, `?`, which
+iverilog rejects with an ERROR, `@`, `_`), tokens of more than 5 digits, and an empty or overlong +MEMDIR / +MEMOUT.
+At generate time it refuses: a changed skeleton, a target that is not a RAMB18E1 of the netlist, a RAM filled
+twice, and fill / dump lists that differ. All of these were checked on edited copies of fill's dyn38_mem.v.
+
+**ICBUF event order (rt.c net_run).** iverilog merges the `@(I)` of every ICBUF on one net into a single
+`.event anyedge`, and its wait list comes back reversed after each wake. So a net's ICBUF threads run in netlist
+order on its 1st, 3rd, ... wake and in reverse netlist order on its 2nd, 4th, ... (stage4/ord_toy.v: six
+transitions, alternating). Stage 3 always used netlist order. That is invisible to pure-function readers but not to
+order-sensitive ones: two RAMB18s clocked through equal-D ICBUFs print their VIOLATION lines in this order.
+GENSIM_ICFWD (compile-time) restores stage 3's order.
+
+**Checks (Dynamatic, nextpnr 6e5d224472232d5d, build38 + gls38 seed 1, rebuilt for this):**
+- **fill s1** (2 RAMB18; bit b177d711): run.log, judge38 output and every memory dump byte-identical to vvp at 9605
+  m0 (PASS 5/5), 9580 m0 (PASS) and 9580 m2 (FAIL: call 1 HANG). The whole 0-5.24 us run with -faithful traces
+  18117 nets and 3005608 changes, identical.
+- **loop_path s1** (6 RAMB18, three 1000-word arrays; bit d8c64604): identical at 9930 m0 (PASS), 9905 m0 (FAIL,
+  HANG) and 9905 m1 (PASS). The whole 0-4.24 us run traces 11076 nets and 1218785 changes, identical.
+- **binary_search, if_loop_1 and if_loop_2 s1** (2 RAMB18 each; bits 2927df9d, eda142a5, 4ad1a583):
+  - A generator sweep at META 0 (250 ps steps down from 14 ns, then 25 ps; ~0.1-1.4 s a run) puts the lowest PASS and
+    the first FAIL at 6375 / 6350, 7000 / 6975 and 7200 / 7175 ps.
+  - vvp at those six periods: the same verdicts (FAIL = call 6 HANG; right=0; right=7 of 8), and run.log, judge38
+    output and every dump are byte-identical.
+  - binary_search's whole FAIL run at 6350 ps traces 15432 nets and 5581620 changes, identical.
+- **HEAD refuses both fill and loop_path** ("GENSIM_DYN_MEM: not the checked file").
+- **Negative controls on fill** (netlist edited, vvp recompiled; generator built from the edited netlist):
+
+  | control | vvp | parity (this) | stage 3's netlist order | always reverse |
+  |---|---|---|---|---|
+  | c_000009 clock ICBUF 434 -> 4434 ps | FAIL right=1 wrong_array=4, 885 VIOLATION lines | identical | identical | identical |
+  | both RAM clock ICBUFs -> 4434 ps (rising edges = even wakes) | FAIL, 1388 lines | identical | 153 lines misordered | identical |
+  | RAM clocks inverted (falling edges = odd wakes), with gen_prim's fix_ram_xor_defer | FAIL, 13806 lines | identical | identical | 145 lines misordered |
+  | both RAM clock ICBUFs -> 4434 ps and clocks inverted | PASS | identical | identical | identical |
+
+  Only the parity order passes all four. On the third control, without fix_ram_xor_defer, the generator still
+  differs in 18 lines: a DI change and the clock edge in the same ps, which is exactly what that patch addresses.
+- **Regression with the final code** (stage 1-3 vvp references): all SAME. That is fibcall s1 at 6880 m0, 6855 m0 and
+  6880 m1 (run.log + judge38), binary_search s1's full judge, horner s2 x8 ship, and quadrec s4 x8's full judge
+  (1.88 G events).
+- **With gen_prim's patches on top** (applied after this change, no conflicts): all 16 Dynamatic comparisons above are
+  identical, with neither stack refusing a run. The stacks are fix_ram_xor_defer + guard_ram_order_tie, and
+  fix_vvp_functor_order + fix_collapse_default_off. Without a RAM XOR-defer fix, the inverted-clock control differs
+  in 18 lines; every other comparison is identical without them. With the second stack on top, fibcall x3, binary_search
+  s1's full judge and horner s2 x8 are also SAME against their stage 1-3 references (quadrec not run).
+
+**CPU (one period):** fill: vvp 26.0 s user (45.4 s wall on a loaded node), generated 0.30 s. loop_path: 12.0 s against
+0.43 s. binary_search: 68-70 s against 0.42-0.63 s.
+
+**Still missing:**
+- DSP48E1 registered configurations (Dynamatic's mul_4_stage: 83 routes) and BCASC (ours: 8);
+- RAMB18 port B (ours: bd_mem2p, 28 routes; Dynamatic: the WRAP38_PORTB host, 4);
+- the census rows are predictions from emit + synth, except the routes checked above;
+- parity versus reverse order shown on one route and the toy only;
+- META seeds beyond 0-2. Edge38's full definition (its META seeds and STA columns) was not run; only the deciding pair
+  of a META-0 sweep was.

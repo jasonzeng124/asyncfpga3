@@ -31,7 +31,8 @@ PS_IN = ['MAXIGP0ACLK', 'MAXIGP0ARREADY', 'MAXIGP0AWREADY'] + ['MAXIGP0BID%d' % 
 
 
 DYN_HOST_SHA = '7ff8d4dde7fc161ed013e002793cbf5b251190116d1f4454ed6fd6686adfe2bf'   # host38.py's dynsil_ps7.v (fibcall_s1)
-DYN_MEM_SHA = '98db54eb77ba8291a387a24ff62785aadddc947e53b72bfdb195e3fa07925651'    # dyn38_mem.v with empty fill / dump
+DYN_MEM_SHA = '98db54eb77ba8291a387a24ff62785aadddc947e53b72bfdb195e3fa07925651'    # dyn38_mem.v with empty fill / dump; since
+# coverage (2026-12-22) the sha256 of any dyn38_mem.v's SKELETON (its per-slice table lines removed, ext.dynmem_parse)
 
 
 def build(ir, rmon=None):
@@ -73,10 +74,11 @@ def build(ir, rmon=None):
     if host == 'dyn38':
         if has_model:
             raise SystemExit('GENSIM_HOST=dyn38 on a gsplit netlist')
-        for env, pin in (('GENSIM_DYN_HOST', DYN_HOST_SHA), ('GENSIM_DYN_MEM', DYN_MEM_SHA)):
-            fn = os.environ.get(env)
-            if not fn or hashlib.sha256(open(fn, 'rb').read()).hexdigest() != pin:
-                raise SystemExit('%s: not the checked file (%s)' % (env, fn))
+        fn = os.environ.get('GENSIM_DYN_HOST')
+        if not fn or hashlib.sha256(open(fn, 'rb').read()).hexdigest() != DYN_HOST_SHA:
+            raise SystemExit('GENSIM_DYN_HOST: not the checked file (%s)' % fn)
+        if not os.environ.get('GENSIM_DYN_MEM'):
+            raise SystemExit('GENSIM_DYN_MEM: no dyn38_mem.v given')
     elif not has_model:
         raise SystemExit('a netlist without the gsplit model: only GENSIM_HOST=dyn38 (dynsil_ps7.v) is covered')
     def mrefs(st):
@@ -419,6 +421,12 @@ def build(ir, rmon=None):
         for n in douts:
             if n and (n in icset or n in cset):
                 raise SystemExit('DSP48E1 %s: output net %s has another driver' % (name, n))
+    # ---- dyn38_mem.v's slices (GENSIM_HOST=dyn38): call j's arrays into / out of these RAMs' mem (bench_dyn.c)
+    dm = []
+    if host == 'dyn38':
+        _, dm = ext.dynmem_parse(os.environ['GENSIM_DYN_MEM'], DYN_MEM_SHA, [r[0] for r in rams])
+        if dm:      # a route without memories keeps its hash
+            S.append(('dynmem', tuple(dm)))
     # ---- the runt monitor (runt_mon.v beside the netlist): TLMAX is this corner's, so it is a delay
     DB_RMON = len(D)
     if rmon:
@@ -437,7 +445,7 @@ def build(ir, rmon=None):
                 ff_out=ff_out, ff_init=ff_init, ff_srval=ff_srval, ff_async=ff_async, ff_seed=ff_seed, lat_out=lat_out,
                 lat_init=lat_init, lat_srval=lat_srval, lat_ghigh=lat_ghigh, bufg_out=bufg_out, consts=consts,
                 psmap=psmap, model_c=model_c, nm=len(mnames), nn=len(nnames), gs_half0=ir.get('gs_half0') or 0, has_model=has_model, host=host,
-                gs_init=md['init'], ram_pin=ram_pin, ram_outs=ram_outs, ram_st=ram_st, rmon=rmon, dsp_pin=dsp_pin, dsp_outs=dsp_outs, dsp_cfg=dsp_cfg)
+                gs_init=md['init'], ram_pin=ram_pin, ram_outs=ram_outs, ram_st=ram_st, rmon=rmon, dsp_pin=dsp_pin, dsp_outs=dsp_outs, dsp_cfg=dsp_cfg, dm=dm)
     return h, D, lay, data
 
 
@@ -580,6 +588,14 @@ def write_code(h, D, lay, d, outdir):
     o.append(arr('dsp_pin', 'uint32_t', [x for r in d['dsp_pin'] for x in r] or [0], fmt='%du'))
     o.append(arr('dsp_outs', 'uint32_t', [x for r in d['dsp_outs'] for x in r] or [0], fmt='%du'))
     o.append(arr('dsp_cfg', 'uint8_t', d['dsp_cfg'] or [0]))
+    # dyn38_mem.v's slices (bench_dyn.c): memref name, slice, RAM, the source lines of its $readmemh / $writememh
+    dm = d['dm']
+    o.append('#define DM_N %du' % len(dm))
+    o.append('static const char *const dm_name[%d] = {%s};' % (max(1, len(dm)), ', '.join('"%s"' % x[0] for x in dm) or '0'))
+    o.append(arr('dm_k', 'uint32_t', [x[1] for x in dm] or [0]))
+    o.append(arr('dm_ram', 'uint32_t', [x[2] for x in dm] or [0]))
+    o.append(arr('dm_fline', 'uint32_t', [x[3] for x in dm] or [0]))
+    o.append(arr('dm_dline', 'uint32_t', [x[4] for x in dm] or [0]))
     # runt monitor
     rm = d['rmon']
     o.append('#define RM_N %du' % (rm['nn'] if rm else 0))
