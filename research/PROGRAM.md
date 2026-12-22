@@ -4,6 +4,33 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Owner, 2026-12-22 22:25 UTC: switch to the compiled simulator NOW; the bar's checks go on beside it
+
+His words: **"also, i think its ok to use compiled simulator right now while we verify the rest of the correctness"**.
+This replaces the rule that the switch waits for the bar (21:20 section, 12-21; held/README's "no generator change
+lands until ..."). The bar's checks continue, but the switch no longer waits for them.
+
+- **Land the held chain today, in order:** gensim_switch, repin, gen_vcd, gen_annot, gen_annot_repin, earlystop (RE-CUT
+  md5s in held/README.md), with the Dynamatic-side set (gen_dyn_wide, gen_dyn_portb) where it belongs. Land at the
+  first point where the change does not alter a running request's memo keys. If that is never true today, land anyway
+  and say which running requests started on the old path.
+- **New requests use the compiled path,** both sides: our bench_gate / edge tasks, Dynamatic's sweep / edge tasks.
+  Requests already running finish as they are (never withdraw in-flight work). A long vvp request that is still
+  queued and has not started may be re-filed on the new path.
+- **Routes the generator refuses** (census R, or a construct it reports as not covered) run vvp, and the result line
+  says so. That is coverage, not a knob. vvp otherwise stays only as the reference for the checks.
+- **Stamp every result** with the simulator that made it: the generator's commit and mode, or vvp. Stamp it the way
+  nextpnr's build is stamped on every routed number.
+- **Verification goes on beside it:**
+  - gensuite_x2c / x2r / x2a and gendyn_a1 / a2 / v finish and are judged (helper genbar).
+  - Add a standing shadow check: a small fixed share of new-path runs, chosen beforehand by a hash of the run's
+    identity (about 1 in 20), also runs vvp and is compared at full level.
+  - Report any DIFFERS at once. If it is real (not a cut-short reference), fix the generator, then re-run the results
+    that kind of route produced since the switch. Write that list from the stamps.
+- The routed-file cache (22:05) lands with the switch or right after it.
+- Expected gain: our build tasks are ~58 % simulation and Dynamatic's edges almost all of it, at ~44-58x per run. Report
+  before / after core-hours per request kind once the first new-path requests finish.
+
 ## Owner, 2026-12-22 22:10 UTC: speed-ups never wait for the owner
 
 After the routed-file cache (22:05), he asked what else is "really stupidly slow", then: **"i mean you can always do
