@@ -1,0 +1,52 @@
+1. CELLS  routed JSON 9351 bels, bitstream 9349 bels, common 9348
+2. CONFIG  compared {'BUFGCTRL': 1, 'CARRY4': 84, 'SLICE_FFX': 1956} (FF INIT/set-reset, CARRY4 carry-in, BUFG/BSCAN parameters)
+2b. DSP48E1  0 compared: control words (OPMODE/ALUMODE/INMODE/CARRYINSEL/CARRYIN), register/input parameters, drivers of every data pin the modelled function reads
+2c. RAMB18E1  0 compared: configuration (mode, widths, output register, write mode, INIT_A/SRVAL_A, INIT content), effective CLK/EN/RST and port B enable, drivers of every ADDR/DI/DIP/WE pin
+3. CONNECTIVITY  28996 pins with the same driver on both sides
+   driver->sink pairs: json 30705, bits 43021, common 28995
+4. LUT FUNCTIONS  6717 LUTs compared, 6717 identical over every input assignment
+5. ROUTING  9974 nets with identical pip sets, 0 differ (2 of the equal ones only after removing pips to dead bels); 2 constant nets compared by sink in 3, not by pip
+
+DIFFERENCES (12 kinds):
+       1  BUFGCTRL I1 unconnected in JSON, connected on the board by the mux's all-zero default (deselected)
+            BUFGCTRL_X0Y0/BUFGCTRL/I1 <- ('const', 1)
+       1  HARMLESS: LUT pin on a different constant in the routed JSON than on the board (an IMUX nextpnr tied to GND but never routed reads VCC through its default ppip), and the bits' LUT function does not read that pin
+            SLICE_X11Y88/A/A1 json 0 bits 1 (SLICE_X11Y88/A6LUT)
+   11240  LUT pin unconnected in routed JSON, constant 1 on the board, gen.py ties 0 (harmless iff section 4 finds the function identical)
+            SLICE_X0Y35/A/A1
+            SLICE_X0Y35/A/A3
+            SLICE_X0Y35/A/A4
+            SLICE_X0Y35/A/A5
+    1708  PS7 input tied to a constant in JSON, not modelled (outside ps7_pins.py)
+            PS7_X0Y0/PS7/DMA0ACLK <- ('const', 0)
+            PS7_X0Y0/PS7/DMA0DAREADY <- ('const', 0)
+            PS7_X0Y0/PS7/DMA0DRLAST <- ('const', 0)
+            PS7_X0Y0/PS7/DMA0DRTYPE0 <- ('const', 0)
+       1  bits-only LUT with a constant function (INIT all 0): a constant source, its loads compared as that constant
+            SLICE_X2Y88/A6LUT
+       2  cell in routed JSON, not configured by the bits (DEAD: every load is a dead cell, transitively -- e.g. an F7 whose only load is an F8 with no loads)
+            SLICE_X26Y51/F7AMUX SELMUX2_1 bridge_i.udut.ucontrol_merge4.$abc$22591$auto$blifparse.cc:5 <- loads SLICE_X26Y51/F8MUX
+            SLICE_X26Y51/F7BMUX SELMUX2_1 bridge_i.udut.ucontrol_merge4.$abc$22591$auto$blifparse.cc:5 <- loads SLICE_X26Y51/F8MUX
+       1  cell in routed JSON, not configured by the bits (it has NO loads)
+            SLICE_X26Y51/F8MUX SELMUX2_1 bridge_i.udut.ucontrol_merge4.$abc$22591$auto$blifparse.cc:557:parse_blif$22597.
+       1  driver is a LUT whose output is constant given the constants on its own pins (nextpnr's $PACKER_GND_NET/VCC feed-through LUT1), compared as that constant
+            SLICE_X11Y88/F7AMUX/1 json SLICE_X11Y88/A6LUT.O6 = 0
+       9  driver is a LUT with a constant function (INIT all 0 or all 1), compared as that constant
+            SLICE_X10Y88/A5LUT/A3 <- SLICE_X2Y88/A6LUT
+            SLICE_X10Y88/A6LUT/A3 <- SLICE_X2Y88/A6LUT
+            SLICE_X10Y88/B5LUT/A3 <- SLICE_X2Y88/A6LUT
+            SLICE_X10Y88/B6LUT/A3 <- SLICE_X2Y88/A6LUT
+       2  json pips that ARE in the bits but reach no live sink (routing to a dead bel)
+            ('SLICE_X27Y49/D6LUT', 'O6'): 9 pips, e.g. [('INT_R_X19Y51/BYP_ALT3', 'INT_R_X19Y51/BYP3'), ('INT_L_X18Y50/NL1BEG2', 'INT_L_X18Y51/EL1BEG1')]
+            ('SLICE_X27Y51/B6LUT', 'O6'): 3 pips, e.g. [('INT_R_X19Y51/BYP_ALT4', 'INT_R_X19Y51/BYP4'), ('CLBLL_R_X19Y51/CLBLL_LOGIC_OUTS9', 'INT_R_X19Y51/BYP_ALT4')]
+    1044  pin unconnected in routed JSON, same constant (0) on the board as gen.py's tie
+            SLICE_X0Y34/A5FF/SR
+            SLICE_X0Y34/CFF/SR
+            SLICE_X0Y36/CFF/SR
+            SLICE_X0Y37/BFF/SR
+    1739  pin unconnected in routed JSON, same constant (1) on the board as gen.py's tie
+            SLICE_X0Y35/A/A6
+            SLICE_X0Y38/B/A6
+            SLICE_X0Y40/A/A6
+            SLICE_X0Y42/A/A6
+VERDICT: EQUIVALENT (only the benign kinds above)
