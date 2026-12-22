@@ -369,3 +369,23 @@ Keep, per pair, the route whose P (p_corner worst, which nextpnr's cycle step al
   - Latency sel / base 0.97-0.98.
   - On >= 22 of 24 tasks, base's sdf = np_cw's base, and sel's sdf = the lower-P route of np_cw's (base, cw) pair.
   - sel wall about 1.4-1.6x base's. No task lost to the farm's limits.
+
+## np_cwv final, the weight variants (09:22 UTC 12-22; score_cwv.txt; 47 of 48, a3 lost to the farm quota)
+| arm | alone (latency) | keeping the lower-P of (base, arm) |
+|---|---|---|
+| w4 (cycle nets, weight 4) | 0.991 (26 / 18 / 3) | 0.977 |
+| w8 (np_cw) | 0.993 | 0.976 |
+| w16 | 0.991 (22 / 17 / 8) | 0.982 |
+| nc4 (all nets within 2 % of P, weight 4) | 0.996 (25 / 20 / 2) | 0.982 |
+| placebo (np_cwp, random non-critical nets, w8) | 1.002 | 0.984 |
+| best of {base, w4, w16, nc4} by P | | 0.968 |
+- **Predictions:**
+  - "w4 about half of w8": wrong. w4 = w8 within noise, alone and with selection.
+  - "w16 within +-1 % of w8": held.
+  - "nc4 ~0 +-2 %": held (0.996).
+- **Reading:**
+  - No weight moves the suite alone (0.991-1.002).
+  - As one second draw, the cycle's nets at weight 4-8 are the best measured (0.976-0.977).
+  - More draws give more: best of 4 routes is 0.968. Each costs another ~20-min place / route / size, so sel2 keeps one
+    draw until np_sel shows the cost.
+- All four cycle-weight A/Bs are done. The selecting pass is under test as np_sel_a.
