@@ -16,6 +16,16 @@ are recomputed or only fixed-delay verdicts. (4) gensuite_c task 13 (fold64 s1 x
 on that route/rung if the route can be had, and find the cause. (5) Recount b/v (and c) from raw result files with my
 own script. Verdicts land below as they are found; working log in NOTES.md.
 
+## Verdicts (summary; details and evidence below)
+
+| Q | verdict | one line |
+|---|---|---|
+| 1 can each comparison fail? | CONFIRMED at level=full (parts a, b, v); REFUTED for per-call lines in part c; a NO-CHECK CAN hide a DIFF | 10 one-line perturbations (verdict, BENCHRES field, RAMB18 count, DONE/HANG/@ANE, X digit, edge, reference source) all give DIFFERS at full level; in part c a changed BENCHRES line (even every odata of every rung) stays SAME; an rc-4 refusal turns a PASS-vs-refused run into NO-CHECK and its earlier lines are not compared (constructed; not seen in the landed data). Research's only negative control (+1 ps) is caught by the trace step only. 14 landed refusals, all where vvp's verdict is ValueError X; c/18 d6 checked with my own vvp: @ANE from batch 0 |
+| 2 references = farm vvp of the same route? | CONFIRMED, except 4 part-c references that hold cut-short (killed) vvp runs without saying so (OVERSTATED as complete) | 197/197 .ref files equal their sources; part b = byte copies of u8edge farm records; SDF 76/76, fasm 755/755 rungs, GLS sources identical at every reference commit; partial: c/13 fold64 s1 d6, c/14 digitdiv s1 d6, c/6 quadrec s1 d5 (= its FIRST_FAIL), c/5 horner s2 d8 |
+| 3 coverage / bar met? | the bar is met on NEITHER side | ours (12:22): of 175 suite routes 9 full-level SAME (all x8), 26 verdict-level SAME (part c), 2 DIFFERS (reference artefacts), 6 NO-CHECK, 94 pending (gensuite_a's 89 not started), 36 refused at HEAD (9 kernels with no possible check), 2 missing; Dynamatic: no farm run, no request filed at bdd026d7a3, campaign held. Edges are replayed on the reference's fixed rungs, not searched again. My own vvp vs the generator on 4 real routes (v/60, v/21, c/17, c/18; 27 runs): 26 whole logs equal line for line, 1 refused (vvp @ANE) |
+| 4 c/13 cause | research's "x in the bench FSM" REFUTED; cause = the reference is a vvp run killed by research after 1 h 50 (12-14) | the generator's own log cut after 5 batches gives exactly the reference's "FAIL 4/10 cycles 5713"; re-simulation of d6 by me UNVERIFIED (route + ladder rebuild > 3 h). 12:22: c/14 (digitdiv s1) landed DIFFERS as predicted, same cause (gen log cut after 12 batches = the reference's exact "FAIL 4/18 cycles 52660"; research killed that vvp after 39 min) |
+| 5 b / v counts | CONFIRMED | b 9 SAME 1 NO-CHECK; v 55 SAME 5 NO-CHECK 0 DIFFERS; c (33/38 at 12:22) 26 SAME / 5 NO-CHECK / 2 DIFFERS (c/13, c/14: both cut-short references); 103/103 statuses agree |
+
 ## Findings (in the order they landed; times UTC)
 
 ### Q4 (10:12): gensuite_c task 13 DIFFERS is a cut-short vvp reference, not a generator or bench difference -- research's "an x in the bench FSM" REFUTED as the cause
@@ -167,7 +177,7 @@ Our side: the suite = mkroutes.py's 175 routes, 38 kernels (ours_v30 x2 / x4 / p
 
 - Kernels: 4 of 38 have a full-level SAME route (horner, quadrec, twoloops, varshift: x8 only); 12 have any SAME route;
   1 (while_loop_3) has every route SAME (verdict level); 9 kernels can have no check at HEAD at all (all routes
-  refused); 17 kernels have no SAME route yet, 15 of them nothing landed (fold64: the c/13 artefact; iterative_sqrt: b/5 NO-CHECK). No x2 or x4 route has been compared at full level.
+  refused); 17 kernels have no SAME route yet, 15 of them nothing landed (fold64: the c/13 artefact; iterative_sqrt: b/5 NO-CHECK). No x2 / x4 / p8 route of the suite has been compared at full level (the validation set's x2 / u4 / p8 routes have).
 - X-refusal routes: routes_x.tsv lists 43 filed routes (27 a, 1 b, 6 c, 9 v) whose reference has an X run;
   gensuite_x.sh is to rerun them after gen_s6 lands; it is not filed. Today those runs are NO-CHECK (b/5, c/18 29 31 34,
   v/12 24 27 34 44 landed so; 4 of the 9 v routes in routes_x.tsv came out SAME because their X runs have clean
@@ -204,3 +214,104 @@ by hand). So on the Dynamatic side, nothing of the bar is met on the farm.
 - Part c's ship check is real: in all 27 landed part-c tasks the kept fresh-vvp ship benchres (vvp_ship/benchres.txt,
   7-19 BENCHRES lines) and verdict are byte-equal to the generator's ship_m0 (results/c_vvp_ship.txt). Ship META 0 is
   the only part-c run whose per-call lines are compared.
+
+### Independent end-to-end on real routes (10:55): what the campaign does NOT compare, compared on two validation routes
+Method (scripts/run_v_keep.sh, scripts/vcmp.sh): a local clone of the repo at gensuite_v's commit 920108c0fd (a clone,
+so that board_rebuild.sh's worktree operations touch the clone, not /tmp/bot/repo), farm-like set-up, the request body
+run unchanged except that gs_task.sh's final cleanup is removed (results/e2e_v60/gs_task_keep.diff); then MY OWN vvp
+run of every judged (rung, META) run on the very netlist_split.v the generator ran, compiled as build_ps.sh compiles
+bench_gate.sh's run_baked.vvp, with bench_gate.sh's plusargs; whole run.log vs the generator's whole run.log with diff.
+- v/60 test_memory_12 s4 x2 (5 runs; ke1_m0 is a RAM-violation failure): the local task says SAME like the farm's.
+  My vvp vs the generator: 0 differing lines on all 5 runs -- including the 23 RAMB18 SETUP lines' text, the BENCHMEM
+  array dumps (x-poisoned in ke1_m0: data=xxxx0000,...) and BENCHMEMSTAT / BENCHSUMMARY / $finish lines, none of which
+  the campaign compares. My vvp's benchres block and verdict = the farm reference's md5 on 5 / 5 (today's vvp reproduces
+  the farm's), and my TBATCH below ship (40608) = gs_task.sh's. Results: results/e2e_v60/.
+- c/17 branchloop s4 p8 (part c, rows-only reference; clone at gensuite_c's 116c4da501, gensuite_c.sh body with
+  GS_LADDER=1, cleanup removed): the local task says SAME (level=verdicts+ship) like the farm's; the generator's
+  benchres of all 8 runs is byte-equal to the farm generator's (results/e2e_c17/xcheck.txt). My vvp on the 8 runs'
+  netlists vs the generator: 0 differing lines on 8 / 8 whole logs, and my vvp's verdicts equal the reference rows'
+  (research/data/pred8v29/ours_local/branchloop_s4/rows.tsv) on 8 / 8. This closes the part-c per-call gap for this one
+  route. Its FIRST_FAIL d3_m0 has batch 0 HANG with **fsm=000000X3** -- the same x-in-the-bench-FSM pattern as fold64
+  s1's d6 batch 1 -- and vvp and the generator print it identically (results/e2e_c17/vvp_d3_m0_run.log): direct
+  evidence against research's c/13 hypothesis (Q4).
+- v/21 crc32buf s1 x2 (X run ke1_m0 with 9441 RAMB18 lines in the reference; local task SAME like the farm's): ship_m0
+  whole log 51 / 51 lines equal (36 BENCHMEM lines), vvp = farm reference (benchres md5, verdict); vvp needed 2924 s
+  CPU for this one run here. ke1_m0 (FAIL 0/12, MEMORY wrong in every batch): 11028 / 11028 lines equal, among them
+  9441 RAMB18 violation lines whose text (instance, pin, time, margin) the campaign never compares, and 36 BENCHMEM
+  dumps; ke_m0 (vvp's ValueError on an X output, with clean DONE / HANG strings): 708 / 708 lines equal (657 RAMB18).
+  My vvp = the farm reference on all 3 (benchres md5, verdict); ~3000 s vvp CPU per run vs < 1 s for the generator.
+  ship_m1/m2, ke_m1/m2 not re-run (CPU). results/e2e_v21/.
+- So on 3 real routes (16 runs, ~12,000 log lines, ~10,100 RAMB18 lines, 138 BENCHMEM dumps, x-poisoned arrays, an
+  x-in-FSM HANG, an X verdict) the generator reproduces vvp's WHOLE log; the gaps listed in Q1 are gaps in what the
+  campaign checks, not differences I could find.
+
+### Refresh (12:22): cluster re-fetched (origin/claude/cluster 555a233100, worktree /tmp/bot/t268/gen/cl2) -- Q4 prediction HELD on c/14; Q5 recount re-run
+- gensuite_c/14 (digitdiv s1 x2) landed **DIFFERS** (result.txt: differ=1, run d6_m0; gen "FAIL 6/18 cycles 78952" vs
+  reference "FAIL 4/18 cycles 52660"), as predicted at 10:12. Same arithmetic as c/13 (results/q4_c14/truncation.txt):
+  bench_gate.sh's verdict code on the generator's d6_m0 run.log cut after k BENCHRES lines gives the reference's exact
+  "FAIL 4/18 cycles 52660" at k = 12 and at no other k; the whole log gives the generator's 6/18. The reference source
+  (research/data/tripfuse/local_comp4_t1) is the run research killed "after 39 min" (JOURNAL 12-14 line 18627: "I killed
+  the two d6 vvp processes by PID (13:41-13:42; fold64 s1 after 1 h 50, digitdiv s1 after 39 min). Their rows read FAIL
+  4 / 10 and 4 / 18 (cut-short runs)"). Both part-c DIFFERS so far are therefore reference artefacts; no part-c DIFFERS
+  is a generator-vs-vvp difference. c/14 also refused d7_m0 (@ANE), where research's local vvp printed "an X in the
+  output" (same JOURNAL paragraph), i.e. consistent with the refusal rule.
+- Recount on 555a233100 (scripts/recount.py, results/recount_1225/): b 10 = 9 SAME 1 NO-CHECK; v 60 = 55 SAME 5
+  NO-CHECK 0 DIFFERS (unchanged); c 33 / 38 = 26 SAME, 5 NO-CHECK (countloop s3: d7_m0, d8_m0 refused; collatz s1,
+  iterative_division s3, sqrtsub s1, sqrtsub s4: one refusal each), 2 DIFFERS (c/13, c/14). My status = research's on
+  103 / 103 landed tasks. Runs: 634 byte-SAME, 373 verdict-line-SAME, 2 verdict-line DIFF (both cut-short references),
+  14 refused (MISSING-GEN), 32 never judged; ref md5 integrity, partial-run and fasm checks: no failures.
+- Still running at 12:22: c/2 (countloop s2), c/5 (horner s2), c/6 (quadrec s1), c/7, c/8 (varshift s1 / s2). c/5 and
+  c/6 carry the other two cut-short references (Q4); unless the generator refuses those runs, they will come out DIFFERS
+  for the same reason. gensuite_a (89 routes) has NOT started: status.txt "waiting: the farm holds at most 300 cores ...
+  since 2026-12-22T10:38:15Z".
+
+### c/18 end-to-end (12:37): a landed refusal (@ANE) checked against my own vvp
+- c/18 collatz s1 p8 (part c, rows-only; farm and local NO-CHECK: run d6_m0 refused "bs[1] is x: the DONE/HANG string
+  merge is not covered"). Local run of the gensuite_c body in a clone at 116c4da501 (scripts/run_keep.sh, cleanup
+  removed): rebuilt sdf a7e75fa9 / fasm 004a8165 (= the reference's ship fasm); the 10 checked runs' verdict.txt and
+  benchres.txt are byte-equal to the farm task's (cluster 555a233100 gensuite_c/18/g), d6_m0 refused on both with the
+  same gensim.err. Edge replay gen = ref (EDGE d4, first_fail d5). (The task's own ship trace says 0 of 24667 nets differ: research's comparator, reported, not my evidence.)
+- My vvp on the very netlists (results/e2e_c18/vcmp_summary.tsv; vectors research/data/eventgraph/gate/col18.hex =
+  gs_task.sh's $R/$V, TBATCH 41664 = gs_task.sh's): d5_m0 (the FIRST_FAIL) 20 / 20 lines equal to the generator's, and
+  its verdict = the reference row "FAIL 16/17 cycles 1341 ... MISMATCH in batch(es) 2" exactly. d6_m0 (refused): the
+  generator printed 1 line (the $readmemh WARNING, = vvp's line 1) and exited 4 before batch 0; vvp prints 17 BENCHRES
+  lines, ALL ending in @ANE from batch 0 (fsm=00000XXx, completed=x), and its verdict = the reference row "ValueError:
+  invalid literal for int() with base 16: 'X'" (results/e2e_c18/vvp_d6_m0_run.log). So on this route the refusal is
+  where vvp merges DONE/HANG, and nothing before it differs -- but nothing of d6_m0 was compared either: the run is
+  wholly unchecked, as Q1 says for every refusal. (A first try ran vvp with no vector file because my vcmp.sh found
+  none in log.txt; it is kept out of the evidence, and vcmp.sh now takes VC_VEC.)
+
+### Q3 addendum (12:40): state at the 12:22 re-fetch
+- research HEAD moved 40cb99c87a -> bdd026d7a3: research/data/speed/gen/suite/ and gensuite_*.sh unchanged; no gendyn /
+  dg_task request filed (requests/ lists gensuite_a/b/c/v only); cluster 555a233100 has no Dynamatic generator result.
+  gensuite_a (89 routes, 27 predicted X refusals) still waiting for cores. So at 12:40 the Dynamatic side still has no
+  farm check, and our side has 9 full-level SAME of 175 suite routes: the bar is met on neither side.
+- New and held (not applied): research/data/speed/held/switch/ (gensim_switch.patch, "prepared, NOT applied"), which
+  makes the generator the flow's simulator; its README names "gendyn_a / v (226 routes)" as the Dynamatic bar and says
+  gs_task.sh will refuse GS_LADDER=1 after the switch ("its 'fresh vvp' ship judge would be the generator judging
+  itself"). Since that fresh-vvp ship run is part c's only per-call-line check (Q1), part c's per-call gap cannot be
+  closed after the switch by re-running part c as it is; it has to be closed (or re-run at level=full with file
+  references) before vvp leaves the path.
+- Q1 refusals at 12:40: 14 refused runs (the 11 above + c/3 countloop s3 d7_m0, d8_m0 and c/14 digitdiv s1 d7_m0);
+  all 14 have reference verdict "ValueError ... 'X'" (results/recount_1225/runs.tsv, class MISSING-GEN). c/18 d6_m0 was
+  checked with my own vvp (above): @ANE from batch 0. No refusal so far hides a vvp PASS or a vvp FAIL verdict; the
+  hiding stays a construction (results/negctl), and the 14 runs' 11-17 calls each remain unchecked.
+- c/18 local task result (results/e2e_c18/gs_result_local.txt) = the farm's result.txt token for token except the timing
+  fields (results/e2e_c18/result_local_vs_farm.diff: empty after dropping *_s= / cpu_s / bins / reason); per run
+  (results/e2e_c18/local_vs_farm_gen.tsv) verdict.txt and benchres.txt equal on all 11, gensim.err differs only in the
+  generator's wall seconds (same event and time-step counts). Local task: 2847 s wall on 2 cores.
+- 13:00: the other 9 judged runs of c/18 too (results/e2e_c18/all_runs.tsv): ship_m0, ke1_m0, ke_m0, d1-d4_m0, d4_m1,
+  d4_m2 -- my vvp vs the generator 0 differing lines on each whole log (20 lines), and my vvp's verdict = the reference
+  row on all 11 runs. With c/17 (8 / 8), two part-c routes now have every judged run's per-call lines checked by me,
+  which part c's own comparison does not do. Totals of my own vvp vs the generator, 4 routes (v/60, v/21, c/17, c/18):
+  27 runs, 26 whole logs equal line for line, 1 refused (c/18 d6_m0, where vvp prints @ANE from batch 0).
+
+## Not checked / UNVERIFIED (13:00)
+- Q4: d6 of fold64 s1 (c/13) and digitdiv s1 (c/14) not re-simulated by me (route + ladder rebuild and a > 2 h vvp run
+  each); the cause rests on the exact truncation arithmetic plus research's own JOURNAL record of the kills.
+- c/5 (horner s2) and c/6 (quadrec s1), the other two cut-short references, had not landed at the 12:22 fetch; the
+  predicted DIFFERS (reference artefact) is untested. c/2, c/7, c/8 also pending. gensuite_a (89 routes) not started.
+- Dynamatic side: no farm data; research's local dg_task claims (23 / 24 SAME) not re-run.
+- Traces (cmp_trace.py) not re-audited (T267's scope); v/21 ship_m1/m2 and ke_m1/m2 not re-run by my vvp (~3000 s each).
+- The held patches (gen_s6 @ANE model, port B, BCASC, switch) were read, not run: whether gen_s6 reproduces vvp's @ANE
+  lines (e.g. results/e2e_c18/vvp_d6_m0_run.log, 17 @ANE lines) is open.

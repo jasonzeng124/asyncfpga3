@@ -5699,3 +5699,9 @@ Account 74 % at 09:46 UTC.
 - ab and gen helpers still running (interim READMEs: gen has a part-c per-call blind spot, 4 cut-short part-c
   references, c/13's cause = a killed vvp reference; to be checked when they report). val_dyn_pr2 sweeps growing
   (s1 38, s3 36, s4 36 rows), no farm result yet.
+### progress 13:0x
+- gen helper reported (12:5x). Checked by me: q4_truncation.txt (k = 5 is the only cut giving the reference's FAIL 4/10
+  cycles 5713), research JOURNAL:18627 (the killed d6 vvp runs), the negctl table and cmprun's rows-only path. Rows 4a-4f:
+  4d REFUTED (c/13's cause is a cut-short reference, not an FSM x); 4c OVERSTATED (4 part-c references are killed runs);
+  4a OVERSTATED (part c cannot see per-call differences); 4b OVERSTATED (a refusal hides a DIFF by construction, not in
+  the landed data); 4e bar not met either side; 4f counts CONFIRMED. Still running: ab helper (ffm_ab2 / if_ab).

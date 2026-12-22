@@ -14,6 +14,9 @@ mkdir -p "$OD"; OD=$(readlink -f "$OD")
 G=$WT/cells/gls; PS=$G/ps
 VEC=$(grep -o 'VECFILE=[^ ]*' "$RD/log.txt" | head -1 | cut -d= -f2)
 EXP=$RD/exp.txt; ME=""; [ -s "$RD/memexp.txt" ] && ME=$RD/memexp.txt
+# VC_VEC: the vector file gs_task.sh used (its $R/$V, e.g. research/data/eventgraph/gate/col18.hex for collatz) when
+# RUNDIR/log.txt does not name it and the kernel has no suite vec file (c/18: the first try ran with no vectors)
+[ -n "${VC_VEC:-}" ] && VEC=$(readlink -f "$VC_VEC")
 [ -n "$VEC" ] || { K=$(sed -n 's/.*gs_task \([^ ]*\) s.*/\1/p' "$RD/log.txt" | head -1); VEC=$(ls "$WT"/research/data/suite/vec/$K.hex "$WT"/kernels/$K/vec.hex 2>/dev/null | head -1); }
 awk 'f && /^PY$/ {exit} f {print} /<<.PY.$/ {f = 1}' "$WT/research/tools/eventgraph/bench_gate.sh" > "$OD/verdict.py"
 : > "$OD/summary.tsv"
@@ -25,7 +28,10 @@ print(max(30000, 8 * max(dt) // 1000) if dt else 1200000)
 PY
 }
 runs=$(ls -d "$RD"/g/*_m[0-9] | xargs -n1 basename | awk '{print ($1 ~ /^ship_/ ? 0 : 1), $1}' | sort -k1,1n -k2 | cut -d' ' -f2)
-TB=""
+# VC_RUNS="R_mK ...": only these runs (parallel instances, each with its own OUTDIR); VC_TB: TBATCH below ship to use
+# (gs_task.sh's, from RUNDIR/log.txt, when my own vvp ship run is not in this OUTDIR)
+[ -n "${VC_RUNS:-}" ] && runs=$VC_RUNS
+TB=${VC_TB:-}
 for x in $runs; do
   r=${x%_m*}; m=${x##*_m}; E=$RD/g/$r/env; X=$OD/$x; mkdir -p "$X"
   [ -f "$E/netlist_split.v" ] || { printf '%s\tno-netlist\n' "$x" >> "$OD/summary.tsv"; continue; }

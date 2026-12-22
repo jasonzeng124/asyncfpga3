@@ -1,6 +1,25 @@
 # T268 audit: ffm_ab2 (memory fast fall) and if_ab (frontend if-conversion)
 
-Status: IN PROGRESS (started 10:05 UTC). Verdicts are added below as they land.
+Status: verdicts final as of 13:00 UTC (started 10:05). Farm still running at hand-off: ffm_ab2 edn_fir s2, s3 (62, 63); if_ab 4, 5, 7, 8, 29. Later results will need the same scripts rerun (ffm_recompute.py, if_check.py).
+
+## Bottom line (updated 13:00 UTC)
+- ffm_ab2: like-with-like holds (17/17 ctl rebuild the record's sdf and lat; FASM UNVERIFIED, not recorded). The
+  pin predates every farm result. "Nothing lost" is true (83/85 back). if_loop_3 0.547 is the predicted mechanism:
+  the umux3 chain on the critical cycle is 2.000x the line on v30 and 1.00x on the arm, on all 4 seeds.
+  **The decision rule as written is NOT met:** (a) research's judge drops the 7 arm rows whose spec names no farm
+  task. With v30's committed build records, share_test_2's 4-seed geomean is 1.031 > 1.03 (s2 = 1.104, never
+  reported). (b) edn_fir s1 = 1.079 and s4 = 1.062 (2-seed geomean 1.070;
+  research's judge also says ABOVE 1.03), s2 / s3 pending. image_resize s4 is also dropped, which the journal does
+  not say.
+- if_ab: no wrong fixture in any landed task (records + memo tags + select counts). The arm fixtures are
+  byte-identical to my own regeneration with HEAD's frontend + ifconv.patch, and the frontend runs here. The
+  prediction is first in git at 08:31, after the pilot finished but before any farm result. The 04:59 snapshot
+  (mtime-corroborated) has the same table and rule; only the control design changed, and that change is
+  outcome-neutral (all 8 countnegative / xbingcd ctl reproduce v30's records). Landed: test_loop_free 0.833 (4/4),
+  cmpchain 0.680 (4/4), brhash 0.443 (3/4; predicted 0.88, a big favourable miss), countnegative 0.794 (3/4),
+  xbingcd 0.463 (1/4; its arm-only p8 form BUILD-FAILED on s2, x2 shipped). Nothing lost so far; 5 of 40 pending
+  (countnegative arm s4, xbingcd arms s1/s3/s4, brhash ctl s1). On the landed tasks both parts of the if_ab rule
+  hold, but only 2 of 5 kernels have all 4 seeds.
 
 ## Plan
 
@@ -23,7 +42,7 @@ scripts and small result files next to this README.
 
 ## Verdicts
 
-### Part A: ffm_ab2 (memory fast fall). Data: farm at 8b5a9d81c4, 81 of 85 tasks back (edn_fir 61-64 still RUNNING)
+### Part A: ffm_ab2 (memory fast fall). Data: farm at 8b5a9d81c4, 83 of 85 tasks back at 12:58 (edn_fir s2, s3, tasks 62-63, still RUNNING)
 
 Own script: `ffm_recompute.py` (raw files only) -> `ffm_recompute_out_1010.tsv`. Research's judge was run only for
 comparison (`ab_judge_research_out_1010.txt`): it gives the same number on every row that has a pinned control.
@@ -77,16 +96,33 @@ comparison (`ab_judge_research_out_1010.txt`): it gives the same number on every
   s2 is 4590 / 4032 = 1.138, still the worst seed.
 - All 7 dropped rows are PASS / EQUIVALENT / clean, so nothing was lost there.
 
-**A3 "nothing lost": TRUE so far (64 arm + 17 ctl, edn_fir pending). The decision rule's outcome depends on A2.**
-- All 81 tasks are COMPLETED with exit 0, PASS 4/4, EQUIVALENT, rule clean and ffmux-clean. No FAIL, HANG, NO-RESULT
-  or timeout. Missing: tasks 61-64 (edn_fir s1-4, RUNNING more than 4.5 h at the last status).
+**A3 "nothing lost": TRUE so far (66 arm + 17 ctl at 12:58; edn_fir s2, s3 pending). Test 2 now FAILS on edn_fir s1 (1.079,
+1 seed) in research's own judge too, and on share_test_2 over 4 seeds (A2).**
+- UPDATE 12:25 (cluster 269f3511fb, `ffm_recompute_out_1225.tsv`, `ab_judge_research_out_1225.txt`): **edn_fir s1
+  (task 61): PASS / EQUIVALENT / clean. It ships x2 at 435978 against v30's shipped u4 403968 (val_build_s1/72): ratio
+  1.079.** The arm's own u4 came in at 549744 (1.361 of v30's u4 65a3f6df) and lost to its x2. Form-matched: x2
+  435978 / 444576 (val_build_s1/10) = 0.981, u4 1.361. Predicted 0.99 (0.95-1.02), so s1 is outside the range.
+  Research's ab_judge.py marks it "ABOVE 1.03" (1 seed). For edn_fir's 4-seed geomean to stay at or below 1.03,
+  s2-s4 must average at most 1.014. v30's own edn_fir u4 routes scatter widely (381216-529488), so this is open.
+  Tasks 62-64 have been RUNNING 6 h 53 min (limit 12 h).
+- UPDATE 12:58 (cluster e9b4f7f399, `ffm_recompute_out_1300.tsv`; research's judge, compare only:
+  `ab_judge_research_out_1300.txt`, same figure): **edn_fir s4 (task 64): PASS / EQUIVALENT / clean, ships x2 at
+  451104 against v30's shipped u4 424848 (val_build_s4m/93, sdf 560054d1 = spec SDF): ratio 1.062.** The arm's u4
+  again lost (536064, x4=slower). Form-matched x2: 451104 / 442992 = 1.018. edn_fir is now 2 of 4 seeds, geomean
+  **1.070** (1.062-1.079), ABOVE 1.03 in research's judge too. For the 4-seed geomean to reach 1.03, s2 and s3 must
+  both come in near 0.991 or better. On both seeds that landed, the ffm arm's u4 lost to its x2 and the x2 was slower
+  than v30's u4. Tasks 62 and 63 are still RUNNING.
+- All 83 landed tasks are COMPLETED with exit 0, PASS 4/4, EQUIVALENT, rule clean and ffmux-clean. No FAIL, HANG,
+  NO-RESULT or timeout. Missing at 12:58 (cluster e9b4f7f399): tasks 62, 63 (edn_fir s2, s3, RUNNING 7 h 38 min at the
+  last status).
 - My ratios equal research's to 3 decimals. Per-kernel geomeans (pinned seeds): fill 0.994, memsum 1.006, gather 0.972,
   iir 1.006, share_test_2 1.013 (2 seeds), video_filter 0.998, image_resize 0.988 (3), nested_loop 1.019, if_loop_1
   0.982, if_convert 1.010, if_loop_3 0.547, test_memory_10 1.000, test_memory_12 1.024, test_memory_18 0.994,
   countnegative 1.013. Research's "0.972-1.024 except if_loop_3" is correct for those seeds.
 - The rule applied as written ("4-seed geomean"): test 1 passes so far. Test 2 is **not met** if share_test_2 is judged
   on its 4 seeds with v30's committed build records (1.031). It passes only because research's judge drops s1 and s2.
-  edn_fir is still undecided. Research has not yet decided adoption (journal: "ffm's decision waits for them").
+  edn_fir s1 is 1.079 and s4 1.062 (geomean 1.070, see UPDATEs above); s2, s3 are pending. Research has not yet decided adoption (journal:
+  "ffm's decision waits for them"). The v31 re-timing campaign is prepared "to file at ffm's adoption" (b2e6fd8e26).
 
 **A4 if_loop_3 0.55: TRUE. The predicted mechanism is visible in the farm's own cycle reports on all 4 seeds.**
 - PREDICTION as committed 02:29 (unchanged since): 0.55 (0.45-0.70), "mux3's 120 ns line crossed once instead of twice".
@@ -108,7 +144,7 @@ comparison (`ab_judge_research_out_1010.txt`): it gives the same number on every
   change ("BDC_MEM_FASTFALL on the port's return") and called the gain unexplained. 08:18 corrected that to the
   predicted mechanism, and the cycle reports support the correction.
 
-### Part B: if_ab (frontend if-conversion). Data: farm at 4205b40357, 14 of 40 tasks back at 10:12 UTC
+### Part B: if_ab (frontend if-conversion). Data: farm at 4205b40357, 14 of 40 tasks back at 10:12 UTC, 35 of 40 at 13:00
 
 **B1 wrong-fixture risk: no wrong fixture was used in any landed task. The body would not *fail* on a swapped fixture,
 but it records enough to catch one afterwards.**
@@ -152,7 +188,8 @@ but it records enough to catch one afterwards.**
 changed the control design but no predicted number and not the rule.**
 - git (UTC): ifconv dir 20db35bcaa 04:28 (helper prep, no A/B). Then **de03e52cde 08:31:34 adds the A/B, PREDICTION,
   decision rule, request and the finished pilot (0.760) in one commit**. The pilot ran 04:59:40 -> 08:29:02. Farm
-  submitted 09:07:25, so the prediction predates every farm result.
+  submitted 09:07:25; the first if_ab result landed 10:00:52 (cluster 3d1c97838c). So the prediction predates every
+  farm result.
 - The "04:59 before the pilot" claim rests on pilot/README.md.prediction_0459Z, which is first in git at 08:31. It is
   byte-identical to `$SHARED/helpers/ifab/keep/README.md.prediction_0459Z`, and that file's mtime is 04:59:17Z, 23 s
   before the pilot start. This is corroborating but not proof (mtimes can be set).
@@ -161,7 +198,10 @@ changed the control design but no predicted number and not the rule.**
   (34 tasks, v30 records for countnegative / xbingcd -> 40 tasks, a same-checkout ctl for every arm), plus the
   disclosed restatement paragraph (written after the pilot's intermediate P 31657 vs 40512) and the pilot paragraph.
   The control switch is outcome-neutral only if the countnegative / xbingcd ctl tasks reproduce v30's val_build
-  records. They are pending (21-28) and are checked below when they land.
+  records. **xbingcd: yes.** ctl 25-28 rebuild v30's sdf (a1167e7f / 3bb42ba3 / 3c8ba845 / 67d91418) and lat (12756 /
+  13032 / 12462 / 12828) exactly. **countnegative: yes**, ctl 21-24 rebuild val_build's sdf (c8d6cb40 / 049d199c /
+  68b8d947 / cafe499d) and lat (170244 / 167748 / 161328 / 166038) exactly. **So switching the control after the
+  pilot's intermediate output changed nothing:** at this checkout the same-checkout ctl IS v30's record for all 8.
 
 **B4 landed results (recomputed from raw files):**
 - test_loop_free: 4/4 pairs, 600 / 720 ns on every seed, ratio 0.833 (predicted 0.92, range 0.75-1.05).
@@ -172,4 +212,36 @@ changed the control design but no predicted number and not the rule.**
   clocks per call). In the arms the CERET gate analyses nothing ("ERROR n_ce=3/6: no internal C-element return
   found", ceret_int_ps=-/-). The cmpchain arm reports P=1284000 with an eventgraph CHECK FAIL in the search phase,
   which chose nothing. None of this is the judged figure, but P / ceret for these arms are meaningless.
-- Pending at 10:30: countnegative (1-4 / 21-24), xbingcd (5-8 / 25-28), brhash (9-12 / 29-32): 24 of 40 tasks.
+- xbingcd ctl 25-28 landed by 10:43, brhash ctl 31 (s3) by 11:32. All are PASS / EQUIVALENT / clean and every check
+  is ok. brhash ctl s3 ships its u4 form (6720 vs x2 8076, memo@unroll4).
+- Note on built_from.txt: its "lane build/frontend md5" is the LAST form the lane built (brhash ctl: the u4 fixture
+  13b6a97b). The per-form evidence is the compile / netlist select counts plus each form's memo tag. if_check.py
+  checks all three.
+- countnegative ctl 21-24 and brhash ctl 30-32 landed by 11:43 (the status file still says RUNNING for some of
+  them, because it lags the result dirs). All are PASS / EQUIVALENT / clean, and every fixture check is ok. brhash
+  ctl ships u4 on s2-s4 (6450 / 6720 / 6816).
+- brhash arms 9, 11, 12 landed by 11:53. Each ships u4 (2850 / 2916 / 2928; their x2 is 3780 / 3936 / 3864),
+  PASS / EQUIVALENT / clean, memo@ifconv, with 3 (x2) / 5 (u4) selects in compile and netlist. Pairs back: s3
+  2916 / 6720 = **0.434**, s4 2928 / 6816 = **0.430**. The prediction was 0.88 (0.72-1.05), so this is far below the
+  range, a miss in the favourable direction: the named unequal-arms risk did not show. The arm's x2 alone already
+  beats the ctl's best form (u4 6450-6816). Arm and ctl share the bench (nvec 10, the same exp.txt md5).
+- brhash arm s2 (10) landed by 12:04: 3012 / 6450 = 0.467. brhash is now 3 of 4 pairs, geomean **0.443** (0.430-0.467);
+  ctl s1 (29) is pending.
+- countnegative arm s1 (1) landed by 12:14. The farm route equals the local pilot byte for byte (sdf ed18d4ce,
+  129360, x2, PASS / EQUIVALENT / clean, 4 selects): 129360 / 170244 = **0.760** (predicted 0.65, range 0.45-0.85).
+- At 12:25 (cluster 269f3511fb, `if_check_out_live.txt`), all 32 landed tasks pass every check. Nothing is lost so
+  far.
+- By 12:52 (cluster 0ccebb94fe): **countnegative arm s2 (2)**: x2 134106 / 167748 = 0.799, so countnegative is
+  2/4 pairs, geomean 0.779. **xbingcd arm s2 (6)**: ships x2 at 6036 / 13032 = **0.463** (predicted 0.75, range
+  0.55-0.95, so below the range). Its new p8 form (K = 8, 37 selects, start 2234 elements) **BUILD-FAILED**: "seed 2
+  missed the bench clock (TIMING FAILED: 70.69 MHz)", then "PNR FAILED on attempt 1/1". The shipped x2 is PASS /
+  EQUIVALENT / clean with memo@ifconv and 17 selects, so by the rule nothing is lost. But one arm-only form failed
+  to build, which "every task PASS" summaries would hide. (if_check flags it because p8 has no memo tag.)
+- Pending at 12:52: countnegative arms s3, s4 (3, 4), xbingcd arms s1, s3, s4 (5, 7, 8), brhash ctl s1 (29): 6 of 40.
+- By 13:00 (cluster a7b9c342e1, `if_check_out_live.txt`): **countnegative arm s3 (3)**: x2 133080 / 161328 =
+  **0.825**, PASS / EQUIVALENT / clean, 21/21 checks ok. countnegative is 3/4 pairs, geomean **0.794** (0.760-0.825;
+  predicted 0.65, range 0.45-0.85: inside the range, above the point). Pending: 4, 5, 7, 8, 29 (5 of 40).
+- if_ab decision rule as written (README 08:31, "fixed now"): (1) no (kernel, seed) loses PASS / EQUIVALENT / clean
+  against its control, (2) no kernel's 4-seed geomean above 1.03. On the 35 landed tasks: (1) holds for every shipped
+  result (the xbingcd s2 p8 failure is an arm-only form that did not ship), (2) holds by a wide margin (all landed
+  ratios 0.430-0.833). Only test_loop_free and cmpchain have all 4 seeds, so the rule cannot be applied in full yet.

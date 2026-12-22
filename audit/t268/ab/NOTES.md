@@ -85,3 +85,23 @@
       content-keyed: not a cross-task channel. Farm README: each task has its own checkout, /tmp and RUNS.
       if_ab live (origin 368dda2bb1, mat.sh): cmpchain ctl 35/36 landed -> cmpchain 4/4 pairs 0.680. 16/40 back.
       Poller (poll.sh) running; next: edn_fir 61-64, if_ab countnegative / xbingcd / brhash.
+12:25 Fresh cluster worktree cl_269f3511fb (re-fetch + re-add). ffm_ab2 82/85: edn_fir s1 (61) PASS/EQ/clean, x2
+      435978 vs v30 ship u4 403968 (val_build_s1/72) = 1.079; arm u4 549744 (x4=slower); v30 x2 444576
+      (val_build_s1/10) -> x2 form-matched 0.981. v30 edn_fir builds: x2 444576/426288/429744/442992, u4 403968/
+      529488/381216/424848 (s1..s4). research judge: "edn_fir 1 seeds geomean 1.079 ABOVE 1.03".
+      if_ab: brhash 3/4 pairs 0.443 (ctl s1 29 pending); countnegative arm s1 (1) = local pilot exactly (ed18d4ce,
+      129360) -> 0.760; xbingcd arms pending.
+12:5x if_ab at cluster 0ccebb94fe (mat.sh): countnegative arm s2 134106 / 167748 = 0.799; xbingcd arm s2 x2 6036 /
+      13032 = 0.463, its p8 form BUILD-FAILED (bench clock missed 70.69 MHz, then PNR FAILED 1/1); brhash ctl s2-s4
+      u4 6450/6720/6816 vs arms 3012/2916/2928. All landed tasks otherwise pass every if_check check.
+      (Mistake of mine: a pkill -f with the pattern typed in the same command killed my own shell once; no effect on data.)
+      Worktrees I added (left registered; removing them is not in my allowed git commands): /tmp/bot/t268/ab/
+      cl_3748469022, cl_269f3511fb (cluster), rs_4205 (research 4205b40357), rs_8b5a (research 8b5a9d81c4).
+12:58 Fetch: cluster e9b4f7f399. ffm_ab2 83/85: edn_fir s4 (64) PASS/EQ/clean, x2 451104 vs v30 ship u4 424848
+      (val_build_s4m/93, sdf 560054d1 = spec SDF) = 1.062; arm u4 536064 (x4=slower); form-matched x2 451104/442992 =
+      1.018. edn_fir 2 seeds (s1, s4) geomean 1.070. Mixed results dir /tmp/bot/t268/ab/mix_e9b4 (symlinks to
+      cl_269f3511fb/results/* + ffm_ab2 materialized by mat.sh) -> ffm_recompute_out_1300.tsv. Research judge (run from
+      /tmp/bot/w/research, which shares /tmp/bot/repo/.git refs, read-only git show) -> ab_judge_research_out_1300.txt:
+      same 1.062 / 1.070 "ABOVE 1.03". if_ab unchanged (34/40; 3, 4, 5, 7, 8, 29 RUNNING).
+13:00 if_ab 35/40 (cluster a7b9c342e1, mat.sh -> live/): countnegative arm s3 (3) x2 133080 / ctl 161328 = 0.825,
+      21/21 checks ok; countnegative 3/4 geomean 0.794. if_check_out_live.txt refreshed.
