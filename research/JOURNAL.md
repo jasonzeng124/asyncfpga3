@@ -21977,3 +21977,13 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
     - bdc: 127 passed, including bdc/test_samecond.py.
 - 4h's own refusal, (b) or (c), is still needed before 4h lands: under (a) alone, a 4h kernel with the shape fails
   instead of falling back. This waits for A110's posted gate.
+
+### progress 20:59
+- **u8board: iterative_sqrt s2's local pre-board checks are in (helper scheduler finished 20:50).**
+  - Rebuild: OK at the spec's sdf 17bf97cb / fasm 380d8151, in 10471 s.
+  - sc fast and slow: PASS 12/12, EQUIVALENT. Runts at fast 5/13/18 (<150/500/1000 ps), at slow 3/9/10, all on
+    mux-class nets.
+  - bp fast and mid: PASS 12/12, EQUIVALENT.
+  - sm max / min / worst: late 0 and open 0 on all 156 stages.
+  - Evidence: research/data/unroll8/board/local/.
+- Item 77 stays a DRAFT. It needs sc / bp / sm_u8s1 on all 7 routes from the farm, which wait in the held batch.

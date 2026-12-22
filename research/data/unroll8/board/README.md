@@ -50,10 +50,20 @@ worktree 07b3c32572, npnr_a18 8eb763d9512916cd, at most 3 cores; files in local/
     routes: 8 stages, <= 380 ps). PLAIN ulink_n47 (br5: a loop-entry operand into the header mux) open at max 3 times,
     <= 501 ps, and at min once, 55 ps; the same stage was open <= 152 ps on v29's x4 countloop s1 (sm_v29s1), which item 75
     accepted. Controls: `either` LATE on 12 / 12 REGION stages at every corner, half-line on 10-11 / 12.
-- **iterative_sqrt s2** (the route with runts): its second rebuild (started 17:38 UTC; sizer rounds 1208 / 612 / 1930 /
-  2040 / 2021 s after a re-place at round 1, bench clock 78.8 < fmin 83) and then sc fast / slow, bp fast / mid, sm max /
-  min / worst, one per job, were still running when this was written; the scheduler stops after them and
-  scripts/collect.sh puts the rows in local/ (jobs.txt). Not a result yet.
+- **iterative_sqrt s2** (the route with runts), done 20:50 UTC (helper u8board's scheduler; local/jobs.txt, local/chk/,
+  local/rebuild/; read by the research agent 20:59 UTC):
+  - Second rebuild: OK at the spec's SDF 17bf97cb, trimmed fasm 380d8151 = the spec's FASM. It took 10471 s with
+    sizer rounds after a re-place, so a farm rebuild of this route needs ~3 h.
+  - sc: PASS 12/12 and EQUIVALENT at both corners.
+    - fast: runts <150 / 500 / 1000 ps of 5 / 13 / 18, "x 10" on 15 of 1150 nets (all mux-class).
+    - slow (x 1.0, lines 0.854, whole netlist): runts 3 / 9 / 10, x 0 on 9 nets.
+  - bp: PASS 12/12 and EQUIVALENT at fast and mid (runts 5/13/18 and 4/10/17).
+  - sm: 40 REGION / 116 PLAIN stages. At max, min and worst: late>0 on 0 stages and open>0 on 0 stages.
+    - least min: 503 / 141 / 113 ps.
+    - least clmin: 17739 / 6525 / 9798 ps.
+  - So every local check passes on this route as well, and the runt finding stands as it was: pulses on its
+    exit-mux select, which the checks tolerate here. What it does on silicon is the open question item 77 asks.
+    Not shown: anything about the s4 race beyond the draws already judged.
 - The other 5 routes: only by the farm drafts.
 
 ## Farm drafts (NOT filed): research/cluster/requests/{sc,bp,sm}_u8s1.sh
