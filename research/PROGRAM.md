@@ -19,6 +19,12 @@ lands until ..."). The bar's checks continue, but the switch no longer waits for
   queued and has not started may be re-filed on the new path.
 - **Routes the generator refuses** (census R, or a construct it reports as not covered) run vvp, and the result line
   says so. That is coverage, not a knob. vvp otherwise stays only as the reference for the checks.
+- **Owner, 22:20 UTC: "surely its not hard to make the compiled simulator handle whatever memory/merge shapes too".**
+  Your census (gen/census.tsv) already says so: with the held stages applied, every route is covered, 139 / 139 ours and
+  175 / 175 Dynamatic's. That covers registered and cascaded DSP48E1, RAMB18 port B, Dynamatic's memories and x bench
+  outputs. So gen_s6 (port B by default, GENSIM_PORTB gone), gen_dyn_wide and gen_dyn_portb land WITH the switch, and
+  the vvp fallback should not fire on any current route. If it fires on a new route, fixing the generator for that
+  construct goes to a helper the same day. It is never a lasting vvp path.
 - **Stamp every result** with the simulator that made it: the generator's commit and mode, or vvp. Stamp it the way
   nextpnr's build is stamped on every routed number.
 - **Verification goes on beside it:**
