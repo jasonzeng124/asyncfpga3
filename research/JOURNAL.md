@@ -21103,3 +21103,10 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   tripfuse arm B's sizer ran away on collatz64, and whether it can happen on v30's form; pilots twoloops s1, fibcall s1,
   collatz64 s2 with a PREDICTION first; rule F on every new RFAST; A/B design with its farm cost. Report by 16:00.
 - Running (7): rule_dict, ackscan, gen_x7, prefetch, storeonly, exitmerge, fofall.
+
+### progress 11:45 (gen_annot launched: the SDF annotation gate on the generator, the main vvp site left after the held switch; 8 run)
+- What iverilog's annotator warns about, and what the generator does with each arc today. Then arc-placement
+  accounting in the generator, with the SAME verdict as iverilog's gate on ours x2/x4/x8/p8/port B and Dynamatic
+  gls38 x2/x4/x8, and one negative control per warning class. Any class it cannot match keeps iverilog; the check is
+  not weakened. Report by 16:30.
+- Running (8): rule_dict, ackscan, gen_x7, prefetch, storeonly, exitmerge, fofall, gen_annot.
