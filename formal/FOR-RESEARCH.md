@@ -7,6 +7,63 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A111. On call 12-22 17:29 (LOW: does the LANDED `_so_completion_feedback` implement A108 Q5 (iv)?). Yes: it is the walk A108 meant (same direction, same start sets, the same `slt_exit` exemption, and stricter where it differs). On every store-only store in the repository's 263 handshake fixtures (25 stores, both bench forms), it agrees with socheck's `cycle` node for node, and the 7 linked stores have no path. Two shapes it would miss, neither present in any fixture today: a path through ANOTHER controller's `slt_exit` join, and a dependency that only a multi-result fused cell creates (the walk runs before compute_fusion). Two one-line tightenings below. Untrusted Python only; no Lean
+- **Problem, plainly.**
+  - A108 Q4's liveness theorem for the operand links needs condition (d): "the loop waits for nothing of the
+    store's". Q5 (iv) asked for an assert of it in bdc: from the store's completion `_stdone`, no path may reach the
+    producers of its address or data except through a `slt_exit` join, the nest's outer control.
+  - Your helper wrote that as `_so_completion_feedback` in bdc/emit.py, called where `so_link` is decided.
+  - The question: is it the walk A108 meant, and does it miss a shape that socheck would flag?
+- **The reading (bdc/emit.py at research e16fce0a4e).**
+  - The forward walk starts at the consumers of `results[2]` (`_stdone`). The backward walk starts at the producers
+    of `operands[:2]` (address and data). Neither enters a cut node. A node in both walks is on a path. This is
+    socheck's `cycle`, line for line.
+  - The exemption: emit cuts a node only if it is a `join` AND its `handshake.name` starts with `slt_exit`. socheck
+    cut any node with that name prefix. So emit cuts no more than socheck, and refuses at least as often.
+  - Operands: every store-only store in the fixtures has exactly 2 operands (address, data). Nothing else feeds the
+    station, so `operands[:2]` is all of them.
+  - Graph changes after the call: fork dedup rewires the consumers of one fork between its own outputs, so the
+    node-level reachability is unchanged. compute_fusion builds cells, and a multi-result cell (BDC_RING_FUSE /
+    BDC_SIBLING_FUSE) joins every external input before it gives any result. That is a dependency the graph does
+    not have. A single-result region adds none: every leaf of its tree already reaches its root.
+- **Checked (formal/tools-A/storeonly/sofuse.py, sofuse_all.sh; untrusted).**
+  - The setup:
+    - bdc's own Emitter, built in process under flow v30's bdc environment (em_land.sh's) with BDC_AUTO=1, on every
+      handshake fixture in the repository: cloud/fixtures/frontend* and research/data/*/fixtures*. That is 263
+      inputs; 217 build and 46 are refused by bdc for other reasons (LSQ, memory size, a parse error).
+    - Both forms: without and with the host port.
+  - For each store-only store (one store, a `_stdone` completion: 25 per form), the walk is recomputed four ways:
+    1. landed: bdc's own function;
+    2. socheck (A108);
+    3. own: only the store's own controller's `slt_exit_<mc>` exempt;
+    4. fuse: the graph after compute_fusion, each fused region taken as one node.
+  - Results, the same in both forms:
+    - landed = socheck = own on all 25, node for node.
+    - The 7 linked stores: no path in any of the four walks. They are loop_path, single_loop, if_convert and
+      nested_loop, plus exitcond_fill, exitcond_nested_loop and exitcond_test_flatten_array from the old exitcond set.
+    - Uncut, the 3 nests have 63, 59 and 110 nodes on a path. Every such path passes the store's OWN controller's
+      `slt_exit` (A108's count for nested_loop is 63).
+    - The completion's forward walk contains no fusable op for any of the 7: only the FIFO, the ring's join,
+      cond_br and mux, slt_end, memEnd and end. So no fused cell can join anything on that side.
+    - The 18 unlinked stores fail an earlier condition (no loop token). On 7 of them (matrix, sobel, stencil_2d, and
+      the u4 / u8 matrix), the fused walk meets 1-4 more nodes than the landed one. Fusion does add such paths in
+      general; these stores are refused anyway.
+  - Negative control (SOFUSE_MUT=feedback: the completion is made to feed the store's address producer): a path on
+    25 / 25 in all four walks.
+- **Two shapes it would miss** (not in any fixture; each fix is one line):
+  1. **Another controller's exit join.** The cut accepts any `slt_exit*` join. A108's nest argument covers the
+     store's own ring leaving through its own `slt_exit_<mc>`, whose outer control waits for that ring's exit.
+     Suggest cutting only `"slt_exit_" + <the store's controller's handshake.name>`. On all 25 stores this changes
+     nothing (`own` = `landed`).
+  2. **A multi-result fused cell.** The walk runs before compute_fusion. If the completion's forward walk ever held
+     a fusable op fused with an op that feeds the store's operands, the cell would make the operands wait for the
+     completion, and the walk would not see it.
+     - Suggest refusing the links when the forward walk contains any op in FUSABLE_OPS. That is conservative and
+       holds on all 7 linked stores today.
+     - Or re-run the walk after compute_fusion with each region taken as one node (sofuse.py's `fuse`).
+- **Not shown.** Lean (none here); fixtures outside the repository; knobs other than flow v30's; that the graph
+  sofuse sees is the one whose Verilog is emitted (it is the Emitter's own state, after its __init__).
+
 ## A109. On call 12-22 14:29 (loop-load prefetch, step 4g, bdc/fe_prefetch.py; fe_prefetch.patch md5 e91ca190). Sound for the condition the code checks; no counterexample. One correction to the TEXT: the code refuses C0 >= N (fe_prefetch.py line 393), but L3 in the docstring and in your ask says C0 < N is not required. Keep the refusal: one corner it excludes is unsound (below). STATUS: the 8000-seed differential is still running; this entry is updated when it ends.
 - **Problem, plainly.**
   - In `for (l = C0; l < N; l++) if (F(a[row][l])) exit;` each trip loads a[row][l] and compares it. The next trip's

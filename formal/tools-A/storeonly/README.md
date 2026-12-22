@@ -24,3 +24,16 @@ Results: `results_42f9e2f848.txt` (patched: all OK; base: OK, but FAIL under --r
 mutants order and feedback: FAIL 4 / 4), `results_ring_42f9e2f848.txt` (A70's ptcheck on base and patched: PATTERN
 4 / 4; its nojoin mutant FAIL 4 / 4; A76's tokcheck on the patched tree: 0 violations; its NOJOIN control: violations
 in all 4).
+
+## A111: the LANDED assert (`_so_completion_feedback`, bdc/emit.py at research e16fce0a4e; emit.py last changed de379f3545)
+
+    BDC_* = flow v30's (sofuse_all.sh sets them, as research's em_land.sh)
+    bash sofuse_all.sh RESEARCH_TREE OUTDIR [JOBS]        # bdc/auto.py on every fixture, then sofuse.py in both forms
+    SOFUSE_MUT=feedback BDC_AUTO=1 BDC_HOST_MEM=1 python3 sofuse.py RESEARCH_TREE AUTO.mlir:TAG ...   # negative control
+
+`sofuse.py` builds bdc's own Emitter on each input (in process) and, for every controller whose only kernel accessor
+is one store with a `_stdone` completion, recomputes the walk: as landed (bdc's own function), as socheck's `cycle`
+(A108), with only the controller's own `slt_exit_<mc>` exempt, and on the graph after compute_fusion with each fused
+region taken as one node. Results: `sofuse_f.out` / `sofuse_h.out` (263 inputs: 217 built, 46 refused by bdc for
+other reasons; 25 store-only stores each form, 7 of them linked; landed = socheck = own on all 25; the 7 linked:
+no path, and no fusable op on the completion's forward walk), `sofuse_h_mutfeedback.out` (the control: a path on 25 / 25).

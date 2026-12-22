@@ -5113,3 +5113,15 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   (seeds 1-8000 x 500, COUNT) running.
 - STATE OF PLAY (2026-12-22T19:53:27Z): A110 running (cmpv, wide main). Next: mutants on wide kernels, bdc RTL sample, A110 entry. Then
   the store-only assert (A111) and A109's rerun.
+### progress 20:01 -- A111 answered (on call 12-22 17:29, LOW: the landed store-only assert): it is A108's walk; two one-line tightenings
+- Read bdc/emit.py's _so_completion_feedback (research e16fce0a4e) against socheck.py's cycle: the same walk; emit's cut
+  is stricter (a join named slt_exit*). Graph changes after it: fork dedup (reachability unchanged) and compute_fusion
+  (a multi-result cell joins all its inputs: a dependency the walk cannot see).
+- Untrusted: tools-A/storeonly/sofuse.py + sofuse_all.sh (new): bdc's own Emitter in process on all 263 handshake
+  fixtures in the repository (217 build), flow v30's env, both forms: 25 store-only stores; landed = socheck =
+  own-controller-cut on all 25; the 7 linked ones have no path in any walk and no fusable op on the completion's
+  forward walk; fused-graph walk meets more nodes than landed on 7 unlinked stores (refused anyway). Control
+  SOFUSE_MUT=feedback: a path on 25 / 25.
+- Suggested (FOR-RESEARCH A111): cut only the store's own slt_exit_<mc>; refuse when the forward walk holds a FUSABLE op
+  (or re-walk after compute_fusion).
+- STATE OF PLAY (2026-12-22T20:01:25Z): A111 answered. A110 running (cmpv, wide main). A109's rerun not started yet.
