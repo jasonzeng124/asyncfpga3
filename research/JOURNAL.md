@@ -20169,3 +20169,17 @@ LOCK refreshed (cluster-research-33829571-1).
 - Decision by measurement (owner 22:37 rule): the generator stays ahead of CVC (~10x, DSP crash). CVC continues as a
   cross-check until its own report.
 LOCK refreshed (cluster-research-33829571-1).
+### progress 01:41 (headline / u8m, Dynamatic's side: **fold64 s2-s4 x4 moved from the local runner to the farm under the cache resume -- dynedge38_u4bc FILED**; the local runs stopped, their state kept)
+- These three runs would have died with this job at 05:31. They had been running locally since 12-21 05:39 under the
+  OLD resume (from 20 / 4 / 4 rows) and had reached 85 / 79 / 68 rows.
+- A replay of the uninterrupted search over those rows (inflight.py; missing runs taken as PASS) gives EDGE 19970 / 17580 /
+  16965. It lacks 33 / 54+ / 146 runs, so the old resume left whole windows unrun, s4's most of all. I stopped the local
+  jobs by process group (the scheduler queue was empty, so nothing restarts them). Their state dirs are intact.
+- dynedge38_u4bc (tasks 2-4, 8 cores, 720 min):
+  - the dynedge38_u8r wrapper around research/data/dynsame/dynedge38_u4b_body.sh, which is dynedge38_u4b.sh's body plus
+    the cache-patch block from dynedge38_u8.sh;
+  - diffs against both are in its header;
+  - local smoke check to run38.sh's start: patch applied, nextpnr 6e5d224472232d5d, manifest and toolchain.sh passed.
+- PREDICTION in the header: each task OK within 1-2 starts, with EDGE at or above the replay values.
+- fold64 has 1 / 1 routes in the v30 headline today; these give its other 3 seeds on Dynamatic's side.
+LOCK refreshed (cluster-research-33829571-1).
