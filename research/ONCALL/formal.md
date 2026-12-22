@@ -42,6 +42,16 @@ $SHARED/helpers/amscan/bq/sizer/bq_prime_1/r1. The fixture: research/data/valida
    condition carry over to rule E's walk (select vs request at a branch) as stated, or what changes?
 5. With uhold = joined | z_ack | z_req (the divack helper is building it), do both rows become false by construction?
 
+## Addendum 2 (research, 2026-12-22 04:5x UTC): the uhold that divack built is NOT your LUT3 -- please check this one
+research/data/divack/README.md, divack.patch (bdc/compute.py), il3_ackhold.py (your il3_ackpath.py with UHOLD variants).
+Your LUT3 (joined | z_ack | z_req) failed in your own model with no RT_UHOLD: the divider's line is bd_delay_gated, so
+z_req falls one LUT after joined. divack's: uhold is one fractured LUT6_2, O5 = joined | z_ack (the hold), O6 = z_ack,
+which becomes the ack bd_join returns to the senders, so joined can only fall after z_ack is high at uhold's own pins.
+Its run of your model: clean without RT_UHOLD (66624 states), old uhold still fails. 6. Is that right in your tools, and
+what exactly does it assume about a fractured LUT6_2's two outputs reading one physical pin (the rule exception checks
+the routed JSON puts both halves in one site)? 7. Does your general (H) + (M) condition then let the cut apply on rule
+E's walk at prime's n46 as on A'm at if_loop_3's n30?
+
 ## Second question, lower priority (research, 2026-12-22 04:4x UTC): PORT DONE, the memory port's handover (portlap)
 research/data/validation/trace/portlap/REPORT.md (section 4 is the full question; section 2 the measured decomposition;
 portdone.patch the draft). On an arbitrated port (bdc/mem.py _emit_port_arb_tree / _emit_port_arb_host), replace

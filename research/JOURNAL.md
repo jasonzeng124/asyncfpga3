@@ -20537,3 +20537,28 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - research/cluster/requests/ruleval_v8.sh (175 x 4 cores, time 240), body rv8_task.sh; the local task's result and
   task lines in research/data/speed/rule/rulefast8/local_task5_*.txt. ruleval_v3 stays filed (it separates v3 from c if
   v8 DIFFERS). Both wait behind the 250-task account limit.
+### progress 04:37 (validation flow work: **divack -- the divider's ack race made structural, and the A'm / E exception that follows from it, prepared and checked; if_loop_3 s1 x2 through the flow with it: mux3 at 6 links (v30: 441), bound by A'm on a ~2 ns real path; the flow's result, corners and draws NOT yet in**; research/data/divack/)
+- formal's LUT3 option (joined | z_ack | z_req) is NOT race-free in today's build: the divider's line is bd_delay_gated,
+  so z_req falls one LUT after joined; formal's own interleaving model fails with it and no RT_UHOLD. divack's fix: uhold
+  becomes one fractured LUT6_2, O5 = joined | z_ack (the hold, the same function) and O6 = z_ack, now the ack bd_join
+  returns to the senders: both halves read the same physical pins, so joined can fall only after z_ack is already high
+  at uhold's own pin. Model (formal's, only the uhold changed): clean with no RT_UHOLD (66624 states, no deadlock, the
+  link cycles), still needs rule H and the divider's rule A; the old uhold still fails. Untrusted Python, not Lean.
+- Kept: enable chain, operand hold (the senders' ack one LUT later: their hold only grows), return to zero, rule A on
+  the route, one LUT site; bdc/test_compute.py's divider cases pass.
+- Exception (corner_audit.py, as a patch: memo key): on every longest walk from a link's C node (A', A'm and rule E),
+  L's ack arcs into <unit>.uhold$LUT5 are cut only if every ack site in L's latch cone is such a half, nothing outside
+  L reads the ack but the two halves, the routed JSON puts both halves in one site, and rule H at L >= 0. Negative
+  controls: old uhold refused on if_loop_3 (mux3 data 105109 ps unchanged) and prime (157 rule E margins = CA_ACKCUT=0);
+  new uhold cut (data 2155 ps); the same route with the halves hand-moved to two slices refused (107377 ps).
+  CA_ACKCUT=0 exists as the control only; if adopted it is a fix, not a knob.
+- Emission: 9 of 162 fixtures change: digitdiv, digitsum, divmods, divmodu, test_divui, if_loop_3 (both copies), prime,
+  expint; 110 identical, 43 refused by both, none newly refused.
+- Flow (private committed worktree a64f373787, npnr 8eb763d9512916cd): rounds 1-3 (r4 running) -- uhold halves in one
+  site; mux3 6 links (A'm on the ~2 ns path formal predicted at 1.9-2.2); the divider's line 409, its own rule A (v30
+  406). A line got shorter, so per CLAUDE.md nothing is claimed before status / EQUIVALENT / rule / audits, the slow AND
+  fast corner GLS and the gate's draws with scatter; the helper's watcher copies the flow's output to
+  $SHARED/helpers/divack/flow_out_il3_s1/ (lost if unfinished at 05:31; REPORT.md STATE has the rerun).
+- A/B prepared, NOT filed (body not run locally): 7 kernels x s1-4 + 7 ctl = 35 tasks; PREDICTION (written before any arm
+  result; prime's after amscan's evidence): if_loop_3 0.30, prime 0.65, the five headline dividers 1.00.
+- To formal (added to ONCALL): check divack's LUT6_2 uhold, not the LUT3; the fractured-LUT same-pin assumption it rests on.
