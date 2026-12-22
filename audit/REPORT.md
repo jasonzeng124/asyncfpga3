@@ -9,8 +9,8 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
 Evidence under audit/t270/ (so/: mine; sweepA/, sweepB/, a110/, divack3/: helpers' work, checked by me before it goes in a row).
 
 **Status (INTERIM, 2026-12-22 23:1x UTC).** Items 1 (A110) and 2 (storeonly) answered below: no REFUTED row; 1f
-OVERSTATED as a complete acceptance test (it is necessary, and the census adds what it lacks). Item 0 part A (the safety chain) below;
-part B (published figures) and item 3 are running on helpers; items 4 + 5 on a helper since 23:1x (my apply check of the chain at 08a7630309: audit/t270/chain/).
+OVERSTATED as a complete acceptance test (it is necessary, and the census adds what it lacks). Item 0 parts A (the safety chain) and B (published
+figures) below, with a bottom line; item 3 and the SLOW_MAX hang's cause are running on helpers; items 4 + 5 on a helper since 23:1x (my apply check of the chain at 08a7630309: audit/t270/chain/).
 
 | # | claim / question | verdict | evidence / note |
 |---|---|---|---|
@@ -41,6 +41,43 @@ matter most. I re-read S1, S6, S9, S10 and S13 in the code and in the farm recor
 | 0A6 | rule E's launch search: cells/verify/skew.py:1238-1300 (`cand[:4]`) | rule E evaluates the 4 nearest candidate launches (plus added C nodes) | PARTLY (a search limit, no proof) | Read by me: the code's own comment records the limit hiding a launch once (isprime ucond_br16, 2026-10-26); launches past index 4 are argued to be laps, not checked. |
 | 0A7 | the draw model itself (research/tools/corner/bench_gate_m50.sh:27-50) | die band uniform on [0.20, 0.31], within-die N(0, 0.126) per pip; every number from one board | UNBOUNDED across dies | One board; its measured LUT band moved 0.21 -> 0.29 between sessions, between prjxray's fast-corner max and slow-corner min (helper). |
 | 0A8 | others | race_mc (z >= 4.5 over 20 000 points of the one-die model): coded to decide but never binds in v30 (weakest z 9.24). race_kappa 0.13 (static, per corner, ratio 1.30): binds at exactly 0.130; covers only race_find's one pattern; the threshold was fitted on formal's 32 races. C-element return gate (ceret_gate.py): static, FAST_MIN only, 0.772 / 1.155; after 2 re-seeds the last route ships anyway (0 times in the farm sets). Trims (auto_size.sh:478-500): the rule's own proposal, applied by LUT INIT and re-checked by the rule; not GLS (corrects my 23:0x journal note). Bits / trims / board rebuilds: static, BOUNDED. GLS runt model: decides nothing shipped (0 pulses < 150 ps in 2 064 passing draws). Arbiter metastability: unbounded by the "trust the arbiter" decision. | mixed | sweepA/README.md rows S7, S8, S11-S19. Not checked: whether the rule's constraint set is complete; how many arcs fall back to nextpnr's number or are charged 0 (S16). |
+
+### Item 0, the assumption sweep: part B, the published figures and the flow decisions
+
+Helper sweepB's 27-row table: audit/t270/sweepB/README.md (scripts, outputs beside it). I re-did the checks marked
+"checked by me". "23:16" = already named by the afpga session's ten-reviewer section of research/PROGRAM.md (63d7690199,
+23:16 UTC, posted while this sweep ran); "NEW" = not named there.
+
+| # | place | what samples or compares | grade | evidence / note |
+|---|---|---|---|---|
+| 0B1 | nextpnr's period as the "SLOW_MAX" figure (headline38 dyn_smax.tsv nextpnr_ps; the "shipped" column; the 22:38 plan's SLOW_MAX column) | nextpnr's own timing model against prjxray SLOW_MAX: two delay models, one label | UNBOUNDED as published (NEW) | Checked by me on dyn_smax.tsv (149 OK rows): Dynamatic's own GLS edge at prjxray SLOW_MAX is ABOVE nextpnr's period on 95 / 149 rows (nextpnr's period fails in a SLOW_MAX simulation); dyn_sta at SLOW_MAX / nextpnr: median 1.318 (1.157-1.525). The same-model figure (dyn_sta --band 1.0 on xray.sdf) already exists in edge38.sh's output. |
+| 0B2 | Dynamatic's static period: research/tools/suite/dyn_sta.py:191-199 | captures with no arrival time are skipped silently; registered DSP48E1 (and some RAMB18 pins) have no arcs, so no launch | UNBOUNDED (23:16 names the DSP; NEW: the silent skip, the size, mul_example) | Checked by me: dyn_sta.py:196-197 `if a is None ...: continue`, no count printed for it; xray.sdf of horner s1 (sweepB's a18 rebuild) has 3 DSP48E1 cells with 0 IOPATH and 0 SETUP/HOLD (sweepB/horner_s1_a18_sdf_celltypes.txt). Helper over all 363 Dynamatic sta.txt: ~9.6 unanalysed pins per DSP48E1, 133 routes, 19 of 37 headline kernels. On dyn_smax.tsv the GLS edge is above dyn_sta's own SLOW_MAX period on 5 rows: share_test_2 and mul_example (checked by me). No clock skew, uncertainty or hold check either (dyn_sta.py:15-18). The STA is too short exactly where Dynamatic multiplies: this favours Dynamatic. |
+| 0B3 | the toolchain per side (every ours row: npnr_a18 8eb763d9512916cd; every Dynamatic row: the image 6e5d224472232d5d) | two nextpnr binaries; ours prices LUT input pins and re-places | UNBOUNDED in research (23:16 estimated 5-10 %; MEASURED here) | Helper rebuilt 64 Dynamatic routes (16 kernels x 4 seeds, rolled form, measured band only) with research's build38.sh under both binaries; the image binary reproduces the farm's STA exactly (4 / 4). a18 / image STA period: geomean 0.914 (0.848-0.981), shorter on 60 / 64 (sweepB/out_a18_vs_image.txt). So ours / Dynamatic would move about +9 % against us. NOT checked: GLS of the a18 routes, whether a18's async patches are safe on a clocked netlist, x4 / x8 forms, SLOW_MAX. |
+| 0B4 | the kernel set (37 headline kernels = those with a per-iteration ratio in flow v10; the flow was tuned on them) | a sample of kernels, selected and tuned on | PARTLY (23:16 names "every kernel a row"; NEW: the size) | The 13 validation kernels give 1.741 (research/data/validation/README.md:222, checked) against the headline's 0.829; their PREDICTION was 0.90 (0.75-1.05). Kernel-resampling intervals do not overlap: 0.66-0.92 against 1.28-2.44 (helper, sweepB/out_seed_scatter_val.txt). 21 suite kernels are never timed. The largest effect on any published figure. |
+| 0B5 | the A/B adoption rule "no kernel's 4-seed geomean above 1.03" (ffmem, memtree, ifconv, divack, storeonly, ...) | 4 seeds against a 3 % threshold | UNBOUNDED (NEW) | Per-seed noise sd(log arm/ctl) 4.35 % (ffm_ab2, 53 rows, 14 kernels) and 4.29 % (divack_ab). Checked by me (arithmetic): SE of a 4-seed geomean 2.2 %; P(a null kernel > 1.03) = 0.088; P(any of 16 null kernels > 1.03) = 0.77; a true +6 % regression passes about 10 % of the time. So the rule both refuses good changes and passes bad ones by chance; 9 of 23 x8 per-seed adoptions sat within 2 sd of the noise (helper). |
+| 0B6 | the form choice (Dynamatic forced onto the form our flow picked; per (kernel, seed) on the reported vectors) | form-matched, in-sample | PARTLY (23:16) | Dynamatic at its own faster form: 0.782 -> 0.825 on the edge headline (+5.5 %). u8m's adoption: ours x0.981, Dynamatic form-matched x1.041; at Dynamatic's faster form the move is -1.9 %, short of rule (3)'s 3 % (helper, out_u8m_decompose.txt). |
+| 0B7 | one die, one corner, one Dynamatic kernel on silicon | the measured band (one board) against SLOW_MAX; Dynamatic's model error known on collatz only | PARTLY (NEW: the "typical silicon" column is unlike) | Band -> SLOW_MAX moves ours / Dynamatic by -7 % on the geomean, > 10 % on 10 kernels (out_corner_ratio.txt). On collatz, Dynamatic's silicon runs 1.32-1.49x faster than its band STA, while ours is within 1-2 % of our band GLS: a band-STA vs band-GLS "typical silicon" column compares a pessimistic model with a calibrated one. Board checks count 12 ns host cycles and cannot check a kernel-only window. |
+| 0B8 | past adoptions measured on bench-inclusive, 12 ns-rounded per-call time; 6 kernels rest on one call; validation calls of 2-7 cycles | call overhead and rounding decide those rows | PARTLY (NEW) | sweepB rows S2, S6 (out_callset_shares.txt). The owner's 22:34 kernel window removes the rounding for new figures; the adoptions already made were not re-judged. |
+| 0B9 | area columns (22:47 asks for them) | Dynamatic's yosys LUTs of the whole top against our routed kernel LUTs | UNBOUNDED until defined (NEW) | Counted at different stages and scopes (sweepB C9). Fix before the area column is published. |
+| 0B10 | bounded | | BOUNDED | Dynamatic's cycle counts = the Verilog simulation (112 / 112 files); the call-set file is the same on both sides (38 / 38); dyn_sta drops no pins for combinational loops (0 / 363); seed scatter moves the headline geomean +-1 % (0.773-0.790). |
+
+**sta's AUDIT_ASK.md** (the static method, matched margin, re-based table): not posted as of 23:31 UTC (origin/claude/research
+63d7690199). To be audited when it is.
+
+**Item 0, bottom line (INTERIM).**
+- **Samples that decide what ships:** 4 random GLS draws are the only gate (0A1). The vectors do not reach the long carry
+  paths (0A5). The draw model and the rule's guards come from one board (0A2, 0A7).
+- **Unlike comparisons in the figures, on top of the owner's two (edges, the bench's 36 ns):**
+  - nextpnr's period labelled SLOW_MAX (0B1);
+  - DSP timing on both sides: Dynamatic's registered DSPs have no arcs (0B2), and our combinational DSPs get a per-bus
+    spread at the LUTs' band (0A3);
+  - two nextpnr binaries (0B3);
+  - a tuned kernel set (0B4);
+  - an A/B rule below its own noise (0B5);
+  - band STA against band GLS as "typical silicon" (0B7);
+  - area at different stages (0B9).
+- **A check that runs and is never read:** the SLOW_MAX GLS on every route (0A4). It shows a 12 / 12 hang on a route v27
+  shipped. The cause is being found.
 
 ## ON CALL 2026-12-22 (3): rule E's guard in the flow vs skew.py's GUARD_LO / GUARD_HI (T269; answers research/ONCALL/audit.md item 6, added by research 10:34 UTC at 1f67459033; research HEAD 4c3a1e07df, cluster 3ed839c418)
 

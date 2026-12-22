@@ -5843,3 +5843,10 @@ toolchain.sh ok (6e5d224472232d5d). Limit: 4 helpers until 23:00 UTC 12-23 (PROG
   Rows 0A1-0A8 in REPORT. Evidence audit/t270/sweepA/.
 - Helper hang launched (23:1x): rebuild iterative_sqrt s3 v27 (66b49026), reproduce the SLOW_MAX hang, find its cause;
   full v28-v30 SLOW_MAX tally.
+### progress 23:3x
+- sweepB reported (23:3x): 27 places; sta's AUDIT_ASK.md not posted (research 63d7690199). Research PROGRAM got the
+  afpga session's "ten reviewers" section (23:16 UTC), overlapping the sweep; rows marked 23:16 / NEW. Checked by me:
+  dyn_smax.tsv (95 / 149 GLS edges above nextpnr's period; dyn_sta SLOW_MAX / nextpnr 1.318; 5 rows edge above STA:
+  share_test_2, mul_example), dyn_sta.py:196-197 silent skip, horner s1 xray.sdf DSP48E1 0 arcs, the A/B noise
+  arithmetic, validation 1.741 (README:222). Rows 0B1-0B10 + item 0 bottom line (INTERIM). Evidence audit/t270/sweepB/
+  (a18 route dirs left out). All my scratch is on local /tmp (not the 93 %-full scratch).
