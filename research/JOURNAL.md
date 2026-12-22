@@ -20777,3 +20777,15 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   iterative_division s3, sqrtsub s1 / s4). Each NO-CHECK has one run the generator refused at run time because bs[1]
   is x, the DONE/HANG merge that gen_s6 models. 0 differ.
 - Usage 71 % at 08:1x UTC (6 points under an even pace).
+
+### progress 08:18 (correction to 03:17's "not yet explained": **ffm's if_loop_3 gain is the PREDICTED mechanism**, measured in the cycle report)
+- research/data/ffmem/README.md PREDICTION (02:29, before any arm result): if_loop_3 0.55 (0.45-0.70), because mux3's
+  120 ns line is crossed once instead of twice. Measured on s1 / s4: 0.553 / 0.591. cyc_0.txt (round 0): v30's critical
+  cycle has umux3's chain at 882 elements (UMUX3 441, rise and fall), while the arm's has 453 (UMUX3 452, rise only).
+  Sizes are otherwise nearly the same (119 lines, totals 1112 vs 1131). P_meas 249868 -> 133661 ps.
+- Prediction against measurement so far: the 37's kernels 0.99 (0.97-1.02) vs measured 0.97-1.02, a hit. The
+  test_memory_* kernels 0.92 (0.80-1.01) vs measured 1.000 / 1.024 / 0.994, a miss: their link falls do not sit
+  between serial accesses as assumed. countnegative 0.99 (0.95-1.02) vs measured 1.013, a hit.
+- Told divack and ifab: once ffm lands, their arms at HEAD include it. So their A/Bs must pair with same-checkout ctl
+  tasks, not v30's records, on every kernel ffm changes (if_loop_3 at least), and restate their predictions against
+  that control. divack's UMUX3 cut overlaps ffm's gain on the same line.
