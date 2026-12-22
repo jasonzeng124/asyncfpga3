@@ -30,6 +30,9 @@ covers TOKLINK at any depth, latches on any of the chain's links, and OPLINK.
 * `storeLast_noSwapDep`: for a chain whose only store is its last accessor (L .. L S), `NoSwapDep` is exactly "no
   read-after-write across iterations" from the store to any load (`NoRAWLast`). So `loads_sequential_storeLast` and
   `final_sequential_storeLast`: L .. L S is sound under no-RAW across iterations, the premise an LS pair needs.
+* `loadsFirst_noSwapDep`: wider, for a chain with every load before every store (L .. L S .. S, any number of
+  stores): Dynamatic's marks (`DynNoDeps`: no RAW, no WAW) give `NoSwapDep`; so `loads_sequential_loadsFirst` /
+  `final_sequential_loadsFirst`.
 * Two ports (the store on RAM port B, the loads on port A; `Acc2`): `store_after_earlier_loads` — under the chain, the
   store of iteration j starts after every load of iterations k ≤ j has finished, so with `NoRAWLast2` no load overlaps
   a store to its word at the RAM (`no_collision_storeLast`).
@@ -37,7 +40,7 @@ covers TOKLINK at any depth, latches on any of the chain's links, and OPLINK.
 **Negative controls** (each a concrete schedule meeting `Kept`):
 * `raw_reorders_chain`: L L S with one read-after-write across iterations: a load reads the old word while the
   sequential program reads the stored one. The no-RAW premise is needed.
-* `war_storeNotLast`: L S L (the store NOT last) with no RAW and no WAW at any distance (`DynNoDeps`: all that
+* `war_storeNotLast`: L S L (a load after the store: neither StoreLast nor LoadsFirst) with no RAW and no WAW at any distance (`DynNoDeps`: all that
   Dynamatic's `handshake.deps` records; it does not record write-after-read), yet the trailing load of iteration 0 reads
   the word the store of iteration 1 writes. So Dynamatic's marks do not vouch for a chain with a load after its store;
   "the store is last" is a structural condition bdc has to check itself.
@@ -272,6 +275,43 @@ theorem final_sequential_storeLast (A : Acc) (h : A.Kept) (hs : StoreLast A) (hr
     (init : Nat → Nat) (N x v : Nat) : Final A init N x v ↔ SeqFinal A init N x v :=
   final_sequential A h (storeLast_noSwapDep A hs hr) init N x v
 
+/-! ## The wider shape: every load of the block before every store (L .. L S .. S), under Dynamatic's marks -/
+
+/-- Once the chain has reached a store, every later accessor is a store: no load after a store. -/
+def LoadsFirst (A : Acc) : Prop := ∀ q p, q < p → p < A.n → A.st q = true → A.st p = true
+
+/-- What Dynamatic's `handshake.deps` records (RAW and WAW, at every distance; include/dynamatic/Support/
+MemoryDependency.h: "destination op of RAW and WAW dependencies"), absent: no store writes a word a load after it in
+program order reads, and no two distinct stores write one word. It does not record write-after-read. -/
+def DynNoDeps (A : Acc) : Prop :=
+  (∀ p j q k, p < A.n → q < A.n → A.st p = true → A.st q = false → A.pos p j < A.pos q k → A.a p j ≠ A.a q k) ∧
+  (∀ p j q k, p < A.n → q < A.n → A.st p = true → A.st q = true → ¬ (p = q ∧ j = k) → A.a p j ≠ A.a q k)
+
+/-- **With no load after a store, Dynamatic's marks give `NoSwapDep`.** So any chain L .. L S .. S (any number of
+stores, all after the loads) is sound on one arbitrated port when every accessor is MC with no deps. -/
+theorem loadsFirst_noSwapDep (A : Acc) (hl : LoadsFirst A) (hd : DynNoDeps A) : NoSwapDep A := by
+  intro p q j k hp hqp hjk hst
+  have hq : q < A.n := by omega
+  cases hsq : A.st q with
+  | true =>
+    have hsp : A.st p = true := hl q p hqp hp hsq
+    exact hd.2 p j q k hp hq hsp hsq (fun ⟨e, _⟩ => by omega)
+  | false =>
+    have hsp : A.st p = true := by
+      rcases hst with h | h
+      · exact h
+      · rw [hsq] at h; exact absurd h Bool.false_ne_true
+    exact hd.1 p j q k hp hq hsp hsq (pos_lt_of_iter A p q j k hp hjk)
+
+theorem loads_sequential_loadsFirst (A : Acc) (h : A.Kept) (hl : LoadsFirst A) (hd : DynNoDeps A)
+    (init : Nat → Nat) (q k v : Nat) (hq : q < A.n) (hlq : A.st q = false) :
+    Reads A init q k v ↔ SeqReads A init q k v :=
+  loads_sequential A h (loadsFirst_noSwapDep A hl hd) init q k v hq hlq
+
+theorem final_sequential_loadsFirst (A : Acc) (h : A.Kept) (hl : LoadsFirst A) (hd : DynNoDeps A)
+    (init : Nat → Nat) (N x v : Nat) : Final A init N x v ↔ SeqFinal A init N x v :=
+  final_sequential A h (loadsFirst_noSwapDep A hl hd) init N x v
+
 /-! ## Two ports: the loads on RAM port A, the store on port B (no arbiter between them) -/
 
 /-- Access intervals: accessor p of iteration k occupies its port on `[s p k, e p k]`. -/
@@ -363,11 +403,6 @@ theorem raw_reorders_chain :
     · simp at hsp'
     · omega
 
-/-- What Dynamatic's `handshake.deps` records (RAW and WAW, at every distance, MemoryDependency.h): none here. -/
-def DynNoDeps (A : Acc) : Prop :=
-  (∀ p j q k, p < A.n → q < A.n → A.st p = true → A.st q = false → A.pos p j < A.pos q k → A.a p j ≠ A.a q k) ∧
-  (∀ p j q k, p < A.n → q < A.n → A.st p = true → A.st q = true → ¬ (p = q ∧ j = k) → A.a p j ≠ A.a q k)
-
 /-- L S L: load 0 reads word 1, the store of iteration k writes word 2k (value 7), the trailing load of iteration k
 reads word 2k + 2 (a write-after-read at distance 1 against the next iteration's store). Steps 10k, 10k + 1,
 10k + 15: the store of iteration 1 (step 11) passes the trailing load of iteration 0 (step 15). -/
@@ -385,9 +420,9 @@ theorem ceWAR_kept : ceWAR.Kept := by
     rcases (show q = 0 ∨ q = 1 ∨ q = 2 by omega) with rfl | rfl | rfl <;> simp at he ⊢ <;> omega
 
 theorem war_storeNotLast :
-    ceWAR.Kept ∧ DynNoDeps ceWAR ∧ ¬ StoreLast ceWAR ∧
+    ceWAR.Kept ∧ DynNoDeps ceWAR ∧ ¬ StoreLast ceWAR ∧ ¬ LoadsFirst ceWAR ∧
     Reads ceWAR (fun _ => 0) 2 0 7 ∧ ¬ SeqReads ceWAR (fun _ => 0) 2 0 7 ∧ SeqReads ceWAR (fun _ => 0) 2 0 0 := by
-  refine ⟨ceWAR_kept, ⟨?_, ?_⟩, ?_, ?_, ?_, ?_⟩
+  refine ⟨ceWAR_kept, ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
   · intro p j q k hp hq hsp hsq hpos ha
     simp only [ceWAR, Acc.pos] at *
     rcases (show p = 0 ∨ p = 1 ∨ p = 2 by omega) with rfl | rfl | rfl <;> simp at hsp
@@ -398,6 +433,7 @@ theorem war_storeNotLast :
     rcases (show q = 0 ∨ q = 1 ∨ q = 2 by omega) with rfl | rfl | rfl <;> simp at hsq ha
     exact hne ⟨rfl, by omega⟩
   · intro hs; have := (hs 1 (by decide)).1 (by decide); simp [ceWAR] at this
+  · intro hl; have := hl 1 2 (by decide) (by decide) (by decide); simp [ceWAR] at this
   · refine Or.inl ⟨1, 1, by decide, by decide, rfl, by decide, fun p' j' hp' hsp' ha' hlt' => ?_, rfl⟩
     simp only [ceWAR] at hp' hsp' ha' hlt' ⊢
     rcases (show p' = 0 ∨ p' = 1 ∨ p' = 2 by omega) with rfl | rfl | rfl

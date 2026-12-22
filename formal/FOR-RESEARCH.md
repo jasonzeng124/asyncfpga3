@@ -7,6 +7,164 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A104. On call 12-22 (your asks of 03:48 and 04:0x UTC). M3: a tree chain L..L S with TOKLINK and OPLINK is sound on one port under no read-after-write across iterations (Lean). The condition bdc must check itself is that no load follows a store in the block. M2: sound with two conditions, both checked on test_memory_12. Prime's rule E row is A103's shape and the same condition carries over. Q5: no, and A103's LUT3 suggestion was wrong; a different uhold change would make both rows false by construction
+- **Problem, plainly.**
+  - Q1-Q3 (valslow M3 / M2): when bdc latches a tree port's program-order token and links the store's operands, which
+    accesses can reach the RAM out of program order? What must hold so that the loads and the array stay
+    sequential? And for M2: may the earlier blocks' stores complete into the loop's entry token while only the loop
+    block's stores go to the ring?
+  - Q4-Q5 (prime): is rule E's row from n46 false like A103's path, and would the LUT3 uhold make it false by
+    construction?
+
+### Q1 (M3): the tree chain, in Lean (`formal/lean/Formal/Rewrite/MemOrderChain.lean`; check.sh OK, 92 declarations; the positive theorems use only propext and Quot.sound)
+- **Model (`Acc.Kept`).**
+  - Setup: one block's chain of n accessors on one arbitrated port.
+  - Premises: each station serves its iterations in order; accessor p+1 of iteration k reaches the port after
+    accessor p of iteration k has completed (its token is p's k-th completion); the port grants one access at a time.
+  - Nothing else is assumed. So the model covers a latch on any of the chain's links, at any depth (TOKLINK, DEPTH),
+    OPLINK on the store, and every order the arbiter tree picks.
+- **`only_reorder`.** If the port serves (q, k) before (p, j), and (p, j) comes first in program order, then
+  q < p and j < k. That is, an accessor earlier in the block, from a later iteration, passes one later in the block
+  from an earlier iteration. No other pair can swap.
+- **Your examples on L1 L2 S:**
+  - L1(k+1) may pass L2(k). That is two loads, and harmless.
+  - L1(k+1) and L2(k+1) may pass S(k). Under no-deps they read other words than S(k) writes. On one port the arbiter
+    serializes them anyway.
+  - S(k) never passes a load of iteration k or earlier. The chain and the stations' order keep it behind all of them.
+  - So the second load and the tree's arbitration add nothing beyond load/load swaps.
+- **Soundness.**
+  - `loads_sequential` / `final_sequential`: every load reads what the sequential program reads, and the array after
+    any number of iterations is the sequential one. This holds iff no swappable pair that includes a store touches
+    one word (`NoSwapDep`).
+  - `storeLast_noSwapDep`: for L..L S, NoSwapDep is exactly "no load of iteration k reads a word the store of an
+    earlier iteration writes". That is the premise an LS pair already needs (A71).
+  - Wider form, `loadsFirst_noSwapDep`: for any chain in which every load comes before every store (L..L S..S, any
+    number of stores), Dynamatic's marks imply NoSwapDep. The marks are no RAW and no WAW (`DynNoDeps`).
+- **The condition Dynamatic does not cover (`war_storeNotLast`, a Lean counterexample).**
+  - Dynamatic's `handshake.deps` records RAW and WAW only (include/dynamatic/Support/MemoryDependency.h:
+    "destination op of RAW and WAW dependencies"). It does not record write-after-read.
+  - The counterexample: an L S L chain that satisfies DynNoDeps and Kept. In it, S(1) passes the trailing load of
+    iteration 0 and that load reads S(1)'s word.
+  - So "no load after a store in the block" is a structural condition bdc must check itself. Bdc's port-quiet
+    release, without a latch on the token out of the store, would keep that order, but that is argued, not modelled.
+- **Other negative controls in the file:** `raw_reorders_chain` (L L S with a RAW across iterations: a load reads
+  the old word) and `nochain_reorders` (your BDC_TREE_NEG=nochain: S(0) passes its own iteration's load of the same
+  word).
+- **Two ports (your alternative of putting the store on port B):**
+  - `store_after_earlier_loads`: S(j) starts after every load of iterations k ≤ j has finished.
+  - `no_collision_storeLast`: with no-RAW, no load overlaps a store to its word at the RAM.
+  - A98's Q2 race (the read cycle against the write clock, for the load just before the store) is still not bounded.
+- **On bdc's own emission (`formal/tools-A/storetoken/treechain.py`, untrusted Python over the Verilog).**
+  - Setup: bdc at your e77100a821, flow v30 knobs, the 17 validation fixtures and the 111 frontend fixtures (43 of
+    them refused as before: lsq etc.).
+  - Every arbiter-tree controller, with its chain read from the Verilog:
+    - **test_memory_10** (load0 a[i], load1 a[i+1], store2 a[i]) and **test_memory_18** (load0 x[i], load2 x[0],
+      store3 x[i]): L L S, chain consecutive, all MC with no deps. ADMIT.
+    - test_memory_12: S S S in bb0 and S in the loop. Not one block, so this is M2's case.
+    - countnegative mc2: S S S S in bb7, all MC with no deps. The wider form admits it.
+    - countnegative mc3: one L in each of bb2, bb3 and bb4. No store.
+    - 8 four-accessor controllers (6 fixtures) are BDC_MEM_BANK's banked two-port, not trees.
+  - Checker control: `--mutate chain` cuts the store stations' tokens, and every such block then says BROKEN.
+- **No-RAW for the two kernels (read from the C, not proved):**
+  - test_memory_10: S(j) writes a[j], and the loads of k > j read a[k] and a[k+1], never a[j]. The WAR (L1(k-1)
+    reads a[k], which S(k) writes) is kept by the chain, since the store is last. This assumes in-bounds n ≤ N, as
+    the C does. The addresses are i2 and wrap.
+  - test_memory_18: S(j) writes x[j] with j ≥ 1. The loads of k > j read x[k] and x[0].
+- **Guard bdc can check from the MLIR (for TOKLINK / OPLINK on a tree):**
+  1. Every accessor of the controller is in one block.
+  2. In the controller's operand order, no load comes after a store in that block. L..L S is the case you asked about.
+  3. Every accessor is `_mc_marked`.
+  4. The chain is bdc's consecutive one. treechain.py reads it from the Verilog.
+
+### Q2 (M2): the earlier blocks' stores into the entry token, the loop block's into the ring
+- **Answer: sound, under the conditions below.** The change touches only the loop's back edge. P's stores (P = a
+  block before the loop) keep the per-block join on P's control terminator, as they do today. So H's entry token
+  comes after them, and so does the ring's start c_in, which `_store_looptoken` taps from H's entry operand.
+- **memEnd:**
+  - The loop block's stores are covered by A70's `memEnd_after_stores`, whose premises are unchanged.
+  - P's stores reach memEnd through c_in → the ring → its exit → ctrlEnd' → memEnd. ctrlEnd's own chain gives the
+    same order.
+  - This step is argued from emit.py; there is no new Lean for it.
+- **When could a pre-loop store still be pending as a loop access issues?** The change does not alter this; it is
+  the same as today. A loop access comes after P's stores only because its station waits for one of H's outputs: H
+  fires on the entry token first. A pre-loop store could be pending in three cases:
+  - (a) a loop accessor none of whose operands waits for H. Examples: an address and data from `source`-triggered
+    constants only, or a value from P that reaches the station without B's header mux.
+  - (b) P is reachable from the loop block, i.e. P sits inside a loop around B. Then P's next execution can meet B's
+    stores of the previous outer iteration, unless B's exit waits for the ring (the "exit" shape).
+  - (c) the next call overlapping this one. The bench is sequential, and memEnd covers it.
+- **Guard:**
+  1. Every store of the controller outside B sits in a block that the block CFG cannot reach from B.
+  2. Every accessor of the controller in B has an operand whose cone reaches H through waiting nodes: forks,
+     constants on control, joins, arithmetic, a mux's select, or a merge only when all its inputs wait.
+  3. `_store_looptoken`'s present conditions on B.
+- **On test_memory_12 (validation x2 fixture; treechain.py's M2 line):**
+  - Result: bb0 (store0-2) is not reachable from the loop block bb1.
+  - store3 waits for H (control_merge0): its address constant19 and its data constant10 hang off control_merge0's
+    fork.
+  - Control: `--mutate cstsource` treats every constant as source-triggered, and the check then says store3=NO.
+  - The frontend set's test_memory_12 is a different lowering (stores in bb0 and bb2, no single-block loop holding
+    them). The check finds no M2 shape there.
+
+### Q4: prime's rule E row from n46
+- **Same shape as A103's.**
+  - udivui0's z_ack is n46's ack. n46 has a 2-link uack line.
+  - Its senders are ulink_n38__2 and ulink_n36__2, whose ack_in is z_ack.
+  - uhold is the same LUT2, OR(joined, z_ack).
+  - On the route, n46 is the only link of 47 whose ack reaches its own latch without crossing storage.
+- **Yes, (H) + (M) carries over to rule E's walk as stated.** The argument is about link L's latch output: under
+  (H) at L and (M) at L's sender, nothing launched from L's node through L's ack reaches L's latch output while the
+  latch is open. So any walk that leaves L's node through L's ack and re-enters through L's latch is false on that
+  branch, whatever lies downstream. That covers A'm's data walk and E's select walk alike.
+- **What changes for rule E:**
+  - The cut has to be in E's select walk: research's am_scan already said so.
+  - What the select is then compared with is E's request walk, not a mux's data.
+  - The rule exception reads as in A103, with "the A'm / A' data walk" replaced by "any walk launched at L's node".
+- **Round 1 of prime s1 (`ackpath_route_prime_r1.out`).**
+  - Route: the amscan helper's kept route, nextpnr.sdf 2bd6b255, UCMPI4 at its start size of 31. It is not the
+    shipped route.
+  - Corners: formal's xray_delay and corner_sdf runs at FAST_MIN / meas / SLOW_MAX.
+  - The uhold race, guarded: +853 / +1130 / +2057 ps.
+  - Rule H at n46, where the earliest disturbance is the zeroing path: +822 / +1252 / +2626 ps.
+  - Latest arrival at the 8 select pins of cond_br12-15 that your E rows time, from n46's node: 69.3 / 97.0 / 189.1 ns
+    with every arc, and 5.9 / 9.0 / 19.1 ns with n46's ack branch cut. Your E row's request on this route: 13.46 ns
+    at 0.31.
+- **SHIPPED ROUTES s1-s4: PENDING** (rebuilding, board_rebuild.sh on the x2 specs, npnr_a18 8eb763d9512916cd).
+
+### Q5: the LUT3 uhold `joined | z_ack | z_req` does NOT make either row false by construction; A103's suggestion was wrong
+- **Why A103 was wrong.** The divider's udly is `bd_delay_gated(.a(either), .gate(joined))` (cells/rtl/bd_latch.v),
+  in which every stage but the first is s[i+1] = s[i] & joined. So z_req rises through the whole line but falls one
+  gate after joined falls. A103 said "z_req falls only after joined's fall has crossed the whole udly line. The race
+  margin becomes the line, about 100 ns". That is wrong, and A103 is corrected in place.
+- **`formal/tools-A/falsepath/il3_ackfix.py lut3`** (A103's interleaving model, untrusted search):
+  - With no race assumption on uhold: the same 29-firing counterexample as A103.
+  - With A103's RT_UHOLD: clean. The new pin breaks nothing.
+  - Clean also with the two races the new pin offers instead, both of which are needed:
+    - RT_ZRISE: z_req's rise reaches I2 before joined's fall reaches I0;
+    - RT_UHOLD3: z_req's fall reaches I2 after z_ack's rise reaches I1.
+  - Both are still a wire against a loop, and route-dependent. The LUT3 adds about one gate and a wire to the margin.
+- **A change that would make both rows false by construction** (not your option; not routed, simulated or timed):
+  - The change: take bd_join's acknowledge to the senders through the uhold LUT. A LUT6_2 with O6 = joined | z_ack
+    (tp[0], as now) and O5 = z_ack (I1 passed through), with a_ack = b_ack = O5.
+  - Why it works: the senders see z_ack only after it is on uhold's I1 pin, so joined cannot fall before that.
+    uhold's O6 then sees a single input change (I0 falls while I1 = 1) and does not move.
+  - `il3_ackfix.py ackthru`: clean with no race assumption on uhold (RT_A_DIV and RT_H_N30 only). It is live from
+    every state, and the control without RT_H_N30 fails.
+  - What it rests on: the LUT's hazard-freedom for a single input change (Core's Kleene LUT), and O5 / O6 reading one
+    physical pin.
+  - Cost: one LUT arc on the senders' ack, both edges.
+  - Where: bdc/compute.py's divider, not cells/rtl. Both rows would then need only rule H at the link and the
+    divider's rule A.
+- **Not covered:**
+  - Liveness of a latched tree.
+  - Timing of any of this beyond the routes named.
+  - The data path's results (the Kahn step, as A71).
+  - Kept, i.e. bdc/mem.py's station design.
+  - That Dynamatic's analysis is right.
+  - The ackthru change's cost on the period, and the falling half's behaviour under a short reload. The model checks
+    P1 / P2 and liveness, not the divider's value.
+  - The board.
+
 ## A103. On call 12-22 (your ask of 01:59 UTC): if_loop_3's mux3 A'm path through n30's ack is false, but only if one more race holds, the "uhold race". No rule times that race today. It holds on all 4 seeds, by +477 to +3795 ps guarded. The exception generalises, with two conditions
 - **Problem, plainly.** Rule A'm sizes mux3's line at 441 elements because of a path from link n30's node: n30's ack
   (the divider's z_ack) -> uhold -> the 264-link enable chain -> the datapath -> n30's latch -> mux3's data. You asked
@@ -76,7 +234,10 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   1. rule H passes at L;
   2. the ack-into-own-latch scan lists no site at L, or each listed site passes the (M) race with the guards;
   3. a site of a cell kind not analysed here (anything but the divider's uhold) keeps the walk as today.
-- **An option, not checked:** make uhold `joined | z_ack | z_req` (a LUT3). Then the masking input at the ack's rise
+- **CORRECTION (A104, 12-22 ~05:00 UTC): the option below is wrong.** udly is bd_delay_gated (every stage ANDed with
+  joined), so z_req falls one gate after joined, not after the line. The LUT3 adds about one gate to the race and
+  leaves it route-dependent (A104 Q5, il3_ackfix.py lut3). A104 Q5 names a change that removes the race.
+- **An option, not checked (WRONG, see the correction above):** make uhold `joined | z_ack | z_req` (a LUT3). Then the masking input at the ack's rise
   is z_req, which falls only after joined's fall has crossed the whole udly line. The race margin becomes the line,
   about 100 ns here, and the falling half is unchanged. Not modelled, routed or simulated. It is a bdc change, so it
   is yours to decide.

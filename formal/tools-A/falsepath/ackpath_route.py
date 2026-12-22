@@ -34,6 +34,10 @@ ap.add_argument("--link", default="ulink_n30")
 ap.add_argument("--senders", default="ulink_n27,ulink_n28.many.stage[1].u")
 ap.add_argument("--uhold", default="udivsi0.uhold")
 ap.add_argument("--join", default="udivsi0.ujoin")
+ap.add_argument("--peers", default="umux3.udat.", help="section 4: an instance prefix whose LUT output pins are timed "
+                "(default: if_loop_3's mux3 data outputs)")
+ap.add_argument("--peer-pins", default="", help="section 4 instead: these input pins (comma list, relative to --top), "
+                "e.g. a branch's select pins (prime's rule E rows)")
 args = ap.parse_args()
 sys.path.insert(0, str(pathlib.Path(args.repo) / "cells" / "verify"))
 T = importlib.import_module("tighten")
@@ -150,15 +154,25 @@ print("   uack line: %s links" % zn)
 # 4. for scale: the latest data arrival at the mux's data outputs from the link's node, (a) as the walk sees it with
 #    every arc, (b) with the link's own uack line cut (the exception), crossing the link's latch (its outputs are
 #    storage) once.  Peers: the cell's data LUT outputs read from the link's latch (--peers prefix).
-peers_pfx = P + "umux3.udat."
+peers_pfx = P + args.peers
 lat_out = sorted({s for s in stops if inst(s).startswith(P + args.link + ".lat.")})
-peers = sorted({p for p in edges if T.is_output(p) and inst(p).startswith(peers_pfx)})
+if args.peer_pins:
+    peers = sorted(P + x for x in args.peer_pins.split(","))
+    peers_pfx = "the pins " + args.peer_pins + " "
+else:
+    peers = sorted({p for p in edges if T.is_output(p) and inst(p).startswith(peers_pfx)})
+# the cut: the node's uack line (DACK > 0), or, when the node drives the ack itself (DACK = 0), its arcs into the
+# uhold LUT and into the senders' controllers (the ack's branches into the sender; the request's branches stay)
+cut_to = [P + args.uhold] + [P + x + ".ctl." for x in args.senders.split(",")]
 
 
 def arrival(cut):
     e2 = dict(edges)
     if cut:
-        e2[ctl] = [(d, w) for d, w in edges[ctl] if not inst(d).startswith(P + args.link + ".uack")]
+        if zbase:
+            e2[ctl] = [(d, w) for d, w in edges[ctl] if not inst(d).startswith(P + args.link + ".uack")]
+        else:
+            e2[ctl] = [(d, w) for d, w in edges[ctl] if not any(inst(d) == c or inst(d).startswith(c) for c in cut_to)]
     first = T.walk(e2, ctl, stops, True)
     best = {}
     for p in peers:                                   # combinational from the node (the ack path), if any
@@ -184,5 +198,6 @@ def arrival(cut):
     return max(best.values()) if best else None
 
 
-print("\n4. latest data at %s* from %s's node: every arc %s ps; the node's uack line cut %s ps"
-      % (peers_pfx.replace(P, ""), args.link, arrival(False), arrival(True)))
+print("\n4. latest data at %s* from %s's node: every arc %s ps; the node's %s cut %s ps"
+      % (peers_pfx.replace(P, ""), args.link, arrival(False), "uack line" if zbase else "ack branches into the sender",
+         arrival(True)))

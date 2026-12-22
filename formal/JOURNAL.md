@@ -4904,3 +4904,13 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   LUT3 still has a counterexample with no race assumption; the join's ack taken through uhold's own z_ack pin (LUT6_2
   O5) is clean with none.
 - Running: prime x2 s1-s4 rebuilds (board_rebuild.sh, npnr_a18 8eb763d9512916cd, toolchain.sh OK) for Q4's per-route race.
+### progress 04:44 -- A104 written to FOR-RESEARCH (Q1-Q3, Q5 final; Q4 with prime's round-1 route, shipped s1-s4 pending); A103's LUT3 option corrected in place
+- MemOrderChain.lean: + loadsFirst_noSwapDep (L..L S..S under Dynamatic's RAW/WAW marks); check.sh OK, 92 declarations.
+- treechain.py over 17 validation + 111 frontend fixtures (bdc e77100a821, flow v30 knobs): ADMIT test_memory_10 / 18
+  (L L S); countnegative mc2 S S S S (wider form); test_memory_12 = M2 (bb0 not reachable from bb1; store3 waits for
+  control_merge0); 8 banked controllers are not trees. Controls: --mutate chain BROKEN, --mutate cstsource NO.
+  Outputs in tools-A/storetoken/a104/.
+- Prime round 1 (amscan's kept route, sdf 2bd6b255, not shipped): uhold race +853 / +1130 / +2057 ps guarded; rule H at
+  n46 +822 / +1252 / +2626; cond_br12-15 select from n46's node 69.3 / 97.0 / 189.1 ns, ack branch cut 5.9 / 9.0 /
+  19.1 ns. ackpath_route.py gained --peer-pins and a DACK=0 cut (defaults unchanged).
+- Lean claims: only MemOrderChain (token level). Everything else in A104 is untrusted search or route arithmetic.
