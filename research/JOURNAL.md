@@ -20370,3 +20370,6 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   36c65f86). The 360 I compared with at 03:3x is the edge row's lat_ship, the edge task's re-measure of the ship, a
   different measurement. research/data/ffmem/README.md now pins the denominator to the build task named in each spec's
   header (like with like: the arm reports the same build figure).
+### progress 03:44 (ffm_ab2's local task 69, fill s1 ctl: **the control rebuilds v30's record byte for byte**: sdf 0caa7db2, lat_call_sum_ns 1236, P 19985, as tripcut_a/33, the task fill_s1.spec names)
+- So the ffm_ab2 body's ctl arm reproduces flow v30 on today's checkout (one kernel, one seed); with task 53 (arm, lane at
+  the local patch commit, RFAST in every netlist) both arms of the body are checked locally. The local runs are done.
