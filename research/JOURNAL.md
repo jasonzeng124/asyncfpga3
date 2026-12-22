@@ -21086,3 +21086,20 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - Land only after the switch, gendyn_a/v SAME, pin38_show naming the switch commit, and dynedge38_u4bc task 4 and
   val_dyn_pr2 (old pin, running) done.
 - Running (7): gen_vcd, rule_dict, ackscan, gen_x7, prefetch, storeonly, exitmerge.
+
+### progress 11:45 (gen_vcd done: the full-stack dump runs on the generator with the same output as vvp, held; fofall launched)
+- research/data/speed/held/gen_vcd.patch: fullstack_dump.sh, its whole_dump.sh and corner/fullstack_bands.sh now run the
+  generator, with no vvp and no switch. On 7 judged routes (x2, x4, x8 with DSP48E1, p8, mul_example, gather,
+  test_memory_12; sdf/fasm = the reference) against HEAD's vvp:
+  - run.log is identical, dump.vcd is identical per variable, and all 24-30 reader outputs per route are identical.
+  - Same under the flow knobs (DUMP_FIELD=min, bands, plusargs, -O0/-O1).
+  - Negatives caught: +1 ps on one ICBUF, one value line dropped.
+  - CPU 3.3x less, and the whole-netlist redump drops from 214-360 s to 7-10 s.
+  NOT shown: a farm run of the patched flow, the judged divmods route. It applies in either order with gensim_switch
+  and moves the same memo keys, so both land in one quiet window.
+- Found: eventgraph.py prints a set in hash order, so check.txt's "in graph only" line differs between runs; P, nodes
+  and arcs do not. It is a memo key, so the sorted() fix rides with that landing (held/README.md).
+- fofall launched: BDC_FORK_OUT_FASTFALL (M6) in the flow, no knob. Emission census on HEAD and HEAD + ffm; why
+  tripfuse arm B's sizer ran away on collatz64, and whether it can happen on v30's form; pilots twoloops s1, fibcall s1,
+  collatz64 s2 with a PREDICTION first; rule F on every new RFAST; A/B design with its farm cost. Report by 16:00.
+- Running (7): rule_dict, ackscan, gen_x7, prefetch, storeonly, exitmerge, fofall.

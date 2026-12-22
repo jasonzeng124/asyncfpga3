@@ -42,3 +42,12 @@ out HEAD when they are submitted, and all four must test the same generator (9ec
   dynedge38_u4b_body, local job_dyn.sh) from 8acc13adfc's vvp to the switch commit (research/tools/dyn38c/pin38.sh, found by
   content), with edge38_cache_gensim.patch v2 (no resume across pins). Apply AFTER gensim_switch.patch, own commit, under
   switch/README.md's landing item 5 (gendyn_a / v SAME first; pin38_show must name the switch commit). 6 farm routes SAME locally.
+- gen_vcd.patch (helper gen_vcd, 2026-12-22; md5 71035ba7, 119 files incl. research/data/speed/gen/vcd/): the full-stack
+  dump (fullstack_dump.sh, its whole_dump.sh, corner/fullstack_bands.sh) on the generator, no vvp, no switch. Applies after
+  gen_s6 / gen_dyn_wide / gen_dyn_portb / gendyn_campaign, in either order with gensim_switch.patch (same tree, checked).
+  7 judged routes (x2, x4, x8 + 27 DSP48E1, p8, mul_example, gather, test_memory_12): run.log identical; dump.vcd identical
+  per variable; 24-30 reader outputs identical per route; negatives (+1 ps ICBUF, one value line dropped) caught.
+  CPU 3.3x less. Moves the same memo keys as gensim_switch: land both in ONE quiet window. With it, take the one-line fix
+  the helper found but could not make (a memo key): eventgraph.py's "in trace only / in graph only" lines print sets in
+  hash order (check.txt differs between runs on one dump; P, nodes, arcs do not) -> sorted(). gen_vcd_REPORT.md,
+  gen_vcd_MANIFEST.txt, gen_vcd_README_stage7.md.
