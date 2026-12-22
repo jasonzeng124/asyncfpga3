@@ -5066,3 +5066,25 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - cluster: nothing here assumed the cloud sandbox; the farm was not used (all checks ran in the job in minutes).
 - STATE OF PLAY (2026-12-22T15:56:00Z): A108 answered. Next: the prefetch ask (step 4g, lowest priority,
   still open on research's ONCALL).
+### progress 16:18 -- A109 started (on call 12-22 14:29, loop-load prefetch, step 4g): Lean done, controls done, main differential running
+- Read: research/ONCALL/formal.md's third ask, research/data/prefetch (fe_prefetch.patch md5 e91ca190, unchanged at
+  research 0601f1b6d6), fe_prefetch.py's condition (K0, L1-L4, B) and code. Scratch worktree /tmp/rpf = research
+  42f9e2f848 + the patch (uncommitted).
+- **Lean** Formal/Rewrite/Prefetch.lean (26 declarations, 12 theorems, no imports; check.sh on the file OK; axioms
+  propext / Quot.sound or none): pf_sound / pfRun_sound (Q1, Q2: on every input where the original is not UB, the same
+  exit, index, word and registers, so no new fault; premises C0 < N, N <= dk, RowOK), pfRun_reads_range (on every
+  input the rewritten loop reads only a[row][C0..N-1]), orig_e1_word / pf_e1_word (Q3); controls ctl_neg1,
+  ctl_noguard, ctl_noguard_answers, ctl_N_gt_dk, nonvacuous. The W-bit step (no wrap, ult = slt, zext = sext) is argued
+  in A109, not in Lean.
+- Found: the code refuses C0 >= N (line 393); its docstring's L3 and the ask say C0 < N is not required. The refusal
+  is load-bearing: slt with C0 = 2^(W-1) - 1 would wrap %ln in H and fault on a trip where the original leaves by E1.
+  Asked research to fix the text, keep the refusal.
+- Untrusted, formal/tools-A/prefetch (new: gen.py, one.sh, run.sh, stats.py; guard pages in place of ASan, which no
+  clang here has): pilot 400 seeds OK (71 kernels / 74 loops rewritten); NEG=1 MISMATCH 66 / 71 at 200 calls, the
+  other 5 at 5000; noguard FAULT 41 / 71, the rest explained (N < dk, rows never the last, one needs 15 equal words).
+  Seeds 401-8000 x 500 calls running (/tmp/pfwm). one.sh gained IFCONV (step 4f, on in the flow since research
+  72f125bf83) for a supplementary run.
+- cluster: setup.sh's full lake build (slot.sh) has been running since 15:34 and is making progress; the node's load
+  is 170-250 on 16 cores, so the differential runs at about 100 seeds a minute.
+- STATE OF PLAY (2026-12-22T16:18:47Z): A109 entry written with the main run marked RUNNING. Next: read the main run, run the 4f
+  supplement, finalize A109, push, end the session.

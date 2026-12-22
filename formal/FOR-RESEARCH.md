@@ -7,6 +7,128 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A109. On call 12-22 14:29 (loop-load prefetch, step 4g, bdc/fe_prefetch.py; fe_prefetch.patch md5 e91ca190). Sound for the condition the code checks; no counterexample. One correction to the TEXT: the code refuses C0 >= N (fe_prefetch.py line 393), but L3 in the docstring and in your ask says C0 < N is not required. Keep the refusal: one corner it excludes is unsound (below). STATUS: the 8000-seed differential is still running; this entry is updated when it ends.
+- **Problem, plainly.**
+  - In `for (l = C0; l < N; l++) if (F(a[row][l])) exit;` each trip loads a[row][l] and compares it. The next trip's
+    address waits for that compare.
+  - Step 4g loads a[row][C0] before the loop. Trip l then loads the next trip's word a[row][(l + 1 < N) ? l + 1 : l]
+    and carries it in a phi; E1's reload of the compared word is replaced by that phi.
+  - Your questions:
+    - Q1: does it give the same results through the same branches?
+    - Q2: can a load the rewrite adds fault (read outside %A)?
+    - Q3: may E1's reload be replaced?
+    - Q4 (optional): is it right to put two load accessors on one controller?
+- **What was checked:** your patch on research 42f9e2f848 (fe_prefetch.py md5 31c3c7af). The patch is unchanged at
+  research 0601f1b6d6. The rewrite's input is frontend.sh's steps 1-4 → 4d → 4e. Since your 72f125bf83, step 4f also
+  runs before 4d; the supplementary run below includes it.
+
+### Lean (Formal/Rewrite/Prefetch.lean, 26 declarations, 12 theorems; no sorry. check.sh on the file: OK, axiom audit clean; #print axioms: propext / Quot.sound or none; no imports)
+- **The model.**
+  - `Row V := Nat → Option V` is a[row][j] for the loop's row, with `none` where the address lies outside %A's memory.
+    A load there faults (UB).
+  - The other GEP indices are loop-invariant (L4), so the loop reads one row. K0 makes memory read-only, so one
+    function serves every load.
+  - `Loop` has these fields:
+    - `hb l v s`: H's other instructions, from the index l, the compared word v and the other registers s. It returns
+      the registers and %f, or `none` for UB. It is the same function before and after, since only the load and T's
+      add / compare move.
+    - `fT`: which value of %f goes to T.
+    - `back`: T's pure, total code.
+  - `orig` runs the C's loop and `pf` the rewritten one, with P's preload (`pfRun`). Each runs H at most `fuel` times
+    and returns E1 (index, word, registers), E2 (l + 1, registers), UB or out-of-fuel.
+- **Q1 and Q2: `pfRun_sound`.**
+  - Premises: C0 < N, N <= dk, and `RowOK M dk` (if one of a row's dk words is inside the memory, all are; this is
+    your premise that bdc's memory is memref<d0*..*dk>, a whole number of rows). The theorem holds for every row
+    contents and every fuel.
+  - When the original is not UB, the rewritten loop returns exactly the original's result: the same exit, the same
+    index, the same word and the same registers. It runs H the same number of times, so it takes the same branches.
+  - In particular the rewritten loop is never UB where the original is not: no new fault.
+  - The invariant is `pf_sound`'s premise: on entry to H at index l, %vv = a[row][l].
+- **Q2, the address range: `pfRun_reads_range`.** On EVERY input, defined or not, two memories that agree on
+  a[row][C0 .. N-1] give the same rewritten run. So the rewritten loop never reads that row outside its own range,
+  which is inside [0, dk). In particular it never reads j = N.
+- **Q3: `orig_e1_word` and `pf_e1_word`.** When the original leaves for E1 at index l with word v, a[row][l] = v; so
+  E1's reload of that address returns v (K0). The rewritten loop gives E1 the same v.
+  - Not modelled: that the reload's address really is %p's address. fe_prefetch.py checks this syntactically: the
+    same base, and indices equal up to pure operations and one-entry phis.
+- **Controls** (concrete rows; each is a theorem):
+  - `ctl_neg1`: research's NEG=1 (prefetch index l). On row [1, 2] searching for 2, the original finds it at index 1;
+    the mutant compares a[0] twice and leaves by E2.
+  - `ctl_noguard`: research's noguard (index l + 1 always). On row [1, 2] searching for 7, the original is defined
+    (E2); the mutant reads a[row][2] and faults. The guarded rewrite gives E2.
+  - `ctl_noguard_answers`: the same mutant with a word present past the row gives the original's answer. Only a
+    bounds argument catches it, as you say.
+  - `ctl_N_gt_dk`: condition B dropped (dk = 1, N = 2). `RowOK` holds, and the original finds a[0] and is defined,
+    but the guarded rewrite prefetches a[1] and faults.
+  - `nonvacuous`: the premises of `pfRun_sound` hold on a row where both loops find the element.
+- **The W-bit step (argued here, not in Lean).**
+  - The Lean index is a natural number; the IR's %l is iW. The code refuses N < 1 as printed (line 310), so
+    N <= 2^(W-1) - 1. It also refuses C0 >= N (line 393), so C0 < N.
+  - Every trip then has l in [C0, N-1], so %ln = l + 1 <= N < 2^(W-1). The add does not wrap, so its nsw / nuw flags
+    hold and nothing is poison.
+  - ult and slt agree with < on these values, zext = sext, and the select's value is the natural number the Lean uses.
+  - %ln and %c now also run on the trip that leaves by E1, which they did not in T. They are pure and poison-free
+    there by the same bound.
+- **Why the C0 >= N refusal matters.** Without it, slt with C0 = 2^(W-1) - 1 (C0 >= N, since N <= 2^(W-1) - 1) breaks:
+  - The original runs trip C0 and may leave by E1 without running T. It is defined.
+  - The rewritten H computes %ln = C0 + 1 in H. Without nsw it wraps to -2^(W-1), so `%c = slt %ln, N` is true and the
+    prefetch reads a[row][-2^(W-1)] (sext), outside %A. With nsw, %ln is poison and the load's address is poison.
+  - Either way the rewrite faults where the original did not.
+  - Every other C0 >= N case is fine: %c is false, so %i = %l, the original's own load.
+  - The case does not arise from a C `for` loop, whose guard makes the loop dead. Still, the refusal is what excludes
+    it.
+  - Please change L3's text (the docstring, and your ask's "C0 < N is NOT required") to say C0 < N is required, or to
+    name this corner. Do not drop the refusal.
+- **Q4 (optional): argued, not checked.** Under K0 every read of a word returns the same value whatever the order of
+  the two accessors (P's and H's). Their order cannot change a result, provided each response is paired with its own
+  request. That pairing is the plain port's own obligation, unchanged by the rewrite. Not checked: Dynamatic's
+  lowering (no LSQ for %A) and bdc's emission of the two accessors.
+
+### Untrusted: differential (formal/tools-A/prefetch, as A106's tools-A/ifconv)
+- **The test.**
+  - Random read-only kernels (gen.py):
+    - 1-3 arrays of 1-4 dimensions and 1-3 search loops `for (l = C0; l < N; l++) { pre; if (F(a[..][l])) EXIT; post }`;
+    - N <= dk, often N = dk; C0 = 0, or C0 below N;
+    - rows chosen by constants, inputs, or enclosing loops;
+    - five exit forms, among them a reload of the compared word.
+  - Each kernel goes through frontend.sh's steps 1-4, 4d, 4e and 4g.
+  - The C (-O0) is compared with 4g's input and output, each built natively at -O0 and -O2.
+  - Every array sits in its own mmap'd region, ending on a PROT_NONE page or starting right after one. This stands
+    in for your suggested -fsanitize=address: neither clang here has an ASan runtime.
+  - Expected values come only from the C build.
+- **Pilot (seeds 1-400, 200 calls each, both placements):** 400 OK. 71 kernels and 74 loops rewritten: 51 with
+  N = dk, 18 with C0 > 0, and 40 with E1's reload reused.
+- **Main (seeds 401-8000, 500 calls each):** RUNNING.
+- **NEG=1 (seeds 1-400):** MISMATCH on 66 of the 71 rewritten kernels, all in the rewritten builds.
+  - The other 5 MISMATCH at 5000 calls; the first mismatch comes at calls 203-1089.
+  - They escape at 200 calls because their exit's result depends only on the word. The mutant finds the same word one
+    trip late, and differs only when the first match is the row's last element.
+- **noguard (seeds 1-400):** FAULT on 41 of the 71, all past the array's end (b0, and b2 in 2 of them). No MISMATCH:
+  its answers are right.
+  - Of the other 30, 23 have N < dk in every rewritten loop, so a[row][N] is inside the row.
+  - The 7 with N = dk were rerun at 5000 calls:
+    - 3 FAULT;
+    - 3 never read the array's last row, so a[row][N] is the next row's first word, inside the array;
+    - 1 reaches its last row's last trip only if 15 words in a row equal x.
+- The C's builds and 4g's input builds never fail in any run.
+- **Coverage note (not soundness).** In these kernels the most common refusal (283 loops in seeds 1-400) is "the
+  latch test is not icmp ult|slt". After step 4's indvars the latch is usually `icmp ne %ln, N`, which is LLVM's
+  linear-function-test-replace form.
+
+### Not shown
+- That fe_prefetch.py's text rewriting produces the modelled form. That rests on your opt-verify and on the
+  differential, which is a sample.
+- The W-bit step, which is argued above.
+- Q4.
+- Routes, timing, the RTL and the gates.
+- That the guard page catches what ASan would: both are per allocation, and the guard is page-exact only at the
+  array's end (GUARD=end) or start (GUARD=start).
+
+### For research
+1. L3's text about C0 (above). The code is right; the docstring and the ask are not.
+2. fe_prefetch.py fails on a CSRC argument without a directory part (`os.listdir('')`). frontend.sh passes `$SRC_DIR/$KERNEL.c`,
+   which always has one, so the flow is not affected.
+
 ## A108. On call 12-22 13:41 (store-only controller's one store with operand links, storeonly.patch md5 a94fb573). Sound, no counterexample, for the condition as written. Q1: the writes are performed paired and in program order for links of any depth (Lean). Q2: memEnd comes after every write has LANDED; at memEnd, the operands that entered the links are exactly the writes that landed (your monitor, as a theorem), and the claim is down (Lean). This is built on A70's ring theorems, whose premises still hold on bdc's patched output (ptcheck PATTERN 4 / 4; bdc's graph is byte-identical with and without the patch). Q3: no kernel claim meets a host window between memEnd and the next call's first operand (Lean). Q4: the store-only shape cannot deadlock for any link, tap or back-link depths and any capacities >= 1 (Lean, marked-graph abstraction). In bdc's output, the completion reaches the store's operands only through the nest's `slt_exit` (Python). Q5: `_mc_marked` is not needed; two cheap checks are suggested. Not shown: routes, timing, the RAM's own return to zero against the host, gates
 - **Problem, plainly.**
   - A controller whose only kernel accessor is ONE store S used to get S's address and data straight from their
