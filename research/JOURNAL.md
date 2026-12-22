@@ -20101,3 +20101,31 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   both. Not adopted.
 - So the levers, by size: the simulator (generated: ~44-94x on its two routes; CVC ~10x); the rule (v3 0.684 of its CPU,
   ruleval_v3 checking; reuse across rounds next); race_find in-process (~2-5 %).
+### progress 00:59 (validation: **val_edge_c1 done, 59 of 60 of our edges landed; the table: ours / Dynamatic at the GLS edge 1.742 over 13 kernels (the 37: 0.829), ours slower on 12 of 13. The PREDICTION (0.90, 7 / 10) FAILED, in the wrong direction**; partial: prime's Dynamatic side and ns_search s3 ours to come)
+- Landed (assemble_val.sh rerun, table/ committed for the first time):
+  - val_edge_c1: crc32buf s4 EDGE d1 (0.948), ns_search s4 ke (0.954), edn_fir s3 x4 ke (0.985);
+  - from a1 / a2 / b2 since the last run: prime s2 d3 (0.803), ns_search s2 d1 (0.884), countnegative s3 ke, xbingcd s2 d1.
+- Side by side, never merged:
+
+  | | kernels | geomean | median | ours faster / slower | > 1.5x | without the 4 biggest wins |
+  |---|---|---|---|---|---|---|
+  | validation | 13 | 1.742 | 1.359 | 1 / 12 | 5 | 2.241 |
+  | the 37 | 37 | 0.829 | 0.981 | 19 / 18 | 4 | 0.943 |
+
+  At Dynamatic's faster form: 1.818 against 0.840.
+- 7 of 13 kernels fall in their predicted range. The misses are all on the slow side for us:
+  - if_loop_3: 7.19, predicted 0.35;
+  - test_memory_12 / 10 / 18: 3.63 / 3.23 / 2.73, predicted 1.30 / 1.30 / 0.50;
+  - fibcall 1.92 and ns_search 1.42 (just above); xbingcd 1.03 (below).
+  - Of the kernels predicted to win, only edn_fir held (0.68).
+- **if_loop_3 (from the farm's files, README 'RESULT'):**
+  - Ours costs ~249 ns a trip whether the trip divides or not: 100 trips with 0 or 3 divides both take 2078 cycles of 12 ns.
+  - Divides are 17 of 570 trips. Dynamatic costs ~33 ns a trip on its 36-cycle pipelined divider.
+  - Our route's largest line is mux3's output delay: 441 elements, 119.6 ns. It is the one delay of the bd_mux that joins
+    the no-divide sum with the quotient, so it is sized for the quotient. The edge search cannot trim it (edge / ship
+    0.9997).
+  - Memory kernels get no fast fall (bdc/emit.py:1075), so a four-phase handshake pays it twice: 239 ns.
+  - Not shown: that it is on every trip's cycle. A trip that divides would then also pay the divider's line, and none
+    does. A trace of a few trips decides it.
+- This changes no flow: validation kernels never join suite_x4.sh, an A/B or an adoption rule. Board: nothing.
+LOCK refreshed (cluster-research-33829571-1).

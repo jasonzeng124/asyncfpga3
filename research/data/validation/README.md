@@ -215,3 +215,72 @@ PASSes with rw=none and the form PASSes with a smaller lat_call_sum_ns, rule-cle
   on a tree that is not flow v30's code. The rebuild's sdf md5 must equal the spec's (edge_task.sh: else REBUILD-FAILED).
 - Requests val_edge_a1 / a2 (lines 1-21, the six long kernels, cores 4, time 720) and val_edge_b1 / b2 (lines 22-57, cores
   2, time 420). Not built: x2 edges where another form ships (the headline has none either).
+
+## RESULT, partial (2026-12-22 00:59 UTC; table/ by assemble_val.sh; flow v30, ours on nextpnr 8eb763d9512916cd, Dynamatic on 6e5d224472232d5d)
+
+**12 of the 13 kernels with a ratio have every row; ns_search has 3 seeds on each side (its s3 edge, val_edge_a1/10, is still
+running); prime has no Dynamatic row yet (val_dyn_pr), so it has no ratio.** Ours and Dynamatic are both at the GLS edge, 4
+placer seeds per side (test_memory_18: 3 on Dynamatic's side; its s2 is BUILD-FAILED, nextpnr's placer bug).
+
+| column | set | kernels | geomean | median | ours faster / slower | above 1.5x | without the 4 biggest wins |
+|---|---|---|---|---|---|---|---|
+| form-matched (the headline's) | **validation** | 13 | **1.742** | 1.359 | **1 / 12** | 5 | 2.241 |
+| form-matched | the 37 (v30) | 37 | 0.829 | 0.981 | 19 / 18 | 4 | 0.943 |
+| Dynamatic's faster form | validation | 13 | 1.818 | 1.419 | 1 / 12 | 5 | 2.271 |
+| Dynamatic's faster form | the 37 (v30) | 37 | 0.840 | 1.021 | 18 / 19 | 4 | 0.953 |
+
+**The PREDICTION failed, in the wrong direction:**
+- The prediction was set geomean 0.90 (0.75-1.05), median 1.12, faster / slower 7 / 10, 1-4 kernels above 1.5x, and about
+  1.12 without the four biggest wins.
+- The result so far is 1.742, 1.359, 1 / 12, 5 and 2.241.
+- **On kernels no flow decision measured, the headline does not hold: ours is slower on 12 of 13.**
+
+Per kernel (form-matched ratio, ours / Dynamatic):
+
+| kernel | predicted (range) | measured (seed range) | |
+|---|---|---|---|
+| edn_fir | 0.70 (0.50-0.90) | 0.681 (0.492-0.986) | in |
+| xbingcd | 1.50 (1.25-1.80) | 1.031 (0.977-1.125) | below |
+| crcu8 | 1.40 (1.10-1.80) | 1.115 (1.101-1.146), ours at the floor | in |
+| crc32buf | 1.00 (0.70-1.30) | 1.217 (0.983-1.470) | in |
+| usqrt | 1.30 (1.05-1.60) | 1.236 (1.028-1.436) | in |
+| countnegative | 1.15 (0.90-1.45) | 1.351 (1.256-1.409) | in |
+| bit_count | 1.40 (1.15-1.70) | 1.359 (1.246-1.498) | in |
+| ns_search | 1.10 (0.85-1.40) | 1.419 (1.330-1.508), 3 seeds | above |
+| fibcall | 1.55 (1.30-1.85) | 1.923 (1.855-1.988) | above |
+| test_memory_18 | 0.50 (0.35-0.75) | 2.730 (2.522-3.101) | **above** |
+| test_memory_10 | 1.30 (1.00-1.60) | 3.233 (2.972-3.523) | **above** |
+| test_memory_12 | 1.30 (0.95-1.70) | 3.632 (3.247-3.955) | **above** |
+| if_loop_3 | 0.35 (0.20-0.60) | **7.187** (5.924-8.160) | **above** |
+| prime | 0.50 (0.35-0.75) | pending (Dynamatic's side) | |
+| modul64, expint, test_constant_array, matrix, matvec, complexdiv, external_integration | | no ratio (refusals.txt) | |
+
+- 7 of 13 kernels fall in their predicted range. The prediction's mechanism (we win where a multiplier or divider sits on
+  Dynamatic's loop-carried path) held only on edn_fir. Its two other picks with a ratio are the two largest misses:
+  if_loop_3 and test_memory_18.
+- The three test_memory kernels are tiny: 3-7 calls, Dynamatic at 21-80 cycles in all. The bench's fixed 36 ns per call
+  does not explain them: less that, they are still 2.3-2.5x.
+
+**if_loop_3, what the farm's files show:**
+1. **Divides are rare.** Counted from vec/if_loop_3.hex, the sum is divided on 17 of the call set's 570 trips; the ten
+   results equal vec/if_loop_3.exp.
+2. **Ours costs about 249 ns a trip, divide or not.** Per call (g/ke_m0/benchres.txt, s1), the latency is 20.2-20.8
+   bench cycles of 12 ns per trip.
+   - Call 4 (100 trips, 0 divides) and call 0 (100 trips, 3 divides) both take 2078 cycles.
+   - Dynamatic, which divides on a 36-cycle pipelined divider (dynamatic/data/verilog/arith/divsi.v), costs about 33 ns
+     a trip (2325 cycles x ~8.2 ns).
+3. **Two lines dominate our route** (ke/lines.tsv):
+   - mux3's output delay: 441 elements, 119.6 ns. mux3 is bb3's mux between the no-divide sum and the quotient.
+     bd_mux has one output delay for both inputs (cells/rtl/bd_mux.v, z_req = delta(j0 + j1)). The edge search cannot
+     trim this line ("no entry can be set by bits"), and edge / ship is 0.9995-0.9997 on all 4 seeds.
+   - The divider's own line: 339 elements, 92.3 ns.
+   - Every other line is under 6 ns.
+4. **Memory kernels get no fast fall.** Under BDC_AUTO, bdc sets BDC_LINK_FASTFALL = not has_memory (bdc/emit.py:1075),
+   so a four-phase handshake through mux3 pays the line on both edges: 2 x 119.6 = 239 ns, close to the 249 ns measured.
+
+Not shown: that mux3's line is on every trip's critical cycle. If it were on the sum's cycle, a divide trip would also pay
+the divider's line (~2 x 92 ns), and none does. So either the control path pays mux3 on every trip (its select is acked
+with its output) and the divide's latency overlaps, or the 239 ns match is a coincidence. A GLS trace of a few trips
+decides it.
+
+Nothing here changes the flow: validation kernels never join suite_x4.sh, an A/B or an adoption rule.
