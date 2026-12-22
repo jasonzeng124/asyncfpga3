@@ -321,3 +321,31 @@ Keep, per pair, the route whose P (p_corner worst, which nextpnr's cycle step al
   - Alone, the cycle's nets are barely better than random non-critical nets, and neither moves the suite.
   - As the second draw in a selection, the cycle-weighted re-place beats the random draw by 0.8 % at ~2 se. That
     matches its margin over a fresh seed (0.976 vs 0.983). So the selecting pass keeps the cycle weights.
+
+## sel2: the review's fixes (08:08 UTC 12-22; the helper's write-up in sel/README.md "sel2", predictions sel/PREDICT.txt)
+- **The build:** nextpnr npnr-sel2 c113f55a (one commit on npnr-sel). Patch npnr/patches/sel2 (839ff0f52607c14f);
+  desktop tc/sel2 3a9fabc4ffbf6eaa, toolchain.sh 10 ok.
+- **The fixes, one per finding:**
+  1. A pass-2 exception ships pass 1.
+  2. No second pass when 2.2 x the elapsed time exceeds the flow's PNR_TIMEOUT. It is checked before the step and
+     again before the fork; unset means no check.
+  3. The step deletes hw/ and pc/ on every exit, and nextpnr deletes each write and the losing pass's sizer files:
+     cyc/ is **18 files, 456 KB** per build (was ~950 MB).
+  4. Pass 2 ships iff its sizer ends with fewer short rows, or as many and a lower P. The step fails unless the VERDICT
+     is EQUIVALENT.
+  5. PDEATHSIG on the keeper.
+  6. A failed move after the fork ships pass 1 with a Warning.
+- **Tests, all as predicted** (bare runs on countloop s1's netlist):
+  - pass-1 win, pass-2 win, failed step: = a21 / cw8 byte for byte.
+  - Budget skip before the step, and before pass 2: = a21.
+  - A pass-2 exception, provoked without a knob through the xdc nextpnr re-reads: sel aborts (134, nothing shipped);
+    sel2 ships a21's route, rc 0.
+  - A non-EQUIVALENT route in either step: = a21, no pass 2.
+  - Flow case countloop s1: pass 2 ships, the same files as sel's to the byte.
+- **Not covered:**
+  - a SIGSEGV or OOM kill (nothing ships, as in a plain crash);
+  - unequal sizer states;
+  - PDEATHSIG actually firing;
+  - other kernels, and the farm.
+- **Filed: np_build_sel2.** np_sel_a follows when it is READY, with its farm sha; then np_sel_b, then np_self. The
+  drafts now name tc/sel2.

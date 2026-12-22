@@ -1,4 +1,4 @@
-# np_sel body (npnr): nextpnr sel (a21 + the cycle pass + selection; $SHARED/npnr/tc/sel, np_build_sel: CWSHA) with
+# np_sel body (npnr): nextpnr sel2 (a21 + the reviewed selecting cycle pass; $SHARED/npnr/tc/sel2, np_build_sel2: CWSHA) with
 # NEXTPNR_CYCLE=cycle_step.sh: after the sizer, nextpnr times its route (p_corner worst), re-places on the same seed with
 # that route's critical-cycle nets (outside delay chains) at weight 8, routes and sizes again, times that, and ships the
 # route with the lower P. 12 loop kernels x 4 seeds, task T = OFF + array index: K = KS[(T - 1) % 12],
@@ -21,9 +21,9 @@ rm -rf build/frontend && mkdir -p build && cp -r cloud/fixtures/frontend build/f
 R=$(pwd)
 scrub() { for f in "$OUT"/*; do [ -f "$f" ] && sed -i "s|$OUT|\$OUT|g; s|$SHARED|\$SHARED|g; s|$RUNS|\$RUNS|g; s|$R/||g; s|$HOME|~|g" "$f"; done; }
 trap scrub EXIT
-A=$SHARED/research_tc/npnr_a18; W=$SHARED/npnr/tc/sel
+A=$SHARED/research_tc/npnr_a18; W=$SHARED/npnr/tc/sel2
 [ "$(sha256sum "$A/openxc7/bin/nextpnr-xilinx" | cut -c1-16)" = 8eb763d9512916cd ] || { echo "status=FLOW-FAILED (npnr_a18 is not 8eb763d9512916cd)" > "$OUT/result.txt"; exit 0; }
-[ "$(sha256sum "$W/openxc7/bin/nextpnr-xilinx" | cut -c1-16)" = CWSHA ] || { echo "status=FLOW-FAILED (tc/sel is not CWSHA)" > "$OUT/result.txt"; exit 0; }
+[ "$(sha256sum "$W/openxc7/bin/nextpnr-xilinx" | cut -c1-16)" = CWSHA ] || { echo "status=FLOW-FAILED (tc/sel2 is not CWSHA)" > "$OUT/result.txt"; exit 0; }
 for t in "$A" "$W"; do TC=$t BD_TOOLCHAIN_LOG=/dev/null cells/verify/toolchain.sh >> "$OUT/toolchain.txt" 2>&1 || { echo "status=FLOW-FAILED (toolchain.sh)" > "$OUT/result.txt"; exit 0; }; done
 unset NEXTPNR_ASYNC_GRAPH NEXTPNR_NET_WEIGHTS NEXTPNR_CYCLE
 T=$(( TASK + OFF ))

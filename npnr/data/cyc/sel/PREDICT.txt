@@ -99,3 +99,83 @@ nets from base_s5's FINAL json and event graph).
   time profile; no pass-2 line (they are in cyc/pass2.log).
 - Times: nextpnr 05:13:57 -> pass 1 sized 05:38:49 (24.9 min) -> step 05:42:09 (3.3) -> pass 2 sized 06:02:10 (20.0)
   -> measured 06:05:12 (3.0) -> pass 1's outputs (from the keeper) 06:05:42.  +26.3 min on a ~25.4-min build.
+
+########################################################################################################################
+## sel2 (nextpnr npnr-sel2 84ce555e = npnr-sel + the review's fixes, scratch/cyc4/REVIEW.md; tc/sel2 sha256
+## 216f94ae6f72d527; patch sel2 db22c8040773b7f7; cycle_step.sh updated in place).  Written 2026-12-22 ~06:45Z,
+## before any sel2 run.
+## A. bare tests (bare_chain2.sh; bare.sh now uses tc/sel2's chipdb path = the installed one, as tc/cyc's was).
+References: plain a21 = sdf 0bcf70e0 fasm 94b64ec0 json 227caeec; weighted cw8 = ee73fff4 / d8c11a1c / babe596b.
+In every sel2 case the write files (routed.json, nextpnr.sdf, routed.fasm) are gone from sizer/cyc and cyc/p2.
+- ship1 (P1 100, P2 200): = a21's three md5s; sel "pass 1 P=100 ps, pass 2 P=200 ps: pass 1 ships" (no sizer: no
+  sizer words); cyc entries: bench_clock.txt cycle.log fake.txt nets.txt p2 pass2.log selection.txt write.log (no
+  pass1, no pass2: pass 2's sizer files deleted; there are none without the sizer, so nothing else to see).
+- ship2 (200 / 100): = cw8's three md5s; sel "...: pass 2 ships"; no cyc/pass1.
+- fail2 (P2 fail): = a21's; sel "pass 1 P=200 ps, pass 2 not measured (rc 1: ...): pass 1 ships".
+- budget (200 / 100, PNR_TIMEOUT=60): pass 1's route at its cycle point is ~90-130 s old, x 2.2 > 60: warning "cycle:
+  no second pass (...s so far, x 2.2 = ...s > PNR_TIMEOUT 60)"; no fork, no selection.txt, no p2; = a21's three md5s
+  (without the check pass 2 would ship: P2 < P1).
+- crash_sel (tc/sel, frozen; contrast): pass 1's step appends a create_clock with period "not_a_number" to the run's
+  xdc copy; pass 2 re-reads the xdc, std::stod throws std::invalid_argument, nothing catches it: terminate, rc 134,
+  no out.sdf / out.fasm / routed.json (md5s of nothing), no selection.txt (the keeper read EOF and left).
+- crash (tc/sel2, same stand-in): sel "pass 1 P=200 ps, pass 2 threw an exception (stod): pass 1 ships", rc 0, = a21's
+  three md5s (the xdc's path is in no output).
+- noneq1 (the real cycle_step.sh on pass 1, a stand-in p_corner.sh printing P=100 VERDICT: NOT EQUIVALENT): the step
+  exits 1 ("cycle_step: countloop P=100 no weights: VERDICT: NOT EQUIVALENT is not EQUIVALENT ..."); "cycle: no second
+  pass (the command failed)"; no fork; = a21's; cyc has frames.log, bit.log, pc.txt, no hw, no pc.
+- noneq2 (pass 1 the fake step P1=200; pass 2's measure the real cycle_step.sh, stand-in p_corner P=100 NOT
+  EQUIVALENT): measure exits 1; sel "pass 1 P=200 ps, pass 2 not measured (rc 1: cycle_step: countloop P=100 measure:
+  no period: VERDICT: NOT EQUIVALENT is not EQUIVALENT ...): pass 1 ships"; = a21's (without the verdict rule pass 2,
+  P 100 < 200, would ship); cyc/p2 has frames.log, bit.log, pc.txt, no hw, no pc.
+## B. flow case sel2_s1: countloop s1, v29 spec scratch/cyc/countloop_s1.spec (its ENV has PNR_TIMEOUT=21600),
+## tc/sel2, nextpnr's in-place sizer, NEXTPNR_CYCLE=repo/npnr/data/cyc/cycle_step.sh (sel2's), run_cases.sh.
+- pass 1 = base_ip as in sel_s1: 5 evaluations, CLEAN, step P=16166 EQUIVALENT, nets.txt == scratch/cyc/cw8.txt;
+  "cycle: budget: ~1550-1800s so far, x 2.2 = ~3400-4000s <= PNR_TIMEOUT 21600"; fork.
+- pass 2 = cw8_ip: 4 evaluations, CLEAN; measure P=15359 (VERDICT: EQUIVALENT).
+- selection "pass 1 P=16166 ps (sizer CLEAN), pass 2 P=15359 ps (sizer CLEAN): pass 2 ships".
+- shipped = cw8_ip's = sel_s1's: sdf 48dfc394, fasm 8d96ed07, json-creator 70b9b992, fmax 91.65, P=15359
+  EQUIVALENT; sizer files = cw8_ip's (summary-noseconds 14b20a3c, chains_final 8eb50394, r1-r4 as sig_sel_s1.txt);
+  sizer entries chains_final.tsv cyc r1 r2 r3 r4 race_lines.txt summary.txt.
+- cyc/ afterwards: bench_clock.txt bit.log cwnets.log cycle.log frames.log nets.txt p2 pass2.log pc.run.log pc.txt
+  selection.txt write.log; p2/: bench_clock.txt bit.log cycle.log frames.log pc.run.log pc.txt write.log.  18 files,
+  ~0.5 MB (pass2.log ~0.44 MB) against sel_s1's ~952 MB / 440 files.
+- Time as sel_s1: ~55 min.
+### sel2 amended ~06:55Z, before any further run: the budget check also runs BEFORE pass 1's step (no write, no step
+### when it fails there), and again before the fork.  npnr-sel2 c113f55a, patch 839ff0f52607c14f, tc/sel2 rebuilt
+### (sha256 3a9fabc4ffbf6eaa; the first tc/sel2 216f94ae ran only ship1, = a21 and cyc entries as predicted, then I
+### stopped it).  Changes to A:
+- budget (PNR_TIMEOUT=60): the check fails before the step: warning "cycle: no second pass (before the step: ...s so
+  far, x 2.2 = ...s > PNR_TIMEOUT 60)"; no sizer/cyc dir at all (no write, no step); = a21's three md5s.
+- budget2 (new; PNR_TIMEOUT=400, pass 1's fake step sleeps 120 s): before the step ~80-130 s x 2.2 <= 400 (info line
+  "cycle: budget before the step"); after it ~200-250 s x 2.2 > 400: warning "no second pass (before pass 2: ...)";
+  no fork, no selection.txt, no p2; = a21's three md5s; cyc: bench_clock.txt cycle.log fake.txt nets.txt write.log.
+- B (flow): two budget info lines in pnr.log ("before the step" ~1500-1700 s, "before pass 2" ~1700-1900 s; both
+  x 2.2 <= 21600); otherwise as written above.
+### sel2 bare RESULT (tc/sel2 3a9fabc4ffbf6eaa, 06:49-07:12Z; bare.txt): all as predicted.
+- ship1 = a21 (0bcf70e0 / 94b64ec0 / 227caeec), "pass 1 P=100 ps, pass 2 P=200 ps: pass 1 ships"; cyc: bench_clock.txt
+  cycle.log fake.txt nets.txt p2 pass2.log selection.txt write.log; p2: bench_clock.txt cycle.log fake.txt write.log.
+- ship2 = cw8 (ee73fff4 / d8c11a1c / babe596b), "...: pass 2 ships"; no cyc/pass1.
+- fail2 = a21, "pass 2 not measured (rc 1: ...): pass 1 ships".
+- budget = a21; "Warning: cycle: no second pass (before the step: 107s so far, x 2.2 = 236s > PNR_TIMEOUT 60)"; no cyc.
+- budget2 = a21; "budget before the step: 119s ... = 263s <= 400", then "no second pass (before pass 2: 242s so far,
+  x 2.2 = 532s > PNR_TIMEOUT 400)"; no fork; cyc: bench_clock.txt cycle.log fake.txt nets.txt write.log.
+- crash_sel (tc/sel): rc 134, no outputs, no selection.txt; pass2.log ends "terminate called after throwing an instance
+  of 'std::invalid_argument' what(): stod".  (No crash file in /var/crash from it.)
+- crash (tc/sel2) = a21, rc 0, "Warning: cycle: selection: pass 1 P=200 ps, pass 2 threw an exception (stod): pass 1
+  ships"; "38 warnings, 0 errors"; no ERROR line.
+- noneq1 = a21; step "cycle_step: countloop P=100 no weights: VERDICT: NOT EQUIVALENT is not EQUIVALENT (...)" rc 1;
+  "no second pass (the command failed)"; cyc: bench_clock.txt bit.log cycle.log fake.txt frames.log pc.txt write.log.
+- noneq2 = a21; "pass 1 P=200 ps, pass 2 not measured (rc 1: cycle_step: countloop P=100 measure: no period: VERDICT:
+  NOT EQUIVALENT is not EQUIVALENT (...)): pass 1 ships"; p2: bench_clock.txt bit.log cycle.log fake.txt frames.log
+  pc.txt write.log.
+### sel2_s1 RESULT (07:12:51Z-08:03:56Z, 51 min; fab_sel2_s1.txt, sig_sel2_s1.txt): as predicted.
+- pass 1: cyc/nextpnr.sdf 254909f6, routed.fasm e4aa7797 (read during the step, before nextpnr deleted them); "budget
+  before the step: 1381s so far, x 2.2 = 3038s <= PNR_TIMEOUT 21600"; step P=16166 VERDICT: EQUIVALENT, 168 s,
+  nets.txt == scratch/cyc/cw8.txt; "budget before pass 2: 1549s ... = 3408s"; fork.
+- pass 2: cyc/p2 write 48dfc394 / 8d96ed07; measure "P=15359 measure (VERDICT: EQUIVALENT) 183s".
+- selection "pass 1 P=16166 ps (sizer CLEAN), pass 2 P=15359 ps (sizer CLEAN): pass 2 ships".
+- sig_sel2_s1.txt = sig_sel_s1.txt but the selection line's words (sdf 48dfc394, fasm 8d96ed07, json 1079a0ff,
+  json-creator 70b9b992, fmax 91.65, P=15359 EQUIVALENT, summary 14b20a3c, chains_final 8eb50394, r1-r4, entries
+  chains_final.tsv cyc r1 r2 r3 r4 race_lines.txt summary.txt); fab's line identical to sel_s1's; pnr.log 0 ERROR.
+- cyc/: 18 files, 456 KB (the 18 predicted); the sizer dir 364 MB (pass 2's r1-r4, which the full flow trims) against
+  sel_s1's 1.3 GB (cyc/ 361 files, ~950 MB).

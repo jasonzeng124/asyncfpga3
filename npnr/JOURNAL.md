@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **08:08 UTC 12-22: sel2 built and tested** (the review's 6 findings fixed; patch sel2 839ff0f52607c14f, tc/sel2
+  3a9fabc4ffbf6eaa).
+  - A provoked pass-2 crash ships pass 1, the budget check works, cyc/ is 456 KB per build, countloop s1 is unchanged
+    to the byte.
+  - Filed np_build_sel2. np_sel_a will be filed with its farm sha when it is READY.
 - **06:32 UTC 12-22: data-path weights (helper B, npnr/data/cyc3): no lever alone.** On collatz s1 and countloop s1
   the data path and its line shrink, and the rest of the ring gives the gain back.
   - The side lead (placement sees start sizes) was already tested 12-03: +0.7 %.
