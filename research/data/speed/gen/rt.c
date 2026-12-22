@@ -21,6 +21,9 @@ typedef uint8_t v4;
 enum { V0 = 0, V1 = 1, VX = 2, VZ = 3 };
 
 #include "net_gen.c"
+#ifndef HAS_MODEL
+#error "net_gen.c predates HAS_MODEL: regenerate it with this gen_sim.py (an undefined macro would read as 0 and silently drop the model)"
+#endif
 
 // ------------------------------------------------------------------------------------------- plusargs
 static int g_argc; static char **g_argv;
@@ -91,6 +94,8 @@ enum {
     K_NETRUN,       // all ICBUF threads of one net, in fanout order: a=net
     K_RAMT, K_RAMQ, K_RAMDQ,   // RAMB18: an input always block (a=ram*8+class), an @(q[..]) block (a=ram*2+part), the dq NBA
     K_RMW, K_RMS, K_RBUSY, K_RMEND,   // runt_mon.v: a sampler woken / after its #1 (a=k), @(bench_busy), the TEND report
+    K_HPART,          // bench_dyn.c: a host reg's .part functor runs (a = part)
+    K_DSPP, K_DSPO,   // DSP48E1: a deferred .part functor runs (a=dsp*256+part), a modpath event fires (a=dsp*256+out bit)
 };
 
 typedef struct { uint32_t next, code, a, b; } ev_t;   // code = kind; c packed in b's top bits for FFTOK
@@ -236,6 +241,7 @@ static void set_sig(uint32_t s, v4 v) {
         case FO_RAM: ram_in(id >> 3, (int)(id & 7)); break;
         case FO_RMON: if (rm_w[id]) { rm_w[id] = 0; push_act(K_RMW, id, 0); } break;
         case FO_RBUSY: if (rb_w) { rb_w = 0; push_act(K_RBUSY, 0, 0); } break;
+        case FO_DSP: dsp_in(id >> 8, id & 255, v); break;
         case FO_BUF: set_sig(id, v); break;
         case FO_MCLK:   // @(posedge n4): 0->1/x/z, x/z->1
             if (model_wait && ((old == V0 && v != V0) || (old >= 2 && v == V1))) { model_wait = 0; push_act(K_MODEL0, 0, 0); }
@@ -631,7 +637,11 @@ static void model_body0(void) {
 static void model_body1(void) { gs_ocomb(); gs_outc(); model_wait = 1; }
 
 // ------------------------------------------------------------------------------------------- the PS7 bench (ps7_bench.v, v1 vector files)
+#ifdef HOST_DYN38
+#include "bench_dyn.c"
+#else
 #include "bench.c"
+#endif
 
 // ------------------------------------------------------------------------------------------- dispatch
 static void dispatch(ev_t *e) {
@@ -685,6 +695,11 @@ static void dispatch(ev_t *e) {
     case K_RMS: rm_edge(a, rm_enc(val[rm_net[a]]), rm_ts[a]); rm_w[a] = 1; break;
     case K_RBUSY: { v4 v = val[rm_busy]; if (rb_q == V1 && v == V0) { rm_report(rm_batch); rm_batch++; } rb_q = v; rb_w = 1; break; }
     case K_RMEND: rm_report(-1); break;
+    case K_DSPP: dsp_part_run(a >> 8, a & 255); break;
+#ifdef HOST_DYN38
+    case K_HPART: hpart_run(a); break;
+#endif
+    case K_DSPO: set_sig(dsp_outs[(a >> 8) * DSP_NOUT + (a & 255)], DSPS[a >> 8].cur[a & 255]); break;
     default: fprintf(stderr, "bad event %u\n", e->code); exit(3);
     }
 }
@@ -707,7 +722,7 @@ static void load_delays(const char *path) {
     if (n != N_DLY) { fprintf(stderr, "%s: %u delays, compiled for %u\n", path, n, N_DLY); exit(2); }
     if (DB_MUX - DB_LUT != 7 * N_LUT || DB_C4 - DB_MUX != 3 * N_MUX || DB_FF - DB_C4 != N_C4ARC * N_C4 ||
         DB_LAT - DB_FF != 3 * N_FF || DB_BUFG - DB_LAT != N_LAT || DB_OUTQ - DB_BUFG != 1 || DB_LUT != N_IC ||
-        DB_RMON - DB_RAM != 12 * N_RAM || N_DLY - DB_RMON != (RM_N > 0 ? 1u : 0u)) {
+        DB_DSP - DB_RAM != 12 * N_RAM || DB_RMON - DB_DSP != 48 * N_DSP || N_DLY - DB_RMON != (RM_N > 0 ? 1u : 0u)) {
         fprintf(stderr, "delay table layout does not match the cell counts\n"); exit(2);
     }
     DLY = malloc(sizeof(int32_t) * N_DLY);
@@ -815,6 +830,7 @@ int main(int argc, char **argv) {
     // ---- time 0, ACTIVE: initial blocks and the constant drivers (vvp propagates them as events at time 0)
     now = 0;
     ram_init();
+    dsp_init();
     rm_init();                  // runt_mon.v's initial (its RUNTMON setup line)
     bench_init();               // ps7_bench.v's plusargs initial + its reg initialisers, the main thread (#1), fclk, tb_ps
     for (uint32_t i = 0; i < N_FF; i++) set_sig(ff_out[i], ff_init[i]);      // initial Q = INIT
@@ -831,8 +847,10 @@ int main(int argc, char **argv) {
     }
     // the non-feedback LUTs' f6_0/f6_1 = 1'b0: their samplers see 0 at time 0 (as the ICBUF on a constant does)
     for (uint32_t i = 0; i < N_LUT; i++) if (!(lut_flags[i] & LF_META)) { L[i].sw[1] = L[i].sw[2] = 0; samp_wake(i * 4 + 1); samp_wake(i * 4 + 2); }
+#if HAS_MODEL
     model_wait = 1;
     sched(GS_INIT_T, QA, K_MODELI, 0, 0);
+#endif
     sched(0, QI, K_T0, 0, 0);
     // ---- the loop
     struct timespec ts0, ts1; clock_gettime(CLOCK_MONOTONIC, &ts0);
@@ -893,6 +911,14 @@ done:
     fprintf(stderr, "gensim: %llu events, %llu time steps, sim time %llu ps, %.3f s\n", (unsigned long long)n_events,
             (unsigned long long)n_steps, (unsigned long long)now, (ts1.tv_sec - ts0.tv_sec) + 1e-9 * (ts1.tv_nsec - ts0.tv_nsec));
     if (getenv("GENSIM_STATS")) fprintf(stderr, "  dist_normal calls: %llu\n", (unsigned long long)n_dist);
+    if (getenv("GENSIM_STATS") && N_DSP) {
+        fprintf(stderr, "  DSP part runs: out %llu ma %llu m42 %llu pcin[47:17] %llu pcin[47] %llu; modpath events %llu (delay clipped to 0: %llu, several latest groups: %llu)\n",
+                (unsigned long long)n_dsp_kind[0], (unsigned long long)n_dsp_kind[1], (unsigned long long)n_dsp_kind[2], (unsigned long long)n_dsp_kind[3],
+                (unsigned long long)n_dsp_kind[4], (unsigned long long)n_dsp_mp, (unsigned long long)n_dsp_clip, (unsigned long long)n_dsp_multi);
+        fprintf(stderr, "  DSP latest-wake group counts (A ACIN B C PCIN OPMODE ALUMODE CARRYINSEL CARRYIN CLK D BCIN):");
+        for (int g = 0; g < 12; g++) fprintf(stderr, " %llu", (unsigned long long)n_dsp_wg[g]);
+        fprintf(stderr, "\n");
+    }
     if (getenv("GENSIM_STATS")) for (int k = 0; k < 64; k++) if (n_kind[k]) fprintf(stderr, "  kind %2d: %llu\n", k, (unsigned long long)n_kind[k]);
     return 0;
 }

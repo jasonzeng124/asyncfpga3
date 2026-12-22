@@ -86,3 +86,39 @@ def monitors_beside(netlist):
         raise SystemExit('monitors not covered: %s (PS_MON_GEN / PS_BUNDLE)' % other)
     p = os.path.join(d, 'runt_mon.v')
     return rmon_parse(p) if os.path.exists(p) else None
+
+
+# ---- DSP48E1 (prims.v DSP48E1_DSP48E1): only the configuration a checked route uses is ported -- the combinational
+# multiply P = Z + A*B (every register 0, X = Y = M, ALUMODE 0, no pre-adder, no B cascade), Z in {0, PCIN, PCIN>>>17},
+# A from A or ACIN.  Anything else dsp_model.py accepts is refused here until a route that uses it has been checked.
+DSP_IN = [('A', 30), ('ACIN', 30), ('B', 18), ('C', 48), ('PCIN', 48), ('OPMODE', 7), ('ALUMODE', 4), ('CARRYINSEL', 3),
+          ('CARRYIN', 1), ('CLK', 1), ('D', 25), ('BCIN', 18)]
+DSP_OUT = [('P', 48), ('PCOUT', 48), ('ACOUT', 30), ('BCOUT', 18)]
+DSP_SINGLE = {'CARRYIN', 'CLK', 'CEA1', 'CEA2', 'CEB1', 'CEB2', 'CEC', 'CEM', 'CEP', 'RSTA', 'RSTB', 'RSTC', 'RSTM', 'RSTP'}
+DSP_STRUCT_OK = {'ZMUX': {0, 1, 5}, 'ACASC': {0, 1}, 'XMUX': {1}, 'YMUX': {1}, 'ALUMODE': {0}, 'AGATE': {0}, 'CIN': {0},
+                 'MUNK': {0}, 'AREG': {0}, 'ACASCREG': {0}, 'BREG': {0}, 'BCASCREG': {0}, 'CREG': {0}, 'MREG': {0},
+                 'PREG': {0}, 'ASEL1': {0}, 'BSEL1': {0}, 'CLKINV': {0}, 'DPORT': {0}, 'BCASC': {0}}
+DSP_DEF = {'ZMUX': 0, 'ACASC': 0, 'XMUX': 1, 'YMUX': 1}
+DSP_DLY = ['T%s_%s' % (g, o) for g, _ in DSP_IN for o, _ in DSP_OUT]     # group-major, prims.v's specify names
+DSP_PIN_GROUP = [g for g, w in DSP_IN for i in range(w)]                   # flat input pin index -> group
+
+
+def dsp_cells(cells):
+    pins_in = [('%s%d' % (g, i) if w > 1 or g not in DSP_SINGLE else g) for g, w in DSP_IN for i in range(w)]
+    pins_out = ['%s%d' % (o, i) for o, w in DSP_OUT for i in range(w)]
+    ctrl = {'CEA1', 'CEA2', 'CEB1', 'CEB2', 'CEC', 'CEM', 'CEP', 'RSTA', 'RSTB', 'RSTC', 'RSTM', 'RSTP'}
+    out = []
+    for typ, name, pd, pt, ln in cells:
+        if typ != 'DSP48E1_DSP48E1':
+            continue
+        bad = set(pd) - set(DSP_STRUCT_OK) - set(DSP_DLY)
+        badp = set(pt) - set(pins_in) - set(pins_out) - ctrl
+        if bad or badp:
+            raise SystemExit('DSP48E1 %s: parameters / ports not covered %s %s' % (name, sorted(bad), sorted(badp)))
+        st = {k: netparse.pval(pd.get(k, str(DSP_DEF.get(k, 0)))) for k in DSP_STRUCT_OK}
+        for k, ok in DSP_STRUCT_OK.items():
+            if st[k] not in ok:
+                raise SystemExit('DSP48E1 %s: %s=%d is a configuration no checked route uses: refused' % (name, k, st[k]))
+        dl = [netparse.pval(pd.get(k, '1000')) for k in DSP_DLY]
+        out.append((name, st['ZMUX'], st['ACASC'], [pt.get(p) for p in pins_in], [pt.get(p) for p in pins_out], dl))
+    return out

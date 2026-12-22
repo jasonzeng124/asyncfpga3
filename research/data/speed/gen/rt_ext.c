@@ -233,3 +233,137 @@ static void rm_init(void) {
     if (pa_int("TEND", &tend) && tend > 0) sched((uint64_t)tend * 1000 - 1, QA, K_RMEND, 0, 0);
 #endif
 }
+
+// ------------------------------------------------------------------------------------------- DSP48E1 (prims.v, g_comb/g_mult)
+// The combinational multiply P = Z + A*B, functor for functor as vvp 12 compiles prims.v's continuous assigns:
+// concat / BUFZ / extend/s / arith (mult, sum) propagate at once, every `.part` (vvp_fun_part_sa) defers its output
+// to an ACTIVE event and coalesces (sends its latest value when it runs), every output BIT has its own modpath
+// functor (delay.cc: delay = min over the sources with the latest wake time, from that wake time, never cancelled,
+// the event sends the modpath's latest value).  Fanout orders are vvp's link orders for prims.v (postponed links in
+// file order, then the parse-time ones reversed): a_used -> [ACOUT parts, ma part]; b_used -> [mult, BCOUT parts];
+// mult -> [m[42] part, sum]; p -> [PCOUT parts 0..47, P parts 0..47]; m[42] -> sext bits 47..43; pcin -> [pcin[47:17]
+// part, pcin[47] part]; pcin[47] -> z bits 47..31.  ZMUX 0/1/5, ACASC 0/1 only (ext.dsp_cells refuses the rest).
+#define DSP_NIN 233
+#define DSP_NOUT 144
+enum { DG_A, DG_ACIN, DG_B, DG_C, DG_PCIN, DG_OPMODE, DG_ALUMODE, DG_CARRYINSEL, DG_CARRYIN, DG_CLK, DG_D, DG_BCIN };
+static const uint8_t dsp_gw[12] = {30, 30, 18, 48, 48, 7, 4, 3, 1, 1, 25, 18};
+enum { DP_MA = 144, DP_M42 = 145, DP_PCLO = 146, DP_PCHI = 147 };
+typedef struct { uint64_t v, x; } w64;   // per bit: v = code & 1, x = code >> 1 (V0 (0,0) V1 (1,0) VX (0,1) VZ (1,1))
+static inline v4 w64b(w64 w, int i) { return (v4)(((w.v >> i) & 1) | ((w.x >> i) & 1) << 1); }
+static inline void w64s(w64 *w, int i, v4 c) { uint64_t m = 1ULL << i; w->v = (w->v & ~m) | ((uint64_t)(c & 1) << i); w->x = (w->x & ~m) | ((uint64_t)(c >> 1) << i); }
+#define M64(n) ((n) == 64 ? ~0ULL : ((1ULL << (n)) - 1))
+typedef struct {
+    uint64_t wake[12];
+    w64 ain, acin, b, pcin;        // the input concats
+    w64 ma; uint8_t ma_p;          // .part a_used[24:0]
+    w64 mula, mulb;                // the mult's operands before extend/s (25 / 18 bits)
+    w64 m;                         // the mult's last output, as held by concat {sext, m}
+    uint8_t m42, m42_p;            // .part m[42]
+    uint8_t sx[5];                 // the {5{m[42]}} concat (sx[j] = p bit 43+j)
+    w64 z;                         // the sum's port 0
+    w64 pclo; uint8_t pclo_p, pchi, pchi_p;   // ZMUX=5: .part pcin[47:17], .part pcin[47]
+    uint8_t ov[DSP_NOUT], op[DSP_NOUT], cur[DSP_NOUT];   // output bit parts (value, pending), modpath cur
+} dsp_s;
+static dsp_s *DSPS;
+static uint8_t dsp_pg[DSP_NIN], dsp_pb[DSP_NIN];   // pin -> group, bit
+static uint64_t n_dsp_ev, n_dsp_mp, n_dsp_kind[5], n_dsp_clip, n_dsp_multi, n_dsp_wg[12];   // GENSIM_STATS
+static inline int32_t DD(uint32_t k, int g, int og) { return DLY[DB_DSP + k * 48 + g * 4 + og]; }
+static void dsp_opart(uint32_t k, int o, v4 c) {
+    dsp_s *d = &DSPS[k];
+    if (dsp_outs[k * DSP_NOUT + o] == 0xffffffffu) return;     // unconnected: its part / modpath events are no-ops
+    if (d->ov[o] == c) return;
+    d->ov[o] = c;
+    if (!d->op[o]) { d->op[o] = 1; push_act(K_DSPP, k * 256 + o, 0); }
+}
+static void dsp_modpath(uint32_t k, int o, v4 c) {    // vvp_fun_modpath::recv_vec4 for one output bit
+    dsp_s *d = &DSPS[k];
+    if (d->cur[o] == c) return;
+    int og = o < 48 ? 0 : o < 96 ? 1 : o < 126 ? 2 : 3;
+    uint64_t W = 0;
+    for (int g = 0; g < 12; g++) if (d->wake[g] > W) W = d->wake[g];
+    int64_t dm = -1;
+    for (int g = 0; g < 12; g++) if (d->wake[g] == W) { int32_t x = DD(k, g, og); if (dm < 0 || x < dm) dm = x; }
+    uint64_t t = W + (uint64_t)dm, dl = t > now ? t - now : 0;
+    d->cur[o] = c; n_dsp_mp++;
+    { int nc = 0; for (int g = 0; g < 12; g++) if (d->wake[g] == W) { nc++; n_dsp_wg[g]++; } if (nc > 1) n_dsp_multi++; if (!dl) n_dsp_clip++; }
+    sched(now + dl, QA, K_DSPO, k * 256 + o, 0);
+}
+static void dsp_sum(uint32_t k) {      // vvp_arith_sum, then p -> [PCOUT parts, P parts]
+    dsp_s *d = &DSPS[k];
+    w64 ob = d->m;
+    for (int j = 0; j < 5; j++) w64s(&ob, 43 + j, d->sx[j]);
+    w64 p;
+    if ((d->z.x & M64(48)) || (ob.x & M64(48))) { p.v = 0; p.x = M64(48); }
+    else { p.v = (d->z.v + ob.v) & M64(48); p.x = 0; }
+    for (int j = 0; j < 48; j++) dsp_opart(k, 48 + j, w64b(p, j));
+    for (int j = 0; j < 48; j++) dsp_opart(k, j, w64b(p, j));
+}
+static void dsp_mult(uint32_t k) {     // extend/s 43 both operands, vvp_arith_mult, then m -> [m[42] part, concat -> sum]
+    dsp_s *d = &DSPS[k];
+    w64 m;
+    if ((d->mula.x & M64(25)) || (d->mulb.x & M64(18))) { m.v = 0; m.x = M64(43); }
+    else {
+        int64_t a = (int64_t)(d->mula.v << 39) >> 39, b = (int64_t)(d->mulb.v << 46) >> 46;
+        m.v = (uint64_t)(a * b) & M64(43); m.x = 0;
+    }
+    v4 c42 = w64b(m, 42);
+    if (c42 != d->m42) { d->m42 = c42; if (!d->m42_p) { d->m42_p = 1; push_act(K_DSPP, k * 256 + DP_M42, 0); } }
+    d->m = m;
+    dsp_sum(k);
+}
+static void dsp_aused(uint32_t k) {    // a_used -> [ACOUT parts, ma part]
+    dsp_s *d = &DSPS[k];
+    w64 au = (dsp_cfg[k] >> 4) ? d->acin : d->ain;
+    for (int j = 0; j < 30; j++) dsp_opart(k, 96 + j, w64b(au, j));
+    w64 ma = {au.v & M64(25), au.x & M64(25)};
+    if (ma.v != d->ma.v || ma.x != d->ma.x) { d->ma = ma; if (!d->ma_p) { d->ma_p = 1; push_act(K_DSPP, k * 256 + DP_MA, 0); } }
+}
+static void dsp_in(uint32_t k, uint32_t i, v4 v) {   // an input pin's var changed (srcs first: every output path is deferred)
+    dsp_s *d = &DSPS[k];
+    int g = dsp_pg[i], bit = dsp_pb[i];
+    d->wake[g] = now;
+    int zm = dsp_cfg[k] & 15, ac = dsp_cfg[k] >> 4;
+    switch (g) {
+    case DG_A: w64s(&d->ain, bit, v); if (!ac) dsp_aused(k); break;
+    case DG_ACIN: w64s(&d->acin, bit, v); if (ac) dsp_aused(k); break;
+    case DG_B:
+        w64s(&d->b, bit, v);
+        d->mulb = d->b; dsp_mult(k);
+        for (int j = 0; j < 18; j++) dsp_opart(k, 126 + j, w64b(d->b, j));
+        break;
+    case DG_PCIN:
+        w64s(&d->pcin, bit, v);
+        if (zm == 1) { d->z = d->pcin; dsp_sum(k); }
+        else if (zm == 5) {
+            w64 lo = {(d->pcin.v >> 17) & M64(31), (d->pcin.x >> 17) & M64(31)};
+            if (lo.v != d->pclo.v || lo.x != d->pclo.x) { d->pclo = lo; if (!d->pclo_p) { d->pclo_p = 1; push_act(K_DSPP, k * 256 + DP_PCLO, 0); } }
+            v4 hi = w64b(d->pcin, 47);
+            if (hi != d->pchi) { d->pchi = hi; if (!d->pchi_p) { d->pchi_p = 1; push_act(K_DSPP, k * 256 + DP_PCHI, 0); } }
+        }
+        break;
+    default: break;     // C, OPMODE, ALUMODE, CARRYINSEL, CARRYIN, CLK, D, BCIN: path sources only in this configuration
+    }
+}
+static void dsp_part_run(uint32_t k, uint32_t id) {
+    dsp_s *d = &DSPS[k]; n_dsp_ev++; n_dsp_kind[id < DSP_NOUT ? 0 : id - DP_MA + 1]++;
+    if (id < DSP_NOUT) { d->op[id] = 0; dsp_modpath(k, id, d->ov[id]); return; }
+    switch (id) {
+    case DP_MA: d->ma_p = 0; d->mula = d->ma; dsp_mult(k); break;
+    case DP_M42: d->m42_p = 0; for (int j = 4; j >= 0; j--) { d->sx[j] = d->m42; dsp_sum(k); } break;
+    case DP_PCLO: d->pclo_p = 0; d->z.v = (d->z.v & ~M64(31)) | d->pclo.v; d->z.x = (d->z.x & ~M64(31)) | d->pclo.x; dsp_sum(k); break;
+    case DP_PCHI: d->pchi_p = 0; for (int b = 47; b >= 31; b--) { w64s(&d->z, b, d->pchi); dsp_sum(k); } break;
+    }
+}
+static void dsp_init(void) {   // every input x (the ICBUF vars' `o = 1'bx`); the constant pins arrive as set_sig at time 0
+    if (!N_DSP) return;
+    DSPS = calloc(N_DSP, sizeof(dsp_s));
+    for (int g = 0, i = 0; g < 12; g++) for (int b = 0; b < dsp_gw[g]; b++, i++) { dsp_pg[i] = g; dsp_pb[i] = b; }
+    for (uint32_t k = 0; k < N_DSP; k++) {
+        dsp_s *d = &DSPS[k];
+        w64 X = {0, ~0ULL};
+        d->ain = d->acin = d->b = d->pcin = d->ma = d->mula = d->mulb = d->m = d->pclo = X;
+        d->m42 = d->pchi = VX; memset(d->sx, VX, 5);
+        if ((dsp_cfg[k] & 15) == 0) { d->z.v = 0; d->z.x = 0; } else d->z = X;
+        memset(d->ov, VX, DSP_NOUT); memset(d->cur, VX, DSP_NOUT);
+    }
+}

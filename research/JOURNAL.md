@@ -20140,3 +20140,32 @@ LOCK refreshed (cluster-research-33829571-1).
 - val_dyn_s2n task 19 and s3n task 36 (prime s2 / s3, x2) are NO-RESULT at 11.5 h, as expected when val_dyn_pr was filed
   in parallel. val_dyn_pr (prime s1-s4, 8 cores) is on the farm: its state dirs already hold 8 rows each.
 LOCK refreshed (cluster-research-33829571-1).
+### progress 01:34 (owner 01:20: **use the week's usage by 17:00 UTC with up to 10 helpers**; 5 new helpers launched; speed item: **generator stage 3 -- DSP48E1 (horner s2 x8 ship judge byte-identical to vvp, ~150x) and Dynamatic's host bench (fibcall s1, judge38 identical at 6880 / 6855 / META 1, ~295x)**)
+- Owner, 12-22 01:20: until 17:00 UTC, up to 10 helpers, each on its own task, with farm work filed before the stop.
+  - `cnc usage` is not on this node (not in PATH), so I steer by helper count.
+  - This job ends 05:31 UTC, so helpers report by 04:30. Their working data goes to $SHARED/helpers/NAME, which
+    survives the job.
+- Audit: the afpga session called it (research/ONCALL/audit.md: the resume gap, the validation set, the compiled
+  simulator).
+- Helpers now (8):
+  - CVC stage 2 (running);
+  - if_loop_3's per-trip cycle (vtrace);
+  - gen_prim: generator vs vvp primitive by primitive, adversarial netlists, every net traced;
+  - gen_suite: the farm body for the bar on our side, reusing the farm's stored vvp rung outputs;
+  - rule_c: tighten.walk / path_to to C on top of v3, with ruleval's check;
+  - racefind: race_find in-process as a patch plus its every-route farm check;
+  - edgesave: Dynamatic's top-down refinement and stop-at-first-failing-call as patches, proved by replay;
+  - generator stage 3: finished, below.
+- Generator stage 3 (research/data/speed/gen/README.md 'Stage 3'; code committed):
+  - DSP48E1, combinational configurations only. The rest are refused at generate time. vvp's modpath semantics were
+    settled by experiment.
+  - horner s2 x8 ship: run.log byte-identical to vvp (PASS 11/11), and net traces identical over two windows that
+    exercise all 27 DSPs. The DSP negative control fails vvp, and the generator equals vvp on the edit.
+  - Dynamatic's host on netlist_baked.v, fibcall s1: run.log and judge38 identical at 6880 PASS, 6855 FAIL (call 11
+    HANG) and 6880 META 1, and the whole run's net trace is identical (2.49 M changes). The ICBUF negative control
+    equals vvp.
+  - Regressions (binary_search s1, quadrec s4 x8) still SAME.
+  - CPU: horner 79.6 -> 0.55 s; fibcall 47.2 -> 0.16 s.
+- Decision by measurement (owner 22:37 rule): the generator stays ahead of CVC (~10x, DSP crash). CVC continues as a
+  cross-check until its own report.
+LOCK refreshed (cluster-research-33829571-1).

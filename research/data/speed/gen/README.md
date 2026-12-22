@@ -111,3 +111,59 @@ bears on silicon.
   - a flow-version change (cells/gls and eventgraph are memo keys), checked glsval-style before vvp leaves, with no
     switch.
 - New files: ext.py, rt_ext.c, flow/mkenv.sh (needs R= at a repo worktree).
+
+## Stage 3 (2026-12-22 00:5x-01:33 UTC): DSP48E1 and Dynamatic's host bench
+**Code:** gen_sim.py, ext.py, rt.c, rt_ext.c, build.sh, flow/mkenv.sh updated; new bench_dyn.c and patch_dly.py.
+**Kept outside the repo:** the run logs are in $SHARED/helpers/gen_stage3/logs.tgz; the big working data (/tmp/bot/speed/gen/routes/) was not kept.
+
+**DSP48E1, combinational configurations only.**
+- Covered: ZMUX 0 / 1 / 5, ACASC 0 / 1, XMUX = YMUX = 1, all else 0. These are horner's three configurations, 9 DSPs each.
+- Refused at generate time: every other configuration (registered A / B / C / M / P, the pre-adder, BCASC, ZMUX 2 / 3 / 6,
+  ALUMODE != 0, AGATE, CIN) and a tied-off operand pin. Checked on ZMUX=3, PREG=1 and a B pin tied to 1'b0.
+- vvp's specify-path semantics, settled by experiment:
+  - each output bit has its own modpath;
+  - the input's wake time is recorded before the output is recomputed;
+  - the order within a step comes from vvp's deferred .part functors, and the fanout follows vvp's link order. These
+    orders are confirmed end to end only.
+- **horner s2 x8 ship** (nextpnr 8eb763d9512916cd, from the route's own logs):
+  - run.log byte-identical to vvp over 3 runs (PASS 11/11, cycles 784; +FCLK_PS=12000 +MODE=1 +NRUNS=2 +TBATCH=60000).
+    It also equals the edge flow's ship_m0 log apart from the source path.
+  - Net traces identical over 2.5-6.0 us (41541 nets, 175645 changes, 706 DSP output changes) and 27-32 us (65626 nets,
+    659689 changes; ~15.5 k ACOUT, 36.8 k P and 37.8 k PCOUT changes across all 27 DSPs and all three configurations).
+  - 439288 modpath events. A tie on the latest-waking input group (the minimum-delay branch) happened 1302 times. The
+    delay-clipped-to-0 branch never ran.
+- Negative control: one DSP path delay (c_000027 A->P, 1354 -> 20000 ps). vvp then fails batches 4-6, and the generator
+  is byte-identical to vvp on the edited netlist. (A first try on c_000003 changed nothing: that lane is idle.)
+
+**Dynamatic's host bench (dynsil_ps7.v + dyn38_mem.v on netlist_baked.v, no gsplit; host files pinned by sha256).**
+- LUTs with OUSE=0 are modelled as their used half (1293 O6-only, 272 O5-only). A LUT is refused if its unused half
+  carries META / TLOOP / FB.
+- **fibcall s1** (nextpnr 6e5d224472232d5d): run.log byte-identical to the sweep references, and judge38's output
+  identical:
+  - 6880 ps META 0: PASS 13/13;
+  - 6855 ps META 0: FAIL, right=11, call 11 HANG;
+  - 6880 ps META 1: PASS.
+- The whole 0-8.15 us run with every net traced is identical: 17175 nets, 2.49 M changes.
+- Negative control: ICBUF k=7685 +3000 ps makes 6880 FAIL (right=7). The generator equals vvp there too.
+
+**Regression with the final code:** binary_search s1's full judge and quadrec s4 x8's full judge are both SAME (quadrec
+170 s user).
+
+**A trap, now guarded:** a stale net_gen.c silently dropped the model (an undefined HAS_MODEL read as 0). rt.c now stops
+with #error, checked on the old file.
+
+**CPU (user):**
+
+| route | vvp | generated | |
+|---|---|---|---|
+| horner ship judge | 79.6 s (28.3 s of it loading) | 0.52-0.57 s | ~150x; ~98x on simulation alone |
+| fibcall s1, one period | 47.2 s (7.7 s loading) | 0.16 s | ~295x; ~247x on simulation alone |
+
+Compile: gcc -O2 65-68 s for horner, 1.2 s for fibcall, against iverilog's ~52 s / ~10 s.
+
+**Still missing:**
+- every other route and kernel, on both sides;
+- the refused DSP configurations;
+- Dynamatic kernels with memories (dyn38_mem.v must be the pinned empty one);
+- other dyn host versions;
+- DSP start-up events and the clip-to-0 branch.

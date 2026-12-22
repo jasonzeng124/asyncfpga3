@@ -30,6 +30,10 @@ PS_IN = ['MAXIGP0ACLK', 'MAXIGP0ARREADY', 'MAXIGP0AWREADY'] + ['MAXIGP0BID%d' % 
     ['MAXIGP0RVALID', 'MAXIGP0WREADY']
 
 
+DYN_HOST_SHA = '7ff8d4dde7fc161ed013e002793cbf5b251190116d1f4454ed6fd6686adfe2bf'   # host38.py's dynsil_ps7.v (fibcall_s1)
+DYN_MEM_SHA = '98db54eb77ba8291a387a24ff62785aadddc947e53b72bfdb195e3fa07925651'    # dyn38_mem.v with empty fill / dump
+
+
 def build(ir, rmon=None):
     """-> (struct description list, delays list, C code pieces)"""
     S = []          # structure records (hashed)
@@ -39,7 +43,8 @@ def build(ir, rmon=None):
     for c in cells:
         by[c[0]].append(c)
     unknown = set(by) - {'ICBUF', 'SLICE_LUTX', 'SELMUX2_1', 'CARRY4', 'SLICE_FFX', 'SLICE_LATX', 'BUFGCTRL',
-                         'IOB33_OUTBUF', 'PAD', 'PSEUDO_VCC', 'PSEUDO_GND', 'PS7_PS7', 'RAMB18E1_RAMB18E1'}
+                         'IOB33_OUTBUF', 'PAD', 'PSEUDO_VCC', 'PSEUDO_GND', 'PS7_PS7', 'RAMB18E1_RAMB18E1',
+                         'DSP48E1_DSP48E1'}
     if unknown:
         raise SystemExit('cell types not covered: %s' % sorted(unknown))
     # RAMB18E1 (prims.v's model, port A; ext.py) -- refused above until listed
@@ -55,6 +60,25 @@ def build(ir, rmon=None):
     for a, b in ir['assigns']:
         used.add(a)
     md = ir['model']
+    has_model = md is not None
+    if not has_model:
+        # netlist_baked.v (no gsplit: Dynamatic's host, ps7_master.v): every clocked cell at gate level; the empty model
+        # below compiles to empty functions that are never scheduled (HAS_MODEL 0)
+        if ir.get('mregs') or [a for a in ir['assigns']]:
+            raise SystemExit('no gsplit model but model registers / assigns present')
+        md = {'tasks': {}, 'nexts': [], 'copies': [], 'clk': None, 'init': 0}
+    # the host: ps7_bench.v (+ tb_ps.v; bench.c) beside a gsplit model; research/tools/dyn38's dynsil_ps7.v + dyn38_mem.v
+    # (bench_dyn.c) on netlist_baked.v, the one host file checked (pinned), its memory module empty
+    host = os.environ.get('GENSIM_HOST', 'ps7_bench')
+    if host == 'dyn38':
+        if has_model:
+            raise SystemExit('GENSIM_HOST=dyn38 on a gsplit netlist')
+        for env, pin in (('GENSIM_DYN_HOST', DYN_HOST_SHA), ('GENSIM_DYN_MEM', DYN_MEM_SHA)):
+            fn = os.environ.get(env)
+            if not fn or hashlib.sha256(open(fn, 'rb').read()).hexdigest() != pin:
+                raise SystemExit('%s: not the checked file (%s)' % (env, fn))
+    elif not has_model:
+        raise SystemExit('a netlist without the gsplit model: only GENSIM_HOST=dyn38 (dynsil_ps7.v) is covered')
     def mrefs(st):
         for x in st[1:]:
             if isinstance(x, str):
@@ -70,7 +94,8 @@ def build(ir, rmon=None):
         for x in mrefs(st):
             if re.match(r'^n\d+$', x):
                 used.add(x)
-    used.add(md['clk'])
+    if has_model:
+        used.add(md['clk'])
     if rmon:
         used.update(rmon['nets']); used.add(rmon['busy'])
     sigs = [s for s in ir['sigs'] if s in used] + ["1'b0", "1'b1"]
@@ -111,7 +136,21 @@ def build(ir, rmon=None):
     for k, (typ, name, pd, pt, ln) in enumerate(luts):
         if set(pd) - LKNOWN:
             raise SystemExit('LUT %s: params not covered %s' % (name, set(pd) - LKNOWN))
-        ouse = int(pd['OUSE'])
+        if 'OUSE' in pd:
+            ouse = int(pd['OUSE'])
+        else:
+            # netlist_baked.v (no gsplit) leaves OUSE at 0: prims.v instantiates FID_LUT6, i.e. FID_LUT6_O6 plus an O5
+            # half (b1..b5 copies, f5, sampler s5, resolver r5 with its own seed 2*SEED, EN5 = 0).  With O5
+            # unconnected that half is a side branch: it reads A1..A5 and writes only its own regs and O5, so its
+            # events (appended to FIFO queues) cannot reorder or change the O6 half's -- the cell is FID_LUT6_O6.
+            # (FID_LUT6_O5 is likewise FID_LUT6 without the O6 half: an O5-only cell is FID_LUT6_O5.)
+            outs_c = [o for o in ('O5', 'O6') if pt.get(o)]
+            if len(outs_c) != 1:
+                raise SystemExit('LUT %s: OUSE 0 (FID_LUT6) with outputs %s: not covered' % (name, outs_c))
+            ouse = int(outs_c[0][1])
+            other = '5' if ouse == 6 else '6'
+            if pd.get('META' + other) or pd.get('TLOOP' + other) or pd.get('FB' + other):
+                raise SystemExit('LUT %s: OUSE 0, the unused half has META/TLOOP/FB: not covered' % name)
         if ouse not in (5, 6):
             raise SystemExit('LUT %s: OUSE %d not covered (only one-output cells)' % (name, ouse))
         o = 'O%d' % ouse
@@ -241,10 +280,11 @@ def build(ir, rmon=None):
         if not b.startswith('mo_'):
             raise SystemExit('assign %s = %s not covered' % (a, b))
         mo2sig[b] = sid[a]
-    fo[md['clk']].append((FO_MCLK, 0))
+    if has_model:
+        fo[md['clk']].append((FO_MCLK, 0))
 
     # ---- model
-    mregs = ir['mregs']
+    mregs = ir.get('mregs') or {}
     mnames = sorted([r for r in mregs if r.startswith('m_')], key=lambda x: int(x[3:]))
     nnames = sorted([r for r in mregs if r.startswith('n_')], key=lambda x: int(x[3:]))
     mi = {r: i for i, r in enumerate(mnames)}
@@ -328,7 +368,7 @@ def build(ir, rmon=None):
     model_c.append('}')
     S.append(('mregs', tuple((r, mregs[r]) for r in mnames)))
     S.append(('model', md['clk'], md['init'], ir.get('gs_half0')))
-    if ir.get('gs_half0') is None:
+    if has_model and ir.get('gs_half0') is None:
         raise SystemExit('no gs_half')
 
     # ---- RAMB18E1 (port A) -- after every other section, so that a route without RAMs keeps its layout and hash
@@ -348,6 +388,37 @@ def build(ir, rmon=None):
         ram_outs.append([sid[n] if n else 0xffffffff for n in outs])
         ram_st.append((name, st['IS_CLKARDCLK_INVERTED'], st['IS_ENARDEN_INVERTED'], st['IS_RSTRAMARSTRAM_INVERTED'], st['INIT_A'], st['SRVAL_A']))
         S.append(('ram', ram_st[-1], tuple(tuple(c) for c in cls), tuple(outs)))
+    # ---- DSP48E1 (ext.dsp_cells: the checked configuration only); 48 specify-path delays per cell
+    dsps = ext.dsp_cells(cells)
+    DB_DSP = len(D)
+    FO_DSP = 10
+    dsp_pin, dsp_outs, dsp_cfg = [], [], []
+    for k, (name, zmux, acasc, dpins, douts, dl) in enumerate(dsps):
+        D.extend(dl)
+        dsp_pin.append([sid[n] if n else 0xffffffff for n in dpins])
+        dsp_outs.append([sid[n] if n else 0xffffffff for n in douts])
+        dsp_cfg.append(zmux | acasc << 4)
+        for i, n in enumerate(dpins):
+            if n:
+                fo[n].append((FO_DSP, k * 256 + i))
+        S.append(('dsp', name, zmux, acasc, tuple(dpins), tuple(douts)))
+    # the runtime's ordering argument needs: every input pin a constant or an ICBUF's var (`reg o = 1'bx`, whose
+    # time-0 store uses up vvp's needs_init) read by this DSP pin alone; every output driven by the DSP alone
+    icset = set(pt['O'] for typ, name, pd, pt, ln in ics)
+    cset = {"1'b0", "1'b1"} | set(pt['Y'] for typ, name, pd, pt, ln in by['PSEUDO_VCC'] + by['PSEUDO_GND'])
+    for k, (name, zmux, acasc, dpins, douts, dl) in enumerate(dsps):
+        used = {'ACIN' if acasc else 'A', 'B'} | ({'PCIN'} if zmux else set())
+        for i, n in enumerate(dpins):
+            if n in cset and ext.DSP_PIN_GROUP[i] in used:
+                # a tie-off on an operand: vvp propagates it in its init phase, gensim at time 0 -- same values, but the
+                # order of the resulting modpath events against time-0 events has not been checked on any route
+                raise SystemExit('DSP48E1 %s: operand pin %d (%s) tied to %s: not covered' % (name, i, ext.DSP_PIN_GROUP[i], n))
+            if n and n not in cset:
+                if n not in icset or [f for f in fo[n] if f[0] != FO_DSP] or len(fo[n]) != 1:
+                    raise SystemExit('DSP48E1 %s: input pin %d net %s is not an ICBUF output read by this pin alone' % (name, i, n))
+        for n in douts:
+            if n and (n in icset or n in cset):
+                raise SystemExit('DSP48E1 %s: output net %s has another driver' % (name, n))
     # ---- the runt monitor (runt_mon.v beside the netlist): TLMAX is this corner's, so it is a delay
     DB_RMON = len(D)
     if rmon:
@@ -356,15 +427,17 @@ def build(ir, rmon=None):
             fo[n].append((FO_RMON, k))
         fo[rmon['busy']].append((FO_RBUSY, 0))
         S.append(('rmon', rmon['skel'], rmon['busy'], tuple(rmon['nets']), tuple(rmon['ck']), tuple(rmon['cn']), tuple(rmon['nm'])))
+    if host != 'ps7_bench':
+        S.append(('host', host))
     h = hashlib.sha256(repr(S).encode()).hexdigest()
     lay = dict(N_IC=len(ics), DB_LUT=DB_LUT, DB_MUX=DB_MUX, DB_C4=DB_C4, DB_FF=DB_FF, DB_LAT=DB_LAT, DB_BUFG=DB_BUFG,
-               DB_OUTQ=DB_OUTQ, DB_RAM=DB_RAM, DB_RMON=DB_RMON, N_DLY=len(D))
+               DB_OUTQ=DB_OUTQ, DB_RAM=DB_RAM, DB_DSP=DB_DSP, DB_RMON=DB_RMON, N_DLY=len(D))
     data = dict(sigs=sigs, fo=fo, sid=sid, ic_in=ic_in, ic_out=ic_out, pins=pins, lut_init=lut_init, lut_out=lut_out,
                 lut_flags=lut_flags, lut_fb=lut_fb, lut_seed=lut_seed, mux_out=mux_out, c4_out=c4_out, c4_used=c4_used,
                 ff_out=ff_out, ff_init=ff_init, ff_srval=ff_srval, ff_async=ff_async, ff_seed=ff_seed, lat_out=lat_out,
                 lat_init=lat_init, lat_srval=lat_srval, lat_ghigh=lat_ghigh, bufg_out=bufg_out, consts=consts,
-                psmap=psmap, model_c=model_c, nm=len(mnames), nn=len(nnames), gs_half0=ir['gs_half0'],
-                gs_init=md['init'], ram_pin=ram_pin, ram_outs=ram_outs, ram_st=ram_st, rmon=rmon)
+                psmap=psmap, model_c=model_c, nm=len(mnames), nn=len(nnames), gs_half0=ir.get('gs_half0') or 0, has_model=has_model, host=host,
+                gs_init=md['init'], ram_pin=ram_pin, ram_outs=ram_outs, ram_st=ram_st, rmon=rmon, dsp_pin=dsp_pin, dsp_outs=dsp_outs, dsp_cfg=dsp_cfg)
     return h, D, lay, data
 
 
@@ -392,8 +465,11 @@ def write_code(h, D, lay, d, outdir):
     o.append('#define SAMP_MUX0 (N_LUT * 4)')
     o.append('#define SAMP_C40 (SAMP_MUX0 + N_MUX)')
     o.append('#define GS_HALF0 %dULL' % d['gs_half0'])
+    o.append('#define HAS_MODEL %d' % (1 if d['has_model'] else 0))
+    if d['host'] == 'dyn38':
+        o.append('#define HOST_DYN38 1')
     o.append('#define GS_INIT_T %dULL' % d['gs_init'])
-    o.append('enum { FO_IC = 1, FO_PIN = 2, FO_BUF = 3, FO_MCLK = 4, FO_BCLK = 5, FO_NET = 6, FO_RAM = 7, FO_RMON = 8, FO_RBUSY = 9 };')
+    o.append('enum { FO_IC = 1, FO_PIN = 2, FO_BUF = 3, FO_MCLK = 4, FO_BCLK = 5, FO_NET = 6, FO_RAM = 7, FO_RMON = 8, FO_RBUSY = 9, FO_DSP = 10 };')
     o.append('enum { PT_LUT = 1, PT_MUX = 2, PT_C4 = 3, PT_FF = 4, PT_LAT = 5, PT_BUFG = 6 };')
     o.append('enum { LF_O5 = 1, LF_META = 2 };')
     # fanout CSR; a net's ICBUF threads become ONE FO_NET entry (at the first ICBUF's place): they are woken by the
@@ -499,6 +575,11 @@ def write_code(h, D, lay, d, outdir):
     o.append(arr('ram_initv', 'uint32_t', [r[4] for r in d['ram_st']] or [0]))
     o.append(arr('ram_srval', 'uint32_t', [r[5] for r in d['ram_st']] or [0]))
     o.append('static const char *const RAM_NAME[%d] = {%s};' % (max(1, len(d['ram_st'])), ', '.join('"%s"' % r[0] for r in d['ram_st']) or '0'))
+    # DSP48E1
+    o.append('#define N_DSP %du' % len(d['dsp_pin']))
+    o.append(arr('dsp_pin', 'uint32_t', [x for r in d['dsp_pin'] for x in r] or [0], fmt='%du'))
+    o.append(arr('dsp_outs', 'uint32_t', [x for r in d['dsp_outs'] for x in r] or [0], fmt='%du'))
+    o.append(arr('dsp_cfg', 'uint8_t', d['dsp_cfg'] or [0]))
     # runt monitor
     rm = d['rmon']
     o.append('#define RM_N %du' % (rm['nn'] if rm else 0))
