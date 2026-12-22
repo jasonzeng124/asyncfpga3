@@ -4,6 +4,22 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **23:34 UTC 12-22: M1 DONE: xray_delay.py in C++ inside nextpnr, exact** (npnr/data/rc/README.md, patches/rc 4772f37147cbf259, nextpnr npnr-rc 0cf44eb3, tc/rc b293539a6a720465).
+  - **Exactness:** all arcs at all four corners are bit-equal to xray_delay.py on the same route, on 4 designs:
+    countloop x4, horner x8, iterative_sqrt x8 (DSP), test_memory_10 (RAMB18 setup/hold). The same arc set; the SDF
+    and arcs.tsv are byte-identical.
+  - **Negative controls caught:** a dropped pip RC term gives 912 arcs over 1 ps, max 73 ps; one moved wire C gives
+    1-4 arcs, max 11-14 ps.
+  - **Time, xray_delay.py vs C++ in-process:**
+    | design | Python | C++ whole design | C++ kernel only | C++ route-dependent kernel arcs |
+    |---|---|---|---|---|
+    | horner x8 | 17.5-23.4 CPU-s | 2.25 s | 1.79 s | 0.81 s |
+    | countloop | 13.8 s | 0.82 s | 0.42 s | |
+  - **API:** all four corners per arc; per-net RC trees with invalidate() after a re-route; kernel-net subsets.
+  - **Still to do:** the env hooks are test-only (go at adoption). run() still lists arcs from nextpnr's SDF text
+    (2.5 s on horner); listing arcs from each net's users is next.
+  - Prediction missed: I expected minutes for Python on x8; it is 17-37 s.
+  - **Next:** M2 (a helper, own worktree runs/rulec/npnr), then wiring M1 into the sizer's rounds.
 - **23:18 UTC 12-22: review findings (PROGRAM 23:18) folded into the C++ plan; the plan holds, with these changes:**
   - **M1:** the API gives all four prjxray values per arc (FAST/SLOW x MIN/MAX), and can compute kernel nets only
     (bridge_i.udut). The Python recomputes the whole design every round, ~70 % harness.

@@ -1,0 +1,17 @@
+M1 (the delay layer in C++), predictions written before the nextpnr runs (2026-12-22 ~18:00 local).
+
+Already seen before writing this (so not a prediction): the standalone driver scratch/rc/drv (the same core,
+xray_rc_core.cc, fed the routed JSON + SDF of runs/cyc/fx/base_ip/sizer/bq_countloop_1/r1) gave xray.sdf and arcs.tsv
+byte-identical (cmp) to xray_delay.py's, with identical stats lines; the C++ node model (1,188,449 nodes) printed
+byte-identical to xray_delay.py's pickled prjxray node model, CPython set order included.
+
+Predictions for the nextpnr runs (NEXTPNR_XRAY_SDF hook vs xray_delay.py on the routed.json + SDF of the same run):
+P1. Arc set: identical on every design (no missing / extra arc; same kinds, src, dst, in the same order).
+P2. Values: unrounded corner delays equal to the last bit on >= 99.9 % of arcs (max |diff| < 1e-6 ps); rounded ps
+    equal on every arc; xray.sdf and arcs.tsv byte-identical (cmp) on all designs.  If not byte-identical, the cause is
+    the route order (net->wires iteration) or a name the route view builds differently, not the model.
+P3. Negative control (one buffered pip's RC term dropped on one multi-fanout net): the compare flags >= 1 arc
+    over 1 ps (expected tens of ps on the arcs below that pip); every other arc unchanged.
+P4. Time: xray_delay.py ~10-20 s CPU on countloop (17 s user seen on r1 above), minutes on horner x8; C++ delay
+    computation + SDF/arcs text < 1 s on countloop (driver: ~3 s wall under load 13 incl. text), < 10 s on horner x8;
+    database load ~10 s the first time in a process without the node cache, ~1-2 s with it.
