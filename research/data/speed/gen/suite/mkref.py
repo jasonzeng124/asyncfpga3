@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""mkref.py SRC OUT.ref -- the vvp reference of one edge task, packed for gs_task.sh (the generated simulator's check).
+
+SRC: a git path TREEISH:DIR (e.g. origin/claude/cluster:results/tfedge_cut1/58) or a directory, in the layout the edge
+requests leave (tfedge_*.sh, u8edge_*.sh): rows.tsv, result.txt, exp.txt, rungs/R.txt (trims) and rungs/R.md5,
+g/R_mK/benchres.txt and verdict.txt.  A directory written by edge_task.sh itself (g/*/benchres.txt without the
+"RAMB18 lines:" trailer, h/R/md5.txt) is read too: its benchres is put in the requests' form first.
+OUT.ref: one text file -- the result line, rows.tsv, each judged rung's trims and md5 line, and the md5 of every judged
+run's benchres.txt / verdict.txt (the content stays on claude/cluster: a DIFFERS row is read there)."""
+import hashlib, os, re, subprocess, sys
+
+src, out = sys.argv[1], sys.argv[2]
+if ':' in src and not os.path.isdir(src):
+    tree, base = src.split(':', 1)
+    def rd(rel):
+        p = subprocess.run(['git', 'show', '%s:%s/%s' % (tree, base, rel)], capture_output=True)
+        return p.stdout.decode() if p.returncode == 0 else None
+    sha = subprocess.run(['git', 'rev-parse', tree], capture_output=True, text=True).stdout.strip()[:10]
+    ls = subprocess.run(['git', 'ls-tree', '-r', '--name-only', '%s:%s' % (tree, base)], capture_output=True, text=True).stdout.split()
+    origin = '%s @ %s' % (src, sha)
+else:
+    def rd(rel):
+        p = os.path.join(src, rel)
+        return open(p, errors='replace').read() if os.path.isfile(p) else None
+    ls = [os.path.relpath(os.path.join(d, f), src) for d, _, fs in os.walk(src) for f in fs]
+    origin = 'dir %s' % os.path.abspath(src)
+md5 = lambda s: hashlib.md5(s.encode()).hexdigest()
+res = rd('result.txt') or ''
+rows = [l for l in (rd('rows.tsv') or '').splitlines() if l.strip()]
+o = ['# gs_task.sh reference (research/data/speed/gen/suite/mkref.py) from %s' % origin,
+     'result %s' % ([l for l in res.splitlines() if 'status=' in l] or ['NONE'])[-1]]
+e = rd('exp.txt')
+o.append('exp_md5 %s' % (md5(e) if e is not None else 'NONE'))
+for l in rows:
+    o.append('row\t' + l)
+judged = []
+for l in rows:
+    r = l.split('\t')[0]
+    if r not in judged:
+        judged.append(r)
+for r in judged:
+    m = rd('rungs/%s.md5' % r) or rd('h/%s/md5.txt' % r) or \
+        next(('fasm %s (rows.tsv)' % f[4] for f in (l.split('\t') for l in rows) if f[0] == r and len(f) > 4), None)
+    m = m.strip().split('\n')[0] if m else None   # mkrung.sh's md5.txt: 'trims 0' is followed by a stray '0' line
+    o.append('rungmd5 %s %s' % (r, m if m else 'NONE'))
+    t = rd('rungs/%s.txt' % r)
+    if t is None and m and re.search(r'\btrims 0$', m.strip()):
+        t = ''          # an empty trims file (no line differs from the spec's) is not published by the farm
+    if t is None:
+        o.append('trims %s NONE' % r)
+        continue
+    tl = t.split('\n') if t else []
+    if tl and tl[-1] == '':
+        tl = tl[:-1]
+    o.append('trims %s %d' % (r, len(tl)))
+    o.extend('trim %s %s' % (r, x) for x in tl)
+runs = sorted(set(re.match(r'g/([^/]+)/', p).group(1) for p in ls if re.match(r'g/[^/]+/verdict\.txt$', p)))
+lad = rd('ladder.txt')
+o.append('ladder_md5 %s' % (md5(lad) if lad is not None else 'NONE'))
+if not runs:   # only rows.tsv was kept (a local edge): each run's verdict line as edge_task.sh cut it (160 characters)
+    for l in rows:
+        f = l.split('\t')
+        o.append('run %s_m%s verdict_md5 NONE benchres_md5 NONE benchres_lines NONE' % (f[0], f[1]))
+        o.append('verdict %s_m%s %s' % (f[0], f[1], f[2]))
+    o.append('# rows only: no per-run benchres / verdict files; gs_task.sh needs GS_LADDER=1 (the rungs made again)')
+for g in runs:
+    v = rd('g/%s/verdict.txt' % g)
+    b = rd('g/%s/benchres.txt' % g)
+    if b is not None and not re.search(r'^RAMB18 lines: \d+$', b, re.M):   # edge_task.sh's own form -> the requests'
+        L = b.splitlines()
+        b = ''.join(x + '\n' for x in L if re.match(r'(BENCHRES|MEMPORT|RUNT)', x)) + \
+            'RAMB18 lines: %d\n' % sum(1 for x in L if x.startswith('RAMB18'))
+    o.append('run %s verdict_md5 %s benchres_md5 %s benchres_lines %s' % (
+        g, md5(v) if v is not None else 'NONE', md5(b) if b is not None else 'NONE',
+        len(b.splitlines()) if b is not None else 'NONE'))
+    o.append('verdict %s %s' % (g, (v or 'NONE').split('\n')[0]))
+open(out, 'w').write('\n'.join(o) + '\n')
+print('%s: %d rows, %d rungs, %d runs' % (out, len(rows), len(judged), len(runs)))

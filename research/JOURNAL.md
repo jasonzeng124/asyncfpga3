@@ -20610,3 +20610,21 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   formal's "ackthru" -- one LUT6_2, tp[0] = joined | z_ack and z_ack passed through as bd_join's ack to the senders --
   is clean with no race assumption (rests on a LUT's hazard freedom for one input change and O5 / O6 reading one pin),
   costs one LUT arc on the senders' ack. That is divack's change (its O5 / O6 labels swapped), found independently.
+### progress 04:48 (speed item, the owner's bar for the generator: **gen_suite done -- the farm campaign is prepared (4 requests, 197 routes: every v30 route's judged rungs, the generator vs the farm's stored vvp outputs, per-run and every-net traces), local checks SAME on 4 routes and the negative control DIFFERS; NOT filed yet**; research/data/speed/gen/suite/, requests in requests_NOT_FILED/)
+- Local (npnr_a18 8eb763d9512916cd): test_memory_12 s4 x2 through gen_flow's gensim.sh at -O1 with gen_prim's two fixes
+  (faithful default) SAME (5 / 5 runs, edge, 2 / 2 traces on 3908 nets); on stage 4 at -O2: dot2 s4 (2 RAMB18 + a
+  DSP48E1) SAME, test_memory_12 s4 SAME, branchloop s4 p8 (part c, 6 rungs remade, fasm md5s equal, edge 0.8541) SAME;
+  lfsrfind s1 NO-CHECK (a run-time refusal: "x in the DONE/HANG merge"). Negative control (lfsrfind s1, +1 ps on one
+  wire): DIFFERS, caught only by the every-net trace. A prjxray-db lock timeout gave one REBUILD-FAILED (caught as
+  designed; rerun such a task once).
+- Requests: gensuite_a 89 routes (16G, 600 min), _b 10 (32G, 720), _c 38 (32G, 720), _v 60 (16G, 720); 2 cores each; 36
+  census-refused routes held. ESTIMATE 170-430 core-h (vvp on the same rungs ~257 + part c); rebuilds, setup and gcc
+  dominate, simulation ~0.1 %.
+- **Why not filed now:** the bodies use the generator at the commit they run from, and HEAD's generator is stage 5 + 5b
+  WITHOUT gen_prim's fixes, while the local checks ran stage 4 + those fixes. Filing order: gen_prim's combined patch on
+  stage 5 lands -> mkroutes.py + finalize.sh (census.tsv changed with stage 5) -> one local task on that generator ->
+  file before 17:00 UTC (owner 01:20). The run-time x refusal leaves ~43 routes NO-CHECK until the generator covers it.
+- Incident (helper, 03:10): a failed worktree add let its commands run in /tmp/bot/repo: build/frontend's 111 kernels
+  were overwritten with cloud/fixtures/frontend's and test_memory_12's with the validation x2 fixture. Checked now:
+  build/frontend = cloud/fixtures on all 111 but test_memory_12 (+ 14 validation-only kernels); git status clean. That is
+  the refreshed state (and test_memory_12 as suitejoin.patch makes it), so no local run read a stale fixture from it.
