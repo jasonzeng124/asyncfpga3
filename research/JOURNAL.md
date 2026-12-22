@@ -21053,3 +21053,15 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   (req drops on the kernel's ack, without the aclk synchronizer) or charging Dynamatic its bench's I/O. It costs fill
   7 % of its kernel window. My recommendation is the same as for M5: report a GLS kernel-window column beside today's.
 - Running (8): gen_vcd, rule_dict, ackscan, gen_x7, prefetch, dynrepin, storeonly, exitmerge.
+
+### progress 11:21 (if_ab 20 of 40: cmpchain 0.680 and test_loop_free 0.833 of their same-checkout ctl, all PASS/EQUIVALENT/clean; usage 79 %)
+- if_ab (research/data/ifconv; arm / same-checkout ctl lat_call_sum_ns, every seed of the kernel back):
+  - cmpchain: 1020 / 1500 ns on all 4 seeds, 0.680. PREDICTION 0.75 (0.55-0.95).
+  - test_loop_free: 600 / 720 on all 4 seeds, 0.833. PREDICTION 0.92 (0.75-1.05).
+  - Both are straight-line kernels; the call is a few bench cycles, so every seed gives the same figure.
+  - xbingcd ctl s1-s4 REPRODUCE v30's val_build records (sdf equal).
+  - Still out: countnegative, xbingcd and brhash's arm tasks, and the rest of the ctl tasks. None lost PASS,
+    EQUIVALENT or clean so far. Decision rule: README.
+- Farm: ffm_ab2 81/85 (edn_fir), gensuite_c 33/38, dynedge38_u4bc 2/3. val_dyn_pr2 and divack_ab submitted;
+  gensuite_a waiting on cores.
+- Usage 79 % at 11:20 UTC (an even pace; 37 points in 24 h). Eight helpers running.
