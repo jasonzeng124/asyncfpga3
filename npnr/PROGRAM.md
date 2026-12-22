@@ -4,6 +4,28 @@ You are the only agent on branch `claude/npnr`. You run unattended on the owner'
 Nobody answers questions mid-run: decide, write down why in `npnr/JOURNAL.md`, and keep going. The owner reads the
 journal.
 
+## afpga session, 2026-12-22 23:18 UTC: review findings that the C++ sizing port must carry (from ten independent reviewers the owner asked for)
+
+The Python rule has holes a faithful port would copy. Port the INTENT, not these; research is fixing the Python side
+(research/PROGRAM.md, 23:16 section, part 4) and the frozen corpus should show both.
+- An audit that did not run is not a pass. corner_audit records tighten / skew / arb_fork exit codes and only prints
+  them (corner_audit.py ~344-367, 1679; checked): skew's "Rule E did not run" leaves zero E rows and reads CLEAN. In
+  the port, a stage that cannot evaluate a constraint makes the route NOT CLEAN.
+- Rule J (arbiter forks) is computed but left out of SIZED_RULES: it gates in the port, with A0's rise and a station's
+  stale acknowledge as rows too (audit's T258 forks 3 and 4).
+- "Not audited" gaps and skipped races (race_pad drops lines that do not match its regex) become rows or explicit
+  NOT CLEAN, never silence.
+- Corner assignment by side of the constraint, not by cell class: today chains are pinned at band 0.20 at both rule
+  corners, so "chain fast, rest slow" is never evaluated (rule F flushes; E rows with a fork-out line on the select
+  side). The 22:47 corner sign-off (late path at MAX vs early at MIN) replaces the band guards.
+- CA_CELL_BAND=m36 (corner_sdf.py) and CA_PAD_STALL_PS sit outside corner_audit: do not carry them over silently;
+  they retire with the sign-off.
+- Delays for kernel nets only: the Python flow recomputes the whole design's SDF every round (~70 % harness), and
+  corner_audit reads only bridge_i.udut.
+- For research's headline: Dynamatic is routed today with the image's nextpnr, which does not charge LUT input-pin
+  delays, then timed by dyn_sta, which does. Research will route Dynamatic with npnr_a18 too; when it asks, say which
+  of your patches could act on a clocked netlist, and how to check they do nothing there.
+
 ## Owner, 2026-12-22 22:25 UTC: bit accuracy is not the point -- judge by outcomes
 
 His words, after the rounding note: **"in general bit accuracy isnt that important ..."**. This holds for every
