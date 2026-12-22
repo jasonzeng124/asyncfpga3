@@ -4,6 +4,43 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Owner, 2026-12-22 22:45 UTC: the headline is STATIC timing on both sides; edges from test inputs are not a speed
+
+His words: **"i think static timing is just better"**, then: **"wait, but also, like you cant really cut edge based on test
+inputs that dont test the worst path ... ....?"**. He is right. An edge found by GLS with the call set's inputs is only
+the edge for those inputs. On fold64, Dynamatic's GLS edge is 0.545 of its STA, because the vectors rarely run the full
+64-bit carry. A design shipped at that edge fails on inputs that do. The same holds for our lines trimmed below the
+rule. This replaces the 2026-12-03 20:30 method ("each design at its simulated edge") as the headline.
+
+**The principle: inputs may choose the WORK (how many iterations, which branches, cycles per call). They must never set
+how fast a path is allowed to be.** Delays and clock periods come from static timing over all paths.
+
+- **The headline (and the validation table, and every A/B's figure): both sides timed statically, at the same corner,
+  from the same prjxray delay data.**
+  - Dynamatic: cycles per call x its static clock period (dyn_sta.py's STA on the same route at the same corner; the
+    sta_ps column). Use nextpnr's own SLOW_MAX period only in the SLOW_MAX column.
+  - Ours: the kernel-only time per call (22:34) of the route as SHIPPED, with lines as the static sizing rule set them.
+    It is never measured on lines trimmed by GLS below that.
+  - **The same margin on both sides.** Write down exactly what margin our sizing adds beyond the corner's delays (the
+    guardband, the 1.155, rule E's guard, whatever applies), and apply the same factor to Dynamatic's STA period. If
+    part of ours is not a factor (an additive guard), say how it is matched.
+  - Keep both corners' columns (the measured band and SLOW_MAX), as before.
+- **First estimate (afpga session, from table_u8ms's columns, bench-inclusive):** ours ship / Dynamatic cycles x sta_ps
+  = 0.66; with Dynamatic's STA x 1.155 = 0.57; against 0.782 edge-vs-edge. Our ship / edge is 1.065 and Dynamatic's
+  STA / edge is 1.258 (geomeans). fold64 goes 1.670 -> 0.87, share_test_2 0.172 -> 0.19. Recompute it properly, with the
+  matched margin and kernel-only times.
+- **The edge searches stop being part of any speed figure.** They are not filed for new kernels, forms or flow versions.
+  Requests already running finish (never withdraw in-flight work), and their rows are kept as records. What edges are
+  still for:
+  - a check of the timing model against silicon on the SAME inputs (board items), stated as such;
+  - a measure of how much margin the static rule leaves on real inputs (ship / edge), as a lead for the sizing rule.
+    A line is never shortened on that basis.
+- **M10 (per-line edges) is closed as a headline question.** perline64 finishes as a sizing lead only.
+- **Re-time now:** the 37 headline kernels and the 21 validation kernels, statically, at their shipped routes, with the
+  generator switch and kernel-only times. Publish the re-based table with the old edge-vs-edge column beside it once,
+  then drop that column.
+- **Audit:** call audit on the new method, the matched margin, and the re-based table before it is published.
+
 ## Owner, 2026-12-22 22:34 UTC: kernel-only time is THE measure (M5 / M11 answered)
 
 His words: **"ofc we should measure kernel only time"**. Today our per-call time is the bench's (latmin x 12 ns: the host
@@ -20,9 +57,7 @@ not like with like. crcu8 is the clearest case: its kernel window is 2.5x faster
   change can be seen. Then it goes.
 - Board figures on silicon include the PS bench. Report the bench's own share beside them, so silicon and GLS are
   compared like with like.
-- **M10 (per-line edges) stays open.** The owner is deciding whether edge-vs-edge stays the headline at all, or whether
-  both sides are timed statically at the same corner and the edges become a side check. Until he answers, change
-  nothing about the edge search.
+- **M10 (per-line edges):** answered by the 22:45 section above (static timing; edges are no longer a speed figure).
 - **Lesson for ASK OWNER:** a like-with-like measurement fix is not an ambiguous call. Make it, record why, and tell
   him. Ask only when the options are really different values.
 
