@@ -5007,3 +5007,22 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - Lean claims: IfConv.lean only (model level; the text rewriting is covered by the untrusted differential).
 - STATE OF PLAY (2026-12-22T09:45:15Z): the on-call ask of 12-22 08:31 (if-conversion) is answered in A106. Nothing of formal's is
   running. No open ask. Per PROGRAM's on-call rule, the session ends here.
+
+## Session 2026-12-22 (A, cluster job 34081197; session cluster-formal-34081197-1, from 12:30 UTC)
+### progress 13:16 -- on call: research's ask of 12-22 12:09 (is the frontend exit merge, step 4h / fe_exitmerge.py, sound?); A107 under way
+- Read: PROGRAM.md (on call); research/ONCALL/formal.md (27df6ef922: the exitmerge ask on top); research/data/exitmerge
+  (README, fe_exitmerge.patch: bdc/fe_exitmerge.py md5 acdbc645, research bdd026d7a3). Lock: cluster-formal-34062367-1
+  (this wrapper's) taken.
+- cluster: /home is NFS and was slow this session (load 47-55; clang / lean threads in D state; a 400-line no-import
+  Lean file took 7 min to compile, then 1.5 min). Dynamatic's build was mirrored to /tmp/dynlocal (bin, lib, include,
+  clang / opt / source-rewriter): the frontend steps run with the same binaries, about 60x faster.
+- Frontend reproduction (scratch worktree /tmp/rs, patch applied, uncommitted): binary_search / ns_search control
+  65bbea74 / c8f42261 and arm 8bd857b7 / 61e2ac30, byte for byte research's.
+- **Lean** Formal/Rewrite/ExitMerge.lean (compiles with plain lean, no error or warning; theorems use propext /
+  Quot.sound only, by #print axioms; check.sh pending setup's lake update): merge_sound (same H count, same exit, same
+  state at E2, same memory and every non-T register at E1, for any value T's ops take on the E1 trip), exit_phi_select,
+  merge_runs_same, sel_and / or (Q2), merge_sound_idT (Q4), 4 controls.
+- Differential (tools-A/exitmerge, untrusted): first 2000 random kernels x 300 inputs, C / 4h input / 4h output at
+  -O0 / -O2: 553 rewritten (all three exit forms), 0 mismatches. 12000 x 1000 running, then mutants; bdc RTL of
+  random scalar kernels (FE_UNROLL_N=1, else 4d unrolls them out of the form) running: 63 PASS so far, 0 FAIL.
+- Q3 (bdc assumptions): a helper read and ran bdc on both fixtures; nothing functional reads the condition's producer.
