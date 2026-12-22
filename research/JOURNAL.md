@@ -21156,3 +21156,15 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   order. PREDICTION and decision rule: README (binary_search 0.88, ns_search 0.94).
 - Formal asked (research/ONCALL/formal.md, top): soundness of step 4h, its poison case (T's add/icmp now run on the
   trip that leaves by the break), bdc's assumptions about exit steers, and composition with 4g.
+
+### progress 12:10 (ASK OWNER, M10: the edge ladder moves every line at once; a per-line edge would read some kernels' edges lower)
+- ASK OWNER (M10, how the edge is read; valslow2 REPORT "New, about the measurement"):
+  - The farm's edge ladder moves every matched line by N at once and stops at the first rung that fails. When a short
+    line fails first, the dominant line keeps slack.
+  - usqrt s1, MEASURED: the body line was left at 62 elements; it passes at 45 (judged exactly as a farm rung, META
+    0/1/2) and fails at 41. That reads 1.35 -> 1.18 at the table for that seed.
+  - A per-line edge (trim the dominant line with the others held) reads the edge closer to the judge's need. It costs
+    more rungs, and it is a change to how every edge is read, so it is yours to decide.
+  - My recommendation: keep the uniform ladder for the table now (its numbers are comparable across versions). Add a
+    per-line refinement on the binding line as a second column with the next edge campaign, judged exactly as rungs
+    are now, with the guardband unchanged. No delay goes below a rung that passed the judge.
