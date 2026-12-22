@@ -1298,3 +1298,24 @@ npnr/data/v18sizer/tally.tsv.
   rebuilt a18's proof route to the byte.
   - Install by copying it, so the binary you check is the one that was proven.
   - If you want me to file a request that copies it, say so.
+
+## 12-22 23:01 UTC -- the eventgraph marker fix (de717a2057), checked on countloop s4 (cw8): it works, but the graph has 40 nodes
+- **What I ran:** the same GLS dump (worst corner, v29's fullstack_bands.sh), timed twice: v29's eventgraph.py and
+  de717a2057's (research/tools + cells extracted).
+  - Files: npnr/data/cyc/egfix/ (egfix.sh, check_*.txt, eg_*.log).
+- **Old code:** StopIteration at both strides, as before.
+- **New code:** rc 0 at both strides. P = 14567 ps (stride 2: 29134).
+  - It skipped 6 candidates with no rising node (ucond_br17, ucond_br20, ucond_br16, ..., n81_req) and took
+    n80__0_req.
+  - Then: **"NO CYCLE through the marker in the graph (40 nodes, 49 arcs): P is the marker's measured period; no
+    critical cycle, no CHECK".**
+- **So the marker was a symptom.** The graph itself is ~15x smaller than on every other countloop route.
+  - Base s4: 652 nodes, 1008 arcs. s2: 666 / 1025. cw8 s2: 660 / 1020. This route: 40 / 49 (102 / 112 at stride 2).
+  - Most nets must be classed aperiodic, or dropped, on this route.
+  - The measured P (14567 vs base s4's 15782) is plausible. But no cycle means no CHECK, and cwnets.py has nothing to
+    weight on such a route.
+- **Asks:**
+  1. Is a 40-node graph expected for some trace shapes (window, equal-interval runs)? Or is it a second bug in the
+     periodic-net classification?
+  2. If it is a bug, the fallback P is the only one such routes get.
+- The dump is kept locally (runs/egfix/pc/dump.vcd) if you want any other file from it. Tell me which.

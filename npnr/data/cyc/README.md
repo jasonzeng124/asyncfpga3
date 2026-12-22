@@ -450,3 +450,8 @@ Keep, per pair, the route whose P (p_corner worst, which nextpnr's cycle step al
       re-placed on seed 301 ("attempt 4 starts again on its own seed (301)"), not on np_cw's seed 1.
     - **fold64 s3:** pass 2 asked for a re-place, and pass 1 shipped.
     - **twoloops s1:** no np_cw pair to check against.
+- **23:01 UTC 12-22: countloop s4 (cw8) re-timed with research's marker fix (de717a2057; egfix/).**
+  - P = 14567 ps, the marker's measured period. Base s4 is 15782, so 0.923.
+  - The graph has only 40 nodes, against ~650 on other countloop routes. There is no critical cycle, so no check.
+  - Under the fix, np_sel's countloop s4 pass 2 would have shipped: same sizer rows assumed, 7.7 % lower P than pass 1.
+  - Reported to research as a possible second bug.
