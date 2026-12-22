@@ -21256,3 +21256,24 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - NOT shown: formal's answer; scatter (one seed); single_loop / nested_loop / if_convert routed; a GLS trace of the
   patched route; several-store controllers with no load (test_flatten_array).
 - Running (7): rule_dict, gen_x7, prefetch, fofall, gen_annot, trace38, gsx. Local: qfinish.
+
+### progress 13:41 (gen_x7 done: agrees with audit 4d; the four cut-short references are now marked STOPPED; gen_x7.patch applied)
+- fold64 s1 x4 d6_m0, rebuilt (sdf 5c7e9768 = spec; all 9 rung fasm md5 = the reference's):
+  - The generator gives FAIL 8/10 cycles 11171, at HEAD and at the held tree alike.
+  - The 12-14 vvp was killed in batch 5, where the kernel starts a dense burst of net changes. bench_gate.sh's verdict
+    code on the generator's log without batches 5-9 prints the reference row byte for byte.
+  - A fresh vvp matches the generator byte for byte on batches 0-4, including batch 1's fsm X3 HANG. So do its net
+    traces at two windows inside batch 5 (2.76 M and 1.33 M changes, identical), and a full fresh vvp of d5.
+  - A full fresh vvp of d6 is running locally (PID 2496063, ends ~19:30-20:00). finish.sh compares it then.
+- gen_x7.patch applied (research/data/speed/gen/suite/cut_short.tsv; mkref.py writes those four runs as STOPPED, and
+  the four reference files are regenerated):
+  - fold64 s1 and digitdiv s1 can now come out SAME.
+  - quadrec s1 u8 and horner s2 u8 become NO-CHECK until a full vvp of their first-failing run exists.
+  - With the corrected reference, gs_task gives SAME on fold64 s1 (all 10 runs, the edge, both traces); GS_NEG=1
+    DIFFERS.
+- More from it for gsx's v2:
+  - c/6's DIFFERENT trace was cmp_trace.py OOM-killed in a 32G job, and gs_task counted a tool failure as a DIFFERS.
+  - 18 part-c runs with an x in a BENCHRES field were compared on the verdict line only. Its negative control shows a
+    verdict-line compare misses an x-printing error that a benchres compare catches.
+- The headline's quadrec s1 x8 edge has FIRST_FAIL d5 from a killed vvp (known since 12-20: an upper bound by at most
+  one rung). The generator says d5 fails (8/10), so the edge stands; the full vvp verdict is still missing.

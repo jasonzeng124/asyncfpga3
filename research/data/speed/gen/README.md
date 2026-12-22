@@ -497,3 +497,76 @@ artefacts do not show; none fired on stage 6's 37 netlists.
 - Dynamatic's WRAP38_PORTB host (image_resize x4) is still refused; port B was checked on our side only.
 - The x merge on the routes of routes_x.tsv other than the ones above.
 - An undriven net whose z never reaches a value pin would be harmless, but is refused.
+
+## gensuite_c task 13 (fold64 s1 x4) DIFFERS at d6_m0: a cut-short reference row, not the generator (helper gen_x7, 2026-12-22)
+
+The farm (results/gensuite_c/13, generator 116c4da501, gen_md5 184db0e5) said d6_m0 "FAIL 8/10 cycles 11171"
+against the reference's "FAIL 4/10 cycles 5713" (research/data/tripfuse/local_comp2_t1, a local edge with rows only).
+That row is not a verdict: the research agent killed that vvp by PID after 1 h 50 (JOURNAL 2026-12-14 13:45, commit
+e208958155: "Their rows read FAIL 4 / 10 and 4 / 18 (cut-short runs)"), and bench_gate.sh's verdict code then read the
+batches printed so far. Measured (nextpnr 8eb763d9512916cd, npnr_a18, toolchain.sh passed; route rebuilt by
+board_rebuild.sh: sdf 5c7e9768 = the spec's, trimmed fasm 22c0d0ee; the rungs by mkrung.sh from trims rebuilt out of the
+source's ladder.txt, every rung's fasm md5 = rows.tsv's: d6 1ad19ae1, d5 4e973b3a; exp.txt = the farm task's):
+- bench_gate.sh's verdict code on the generator's own d6_m0 run.log with batches 5-9 removed prints the reference row
+  byte for byte (22+5224+413+22+32 = 5713 cycles; batches 0, 2, 3, 4 pass). Batch 5 is a HANG whose kernel starts an
+  event storm at ~81.58 us (the generator's trace: 3.5 M net changes in the first 20 ns, ~80 M per us after): the
+  generator needs ~1100 s for the run, vvp ~44 x that (its ratio on d5).
+- A fresh vvp judge of d6 META 0, exactly as edge_task.sh's judge() runs it (margin_gate.sh meas, GATE_TBATCH 62784,
+  stdout line-buffered with libstdbuf so its lines can be read before $finish; bytes unchanged): its batches 0-4 are
+  byte-identical to the generator's (batch 1 included: fsm=000000X3, HANG); its batch 5 was still running at the
+  time of writing (helper REPORT.md has the late result).
+- Net traces, fresh vvp (zz_dump2.v, depth-1 nets of tb_ps.dut) vs the generator's -trace on every scalar net, inside
+  batch 5: the storm's onset [81.54, 81.60] us: 71 162 nets, 2 756 019 changes on each side, IDENTICAL; 1.4 us into
+  it, [83.00, 83.02] us: 1 332 734 changes on each side, IDENTICAL; in both, the vvp's 5 bench lines = the generator's
+  first 5. (The second window's vvp took 1291 s against the first's 649 s: ~7.5 min of vvp per us of storm, so the
+  full vvp of d6, whose batch 5 storms until ~145 us, needs ~8 h.)
+- The generator at HEAD and at HEAD + the held patches (gen_s6, gen_dyn x3; gen_md5 195dfdd5): d6_m0 FAIL 8/10 cycles
+  11171, benchres md5 9250dd8d, identical to each other and to the farm's.
+- d5 (the first failing rung, batch 1 also fsm=000000X3 HANG): a fresh full vvp judge prints the reference row (FAIL
+  6/10 cycles 5986 | MISMATCH in batch(es) 5,7,8) and a benchres byte-identical (md5 2ccde4e2) to the generator's at
+  HEAD (farm and local) and HEAD + held.
+- gs_task.sh from a HEAD + held tree on this rebuild (GS_BQ, the rungs' trims in the reference, no GS_LADDER): every
+  run SAME but d6_m0 (the cut-short row), edge d4 / d5 the same, traces ship and d5 IDENTICAL on every net.
+- Negative controls: (1) bench.c printing a partial-x nibble as 'x' (vvp prints 'X'): d5's verdict line is unchanged
+  and its benchres DIFFERS (fsm=000000x3): a benchres compare catches such a defect, a verdict-line compare cannot;
+  (2) gs_task.sh GS_NEG=1 (+1 ps on ICBUF #2615 -> w9836 of ship, 441 -> 442 ps) on the reference with d6_m0
+  STOPPED (suite/gen_x7/ref_stop.ref): DIFFERS, by the ship trace alone (2 nets differ, first w9836 at 861 vs 862 ps);
+  its 10 runs stay SAME: a +1 ps defect is below what the verdicts can see, the trace sees it.
+
+Correction (this commit): suite/cut_short.tsv lists the four reference runs known to be vvp runs stopped by hand,
+with the evidence; mkref.py writes such a run as `verdict R STOPPED (...)`, which gs_task.sh does not compare (or, when
+the table's `fresh` column names a repo dir with a fresh full vvp judge, that judge's verdict and benchres md5). The
+four refs are regenerated accordingly (only those lines change; sqrtsub s1 p8, a control, comes out byte-identical):
+- fold64_s1_x4 d6_m0 (c/13; below the first failure: the edge does not need it). gs_task.sh (HEAD + held tree, this
+  rebuild, the patched ref + the rungs' trims: suite/gen_x7/ref_patched.ref): SAME, 10/10 runs, d6_m0 not compared,
+  edge d4 / d5 the same, traces ship and d5 IDENTICAL (suite/gen_x7/gs_patched/); the same reference under GS_NEG=1
+  is DIFFERS (control (2) above);
+- digitdiv_s1_x2 d6_m0 (c/14; killed the same minute; below the first failure);
+- quadrec_s1_u8 d5_m0 (c/6; killed after 6 h 53; it is that edge's FIRST_FAIL, so edge_from.py says INCOMPLETE and
+  the task NO-CHECK until a full vvp of d5 exists -- and the headline's quadrec s1 x8 edge itself rests on a run
+  counted as FAIL without a verdict);
+- horner_s2_u8 d8_m0 (c/5; stopped after 7.4 h, FIRST_FAIL; a HANG in batches 1-2, so it fails whatever follows, but
+  its verdict line cannot be compared: INCOMPLETE -> NO-CHECK).
+The farm has since returned c/5 and c/6 (claude/cluster e9b4f7f399): both DIFFER on exactly these rows (horner d8_m0:
+generator FAIL 8/11 cycles 12128 vs the stopped row FAIL 1/11 cycles 7861; quadrec d5_m0: FAIL 8/10 cycles 3360 |
+MISMATCH 8 vs FAIL 3/10 cycles 86), edge the same in both. horner's stopped run left run_replica.log (the same image,
+line-buffered): its 3 BENCHRES lines, two of them with an x in fsm (000000X3, 000005X4), are byte-identical to the
+farm generator's first 3. c/6 also reports its d5 trace DIFFERENT, but that is a tool failure, not a difference:
+cmp_trace.py was OOM-killed in the 32G job (gs.log: "Killed ... cmp_trace.py"; log.txt: 1 oom_kill event; cmp.txt has
+no "nets compared" line); the window is inside a storm (its vvp side took 2476 s for 3 us). gs_task.sh counts an empty
+cmp as DIFFERENT; it should be NO-CHECK (not changed here: gs_task.sh is the filed body). c/14 (digitdiv s1) is
+still running and will DIFFER on d6_m0 for the same reason if its generator run ends.
+
+Runs with an x in a BENCHRES field (farm results on claude/cluster at e9b4f7f399; suite/gen_x7/xscan.py, xscan2.py):
+66 runs in 50 tasks print an x / X / z in a BENCHRES value (fsm, odata, sig, mism_st). 48 of them (parts b, v; 34
+tasks) had their benchres md5-compared with vvp's, all SAME: the x printing and the bench after an x are byte-checked
+there. 18 are part-c runs compared on the verdict line only, so their x lines were never compared with vvp: c/1 d6,
+c/4 d6 (countloop u8), c/5 d8 (horner u8, DIFFERS: cut-short row), c/6 d6 (quadrec u8), c/9 d2, c/10 d4, c/11 d2, c/12
+d2 (xorshift u8), c/13 d5 and d6 (fold64 x4), c/15 d4, c/16 d4, c/17 d3 (branchloop p8), c/26 d3 (ipow p8), c/31 d5,
+c/32 d4 and d5, c/33 d7 (sqrtsub p8). Of these, c/13 d5 is now byte-checked in full (above), and the first lines of
+c/13 d6 (batches 0-4) and c/5 d8 (batches 0-2, from run_replica.log). Part a had no result yet. List with the x
+values: suite/gen_x7/xruns.tsv (xlines.tsv: one line per BENCHRES line).
+
+Not shown: the full fresh vvp verdict of d6 (running at the time of writing, ~8 h); the other three cut-short runs
+under a fresh vvp; the other verdict-line-only x runs under vvp; the annotation gate (ANNOTATE_DONE) for these
+rungs; any generator change (none was needed: the generator's sources are untouched by this commit).

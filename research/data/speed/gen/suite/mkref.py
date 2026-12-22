@@ -74,5 +74,28 @@ for g in runs:
         g, md5(v) if v is not None else 'NONE', md5(b) if b is not None else 'NONE',
         len(b.splitlines()) if b is not None else 'NONE'))
     o.append('verdict %s %s' % (g, (v or 'NONE').split('\n')[0]))
+# runs whose vvp was stopped by hand before $finish (cut_short.tsv): their kept row is not a verdict.  Written as
+# STOPPED (gs_task.sh does not compare it), or from a fresh full vvp judge of the run when the table names one.
+cs = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cut_short.tsv')
+R0 = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..', '..'))
+nstop = 0
+for l in (open(cs).read().splitlines() if os.path.isfile(cs) else []):
+    f = l.split('\t')
+    if l.startswith('#') or len(f) < 5 or not (origin.rstrip('/').endswith('/' + f[0].rstrip('/')) or origin == 'dir ' + f[0]):
+        continue
+    fr = os.path.join(R0, f[4]) if f[4] != '-' else None
+    for i, x in enumerate(o):
+        if x.startswith('run %s ' % f[1]):
+            if fr:
+                v, b = open(os.path.join(fr, 'verdict.txt')).read(), open(os.path.join(fr, 'benchres.txt')).read()
+                o[i] = 'run %s verdict_md5 %s benchres_md5 %s benchres_lines %d' % (f[1], md5(v), md5(b), len(b.splitlines()))
+            else:
+                o[i] = 'run %s verdict_md5 NONE benchres_md5 NONE benchres_lines NONE' % f[1]
+        elif x.startswith('verdict %s ' % f[1]):
+            o[i] = 'verdict %s %s' % (f[1], open(os.path.join(fr, 'verdict.txt')).read().split('\n')[0] if fr else
+                   'STOPPED (cut-short vvp run, suite/cut_short.tsv; its kept row: %s)' % f[2].strip())
+            nstop += 1
+if nstop:
+    o.append('# cut_short.tsv: %d run(s) of this source were vvp runs stopped by hand (STOPPED, or a fresh full vvp judge)' % nstop)
 open(out, 'w').write('\n'.join(o) + '\n')
 print('%s: %d rows, %d rungs, %d runs' % (out, len(rows), len(judged), len(runs)))
