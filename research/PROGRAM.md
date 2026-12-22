@@ -53,7 +53,7 @@ how fast a path is allowed to be.** Delays and clock periods come from static ti
   - **Corner and margin:** the measured band is one board's calibration, and the 8.5 % guardband covers about the median
     of the measured scatter, not a worst case. Matching the margin keeps the RATIO fair, but neither side is shown
     safe across dies by it. Keep the SLOW_MAX column as the conservative figure, and say so in the table.
-- **Two more, from the same principle** (afpga session, 22:50):
+- **Two more, from the same principle** (afpga session, 22:44):
   - **Give Dynamatic its best clock.** run38.sh builds Dynamatic with on-merges buffering, which does not target a clock
     period. Once its figure is a static period, that period is exactly what Dynamatic's timing-driven buffering
     (fpga20 / fpl22 with a target CP; the MILP runs on the CBC we have) is built to lower. Build Dynamatic with its
