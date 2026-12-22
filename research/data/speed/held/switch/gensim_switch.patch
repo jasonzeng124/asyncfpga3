@@ -1,8 +1,8 @@
 diff --git a/research/data/speed/gen/suite/dyn/dg_task.sh b/research/data/speed/gen/suite/dyn/dg_task.sh
-index fcd7c5a317bad1213c7257f38a2d5fb530519385..b1dcf8feeace99e2112f653b208b4b8f6261fe4f 100755
+index d82ec877b53ff744b5cb700a108213f808d6ad54..e79093dab699306f520001662472c8b6b4042490 100755
 --- a/research/data/speed/gen/suite/dyn/dg_task.sh
 +++ b/research/data/speed/gen/suite/dyn/dg_task.sh
-@@ -222,7 +222,9 @@ for l in open(sys.argv[1]):
+@@ -265,7 +265,9 @@ for l in open(sys.argv[1]):
          out.append(l)
  sys.stdout.write(''.join(out))
  PY
@@ -13,36 +13,39 @@ index fcd7c5a317bad1213c7257f38a2d5fb530519385..b1dcf8feeace99e2112f653b208b4b8f
  if [ -f "$R/research/tools/eventgraph/gensim.sh" ]; then cp "$R/research/tools/eventgraph/gensim.sh" "$X/research/tools/eventgraph/"; GP=tree
  else
    python3 - "$GEN/flow/gensim_flow_ours.patch" > "$X/research/tools/eventgraph/gensim.sh" <<'PY'
-@@ -329,6 +331,14 @@ log "rows $RW rowset $RS first diff $FD edge $ED flip $FL"
+@@ -393,6 +395,16 @@ log "rows $RW rowset $RS first diff $FD edge $ED flip $FL"
  if [ -s "$O/ref/edge.txt" ]; then read -r _ _ _ _ _ _ _ E0 FF0 _ < <(sed -n 2p "$O/ref/edge.txt"); else E0=$(rkv edge_ps); FF0=$(rkv first_fail_ps); fi
  PER=(); [ -n "${E0:-}" ] && [ "$E0" != NA ] && PER+=("$E0 0"); [ -n "${FF0:-}" ] && [ "$FF0" != NA ] && PER+=("$FF0 0")
- PER=("${PER[@]:0:$NVV}"); [ "$FD" != - ] && PER+=("${FD%_*} ${FD#*_}")
+ PER=("${PER[@]:0:$NVV}"); [ "$FD" != - ] && PER+=("${FD%_*} ${FD#*_}"); [ -n "$GREF" ] && PER+=("${GREF%_m*} ${GREF#*_m}")
 +# vvp is this check's REFERENCE (never the flow's judge): after the switch commit gls38.sh builds the generator instead of
-+# run_baked.vvp, so the reference image is compiled here with the command gls38.sh used before the switch
++# run_baked.vvp, so the reference image is compiled here with the command gls38.sh used before the switch.  v2: an image
++# that is not built is a harness failure: its fresh vvp runs fail (cmprun rc 3 -> TOOL-FAILED), after anything compared
++# that differs (DIFFERS) or a generator failure (FAILED), never before them
 +if [ ! -s "$B/gls/run_baked.vvp" ]; then
 +  ( cd "$B/gls" && "$R/research/tools/compile_slot.sh" iverilog -gspecify -DGLS_TRANSPORT_IC -DGLS_FID -DDYN38_TOP=tb_ps.dut -I"$G" -I. \
 +      -o run_baked.vvp "$G/ps/tb_ps.v" netlist_baked.v "$G/prims.v" "$B/host/dynsil_ps7.v" dyn38_mem.v 2>&1 | grep -v 'procedural continuous' ) > "$O/ivl_ref.log"
-+  [ -s "$B/gls/run_baked.vvp" ] || fin NO-CHECK "reason=vvp-reference-image-not-built($(tail -1 "$O/ivl_ref.log" | tr ' ' '_' | cut -c1-120))"
-+  note "run_baked.vvp (the vvp reference) compiled here: gls38.sh at this checkout builds the generator only"
++  if [ -s "$B/gls/run_baked.vvp" ]; then note "run_baked.vvp (the vvp reference) compiled here: gls38.sh at this checkout builds the generator only"
++  else note "vvp-reference-image-not-built ($(tail -1 "$O/ivl_ref.log" | cut -c1-120)): its fresh vvp runs fail (TOOL-FAILED)"; fi
 +fi
- mkdir -p "$O/vv/vvp" "$O/vv/gen"; VV=0; VVN=0; VAD=-
+ mkdir -p "$O/vv/vvp" "$O/vv/gen"; VV=0; VVN=0; VAD=-; VVD=0; VVR=0; VVT=0; VVF=0
  UPER=(); for pm in "${PER[@]}"; do [[ " ${UPER[*]/%/;} " == *" $pm;"* ]] || UPER+=("$pm"); done; PER=("${UPER[@]}")
  k=0; for pm in "${PER[@]}"; do set -- $pm; tm "vvp_p$1_m$2" vrun "$O/vv/vvp" "$1" "$2" & k=$((k + 1)); [ $((k % J)) = 0 ] && wait; done; wait
 diff --git a/research/data/speed/gen/suite/gs_task.sh b/research/data/speed/gen/suite/gs_task.sh
-index 277794f3b5a52f5f1429c91297d739b21f5f0d52..0f349ea9a7de18ff8cc7831c3bfce73a378b1d56 100755
+index 1dfc371808babcad5e81f850652da2d32fddb6c7..d94eebd0cf4e55ee0a0cf325fccd2ac0b9d8eb3c 100755
 --- a/research/data/speed/gen/suite/gs_task.sh
 +++ b/research/data/speed/gen/suite/gs_task.sh
-@@ -78,6 +78,10 @@ fin() {   # fin STATUS EXTRA: result.txt, clean the big files, exit 0
- log "gs_task $K s$S spec $SPEC ref $REF TC $TC nextpnr $NP gen $(git -C "$R" rev-parse --short=10 HEAD 2>/dev/null) gen_mode $GM gen_md5 $GMD5 gen_path $GP gcc $GC J $J opt $OPT"
+@@ -104,6 +104,11 @@ fin() {   # fin STATUS EXTRA: result.txt, clean the big files, exit 0
+ }
+ log "gs_task v2 $K s$S spec $SPEC ref $REF TC $TC nextpnr $NP gen $(git -C "$R" rev-parse --short=10 HEAD 2>/dev/null) gen_mode $GM gen_md5 $GMD5 gen_path $GP gcc $GC J $J opt $OPT ref $RSRC"
  [ -s "$REF" ] || fin NO-CHECK "reason=no-reference($REF)"
- LAD=${GS_LADDER:-0}
-+# GS_LADDER=1's "fresh vvp" ship judge is margin_gate.sh -> bench_gate.sh: after the switch commit that is the generator, and
-+# the comparison would be the generator against itself -- refused, never run silently
++# GS_LADDER=1's "fresh vvp" reference runs (v2: every judged run, and ship's TBATCH) are margin_gate.sh -> bench_gate.sh:
++# after the switch commit that is the generator, and the comparison would be the generator against itself -- refused,
++# never run silently
 +if [ "$LAD" = 1 ] && grep -q 'eventgraph/gensim.sh" run' "$R/research/tools/eventgraph/bench_gate.sh"; then
 +  fin NO-CHECK "reason=GS_LADDER=1-needs-a-vvp-bench_gate.sh(this-checkout's-runs-the-generator)"; fi
  grep -q '^trims ship [0-9]' "$REF" || [ "$LAD" = 1 ] || fin NO-CHECK "reason=reference-has-no-rung-trims(GS_LADDER=1-makes-them)"
- command -v gcc > /dev/null || fin NO-CHECK "reason=no-gcc"
- [ "${OE_CORNER:-meas}" = meas ] || fin NO-CHECK "reason=corner-${OE_CORNER}-not-in-this-check"
+ # a rows-only reference (verdict_md5 NONE) is compared ONLY against a fresh vvp (GS_LADDER=1): its stored verdict lines
+ # cannot check per-call lines (audit T268 4a: v1's part c compared them as a tautology)
 diff --git a/research/data/speed/gen/suite/gs_task_keep.sh b/research/data/speed/gen/suite/gs_task_keep.sh
 index 1f3d45a732268a9a40ecbe97c9de1002fad3befa..365a21967de5546c564ae9865a08ca8050f53b22 100755
 --- a/research/data/speed/gen/suite/gs_task_keep.sh

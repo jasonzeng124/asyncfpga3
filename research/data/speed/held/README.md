@@ -108,3 +108,32 @@ out HEAD when they are submitted, and all four must test the same generator (9ec
     and a FAIL are both "not PASS" to edge_task's pass()).
   - NOT shown: a farm run; edge_task.sh end to end with the stop (only its judge path); the stop's memexp / FILL / MEMCHK /
     mism bit 2 / x-sig / RAMB18 and Dynamatic COLLISION / echo branches on a real run (code reading + the verdict guard).
+
+## RE-CUT (2026-12-22 ~17:0x UTC, helper chaincut; CHAIN_recut.md, chaincut/): the chain applies again at HEAD
+After gs_task.sh / dg_task.sh v2 (580cd40472) the held chain stopped applying (gensim_switch on dg_task.sh, gen_vcd on
+gen/README.md). Re-cut at 58f809b309 and re-checked at ce1dacd0f9; applies in order at this commit (checked by the research
+agent in a scratch worktree). Order and md5 (first 8):
+- switch/gensim_switch.patch 5b2ed403
+- switch/repin/repin.patch 2c83a8b4
+- gen_vcd.patch b83abb30
+- gen_annot/gen_annot.patch 9b76eebf
+- gen_annot/gen_annot_repin.patch 600a3245
+- earlystop/earlystop.patch 53f6e7c4
+- The actual changes differ only in gensim_switch.patch:
+  - gs_task.sh: the GS_LADDER=1 refusal now sits after v2's reference check.
+  - dg_task.sh: v2's lines are kept. A failed vvp reference-image build no longer stops at once with NO-CHECK: the
+    failed fresh-vvp runs count as TOOL-FAILED. The held line would have hidden a DIFFERS, which v2 ranks above
+    TOOL-FAILED.
+- repin / gen_vcd / earlystop: the same +/- lines, with new context. gen_annot / gen_annot_repin: byte-identical.
+  earlystop_dg_task_v2.patch is superseded (removed).
+- Combined re-pin: unchanged since eb80b68bc0. At landing, earlystop's values stand: PIN38_DYN38 b2786ad7...,
+  PIN38_GLS 57c2c91a..., PIN38_GEN ec32884a1133f3f5, PIN38_NEXTPNR 6e5d224472232d5d.
+- Re-run on the re-cut tree, matching the recorded outcomes:
+  - syntax: 55 sh, 13 py;
+  - negctl_dg (17) and negctl_v2 (38 / 38), byte-identical summaries;
+  - gen_annot's 30 injected defects;
+  - earlystop's wrong-table controls;
+  - end to end: dg_task lfsrfind s1 x2 SAME (nextpnr 6e5d224472232d5d) and gs_task mul_example s1 x2 SAME
+    (8eb763d9512916cd).
+- Not shown: a farm run; pin38_commit / pin38_show (need a commit); the re-pinned Dynamatic bodies' resume path,
+  checked by syntax and line identity only.

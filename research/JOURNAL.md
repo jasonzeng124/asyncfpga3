@@ -21735,3 +21735,15 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   re-makes v32's layout with ADOPTED=ifconv,storeonly. The four are headline kernels, so table_v32s changes; their
   arm routes are reused.
 - formal A109 (prefetch, step 4g) started: Lean sound for the condition the code checks; the main run is pending.
+
+### progress 16:55 (chaincut done: the held switch chain re-cut and applying again at HEAD; one deliberate behaviour change in dg_task's missing-image path)
+- Helper **chaincut** re-cut the 6-patch chain after gs / dg v2:
+  gensim_switch -> repin -> gen_vcd -> gen_annot -> gen_annot_repin -> earlystop.
+  - It applies in order at HEAD (re-checked here in a scratch worktree).
+  - Only gensim_switch changes in substance. In dg_task, a failed vvp reference image is now TOOL-FAILED per fresh
+    run, not an immediate NO-CHECK, which could have hidden a DIFFERS.
+  - The re-pin values are unchanged (earlystop's stand).
+- Controls rerun on the re-cut tree match the recorded outcomes: negctl_dg 17, negctl_v2 38 / 38, gen_annot's 30
+  defects, earlystop's controls. End to end, one route per side came out SAME.
+- held/README.md has a RE-CUT section with the md5s. The switch still waits for the bar (gensuite_x2c / x2r / x2a
+  ours; gendyn_a1 / a2 / v Dynamatic's), then lands in one quiet window.

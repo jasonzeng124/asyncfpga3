@@ -361,10 +361,10 @@ index ef11d61290..fb0bf0e4a1 100644
          nba(0, K_RAMB, r * 16 + 6, 0);
          if (ne0(we)) nba(0, K_RAMB, r * 16 + 7, (addr.a >> 4) & 0x3ff);   // addr[13:4] is defined here (=== a written word)
 diff --git a/research/data/speed/gen/suite/dyn/dg_task.sh b/research/data/speed/gen/suite/dyn/dg_task.sh
-index b1dcf8feea..efe79f2b37 100755
+index e79093dab6..233087d2f2 100755
 --- a/research/data/speed/gen/suite/dyn/dg_task.sh
 +++ b/research/data/speed/gen/suite/dyn/dg_task.sh
-@@ -257,7 +257,9 @@ fi
+@@ -300,7 +300,9 @@ fi
  sed -i 's/^J=\${DYN38_J:-4}; MS=/J=${DG_PAR:-${DYN38_J:-4}}; MS=/' "$X/research/tools/dyn38/sweep38.sh"
  grep -q 'DG_PAR' "$X/research/tools/dyn38/sweep38.sh" || fin NO-CHECK "reason=sweep38-copy:J-line-not-found"
  log "edge38 (generator, gensim.sh from $GP) starts: DYN38_J=$JREF (edge_sim.py), parallel ${DG_PAR:-$J}"
@@ -373,8 +373,8 @@ index b1dcf8feea..efe79f2b37 100755
 +# references' rows are full runs (columns 5-12 count every call), and a stopped FAIL row would differ in them
 +tm edge env DYN38_J=$JREF DG_PAR=${DG_PAR:-$J} DYN38_STOP=0 "$X/research/tools/dyn38/edge38.sh" "$B" "$O/edge" > "$O/edge.log" 2>&1
  erc=$?
- [ -s "$O/edge/edge.txt" ] || fin NO-CHECK "reason=generator-edge38-left-no-edge.txt(rc=$erc:$(tail -1 "$O/edge.log" | tr ' ' '_' | cut -c1-160))"
- grep -q '^GENSIM-' "$O/edge.log" && fin NO-CHECK "reason=$(grep -m1 '^GENSIM-' "$O/edge.log" | tr ' ' '_' | cut -c1-200)"
+ # v2: edge38.sh's stop line on a period the generator did not run to its end; its rc otherwise
+ GREF=""; GFL=""; GR=$(grep -m1 '^GENSIM-' "$O/edge.log")
 diff --git a/research/tools/dyn38/judge38.py b/research/tools/dyn38/judge38.py
 index 6a03340dc2..c039457e14 100755
 --- a/research/tools/dyn38/judge38.py
