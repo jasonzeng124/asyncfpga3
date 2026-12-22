@@ -21231,3 +21231,28 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - gendyn_a/v (226 tasks) stay unfiled until gensuite_a drains (250-task account limit) and dg_task.sh has been checked
   for audit's 4a-4c weaknesses. gsx has that as its second item.
 - gen_x7's fix is no longer needed: audit 4d showed both DIFFERS are cut-short references.
+
+### progress 13:41 (storeonly done: loop_path pilot 0.804 of its same-checkout ctl; so_ab FILED (32 tasks); formal asked; a harness blind spot found)
+- research/data/storeonly: storeonly.patch (md5 a94fb573, bdc/emit.py only, no knob) gives a store-only controller's one
+  store 2-stage links on its address and data.
+  - Condition: exactly one accessor and it a store, not PSTORE / xblock / bank, with a completion channel, _mc_marked;
+    the controller is the memref's only consumer (nothing loads that array); the store's completion feeds the loop token.
+  - Why the end still waits: store z (after the port's ack) -> FIFO 3 -> slt_join -> steer -> slt_end -> memEnd -> the
+    bench's call completion. Those instances are byte-identical before and after in all 4 kernels (endchain.txt).
+- Emission over 162 fixtures: exactly loop_path, single_loop, nested_loop and if_convert change; 115 are the same and
+  43 refused by both. The same holds on top of ffm.patch.
+- RTL (answers from the C, plus a monitor: stores entered = stores landed, and no port request at any memEnd): base,
+  patched, and patched with the new links slowed all pass, monitor clean.
+  - Negative control 1 (end join not waiting for the store): the monitor fails every memEnd, but **the bench passes
+    every one**, because its readback comes microseconds later. So rtl_bench and the GLS gate cannot see an end that
+    does not wait for a store. That is a harness blind spot for any change near store completion; it went to formal
+    with the question.
+  - Negative control 2 (pairing broken): wrong array in all 4.
+- Pilot loop_path s1 x2 through so_ab.sh as the farm runs it: PASS 4/4, EQUIVALENT, clean. lat 4326 vs its
+  same-checkout ctl 5382 (sdf 438af5a8 = v30's record) = **0.804**. PREDICTION 0.82 (0.75-0.95), committed before launch.
+  That is about 6.4 ns per trip; trace37 estimated ~6. LUTs +6.
+- FILED research/cluster/requests/so_ab.sh: 32 tasks (4 kernels x s1-4, arm + same-checkout ctl), cores 2, 16G, 320.
+  PREDICTION: loop_path 0.80, single_loop 0.80, nested_loop 0.88, if_convert 0.91 (written after the pilot).
+- NOT shown: formal's answer; scatter (one seed); single_loop / nested_loop / if_convert routed; a GLS trace of the
+  patched route; several-store controllers with no load (test_flatten_array).
+- Running (7): rule_dict, gen_x7, prefetch, fofall, gen_annot, trace38, gsx. Local: qfinish.
