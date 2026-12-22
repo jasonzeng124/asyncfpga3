@@ -4,6 +4,35 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Owner, 2026-12-22 02:05 UTC: the validation kernels join the test suite; more validation later on other kernels
+
+He was told the partial table: 1.742 over 13 held-out kernels, with ours slower on 12; the PREDICTION of 0.90 failed;
+if_loop_3's mux line and the memory kernels' missing fast fall. His answer: "lwk add the set to the test set, we can do
+more validation later using more other kernels".
+
+- **First, finish the held-out result and record it as it stands.**
+  - The remaining rows (prime's Dynamatic side, ns_search s3) complete the validation table in
+    research/data/validation/README.md and the journal.
+  - That table, with its PREDICTION, is the first held-out result. It says how much of 0.829 was the suite.
+  - Never re-score it after the merge.
+- **Then the 21 join the suite, beside the 37.** From then on they are treated like the 37:
+  - suite_x4.sh's per-kernel choices, the A/Bs, the adoption measurements and Dynamatic's edges all include them;
+  - the headline is reported over the full suite, with the 37's figure beside it for continuity.
+  - The refusals stay as rows with their reasons: complexdiv and external_integration (frontend), matvec (over 1024
+    words), expint (P&R) and matrix (the harness's batch bound). Each is now a gap in the flow to close where the fix is
+    general, not a row to drop.
+- **What the validation found is now flow work.** Fix it in the compiler, for every kernel (owner 11-17: general first).
+  It goes on helpers while the week has room, beside the compiled simulator:
+  - **if_loop_3:** a select whose output line is sized for its slowest arm pays that line on every trip, even when the
+    slow arm is rare. 17 of 570 trips divide, and the line is ~120 ns.
+  - **The memory kernels:** they get no fast fall (bdc/emit.py:1075), so the handshake pays its line twice.
+  - **The rest:** whatever valslow finds for test_memory_*, fibcall and the 1.35-1.42 group.
+  - Each is measured on the full suite as usual, so a fix that only helps the new kernels shows up as that.
+- **More validation later, not now** ("we can do more validation later using more other kernels").
+  - When it comes, use the same method as this one: list and PREDICTION committed first, the flow frozen, never tuned on.
+  - Today, only add to validation/README.md a short list of the public sources and kernels that are still unused, so
+    that nothing touches them meanwhile. Do not build them.
+
 ## Owner, 2026-12-22 01:20 UTC: use the rest of the week's usage by 17:00 UTC today (noon his time)
 
 **Settled 01:40 UTC, owner:** "wait its all yours doesnt mean other projects should stop, it just means you can use the
