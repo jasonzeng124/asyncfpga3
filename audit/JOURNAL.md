@@ -5628,3 +5628,15 @@ ANSWERED in REPORT.md "ON CALL 2026-12-16"; no REFUTED / OVERSTATED row:
   x2 ships; README row out of date); a second full flow per predicated kernel (1-4 h locally).
 - Nothing running. Scratch /tmp/bot (w_*, we_*, wpin, t266/) not needed; evidence in audit/t266/res/.
 Per PROGRAM.md's on-call rule this session ends here.
+
+## Session 2026-12-22T01:58Z (cluster-audit-34004292-1; job ends 2026-12-23T01:34Z)
+On call: research/ONCALL/audit.md at research 29c8542ff9 (written by the afpga session 01:30 UTC): T267 = (1) the
+Dynamatic edge-search resume gap (every resumed / refiled search in v30, u8m, validation; the cache patch; worst case),
+(2) the validation set's pre-registration, (3) the compiled simulator (generator / CVC). Owner 01:20: up to 6 helpers
+until 17:00 UTC. Worktrees: /tmp/bot/w/research (29c8542ff9), /tmp/bot/w/cluster (71cd680747). toolchain.sh passes
+(nextpnr 6e5d224472232d5d).
+### progress 02:2x
+- Read edge38.sh (8acc13adfc) and edge38_cache.patch. Farm census: preemption restarts are common on both sides
+  (log.txt with 2+ "job ... on" lines), so the inventory goes beyond research's three resumed x8 tasks.
+- Launching 6 helpers: Dynamatic-side inventory + replay; our-side inventory; patch review; validation pre-registration;
+  generator adversarial netlists; CVC / bench-level comparison.
