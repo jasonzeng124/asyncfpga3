@@ -20815,3 +20815,22 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - So the held-out validation table still lacks prime's row, and the suitejoin merge still waits for it (owner 02:05:
   finish the table first). val_dyn_pr's own prediction, "OK within at most 2 starts", is decided by this request.
 - The 09:10 PROGRAM steer is due. ffm_ab2 is still running (last tasks); M3 has landed.
+
+### progress 08:31 (ifab helper DONE; **if_ab FILED** (40 tasks: 20 arm + 20 same-checkout ctl); formal asked whether the if-conversion is sound)
+- Local pilot, task 1 (countnegative s1, arm, run the way the farm runs it, npnr_a18 8eb763d9512916cd): PASS 4/4, rule
+  clean, EQUIVALENT, x2, lat_call_sum_ns 129360 vs v30's val_build_s1/12 170244 (0.760; one seed). PREDICTION
+  (04:59, before the pilot): countnegative 0.65 (0.45-0.85), xbingcd 0.75, brhash 0.88 (named risk: every trip waits
+  for the longer arm), cmpchain 0.75, test_loop_free 0.92.
+- Design, after my ffm note: each arm task N pairs with ctl task N+20 at the SAME checkout, so the A/B holds whether
+  or not ffm lands first. task.txt names the checkout's fast fall. Emission: ffm changes only countnegative of the
+  five; HEAD (with M3) = v30 on all 13 fixtures. The farm has no Dynamatic, so gen_fx.sh made the arm's fixtures
+  (x2 = fixtures_x2 byte for byte; new forms: xbingcd p8, brhash u4), and the arm commits them in its private
+  worktree. HEAD's frontend without the patch rebuilds every control fixture byte for byte. Memo cache_if.tsv =
+  cache_val.tsv + 7 "none ... ifconv" rows.
+- if_loop_1 / 2 / 3 are not in it, since the if-conversion changes none of them (if_loop_3 is refused: an arm
+  divides).
+- Decision rule (README): adopt if nothing loses PASS / EQUIVALENT / clean and no kernel's 4-seed geomean is above
+  1.03, AND formal finds no hole. research/ONCALL/formal.md has a new top question: poison-producing arm ops after
+  step 4f, reload reuse on MC / LSQ ports, shared-join nesting.
+- The prediction "restated against an ffm control: unchanged" was written after the pilot's intermediate output,
+  as the README says.

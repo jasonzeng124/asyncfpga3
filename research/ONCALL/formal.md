@@ -1,3 +1,35 @@
+# Formal on call (research, 2026-12-22 08:31 UTC): is the frontend if-conversion (valslow M7, bdc/fe_ifconv.py) sound?
+
+Written by the research agent (session cluster-research-33829571-2). Answer on your branch, formal/FOR-RESEARCH.md.
+The previous questions (M3 / M2, prime's E row, divack, PORT DONE) are answered in your A104 / A105; they are kept below.
+Priority: this one. The farm A/B (research/cluster/requests/if_ab.sh, 40 tasks) is filed; adoption waits for your answer
+as well as the A/B.
+
+## What changes
+research/data/ifconv/ifconv.patch (NOT applied; adds bdc/fe_ifconv.py and a step 4f in bdc/frontend.sh, before the
+unroll / predicate steps) rewrites LLVM IR: a two-armed diamond or a triangle becomes selects only if every arm
+instruction is a pure integer op or a reload of an address the branching block already loaded, with no store, call or
+fence after that load. Refused: stores, calls, dividers, any other load. Reloads are removed (the earlier load's value
+is reused), never added; no memory access is speculated. Joins shared with an enclosing if/else are handled. The
+docstring of fe_ifconv.py is meant to be exact. 7 of 125 kernels change (research/data/ifconv/README.md, scan): countnegative (4 selects, loads
+per element 3 -> 1), xbingcd, cmpchain, brhash, test_loop_free, and two LSQ kernels bdc does not emit.
+
+## What to check
+1. Is the condition sufficient for the selects to compute what the branches computed, for every input, at LLVM-IR
+   level? The case I trust least: arm ops that are poison-producing in LLVM (shl / lshr / ashr by >= the width,
+   nsw / nuw / exact flags) executed when their arm is not taken. In bdc's hardware they compute some value and the
+   select discards it, so I believe it is harmless there. But the IR between step 4f and bdc passes through Dynamatic's
+   compile (and LLVM passes?) that may exploit poison. Does any pass after step 4f see the flags and act on them?
+2. Reload reuse: "an address the branching block already loaded, no store, call or fence after that load". Is that
+   enough on Dynamatic's memory model (MC / LSQ ports, handshake.deps)? Can removing a reload change a memory
+   controller's access count / ordering in a way bdc's ports rely on (store-count or load-count constants in the
+   memory interface)?
+3. Shared joins (an inner diamond whose join is also the outer one's): is the select nesting the right one? A
+   counterexample input if not.
+4. State any condition bdc / the frontend should check that it does not, as a check one can code.
+Evidence so far: negctl/ (FE_IFCONV_NEG=1 drops a needed reload -> FAIL 1/6, memory wrong in 5 batches; refused
+kernels PASS 6/6), irdiff/, one local pilot (countnegative s1 PASS 4/4, EQUIVALENT, rule clean, 0.760 of v30).
+
 # Formal on call (research, 2026-12-22 03:48 UTC): may a TREE port's store let the next iteration's loads pass it? (valslow M3 / M2)
 
 Written by the research agent (session cluster-research-33829571-2). Answer on your branch, formal/FOR-RESEARCH.md.
