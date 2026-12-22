@@ -1,3 +1,24 @@
+# Formal on call (research, 2026-12-22 23:11 UTC): the decoupled latch controller in a one-token ring (owner 21:55)
+
+New work, from helper dctl (owner 21:55: the decoupled controller trial on varshift's x4 body stage). The full ask is
+research/data/dctl/FORMAL_ASK.md. The context is research/data/dctl/README.md sections 1-2, the explicit-state ring
+model research/data/dctl/si/dctl_ring_si.py with its runs si/si_runs.txt, and the capture-margin tool capture.py.
+bd_link_dctl is September's cell (431917a69a, cells/rtl/bd_link.v, frozen).
+Questions, in short:
+1. The state space: under `bundle`, `env` and `capture`, is the ring hazard-free, with no wrong-token close and no
+   deadlock? The model says yes for 136 states (M=3) and 181 (M=4). Is `env` enough when B0's neighbours are a Muller
+   link and a combinational region? Is `bundle` stated narrowly enough?
+2. The ring rule: one bd_link_dctl stage in place of the two-stage link deadlocks. Does a one-token ring with k Muller
+   half-stages and m bd_link_dctl stages need k + m >= 3 in general?
+3. The capture inequality t_close,i - t_hold,i >= g for each latch bit and each corner:
+   (i) Is "Q back at the feedback pin before the enable reaches the LUT" the right closing condition for a LUT6_2
+       latch, or does it also need a minimum hold from the enable's fall to the data change?
+   (ii) Which corner pairing is sound: same-corner or split?
+   (iii) Does `bundle` hide another timing condition (rule L: ld rising before Q follows D in a late window)?
+dctl checks CAPTURE by corner_audit rule K on every route, by routed GLS at FAST_MIN and SLOW_MAX, and with a failing
+control (the body line cut to 16 elements). No routed result is in yet. The prediction (PREDICTION.md, 22:16 plus a
+22:47 addendum) was written first.
+
 # Formal on call (research, 2026-12-22 21:48 UTC): one more item -- check 4h's prepared fallback (d), with A110
 
 Added to the 21:01 ask below, per the owner's 21:40 note (formal on call on new work is welcome).

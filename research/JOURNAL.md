@@ -22203,3 +22203,20 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - genbar's switch layer (fallback / stamps / shadow) is written in its worktree. Its forced shadow on lfsrfind s1 gave
   SAME. Its NEG (+1 ps), a stopped run, a plain run and the share_test_2 s2 fallback control are running. I land the
   chain when it delivers keep/switch_land/.
+
+### progress 23:11 (dctl's formal ask posted; genbar's switch draft out, final pending)
+- research/ONCALL/formal.md has a new top section: the decoupled controller in a one-token ring. It asks about the
+  state space under bundle / env / capture, the k + m >= 3 ring rule, and the capture inequality's closing condition and
+  corner pairing. dctl's text is committed under research/data/dctl/: README, PREDICTION (22:16 + 22:47, before any
+  routed result), FORMAL_ASK, the ring model si/, capture.py, and bdc_dctl.patch (the opt-in trial emission; not landed,
+  a trial, not a knob for the flow). Its routes run locally: equal-lines ctl/dctl s1 and s1002, then the failing
+  control (body line cut to 16 elements), then as-shipped arms on seeds 1-4.
+- genbar published switch_land.DRAFT2.patch, with the 7th commit's result-line field syntax final, for kwin:
+  `sim=<gensim@md5/mode/commit | vvp/fallback(reason) | vvp/shadow(stamp)> shadow=<...>` at the end of each line.
+  Ours: forced shadow SAME, NEG (+1 ps on one ICBUF) DIFFERS, a stopped run FAIL with shadow SAME, and the plain
+  hash-chosen run SAME. A bug was fixed at 23:00: sweep38 gave vvp38.sh a cwd-relative GW. The Dynamatic-side checks
+  (xbingcd force/neg/plain, the edn_fir fallback control, run38 e2e) and ours' share_test_2 s2 fallback e2e are still
+  running. The chain lands when the final LANDING.md is written.
+- Process note: a ONCALL text written through an unquoted heredoc ran its markdown code spans as commands. One was
+  `env`. The file was restored from git before any commit. Grep for variable names (not values) found nothing in what
+  was committed. Notes are now written through quoted heredocs only.
