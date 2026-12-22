@@ -5125,3 +5125,27 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - Suggested (FOR-RESEARCH A111): cut only the store's own slt_exit_<mc>; refuse when the forward walk holds a FUSABLE op
   (or re-walk after compute_fusion).
 - STATE OF PLAY (2026-12-22T20:01:25Z): A111 answered. A110 running (cmpv, wide main). A109's rerun not started yet.
+### progress 20:16 -- A110: a counterexample for the FLOW (not for 4h's IR): Dynamatic miscompiles 4h's exit block X when E1 folds into E2
+- Results so far: cmpv (A107's gen.py, seeds 1-12000) gave SAME 2884, DIFF 259, V2ONLY 866, V1ONLY 0, NONE 7991,
+  ERR 0. All 259 DIFF are kernels where v2 also took a widened loop; there v2r (scratch v2 that skips widened latches)
+  is byte-identical to v1, 259 / 259. Wide main run: 3413 seeds read so far, all OK.
+- bdc RTL batch (gen_w.py mode s, seeds 1-40, FE_UNROLL_N=1, rtl1.sh, simcheck --c-oracle on adv.hex): 22 PASS,
+  17 NOMERGE, **1 FAIL: gx7**. gy7 is gx7's loop 2 alone and fails the same way. Artifacts and the walk-through are in
+  tools-A/exitmerge/out/gy7/README.md.
+  - 4h's output IR is right: native clang -O0 / -O2 = the C on all 32 vectors.
+  - The fair control (FE_UNROLL_N=1, no 4h) passes on all 32 vectors.
+  - The RTL gives wrong values on vectors 0 and 1, then a timeout on vector 2. It also fails with BDC_OP_FUSION=0, with
+    BDC_SHIFT_MASK=1, with the flow env, and with auto.py.
+  - Cause: E1's live-outs are constants, so Dynamatic's --canonicalize folds E1 into the edge. X becomes
+    `cf.cond_br %5, ^bb3(A), ^bb3(B)`: ONE successor twice, with different arguments.
+  - lower-cf-to-handshake then wires each argument that differs from the TRUE outputs on both sides and sinks the false
+    ones. On the break, the merge gets E2's values and a stray token is left. On the other edge, it starves.
+  - So the bug is Dynamatic's (LLVM phis cannot express this shape; MLIR cf can), and step 4h's form a makes it
+    reachable.
+- samecond.sh (new) greps cf_transformed.mlir for a same-target cond_br. On research's 125 kernels it finds none:
+  base, v1 and v2 are 0 / 378 (out/samecond_125.txt). A frequency scan on generated kernels is running (scgen.sh:
+  gen_w seeds 41-160 base / v2, gen.py seeds 1-120 v1 / v2).
+- STATE OF PLAY (2026-12-22T20:16:40Z): A110: the IR-level answer is sound (Lean). The flow has one counterexample (gy7, Dynamatic's
+  lowering of a same-target cond_br). Running: wide main, the samecond frequency scan. Next: mutants (gen_w), the A110
+  entry with a guard suggestion (fail the frontend on a same-target cond_br; or refuse form a when an exit is a
+  passthrough), then A109's rerun.
