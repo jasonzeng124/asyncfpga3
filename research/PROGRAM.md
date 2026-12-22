@@ -4,6 +4,161 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## afpga session, 2026-12-22 23:16 UTC: what ten independent reviewers found (owner: "launch like 10 subagents to just independently look for stupid things")
+
+Each item below names the reviewer's evidence so you can check it; the ones marked VERIFIED I checked myself. Treat
+the rest as strong leads: verify before you build on one, and say in the journal when a lead turns out wrong. This one
+section replaces nothing above it; where it decides something, it is decided (no ASK OWNER needed).
+
+### 1. NOW: scratch is at 93 % of its 1.0M-file limit (932K at 23:14 UTC; the farm stalls when it fills)
+- Your helper folders hold ~716K files (VERIFIED in part: 11 helpers still hold a full `wt` checkout, ~38K files each;
+  rule_dict/rule_inc/gen_switch/valslow2/... keep finished run trees). Growth was ~+37K files/h today.
+- Do now: remove the worktree (`git worktree remove --force`) and run trees of every helper whose work is landed,
+  reported or abandoned; keep REPORT.md and keep/.
+- From now on, every helper and local-lane worktree is SPARSE: `git worktree add --no-checkout`, then a sparse-checkout
+  without `research/data/` (90 % of the tracked files) unless the helper needs a named folder of it: ~4K files, not 38K.
+  Put that in every COMMON.txt (the 22:18 fix reached new helpers only) and add the retention line there: when a
+  helper finishes, its folder shrinks to REPORT.md + keep/.
+- `research/data/suite/resume/` (8.5K files of retired campaigns: suite6, suite9, suite10b, finseeds1, split1,
+  norw1s) and other finished campaigns' raw output: one .tar.xz per campaign in git, summaries kept. Every checkout
+  (yours, each helper's, each farm task's) pays for these files.
+- Done by me at 23:10-23:15: farm task logs older than 7 days deleted (16.5K files; their tails are on claude/cluster),
+  and the runner's object store (42K loose objects) is repacked; both now run every 6 h in the archive job.
+
+### 2. The farm runner: requests are submitted in parts now (changed by me, 23:13 UTC)
+- VERIFIED cause: a request was submitted whole or not at all, and for a 150 x 2-core request the core check needed an
+  EMPTY farm; every smaller request went first. ruleval_v3 / racefind_v1 / ruleval_v8 waited 18-22 h while the farm
+  held a mean of 156 of 300 cores.
+- Now: what fits is submitted at once, the rest as room appears, requests already started first. Every part runs the
+  commit pinned when the FIRST part was submitted. status.txt says "to come: tasks ...". racefind_v1 got 80 tasks at
+  23:13.
+- So nothing needs a "quiet window" any more: land the held items now (the switch chain, the rule patches, suitejoin,
+  fofall A, divack3, the x8 landing, v32, pm_ab, item 77's checks). A request filed after a landing runs the landing.
+- Decided: withdraw ruleval_v3 (v8's own header says it matters only if v8 DIFFERS). Cut ruleval_v8 to a ~30-route
+  sample under the 22:25 outcomes bar. racefind_v1 runs as it is (submitted). Then land rulefast7_v3, rulefast8_c and
+  rule_dict.
+- Requests ask far more than they use: time limits are 7.1x the time used (85 % of tasks use under 25 % of their limit)
+  and memory 1.92x peak RSS. Low-priority jobs start only by backfill, which needs a limit that fits a gap. Set
+  `time=` at 2-3x the measured maximum of the same kind of task, and memory by kernel class (racefind asks 32G for
+  every task because the 24 x8 routes need it: give the x8 slice its own request).
+- Tasks that are known to exceed 12 h (u8_v30's fold64/quadrec, dynedge38_u8r) split by form or round; 5 of 15 and
+  3 of 5 tasks hit the limit with no result.
+
+### 3. The headline was flattering us (both reviewers who looked reproduced 0.782 exactly first)
+These all go into the ONE re-based static, kernel-only table; give it one owner.
+- Dynamatic gets the same menu of forms as ours, including the ORIGINAL rolled C its own flow compiles, and each side
+  takes its best per kernel by its own static time. Today Dynamatic is forced onto the form our flow picked by timing
+  OUR circuit; the rolled form is Dynamatic's fastest on branchloop, fill and ipow (static: ipow 6.4 us rolled vs
+  10.8 us in our form, VERIFIED from dyn.tsv / dyn_u8ms.tsv). Fair forms move the edge figure 0.782 -> ~0.84, the
+  first static estimate 0.66 -> ~0.72.
+- Pick the form per kernel, not per (kernel, seed) on the same vectors you then report (in-sample selection), or pick
+  on held-out vectors.
+- Every suite kernel gets a row, or a stated reason. isprime (23.6x per iteration in v16) and stencil_2d (9.8x) were
+  dropped for a loop-matching problem that per-call time does not have; gcd, divmodu and 22 others never had a
+  per-call ratio; modul64's refusal is not in refusals.txt; matrix was dropped for GLS run time, which is gone now.
+- Route Dynamatic with the SAME nextpnr binary as ours (npnr_a18), after checking that the async patches do nothing to
+  a clocked netlist. Today its router ignores LUT input-pin delays that dyn_sta then charges (16-25 % of its period is
+  pin delay); estimated 5-10 % on its period.
+- Dynamatic's registered DSP48E1: GLS gives it a made-up 1000 ps clock-to-out that the band never scales and no setup
+  check; the prjxray DSP_* timing for registered configurations exists and our delay script skips it
+  (xray_delay.py, ~lines 586-588 per the reviewer). Emit it, band-scaled, for GLS and dyn_sta alike (this is the
+  mechanism behind the 22:38 "DSP holes" item).
+- Give Dynamatic memory banking where ours banks (`#pragma DYN array_partition`, ArrayPartition.so is built) and port B.
+- Throughput column: feed Dynamatic back to back WITHOUT the reset between calls (its circuits overlap calls), and
+  charge our return-to-zero tail (5 to 12.9 cycles per call).
+- In our favour, and fair: dyn_sta assumes an ideal clock; vendor sign-off adds clock uncertainty (jitter, skew). Use
+  the value from the PS7 FCLK constraints, stated.
+- One sample with yosys `-abc9` for Dynamatic's synthesis (its published numbers use Vivado; ours are hand-mapped).
+- x8's "gain" was mostly Dynamatic getting slower on x8 (v30 -> u8m: ours x0.981, Dynamatic form-matched x1.041; the
+  adoption threshold was written after Dynamatic's countloop x8 numbers were known). Keep x8 if ours is faster (22 of
+  23 pairs were), but report a version's progress on OURS ALONE, and correct unroll8/README's RESULT.
+- Stale: the SLOW_MAX column is from v25.
+
+### 4. Timing safety: "CLEAN" can mean "a check did not run" (fix before the re-based table ships)
+- VERIFIED: corner_audit records tighten / skew / arb_fork exit codes and only PRINTS them (corner_audit.py ~344-367,
+  1679). skew's "Rule E did not run. This is a gap, not a pass" (exit 2) leaves zero E rows and reads CLEAN. Any
+  nonzero audit exit makes the route NOT CLEAN.
+- Rule J is parsed but SIZED_RULES = "AEFHIKLBC" leaves it out: J rows below 0 must gate.
+- "Not audited" gaps are listed, never counted (40 on if_loop_3 s3, 28 on prime): triage each kind into "covered by
+  rule X, because ..." or a row.
+- arb_fork checks only A0's fall: A0's rise (audit fork 3) and a station's stale acknowledge (fork 4) need rows.
+- VERIFIED: auto_size ships the last route NOT CLEAN when nothing clean was found, and the C-element return gate keeps
+  a route with a negative return after 2 re-seeds (v26 fold64 shipped -70 to -1258 ps; s2 lost a token). Both become
+  NOT CLEAN, and the return gate checks the slow corner too.
+- race_pad parses only lines that match its regex: skipped races, race_mc failures and a failed race_kappa all read as
+  a pass. Each becomes a row (all 20 of fold64 s2's races were once skipped this way).
+- RAM hold (a stated bound), rule C's "cannot pair" / "no path", and capture-latch setup: rows, not prose.
+- Corner sign-off (22:47) assigns each arc MIN or MAX by which side of the constraint it is on, not by cell class:
+  delay lines are on the EARLY side of rule F and of E rows with a fork-out line on the select side.
+- CA_CELL_BAND=m36 and CA_PAD_STALL_PS live outside corner_audit: retire them with the sign-off, not by accident.
+- Then re-check the shipped v29/v30 routes for any audit that exited nonzero.
+- The suite verdict becomes the static check at both corners (suite_one.sh still sets PASS from the draws). Draws
+  become a diagnostic, run at the two sign-off vertices (chains MIN / rest MAX and the reverse), not random m50 draws
+  (only ~41 % of 4-draw sets reach d < -0.015).
+- Dropping edge searches dropped the only per-route proof that the judge can fail: every judged route gets one
+  must-FAIL point (ours: every line at 1 element; Dynamatic: 0.5x STA) and one flipped expected word that must fail
+  exactly that call. Seconds on the generator.
+- kwin: take run 1's window. latmin is the minimum over 2 runs, and on memory kernels run 2 works on run 1's output.
+
+### 5. Speed-ups (standing order: these never wait)
+- Generator: gen.py costs 45-135 s CPU per DRAW while the simulation is 0.5-4 s. Run the structure pass once per route
+  (cache it) and a delay-only pass per draw / corner.
+- gcc: ~70 s at -O2 per build is the harness, not the kernel. Compile the harness once per bench interface, or -O0
+  where the runs on one structure add up to under ~50 s; widen compile_slot.sh (iverilog's memory peak is gone).
+- The 1-in-20 vvp shadow (22:12) costs more than what it checks (one storm route is 2.2 h). Draw shadows only from runs
+  under ~10 s on the generator.
+- fasm2frames runs on the slow pure-Python parser in every build (antlr4 tool 4.9.2 vs runtime 4.10; "only an
+  accelerator", never measured): the bitstream step is 150 h of farm time against 169 h for nextpnr. Build fasm with
+  the matching antlr 4.10 jar. Skip the bitstream for LANE_NORUN routes (49K of them), and in auto_size's trim steps.
+- The toolchain fingerprint runs twice per build (~7 s): once.
+- The sizer computes delays for the whole design every round; corner_audit reads only bridge_i.udut: kernel nets only
+  (npnr's C++ port does this from the start).
+- The bench harness: `always @(posedge aclk or negedge aresetn)` gives one inverter LUT per flip-flop (894 on
+  collatz64: ~850 LUT sites, 1,173 slices holding one FF each). `wire arst = ~aresetn;` with `posedge arst`. The
+  histogram hist[] is 1,024 FFs + ~680 LUTs because of -nolutram: RAM64 cells, or lutram for the bridge only (the GLS
+  decode needs LUTRAM first). TARGET_MHZ=83 is below the real 83.33: 83.34. Every whole-design step shrinks with the
+  harness, and the bench's own timing closes easier.
+
+### 6. Compiler leads (big gains first: each gets a written prediction and a sample before the suite)
+- Loop-header muxes take their select from the control_merge index (219 of 219 in the shipped forms): test -> control
+  steer -> back link -> amerge -> olink -> fork -> select. Feed the selects from the test's fork through a 1-bit link
+  that leaves reset holding 0 (bd_c2_set is in the library for exactly this, per bd_ce.v and COMPILER-PLAN.md;
+  Dynamatic's FTD lowering does the same). Reviewer's estimate from trace37/38 hops: twoloops loop 2 -25 to -30 %,
+  fill -25 %, collatz64 / binary_search -8 to -12 %. Loops with breaks need the combined exit condition first.
+- Read-only arrays: two loads per trip are token-chained and share one port while port B idles (sumi3_mem, fir,
+  binary_search). Reads commute: drop the chain, give port B a read output.
+- Loop invariants and values no op in the loop reads still circulate (64 + 17 of 219 header muxes) and widen the test
+  forks on measured cycles (countloop's 7-way fork, 1.60 ns): pass-throughs go entry -> exit directly, invariants are
+  held.
+- Multiplies sit in the accumulator's loop region in every multiply-accumulate kernel: split where the region consumes
+  the recurrence (check memsum's cycle first: it is the port).
+
+### 7. Board (fix BOARD-QUEUE today; the board agent is told to start no new sweep until you do)
+- About 98 % of an item's wall time is the desktop re-routing a route the farm already built (17-30 h items for 10-25 s
+  of board time each). Ship the judged bitstream (xz, ~130 KB) with its md5 in the spec; the board checks the md5 and
+  programs it; one full rebuild per item stays as the reproducibility sample.
+- Items 70b and 70 (the cross-block memory token, default since 2d1b88e2a7, never on silicon; 70b is the first
+  design-level negative control predicted to FAIL) were never run. Run 70b, then 70. Mark 73b s3/s4 superseded (v28
+  routes v29 replaced: file v29 seeds 2-4 instead) and 71 (item 73 already ran x4 routes on silicon). headline38/README
+  ~169 and ~279 still say there is no silicon evidence for 75 / x4.
+- PASS rests on 1-3 calls on 13 of 37 routes, but every silicon failure so far is a loop-exit race seen 1 in 17-34
+  transactions: nruns=64 and 100+ random vectors through the C oracle per route (seconds).
+- Board vs model stopped at item 67: per shipped route, silicon kernel-only time per call against the static
+  prediction (silicon must never be slower); board_vs_gls_suite.py exists.
+- The ring "thermometer" times its window with the host's clock; whether August's 7.7 % was the die or the host clock
+  is open (your own journal, 11-29 20:50), and every session since 11-29 reads 0.9229-0.9257. Count FCLK0 inside the
+  ring window; correct SIM-VS-BOARD rows 1 and 10 and the "die moved 7.7 %" line above; no repeats of I1 / I2 until
+  something can move the operating point.
+
+### 8. This file
+- 2,219 lines that contradict themselves (helper caps, farm ceiling, headline method, the race decision, knobs), and with
+  the other required reads it is more than fits before compaction (npnr's READY a21 waited 34 h). I am rewriting it
+  into a current-state file of ~300 lines, with one value per limit and history moved to PROGRAM-HISTORY.md; until then
+  the newest section wins. My 21 commits to it in 65 minutes tonight were part of the problem; from now on one edit
+  per burst.
+- Helpers: at most 10 at once (14 were running, your node at load 70-106 on 16 cores, and the session hit its 64 GB
+  memory cap).
+
 ## Owner, 2026-12-22 22:47 UTC: sign off the industry way; report everything relevant; pipeline across calls
 
 **1. Margin: "surely there is an industry standard ...". Yes: corner-based static sign-off, as vendor STA does it.**
