@@ -21168,3 +21168,14 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - My recommendation: keep the uniform ladder for the table now (its numbers are comparable across versions). Add a
     per-line refinement on the binding line as a second column with the next edge campaign, judged exactly as rungs
     are now, with the guardband unchanged. No delay goes below a rung that passed the judge.
+
+### progress 12:39 (dynedge38_u4bc done: Dynamatic fold64 x4 s2-s4 OK; v29 / v30 tables re-assembled, fold64 4/4 at 1.670, headline 0.830)
+- Dynamatic fold64 x4 EDGE 20095 / 17680 / 16990 ps (s2 / s3 / s4); negctl FAIL, flip ok on each; nextpnr 6e5d2244.
+  All three restarted their searches (resume=route-differs: the farm's rebuild did not match the local runner's
+  fasm/sdf). So the replay PREDICTION, made on the local routes, is not tested here. Cause not chased.
+- assemble_v29.sh now also collects results/dynedge38_u4bc (listed after u4b). Re-assembled v29 and v30; only fold64's
+  rows change, plus each table's PARTIAL line:
+  - table_v30s: fold64 1 / 1 -> 4 / 4 routes, 1.626 -> 1.670 (1.478-1.855). Geomean 0.829 -> **0.830**; Dynamatic has
+    no MISSING row now.
+  - table_v30best: fold64 1.744, geomean 0.840 -> 0.841. table_v29s: 0.856 -> 0.857.
+- u8m now waits only for our local quadrec s4 x8 edge (d7 / d8 rungs; the task's 24 h timeout is ~15:40).

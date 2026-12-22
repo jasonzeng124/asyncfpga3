@@ -173,3 +173,11 @@ s2-4, varshift s3 / s4, xorshift s3 and twoloops (local).
   8 h wall). dyn_farm/u8_quadrec_s4 holds the row. The u8m verdict now waits for dynedge38_u4bc and for our own quadrec s4
   x8 edge. That edge is a local task: rungs d7 / d8 have been in vvp for 11.75 h at 10:4x UTC, while the earlier rungs took
   ~2 h each, so they are probably HANGs running to their batch limits. The task's 24 h timeout falls at ~15:40 UTC.
+- **dynedge38_u4bc (2026-12-22 12:36 UTC): Dynamatic fold64 x4 s2 / s3 / s4 all OK** (nextpnr 6e5d224472232d5d; negctl
+  FAIL, flip ok; 107 / 121 / 209 runs, 7.8 / 6.8 / 10.5 h). EDGE / FIRST_FAIL 20095 / 20070, 17680 / 17655, 16990 / 16965 ps.
+  Every task says resume=route-differs: the farm's rebuild did not have the local runner's fasm / sdf md5, so each
+  search started over, which is the safe path. So the replay PREDICTION (19970 / 17580 / 16965) was made on another
+  route and is not tested by these rows; all three edges are at or above it. Why the local and farm Dynamatic
+  rebuilds differ was not chased. assemble_v29.sh now also collects results/dynedge38_u4bc, and the v29 / v30 tables
+  were re-assembled: fold64 4 / 4 routes, table_v30s 1.670 (1.478-1.855; was 1.626 on s1 alone), geomean 0.829 -> 0.830;
+  table_v30best fold64 1.744, 0.840 -> 0.841. The u8m verdict now waits only for our local quadrec s4 x8 edge.

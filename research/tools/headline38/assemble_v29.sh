@@ -24,7 +24,10 @@ git fetch -q origin claude/cluster 2>/dev/null
 # Dynamatic tasks the farm never reported, run locally (request body at a later commit): research/data/dynsame/local_u4b/K_sS/
 # (collect38.sh's local-root form). Listed first, so a farm row for the same (kernel, seed) replaces it.
 research/tools/dyn38/collect38.sh $( [ -d research/data/dynsame/local_u4b ] && echo research/data/dynsame/local_u4b ) \
-  origin/claude/cluster:results/dynedge38_u4b > $H/dynedge38_u4b.tsv 2> $H/dynedge38_u4b.sum
+  origin/claude/cluster:results/dynedge38_u4b origin/claude/cluster:results/dynedge38_u4bc \
+  > $H/dynedge38_u4b.tsv 2> $H/dynedge38_u4b.sum
+# dynedge38_u4bc (2026-12-22) continued u4b's fold64 s2 / s3 / s4 (tasks 2-4, the same k_u4b.txt lines); listed last, so
+# its rows replace u4b's MISSING ones.
 python3 - <<'PY' || exit 1
 import collections, csv, os, re, subprocess, sys
 H = "research/data/headline38"
