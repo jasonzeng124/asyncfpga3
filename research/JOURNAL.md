@@ -20183,3 +20183,17 @@ LOCK refreshed (cluster-research-33829571-1).
 - PREDICTION in the header: each task OK within 1-2 starts, with EDGE at or above the replay values.
 - fold64 has 1 / 1 routes in the v30 headline today; these give its other 3 seeds on Dynamatic's side.
 LOCK refreshed (cluster-research-33829571-1).
+### progress 01:43 (helpers: **10 running**, the owner's 01:20 ceiling)
+- Two more:
+  - **valslow**: the mechanism behind the validation set's other big ratios (test_memory_12 / 10 / 18, fibcall, then the
+    1.35-1.42 group), from the farm's per-call lines, lines.tsv, eventgraph and short GLS traces. vtrace now does
+    if_loop_3 only.
+  - **pulsebrd**: a BOARD-QUEUE item draft measuring the narrowest pulse that propagates through routed wires / a LUT /
+    a CARRY4 chain on the board. It is predicted in our GLS under both the transport model (the flow's) and inertial
+    wires. That decides whether the 15-60x inertial speed-up (research/data/speed/vvp/) is closer to silicon or further
+    from it; today it is the owner's decision, with no board evidence.
+- Also running: CVC stage 2, vtrace, gen_prim, gen_suite, rule_c, racefind, edgesave, gen_cover. All report by 04:30 into
+  $SHARED/helpers/NAME.
+- Our quadrec s4 x8 edge (local): d1-d6 PASS, d7 / d8 running at ~2 h a rung, so it will likely not end before 05:31.
+  Near the end, its ladder and verdicts go to $SHARED and the journal (an upper bound on its edge latency, d6's, without
+  d6's META 1 / 2).
