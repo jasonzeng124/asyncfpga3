@@ -301,3 +301,36 @@ never on these kernels. Once a flow change follows from this diagnosis, if_loop_
 That will be stated in any later validation.
 
 Nothing here changes the flow: validation kernels never join suite_x4.sh, an A/B or an adoption rule.
+
+**Changed by the owner, 2026-12-22 02:05 UTC (PROGRAM):** once this table is finished (prime's Dynamatic side,
+val_dyn_pr; ns_search s3 ours, val_edge_a1/10) and recorded, the 21 join the suite beside the 37 and are treated like
+them from then on (suite_x4.sh's choices, A/Bs, adoption measurements, Dynamatic's edges; the headline over the full
+suite with the 37's figure beside it). This table is never re-scored after that merge. Its findings (if_loop_3's select
+line sized for its rare arm; the memory kernels' missing fast fall; valslow's) become flow work, fixed in the compiler for
+every kernel.
+
+## Reserved for a later validation: public sources and kernels still unused (2026-12-22, owner 02:05 UTC; NOT built)
+
+So that nothing touches them meanwhile: no flow decision, A/B, coverage run or port may use these until a later
+validation commits its own list and PREDICTION first (the method above, flow frozen). The names are listed from the
+sources' directories only; nothing was compiled, ported or run. Whether each is integer in its kernel function, and
+whether the frontend takes it, is checked when a later validation chooses from them.
+- **Malardalen** (www.mrtc.mdh.se/projects/wcet/wcet_bench): cnt (fetched 12-21, not used), and from the full suite:
+  bs, bsort100, compress, cover, crc, duff, edn, fac, fdct, fir, insertsort, janne_complex, jfdctint, lcdnum, matmult,
+  ndes, nsichneu, recursion, ud. (fibcall, prime, expint and ns are in this set.)
+- **TACLeBench kernel/** (c6a0d73e47bb): binarysearch, bitcount, bitonic, bsort, fac, insertsort, jfdctint, matrix1,
+  md5, prime (a different prime from Malardalen's), recursion, sha; **sequential/**: adpcm_dec, adpcm_enc, anagram,
+  dijkstra, huff_dec, huff_enc, ndes, petrinet, rijndael_dec, rijndael_enc, statemate. (countnegative is in this set;
+  the kernels that use float are not listed.)
+- **Embench-IoT** (09c2ed8c3b70): aha-mont64's mulul64 and montmul (modul64 and xbinGCD are in this set), crc32,
+  edn's other functions (vec_mpy1, mac, latsynth, iir1, codebook, jpegdct; fir is in this set), huffbench, matmult-int,
+  md5sum, nettle-aes, nettle-sha256, nsichneu, picojpeg, qrduino, sglib-combined, slre, tarfind, wikisort.
+- **MiBench** (0f3cbcf6b3d5): bitcount's other counters (bitcnt_2, bitcnt_3, bitcnt_4, ntbl_bitcnt, ntbl_bitcount,
+  btbl_bitcnt, bit_shifter; bitcnt_1 is in this set), network/dijkstra, office/stringsearch, security/sha,
+  security/rijndael. (basicmath's isqrt as usqrt and telecomm/CRC32 as crc32buf are in this set.)
+- **CoreMark** (96a71e474305): crcu16, crcu32, crc16 (crcu8 is in this set), core_state_transition, matrix_sum,
+  matrix_mul_const, matrix_add_const, matrix_mul_vect, matrix_mul_matrix, matrix_mul_matrix_bitextract.
+- **Dynamatic's own tests:** none left in the headline's memory class (pool A took all that qualified); the 39 LSQ-kind
+  tests above are coverage, not validation candidates, while bdc lowers no LSQ.
+- PolyBench/C, MachSuite and CHStone were considered and not used (see "Sources and rules"); that reasoning stands.
+

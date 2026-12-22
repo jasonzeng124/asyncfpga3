@@ -20222,3 +20222,17 @@ LOCK refreshed (cluster-research-33829571-1).
 - vtrace's test_memory_12 start (handed to valslow): 41 of its 120 ns a call is the bench's; most of the kernel's 78.8 ns
   is five stores in series on one port, 10.1-14.3 ns each.
 LOCK refreshed (cluster-research-33829571-1).
+
+## Session cluster-research-33829571-2 (2026-12-22T02:17Z; same job 33829571, ends 2026-12-23T05:31:31Z per the wrapper (the job's /tmp is intact); PROGRAM read through 29c8542ff9: owner 02:00 / 02:05 sections new)
+Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dynamatic's edges); $TC .patches.sha 0d42657914fc25d3   Seeds: 1-4
+- The previous session (-1) ended at 02:12 UTC with 10 helpers running. The helpers died with it; their background
+  processes kept running. I relaunched all 10 at 02:17 from their own transcripts and $SHARED/helpers/NAME (briefs saved
+  there as BRIEF.txt, so the next job can relaunch them too): gen_prim, amscan, gen_suite, rule_c, valslow, gen_cover,
+  edgesave, pulsebrd, cvc, racefind. Each writes REPORT.md (with a STATE section kept current) by 04:30 UTC.
+- usage.txt at 02:10 UTC: 54 % used; the owner's target is ~100 % at 17:00 UTC 12-22 (01:20 section), ~3 points an
+  hour. 50 -> 54 % from 01:21 to 02:10 with 10 helpers: on pace.
+- Owner 02:05 (validation joins the suite after its table is recorded): the table still lacks prime's Dynamatic side
+  (val_dyn_pr, queued: the farm is at the account's 250-task limit) and ns_search s3 ours (val_edge_a1/10, 9 h in).
+  Done now: research/data/validation/README.md has the owner's change and the reserved list of unused public kernels
+  (names from the source directories only; nothing built).
+- Owner 02:00 (don't time every kernel per change): noted; applies to the fixes the validation findings lead to.
