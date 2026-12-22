@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **01:20 UTC 12-22: filed np_cw_a / np_cw_b**, the cycle-weight A/B over 12 loop kernels x 4 seeds (48 tasks).
+  - np_build_cw is ready: farm sha 2028154723c21a94, a18's route to the byte.
+  - The body ran locally on xorshift s1 first. That found two bugs, both fixed: the gate vectors, and the $OUT scrub.
+  - Its pair: +0.6 % latency (no gain). The prediction is in npnr/data/cyc/README.md.
 - **00:06 UTC 12-22: countloop seed 5 pair: latency 0.0 %, P +1.6 %.** The cycle stayed on the weighted ring.
   - Five pairs: latency mean -4.3 % (4 gain, 1 even).
   - The local one-task test of the farm A/B body runs next (xorshift s1), then np_cw_a/b.
