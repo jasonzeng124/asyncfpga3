@@ -21713,3 +21713,25 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - then the x8 landing;
   - then v32's requests.
 - Running (4 helpers): exitwide, pmarker, u8board, chaincut.
+
+### progress 16:23 (**so_ab: store-only ADOPTED** -- loop_path 0.795, single_loop 0.847, if_convert 0.911, nested_loop 0.984; nothing lost; formal A108 sound)
+- so_ab done at 16:21.
+  - Four ctl tasks (18-21) FAILED together 3-4 min after starting: a farm failure, not a result.
+  - The 12 ctls that ran rebuilt v30's records exactly (REPRODUCES 12 / 12), so v30's records stand in for those four.
+- Arm / ctl, 4 seeds:
+
+  | kernel | geomean | predicted |
+  |---|---|---|
+  | loop_path | **0.795** | 0.80 |
+  | single_loop | **0.847** | 0.80 |
+  | if_convert | **0.911** | 0.91 |
+  | nested_loop | **0.984** | 0.88; above its range, not traced |
+
+  16 / 16 arms are PASS / EQUIVALENT / clean.
+- No adoption rule had been written in the storeonly README before the data. I applied the one the day's other
+  A/Bs fixed in advance: formal sound, nothing lost, no geomean above 1.03. All hold: **ADOPTED**. The gap is
+  stated in the README.
+- Landing: storeonly.patch + formal's Q5 (iv) structural assert. Helper **solanding** prepares it with checks, and
+  re-makes v32's layout with ADOPTED=ifconv,storeonly. The four are headline kernels, so table_v32s changes; their
+  arm routes are reused.
+- formal A109 (prefetch, step 4g) started: Lean sound for the condition the code checks; the main run is pending.

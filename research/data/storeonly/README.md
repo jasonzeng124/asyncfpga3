@@ -254,3 +254,35 @@ that the condition does not.
 | loop_path | s1 0.804 | 0.804 |
 | nested_loop | s1 / s2 0.971 / 0.974 | 0.973 |
 Nothing lost against the ctl so far. No decision until the last 4 tasks are back.
+
+## RESULT (so_ab done 2026-12-22 16:21 UTC; ab_pair_so_ab.txt, ab_result_so_ab.txt): ADOPTED
+- **The control.** Four ctl tasks (18-21: loop_path s2-s4, single_loop s1) FAILED together 3-4 min after starting at
+  14:37:33, with no exit line and an empty summary: a farm failure, not a result. Every ctl that ran (12 of 12)
+  rebuilt v30's record of its (kernel, seed) exactly (same sdf; ab_judge.py REPRODUCES 12 / 12), and the checkout
+  changes nothing else in these kernels. So for those four, v30's pinned records stand in for the same-checkout ctl:
+  loop_path 5310 / 5394 / 5484 ns and single_loop s1 17622.
+- **Arm / control, per seed (s1-s4):**
+
+| kernel | per seed | geomean | PREDICTION (12:25) |
+|---|---|---|---|
+| loop_path | 0.804 / 0.812* / 0.773* / 0.790* | **0.795** | 0.80 (0.74-0.90) |
+| single_loop | 0.906* / 0.833 / 0.836 / 0.815 | **0.847** | 0.80 (0.72-0.92) |
+| nested_loop | 0.971 / 0.974 / 0.956 / 1.039 | **0.984** | 0.88 (0.80-0.97): ABOVE its range |
+| if_convert | 0.925 / 0.947 / 0.866 / 0.906 | **0.911** | 0.91 (0.83-1.00) |
+
+  \* = against v30's record (see the control above).
+- Every one of the 16 arm tasks is PASS 4/4, EQUIVALENT and rule clean; nothing is lost against any control.
+- **Decision.** No adoption rule was written in this README before the data; that is a gap, stated here. The rule
+  applied is the one every other A/B of the day fixed in advance (ifconv, exitmerge, divack):
+  - (0) formal finds it sound: A108, yes;
+  - (1) no (kernel, seed) loses PASS / EQUIVALENT / clean: none does;
+  - (2) no kernel's 4-seed geomean above 1.03: the highest is 0.984.
+  All hold: **ADOPTED** (owner 02:00: right in principle, no clear regression; here a measured gain on three of four).
+- nested_loop fell short of its prediction: 0.984 against 0.88. The outer loop's own cycle apparently binds once the
+  inner store leaves it; that is not traced.
+- **Landing** (not done): storeonly.patch plus formal A108's Q5 (iv) structural assert. Forward reachability from the
+  store's `_stdone` must not reach its operand producers except through an slt_exit join; refuse the decoupling
+  otherwise. Every so_ab.sh guard expects that tree.
+- **v32:** loop_path / single_loop / nested_loop / if_convert are HEADLINE kernels, so table_v32s is no longer
+  table_u8ms. They are re-timed on so_ab's arm routes (reused) and get new edge runs. Dynamatic is unchanged: this
+  changes our emitter only.
