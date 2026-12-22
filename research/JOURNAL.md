@@ -20441,3 +20441,15 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - Applying at HEAD: fix_icbuf_wake_order is superseded (stage 4's ic_par); gen_prim is re-validating HEAD +
   fix_vvp_functor_order + fix_collapse_default_off (harness, probes, stage 4's route identity on bs1 / d1) and delivers
   one combined patch by 05:00. gen_suite / gen_flow build on the generator at HEAD: told when it changes.
+### progress 04:00 (validation flow work: **amscan done -- formal A103's divider-ack shape sizes a line in exactly two kernels over 235 shipped routes: if_loop_3 (rule A'm, UMUX3 111-122 ns) and, new, prime (rule E, UCMPI4 493-525 elements, 128-135 ns, half its period on all 4 seeds)**; every other A'm row is a real data path; research/data/validation/trace/am_scan/)
+- prime s1 rebuilt (round 1 = the farm's): rule E at cond_br12-15 launches at ulink_n46 (the divider's output link),
+  select 106377 vs request 13462 ps (D's screen at the same gate: 12534); round 1 pads UCMPI4 31 -> 926 elements.
+  digitdiv / digitsum: the ack crosses a fork's links (storage), so (M) holds there by construction.
+- So the exception must cut the uack branch in rule E's walk too, not only A'm / A': sent to divack (prime into its
+  emission diff, A/B list and, if time allows, a second local check). formal's A103 proves if_loop_3's case only.
+- 1652 A'm-bound lines; only if_loop_3's 4 are >= 10 ns (next 3.8 ns). True A'm addition (CA_MUX_PEERS=0 reruns that
+  reproduce each round): binary_search s1 14 elements, branchloop s3 20 (3.7 ns, 14 % of its period), test_memory_12 /
+  18 0. Upper bounds by kernel: branchloop 16 %, image_resize 10 %, xorshift 7 %, the 37's mean 3 %.
+- ESTIMATES: if_loop_3 7.19 -> ~1.18 (its control ring then binds at 37.4 ns), the validation set 1.742 -> ~1.52; prime
+  s1 period 258 -> ~145-155 ns. Only if the paths are proven false and the fix lands.
+- The rest of the validation gap is the memory port kernels (test_memory_*, now memtree's) and fibcall's counted ring.

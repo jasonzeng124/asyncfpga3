@@ -1,0 +1,29 @@
+am_scan (helper amscan, 2026-12-22 02:00-04:30 UTC) -- suggested repo path: research/data/validation/trace/am_scan/
+Inputs read only: origin/claude/cluster results/*/auto/{lines_<it>_0.20,lines_<it>_0.31,cyc_<it>}.txt of every shipped
+route (v30 headline ours_v30.tsv, unroll8/specs, validation ours_val.tsv); final in-place sizer rounds already on disk
+(other helpers' rebuilds); fixtures' handshake_transformed.mlir.  All builds: nextpnr 8eb763d9512916cd (npnr_a18).
+
+Scripts
+  collect.py        gathers per-route lines/cyc files -> ../routes.tsv, ../raw/<set>/<kernel>_s<seed>/ (previous helper)
+  divmux.py         divider result -> (br only) -> mux DATA input?  per fixture (structural precondition of the lap)
+  analyze.py        per line: binding rule, A'm bound, cycle share, lap test, both-edge -> am_lines/am_routes/am_kernels.tsv
+  fixlines.py       per kernel: lines each compiler fix would touch -> fix_lines.tsv
+  parse_am.py       every A'm row of a full corner_audit report + launch role from the kernel Verilog (parse_am_5.sh: 5 routes)
+  rerun_ca.sh       corner_audit.py rerun on a final sizer round: ctl (as the flow) and nom (CA_MUX_PEERS=0); 2 cores
+  rerun_all.sh      first driver (stopped after binary_search; superseded by phase2.sh)
+  phase2.sh         test_memory_12/18 reruns, branchloop s3 rebuild, its rerun
+  rebuild_branchloop.sh, branchloop_s3_cajobs1.spec   board_rebuild of hl37 branchloop s3 (spec copy: CA_JOBS=1 only)
+  compare_nom.py    A'm's true addition (ctl - nom proposal, larger corner) vs analyze.py's bound -> nom_compare.tsv
+  arms.py           every arm's A'm margin per mux from the ctl run's CA_DEBUG_FOREIGN log -> arms.tsv
+Tables
+  am_lines.tsv      one row per delay line per route (26746)       am_routes.tsv   per route (235)
+  am_kernels.tsv    per kernel and set (means over seeds)         fix_lines.tsv   per kernel, lines per fix
+  am_rows_full.tsv  binding A'm rows of 5 full reports            nom_compare.tsv true A'm addition on rerun routes
+  arms.tsv          per-arm A'm margins on rerun routes           divmux*.tsv/txt structural scan outputs
+  ../rerun/<route>/provenance.txt  rerun provenance (ctl == round's lines.tsv check)
+Added 03:30-04:00 UTC
+  phase3.sh, rebuild_branchloop.sh   branchloop s3 rebuild (TMPDIR on local /tmp: on scratch yosys hung in ABC)
+  rebuild_prime.sh, prime_s1_cajobs1.spec   val prime s1 rebuild (spec copy: CA_JOBS=1 only), read at sizer round 1
+  uack_lines.tsv    the lines whose binding row has formal A103's shape (ack into own latch through a divider's uhold)
+  evidence/prime_s1_r1_ruleE_n46.txt   rule E rows at prime's cond_br12-15 launched at the divider's output link n46
+  evidence/branchloop_s3_final_rule_0.{20,31}_report.txt, branchloop_s3_sizer_summary.txt, rebuild_branchloop.txt
