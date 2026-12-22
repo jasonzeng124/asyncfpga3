@@ -11,7 +11,7 @@ L3 at t = 0 is reported apart (vvp's init phase vs the generator's time-0 code).
 import sys, collections, json
 
 
-def read(path):
+def read(path, pref=('n',)):
     init = {}
     ch = collections.defaultdict(list)      # net -> [(t, v)]
     steps = collections.OrderedDict()       # t -> [(net, v)]
@@ -24,7 +24,7 @@ def read(path):
                 init[p[1]] = p[2]
                 continue
             t, n, v = int(p[0]), p[1], p[2]
-            if not n.startswith('n'):
+            if not n.startswith(pref):
                 continue
             ch[n].append((t, v))
             steps.setdefault(t, []).append((n, v))
@@ -53,9 +53,9 @@ def l2(lst):
     return [(t, tuple(vs)) for t, vs in byt.items()]
 
 
-def compare(pv, pg, nshow=8, exclude=(), tmax=None):
-    iv, cv, sv = read(pv)
-    ig, cg, sg = read(pg)
+def compare(pv, pg, nshow=8, exclude=(), tmax=None, pref=('n',)):
+    iv, cv, sv = read(pv, pref)
+    ig, cg, sg = read(pg, pref)
     iv = {k: v for k, v in iv.items() if v in '01'}
     for x in exclude:
         cv.pop(x, None); cg.pop(x, None); iv.pop(x, None)
@@ -71,11 +71,11 @@ def compare(pv, pg, nshow=8, exclude=(), tmax=None):
     for s_ in (sv, sg):
         for t in s_:
             s_[t] = [e for e in s_[t] if e[0] not in exs]
-    nets_v = set(cv) | set(k for k in iv if k.startswith('n'))
+    nets_v = set(cv) | set(k for k in iv if k.startswith(pref))
     nets_g = set(cg)
-    both = sorted((nets_v & nets_g) | (nets_v - nets_g if False else set()), key=lambda x: int(x[1:]) if x[1:].isdigit() else 0)
+    both = sorted((nets_v & nets_g) | (nets_v - nets_g if False else set()), key=lambda x: (x[0], int(x[1:]) if x[1:].isdigit() else 0))
     # a net the generator never touched but vvp has: compare too (gen keeps it at x)
-    allnets = sorted(nets_v | nets_g, key=lambda x: int(x[1:]) if x[1:].isdigit() else 0)
+    allnets = sorted(nets_v | nets_g, key=lambda x: (x[0], int(x[1:]) if x[1:].isdigit() else 0))
     r = dict(nets=len(allnets), chg_v=sum(len(x) for x in cv.values()), chg_g=sum(len(x) for x in cg.values()))
     d1, d2 = [], []
     for n in allnets:

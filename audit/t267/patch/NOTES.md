@@ -27,3 +27,42 @@ Started 02:05 UTC 12-22. Inputs: research 29c8542ff9 (/tmp/bot/w/research), clus
   row (cols 8-15) and line 1. 'run' lines == (uninterrupted run set) - (seed rows).
 - task 6 (still running on the farm): all-PASS prediction = 18 runs (META 1/2 at 21410..21610), EDGE 21385.
 - batch1.sh (kill sweeps) started 02:23 UTC in background, P=2.
+
+## Manual cases (results/manual.tsv, harness/tests_manual.sh) 02:50 UTC
+- flip: logs removed / mem removed / wrong log / kill in fliprun / kill at flip judge after rerun / 2 fliprun kills / kill at have-judge /
+  kill at sort twice: all EQUAL (flipr = number of fliprun GLS runs, 1 per start that lacks a usable log).
+- seed: all rows / META-0 rows / seeded + 2 kills: EQUAL. SEED_STA variants (5517.30, 5517.4, double space, tabs, trailing space,
+  "7000" for "7000.0", empty): all refused rc 1, 0 runs. Seed rows from ANOTHER route with equal STA strings: accepted silently (proxy).
+- rebuilt route (different STA 5517.3 -> 5517.4 and different verdicts) re-using OUT/sweep: accepted silently, DIFFERS from route B's
+  uninterrupted search (asked set + runs). No check in edge38.sh; only the wrappers' md5 gate protects.
+- cache anomalies: duplicates EQUAL; verdict conflict refused rc 1; wall-only conflict EQUAL; ERROR row / truncated row taken as FAIL
+  (EDGE 4840 -> 4860); "4840.0" key: matched numerically, escapes the string-keyed conflict check, then edge_of crashes (garbage row, flip_BAD).
+- SIGTERM to the whole group (timeout / preemption), 40 random-time trials on the real sweep38.sh: 133 rows, 0 non-PASS rows (no ERROR
+  rows). Real vvp exits 0 on SIGTERM with a partial log; if the SIMULATOR ALONE is killed (OOM, stray kill) sweep38 writes an ERROR row,
+  which the cache then keeps forever (same as an uninterrupted search would count it: FAIL).
+
+## 02:45 UTC
+- claim "without resume patched = original": 10 tables x J 4/8 = 20/20 EQUAL (results/noresume_orig_vs_patched.tsv), sweep rows same.
+- J dependence of the uninterrupted search (results/refs_J4_J8.tsv): EDGE / FIRST_FAIL / negctl / flip equal at J 4 and 8 on all 10
+  tables; runs and nonmonotone_passes differ (t02: NM 3 vs 5, runs 27 vs 31; t05/t05b/t05c/t06 runs +4).
+- repro_route_reuse.sh: route B (mb 5517.4, PASS >= 5000) resumed in place on route A's OUT/sweep (mb 5517.3, PASS >= 4790): EDGE 4790
+  reported with route B's STA columns, 0 GLS runs of route B, flip ok, no message. Uninterrupted route B: EDGE 5020.
+  cache.txt there says "taken from the cache: 29; run: 29" (cache_use.txt appended across starts when OUT is reused in place).
+- farm: 5 resumes ever (u8r/8, u8r/9, u8rr/6, u8rt/9, u8rs/12), all resume=yes (rebuilt route md5 == saved): no route-differs seen.
+- batch1 stopped after t03 (too slow for the budget); batch2.sh (kills2.sh with STEP) runs the rest.
+
+## 02:40 UTC (correction: the "02:45" heading above was written at ~02:33)
+- COVERAGE BUG in my batch1 (fixed): single kill points ran 1..N_ref (event count of the NO-resume reference), but a first start under
+  DYN38_RESUME=1 has more events (one cache-lookup awk per requested period) -> t01/t03 single kills never reached the negctl / flip /
+  sort of start 1. kills3.sh takes N from an unkilled RESUME=1 first start; batch3.sh adds the missing late points (t01_late, t03_late)
+  and runs every other table that way. t03 batch1: 254/254 EQUAL (incl. 2 cases rerun after I broke them by editing run_case.sh live).
+
+## 02:50 UTC
+- late kill points (negctl / flip judge / sort of a RESUMED first start): t01_late 35/35, t03_late 55/55 EQUAL.
+- redo (runs made twice) == runs in flight at the kills, all 254 t03 cases: no run with a written row is ever redone.
+- u8v/9 new runs: 21645/1, 21650/1, 21645/2, 21650/2 PASS, 21245/2 FAIL (below FIRST_FAIL): EDGE unchanged, nonmonotone_passes 1 -> 0
+  (the u8rt record's "1" was an artifact of the run the old resume never made). u8v/8: all 17 new runs PASS.
+- route identity of the u8v seeds: route.txt "bit" md5 differs (u8r/8 0c055111 vs u8v/8 bb78814b), BUT xc7frames2bit writes date+time
+  into the .bit header (two builds of one frames file 1 s apart: different md5; header holds "2026/12/22 02:46:24"), so that md5 is
+  no identity. sta.txt (full STA report, critical path arc by arc), fasm_audit.log, rtl_judge.txt identical between u8r/8 and u8v/8 and
+  between u8rt/9 and u8v/9; gls_provenance.txt differs only in the bit md5 line. => same route, seeds valid.

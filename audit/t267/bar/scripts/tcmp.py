@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """tcmp.py A B [TEND] -- compare two net traces of tb_ps.dut (depth 1, scalar nets), written for audit T267 (independent
 of research's cmp_trace.py).  A / B: a VCD (iverilog or CVC, scope tb_ps.dut) or a gensim -trace file ("t name v").
-Each net is reduced to its END-OF-STEP value per time step, then to the list of (t, v) where v changes (the first
-entry always kept).  Prints counts, nets present on one side only (and whether they ever leave x/z), the number of
+Each net is reduced to its END-OF-STEP value per time step, then to the list of (t, v) where v changes, starting from x
+(so an initial x is not an entry).  Prints counts, nets present on one side only (and whether they ever leave x/z), the number of
 nets whose lists differ and the earliest differences; last line SAME or DIFFERENT."""
 import sys, collections
 
@@ -55,7 +55,7 @@ def read(path, tend):
                 eos[p[1]][t] = p[2].lower(); allnames.add(p[1])
     out = {}
     for n in allnames:
-        lst = []; last = None
+        lst = []; last = 'x'      # every net starts as x: an explicit x at t=0 (vvp / CVC dump it, gensim does not) is no change
         for t in sorted(eos[n]):
             v = eos[n][t]
             if v != last:
@@ -66,6 +66,11 @@ def read(path, tend):
 a, va = read(sys.argv[1], int(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3] else None)
 b, vb = read(sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3] else None)
 a.pop('1b0', None); a.pop('1b1', None); b.pop('1b0', None); b.pop('1b1', None)
+import os
+if os.environ.get('TCMP_PREFIX'):   # e.g. TCMP_PREFIX=n: cell-output nets only (gen's merged mode keeps no ICBUF-output w* nets)
+    a = {k: v for k, v in a.items() if k.startswith(os.environ['TCMP_PREFIX'])}
+    b = {k: v for k, v in b.items() if k.startswith(os.environ['TCMP_PREFIX'])}
+    print('TCMP_PREFIX=%s: only nets whose name starts with it' % os.environ['TCMP_PREFIX'])
 oa = sorted(set(a) - set(b)); ob = sorted(set(b) - set(a))
 live = lambda l: any(v in '01' for _, v in l)
 print('A %s: %d scalar nets (%d vectors skipped), %d changes' % (sys.argv[1], len(a), va, sum(len(x) for x in a.values())))

@@ -5650,3 +5650,7 @@ until 17:00 UTC. Worktrees: /tmp/bot/w/research (29c8542ff9), /tmp/bot/w/cluster
   between: 62 missing runs), val_dyn bodies export DYN38_RESUME=1 with saved state, 6 of 13 in the PREDICTION's range.
 - Own aggregator: one-step bound v30 0.8289 -> 0.8285, u8m 0.7813 -> 0.7805; unbounded 0.822 / 0.762. All in ours' favour.
 - REPORT.md: T267 INTERIM section (Q1, Q2). Still running: patch, gen, bar helpers.
+### progress 03:1x
+- gen helper reported (02:5x): real routes value-identical (tm18, Dynamatic fibcall at 12000 / 7000 ps); one semantic
+  divergence D1 (RAMB18 clock vs data in the same ps: gen clock-first, vvp data-first; values / verdict can flip in
+  synthetic cases; low reach). Checked rt_ext.c:36-42 by hand. REPORT rows T267-3a / 3b.

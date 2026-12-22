@@ -212,6 +212,235 @@ def e6a_time0():
     nl.ff((f, 200), (e, 0), init=0)
     return nl, '+FCLK_PS=2000 +TEND=20'
 
+# ---------------------------------------------------------------- LUT state nodes (FID_RESOLVE)
+def celem(nl, a, b, loopD=150, tfb=200, ouse=6, tloop=None, seed=None, extra_pin=None):
+    """C-element LUT: O = maj(A1, A2, A3), A3 = own output through an ICBUF (the feedback), META on"""
+    o = nl.net()
+    ins = [a, b, (o, loopD)] + ([extra_pin] if extra_pin else [])
+    T = [124, 124, tfb] + ([110] if extra_pin else [])
+    fn = (lambda a1, a2, a3, a4, a5, a6: (a1 & a2) | (a1 & a3) | (a2 & a3)) if not extra_pin else \
+         (lambda a1, a2, a3, a4, a5, a6: ((a1 & a2) | (a1 & a3) | (a2 & a3)) ^ a4)
+    init = lutfn(fn)
+    if ouse == 5:
+        init &= 0xffffffff
+    nl.lut(init, ins, T=T if ouse == 6 else T, ouse=ouse, meta=1, tloop=tloop if tloop is not None else loopD + tfb,
+           fb=0b000100, out=o, seed=seed)
+    return o
+
+@exp
+def e4a_celem_runts():
+    """C-elements whose two inputs get a common pulse of width w = 20..700 ps (TLOOP 350): runts rejected, metastable
+    resolutions (both outcomes), clean edges; O6 and O5 variants"""
+    nl = NL()
+    f = nl.fclk
+    for i, w in enumerate(list(range(20, 701, 20)) + [174, 175, 176, 199, 200, 201, 274, 275, 276, 349, 350, 351]):
+        p = nl.lut(lutfn(lambda a1, a2, a3, a4, a5, a6: a1 & (1 - a2)), [(f, 100), (f, 100 + w)], T=[124, 124])
+        celem(nl, (p, 30), (p, 31 + (i % 3)), seed=100 + i)
+        if i % 2 == 0:
+            celem(nl, (p, 30), (p, 32), ouse=5, seed=300 + i)
+    return nl, '+FCLK_PS=4000 +TEND=60'
+
+@exp
+def e4b_celem_seed5_x():
+    """e4a with +META_SEED=5 +META_X=1 +META_TAU=300 +META_WIN=200"""
+    nl, _ = E['e4a_celem_runts']()
+    return nl, '+FCLK_PS=4000 +TEND=60 +META_SEED=5 +META_X=1 +META_TAU=300 +META_WIN=200'
+
+@exp
+def e4c_celem_init():
+    """e4a with +META_INIT=1 +META_INIT_T=3000 (state nodes power up 1; x evaluations hold until 3 ns)"""
+    nl, _ = E['e4a_celem_runts']()
+    return nl, '+FCLK_PS=4000 +TEND=60 +META_INIT=1 +META_INIT_T=3000'
+
+@exp
+def e4d_celem_off_level():
+    """e4a with +META_OFF=1 +FID_LEVEL_PS=3 (resolver off: plain transport loops)"""
+    nl, _ = E['e4a_celem_runts']()
+    return nl, '+FCLK_PS=4000 +TEND=30 +META_OFF=1 +FID_LEVEL_PS=3'
+
+@exp
+def e4e_celem_break():
+    """C-element with a 4th input XORed in that moves during a resolution (BREAK / FOLD paths)"""
+    nl = NL()
+    f = nl.fclk
+    for i, w in enumerate(range(160, 260, 4)):
+        p = nl.lut(lutfn(lambda a1, a2, a3, a4, a5, a6: a1 & (1 - a2)), [(f, 100), (f, 100 + w)], T=[124, 124])
+        celem(nl, (p, 30), (p, 31), seed=500 + i, extra_pin=(f, 100 + w + 30 + (i * 7) % 90))
+    return nl, '+FCLK_PS=4000 +TEND=60 +META_TAU=400'
+
+# ---------------------------------------------------------------- research's uncaught negative control
+@exp
+def e9_nc_samp():
+    """a LUT sampler and a latch (TCKQ 1: its pin copy lands one NBA round later) firing in the same ps: the order
+    of their outputs is the same in vvp and gen, and swapped by NC_SAMP_INACT; a runt monitor on both turns the order
+    into the order of RUNT lines"""
+    nl = NL()
+    f = nl.fclk
+    c0, c1 = nl.const(0), nl.const(1)
+    p = nl.lut(lutfn(lambda a1, a2, a3, a4, a5, a6: a1 ^ a2), [(f, 100), (f, 300)], T=[124, 124])   # 200 ps pulses
+    x = nl.lut(lutfn(lambda a1, a2, a3, a4, a5, a6: 1 - a1), [(p, 50)], T=[51])                      # copy at +100
+    l = nl.lat((c1, 0), (c1, 0), ce=(c1, 0), sr=(p, 100), tckq=1)                                      # sr copy at +100, round 2
+    return nl, '+FCLK_PS=2000 +TEND=12', dict(rmon=([x, l], nl.ps_out('MAXIGP0ARESETN')))
+
+@exp
+def e9b_nc_samp_mux():
+    """a MUX (its FID_SAMPLE drives OUT directly, no resolver hop) and a latch (copy one NBA round later) changing in
+    the same ps: vvp and gen move the MUX first; NC_SAMP_INACT moves the latch first.  Runt monitor on both (RUNT line
+    order) and both outputs on to a LUT through equal ICBUFs (w-net order)"""
+    nl = NL()
+    f = nl.fclk
+    c0, c1 = nl.const(0), nl.const(1)
+    p = nl.lut(lutfn(lambda a1, a2, a3, a4, a5, a6: a1 ^ a2), [(f, 100), (f, 300)], T=[124, 124])   # 200 ps pulses
+    m = nl.mux((c0, 0), (c1, 0), (p, 50), T=(104, 104, 51))                                         # s0 copy at +100
+    l = nl.lat((c1, 0), (c1, 0), ce=(c1, 0), sr=(p, 100), tckq=1)                                    # sr copy at +100, round 2
+    z = nl.lut(lutfn(lambda a1, a2, a3, a4, a5, a6: a1 ^ a2), [(m, 40), (l, 40)], T=[124, 124])
+    return nl, '+FCLK_PS=2000 +TEND=12', dict(rmon=([m, l], nl.ps_out('MAXIGP0ARESETN')))
+
+@exp
+def e2f_ram_we_mem():
+    """F3 with a lasting value: RAMB18 CLK (from X) rises and all four WE pins (from W = NOR of the Y pins) fall in the
+    same ps, CLK's pin NBA first.  vvp: the we block runs first -> SETUP WE violation, may_wr = 0 -> no write, no
+    poison (mem[0] keeps 0).  gen: the clk thread runs first with we already 0000 (rt_ext.c ram_in updates the class
+    at once) -> clean read, then the we thread -> HOLD WE violation -> poison(e_a): mem[0] = x.  The f-fall edges
+    (WE = 0, nothing moving) read mem[0] cleanly: DO = 0 in vvp, x in gen."""
+    nl = NL()
+    f = nl.fclk
+    S, W, dx, dy = 300, 200, 90, 100
+    x = nl.lut(lutfn(lambda a1, a2, a3, a4, a5, a6: a1 ^ a2), [(f, dx), (f, dx)], T=[S + 1 - dx, S + W + 1 - dx])
+    w = nl.lut(lutfn(lambda a1, a2, a3, a4, a5, a6: 1 - (a1 | a2)), [(f, dy), (f, dy)], T=[S + 1 - dy, S + W + 1 - dy])
+    c0, c1 = nl.const(0), nl.const(1)
+    pt = {'CLKARDCLK': nl.ic(x, 50), 'ENARDEN': c1, 'RSTRAMARSTRAM': c0}
+    for i in range(4):
+        pt['WEA%d' % i] = nl.ic(w, 50)
+    for i in range(14):
+        pt['ADDRARDADDR%d' % i] = c0
+    for i in range(4):
+        pt['DIADI%d' % i] = c1
+        pt['DOADO%d' % i] = nl.net()
+    nl.raw('RAMB18E1_RAMB18E1', {'TCLK_DO': 500, 'TCLK_DOP': 500, 'TSU_WE': 20, 'THD_WE': 20}, pt, 'ram0')
+    return nl, '+FCLK_PS=2000 +TEND=12'
+
+def _dsp(nl, a_src, b_src, params, zmux=0):
+    """a DSP48E1 in the one configuration gen ports (P = A*B, ZMUX 0, ACASC 0; tie-offs as on tm18's c_000003);
+    a_src / b_src: {bit: (net, D)}; every other A / B / C / OPMODE / ALUMODE / CARRYINSEL / CARRYIN pin from a
+    constant through its own ICBUF (OPMODE = 0000101: X = Y = M, Z = 0)"""
+    c0, c1 = nl.const(0), nl.const(1)
+    pt = {}
+    for i in range(30):
+        s, d = a_src.get(i, (c0, 20))
+        pt['A%d' % i] = nl.ic(s, d)
+        pt['ACIN%d' % i] = "1'b0"
+    for i in range(18):
+        s, d = b_src.get(i, (c0, 20))
+        pt['B%d' % i] = nl.ic(s, d)
+    for i in range(48):
+        pt['C%d' % i] = nl.ic(c0, 20)
+        pt['PCIN%d' % i] = "1'b0"
+    for i, v in enumerate([1, 0, 1, 0, 0, 0]):
+        pt['OPMODE%d' % i] = nl.ic(c1 if v else c0, 20)
+    pt['OPMODE6'] = "1'b0"
+    pt['ALUMODE0'], pt['ALUMODE1'], pt['ALUMODE2'], pt['ALUMODE3'] = nl.ic(c0, 20), nl.ic(c0, 20), "1'b0", "1'b0"
+    pt['CARRYINSEL0'], pt['CARRYINSEL1'], pt['CARRYINSEL2'] = nl.ic(c0, 20), nl.ic(c0, 20), "1'b0"
+    pt['CARRYIN'] = nl.ic(c0, 20)
+    outs = {}
+    for o, w in (('P', 48), ('PCOUT', 48), ('ACOUT', 30)):
+        for i in range(w):
+            outs['%s%d' % (o, i)] = pt['%s%d' % (o, i)] = nl.net()
+    pd = {'ZMUX': zmux, 'ACASC': 0}
+    pd.update(params)
+    nl.raw('DSP48E1_DSP48E1', pd, pt, 'dsp0')
+    return outs
+
+DSP_T = {'TA_ACOUT': 335, 'TA_P': 1354, 'TA_PCOUT': 1416, 'TALUMODE_P': 797, 'TB_P': 1282, 'TB_PCOUT': 1344,
+         'TC_P': 657, 'TCARRYIN_P': 597, 'TCARRYINSEL_P': 729, 'TOPMODE_P': 872}
+
+@exp
+def e8a_dsp_pulses():
+    """DSP48E1 (P = A*B): A0 gets a 50 ps pulse and B1 a 30 ps pulse in the same ps (both narrower than TA_P 1354 /
+    TB_P 1282: modpath glitches, min-over-latest-sources), A1 a square wave and B0 the same square 50 ps later (B's
+    shorter path makes the later input's event land first)"""
+    nl = NL()
+    f = nl.fclk
+    p = nl.lut(lutfn(lambda a1, a2, a3, a4, a5, a6: a1 ^ a2), [(f, 100), (f, 100)], T=[301, 351])
+    q = nl.lut(lutfn(lambda a1, a2, a3, a4, a5, a6: a1 ^ a2), [(f, 100), (f, 100)], T=[301, 331])
+    sq = nl.lut(lutfn(lambda a1, a2, a3, a4, a5, a6: a1), [(f, 10)], T=[124])
+    _dsp(nl, {0: (p, 30), 1: (sq, 1000)}, {0: (sq, 1050), 1: (q, 30)}, DSP_T)
+    return nl, '+FCLK_PS=6000 +TEND=40'
+
+@exp
+def e8b_dsp_same_ps():
+    """e8a with the A square and the B square in the same ps (A path 1354, B path 1282: min = 1282 for both), and
+    TA_P < TB_P on the PCOUT side"""
+    nl = NL()
+    f = nl.fclk
+    sq = nl.lut(lutfn(lambda a1, a2, a3, a4, a5, a6: a1), [(f, 10)], T=[124])
+    p = nl.lut(lutfn(lambda a1, a2, a3, a4, a5, a6: a1 ^ a2), [(f, 100), (f, 100)], T=[301, 302])   # 1 ps pulse
+    T = dict(DSP_T); T['TA_PCOUT'] = 900
+    _dsp(nl, {0: (sq, 1000), 2: (p, 0), 3: (sq, 1000)}, {0: (sq, 1000), 2: (sq, 0)}, T)
+    return nl, '+FCLK_PS=6000 +TEND=40'
+
+@exp
+def e7a_big_delays():
+    """delays at and beyond gen's 2^16-slot wheel (rt.c WB 16: events >= 65536 ps ahead go to the overflow list):
+    ICBUF D 65535 / 65536 / 65537 / 131071 / 131072 / 200003, LUT arc 70000, MUX arc 65536, FF TCKQ 66000, LAT TCKQ
+    65537; and two NBAs for one far time scheduled from different steps (one via the overflow list, one directly)"""
+    nl = NL()
+    f = nl.fclk
+    sq = nl.lut(lutfn(lambda a1, a2, a3, a4, a5, a6: a1), [(f, 10)], T=[124])
+    outs = []
+    for D in (65535, 65536, 65537, 131071, 131072, 200003):
+        outs.append(nl.lut(lutfn(lambda a1, a2, a3, a4, a5, a6: a1), [(sq, D)], T=[124]))
+    outs.append(nl.lut(lutfn(lambda a1, a2, a3, a4, a5, a6: a1 ^ a2), [(sq, 5), (f, 70)], T=[70000, 124]))
+    outs.append(nl.mux((sq, 3), (f, 3), (sq, 65530), T=(104, 104, 65536)))
+    outs.append(nl.ff((f, 100), (sq, 30000), tckq=66000))
+    outs.append(nl.lat((sq, 100), (f, 40000), tckq=65537))
+    # same far time from two steps: X = sq via 70000 (overflow when scheduled), Y = a copy of sq delayed by 69990
+    # (a LUT with arc 69990) then an ICBUF of 10 -> both land on one ps, X scheduled first
+    y = nl.lut(lutfn(lambda a1, a2, a3, a4, a5, a6: a1), [(sq, 0)], T=[69990])
+    nl.lut(lutfn(lambda a1, a2, a3, a4, a5, a6: a1 ^ a2), [(sq, 70000), (y, 9)], T=[124, 124])
+    nl.lut(lutfn(lambda a1, a2, a3, a4, a5, a6: a1 ^ a2), [(y, 10), (sq, 70000)], T=[124, 124])
+    return nl, '+FCLK_PS=300000 +TEND=2000'
+
+@exp
+def e7b_negative_delay():
+    """ICBUF D = -5 (an unsigned huge delay in vvp?) and a LUT arc of -50 (clipped to 0 by fid_core.vh / rt.c)"""
+    nl = NL()
+    f = nl.fclk
+    nl.lut(lutfn(lambda a1, a2, a3, a4, a5, a6: a1), [(f, -5)], T=[124])
+    nl.lut(lutfn(lambda a1, a2, a3, a4, a5, a6: a1 ^ a2), [(f, 10), (f, 20)], T=[-50, 124])
+    nl.mux((f, 3), (f, 3), (f, 7), T=(-3, 0, -1))
+    nl.ff((f, 100), (f, 30), tckq=-7)
+    return nl, '+FCLK_PS=2000 +TEND=12'
+
+@exp
+def e7c_real_delay():
+    """ICBUF D = 100.5 (a real-valued parameter; vvp rounds #100.5 to 101 at 1 ps precision)"""
+    nl = NL()
+    f = nl.fclk
+    nl.lut(lutfn(lambda a1, a2, a3, a4, a5, a6: a1), [(f, '100.5')], T=[124])
+    return nl, '+FCLK_PS=2000 +TEND=12'
+
+def _ram_we(tsu, thd):
+    nl, plus = E['e2f_ram_we_mem']()
+    cells = []
+    for typ, pd, pt, name in nl.cells:
+        if typ == 'RAMB18E1_RAMB18E1':
+            pd = dict(pd); pd['TSU_WE'] = tsu; pd['THD_WE'] = thd
+        cells.append((typ, pd, pt, name))
+    nl.cells = cells
+    return nl, plus
+
+@exp
+def e2g_ram_we_tsu0():
+    """e2f with TSU_WE = 0, THD_WE = 20: vvp's order (we block first) checks nothing -> no RAMB18 line, a clean read;
+    gen's (clk first) -> HOLD VIOLATION + poison.  gate_verdict.py fails every batch on any "RAMB18 " line"""
+    return _ram_we(0, 20)
+
+@exp
+def e2h_ram_we_thd0():
+    """e2f with TSU_WE = 20, THD_WE = 0: vvp -> SETUP VIOLATION (q = x); gen -> no line at all"""
+    return _ram_we(20, 0)
+
 if __name__ == '__main__':
     names = sys.argv[1:] or list(E)
     if names == ['list']:

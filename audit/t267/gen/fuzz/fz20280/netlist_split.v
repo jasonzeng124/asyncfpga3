@@ -1,0 +1,207 @@
+`timescale 1ps/1ps
+module top ();
+  wire n1;
+  wire n2;
+  wire n4;
+  wire n5;
+  wire n7;
+  wire n8;
+  wire n9;
+  wire n11;
+  wire n14;
+  wire n15;
+  wire n17;
+  wire n20;
+  wire n21;
+  wire n23;
+  wire n26;
+  wire n27;
+  wire n28;
+  wire n29;
+  wire n31;
+  wire n33;
+  wire n36;
+  wire n37;
+  wire n39;
+  wire n42;
+  wire n43;
+  wire n45;
+  wire n47;
+  wire n50;
+  wire n51;
+  wire n53;
+  wire n56;
+  wire n57;
+  wire n59;
+  wire n62;
+  wire n63;
+  wire n65;
+  wire n67;
+  wire n69;
+  wire n72;
+  wire n73;
+  wire n75;
+  wire n77;
+  wire n80;
+  wire n82;
+  wire n84;
+  wire n86;
+  wire n88;
+  wire n90;
+  wire n92;
+  wire n94;
+  wire n96;
+  wire n98;
+  wire n100;
+  wire n101;
+  wire n102;
+  wire n103;
+  wire n105;
+  wire n106;
+  wire n108;
+  wire n111;
+  wire n113;
+  wire n116;
+  wire n118;
+  wire n120;
+  wire n122;
+  wire n124;
+  wire n126;
+  wire n128;
+  wire n130;
+  wire n132;
+  wire n134;
+  wire n136;
+  wire n138;
+  wire n140;
+  wire n142;
+  wire n144;
+  wire n146;
+  wire n148;
+  wire n150;
+  wire n152;
+  wire n154;
+  wire n156;
+  wire n158;
+  wire n160;
+  wire n161;
+  wire n163;
+  wire n164;
+  wire n166;
+  wire n167;
+  wire n169;
+  wire n170;
+  ICBUF #(.D(300)) ic_3 (.I(n1), .O(n2));
+  BUFGCTRL #(.TI0O(1)) bufg (.I0(n2), .O(n4));
+  ICBUF #(.D(0)) ic_6 (.I(n4), .O(n5));
+  ICBUF #(.D(1)) ic_10 (.I(n1), .O(n9));
+  ICBUF #(.D(1)) ic_12 (.I(n1), .O(n11));
+  SLICE_LUTX #(.INIT(64'haaaaaaaaaaaaaaaa), .OUSE(6), .SEED(8), .TA1O6(1), .TA2O6(2)) lut_13 (.A1(n9), .A2(n11), .O6(n8));
+  ICBUF #(.D(1)) ic_16 (.I(n4), .O(n15));
+  ICBUF #(.D(3)) ic_18 (.I(n1), .O(n17));
+  SLICE_LUTX #(.INIT(64'h2222222222222222), .OUSE(6), .SEED(14), .TA1O6(3), .TA2O6(1)) lut_19 (.A1(n15), .A2(n17), .O6(n14));
+  ICBUF #(.D(1)) ic_22 (.I(n4), .O(n21));
+  ICBUF #(.D(3)) ic_24 (.I(n1), .O(n23));
+  SLICE_LUTX #(.INIT(64'h2222222222222222), .OUSE(6), .SEED(20), .TA1O6(1), .TA2O6(1)) lut_25 (.A1(n21), .A2(n23), .O6(n20));
+  PSEUDO_GND c0 (.Y(n26));
+  PSEUDO_VCC c1 (.Y(n27));
+  ICBUF #(.D(1)) ic_30 (.I(n20), .O(n29));
+  ICBUF #(.D(1)) ic_32 (.I(n8), .O(n31));
+  ICBUF #(.D(1)) ic_34 (.I(n28), .O(n33));
+  SLICE_LUTX #(.INIT(64'he8e8e8e8e8e8e8e8), .OUSE(6), .SEED(12), .TA1O6(124), .TA2O6(124), .TA3O6(1), .META6(1), .TLOOP6(2), .FB6(6'b000100)) lut_35 (.A1(n29), .A2(n31), .A3(n33), .O6(n28));
+  ICBUF #(.D(2)) ic_38 (.I(n7), .O(n37));
+  ICBUF #(.D(0)) ic_40 (.I(n4), .O(n39));
+  SLICE_LUTX #(.INIT(64'h00ff00ff00ff00ff), .OUSE(6), .SEED(36), .TA1O6(188), .TA4O6(34)) lut_41 (.A1(n37), .A4(n39), .O6(n36));
+  ICBUF #(.D(0)) ic_44 (.I(n1), .O(n43));
+  ICBUF #(.D(28)) ic_46 (.I(n1), .O(n45));
+  ICBUF #(.D(1)) ic_48 (.I(n42), .O(n47));
+  SLICE_LUTX #(.INIT(64'h00000000e8e8e8e8), .OUSE(5), .SEED(91), .TA1O5(124), .TA2O5(124), .TA3O5(394), .META5(1), .TLOOP5(395), .FB5(5'b00100)) lut_49 (.A1(n43), .A2(n45), .A3(n47), .O5(n42));
+  ICBUF #(.D(2)) ic_52 (.I(n1), .O(n51));
+  ICBUF #(.D(57)) ic_54 (.I(n20), .O(n53));
+  SLICE_FFX #(.INIT(1'b0), .SRVAL(1'b0), .ASYNC(1'b0), .TCKQ(1), .SEED(367), .TSU(37), .THD(19)) ff_55 (.CK(n51), .D(n53), .CE(n27), .SR(n26), .Q(n50));
+  ICBUF #(.D(0)) ic_58 (.I(n28), .O(n57));
+  ICBUF #(.D(1)) ic_60 (.I(n7), .O(n59));
+  SLICE_LATX #(.INIT(1'b1), .SRVAL(1'b1), .GHIGH(1'b0), .TCKQ(0)) lat_61 (.CK(n57), .D(n59), .CE(n27), .SR(n26), .Q(n56));
+  ICBUF #(.D(201)) ic_64 (.I(n36), .O(n63));
+  ICBUF #(.D(3)) ic_66 (.I(n7), .O(n65));
+  ICBUF #(.D(2)) ic_68 (.I(n1), .O(n67));
+  ICBUF #(.D(0)) ic_70 (.I(n42), .O(n69));
+  SLICE_LUTX #(.INIT(64'hc0c0f0f0fcfc0000), .OUSE(6), .SEED(62), .TA2O6(1), .TA3O6(0), .TA5O6(2), .TA6O6(0)) lut_71 (.A2(n63), .A3(n65), .A5(n67), .A6(n69), .O6(n62));
+  ICBUF #(.D(0)) ic_74 (.I(n1), .O(n73));
+  ICBUF #(.D(217)) ic_76 (.I(n8), .O(n75));
+  ICBUF #(.D(0)) ic_78 (.I(n36), .O(n77));
+  SLICE_FFX #(.INIT(1'b1), .SRVAL(1'b0), .ASYNC(1'b0), .TCKQ(0), .SEED(39), .THD(45)) ff_79 (.CK(n73), .D(n75), .CE(n77), .SR(n26), .Q(n72));
+  ICBUF #(.D(3)) ic_81 (.I(n36), .O(n80));
+  ICBUF #(.D(2)) ic_83 (.I(n20), .O(n82));
+  ICBUF #(.D(3)) ic_85 (.I(n36), .O(n84));
+  ICBUF #(.D(1)) ic_87 (.I(n20), .O(n86));
+  ICBUF #(.D(168)) ic_89 (.I(n8), .O(n88));
+  ICBUF #(.D(0)) ic_91 (.I(n20), .O(n90));
+  ICBUF #(.D(0)) ic_93 (.I(n36), .O(n92));
+  ICBUF #(.D(341)) ic_95 (.I(n28), .O(n94));
+  ICBUF #(.D(0)) ic_97 (.I(n42), .O(n96));
+  ICBUF #(.D(1)) ic_99 (.I(n42), .O(n98));
+  CARRY4 #(.TS0O3(0), .TCINO1(2), .TDI0O2(0), .TS1O2(2), .TDI2O3(2), .TS1O3(51), .TS0CO2(0), .TCINO0(1), .TDI3CO3(2), .TCYINITCO0(3), .TS0O1(28), .TDI0O3(183), .TS3O3(3), .TCYINITO3(3), .TS0CO3(78), .TCINO3(3), .TS1CO3(1)) c4_104 (.CIN(n80), .CYINIT(n82), .DI0(n84), .DI1(n86), .DI2(n88), .DI3(n90), .S0(n92), .S1(n94), .S2(n96), .S3(n98), .O3(n100), .CO2(n101), .O1(n102), .CO0(n103));
+  ICBUF #(.D(180)) ic_107 (.I(n7), .O(n106));
+  ICBUF #(.D(3)) ic_109 (.I(n56), .O(n108));
+  SLICE_LATX #(.INIT(1'b1), .SRVAL(1'b0), .GHIGH(1'b1), .TCKQ(163)) lat_110 (.CK(n106), .D(n108), .CE(n27), .SR(n26), .Q(n105));
+  ICBUF #(.D(1)) ic_112 (.I(n28), .O(n111));
+  ICBUF #(.D(0)) ic_114 (.I(n14), .O(n113));
+  SLICE_LUTX #(.INIT(64'hffffffffffffffff), .OUSE(6), .SEED(110), .TA1O6(2), .TA2O6(2)) lut_115 (.A1(n111), .A2(n113), .O6(n7));
+  ICBUF #(.D(318)) ic_117 (.I(n8), .O(n116));
+  ICBUF #(.D(2)) ic_119 (.I(n103), .O(n118));
+  ICBUF #(.D(0)) ic_121 (.I(n26), .O(n120));
+  ICBUF #(.D(0)) ic_123 (.I(n4), .O(n122));
+  ICBUF #(.D(0)) ic_125 (.I(n4), .O(n124));
+  ICBUF #(.D(3)) ic_127 (.I(n4), .O(n126));
+  ICBUF #(.D(1)) ic_129 (.I(n4), .O(n128));
+  ICBUF #(.D(36)) ic_131 (.I(n26), .O(n130));
+  ICBUF #(.D(291)) ic_133 (.I(n26), .O(n132));
+  ICBUF #(.D(1)) ic_135 (.I(n26), .O(n134));
+  ICBUF #(.D(1)) ic_137 (.I(n26), .O(n136));
+  ICBUF #(.D(2)) ic_139 (.I(n100), .O(n138));
+  ICBUF #(.D(0)) ic_141 (.I(n36), .O(n140));
+  ICBUF #(.D(3)) ic_143 (.I(n14), .O(n142));
+  ICBUF #(.D(195)) ic_145 (.I(n26), .O(n144));
+  ICBUF #(.D(2)) ic_147 (.I(n26), .O(n146));
+  ICBUF #(.D(0)) ic_149 (.I(n26), .O(n148));
+  ICBUF #(.D(161)) ic_151 (.I(n26), .O(n150));
+  ICBUF #(.D(0)) ic_153 (.I(n26), .O(n152));
+  ICBUF #(.D(3)) ic_155 (.I(n26), .O(n154));
+  ICBUF #(.D(0)) ic_157 (.I(n26), .O(n156));
+  ICBUF #(.D(336)) ic_159 (.I(n102), .O(n158));
+  ICBUF #(.D(2)) ic_162 (.I(n101), .O(n161));
+  ICBUF #(.D(2)) ic_165 (.I(n103), .O(n164));
+  ICBUF #(.D(2)) ic_168 (.I(n62), .O(n167));
+  RAMB18E1_RAMB18E1 #(.TCLK_DO(217), .TSU_ADDR(0), .THD_ADDR(69), .TSU_DI(1), .THD_DI(34), .TSU_WE(1), .THD_WE(7), .TSU_EN(1), .THD_EN(1), .TSU_RST(16), .THD_RST(1)) ram0 (.CLKARDCLK(n116), .ENARDEN(n118), .RSTRAMARSTRAM(n120), .WEA0(n122), .WEA1(n124), .WEA2(n126), .WEA3(n128), .ADDRARDADDR0(n130), .ADDRARDADDR1(n132), .ADDRARDADDR2(n134), .ADDRARDADDR3(n136), .ADDRARDADDR4(n138), .ADDRARDADDR5(n140), .ADDRARDADDR6(n142), .ADDRARDADDR7(n144), .ADDRARDADDR8(n146), .ADDRARDADDR9(n148), .ADDRARDADDR10(n150), .ADDRARDADDR11(n152), .ADDRARDADDR12(n154), .ADDRARDADDR13(n156), .DIADI0(n158), .DOADO0(n160), .DIADI1(n161), .DOADO1(n163), .DIADI2(n164), .DOADO2(n166), .DIADI3(n167), .DOADO3(n169));
+  PS7_PS7 ps7 (.FCLKCLK0(n1), .MAXIGP0ACLK(n5), .MAXIGP0ARESETN(n170));
+  // ---- gsplit: minimal model for the T267 harness ----
+  reg c4_;
+  function gs_lut6(input [63:0] t, input [5:0] a);   // {A6..A1}: FID_LUT6's mux tree
+    reg [31:0] w5; reg [15:0] w4; reg [7:0] w3; reg [3:0] w2; reg [1:0] w1;
+    begin w5 = a[5] ? t[63:32] : t[31:0]; w4 = a[4] ? w5[31:16] : w5[15:0]; w3 = a[3] ? w4[15:8] : w4[7:0];
+          w2 = a[2] ? w3[7:4] : w3[3:0]; w1 = a[1] ? w2[3:2] : w2[1:0]; gs_lut6 = a[0] ? w1[1] : w1[0]; end
+  endfunction
+  task gs_comb; begin
+  end endtask
+  task gs_async; begin
+  end endtask
+  task gs_ocomb; begin
+  end endtask
+  task gs_outq(input integer now); begin
+  end endtask
+  task gs_outc; begin
+  end endtask
+  time gs_tprev = 0, gs_half = 5000;
+  initial begin #2000; gs_comb; gs_async; gs_comb; gs_outq(1); gs_outc; end
+  always @(posedge n4) begin
+    if (gs_tprev > 0) gs_half = ($time - gs_tprev) / 2;
+    gs_tprev = $time;
+    gs_comb;
+    gs_async;
+    gs_outq(0);
+    #(gs_half);
+    gs_ocomb;
+    gs_outc;
+  end
+endmodule

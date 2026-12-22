@@ -1,0 +1,59 @@
+# real routes: audit/t267/gen/harness/realcmp.py (default: collapsed w-nets excluded; -faithful: all nets)
+## R1 tm18 (gate plusargs): P="+FCLK_PS=12000 +MODE=1 +NRUNS=2 +VECFILE=ps_vec.hex +TBATCH=1200000 +TEND=2000000000 +NBATCH=${NB:-2}"
+netlist md5 8f0b8f57cd3da42eb381b7df6e8f6887 (= valslow/gls/test_memory_18_s1_ke/netlist_split.v), ps_vec.hex md5 f058440227a1cc4ea42cbf9913023cfc
+default DIFF-L3(t=1061) nets 2733 chg v/g 115860 113132 L1 0 L2 0 L3 1275/18948 t0same False
+    (1061, [('w15290', '0'), ('w22934', '0')], [('w22934', '0'), ('w15290', '0')])
+    (1134, [('n5705', '0'), ('n3748', '0'), ('n3351', '0')], [('n3748', '0'), ('n3351', '0'), ('n5705', '0')])
+    (1211, [('n3737', '0'), ('n3061', '0')], [('n3061', '0'), ('n3737', '0')])
+faithful DIFF-L3(t=850) nets 7857 chg v/g 155964 148112 L1 0 L2 0 L3 4364/42858 t0same False
+    (850, [('w23020', '0'), ('w18835', '0')], [('w18835', '0'), ('w23020', '0')])
+    (1033, [('w25409', '0'), ('w22844', '0')], [('w22844', '0'), ('w25409', '0')])
+    (1061, [('w15290', '0'), ('w22934', '0')], [('w22934', '0'), ('w15290', '0')])
+g.tr_vs_nc.tr SAME nets 2733 chg v/g 113132 113132 L1 0 L2 0 L3 0/18948 t0same True
+gf.tr_vs_ncf.tr SAME nets 7857 chg v/g 148112 148112 L1 0 L2 0 L3 0/42858 t0same True
+v.tr_vs_ncf.tr DIFF-L3(t=850) nets 7857 chg v/g 155964 148112 L1 0 L2 0 L3 4364/42858 t0same False
+run.log (bench lines) vvp vs gen: identical
+
+## R1 RAM clk/data margins (ramscan.py on v.tr)
+c_000011 clk w583 rises 36 ADDR:setup>=1121 hold>=6592 same_ps=0 DI:setup>=1644028 hold>=1000000000 same_ps=0 EN:setup>=1646827 hold>=1000000000 same_ps=0 RST:setup>=1646827 hold>=1000000000 same_ps=0 WE:setup>=959 hold>=6690 same_ps=0
+c_000012 clk w673 rises 36 ADDR:setup>=1285 hold>=6377 same_ps=0 DI:setup>=1644268 hold>=1000000000 same_ps=0 EN:setup>=1647173 hold>=1000000000 same_ps=0 RST:setup>=1647173 hold>=1000000000 same_ps=0 WE:setup>=1088 hold>=6600 same_ps=0
+c_000013 clk w763 rises 12 ADDR:setup>=1493 hold>=6470 same_ps=0 DI:setup>=1645438 hold>=1000000000 same_ps=0 EN:setup>=1646544 hold>=1000000000 same_ps=0 RST:setup>=1646544 hold>=1000000000 same_ps=0 WE:setup>=1645847 hold>=1000000000 same_ps=0
+c_000014 clk w853 rises 12 ADDR:setup>=2017 hold>=5916 same_ps=0 DI:setup>=1645954 hold>=1000000000 same_ps=0 EN:setup>=1646998 hold>=1000000000 same_ps=0 RST:setup>=1646998 hold>=1000000000 same_ps=0 WE:setup>=1646329 hold>=1000000000 same_ps=0
+
+## R2 tm18 + runt_mon.v on its 305 META outputs
+PA="+FCLK_PS=12000 +MODE=1 +NRUNS=2 +VECFILE=ps_vec.hex +TBATCH=1200000 +TEND=2000000000 +NBATCH=2 +RUNT_T1=150 +RUNT_T2=500 +RUNT_T3=1000"
+PB="+FCLK_PS=11999 +PSTEP=37 +MODE=1 +NRUNS=2 +VECFILE=ps_vec.hex +TBATCH=1200000 +TEND=2000000000 +NBATCH=2 +RUNT_T1=150 +RUNT_T2=500 +RUNT_T3=1000 +FID_LEVEL_PS=3 +META_SEED=7"
+-- A: run.log vvp vs gen identical, gen vs NC_SAMP_INACT identical; RUNT lines: 0
+vA.tr_vs_gA.tr DIFF-L3(t=1061) nets 2733 chg v/g 115860 113132 L1 0 L2 0 L3 1275/18948 t0same False
+vA.tr_vs_gfA.tr DIFF-L3(t=850) nets 7857 chg v/g 155964 148112 L1 0 L2 0 L3 4364/42858 t0same False
+gA.tr_vs_ncA.tr SAME nets 2733 chg v/g 113132 113132 L1 0 L2 0 L3 0/18948 t0same True
+-- B: run.log vvp vs gen identical, gen vs NC_SAMP_INACT identical; RUNT lines: 0
+vB.tr_vs_gB.tr DIFF-L3(t=1061) nets 2733 chg v/g 115866 113138 L1 0 L2 0 L3 1332/18849 t0same False
+vB.tr_vs_gfB.tr DIFF-L3(t=850) nets 7857 chg v/g 155970 148118 L1 0 L2 0 L3 4362/42772 t0same False
+gB.tr_vs_ncB.tr SAME nets 2733 chg v/g 113138 113138 L1 0 L2 0 L3 0/18849 t0same True
+
+## R3 Dynamatic fibcall s1 (bar helper's dyn/fibcall_s1: netlist_baked.v + pinned host/dynsil_ps7.v + gls/dyn38_mem.v; GENSIM_HOST=dyn38)
+6f8a630df7234ae5b411c75ce9b7baea  netlist_baked.v
+110066eb73f3065b20fe7b3c470bab9d  dynsil_ps7.v
+743b631daef00c99fa245ce35bb561f3  dyn38_mem.v
+9edb72c89691a80e330a6387921ef210  vec.hex
+b698ce23183c780c79ea2790295268d0  tcall.hex
+  P="+FCLK_PS=$p +NWORDS=$NW +VECFILE=vec.hex +TCFILE=tcall.hex +TCALL=$TCM +MEMDIR=mem +META_SEED=0 +TEND=200000000"
+== 12000
+15c15
+< dynsil_ps7.v:308: $finish called at 10168010 (1ps)
+---
+> /tmp/bot/t267/gen/realrun/fib/dynsil_ps7.v:308: $finish called at 10168010 (1ps)
+v12000.tr_vs_g12000.tr DIFF-L3(t=386) nets 6901 chg v/g 1720053 1713188 L1 0 L2 0 L3 14058/135960 t0same False
+v12000.tr_vs_gf12000.tr DIFF-L3(t=386) nets 17175 chg v/g 1900964 1883825 L1 0 L2 0 L3 19687/224240 t0same False
+g12000.tr_vs_nc12000.tr SAME nets 6901 chg v/g 1713188 1713188 L1 0 L2 0 L3 0/135960 t0same True
+== 7000
+15c15
+< dynsil_ps7.v:308: $finish called at 8198510 (1ps)
+---
+> /tmp/bot/t267/gen/realrun/fib/dynsil_ps7.v:308: $finish called at 8198510 (1ps)
+v7000.tr_vs_g7000.tr DIFF-L3(t=386) nets 6901 chg v/g 2304101 2297236 L1 0 L2 0 L3 14718/139939 t0same False
+v7000.tr_vs_gf7000.tr DIFF-L3(t=386) nets 17175 chg v/g 2485324 2468185 L1 0 L2 0 L3 20368/228325 t0same False
+g7000.tr_vs_nc7000.tr SAME nets 6901 chg v/g 2297236 2297236 L1 0 L2 0 L3 0/139939 t0same True
+(MEMOUT: fibcall has no arrays; empty on both sides)
+(only run.log difference: the source path in '$finish called' -- D9; WARNING lines differ the same way)
