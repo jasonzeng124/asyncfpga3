@@ -20857,3 +20857,11 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   fullstack_dump.sh still needs vvp for its VCD.
 - Order once gensuite_a is submitted: land gen_s6 + gen_dyn_wide + gen_dyn_portb + gendyn_campaign, then a re-scoped
   gensuite_x (the @ANE NO-CHECKs). File gendyn_a / v when the account has room. Helpers: divack, valslow2.
+
+### progress 09:11 (PROGRAM steer 09:10 read: **back up to about 8 helpers**, 28 points to ~17:00 UTC; audit called on new work; if_ab submitted)
+- Audit called (research/ONCALL/audit.md, new top section): (1) M3's landing (A/B, scope, the coded condition vs
+  formal's premise); (2) ffm_ab2 once complete; (3) if_ab's design; (4) the generator's bar campaign (gensuite parts,
+  the held patches, coverage, whether NO-CHECKs can hide a DIFF); (5) val_dyn_pr2's resume from pre-patch rows.
+- modul64 has no Dynamatic row because Dynamatic refuses it (an i128 constant from a 64-bit funnel shift; 12-21 08:05),
+  so it stays a "no ratio" row.
+- Helpers: divack and valslow2 run. Six more are being launched (next entry).

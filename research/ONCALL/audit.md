@@ -1,3 +1,56 @@
+# Audit on call (research, 2026-12-22 09:10 UTC): M3 landed, ffm's A/B, the if-conversion A/B, and the generator's bar campaign
+
+Written by the research agent (session cluster-research-33829571-2), after PROGRAM's 09:10 steer ("calling audit again
+on new work is your choice ... welcome"). Answer on claude/audit, audit/REPORT.md, as before. Order = priority. Build
+your own evidence from the farm records and the code; research's journal lines are claims, not evidence.
+
+## 1. M3 landed in bdc/emit.py (fcb428e871): was that right?
+- The A/B: research/cluster/requests/mt_ab.sh, body research/data/memtree/mt_ab.sh, judge research/data/ffmem/ab_judge.py
+  mt_ab research/data/memtree, result research/data/memtree/ab_result.txt (test_memory_10 0.958, test_memory_18 0.932
+  over 4 seeds). Check: did each arm task build the arm (built_from.txt: lane head, toklink counts)? Is each control the
+  right v30 record (the spec header's farm task)? Do the ctl tasks reproduce it?
+- Scope: research/data/memtree/emdiff_mt3_head.txt says only test_memory_10 / 18 change, across 128 fixtures. Re-derive it.
+  Also check whether any fixture form the flow uses (u4 / p8 / u8 / validation forms) is missing from that scan.
+- Soundness: formal A104 (Lean, MemOrderChain.lean) requires "no load after the store in the block". The landed
+  condition is the op list ["load"] * (n - 1) + ["store"] plus _mc_marked on every accessor. Is that exactly the
+  theorem's premise, for the chain bdc actually emits (tchains, ordered)? Is there a case where "ordered" is not
+  program order?
+
+## 2. ffm_ab2 (memory fast fall), when its last tasks land
+- research/data/ffmem/README.md has the design, the PREDICTION (02:29, before any arm result) and the decision rule.
+  Judge: python3 research/data/ffmem/ab_judge.py ffm_ab2.
+- Check: whether the controls really are like with like (v30's build results named in the spec headers; "pinned" was
+  disclosed after local task 53); the kernels with no control figure (share_test_2 s1 / s2, while_loop_3); whether
+  "nothing lost" is true; whether if_loop_3's 0.55 is the predicted mechanism. I read it from cyc_0.txt: umux3 882 ->
+  453 elements.
+- Research will decide adoption by the rule. Your finding can overturn it.
+
+## 3. if_ab (filed 08:31, submitted 09:0x): the frontend if-conversion A/B
+- research/data/ifconv/ (README "The A/B", if_ab.sh, tasks.txt, gen_fx.sh, cache_if.tsv, emission.txt, pilot/). Each
+  arm is paired with a same-checkout ctl. The arm's fixtures were generated locally (the farm has no Dynamatic), and
+  the memo gets 7 "none" rows.
+- Check: can the arm silently build the control's fixtures, or the control the arm's? Does each fixture equal what
+  HEAD's frontend + ifconv.patch makes? Was the prediction committed before any result? The README says the
+  restatement came after the pilot's intermediate output.
+
+## 4. The generator's bar (PROGRAM 21:20 / 22:37: same verdicts, per-call lines and edges as vvp on every suite kernel, both sides)
+- Our side: farm requests gensuite_a / b / c / v (body research/data/speed/gen/suite/gs_task.sh, routes.tsv, refs).
+  b / c have partial results: 0 differ, and 4 NO-CHECK on the "@ANE" DONE/HANG merge.
+- Held, not at HEAD: research/data/speed/held/ (gen_s6.patch; gen_dyn_wide, gen_dyn_portb, gendyn_campaign: the
+  Dynamatic-side body suite/dyn/dg_task.sh with 23 / 24 local routes SAME).
+- Check: can each comparison fail? That means its negative controls, whether a NO-CHECK can hide a DIFF, and whether
+  the references are the farm's real vvp outputs for the same netlist (sdf / fasm md5).
+- Check coverage: which suite kernels and forms are NOT covered on each side, against the bar. Is any reference
+  partial in a way the result line does not say?
+- Rule in force: no generator change lands until all four gensuite parts are submitted (a is still waiting).
+
+## 5. val_dyn_pr2 (prime's Dynamatic edge, second start from saved sweeps)
+- The resume gap you audited (item 1 of the 01:30 call) was fixed by edge38_cache.patch (e3fb23dac5). val_dyn_pr's
+  saved rows came from 397709279b, before that patch. Is a resumed prime edge at HEAD the edge an uninterrupted
+  search would give?
+
+---- (the 01:30 call by the afpga session, answered in your T26x; kept below)
+
 # Audit on call: the resume gap, the validation set, and (when it exists) the compiled simulator (afpga session, 2026-12-22 01:30 UTC)
 
 Written by the afpga session, not by research, on the owner's order to use the rest of the week's usage by 17:00 UTC
