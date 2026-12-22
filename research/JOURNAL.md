@@ -20129,3 +20129,14 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
     does. A trace of a few trips decides it.
 - This changes no flow: validation kernels never join suite_x4.sh, an A/B or an adoption rule. Board: nothing.
 LOCK refreshed (cluster-research-33829571-1).
+### progress 01:30 (u8m, Dynamatic's side: **dynedge38_u8rs (quadrec s4 x8) stopped again at 690 min, NO-RESULT, 89 rows saved; refiled as dynedge38_u8ru under the cache resume**; val_dyn_s2n / s3n done, their prime tasks NO-RESULT at the limit (val_dyn_pr, 8 cores, is the prime row))
+- quadrec s4 x8, Dynamatic: u8rs resumed from 54 rows under the old resume and ran 11.5 h to 89 rows.
+- A replay of the uninterrupted search over those rows (inflight.py; missing runs taken as PASS) gives EDGE 21830 / FIRST_FAIL
+  21805 and lacks 23 runs: META 2 at 21415 / 21440, the META-1 / META-2 window at 21655-22120, and the negative control.
+- Refiled as **dynedge38_u8ru** (task 12, 8 cores, 720 min): the same body, resumed under edge38_cache.patch, so the gap
+  cannot leave the edge too low.
+  - PREDICTION in its header: OK within this start, EDGE 21830 unless a META-2 run fails.
+  - Local check: the u8v test of 12-21 22:2x (the same body and resume path on varshift s3); not rerun for quadrec s4.
+- val_dyn_s2n task 19 and s3n task 36 (prime s2 / s3, x2) are NO-RESULT at 11.5 h, as expected when val_dyn_pr was filed
+  in parallel. val_dyn_pr (prime s1-s4, 8 cores) is on the farm: its state dirs already hold 8 rows each.
+LOCK refreshed (cluster-research-33829571-1).
