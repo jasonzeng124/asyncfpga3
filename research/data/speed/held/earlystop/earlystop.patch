@@ -1,0 +1,607 @@
+diff --git a/research/data/speed/gen/bench.c b/research/data/speed/gen/bench.c
+index eefe37c3c5..baebe1053f 100644
+--- a/research/data/speed/gen/bench.c
++++ b/research/data/speed/gen/bench.c
+@@ -3,6 +3,9 @@
+ // Covered: the v1 vector file (two words per line); MODE/NRUNS/NBATCH/OP0/OP1/OPSTEP/RUNGAP/PSTEP/TBATCH/FCLK_PS/TEND.
+ // v2 ("// benchvec words=W mems=M") vector files: operand words beyond two and memories filled / checked / dumped
+ // through the host port (+MEMCHECK, +MEMDUMP), BENCHMEM / BENCHMEMCHK / BENCHMEMSTAT lines.
++// +STOPEXP=EXPFILE [+STOPMEMEXP=MEMEXP] (generator only, no Verilog twin; bench_gate.sh passes them under GATE_STOP_FIRST=1,
++// research/data/speed/search/earlystop): end the run after the first batch that bench_gate.sh's verdict code must fail
++// (stop_check below), with a BENCHSTOP line. Unset: nothing of this runs and the output is unchanged.
+ 
+ typedef struct { uint32_t a, b; } w4;      // IEEE aval/bval: 0=(0,0) 1=(1,0) z=(0,1) x=(1,1)
+ static const char *BENCH_SRC = "/tmp/bot/repo/cells/gls/ps/ps7_bench.v";
+@@ -149,6 +152,84 @@ static int ne3(w4 a, uint32_t mask, uint32_t v) {   // 4-state (a & mask) != v:
+ }
+ static uint32_t fld(w4 w, int hi, int lo, int *x) { uint32_t m = (hi - lo == 31) ? ~0u : ((1u << (hi - lo + 1)) - 1); if ((w.b >> lo) & m) *x = 1; return (w.a >> lo) & m; }
+ 
++// ---- the stop at the first failing batch (+STOPEXP).  stop_check(j) mirrors, for ONE batch, the conditions under which
++// bench_gate.sh's verdict code (the python heredoc) does not count batch j as passed: BENCHRES completed != n, odata !=
++// the EXPFILE line (a `void` line: odata != 00000000 or no GATE_MEMEXP entry for the call), mism_st bit 0 or 2, an x / z
++// in sig, a FILL FAILED line, BENCHMEMCHK bad > 0, a BENCHMEM data line that differs from (or is missing for) a
++// GATE_MEMEXP entry of the call; and, for any batch, a "RAMB18 " line so far (fails the whole run).  Every one of them
++// is final: no later line can make batch j (or the run) pass, and the lines up to the stop are the same bytes as the
++// full run's (the check reads state, schedules nothing), so the full run FAILs too.  A condition this rule cannot
++// decide (an x in mism_st, which the verdict code cannot parse) is not a stop.  bench_gate.sh re-judges the stopped
++// run with its own code and refuses (GENSIM-FAILED) a stop at a batch it does not fail.
++static int stop_on, stop_nexp, stop_nme;
++static char **stop_exp;                              // EXPFILE tokens, in order (the verdict's exp list)
++typedef struct { int call, mem; char *data; } stop_me_t;
++static stop_me_t *stop_me;                           // GATE_MEMEXP lines (the verdict's memexp; a later line wins)
++static char *stop_md[8];                             // this batch's BENCHMEM data per memory (NULL: no line printed)
++static char *stop_slurp(const char *fn) {
++    FILE *fp = fopen(fn, "r");
++    if (!fp) { fprintf(stderr, "+STOPEXP: cannot read %s\n", fn); exit(4); }
++    fseek(fp, 0, SEEK_END); long n = ftell(fp); fseek(fp, 0, SEEK_SET);
++    char *b = malloc((size_t)n + 1); n = (long)fread(b, 1, (size_t)n, fp); b[n] = 0; fclose(fp);
++    return b;
++}
++static void stop_init(void) {
++    const char *e = plusarg("STOPEXP");
++    if (!e) return;
++    stop_on = 1;
++    char *t = stop_slurp(e), *sv = NULL;               // python's open(EXP).read().split()
++    int cap = 64; stop_exp = malloc(sizeof(char *) * cap);
++    for (char *w = strtok_r(t, " \t\n\r\v\f", &sv); w; w = strtok_r(NULL, " \t\n\r\v\f", &sv)) {
++        if (stop_nexp == cap) { cap *= 2; stop_exp = realloc(stop_exp, sizeof(char *) * cap); }
++        stop_exp[stop_nexp++] = w;
++    }
++    if ((e = plusarg("STOPMEMEXP"))) {                // dict(re.findall(r"(\w+)=(\S+)", line)): call=, mem=, data=
++        char *m = stop_slurp(e), *lv = NULL; int mc = 64; stop_me = malloc(sizeof(stop_me_t) * mc);
++        for (char *l = strtok_r(m, "\n", &lv); l; l = strtok_r(NULL, "\n", &lv)) {
++            stop_me_t r = {-1, -1, NULL}; char *tv = NULL;
++            for (char *w = strtok_r(l, " \t\r\v\f", &tv); w; w = strtok_r(NULL, " \t\r\v\f", &tv)) {
++                char *q = strchr(w, '=');
++                if (!q) continue;
++                *q = 0;
++                if (!strcmp(w, "call")) r.call = atoi(q + 1); else if (!strcmp(w, "mem")) r.mem = atoi(q + 1);
++                else if (!strcmp(w, "data")) r.data = q + 1;
++            }
++            if (r.call < 0 || r.mem < 0 || !r.data) { stop_on = 0; return; }   // a line the verdict cannot read: no stop
++            if (stop_nme == mc) { mc *= 2; stop_me = realloc(stop_me, sizeof(stop_me_t) * mc); }
++            stop_me[stop_nme++] = r;
++        }
++    }
++}
++static const char *stop_memexp(int j, int m) {        // memexp[(j, m)] (the last line of that key), or NULL
++    const char *d = NULL;
++    for (int i = 0; i < stop_nme; i++) if (stop_me[i].call == j && stop_me[i].mem == m) d = stop_me[i].data;
++    return d;
++}
++static int stop_check(int j, const char *s_comp, const char *s_od, const char *s_sig, w4 mism, int fill_bad, int memchk_bad,
++                      char *why, size_t nw) {
++    if (n_ramb18) { snprintf(why, nw, "%llu RAMB18 line(s) so far", (unsigned long long)n_ramb18); return 1; }
++    if (j >= stop_nexp) return 0;                      // the verdict judges batches 0 .. len(exp)-1 only
++    char sn[16]; snprintf(sn, sizeof sn, "%d", nruns);
++    if (strcmp(s_comp, sn)) { snprintf(why, nw, "completed=%s of n=%s", s_comp, sn); return 1; }
++    const char *e = stop_exp[j];
++    if (!strcmp(e, "void")) {
++        int any = 0; for (int i = 0; i < stop_nme; i++) if (stop_me[i].call == j) any = 1;
++        if (strcmp(s_od, "00000000") || !any) { snprintf(why, nw, "void call: odata=%s, %s", s_od, any ? "arrays expected" : "no GATE_MEMEXP entry"); return 1; }
++    } else if (strcmp(s_od, e)) { snprintf(why, nw, "odata=%s, the C %s", s_od, e); return 1; }
++    if (!mism.b && (mism.a & 1)) { snprintf(why, nw, "mism_st bit 0 (the batch's runs disagreed)"); return 1; }
++    if (!mism.b && (mism.a & 4)) { snprintf(why, nw, "mism_st bit 2 (hold_fallback)"); return 1; }
++    if (strpbrk(s_sig, "xXzZ")) { snprintf(why, nw, "x / z in sig=%s", s_sig); return 1; }
++    if (fill_bad) { snprintf(why, nw, "BENCHMEM FILL FAILED"); return 1; }
++    if (memchk_bad) { snprintf(why, nw, "BENCHMEMCHK bad=%d", memchk_bad); return 1; }
++    for (int i = 0; i < stop_nme; i++) {
++        if (stop_me[i].call != j) continue;
++        int m = stop_me[i].mem; const char *want = stop_memexp(j, m);
++        const char *got = (m >= 0 && m < 8) ? stop_md[m] : NULL;
++        if (!got || strcmp(got, want)) { snprintf(why, nw, "memory %d %s", m, got ? "differs from GATE_MEMEXP" : "not read back (no BENCHMEM line)"); return 1; }
++    }
++    return 0;
++}
++
+ static void bench_main(void) {
+     idmis = 0; nhang = 0;
+     b_delay(1);
+@@ -188,6 +269,8 @@ static void bench_main(void) {
+         if (nbatch > nvf) nbatch = nvf;
+     }
+     for (int j = 0; j < nbatch; j++) {
++        int st_fill = 0, st_chk = 0;
++        for (int m = 0; m < 8; m++) { free(stop_md[m]); stop_md[m] = NULL; }
+         if (j > 0) fclk_ps = fclk_ps + pstep;
+         for (int r = 0; r < 4; r++) b_aclk();
+         axi_write(0x20, 0x2); axi_write(0x20, 0x0);
+@@ -209,7 +292,7 @@ static void bench_main(void) {
+             if (vmems > 0) {
+                 w4 mstat = axi_read(0x8C);
+                 int c1 = ne3(mstat, 0x6, 0), c2 = ne3((w4){mstat.a >> 16, mstat.b >> 16}, 0xffff, (uint32_t)(vcall - vwords));
+-                if (c1 == 1 || c2 == 1) { char h[16]; fmt_h(h, mstat, 32, 1);
++                if (c1 == 1 || c2 == 1) { char h[16]; fmt_h(h, mstat, 32, 1); st_fill = 1;
+                     printf("BENCHMEM batch=%d FILL FAILED MEMSTAT=%s (%d accesses expected)\n", j, h, vcall - vwords); }
+             }
+             if (memchk && vmems > 0) {
+@@ -223,7 +306,7 @@ static void bench_main(void) {
+                     }
+                     vo += mdepth[m];
+                 }
+-                printf("BENCHMEMCHK batch=%d words=%d bad=%d\n", j, vcall - vwords, nbad);
++                printf("BENCHMEMCHK batch=%d words=%d bad=%d\n", j, vcall - vwords, nbad); st_chk = nbad;
+             }
+         } else
+         if (nvf > 0) { op0 = vmem[2 * j].a; op1 = vmem[2 * j + 1].a; opstep = 0;
+@@ -262,17 +345,30 @@ static void bench_main(void) {
+             for (int m = 0; m < vmems; m++) {
+                 axi_write(0x80, (uint32_t)m << 16);
+                 printf("BENCHMEM batch=%d mem=%d n=%d data=", j, m, mdepth[m]);
++                char *md = stop_on ? malloc((size_t)mdepth[m] * 9 + 1) : NULL; size_t ml = 0;
++                if (md) md[0] = 0;
+                 for (int i = 0; i < mdepth[m]; i++) {
+                     axi_write(0x88, 0x1); w4 rd = axi_read(0x90);
+                     char h[16]; fmt_h(h, rd, 32, 1);
+                     if (i > 0) printf(",");
+                     printf("%s", h);
++                    if (md) ml += (size_t)sprintf(md + ml, "%s%s", i > 0 ? "," : "", h);
+                 }
+                 printf("\n");
++                if (md && m < 8) stop_md[m] = md; else free(md);
+             }
+             w4 mstat = axi_read(0x8C); char h[16]; fmt_h(h, mstat, 32, 1);
+             printf("BENCHMEMSTAT batch=%d memstat=%s\n", j, h);
+         }
++        if (stop_on) {
++            char why[256];
++            if (stop_check(j, s_comp, s_od, s_sig, mism, st_fill, st_chk, why, sizeof why)) {
++                if (done == 0) nhang++;
++                printf("BENCHSTOP batch=%d is the run's first failing batch (+STOPEXP): %s; batches %d..%d not run\n", j, why, j + 1, nbatch - 1);
++                printf("BENCHSUMMARY batches=%d hang=%d id_mismatch=%d t_end=%llu stopped=1\n", j + 1, nhang, idmis, (unsigned long long)now);
++                b_finish(452);
++            }
++        }
+         if (done == 0) {
+             nhang++;
+             axi_write(0x20, 0x2); axi_write(0x20, 0x0);
+@@ -317,6 +413,7 @@ static void bench_init(void) {
+     nvf = 0;
+     vfmt = 0; vwords = 2; vmems = 0; vtot = 0; vcall = 0; memchk = 0; memdump = 0;
+     pa_int("MEMCHECK", &memchk); pa_int("MEMDUMP", &memdump);
++    stop_init();
+     if ((e = plusarg("VECFILE"))) {
+         snprintf(vecfile, sizeof vecfile, "%s", e); have_vec = 1;
+         FILE *fp = fopen(vecfile, "r");
+diff --git a/research/data/speed/gen/bench_dyn.c b/research/data/speed/gen/bench_dyn.c
+index 56745db3ea..5affb5a5fb 100644
+--- a/research/data/speed/gen/bench_dyn.c
++++ b/research/data/speed/gen/bench_dyn.c
+@@ -5,6 +5,10 @@
+ // tb_ps's timeout are events.  The host's vector regs reach its output ports through `.part` functors (deferred,
+ // coalescing, as vvp_fun_part_sa; fanout order bit 31 first, vvp's link order for this file); 1-bit regs and fclk
+ // through BUFZ (at once).  fclk's fanout: FCLKCLK0 first, then the posedge event (the main thread).
++// +STOPEXP=STOPTAB (generator only, no Verilog twin; sweep38.sh passes it under DYN38_STOP=1, the table from judge38.py
++// --stoptab; research/data/speed/search/earlystop): the host ends the run after the first call judge38.py must call wrong
++// (stop_wrong below), as it ends a run at its first HANG, with "DYNSTOP" and "... aborted=1 ran=R stopped=1". Unset:
++// nothing of this runs and the output is unchanged.
+ 
+ typedef struct { uint32_t a, b; } w4;      // IEEE aval/bval: 0=(0,0) 1=(1,0) z=(0,1) x=(1,1)
+ static const char *BENCH_SRC = "/tmp/bot/vtest_out/dyn_1/runs/dyn38/fibcall_s1/host/dynsil_ps7.v";
+@@ -206,6 +210,84 @@ static void dm_dump(int j) {
+     }
+ }
+ 
++// ---- the stop at the first wrong call (+STOPEXP).  stop_wrong(j) mirrors judge38.py's test of call j: HANG, echo not ok,
++// result (the low word, as judge38's res[-8:]) != the C's, cycles != the estimator's, a COLLISION (status bit 8 or an x,
++// when the kernel has memories), or an array the C leaves that differs from the RAM cells as dyn38_mem.dump(j) wrote them
++// (16-bit slices; an x / z bit never matches). It reads the call's DYNRES fields and the RAM words dump(j) just wrote --
++// nothing later -- and schedules nothing, so a call it finds wrong is wrong in the full run too (FAIL either way). A field
++// judge38.py's DYNRES regex would not read (an X / z / Z in result or status, a cycles value that is not a number), or a
++// call beyond the table: the stop is switched off for the rest of the run (no stop is ever a wrong verdict). judge38.py
++// re-judges a stopped run and refuses (GENSIM-FAILED) one whose last call it does not find wrong.
++static int stop_on, stop_ncall, stop_ngeo, stopped;
++static uint32_t *stop_exp; static int *stop_expv, *stop_cyc;   // per call: the C's result (stop_expv 0: void), the estimator's cycles
++static char stop_gname[16][64]; static int stop_gsize[16], stop_gew[16];
++static char stop_memdir[1100];
++static void stop_init(void) {
++    const char *e = plusarg("STOPEXP");
++    if (!e) return;
++    FILE *fp = fopen(e, "r");
++    if (!fp) { fprintf(stderr, "+STOPEXP: cannot read %s\n", e); exit(4); }
++    char l[1400];
++    if (!fgets(l, sizeof l, fp) || sscanf(l, "stop38 calls %d geo %d memdir %1023s", &stop_ncall, &stop_ngeo, stop_memdir) != 3
++        || stop_ncall < 0 || stop_ngeo < 0 || stop_ngeo > 16) { fclose(fp); return; }   // "stop38 off ...": no stop
++    stop_exp = calloc((size_t)stop_ncall + 1, 4); stop_expv = calloc((size_t)stop_ncall + 1, sizeof(int));
++    stop_cyc = calloc((size_t)stop_ncall + 1, sizeof(int));
++    for (int g = 0; g < stop_ngeo; g++)
++        if (!fgets(l, sizeof l, fp) || sscanf(l, "geo %63s %d %d", stop_gname[g], &stop_gsize[g], &stop_gew[g]) != 3) { fclose(fp); return; }
++    for (int j = 0; j < stop_ncall; j++) {
++        int jj, c; char ex[32];
++        if (!fgets(l, sizeof l, fp) || sscanf(l, "call %d %31s %d", &jj, ex, &c) != 3 || jj != j) { fclose(fp); return; }
++        if (strcmp(ex, "-")) { stop_expv[j] = 1; stop_exp[j] = (uint32_t)strtoul(ex, NULL, 16); }
++        stop_cyc[j] = c;
++    }
++    fclose(fp);
++    stop_on = 1;
++}
++static int stop_hexx(const char *h) { for (; *h; h++) if (!strchr("0123456789abcdefx", *h)) return 0; return 1; }   // [0-9a-fx]+
++static int stop_arrays(int j, char *why, size_t nw) {   // judge38's array test of call j: 1 = some array differs
++    char fn[1300];
++    for (int g = 0; g < stop_ngeo; g++) {
++        snprintf(fn, sizeof fn, "%s/exp_%d_%s.hex", stop_memdir, j, stop_gname[g]);
++        FILE *fp = fopen(fn, "r");
++        if (!fp) continue;                                   // judge38: no expected file, no test
++        uint64_t want[1100]; int nwant = 0, over = 0; char tok[64];
++        while (fscanf(fp, "%63s", tok) == 1) { if (nwant < 1100) want[nwant++] = strtoull(tok, NULL, 16); else over = 1; }
++        fclose(fp);
++        if (!nwant) continue;
++        int ew = stop_gew[g], nk = (ew + 15) / 16, ok = !over && nwant <= 1024;
++        uint64_t mask = ew >= 64 ? ~0ull : ((1ull << ew) - 1);
++        uint64_t got[1100]; uint8_t gx[1100]; memset(got, 0, sizeof got); memset(gx, 0, sizeof gx);
++        for (int k = 0; k < nk && ok; k++) {
++            int s = -1;
++            for (uint32_t q = 0; q < DM_N; q++) if (!strcmp(dm_name[q], stop_gname[g]) && (int)dm_k[q] == k) s = (int)q;
++            if (s < 0) { ok = 0; break; }                     // judge38: out_J_M_K.hex missing
++            ram_s *m = &RAM[dm_ram[s]];
++            for (int i = 0; i < nwant; i++) {
++                if (m->mb[i] & 0x3ffff) gx[i] = 1; else got[i] |= (uint64_t)(m->ma[i] & 0xFFFF) << (16 * k);
++            }
++        }
++        for (int i = 0; i < nwant; i++)
++            if (!ok || gx[i] || got[i] != (want[i] & mask)) {
++                snprintf(why, nw, "array %s differs (first [%d])", stop_gname[g], i); return 1;
++            }
++    }
++    return 0;
++}
++static int stop_wrong(int j, int dn, int eok, const char *res_lo, const char *res_hi, const char *cyc, const char *st, char *why, size_t nw) {
++    if (j >= stop_ncall || !stop_hexx(res_hi) || !stop_hexx(res_lo) || !stop_hexx(st) || !*cyc || strspn(cyc, "0123456789") != strlen(cyc)) {
++        stop_on = 0; return 0;                               // a line judge38 cannot read as this call: never stop on it
++    }
++    if (!dn) { snprintf(why, nw, "HANG"); return 1; }
++    if (!eok) { snprintf(why, nw, "echo MISMATCH"); return 1; }
++    if (stop_expv[j] && (strchr(res_lo, 'x') || (uint32_t)strtoul(res_lo, NULL, 16) != stop_exp[j])) {
++        snprintf(why, nw, "result %s, C %08x", res_lo, stop_exp[j]); return 1;
++    }
++    if (strtoll(cyc, NULL, 10) != stop_cyc[j]) { snprintf(why, nw, "cycles %s, estimator %d", cyc, stop_cyc[j]); return 1; }
++    if (stop_ngeo && (strchr(st, 'x') || ((strtoul(st, NULL, 16) >> 8) & 1))) { snprintf(why, nw, "COLLISION (status %s)", st); return 1; }
++    if (stop_ngeo && stop_arrays(j, why, nw)) return 1;
++    return 0;
++}
++
+ // tasks
+ static void load(uint32_t idx, w4 v) {
+     hreg_write(0, W(idx)); hreg_write(32, v);
+@@ -266,6 +348,15 @@ static void bench_main(void) {
+         else
+             printf("DYNRES call=%d fclk_ps=%d args=%s result=%s%s cycles=%s status=%s echo=%s %s t=%llu\n",
+                    j, fclk_ps, h1, h3, h4, d1, h5, eok ? "ok" : "MISMATCH", dn ? "DONE" : "HANG", (unsigned long long)now);
++        if (stop_on && (dn || noabort)) {          // (a HANG without +NOABORT ends the run below, as it always did)
++            char why[256];
++            if (stop_wrong(j, dn, eok, h4, h3, d1, h5, why, sizeof why)) {
++                printf("DYNSTOP call=%d is the run's first wrong call (+STOPEXP): %s; calls %d..%d not run\n", j, why, j + 1, ncall - 1);
++                aborted = 1; stopped = 1;
++                if (!dn) nhang++;
++                continue;
++            }
++        }
+         if (!dn) {
+             nhang++;
+             if (!noabort) aborted = 1;
+@@ -273,8 +364,8 @@ static void bench_main(void) {
+             r_aresetn = V1; wrsig(ps_aresetn, V1); for (int i = 0; i < 10; i++) b_fclk();
+         }
+     }
+-    printf("DYNSUMMARY calls=%d hang=%d echo_bad=%d fclk_ps=%d t_end=%llu aborted=%d ran=%d\n", ncall, nhang, necho, fclk_ps,
+-           (unsigned long long)now, aborted, j);
++    printf("DYNSUMMARY calls=%d hang=%d echo_bad=%d fclk_ps=%d t_end=%llu aborted=%d ran=%d%s\n", ncall, nhang, necho, fclk_ps,
++           (unsigned long long)now, aborted, j, stopped ? " stopped=1" : "");
+     b_delay(10);      // -> fin (no monitor in this build); #10
+     b_finish(HL(308));
+ }
+@@ -333,8 +424,9 @@ static void bench_init(void) {
+     if ((e = getenv("GENSIM_MEM_SRC"))) MEM_SRC = e;
+     if ((e = plusarg("MEMDIR"))) { if (!*e || strlen(e) >= 1024) dm_refuse(e, "+MEMDIR empty or too long"); dm_dir = e; }
+     if ((e = plusarg("MEMOUT"))) { if (!*e || strlen(e) >= 1024) dm_refuse(e, "+MEMOUT empty or too long"); dm_out = e; }
+-    noabort = 0; aborted = 0;
++    noabort = 0; aborted = 0; stopped = 0;
+     pa_int("NOABORT", &noabort);
++    stop_init();
+     if (ncall > nvf) ncall = nvf;
+     // tb_ps: #(tend * 1000)
+     sched((uint64_t)tend_ns * 1000, QA, K_TEND, 0, 0);
+diff --git a/research/data/speed/gen/rt.c b/research/data/speed/gen/rt.c
+index c7770940e0..ef4120b6d8 100644
+--- a/research/data/speed/gen/rt.c
++++ b/research/data/speed/gen/rt.c
+@@ -122,6 +122,7 @@ typedef struct { uint64_t t; int qk; uint32_t code, a, b; uint64_t seq; } ovf_t;
+ static ovf_t *ovf; static int novf, covf; static uint64_t ovf_seq;
+ static uint64_t now;
+ static int finished;
++static uint64_t n_ramb18;   // "RAMB18 " lines printed so far (rt_ext.c): bench.c's +STOPEXP rule (a RAMB18 line fails the run)
+ static uint64_t n_events, n_kind[64], n_steps;
+ 
+ static inline uint32_t ev_new(uint32_t code, uint32_t a, uint32_t b) {
+diff --git a/research/data/speed/gen/rt_ext.c b/research/data/speed/gen/rt_ext.c
+index ef11d61290..fb0bf0e4a1 100644
+--- a/research/data/speed/gen/rt_ext.c
++++ b/research/data/speed/gen/rt_ext.c
+@@ -68,7 +68,7 @@ static void ram_poison(ram_s *m, wv a) {
+     else { uint32_t i = (a.a >> 4) & 0x3ff; m->ma[i] = 0x3ffff; m->mb[i] = 0x3ffff; }
+ }
+ static void ram_viol(uint32_t r, const char *cls, uint64_t moved, int need, int hold) {
+-    printf("RAMB18 %s VIOLATION tb_ps.dut.%s.viol %s at %llu (input moved %d ps %s the edge, needs %d ps)\n", hold ? "HOLD" : "SETUP",
++    n_ramb18++, printf("RAMB18 %s VIOLATION tb_ps.dut.%s.viol %s at %llu (input moved %d ps %s the edge, needs %d ps)\n", hold ? "HOLD" : "SETUP",
+            RAM_NAME[r], cls, (unsigned long long)now, (int32_t)moved, hold ? "after" : "before", need);
+ }
+ static const wv QX = {0x3ffff, 0x3ffff};
+@@ -91,7 +91,7 @@ static void ram_clk(uint32_t r) {
+         if (vw) ram_viol(r, "WE", now - m->t_we, RD(r, 6), 0);
+         if (ve) ram_viol(r, "EN", now - m->t_en, RD(r, 8), 0);
+         if (vr) ram_viol(r, "RST", now - m->t_rst, RD(r, 10), 0);
+-        if (!clean) printf("RAMB18 CLOCK tb_ps.dut.%s went %c -> %c at %llu: treated as a possible edge\n", RAM_NAME[r],
++        if (!clean) n_ramb18++, printf("RAMB18 CLOCK tb_ps.dut.%s went %c -> %c at %llu: treated as a possible edge\n", RAM_NAME[r],
+                            "01xz"[m->ckp], "01xz"[clk], (unsigned long long)now);
+         int may_wr = ne0(we) && !eqc(en, 0);
+         m->e_valid = 1; m->e_wr = may_wr; m->e_en = !eqc(en, 0); m->e_we = ne0(we); m->e_a = addr;
+@@ -261,13 +261,13 @@ static void ramb_clk(uint32_t r) {
+         if (vdb) ram_viol(r, "DIB", now - b->tb_di, RBD(r, 2), 0);
+         if (vwb) ram_viol(r, "WEB", now - b->tb_we, RBD(r, 4), 0);
+         if (veb) ram_viol(r, "ENB", now - b->tb_en, RBD(r, 6), 0);
+-        if (!cleanb) printf("RAMB18 CLOCK tb_ps.dut.%s.portb port B went %c -> %c at %llu: treated as a possible edge\n", RAM_NAME[r],
++        if (!cleanb) n_ramb18++, printf("RAMB18 CLOCK tb_ps.dut.%s.portb port B went %c -> %c at %llu: treated as a possible edge\n", RAM_NAME[r],
+                             "01xz"[b->ckpb], "01xz"[clkb], (unsigned long long)now);
+         int mayb = ne0(web) && !eqc(enb, 0);
+         b->eb_valid = 1; b->eb_wr = mayb; b->eb_en = !eqc(enb, 0); b->eb_a = addrb;
+         if (mayb && m->t_ck > 0 && now - m->t_ck < (uint64_t)RD(r, 0) && ad_eq(addrb, m->e_a)) {
+             char h[8]; wv_hex(h, WV(addrb.a >> 4 & 0x3ff, addrb.b >> 4 & 0x3ff), 10);
+-            printf("RAMB18 COLLISION tb_ps.dut.%s.portb port B write after a port A access of word %s, %llu ps apart (< %d) at %llu\n",
++            n_ramb18++, printf("RAMB18 COLLISION tb_ps.dut.%s.portb port B write after a port A access of word %s, %llu ps apart (< %d) at %llu\n",
+                    RAM_NAME[r], h, (unsigned long long)(now - m->t_ck), RD(r, 0), (unsigned long long)now);
+             ram_setq(r, QX);
+             if (m->e_wr) ram_poison(m, addrb);
+@@ -291,7 +291,7 @@ static void ramb_col(uint32_t r) {     // port A's collision block (runs beside
+     wv addr = m->cv[RC_ADDR], we = m->cv[RC_WE], en = m->cv[RC_EN];
+     if (m->ckp == V0 && clk != V0 && b->tb_wr > 0 && now - b->tb_wr < (uint64_t)RD(r, 0) && ad_eq(addr, b->wb_a) && !eqc(en, 0)) {
+         char h[8]; wv_hex(h, WV(addr.a >> 4 & 0x3ff, addr.b >> 4 & 0x3ff), 10);
+-        printf("RAMB18 COLLISION tb_ps.dut.%s.portb port A access after a port B write of word %s, %llu ps apart (< %d) at %llu\n",
++        n_ramb18++, printf("RAMB18 COLLISION tb_ps.dut.%s.portb port A access after a port B write of word %s, %llu ps apart (< %d) at %llu\n",
+                RAM_NAME[r], h, (unsigned long long)(now - b->tb_wr), RD(r, 0), (unsigned long long)now);
+         nba(0, K_RAMB, r * 16 + 6, 0);
+         if (ne0(we)) nba(0, K_RAMB, r * 16 + 7, (addr.a >> 4) & 0x3ff);   // addr[13:4] is defined here (=== a written word)
+diff --git a/research/data/speed/gen/suite/dyn/dg_task.sh b/research/data/speed/gen/suite/dyn/dg_task.sh
+index b1dcf8feea..efe79f2b37 100755
+--- a/research/data/speed/gen/suite/dyn/dg_task.sh
++++ b/research/data/speed/gen/suite/dyn/dg_task.sh
+@@ -257,7 +257,9 @@ fi
+ sed -i 's/^J=\${DYN38_J:-4}; MS=/J=${DG_PAR:-${DYN38_J:-4}}; MS=/' "$X/research/tools/dyn38/sweep38.sh"
+ grep -q 'DG_PAR' "$X/research/tools/dyn38/sweep38.sh" || fin NO-CHECK "reason=sweep38-copy:J-line-not-found"
+ log "edge38 (generator, gensim.sh from $GP) starts: DYN38_J=$JREF (edge_sim.py), parallel ${DG_PAR:-$J}"
+-tm edge env DYN38_J=$JREF DG_PAR=${DG_PAR:-$J} "$X/research/tools/dyn38/edge38.sh" "$B" "$O/edge" > "$O/edge.log" 2>&1
++# DYN38_STOP=0: sweep38.sh's stop at a run's first wrong call (research/data/speed/search/earlystop) is OFF here -- the
++# references' rows are full runs (columns 5-12 count every call), and a stopped FAIL row would differ in them
++tm edge env DYN38_J=$JREF DG_PAR=${DG_PAR:-$J} DYN38_STOP=0 "$X/research/tools/dyn38/edge38.sh" "$B" "$O/edge" > "$O/edge.log" 2>&1
+ erc=$?
+ [ -s "$O/edge/edge.txt" ] || fin NO-CHECK "reason=generator-edge38-left-no-edge.txt(rc=$erc:$(tail -1 "$O/edge.log" | tr ' ' '_' | cut -c1-160))"
+ grep -q '^GENSIM-' "$O/edge.log" && fin NO-CHECK "reason=$(grep -m1 '^GENSIM-' "$O/edge.log" | tr ' ' '_' | cut -c1-200)"
+diff --git a/research/tools/dyn38/judge38.py b/research/tools/dyn38/judge38.py
+index 6a03340dc2..c039457e14 100755
+--- a/research/tools/dyn38/judge38.py
++++ b/research/tools/dyn38/judge38.py
+@@ -8,7 +8,13 @@ est.txt), no load / store COLLISION was flagged (wrap38.py's STATUS bit 8), and
+ first HANG (aborted=1) is a FAIL with the calls it ran. --flip J: call J's expected result (or, for a void kernel,
+ element 0 of its first expected array) is XORed with 0x5a5a5a5a -- the negative control on the judge: a working judge
+ FAILs exactly that call on a run that otherwise passes.
+-Prints one JUDGE line (and one per wrong call); exit 0 PASS, 1 FAIL, 2 not judgeable."""
++Prints one JUDGE line (and one per wrong call); exit 0 PASS, 1 FAIL, 2 not judgeable.
++A run the host STOPPED at a wrong call (DYNSUMMARY ... stopped=1: sweep38.sh's DYN38_STOP=1, the generator's bench_dyn.c
+++STOPEXP; research/data/speed/search/earlystop) is judged as an aborted run; its JUDGE line ends "| stopped at call J, its
++first wrong call (DYN38_STOP)". If no call of it is wrong by this judge, the stop rule erred: "VERDICT GENSIM-FAILED stop
++rule ...", exit 2 (never a verdict; edge38.sh stops on it).
++judge38.py --stoptab OUT - VECDIR EST: write the stop table bench_dyn.c's +STOPEXP reads (this judge's own expected results,
++estimator cycles and memgeo, as parsed below), then exit 0."""
+ import glob
+ import os
+ import re
+@@ -22,11 +28,25 @@ def main():
+         i = a.index("--flip"); flip = int(a[i + 1]); del a[i:i + 2]
+     if "--memout" in a:
+         i = a.index("--memout"); memout = a[i + 1]; del a[i:i + 2]
++    stoptab = None
++    if "--stoptab" in a:
++        i = a.index("--stoptab"); stoptab = a[i + 1]; del a[i:i + 2]
+     log, vd, estf = a
+     exp = [None if x == "-" else int(x, 16) for x in open(os.path.join(vd, "vec.exp")).read().split()]
+     estc = [int(m.group(1)) for m in re.finditer(
+         r"^\s*call\s+.*?\s+cycles\s+(\d+)\s+result\s+\S+\s+C\s+\S+\s+ok\s*$", open(estf).read(), re.M)]
+     geo = [t.split(":") for t in open(os.path.join(vd, "memgeo")).read().strip().split(",") if t]
++    if stoptab is not None:   # bench_dyn.c's stop table: what a call is checked against, from the lines above
++        with open(stoptab, "w") as f:
++            if len(estc) != len(exp) or any(len(g) != 3 for g in geo):
++                f.write("stop38 off (%d expected results, %d estimator cycle counts, memgeo %s)\n" % (len(exp), len(estc), geo))
++                return 0
++            f.write("stop38 calls %d geo %d memdir %s\n" % (len(exp), len(geo), os.path.join(vd, "mem")))
++            for name, size, ew in geo:
++                f.write("geo %s %d %d\n" % (name, int(size), int(ew)))
++            for j, (e, c) in enumerate(zip(exp, estc)):
++                f.write("call %d %s %d\n" % (j, "-" if e is None else "%08x" % (e & 0xFFFFFFFF), c))
++        return 0
+     txt = open(log, errors="replace").read()
+     summ = re.search(r"DYNSUMMARY calls=(\d+) hang=(\d+) echo_bad=(\d+) fclk_ps=(\d+) t_end=\d+ aborted=(\d) ran=(\d+)", txt)
+     period = re.search(r"fclk_ps=(\d+)", txt)
+@@ -36,6 +56,7 @@ def main():
+         print("JUDGE fclk_ps=%s VERDICT ERROR: %s" % (period, why))
+         return 2
+     aborted = summ.group(5) == "1"
++    stopped = re.search(r"^DYNSUMMARY .* stopped=1", txt, re.M) is not None
+     rows = re.findall(r"DYNRES call=(\d+) fclk_ps=(\d+) args=(\S+) result=([0-9a-fx]+) cycles=(\d+) status=([0-9a-fx]+) "
+                       r"echo=(\S+) (DONE|HANG)", txt)
+     if len(estc) != len(exp) or (len(rows) != len(exp) and not aborted):
+@@ -96,10 +117,15 @@ def main():
+     nrun = len(rows)
+     ok = nrun - len(bad)
+     v = "PASS" if not bad and nrun == len(exp) else "FAIL"
++    if stopped and (not bad or not bad[-1].startswith("  call %d " % (nrun - 1))):
++        print("JUDGE fclk_ps=%s VERDICT GENSIM-FAILED stop rule: the host stopped the run after call %d, which this judge "
++              "does not find wrong (%d wrong of %d run)" % (period, nrun - 1, len(bad), nrun))
++        return 2
+     print("JUDGE fclk_ps=%s calls=%d right=%d wrong_result=%d wrong_cycles=%d hang=%d echo_bad=%d collision=%d "
+-          "wrong_array=%d ran=%d aborted=%d VERDICT %s%s" % (
++          "wrong_array=%d ran=%d aborted=%d VERDICT %s%s%s" % (
+               period, len(exp), ok, nres, ncyc, nhang, necho, ncoll, narr, nrun, int(aborted), v,
+-              " (--flip %d)" % flip if flip is not None else ""))
++              " (--flip %d)" % flip if flip is not None else "",
++              " | stopped at call %d, its first wrong call (DYN38_STOP)" % (nrun - 1) if stopped else ""))
+     for b in bad:
+         print(b)
+     return 0 if v == "PASS" else 1
+diff --git a/research/tools/dyn38/sweep38.sh b/research/tools/dyn38/sweep38.sh
+index eafb360c8b..576691188b 100755
+--- a/research/tools/dyn38/sweep38.sh
++++ b/research/tools/dyn38/sweep38.sh
+@@ -9,6 +9,15 @@
+ # The run is the compiled simulator gls38.sh built (research/tools/eventgraph/gensim.sh run, BUILD_DIR/gls/{gensim.bin,
+ # delays.bin}), with vvp's plusargs; vvp is not run (owner 2026-12-21 22:37 UTC). A run the generator refuses (exit 4)
+ # or a simulator failure is not judged: its row's verdict is GENSIM-REFUSED / GENSIM-FAILED and its .judge says why.
++# DYN38_STOP (default 1, 2026-12-22, research/data/speed/search/earlystop; DYN38_STOP=0: every run, log, .judge and row
++# byte-identical to before, e.g. dg_task.sh's comparison with full-run references): a run ends after its first call
++# judge38.py calls wrong. The default is set here, not in edge38.sh, so that edge38.sh and the patches applied to it
++# (dyn38c/edge38_cache_gensim.patch, edge38_scan.patch: result sha256 checked) are unchanged. The host
++# (research/data/speed/gen/bench_dyn.c +STOPEXP) checks each call against OD/stop38.txt (judge38.py --stoptab: this judge's
++# own expected results, estimator cycles and memgeo) and, at the first wrong one, ends the run as it ends one at a HANG
++# ("DYNSTOP ..." and "DYNSUMMARY ... aborted=1 ran=R stopped=1"). judge38.py then judges it as an aborted run (its line ends
++# "| stopped at call J, its first wrong call") and refuses it (GENSIM-FAILED) if that last call is not wrong. A passing run
++# is never stopped. A stopped row keeps its verdict and calls; right .. ran count the calls run; wall_s is shorter.
+ set -uo pipefail
+ B=$(cd "$1" && pwd); mkdir -p "$2"; OD=$(cd "$2" && pwd); shift 2
+ D=$(cd "$(dirname "$0")" && pwd)
+@@ -18,13 +27,19 @@ TCM=$(python3 -c "print(max(int(x, 16) for x in open('$B/tcall.hex').read().spli
+ [ $# -gt 0 ] || exit 0
+ [ -s "$B/gls/gensim.bin" ] && [ -s "$B/gls/delays.bin" ] || { echo "no $B/gls/gensim.bin: run gls38.sh first"; exit 1; }
+ G=$(cd "$D/../../../cells/gls" && pwd)
++STOPA=""
++if [ "${DYN38_STOP:-1}" = 1 ]; then
++  python3 "$D/judge38.py" --stoptab "$OD/.stop38.$$" - "$B" "$B/est.txt" && mv -f "$OD/.stop38.$$" "$OD/stop38.txt" \
++    || { echo "DYN38_STOP: judge38.py --stoptab failed"; exit 1; }
++  STOPA="+STOPEXP=$OD/stop38.txt"
++fi
+ one() {
+   local p=$1 L=$OD/p$1_m$MS.log M=$OD/mem_p$1_m$MS t0
+   rm -rf "$M"; mkdir -p "$M"; t0=$(date +%s)
+   local rc=0
+   ( cd "$B/gls" && GENSIM_BENCH_SRC=$B/host/dynsil_ps7.v GENSIM_TB_SRC=$G/ps/tb_ps.v "$D/../eventgraph/gensim.sh" run . \
+         +FCLK_PS="$p" +NWORDS="$NW" +VECFILE="$B/vec.hex" +TCFILE="$B/tcall.hex" \
+-        +TCALL="$TCM" +MEMDIR="$B/mem" +MEMOUT="$M" +META_SEED="$MS" +TEND=200000000 > "$L" 2> "${L%.log}.err" ) || rc=$?
++        +TCALL="$TCM" +MEMDIR="$B/mem" +MEMOUT="$M" +META_SEED="$MS" +TEND=200000000 $STOPA > "$L" 2> "${L%.log}.err" ) || rc=$?
+   case $rc in
+     0) python3 "$D/judge38.py" "$L" "$B" "$B/est.txt" --memout "$M" > "${L%.log}.judge";;
+     4) echo "VERDICT GENSIM-REFUSED run: $(grep -v '^\s*$' "${L%.log}.err" | tail -1 | cut -c1-200)" > "${L%.log}.judge";;
+@@ -39,5 +54,5 @@ one() {
+     "$(grep -oP 'wrong_array=\K\d+' <<< "$h")" "$(grep -oP 'ran=\K\d+' <<< "$h")" "$(( $(date +%s) - t0 ))" >> "$OD/sweep.tsv"
+   echo "$h"
+ }
+-export -f one; export B OD D G MS NW TCM
++export -f one; export B OD D G MS NW TCM STOPA
+ printf '%s\n' "$@" | xargs -P "$J" -I{} bash -c 'one {}'
+diff --git a/research/tools/dyn38c/pin38.sh b/research/tools/dyn38c/pin38.sh
+index 2dcc225f47..acf013abf6 100644
+--- a/research/tools/dyn38c/pin38.sh
++++ b/research/tools/dyn38c/pin38.sh
+@@ -15,9 +15,13 @@
+ # (gen_annot.patch): gls38.sh's SDF annotation gate is research/data/speed/gen/annot_gate.py, no iverilog / vvp
+ # left in the bodies' path; annot_gate.py joins PIN38_FILES. research/tools/dyn38 2744ccba93 -> 60592854c5, generator
+ # c30c6bdca5ebe829 -> 35dfb3e139c80512 (it also takes gen_vcd.patch's gen_sim.py / rt.c, held before it); cells/gls unchanged.
+-PIN38_DYN38=60592854c5738bf10c9eecd37e76cb1c9fc1709d   # research/tools/dyn38 (gensim_switch.patch + gen_annot.patch's gls38.sh)
++# Re-pinned 2026-12-22 (helper earlystop, earlystop.patch) to the stop at a run's first wrong call (sweep38.sh DYN38_STOP,
++# judge38.py --stoptab, the generator's bench_dyn.c / bench.c / rt.c / rt_ext.c): research/tools/dyn38 60592854c5 ->
++# b2786ad715, generator 35dfb3e139c80512 -> ec32884a1133f3f5 (both computed from the files, git hash-object; the old values
++# reproduced the same way); edge38.sh unchanged, so edge38_cache_gensim.patch / its sha256 still hold. cells/gls unchanged.
++PIN38_DYN38=b2786ad715ffbebdc71920098851a8f302e3764d   # research/tools/dyn38 (+ earlystop.patch's sweep38.sh / judge38.py)
+ PIN38_GLS=57c2c91a99d3f5a46f7b4cfb76dcba3710b39343     # cells/gls (registered DSP B cascade, RAMB18 port B, gsplit, ...)
+-PIN38_GEN=35dfb3e139c80512                             # pin38_gen: the generator's 7 files + gensim.sh (gcc -O1) + annot_gate.py
++PIN38_GEN=ec32884a1133f3f5                             # pin38_gen: the generator's 7 files + gensim.sh (gcc -O1) + annot_gate.py
+ PIN38_NEXTPNR=6e5d224472232d5d                         # $TC/openxc7/bin/nextpnr-xilinx, sha256 (the image's; never npnr_a18)
+ PIN38_FILES="research/data/speed/gen/gen_sim.py research/data/speed/gen/netparse.py research/data/speed/gen/ext.py research/data/speed/gen/rt.c research/data/speed/gen/rt_ext.c research/data/speed/gen/bench.c research/data/speed/gen/bench_dyn.c research/tools/eventgraph/gensim.sh research/data/speed/gen/annot_gate.py"
+ PIN38_TAG=g$(echo "$PIN38_DYN38 $PIN38_GLS $PIN38_GEN" | sha1sum | cut -c1-8)   # names resume state per pin
+diff --git a/research/tools/eventgraph/bench_gate.sh b/research/tools/eventgraph/bench_gate.sh
+index 610b099ce2..a9df1b5665 100755
+--- a/research/tools/eventgraph/bench_gate.sh
++++ b/research/tools/eventgraph/bench_gate.sh
+@@ -29,6 +29,14 @@
+ # GATE_RUNTS_CLASSES (default: every class) fails the run.  Why: the gate's runt model rejects a pulse shorter than the
+ # receiving C-element's loop, so a select race that fires on every call can pass (research/data/suite/hangs.md section
+ # 3, research/data/suite/steerrunt/README.md); whether silicon rejects such a pulse is BOARD-QUEUE item 2 (H_RUNT).
++# GATE_STOP_FIRST=1 (opt-in, 2026-12-22, research/data/speed/search/earlystop; set by edge_task.sh's rung judges; unset: the
++# run and the verdict line are byte-identical to before): the run ends after its first failing batch. The bench
++# (research/data/speed/gen/bench.c, +STOPEXP / +STOPMEMEXP) checks each batch as it ends against the verdict's own
++# per-batch conditions (and any RAMB18 line so far) and, on the first that fails, prints BENCHSTOP and finishes. The
++# verdict below then requires that batch (or the run) to fail by its own code, else "GENSIM-FAILED stop rule ..." (exit 3,
++# never a verdict). A passing run is never stopped. A stopped run keeps its FAIL word; its k/n, cycles and batch lists
++# count only the batches run, and the line ends "| stopped at batch J, its first failing batch (GATE_STOP_FIRST): WHY".
++# Not on for bench_gate's other callers: the sizer (trim_shrink.sh) records a failing draw's k/n.
+ set -euo pipefail
+ HW=$(cd "$1" && pwd); D=$2; mkdir -p "$3"; W=$(cd "$3" && pwd); VEC=$(readlink -f "$4"); EXP=$(readlink -f "$5"); COL=$6
+ R=$(cd "$(dirname "$0")/../../.." && pwd); G=$R/cells/gls
+@@ -110,7 +118,8 @@ fi
+ # run.log is the simulator's stdout, as vvp's (whose stderr is empty on a normal run); the generator's own stderr (its
+ # "gensim: N events ..." summary, a refusal's reason) goes to gensim.err
+ GRC=0
+-GENSIM_BENCH_SRC=$G/ps/$PS_HOST GENSIM_TB_SRC=$G/ps/tb_ps.v tph run "$R/research/tools/eventgraph/gensim.sh" run . +FCLK_PS=12000 +MODE=1 +NRUNS=${GATE_NRUNS:-2} +VECFILE="$VEC" ${GATE_MEMEXP:+"+MEMDUMP=1"} +TBATCH=${GATE_TBATCH:-1200000} +TEND=2000000000 ${GATE_PLUSARGS:-} ${GATE_RUNTS:+"+RUNT_T1=$RT1" "+RUNT_T2=$RT2" "+RUNT_T3=$RT3"} > run.log 2> gensim.err || GRC=$?   # GATE_PLUSARGS: e.g. +META_INIT=0; GATE_TBATCH: ns per batch before HANG (default 1200000; preload runs, research/tools/preload)
++STOPA=(); if [ "${GATE_STOP_FIRST:-0}" = 1 ]; then STOPA=("+STOPEXP=$EXP"); [ -n "${GATE_MEMEXP:-}" ] && STOPA+=("+STOPMEMEXP=$(readlink -f "$GATE_MEMEXP")"); fi
++GENSIM_BENCH_SRC=$G/ps/$PS_HOST GENSIM_TB_SRC=$G/ps/tb_ps.v tph run "$R/research/tools/eventgraph/gensim.sh" run . +FCLK_PS=12000 +MODE=1 +NRUNS=${GATE_NRUNS:-2} +VECFILE="$VEC" ${GATE_MEMEXP:+"+MEMDUMP=1"} +TBATCH=${GATE_TBATCH:-1200000} +TEND=2000000000 ${GATE_PLUSARGS:-} ${GATE_RUNTS:+"+RUNT_T1=$RT1" "+RUNT_T2=$RT2" "+RUNT_T3=$RT3"} ${STOPA[@]+"${STOPA[@]}"} > run.log 2> gensim.err || GRC=$?   # GATE_PLUSARGS: e.g. +META_INIT=0; GATE_TBATCH: ns per batch before HANG (default 1200000; preload runs, research/tools/preload)
+ rm -f delays.bin gensim.bin
+ case $GRC in
+   0) ;;
+@@ -128,8 +137,11 @@ if sys.argv[4]:   # the C's final array contents per call (oracle_mem.sh ORACLE_
+ memgot, membad = {}, set()
+ mon, onehot_fail = [], 0
+ ramev = 0
++stop = None   # GATE_STOP_FIRST: the bench's "BENCHSTOP batch=J ...: WHY; ..." line (bench.c +STOPEXP)
+ for l in open(sys.argv[2]):
+-    if l.startswith("BENCHRES"):
++    if l.startswith("BENCHSTOP "):
++        stop = (int(re.search(r"batch=(\d+)", l).group(1)), l.split(": ", 1)[-1].split("; batches")[0].strip())
++    elif l.startswith("BENCHRES"):
+         d = dict(re.findall(r"(\w+)=(\S+)", l)); got[int(d["batch"])] = d
+     elif l.startswith("BENCHMEMCHK"):
+         d = dict(re.findall(r"(\w+)=(\S+)", l))
+@@ -181,6 +193,15 @@ if nvoid:
+         + sys.argv[5]
+ # an EXPFILE with no line (an oracle that failed, a truncated file) is a run with nothing to compare: never a pass
+ passed = bool(exp and ok == len(exp))
++stopped = ""
++if stop is not None:   # the bench stopped the run: this code must itself fail the batch it stopped at (or the whole run)
++    sj = stop[0]
++    sfail = bool(ramev or onehot_fail or (sj < len(exp) and not (sj in got and right(sj, exp[sj]) and
++                 got[sj]["completed"] == got[sj]["n"] and sj not in mm and sj not in xr and sj not in hf)))
++    if not sfail or passed:
++        print("GENSIM-FAILED stop rule: the bench stopped the run at batch %d (%s), which this verdict does not fail" % stop)
++        sys.exit(3)
++    stopped = " | stopped at batch %d, its first failing batch (GATE_STOP_FIRST): %s" % stop
+ if len(sys.argv) > 6:   # GATE_RUNTS (cells/gls/ps/gen_runt_mon.py): narrow pulses on the kernel's handshake outputs
+     rsum, rnet, rcls = None, {}, {}
+     for l in open(sys.argv[2]):
+@@ -225,5 +246,6 @@ print("%s %d/%d cycles %d %s%s%s" % ("PASS" if passed else "FAIL", ok, len(exp),
+       + ((" | RAMB18 timing events %d" % ramev) if ramev else "")
+       + ((" | memport one-hot: %d batch line(s), host reqs %d, kernel reqs %d, overlaps %d%s" % (
+           len(mon), sum(int(d["host_reqs"]) for d in mon), sum(int(d["kernel_reqs"]) for d in mon),
+-          sum(int(d["overlaps"]) for d in mon), " ONEHOT FAIL" if onehot_fail else "")) if mon or onehot_fail else ""))
++          sum(int(d["overlaps"]) for d in mon), " ONEHOT FAIL" if onehot_fail else "")) if mon or onehot_fail else "")
++      + stopped)
+ PY
+diff --git a/research/tools/ouredge/edge_task.sh b/research/tools/ouredge/edge_task.sh
+index 222eabff80..8be058fb56 100755
+--- a/research/tools/ouredge/edge_task.sh
++++ b/research/tools/ouredge/edge_task.sh
+@@ -54,6 +54,11 @@ res() { echo "status=$1 kernel=$K seed=$S ${2:-} nextpnr=$NP" > "$O/result.txt";
+ # "GENSIM-REFUSED ..." (or "GENSIM-FAILED ..."), which is not a failing rung: the task stops with status GENSIM-REFUSED,
+ # naming the rung and the reason, and never reads it as the edge.
+ export GENSIM_CACHE=$O/gensim_cache
++# Every judge() below runs with GATE_STOP_FIRST=1 (bench_gate.sh; research/data/speed/search/earlystop): a run ends after its
++# first failing batch. Every decision here reads a FAILING run's verdict word only (pass(), refused(), SHIP-FAILED's
++# status); cycles, latsum and TBATCH come from PASS runs, which the stop never touches. What a failing run loses: its
++# rows.tsv verdict text (k/n, cycles, batch lists count the batches run, plus "| stopped at batch J ...") and latsum
++# (column 4), its run.log / benchres.txt lines after the stop, and SHIP-FAILED's quoted verdict text.
+ refused() { local f; f=$(grep -l '^GENSIM-' "$O"/g/*/verdict.txt 2>/dev/null | head -1)
+   [ -z "$f" ] || res GENSIM-REFUSED "($(basename "$(dirname "$f")"): $(head -1 "$f" | cut -c1-200))"; }
+ log "edge_task $K s$S spec $SPEC TC $TC nextpnr $NP J $J corner $OCOR${KE_BAND:+ (ke band $KE_BAND chain ${KE_CHAIN:-=band} cells ${KE_CELL:-default})}"
+@@ -138,7 +143,7 @@ judge() {   # judge RUNG META TBATCH_NS -> $O/g/RUNG_mMETA/verdict.txt
+   local try
+   for try in 1 2 3; do
+     ( [ -n "$ME" ] && export GATE_MEMEXP=$ME
+-      GATE_PLUSARGS=$pa GATE_TBATCH=$3 "$R/research/tools/margin/margin_gate.sh" "$O/h/$r" "$K" "$R/$V" "$O/exp.txt" "$W/meas" "$OCOR" \
++      GATE_STOP_FIRST=1 GATE_PLUSARGS=$pa GATE_TBATCH=$3 "$R/research/tools/margin/margin_gate.sh" "$O/h/$r" "$K" "$R/$V" "$O/exp.txt" "$W/meas" "$OCOR" \
+         < /dev/null 2>&1 | tail -1 ) > "$W/verdict.txt"
+     [ -s "$W/verdict.txt" ] && break
+     log "judge $r META $m: empty verdict, try $try ($(tail -1 "$W/meas/xray.log" 2>/dev/null | cut -c1-120))"

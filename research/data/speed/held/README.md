@@ -69,3 +69,42 @@ out HEAD when they are submitted, and all four must test the same generator (9ec
   only if gen_vcd lands first, else take them from pin38_show at landing). Same memo keys as gensim_switch / gen_vcd:
   the same quiet window. NOT shown: CARRY4 / DSP48E1 / RAMB18 arc completeness, a wrong delay band (passes both gates), a
   farm run.
+- earlystop/ (helper earlystop, 2026-12-22): earlystop.patch (md5 ceff1e7c, 10 files) stops a generator GLS run at its first
+  failing batch (ours) / first wrong call (Dynamatic), decided INSIDE the bench (bench.c / bench_dyn.c, from the run's own
+  oracle file: +STOPEXP), so the bytes up to the stop are the full run's and the stop point is deterministic. The verdict
+  code re-judges a stopped log and refuses a stop it does not confirm ("GENSIM-FAILED stop rule": bench_gate.sh exit 3,
+  judge38.py exit 2), never a silent FAIL. Same PASS/FAIL word; a stopped verdict ends "| stopped at batch J, its first
+  failing batch (GATE_STOP_FIRST): WHY" / "| stopped at call J, its first wrong call (DYN38_STOP)".
+  - Ours: opt-in GATE_STOP_FIRST=1, set only in edge_task.sh's judge() (suite draws, the sizer, ab_judge, suite tables and
+    gs_task read failing draws' k/n / latency and keep full runs). Dynamatic: sweep38.sh DYN38_STOP default 1 (edge38.sh
+    unchanged, so edge38_cache_gensim / edge38_scan and their sha256 still apply); dg_task.sh runs edge38 with DYN38_STOP=0.
+  - Cut at eb80b68bc0 + the held chain. At HEAD 91df5da8b9 the held chain itself no longer applies (gensim_switch's
+    dg_task.sh hunks after dg_task v2; gen_vcd's gen/README.md hunk); when it is re-cut, take earlystop.patch's dg_task.sh
+    hunk from earlystop_dg_task_v2.patch (the same one line, DYN38_STOP=0 on the edge38 call, cut against 91df5da8b9's
+    dg_task.sh). Its other nine files and pin38's inputs are unchanged between eb80b68bc0 and 91df5da8b9.
+  - Apply AFTER gen_annot_repin.patch (checked: applies to the held chain's files in order at eb80b68bc0), its own commit,
+    in the SAME quiet window as gensim_switch / gen_vcd / gen_annot: it changes bench.c / bench_dyn.c / rt.c / rt_ext.c
+    (gensim.sh's code key: one gcc per route structure; suite_one.sh's draw key) and research/tools/dyn38 (pin38). It
+    re-pins pin38.sh itself (PIN38_DYN38 b2786ad7..., PIN38_GEN ec32884a1133f3f5), values that hold only on top of the
+    whole held chain in order: else recompute (earlystop scripts/pinvals_wt.py, or pin38_show at landing) and check that
+    pin38_show names the landing commit. Supersedes research/tools/oestop/bench_gate_stop.patch and
+    research/tools/dyn38c/sweep38_stop.patch (vvp-era 5 s / 10 s polls; no live body applies them).
+  - Unchanged: every PASS run, every run with the stop off, edge_task's result.txt (EDGE, FIRST_FAIL, status), edge38's
+    EDGE / FIRST_FAIL / negctl / flip. Changed, failing runs only: run.log / .log loses what follows the stop; benchres,
+    rows.tsv columns 3-4 (k/n, cycles, latsum over the batches run), sweep rows' counts and wall_s, edge.txt sim_wall_s.
+  - Comparers: gs_task.sh and dg_task.sh see no difference against today's references (full runs). References made AFTER
+    landing from edge tasks hold stopped FAIL runs: compare those with the stop on (byte-identical by construction) or as
+    a prefix (README section 4). mkref.py / mkref_dyn.py should record which kind a reference is.
+  - Evidence (research/data/speed/search/earlystop/README.md): ours (npnr_a18 8eb763d9512916cd; edge_task.sh's judge
+    path) on quadrec s4 x8 d6 (PASS) / d7 / d8 (HANG),
+    fold64 s1 x4 d5 and digitsum s4 x2 d3 (FIRST_FAIL rungs; d3 stops on runs that disagree) / d2 (PASS): same verdict
+    word, stopped log = a byte prefix of the full run's, PASS runs byte-identical, today's tree == the full arm; run CPU
+    quadrec d7 0.35 s vs > 1794 s (killed; vvp never finished it), fold64 d5 0.58 vs 36.6 s, digitsum d3 0.19 vs 1.48 s.
+    Dynamatic: 3 edge38 searches (crcu8 / xbingcd / lfsrfind) SAME (EDGE, FIRST_FAIL, negctl, flip), 0 / 5.3 / 12.6 % of
+    simulated time saved; image_resize arrays SAME. gs_task.sh from the patched tree vs digitsum's vvp reference: SAME 9/9.
+    Negative controls both sides: a defective stop table -> GENSIM-FAILED; guard removed -> FAIL; real table -> identical.
+  - Found on the way, NOT fixed (memo key): bench_gate.sh's verdict code crashes on mism_st=X ("ValueError: invalid literal
+    for int() with base 16: 'X'"; 186 recorded farm runs); with the stop, 21 of them give a FAIL line instead (a crash
+    and a FAIL are both "not PASS" to edge_task's pass()).
+  - NOT shown: a farm run; edge_task.sh end to end with the stop (only its judge path); the stop's memexp / FILL / MEMCHK /
+    mism bit 2 / x-sig / RAMB18 and Dynamatic COLLISION / echo branches on a real run (code reading + the verdict guard).
