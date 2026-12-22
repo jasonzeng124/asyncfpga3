@@ -20562,3 +20562,7 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - A/B prepared, NOT filed (body not run locally): 7 kernels x s1-4 + 7 ctl = 35 tasks; PREDICTION (written before any arm
   result; prime's after amscan's evidence): if_loop_3 0.30, prime 0.65, the five headline dividers 1.00.
 - To formal (added to ONCALL): check divack's LUT6_2 uhold, not the LUT3; the fractured-LUT same-pin assumption it rests on.
+### progress 04:38 (u8m: **dynedge38_u8v landed -- the three resumed Dynamatic x8 edges stand: quadrec s2 21385, varshift s3 23905, quadrec s3 21620 ps, every missing run PASS** (runs 40 -> 58, 54 -> 71, 47 -> 52); dyn_farm rows replaced, research/data/unroll8/README.md)
+- Seeds accepted (five STA columns equal), fasm_audit PASS, EQUIVALENT, ANNOTATE_DONE 0 warnings; nextpnr
+  6e5d224472232d5d. The resume gap (8acc13adfc's DYN38_RESUME) cost nothing on these three. u8m's verdict waits for
+  dynedge38_u8ru / u4bc (submitted).

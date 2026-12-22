@@ -161,3 +161,10 @@ s2-4, varshift s3 / s4, xorshift s3 and twoloops (local).
     - A seed with one STA column 0.1 ps off: refused, 0 runs.
 - Verification: request dynedge38_u8v (tasks 6, 8, 9), seeded from dyn_farm/u8_K_sS; J = 8 as recorded. Its result
   replaces those three dyn_farm rows (the old ones stay in git history).
+- **Result (2026-12-22 04:4x UTC): all three recorded EDGEs stand.** dynedge38_u8v tasks 6 / 8 / 9 (nextpnr
+  6e5d224472232d5d; seeds accepted, so each rebuilt route's five STA columns equal the earlier ones; fasm_audit PASS,
+  EQUIVALENT, ANNOTATE_DONE with 0 SDF warnings) ran the missing runs, every one PASS: quadrec s2 EDGE 21385 / FIRST_FAIL
+  21360 (runs 40 -> 58), varshift s3 23905 / 23880 (54 -> 71), quadrec s3 21620 / 21595 (47 -> 52; its one pass below
+  FIRST_FAIL in the resumed row is gone). The .bit md5s differ from the earlier rows' (the bitstream file, not the
+  route: the STA columns and every edge row field but runs / sim wall are equal). dyn_farm/u8_quadrec_s2,
+  u8_varshift_s3, u8_quadrec_s3 now hold these rows. The u8m verdict still waits for dynedge38_u8ru / u4bc.
