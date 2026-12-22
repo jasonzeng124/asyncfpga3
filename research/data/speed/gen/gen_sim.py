@@ -14,6 +14,7 @@ in the table with the default value, so a draw is free to set it.
 import sys, os, re, hashlib, struct, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import netparse
+import ext
 from netparse import CARRY_DEF, CARRY_DEPS, CARRY_OUTS, CARRY_INS, FF_KNOWN, LAT_KNOWN
 
 C4_ARCS = sorted(CARRY_DEF)
@@ -29,7 +30,7 @@ PS_IN = ['MAXIGP0ACLK', 'MAXIGP0ARREADY', 'MAXIGP0AWREADY'] + ['MAXIGP0BID%d' % 
     ['MAXIGP0RVALID', 'MAXIGP0WREADY']
 
 
-def build(ir):
+def build(ir, rmon=None):
     """-> (struct description list, delays list, C code pieces)"""
     S = []          # structure records (hashed)
     D = []          # delays
@@ -38,9 +39,10 @@ def build(ir):
     for c in cells:
         by[c[0]].append(c)
     unknown = set(by) - {'ICBUF', 'SLICE_LUTX', 'SELMUX2_1', 'CARRY4', 'SLICE_FFX', 'SLICE_LATX', 'BUFGCTRL',
-                         'IOB33_OUTBUF', 'PAD', 'PSEUDO_VCC', 'PSEUDO_GND', 'PS7_PS7'}
+                         'IOB33_OUTBUF', 'PAD', 'PSEUDO_VCC', 'PSEUDO_GND', 'PS7_PS7', 'RAMB18E1_RAMB18E1'}
     if unknown:
         raise SystemExit('cell types not covered: %s' % sorted(unknown))
+    # RAMB18E1 (prims.v's model, port A; ext.py) -- refused above until listed
     if len(by['BUFGCTRL']) != 1 or len(by['PS7_PS7']) != 1:
         raise SystemExit('expected one BUFGCTRL and one PS7_PS7')
 
@@ -69,6 +71,8 @@ def build(ir):
             if re.match(r'^n\d+$', x):
                 used.add(x)
     used.add(md['clk'])
+    if rmon:
+        used.update(rmon['nets']); used.add(rmon['busy'])
     sigs = [s for s in ir['sigs'] if s in used] + ["1'b0", "1'b1"]
     sid = {s: i for i, s in enumerate(sigs)}
     for s in used:
@@ -327,15 +331,40 @@ def build(ir):
     if ir.get('gs_half0') is None:
         raise SystemExit('no gs_half')
 
+    # ---- RAMB18E1 (port A) -- after every other section, so that a route without RAMs keeps its layout and hash
+    rams = ext.ram_cells(cells)
+    DB_RAM = len(D)
+    ram_pin, ram_outs, ram_st = [], [], []
+    FO_RAM, FO_RMON, FO_RBUSY = 7, 8, 9
+    for r, (name, st, dl, cls, outs) in enumerate(rams):
+        D.extend(dl)
+        flat = []
+        for c, nets in enumerate(cls):
+            for n in nets:
+                flat.append(sid[n] if n else 0xffffffff)
+            for n in dict.fromkeys(x for x in nets if x):
+                fo[n].append((FO_RAM, r * 8 + c))
+        ram_pin.append(flat)
+        ram_outs.append([sid[n] if n else 0xffffffff for n in outs])
+        ram_st.append((name, st['IS_CLKARDCLK_INVERTED'], st['IS_ENARDEN_INVERTED'], st['IS_RSTRAMARSTRAM_INVERTED'], st['INIT_A'], st['SRVAL_A']))
+        S.append(('ram', ram_st[-1], tuple(tuple(c) for c in cls), tuple(outs)))
+    # ---- the runt monitor (runt_mon.v beside the netlist): TLMAX is this corner's, so it is a delay
+    DB_RMON = len(D)
+    if rmon:
+        D.append(rmon['tlmax'])
+        for k, n in enumerate(rmon['nets']):
+            fo[n].append((FO_RMON, k))
+        fo[rmon['busy']].append((FO_RBUSY, 0))
+        S.append(('rmon', rmon['skel'], rmon['busy'], tuple(rmon['nets']), tuple(rmon['ck']), tuple(rmon['cn']), tuple(rmon['nm'])))
     h = hashlib.sha256(repr(S).encode()).hexdigest()
     lay = dict(N_IC=len(ics), DB_LUT=DB_LUT, DB_MUX=DB_MUX, DB_C4=DB_C4, DB_FF=DB_FF, DB_LAT=DB_LAT, DB_BUFG=DB_BUFG,
-               DB_OUTQ=DB_OUTQ, N_DLY=len(D))
+               DB_OUTQ=DB_OUTQ, DB_RAM=DB_RAM, DB_RMON=DB_RMON, N_DLY=len(D))
     data = dict(sigs=sigs, fo=fo, sid=sid, ic_in=ic_in, ic_out=ic_out, pins=pins, lut_init=lut_init, lut_out=lut_out,
                 lut_flags=lut_flags, lut_fb=lut_fb, lut_seed=lut_seed, mux_out=mux_out, c4_out=c4_out, c4_used=c4_used,
                 ff_out=ff_out, ff_init=ff_init, ff_srval=ff_srval, ff_async=ff_async, ff_seed=ff_seed, lat_out=lat_out,
                 lat_init=lat_init, lat_srval=lat_srval, lat_ghigh=lat_ghigh, bufg_out=bufg_out, consts=consts,
                 psmap=psmap, model_c=model_c, nm=len(mnames), nn=len(nnames), gs_half0=ir['gs_half0'],
-                gs_init=md['init'])
+                gs_init=md['init'], ram_pin=ram_pin, ram_outs=ram_outs, ram_st=ram_st, rmon=rmon)
     return h, D, lay, data
 
 
@@ -364,7 +393,7 @@ def write_code(h, D, lay, d, outdir):
     o.append('#define SAMP_C40 (SAMP_MUX0 + N_MUX)')
     o.append('#define GS_HALF0 %dULL' % d['gs_half0'])
     o.append('#define GS_INIT_T %dULL' % d['gs_init'])
-    o.append('enum { FO_IC = 1, FO_PIN = 2, FO_BUF = 3, FO_MCLK = 4, FO_BCLK = 5, FO_NET = 6 };')
+    o.append('enum { FO_IC = 1, FO_PIN = 2, FO_BUF = 3, FO_MCLK = 4, FO_BCLK = 5, FO_NET = 6, FO_RAM = 7, FO_RMON = 8, FO_RBUSY = 9 };')
     o.append('enum { PT_LUT = 1, PT_MUX = 2, PT_C4 = 3, PT_FF = 4, PT_LAT = 5, PT_BUFG = 6 };')
     o.append('enum { LF_O5 = 1, LF_META = 2 };')
     # fanout CSR; a net's ICBUF threads become ONE FO_NET entry (at the first ICBUF's place): they are woken by the
@@ -462,6 +491,30 @@ def write_code(h, D, lay, d, outdir):
         o.append('  ' + ', '.join('"%s"' % s.replace("'", "") for s in d['sigs'][i:i + 16]) + ',')
     o.append('};')
     o.append('static inline const char *sig_name(uint32_t s) { return SIGN[s]; }')
+    # RAMB18E1
+    o.append('#define N_RAM %du' % len(d['ram_pin']))
+    o.append(arr('ram_pin', 'uint32_t', [x for r in d['ram_pin'] for x in r] or [0], fmt='%du'))
+    o.append(arr('ram_outs', 'uint32_t', [x for r in d['ram_outs'] for x in r] or [0], fmt='%du'))
+    o.append(arr('ram_inv', 'uint8_t', [r[1] | r[2] << 1 | r[3] << 2 for r in d['ram_st']] or [0]))
+    o.append(arr('ram_initv', 'uint32_t', [r[4] for r in d['ram_st']] or [0]))
+    o.append(arr('ram_srval', 'uint32_t', [r[5] for r in d['ram_st']] or [0]))
+    o.append('static const char *const RAM_NAME[%d] = {%s};' % (max(1, len(d['ram_st'])), ', '.join('"%s"' % r[0] for r in d['ram_st']) or '0'))
+    # runt monitor
+    rm = d['rmon']
+    o.append('#define RM_N %du' % (rm['nn'] if rm else 0))
+    o.append('#define RM_NC %du' % (rm['nc'] if rm else 0))
+    if not rm:
+        o.append('static const uint32_t rm_net[1] = {0}; static const uint8_t rm_ck[1] = {0}; static const uint32_t rm_busy = 0;')
+        o.append('static const char *const rm_cn[1] = {0}; static const char *const rm_nm[1] = {0};')
+    if rm:
+        o.append(arr('rm_net', 'uint32_t', [d['sid'][n] for n in rm['nets']], fmt='%du'))
+        o.append(arr('rm_ck', 'uint8_t', rm['ck'], per=32))
+        o.append('static const uint32_t rm_busy = %du;' % d['sid'][rm['busy']])
+        o.append('static const char *const rm_cn[%d] = {%s};' % (rm['nc'], ', '.join('"%s"' % c for c in rm['cn'])))
+        o.append('static const char *const rm_nm[%d] = {' % rm['nn'])
+        for x in rm['nm']:
+            o.append('  "%s",' % x.replace('\\', '\\\\').replace('"', '\\"'))
+        o.append('};')
     # model
     o.append('static v4 M[%d], NN[%d], c4_;' % (max(1, d['nm']), max(1, d['nn'])))
     o.append('static v4 *val; static int32_t *DLY;')
@@ -486,7 +539,7 @@ def write_delays(h, D, path):
 if __name__ == '__main__':
     mode, net, out = sys.argv[1:4]
     ir = netparse.parse(net)
-    h, D, lay, data = build(ir)
+    h, D, lay, data = build(ir, ext.monitors_beside(net))
     if mode == 'code':
         write_code(h, D, lay, data, out)
         write_delays(h, D, os.path.join(out, 'delays.bin'))

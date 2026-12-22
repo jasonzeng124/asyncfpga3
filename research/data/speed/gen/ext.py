@@ -1,0 +1,88 @@
+"""ext.py -- the RAMB18E1 cells and the runt monitor (cells/gls/ps/gen_runt_mon.py's runt_mon.v) for gen_sim.py."""
+import re, hashlib, os
+import netparse
+
+RAM_STRUCT = {'IS_CLKARDCLK_INVERTED': "1'b0", 'IS_ENARDEN_INVERTED': "1'b0", 'IS_RSTRAMARSTRAM_INVERTED': "1'b0",
+              'INIT_A': "18'h0", 'SRVAL_A': "18'h0", 'PORTB': '0'}
+RAM_DLY = [('TCLK_DO', 1000), ('TCLK_DOP', 1000), ('TSU_ADDR', 0), ('THD_ADDR', 0), ('TSU_DI', 0), ('THD_DI', 0),
+           ('TSU_WE', 0), ('THD_WE', 0), ('TSU_EN', 0), ('THD_EN', 0), ('TSU_RST', 0), ('THD_RST', 0)]
+# port B's parameters: no effect while PORTB = 0 (prims.v's generate block is off)
+RAM_PORTB_P = {'IS_CLKBWRCLK_INVERTED', 'IS_ENBWREN_INVERTED', 'TSU_ADDRB', 'THD_ADDRB', 'TSU_DIB', 'THD_DIB', 'TSU_WEB',
+               'THD_WEB', 'TSU_ENB', 'THD_ENB'}
+RAM_CLS = [['CLKARDCLK'], ['ADDRARDADDR%d' % i for i in range(14)],
+           ['DIADI%d' % i for i in range(16)] + ['DIPADIP0', 'DIPADIP1'], ['WEA%d' % i for i in range(4)],
+           ['ENARDEN'], ['RSTRAMARSTRAM']]          # clk addr din we en rst (bit 0 first)
+RAM_OUT = ['DOADO%d' % i for i in range(16)] + ['DOPADOP0', 'DOPADOP1']
+RAM_PORTB = {'CLKBWRCLK', 'ENBWREN'} | {'WEBWE%d' % i for i in range(4)} | {'ADDRBWRADDR%d' % i for i in range(14)} | \
+    {'DIBDI%d' % i for i in range(16)} | {'DIPBDIP0', 'DIPBDIP1'}
+
+
+def ram_cells(cells):
+    """-> list of (name, struct dict, delays list, class pin nets, out nets); refuses what prims.v's model does not do"""
+    out = []
+    known_pins = set(sum(RAM_CLS, [])) | set(RAM_OUT) | RAM_PORTB
+    for typ, name, pd, pt, ln in cells:
+        if typ != 'RAMB18E1_RAMB18E1':
+            continue
+        bad = set(pd) - set(RAM_STRUCT) - set(k for k, _ in RAM_DLY) - RAM_PORTB_P
+        if bad or set(pt) - known_pins:
+            raise SystemExit('RAMB18 %s: parameters / ports not covered %s %s' % (name, sorted(bad), sorted(set(pt) - known_pins)))
+        st = {k: netparse.pval(pd.get(k, v)) for k, v in RAM_STRUCT.items()}
+        if st['PORTB']:
+            raise SystemExit('RAMB18 %s: PORTB = 1 (the write-only port B) is not covered' % name)
+        dl = [netparse.pval(pd.get(k, str(v))) for k, v in RAM_DLY]
+        cls = [[pt.get(p) for p in c] for c in RAM_CLS]
+        outs = [pt.get(p) for p in RAM_OUT]
+        out.append((name, st, dl, cls, outs))
+    return out
+
+
+# ---- runt_mon.v: the table lines vary per route, everything else is gen_runt_mon.py's fixed template
+RM_TABLE = [re.compile(r) for r in (
+    r'^    localparam integer NN = \d+;$', r'^    localparam integer TLMAX = -?\d+;$', r'^    // s\d+ = tb_ps\.dut\.\S+ .*$',
+    r'^    wire bench_busy = tb_ps\.dut\.\w+;.*$', r'^    localparam integer NC = \d+;$', r'^        ck\[\d+\] = \d+;$',
+    r'^        cn\[\d+\] = ".*";$', r'^        nm\[\d+\] = ".*";$', r'^    reg armed\d+ = 1\'b0; time ts\d+;$',
+    r'^    always @\(tb_ps\.dut\.\w+\) if \(!armed\d+\) begin .*$',
+    r'^    integer ck \[0:NN-1\];.*$', r'^    reg \[8\*\d+-1:0\] nm \[0:NN-1\];.*$', r'^    reg \[8\*\d+-1:0\] cn \[0:NC-1\];.*$')]
+# sha256 of the template lines of the runt_mon.v this port was written against (gen_runt_mon.py at repo 2d878395ca);
+# a different template is refused rather than simulated with this file's reading of it
+RM_SKELETON = 'bb0b28e039c794efe0f81d970a6c249a82b5760dc94151e095e724c0becd27c5'
+
+
+def rmon_parse(path):
+    L = open(path).read().split('\n')
+    skel = '\n'.join(l for l in L if not any(r.match(l) for r in RM_TABLE))
+    sh = hashlib.sha256(skel.encode()).hexdigest()
+    if RM_SKELETON and sh != RM_SKELETON:
+        raise SystemExit('runt_mon.v: template differs from the one ported (skeleton %s)' % sh[:16])
+    txt = '\n'.join(L)
+    g = lambda r: re.search(r, txt, re.M).group(1)
+    nn, tlmax, nc = int(g(r'localparam integer NN = (\d+);')), int(g(r'localparam integer TLMAX = (-?\d+);')), int(g(r'localparam integer NC = (\d+);'))
+    busy = g(r'wire bench_busy = tb_ps\.dut\.(\w+);')
+    ck = {int(a): int(b) for a, b in re.findall(r'^        ck\[(\d+)\] = (\d+);$', txt, re.M)}
+    cn = {int(a): b for a, b in re.findall(r'^        cn\[(\d+)\] = "(.*)";$', txt, re.M)}
+    nm = {int(a): b for a, b in re.findall(r'^        nm\[(\d+)\] = "(.*)";$', txt, re.M)}
+    smp = {}
+    for m in re.finditer(r'^    always @\(tb_ps\.dut\.(\w+)\) if \(!armed(\d+)\) begin armed\2 = 1\'b1; ts\2 = \$time; #1; '
+                         r'armed\2 = 1\'b0; edge_\((\d+), enc\(tb_ps\.dut\.(\w+)\), ts\2\); end$', txt, re.M):
+        if m.group(1) != m.group(4) or m.group(2) != m.group(3):
+            raise SystemExit('runt_mon.v: sampler %s not of the template form' % m.group(0)[:80])
+        smp[int(m.group(2))] = m.group(1)
+    if sorted(smp) != list(range(nn)) or sorted(ck) != list(range(nn)) or sorted(nm) != list(range(nn)) or sorted(cn) != list(range(nc)):
+        raise SystemExit('runt_mon.v: tables incomplete (NN %d: %d samplers, %d ck, %d nm; NC %d: %d cn)' % (nn, len(smp), len(ck), len(nm), nc, len(cn)))
+    for s in list(nm.values()) + list(cn.values()):
+        if '\\' in s or '%' in s:
+            raise SystemExit('runt_mon.v: an escape in a name string: not covered')
+    wn, wc = int(g(r'reg \[8\*(\d+)-1:0\] nm \[0:NN-1\];')), int(g(r'reg \[8\*(\d+)-1:0\] cn \[0:NC-1\];'))
+    nm = {k: v[-wn:] for k, v in nm.items()}; cn = {c: v[-wc:] for c, v in cn.items()}   # a longer literal keeps its right end
+    return dict(nn=nn, tlmax=tlmax, nc=nc, busy=busy, ck=[ck[k] for k in range(nn)], cn=[cn[c] for c in range(nc)],
+                nm=[nm[k] for k in range(nn)], nets=[smp[k] for k in range(nn)], skel=sh)
+
+
+def monitors_beside(netlist):
+    d = os.path.dirname(os.path.abspath(netlist))
+    other = [f for f in ('mon_gen.v', 'bundle_mon.v') if os.path.exists(os.path.join(d, f))]
+    if other:
+        raise SystemExit('monitors not covered: %s (PS_MON_GEN / PS_BUNDLE)' % other)
+    p = os.path.join(d, 'runt_mon.v')
+    return rmon_parse(p) if os.path.exists(p) else None

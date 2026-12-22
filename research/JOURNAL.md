@@ -20089,3 +20089,5 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
   - branchloop s1 p8: SAME / SAME / ke SAME (rule 136 -> 97 s, ke 200 -> 168 s);
   - binary_search s1 x2: SAME / SAME / ke SAME (94 -> 84, 107 -> 94), on a rebuilt route with untrimmed sizes.
 - Results: SAME | DIFFERS (fails the bar) | NO-CHECK (a coverage gap, listed). Any DIFFERENT stops the landing.
+### progress 00:48 (speed item: generated simulator stage 2 -- **RAMB18, memory kernels and the runt monitor covered; binary_search s1's full judge byte-identical to vvp at ~94x** (3.9 s vs 360 s); DSP48E1 and Dynamatic's host bench next (stage 3, report due by 04:45 UTC))
+- Details: research/data/speed/gen/README.md 'Stage 2'. The RAM and LUT-metastability negative controls ran on edited netlists, with logs equal to vvp's on the same edits.

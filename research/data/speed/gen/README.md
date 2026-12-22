@@ -74,3 +74,40 @@ Still needed:
 - wiring into bench_gate.sh and the edge scripts, then vvp removed from the path (no switch).
 Not shown: draw 2's full run (PASS 10/10, cycles 552) has no vvp reference; vvp's full-judge time is one run. Nothing here
 bears on silicon.
+
+## Stage 2 (2026-12-22 00:2x-00:5x UTC): RAM, memory kernels, the runt monitor
+- Covered:
+  - RAMB18E1 port A: the six input always blocks as threads, setup / hold windows with their VIOLATION lines, x-clock
+    lines, word poisoning, and the TCLK_DO outputs; 12 timing values per RAM come from the delay table;
+  - v2 vector files; +MEMDUMP (BENCHMEM / BENCHMEMSTAT lines; GATE_MEMEXP uses it);
+  - the runt monitor, which suite_one.sh turns on by default (GATE_RUNTS=1). It is parsed from the generated runt_mon.v,
+    its template pinned by a hash; TLMAX, which depends on the corner, is in the delay table.
+- Refused, not covered: RAMB18 PORTB=1; PS_MON_GEN / PS_BUNDLE (only preload_gate, regionmon and bpcheck use them, not the
+  suite draws or the edges). +MEMCHECK is ported but never exercised.
+- **Not done: DSP48E1.** Its outputs use specify path delays. vvp's rule (delay.cc): each output bit picks the input that
+  changed most recently and takes the smallest delay among the paths from it; earlier scheduled events are not
+  cancelled; an event that fires sends the LATEST value. **Not done either: Dynamatic's host bench.**
+- Checks against vvp:
+  - **binary_search s1** (2 RAMB18, 7 calls over a 101-word array, the runt monitor on 424 nets, +MEMDUMP, draw:1):
+    run.log byte-identical (86 lines, PASS 7/7, cycles 2574). Net trace 0-40 us identical (15917 nets, 1.75 M changes);
+    the RAM is active in that window (its clock changes 539 times).
+  - Negative control, RAM: TSU_ADDR 566 -> 20000 ps on one RAM (the table only, the same binary) gives FAIL 0/2 with 206
+    SETUP VIOLATION lines. The whole log equals vvp's on the same edited netlist.
+  - LUT metastability stress (+800 ps on the loop delay of all 1036 feedback LUTs): ~800 resolver draws and 71
+    metastable resolutions. Logs identical to vvp at META_SEED 0 and 5, including 100 RUNT lines; a 223-draw trace
+    window is identical. These two checks ran on edited netlists: no real route was found where LUT runts fire.
+  - quadrec regression with the new code: still identical.
+- Timing: binary_search's full judge takes 3.82-3.92 s against vvp's 359.7 s (**~94x**). gcc -O2 takes 62-69 s
+  whatever the design; building the environment (fasm2net, gen.py, gsplit, iverilog) takes 133.6 s, of which
+  iverilog is ~11 s.
+- Replacement sketch, not done:
+  - bench_gate.sh runs build_ps.sh up to gsplit and the monitor generators, skips iverilog, and has `gen_sim.py delays`
+    write delays.bin (~1.5 s a draw);
+  - a compile cache keyed by structure hash + the generator's tree id + gcc version, compiled once per route;
+  - the same plusargs, run.log format and verdict code;
+  - gsplit may keep a different set of cells at gate level from draw to draw: the structure hash catches it, and that
+    draw compiles once more;
+  - sweep38 / edge38 use the same cache plus a C port of the Dynamatic host;
+  - a flow-version change (cells/gls and eventgraph are memo keys), checked glsval-style before vvp leaves, with no
+    switch.
+- New files: ext.py, rt_ext.c, flow/mkenv.sh (needs R= at a repo worktree).

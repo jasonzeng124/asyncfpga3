@@ -1,7 +1,8 @@
 // bench.c -- cells/gls/ps/ps7_bench.v (+ tb_ps.v) in C, included by rt.c.  One coroutine for the main initial
 // block (its waits: @(posedge MAXIGP0ACLK), #(TCO), #1); the fclk always block and tb_ps's timeout are events.
 // Covered: the v1 vector file (two words per line); MODE/NRUNS/NBATCH/OP0/OP1/OPSTEP/RUNGAP/PSTEP/TBATCH/FCLK_PS/TEND.
-// Not covered (refused at start): a v2 ("// benchvec") vector file, i.e. operand words beyond two and memories.
+// v2 ("// benchvec words=W mems=M") vector files: operand words beyond two and memories filled / checked / dumped
+// through the host port (+MEMCHECK, +MEMDUMP), BENCHMEM / BENCHMEMCHK / BENCHMEMSTAT lines.
 
 typedef struct { uint32_t a, b; } w4;      // IEEE aval/bval: 0=(0,0) 1=(1,0) z=(0,1) x=(1,1)
 static const char *BENCH_SRC = "/tmp/bot/repo/cells/gls/ps/ps7_bench.v";
@@ -15,6 +16,9 @@ static w4 vmem[512];
 static int idmis, nhang, timed_out;
 static v4 fclk = V0;
 static char vecfile[1024]; static int have_vec = 0;
+#define VBIG 262144
+static w4 *vbig; static int vfmt = 0, vwords = 2, vmems = 0, vtot = 0, vcall = 0, memchk = 0, memdump = 0;
+static int mdepth[8], mwidth[8];
 
 static inline v4 rdsig(uint32_t s) { return s == 0xffffffffu ? VZ : val[s]; }
 static inline void wrsig(uint32_t s, v4 v) { if (s != 0xffffffffu) set_sig(s, v); }
@@ -101,10 +105,9 @@ static void fmt_h(char *o, w4 v, int n, int pad) {   // %0h (pad=0) or %08h
     strcpy(o, p);
 }
 
-static void readmemh_v1(const char *fn) {
-    for (int j = 0; j < 512; j++) { vmem[j].a = ~0u; vmem[j].b = ~0u; }
+static void readmemh_arr(const char *fn, w4 *vmem, int size, int line) {   // $readmemh(fn, arr[0:size-1]) at ps7_bench.v:line
     FILE *fp = fopen(fn, "r");
-    if (!fp) { printf("ERROR: %s:286: $readmemh: Unable to open %s for reading.\n", BENCH_SRC, fn); return; }
+    if (!fp) { printf("ERROR: %s:%d: $readmemh: Unable to open %s for reading.\n", BENCH_SRC, line, fn); return; }
     int addr = 0, c; char tok[64]; int tn = 0;
     for (;;) {
         c = fgetc(fp);
@@ -118,7 +121,7 @@ static void readmemh_v1(const char *fn) {
             if (tn) {
                 tok[tn] = 0;
                 if (tok[0] == '@') addr = (int)strtol(tok + 1, NULL, 16);
-                else if (addr < 512) {
+                else if (addr < size) {
                     w4 w = {0, 0};
                     for (char *q = tok; *q; q++) {
                         if (*q == '_') continue;
@@ -136,9 +139,15 @@ static void readmemh_v1(const char *fn) {
         } else if (tn < 63) tok[tn++] = (char)c;
     }
     fclose(fp);
-    if (addr < 512)
-        printf("WARNING: %s:286: $readmemh(%s): Not enough words in the file for the requested range [0:511].\n", BENCH_SRC, fn);
+    if (addr < size)
+        printf("WARNING: %s:%d: $readmemh(%s): Not enough words in the file for the requested range [0:%d].\n", BENCH_SRC, line, fn, size - 1);
 }
+static inline int isxw(w4 w) { return w.a == ~0u && w.b == ~0u; }
+static int ne3(w4 a, uint32_t mask, uint32_t v) {   // 4-state (a & mask) != v: 1, 0 or -1 (x)
+    if (((a.a & ~a.b) ^ v) & mask & ~a.b) return 1;
+    return (a.b & mask) ? -1 : 0;
+}
+static uint32_t fld(w4 w, int hi, int lo, int *x) { uint32_t m = (hi - lo == 31) ? ~0u : ((1u << (hi - lo + 1)) - 1); if ((w.b >> lo) & m) *x = 1; return (w.a >> lo) & m; }
 
 static void bench_main(void) {
     idmis = 0; nhang = 0;
@@ -154,6 +163,30 @@ static void bench_main(void) {
     axi_write(0x00, 0x0);
     for (int r = 0; r < 8; r++) b_aclk();
     if (rungap >= 0) axi_write(0x50, (uint32_t)rungap);
+    if (vfmt == 2) {
+        w4 lay = axi_read(0xA0); int lx = 0;
+        uint32_t l0 = fld(lay, 15, 0, &lx), l1 = fld(lay, 23, 16, &lx), l2 = fld(lay, 31, 24, &lx);
+        if (lx) { fprintf(stderr, "LAYOUT has x bits: not covered\n"); exit(4); }
+        if (l0 == 0xB5C2 ? (l1 != (uint32_t)vwords || l2 != (uint32_t)vmems) : (vwords > 2 || vmems > 0)) {
+            char h[16]; fmt_h(h, lay, 32, 1);
+            printf("BENCHSUMMARY LAYOUT MISMATCH: bench LAYOUT=%s, %s says words=%d mems=%d\n", h, vecfile, vwords, vmems);
+            b_finish(358);
+        }
+        vcall = vwords;
+        for (int m = 0; m < vmems; m++) {
+            w4 mi = axi_read(0xC0 + 4 * (uint32_t)m); int mx = 0;
+            mdepth[m] = (int)fld(mi, 31, 16, &mx); mwidth[m] = (int)fld(mi, 15, 8, &mx);
+            if (mx) { fprintf(stderr, "MEMINFO has x bits: not covered\n"); exit(4); }
+            vcall += mdepth[m];
+        }
+        nvf = vcall > 0 ? vtot / vcall : 0;
+        if (vcall == 0 || nvf * vcall != vtot) {
+            printf("BENCHSUMMARY VECFILE %s holds %d words, not a whole number of %d-word calls\n", vecfile, vtot, vcall);
+            b_finish(369);
+        }
+        if (!pa_int("NBATCH", &nbatch)) nbatch = nvf;
+        if (nbatch > nvf) nbatch = nvf;
+    }
     for (int j = 0; j < nbatch; j++) {
         if (j > 0) fclk_ps = fclk_ps + pstep;
         for (int r = 0; r < 4; r++) b_aclk();
@@ -161,6 +194,38 @@ static void bench_main(void) {
         w4 ill = axi_read(0x58);
         { int b3 = bit1(ill, 3), b7 = bit1(ill, 7);
           if (b3 == 1 || b7 == 1) { char h[16]; fmt_h(h, ill, 32, 1); printf("BENCHPRE batch=%d ILL=%s not clear after bench_rst\n", j, h); } }
+        if (vfmt == 2) {
+            int vbase = j * vcall;
+            if ((vwords > 0 && vbig[vbase].b) || (vwords > 1 && vbig[vbase + 1].b)) { fprintf(stderr, "x in a vector word: not covered\n"); exit(4); }
+            op0 = vwords > 0 ? vbig[vbase].a : 0; op1 = vwords > 1 ? vbig[vbase + 1].a : 0; opstep = 0;
+            for (int k2 = 2; k2 < vwords; k2++) axi_write(0x60 + 4 * (uint32_t)(k2 - 2), vbig[vbase + k2].a);
+            axi_write(0x8C, 0x0);
+            int vo = vbase + vwords;
+            for (int m = 0; m < vmems; m++) {
+                axi_write(0x80, (uint32_t)m << 16);
+                for (int i = 0; i < mdepth[m]; i++) axi_write(0x84, vbig[vo + i].a);
+                vo += mdepth[m];
+            }
+            if (vmems > 0) {
+                w4 mstat = axi_read(0x8C);
+                int c1 = ne3(mstat, 0x6, 0), c2 = ne3((w4){mstat.a >> 16, mstat.b >> 16}, 0xffff, (uint32_t)(vcall - vwords));
+                if (c1 == 1 || c2 == 1) { char h[16]; fmt_h(h, mstat, 32, 1);
+                    printf("BENCHMEM batch=%d FILL FAILED MEMSTAT=%s (%d accesses expected)\n", j, h, vcall - vwords); }
+            }
+            if (memchk && vmems > 0) {
+                int nbad = 0; vo = vbase + vwords;
+                for (int m = 0; m < vmems; m++) {
+                    uint32_t wmask = mwidth[m] >= 32 ? 0xFFFFFFFFu : (1u << mwidth[m]) - 1u;
+                    axi_write(0x80, (uint32_t)m << 16);
+                    for (int i = 0; i < mdepth[m]; i++) {
+                        axi_write(0x88, 0x1); w4 rd = axi_read(0x90);
+                        if (rd.b || rd.a != (vbig[vo + i].a & wmask)) nbad++;
+                    }
+                    vo += mdepth[m];
+                }
+                printf("BENCHMEMCHK batch=%d words=%d bad=%d\n", j, vcall - vwords, nbad);
+            }
+        } else
         if (nvf > 0) { op0 = vmem[2 * j].a; op1 = vmem[2 * j + 1].a; opstep = 0;
             if (vmem[2 * j].b || vmem[2 * j + 1].b) { fprintf(stderr, "x in a vector word: not covered\n"); exit(4); } }
         axi_write(0x08, op0 + (uint32_t)j * opstep); axi_write(0x0C, op1); axi_write(0x14, (uint32_t)nruns);
@@ -188,6 +253,22 @@ static void bench_main(void) {
                j, fclk_ps, mode, op0 + (uint32_t)j * opstep, op1, nruns, s_comp, s_cyc, s_prep, s_lmin, s_lmax, s_sig, s_od,
                s_mism, s_ill, s_i7, ":", s_i108, s_i1311, s_i3, s_illc, s_fsm, (unsigned long long)now, done ? "DONE" : "HANG");
         axi_write(0x20, 0x0);
+        if (vfmt == 2 && memdump && vmems > 0 && done) {
+            axi_write(0x8C, 0x0);
+            for (int m = 0; m < vmems; m++) {
+                axi_write(0x80, (uint32_t)m << 16);
+                printf("BENCHMEM batch=%d mem=%d n=%d data=", j, m, mdepth[m]);
+                for (int i = 0; i < mdepth[m]; i++) {
+                    axi_write(0x88, 0x1); w4 rd = axi_read(0x90);
+                    char h[16]; fmt_h(h, rd, 32, 1);
+                    if (i > 0) printf(",");
+                    printf("%s", h);
+                }
+                printf("\n");
+            }
+            w4 mstat = axi_read(0x8C); char h[16]; fmt_h(h, mstat, 32, 1);
+            printf("BENCHMEMSTAT batch=%d memstat=%s\n", j, h);
+        }
         if (!done) {
             nhang++;
             axi_write(0x20, 0x2); axi_write(0x20, 0x0);
@@ -230,21 +311,30 @@ static void bench_init(void) {
     tbatch_ns = 200000 + 20000 * nruns;
     pa_int("TBATCH", &tbatch_ns);
     nvf = 0;
-    int mc = 0, md = 0; pa_int("MEMCHECK", &mc); pa_int("MEMDUMP", &md);
+    vfmt = 0; vwords = 2; vmems = 0; vtot = 0; vcall = 0; memchk = 0; memdump = 0;
+    pa_int("MEMCHECK", &memchk); pa_int("MEMDUMP", &memdump);
     if ((e = plusarg("VECFILE"))) {
         snprintf(vecfile, sizeof vecfile, "%s", e); have_vec = 1;
         FILE *fp = fopen(vecfile, "r");
         if (fp) {
             char line[512]; int w, m;
-            if (fgets(line, sizeof line, fp) && sscanf(line, "// benchvec words=%d mems=%d", &w, &m) == 2) {
-                fprintf(stderr, "v2 vector file (%s): not covered by this prototype\n", vecfile); exit(4);
-            }
+            if (fgets(line, sizeof line, fp) && sscanf(line, "// benchvec words=%d mems=%d", &w, &m) == 2) { vwords = w; vmems = m; vfmt = 2; }
             fclose(fp);
         }
-        readmemh_v1(vecfile);
-        while (nvf < 256 && !(vmem[2 * nvf + 1].a == ~0u && vmem[2 * nvf + 1].b == ~0u)) nvf++;
+        if (vfmt == 2) {
+            if (vmems > 8) { fprintf(stderr, "more than 8 memories: ps7_bench.v's mdepth[0:7] overflows\n"); exit(4); }
+            vbig = malloc(sizeof(w4) * VBIG);
+            for (int j = 0; j < VBIG; j++) { vbig[j].a = ~0u; vbig[j].b = ~0u; }
+            readmemh_arr(vecfile, vbig, VBIG, 281);
+            while (vtot < VBIG && !isxw(vbig[vtot])) vtot++;
+        } else {
+        vwords = 2; vmems = 0;
+        for (int j = 0; j < 512; j++) { vmem[j].a = ~0u; vmem[j].b = ~0u; }
+        readmemh_arr(vecfile, vmem, 512, 286);
+        while (nvf < 256 && !isxw(vmem[2 * nvf + 1])) nvf++;
         if (!pa_int("NBATCH", &nbatch)) nbatch = nvf;
         if (nbatch > nvf) nbatch = nvf;
+        }
     }
     // tb_ps: #(tend * 1000)
     sched((uint64_t)tend_ns * 1000, QA, K_TEND, 0, 0);

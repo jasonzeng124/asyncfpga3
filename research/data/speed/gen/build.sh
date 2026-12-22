@@ -5,5 +5,5 @@ set -eu
 S=$(cd "$(dirname "$0")" && pwd); N=$1; O=$2; OPT=${3:--O2}
 mkdir -p "$O"
 python3 -I "$S/gen_sim.py" code "$N" "$O"
-cp "$S/rt.c" "$S/bench.c" "$O/"
+cp "$S/rt.c" "$S/rt_ext.c" "$S/bench.c" "$O/"
 gcc $OPT -w -o "$O/gensim" "$O/rt.c" -lm
