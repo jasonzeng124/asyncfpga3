@@ -22047,3 +22047,16 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   I post it to research/ONCALL/formal.md when it lands.
 - The ASK OWNER of 16:07 is answered. Open ASK OWNER items: M5 / M11 (the bench), M10 (how the edge is read;
   perline64 measures fold64).
+
+### progress 22:08 (owner 22:05: cache the routed files; **helper rcache launched**, 10 running)
+- PROGRAM 5b5e985ef4 read. Every farm task re-runs synthesis and P&R from its spec; in gensuite_a task 86 that was 1010
+  of 1446 CPU s. The owner wants a routed-file cache as the path for every farm task, at the generator switch's
+  priority. The section sets the requirements: one packed file per route, keyed by toolchain + spec md5s, checked on
+  load, rebuild on mismatch, a negative control, O(1) retention, no knob, Dynamatic's side too.
+- Helper rcache follows that section.
+  - It traces every rebuild caller (board_rebuild.sh, edge_task.sh, gs_task, dg_task, the A/B bodies, corner tools)
+    and builds on top of the held switch chain.
+  - It must key A/B arms by what they build, not by the control's spec.
+  - Deliverables: patch, tests, a local demonstration with CPU before / after, size per route, prune list, a fill
+    request draft. NOT filed.
+  - Landing: with the generator switch or right after it, which is a memo-key change.
