@@ -5815,3 +5815,12 @@ comparisons; what bounds each) + sta's AUDIT_ASK.md when posted; (1) A110 gate (
 (5) the generator's bar. Heads: research 4e068edbed, cluster 6fb030f8a2, formal 62246e3c9d (worktrees /tmp/bot/t270/).
 toolchain.sh ok (6e5d224472232d5d). Limit: 4 helpers until 23:00 UTC 12-23 (PROGRAM 21:40); account 7 % (owner aims
 90 % by the reset).
+### progress 23:0x - 00:0x
+- 4 helpers launched 23:0x (sweepA: item 0's safety chain; sweepB: item 0's published figures + flow decisions, and
+  sta's AUDIT_ASK.md if posted; a110: item 1; divack3: item 3). Due ~02:30 UTC, interim READMEs at ~00:30.
+- Item 2 mine (audit/t270/so/): emission ARM = HEAD on 233 / 278 fixtures (45 refused everywhere), A111 changes
+  nothing, BASE -> HEAD = 7 fixtures (4 flow kernels + 3 exitcond); test_loop_free's pin hides nothing (live fixture 0
+  SCC / 0 violations); so_ab table recomputed. Rebuilding nested_loop s3 / single_loop s4 at HEAD from v32 specs
+  (worktrees /tmp/bot/t270/rb1, rb2) for the seed 2-4 sdf tie. REPORT T270 section opened (INTERIM).
+- For the sweep: the flow ships GLS-trimmed lines (AUTO_TRIM=1 in so_ab's env; result "trims=3"): test inputs set line
+  length, against the owner's 22:38 principle. Check that sweepA lists it.
