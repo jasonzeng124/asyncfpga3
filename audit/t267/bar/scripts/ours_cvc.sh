@@ -17,11 +17,12 @@ if [ ! -x "$C/cvcsim" ]; then
       > compile.log 2>&1 )
   [ -x "$C/cvcsim" ] || { echo "CVC compile failed: $(tail -2 "$C/compile.log")"; exit 1; }
 fi
-pa=""; [ "$m" = 0 ] || pa="+META_SEED=$m"
+pa=""; [ "$m" = 0 ] || pa="+META_SEED=$m"; ME=""
+OO=${O:-/tmp/bot/t267/bar/ours/oe}; [ -s "$OO/memexp.txt" ] && { pa="+MEMDUMP=1 $pa"; ME=$OO/memexp.txt; }
 O=$OJ/rerun/${E}_${r}_m$m; rm -rf "$O"; mkdir -p "$O"
 ( cd "$C" && /usr/bin/time -f "%e wall %U user %S sys %M KB" -o "$O/time.txt" ./cvcsim +FCLK_PS=12000 +MODE=1 +NRUNS=2 \
     +VECFILE="$H/kernels/$K/vec.hex" +TBATCH=$tb +TEND=2000000000 $pa > "$O/run.log" 2>&1 )
-( cd "$O" && python3 -I "$CS/verdict.py" "$OJ/../oe/exp.txt" run.log "$(grep -o 'VERDICT: [A-Z_ ]*' "$EV/fid/equiv.txt" | head -1)" "" "" > verdict.txt 2>&1 )
+( cd "$O" && python3 -I "$CS/verdict.py" "$OJ/../oe/exp.txt" run.log "$(grep -o 'VERDICT: [A-Z_ ]*' "$EV/fid/equiv.txt" | head -1)" "$ME" "" > verdict.txt 2>&1 )
 V=$OJ/${r}_m$m
 ve=no; [ "$(head -1 "$O/verdict.txt")" = "$(head -1 "$V/verdict.txt")" ] && ve=yes
 be=no; cmp -s <(grep '^BENCHRES' "$O/run.log") <(grep '^BENCHRES' "$V/meas/env/run.log") && be=yes

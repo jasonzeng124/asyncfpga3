@@ -16,6 +16,7 @@ if [ ! -x "$B/gensim" ]; then
   /usr/bin/time -f "%e wall %U user" -o "$B/gcc.time" gcc -O2 -w -o "$B/gensim" "$B/rt.c" -lm || exit 1
 fi
 mkdir -p "$X"; pa=""; [ "$m" = 0 ] || pa="+META_SEED=$m"
+O=${O:-/tmp/bot/t267/bar/ours/oe}; [ -s "$O/memexp.txt" ] && pa="+MEMDUMP=1 $pa"
 cd "$X"
 GENSIM_BENCH_SRC=$PS/ps7_bench.v GENSIM_TB_SRC=$PS/tb_ps.v /usr/bin/time -f "%e wall %U user %S sys %M KB" -o time.txt \
   "$B/gensim" -d "$B/delays.bin" $md +FCLK_PS=12000 +MODE=1 +NRUNS=2 +VECFILE="$H/kernels/$K/vec.hex" +TBATCH=$tb \

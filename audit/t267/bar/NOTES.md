@@ -188,3 +188,12 @@ Scratch /tmp/bot/t267/bar/. Deliverables here.
   (only the t= stamps differ: every one 376 ps earlier for w2).
 - => a verdict-line-only comparison (GS_LADDER=1 below ship) misses delay errors that the BENCHRES comparison catches;
   none of these single-wire errors moved the edge rung's verdict. Files: /tmp/bot/t267/bar/ours/judge/negctl/.
+- countloop s1 v28 (tfedge_v28/17, farm run 12-13): REBUILD-FAILED here after 29 min -- "board_rebuild: sdf 356aad8f,
+  not c0d25ae6: NOT the route judged". The 12-13 farm route cannot be rebuilt from 29c8542ff9 (edge_task.sh refuses it,
+  correctly). Dropped.
+- Of the 97 clean-status X FIRST_FAIL runs, 91 are memory (benchvec) kernels; only 6 are not (countloop x4, twoloops,
+  usqrt), all from older requests. 618 of the 1118 our-side edge tasks are memory kernels.
+- 03:59 UTC: third our-side route instead, gather s1 (tfedge_cut1/24, same request as lfsrfind, 26 min on the farm):
+  FIRST_FAIL d3 is an X run with clean DONE strings (`sig=xxxxxxxx mism_st=X` in batch 0), a memory kernel,
+  and d2's META 1 run differs from META 0/2 (cycles 952 vs 953). Scripts extended for memory kernels (GATE_MEMEXP /
+  +MEMDUMP=1 when the edge task wrote memexp.txt).

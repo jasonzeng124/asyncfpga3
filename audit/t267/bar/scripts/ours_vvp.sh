@@ -15,6 +15,7 @@ if [ "$E" = vvp ] && [ ! -f "$EV/dump.vvp" ]; then
       -o dump.vvp "$PS/tb_ps.v" netlist_split.v "$GLS/prims.v" "$PS/ps7_bench.v" "$SD/zz_tdump.v" 2>&1 | grep -v 'procedural continuous' )
 fi
 pa=""; [ "$m" = 0 ] || pa="+META_SEED=$m"
+O=${O:-/tmp/bot/t267/bar/ours/oe}; [ -s "$O/memexp.txt" ] && pa="+MEMDUMP=1 $pa"
 PA="+FCLK_PS=12000 +MODE=1 +NRUNS=2 +VECFILE=$H/kernels/$K/vec.hex +TBATCH=$tb +TEND=2000000000 $pa"
 if [ -n "$A" ]; then O=$OJ/traces/${E}_${r}_m${m}_${A}_${Z}; else O=$OJ/rerun/${E}_${r}_m$m; fi
 rm -rf "$O"; mkdir -p "$O"; cd "$O"

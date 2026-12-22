@@ -9,6 +9,7 @@ H=${H:-/tmp/bot/t267/bar/H}; O=${O:-/tmp/bot/t267/bar/ours/oe}; OJ=${OJ:-/tmp/bo
 export TC=${TC:-/orcd/scratch/orcd/012/zjason/afpga/shared/research_tc/npnr_a18} BD_TOOLCHAIN_LOG=/tmp/bot/t267/bar/toolchain.log
 W=$OJ/${r}_m$m; rm -rf "$W"; mkdir -p "$W"
 pa=""; [ "$m" = 0 ] || pa="+META_SEED=$m"
+[ -s "$O/memexp.txt" ] && export GATE_MEMEXP=$O/memexp.txt   # a benchvec (memory) kernel, as judge() does
 cd "$H"
 GATE_PLUSARGS=$pa GATE_TBATCH=$tb /usr/bin/time -f "%e wall %U user %S sys %M KB" -o "$W/time.txt" \
   research/tools/margin/margin_gate.sh "$O/h/$r" "$K" "$H/kernels/$K/vec.hex" "$O/exp.txt" "$W/meas" meas \
