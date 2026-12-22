@@ -415,3 +415,16 @@ Keep, per pair, the route whose P (p_corner worst, which nextpnr's cycle step al
 - **14:45 UTC: the first np_self result:** collatz s2, PASS, draws 4/4, it 0, sdf 81278438 = np_cw's base.
   - The pass ran inside the full flow: budget 450 / 724 s projected against PNR_TIMEOUT 21600.
   - Pass 1 P 24738, pass 2 P 25155 (= np_cw's cw P): pass 1 ships. 243 cycle lines in the flow's logs.
+- **15:39 UTC:**
+  - **np_sel, 42 tasks:** latency **0.977** (21 faster, 3 slower, 18 even), P 0.967, wall 1.96x. Exact 38 of 42, and
+    all four exceptions are explained:
+    - horner s1 and xorshift s4 are the k > 0 path. Base's attempt 0 missed the bench clock, so pass 1 is attempt 1
+      (seed S+100), and pass 2 repeats it with the weights, while np_cw's cw started on seed S. Selection is right in
+      both.
+    - fold64 s3: pass 2 missed the bench clock and asked for a re-place, so pass 1 shipped, by design. np_cw's cw
+      re-placed and reached P 39957 against 43273 (-7.7 %).
+    - twoloops s1: no np_cw pair.
+  - **A possible refinement**, not built: let pass 2 re-place within the attempt limit and the budget, then select.
+    Count how often pass 2 misses the clock once np_sel is complete.
+  - **np_self, 16 of 48:** comp_ab **0.974** over 3 complete kernels (0.979 over 5), all PASS-clean
+    (score_self_partial.txt).
