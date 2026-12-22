@@ -20920,3 +20920,25 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   once gen_s6 lands.
 
 ### progress 10:10 (audit T268 started on the 09:10 call, INTERIM: Q5 val_dyn_pr2's resume CONFIRMED as a process; the edges themselves unverified until it lands)
+
+### progress 10:17 (gen_switch helper DONE: **the switch patch with no knob**, ours + Dynamatic, byte-identical to vvp on every re-run check; HELD in research/data/speed/held/switch/)
+- gensim_switch.patch applies after the four held generator patches. vvp is never selected: GENSIM_SRC is removed,
+  there is no fallback, and a refusal gives status=GENSIM-REFUSED.
+- Re-run checks, all byte-identical:
+  - 5 bench_gate draw pairs, with 0 vvp calls on the switched side;
+  - the tm12 s4 edge ladder (16 / 16 items);
+  - validation build task 65;
+  - Dynamatic sweep38 at 5 periods;
+  - dg_task a136, with a net trace identical over 8064 nets.
+  The negative control DIFFERS. Refusals end to end: GENSIM-REFUSED, exit 3.
+- Simulation per draw is 90-110x faster and a Dynamatic period 50-130x. gcc costs 30-34 s per structure, so small
+  kernels lose (tm12's edge: 95 s of gcc vs 42 s of vvp in all). The phase tables now count gcc and the runs.
+- Still vvp after the switch:
+  - fullstack_dump.sh and **corner/fullstack_bands.sh**, a copy that every v30 build runs twice for P_slowmax / P_meas;
+  - **whole_dump.sh**, the unsplit netlist on ps7_bench.v. Sent to gen_vcd;
+  - the SDF annotation gates, and Dynamatic's RTL checks;
+  - the Dynamatic farm bodies, pinned to 8acc13adfc until re-pinned.
+  bench_gate's GATE_ANNOTATE=1 is opt-in, used by no flow body and broken at HEAD ($J unset under set -u); the flow
+  bakes the delays with gen.py instead.
+- Landing order once gensuite_a is submitted: gen_s6 + gen_dyn_* (one commit), then gen_x7's fix if any, then the
+  switch when the campaigns are SAME and no AUTO_CKPT flow is in flight (switch/README.md checklist).

@@ -28,3 +28,13 @@ out HEAD when they are submitted, and all four must test the same generator (9ec
     found locally and fixed: yosys cell names carry the build path, so the body now builds where the references did;
     and the edge columns of resumed references depend on which rows ran.
   - The requests are filed only after this whole set lands at HEAD and gensuite has drained (250 tasks per account).
+
+- switch/ (gen_switch helper, 2026-12-22 ~10:1x UTC): gensim_switch.patch (sha256 40d1ee79..., one patch, ours + Dynamatic),
+  to apply AFTER the four patches above, in its own commit. switch/MANIFEST.txt gives each file's final repo path; README.md
+  and callsites.txt REPLACE research/data/speed/gen/flow/'s at landing. It has no knob and no fallback (GENSIM_SRC is
+  removed), and a refusal ends the task with status=GENSIM-REFUSED. It changes the suite_one draw key and auto_size's
+  full-stack key (one miss each). The landing checklist is in switch/README.md. Checks re-run on the switched tree are
+  byte-identical to vvp (draws x5, the tm12 s4 edge ladder, a validation build, Dynamatic sweep38 at 5 periods,
+  dg_task a136), with zero vvp calls (PATH shims); the negative control DIFFERS.
+  Still vvp after it: fullstack_dump.sh, corner/fullstack_bands.sh and whole_dump.sh (gen_vcd's), the SDF annotation
+  gates, Dynamatic's RTL checks, and the Dynamatic farm bodies until they are re-pinned from 8acc13adfc.

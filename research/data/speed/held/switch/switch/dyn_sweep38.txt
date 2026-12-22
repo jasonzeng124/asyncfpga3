@@ -1,0 +1,19 @@
+Dynamatic sweep38, vvp arm vs switched arm (job_dyn.sh; one worktree; gen_cover's build38 routes binary_search_s1 / fill_s1, nextpnr 6e5d224472232d5d, copied per arm without gls/ rtl/ v/).
+vvp arm = the base's gls38.sh / sweep38.sh (copies gls38_vvp.sh, sweep38_vvp.sh); switched arm = the patched gls38.sh / sweep38.sh. Periods: gen_flow's (3 PASS + 2 FAIL rows, META 0 / 2), one sweep38 call each, DYN38_J=1.
+Byte compares (scripts/cmp_dyn.sh); the ONLY normalization is the build-dir path .../dyn/K/vvp/ -> .../dyn/K/gen/ in the .log (the host prints its own path); rows compared without the wall_s column.
+
+binary_search_s1 p6350_m0 log=same-after-path-norm(17l) judge=same mem=none-both row=same | JUDGE fclk_ps=6350 calls=7 right=6 wrong_result=0 wrong_cycles=0 hang=1 echo_bad=0 collision=0 wrong
+binary_search_s1 p6375_m0 log=same-after-path-norm(17l) judge=same mem=same(14f) row=same | JUDGE fclk_ps=6375 calls=7 right=7 wrong_result=0 wrong_cycles=0 hang=0 echo_bad=0 collision=0 wrong
+binary_search_s1 gls provenance.txt same-after-path-norm
+fill_s1 p9580_m0 log=same-after-path-norm(32l) judge=same mem=same(10f) row=same | JUDGE fclk_ps=9580 calls=5 right=5 wrong_result=0 wrong_cycles=0 hang=0 echo_bad=0 collision=0 wrong
+fill_s1 p9580_m2 log=same-after-path-norm(29l) judge=same mem=none-both row=same | JUDGE fclk_ps=9580 calls=5 right=1 wrong_result=0 wrong_cycles=0 hang=1 echo_bad=0 collision=0 wrong
+fill_s1 p9605_m0 log=same-after-path-norm(31l) judge=same mem=same(10f) row=same | JUDGE fclk_ps=9605 calls=5 right=5 wrong_result=0 wrong_cycles=0 hang=0 echo_bad=0 collision=0 wrong
+fill_s1 gls provenance.txt same-after-path-norm
+
+time (/usr/bin/time: wall s, user s) -- gls38 (both arms run the SDF annotation gate; then vvp: iverilog run_baked.vvp, gen: gen_sim.py + gcc -O1) and each sweep38 period; node load 40-50 on 16 CPUs, one sample each:
+  binary_search_s1 vvp: gls38 55.12 48.42 | p6350_m0 97.18 64.86; p6375_m0 92.38 62.83; 
+  binary_search_s1 gen: gls38 58.13 43.79 | p6350_m0 1.14 0.49; p6375_m0 3.31 0.54; 
+  fill_s1 vvp: gls38 109.95 55.99 | p9580_m0 65.60 25.62; p9580_m2 61.98 21.21; p9605_m0 45.12 22.24; 
+  fill_s1 gen: gls38 126.80 49.44 | p9580_m0 3.16 0.45; p9580_m2 3.66 0.38; p9605_m0 3.22 0.47; 
+
+vvp / iverilog calls (PATH shims, both routes): switched arm 4 = gls38.sh's SDF annotation gate only (iverilog -o gate.vvp + vvp gate.vvp, once per route); vvp arm 11 = the gate (2 + 2) + iverilog run_baked.vvp (2) + one vvp per period (5) (shim_calls.txt).
