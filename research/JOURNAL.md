@@ -20349,3 +20349,17 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   vvp 7983. Decision stands (owner 22:37): the generator replaces vvp; CVC is a panel run per generator change (~5 CPU-min),
   not per draw.
 - Not run: RAMB18 port B, the PS_MON_GEN / PS_BUNDLE monitors under CVC.
+### progress 03:32 (helpers: **divack launched** -- the next validation flow fix (owner 02:05), formal A103's option; the ffm_ab2 body's first local arm route is the patched one)
+- divack (brief $SHARED/helpers/divack/BRIEF.txt): the divider's uhold = joined | z_ack | z_req (or better, justified)
+  in bdc/compute.py; the interleaving model re-run WITHOUT the race assumption (new uhold clean, old uhold must still
+  fail); the A'm exception as patches to copies of tighten.py / corner_audit.py, applied only where rule H passes at L
+  and every (M) site is masked by construction, with a negative control on the old uhold; an emission diff; if_loop_3 s1
+  through the flow in a committed private worktree with slow / fast corner GLS and the gate's draws; an A/B request
+  prepared, not filed, with its PREDICTION. Due 05:00. 10 helpers running.
+- ffm_ab2's body, local task 53 (test_memory_12 s1, arm ffm): the lane worktree is at 51ffb9bbe8 "ffm.patch (local
+  only)" (HEAD^ + the patch), so the arm now builds the patched bdc. Its x2 route: PASS, draws 4/4, EQUIVALENT, rule
+  clean, sdf 06a46c3a, lat_call_sum_ns 378 against v30's x2 360 (val_edge_b2/42). One seed of one form: a pilot, not an
+  arm result (the request's 4 seeds and the u4 form decide; u4 is still building). Task 69 (fill s1 ctl) is still
+  building too.
+- Farm: val_dyn_pr (prime's Dynamatic side, the last validation row) is submitted; ffm_ab2 waits for cores (300-core
+  ceiling); racefind_v1 and ruleval_v3 wait for the 250-task limit; dynedge38_u8v 2 of 3. usage 61 % at 03:26.
