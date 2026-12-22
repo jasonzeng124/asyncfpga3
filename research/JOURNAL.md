@@ -20644,3 +20644,8 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   new census, one local task on this generator, then file. Scratch reported "Disk quota exceeded" to the helper once;
   finished helpers' worktrees on scratch are being removed (results are in git).
 ### progress 04:55 (helpers: **gen_suite resumed** to finalize the campaign on 9ec2733f40's generator (mkroutes / finalize against the new census, one local task as the farm runs it, a follow-up request for the x-refusal routes); **gen_s6 launched** (the run-time x refusal, port B on more routes then default, combinational BCASC, bug 4). Running 4: divack, ifab, gen_suite, gen_s6. Scratch: finished helpers' worktrees removed ($SHARED/helpers 23 G / ~600 k inodes -> 17 G / 79 k).)
+### progress 05:01 (formal A104 Q4 update (4cc4004f86): **prime's rule E row from n46 is false on all 4 shipped seeds by A103's condition** -- uhold race +536..+2338 ps guarded across FAST_MIN / meas / SLOW_MAX (meas mean +1038, +696..+1346), rule H at n46 >= +669 ps; but the mixed-corner reading is NEGATIVE on s1 / s3: the race is short and route-dependent)
+- formal's rebuilds of the x2 specs (sdf = spec on all 4, npnr_a18 8eb763d9512916cd). Untrusted route arithmetic, no
+  Lean. So, as for if_loop_3 (A103: -297 ps on one die's mix), today's uhold leaves prime's path false only by a short,
+  untimed race: the case for divack's LUT6_2 (formal's "ackthru"), which removes the race, not for cutting the path on
+  today's cells. Not shown: the E row's request walk against the cut select, UCMPI4's needed size, GLS, the board.
