@@ -4,6 +4,52 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Owner, 2026-12-22 01:20 UTC: use the rest of the week's usage by 17:00 UTC today (noon his time)
+
+His words: "lwk, you can go full usage, like aim to finish the entire weeks usage by tmrw at noon maybe. i think this
+is the only agent that is relatively usage-limited so its all you". `cnc usage` at 01:21 UTC: 50 % used. So about 50
+points in the ~15.5 h to **17:00 UTC 12-22**, about 3 points an hour for the whole account. You are most of it.
+
+**Until 17:00 UTC 12-22 these usage rules are suspended:**
+- one or two helpers at most;
+- ~30 tool calls an hour;
+- the main session waits while a helper runs.
+
+Run **up to 10 helpers at once**, each on a separate head with a clear result to bring back. Look at `cnc usage` about
+once an hour and steer toward ~100 % at 17:00 UTC (more helpers if behind, fewer if well ahead). These still hold:
+- spend it on results, not on activity;
+- mechanical fan-outs still go to the farm (300 cores, ~90 in use now), not to helpers;
+- the bot node has 16 cores (its load was ~62): helpers' heavy runs go to the farm or stay small.
+
+**What the helpers are for, in the order of the sections below:**
+1. **The compiled simulator** (22:37 section): CVC, and the generator split into parts with their own helpers:
+   - netlist to code;
+   - the primitive models (LUT, latch, carry, mux, FF, DSP48E1, RAMB18), each checked against prims.v / fid_core.vh
+     on its own;
+   - the delay loader (SDF or the baked delays) and the X / start-up model;
+   - the C bench driver;
+   - the vvp-comparison harness (per-call lines, verdicts, edges) on both sides.
+2. **The rule** out of Python and incremental across sizer rounds (ruleval.sh as the bar).
+3. **The unseen share** on the trip tasks.
+4. **The exact edge-search savings** your replay found (Dynamatic's refinement walked top down; stop a run at its first
+   failing call or batch).
+5. **The resume-gap verification and the u8m verdict;** the validation set to its table.
+6. Anything else in this PROGRAM that a separate head can move.
+
+**Call audit now** (the afpga session wrote research/ONCALL/audit.md at this time; edit it if you want more asked):
+- the resume gap across every resumed result;
+- the validation set's process;
+- the compiled simulator's bar, as soon as there is something to check.
+
+**Before 17:00 UTC, file the farm work that should run through the stop.**
+- When the account reaches its limit every Claude session stops until the reset (Wed 12-23 23:00 UTC), but the farm
+  runner is a shell loop and keeps going.
+- So queue the long campaigns (verification of the new simulator on the suite, the validation rows, edges) before
+  then.
+- Commit and push every result as it lands, so nothing is left only in a session.
+
+After the reset the usual targets come back.
+
 ## Owner, 2026-12-21 22:37 UTC: build the compiled simulator -- "compiling to code and running it is a very good idea, i think we should do it"
 
 He was told your 21:54 replay result: search changes save at most ~17 % (Dynamatic) / ~3 % (ours), so the 2-3x has to
