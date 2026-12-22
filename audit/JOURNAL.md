@@ -5835,3 +5835,11 @@ toolchain.sh ok (6e5d224472232d5d). Limit: 4 helpers until 23:00 UTC 12-23 (PROG
 - Helper sw launched (23:1x) on items 4 + 5 (dg_task missing-image change, knobs, chain checks at HEAD, the bar table).
 - 23:1x: rebuilds at HEAD done: nested_loop s3 sdf 986a43fb, single_loop s4 sdf 6917d7ec = the so_ab arm tasks' (11, 8).
   Row 2a final.
+### progress 23:3x
+- sweepA reported (23:3x): 19 places. Checked by me: suite_one.sh:6-7 / 290-297 and auto_size.sh:15 (draws are the
+  gate, rule is not); corner_sdf.py's v = FAST_MIN + b (SLOW_MAX - FAST_MIN) on prjxray DSP_L.sdf's per-bus arcs; p_corner
+  prints SLOW_MAX answers and never compares; suite_v27/83's pc_slowmax.txt (12 / 12 HANG, prepcyc=1, fsm=0); skew.py
+  cand[:4]; trims are rule-decided (auto_size.sh:478-500). CORRECTION of my 23:0x note: AUTO_TRIM does NOT trim by GLS.
+  Rows 0A1-0A8 in REPORT. Evidence audit/t270/sweepA/.
+- Helper hang launched (23:3x): rebuild iterative_sqrt s3 v27 (66b49026), reproduce the SLOW_MAX hang, find its cause;
+  full v28-v30 SLOW_MAX tally.
