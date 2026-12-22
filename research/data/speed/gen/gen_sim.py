@@ -378,7 +378,7 @@ def build(ir, rmon=None):
     DB_RAM = len(D)
     ram_pin, ram_outs, ram_st = [], [], []
     FO_RAM, FO_RMON, FO_RBUSY = 7, 8, 9
-    for r, (name, st, dl, cls, outs) in enumerate(rams):
+    for r, (name, st, dl, cls, outs, pb) in enumerate(rams):
         D.extend(dl)
         flat = []
         for c, nets in enumerate(cls):
@@ -390,26 +390,50 @@ def build(ir, rmon=None):
         ram_outs.append([sid[n] if n else 0xffffffff for n in outs])
         ram_st.append((name, st['IS_CLKARDCLK_INVERTED'], st['IS_ENARDEN_INVERTED'], st['IS_RSTRAMARSTRAM_INVERTED'], st['INIT_A'], st['SRVAL_A']))
         S.append(('ram', ram_st[-1], tuple(tuple(c) for c in cls), tuple(outs)))
+    # ---- stage 5: RAMB18E1 port B (PORTB = 1); a route without one keeps its layout and hash
+    DB_RAMB = len(D)
+    FO_RAMB = 11
+    ramb_idx, ramb_pin, ramb_inv = [], [], []
+    for r, (name, st, dl, cls, outs, pb) in enumerate(rams):
+        if pb is None:
+            ramb_idx.append(255)
+            continue
+        ramb_idx.append(len(ramb_pin))
+        invc, inve, dlb, clsb = pb
+        D.extend(dlb)
+        flat = []
+        for c, nets in enumerate(clsb):
+            for n in nets:
+                flat.append(sid[n] if n else 0xffffffff)
+            for n in dict.fromkeys(x for x in nets if x):
+                fo[n].append((FO_RAMB, r * 8 + c))
+        ramb_pin.append(flat)
+        ramb_inv.append(invc | inve << 1)
+        S.append(('ramb', r, invc, inve, tuple(tuple(c) for c in clsb)))
     # ---- DSP48E1 (ext.dsp_cells: the checked configuration only); 48 specify-path delays per cell
     dsps = ext.dsp_cells(cells)
     DB_DSP = len(D)
     FO_DSP = 10
-    dsp_pin, dsp_outs, dsp_cfg = [], [], []
-    for k, (name, zmux, acasc, dpins, douts, dl) in enumerate(dsps):
+    dsp_pin, dsp_outs, dsp_cfg, dsp_ctlo = [], [], [], []
+    for k, (name, zmux, acasc, dpins, douts, dl, preg) in enumerate(dsps):
         D.extend(dl)
-        dsp_pin.append([sid[n] if n else 0xffffffff for n in dpins])
+        dsp_pin.append([sid[n] if n else 0xffffffff for n in dpins[:233]])
         dsp_outs.append([sid[n] if n else 0xffffffff for n in douts])
-        dsp_cfg.append(zmux | acasc << 4)
+        # bit 5: prims.v's g_reg (stage 5: AREG = BREG = 1 ...), bit 6: PREG
+        # bit 7 (stage 5b): BREG = BCASCREG = 0, b2 = b_used
+        dsp_cfg.append(zmux | acasc << 4 | ((1 << 5 | (preg & 1) << 6 | (preg >> 1 & 1) << 7 | (preg >> 2 & 1) << 8) if preg >= 0 else 0))
+        dsp_ctlo.append(sum(1 << c for c, n in enumerate(dpins[233:]) if not n))     # unconnected CE / RST pins (z)
         for i, n in enumerate(dpins):
             if n:
                 fo[n].append((FO_DSP, k * 256 + i))
-        S.append(('dsp', name, zmux, acasc, tuple(dpins), tuple(douts)))
+        # a combinational cell keeps stage 3's hash term
+        S.append(('dsp', name, zmux, acasc, tuple(dpins[:233]), tuple(douts)) + ((('reg', preg & 1, tuple(dpins[233:])) + (('b0',) if preg >= 0 and preg >> 1 & 1 else ()) + (('bcasc',) if preg >= 0 and preg >> 2 & 1 else ()),) if preg >= 0 else ()))
     # the runtime's ordering argument needs: every input pin a constant or an ICBUF's var (`reg o = 1'bx`, whose
     # time-0 store uses up vvp's needs_init) read by this DSP pin alone; every output driven by the DSP alone
     icset = set(pt['O'] for typ, name, pd, pt, ln in ics)
     cset = {"1'b0", "1'b1"} | set(pt['Y'] for typ, name, pd, pt, ln in by['PSEUDO_VCC'] + by['PSEUDO_GND'])
-    for k, (name, zmux, acasc, dpins, douts, dl) in enumerate(dsps):
-        used = {'ACIN' if acasc else 'A', 'B'} | ({'PCIN'} if zmux else set())
+    for k, (name, zmux, acasc, dpins, douts, dl, preg) in enumerate(dsps):
+        used = {'ACIN' if acasc else 'A', 'BCIN' if preg >= 0 and preg >> 2 & 1 else 'B'} | ({'PCIN'} if zmux else set())
         for i, n in enumerate(dpins):
             if n in cset and ext.DSP_PIN_GROUP[i] in used:
                 # a tie-off on an operand: vvp propagates it in its init phase, gensim at time 0 -- same values, but the
@@ -439,13 +463,13 @@ def build(ir, rmon=None):
         S.append(('host', host))
     h = hashlib.sha256(repr(S).encode()).hexdigest()
     lay = dict(N_IC=len(ics), DB_LUT=DB_LUT, DB_MUX=DB_MUX, DB_C4=DB_C4, DB_FF=DB_FF, DB_LAT=DB_LAT, DB_BUFG=DB_BUFG,
-               DB_OUTQ=DB_OUTQ, DB_RAM=DB_RAM, DB_DSP=DB_DSP, DB_RMON=DB_RMON, N_DLY=len(D))
+               DB_OUTQ=DB_OUTQ, DB_RAM=DB_RAM, DB_RAMB=DB_RAMB, DB_DSP=DB_DSP, DB_RMON=DB_RMON, N_DLY=len(D))
     data = dict(sigs=sigs, fo=fo, sid=sid, ic_in=ic_in, ic_out=ic_out, pins=pins, lut_init=lut_init, lut_out=lut_out,
                 lut_flags=lut_flags, lut_fb=lut_fb, lut_seed=lut_seed, mux_out=mux_out, c4_out=c4_out, c4_used=c4_used,
                 ff_out=ff_out, ff_init=ff_init, ff_srval=ff_srval, ff_async=ff_async, ff_seed=ff_seed, lat_out=lat_out,
                 lat_init=lat_init, lat_srval=lat_srval, lat_ghigh=lat_ghigh, bufg_out=bufg_out, consts=consts,
                 psmap=psmap, model_c=model_c, nm=len(mnames), nn=len(nnames), gs_half0=ir.get('gs_half0') or 0, has_model=has_model, host=host,
-                gs_init=md['init'], ram_pin=ram_pin, ram_outs=ram_outs, ram_st=ram_st, rmon=rmon, dsp_pin=dsp_pin, dsp_outs=dsp_outs, dsp_cfg=dsp_cfg, dm=dm)
+                gs_init=md['init'], ram_pin=ram_pin, ram_outs=ram_outs, ram_st=ram_st, ramb_idx=ramb_idx, ramb_pin=ramb_pin, ramb_inv=ramb_inv, rmon=rmon, dsp_pin=dsp_pin, dsp_outs=dsp_outs, dsp_cfg=dsp_cfg, dsp_ctlo=dsp_ctlo, dm=dm)
     return h, D, lay, data
 
 
@@ -477,7 +501,7 @@ def write_code(h, D, lay, d, outdir):
     if d['host'] == 'dyn38':
         o.append('#define HOST_DYN38 1')
     o.append('#define GS_INIT_T %dULL' % d['gs_init'])
-    o.append('enum { FO_IC = 1, FO_PIN = 2, FO_BUF = 3, FO_MCLK = 4, FO_BCLK = 5, FO_NET = 6, FO_RAM = 7, FO_RMON = 8, FO_RBUSY = 9, FO_DSP = 10 };')
+    o.append('enum { FO_IC = 1, FO_PIN = 2, FO_BUF = 3, FO_MCLK = 4, FO_BCLK = 5, FO_NET = 6, FO_RAM = 7, FO_RMON = 8, FO_RBUSY = 9, FO_DSP = 10, FO_RAMB = 11 };')
     o.append('enum { PT_LUT = 1, PT_MUX = 2, PT_C4 = 3, PT_FF = 4, PT_LAT = 5, PT_BUFG = 6 };')
     o.append('enum { LF_O5 = 1, LF_META = 2 };')
     # fanout CSR; a net's ICBUF threads become ONE FO_NET entry (at the first ICBUF's place): they are woken by the
@@ -582,12 +606,17 @@ def write_code(h, D, lay, d, outdir):
     o.append(arr('ram_inv', 'uint8_t', [r[1] | r[2] << 1 | r[3] << 2 for r in d['ram_st']] or [0]))
     o.append(arr('ram_initv', 'uint32_t', [r[4] for r in d['ram_st']] or [0]))
     o.append(arr('ram_srval', 'uint32_t', [r[5] for r in d['ram_st']] or [0]))
+    o.append('#define N_RAMB %du' % len(d['ramb_pin']))
+    o.append(arr('ramb_idx', 'uint8_t', d['ramb_idx'] or [255]))
+    o.append(arr('ramb_pin', 'uint32_t', [x for r in d['ramb_pin'] for x in r] or [0], fmt='%du'))
+    o.append(arr('ramb_inv', 'uint8_t', d['ramb_inv'] or [0]))
     o.append('static const char *const RAM_NAME[%d] = {%s};' % (max(1, len(d['ram_st'])), ', '.join('"%s"' % r[0] for r in d['ram_st']) or '0'))
     # DSP48E1
     o.append('#define N_DSP %du' % len(d['dsp_pin']))
     o.append(arr('dsp_pin', 'uint32_t', [x for r in d['dsp_pin'] for x in r] or [0], fmt='%du'))
     o.append(arr('dsp_outs', 'uint32_t', [x for r in d['dsp_outs'] for x in r] or [0], fmt='%du'))
-    o.append(arr('dsp_cfg', 'uint8_t', d['dsp_cfg'] or [0]))
+    o.append(arr('dsp_cfg', 'uint16_t', d['dsp_cfg'] or [0]))
+    o.append(arr('dsp_ctlo', 'uint16_t', d['dsp_ctlo'] or [0]))
     # dyn38_mem.v's slices (bench_dyn.c): memref name, slice, RAM, the source lines of its $readmemh / $writememh
     dm = d['dm']
     o.append('#define DM_N %du' % len(dm))

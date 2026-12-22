@@ -1,0 +1,270 @@
+--- a/research/data/speed/gen/README.md
++++ b/research/data/speed/gen/README.md
+@@ -373,3 +373,43 @@
+   it at generate time, loudly. Other rows predicted OK may hide the same.
+ - **META seeds:** 0-3 only. On digitsum only META 0 went to vvp: the generator's META scan at 5375 (m3 FAIL, m2 and
+   m4 PASS) has no vvp reference.
++
++## Stage 5b (2026-12-22 04:0x-04:xx UTC, helper gen_s5): registered DSP48E1 with B unregistered or cascaded
++**Code (on top of Stage 5):** ext.py, gen_sim.py, rt_ext.c; prim/cases_s5.py adds classes dspreg_b0 and dspreg_bcasc.
++
++**Configurations.** share_test_2's Dynamatic route does not have the cells the census predicted from yosys synth. Its
++routed netlist has 9 registered DSP48E1s:
++- 7 of stage 5's configurations;
++- c_000003: AREG = ACASCREG = 1, BREG = BCASCREG = 0, (ZMUX, PREG) = (0, 0);
++- c_000004: the same with (5, 1), BCASC = 1 (B_INPUT = CASCADE). Its BCIN is c_000003's BCOUT through an ICBUF (D = 2).
++
++Now accepted in registered cells, with the same A / P configurations as stage 5:
++- **BREG = BCASCREG = 0:** b2 = b_used directly. A B (or BCIN) pin change propagates at once through the concat to
++  rmb / mult / BCOUT, exactly as a stage 5 b2r change does. The posedge thread's `if (BREG != 0)` skips the B
++  registers, and the time-0 initialiser's b2r = 0 is not read.
++- **BCASC = 1:** b_used = BCIN; B stays a specify source only.
++
++BCASC in combinational cells (our side: gather, memsum) is still refused. Combinational and BREG = BCASCREG = 1 cells
++generate the same hash as before (dsp_cfg widens to uint16_t; the hash term is unchanged).
++
++**Checks against vvp:**
++- **Harness:** dspreg_b0 8/8 and dspreg_bcasc 4/4 SAME. The first is two netlists with BREG = 0 cells. The second is a
++  BREG = 0 cell whose BCOUT feeds a BCASC = 1, BREG = 0 cell, whose BCOUT feeds a BCASC = 1, BREG = 1 cell (476 nets,
++  ~46 k changes, CE / RST driven). Stage 5's dspreg is still 8/8 SAME with this code.
++- **share_test_2 s1** (nextpnr 6e5d224472232d5d, toolchain.sh ok, ANNOTATE_DONE with no SDF warning; bit 7422d6d5):
++  identical (run.log, judge38, 6 dumps) at 8050 m0 PASS, 8025 m0 FAIL (right=2,
++  wrong_array) and 8050 m1 PASS. vvp takes 88-93 s user against ~1 s for the generator.
++- **share_test_2 s2** (bit 11015e66): the same configurations; identical at 7675 m0 PASS and 7650 m0 FAIL (right=2).
++- **The stage 5 references with this code:** identical, with the same hashes. That is dot2 (5 periods), memsum (4)
++  and digitsum (2).
++- **Stage 1-4 regression:** all SAME: fibcall x3, fill x3, loop_path x3, binary_search s1 full judge, horner s2 x8,
++  quadrec s4 x8 full judge.
++
++**Census:** census_s5.py ... 0 1 accepts share_test_2: Dynamatic OK 167 -> 171. The only Dynamatic refusals left are
++image_resize x4 (the WRAP38_PORTB host).
++
++**Not shown:**
++- BCASC in combinational cells;
++- a vvp-graph derivation for BREG = 0 / BCASC (the model is stage 5's b2r path fed from b_used, and only the checks
++  above support it);
++- share_test_2 s3 and s4 (predicted).
+--- a/research/data/speed/gen/census.tsv
++++ b/research/data/speed/gen/census.tsv
+@@ -297,10 +297,10 @@
+ dynamatic	x2	share_test_1	2	front/share_test_1	REFUSED: dyn38_mem.v with memories (gen_sim.py pinned the EMPTY one); DSP48E1 registered (mul_4_stage: ACASCREG,AREG,BCASCREG,BREG,PREG)	REFUSED: DSP48E1 registered (mul_4_stage: ACASCREG,AREG,BCASCREG,BREG,PREG)	OK	mems a[1000]x32/aw10,b[1000]x32/aw10; muli 2 -> DSP48E1 6: 2xZMUX=0/ACASC=0/A1,Ac1,B1,Bc1 2xZMUX=1/ACASC=0/A1,Ac1,B1,Bc1,P1 2xZMUX=5/ACASC=0/A1,Ac1,B1,Bc1	-
+ dynamatic	x2	share_test_1	3	front/share_test_1	REFUSED: dyn38_mem.v with memories (gen_sim.py pinned the EMPTY one); DSP48E1 registered (mul_4_stage: ACASCREG,AREG,BCASCREG,BREG,PREG)	REFUSED: DSP48E1 registered (mul_4_stage: ACASCREG,AREG,BCASCREG,BREG,PREG)	OK	mems a[1000]x32/aw10,b[1000]x32/aw10; muli 2 -> DSP48E1 6: 2xZMUX=0/ACASC=0/A1,Ac1,B1,Bc1 2xZMUX=1/ACASC=0/A1,Ac1,B1,Bc1,P1 2xZMUX=5/ACASC=0/A1,Ac1,B1,Bc1	-
+ dynamatic	x2	share_test_1	4	front/share_test_1	REFUSED: dyn38_mem.v with memories (gen_sim.py pinned the EMPTY one); DSP48E1 registered (mul_4_stage: ACASCREG,AREG,BCASCREG,BREG,PREG)	REFUSED: DSP48E1 registered (mul_4_stage: ACASCREG,AREG,BCASCREG,BREG,PREG)	OK	mems a[1000]x32/aw10,b[1000]x32/aw10; muli 2 -> DSP48E1 6: 2xZMUX=0/ACASC=0/A1,Ac1,B1,Bc1 2xZMUX=1/ACASC=0/A1,Ac1,B1,Bc1,P1 2xZMUX=5/ACASC=0/A1,Ac1,B1,Bc1	-
+-dynamatic	x2	share_test_2	1	front/share_test_2	REFUSED: dyn38_mem.v with memories (gen_sim.py pinned the EMPTY one); DSP48E1 registered (mul_4_stage: ACASCREG,AREG,BCASC,BCASCREG,BREG,PREG)	REFUSED: DSP48E1 registered (mul_4_stage: ACASCREG,AREG,BCASC,BCASCREG,BREG,PREG)	REFUSED: DSP48E1 registered configuration not covered (ZMUX=0/ACASC=0/A1,Ac1 ZMUX=5/ACASC=0/A1,Ac1,P1)	mems a[100]x32/aw7; muli 4 -> DSP48E1 9: 1xZMUX=0/ACASC=0/A1,Ac1 3xZMUX=0/ACASC=0/A1,Ac1,B1,Bc1 1xZMUX=1/ACASC=0/A1,Ac1,B1,Bc1,P1 1xZMUX=5/ACASC=0/A1,Ac1,B1,Bc1 2xZMUX=5/ACASC=0/A1,Ac1,B1,Bc1,P1 1xZMUX=5/ACASC=0/A1,Ac1,P1	-
+-dynamatic	x2	share_test_2	2	front/share_test_2	REFUSED: dyn38_mem.v with memories (gen_sim.py pinned the EMPTY one); DSP48E1 registered (mul_4_stage: ACASCREG,AREG,BCASC,BCASCREG,BREG,PREG)	REFUSED: DSP48E1 registered (mul_4_stage: ACASCREG,AREG,BCASC,BCASCREG,BREG,PREG)	REFUSED: DSP48E1 registered configuration not covered (ZMUX=0/ACASC=0/A1,Ac1 ZMUX=5/ACASC=0/A1,Ac1,P1)	mems a[100]x32/aw7; muli 4 -> DSP48E1 9: 1xZMUX=0/ACASC=0/A1,Ac1 3xZMUX=0/ACASC=0/A1,Ac1,B1,Bc1 1xZMUX=1/ACASC=0/A1,Ac1,B1,Bc1,P1 1xZMUX=5/ACASC=0/A1,Ac1,B1,Bc1 2xZMUX=5/ACASC=0/A1,Ac1,B1,Bc1,P1 1xZMUX=5/ACASC=0/A1,Ac1,P1	-
+-dynamatic	x2	share_test_2	3	front/share_test_2	REFUSED: dyn38_mem.v with memories (gen_sim.py pinned the EMPTY one); DSP48E1 registered (mul_4_stage: ACASCREG,AREG,BCASC,BCASCREG,BREG,PREG)	REFUSED: DSP48E1 registered (mul_4_stage: ACASCREG,AREG,BCASC,BCASCREG,BREG,PREG)	REFUSED: DSP48E1 registered configuration not covered (ZMUX=0/ACASC=0/A1,Ac1 ZMUX=5/ACASC=0/A1,Ac1,P1)	mems a[100]x32/aw7; muli 4 -> DSP48E1 9: 1xZMUX=0/ACASC=0/A1,Ac1 3xZMUX=0/ACASC=0/A1,Ac1,B1,Bc1 1xZMUX=1/ACASC=0/A1,Ac1,B1,Bc1,P1 1xZMUX=5/ACASC=0/A1,Ac1,B1,Bc1 2xZMUX=5/ACASC=0/A1,Ac1,B1,Bc1,P1 1xZMUX=5/ACASC=0/A1,Ac1,P1	-
+-dynamatic	x2	share_test_2	4	front/share_test_2	REFUSED: dyn38_mem.v with memories (gen_sim.py pinned the EMPTY one); DSP48E1 registered (mul_4_stage: ACASCREG,AREG,BCASC,BCASCREG,BREG,PREG)	REFUSED: DSP48E1 registered (mul_4_stage: ACASCREG,AREG,BCASC,BCASCREG,BREG,PREG)	REFUSED: DSP48E1 registered configuration not covered (ZMUX=0/ACASC=0/A1,Ac1 ZMUX=5/ACASC=0/A1,Ac1,P1)	mems a[100]x32/aw7; muli 4 -> DSP48E1 9: 1xZMUX=0/ACASC=0/A1,Ac1 3xZMUX=0/ACASC=0/A1,Ac1,B1,Bc1 1xZMUX=1/ACASC=0/A1,Ac1,B1,Bc1,P1 1xZMUX=5/ACASC=0/A1,Ac1,B1,Bc1 2xZMUX=5/ACASC=0/A1,Ac1,B1,Bc1,P1 1xZMUX=5/ACASC=0/A1,Ac1,P1	-
++dynamatic	x2	share_test_2	1	front/share_test_2	REFUSED: dyn38_mem.v with memories (gen_sim.py pinned the EMPTY one); DSP48E1 registered (mul_4_stage: ACASCREG,AREG,BCASC,BCASCREG,BREG,PREG)	REFUSED: DSP48E1 registered (mul_4_stage: ACASCREG,AREG,BCASC,BCASCREG,BREG,PREG)	OK	mems a[100]x32/aw7; muli 4 -> DSP48E1 9: 1xZMUX=0/ACASC=0/A1,Ac1 3xZMUX=0/ACASC=0/A1,Ac1,B1,Bc1 1xZMUX=1/ACASC=0/A1,Ac1,B1,Bc1,P1 1xZMUX=5/ACASC=0/A1,Ac1,B1,Bc1 2xZMUX=5/ACASC=0/A1,Ac1,B1,Bc1,P1 1xZMUX=5/ACASC=0/A1,Ac1,P1	stage 5b: share_test_2 s1 (BREG=0 + BCASC=1 cells) 8050/8025 m0, 8050 m1
++dynamatic	x2	share_test_2	2	front/share_test_2	REFUSED: dyn38_mem.v with memories (gen_sim.py pinned the EMPTY one); DSP48E1 registered (mul_4_stage: ACASCREG,AREG,BCASC,BCASCREG,BREG,PREG)	REFUSED: DSP48E1 registered (mul_4_stage: ACASCREG,AREG,BCASC,BCASCREG,BREG,PREG)	OK	mems a[100]x32/aw7; muli 4 -> DSP48E1 9: 1xZMUX=0/ACASC=0/A1,Ac1 3xZMUX=0/ACASC=0/A1,Ac1,B1,Bc1 1xZMUX=1/ACASC=0/A1,Ac1,B1,Bc1,P1 1xZMUX=5/ACASC=0/A1,Ac1,B1,Bc1 2xZMUX=5/ACASC=0/A1,Ac1,B1,Bc1,P1 1xZMUX=5/ACASC=0/A1,Ac1,P1	stage 5b: share_test_2 s2 7675/7650 m0
++dynamatic	x2	share_test_2	3	front/share_test_2	REFUSED: dyn38_mem.v with memories (gen_sim.py pinned the EMPTY one); DSP48E1 registered (mul_4_stage: ACASCREG,AREG,BCASC,BCASCREG,BREG,PREG)	REFUSED: DSP48E1 registered (mul_4_stage: ACASCREG,AREG,BCASC,BCASCREG,BREG,PREG)	OK	mems a[100]x32/aw7; muli 4 -> DSP48E1 9: 1xZMUX=0/ACASC=0/A1,Ac1 3xZMUX=0/ACASC=0/A1,Ac1,B1,Bc1 1xZMUX=1/ACASC=0/A1,Ac1,B1,Bc1,P1 1xZMUX=5/ACASC=0/A1,Ac1,B1,Bc1 2xZMUX=5/ACASC=0/A1,Ac1,B1,Bc1,P1 1xZMUX=5/ACASC=0/A1,Ac1,P1	-
++dynamatic	x2	share_test_2	4	front/share_test_2	REFUSED: dyn38_mem.v with memories (gen_sim.py pinned the EMPTY one); DSP48E1 registered (mul_4_stage: ACASCREG,AREG,BCASC,BCASCREG,BREG,PREG)	REFUSED: DSP48E1 registered (mul_4_stage: ACASCREG,AREG,BCASC,BCASCREG,BREG,PREG)	OK	mems a[100]x32/aw7; muli 4 -> DSP48E1 9: 1xZMUX=0/ACASC=0/A1,Ac1 3xZMUX=0/ACASC=0/A1,Ac1,B1,Bc1 1xZMUX=1/ACASC=0/A1,Ac1,B1,Bc1,P1 1xZMUX=5/ACASC=0/A1,Ac1,B1,Bc1 2xZMUX=5/ACASC=0/A1,Ac1,B1,Bc1,P1 1xZMUX=5/ACASC=0/A1,Ac1,P1	-
+ dynamatic	x2	single_loop	1	front/single_loop	REFUSED: dyn38_mem.v with memories (gen_sim.py pinned the EMPTY one); DSP48E1 registered (mul_4_stage: ACASCREG,AREG,BCASCREG,BREG,PREG)	REFUSED: DSP48E1 registered (mul_4_stage: ACASCREG,AREG,BCASCREG,BREG,PREG)	OK	mems a[1000]x32/aw10,b[1000]x32/aw10,c[1000]x32/aw10; muli 1 -> DSP48E1 3: 1xZMUX=0/ACASC=0/A1,Ac1,B1,Bc1 1xZMUX=1/ACASC=0/A1,Ac1,B1,Bc1,P1 1xZMUX=5/ACASC=0/A1,Ac1,B1,Bc1	-
+ dynamatic	x2	single_loop	2	front/single_loop	REFUSED: dyn38_mem.v with memories (gen_sim.py pinned the EMPTY one); DSP48E1 registered (mul_4_stage: ACASCREG,AREG,BCASCREG,BREG,PREG)	REFUSED: DSP48E1 registered (mul_4_stage: ACASCREG,AREG,BCASCREG,BREG,PREG)	OK	mems a[1000]x32/aw10,b[1000]x32/aw10,c[1000]x32/aw10; muli 1 -> DSP48E1 3: 1xZMUX=0/ACASC=0/A1,Ac1,B1,Bc1 1xZMUX=1/ACASC=0/A1,Ac1,B1,Bc1,P1 1xZMUX=5/ACASC=0/A1,Ac1,B1,Bc1	-
+ dynamatic	x2	single_loop	3	front/single_loop	REFUSED: dyn38_mem.v with memories (gen_sim.py pinned the EMPTY one); DSP48E1 registered (mul_4_stage: ACASCREG,AREG,BCASCREG,BREG,PREG)	REFUSED: DSP48E1 registered (mul_4_stage: ACASCREG,AREG,BCASCREG,BREG,PREG)	OK	mems a[1000]x32/aw10,b[1000]x32/aw10,c[1000]x32/aw10; muli 1 -> DSP48E1 3: 1xZMUX=0/ACASC=0/A1,Ac1,B1,Bc1 1xZMUX=1/ACASC=0/A1,Ac1,B1,Bc1,P1 1xZMUX=5/ACASC=0/A1,Ac1,B1,Bc1	-
+--- a/research/data/speed/gen/ext.py
++++ b/research/data/speed/gen/ext.py
+@@ -111,7 +111,7 @@
+ DSP_SINGLE = {'CARRYIN', 'CLK', 'CEA1', 'CEA2', 'CEB1', 'CEB2', 'CEC', 'CEM', 'CEP', 'RSTA', 'RSTB', 'RSTC', 'RSTM', 'RSTP'}
+ DSP_STRUCT_OK = {'ZMUX': {0, 1, 5}, 'ACASC': {0, 1}, 'XMUX': {1}, 'YMUX': {1}, 'ALUMODE': {0}, 'AGATE': {0}, 'CIN': {0},
+                  'MUNK': {0}, 'AREG': {0, 1}, 'ACASCREG': {0, 1}, 'BREG': {0, 1}, 'BCASCREG': {0, 1}, 'CREG': {0}, 'MREG': {0},
+-                 'PREG': {0, 1}, 'ASEL1': {0}, 'BSEL1': {0}, 'CLKINV': {0}, 'DPORT': {0}, 'BCASC': {0}}
++                 'PREG': {0, 1}, 'ASEL1': {0}, 'BSEL1': {0}, 'CLKINV': {0}, 'DPORT': {0}, 'BCASC': {0, 1}}
+ # Stage 5: prims.v's g_reg branch, only the configurations Dynamatic's mul_4_stage maps to (a checked route uses each):
+ # AREG = ACASCREG = BREG = BCASCREG = 1, CREG = MREG = 0, A direct, and (ZMUX, PREG) = (0, 0), (5, 0), (1, 1) or (5, 1)
+ # (the last is the two-cell multiplier of gather / memsum).
+@@ -140,15 +140,18 @@
+                 raise SystemExit('DSP48E1 %s: %s=%d is a configuration no checked route uses: refused' % (name, k, st[k]))
+         regs = (st['AREG'], st['ACASCREG'], st['BREG'], st['BCASCREG'], st['PREG'])
+         reg = any(regs)
+-        if reg and (regs[:4] != (1, 1, 1, 1) or st['ACASC'] or (st['ZMUX'], st['PREG']) not in DSP_REG_OK):
++        # stage 5b: B unregistered (BREG = BCASCREG = 0: share_test_2's cells) with the same A and P configurations
++        if reg and (regs[:4] not in ((1, 1, 1, 1), (1, 1, 0, 0)) or st['ACASC'] or (st['ZMUX'], st['PREG']) not in DSP_REG_OK):
+             raise SystemExit('DSP48E1 %s: registered configuration %s ZMUX=%d ACASC=%d is one no checked route uses: refused'
+                              % (name, dict(zip(('AREG', 'ACASCREG', 'BREG', 'BCASCREG', 'PREG'), regs)), st['ZMUX'], st['ACASC']))
++        if st['BCASC'] and not reg:     # stage 5b: B from BCIN only in the registered model (stage 3's combinational one: no)
++            raise SystemExit('DSP48E1 %s: BCASC=1 is a configuration no checked route uses: refused' % name)
+         if not reg and set(pt) & ctrl:
+             raise SystemExit('DSP48E1 %s: a combinational cell with register controls connected %s' % (name, sorted(set(pt) & ctrl)))
+         dl = [netparse.pval(pd.get(k, '1000')) for k in DSP_DLY]
+         cp = [pt.get(p) for p in DSP_CTRL] if reg else []
+         out.append((name, st['ZMUX'], st['ACASC'], [pt.get(p) for p in pins_in] + cp, [pt.get(p) for p in pins_out], dl,
+-                    st['PREG'] if reg else -1))
++                    (st['PREG'] | (2 if regs[2] == 0 else 0) | (4 if st['BCASC'] else 0)) if reg else -1))   # bit 0 PREG, 1 BREG = 0, 2 BCASC
+     return out
+ 
+ 
+--- a/research/data/speed/gen/gen_sim.py
++++ b/research/data/speed/gen/gen_sim.py
+@@ -420,19 +420,20 @@
+         dsp_pin.append([sid[n] if n else 0xffffffff for n in dpins[:233]])
+         dsp_outs.append([sid[n] if n else 0xffffffff for n in douts])
+         # bit 5: prims.v's g_reg (stage 5: AREG = BREG = 1 ...), bit 6: PREG
+-        dsp_cfg.append(zmux | acasc << 4 | ((1 << 5 | preg << 6) if preg >= 0 else 0))
++        # bit 7 (stage 5b): BREG = BCASCREG = 0, b2 = b_used
++        dsp_cfg.append(zmux | acasc << 4 | ((1 << 5 | (preg & 1) << 6 | (preg >> 1 & 1) << 7 | (preg >> 2 & 1) << 8) if preg >= 0 else 0))
+         dsp_ctlo.append(sum(1 << c for c, n in enumerate(dpins[233:]) if not n))     # unconnected CE / RST pins (z)
+         for i, n in enumerate(dpins):
+             if n:
+                 fo[n].append((FO_DSP, k * 256 + i))
+         # a combinational cell keeps stage 3's hash term
+-        S.append(('dsp', name, zmux, acasc, tuple(dpins[:233]), tuple(douts)) + ((('reg', preg, tuple(dpins[233:])),) if preg >= 0 else ()))
++        S.append(('dsp', name, zmux, acasc, tuple(dpins[:233]), tuple(douts)) + ((('reg', preg & 1, tuple(dpins[233:])) + (('b0',) if preg >= 0 and preg >> 1 & 1 else ()) + (('bcasc',) if preg >= 0 and preg >> 2 & 1 else ()),) if preg >= 0 else ()))
+     # the runtime's ordering argument needs: every input pin a constant or an ICBUF's var (`reg o = 1'bx`, whose
+     # time-0 store uses up vvp's needs_init) read by this DSP pin alone; every output driven by the DSP alone
+     icset = set(pt['O'] for typ, name, pd, pt, ln in ics)
+     cset = {"1'b0", "1'b1"} | set(pt['Y'] for typ, name, pd, pt, ln in by['PSEUDO_VCC'] + by['PSEUDO_GND'])
+     for k, (name, zmux, acasc, dpins, douts, dl, preg) in enumerate(dsps):
+-        used = {'ACIN' if acasc else 'A', 'B'} | ({'PCIN'} if zmux else set())
++        used = {'ACIN' if acasc else 'A', 'BCIN' if preg >= 0 and preg >> 2 & 1 else 'B'} | ({'PCIN'} if zmux else set())
+         for i, n in enumerate(dpins):
+             if n in cset and ext.DSP_PIN_GROUP[i] in used:
+                 # a tie-off on an operand: vvp propagates it in its init phase, gensim at time 0 -- same values, but the
+@@ -614,7 +615,7 @@
+     o.append('#define N_DSP %du' % len(d['dsp_pin']))
+     o.append(arr('dsp_pin', 'uint32_t', [x for r in d['dsp_pin'] for x in r] or [0], fmt='%du'))
+     o.append(arr('dsp_outs', 'uint32_t', [x for r in d['dsp_outs'] for x in r] or [0], fmt='%du'))
+-    o.append(arr('dsp_cfg', 'uint8_t', d['dsp_cfg'] or [0]))
++    o.append(arr('dsp_cfg', 'uint16_t', d['dsp_cfg'] or [0]))
+     o.append(arr('dsp_ctlo', 'uint16_t', d['dsp_ctlo'] or [0]))
+     # dyn38_mem.v's slices (bench_dyn.c): memref name, slice, RAM, the source lines of its $readmemh / $writememh
+     dm = d['dm']
+--- a/research/data/speed/gen/rt_ext.c
++++ b/research/data/speed/gen/rt_ext.c
+@@ -422,6 +422,8 @@
+ enum { DP_MA = 144, DP_M42 = 145, DP_PCLO = 146, DP_PCHI = 147 };
+ #define DSP_REGF 0x20      // dsp_cfg: prims.v's g_reg branch (stage 5)
+ #define DSP_PREGF 0x40     // dsp_cfg: PREG = 1
++#define DSP_B0F 0x80       // dsp_cfg: BREG = BCASCREG = 0 (stage 5b): b2 = b_used, no B register
++#define DSP_BCASCF 0x100   // dsp_cfg: BCASC = 1 (stage 5b, registered cells only): b_used = BCIN
+ enum { RN_BASE = 160, RN_RMA = 160, RN_M42, RN_XOR1, RN_XOR2, RN_ANDXZ, RN_OR1, RN_OR2, RN_CYP, RN_PCHI, RN_PCLO,
+        RN_TANY, RN_TPOS, RN_NA2, RN_NB2, RN_NP, RN_NQ };
+ typedef struct { uint64_t v, x; } w64;   // per bit: v = code & 1, x = code >> 1 (V0 (0,0) V1 (1,0) VX (0,1) VZ (1,1))
+@@ -679,7 +681,11 @@
+     switch (g) {
+     case DG_A: w64s(&d->ain, bit, v); break;          // a_used: read by the always block only
+     case DG_ACIN: w64s(&d->acin, bit, v); break;
+-    case DG_B: w64s(&d->b, bit, v); break;            // b_used: likewise
++    case DG_B: case DG_BCIN:                         // b_used (B, or BCIN with BCASC = 1; the other is a path source only):
++        if ((g == DG_BCIN) != !!(dsp_cfg[k] & DSP_BCASCF)) break;   // read by the always block, or with BREG = 0
++        w64s(&d->b, bit, v);                                         // (stage 5b) b2 itself: concat -> b_used -> b2
++        if (dsp_cfg[k] & DSP_B0F) rg_set_b2r(k, wm(d->b, M64(18)));   // -> rmb -> mult propagate at once
++        break;
+     case DG_PCIN:
+         w64s(&d->pcin, bit, v);
+         if (zm == 1) { r->zr = d->pcin; rg_zi(k); }
+@@ -725,7 +731,8 @@
+             n_rg_edge++;
+             if (r->ctl[CT_RSTA] == V1) { r->n_a2 = (w64){0, 0}; rg_nba(k, 0, RN_NA2); }
+             else if (r->ctl[CT_CEA2] == V1) { r->n_a2 = wm(d->ain, M64(30)); rg_nba(k, 0, RN_NA2); }
+-            if (r->ctl[CT_RSTB] == V1) { r->n_b2 = (w64){0, 0}; rg_nba(k, 1, RN_NB2); }
++            if (dsp_cfg[k] & DSP_B0F) {}                 // BREG = 0: `if (BREG != 0)` skips the B registers
++            else if (r->ctl[CT_RSTB] == V1) { r->n_b2 = (w64){0, 0}; rg_nba(k, 1, RN_NB2); }
+             else if (r->ctl[CT_CEB2] == V1) { r->n_b2 = wm(d->b, M64(18)); rg_nba(k, 1, RN_NB2); }
+             if (dsp_cfg[k] & DSP_PREGF) {
+                 if (r->ctl[CT_RSTP] == V1) { r->n_p = (w64){0, 0}; rg_nba(k, 2, RN_NP); }
+@@ -762,7 +769,7 @@
+     for (uint32_t k = 0; k < N_DSP; k++) {
+         if (!(dsp_cfg[k] & DSP_REGF)) continue;
+         rg_set_a2r(k, (w64){0, 0});
+-        rg_set_b2r(k, (w64){0, 0});
++        if (!(dsp_cfg[k] & DSP_B0F)) rg_set_b2r(k, (w64){0, 0});   // BREG = 0: b2 is b_used, not the register b2r
+         rg_set_pr(k, (w64){0, 0});
+     }
+ }
+--- a/research/data/speed/gen/prim/cases_s5.py
++++ b/research/data/speed/gen/prim/cases_s5.py
+@@ -9,12 +9,16 @@
+ CTRL = ['CEA1', 'CEA2', 'CEB1', 'CEB2', 'CEP', 'RSTA', 'RSTB', 'RSTP']
+ 
+ 
+-def dsp_reg_cell(nl, zmux, preg, a_src, b_src, clk, ctl, pcin_src=None, tclk=TCLK, dshift=0, a_ic=None):
++def dsp_reg_cell(nl, zmux, preg, a_src, b_src, clk, ctl, pcin_src=None, tclk=TCLK, dshift=0, a_ic=None, breg=1, bcasc=0,
++                 bcin_src=None, bcout=False):
+     """a registered DSP48E1 (AREG = ACASCREG = BREG = BCASCREG = 1); ctl: pin -> source net (CEP / RSTP only if preg)"""
+-    outs = {g: [nl.n() for _ in range(w)] for g, w in (('P', 48), ('PCOUT', 48), ('ACOUT', 30))}
++    outs = {g: [nl.n() for _ in range(w)] for g, w in (('P', 48), ('PCOUT', 48), ('ACOUT', 30)) + ((('BCOUT', 18),) if bcout else ())}
+     params = [('ZMUX', zmux), ('ACASC', 0), ('XMUX', 1), ('YMUX', 1), ('ALUMODE', 0), ('AGATE', 0), ('CIN', 0), ('MUNK', 0),
+-              ('AREG', 1), ('ACASCREG', 1), ('BREG', 1), ('BCASCREG', 1), ('CREG', 0), ('MREG', 0), ('PREG', preg),
+-              ('ASEL1', 0), ('BSEL1', 0), ('CLKINV', 0)] + [(k, v + dshift) for k, v in sorted(DSP_T.items())] + sorted(tclk.items())
++              ('AREG', 1), ('ACASCREG', 1), ('BREG', breg), ('BCASCREG', breg), ('CREG', 0), ('MREG', 0), ('PREG', preg),
++              ('ASEL1', 0), ('BSEL1', 0), ('CLKINV', 0)] + ([('BCASC', 1)] if bcasc else []) + \
++             [(k, v + dshift) for k, v in sorted(DSP_T.items())] + sorted(tclk.items()) + \
++             ([('TB_BCOUT', 777 + dshift), ('TCLK_BCOUT', 905 + dshift), ('TBCIN_BCOUT', 333 + dshift)] if bcout else []) + \
++             ([('TBCIN_P', 1111 + dshift), ('TBCIN_PCOUT', 1173 + dshift), ('TBCIN_BCOUT', 333 + dshift)] if bcasc and not bcout else [])
+     pt = []
+     for g, w in DSP_GR:
+         for i in range(w):
+@@ -30,21 +34,24 @@
+             else:
+                 s = nl.ic(nl.ngnd, 200)
+             pt.append('.%s(%s)' % (p, s))
++    if bcasc:
++        for i in range(18):
++            pt.append('.BCIN%d(%s)' % (i, nl.ic(bcin_src[i], 2 + i % 3)))
+     pt.append('.CLK(%s)' % nl.ic(clk, 300))
+     for p in CTRL:
+         if p in ('CEP', 'RSTP') and not preg:
+             continue
+         pt.append('.%s(%s)' % (p, nl.ic(ctl[p], 120 + CTRL.index(p))))
+-    for g in ('P', 'PCOUT', 'ACOUT'):
++    for g in ('P', 'PCOUT', 'ACOUT') + (('BCOUT',) if bcout else ()):
+         for i, n in enumerate(outs[g]):
+             pt.append('.%s%d(%s)' % (g, i, n))
+     nl.raw('  DSP48E1_DSP48E1 #(%s) %s (%s);' % (', '.join('.%s(%s)' % kv for kv in params), nl.name(), ', '.join(pt)))
+     return outs
+ 
+ 
+-def c_dspreg():
++def c_dspreg(nets=(('dspreg_z0_z5_z1p', [(0, 0), (5, 0), (1, 1)], 1), ('dspreg_z0_z5p', [(0, 0), (5, 1)], 1)), cls='dspreg'):
+     out = []
+-    for nm, cfgs in (('dspreg_z0_z5_z1p', [(0, 0), (5, 0), (1, 1)]), ('dspreg_z0_z5p', [(0, 0), (5, 1)])):
++    for nm, cfgs, breg in nets:
+         nl = NL()
+         A = [nl.ch(4 + i) for i in range(30)]
+         B = [nl.ch(34 + i) for i in range(18)]
+@@ -52,10 +59,12 @@
+         C = {p: nl.ch(53 + k) for k, p in enumerate(CTRL)}
+         prev = None
+         cells = []
+-        for k, (z, p) in enumerate(cfgs):
++        for k, cf in enumerate(cfgs):
++            z, p = cf[:2]; br, bc, bo = cf[2:] if len(cf) > 2 else (breg, 0, False)
+             # cell 0: A[0] reaches the DSP in exactly the clock's ICBUF delay (same-ps races with the clock edge)
+             d = dsp_reg_cell(nl, z, p, A, B, CK, C, pcin_src=prev['PCOUT'] if prev else None, dshift=7 * k,
+-                             a_ic=(lambda i: 300 if i == 0 else 300 + 3 * i))
++                             a_ic=(lambda i: 300 if i == 0 else 300 + 3 * i), breg=br, bcasc=bc,
++                             bcin_src=prev['BCOUT'] if bc else None, bcout=bo)
+             cells.append(d); prev = d
+         nl.obuf(prev['P'][47], 10)
+         chA = list(range(4, 34)); chB = list(range(34, 52)); chC = {p: 53 + k for k, p in enumerate(CTRL)}
+@@ -96,7 +105,7 @@
+                 st.s(tc + 1200, 52, 1 - ck); ck = 1 - ck
+                 t += 3200
+             stims.append(('rand%d' % seed, st.ev, t // 1000 + 8, []))
+-        out.append(('dspreg', nm, nl, stims))
++        out.append((cls, nm, nl, stims))
+     return out
+ 
+ 
+@@ -207,3 +216,21 @@
+ 
+ 
+ cases.ALL['ramb18b_nc'] = c_ramb_nc
++
++
++# stage 5b: share_test_2's cells -- B unregistered (BREG = BCASCREG = 0), A registered, (ZMUX, PREG) = (0, 0) and (5, 1)
++def c_dspreg_b0():
++    return c_dspreg(nets=(('dspreg_b0_z0_z5p', [(0, 0), (5, 1)], 0), ('dspreg_b0_z0_z5_z1p', [(0, 0), (5, 0), (1, 1)], 0)),
++                    cls='dspreg_b0')
++
++
++cases.ALL['dspreg_b0'] = c_dspreg_b0
++
++
++# stage 5b: the B cascade of share_test_2 -- a BREG = 0 cell's BCOUT into a BCASC = 1 cell's BCIN (through an ICBUF), and
++# that cell's BCOUT into a BREG = 1 BCASC = 1 cell: (ZMUX, PREG, BREG, BCASC, BCOUT used)
++def c_dspreg_bcasc():
++    return c_dspreg(nets=(('dspreg_bcasc', [(0, 0, 0, 0, True), (5, 1, 0, 1, True), (5, 0, 1, 1, False)], 0),), cls='dspreg_bcasc')
++
++
++cases.ALL['dspreg_bcasc'] = c_dspreg_bcasc

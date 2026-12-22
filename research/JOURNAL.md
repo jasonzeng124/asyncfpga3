@@ -20504,3 +20504,18 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   ruleval_inc_request_NOT_FILED.sh.
 - Side finding for the rule's next speed-up: the longest walks cost 8x their shortest twins (226 vs 28 ms) because the
   loop re-expands pins; that, not cross-round reuse, is where the base run's time goes every round.
+### progress 04:35 (speed item: **generator stage 5 + 5b APPLIED (helper gen_s5) -- registered DSP48E1 and B-cascade in registered cells closed: byte-identical to vvp on rebuilt Dynamatic routes; RAMB18 port B modelled, opt-in GENSIM_PORTB=1 until a second route agrees**; research/data/speed/gen/ + stage5/)
+- Applied: gen_s5.patch, prim/runall_s5.patch + prim/cases_s5.py, gen_s5b.patch; the tree equals the helper's 5b copies
+  byte for byte. Dynamatic routes rebuilt with 6e5d224472232d5d (toolchain.sh ok, ANNOTATE_DONE, 0 SDF warnings).
+- Registered DSP: dot2 s1 identical at 5 periods (PASS and FAIL), memsum s1 (ZMUX 5 + PREG) 4 periods, digitsum s1 2
+  (vvp ~1000 CPU-s a period, the generator 5.7 s); a whole-run net trace on dot2 (11072 nets, 2.67 M changes)
+  identical; a netlist edit (one DSP's TCLK_P to 20000 ps) flips vvp to FAIL and the generator follows; harness 8 / 8.
+  5b: share_test_2 s1 / s2 identical at PASS and FAIL periods; harness 12 / 12.
+- Port B: harness 10 / 10, our fill x2 s1 (2 port-B RAMs) run.log identical, a setup-time edit control matched; one
+  route, one draw: opt-in until a second route.
+- Regression on the final code: fibcall x3, fill x3, loop_path x3, binary_search s1 full judge, horner s2 x8, quadrec
+  s4 x8 SAME. Census: Dynamatic routes accepted 88 -> 171 (left: image_resize x4, the WRAP38_PORTB host); ours 139
+  (our 8 combinational-BCASC routes still refused).
+- Not shown: CE / RST (RST tied low on the routes), same-ps DSP event order (a swapped-order defect is caught by
+  nothing), port B beyond one route, 5b on gen_prim's stack. gen_prim's fixes conflict in two hunks with stage 5:
+  stage5/combo/ has them hand-resolved in both orders; gen_prim's combined patch (due 05:00) lands on top of this.

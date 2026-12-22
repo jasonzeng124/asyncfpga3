@@ -245,3 +245,171 @@ GENSIM_ICFWD (compile-time) restores stage 3's order.
 - parity versus reverse order shown on one route and the toy only;
 - META seeds beyond 0-2. Edge38's full definition (its META seeds and STA columns) was not run; only the deciding pair
   of a META-0 sweep was.
+
+## Stage 5 (2026-12-22 02:xx-04:xx UTC, helper gen_s5): registered DSP48E1, RAMB18 port B
+**Code:** ext.py (dsp_cells, ram_cells), gen_sim.py, rt.c, rt_ext.c (rg_*: registered DSP48E1; ramb_*: RAMB18 port B);
+new stage5/ (the iverilog 12 toys behind each ordering rule, and vvpgraph.py) and prim/cases_s5.py (classes dspreg,
+ramb18b, ramb18b_nc for gen_prim's primitive harness, prim/). census.tsv gains a with_gen_s5 column.
+
+**Registered DSP48E1 (prims.v's g_reg branch).** Accepted: AREG = ACASCREG = BREG = BCASCREG = 1, CREG = MREG = 0,
+A from A (ACASC 0), and (ZMUX, PREG) one of (0,0), (5,0), (1,1), (5,1). Those are all the configurations
+Dynamatic's mul_4_stage produces in the census, except share_test_2's cells with BREG = 0 (still refused). Anything
+else registered, and a combinational cell with CE / RST pins connected, is refused. The model is read off the vvp
+code iverilog 12 compiles prims.v to (stage5/dsp_t1.v, dsp_t3.v, dsp_t4.v; vvpgraph.py lists each functor's fanout
+in vvp's order):
+- the clock: `always @(clk_i) clk_q <= clk_i` plus the posedge thread; an edge counts only if clk_q === 0 and
+  clk_i === 1. The posedge thread does the NBAs of a1r, a2r, b1r, b2r and pr, each gated by its CE, with RST first.
+- an initialiser thread sets every register to 0 at time 0.
+- the datapath after the registers is stage 3's functor graph. Which functors propagate at once (BUFZ, concat,
+  extend, mult, sum) and which defer one ACTIVE event (.part, AND / OR / XOR / MUXZ) is as in stage 3. The fanout
+  order of each register and functor follows vvp's link order: postponed links in file order, then parse-time links
+  in reverse file order.
+- the output modpaths: CLK is a source, CE / RST are not. nextpnr writes no DSP arcs for registered cells, so every
+  T* is prims.v's nominal 1000 ps.
+- two NBAs to one register in one time step stop the run (exit 5). No run hit this.
+
+**RAMB18 port B (prims.v's `portb` generate block, PORTB = 1: bd_mem2p's write-only port B).** It consists of:
+- the @(clkb) edge block (windows, collision with port A's last access, the write);
+- the @(addrb) / @(dinb) / @(web) / @(enb) hold blocks;
+- port A's collision block `always @(clk)`.
+
+clkb and enb go through `PIN ^ IS_..._INVERTED` and are evaluated one ACTIVE event late, like gen_prim's bug 1.
+
+Two vvp behaviours of prims.v, both reproduced:
+- **The port-A-side collision check is blind on even wakes.** iverilog merges the collision block's @(clk) and
+  port A's @(clk) into one event whose wait list reverses on each wake (stage 4's ICBUF rule):
+  - on the 1st, 3rd, ... wake the collision block runs first;
+  - on the 2nd, 4th, ... port A's block runs first and has already set ckp, so the check (ckp == 0) cannot fire.
+
+  A clock that starts x -> 0 makes every rising edge an even wake. In vvp such a design never reports a port A
+  access after a port B write. stage5/ramb_order.v reports it on an odd wake; stage5/ramb_order0.v is silent on an
+  even one.
+- **viol's 4-character class name truncates "ADDRB" to "DDRB"** (stage5/ramb_ddrb.v). The generator prints the same.
+
+**Port B is opt-in: GENSIM_PORTB=1.** Without it, ext.py refuses a PORTB = 1 cell as before. The model has been
+compared with vvp on the primitive harness and on one routed design (our fill x2 s1, below), not yet on a second.
+
+**Checks against vvp (Dynamatic; build38 + gls38 seed 1, rebuilt for this, nextpnr 6e5d224472232d5d, toolchain.sh
+ok, ANNOTATE_DONE with no SDF warning).** "Identical" means run.log, judge38 output and every memory dump are
+byte-identical. Periods come from a generator sweep (25 ps steps) at the lowest PASS and the first FAIL; the
+expected values are judge38's, from the kernels' C.
+
+| route | registered DSPs | sdf md5 | identical at |
+|---|---|---|---|
+| dot2 s1 (bit 49d51c03) | 3, (0,0) (5,0) (1,1) | 443c3c395c5a | 12000 m0 PASS; 6475 m0 PASS; 6450 m0 FAIL right=7; 6475 m2 FAIL; 6450 m1 FAIL right=6 |
+| memsum s1 (bit 801831ae) | 2, (0,0) (5,1) | a634c7dab2fb | 6825 m0 PASS; 6825 m2 PASS; 6800 m0 FAIL right=1; 6825 m3 FAIL right=1 |
+| digitsum s1 (bit 6ea06ce3) | 3, (0,0) (5,0) (1,1) | 1a70b898f646 | 5375 m0 PASS 18/18; 5350 m0 FAIL right=17 (no memory to dump) |
+
+- **Whole-run net trace (cmp_trace.py), dot2 at 6450 m0 (FAIL), 0-10.28 us:** 11072 nets and 2670690 changes,
+  identical. Per cell, the DSP outputs change 1288-1710 times (P / PCOUT) and 570-706 times (ACOUT).
+- **Negative control, netlist edit:** dot2 with c_000005's TCLK_P 1000 -> 20000 and vvp recompiled. vvp FAILs
+  right=2 at 6475 m0 and 12000 m0, where the unedited route PASSes 8/8. The generator built from the edited netlist
+  is identical to vvp at both periods.
+- **Port B on a route: our fill x2 s1** (2 RAMB18 with PORTB = 1, bd_mem2p).
+  - Build: rebuilt for this with board_rebuild, nextpnr 8eb763d9512916cd, toolchain.sh ok; route SDF 0caa7db2, bit
+    0f66005d.
+  - GLS env: flow/mkenv.sh at draw:1 (bench_gate's build half; xray.sdf md5 b88ef61e0755).
+  - Run: bench_gate's vvp command (+FCLK_PS=12000 +MODE=1 +NRUNS=2 +MEMDUMP=1). vvp's run.log (5 batches with their
+    memory dumps, BENCHSUMMARY hang=0) is byte-identical to the generator's built with GENSIM_PORTB=1. vvp takes
+    116 s user, the generator 1.1 s.
+  - Netlist-edit control: both cells' TSU_DIB -> 20000 ps, run_nc.vvp compiled as build_ps.sh compiles. vvp prints
+    156 `RAMB18 SETUP VIOLATION ... DIB` lines, a bench_gate FAIL, which differs from the unedited run. The generator
+    built from the edited netlist is identical to vvp.
+  - The parity-reversed defect is not caught on this route: the unedited run is identical with it.
+- **CPU per period:** vvp 13-40 s user against ~0.2 s for the generator on dot2 and memsum; on digitsum (53563 nets)
+  vvp takes 1000-1041 s user against 5.7 s.
+
+**Primitive harness (gen_prim's prim/, vvp against the generator, every net at the end of every time step plus the
+printed lines):**
+- dspreg: 8/8 SAME. Two netlists cover the four configurations between them, cascaded: (0,0) (5,0) (1,1) with 440
+  nets, and (0,0) (5,1) with 314 nets. Each runs 4 random stimuli driving CLK, CE and RST; 23-37 k changes.
+- ramb18b: 10/10 SAME (GENSIM_PORTB=1). Two netlists (plain, and clkb / enb inverted) x walks and random stimuli.
+  These exercise 6-12 collisions from each side, 38 port B window violations, and clock lines.
+- Negative control, netlist edit (ramb18b_nc: THD_WEB 2000, TSU_ADDRB 1600): the generator equals vvp 5/5, and the
+  walks' changes differ from the unedited run (1921 -> 1689, 2224 -> 1684).
+- Negative controls, model defects (generator copies):
+
+  | defect | caught by the harness | caught by the routes |
+  |---|---|---|
+  | port B wake parity reversed | both walks (19 nets differ); not the random stimuli | no: fill x2 s1 identical |
+  | CEA2 ignored | dspreg 8/8 DIFF | no: dot2 identical at 6475 and 12000 |
+  | one functor's fanout order swapped (mult) | no: 8/8 SAME | no: dot2 identical |
+
+  DSP functor order within one time step is not observable at the end-of-step granularity of either check.
+
+**Regression with the final code** (against the stage 1-4 vvp references): all SAME. That is fibcall s1 at 6880 m0,
+6855 m0 and 6880 m1 (run.log + judge38); fill s1 at 9605 m0, 9580 m0 and 9580 m2, and loop_path s1 at 9930 m0, 9905 m0
+and 9905 m1 (run.log, judge38, dumps); binary_search s1's full judge; horner s2 x8 ship; quadrec s4 x8's full judge.
+
+**With gen_prim's patches on top:** HEAD + this + fix_vvp_functor_order + fix_collapse_default_off. Two hunks of
+fix_vvp_functor_order conflict textually; resolved by hand:
+- port B's clock wake goes in ram_in_now, so it follows port A's deferred clk XOR (both blocks wait on the post-XOR clk);
+- the K_RAMX / K_MUXF / K_C4N dispatch lines sit after K_RAMB.
+
+fix_icbuf_wake_order is not needed: stage 4's net_run parity is the same rule. On the combined code:
+- dot2 (5 periods) and memsum (4) are identical to vvp;
+- the harness classes dspreg, ramb18b, ramb18 and dsp48e1 are all SAME; the 2 dsp48e1 cases that are refused by
+  design (ZMUX 3; PREG alone) are still refused.
+
+**Census (census.tsv with_gen_s5; predictions from the stage 4 artefacts, except the routes above):**
+| side | OK | refused |
+|---|---|---|
+| ours | 139 (unchanged) | 28 RAMB18 PORTB=1 (modelled, opt-in: GENSIM_PORTB=1 accepts them; fill s1 checked); 8 DSP48E1 BCASC=1 |
+| Dynamatic | 167 (was 88) | 4 share_test_2 (registered cells with AREG/ACASCREG only, BREG = 0, at ZMUX 0 and 5 + PREG); 4 image_resize (the WRAP38_PORTB host) |
+
+The 79 newly accepted Dynamatic routes are the mul_4_stage kernels (83 refused before, minus share_test_2's 4).
+
+**Still missing / not shown:**
+- **Port B on a second route.** Only fill x2 s1 was checked: one route, one draw, a PASS run plus the TSU_DIB
+  control. No META > 0 and no collisions on a route. Port B stays opt-in until a second route agrees.
+- **BCASC** (ours: gather, memsum x2; 8 routes): not started.
+- **Dynamatic's WRAP38_PORTB host** (4 routes) and **share_test_2's BREG = 0 cells** (4 routes): still refused.
+- **CE and RST:** on the routes, RST is tied to ground. CE is a LUT output, but on dot2 at 6450 c_000003's CE
+  drops only 6 times in the whole run, and the CEA2-ignored defect changes no result there. Only the harness drives
+  both hard.
+- **Functor order inside a time step:** invisible to every check here (the order-swap control is not caught).
+- **Census rows:** predictions, except dot2, memsum and digitsum s1. The Dynamatic evidence strings do not record
+  BCASC. share_test_2's routed netlist has a BCASC = 1 cell that the census does not show, and this stage refuses
+  it at generate time, loudly. Other rows predicted OK may hide the same.
+- **META seeds:** 0-3 only. On digitsum only META 0 went to vvp: the generator's META scan at 5375 (m3 FAIL, m2 and
+  m4 PASS) has no vvp reference.
+
+## Stage 5b (2026-12-22 04:0x-04:xx UTC, helper gen_s5): registered DSP48E1 with B unregistered or cascaded
+**Code (on top of Stage 5):** ext.py, gen_sim.py, rt_ext.c; prim/cases_s5.py adds classes dspreg_b0 and dspreg_bcasc.
+
+**Configurations.** share_test_2's Dynamatic route does not have the cells the census predicted from yosys synth. Its
+routed netlist has 9 registered DSP48E1s:
+- 7 of stage 5's configurations;
+- c_000003: AREG = ACASCREG = 1, BREG = BCASCREG = 0, (ZMUX, PREG) = (0, 0);
+- c_000004: the same with (5, 1), BCASC = 1 (B_INPUT = CASCADE). Its BCIN is c_000003's BCOUT through an ICBUF (D = 2).
+
+Now accepted in registered cells, with the same A / P configurations as stage 5:
+- **BREG = BCASCREG = 0:** b2 = b_used directly. A B (or BCIN) pin change propagates at once through the concat to
+  rmb / mult / BCOUT, exactly as a stage 5 b2r change does. The posedge thread's `if (BREG != 0)` skips the B
+  registers, and the time-0 initialiser's b2r = 0 is not read.
+- **BCASC = 1:** b_used = BCIN; B stays a specify source only.
+
+BCASC in combinational cells (our side: gather, memsum) is still refused. Combinational and BREG = BCASCREG = 1 cells
+generate the same hash as before (dsp_cfg widens to uint16_t; the hash term is unchanged).
+
+**Checks against vvp:**
+- **Harness:** dspreg_b0 8/8 and dspreg_bcasc 4/4 SAME. The first is two netlists with BREG = 0 cells. The second is a
+  BREG = 0 cell whose BCOUT feeds a BCASC = 1, BREG = 0 cell, whose BCOUT feeds a BCASC = 1, BREG = 1 cell (476 nets,
+  ~46 k changes, CE / RST driven). Stage 5's dspreg is still 8/8 SAME with this code.
+- **share_test_2 s1** (nextpnr 6e5d224472232d5d, toolchain.sh ok, ANNOTATE_DONE with no SDF warning; bit 7422d6d5):
+  identical (run.log, judge38, 6 dumps) at 8050 m0 PASS, 8025 m0 FAIL (right=2,
+  wrong_array) and 8050 m1 PASS. vvp takes 88-93 s user against ~1 s for the generator.
+- **share_test_2 s2** (bit 11015e66): the same configurations; identical at 7675 m0 PASS and 7650 m0 FAIL (right=2).
+- **The stage 5 references with this code:** identical, with the same hashes. That is dot2 (5 periods), memsum (4)
+  and digitsum (2).
+- **Stage 1-4 regression:** all SAME: fibcall x3, fill x3, loop_path x3, binary_search s1 full judge, horner s2 x8,
+  quadrec s4 x8 full judge.
+
+**Census:** census_s5.py ... 0 1 accepts share_test_2: Dynamatic OK 167 -> 171. The only Dynamatic refusals left are
+image_resize x4 (the WRAP38_PORTB host).
+
+**Not shown:**
+- BCASC in combinational cells;
+- a vvp-graph derivation for BREG = 0 / BCASC (the model is stage 5's b2r path fed from b_used, and only the checks
+  above support it);
+- share_test_2 s3 and s4 (predicted).

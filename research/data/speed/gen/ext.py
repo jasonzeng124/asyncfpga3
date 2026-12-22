@@ -13,6 +13,11 @@ RAM_CLS = [['CLKARDCLK'], ['ADDRARDADDR%d' % i for i in range(14)],
            ['DIADI%d' % i for i in range(16)] + ['DIPADIP0', 'DIPADIP1'], ['WEA%d' % i for i in range(4)],
            ['ENARDEN'], ['RSTRAMARSTRAM']]          # clk addr din we en rst (bit 0 first)
 RAM_OUT = ['DOADO%d' % i for i in range(16)] + ['DOPADOP0', 'DOPADOP1']
+# stage 5: port B (PORTB = 1, bd_mem2p's write-only port B): clkb addrb dinb web enb (bit 0 first), and its 8 windows
+RAM_CLS_B = [['CLKBWRCLK'], ['ADDRBWRADDR%d' % i for i in range(14)], ['DIBDI%d' % i for i in range(16)] + ['DIPBDIP0', 'DIPBDIP1'],
+             ['WEBWE%d' % i for i in range(4)], ['ENBWREN']]
+RAM_DLY_B = [('TSU_ADDRB', 0), ('THD_ADDRB', 0), ('TSU_DIB', 0), ('THD_DIB', 0), ('TSU_WEB', 0), ('THD_WEB', 0), ('TSU_ENB', 0),
+             ('THD_ENB', 0)]
 RAM_PORTB = {'CLKBWRCLK', 'ENBWREN'} | {'WEBWE%d' % i for i in range(4)} | {'ADDRBWRADDR%d' % i for i in range(14)} | \
     {'DIBDI%d' % i for i in range(16)} | {'DIPBDIP0', 'DIPBDIP1'}
 
@@ -28,12 +33,21 @@ def ram_cells(cells):
         if bad or set(pt) - known_pins:
             raise SystemExit('RAMB18 %s: parameters / ports not covered %s %s' % (name, sorted(bad), sorted(set(pt) - known_pins)))
         st = {k: netparse.pval(pd.get(k, v)) for k, v in RAM_STRUCT.items()}
-        if st['PORTB']:
-            raise SystemExit('RAMB18 %s: PORTB = 1 (the write-only port B) is not covered' % name)
         dl = [netparse.pval(pd.get(k, str(v))) for k, v in RAM_DLY]
         cls = [[pt.get(p) for p in c] for c in RAM_CLS]
         outs = [pt.get(p) for p in RAM_OUT]
-        out.append((name, st, dl, cls, outs))
+        pb = None
+        if st['PORTB']:
+            # stage 5: the model equals vvp on the primitive harness (prim/cases_s5.py ramb18b) and on ONE routed design
+            # (our fill x2 s1, plus a netlist-edit control there); opt-in until a second route agrees (README Stage 5)
+            if os.environ.get('GENSIM_PORTB') != '1':
+                raise SystemExit('RAMB18 %s: PORTB = 1 is modelled but checked against vvp on one route only: refused '
+                                 '(GENSIM_PORTB=1 accepts it)' % name)
+            pb = (netparse.pval(pd.get('IS_CLKBWRCLK_INVERTED', "1'b0")), netparse.pval(pd.get('IS_ENBWREN_INVERTED', "1'b0")),
+                  [netparse.pval(pd.get(k, str(v))) for k, v in RAM_DLY_B], [[pt.get(p) for p in c] for c in RAM_CLS_B])
+        elif set(pt) & RAM_PORTB:
+            raise SystemExit('RAMB18 %s: PORTB = 0 with port B pins connected' % name)
+        out.append((name, st, dl, cls, outs, pb))
     return out
 
 
@@ -96,11 +110,16 @@ DSP_IN = [('A', 30), ('ACIN', 30), ('B', 18), ('C', 48), ('PCIN', 48), ('OPMODE'
 DSP_OUT = [('P', 48), ('PCOUT', 48), ('ACOUT', 30), ('BCOUT', 18)]
 DSP_SINGLE = {'CARRYIN', 'CLK', 'CEA1', 'CEA2', 'CEB1', 'CEB2', 'CEC', 'CEM', 'CEP', 'RSTA', 'RSTB', 'RSTC', 'RSTM', 'RSTP'}
 DSP_STRUCT_OK = {'ZMUX': {0, 1, 5}, 'ACASC': {0, 1}, 'XMUX': {1}, 'YMUX': {1}, 'ALUMODE': {0}, 'AGATE': {0}, 'CIN': {0},
-                 'MUNK': {0}, 'AREG': {0}, 'ACASCREG': {0}, 'BREG': {0}, 'BCASCREG': {0}, 'CREG': {0}, 'MREG': {0},
-                 'PREG': {0}, 'ASEL1': {0}, 'BSEL1': {0}, 'CLKINV': {0}, 'DPORT': {0}, 'BCASC': {0}}
+                 'MUNK': {0}, 'AREG': {0, 1}, 'ACASCREG': {0, 1}, 'BREG': {0, 1}, 'BCASCREG': {0, 1}, 'CREG': {0}, 'MREG': {0},
+                 'PREG': {0, 1}, 'ASEL1': {0}, 'BSEL1': {0}, 'CLKINV': {0}, 'DPORT': {0}, 'BCASC': {0, 1}}
+# Stage 5: prims.v's g_reg branch, only the configurations Dynamatic's mul_4_stage maps to (a checked route uses each):
+# AREG = ACASCREG = BREG = BCASCREG = 1, CREG = MREG = 0, A direct, and (ZMUX, PREG) = (0, 0), (5, 0), (1, 1) or (5, 1)
+# (the last is the two-cell multiplier of gather / memsum).
+DSP_REG_OK = {(0, 0), (5, 0), (1, 1), (5, 1)}
+DSP_CTRL = ['CEA1', 'CEA2', 'CEB1', 'CEB2', 'CEC', 'CEM', 'CEP', 'RSTA', 'RSTB', 'RSTC', 'RSTM', 'RSTP']
 DSP_DEF = {'ZMUX': 0, 'ACASC': 0, 'XMUX': 1, 'YMUX': 1}
 DSP_DLY = ['T%s_%s' % (g, o) for g, _ in DSP_IN for o, _ in DSP_OUT]     # group-major, prims.v's specify names
-DSP_PIN_GROUP = [g for g, w in DSP_IN for i in range(w)]                   # flat input pin index -> group
+DSP_PIN_GROUP = [g for g, w in DSP_IN for i in range(w)] + ['CTRL'] * 12    # flat input pin index -> group (233.. = DSP_CTRL)
 
 
 def dsp_cells(cells):
@@ -119,8 +138,20 @@ def dsp_cells(cells):
         for k, ok in DSP_STRUCT_OK.items():
             if st[k] not in ok:
                 raise SystemExit('DSP48E1 %s: %s=%d is a configuration no checked route uses: refused' % (name, k, st[k]))
+        regs = (st['AREG'], st['ACASCREG'], st['BREG'], st['BCASCREG'], st['PREG'])
+        reg = any(regs)
+        # stage 5b: B unregistered (BREG = BCASCREG = 0: share_test_2's cells) with the same A and P configurations
+        if reg and (regs[:4] not in ((1, 1, 1, 1), (1, 1, 0, 0)) or st['ACASC'] or (st['ZMUX'], st['PREG']) not in DSP_REG_OK):
+            raise SystemExit('DSP48E1 %s: registered configuration %s ZMUX=%d ACASC=%d is one no checked route uses: refused'
+                             % (name, dict(zip(('AREG', 'ACASCREG', 'BREG', 'BCASCREG', 'PREG'), regs)), st['ZMUX'], st['ACASC']))
+        if st['BCASC'] and not reg:     # stage 5b: B from BCIN only in the registered model (stage 3's combinational one: no)
+            raise SystemExit('DSP48E1 %s: BCASC=1 is a configuration no checked route uses: refused' % name)
+        if not reg and set(pt) & ctrl:
+            raise SystemExit('DSP48E1 %s: a combinational cell with register controls connected %s' % (name, sorted(set(pt) & ctrl)))
         dl = [netparse.pval(pd.get(k, '1000')) for k in DSP_DLY]
-        out.append((name, st['ZMUX'], st['ACASC'], [pt.get(p) for p in pins_in], [pt.get(p) for p in pins_out], dl))
+        cp = [pt.get(p) for p in DSP_CTRL] if reg else []
+        out.append((name, st['ZMUX'], st['ACASC'], [pt.get(p) for p in pins_in] + cp, [pt.get(p) for p in pins_out], dl,
+                    (st['PREG'] | (2 if regs[2] == 0 else 0) | (4 if st['BCASC'] else 0)) if reg else -1))   # bit 0 PREG, 1 BREG = 0, 2 BCASC
     return out
 
 
