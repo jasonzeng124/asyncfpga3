@@ -21179,3 +21179,15 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
     no MISSING row now.
   - table_v30best: fold64 1.744, geomean 0.840 -> 0.841. table_v29s: 0.856 -> 0.857.
 - u8m now waits only for our local quadrec s4 x8 edge (d7 / d8 rungs; the task's 24 h timeout is ~15:40).
+
+### progress 12:41 (CORRECTION: our local quadrec s4 x8 edge hit its 24 h limit at 10:43 UTC, not ~15:40; d7 and d8 HANG; d6 being confirmed at META 1/2)
+- The task started 2026-12-21T10:43:07Z, so its 24 h limit fell at 10:43 UTC today. My ~15:40 in the 10:4x entries was
+  wrong. results.txt has an empty line for it.
+- State at the kill: ship, ke, ke1 and d1-d6 PASS at META 0. d7 and d8 were partway through META 0, and each run.log
+  shows batches 1 and 2 HANG (completed 1/2 and 0/2; fsm not done) and batches 0, 3, 4, 5 DONE. Their verdict files
+  are empty because the judge was killed before batches 6-9.
+  A HANG batch fails the bench's verdict, so the first failure is d7. The formal verdict line is missing; that is said
+  wherever this edge is quoted.
+- Finishing what edge_task.sh does next (/tmp/bot/scripts/qfinish.sh): d6 at META 1 and META 2, at the task's checkout
+  e4d77653bd, GATE_TBATCH 36384 ns, corner meas, the same margin_gate.sh (vvp; d6 META 0 took ~2 h 10 min). If both
+  pass, EDGE = d6 (lat 2472 ns per call set; ship 2676), FIRST_FAIL = d7, and u8m's last pair is in.
