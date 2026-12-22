@@ -20942,3 +20942,22 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   bakes the delays with gen.py instead.
 - Landing order once gensuite_a is submitted: gen_s6 + gen_dyn_* (one commit), then gen_x7's fix if any, then the
   switch when the campaigns are SAME and no AUTO_CKPT flow is in flight (switch/README.md checklist).
+
+### progress 10:25 (v31prep helper DONE: **the v31 re-timing campaign (v30 + M3 + ffm) is ready to file at ffm's adoption**; research/data/v31/, requests NOT filed)
+- Emission over 172 fixtures, all suite and validation sets plus the 10 memo-rewrite MLIRs: 51 change, 78 unchanged,
+  43 refused by every tree (none new). The re-time covers 21 of the 37 (84 rows) and 8 of the 21 (32 rows).
+- ffm_ab2's arm already emits v31's netlist on 47 / 51, so its routes serve as v31 builds: 11 of the 37 and 4 of the
+  21 at 4 seeds. Neither mt_ab's nor ffm_ab2's arm is v31 for test_memory_10 / 18, since both M3 and ffm move them.
+  Missing: 14 kernels x 4 seeds = 56 builds.
+- Requests (drafts in research/data/v31/requests_NOT_FILED/): builds v31b_long (20 x 2 cores, 720 min) and
+  v31b_short (36 x 2, 370); edge stage e1 on ffm_ab2's routes (56 specs made, 4 more once edn_fir lands); edge stage
+  e2 on the v31b routes (specs made when the builds land). Totals 172 tasks. One body for build + edge was rejected:
+  ns_search's 5.1 h build plus up to 11 h of edge is over the 720-min cap.
+- Checks: dry runs with the step stubbed pick the right fixture / form / cache / vectors / checkout. Negatives (v30+M3
+  bdc, v30+ffm bdc, a wrong expected md5) all FLOW-FAIL. assemble_v31.sh reproduces table_v30s / best and table_vals /
+  best line for line on v30's rows, and a perturbed row makes all four differ. Two real rebuilds at a stand-in v31 head
+  reproduced the spec sdf (test_memory_12 s1, fill s1; npnr_a18 8eb763d9512916cd).
+- Before filing: land ffm, rerun v31_check at the real head, set the PREDICTION (draft: 37 0.829 -> 0.82-0.84; the
+  21 not re-scored) and <ADOPTION COMMIT>. ffm_ab2 is at 81 / 85; edn_fir's 4 arm tasks are at 4.5 h, and history
+  says they land between ~11:00 and 15:00. Correction from the helper: the headline is table_v30s (form-matched)
+  0.829; table_v30best is 0.840.
