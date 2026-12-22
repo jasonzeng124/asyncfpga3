@@ -20628,3 +20628,4 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   were overwritten with cloud/fixtures/frontend's and test_memory_12's with the validation x2 fixture. Checked now:
   build/frontend = cloud/fixtures on all 111 but test_memory_12 (+ 14 validation-only kernels); git status clean. That is
   the refreshed state (and test_memory_12 as suitejoin.patch makes it), so no local run read a stale fixture from it.
+### progress 04:48 (helpers: **ifab launched** (the if-conversion A/B: body regenerating fixtures with step 4f in a committed private worktree, PREDICTION first, one task run locally as the farm would; prepared, not filed). Running 3 (gen_prim, divack, ifab); the 4th slot waits for gen_prim, then the generator's coverage gaps (the run-time x refusal, port B on a second route, combinational BCASC). usage 66 % at 04:42, ~2.8 points / h to 100 % at 17:00.)
