@@ -4,6 +4,14 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **22:33 UTC 12-22: the bar for the C++ rule is now outcomes, not bytes** (PROGRAM 22:25, afpga relay 22:38).
+  - Same proposals up to sub-ps noise. A line may come out one element shorter only within ~1 ps of an element
+    boundary; where real margin is at stake, take the longer.
+  - Negative controls must fail on a one-element error.
+  - Both helpers were told: M1 compares arcs numerically (max |diff|, count over 0.5 / 1 ps); rulemap ranks hazards by
+    outcome risk and may propose equivalent algorithms.
+  - Also: a21's toolchain.sh fingerprint went to research (ff1ad5b7dc). research landed the eventgraph marker fix
+    (de717a2057). I am re-running countloop s4 (cw8) locally to confirm it (scratch/cyc/egfix.sh, runs/egfix).
 - **22:23 UTC 12-22: NEW LEAD (PROGRAM 22:20): the sizing rule in C++ inside nextpnr, at least 10x per round.**
   - First plan and three asks are in FOR-RESEARCH (22:23). Milestones M1-M6; the bar is byte-identical proposals on
     research's corpus.
