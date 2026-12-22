@@ -21016,3 +21016,17 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   in vvp for 11.75 h (state R, ~10 h CPU each), so they are probably hanging circuits running to their batch limits.
   The task's 24 h timeout is at ~15:40 UTC. If it ends without an edge, quadrec s4 has no pair and rule (2) leaves it
   out.
+
+### progress 10:37 (two helpers launched: prefetch (valslow2's F1 for ns_search as a frontend IR rewrite) and dynrepin (re-pin the Dynamatic farm bodies so the switch reaches them); 7 run)
+- prefetch: a one-stage loop-load prefetch. Trip l loads a[f(l+1)] guarded by the loop's own bound and carries it
+  in a phi, so no out-of-range load and sequential semantics are kept. It builds the rewrite, scans the 125 kernels,
+  regenerates fixtures, runs RTL with a negative control, pilots ns_search s1 with a PREDICTION first, writes the
+  formal question and an A/B with same-checkout controls. If the trip stays serial, it says why. Report by 15:30.
+- dynrepin: the Dynamatic farm bodies are pinned to 8acc13adfc's dyn38, so the switch does not reach them. It
+  prepares re-pinned bodies at the switched tree and shows the same results as the farm on 3 routes (x2, x4, a
+  resumed search) with a negative control. Report by 15:30.
+- ASK OWNER (M5, the bench's per-call cost), stronger now: valslow2 measured crcu8's kernel window as 2.5x FASTER
+  than Dynamatic's, yet the table says 1.230 because 41.5 of its 60 ns per call are the bench (36 ns fixed plus the
+  12 ns clock round-up). My recommendation is unchanged: (b), a GLS kernel-window column beside today's figure with
+  the next GLS version.
+- Running: gen_vcd, rule_dict, ackscan, trace37, gen_x7, prefetch, dynrepin.
