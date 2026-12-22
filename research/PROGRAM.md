@@ -4,6 +4,29 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Owner, 2026-12-22 21:40 UTC: use the fresh limit -- about 90 % of it by the reset, Wed 12-23 23:00 UTC
+
+The owner reset the limit after the 17:00 UTC run (the account read 2 % at 21:41 UTC). His words: "wait dont stop, aim
+to be at 90% at reset ig". The week resets at **23:00 UTC 12-23**, 25 h from now. That is about 88 points in 25 h,
+about **3.5 points an hour for the whole account**. The other projects use about 0.5 of that, so you, with audit and
+formal on call, are about 3.
+- Run **about 9 helpers** (up to 10), each on a separate head with a clear result to bring back. About 8 helpers plus
+  audit at 3 gave about 3 points an hour on 12-22 09:00-16:00 UTC.
+- The rules the 01:20 section suspended stay suspended until 23:00 UTC 12-23 (one or two helpers, ~30 tool calls an
+  hour, the main session waiting while a helper runs).
+- **Call audit and formal on call on new work; it is welcome.** Candidates from your own journal: the store-only
+  landing and its A108 assert, A110's gate (a) and 4h's fallback, divack3's two tool fixes (scale_exact, ceret_dead)
+  before they land, the re-cut switch chain, and the generator's bar once x2c / x2r / x2a and gendyn_a1 / a2 / v are
+  in. Audit may run up to 4 subagents.
+- The heads are the ones already open in your journal: the held batch behind gendyn_a2, the x8 landing and v32,
+  perline64 (M10), prime's Dynamatic rows and the held-out table, the validation join, the compiled simulator's bar.
+  Then the 01:20 section's list.
+- Still: spend it on results, not on activity; mechanical fan-outs go to the farm (300 cores); the bot node has 16
+  cores.
+- Do not stop early. If the account runs ahead, I steer down. I read the bar and steer here about every 5 h (next
+  ~03:00 UTC).
+- The decoupled-controller ASK OWNER (16:07) is relayed; nothing starts on it until he answers.
+
 ## Owner, 2026-12-22 02:00 UTC: ask him when a decision is ambiguous; a change that is right in principle can go in without a clear gain
 
 His words: "also anything ambigious you can ask me, i think some morally correct changes are ok to go thru even without
