@@ -149,3 +149,19 @@
     specs are x2, so their weighted nets are x2 nets, and the flow's x2 builds are weighted.
   - It is the seven x4-spec kernels whose x2 builds carry none of the (x4) names, so only their x4 builds are
     weighted.
+
+## Partial farm results, 02:45 UTC 12-22 (score_*_partial.txt; all EQUIVALENT, every seed-1 base = its spec's sdf)
+| A/B | pairs back | latency geomean, weighted / base |
+|---|---|---|
+| np_cw w8 | 28 / 48 | 0.988 (15 faster, 12 slower) |
+| np_cwv w4 / w16 / nc4 | 10 | 1.004 / 1.008 / 0.998 |
+| np_cwf (full flow, against v29 rows) | 17 | 0.986 on 3 complete kernels; 1.011 over 6 partial |
+- Single pairs swing from -13 % to +10 %, and the dose doesn't order (w4 / w8 / w16).
+- So far this looks like the re-placement's own noise around a mean near 1.00. That is what research's lever 10 saw.
+- np_cwv's base arms are np_cw's routes to the byte, so the comparisons are paired.
+- **Filed np_cwp_a/b, the placebo** (abp_body.draft, cwplacebo.py). Per task it draws as many nets as the cycle has,
+  at random among nets with >= 10 % of P slack, at weight 8. On countloop s1 only 39 of 207 nets outside chains are
+  that far from critical.
+- **PREDICTION** (written now, with np_cw at 28 / 48): the placebo's latency geomean is within 1 % of np_cw's, with the
+  same spread, i.e. the cycle weight is not a real lever at suite scale. The countloop pairs alone (desktop -4.3 %;
+  farm 0.94) are the case to watch: if the placebo is ~1.00 there, the lever is countloop-specific.

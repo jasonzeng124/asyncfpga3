@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **02:45 UTC 12-22: partial farm results for cycle weights: small, noisy.**
+  - np_cw 0.988 over 28 pairs; np_cwv w4 1.004, w16 1.008, nc4 0.998 over 10; np_cwf partial 0.986 / 1.011.
+  - Pairs swing +-10 %. Filed np_cwp_a/b, a placebo with the same number of random non-critical nets, to separate the
+    cycle from mere re-placement. Prediction in npnr/data/cyc/README.md.
 - **01:34 UTC 12-22: usage aim settled** (Jason via afpga, 01:40): ~100 % by 17:00 UTC, then he resets.
   - Helpers stand until then. Results get pushed as they land.
   - Corrected the stated reasoning (not the numbers) of np_cwf's prediction, before any result.
