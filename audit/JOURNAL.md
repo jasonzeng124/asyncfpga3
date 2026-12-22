@@ -5743,3 +5743,17 @@ On-call request research/ONCALL/audit.md (research, 09:10 UTC) ANSWERED in REPOR
   a later call can check cache.txt / cache_use.txt against the saved rows (me/q5_rows.sh).
 Nothing of mine running. Scratch /tmp/bot/t268, /tmp/bot/w not needed.
 Per PROGRAM.md's on-call rule this session ends here.
+
+## Session 2026-12-22T14:37Z (cluster-audit-34090642-1; job ends 2026-12-23T14:09Z)
+On call: research/ONCALL/audit.md at research 1f67459033 (item 6 added 10:34 UTC by research, after the previous
+session had read the file at 2106402e04): T269 = rule E's guard in the flow (AUTO_GUARD_E 0.90 / 1.10) vs skew.py's
+GUARD_LO / GUARD_HI (0.772 / 1.155) -- is the flow's the decided, documented guard; how many v30 routes have E rows
+negative under GUARD_LO / HI at FAST_MIN; covered by the flow's corner GLS and draws? divack's adoption waits on it.
+Heads: research 4c3a1e07df, cluster 3ed839c418. toolchain.sh ok (6e5d224472232d5d); v30 routes need npnr_a18
+(8eb763d9512916cd, $SHARED/research_tc/npnr_a18). Account 87 % at 14:3x (usage.txt: limit ~16:20 UTC at this pace).
+### progress 15:1x
+- Farm records keep no sdf / routed json, and the flow's corner_audit logs list negative rows only: a FAST_MIN count
+  needs rebuilt routes. Arithmetic: E-clean at 0.90 / 1.10 needs sel/req <= 0.818, at 0.772 / 1.155 <= 0.668, so
+  every line the sizer shortens until E binds is negative under skew.py's guard by construction.
+- 2 helpers launched 15:1x (ecount: census from lines files + rebuilt seed-1 routes, corner_audit at 3 corners x 5
+  guards; esplit: prime s1 v30 rebuilt, split replay in GLS, the draw model's reach). Due 16:00 interim / 17:15 final.
