@@ -20655,3 +20655,15 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   research/data/memtree/local_task1/. PREDICTION (memtree README, 04:10, before any pilot): 0.95 per kernel, nothing
   lost. M2 (test_memory_12) held: one pilot at 1.143; formal A104's guard to be checked first.
 ### progress 05:10 (farm: **ffm_ab2 submitted** at 8b5a9d81c4 (the memory fast-fall A/B, 85 tasks); the withdrawn ffm_ab, which files before it by name, was passed over -- its status.txt still says "waiting" from 02:30 -- so removing a waiting request's file withdraws it, and its stale status is to be ignored)
+### progress 05:12 (speed item, the owner's bar: **gensuite_a / b / c / v filed** -- the generator (9ec2733f40: stage 5 + 5b + gen_prim's order fixes, via gen_flow's gensim.sh at -O1) against the farm's stored vvp outputs on 197 v30 routes: every judged run's run.log / BENCHRES / verdict, the edge recomputed, every-net traces on 1-2 rungs a route; SAME / DIFFERS / NO-CHECK)
+- Local task as the farm runs it (part a task 86, dot2 s4 x2: 2 RAMB18 + a DSP48E1; fresh worktree at 9ec2733f40,
+  build/frontend from cloud/fixtures as the farm README says): SAME (5 / 5 runs, the edge, 2 / 2 traces on every net),
+  772 s wall (its farm edge task 930 s). time: a 600, b / c / v 720. PREDICTION: SAME everywhere but the x routes; no
+  DIFFERS. LOCAL CHECK lines carry the sha256 of the 7 generator files + gen_flow's patch (suite/gen_sha256.txt).
+- Known NO-CHECKs inside the filed parts: 43 routes whose reference has a run with an x output (the generator refuses
+  it at bench.c:251, the DONE / HANG merge; their other runs are still compared): gensuite_x.sh (43 tasks) is prepared,
+  held for gen_s6. Held from the campaign: 36 census-refused routes (28 port B, 8 B-cascade on gather / memsum).
+- **Rule until the four parts are "submitted": no generator change lands** (the bodies use the generator at the commit
+  they check out, so a later commit would be checked instead of 9ec2733f40; gen_s6's patches wait).
+- ESTIMATE 170-430 core-h. With racefind_v1 / ruleval_v3 / ruleval_v8 these wait in file-name order behind the 250-task
+  account limit; gensuite_* files first.

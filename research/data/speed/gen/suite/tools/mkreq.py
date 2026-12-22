@@ -15,20 +15,21 @@ def wrap(s):
 COMMON = ("Task i = route i of part {P} in research/data/speed/gen/suite/routes.tsv (mkroutes.py at this commit; the "
   "longest edge task first). Body research/data/speed/gen/suite/gs_task.sh (its header says each step): the route rebuilt "
   "as edge_task.sh does (sdf md5 = the spec's, else NO-CHECK REBUILD-FAILED); {RUNGS}; the GLS environment as "
-  "margin_gate.sh meas builds it, without iverilog; gen_sim.py + gcc -O2, one binary per generated code; every judged "
+  "margin_gate.sh meas builds it, without iverilog; gen_flow's gensim.sh build (gen_sim.py, then gcc -O1 once per "
+  "structure hash + code key; GENSIM-REFUSED exit 3 = that rung NO-CHECK); every judged "
   "(rung, META) run with bench_gate.sh's plusargs (TBATCH as edge_task.sh sets it); the verdict by bench_gate.sh's own "
   "code, kept as edge_task.sh keeps it (the last line of stdout + stderr: 52 reference verdicts are bench_gate's "
   "ValueError on an x output); the edge replayed from the generator's verdicts (edge_from.py) against the reference's; "
   "a FRESH vvp net-trace window (3 us, the depth-1 nets of tb_ps.dut, cmp_trace.py) on ship and on the first failing "
-  "rung, compared twice: the binary as the runs used it on the cell-output n nets (its collapsed ICBUF wire nets keep "
-  "no values) and the same binary with -faithful on every net. "
+  "rung, compared on every scalar net with the binary as the runs used it (the generator's default is -faithful at this "
+  "commit; with a collapse default gs_task.sh compares the n nets and adds a -faithful run). "
   "{CMP} Status per route: SAME (every compared run, the edge and both traces the same, nothing unchecked) / DIFFERS "
   "(anything compared differs) / NO-CHECK (the reason quoted; a generator refusal as it printed it). Routes that "
-  "research/data/speed/gen/census.tsv says the generator refuses are not filed (routes.tsv part R: 28 RAMB18 PORTB=1, "
-  "8 DSP48E1 BCASC=1 at this commit; mkroutes.py moves them back when the census changes). Known refusal at run "
+  "research/data/speed/gen/census.tsv says the generator refuses are not filed (routes.tsv part R: 28 RAMB18 PORTB=1 -- "
+  "stage 5 models it only behind GENSIM_PORTB=1, checked on fill x2 s1 -- and 8 DSP48E1 BCASC=1 at this commit; mkroutes.py moves them back when the census changes). Known refusal at run "
   "time, not in the census: an x in the bench's DONE / HANG string merge "
   "(lfsrfind s1's d4, whose reference verdict is bench_gate's ValueError on an x output; 43 of the filed routes have such a run, "
-  "most at the first failing rung, which the edge needs). gcc on the farm: /usr/bin/gcc 13.3.0 "
+  "most at the first failing rung, which the edge needs; routes_x.tsv lists them for gensuite_x.sh). gcc on the farm: /usr/bin/gcc 13.3.0 "
   "(results/np_np_probe_walkc/1/summary.txt; oracle_mem.sh compiles there too), the bot node's version; the generated "
   "code needs libc and libm only. TC = $SHARED/research_tc/npnr_a18 (nextpnr 8eb763d9512916cd), as every reference edge.")
 PART = {
@@ -70,6 +71,24 @@ if [ -f $V/vec/$K.hex ]; then
 fi
 '''),
 }
+# part x: the routes the run-time x refusal leaves NO-CHECK (routes_x.tsv beside routes.tsv), each run as its own part
+import os
+_rx = os.path.join(os.path.dirname(routes), 'routes_x.tsv')
+if os.path.exists(_rx):
+    n['x'] = sum(1 for l in open(_rx) if l.strip() and not l.startswith('#'))
+    PART['x'] = dict(mem='32G', what="the filed routes whose reference has a judged run with an x output "
+      "(research/data/speed/gen/suite/routes_x.tsv: 27 of part a, 1 of b, 6 of c, 9 of v), which gensuite_a / b / c / v can "
+      "only call NO-CHECK while the generator refuses such a run (bench.c: 'bs[1] is x: the DONE/HANG string merge is not "
+      "covered', exit 4). NOT TO BE FILED until the generator covers that case. Task i = line i of routes_x.tsv, run "
+      "exactly as its own part runs it (part v's fixture prelude, part c's GS_LADDER=1); mem 32G for the b / c routes",
+      rungs="the rungs as the route's own part makes them", cmp="Compared as the route's own part compares.",
+      env='env $XENV ', pre='if [ "$PART" = v ]; then\n' + PART['v']['pre'] + 'fi\n')
+XHEAD = '''NAME=gensuite_x; TASK_X=$TASK
+IFS=$'\\t' read -r XI PART TASK XK XS XF XR < <(awk -F'\\t' -v t="$TASK_X" '!/^#/ && $1 == t' research/data/speed/gen/suite/routes_x.tsv)
+[ -n "${PART:-}" ] || { echo "status=NO-CHECK reason=no-route-$TASK_X-in-routes_x.tsv" > "$OUT/result.txt"; exit 0; }
+echo "gensuite_x task $TASK_X = part $PART task $TASK ($XK s$XS $XF; the reference's x-output runs: $XR)" > "$OUT/x.txt"
+XENV=; [ "$PART" = c ] && XENV="GS_LADDER=1 OE_J=${JOBS:-2} CA_JOBS=${JOBS:-2}"
+'''
 BODY = r'''set -uo pipefail
 PART={P}; NAME=gensuite_$PART
 IFS=$'\t' read -r N PT K S F SPEC REF SRC TCS GSS RN < <(grep -v '^#' research/data/speed/gen/suite/routes.tsv | awk -F'\t' -v p="$PART" -v t="$TASK" '$2 == p && $1 == t')
@@ -116,5 +135,8 @@ for p, d in PART.items():
     hdr.append(wrap('LOCAL CHECK: ' + ns['LOCAL']))
     hdr.append(wrap('PREDICTION (written before filing): ' + ns['PRED'][p]))
     body = BODY.format(P=p, PRE=d['pre'], ENV=d['env'])
+    if p == 'x':
+        assert body.count('PART=x; NAME=gensuite_$PART\n') == 1
+        body = body.replace('PART=x; NAME=gensuite_$PART\n', XHEAD)
     open('%s/gensuite_%s.sh' % (reqdir, p), 'w').write('\n'.join(hdr) + '\n' + body)
     print('gensuite_%s.sh: %d tasks, mem %s, time %d' % (p, n[p], d['mem'], ns['TIME'][p]))

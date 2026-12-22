@@ -11,47 +11,58 @@
 # research/data/speed/gen/suite/routes.tsv (mkroutes.py at this commit; the longest edge task first). Body
 # research/data/speed/gen/suite/gs_task.sh (its header says each step): the route rebuilt as edge_task.sh does (sdf md5
 # = the spec's, else NO-CHECK REBUILD-FAILED); each judged rung's bits by mkrung.sh from the reference's trims (fasm md5
-# = the reference's); the GLS environment as margin_gate.sh meas builds it, without iverilog; gen_sim.py + gcc -O2, one
-# binary per generated code; every judged (rung, META) run with bench_gate.sh's plusargs (TBATCH as edge_task.sh sets
-# it); the verdict by bench_gate.sh's own code, kept as edge_task.sh keeps it (the last line of stdout + stderr: 52
-# reference verdicts are bench_gate's ValueError on an x output); the edge replayed from the generator's verdicts
-# (edge_from.py) against the reference's; a FRESH vvp net-trace window (3 us, the depth-1 nets of tb_ps.dut,
-# cmp_trace.py) on ship and on the first failing rung, compared twice: the binary as the runs used it on the cell-output
-# n nets (its collapsed ICBUF wire nets keep no values) and the same binary with -faithful on every net. Compared as in
-# gensuite_a.sh (research/data/speed/gen/suite/ref/val_K_sS_FORM.ref). vvp does not run the searches again. Status per
-# route: SAME (every compared run, the edge and both traces the same, nothing unchecked) / DIFFERS (anything compared
-# differs) / NO-CHECK (the reason quoted; a generator refusal as it printed it). Routes that
-# research/data/speed/gen/census.tsv says the generator refuses are not filed (routes.tsv part R: 28 RAMB18 PORTB=1, 8
-# DSP48E1 BCASC=1 at this commit; mkroutes.py moves them back when the census changes). Known refusal at run time, not
-# in the census: an x in the bench's DONE / HANG string merge (lfsrfind s1's d4, whose reference verdict is bench_gate's
-# ValueError on an x output; 43 of the filed routes have such a run, most at the first failing rung, which the edge
-# needs). gcc on the farm: /usr/bin/gcc 13.3.0 (results/np_np_probe_walkc/1/summary.txt; oracle_mem.sh compiles there
-# too), the bot node's version; the generated code needs libc and libm only. TC = $SHARED/research_tc/npnr_a18 (nextpnr
-# 8eb763d9512916cd), as every reference edge.
+# = the reference's); the GLS environment as margin_gate.sh meas builds it, without iverilog; gen_flow's gensim.sh build
+# (gen_sim.py, then gcc -O1 once per structure hash + code key; GENSIM-REFUSED exit 3 = that rung NO-CHECK); every
+# judged (rung, META) run with bench_gate.sh's plusargs (TBATCH as edge_task.sh sets it); the verdict by bench_gate.sh's
+# own code, kept as edge_task.sh keeps it (the last line of stdout + stderr: 52 reference verdicts are bench_gate's
+# ValueError on an x output); the edge replayed from the generator's verdicts (edge_from.py) against the reference's; a
+# FRESH vvp net-trace window (3 us, the depth-1 nets of tb_ps.dut, cmp_trace.py) on ship and on the first failing rung,
+# compared on every scalar net with the binary as the runs used it (the generator's default is -faithful at this commit;
+# with a collapse default gs_task.sh compares the n nets and adds a -faithful run). Compared as in gensuite_a.sh
+# (research/data/speed/gen/suite/ref/val_K_sS_FORM.ref). vvp does not run the searches again. Status per route: SAME
+# (every compared run, the edge and both traces the same, nothing unchecked) / DIFFERS (anything compared differs) / NO-
+# CHECK (the reason quoted; a generator refusal as it printed it). Routes that research/data/speed/gen/census.tsv says
+# the generator refuses are not filed (routes.tsv part R: 28 RAMB18 PORTB=1 -- stage 5 models it only behind
+# GENSIM_PORTB=1, checked on fill x2 s1 -- and 8 DSP48E1 BCASC=1 at this commit; mkroutes.py moves them back when the
+# census changes). Known refusal at run time, not in the census: an x in the bench's DONE / HANG string merge (lfsrfind
+# s1's d4, whose reference verdict is bench_gate's ValueError on an x output; 43 of the filed routes have such a run,
+# most at the first failing rung, which the edge needs; routes_x.tsv lists them for gensuite_x.sh). gcc on the farm:
+# /usr/bin/gcc 13.3.0 (results/np_np_probe_walkc/1/summary.txt; oracle_mem.sh compiles there too), the bot node's
+# version; the generated code needs libc and libm only. TC = $SHARED/research_tc/npnr_a18 (nextpnr 8eb763d9512916cd), as
+# every reference edge.
 # time: 720 (the cap; 3x is more). Model (research/data/speed/gen/suite/cost/cost3.py: the reference edge task's own
-# phase profile minus vvp and the knife-edge rule, plus gcc -O2 per judged rung, 70 s measured, the generated runs and
-# two trace windows; 2 cores): longest ns_search s3 x2 ~257 min; val_edge_a1 / a2 / b1 / b2 / c1 ran 7-540 min. Local
-# wall: test_memory_12 s4 1315-1580 s (with its rebuild), lfsrfind s1 1245-2049 s (rebuild reused).
-# LOCAL CHECK: bot node, 2026-12-22, J=1, load 80-100 on 16 CPUs; outputs research/data/speed/gen/suite/local/.
-# GENERATOR: the body runs the generator of the checkout it runs from (no pinned copy); result.txt records gen=
-# (commit), gen_mode= (collapse or faithful, read from rt.c) and gen_md5= (gen_sim.py + the C runtime). The checks below
-# ran the committed stage-4 generator (collapse default, the body's own recipe at -O2) unless marked; with gen_prim's
-# patches the default is faithful and the trace step compares the default run on every net: test_memory_12 s4 x2 on
-# stage 4 + fix_vvp_functor_order + fix_collapse_default_off (gen_md5 fc0f9d57, an approximation of
-# gen_prim_combined.patch, which was not delivered yet), built through gen_flow's gensim.sh at -O1 as these requests
-# build: SAME (5/5 runs, edge, traces 2/2 IDENTICAL on every net). Generator stage 4 (this tree at 7df5a771a7):
-# test_memory_12 s4 x2 (part v) SAME (5/5 runs by md5, edge, traces 2/2 IDENTICAL in both modes); lfsrfind s1 x2 NO-
-# CHECK (8/9 runs SAME; d4_m0 refused at run time, an x in the DONE/HANG merge, so the edge is incomplete; ship trace
-# IDENTICAL); dot2 s4 x2 (part a; 2 RAMB18, a DSP48E1 multiply) SAME (5/5 runs, edge, traces 2/2); branchloop s4 p8 in
-# part c's mode SAME (9/9 runs: 8 verdict lines + ship against a fresh vvp judge; the 6 rungs remade with rows.tsv's
-# fasm md5s; edge; traces 2/2; 3619 CPU s, rebuild 2007, ke_iter 483). Stage 3: test_memory_12 s4 SAME; negative control
-# lfsrfind s1 with GS_NEG=1 (+1 ps on one ICBUF in ship's table) DIFFERS: every run and the n-net trace stayed the same,
-# only the -faithful trace saw it (w9997 at 862 vs 861 ps).
+# phase profile minus vvp and the knife-edge rule, plus gcc per judged rung and the generated runs; 2 cores): longest
+# ns_search s3 x2 ~257 min; val_edge_a1 / a2 / b1 / b2 / c1 ran 7-540 min. Local: test_memory_12 s4 1315-1580 s wall
+# with its rebuild. Farm-like local task at 9ec2733f40 (below): dot2 s4 x2, 772 s wall at JOBS=2 against its farm edge
+# task's 1068 CPU s (tfedge_cut1/15).
+# LOCAL CHECK: FARM-LIKE TASK AT 9ec2733f40 (2026-12-22, bot node, load ~90 on 16 CPUs): a fresh worktree at 9ec2733f40,
+# build/frontend filled from cloud/fixtures/frontend as the farm fills it and nothing else, cwd its root, TASK=86 JOBS=2
+# OUT RUNS SHARED set (TMPDIR on /tmp), this request's body as committed
+# (research/data/speed/gen/suite/requests_NOT_FILED/gensuite_a.sh): task 86 = dot2 s4 x2 (2 RAMB18 on port A and a
+# DSP48E1 multiply: the functor-order fix acts on the RAMB18 CLK / EN arcs): SAME in 772 s wall (JOBS=2; 1446 CPU s:
+# rebuild 1010, mkrung 90, env 187, gensim.sh gen 2 + gcc -O1 103 for 3 structures, runs 13, fresh vvp trace windows
+# 41): 5/5 runs by verdict and benchres md5, edge ke / ke1 the same, traces 2/2 IDENTICAL on every net (10029 nets,
+# 130814 and 129541 changes); result.txt gen=9ec2733f40 gen_mode=faithful gen_md5=184db0e5 gen_path=gensim.sh opt=-O1;
+# gensim_apply.txt: applied from the patch. GENERATOR at 9ec2733f40 = stage 5 + 5b + gen_prim's combined fixes (vvp
+# functor order, -faithful default), sha256: gen_sim.py
+# 6612355ba546c74f9a68b5a4fd10ad21c7ce63cc3b0e560397eb33e4ef95571b, netparse.py
+# a5a31e9e3696795fb944efb6354f1ba9c6ed54ac945347e7bf92ddd3e17d0c0e, ext.py
+# 085c9419acf5c12308a74ecec56561e9f17f3918bf956d3e5596cb381060f100, rt.c
+# 0244c21a1b49a63cd7380c6c7358d3ec10d7bcdba8cecb8722c488db042078ed, rt_ext.c
+# c9d65be22344bb6236d127b6adb15ad2cad73fdb5aef6a4b80e3dc83b7907d3a, bench.c
+# bbae2fd4f0d87dfb61b02adb02ddac7bb9abd05e3e2fbcc1bdcbc47edceb3290, bench_dyn.c
+# a12172a669122bc2c7f12b9f1a2f1b5eeab11fc28c33ec7697aebb3a4cac4b5f; gensim.sh from gen_flow's gensim_flow_ours.patch
+# 57127930d91196d0a3fbc1ffcb4bec65eb440af38443ffaf5ab092d5ade42953 (research/data/speed/gen/suite/gen_sha256.txt).
+# EARLIER CHECKS on older generators (research/data/speed/gen/suite/local/): stage 4 + gen_prim's two patches through
+# gensim.sh at -O1: test_memory_12 s4 x2 SAME (5/5 runs, edge, traces 2/2 on every net); stage 4 (own build, -O2): dot2
+# s4 SAME, test_memory_12 s4 SAME, branchloop s4 p8 in part c's mode SAME (9/9 runs, the 6 rungs remade with rows.tsv's
+# fasm md5s, edge, traces 2/2), lfsrfind s1 NO-CHECK (d4_m0 refused at run time: the x refusal); stage 3: negative
+# control lfsrfind s1 with GS_NEG=1 (+1 ps on one ICBUF of ship's table) DIFFERS (only the every-net trace saw it),
+# mul_example s1 NO-CHECK (RAMB18 PORTB refused).
 # PREDICTION (written before filing): SAME on the 51 validation routes with no x-output run (no validation route has
-# RAMB18 port B), NO-CHECK on the 9 with one and on any DSP48E1 configuration the generator refuses (census.tsv does not
-# cover validation); DIFFERS on none. These hold for the generator with gen_prim's combined patch (faithful default;
-# runs ~10-40 % slower, under 1 % of a task). Filed on the stage-4 generator without it, a DIFFERS at a same-ps RAMB18
-# CLK/EN or FF tie would be one of gen_prim's bugs 1-3, not a new finding.
+# RAMB18 port B), NO-CHECK on the 9 of routes_x.tsv and on any DSP48E1 configuration the generator refuses (census.tsv
+# does not cover validation); DIFFERS on none. The generator at this commit already has gen_prim's order fixes, so a
+# DIFFERS is a finding to minimize (research/data/speed/gen/prim/'s harness), not a known bug.
 set -uo pipefail
 PART=v; NAME=gensuite_$PART
 IFS=$'\t' read -r N PT K S F SPEC REF SRC TCS GSS RN < <(grep -v '^#' research/data/speed/gen/suite/routes.tsv | awk -F'\t' -v p="$PART" -v t="$TASK" '$2 == p && $1 == t')
