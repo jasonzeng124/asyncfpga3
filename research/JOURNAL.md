@@ -20533,3 +20533,7 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - The draft is an opt-in knob (BDC_MEM_PORTDONE); if it goes on, it goes on as a fix, not a knob (owner 12-03). Not
   shown: seeds 2-4, test_memory_10 / 18 routed, other arbitrated-port kernels, **RAMB18 minimum pulse widths against the
   shorter RAM clock high phase (~5 ns)**, formal. Formal asked as a lower-priority second question (ONCALL/formal.md).
+### progress 04:36 (speed item: **ruleval_v8 filed** -- rulefast7 v3 + rulefast8_c vs the old rule, byte for byte, on the 175 v30 routes at 0.20 / 0.31 and under ke_rule; local task 5 (branchloop s1 p8) SAME / SAME / ke SAME, rule wall 156 -> 111 s, ke 198 -> 175 s)
+- research/cluster/requests/ruleval_v8.sh (175 x 4 cores, time 240), body rv8_task.sh; the local task's result and
+  task lines in research/data/speed/rule/rulefast8/local_task5_*.txt. ruleval_v3 stays filed (it separates v3 from c if
+  v8 DIFFERS). Both wait behind the 250-task account limit.
