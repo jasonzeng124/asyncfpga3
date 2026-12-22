@@ -236,3 +236,35 @@ shortened mux3 line also needs the routed GLS at the slow and fast corners with 
   found by hand twice (rule E, then A'j by formal). The walks in corner_audit / skew are skew.walk and walk_floor (both
   wrapped); tighten.py has its own walk() (its rows at these cells -- A as 'a', D -- are superseded by A' / A'j / E;
   H, F, B, C, ... are not data walks from a link's C node), not wrapped and not checked row by row.
+
+## 7. RESULT (divack_ab 52 / 56 back, 2026-12-22 14:45 UTC): NOT ADOPTED as is -- both decision tests already fail
+ab_pair_divack_ab_1445Z.txt = research/tools/ab_pair_ctl.py divack_ab research/data/divack (arm / same-checkout ctl;
+every ctl that has a v30 record reproduces it: ab_judge.py REPRODUCES on 15 / 15). Submitted 10:41 at 2775b11804,
+nextpnr 8eb763d9512916cd (task.txt). Still missing: prime s1 arm (task 25, restarted), prime s2-s4 ctl (54-56), and
+divmods s3 arm (task 11 FAILED after 1 h 32 in the rule phase with no exit line: killed, a tool failure, not a result).
+| kernel | arm / ctl per seed (s1-s4) | geomean | predicted |
+|---|---|---|---|
+| if_loop_3 | 0.169 / 0.162 / 0.163 / 0.171 | **0.166** | 0.17 (0.12-0.30) without ffm |
+| prime | s2-s4 arm 287070 / 296532 / 286764 ns = 0.514 / 0.531 / 0.532 of v30 (their ctls running) | - | 0.55 (0.40-0.80) |
+| digitdiv | 1.063 / 0.957 / 0.999 / 1.006 | 1.005 | 1.00 (0.99-1.01) |
+| digitsum | 1.068 / 0.958 / 1.002 / 1.016 | 1.010 | 1.00 |
+| divmods | 0.949 / 1.026 / - / 0.999 | 0.991 (3 seeds) | 1.00 |
+| divmodu | 1.000 / 0.944 / 1.000 / 1.059 | 1.000 | 1.00 |
+| test_divui | 1.080 / 1.000 / 1.083 / 1.033 | **1.049: ABOVE 1.03** | 1.00 (0.99-1.01) |
+- **Test 1 fails: if_loop_3 s3 (task 23) ships rule=not-clean-unfixable**; its ctl (task 52) is clean. neg_1.txt:
+  `A -120 bridge_i.udut.udivsi0 unfixable`. ca_1_0.31.txt: 377 links 107013 ps, req 108692, peak 105643, guard 3169.
+  lines_1_0.31.txt: "PAD 377->378 ... STALL: bought +2 ps, undone": the data peak moves with the divider's own line.
+  At it 0 the same row was -80 at 420 links. On every other arm and ctl route that row binds the line with 1-270 ps
+  left and a pad that works.
+- **A divack-only signature at the divider's join:** CERET_GATE NEG at udiv*0.ujoin's C-element on 4 / 28 arm
+  placements and 0 / 28 ctl placements:
+  - tasks 2 / 6 (digitdiv / digitsum s2): raw -33, guarded -576;
+  - task 16 (divmodu s4): raw 56, guarded -657;
+  - task 23: raw 473, guarded -104.
+  The flow reseeded each time, so the shipped routes pass that gate. divack returns join_ack (O6 of the uhold
+  LUT6_2) to the join's senders instead of z_ack. The join's return path now runs through the uhold site.
+- **Test 2 fails: test_divui 1.049.** Its calls are ~1.8 us and the arm is 0 or +72 ns per seed. Not yet known
+  whether that is quantization or the senders' later ack on every divide.
+- **What this does NOT show:** the mechanism of either failure (helper divack3 is on it, 14:50 UTC). The if_loop_3
+  gain is real on 4 / 4 seeds, but it is not shippable with an unfixable rule A row. No routed GLS of the shortened
+  mux3 line at the slow / fast corners was run, and no board.

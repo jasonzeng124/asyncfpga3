@@ -21393,3 +21393,38 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   models. These routes go into gensuite_x, which gsx is preparing.
 - Farm: so_ab submitted; pf_ab, gendyn_a and gendyn_v waiting on the account / core limits; divack_ab 52 / 56;
   loopexit_ab 9 / 16; val_dyn_pr2 1 / 4; gensuite_c 36 / 38. Local: qfinish (quadrec s4 d6 META 1 / 2) still running.
+
+### progress 14:47 (formal A107: exit merge SOUND; loopexit_ab binary_search 4/4 geomean 0.831; divack NOT adopted as is: both tests fail)
+- **Formal A107** (origin/claude/formal dcfc404648) answered the exit-merge question (step 4h): **sound, no
+  counterexample**.
+  - Lean merge_sound: the same H runs, exit and live-outs for any off-path value, poison included. No sorry; plain
+    lean, NOT check.sh's lake build, which NFS stalled.
+  - Differential: 12000 kernels, 0 mismatches; 18269 calls break where the moved add overflows.
+  - bdc RTL: 209 / 209 PASS; NEG=exit 38 / 40 FAIL.
+  - The test cannot see the LLVM-and mutant (andp); the select's safety rests on the Lean.
+  - Q5 asks for two refusal checks in the landing patch (switch / indirectbr; phi entries fewer than predecessors).
+    Both must leave our four fixtures byte-identical.
+  - Read-only remark: if E / E2 were an enclosing loop's header, X becomes its latch, and the token floor's
+    pass-through check could miss a loop between them. The 125-kernel scan does not hit it.
+  - Decision test (0) is met. research/data/exitmerge/README.md "Formal A107".
+- **loopexit_ab, partial:** binary_search s1-s4 arm / same-checkout ctl 0.783 / 0.864 / 0.817 / 0.864, **geomean
+  0.831**, all PASS / EQUIVALENT / clean, ctl reproduces v30 4 / 4. ns_search (4-5 h builds) is not back, so no
+  decision yet.
+- **divack_ab (52 / 56): NOT ADOPTED as is**; both fixed decision tests already fail.
+  - Gains: if_loop_3 arm / ctl 0.169 / 0.162 / 0.163 / 0.171 (geomean 0.166, predicted 0.17); prime s2-s4 ~0.52
+    of v30.
+  - Test 1 fails: **if_loop_3 s3 ships rule=not-clean-unfixable**. The row is A at udivsi0, -120 ps; padding the line
+    buys +2 ps per link because the data peak tracks the divider's own line.
+  - Test 2 fails: **test_divui 1.049** (1.080 / 1.000 / 1.083 / 1.033; ~1.8 us calls, +72 ns steps).
+  - A divack-only signature: CERET_GATE NEG at the divider's join C-element on 4 / 28 arm placements (raw down to
+    -33 ps) and 0 / 28 ctl. divack returns join_ack (uhold's O6) to the senders. Each time the flow reseeded.
+  - Task 11 (divmods s3 arm) was killed in the rule phase: a tool failure.
+  - New tool research/tools/ab_pair_ctl.py: arm / same-checkout ctl pairs. ab_judge.py pins v30's records, which
+    three of divack's kernels lack.
+  - Helper **divack3** launched 14:50 (due 18:30) to answer:
+    - why the pad stalls;
+    - why the join's return shrinks;
+    - whether test_divui's +4.9 % is quantization;
+    - whether a v3 keeps if_loop_3's 6x without the failures.
+  - research/data/divack/README.md section 7.
+- Running (9): fofall, trace38, gsx, retime, earlystop, dynroute, firffm, iflanding, divack3. Local: qfinish.

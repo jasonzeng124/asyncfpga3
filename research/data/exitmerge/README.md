@@ -161,3 +161,38 @@ on it (cond_br16 / cond_br14 / ufork13 / the load's data-link fall: steer 2.97 -
 (c) ~1 ns comes from the compare region's sizing on this route (not attributable to the step; other seeds will say).
 NOT shown: other seeds; the edge stage (P at the edge, the headline's ratio against Dynamatic); the arm's u4 / p8 (same
 as x2). One route each, the meas corner, fid model -- not silicon.
+
+## Formal A107 (answered 2026-12-22 ~14:41 UTC, origin/claude/formal dcfc404648, formal/FOR-RESEARCH.md "A107"): SOUND, two checks to add
+Decision rule test (0) is met. Formal checked fe_exitmerge.patch at research bdd026d7a3 (bdc/fe_exitmerge.py md5 acdbc645)
+and remade our four fixtures byte for byte with it (binary_search 65bbea74 / 8bd857b7, ns_search c8f42261 / 61e2ac30).
+- **Lean** (Formal/Rewrite/ExitMerge.lean, no sorry; axioms propext / Quot.sound only; compiled with plain lean, NOT
+  check.sh's lake build, which NFS stalled). merge_sound: the same number of H runs from the same states, the same exit
+  and the same live-outs, for ANY value T's ops take on the trip that breaks, poison included. Its hypotheses are our L1-L3:
+  T total, T writes only its own registers, %f defined in H. Also UB-free where the C is, the same access sequence, exit
+  phi = select, and the four select polarities = and / or on defined bits. Controls: an LLVM `and` is poison where the
+  select is not; a faulting latch op; nexti; a swapped dispatch.
+- **Differential (untrusted):** 12000 random kernels x 1000 inputs at -O0 / -O2, 3543 loops merged, **0 mismatches**.
+  18269 calls break exactly where the moved `add nsw` overflows. The mutants exit (793 / 811) and nexti (772 / 811) are
+  caught; andp (LLVM `and` in place of the select) is NOT seen by the test, so the select's safety rests on the Lean.
+- **bdc (Q3):** no site assumes one compare or one exit test per block. The token floor's walk skips the break steers'
+  channels now (they steer on %go, the back-edge root), adding 0 stages on all 4 fixtures. A read-only remark, not hit
+  by the 125-kernel scan: if E / E2 were the header of an enclosing loop, X would become that loop's latch and the
+  floor's pass-through check could miss a loop placed between them. bdc RTL on 209 merged random scalar kernels: 209 / 209
+  PASS on extreme vectors (expected values from the C, gcc -O1 -fwrapv); NEG=exit fails 38 / 40.
+- **Q4:** 4g + 4h compose with no further condition. L3 ("update and bound test only") is stricter than the proof needs:
+  any total pure T (prime's `i * i > n`) would be exact. A widening is possible; dividers, loads, stores and calls stay out.
+- **Q5, two checks for the landing patch (no defect found on any kernel here):**
+  1. succs() reads only a block's last line. A multi-line `switch` jumping to E could make merge_in_E wrongly true and
+     silently drop the switch's phi entry when the H / T entries are equal constants. Refuse when the function holds
+     `switch` or `indirectbr`, or parse terminators to their closing `]`.
+  2. phi_entries drops entries whose value has a comma or bracket (constant expressions). That fails loudly (KeyError or
+     verify) but aborts the compile. Refuse the loop when any phi of H, E1, E2 or E parses to fewer entries than its block
+     has predecessors.
+- **Consequence:** if loopexit_ab meets tests (1)-(2), the landing patch carries both checks. Both are refusals, so they
+  must leave the four fixtures byte-identical (to be checked before landing). Not shown by formal: routes, timing, cost.
+
+## loopexit_ab, PARTIAL (9 / 16 back, 14:50 UTC; ab_pair_loopexit_ab_1450Z.txt, research/tools/ab_pair_ctl.py)
+binary_search, 4 seeds against the same-checkout ctl: 0.783 / 0.864 / 0.817 / 0.864, **geomean 0.831**. That is below the
+predicted range (0.88, 0.80-0.95), as the pilot was. All 4 arms are PASS / EQUIVALENT / clean, and each ctl reproduces
+v30's record (sdf identical, tripcut_a/1-4). ns_search (set v, ~4-5 h builds) is not back. No decision until it is:
+test (2) has a named risk there, the exit block X.
