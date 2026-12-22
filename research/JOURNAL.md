@@ -21030,3 +21030,26 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   12 ns clock round-up). My recommendation is unchanged: (b), a GLS kernel-window column beside today's figure with
   the next GLS version.
 - Running: gen_vcd, rule_dict, ackscan, trace37, gen_x7, prefetch, dynrepin.
+
+### progress 10:45 (trace37 done: four slow headline kernels traced by routed GLS; two helpers launched on its leads, 8 run)
+- trace37 (research/data/trace37/REPORT.md): seed 1 of the shipped form for each kernel, rebuilt (sdf MATCH) at the
+  farm's edge rung (fasm MATCH). GLS meas corner, ANNOTATE_DONE, 0 SDF warnings; nextpnr 8eb763d9512916cd. ONE route
+  per kernel, other seeds farm data only; every fix figure is an ESTIMATE from measured hops, nothing rebuilt.
+  - loop_path (1.496): 29.96 ns per trip vs Dynamatic's 19.86. A store-only controller's store sits on the index
+    ring because its station holds the index fork until the port is quiet: M3 on a store-only controller, which
+    neither BDC_STORE_OPLINK nor the landed tree latch reaches. Fix: 2-stage operand links. ESTIMATE ~24 ns (-20 %).
+    The same shape is in single_loop, nested_loop and if_convert.
+  - binary_search (1.272): 23.8 / 25.9 vs 19.1 ns, all rises. The break steer, then a separate latch block
+    (i += 2, bound test, second steer): M7 family. HYPOTHESIS, frontend: one exit steer per trip. ESTIMATE -13 to -17 %.
+  - fill (1.262): parity per trip (19.41 vs 19.21 ns per 2 trips). The gap is the bench: M5 outside the window, and
+    NEW M11 (trace37 called it M8; renamed, since valslow2 used M8): the bench's request return-to-zero inside the
+    kernel window, ~23 ns per looping call. Kernel window 1.067, 0.989 without M11.
+  - twoloops (1.369): the counted-loop ring floor per main iteration (loop 2, 72 % handshake). Loop 1 also has M6
+    (fork-out link falls), ESTIMATE -2 %. M5 is 16 % of ours. Only fewer iterations help (x8, u8m pending).
+  - Why ffm gave fill nothing: its steady cycle is all rises; the only line falls are in the per-call entry.
+- Launched: storeonly (loop_path's store-only operand links, no knob, held patch + A/B design) and exitmerge
+  (binary_search's exit merge as a frontend rewrite, beside prefetch). Both report by 15:30, with PREDICTIONs first.
+- ASK OWNER (M5) gains M11: both are the bench, not a kernel circuit. M11 needs an asynchronous bench return
+  (req drops on the kernel's ack, without the aclk synchronizer) or charging Dynamatic its bench's I/O. It costs fill
+  7 % of its kernel window. My recommendation is the same as for M5: report a GLS kernel-window column beside today's.
+- Running (8): gen_vcd, rule_dict, ackscan, gen_x7, prefetch, dynrepin, storeonly, exitmerge.

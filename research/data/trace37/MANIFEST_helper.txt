@@ -1,0 +1,23 @@
+trace37 helper deliverables (2026-12-22). Suggested repo path for everything here: research/data/trace37/ (scripts at
+its top, outputs under out/). All scripts run from the helper worktree ($SHARED/helpers/trace37/wt) with
+WD=$SHARED/helpers/trace37; nothing here edits the repo; cells/gls, research/tools/eventgraph etc. are only read.
+
+REPORT.md          -> research/data/trace37/REPORT.md   the findings (STATE, summary, per-kernel sections, general, NOT shown)
+rebuild.sh SPEC K S        -> research/data/trace37/rebuild.sh     board_rebuild.sh of a v30 shipped spec (repo path), sdf md5 checked -> rebuild.log
+mkedge.sh SPEC K S TASK [RUNG] -> research/data/trace37/mkedge.sh  the farm edge rung's trims by mkrung.sh, fasm md5 vs TASK/rows.tsv -> rung.log
+meas_dump.sh RUNGHW K VEC WORK -> research/data/trace37/meas_dump.sh  full-stack GLS at margin_gate's `meas` corner, every kernel net dumped, annotate gate
+trace_one.sh SPEC K S TASK VEC -> research/data/trace37/trace_one.sh  mkedge + meas_dump + calltrace for one kernel -> gls/K_sS_RUNG
+chain.sh, chain2.sh        -> research/data/trace37/chain*.sh   the run order used (chain.sh stopped 10:04, chain2.sh took over)
+dynest.sh                  -> research/data/trace37/dynest.sh   dynamatic_est.py -v on the x2 fixtures (twoloops_u4 there is SHADOWED: see next)
+dynest_first.py FX K VEC   -> research/data/trace37/dynest_first.py  dynamatic_est.py with FX searched before build/frontend (x4 twoloops)
+calltrace.py, rawhops.py   -> research/data/trace37/            valslow's per-call walk / every hop (fid, slack 0); --to for another done net
+ctnets.py                  -> research/data/trace37/ctnets.py   start/done nets; falls back to sync_o_req[0]'s input when no net is named core_o_req (fill)
+kinds.py RAWHOPS [T0 T1]   -> research/data/trace37/kinds.py    a window of hops summed by kind (valslow2's)
+edges.py WORK T0 T1 NET..  -> research/data/trace37/edges.py    rise/fall times of named nets in a window
+percall37.py               -> research/data/trace37/percall37.py  farm per call / per seed, ours vs Dynamatic (same seed) -> out/percall37.txt
+twofit.py [CALLTRACE]      -> research/data/trace37/twofit.py   twoloops per-call fit to main / remainder iterations -> out/twoloops_fit.txt
+out/*.windows.txt          per-call kernel windows (calltrace, both runs)       out/*.benchres.txt  the GLS bench's BENCHRES lines
+out/*.annotate.txt         ANNOTATE_DONE + SDF warning count                    out/*_hops.txt, *_kinds.txt  one steady trip, every hop / by kind
+out/*_edges.txt            edge times used in the report (loop_path trip, fill entry)
+out/*.est.txt              dynamatic_est.py per kernel (form-matched fixture)   out/rebuild.log, rung.log, toolchain.txt  provenance
+Big files left in $SHARED/helpers/trace37 (not for the repo): gls/*/dump.vcd and netlists, rung/, bq/ (rebuilt routes).
