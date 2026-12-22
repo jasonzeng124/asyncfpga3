@@ -139,3 +139,8 @@
   - w4 gains about half of w8;
   - w16 within +-1 % of w8;
   - nc4 about 0 (+-2 %): weighting most handshake nets is research's lever 4 again (PW8 on all 267 nets was slower).
+- **Why seed 4's weighted route has P=NA** (runs/cyc/fx/cw8_s4/pc_worst/eventgraph.log): eventgraph.py's auto marker
+  chose bridge_i.udut.ucond_br17_req ("run of 62 equal intervals"). That net has no node in the graph, so `next(...)`
+  at the marker lookup raised StopIteration, on both the stride-1 and the stride-2 pass.
+  - This is the tool's marker choice, not the route: latency is measured apart from it.
+  - If the farm shows it often, tell research (the marker should be chosen among the graph's own nodes).

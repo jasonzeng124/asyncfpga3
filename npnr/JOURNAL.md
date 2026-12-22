@@ -4,6 +4,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **01:29 UTC 12-22: retention run.**
+  - Deleted runs/dsp (a21 READY; results in npnr/data/a21) and runs/cyc/x34 (hop data committed).
+  - Removed the lane worktrees of runs/cyc/fx. runs is now 7.4 GB (cyc only).
 - **01:28 UTC 12-22: scorers ready** (npnr/data/cyc/score_fixed.py for np_cw / np_cwv; score_flow.py for np_cwf, which
   reproduces a20's 1.007). A FOR-RESEARCH note on the cycle-weight A/Bs is written.
 - **01:27 UTC 12-22: Jason's order via afpga: full usage until 17:00 UTC.** Every session then stops until Wed 23:00 UTC.
