@@ -21865,3 +21865,16 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   held-out table.
 - Helpers running: pmarker (20:00), u8board (21:00), joinrecut (21:30). exitwide and solanding are done; their worktrees
   have been removed.
+
+### progress 18:43 (trace38 finished: fold64 MEASURED; collatz64's full GLS confirms the partial)
+- fold64 x4 s1 at d4: rebuild sdf 5c7e9768 = spec; rung fasm 0adfa88f = farm; GLS annotate DONE with 0 SDF warnings.
+  - Steady main iteration 37.189 ns, 62 equal intervals, against Dynamatic's 18.55: **2.00x**.
+  - It is LINE-BOUND: uxori7's line is 26.12 ns, 1.43x Dynamatic's whole period, plus about 11 ns of handshake (30 %).
+    Falls are only 2.63 ns.
+  - That handshake share is the lowest of the four traced x4 kernels: varshift 47 %, quadrec 52 %, countloop 76 %.
+  - The main loop is the whole gap; calls are faster than Dynamatic's.
+  - fofall and a decoupled controller would remove at most the 2.63 ns of falls.
+  - The M10-type asymmetry is still a HYPOTHESIS, now the likely larger part. Dynamatic's GLS edge is 0.545 of its STA,
+    while our line is sized for the full 64-bit carry. A per-line ladder on UXORI7 would measure it; not run.
+- collatz64: the completed GLS gives 118 equal intervals of the same 42.406 ns as the partial dump.
+- research/data/trace38/ updated from the helper's keep (REPORT.md assembled by finalize.sh); 152 files in MANIFEST.

@@ -144,7 +144,7 @@ Changes (task 3; none shortens a matched delay):
   no select; no fork-out link on the ring, and the ring's one mux is off the binding local cycle; the ring is umux1 -> ulink_n57 -> uxori15 -> ucond_br16 -> the pipe
   ulink_n_trueResult_24, keep/ringscan.py RINGSCAN_V=varshift). ffm is a no-op here by construction (no memory port: links and muxes already fall fast).
 
-## fold64 (x4 s1, rung d4; table 1.670, same-seed range 1.512-1.789; less 36 ns/call 1.529) -- farm data + emitter scan; GLS trace NOT done (rebuild still in its sizer at 16:30)
+## fold64 (x4 s1, rung d4; table 1.670, same-seed range 1.512-1.789; less 36 ns/call 1.529) -- MEASURED (GLS at d4; written up by research 2026-12-22 18:43 UTC from the helper's outputs)
 Shape: two loop-carried 64-bit values: acc = acc + (x ^ (acc << 7)); if (acc < x) acc += x >> 3; x ^= x >> 11; n = v & 255
 trips. x4 form: the acc body is ONE fused region uxori7 (34 ops: 4 rounds incl. the select; 81 elements at d4, 90
 shipped), the x body a second region uxori1, both on acc's ring (umux1; 25 instances, fork-out links n115 / n117, pipes);
@@ -159,16 +159,43 @@ Where the excess is (fits x 86 main iterations, 12 remainder trips, 10 calls): m
 PREDICTION (14:18 UTC, before the trace): the main iteration is uxori7's local four-phase cycle (81-element line, ~24 ns)
 with its fork-out links (n115 / n117) as the output latch, ~14 ns of handshake on the 38.7 ns iteration; if instead the
 ring through uxori1 and the pipes binds, the trace shows hops of uxori1 / n53 / n83 inside the iteration.
-Not traced: the INPLACE rebuild (keep/rebuild.sh, pid 2571740) was in sizer round 4 at 15:40 UTC (round 1 alone took
-94 min on this node); keep/chain_f.sh traces it at rung d4 on landing (fasm must be d4's from rows.tsv) and post38.sh
-runs analyze38.sh (call 4 = vector 2, n = 255; region uxori7). Until then, fold64's numbers are farm fits and ESTIMATES.
+Route: INPLACE rebuild sdf 5c7e9768 = spec (MATCH, rebuild.log 16:17Z), rung d4 fasm 0adfa88f = farm (MATCH,
+rung.log); GLS annotate DONE, 0 SDF warnings (out/fold64_s1_d4.annotate.txt); run-2 windows equal run-1.
+GLS s1 (out/fold64_s1_d4.windows.txt): kernel windows 3666.3 ns vs Dynamatic 139 cyc x 18.260 = 2538.1: **1.444 on the
+window**, 1.626 at the bench (bench adds 39.9-55.6 ns per call, 462 ns = 11 % of ours: M5). GLS fit (keep/
+fit_fold64_gls.txt): 20.6 ns/call + 37.10 / main iteration + 22.52 / remainder trip vs Dynamatic 67.0 + 18.55 + 22.80:
+the main loop is the whole gap (call 2, n = 255: window 2423.5 vs 1296.5 ns); remainder trips are level and calls are
+faster than Dynamatic's.
+**Steady main iteration: 37.189 ns, 62 equal intervals of call 4 (vector 2, n = 255)** (out/fold64.marks_c4.txt,
+uxori7.joined) vs Dynamatic's 1.016 x 18.26 = 18.55: **2.00x**. One iteration, by kind (out/fold64.main_iter_hops.txt,
+97 hops; _kinds.txt):
+| part of the iteration | rise ns | fall ns |
+|---|---|---|
+| uxori7 (join + 81-element line at d4; the line alone 26.12) | 26.68 | - |
+| uxori1 (the x body region) | 1.99 | - |
+| uxori7_fo (the region's fork-out) | 0.55 | - |
+| ulink_n83__3 / ulink_n83__1 (acc's ring links) | 2.38 | 1.90 |
+| ulink_n117_folink (the output latch: fork-out link) | 1.75 | - |
+| ulink_n53__1 (x's link) | 1.21 | - |
+| ufork19 | - | 0.73 |
+| total | 34.56 | 2.63 |
+By kind: compute 29.21 (78.5 %), links 7.25, fork 0.73; falls 2.63 ns only (7 %).
+Mechanism (MEASURED; the PREDICTION's first branch held -- uxori7's own cycle with the fork-out link n117 as output
+latch, and uxori1 / n53 inside the same iteration): the same one-region M9 cycle as varshift / quadrec, but here it is
+LINE-BOUND: **26.12 ns of line (1.43x Dynamatic's whole period) + ~11 ns of handshake (30 %)**, almost all of it
+rising. The handshake share is the smallest of the four traced x4 kernels (varshift 47 %, quadrec 52 %, countloop
+76 %); what makes fold64 2.00x is the line: 4 rounds of a 64-bit add / xor / shift / compare / select per iteration
+sized as one region, against Dynamatic's clock that runs the same 4 rounds in 18.26 ns.
+M11 (out/fold64.m11.txt): 6 of the 10 calls show a falling-edge start on the chain, 4 of them (vectors 2, 5, 6, 8) at
+acc's ring link ulink_n83__1 and 2 (vectors 4, 9) at the bench's request link ulink_n1__0 (M11 as in quadrec); the
+other 4 report none. Not separated further here.
 Two things specific to fold64 (both from tables, not hops): (1) Dynamatic's GLS edge is only 0.545 of its STA period
 (dyn_v30s.tsv, 4-seed mean, the lowest of the 38): its vectors leave its worst 64-bit carry paths unexercised and its
 clock takes that slack, while our 81-element body line (24 ns at varshift's ns per element) is LONGER than Dynamatic's
-whole period (18.26 ns) -- an M10-type asymmetry is likely large here (HYPOTHESIS; the per-line run on UXORI7 would
-measure it); (2) the x8 campaign does not touch fold64 (ours_u8m.tsv keeps its x4 rows: no x8 spec).
-Changes: x8 (no fold64 x8 spec in u8m); fofall: the fork-out links n115 / n117 are on acc's ring (ringscan), whether
-on the binding cycle is unknown until traced; ffm / storeonly / divack / prefetch: no memory, division or store;
+whole period (18.26 ns) -- an M10-type asymmetry is likely large here (HYPOTHESIS, and now the larger part of fold64's gap
+by the hop split above: the per-line run on UXORI7 would measure it); (2) the x8 campaign does not touch fold64 (ours_u8m.tsv keeps its x4 rows: no x8 spec).
+Changes: x8 (no fold64 x8 spec in u8m); fofall: n117_folink is on the binding cycle but on its RISE (1.75 ns; fofall
+changes falls): no change expected; a decoupled / two-phase controller: at most the 2.63 ns of falls (7 %); ffm / storeonly / divack / prefetch: no memory, division or store;
 ifconv / exitmerge: their scans leave fold64 unchanged.
 
 ## quadrec (x4 s1, rung d1; table 1.641, same-seed range 1.604-1.716; less 36 ns/call 1.416) -- MEASURED (GLS hops)
@@ -304,8 +331,9 @@ varshift's ns per element: the census's ESTIMATE 29.9 + 11.4 = 41.3 ns (1.60 x D
 again about Dynamatic's whole period (25.2-27.4 ns).
 GLS (deviation: the SHIP rung, fasm 890273f5 = the local edge task's ship row, rung.log; not d3, whose ladder line was
 never saved): meas corner, annotate DONE / 0 SDF warnings (gls/collatz64_s1_ship/annotate.txt); the dump was read at
-43 us of the bench run (still running: keep/c64trace.sh, pid 3408418), i.e. vectors 0-7 complete and 55 iterations of
-vector 8. **Steady iteration: 42.406 ns, 474 equal intervals** (uori6.joined, out/collatz64.marks_partial.txt; the
+43 us of the bench run (the run has since completed), i.e. vectors 0-7 complete and 55 iterations of
+vector 8. [research, 18:43 UTC: the full GLS has since finished (c64trace.sh): call 16 (vector 8) gives 118 equal
+intervals of the SAME 42.406 ns (out/collatz64.marks_c16.txt); the partial-dump figures below stand.] **Steady iteration: 42.406 ns, 474 equal intervals** (uori6.joined, out/collatz64.marks_partial.txt; the
 spec header's timed-graph P = 42230 ps) vs Dynamatic's 1.000 cycle x 25.175 = 25.18: **1.68x at ship**; at d3 the
 ESTIMATE is ~38 ns (1.51x) from the edge's bench total (20892 ns: 18 calls, 523 iterations).
 One iteration, hop by hop (call 14 = vector 7, n = 0xcc8a7, 66 iterations; keep/rawhops.py on the partial dump;
