@@ -5645,3 +5645,8 @@ until 17:00 UTC. Worktrees: /tmp/bot/w/research (29c8542ff9), /tmp/bot/w/cluster
 - Own aggregator audit/t267/agg/agg.py (per-kernel mean over routes, ratio, geomean; UNPAIRED left out; digitsum ->
   digitdiv) reproduces v30 0.8289 (37 kernels) and u8m 0.7813 from research's tsvs; it takes per-row edge overrides for
   the worst case once the inventories land.
+### progress 03:0x
+- dyn_inv, our_inv, val helpers reported (02:23-02:24). Checked by hand: collatz64 s1 p8 sweep (25175 then 25650, nothing
+  between: 62 missing runs), val_dyn bodies export DYN38_RESUME=1 with saved state, 6 of 13 in the PREDICTION's range.
+- Own aggregator: one-step bound v30 0.8289 -> 0.8285, u8m 0.7813 -> 0.7805; unbounded 0.822 / 0.762. All in ours' favour.
+- REPORT.md: T267 INTERIM section (Q1, Q2). Still running: patch, gen, bar helpers.

@@ -1,0 +1,9 @@
+#!/bin/bash
+# fake vvp: +FCLK_PS +META_SEED +MEMOUT; verdict from $HK_VT (python: v(p, m, gen) -> PASS|FAIL|HANG); ledger in $HK_DIR/ledger.
+# HK_VVPDIE="P M": that run dies alone (no output, exit 137: an OOM-killed simulator) -- sweep38.sh then writes its row
+. "$(dirname "$0")/../hook.sh"
+for a in "$@"; do case "$a" in +FCLK_PS=*) P=${a#*=};; +META_SEED=*) M=${a#*=};; +MEMOUT=*) MO=${a#*=};; esac; done
+OD=$(dirname "$MO"); echo "$P $M $(basename "$OD")" >> "$HK_DIR/ledger"
+hk_event "vvp_start $P $M $(basename "$OD")"
+[ "${HK_VVPDIE:-}" = "$P $M" ] && { echo "DYNRES call=0 fclk_ps=$P args=0 result=00000003 cycles=10 status=0 echo=ok DONE"; exit 137; }
+exec python3 "$(dirname "$0")/../fakevvp.py" "$P" "$M" "$MO"

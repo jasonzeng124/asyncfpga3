@@ -8,6 +8,7 @@ import csv, math, sys, argparse
 ap = argparse.ArgumentParser(); ap.add_argument("ours"); ap.add_argument("dyn")
 ap.add_argument("--dyn-override", nargs="*", default=[]); ap.add_argument("--ours-override", nargs="*", default=[])
 ap.add_argument("--quiet", action="store_true")
+ap.add_argument("--dyn-drop", nargs="*", default=[])
 a = ap.parse_args()
 SAME = {"digitsum": "digitdiv"}
 rd = lambda p: list(csv.DictReader(open(p), delimiter="\t"))
@@ -24,7 +25,7 @@ for r in O:
         ours.setdefault(SAME.get(ks[0], ks[0]), {}).setdefault(ks[1], v)
 for r in D:
     ks = (r["kernel"], r["seed"])
-    if r["status"] == "OK" and ks not in miss_o:
+    if r["status"] == "OK" and ks not in miss_o and "%s:%s" % ks not in a.dyn_drop:
         e = dov.get(ks, float(r["edge_ps"]))
         dyn.setdefault(SAME.get(ks[0], ks[0]), {}).setdefault(ks[1], e * float(r["cycles"]) / 1000.0)
 R = {}
