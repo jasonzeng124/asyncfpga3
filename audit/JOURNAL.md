@@ -5751,13 +5751,13 @@ GUARD_LO / GUARD_HI (0.772 / 1.155) -- is the flow's the decided, documented gua
 negative under GUARD_LO / HI at FAST_MIN; covered by the flow's corner GLS and draws? divack's adoption waits on it.
 Heads: research 4c3a1e07df, cluster 3ed839c418. toolchain.sh ok (6e5d224472232d5d); v30 routes need npnr_a18
 (8eb763d9512916cd, $SHARED/research_tc/npnr_a18). Account 87 % at 14:3x (usage.txt: limit ~16:20 UTC at this pace).
-### progress 15:1x
+### progress 14:4x (a)
 - Farm records keep no sdf / routed json, and the flow's corner_audit logs list negative rows only: a FAST_MIN count
   needs rebuilt routes. Arithmetic: E-clean at 0.90 / 1.10 needs sel/req <= 0.818, at 0.772 / 1.155 <= 0.668, so
   every line the sizer shortens until E binds is negative under skew.py's guard by construction.
-- 2 helpers launched 15:1x (ecount: census from lines files + rebuilt seed-1 routes, corner_audit at 3 corners x 5
+- 2 helpers launched 14:4x (ecount: census from lines files + rebuilt seed-1 routes, corner_audit at 3 corners x 5
   guards; esplit: prime s1 v30 rebuilt, split replay in GLS, the draw model's reach). Due 16:00 interim / 17:15 final.
-### progress 15:4x
+### progress 14:4x (b)
 - 6a written (documentation trail, my reading: research's decision, not the owner's by number; CLAUDE.md conflict);
   6b arithmetic (flow-wide by construction; the rule's own chain-vs-rest split at 0.31, ~1.43 effective); 6c the
   flow's GLS points. REPORT.md T269 section opened (INTERIM). val_dyn_pr2 at cluster 3ed839c418: task 19 (prime s2)

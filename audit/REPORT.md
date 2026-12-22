@@ -8,7 +8,7 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
 
 Evidence under audit/t269/ (me/: mine; ecount/, esplit/: helpers' work, checked by me before it goes in a row).
 
-**Bottom line (INTERIM, 15:4x UTC).** (a) 0.90 / 1.10 is research's documented and decided guard (flow v12 on,
+**Bottom line (INTERIM, 14:4x UTC).** (a) 0.90 / 1.10 is research's documented and decided guard (flow v12 on,
 auto_size.sh, journal, BOARD-QUEUE item 45), with evidence that it is conservative, not that it is needed; no owner
 decision names the number; CLAUDE.md still names skew.py's 0.772 / 1.155, which the flow has not used since corner_audit
 replaced it (owner PROGRAM 11-04: shrink from the 8.5 %-era guards). (b) A select line sized until rule E binds at
