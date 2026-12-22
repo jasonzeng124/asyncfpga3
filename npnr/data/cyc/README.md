@@ -165,3 +165,29 @@
 - **PREDICTION** (written now, with np_cw at 28 / 48): the placebo's latency geomean is within 1 % of np_cw's, with the
   same spread, i.e. the cycle weight is not a real lever at suite scale. The countloop pairs alone (desktop -4.3 %;
   farm 0.94) are the case to watch: if the placebo is ~1.00 there, the lever is countloop-specific.
+
+## The cycle pass inside nextpnr (built 03:20 UTC 12-22 by a helper; variant cyc, never filed for adoption yet)
+- **nextpnr npnr-cyc 7a8bcf0b** (local), = a21 + 161 lines. Patch npnr/patches/cyc/npnr-async-timing.patch
+  (5009a544ae9de81a); desktop tc/cyc 48be14a409cbc80b.
+- **NEXTPNR_CYCLE=<cmd>:** once per process, on the first route that ships, after the sizer.
+  1. nextpnr writes routed.json, nextpnr.sdf and routed.fasm to <sizer dir>/cyc.
+  2. It runs the cmd (cycle_step.sh: p_corner worst on that route, then cwnets.py at weight 8 -> nets.txt).
+  3. It moves the sizer's pass-1 files to cyc/pass1.
+  4. It re-places the same attempt on the same seed with the weights (cycle_request_exception in command.cc's
+     attempt loop), then routes and sizes again.
+  5. If the cmd fails, or names no net, the first route ships.
+- **Weights:** NEXTPNR_NET_WEIGHTS still works (a process-wide store now).
+- **Test, countloop s1 v29 spec (fab.sh harness), exact on all three:**
+  - pass 1 = base_ip (sdf 254909f6, fasm e4aa7797, P 16166);
+  - its nets = cw8.txt (14);
+  - final = cw8_ip (sdf 48dfc394, P 15359, the same BENCHRES, so latency 2400).
+- **Byte for byte:** unset, tc/cyc = tc/a21; with NEXTPNR_NET_WEIGHTS, = tc/cw.
+- **Cost on the loaded desktop:**
+  - the step: 218 s;
+  - pass 2's place / route / size: ~20 min;
+  - in total about +24 min on a 60-min build.
+- **Not exercised yet:** pass 2 missing the bench clock (it re-places on S+100(k+1) with the weights on), and a step
+  failing at run time.
+- **Storage:** cyc/pass1 is ~570 MB per run, so a farm body must delete it.
+- **Status:** ready to A/B. Whether to is np_cwp's question: it is worth a farm build and a full-flow A/B only if the
+  cycle weights beat the placebo.

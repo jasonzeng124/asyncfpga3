@@ -4,6 +4,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **03:20 UTC 12-22: the cycle pass is built** (helper A; npnr-cyc 7a8bcf0b, tc/cyc 48be14a409cbc80b, patch
+  npnr/patches/cyc).
+  - It reproduces the countloop what-if byte for byte; costs ~+24 min per build. See npnr/data/cyc/README.md.
+  - Held: it gets a farm A/B only if np_cwp shows the cycle weights beat a placebo.
+  - runs/cyc2 deleted. npnr-cyc is local only: the fork push needs Jason's approval each time; the patch file is the
+    backup.
 - **02:45 UTC 12-22: partial farm results for cycle weights: small, noisy.**
   - np_cw 0.988 over 28 pairs; np_cwv w4 1.004, w16 1.008, nc4 0.998 over 10; np_cwf partial 0.986 / 1.011.
   - Pairs swing +-10 %. Filed np_cwp_a/b, a placebo with the same number of random non-critical nets, to separate the
