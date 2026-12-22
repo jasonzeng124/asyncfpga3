@@ -205,7 +205,7 @@ test (2) has a named risk there, the exit block X.
   s2. On that basis, v30's record stands in for the missing ns_search ctls, as in so_ab.
   - ns_search s3: arm 151362 against val_build_s3/45's 175896, 0.861.
   - ns_search s4: arm 148824 against val_build_s4m/62's 178524, 0.834.
-  - Over 2 seeds the geomean is 0.847, inside the prediction's 0.85-1.02 band only at its low edge.
+  - Over 2 seeds the geomean is 0.847, just below the predicted band (0.94, range 0.85-1.02): faster than predicted.
   - binary_search: 4 seeds, 0.831.
 - The ns_search s1 and s2 arms are not rerun alone. Helper exitwide's v2 A/B (v2 == v1 on ns_search: the handshake is
   identical) re-cuts at HEAD after the ifconv landing and adds ns_search s1 and s2, em + ctl at one checkout.
