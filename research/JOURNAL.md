@@ -21385,3 +21385,11 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   the ifconv landing cannot break pf_ab's arm.
 - Formal: three open questions now. Priority: store-only, then exit merge, then prefetch.
 - Running (8): fofall, trace38, gsx, retime, earlystop, dynroute, firffm, iflanding.
+
+### progress 14:34 (gensuite_a 62 / 89 back: 54 SAME at full level, 8 NO-CHECK (all the @ANE refusal stage 6 now covers), 0 DIFFERS)
+- gensuite_a, part a (full level: verdict md5, whole logs, per-call lines, edges, traces): 54 SAME, 8 NO-CHECK, 0
+  DIFFERS of 62 back. Every NO-CHECK is the generator refusing an x DONE/HANG string merge (bs[1] is x) at one rung:
+  digitdiv s2 / s3, digitsum s2 / s3, xorshift s2, ipow s2, lfsrfind s1 / s1002. That is what stage 6 (landed 13:1x)
+  models. These routes go into gensuite_x, which gsx is preparing.
+- Farm: so_ab submitted; pf_ab, gendyn_a and gendyn_v waiting on the account / core limits; divack_ab 52 / 56;
+  loopexit_ab 9 / 16; val_dyn_pr2 1 / 4; gensuite_c 36 / 38. Local: qfinish (quadrec s4 d6 META 1 / 2) still running.
