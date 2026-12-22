@@ -301,3 +301,11 @@ Keep, per pair, the route whose P (p_corner worst, which nextpnr's cycle step al
 - **Filed: np_build_sel** (gate: every fingerprint, and binary_search s1 = a18's route to the byte with the pass
   unset).
   - np_sel_a follows when it is READY. Then np_sel_b, then np_self, one at a time for the farm's file quota.
+- **06:29 UTC: an independent review of npnr-sel** (sel/REVIEW.md) found no hang, and five things to fix before the farm.
+  1. A pass-2 crash (an exception nextpnr does not catch) loses pass 1.
+  2. PNR_TIMEOUT kills both passes.
+  3. cyc/ is ~950 MB / 440 files per build, never deleted in the full flow.
+  4. Selection by P alone can prefer a NOT CLEAN route.
+  5. An orphaned keeper.
+  - They are fixed as variant sel2 (helper), and np_sel / np_self will use sel2.
+  - np_build_sel (filed before the review) is left to run; tc/sel stays unused.
