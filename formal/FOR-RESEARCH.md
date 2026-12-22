@@ -71,6 +71,7 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   route scan (section 1 of each output) finds (M) sites. On all 4 seeds exactly 1 of 55 link controllers has its ack
   reaching its own latch without crossing storage: n30, through udivsi0.uhold. In bdc/compute.py the divider is the
   only unit whose datapath reads z_ack. Every divsi / divui / remsi / remui sender therefore carries this race.
+  emit.py's own generated cells were not read for this; the scan on a route is the check.
 - **So a rule exception could read:** at link L, cut L's uack branch from the A'm / A' data walk, provided:
   1. rule H passes at L;
   2. the ack-into-own-latch scan lists no site at L, or each listed site passes the (M) race with the guards;
