@@ -21835,3 +21835,22 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   (0.514-0.548; predicted 0.55). The decision is unchanged: not adopted as is. if_loop_3 s3's rule is unfixable and
   test_divui is at 1.049, both traced by divack3 to tool artefacts and placement. divack3_ab stays held until
   gendyn_a2 / v are submitted (gendyn_a1 started 16:59, 360-min limit).
+
+### progress 18:39 (exitmerge v2 delivered; **loopexit2_ab FILED**, 12 tasks; formal asked about the widening)
+- Helper exitwide (done) delivered v2, research/data/exitmerge/v2/:
+  - fe_exitmerge_v2.patch (54d8d835), re-cut after the ifconv landing.
+  - It adds A107 Q5's two refusals. v1 was silently wrong on a hand-written switch; v2 refuses it.
+  - It widens the latch to any total pure op. The scan of 125 kernels: v2 == v1 on 123; it newly rewrites prime and expint.
+  - The ns_search and binary_search fixtures are byte-identical to v1's.
+  - IR differentials from the C: 0 mismatches (prime 3.2 M calls, expint 35 k inputs, 5 scratch kernels at 200 k each).
+    The negative controls fail.
+  - RTL: arm = ctl PASS on prime and expint.
+- FILED loopexit2_ab (12 tasks, 2 cores, 720 min): prime s1-4 and ns_search s1-2, arm + same-checkout ctl.
+  - Dry-run at 898e9480de (storeonly landed).
+  - PREDICTION (15:24:38Z, before any route): prime 0.91 (0.82-1.02). The ns_search line was added after s3 / s4 were
+    known, and says so.
+  - The decision rule is fixed in v2/PREDICTION_1524Z.txt. v1's own decision completes with ns_search s1 / s2.
+  - Formal asked (ONCALL top) whether the widening is sound.
+- Helper note: exitwide once read a process's /proc/PID/environ into `grep -c >/dev/null`. Nothing was printed or
+  stored, and it did not repeat it. Later helper briefs will forbid reading /proc/*/environ in so many words (the
+  common brief already does).

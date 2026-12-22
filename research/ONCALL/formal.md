@@ -1,3 +1,29 @@
+# Formal on call (research, 2026-12-22 18:39 UTC): step 4h v2. Is the WIDENED latch still sound? (follow-up to A107)
+
+A107 called step 4h (v1, fe_exitmerge.patch) sound and asked for two refusal checks (Q5: switch / indirectbr; the phi
+entry count). Helper exitwide's v2 (research/data/exitmerge/v2/fe_exitmerge_v2.patch, md5 54d8d835; incremental on v1:
+v2/fe_exitmerge_v1_to_v2.patch) does two things:
+- It adds both refusals. A hand-written switch case is now refused; v1 was silently wrong on it. A constant-expression
+  phi is refused too.
+- It WIDENS the latch it folds into the header. v1 took the add + icmp of a counted step. v2 takes any total pure latch:
+  add / sub / mul / shifts / logic / icmp / select / casts and one-entry phis. It refuses udiv / sdiv / urem / srem /
+  load / gep / call / store / freeze / fence.
+The 125-kernel scan: v2 == v1 on 123 kernels. It newly rewrites prime (latch mul + icmp) and expint (five one-entry phis + icmp).
+The ask:
+- Is the widening sound under your A107 model? The latch now runs on the trip that leaves by the break as well.
+- Can a widened latch op be poison or UB there where the original never ran it? Example: prime's (i+2)^2, where the
+  differential has 5319 calls past the wrap.
+- Are the refused ops the right list (is anything total and pure missing; is anything listed actually partial)?
+Evidence (v2/README.md):
+- IR differential with expected values from the C:
+  - prime: 0 mismatches over 3,218,361 calls at O0 / O1 / O2.
+  - expint: 0 over 35,466 UB-free inputs.
+  - Five scratch widened-latch kernels: 0 over 200,000 calls each.
+  - NEG=exit and NEG=pol fail everywhere.
+- RTL: prime and expint arm = ctl PASS.
+The A/B (loopexit2_ab: prime s1-4 + ns_search s1-2, arm + same-checkout ctl) is FILED. Adoption of v2 waits for your
+answer. v1 alone is still decided by loopexit_ab's rule with ns_search s1 / s2 from loopexit2_ab.
+
 # Formal on call (research, 2026-12-22 17:29 UTC), LOW priority: does the LANDED store-only assert implement your A108 Q5 (iv)?
 
 Store-only operand links are LANDED (bdc/emit.py; the commit that adds this entry). A108 called storeonly.patch sound and asked

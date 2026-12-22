@@ -1,0 +1,34 @@
+# em2_ab PREDICTION (exitwide helper), written 2026-12-22 15:24:38 UTC (date -u in the writing command), BEFORE any routed arm result of the
+# A/B: no route of the arm has been built (no local pilot, nothing filed). Also before any bdc RTL bench cycle count of prime
+# (its RTL runs were started at 15:20 UTC; no result line seen when this was written).
+A/B: prime (validation, set v) seeds 1-4, arm em = v2's fixture (research/data/exitmerge/v2/fixtures_x2/prime, md5 c35d32d4;
+its u4 / p8 equal its x2, the control has neither) against the same-checkout ctl (the checkout's validation fixture, md5
+a15a9076); ratio = arm / ctl lat_call_sum_ns of the shipped route; per kernel the geomean over the 4 seeds.
+Reproduction reference only (ab_judge.py's pin: the farm task each shipped spec's header names): v30 s1-s4 =
+val_build_s1/2 522762, val_build_s2/19 558708, val_build_s3/36 558282, val_build_s4m/53 538662 ns.
+Mechanism: prime's loop is H = {udiv n / i, mul, sub, icmp eq (cmpi4), add i + 2, break branch} and T = {mul (i+2)^2,
+icmp ugt n, back branch}. In the control T's chain runs AFTER the divider chain on every trip: the break steer on cmpi4,
+T's link, the 32-bit multiply region, the bound compare, the back steer and its link, then the index mux. v2 moves the
+multiply and the compare into H, where they start from i in parallel with the divider (which is far longer), and H ends in
+ONE steer on go = f | (i+2)^2 > n. Per trip (~272 ns: lat_call_sum 522762 ns / 1923 trips of the 12 vectors), the chain
+that leaves the cycle is a steer + link + multiply region + compare + steer + link: ESTIMATE 15-35 ns, i.e. 6-13 %.
+Added: an or (fused with the bound compare or with cmpi4's region) and the exit block X's dispatch steer once per call
+(12 calls: negligible).
+PREDICTION: geomean 0.91 (range 0.82-1.02); each seed in the same range.
+Named risks: (a) v30's period is ~50 % one delay element (UCMPI4, 128-135 ns on all 4 seeds: rule E's select walk from
+ulink_n46 through the divider's ack into the cond_br selects; research/data/ackscan, divack) -- the arm's cond_br selects
+read go (cmpi4 or'ed with the bound test), so that sizing is redone on another graph and can move by more than the gain
+either way; (b) routing scatter between seeds (v30 s1-s4 522762-558708, +-3.5 %).
+Correctness, every task: PASS, bits EQUIVALENT, rule clean wherever the control is.
+Decision rule (fixed now): adopt v2 in place of v1 if (0) loopexit_ab's own rule adopts step 4h (v1), (1) no prime (seed)
+loses PASS, EQUIVALENT or a clean rule against its ctl, and (2) prime's geomean ratio is not above 1.03. A gain is not
+required (v2 is a superset of v1 that changes nothing else in the 125-kernel scan); if (2) fails, land v1 (or v2 with the
+widening off) and record prime as a cost of the widening.
+
+ADDED 2026-12-22 17:18:56 UTC (date -u), after the coordinator's 17:20Z message added ns_search s1 / s2 to this A/B, and AFTER SEEING
+loopexit_ab's ns_search s3 0.861 and s4 0.834 (v1's arm = v2's: identical handshake 61e2ac30). It is therefore not an
+independent prediction; it is written down only so the s1 / s2 results can be read against something fixed beforehand.
+ns_search s1 / s2 (v2 arm vs same-checkout ctl; v30's records 178620 / 182988 ns): each 0.84 (range 0.78-0.92), on the
+reading that the arm's latency is seed-scattered around s3 / s4's ~150 us (151362 / 148824) while the ctls are v30's.
+Four-seed ns_search geomean expected 0.83-0.87. Decision use: loopexit_ab's rule for ns_search (4 seeds, none above 1.03),
+with s1 / s2 from here and s3 / s4 from loopexit_ab tasks 7 / 8. The prime lines above are unchanged.
