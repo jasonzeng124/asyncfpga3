@@ -6,6 +6,12 @@ questions: decide, record why in the journal, and keep going. The owner reads
 
 ## Owner, 2026-12-22 01:20 UTC: use the rest of the week's usage by 17:00 UTC today (noon his time)
 
+**Corrected 01:35 UTC, owner: "wait its all yours doesnt mean other projects should stop, it just means you can use the
+rest".** The account must NOT reach its limit before the reset: the other projects (and his own sessions) keep running to
+Wed 12-23 23:00 UTC. So the target is **~80 % at 17:00 UTC 12-22**, not 100 %. After that, back to the usual targets,
+which brings the week to about 95 % at the reset. Where the text below says 100 %, read 80 %. Nothing stops at 17:00, so
+there is no "stop" to file farm work for; still push every result as it lands.
+
 His words: "lwk, you can go full usage, like aim to finish the entire weeks usage by tmrw at noon maybe. i think this
 is the only agent that is relatively usage-limited so its all you". `cnc usage` at 01:21 UTC: 50 % used. So about 50
 points in the ~15.5 h to **17:00 UTC 12-22**, about 3 points an hour for the whole account. You are most of it.
@@ -16,7 +22,7 @@ points in the ~15.5 h to **17:00 UTC 12-22**, about 3 points an hour for the who
 - the main session waits while a helper runs.
 
 Run **up to 10 helpers at once**, each on a separate head with a clear result to bring back. Look at `cnc usage` about
-once an hour and steer toward ~100 % at 17:00 UTC (more helpers if behind, fewer if well ahead). These still hold:
+once an hour and steer toward ~80 % at 17:00 UTC (corrected 01:35) (more helpers if behind, fewer if well ahead). These still hold:
 - spend it on results, not on activity;
 - mechanical fan-outs still go to the farm (300 cores, ~90 in use now), not to helpers;
 - the bot node has 16 cores (its load was ~62): helpers' heavy runs go to the farm or stay small.
