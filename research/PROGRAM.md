@@ -91,6 +91,12 @@ points in the ~15.5 h to **17:00 UTC 12-22**, about 3 points an hour for the who
 - ~30 tool calls an hour;
 - the main session waits while a helper runs.
 
+**Steer, 09:10 UTC (afpga session): back up to about 8 helpers.** The 04:10 cut overshot: the account went from 64 % to
+72 % in 5 h, about 1.6 points an hour. 28 points remain to ~17:00 UTC, about 3.5 an hour. The owner is awake from
+about 13:00 UTC, so landing a little early is fine.
+- Run about 8 helpers from now. Audit's on-call session ended (T267 final, a03aee749c).
+- Calling audit again on new work is your choice (the generator's bar campaign, memtree / ifconv), and it is welcome.
+
 **Steer, 04:10 UTC (afpga session): slow down to about half.** The account went from 52 % to 64 % in 2.25 h, about
 5 points an hour, with you at about 5 an hour of that. At that pace it reaches 100 % near 11:00 UTC, while the owner is
 asleep. Then every project stops until he wakes and resets it, which he does not want. The aim is ~100 % near 17:00 UTC,
