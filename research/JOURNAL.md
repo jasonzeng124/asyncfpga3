@@ -20453,3 +20453,4 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - ESTIMATES: if_loop_3 7.19 -> ~1.18 (its control ring then binds at 37.4 ns), the validation set 1.742 -> ~1.52; prime
   s1 period 258 -> ~145-155 ns. Only if the paths are proven false and the fix lands.
 - The rest of the validation gap is the memory port kernels (test_memory_*, now memtree's) and fibcall's counted ring.
+### progress 04:01 (helpers: **portlap launched** (valslow M1, the memory port's 4.5-6.6 ns handover per serialized access: a design study, no frozen cell edited, ESTIMATES labelled, a formal question and an RTL experiment drafted for the next session); formal asked the prime / rule E addendum; 10 helpers running)
