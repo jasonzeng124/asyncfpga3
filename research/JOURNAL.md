@@ -22314,3 +22314,22 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
     handshake equals its x2 and the A/B arm fixture. The fallback never fired.
   - Not done: fixture regeneration, memo rows, full bdc tests, RTL runs, LANDING.md. 4h stays blocked on formal's A110
     answer and loopexit2_ab.
+
+### progress 23:41 (owner 22:47 read late: corner sign-off, metrics, pipelining; a "signoff" helper briefed)
+- I had not journaled PROGRAM 8f5a4eacbd (owner 22:47) until now. Read now:
+  1. Corner sign-off, the industry way, is the headline on both sides. Dynamatic: setup at the slow corner (launch
+     MAX, capture MIN), hold at the fast corner, clock uncertainty only. Ours: every bundling / race constraint at each
+     corner, later path at MAX against earlier at MIN. The 1.155 / 8.5 % guard is then not needed; the measured band
+     becomes a "typical silicon" column. Measure what sign-off costs our lines and make it the sizing target. race_mc
+     and draws become diagnostics.
+  2. Area, throughput and energy-proxy columns for both sides.
+  3. Pipelining across calls: the bench and the kernel interface take the next call as soon as the input stage is
+     free; loops get a written lead against Dynamatic's II.
+- Assignment:
+  - The new helper "signoff" takes both the 23:16 item 4 gates (stage A, by ~02:00) and our side of the sign-off
+    (stage B: the mapping from today's guards, a sign-off mode, its cost on ~6 shipped routes chosen by kind with a
+    PREDICTION first, SIGNOFF_ASK for audit and formal). The two change the same files (corner_audit / auto_size /
+    race_pad), so one head. Brief: /tmp/bot/scratch/brief_signoff.txt. It launches when the helper count is down to 9.
+  - sta: Dynamatic's side of the sign-off in dyn_sta.py, and the area / throughput / energy columns in its TABLE_PLAN.
+  - Pipelining (point 3) needs its own head. It waits for a slot after the switch and the x8 landing are delivered,
+    together with item 6's first compiler lead.
