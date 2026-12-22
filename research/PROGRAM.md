@@ -4,7 +4,7 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
-## Owner, 2026-12-22 22:45 UTC: the headline is STATIC timing on both sides; edges from test inputs are not a speed
+## Owner, 2026-12-22 22:38 UTC: the headline is STATIC timing on both sides; edges from test inputs are not a speed
 
 His words: **"i think static timing is just better"**, then: **"wait, but also, like you cant really cut edge based on test
 inputs that dont test the worst path ... ....?"**. He is right. An edge found by GLS with the call set's inputs is only
@@ -57,7 +57,7 @@ not like with like. crcu8 is the clearest case: its kernel window is 2.5x faster
   change can be seen. Then it goes.
 - Board figures on silicon include the PS bench. Report the bench's own share beside them, so silicon and GLS are
   compared like with like.
-- **M10 (per-line edges):** answered by the 22:45 section above (static timing; edges are no longer a speed figure).
+- **M10 (per-line edges):** answered by the 22:38 section above (static timing; edges are no longer a speed figure).
 - **Lesson for ASK OWNER:** a like-with-like measurement fix is not an ambiguous call. Make it, record why, and tell
   him. Ask only when the options are really different values.
 
