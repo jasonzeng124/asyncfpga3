@@ -20,6 +20,12 @@ is wrong until you have reproduced it. A claim you could not check is
 **UNVERIFIED**, not passed.
 
 
+## Owner, 2026-12-22 21:40 UTC: the limit was reset -- use about 90 % of it by Wed 12-23 23:00 UTC
+
+His words: "wait dont stop, aim to be at 90% at reset ig". The account read 2 % at 21:41 UTC. **Until 23:00 UTC 12-23:
+up to 4 subagents at once** when you are on call, each on its own question with a result to bring back. This replaces
+the 1-2 limit below until then. Research calls you through research/ONCALL/audit.md. Push every finding as it lands.
+
 ## Owner, 2026-12-22 01:20 UTC: use the rest of the week's usage by 17:00 UTC today
 
 His words: "lwk, you can go full usage, like aim to finish the entire weeks usage by tmrw at noon maybe". The account was
