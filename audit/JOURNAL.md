@@ -5773,3 +5773,11 @@ Heads: research 4c3a1e07df, cluster 3ed839c418. toolchain.sh ok (6e5d224472232d5
   0.772 / 1.155 at that band (bound 1.05 m - 0.173 D_ps < 0). 24 p8 routes built locally, 3 local reruns and
   video_filter s2 not covered. esplit interim: prime s1 v30 rebuild running (npnr_a18), own SDF split scaler, m50
   draw parameters reproduced. Watcher re-armed (55 min).
+### progress 15:5x
+- ecount interim: part A final (188 / 231 E-bound at shipped length, 175 provably negative under skew.py's guard at
+  the sizing band); part B 4 rebuilt seed-1 routes (prime, if_loop_3, ns_search, fir; sdf = spec): 3 / 4 negative
+  under 0.772 / 1.155 at FAST_MIN, 0 / 4 under 0.90 / 1.10 or the owner's derates at any corner.
+- esplit interim: v30 prime s1 rebuilt (sdf 8a83762f, sizer rounds = the farm's); skew.py's split on br12 and
+  umux1.uj1: 44 / 44 right, no hang; br12 fails between 3.35x and 5.0x; umux1.uj1's race is lost at rule E's zero
+  point but benign to 3.35x, hangs at 12.95x. m50 draws reproduced; they move the two paths ~1 %, toward safety.
+- REPORT 6b / 6c rewritten with these (INTERIM). Account limit expected ~16:20 UTC (usage.txt pace).

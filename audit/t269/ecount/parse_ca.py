@@ -15,6 +15,8 @@ import collections, csv, os, re, sys
 
 GUARDS = [(1.0, 1.0), (0.90, 1.10), (0.772, 1.155), (0.95, 1.05), (1.0, 1.10)]
 CORNERS = ["fastmin", "meas", "slowmax"]
+GDIR = {(1.0, 1.0): "1.0_1.0", (0.90, 1.10): "0.90_1.10", (0.772, 1.155): "0.772_1.155", (0.95, 1.05): "0.95_1.05",
+        (1.0, 1.10): "1.0_1.10"}   # ca_run.sh's directory names (the guard as typed)
 RX = re.compile(r"^\s+E\s+([+-]\d+)\s+(\S+) (\S+) req (\S+) (-?\d+) ps \((\d+) x\) sel (\S+) (-?\d+) ps \((\d+) x\) "
                 r"launch (\S+) tc (-?\d+) raw ([+-]\d+) guarded ([+-]\d+)")
 
@@ -56,7 +58,7 @@ def main():
     fc = open(ochk, "w")
     fr.write("route\tcorner\tkernel_row\tkind\tparent\treq_pin\tsel_pin\tlaunch\tt_req\tt_sel\tt_c\tR=t_req-t_c\t"
              "S=t_sel-t_c\tratio_S/R\t" + "\t".join("m_" + gname(g) for g in GUARDS) + "\tE_bound_in_flow_lines\n")
-    fs.write("route\tcorner\tn_E_rows_kernel\tn_E_rows_harness\t" +
+    fs.write("route\tcorner\tn_E_rows_kernel\tn_E_rows_harness\t" +   # neg_*: negative rows / distinct gates
              "\t".join("neg_" + gname(g) for g in GUARDS) + "\t" +
              "\t".join("measured_neg_" + gname(g) for g in GUARDS) +
              "\tworst_772_1155_site\tworst_t_req\tworst_t_sel\tworst_t_c\tworst_ratio\t" +
@@ -82,16 +84,17 @@ def main():
                 if r["raw"] != marg(r, (1.0, 1.0)) or r["g"] != marg(r, (1.0, 1.0)):
                     fc.write("%s\t%s\traw-self\t1\t0\t-\t-\traw %d g %d vs %d %s\n" % (name, c, r["raw"], r["g"],
                                                                                     marg(r, (1.0, 1.0)), r["rp"]))
-            neg = [sum(1 for r in kern if marg(r, g) < 0) for g in GUARDS]
+            neg = ["%d/%d" % (sum(1 for r in kern if marg(r, g) < 0), len({r["parent"] for r in kern if marg(r, g) < 0}))
+                   for g in GUARDS]   # rows / distinct select gates (a bd_steer has a LUT5 and a LUT6 row)
             meas = []
             for g in GUARDS:
-                gd = os.path.join(root, name, "%s_%s_%s" % (c, g[0], g[1]), "report.txt")
+                gd = os.path.join(root, name, "%s_%s" % (c, GDIR[g]), "report.txt")
                 if g == (1.0, 1.0) or not os.path.exists(gd):
-                    meas.append("-" if g != (1.0, 1.0) else str(neg[0]))
+                    meas.append("-" if g != (1.0, 1.0) else neg[0])
                     continue
                 grows = rows_of(gd)
                 gk = [r for r in grows if r["rp"].startswith("bridge_i.udut.")]
-                meas.append(str(sum(1 for r in gk if r["g"] < 0)))
+                meas.append("%d/%d" % (sum(1 for r in gk if r["g"] < 0), len({r["parent"] for r in gk if r["g"] < 0})))
                 byk = {(r["rp"], r["sp"], r["launch"]): r for r in grows}
                 cmp_ = eq = 0
                 mx = 0

@@ -1,31 +1,87 @@
 # T269 ecount: rule-E rows of flow v30's shipped routes under skew.py's GUARD_LO / GUARD_HI (audit.md item 6)
 
-INTERIM (written 15:0x UTC 12-22; part B, the rebuilt routes, is still building). Final by 17:15 UTC.
+INTERIM (updated 15:4x UTC 12-22). Part A is complete; part B has 4 seed-1 routes measured (prime, if_loop_3,
+ns_search, fir; all byte for byte), more are building. Final by 17:15 UTC.
 
-## Findings so far (part A: farm records, no builds)
+## Findings so far
 
-1. **The flow sizes rule E down to a few ps on most shipped routes.** Of 231 shipped v30 routes that have a farm
-   (or research-kept) build record with the spec's SDF and a lines file of the shipped state, **190 have at least one
-   delay line whose binding constraint is rule E**, and **188 have such a line at its shipped length** (proposed =
-   size, so the lines file's "ps left" is the shipped route's own E margin, under the flow's guard 0.90 / 1.10 at that
-   band). Per route, the smallest such margin: median 42 ps, p90 138 ps, max 378 ps; 107 routes are at <= 50 ps,
-   155 at <= 100 ps.
-2. **Arithmetic: those rows are negative under skew.py's guard at the same band whenever the request leg is longer
-   than ~6 x the margin.** With m = 0.90 R - 1.10 S (R = t_req - t_c, S = t_sel - t_c), skew.py's guard gives
-   0.772 R - 1.155 S = 1.05 m - 0.173 R. A non-negative row needs S/R <= 0.818 at 0.90 / 1.10, <= 0.668 at
-   0.772 / 1.155, <= 0.905 at 0.95 / 1.05, <= 0.909 at 1.0 / 1.10. The farm records do not hold R; with R >= the
-   line's own delay D_ps (the sized line is on the request leg), **175 of the 231 routes have an E-bound row that is
-   negative under 0.772 / 1.155 at its band** (an upper bound on its margin, 1.05 m - 0.173 D_ps, is < 0). The same
-   rows stay >= 0 under the owner's derates at that band (0.95 / 1.05: 0.0909 R + 0.9545 m; 1.0 / 1.10: 0.1 R + m).
-   Whether they hold at FAST_MIN / meas / SLOW_MAX (every arc at one prjxray corner) is part B.
-3. Not covered by part A: 24 shipped routes have no build record on this disk (the p8 routes built in local parts
-   pred8_v29 / pred8c128, /tmp/bot/lp/...), 3 are local reruns whose farm original is not the shipped route (sdf
-   differs: share_test_2 s1, s2, image_resize s4), and video_filter s2's shipped state's lines files were overwritten
-   by a later trim round that was reverted. 8 validation builds that did not ship (no spec) are excluded.
+1. **Flow-wide (farm records, part A): the flow sizes rule E down to a few ps on most shipped routes.** Of 231
+   shipped v30 routes with a build record carrying the spec's SDF and a lines file of the shipped state, **190 have at
+   least one delay line bound by rule E**, **188 have one at its shipped length** (proposed = size: the lines file's
+   "ps left" is the route's own E margin under the flow's 0.90 / 1.10 at that band). Per route, the smallest such
+   margin: median 42 ps, p90 138 ps, max 378 ps (107 routes <= 50 ps, 155 <= 100 ps).
+2. **Arithmetic.** m = 0.90 R - 1.10 S (R = t_req - t_c, S = t_sel - t_c); skew.py's guard gives
+   0.772 R - 1.155 S = 1.05 m - 0.173 R, so such a row is negative under GUARD_LO / HI at its band as soon as
+   R > 6.07 m. A non-negative row needs S/R <= 0.818 (0.90/1.10), <= 0.668 (0.772/1.155), <= 0.905 (0.95/1.05),
+   <= 0.909 (1.0/1.10). With R >= the line's own delay D_ps (the record holds no R), **175 of the 231 routes have an
+   E-bound row negative under 0.772 / 1.155 at its band** (1.05 m - 0.173 D_ps < 0, an upper bound on that margin).
+   Under the owner's derates the same rows stay >= 0 at that band (0.0909 R + 0.9545 m and 0.1 R + m).
+3. **Measured on v30's own prime s1 route** (rebuilt byte for byte: sdf 8a83762f = the spec, trimmed fasm f9e62f00 =
+   val_edge_a1/1's rebuild; corner_audit report-only, run2.sh's knobs, every arc at one prjxray corner; 33 kernel E
+   rows in 16 mux / steer instances; a bd_steer has a LUT5 and a LUT6 row, a mux one row per join LUT; "rows / instances"):
 
-## Part B (rebuilt routes, corner_audit report-only at FAST_MIN / meas / SLOW_MAX): in progress
+   | corner | raw 1.0/1.0 | 0.90/1.10 | **0.772/1.155** | 0.95/1.05 | 1.0/1.10 |
+   |---|---|---|---|---|---|
+   | FAST_MIN | 0 | 0 | **28 rows / 15 instances** | 0 | 0 |
+   | meas | 0 | 0 | **28 / 15** | 0 | 0 |
+   | SLOW_MAX | 0 | 0 | **19 / 10** | 0 | 0 |
 
-## Files
-- census.py, census_sum.py: part A. census_routes.tsv (one row per route), census_lines.tsv (every E-bound line,
-  each band, with ps left, D_ps and the 0.772 / 1.155 upper bound).
+   Worst row under 0.772 / 1.155: ucond_br12 (UCMPI4's 512-element line, E-bound in lines_0t3_0.31 at 385 ps):
+   FAST_MIN t_req 95232, t_sel 69361, t_c 0, raw +25871, 0.90/1.10 +9411, **0.772/1.155 -6592**, 0.95/1.05 +17641,
+   1.0/1.10 +18934. Largest ratio S/R (least headroom): ucond_br10 (UCMPI3, E-bound at 89 ps in lines_0t3_0.31) at
+   FAST_MIN: t_req 9500, t_sel 7708, ratio 0.8114, raw +1792, 0.90/1.10 **+71**, 0.772/1.155 -1568, 0.95/1.05 +931,
+   1.0/1.10 +1021. On v30's route ucond_br9 / 10 / 11 are -1326 / -1568 / -1385 at FAST_MIN under GUARD_LO / HI
+   (research's divack report, on its own rebuild "without the change": -1376 / -1393 / -1542).
+   Every guarded run equals the arithmetic from the raw run on all 33 rows at every corner (b_check.tsv).
+
+## Part B so far (generated by b_report.py from b_sum.tsv / b_rows.tsv)
+
+Per route: negative kernel E rows / distinct mux-steer instances, at each corner (FAST_MIN | meas | SLOW_MAX).
+
+| route | E rows | raw 1.0/1.0 | 0.90/1.10 | **0.772/1.155** | 0.95/1.05 | 1.0/1.10 |
+|---|---|---|---|---|---|---|
+| prime_s1 | 33 | 0/0 \| 0/0 \| 0/0 | 0/0 \| 0/0 \| 0/0 | 28/15 \| 28/15 \| 19/10 | 0/0 \| 0/0 \| 0/0 | 0/0 \| 0/0 \| 0/0 |
+| if_loop_3_s1 | 40 | 0/0 \| 0/0 \| 0/0 | 0/0 \| 0/0 \| 0/0 | 4/4 \| 4/4 \| 3/3 | 0/0 \| 0/0 \| 0/0 | 0/0 \| 0/0 \| 0/0 |
+| ns_search_s1 | 110 | 0/0 \| 0/0 \| 0/0 | 0/0 \| 0/0 \| 0/0 | 24/14 \| 24/14 \| 12/9 | 0/0 \| 0/0 \| 0/0 | 0/0 \| 0/0 \| 0/0 |
+| fir_s1 | 10 | 0/0 \| 0/0 \| 0/0 | 0/0 \| 0/0 \| 0/0 | 0/0 \| 0/0 \| 1/1 | 0/0 \| 0/0 \| 0/0 | 0/0 \| 0/0 \| 0/0 |
+
+Routes (of 4 measured) with >= 1 negative kernel E row:
+
+| corner | raw 1.0/1.0 | 0.90/1.10 | **0.772/1.155** | 0.95/1.05 | 1.0/1.10 |
+|---|---|---|---|---|---|
+| fastmin | 0 | 0 | 3 | 0 | 0 |
+| meas | 0 | 0 | 3 | 0 | 0 |
+| slowmax | 0 | 0 | 4 | 0 | 0 |
+
+Worst row per route and corner under 0.772/1.155 (t in ps; m = guarded margin; flow lines = the line E-bound at that request pin in the shipped lines files, band:ps_left(size->proposed)):
+
+| route | corner | request pin | t_req | t_sel | t_c | S/R | raw | 0.90/1.10 | 0.772/1.155 | 0.95/1.05 | 1.0/1.10 | flow lines |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| prime_s1 | fastmin | ucond_br12.u\$LUT5/A5 | 95232 | 69361 | 0 | 0.7283 | 25871 | 9411 | -6592 | 17641 | 18934 | 0.31:385(512->512) |
+| prime_s1 | meas | ucond_br12.u\$LUT5/A5 | 135387 | 97069 | 0 | 0.7170 | 38318 | 15072 | -7595 | 26695 | 28611 | 0.31:385(512->512) |
+| prime_s1 | slowmax | ucond_br12.u\$LUT5/A5 | 269836 | 189347 | 0 | 0.7017 | 80489 | 34570 | -10382 | 57529 | 61554 | 0.31:385(512->512) |
+| if_loop_3_s1 | fastmin | umux4.uj0/A5 | 1103 | 784 | 0 | 0.7108 | 319 | 130 | -54 | 224 | 240 | 0.20:222(4->4);0.31:112(4->4) |
+| if_loop_3_s1 | meas | umux3.uj0/A3 | 1380 | 976 | 0 | 0.7072 | 404 | 168 | -61 | 286 | 306 | 0.20:161(4->4);0.20:161(2->2);0.31:42(4->4);0.31:42(2->2) |
+| if_loop_3_s1 | slowmax | umux5.uj0/A5 | 2288 | 1634 | 0 | 0.7142 | 654 | 261 | -120 | 457 | 490 | 0.20:133(2->2);0.31:59(2->2) |
+| ns_search_s1 | fastmin | ucond_br10.u\$LUT5/A5 | 4590 | 3524 | 0 | 0.7678 | 1066 | 254 | -526 | 660 | 713 | 0.20:93(17->15);0.31:149(17->17) |
+| ns_search_s1 | meas | ucond_br10.u\$LUT5/A5 | 6501 | 4728 | 0 | 0.7273 | 1773 | 650 | -442 | 1211 | 1300 | 0.20:93(17->15);0.31:149(17->17) |
+| ns_search_s1 | slowmax | umux19.uj0/A2 | 2280 | 1698 | 0 | 0.7447 | 582 | 184 | -201 | 383 | 412 | 0.20:104(2->2);0.31:48(2->2) |
+| fir_s1 | fastmin | umux1.uj0/A5 | 1079 | 694 | 0 | 0.6432 | 385 | 207 | 31 | 296 | 315 | 0.20:38(4->3);0.31:163(4->4) |
+| fir_s1 | meas | umux1.uj0/A5 | 1519 | 987 | 0 | 0.6498 | 532 | 281 | 32 | 406 | 433 | 0.20:38(4->3);0.31:163(4->4) |
+| fir_s1 | slowmax | umux0.uj0/A5 | 2548 | 1706 | 0 | 0.6695 | 842 | 416 | -3 | 629 | 671 | 0.20:43(3->2);0.31:197(3->3) |
+
+Largest S/R (least headroom) per route over the three corners:
+
+| route | corner | request pin | t_req | t_sel | S/R | raw | 0.90/1.10 | 0.95/1.05 | 1.0/1.10 | flow lines |
+|---|---|---|---|---|---|---|---|---|---|---|
+| prime_s1 | fastmin | ucond_br10.u\$LUT5/A4 | 9500 | 7708 | 0.8114 | 1792 | 71 | 931 | 1021 | 0.20:133(39->35);0.31:89(39->39) |
+| if_loop_3_s1 | fastmin | umux3.uj0/A3 | 955 | 683 | 0.7152 | 272 | 108 | 190 | 203 | 0.20:161(4->4);0.20:161(2->2);0.31:42(4->4);0.31:42(2->2) |
+| ns_search_s1 | fastmin | ucond_br10.u\$LUT5/A5 | 4590 | 3524 | 0.7678 | 1066 | 254 | 660 | 713 | 0.20:93(17->15);0.31:149(17->17) |
+| fir_s1 | slowmax | umux0.uj0/A5 | 2548 | 1706 | 0.6695 | 842 | 416 | 629 | 671 | 0.20:43(3->2);0.31:197(3->3) |
+
+Overall largest S/R: 0.8114 (prime_s1, fastmin, bridge_i.udut.ucond_br10.u$LUT5/A4). With no guard the row fails when the select leg runs 23.2 % slower than the request leg relative to their modelled delays (1/ratio = 1.232), e.g. request x 0.811 with select x 1.0, or a symmetric split request x 0.896 / select x 1.104.
+
+## Files (so far)
+- census.py, census_sum.py, census_summary.txt: part A. census_routes.tsv (one row per route), census_lines.tsv
+  (every E-bound line, each band, with ps left, D_ps and the 0.772 / 1.155 upper bound).
 - build.sh (adapted from audit/t205/build.sh), queue.sh, ca_run.sh, mk_sizes.py, parse_ca.py, xcheck.py: part B.

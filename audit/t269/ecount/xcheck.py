@@ -14,31 +14,65 @@ import heapq, json, re, sys
 from collections import defaultdict
 
 
+RX_C = re.compile(r"^(?P<c>.*\.ctl\.u\.u)\$LUT(?P<h>[56])$")   # a bd_c2n_split C-element's two halves
+
+
 def parse(p, ci):
-    arcs = defaultdict(dict)   # a -> {b: (rise, fall)}
-    inst = None
+    """arcs[a][b] = (kind, rise, fall) at corner index ci.  Names as the rules use them (tighten.py's documented
+    convention, re-implemented here): '<C>$LUT6/p' -> '<C>/p'; the O5 half's output '<C>$LUT5/O5' -> '<C>/O6' with
+    its lag (max over shared inputs of IOPATH5 - IOPATH6) added to each of its INTERCONNECTs; the O5 half's own
+    inputs and IOPATHs dropped."""
+    arcs = defaultdict(dict)
+    inst = half = None
+    io = defaultdict(dict)
+    held = []
     rx_i = re.compile(r"^\s*\(INSTANCE\s*(.*?)\)\s*$")
     rx_ic = re.compile(r"^\s*\(INTERCONNECT\s+(\S+)\s+(\S+)\s+\(([^)]*)\)\s+\(([^)]*)\)")
     rx_io = re.compile(r"^\s*\(IOPATH\s+(\S+)\s+(\S+)\s+\(([^)]*)\)\s+\(([^)]*)\)")
     un = lambda s: s.replace("\\", "")
     val = lambda t: int(float(t.split(":")[ci])) if t else 0
+
+    def split(i):
+        m = RX_C.match(i)
+        return (m.group("c"), m.group("h")) if m else (i, None)
+
+    def put(a, b, k, r, f):
+        old = arcs[a].get(b)
+        if old is None or r < old[1]:
+            arcs[a][b] = (k, r, f)
     for l in open(p):
         m = rx_i.match(l)
         if m:
-            inst = un(m.group(1).strip())
-            continue
-        m = rx_ic.match(l)
-        if m:
-            a, b = un(m.group(1)), un(m.group(2))
-            arcs[a][b] = ("IC", val(m.group(3)), val(m.group(4)))
+            inst, half = split(un(m.group(1).strip()))
             continue
         m = rx_io.match(l)
         if m and inst is not None:
-            a, b = inst + "/" + un(m.group(1)), inst + "/" + un(m.group(2))
-            old = arcs[a].get(b)
-            r, f = val(m.group(3)), val(m.group(4))
-            if old is None or r < old[1]:
-                arcs[a][b] = ("IO", r, f)
+            a, z, r, f = un(m.group(1)), un(m.group(2)), val(m.group(3)), val(m.group(4))
+            if half:
+                io[(inst, half)][a] = max(r, io[(inst, half)].get(a, 0))
+                if half == "5":
+                    continue
+            put(inst + "/" + a, inst + "/" + z, "IO", r, f)
+            continue
+        m = rx_ic.match(l)
+        if m:
+            a, b, r, f = un(m.group(1)), un(m.group(2)), val(m.group(3)), val(m.group(4))
+            ia, pa = a.rpartition("/")[0], a.rpartition("/")[2]
+            ib, pb = b.rpartition("/")[0], b.rpartition("/")[2]
+            ba, ha = split(ia)
+            bb, hb = split(ib)
+            if hb == "5":
+                continue                     # an input of the O5 half: not a pin of the rules' C-element
+            b2 = bb + "/" + pb
+            if ha == "5":
+                if pa == "O5":
+                    held.append((ba, b2, r, f))
+                continue
+            a2 = ba + "/" + pa
+            put(a2, b2, "IC", r, f)
+    for base, b, r, f in held:
+        lag = max([io[(base, "5")][x] - io[(base, "6")][x] for x in io[(base, "5")] if x in io[(base, "6")]] + [0])
+        put(base + "/O6", b, "IC5+%d" % lag, r + lag, f + lag)
     return arcs
 
 
@@ -54,6 +88,24 @@ def leg(arcs, path):
         tot_f += x[2]
         hops.append("%-2s %5d %5d  %s -> %s" % (x[0], x[1], x[2], a, b))
     return tot_r, tot_f, hops
+
+
+RX_CH = re.compile(r"^(?P<b>.+\.chain\.g\[)(?P<i>\d+)(?P<t>\]\.u)/")
+
+
+def prune_ff(arcs):
+    """The rising request's arc set: drop every arc into a delay-chain element g[k] (k >= 1) that does not come from
+    g[k-1] (each element is AND(previous stage, side input), INIT 1000: the side input only speeds the FALLING edge)."""
+    out = defaultdict(dict)
+    for a, bs in arcs.items():
+        for b, x in bs.items():
+            m = RX_CH.match(b)
+            if m and int(m.group("i")) >= 1 and x[0].startswith("IC"):
+                prev = "%s%d%s/" % (m.group("b"), int(m.group("i")) - 1, m.group("t"))
+                if not a.startswith(prev):
+                    continue
+            out[a][b] = x
+    return out
 
 
 def dijkstra(arcs, src, dst):
@@ -77,6 +129,7 @@ def main():
     sdf, dump, ci = sys.argv[1], sys.argv[2], int(sys.argv[3])
     want = set(sys.argv[4:])
     arcs = parse(sdf, ci)
+    pruned = prune_ff(arcs)
     seen = set()
     for l in open(dump):
         r = json.loads(l)
@@ -107,6 +160,8 @@ def main():
         if pr:
             print("  independent Dijkstra (all arcs, min(rise, fall)) launch -> req pin: %s ps" %
                   dijkstra(arcs, pr[0][1], r["rp"]))
+            print("  independent Dijkstra without the chains' fast-fall side arcs (the rising request's arc set): %s ps" %
+                  dijkstra(pruned, pr[0][1], r["rp"]))
 
 
 if __name__ == "__main__":
