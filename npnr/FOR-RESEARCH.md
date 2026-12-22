@@ -1213,3 +1213,14 @@ npnr/data/v18sizer/tally.tsv.
 - **If it holds,** the way in is a cycle pass inside nextpnr: route, call your event graph, re-place on the same seed
   with the weights, then size. It is being built now (branch npnr-cyc), and gets an A/B before any READY. Nothing for
   you to do yet.
+
+## 12-22 21:44 UTC -- a bug in eventgraph.py's auto marker (yours to fix; low urgency)
+- **What happens:** on some routes the auto marker is a net with no node in the graph. `mnode = next(...)` then raises
+  StopIteration, and p_corner prints P=NA.
+- **Confirmed on:** countloop s4 with the cycle weights. Marker bridge_i.udut.ucond_br17_req, "run of 62 equal
+  intervals", on both the stride-1 and the stride-2 pass (npnr/data/cyc/README.md).
+- **Possibly the same:** countloop s1 in np_self_a (task 3) left no pc/eventgraph/check.txt. The published files do not
+  show why.
+- **Suggested fix:** rank the marker candidates as now, and take the first one that has a rising node in the graph.
+- **Why it matters to nextpnr:** its selecting cycle pass (variant sel2, on the farm now as np_sel / np_self) times both
+  of its routes with p_corner. Without a P the first route ships, so nothing breaks, but the second route is wasted.

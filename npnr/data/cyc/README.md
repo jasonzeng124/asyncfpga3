@@ -434,3 +434,10 @@ Keep, per pair, the route whose P (p_corner worst, which nextpnr's cycle step al
     failure, not to the pass; the logs do not prove it.
   - **np_sel_c FILED:** the same body on those three. If one fails again, the pass is the suspect.
   - np_self 29 of 48: comp_ab 0.979 over 5 complete kernels, 0.982 over 10 partial, all PASS-clean.
+- **21:44 UTC: how often the second route goes unused.**
+  - np_sel, 45 builds: 3 missed the bench clock (collatz s3, fold64 s3, quadrec s3) and 1 had no P (countloop s4, the
+    event graph's marker bug).
+  - np_self, 41 tasks (surviving logs only): 2 missed the clock (collatz s3, quadrec s3) and 1 step failed (countloop
+    s1, no event graph).
+  - Letting pass 2 re-place after a missed clock is worth perhaps 0.3 % suite-wide (3 of 45 builds at ~5 %): not built.
+  - The marker bug is reported to research.
