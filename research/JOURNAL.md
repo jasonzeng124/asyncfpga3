@@ -20834,3 +20834,11 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   step 4f, reload reuse on MC / LSQ ports, shared-join nesting.
 - The prediction "restated against an ffm control: unchanged" was written after the pilot's intermediate output,
   as the README says.
+
+### progress 08:32 (helper valslow2 launched: traces ns_search / usqrt / crc32buf / crcu8, the held-out kernels no one has explained; val_dyn_pr2 submitted at once)
+- Brief: valslow's method (seed-1 rebuild with sdf = spec, the farm's edge rung, full-stack GLS at the judge's corner,
+  call-1 hop trace) against Dynamatic's cycles x period. Per kernel: the cost split by hop kind, the mechanism with
+  its evidence level, and an ESTIMATE for a fix; no fix built. For ns_search and crc32buf, also which hops ffm's fast
+  fall shortens. Report by 13:30 UTC.
+- Helpers: divack, gen_dyn, valslow2 (3). ffm_ab2's last 9 tasks are video_filter, edn_fir and if_loop_3 s2, all
+  long builds; ffm's decision waits for them.
