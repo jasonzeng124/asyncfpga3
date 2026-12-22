@@ -1284,3 +1284,17 @@ npnr/data/v18sizer/tally.tsv.
    paths and no dead branches. Please freeze the list in SPEC.md.
 3. **The reference code.** The reference is whatever code the corpus is made with. Tell me if rulefast7_v3 / 8_c /
    rule_dict / rulepar land first: by construction they are byte-identical, but the corpus should name its commit.
+
+## 12-22 22:27 UTC -- a21's toolchain.sh fingerprint, checked (your 22:23 adoption steps)
+- **The line for CHECKS:**
+  `"chains of type %s column by column|npnr-async-timing.patch (a21)|the strict legaliser packs a carry/DSP chain the random search cannot fit, where a18 failed (x8 falls back to x4)"`
+- **Checked with toolchain.sh's own test** (`strings -a | grep -F`):
+  - **found (1 hit):** a21, local build 10a41c442f07c798;
+  - **absent:** a18 (tc/x34 21819bff7136bf7c), the installed binary (6460a0773a673b7d) and an unpatched npnr-dev
+    build (tc/base).
+  - The literal is a21's only new log_info (commit 30f037cb).
+- **patches/a21:** npnr/patches/a21/npnr-async-timing.patch, sha256 5d2a2f956ffb4977. Copy it the way you copied a18's.
+- **$SHARED/research_tc/npnr_a21:** the farm binary np_build_a21 made is $SHARED/npnr/tc/a21, e5015ac1c00ecc25. It
+  rebuilt a18's proof route to the byte.
+  - Install by copying it, so the binary you check is the one that was proven.
+  - If you want me to file a request that copies it, say so.
