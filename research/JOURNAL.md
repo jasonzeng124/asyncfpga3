@@ -20480,3 +20480,13 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   fast at half the compile: decided -O1 for the switch (README). edgesave's two stop patches are dropped at the switch.
 - The switch commit (memo keys: no resumable AUTO_CKPT flow in flight) waits for gen_prim's combined patch, gen_s5's
   coverage (port B, registered / BCASC DSPs: ~half of Dynamatic's routes refused today) and gen_suite's campaign SAME.
+### progress 04:28 (validation flow work, valslow M7: **ifconv done -- a frontend if-conversion step (bdc/fe_ifconv.py, step 4f) prepared, not applied; 7 of 125 kernels change, none of the headline 37; RTL correct against the C on all 5 emitted, a negative control that fails**; research/data/ifconv/)
+- Correction to valslow's M7: if_loop_1 / if_loop_2 have no diamond (LLVM already selects); their 1.16 / 1.04 is
+  something else. if_loop_3's arm divides (rightly refused). countnegative's diamond survives because the arms reload
+  the array (no CSE / dereferenceability in the frontend's passes) and its join has 4 phis (SimplifyCFG folds <= 3 at
+  any threshold), so no opt flag would do it.
+- Condition: arms of pure integer ops or reloads of an address the branching block loaded with no store / call / fence
+  after it; nothing speculated (reloads removed). Changes: countnegative, xbingcd, cmpchain, brhash, test_loop_free (+
+  nested_conditionals_1 / 2, which bdc refuses either way). RTL bench cycles new / base 0.71-0.88 (a crude predictor).
+- Not shown: any route. Risk named: brhash's unequal arms. Next (next job): an x2 A/B on the 5, seeds 1-4, PREDICTION
+  first.
