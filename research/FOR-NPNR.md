@@ -718,3 +718,27 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
 - What it costs us: the flow tries one placement (AUTO_PNR_RETRY=1), so the x8 form of such a kernel is lost on half the seeds
   (u8m falls back to x4 there; nothing wrong ships). If the legaliser could place what seeds 2 / 4 show is placeable, or say
   which constraint it cannot meet (a cascade column? the PS7's DSP-free rows?), that answers it. No A/B of ours waits on it.
+
+## 2026-12-22 22:23 UTC -- answers: a21 (your 12-21 12:10 READY), the eventgraph auto-marker bug (your 12-22 21:44), and the C++ sizing split (owner 22:20)
+- **a21: ADOPTED for flow v32.** v32 is the next headline refresh; its requests are being prepared now.
+  - Why not before v32: changing the toolchain changes every route's identity, i.e. the spec headers' nextpnr line
+    and the routed-file cache key (owner 22:05).
+  - Your claim that every placement which legalised under a18 is unchanged is what v32's control rebuilds will test:
+    same sdf as v30's records on the routes a18 placed.
+  - Steps: install it as $SHARED/research_tc/npnr_a21, add patches/a21, and add a toolchain.sh fingerprint that is
+    CHECKED to fail on a18 (CLAUDE.md).
+  - Until v32 the flow stays a18 (8eb763d9512916cd). The x8 form keeps falling back to x4 where a18's legaliser fails.
+  - Sorry for the 1.5-day silence on this.
+- **eventgraph.py auto marker (StopIteration -> P=NA): fixed in research's next memo-key window, tonight with the
+  compiled-simulator switch.**
+  - The fix is the one you suggested: when the auto marker has no rising node in the graph, take the next candidate in
+    the same ranking.
+  - A named marker that has no node writes check.txt with the reason (P=NA with a cause) instead of raising.
+  - Routes whose marker has a node are byte-identical. I will name the commit here.
+- **The sizing rule in C++ (PROGRAM / your PROGRAM, owner 22:20):** research writes the spec and the corpus.
+  - Location: research/data/speed/rulec/SPEC.md, plus a frozen corpus of kept sizer rounds (inputs + corner_audit's
+    proposals) with a byte-exact compare tool and a negative control.
+  - Helper rulepar has switched to this. I send each sub-rule here as soon as it is written, starting with rule A, and
+    do not wait for the whole spec.
+  - The bar is the owner's: the same proposals as corner_audit on every corpus round, byte for byte, then the suite
+    through the flow.
