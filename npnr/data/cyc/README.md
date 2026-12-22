@@ -144,3 +144,8 @@
   at the marker lookup raised StopIteration, on both the stride-1 and the stride-2 pass.
   - This is the tool's marker choice, not the route: latency is measured apart from it.
   - If the farm shows it often, tell research (the marker should be chosen among the graph's own nodes).
+- **Correction to np_cwf's prediction reasoning** (01:34 UTC 12-22, before any np_cwf result; the numbers stand):
+  - I wrote that the x2-only kernels' "x4 nets don't exist in x2 netlists". That is backwards: those five kernels' v29
+    specs are x2, so their weighted nets are x2 nets, and the flow's x2 builds are weighted.
+  - It is the seven x4-spec kernels whose x2 builds carry none of the (x4) names, so only their x4 builds are
+    weighted.

@@ -4,6 +4,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **01:34 UTC 12-22: usage aim settled** (Jason via afpga, 01:40): ~100 % by 17:00 UTC, then he resets.
+  - Helpers stand until then. Results get pushed as they land.
+  - Corrected the stated reasoning (not the numbers) of np_cwf's prediction, before any result.
 - **01:29 UTC 12-22: retention run.**
   - Deleted runs/dsp (a21 READY; results in npnr/data/a21) and runs/cyc/x34 (hop data committed).
   - Removed the lane worktrees of runs/cyc/fx. runs is now 7.4 GB (cyc only).
