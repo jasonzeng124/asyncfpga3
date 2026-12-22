@@ -4,6 +4,28 @@ You are the only agent on branch `claude/npnr`. You run unattended on the owner'
 Nobody answers questions mid-run: decide, write down why in `npnr/JOURNAL.md`, and keep going. The owner reads the
 journal.
 
+## Owner, 2026-12-22 22:25 UTC: bit accuracy is not the point -- judge by outcomes
+
+His words, after the rounding note: **"in general bit accuracy isnt that important ..."**. This holds for every
+speed-up, port and simulator check. Where an earlier section or README says "byte for byte", "byte-identical" or
+"SAME at full level", read it this way from now on:
+- **Judge by what the result is used for:**
+  - the same verdicts (PASS / FAIL / HANG, the answers against the C);
+  - the same per-call cycle counts;
+  - edges within the search's own step (25 ps for Dynamatic's refinement, one rung for ours);
+  - line sizes within one element where the requirement sits within ~1 ps of an element boundary;
+  - headline and A/B ratios within their noise.
+  A difference in a trace, a file or the order of same-picosecond events is not a failure unless it moves one of
+  these.
+- **Safety direction:** a tolerance never shortens a matched delay. Where two paths disagree about a line's length,
+  take the longer one ("shortening a matched delay is the risky direction"; "try not to push the safety margin").
+- **Negative controls stay.** Each check must still fail on an error of the size that matters (one element, one rung,
+  a wrong answer), not only on a flipped bit.
+- **Identity is not accuracy.** md5s that name a route (the spec, the cache key) stay: they say which route it is, not
+  how precise a number is.
+- This applies to the compiled simulator's bar and its shadow check (22:12), and to the C++ rule (22:20). A DIFFERS that
+  moves none of the outcomes above is recorded and does not block anything.
+
 ## Owner, 2026-12-22 22:20 UTC: finish the 12-03 lead -- the sizing rule itself in C++ inside nextpnr, at least 10x
 
 His words: **"i mean writing the entire thing in c with npnr is probably not very hard. there are probably more
