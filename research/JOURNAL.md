@@ -20654,3 +20654,4 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   every route netlist 1 toklink, 93 slt_; ships x2, sdf 60491e29; wall 23.2 min. Files:
   research/data/memtree/local_task1/. PREDICTION (memtree README, 04:10, before any pilot): 0.95 per kernel, nothing
   lost. M2 (test_memory_12) held: one pilot at 1.143; formal A104's guard to be checked first.
+### progress 05:10 (farm: **ffm_ab2 submitted** at 8b5a9d81c4 (the memory fast-fall A/B, 85 tasks); the withdrawn ffm_ab, which files before it by name, was passed over -- its status.txt still says "waiting" from 02:30 -- so removing a waiting request's file withdraws it, and its stale status is to be ignored)
