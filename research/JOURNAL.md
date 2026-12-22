@@ -21987,3 +21987,12 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - sm max / min / worst: late 0 and open 0 on all 156 stages.
   - Evidence: research/data/unroll8/board/local/.
 - Item 77 stays a DRAFT. It needs sc / bp / sm_u8s1 on all 7 routes from the farm, which wait in the held batch.
+
+### progress 21:01
+- **4h's A110 refusal PREPARED as a fallback (research/data/exitmerge/v2/a110/, not landed).** When the landed gate (a)
+  trips on 4h's output, frontend.sh compiles the kernel again without 4h, deciding on the lowered file rather than
+  predicting canonicalize.
+  - gy7, gv1 and gx129: rc 0, and the handshake equals each one's no-4h control. gy7's also equals formal's ctl.
+  - binary_search, ns_search, prime and expint under FE_EXITMERGE=1: byte-identical to the loopexit_ab /
+    loopexit2_ab arm fixtures, so those A/B numbers carry over.
+  - It goes into the 4h landing patch unless A110 argues for another gate.

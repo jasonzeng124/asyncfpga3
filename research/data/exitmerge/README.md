@@ -270,3 +270,8 @@ commits c6db67cdff .. 62246e3c9d (formal/tools-A/exitmerge/out/{gy7,gx129,gv1}/,
   - What (a) does NOT do: a 4h kernel that meets the shape now fails to compile instead of falling back to no-4h. So the
     4h landing still needs (b) or (c), so that it refuses quietly. That choice waits for A110's gate. (a) stays as the
     safety net under either.
+- **4h's own refusal, PREPARED as (d), a fallback (21:01 UTC): v2/a110/.** When gate (a) trips on 4h's output,
+  frontend.sh compiles the kernel again without 4h. Measured:
+  - gy7, gv1 and gx129 then give exactly their no-4h controls' handshake.
+  - binary_search, ns_search, prime and expint stay byte-identical to the A/B arm fixtures.
+  - This is the candidate for the 4h landing patch, unless A110 argues for (b) or (c).
