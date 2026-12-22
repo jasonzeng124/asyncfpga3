@@ -20789,3 +20789,19 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - Told divack and ifab: once ffm lands, their arms at HEAD include it. So their A/Bs must pair with same-checkout ctl
   tasks, not v30's records, on every kernel ffm changes (if_loop_3 at least), and restate their predictions against
   that control. divack's UMUX3 cut overlaps ffm's gain on the same line.
+
+### progress 08:22 (rule_walk helper DONE, **NEGATIVE: exact, but no speed-up**; the patch is recorded and not applied, and ruleval_walk is NOT filed)
+- On v3 + rulefast8_c, the longest walks still re-expand each pin ~8 times. That now costs ~1.5 s of the rule's
+  ~450 s on a horner x8 round, ~0.3 %. rule_inc's 65 / 89.5 s was measured when tighten.walk was Python.
+- rule_walk.patch (_walkc.c only) does an acyclic longest walk as one BFS + one topological pass, and falls back to the
+  old loop otherwise. Byte for byte OLD vs NEW, every file the rule writes: 22 / 22 + 16 / 16 SAME, knife-edge 8 / 8,
+  local farm task 5 SAME (npnr_a18 8eb763d9512916cd, toolchain.sh OK). Self-check: 41 116 longest walks, 0 differing
+  pins. The +1 ps negative control is DIFFERENT end to end. Whole rule: 2350 -> 2353 s and 5701 -> 5592 s, within
+  scatter.
+- Side finding: flipping the table's tie-break order changes no rule output end to end (usqrt r1 0.31). Only the
+  unit tests and the self-check see that order.
+- Where the walk time is now: skew.walk ~92 s per horner r4 round. 62 s of it builds per-level dicts in the forked
+  workers; the loop itself takes 16 s. An exact level-DAG version of skew.walk was a net loss (walk/dropped/).
+  Leads for later, not started: skew.walk's dict building, and why callers ignore the table's order.
+- Not filed: no gain to buy farm time for. research/data/speed/rule/walk/ holds the write-up, rows, tools and the
+  unfiled request (notfiled/). 3 helpers run (divack, ifab, gen_dyn).

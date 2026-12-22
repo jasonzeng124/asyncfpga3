@@ -66,3 +66,18 @@ Wall is noise here (load 60-88), so CPU is the measure.
   - an exact incremental median_hop;
   - reuse across rounds: content-addressed memo keys with per-pin validity, plus read sets in forks. Late rounds would
     then recompute only around the 0.05-0.2 % of pins that change.
+
+## rule_walk (2026-12-22, helper; walk/README.md): tighten.walk's longest walks without re-expansions -- exact, but small
+- Brief: rule_inc's side finding (longest walks 8x their shortest twins, 65 of 89.5 s of horner x8's walk CPU) was
+  measured when tighten.walk was Python. On v3 + rulefast8_c (C) the re-expansion is still there (8.0 expansions a pin on
+  horner r4's confined longest walks) but costs 1.3-1.5 s a horner x8 round, ~0.3 % of the rule.
+- walk/rule_walk.patch (sha256 a6da174ac5990357, _walkc.c only, after rulefast8_c): a longest twalk is made by one
+  breadth-first pass (the table's order) and one topological pass (its values) when its graph is acyclic (arcs back into
+  a stop start handled as the loop does); the old loop otherwise. Measured per call (self-check build, 6 inputs, 41 116
+  longest twalks, 0 differing pins): horner x8 -0.86 to -0.88 s a round; usqrt -4 to -14 ms; fibcall +41 ms.
+- Check: bar rows walk/rows/ (every file + stdout, OLD = v3 + c vs NEW, 11 kept rounds x 2 bands; knife-edge on 8 rounds;
+  local farm task 5 SAME); unit tests 64 000 random walks 0 bad; negative controls fail (+1 ps: DIFFERENT end to end).
+- Not done: skew.walk's longest levels (13 s a horner round): their predecessor tie-break depends on the loop's whole
+  order of work; the exact version (only tie-free levels) is a net loss (walk/dropped/). The walks' real cost now is
+  building skew.walk's per-level dicts in the forks (62 s of 441 s on horner r4 0.31). Request walk ->
+  research/cluster/requests/ruleval_walk.sh prepared, NOT filed.
