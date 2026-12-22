@@ -410,3 +410,5 @@ Keep, per pair, the route whose P (p_corner worst, which nextpnr's cycle step al
 - **np_self_a FILED** (full v29 flow with sel2, seeds 1-2). np_sel has 4 + 12 tasks left, so concurrency stays ~40.
   - **Prediction** (unchanged): comp_ab 0.98-0.99, all PASS-clean.
   - Fixed weights gave 0.997 in the same flow (np_cwf). Wall time per task about 2x np_cwf's (20-227 min there).
+- **14:11 UTC:** np_sel_a done. np_self_b FILED. Concurrency stays ~60 tasks (np_sel_b 10 left, np_self 48), far below
+  the ~190 of the quota hit.
