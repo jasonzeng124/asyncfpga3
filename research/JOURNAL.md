@@ -20681,3 +20681,8 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   60) from their specs at its checkout; with M3 in bdc they would come back REBUILD-FAILED. No other waiting request
   rebuilds those kernels (racefind_v1 / ruleval_v3 / v8: headline + u8m routes). The validation table is not re-scored
   (owner 02:05): these rows are reported "after the fix" beside v30's.
+### progress 06:07 (divack PILOT, one route: **if_loop_3 s1 x2 with the LUT6_2 uhold + the ack cut: PASS 4 / 4, EQUIVALENT, rule clean; lat_call_sum_ns 24678 vs v30's 146376 (val_build_s1/17): 0.169; P 38882 vs 244378 ps** -- NOT a claim yet: a line got much shorter (mux3 441 -> 6 links), so the slow AND fast corner GLS and the gate's draws with scatter come first (divack is on them), then prime, then the A/B)
+- $SHARED/helpers/divack/flow_out_il3_s1/out/result.txt: sdf 3665a806, luts 4616 (v30 5079), lat_max_cyc 351 (2033),
+  P_slowmax 74047 / P_meas 38250 (v30 496628 / 249868); private worktree a64f373787 (v30 + divack.patch committed
+  locally), npnr_a18 8eb763d9512916cd. amscan's ESTIMATE was ~0.164 (7.19 -> ~1.18 against Dynamatic); divack's
+  PREDICTION for the A/B 0.30.
