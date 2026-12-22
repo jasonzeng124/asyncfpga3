@@ -1,0 +1,79 @@
+# ffmem: link / mux fast fall on memory kernels too (owner 2026-12-22 02:05 UTC: validation findings are flow work)
+
+**State (2026-12-22 02:29 UTC, research session cluster-research-33829571-2): PREDICTION and request committed before any
+arm result.** Two local pilots (if_loop_3 s1, test_memory_10 s1, x2, the patched tree) were started at 02:24 UTC; their
+results were not read before this commit.
+
+## The change
+
+Since flow v13 (BDC_AUTO, 2026-11-17) bdc gives a link's request line and a 2-input mux's output line a fast fall
+(rtl/bd_link.v RFAST, rtl/bd_mux.v FASTFALL: rise through the line, fall one element after the node) on every function
+WITHOUT a memory port, and refuses it with one (`bdc/emit.py` _auto_apply: `BDC_LINK_FASTFALL = not has_memory(func)`;
+_op_load / _op_store / _op_mem_controller raise "a fast-falling request shortens the RAM clock's low phase").
+So on a memory kernel every link and mux on a loop's cycle pays its line on both edges of the four-phase handshake.
+
+The validation set found what that costs: if_loop_3's trip is 96 % one mux line (mux3, 441 elements, 120 ns) crossed on
+both edges (research/data/validation/trace/if_loop_3/REPORT.md). On the 37 the timed graphs had priced it at 0 to -0.4 %
+(journal 12-0x 18:26: fill, memsum, image_resize), because those kernels' cycles run through rising phases and the ports.
+
+**Why it is right in principle** (owner 02:00: such a change can be adopted without a measured gain if it is correct and
+the kernels it changes show no clear regression):
+- It removes a cost the circuit should not pay: a handshake paying its line twice.
+- The refusal's reason no longer holds. The RAM's clock is not a link's request: it is the station's claim
+  `p_req = joined & ~done` (bdc/mem.py THE PORT CLAIM), which falls at `done` (the RAM answered) whatever the operands do,
+  and rises again only after `hold` has released the operands, which waits for the port's ack to fall. A link's earlier
+  request fall moves only `joined`'s fall, which no RAM edge waits for. The RAM's own lines already fast-fall
+  (rtl/optin/bd_mem_ff.v, BDC_MEM_FASTFALL=2, in the flow since v10-v13); its header bounds the clock's low phase by
+  DSETUP's rise and its high phase by DCO's rise, neither of which depends on the operand links' falls.
+- Data hold is unchanged: a link's latch enable (its node c) moves exactly as before; RFAST changes only when req_out
+  falls after c. The next rise is rule F's (cells/verify/tighten.py: every stage drained before the line's next rise),
+  as on every scalar kernel since v13.
+
+The patch (ffm.patch, 64 lines, bdc/emit.py only): `BDC_LINK_FASTFALL = True` for every function, and the three
+refusals removed. Fixed, not a knob (owner 12-03): the knob BDC_LINK_FASTFALL stays only as the existing explicit
+override.
+
+## Which kernels change (emission, 2026-12-22 02:25 UTC; /tmp/bot/ffm/em1.sh, the flow's bdc environment, line 1 of
+kernel.v (the source path) ignored)
+
+Over every fixture (cloud/fixtures frontend / _u4 / _p8; validation frontend / _u4 / _p8 / _u8): **51 change, 68 are
+byte-identical, 43 are refused by both trees** (LSQ and the other known refusals; none newly refused, none newly
+emitted). The 51 are exactly the fixtures with a memory port:
+- headline 37: binary_search, dot2, fill, fir, gather, if_convert, if_loop_1, if_loop_2, iir, image_resize, loop_path,
+  memsum, mul_example, nested_loop, share_test_1, share_test_2, single_loop, sumi3_mem, vector_rescale, video_filter,
+  while_loop_3 (x2 and p8): 21 of 37;
+- other suite kernels: matrix, sobel, spmv, stencil_2d, test_bitint, test_bool_array, test_flatten_array,
+  test_memory_1, test_memory_2, test_stdint;
+- validation: countnegative, crc32buf, edn_fir (x2, u4, u8), if_loop_3, matrix (x2, u4, u8), ns_search, test_memory_10,
+  test_memory_12 (x2, u4, u8), test_memory_18.
+
+## The A/B (research/cluster/requests/ffm_ab.sh, body ffm_ab.sh, tasks.txt)
+
+Per the owner's 02:00 rule (time only what changes; a sample by kind when many change, chosen before the result):
+- **Sample, chosen before any result:** every changed kernel has a memory port, so the kinds are memory kinds. From the
+  37: streaming loops fill, memsum, gather; through memory iir, share_test_2 (the biggest win, so any loss there shows);
+  p8 while_loop_3; nested / multi-block video_filter, image_resize, nested_loop; memory + branch if_loop_1, if_convert.
+  From the validation set: if_loop_3, test_memory_10, test_memory_12, test_memory_18, edn_fir, countnegative.
+  Left out: the long builds (share_test_1, sumi3_mem, ns_search, matrix) and the rest of the same kinds.
+- **Arm:** flow v30's per-kernel step (suite_x4.sh: x2, then x4 / p8 where the kernel has them, the faster PASSING one
+  ships) with ffm.patch applied inside the task's own checkout, seeds 1-4: 68 tasks.
+- **Control:** v30's own records (research/data/headline38/ours_v30.tsv; research/data/validation/table/ours_val.tsv),
+  plus one ctl task per kernel (seed 1, no patch) that checks today's checkout rebuilds the recorded route (sdf). Where it
+  does not, that kernel's control is rebuilt on all seeds before it is judged.
+
+## PREDICTION (2026-12-22 02:29 UTC, before any arm result; ratio = arm / control lat_call_sum_ns at ship, per kernel the
+geomean over 4 seeds)
+
+| kernels | ratio predicted (range) | why |
+|---|---|---|
+| the 11 from the 37 | 0.99 (0.97-1.02) each; no kernel above 1.03 | their cycles run through rises and the ports (the 12-0x pricing) |
+| if_loop_3 | 0.55 (0.45-0.70) | mux3's 120 ns line crossed once instead of twice: ~128 ns a trip of 249 (vtrace's estimate) |
+| test_memory_10 / 12 / 18 | 0.92 (0.80-1.01) | short calls on one port; some link falls may sit between serial accesses |
+| edn_fir, countnegative | 0.99 (0.95-1.02) | as the 37's memory kernels |
+
+Correctness, every task: status PASS, bits EQUIVALENT, rule clean wherever the control is.
+
+**Decision rule (fixed now):** adopted as the next flow version if (1) no (kernel, seed) loses PASS, EQUIVALENT or a clean
+rule against its control, and (2) no sampled kernel's 4-seed geomean ratio is above 1.03 (a clear regression). A gain is
+not required (owner 02:00). If adopted, the kernels it changes are re-timed at the GLS edge at the next headline refresh;
+the validation table is not re-scored (owner 02:05): its rows are reported beside the v30 ones as "after the fix".

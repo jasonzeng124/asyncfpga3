@@ -20236,3 +20236,20 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   Done now: research/data/validation/README.md has the owner's change and the reserved list of unused public kernels
   (names from the source directories only; nothing built).
 - Owner 02:00 (don't time every kernel per change): noted; applies to the fixes the validation findings lead to.
+### progress 02:29 (flow work from validation (owner 02:05): **the memory fast-fall A/B FILED as ffm_ab** -- link / mux fast fall on memory kernels too; 51 fixtures change (exactly those with a memory port), 68 identical, no refusal moved; PREDICTION committed before any arm result)
+- Memory kernels pay every link / mux line on both edges because BDC_AUTO keeps fast fall off where a function has a
+  memory port (bdc/emit.py _auto_apply, plus three EmitError refusals). The refusal's reason (a fast-falling request
+  shortens the RAM clock's low phase) predates the port claim: the RAM clock is the station's p_req = joined & ~done,
+  which falls at done and rises only after hold releases the operands. research/data/ffmem/README.md has the argument.
+- The fix (research/data/ffmem/ffm.patch, bdc/emit.py only) is applied INSIDE each farm task's checkout. The branch's
+  bdc stays v30: the search (search.py's fastfall:BDC) would otherwise pick it up on memory kernels in anything filed
+  meanwhile, and the generator's suite check rebuilds v30 routes.
+- Emission over all 162 fixtures (both trees, the flow's bdc env): 51 CHANGED = the memory-port fixtures (21 of the 37,
+  9 other suite kernels, 9 validation kernels), 68 SAME, 43 refused by both.
+- Sample by kind (owner 02:00), chosen before results: fill, memsum, gather, iir, share_test_2, while_loop_3 (p8),
+  video_filter, image_resize, nested_loop, if_loop_1, if_convert; if_loop_3, test_memory_10 / 12 / 18, edn_fir,
+  countnegative; seeds 1-4 (68 tasks) + one ctl rebuild per kernel (17).
+- PREDICTION: if_loop_3 0.55 (0.45-0.70); the 37's sampled kernels 0.99 (no kernel above 1.03); test_memory 0.92;
+  correctness unchanged. Adopt if nothing loses PASS / EQUIVALENT / clean rule and no kernel's geomean is above 1.03.
+- Local: pilots in the patched tree (if_loop_3 s1, test_memory_10 s1, via vbuild.sh) since 02:24; the body's start-test
+  (tasks 53 / 69) since 02:27. None has a result yet.

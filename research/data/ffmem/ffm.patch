@@ -1,0 +1,64 @@
+diff --git a/bdc/emit.py b/bdc/emit.py
+index 041aef304a..e21db4199c 100644
+--- a/bdc/emit.py
++++ b/bdc/emit.py
+@@ -1051,7 +1051,7 @@ BDC_LINK_FASTFALL = os.environ.get("BDC_LINK_FASTFALL", "0") == "1"
+ # A knob set explicitly in the environment wins over what AUTO would choose.  Per function, in Emitter.__init__:
+ # BDC_MERGE_OUT_LINK + BDC_MERGE_RES_LINK on every loop-header arbitrated control_merge (rule M), BDC_FORK_OUT_LINK on
+ # every fork output that feeds its loop steer while a sibling feeds that steer's test (rule F), BDC_LINK_FASTFALL where
+-# the function has no memory port (fast fall is not audited there).  Here: BDC_CONST_DATA and BDC_RING_COUNT_OLINKS.
++# the function has a memory port or not (memory too since 2026-12-22, see _auto_apply).  Here: BDC_CONST_DATA and BDC_RING_COUNT_OLINKS.
+ import auto as _auto  # noqa: E402
+ _ENV_MO, _ENV_MR, _ENV_FO = set(MERGE_OUT_LINK), set(MERGE_RES_LINK), set(FORK_OUT_LINK)
+ if _auto.AUTO:
+@@ -1072,7 +1072,13 @@ def _auto_apply(func):
+     if "BDC_FORK_OUT_LINK" not in os.environ:
+         FORK_OUT_LINK = _ENV_FO | _auto.steer_fork_outputs(func, vname)
+     if "BDC_LINK_FASTFALL" not in os.environ:
+-        BDC_LINK_FASTFALL = not _auto.has_memory(func)
++        # Every function, memory or not (2026-12-22; research/data/validation, owner 02:05 UTC).  A link's or mux's
++        # request fall never reaches a RAM edge: the port's claim is the station's `p_req = joined & ~done`
++        # (bdc/mem.py THE PORT CLAIM), which falls at `done` -- the RAM's own answer -- whatever its operands do,
++        # and rises again only after `hold` has released the operands, i.e. after the port's ack fell (bd_mem_ff's
++        # header has the low / high phase bounds).  So an operand's earlier request fall moves only `joined`'s fall,
++        # which no RAM edge waits for; the line's next rise is rule F's (verify/tighten.py), as on scalar kernels.
++        BDC_LINK_FASTFALL = True
+     print(f"auto: {func.name}: merge out/res links {sorted(MERGE_OUT_LINK)} / {sorted(MERGE_RES_LINK)}; "
+           f"fork out links {sorted(FORK_OUT_LINK)}; link fast fall {int(BDC_LINK_FASTFALL)}; "
+           f"const data {int(BDC_CONST_DATA)}; ring counts olinks {int(RING_COUNT_OLINKS)}", file=sys.stderr)
+@@ -5480,11 +5486,6 @@ class Emitter:
+         controller's side and is never referenced here -- it exists only so
+         the pre-pass could verify the round trip holds.
+         """
+-        if BDC_LINK_FASTFALL:
+-            raise EmitError("BDC_LINK_FASTFALL=1 is not audited for a kernel "
+-                            "with memory: bd_mem samples its request edges, "
+-                            "and a fast-falling request shortens the RAM "
+-                            "clock's low phase (rtl/bd_link.v RFAST)")
+         xtok = node.attrs.get("bdc.xtok") is True        # BDC_MEM_XBLOCK: [c] operand, a token result
+         if len(node.operands) != 2 and not (xtok and len(node.operands) == 3):
+             raise EmitError(
+@@ -5559,11 +5560,6 @@ class Emitter:
+         nothing downstream needs to know a store finished, so z is tied off
+         exactly as bd_snk would (cells/rtl/bd_end.v: assign ack = req).
+         """
+-        if BDC_LINK_FASTFALL:
+-            raise EmitError("BDC_LINK_FASTFALL=1 is not audited for a kernel "
+-                            "with memory: bd_mem samples its request edges, "
+-                            "and a fast-falling request shortens the RAM "
+-                            "clock's low phase (rtl/bd_link.v RFAST)")
+         pstore = node.attrs.get("bdc.pstore") is True
+         if len(node.operands) != (3 if pstore else 2) and not (node.attrs.get("bdc.xtok") is True
+                                                                 and len(node.operands) == 3):
+@@ -5631,11 +5627,6 @@ class Emitter:
+         -- and where it deliberately stops rather than invent an unreviewed
+         completion counter.
+         """
+-        if BDC_LINK_FASTFALL:
+-            raise EmitError("BDC_LINK_FASTFALL=1 is not audited for a kernel "
+-                            "with memory: bd_mem samples its request edges, "
+-                            "and a fast-falling request shortens the RAM "
+-                            "clock's low phase (rtl/bd_link.v RFAST)")
+         memend = node.results[-1]
+         info = self.mc_info[memend]
+         if info["inst"] != inst:
