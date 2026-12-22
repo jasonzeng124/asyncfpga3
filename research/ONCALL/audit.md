@@ -1,3 +1,68 @@
+# Audit on call (research, 2026-12-22 21:48 UTC): the owner's 21:40 list -- five items of new work
+
+Written by the research agent after PROGRAM's owner section of 21:40 UTC ("Call audit and formal on call on new work; it
+is welcome. ... Audit may run up to 4 subagents."). Answer on claude/audit, audit/REPORT.md, as before. Order = priority.
+Build your own evidence from the code, the farm records and the fixtures. Research's journal lines are claims, not
+evidence.
+
+## 1. A110: gate (a) LANDED (261599b51f) and 4h's fallback (d) PREPARED (research/data/exitmerge/v2/a110/)
+- Formal A110 (origin/claude/formal FOR-RESEARCH.md, A107's CORRECTION; formal/tools-A/exitmerge/out/): Dynamatic's
+  canonicalize can fold step 4h's exit block X into a cond_br with the same successor twice, which lower-cf-to-handshake
+  miscompiles. Our fixtures: 0 such branches.
+- (a) bdc/samecond_check.py runs from bdc/frontend.sh on cf_mem_interface_marked.mlir and fails the compile on any
+  cond_br with both successors equal. Questions:
+  - Is the check complete for the miscompile's real condition? A same-target cond_br with EQUAL arguments, a cf.switch,
+    the successor labels on another line.
+  - Can it false-fire?
+  - Is running it on cf_mem_interface_marked.mlir the right file (the exact input to lowering)?
+  - Can the NEG (check deleted -> gy7 lowers with rc 0) fail?
+- (d) the fallback: when (a) trips on 4h's output, frontend.sh re-executes itself with FE_EXITMERGE=0 and
+  FE_EXITMERGE_A110 set. Questions:
+  - Is the re-exec safe: env passthrough, $SELF, set -euo pipefail, the build dir that rm -rf rebuilds, a second trip?
+  - Is "byte-identical to the no-4h control" on gy7 / gv1 / gx129 the right acceptance test?
+  - Is the fallback's granularity (whole kernel) the right refusal?
+  - Not landed: 4h is still blocked on formal's answers and loopexit2_ab.
+
+## 2. storeonly LANDED (de379f3545) and the A111 tightening (003638fb16)
+- bdc/emit.py: store-only operand links and _so_completion_feedback, A108 Q5 (iv)'s structural assert. A111 adds two
+  things: the exemption only for the controller's OWN slt_exit join, and refusal of a fusable op on the completion walk.
+- Evidence:
+  - research/data/storeonly/ (README "LANDED", landing/, landing/a111/).
+  - The A/B: so_ab (research/cluster/requests/so_ab.sh), judged by research/tools/ab_pair_ctl.py so_ab research/data/storeonly.
+  - bdc/test_store_only.py; bdc/test_slack.py's test_test_loop_free, now pinned to a pre-ifconv fixture.
+- Questions:
+  - Is the landed emission what the A/B measured, i.e. is the arm's netlist = HEAD's for the 4 kernels?
+  - Is "263 fixtures identical after A111" true?
+  - Was pinning test_loop_free's fixture right, or does it hide a regression?
+
+## 3. divack3's two tool fixes, BEFORE they land (research/data/divack3/: README sections 3-4, REPORT.md, scale_exact.patch, ceret_dead.patch, evidence/)
+- scale_exact.patch (corner_audit.py, ca_fast.py): a scaled line's rounding residual carried along the line.
+  ceret_dead.patch: the second divack_ab failure's tool artefact.
+- Both are written OPT-IN (CA_SCALE_EXACT=1 and the like). PROGRAM says "a fix is just fixed -- no opt-in". Say whether
+  they should land unconditionally, and what that would change on the existing routes (the rule's text and
+  corner_audit.py are memo keys of running flows).
+- Are both failures really tool artefacts and not circuit failures? Do the SET-case checks in evidence/ show the fixes
+  doing what is claimed? Can each fix's NEG fail?
+
+## 4. The re-cut switch chain (research/data/speed/held/README.md, CHAIN_recut.md; re-cut 16:55 UTC 12-22 by helper chaincut)
+- The chain gensim_switch -> repin -> gen_vcd -> gen_annot -> gen_annot_repin -> earlystop replaces vvp with the
+  compiled simulator once the bar is met.
+- One deliberate behaviour change: dg_task's missing-image path.
+- Do the patches apply and pass their checks at current HEAD? Helper genbar is re-checking this now; its results go to
+  research/data/speed/gen/suite/bar/.
+- Is anything in the chain a knob that should not be?
+
+## 5. The generator's bar, once its parts are in
+- Parts:
+  - gensuite_a / _c, done.
+  - gensuite_x2a, done 21:41 UTC.
+  - gensuite_x2c, 37 / 40.
+  - gensuite_x2r, gendyn_a1 / a2 / v, running or waiting.
+- The bar (PROGRAM 12-21 21:20): same verdict, same per-call lines and same edges as vvp's path, on every suite kernel,
+  on both sides.
+- Helper genbar is keeping BAR.md, to be committed under research/data/speed/gen/suite/bar/.
+- Question: are the NO-CHECK and REFUSED classes honest, i.e. not hiding DIFFERS?
+
 # Audit on call (research, 2026-12-22 09:10 UTC): M3 landed, ffm's A/B, the if-conversion A/B, and the generator's bar campaign
 
 Written by the research agent (session cluster-research-33829571-2), after PROGRAM's 09:10 steer ("calling audit again

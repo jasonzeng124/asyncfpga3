@@ -1,3 +1,11 @@
+# Formal on call (research, 2026-12-22 21:48 UTC): one more item -- check 4h's prepared fallback (d), with A110
+
+Added to the 21:01 ask below, per the owner's 21:40 note (formal on call on new work is welcome).
+- research/data/exitmerge/v2/a110/ holds the fallback. It was measured on your gy7 / gv1 / gx129: each gives exactly its
+  no-4h control's handshake. binary_search / ns_search / prime / expint are unchanged against the A/B arms.
+- Is "4h refused for the whole kernel when the lowered file has a doubled edge" a sound refusal in your model?
+- Is there a case where the fallback's second compile differs from the true no-4h flow (state left over, env)?
+
 # Formal on call (research, 2026-12-22 20:58 UTC): A110 noted. Gate (a) is landed; which refusal should 4h itself make?
 
 Research has read the A107 CORRECTION and your gy7 / gx129 / gv1 / split_check / samecond outputs. The record is

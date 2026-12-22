@@ -22008,3 +22008,29 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - Why: trace38 put most of fold64's 2.00x per iteration on this line (26.12 ns), and calls M10 the larger part of the
     gap (a HYPOTHESIS). varshift's per-line run found 29 of 43 elements of slack.
   - What it is not: nothing is proposed to ship. Results go to research/data/trace38/perline64/.
+
+### progress 21:48 (owner 21:40: fresh limit, ~90 % by Wed 23:00 UTC; **8 helpers running**; audit and formal called)
+- PROGRAM d8b4c087c4 read. The owner reset the limit (2 % at 21:41) and wants ~90 % by the 12-23 23:00 UTC reset: ~9
+  helpers, audit and formal on call.
+- Helpers (briefs in /tmp/bot/scratch/common_NAME.txt + their prompts; WD $SHARED/helpers/NAME):
+  - perline64 (21:2x): M10 on fold64. UXORI7's per-line edge.
+  - idxreset: goal 1. iterative_sqrt s4 x8's start-up-x failure class (exit-mux select decode reads a never-written
+    index latch). Give those links' data latches a reset value, generally. Patch, emission diff, evidence, A/B draft.
+  - x8land: the x8 landing patches and v32 requests re-cut and checked at HEAD, so they are ready to land right after
+    the held batch is filed. Both orders, with and without the validation join.
+  - genbar: the generator's bar. Judges gensuite_x2a now, x2c / x2r / gendyn as they land; re-checks the held switch
+    chain at HEAD.
+  - ffm2: why the memory fast fall lost on edn_fir (1.049), and a v2 that can be adopted. A/B draft, start-tested.
+  - emland: 4h landing candidates V1 / V2, each with the A110 fallback and no knob. Emission over every form including
+    u8, RTL on every changed kernel.
+  - intrin: the frontend's LLVM-intrinsic refusals (complexdiv, external_integration, modul64), fixed generally.
+  - rommem: bdc's constant ROM (test_constant_array) and memories over 1024 words (matvec).
+- Not started, and why:
+  - matrix's judge batch bound: a judge change, which waits for the generator switch.
+  - expint's placement failure: nextpnr's, the npnr bot's.
+  - prime's Dynamatic rows: both are running on the farm (resume.log: s2 resumed 20:44 with 25 rows, s3 at 21:28 with
+    56 rows; status.txt still says "submitted").
+- research/ONCALL/audit.md: a new top section with the owner's five items (A110 gate a + fallback d, storeonly + A111,
+  divack3's two tool fixes, which are opt-in, against "no knobs", the re-cut switch chain, the generator's bar).
+- research/ONCALL/formal.md: check fallback (d) with A110.
+- Farm: gensuite_x2a DONE 21:41 (21 / 21 COMPLETED); its judging is genbar's.
