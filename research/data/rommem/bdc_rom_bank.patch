@@ -1,0 +1,1763 @@
+diff --git a/bdc/bd-config.json b/bdc/bd-config.json
+index 14ebeff93c..91e2d07e35 100644
+--- a/bdc/bd-config.json
++++ b/bdc/bd-config.json
+@@ -324,6 +324,16 @@
+       ]
+     },
+ 
++    {
++      "op": "rom", "kind": "compute", "seen": 0, "why": [
++        "Not a Dynamatic op: bdc/emit.py rom_rewrite's ROM read, the load of a",
++        "handshake.ram (a global array with an initialValue) that nothing writes.",
++        "bdc/compute.py emit_rom_unit: bd_join over the address, the uor anchor",
++        "and the request delay, and the table in explicit LUT primitives whose",
++        "INIT bdc computed -- no memory inference. test_constant_array."
++      ]
++    },
++
+     {
+       "op": "buffer", "kind": "cells", "seen": 0, "cells": ["bd_link", "bd_pipe"],
+       "why": [
+diff --git a/bdc/compute.py b/bdc/compute.py
+index 49e50d767c..a3e17e8887 100644
+--- a/bdc/compute.py
++++ b/bdc/compute.py
+@@ -701,6 +701,125 @@ endmodule
+ """
+ 
+ 
++# ---------------------------------------------------------------------------
++# A CONSTANT ARRAY IS A ROM, AND A READ OF IT IS A COMPUTE UNIT (rommem, 2026-12-22; bdc/emit.py rom_rewrite).
++#
++# A global array with an initialiser that the kernel only reads (handshake.ram behind a load-only mem_controller:
++# test_constant_array's `const int constant_array[N][N]`) is a function of the address and nothing else.  bdc/mem.py's
++# header says a load is a compute unit whose function is the RAM; for a ROM that is literal: bd_join over the address
++# (one operand), the `uor` anchor and the request delay, and z_data = TABLE[a_data], with the table in the LUTs.
++#
++# Why not bd_mem: it has no INIT (bdc/mem.py: "a RAM powers up at zero and bd_mem has no INIT parameter") and
++# cells/rtl/ is frozen; a ROM needs no clock, no port, no arbiter and no program order (nothing writes it), so none of
++# the station machinery applies.  Why EXPLICIT LUT primitives with a computed INIT, not a `case` or an array: yosys
++# converts a constant case/array into a $mem ROM (proc_rom / memory passes) and may map it to LUTRAM or block RAM --
++# the inference CLAUDE.md warns that iverilog cannot see.  An instantiated LUTk with an INIT is not inferred from
++# anything: the netlist carries the INIT this function computed, and yosys's netlist is checked against the C's array
++# (research/data/rommem/rom_netlist_check.sh).  Each data bit is one LUTk over the low min(AW, 6) address bits per
++# 64-word chunk; above 64 words the chunk is selected by the high address bits with an ordinary wire-vector index
++# (a mux; logic, not memory).  A bit that is constant over a chunk is a constant, not a LUT.
++#
++# The address bits used are those the array needs (ceil(log2 N)); a wider address channel's upper bits are ignored, as
++# an out-of-bounds read is undefined in C.  ROM_MAX_WORDS bounds the LUT cost (32 bits x 4096 words = 2048 LUT6 plus
++# the muxes, of the xc7z010's 17600 LUTs); a larger initialised array is refused by name.
++ROM_MAX_WORDS = 4096
++
++
++def rom_bits(n_words):
++    """Address bits the ROM decodes: enough for n_words, at least 1."""
++    return max(1, (n_words - 1).bit_length())
++
++
++def rom_unit_name(aw, dw, words):
++    import hashlib
++    h = hashlib.sha1(",".join(str(w) for w in words).encode()).hexdigest()[:10]
++    return f"bdc_rom_{aw}_{dw}_{len(words)}_{h}"
++
++
++def rom_default_delay(n_words):
++    """Placeholder: FLOOR for one LUT level (<= 64 words), plus 4 links per further 2:1-4:1 mux level above it (the
++    chunk select: MUXF7 / MUXF8, then LUTs).  Generous on purpose; post-route sizing only shrinks it."""
++    ab = rom_bits(n_words)
++    return FLOOR + 4 * max(0, (ab - 6 + 1) // 2)
++
++
++def emit_rom_unit(aw, dw, words):
++    """(module name, Verilog) of one ROM read unit: address channel `a` (aw bits), result `z` (dw bits), the table
++    `words` (ints, already masked to dw bits; word i at address i)."""
++    n = len(words)
++    if n < 1:
++        raise ValueError("a ROM of no words")
++    if n > ROM_MAX_WORDS:
++        raise ValueError(f"a ROM of {n} words is over ROM_MAX_WORDS ({ROM_MAX_WORDS}) in LUTs")
++    if any(w < 0 or w >> dw for w in words):
++        raise ValueError("ROM words must be masked to the data width")
++    name = rom_unit_name(aw, dw, words)
++    ab = min(aw, rom_bits(n))
++    lb = min(ab, 6)                      # LUT inputs: the low address bits
++    span = 1 << lb
++    nch = 1 << (ab - lb)                 # chunks selected by the high address bits
++    body = []
++    nlut = 0
++    for j in range(dw):
++        outs = []
++        for c in range(nch):
++            init = 0
++            for k in range(span):
++                a = c * span + k
++                if a < n and (words[a] >> j) & 1:
++                    init |= 1 << k
++            if init == 0:
++                outs.append("1'b0")
++            elif init == (1 << span) - 1:
++                outs.append("1'b1")
++            else:
++                pins = ", ".join(f".I{i}(a_data[{i}])" for i in range(lb))
++                body.append(f"    wire r{j}_{c};")
++                body.append(f"    LUT{lb} #(.INIT({span}'h{init:0{max(1, span // 4)}x})) ur{j}_{c} ({pins}, .O(r{j}_{c}));")
++                outs.append(f"r{j}_{c}")
++                nlut += 1
++        if nch == 1:
++            body.append(f"    assign z_data[{j}] = {outs[0]};")
++        else:
++            body.append(f"    wire [{nch - 1}:0] r{j} = {{{', '.join(reversed(outs))}}};")
++            body.append(f"    assign z_data[{j}] = r{j}[a_data[{ab - 1}:{lb}]];")
++    default = rom_default_delay(n)
++    apad = " " * max(0, 7 - len(str(aw - 1)))
++    dpad = " " * max(0, 7 - len(str(dw - 1)))
++    text = f"""
++// ROM read, {n} words x {dw} bits, {aw}-bit address ({ab} decoded).  Generated by bdc/compute.py emit_rom_unit --
++// do not edit.  A read of a constant array: bd_join over the address, the `uor` anchor and the request delay, and
++// the table in {nlut} explicit LUT{lb} primitive(s) whose INIT bdc computed (no memory inference anywhere: see
++// "A CONSTANT ARRAY IS A ROM" in bdc/compute.py).  DELAY is a PLACEHOLDER ({default} links), sized post-route at the
++// instance as every compute unit's.
++`default_nettype none
++(* keep_hierarchy *)
++module {name} #(parameter DELAY = {default})
++    (input  wire             rst,
++     input  wire             a_req,
++     output wire             a_ack,
++     input  wire [{aw - 1}:0]{apad}a_data,
++     output wire             z_req,
++     input  wire             z_ack,
++     output wire [{dw - 1}:0]{dpad}z_data);
++
++    wire joined;
++    bd_join #(.N(1)) ujoin (
++        .rst(rst), .req_in({{a_req}}), .ack_out({{a_ack}}),
++        .req(joined), .ack(z_ack));
++
++    wire either;
++    (* keep *) LUT1 #(.INIT(2'h2)) uor (.I0(joined), .O(either));
++    {request_delay("joined")}
++
++    // The table: z_data = TABLE[a_data].
++{chr(10).join(body)}
++endmodule
++`default_nettype wire
++"""
++    return name, text
++
++
+ def emit_proto_top(op, width, pred=None):
+     """A two-pin top that exercises one unit, in the shape of verify/soak_top.v.
+ 
+diff --git a/bdc/emit.py b/bdc/emit.py
+index 7baa4bdd24..8eec58e390 100644
+--- a/bdc/emit.py
++++ b/bdc/emit.py
+@@ -516,6 +516,9 @@ def result_channels(node, operand_ch):
+                             f"{len(node.results)} result(s), expected 2 "
+                             f"(addressResult, dataResult)")
+         return atoms[2:4]
++    if op == "rom":
++        # rom_rewrite's ROM read: `<iAW> to <iDW>`, the data word
++        return [_result_atoms(node.type_sig)[-1]]
+     if op == "mem_controller":
+         # '(...) -> (...)' -- everything left of '->' is inputs (memref,
+         # memStart, the accessor group, ctrlEnd); everything right of it is
+@@ -848,6 +851,7 @@ endmodule
+ DELAY_BEARING = {
+     "addi", "subi", "muli", "cmpi", "andi", "ori", "xori",
+     "shli", "shrsi", "shrui", "select", "mux",
++    "rom",      # rom_rewrite's ROM read: a compute unit (bdc/compute.py emit_rom_unit)
+ } | set(compute.DIV) | compute.MINMAX
+ 
+ 
+@@ -918,7 +922,7 @@ BDC_OP_FUSION = _fusion_env == "1"
+ 
+ # Ops safe to fuse across: DELAY_BEARING minus "mux" -- see the block comment
+ # above for why "mux" is excluded.
+-FUSABLE_OPS = DELAY_BEARING - {"mux"} - set(compute.DIV)
++FUSABLE_OPS = DELAY_BEARING - {"mux", "rom"} - set(compute.DIV)    # a ROM read is its own unit (its LUTs are explicit)
+ # Cast fusion (on by default since flow v29, 2026-12-14, with trip fusion below; BDC_CAST_FUSE=0 turns it off, and
+ # _base_fusion uses that off value): the width casts are fusable too.  A cast passes its handshake straight through (_op_trunci / _op_extui / _op_extsi: no cell, no delay)
+ # but it is not in DELAY_BEARING, so it ends the region in front of it and starts a new one behind it: one more join,
+@@ -2893,7 +2897,7 @@ def _apply_link_depths(func, linked, depth, floor):
+ # BDC_CALL_JOIN=0 restores the old wiring, byte for byte (the negative control).  A kernel with no free result emits
+ # exactly what it did before either way.
+ CALL_JOIN = os.environ.get("BDC_CALL_JOIN", "1") != "0"
+-_CJ_FIRST = ("constant", "fork", "lazy_fork", "br", "buffer", "trunci", "extui", "extsi", "load")
++_CJ_FIRST = ("constant", "fork", "lazy_fork", "br", "buffer", "trunci", "extui", "extsi", "load", "rom")
+ _CJ_ALL = ("join", "cond_br", "select", "cmpi", "addi", "subi", "muli", "andi", "ori", "xori", "shli", "shrsi",
+            "shrui", "divsi", "divui", "remsi", "remui", "minui", "maxui", "minsi", "maxsi", "store", "mem_controller")
+ _CJ_ANY = ("merge", "control_merge")
+@@ -3494,6 +3498,167 @@ def addr_bit0(func):
+     return {v: x for v, x in val.items() if x in (0, 1)}
+ 
+ 
++# ---------------------------------------------------------------------------
++# A GLOBAL CONSTANT ARRAY: handshake.ram READ ONLY BY LOADS IS A ROM (rommem, 2026-12-22; bdc/compute.py "A CONSTANT
++# ARRAY IS A ROM").  Dynamatic gives a global array with an initialiser its own memory, `%m = "handshake.ram"()
++# {initialValue = dense<...>}`, behind an ordinary mem_controller.  Where every accessor of that controller is a load
++# (nothing writes it -- a `const` array, or any global the kernel never stores to), its contents are the initial
++# value for the whole run, so each load is a function of its address: rom_rewrite replaces it with a `rom` node
++# (operand: the address; result: the load's data result) that lowers to bdc/compute.py's ROM unit.  The ram node and
++# the controller go: the controller's memStart is sunk, and its memEnd's reader reads ctrlEnd instead (no access of a
++# ROM is ever pending, so "every access done" is "ctrlEnd arrived").  A ram that is written, read through an LSQ, or
++# whose value bdc cannot decode is REFUSED by name: an initialised RAM would need bd_mem with an INIT, which the frozen
++# cell does not have.  A function with no handshake.ram is not touched.
++# BDC_ROM_NEG=bit|rev -- THE ROM NEGATIVE CONTROL (never for a build anyone believes): every ROM's table is built wrong
++# on purpose -- bit: bit 0 of every word flipped (test_constant_array's sum moves by the number of words read, so its
++# oracle must fail); rev: the words in reverse order (a permutation: a SUM over the whole array cannot see it, only a
++# check per address can -- bdc/test_rom.py's exhaustive unit sweep, research/data/rommem/rom_netlist_check.sh on yosys's
++# netlist, or a kernel whose answer depends on the order, kernels/romperm).  A switch, not a hand edit (bdc/mem.py
++# NAIVE_ACK).
++ROM_NEG = os.environ.get("BDC_ROM_NEG", "")
++if ROM_NEG not in ("", "bit", "rev"):
++    raise SystemExit(f"BDC_ROM_NEG={ROM_NEG!r}: bit, rev or unset")
++
++
++def _dense_words(attr, n, dw, where):
++    """The `n` words of a dense<...> initialValue, each masked to `dw` bits (two's complement)."""
++    raw = getattr(attr, "raw", None)
++    if not isinstance(raw, str) or not raw.startswith("dense<") or not raw.endswith(">"):
++        raise EmitError(f"{where}: initialValue {attr!r} is not a dense<...> attribute bdc can read")
++    inner = raw[len("dense<"):-1].strip()
++    if inner.startswith('"0x') or inner.startswith('"0X'):
++        if dw == 1:
++            raise EmitError(f"{where}: a hex-packed i1 initialValue is not decoded here (bit packing); refused")
++        nb = (dw + 7) // 8
++        data = bytes.fromhex(inner.strip('"')[2:])
++        if len(data) == nb:
++            data = data * n
++        if len(data) != n * nb:
++            raise EmitError(f"{where}: hex initialValue holds {len(data)} bytes, expected {n} x {nb}")
++        vals = [int.from_bytes(data[i * nb:(i + 1) * nb], "little") for i in range(n)]
++    else:
++        if not re.fullmatch(r"[\[\]\s,0-9a-z+-]*", inner) or re.search(r"[0-9]e|\.", inner):
++            raise EmitError(f"{where}: initialValue {raw!r} is not a list of integers; refused")
++        toks = re.findall(r"true|false|[+-]?\d+", inner)
++        if re.sub(r"true|false|[+-]?\d+|[\[\]\s,]", "", inner):
++            raise EmitError(f"{where}: initialValue {raw!r} has a token bdc does not read; refused")
++        vals = [1 if t == "true" else 0 if t == "false" else int(t) for t in toks]
++        if not inner.startswith("["):
++            if len(vals) != 1:
++                raise EmitError(f"{where}: initialValue {raw!r} is neither a list nor a splat")
++            vals = vals * n
++        if len(vals) != n:
++            raise EmitError(f"{where}: initialValue has {len(vals)} element(s), the memref {n}")
++    return [v & ((1 << dw) - 1) for v in vals]
++
++
++def rom_rewrite(func):
++    """Every handshake.ram read only by loads -> those loads as `rom` nodes (see the block comment above).  Returns
++    [(ram name, words, data width, [load names])]; [] (graph untouched) for a function with no handshake.ram."""
++    plan = getattr(func, "_bdc_rom_plan", None)
++    if plan is not None:
++        return plan
++    nodes = func.nodes
++    rams = [i for i, n in enumerate(nodes) if n.op == "ram"]
++    func._bdc_rom_plan = plan = []
++    if not rams:
++        return plan
++    producer = {}
++    for i, n in enumerate(nodes):
++        for r in n.results:
++            producer[r] = i
++    consumers = {}
++    for i, n in enumerate(nodes):
++        for k, o in enumerate(n.operands):
++            consumers.setdefault(o, []).append((i, k))
++    dead, add, repl = set(), {}, {}      # repl: old operand -> new, in the memEnd's reader
++    for ri in rams:
++        ram = nodes[ri]
++        rname = ram.attrs.get("handshake.name", f"ram_{ri}")
++        where = f"handshake.ram {rname} (line {ram.src_line})"
++        if len(ram.results) != 1 or ram.operands:
++            raise EmitError(f"{where}: expected no operand and one memref result")
++        m = re.search(r"->\s*memref<(\d+)x[iu](\d+)>\s*$", ram.type_sig)
++        if not m:
++            raise EmitError(f"{where}: type {ram.type_sig!r} is not '() -> memref<NxiW>'")
++        n_words, dw = int(m.group(1)), int(m.group(2))
++        if "initialValue" not in ram.attrs:
++            raise EmitError(f"{where}: no initialValue; an uninitialised global array is not a ROM, refused")
++        words = _dense_words(ram.attrs["initialValue"], n_words, dw, where)
++        cons = consumers.get(ram.results[0], [])
++        if not cons:
++            dead.add(ri)
++            plan.append((rname, words, dw, []))
++            continue
++        if len(cons) != 1 or nodes[cons[0][0]].op != "mem_controller" or cons[0][1] != 0:
++            raise EmitError(f"{where}: read by {[nodes[c].op for c, _ in cons]}, not by one mem_controller; bdc builds "
++                            f"a ROM only behind a mem_controller (an LSQ or a shared memref is refused)")
++        mi = cons[0][0]
++        mc = nodes[mi]
++        ops = mc.operands
++        if len(ops) < 3:
++            raise EmitError(f"{where}: its mem_controller (line {mc.src_line}) has {len(ops)} operand(s)")
++        memstart, ctrlend, accs = ops[1], ops[-1], ops[2:-1]
++        loads = []
++        for v in accs:
++            p = producer.get(v)
++            pop = nodes[p].op if p is not None else None
++            if pop != "load":
++                raise EmitError(
++                    f"{where}: its mem_controller (line {mc.src_line}) takes {v!r} from {pop!r}: the array is WRITTEN "
++                    f"(or counted for stores), so it is an initialised RAM, not a ROM. bd_mem (cells/rtl, frozen) has no "
++                    f"INIT, so bdc refuses it")
++            if p not in loads:
++                loads.append(p)
++        if len(mc.results) != len(loads) + 1:
++            raise EmitError(f"{where}: its mem_controller (line {mc.src_line}) has {len(mc.results)} result(s) for "
++                            f"{len(loads)} load(s) + memEnd")
++        names = []
++        for li in loads:
++            ld = nodes[li]
++            if len(ld.operands) != 2 or len(ld.results) != 2:
++                raise EmitError(f"load at line {ld.src_line} (of {where}): {len(ld.operands)} operand(s), "
++                                f"{len(ld.results)} result(s); expected 2 and 2")
++            addr, back = ld.operands
++            if producer.get(back) != mi or ld.results[0] not in accs:
++                raise EmitError(f"load at line {ld.src_line} (of {where}): its address/data round trip is not "
++                                f"through the ram's own mem_controller")
++            at = _atoms(ld.type_sig)
++            if len(at) != 4 or at[3] != (dw, False):
++                raise EmitError(f"load at line {ld.src_line} (of {where}): type {ld.type_sig!r} does not read "
++                                f"{dw}-bit words")
++            aw = at[0][0]
++            attrs = {k: v for k, v in ld.attrs.items() if k in ("handshake.bb", "handshake.name")}
++            attrs.update({"bdc.rom": rname, "bdc.rom_dw": dw, "bdc.rom_words": list(words)})
++            add[li] = parse.Node(op="rom", arg_items=[parse.OperandSegment(
++                wrap="", items=[parse.OperandItem(value=addr)], trailing_comma=False)], results=[ld.results[1]],
++                attrs=attrs, src_line=ld.src_line, type_sig=f"<i{aw}> to <i{dw}>")
++            names.append(ld.attrs.get("handshake.name", f"load_{li}"))
++        memend = mc.results[-1]
++        if consumers.get(memend):
++            repl[memend] = ctrlend
++        else:
++            raise EmitError(f"{where}: its mem_controller's memEnd {memend!r} has no reader")
++        snk = parse.Node(op="sink", arg_items=[parse.OperandSegment(
++            wrap="", items=[parse.OperandItem(value=memstart)], trailing_comma=False)], results=[],
++            attrs={"handshake.name": f"rom_sink_{rname}"}, src_line=mc.src_line, type_sig="<>")
++        add[mi] = snk
++        dead.add(ri)
++        plan.append((rname, words, dw, names))
++    new_nodes = []
++    for i, n in enumerate(nodes):
++        if i in dead:
++            continue
++        n = add.get(i, n)
++        for old, new in repl.items():
++            if old in n.operands:
++                _replace_operand(n, old, new)
++        new_nodes.append(n)
++    func.nodes[:] = new_nodes
++    _rebuild_index(func)
++    return plan
++
++
+ def store_completion_rewrite(func):
+     """Join every store's completion into its block's outgoing control token
+     (see the block comment above).  Returns the plan, a list of
+@@ -4255,10 +4420,16 @@ class Emitter:
+         self.ch = {}        # ssa name -> (width, is_control)
+         self.memrefs = {}   # ssa name -> (aw, dw), disjoint from self.ch --
+                              # a memref never gets _req/_ack/_data nets
++        self.mem_depth = {}  # ssa name -> its element count (a port over 1024 words is banked: bdc/mem.py)
+         self.host_wired = set()   # memrefs whose host port a controller drives (HOST_MEM)
+         self.lines = []
+         self.delays = []    # (instance, default) in emission order
+         self.units = {}     # module name -> source text, for generated cells
++        # A global array only read: its loads become ROM reads (rom_rewrite).  Before everything, so that no memory
++        # analysis below ever sees its controller.  [] and no change at all for a function with no handshake.ram.
++        for rname, words, dw, names in rom_rewrite(func):
++            print(f"emit: ROM: {func.name}: handshake.ram {rname} ({len(words)} x {dw} bits) read by {names}: "
++                  f"{'a ROM read each' if names else 'unread, dropped'}", file=sys.stderr)
+         # Stores: each block's outgoing control waits for its stores (see
+         # store_completion_rewrite).  First, so that every analysis below --
+         # AUTO's rules included -- sees the graph that is built.  [] and no
+@@ -4493,8 +4664,9 @@ class Emitter:
+                             f"guess a shape.")
+                     n_elems, dw = int(m.group(1)), int(m.group(2))
+                     aw = max(1, (n_elems - 1).bit_length())
+-                    mem.check(aw, dw)
++                    mem.check_banked(aw, dw, n_elems)     # over 1024 words: a banked port (bdc/mem.py)
+                     self.memrefs[arg.ssa_name] = (aw, dw)
++                    self.mem_depth[arg.ssa_name] = n_elems
+                     continue
+                 self.ch[arg.ssa_name] = (arg.width, arg.is_control)
+ 
+@@ -4852,6 +5024,9 @@ class Emitter:
+                     slot, seq, first = k, chained and k > 0 and not sl_neg, k == 0
+                     tq, ta, rdata = tok_req, tok_ack, f"{mc_inst}_rdata"
+                 addr_res = acc.results[0]
++                if aw > mem.RAM_AW:
++                    # a BANKED port (bdc/mem.py: over 1024 words) hands each slot its own word, muxed by its own address
++                    rdata = f"{mc_inst}_s{slot}_rdata"
+                 info = {
+                     "aw": aw, "dw": dw, "seq": seq, "slot": slot,
+                     "mc_inst": mc_inst,
+@@ -4968,6 +5143,8 @@ class Emitter:
+             why.append("an accessor is not MC with no deps")
+         if not MEM_2PORT:
+             why.append("BDC_MEM_2PORT is not set")
++        if node.operands and self.memrefs.get(node.operands[0], (0, 0))[0] > mem.RAM_AW:
++            why.append("the memory is over one bd_mem's 1024 words (bdc/mem.py's banked port has no two-port form)")
+         bit0 = getattr(self.func, "_bdc_addr_bit0", None)
+         if bit0 is None:
+             bit0 = self.func._bdc_addr_bit0 = addr_bit0(self.func)
+@@ -5790,6 +5967,20 @@ class Emitter:
+                                                       if ps else "the load on RAM port A, the store on port B") if two else
+                   f"one port (slots {kinds}{'' if info.get('mc_marked') else ', an accessor not MC with no deps'})"),
+                   file=sys.stderr)
++        depth = self.mem_depth.get(info["memref"])
++        banked = aw > mem.RAM_AW
++        if banked and two and not info.get("pstore", False):
++            # a load + store pair on a memory over 1024 words: the banked port has no two-port form, so the pair takes
++            # the one arbitrated port, as an accessor not MC does here (the same token chain: it is built above, for
++            # both); a predicated store pair (unchained, made for the two ports) is refused below
++            two = False
++            print(f"emit: BDC_MEM_2PORT: {inst}: a memory of {depth} words is banked (over one bd_mem): the pair "
++                  f"on one arbitrated banked port instead", file=sys.stderr)
++        if banked and (bank is not None or two):
++            raise EmitError(f"mem_controller at line {node.src_line}: a memory of {depth} words is over one bd_mem's "
++                            f"{mem.RAM_WORDS} and needs a banked port, which bdc builds for the plain, arbitrated, "
++                            f"host-arbitrated and tree ports but not for the two-port pair ({'BDC_MEM_BANK' if bank is not None else 'BDC_MEM_2PORT'}): refused")
++        bsfx = mem.bank_name_sfx(aw, depth)
+         if bank is not None:
+             # BDC_MEM_BANK: two RAM gangs by address parity, each bank's load on port A and store on port B
+             pname = f"bdc_memport_2pbank{'_neg' if MEM_BANK_NEG else ''}{'_host' if host else ''}_{aw}_{dw}_{nport}"
+@@ -5798,11 +5989,13 @@ class Emitter:
+             pname = f"bdc_memport_2p{'_host' if host else ''}_{aw}_{dw}_{nport}"
+             self.units.setdefault(pname, mem.emit_port_2p(aw, dw, host=bool(host)))
+         elif arb and host:
+-            pname = f"bdc_memport_arb_host_{aw}_{dw}_{nport}"
+-            self.units.setdefault(pname, mem.emit_port(aw, dw, slots=nport, arb=True, host=True))
++            pname = f"bdc_memport_arb_host_{aw}_{dw}_{nport}{bsfx}"
++            self.units.setdefault(pname, mem.emit_port(aw, dw, slots=nport, arb=True, host=True,
++                                                       **({"depth": depth} if banked else {})))
+         else:
+-            pname = f"bdc_memport{'_arb' if arb else ''}_{aw}_{dw}_{nport}"
+-            self.units.setdefault(pname, mem.emit_port(aw, dw, slots=nport, arb=arb))
++            pname = f"bdc_memport{'_arb' if arb else ''}_{aw}_{dw}_{nport}{bsfx}"
++            self.units.setdefault(pname, mem.emit_port(aw, dw, slots=nport, arb=arb,
++                                                       **({"depth": depth} if banked else {})))
+ 
+         # ONE PAIR OF DELAYS PER RAM -- mem.py's own header: each bd_mem in
+         # a gang is placed and routed separately, so rule B and rule C
+@@ -5811,7 +6004,8 @@ class Emitter:
+         # sanitise to '_'): BD_SZ_<UUT>_<INST>_UMEM<k>_USETUP/_UCO.
+         nram = mem.ram_count(dw)
+         parms = []
+-        for k in range(nram * (2 if bank is not None else 1)):    # BDC_MEM_BANK: bank b's RAMs are umem{b * nram + i}
++        for k in range(nram * (2 if bank is not None else 1) * mem.bank_count(aw, depth)):    # BDC_MEM_BANK / a banked
++            # port (over 1024 words): bank b's RAMs are umem{b * nram + i}
+             dset = self.delay(f"{inst}_umem{k}_usetup", mem.DEFAULT_DSETUP)
+             dco = self.delay(f"{inst}_umem{k}_uco", mem.DEFAULT_DCO)
+             parms.append(f".DSETUP_{k}({dset})")
+@@ -5826,7 +6020,10 @@ class Emitter:
+                       f"{inst}_s{k}_we;")
+             self.emit(f"    wire [{aw1 - 1}:0] {inst}_s{k}_addr;")
+             self.emit(f"    wire [{dw1 - 1}:0] {inst}_s{k}_wdata;")
+-        self.emit(f"    wire [{dw1 - 1}:0] {inst}_rdata;")
++            if banked:
++                self.emit(f"    wire [{dw1 - 1}:0] {inst}_s{k}_rdata;")    # a banked port: one word per slot
++        if not banked:
++            self.emit(f"    wire [{dw1 - 1}:0] {inst}_rdata;")
+         if bank is not None:
+             self.emit(f"    wire [{dw1 - 1}:0] {inst}_rdata1;")
+             self.emit(f"    wire {inst}_tok1_req, {inst}_tok1_ack;")
+@@ -5898,11 +6095,18 @@ class Emitter:
+             self.emit(f"        .s_we({cat('we')}), {ack_port}, "
+                       f".p_rdata({inst}_rdata), .p_rdata1({inst}_rdata1)"
+                       + (f", .h_rdata({host}_rdata));" if host else ");"))
++        elif banked:
++            self.emit(f"        .s_we({cat('we')}), {ack_port}, "
++                      f".p_rdata({cat('rdata')}));")
+         else:
+             self.emit(f"        .s_we({cat('we')}), {ack_port}, "
+                       f".p_rdata({inst}_rdata));")
+         if bank is not None:
+             pass                     # the banked port muxes the host's read data itself (h_rdata, by its bit 0)
++        elif banked and host and not arb:
++            self.emit(f"    assign {host}_ack = {inst}_s0_ack;")    # its read data is its own slot's (cat above)
++        elif banked:
++            pass                     # a banked port (over 1024 words) hands every slot, the host's too, its own word
+         elif host and arb:
+             # The arbitrated port hands the host slot its own acknowledge (s_ack[2], in cat('ack') above).
+             self.emit(f"    assign {host}_rdata = {inst}_rdata;")
+@@ -5999,6 +6203,27 @@ class Emitter:
+         self.emit(f"        .z_req({self.oreq(z)}), .z_ack({self.oack(z)}), "
+                   f".z_data({self.odata_out(z)}));")
+ 
++    def _op_rom(self, node, inst):
++        """rom_rewrite's ROM read: bdc/compute.py's ROM unit, wired as a one-operand compute unit."""
++        a = node.operands[0]
++        aw = self.width(a)
++        dw = node.attrs["bdc.rom_dw"]
++        words = node.attrs["bdc.rom_words"]
++        if ROM_NEG == "bit":
++            words = [w ^ 1 for w in words]          # the negative control: WRONG ON PURPOSE
++        elif ROM_NEG == "rev":
++            words = list(reversed(words))           # the negative control: WRONG ON PURPOSE
++        name, text = compute.emit_rom_unit(aw, dw, words)
++        self.units.setdefault(name, text)
++        d = self.delay(inst, compute.rom_default_delay(len(words)))
++        z = node.results[0]
++        self.emit(f"    // ROM read of handshake.ram {node.attrs['bdc.rom']} ({len(words)} x {dw} bits; rom_rewrite)")
++        self.emit(f"    {name} #(.DELAY({d})) {inst} (")
++        self.emit(f"        .rst(rst),")
++        self.emit(f"        .a_req({self.req(a)}), .a_ack({self.ack(a)}), .a_data({self.data(a)}),")
++        self.emit(f"        .z_req({self.oreq(z)}), .z_ack({self.oack(z)}), "
++                  f".z_data({self.odata_out(z)}));")
++
+     @staticmethod
+     def _predicate(node):
+         for item in node.arg_items:
+diff --git a/bdc/hs/parse.py b/bdc/hs/parse.py
+index 341c9f79fa..0d2129a956 100644
+--- a/bdc/hs/parse.py
++++ b/bdc/hs/parse.py
+@@ -122,6 +122,20 @@ class OpaqueAttr:
+     raw: str
+ 
+ 
++@dataclass
++class DenseAttr:
++    """An MLIR dense elements attribute, `dense<...>` with its optional
++    `: tensor<...>` type, captured verbatim (as OpaqueAttr is) and reprinted
++    as it came.  It appears in one place in what dynamatic-opt prints for a
++    plain HLS flow: the `initialValue` of a `handshake.ram`, a global array
++    with an initialiser (test_constant_array's `const int constant_array[N][N]`).
++    Decoding the elements is the consumer's job (bdc/emit.py rom_rewrite),
++    because it needs the element width, which lives in `type`."""
++
++    raw: str
++    type: str = ""
++
++
+ @dataclass
+ class BareWord:
+     """An unquoted enum-like attribute value, e.g. `ONE_SLOT_BREAK_DV` in
+@@ -242,6 +256,11 @@ class Node:
+     # while still being ordinary, inspectable data.
+     src_line: int = field(compare=False, default=0)
+     type_sig: str = ""
++    # MLIR's GENERIC op syntax, `"handshake.ram"() {...} : () -> memref<...>`:
++    # the one op dynamatic-opt prints that way (handshake.ram has no custom
++    # assembly format).  Its operands are the single "()" segment.  Kept so the
++    # printer spells it back the same way.
++    generic: bool = False
+ 
+     @property
+     def operands(self) -> List[str]:
+@@ -370,6 +389,9 @@ def tokenize(text, filename):
+ # Parser
+ 
+ _OPEN_CLOSE = {"(": ")", "[": "]", "{": "}", "<": ">"}
++# Ops dynamatic-opt prints in MLIR's generic syntax (a quoted name): handshake.ram only, a global array's memory
++# (handshake/HandshakeOps.td RAMOp has no assemblyFormat).  Any other quoted name is still an error.
++_GENERIC_OPS = ('"handshake.ram"',)
+ _CLOSE_OPEN = {v: k for k, v in _OPEN_CLOSE.items()}
+ 
+ 
+@@ -663,6 +685,9 @@ class _Parser:
+             for group in names:
+                 results.extend(group)
+ 
++        mnem_tok = self.peek()
++        if mnem_tok is not None and mnem_tok.kind == "STRING" and mnem_tok.text in _GENERIC_OPS:
++            return self._parse_generic_op(results, src_line)
+         mnem_tok = self.expect_kind("IDENT", "an operation mnemonic")
+         op = mnem_tok.text
+         if op.startswith("handshake."):
+@@ -748,6 +773,33 @@ class _Parser:
+             type_sig=type_sig,
+         )
+ 
++    def _parse_generic_op(self, results, src_line):
++        """`"handshake.ram"() {attrs} : () -> memref<NxiW>` -- MLIR's generic
++        form, which dynamatic-opt uses for the one op in _GENERIC_OPS.  The
++        operand list is a parenthesised group of values (empty for ram), the
++        attribute dictionary is the ordinary one, the type clause the ordinary
++        `(...) -> (...)`.  Anything else after the name is an error, as
++        everywhere in this file."""
++        name_tok = self.advance()
++        op = _unescape_string(name_tok.text)[len("handshake."):]
++        self.expect_punct("(")
++        items = []
++        while not (self.peek() and self.peek().text == ")"):
++            items.append(OperandItem(self._parse_operand_ref()))
++            if self.peek() and self.peek().text == ",":
++                self.advance()
++            elif not (self.peek() and self.peek().text == ")"):
++                self.error(f"expected ',' or ')' in the operands of generic op {op!r}")
++        self.expect_punct(")")
++        attrs: Dict[str, Any] = {}
++        if self.peek() and self.peek().text == "{":
++            attrs = self.parse_attr_dict()
++        if not (self.peek() and self.peek().text == ":"):
++            self.error(f"generic op {op!r} has no ': (...) -> ...' type clause")
++        type_sig = self._parse_type_clause()
++        return Node(op=op, arg_items=[OperandSegment("()", items)], results=results, attrs=attrs,
++                    src_line=src_line, type_sig=type_sig, generic=True)
++
+     def _parse_lhs_name(self):
+         """Parses one binding on the LHS of `=`: `%name` (one result) or
+         `%name:N` (N grouped results, later referenced as %name#0..#(N-1)).
+@@ -913,6 +965,15 @@ class _Parser:
+         if tok.kind == "IDENT" and tok.text in ("true", "false"):
+             self.advance()
+             return tok.text == "true"
++        if tok.kind == "IDENT" and tok.text == "dense" and self.peek(1) and self.peek(1).text == "<":
++            start_tok = self.advance()
++            _, end_tok = self.consume_balanced("<")
++            raw = self.slice(start_tok, end_tok)
++            ty = ""
++            if allow_type_suffix and self.peek() and self.peek().text == ":":
++                self.advance()
++                ty = self._capture_type_atom()
++            return DenseAttr(raw=raw, type=ty)
+         if tok.kind == "IDENT":
+             # A bare, unquoted word used as a value (e.g. `buffer`'s
+             # `bufferType = ONE_SLOT_BREAK_DV`, an enum-like literal with no
+@@ -1042,6 +1103,8 @@ def _format_attr_value(value):
+         return f"{v_text} : {value.type}"
+     if isinstance(value, OpaqueAttr):
+         return value.raw
++    if isinstance(value, DenseAttr):
++        return value.raw + (f" : {value.type}" if value.type else "")
+     if isinstance(value, BareWord):
+         return value.text
+     if isinstance(value, list):
+@@ -1121,6 +1184,11 @@ def _format_arg_item(item):
+ 
+ 
+ def node_to_text(node: Node, indent="    "):
++    if node.generic:
++        attrs_text = (" " + _format_attr_dict(node.attrs)) if node.attrs else ""
++        return (f"{indent}{_format_lhs(node.results)}\"handshake.{node.op}\""
++                f"{''.join(_format_arg_item(i) for i in node.arg_items)}{attrs_text}"
++                + (f" : {node.type_sig}" if node.type_sig else ""))
+     parts = [indent, _format_lhs(node.results), node.op]
+     # Inline `key = value` properties live in arg_items *and* in attrs (the
+     # latter so lookup by key works regardless of spelling). They must be
+diff --git a/bdc/mem.py b/bdc/mem.py
+index 03d8165bdc..5be71e34b0 100644
+--- a/bdc/mem.py
++++ b/bdc/mem.py
+@@ -296,11 +296,122 @@ def check(aw, dw):
+             f"{RAM_WORDS} (RAMB18E1, x18).  bd_mem is frozen and does not "
+             f"check this -- it would truncate the top address bit and fold "
+             f"the memory in half without failing.  Split the memref or widen "
+-            f"the cell, do not pass this through")
++            f"the cell, do not pass this through (a BANKED port takes it -- "
++            f"check_banked: the plain, arbitrated, host-arbitrated and tree "
++            f"ports; this one is not banked)")
+     if dw < 1:
+         raise MemError(f"data width {dw} is not a width")
+ 
+ 
++# A MEMORY OVER 1024 WORDS IS BANKED (rommem, 2026-12-22): matvec's m[100][100] is memref<10000xi32>, a 14-bit address.
++# bd_mem stays what it is (one RAMB18E1 in x18 mode, 1024 words, frozen); the port holds NB = ceil(depth / 1024) banks
++# of the usual gang, bank b holding words b*1024 .. b*1024 + 1023, and nothing else about the port changes shape:
++#   - EVERY bank is clocked by the one port request, as the two halves of a 32-bit gang already are: no request edge
++#     depends on an address bit (the banked two-port host slot's rule, emit_port_2p_bank), so no gated clock and no
++#     decode on a clock net.  Each RAM sees the low 10 address bits.
++#   - bank b's write enable is m_we & (m_addr[AW-1:10] == b): payload, settled before the request like the address, and
++#     timed against the RAM clock by rule B with the address and data (it reads WEA).  The other banks READ that word
++#     and nobody takes it.
++#   - the acknowledge is a C-tree over every RAM of every bank (all answered before it rises, all reset before it
++#     falls: the gang's rule), C-joined with the SELECTED bank's acknowledge taken through a replica of the read mux
++#     (`ack_sel`, the same select): the read data leaves through an NB:1 mux after DOADO, a path rule C (DCO against
++#     the RAM's own clock-to-out) does not see, so the acknowledge is made to pass a mux of the same select too.
++#     Before an access every RAM's acknowledge is low (the previous one's return to zero), so ack_sel cannot rise early;
++#     it may glitch while the address returns to zero after the request, which the C-element ignores (it falls only
++#     once every RAM has reset).
++#   - the read data is muxed PER SLOT by that slot's OWN address (s_addr, unmasked: the station's operand, held from
++#     before its request until its operands are released -- after its consumer's acknowledge, bdc/mem.py `hold`), not
++#     by the port's masked m_addr, which returns to zero when the slot's claim drops at `done` while the consumer may
++#     still read.  So a banked port's p_rdata is one word PER SLOT ([slots*DW]), and emit.py wires each station to its
++#     own.  The bench's host slot reads its word the same way, by its own (held) address.
++# Delay keys: bank b's RAM i is umem{b * n + i} (DSETUP_k / DCO_k), as emit_port_2p_bank names its banks' RAMs.
++# A port with AW <= 10 is emitted exactly as before (byte for byte).  Banked: emit_port (plain and two-slot
++# arbitrated), the host-slot arbitrated port and the arbiter tree; the two-port variants (bd_mem2p, BDC_MEM_2PORT /
++# BDC_MEM_BANK) refuse AW > 10 by name (check()).  The bound is the device: BANK_MAX_RAMS RAMB18 for one memory.
++RAM_AW = 10
++BANK_MAX_RAMS = 96      # of the xc7z010's 120 RAMB18 (60 RAMB36); the rest stays for the kernel's other memories
++# BDC_BANK_NEG=fold|sel -- THE BANKING NEGATIVE CONTROLS (never for a build anyone believes): fold reads every slot's
++# word from bank 0 (the memory folded onto its first 1024 words for reads); sel muxes the read data by the port's
++# MASKED address m_addr instead of the slot's own -- the plausible mistake, whose word changes when the slot's claim
++# drops while its consumer may still read (bdc/test_bank.py holds the data past the request and must see it fail).
++BANK_NEG = os.environ.get("BDC_BANK_NEG", "")
++if BANK_NEG not in ("", "fold", "sel"):
++    raise SystemExit(f"BDC_BANK_NEG={BANK_NEG!r}: fold, sel or unset")
++
++
++def bank_count(aw, depth=None):
++    """Banks a port of `aw` address bits and `depth` words needs (1 when it fits one bd_mem)."""
++    if aw <= RAM_AW:
++        return 1
++    words = depth if depth else (1 << aw)
++    return max(1, (words + RAM_WORDS - 1) // RAM_WORDS)
++
++
++def check_banked(aw, dw, depth=None):
++    """check(), but a memory over one bd_mem's 1024 words is accepted as BANKED up to BANK_MAX_RAMS RAMB18."""
++    if aw <= RAM_AW:
++        return check(aw, dw)
++    if dw < 1:
++        raise MemError(f"data width {dw} is not a width")
++    if depth is not None and depth > (1 << aw):
++        raise MemError(f"depth {depth} does not fit a {aw}-bit address")
++    nb = bank_count(aw, depth)
++    if nb * ram_count(dw) > BANK_MAX_RAMS:
++        raise MemError(f"a {depth or (1 << aw)}-word x {dw}-bit memory is {nb} banks x {ram_count(dw)} RAMB18 = "
++                       f"{nb * ram_count(dw)} RAMB18; bdc banks at most {BANK_MAX_RAMS} for one memory (the xc7z010 "
++                       f"has 120)")
++
++
++def bank_name_sfx(aw, depth=None):
++    """The port module name's suffix for a banked port ("" when not banked, so every old name is unchanged)."""
++    return f"_b{bank_count(aw, depth)}" if aw > RAM_AW else ""
++
++
++def _bank_body(aw, dw, nb, cell, nslots, ack_net):
++    """Verilog lines of a banked RAM gang (see A MEMORY OVER 1024 WORDS IS BANKED): reads m_req / m_addr / m_wdata /
++    m_we / s_addr / rst, drives `ack_net` and p_rdata (one word per slot)."""
++    n = ram_count(dw)
++    hb = aw - RAM_AW
++    L = [f"    // BANKED: {nb} bank(s) of {n} bd_mem, words b*{RAM_WORDS} .. b*{RAM_WORDS} + {RAM_WORDS - 1} in bank b; "
++         f"every bank clocked by m_req",
++         f"    wire [{hb - 1}:0] m_bank = m_addr[{aw - 1}:{RAM_AW}];",
++         f"    wire [{nb * n - 1}:0] ram_ack;",
++         f"    wire [{nb * dw - 1}:0] bank_rd;"]
++    for b in range(nb):
++        L.append(f"    wire bank_we{b} = m_we & (m_bank == {hb}'d{b});")
++        for i in range(n):
++            k = b * n + i
++            lo = i * RAM_DW
++            hi = min(dw, lo + RAM_DW) - lo
++            wd = (f"m_wdata[{lo + hi - 1}:{lo}]" if hi == RAM_DW
++                  else f"{{{RAM_DW - hi}'b0, m_wdata[{lo + hi - 1}:{lo}]}}")
++            if hi == RAM_DW:
++                rd = f"bank_rd[{b * dw + lo + hi - 1}:{b * dw + lo}]"
++            else:
++                L.append(f"    wire [{RAM_DW - hi - 1}:0] rd_hi{k};")
++                rd = f"{{rd_hi{k}, bank_rd[{b * dw + lo + hi - 1}:{b * dw + lo}]}}"
++            L += [f"    {cell} #(.AW({RAM_AW}), .DW({RAM_DW}),",
++                  f"             .DSETUP(DSETUP_{k}), .DCO(DCO_{k}), .USE_BUFG(0)) umem{k} (",
++                  f"        .req(m_req), .ack(ram_ack[{k}]),",
++                  f"        .addr(m_addr[{RAM_AW - 1}:0]), .wdata({wd}), .we(bank_we{b}),",
++                  f"        .rdata({rd}));"]
++    L.append(f"    // the acknowledge: every RAM (C-tree), C-joined with the selected bank's through the read mux's replica")
++    L.append(f"    wire ack_all, ack_sel;")
++    L.append(f"    bd_ctree #(.N({nb * n})) uackj (.a(ram_ack), .rst(rst), .q(ack_all));")
++    L.append(f"    wire [{nb - 1}:0] bank_ack = {{{', '.join(f'ram_ack[{b * n}]' for b in reversed(range(nb)))}}};")
++    L.append(f"    assign ack_sel = bank_ack[m_bank];")
++    L.append(f"    bd_ctree #(.N(2)) uacks (.a({{ack_sel, ack_all}}), .rst(rst), .q({ack_net}));")
++    L.append(f"    // the read data, per slot, by that slot's own (held) address")
++    for k in range(nslots):
++        sel = f"s_addr[{aw}*{k} + {aw - 1}:{aw}*{k} + {RAM_AW}]"
++        if BANK_NEG == "fold":
++            sel = f"{hb}'d0"                       # the negative control: WRONG ON PURPOSE
++        elif BANK_NEG == "sel":
++            sel = "m_bank"                         # the negative control: WRONG ON PURPOSE
++        L.append(f"    assign p_rdata[{dw}*{k} +: {dw}] = bank_rd[{dw} * {sel} +: {dw}];")
++    return L
++
++
+ # A LOAD ON A PORT ANOTHER STATION ALSO CLOCKS CAPTURES ITS WORD (`cap`, bdc/emit.py: every load on an arbitrated
+ # port).  z_data = p_rdata is the RAM's DOADO itself, and bdc's sender rule is that data holds from the request's
+ # rise to the acknowledge's FALL (rtl/bd_link.v: a consumer's latch is transparent until then).  A lone station
+@@ -335,7 +446,10 @@ def emit_unit(kind, aw, dw, seq=False, cap=False):
+     hand them to the boundary, and let the boundary's own acknowledge be this
+     cell's outgoing request.
+     """
+-    check(aw, dw)
++    if aw <= RAM_AW:
++        check(aw, dw)
++    elif dw < 1:                   # a station owns no RAM: a banked port (check_banked) takes any depth it can build
++        raise MemError(f"data width {dw} is not a width")
+     name = unit_name(kind, aw, dw, seq, cap)
+     pstore = kind == "pstore"
+     store = kind in ("store", "pstore")
+@@ -493,7 +607,7 @@ endmodule
+ """
+ 
+ 
+-def emit_port(aw, dw, slots=1, arb=False, host=False):
++def emit_port(aw, dw, slots=1, arb=False, host=False, depth=None):
+     """The RAM gang and its slot mux, as a self-contained Verilog module.
+ 
+     `arb` puts a bd_arbiter in front of the RAM instead of trusting the caller
+@@ -507,17 +621,19 @@ def emit_port(aw, dw, slots=1, arb=False, host=False):
+     a kernel slot is (the plain port's one-hot obligation, on that slot alone;
+     the bench keeps it -- host accesses only between calls).  See HOST_ARB.
+     """
+-    check(aw, dw)
++    check_banked(aw, dw, depth)
+     n = ram_count(dw)
++    nb = bank_count(aw, depth)
++    banked = aw > RAM_AW
+     if host and not arb:
+         raise MemError("emit_port(host=True) is the arbitrated port's host slot; a plain port's host slot is "
+                        "simply one more one-hot slot")
+     if arb and slots > (3 if host else 2):
+-        return _emit_port_arb_tree(aw, dw, slots - (1 if host else 0), host=host)    # THE ARBITER TREE, below
++        return _emit_port_arb_tree(aw, dw, slots - (1 if host else 0), host=host, depth=depth)    # THE ARBITER TREE
+     if host:
+         if slots != 3:
+             raise MemError(f"arbitrated port with a host slot asked for {slots} slots; it is 2 + 1")
+-        return _emit_port_arb_host(aw, dw)
++        return _emit_port_arb_host(aw, dw, depth=depth)
+     if arb and slots != 2:
+         raise MemError(
+             f"arbitrated port asked for {slots} slots; only 2 is implemented. "
+@@ -525,7 +641,7 @@ def emit_port(aw, dw, slots=1, arb=False, host=False):
+             f"them with each leaf's select ANDed down its path to the root. "
+             f"That is not written yet, and guessing it would put an unproven "
+             f"mutual-exclusion argument under a RAM")
+-    name = f"bdc_memport{'_arb' if arb else ''}_{aw}_{dw}_{slots}"
++    name = f"bdc_memport{'_arb' if arb else ''}_{aw}_{dw}_{slots}{bank_name_sfx(aw, depth)}"
+     sel = (lambda k: f"g{k + 1}") if arb else (lambda k: f"s_req[{k}]")
+ 
+     dpad = " " * max(0, 7 - len(str(dw - 1)))
+@@ -541,7 +657,7 @@ def emit_port(aw, dw, slots=1, arb=False, host=False):
+     # instance as .DSETUP_1(...).
+     parlist = ",\n                ".join(
+         f"parameter DSETUP_{k} = {DEFAULT_DSETUP}, parameter DCO_{k} = {DEFAULT_DCO}"
+-        for k in range(n))
++        for k in range(n * nb))
+ 
+     # One-hot AND-OR mux.  At most one slot's request is high, so an OR of
+     # masked payloads is the whole selector -- no priority, no encoder, and
+@@ -576,7 +692,10 @@ def emit_port(aw, dw, slots=1, arb=False, host=False):
+         ]
+ 
+     gack = "m_ack" if arb else "p_ack"
+-    if n == 1:
++    if banked:
++        rams = _bank_body(aw, dw, nb, "bd_mem_ff" if MEM_FASTFALL else "bd_mem", slots, gack)
++        joinacks = ""
++    elif n == 1:
+         joinacks = f"    assign {gack} = ram_ack[0];"
+     else:
+         joinacks = (
+@@ -588,6 +707,11 @@ def emit_port(aw, dw, slots=1, arb=False, host=False):
+             f"    bd_ctree #(.N({n})) uackj (.a(ram_ack), .rst(rst), .q({gack}));")
+ 
+     words = f"{n} x {RAM_DW} bits" if n > 1 else f"{RAM_DW} bits"
++    if banked:
++        words += f", BANKED: {nb} banks of {RAM_WORDS} words, read data one word per slot"
++    rdw = dw * slots if banked else dw
++    rdpad = " " * max(0, 7 - len(str(rdw - 1)))
++    ramack_decl = "" if banked else f"    wire [{n - 1}:0] ram_ack;\n"
+ 
+     if arb:
+         excl_note = (
+@@ -677,13 +801,12 @@ module {name} #({parlist})
+      input  wire [{aw * slots - 1}:0]{" " * max(0, 7 - len(str(aw * slots - 1)))}s_addr,
+      input  wire [{dw * slots - 1}:0]{" " * max(0, 7 - len(str(dw * slots - 1)))}s_wdata,
+      input  wire [{slots - 1}:0]{" " * max(0, 7 - len(str(slots - 1)))}s_we,
+-{ackport}     output wire [{dw - 1}:0]{dpad}p_rdata);
++{ackport}     output wire [{rdw - 1}:0]{rdpad}p_rdata);
+ 
+ {reqblock}
+ {chr(10).join(mux)}
+ 
+-    wire [{n - 1}:0] ram_ack;
+-{chr(10).join(rams)}
++{ramack_decl}{chr(10).join(rams)}
+ 
+ {joinacks}
+ 
+@@ -732,16 +855,19 @@ def _host_split(h_req, k_ack, ack):
+ # kernel side of _host_split exactly as on the two-slot host port. The tree gives EXCLUSIVITY, not order: program order
+ # is the token chain's (bdc/emit.py _resolve_mem_accessors chains each block's accessors). Not a mutex either: every
+ # arbiter is bd_arb.v's decision element with its metastability risk, and a tree has N - 1 of them.
+-def _emit_port_arb_tree(aw, dw, nk, host=False):
+-    check(aw, dw)
++def _emit_port_arb_tree(aw, dw, nk, host=False, depth=None):
++    check_banked(aw, dw, depth)
+     if nk < 3:
+         raise MemError(f"the arbiter tree is for 3 or more kernel slots, not {nk} (2 is bd_arbiter itself)")
+     n = ram_count(dw)
++    nb, banked = bank_count(aw, depth), aw > RAM_AW
+     slots = nk + (1 if host else 0)
+-    name = f"bdc_memport_arb{'_host' if host else ''}_{aw}_{dw}_{slots}"
++    name = f"bdc_memport_arb{'_host' if host else ''}_{aw}_{dw}_{slots}{bank_name_sfx(aw, depth)}"
+     dpad = " " * max(0, 7 - len(str(dw - 1)))
++    if banked:
++        dpad = " " * max(0, 7 - len(str(dw * slots - 1)))
+     parlist = ",\n                ".join(
+-        f"parameter DSETUP_{k} = {DEFAULT_DSETUP}, parameter DCO_{k} = {DEFAULT_DCO}" for k in range(n))
++        f"parameter DSETUP_{k} = {DEFAULT_DSETUP}, parameter DCO_{k} = {DEFAULT_DCO}" for k in range(n * nb))
+     arbs, paths, cnt = [], {k: [] for k in range(nk)}, [0]
+ 
+     def build(sl):
+@@ -787,9 +913,12 @@ def _emit_port_arb_tree(aw, dw, nk, host=False):
+         terms = " |\n                    ".join(f"({{{w}{{{sel[k]}}}}} & s_{sig}[{w}*{k} +: {w}])" for k in range(slots))
+         body.append(f"    wire [{w - 1}:0] m_{sig} = {terms};")
+     body.append("    wire m_we = " + " | ".join(f"({sel[k]} & s_we[{k}])" for k in range(slots)) + ";")
+-    body.append(f"    wire [{n - 1}:0] ram_ack;")
+     ff = MEM_FASTFALL_ARB if host else MEM_FASTFALL
+-    for i in range(n):
++    if banked:
++        body += _bank_body(aw, dw, nb, "bd_mem_ff" if ff else "bd_mem", slots, "m_ack")
++    else:
++        body.append(f"    wire [{n - 1}:0] ram_ack;")
++    for i in (range(0) if banked else range(n)):
+         lo = i * RAM_DW
+         hi = min(dw, lo + RAM_DW) - lo
+         wd = (f"m_wdata[{lo + hi - 1}:{lo}]" if hi == RAM_DW
+@@ -806,8 +935,9 @@ def _emit_port_arb_tree(aw, dw, nk, host=False):
+             f"        .addr(m_addr), .wdata({wd}), .we(m_we),",
+             f"        .rdata({rd}));",
+         ]
+-    body.append("    assign m_ack = ram_ack[0];" if n == 1 else
+-                f"    bd_ctree #(.N({n})) uackj (.a(ram_ack), .rst(rst), .q(m_ack));")
++    if not banked:
++        body.append("    assign m_ack = ram_ack[0];" if n == 1 else
++                    f"    bd_ctree #(.N({n})) uackj (.a(ram_ack), .rst(rst), .q(m_ack));")
+     chk = ["`ifndef SYNTHESIS",
+            "    always @(tsel)",
+            "        if (^tsel !== 1'bx && (tsel & (tsel - 1'b1)) != 0)",
+@@ -831,7 +961,7 @@ module {name} #({parlist})
+      input  wire [{dw * slots - 1}:0]{sw(dw * slots - 1)}s_wdata,
+      input  wire [{slots - 1}:0]{sw(slots - 1)}s_we,
+      output wire [{slots - 1}:0]{sw(slots - 1)}s_ack,
+-     output wire [{dw - 1}:0]{dpad}p_rdata);
++     output wire [{(dw * slots if banked else dw) - 1}:0]{dpad}p_rdata);
+ 
+ {chr(10).join(body)}
+ 
+@@ -841,12 +971,13 @@ endmodule
+ """
+ 
+ 
+-def _emit_port_arb_host(aw, dw):
++def _emit_port_arb_host(aw, dw, depth=None):
+     n = ram_count(dw)
+-    name = f"bdc_memport_arb_host_{aw}_{dw}_3"
+-    dpad = " " * max(0, 7 - len(str(dw - 1)))
++    nb, banked = bank_count(aw, depth), aw > RAM_AW
++    name = f"bdc_memport_arb_host_{aw}_{dw}_3{bank_name_sfx(aw, depth)}"
++    dpad = " " * max(0, 7 - len(str((dw * 3 if banked else dw) - 1)))
+     parlist = ",\n                ".join(
+-        f"parameter DSETUP_{k} = {DEFAULT_DSETUP}, parameter DCO_{k} = {DEFAULT_DCO}" for k in range(n))
++        f"parameter DSETUP_{k} = {DEFAULT_DSETUP}, parameter DCO_{k} = {DEFAULT_DCO}" for k in range(n * nb))
+     sel = ["g1", "g2", "s_req[2]"]
+     mux = []
+     for sig, w in (("addr", aw), ("wdata", dw)):
+@@ -873,6 +1004,9 @@ def _emit_port_arb_host(aw, dw):
+         ]
+     joinacks = ("    assign m_ack = ram_ack[0];" if n == 1 else
+                 f"    bd_ctree #(.N({n})) uackj (.a(ram_ack), .rst(rst), .q(m_ack));")
++    ramack_decl = f"    wire [{n - 1}:0] ram_ack;\n"
++    if banked:
++        rams, joinacks, ramack_decl = _bank_body(aw, dw, nb, "bd_mem_ff" if MEM_FASTFALL_ARB else "bd_mem", 3, "m_ack"), "", ""
+     hsplit = "    wire hphase;\n" + _host_split("s_req[2]", "k_ack", "m_ack")
+     return f"""
+ // memory port, {aw}-bit address, {dw}-bit word, 2 arbitrated kernel slots + 1 host slot outside the arbiter.
+@@ -890,7 +1024,7 @@ module {name} #({parlist})
+      input  wire [{dw * 3 - 1}:0]{" " * max(0, 7 - len(str(dw * 3 - 1)))}s_wdata,
+      input  wire [2:0]       s_we,
+      output wire [2:0]       s_ack,
+-     output wire [{dw - 1}:0]{dpad}p_rdata);
++     output wire [{(dw * 3 if banked else dw) - 1}:0]{dpad}p_rdata);
+ 
+     wire k_req, k_ack, g1, g2, m_ack;
+     bd_arbiter uarb (
+@@ -903,8 +1037,7 @@ module {name} #({parlist})
+     assign s_ack[2] = m_ack & hphase;
+ {chr(10).join(mux)}
+ 
+-    wire [{n - 1}:0] ram_ack;
+-{chr(10).join(rams)}
++{ramack_decl}{chr(10).join(rams)}
+ 
+ {joinacks}
+ 
+diff --git a/bdc/test_bank.py b/bdc/test_bank.py
+new file mode 100644
+index 0000000000..0e78c334f8
+--- /dev/null
++++ b/bdc/test_bank.py
+@@ -0,0 +1,148 @@
++"""A memory over one bd_mem's 1024 words is a BANKED port (bdc/mem.py "A MEMORY OVER 1024 WORDS IS BANKED").
++
++Checks:
++  - a port of <= 1024 words is emitted as before (no bank logic, the old name);
++  - check_banked refuses what the device cannot hold, by name;
++  - the banked plain port (3 banks of a 3000-word memory, a kernel slot and a host slot), simulated over
++    cells/sim/bd_prims_sim.v and the frozen cells: every word written through one slot reads back through the other,
++    words at the same offset in different banks do not disturb each other, and the read word HOLDS after the slot's
++    request and the port's acknowledge have fallen while the slot's address is held (a station's consumer reads it
++    then: bdc/mem.py `hold`);
++  - the same bench FAILS under BDC_BANK_NEG=sel (read data muxed by the port's masked address) and =fold (every read
++    from bank 0): the checks can fail;
++  - matvec (memref<10000xi32>, a 14-bit address) emits with a 10-bank port and each load wired to its own slot's word;
++  - kernels/bankrw (memref<1100xi32>: a load and a store, both MC with no deps, on one controller) under the flow's
++    BDC_MEM_2PORT=1 takes the one arbitrated banked port (the two-port RAM has no banked form), not a refusal.
++Run from the repo root or bdc/ (pytest bdc).
++"""
++import os
++import re
++import shutil
++import subprocess
++import sys
++import tempfile
++
++import pytest
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++sys.path.insert(0, HERE)
++import mem  # noqa: E402
++
++CELLS = os.path.join(os.path.dirname(HERE), "cells")
++MATVEC = os.path.join(HERE, "testdata", "matvec.mlir")
++BANKRW = os.path.join(HERE, "testdata", "bankrw.mlir")    # bdc/frontend.sh bankrw (kernels/bankrw), rolled
++
++
++def test_small_port_unchanged():
++    t = mem.emit_port(10, 32, slots=2)
++    assert "BANKED" not in t and "module bdc_memport_10_32_2 " in t and "p_rdata);" in t
++    assert mem.bank_count(10, 1000) == 1 and mem.bank_name_sfx(10, 1000) == ""
++
++
++def test_check_banked():
++    mem.check_banked(14, 32, 10000)                  # matvec: 10 banks x 2 = 20 RAMB18
++    assert mem.bank_count(14, 10000) == 10 and mem.bank_name_sfx(14, 10000) == "_b10"
++    with pytest.raises(mem.MemError, match="RAMB18"):
++        mem.check_banked(20, 32, 1000000)            # trisolv's 1000000 words: 1954 RAMB18
++    with pytest.raises(mem.MemError):
++        mem.check(14, 32)                            # the unbanked ports still refuse it
++
++
++def _port_text(env_neg, aw, dw, depth):
++    env = dict(os.environ, BDC_BANK_NEG=env_neg)
++    env.pop("BDC_MEM_FASTFALL", None)
++    r = subprocess.run([sys.executable, "-c", f"import mem; print(mem.emit_port({aw}, {dw}, slots=2, depth={depth}))"],
++                       cwd=HERE, env=env, capture_output=True, text=True, check=True)
++    return r.stdout
++
++
++def _bench(neg):
++    aw, dw, depth = 12, 32, 3000
++    text = _port_text(neg, aw, dw, depth)
++    name = re.search(r"^module (\S+)", text, re.M).group(1)
++    nram = mem.ram_count(dw) * mem.bank_count(aw, depth)
++    # the RAM model's clock-to-out is 2454 ps; DCO at bd_prims_sim's 124 ps per arc must exceed it (rtl_bench.sh)
++    parms = ", ".join(f".DCO_{k}(24)" for k in range(nram))
++    addrs = [0, 1, 5, 1023, 1024, 1025, 1029, 2047, 2048, 2053, 2999, 777, 1777, 2777]
++    tb = ["`timescale 1ps/1ps", "module tb;",
++          f"  reg rst = 1; reg [1:0] s_req = 0, s_we = 0; reg [{2 * aw - 1}:0] s_addr = 0; reg [{2 * dw - 1}:0] s_wdata = 0;",
++          f"  wire p_ack; wire [{2 * dw - 1}:0] p_rdata; integer i, bad = 0, nread = 0;",
++          f"  reg [{aw - 1}:0] A [0:{len(addrs) - 1}];",
++          f"  {name} #({parms}) uut (.rst(rst), .s_req(s_req), .s_addr(s_addr), .s_wdata(s_wdata), .s_we(s_we),",
++          "      .p_ack(p_ack), .p_rdata(p_rdata));",
++          "  initial begin"]
++    tb += [f"    A[{i}] = {a};" for i, a in enumerate(addrs)]
++    tb += ["    #20000 rst = 0; #5000;",
++           # host slot (1) writes word i = a ^ 32'h5a5a0000 ^ (i << 20)
++           f"    for (i = 0; i < {len(addrs)}; i = i + 1) begin",
++           f"      s_addr[{aw}*1 +: {aw}] = A[i]; s_wdata[{dw}*1 +: {dw}] = 32'h5a5a0000 ^ A[i] ^ (i << 20); s_we[1] = 1;",
++           "      #1000 s_req[1] = 1; wait (p_ack === 1'b1); #300 s_req[1] = 0; wait (p_ack === 1'b0); #1000 s_we[1] = 0;",
++           "    end",
++           # kernel slot (0) reads each back; the word is checked AFTER its request and the acknowledge have fallen,
++           # with its address still held, and again just before the address moves on
++           f"    for (i = {len(addrs) - 1}; i >= 0; i = i - 1) begin",
++           f"      s_addr[{aw}*0 +: {aw}] = A[i];",
++           "      #1000 s_req[0] = 1; wait (p_ack === 1'b1); #300 s_req[0] = 0; wait (p_ack === 1'b0); #2000",
++           f"      nread = nread + 1;",
++           f"      if (p_rdata[0 +: {dw}] !== (32'h5a5a0000 ^ A[i] ^ (i << 20))) begin bad = bad + 1;",
++           f"        $display(\"BAD a=%0d rd=%h exp=%h\", A[i], p_rdata[0 +: {dw}], 32'h5a5a0000 ^ A[i] ^ (i << 20)); end",
++           "    end",
++           "    $display(\"BANKSIM reads=%0d bad=%0d\", nread, bad); $finish;",
++           "  end", "endmodule"]
++    with tempfile.TemporaryDirectory() as d:
++        src, exe = os.path.join(d, "t.v"), os.path.join(d, "t.vvp")
++        open(src, "w").write(text + "\n" + "\n".join(tb) + "\n")
++        srcs = [os.path.join(CELLS, "sim", "bd_prims_sim.v")] + [
++            os.path.join(CELLS, "rtl", x) for x in sorted(os.listdir(os.path.join(CELLS, "rtl"))) if x.endswith(".v")]
++        c = subprocess.run(["iverilog", "-g2012", "-gspecify", "-DBD_ROUTE_PS=0", "-o", exe] + srcs + [src],
++                           capture_output=True, text=True)
++        assert c.returncode == 0, c.stderr[:2000]
++        r = subprocess.run(["vvp", "-n", exe], capture_output=True, text=True, timeout=600)
++    m = re.search(r"BANKSIM reads=(\d+) bad=(\d+)", r.stdout)
++    assert m and int(m.group(1)) == len(addrs), r.stdout[-2000:]
++    return int(m.group(2)), r.stdout
++
++
++@pytest.mark.skipif(not shutil.which("iverilog"), reason="iverilog not on PATH")
++def test_banked_port_reads_back_and_holds():
++    bad, out = _bench("")
++    assert bad == 0, out[-2000:]
++    assert "FAIL" not in out, out[-2000:]
++
++
++@pytest.mark.skipif(not shutil.which("iverilog"), reason="iverilog not on PATH")
++@pytest.mark.parametrize("neg", ["sel", "fold"])
++def test_banked_port_negative_controls_fail(neg):
++    bad, out = _bench(neg)
++    assert bad > 0, out[-2000:]
++
++
++@pytest.mark.skipif(not os.path.exists(MATVEC), reason="matvec testdata missing")
++def test_matvec_emits_banked():
++    env = dict(os.environ)
++    for k in ("BDC_BANK_NEG",):
++        env.pop(k, None)
++    r = subprocess.run([sys.executable, os.path.join(HERE, "emit.py"), MATVEC, "--no-top", "--host-mem", "-o", "/dev/stdout"],
++                       cwd=HERE, env=env, capture_output=True, text=True, check=True)
++    v = r.stdout
++    assert "module bdc_memport_14_32_2_b10 " in v                      # m: 10 banks, kernel slot + host slot
++    assert v.count("bank_we") >= 10 and re.search(r"umem19\b", v) and not re.search(r"umem20\b", v)
++    # the load of m reads its own slot's word; the host reads its own
++    inst = re.search(r"^    bdc_memport_14_32_2_b10 #\([^;]*?\) (\w+)_uport \(", v, re.M).group(1)
++    assert f".p_rdata({{m_host_rdata, {inst}_s0_rdata}}));" in v             # the port: one word per slot
++    assert f".p_rdata({inst}_s0_rdata));" in v                                # the station reads its own
++    assert f"assign m_host_rdata" not in v
++
++
++@pytest.mark.skipif(not os.path.exists(BANKRW), reason="bankrw testdata missing")
++def test_banked_pair_under_2port_takes_one_port():
++    env = dict(os.environ, BDC_MEM_2PORT="1")
++    env.pop("BDC_BANK_NEG", None)
++    r = subprocess.run([sys.executable, os.path.join(HERE, "emit.py"), BANKRW, "--no-top", "--host-mem", "-o", "/dev/stdout"],
++                       cwd=HERE, env=env, capture_output=True, text=True)
++    assert r.returncode == 0, r.stderr[-2000:]
++    v = r.stdout
++    assert "module bdc_memport_arb_host_11_32_3_b2 " in v               # load, store, host: 2 banks of 1024
++    assert "bdc_memport_2p" not in v
++    assert "the pair on one arbitrated banked port instead" in r.stderr
++    assert re.search(r"umem3\b", v) and not re.search(r"umem4\b", v)   # 2 banks x 2 RAMB18
+diff --git a/bdc/test_rom.py b/bdc/test_rom.py
+new file mode 100644
+index 0000000000..d080838b15
+--- /dev/null
++++ b/bdc/test_rom.py
+@@ -0,0 +1,157 @@
++"""handshake.ram read only by loads is a ROM (bdc/emit.py rom_rewrite, bdc/compute.py emit_rom_unit).
++
++Checks:
++  - the parser reads MLIR's generic `"handshake.ram"() {initialValue = dense<...>}` and prints it back;
++  - dense<...> decodes (list, nested, splat, negative, hex) and anything else is refused;
++  - test_constant_array (both frontend forms: rolled, and HEAD's x2 that the parser now lets the frontend keep) emits,
++    with each ROM load a `rom` node, the ram and its controller gone, memStart sunk and memEnd's reader on ctrlEnd;
++  - a ram that is WRITTEN is refused by name (an initialised RAM needs bd_mem with an INIT, which it has not);
++  - the ROM unit returns TABLE[a] at EVERY address, over cells/sim/bd_prims_sim.v and the frozen cells (one LUT level,
++    a chunk mux above 64 words, a 1-word table, an 8-bit table), and the same sweep FAILS on BDC_ROM_NEG=rev's table
++    (a permutation, which test_constant_array's sum cannot see);
++  - a kernel with no handshake.ram emits byte-identical Verilog with and without the rewrite having run.
++Run from the repo root or bdc/ (pytest bdc).
++"""
++import os
++import random
++import re
++import shutil
++import subprocess
++import sys
++import tempfile
++
++import pytest
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++sys.path.insert(0, HERE)
++import compute  # noqa: E402
++import emit  # noqa: E402
++from hs import parse  # noqa: E402
++
++ROLLED = os.path.join(HERE, "testdata", "test_constant_array_rolled.mlir")
++X2 = os.path.join(HERE, "testdata", "test_constant_array_x2.mlir")
++NOROM = os.path.join(HERE, "testdata", "gcd_pre_v19.mlir")
++CELLS = os.path.join(os.path.dirname(HERE), "cells")
++
++
++def _func(path):
++    return [f for f in parse.parse_module(open(path).read(), filename=path) if not f.is_declaration][0]
++
++
++def test_parse_generic_ram_roundtrip():
++    f = _func(ROLLED)
++    rams = [n for n in f.nodes if n.op == "ram"]
++    assert len(rams) == 1 and rams[0].generic and rams[0].operands == [] and rams[0].results == ["1"]
++    iv = rams[0].attrs["initialValue"]
++    assert isinstance(iv, parse.DenseAttr) and iv.raw == "dense<[1, 2, 3, 4, 5, 6, 7, 8, 9]>" and iv.type == "tensor<9xi32>"
++    line = parse.node_to_text(rams[0], indent="")
++    assert line == ('%1 = "handshake.ram"() {handshake.name = "ram0", initialValue = dense<[1, 2, 3, 4, 5, 6, 7, 8, 9]> '
++                    ': tensor<9xi32>} : () -> memref<9xi32>')
++    again = parse.parse_module(parse.module_to_text(parse.parse_module(open(ROLLED).read())))
++    assert again == parse.parse_module(open(ROLLED).read())
++
++
++def test_dense_words():
++    d = lambda raw: parse.DenseAttr(raw=raw, type="")
++    assert emit._dense_words(d("dense<[1, -2, 3]>"), 3, 8, "t") == [1, 0xFE, 3]
++    assert emit._dense_words(d("dense<[[1, 2], [3, 4]]>"), 4, 32, "t") == [1, 2, 3, 4]
++    assert emit._dense_words(d("dense<7>"), 5, 32, "t") == [7] * 5
++    assert emit._dense_words(d("dense<[true, false]>"), 2, 1, "t") == [1, 0]
++    assert emit._dense_words(d('dense<"0x0100000002000000FFFFFFFF">'), 3, 32, "t") == [1, 2, 0xFFFFFFFF]
++    for bad, n in (("dense<[1.5, 2.0]>", 2), ("dense<[1, 2]>", 3), ("dense<[1, 2]>", 1)):
++        with pytest.raises(emit.EmitError):
++            emit._dense_words(d(bad), n, 32, "t")
++
++
++@pytest.mark.parametrize("path", [ROLLED, X2])
++def test_rom_rewrite_and_emit(path):
++    f = _func(path)
++    mc_of_ram = [n for n in f.nodes if n.op == "mem_controller" and n.operands[0] == "1"]
++    assert len(mc_of_ram) == 1
++    memstart, ctrlend, memend = mc_of_ram[0].operands[1], mc_of_ram[0].operands[-1], mc_of_ram[0].results[-1]
++    nloads = len(mc_of_ram[0].operands) - 3
++    plan = emit.rom_rewrite(f)
++    assert [(p[0], p[1], p[2], len(p[3])) for p in plan] == [("ram0", list(range(1, 10)), 32, nloads)]
++    assert not [n for n in f.nodes if n.op == "ram" or (n.op == "mem_controller" and n.operands[0] == "1")]
++    roms = [n for n in f.nodes if n.op == "rom"]
++    assert len(roms) == nloads and all(len(n.operands) == 1 and len(n.results) == 1 for n in roms)
++    assert any(n.op == "sink" and n.operands == [memstart] for n in f.nodes)
++    assert not f.consumers.get(memend) and len(f.consumers.get(ctrlend, [])) == 1
++    text, units, _delays = emit.emit_func(_func(path))
++    rom_units = [u for u in units if u.startswith("bdc_rom_")]
++    assert len(rom_units) == 1 and text.count(rom_units[0] + " #(") == nloads
++
++
++def test_written_ram_refused():
++    src = open(os.path.join(HERE, "..", "cloud", "fixtures", "frontend", "test_memory_1", "comp",
++                            "handshake_transformed.mlir")).read() if os.path.exists(
++        os.path.join(HERE, "..", "cloud", "fixtures", "frontend", "test_memory_1")) else None
++    if src is None:
++        pytest.skip("cloud/fixtures/frontend/test_memory_1 not present")
++    # test_memory_1's array (loads and stores) moved onto a handshake.ram: an initialised memory that is written
++    src = src.replace("mem_controller[%arg0 : memref<4xi32>]", "mem_controller[%rm : memref<4xi32>]", 1)
++    src = src.replace("    %outputs, %memEnd = mem_controller",
++                      '    %rm = "handshake.ram"() {handshake.name = "ramw", initialValue = dense<[5, 6, 7, 8]> : '
++                      'tensor<4xi32>} : () -> memref<4xi32>\n    %outputs, %memEnd = mem_controller', 1)
++    f = [x for x in parse.parse_module(src) if not x.is_declaration][0]
++    with pytest.raises(emit.EmitError, match="WRITTEN"):
++        emit.rom_rewrite(f)
++
++
++def _sweep(table, built_from, aw, dw):
++    """Simulate the ROM unit built from `built_from`, expecting `table`, at every address: (ok, output)."""
++    name, text = compute.emit_rom_unit(aw, dw, built_from)
++    n = len(table)
++    tb = [f"`timescale 1ps/1ps", "module tb;", f"  reg rst = 1, a_req = 0, z_ack = 0; reg [{aw - 1}:0] a = 0;",
++          "  wire a_ack, z_req;", f"  wire [{dw - 1}:0] z;", f"  reg [{dw - 1}:0] exp [0:{n - 1}];",
++          "  integer i, bad = 0;",
++          f"  {name} #(.DELAY(4)) uut (.rst(rst), .a_req(a_req), .a_ack(a_ack), .a_data(a), .z_req(z_req), "
++          ".z_ack(z_ack), .z_data(z));",
++          "  initial begin"]
++    tb += [f"    exp[{i}] = {dw}'h{w:x};" for i, w in enumerate(table)]
++    tb += ["    #5000 rst = 0;",
++           f"    for (i = 0; i < {n}; i = i + 1) begin",
++           "      a = i; #2000 a_req = 1; wait (z_req === 1'b1); #500",
++           "      if (z !== exp[i]) begin bad = bad + 1; $display(\"BAD a=%0d z=%h exp=%h\", i, z, exp[i]); end",
++           "      z_ack = 1; wait (a_ack === 1'b1); #200 a_req = 0; wait (z_req === 1'b0); #200 z_ack = 0; #500;",
++           "    end",
++           f"    $display(\"ROMSWEEP n={n} bad=%0d\", bad); $finish;",
++           "  end", "endmodule"]
++    with tempfile.TemporaryDirectory() as d:
++        src, exe = os.path.join(d, "t.v"), os.path.join(d, "t.vvp")
++        open(src, "w").write(text + "\n" + "\n".join(tb) + "\n")
++        srcs = [os.path.join(CELLS, "sim", "bd_prims_sim.v")] + [
++            os.path.join(CELLS, "rtl", x) for x in sorted(os.listdir(os.path.join(CELLS, "rtl"))) if x.endswith(".v")]
++        c = subprocess.run(["iverilog", "-g2012", "-gspecify", "-DBD_ROUTE_PS=0", "-o", exe] + srcs + [src],
++                           capture_output=True, text=True)
++        assert c.returncode == 0, c.stderr[:1500]
++        r = subprocess.run(["vvp", "-n", exe], capture_output=True, text=True, timeout=600)
++    m = re.search(r"ROMSWEEP n=(\d+) bad=(\d+)", r.stdout)
++    assert m and int(m.group(1)) == n, r.stdout[-1500:]
++    return int(m.group(2)) == 0, r.stdout
++
++
++_R1, _R2 = random.Random(1), random.Random(2)
++CASES = [(4, list(range(1, 10)), 32),                                   # test_constant_array's table
++         (1, [0xDEADBEEF], 32),                                         # one word
++         (7, [_R1.getrandbits(32) for _ in range(100)], 32),            # two chunks, a MUXF7-level select
++         (10, [_R2.getrandbits(8) for _ in range(1000)], 8)]            # 16 chunks
++assert all(len(set(t)) == len(t) or len(t) > 256 for _a, t, _d in CASES)   # the sweeps see distinct words
++
++
++@pytest.mark.skipif(not shutil.which("iverilog"), reason="iverilog not on PATH")
++@pytest.mark.parametrize("aw,table,dw", CASES)
++def test_rom_unit_every_address(aw, table, dw):
++    ok, out = _sweep(table, table, aw, dw)
++    assert ok, out[-1500:]
++    # the negative control: BDC_ROM_NEG=rev's table (reversed) must fail the same sweep (a one-word table cannot)
++    if len(table) > 1:
++        ok, out = _sweep(table, list(reversed(table)), aw, dw)
++        assert not ok and "BAD a=" in out, out[-500:]
++
++
++def test_no_ram_unchanged():
++    """A function with no handshake.ram: rom_rewrite returns [] and leaves the graph as parsed."""
++    f = _func(NOROM)
++    before = parse.module_to_text([f])
++    assert emit.rom_rewrite(f) == [] and parse.module_to_text([f]) == before
+diff --git a/bdc/testdata/bankrw.mlir b/bdc/testdata/bankrw.mlir
+new file mode 100644
+index 0000000000..f3ecfc75e9
+--- /dev/null
++++ b/bdc/testdata/bankrw.mlir
+@@ -0,0 +1,97 @@
++module {
++  handshake.func @bankrw(%arg0: memref<1100xi32>, %arg1: !handshake.channel<i32>, %arg2: !handshake.channel<i32>, %arg3: !handshake.control<>, %arg4: !handshake.control<>, ...) -> (!handshake.channel<i32>, !handshake.control<>, !handshake.control<>) attributes {argNames = ["a", "x", "n", "a_start", "start"], resNames = ["out0", "a_end", "end"]} {
++    %0:4 = fork [4] %arg4 {handshake.bb = 0 : ui32, handshake.name = "fork0"} : <>
++    %1:2 = fork [2] %arg2 {handshake.bb = 0 : ui32, handshake.name = "fork1"} : <i32>
++    %outputs, %memEnd = mem_controller[%arg0 : memref<1100xi32>] %arg3 (%19, %addressResult, %addressResult_6, %dataResult_7) %result_16 {connectedBlocks = [1 : i32], handshake.name = "mem_controller1"} :    (!handshake.channel<i32>, !handshake.channel<i11>, !handshake.channel<i11>, !handshake.channel<i32>) -> !handshake.channel<i32>
++    %2 = constant %0#3 {handshake.bb = 0 : ui32, handshake.name = "constant0", value = 0 : i32} : <>, <i32>
++    %3 = cmpi sgt, %1#1, %2 {handshake.bb = 0 : ui32, handshake.name = "cmpi0"} : <i32>
++    %4:4 = fork [4] %3 {handshake.bb = 0 : ui32, handshake.name = "fork2"} : <i1>
++    %5 = constant %0#0 {handshake.bb = 0 : ui32, handshake.name = "constant3", value = false} : <>, <i1>
++    %trueResult, %falseResult = cond_br %4#0, %5 {handshake.bb = 0 : ui32, handshake.name = "cond_br2"} : <i1>, <i1>
++    sink %falseResult {handshake.name = "sink0"} : <i1>
++    %6 = extui %trueResult {handshake.bb = 0 : ui32, handshake.name = "extui0"} : <i1> to <i32>
++    %trueResult_0, %falseResult_1 = cond_br %4#3, %arg1 {handshake.bb = 0 : ui32, handshake.name = "cond_br3"} : <i1>, <i32>
++    %trueResult_2, %falseResult_3 = cond_br %4#2, %1#0 {handshake.bb = 0 : ui32, handshake.name = "cond_br4"} : <i1>, <i32>
++    %trueResult_4, %falseResult_5 = cond_br %4#1, %0#2 {handshake.bb = 0 : ui32, handshake.name = "cond_br5"} : <i1>, <>
++    %7 = mux %17#0 [%6, %trueResult_8] {handshake.bb = 1 : ui32, handshake.name = "mux0"} : <i1>, [<i32>, <i32>] to <i32>
++    %8:8 = fork [8] %7 {handshake.bb = 1 : ui32, handshake.name = "fork3"} : <i32>
++    %9 = trunci %8#0 {handshake.bb = 1 : ui32, handshake.name = "trunci0"} : <i32> to <i11>
++    %10 = trunci %8#1 {handshake.bb = 1 : ui32, handshake.name = "trunci1"} : <i32> to <i11>
++    %11 = mux %17#1 [%trueResult_0, %trueResult_10] {handshake.bb = 1 : ui32, handshake.name = "mux1"} : <i1>, [<i32>, <i32>] to <i32>
++    %12:3 = fork [3] %11 {handshake.bb = 1 : ui32, handshake.name = "fork4"} : <i32>
++    %13 = trunci %12#0 {handshake.bb = 1 : ui32, handshake.name = "trunci2"} : <i32> to <i11>
++    %14 = trunci %12#1 {handshake.bb = 1 : ui32, handshake.name = "trunci3"} : <i32> to <i11>
++    %15 = mux %17#2 [%trueResult_2, %trueResult_12] {handshake.bb = 1 : ui32, handshake.name = "mux2"} : <i1>, [<i32>, <i32>] to <i32>
++    %16:2 = fork [2] %15 {handshake.bb = 1 : ui32, handshake.name = "fork5"} : <i32>
++    %result, %index = control_merge [%trueResult_4, %trueResult_14]  {handshake.bb = 1 : ui32, handshake.name = "control_merge0"} : [<>, <>] to <>, <i1>
++    %17:3 = fork [3] %index {handshake.bb = 1 : ui32, handshake.name = "fork6"} : <i1>
++    %18:2 = fork [2] %result {handshake.bb = 1 : ui32, handshake.name = "fork7"} : <>
++    %19 = constant %18#0 {handshake.bb = 1 : ui32, handshake.name = "constant2", value = 1 : i32} : <>, <i32>
++    %20 = source {handshake.bb = 1 : ui32, handshake.name = "source0"} : <>
++    %21 = constant %20 {handshake.bb = 1 : ui32, handshake.name = "constant12", value = 1 : i32} : <>, <i32>
++    %22:4 = fork [4] %21 {handshake.bb = 1 : ui32, handshake.name = "fork8"} : <i32>
++    %23 = source {handshake.bb = 1 : ui32, handshake.name = "source1"} : <>
++    %24 = constant %23 {handshake.bb = 1 : ui32, handshake.name = "constant13", value = 2 : i32} : <>, <i32>
++    %25:2 = fork [2] %24 {handshake.bb = 1 : ui32, handshake.name = "fork9"} : <i32>
++    %26 = shli %8#7, %22#3 {handshake.bb = 1 : ui32, handshake.name = "shli0"} : <i32>
++    %27 = trunci %26 {handshake.bb = 1 : ui32, handshake.name = "trunci4"} : <i32> to <i11>
++    %28 = shli %8#6, %25#1 {handshake.bb = 1 : ui32, handshake.name = "shli1"} : <i32>
++    %29 = trunci %28 {handshake.bb = 1 : ui32, handshake.name = "trunci5"} : <i32> to <i11>
++    %30 = addi %27, %29 {handshake.bb = 1 : ui32, handshake.name = "addi5"} : <i11>
++    %31 = addi %9, %30 {handshake.bb = 1 : ui32, handshake.name = "addi6"} : <i11>
++    %32 = addi %31, %13 {handshake.bb = 1 : ui32, handshake.name = "addi0"} : <i11>
++    %addressResult, %dataResult = load[%32] %outputs {handshake.bb = 1 : ui32, handshake.mem_interface = #handshake.mem_interface<MC>, handshake.name = "load0"} : <i11>, <i32>, <i11>, <i32>
++    %33:2 = fork [2] %dataResult {handshake.bb = 1 : ui32, handshake.name = "fork10"} : <i32>
++    %34 = shli %33#0, %22#2 {handshake.bb = 1 : ui32, handshake.name = "shli2"} : <i32>
++    %35 = addi %33#1, %34 {handshake.bb = 1 : ui32, handshake.name = "addi7"} : <i32>
++    %36 = addi %35, %8#5 {handshake.bb = 1 : ui32, handshake.name = "addi1"} : <i32>
++    %37 = shli %8#4, %22#1 {handshake.bb = 1 : ui32, handshake.name = "shli3"} : <i32>
++    %38 = trunci %37 {handshake.bb = 1 : ui32, handshake.name = "trunci6"} : <i32> to <i11>
++    %39 = shli %8#3, %25#0 {handshake.bb = 1 : ui32, handshake.name = "shli4"} : <i32>
++    %40 = trunci %39 {handshake.bb = 1 : ui32, handshake.name = "trunci7"} : <i32> to <i11>
++    %41 = addi %38, %40 {handshake.bb = 1 : ui32, handshake.name = "addi8"} : <i11>
++    %42 = addi %10, %41 {handshake.bb = 1 : ui32, handshake.name = "addi9"} : <i11>
++    %43 = addi %42, %14 {handshake.bb = 1 : ui32, handshake.name = "addi2"} : <i11>
++    %addressResult_6, %dataResult_7 = store[%43] %36 {handshake.bb = 1 : ui32, handshake.mem_interface = #handshake.mem_interface<MC>, handshake.name = "store1"} : <i11>, <i32>, <i11>, <i32>
++    %44 = addi %8#2, %22#0 {handshake.bb = 1 : ui32, handshake.name = "addi3"} : <i32>
++    %45:2 = fork [2] %44 {handshake.bb = 1 : ui32, handshake.name = "fork11"} : <i32>
++    %46 = cmpi slt, %45#1, %16#1 {handshake.bb = 1 : ui32, handshake.name = "cmpi1"} : <i32>
++    %47:4 = fork [4] %46 {handshake.bb = 1 : ui32, handshake.name = "fork12"} : <i1>
++    %trueResult_8, %falseResult_9 = cond_br %47#3, %45#0 {handshake.bb = 1 : ui32, handshake.name = "cond_br6"} : <i1>, <i32>
++    sink %falseResult_9 {handshake.name = "sink1"} : <i32>
++    %trueResult_10, %falseResult_11 = cond_br %47#2, %12#2 {handshake.bb = 1 : ui32, handshake.name = "cond_br7"} : <i1>, <i32>
++    %trueResult_12, %falseResult_13 = cond_br %47#1, %16#0 {handshake.bb = 1 : ui32, handshake.name = "cond_br8"} : <i1>, <i32>
++    %trueResult_14, %falseResult_15 = cond_br %47#0, %18#1 {handshake.bb = 1 : ui32, handshake.name = "cond_br9"} : <i1>, <>
++    %48 = mux %51#0 [%falseResult_1, %falseResult_11] {handshake.bb = 2 : ui32, handshake.name = "mux3"} : <i1>, [<i32>, <i32>] to <i32>
++    %49:6 = fork [6] %48 {handshake.bb = 2 : ui32, handshake.name = "fork13"} : <i32>
++    %50 = mux %51#1 [%falseResult_3, %falseResult_13] {handshake.bb = 2 : ui32, handshake.name = "mux4"} : <i1>, [<i32>, <i32>] to <i32>
++    %result_16, %index_17 = control_merge [%falseResult_5, %falseResult_15]  {handshake.bb = 2 : ui32, handshake.name = "control_merge1"} : [<>, <>] to <>, <i1>
++    %51:2 = fork [2] %index_17 {handshake.bb = 2 : ui32, handshake.name = "fork14"} : <i1>
++    %52 = source {handshake.bb = 2 : ui32, handshake.name = "source2"} : <>
++    %53 = constant %52 {handshake.bb = 2 : ui32, handshake.name = "constant14", value = 9 : i32} : <>, <i32>
++    %54 = source {handshake.bb = 2 : ui32, handshake.name = "source3"} : <>
++    %55 = constant %54 {handshake.bb = 2 : ui32, handshake.name = "constant15", value = 8 : i32} : <>, <i32>
++    %56 = source {handshake.bb = 2 : ui32, handshake.name = "source4"} : <>
++    %57 = constant %56 {handshake.bb = 2 : ui32, handshake.name = "constant16", value = 7 : i32} : <>, <i32>
++    %58 = source {handshake.bb = 2 : ui32, handshake.name = "source5"} : <>
++    %59 = constant %58 {handshake.bb = 2 : ui32, handshake.name = "constant17", value = 6 : i32} : <>, <i32>
++    %60 = source {handshake.bb = 2 : ui32, handshake.name = "source6"} : <>
++    %61 = constant %60 {handshake.bb = 2 : ui32, handshake.name = "constant18", value = 5 : i32} : <>, <i32>
++    %62 = source {handshake.bb = 2 : ui32, handshake.name = "source7"} : <>
++    %63 = constant %62 {handshake.bb = 2 : ui32, handshake.name = "constant19", value = 3 : i32} : <>, <i32>
++    %64 = shli %49#5, %63 {handshake.bb = 2 : ui32, handshake.name = "shli5"} : <i32>
++    %65 = shli %49#4, %61 {handshake.bb = 2 : ui32, handshake.name = "shli6"} : <i32>
++    %66 = shli %49#3, %59 {handshake.bb = 2 : ui32, handshake.name = "shli7"} : <i32>
++    %67 = addi %65, %66 {handshake.bb = 2 : ui32, handshake.name = "addi10"} : <i32>
++    %68 = addi %64, %67 {handshake.bb = 2 : ui32, handshake.name = "addi11"} : <i32>
++    %69 = shli %49#2, %57 {handshake.bb = 2 : ui32, handshake.name = "shli8"} : <i32>
++    %70 = shli %49#1, %55 {handshake.bb = 2 : ui32, handshake.name = "shli9"} : <i32>
++    %71 = shli %49#0, %53 {handshake.bb = 2 : ui32, handshake.name = "shli10"} : <i32>
++    %72 = addi %70, %71 {handshake.bb = 2 : ui32, handshake.name = "addi12"} : <i32>
++    %73 = addi %69, %72 {handshake.bb = 2 : ui32, handshake.name = "addi13"} : <i32>
++    %74 = addi %68, %73 {handshake.bb = 2 : ui32, handshake.name = "addi14"} : <i32>
++    %75 = addi %74, %50 {handshake.bb = 2 : ui32, handshake.name = "addi4"} : <i32>
++    end {handshake.bb = 2 : ui32, handshake.name = "end0"} %75, %memEnd, %0#1 : <i32>, <>, <>
++  }
++}
++
+diff --git a/bdc/testdata/matvec.mlir b/bdc/testdata/matvec.mlir
+new file mode 100644
+index 0000000000..0ebb2a9c60
+--- /dev/null
++++ b/bdc/testdata/matvec.mlir
+@@ -0,0 +1,101 @@
++module {
++  handshake.func @matvec(%arg0: memref<10000xi32>, %arg1: memref<100xi32>, %arg2: memref<100xi32>, %arg3: !handshake.control<>, %arg4: !handshake.control<>, %arg5: !handshake.control<>, %arg6: !handshake.control<>, ...) -> (!handshake.channel<i32>, !handshake.control<>, !handshake.control<>, !handshake.control<>, !handshake.control<>) attributes {argNames = ["m", "v", "out", "m_start", "v_start", "out_start", "start"], resNames = ["out0", "m_end", "v_end", "out_end", "end"]} {
++    %0:3 = fork [3] %arg6 {handshake.bb = 0 : ui32, handshake.name = "fork0"} : <>
++    %memEnd = mem_controller[%arg2 : memref<100xi32>] %arg5 (%60, %addressResult_17, %dataResult_18) %70#2 {connectedBlocks = [3 : i32], handshake.name = "mem_controller3"} :    (!handshake.channel<i32>, !handshake.channel<i7>, !handshake.channel<i32>) -> ()
++    %outputs, %memEnd_0 = mem_controller[%arg1 : memref<100xi32>] %arg4 (%addressResult) %70#1 {connectedBlocks = [2 : i32], handshake.name = "mem_controller4"} :    (!handshake.channel<i7>) -> !handshake.channel<i32>
++    %outputs_1, %memEnd_2 = mem_controller[%arg0 : memref<10000xi32>] %arg3 (%addressResult_5) %70#0 {connectedBlocks = [2 : i32], handshake.name = "mem_controller5"} :    (!handshake.channel<i14>) -> !handshake.channel<i32>
++    %1 = constant %0#0 {handshake.bb = 0 : ui32, handshake.name = "constant3", value = false} : <>, <i1>
++    %2 = br %1 {handshake.bb = 0 : ui32, handshake.name = "br2"} : <i1>
++    %3 = extui %2 {handshake.bb = 1 : ui32, handshake.name = "extui4"} : <i1> to <i7>
++    %4 = br %0#2 {handshake.bb = 0 : ui32, handshake.name = "br3"} : <>
++    %5 = mux %index [%3, %trueResult_19] {handshake.bb = 1 : ui32, handshake.name = "mux0"} : <i1>, [<i7>, <i7>] to <i7>
++    %6:2 = fork [2] %5 {handshake.bb = 1 : ui32, handshake.name = "fork1"} : <i7>
++    %result, %index = control_merge [%4, %trueResult_21]  {handshake.bb = 1 : ui32, handshake.name = "control_merge0"} : [<>, <>] to <>, <i1>
++    %7:2 = fork [2] %result {handshake.bb = 1 : ui32, handshake.name = "fork2"} : <>
++    %8 = constant %7#0 {handshake.bb = 1 : ui32, handshake.name = "constant4", value = false} : <>, <i1>
++    %9 = br %8 {handshake.bb = 1 : ui32, handshake.name = "br4"} : <i1>
++    %10:2 = fork [2] %9 {handshake.bb = 1 : ui32, handshake.name = "fork3"} : <i1>
++    %11 = extui %10#1 {handshake.bb = 1 : ui32, handshake.name = "extui5"} : <i1> to <i32>
++    %12 = extui %10#0 {handshake.bb = 2 : ui32, handshake.name = "extui6"} : <i1> to <i7>
++    %13 = br %6#1 {handshake.bb = 1 : ui32, handshake.name = "br5"} : <i7>
++    %14 = br %6#0 {handshake.bb = 1 : ui32, handshake.name = "br6"} : <i7>
++    %15 = br %7#1 {handshake.bb = 1 : ui32, handshake.name = "br7"} : <>
++    %16 = mux %27#2 [%12, %trueResult] {handshake.bb = 2 : ui32, handshake.name = "mux1"} : <i1>, [<i7>, <i7>] to <i7>
++    %17:3 = fork [3] %16 {handshake.bb = 2 : ui32, handshake.name = "fork4"} : <i7>
++    %18 = extui %17#0 {handshake.bb = 2 : ui32, handshake.name = "extui7"} : <i7> to <i14>
++    %19 = extui %17#2 {handshake.bb = 2 : ui32, handshake.name = "extui8"} : <i7> to <i8>
++    %20 = constant %29 {handshake.bb = 2 : ui32, handshake.name = "constant5", value = 1 : i8} : <>, <i8>
++    %21 = mux %27#3 [%11, %trueResult_7] {handshake.bb = 2 : ui32, handshake.name = "mux2"} : <i1>, [<i32>, <i32>] to <i32>
++    %22 = mux %27#1 [%13, %trueResult_9] {handshake.bb = 2 : ui32, handshake.name = "mux3"} : <i1>, [<i7>, <i7>] to <i7>
++    %23 = mux %27#0 [%14, %trueResult_11] {handshake.bb = 2 : ui32, handshake.name = "mux4"} : <i1>, [<i7>, <i7>] to <i7>
++    %24:2 = fork [2] %23 {handshake.bb = 2 : ui32, handshake.name = "fork5"} : <i7>
++    %25 = extui %24#1 {handshake.bb = 2 : ui32, handshake.name = "extui9"} : <i7> to <i64>
++    %26:3 = fork [3] %25 {handshake.bb = 2 : ui32, handshake.name = "fork6"} : <i64>
++    %result_3, %index_4 = control_merge [%15, %trueResult_13]  {handshake.bb = 2 : ui32, handshake.name = "control_merge1"} : [<>, <>] to <>, <i1>
++    %27:4 = fork [4] %index_4 {handshake.bb = 2 : ui32, handshake.name = "fork7"} : <i1>
++    %28 = source {handshake.bb = 2 : ui32, handshake.name = "source0"} : <>
++    %29 = source {handshake.bb = 2 : ui32, handshake.name = "source1"} : <>
++    %30 = source {handshake.bb = 2 : ui32, handshake.name = "source2"} : <>
++    %31 = constant %30 {handshake.bb = 2 : ui32, handshake.name = "constant10", value = 6 : i64} : <>, <i64>
++    %32 = source {handshake.bb = 2 : ui32, handshake.name = "source3"} : <>
++    %33 = constant %32 {handshake.bb = 2 : ui32, handshake.name = "constant11", value = 5 : i64} : <>, <i64>
++    %34 = source {handshake.bb = 2 : ui32, handshake.name = "source4"} : <>
++    %35 = constant %34 {handshake.bb = 2 : ui32, handshake.name = "constant12", value = 2 : i64} : <>, <i64>
++    %addressResult, %dataResult = load[%17#1] %outputs {handshake.bb = 2 : ui32, handshake.mem_interface = #handshake.mem_interface<MC>, handshake.name = "load0"} : <i7>, <i32>, <i7>, <i32>
++    %36 = shli %26#0, %35 {handshake.bb = 2 : ui32, handshake.name = "shli0"} : <i64>
++    %37 = trunci %36 {handshake.bb = 2 : ui32, handshake.name = "trunci0"} : <i64> to <i14>
++    %38 = shli %26#1, %33 {handshake.bb = 2 : ui32, handshake.name = "shli1"} : <i64>
++    %39 = trunci %38 {handshake.bb = 2 : ui32, handshake.name = "trunci1"} : <i64> to <i14>
++    %40 = shli %26#2, %31 {handshake.bb = 2 : ui32, handshake.name = "shli2"} : <i64>
++    %41 = trunci %40 {handshake.bb = 2 : ui32, handshake.name = "trunci2"} : <i64> to <i14>
++    %42 = addi %39, %41 {handshake.bb = 2 : ui32, handshake.name = "addi4"} : <i14>
++    %43 = addi %37, %42 {handshake.bb = 2 : ui32, handshake.name = "addi5"} : <i14>
++    %44 = addi %43, %18 {handshake.bb = 2 : ui32, handshake.name = "addi0"} : <i14>
++    %addressResult_5, %dataResult_6 = load[%44] %outputs_1 {handshake.bb = 2 : ui32, handshake.mem_interface = #handshake.mem_interface<MC>, handshake.name = "load1"} : <i14>, <i32>, <i14>, <i32>
++    %45 = muli %dataResult, %dataResult_6 {handshake.bb = 2 : ui32, handshake.name = "muli1"} : <i32>
++    %46 = addi %21, %45 {handshake.bb = 2 : ui32, handshake.name = "addi1"} : <i32>
++    %47 = addi %19, %20 {handshake.bb = 2 : ui32, handshake.name = "addi2"} : <i8>
++    %48:2 = fork [2] %47 {handshake.bb = 2 : ui32, handshake.name = "fork8"} : <i8>
++    %49 = trunci %48#0 {handshake.bb = 2 : ui32, handshake.name = "trunci3"} : <i8> to <i7>
++    %50 = constant %28 {handshake.bb = 2 : ui32, handshake.name = "constant6", value = 100 : i8} : <>, <i8>
++    %51 = cmpi ult, %48#1, %50 {handshake.bb = 2 : ui32, handshake.name = "cmpi0"} : <i8>
++    %52:5 = fork [5] %51 {handshake.bb = 2 : ui32, handshake.name = "fork9"} : <i1>
++    %trueResult, %falseResult = cond_br %52#0, %49 {handshake.bb = 2 : ui32, handshake.name = "cond_br2"} : <i1>, <i7>
++    sink %falseResult {handshake.name = "sink0"} : <i7>
++    %trueResult_7, %falseResult_8 = cond_br %52#3, %46 {handshake.bb = 2 : ui32, handshake.name = "cond_br3"} : <i1>, <i32>
++    %trueResult_9, %falseResult_10 = cond_br %52#2, %22 {handshake.bb = 2 : ui32, handshake.name = "cond_br4"} : <i1>, <i7>
++    %trueResult_11, %falseResult_12 = cond_br %52#1, %24#0 {handshake.bb = 2 : ui32, handshake.name = "cond_br5"} : <i1>, <i7>
++    sink %falseResult_12 {handshake.name = "sink1"} : <i7>
++    %trueResult_13, %falseResult_14 = cond_br %52#4, %result_3 {handshake.bb = 2 : ui32, handshake.name = "cond_br6"} : <i1>, <>
++    %53 = merge %falseResult_8 {handshake.bb = 3 : ui32, handshake.name = "merge0"} : <i32>
++    %54:2 = fork [2] %53 {handshake.bb = 3 : ui32, handshake.name = "fork10"} : <i32>
++    %55 = merge %falseResult_10 {handshake.bb = 3 : ui32, handshake.name = "merge1"} : <i7>
++    %56:2 = fork [2] %55 {handshake.bb = 3 : ui32, handshake.name = "fork11"} : <i7>
++    %57 = extui %56#1 {handshake.bb = 3 : ui32, handshake.name = "extui10"} : <i7> to <i8>
++    %58 = constant %62 {handshake.bb = 3 : ui32, handshake.name = "constant15", value = 1 : i8} : <>, <i8>
++    %result_15, %index_16 = control_merge [%falseResult_14]  {handshake.bb = 3 : ui32, handshake.name = "control_merge2"} : [<>] to <>, <i1>
++    sink %index_16 {handshake.name = "sink2"} : <i1>
++    %59:2 = fork [2] %result_15 {handshake.bb = 3 : ui32, handshake.name = "fork12"} : <>
++    %60 = constant %59#0 {handshake.bb = 3 : ui32, handshake.name = "constant2", value = 1 : i32} : <>, <i32>
++    %61 = source {handshake.bb = 3 : ui32, handshake.name = "source5"} : <>
++    %62 = source {handshake.bb = 3 : ui32, handshake.name = "source6"} : <>
++    %addressResult_17, %dataResult_18 = store[%56#0] %54#0 {handshake.bb = 3 : ui32, handshake.mem_interface = #handshake.mem_interface<MC>, handshake.name = "store2"} : <i7>, <i32>, <i7>, <i32>
++    %63 = addi %57, %58 {handshake.bb = 3 : ui32, handshake.name = "addi3"} : <i8>
++    %64:2 = fork [2] %63 {handshake.bb = 3 : ui32, handshake.name = "fork13"} : <i8>
++    %65 = trunci %64#0 {handshake.bb = 3 : ui32, handshake.name = "trunci4"} : <i8> to <i7>
++    %66 = constant %61 {handshake.bb = 3 : ui32, handshake.name = "constant16", value = 100 : i8} : <>, <i8>
++    %67 = cmpi ult, %64#1, %66 {handshake.bb = 3 : ui32, handshake.name = "cmpi1"} : <i8>
++    %68:3 = fork [3] %67 {handshake.bb = 3 : ui32, handshake.name = "fork14"} : <i1>
++    %trueResult_19, %falseResult_20 = cond_br %68#0, %65 {handshake.bb = 3 : ui32, handshake.name = "cond_br7"} : <i1>, <i7>
++    sink %falseResult_20 {handshake.name = "sink3"} : <i7>
++    %trueResult_21, %falseResult_22 = cond_br %68#1, %59#1 {handshake.bb = 3 : ui32, handshake.name = "cond_br8"} : <i1>, <>
++    %trueResult_23, %falseResult_24 = cond_br %68#2, %54#1 {handshake.bb = 3 : ui32, handshake.name = "cond_br9"} : <i1>, <i32>
++    sink %trueResult_23 {handshake.name = "sink4"} : <i32>
++    %69 = merge %falseResult_24 {handshake.bb = 4 : ui32, handshake.name = "merge2"} : <i32>
++    %result_25, %index_26 = control_merge [%falseResult_22]  {handshake.bb = 4 : ui32, handshake.name = "control_merge3"} : [<>] to <>, <i1>
++    sink %index_26 {handshake.name = "sink5"} : <i1>
++    %70:3 = fork [3] %result_25 {handshake.bb = 4 : ui32, handshake.name = "fork15"} : <>
++    end {handshake.bb = 4 : ui32, handshake.name = "end0"} %69, %memEnd_2, %memEnd_0, %memEnd, %0#1 : <i32>, <>, <>, <>, <>
++  }
++}
++
+diff --git a/bdc/testdata/test_constant_array_rolled.mlir b/bdc/testdata/test_constant_array_rolled.mlir
+new file mode 100644
+index 0000000000..1577c7ecf1
+--- /dev/null
++++ b/bdc/testdata/test_constant_array_rolled.mlir
+@@ -0,0 +1,103 @@
++module {
++  handshake.func @test_constant_array(%arg0: memref<9xi32>, %arg1: !handshake.control<>, %arg2: !handshake.control<>, ...) -> (!handshake.channel<i32>, !handshake.control<>, !handshake.control<>) attributes {argNames = ["di", "di_start", "start"], resNames = ["out0", "di_end", "end"]} {
++    %0:4 = fork [4] %arg2 {handshake.bb = 0 : ui32, handshake.name = "fork0"} : <>
++    %outputs, %memEnd = mem_controller[%arg0 : memref<9xi32>] %arg1 (%addressResult) %72#1 {connectedBlocks = [2 : i32], handshake.name = "mem_controller2"} :    (!handshake.channel<i4>) -> !handshake.channel<i32>
++    %outputs_0, %memEnd_1 = mem_controller[%1 : memref<9xi32>] %0#1 (%addressResult_4) %72#0 {connectedBlocks = [2 : i32], handshake.name = "mem_controller0"} :    (!handshake.channel<i4>) -> !handshake.channel<i32>
++    sink %memEnd_1 {handshake.name = "sink0"} : <>
++    %1 = "handshake.ram"() {handshake.name = "ram0", initialValue = dense<[1, 2, 3, 4, 5, 6, 7, 8, 9]> : tensor<9xi32>} : () -> memref<9xi32>
++    %2 = constant %0#0 {handshake.bb = 0 : ui32, handshake.name = "constant1", value = false} : <>, <i1>
++    %3 = br %2 {handshake.bb = 0 : ui32, handshake.name = "br2"} : <i1>
++    %4:2 = fork [2] %3 {handshake.bb = 0 : ui32, handshake.name = "fork1"} : <i1>
++    %5 = extui %4#1 {handshake.bb = 0 : ui32, handshake.name = "extui4"} : <i1> to <i32>
++    %6 = extui %4#0 {handshake.bb = 1 : ui32, handshake.name = "extui5"} : <i1> to <i2>
++    %7 = br %0#3 {handshake.bb = 0 : ui32, handshake.name = "br3"} : <>
++    %8 = mux %11#1 [%5, %trueResult_18] {handshake.bb = 1 : ui32, handshake.name = "mux0"} : <i1>, [<i32>, <i32>] to <i32>
++    %9 = mux %11#0 [%6, %trueResult_20] {handshake.bb = 1 : ui32, handshake.name = "mux1"} : <i1>, [<i2>, <i2>] to <i2>
++    %10:3 = fork [3] %9 {handshake.bb = 1 : ui32, handshake.name = "fork2"} : <i2>
++    %result, %index = control_merge [%7, %trueResult_22]  {handshake.bb = 1 : ui32, handshake.name = "control_merge0"} : [<>, <>] to <>, <i1>
++    %11:2 = fork [2] %index {handshake.bb = 1 : ui32, handshake.name = "fork3"} : <i1>
++    %12:2 = fork [2] %result {handshake.bb = 1 : ui32, handshake.name = "fork4"} : <>
++    %13 = constant %12#0 {handshake.bb = 1 : ui32, handshake.name = "constant2", value = false} : <>, <i1>
++    %14 = br %13 {handshake.bb = 1 : ui32, handshake.name = "br4"} : <i1>
++    %15 = extui %14 {handshake.bb = 2 : ui32, handshake.name = "extui6"} : <i1> to <i2>
++    %16 = br %8 {handshake.bb = 1 : ui32, handshake.name = "br5"} : <i32>
++    %17 = br %10#2 {handshake.bb = 1 : ui32, handshake.name = "br6"} : <i2>
++    %18 = br %10#0 {handshake.bb = 1 : ui32, handshake.name = "br7"} : <i2>
++    %19 = br %10#1 {handshake.bb = 1 : ui32, handshake.name = "br8"} : <i2>
++    %20 = br %12#1 {handshake.bb = 1 : ui32, handshake.name = "br9"} : <>
++    %21 = mux %37#3 [%15, %trueResult] {handshake.bb = 2 : ui32, handshake.name = "mux2"} : <i1>, [<i2>, <i2>] to <i2>
++    %22:3 = fork [3] %21 {handshake.bb = 2 : ui32, handshake.name = "fork5"} : <i2>
++    %23 = extui %22#0 {handshake.bb = 2 : ui32, handshake.name = "extui7"} : <i2> to <i4>
++    %24 = extui %22#1 {handshake.bb = 2 : ui32, handshake.name = "extui8"} : <i2> to <i4>
++    %25 = extui %22#2 {handshake.bb = 2 : ui32, handshake.name = "extui9"} : <i2> to <i3>
++    %26 = constant %39 {handshake.bb = 2 : ui32, handshake.name = "constant3", value = 1 : i3} : <>, <i3>
++    %27 = mux %37#4 [%16, %trueResult_6] {handshake.bb = 2 : ui32, handshake.name = "mux3"} : <i1>, [<i32>, <i32>] to <i32>
++    %28 = mux %37#2 [%17, %trueResult_8] {handshake.bb = 2 : ui32, handshake.name = "mux4"} : <i1>, [<i2>, <i2>] to <i2>
++    %29 = mux %37#0 [%18, %trueResult_10] {handshake.bb = 2 : ui32, handshake.name = "mux5"} : <i1>, [<i2>, <i2>] to <i2>
++    %30:3 = fork [3] %29 {handshake.bb = 2 : ui32, handshake.name = "fork6"} : <i2>
++    %31 = extui %30#0 {handshake.bb = 2 : ui32, handshake.name = "extui10"} : <i2> to <i4>
++    %32 = extui %30#2 {handshake.bb = 2 : ui32, handshake.name = "extui11"} : <i2> to <i64>
++    %33 = mux %37#1 [%19, %trueResult_12] {handshake.bb = 2 : ui32, handshake.name = "mux6"} : <i1>, [<i2>, <i2>] to <i2>
++    %34:3 = fork [3] %33 {handshake.bb = 2 : ui32, handshake.name = "fork7"} : <i2>
++    %35 = extui %34#0 {handshake.bb = 2 : ui32, handshake.name = "extui12"} : <i2> to <i4>
++    %36 = extui %34#2 {handshake.bb = 2 : ui32, handshake.name = "extui13"} : <i2> to <i64>
++    %result_2, %index_3 = control_merge [%20, %trueResult_14]  {handshake.bb = 2 : ui32, handshake.name = "control_merge1"} : [<>, <>] to <>, <i1>
++    %37:5 = fork [5] %index_3 {handshake.bb = 2 : ui32, handshake.name = "fork8"} : <i1>
++    %38 = source {handshake.bb = 2 : ui32, handshake.name = "source0"} : <>
++    %39 = source {handshake.bb = 2 : ui32, handshake.name = "source1"} : <>
++    %40 = source {handshake.bb = 2 : ui32, handshake.name = "source2"} : <>
++    %41 = constant %40 {handshake.bb = 2 : ui32, handshake.name = "constant8", value = 1 : i64} : <>, <i64>
++    %42:2 = fork [2] %41 {handshake.bb = 2 : ui32, handshake.name = "fork9"} : <i64>
++    %43 = shli %32, %42#1 {handshake.bb = 2 : ui32, handshake.name = "shli0"} : <i64>
++    %44 = trunci %43 {handshake.bb = 2 : ui32, handshake.name = "trunci0"} : <i64> to <i4>
++    %45 = addi %31, %44 {handshake.bb = 2 : ui32, handshake.name = "addi2"} : <i4>
++    %46 = addi %45, %23 {handshake.bb = 2 : ui32, handshake.name = "addi0"} : <i4>
++    %addressResult, %dataResult = load[%46] %outputs {handshake.bb = 2 : ui32, handshake.mem_interface = #handshake.mem_interface<MC>, handshake.name = "load0"} : <i4>, <i32>, <i4>, <i32>
++    %47 = shli %36, %42#0 {handshake.bb = 2 : ui32, handshake.name = "shli1"} : <i64>
++    %48 = trunci %47 {handshake.bb = 2 : ui32, handshake.name = "trunci1"} : <i64> to <i4>
++    %49 = addi %35, %48 {handshake.bb = 2 : ui32, handshake.name = "addi7"} : <i4>
++    %50 = addi %49, %24 {handshake.bb = 2 : ui32, handshake.name = "addi1"} : <i4>
++    %addressResult_4, %dataResult_5 = load[%50] %outputs_0 {handshake.bb = 2 : ui32, handshake.name = "load1"} : <i4>, <i32>, <i4>, <i32>
++    %51 = addi %dataResult, %dataResult_5 {handshake.bb = 2 : ui32, handshake.name = "addi3"} : <i32>
++    %52 = addi %27, %51 {handshake.bb = 2 : ui32, handshake.name = "addi4"} : <i32>
++    %53 = addi %25, %26 {handshake.bb = 2 : ui32, handshake.name = "addi5"} : <i3>
++    %54:2 = fork [2] %53 {handshake.bb = 2 : ui32, handshake.name = "fork10"} : <i3>
++    %55 = trunci %54#0 {handshake.bb = 2 : ui32, handshake.name = "trunci2"} : <i3> to <i2>
++    %56 = constant %38 {handshake.bb = 2 : ui32, handshake.name = "constant4", value = 3 : i3} : <>, <i3>
++    %57 = cmpi ult, %54#1, %56 {handshake.bb = 2 : ui32, handshake.name = "cmpi0"} : <i3>
++    %58:6 = fork [6] %57 {handshake.bb = 2 : ui32, handshake.name = "fork11"} : <i1>
++    %trueResult, %falseResult = cond_br %58#0, %55 {handshake.bb = 2 : ui32, handshake.name = "cond_br2"} : <i1>, <i2>
++    sink %falseResult {handshake.name = "sink1"} : <i2>
++    %trueResult_6, %falseResult_7 = cond_br %58#4, %52 {handshake.bb = 2 : ui32, handshake.name = "cond_br3"} : <i1>, <i32>
++    %trueResult_8, %falseResult_9 = cond_br %58#3, %28 {handshake.bb = 2 : ui32, handshake.name = "cond_br4"} : <i1>, <i2>
++    %trueResult_10, %falseResult_11 = cond_br %58#1, %30#1 {handshake.bb = 2 : ui32, handshake.name = "cond_br5"} : <i1>, <i2>
++    sink %falseResult_11 {handshake.name = "sink2"} : <i2>
++    %trueResult_12, %falseResult_13 = cond_br %58#2, %34#1 {handshake.bb = 2 : ui32, handshake.name = "cond_br6"} : <i1>, <i2>
++    sink %falseResult_13 {handshake.name = "sink3"} : <i2>
++    %trueResult_14, %falseResult_15 = cond_br %58#5, %result_2 {handshake.bb = 2 : ui32, handshake.name = "cond_br7"} : <i1>, <>
++    %59 = merge %falseResult_7 {handshake.bb = 3 : ui32, handshake.name = "merge0"} : <i32>
++    %60 = merge %falseResult_9 {handshake.bb = 3 : ui32, handshake.name = "merge1"} : <i2>
++    %61 = extui %60 {handshake.bb = 3 : ui32, handshake.name = "extui14"} : <i2> to <i3>
++    %62 = constant %64 {handshake.bb = 3 : ui32, handshake.name = "constant11", value = 1 : i3} : <>, <i3>
++    %result_16, %index_17 = control_merge [%falseResult_15]  {handshake.bb = 3 : ui32, handshake.name = "control_merge2"} : [<>] to <>, <i1>
++    sink %index_17 {handshake.name = "sink4"} : <i1>
++    %63 = source {handshake.bb = 3 : ui32, handshake.name = "source3"} : <>
++    %64 = source {handshake.bb = 3 : ui32, handshake.name = "source4"} : <>
++    %65 = addi %61, %62 {handshake.bb = 3 : ui32, handshake.name = "addi6"} : <i3>
++    %66:2 = fork [2] %65 {handshake.bb = 3 : ui32, handshake.name = "fork12"} : <i3>
++    %67 = trunci %66#0 {handshake.bb = 3 : ui32, handshake.name = "trunci3"} : <i3> to <i2>
++    %68 = constant %63 {handshake.bb = 3 : ui32, handshake.name = "constant12", value = 3 : i3} : <>, <i3>
++    %69 = cmpi ult, %66#1, %68 {handshake.bb = 3 : ui32, handshake.name = "cmpi1"} : <i3>
++    %70:3 = fork [3] %69 {handshake.bb = 3 : ui32, handshake.name = "fork13"} : <i1>
++    %trueResult_18, %falseResult_19 = cond_br %70#1, %59 {handshake.bb = 3 : ui32, handshake.name = "cond_br8"} : <i1>, <i32>
++    %trueResult_20, %falseResult_21 = cond_br %70#0, %67 {handshake.bb = 3 : ui32, handshake.name = "cond_br9"} : <i1>, <i2>
++    sink %falseResult_21 {handshake.name = "sink5"} : <i2>
++    %trueResult_22, %falseResult_23 = cond_br %70#2, %result_16 {handshake.bb = 3 : ui32, handshake.name = "cond_br10"} : <i1>, <>
++    %71 = merge %falseResult_19 {handshake.bb = 4 : ui32, handshake.name = "merge2"} : <i32>
++    %result_24, %index_25 = control_merge [%falseResult_23]  {handshake.bb = 4 : ui32, handshake.name = "control_merge3"} : [<>] to <>, <i1>
++    sink %index_25 {handshake.name = "sink6"} : <i1>
++    %72:2 = fork [2] %result_24 {handshake.bb = 4 : ui32, handshake.name = "fork14"} : <>
++    end {handshake.bb = 4 : ui32, handshake.name = "end0"} %71, %memEnd, %0#2 : <i32>, <>, <>
++  }
++}
++
+diff --git a/bdc/testdata/test_constant_array_x2.mlir b/bdc/testdata/test_constant_array_x2.mlir
+new file mode 100644
+index 0000000000..4a99580685
+--- /dev/null
++++ b/bdc/testdata/test_constant_array_x2.mlir
+@@ -0,0 +1,142 @@
++module {
++  handshake.func @test_constant_array(%arg0: memref<9xi32>, %arg1: !handshake.control<>, %arg2: !handshake.control<>, ...) -> (!handshake.channel<i32>, !handshake.control<>, !handshake.control<>) attributes {argNames = ["di", "di_start", "start"], resNames = ["out0", "di_end", "end"]} {
++    %0:4 = fork [4] %arg2 {handshake.bb = 0 : ui32, handshake.name = "fork0"} : <>
++    %outputs:2, %memEnd = mem_controller[%arg0 : memref<9xi32>] %arg1 (%addressResult, %addressResult_20) %105#1 {connectedBlocks = [2 : i32, 3 : i32], handshake.name = "mem_controller2"} :    (!handshake.channel<i4>, !handshake.channel<i4>) -> (!handshake.channel<i32>, !handshake.channel<i32>)
++    %outputs_0:2, %memEnd_1 = mem_controller[%1 : memref<9xi32>] %0#1 (%addressResult_4, %addressResult_22) %105#0 {connectedBlocks = [2 : i32, 3 : i32], handshake.name = "mem_controller0"} :    (!handshake.channel<i4>, !handshake.channel<i4>) -> (!handshake.channel<i32>, !handshake.channel<i32>)
++    sink %memEnd_1 {handshake.name = "sink0"} : <>
++    %1 = "handshake.ram"() {handshake.name = "ram0", initialValue = dense<[1, 2, 3, 4, 5, 6, 7, 8, 9]> : tensor<9xi32>} : () -> memref<9xi32>
++    %2 = constant %0#0 {handshake.bb = 0 : ui32, handshake.name = "constant1", value = false} : <>, <i1>
++    %3 = br %2 {handshake.bb = 0 : ui32, handshake.name = "br3"} : <i1>
++    %4 = extui %3 {handshake.bb = 0 : ui32, handshake.name = "extui6"} : <i1> to <i32>
++    %5:2 = fork [2] %4 {handshake.bb = 0 : ui32, handshake.name = "fork1"} : <i32>
++    %6 = br %0#3 {handshake.bb = 0 : ui32, handshake.name = "br4"} : <>
++    %7 = mux %10#0 [%5#0, %trueResult_26] {handshake.bb = 1 : ui32, handshake.name = "mux0"} : <i1>, [<i32>, <i32>] to <i32>
++    %8 = mux %10#1 [%5#1, %trueResult_28] {handshake.bb = 1 : ui32, handshake.name = "mux1"} : <i1>, [<i32>, <i32>] to <i32>
++    %9:3 = fork [3] %8 {handshake.bb = 1 : ui32, handshake.name = "fork2"} : <i32>
++    %result, %index = control_merge [%6, %trueResult_30]  {handshake.bb = 1 : ui32, handshake.name = "control_merge0"} : [<>, <>] to <>, <i1>
++    %10:2 = fork [2] %index {handshake.bb = 1 : ui32, handshake.name = "fork3"} : <i1>
++    %11:2 = fork [2] %result {handshake.bb = 1 : ui32, handshake.name = "fork4"} : <>
++    %12 = constant %11#0 {handshake.bb = 1 : ui32, handshake.name = "constant2", value = false} : <>, <i1>
++    %13 = br %12 {handshake.bb = 1 : ui32, handshake.name = "br5"} : <i1>
++    %14 = extui %13 {handshake.bb = 1 : ui32, handshake.name = "extui7"} : <i1> to <i32>
++    %15 = br %7 {handshake.bb = 1 : ui32, handshake.name = "br6"} : <i32>
++    %16 = br %9#2 {handshake.bb = 1 : ui32, handshake.name = "br7"} : <i32>
++    %17 = br %9#0 {handshake.bb = 1 : ui32, handshake.name = "br8"} : <i32>
++    %18 = br %9#1 {handshake.bb = 1 : ui32, handshake.name = "br9"} : <i32>
++    %19 = br %11#1 {handshake.bb = 1 : ui32, handshake.name = "br10"} : <>
++    %20 = mux %34#2 [%14, %88] {handshake.bb = 2 : ui32, handshake.name = "mux2"} : <i1>, [<i32>, <i32>] to <i32>
++    %21:4 = fork [4] %20 {handshake.bb = 2 : ui32, handshake.name = "fork5"} : <i32>
++    %22 = trunci %21#0 {handshake.bb = 2 : ui32, handshake.name = "trunci0"} : <i32> to <i4>
++    %23 = trunci %21#1 {handshake.bb = 2 : ui32, handshake.name = "trunci1"} : <i32> to <i4>
++    %24 = mux %34#3 [%15, %89] {handshake.bb = 2 : ui32, handshake.name = "mux3"} : <i1>, [<i32>, <i32>] to <i32>
++    %25 = mux %34#4 [%16, %90] {handshake.bb = 2 : ui32, handshake.name = "mux4"} : <i1>, [<i32>, <i32>] to <i32>
++    %26 = mux %34#0 [%17, %91] {handshake.bb = 2 : ui32, handshake.name = "mux5"} : <i1>, [<i32>, <i32>] to <i32>
++    %27:3 = fork [3] %26 {handshake.bb = 2 : ui32, handshake.name = "fork6"} : <i32>
++    %28 = trunci %27#0 {handshake.bb = 2 : ui32, handshake.name = "trunci2"} : <i32> to <i4>
++    %29 = extui %27#2 {handshake.bb = 2 : ui32, handshake.name = "extui8"} : <i32> to <i64>
++    %30 = mux %34#1 [%18, %92] {handshake.bb = 2 : ui32, handshake.name = "mux6"} : <i1>, [<i32>, <i32>] to <i32>
++    %31:3 = fork [3] %30 {handshake.bb = 2 : ui32, handshake.name = "fork7"} : <i32>
++    %32 = trunci %31#0 {handshake.bb = 2 : ui32, handshake.name = "trunci3"} : <i32> to <i4>
++    %33 = extui %31#2 {handshake.bb = 2 : ui32, handshake.name = "extui9"} : <i32> to <i64>
++    %result_2, %index_3 = control_merge [%19, %93]  {handshake.bb = 2 : ui32, handshake.name = "control_merge1"} : [<>, <>] to <>, <i1>
++    %34:5 = fork [5] %index_3 {handshake.bb = 2 : ui32, handshake.name = "fork8"} : <i1>
++    %35 = source {handshake.bb = 2 : ui32, handshake.name = "source0"} : <>
++    %36 = constant %35 {handshake.bb = 2 : ui32, handshake.name = "constant7", value = 3 : i32} : <>, <i32>
++    %37 = source {handshake.bb = 2 : ui32, handshake.name = "source1"} : <>
++    %38 = constant %37 {handshake.bb = 2 : ui32, handshake.name = "constant8", value = 1 : i32} : <>, <i32>
++    %39 = source {handshake.bb = 2 : ui32, handshake.name = "source2"} : <>
++    %40 = constant %39 {handshake.bb = 2 : ui32, handshake.name = "constant9", value = 1 : i64} : <>, <i64>
++    %41:2 = fork [2] %40 {handshake.bb = 2 : ui32, handshake.name = "fork9"} : <i64>
++    %42 = shli %29, %41#1 {handshake.bb = 2 : ui32, handshake.name = "shli0"} : <i64>
++    %43 = trunci %42 {handshake.bb = 2 : ui32, handshake.name = "trunci4"} : <i64> to <i4>
++    %44 = addi %28, %43 {handshake.bb = 2 : ui32, handshake.name = "addi2"} : <i4>
++    %45 = addi %44, %22 {handshake.bb = 2 : ui32, handshake.name = "addi0"} : <i4>
++    %addressResult, %dataResult = load[%45] %outputs#0 {handshake.bb = 2 : ui32, handshake.mem_interface = #handshake.mem_interface<MC>, handshake.name = "load0"} : <i4>, <i32>, <i4>, <i32>
++    %46 = shli %33, %41#0 {handshake.bb = 2 : ui32, handshake.name = "shli1"} : <i64>
++    %47 = trunci %46 {handshake.bb = 2 : ui32, handshake.name = "trunci5"} : <i64> to <i4>
++    %48 = addi %32, %47 {handshake.bb = 2 : ui32, handshake.name = "addi8"} : <i4>
++    %49 = addi %48, %23 {handshake.bb = 2 : ui32, handshake.name = "addi1"} : <i4>
++    %addressResult_4, %dataResult_5 = load[%49] %outputs_0#0 {handshake.bb = 2 : ui32, handshake.name = "load1"} : <i4>, <i32>, <i4>, <i32>
++    %50 = addi %dataResult, %dataResult_5 {handshake.bb = 2 : ui32, handshake.name = "addi3"} : <i32>
++    %51 = addi %24, %50 {handshake.bb = 2 : ui32, handshake.name = "addi4"} : <i32>
++    %52 = addi %21#3, %38 {handshake.bb = 2 : ui32, handshake.name = "addi5"} : <i32>
++    %53:2 = fork [2] %52 {handshake.bb = 2 : ui32, handshake.name = "fork10"} : <i32>
++    %54 = trunci %53#0 {handshake.bb = 2 : ui32, handshake.name = "trunci6"} : <i32> to <i2>
++    %55 = cmpi ult, %53#1, %36 {handshake.bb = 2 : ui32, handshake.name = "cmpi0"} : <i32>
++    %56:7 = fork [7] %55 {handshake.bb = 2 : ui32, handshake.name = "fork11"} : <i1>
++    %trueResult, %falseResult = cond_br %56#6, %25 {handshake.bb = 2 : ui32, handshake.name = "cond_br2"} : <i1>, <i32>
++    %trueResult_6, %falseResult_7 = cond_br %56#1, %27#1 {handshake.bb = 2 : ui32, handshake.name = "cond_br3"} : <i1>, <i32>
++    sink %falseResult_7 {handshake.name = "sink1"} : <i32>
++    %trueResult_8, %falseResult_9 = cond_br %56#2, %31#1 {handshake.bb = 2 : ui32, handshake.name = "cond_br4"} : <i1>, <i32>
++    sink %falseResult_9 {handshake.name = "sink2"} : <i32>
++    %trueResult_10, %falseResult_11 = cond_br %56#5, %21#2 {handshake.bb = 2 : ui32, handshake.name = "cond_br5"} : <i1>, <i32>
++    sink %falseResult_11 {handshake.name = "sink3"} : <i32>
++    %trueResult_12, %falseResult_13 = cond_br %56#4, %51 {handshake.bb = 2 : ui32, handshake.name = "cond_br6"} : <i1>, <i32>
++    %trueResult_14, %falseResult_15 = cond_br %56#0, %54 {handshake.bb = 2 : ui32, handshake.name = "cond_br7"} : <i1>, <i2>
++    sink %falseResult_15 {handshake.name = "sink4"} : <i2>
++    %trueResult_16, %falseResult_17 = cond_br %56#3, %result_2 {handshake.bb = 2 : ui32, handshake.name = "cond_br8"} : <i1>, <>
++    %57 = merge %trueResult {handshake.bb = 3 : ui32, handshake.name = "merge0"} : <i32>
++    %58 = merge %trueResult_6 {handshake.bb = 3 : ui32, handshake.name = "merge1"} : <i32>
++    %59:3 = fork [3] %58 {handshake.bb = 3 : ui32, handshake.name = "fork12"} : <i32>
++    %60 = trunci %59#0 {handshake.bb = 3 : ui32, handshake.name = "trunci7"} : <i32> to <i4>
++    %61 = extui %59#2 {handshake.bb = 3 : ui32, handshake.name = "extui10"} : <i32> to <i64>
++    %62 = merge %trueResult_8 {handshake.bb = 3 : ui32, handshake.name = "merge2"} : <i32>
++    %63:3 = fork [3] %62 {handshake.bb = 3 : ui32, handshake.name = "fork13"} : <i32>
++    %64 = trunci %63#0 {handshake.bb = 3 : ui32, handshake.name = "trunci8"} : <i32> to <i4>
++    %65 = extui %63#2 {handshake.bb = 3 : ui32, handshake.name = "extui11"} : <i32> to <i64>
++    %66 = merge %trueResult_10 {handshake.bb = 3 : ui32, handshake.name = "merge3"} : <i32>
++    %67 = merge %trueResult_12 {handshake.bb = 3 : ui32, handshake.name = "merge4"} : <i32>
++    %68 = merge %trueResult_14 {handshake.bb = 3 : ui32, handshake.name = "merge5"} : <i2>
++    %69:2 = fork [2] %68 {handshake.bb = 3 : ui32, handshake.name = "fork14"} : <i2>
++    %70 = extui %69#0 {handshake.bb = 3 : ui32, handshake.name = "extui12"} : <i2> to <i4>
++    %71 = extui %69#1 {handshake.bb = 3 : ui32, handshake.name = "extui13"} : <i2> to <i4>
++    %result_18, %index_19 = control_merge [%trueResult_16]  {handshake.bb = 3 : ui32, handshake.name = "control_merge2"} : [<>] to <>, <i1>
++    sink %index_19 {handshake.name = "sink5"} : <i1>
++    %72 = source {handshake.bb = 3 : ui32, handshake.name = "source3"} : <>
++    %73 = constant %72 {handshake.bb = 3 : ui32, handshake.name = "constant10", value = 2 : i32} : <>, <i32>
++    %74 = source {handshake.bb = 3 : ui32, handshake.name = "source4"} : <>
++    %75 = constant %74 {handshake.bb = 3 : ui32, handshake.name = "constant11", value = 1 : i64} : <>, <i64>
++    %76:2 = fork [2] %75 {handshake.bb = 3 : ui32, handshake.name = "fork15"} : <i64>
++    %77 = shli %61, %76#1 {handshake.bb = 3 : ui32, handshake.name = "shli2"} : <i64>
++    %78 = trunci %77 {handshake.bb = 3 : ui32, handshake.name = "trunci9"} : <i64> to <i4>
++    %79 = addi %60, %78 {handshake.bb = 3 : ui32, handshake.name = "addi13"} : <i4>
++    %80 = addi %79, %70 {handshake.bb = 3 : ui32, handshake.name = "addi6"} : <i4>
++    %addressResult_20, %dataResult_21 = load[%80] %outputs#1 {handshake.bb = 3 : ui32, handshake.mem_interface = #handshake.mem_interface<MC>, handshake.name = "load2"} : <i4>, <i32>, <i4>, <i32>
++    %81 = shli %65, %76#0 {handshake.bb = 3 : ui32, handshake.name = "shli3"} : <i64>
++    %82 = trunci %81 {handshake.bb = 3 : ui32, handshake.name = "trunci10"} : <i64> to <i4>
++    %83 = addi %64, %82 {handshake.bb = 3 : ui32, handshake.name = "addi14"} : <i4>
++    %84 = addi %83, %71 {handshake.bb = 3 : ui32, handshake.name = "addi7"} : <i4>
++    %addressResult_22, %dataResult_23 = load[%84] %outputs_0#1 {handshake.bb = 3 : ui32, handshake.name = "load3"} : <i4>, <i32>, <i4>, <i32>
++    %85 = addi %dataResult_21, %dataResult_23 {handshake.bb = 3 : ui32, handshake.name = "addi9"} : <i32>
++    %86 = addi %67, %85 {handshake.bb = 3 : ui32, handshake.name = "addi10"} : <i32>
++    %87 = addi %66, %73 {handshake.bb = 3 : ui32, handshake.name = "addi11"} : <i32>
++    %88 = br %87 {handshake.bb = 3 : ui32, handshake.name = "br11"} : <i32>
++    %89 = br %86 {handshake.bb = 3 : ui32, handshake.name = "br12"} : <i32>
++    %90 = br %57 {handshake.bb = 3 : ui32, handshake.name = "br13"} : <i32>
++    %91 = br %59#1 {handshake.bb = 3 : ui32, handshake.name = "br14"} : <i32>
++    %92 = br %63#1 {handshake.bb = 3 : ui32, handshake.name = "br15"} : <i32>
++    %93 = br %result_18 {handshake.bb = 3 : ui32, handshake.name = "br16"} : <>
++    %94 = merge %falseResult_13 {handshake.bb = 4 : ui32, handshake.name = "merge6"} : <i32>
++    %95 = merge %falseResult {handshake.bb = 4 : ui32, handshake.name = "merge7"} : <i32>
++    %result_24, %index_25 = control_merge [%falseResult_17]  {handshake.bb = 4 : ui32, handshake.name = "control_merge3"} : [<>] to <>, <i1>
++    sink %index_25 {handshake.name = "sink6"} : <i1>
++    %96 = source {handshake.bb = 4 : ui32, handshake.name = "source5"} : <>
++    %97 = constant %96 {handshake.bb = 4 : ui32, handshake.name = "constant12", value = 3 : i32} : <>, <i32>
++    %98 = source {handshake.bb = 4 : ui32, handshake.name = "source6"} : <>
++    %99 = constant %98 {handshake.bb = 4 : ui32, handshake.name = "constant13", value = 1 : i32} : <>, <i32>
++    %100 = addi %95, %99 {handshake.bb = 4 : ui32, handshake.name = "addi12"} : <i32>
++    %101:2 = fork [2] %100 {handshake.bb = 4 : ui32, handshake.name = "fork16"} : <i32>
++    %102 = cmpi ne, %101#1, %97 {handshake.bb = 4 : ui32, handshake.name = "cmpi1"} : <i32>
++    %103:3 = fork [3] %102 {handshake.bb = 4 : ui32, handshake.name = "fork17"} : <i1>
++    %trueResult_26, %falseResult_27 = cond_br %103#2, %94 {handshake.bb = 4 : ui32, handshake.name = "cond_br9"} : <i1>, <i32>
++    %trueResult_28, %falseResult_29 = cond_br %103#1, %101#0 {handshake.bb = 4 : ui32, handshake.name = "cond_br10"} : <i1>, <i32>
++    sink %falseResult_29 {handshake.name = "sink7"} : <i32>
++    %trueResult_30, %falseResult_31 = cond_br %103#0, %result_24 {handshake.bb = 4 : ui32, handshake.name = "cond_br11"} : <i1>, <>
++    %104 = merge %falseResult_27 {handshake.bb = 5 : ui32, handshake.name = "merge8"} : <i32>
++    %result_32, %index_33 = control_merge [%falseResult_31]  {handshake.bb = 5 : ui32, handshake.name = "control_merge4"} : [<>] to <>, <i1>
++    sink %index_33 {handshake.name = "sink8"} : <i1>
++    %105:2 = fork [2] %result_32 {handshake.bb = 5 : ui32, handshake.name = "fork18"} : <>
++    end {handshake.bb = 5 : ui32, handshake.name = "end0"} %104, %memEnd, %0#2 : <i32>, <>, <>
++  }
++}
++
