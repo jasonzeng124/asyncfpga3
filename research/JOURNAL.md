@@ -20490,3 +20490,17 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   nested_conditionals_1 / 2, which bdc refuses either way). RTL bench cycles new / base 0.71-0.88 (a crude predictor).
 - Not shown: any route. Risk named: brhash's unequal arms. Next (next job): an x2 A/B on the 5, seeds 1-4, PREDICTION
   first.
+### progress 04:29 (speed item, the rule across sizer rounds: **rule_inc done -- NEGATIVE for speed: exact cross-round reuse is worth ~1-2 % of a task; built, passes the bar, not recommended, not filed**; research/data/speed/rule/inc/)
+- Measured before building (a v3 measurement build on kept rounds: horner s2 x8 r1-r5, usqrt s1 x2 r1-r4, fibcall r1 /
+  r3): the base run's work reading only inputs unchanged since the previous round is 0.4-2.2 % (horner r1-r4), 45.9 %
+  only at the last round (r4 -> r5), usqrt 1.4-16.7 %; fork work 0 % (0 of 232 / 47 lines). The expensive confined
+  longest walks (horner: 288 walks, 65 of 89.5 s) each read a pin the sizer changed; the profile's 58-99 % repetition
+  is repeated VALUES, not inputs. And the corner SDF's pin order changes every round, which skew.walk's tie-break reads.
+- Built anyway (opt-in CA_INC_DIR on v3): every check byte-identical (usqrt r1-r4 both bands + ke 12 / 12, horner r5,
+  every reused table recomputed on horner r3 -> r4: 18507, fibcall, a perturbed SDF); negative controls DIFFERENT on
+  real rounds (up to 7 files incl. sizes.vh); a too-small perturbation (500th / +37 ps) was SAME under both controls, so
+  the farm check would use 50th / +300 ps. CPU: horner r5 -12.8 %, fibcall -4.6 / +1.6 %, usqrt in the noise: ~2-3 % of
+  a sizer run's rule CPU. A knob for 1-2 % is not worth its risk: not adopted; the prepared request is kept as
+  ruleval_inc_request_NOT_FILED.sh.
+- Side finding for the rule's next speed-up: the longest walks cost 8x their shortest twins (226 vs 28 ms) because the
+  loop re-expands pins; that, not cross-round reuse, is where the base run's time goes every round.

@@ -1,0 +1,122 @@
+--- a/research/tools/ca_fast.py
++++ b/research/tools/ca_fast.py
+@@ -124,12 +124,49 @@
+     if isinstance(d, G):
+         if d._tfp is None:
+             d._tfp = _graph_fp(d)
+-        return d._tfp
+-    return _cached(d, "g", _graph_fp)
++        f = d._tfp
++    else:
++        f = _cached(d, "g", _graph_fp)
++    if _INC and f not in _FPROLE:
++        _inc_role(d, "g", f)
++    return f
+ 
+ 
+ def fp_back(d):
+-    return _cached(d, "b", _back_fp)
++    f = _cached(d, "b", _back_fp)
++    if _INC and f not in _FPROLE:
++        _inc_role(d, "b", f)
++    return f
++
++
++# ---------------------------------------------------------------- rule_inc measurement (CA_INC_MEAS=dir; not for landing)
++_INC = os.environ.get("CA_INC_MEAS") or None
++_FPROLE = {}      # graph / back-map fingerprint -> role index (first appearance in this run)
++_ROLEOBJ = {}     # role index -> (kind, object)
++_TX = {}          # memo key -> (name, exclusive CPU s) of a base-run miss
++_TS = []          # [t0, child CPU] per open miss
++
++
++def _inc_role(d, kind, f):
++    i = len(_FPROLE)
++    _FPROLE[f] = i
++    _ROLEOBJ[i] = (kind, d)
++
++
++def _t_in():
++    if _INC and M.gen == 0:
++        _TS.append([time.process_time(), 0.0])
++        return True
++    return False
++
++
++def _t_out(on, key, name):
++    if on:
++        t0, ch = _TS.pop()
++        incl = time.process_time() - t0
++        _TX[key] = (name, incl - ch)
++        if _TS:
++            _TS[-1][1] += incl
+ 
+ 
+ def fp_set(s):
+@@ -264,7 +301,11 @@
+         e = M.store.get(key)
+         if e is None:
+             M.stats[name + " miss"] += 1
+-            r = fn(*a, **k)
++            _on = _t_in()
++            try:
++                r = fn(*a, **k)
++            finally:
++                _t_out(_on, key, name)
+             _put(key, (M.gen, None, r, None))
+         else:
+             M.stats[name + " hit"] += 1
+@@ -317,10 +358,12 @@
+         acc = _push()
+         facc = M.facc[-1]
+         ok = False
++        _on = _t_in()
+         try:
+             r, txt = _run(fn, a, k, prints)
+             ok = True
+         finally:
++            _t_out(_on, key, name)
+             _pop(acc, ok)
+         own = readset(r, a, k) if readset else None
+         if own:
+@@ -544,7 +587,11 @@
+                 M.stats[name + " partial"] += 1
+                 return _fork_walk(key, e, fs, name, fn, a, k).views
+         M.stats[name + (" miss" if e is None else " stale")] += 1
+-        W = _Walk(fn(*a, **k))
++        _on = _t_in()
++        try:
++            W = _Walk(fn(*a, **k))
++        finally:
++            _t_out(_on, key, name)
+         W.key = key
+         if M.gen and e is not None:
+             W.base = e[2]
+@@ -881,10 +928,12 @@
+     acc = _push()
+     facc = M.facc[-1]
+     ok = False
++    _on = _t_in()
+     try:
+         r = fn(*a)
+         ok = True
+     finally:
++        _t_out(_on, key, name)
+         _pop(acc, ok)
+     rs = frozenset(acc)
+     _put(key, (M.gen, rs, r, None, facc or None))
+--- a/research/tools/corner_audit.py
++++ b/research/tools/corner_audit.py
+@@ -1440,6 +1440,12 @@
+     # CA_JOBS=N runs the per-line sensitivity workers N at a time (each is a deterministic subprocess, so the results are
+     # the same as one at a time; unset = 1, the old sequential order).  The cluster node sets it for the sizing loop.
+     ca_jobs = max(1, int(os.environ.get("CA_JOBS", "1") or 1))
++    if POOL and os.environ.get("CA_INC_MEAS"):      # rule_inc measurement (not for landing)
++        import inc_meas
++        inc_meas.dump(lines, sens_macs, RE_LINK, sys.modules["tighten"].pin_split)
++        if os.environ.get("CA_INC_BASEONLY"):
++            sys.stdout.flush()
++            os._exit(0)
+     if POOL:                    # CA_FAST: forks of the base run, ca_jobs at a time
+         sens_runs = dict(zip(sens_macs, POOL[0].run(
+             lambda sp: worker(sdf, sp), [{**spec, "scale": {b: 0.0 for b in lines[mac]}} for mac in sens_macs],
