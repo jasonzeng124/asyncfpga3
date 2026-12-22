@@ -20061,3 +20061,19 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 - The generator helper has CVC's numbers as its bar. The owner's rule: if CVC meets the bar first and the generator
   cannot beat it, stop the generator.
 - Helpers now: CVC (stage 2), generator, unseen share (3).
+### progress 00:15 (speed item: **the generated simulator reproduces vvp byte for byte on the quadrec s4 x8 ship judge at ~44x less CPU than vvp and ~4.5x less than CVC** (helper prototype; research/data/speed/gen/); one route, two draws; RAM / DSP / memory / Dynamatic's bench not yet covered)
+- Full judge (10 calls): vvp 7933 s CPU, CVC ~800 s, **generated 180 s** (median of 3; 27 MB resident); run.log
+  byte-identical (PASS 10/10, cycles 546).
+- Storm traffic: ~7.4 M changes / s against vvp's ~0.14 M, ~52x on the same unit.
+- One gcc compile per route (~65 s). A second draw (a new delay table, the same structure hash) runs on the same binary:
+  its 3-call run.log is identical to vvp's; its net traces are identical over 0-3.1 us, over the storm window
+  (11.12 M changes) and over a flip-flop metastability window at META_SEED 0 and 7.
+- Negative controls: a swapped delay table, +1 ps on one wire (caught by the net trace only), an ordering bug, and
+  FID_LEVEL_PS=2 are all DIFFERENT. One injected defect (the sampler wake-up queue) was NOT caught. **Bench lines alone are
+  a weak check: the bar for this engine adds net-trace windows.**
+- Decision so far, by the owner's 22:37 rule (choose by measurement): **the generator leads.** CVC continues as an
+  independent cross-check (its stage 2: DSP, Dynamatic's side).
+- Generator stage 2 (helper):
+  - RAMB18 / DSP48E1, memory kernels, the monitors if the flow uses them, Dynamatic's host bench;
+  - more routes with vvp references and net-trace windows;
+  - a sketch of the bench_gate / sweep38 replacement (a flow-version change: cells/gls and eventgraph are memo keys).

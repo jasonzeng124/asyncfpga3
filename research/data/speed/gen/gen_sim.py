@@ -1,0 +1,498 @@
+#!/usr/bin/env python3
+"""gen_sim.py -- generate the compiled simulator's route part from one netlist_split.v.
+
+  gen_sim.py code   NETLIST_SPLIT.V OUTDIR      -> OUTDIR/net_gen.c (structure tables + the cycle model in C) and
+                                                  OUTDIR/delays.bin for this netlist's own delays
+  gen_sim.py delays NETLIST_SPLIT.V OUT.bin     -> only the delay table (another draw of the same route); refuses
+                                                  if the structure differs from ... (the hash is checked at load)
+
+The delay table is int32[N_DLY] after a 64-byte structure hash and a uint32 count.  Layout (DB_* in net_gen.c):
+ICBUF D | LUT 7 per cell (T1..T6 of the used output, TLOOP) | MUX 3 | CARRY4 52 (sorted arc names) | FF 3 (TCKQ,
+TSU, THD) | LAT 1 (TCKQ) | BUFG 1 (TI0O) | gsplit gs_outq delays.  Anything a parameter leaves at its default is
+in the table with the default value, so a draw is free to set it.
+"""
+import sys, os, re, hashlib, struct, collections
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import netparse
+from netparse import CARRY_DEF, CARRY_DEPS, CARRY_OUTS, CARRY_INS, FF_KNOWN, LAT_KNOWN
+
+C4_ARCS = sorted(CARRY_DEF)
+C4_ARC_IDX = {a: i for i, a in enumerate(C4_ARCS)}
+
+PS_OUT = ['FCLKCLK0', 'FCLKCLK1', 'FCLKCLK2', 'FCLKCLK3'] + ['MAXIGP0ARADDR%d' % i for i in range(32)] + \
+    ['MAXIGP0ARESETN'] + ['MAXIGP0ARID%d' % i for i in range(12)] + ['MAXIGP0ARVALID'] + \
+    ['MAXIGP0AWADDR%d' % i for i in range(32)] + ['MAXIGP0AWID%d' % i for i in range(12)] + \
+    ['MAXIGP0AWVALID', 'MAXIGP0BREADY', 'MAXIGP0RREADY'] + ['MAXIGP0WDATA%d' % i for i in range(32)] + \
+    ['MAXIGP0WSTRB%d' % i for i in range(4)] + ['MAXIGP0WVALID']
+PS_IN = ['MAXIGP0ACLK', 'MAXIGP0ARREADY', 'MAXIGP0AWREADY'] + ['MAXIGP0BID%d' % i for i in range(12)] + \
+    ['MAXIGP0BVALID'] + ['MAXIGP0RDATA%d' % i for i in range(32)] + ['MAXIGP0RID%d' % i for i in range(12)] + \
+    ['MAXIGP0RVALID', 'MAXIGP0WREADY']
+
+
+def build(ir):
+    """-> (struct description list, delays list, C code pieces)"""
+    S = []          # structure records (hashed)
+    D = []          # delays
+    cells = ir['cells']
+    by = collections.defaultdict(list)
+    for c in cells:
+        by[c[0]].append(c)
+    unknown = set(by) - {'ICBUF', 'SLICE_LUTX', 'SELMUX2_1', 'CARRY4', 'SLICE_FFX', 'SLICE_LATX', 'BUFGCTRL',
+                         'IOB33_OUTBUF', 'PAD', 'PSEUDO_VCC', 'PSEUDO_GND', 'PS7_PS7'}
+    if unknown:
+        raise SystemExit('cell types not covered: %s' % sorted(unknown))
+    if len(by['BUFGCTRL']) != 1 or len(by['PS7_PS7']) != 1:
+        raise SystemExit('expected one BUFGCTRL and one PS7_PS7')
+
+    # ---- signals: every declared net that something drives or reads, plus the two literal constants
+    used = set()
+    for typ, name, pd, pt, ln in cells:
+        for p, s in pt.items():
+            if s:
+                used.add(s)
+    for a, b in ir['assigns']:
+        used.add(a)
+    md = ir['model']
+    def mrefs(st):
+        for x in st[1:]:
+            if isinstance(x, str):
+                yield x
+            elif isinstance(x, list):
+                yield from x
+    for t, sts in md['tasks'].items():
+        for st in sts:
+            for x in mrefs(st):
+                if re.match(r'^n\d+$', x):
+                    used.add(x)
+    for st in md['nexts']:
+        for x in mrefs(st):
+            if re.match(r'^n\d+$', x):
+                used.add(x)
+    used.add(md['clk'])
+    sigs = [s for s in ir['sigs'] if s in used] + ["1'b0", "1'b1"]
+    sid = {s: i for i, s in enumerate(sigs)}
+    for s in used:
+        if s not in sid:
+            raise SystemExit('reference to an undeclared net %r' % s)
+    S.append(('sigs', tuple(sigs)))
+    fo = collections.defaultdict(list)     # sig -> [(kind, id)]
+    FO_IC, FO_PIN, FO_BUF, FO_MCLK, FO_BCLK = 1, 2, 3, 4, 5
+
+    # ---- ICBUF
+    ics = by['ICBUF']
+    ic_in, ic_out = [], []
+    for k, (typ, name, pd, pt, ln) in enumerate(ics):
+        if set(pd) != {'D'} or set(pt) != {'I', 'O'}:
+            raise SystemExit('ICBUF %s: params/ports %s %s' % (name, pd, pt))
+        ic_in.append(sid[pt['I']]); ic_out.append(sid[pt['O']])
+        fo[pt['I']].append((FO_IC, k))
+        D.append(netparse.pval(pd['D']))
+    S.append(('ic', tuple(ic_in), tuple(ic_out)))
+    DB_LUT = len(D)
+
+    # ---- pins (pin-copy threads)
+    pins = []   # (type, cell, k, sig)
+    PT = dict(LUT=1, MUX=2, C4=3, FF=4, LAT=5, BUFG=6)
+    def addpin(t, cell, k, s):
+        if not s:
+            return
+        pins.append((PT[t], cell, k, sid[s]))
+        fo[s].append((FO_PIN, len(pins) - 1))
+
+    # ---- LUT
+    luts = by['SLICE_LUTX']
+    lut_init, lut_out, lut_flags, lut_fb, lut_seed = [], [], [], [], []
+    LKNOWN = {'INIT', 'SEED', 'OUSE', 'META6', 'META5', 'TLOOP6', 'TLOOP5', 'FB6', 'FB5'} | \
+        {'TA%dO6' % k for k in range(1, 7)} | {'TA%dO5' % k for k in range(1, 6)}
+    for k, (typ, name, pd, pt, ln) in enumerate(luts):
+        if set(pd) - LKNOWN:
+            raise SystemExit('LUT %s: params not covered %s' % (name, set(pd) - LKNOWN))
+        ouse = int(pd['OUSE'])
+        if ouse not in (5, 6):
+            raise SystemExit('LUT %s: OUSE %d not covered (only one-output cells)' % (name, ouse))
+        o = 'O%d' % ouse
+        if set(pt) - {'A1', 'A2', 'A3', 'A4', 'A5', 'A6', o}:
+            raise SystemExit('LUT %s: ports %s' % (name, sorted(pt)))
+        init = netparse.pval(pd['INIT'])
+        meta = int(netparse.pval(pd.get('META%d' % ouse, '0')))
+        fb = netparse.pval(pd.get('FB%d' % ouse, '0'))
+        other = 5 if ouse == 6 else 6
+        if netparse.pval(pd.get('META%d' % other, '0')) or netparse.pval(pd.get('FB%d' % other, '0')):
+            raise SystemExit('LUT %s: the unused output has a resolver' % name)
+        if meta and not fb:
+            raise SystemExit('LUT %s: resolver without its feedback pin (fid_core.vh $finish)' % name)
+        tl = netparse.pval(pd.get('TLOOP%d' % ouse, '0'))
+        if ouse == 6:
+            T = [netparse.pval(pd.get('TA%dO6' % j, '124')) for j in range(1, 7)]
+        else:
+            T = [netparse.pval(pd.get('TA%dO5' % j, '124')) for j in range(1, 6)] + [0]
+        D.extend(T + [tl])
+        lut_init.append(init if ouse == 6 else (init & 0xffffffff))
+        lut_out.append(sid[pt[o]] if pt.get(o) else 0xffffffff)
+        lut_flags.append((1 if ouse == 5 else 0) | (2 if meta else 0))
+        lut_fb.append(fb)
+        lut_seed.append(netparse.pval(pd['SEED']))
+        # FID_LUT6_O6: always @(A1..A6); FID_LUT6_O5: always @(A1..A5)
+        for j in range(1, 7 if ouse == 6 else 6):
+            addpin('LUT', k, j - 1, pt.get('A%d' % j))
+        S.append(('lut', k, init, ouse, meta, fb, lut_seed[-1], tuple(pt.get('A%d' % j) for j in range(1, 7)), pt.get(o)))
+    DB_MUX = len(D)
+
+    # ---- MUX
+    muxs = by['SELMUX2_1']
+    mux_out = []
+    for k, (typ, name, pd, pt, ln) in enumerate(muxs):
+        if set(pd) - set(netparse.MUX_DEF) or set(pt) - {'D0', 'D1', 'S0', 'OUT'}:
+            raise SystemExit('MUX %s: %s %s' % (name, pd, pt))
+        D.extend(netparse.pval(pd.get(p, str(netparse.MUX_DEF[p]))) for p in ('TD0OUT', 'TD1OUT', 'TS0OUT'))
+        mux_out.append(sid[pt['OUT']] if pt.get('OUT') else 0xffffffff)
+        for j, p in enumerate(('D0', 'D1', 'S0')):
+            addpin('MUX', k, j, pt.get(p))
+        S.append(('mux', k, pt.get('D0'), pt.get('D1'), pt.get('S0'), pt.get('OUT')))
+    DB_C4 = len(D)
+
+    # ---- CARRY4
+    c4s = by['CARRY4']
+    c4_out, c4_used = [], []
+    for k, (typ, name, pd, pt, ln) in enumerate(c4s):
+        if set(pd) - set(CARRY_DEF) or set(pt) - set(CARRY_INS) - set(CARRY_OUTS):
+            raise SystemExit('CARRY4 %s: %s %s' % (name, pd, pt))
+        D.extend(netparse.pval(pd.get(a, str(CARRY_DEF[a]))) for a in C4_ARCS)
+        u = 0
+        for o, on in enumerate(CARRY_OUTS):
+            s = pt.get(on)
+            c4_out.append(sid[s] if s else 0xffffffff)
+            if s:
+                u |= 1 << o
+        c4_used.append(u)
+        for j, p in enumerate(CARRY_INS):
+            addpin('C4', k, j, pt.get(p))
+        S.append(('c4', k, tuple(pt.get(p) for p in CARRY_INS + CARRY_OUTS)))
+    DB_FF = len(D)
+
+    # ---- FF
+    ffs = by['SLICE_FFX']
+    ff_out, ff_init, ff_srval, ff_async, ff_seed = [], [], [], [], []
+    for k, (typ, name, pd, pt, ln) in enumerate(ffs):
+        if set(pd) - FF_KNOWN or set(pt) - {'CK', 'D', 'CE', 'SR', 'Q'}:
+            raise SystemExit('FF %s: %s %s' % (name, pd, pt))
+        D.extend([netparse.pval(pd.get('TCKQ', '100')), netparse.pval(pd.get('TSU', '0')), netparse.pval(pd.get('THD', '0'))])
+        ff_out.append(sid[pt['Q']]); ff_init.append(netparse.pval(pd.get('INIT', "1'b0")))
+        ff_srval.append(netparse.pval(pd.get('SRVAL', "1'b0"))); ff_async.append(netparse.pval(pd.get('ASYNC', "1'b0")))
+        ff_seed.append(netparse.pval(pd.get('SEED', '1')))
+        for j, p in enumerate(('CK', 'D', 'CE', 'SR')):
+            addpin('FF', k, j, pt.get(p))
+        S.append(('ff', k, ff_init[-1], ff_srval[-1], ff_async[-1], ff_seed[-1], tuple(pt.get(p) for p in ('CK', 'D', 'CE', 'SR', 'Q'))))
+    DB_LAT = len(D)
+
+    # ---- LAT
+    lats = by['SLICE_LATX']
+    lat_out, lat_init, lat_srval, lat_ghigh = [], [], [], []
+    for k, (typ, name, pd, pt, ln) in enumerate(lats):
+        if set(pd) - LAT_KNOWN or set(pt) - {'CK', 'D', 'CE', 'SR', 'Q'}:
+            raise SystemExit('LAT %s: %s %s' % (name, pd, pt))
+        D.append(netparse.pval(pd.get('TCKQ', '100')))
+        lat_out.append(sid[pt['Q']]); lat_init.append(netparse.pval(pd.get('INIT', "1'b0")))
+        lat_srval.append(netparse.pval(pd.get('SRVAL', "1'b0"))); lat_ghigh.append(netparse.pval(pd.get('GHIGH', "1'b1")))
+        for j, p in enumerate(('CK', 'D', 'CE', 'SR')):
+            addpin('LAT', k, j, pt.get(p))
+        S.append(('lat', k, lat_init[-1], lat_srval[-1], lat_ghigh[-1], tuple(pt.get(p) for p in ('CK', 'D', 'CE', 'SR', 'Q'))))
+    DB_BUFG = len(D)
+
+    # ---- BUFG (only I0 is read; prims.v fid model)
+    typ, name, pd, pt, ln = by['BUFGCTRL'][0]
+    if set(pd) - {'TI0O'}:
+        raise SystemExit('BUFG params %s' % pd)
+    D.append(netparse.pval(pd.get('TI0O', '200')))
+    bufg_out = sid[pt['O']]
+    addpin('BUFG', 0, 0, pt.get('I0'))
+    S.append(('bufg', pt.get('I0'), pt.get('O')))
+    DB_OUTQ = len(D)
+
+    # ---- OUTBUF / PAD / constants
+    consts = [(sid["1'b0"], 0), (sid["1'b1"], 1)]
+    for typ, name, pd, pt, ln in by['IOB33_OUTBUF']:
+        if pt.get('IN') and pt.get('OUT'):
+            fo[pt['IN']].append((FO_BUF, sid[pt['OUT']]))
+        S.append(('obuf', pt.get('IN'), pt.get('OUT')))
+    for typ, name, pd, pt, ln in by['PSEUDO_VCC'] + by['PSEUDO_GND']:
+        consts.append((sid[pt['Y']], 1 if typ == 'PSEUDO_VCC' else 0))
+        S.append(('const', typ, pt['Y']))
+    for typ, name, pd, pt, ln in by['PAD']:
+        S.append(('pad', pt.get('PAD')))
+
+    # ---- PS7
+    typ, name, pd, pt, ln = by['PS7_PS7'][0]
+    bad = set(pt) - set(PS_OUT) - set(PS_IN)
+    if bad:
+        raise SystemExit('PS7 ports not covered: %s' % sorted(bad))
+    psmap = {p: (sid[pt[p]] if pt.get(p) else 0xffffffff) for p in PS_OUT + PS_IN}
+    if pt.get('MAXIGP0ACLK'):
+        fo[pt['MAXIGP0ACLK']].append((FO_BCLK, 0))
+    S.append(('ps7', tuple(sorted(pt.items()))))
+
+    # ---- assigns (the model's mo_ regs)
+    mo2sig = {}
+    for a, b in ir['assigns']:
+        if not b.startswith('mo_'):
+            raise SystemExit('assign %s = %s not covered' % (a, b))
+        mo2sig[b] = sid[a]
+    fo[md['clk']].append((FO_MCLK, 0))
+
+    # ---- model
+    mregs = ir['mregs']
+    mnames = sorted([r for r in mregs if r.startswith('m_')], key=lambda x: int(x[3:]))
+    nnames = sorted([r for r in mregs if r.startswith('n_')], key=lambda x: int(x[3:]))
+    mi = {r: i for i, r in enumerate(mnames)}
+    ni = {r: i for i, r in enumerate(nnames)}
+    def ex(x):
+        if x == 'c4_':
+            return 'c4_'
+        if x == "1'b0":
+            return 'V0'
+        if x == "1'b1":
+            return 'V1'
+        if x in mi:
+            return 'M[%d]' % mi[x]
+        if x in ni:
+            return 'NN[%d]' % ni[x]
+        if re.match(r'^n\d+$', x):
+            return 'val[%d]' % sid[x]
+        raise SystemExit('model operand %r' % x)
+    code = []
+    outq_k = [0]
+    def stmt(st):
+        k = st[0]
+        if k == 'lut':
+            _, d, init, width, idx = st
+            args = ', '.join(ex(x) for x in idx)
+            if width == 64:
+                return '%s = lut6v(0x%016xULL, %s);' % (ex(d), init, args)
+            return '%s = lut5v(0x%08xULL, %s);' % (ex(d), init, args)
+        if k == 'ffnext':
+            _, d, x, kv, c, a, b = st
+            return '%s = (%s == V1) ? %s : k_tern(%s, %s, %s);' % (ex(d), ex(x), 'V1' if kv else 'V0', ex(c), ex(a), ex(b))
+        if k == 'ifeq':
+            _, x, d, kv = st
+            return 'if (%s == V1) %s = %s;' % (ex(x), ex(d), 'V1' if kv else 'V0')
+        if k == 'mux':
+            _, d, c, a, b = st
+            return '%s = k_tern(%s, %s, %s);' % (ex(d), ex(c), ex(a), ex(b))
+        if k == 'c4sel':
+            return 'c4_ = k_tern(%s, c4_, %s);' % (ex(st[1]), ex(st[2]))
+        if k == 'c4get':
+            return '%s = c4_;' % ex(st[1])
+        if k == 'c4xor':
+            return '%s = k_xor(%s, c4_);' % (ex(st[1]), ex(st[2]))
+        if k == 'c4init':
+            return 'c4_ = k_or(%s, %s);' % (ex(st[1]), ex(st[2]))
+        if k == 'copy':
+            return '%s = %s;' % (ex(st[1]), ex(st[2]))
+        if k == 'outq':
+            _, mo, m, dl = st
+            D.append(dl)
+            j = outq_k[0]; outq_k[0] += 1
+            return 'if (nowf) set_sig(%d, %s); else nba(DLY[DB_OUTQ + %d], K_SIG_, %d, %s);' % (mo2sig[mo], ex(m), j, mo2sig[mo], ex(m))
+        if k == 'outc':
+            return 'set_sig(%d, %s);' % (mo2sig[st[1]], ex(st[2]))
+        raise SystemExit('stmt %r' % (st,))
+    model_c = []
+    for t in ('gs_comb', 'gs_async', 'gs_ocomb', 'gs_outq', 'gs_outc'):
+        sts = md['tasks'].get(t, [])
+        if t == 'gs_outq':
+            model_c.append('static void gs_outq(int nowf) {')
+        else:
+            model_c.append('static void %s(void) {' % t)
+        for st in sts:
+            model_c.append('    ' + stmt(st))
+            S.append(('m', t, tuple(x for x in st if not (st[0] == 'outq' and isinstance(x, int)))))
+        model_c.append('}')
+    model_c.append('static void gs_nexts(void) {')
+    for st in md['nexts']:
+        model_c.append('    ' + stmt(st)); S.append(('m', 'nx', st))
+    for st in md['copies']:
+        model_c.append('    ' + stmt(st)); S.append(('m', 'cp', st))
+    model_c.append('}')
+    model_c.append('static void model_init_regs(void) {')
+    for r in mnames:
+        if mregs[r] in '01':
+            model_c.append('    M[%d] = V%s;' % (mi[r], mregs[r]))
+        else:
+            model_c.append('    M[%d] = VX;' % mi[r])
+    model_c.append('    for (int i = 0; i < %d; i++) NN[i] = VX;' % len(nnames))
+    model_c.append('    c4_ = VX;')
+    model_c.append('}')
+    S.append(('mregs', tuple((r, mregs[r]) for r in mnames)))
+    S.append(('model', md['clk'], md['init'], ir.get('gs_half0')))
+    if ir.get('gs_half0') is None:
+        raise SystemExit('no gs_half')
+
+    h = hashlib.sha256(repr(S).encode()).hexdigest()
+    lay = dict(N_IC=len(ics), DB_LUT=DB_LUT, DB_MUX=DB_MUX, DB_C4=DB_C4, DB_FF=DB_FF, DB_LAT=DB_LAT, DB_BUFG=DB_BUFG,
+               DB_OUTQ=DB_OUTQ, N_DLY=len(D))
+    data = dict(sigs=sigs, fo=fo, sid=sid, ic_in=ic_in, ic_out=ic_out, pins=pins, lut_init=lut_init, lut_out=lut_out,
+                lut_flags=lut_flags, lut_fb=lut_fb, lut_seed=lut_seed, mux_out=mux_out, c4_out=c4_out, c4_used=c4_used,
+                ff_out=ff_out, ff_init=ff_init, ff_srval=ff_srval, ff_async=ff_async, ff_seed=ff_seed, lat_out=lat_out,
+                lat_init=lat_init, lat_srval=lat_srval, lat_ghigh=lat_ghigh, bufg_out=bufg_out, consts=consts,
+                psmap=psmap, model_c=model_c, nm=len(mnames), nn=len(nnames), gs_half0=ir['gs_half0'],
+                gs_init=md['init'])
+    return h, D, lay, data
+
+
+def arr(name, ctype, xs, per=16, fmt='%d'):
+    out = ['static const %s %s[%d] = {' % (ctype, name, max(1, len(xs)))]
+    for i in range(0, len(xs), per):
+        out.append('  ' + ', '.join(fmt % x for x in xs[i:i + per]) + ',')
+    if not xs:
+        out.append('  0')
+    out.append('};')
+    return '\n'.join(out)
+
+
+def write_code(h, D, lay, d, outdir):
+    o = []
+    o.append('// AUTO-GENERATED by gen_sim.py -- the route part of the compiled GLS simulator')
+    o.append('#define STRUCT_HASH "%s"' % h)
+    for k, v in lay.items():
+        o.append('#define %s %du' % (k, v))
+    N = dict(N_SIG=len(d['sigs']), N_PIN=len(d['pins']), N_LUT=len(d['lut_init']), N_MUX=len(d['mux_out']),
+             N_C4=len(d['c4_used']), N_FF=len(d['ff_out']), N_LAT=len(d['lat_out']), N_CONST=len(d['consts']))
+    for k, v in N.items():
+        o.append('#define %s %du' % (k, v))
+    o.append('#define N_C4ARC %du' % len(C4_ARCS))
+    o.append('#define SAMP_MUX0 (N_LUT * 4)')
+    o.append('#define SAMP_C40 (SAMP_MUX0 + N_MUX)')
+    o.append('#define GS_HALF0 %dULL' % d['gs_half0'])
+    o.append('#define GS_INIT_T %dULL' % d['gs_init'])
+    o.append('enum { FO_IC = 1, FO_PIN = 2, FO_BUF = 3, FO_MCLK = 4, FO_BCLK = 5, FO_NET = 6 };')
+    o.append('enum { PT_LUT = 1, PT_MUX = 2, PT_C4 = 3, PT_FF = 4, PT_LAT = 5, PT_BUFG = 6 };')
+    o.append('enum { LF_O5 = 1, LF_META = 2 };')
+    # fanout CSR; a net's ICBUF threads become ONE FO_NET entry (at the first ICBUF's place): they are woken by the
+    # same change, appended back to back and run back to back in vvp, so one event running them in order is the same
+    start, acts = [], []
+    nstart, nic = [], []
+    for s in d['sigs']:
+        start.append(len(acts))
+        nstart.append(len(nic))
+        seen = False
+        for kind, i in d['fo'].get(s, []):
+            if kind == 1:
+                nic.append(i)
+                if not seen:
+                    acts.append((6 << 26) | d['sid'][s])
+                    seen = True
+            else:
+                acts.append((kind << 26) | i)
+    start.append(len(acts))
+    nstart.append(len(nic))
+    o.append(arr('net_ic_start', 'uint32_t', nstart))
+    o.append(arr('net_ic', 'uint32_t', nic))
+    # the pin thread reading each ICBUF's output (none for a PS7 input), and whether the ICBUF + that thread may be
+    # collapsed into the pin-copy NBA (consumers that are pure functions behind a 1 ps sampler: LUT, MUX, CARRY4, LAT)
+    rd = {}
+    for p_i, (pt, cell, k, sg) in enumerate(d['pins']):
+        rd.setdefault(sg, []).append(p_i)
+    icp, icc = [], []
+    for k, w in enumerate(d['ic_out']):
+        r = rd.get(w, [])
+        if len(r) > 1:
+            raise SystemExit('w-net read by %d pins' % len(r))
+        if r:
+            icp.append(r[0]); icc.append(1 if d['pins'][r[0]][0] in (1, 2, 3, 5) else 0)
+        else:
+            icp.append(0xffffffff); icc.append(0)
+    o.append(arr('ic_pin', 'uint32_t', icp, fmt='%du'))
+    o.append(arr('ic_coll', 'uint8_t', icc, per=32))
+    o.append(arr('fo_start', 'uint32_t', start))
+    o.append(arr('fo_act', 'uint32_t', acts, fmt='%du'))
+    o.append(arr('ic_in', 'uint32_t', d['ic_in']))
+    o.append(arr('ic_out', 'uint32_t', d['ic_out']))
+    o.append(arr('pin_type', 'uint8_t', [p[0] for p in d['pins']], per=32))
+    o.append(arr('pin_cell', 'uint32_t', [p[1] for p in d['pins']]))
+    o.append(arr('pin_k', 'uint8_t', [p[2] for p in d['pins']], per=32))
+    o.append(arr('pin_sig', 'uint32_t', [p[3] for p in d['pins']]))
+    o.append(arr('lut_init', 'uint64_t', d['lut_init'], per=6, fmt='0x%016xULL'))
+    o.append(arr('lut_out', 'uint32_t', d['lut_out'], fmt='%du'))
+    o.append(arr('lut_flags', 'uint8_t', d['lut_flags'], per=32))
+    o.append(arr('lut_fb', 'uint8_t', d['lut_fb'], per=32))
+    o.append(arr('lut_seed', 'uint32_t', d['lut_seed']))
+    o.append(arr('mux_out', 'uint32_t', d['mux_out'], fmt='%du'))
+    o.append(arr('c4_out', 'uint32_t', d['c4_out'], fmt='%du'))
+    o.append(arr('c4_used', 'uint8_t', d['c4_used']))
+    # c4_arc[in][out]
+    rows = []
+    for p in CARRY_INS:
+        row = []
+        for on in CARRY_OUTS:
+            row.append(C4_ARC_IDX['T%s%s' % (p, on)] if p in CARRY_DEPS[on] else -1)
+        rows.append('{' + ', '.join(str(x) for x in row) + '}')
+    o.append('static const int8_t c4_arc[10][8] = {' + ', '.join(rows) + '};')
+    o.append(arr('ff_out', 'uint32_t', d['ff_out']))
+    o.append(arr('ff_init', 'uint8_t', d['ff_init']))
+    o.append(arr('ff_srval', 'uint8_t', d['ff_srval']))
+    o.append(arr('ff_async', 'uint8_t', d['ff_async']))
+    o.append(arr('ff_seed', 'uint32_t', d['ff_seed']))
+    o.append(arr('lat_out', 'uint32_t', d['lat_out']))
+    o.append(arr('lat_init', 'uint8_t', d['lat_init']))
+    o.append(arr('lat_srval', 'uint8_t', d['lat_srval']))
+    o.append(arr('lat_ghigh', 'uint8_t', d['lat_ghigh']))
+    o.append('static const uint32_t bufg_out = %d;' % d['bufg_out'])
+    o.append(arr('const_sig', 'uint32_t', [c[0] for c in d['consts']]))
+    o.append(arr('const_val', 'uint8_t', [c[1] for c in d['consts']]))
+    pm = d['psmap']
+    def ps(name, ports):
+        o.append(arr(name, 'uint32_t', [pm[p] for p in ports], fmt='%du'))
+    ps('ps_fclk', ['FCLKCLK%d' % i for i in range(4)])
+    ps('ps_araddr', ['MAXIGP0ARADDR%d' % i for i in range(32)])
+    ps('ps_awaddr', ['MAXIGP0AWADDR%d' % i for i in range(32)])
+    ps('ps_wdata', ['MAXIGP0WDATA%d' % i for i in range(32)])
+    ps('ps_arid', ['MAXIGP0ARID%d' % i for i in range(12)])
+    ps('ps_awid', ['MAXIGP0AWID%d' % i for i in range(12)])
+    ps('ps_wstrb', ['MAXIGP0WSTRB%d' % i for i in range(4)])
+    ps('ps_bid', ['MAXIGP0BID%d' % i for i in range(12)])
+    ps('ps_rid', ['MAXIGP0RID%d' % i for i in range(12)])
+    ps('ps_rdata', ['MAXIGP0RDATA%d' % i for i in range(32)])
+    for p, n in [('MAXIGP0ARESETN', 'ps_aresetn'), ('MAXIGP0ARVALID', 'ps_arvalid'), ('MAXIGP0AWVALID', 'ps_awvalid'),
+                 ('MAXIGP0BREADY', 'ps_bready'), ('MAXIGP0RREADY', 'ps_rready'), ('MAXIGP0WVALID', 'ps_wvalid'),
+                 ('MAXIGP0BVALID', 'ps_bvalid'), ('MAXIGP0RVALID', 'ps_rvalid'), ('MAXIGP0ACLK', 'ps_aclk')]:
+        o.append('static const uint32_t %s = %du;' % (n, pm[p]))
+    # names (trace)
+    o.append('static const char *const SIGN[%d] = {' % len(d['sigs']))
+    for i in range(0, len(d['sigs']), 16):
+        o.append('  ' + ', '.join('"%s"' % s.replace("'", "") for s in d['sigs'][i:i + 16]) + ',')
+    o.append('};')
+    o.append('static inline const char *sig_name(uint32_t s) { return SIGN[s]; }')
+    # model
+    o.append('static v4 M[%d], NN[%d], c4_;' % (max(1, d['nm']), max(1, d['nn'])))
+    o.append('static v4 *val; static int32_t *DLY;')
+    o.append('static void set_sig(uint32_t s, v4 v);')
+    o.append('static inline v4 k_tern(v4 c, v4 a, v4 b); static inline v4 k_or(v4 a, v4 b); static inline v4 k_xor(v4 a, v4 b);')
+    o.append('static inline v4 lut6v(uint64_t, v4, v4, v4, v4, v4, v4); static inline v4 lut5v(uint64_t, v4, v4, v4, v4, v4);')
+    o.append('static inline void nba(uint64_t d, uint32_t code, uint32_t a, uint32_t b);')
+    o.append('enum { K_SIG_ = 1 };')
+    o.extend(d['model_c'])
+    os.makedirs(outdir, exist_ok=True)
+    with open(os.path.join(outdir, 'net_gen.c'), 'w') as f:
+        f.write('\n'.join(o) + '\n')
+
+
+def write_delays(h, D, path):
+    with open(path, 'wb') as f:
+        f.write(h.encode()[:64].ljust(64, b'\0'))
+        f.write(struct.pack('<I', len(D)))
+        f.write(struct.pack('<%di' % len(D), *D))
+
+
+if __name__ == '__main__':
+    mode, net, out = sys.argv[1:4]
+    ir = netparse.parse(net)
+    h, D, lay, data = build(ir)
+    if mode == 'code':
+        write_code(h, D, lay, data, out)
+        write_delays(h, D, os.path.join(out, 'delays.bin'))
+        print('hash %s  sigs %d  pins %d  delays %d' % (h[:16], len(data['sigs']), len(data['pins']), len(D)))
+    elif mode == 'delays':
+        write_delays(h, D, out)
+        print('hash %s  delays %d -> %s' % (h[:16], len(D), out))
+    else:
+        raise SystemExit('mode?')
