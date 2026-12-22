@@ -309,3 +309,9 @@ mt_ab gave test_memory_10 0.958 and test_memory_18 0.932 (M3 alone). Draft:
   rows are MISSING, never estimated.
 - The queue snapshot is from 09:47 UTC. Whether `v31*` backfills ahead of the waiting requests is the farm's rule, which
   was observed, not read.
+
+## NOT FILED (2026-12-22 13:5x UTC)
+ffm_ab2 fails its decision rule (edn_fir 1.049; research/data/ffmem/README.md RESULT), so ffm is not adopted and the
+campaign prepared here (v30 + M3 + ffm, 51 of 172 fixtures changed) is not filed. M3 alone changes test_memory_10 / 18
+only. The next re-timing campaign is built from the A/Bs now running (ifconv, divack, exitmerge, storeonly), once they
+are decided; this directory's scripts are the model.

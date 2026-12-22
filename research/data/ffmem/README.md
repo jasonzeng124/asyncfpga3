@@ -96,3 +96,21 @@ Correctness, every task: status PASS, bits EQUIVALENT, rule clean wherever the c
 rule against its control, and (2) no sampled kernel's 4-seed geomean ratio is above 1.03 (a clear regression). A gain is
 not required (owner 02:00). If adopted, the kernels it changes are re-timed at the GLS edge at the next headline refresh;
 the validation table is not re-scored (owner 02:05): its rows are reported beside the v30 ones as "after the fix".
+
+## RESULT (ffm_ab2 done, 2026-12-22 13:5x UTC; ab_result_ffm_ab2.txt = ab_judge.py's full output): NOT ADOPTED
+- Decision test 1 holds: no (kernel, seed) lost PASS, EQUIVALENT or a clean rule; 85 / 85 tasks PASS.
+- **Decision test 2 FAILS on edn_fir: geomean 1.049 over 4 seeds (1.079 / 1.002 / 1.053 / 1.062), every seed at or
+  above 1.00.** Its ctl task (seed 1) REPRODUCES v30's record (sdf 65a3f6df), so the control is right. By the rule fixed
+  before any arm result, ffm is not adopted.
+- The others, per kernel (4 seeds unless said): if_loop_3 **0.547** (0.492-0.591; PREDICTION 0.55, its predicted mechanism),
+  gather 0.972, if_loop_1 0.982, image_resize 0.988 (3 seeds), fill 0.994, test_memory_18 0.994, video_filter 0.998,
+  test_memory_10 1.000, iir 1.006, memsum 1.006, if_convert 1.010, countnegative 1.013, share_test_2 1.013 (2 seeds),
+  nested_loop 1.019, test_memory_12 1.024. PREDICTION for test_memory_10 / 12 / 18 was 0.92 (0.80-1.01): missed; they
+  are at ~1.00. share_test_2 s1 / s2, while_loop_3 and image_resize s4 have no pinned control (the shipped spec names no
+  farm task); their arm results are listed but not judged.
+- What it means: ffm's one large gain is if_loop_3's (mux3's line crossed once), and divack (A/B divack_ab in flight;
+  local pilot if_loop_3 s1 0.169 of v30) removes that cycle by another route. Elsewhere ffm moves nothing beyond the
+  scatter, and on edn_fir it costs ~5 %. Why edn_fir is slower was not traced (seed scatter is 0.90-1.08 within a
+  kernel; all four seeds above 1.00 is not scatter alone).
+- Consequence: v31 (research/data/v31, prepared as v30 + M3 + ffm) is not filed as prepared. M3 alone changes
+  test_memory_10 / 18 only (validation kernels; not re-scored, owner 02:05), so no headline re-timing follows from it.

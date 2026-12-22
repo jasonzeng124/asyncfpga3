@@ -21277,3 +21277,33 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
     verdict-line compare misses an x-printing error that a benchres compare catches.
 - The headline's quadrec s1 x8 edge has FIRST_FAIL d5 from a killed vvp (known since 12-20: an upper bound by at most
   one rung). The generator says d5 fails (8/10), so the edge stands; the full vvp verdict is still missing.
+
+### progress 13:43 (ffm_ab2 done: NOT ADOPTED -- edn_fir 1.049 > 1.03; v31 not filed as prepared. if_ab 39/40, all well below 1. rule_dict delivered: exact, 3-8 % CPU)
+- ffm_ab2 (research/data/ffmem README "RESULT", ab_result_ffm_ab2.txt):
+  - 85 / 85 PASS; no PASS / EQUIVALENT / clean lost.
+  - **edn_fir geomean 1.049 (1.079 / 1.002 / 1.053 / 1.062)**, above the 1.03 fixed before any arm result. Its ctl
+    reproduces v30's record, so **ffm is not adopted.**
+  - if_loop_3 0.547, as predicted (0.55). Everything else is 0.97-1.02.
+  - test_memory_10/12/18 missed their PREDICTION (0.92; they are at ~1.00).
+  - ffm's one large gain is if_loop_3's, which divack (in flight) removes by another route.
+  - v31 (prepared as v30 + M3 + ffm) is not filed. M3 alone changes only test_memory_10 / 18, which are validation
+    kernels and not re-scored. The next re-timing campaign is built from the A/Bs now running.
+  - Why edn_fir is slower: not traced.
+- if_ab, 39 / 40, all PASS / EQUIVALENT / clean, ctl REPRODUCES where v30 has a record:
+  - countnegative 0.760 / 0.799 / 0.825 / 0.843 (PREDICTION 0.65, range 0.45-0.85: inside the range).
+  - xbingcd 0.449 / 0.463 / 0.496 (s4 still out; PREDICTION 0.75, 0.55-0.95: better than the range).
+  - brhash vs its same-checkout ctl 0.444 / 0.467 / 0.434 / 0.430 (PREDICTION 0.88, 0.72-1.05; its "unequal arms" risk
+    did not happen).
+  - cmpchain 0.680, test_loop_free 0.833.
+  The decision waits for xbingcd s4.
+- rule_dict done (research/data/speed/rule/dict):
+  - The profile corrects rule_walk's "62 s of dict building": a timer bug. The real cost was 40.7 s of graph sync
+    (rows re-read because parse_sdf makes a new str per arc) plus 18.7 s of dicts.
+  - rule_dict.patch (after rulefast7_v3 + rulefast8_c) takes rows_for from 52.5 s to ~3.7 s per horner round. CPU
+    NEW / OLD: horner x8 0.924, fibcall 0.944, usqrt 0.967.
+  - Exact: 22 / 22 SAME, knife-edge 8 / 8, local farm task SAME, self-check 0 bad over 83 M rows. Negative controls are
+    caught by the self-check; tie-break flips are seen only by it.
+  - Below the ~10 % I asked for, so it is held. It is worth taking when rulefast7_v3 / 8_c land (ruleval_v3 / v8).
+    ruleval_dict not filed.
+- Running (5): prefetch, fofall, gen_annot, trace38, gsx. Local: qfinish (quadrec s4 d6 META 1 / 2), gen_x7's fresh
+  vvp d6 (~19:30).

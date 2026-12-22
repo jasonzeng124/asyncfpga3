@@ -81,3 +81,21 @@ Wall is noise here (load 60-88), so CPU is the measure.
   order of work; the exact version (only tie-free levels) is a net loss (walk/dropped/). The walks' real cost now is
   building skew.walk's per-level dicts in the forks (62 s of 441 s on horner r4 0.31). Request walk ->
   research/cluster/requests/ruleval_walk.sh prepared, NOT filed.
+## rule_dict (2026-12-22, helper; dict/README.md): skew.walk's graph sync in the forked runs -- exact, ~7.6 % of a horner x8 round (under the ~10 % asked)
+- Brief: rule_walk put 62 s of horner x8 r4's 441 s rule in building skew.walk's per-level dicts in the forks. Measured
+  again (instrumented, per part): that timer was uninitialised on resumed walks. The forks' skew.walk is 94 s: the graph
+  sync (rows_for) 52.5 s, the per-level dicts 18.7 s, the relaxation loop 14.2 s, the rest of the sync 6.7 s. GC is not
+  it (the forks run with gc off; the parent's GC is 18 485 collections, 8.7 s, 0 objects freed).
+- Why the sync cost: tighten.parse_sdf makes one str per arc, so rows were re-read for str identity alone; and the
+  parent's kept graphs were never the base graphs the forks copy theirs from (no row found by identity).
+- dict/rule_dict.patch (sha256 5aeb0defb96a47c4, _walkc.c + ca_fast.py, after rulefast8_c): pins compared by text
+  (exact str), pick_base prefers identity, ca_fast primes the base run's graphs (parse cache, routed_graph,
+  side_pruned, their lap cuts) before forking, two binc caches per caller (worth only ~1 s). rows_for 52.5 -> 3.9 s
+  a horner round.
+- Check: bar 22/22 SAME (11 kept rounds x 2 bands, OLD vs NEW side by side), knife-edge 8/8 rounds SAME, local farm
+  task 5 SAME (npnr_a18 8eb763d9512916cd, toolchain.sh passed); self-check of every row of every synced graph and binc
+  (horner r4, usqrt r1 at 0.31): 0 bad of 69.3 M + 14.0 M rows; negative controls (+1 ps and an arc-order flip, on
+  graph rows and on the new binc cache) all caught by the self-check, the +1 ps ones also end to end.
+- Whole-rule CPU, NEW / OLD side by side: horner x8 0.924 (ratio of 10 pairs' sums; pairs 0.857-1.011), fibcall
+  0.944, usqrt 0.967. Below the ~10 % asked for: the profile is the main result. Request dict ->
+  research/cluster/requests/ruleval_dict.sh prepared, NOT filed.
