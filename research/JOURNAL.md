@@ -20887,7 +20887,7 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - gensuite_b (10 x8 routes, level full: runs, edge, 2 net-trace windows each): 9 SAME. 1 NO-CHECK, iterative_sqrt s2
   (@ANE refusal, plus a reference run STOPPED below ke).
 - gensuite_c at 23 / 38: 18 SAME, 4 NO-CHECK (@ANE), **1 DIFFERS** (task 13). gensuite_v (37 / 60 finished, 42 result dirs): 39 SAME
-  incl. later), 3 NO-CHECK (@ANE: prime s3, usqrt s1, bit_count s4).
+  , 3 NO-CHECK (@ANE: prime s3, usqrt s1, bit_count s4).
 - The DIFFERS: rung d6, which is past the first failing rung d5, so edge, ship and the d5 trace are all SAME. But the
   verdict line of that run differs. In the generator's benchres, batch 1 HANGs with **fsm=000000X3** (an x in the
   bench FSM), then batch 5 HANGs. The reference (the original farm edge's rows.tsv) kept no benchres for the run.
