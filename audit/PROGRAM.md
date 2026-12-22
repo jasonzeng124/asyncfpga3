@@ -23,7 +23,7 @@ is wrong until you have reproduced it. A claim you could not check is
 ## Owner, 2026-12-22 01:20 UTC: use the rest of the week's usage by 17:00 UTC today
 
 His words: "lwk, you can go full usage, like aim to finish the entire weeks usage by tmrw at noon maybe". The account was
-at 50 % at 01:21 UTC. **Until 17:00 UTC 12-22: up to 6 subagents at once**, each on its own question with a result to
+at 50 % at 01:21 UTC. **Until 17:00 UTC 12-22: up to 6 subagents at once** (steer 04:10 UTC: **up to 3** from now; the account was running fast enough to hit its limit at ~11:00 UTC while the owner sleeps), each on its own question with a result to
 bring back. This replaces the 1-2 limit below until then. Your on-call ask is research/ONCALL/audit.md (01:30 UTC). When
 the account reaches its limit your session stops until the reset (Wed 12-23 23:00 UTC), so push every finding as it
 lands. After the reset the limits below come back.
