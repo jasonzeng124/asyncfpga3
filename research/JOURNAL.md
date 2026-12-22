@@ -21443,3 +21443,31 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
     PREDICTION.
 - Nothing will be filed before loopexit_ab's ns_search half decides v1.
 - Running (10): fofall, trace38, gsx, retime, earlystop, dynroute, firffm, iflanding, divack3, exitwide. Local: qfinish.
+
+### progress 15:09 (gsx done: gs_task v2 + dg_task v2 landed (580cd40472); gensuite_x2c FILED, 40 tasks; quadrec s4 d6 META 2 PASS)
+- Helper **gsx** finished. Its two patches are applied as 580cd40472: gs_task.sh v2, dg_task.sh v2, 69 mkref v2
+  references, routes_x2.tsv and three request drafts.
+  - New statuses, which fix audit T268 Q4:
+    - FAILED: a nonzero rc that is not the named refusal.
+    - DIFFERS: the lines before a refusal differ.
+    - REF-CUT-SHORT: the reference was cut short.
+    - TOOL-FAILED: a fresh vvp or cmp_trace failed, never SAME or DIFFERS.
+  - Part c now runs at full level against a fresh vvp for every judged run.
+  - Local checks:
+    - negative controls 38 / 38; dg controls 16 / 16;
+    - collatz s1 p8 part c: SAME, 11 / 11 whole logs byte-identical to a fresh vvp;
+    - mul_example s1 x2: SAME 5 / 5;
+    - an injected 1 ps defect: DIFFERS.
+  - Not shown:
+    - gensuite_a/b/c/v tested the older generator (184db0e5), so HEAD's generator still needs these runs.
+    - horner s2 d8_m0 (~715 h of vvp) and digitdiv s1 d6_m0 (~51 h) can only be REF-CUT-SHORT, by name.
+- **FILED research/cluster/requests/gensuite_x2c.sh**: 40 tasks, 2 cores, 32G, 720 min.
+  - Covers part c's 38 routes at full level and part b's NO-CHECK route (iterative_sqrt s2 u8).
+  - quadrec s1 u8 is split in two, to be merged with x2/gs_merge.py.
+  - gen_x7's 18 x-field runs: 17 at full level here.
+  - x2r (36) and x2a (30) wait until gensuite_a drains. Then x2/mkroutes_x2.py and mkreq_x2.py are rerun, because
+    x2a's list predicts unlanded tasks.
+  - PREDICTION, in the request's header: SAME except the named REF-CUT-SHORTs; fold64 s1 d6_m0 SAME only if its
+    fresh vvp fits the deadline.
+- quadrec s4 x8 local edge: d6 META 2 PASS 10 / 10, cycles 512, EQUIVALENT (qfinish, 14:49); META 1 still running.
+- Running (9): fofall, trace38, retime, earlystop, dynroute, firffm, iflanding, divack3, exitwide.
