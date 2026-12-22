@@ -25,7 +25,7 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
     (bridge_i.udut). The Python recomputes the whole design every round, ~70 % harness.
   - **M2-M4:** each arc stores the four values, and each walk picks its weight set by side and corner. Today's bands
     (CA_CELL_BAND m36, chains at 0.20) are one configuration, so the port can match the kept rounds. Research's 22:47
-    corner sign-off (late at MAX vs early at MIN, at each corner) is the other, and the target. m36 and
+    corner sign-off (worst case, research 23:45: the path that must be later at MIN vs the one that must be earlier at MAX, at each corner; the owner's 22:47 wording had it reversed) is the other, and the target. m36 and
     CA_PAD_STALL_PS are not carried over silently.
   - **No silent passes:** a stage or row that cannot be evaluated is an explicit row or NOT CLEAN.
   - **Rule J gates**, in M3, with A0's rise and a station's stale acknowledge as rows.
