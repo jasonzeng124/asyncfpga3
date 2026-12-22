@@ -20897,3 +20897,17 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   generator run of d6_m0 locally (route rebuild ~1 h + ladder ~1.3 h). It finds the first divergence and fixes it on
   top of the held patches, and lists other farm runs with an x in a BENCHRES field. Report by 14:30. 9 helpers run,
   one over the steer's ~8 for this one.
+
+### progress 09:47 (formal A106: **the if-conversion is sound**: Lean IfConv.lean, no counterexample; one small robustness fix suggested; if_ab's adoption now waits only on its A/B)
+- Q1 (poison): in Lean, the select form refines the branches under LLVM's poison rules. LLVM 18's simplifycfg emits
+  the same form with the flags kept. Dynamatic's translate-llvm-to-std drops every flag, so no pass after step 6
+  sees them. Q2: dropping a reload cannot drop an ordering constraint, and Dynamatic's controllers count stores, not
+  loads (bdc checks the counts, loudly). Q3: the pattern forces inner-first nesting, and the shared-join step is
+  exact. Q4: no soundness check is missing.
+- Untrusted evidence beside the proof: a differential over 4000 random kernels x 1000 inputs at -O0 / -O2 gave 0
+  mismatches and caught all 5 mutants. bdc RTL sim of 70 converted kernels on extreme vectors: 70 / 70 PASS, and the
+  swap mutant fails 20 / 20.
+- Suggested, to take at landing: (1) in try_convert, test mm is None before mm.group(4). Today an unparsable join phi
+  crashes step 4f, loudly, instead of refusing. Check at landing that no fixture's output changes. (2) Keep
+  formal/tools-A/ifconv/run.sh as fe_ifconv.py's regression test.
+- Not checked by formal: routes, timing, cost. Those are if_ab's (40 tasks, submitted 09:0x).

@@ -119,3 +119,10 @@ routes' netlists carry the 4 selects in a fused region (the control fixture has 
 Dry runs of the amended body with a stubbed step (tasks 1 / 9 / 21 / 29 at HEAD 6e2970cb5e, M3 in, and 1 / 21 with ffm.patch
 committed on top): every arm reads its fixtures, forms and memo rows at the local ifconv head, every ctl the control's, and
 task.txt names the fast fall (v30 / ffm).
+
+## Formal A106 (2026-12-22, origin/claude/formal 200f9d9463): sound
+Lean Formal/Rewrite/IfConv.lean (region theorem for diamond / both triangles with poison or garbage on the side not
+taken; the reload key lemma; trace lemmas; 4 negative controls). Differential: 4000 random kernels x 1000 inputs, 0
+mismatches, 5 / 5 mutants caught. bdc RTL: 70 / 70 converted kernels PASS. To take at landing: try_convert should
+test `mm is None` before `mm.group(4)` (refuse instead of crash), checked to change no fixture's output; keep
+formal/tools-A/ifconv/run.sh as the regression test. Adoption now waits on if_ab only.
