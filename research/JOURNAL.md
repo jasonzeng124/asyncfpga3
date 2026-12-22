@@ -20363,3 +20363,10 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   building too.
 - Farm: val_dyn_pr (prime's Dynamatic side, the last validation row) is submitted; ffm_ab2 waits for cores (300-core
   ceiling); racefind_v1 and ruleval_v3 wait for the 250-task limit; dynedge38_u8v 2 of 3. usage 61 % at 03:26.
+### progress 03:41 (correction to 03:3x: **ffm_ab2's local task 53 is ratio 1.00, not 1.05**; the A/B's control figure pinned to v30's build result, disclosed as pinned after this one route)
+- Task 53 (test_memory_12 s1, arm ffm) finished: ships x2, PASS 4/4, EQUIVALENT, rule clean, sdf 06a46c3a,
+  lat_call_sum_ns 378; u4 form slower (552); built_from.txt: lane at 51ffb9bbe8 (local ffm.patch commit), every route
+  netlist 5 (x2) / 12 (u4) RFAST. v30's own build of the same (val_build_s1/14, the spec's named task): also 378 (sdf
+  36c65f86). The 360 I compared with at 03:3x is the edge row's lat_ship, the edge task's re-measure of the ship, a
+  different measurement. research/data/ffmem/README.md now pins the denominator to the build task named in each spec's
+  header (like with like: the arm reports the same build figure).

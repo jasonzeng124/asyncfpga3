@@ -70,6 +70,16 @@ the RFAST count of each route's netlist). Checked locally on task 53 (test_memor
 ffm.patch commit and its kernel_bench.v has 5 RFAST / FASTFALL(1). The pilots' v30 results are not arm results, so the
 PREDICTION below still precedes every arm result.
 
+**The control's figure, pinned (2026-12-22 03:4x UTC, after one local arm route, before any farm arm result).** The
+ratio's denominator is v30's BUILD result of the same (kernel, seed): `lat_call_sum_ns` in the result.txt of the farm task
+that each shipped spec's header names (`farm results REQ/TASK`), i.e. the same figure, from the same flow step, that the
+arm's result.txt reports. Not the edge rows' `lat_ship` (ours_v30.tsv / ours_val.tsv), which is the edge task's own
+re-measure of the ship: on test_memory_12 s1 x2 the build says 378 and the edge row 360. Disclosed because it was
+pinned after seeing one arm route: the local task 53 (test_memory_12 s1, arm ffm, lane at the local ffm.patch commit,
+5 RFAST links) shipped x2 with PASS / EQUIVALENT / rule clean, sdf 06a46c3a, lat_call_sum_ns **378**: ratio 1.00 by the
+build figure (v30 val_build_s1/14: 378, sdf 36c65f86), 1.05 by the edge row. Its u4 form was slower (552). The ctl tasks
+check that the build figure reproduces.
+
 ## PREDICTION (2026-12-22 02:29 UTC, before any arm result; ratio = arm / control lat_call_sum_ns at ship, per kernel the
 geomean over 4 seeds)
 
