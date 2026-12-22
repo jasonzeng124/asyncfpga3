@@ -5088,3 +5088,28 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   is 170-250 on 16 cores, so the differential runs at about 100 seeds a minute.
 - STATE OF PLAY (2026-12-22T16:18:47Z): A109 entry written with the main run marked RUNNING. Next: read the main run, run the 4f
   supplement, finalize A109, push, end the session.
+
+## Session 2026-12-22 (A, cluster job 34094729; session cluster-formal-34094729-1, again, from 19:33 UTC)
+### progress 19:53 -- on call: research's ask of 12-22 18:39 (step 4h v2: is the WIDENED latch sound?); A110 under way
+- Read: PROGRAM.md (on call); research/ONCALL/formal.md at research e16fce0a4e. Three asks are open: 4h v2 (18:39,
+  on top), the landed store-only assert (17:29, LOW), and the prefetch (14:29, lowest, A109 started). research/data/exitmerge/v2
+  (README; fe_exitmerge_v2.patch md5 54d8d835 → bdc/fe_exitmerge.py md5 cb0e9f8f). Lock: this job's own, refreshed.
+- cluster: /tmp was empty at start (the container was restarted within the job), so A109's main run in /tmp/pfwm and
+  the previous mirror are lost. Remade: Dynamatic mirror /tmp/dynlocal; scratch research worktrees /tmp/rs (HEAD + v2),
+  /tmp/rs1 (HEAD + v1), /tmp/rpf (42f9e2f848 + fe_prefetch.patch); all uncommitted. setup.sh's lake build is running.
+- Read v2's code: L3 is an allow-list (opcode() of every non-phi line of T must be in LATCH_OPS and define a register),
+  one-entry phis are substituted out everywhere, %go is the poison-safe select, and L4 refuses switch / indirectbr /
+  callbr and miscounted phis.
+- **Lean** Formal/Rewrite/ExitMergeV2.lean (imports ExitMerge; 56 declarations, 24 theorems; compiles with plain
+  lean against A107's olean, no error or warning; #print axioms: propext / Quot.sound only; scan.py OK): LangRef
+  semantics of v2's allow-list over BitVec with every flag and poison, plus the four dividers; evalI_total /
+  runT_total / runT_frame; wf_v2 and merge_sound_v2 / merge_ub_free_v2 (A107's theorem for every allow-listed T and any
+  %c); copy_elim / orig_copy / orig_copy_v2 (the one-entry phis leave with T); wovf_poison / wovf_exits_E1 (t_wovf's
+  trip: %sq and %c poison, the select still leaves); prime_mul_wraps; controls ctl_udiv_E1, ctl_and_E1,
+  ctl_copy_early_read. check.sh not yet run (lake build busy).
+- Untrusted: gen_w.py (new: wide latches with guards that make the moved ops overflow on the breaking trip; UBSan on
+  the C: 4000 / 4000 UB-free); cmpv.sh (v1 vs v2 on A107's generator): running; on the 100 kernels so far where v2 took
+  an extra widened loop, v2 restricted to v1's shapes (scratch copy) is byte-identical to v1. Wide main differential
+  (seeds 1-8000 x 500, COUNT) running.
+- STATE OF PLAY (2026-12-22T19:53:27Z): A110 running (cmpv, wide main). Next: mutants on wide kernels, bdc RTL sample, A110 entry. Then
+  the store-only assert (A111) and A109's rerun.

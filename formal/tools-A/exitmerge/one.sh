@@ -11,7 +11,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 S=$1; T=$2; W=$3/k$S; mkdir -p "$W"; cd "$W" || exit 2
 DYN=${DYN:-/home/afpga/dynamatic}; LB=$DYN/build/llvm-project/bin; CH=$LB/../lib/clang/18/include
 OPT=$LB/opt; CL=$LB/clang; BDC=${BDC:-/tmp/rs/bdc}
-python3 "$HERE/gen.py" "$S" > K.c && cp K.c Kref.c
+python3 "$HERE/${GEN:-gen.py}" "$S" > K.c && cp K.c Kref.c
 "$DYN/build/bin/source-rewriter" K.c -- -I "$CH" > /dev/null 2>&1 || { echo "$S ERR rewriter"; exit 0; }
 "$CL" -O0 -funroll-loops -S -emit-llvm K.c -I "$CH" -Xclang -ffp-contract=off -o clang.ll 2>/dev/null || { echo "$S ERR clang"; exit 0; }
 sed -i "s/optnone//g; s/noinline//g; s/^target datalayout = .*$//g; s/^target triple = .*$//g" clang.ll
@@ -31,7 +31,7 @@ for b in a0 a2 b0 b2; do
   fi
 done
 cnt=""
-case "$line" in *"given one exit"*) if [ -n "${COUNT:-}" ]; then python3 "$HERE/gen.py" "$S" c > Kc.c \
+case "$line" in *"given one exit"*) if [ -n "${COUNT:-}" ]; then python3 "$HERE/${GEN:-gen.py}" "$S" c > Kc.c \
   && "$CL" -O0 -w -DCOUNT Kc.c "$H" -o cnt 2>/dev/null && cnt=" guardcalls=$(./cnt "$S" "$T")"; fi;; esac
 [ "$st" = OK ] && [ -z "${KEEP:-}" ] && cd .. && rm -rf "$W"
 echo "$S $st${mm:-}${cnt} :: $line"

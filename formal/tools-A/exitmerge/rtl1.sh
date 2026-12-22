@@ -8,7 +8,7 @@
 set -u
 T=$1; S=$2; V=$3; K=gx$S; HERE=$(cd "$(dirname "$0")" && pwd)
 cd "$T" || exit 2
-mkdir -p kernels/$K && python3 "$HERE/gen.py" "$S" s $K > kernels/$K/$K.c
+mkdir -p kernels/$K && python3 "$HERE/${GEN:-gen.py}" "$S" s $K > kernels/$K/$K.c
 printf '#ifndef GX_H\n#define GX_H\ntypedef int in_int_t;\nint %s(in_int_t p, in_int_t q);\n#endif\n' $K > kernels/$K/$K.h
 FE_EXITMERGE=1 bash bdc/frontend.sh $K > build/fe_$K.log 2>&1 || { echo "$S ERR-frontend :: $(grep -m1 FAILED build/fe_$K.log)"; exit 0; }
 line=$(grep '^fe_exitmerge:' build/fe_$K.log | tail -1)
