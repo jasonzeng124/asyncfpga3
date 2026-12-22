@@ -21902,3 +21902,16 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   are identical, and the unmodified body's control fails.
 - HELD: file pm_ab with fofall / divack3 once gendyn_a2 / v are submitted, and before the x8 landing.
 - Not shown: no full auto_size run with the patch; arm latencies are predicted, not measured.
+
+### progress 19:47
+- Farm:
+  - gensuite_x2r submitted (36 tasks); it fit under the core cap before gendyn_a2 (152 cores) did.
+  - gensuite_x2c is at 34/40; gensuite_x2a is running.
+  - pf_ab is at 2/8 (ctls only).
+  - val_dyn_pr2: prime s4 OK (Dynamatic edge 5875 ps); s3 runs to the 690-min stop at ~20:29Z.
+  - val_dyn_pr3 (prime s2) has been "submitted" since 17:19 with no start in its resume log, so it is pending in Slurm.
+- Validation table so far, prime with 2 Dynamatic seeds (s1, s4): prime 0.799 (predicted 0.50, range 0.35-0.75: above).
+  The set is 1.647 over 14 kernels; it was 1.742 over 13 without prime.
+  - This figure is NOT recorded; table/ is unchanged.
+  - The recording waits for s3 (~20:29Z). Then I decide whether to record prime's seeds as they stand (owner 02:05:
+    "record it as it stands") or wait for s2.
