@@ -1,0 +1,14 @@
+--- catree/cells/verify/skew.py	2026-12-22 09:37:48.000000000 -0500
++++ catree_x/cells/verify/skew.py	2026-12-22 10:43:57.800505750 -0500
+@@ -946,6 +946,11 @@
+         `fwd`'s own predecessor pointers recorded."""
+         pr = path_to(pred_f, e[1], rp)
+         ps = path_to(pred_t, l[1], sp)
++        if os.environ.get("XC_DUMP") and (os.environ.get("XC_PINS") == "ALL" or rp in os.environ.get("XC_PINS", "").split(",")):   # T269 audit cross-check only
++            import json as _j
++            with open(os.environ["XC_DUMP"], "a") as _f:
++                _f.write(_j.dumps({"rp": rp, "sp": sp, "e": list(e[:2]) if hasattr(e, "__getitem__") else str(e),
++                                   "l": list(l[:2]) if hasattr(l, "__getitem__") else str(l), "pr": pr, "ps": ps}) + "\n")
+         if pr is None or ps is None:
+             return 0          # cycle in the pointers: guard the whole span
+         n = 0

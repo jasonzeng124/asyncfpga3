@@ -5781,3 +5781,9 @@ Heads: research 4c3a1e07df, cluster 3ed839c418. toolchain.sh ok (6e5d224472232d5
   umux1.uj1: 44 / 44 right, no hang; br12 fails between 3.35x and 5.0x; umux1.uj1's race is lost at rule E's zero
   point but benign to 3.35x, hangs at 12.95x. m50 draws reproduced; they move the two paths ~1 %, toward safety.
 - REPORT 6b / 6c rewritten with these (INTERIM). Account limit expected ~16:20 UTC (usage.txt pace).
+### progress 16:5x
+- esplit FINAL (16:5x): prime s1 v30: skew.py's split 44 / 44 right, 0 hang on umux1.uj1, br10, br12 (+ suite 12 / 12);
+  first failures: br10 between 2.48x and 2.74x (rule's zero 1.233), br12 3.70-4.10x (1.373), umux1.uj1 5.18-6.48x
+  (race lost at exactly the rule's zero 1.463, benign until then); m50 / corners move the paths 0.88-1.13. Checked by
+  me: g/points.txt (34 runs), judge.py against own oracle, gen.py:709-722 per-arc scatter. REPORT 6c final.
+  Account did not stop at 16:20 (still running). ecount final due 17:15.
