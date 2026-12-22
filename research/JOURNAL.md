@@ -22130,3 +22130,21 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
     corpus with a byte-exact compare and a NEG. npnr owns the port.
   - Helper rulepar is redirected to the spec and the corpus. Its Python speed work lands only if done today.
 - To do, mine: a21 into the v32 plan (install under research_tc, patches/, fingerprint) once x8land's re-cut lands.
+
+### progress 22:38 (owner 22:34: **kernel-only time is THE measure** (M5 / M11 answered); helper kwin launched; gendyn_a2 submitted 22:36)
+- PROGRAM a19d13f47e read.
+  - Our per-call time becomes the GLS kernel window (core request rise -> done rise), against Dynamatic's cycles x
+    period, in the headline, the validation table and every A/B. This is option (b) of my M5 ASK OWNER.
+  - The bench change rides tonight's switch. Then the 37 + 21 kernels are re-timed at their recorded edges on the new
+    path, and the re-based table is published with the bench-inclusive figure as a labelled column for one table.
+  - M10 stays open; the edge search is unchanged.
+  - Lesson noted: a like-with-like measurement fix is not an ASK.
+- **Helper kwin** (13 running): on top of the switch chain + genbar's layer.
+  - Both benches print per-call edge times, identical on generator and vvp. Result lines gain a kernel-window field.
+  - Every consumer moves to it, with the bench figure as a labelled column.
+  - A draft re-time request (37 + 21, seeds 1-4, at the recorded edge and ship rungs), start-tested.
+  - A table maker.
+- **gendyn_a2 submitted at 22:36 (commit a19d13f47e, the old path),** a bar check. gendyn_a1 is done (genbar judges it).
+- **The held batch (fofall_a1 / a2, divack3_ab, pm_ab, sc / bp / sm_u8s1) now waits for the switch + kwin, not for
+  gendyn_a2.** The owner wants new requests on the compiled path and every A/B on the kernel window. Their judges
+  read lat_call_sum_ns today, and kwin moves them.
