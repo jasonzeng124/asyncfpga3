@@ -6,6 +6,18 @@ questions: decide, record why in the journal, and keep going. The owner reads
 
 ## Owner, 2026-12-22 02:05 UTC: the validation kernels join the test suite; more validation later on other kernels
 
+**Owner, 02:00 UTC, on this section: "wait but also dont time *every* kernel for every single change ...".** A bigger
+suite must not make every change cost more. Where this section or older ones say "measured on the full suite", read:
+- **Per change, time only the kernels whose circuit it changes.** First compare old against new emission (and route
+  where it matters), as for v30's caps. A kernel whose netlist is identical needs no new timing.
+- **If many kernels change,** time a sample chosen by kind (tight loops, memory, multi-block, a few of the new kernels),
+  enough to see the effect and any regression. Choose the sample before the result, and say in the journal how it was
+  chosen.
+- **Time the full suite only when the headline is refreshed.** That happens now and then, after several adopted changes
+  have accumulated, not per change.
+- **Per-kernel choices** (x4 / p8 / u8 at compile time) are part of a kernel's own build. They are not extra timing for
+  the suite.
+
 He was told the partial table: 1.742 over 13 held-out kernels, with ours slower on 12; the PREDICTION of 0.90 failed;
 if_loop_3's mux line and the memory kernels' missing fast fall. His answer: "lwk add the set to the test set, we can do
 more validation later using more other kernels".
@@ -27,7 +39,8 @@ more validation later using more other kernels".
     slow arm is rare. 17 of 570 trips divide, and the line is ~120 ns.
   - **The memory kernels:** they get no fast fall (bdc/emit.py:1075), so the handshake pays its line twice.
   - **The rest:** whatever valslow finds for test_memory_*, fibcall and the 1.35-1.42 group.
-  - Each is measured on the full suite as usual, so a fix that only helps the new kernels shows up as that.
+  - Each is measured on the kernels it changes (see the owner's 02:00 note above), with a sample beyond them for
+    regressions, so a fix that only helps the new kernels shows up as that.
 - **More validation later, not now** ("we can do more validation later using more other kernels").
   - When it comes, use the same method as this one: list and PREDICTION committed first, the flow frozen, never tuned on.
   - Today, only add to validation/README.md a short list of the public sources and kernels that are still unused, so
