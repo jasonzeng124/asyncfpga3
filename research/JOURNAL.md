@@ -21010,3 +21010,9 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   NOT blind, made after the s1 pilot. Five suite dividers 1.00. time 720 (prime's ctl took 5:05).
 - Side note from the helper: amscan had already found the divider-ack shape in exactly 2 of 235 shipped routes
   (if_loop_3, prime). ackscan (running) looks at every unit, not only dividers.
+
+### progress 10:35 (dynedge38_u8ru done: Dynamatic quadrec s4 x8 OK, EDGE 21830 / FIRST_FAIL 21805, exactly as predicted; the u8m verdict waits on u4bc and our local quadrec s4 x8 edge)
+- Ours: the local quadrec s4 x8 edge task. ship, ke and d1-d6 all PASS 10 / 10, about 2 h a rung pair. d7 / d8 have been
+  in vvp for 11.75 h (state R, ~10 h CPU each), so they are probably hanging circuits running to their batch limits.
+  The task's 24 h timeout is at ~15:40 UTC. If it ends without an edge, quadrec s4 has no pair and rule (2) leaves it
+  out.

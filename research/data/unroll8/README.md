@@ -168,3 +168,8 @@ s2-4, varshift s3 / s4, xorshift s3 and twoloops (local).
   FIRST_FAIL in the resumed row is gone). The .bit md5s differ from the earlier rows' (the bitstream file, not the
   route: the STA columns and every edge row field but runs / sim wall are equal). dyn_farm/u8_quadrec_s2,
   u8_varshift_s3, u8_quadrec_s3 now hold these rows. The u8m verdict still waits for dynedge38_u8ru / u4bc.
+- **dynedge38_u8ru (2026-12-22 10:32 UTC): Dynamatic quadrec s4 x8 OK, EDGE 21830 / FIRST_FAIL 21805, exactly the
+  replay's PREDICTION** (third start, under edge38_cache.patch; nextpnr 6e5d224472232d5d; negctl FAIL, flip ok, 112 runs,
+  8 h wall). dyn_farm/u8_quadrec_s4 holds the row. The u8m verdict now waits for dynedge38_u4bc and for our own quadrec s4
+  x8 edge. That edge is a local task: rungs d7 / d8 have been in vvp for 11.75 h at 10:4x UTC, while the earlier rungs took
+  ~2 h each, so they are probably HANGs running to their batch limits. The task's 24 h timeout falls at ~15:40 UTC.
