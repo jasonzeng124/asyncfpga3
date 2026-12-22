@@ -4,6 +4,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **00:06 UTC 12-22: countloop seed 5 pair: latency 0.0 %, P +1.6 %.** The cycle stayed on the weighted ring.
+  - Five pairs: latency mean -4.3 % (4 gain, 1 even).
+  - The local one-task test of the farm A/B body runs next (xorshift s1), then np_cw_a/b.
 - **00:03 UTC 12-21: cycle weights: countloop seed 4 pair, latency -5.0 %** (P NA: eventgraph.py found no marker
   node on the cw route). Four of four pairs gain.
   - **Filed np_build_cw**, tc/cw on the farm for a 12-kernel x 4-seed A/B (npnr/data/cyc/README.md "Farm A/B", with

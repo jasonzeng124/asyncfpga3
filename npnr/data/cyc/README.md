@@ -67,7 +67,7 @@
 | 3 | 16752 | 14802 | -11.6 % | 2532 | 2352 | -7.1 % |
 | 2 | 17337 | 15386 | -11.3 % | 2580 | 2400 | -7.0 % |
 | 4 | 15782 | NA (eventgraph.py: marker node not found) | | 2412 | 2292 | -5.0 % |
-| 5 | 15584 | rerunning (my gate bug) | | | | |
+| 5 | 15584 | 15833 | +1.6 % | 2424 | 2424 | 0.0 % |
 - All routes are EQUIVALENT. The weights are each base route's own critical cycle: 14 nets on s1, 10 on s3, 14 on s2.
 - **Prior art to judge this against:** research's lever 10 (research/JOURNAL.md, the "lever 10 closed" entry).
   - What it did: PLACE_WEIGHT x16 on one named ring's 42 handshake nets (BD_PLACE_WEIGHT_CELLS). Lever 10b weighted
@@ -77,6 +77,10 @@
     the problem."
   - Where this test differs: the weights here are each route's own measured critical cycle, re-derived per seed, and
     nextpnr's sizer re-sizes after the move. The paired seeds will show whether that differs or only repeats lever 10.
+
+- **Seed 5:** the cycle did NOT move. The same ring stayed critical, with n52_ack / n51__2_req still 6-10 CLBs
+  apart. Inter-unit wire went 7006 -> 6032 ps, but intra-unit 1912 -> 2772 and chain 4226 -> 4521.
+- **Five pairs:** latency mean -4.3 % (-2.4, -7.0, -7.1, -5.0, 0.0); P -5.0, -11.3, -11.6, NA, +1.6 %.
 
 ## Farm A/B (np_cw), written 00:03 UTC 12-21 before any farm result
 - **Why:** countloop gained on 4 of 4 seeds (latency mean -5.4 %), beyond my prediction (0..-3 %). One kernel isn't
