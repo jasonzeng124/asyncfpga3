@@ -1,5 +1,9 @@
 # Held patches (not applied)
 
+LANDED 2026-12-22 13:1x UTC, gensuite_a / b / c / v all submitted: gen_s6.patch (a81e2b3a33, own commit), then gen_dyn_wide +
+gen_dyn_portb + gendyn_campaign (a5168e0168); research/data/speed/gen = tree 5ac8d6b4 = the gen_dyn helper's tested tree
+96a221bff5. Still HELD: gen_vcd.patch, switch/gensim_switch.patch, switch/repin/repin.patch (and gen_annot's, coming).
+
 Rule (journal 12-22): no generator change lands until gensuite_a / b / c / v are all "submitted". The four parts check
 out HEAD when they are submitted, and all four must test the same generator (9ec2733f40's).
 

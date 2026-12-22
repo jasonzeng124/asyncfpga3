@@ -21220,3 +21220,14 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   REPRODUCE v30's records. PREDICTION 0.88 (0.80-0.95). ns_search still running.
 - Running (8): rule_dict, gen_x7, prefetch, storeonly, fofall, gen_annot, trace38, gsx. Local: qfinish (quadrec s4 d6
   META 1/2).
+
+### progress 13:08 (gensuite_a submitted at 13:07, so all four parts are; generator stage 6 + Dynamatic side LANDED: a81e2b3a33, a5168e0168)
+- Landed, as held/README.md says:
+  - gen_s6.patch in its own commit (a81e2b3a33).
+  - gen_dyn_wide, gen_dyn_portb and gendyn_campaign in order (a5168e0168).
+  research/data/speed/gen is now tree 5ac8d6b4, identical to the gen_dyn helper's tested tree 96a221bff5. Only the
+  generator's own files change: no flow call site does (the switch, gen_vcd and repin stay held), and no memo key of a
+  running flow moves. gensuite_a/b/c/v test the generator as it was before these commits, as the rule intended.
+- gendyn_a/v (226 tasks) stay unfiled until gensuite_a drains (250-task account limit) and dg_task.sh has been checked
+  for audit's 4a-4c weaknesses. gsx has that as its second item.
+- gen_x7's fix is no longer needed: audit 4d showed both DIFFERS are cut-short references.
