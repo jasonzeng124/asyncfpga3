@@ -4860,3 +4860,16 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   - So the trace's argument is right except for one step: "when z_ack rises, joined is already 1" holds only if z_ack
     reaches uhold before the loop it starts (z_ack -> n27 / n28 controllers -> their requests -> the C-tree -> uhold).
     No rule times that race. Next: its margin on the route, and rule H's row at n30 through uhold.
+### progress 02:56 -- A103 part 2: the route (s1): the uhold race +1035 / +1282 / +2109 ps guarded; rule H at n30 is the zeroing path, +6855 ps or more; n30 is the only link of 55 whose ack reaches its own latch
+- Rebuild of if_loop_3 s1 x2 matched: sdf b00a7679, trimmed fasm fc39e18d (= research's); bit 4b7f84bf where research's
+  trace says 959bd73e (same fasm; the bit file differs, not the circuit as decoded from the fasm; not traced).
+- formal/tools-A/falsepath/ackpath_route.py (tighten.py's own graph, false-arc cuts and walks; corner SDFs from
+  corner_sdf.py at band 0 / meas 0.2305 with CARRY4 0.365, F7 0.32, FF 0.40 / 1), output ackpath_route_if_loop_3_s1.out:
+  - scan: 1 of 55 link controllers has its own ack reaching its own latch D pins without crossing storage: ulink_n30,
+    entering through udivsi0.uhold.
+  - uhold race: wire z_ack -> uhold/A5 570 / 786 / 1507 ps; loop through both senders and the join 2193 / 2837 / 4987 ps;
+    with GUARD_LO / GUARD_HI +1035 / +1282 / +2109 ps (through the faster sender alone +723 / +880 / +1405).
+  - rule H at n30 (uack 30 links): earliest disturbance = the uhold zeroing path, margin +6855 / +9702 / +19089 ps.
+  - for scale: latest data at umux3.udat from n30's node, every arc 75232 / 104359 / 201213 ps (A'm's walk: 100398 at
+    0.20, 112837 at 0.31); with n30's uack line cut 1476 / 1900 / 3490 ps.
+- One route is a sample: seeds 2-4 (specs x2/if_loop_3_s2..s4) rebuilding in worktrees /tmp/rs2..4, from 02:55 UTC.
