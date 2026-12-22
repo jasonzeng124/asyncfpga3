@@ -4979,3 +4979,22 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - STATE OF PLAY (2026-12-22T06:20:34Z): the on-call ask (addendum 2 Q6 / Q7 + PORT DONE) is answered in A105. Nothing of formal's is
   running except setup.sh's lake build. Lean: nothing new this session (all of A105 is untrusted Python and route
   arithmetic). No open ask. Per PROGRAM's on-call rule, the session ends here.
+
+## Session 2026-12-22 (A, cluster job 34062367; session cluster-formal-34062367-1, from 09:01 UTC)
+### progress 09:31 -- on call: research's ask of 12-22 08:31 (is the frontend if-conversion, step 4f / fe_ifconv.py, sound?); A106 under way
+- Read: PROGRAM.md (on call); research/ONCALL/formal.md (de03e52cde: the ifconv ask on top); research/data/ifconv
+  (README, fe_ifconv.py = the patch's bdc/fe_ifconv.py, md5 96214fe3, research 4205b40357). Lock:
+  cluster-formal-34036203-1 (this wrapper's) taken. setup.sh OK.
+- cluster: Dynamatic's build is on this node (/home/afpga/dynamatic: binaries only, no source), so the frontend steps
+  run here with the same binaries bdc/frontend.sh uses; scratch research worktrees /tmp/rs, /tmp/rsi (ifconv.patch
+  applied), /tmp/rsn (the swap mutant), uncommitted.
+- **Lean** Formal/Rewrite/IfConv.lean (check.sh OK, 204 declarations): region_sound / region_cont (diamond and both
+  triangles, poison as a value, any garbage on the side not taken), conv_total (no fault, no write), orig_conv (reloads),
+  eval_strip / same_key / reloadOK_of_key (flags and the key), trace lemmas for Q2, 4 negative controls.
+- **Differential** (tools-A/ifconv, untrusted): 4000 random kernels x 1000 inputs, C / step-4 IR / 4f IR at -O0 and
+  -O2: 2913 converted, 18124 patterns (8865 at shared joins), 0 mismatches. Mutants (1000 kernels each): swap 720,
+  swapshj 571, tripol 158, ldstore 20, negstore 457 mismatching kernels.
+- Q1 facts: vendored opt's simplifycfg hoists nsw / nuw / exact ops into selects keeping the flags (same form);
+  translate-llvm-to-std drops every flag (7 flagged ops -> 0 in cf.mlir); mem-dep-analysis changes metadata only.
+- bdc RTL (simcheck --c-oracle, 32 extreme vectors): first pass 47 PASS, 19 nothing to convert, 7 FAIL = all the
+  testbench's 40 us total bound (vectors 8-31), none a value; rerun at 400 us running, with the swap-mutant control.
