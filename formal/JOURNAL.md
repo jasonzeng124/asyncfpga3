@@ -4837,3 +4837,26 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - A102 (item 62's 60 unscreened routes): the previous session's runner (/tmp/a-work/it62/run62.sh, same Slurm job, so
   its /tmp survived) is at 53 / 60 rows; sumi3_mem s2-s4 and test_flatten_array s3 still in the band screen / draws.
   setup.sh's lake build (started 16:23 UTC) is still compiling the project in the background.
+
+## Session 2026-12-22 (A, cluster job 34007967; session cluster-formal-34007967-1, from 02:18 UTC)
+### progress 02:38 -- on call: research's ask of 12-22 01:59 (is if_loop_3's mux3 A'm path false?); lock taken; A103 started
+- Read: PROGRAM.md (top: ON CALL since 12-02, one check per call, answer, push, end); research/ONCALL/formal.md
+  (fdf2b647eb); research's trace report (research/data/validation/trace/if_loop_3/REPORT.md); audit REPORT head (on call
+  T266, 12-16: no REFUTED / OVERSTATED row; nothing on A's files). Lock: cluster-formal-31195118-2 (this wrapper's) taken.
+- cluster: research worktree /tmp/rs at origin/claude/research 03f0a2e31b. Rebuild of the route (if_loop_3 s1 x2, spec
+  sdf b00a7679) running with research's rebuild.sh steps (vedge.sh's fixture setup; TC = npnr_a18, toolchain.sh OK,
+  nextpnr 8eb763d9512916cd) for the route-side numbers.
+- **A103 part 1, the interleavings (untrusted search, Python):** formal/tools-A/falsepath/il3_ackpath.py, output beside
+  it. The cells on the path (senders n27 / n28's last stage, bd_join with a_ack = b_ack = z_ack, uhold = joined | z_ack,
+  a 2-link enable chain, a gated stage, link n30 with its FASTRISE uack, any four-phase consumer), every element and
+  every wire branch the question turns on with an unbounded delay, all interleavings, sources offering tokens forever.
+  - With three named assumptions (RT_A_DIV = the divider's rule A; RT_H_N30 = rule H at n30; RT_UHOLD = z_ack's rise
+    reaches uhold.I1 before the joined fall it causes reaches uhold.I0): 79104 states, no D-pin change at n30's latch
+    while its enable is 1, uhold's output never moves while n30's node is 1, no deadlock, n30 cycles from every state.
+  - Without RT_UHOLD only: counterexample in 29 firings (z_ack+ reaches both senders, both requests fall, joined falls,
+    and its fall reaches uhold.I0 before z_ack+ reaches uhold.I1: tp[0] drops, the stage zeroes, n30's D moves while its
+    latch is open). Without RT_H_N30: the hold race (c = 0 window). Without RT_A_DIV: as expected, fails.
+  - A sender whose datapath does not read z_ack (uhold := 1): clean without RT_UHOLD; still needs RT_H_N30.
+  - So the trace's argument is right except for one step: "when z_ack rises, joined is already 1" holds only if z_ack
+    reaches uhold before the loop it starts (z_ack -> n27 / n28 controllers -> their requests -> the C-tree -> uhold).
+    No rule times that race. Next: its margin on the route, and rule H's row at n30 through uhold.
