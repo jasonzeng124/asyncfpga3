@@ -20667,3 +20667,4 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   they check out, so a later commit would be checked instead of 9ec2733f40; gen_s6's patches wait).
 - ESTIMATE 170-430 core-h. With racefind_v1 / ruleval_v3 / ruleval_v8 these wait in file-name order behind the 250-task
   account limit; gensuite_* files first.
+### progress 05:12 (helpers: **rule_walk launched** -- an exact speed-up of the rule's longest walks (rule_inc's side finding: the loop re-expands pins, 8x per walk; horner x8 288 walks = 65 of 89.5 s of walk CPU), on top of v3 + rulefast8_c, byte-identical bar, task body prepared not filed. Running 4: divack, ifab, gen_s6, rule_walk. usage 66 % at ~04:58, flat since 04:42.)
