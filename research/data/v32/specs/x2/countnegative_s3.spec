@@ -1,4 +1,4 @@
-# countnegative seed 3, shipped route su_countnegative_3_0 (farm results if_ab/3): rule CLEAN, PASS 4/4 draws, bits EQUIVALENT, ffmux-clean; P=33004; rw=none(memo@ifconv) [flow v32 = v30 + M3 + ifconv, set v, form x2; spec made 2026-12-22 by research/data/v32/mk_v32_specs.sh]
+# countnegative seed 3, shipped route su_countnegative_3_0 (farm results if_ab/3): rule CLEAN, PASS 4/4 draws, bits EQUIVALENT, ffmux-clean; P=33004; rw=none(memo@ifconv) [flow v32 = v30 + M3 + ifconv,storeonly, set v, form x2; spec made 2026-12-22 by research/data/v32/mk_v32_specs.sh]
 K=countnegative
 SEED=3
 SIZES=research/data/v32/specs/x2/countnegative_s3_start.vh

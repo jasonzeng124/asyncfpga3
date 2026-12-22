@@ -239,7 +239,9 @@ class TestRealKernels(unittest.TestCase):
         loop), so the cycle obligation is vacuously satisfied: zero SCCs,
         zero violations, nothing to buffer. This is the case the task brief
         asks to confirm explicitly."""
-        func = _load("test_loop_free")
+        # pinned: the counts were taken on this graph (= 31174bb6c7's, md5 fbeea849, unchanged until frontend step 4f,
+        # ifconv, predicated its if/else at 72f125bf83 -> 14 nodes); research, 2026-12-22
+        func = _load("test_loop_free", pinned=True)
         cyc = slack.check_cycles(func)
         tok = slack.check_tokens(func)
         self.assertEqual(cyc.n_nodes, 39)

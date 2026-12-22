@@ -1,4 +1,4 @@
-# xbingcd seed 3, shipped route su_xbingcd_3_0 (farm results if_ab/7): rule CLEAN, PASS 4/4 draws, bits EQUIVALENT, ffmux-clean; P=NA; rw=none(memo@ifconv) [flow v32 = v30 + M3 + ifconv, set v, form x2; spec made 2026-12-22 by research/data/v32/mk_v32_specs.sh]
+# xbingcd seed 3, shipped route su_xbingcd_3_0 (farm results if_ab/7): rule CLEAN, PASS 4/4 draws, bits EQUIVALENT, ffmux-clean; P=NA; rw=none(memo@ifconv) [flow v32 = v30 + M3 + ifconv,storeonly, set v, form x2; spec made 2026-12-22 by research/data/v32/mk_v32_specs.sh]
 K=xbingcd
 SEED=3
 SIZES=research/data/v32/specs/x2/xbingcd_s3_start.vh

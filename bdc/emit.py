@@ -4199,6 +4199,41 @@ def xblock_ring_check(func, linked, depth, exclude=frozenset()):
     return on_cycle, worst, count
 
 
+def _so_completion_feedback(nodes, si, producer, consumers):
+    """The structural assert for a store-only controller's operand links (so_link in Emitter._resolve_mem_accessors;
+    formal A108 Q5 (iv), research/data/storeonly/README.md): the names of the nodes on a path from store `si`'s
+    completion (its third result, `_stdone`) to the producers of its address or data operand that passes no `slt_exit`
+    join; [] = no such path.
+
+    A108's liveness theorem (Q4) holds for links of any depth on the store's operands under condition (d), "the loop
+    waits for nothing of the store's". A path from the completion back to the operands' producers is the loop waiting for
+    the store. The one such path a link may sit on is through BDC_STORE_LOOPTOKEN's exit join (`slt_exit_<mc>`: the
+    inner loop's exit token joined with the ring's, which the enclosing loop's control waits for: a nest, one outer token
+    per inner run, A108's soG shape per outer trip); every other one refuses the links. This is formal's socheck.py
+    `cycle` on bdc's own graph: forward from the completion and backward from the operands, neither crossing a slt_exit
+    join; a node in both is on such a path. `producer`: SSA name -> node index; `consumers`: SSA name -> [node index]."""
+    def cut(i):
+        n = nodes[i]
+        return n.op == "join" and str(n.attrs.get("handshake.name") or "").startswith("slt_exit")
+
+    fwd, todo = set(), list(consumers.get(nodes[si].results[2], []))
+    while todo:
+        i = todo.pop()
+        if i in fwd or cut(i):
+            continue
+        fwd.add(i)
+        for r in nodes[i].results:
+            todo.extend(consumers.get(r, []))
+    back, todo = set(), [producer[o] for o in nodes[si].operands[:2] if o in producer]
+    while todo:
+        i = todo.pop()
+        if i in back or cut(i):
+            continue
+        back.add(i)
+        todo.extend(producer[o] for o in nodes[i].operands if o in producer)
+    return sorted(instname(nodes[i], i) for i in fwd & back)
+
+
 # ---------------------------------------------------------------------------
 # The emitter
 
@@ -4326,6 +4361,16 @@ class Emitter:
             for v in add:
                 LINK_DEPTHS[f"ulink_{vname(v)}"] = max(LINK_DEPTHS.get(f"ulink_{vname(v)}", 0), max(2, STORE_OPLINK))
             print(f"emit: store-before-load fork: {func.name}: {max(2, STORE_OPLINK)} stage(s) on "
+                  f"{sorted('ulink_' + vname(v) for v in add)}", file=sys.stderr)
+        if self.so_oplink:
+            # A STORE-ONLY CONTROLLER'S ONE STORE (see so_link in _resolve_mem_accessors): links on its address and
+            # data (BDC_STORE_OPLINK's mechanism, at least 2 stages), so the loop's forks into them are released when a
+            # link takes the value, not at the store's port-quiet; its completion still feeds the loop token unchanged
+            add = {v for v in self.so_oplink if v in self.ch and v not in self.mem_absorbed}
+            self.linked = set(self.linked) | add
+            for v in add:
+                LINK_DEPTHS[f"ulink_{vname(v)}"] = max(LINK_DEPTHS.get(f"ulink_{vname(v)}", 0), max(2, STORE_OPLINK))
+            print(f"emit: store-only controller: {func.name}: {max(2, STORE_OPLINK)} stage(s) on "
                   f"{sorted('ulink_' + vname(v) for v in add)}", file=sys.stderr)
         if MEM_XBLOCK_DECOUPLE and self.xblock_plan:
             # BDC_MEM_XBLOCK_DECOUPLE (see the knob): the threaded controllers' stores' operands and the token's taps of
@@ -4507,6 +4552,7 @@ class Emitter:
         self.mc_info = {}
         self.store_oplink = set()
         self.sl_oplink = set()      # the store-before-load fork's store operands (always links: see ss_fork)
+        self.so_oplink = set()      # a store-only controller's one store's operands (always links: see so_link)
         self.xblock_oplink = set()
         chain_of = {}     # accessor node index -> (mc_inst, accessors, one program-order chain?, why not): _check_deps_on_chain
 
@@ -4726,6 +4772,44 @@ class Emitter:
                     and [nodes[i].op for i in ordered] == ["load"] * (n - 1) + ["store"]
                     and all(_mc_marked(nodes[i]) for i in ordered)):
                 tree_tl = n - 2                   # the last load: its z, forked to the store's token
+            # A STORE-ONLY CONTROLLER'S ONE STORE (research/data/storeonly; trace37's loop_path, valslow's M3 on a
+            # controller with no load): the controller's only kernel accessor is ONE store, MC with no deps
+            # (_mc_marked), the memref has no other consumer (no load of it anywhere in the kernel: Dynamatic gives each
+            # array one controller, so this is "nothing in the kernel reads it"), and the store's completion channel
+            # (store_completion_rewrite's third result) completes into BDC_STORE_LOOPTOKEN's loop-carried token. Then
+            # the store's address and data get BDC_STORE_OPLINK's links (at least 2 stages, as sl_oplink): without
+            # them the station acknowledges its operands only at its own port-quiet (bdc/mem.py `hold`), so the loop
+            # index fork that feeds its address (and the region that makes its data) waits for every store's whole
+            # port access -- the store sat on the loop's cycle though no trip reads what it writes. Nothing else
+            # changes: one station serves its executions in the order its operand FIFOs deliver them (each link a
+            # FIFO, the station pairs the k-th address with the k-th data), and the kernel's end still waits for
+            # every store LANDING, not for its operands being taken: the station's completion is z = done (the RAM
+            # answered), the loop token's join takes one completion per trip (FIFO'd), and memEnd waits for the
+            # token that leaves the loop (ctrlEnd's join or the loop exit's join) -- so a store still held in these
+            # links holds back its own completion, the token's join, and the end. ONE store only: with two or more,
+            # what orders them against each other is the port's arbiter and their token chain (one block) or the
+            # dataflow and the completion joins (different blocks), a different argument; no load means no RAW / WAR
+            # with any other access. The loop token is required because only there does the hold cost anything:
+            # with the per-block join the loop's control waits for the store's completion anyway.
+            so_link = False
+            if n == 1 and not xb and bank is None and nodes[ordered[0]].op == "store":
+                st0 = nodes[ordered[0]]
+                slt = {str(getattr(x, "value", x)) for b_, _c, kind, names in (getattr(self.func, "_bdc_store_plan", None) or [])
+                       if kind == "looptoken" for x in names}
+                so_link = (len(st0.results) == 3 and st0.results[2].endswith(STORE_DONE_SFX) and _mc_marked(st0)
+                           and not st0.attrs.get("bdc.pstore") and consumers.get(memref_ssa, []) == [mc_idx]
+                           and _acc_name(st0) in slt)
+                # formal A108 Q5 (iv): the links are built only where the loop waits for nothing of this store's, i.e. no
+                # path from its completion to its operands' producers but through a slt_exit join (_so_completion_feedback);
+                # otherwise the store keeps its old form (no links), said in one line
+                fb = _so_completion_feedback(nodes, ordered[0], producer, consumers) if so_link else []
+                if fb:
+                    so_link = False
+                    print(f"emit: store-only controller: {self.func.name}: {_acc_name(st0)}: no operand links (refused: "
+                          f"its completion reaches its operands' producers not through a slt_exit join, via "
+                          f"{len(fb)} node(s) {fb[:6]}{' ...' if len(fb) > 6 else ''})", file=sys.stderr)
+                if so_link:
+                    self.so_oplink.update(st0.operands[:2])   # the store's address and data: links (see so_link)
             accessors_desc = []
             tsrc = {t: a for a, t in tlink_out.items()}
             for k, acc_idx in enumerate(ordered):

@@ -575,3 +575,39 @@ yet): every replaced row is then MISSING.
   - (3) the x8 landing;
   - (4) v32's requests.
 - assemble_full_v32.sh is held in held_tools/ until the validation merge (suitejoin).
+
+## storeonly adopted (helper solanding, 2026-12-22; v32_storeonly.patch on ce1dacd0f9)
+- `ADOPTED` = `ifconv,storeonly`. This is mk_v32.py's output, unedited, plus `mk_v32_specs.sh e1 if_ab mt_ab so_ab`
+  (V32_NOFETCH=1, origin/claude/cluster at 342552297b, so_ab done 16:21).
+- **The campaign becomes 40 tasks, 112 cores at once:**
+
+  | request | array | cores | time (min) | routes | time basis |
+  |---|---|---|---|---|---|
+  | v32e1_l (new) | 1-8 | 2 (16G) | 720 | loop_path s1-4, nested_loop s1-4: so_ab arm tasks 1-4, 9-12 | loop_path 717 (tfedge_arm/77) |
+  | v32e1_s | 1-16 | 2 (16G) | 200 | if_convert s1-4, single_loop s1-4 (so_ab 13-16, 5-8); M3's test_memory_10 / 18 (mt_ab) | single_loop 195 (tfedge_comp4/9) |
+  | v32e1_v | 1-8 | 4 (32G) | 720 | unchanged | |
+  | v32d | 1-8 | 4 (16G) | 720 | unchanged | |
+
+- There is no v32b: all 16 so_ab arm tasks are PASS / clean / EQUIVALENT, so each counts as a build.
+- **Dynamatic rebuilds nothing new.** storeonly is bdc only, so dyn_tasks.txt is still countnegative / xbingcd.
+- **The headline moves.** 16 rows of the 37 (4 kernels x 4 seeds) are replaced, so table_v32s is no longer
+  table_u8ms. assemble_v32.sh self-test (keep/checks/d_assemble_selftest.txt): SAME on all 4 tables, neg DIFFERS on all 4.
+- fingerprints.txt now pins if_convert's storeonly emission (6a152fc3).
+  - The committed ifconv-only fingerprints FAIL at the landed tree ("emits 6a152fc3, v32 emits e1ad4701").
+  - The new ones FAIL at a tree without the landing.
+  - So **commit this together with, or right after, the storeonly landing**. v32's drafts are unfiled, so nothing filed
+    breaks meanwhile.
+- **Dry runs** (keep/dryrun/). The head is ce1dacd0f9 + storeonly_landing.patch + u8_landing.patch +
+  u8_brhash_ifconv.patch (without its cache_pf.tsv hunk, per the research note) + this v32.
+  - mk_v32.py and mk_v32_specs.sh rewrite nothing there.
+  - These pass every check, with the step stubbed: v32e1_l 1 (loop_path s1, SDF 11ed4ff9, fixture f188ef01), v32e1_l 5
+    (nested_loop s1), v32e1_s 1 / 5 / 9 (if_convert s1, single_loop s1, test_memory_10 s1), v32e1_v 1.
+  - v32d 1 stops at toolchain.sh with TC=/nonexistent, as designed.
+  - The same head without the storeonly landing: v32e1_l 1 and v32e1_v 1 FLOW-FAIL in v32_check.
+- **Real rebuilds** at that head (keep/rebuild/; npnr_a18 8eb763d9512916cd, toolchain.sh OK). board_rebuild.sh of the e1
+  specs gives each spec's sdf, i.e. its so_ab arm task's:
+  - loop_path s1 11ed4ff9;
+  - nested_loop s1 dc2034f8;
+  - if_convert s1 b81780a4;
+  - single_loop s1 2e882a68.
+  Seeds 2-4 were not rebuilt.

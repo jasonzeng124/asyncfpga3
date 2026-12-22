@@ -286,3 +286,128 @@ Nothing lost against the ctl so far. No decision until the last 4 tasks are back
 - **v32:** loop_path / single_loop / nested_loop / if_convert are HEADLINE kernels, so table_v32s is no longer
   table_u8ms. They are re-timed on so_ab's arm routes (reused) and get new edge runs. Dynamatic is unchanged: this
   changes our emitter only.
+
+## LANDED (2026-12-22, helper solanding; storeonly_landing.patch md5 57a70acd, cut at ce1dacd0f9)
+- **Code** (bdc/ only, no knob): bdc/emit.py = storeonly.patch (a94fb573, byte for byte the so_ab arm's emit.py change) plus
+  formal A108 Q5 (iv)'s structural assert, `_so_completion_feedback`. The assert runs where so_link is decided
+  (`_resolve_mem_accessors`), on bdc's own graph at that point (after store_completion_rewrite and _auto_apply).
+  - It walks forward from the store's `_stdone` and backward from its address and data producers, crossing no `slt_exit*`
+    join (formal's socheck.py `cycle`). If a node is in both walks, the links are refused.
+  - A refused store keeps its old form (no links, exactly HEAD's netlist). The compile log then says, in one line:
+    `emit: store-only controller: K: storeN: no operand links (refused: its completion reaches its operands' producers
+    not through a slt_exit join, via N node(s) [...])`.
+  - This is condition 6 of "The exact condition". Condition 3 (`_mc_marked`) is kept, though formal A108 Q1 does not need
+    it (it matches the other decouplings).
+- **Regression test**: bdc/test_store_only.py, 6 tests, all on cloud/fixtures under flow v30's knobs. Results by tree
+  (research/data/storeonly/landing/negctl_test_store_only.txt):
+
+  | test | landed | negative controls |
+  |---|---|---|
+  | loop_path, single_loop and if_convert each get both links at N=2, with the names the so_ab arm tasks recorded (built_from.txt) | pass | - |
+  | nested_loop: its 63-node path from the completion to the operands disappears only when slt_exit is cut (formal's count) | pass | fails with the assert off at the decision; fails with no assert at all (storeonly.patch alone); fails without the slt_exit exemption |
+  | loop_path with a constructed feedback (the completion forked into the loop's back-edge control before control_merge0, no slt_exit on the way) is REFUSED, and neither link is a 2-stage pipe | pass | fails with the assert off; fails with no assert |
+  | nested_loop gets both links at N=2, with the names its arm tasks recorded | pass | fails without the slt_exit exemption (nested_loop refused) |
+
+  The refused output of the no-exemption control is HEAD's netlist byte for byte (nested_loop 57cedaf4).
+- bdc's suite: HEAD 114 passed, 2 skipped; landed 120 passed, 2 skipped (+6 = the new file). In
+  research/data/storeonly/landing/pytest_bdc_{head,landed}.txt.
+- **No fixture, memo row or Dynamatic input changes.** This is bdc's emission only.
+- **Checks** (keep/):
+  - **(a) Emission** (landing/emdiff_landing.txt). 241 inputs, run through HEAD, HEAD + storeonly.patch, and the landed
+    tree, in the flow's --no-top form and the bench's --host-mem form.
+    - Among the flow's inputs (storeonly's 162 + xbingcd p8), only loop_path, single_loop, nested_loop and if_convert
+      change. 116 are byte-identical; 43 are refused by all three trees (the same 43 as emdiff_so.txt).
+    - The landed tree equals storeonly.patch on all 241, in both forms. No refusal line appears anywhere.
+    - The 4 netlists, f / h form:
+      - loop_path a69aa858 / b721c947;
+      - single_loop 6c16a2c6 / bed2b75b;
+      - nested_loop 611f6642 / 288b8d5d;
+      - if_convert 6a152fc3 / f5708e65.
+      These are v32's changed.tsv md5s and formal A108's patched md5s.
+    - Tie to the arm's own netlists (landing/a_arm_sizes_est.txt). est_sizes.py on the landed kernel.v is byte-identical
+      to the sizes_est.vh that all 16 so_ab arm tasks published (61 / 59 / 106 / 63 matched delays). HEAD's kernel.v
+      gives the 12 published ctl files instead, and the two sets differ.
+    - The arm's fixtures (task.txt f188ef01 / 3de064ab / fee200f9 / 3b22a411) are HEAD's.
+    - frontend_exitcond, an old fixture set no current body reads, has 3 more changed (fill, nested_loop,
+      test_flatten_array: one store-only store each there).
+  - **(b) bdc suite**: see above.
+  - **(c) Bodies.**
+    - so_ab.sh at the landed tree (landing/c_so_ab_refuses.txt): task 1 (arm so) FLOW-FAILS "the checkout already has the
+      store-only links (landed?): no arm to add". Task 17 (ctl) FLOW-FAILS "... the ctl would be the arm". toolchain.sh
+      passed first.
+    - No other committed body greps so_oplink / storeonly; mt_ab.sh has a comment only.
+    - Unaffected:
+      - gendyn_a1 / a2 / v: Dynamatic routes, dg_task.sh, no bdc.
+      - gensuite_x2c: running at 80387e3b99, and routes_x2.tsv has none of the 4 kernels.
+      - pf_ab: submitted at c19292fa1c; ns_search is SAME.
+      - fofall_a1 / a2: part A refuses memory kernels at a v30-fast-fall checkout; no non-memory emission changes;
+        fofall.patch applies at the landed tree.
+      - divack3_ab: its 7 kernels are SAME; scale_exact / ceret_dead / divack.patch apply.
+      - ffm.patch and u8_landing.patch apply.
+    - Dry runs at a private head = ce1dacd0f9 + this landing only (no x8 landing), with retime's stubs committed so a
+      body's private worktree carries them (dryrun/so_*.txt). Each of these passes every guard and hands off to the
+      stubbed step:
+      - fofall_a1 task 1 (branchloop, fofall.patch committed in its worktree);
+      - divack3_ab task 1 (digitdiv s5 dv3);
+      - pf_ab task 1 (ns_search pf).
+      fofall's memory-kernel task 273 FLOW-FAILs by its own part-B rule, as at HEAD. so_ab task 1 FLOW-FAILs, as
+      intended.
+    - **racefind_v1 (filed, waiting)**: 16 of its 175 tasks (rv3_routes.txt lines 53-56, 89-92, 101-104, 117-120)
+      rebuild v30 specs of these 4 kernels. At the landed tree those rebuilds no longer give the spec's sdf.
+      rf_task.sh then runs on the rebuilt route and says so (route=rebuilt(...)). The OLD / NEW comparison still reads
+      the same inputs, but not the spec's route. **Not run.**
+    - As at ifconv's landing, every v30 / tripfuse spec of the 4 kernels now REBUILD-FAILs in edge_task.sh.
+  - **(d) v32** (v32_storeonly.patch; checks/d_*.txt, dryrun/, rebuild/).
+    - With ADOPTED = ifconv,storeonly, mk_v32.py and `mk_v32_specs.sh e1 if_ab mt_ab so_ab` give 40 tasks, 112 cores
+      at once (plan.txt):
+
+      | request | tasks x cores | time (min) | what |
+      |---|---|---|---|
+      | v32e1_l | 8 x 2 | 720 | loop_path, nested_loop on so_ab arm routes |
+      | v32e1_s | 16 x 2 | 200 | if_convert, single_loop + M3's test_memory_10 / 18 |
+      | v32e1_v | 8 x 4 | 720 | unchanged |
+      | v32d | 8 x 4 | 720 | unchanged |
+
+    - No v32b build. The 16 arm routes are reused (32 e1 specs: e1V 8, e1L 8, e1S 16).
+    - Dynamatic rebuilds nothing more.
+    - The headline: 16 rows of the 37 are replaced, so table_v32s is no longer table_u8ms. assemble_v32.sh self-test:
+      SAME on all 4 tables; neg DIFFERS on all 4.
+    - v32_check:
+      - landed tree, new fingerprints less the x8 lines: rc 0;
+      - landed tree, the committed (ifconv-only) fingerprints: FAIL "if_convert emits 6a152fc3, v32 emits e1ad4701"
+        (re-make needed);
+      - HEAD with the new fingerprints: FAIL.
+    - Dry runs (dryrun/, steps stubbed) at a private head: the landing + u8_landing.patch + u8_brhash_ifconv.patch (less
+      cache_pf.tsv) + this v32.
+      - mk_v32.py and mk_v32_specs.sh re-run there rewrite nothing.
+      - Pass every check: v32e1_l tasks 1 / 5 (loop_path s1 sdf 11ed4ff9, nested_loop s1), v32e1_s 1 / 5 / 9, v32e1_v 1.
+      - v32d 1 stops at toolchain.sh with TC=/nonexistent, as designed.
+      - Without the storeonly landing, v32e1_l 1 and v32e1_v 1 FLOW-FAIL in v32_check.
+    - Real rebuilds at that head (rebuild/; npnr_a18 8eb763d9512916cd, toolchain.sh OK; BQ_FASM_REPORT=1, as v32_edge.sh
+      sets it). Each is "OK" with its so_ab arm task's sdf:
+      - loop_path s1 11ed4ff9 (so_ab/1);
+      - nested_loop s1 dc2034f8 (so_ab/9; an it-1 route with BDC_FORK_OUT_LINK / BDC_LINK_DEPTHS);
+      - if_convert s1 b81780a4 (so_ab/13);
+      - single_loop s1 2e882a68 (so_ab/5).
+      16:42-17:23 UTC, 8-15 min each.
+- **NOT shown / not done:**
+  - no new route, GLS or edge: so_ab's arm routes are the evidence;
+  - the assert's refusal path has been exercised only on constructed graphs. No committed kernel triggers it;
+  - formal has not seen the landed text: A108 checked storeonly.patch, and socheck's `cycle` with the same
+    semantics;
+  - racefind_v1's 16 affected tasks were not run at the landed tree;
+  - the x8 landing was checked only as patches applied locally;
+  - the sizes_est.vh tie covers the matched-delay list, not the whole netlist. The rebuilds check the sdf of the routes
+    named above only (seed 1 of each kernel; seeds 2-4 rest on the arm's own records and the sizes_est tie).
+- **Research at the landing (17:29 UTC).**
+  - Both patches applied cleanly at af4df43a76; no bdc or v32 change since ce1dacd0f9.
+  - `python3 -m pytest bdc/` here first gave 121 passed, 1 failed:
+    test_slack's test_test_loop_free_is_the_vacuous_base_case, which expected 39 nodes and got 14.
+    - The cause is ifconv's landing, not this one. That test reads build/frontend's test_loop_free (only slack.py and
+      hs.parse, no emit.py), and step 4f predicated its if/else at 72f125bf83. The helper's tree passed because its
+      build/frontend was older.
+    - The test now loads the graph its counts were taken on: pinned=True, bdc/testdata/test_loop_free_pre_v19.mlir =
+      31174bb6c7's fixture, md5 fbeea849, the same bytes as the fixture just before 72f125bf83.
+    - Result: 122 passed.
+  - Formal is asked (research/ONCALL/formal.md, top, low priority) to read `_so_completion_feedback` against A108 Q5 (iv).
+  - racefind_v1 (waiting) is left as filed. Its 16 tasks on these 4 kernels will say route=rebuilt.

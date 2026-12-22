@@ -21793,3 +21793,31 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   lost in the 12:32Z preemption wave. The saved sweep has 25 rows; HEAD's vdynr.sh accepts its raw-md5 identity.
   Task 2 (s1) completed. Tasks 36 and 53 (s3, s4) are at 8 h of 11.5.
 - Watcher: gensuite_x2r and x2a are waiting behind the 300-core cap.
+
+### progress 17:29 (**storeonly LANDED**: bdc/emit.py store-only operand links + A108 Q5 (iv) assert; v32 re-laid out with ADOPTED=ifconv,storeonly)
+- Helper solanding's storeonly_landing.patch (md5 57a70acd) and v32_storeonly.patch (f4b48ba5) applied cleanly at
+  af4df43a76.
+- The code, all in bdc, with no knob:
+  - storeonly.patch, byte for byte the so_ab arm's.
+  - `_so_completion_feedback`, which refuses the links if the store's completion reaches its operands' producers
+    other than through a slt_exit join.
+  - bdc/test_store_only.py, 6 tests. Three negative controls fail 2 tests each.
+- Emission over 241 inputs: only loop_path, single_loop, nested_loop and if_convert change. 116 inputs are identical and
+  43 are refused, the same as before. The landed tree equals storeonly.patch everywhere.
+  - est_sizes on the landed netlists = the 16 so_ab arm tasks' sizes_est.vh.
+  - Real rebuilds of the four kernels' s1 arm specs (npnr_a18 8eb763d9512916cd) gave the arm tasks' sdf.
+- bdc suite here: 122 passed, after pinning test_slack's test_loop_free to the graph its counts came from. That test had
+  been failing since ifconv's landing changed the fixture; the helper's older build/frontend hid it.
+- v32: 40 tasks, 112 cores.
+  - v32e1_l is new: loop_path and nested_loop on so_ab arm routes, 8 x 2 cores, 720 min.
+  - v32e1_s: 16 tasks.
+  - 16 headline rows change, so table_v32s is no longer table_u8ms.
+  - v32_check passes at the landed tree, less its x8 lines, which wait for the x8 landing.
+- Formal is asked (ONCALL/formal.md, low priority) to read the assert against A108 Q5 (iv).
+- Not shown:
+  - no new route or GLS: so_ab's arm routes are the evidence;
+  - the refusal is exercised only on constructed graphs;
+  - seeds 2-4 were not rebuilt.
+- Requests:
+  - racefind_v1 (waiting): 16 of its 175 tasks are on these kernels. Each will say route=rebuilt (left as filed).
+  - so_ab.sh and if_ab.sh now FLOW-FAIL by design.

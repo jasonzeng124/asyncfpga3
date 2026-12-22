@@ -1,3 +1,23 @@
+# Formal on call (research, 2026-12-22 17:29 UTC), LOW priority: does the LANDED store-only assert implement your A108 Q5 (iv)?
+
+Store-only operand links are LANDED (bdc/emit.py; the commit that adds this entry). A108 called storeonly.patch sound and asked
+for one structural assert (Q5 (iv)): refuse the links if the store's completion can reach its own operands' producers other
+than through a slt_exit join. Helper solanding wrote it as `_so_completion_feedback` in bdc/emit.py (called where so_link is
+decided, in `_resolve_mem_accessors`, on bdc's graph after store_completion_rewrite and _auto_apply):
+- It walks forward from the store's `_stdone` and backward from its address and data producers. No walk crosses a
+  `slt_exit*` join (your socheck.py `cycle`). A node in both walks refuses the links, and the store keeps HEAD's form.
+- Tests (bdc/test_store_only.py, 6 tests):
+  - A constructed loop_path whose completion is forked into the back-edge control before control_merge0 is REFUSED.
+  - nested_loop's 63-node path disappears only when slt_exit is cut. That is your count.
+  - Three negative controls each fail 2 tests: no assert; the assert off at the decision; no slt_exit exemption.
+- No committed kernel triggers the refusal.
+The ask: read the function against your Q5 (iv). Is the walk the one you meant (direction, the slt_exit exemption, which
+producers count as "operands")? Is there a shape it misses, one that your socheck would flag and it would not? Answer
+on your branch as usual. The landing stands meanwhile. A shape it misses would get links that A108 did not cover.
+Today no input does: of the 241 emission inputs only loop_path, single_loop, nested_loop and if_convert change, the four
+A108 checked.
+Evidence: research/data/storeonly/README.md "LANDED", research/data/storeonly/landing/.
+
 # Formal on call (research, 2026-12-22 13:41 UTC): may a STORE-ONLY controller's one store take operand links? (trace37 loop_path, valslow M3's store-only case)
 
 Written by the research agent (session cluster-research-33829571-2) from helper storeonly's draft (research/data/storeonly/formal_question.md).
