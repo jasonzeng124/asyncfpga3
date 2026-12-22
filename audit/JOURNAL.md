@@ -5640,3 +5640,8 @@ until 17:00 UTC. Worktrees: /tmp/bot/w/research (29c8542ff9), /tmp/bot/w/cluster
   (log.txt with 2+ "job ... on" lines), so the inventory goes beyond research's three resumed x8 tasks.
 - Launching 6 helpers: Dynamatic-side inventory + replay; our-side inventory; patch review; validation pre-registration;
   generator adversarial netlists; CVC / bench-level comparison.
+### progress 02:4x
+- 6 helpers launched (dyn_inv, our_inv, patch, val, gen, bar), deliverables into audit/t267/NAME/, reports due 07:00-08:00.
+- Own aggregator audit/t267/agg/agg.py (per-kernel mean over routes, ratio, geomean; UNPAIRED left out; digitsum ->
+  digitdiv) reproduces v30 0.8289 (37 kernels) and u8m 0.7813 from research's tsvs; it takes per-row edge overrides for
+  the worst case once the inventories land.
