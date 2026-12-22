@@ -20,6 +20,14 @@ is wrong until you have reproduced it. A claim you could not check is
 **UNVERIFIED**, not passed.
 
 
+## Owner, 2026-12-22 01:20 UTC: use the rest of the week's usage by 17:00 UTC today
+
+His words: "lwk, you can go full usage, like aim to finish the entire weeks usage by tmrw at noon maybe". The account was
+at 50 % at 01:21 UTC. **Until 17:00 UTC 12-22: up to 6 subagents at once**, each on its own question with a result to
+bring back. This replaces the 1-2 limit below until then. Your on-call ask is research/ONCALL/audit.md (01:30 UTC). When
+the account reaches its limit your session stops until the reset (Wed 12-23 23:00 UTC), so push every finding as it
+lands. After the reset the limits below come back.
+
 ## Engaging's pool file limit (owner, 2026-12-02: "fix the engaging file count usage ... go tell them to fix it")
 
 Your Lean setup in the pool holds 291k files: two mathlib trees (`audit-mathlib/mathlib` 143k, `mathlib-src` 60k,
