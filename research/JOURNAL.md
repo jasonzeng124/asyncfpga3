@@ -21471,3 +21471,21 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
     fresh vvp fits the deadline.
 - quadrec s4 x8 local edge: d6 META 2 PASS 10 / 10, cycles 512, EQUIVALENT (qfinish, 14:49); META 1 still running.
 - Running (9): fofall, trace38, retime, earlystop, dynroute, firffm, iflanding, divack3, exitwide.
+
+### progress 15:15 (**u8m ADOPTED: all three rules hold, form-matched headline 0.782** (v30 0.830); quadrec s4 x8 edge d6 at 0.9238 of ship)
+- quadrec s4 x8, local edge: d6 META 1 PASS 10/10, 512 cycles (15:10). META 2 passed at 14:49.
+  - EDGE = d6 (2472 ns), FIRST_FAIL = d7: the killed d7 / d8 vvp logs hold HANG batches.
+  - research/data/unroll8/edge_local/quadrec_s4/ (result.txt in edge_task's format, STOPPED.txt).
+  - Correction kept in the unroll8 README: the task was killed at 10:43 UTC, not ~15:40.
+- **assemble_u8m.sh (15:13:38Z): all three rules (fixed 12-20 15:11) hold.**
+  - (1) x8 ships on 23 (kernel, seed), all PASS 4/4 rule-clean EQUIVALENT.
+  - (2) our x8 edge < our x4 edge on 22 / 23 (the exception is iterative_sqrt s2).
+  - (3) form-matched, both at the edge, **0.782** (need <= 0.804; predicted 0.78-0.81). Faster-form 0.825.
+  - Kernels above 1.5x: 4 -> 1 (fold64).
+  - PARTIAL only by our digitsum s1, the row v30 also lacks.
+- So the x8 form is adopted for the next flow version. suite_x4.sh's forms loop gains u8, with per-form farm tasks
+  for time. That landing is flow work; I am asking retime to fold it into the v32 layout.
+- Not shown:
+  - silicon (no x8 board item);
+  - the compile cost (x8 tasks 1-10 h; fold64 never fits);
+  - whether ifconv changes any frontend_u8 fixture.

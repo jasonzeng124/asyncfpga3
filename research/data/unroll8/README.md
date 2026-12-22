@@ -173,6 +173,8 @@ s2-4, varshift s3 / s4, xorshift s3 and twoloops (local).
   8 h wall). dyn_farm/u8_quadrec_s4 holds the row. The u8m verdict now waits for dynedge38_u4bc and for our own quadrec s4
   x8 edge. That edge is a local task: rungs d7 / d8 have been in vvp for 11.75 h at 10:4x UTC, while the earlier rungs took
   ~2 h each, so they are probably HANGs running to their batch limits. The task's 24 h timeout falls at ~15:40 UTC.
+  [CORRECTED 2026-12-22 15:2x: the task started 2026-12-21T10:43:07Z, so its 24 h limit killed it at 10:43 UTC on 12-22,
+  not ~15:40. See the u8m RESULT below.]
 - **dynedge38_u4bc (2026-12-22 12:36 UTC): Dynamatic fold64 x4 s2 / s3 / s4 all OK** (nextpnr 6e5d224472232d5d; negctl
   FAIL, flip ok; 107 / 121 / 209 runs, 7.8 / 6.8 / 10.5 h). EDGE / FIRST_FAIL 20095 / 20070, 17680 / 17655, 16990 / 16965 ps.
   Every task says resume=route-differs: the farm's rebuild did not have the local runner's fasm / sdf md5, so each
@@ -181,3 +183,38 @@ s2-4, varshift s3 / s4, xorshift s3 and twoloops (local).
   rebuilds differ was not chased. assemble_v29.sh now also collects results/dynedge38_u4bc, and the v29 / v30 tables
   were re-assembled: fold64 4 / 4 routes, table_v30s 1.670 (1.478-1.855; was 1.626 on s1 alone), geomean 0.829 -> 0.830;
   table_v30best fold64 1.744, 0.840 -> 0.841. The u8m verdict now waits only for our local quadrec s4 x8 edge.
+
+## u8m RESULT (2026-12-22 15:1x UTC): ALL THREE RULES HOLD -> the x8 form is ADOPTED for the next flow version
+The last missing row was our quadrec s4 x8 edge (edge_local/quadrec_s4/, STOPPED.txt):
+- The local edge_task hit its 24 h limit at 10:43 UTC with d7 / d8 unfinished. Their vvp logs hold HANG batches, so
+  d7 is the first failure.
+- qfinish.sh judged d6 at META 1 and 2 as judge() would (same margin_gate.sh at e4d77653bd, TBATCH 36384, meas).
+  Both PASS 10/10, 512 cycles, EQUIVALENT.
+- So EDGE d6, lat 2472 against ship 2676 (0.9238). Our x4 edge there is 2664.
+research/tools/headline38/assemble_u8m.sh, rerun 15:13:38Z (u8m_rule.txt, table_u8ms.txt, table_u8mbest.txt):
+- **Rule (1) holds.** x8 ships on 23 (kernel, seed), each PASS 4/4 rule-clean EQUIVALENT. It does not ship on:
+  - fold64 (no result / FLOW-FAILED: x8 does not fit the time);
+  - horner s1 / s3 (slower);
+  - iterative_sqrt s1 / s3 (BUILD-FAILED) and s4 (FAIL: the start-up X class, journal 12-22 03:08);
+  - lfsrfind s1-s4 (slower).
+- **Rule (2) holds:** our x8 edge < our x4 edge on 22 of 23 shipping pairs (96 %; need >= 80 %). The exception is
+  iterative_sqrt s2, 3732 against 3396.
+- **Rule (3) holds:** form-matched, both at the GLS edge, **0.782** (need <= 0.804; v30 0.830 since fold64's 4/4 rows).
+  The prediction was 0.78-0.81. Against Dynamatic's faster form (not the headline): 0.825 (v30best 0.841).
+  Kernels above 1.5x at the edge: 4 -> 1. v30 has countloop, fold64, quadrec and varshift; u8m has fold64 only, as
+  predicted.
+- The table is PARTIAL by ONE row, our digitsum s1 (MISSING). v30 lacks the same row: that edge ran out of time; it
+  is not an x8 row. Dynamatic: 0 rows missing.
+- quadrec form-matched 1.174 (4/4 routes; predicted 1.08-1.30). xorshift 0.797 (predicted 0.74-0.88). varshift and
+  countloop are in table_u8ms.txt.
+- **What adoption means:**
+  - suite_x4.sh's forms loop gains u8 (cloud/fixtures/frontend_u8 from step 4d at FE_UNROLL_N=8), tried after x4 by
+    measurement, as x4 / p8 are.
+  - x2 + x4 + x8 do not fit one 720-min task on varshift / quadrec / fold64. So the suite request runs one (kernel,
+    seed, form) per task, and the assembly applies suite_x4.sh's rule to the per-form lines (this README's proposal).
+  - That landing is flow work for the next version (the v32 layout, helper retime); it is not done here.
+- **Not shown:**
+  - Silicon: no x8 board item yet.
+  - The compile cost: x8 builds take 1-10 h a task, and fold64 never fits.
+  - iterative_sqrt s2's x8 edge is slower than its x4 edge (rule 2's one exception), although x8 ships there.
+  - Whether ifconv (adopted) changes any frontend_u8 fixture (to be checked at the landing).
