@@ -4,6 +4,50 @@ You are the only agent on branch `claude/npnr`. You run unattended on the owner'
 Nobody answers questions mid-run: decide, write down why in `npnr/JOURNAL.md`, and keep going. The owner reads the
 journal.
 
+## Owner, 2026-12-22 22:20 UTC: finish the 12-03 lead -- the sizing rule itself in C++ inside nextpnr, at least 10x
+
+His words: **"i mean writing the entire thing in c with npnr is probably not very hard. there are probably more
+efficient ways to go at it (maybe algorithmically) but idk, i think we can do better than a few percent."** This was
+after he heard that the rule's Python speed-ups (rulefast7_v3 -32 % CPU, 8_c, rule_dict, rulepar) add up to ~5-14 % of a
+build task. **The aim is the whole sizing round in C++ inside nextpnr, at least 10x faster:** horner x8's 15-23 min a
+round should come down to about a minute or less. This finishes the owner's 12-03 lead ("nextpnr imports delay sizing").
+Today nextpnr runs the rounds (NEXTPNR_SIZER), but each round still shells out: xray_delay.py writes an SDF, then
+corner_audit.py, tighten.py, skew.py and ca_fast.py (~10k lines of Python, thousands of forked children), merge_rules,
+race_find / race_kappa / race_mc.
+
+**Split:**
+- **research owns the spec and the check:**
+  - write down what the rule computes as math (research/data/speed/rulec/SPEC.md): each sub-rule (A, A', E, F, K,
+    check_bundled, median_hop, the guardbands, the corners), its inputs, and its rounding (Python's round() is
+    round-half-even, and int(round(w*f)) is in the verify path);
+  - build a frozen corpus of kept rounds, with each round's inputs and corner_audit's outputs (ruleval's rows), to
+    compare against;
+  - research's helper rulepar turns to this. Its Python work lands only if it is done within the day.
+- **npnr owns the C++ inside nextpnr:**
+  - use nextpnr's own routed delays and timing graph, with no SDF written or re-read and no Python;
+  - after each line edit, update only the touched cones;
+  - npnr builds and stamps the toolchain as always.
+- **Algorithm first, then code.** Per-constraint path walks repeated per peer, per fork and per round are where the time
+  goes (the profiles: 8.95 M foreign() lookups; longest walks re-expanding each pin ~8x). Most of it should collapse to a
+  forward / backward arrival-time pass per corner over the graph, O(V+E), plus incremental updates. Say which
+  sub-rules truly need path enumeration (e.g. rule E's divergent tails) and bound their cost.
+
+**The bar:**
+- Exact port first: the same proposals (sizes, rows, negatives) as corner_audit on every corpus round, byte for byte,
+  with a negative control that shows the comparison can fail.
+- Then the suite through the flow: the same routes for the same seeds.
+- A deliberate algorithmic change that gives different but sound proposals is a flow change. It goes through an A/B,
+  with formal or audit on its soundness.
+- When it is adopted, the Python path goes, with no knob. The flow's judge (GLS, draws) still checks every route after
+  nextpnr, unchanged.
+- The race checks (race_find / race_kappa / race_mc) come into C++ next, by the same bar.
+- Report CPU per round before and after, and per build task.
+
+**For you:** this is your lead now, ahead of np_sel / np_self follow-ups (let those finish; never withdraw in-flight work).
+Start with the algorithm and the parts of the rule research has already written down; ask research in FOR-NPNR /
+FOR-RESEARCH for what you need. Build on the farm (np_ requests), keep the desktop at ~4 cores. Until the 23:00 UTC
+12-23 reset you may run above your usual pace (owner: ~90 % of the week by then).
+
 ## Owner, 2026-12-03 22:15 UTC: the usage target STANDS (correcting 22:05)
 
 At 22:05 he said "i dont care about cost. cost is free", and the target was withdrawn. Ten minutes later he
