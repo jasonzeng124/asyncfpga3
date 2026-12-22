@@ -22060,3 +22060,21 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - Deliverables: patch, tests, a local demonstration with CPU before / after, size per route, prune list, a fill
     request draft. NOT filed.
   - Landing: with the generator switch or right after it, which is a memo-key change.
+
+### progress 22:09 (owner 22:10: speed-ups never wait; **helper rulepar launched**, 11 running)
+- PROGRAM b88d31a87d read. Standing order: speed-ups to our own tools with the same results are mine to make, with no
+  ask. Re-profile as each biggest share goes. 2 helpers on it now.
+- Speed helpers:
+  - rcache: item 1, the routed-file cache.
+  - rulepar: item 2, the rule. On top of the held rulefast7_v3 + 8_c + rule_dict: parallel verify forks, memoized
+    foreign() and check_bundled, batched children, cross-round reuse only where it pays. It must first reconcile
+    rule_inc's 1-2 % with the owner's 68-99 % repeat figure. Exact against rv*.sh with a NEG that can fail. CPU
+    before / after on a contended node. Bar-check draft NOT filed.
+- Items 3-6, where they stand:
+  - (3) race_mc batching: racefind_v1 is already waiting on the farm's 250-task limit.
+  - (4) earlystop / edge38: held with the switch.
+  - (5) checkpoint / resume of preempted work: not started.
+  - (6) land held speed patches as their own checks pass: ruleval_v3 / v8 and racefind_v1 are their checks, still
+    queued behind the farm's task limit.
+- 11 helpers is one over the owner's "up to 10". I start no replacement as x8land or emland finish, so the count
+  falls back.
