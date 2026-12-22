@@ -20724,3 +20724,20 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - Farm: gensuite_b / c, val_dyn_pr and dynedge38_u8ru / u4bc are submitted. gensuite_a / v are waiting on the
   300-core ceiling. ruleval_v3 / v8 and racefind_v1 are waiting on the 250-task limit. M3 lands once gensuite_v
   is submitted.
+
+### progress 06:46 (gen_s6 helper DONE: generator stage 6 matches vvp byte for byte on every route checked; ours-side census 139 -> 175 accepted, 0 refused; the patch is HELD in research/data/speed/held/ until gensuite_a and v are submitted)
+- (1) x in DONE/HANG: when bs[1] is x, vvp merges the two strings bit by bit and prints "@ANE". bench.c now does the
+  same. lfsrfind s1, digitsum s3 and digitdiv s3 agree on 9/9 runs each, and their whole-run compares are identical.
+  Two controls (x read as HANG, x printed XXXX) differ on all three. (2) RAMB18 port B is now the default and
+  GENSIM_PORTB is removed: mul_example s1 and iir s1 agree on 5/5, including META 1/2; a no-port-B-write control
+  differs. (3) Combinational BCASC (BCIN feeds b_used): memsum s4 and gather s4 agree on 5/5, and 4 whole-run compares
+  are identical; with BCASC ignored all 4 differ. (4) z through a mux with an x select is now exact (z/z -> z). Every
+  other z source is refused, including undriven nets; 0 refusals fired on 37 netlists.
+- Regression: byte-identical generated code and delay tables on all 33 rung netlists; every stage 1-5 reference
+  is SAME; the prim harness gives 233 SAME and 4 refused by design. All routes: nextpnr 8eb763d9512916cd,
+  toolchain.sh OK, sdf md5 = spec.
+- Not shown: the annotation gate (this path bakes the delays in; checked via sdf/fasm md5 instead); Dynamatic's
+  image_resize x2 s1-s4 (the WRAP38_PORTB host, the last 4 refusals on that side, 171 accepted). The helper found
+  that routes_x.tsv over-includes: only ~19 of its 43 routes print "@ANE"; the rest were already handled at
+  9ec2733f40. gensuite_x will be re-scoped to the routes still refused once gen_s6 lands.
+- Farm: gensuite_b is running. 3 helpers are running (divack, ifab, rule_walk).
