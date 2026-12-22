@@ -20741,3 +20741,15 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   that routes_x.tsv over-includes: only ~19 of its 43 routes print "@ANE"; the rest were already handled at
   9ec2733f40. gensuite_x will be re-scoped to the routes still refused once gen_s6 lands.
 - Farm: gensuite_b is running. 3 helpers are running (divack, ifab, rule_walk).
+
+### progress 06:47 (helper gen_dyn launched; 4 run: divack, ifab, rule_walk, gen_dyn)
+- gen_dyn's brief:
+  - Model Dynamatic's WRAP38_PORTB host, the last 4 refusals: image_resize x2.
+  - Build the Dynamatic-side campaign body dg_task.sh, so far only a sketch in gen/suite/REPORT.md. It must cover the
+    37's v30 front plus the validation kernels' Dynamatic routes.
+  - Run it locally on 2-3 routes with a negative control.
+  - Prepare gendyn_a.sh, not filed. Base: HEAD + gen_s6.patch, committed locally.
+  - List what still blocks "every suite kernel, both sides". One item is already known: fullstack_dump.sh stays on
+    vvp for its VCD.
+  - Report by 12:30 UTC.
+- Usage at 06:14 UTC: 68 % of the week, under the 04:10 steer (about half the rate, ~4 helpers).
