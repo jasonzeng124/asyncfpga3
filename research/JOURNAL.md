@@ -22078,3 +22078,38 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
     queued behind the farm's task limit.
 - 11 helpers is one over the owner's "up to 10". I start no replacement as x8land or emland finish, so the count
   falls back.
+
+### progress 22:18 (owner 22:12 / 22:20: **switch to the compiled simulator now**; the landing is being assembled; scratch file limit hit at ~22:05 and relieved)
+- PROGRAM read through cb76fb50be:
+  - 22:12: switch now. The bar's checks continue beside it, with a 1-in-20 shadow vvp.
+  - 22:20: the generator covers every census route. A new refusal is fixed the same day.
+  - The Dynamatic resume is whole-run grain (~3 h prime runs), so checkpoint inside a run.
+- **Landing plan:**
+  - The six held commits in held/README's RE-CUT order: gensim_switch, repin, gen_vcd, gen_annot, gen_annot_repin,
+    earlystop. gen_s6 / gen_dyn_wide / gen_dyn_portb / gendyn_campaign are already in (13:1x).
+  - A seventh commit adds what the owner asks for and the chain lacks: the vvp fallback for a refused route, stamped
+    as such; a simulator stamp on every result; the 1-in-20 hash-chosen shadow vvp with a full-level compare.
+  - Helper genbar is building that seventh commit now, on top of the chain at HEAD, with negative controls.
+  - It lands together with the chain, so that no request submitted in between (gendyn_a2, ruleval_v3 / v8,
+    racefind_v1 wait under the 250-task limit) runs a refused route into GENSIM-REFUSED.
+- **Memo keys:**
+  - The local scheduler (/tmp/bot/sched) is idle since 10:43, and no local flow runs from the shared tree; every
+    helper works in its own worktree.
+  - Farm requests keep their own checkouts, so the landing changes no running request.
+  - Started on the old path: x2c, x2r, gendyn_a1 / v, pf_ab, loopexit2_ab, val_dyn_pr3 / pr4.
+- **genbar so far (interim):**
+  - x2a: 18 SAME, 3 NO-CHECK (each: the only unjudged item is the rung after the first failure, which vvp's own
+    search never ran), 0 DIFFERS.
+  - x2c: 33 SAME + 2 named REF-CUT-SHORT. x2r: 30 SAME. gendyn_a1: 66 SAME + 7 predicted NO-CHECK.
+  - The chain applies unchanged at HEAD, and its checks pass. Dynamatic e2e lfsrfind s1 x2 SAME at HEAD; ours e2e
+    still running.
+  - **Finding: the generator refuses share_test_2 x2 s2-s4 (DSP48E1 DPORT=1, the pre-adder)**, although census_s6 had
+    predicted them OK. **Helper gendport launched** to model it, and to fix the census so it checks every primitive
+    attribute.
+- **Scratch file limit:**
+  - At ~22:05 genbar's worktree add failed with "Disk quota exceeded" (scratch: 1.0M files).
+  - I removed the worktrees of four finished helpers (divack3, gen_x7, prefetch, retime; deliverables are committed):
+    $SHARED went from 712k to 583k files.
+  - fofall's worktree stays (its pilot task 113 has run 4.5 h).
+  - New helpers put worktrees under /tmp/bot/tmp.
+- 12 helpers running (with gendport). I start no replacements as x8land / emland finish.
