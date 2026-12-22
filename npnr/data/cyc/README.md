@@ -399,3 +399,14 @@ Keep, per pair, the route whose P (p_corner worst, which nextpnr's cycle step al
   - np_sel_a, 14 of 24: latency **0.972** (9 faster, 0 slower, 5 even), P 0.960, exact 14 / 14, wall 2.10x.
   - np_sel_b FILED (seeds 3-4). Part a has only its 7 longest tasks left, so this keeps the concurrent task count far
     under the ~190 that met the file quota.
+- **13:51 UTC:**
+  - np_sel 31 tasks: latency **0.972** (17 faster, 2 slower, 12 even), P 0.961, wall 2.06x.
+  - **Exact on 29 of 31.** twoloops s1 has no np_cw pair (lost to the quota); its pass 2 had the lower P and +3.6 %
+    latency, a P misranking.
+  - horner s1's pass 2 is another route than np_cw's cw. Its attempt 0 missed the bench clock, so the route that ships
+    is attempt 1 (seed 101). The pass repeats that attempt's seed with the weights, while np_cw's cw started on seed 1.
+    This is the k > 0 path, never run before: it works as designed (pass 2 P 30397 < 30588 ships).
+  - The flow's PNR_TIMEOUT 21600 reaches nextpnr: the budget lines show 8055-8622 s projected, so pass 2 ran.
+- **np_self_a FILED** (full v29 flow with sel2, seeds 1-2). np_sel has 4 + 12 tasks left, so concurrency stays ~40.
+  - **Prediction** (unchanged): comp_ab 0.98-0.99, all PASS-clean.
+  - Fixed weights gave 0.997 in the same flow (np_cwf). Wall time per task about 2x np_cwf's (20-227 min there).
