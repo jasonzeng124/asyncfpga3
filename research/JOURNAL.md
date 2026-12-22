@@ -21583,3 +21583,43 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - All PASS / EQUIVALENT / clean. No decision until the last 4 are back.
 - Farm: gensuite_a 88 / 89; loopexit_ab 12 / 16; divack_ab 53 / 56; gensuite_x2c submitted; pf_ab submitted;
   gendyn_a / v still waiting.
+
+### progress 16:07 (trace38: the five slowest kernels are M9 -- one fused x4 body stage pays a full four-phase cycle per iteration; ASK OWNER on the parked decoupled controller)
+- Helper **trace38** finished (research/data/trace38/REPORT.md, 137 files).
+  - Setup: GLS hop traces at the farm's edge rungs, seed 1, meas corner, nextpnr 8eb763d9512916cd. Each rebuild's sdf
+    equals its spec's, ANNOTATE_DONE with 0 SDF warnings, and each gives the farm's bench total.
+  - Steady iteration, ours vs Dynamatic (edge x cycles per iteration):
+
+    | kernel | ours / Dynamatic | handshake share | binding cause |
+    |---|---|---|---|
+    | varshift | 24.26 / 12.68 ns (1.91) | 47 % | body stage |
+    | quadrec | 19.50 / 11.38 (1.71) | 52 % | body stage |
+    | countloop | 14.10 / 9.87 (1.43) | 76 % | the loop test's 7-way fork ring |
+    | collatz64 | 42.41 / 25.18 (1.68) | - | ship rung, partial dump |
+
+  - fold64 is not traced: its rebuild was still in the sizer. Its farm fit puts the whole gap in the main loop (2.09x).
+  - **M9, MEASURED:** in an x4 loop whose loop-carried body is ONE fused region, every iteration pays that stage's
+    whole four-phase cycle (join -> line -> steer -> latch -> acks -> release -> return to zero) on top of the line.
+    Dynamatic runs the same logic in one clock with no completion and no return to zero.
+  - Emitter census, 38 kernels: the 10 where Dynamatic runs ~1 cycle per iteration have geomean 1.375. The other 27
+    have 0.688, and 18 of those share the shape, hidden by Dynamatic's longer cycles.
+  - M10 has a failing control on varshift: the body line passes 29 elements below the edge rung and gives wrong
+    results at 12 and 8.
+  - M5 / M11: the bench is 14-21 % of the bench time.
+  - Levers (ESTIMATES):
+    - x8: u8m, now adopted; the farm edges show -1 to -14 %.
+    - fofall on countloop only, ~-7 % per iteration.
+    - A controller without return to zero on the iteration: varshift -10 to -18 %.
+    - Splitting the body does not help (the carried value crosses every stage).
+    - ffm / storeonly / divack / prefetch / ifconv / exitmerge are no-ops on all five, by emission.
+  - Still running in the helper's dir: fold64's rebuild + trace and collatz64's d3 GLS. finalize.sh writes their
+    sections; to be committed when they land.
+- **ASK OWNER: the decoupled latch controller is PARKED** (PROGRAM: "the owner is unsure"; the protocol stays
+  four-phase). trace38 now measures what it would remove:
+  - 47-76 % of each iteration on varshift / quadrec / countloop is handshake;
+  - the 10 one-cycle-per-iteration kernels are the whole remaining gap (geomean 1.375).
+  - A four-phase semi- or fully-decoupled latch controller (Furber & Day) would take the return to zero off the
+    iteration without a two-phase rewrite. It would be new cells beside the frozen cells/rtl, with a routed-GLS check.
+  - Question: may research build ONE such cell as an opt-in prototype on varshift's body stage? Prediction from
+    trace38: -10 to -18 % per iteration. If yes, it would be prototyped with a written prediction and the
+    slow / fast-corner GLS that CLAUDE.md requires. Until the owner answers, nothing is started.
