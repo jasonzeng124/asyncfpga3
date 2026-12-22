@@ -5824,3 +5824,7 @@ toolchain.sh ok (6e5d224472232d5d). Limit: 4 helpers until 23:00 UTC 12-23 (PROG
   (worktrees /tmp/bot/t270/rb1, rb2) for the seed 2-4 sdf tie. REPORT T270 section opened (INTERIM).
 - For the sweep: the flow ships GLS-trimmed lines (AUTO_TRIM=1 in so_ab's env; result "trims=3"): test inputs set line
   length, against the owner's 22:38 principle. Check that sweepA lists it.
+### progress 23:1x
+- Item 4 (mine, partial): the six re-cut chain patches apply in order at research 08a7630309 (audit/t270/chain/).
+  Added lines read 20 env vars; DYN38_STOP (default 1, dg_task sets 0), GENSIM_DUMP_OPT, PS_* monitors etc. need a
+  knob review -> a helper for items 4 + 5 when a slot frees. Rebuilds nested_loop s3 / single_loop s4 running.
