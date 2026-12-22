@@ -4,7 +4,7 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
-## Owner, 2026-12-22 22:25 UTC: switch to the compiled simulator NOW; the bar's checks go on beside it
+## Owner, 2026-12-22 22:12 UTC: switch to the compiled simulator NOW; the bar's checks go on beside it
 
 His words: **"also, i think its ok to use compiled simulator right now while we verify the rest of the correctness"**.
 This replaces the rule that the switch waits for the bar (21:20 section, 12-21; held/README's "no generator change
