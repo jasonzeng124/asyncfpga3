@@ -21540,3 +21540,27 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
     row for row.
   - job_dyn.sh was only syntax-checked. dyn38 (tree-id checked) is untouched; route_id.sh is in dyn38c.
   - val_dyn_pr2 (running) has its own checkout; nothing waiting uses these savers.
+
+### progress 15:51 (fofall delivered: fork-output links get the fast fall; part A A/B prepared (192 tasks), NOT filed until gendyn_a / v are submitted; part B moot (ffm not adopted))
+- Helper **fofall** finished; its deliverables are committed in research/data/fofall/ (README, fofall.patch, census,
+  body, tasks, fof_judge.py, request drafts in requests_NOT_FILED/). The patch applies at HEAD.
+  - Census: the change gives every fork-output link RFAST and nothing else. 66 inputs change at HEAD; with the knob at
+    0 the emitter equals HEAD's on 129 / 129. bdc tests pass, and the new test fails on an unpatched emitter.
+  - The runaway (tripfuse arm B's 402-element merge link) was a lap the v29 lap cut now removes. On v30's 186 routes
+    that link is always 2 elements. fof_judge.py screens for it, and its negative control flags arm B's case.
+  - Rule F: no violation on any pilot route in either band.
+  - Pilots, one seed, local, nextpnr 8eb763d9512916cd, against v30's shipped builds:
+    - collatz64 s2 x2: 1.012.
+    - fibcall s1 x2: 0.910 (P 0.860).
+    - collatz64 p8, fibcall u4 and twoloops are still running locally (queue4.sh, report ~19-20 UTC). The helper's
+      worktree stays until then.
+- **Filing:**
+  - Part A (no memory port) = fofall_a1 (128 tasks, time 360) + fofall_a2 (64, time 720); ~420 task-h upper.
+  - Part B (memory kernels, 232 tasks) needs ffm in the checkout. ffm is NOT adopted, so part B is moot unless a
+    re-test after pmarker's fix adopts it.
+  - Part A is held until gendyn_a (151) and gendyn_v (75) are submitted. "fofall_*" sorts before "gendyn_*", and 128
+    tasks would fit the room gendyn_a is waiting for, delaying the generator bar's Dynamatic side (owner priority).
+- For landing (not now): fofall.patch keeps BDC_FORK_OUT_FASTFALL as a knob defaulting on. Owner: no knobs. At
+  landing it goes, and old specs of the changed kernels stop rebuilding, as with ifconv.
+- The judge should also apply firffm's P-level screen (scan_pjumps.sh's rule). twoloops / branchloop are the
+  exposed kernels.
