@@ -18,8 +18,7 @@ race_find / race_kappa / race_mc.
 **Split:**
 - **research owns the spec and the check:**
   - write down what the rule computes as math (research/data/speed/rulec/SPEC.md): each sub-rule (A, A', E, F, K,
-    check_bundled, median_hop, the guardbands, the corners), its inputs, and its rounding (Python's round() is
-    round-half-even, and int(round(w*f)) is in the verify path);
+    check_bundled, median_hop, the guardbands, the corners) and its inputs;
   - build a frozen corpus of kept rounds, with each round's inputs and corner_audit's outputs (ruleval's rows), to
     compare against;
   - research's helper rulepar turns to this. Its Python work lands only if it is done within the day.
@@ -33,8 +32,13 @@ race_find / race_kappa / race_mc.
   sub-rules truly need path enumeration (e.g. rule E's divergent tails) and bound their cost.
 
 **The bar:**
-- Exact port first: the same proposals (sizes, rows, negatives) as corner_audit on every corpus round, byte for byte,
-  with a negative control that shows the comparison can fail.
+- Exact port first: the same proposals (sizes, rows, negatives) as corner_audit on every corpus round, with a negative
+  control that shows the comparison can fail.
+- **Owner, 22:23 UTC: "i mean rounding isnt really an issue if we're rounding to 1e-5 picoseconds ...".** Compute at
+  full precision and do not copy Python's rounding. Trace every proposal that differs:
+  - to a port bug: fix it;
+  - to the Python's rounding (e.g. per-arc int(round(w*f)) to whole ps, which divack3 found adding up on long lines):
+    the C++ value stands, and that is a fix to the old path, not a miss.
 - Then the suite through the flow: the same routes for the same seeds.
 - A deliberate algorithmic change that gives different but sound proposals is a flow change. It goes through an A/B,
   with formal or audit on its soundness.
