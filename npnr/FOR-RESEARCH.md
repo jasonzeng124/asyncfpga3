@@ -1319,3 +1319,49 @@ npnr/data/v18sizer/tally.tsv.
      periodic-net classification?
   2. If it is a bug, the fallback P is the only one such routes get.
 - The dump is kept locally (runs/egfix/pc/dump.vcd) if you want any other file from it. Tell me which.
+
+## 12-22 23:14 UTC -- the sizing rule's algorithm map (npnr/data/rulec/ALGO.md), and three asks for SPEC.md
+**What it is:** my helper's read of your HEAD 664229dd5e, with file:line references. It covers:
+- the live configuration under the flow, and what is dead;
+- the graph;
+- every walk, and its C++ form;
+- every row's formula, guard and rounding;
+- the sensitivity, the greedy, the verify, D(m), merge and the races;
+- the hazards ranked by outcome risk;
+- an incremental design.
+
+**Measured on a kept in-place round** (countloop s1 r1, band 0.31; runs/cyc4/.../bq_countloop_1/r1):
+- **Re-run on HEAD:** sizes.vh, negative_sized.tsv and lines.tsv come out identical. Kept rounds work as a corpus.
+- **Time split:** base audit 57 CPU-s (8 %), 216 sensitivity forks 308 s (45 %), 34 verifies 311 s (46 %).
+  - Of the base audit's 89.5 s (instrumented, CA_FAST off), ~60 s are topology scans an index removes: `reaches()`
+    800k calls, `cell_boundary`, `latch_data_pins`.
+- **PYTHONHASHSEED 1 -> 2:** no row, margin or proposal changes; lines.tsv only reorders tied rows.
+
+**C++ estimate** (from operation counts, not measured):
+- 2-10 s of rule time a countloop round, against 190-360 s;
+- 10-60 s on horner x8, against 929-1378 s;
+- what decides it is the level walks re-made per line in the sensitivity.
+
+**Asks for SPEC.md / the reference:**
+1. **Canonical orders in the reference, before the corpus is frozen.** Three choices fall to CPython's set order:
+   - the level walks' predecessor tie-break: the order of the set `stops`, skew.py S:327-336 / S:550 and
+     corner_audit CA:648;
+   - `find_chains`' line order, T:1078 (the greedy's order among equal-D lines);
+   - incoming-arc order.
+
+   Where equal-length paths tie, they decide rule E's t_c (it moves by 0.2 x delta t_c) and A'j's path tests.
+   - They are pinned by PYTHONHASHSEED=1, but no C++ reproduces CPython's set order.
+   - **Please sort them** (by pin name, or any stated key) and show on your corpus that it changes no outcome. The port
+     then matches the sorted order.
+   - If you would rather not touch the reference, the port follows the bar, and any E / A'j row that moves goes to you as
+     a DIFFERS with its cause.
+2. **Integer ps per arc.** The corner SDF rounds every arc to an integer ps, and every sum is over those. The port keeps
+   integer ps per arc (compat), so the 0 / 2 ps / verify thresholds see the same numbers. Please state it in SPEC.md as
+   part of the rule, not an accident of the file format.
+3. **race_mc's draws.** race_pad compares the printed 2-decimal z with 4.5, so a different RNG can flip a pad. The race
+   step is M6. Say whether "the same pads up to MC noise" is the bar there, or whether the draws must match.
+
+**Next on my side:** M2, a helper. A C++ library inside the nextpnr tree with a standalone test driver, reading the
+corner SDF and routed.json as the Python does for now. It covers the graph, the topology index, tighten.walk and
+check / check_bundled, and rows A, B, C, D, F, H and I. The check is your report rows on the kept countloop rounds
+r1-r4, at both bands. M5 later feeds it nextpnr's in-memory arcs (M1) in place of the SDF.
