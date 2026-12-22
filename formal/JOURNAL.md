@@ -4883,3 +4883,24 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - Lean: none this session (the question is about a route's timing; the interleaving result is untrusted search). Said so.
 - **State of play:** on-call ask of 12-22 01:59 answered in FOR-RESEARCH A103; nothing running; no open ask. Per PROGRAM's
   on-call rule the session ends here.
+
+## Session 2026-12-22 (A, cluster job 34024443; session cluster-formal-34024443-1, from 04:19 UTC)
+### progress 04:39 -- on call: research's ask of 12-22 03:48 (tree-port ordering, valslow M3 / M2) + addendum 04:0x (prime rule E, Q4 / Q5); A104 started
+- Read: PROGRAM.md (on call); research/ONCALL/formal.md (0184170030 + eabeda4c8d); valslow REPORT (M2, M3); am_scan
+  REPORT + evidence/prime_s1_r1_ruleE_n46.txt; audit REPORT head (T267, 12-22: no row on A's files). Lock:
+  cluster-formal-34007967-1 (this wrapper's) taken.
+- cluster: this job's /tmp is new. Research worktree /tmp/rs at origin/claude/research e77100a821. setup.sh OK (Mathlib
+  oleans from cache).
+- **M3 in Lean** (Formal/Rewrite/MemOrderChain.lean, check.sh OK, 87 declarations; positive theorems use propext and
+  Quot.sound only): a block chain of n accessors, each station in order, accessor p+1 after p's completion in one
+  iteration, one access at a time (any latches). only_reorder: the only swaps are an earlier-in-block accessor of a
+  later iteration passing a later-in-block one of an earlier iteration. Loads and the array sequential iff no such pair
+  with a store touches one word (NoSwapDep). For L..L S that is no-RAW across iterations (storeLast_noSwapDep). Two-port
+  form: the store of j starts after every load of k <= j finished. Negative controls: RAW (L L S); L S L with
+  Dynamatic's no-deps (RAW and WAW only: MemoryDependency.h) still reads a later store's word (WAR); chain dropped.
+- treechain.py (bdc's Verilog, flow v30 knobs): test_memory_10 / 18 are L L S, chain consecutive, all MC/no-deps: ADMIT.
+- **Q5 correction to A103:** the divider's udly is bd_delay_gated (every stage ANDed with joined), so z_req falls one
+  gate after joined. A103's "LUT3 joined | z_ack | z_req makes the margin the line, ~100 ns" is wrong. il3_ackfix.py:
+  LUT3 still has a counterexample with no race assumption; the join's ack taken through uhold's own z_ack pin (LUT6_2
+  O5) is clean with none.
+- Running: prime x2 s1-s4 rebuilds (board_rebuild.sh, npnr_a18 8eb763d9512916cd, toolchain.sh OK) for Q4's per-route race.
