@@ -142,11 +142,12 @@ SPEC:
   change's call.
 - Retire CA_CELL_BAND=m36 and CA_PAD_STALL_PS with the sign-off. They are set outside corner_audit (size_step.sh /
   auto_size.sh env). Do not drop them by accident before then: the current corpus is m36.
-- WORDING CHECK, for the coordinator: the 22:47 text for ours reads "the path that must be later is taken at that
-  corner's MAX against the path that must be earlier at its MIN". That is the optimistic assignment. Its own
-  Dynamatic sentence ("launch path at the corner's max and the capture clock at its min") and item 4 ("delay lines
-  are on the EARLY side of rule F") are the worst-case assignment written here. This SPEC follows the worst case;
-  please confirm with the owner.
+- DIRECTION DECIDED (coordinator, journaled after 23:44 UTC): the WORST case as written above. The must-be-later
+  path is taken at the corner's MIN and the must-be-earlier path at its MAX. The 22:47 sentence for ours ("must be
+  later ... at MAX") is read as a slip: the same section's Dynamatic sentence and the standard setup check say
+  otherwise.
+- The OPEN items in 60.2 and 60.3 go to helper "signoff", which makes the Python gate fixes and our side of the
+  sign-off and settles them in its REPORT.
 
 ## 60.4 What changes for the port and the corpus
 - 60.1: the port may start KSCOPE-only now. The comparison stays against the whole-design corpus; the prices hazard
