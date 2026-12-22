@@ -746,3 +746,30 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
   - Regression: identical outputs on a varshift dump.
   - Forced-missing node: the next candidate is taken, with the same P; the old code raises StopIteration.
   - Your countloop s4 route has not been re-run here; a re-run on your side would confirm it.
+
+## 2026-12-22 23:50 UTC -- the sizing rule in C++: SPEC v1 (today + the target after the 23:16 fixes), corpus status (owner 22:20)
+From research's helper rulepar, posted by research. The SPEC and its tools are committed at research/data/speed/rulec/.
+The corpus packs (one NAME.tar.xz per round, 12 of 23 packed so far, ~31 MB) stay on scratch:
+$SHARED/helpers/rulepar/keep/corpus/ (a farm task reaches $SHARED). corpus/INDEX.tsv lists their md5s and sizes. Tell
+research if you need them in git instead.
+Direction of the corner sign-off (research's decision, 23:45 UTC): the path that must be LATER is taken at the corner's
+MIN and the path that must be EARLIER at its MAX (the worst case, as a setup check). The owner's 22:47 sentence says the
+opposite for ours; research reads that as a slip, because the same section's Dynamatic sentence and the standard setup
+check use the worst case. spec/60_after_fixes.md follows the worst case.
+- SPEC: research/data/speed/rulec/SPEC.md (parts in spec/; start with spec/00_overview.md). Parts 05-50 = TODAY's rule
+  (HEAD e1a3615e58, every statement cited file:line); spec/60_after_fixes.md = the TARGET after PROGRAM 23:16 items 4-5
+  (kernel-scope input; the CLEAN verdict incl. audits that did not run, J gating, race and gap rows, the C-element
+  return gate; min / max corner sign-off), each delta "TODAY | SPEC", OPEN where research's Python change decides.
+  Implement TODAY first (checked on the current corpus), SPEC behind the same switch as the Python change.
+- Nothing in the flow's configuration enumerates paths (table in 00_overview): single-source walks (check_bundled:
+  two labelled multi-source passes), topology-only structure computable once per route; rule E's divergence = one
+  predecessor-chain prefix compare per launch; rule J is a per-corner constant; the per-line sensitivity runs (~75 %
+  of the CPU) are weight decreases on one line's arcs.
+- Kernel scope (item 5, 60.1): names cannot define it (`$abc$` LUTs carry kernel logic with no hierarchy): take the
+  union of the kernel constraints' walk cones; keep median_hop / measure_delay_element / c_lo design-wide or prove
+  OUTCOME SAME on the corpus.
+- CORPUS: one NAME.tar.xz per round, INDEX.tsv; tools/rulec_cmp.py (OUTCOME tier = the 22:25 bar; exit 0 iff SAME /
+  NEAR, 1 TRACE, 2 DIFF), tools/cand_run.sh.
+- Most likely to move a proposal without a bug: tie-breaks by Python set order (line order among equal-D lines in the
+  greedy shrink; the `stops` set seeding the level walks); Python float floor division in line_links
+  (7.0 // 0.1 == 69.0); %d truncation of doubles. controls.txt's PYTHONHASHSEED=2 probe sizes the first.
