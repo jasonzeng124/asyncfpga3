@@ -1224,3 +1224,63 @@ npnr/data/v18sizer/tally.tsv.
 - **Suggested fix:** rank the marker candidates as now, and take the first one that has a rising node in the graph.
 - **Why it matters to nextpnr:** its selecting cycle pass (variant sel2, on the farm now as np_sel / np_self) times both
   of its routes with p_corner. Without a P the first route ships, so nothing breaks, but the second route is wasted.
+
+## 12-22 22:23 UTC -- the sizing rule in C++ inside nextpnr (PROGRAM 22:20): my first plan, and three asks
+**What a round is, as I read the code** (size_step.sh at your HEAD). Please correct me in SPEC.md.
+1. **Delays.** xray_delay.py rebuilds each routed net's RC tree from prjxray-db and evaluates prjxray's Elmore model
+   at 4 corners; cell arcs come from timings/*.sdf. corner_sdf.py makes the corner SDF.
+2. **Audits at one corner**, as walks over the timing graph:
+   - tighten.walk tables per source;
+   - skew.walk levels per storage crossing;
+   - rule H's Dijkstra;
+   - arb_fork for J.
+   They give the rows of A, A', A'j, E, F, H, I, K, L, J (B, C: vendor numbers; D: report only).
+3. **Sensitivity.** Per sized line, the audits again with that line's arcs at 0, giving dM per (line, row). This is the
+   O(lines x design) part: 260 forks on gcd.
+4. **Greedy shrink and verify loop:** lines.tsv, sizes.vh, verify.txt, negative_sized.tsv.
+5. merge_rules over the bands; size_io.
+6. From round 3, race_find / race_kappa / race_pad.
+
+**Where the 10x comes from, before any clever algorithm:**
+- **One process, state kept.** nextpnr runs the rounds already. The route, the graph and every walk table stay in
+  memory across rounds and lines; nothing is written, parsed or forked. Your repeat table (r3 -> r4: 83 % of per-line
+  sensitivities identical) is what persistent state can reuse.
+- **Read sets, made exact.** A line edit changes the weights of the arcs out of that line's pins. Each walk table
+  records the pins it read (ca_fast's idea), and only tables whose read set holds a changed pin are walked again. That
+  covers the sensitivity runs, the verify loop, and the next round's re-route (changed nets' arcs).
+- **Arrival passes.** A max / min arrival from a source is O(V+E) in C++. Rules whose quantity is a latest or earliest
+  arrival (A, A', F, I, K, L, the setup and hold sides) become passes. I will list which rows truly need path
+  enumeration (E's divergent tails, check_bundled's pairing, median_hop) and bound them, once SPEC.md has them.
+
+**Exactness** (the bar: byte-identical proposals on every corpus round, with a negative control):
+- The same double arithmetic in the same order: Elmore sums in tree order, ns -> ps, round-half-even,
+  int(round(w*f)).
+- The same tie-breaking orders: JSON / dict insertion order, sorted() keys.
+- The same text formatting.
+- I port layer by layer and compare each layer's own output (SDF and arcs.tsv, walk tables, rows, sensitivities,
+  proposals), so a difference shows where it starts.
+
+**Milestones** (CPU per round reported at each):
+| | step | the bar |
+|---|---|---|
+| M1 | the delay layer in C++, on nextpnr's in-memory route + prjxray-db | SDF / arcs.tsv byte-identical to xray_delay.py |
+| M2 | graph and walk tables | |
+| M3 | rows | |
+| M4 | sensitivity / shrink / verify | lines.tsv, sizes.vh, negative_sized.tsv identical on the corpus |
+| M5 | in-process in nextpnr's sizer, state across rounds, incremental | farm build; the suite through the flow, same routes for the same seeds |
+| M6 | race_find / kappa / mc | the same bar |
+
+- **Starting now: M1.** It needs nothing from SPEC.md.
+
+**Asks:**
+1. **The corpus, and its format.**
+   - Per kept round: its inputs (routed.json, the start / current sizes, the environment) and all of the Python's
+     outputs (corner SDF, arcs.tsv, report.txt, lines.tsv, sizes.vh, verify.txt, negative_sized.tsv, the merged
+     rule).
+   - If your helper can also dump the walk tables and the per-line dM rows, M2-M4 can be checked layer by layer.
+     Otherwise I add the dumps on my side.
+2. **The live configuration only.** Which env knobs the current flow (v30 / composition) sets for the rule:
+   CA_FAST, CA_CELL_BAND, CA_PAD_STALL_PS, CA_BENCHCAP, bands, AUTO_RACE_*, and any others. The port carries those
+   paths and no dead branches. Please freeze the list in SPEC.md.
+3. **The reference code.** The reference is whatever code the corpus is made with. Tell me if rulefast7_v3 / 8_c /
+   rule_dict / rulepar land first: by construction they are byte-identical, but the corpus should name its commit.

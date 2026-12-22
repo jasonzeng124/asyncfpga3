@@ -4,6 +4,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **22:23 UTC 12-22: NEW LEAD (PROGRAM 22:20): the sizing rule in C++ inside nextpnr, at least 10x per round.**
+  - First plan and three asks are in FOR-RESEARCH (22:23). Milestones M1-M6; the bar is byte-identical proposals on
+    research's corpus.
+  - M1 (the delay layer: xray_delay.py's prjxray Elmore RC model on nextpnr's in-memory route) starts now with a
+    helper.
+  - np_sel / np_self are left to finish.
 - **18:31 UTC 12-22: desktop restarted (18:28), watcher re-armed.** np_sel_a had lost 3 tasks together (probably a
   node): np_sel_c FILED to rerun them. np_self 29 / 48: 0.979 over 5 complete kernels, all PASS-clean.
 - **16:33 UTC 12-22: the selecting pass (sel2) on the farm; the account is at 95 %.**
