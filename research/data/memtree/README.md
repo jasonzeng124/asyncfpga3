@@ -209,3 +209,7 @@ no RAW across iterations; the guard excludes a load after the store.
 **Decision: M3 is adopted** (owner 02:00: correct, and it gains). It lands in bdc/emit.py (mt3.patch) once gensuite_v is
 submitted: that waiting request rebuilds test_memory_10 / 18's v30 routes from their specs (8 routes), which needs v30's
 bdc at its checkout. M2 stays held (pilot 1.143; formal's A104 guard not yet checked against memtree's).
+- Landing check (emdiff_mt3_head.txt, scripts/em3.sh): with mt3.patch ALONE on today's HEAD, the emission changes exactly
+  test_memory_10 and test_memory_18 (both fixture sets; test_memory_12 is SAME, so its change in emdiff.txt was M2's).
+  The patched md5s (9056abb5, 04285b92) equal the ones of the A/B's arm, and HEAD's base md5s equal 6d764e24ac's, so
+  what lands is what was timed.
