@@ -4,6 +4,9 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **08:47 UTC 12-22: np_cwf final: 0.997** over 12 kernels, 48 / 48 PASS-clean.
+  - Fixed weights do nothing in the full flow (prediction 0.97-1.00 held, at its top).
+  - Waiting: np_build_sel2 (queued), np_cwv_b (1 task).
 - **08:08 UTC 12-22: sel2 built and tested** (the review's 6 findings fixed; patch sel2 839ff0f52607c14f, tc/sel2
   3a9fabc4ffbf6eaa).
   - A provoked pass-2 crash ships pass 1, the budget check works, cyc/ is 456 KB per build, countloop s1 is unchanged

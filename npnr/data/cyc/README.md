@@ -349,3 +349,12 @@ Keep, per pair, the route whose P (p_corner worst, which nextpnr's cycle step al
   - other kernels, and the farm.
 - **Filed: np_build_sel2.** np_sel_a follows when it is READY, with its farm sha; then np_sel_b, then np_self. The
   drafts now name tc/sel2.
+
+## np_cwf final, the full v29 flow with fixed cycle weights (08:47 UTC 12-22; score_cwf.txt)
+- **Result:** 48 / 48 tasks, all PASS-clean. comp_ab geomean new/v29 **0.997** over 12 kernels.
+  - Gains: varshift 0.930, countloop 0.978, horner 0.979, collatz / sqrtsub 0.983.
+  - Losses: lfsrfind 1.061 (its form changed on 1 seed), xorshift 1.024, twoloops 1.023.
+- **Prediction** 0.97-1.00, all PASS-clean: held, at the top of the range. The partial 1.010 (6 kernels) moved to 0.997
+  as the rest came in, so the earlier note "outside the prediction" was a partial reading.
+- **Reading:** as in the fixed-spec pairs, fixed weights do nothing suite-wide. Weights taken from one spec route also
+  land on routes they were not measured on. The selecting pass (np_self) is the version that can gain in the flow.
