@@ -20091,3 +20091,13 @@ Toolchain: patches 0d42657914fc25d3, image nextpnr 6e5d224472232d5d (cells/verif
 - Results: SAME | DIFFERS (fails the bar) | NO-CHECK (a coverage gap, listed). Any DIFFERENT stops the landing.
 ### progress 00:48 (speed item: generated simulator stage 2 -- **RAMB18, memory kernels and the runt monitor covered; binary_search s1's full judge byte-identical to vvp at ~94x** (3.9 s vs 360 s); DSP48E1 and Dynamatic's host bench next (stage 3, report due by 04:45 UTC))
 - Details: research/data/speed/gen/README.md 'Stage 2'. The RAM and LUT-metastability negative controls ran on edited netlists, with logs equal to vvp's on the same edits.
+### progress 00:51 (speed item: **the unseen share is found** (helper; research/data/speed/unseen/): **74 % of it is corner_audit's own forked children, 21 % race_mc.py once per race**; interpreter start-up < 1 %. So the rule is ~50-67 % of trip / u8b task CPU, not the 15-34 % the phase tables show)
+- Traced: u8b_v30/18, run locally as on the farm under an LD_PRELOAD process logger (no ptrace here). It saw 0.981 of
+  the task's child CPU. The result line is byte-identical to the farm's.
+- Exact, measured on one input: race_find in-process with 2 workers (load arcs / routed.json once, run each race):
+  identical race.txt and 80 spec files; CPU -21.5 %; ~-16 % of task 18's wall; 1-5 % of campaign core-hours. Needs the
+  every-kernel check before it lands.
+- phase_prof.py undercounts the rule (its forks land in 'unseen') and double-counts at the end; proto/phase_prof2.py fixes
+  both. Not adopted.
+- So the levers, by size: the simulator (generated: ~44-94x on its two routes; CVC ~10x); the rule (v3 0.684 of its CPU,
+  ruleval_v3 checking; reuse across rounds next); race_find in-process (~2-5 %).
