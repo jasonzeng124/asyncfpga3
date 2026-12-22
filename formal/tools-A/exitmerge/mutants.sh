@@ -4,6 +4,7 @@
 #   exit  : FE_EXITMERGE_NEG=exit (research's: X / the selects take the OTHER exit's branch / value)
 #   nexti : FE_EXITMERGE_NEG=nexti (research's: at the E1 exit, the induction phi %i read as the update %in)
 #   pol   : the merged branch's exit constant inverted (go = select f, c, true for binary_search's polarity)
+#   cpswap: (v2, A110; run with INJECT=1) the first two same-typed one-entry phis of T read each other's value
 #   andp  : NOT a must-fail control: the select replaced by LLVM's poison-propagating and / or (exact on defined bits,
 #           UB in LLVM when %c is poison on the E1 trip); whether -O2 then miscompiles is an observation
 set -u
@@ -23,6 +24,19 @@ new = '''        nf = go + ".nf"
         nh = hins[:-1] + tbody + sel + ['''
 assert old in s
 open(sys.argv[2], "w").write(s.replace(old, new))
+PY
+python3 - "$SRC" "$OD/py/cpswap.py" <<'PY'
+import sys
+s = open(sys.argv[1]).read()
+old = "            rc = {k: res(k) for k in copies}\n"
+new = old + """            _ks = [defname(l) for l in tphis]
+            for _a, _b in zip(_ks, _ks[1:]):
+                if phi_type(allins[_a]) == phi_type(allins[_b]):
+                    rc[_a], rc[_b] = rc[_b], rc[_a]
+                    break
+"""
+if old in s:                                  # v2 only (v1 has no copies)
+    open(sys.argv[2], "w").write(s.replace(old, new))
 PY
 cmp -s "$SRC" "$OD/py/pol.py" && { echo "pol mutant not made"; exit 2; }
 for m in ${MUTS:-exit nexti pol andp}; do
