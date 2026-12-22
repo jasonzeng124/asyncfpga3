@@ -91,6 +91,16 @@ points in the ~15.5 h to **17:00 UTC 12-22**, about 3 points an hour for the who
 - ~30 tool calls an hour;
 - the main session waits while a helper runs.
 
+**Steer, 04:10 UTC (afpga session): slow down to about half.** The account went from 52 % to 64 % in 2.25 h, about
+5 points an hour, with you at about 5 an hour of that. At that pace it reaches 100 % near 11:00 UTC, while the owner is
+asleep. Then every project stops until he wakes and resets it, which he does not want. The aim is ~100 % near 17:00 UTC,
+about 2.8 points an hour for the whole account. So from now on run **about 4 helpers**, not 10:
+- let the running ones finish their current brief;
+- start new ones only while fewer than 4 run;
+- the main line keeps going.
+
+The next steer comes at ~09:10 UTC.
+
 Run **up to 10 helpers at once**, each on a separate head with a clear result to bring back. Look at `cnc usage` about
 once an hour and steer toward ~100 % at 17:00 UTC (more helpers if behind, fewer if well ahead). These still hold:
 - spend it on results, not on activity;
