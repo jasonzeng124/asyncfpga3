@@ -4939,3 +4939,19 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   with both halves, 6463 shared nets, every one on the same pin in both cells.
 - Running: if_loop_3 and prime x2 s1-s4 rebuilt with divack.patch (spec sizes, board_rebuild.sh, npnr_a18
   8eb763d9512916cd) for the routed uhold pair and the cut.
+### progress 05:58 -- A105 PORT DONE: interleaving model of the arbitrated port's root (portdone_model.py) and the pd1 route's timing orders (portdone_route.py)
+- Model (untrusted search; tools-A/portdone/, runs in portdone_runs.out): root bd_arbiter from its INITs (trusted:
+  direct internal reads), two LOAD stations as emitted (udone C(A, ~z_ack), claim drops at done, ucapen), the draft's
+  uportdone / uhphase from their INITs, bd_mem's lines, payload selects, DOADO; every wire branch the question turns on
+  an element. Main run (obligation: hand over only at rest; timing set DSETUP / HOLD / DCO / CAP / FB / HP / UCAP):
+  42922 states, clean, live. Each timing assumption dropped fails with its own property. The draft's =neg fails.
+- Obligations: research's stated one (h_req only while R0, m_ack low; claims only while h_req low) FAILS for the draft
+  (a claim right after h_req falls, while the host's m_ack is high: k_ack = C(R0, m_ack) rises with no edge, a stale
+  kernel ack) and for today's port too (m_req never falls: no edge; stale h_ack). With "each side waits for the other's
+  ack to fall": today clean (with its own two host-side forks RT_HQ / RT_MHH); the draft needs RT_MFORK (m_ack's branches
+  into uportdone and uhphase) for the kernel and RT_HQ only for the host's ack. Formal's alternative pda (uportdone reads
+  today's A0 = m_ack & ~hphase) needs exactly today's set.
+- pd1 route (portlap's 3432e17f): ram_clk high >= 4158 / low >= 3815 ps at FAST_MIN (proxy 1288 = half DS187's 388.20 MHz
+  period; DS187 v1.21 has no BRAM pulse-width row), hold >= +575 ps guarded (DI, HOLD 667), next DOADO after any
+  station's done >= 5.3 ns at FAST_MIN.
+- Q6 tools in tools-A/divack/ (lutpair_pins.py; rebuild8.sh). The 8 patched rebuilds are still routing (from 05:29).
