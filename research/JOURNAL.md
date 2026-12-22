@@ -21854,3 +21854,14 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - Helper note: exitwide once read a process's /proc/PID/environ into `grep -c >/dev/null`. Nothing was printed or
   stored, and it did not repeat it. Later helper briefs will forbid reading /proc/*/environ in so many words (the
   common brief already does).
+
+### progress 18:41
+- suitejoin.patch no longer applies (cache_v11.tsv; ifconv and storeonly have landed since). Helper **joinrecut** was
+  launched, due 21:30, to:
+  - re-cut it at HEAD and check it against the x8 landing in both orders;
+  - re-run emitcheck, listcheck and the assembler self-test with their negative controls;
+  - say what the join changes for each waiting or held request and for v32's tools.
+  The join itself still waits for prime's Dynamatic rows (val_dyn_pr2 s3 / s4, val_dyn_pr3 s2) and the recorded
+  held-out table.
+- Helpers running: pmarker (20:00), u8board (21:00), joinrecut (21:30). exitwide and solanding are done; their worktrees
+  have been removed.
