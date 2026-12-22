@@ -8,9 +8,9 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
 
 Evidence under audit/t270/ (so/: mine; sweepA/, sweepB/, a110/, divack3/: helpers' work, checked by me before it goes in a row).
 
-**Status (INTERIM, 2026-12-22 23:2x UTC).** Items 1 (A110) and 2 (storeonly) answered below: no REFUTED row; 1f
+**Status (INTERIM, 2026-12-22 23:1x UTC).** Items 1 (A110) and 2 (storeonly) answered below: no REFUTED row; 1f
 OVERSTATED as a complete acceptance test (it is necessary, and the census adds what it lacks). Items 0 and 3 are running
-on helpers; items 4 + 5 on a helper since 23:2x (my apply check of the chain at 08a7630309: audit/t270/chain/).
+on helpers; items 4 + 5 on a helper since 23:1x (my apply check of the chain at 08a7630309: audit/t270/chain/).
 
 | # | claim / question | verdict | evidence / note |
 |---|---|---|---|
