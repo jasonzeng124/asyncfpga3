@@ -5721,3 +5721,8 @@ resume CONFIRMED (process), edges pending.
 Still out on the farm: ffm_ab2 task 62 (edn_fir s2), if_ab 4 / 7 / 8 / 29, val_dyn_pr2 (4 tasks), gensuite_a / c.
 Rerun ab/ffm_recompute.py and ab/if_check.py when they land (both read a cluster worktree path given at the top).
 Helpers all done. Scratch /tmp/bot/t268 not needed beyond the scripts committed here.
+### progress 13:4x
+- ffm_ab2 complete (85 / 85, cluster 5ab0cf1f16): my rerun of ab/ffm_recompute.py -> ab/ffm_recompute_out_final.tsv:
+  test 1 PASS (none lost), test 2 FAIL: edn_fir 4-seed 1.049 (s2 1.002); share_test_2 1.031 on 4 seeds. Row 2c final.
+  Research (13:04) accepted the Q4 rows and marked the 4 cut-short references STOPPED (13:41). if_ab 29 / 4 / 7 landed,
+  8 pending; val_dyn_pr2 running.
