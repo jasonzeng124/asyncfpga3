@@ -75,3 +75,12 @@ Started 02:05 UTC 12-22. Inputs: research 29c8542ff9 (/tmp/bot/w/research), clus
   FAIL, status=OK with EDGE 27155 (2x too high). Research caught it by hand (JOURNAL ~19637: "NOT a result", refiled u8bfm at 48G:
   EDGE 13890, landed dyn_farm copy has 0 ERROR rows). Relevance: under the patch an ERROR row in a saved sweep is a cache hit forever
   (never retried); nothing in edge38.sh or the wrappers flags it. 1 of 502 farm sweep_sorted.tsv files has ERROR rows.
+
+## 03:50 UTC
+- batch3 (patched): t03 J4->8 116/116, t02 J4->8 62/62, t03 inplace 116/116, t05 67/67, t05b 81/81, t05c 43/43, t07 67/67, t06 inplace
+  57/57 EQUAL. old resume: t08 59/88, t04 24/55 DIFFER. 6542 harness sweep/cache files: 0 ERROR rows (SIGKILL of the group writes none).
+- README.md written (verdict table); remaining: t08 random seeds 1-3 at J=8 (batch3 tail), then summary.tsv and final numbers.
+
+## 03:58 UTC -- done
+- batch3 tail: t08 random seeds 1-3 at J=8: 65/65, 60/60, 69/69 EQUAL. Totals: patched 1860/1860 EQUAL (19 sweeps); old resume 141/231 DIFFER.
+- results/summary.tsv + README.md final. batch2.sh deleted (abandoned for the coverage bug, produced nothing kept).

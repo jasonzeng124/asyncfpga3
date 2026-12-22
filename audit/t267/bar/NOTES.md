@@ -178,3 +178,13 @@ Scratch /tmp/bot/t267/bar/. Deliverables here.
 - research cmp_trace.py reads only `wire` vars, so gsplit's regs are silently out of its comparison on our side.
 - 03:29 UTC: second our-side route started, countloop s1 v28 (tfedge_v28/17): FIRST_FAIL d4 is an X run with CLEAN
   status strings (19 X characters in its BENCHRES lines), i.e. one gen must print rather than refuse.
+
+## 03:45 a gen negative control at our EDGE rung (d3 m0), what each comparison level sees
+- perturb.py on d3's table (structure hash kept, same binary): +300/+1000/+3000 ps on the 40 busiest ICBUF wires: no
+  BENCHRES change at all (lengthening wires the bundled data does not race against). Setting one wire's delay to 1 ps,
+  141 wires with D > 300 ps tried: 3 change BENCHRES --
+  w3702 (463 -> 1 ps): verdict "PASS 10/10 cycles 896" (vvp 898), 1 BENCHRES line differs;
+  w2 (377 -> 1) and w12 (433 -> 1): verdict line IDENTICAL ("PASS 10/10 cycles 898"), all 10 BENCHRES lines differ
+  (only the t= stamps differ: every one 376 ps earlier for w2).
+- => a verdict-line-only comparison (GS_LADDER=1 below ship) misses delay errors that the BENCHRES comparison catches;
+  none of these single-wire errors moved the edge rung's verdict. Files: /tmp/bot/t267/bar/ours/judge/negctl/.

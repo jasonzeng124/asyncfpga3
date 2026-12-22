@@ -4,7 +4,7 @@
 # the default, or "-faithful"), then the run with bench_gate.sh's plusargs; run.log beside vvp's in
 # $OJ/RUNG_mMETA/gen$MODE/.  Prints whether run.log is byte-equal to vvp's (gensim's one stderr statistics line dropped).
 set -u
-r=$1; m=$2; tb=$3; md=${4:-}
+r=$1; m=$2; tb=$3; md=${4:-}; K=${K:-lfsrfind}
 OJ=${OJ:-/tmp/bot/t267/bar/ours/judge}; H=${H:-/tmp/bot/t267/bar/H}
 GEN=/tmp/bot/w/research/research/data/speed/gen; PS=$H/cells/gls/ps
 N=$OJ/${r}_m0/meas/env/netlist_split.v; [ -f "$N" ] || N=$OJ/${r}_m$m/meas/env/netlist_split.v
@@ -18,7 +18,7 @@ fi
 mkdir -p "$X"; pa=""; [ "$m" = 0 ] || pa="+META_SEED=$m"
 cd "$X"
 GENSIM_BENCH_SRC=$PS/ps7_bench.v GENSIM_TB_SRC=$PS/tb_ps.v /usr/bin/time -f "%e wall %U user %S sys %M KB" -o time.txt \
-  "$B/gensim" -d "$B/delays.bin" $md +FCLK_PS=12000 +MODE=1 +NRUNS=2 +VECFILE="$H/kernels/lfsrfind/vec.hex" +TBATCH=$tb \
+  "$B/gensim" -d "$B/delays.bin" $md +FCLK_PS=12000 +MODE=1 +NRUNS=2 +VECFILE="$H/kernels/$K/vec.hex" +TBATCH=$tb \
   +TEND=2000000000 $pa > run.log 2>&1
 echo "rc $?" >> time.txt
 grep -v '^gensim: ' run.log > run.cmp; grep -v '^gensim: ' "$V" > vvp.cmp

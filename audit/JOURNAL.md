@@ -5654,3 +5654,7 @@ until 17:00 UTC. Worktrees: /tmp/bot/w/research (29c8542ff9), /tmp/bot/w/cluster
 - gen helper reported (02:5x): real routes value-identical (tm18, Dynamatic fibcall at 12000 / 7000 ps); one semantic
   divergence D1 (RAMB18 clock vs data in the same ps: gen clock-first, vvp data-first; values / verdict can flip in
   synthetic cases; low reach). Checked rt_ext.c:36-42 by hand. REPORT rows T267-3a / 3b.
+### progress 04:0x
+- patch helper reported: resumed = uninterrupted on 1860 / 1860 kill cases (old resume differs 141 / 231); gaps: no
+  route check inside edge38.sh (wrappers' fasm / sdf md5 gate does it on the farm; checked dynedge38_u8ru.sh:38-58), one
+  extra flip run per seeded start, ERROR rows cached forever. REPORT row T267-1f.

@@ -5,7 +5,7 @@
 # Compile once per (engine, rung) as cvc_gate.sh does; run with bench_gate.sh's plusargs; verdict by bench_gate.sh's own
 # python (the committed verdict.py copy); compares the verdict line and the BENCHRES lines with the vvp judge's.
 set -u
-E=$1; r=$2; m=$3; tb=$4
+E=$1; r=$2; m=$3; tb=$4; K=${K:-lfsrfind}
 OJ=${OJ:-/tmp/bot/t267/bar/ours/judge}; H=${H:-/tmp/bot/t267/bar/H}
 CS=/tmp/bot/w/research/research/data/speed/cvc/scripts; CVC=$SHARED/research_tc/cvc_940440a4/cvc64
 case $E in cvch) P=$CS/cvc_prep.py;; cvcn) P=/tmp/bot/t267/bar/snap_cvc/cvc_prep.py;; *) echo "ENGINE?"; exit 2;; esac
@@ -20,7 +20,7 @@ fi
 pa=""; [ "$m" = 0 ] || pa="+META_SEED=$m"
 O=$OJ/rerun/${E}_${r}_m$m; rm -rf "$O"; mkdir -p "$O"
 ( cd "$C" && /usr/bin/time -f "%e wall %U user %S sys %M KB" -o "$O/time.txt" ./cvcsim +FCLK_PS=12000 +MODE=1 +NRUNS=2 \
-    +VECFILE="$H/kernels/lfsrfind/vec.hex" +TBATCH=$tb +TEND=2000000000 $pa > "$O/run.log" 2>&1 )
+    +VECFILE="$H/kernels/$K/vec.hex" +TBATCH=$tb +TEND=2000000000 $pa > "$O/run.log" 2>&1 )
 ( cd "$O" && python3 -I "$CS/verdict.py" "$OJ/../oe/exp.txt" run.log "$(grep -o 'VERDICT: [A-Z_ ]*' "$EV/fid/equiv.txt" | head -1)" "" "" > verdict.txt 2>&1 )
 V=$OJ/${r}_m$m
 ve=no; [ "$(head -1 "$O/verdict.txt")" = "$(head -1 "$V/verdict.txt")" ] && ve=yes

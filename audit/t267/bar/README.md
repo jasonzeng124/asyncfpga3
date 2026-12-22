@@ -63,7 +63,9 @@ Gaps, each with the evidence for it:
    works.** It does not show that the verdict / bench / edge comparison can fail; a control that moves a verdict at the
    edge (as the stage-3 ICBUF +3000 ps did on Dynamatic) belongs in the farm body.
 7. **Local (rows-only) edges -- the x8 storm routes -- are compared on the verdict line only below ship**
-   (GS_LADDER=1: level=verdicts+ship). Those are the routes where pulse handling matters most.
+   (GS_LADDER=1: level=verdicts+ship). Those are the routes where pulse handling matters most. How much a verdict line
+   hides (lfsrfind s1, EDGE rung d3, gen with an edited delay table): one ICBUF set from 377 or 433 ps to 1 ps leaves
+   the verdict line identical ("PASS 10/10 cycles 898") while all 10 BENCHRES lines change (NOTES 03:45).
 8. **No pin of the cell library.** gen_sim.py pins the Dynamatic host file and the runt-monitor template, not prims.v /
    fid_core.vh / tb_ps.v / ps7_bench.v. The validation Dynamatic edges were simulated with cells/gls at 8acc13adfc
    (509229e0), HEAD has 1603 changed lines there; on fibcall s1 the HEAD vvp equals the 8acc13adfc vvp byte for byte on
@@ -151,16 +153,16 @@ rungs the search never builds (made with mkrung.sh) to see where CVC's committed
 - gen: every run vvp judges as PASS is byte-equal to vvp (8 / 8 of the search's PASS runs, both modes). **Every X run
   (d4, d5, d6) is REFUSED** at the first BENCHRES line (rc 4, 0.02 s): documented ("an x in the bench's DONE / HANG
   string merge: the run is refused"), but it is the edge-defining run here. Farm-wide: of 1106 our-side edge tasks
-  with a FIRST_FAIL row, 146 have an X FIRST_FAIL; in 49 of them the reference's status strings are x-merged like this one (gen will refuse),
-  in 97 they are clean DONE / HANG with X fields (gen has to print X digits exactly as vvp: see the countloop check
-  below). gs_task.sh compares none of them (it skips non-PASS*/FAIL* references).
+  with a FIRST_FAIL row, 146 have an X FIRST_FAIL; in 49 of them the reference's status strings are x-merged like
+  this one (the refusal case), in 97 they are clean DONE / HANG with X fields (gen has to print X digits exactly as
+  vvp: the countloop check below). gs_task.sh's 02:2x version skipped all of them; the 02:58 version compares them.
 - CVC committed prep: equal on ship .. d3 (all METAs), then **PASS on d4 and d5 at META 0, 1 and 2 where vvp goes X**:
   its search would stop at EDGE d5 / FIRST_FAIL d6, ratio 0.792 instead of 0.854 -- an OPTIMISTIC edge (on fibcall the
   same bug was pessimistic, +170 ps). Ship-only (cvc_route_task.sh) sees nothing: ship is equal.
 - CVC fixed prep: = vvp on every PASS run; on X runs it prints X differently (`mism_st=x` where vvp prints `X`; the
   x-merged status string `LONG` where vvp prints `@ANE`), so bench_gate.sh's python dies with a different message: the
   verdict line differs, the outcome (not PASS) does not.
-- Net traces (whole run, tb_ps.dut depth 1): ship m0 [0, 36.1 us] and d3 m1 [0, 19.6 us, 2 flip-flop draws inside]:
+- Net traces (whole run, tb_ps.dut depth 1): ship m0 [0, 36.1 us] and d3 m1 [0, 19.6 us] (of 34.1 us; 2 of its 6 flip-flop draws inside):
   vvp = gen -faithful on all 11367 gate-level nets; d4 m0 [0, 2.358 us] (to the refusal; X onset ~199 ns, 5578
   0/1 -> x transitions): equal on the 9534 nets gen emits. 8103 of vvp's 19470 scalar nets are `reg`s of gsplit's
   cycle-level process (the bench harness interior) that gen never traces: on our side a trace check sees none of that
@@ -177,15 +179,22 @@ OURS2
   list of what "works unchanged" -- true for quadrec's ship, but that CVC build moves fibcall s1's Dynamatic edge by
   +170 ps (gap 1). JOURNAL 23:59 ("OSS CVC runs our quadrec s4 x8 ship judge with vvp's verdict ... identical") and the
   journal's choice "CVC continues as an independent cross-check" rest on it; the cross-check in the committed form is
-  wrong at edges. (The CVC helper's uncommitted prep fixes it; its REPORT.md and threeway.txt are consistent with my
-  fixed-prep runs.)
+  wrong at edges, in both directions: +170 ps on fibcall s1 (Dynamatic), and on our lfsrfind s1 it passes d4 and d5
+  where vvp goes X (EDGE d5 instead of d3, ratio 0.792 vs 0.854). (The CVC helper's uncommitted prep fixes both; its
+  REPORT.md and threeway.txt are consistent with my fixed-prep runs.)
 - research/data/speed/gen/README.md, "Checks against vvp: Every top-level net ... identical": holds on fibcall only for
   -faithful or for cell-output nets; the default mode's trace lacks 3604 of 17175 top-level nets (gap 4).
-- Nothing I ran contradicts the generator's verdict / per-call / edge claims on this route; they reproduce, including
-  every failing run near the edge, META 1 / 2 and a scatter draw.
+- Nothing I ran contradicts the generator's verdict / per-call / edge claims where it simulates: fibcall s1 (66 runs,
+  every failing run near the edge, META 1 / 2, a scatter draw) and lfsrfind s1 (every PASS run of the search). But on
+  our side the edge-defining run is, in 13 % of the farm's edge tasks, an X run, and on lfsrfind s1 the generator
+  refuses it (documented as not covered): "same edges as vvp" there holds only with vvp filling in.
+- Speed: "one compile per route" is true, but each rung of our edge search is a different route for the generator (LUT
+  INIT constants are code): lfsrfind s1 needs an 80 s gcc per rung, which makes its edge task no cheaper than vvp's.
 
 ## Files
-- scripts/: dynrun.sh (one run, any engine), runall.sh, cvcprep_dyn.py / cvcbuild.sh (my CVC prep of the 8acc13adfc
+- scripts/ (our side): ours_judge.sh (margin_gate.sh as judge() runs it, keeping the netlist), ours_gen.sh, ours_vvp.sh
+  (timed reruns and traces), ours_cvc.sh (both preps), ours_table.py, farm_xff.py (the farm's X FIRST_FAIL runs).
+- scripts/ (Dynamatic side): dynrun.sh (one run, any engine), runall.sh, cvcprep_dyn.py / cvcbuild.sh (my CVC prep of the 8acc13adfc
   sources), cvcbuild_head.sh (research's committed prep), zz_tdump.v / tdump.sh / tcmp.py (net traces and my comparator),
   cmplogs.py (log comparison), farmrows.py (vs the farm's sweep rows), edge38_replay.py, repro_table.py,
   cvc_carry4_test.v / cvc_param_test.v (the CVC parameter bug, minimal).
