@@ -611,3 +611,9 @@ yet): every replaced row is then MISSING.
   - if_convert s1 b81780a4;
   - single_loop s1 2e882a68.
   Seeds 2-4 were not rebuilt.
+
+## Note (research 19:06 UTC, from helper joinrecut)
+- held_tools/assemble_full_v32.sh must be moved to research/tools/headline38/ before use: it resolves the repo root
+  from its own path.
+- If the validation join lands before the x8 landing, use landing_u8/u8_brhash_ifconv_after_join.patch in place of
+  u8_brhash_ifconv.patch. See research/data/validation/merge/README.md "RE-CUT".

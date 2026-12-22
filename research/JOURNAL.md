@@ -21878,3 +21878,13 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
     while our line is sized for the full 64-bit carry. A per-line ladder on UXORI7 would measure it; not run.
 - collatz64: the completed GLS gives 118 equal intervals of the same 42.406 ns as the partial dump.
 - research/data/trace38/ updated from the helper's keep (REPORT.md assembled by finalize.sh); 152 files in MANIFEST.
+
+### progress 19:06 (validation join re-cut: suitejoin2.patch applies at HEAD, checks pass with their controls; NOT applied)
+- Helper joinrecut (done) delivered suitejoin2.patch (86981aa6). Each check reproduces the committed figures and has a
+  failing control: emission 25/25, lists, assembler (37 = 0.830 / 0.841, validation 1.741 / 1.817, full 1.006 / 1.027
+  with prime pending).
+- Variants exist for either order with the x8 landing; both orders end at the same tree.
+- Held fofall / divack3 drafts would FLOW-FAIL after the join, so suitejoin2_abguards.patch goes in with it.
+- u8val_after_both.patch (x8 fixtures for fibcall / usqrt / crcu8): APPLY after both landings, per owner 02:05.
+- The join waits for prime's Dynamatic rows (val_dyn_pr2 s3 / s4 running, pr3 s2 running) and the recorded held-out
+  table.

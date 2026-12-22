@@ -19,3 +19,31 @@ with two negative controls. No route, GLS or timing was run for the merge.
 
 Not done: Dynamatic's side of the 21 runs only through the validation scripts (vdyn.sh), not research/tools/dyn38;
 matvec and test_constant_array have fixtures but no memo row (their refusal rows read "no memo").
+
+## RE-CUT (helper joinrecut, 2026-12-22; committed by research 19:06 UTC): suitejoin2.patch replaces suitejoin.patch
+- **suitejoin2.patch** (98 files, md5 86981aa6) applies at HEAD.
+  - suitejoin.patch failed on cache_v11.tsv (ifconv's 4 rows).
+  - It also carried stale inputs: the pre-ifconv countnegative / xbingcd fixtures, and no frontend_p8/xbingcd.
+  - Full account: RECUT.txt.
+- **Checks** (checks2/), each with negative controls that fail:
+  - emission: 25/25 byte-identical;
+  - lists: 83 / 59 / 58 / 59-of-59;
+  - assembler: reproduces each group's committed table. The 37 read 0.830 / 0.841, the validation set 1.741 / 1.817,
+    and the full suite 1.006 / 1.027 over 50 kernels (prime pending).
+  - listcheck.sh passes silently after the x8 landing; use listcheck2.sh.
+- **Order with the x8 landing.** Both orders end at the same tree.
+  - Join first: suitejoin2.patch, then u8_landing.patch, then
+    research/data/v32/landing_u8/u8_brhash_ifconv_after_join.patch, then re-make cache_pf.tsv.
+  - x8 first: u8_landing.patch, then u8_brhash_ifconv.patch less cache_pf.tsv, then re-make cache_pf.tsv, then
+    suitejoin2_after_x8.patch.
+- **With the join, also apply suitejoin2_abguards.patch.** Without it, held fofall_a1 / a2 / b1 / b2 (120 validation-set
+  tasks) and divack3_ab (25) FLOW-FAIL "is a suite kernel" if filed after the join. With it, the dry-run records match
+  today's head. Waiting requests (ruleval_v3 / v8, racefind_v1, gensuite_x2r, gendyn_a2 / v) are unaffected.
+  Submitted ones (loopexit2_ab, pf_ab) run at their own commits.
+- **u8val_after_both.patch (research's decision: APPLY, after both landings).** It gives fibcall, usqrt and crcu8 their
+  x8 fixtures in cloud/fixtures/frontend_u8. Owner 02:05: once the 21 join, suite_x4.sh's per-kernel choices include
+  them. Without it, the suite would never try x8 on them.
+- **v32:** held_tools/assemble_full_v32.sh must move to research/tools/headline38/ before use: it resolves the repo
+  root from its own path. After the join it reproduces the full-suite table on v30's self-test rows. v32_check,
+  mk_v32.py and mk_v32_specs.sh are unchanged by the join.
+- Not shown: no timing; emission only under today's bdc; dry runs stop at the flow step.
