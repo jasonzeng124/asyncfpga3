@@ -21127,3 +21127,10 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - Its caution: the cut is sound only with the LUT6_2, which rests on a model result (A103 / A104), not on the board.
 - NOT shown: no GLS or draws of a cut line, no re-route; one route per forced-cut number.
 - Running (7): rule_dict, gen_x7, prefetch, storeonly, exitmerge, fofall, gen_annot.
+
+### progress 12:00 (trace38 launched: trace37's method on the five slowest kernels left; 8 run)
+- varshift 1.725, quadrec 1.641, fold64 1.626, countloop 1.560, collatz64 1.453 (table_v30s), seed 1 of the shipped
+  form. Per kernel: sdf/fasm match, meas-corner GLS, kernel window and steady trip against Dynamatic's, hop split by
+  kind, the mechanism (MEASURED vs HYPOTHESIS), the change with an ESTIMATE, and which other kernels share it, by scan.
+  Report by 16:30.
+- Usage 80 % at 11:55 UTC, under the steer's pace to 17:00; 8 helpers running.
