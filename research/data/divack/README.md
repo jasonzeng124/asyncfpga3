@@ -237,8 +237,8 @@ shortened mux3 line also needs the routed GLS at the slow and fast corners with 
   wrapped); tighten.py has its own walk() (its rows at these cells -- A as 'a', D -- are superseded by A' / A'j / E;
   H, F, B, C, ... are not data walks from a link's C node), not wrapped and not checked row by row.
 
-## 7. RESULT (divack_ab 52 / 56 back, 2026-12-22 14:45 UTC): NOT ADOPTED as is -- both decision tests already fail
-ab_pair_divack_ab_1445Z.txt = research/tools/ab_pair_ctl.py divack_ab research/data/divack (arm / same-checkout ctl;
+## 7. RESULT (divack_ab 52 / 56 back, 2026-12-22 14:46 UTC): NOT ADOPTED as is -- both decision tests already fail
+ab_pair_divack_ab_1446Z.txt = research/tools/ab_pair_ctl.py divack_ab research/data/divack (arm / same-checkout ctl;
 every ctl that has a v30 record reproduces it: ab_judge.py REPRODUCES on 15 / 15). Submitted 10:41 at 2775b11804,
 nextpnr 8eb763d9512916cd (task.txt). Still missing: prime s1 arm (task 25, restarted), prime s2-s4 ctl (54-56), and
 divmods s3 arm (task 11 FAILED after 1 h 32 in the rule phase with no exit line: killed, a tool failure, not a result).
@@ -265,6 +265,6 @@ divmods s3 arm (task 11 FAILED after 1 h 32 in the rule phase with no exit line:
   LUT6_2) to the join's senders instead of z_ack. The join's return path now runs through the uhold site.
 - **Test 2 fails: test_divui 1.049.** Its calls are ~1.8 us and the arm is 0 or +72 ns per seed. Not yet known
   whether that is quantization or the senders' later ack on every divide.
-- **What this does NOT show:** the mechanism of either failure (helper divack3 is on it, 14:50 UTC). The if_loop_3
+- **What this does NOT show:** the mechanism of either failure (helper divack3 is on it, launched 14:46 UTC). The if_loop_3
   gain is real on 4 / 4 seeds, but it is not shippable with an unfixable rule A row. No routed GLS of the shortened
   mux3 line at the slow / fast corners was run, and no board.

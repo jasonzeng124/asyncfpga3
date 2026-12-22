@@ -191,7 +191,7 @@ and remade our four fixtures byte for byte with it (binary_search 65bbea74 / 8bd
 - **Consequence:** if loopexit_ab meets tests (1)-(2), the landing patch carries both checks. Both are refusals, so they
   must leave the four fixtures byte-identical (to be checked before landing). Not shown by formal: routes, timing, cost.
 
-## loopexit_ab, PARTIAL (9 / 16 back, 14:50 UTC; ab_pair_loopexit_ab_1450Z.txt, research/tools/ab_pair_ctl.py)
+## loopexit_ab, PARTIAL (9 / 16 back, 14:46 UTC; ab_pair_loopexit_ab_1446Z.txt, research/tools/ab_pair_ctl.py)
 binary_search, 4 seeds against the same-checkout ctl: 0.783 / 0.864 / 0.817 / 0.864, **geomean 0.831**. That is below the
 predicted range (0.88, 0.80-0.95), as the pilot was. All 4 arms are PASS / EQUIVALENT / clean, and each ctl reproduces
 v30's record (sdf identical, tripcut_a/1-4). ns_search (set v, ~4-5 h builds) is not back. No decision until it is:

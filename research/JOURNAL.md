@@ -21421,7 +21421,7 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - Task 11 (divmods s3 arm) was killed in the rule phase: a tool failure.
   - New tool research/tools/ab_pair_ctl.py: arm / same-checkout ctl pairs. ab_judge.py pins v30's records, which
     three of divack's kernels lack.
-  - Helper **divack3** launched 14:50 (due 18:30) to answer:
+  - Helper **divack3** launched 14:46 (due 18:30) to answer:
     - why the pad stalls;
     - why the join's return shrinks;
     - whether test_divui's +4.9 % is quantization;
