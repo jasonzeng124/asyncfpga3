@@ -21686,3 +21686,30 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - Each patch's own negative controls rerun on the re-cut tree.
 - Running (5 helpers): retime, exitwide, pmarker, u8board, chaincut. Plus trace38's leftover fold64 / collatz64 runs and
   fofall's queue4 pilots, both local processes.
+
+### progress 16:18 (retime done: v32 prepared, nothing filed; the x8 landing patches held; cache_pf.tsv re-based after the ifconv landing)
+- Helper **retime** finished (research/data/v32/README.md; assemble_v32.sh).
+  - The combination check: no input is changed by two of ifconv / divack / exitmerge / storeonly; the all-four
+    netlist equals each single candidate's on all 26 changed inputs.
+  - Two real interactions, each checked at zero-delay RTL against answers from the C, with a failing control:
+    - prefetch x exitmerge on ns_search: PASS 13/13 + 10/10; control FAIL 8/13.
+    - ifconv x x8 on brhash (gains an x8 form): PASS 10/10; control FAIL 3/10.
+  - x8 folded in: no candidate changes any x8 fixture or netlist, so v32's rows for the unroll8 kernels are u8m's.
+    assemble_v32.sh's self-test is SAME against table_u8ms (0.782) / u8mbest (0.825), and its negative test DIFFERS.
+  - v32 campaign: the 37 headline kernels are unchanged, so table_v32s = table_u8ms. Of the 21 validation kernels,
+    countnegative / xbingcd (ifconv) and test_memory_10 / 18 (M3) are re-timed on existing A/B arm routes;
+    Dynamatic is rebuilt for countnegative / xbingcd.
+  - Requests drafted: v32e1_v (8 x 4 cores), v32e1_s (8 x 2), v32d (8 x 4). They need the x8 landing first.
+  - countnegative / edn_fir are marked PROVISIONAL (firffm's marker flaw).
+  - An estimate, not a measurement: Dynamatic gains more from ifconv than we do on countnegative / xbingcd.
+- **Fixed now:** research/data/prefetch/cache_pf.tsv no longer started with cache_val.tsv after the ifconv landing,
+  so any pf_ab task checked out at >= 72f125bf83 would fail its pf arm. The submitted pf_ab (c19292fa1c) is
+  unaffected. Re-based as cache_val + its prefetch row. u8_brhash_ifconv.patch's cache_pf hunk is to be redone at
+  the x8 landing (v32 README).
+- **Landing order, decided** (v32 README):
+  - gendyn_a1 / a2 / v submitted;
+  - then fofall A + divack3 (+ pmarker) filed and submitted, since their bodies check the old forms loop and x8
+    would not fit fofall_a2's 720 min;
+  - then the x8 landing;
+  - then v32's requests.
+- Running (4 helpers): exitwide, pmarker, u8board, chaincut.
