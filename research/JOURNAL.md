@@ -20882,3 +20882,18 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - trace37: valslow's method on the 37's unowned slow kernels, loop_path 1.50, twoloops 1.37, binary_search 1.27 and
   fill 1.26 (the x8 line owns varshift / fold64 / quadrec / countloop). Report by 14:30.
 - Running from before: divack (report by 12:00) and valslow2 (13:30).
+
+### progress 09:33 (gensuite_b DONE: 9 SAME, 1 NO-CHECK, 0 differ; **gensuite_c's first DIFFERS: fold64 s1 x4 run d6_m0, generator FAIL 8/10 vs vvp's FAIL 4/10**; helper gen_x7 launched on it)
+- gensuite_b (10 x8 routes, level full: runs, edge, 2 net-trace windows each): 9 SAME. 1 NO-CHECK, iterative_sqrt s2
+  (@ANE refusal, plus a reference run STOPPED below ke).
+- gensuite_c at 23 / 38: 18 SAME, 4 NO-CHECK (@ANE), **1 DIFFERS** (task 13). gensuite_v at 37 / 60: 34 SAME (39
+  incl. later), 3 NO-CHECK (@ANE: prime s3, usqrt s1, bit_count s4).
+- The DIFFERS: rung d6, which is past the first failing rung d5, so edge, ship and the d5 trace are all SAME. But the
+  verdict line of that run differs. In the generator's benchres, batch 1 HANGs with **fsm=000000X3** (an x in the
+  bench FSM), then batch 5 HANGs. The reference (the original farm edge's rows.tsv) kept no benchres for the run.
+  HYPOTHESIS: x semantics in the bench after an x enters its FSM, a case gen_s6's DONE/HANG fix does not cover. Not
+  ruled out: a reference / judge setup difference.
+- This matters for the bar ("the same verdicts as vvp on every judged run"). Helper gen_x7 has a fresh vvp vs
+  generator run of d6_m0 locally (route rebuild ~1 h + ladder ~1.3 h). It finds the first divergence and fixes it on
+  top of the held patches, and lists other farm runs with an x in a BENCHRES field. Report by 14:30. 9 helpers run,
+  one over the steer's ~8 for this one.
