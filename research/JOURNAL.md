@@ -20762,3 +20762,18 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - Waiting requests that check out HEAD later (ruleval_v3 / v8, racefind_v1, gensuite_a) do not rebuild test_memory_10
   or 18: they cover the 37's v30 routes and the u8m x8 routes.
 - gen_s6 stays held until gensuite_a is submitted too.
+
+### progress 08:17 (ffm_ab2 at 74 / 85: nothing lost; 14 ctl tasks REPRODUCE; geomeans 0.97-1.02 except **if_loop_3 0.572 (s1 0.553, s4 0.591)**; gensuite_b / c: 29 routes back, 0 differ, 4 NO-CHECK, all the "@ANE" merge that gen_s6 covers)
+- ffm_ab2 (memory fast fall, BDC_MEM_FASTFALL on the port's return): if_loop_3 s1 80988 vs v30's 146376 ns
+  (val_build_s1/17; ctl 80 rebuilds it byte for byte, sdf b00a7679), and s4 86142 vs 145698. Both PASS / EQUIVALENT /
+  clean. Not yet explained: if_loop_3's v30 figure is set by the divider's uhold race (A103 / divack). A faster
+  memory return may shorten the walk that rule A' sizes on, but that is a HYPOTHESIS. Other kernels: countnegative
+  1.013, iir 1.006, nested_loop 1.019, share_test_2 1.013 (2 seeds with a v30 farm figure), video_filter 1.018 (1),
+  the rest as at 06:2x. share_test_2 s1/s2 and while_loop_3 have no farm task in their spec headers, so their arm
+  rows have no pinned control. Their seed-1 ctl tasks give today's rebuild: share_test_2 3906 vs arm 3888,
+  while_loop_3 792 vs 786.
+- gensuite (generator 116c4da501 vs the farm's stored vvp outputs): b 8 / 10 SAME at level full (quadrec, varshift,
+  twoloops, horner; runs, edges and 2 net-trace windows each IDENTICAL). c 21 / 38: 17 SAME, 4 NO-CHECK (collatz s1,
+  iterative_division s3, sqrtsub s1 / s4). Each NO-CHECK has one run the generator refused at run time because bs[1]
+  is x, the DONE/HANG merge that gen_s6 models. 0 differ.
+- Usage 71 % at 08:1x UTC (6 points under an even pace).
