@@ -22188,3 +22188,18 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - research/ONCALL/audit.md: the sweep is item 0, ahead of the five items of 21:48, with sta's AUDIT_ASK to follow.
 - Dynamatic's timing-driven buffering goes to a helper in the next freed slot (perline64 is close to done). I hold
   at 14 running.
+
+### progress 22:57 (gensuite_x2r done; a second generator refusal class, DSP48E1 MREG=1)
+- gensuite_x2r finished at 22:52 (36 tasks, all exit 0, checkout e16fce0a4e, generator 195dfdd5, npnr_a18). It
+  gives 30 SAME at full level with 0 DIFFERS. share_test_2 x2 s2 / s3 / s4 are NO-CHECK, because the generator refused
+  DSP48E1 DPORT=1 at generate. s1 (task 14) is still to be read. These are gendport's case.
+- A second refusal class, from genbar's tally of gendyn_v (Dynamatic, still running): all 8 edn_fir routes (s1-s4,
+  x2 and x4) are refused at generate with "DSP48E1 c_000003: MREG=1 is a configuration no checked route uses". By
+  the owner's 22:20 rule (a new refusal is fixed by a helper the same day), I sent it to gendport, after DPORT. It must
+  be exact against prims.v, with a fresh-vvp SAME on an edn_fir route and a NEG.
+- Under the switch, both classes go through the vvp fallback (owner 22:12 item a), and each result line says so. No
+  route loses a check. These are coverage gaps, not wrong results: 0 DIFFERS anywhere on the bar so far (x2a, x2c
+  38/40, x2r, gendyn_a1, gendyn_v partial).
+- genbar's switch layer (fallback / stamps / shadow) is written in its worktree. Its forced shadow on lfsrfind s1 gave
+  SAME. Its NEG (+1 ps), a stopped run, a plain run and the share_test_2 s2 fallback control are running. I land the
+  chain when it delivers keep/switch_land/.
