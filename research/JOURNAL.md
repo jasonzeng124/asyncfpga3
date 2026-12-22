@@ -20454,3 +20454,15 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   s1 period 258 -> ~145-155 ns. Only if the paths are proven false and the fix lands.
 - The rest of the validation gap is the memory port kernels (test_memory_*, now memtree's) and fibcall's counted ring.
 ### progress 04:01 (helpers: **portlap launched** (valslow M1, the memory port's 4.5-6.6 ns handover per serialized access: a design study, no frozen cell edited, ESTIMATES labelled, a formal question and an RTL experiment drafted for the next session); formal asked the prime / rule E addendum; 10 helpers running)
+### progress 04:06 (speed item, the sizing rule: **rule_c done -- rulefast8_c: tighten.walk and skew.path_to in C, an exact incremental median_hop, lap-cut fingerprint reuse; byte-identical outputs on 5 inputs x 2 bands vs v3 and vs the old code; CPU 0.833 / 0.811 of v3's (two passes)**, horner x8 r4 0.79 / 0.77; research/data/speed/rule/rulefast8_c.patch + rulefast8/)
+- Applies after rulefast7_v3.patch (memo keys: shipped as patches, nothing edited in place). gcc builds _walkc at first
+  import as walkc does on the farm (232 farm results print "walk() compiled"); a read-only __pycache__ falls back to
+  Python: SAME.
+- Knife-edge rule: usqrt r1, fibcall r1 SAME; horner r4 unfinished at the report (a copier saves it if it lands).
+  Self-check (every new call vs the old in parent and forks, horner r4 / usqrt r1 0.31): no mismatch. Unit tests: 0
+  mismatches in 12000 walks, 20000 paths, 10500 median_hop calls. Negative controls: twalk +1 ps and path_lv None ->
+  DIFFERENT; path_lv dropping the launch and the forked median hop +1 ps / x3 -> SAME on the outputs (those paths never
+  reach these inputs' outputs; the unit tests catch them).
+- Not shown: the 175-route landing check. ruleval_v3 (v3 alone vs old, 175 tasks) waits for the farm's task limit;
+  rv8_task.sh (old vs v3 + c, same routes) is committed and gets a local test (task 5, branchloop s1 p8) before any
+  request. Cross-round reuse (owner: "incremental across sizer rounds") is rule_inc's, running.
