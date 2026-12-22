@@ -1,0 +1,10 @@
+cmp_trace.py's memory (gsx, 2026-12-22, bot node): a synthetic VCD + generator trace, 2000 scalar nets of tb_ps.dut,
+4 000 000 value changes per side (3 904 464 after cmp_trace's per-step reduction), random toggles, 50 changes per step:
+  /usr/bin/time -v python3 research/data/speed/gen/cmp_trace.py d.vcd g.trace 999999999
+  -> IDENTICAL; Maximum resident set size 915352 kB; 12.9 s wall.
+  = 0.23 kB per change per side (both sides held at once: every (t, v) tuple in per-net lists).
+gensuite_c/6 (quadrec s1 u8): its d5 trace window (3 us) falls in an event storm; gen_x7 measured 46-80 M changes per us
+on fold64's storm -> 140-240 M changes per side for 3 us -> 32-55 GB: the 32G job's OOM kill.
+gs_task.sh v2 / dg_task.sh v2: the compared window ends at the last whole time step before GS_TRACE_MAXCH /
+DG_TRACE_MAXCH (default 40 000 000) vvp-side changes: ~9 GB.  Checked on the synthetic VCD with a 1 000 000 budget: the
+window ends at t = 141006 ps, cmp_trace.py then compares 976 296 changes a side (IDENTICAL); with 40 M nothing is cut.

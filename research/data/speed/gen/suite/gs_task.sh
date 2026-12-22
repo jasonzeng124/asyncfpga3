@@ -1,9 +1,9 @@
 #!/bin/bash
 # gs_task.sh SPEC REF OUTDIR -- the generated simulator (research/data/speed/gen/, at THIS checkout) against vvp on one
 # shipped route's edge search, our side (owner 2026-12-21 21:20 / 22:37: the same verdicts, per-call lines and edges as
-# vvp on every suite kernel before vvp leaves the path).  vvp does not run again for the search: its outputs are the
-# reference REF (mkref.py, from the edge task's farm results: every judged run's benchres / verdict md5, the rungs'
-# trims and md5s, the result line).  Steps:
+# vvp on every suite kernel before vvp leaves the path).  With a file reference vvp does not run again for the search: its
+# outputs are the reference REF (mkref.py, from the edge task's farm results: every judged run's benchres / verdict md5 and per-line
+# md5s, whether it is complete, the rungs' trims and md5s, the result line); GS_LADDER=1 runs a fresh vvp (below).  Steps:
 #   1. the route rebuilt as edge_task.sh step 1 does it (board_rebuild.sh / rebuild_prefix.sh); the SDF md5 must be the
 #      spec's, else NO-CHECK (REBUILD-FAILED);
 #   2. vectors and expected values as edge_task.sh step 2 (their md5 must equal the reference's exp.txt);
@@ -27,18 +27,41 @@
 #      Faithful default (gen_prim's fix_collapse_default_off): one run, as the runs used it, on every scalar net.
 #      Window: ship [0, GS_TRACE_PS],
 #      the failing rung [start of its first failing batch, + GS_TRACE_PS]; GS_TRACE_PS default 3000000 (3 us).
-# GS_LADDER=1 (part B: a reference with rows.tsv only -- mkref.py of a local edge): the rungs are made again as
-#   edge_task.sh steps 3-4 make them (ke_iter.sh, ladder.py; every rung's fasm md5 must equal rows.tsv's), each run is
-#   compared on its verdict line only (rows.tsv's 160 characters), and ship META 0 is ALSO judged by a fresh vvp
-#   (margin_gate.sh, as edge_task.sh judges it), whose verdict and benchres must equal the generator's: per-call lines
-#   on ship only.  result.txt says level=verdicts+ship (part A: level=full).
+# GS_LADDER=1 (references with rows.tsv only -- mkref.py of a local edge): the rungs are made again as edge_task.sh
+#   steps 3-4 make them (ke_iter.sh, ladder.py; every rung's fasm md5 must equal rows.tsv's), and EVERY judged (rung, META)
+#   run is ALSO run by a FRESH vvp, exactly as edge_task.sh's judge() runs it (margin_gate.sh meas, the same TBATCH /
+#   META_SEED / GATE_MEMEXP): that run's whole log is the reference (level=full, ref=fresh-vvp in result.txt).  The
+#   generator's run.log must equal vvp's run.log byte for byte (every per-call line: BENCHRES, BENCHMEM, RAMB18 text,
+#   BENCHSUMMARY, $finish), and its verdict / benchres equal vvp's.  The edge is replayed on both engines' verdicts
+#   (edge_from.py) and must agree; rows.tsv's stored verdicts and result line are compared with the fresh vvp's only as
+#   a record (stored=, stored_edge=: a stored row differing from today's vvp is a reference artefact, e.g. a killed run;
+#   suite/cut_short.tsv lists the known ones, whose stored verdict mkref.py writes as 'STOPPED (cut-short ...').  GS_DEADLINE=EPOCH_S: no vvp run may go past it (timeout); a vvp run cut
+#   by it is REF-CUT-SHORT, and no trace window starts more than 20 min after it (not run: NO-CHECK).  GS_RUNSEL="R_mK ..." restricts the task to those runs (a route split over several farm tasks;
+#   edge_same=split, gs_merge.py replays the edge over the parts); GS_TB=NS forces TBATCH below ship (split tasks).
+#   GS_NOREF="R_mK ...": runs whose fresh vvp cannot finish inside one farm task (priced in suite/x2/cost_c.tsv): the generator
+#   runs them, the reference is REF-CUT-SHORT by name without starting vvp.  A reference verdict 'STOPPED (cut-short'
+#   (suite/cut_short.tsv): with GS_LADDER=1 the run is done against a fresh vvp like any other; with a file reference it is
+#   REF-CUT-SHORT (a batch-stop STOPPED*, never judged by the search, stays skipped=).
+# v2 statuses (audit T268 Q4 4a-4c): per run SAME / DIFFERS / REFUSED (the generator's named refusal: rc 4 or 5 with its
+#   "not covered" / "overflows" line; the lines it printed before refusing ARE compared with the reference's first lines,
+#   a difference there is DIFFERS) / FAILED (any other rc, or no "$finish called" line: never SAME) / REF-CUT-SHORT
+#   (a reference run that is cut short -- an empty stored verdict, fewer BENCHRES lines than calls, a STOPPED / killed
+#   run, a fresh vvp log without "$finish called" or with fewer BENCHRES lines than its BENCHSUMMARY says, a fresh vvp
+#   past GS_DEADLINE: refused as a reference, never compared).  Rungs: a GENSIM-REFUSED generate line without a python
+#   traceback = REFUSED (NO-CHECK); gcc failing, a traceback, any other exit = FAILED.  TOOL-FAILED (the harness, not
+#   the generator): a fresh vvp reference that fails without being cut, a trace whose vvp side or comparator does not
+#   finish (no IDENTICAL / DIFFERENT line: gensuite_c/6's cmp_trace.py OOM kill), edge_from.py failing -- never SAME,
+#   never DIFFERS, never skipped.  Trace windows end at the last whole time step before GS_TRACE_MAXCH vvp-side changes
+#   (default 40000000: cmp_trace.py holds ~0.23 kB per change per side, ~9 GB at the default; noted when it cuts).  Route
+#   status, first match: DIFFERS (anything compared differs) > FAILED (the generator or its build) > TOOL-FAILED >
+#   REF-CUT-SHORT > NO-CHECK (a refusal, a rung whose bits differ, an incomplete edge, nothing compared) > SAME.
 # GS_NEG=1 (negative control): the first trace rung's delay table gets +1 ps on the ICBUF driving the net with the most
 #   changes in its window (perturb.py) BEFORE any of its runs; the task must then come out DIFFERS.
-# result.txt: status=SAME|DIFFERS|NO-CHECK kernel seed runs=same/compared traces=identical/compared edge=same|differs
-#   ... reason=... ; rows.tsv: one line per run (rung META ref_verdict_md5 gen_verdict_md5 benchres verdict gen_cpu_s);
-#   cost.tsv: wall / user / sys seconds per phase item.  SAME = every compared run, the edge and every trace the same,
-#   and nothing left unchecked; DIFFERS = anything compared differs; NO-CHECK = the rest (the reason says what was not
-#   checked: a generator refusal is quoted as the generator printed it).
+# result.txt: status=SAME|DIFFERS|FAILED|TOOL-FAILED|REF-CUT-SHORT|NO-CHECK kernel seed level=full ref=file|fresh-vvp
+#   runs=same/all differ= refused= failed= toolfail= refcut= skipped= traces= edge_same= ... reason=...; rows.tsv: one line per run (rung META
+#   status gen_verdict ref_verdict gen_cpu_s ref_cpu_s detail); cost.tsv: wall / user / sys seconds per phase item.
+#   Reference runs whose stored verdict is STOPPED* (stopped below a failure by edge_task.sh's batch stop) or
+#   MKRUNG-FAILED* were never judged: they are counted as skipped=, not compared.
 set -uo pipefail
 SPEC=$(readlink -f "$1"); REF=$(readlink -f "$2"); O=$3
 R=$(cd "$(dirname "$0")/../../../../.." && pwd); GEN=$R/research/data/speed/gen; SU=$GEN/suite
@@ -54,7 +77,7 @@ K=$(sed -n 's/^K=//p' "$SPEC" | head -1); S=$(sed -n 's/^SEED=//p' "$SPEC" | hea
 WS=$(sed -n 's/^SDF=//p' "$SPEC" | head -1); D=${K}_bench_gen
 TC=${TC:-$HOME/dev2/lib/fpgatoolchain}; PX=$TC/openxc7-src/prjxray
 export KE_D=$D KE_K=$K OE_TC=$TC TC
-J=${GS_J:-${JOBS:-2}}; OPT=${GS_OPT:--O1}; NTR=${GS_TRACE:-2}; TRPS=${GS_TRACE_PS:-3000000}
+J=${GS_J:-${JOBS:-2}}; OPT=${GS_OPT:--O1}; NTR=${GS_TRACE:-2}; TRPS=${GS_TRACE_PS:-3000000}; TRMAX=${GS_TRACE_MAXCH:-40000000}
 NP=$(sha256sum "$TC/openxc7/bin/nextpnr-xilinx" 2>/dev/null | cut -c1-16)
 GC=$(gcc --version 2>/dev/null | head -1)
 log() { echo "$(date -u +%FT%TZ) $*" >> "$O/log.txt"; }
@@ -66,24 +89,31 @@ tm() {   # tm ITEM CMD... : run CMD, append "ITEM wall user sys rc" (children in
   { time "$@" 2>&3 ; } 3>&2 2> "$tf"; rc=$?
   printf '%s\t%s\t%s\n' "$it" "$(tail -1 "$tf" | tr ' ' '\t')" "$rc" >> "$O/cost.tsv"; rm -f "$tf"; return $rc
 }
+LAD=${GS_LADDER:-0}; RSRC=file; [ "$LAD" = 1 ] && RSRC=fresh-vvp
 fin() {   # fin STATUS EXTRA: result.txt, clean the big files, exit 0
-  echo "status=$1 kernel=$K seed=$S $2 gen=$(git -C "$R" rev-parse --short=10 HEAD 2>/dev/null) gen_mode=$GM gen_md5=$GMD5 gen_path=$GP opt=$OPT gcc=\"$GC\" nextpnr=$NP" > "$O/result.txt"
+  echo "status=$1 kernel=$K seed=$S $2 gen=$(git -C "$R" rev-parse --short=10 HEAD 2>/dev/null) gen_mode=$GM gen_md5=$GMD5 gen_path=$GP opt=$OPT gcc=\"$GC\" nextpnr=$NP gs_task=v2" > "$O/result.txt"
   log "RESULT $(cat "$O/result.txt")"
+  # a failed rebuild: keep why (gensuite_c/2's 6 h REBUILD-FAILED left nothing to read)
+  case "$1 $2" in *REBUILD-FAILED*) tail -40 "$O"/bq/hw/*/build.log > "$O/build_tail.txt" 2>/dev/null;; esac
+  [ "${GS_KEEP:-0}" = 1 ] && exit 0
   find "$O" -type f \( -name '*.vvp' -o -name 'netlist*.v' -o -name '*.sdf' -o -name '*.json' -o -name '*.fasm' -o -name '*.bit' \
     -o -name '*.vcd' -o -name '*.trace' -o -name 'delays*.bin' -o -name 'gensim' -o -name 'net_gen.c' -o -name '*.frames' \) -delete 2>/dev/null
   find "$O" -type d \( -name fid -o -name gls_cache \) -prune -exec rm -rf {} + 2>/dev/null
   rm -rf "$O/bq" "$O/bin"; git -C "$R" worktree prune 2>/dev/null
   exit 0
 }
-log "gs_task $K s$S spec $SPEC ref $REF TC $TC nextpnr $NP gen $(git -C "$R" rev-parse --short=10 HEAD 2>/dev/null) gen_mode $GM gen_md5 $GMD5 gen_path $GP gcc $GC J $J opt $OPT"
+log "gs_task v2 $K s$S spec $SPEC ref $REF TC $TC nextpnr $NP gen $(git -C "$R" rev-parse --short=10 HEAD 2>/dev/null) gen_mode $GM gen_md5 $GMD5 gen_path $GP gcc $GC J $J opt $OPT ref $RSRC"
 [ -s "$REF" ] || fin NO-CHECK "reason=no-reference($REF)"
-LAD=${GS_LADDER:-0}
 grep -q '^trims ship [0-9]' "$REF" || [ "$LAD" = 1 ] || fin NO-CHECK "reason=reference-has-no-rung-trims(GS_LADDER=1-makes-them)"
+# a rows-only reference (verdict_md5 NONE) is compared ONLY against a fresh vvp (GS_LADDER=1): its stored verdict lines
+# cannot check per-call lines (audit T268 4a: v1's part c compared them as a tautology)
+if [ "$LAD" != 1 ] && grep -q '^run [^ ]* verdict_md5 NONE ' "$REF"; then fin NO-CHECK "reason=rows-only-reference-needs-GS_LADDER=1(fresh-vvp)"; fi
 command -v gcc > /dev/null || fin NO-CHECK "reason=no-gcc"
 [ "${OE_CORNER:-meas}" = meas ] || fin NO-CHECK "reason=corner-${OE_CORNER}-not-in-this-check"
+DL=${GS_DEADLINE:-0}
 
 # 1. the route (edge_task.sh step 1); GS_BQ=DIR: a rebuild already made by edge_task.sh (its OUTDIR/bq, rebuild.txt
-#    beside it) is used instead, after the same checks (part B: edge_task.sh's fresh vvp reference, then this script)
+#    beside it) is used instead, after the same checks
 BQ=${GS_BQ:-$O/bq}; HW=$BQ/hw/bq_${K}_$S
 IP=0; grep -q '^INPLACE=1' "$SPEC" && IP=1
 rebuild() {
@@ -113,7 +143,7 @@ tm oracle oracle || fin NO-CHECK "reason=NO-ORACLE"
 head -1 "$R/$V" | grep -q '^// benchvec' && ME=$O/memexp.txt
 EM=$(md5sum < "$O/exp.txt" | cut -d' ' -f1)
 RX=$(sed -n 's/^exp_md5 //p' "$REF")
-if [ "$RX" = NONE ]; then note "the reference kept no exp.txt: expected values not compared with it"
+if [ "$RX" = NONE ]; then note "the reference kept no exp.txt: expected values not compared with it (a fresh vvp judges with this exp.txt)"
 else [ "$EM" = "$RX" ] || fin NO-CHECK "reason=exp.txt-differs-from-the-reference's($EM)"; fi
 VEC=$(readlink -f "$R/$V"); EXP=$O/exp.txt
 
@@ -121,7 +151,7 @@ VEC=$(readlink -f "$R/$V"); EXP=$O/exp.txt
 awk 'f && /^PY$/ {exit} f {print} /<<.PY.$/ {f = 1}' "$R/research/tools/eventgraph/bench_gate.sh" > "$O/verdict.py"
 grep -q 'print("%s %d/%d cycles %d %s%s%s"' "$O/verdict.py" || fin NO-CHECK "reason=bench_gate.sh-verdict-code-not-found"
 
-# GATE_TBATCH below ship (edge_task.sh's formula on the reference ship run, recomputed on ours in step 4)
+# GATE_TBATCH below ship (edge_task.sh's formula on the ship run's BENCHRES lines)
 tbatch() { python3 - "$1" <<'PY'
 import re, sys
 t = [int(m.group(1)) for m in (re.search(r"\bt=(\d+)", l) for l in open(sys.argv[1]) if l.startswith("BENCHRES")) if m]
@@ -129,6 +159,27 @@ dt = [b - a for a, b in zip([0] + t, t)]
 print(max(30000, 8 * max(dt) // 1000) if dt else 1200000)
 PY
 }
+# logok LOG: a whole bench log that ran to its end -- a "$finish called" line, and when the bench printed
+# "BENCHSUMMARY batches=N", exactly N BENCHRES lines.  Prints "ok" or why it is not complete.
+logok() { python3 - "$1" <<'PY'
+import re, sys
+try:
+    L = open(sys.argv[1], errors='replace').read().splitlines()
+except OSError:
+    print('no-log'); sys.exit()
+fin = any('$finish called at' in l for l in L)
+nb = sum(1 for l in L if l.startswith('BENCHRES '))
+m = [re.search(r'BENCHSUMMARY batches=(\d+)', l) for l in L]; m = [x for x in m if x]
+if not fin: print('no-$finish-line(%d-BENCHRES-lines)' % nb)
+elif m and int(m[-1].group(1)) != nb: print('BENCHSUMMARY-says-%s-batches,%d-BENCHRES-lines' % (m[-1].group(1), nb))
+else: print('ok')
+PY
+}
+# brform LOG > benchres.txt: the requests' form (BENCHRES / MEMPORT / RUNT lines + "RAMB18 lines: N")
+brform() { { grep -E '^(BENCHRES|MEMPORT|RUNT)' "$1"; echo "RAMB18 lines: $(grep -c '^RAMB18' "$1")"; } 2>/dev/null; }
+# refusal ERRFILE RC: the generator's NAMED run-time refusal (bench.c / rt_ext.c: exit 4 or 5 with a "not covered" /
+# "overflows" line); anything else that is not rc 0 is a failure of the simulator
+refusal() { case "$2" in 4|5) grep -v '^gensim: ' "$1" 2>/dev/null | tail -1 | grep -qE '(not covered\)?|overflows)$';; *) return 1;; esac; }
 
 # 3'. GS_LADDER=1: the rungs made again (edge_task.sh steps 3-4: the knife-edge rule, the ladder)
 if [ "$LAD" = 1 ]; then
@@ -152,10 +203,17 @@ if [ "$LAD" = 1 ]; then
   rm -rf "$O/ke/step_"*/ca 2>/dev/null
 fi
 
-# 3. the rungs: bits, environment, generated code, binary
-mapfile -t RUNGS < <(awk '/^row\t/ {split($0, a, "\t"); if (!(a[2] in s)) {s[a[2]] = 1; print a[2]}}' "$REF")
-log "rungs judged by the reference: ${RUNGS[*]}"
-rung() {   # rung R -> $O/g/R/{ok|nocheck.txt}
+# the runs this task does: every judged (rung, META) of the reference (ship first), or GS_RUNSEL's
+mapfile -t RUNS < <(sed -n 's/^run \([^ ]*\)_m\([0-9]\) .*/\1 \2/p' "$REF" | awk '{print ($1 == "ship" ? 0 : 1), $0}' | sort -s -k1,1n | cut -d' ' -f2-)
+SEL=${GS_RUNSEL:-}
+if [ -n "$SEL" ]; then
+  K2=(); for rm_ in "${RUNS[@]}"; do read -r r m <<< "$rm_"; case " $SEL " in *" ${r}_m$m "*) K2+=("$rm_");; esac; done; RUNS=("${K2[@]}")
+  [ "${#RUNS[@]}" -gt 0 ] || fin NO-CHECK "reason=GS_RUNSEL-selects-no-judged-run($SEL)"
+fi
+# 3. the rungs: bits, environment, generated code, binary (the rungs the runs need; ship too, for TBATCH)
+mapfile -t RUNGS < <( { [ -n "${GS_TB:-}" ] || echo ship; for rm_ in "${RUNS[@]}"; do echo "${rm_%% *}"; done; } | awk '!s[$0]++')
+log "rungs: ${RUNGS[*]}; runs: ${#RUNS[@]}"
+rung() {   # rung R -> $O/g/R/{ok|nocheck.txt|failed.txt}
   local r=$1 H=$O/h/$1 W=$O/g/$1 key B
   mkdir -p "$W"
   if [ "$LAD" = 1 ]; then
@@ -167,7 +225,8 @@ rung() {   # rung R -> $O/g/R/{ok|nocheck.txt}
   fi
   tm "mkrung:$r" "$T/mkrung.sh" "$SPEC" "$HW" "$W/trims.txt" "$H" > "$W/mkrung.txt" 2>&1
   local fr fm; fr=$(sed -n "s/^rungmd5 $r .*fasm \([0-9a-f]*\).*/\1/p" "$REF"); fm=$(sed -n 's/.*fasm \([0-9a-f]*\).*/\1/p' "$H/md5.txt" 2>/dev/null)
-  [ -n "$fm" ] && [ "$fm" = "$fr" ] || { echo "rung $r bits fasm ${fm:-none}, the reference judged $fr" > "$W/nocheck.txt"; return; }
+  [ -n "$fm" ] || { echo "mkrung.sh made no bits for $r: $(tail -1 "$W/mkrung.txt" 2>/dev/null | cut -c1-150)" > "$W/failed.txt"; return; }
+  [ "$fm" = "$fr" ] || { echo "rung $r bits fasm $fm, the reference judged $fr" > "$W/nocheck.txt"; return; }
   envb() {
     ( . "$PS/gls_cache.sh"
       XS=$W/xray.sdf; [ -f "$XS" ] || gls_xray_sdf "$H" "$D" "$XS" "$W/xray.log" || exit 1
@@ -177,21 +236,30 @@ rung() {   # rung R -> $O/g/R/{ok|nocheck.txt}
       PS_NO_RUN=1 "$PS/build_ps.sh" "$H" "$W/env" "" bit > "$W/env.build.log" 2>&1 || exit 1
       cd "$W/env" && python3 "$PS/gsplit.py" "$W/env" "$H/${D}_routed.json" netlist_split.v > gsplit.log 2>&1 )
   }
-  tm "env:$r" envb || { echo "GLS environment build failed: $(tail -1 "$W/env.build.log" 2>/dev/null)" > "$W/nocheck.txt"; return; }
+  tm "env:$r" envb || { echo "GLS environment build failed: $(tail -1 "$W/env.build.log" 2>/dev/null)" > "$W/failed.txt"; return; }
   if [ "$GP" = gensim.sh ]; then
-    # the path that ships (gen_flow's research/tools/eventgraph/gensim.sh build: gen_sim.py code, gcc $GENSIM_OPT once per
-    # structure hash + code key, cache $O/bin); the runs below call its binary with -d delays.bin = gensim.sh run
+    # the path that ships (gensim.sh build: gen_sim.py code, gcc once per structure hash + code key, cache $O/bin)
     GENSIM_OPT="$OPT" bash "$GSH" build "$W" "$W/env/netlist_split.v" "$O/bin" > "$W/gen.log" 2>&1; grc=$?
     awk -F'\t' -v r="$r" -v rc="$grc" 'NF >= 4 {print $1 ":" r "\t" $2 "\t" $3 "\t" $4 "\t" rc}' "$W/timing.tsv" >> "$O/cost.tsv" 2>/dev/null
     if [ "$grc" != 0 ] || [ ! -s "$W/gensim.bin" ]; then
-      echo "generator refused (gensim.sh exit $grc): $(grep -v '^\s*$' "$W/gen.log" | tail -1 | cut -c1-200)" > "$W/nocheck.txt"; return
+      # the NAMED refusal: exit 3, "GENSIM-REFUSED generate: <the generator's SystemExit line>", no python traceback;
+      # gcc failing ("GENSIM-REFUSED gcc"), a traceback, a missing file or any other exit is a failure
+      if [ "$grc" = 3 ] && grep -q '^GENSIM-REFUSED generate: ' "$W/gen.log" && ! grep -q '^Traceback' "$W/gensim.gen.log" 2>/dev/null \
+         && ! grep -qE 'GENSIM-REFUSED generate: (.* missing$|no structure hash)' "$W/gen.log"; then
+        echo "generator refused (gensim.sh exit 3): $(grep -v '^\s*$' "$W/gen.log" | tail -1 | cut -c1-200)" > "$W/nocheck.txt"
+      else
+        echo "generator FAILED (gensim.sh exit $grc): $(grep -v '^\s*$' "$W/gen.log" | tail -1 | cut -c1-200)" > "$W/failed.txt"
+      fi
+      return
     fi
     mkdir -p "$W/gen"; mv "$W/delays.bin" "$W/gen/delays.bin"; cp "$W/gensim/net_gen.c" "$W/gen/net_gen.c"
     cp "$W/gensim.bin" "$W/bin.txt"; basename "$(dirname "$(cat "$W/gensim.bin")")" > "$W/key.txt"
     touch "$W/ok"; return
   fi
   if ! tm "gen:$r" python3 -I "$GEN/gen_sim.py" code "$W/env/netlist_split.v" "$W/gen" > "$W/gen.log" 2>&1; then
-    echo "generator refused: $(grep -v '^\s*$' "$W/gen.log" | tail -1 | cut -c1-200)" > "$W/nocheck.txt"; return
+    if grep -q '^Traceback' "$W/gen.log"; then echo "generator FAILED: $(grep -v '^\s*$' "$W/gen.log" | tail -1 | cut -c1-200)" > "$W/failed.txt"
+    else echo "generator refused: $(grep -v '^\s*$' "$W/gen.log" | tail -1 | cut -c1-200)" > "$W/nocheck.txt"; fi
+    return
   fi
   key=$(cat "$W/gen/net_gen.c" "$GEN/rt.c" "$GEN/rt_ext.c" "$GEN/bench.c" "$GEN/bench_dyn.c" | md5sum | cut -c1-16)
   B=$O/bin/$key; mkdir -p "$B"
@@ -204,7 +272,7 @@ rung() {   # rung R -> $O/g/R/{ok|nocheck.txt}
       echo "binary $key reused" >> "$W/gen.log"
     fi
   ) 9> "$B.lock"
-  [ -x "$B/gensim" ] || { echo "gcc failed: $(tail -1 "$B/gcc.log")" > "$W/nocheck.txt"; return; }
+  [ -x "$B/gensim" ] || { echo "gcc FAILED: $(tail -1 "$B/gcc.log")" > "$W/failed.txt"; return; }
   echo "$B/gensim" > "$W/bin.txt"; echo "$key" > "$W/key.txt"
   touch "$W/ok"
 }
@@ -214,13 +282,18 @@ for r in "${RUNGS[@]}"; do
   while [ "$(jobs -rp | wc -l)" -ge "$J" ]; do sleep 2; done
 done
 wait
-NC=0; for r in "${RUNGS[@]}"; do [ -f "$O/g/$r/nocheck.txt" ] && { note "rung $r NO-CHECK: $(cat "$O/g/$r/nocheck.txt")"; NC=$((NC + 1)); }; done
+NC=0; NCF=0
+for r in "${RUNGS[@]}"; do
+  [ -f "$O/g/$r/nocheck.txt" ] && { note "rung $r NO-CHECK: $(cat "$O/g/$r/nocheck.txt")"; NC=$((NC + 1)); }
+  [ -f "$O/g/$r/failed.txt" ] && { note "rung $r FAILED: $(cat "$O/g/$r/failed.txt")"; NCF=$((NCF + 1)); }
+done
 log "rungs built: $(ls -d "$O"/g/*/ok 2>/dev/null | wc -l) of ${#RUNGS[@]}; binaries $(ls -d "$O"/bin/*/ 2>/dev/null | wc -l)"
 
 # 6a. the trace rungs, chosen now (GS_NEG edits the first one's delay table before any of its runs)
 FF=$(sed -n 's/^result .* first_fail=\([^ ]*\).*/\1/p' "$REF"); ED=$(sed -n 's/^result .* edge=\([^ ]*\).*/\1/p' "$REF")
 TRR=(ship); { [ -f "$O/g/$FF/ok" ] && grep -q "^run ${FF}_m0 " "$REF" && TRR+=("$FF"); } || { [ -n "$ED" ] && [ -f "$O/g/$ED/ok" ] && [ "$ED" != ship ] && TRR+=("$ED"); }
 TRR=("${TRR[@]:0:$NTR}")
+if [ -n "$SEL" ]; then T2=(); for r in "${TRR[@]}"; do case " $SEL " in *" ${r}_m0 "*) T2+=("$r");; esac; done; TRR=("${T2[@]}"); fi
 gargs() {   # gargs RUN TBATCH META: bench_gate.sh's plusargs
   local pa=""; [ "$3" = 0 ] || pa="+META_SEED=$3"
   echo "+FCLK_PS=12000 +MODE=1 +NRUNS=2 +VECFILE=$VEC ${ME:++MEMDUMP=1} +TBATCH=$2 +TEND=2000000000 $pa"
@@ -241,81 +314,234 @@ if [ "${GS_NEG:-0}" = 1 ] && [ -f "$O/g/ship/ok" ]; then
   fi
 fi
 
-# 4. the runs
-TB=""; RSHIP=$(sed -n 's/^run ship_m0 .*/x/p' "$REF")
-NS=0; ND=0; NN=0; VO=0
-runone() {   # runone RUNG META TBATCH -> $O/g/RUNG_mMETA/{run.log,verdict.txt,benchres.txt}
-  local r=$1 m=$2 tb=$3 W=$O/g/$1 X=$O/g/$1_m$2
+# 4. the runs.  Generator: runone.  Reference: the packed file (mkref.py) or, GS_LADDER=1, a fresh vvp (vvprun).
+NS=0; ND=0; NN=0; NF=0; NX=0; NK=0; NT=0
+runone() {   # runone RUNG META TBATCH -> $O/g/RUNG_mMETA/{run.log,verdict.txt,benchres.txt,rc.txt,class.txt}
+  local r=$1 m=$2 tb=$3 W=$O/g/$1 X=$O/g/$1_m$2 rc lk
   mkdir -p "$X"
-  ( cd "$X" && tm "run:${r}_m$m" "$(cat "$W/bin.txt")" -d "$W/gen/delays.bin" $(gargs x "$tb" "$m") > run.log 2> gensim.err )
-  local rc; rc=$(tail -1 "$O/cost.tsv" | cut -f5)
+  ( cd "$X" && tm "run:${r}_m$m" "$(cat "$W/bin.txt")" -d "$W/gen/delays.bin" $(gargs x "$tb" "$m") > run.log 2> gensim.err ); rc=$?
   echo "$rc" > "$X/rc.txt"
-  # the verdict as edge_task.sh's judge() keeps it: the LAST line of stdout + stderr (a crash on an x output, "ValueError:
-  # invalid literal for int() with base 16: 'X'", is the verdict of 52 reference runs, most of them first failing rungs)
+  # the verdict as edge_task.sh's judge() keeps it: the LAST line of stdout + stderr of bench_gate.sh's code
   ( cd "$X" && python3 "$O/verdict.py" "$EXP" run.log "$(grep -o 'VERDICT: [A-Z_ ]*' "$W/env/fid/equiv.txt" | head -1)" "$ME" "" 2>&1 | tail -1 > verdict.txt )
-  { grep -E '^(BENCHRES|MEMPORT|RUNT)' "$X/run.log"; echo "RAMB18 lines: $(grep -c '^RAMB18' "$X/run.log")"; } > "$X/benchres.txt"
-  # refused at run time (rc 4): the run stopped where the generator has no model, so its verdict is not one the edge
-  # replay may read (edge_from.py then says INCOMPLETE if the search needs it)
-  [ "$rc" = 4 ] && mv "$X/verdict.txt" "$X/verdict.refused.txt"
+  brform "$X/run.log" > "$X/benchres.txt"
+  if [ "$rc" = 0 ]; then
+    lk=$(logok "$X/run.log"); if [ "$lk" = ok ]; then echo ran > "$X/class.txt"; else echo "failed rc 0, log not complete: $lk" > "$X/class.txt"; fi
+  elif refusal "$X/gensim.err" "$rc"; then
+    echo "refused rc $rc: $(grep -v '^gensim: ' "$X/gensim.err" | tail -1 | cut -c1-160)" > "$X/class.txt"
+    mv "$X/verdict.txt" "$X/verdict.refused.txt"   # not a verdict the edge replay may read
+  else
+    echo "failed rc $rc: $(tail -1 "$X/gensim.err" | cut -c1-160)" > "$X/class.txt"
+    mv "$X/verdict.txt" "$X/verdict.failed.txt"
+  fi
+}
+vvprun() {   # vvprun RUNG META TBATCH -> $O/v/RUNG_mMETA/{run.log,verdict.txt,benchres.txt,class.txt}: edge_task.sh's judge()
+  local r=$1 m=$2 tb=$3 Y=$O/v/$1_m$2 pa="" lim=0 lk try
+  mkdir -p "$Y"; [ "$m" = 0 ] || pa="+META_SEED=$m"
+  case " ${GS_NOREF:-} " in *" ${r}_m$m "*) echo "cut: not run (GS_NOREF: its vvp does not fit one farm task)" > "$Y/class.txt"; return;; esac
+  if [ "$DL" -gt 0 ]; then lim=$((DL - $(date +%s))); [ "$lim" -gt 60 ] || { echo "cut: not run, GS_DEADLINE reached" > "$Y/class.txt"; return; }; fi
+  for try in 1 2 3; do   # edge_task.sh's retry of an EMPTY verdict (a prjxray-db lock timeout), up to 3 tries
+    ( [ -n "$ME" ] && export GATE_MEMEXP=$ME
+      if [ "$lim" -gt 0 ]; then
+        GATE_PLUSARGS=$pa GATE_TBATCH=$tb timeout -k 30 "$lim" "$R/research/tools/margin/margin_gate.sh" "$O/h/$r" "$K" "$R/$V" "$EXP" "$Y/meas" meas < /dev/null 2>&1 | tail -1
+      else
+        GATE_PLUSARGS=$pa GATE_TBATCH=$tb "$R/research/tools/margin/margin_gate.sh" "$O/h/$r" "$K" "$R/$V" "$EXP" "$Y/meas" meas < /dev/null 2>&1 | tail -1
+      fi ) > "$Y/verdict.txt"
+    [ -s "$Y/verdict.txt" ] && break
+    [ -f "$Y/meas/env/run.log" ] && break   # vvp ran (killed or crashed): not a lock timeout
+    log "fresh vvp $r META $m: empty verdict, try $try ($(tail -1 "$Y/meas/xray.log" 2>/dev/null | cut -c1-120))"
+    [ $try -lt 3 ] && { rm -rf "$Y/meas"; sleep 30; }
+  done
+  cp "$Y/meas/env/run.log" "$Y/run.log" 2>/dev/null
+  brform "$Y/run.log" > "$Y/benchres.txt"
+  find "$Y/meas" -type f \( -name '*.vvp' -o -name 'netlist*.v' -o -name '*.sdf' -o -name '*.json' -o -name '*.fasm' \) -delete 2>/dev/null
+  find "$Y/meas" -type d -name fid -prune -exec rm -rf {} + 2>/dev/null
+  if [ ! -s "$Y/run.log" ]; then echo "failed: no vvp run.log ($(head -1 "$Y/verdict.txt" | cut -c1-120))" > "$Y/class.txt"; return; fi
+  lk=$(logok "$Y/run.log")
+  if [ "$lk" = ok ]; then echo ran > "$Y/class.txt"
+  else
+    echo "cut: $lk$( [ "$lim" -gt 0 ] && [ "$(date +%s)" -ge "$((DL - 5))" ] && echo ' (GS_DEADLINE)')" > "$Y/class.txt"
+    mv "$Y/verdict.txt" "$Y/verdict.cut.txt"   # not a verdict the edge replay may read
+  fi
+}
+# pfxcmp GENLINES REFLINES: the generator's lines must be the reference's first lines (a refused run, audit T268 4b)
+pfxcmp() { python3 - "$1" "$2" <<'PY'
+import sys
+g = open(sys.argv[1], errors='replace').read().splitlines(); r = open(sys.argv[2], errors='replace').read().splitlines()
+for i, l in enumerate(g):
+    if i >= len(r) or r[i] != l:
+        print('line %d differs' % (i + 1)); sys.exit()
+print('same %d' % len(g))
+PY
+}
+row() {   # row RUNG META STATUS DETAIL: rows.tsv (rung meta status gen_verdict ref_verdict gen_cpu_s vvp_cpu_s detail)
+  local r=$1 m=$2 rvl
+  if [ "$LAD" = 1 ]; then rvl=$(head -1 "$O/v/${r}_m$m/verdict.txt" 2>/dev/null | cut -c1-160)
+  else rvl=$(sed -n "s/^verdict ${r}_m$m //p" "$REF" | cut -c1-160); fi
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$r" "$m" "$3" "$(head -1 "$O/g/${r}_m$m/verdict.txt" 2>/dev/null | cut -c1-160)" "$rvl" \
+    "$(grep -P "^run:${r}_m$m\t" "$O/cost.tsv" | tail -1 | cut -f3)" "$(grep -P "^vvp:${r}_m$m\t" "$O/cost.tsv" | tail -1 | cut -f3)" "$4" >> "$O/rows.tsv"
 }
 cmprun() {   # cmprun RUNG META -> a rows.tsv line; counts
-  local r=$1 m=$2 X=$O/g/$1_m$2 rv rb gv gb st
-  rv=$(sed -n "s/^run ${r}_m$m verdict_md5 \([^ ]*\) .*/\1/p" "$REF"); rb=$(sed -n "s/^run ${r}_m$m .* benchres_md5 \([^ ]*\) .*/\1/p" "$REF")
-  local rc; rc=$(cat "$X/rc.txt")
-  [ "$rc" = 4 ] && cp "$X/verdict.refused.txt" "$X/verdict.txt.tmp" || cp "$X/verdict.txt" "$X/verdict.txt.tmp"
-  gv=$(md5sum < "$X/verdict.txt.tmp" | cut -d' ' -f1); gb=$(md5sum < "$X/benchres.txt" | cut -d' ' -f1)
-  if [ "$rv" = NONE ]; then   # rows only: the verdict line as edge_task.sh cut it
-    gv=$(head -1 "$X/verdict.txt.tmp" | cut -c1-160 | md5sum | cut -d' ' -f1); rv=$(sed -n "s/^verdict ${r}_m$m //p" "$REF" | md5sum | cut -d' ' -f1)
-    rb=$gb; VO=$((VO + 1))
+  local r=$1 m=$2 X=$O/g/$1_m$2 Y=$O/v/$1_m$2 gc yc rv rb gv gb st dt="" p rr gr
+  gc=$(cat "$X/class.txt" 2>/dev/null || echo "failed: no run")
+  # the reference: complete?  (audit T268 4c: a cut-short reference is refused, never compared)
+  if [ "$LAD" = 1 ]; then
+    yc=$(cat "$Y/class.txt" 2>/dev/null || echo "failed: no fresh vvp")
+    case "$yc" in
+      ran) ;;
+      cut*) NX=$((NX + 1)); note "run ${r}_m$m: the fresh vvp reference is cut short ($yc): refused as a reference"; row "$r" "$m" REF-CUT-SHORT "$yc"; return;;
+      *) NT=$((NT + 1)); note "run ${r}_m$m: TOOL-FAILED, the fresh vvp reference failed ($yc)"; row "$r" "$m" TOOL-FAILED "vvp $yc"; return;;
+    esac
+  else
+    p=$(sed -n "s/^complete ${r}_m$m //p" "$REF")
+    case "$p" in
+      ""|yes) ;;
+      *) NX=$((NX + 1)); note "run ${r}_m$m: the reference run is cut short ($p): refused as a reference"; row "$r" "$m" REF-CUT-SHORT "ref $p"; return;;
+    esac
   fi
-  if [ "$rc" = 4 ]; then st=NO-CHECK; NN=$((NN + 1)); note "run ${r}_m$m: generator refused at run time: $(tail -1 "$X/gensim.err" | cut -c1-200)"
-  elif [ "$rv" = "$gv" ] && [ "$rb" = "$gb" ]; then st=SAME; NS=$((NS + 1))
-  else st=DIFFERS; ND=$((ND + 1)); note "run ${r}_m$m DIFFERS: verdict $([ "$rv" = "$gv" ] && echo same || echo "differs (gen: $(head -1 "$X/verdict.txt.tmp" | cut -c1-150); ref: $(sed -n "s/^verdict ${r}_m$m //p" "$REF" | cut -c1-150))"), benchres $([ "$rb" = "$gb" ] && echo same || echo differs) (rc $rc)"; fi
-  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$r" "$m" "$st" "$(head -1 "$X/verdict.txt.tmp" | cut -c1-160)" "$(sed -n "s/^verdict ${r}_m$m //p" "$REF" | cut -c1-160)" \
-    "$(grep -P "^run:${r}_m$m\t" "$O/cost.tsv" | tail -1 | cut -f3)" >> "$O/rows.tsv"
-  rm -f "$X/verdict.txt.tmp"
+  case "$gc" in
+    ran)
+      if [ "$LAD" = 1 ]; then
+        # the whole log, the verdict and the benchres against the fresh vvp's
+        if cmp -s "$X/run.log" "$Y/run.log" && cmp -s "$X/verdict.txt" "$Y/verdict.txt" && cmp -s "$X/benchres.txt" "$Y/benchres.txt"; then st=SAME
+        else st=DIFFERS; dt="log $(cmp "$X/run.log" "$Y/run.log" 2>&1 | head -1 | sed 's/.* //'), verdict $(cmp -s "$X/verdict.txt" "$Y/verdict.txt" && echo same || echo differs), benchres $(cmp -s "$X/benchres.txt" "$Y/benchres.txt" && echo same || echo differs)"; fi
+      else
+        rv=$(sed -n "s/^run ${r}_m$m verdict_md5 \([^ ]*\) .*/\1/p" "$REF"); rb=$(sed -n "s/^run ${r}_m$m .* benchres_md5 \([^ ]*\) .*/\1/p" "$REF")
+        gv=$(md5sum < "$X/verdict.txt" | cut -d' ' -f1); gb=$(md5sum < "$X/benchres.txt" | cut -d' ' -f1)
+        if [ -n "$rv" ] && [ "$rv" = "$gv" ] && [ "$rb" = "$gb" ]; then st=SAME
+        else st=DIFFERS; dt="verdict $([ "$rv" = "$gv" ] && echo same || echo differs), benchres $([ "$rb" = "$gb" ] && echo same || echo differs)"; fi
+      fi;;
+    refused*)
+      # the lines the generator printed before it refused must be the reference's first lines (audit T268 4b)
+      if [ "$LAD" = 1 ]; then p=$(pfxcmp "$X/run.log" "$Y/run.log")
+      elif grep -q "^blines ${r}_m$m " "$REF"; then
+        sed -n "s/^blines ${r}_m$m [0-9]* *//p" "$REF" | tr ' ' '\n' | grep . > "$X/ref_blines.txt"
+        grep -E '^(BENCHRES|MEMPORT|RUNT)' "$X/run.log" | while IFS= read -r l; do printf '%s\n' "$l" | md5sum | cut -c1-8; done > "$X/gen_blines.txt"
+        p=$(pfxcmp "$X/gen_blines.txt" "$X/ref_blines.txt")
+        # RAMB18 lines before the refusal: no more than the reference's whole run printed
+        rr=$(sed -n "s/^run ${r}_m$m .* ramb18 \([0-9]*\).*/\1/p" "$REF"); gr=$(grep -c '^RAMB18' "$X/run.log")
+        [ -n "$rr" ] && [ "$gr" -gt "$rr" ] && p="RAMB18 lines $gr > the reference's $rr"
+      else p="no-line-md5s-in-the-reference"; fi
+      case "$p" in
+        same*) st=REFUSED; dt="${gc}; ${p#same } line(s) before it = the reference's";;
+        no-line*) st=REFUSED; dt="${gc}; lines before it NOT comparable ($p)";;
+        *) st=DIFFERS; dt="${gc}; before the refusal: $p";;
+      esac;;
+    *) st=FAILED; dt=$gc;;
+  esac
+  case $st in
+    SAME) NS=$((NS + 1));;
+    DIFFERS) ND=$((ND + 1)); note "run ${r}_m$m DIFFERS: $dt (gen: $(head -1 "$X/verdict.txt" 2>/dev/null | cut -c1-120))";;
+    REFUSED) NN=$((NN + 1)); note "run ${r}_m$m: generator refused at run time: $dt";;
+    FAILED) NF=$((NF + 1)); note "run ${r}_m$m: generator FAILED: $dt";;
+  esac
+  row "$r" "$m" $st "$dt"
 }
 : > "$O/rows.tsv"
-mapfile -t RUNS < <(sed -n 's/^run \([^ ]*\)_m\([0-9]\) .*/\1 \2/p' "$REF" | awk '{print ($1 == "ship" ? 0 : 1), $0}' | sort -s -k1,1n | cut -d' ' -f2-)
+TB=${GS_TB:-}; TBV=""
+# which runs: skip (never judged by the reference search) or do; a rung not built makes its runs NO-CHECK / FAILED
+TODO=()
 for rm_ in "${RUNS[@]}"; do
   read -r r m <<< "$rm_"
   vref=$(sed -n "s/^verdict ${r}_m$m //p" "$REF")
-  case "$vref" in ""|STOPPED*|MKRUNG-FAILED*) note "run ${r}_m$m not compared: the reference's verdict is '$(echo "$vref" | cut -c1-80)' (no judged run)"; continue;; esac
-  [ -f "$O/g/$r/ok" ] || { NN=$((NN + 1)); continue; }
-  if [ "$r" = ship ]; then tb=1200000; else
-    [ -n "$TB" ] || { [ -s "$O/g/ship_m0/benchres.txt" ] && TB=$(tbatch "$O/g/ship_m0/benchres.txt"); }
-    [ -n "$TB" ] || { NN=$((NN + 1)); note "run ${r}_m$m: no ship run to set TBATCH from"; continue; }
-    tb=$TB
+  case "$vref" in
+    "STOPPED (cut-short"*)   # suite/cut_short.tsv (gen_x7): a vvp stopped by hand; its kept row was used as a verdict
+      if [ "$LAD" != 1 ]; then NX=$((NX + 1)); note "run ${r}_m$m: the reference run is cut short (suite/cut_short.tsv): refused as a reference"; row "$r" "$m" REF-CUT-SHORT "ref STOPPED (cut-short vvp run, suite/cut_short.tsv)"; continue; fi;;
+      # GS_LADDER=1: the fresh vvp is the reference; the run is done like any judged run
+    STOPPED*|MKRUNG-FAILED*) NK=$((NK + 1)); note "run ${r}_m$m skipped: the reference search never judged it ('$(echo "$vref" | cut -c1-60)')"; continue;;
+  esac
+  if [ "$LAD" != 1 ] && [ -z "$vref" ] && ! grep -q "^complete ${r}_m$m " "$REF"; then
+    NX=$((NX + 1)); note "run ${r}_m$m: the reference's verdict is empty (a killed judge): refused as a reference"; row "$r" "$m" REF-CUT-SHORT "empty stored verdict"; continue
   fi
-  runone "$r" "$m" "$tb"; cmprun "$r" "$m"
+  if [ ! -f "$O/g/$r/ok" ]; then
+    if [ -f "$O/g/$r/failed.txt" ]; then NF=$((NF + 1)); row "$r" "$m" FAILED "rung: $(cat "$O/g/$r/failed.txt")"
+    else NN=$((NN + 1)); row "$r" "$m" NO-CHECK "rung: $(cat "$O/g/$r/nocheck.txt" 2>/dev/null)"; fi
+    continue
+  fi
+  TODO+=("$rm_")
 done
-log "runs: $NS same ($VO on the verdict line only), $ND differ, $NN not checked; TBATCH below ship $TB"
-# GS_LADDER=1: ship META 0 judged by a fresh vvp as edge_task.sh judges it (per-call lines on ship)
-VS=none
-if [ "$LAD" = 1 ] && [ -f "$O/g/ship/ok" ] && [ -s "$O/g/ship_m0/verdict.txt" ]; then
-  VW=$O/vvp_ship; mkdir -p "$VW"
-  vvpship() { ( [ -n "$ME" ] && export GATE_MEMEXP=$ME
-    GATE_PLUSARGS= GATE_TBATCH=1200000 "$R/research/tools/margin/margin_gate.sh" "$O/h/ship" "$K" "$R/$V" "$EXP" "$VW/meas" meas < /dev/null 2>&1 | tail -1 ) > "$VW/verdict.txt"; }
-  tm vvp-ship vvpship
-  { grep -E '^(BENCHRES|MEMPORT|RUNT)' "$VW/meas/env/run.log"; echo "RAMB18 lines: $(grep -c '^RAMB18' "$VW/meas/env/run.log")"; } > "$VW/benchres.txt" 2>/dev/null
-  if cmp -s "$VW/verdict.txt" "$O/g/ship_m0/verdict.txt" && cmp -s "$VW/benchres.txt" "$O/g/ship_m0/benchres.txt"; then VS=same; NS=$((NS + 1))
-  else VS=differs; ND=$((ND + 1)); note "ship META 0: the fresh vvp judge differs from the generator's (vvp: $(head -1 "$VW/verdict.txt" | cut -c1-120))"; fi
-  printf 'ship\t0\tvvp-%s\t%s\t%s\t%s\n' "$VS" "$(head -1 "$O/g/ship_m0/verdict.txt" | cut -c1-160)" "fresh vvp: $(head -1 "$VW/verdict.txt" | cut -c1-150)" \
-    "$(grep -P "^vvp-ship\t" "$O/cost.tsv" | cut -f3)" >> "$O/rows.tsv"
-  find "$VW" -type f \( -name '*.vvp' -o -name 'netlist*.v' -o -name '*.sdf' -o -name '*.json' \) -delete 2>/dev/null
+# ship first (TBATCH below ship comes from it: the fresh vvp's when GS_LADDER=1, as edge_task.sh takes it from its judge)
+if [ -z "$TB" ] && [ -f "$O/g/ship/ok" ]; then
+  if [ "$LAD" = 1 ]; then
+    tm vvp:ship_m0 vvprun ship 0 1200000 & VP=$!
+    runone ship 0 1200000; wait $VP
+    [ "$(cat "$O/v/ship_m0/class.txt" 2>/dev/null)" = ran ] && TBV=$(tbatch "$O/v/ship_m0/benchres.txt")
+    [ "$(cat "$O/g/ship_m0/class.txt" 2>/dev/null)" = ran ] && TB=$(tbatch "$O/g/ship_m0/benchres.txt")
+    if [ -n "$TBV" ]; then [ -z "$TB" ] || [ "$TB" = "$TBV" ] || note "TBATCH from the generator's ship $TB, from vvp's $TBV: vvp's used"; TB=$TBV; fi
+  else
+    runone ship 0 1200000
+    [ "$(cat "$O/g/ship_m0/class.txt" 2>/dev/null)" = ran ] && TB=$(tbatch "$O/g/ship_m0/benchres.txt")
+  fi
+fi
+log "TBATCH below ship: ${TB:-none} (GS_TB ${GS_TB:-unset})"
+# the generator's runs one after another (seconds each); the fresh vvp runs J at a time (minutes to hours each)
+for rm_ in "${TODO[@]}"; do
+  read -r r m <<< "$rm_"
+  [ -f "$O/g/${r}_m$m/class.txt" ] && continue
+  if [ "$r" = ship ]; then tb=1200000; else tb=$TB; fi
+  [ -n "$tb" ] || continue
+  runone "$r" "$m" "$tb"
+done
+if [ "$LAD" = 1 ]; then
+  for rm_ in "${TODO[@]}"; do
+    read -r r m <<< "$rm_"
+    [ -f "$O/v/${r}_m$m/class.txt" ] && continue
+    if [ "$r" = ship ]; then tb=1200000; else tb=$TB; fi
+    [ -n "$tb" ] || continue
+    tm "vvp:${r}_m$m" vvprun "$r" "$m" "$tb" &
+    sleep 1
+    while [ "$(jobs -rp | wc -l)" -ge "$J" ]; do sleep 5; done
+  done
+  wait
+fi
+for rm_ in "${TODO[@]}"; do
+  read -r r m <<< "$rm_"
+  if [ ! -f "$O/g/${r}_m$m/class.txt" ]; then NN=$((NN + 1)); row "$r" "$m" NO-CHECK "no ship run to set TBATCH from"; continue; fi
+  cmprun "$r" "$m"
+done
+log "runs: $NS same, $ND differ, $NN refused / not checked, $NF failed, $NT tool-failed, $NX reference cut short, $NK skipped; TBATCH below ship $TB"
+
+# 4'. GS_LADDER=1: rows.tsv's stored verdicts against the fresh vvp's (a record of the reference, not of the generator)
+SR=""
+if [ "$LAD" = 1 ]; then
+  ss=0; sd=0; sdl=""
+  for rm_ in "${TODO[@]}"; do
+    read -r r m <<< "$rm_"; [ "$(cat "$O/v/${r}_m$m/class.txt" 2>/dev/null)" = ran ] || continue
+    if [ "$(head -1 "$O/v/${r}_m$m/verdict.txt" | cut -c1-160)" = "$(sed -n "s/^verdict ${r}_m$m //p" "$REF")" ]; then ss=$((ss + 1))
+    else
+      sd=$((sd + 1)); kc=""; case "$(sed -n "s/^verdict ${r}_m$m //p" "$REF")" in "STOPPED (cut-short"*) kc=known-cut-short;; esac
+      sdl="$sdl,${r}_m$m${kc:+($kc)}"
+      note "stored row ${r}_m$m '$(sed -n "s/^verdict ${r}_m$m //p" "$REF" | cut -c1-80)' differs from the fresh vvp's '$(head -1 "$O/v/${r}_m$m/verdict.txt" | cut -c1-80)'${kc:+ ($kc: suite/cut_short.tsv)}"
+    fi
+  done
+  SR=" stored=same:$ss/differs:$sd${sdl:+[${sdl#,}]}"
 fi
 
-# 5. the edge from the generator's verdicts
-python3 "$SU/edge_from.py" "$REF" "$O/g" > "$O/edge.txt" 2>&1
-ES=$(sed -n 's/^edge_same=//p' "$O/edge.txt"); ES=${ES:-error}
+# 5. the edge from the generator's verdicts (and, GS_LADDER=1, from the fresh vvp's: both replays must agree)
+if [ -n "$SEL" ]; then echo "edge_same=split (GS_RUNSEL: gs_merge.py replays the edge over the route's tasks)" > "$O/edge.txt"
+elif [ "$LAD" = 1 ]; then
+  python3 "$SU/edge_from.py" "$REF" "$O/g" > "$O/edge_gen.txt" 2>&1; e1=$?
+  python3 "$SU/edge_from.py" "$REF" "$O/v" > "$O/edge_vvp.txt" 2>&1; e2=$?
+  eg=$(sed -n 's/^gen //p' "$O/edge_gen.txt"); ev=$(sed -n 's/^gen //p' "$O/edge_vvp.txt")
+  { echo "gen $eg"; echo "vvp $ev"; echo "stored $(sed -n 's/^ref //p' "$O/edge_vvp.txt")"
+    if [ "$e1" != 0 ] || [ "$e2" != 0 ] || [ -z "$eg" ] || [ -z "$ev" ]; then echo "edge_same=error"
+    elif echo "$eg $ev" | grep -q 'status=INCOMPLETE'; then echo "edge_same=incomplete"
+    elif [ "$eg" = "$ev" ]; then echo "edge_same=yes"; else echo "edge_same=no"; fi
+    echo "stored_edge=$(sed -n 's/^edge_same=//p' "$O/edge_vvp.txt")"; } > "$O/edge.txt"
+  SR="$SR stored_edge=$(sed -n 's/^stored_edge=//p' "$O/edge.txt")"
+else
+  python3 "$SU/edge_from.py" "$REF" "$O/g" > "$O/edge.txt" 2>&1 || echo "edge_same=error" >> "$O/edge.txt"
+fi
+ES=$(sed -n 's/^edge_same=\([a-z]*\).*/\1/p' "$O/edge.txt" | tail -1); ES=${ES:-error}
 log "edge: $(tr '\n' ' ' < "$O/edge.txt")"
 
 # 6b. the trace windows: fresh vvp against the generator, same netlist, same plusargs
-TI=0; TD=0; TN=0; TRL=""
+TI=0; TD=0; TN=0; TF=0; TRL=""
 for r in "${TRR[@]}"; do
   W=$O/g/$r; Y=$W/trace; mkdir -p "$Y"
+  # no trace window starts more than 20 min past GS_DEADLINE (the task must still write its result inside its time)
+  if [ "$DL" -gt 0 ] && [ "$(date +%s)" -gt $((DL + 1200)) ]; then TN=$((TN + 1)); note "trace $r not run: past GS_DEADLINE + 20 min"; TRL="$TRL $r:not-run(deadline)"; continue; fi
   [ -f "$W/ok" ] && [ -s "$O/g/${r}_m0/benchres.txt" ] || { TN=$((TN + 1)); continue; }
-  [ "$(cat "$O/g/${r}_m0/rc.txt" 2>/dev/null)" = 4 ] && { TN=$((TN + 1)); note "trace $r not run: its META-0 run was refused at run time"; continue; }
+  [ "$(cat "$O/g/${r}_m0/class.txt" 2>/dev/null)" = ran ] || { TN=$((TN + 1)); note "trace $r not run: its META-0 run did not run to its end ($(cut -c1-80 "$O/g/${r}_m0/class.txt" 2>/dev/null))"; continue; }
   tb=1200000; [ "$r" = ship ] || tb=$TB
   A=0
   if [ "$r" != ship ]; then   # the start of the first failing batch (the generator's run; = the reference's when SAME)
@@ -338,22 +564,32 @@ PY
         "$PS/tb_ps.v" netlist_split.v "$G/prims.v" "$PS/ps7_bench.v" "$SU/zz_dump2.v" > "$Y/iverilog.log" 2>&1 ) || return 1
     ( cd "$Y" && vvp -n dump.vvp $(gargs x "$tb" 0) +DUMP_FROM=$A +DUMP_TO=$Bp > vvp.log 2>&1 )
   }
-  tm "trace-vvp:$r" trv || { TN=$((TN + 1)); note "trace $r: vvp side failed ($(tail -1 "$Y/iverilog.log" 2>/dev/null | cut -c1-120))"; continue; }
-  # the binary as the runs used it.  Collapse default: ICBUF wire nets collapsed into their pins (only the cell-output
-  # n nets keep values, so ONLY_N=1 compares those), plus a -faithful run (every ICBUF output its own event: every
-  # scalar net compared, the w nets included).  Faithful default: the one run, every scalar net.  All IDENTICAL.
+  tm "trace-vvp:$r" trv || { TF=$((TF + 1)); note "trace $r: TOOL-FAILED, the vvp side did not finish ($(tail -1 "$Y/iverilog.log" 2>/dev/null | cut -c1-120))"; TRL="$TRL $r[$A,$Bp]:TOOL-FAILED(vvp)"; continue; }
+  # the change budget: cmp_trace.py keeps every change of both sides in memory (measured 0.23 kB per change per side,
+  # 915 MB for 4 M; gensuite_c/6's 3 us d5 window in an event storm, ~46 M changes per us, was OOM-killed in a 32G job).
+  # The compared window ends at the last whole time step before GS_TRACE_MAXCH vvp-side changes (default 40 M: ~9 GB);
+  # the generator's trace is then made to the same end
+  Bc=$(awk -v b="$Bp" -v mx="$TRMAX" 'd && /^#/ {t = substr($0, 2) + 0; if (t > b) exit; if (n >= mx) {print t - 1; exit}; next}
+                                      d && /^[01xzXZ]/ {n++} /^\$enddefinitions/ {d = 1}' "$Y/dump2.vcd")
+  if [ -n "$Bc" ] && [ "$Bc" -gt "$A" ]; then note "trace $r: window [$A, $Bp] cut to [$A, $Bc] by GS_TRACE_MAXCH=$TRMAX vvp-side changes"; Bp=$Bc; fi
   tm "trace-gen:$r" bash -c "cd '$Y' && '$(cat "$W/bin.txt")' -d '$W/gen/delays.bin' $(gargs x "$tb" 0 | sed 's/+TEND=[0-9]*/+TEND='$((Bp / 1000 + 2))'/') -trace gen.trace -trace-from $A -trace-end $Bp > gen.log 2> gen.err"
   if [ "$GM" = faithful ]; then
-    python3 "$GEN/cmp_trace.py" "$Y/dump2.vcd" "$Y/gen.trace" "$Bp" > "$Y/cmp_n.txt" 2>&1; cp "$Y/cmp_n.txt" "$Y/cmp_f.txt"
+    python3 "$GEN/cmp_trace.py" "$Y/dump2.vcd" "$Y/gen.trace" "$Bp" > "$Y/cmp_n.txt" 2>&1; c1=$?; cp "$Y/cmp_n.txt" "$Y/cmp_f.txt"; c2=$c1
     TL1="default (faithful), every net"; TL2="-faithful: the default, same run"
   else
     tm "trace-faithful:$r" bash -c "cd '$Y' && '$(cat "$W/bin.txt")' -d '$W/gen/delays.bin' -faithful $(gargs x "$tb" 0 | sed 's/+TEND=[0-9]*/+TEND='$((Bp / 1000 + 2))'/') -trace genf.trace -trace-from $A -trace-end $Bp > genf.log 2> genf.err"
-    ONLY_N=1 python3 "$GEN/cmp_trace.py" "$Y/dump2.vcd" "$Y/gen.trace" "$Bp" > "$Y/cmp_n.txt" 2>&1
-    python3 "$GEN/cmp_trace.py" "$Y/dump2.vcd" "$Y/genf.trace" "$Bp" > "$Y/cmp_f.txt" 2>&1
+    ONLY_N=1 python3 "$GEN/cmp_trace.py" "$Y/dump2.vcd" "$Y/gen.trace" "$Bp" > "$Y/cmp_n.txt" 2>&1; c1=$?
+    python3 "$GEN/cmp_trace.py" "$Y/dump2.vcd" "$Y/genf.trace" "$Bp" > "$Y/cmp_f.txt" 2>&1; c2=$?
     TL1="default (collapsed), ONLY_N=1"; TL2="-faithful, every net"
   fi
+  # a comparator that did not finish (no IDENTICAL / DIFFERENT last line: OOM, crash) is TOOL-FAILED, not DIFFERENT
+  t1=$(tail -1 "$Y/cmp_n.txt"); t2=$(tail -1 "$Y/cmp_f.txt")
+  if [ "$c1" != 0 ] || [ "$c2" != 0 ] || ! echo "$t1" | grep -qx 'IDENTICAL\|DIFFERENT' || ! echo "$t2" | grep -qx 'IDENTICAL\|DIFFERENT'; then
+    TF=$((TF + 1)); note "trace $r [$A, $Bp]: TOOL-FAILED, cmp_trace.py rc $c1/$c2, last lines '$(echo "$t1" | cut -c1-60)' / '$(echo "$t2" | cut -c1-60)'"
+    TRL="$TRL $r[$A,$Bp]:TOOL-FAILED(cmp)"; continue
+  fi
   { echo "$TL1: $(head -1 "$Y/cmp_n.txt")"; sed -n '2,6p' "$Y/cmp_n.txt"; echo "$TL2: $(head -1 "$Y/cmp_f.txt")"; sed -n '2,6p' "$Y/cmp_f.txt"
-    [ "$(tail -1 "$Y/cmp_n.txt")" = IDENTICAL ] && [ "$(tail -1 "$Y/cmp_f.txt")" = IDENTICAL ] && echo IDENTICAL || echo DIFFERENT; } > "$Y/cmp.txt"
+    [ "$t1" = IDENTICAL ] && [ "$t2" = IDENTICAL ] && echo IDENTICAL || echo DIFFERENT; } > "$Y/cmp.txt"
   # the fresh vvp's bench lines inside the window are the generator's first ones (and the reference's, when SAME)
   nv=$(grep -c '^BENCHRES' "$Y/vvp.log"); bl=same
   [ "$(grep '^BENCHRES' "$Y/vvp.log")" = "$(grep '^BENCHRES' "$O/g/${r}_m0/run.log" | head -"$nv")" ] || bl=differs
@@ -366,11 +602,14 @@ done
 # result
 CPU=$(awk -F'\t' '{u += $3 + $4} END {printf "%.0f", u}' "$O/cost.tsv")
 ph() { awk -F'\t' -v p="$1" 'index($1, p) == 1 {u += $3 + $4} END {printf "%.0f", u}' "$O/cost.tsv"; }
-LV=full; [ "$LAD" = 1 ] && LV=verdicts+ship
-SUM="level=$LV runs=$NS/$((NS + ND + NN)) verdict_only=$VO vvp_ship=$VS differ=$ND unchecked=$NN rungs_nocheck=$NC edge_same=$ES traces=$TI/${#TRR[@]}$TRL bins=$(ls -d "$O"/bin/*/ 2>/dev/null | wc -l) cpu_s=$CPU rebuild_s=$(ph rebuild) mkrung_s=$(ph mkrung) env_s=$(ph env) gen_s=$(ph gen) gcc_s=$(ph gcc) runs_s=$(ph run:) trace_vvp_s=$(ph trace-vvp) trace_gen_s=$(ph trace-gen) ke_iter_s=$(ph ke_iter) vvp_ship_s=$(ph vvp-ship)"
-SUM="$SUM trace_gen_faithful_s=$(ph trace-faithful) gen_mode=$GM"
+NALL=$((NS + ND + NN + NF + NX + NT))
+SUM="level=full ref=$RSRC runs=$NS/$NALL differ=$ND refused=$NN failed=$NF toolfail=$NT refcut=$NX skipped=$NK rungs_nocheck=$NC rungs_failed=$NCF edge_same=$ES$SR traces=$TI/${#TRR[@]}$TRL bins=$(ls -d "$O"/bin/*/ 2>/dev/null | wc -l) cpu_s=$CPU rebuild_s=$(ph rebuild) mkrung_s=$(ph mkrung) env_s=$(ph env) gen_s=$(ph gen) gcc_s=$(ph gcc) runs_s=$(ph run:) vvp_s=$(ph vvp:) trace_vvp_s=$(ph trace-vvp) trace_gen_s=$(ph trace-gen) ke_iter_s=$(ph ke_iter)"
+SUM="$SUM trace_gen_faithful_s=$(ph trace-faithful) gen_mode=$GM${SEL:+ runsel=${SEL// /,}} tbatch=${TB:-none}"
 if [ "$ND" -gt 0 ] || [ "$TD" -gt 0 ] || [ "$ES" = no ]; then ST=DIFFERS
-elif [ "$NN" -gt 0 ] || [ "$NC" -gt 0 ] || [ "$TN" -gt 0 ] || [ "$ES" != yes ] || [ "$NS" = 0 ]; then ST=NO-CHECK
+elif [ "$NF" -gt 0 ] || [ "$NCF" -gt 0 ]; then ST=FAILED
+elif [ "$NT" -gt 0 ] || [ "$TF" -gt 0 ] || [ "$ES" = error ]; then ST=TOOL-FAILED
+elif [ "$NX" -gt 0 ]; then ST=REF-CUT-SHORT
+elif [ "$NN" -gt 0 ] || [ "$NC" -gt 0 ] || [ "$TN" -gt 0 ] || { [ "$ES" != yes ] && [ "$ES" != split ]; } || [ "$NS" = 0 ]; then ST=NO-CHECK
 else ST=SAME; fi
 RS=""; [ "$ST" = SAME ] || RS=" reason=$(head -3 "$NOTE" | tr ' \n' '_;' | cut -c1-300)"
 fin "$ST" "$SUM$RS"

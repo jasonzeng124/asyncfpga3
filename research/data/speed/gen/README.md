@@ -570,3 +570,106 @@ values: suite/gen_x7/xruns.tsv (xlines.tsv: one line per BENCHRES line).
 Not shown: the full fresh vvp verdict of d6 (running at the time of writing, ~8 h); the other three cut-short runs
 under a fresh vvp; the other verdict-line-only x runs under vvp; the annotation gate (ANNOTATE_DONE) for these
 rungs; any generator change (none was needed: the generator's sources are untouched by this commit).
+
+## gs_task.sh v2 and gensuite_x2 (helper gsx, 2026-12-22; audit T268 Q4 4a-4e, gen_x7's two cases)
+
+**What v2 changes** (research/data/speed/gen/suite/gs_task.sh; its header lists every status). v1 called a run SAME
+on equal verdict / benchres files whatever the generator's exit code, called every rc-4 run NO-CHECK without reading
+its lines, accepted a reference row a killed vvp left, compared part c on the 160-character verdict line only, and
+counted a trace comparator that died (gensuite_c/6: cmp_trace.py OOM-killed in a 32G job) as DIFFERENT. v2:
+- (i) every generator run keeps its rc (rc.txt) and a class (class.txt): `ran` needs rc 0 AND a complete log (a
+  "$finish called" line, and as many BENCHRES lines as its BENCHSUMMARY says); `refused` needs rc 4 or 5 AND the
+  generator's named refusal as its last stderr line ("... not covered" / "... overflows"); anything else is FAILED
+  (route status FAILED, never SAME). A rung: GENSIM-REFUSED generate without a python traceback = NO-CHECK; a
+  traceback, gcc failing, mkrung / env failures = FAILED.
+- (ii) a refused run's lines are compared with the reference's first lines: the fresh vvp's whole log (part c), or
+  the md5 of each reference BENCHRES / MEMPORT / RUNT line (mkref.py v2 writes `blines R n md5...`, and `ramb18 N` on
+  each run line: the generator may not print more RAMB18 lines than the reference's whole run). A difference before
+  the refusal is DIFFERS; equal lines leave the run REFUSED, the route NO-CHECK.
+- (iii) part c at FULL level (GS_LADDER=1): the rungs remade (ke_iter.sh, ladder.py, every fasm md5 = rows.tsv's) and
+  EVERY judged (rung, META) run also run by a fresh vvp exactly as edge_task.sh's judge() runs it (margin_gate.sh
+  meas, TBATCH taken from that vvp's own ship run, META_SEED): the generator's run.log must equal it byte for byte,
+  and its verdict and benchres too; the edge is replayed on both (edge_from.py) and must agree. The stored rows are
+  compared with the fresh vvp's only as a record (stored=same:N/differs:M[...], stored_edge=).
+- (iv) a cut-short reference is never compared: REF-CUT-SHORT by name. File references: mkref.py v2's `complete R
+  yes|no:<why>` (empty verdict, BENCHRES lines fewer than the calls of exp.txt, no benchres) and gen_x7's
+  suite/cut_short.tsv (mkref.py writes those rows `STOPPED (cut-short ...)`; with a file reference that is
+  REF-CUT-SHORT, not skipped; with GS_LADDER=1 the run is done against a fresh vvp like any other). Fresh vvp: a log
+  without "$finish called", fewer BENCHRES lines than its BENCHSUMMARY, or a vvp stopped by GS_DEADLINE. GS_NOREF names
+  runs whose vvp cannot fit a farm task (no vvp started: REF-CUT-SHORT). A batch-stop STOPPED (never judged by the
+  search) stays skipped=.
+- TOOL-FAILED (gen_x7's case a): a fresh vvp reference that fails without being cut, a trace whose vvp side or
+  comparator gives no IDENTICAL / DIFFERENT line, edge_from.py failing. Never SAME, never DIFFERS.
+- cmp_trace.py's memory: it holds every change of both sides, measured 0.23 kB per change per side (915 MB peak for
+  4 M changes a side, /tmp/bot/tmp/gsx/memt); the c/6 d5 window in an event storm (~46-80 M changes per us, gen_x7)
+  needs ~32 GB for 3 us. v2 ends each compared window at the last whole time step before GS_TRACE_MAXCH vvp-side
+  changes (default 40 M, ~9 GB), noted when it cuts, and makes the generator's trace to the same end.
+- Status, first match: DIFFERS > FAILED > TOOL-FAILED > REF-CUT-SHORT > NO-CHECK > SAME. result.txt says gs_task=v2,
+  level=full, ref=file|fresh-vvp and every count (runs= differ= refused= failed= toolfail= refcut= skipped=).
+- Farm settings: GS_DEADLINE (no vvp past it; no trace window starts 20 min after it), GS_RUNSEL + GS_TB (one route
+  over several tasks; x2/gs_merge.py merges them with the same precedence and checks one TBATCH), GS_NOREF.
+
+**Negative controls** (keep: helpers/gsx/keep/negctl_v2b/summary.tsv; tools/cmpstep_v2.sh runs v2's OWN compare code,
+cut from gs_task.sh by its comment markers, on copies of landed farm tasks; only the two simulators are stubbed):
+38 controls, all as expected (18 on gensuite_b/1 quadrec s2 u8, file reference; 4 on gensuite_v/1 ns_search s4 x2,
+an X run; 16 on gensuite_c/15 branchloop s1 p8 at full level, GS_LADDER=1): one-line perturbations of a BENCHRES field,
+the RAMB18 count, a verdict, the edge (two ways), the reference's result line or its source, an X digit's case, a
+DONE / HANG / @ANE status, a "$finish" line, a line of the fresh vvp's log, every odata below ship (v1: SAME in part c)
+-> DIFFERS; rc 139, rc 4 without the named line, rc 0 without "$finish" or with a BENCHRES line missing -> FAILED;
+a reference run cut short (9 BENCHRES lines for 10 calls, an empty verdict, a cut_short.tsv entry, a fresh vvp
+without "$finish" or a BENCHRES line short) -> REF-CUT-SHORT; a fresh vvp that fails -> TOOL-FAILED (DIFFERS when a
+line also differs); a named refusal with equal earlier lines -> NO-CHECK, with a different earlier line -> DIFFERS;
+clean copies -> SAME (also a cut-short STORED row under a fresh vvp: SAME, recorded as known-cut-short).
+Audit's two equal-prefix refusal controls (b1_refused_pass, b1_refused_unneeded) give NO-CHECK, not the DIFFERS audit
+listed: a named refusal is its own status (the brief's (i)); they can no longer be SAME, and a line that differs
+before the refusal is DIFFERS (b1_refused_lines, c15_refused_lines). In part c the fresh-vvp stub prints the farm
+generator's own lines, so c15 shows that v2 compares every line, not that the generator equals vvp.
+
+**Local checks, farm-like** (clones at b685d00778 + the v2 files, build/frontend from cloud/fixtures as the farm fills
+it, TASK / JOBS / OUT / RUNS set, the request body as drafted; nextpnr 8eb763d9512916cd, npnr_a18, toolchain.sh passed;
+gen_md5 195dfdd5 = HEAD's generator; gen_x7 changed no generator file):
+- mul_example s1 x2 (part R: 4 RAMB18 with port B, refused at 9ec2733f40), file reference ref2/, JOBS=1: SAME, 5/5
+  runs by verdict and benchres md5 (ke1_m0 FAIL 0/3 with "RAMB18 timing events 1444" on both sides), edge same, traces
+  2/2 IDENTICAL on every net; 1145 s wall (rebuild 1265 CPU s). The model (1097 s + 0.086 x the reference task's CPU)
+  said 19 min. (x2/evidence/local/x2t_mul1; body: the earlier draft, gensuite_x2t_request_used.sh.)
+- the same route, GS_NEG=1 (+1 ps on the ICBUF driving w9630 in ship's delay table), the FINAL drafted gensuite_x2r
+  body (task 36) and the final gs_task.sh: DIFFERS -- runs 5/5 SAME, the ship trace DIFFERENT (w9630 861 vs 862 ps,
+  1 net of 9351), ke1's IDENTICAL; 1840 s wall. (x2/evidence/local/x2r36_neg.)
+- collatz s1 p8 (part c, rows-only reference -> GS_LADDER=1), JOBS=2: the rungs remade (ke_iter.sh, ladder.py: 9 of 9
+  with rows.tsv's fasm md5s) and every judged run also run by a fresh vvp: SAME, 11/11 whole run.logs byte-identical to
+  vvp's (and verdict, benchres), d6_m0 included (an x run: both print bench_gate's ValueError on 'X'; gensuite_c called
+  this route NO-CHECK on d6's refusal before stage 6), the edge d4 / first fail d5 the same from the generator's, the
+  fresh vvp's and the stored verdicts, stored rows 11/11 = the fresh vvp's, traces 2/2 IDENTICAL; 6212 s wall at load
+  ~60 (fresh vvp 430-560 s a run here, 274 s on the farm; model 46 min on the farm). (x2/evidence/local/x2t_c18.)
+- Both farm-like checks above ran a v2 copy from before the TOOL-FAILED / cut_short / trace-budget edits (gen_md5
+  195dfdd5, at b685d00778: gen_x7 changed no generator file); the GS_NEG run used the final files.
+
+**gensuite_x2** (requests_NOT_FILED/gensuite_x2{c,r,a}.sh, one body x2/x2_body.sh written by x2/mkreq_x2.py; task i =
+line i of the request in routes_x2.tsv, made by x2/mkroutes_x2.py from routes.tsv and the landed gensuite_a/b/c/v):
+- x2c (40 tasks, 2 cores, 32G, 720 min): part c's 38 routes at full level (quadrec s1 u8 split A / B), and b/5
+  iterative_sqrt s2 (gensuite_b NO-CHECK: @ANE). Covers 17 of gen_x7's 18 part-c x-field runs compared on the verdict
+  line only (x2/xruns_x2.tsv names each run's task); horner s2 d8_m0 is not (GS_NOREF).
+- x2r (36 tasks, 16G, 600 min): routes.tsv part R, the 28 RAMB18 port B and 8 DSP48E1 BCASC routes refused at
+  9ec2733f40, accepted since stage 6; file references ref2/.
+- x2a (30 tasks, 16G, 240 min): gensuite_v's 5 NO-CHECK routes (X runs refused before stage 6; gensuite_v's fixture
+  prelude in the body) and 25 part-a routes: those routes_x.tsv predicts NO-CHECK on gensuite_a, less fir s3 and
+  if_loop_2 s4, which gensuite_a has since returned SAME at full level (10 of its 89 tasks had landed, all SAME). RE-RUN
+  x2/mkroutes_x2.py and x2/mkreq_x2.py once gensuite_a has landed: part a is then every route gensuite_a did not call
+  SAME at full level.
+- Not filed: quadrec s4 u8 and digitsum s1 x2 (MISSING in the headline: no reference edge exists).
+- No farm check can reach: horner s2 u8 d8_m0 (~715 h of vvp by x2/cost_c.py's model; the first failing rung:
+  REF-CUT-SHORT by name) and digitdiv s1 x2 d6_m0 (~51 h; below the first failure). quadrec s1 u8 d5_m0 (8.5-13.3 h)
+  and fold64 s1 x4 d6_m0 (5.4 h by the model, 8-13 h by gen_x7's local vvp) may be cut by the deadline
+  (REF-CUT-SHORT on that run only).
+- Cost, 2 cores a task (part c: x2/cost_c.tsv, the farm's vvp-ship wall x events(run) / events(ship) + the rest of
+  the gensuite_c task; file references: the route's own gensuite task's wall when it has one, else the larger of two
+  fits to gensuite_v / b's 70 walls against the reference edge task's CPU, 1097 s + 0.086 x CPU and 0.34 x CPU;
+  residuals -71..+178 min): x2c ~7500 task-min with countloop s2 and varshift s1 / s2 (no farm history) at the cap
+  (~250 core-h), x2r ~1030 (~34 core-h), x2a ~850 (~28 core-h): ~310 core-h, 106 tasks, 212 cores if all run at once.
+  With gensuite_a's 89 tasks (178 cores) active, x2c (80 cores) fits under 300 cores and 250 tasks; x2r and x2a after
+  gensuite_a drains (gendyn_a / v also wait for it).
+
+**Not shown:** that gensuite_a/b/c/v's SAMEs hold for HEAD's generator (they ran gen_md5 184db0e5; HEAD is 195dfdd5);
+the cost model's accuracy (unpriced and storm runs; gensuite_v's wall / reference-CPU ratio spans 0.2-0.75); v2's
+trace step under the stub harness (traces are not part of cmpstep_v2.sh; the change budget was checked on a synthetic
+VCD only); the local tests ran a v2 copy without the later TOOL-FAILED / cut_short / trace-budget edits.

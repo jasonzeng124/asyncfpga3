@@ -38,8 +38,22 @@
 #      such (period, META), which says whether the generator or the reference's older GLS version differs.
 # DG_NEG=1 (negative control): +1 ps on the ICBUF driving the net with the most changes in the trace window, in the
 #   binary's delay table, BEFORE any run; the task must then come out DIFFERS.
-# result.txt: status=SAME|DIFFERS|NO-CHECK kernel seed form part rows=same/compared rowset=same|differs edge=same|differs
-#   flip=same|differs|- vvp=identical/compared trace=identical|different|- route=ok ... reason=...; rows.tsv: one line per
+# v2 (helper gsx, 2026-12-22; audit T268 Q4's weaknesses, as found in gs_task.sh, checked here): every generator run keeps
+#   its rc (.rc): rc 0 with a complete log ("$finish called", a DYNSUMMARY or tb_ps.v's PSSUMMARY TIMEOUT line) = ran;
+#   rc 4 / 5 with the generator's NAMED refusal as the last stderr line ("... not covered" / "... overflows") = REFUSED,
+#   and the lines it printed before
+#   refusing are compared with a fresh vvp's first lines (a difference there is DIFFERS); anything else = FAILED, never
+#   SAME, never NO-CHECK.  A refused period in the generator's search (edge38.sh's "GENSIM-REFUSED period ...") no longer
+#   ends the task unread: every row the search ran before it is compared with the reference's, the reference's other
+#   rows are run too (ref-only), the refused period gets a fresh vvp (the prefix compare), and the route is NO-CHECK only
+#   if nothing differs.  edge38.sh's rc other than 0 without a named refusal (GENSIM-FAILED, a crash, its NA exits) =
+#   FAILED.  gen_sim.py's python traceback and gcc failing = FAILED (a SystemExit refusal stays NO-CHECK).  A fresh vvp
+#   that fails (rc, no "$finish") or a trace comparator that does not finish = TOOL-FAILED, never DIFFERS; the trace
+#   window ends at the last whole time step before DG_TRACE_MAXCH vvp-side changes (default 40 M: cmp_trace.py holds
+#   ~0.23 kB per change per side).  Per-call lines, .judge and memory dumps are compared at the vvp periods only
+#   (level=rows+vvp@P_M,..): elsewhere only the judge's columns 3-12 are (DG_VVP raises the count).
+# result.txt: status=SAME|DIFFERS|FAILED|TOOL-FAILED|NO-CHECK kernel seed form part level= rows=same/compared rowset=same|differs
+#   edge=same|differs|none flip=same|differs|- vvp=identical/compared (refused= failed= toolfail=) trace=identical|different|- route=ok ... reason=...; rows.tsv: one line per
 #   (period, META) (ref and generator columns 1-12, gen_s); cost.tsv: wall / user / sys per phase.  SAME = everything
 #   compared the same and nothing unchecked; DIFFERS = anything compared differs (reason= names it, and vvp_at_diff= says
 #   whether a fresh vvp agrees with the generator there); NO-CHECK = the rest (reason=).
@@ -49,7 +63,7 @@ R=$(cd "$(dirname "$0")/../../../../../.." && pwd); GEN=$R/research/data/speed/g
 D38=$R/research/tools/dyn38; G=$R/cells/gls
 mkdir -p "$O"; O=$(cd "$O" && pwd)
 TC=${TC:-$HOME/dev2/lib/fpgatoolchain}; export TC
-J=${DG_J:-${JOBS:-2}}; OPT=${DG_OPT:--O1}; NVV=${DG_VVP:-2}; TRON=${DG_TRACE:-1}; TRPS=${DG_TRACE_PS:-3000000}
+J=${DG_J:-${JOBS:-2}}; OPT=${DG_OPT:--O1}; NVV=${DG_VVP:-2}; TRON=${DG_TRACE:-1}; TRPS=${DG_TRACE_PS:-3000000}; TRMAX=${DG_TRACE_MAXCH:-40000000}
 NP=$(sha256sum "$TC/openxc7/bin/nextpnr-xilinx" 2>/dev/null | cut -c1-16)
 GC=$(gcc --version 2>/dev/null | head -1)
 GM=collapse; grep -q 'static int faithful = 1' "$GEN/rt.c" && GM=faithful
@@ -166,29 +180,58 @@ log "route = the reference's ($RCK: route.txt without bit, sta.txt, gls provenan
 SIM=$O/sim; mkdir -p "$SIM"
 gbuild() {
   GENSIM_HOST=dyn38 GENSIM_DYN_HOST=$B/host/dynsil_ps7.v GENSIM_DYN_MEM=$B/gls/dyn38_mem.v \
-    python3 -I "$GEN/gen_sim.py" code "$B/gls/netlist_baked.v" "$SIM" > "$O/gen.log" 2>&1 || return 3
+    python3 -I "$GEN/gen_sim.py" code "$B/gls/netlist_baked.v" "$SIM" > "$O/gen.log" 2>&1 || { grep -q '^Traceback' "$O/gen.log" && return 5; return 3; }
   for f in rt.c rt_ext.c bench.c bench_dyn.c; do cp "$GEN/$f" "$SIM/"; done
   gcc $OPT -w -o "$SIM/gensim" "$SIM/rt.c" -lm > "$O/gcc.log" 2>&1 || return 4
 }
 tm gen_gcc gbuild; rc=$?
 [ $rc = 3 ] && fin NO-CHECK "reason=GENSIM-REFUSED-generate($(grep -v '^\s*$' "$O/gen.log" | tail -1 | tr ' ' '_' | cut -c1-200))"
-[ $rc = 4 ] && fin NO-CHECK "reason=GENSIM-REFUSED-gcc($(tail -1 "$O/gcc.log" | tr ' ' '_' | cut -c1-120))"
+[ $rc = 5 ] && fin FAILED "reason=GEN-FAILED-generate(python-traceback:$(grep -v '^\s*$' "$O/gen.log" | tail -1 | tr ' ' '_' | cut -c1-160))"
+[ $rc = 4 ] && fin FAILED "reason=GEN-FAILED-gcc($(tail -1 "$O/gcc.log" | tr ' ' '_' | cut -c1-120))"
 log "generator: $(head -1 "$O/gen.log")"
 NW=$(cat "$B/nwords"); TCM=$(python3 -c "print(max(int(x, 16) for x in open('$B/tcall.hex').read().split()))")
 gargs() { echo "+FCLK_PS=$1 +NWORDS=$NW +VECFILE=$B/vec.hex +TCFILE=$B/tcall.hex +TCALL=$TCM +MEMDIR=$B/mem +MEMOUT=$2 +META_SEED=$3 +TEND=200000000"; }
 grun() {   # grun DIR P M [gensim args]: one run of the binary as sweep38 runs vvp (dumps kept), judged
   local d=$1 p=$2 m=$3; shift 3; local L=$d/p${p}_m$m.log M=$d/mem_p${p}_m$m; rm -rf "$M"; mkdir -p "$M"
   ( cd "$B/gls" && GENSIM_BENCH_SRC=$B/host/dynsil_ps7.v GENSIM_TB_SRC=$G/ps/tb_ps.v \
-      "$SIM/gensim" -d "$SIM/delays.bin" "$@" $(gargs "$p" "$M" "$m") > "$L" 2> "${L%.log}.err" )
+      "$SIM/gensim" -d "$SIM/delays.bin" "$@" $(gargs "$p" "$M" "$m") > "$L" 2> "${L%.log}.err" ); echo $? > "${L%.log}.rc"
   python3 "$D38/judge38.py" "$L" "$B" "$B/est.txt" --memout "$M" > "${L%.log}.judge"
 }
 vrun() {   # vrun DIR P M [VVP]: sweep38's vvp run (dumps kept), judged
   local d=$1 p=$2 m=$3 V=${4:-run_baked.vvp}; local L=$d/p${p}_m$m.log M=$d/mem_p${p}_m$m; rm -rf "$M"; mkdir -p "$M"
-  ( cd "$B/gls" && vvp -n "$V" $(gargs "$p" "$M" "$m") > "$L" 2>&1 )
+  ( cd "$B/gls" && vvp -n "$V" $(gargs "$p" "$M" "$m") > "$L" 2>&1 ); echo $? > "${L%.log}.rc"
   python3 "$D38/judge38.py" "$L" "$B" "$B/est.txt" --memout "$M" > "${L%.log}.judge"
 }
-cmprun() {   # cmprun VVPDIR GENDIR P M -> "p_m log=.. judge=.. mem=.." ; rc 0 when all three are identical
-  local a=$1 g=$2 b=p$3_m$4 s="p$3_m$4" bad=0
+# v2: a run's class.  logok: a complete log; named: the generator's named refusal (bench.c / rt_ext.c) as the last stderr line
+logok() { grep -q '\$finish called' "$1" 2>/dev/null && grep -qE '^(DYNSUMMARY |PSSUMMARY TIMEOUT)' "$1"; }   # tb_ps.v's +TEND end is a defined end
+named() { grep -v '^\s*$' "$1" 2>/dev/null | grep -v '^gensim: ' | tail -1 | grep -qE '(not covered\)?|overflows)$'; }
+gclass() {   # gclass LOG -> ran | refused rc N: why | failed rc N: why
+  local b=${1%.log} rc; rc=$(cat "$b.rc" 2>/dev/null || echo NA)
+  if [ "$rc" = 0 ]; then logok "$1" && echo ran || echo "failed rc 0, log not complete"
+  elif { [ "$rc" = 4 ] || [ "$rc" = 5 ]; } && named "$b.err"; then echo "refused rc $rc: $(grep -v '^\s*$' "$b.err" | grep -v '^gensim: ' | tail -1 | cut -c1-120)"
+  else echo "failed rc $rc: $(grep -v '^\s*$' "$b.err" 2>/dev/null | tail -1 | cut -c1-120)"; fi
+}
+pfx() { python3 - "$1" "$2" <<'PY'
+import sys
+g = open(sys.argv[1], errors='replace').read().splitlines(); r = open(sys.argv[2], errors='replace').read().splitlines()
+for i, l in enumerate(g):
+    if i >= len(r) or r[i] != l:
+        print('line %d differs' % (i + 1)); sys.exit()
+print('same %d' % len(g))
+PY
+}
+cmprun() {   # cmprun VVPDIR GENDIR P M -> "p_m ..."; rc 0 identical, 1 differs, 2 refused (named), 3 vvp TOOL-FAILED, 4 generator FAILED
+  local a=$1 g=$2 b=p$3_m$4 s="p$3_m$4" bad=0 gc p vr
+  vr=$(cat "$a/$b.rc" 2>/dev/null || echo NA)
+  if [ "$vr" != 0 ] || ! logok "$a/$b.log"; then echo "$s TOOL-FAILED (fresh vvp rc $vr$(logok "$a/$b.log" || echo ', its log not complete'))"; return 3; fi
+  gc=$(gclass "$g/$b.log")
+  case "$gc" in
+    ran) ;;
+    refused*) p=$(pfx "$g/$b.log" "$a/$b.log")
+      case "$p" in same*) echo "$s REFUSED ($gc; ${p#same } line(s) before it = vvp's)"; return 2;;
+        *) echo "$s log=DIFF before the refusal ($p; $gc)"; return 1;; esac;;
+    *) echo "$s FAILED ($gc)"; return 4;;
+  esac
   if cmp -s "$a/$b.log" "$g/$b.log"; then s="$s log=SAME($(wc -l < "$a/$b.log")l)"; else s="$s log=DIFF"; bad=1; fi
   if cmp -s "$a/$b.judge" "$g/$b.judge"; then s="$s judge=SAME"; else s="$s judge=DIFF"; bad=1; fi
   if diff -rq "$a/mem_$b" "$g/mem_$b" > /dev/null 2>&1; then s="$s mem=SAME($(ls "$a/mem_$b" | wc -l)f)"; else s="$s mem=DIFF"; bad=1; fi
@@ -257,8 +300,15 @@ grep -q 'DG_PAR' "$X/research/tools/dyn38/sweep38.sh" || fin NO-CHECK "reason=sw
 log "edge38 (generator, gensim.sh from $GP) starts: DYN38_J=$JREF (edge_sim.py), parallel ${DG_PAR:-$J}"
 tm edge env DYN38_J=$JREF DG_PAR=${DG_PAR:-$J} "$X/research/tools/dyn38/edge38.sh" "$B" "$O/edge" > "$O/edge.log" 2>&1
 erc=$?
-[ -s "$O/edge/edge.txt" ] || fin NO-CHECK "reason=generator-edge38-left-no-edge.txt(rc=$erc:$(tail -1 "$O/edge.log" | tr ' ' '_' | cut -c1-160))"
-grep -q '^GENSIM-' "$O/edge.log" && fin NO-CHECK "reason=$(grep -m1 '^GENSIM-' "$O/edge.log" | tr ' ' '_' | cut -c1-200)"
+# v2: edge38.sh's stop line on a period the generator did not run to its end; its rc otherwise
+GREF=""; GFL=""; GR=$(grep -m1 '^GENSIM-' "$O/edge.log")
+if [ -n "$GR" ]; then
+  gp=$(sed -n 's/^GENSIM-REFUSED period p\([0-9]*_m[0-9]*\):.*/\1/p' <<< "$GR")
+  if [ -n "$gp" ] && grep -q '^VERDICT GENSIM-REFUSED run:' "$O/edge/sweep/p$gp.judge" 2>/dev/null && named "$O/edge/sweep/p$gp.err"; then
+    GREF=$gp; note "the generator refused period p$gp (named): its search stopped there; every row it ran before, and the reference's other rows, are compared"
+  else GFL="edge38: $(cut -c1-160 <<< "$GR")"; note "generator FAILED in the search: $GR"; fi
+elif [ "$erc" != 0 ]; then GFL="edge38 rc $erc: $(tail -1 "$O/edge.log" | tr '\t' ' ' | cut -c1-160)"; note "generator FAILED: $GFL"; fi
+[ -s "$O/edge/sweep/sweep.tsv" ] || fin FAILED "reason=generator-edge38-ran-no-period(rc=$erc:$(tail -1 "$O/edge.log" | tr ' ' '_' | cut -c1-160))"
 # rows: the reference's and the generator's (period, META) rows, columns 1-12; ref-only rows run as well
 GS=$O/edge/sweep/sweep_sorted.tsv
 [ -s "$GS" ] || sort -n -k1,1 -k2,2 "$O/edge/sweep/sweep.tsv" > "$GS"
@@ -270,6 +320,11 @@ for p, m in sorted(k(sys.argv[1]) - k(sys.argv[2]), key=lambda x: (int(x[0]), in
     print(p, m)
 PY
 while read -r p m; do grun "$O/extra" "$p" "$m"
+  case "$(gclass "$O/extra/p${p}_m$m.log")" in
+    ran) ;;
+    refused*) echo "VERDICT GENSIM-REFUSED run: $(gclass "$O/extra/p${p}_m$m.log")" > "$O/extra/p${p}_m$m.judge";;
+    *) echo "VERDICT GENSIM-FAILED $(gclass "$O/extra/p${p}_m$m.log")" > "$O/extra/p${p}_m$m.judge";;
+  esac
   h=$(head -1 "$O/extra/p${p}_m$m.judge")
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t-\n' "$p" "$m" "$(grep -oP 'VERDICT \K[\w-]+' <<< "$h")" \
     "$(grep -oP 'calls=\K\d+' <<< "$h")" "$(grep -oP 'right=\K\d+' <<< "$h")" "$(grep -oP 'wrong_result=\K\d+' <<< "$h")" \
@@ -287,13 +342,17 @@ def rd(p):
                 d[(int(f[0]), int(f[1]))] = f
     return d
 ref, gen, ext = rd(sys.argv[1]), rd(sys.argv[2]), rd(sys.argv[3])
-same = diff = 0; first = None
+same = diff = refd = gfail = 0; first = None
 print('# period\tmeta\tstatus\tin\tref cols 3-12\tgen cols 3-12\tgen_wall_s')
 for key in sorted(set(ref) | set(gen)):
     r = ref.get(key); g = gen.get(key) or ext.get(key)
     where = 'both' if key in ref and key in gen else ('ref-only' if key in ref else 'gen-only')
     if r is None or g is None:
         st = 'UNCOMPARED'
+    elif g[2].startswith('GENSIM-REFUSED'):
+        st = 'REFUSED'; refd += 1
+    elif g[2].startswith('GENSIM-'):
+        st = 'GEN-FAILED'; gfail += 1
     else:
         st = 'SAME' if r[2:12] == g[2:12] else 'DIFF'
     if st == 'SAME':
@@ -305,16 +364,20 @@ for key in sorted(set(ref) | set(gen)):
                                          ' '.join(g[2:12]) if g else '-', g[12] if g and len(g) > 12 else '-'))
 rowset = 'same' if set(ref) == set(gen) else 'differs(ref=%d,gen=%d,ref-only=%d,gen-only=%d)' % (
     len(ref), len(gen), len(set(ref) - set(gen)), len(set(gen) - set(ref)))
-sys.stderr.write('rows=%d/%d rowset=%s firstdiff=%s\n' % (same, len(ref), rowset, '%d_%d' % first if first else '-'))
+sys.stderr.write('rows=%d/%d rowset=%s firstdiff=%s refused=%d genfail=%d\n' % (same, len(ref), rowset, '%d_%d' % first if first else '-', refd, gfail))
 PY
-read -r RW RS FD < <(sed -E 's/rows=(\S+) rowset=(\S+) firstdiff=(\S+)/\1 \2 \3/' "$O/rows_sum.txt")
+read -r RW RS FD RRF RGF < <(sed -E 's/rows=(\S+) rowset=(\S+) firstdiff=(\S+) refused=(\S+) genfail=(\S+)/\1 \2 \3 \4 \5/' "$O/rows_sum.txt")
+# a search the generator stopped (refusal / failure) ran fewer rows: its row SET and its edge are not the reference's to compare
+RRF=${RRF:-0}; RGF=${RGF:-0}
+[ -z "$GREF$GFL" ] || { [ "$RS" = same ] || RS="not-compared(search-stopped:${RS})"; }
 [ "$RSW" = 1 ] || { RW=-; RS=no-reference-rows; FD=-; }
 # edge.txt (text line, TSV row without sim_wall_s), flip.judge
 e1() { sed -n 1p "$1"; }; e2() { sed -n 2p "$1" | cut -f1-15,17; }
 # partial (jref none): not the count of passes below FIRST_FAIL (column 12) nor runs (15): both depend on which rows the
 # search ran (collatz64 s2 p8: every reference row SAME, EDGE / FIRST_FAIL equal, passes below 3 (ref) vs 2, runs 74 vs 82)
 [ "$RPL" = full ] || e2() { sed -n 2p "$1" | cut -f1-11,13,14,17; }
-if [ -s "$O/ref/edge.txt" ]; then
+if [ ! -s "$O/edge/edge.txt" ]; then ED=none   # v2: the search stopped (GREF / GFL): no edge to compare
+elif [ -s "$O/ref/edge.txt" ]; then
   ED=same; { { [ "$RPL" != full ] || cmp -s <(e1 "$O/edge/edge.txt") <(e1 "$O/ref/edge.txt"); } && cmp -s <(e2 "$O/edge/edge.txt") <(e2 "$O/ref/edge.txt"); } || ED=differs
 else
   # result line only: EDGE, FIRST_FAIL, runs, the two controls
@@ -322,22 +385,23 @@ else
   ED=same; [ "$gE $gF $gR $gN $gFl" = "$(rkv edge_ps) $(rkv first_fail_ps) $(rkv runs) negctl_$(grep -oP 'negctl_\K\w+' "$O/ref/result.txt") flip_$(grep -oP 'flip_\K\w+' "$O/ref/result.txt")" ] || ED=differs
   note "the reference kept no edge.txt: EDGE / FIRST_FAIL / runs / negctl / flip compared with its result line"
 fi
-FL=-; if [ -s "$O/ref/flip.judge" ]; then FL=same; cmp -s "$O/edge/flip.judge" "$O/ref/flip.judge" || FL=differs; fi
+FL=-; if [ -s "$O/ref/flip.judge" ]; then
+  if [ ! -s "$O/edge/flip.judge" ] && [ -n "$GREF$GFL" ]; then FL=none; else FL=same; cmp -s "$O/edge/flip.judge" "$O/ref/flip.judge" || FL=differs; fi; fi
 log "rows $RW rowset $RS first diff $FD edge $ED flip $FL"
 
 # 5. fresh vvp at EDGE / FIRST_FAIL (META 0), and at the first differing row
 if [ -s "$O/ref/edge.txt" ]; then read -r _ _ _ _ _ _ _ E0 FF0 _ < <(sed -n 2p "$O/ref/edge.txt"); else E0=$(rkv edge_ps); FF0=$(rkv first_fail_ps); fi
 PER=(); [ -n "${E0:-}" ] && [ "$E0" != NA ] && PER+=("$E0 0"); [ -n "${FF0:-}" ] && [ "$FF0" != NA ] && PER+=("$FF0 0")
-PER=("${PER[@]:0:$NVV}"); [ "$FD" != - ] && PER+=("${FD%_*} ${FD#*_}")
-mkdir -p "$O/vv/vvp" "$O/vv/gen"; VV=0; VVN=0; VAD=-
+PER=("${PER[@]:0:$NVV}"); [ "$FD" != - ] && PER+=("${FD%_*} ${FD#*_}"); [ -n "$GREF" ] && PER+=("${GREF%_m*} ${GREF#*_m}")
+mkdir -p "$O/vv/vvp" "$O/vv/gen"; VV=0; VVN=0; VAD=-; VVD=0; VVR=0; VVT=0; VVF=0
 UPER=(); for pm in "${PER[@]}"; do [[ " ${UPER[*]/%/;} " == *" $pm;"* ]] || UPER+=("$pm"); done; PER=("${UPER[@]}")
 k=0; for pm in "${PER[@]}"; do set -- $pm; tm "vvp_p$1_m$2" vrun "$O/vv/vvp" "$1" "$2" & k=$((k + 1)); [ $((k % J)) = 0 ] && wait; done; wait
 for pm in "${PER[@]}"; do
   set -- $pm
   grun "$O/vv/gen" "$1" "$2"
   l=$(cmprun "$O/vv/vvp" "$O/vv/gen" "$1" "$2"); r=$?; echo "$l" >> "$O/vvp_cmp.txt"
-  VVN=$((VVN + 1)); [ $r = 0 ] && VV=$((VV + 1))
-  if [ "$FD" = "$1_$2" ]; then
+  VVN=$((VVN + 1)); case $r in 0) VV=$((VV + 1));; 1) VVD=$((VVD + 1));; 2) VVR=$((VVR + 1));; 3) VVT=$((VVT + 1));; *) VVF=$((VVF + 1));; esac
+  if [ "$FD" = "$1_$2" ] && [ $r -le 1 ]; then
     # does a fresh vvp agree with the generator, or with the reference, at the first differing row?
     vr=$(awk -F'\t' -v p="$1" -v m="$2" '$1 == p && $2 == m' "$O/ref/sweep_sorted.tsv" | cut -f3-12 | tr '\t' ' ')
     vj=$(head -1 "$O/vv/vvp/p$1_m$2.judge"); vv=$(printf '%s %s %s %s %s %s %s %s %s %s' "$(grep -oP 'VERDICT \K\w+' <<< "$vj")" \
@@ -364,6 +428,10 @@ if [ "$TRON" = 1 ] && [ -s "$O/vv/vvp/p${TRP}_m0.log" ]; then
   mkdir -p "$T/mv" "$T/mg"
   tvv() { ( cd "$B/gls" && vvp -n "$T/dump.vvp" $(gargs "$TRP" "$T/mv" 0) +DUMP_FROM=$TR0 +DUMP_TO=$TR1 > "$T/vvp.log" 2>&1 ); mv -f "$B/gls/dump2.vcd" "$T/vvp.vcd"; }
   tm trace_vvp tvv
+  # v2: the compared window ends at the last whole time step before DG_TRACE_MAXCH vvp-side changes (cmp_trace.py's memory)
+  Bc=$(awk -v b="$TR1" -v mx="$TRMAX" 'd && /^#/ {t = substr($0, 2) + 0; if (t > b) exit; if (n >= mx) {print t - 1; exit}; next}
+                                      d && /^[01xzXZ]/ {n++} /^\$enddefinitions/ {d = 1}' "$T/vvp.vcd" 2>/dev/null)
+  if [ -n "$Bc" ] && [ "$Bc" -gt "$TR0" ]; then note "trace window [$TR0, $TR1] cut to [$TR0, $Bc] by DG_TRACE_MAXCH=$TRMAX vvp-side changes"; TR1=$Bc; fi
   ( cd "$B/gls" && GENSIM_BENCH_SRC=$B/host/dynsil_ps7.v GENSIM_TB_SRC=$G/ps/tb_ps.v "$SIM/gensim" -d "$SIM/delays.bin" \
       -trace "$T/gs.trace" -trace-from "$TR0" -trace-end "$TR1" $(gargs "$TRP" "$T/mg" 0) > "$T/gs.log" 2> "$T/gs.err" )
   python3 "$GEN/cmp_trace.py" "$T/vvp.vcd" "$T/gs.trace" "$TR1" 10 > "$T/cmp.txt" 2>&1
@@ -372,11 +440,21 @@ if [ "$TRON" = 1 ] && [ -s "$O/vv/vvp/p${TRP}_m0.log" ]; then
 fi
 
 # status
-EX="rows=$RW rowset=$RS edge=$ED flip=$FL vvp=$VV/$VVN trace=${TRS,,} route=$RCK jref=$JREF replay=$RPL"
-bad=""; [ "${RW%/*}" = "${RW#*/}" ] || bad="$bad rows"; [ "$RS" = same ] || [ "$RSW" = 0 ] || [ "$RPL" != full ] || bad="$bad rowset"; [ "$ED" = same ] || bad="$bad edge"
-[ "$FL" = differs ] && bad="$bad flip"; [ "$VV" = "$VVN" ] || bad="$bad vvp"; [ "$TRS" = DIFFERENT ] && bad="$bad trace"
+NRF=$((RRF + VVR)); [ -n "$GREF" ] && [ "$VVR" -gt 0 ] && NRF=$((NRF - 1))   # the refused period of the search: one run, in rows and at its vvp
+LV="rows+vvp@$(printf '%s\n' "${PER[@]}" | sed 's/ /_m/' | tr '\n' ',' | sed 's/,$//')"
+EX="level=$LV rows=$RW rowset=$RS edge=$ED flip=$FL vvp=$VV/$VVN refused=$NRF failed=$((RGF + VVF))${GFL:+(search)} toolfail=$VVT trace=${TRS,,} route=$RCK jref=$JREF replay=$RPL"
+bad=""; [ "$(grep -c $'\tDIFF\t' "$O/rows.tsv")" = 0 ] || bad="$bad rows"
+case "$RS" in same|not-compared*) ;; *) [ "$RSW" = 0 ] || [ "$RPL" != full ] || bad="$bad rowset";; esac
+case "$ED" in same|none) ;; *) bad="$bad edge";; esac
+[ "$FL" = differs ] && bad="$bad flip"; [ "$VVD" = 0 ] || bad="$bad vvp"; [ "$TRS" = DIFFERENT ] && bad="$bad trace"
 if [ -n "$bad" ]; then fin DIFFERS "$EX first_diff=$FD vvp_at_diff=$VAD reason=differs:${bad# }"; fi
+# v2: the generator failing (any rc but 0 and its named refusal, edge38's rc) = FAILED; the harness failing = TOOL-FAILED
+fl=""; [ -n "$GFL" ] && fl="$fl search:${GFL// /_}"; [ "$RGF" = 0 ] || fl="$fl rows-gen-failed:$RGF"; [ "$VVF" = 0 ] || fl="$fl vvp-period-gen-failed:$VVF"
+[ -z "$fl" ] || fin FAILED "$EX reason=failed:$(cut -c1-200 <<< "${fl# }")"
+tf=""; [ "$VVT" = 0 ] || tf="$tf fresh-vvp-failed:$VVT"; case "$TRS" in none*) [ "$TRON" = 1 ] && tf="$tf trace-comparator:$TRS";; esac
+[ -z "$tf" ] || fin TOOL-FAILED "$EX reason=tool-failed:${tf# }"
 unc=""; [ "$VVN" -ge 1 ] || unc="$unc no-vvp-compare"; [ "$TRON" = 1 ] && [ "$TRS" != IDENTICAL ] && unc="$unc trace-$TRS"
+[ -n "$GREF" ] && unc="$unc search-stopped-by-a-named-refusal(p$GREF)"; [ "$NRF" = 0 ] || unc="$unc refused-runs:$NRF"
 grep -q UNCOMPARED "$O/rows.tsv" && [ "$RSW" = 1 ] && [ "$RPL" = full ] && unc="$unc uncompared-rows"; [ "$RSW" = 1 ] || unc="$unc reference-result-line-only"
 [ "$RPL" = full ] || unc="$unc reference-search-not-replayable(edge_sim:jref-none)"
 [ -z "$unc" ] || fin NO-CHECK "$EX reason=unchecked:${unc# }"

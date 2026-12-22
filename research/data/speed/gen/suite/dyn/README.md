@@ -104,3 +104,31 @@ the same. Only the trace sees it, and that makes the task DIFFERS.
     before this rule, so it says DIFFERS(edge); with the rule, checked on its outputs, edge is the same.
 - REBUILD-DIFFERS is possible where the reference ran older tools (validation at 8acc13adfc, dynedge38_b*/c). It did not
   happen on fibcall, crcu8 or xbingcd.
+
+## dg_task.sh v2 (helper gsx, 2026-12-22): audit T268 Q4's weaknesses, checked on the Dynamatic body
+Found in v1 (e6eaf83335), each shown by a control below (tools: helpers/gsx/tools/cmpstep_dg.sh runs each version's OWN
+compare code -- cut from dg_task.sh at 'erc=$?' to the end, plus its cmprun / logok / named / gclass / pfx -- on a copy
+of a landed local run, only the two simulators stubbed and judge38.py itself judging every log; negctl_dg.sh; results
+helpers/gsx/keep/negctl_dg/summary.tsv: 16 controls + 1 documented limit, all as expected on both versions):
+- the generator's rc was never read (grun): a run that exits 139 after printing its whole log was SAME (gen_crash);
+  an rc-4 exit without the named refusal, or rc 0 with a cut log, was DIFFERS (gen_rc4_unnamed, gen_rc0_short) -- a
+  generator failure reported as a behaviour difference. v2: FAILED.
+- edge38.sh's rc was read only when edge.txt was missing: rc 1 with a complete edge.txt was SAME (edge_rc). v2: FAILED.
+- a refused period (edge38's "GENSIM-REFUSED period ...") ended the task as NO-CHECK before ANY row was compared
+  (search_refused_rowdiff: an earlier row differs, v1 NO-CHECK); a GENSIM-FAILED (crash) period was NO-CHECK too
+  (search_failed). v2: the rows the search ran are compared, the reference's other rows are run (ref-only), the
+  refused period gets a fresh vvp whose first lines must equal the generator's (gen_refused_lines: DIFFERS); NO-CHECK
+  only when nothing differs; GENSIM-FAILED = FAILED. gen_sim.py's python traceback and gcc failing were "GENSIM-REFUSED"
+  NO-CHECKs: v2 FAILED (by code reading; not in the harness).
+- a fresh vvp that failed counted as DIFFERS (vvp_fail). v2: TOOL-FAILED, and a trace comparator that does not finish
+  is TOOL-FAILED (was NO-CHECK "trace-none"); the trace window is capped at DG_TRACE_MAXCH vvp-side changes (default
+  40 M, as gs_task.sh v2; not in the harness).
+- one-line perturbations: a sweep row column, a per-call line, the .judge, one memory-dump byte or the fresh vvp's own
+  line at a vvp period: DIFFERS in v1 and v2 (srow, log_per, judge_per, mem_per, vvpline).
+- the limit (both versions, now printed as level=rows+vvp@P_M,..): per-call lines, .judge files and memory dumps are
+  compared only at the fresh-vvp periods (EDGE and FIRST_FAIL at META 0, the first differing row, a refused period).
+  Elsewhere a row is judge38's columns 3-12: a DYNRES t= field changed at p10500_m0 leaves judge38's line unchanged, so
+  the route stays SAME (limit_nonvvp). DG_VVP raises the count of vvp periods.
+- cut-short / partial references: a resumed reference search whose rows no J reproduces is replay=partial = NO-CHECK
+  (unchanged); a killed reference run leaves no row (sweep38 appends after judging), i.e. a row set edge_sim.py does not
+  reproduce. Not exercised by a control here.
