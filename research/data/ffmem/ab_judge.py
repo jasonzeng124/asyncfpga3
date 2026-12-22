@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ab_judge.py [REQ] -- judge research/data/ffmem's A/B from the farm's results (origin/claude/cluster, fetched first).
+"""ab_judge.py [REQ] [DIR] -- judge an A/B (default research/data/ffmem's, DIR = its data dir with tasks.txt) from the farm's results (origin/claude/cluster, fetched first).
 
 Per task of tasks.txt that has a result: the arm's shipped line (status, draws, bits, rule, form, sdf,
 lat_call_sum_ns) against v30's BUILD result of the same (kernel, seed): the result.txt of the farm task that the
@@ -12,7 +12,7 @@ import math, re, subprocess, sys
 from collections import defaultdict
 
 REQ = sys.argv[1] if len(sys.argv) > 1 else "ffm_ab2"
-D = "research/data/ffmem"
+D = sys.argv[2] if len(sys.argv) > 2 else "research/data/ffmem"
 
 
 def show(path):
@@ -78,11 +78,11 @@ def main():
         if c and a.get("lat_call_sum_ns", "NA") not in ("NA", "") and c.get("lat_call_sum_ns", "NA") not in ("NA", ""):
             r = float(a["lat_call_sum_ns"]) / float(c["lat_call_sum_ns"])
             ratio = f"{r:.3f}"
-            if arm == "ffm":
+            if arm != "ctl":
                 per[k].append(r)
         if arm == "ctl" and c:
             note = "REPRODUCES" if a.get("sdf") == c.get("sdf") else f"sdf differs from the record ({c.get('sdf')})"
-        if c and arm == "ffm":
+        if c and arm != "ctl":
             for key, good in (("status", "PASS"), ("bits", "EQUIVALENT"), ("rule", "clean")):
                 if c.get(key) == good and a.get(key) != good:
                     lost.append((i, k, s, key, a.get(key)))
@@ -92,7 +92,7 @@ def main():
                                           a.get("form", "?"), a.get("sdf", "?"), a.get("lat_call_sum_ns", "?"),
                                           cref if c else "-", c.get("lat_call_sum_ns", "?") if c else "-",
                                           c.get("sdf", "?") if c else "-", ratio, note)))
-    print("\n# per kernel, arm ffm: geomean ratio over the seeds back (decision test 2: none above 1.03)")
+    print("\n# per kernel, the arm: geomean ratio over the seeds back (decision test 2: none above 1.03)")
     for k, rs in sorted(per.items()):
         g = math.exp(sum(math.log(r) for r in rs) / len(rs))
         print(f"{k}\t{len(rs)} seeds\tgeomean {g:.3f}\trange {min(rs):.3f}-{max(rs):.3f}{'\tABOVE 1.03' if g > 1.03 else ''}")

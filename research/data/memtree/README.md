@@ -197,3 +197,15 @@ MT_JOBS=1; npnr_a18 8eb763d9512916cd (toolchain.sh OK in each task's toolchain.t
   the second suite_x4 run (same exported ENV, same checkout, same seed) was left to finish and
   /tmp/bot/runs/memtree/finish_t1.sh does the body's tail (out/t1/result.txt, built_from.txt; FINISHED when done). Its
   result line is the one to quote; it should rebuild route 3108217f.
+
+## RESULT (mt_ab, 2026-12-22 06:00 UTC; M3 only, MT_PATCH=mt3.patch; research/data/ffmem/ab_judge.py -> ab_result.txt)
+| kernel | ratio, 4 seeds (geomean) | range | PREDICTION |
+|---|---|---|---|
+| test_memory_10 | **0.958** | 0.946-0.975 | 0.95 (0.85-1.02) |
+| test_memory_18 | **0.932** | 0.881-0.950 | 0.95 (0.85-1.02) |
+All 8 arm tasks PASS 4/4, bits EQUIVALENT, rule clean, ship x2; the ctl tasks (s1 of each) rebuild v30's records byte
+for byte (sdf 0fbdbc2d, fdf6632d). Formal A104 (Lean, MemOrderChain.lean): L..L S on one arbitrated port is sound under
+no RAW across iterations; the guard excludes a load after the store.
+**Decision: M3 is adopted** (owner 02:00: correct, and it gains). It lands in bdc/emit.py (mt3.patch) once gensuite_v is
+submitted: that waiting request rebuilds test_memory_10 / 18's v30 routes from their specs (8 routes), which needs v30's
+bdc at its checkout. M2 stays held (pilot 1.143; formal's A104 guard not yet checked against memtree's).

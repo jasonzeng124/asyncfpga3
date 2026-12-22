@@ -20675,3 +20675,9 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   0.994 (0.952-1.025), test_memory_12 2 seeds 1.024, memsum 2 seeds 0.989 (0.902-1.084), fill 1 seed 0.948. The
   PREDICTION for test_memory was 0.92 (0.80-1.01): at its top so far. lat_call_sum_ns is quantized to the 12 ns aclk per
   call (bench latmin x 12), so a few ns per trip on short calls can vanish into it (valslow's M5); read at the end.
+### progress 06:01 (validation flow work: **mt_ab done -- M3 (a tree port's token latch + store operand links) gains: test_memory_10 0.958 (0.946-0.975), test_memory_18 0.932 (0.881-0.950) over 4 seeds, nothing lost, ctl reproduces; PREDICTION 0.95 met. ADOPTED; lands in bdc once gensuite_v is submitted**; research/data/memtree/README.md RESULT, ab_result.txt)
+- The judge (research/data/ffmem/ab_judge.py, now taking [REQ] [DIR]) pairs each arm task with the v30 build result its
+  shipped spec names. Why wait to land it: gensuite_v (waiting) rebuilds test_memory_10 / 18's v30 routes (8 of its
+  60) from their specs at its checkout; with M3 in bdc they would come back REBUILD-FAILED. No other waiting request
+  rebuilds those kernels (racefind_v1 / ruleval_v3 / v8: headline + u8m routes). The validation table is not re-scored
+  (owner 02:05): these rows are reported "after the fix" beside v30's.
