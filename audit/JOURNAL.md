@@ -5762,3 +5762,8 @@ Heads: research 4c3a1e07df, cluster 3ed839c418. toolchain.sh ok (6e5d224472232d5
   6b arithmetic (flow-wide by construction; the rule's own chain-vs-rest split at 0.31, ~1.43 effective); 6c the
   flow's GLS points. REPORT.md T269 section opened (INTERIM). val_dyn_pr2 at cluster 3ed839c418: task 19 (prime s2)
   FAILED after 3:32 with a header-only log; 2 / 36 / 53 running (status snapshot); Q5's edges still not in.
+### progress 14:5x
+- me/rows_guard.py over divack's own corner reports (me/divack_rows_guard.txt): every listed E row's fields agree
+  (raw = req - sel, skew.py margin recomputes). Prime s1 (patched) at FAST_MIN: max (t_sel - t_c) / (t_req - t_c)
+  0.806 (ucond_br11, not the divack line); under 0.90 / 1.10 every row >= +65 ps (ucond_br14 +482, not "+127..+204":
+  +127 is ucond_br11); under the owner's 10 % derate >= +150. Waiting for ecount / esplit (interim 16:00).
