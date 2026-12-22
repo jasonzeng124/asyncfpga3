@@ -6,7 +6,7 @@ import sys, os, json, itertools, shutil
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import cases, harness, probes
 out = os.path.abspath(sys.argv[1])
-ALLNC = list(harness.NC)
+ALLNC = [n for n in harness.NC if not n.endswith('_s3')]   # _s3: controls for the pre-stage-4 rt.c
 PLAN = [('lut', 'lut6_rand'), ('lut', 'celem6'), ('lut', 'lutlatch'), ('mux', 'f7f8'), ('carry4', 'c4_all'), ('ff', 'fdre_sdf'),
         ('ff', 'fdce_sdf'), ('latch', 'ldce_g1'), ('ramb18', 'ramb18_a'), ('mixed', 'mixed0'), ('mixed', 'mixed3')]
 def slim(b):     # keep the netlist and stimuli, not the binaries (the shared file system's quota)

@@ -19,7 +19,7 @@ probes.source = source
 
 if __name__ == '__main__':
     out = os.path.abspath(sys.argv[1])
-    ALLNC = list(harness.NC)
+    ALLNC = [n for n in harness.NC if not n.endswith('_s3')]   # _s3: controls for the pre-stage-4 rt.c
     others = ('lut', 'mux', 'c4', 'celem', 'c4d', 'lat', 'stim', 'ff')
     pairs = [(a, b) for o in others for a, b in (('lat0', o), (o, 'lat0'))]
     os.makedirs(out, exist_ok=True)

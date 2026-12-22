@@ -19,6 +19,7 @@ typedef struct {
     wv a_now, a_old, e_a;
     uint8_t e_valid, e_wr, e_en, e_we;
     v4 ckp, ckdef;
+    uint8_t xp[RC_N];                          // clk / en / rst: the PIN ^ IS_..._INVERTED functor's evaluation is pending
 } ram_s;
 static ram_s *RAM;
 #define RD(r, k) (DLY[DB_RAM + (r) * 12 + (k)])  // TCLK_DO TCLK_DOP TSU_ADDR THD_ADDR TSU_DI THD_DI TSU_WE THD_WE TSU_EN THD_EN TSU_RST THD_RST
@@ -34,7 +35,20 @@ static wv ram_cls(uint32_t r, int c) {
     return x;
 }
 static void ramb_clk_wake(uint32_t r);
+static void ram_in_now(uint32_t r, int c);
+// clk / en / rst reach their always blocks through `PIN ^ IS_..._INVERTED`, a vvp boolean .functor: vvp does not
+// evaluate it when its input changes but schedules the evaluation as an ACTIVE event (logic.cc vvp_fun_boolean_::
+// recv_vec4 -> schedule_functor, coalesced while pending), so @(clk) wakes after an @(addr) / @(din) / @(we) woken by a
+// change of the same step (their concatenations propagate at once).  The generator woke @(clk) at once.
 static void ram_in(uint32_t r, int c) {
+    ram_s *m = &RAM[r];
+    if (c == RC_CLK || c == RC_EN || c == RC_RST) {
+        if (!m->xp[c]) { m->xp[c] = 1; push_act(K_RAMX, r * 8 + c, 0); }
+        return;
+    }
+    ram_in_now(r, c);
+}
+static void ram_in_now(uint32_t r, int c) {
     wv x = ram_cls(r, c);
     ram_s *m = &RAM[r];
     if (weq(x, m->cv[c])) return;
@@ -166,8 +180,8 @@ static void ram_init_outputs(void) {   // initial dq = INIT_A: the output nets a
 // @(clk) with port A's own edge block into one event whose wait list reverses on each wake (stage 4's ICBUF rule):
 // on the 1st, 3rd, ... wake the collision block runs first (it still sees port A's previous ckp), on the 2nd, 4th, ...
 // port A's block runs first (checked on prims.v with vvp 12: stage5/ramb_order.v).  clkb / enb are PIN ^ IS_.._INVERTED
-// one ACTIVE event late, as vvp evaluates a boolean .functor (port A's clk / en / rst are still evaluated at once here:
-// gen_prim's fix_vvp_functor_order defers those).
+// one ACTIVE event late, as vvp evaluates a boolean .functor (port A's clk / en / rst likewise, by K_RAMX: gen_prim's
+// fix_vvp_functor_order; ramb_clk_wake runs from ram_in_now, after that deferred XOR, as both @(clk) blocks wait on it).
 enum { RB_CLK, RB_ADDR, RB_DIN, RB_WE, RB_EN, RB_N };
 static const int rb_off[RB_N + 1] = {0, 1, 15, 33, 37, 38};
 typedef struct {

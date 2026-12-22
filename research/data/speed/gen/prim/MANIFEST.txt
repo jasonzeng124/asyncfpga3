@@ -1,9 +1,10 @@
 gen_prim keep/ -- where each file should go in the repo (suggested root: research/data/speed/gen/prim/)
-All text. Run from that directory with GP_REPO=<repo root> (harness.py's default is the helper's worktree $WD/wt)
+All text. In the repo harness.py finds the repo root itself; elsewhere set GP_REPO=<a tree with cells/gls> (checked 12-22 at 0184170030)
 and optionally GP_GEN=<a patched generator copy>. See REPORT.md (helpers/gen_prim/REPORT.md) for what each run showed.
 
 research/data/speed/gen/prim/
-  harness.py         build one netlist for vvp (iverilog -gspecify -DGLS_TRANSPORT_IC -DGLS_FID, cells/gls models) and
+  harness.py         (NC nc_fanout_rev now swaps HEAD's ic_par wake parity; the pre-stage-4 control is nc_fanout_rev_s3,
+                     which run_nc.py / run_nc2.py skip) build one netlist for vvp (iverilog -gspecify -DGLS_TRANSPORT_IC -DGLS_FID, cells/gls models) and
                      gensim (gen_sim.py + rt.c with stim_bench.c), run both, compare every net + printed lines; the
                      negative controls (NC: patched rt.c copies)
   mknet.py           netlist_split.v writer (ICBUF per pin, LUT / SELMUX2_1 / CARRY4 / FF / latch / RAMB18 / DSP / BUFG)
@@ -33,11 +34,19 @@ research/data/speed/gen/prim/
                      icbuf_wake_parity's results are run_wake_parity.py's stim_clk line)
 
 research/data/speed/gen/prim/patches/   (proposed generator fixes; apply at the repo root with patch -p1)
+  gen_prim_combined.patch        for base 0184170030 (gen_cover stage 4 in, before stage 5): fix_vvp_functor_order +
+                                 fix_collapse_default_off made against that HEAD (rt.c, rt_ext.c, README.md); applies
+                                 with no offsets
+  gen_prim_combined.sha256       sha256 of rt.c / rt_ext.c / gen_sim.py after applying it (gen_sim.py unchanged)
+  gen_prim_on_80d38336fd.patch   THE ONE TO APPLY at 80d38336fd (gen_s5's stage 5 + 5b in): gen_s5's hand-resolved
+                                 stage5/combo/gen_prim_on_s5.patch (rt.c, rt_ext.c) + the README hunk; regenerated
+                                 against 80d38336fd, applies with no offsets
+  gen_prim_on_80d38336fd.sha256  sha256 of rt.c / rt_ext.c / gen_sim.py after applying it (gen_sim.py unchanged)
   fix_vvp_functor_order.patch    bugs 1 + 2: RAMB18 clk/en/rst XOR, SELMUX2_1 MUXZ, CARRY4 OR/MUXZ/XOR chain, FID_LUT6
                                  MUXZ/.part tree and FID_RESOLVE fe's MUXZ/eeq chain evaluated as coalesced ACTIVE
                                  events, one per vvp .functor (K_RAMX, K_MUXF, K_C4N, K_LUTM, K_LUTFE); rt.c + rt_ext.c
-  fix_icbuf_wake_order.patch     bug 5: a net's ICBUF threads wake in netlist order, then reverse, alternating on every
-                                 change (vvp's wait list); applies after fix_vvp_functor_order.patch
+  fix_icbuf_wake_order.patch     bug 5, against the pre-stage-4 rt.c. SUPERSEDED: HEAD's ic_par (gen_cover stage 4) gives
+                                 the same order; does not apply at HEAD; kept as a record
   fix_collapse_default_off.patch bug 3: -faithful becomes the default, -collapse keeps the old merged ICBUF+copy NBA
                                  (applies alone or after the others)
   fix_ram_xor_defer.patch        bug 1 only (the first helper's; contained in fix_vvp_functor_order.patch)

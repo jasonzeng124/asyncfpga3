@@ -31,9 +31,12 @@ NC = {
                   ('nba(D + (T > 0 ? T - 1 : 0), K_C4CP', 'nba(D + (T > 0 ? T : 0), K_C4CP')],
     # a swapped queue order: FID_SAMPLE's #1 wake in the INACTIVE region (the defect nothing caught on 12-21)
     'nc_samp_inact': [('#ifdef NC_SAMP_INACT', '#if 1')],
-    # a swapped queue order: the ICBUF threads of one net run in reverse fanout order
-    'nc_fanout_rev': [('for (uint32_t j = net_ic_start[s]; j < net_ic_start[s + 1]; j++) {\n        uint32_t k = net_ic[j];',
-                       'for (uint32_t jj = net_ic_start[s + 1]; jj-- > net_ic_start[s];) {\n        uint32_t k = net_ic[jj];')],
+    # a swapped queue order: the ICBUF threads of one net run in the other order on every wake (HEAD's rt.c, gen_cover
+    # stage 4: netlist order on a net's 1st / 3rd / ... wake, reverse on 2nd / 4th / ...; this swaps the parity).
+    # Before stage 4 (rt.c with a fixed netlist order) the control was 'always reverse': nc_fanout_rev_s3.
+    'nc_fanout_rev': [('int rev = ic_par[s]; ic_par[s] ^= 1;', 'int rev = !ic_par[s]; ic_par[s] ^= 1;')],
+    'nc_fanout_rev_s3': [('for (uint32_t j = net_ic_start[s]; j < net_ic_start[s + 1]; j++) {\n        uint32_t k = net_ic[j];',
+                          'for (uint32_t jj = net_ic_start[s + 1]; jj-- > net_ic_start[s];) {\n        uint32_t k = net_ic[jj];')],
     # a swapped queue order: the FF's @(sr) and @(d or ce or sr) threads woken in the other order
     'nc_ff_sr_order': [('if (f->w_sr) { f->w_sr = 0; push_act(K_FFT_SR, i, 0); }\n        if (f->w_dcs) { f->w_dcs = 0; push_act(K_FFT_DCS, i, 0); }',
                         'if (f->w_dcs) { f->w_dcs = 0; push_act(K_FFT_DCS, i, 0); }\n        if (f->w_sr) { f->w_sr = 0; push_act(K_FFT_SR, i, 0); }')],

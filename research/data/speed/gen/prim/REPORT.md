@@ -5,24 +5,131 @@ after it). Brief: owner 2026-12-22 01:20 item 1, "the primitive models ... each 
 fid_core.vh on its own". Harness, test netlists and patches: keep/ (MANIFEST.txt says where each goes). Logs:
 run/ (first helper), run/second/ (second helper).
 
-## STATE (2026-12-22 03:50 UTC)
-- Finished; nothing of mine is running.
-- Done:
-  - harness, every class, the probes and the NCs;
-  - bugs 1-5 each found, minimized and patched (bug 4 has a proposal only);
-  - plut2 (bugs 1-2) and plut3b (+ bug 5) regressed on the harness, every probe set, the minimal netlists, bs1 and
-    d1.
-- The generator copies were in /tmp/bot/gen_prim, which is wiped at 05:31. They can be rebuilt from the committed tree
-  plus keep/*.patch (cmp-checked):
-  - plut2 = fix_vvp_functor_order;
-  - plut3b = that + fix_icbuf_wake_order;
-  - for bug 3 also apply fix_collapse_default_off.
-- Left for a successor:
-  - FF-tie probes;
-  - other routes and draws;
-  - a gen_sim.py refusal for open SELMUX2_1 / CARRY4 data pins (bug 4).
+## STATE (2026-12-22 04:50 UTC) -- finished; nothing of mine is running. The job ends 2026-12-23 05:31 UTC (corrected).
+- Base 80d38336fd (gen_s5 stage 5 + 5b; the generator is unchanged up to 321e902645):
+  - keep/gen_prim_on_80d38336fd.patch + .sha256 is THE ONE TO APPLY.
+  - Checked on it: the 190 stimuli, the minimal netlists, every probe matrix, the bug-5 probes, nc4 with its
+    controls, bs1 and d1. All as on 0184170030.
+- Base 0184170030 (gen_cover stage 4): keep/gen_prim_combined.patch + .sha256, fully checked (section below), with the
+  NCs and the d1 cost.
+- Not done on 80d38336fd:
+  - NCs 1-3;
+  - the d1 cost series (one run only);
+  - hor2s and the Dynamatic routes.
+  gen_s5 says it checked its combo on dot2 / memsum.
+- The old wt is removed. wt2 could not be made (EDQUOT on scratch); git archives in /tmp/bot/gen_prim were used
+  instead (s5base = 80d38336fd, head = 0184170030).
 
-## Verdict
+## On 80d38336fd (gen_s5's stage 5 + 5b in; origin/claude/research's generator and cells/gls unchanged since, at 321e902645)
+- ps5 = 80d38336fd + gen_s5's hand-resolved research/data/speed/gen/stage5/combo/gen_prim_on_s5.patch + my README
+  hunk. The one patch is keep/gen_prim_on_80d38336fd.patch, regenerated against 80d38336fd. Applied to a fresh
+  `git archive 80d38336fd` it gives ps5 byte for byte.
+- sha256 after applying (keep/gen_prim_on_80d38336fd.sha256):
+  - rt.c 0244c21a1b49a63c...;
+  - rt_ext.c c9d65be22344bb62...;
+  - gen_sim.py 6612355ba546c74f... (unchanged).
+- Every part of fix_vvp_functor_order is in it: K_RAMX, K_MUXF, K_C4N, K_LUTM and K_LUTFE, as in pcomb. The default
+  is -faithful.
+- Checks (GP_REPO = archive of 80d38336fd; run/third/s5*.log):
+| check | result |
+|---|---|
+| (all NC patterns apply to ps5's rt.c, nc_fanout_rev included) | |
+| 190 stimuli | 187 SAME / 3 DIFF: selmux xsel and the 2 zpins (bug 4), the same 3 as on 0184170030 |
+| minimal netlists (7) | 6 SAME; mux_zz_xsel DIFF (bug 4) |
+| run_wake_parity / run_nc4 | 4 / 4 and 6 / 6 SAME |
+| `en` matrix (126) | 126 / 126 SAME |
+| probes4 (36) | 36 / 36 SAME |
+| run_nc4 with its controls | clean 6 / 6 SAME; nc_fanout_rev caught 6 / 6 |
+| probes2 / probes3 / `addr` | 72 / 72, 32 / 32, 126 / 126 SAME |
+| bs1 (full judge, byte compare) | SAME (4.19 s user) |
+| d1 (full judge, byte compare) | SAME: 243.5 s user at load ~55, 6.319 G events (the same count as pcomb on 0184170030) |
+
+## On 0184170030 (gen_cover's stage 4 in; "HEAD" in this section), 2026-12-22 03:52-04:45 UTC
+Logs: run/third/. HEAD = `git archive origin/claude/research` (0184170030, fetched 03:52). The worktree on scratch
+failed with EDQUOT, so I used the archive. Its cells/gls is unchanged (prims.v 3e4718df, fid_core.vh 0415f1a3,
+tb_ps.v 43aa5873).
+- hgen = HEAD's research/data/speed/gen as is.
+- pcomb = HEAD + fix_vvp_functor_order + fix_collapse_default_off: offsets only, no fuzz. Written as ONE patch against
+  HEAD, keep/gen_prim_combined.patch: rt.c, rt_ext.c and a README hunk for the new default. Applied to a fresh
+  archive it gives pcomb byte for byte. sha256 after applying (keep/gen_prim_combined.sha256):
+  - rt.c c67f3426b404eb91...;
+  - rt_ext.c 3c221b8d249fd4ab...;
+  - gen_sim.py a6936d4c6ce1fb4c... (unchanged).
+
+**Bug 5 is fixed at HEAD.** gen_cover's `ic_par` (calloc 0: netlist order on a net's 1st wake, reverse on the 2nd, ...)
+gives the same sequence as my fix_icbuf_wake_order.patch (ic_fwd = 1 at start: forward first, then flip). The patch
+no longer applies and is not needed. On hgen and on pcomb: run_wake_parity 4 / 4 SAME and run_nc4 6 / 6 SAME.
+
+**Bugs 1-4 are still there at HEAD:**
+- hgen: all 7 minimal netlists DIFF (min_hgen.log, min2_hgen.log).
+- pcomb: only mux_zz_xsel DIFFs (bug 4, no patch).
+
+| check (pcomb unless said) | result |
+|---|---|
+| 190 stimuli, 36 netlists (res_comb) | 187 SAME / 3 DIFF: selmux xsel and the 2 zpins (bug 4), as before |
+| HEAD as is, 190 stimuli (res_hgen) | 185 SAME / 5 DIFF: the same 5 as the pre-stage-4 generator (bug 4 x 3, bug 1 x 2) |
+| `en` matrix | 126 / 126 SAME |
+| `addr` matrix | 126 / 126 SAME |
+| probes2 (CARRY4 depth) / probes3 (collapse) / probes4 (LUT depth) | 72 / 72, 32 / 32, 36 / 36 SAME (probes3 now SAME in the default mode too: -faithful is the default) |
+| minimal netlists (7) | 6 SAME; mux_zz_xsel DIFF (bug 4) |
+| run_wake_parity / run_nc4 | 4 / 4, 6 / 6 SAME (hgen the same) |
+
+Negative controls on pcomb (a control counts where the clean binary is SAME):
+- nc_fanout_rev is now "HEAD's ic_par wake parity swapped"; the old always-reverse control is kept as
+  nc_fanout_rev_s3, for pre-stage-4 trees only. It is caught on run_nc4 6 / 6.
+- nc_samp_inact: caught on 12 / 12 lat0 probes (nc3_comb).
+- nc_ff_sr_order: 0, as before (an equivalent mutant).
+- The 1 ps model changes (nc1_comb: 11 cases + 63 `en` probes, clean SAME on all 126 rows):
+  - nc_lut_a3_1ps: 25 (lut 10, mux 5, mixed 10);
+  - nc_c4_1ps: 31;
+  - nc_ff_lq_1ps: 37;
+  - nc_lat_1ps: 30;
+  - nc_fanout_rev: 1.
+- nc2_comb (32 lat0 probes): the clean binary is now SAME on all 32 (16 before the fixes). Caught there:
+  - nc_lat_1ps: 32;
+  - nc_samp_inact: 12;
+  - nc_c4_1ps: 8;
+  - nc_ff_lq_1ps: 4.
+- So every control except the equivalent mutant is caught at least once on the combined generator.
+
+Routes: stage 4's reg5.sh checks, with its plusargs and references (cC.log). Each is a byte compare of run.log
+against the vvp reference.
+| route | HEAD (hgen) | pcomb (default = -faithful) | pcomb -collapse |
+|---|---|---|---|
+| bs1 (binary_search draw_1, full judge) | SAME 4.05 s | SAME 4.47 s | SAME 4.48 s |
+| hor2s (horner s2 x8 ship) | SAME 0.54 s | SAME 0.72 s | SAME 0.76 s |
+| d1 (quadrec s4 x8 ship, full judge) | SAME x3 | SAME x3 | SAME |
+
+Cost on d1 (user s; run/third/cC.log, d1_events.txt). Runs alternate HEAD, combined, HEAD, ... and the load fell
+during the series:
+| run | load (1 min) | HEAD (hgen, collapse default) | combined (pcomb, -faithful default) |
+|---|---|---|---|
+| 1 | 83 -> 70 | 183.8 | 307.5 |
+| 2 | 70 -> 60 | 149.1 | 311.6 |
+| 3 | 55 -> 51 | 145.6 | 266.2 |
+- Mean (range): HEAD 159.5 (145.6-183.8) s; combined 295.1 (266.2-311.6) s, +85 %. The lowest-load pair (run 3)
+  gives +83 %.
+- pcomb with -collapse: one run, 226.5 s at load ~57, about +53 % over HEAD.
+- Events, which do not depend on load:
+  - HEAD 1.880 G (the figure stage 4 quotes);
+  - pcomb -collapse 4.850 G (x2.58);
+  - pcomb -faithful 6.319 G (x3.36).
+- So most of the cost is the functor fixes (bugs 1-2: one event per vvp .functor hop); -faithful adds about another
+  17 %.
+- My earlier estimates (+10 % functors, +39 % faithful, at load ~95) were too low. Contention at load ~95 hid
+  part of the difference, and both arms then ran far slower.
+- The combined default is still far faster than vvp. vvp's own d1 reference run took 7933 s user
+  (/tmp/bot/speed/gen/d1/env/vvp_full_ref_time.txt, another time and load): about 27x the combined generator's mean.
+Dynamatic memory routes: gen_cover's final_check.sh `one` runs, with GEN = pcomb (run/third/fc.sh, fc.log), against
+gen_cover's stored vvp outputs; its scripts and data were read only, and the outputs went to /tmp. All 7 are SAME on
+log, judge and every memory dump, with 0 refused:
+- fill_s1: p9605 m0 PASS, p9580 m0 PASS, p9580 m2 FAIL;
+- neg4_fill: p9605 m0 FAIL (the inverted-clock control that needs the RAM XOR fix);
+- loop_path_s1: p9930 m0 PASS, p9905 m0 FAIL, p9905 m1 PASS.
+
+Not run: reg5's fibcall.
+
+## Verdict (first pass, on the pre-stage-4 generator e4b2ad8af0; at HEAD see the follow-up above)
 The committed generator (research/data/speed/gen at e4b2ad8af0; gen/ and cells/gls/ unchanged at HEAD 4b05457955)
 matches vvp on every class's own stimuli except for z (bug 4). It gets the ORDER of same-picosecond events wrong in
 four ways (bugs 1, 2, 3, 5). Order bugs act only when two events reach an order-sensitive reader in the same ps:
@@ -89,7 +196,8 @@ byte-identical to vvp with and without the fixes, so on those two routes none of
      edges, so no fixed order can match vvp; nc_fanout_rev (always reversed) matched run_nc4 only because both of
      its edges have the same parity.
 
-   Fix: fix_icbuf_wake_order.patch, on top of fix_vvp_functor_order.patch (= plut3b). It keeps a per-net direction
+   Fix: fix_icbuf_wake_order.patch, on top of fix_vvp_functor_order.patch (= plut3b). At HEAD it is superseded by
+   gen_cover's `ic_par`, which gives the same order. It keeps a per-net direction
    bit, toggled on each net_run, and makes the first change wake the ICBUFs in netlist order. With it, run_nc4 is
    6 / 6 SAME and run_wake_parity 4 / 4 SAME. Minimal: keep/min/icbuf_wake_parity (stim_clk).
 

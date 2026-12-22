@@ -20629,3 +20629,17 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   build/frontend = cloud/fixtures on all 111 but test_memory_12 (+ 14 validation-only kernels); git status clean. That is
   the refreshed state (and test_memory_12 as suitejoin.patch makes it), so no local run read a stale fixture from it.
 ### progress 04:48 (helpers: **ifab launched** (the if-conversion A/B: body regenerating fixtures with step 4f in a committed private worktree, PREDICTION first, one task run locally as the farm would; prepared, not filed). Running 3 (gen_prim, divack, ifab); the 4th slot waits for gen_prim, then the generator's coverage gaps (the run-time x refusal, port B on a second route, combinational BCASC). usage 66 % at 04:42, ~2.8 points / h to 100 % at 17:00.)
+### progress 04:55 (speed item: **gen_prim's order fixes APPLIED on stage 5 (gen_prim_on_80d38336fd.patch: vvp's functor order for the RAMB18 clk / en / rst XOR, SELMUX2_1, CARRY4, the LUT tree and the resolver; -faithful (no ICBUF + copy collapse) as the default)** -- rt.c / rt_ext.c / gen_sim.py sha256 = the helper's tested copy)
+- Combined generator vs vvp: 190 primitive stimuli 187 SAME / 3 DIFF (bug 4 only: z through a mux with an x select; no
+  routed netlist checked has an open data pin; no patch); 7 minimal netlists 6 SAME (bug 4); every probe set SAME (126,
+  126, 72, 32, 36; bug 5 wake parity 4 / 4, 6 / 6, already fixed by stage 4's ic_par: fix_icbuf_wake_order retired);
+  routes byte for byte vs vvp: bs1, d1 on 80d38336fd; bs1, hor2s, d1 x3, fill, loop_path, neg4_fill on the stage-4 base.
+  Negative controls caught 1-37 times each (the FF-thread swap cannot change anything). On 80d38336fd only nc4 was rerun.
+- Cost, d1 (3 alternating runs, load 83 -> 51, user s): committed 159.5 (145.6-183.8), combined 295.1 (266.2-311.6):
+  +85 %; event count 1.88 G -> 6.32 G (4.85 G with -collapse), so most of it is the bug 1-2 fixes, the faithful default
+  ~17 %. Still ~27x faster than vvp's 7933 s on d1. Exactness first: the bar is vvp's verdicts and lines.
+- The harness's reversed-order control now swaps stage 4's wake parity (nc_fanout_rev; the old one kept as
+  nc_fanout_rev_s3, skipped by the runners).
+- Next: gen_suite's campaign (bodies use the generator at the commit they run from): mkroutes.py + finalize.sh against the
+  new census, one local task on this generator, then file. Scratch reported "Disk quota exceeded" to the helper once;
+  finished helpers' worktrees on scratch are being removed (results are in git).

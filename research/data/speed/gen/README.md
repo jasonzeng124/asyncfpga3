@@ -9,8 +9,9 @@ nothing is adopted: it is NOT in any flow.
 - gen_sim.py turns one baked netlist (cells/gls/gen.py's netlist_split.v) into C, compiled once per route with gcc -O2.
 - Engine: a timing wheel of 2^16 slots, each with active / inactive / non-blocking-assign queues in vvp's order.
 - Delays are an int32 table read at run time, keyed by a hash of the structure, so one binary serves every draw of a
-  route. A table from a different structure is refused at load. By default the wire-then-pin copy is merged into one
-  scheduled event per pin; -faithful keeps the two steps.
+  route. A table from a different structure is refused at load. By default the wire and the pin copy are two
+  scheduled events, as in vvp. -collapse merges them into one event per pin: faster, but copies that land in the same
+  ps can then run in another order (gen_prim bug 3, prim/REPORT.md). -faithful is accepted and is the default.
 - The bench (cells/gls/ps/ps7_bench.v + tb_ps.v, v1 vector files) is ported to C (bench.c).
 - Random draws reuse iverilog's own $dist_normal code with the same seed formulas.
 
