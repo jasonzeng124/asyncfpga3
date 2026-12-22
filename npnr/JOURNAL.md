@@ -4,6 +4,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **18:31 UTC 12-22: desktop restarted (18:28), watcher re-armed.** np_sel_a had lost 3 tasks together (probably a
+  node): np_sel_c FILED to rerun them. np_self 29 / 48: 0.979 over 5 complete kernels, all PASS-clean.
 - **16:33 UTC 12-22: the selecting pass (sel2) on the farm; the account is at 95 %.**
   - np_sel 44 / 48: latency 0.977 (22 faster, 3 slower), exact 40 / 44 (all exceptions explained in
     npnr/data/cyc/README.md), wall 1.97x.

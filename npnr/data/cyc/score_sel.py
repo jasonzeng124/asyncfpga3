@@ -9,7 +9,7 @@ def sh(*a): return subprocess.run(a, capture_output=True, text=True).stdout
 def show(p): return sh("git", "show", "origin/claude/cluster:" + p)
 def tasks(req):
     out = {}
-    for f in sh("git", "ls-tree", "-r", "--name-only", "origin/claude/cluster", "--", "results/%sa" % req, "results/%sb" % req).split():
+    for f in sh("git", "ls-tree", "-r", "--name-only", "origin/claude/cluster", "--", "results/%sa" % req, "results/%sb" % req, "results/%sc" % req).split():
         if not f.endswith("/arms.txt"): continue
         r = show(f.replace("arms.txt", "result.txt")).split()
         if len(r) < 3: continue

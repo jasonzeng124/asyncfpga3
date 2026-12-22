@@ -428,3 +428,9 @@ Keep, per pair, the route whose P (p_corner worst, which nextpnr's cycle step al
     Count how often pass 2 misses the clock once np_sel is complete.
   - **np_self, 16 of 48:** comp_ab **0.974** over 3 complete kernels (0.979 over 5), all PASS-clean
     (score_self_partial.txt).
+- **18:31 UTC: correction: np_sel_a lost 3 of its 24 tasks**, which the "done" state hid: quadrec s1, twoloops s2,
+  varshift s2 (tasks 8, 22, 23).
+  - All three started at 10:02:44 and FAILED after 25:42-25:51 with no exit line in the log. That points to a node
+    failure, not to the pass; the logs do not prove it.
+  - **np_sel_c FILED:** the same body on those three. If one fails again, the pass is the suspect.
+  - np_self 29 of 48: comp_ab 0.979 over 5 complete kernels, 0.982 over 10 partial, all PASS-clean.
