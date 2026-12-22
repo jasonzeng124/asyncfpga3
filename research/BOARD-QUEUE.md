@@ -47,6 +47,7 @@ rejudge_2026-11-19_gate_strict.txt): items 38-41 at the worst corner and 3 fresh
 408xx) -- every run PASS, 0 pulses under 1 ns, no x; narrowest pulse 2.1-4.1 ns.
 
 ## Idle-time list (owner, 2026-11-30 17:3x UTC: "use the board more"; added 18:17 UTC)
+**2026-12-22: item 76 (pulse widths through the fabric: transport or inertial wires; two routes, ~15 min) filed: runnable now, short, any time. It decides the GLS wire model, i.e. whether the 15-60x inertial simulation speed-up (research/data/speed/vvp) is admissible (an owner decision that needs this board evidence).**
 **2026-12-05: item 66 (run order 1v) DONE, 32 of 32 PASS.** **Item 67 (run order 1w, flow v20's whole suite) comes before any idle-list run.**
 **2026-12-06: item 67 seed 1 DONE, 62 of 62 PASS, 527 of 527 calls (claude/board results/2026-12-05-item67-v20-seed1, ring 0.9239 -> 0.9241); seeds 2, 3, 4 still to run.**
 **2026-12-07: item 67 seed 2 DONE, 62 of 62 PASS, 527 of 527 calls (claude/board results/2026-12-06-item67-v20-seed2, ring 0.9241 -> 0.9246; board / farm GLS per call 0.955 on 55 kernels: research/data/suite/board/item67_s2_board_vs_gls.txt); seeds 3, 4 still to run.**
@@ -220,6 +221,65 @@ negative control fails). Run it before the speed items.
    measured.tsv + raw/) back. Simulated: C32 is 11.1 ns at y = 0.2 and 15.5 ns at y = 1.0 (x 0.288), F16 16.2 / 21.3
    ns; at 1% ring scatter the fit resolves y to +-0.01-0.02. The two routes must agree with each other within their
    sigmas; if they do not, that is the finding.
+
+## 2026-12-22: item 76 -- which pulse widths the fabric passes: the GLS's transport wires against inertial ones, on silicon (pulse_top, two routes, one session of ~15 min)
+The flow's GLS passes any pulse through a routed wire (transport, prims.v ICBUF -DGLS_TRANSPORT_IC); on the x8 add
+chains that keeps ~30 ps glitch storms alive and they are > 98 % of the simulation time. The inertial build (a pulse
+narrower than a wire's delay dies) is 15-60x faster but moves a Dynamatic edge (fold64 / quadrec;
+research/data/speed/vvp/README.md, "What follows" 3), so the choice is the owner's and needs board evidence. This item
+measures, on silicon, the narrowest pulse that reaches a flop through one routed wire, 1 / 2 / 8 LUTs, 4 / 16 CARRY4
+(an adder's propagate chain) and a 20 / 40-column wire, with every pulse width measured on the board by the cell's own
+rings, and says which model the board matches. Simulation and construction checks only so far (both routes' bits
+EQUIVALENT to the routed JSON; both wire models run on the decoded bits; the judge separates them on simulated boards,
+its negative controls give no verdict; the board script's parser and rig checks tested on synthetic logs). Research
+data: research/data/pulsewidth/README.md.
+
+76. **Pulse widths through the fabric (pulse_top): transport or inertial wires** -- research/board/pulsewidth/ (two
+   routes: s1 bit a7f42d46538062a4353787c918e27d0f / sdf 3fcc8bd97071b73482511e2365b82763, s2 bit
+   3849b9cebac39cb5c05eacac33dc9a47 / sdf bc6348d9b18062078afc9133424ba17a; nextpnr 8eb763d9512916cd; predicted.tsv
+   committed before any run; cells/hw/pulse_width/). ro_many's JTAG harness. 128 cells per bitstream (16 groups x 8):
+   a fork, two LUT arms, an XOR generator (one high pulse per launch edge, width = the arms' skew), the path under test,
+   a toggle flop counted per pulse launched. Per group, twice: ring through arm A, ring through arm B (their period
+   difference / 2 IS the pulse width, measured here), PULSE (~10^6 pulses), NEG (generator off: must count 0). Only the
+   selected group runs; power-up and the end of the script leave everything parked. From cells/:
+
+       for s in s1 s2; do
+         hw/board.sh python3 hw/pulse_width/pulse_measure.py ../research/board/pulsewidth/$s/pulse_top.bit \
+           ../research/board/pulsewidth/$s/predicted.tsv build/hw/pulse_top_$s; echo "measure $s exit $?"
+       done
+
+   plus the August ring route in the same session (RO_FORCE=1), its median ratio pasted beside the result. (xsdb /
+   hw_server from VIVADO_LAB as for item 5; the script programs the device itself on the first group; RO_WINDOW_MS
+   default 1000, ~5 min per route.)
+   **Pass:** exit 0 and a `=== BOARD: ... ===` verdict line on both routes, the same verdict on both. Exit 2 = RIG FAIL:
+   the readback failed its own checks (constants, group echo, poison, a dead or overflowed ring, a dead launch ring),
+   ANY pulse counted in NEG, the LONG one-wire cell (w ~ 2.5 ns) below f = 0.99, or a ring period > 30 % off the
+   median board / GLS ratio (a slot counter that cannot follow its ring): nothing is a measurement. Exit 1 = fewer
+   than 8 cells where the models differ and the board decided: the run does not separate them. Please paste the lines
+   from `launch ring` to the verdict (the per-kind table: kind, board threshold bracket, cells |w|:f) for both routes,
+   and build/hw/pulse_top_s*/measured.tsv + raw/ back.
+   **PREDICTION** (GLS of the decoded bits at x 0.23 / CARRY4 0.37, the board's 2026-11-29 point; the two iverilog
+   builds differ only in the wires; each model's rule is applied to the widths the BOARD measures):
+   - TRANSPORT (the flow): every cell with |w| > 90 ps counts every pulse (f = 1), whatever the path; |w| < 50 ps
+     counts none (the flop's ASSUMED 70 ps minimum pulse width is the only filter). Per-kind thresholds all inside
+     50-90 ps, flat from one wire to 16 CARRY4 and a 40-column wire. Verdict `BOARD: TRANSPORT-LIKE`.
+   - INERTIAL: a cell passes only if |w| exceeds the longest single routed wire on its path, D = 326-2452 ps at
+     x 0.23 on s1, 299-2607 on s2 (s1 / s2 median per kind: one wire 653 / 570, L1 552 / 563, L2 440 / 482,
+     L8 500 / 481, C4 791 / 785, C16 1080 / 938, 20 columns 892 / 874, 40 columns + 50 rows 2293 / 2342 ps).
+     Thresholds track the longest wire, not the number of stages. Verdict `BOARD: INERTIAL-LIKE`.
+   - The two differ on 59 cells of s1 and 70 of s2 (4-14 per kind). Fed a board table made from each GLS, the judge
+     says TRANSPORT-LIKE / INERTIAL-LIKE on all of them (both routes; also with s1 simulated at x 0.50, rings 1.35x
+     slower, judged against these x 0.23 predictions); with f shuffled or inverted it gives no verdict.
+   - `BOARD: NEITHER` is a real outcome, not a failure: thresholds between the two (silicon is expected to filter
+     below a wire's whole delay but above nothing). Then the per-kind bracket table is the answer: the pulse width a
+     minimum-pulse-width wire model would need, and whether it grows with path delay.
+   NEG: 0 in every cell (both models). LONG group (arms 1 / 9): f = 1 in every cell (both models).
+   **What it decides:** TRANSPORT-LIKE keeps the flow's wire model (the inertial speed-up is not admissible as it is);
+   INERTIAL-LIKE supports the inertial build; NEITHER gives the filter width to put on the wires instead, to be checked
+   against the Dynamatic edges it moves. **Does not show:** low pulses (only high ones are generated), LUTs with
+   several inputs moving at once, a carry chain other than its propagate path; "did not arrive" includes "arrived
+   narrower than the flop's real minimum pulse width" (kind W, one wire into the flop, is the floor to compare with);
+   one die, one operating point per run.
 
 ## 2026-12-14: item 75 -- the flow v29 candidate composition on silicon: its 35 seed-1 routes (fused trip regions, the lap cut, the sink-class split, x4 by measurement), one unattended run
 

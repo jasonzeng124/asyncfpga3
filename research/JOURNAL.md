@@ -20276,3 +20276,18 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   vvp on all four. Stage 1-3 references still SAME. 0.3-0.6 s per period against vvp's 12-70 s CPU.
 - gen_prim's fixes apply on top (checked 16 / 16 identical); they land when gen_prim reports.
 - Not shown: seeds 2-4 of the memory kernels; full edge38 definitions; META > 2.
+### progress 03:06 (board: **item 76 filed -- which pulse widths the fabric passes, transport against inertial wires** (pulsebrd helper); two routes built and gated, PREDICTION committed before any run)
+- Why: > 98 % of a quadrec x8 judge is ~30 ps glitch storms the flow's transport wires keep alive; inertial wires cut the
+  simulation 15-60x but move a Dynamatic edge, so the model choice needs board evidence (owner's decision).
+- cells/hw/pulse_width/ (pulse_top: 128 cells = 16 groups x 8; a fork, two LUT arms, an XOR making one high pulse per launch,
+  the path under test (wire, 1 / 2 / 8 LUTs, 4 / 16 CARRY4, 20- / 40-column wires), a counted toggle flop; each pulse width
+  measured on the board as half the difference of the cell's two ring periods). research/board/pulsewidth/s1, s2: bits
+  a7f42d46 / 3849b9ce, sdf 3fcc8bd9 / bc6348d9, nextpnr 8eb763d9512916cd; fasm_audit PASS, bits-decoded netlist EQUIVALENT
+  to the routed JSON, BEL pins as placed; an s1 rebuild gave identical fasm / sdf.
+- PREDICTION (GLS of the decoded bits, x 0.23 / CARRY4 0.37): transport = every |w| > 90 ps arrives, flat in path; inertial
+  = only |w| above the path's longest wire (300-2600 ps). They differ on 59 / 70 cells; the judge separates GLS-made
+  "boards" of either model, at x 0.50 too; shuffled / inverted controls give no verdict (after the agreement bar was set
+  to 90 % on every decided cell: the shuffled control first reached 84 / 92 %).
+- Board script tested offline only (synthetic xsdb logs: right verdicts, RIG FAIL on 4 injected defects).
+- Does not show: low pulses, multi-input LUT switching, carry paths other than propagate; "did not arrive" includes
+  "arrived below the flop's real minimum width" (the one-wire kind is the floor); one die, one operating point.
