@@ -211,3 +211,10 @@ test (2) has a named risk there, the exit block X.
   identical) re-cuts at HEAD after the ifconv landing and adds ns_search s1 and s2, em + ctl at one checkout.
 - Judge output: ab_judge_loopexit_ab_1714Z.txt.
 - Not decided yet. The decision rule needs 4 seeds per kernel; ns_search has 2.
+- **loopexit_ab done (17:29 UTC).** Task 15, the ns_search s3 ctl, reproduces val_build_s3/45 exactly (sdf a6389e4b,
+  175896). All 7 ctls that came back reproduce v30, so s3's 0.861 is now against its own same-checkout ctl. s4 (0.834) is
+  still against v30's record, since its ctl, task 16, was lost.
+  - binary_search: 4 seeds, 0.831.
+  - ns_search: 2 seeds, 0.847.
+  - Nothing lost. ab_judge_loopexit_ab_done_1729Z.txt.
+  - The decision waits for ns_search s1 / s2, which come from exitwide's v2 A/B.
