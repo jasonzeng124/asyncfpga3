@@ -66,17 +66,20 @@ NOT COV dyn38/build38.sh l.42 / 45: iverilog + vvp of Dynamatic's RTL (zero-dela
 NOT COV dyn38/front.sh l.44 -> suite/dyn_vsim.py (iverilog + vvp; dyn_memcosim.py), dynsame/front_same.sh: the staged export's
         RTL check, once per kernel export (staging, not per task). Same as build38's.
 
-=== DYNAMATIC FARM BODIES: pinned at 8acc13adfc -- THE SWITCH DOES NOT REACH THEM
+=== DYNAMATIC FARM BODIES: pinned at 8acc13adfc -- THE SWITCH ALONE DOES NOT REACH THEM; repin.patch does (helper dynrepin)
 NOT COV research/data/validation/vdyn.sh (val_dyn_*), vdynr.sh, research/data/unroll8/dynedge38_u8.sh / u8b.sh,
         research/data/dynsame/dynedge38_u4b_body.sh (dynedge38_u4*), unroll8/local_tools/job_dyn.sh: each runs
         research/tools/dyn38/run38.sh in a worktree at 8acc13adfc after checking cells/gls = 509229e060 and
         research/tools/dyn38 = 931a6cd906, so build38 / gls38 / sweep38 there are 8acc13adfc's: iverilog + vvp for every
-        period. gensim_flow_dyn.patch does not apply to 8acc13adfc's gls38.sh (no DYN38_IVL_DEFS line), and HEAD's
-        cells/gls differs from 8acc13adfc's (1603 lines: registered DSP B cascade, gsplit, ...) -- the generator models HEAD's.
-        Needs: the bodies re-pinned to the switch commit's research/tools/dyn38 + cells/gls tree ids (or run at the
-        checkout), with research/tools/dyn38c/edge38_cache_gensim.patch for DYN38_RESUME=1 (edge38_cache.patch does not apply
-        to the switched edge38.sh). Evidence the re-pin keeps every Dynamatic column: gendyn_a / gendyn_v (dg_task.sh runs
-        HEAD's dyn38 + cells/gls against references the pinned pipeline made).
+        period (PATH shims, held/switch/repin/shim_calls.txt control P0: 36 `vvp run_baked.vvp` from sweep38.sh on a 36-run
+        edge).
+SWITCH  with research/data/speed/held/switch/repin/repin.patch (after this patch): the same bodies run in a worktree at the
+        switch commit (research/tools/dyn38c/pin38.sh: the oldest commit with research/tools/dyn38 2744ccba93, cells/gls
+        57c2c91a99 and the generator c30c6bdca5ebe829), checked there, nextpnr 6e5d224472232d5d checked, and
+        edge38_cache_gensim.patch v2 for DYN38_RESUME=1 (no row of another pin reused). Their only vvp / iverilog calls then:
+        build38.sh's RTL check and gls38.sh's SDF annotation gate (4 per task; 0 from sweep38.sh, 12 runs logged).
+        Inline bodies in done request files (dynedge38_a1-a3 / b1-b4 / v20s* / v22s / u4s / u4b) stay as records: a REFILE of
+        one would still run 8acc13adfc's vvp.
 
 === THE BAR'S OWN CAMPAIGN BODIES (vvp is their REFERENCE, not a judge of the flow): made switch-aware by the patch
 REF     research/data/speed/gen/suite/dyn/dg_task.sh step 5 (fresh vvp at EDGE / FIRST_FAIL, the trace): after the switch gls38.sh

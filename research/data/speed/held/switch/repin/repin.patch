@@ -1,0 +1,439 @@
+diff --git a/research/data/dynsame/dynedge38_u4b_body.sh b/research/data/dynsame/dynedge38_u4b_body.sh
+index 3a582437f4..3bd822b66a 100755
+--- a/research/data/dynsame/dynedge38_u4b_body.sh
++++ b/research/data/dynsame/dynedge38_u4b_body.sh
+@@ -4,7 +4,8 @@
+ # (edd65b0e16) for RESUMED tasks: with DYN38_RESUME=1, edge38.sh runs with research/tools/dyn38c/edge38_cache.patch (the
+ # saved rows are a cache; the search replays from the ladder, so it makes exactly the uninterrupted search's runs), and
+ # cache.txt / cache_use.txt / the flip rerun are kept. Without DYN38_RESUME it equals dynedge38_u4b.sh's body. Run by the
+-# resume wrapper research/cluster/requests/dynedge38_u4bc.sh.
++# resume wrapper research/cluster/requests/dynedge38_u4bc.sh. Re-pinned 2026-12-22 (research/tools/dyn38c/pin38.sh): the
++# worktree is at the generator switch commit, not 8acc13adfc, and the resume patch is edge38_cache_gensim.patch.
+ set -uo pipefail
+ NAME=dynedge38_u4b
+ read -r K S < <(grep -v '^#' research/data/dynsame/k_u4b.txt | sed -n "${TASK}p")
+@@ -17,22 +18,29 @@ grep " \./$K/" research/data/dynsame/front_u4_manifest.sha256 > "$RUNS/manifest_
+   || { echo "status=FLOW-FAILED kernel=$K seed=$S (staged export at \$SHARED/dyn38/front_u4/$K differs from the manifest)" > "$OUT/result.txt"; exit 0; }
+ cells/verify/toolchain.sh > "$OUT/toolchain.txt" 2>&1 \
+   || { echo "status=FLOW-FAILED kernel=$K seed=$S (cells/verify/toolchain.sh at HEAD)" > "$OUT/result.txt"; exit 0; }
+-T8=$RUNS/t8; git worktree add -q --detach "$T8" 8acc13adfc > /dev/null 2>&1 || { echo "status=FLOW-FAILED kernel=$K seed=$S (worktree at 8acc13adfc)" > "$OUT/result.txt"; exit 0; }
++# the tool pin (research/tools/dyn38c/pin38.sh, re-pinned 2026-12-22 from 8acc13adfc's vvp to the generator switch commit):
++# a worktree at the pin commit, its research/tools/dyn38, cells/gls and generator checked there, and nextpnr the image's
++. research/tools/dyn38c/pin38.sh || { echo "status=FLOW-FAILED task=$TASK (research/tools/dyn38c/pin38.sh)" > "$OUT/result.txt"; exit 0; }
++PIN=$(pin38_commit) || { echo "status=FLOW-FAILED kernel=$K seed=$S (no commit of this checkout has pin38.sh's dyn38 / cells/gls / generator)" > "$OUT/result.txt"; exit 0; }
++T8=$RUNS/t8; git worktree add -q --detach "$T8" "$PIN" > /dev/null 2>&1 || { echo "status=FLOW-FAILED kernel=$K seed=$S (worktree at the pin $PIN)" > "$OUT/result.txt"; exit 0; }
+ cd "$T8" || exit 0
+-[ "$(git rev-parse HEAD:cells/gls)" = 509229e060058417fcd0e720ebab87cd9bd599b7 ] && [ "$(git rev-parse HEAD:research/tools/dyn38)" = 931a6cd90692866b4d36fc1dc87ac31b0b688b50 ] \
+-  || { echo "status=FLOW-FAILED task=$TASK (cells/gls or research/tools/dyn38 is not dynedge38_c's 8acc13adfc)" > "$OUT/result.txt"; exit 0; }
++[ "$(git rev-parse HEAD)" = "$PIN" ] && pin38_ok HEAD \
++  || { echo "status=FLOW-FAILED task=$TASK (cells/gls, research/tools/dyn38 or the generator at ${PIN:0:10} is not pin38.sh's)" > "$OUT/result.txt"; exit 0; }
+ cells/verify/toolchain.sh >> "$OUT/toolchain.txt" 2>&1 \
+-  || { echo "status=FLOW-FAILED kernel=$K seed=$S (cells/verify/toolchain.sh at 8acc13adfc)" > "$OUT/result.txt"; exit 0; }
+-# A RESUMED task (DYN38_RESUME=1: the resume wrappers) runs edge38.sh with research/tools/dyn38c/edge38_cache.patch (see its
+-# header): the saved rows are only a cache and the search replays from the top of the ladder, so a resumed search makes
+-# exactly the uninterrupted one's runs (8acc13adfc's resume could leave periods of an interrupted window unrun). Without
+-# DYN38_RESUME, 8acc13adfc's edge38.sh runs unchanged.
++  || { echo "status=FLOW-FAILED kernel=$K seed=$S (cells/verify/toolchain.sh at the pin ${PIN:0:10})" > "$OUT/result.txt"; exit 0; }
++NP=$(sha256sum "$TC"/openxc7/bin/nextpnr-xilinx | cut -c1-16)
++[ "$NP" = "$PIN38_NEXTPNR" ] || { echo "status=FLOW-FAILED kernel=$K seed=$S (nextpnr $NP is not the Dynamatic image's $PIN38_NEXTPNR; TC=$TC)" > "$OUT/result.txt"; exit 0; }
++echo "pin ${PIN:0:10} (research/tools/dyn38c/pin38.sh: research/tools/dyn38 ${PIN38_DYN38:0:10}, cells/gls ${PIN38_GLS:0:10}, generator $PIN38_GEN, tag $PIN38_TAG)" >> "$OUT/task.txt"
++# A RESUMED task (DYN38_RESUME=1: the resume wrappers) runs edge38.sh with research/tools/dyn38c/edge38_cache_gensim.patch
++# (edge38_cache.patch rebased onto the switched edge38.sh; see its header): the saved rows are only a cache and the search
++# replays from the top of the ladder, so a resumed search makes exactly the uninterrupted one's runs, and rows saved under
++# another pin (8acc13adfc's vvp) are never used (OUT/sweep/sim.txt). Without DYN38_RESUME, the pin's edge38.sh runs unchanged.
+ if [ "${DYN38_RESUME:-0}" = 1 ]; then
+-  git apply "$OLDPWD/research/tools/dyn38c/edge38_cache.patch" && sha256sum -c --quiet "$OLDPWD/research/tools/dyn38c/edge38_cache.sha256" \
+-    || { echo "status=FLOW-FAILED kernel=$K seed=$S (research/tools/dyn38c/edge38_cache.patch did not apply to 8acc13adfc's edge38.sh)" > "$OUT/result.txt"; exit 0; }
+-  echo "research/tools/dyn38c/edge38_cache.patch applied (DYN38_RESUME=1)" >> "$OUT/task.txt"
++  git apply "$OLDPWD/research/tools/dyn38c/edge38_cache_gensim.patch" && sha256sum -c --quiet "$OLDPWD/research/tools/dyn38c/edge38_cache_gensim.sha256" \
++    || { echo "status=FLOW-FAILED kernel=$K seed=$S (research/tools/dyn38c/edge38_cache_gensim.patch did not apply to the pin's edge38.sh)" > "$OUT/result.txt"; exit 0; }
++  echo "research/tools/dyn38c/edge38_cache_gensim.patch applied (DYN38_RESUME=1)" >> "$OUT/task.txt"
+ fi
+-echo "nextpnr $(sha256sum "$TC"/openxc7/bin/nextpnr-xilinx | cut -c1-16)" >> "$OUT/task.txt"
++echo "nextpnr $NP" >> "$OUT/task.txt"
+ export DYN38_J=${JOBS:-4}
+ research/tools/dyn38/run38.sh "$K" "$S" "$FR" "$RUNS/dyn38" > "$OUT/summary.txt" 2>&1
+ W=$RUNS/dyn38/${K}_s$S
+diff --git a/research/data/unroll8/dynedge38_u8.sh b/research/data/unroll8/dynedge38_u8.sh
+index ff9c9ae960..99ce2fe964 100644
+--- a/research/data/unroll8/dynedge38_u8.sh
++++ b/research/data/unroll8/dynedge38_u8.sh
+@@ -3,8 +3,9 @@
+ # dynedge38_u8 (research, 2026-12-17): Dynamatic's GLS edge on the x8 input (research/data/unroll8/fixtures/K.mlir through
+ # research/tools/dynsame/front_same.sh, staged at $SHARED/dyn38/front_u8/K, front_u8.txt / front_u8_manifest.sha256), for
+ # the form-matched pair of the u8_v30 A/B (PROGRAM 2026-12-03 20:30: "the input is the same"). Body = dynedge38_p8's
+-# (6fe013bccf: a worktree at 8acc13adfc, cells/gls and research/tools/dyn38 tree ids checked, so every Dynamatic column
+-# shares one pipeline and one GLS version) with the x8 export, manifest and task list (k_dynu8.txt). Run locally by the
++# (6fe013bccf: a worktree at the pinned commit, cells/gls and research/tools/dyn38 tree ids checked, so every Dynamatic column
++# shares one pipeline and one GLS version; the pin is research/tools/dyn38c/pin38.sh's since 2026-12-22, was 8acc13adfc)
++# with the x8 export, manifest and task list (k_dynu8.txt). Run locally by the
+ # research job (research/data/unroll8/README.md); PREDICTION there, written before any run.
+ set -uo pipefail
+ NAME=dynedge38_u8
+@@ -18,22 +19,29 @@ grep " \./$K/" research/data/unroll8/front_u8_manifest.sha256 > "$RUNS/manifest_
+   || { echo "status=FLOW-FAILED kernel=$K seed=$S (staged export at \$SHARED/dyn38/front_u8/$K differs from the manifest)" > "$OUT/result.txt"; exit 0; }
+ cells/verify/toolchain.sh > "$OUT/toolchain.txt" 2>&1 \
+   || { echo "status=FLOW-FAILED kernel=$K seed=$S (cells/verify/toolchain.sh at HEAD)" > "$OUT/result.txt"; exit 0; }
+-T8=$RUNS/t8; git worktree add -q --detach "$T8" 8acc13adfc > /dev/null 2>&1 || { echo "status=FLOW-FAILED kernel=$K seed=$S (worktree at 8acc13adfc)" > "$OUT/result.txt"; exit 0; }
++# the tool pin (research/tools/dyn38c/pin38.sh, re-pinned 2026-12-22 from 8acc13adfc's vvp to the generator switch commit):
++# a worktree at the pin commit, its research/tools/dyn38, cells/gls and generator checked there, and nextpnr the image's
++. research/tools/dyn38c/pin38.sh || { echo "status=FLOW-FAILED task=$TASK (research/tools/dyn38c/pin38.sh)" > "$OUT/result.txt"; exit 0; }
++PIN=$(pin38_commit) || { echo "status=FLOW-FAILED kernel=$K seed=$S (no commit of this checkout has pin38.sh's dyn38 / cells/gls / generator)" > "$OUT/result.txt"; exit 0; }
++T8=$RUNS/t8; git worktree add -q --detach "$T8" "$PIN" > /dev/null 2>&1 || { echo "status=FLOW-FAILED kernel=$K seed=$S (worktree at the pin $PIN)" > "$OUT/result.txt"; exit 0; }
+ cd "$T8" || exit 0
+-[ "$(git rev-parse HEAD:cells/gls)" = 509229e060058417fcd0e720ebab87cd9bd599b7 ] && [ "$(git rev-parse HEAD:research/tools/dyn38)" = 931a6cd90692866b4d36fc1dc87ac31b0b688b50 ] \
+-  || { echo "status=FLOW-FAILED task=$TASK (cells/gls or research/tools/dyn38 is not dynedge38_c's 8acc13adfc)" > "$OUT/result.txt"; exit 0; }
++[ "$(git rev-parse HEAD)" = "$PIN" ] && pin38_ok HEAD \
++  || { echo "status=FLOW-FAILED task=$TASK (cells/gls, research/tools/dyn38 or the generator at ${PIN:0:10} is not pin38.sh's)" > "$OUT/result.txt"; exit 0; }
+ cells/verify/toolchain.sh >> "$OUT/toolchain.txt" 2>&1 \
+-  || { echo "status=FLOW-FAILED kernel=$K seed=$S (cells/verify/toolchain.sh at 8acc13adfc)" > "$OUT/result.txt"; exit 0; }
+-# A RESUMED task (DYN38_RESUME=1: the resume wrappers) runs edge38.sh with research/tools/dyn38c/edge38_cache.patch (see its
+-# header): the saved rows are only a cache and the search replays from the top of the ladder, so a resumed search makes
+-# exactly the uninterrupted one's runs (8acc13adfc's resume could leave periods of an interrupted window unrun). Without
+-# DYN38_RESUME, 8acc13adfc's edge38.sh runs unchanged.
++  || { echo "status=FLOW-FAILED kernel=$K seed=$S (cells/verify/toolchain.sh at the pin ${PIN:0:10})" > "$OUT/result.txt"; exit 0; }
++NP=$(sha256sum "$TC"/openxc7/bin/nextpnr-xilinx | cut -c1-16)
++[ "$NP" = "$PIN38_NEXTPNR" ] || { echo "status=FLOW-FAILED kernel=$K seed=$S (nextpnr $NP is not the Dynamatic image's $PIN38_NEXTPNR; TC=$TC)" > "$OUT/result.txt"; exit 0; }
++echo "pin ${PIN:0:10} (research/tools/dyn38c/pin38.sh: research/tools/dyn38 ${PIN38_DYN38:0:10}, cells/gls ${PIN38_GLS:0:10}, generator $PIN38_GEN, tag $PIN38_TAG)" >> "$OUT/task.txt"
++# A RESUMED task (DYN38_RESUME=1: the resume wrappers) runs edge38.sh with research/tools/dyn38c/edge38_cache_gensim.patch
++# (edge38_cache.patch rebased onto the switched edge38.sh; see its header): the saved rows are only a cache and the search
++# replays from the top of the ladder, so a resumed search makes exactly the uninterrupted one's runs, and rows saved under
++# another pin (8acc13adfc's vvp) are never used (OUT/sweep/sim.txt). Without DYN38_RESUME, the pin's edge38.sh runs unchanged.
+ if [ "${DYN38_RESUME:-0}" = 1 ]; then
+-  git apply "$OLDPWD/research/tools/dyn38c/edge38_cache.patch" && sha256sum -c --quiet "$OLDPWD/research/tools/dyn38c/edge38_cache.sha256" \
+-    || { echo "status=FLOW-FAILED kernel=$K seed=$S (research/tools/dyn38c/edge38_cache.patch did not apply to 8acc13adfc's edge38.sh)" > "$OUT/result.txt"; exit 0; }
+-  echo "research/tools/dyn38c/edge38_cache.patch applied (DYN38_RESUME=1)" >> "$OUT/task.txt"
++  git apply "$OLDPWD/research/tools/dyn38c/edge38_cache_gensim.patch" && sha256sum -c --quiet "$OLDPWD/research/tools/dyn38c/edge38_cache_gensim.sha256" \
++    || { echo "status=FLOW-FAILED kernel=$K seed=$S (research/tools/dyn38c/edge38_cache_gensim.patch did not apply to the pin's edge38.sh)" > "$OUT/result.txt"; exit 0; }
++  echo "research/tools/dyn38c/edge38_cache_gensim.patch applied (DYN38_RESUME=1)" >> "$OUT/task.txt"
+ fi
+-echo "nextpnr $(sha256sum "$TC"/openxc7/bin/nextpnr-xilinx | cut -c1-16)" >> "$OUT/task.txt"
++echo "nextpnr $NP" >> "$OUT/task.txt"
+ export DYN38_J=${JOBS:-4}
+ research/tools/dyn38/run38.sh "$K" "$S" "$FR" "$RUNS/dyn38" > "$OUT/summary.txt" 2>&1
+ W=$RUNS/dyn38/${K}_s$S
+diff --git a/research/data/unroll8/dynedge38_u8b.sh b/research/data/unroll8/dynedge38_u8b.sh
+index 28983442be..539054d168 100644
+--- a/research/data/unroll8/dynedge38_u8b.sh
++++ b/research/data/unroll8/dynedge38_u8b.sh
+@@ -3,8 +3,9 @@
+ # dynedge38_u8b (research, 2026-12-19; = dynedge38_u8.sh with the u8b x8 export front_u8b, its manifest and k_dynu8b.txt) -- dynedge38_u8 (research, 2026-12-17): Dynamatic's GLS edge on the x8 input (research/data/unroll8/fixtures/K.mlir through
+ # research/tools/dynsame/front_same.sh, staged at $SHARED/dyn38/front_u8/K, front_u8.txt / front_u8_manifest.sha256), for
+ # the form-matched pair of the u8_v30 A/B (PROGRAM 2026-12-03 20:30: "the input is the same"). Body = dynedge38_p8's
+-# (6fe013bccf: a worktree at 8acc13adfc, cells/gls and research/tools/dyn38 tree ids checked, so every Dynamatic column
+-# shares one pipeline and one GLS version) with the x8 export, manifest and task list (k_dynu8.txt). Run locally by the
++# (6fe013bccf: a worktree at the pinned commit, cells/gls and research/tools/dyn38 tree ids checked, so every Dynamatic column
++# shares one pipeline and one GLS version; the pin is research/tools/dyn38c/pin38.sh's since 2026-12-22, was 8acc13adfc)
++# with the x8 export, manifest and task list (k_dynu8.txt). Run locally by the
+ # research job (research/data/unroll8/README.md); PREDICTION there, written before any run.
+ set -uo pipefail
+ NAME=dynedge38_u8b
+@@ -18,13 +19,20 @@ grep " \./$K/" research/data/unroll8/front_u8b_manifest.sha256 > "$RUNS/manifest
+   || { echo "status=FLOW-FAILED kernel=$K seed=$S (staged export at \$SHARED/dyn38/front_u8b/$K differs from the manifest)" > "$OUT/result.txt"; exit 0; }
+ cells/verify/toolchain.sh > "$OUT/toolchain.txt" 2>&1 \
+   || { echo "status=FLOW-FAILED kernel=$K seed=$S (cells/verify/toolchain.sh at HEAD)" > "$OUT/result.txt"; exit 0; }
+-T8=$RUNS/t8; git worktree add -q --detach "$T8" 8acc13adfc > /dev/null 2>&1 || { echo "status=FLOW-FAILED kernel=$K seed=$S (worktree at 8acc13adfc)" > "$OUT/result.txt"; exit 0; }
++# the tool pin (research/tools/dyn38c/pin38.sh, re-pinned 2026-12-22 from 8acc13adfc's vvp to the generator switch commit):
++# a worktree at the pin commit, its research/tools/dyn38, cells/gls and generator checked there, and nextpnr the image's
++. research/tools/dyn38c/pin38.sh || { echo "status=FLOW-FAILED task=$TASK (research/tools/dyn38c/pin38.sh)" > "$OUT/result.txt"; exit 0; }
++PIN=$(pin38_commit) || { echo "status=FLOW-FAILED kernel=$K seed=$S (no commit of this checkout has pin38.sh's dyn38 / cells/gls / generator)" > "$OUT/result.txt"; exit 0; }
++T8=$RUNS/t8; git worktree add -q --detach "$T8" "$PIN" > /dev/null 2>&1 || { echo "status=FLOW-FAILED kernel=$K seed=$S (worktree at the pin $PIN)" > "$OUT/result.txt"; exit 0; }
+ cd "$T8" || exit 0
+-[ "$(git rev-parse HEAD:cells/gls)" = 509229e060058417fcd0e720ebab87cd9bd599b7 ] && [ "$(git rev-parse HEAD:research/tools/dyn38)" = 931a6cd90692866b4d36fc1dc87ac31b0b688b50 ] \
+-  || { echo "status=FLOW-FAILED task=$TASK (cells/gls or research/tools/dyn38 is not dynedge38_c's 8acc13adfc)" > "$OUT/result.txt"; exit 0; }
++[ "$(git rev-parse HEAD)" = "$PIN" ] && pin38_ok HEAD \
++  || { echo "status=FLOW-FAILED task=$TASK (cells/gls, research/tools/dyn38 or the generator at ${PIN:0:10} is not pin38.sh's)" > "$OUT/result.txt"; exit 0; }
+ cells/verify/toolchain.sh >> "$OUT/toolchain.txt" 2>&1 \
+-  || { echo "status=FLOW-FAILED kernel=$K seed=$S (cells/verify/toolchain.sh at 8acc13adfc)" > "$OUT/result.txt"; exit 0; }
+-echo "nextpnr $(sha256sum "$TC"/openxc7/bin/nextpnr-xilinx | cut -c1-16)" >> "$OUT/task.txt"
++  || { echo "status=FLOW-FAILED kernel=$K seed=$S (cells/verify/toolchain.sh at the pin ${PIN:0:10})" > "$OUT/result.txt"; exit 0; }
++NP=$(sha256sum "$TC"/openxc7/bin/nextpnr-xilinx | cut -c1-16)
++[ "$NP" = "$PIN38_NEXTPNR" ] || { echo "status=FLOW-FAILED kernel=$K seed=$S (nextpnr $NP is not the Dynamatic image's $PIN38_NEXTPNR; TC=$TC)" > "$OUT/result.txt"; exit 0; }
++echo "pin ${PIN:0:10} (research/tools/dyn38c/pin38.sh: research/tools/dyn38 ${PIN38_DYN38:0:10}, cells/gls ${PIN38_GLS:0:10}, generator $PIN38_GEN, tag $PIN38_TAG)" >> "$OUT/task.txt"
++echo "nextpnr $NP" >> "$OUT/task.txt"
+ export DYN38_J=${JOBS:-4}
+ research/tools/dyn38/run38.sh "$K" "$S" "$FR" "$RUNS/dyn38" > "$OUT/summary.txt" 2>&1
+ W=$RUNS/dyn38/${K}_s$S
+diff --git a/research/data/unroll8/local_tools/job_dyn.sh b/research/data/unroll8/local_tools/job_dyn.sh
+index 22930a831a..5f332f2c9b 100644
+--- a/research/data/unroll8/local_tools/job_dyn.sh
++++ b/research/data/unroll8/local_tools/job_dyn.sh
+@@ -10,13 +10,15 @@
+ #    moved into W/edge/sweep before edge38.sh starts (DYN38_RESUME=1 then runs only the periods not yet run). If the route
+ #    differs, or edge38.sh started before the check, the saved sweep is not used (logged) and the edge runs from scratch.
+ #  - the result line says resume=no|yes(N rows kept)|route-differs|missed.
+-BODY=$1; T=$2; NAME=$3; R=/tmp/bot/repo; COMMIT=abc8556c61a9db9edb452345a6dc13ef6392fe99
+-# a body (or its task list / manifest) committed after abc8556c61 (dynedge38_u8b.sh, 12-19) runs from the repo HEAD at launch;
+-# the body itself pins its tools (worktree at 8acc13adfc, cells/gls and research/tools/dyn38 tree ids checked)
+-git -C $R cat-file -e $COMMIT:$BODY 2>/dev/null || COMMIT=$(git -C $R rev-parse HEAD)
++# Re-pinned 2026-12-22 (research/tools/dyn38c/pin38.sh): the body runs from the repo HEAD at launch (it ran abc8556c61's
++# bodies, which pin 8acc13adfc's vvp tools), and the body pins its tools (a worktree at the pin commit, research/tools/dyn38,
++# cells/gls and the generator checked there). The saved state carries the pin's tag (dynstate/NAME_TAG), so a run
++# never resumes a sweep of another pin (edge38's resume cache refuses such rows anyway: OUT/sweep/sim.txt); task.txt names the pin.
++BODY=$1; T=$2; NAME=$3; R=/tmp/bot/repo; COMMIT=$(git -C $R rev-parse HEAD)
++. <(git -C $R show $COMMIT:research/tools/dyn38c/pin38.sh) && [ -n "${PIN38_TAG:-}" ] || { echo "job_dyn: no research/tools/dyn38c/pin38.sh at $COMMIT"; exit 1; }
+ J=${SLURM_JOB_ID:-$(basename "$(ls -d /sys/fs/cgroup/memory/slurm/uid_$(id -u)/job_* | head -1)" | sed s/job_//)}
+ F=/sys/fs/cgroup/memory/slurm/uid_$(id -u)/job_$J/step_batch/task_0/memory.oom_control
+-B=/tmp/bot/dyn/$NAME; WT=/tmp/bot/dyn/wt_$NAME; ST=$SHARED/local_parts/u8_v30/dynstate/$NAME
++B=/tmp/bot/dyn/$NAME; WT=/tmp/bot/dyn/wt_$NAME; ST=$SHARED/local_parts/u8_v30/dynstate/${NAME}_$PIN38_TAG
+ K=$(echo "$NAME" | sed -E 's/^u[0-9a-z]+_//; s/_s[0-9]+$//'); S=$(echo "$NAME" | grep -oP '_s\K[0-9]+$')
+ W=$B/runs/dyn38/${K}_s$S
+ rm -rf $B $WT; git -C $R worktree prune; mkdir -p $B/out $B/runs $ST; rm -f $ST/route.md5.cur
+@@ -55,7 +57,7 @@ wait $BP; RC=$?; wait $SP
+ RES=$(cat $B/resume.state 2>/dev/null); [ "$RES" = pending-or-no ] && RES=$( [ -s $B/resume_sweep/sweep.tsv ] && echo never-checked || echo no)
+ O1=$(awk '/^oom_kill /{print $2}' $F); W_S=$(( $(date +%s) - T0 ))
+ RL=$(grep -h status= $B/out/result.txt 2>/dev/null | head -1); [ -n "$RL" ] || RL="status=NO-RESULT (rc $RC)"
+-echo "$NAME :: $RL wall_s=$W_S task0_oom=$O0->$O1 rc=$RC resume=$RES at=${COMMIT:0:10}" >> /tmp/bot/dyn/results.txt
++echo "$NAME :: $RL wall_s=$W_S task0_oom=$O0->$O1 rc=$RC resume=$RES at=${COMMIT:0:10} pin=$PIN38_TAG" >> /tmp/bot/dyn/results.txt
+ mkdir -p $SHARED/local_parts/u8_v30/dyn_$NAME && cp $B/out/*.txt $B/out/*.tsv $SHARED/local_parts/u8_v30/dyn_$NAME/ 2>/dev/null
+ echo "resume=$RES wall_s_this_start=$W_S" > $SHARED/local_parts/u8_v30/dyn_$NAME/local_resume.txt
+ case "$RL" in *status=OK*|*CONTROL-FAILED*|*BUILD-FAILED*) rm -rf $ST;; esac
+diff --git a/research/data/validation/dyn/narrow_args_gensim.sha256 b/research/data/validation/dyn/narrow_args_gensim.sha256
+new file mode 100644
+index 0000000000..5ee8c89615
+--- /dev/null
++++ b/research/data/validation/dyn/narrow_args_gensim.sha256
+@@ -0,0 +1 @@
++53fecb72b17570d61176736bd455c6724f0a8713ed8fff54ef185c764d324036  research/tools/dynsil/oracle.sh
+diff --git a/research/data/validation/dyn/wide_args_gensim.sha256 b/research/data/validation/dyn/wide_args_gensim.sha256
+new file mode 100644
+index 0000000000..531d6e76c3
+--- /dev/null
++++ b/research/data/validation/dyn/wide_args_gensim.sha256
+@@ -0,0 +1,2 @@
++4db50c8642aa5939c008563856a6fd8d2ac0f5270927e7c0a610fe1f327a1475  research/tools/dyn38/exp38.py
++749d9e5b6200ac88548566624a4b41fe1a72f21306e9e290f84e4f5741172be3  research/tools/dyn38/host38.py
+diff --git a/research/data/validation/vdyn.sh b/research/data/validation/vdyn.sh
+index 790ffe6bb7..c1c8eedf4e 100644
+--- a/research/data/validation/vdyn.sh
++++ b/research/data/validation/vdyn.sh
+@@ -1,7 +1,8 @@
+ #!/bin/bash
+ # vdyn.sh -- one validation task on Dynamatic's side: its GLS edge on the SAME input as ours (research/data/validation/
+-# README.md). Body = research/data/unroll8/dynedge38_u8b.sh's (a worktree at 8acc13adfc, cells/gls and research/tools/dyn38
+-# tree ids checked, so every Dynamatic column of the headline and of this set shares one pipeline and one GLS version),
++# README.md). Body = research/data/unroll8/dynedge38_u8b.sh's (a worktree at the pin commit of research/tools/dyn38c/pin38.sh,
++# research/tools/dyn38, cells/gls and the generator checked there, so every Dynamatic column of this set shares one pipeline
++# and one GLS version; re-pinned 2026-12-22 from 8acc13adfc, whose sweep ran vvp, to the generator switch commit),
+ # with the validation exports (research/data/validation/vstage.sh: research/tools/dynsame/front_same.sh on the validation
+ # fixture of the task's form, staged at $SHARED/dyn38/front_val[_FORM]/K under the manifest dyn/front_val[_FORM]_manifest.sha256)
+ # and the task list tasks_dyn.txt ("kernel seed form", the same set as tasks_build.txt).
+@@ -19,17 +20,26 @@ grep " \./$K/" "$MF" > "$RUNS/manifest_$K.sha256"
+   || { echo "status=FLOW-FAILED kernel=$K seed=$S form=$F (staged export at \$SHARED/dyn38/front_val$SUF/$K differs from the manifest)" > "$OUT/result.txt"; exit 0; }
+ cells/verify/toolchain.sh > "$OUT/toolchain.txt" 2>&1 \
+   || { echo "status=FLOW-FAILED kernel=$K seed=$S (cells/verify/toolchain.sh at HEAD)" > "$OUT/result.txt"; exit 0; }
+-T8=$RUNS/t8; git worktree add -q --detach "$T8" 8acc13adfc > /dev/null 2>&1 || { echo "status=FLOW-FAILED kernel=$K seed=$S (worktree at 8acc13adfc)" > "$OUT/result.txt"; exit 0; }
++# the tool pin (research/tools/dyn38c/pin38.sh, re-pinned 2026-12-22 from 8acc13adfc's vvp to the generator switch commit):
++# a worktree at the pin commit, its research/tools/dyn38, cells/gls and generator checked there, and nextpnr the image's
++. research/tools/dyn38c/pin38.sh || { echo "status=FLOW-FAILED task=$TASK (research/tools/dyn38c/pin38.sh)" > "$OUT/result.txt"; exit 0; }
++PIN=$(pin38_commit) || { echo "status=FLOW-FAILED kernel=$K seed=$S (no commit of this checkout has pin38.sh's dyn38 / cells/gls / generator)" > "$OUT/result.txt"; exit 0; }
++T8=$RUNS/t8; git worktree add -q --detach "$T8" "$PIN" > /dev/null 2>&1 || { echo "status=FLOW-FAILED kernel=$K seed=$S (worktree at the pin $PIN)" > "$OUT/result.txt"; exit 0; }
+ cd "$T8" || exit 0
+-[ "$(git rev-parse HEAD:cells/gls)" = 509229e060058417fcd0e720ebab87cd9bd599b7 ] && [ "$(git rev-parse HEAD:research/tools/dyn38)" = 931a6cd90692866b4d36fc1dc87ac31b0b688b50 ] \
+-  || { echo "status=FLOW-FAILED task=$TASK (cells/gls or research/tools/dyn38 is not dynedge38_c's 8acc13adfc)" > "$OUT/result.txt"; exit 0; }
++[ "$(git rev-parse HEAD)" = "$PIN" ] && pin38_ok HEAD \
++  || { echo "status=FLOW-FAILED task=$TASK (cells/gls, research/tools/dyn38 or the generator at ${PIN:0:10} is not pin38.sh's)" > "$OUT/result.txt"; exit 0; }
+ cells/verify/toolchain.sh >> "$OUT/toolchain.txt" 2>&1 \
+-  || { echo "status=FLOW-FAILED kernel=$K seed=$S (cells/verify/toolchain.sh at 8acc13adfc)" > "$OUT/result.txt"; exit 0; }
++  || { echo "status=FLOW-FAILED kernel=$K seed=$S (cells/verify/toolchain.sh at the pin ${PIN:0:10})" > "$OUT/result.txt"; exit 0; }
++NP=$(sha256sum "$TC"/openxc7/bin/nextpnr-xilinx | cut -c1-16)
++[ "$NP" = "$PIN38_NEXTPNR" ] || { echo "status=FLOW-FAILED kernel=$K seed=$S (nextpnr $NP is not the Dynamatic image's $PIN38_NEXTPNR; TC=$TC)" > "$OUT/result.txt"; exit 0; }
++echo "pin ${PIN:0:10} (research/tools/dyn38c/pin38.sh: research/tools/dyn38 ${PIN38_DYN38:0:10}, cells/gls ${PIN38_GLS:0:10}, generator $PIN38_GEN, tag $PIN38_TAG)" >> "$OUT/task.txt"
+ # expint / xbingcd take 3 / 4 argument words; exp38.py's host format holds 2 -- our harness's limit, not Dynamatic's (the
+ # wrapper, wrap38.py, takes up to 8). For the kernels of dyn/wide_args.txt only, dyn/wide_args.patch is applied here:
+ # opt-in DYN38_WIDE_ARGS=1, N words per vec.hex line and the host's stride max(2, N); with 1-2 words the same vec.hex and
+ # the same RTL run (fill, collatz64: every exp38 output and DYNRES line equal to 8acc13adfc's); a stride-2 host on the
+-# wide file FAILS (the control). Every other kernel runs 8acc13adfc's tools unchanged.
++# wide file FAILS (the control). Every other kernel runs the pin's tools unchanged. (Written at 8acc13adfc; both patches
++# apply at the pin too, and dyn/P_gensim.sha256 is their result there: wide_args' host38.py differs from 8acc13adfc's by the
++# pin's WRAP38_PORTB lines, narrow_args' oracle.sh is the same file.)
+ # crcu8 takes an 8- and a 16-bit argument: 8acc13adfc's research/tools/dynsil/oracle.sh (exp38.py's scalar oracle) refuses
+ # arguments narrower than 32 bits and stops at a "//" line of the vector file (0 results; val_dyn_s1m tasks 7 / 71). For the
+ # kernels of dyn/narrow_args.txt only, dyn/narrow_args.patch makes it take such an argument from one word's low bits (what
+@@ -37,8 +47,8 @@ cells/verify/toolchain.sh >> "$OUT/toolchain.txt" 2>&1 \
+ # kernels/crcu8/vec.exp, and exp38.py checks them against the estimator's C run.
+ for P in wide_args narrow_args; do
+   if grep -qx "$K" "$OLDPWD/research/data/validation/dyn/$P.txt"; then
+-    git apply "$OLDPWD/research/data/validation/dyn/$P.patch" && sha256sum -c --quiet "$OLDPWD/research/data/validation/dyn/$P.sha256" \
+-      || { echo "status=FLOW-FAILED kernel=$K seed=$S (dyn/$P.patch did not apply to 8acc13adfc's tools)" > "$OUT/result.txt"; exit 0; }
++    git apply "$OLDPWD/research/data/validation/dyn/$P.patch" && sha256sum -c --quiet "$OLDPWD/research/data/validation/dyn/${P}_gensim.sha256" \
++      || { echo "status=FLOW-FAILED kernel=$K seed=$S (dyn/$P.patch did not apply to the pin's tools)" > "$OUT/result.txt"; exit 0; }
+     echo "dyn/$P.patch applied" >> "$OUT/task.txt"
+   fi
+ done
+@@ -53,16 +63,16 @@ if [ -d "$OLDPWD/research/data/suite/dynsrc/$K" ] && [ ! -e "research/data/suite
+ VF=$OLDPWD/research/data/validation/fixtures; mkdir -p "build/frontend/$K/comp" && cp "$VF/frontend/$K/comp/"* "build/frontend/$K/comp/" \
+   && { [ "$F" = x2 ] || cp "$VF/frontend_$F/$K/comp/handshake_transformed.mlir" "build/frontend/$K/comp/handshake_transformed.mlir"; } \
+   || { echo "status=FLOW-FAILED (fixture copy for $K $F)" > "$OUT/result.txt"; exit 0; }
+-# A RESUMED task (DYN38_RESUME=1: the resume wrappers) runs edge38.sh with research/tools/dyn38c/edge38_cache.patch (see its
+-# header): the saved rows are only a cache and the search replays from the top of the ladder, so a resumed search makes
+-# exactly the uninterrupted one's runs (8acc13adfc's resume could leave periods of an interrupted window unrun). Without
+-# DYN38_RESUME, 8acc13adfc's edge38.sh runs unchanged.
++# A RESUMED task (DYN38_RESUME=1: the resume wrappers) runs edge38.sh with research/tools/dyn38c/edge38_cache_gensim.patch
++# (edge38_cache.patch rebased onto the switched edge38.sh; see its header): the saved rows are only a cache and the search
++# replays from the top of the ladder, so a resumed search makes exactly the uninterrupted one's runs, and rows saved under
++# another pin (8acc13adfc's vvp) are never used (OUT/sweep/sim.txt). Without DYN38_RESUME, the pin's edge38.sh runs unchanged.
+ if [ "${DYN38_RESUME:-0}" = 1 ]; then
+-  git apply "$OLDPWD/research/tools/dyn38c/edge38_cache.patch" && sha256sum -c --quiet "$OLDPWD/research/tools/dyn38c/edge38_cache.sha256" \
+-    || { echo "status=FLOW-FAILED kernel=$K seed=$S (research/tools/dyn38c/edge38_cache.patch did not apply to 8acc13adfc's edge38.sh)" > "$OUT/result.txt"; exit 0; }
+-  echo "research/tools/dyn38c/edge38_cache.patch applied (DYN38_RESUME=1)" >> "$OUT/task.txt"
++  git apply "$OLDPWD/research/tools/dyn38c/edge38_cache_gensim.patch" && sha256sum -c --quiet "$OLDPWD/research/tools/dyn38c/edge38_cache_gensim.sha256" \
++    || { echo "status=FLOW-FAILED kernel=$K seed=$S (research/tools/dyn38c/edge38_cache_gensim.patch did not apply to the pin's edge38.sh)" > "$OUT/result.txt"; exit 0; }
++  echo "research/tools/dyn38c/edge38_cache_gensim.patch applied (DYN38_RESUME=1)" >> "$OUT/task.txt"
+ fi
+-echo "nextpnr $(sha256sum "$TC"/openxc7/bin/nextpnr-xilinx | cut -c1-16)" >> "$OUT/task.txt"
++echo "nextpnr $NP" >> "$OUT/task.txt"
+ export DYN38_J=${JOBS:-4}
+ research/tools/dyn38/run38.sh "$K" "$S" "$FR" "$RUNS/dyn38" > "$OUT/summary.txt" 2>&1
+ W=$RUNS/dyn38/${K}_s$S
+diff --git a/research/data/validation/vdynr.sh b/research/data/validation/vdynr.sh
+index dfa799f994..08c76bd2b3 100644
+--- a/research/data/validation/vdynr.sh
++++ b/research/data/validation/vdynr.sh
+@@ -6,12 +6,15 @@
+ # saved state re-enters the sweep only if its rebuilt route has the same fasm and sdf md5 (run38.sh then runs only the
+ # periods not yet run). So a Dynamatic validation edge longer than one farm task (prime: the call set is ~86600 cycles
+ # with a divider on the loop's exit test) finishes over several starts. EDGE does not depend on the number of starts.
+-# NAME = ${VR_TAG:-val}_K_sS_F (VR_TAG only for a local test, so it never shares state with a farm task).
++# NAME = ${VR_TAG:-val}_K_sS_F_TAG (VR_TAG only for a local test, so it never shares state with a farm task; TAG = the tool
++# pin's, research/tools/dyn38c/pin38.sh's PIN38_TAG, since the 2026-12-22 re-pin: a task of one pin never reads or writes
++# another pin's state, e.g. val_dyn_pr2's 8acc13adfc vvp sweeps; edge38's cache refuses such rows anyway, OUT/sweep/sim.txt).
+ set -uo pipefail
+ BODY=research/data/validation/vdyn.sh; T=$TASK
+ read -r K S F < <(grep -v '^#' research/data/validation/tasks_dyn.txt | sed -n "${T}p")
+ [ -n "${K:-}" ] && [ -n "${S:-}" ] && [ -n "${F:-}" ] || { echo "status=FLOW-FAILED task=$T (no line $T in tasks_dyn.txt)" > "$OUT/result.txt"; exit 0; }
+-NAME=${VR_TAG:-val}_${K}_s${S}_$F; COMMIT=$(git rev-parse HEAD)
++. research/tools/dyn38c/pin38.sh || { echo "status=FLOW-FAILED task=$T (research/tools/dyn38c/pin38.sh)" > "$OUT/result.txt"; exit 0; }
++NAME=${VR_TAG:-val}_${K}_s${S}_${F}_$PIN38_TAG; COMMIT=$(git rev-parse HEAD)
+ B=$RUNS/jd; WT=$RUNS/wt_jd; ST=$SHARED/local_parts/val_dyn/dynstate/$NAME; W=$B/runs/dyn38/${K}_s$S
+ mkdir -p $B/out $B/runs $ST; rm -f $ST/route.md5.cur
+ echo "${RQ:-val_dynr} task $T: $NAME at ${COMMIT:0:10} (body $BODY, resume state $ST)" > "$OUT/task.txt"
+diff --git a/research/tools/dyn38c/edge38_cache_gensim.patch b/research/tools/dyn38c/edge38_cache_gensim.patch
+index e7503f3a19..1cf128fb54 100644
+--- a/research/tools/dyn38c/edge38_cache_gensim.patch
++++ b/research/tools/dyn38c/edge38_cache_gensim.patch
+@@ -7,9 +7,16 @@ its verdict column stops the search too). Result sha256: edge38_cache_gensim.sha
+ (result sha256 0bea68fff63a7e29648cee3a284ad56b25778de755c57a07c7ab61635a5ab685). For a Dynamatic body re-pinned to the
+ switch commit, under DYN38_RESUME=1, as vdyn.sh / dynedge38_u8.sh apply edge38_cache.patch at 8acc13adfc today.
+ Tests: research/data/speed/gen/flow/refusal_stubs.txt case 3 (cut sw(), refused and control rows, DYN38_RESUME=1).
++v2 (helper dynrepin, 2026-12-22, with the re-pin of the Dynamatic bodies to the switch commit, research/tools/dyn38c/pin38.sh):
++ONE PIN PER CACHE. The route does not change with a re-pin (build38.sh and nextpnr are the same), so the resume wrappers'
++fasm / sdf md5 check would let a sweep saved under 8acc13adfc's vvp into a re-pinned search. Now OUT/sweep/sim.txt
++("gensim COMMIT", the commit edge38.sh runs in) is written on every DYN38_RESUME=1 start and saved with the rows; saved rows
++without it, or of another commit, are moved to OUT/sweep_other and the search runs from scratch (cache.txt says so);
++DYN38_SEED_ROWS needs a sim.txt beside it naming the same commit. Everything else is v1. Result sha256:
++edge38_cache_gensim.sha256 (v1's was 37b0b908...). Tests: research/data/speed/held/switch/repin/ (stamp.txt).
+ --- a/research/tools/dyn38/edge38.sh
+ +++ b/research/tools/dyn38/edge38.sh
+-@@ -21,6 +21,15 @@
++@@ -21,6 +21,17 @@
+  #   Negative controls: 0.5 x STA(b) must FAIL (run if the ladder stopped above it); judge38.py --flip J (J = calls / 2)
+  #     on EDGE's META_SEED 0 run must FAIL exactly one call.
+  # DYN38_RESUME=1 keeps OUT/sweep/ (a task restarted from the top re-runs only what is missing).
+@@ -22,16 +29,29 @@ Tests: research/data/speed/gen/flow/refusal_stubs.txt case 3 (cut sw(), refused
+ +#   sweep_sorted.tsv) is used only if this route's STA columns equal DYN38_SEED_STA ("nextpnr sdf slowmax meas gls").
+ +#   OUT/cache.txt counts the rows replayed and run; EDGE's META_SEED-0 log is judged as found, or rerun (OUT/fliprun) if
+ +#   it is missing or does not give its row, and the rerun must give the same row (else flip_BAD).
+++#   One pin per cache (dynrepin, 2026-12-22): OUT/sweep/sim.txt ("gensim COMMIT", the checkout edge38.sh runs in: the pin
+++#   commit in the Dynamatic bodies) travels with the saved rows; rows without it or of another commit are not used.
+  # Writes OUT/{sta.txt, sweep/, edge.txt}; edge.txt's last line is one TSV row:
+  #   kernel seed nextpnr_ps sta_nextpnr_sdf_ps sta_slowmax_ps sta_meas_dyncorner_ps sta_meas_gls_ps edge_ps first_fail_ps
+  #   edge/sta_meas_gls calls nonmonotone_passes negctl flipctl runs sim_wall_s cycles_sum
+-@@ -46,6 +55,19 @@
++@@ -46,6 +57,31 @@
+  NEG=$(per 0.50)
+  if [ "${DYN38_RESUME:-0}" != 1 ]; then rm -rf "$O/sweep"; fi
+  mkdir -p "$O/sweep"; touch "$O/sweep/sweep.tsv"
+ +C=$O/sweep/cache.tsv
+ +if [ "${DYN38_RESUME:-0}" = 1 ]; then
+++  # one pin per cache (research/tools/dyn38c/pin38.sh): OUT/sweep/sim.txt names the commit whose dyn38 + cells/gls + generator
+++  # made the rows (saved and restored with sweep/ by the resume wrappers). Saved rows without it (8acc13adfc's vvp) or of
+++  # another commit are set aside in OUT/sweep_other and the search runs from scratch; seed rows need a matching sim.txt.
+++  SIM="gensim $(git -C "$R" rev-parse HEAD 2>/dev/null || echo no-commit)"; OTHER=""
+++  if { [ -s "$O/sweep/sweep.tsv" ] || [ -s "$C" ]; } && [ "$(cat "$O/sweep/sim.txt" 2>/dev/null)" != "$SIM" ]; then
+++    OTHER="$(cat "$O/sweep/sim.txt" 2>/dev/null || echo "no sim.txt: 8acc13adfc's vvp")"
+++    rm -rf "$O/sweep_other"; mv "$O/sweep" "$O/sweep_other"; mkdir -p "$O/sweep"; touch "$O/sweep/sweep.tsv"
+++  fi
+++  echo "$SIM" > "$O/sweep/sim.txt"
+ +  if [ -n "${DYN38_SEED_ROWS:-}" ]; then
+++    [ "$(cat "$(dirname "$DYN38_SEED_ROWS")/sim.txt" 2>/dev/null)" = "$SIM" ] \
+++      || { echo "DYN38_SEED_ROWS refused: no sim.txt beside it naming '$SIM' (rows of another simulator or pin)"; exit 1; }
+ +    [ "$pn $sn $sm $ma $mb" = "${DYN38_SEED_STA:-}" ] \
+ +      || { echo "DYN38_SEED_ROWS refused: this route's STA ($pn $sn $sm $ma $mb) is not the seed's (${DYN38_SEED_STA:-unset})"; exit 1; }
+ +    cut -f1-13 "$DYN38_SEED_ROWS" >> "$C"
+@@ -41,11 +61,12 @@ Tests: research/data/speed/gen/flow/refusal_stubs.txt case 3 (cut sw(), refused
+ +    || { echo "resume cache refused: two rows of one (period, META_SEED) differ"; exit 1; }
+ +  awk -F'\t' '!seen[$1 FS $2]++' "$C" > "$C.u" && mv "$C.u" "$C"
+ +  echo "resume cache: $(wc -l < "$C") rows" > "$O/cache.txt"
+++  [ -z "$OTHER" ] || echo "resume cache refused: the saved rows were made by '$OTHER', not '$SIM' (set aside in OUT/sweep_other; this search runs from scratch)" >> "$O/cache.txt"
+ +fi
+  untested() {   # periods (args) not yet run at META_SEED $1
+    local ms=$1; shift
+    for p in "$@"; do awk -v p="$p" -v m="$ms" '$1 == p && $2 == m {f = 1} END {exit !f}' "$O/sweep/sweep.tsv" || echo "$p"; done
+-@@ -56,11 +78,19 @@
++@@ -56,11 +92,19 @@
+  not_failed() {  # the periods given with no FAIL yet
+    local p; for p in "$@"; do failed_any "$p" || echo "$p"; done
+  }
+@@ -69,7 +90,7 @@ Tests: research/data/speed/gen/flow/refusal_stubs.txt case 3 (cut sw(), refused
+  edge_of() {   # sweep.tsv -> "edge first_fail nonmono list" (edge.sh's definition)
+    python3 - "$O/sweep/sweep.tsv" <<'PY'
+  import sys, collections
+-@@ -116,9 +146,26 @@
++@@ -116,9 +160,26 @@
+  sw 0 $(untested 0 "$NEG")
+  neg=$(awk -v p="$NEG" '$1 == p && $2 == 0 {print $3}' "$O/sweep/sweep.tsv" | head -1)
+  n=$(wc -l < "$B/vec.exp"); fj=$(( n / 2 ))
+diff --git a/research/tools/dyn38c/edge38_cache_gensim.sha256 b/research/tools/dyn38c/edge38_cache_gensim.sha256
+index b144178583..1c3ce4615c 100644
+--- a/research/tools/dyn38c/edge38_cache_gensim.sha256
++++ b/research/tools/dyn38c/edge38_cache_gensim.sha256
+@@ -1 +1 @@
+-37b0b908c461ef01c7831e32c2fed60294c1284b0b2b00d3848d6014bc28d712  research/tools/dyn38/edge38.sh
++2a4ecd83f1e18d43e0a2d888507e384391796307fcbf8e8c1fbd8a4512247b20  research/tools/dyn38/edge38.sh
+diff --git a/research/tools/dyn38c/pin38.sh b/research/tools/dyn38c/pin38.sh
+new file mode 100644
+index 0000000000..317943910a
+--- /dev/null
++++ b/research/tools/dyn38c/pin38.sh
+@@ -0,0 +1,40 @@
++# pin38.sh -- the tool pin of the Dynamatic farm bodies (sourced, not run): research/data/validation/vdyn.sh (and vdynr.sh
++# around it), research/data/unroll8/dynedge38_u8.sh / dynedge38_u8b.sh, research/data/dynsame/dynedge38_u4b_body.sh,
++# research/data/unroll8/local_tools/job_dyn.sh. Every Dynamatic column is made by ONE pipeline: the bodies run
++# research/tools/dyn38/run38.sh in a worktree at the pin commit, never at the checkout, so a later change of HEAD's tools
++# (ours) cannot move a Dynamatic number, and two requests filed weeks apart give the same verdicts on the same route.
++# Re-pinned 2026-12-22 (helper dynrepin) from 8acc13adfc (cells/gls 509229e060, research/tools/dyn38 931a6cd906: iverilog +
++# vvp) to the generator switch (research/data/speed/held/switch/: gensim_switch.patch): the pin is the FIRST commit of
++# this checkout's history at which research/tools/dyn38, cells/gls and the generator (research/data/speed/gen's 7 source
++# files + research/tools/eventgraph/gensim.sh, as git blob ids) are all as below -- the switch commit, found by content
++# because its hash was not known when the pin was written. The bodies check the three again in the worktree, check
++# nextpnr (the Dynamatic image's), and print the commit in task.txt. A re-pin = new values here (pin38_show prints a
++# checkout's) and a new research/tools/dyn38c/edge38_cache_*.patch if edge38.sh changed; edge38's resume cache keeps
++# rows of one pin only (OUT/sweep/sim.txt names the commit), so no search resumes across a re-pin.
++PIN38_DYN38=2744ccba9308f639b55294c627a6ec4d2a76839a   # research/tools/dyn38 (gensim_switch.patch: gls38 / sweep38 / edge38 / run38)
++PIN38_GLS=57c2c91a99d3f5a46f7b4cfb76dcba3710b39343     # cells/gls (registered DSP B cascade, RAMB18 port B, gsplit, ...)
++PIN38_GEN=c30c6bdca5ebe829                             # pin38_gen: the generator's 7 files + gensim.sh (gcc -O1)
++PIN38_NEXTPNR=6e5d224472232d5d                         # $TC/openxc7/bin/nextpnr-xilinx, sha256 (the image's; never npnr_a18)
++PIN38_FILES="research/data/speed/gen/gen_sim.py research/data/speed/gen/netparse.py research/data/speed/gen/ext.py research/data/speed/gen/rt.c research/data/speed/gen/rt_ext.c research/data/speed/gen/bench.c research/data/speed/gen/bench_dyn.c research/tools/eventgraph/gensim.sh"
++PIN38_TAG=g$(echo "$PIN38_DYN38 $PIN38_GLS $PIN38_GEN" | sha1sum | cut -c1-8)   # names resume state per pin
++pin38_gen() {   # pin38_gen [COMMIT]: the generator's key at COMMIT (default HEAD)
++  local c=${1:-HEAD} f
++  for f in $PIN38_FILES; do git rev-parse -q --verify "$c:$f" || echo "missing:$f"; done | sha1sum | cut -c1-16
++}
++pin38_ok() {   # pin38_ok [COMMIT]: rc 0 when dyn38, cells/gls and the generator at COMMIT are the pin's
++  local c=${1:-HEAD}
++  [ "$(git rev-parse -q --verify "$c:research/tools/dyn38")" = "$PIN38_DYN38" ] \
++    && [ "$(git rev-parse -q --verify "$c:cells/gls")" = "$PIN38_GLS" ] && [ "$(pin38_gen "$c")" = "$PIN38_GEN" ]
++}
++pin38_commit() {   # the pin commit: the oldest commit of HEAD's history at which pin38_ok holds (empty if none)
++  local c
++  for c in $(git rev-list --reverse HEAD -- research/tools/dyn38 cells/gls $PIN38_FILES); do
++    pin38_ok "$c" && { echo "$c"; return 0; }
++  done
++  return 1
++}
++pin38_show() {   # for a re-pin or a landing check: this checkout's values and the pin's
++  echo "HEAD $(git rev-parse --short=10 HEAD): research/tools/dyn38 $(git rev-parse HEAD:research/tools/dyn38) (pin $PIN38_DYN38)"
++  echo "  cells/gls $(git rev-parse HEAD:cells/gls) (pin $PIN38_GLS); generator $(pin38_gen) (pin $PIN38_GEN); tag $PIN38_TAG"
++  echo "  pin commit: $(pin38_commit || echo "NONE (no commit of this history has the pinned tools)")"
++}

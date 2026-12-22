@@ -21065,3 +21065,24 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - Farm: ffm_ab2 81/85 (edn_fir), gensuite_c 33/38, dynedge38_u4bc 2/3. val_dyn_pr2 and divack_ab submitted;
   gensuite_a waiting on cores.
 - Usage 79 % at 11:20 UTC (an even pace; 37 points in 24 h). Eight helpers running.
+
+### progress 11:43 (dynrepin done: the Dynamatic farm bodies re-pinned to the switch commit, held; 6 farm routes SAME locally)
+- research/data/speed/held/switch/repin/: repin.patch (sha256 checked) applies AFTER gensim_switch.patch, in its own
+  commit. It adds landing item 5 to switch/README.md, and callsites.txt is updated.
+  - Pins moved: vdyn.sh, vdynr.sh, dynedge38_u8 / u8b, dynedge38_u4b_body and job_dyn.sh go from 8acc13adfc's vvp to the
+    switch commit. pin38.sh finds that commit by content (dyn38, cells/gls and generator blob ids, nextpnr 6e5d2244), since
+    its hash is not known before landing.
+  - Every old check is kept. New checks: nextpnr's sha is now verified, not only printed; task.txt names the pin.
+  - Main finding: the route does not change with the re-pin, so the wrappers' fasm/sdf md5 check WOULD resume a sweep
+    saved under the old vvp. edge38_cache_gensim.patch v2 tags saved rows with their pin and refuses other pins' rows;
+    vdynr / job_dyn state names carry the pin tag.
+- Evidence: 6 routes the farm measured give the SAME result line, edge, sweep verdict columns and judge files as the
+  farm's 8acc13adfc results: crcu8 s1 x2, lfsrfind s3 x4 (u4b), fibcall s3 x2 (a resumed vdynr), varshift s3 x8 (u8, J=8),
+  xbingcd s1 x2 (wide_args), test_memory_12 s1 u4. Sweeps make 0 vvp calls (old pin: 36 per route).
+  Negative controls fail when they should: band 0.30 DIFFERS; tampered untagged rows are refused; tagged ones are used and
+  DIFFER; the pin check refuses wrong commits.
+- NOT shown: no farm task ran; one seed per route; no DSP48E1 route; u8b and job_dyn not run. A pilot, not the bar:
+  gendyn_a/v (226 routes) is the bar.
+- Land only after the switch, gendyn_a/v SAME, pin38_show naming the switch commit, and dynedge38_u4bc task 4 and
+  val_dyn_pr2 (old pin, running) done.
+- Running (7): gen_vcd, rule_dict, ackscan, gen_x7, prefetch, storeonly, exitmerge.

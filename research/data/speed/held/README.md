@@ -38,3 +38,7 @@ out HEAD when they are submitted, and all four must test the same generator (9ec
   dg_task a136), with zero vvp calls (PATH shims); the negative control DIFFERS.
   Still vvp after it: fullstack_dump.sh, corner/fullstack_bands.sh and whole_dump.sh (gen_vcd's), the SDF annotation
   gates, Dynamatic's RTL checks, and the Dynamatic farm bodies until they are re-pinned from 8acc13adfc.
+- switch/repin/ (dynrepin, 2026-12-22): repin.patch re-pins the Dynamatic farm bodies (vdyn.sh, vdynr.sh, dynedge38_u8 / u8b,
+  dynedge38_u4b_body, local job_dyn.sh) from 8acc13adfc's vvp to the switch commit (research/tools/dyn38c/pin38.sh, found by
+  content), with edge38_cache_gensim.patch v2 (no resume across pins). Apply AFTER gensim_switch.patch, own commit, under
+  switch/README.md's landing item 5 (gendyn_a / v SAME first; pin38_show must name the switch commit). 6 farm routes SAME locally.
