@@ -191,3 +191,24 @@
 - **Storage:** cyc/pass1 is ~570 MB per run, so a farm body must delete it.
 - **Status:** ready to A/B. Whether to is np_cwp's question: it is worth a farm build and a full-flow A/B only if the
   cycle weights beat the placebo.
+
+## Selection, not weighting (03:22 UTC 12-22, from the farm pairs back so far: 35 np_cw, 22 per np_cwv arm)
+Keep, per pair, the route whose P (p_corner worst, which nextpnr's cycle step already measures) is lower:
+| second route | arm alone | keep lower P | oracle (lower latency) | P picks the faster |
+|---|---|---|---|---|
+| cw w8 (np_cw) | 0.994 | **0.976** | 0.975 | 33/35 |
+| w4 / w16 / nc4 (np_cwv) | 0.991 / 0.994 / 0.996 | 0.977 / 0.984 / 0.982 | = | 20-21/22 |
+| base at another seed (reseed) | 1.00 by symmetry | 0.983 (94 ordered pairs) | 0.983 | 91/94 |
+| best of {base, cw, another seed} | | 0.970 (92) | | |
+- **What the table shows:**
+  - P chooses the faster route nearly every time.
+  - Keeping the better of two placements is worth about 2 %, whatever the weights do on average.
+  - The cycle-weighted re-place is a better second draw than a fresh seed (0.976 against 0.983).
+- **The lever:** the cycle pass ships the better of its two routes by measured P.
+  - Its cost is one more p_corner step (~4 min) on top of pass 2 (~20 min).
+  - It has no knob.
+- **PREDICTION** (before it is built):
+  - On np_cw's fixed-spec pairs it gives 0.97-0.98, and is never slower than base by more than P's misranking (2/35).
+  - In the full flow (comp_ab): 0.98-0.99.
+- The placebo (np_cwp) only says whether the weighted draw beats a random weighted draw. The selection machinery
+  stands either way.

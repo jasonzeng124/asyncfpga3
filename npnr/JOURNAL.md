@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **03:22 UTC 12-22: the gain is in selection.**
+  - Shipping the lower-P of base and its weighted re-place gives 0.976 over 35 farm pairs. P picks the faster 33/35.
+  - Reseed best-of-2: 0.983.
+  - A helper now builds the selection into the cycle pass (branch npnr-sel). Prediction in npnr/data/cyc/README.md.
 - **03:20 UTC 12-22: the cycle pass is built** (helper A; npnr-cyc 7a8bcf0b, tc/cyc 48be14a409cbc80b, patch
   npnr/patches/cyc).
   - It reproduces the countloop what-if byte for byte; costs ~+24 min per build. See npnr/data/cyc/README.md.
