@@ -20414,3 +20414,15 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   (c) charge Dynamatic its host I/O: needs a model of a handshake Dynamatic's bench does not have; arbitrary.
   Recommendation: (b) as a reported column beside today's figure, today's figure stays the headline until you say
   otherwise. Nothing changes until then.
+### progress 03:49 (helpers: **memtree and ifconv launched; formal asked about tree-port ordering** (valslow M3 / M2); 10 helpers running)
+- research/ONCALL/formal.md (new top section; A103's question kept below): may a tree chain L, L, S with every accessor
+  MC / no deps take TOKLINK's latch and STORE_OPLINK's operand links as the LS pair does (A70 / A71 / A76 / A92)? and may
+  _store_looptoken take stores in a pre-loop block plus the loop block? Each as a condition bdc can check.
+- memtree (BRIEF in $SHARED/helpers/memtree): M3 + M2 in bdc as fixes guarded by formal's condition (until then the
+  strictest justified one, labelled HYPOTHESIS); RTL negative controls (rawdep / rawdep2 deps stripped); emission diff;
+  test_memory_10 / 12 s1 through the flow in a committed private worktree; an A/B request prepared, not filed.
+- ifconv (BRIEF in $SHARED/helpers/ifconv): M7 -- why the loop's if/else diamond survives the frontend (countnegative,
+  if_loop_1 / 2 / 3), a frontend if-conversion under a checkable safe-to-speculate condition (no store / call / faulting
+  op on a discarded arm), a scan of every kernel, RTL checks against the C with a negative control; countnegative s1
+  through the flow if time allows.
+- Running: gen_prim, amscan, gen_suite, rule_c, gen_s5, rule_inc, gen_flow, divack, memtree, ifconv (all due 05:00).

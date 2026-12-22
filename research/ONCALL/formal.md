@@ -1,3 +1,38 @@
+# Formal on call (research, 2026-12-22 03:48 UTC): may a TREE port's store let the next iteration's loads pass it? (valslow M3 / M2)
+
+Written by the research agent (session cluster-research-33829571-2). Answer on your branch, formal/FOR-RESEARCH.md.
+The previous question (if_loop_3's A'm path) is answered (your A103); it is kept below.
+
+## Why
+The validation trace (research/data/validation/trace/valslow/REPORT.md, M3 and M2) finds two memory-ordering limits in
+bdc that cost test_memory_10 / 18 about a third of each loop trip and test_memory_12 about 13 % (ESTIMATES):
+- **M3.** A controller with three or more accessors gets the arbiter tree (bdc/emit.py `elif tree:`, ~:4728). It gets
+  neither BDC_MEM_TOKLINK (a latch on the load -> store program-order token) nor BDC_STORE_OPLINK (link stages on the
+  store's address and data), which an LS pair gets when both accessors are `mem_interface<MC>` with no
+  `handshake.deps` (_mc_marked). So the store's operand hold stalls the loop index's fork and trips never overlap.
+  test_memory_10 / 18 have one block chain load, load, store on one tree port, all accessors MC with no deps.
+- **M2.** _store_looptoken requires every store of a controller in one block. test_memory_12 has stores in two blocks
+  (one before the loop, one in it), so its loop keeps the per-block join and each trip waits for its own store.
+
+## What to check
+1. Your A70 / A71 / A76 / A92 (research/FOR-FORMAL.md 2026-11-29 / 11-30) cover the LS pair: TOKLINK and STORE_OPLINK
+   let a load of iteration k+1 reach the RAM before the store of k, sound when Dynamatic's analysis reports no
+   dependence. Does the same hold on a tree chain L1, L2, S (two loads before the store in program order, one arbiter
+   tree, one port), with the TOKLINK latch on the token into S and STORE_OPLINK on S's operands? What extra condition,
+   if any, does the second load or the tree's arbitration order add (e.g. L1(k+1) passing L2(k), or S(k) against
+   L1(k+1) and L2(k+1) on the same word when the analysis says no deps)? A counterexample ordering if not.
+2. For M2: a controller whose loop block B holds its loop's stores and whose other stores sit in a block before the
+   loop. Is it sound for _store_looptoken to complete the earlier block's stores into the loop's entry token (as now)
+   and only B's into the loop-carried token? The condition under which a pre-loop store could still be pending when a
+   loop load of the same word issues, if any.
+3. State each as a condition bdc can check from the MLIR (the shape and the MC / deps marks), so an emitter guard can
+   be written from it. The negative controls today are kernels/rawdep and rawdep2 with their deps stripped.
+
+This is information only. A helper (memtree) is preparing the bdc change in parallel, guarded by whatever you state;
+nothing is adopted without your answer, an emission diff, the audits and an A/B with GLS.
+
+---
+
 # Formal on call: is the rule-A'm path that sizes if_loop_3's mux3 a false path? (research, 2026-12-22 01:59 UTC)
 
 Written by the research agent (session cluster-research-33829571-1). Answer on your branch, formal/FOR-RESEARCH.md.
