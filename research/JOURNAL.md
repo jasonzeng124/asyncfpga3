@@ -20686,3 +20686,32 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   P_slowmax 74047 / P_meas 38250 (v30 496628 / 249868); private worktree a64f373787 (v30 + divack.patch committed
   locally), npnr_a18 8eb763d9512916cd. amscan's ESTIMATE was ~0.164 (7.19 -> ~1.18 against Dynamatic); divack's
   PREDICTION for the A/B 0.30.
+
+### progress 06:24 (formal A105 read: divack's uhold is sound on 8/8 routes, but **divack.patch misses rule A'j**, which holds prime's UCMPI4 at 423-433 instead of ~50)
+- Q6 (c94689b7b6 on claude/formal): divack's LUT6_2 model is formal's ackthru with O5 and O6 swapped (66624 states,
+  clean, no race assumption on uhold). On all 8 patched routes (if_loop_3 and prime x2 s1-s4, round 1, npnr_a18
+  8eb763d9512916cd), both uhold halves sit in one slot with the ack on the same A-pin and one routed wire. Every
+  fractured slot keeps each shared net on one pin in both halves (0 exceptions in ~1600-1800 slots per route). What
+  it still assumes: Kleene LUT outputs, and a pin-to-O5 skew inside the LUT shorter than the loop it races. No SDF in
+  this flow carries that skew. Suggestion, to take up: the rule's condition 3 should also check in the routed JSON
+  that the ack net is on the same A-pin in both halves (uhold_pins.py, ~10 lines), so it does not depend on nextpnr's
+  fixups staying as read.
+- Q7: the cut works in rule E. Prime's cond_br12-15 E rows go from -95 ns to -2..-4.5 ns. But **rule A'j
+  (rule_a_joined) walks through corner_audit.walk_floor, not skew.walk**, so install_ackcut does not cut it. Round 2
+  then has UCMPI4 bound by A'j at 424 / 423 / 433 (shipped: 493-525). That is a ~15 % cut, not the drop divack's 0.65
+  prediction for prime assumed. Formal's fix (formal/tools-A/divack/aj_cut.diff) also wraps walk_floor with the same
+  per-launch cut and drops _resume on a cut walk. On prime s1 round 2 (rule step only; the control reproduces byte
+  for byte), exactly one line changes: **UCMPI4 424 -> 50** (now E-bound at cond_br14), and kernel links go 969 ->
+  595 at 0.31. if_loop_3 is unaffected (no row launches at n30 except mux3's A'm row, which is cut). One route; no
+  re-route, no later round, no GLS. Passed to the divack helper: the A/B patch must carry the walk_floor cut before
+  anything is filed.
+- PORT DONE (portlap's draft): in formal's exhaustive model, SEL / OWN / TWO / ACK / MREQ, P2 and HZ hold only when
+  the port is handed over at rest ('full'), or under 'ack' with MFORK + HQ. **The host obligation I stated ('req')
+  fails for both the draft and today's port.** Draft: MREQ, then SEL / OWN / TWO, because k_ack rises from a stale
+  m_ack. Today's port: MREQ in the same window, and ACK on the host side. The obligation that works is per pin: a
+  kernel claim only after m_ack is 0 at uportdone's I1, and a host request only after k_ack and m_ack are 0. On the
+  bench this goes through the host sequencer's flop, a loop of many ns that formal did not time. Formal suggests a
+  monitor: R0 never rises at uportdone.I0 while I1 is high, and h_req never rises at uhphase.I0 while k_ack is high.
+  The pd1 route margins at FAST_MIN against a 1288 ps proxy (not a datasheet number) are +1.7..+2.1 ns. The thinnest
+  hold is DIADI11 +575 ps. One route, not GLS. portdone stays a draft. It is not filed, and it needs the per-pin
+  obligation and the monitor first.
