@@ -1,0 +1,99 @@
+# cyc3 predictions, each written before its run (UTC)
+
+## countloop s1, arm dp8 (tc/cw, NEXTPNR_NET_WEIGHTS = dp8_countloop.txt: 19 data-path nets at weight 8), written 01:38 UTC 12-22
+Base (runs/cyc/fx/base_ip): P 16166, lines on the cycle 6493 ps = 40 % of P: uxori3.udly 15 (bound by A'j uxori3 at
+0.31, data 7779 ps, 66 % wire), ulink_n81_folink.rdly 5 (bound by E ucond_br19, select n81_data 1417 ps at 0.31, 95 %
+wire; proposal 3, kept at 5 by the sizer's later raise-only rounds), n_trueResult_22 uack 1 (floor).
+Natural experiment already on disk: cw8_ip (weights on the cycle's own nets) lengthened uxori3's data 7779 -> 8032 ps
+at 0.31 and the line went 15 -> 18. So the line does follow its data path's placement, with the ratchet's overshoot.
+- uxori3 A'j data at 0.31: 7000-7600 ps (-2..-10 %); line 12-15 elements (central 14).
+- n81_folink: 3-5 elements (its select net n81_data fans out to ~20 steers; weight 8 on it pulls the steers in).
+- P: -8 .. +4 %, central -2 %; latency -5 .. +3 %. One route: anything inside +-3.5 % (v29's seed spread) is noise.
+- The critical cycle may move (as in cw8_ip) to the ucmpi2 / n81 compare loop; if it does, the gain is capped by that
+  loop's own length.
+
+## collatz s1, arm dp8 (23 data-path nets at weight 8: dp8_collatz.txt), written 01:50 UTC 12-22
+Base (runs/cyc3/fx/col_base, tc/x34): sdf 1fbb40b9 = the spec's, P 24114 = the spec's, latency 10860 ns, EQUIVALENT.
+Lines on the cycle 15771 ps = 65 % of P; uori2.udly alone is 42 elements, 12020 ps = 50 % of P, bound by A'j uori2 at
+0.31 (19 ps left): data n9 latch -> uori2 -> n95_folink latch 13775 ps, 85 % wire, of which ~9 ns are 9 hops of 3 to
+>10 CLBs (the path zigzags rows 58 -> 76 -> 62 -> 76 -> 57 -> 63 -> 44). Near-critical check (nearcrit.py): only 2
+capture pins within 2 % of the worst, 13 within 5 %, and they share 19 of the worst path's 20 nets: one serial path,
+so weighting it should not just hand the bound to a sibling bit (unlike countloop's uxori3: 23 pins within 2 %,
+47 nets off the worst path).
+- uori2 A'j data at 0.31: 10500-13000 ps (central 12000, -13 %); uori2 line 32-41 elements (central 36).
+- P: -20 .. +3 %, central -7 %; latency -15 .. +3 %, central -5 %.
+- Failure mode to look for: the weighted wide nets (w_n33, w_n108 fan out to whole words) pull other paths apart, or the
+  cycle moves to another loop whose lines do not shrink.
+
+## RESULT collatz dp8 (03:24 UTC): sdf 71c7a4ab, P 24008 (-0.4 %), latency 10872 ns (+0.1 %), EQUIVALENT.
+The data-path half held: uori2's A'j data at 0.31 13775 -> 12720 ps (-7.7 %), the line 42 -> 36 (inside 32-41,
+central 36); on the cycle uori2 12020 -> 10679 ps. The P half did not: the same ring stays critical, and its
+handshake hops grew (inter-unit wire 6249 -> 6752, n_falseResult_7_u_req 512 -> 950 ps at 15 rows), the other lines
+on it +0.3 ns (umux1 3 -> 4, n98_folink 3 -> 4). Lines 15771 -> 14755 ps, the rest 8343 -> 9253.
+
+## collatz s1, arm un8 (un8_collatz.txt: the 23 data-path nets + the cycle's 21 nets, weight 8), written 03:26 UTC 12-22
+Why: dp8 shortened the line as predicted but the ring's own hops took the gain back; weighting both should keep the
+ring tight while the data path tightens.
+- uori2 line 34-40 (central 37): the ring weights pull uori2's join toward the ring, against its data path.
+- cycle inter-unit wire 5000-6500 ps (base 6249, dp8 6752).
+- P -12 .. +3 %, central -4 %; latency -8 .. +3 %, central -2 %. One route: inside +-3.5 % is noise.
+
+## Why dp8 stopped at -7.7 % on the data (retime.py, 03:27 UTC): the weighted path itself went 13698 -> 11532 ps
+(-16 %) at 0.31, but its sibling capture ulink_n98_folink.lat.odd (13566 in base, sharing only 11 of 29 nets with the
+worst path; nearcrit.py had it second) went only to 12651 and became the binding capture. So the worst path alone is
+the wrong net set: weight the near-critical cone (every latch-data path within 5 % of the worst: cone5_collatz.txt,
+49 nets, covering all 20 of the dp8 uori2 nets).
+
+## collatz s1, arm cu8 (cu8_collatz.txt: cone5 49 nets + the cycle's 21, weight 8), written 03:27 UTC 12-22
+- uori2's binding data at 0.31: 11000-12500 ps (central 11800, -14 %); line 31-37 (central 34).
+- P -15 .. +3 %, central -5 %; latency -10 .. +3 %, central -3 %. Same noise caveat.
+
+## RESULT countloop dp8 (03:59 UTC): sdf 933538b6, P 16482 (+2.0 %), latency 2508 ns (+2.0 %), EQUIVALENT.
+- uxori3's binding data at 0.31 7779 -> 7888 (predicted 7000-7600: missed); the weighted path itself 7702 -> 7679
+  (retime.py, round 1), but the bound moved to a sibling bit (n_trueResult_22 pair[26]); line 15 -> 16 (predicted
+  12-15: missed). As nearcrit.py warned: a wide data path, the worst path is one of ~23 within 2 %.
+- n81_folink's select (one net, n81_data, fanout ~20) 1417 -> 1030 ps (-27 %), the line 5 -> 3 (predicted 3-5) and
+  off the cycle.
+- The ring's inter-unit wire 7235 -> 8408. P inside the predicted -8..+4 but on the wrong side of the central -2 %.
+
+## collatz s1, arm co8 (co8_collatz.txt = cone5: the 49 nets of every latch-data path from uori2's launch within 5 %
+## of the worst at 0.31; no cycle nets), written 04:02 UTC 12-22
+- uori2's binding data at 0.31: 11000-12700 ps (central 11900, -14 %); line 31-38 (central 34).
+- P -12 .. +3 %, central -4 %; latency -8 .. +3 %, central -3 %. One route.
+
+## countloop s1, arm co8 (co8_countloop.txt = cone5: 89 nets, paths to 49 capture pins within 5 %), written 04:02 UTC 12-22
+- uxori3's binding data at 0.31: 7300-7900 ps (central 7600, -2 %); line 13-16 (central 15).
+- P -6 .. +4 %, central -1 %; latency -4 .. +3 %. countloop's uxori3 data has only ~2.4 ns in hops of 3+ CLBs, so
+  little to win even when the cone works.
+
+## RESULT collatz un8 (04:07 UTC): sdf 6bb9b738, P 22984 (-4.7 %), latency 10332 ns (-4.9 %), EQUIVALENT.
+- uori2 36 (predicted 34-40), binding data at 0.31 13123 (the n98_folink.lat.odd sibling again; the weighted path to
+  n95 pair[4] 11753); cycle inter-unit wire 5236 (predicted 5000-6500); P and latency inside, beyond the centrals.
+- The cycle moved to the loop's other branch (n15__0 / umux0 instead of n15__1 / umux1). Split: uori2's segment
+  (its join .. n98_folink's C node) 14017 -> 13549, the rest 10097 -> 9435.
+- Without a cycle-nets-only arm this does not say how much is the data-path half: cw8 next.
+
+## collatz s1, arm cw8 (cw8_collatz.txt: the cycle's 21 nets only, the cyc lever; a control for un8), written 04:10 UTC 12-22
+Model (see README): on a segment where a matched line binds, the segment's delay is data + guard + margin; a request
+hop weighted INSIDE that segment only lengthens the line (cyc's cw8_ip: uxori3 15 -> 18). Of the 21 nets, uori2.joined,
+uori2.either and n13_req feed uori2's request side.
+- uori2 line 40-46 (central 43); P -8 .. +3 %, central -2 %; latency -6 .. +3 %, central -2 %.
+
+## RESULT collatz co8 (05:14 UTC): sdf 79c3f915, P 24757 (+2.7 %), latency 11112 ns (+2.3 %), EQUIVALENT.
+- uori2's binding data at 0.31 13775 -> 12463 (-9.5 %; predicted 11000-12700: inside, short of the central 11900); the
+  n98_folink.lat.odd sibling still binds (12394 walked; n95 pair[4] 11828). Line 42 -> 38 (predicted 31-38).
+- P and latency outside the predicted centrals, P inside -12..+3 only at its edge. uori2's segment of the cycle
+  14017 -> 12780 (-1237, as dp8's -1191), the rest 10097 -> 11977 (+1880): ring inter-unit wire 6249 -> 7954.
+- cl_co8 (countloop cone) is NOT run: the lock went to another session's hour-long build; time ran out.
+
+## RESULT collatz cw8, the control (06:19 UTC): sdf d6e17d36, P 24969 (+3.5 %), latency 11208 ns (+3.2 %), EQUIVALENT.
+- uori2 42 (predicted 40-46), binding data 13541; uori2's segment 14046 (base 14017), the rest 10923 (+826): the
+  rest's inter-unit wire fell 4789 -> 4386, but the cycle moved to the n15__0 / umux0 branch and its lines grew
+  (n15__0 5 elements, 1693 ps). P outside the predicted central (-2 %), inside -8..+3 only just above its edge.
+- So un8's -4.7 % is not the cycle half alone; but cw8 +3.5, co8 +2.7, dp8 -0.4, un8 -4.7 span +-4 %, the size of
+  v29's own seed spread (+-3.5 %): one route per arm cannot separate them.
+
+## RESULT collatz cu8 (06:28 UTC): sdf 0da3b07a, P 23313 (-3.3 %), latency 10524 ns (-3.1 %), EQUIVALENT.
+- uori2 37 (predicted 31-37), binding data 13745 (predicted 11000-12500: missed; base 13775): with the cycle's nets
+  in the set the cone did not tighten the data at all. uori2's segment 14043 (base 14017), the rest 9270 (-827).
+- P / latency inside the predicted ranges, near their centrals (-5 / -3), for the ring's reason, not the data's.

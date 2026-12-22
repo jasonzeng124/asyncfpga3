@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **06:32 UTC 12-22: data-path weights (helper B, npnr/data/cyc3): no lever alone.** On collatz s1 and countloop s1
+  the data path and its line shrink, and the rest of the ring gives the gain back.
+  - The side lead (placement sees start sizes) was already tested 12-03: +0.7 %.
+  - runs/cyc3 deleted.
 - **06:12 UTC 12-22: the selecting pass is built and tested** (helper C).
   - nextpnr npnr-sel e1068723, patch sel ca3dc725c59182d8, tc/sel 3b4f26ac478b4c72.
   - countloop s1 ships pass 2 = cw8, s5 ships pass 1 = a18, both to the byte. Cost +26 min per build.
