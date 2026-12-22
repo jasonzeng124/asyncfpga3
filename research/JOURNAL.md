@@ -20310,3 +20310,14 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - Not shown: savings timed on the farm; a failure where only array data is wrong (ours); some checks on samples (load 70-106).
 - Helpers since 03:2x: gen_s5 (registered DSP48E1, RAMB18 port B, BCASC in the generator) and rule_inc (the rule
   incremental across sizer rounds) took the slots gen_cover and pulsebrd freed. Briefs in $SHARED/helpers/NAME/BRIEF.txt.
+### progress 03:25 (speed item, the unseen share: **race_find in-process landed as a candidate and its landing check FILED: racefind_v1** (175 v30 routes, old vs new race_find byte for byte at both call sites, every margin bit for bit); local check SAME on 2 routes, both negative controls caught)
+- research/data/speed/unseen/racefind/ (racefind.patch sha256 ff460aa3eabc3299: race_mc.py a library, race_find runs
+  races in CA_JOBS forked workers; rf_task.sh, mscheck.py, the local check, REPORT.md).
+- Dev input (u8b_v30/18 round 3, 80 races): race.txt, 80 specs, rc byte-identical, 1.6 M margins bit-identical; CPU
+  144.5 -> 59.0 s (0.41x). Local tasks: binary_search s1 x2 SAME (122 -> 56 s), branchloop s1 p8 SAME (33 -> 16 s).
+  Negative controls: another RNG seed DIFFERS everywhere; 1/n for /n leaves race.txt identical and only the margin
+  check catches it -- so mscheck.py is part of the farm body.
+- Still differs by design: a killed run leaves no race lines (printed at the end); a non-exit exception's traceback text.
+- Cost: 175 tasks x 2 cores, ~65 min each (one in-place rebuild + both arms); time=210. It cannot reuse ruleval_v3's
+  tasks (no sizer round dirs kept).
+- Gotcha (racefind and pulsebrd both hit it): yosys-abc hangs with TMPDIR on the scratch filesystem; TMPDIR on /tmp works.
