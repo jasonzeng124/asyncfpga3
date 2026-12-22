@@ -22333,3 +22333,41 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - sta: Dynamatic's side of the sign-off in dyn_sta.py, and the area / throughput / energy columns in its TABLE_PLAN.
   - Pipelining (point 3) needs its own head. It waits for a slot after the switch and the x8 landing are delivered,
     together with item 6's first compiler lead.
+
+### progress 23:49 (the x8 form LANDED; idxreset, rommem, emland stopped; rulepar's corpus findings; the sign-off direction decided)
+- **x8 LANDED** (owner 23:16 item 2: land held items now). I ran x8land's land_x8.sh (md5 52a91113) here, after a
+  diff check: none of its paths changed since d8b4c087c4.
+  - It applied u8_landing.patch and u8_brhash_ifconv.patch less cache_pf.tsv, and re-based cache_pf.tsv and
+    exitmerge/v2/cache_em.tsv on the new cache_val.tsv (164 lines + their own rows). It moved assemble_full_v32.sh to
+    research/tools/headline38. The memo invariants hold. 19 files staged.
+  - pytest bdc/: 127 passed. v32_check rc=0.
+  - Not shown: no x8 route built from this commit; a21 is not in; v32 is a separate later commit (x8land found that
+    PART=e1S leaks into build_bench.sh as the FPGA part, giving "Part None" in fasm2frames, and is re-checking).
+  - x8land also re-derived the x8 gain split: ours x0.981, Dynamatic x1.041 at edge, so 67 % of the log move is
+    Dynamatic slowing down. On the 7 kernels that moved: ours x0.902, Dynamatic x1.234. Its unroll8/README correction
+    patch comes with v32.
+- **rulepar's corpus findings on item 4 (23:44):**
+  - "Any nonzero audit exit is NOT CLEAN", read literally, fails EVERY route. tighten exits 1 on all 12 corpus rounds
+    because of superseded rows (rule D screens, tighten's own A rows, not-audited F/L/K). skew exits 1 on a rule-clean
+    route when an E margin under 1 ps prints "VIOLATED +0".
+  - So the gate is exit >= 2 (did not run / crashed); for exit 1 the rows decide, with superseded rows marked. The
+    signoff helper's brief says so.
+  - Rule J gating changes no verdict on the corpus.
+  - The kernel scope cannot be cut by name ($abc$ LUTs have no hierarchy): it is the union of the kernel constraints'
+    walk cones.
+  - xray.sdf has no FAST_MAX column (computed, not written). The sign-off needs it.
+- **Decided: the sign-off direction.** The owner's 22:47 sentence for ours ("must be later at MAX, must be earlier at
+  MIN") is the optimistic assignment. It contradicts the same section's Dynamatic sentence (data at MAX, capture at
+  MIN), the standard setup check, and CLAUDE.md's "take the longer number". The sign-off uses the worst case: the
+  path that must be LATER at the corner's MIN, the path that must be EARLIER at its MAX, at each corner. I read the
+  sentence as a slip of direction, not a decision.
+- **Stopped helpers:**
+  - idxreset: the select-link reset patch (BDC_SEL_RST, 1702 links in 177 / 188 fixtures; tests fail on HEAD), the
+    emission diff and the netlist check are done. No route with the change reached a draw: seeds 4 and 104 failed DSP
+    cascade placement, and the control was refused because two x8 sizers exceeded 64 GB. Finishing it takes ~3.5 h,
+    one x8 rebuild at a time; README section 4 has the steps.
+  - rommem: ROM (test_constant_array, RTL 8/8, routed sizer clean, EQUIVALENT, one seed) and banked memories (matvec RTL
+    2/2, 24 RAMB18) emit in bdc. New order-sensitive test kernels (romperm, bankmem, bankrw) fail on the NEG. No
+    routed GLS claim; no routed run of matvec.
+  - Both keep/ sets are committed below. Helpers now: x8land, genbar, intrin and perline64 (wrapping up), dctl,
+    rcache, rulepar, gendport, kwin, sta, dynbuf = 11.

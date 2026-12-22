@@ -6,6 +6,11 @@
 #     research/data/unroll4/fe4.sh makes them), for every kernel whose counted loop the frontend unrolls;
 #   - p8: the predicated loops at K = 8 (step 4e with FE_PRED_K=8: cloud/fixtures/frontend_p8/K, made as
 #     research/data/pred8v29/README.md says), for every kernel step 4e predicates.  Flow v30 (research/data/pred8v29).
+#   - x8 (tried after x4): the counted loops unrolled x8 (step 4d with FE_UNROLL_N=8: cloud/fixtures/frontend_u8/K, made as
+#     research/data/unroll8/fe8.sh makes them), for every kernel whose x8 output differs from its x4 output.  Adopted for
+#     flow v32 by the u8m rule (research/data/unroll8/README.md "u8m RESULT", 42f9e2f848).  x2 + x4 + x8 in one task does
+#     not fit 720 min on some kernels (varshift / quadrec / fold64): a request may run one form per task (SUITE_TAG=F on
+#     suite_one.sh, as research/data/unroll8/u8_v30.sh) and apply this script's rule to the per-form lines when it assembles.
 #   An other form is tried after every PASSING default route built from the frontend's fixture (rw=none...), and replaces
 #   the route shipping so far only if it PASSES with a smaller lat_call_sum_ns (and, where that route is rule-clean, is
 #   rule-clean too).  Flow v29 (2026-12-14, adopted from the X4_ALWAYS=1 A/B, research/data/tripfuse, and the knob
@@ -13,10 +18,10 @@
 #   put the loop's per-trip share at >= 0.5 (research/data/unroll4/README.md); that gate was fitted on v25's unfused
 #   routes, and under trip fusion it kept x2 where x4 is 0.78 (horner, 4 seeds), 0.79 (varshift s1) and 0.91
 #   (iterative_sqrt s1) of it.  oshare is still computed (when the cycle file exists) and reported, not used.
-# The run of a form F (u4 for x4, p8 for p8) is suite_one.sh with SUITE_TAG=F (routes F_K_S_<it>, results
+# The run of a form F (u4 for x4, u8 for x8, p8 for p8) is suite_one.sh with SUITE_TAG=F (routes F_K_S_<it>, results
 # $RUNS/suite/K_S_F) and F's fixture copied over build/frontend/K for its length (restored after; one flow per checkout, as
 # always), the same seed and environment.  Output: $RUNS/suite/K_S/result.txt becomes the shipped line plus
-# " form=x2|x4|p8 oshare=..": for an other form, its run's line and " x2_lat_call_sum_ns=.. x2_sdf=.."; for each form
+# " form=x2|x4|x8|p8 oshare=..": for an other form, its run's line and " x2_lat_call_sum_ns=.. x2_sdf=.."; for each form
 # not shipped, why (" x4=slower x4_lat_call_sum_ns=.. x4_sdf=..", " p8=FAIL", ...); the default run's own line stays in
 # $RUNS/suite/K_S/result_x2.txt.  A kernel with no other form: suite_one.sh's line plus " form=x2 oshare=-".
 set -uo pipefail
@@ -34,7 +39,7 @@ rm -f "$O/result.txt" "$O/result_x2.txt"
 L2=$(cat "$O/result.txt" 2>/dev/null); cp "$O/result.txt" "$O/result_x2.txt" 2>/dev/null
 out() { echo "$*" | tee "$O/result.txt"; exit 0; }
 FORMS=""   # "tag:name" of the other forms this kernel has
-for f in u4:x4 p8:p8; do [ -f "$R/cloud/fixtures/frontend_${f%%:*}/$K/comp/handshake_transformed.mlir" ] && FORMS="$FORMS $f"; done
+for f in u4:x4 u8:x8 p8:p8; do [ -f "$R/cloud/fixtures/frontend_${f%%:*}/$K/comp/handshake_transformed.mlir" ] && FORMS="$FORMS $f"; done
 [ -n "$FORMS" ] || out "$L2 form=x2 oshare=-"
 kv() { echo "$1" | grep -o " $2=[^ ]*" | head -1 | cut -d= -f2-; }
 st=$(kv "$L2" status); it=$(kv "$L2" it); rw=$(kv "$L2" rw)
