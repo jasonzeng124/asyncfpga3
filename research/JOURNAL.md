@@ -21110,3 +21110,20 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   gls38 x2/x4/x8, and one negative control per warning class. Any class it cannot match keeps iverilog; the check is
   not weakened. Report by 16:30.
 - Running (8): rule_dict, ackscan, gen_x7, prefetch, storeonly, exitmerge, fofall, gen_annot.
+
+### progress 11:58 (ackscan done: divack's ack-cut shape is NOT general -- only the two dividers' uhold, 8 routes; divack v2 covers all of them)
+- research/data/ackscan: all 212 v30 shipped routes were scanned (93 netlists rebuilt at their build commits, 15 routed
+  graphs, the farm's final-round lines). A line bound through a link's ack into a latch's data appears at exactly two
+  links, both crossing a divider's uhold (the LUT2 divack makes a LUT6_2):
+  - prime ulink_n46 -> udivui0.uhold: UCMPI4, rule E, 493-525 elements, s1-s4.
+  - if_loop_3 ulink_n30 -> udivsi0.uhold: UMUX3, A'm, 423-472 elements, s1-s4.
+  No other line binds this way. The next-longest walk-bound lines are at most 29 ns and match their own rule A.
+  digitdiv/digitsum's fork7 has the same uhold, but no line binds there.
+- Rebuilt and rule-only measured (sdf = spec; the control reproduces the farm's lines byte for byte at both corners):
+  - all walks cut: prime s2 517 -> 52, prime s3 525 -> 49, if_loop_3 s3 472 -> 5.
+  - divack v1 alone: prime stays A'j-bound at 434 / 433.
+  The filed divack_ab is v2, which folds formal's aj_cut in, so its expected figure is the all-cut column. v2's pilot
+  (prime s1 0.548) agrees.
+- Its caution: the cut is sound only with the LUT6_2, which rests on a model result (A103 / A104), not on the board.
+- NOT shown: no GLS or draws of a cut line, no re-route; one route per forced-cut number.
+- Running (7): rule_dict, gen_x7, prefetch, storeonly, exitmerge, fofall, gen_annot.
