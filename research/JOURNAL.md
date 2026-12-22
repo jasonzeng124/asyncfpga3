@@ -21821,3 +21821,11 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - Requests:
   - racefind_v1 (waiting): 16 of its 175 tasks are on these kernels. Each will say route=rebuilt (left as filed).
   - so_ab.sh and if_ab.sh now FLOW-FAIL by design.
+
+### progress 17:30
+- loopexit_ab done. Task 15 (ns_search s3 ctl) reproduces v30, so s3 is 0.861 against its own ctl. 7/7 ctls
+  reproduce v30. The exitmerge decision waits for ns_search s1 and s2 from exitwide's v2 A/B.
+- Formal A109 (prefetch, step 4g): SOUND for the condition the code checks. Lean has 12 theorems; the differential pilot
+  is 400/400 OK and its controls fail. One text correction: C0 < N is REQUIRED (the code refuses C0 >= N). The
+  prefetch README is corrected; fe_prefetch.py's docstring and the os.listdir('') guard are fixed at landing.
+  pf_ab is submitted.

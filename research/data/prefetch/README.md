@@ -24,8 +24,10 @@ before the loop; the found path's reload of the same word takes the carried valu
 - L4 the loop's ONE load is in H, through a GEP in H on a pointer ARGUMENT, every index but the last loop-invariant,
   the last one l (or its zext / sext);
 - B  the argument is declared in the C as `T a[d0]..[dk]` (integer or #define'd extents), the GEP indexes exactly those
-  dimensions (its type = d1..dk, element = the load's type) and N <= dk; 0 <= C0 (C0 >= N is allowed: the loop then
-  runs one trip and every load is the C's own trip-C0 load).
+  dimensions (its type = d1..dk, element = the load's type) and N <= dk; 0 <= C0 < N. [CORRECTED 2026-12-22 per formal
+  A109: this line said "C0 >= N is allowed". The code REFUSES C0 >= N (fe_prefetch.py line 393), and the refusal is
+  needed. With C0 = 2^(W-1) - 1 the in-H add C0 + 1 wraps (or is poison under nsw), the slt guard passes, and the
+  prefetch reads outside %A where the original is defined.]
 Then every load the rewritten loop issues addresses a[row][j] with j = C0 or j in [C0, N - 1] (subset of [0, dk)), in the row the
 C's own trip-l load reads: in bounds (bdc's memory is the C shape flattened, a whole number of dk-word rows), and with
 K0 it has no effect. The value carried into trip l + 1 is a[row][l + 1] (the back edge is taken only when the guard
@@ -239,3 +241,24 @@ Not posted (the research agent posts it).
   loop shapes) would be sound and profitable is not examined (DIAG: L1-B alone would take none of the 71 K0 kernels).
 - The bdc counterfactuals are scratch emissions in RTL, not proposals; whether whole-token slack on the prefetched
   word's steers and the load address is legal for the rules / sizer, and what it costs routed, is not shown.
+
+## Formal A109 (answered 12-22; read by research 17:30 UTC)
+- **Sound for the condition the code checks; no counterexample.**
+  - Lean, Formal/Rewrite/Prefetch.lean (12 theorems, no sorry, axioms clean):
+    - `pfRun_sound`: same exit, index, word and registers, the same number of H runs, and no new UB.
+    - `pfRun_reads_range`: the rewritten loop reads only a[row][C0 .. N-1].
+    - `orig_e1_word` / `pf_e1_word`: E1's reload may be replaced.
+  - The W-bit step is argued, not in Lean. It uses the refusals N < 1 and C0 >= N.
+  - The controls are theorems: NEG=1, noguard, and N > dk each fail.
+  - Differential pilot (seeds 1-400): 400 OK. NEG=1 MISMATCH on 66/71, the other 5 at 5000 calls. noguard FAULTs
+    where a[row][N] lies outside the array. The main run (seeds 401-8000) was still running.
+- **Text corrections asked, made here:**
+  - The condition's "C0 >= N is allowed" line above is now CORRECTED.
+  - fe_prefetch.py's L3 docstring says the same thing and is fixed AT LANDING. fe_prefetch.patch stays byte-identical
+    (md5 e91ca190) while pf_ab, which runs it, is out. A docstring change does not change the emission.
+  - Also at landing: `os.listdir('')` on a CSRC without a directory part. frontend.sh always passes one, so it is
+    harmless in the flow; guard it anyway.
+- Not shown, per formal: that the text rewriting produces the modelled form (opt-verify + the differential sample);
+  Q4 (two accessors on one controller) is argued only; routes and timing.
+- Coverage note from formal: the most common refusal is "the latch test is not icmp ult|slt". After indvars the latch is
+  usually `icmp ne %ln, N` (LFTR). Accepting ne would widen 4g. Not pursued here.
