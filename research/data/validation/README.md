@@ -278,9 +278,26 @@ Per kernel (form-matched ratio, ours / Dynamatic):
 4. **Memory kernels get no fast fall.** Under BDC_AUTO, bdc sets BDC_LINK_FASTFALL = not has_memory (bdc/emit.py:1075),
    so a four-phase handshake through mux3 pays the line on both edges: 2 x 119.6 = 239 ns, close to the 249 ns measured.
 
-Not shown: that mux3's line is on every trip's critical cycle. If it were on the sum's cycle, a divide trip would also pay
-the divider's line (~2 x 92 ns), and none does. So either the control path pays mux3 on every trip (its select is acked
-with its output) and the divide's latency overlaps, or the 239 ns match is a coincidence. A GLS trace of a few trips
-decides it.
+**Traced (2026-12-22 01:5x UTC; trace/if_loop_3/REPORT.md).** A routed GLS of the rebuilt route (sdf b00a7679 = the
+spec's; ANNOTATE_DONE, 0 SDF warnings) and the event graph both find the cycle.
+- **The trip time is mux3's own handshake.** A trip that does not divide takes 249868 ps in the GLS and 244378 ps in the
+  event graph. mux3's 441-element line, crossed on both edges, is 239912 ps of it (96 %).
+- **A divide is nearly free.** The divider's 113 ns line runs inside mux3's 120 ns falling half, with 0.56-0.88 ns to
+  spare; a divide trip costs +722 ps.
+- **Rule A'm, not rule A, sizes the line.** Rule A alone would allow 1 element. A'm binds from link n30's C node,
+  through the divider's z_ack, its enable chain and its datapath, into n30's latch.
+- **That path looks false, but it is not proven:**
+  - by the cells' logic, the datapath moves only after n30's latch has closed;
+  - in the GLS the divider's output first moves >= 135 ns after n30_req+, after the C node's fall at +124.6 to
+    +125.3 ns.
+- **Estimates only, nothing shown safe:**
+  - a fast fall on mux3 alone would give ~128 ns a trip, ~1.9x over the vector;
+  - a mux3 line not sized by A'm would give ~37 ns a trip, ~6.2x.
+  Neither change has been through rule F, a corner GLS, scatter or a re-route.
+- **Formal has been called** on the false-path question (research/ONCALL/formal.md).
+
+**These kernels are held out.** If this mechanism is acted on, the change would be adopted on the 37 by the usual A/B,
+never on these kernels. Once a flow change follows from this diagnosis, if_loop_3 is no longer held out for that version.
+That will be stated in any later validation.
 
 Nothing here changes the flow: validation kernels never join suite_x4.sh, an A/B or an adoption rule.

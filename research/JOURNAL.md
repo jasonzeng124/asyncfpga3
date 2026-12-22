@@ -20197,3 +20197,28 @@ LOCK refreshed (cluster-research-33829571-1).
 - Our quadrec s4 x8 edge (local): d1-d6 PASS, d7 / d8 running at ~2 h a rung, so it will likely not end before 05:31.
   Near the end, its ladder and verdicts go to $SHARED and the journal (an upper bound on its edge latency, d6's, without
   d6's META 1 / 2).
+### progress 01:59 (validation: **if_loop_3 traced -- 96 % of every trip is mux3's 441-element line crossed on both edges; rule A'm (not A) sizes it, through a path that looks false; formal CALLED on it**)
+- vtrace helper (research/data/validation/trace/if_loop_3/: REPORT.md, scripts, evidence).
+  - Route: rebuilt (sdf b00a7679 = the spec's, fasm = the farm's ship rung); toolchain.sh passed with npnr_a18
+    (8eb763d9512916cd).
+  - GLS at meas: ANNOTATE_DONE, 0 SDF warnings, EQUIVALENT. Four vector calls, their values from the C.
+- **The cycle.**
+  - A trip that does not divide: 249868 ps in the GLS, 244378 ps in the event graph. Its cycle is mux3 -> cond_br13 ->
+    link26 -> ack back -> select link n38__0 -> mux3's join -> mux3's line.
+  - mux3's line is 119956 ps a phase, 239912 ps per trip (96 %).
+  - Divides are nearly free: the divider (113 ns) runs inside mux3's falling half, 0.56-0.88 ns to spare. So this morning's
+    "a divide trip should pay more" objection is answered.
+- **Why 441 elements.**
+  - Rule A'm binds at margin +132 ps (0.31), on a path from link n30's C node through the divider's z_ack, uhold, enable
+    chain and datapath into n30's latch. Rule A alone gives 1 element.
+  - The path looks false: by the cells' logic the datapath moves only after n30's latch closes, and the GLS agrees on
+    these vectors. **Not proven**, so I called formal (research/ONCALL/formal.md): false for every ordering? A general
+    condition?
+- **Estimates only, nothing shown safe:**
+  - fast fall on mux3 only: ~1.9x over the validation vector (needs a new knob: memory kernels get no fast fall);
+  - mux3 not sized by A'm: ~6.2x.
+  Neither has been through rule F, a corner GLS, scatter or a re-route. No flow change follows from it without the A/B on
+  the 37. A flow change that follows from this diagnosis means if_loop_3 is no longer held out for that version.
+- vtrace's test_memory_12 start (handed to valslow): 41 of its 120 ns a call is the bench's; most of the kernel's 78.8 ns
+  is five stores in series on one port, 10.1-14.3 ns each.
+LOCK refreshed (cluster-research-33829571-1).
