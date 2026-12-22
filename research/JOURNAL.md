@@ -20911,3 +20911,10 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   crashes step 4f, loudly, instead of refusing. Check at landing that no fixture's output changes. (2) Keep
   formal/tools-A/ifconv/run.sh as fe_ifconv.py's regression test.
 - Not checked by formal: routes, timing, cost. Those are if_ab's (40 tasks, submitted 09:0x).
+
+### progress 09:54 (gensuite_v DONE, the validation set's 60 v30 routes: **55 SAME, 5 NO-CHECK, 0 differ**; every NO-CHECK is the @ANE DONE/HANG refusal that gen_s6 covers)
+- NO-CHECK: bit_count s4, prime s2 / s3, usqrt s1 / s3. One run each was refused at run time because bs[1] is x.
+  Some also have a reference run "STOPPED below ke" that was never judged.
+- Totals so far: b 9 SAME + 1 NO-CHECK; v 55 + 5; c 18 SAME + 4 NO-CHECK + 1 DIFFERS at 23 / 38. gen_x7 has the
+  DIFFERS (fold64 s1 d6_m0). gensuite_a (89) is still waiting for cores. gensuite_x will rerun the NO-CHECK routes
+  once gen_s6 lands.
