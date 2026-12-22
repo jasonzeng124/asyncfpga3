@@ -38,11 +38,8 @@ def ram_cells(cells):
         outs = [pt.get(p) for p in RAM_OUT]
         pb = None
         if st['PORTB']:
-            # stage 5: the model equals vvp on the primitive harness (prim/cases_s5.py ramb18b) and on ONE routed design
-            # (our fill x2 s1, plus a netlist-edit control there); opt-in until a second route agrees (README Stage 5)
-            if os.environ.get('GENSIM_PORTB') != '1':
-                raise SystemExit('RAMB18 %s: PORTB = 1 is modelled but checked against vvp on one route only: refused '
-                                 '(GENSIM_PORTB=1 accepts it)' % name)
+            # stage 5: the model equals vvp on the primitive harness (prim/cases_s5.py ramb18b) and on our fill x2 s1;
+            # stage 6: on two more routes (mul_example s1 and iir s1 x2, META 0-2), so it is the default (no switch)
             pb = (netparse.pval(pd.get('IS_CLKBWRCLK_INVERTED', "1'b0")), netparse.pval(pd.get('IS_ENBWREN_INVERTED', "1'b0")),
                   [netparse.pval(pd.get(k, str(v))) for k, v in RAM_DLY_B], [[pt.get(p) for p in c] for c in RAM_CLS_B])
         elif set(pt) & RAM_PORTB:
@@ -103,8 +100,9 @@ def monitors_beside(netlist):
 
 
 # ---- DSP48E1 (prims.v DSP48E1_DSP48E1): only the configuration a checked route uses is ported -- the combinational
-# multiply P = Z + A*B (every register 0, X = Y = M, ALUMODE 0, no pre-adder, no B cascade), Z in {0, PCIN, PCIN>>>17},
-# A from A or ACIN.  Anything else dsp_model.py accepts is refused here until a route that uses it has been checked.
+# multiply P = Z + A*B (every register 0, X = Y = M, ALUMODE 0, no pre-adder), Z in {0, PCIN, PCIN>>>17},
+# A from A or ACIN, B from B or BCIN (BCASC, stage 6).  Anything else dsp_model.py accepts is refused here until a
+# route that uses it has been checked.
 DSP_IN = [('A', 30), ('ACIN', 30), ('B', 18), ('C', 48), ('PCIN', 48), ('OPMODE', 7), ('ALUMODE', 4), ('CARRYINSEL', 3),
           ('CARRYIN', 1), ('CLK', 1), ('D', 25), ('BCIN', 18)]
 DSP_OUT = [('P', 48), ('PCOUT', 48), ('ACOUT', 30), ('BCOUT', 18)]
@@ -144,14 +142,15 @@ def dsp_cells(cells):
         if reg and (regs[:4] not in ((1, 1, 1, 1), (1, 1, 0, 0)) or st['ACASC'] or (st['ZMUX'], st['PREG']) not in DSP_REG_OK):
             raise SystemExit('DSP48E1 %s: registered configuration %s ZMUX=%d ACASC=%d is one no checked route uses: refused'
                              % (name, dict(zip(('AREG', 'ACASCREG', 'BREG', 'BCASCREG', 'PREG'), regs)), st['ZMUX'], st['ACASC']))
-        if st['BCASC'] and not reg:     # stage 5b: B from BCIN only in the registered model (stage 3's combinational one: no)
-            raise SystemExit('DSP48E1 %s: BCASC=1 is a configuration no checked route uses: refused' % name)
+        # BCASC = 1 (B_INPUT = CASCADE): b_used = BCIN.  Stage 5b: registered cells; stage 6: combinational ones too
+        # (vvp's graph of g_bcasc is g_bdirect's with the bcin concat in the b_in concat's place, stage6/bc_t1.v)
         if not reg and set(pt) & ctrl:
             raise SystemExit('DSP48E1 %s: a combinational cell with register controls connected %s' % (name, sorted(set(pt) & ctrl)))
         dl = [netparse.pval(pd.get(k, '1000')) for k in DSP_DLY]
         cp = [pt.get(p) for p in DSP_CTRL] if reg else []
         out.append((name, st['ZMUX'], st['ACASC'], [pt.get(p) for p in pins_in] + cp, [pt.get(p) for p in pins_out], dl,
-                    (st['PREG'] | (2 if regs[2] == 0 else 0) | (4 if st['BCASC'] else 0)) if reg else -1))   # bit 0 PREG, 1 BREG = 0, 2 BCASC
+                    (st['PREG'] | (2 if regs[2] == 0 else 0) | (4 if st['BCASC'] else 0)) if reg else -1,   # bit 0 PREG, 1 BREG = 0, 2 BCASC
+                    st['BCASC']))
     return out
 
 

@@ -247,13 +247,17 @@ static void bench_main(void) {
         fmt_d(s_lmax, lmax, 32); fmt_h(s_sig, sig, 32, 1); fmt_h(s_od, odata, 32, 1); fmt_h(s_mism, mism, 32, 0);
         fmt_h(s_ill, ill, 32, 1); fmt_d(s_i7, sl(ill, 7, 7), 1); fmt_d(s_i108, sl(ill, 10, 8), 3); fmt_d(s_i1311, sl(ill, 13, 11), 3);
         fmt_d(s_i3, sl(ill, 3, 3), 1); fmt_d(s_illc, illc, 32); fmt_h(s_fsm, fsm, 32, 1);
+        // bs[1] ? "DONE" : "HANG" with bs[1] x or z: Verilog merges the two 32-bit operands bit by bit (equal bits kept,
+        // the others x) and vvp's %s prints an x / z bit as 0, i.e. each character is the AND of the two: "@ANE"
+        // (stage 6; iverilog 12, stage6/x_merge.v).  The `if (bs[1])` / `if (!bs[1])` below are both false on x.
         int done = bit1(bs, 1);
-        if (done < 0) { fprintf(stderr, "bs[1] is x: the DONE/HANG string merge is not covered\n"); exit(4); }
+        char dstr[5]; for (int c = 0; c < 4; c++) dstr[c] = done == 1 ? "DONE"[c] : done == 0 ? "HANG"[c] : ("DONE"[c] & "HANG"[c]);
+        dstr[4] = 0;
         printf("BENCHRES batch=%d fclk_ps=%d mode=%d op0=%08x op1=%08x n=%d completed=%s cycles=%s prepcyc=%s latmin=%s latmax=%s sig=%s odata=%s mism_st=%s ill=%s ill_tr=%s%s%s->%s ill_rtz=%s ill_cycles=%s fsm=%s t=%llu %s\n",
                j, fclk_ps, mode, op0 + (uint32_t)j * opstep, op1, nruns, s_comp, s_cyc, s_prep, s_lmin, s_lmax, s_sig, s_od,
-               s_mism, s_ill, s_i7, ":", s_i108, s_i1311, s_i3, s_illc, s_fsm, (unsigned long long)now, done ? "DONE" : "HANG");
+               s_mism, s_ill, s_i7, ":", s_i108, s_i1311, s_i3, s_illc, s_fsm, (unsigned long long)now, dstr);
         axi_write(0x20, 0x0);
-        if (vfmt == 2 && memdump && vmems > 0 && done) {
+        if (vfmt == 2 && memdump && vmems > 0 && done == 1) {
             axi_write(0x8C, 0x0);
             for (int m = 0; m < vmems; m++) {
                 axi_write(0x80, (uint32_t)m << 16);
@@ -269,7 +273,7 @@ static void bench_main(void) {
             w4 mstat = axi_read(0x8C); char h[16]; fmt_h(h, mstat, 32, 1);
             printf("BENCHMEMSTAT batch=%d memstat=%s\n", j, h);
         }
-        if (!done) {
+        if (done == 0) {
             nhang++;
             axi_write(0x20, 0x2); axi_write(0x20, 0x0);
             axi_write(0x00, 0x4); for (int r = 0; r < 8; r++) b_aclk();

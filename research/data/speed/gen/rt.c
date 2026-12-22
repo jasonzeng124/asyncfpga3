@@ -40,7 +40,9 @@ static int pa_hex(const char *key, uint32_t *v) { const char *s = plusarg(key); 
 static inline v4 k_tern(v4 c, v4 a, v4 b) {      // c ? a : b, Verilog scalar
     if (c == V1) return a;
     if (c == V0) return b;
-    return (a == b && a < 2) ? a : VX;
+    // c x or z: a value both inputs share passes, z included -- vvp's MUXZ .functor (FID_MUX2's f, CARRY4's nodes) and
+    // its procedural ?: (prims.v's nsf) both do so (bug 4, gen_prim; stage 6: every 4-state pair, iverilog 12)
+    return a == b ? a : VX;
 }
 static inline v4 k_or(v4 a, v4 b) { if (a == V1 || b == V1) return V1; if (a == V0 && b == V0) return V0; return VX; }
 static inline v4 k_xor(v4 a, v4 b) { return (a < 2 && b < 2) ? (a ^ b) : VX; }

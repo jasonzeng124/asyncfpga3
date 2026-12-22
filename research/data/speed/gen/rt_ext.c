@@ -428,7 +428,8 @@ static void rm_init(void) {
 // the event sends the modpath's latest value).  Fanout orders are vvp's link orders for prims.v (postponed links in
 // file order, then the parse-time ones reversed): a_used -> [ACOUT parts, ma part]; b_used -> [mult, BCOUT parts];
 // mult -> [m[42] part, sum]; p -> [PCOUT parts 0..47, P parts 0..47]; m[42] -> sext bits 47..43; pcin -> [pcin[47:17]
-// part, pcin[47] part]; pcin[47] -> z bits 47..31.  ZMUX 0/1/5, ACASC 0/1 only (ext.dsp_cells refuses the rest).
+// part, pcin[47] part]; pcin[47] -> z bits 47..31.  ZMUX 0/1/5, ACASC 0/1, BCASC 0/1 (stage 6: b_used = the bcin
+// concat, the same graph) only (ext.dsp_cells refuses the rest).
 #define DSP_NIN 233
 #define DSP_NOUT 144
 enum { DG_A, DG_ACIN, DG_B, DG_C, DG_PCIN, DG_OPMODE, DG_ALUMODE, DG_CARRYINSEL, DG_CARRYIN, DG_CLK, DG_D, DG_BCIN };
@@ -437,7 +438,7 @@ enum { DP_MA = 144, DP_M42 = 145, DP_PCLO = 146, DP_PCHI = 147 };
 #define DSP_REGF 0x20      // dsp_cfg: prims.v's g_reg branch (stage 5)
 #define DSP_PREGF 0x40     // dsp_cfg: PREG = 1
 #define DSP_B0F 0x80       // dsp_cfg: BREG = BCASCREG = 0 (stage 5b): b2 = b_used, no B register
-#define DSP_BCASCF 0x100   // dsp_cfg: BCASC = 1 (stage 5b, registered cells only): b_used = BCIN
+#define DSP_BCASCF 0x100   // dsp_cfg: BCASC = 1: b_used = BCIN (stage 5b: registered cells; stage 6: combinational ones)
 enum { RN_BASE = 160, RN_RMA = 160, RN_M42, RN_XOR1, RN_XOR2, RN_ANDXZ, RN_OR1, RN_OR2, RN_CYP, RN_PCHI, RN_PCLO,
        RN_TANY, RN_TPOS, RN_NA2, RN_NB2, RN_NP, RN_NQ };
 typedef struct { uint64_t v, x; } w64;   // per bit: v = code & 1, x = code >> 1 (V0 (0,0) V1 (1,0) VX (0,1) VZ (1,1))
@@ -505,7 +506,7 @@ static void dsp_mult(uint32_t k) {     // extend/s 43 both operands, vvp_arith_m
 }
 static void dsp_aused(uint32_t k) {    // a_used -> [ACOUT parts, ma part]
     dsp_s *d = &DSPS[k];
-    w64 au = (dsp_cfg[k] >> 4) ? d->acin : d->ain;
+    w64 au = (dsp_cfg[k] >> 4 & 1) ? d->acin : d->ain;
     for (int j = 0; j < 30; j++) dsp_opart(k, 96 + j, w64b(au, j));
     w64 ma = {au.v & M64(25), au.x & M64(25)};
     if (ma.v != d->ma.v || ma.x != d->ma.x) { d->ma = ma; if (!d->ma_p) { d->ma_p = 1; push_act(K_DSPP, k * 256 + DP_MA, 0); } }
@@ -516,11 +517,14 @@ static void dsp_in(uint32_t k, uint32_t i, v4 v) {   // an input pin's var chang
     dsp_s *d = &DSPS[k];
     int g = dsp_pg[i], bit = dsp_pb[i];
     d->wake[g] = now;
-    int zm = dsp_cfg[k] & 15, ac = dsp_cfg[k] >> 4;
+    int zm = dsp_cfg[k] & 15, ac = dsp_cfg[k] >> 4 & 1;
     switch (g) {
     case DG_A: w64s(&d->ain, bit, v); if (!ac) dsp_aused(k); break;
     case DG_ACIN: w64s(&d->acin, bit, v); if (ac) dsp_aused(k); break;
-    case DG_B:
+    case DG_B: case DG_BCIN:
+        // b_used is the b_in concat, or the bcin concat with BCASC (stage 6; d->b holds whichever it is); the other
+        // concat feeds only its own net: a path source only
+        if ((g == DG_BCIN) != !!(dsp_cfg[k] & DSP_BCASCF)) break;
         w64s(&d->b, bit, v);
         d->mulb = d->b; dsp_mult(k);
         for (int j = 0; j < 18; j++) dsp_opart(k, 126 + j, w64b(d->b, j));
@@ -535,7 +539,7 @@ static void dsp_in(uint32_t k, uint32_t i, v4 v) {   // an input pin's var chang
             if (hi != d->pchi) { d->pchi = hi; if (!d->pchi_p) { d->pchi_p = 1; push_act(K_DSPP, k * 256 + DP_PCHI, 0); } }
         }
         break;
-    default: break;     // C, OPMODE, ALUMODE, CARRYINSEL, CARRYIN, CLK, D, BCIN: path sources only in this configuration
+    default: break;     // C, OPMODE, ALUMODE, CARRYINSEL, CARRYIN, CLK, D: path sources only in this configuration
     }
 }
 static void rg_run(uint32_t k, uint32_t id);

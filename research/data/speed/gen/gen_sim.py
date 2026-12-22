@@ -51,7 +51,36 @@ def build(ir, rmon=None):
     # RAMB18E1 (prims.v's model, port A; ext.py) -- refused above until listed
     if len(by['BUFGCTRL']) != 1 or len(by['PS7_PS7']) != 1:
         raise SystemExit('expected one BUFGCTRL and one PS7_PS7')
-
+    # ---- z sources (gen_prim's bug 4; stage 6).  An open input pin is z in vvp from time 0 (the models' `initial #0`
+    # copies deliver it), here x.  Where z is only a select or an OR / XOR operand (LUT pins, SELMUX2_1 S0, CARRY4
+    # CIN / CYINIT / S) it acts exactly as x, and the RAMB18 reads an open pin as z here too.  Where it is a value that
+    # flows on (an ICBUF's I, a mux's data pins, a flip-flop's or latch's pins, the clock buffer, an output buffer) vvp
+    # carries z where this model carries x, so those pins open, or a 1'bz on any pin, are refused.  gen.py's netlists
+    # connect every one of them to an ICBUF output or a 0 / 1 constant (checked on d1, bs1, hor2s, fibcall and every
+    # route of stage 6).
+    zpins = {'ICBUF': ['I'], 'SELMUX2_1': ['D0', 'D1'], 'CARRY4': ['DI%d' % i for i in range(4)], 'BUFGCTRL': ['I0'],
+             'SLICE_FFX': ['CK', 'D', 'CE', 'SR'], 'SLICE_LATX': ['CK', 'D', 'CE', 'SR'], 'IOB33_OUTBUF': ['IN']}
+    for typ, name, pd, pt, ln in cells:
+        zp = sorted(p for p, n in pt.items() if n and n.replace(' ', '').lower() == "1'bz")
+        op = [p for p in zpins.get(typ, []) if not pt.get(p)]
+        if zp or op:
+            raise SystemExit('%s %s: %s: a z source (vvp carries z where this model carries x): not covered'
+                             % (typ, name, ('pins tied to 1\'bz %s' % zp) if zp else 'open input pins %s' % op))
+    # the other z source: a net some pin reads that nothing drives (output pins per prims.v / PS_OUT, the model's
+    # assigns).  None on the 37 routed netlists of stage 6 (stage6/scripts/undriven.py); refused rather than modelled.
+    OUTP = {'ICBUF': {'O'}, 'SLICE_LUTX': {'O5', 'O6'}, 'SELMUX2_1': {'OUT'}, 'SLICE_FFX': {'Q'}, 'SLICE_LATX': {'Q'},
+            'CARRY4': {'O%d' % i for i in range(4)} | {'CO%d' % i for i in range(4)}, 'BUFGCTRL': {'O'},
+            'IOB33_OUTBUF': {'OUT'}, 'PAD': set(), 'PSEUDO_VCC': {'Y'}, 'PSEUDO_GND': {'Y'}, 'PS7_PS7': set(PS_OUT)}
+    ORX = {'DSP48E1_DSP48E1': re.compile(r'^(ACOUT|BCOUT|PCOUT|P)\d+$'),
+           'RAMB18E1_RAMB18E1': re.compile(r'^(DOADO|DOPADOP|DOBDO|DOPBDOP)\d+$')}
+    isout = lambda typ, p: p in OUTP[typ] if typ in OUTP else bool(ORX[typ].match(p))
+    drv = {"1'b0", "1'b1"} | set(a for a, b in ir['assigns'])
+    for typ, name, pd, pt, ln in cells:
+        drv.update(n for p, n in pt.items() if n and isout(typ, p))
+    for typ, name, pd, pt, ln in cells:
+        und = sorted(p for p, n in pt.items() if n and not isout(typ, p) and n not in drv)
+        if und:
+            raise SystemExit('%s %s: pins %s read a net nothing drives (z in vvp, x here): not covered' % (typ, name, und[:4]))
     # ---- signals: every declared net that something drives or reads, plus the two literal constants
     used = set()
     for typ, name, pd, pt, ln in cells:
@@ -415,26 +444,30 @@ def build(ir, rmon=None):
     DB_DSP = len(D)
     FO_DSP = 10
     dsp_pin, dsp_outs, dsp_cfg, dsp_ctlo = [], [], [], []
-    for k, (name, zmux, acasc, dpins, douts, dl, preg) in enumerate(dsps):
+    for k, (name, zmux, acasc, dpins, douts, dl, preg, bcasc) in enumerate(dsps):
         D.extend(dl)
         dsp_pin.append([sid[n] if n else 0xffffffff for n in dpins[:233]])
         dsp_outs.append([sid[n] if n else 0xffffffff for n in douts])
         # bit 5: prims.v's g_reg (stage 5: AREG = BREG = 1 ...), bit 6: PREG
         # bit 7 (stage 5b): BREG = BCASCREG = 0, b2 = b_used
-        dsp_cfg.append(zmux | acasc << 4 | ((1 << 5 | (preg & 1) << 6 | (preg >> 1 & 1) << 7 | (preg >> 2 & 1) << 8) if preg >= 0 else 0))
+        # bit 8 in a combinational cell (stage 6): BCASC = 1, b_used = BCIN
+        dsp_cfg.append(zmux | acasc << 4 | ((1 << 5 | (preg & 1) << 6 | (preg >> 1 & 1) << 7 | (preg >> 2 & 1) << 8) if preg >= 0 else bcasc << 8))
         dsp_ctlo.append(sum(1 << c for c, n in enumerate(dpins[233:]) if not n))     # unconnected CE / RST pins (z)
         for i, n in enumerate(dpins):
             if n:
                 fo[n].append((FO_DSP, k * 256 + i))
-        # a combinational cell keeps stage 3's hash term
-        S.append(('dsp', name, zmux, acasc, tuple(dpins[:233]), tuple(douts)) + ((('reg', preg & 1, tuple(dpins[233:])) + (('b0',) if preg >= 0 and preg >> 1 & 1 else ()) + (('bcasc',) if preg >= 0 and preg >> 2 & 1 else ()),) if preg >= 0 else ()))
+        # a combinational cell keeps stage 3's hash term (+ 'bcasc' with BCASC = 1, stage 6)
+        S.append(('dsp', name, zmux, acasc, tuple(dpins[:233]), tuple(douts)) + ((('reg', preg & 1, tuple(dpins[233:])) + (('b0',) if preg >= 0 and preg >> 1 & 1 else ()) + (('bcasc',) if preg >= 0 and preg >> 2 & 1 else ()),) if preg >= 0 else (('bcasc',) if bcasc else ())))
     # the runtime's ordering argument needs: every input pin a constant or an ICBUF's var (`reg o = 1'bx`, whose
     # time-0 store uses up vvp's needs_init) read by this DSP pin alone; every output driven by the DSP alone
     icset = set(pt['O'] for typ, name, pd, pt, ln in ics)
     cset = {"1'b0", "1'b1"} | set(pt['Y'] for typ, name, pd, pt, ln in by['PSEUDO_VCC'] + by['PSEUDO_GND'])
-    for k, (name, zmux, acasc, dpins, douts, dl, preg) in enumerate(dsps):
-        used = {'ACIN' if acasc else 'A', 'BCIN' if preg >= 0 and preg >> 2 & 1 else 'B'} | ({'PCIN'} if zmux else set())
+    for k, (name, zmux, acasc, dpins, douts, dl, preg, bcasc) in enumerate(dsps):
+        used = {'ACIN' if acasc else 'A', 'BCIN' if bcasc else 'B'} | ({'PCIN'} if zmux else set())
         for i, n in enumerate(dpins):
+            if not n and ext.DSP_PIN_GROUP[i] in used:
+                # an open operand pin is z: a_used / b_used pass it to ACOUT / BCOUT in vvp, x here (stage 6)
+                raise SystemExit('DSP48E1 %s: operand pin %d (%s) open: not covered' % (name, i, ext.DSP_PIN_GROUP[i]))
             if n in cset and ext.DSP_PIN_GROUP[i] in used:
                 # a tie-off on an operand: vvp propagates it in its init phase, gensim at time 0 -- same values, but the
                 # order of the resulting modpath events against time-0 events has not been checked on any route

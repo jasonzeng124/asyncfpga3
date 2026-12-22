@@ -5,7 +5,7 @@ import sys, os, json, time, traceback
 from concurrent.futures import ProcessPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import cases, harness, cases_s5
+import cases, harness, cases_s5, cases_s6
 
 
 def one_case(args):

@@ -414,3 +414,86 @@ image_resize x4 (the WRAP38_PORTB host).
 - a vvp-graph derivation for BREG = 0 / BCASC (the model is stage 5's b2r path fed from b_used, and only the checks
   above support it);
 - share_test_2 s3 and s4 (predicted).
+
+## Stage 6 (2026-12-22 04:5x-06:5x UTC, helper gen_s6): the x DONE / HANG merge, port B by default, combinational BCASC, z sources
+**Code (on top of 9ec2733f40):** bench.c, ext.py, gen_sim.py, rt.c, rt_ext.c; prim/cases_s6.py (classes dspcomb_bcasc,
+zpins_ok), prim/runall.py; stage6/ (iverilog 12 toys, fmt_cmp.py, checks/, scripts/census_s6.py, scripts/undriven.py).
+Routes were run with suite/gs_task_keep.sh: gs_task.sh with its deletions skipped (GS_KEEP=1), so the whole-run vvp
+compares below could reuse each rung's env.
+
+**1. bs[1] x at the end of a run (the refusal "x in the DONE/HANG merge", lfsrfind s1 d4_m0).** ps7_bench.v prints
+`bs[1] ? "DONE" : "HANG"` with %s. With bs[1] x or z, Verilog merges the two 32-bit operands bit by bit (equal bits
+kept, the others x), and vvp's %s prints an x or z bit as 0, so each character is the AND of the two: "@ANE"
+(stage6/x_merge.v). The `if (bs[1])` (memory dump) and `if (!bs[1])` (hang count, reset sequence) that follow are
+both false on x. bench.c now does exactly that; the exit(4) refusal is gone. fmt_cmp.py: bench.c's %d / %h formatters
+equal vvp's on 400 random 4-state words (289 with x / z).
+- **lfsrfind s1 x2** (rebuilt, sdf md5 = spec, nextpnr 8eb763d9512916cd): gs_task SAME, 9/9 runs against the farm's
+  vvp benchres md5, edge same, traces 2/2 IDENTICAL (d4: 104981 changes). d4_m0 has 10 "@ANE" lines. Whole-run vvp
+  (tb_ps.v + netlist_split.v + prims.v + ps7_bench.v, the gs_task plusargs) against the generator's run.log:
+  IDENTICAL (13 lines, md5 ef6813b774f2; vvp 32.9 s user).
+- **digitsum s3 x2:** gs_task SAME 9/9, edge same (d2, first fail d3), traces 2/2 IDENTICAL. d4_m0 has 18 "@ANE"
+  lines. Whole-run vvp IDENTICAL (21 lines, md5 7c030e6ec96a; vvp 61.6 s user).
+- **digitdiv s3 x2:** gs_task SAME 9/9, edge same, traces 2/2 IDENTICAL. d4_m0 has 18 "@ANE" lines. Whole-run vvp
+  IDENTICAL (21 lines, md5 fcf0f68dc2b9; vvp 70.8 s user).
+- **Negative controls** (vvpfull's plusargs, the route's generated code rebuilt with one defect, ncrun.sh): x read as
+  HANG (hang count + reset sequence + "HANG") and x printed "XXXX" (control flow kept): both DIFFERENT from vvp on
+  lfsrfind, digitsum and digitdiv d4_m0, where the clean build is IDENTICAL.
+- suite/routes_x.tsv lists 43 routes whose reference has a run with an x output, but in the farm's benchres only
+  ~19 of them print "@ANE" (bs[1] x). The other x outputs are in sig / odata / cycles, which 9ec2733f40 already
+  printed exactly (memsum s4 and gather s4 below have such a run, ke1_m0, IDENTICAL whole-run).
+
+**2. RAMB18 port B by default.** GENSIM_PORTB is gone; port B (stage 5's model) is generated whenever a RAMB18 has it.
+- **mul_example s1 x2** (4 RAMB18 with ENBWREN connected), with stage 5's switch set: gs_task SAME 5/5 runs including
+  ke_m1 and ke_m2 (META 1, 2), edge same, traces 2/2 IDENTICAL. Whole-run vvp of ke_m1 IDENTICAL (12 lines, with the memory dump; vvp 105 s user).
+- **iir s1 x2** (2 RAMB18 with port B), with the switch: gs_task SAME 5/5 including ke_m1 and ke_m2, edge same,
+  traces 2/2 IDENTICAL. Whole-run vvp of ke_m1 IDENTICAL (7 lines; vvp 1156 s user).
+- **Control** (the port B write dropped, ncrun.sh pb_nowrite): DIFFERENT on mul_example ke_m1 and iir ke_m1.
+- The final generator (no switch) writes byte-identical net_gen.c and delays.bin on all 33 rung netlists of stage 6's
+  7 routes (checks/regen.txt), so every run above stands for it.
+
+**3. Combinational DSP48E1 with BCASC = 1 (our gather / memsum).** In vvp's graph (stage6/checks/bc_t1_graph.txt,
+iverilog 12 on stage6/bc_t1.v) BCASC = 1 differs from BCASC = 0 only in the concat that feeds the BUFZ b_used: the bcin
+concat instead of b_in. b_used feeds mb / the multiplier, its net and the BCOUT BUFZ; the B concat then feeds only its
+own net and stays a specify path source. ext.py passes BCASC; rt_ext.c writes d->b from BCIN instead of B when it is set
+(dsp_cfg bit 8 in a combinational cell; the hash gains a 'bcasc' term only for such cells, so BCASC = 0 hashes are
+unchanged: d1 752c9dfbcdc779ca). gen_sim.py now refuses an open pin in a used operand group (z through a_used / b_used
+in vvp).
+- **Harness:** dspcomb_bcasc 4/4 SAME (ZMUX0 cell -> ZMUX5 BCASC cell, B pins driven -> ZMUX1 ACASC + BCASC cell; 504
+  nets, 35-36 k changes). Controls: BCASC ignored 4/4 DIFF (230 nets); BCIN not waking the cell 4/4 DIFF.
+- **memsum s4 x2, gather s4 x2** (each with a combinational BCASC = 1 cell, ZMUX0 -> ZMUX5): gs_task SAME 5/5, edge
+  same, traces 2/2 IDENTICAL. Whole-run vvp IDENTICAL on memsum ke1_m0 (102 lines, an x run) and ke_m2; gather ke1_m0
+  (231 lines, an x run, vvp 304 s user) and ke_m1. Control (BCASC ignored, ncrun.sh bc_ign): DIFFERENT on all four.
+
+**4. Bug 4: z through a mux with an x select.** vvp's MUXZ functor (FID_MUX2's f, CARRY4's nodes) and its procedural
+?: (prims.v's nsf) both pass a value the two inputs share when the select is x or z, z included (z / z -> z);
+k_tern gave x there (stage6/muxz_cont.v, muxz_proc.v: every 4-state pair). k_tern is fixed. z itself only comes from
+a 1'bz, an open input pin (z in vvp from time 0, x here) or an undriven net. Where z is a select or an OR / XOR operand (LUT
+pins, SELMUX2_1 S0, CARRY4 CIN / CYINIT / S) it acts as x, and the RAMB18 reads open pins as z already; where it flows
+on as a value it does not. gen_sim.py therefore refuses, at generate time: 1'bz on any pin; an open ICBUF I, SELMUX2_1
+D0 / D1, CARRY4 DI, flip-flop / latch CK D CE SR, BUFGCTRL I0, OBUF IN; an open pin in a used DSP operand group; and a
+net some pin reads that nothing drives (output pins per prims.v / PS_OUT, the model's assigns).
+- **Harness:** mux 12/12 SAME (xsel was DIFF); zpins (cases.py: open D1 / DI) 2/2 REFUSED; zpins_ok 5/5 SAME (open S0,
+  CIN / CYINIT, S1 / S3, with 2 random stimuli each); 7 minimal netlists including mux_zz_xsel SAME.
+- **Controls:** the old k_tern: 3 DIFF (selmux xsel, zpins_ok mux_s0_open, c4_s1_s3_open); without the refusal: zpins
+  2/2 DIFF; a route netlist with one LUT output disconnected: refused ("read a net nothing drives").
+- **Routes:** no refusal on any of stage 6's 33 rung netlists nor on d1, bs1, hor2s and fibcall s1 (scripts/undriven.py
+  finds 0 undriven nets on all 37; with the assigns not counted as drivers it finds 179 on lfsrfind, so it can fail).
+
+**Regression** (stage6/scripts/reg_s6.sh with the final generator, no GENSIM_PORTB; checks/regression.txt): every stored
+vvp reference of stages 1-5 identical: fibcall s1 x3, fill s1 x3, loop_path s1 x3 (log + judge + dumps), dot2 x5,
+memsum x4, digitsum x2, share_test_2 s1 x3 and s2 x2, binary_search s1 full judge, horner s2 x8, quadrec s4 x8 full
+judge, and stage 5's port B route (our fill x2 s1) now without the switch. The full harness (checks/harness/
+full_final.txt): 233 SAME, 4 REFUSED (dsp_zmux3 / dsp_preg by design, zpins x2 by the z-source refusal), no DIFF.
+
+**Census:** stage6/scripts/census_s6.py adds a with_gen_s6 column to census.tsv (and the 7 routes above to
+checked_against_vvp): ours OK 139 -> 175 (the 28 port B and 8 BCASC refusals gone, none left); Dynamatic unchanged,
+OK 171, REFUSED 4 (image_resize x4, the WRAP38_PORTB host). The z-source refusals are netlist properties the census
+artefacts do not show; none fired on stage 6's 37 netlists.
+
+**Not shown:**
+- The annotation gate (tb_gate.v's ANNOTATE_DONE) was not run: gs_task.sh's flow bakes the routed delays into
+  netlist_split.v (gen.py), and its checks are sdf md5 = spec and fasm md5 = the reference's. The whole-run compiles
+  printed no iverilog warning; vvp's one WARNING ($readmemh, short vector file) is in both logs.
+- Dynamatic's WRAP38_PORTB host (image_resize x4) is still refused; port B was checked on our side only.
+- The x merge on the routes of routes_x.tsv other than the ones above.
+- An undriven net whose z never reaches a value pin would be harmless, but is refused.
