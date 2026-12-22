@@ -41,13 +41,13 @@ for part, off in (("a", 0), ("b", 24)):
             bad.append("%s s%d %s%s" % (k, s, d.get("status"), "" if d["clean"] else " not-clean"))
         elif cs == "PASS" and cl:
             per.setdefault(k, []).append((float(d["lat_call_sum_ns"]), cl, d.get("form"), cf))
-print("task kernel seed | a20 status lat form | v29 status lat form | a20/v29")
+print("task kernel seed | new status lat form | v29 status lat form | a20/v29")
 for t, k, s, a, al, af, cs, cl, cf in sorted(rows):
     r = "%.3f" % (float(al) / cl) if al and cl else "-"
     print("%3d %-18s %d | %-5s %6s %-3s | %-5s %6s %-3s | %s" % (t, k, s, a, al, af, cs, cl and int(cl), cf, r))
 gm = lambda v: math.exp(sum(map(math.log, v)) / len(v)) if v else float("nan")
 full, part_ = [], []
-print("\nkernel             n  a20/v29  forms same")
+print("\nkernel             n  new/v29  forms same")
 for k in KS:
     v = per.get(k)
     if not v:
@@ -56,5 +56,5 @@ for k in KS:
     (full if len(v) == 4 else part_).append(r)
     print("%-18s %d  %.3f    %d/%d" % (k, len(v), r, sum(x[2] == x[3] for x in v), len(v)))
 print("\ntasks back %d of 48; not PASS-clean: %s" % (len(rows), bad or "none"))
-print("geomean a20/v29: %.3f over %d kernels with 4/4; %.3f over all %d kernels with any (partial)"
+print("geomean new/v29: %.3f over %d kernels with 4/4; %.3f over all %d kernels with any (partial)"
       % (gm(full), len(full), gm(full + part_), len(full + part_)))

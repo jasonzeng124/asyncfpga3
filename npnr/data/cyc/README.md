@@ -212,3 +212,21 @@ Keep, per pair, the route whose P (p_corner worst, which nextpnr's cycle step al
   - In the full flow (comp_ab): 0.98-0.99.
 - The placebo (np_cwp) only says whether the weighted draw beats a random weighted draw. The selection machinery
   stands either way.
+
+## Partial results, 03:39 UTC 12-22
+| A/B | back | latency |
+|---|---|---|
+| np_cw w8, arm alone | 41 / 48 | 0.994 (19 faster, 19 slower) |
+| np_cwp placebo, arm alone | 19 / 48 | 0.995 |
+| the 19 tasks both have: cw / pl, arm alone | 19 | 0.983 / 0.995 |
+| the same 19: cw / pl, keeping the lower-P route | 19 | 0.971 / 0.980 |
+| np_cwf, full v29 flow with the weights, new/v29 (comp_ab) | 24 / 48, 6 kernels 4/4 | **1.010** |
+- **Placebo:** it lands as predicted, within 1 % of np_cw overall.
+  - On matched tasks the cycle leads by 1.2 % alone and 0.9 % with selection.
+  - Per-task cw/pl ratios swing +-7 % (19 tasks), so this does not yet tell the cycle from a random weighted draw.
+- **Full flow:** 1.010 is outside my 0.97-1.00 prediction (partial). Fixed weights hurt the flow by 1 %.
+  - Reading: the flow builds other routes (x2 and x4 forms, its search iterations) than the spec route the weights
+    came from, so the weights land on routes they were not measured on.
+  - The selecting cycle pass is self-consistent by construction: it takes each route's own cycle, and keeps the first
+    route unless the re-place measures better. So this result does not speak against it.
+- score_flow.py's columns now say "new" instead of a20 (it is a20's scorer copied).

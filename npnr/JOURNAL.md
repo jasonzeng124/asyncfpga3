@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **03:39 UTC 12-22: placebo and full-flow partials.**
+  - np_cwp placebo 0.995 (19), as predicted: on matched tasks cw 0.983 / pl 0.995, with selection 0.971 / 0.980. Not
+    yet separable.
+  - np_cwf full flow 1.010 (24 tasks, 6 kernels): fixed weights hurt the flow, outside the prediction.
+  - Helper C (selection) running; helper B (dp what-if) running.
 - **03:22 UTC 12-22: the gain is in selection.**
   - Shipping the lower-P of base and its weighted re-place gives 0.976 over 35 farm pairs. P picks the faster 33/35.
   - Reseed best-of-2: 0.983.
