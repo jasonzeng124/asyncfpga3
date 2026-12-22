@@ -395,3 +395,7 @@ Keep, per pair, the route whose P (p_corner worst, which nextpnr's cycle step al
     equals the farm's p_corner P (collatz s1: 24114 / 24969, the same as np_cw).
   - Wall time **2.13x** base's (median 2.08x), above the predicted 1.4-1.6x. On the farm the two steps (~2 min each)
     and pass 2 weigh more against a short base build than on the desktop.
+- **12:03 UTC:**
+  - np_sel_a, 14 of 24: latency **0.972** (9 faster, 0 slower, 5 even), P 0.960, exact 14 / 14, wall 2.10x.
+  - np_sel_b FILED (seeds 3-4). Part a has only its 7 longest tasks left, so this keeps the concurrent task count far
+    under the ~190 that met the file quota.
