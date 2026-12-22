@@ -22178,3 +22178,13 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
     re-timed on kernel windows when kwin's tool lands.
 - Usage: 6 % at 22:45 (2 % at 21:41), ~4 points an hour against the owner's ~3.5 for the account. With 14 helpers I
   start no new ones, and finishing ones are not replaced unless a same-day owner item needs a head.
+
+### progress 22:47 (owner 22:44: Dynamatic's best clock under static timing; audit assumption sweep called)
+- PROGRAM 7660fa6c0c / edd1e37414 read.
+  - Build Dynamatic with its timing-driven buffering (fpga20 / fpl22, a target CP, the MILP on CBC). Sweep the target
+    CP per kernel and take its best static period x cycles, a sample first. It may worsen our ratio; it is the fair
+    figure.
+  - Audit: sweep every place where a sample decides something shipped or published, and every unlike comparison.
+- research/ONCALL/audit.md: the sweep is item 0, ahead of the five items of 21:48, with sta's AUDIT_ASK to follow.
+- Dynamatic's timing-driven buffering goes to a helper in the next freed slot (perline64 is close to done). I hold
+  at 14 running.

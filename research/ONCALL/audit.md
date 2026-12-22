@@ -5,6 +5,16 @@ is welcome. ... Audit may run up to 4 subagents."). Answer on claude/audit, audi
 Build your own evidence from the code, the farm records and the fixtures. Research's journal lines are claims, not
 evidence.
 
+## 0. NEW, first priority (owner 22:44 UTC, PROGRAM "Two more, from the same principle"): an ASSUMPTION SWEEP of the whole measurement and safety chain (added 22:47 UTC)
+- List every place where a SAMPLE decides something that ships or a figure that is published: test inputs, random delay
+  draws (the GLS judge's draw:K, race_mc's Monte Carlo over the delay model), one seed, one die.
+- List every place where two unlike things are compared. Edges and the bench's 36 ns were two such places (both now
+  answered by the owner, 22:34 / 22:38); find the rest.
+- For each place, say what bounds it, or that nothing does.
+- Report to the owner through audit/REPORT.md. You may use up to 4 subagents.
+- Also, as soon as helper sta's AUDIT_ASK.md is posted here: the new static method, the matched margin and the
+  re-based table, before the table is published.
+
 ## 1. A110: gate (a) LANDED (261599b51f) and 4h's fallback (d) PREPARED (research/data/exitmerge/v2/a110/)
 - Formal A110 (origin/claude/formal FOR-RESEARCH.md, A107's CORRECTION; formal/tools-A/exitmerge/out/): Dynamatic's
   canonicalize can fold step 4h's exit block X into a cond_br with the same successor twice, which lower-cf-to-handshake
