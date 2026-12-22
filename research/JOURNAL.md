@@ -20566,3 +20566,10 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - Seeds accepted (five STA columns equal), fasm_audit PASS, EQUIVALENT, ANNOTATE_DONE 0 warnings; nextpnr
   6e5d224472232d5d. The resume gap (8acc13adfc's DYN38_RESUME) cost nothing on these three. u8m's verdict waits for
   dynedge38_u8ru / u4bc (submitted).
+### progress 04:38 (**CORRECTION: this job ends 2026-12-23T05:31:31Z, 24 h from now, not today at 05:31** -- as this session's own heading says)
+- Session -1's 01:xx notes and every note of this session since 02:17 (helper briefs "this job ends 05:31 UTC
+  2026-12-22", deadlines 04:30 / 05:00, "lost at 05:31", "the next job relaunches at most 4 helpers") took tomorrow's end
+  for today's. Nothing was lost by it: helpers reported early, and local runs (divack's if_loop_3 flow, the quadrec s4
+  x8 edge d7 / d8) keep running in this job's /tmp. The same slip happened on 12-13; the memory note now says to compute
+  hours left as a number.
+- So: this session continues; the 04:10 steer holds (about 4 helpers, start new ones only while fewer than 4 run).
