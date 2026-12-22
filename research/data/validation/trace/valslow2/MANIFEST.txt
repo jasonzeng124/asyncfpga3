@@ -1,0 +1,35 @@
+valslow2 helper scripts (suggested repo path: research/data/validation/trace/valslow2/). All run from the helper worktree
+($SHARED/helpers/valslow2/wt) with WD=$SHARED/helpers/valslow2; nothing here edits the repo. The scripts marked (valslow)
+are research/data/validation/trace/valslow/'s with the paths changed to valslow2.
+
+rebuild.sh FORM K S        (valslow) board_rebuild.sh of a validation spec, sdf md5 checked -> $WD/rebuild.log. Needs
+                           build/frontend/K filled as vedge.sh does (x2 fixture, the form's handshake over it).
+mkedge.sh FORM K S TASK [RUNG]  (valslow) the farm edge task's rung by mkrung.sh, fasm md5 checked -> rung.log.
+meas_dump.sh RUNGHW K VEC WORK  (valslow) full-stack GLS at the edge judge's corner + the annotate gate.
+trace_one.sh FORM K S TASK VEC  (valslow) mkedge + meas_dump + calltrace -> $WD/gls/K_sS_RUNG.
+calltrace.py, rawhops.py, ctnets.py  (valslow) the per-call causal walk (fid: exact hops).
+post.sh K RUNG [CALL]      rawhops.py of one call + its split by hop kind (kinds.py) in gls/K_s1_RUNG/.
+kinds.py RAWHOPS [T0 T1]   a hop list summed by kind (link, merge/mux, steer, fork, join, compute, memory, wrapper) x
+                           rise / fall, with the matched-delay-element share; a window = one trip.
+rises.py WORK REGEX [T0 T1]  rise times and intervals of matching nets in a dump (trip periods).
+percall2.py FARM           per call, ours (edge rung latmin per seed) vs Dynamatic's table row per seed -> percall2.txt.
+dynest.sh                  dynamatic_est.py on usqrt u4 / x2, crc32buf x2, crcu8 x2 / u4 (crcu8: no oracle) -> dyn/.
+ffm_diff.sh K              bdc/emit.py with the flow's knobs, HEAD vs research/data/ffmem/ffm.patch: which links / muxes
+                           get RFAST / FASTFALL -> ffm/K.diff.txt.
+usq_exp.sh [L...]          usqrt s1: the farm's d2 rung with only the fused body line USELECT7 at L (61 49 33), judged by
+                           margin_gate.sh at meas (META 0, then 1 and 2 if it passes) -> usq/results.txt.
+usq_bisect.sh LO HI        bisects USELECT7 between a failing LO and a passing HI with usq_exp.sh until HI - LO <= 4
+                           (run as 33 49: fails at 41, passes at 45 -> usq/results.txt).
+trace_hw.sh K HWDIR VEC NAME  meas_dump + calltrace + rawhops (call 0) + kinds on any route dir (used on the ffm routes).
+percall.py                 (valslow) the per-call table percall2.py extends.
+rebuild_ffm.sh FORM K S    rebuild.sh in a second worktree ($WD/wtf) holding ffm.patch as a local commit (never pushed);
+                           stops at board_rebuild's sdf check by design (another circuit), route left in bqf/.
+chain.sh, chain2.sh, chain3.sh, chain4.sh  the run order used (rebuilds, traces, ffm rebuilds, the ffm crc32buf trace),
+                           pinned to 3 CPUs by taskset.
+collect.sh                 copies the outputs below into out/ and REPORT.md here (re-runnable).
+REPORT.md                  the report (STATE, summary, method, one section per kernel, general, NOT shown).
+out/                       percall2.txt (farm per call vs Dynamatic per seed), usq_results.txt (usqrt USELECT7 runs and
+                           bisect), <K>_<form>.est.txt (dynamatic_est.py), <K>.diff.txt (ffm emit diff), and per GLS trace
+                           <K>_s1_<rung>/: calltrace.txt, kinds_*.txt, provenance.txt, annotate.txt, the hop list
+                           (rawhops_c*.txt for usqrt / crcu8; rawhops_trip.txt = the traced trip for ns_search / crc32buf).
+assemble.sh                REPORT.md from the report_*.md sections.

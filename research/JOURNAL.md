@@ -20961,3 +20961,26 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   21 not re-scored) and <ADOPTION COMMIT>. ffm_ab2 is at 81 / 85; edn_fir's 4 arm tasks are at 4.5 h, and history
   says they land between ~11:00 and 15:00. Correction from the helper: the headline is table_v30s (form-matched)
   0.829; table_v30best is 0.840.
+
+### progress 10:33 (valslow2 helper DONE: of the four unexplained held-out kernels, **only ns_search is slower in the kernel itself**; usqrt and crcu8 are mostly measurement (the edge ladder and the bench); crc32buf is within Dynamatic's scatter; ffm gains nothing on either memory kernel)
+- Method: valslow's. Each seed-1 rebuild has sdf = spec, the rung's fasm = the farm's, full-stack GLS at the judge's
+  corner (ANNOTATE_DONE, 0 SDF warnings), and every latmin / answer equals the farm's. npnr_a18 8eb763d9512916cd.
+  research/data/validation/trace/valslow2/REPORT.md.
+- **ns_search** (1.413): 35.28 vs 22.05 ns per inner trip (1.60x), MEASURED. One serial chain per trip: header,
+  address, one port access (9.1 ns), compare, then the index steered by the found test. The header also waits for
+  the acks of a loop-invariant's steers (3.1 ns). valslow's "no fast fall" is refuted: no link or mux line falls on
+  the cycle, and seed 1 with ffm.patch gives +0.8 %. New mechanism M8. Fixes: F1 speculates the index past the early
+  exit, 35 -> 15-20 ns per trip, a HYPOTHESIS that issues loads the C does not, so formal goes first. F2 keeps loop
+  invariants out of the inner ring (<= 3 ns).
+- **usqrt** (1.274, range 1.028-1.490): the range is our routing scatter times Dynamatic's form switch (u4 -> x2 on
+  its s4); we ship u4 on every seed. Bisecting s1's body line alone: it fails at 41 elements and passes at 45 on META
+  0 / 1 / 2. The farm's uniform ladder left it at 62 because a short line failed first. At 45 the kernel window is
+  0.94 of Dynamatic's. The rest is the fused stage's 8.4 ns handshake per iteration (M9; F4 an x8 body, ~-12 %
+  ESTIMATE). M10 is a question about the measurement: the edge ladder trims lines uniformly, so it leaves single
+  lines above their own floor.
+- **crc32buf** (1.217): 17.63 ns per trip vs Dynamatic's 18.35 on s1 (15.70 its 4-seed mean). The range is mostly
+  Dynamatic's edge scatter. F3, a load-address latch, ~-1 ns. ffm +1.1 % on one route.
+- **crcu8** (1.230, at a floor): our kernel window is 18.47 ns vs 46.6-48.8, **2.5x faster**. 41.5 of the 60 ns per
+  call are the bench (36 ns plus the 12 ns clock round-up). Every line is at 1 element, so no circuit change can help.
+  This is the strongest case yet for the ASK OWNER on M5.
+- Not shown: seed 1 only; no fix built; Dynamatic's cycles come from its model; the GLS is the fid model, not silicon.
