@@ -91,7 +91,7 @@ STRIDE_USED = STRIDE   # the stride build() ran with (--stride, or the one it fo
 KWIN = int(sys.argv[sys.argv.index("--k") + 1]) if "--k" in sys.argv else 10
 
 
-def build(work, marker, K=KWIN):
+def build(work, marker, K=KWIN, skip=()):
     N = Net(work, PRIMS)
     ev = load_vcd(work + "/dump.vcd")
     T = Trace(N, ev)
@@ -137,6 +137,7 @@ def build(work, marker, K=KWIN):
             nm = N.name.get(n, n)
             if not (nm.startswith("bridge_i.udut.") and nm.endswith("_req")): continue
             if "_uport." in nm or ".uport." in nm: continue
+            if nm in skip: continue          # a candidate with no rising node in its graph (main1)
             r = kernel_rises(e)
             if len(r) < 20: continue
             d = [b - a for a, b in zip(r, r[1:])]
@@ -338,13 +339,29 @@ def main1():
     W, MK = a[:2]
     OUT = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else W + "/eventgraph"
     os.makedirs(OUT, exist_ok=True)
-    try:
-        G, P, t0, mk, N, T, stats, datadep, aper = build(W, MK)
-    except NoPeriod as e:
-        # check.txt without "period P =": lane2_run.sh reports P=NA, and the reason is in the graph's directory
-        open(OUT + "/check.txt", "w").write("work %s marker %s: %s\n" % (W, MK, e))
-        print("eventgraph: %s" % e, file=sys.stderr)
-        return
+    skip = []
+    while True:
+        try:
+            G, P, t0, mk, N, T, stats, datadep, aper = build(W, MK, skip=skip)
+        except NoPeriod as e:
+            # check.txt without "period P =": lane2_run.sh reports P=NA, and the reason is in the graph's directory
+            open(OUT + "/check.txt", "w").write("work %s marker %s: %s%s\n" % (
+                W, MK, e, "" if not skip else " (auto candidates skipped, no rising node in their graph: %s)" % ", ".join(skip)))
+            print("eventgraph: %s" % e, file=sys.stderr)
+            return
+        if any(nd["net"] == mk and nd["edge"] == "R" for nd in G.nodes):
+            break
+        # The marker's net has no rising node in the graph (npnr FOR-RESEARCH 12-22 21:44: countloop s4 with cycle
+        # weights, ucond_br17_req; mnode = next(...) raised StopIteration and p_corner printed P=NA).  An auto marker:
+        # take the next candidate of the same ranking.  A named marker: say so in check.txt (P=NA with its cause).
+        nm = N.name.get(mk, mk)
+        if MK != "auto":
+            open(OUT + "/check.txt", "w").write("work %s marker %s (%s): NO NODE: the marker's net has no rising node "
+                                                "in the graph\n" % (W, MK, mk))
+            print("eventgraph: marker %s has no rising node in the graph" % MK, file=sys.stderr)
+            return
+        print("auto marker %s has no rising node in the graph; trying the next candidate" % nm)
+        skip.append(nm)
     # ---- write the graph -------------------------------------------------------------------------------------------
     RJ = sys.argv[sys.argv.index("--rj") + 1] if "--rj" in sys.argv else W + "/routed.json"
     bels = bel_names(RJ); cn = load_names(W)
@@ -426,8 +443,8 @@ def main1():
         lines.append("CHECK cycle equal to the committed itercost cycle (%d hops): %s" % (ref[1], "PASS" if ref[0] else "FAIL"))
     if not same:
         st, sg = set(tcyc), set(gcyc)
-        lines.append("  in trace only: %s" % [N.name.get(n, n) + e for n, e in st - sg][:12])
-        lines.append("  in graph only: %s" % [N.name.get(n, n) + e for n, e in sg - st][:12])
+        lines.append("  in trace only: %s" % sorted(N.name.get(n, n) + e for n, e in st - sg)[:12])
+        lines.append("  in graph only: %s" % sorted(N.name.get(n, n) + e for n, e in sg - st)[:12])
     open(OUT + "/check.txt", "w").write("\n".join(lines) + "\n")
     print("\n".join(lines))
 
