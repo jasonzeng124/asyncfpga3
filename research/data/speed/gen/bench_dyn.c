@@ -14,6 +14,17 @@ static ucontext_t ctx_main, ctx_bench;
 static char *bench_stack;
 static int fclk_ps, hi_ps, lo_ps, nwords, ncall, tcall, settle, nhang, necho, nvf, noabort, aborted, tend_ns = 5000000;
 static w4 vmem[8192], tcm[4096];
+// the host's vector stride vs: 2 words per call (dynsil_ps7.v); DYN_WIDE (gen_sim.py: the wide_args.patch host):
+// vs = (nwords > 2) ? nwords : 2. vm(i): vmem[i] with Verilog's out-of-range read (all x)
+static int vs = 2;
+// HL(n): the host's source line n as printed ($finish / $readmemh); the wide host has one more line (vs = ...) at
+// line 218, so its lines from 218 on are one later (every HL() line here is > 217)
+#ifdef DYN_WIDE
+#define HL(n) ((n) + 1)
+#else
+#define HL(n) (n)
+#endif
+static w4 vm(int i) { if (i < 0 || i >= 8192) { w4 x = {~0u, ~0u}; return x; } return vmem[i]; }
 static v4 fclk = V0, fclk_phase_hi = 0;
 static int wait_fclk;
 static v4 r_aresetn = V0, r_go = V0, r_ld = V0;
@@ -221,13 +232,13 @@ static void bench_main(void) {
     if (!eq3(echo, W(0xA5A5A5A5u))) {
         fmt_h(h1, echo, 32, 1);
         printf("DYNSUMMARY PLUMBING FAILED: arg0 echo %s after loading a5a5a5a5\n", h1);
-        b_finish(265);
+        b_finish(HL(265));
     }
     w4 stt = rd(3);
     if (!(((stt.a >> 1) & 3) == 0 && ((stt.b >> 1) & 3) == 0)) {      // stt[2:1] !== 2'd0
         fmt_h(h1, stt, 32, 1);
         printf("DYNSUMMARY PLUMBING FAILED: status %s, FSM not idle after reset\n", h1);
-        b_finish(270);
+        b_finish(HL(270));
     }
     int j;
     for (j = 0; j < ncall && !aborted; j++) {
@@ -236,10 +247,10 @@ static void bench_main(void) {
         else if (tcm[j].b) { fprintf(stderr, "tcall.hex word %d partly x: not covered\n", j); exit(4); }
         else tcj = (int)tcm[j].a;
         dm_fill(j);                                   // dyn38_mem.fill(j)
-        for (int k = 0; k < nwords; k++) load((uint32_t)k, vmem[2 * j + k]);
-        for (int k = 0; k < nwords; k++) { echo = rd(8 + (uint32_t)k); if (!eq3(echo, vmem[2 * j + k])) eok = 0; }
+        for (int k = 0; k < nwords; k++) load((uint32_t)k, vm(vs * j + k));
+        for (int k = 0; k < nwords; k++) { echo = rd(8 + (uint32_t)k); if (!eq3(echo, vm(vs * j + k))) eok = 0; }
         if (!eok) necho++;
-        w4 a0 = vmem[2 * j], a1 = vmem[2 * j + 1];
+        w4 a0 = vm(vs * j), a1 = vm(vs * j + 1);
         v4 dt0 = rdsig(ps_rvalid);
         r_go = vnot(r_go); wrsig(ps_awvalid, r_go);
         int n = 0;
@@ -265,7 +276,7 @@ static void bench_main(void) {
     printf("DYNSUMMARY calls=%d hang=%d echo_bad=%d fclk_ps=%d t_end=%llu aborted=%d ran=%d\n", ncall, nhang, necho, fclk_ps,
            (unsigned long long)now, aborted, j);
     b_delay(10);      // -> fin (no monitor in this build); #10
-    b_finish(308);
+    b_finish(HL(308));
 }
 static void bench_entry(void) { bench_main(); for (;;) bench_yield(); }
 
@@ -303,17 +314,21 @@ static void bench_init(void) {
     hreg_write(0, W(0)); hreg_write(32, W(0)); hreg_write(64, W(0));
     // the plusargs initial
     fclk_ps = 20000; nwords = 1; tcall = 4000; settle = 50000; ncall = -1;
-    pa_int("FCLK_PS", &fclk_ps); pa_int("NWORDS", &nwords); pa_int("TCALL", &tcall); pa_int("SETTLE", &settle);
+    pa_int("FCLK_PS", &fclk_ps); pa_int("NWORDS", &nwords);
+#ifdef DYN_WIDE
+    vs = (nwords > 2) ? nwords : 2;
+#endif
+    pa_int("TCALL", &tcall); pa_int("SETTLE", &settle);
     hi_ps = fclk_ps / 2; lo_ps = fclk_ps - hi_ps;
     for (int j = 0; j < 8192; j++) { vmem[j].a = ~0u; vmem[j].b = ~0u; }
     nvf = 0;
     if ((e = plusarg("VECFILE"))) {
-        readmemh_arr(e, vmem, 8192, 224);
-        while (nvf < 4096 && !isxw(vmem[2 * nvf + 1])) nvf++;
+        readmemh_arr(e, vmem, 8192, HL(224));
+        while (nvf < 4096 && !isxw(vm(vs * nvf + vs - 1))) nvf++;
     }
     if (!pa_int("NCALL", &ncall)) ncall = nvf;
     for (int j = 0; j < 4096; j++) { tcm[j].a = ~0u; tcm[j].b = ~0u; }
-    if ((e = plusarg("TCFILE"))) readmemh_arr(e, tcm, 4096, 229);
+    if ((e = plusarg("TCFILE"))) readmemh_arr(e, tcm, 4096, HL(229));
     // dyn38_mem.v's initial: dir / dout (a value of 1024 characters or more would be cut by its reg: refused)
     if ((e = getenv("GENSIM_MEM_SRC"))) MEM_SRC = e;
     if ((e = plusarg("MEMDIR"))) { if (!*e || strlen(e) >= 1024) dm_refuse(e, "+MEMDIR empty or too long"); dm_dir = e; }

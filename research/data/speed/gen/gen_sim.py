@@ -31,6 +31,10 @@ PS_IN = ['MAXIGP0ACLK', 'MAXIGP0ARREADY', 'MAXIGP0AWREADY'] + ['MAXIGP0BID%d' % 
 
 
 DYN_HOST_SHA = '7ff8d4dde7fc161ed013e002793cbf5b251190116d1f4454ed6fd6686adfe2bf'   # host38.py's dynsil_ps7.v (fibcall_s1)
+# the same host under research/data/validation/dyn/wide_args.patch (DYN38_WIDE_ARGS=1; xbingcd/expint): call j's words
+# at vmem[vs*j ..] with vs = max(2, NWORDS) instead of vmem[2*j ..]; it differs from DYN_HOST_SHA by that stride only
+# (gen_dyn_wide.patch; bench_dyn.c's DYN_WIDE)
+DYN_HOST_WIDE_SHA = '08166748be43a0e27733bd1d0dc12d530a1721d5019db84aa1cc3ffc9fe4f82c'   # fibcall_s1, wide_args.patch
 DYN_MEM_SHA = '98db54eb77ba8291a387a24ff62785aadddc947e53b72bfdb195e3fa07925651'    # dyn38_mem.v with empty fill / dump; since
 # coverage (2026-12-22) the sha256 of any dyn38_mem.v's SKELETON (its per-slice table lines removed, ext.dynmem_parse)
 
@@ -100,11 +104,15 @@ def build(ir, rmon=None):
     # the host: ps7_bench.v (+ tb_ps.v; bench.c) beside a gsplit model; research/tools/dyn38's dynsil_ps7.v + dyn38_mem.v
     # (bench_dyn.c) on netlist_baked.v, the one host file checked (pinned), its memory module empty
     host = os.environ.get('GENSIM_HOST', 'ps7_bench')
+    dyn_wide = 0
     if host == 'dyn38':
         if has_model:
             raise SystemExit('GENSIM_HOST=dyn38 on a gsplit netlist')
         fn = os.environ.get('GENSIM_DYN_HOST')
-        if not fn or hashlib.sha256(open(fn, 'rb').read()).hexdigest() != DYN_HOST_SHA:
+        hsha = hashlib.sha256(open(fn, 'rb').read()).hexdigest() if fn else None
+        if hsha == DYN_HOST_WIDE_SHA:
+            dyn_wide = 1
+        elif hsha != DYN_HOST_SHA:
             raise SystemExit('GENSIM_DYN_HOST: not the checked file (%s)' % fn)
         if not os.environ.get('GENSIM_DYN_MEM'):
             raise SystemExit('GENSIM_DYN_MEM: no dyn38_mem.v given')
@@ -493,7 +501,7 @@ def build(ir, rmon=None):
         fo[rmon['busy']].append((FO_RBUSY, 0))
         S.append(('rmon', rmon['skel'], rmon['busy'], tuple(rmon['nets']), tuple(rmon['ck']), tuple(rmon['cn']), tuple(rmon['nm'])))
     if host != 'ps7_bench':
-        S.append(('host', host))
+        S.append(('host', host) + (('wide',) if dyn_wide else ()))
     h = hashlib.sha256(repr(S).encode()).hexdigest()
     lay = dict(N_IC=len(ics), DB_LUT=DB_LUT, DB_MUX=DB_MUX, DB_C4=DB_C4, DB_FF=DB_FF, DB_LAT=DB_LAT, DB_BUFG=DB_BUFG,
                DB_OUTQ=DB_OUTQ, DB_RAM=DB_RAM, DB_RAMB=DB_RAMB, DB_DSP=DB_DSP, DB_RMON=DB_RMON, N_DLY=len(D))
@@ -501,7 +509,7 @@ def build(ir, rmon=None):
                 lut_flags=lut_flags, lut_fb=lut_fb, lut_seed=lut_seed, mux_out=mux_out, c4_out=c4_out, c4_used=c4_used,
                 ff_out=ff_out, ff_init=ff_init, ff_srval=ff_srval, ff_async=ff_async, ff_seed=ff_seed, lat_out=lat_out,
                 lat_init=lat_init, lat_srval=lat_srval, lat_ghigh=lat_ghigh, bufg_out=bufg_out, consts=consts,
-                psmap=psmap, model_c=model_c, nm=len(mnames), nn=len(nnames), gs_half0=ir.get('gs_half0') or 0, has_model=has_model, host=host,
+                psmap=psmap, model_c=model_c, nm=len(mnames), nn=len(nnames), gs_half0=ir.get('gs_half0') or 0, has_model=has_model, host=host, dyn_wide=dyn_wide,
                 gs_init=md['init'], ram_pin=ram_pin, ram_outs=ram_outs, ram_st=ram_st, ramb_idx=ramb_idx, ramb_pin=ramb_pin, ramb_inv=ramb_inv, rmon=rmon, dsp_pin=dsp_pin, dsp_outs=dsp_outs, dsp_cfg=dsp_cfg, dsp_ctlo=dsp_ctlo, dm=dm)
     return h, D, lay, data
 
@@ -533,6 +541,8 @@ def write_code(h, D, lay, d, outdir):
     o.append('#define HAS_MODEL %d' % (1 if d['has_model'] else 0))
     if d['host'] == 'dyn38':
         o.append('#define HOST_DYN38 1')
+        if d['dyn_wide']:
+            o.append('#define DYN_WIDE 1')
     o.append('#define GS_INIT_T %dULL' % d['gs_init'])
     o.append('enum { FO_IC = 1, FO_PIN = 2, FO_BUF = 3, FO_MCLK = 4, FO_BCLK = 5, FO_NET = 6, FO_RAM = 7, FO_RMON = 8, FO_RBUSY = 9, FO_DSP = 10, FO_RAMB = 11 };')
     o.append('enum { PT_LUT = 1, PT_MUX = 2, PT_C4 = 3, PT_FF = 4, PT_LAT = 5, PT_BUFG = 6 };')
