@@ -20321,3 +20321,21 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - Cost: 175 tasks x 2 cores, ~65 min each (one in-place rebuild + both arms); time=210. It cannot reuse ruleval_v3's
   tasks (no sizer round dirs kept).
 - Gotcha (racefind and pulsebrd both hit it): yosys-abc hangs with TMPDIR on the scratch filesystem; TMPDIR on /tmp works.
+### progress 03:27 (validation flow work: **formal A103 answered -- if_loop_3's A'm path through n30's ack is false iff the "uhold race" holds, a race no rule times**; it holds on s1-s4 (+606..+2218 ps guarded at meas) but is -297 ps under FAST_MIN loop / SLOW_MAX wire on one die; a bdc option would make its margin the divider's whole line)
+- origin/claude/formal formal/FOR-RESEARCH.md A103 (dbd14f9dc8, 391ffebf1a); tools formal/tools-A/falsepath/.
+- Mechanism: bd_join returns z_ack to both senders, so z_ack's rise also starts joined's fall; the path is false only if
+  z_ack reaches udivsi.uhold before that fall (one wire against 2 LUTs + 3 wires). Exhaustive interleavings (79104
+  states, unbounded element / branch delays) are clean with rule A (divider), rule H at n30 and that race; dropping the
+  race gives a 29-firing counterexample where n30's D moves while its latch is open. Untrusted (Python), not Lean.
+- On the 4 routes (formal's rebuilds, sdf = the specs'): guarded margin FAST_MIN / meas / SLOW_MAX +1035 / +1282 / +2109
+  (s1) ... **+477** / +606 / +1039 (s4). So today mux3's 441 elements are the only guard against this race.
+- General: at link L, the A'm walk could drop L's uack branch if rule H passes at L and every site where L's ack enters
+  its sender's cone toward L's D pins masks the ack's rise ((M), a race check); through storage only, (M) is automatic.
+  On if_loop_3 1 of 55 controllers is such a site; in bdc/compute.py only the divider's datapath reads z_ack, so every
+  divsi / divui / remsi / remui sender has it.
+- formal's option (not checked): uhold = joined | z_ack | z_req (LUT3): the masking input becomes z_req, which falls only
+  after joined's fall crosses the whole line (~100 ns), so the race holds by construction.
+- Next (flow work, owner 02:05): that bdc change + the rule exception with its own (M) check that can fail, on every
+  divider kernel, A/B on the kernels it changes. amscan (running) now classifies A'm lines by this shape. No line is
+  shortened on this answer alone: mux3's other rows (E, D), the divider no longer hidden in mux3's fall, and corner GLS
+  with scatter are untouched.
