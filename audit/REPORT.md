@@ -8,7 +8,7 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
 
 Evidence under audit/t270/ (so/: mine; sweepA/, sweepB/, a110/, divack3/: helpers' work, checked by me before it goes in a row).
 
-**Status (INTERIM, 2026-12-23 00:0x UTC).** Item 2 (storeonly) answered below. Items 0, 1 and 3 are running on 4 helpers.
+**Status (INTERIM, 2026-12-22 23:0x UTC).** Item 2 (storeonly) answered below. Items 0, 1 and 3 are running on 4 helpers.
 Items 4 and 5 come next.
 
 | # | claim / question | verdict | evidence / note |

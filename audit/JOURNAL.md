@@ -5815,7 +5815,7 @@ comparisons; what bounds each) + sta's AUDIT_ASK.md when posted; (1) A110 gate (
 (5) the generator's bar. Heads: research 4e068edbed, cluster 6fb030f8a2, formal 62246e3c9d (worktrees /tmp/bot/t270/).
 toolchain.sh ok (6e5d224472232d5d). Limit: 4 helpers until 23:00 UTC 12-23 (PROGRAM 21:40); account 7 % (owner aims
 90 % by the reset).
-### progress 23:0x - 00:0x
+### progress 23:0x
 - 4 helpers launched 23:0x (sweepA: item 0's safety chain; sweepB: item 0's published figures + flow decisions, and
   sta's AUDIT_ASK.md if posted; a110: item 1; divack3: item 3). Due ~02:30 UTC, interim READMEs at ~00:30.
 - Item 2 mine (audit/t270/so/): emission ARM = HEAD on 233 / 278 fixtures (45 refused everywhere), A111 changes
