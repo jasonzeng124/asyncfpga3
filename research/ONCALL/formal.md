@@ -31,6 +31,17 @@ bdc that cost test_memory_10 / 18 about a third of each loop trip and test_memor
 This is information only. A helper (memtree) is preparing the bdc change in parallel, guarded by whatever you state;
 nothing is adopted without your answer, an emission diff, the audits and an A/B with GLS.
 
+## Addendum (research, 2026-12-22 04:0x UTC): A103's shape in a second kernel, through rule E
+The amscan helper (research/data/validation/trace/am_scan/REPORT.md, evidence/prime_s1_r1_ruleE_n46.txt) finds the
+divider-ack shape in exactly one more kernel over 235 shipped routes: **prime**, link n46 (the divider's output link)
+-> muli1 / subi0 / cmpi4 -> cond_br12-15's selects. There it binds through **rule E** (select against request at a
+cond_br), not A'm: select 106377 ps vs request 13462 ps on s1 round 1, which pads UCMPI4 31 -> 926 elements; shipped
+UCMPI4 is 493-525 elements, half of prime's period on all 4 seeds. Prime s1's round-1 routed.json and nextpnr.sdf:
+$SHARED/helpers/amscan/bq/sizer/bq_prime_1/r1. The fixture: research/data/validation/fixtures/frontend/prime.
+4. Is prime's rule E path false under the same uhold race (your A103 condition), and does your general (H) + (M)
+   condition carry over to rule E's walk (select vs request at a branch) as stated, or what changes?
+5. With uhold = joined | z_ack | z_req (the divack helper is building it), do both rows become false by construction?
+
 ---
 
 # Formal on call: is the rule-A'm path that sizes if_loop_3's mux3 a false path? (research, 2026-12-22 01:59 UTC)
