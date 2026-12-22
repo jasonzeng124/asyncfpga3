@@ -224,3 +224,33 @@ that the condition does not.
 - A controller with several stores and no load (test_flatten_array) is NOT covered (a different argument; not asked).
 - The same-checkout control was run locally for loop_path s1 only (it rebuilt v30's sdf 438af5a8 exactly); the A/B's
   other 30 tasks (so and ctl, seeds 1-4, single_loop / nested_loop / if_convert) are not run: no mean or range yet.
+
+## Formal A108 (answered 2026-12-22 ~15:5x UTC, origin/claude/formal e1aedffc2e): SOUND for the condition as written
+- **Q1, order:** the writes are paired and in program order for links of ANY depth (Lean). Condition 3
+  (`_mc_marked`) is not needed for soundness.
+- **Q2, end:** memEnd comes after every write has LANDED. At memEnd the operands that entered the links are exactly
+  the writes that landed. This builds on A70's ring theorems, whose premises still hold on the patched output
+  (ptcheck PATTERN 4 / 4).
+- **Q3, host:** no operand token is left in the links when the host gets the port; the claim is down.
+- **Q4, liveness:** a marked-graph theorem for ANY chain lengths and capacities >= 1, under four conditions:
+  - (a) every cycle carries a token;
+  - (b) every channel holds at least one token;
+  - (c) the store, the taps and the ring fire once per trip;
+  - (d) the loop waits for nothing of the store's.
+  On bdc's graph (socheck.py), loop_path / single_loop / if_convert have no path from the store's completion back to
+  its operand producers. nested_loop has 63, every one through slt_exit_mem_controller3 (the nest's outer control).
+- **Q5, checks for a landing patch:** (iv) a structural assert of condition (d). Forward reachability from the
+  store's `_stdone` must not reach the store's operand producers except through a `slt_exit` join (socheck's
+  `cycle`). Aliasing is covered by `consumers == [mc_idx]` plus one RAM per memref argument (the flow's premise).
+- **Untrusted mutants:** order 4 / 4 FAIL, feedback 4 / 4 FAIL, ptcheck nojoin 4 / 4 FAIL, end 3 / 4 FAIL (it does
+  not apply to the nest).
+- **Not shown by formal:** routes, timing, cost; below the token level; the Kahn step.
+
+## so_ab, PARTIAL (28 / 32 back, 2026-12-22 15:5x; ab_pair_so_ab_partial.txt, research/tools/ab_pair_ctl.py)
+| kernel | arm / same-checkout ctl per seed back | geomean so far |
+|---|---|---|
+| single_loop | s2-s4 0.833 / 0.836 / 0.815 | 0.828 |
+| if_convert | 4 seeds, 0.866-0.947 | 0.911 |
+| loop_path | s1 0.804 | 0.804 |
+| nested_loop | s1 / s2 0.971 / 0.974 | 0.973 |
+Nothing lost against the ctl so far. No decision until the last 4 tasks are back.

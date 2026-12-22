@@ -21564,3 +21564,22 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   landing it goes, and old specs of the changed kernels stop rebuilding, as with ifconv.
 - The judge should also apply firffm's P-level screen (scan_pjumps.sh's rule). twoloops / branchloop are the
   exposed kernels.
+
+### progress 15:59 (formal A108: store-only SOUND; so_ab 28 / 32: single_loop 0.828, if_convert 0.911, loop_path 0.804 (1 seed), nested_loop 0.973, nothing lost)
+- **Formal A108** (e1aedffc2e) answered the store-only question: **sound** for the condition as written.
+  - Order (Lean): holds for links of any depth.
+  - End: memEnd comes after every landed write (Lean).
+  - Liveness: a marked-graph theorem for any lengths. On bdc's graph, nested_loop's only feedback paths go through
+    slt_exit.
+  - The mutants fail.
+  - Q5 asks for one structural assert in a landing patch (no path from `_stdone` to the store's operand producers
+    except through slt_exit).
+  - research/data/storeonly/README.md "Formal A108".
+- **so_ab partial**, arm / same-checkout ctl:
+  - single_loop s2-s4: 0.833 / 0.836 / 0.815.
+  - if_convert: 4 / 4 seeds, geomean 0.911.
+  - loop_path s1: 0.804.
+  - nested_loop s1 / s2: 0.971 / 0.974.
+  - All PASS / EQUIVALENT / clean. No decision until the last 4 are back.
+- Farm: gensuite_a 88 / 89; loopexit_ab 12 / 16; divack_ab 53 / 56; gensuite_x2c submitted; pf_ab submitted;
+  gendyn_a / v still waiting.
