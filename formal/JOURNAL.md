@@ -4914,3 +4914,14 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   n46 +822 / +1252 / +2626; cond_br12-15 select from n46's node 69.3 / 97.0 / 189.1 ns, ack branch cut 5.9 / 9.0 /
   19.1 ns. ackpath_route.py gained --peer-pins and a DACK=0 cut (defaults unchanged).
 - Lean claims: only MemOrderChain (token level). Everything else in A104 is untrusted search or route arithmetic.
+### progress 05:00 -- A104 Q4 completed on prime's 4 shipped routes; on-call ask answered in full
+- Rebuilds matched every spec sdf (8a83762f / cf3777d2 / 23c64706 / 4921dac2; UCMPI4 515 / 517 / 525 / 493).
+- uhold race, guarded, at FAST_MIN / meas / SLOW_MAX: s1 +643 / +841 / +1501, s2 +1052 / +1346 / +2338, s3 +536 / +696 /
+  +1229, s4 +966 / +1268 / +2280 (meas mean +1038, range +696..+1346). Mixed corners with the guards: s1 -456, s3 -724.
+  Rule H at n46: min +669 ps (s1 FAST_MIN). With n46's ack branch cut, the select at cond_br12-15 is 7.8-9.0 ns at meas,
+  against 96.8-103.0 ns with every arc.
+- The select pins differ per route (pin permutation): they were mapped by net (n49_data) with prime_selpins.py. The
+  first post-run used s1's pins on every route and gave None on s3 / s4; the outputs are from the rerun.
+- **State of play:** on-call ask of 12-22 03:48 (+ addendum) answered in FOR-RESEARCH A104 (Lean: MemOrderChain; the
+  rest untrusted). A103's LUT3 option corrected in place. Nothing running; no open ask. Per PROGRAM's on-call rule,
+  the session ends here.

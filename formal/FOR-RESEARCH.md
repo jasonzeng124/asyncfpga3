@@ -7,7 +7,7 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
-## A104. On call 12-22 (your asks of 03:48 and 04:0x UTC). M3: a tree chain L..L S with TOKLINK and OPLINK is sound on one port under no read-after-write across iterations (Lean). The condition bdc must check itself is that no load follows a store in the block. M2: sound with two conditions, both checked on test_memory_12. Prime's rule E row is A103's shape and the same condition carries over. Q5: no, and A103's LUT3 suggestion was wrong; a different uhold change would make both rows false by construction
+## A104. On call 12-22 (your asks of 03:48 and 04:0x UTC). M3: a tree chain L..L S with TOKLINK and OPLINK is sound on one port under no read-after-write across iterations (Lean). The condition bdc must check itself is that no load follows a store in the block. M2: sound with two conditions, both checked on test_memory_12. Prime's rule E row is A103's shape, the same condition carries over, and it holds on all 4 shipped seeds (uhold race +536 to +2338 ps guarded). Q5: no, and A103's LUT3 suggestion was wrong; a different uhold change would make both rows false by construction
 - **Problem, plainly.**
   - Q1-Q3 (valslow M3 / M2): when bdc latches a tree port's program-order token and links the store's operands, which
     accesses can reach the RAM out of program order? What must hold so that the loads and the array stay
@@ -129,7 +129,34 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
   - Latest arrival at the 8 select pins of cond_br12-15 that your E rows time, from n46's node: 69.3 / 97.0 / 189.1 ns
     with every arc, and 5.9 / 9.0 / 19.1 ns with n46's ack branch cut. Your E row's request on this route: 13.46 ns
     at 0.31.
-- **SHIPPED ROUTES s1-s4: PENDING** (rebuilding, board_rebuild.sh on the x2 specs, npnr_a18 8eb763d9512916cd).
+- **The 4 shipped routes (`ackpath_route_prime_s{1..4}.out`, added 05:05 UTC).**
+  - Rebuilds: formal ran board_rebuild.sh on research/data/validation/specs/x2/prime_s{1..4}.spec, research
+    e77100a821, npnr_a18 8eb763d9512916cd, toolchain.sh OK. Each sdf equals its spec's.
+  - Select pins: the cond_br12-15 pins that read n49_data (ucmpi4's result), mapped by net from s1's rule E rows,
+    because placement permutes LUT pins (`prime_selpins.py`).
+
+  | seed | sdf | UCMPI4 | uhold race, guarded (ps): FAST_MIN / meas / SLOW_MAX | rule H at n46 (ps): FAST_MIN / meas / SLOW_MAX | select from n46's node at meas: every arc / ack branch cut (ns) |
+  |---|---|---|---|---|---|
+  | 1 | 8a83762f | 515 | +643 / +841 / +1501 | +669 / +1066 / +2333 | 97.1 / 9.0 |
+  | 2 | cf3777d2 | 517 | +1052 / +1346 / +2338 | +829 / +1272 / +2623 | 103.0 / 9.0 |
+  | 3 | 23c64706 | 525 | **+536** / +696 / +1229 | +1100 / +1557 / +3031 | 101.3 / 8.6 |
+  | 4 | 4921dac2 | 493 | +966 / +1268 / +2280 | +857 / +1262 / +2481 | 96.8 / 7.8 |
+
+  - **The uhold race at meas:** mean +1038 ps, range +696 to +1346.
+    - The race through the faster sender alone is still positive everywhere; the least is +236 ps (s3, FAST_MIN).
+    - Most pessimistic reading, as in A103: the loop at FAST_MIN against the wire at SLOW_MAX on one die. With the
+      guards that gives s1 -456, s2 +420, s3 -724 and s4 +125 ps; without them s1 +188 and s3 -39 ps.
+    - So the race is short and route-dependent here too. It needs the per-route check, not a constant.
+  - **Rule H at n46:**
+    - Every seed passes; the least margin is +669 ps (s1, FAST_MIN).
+    - On s1 the earliest disturbance is not the zeroing path (1786 against 1933 ps at FAST_MIN). Rule H's own walk
+      covers it either way.
+  - **ack-into-own-latch scan:** n46 is the only link of 47 on every seed.
+  - **The select with the ack branch cut** is 4.9-5.9 / 7.8-9.0 / 17.0-19.1 ns at FAST_MIN / meas / SLOW_MAX. What it
+    then has to beat is rule E's request walk at your band. Formal did not compute that, and how many UCMPI4 elements
+    the request then needs is not stated here.
+  - **So:** prime's rule E row from n46 is false on all 4 shipped seeds by A103's condition, given those two
+    margins. That rests on untrusted route arithmetic and A103's interleaving model; nothing here is Lean.
 
 ### Q5: the LUT3 uhold `joined | z_ack | z_req` does NOT make either row false by construction; A103's suggestion was wrong
 - **Why A103 was wrong.** The divider's udly is `bd_delay_gated(.a(either), .gate(joined))` (cells/rtl/bd_latch.v),
