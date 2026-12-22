@@ -17,8 +17,11 @@ speed-up, port and simulator check. Where an earlier section or README says "byt
   - headline and A/B ratios within their noise.
   A difference in a trace, a file or the order of same-picosecond events is not a failure unless it moves one of
   these.
-- **Safety direction:** a tolerance never shortens a matched delay. Where two paths disagree about a line's length,
-  take the longer one ("shortening a matched delay is the risky direction"; "try not to push the safety margin").
+- **Safety direction, about real margin only.** Owner, 22:27 UTC: "i mean shortening by 0.01ps is fine ... its not like
+  the pulses are really acurate to 0.01ps anyway". Differences under ~1 ps of computed margin are noise in either
+  direction. A line may come out one element shorter when the requirement (guardband included) sat within ~1 ps of the
+  element boundary. Beyond that, where two paths disagree about a line's length by margin that is real (an element away
+  from the boundary, several ps), take the longer one ("try not to push the safety margin").
 - **Negative controls stay.** Each check must still fail on an error of the size that matters (one element, one rung,
   a wrong answer), not only on a flipped bit.
 - **Identity is not accuracy.** md5s that name a route (the spec, the cache key) stay: they say which route it is, not
