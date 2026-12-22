@@ -20426,3 +20426,18 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   op on a discarded arm), a scan of every kernel, RTL checks against the C with a negative control; countnegative s1
   through the flow if time allows.
 - Running: gen_prim, amscan, gen_suite, rule_c, gen_s5, rule_inc, gen_flow, divack, memtree, ifconv (all due 05:00).
+### progress 03:52 (speed item, the generator's exactness: **gen_prim done -- 190 primitive stimuli against vvp: 185 / 5 SAME at the committed generator; four same-picosecond ORDER bugs found, minimal netlists for each, patches; none changes a verdict on bs1 / d1**; patches not applied yet)
+- research/data/speed/gen/prim/ (harness, cases, probes, negative controls, min/, patches/, REPORT.md). Bugs: (1) the
+  RAMB18 CLK / EN / RST inverter XOR one vvp step later than gensim (a SETUP violation vvp prints and gensim misses);
+  (2) vvp's multi-step functors (SELMUX2_1, CARRY4 1-5 steps, the LUT tree 2k-1 steps, the resolver) evaluated at once
+  by gensim; (3) the default ICBUF+copy collapse reorders same-ps copies (-faithful exact on every probe); (4) z through
+  a mux with an x select (no routed netlist has an open data pin: d1 / bs1 / hor2s checked); (5) a net's ICBUF wake
+  order alternates per change in vvp -- already fixed at HEAD by gen_cover's stage 4 (ic_par).
+- With fixes 1-2 (+5): 187 / 190 SAME (3 left: bug 4's z cases); same-ps RAM probes 126 / 126, 72 / 72, 36 / 36, 10 / 10.
+  Negative controls (1 ps model edits) caught on 25-42 stimuli each; two controls cannot be caught (stated in REPORT).
+- Cost on d1 (single runs at load ~95, rough): committed 201.6 s, fixes 1-2 221.9 s, collapse off 308.7 s (+39 %).
+  Exactness first (the bar is vvp's verdicts and lines): -faithful as the default is right in principle; the +39 % is
+  to be re-measured at lower load. CVC (stage 2) flagged bug 1 independently.
+- Applying at HEAD: fix_icbuf_wake_order is superseded (stage 4's ic_par); gen_prim is re-validating HEAD +
+  fix_vvp_functor_order + fix_collapse_default_off (harness, probes, stage 4's route identity on bs1 / d1) and delivers
+  one combined patch by 05:00. gen_suite / gen_flow build on the generator at HEAD: told when it changes.
