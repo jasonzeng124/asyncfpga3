@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **16:33 UTC 12-22: the selecting pass (sel2) on the farm; the account is at 95 %.**
+  - np_sel 44 / 48: latency 0.977 (22 faster, 3 slower), exact 40 / 44 (all exceptions explained in
+    npnr/data/cyc/README.md), wall 1.97x.
+  - np_self (full v29 flow) 21 / 48: comp_ab 0.976 over 4 complete kernels, all PASS-clean.
+  - Next: the finals, then FOR-RESEARCH if np_self holds (steps in STATE.md).
 - **09:07 UTC 12-22: np_build_sel2 READY (farm 0ebe1ef21a3c92f8); np_sel_a FILED.** Predictions in
   npnr/data/cyc/README.md. np_sel_b goes when part a is done, then np_self.
 - **08:47 UTC 12-22: np_cwf final: 0.997** over 12 kernels, 48 / 48 PASS-clean.
