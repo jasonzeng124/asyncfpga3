@@ -31,6 +31,11 @@ stuff to speed it up, like these should not have had to wait for me"**. Standing
 5. **Lost work:** a preempted task, or one stopped at the time limit, starts again from zero, and a resumed Dynamatic
    search does not continue its iteration (the resume gap). prime s3 hit 690 min three times. Checkpoint and resume
    exactly.
+   Measured (afpga session, 22:20 UTC): the resume works only at whole-run grain. Each prime run is ~10000-11300 s wall
+   (sweep.tsv wall_s), so whatever runs are in flight at a stop are lost whole, and every start re-routes first (~15 min).
+   prime s2's 09:15-12:32 start was preempted with 0 rows saved (25 before, 25 after). Checkpoint inside a run: the
+   compiled simulator's whole state is ~27 MB, so a snapshot every few minutes is cheap; under vvp, make the saving
+   finer-grained or the runs shorter.
 6. **Held speed patches:** land each one when its own check passes, not in a batch behind unrelated work, unless it
    truly shares a memo key with something in flight.
 
