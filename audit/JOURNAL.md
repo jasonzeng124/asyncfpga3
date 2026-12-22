@@ -5850,3 +5850,6 @@ toolchain.sh ok (6e5d224472232d5d). Limit: 4 helpers until 23:00 UTC 12-23 (PROG
   share_test_2, mul_example), dyn_sta.py:196-197 silent skip, horner s1 xray.sdf DSP48E1 0 arcs, the A/B noise
   arithmetic, validation 1.741 (README:222). Rows 0B1-0B10 + item 0 bottom line (INTERIM). Evidence audit/t270/sweepB/
   (a18 route dirs left out). All my scratch is on local /tmp (not the 93 %-full scratch).
+- Helper dsp launched (23:3x): prjxray's DSP bus-arc semantics; multiplier-line margins on v30 routes with the DSP at
+  the slowest bit's band value and at corner sign-off; a GLS with those arcs; any board run of a DSP kernel.
+- Running: divack3 (item 3), sw (items 4 + 5), hang (SLOW_MAX cause), dsp. Timer bq176293w until ~23:56.
