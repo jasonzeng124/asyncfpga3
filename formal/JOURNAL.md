@@ -4955,3 +4955,27 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   period; DS187 v1.21 has no BRAM pulse-width row), hold >= +575 ps guarded (DI, HOLD 667), next DOADO after any
   station's done >= 5.3 ns at FAST_MIN.
 - Q6 tools in tools-A/divack/ (lutpair_pins.py; rebuild8.sh). The 8 patched rebuilds are still routing (from 05:29).
+### progress 06:20 -- A105 answered (FOR-RESEARCH.md): Q6 yes, 8/8 patched routes one pin; Q7 the cut works in E but divack.patch misses rule A'j (walk_floor), cutting it there moves prime's UCMPI4 424 -> 50 on one route; PORT DONE written up
+- Q6, pins on formal's patched rebuilds (divack.patch committed locally on research 17e4f2fe68 = b89c20c6d1, not
+  pushed; npnr_a18 8eb763d9512916cd): if_loop_3 and prime x2 s1-s4 round 1. On all 8 routes uhold's LUT5 / LUT6 sit in
+  one slot, with the ack on the same A-pin in both cells, and the routed ack reaches one LUT-pin wire of that slot
+  (uhold_pins_patched_r1.out). Every fractured slot: 0 shared-net pin exceptions (1825 / 8541 il3, 1582 / 6466-6467 prime).
+  This flow's nextpnr patches (lut-perm-sink, rloc-group, lut-pinmap) were read and keep one pin per net per slot; the
+  halves' A1 = 'I2 I3 I4' is lut-pinmap's multi-input case.
+- Q7: rule E's rows at cond_br12-15 on the patched prime routes are -2.0..-4.5 ns (were -95 ns): the cut works in E.
+  But rule A'j (rule_a_joined -> walk_floor -> skew._WALKC, never skew.walk) is not cut. ucmpi4's A'j row from ulink_n46,
+  through n46's own latch, is data 104.9 / 107.5 / 110.1 ns (s1 / s2 / s4), and UCMPI4 is A'j-bound at 424 / 423 / 433
+  elements in round 2 (shipped: 493-525, E-bound). Test (aj_cut_check.md, aj_check/): the rule step on prime s1 round
+  2 with the shipped spec's ENV. The control reproduces the flow byte for byte. A scratch patch that wraps walk_floor
+  with the same cut changes exactly one line: UCMPI4 424 -> 50 (bound by E, 26 ps left); kernel links at 0.31 969 -> 595.
+  One route, rule step only. A104 Q4 has a correction note in place (it named E's rows, not A'j's).
+- if_loop_3: no rule row launches at n30 other than mux3's A'm row (cut); UMUX3 is A'm-bound at 3-5.
+- PORT DONE: written up from portdone_runs.out / portdone_route_tm12_s1_pd1.out, as in the 05:58 entry. The table and
+  traces are in A105, with the per-pin obligation and the monitor suggestion.
+- Stopped formal's 8 rebuilds after their round 2 (their round-1 / 2 data was what the answer needs). /tmp/a-work is
+  scratch and dies with the job.
+- cluster: none of this assumed the cloud sandbox. The rebuild worktrees and scratch are under /tmp/a-work. The farm
+  was not used: the rebuilds ran locally in the job (8 parallel nextpnr), alongside setup.sh's lake build.
+- STATE OF PLAY (2026-12-22T06:20:34Z): the on-call ask (addendum 2 Q6 / Q7 + PORT DONE) is answered in A105. Nothing of formal's is
+  running except setup.sh's lake build. Lean: nothing new this session (all of A105 is untrusted Python and route
+  arithmetic). No open ask. Per PROGRAM's on-call rule, the session ends here.

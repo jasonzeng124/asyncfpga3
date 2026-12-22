@@ -7,6 +7,239 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A105. On call 12-22 (your addendum 2, Q6 / Q7, and PORT DONE). Q6: yes; divack's LUT6_2 model is formal's ackthru, and on all 8 of formal's patched routes both uhold halves sit in one slot with the ack on one physical pin. Q7: the argument carries over and the cut works in rule E, but divack.patch does not cut rule A'j's walk, and on prime that row then holds UCMPI4 at 423-433 elements through n46's ack. Cutting walk_floor the same way takes UCMPI4 from 424 to 50 on prime s1's round 2 (rule step only). PORT DONE: (1), (2) and (4) hold in a model when the port is handed over at rest; under your stated host obligation both the draft and today's port fail; under "each side waits for the other's ack" the draft needs m_ack's fork as one wire
+- **Problem, plainly.**
+  - Q6: divack builds the divider's uhold as one fractured LUT6_2. Both outputs read the divider's acknowledge: one
+    is the hold, the other is the acknowledge passed on to the senders. Is the model of that right, and what does it
+    assume about two LUT halves reading "one" pin?
+  - Q7: with that uhold, may the ack cut (rule H plus the masked uhold half) apply to rule E's walk from prime's n46,
+    as it does to A'm's walk from if_loop_3's n30?
+  - PORT DONE: portlap replaces the port root's m_req OR and k_ack AND by one LUT6_2 that holds k_ack as a C-element of
+    R0 and m_ack. Does the port still give each RAM edge to exactly one granted request, acknowledge each request once,
+    and never raise m_req while m_ack is high? Is A0 a four-phase acknowledge of R0? Which orders are timing, with what
+    margins on the route? Are the two LUT outputs hazard-free?
+
+### Q6: the model is right; what it assumes is one physical pin, and nextpnr gives that whenever the halves share a slot
+- **The model.** divack's `il3_ackhold.py lut62` is formal's `il3_ackfix.py ackthru` (A104 Q5) up to names: O5 and O6
+  are swapped (divack: O5 = joined | z_ack, O6 = z_ack; ackthru: O6 = hold, O5 = ack), and the logic is the same.
+  Both give 66624 states, clean, with RT_A_DIV and RT_H_N30 and NO race assumption on uhold, live from every state.
+  Both controls without RT_H_N30 fail P1 (86656 states). INIT 64'hCCCC_CCCC_EEEE_EEEE read with I5 = 1:
+  O6 = INIT[63:32] = I1 (z_ack), O5 = INIT[31:0] = I0 | I1 (joined | z_ack). That matches your statement.
+- **What it assumes, exactly.**
+  1. Kleene LUT outputs: an input change that does not change a LUT output's value does not pulse it. Here that is
+     O5 when joined falls at I0 while I1 = 1, and O6 when I0 changes. It is the same assumption as bd_c2n_split,
+     uhphase and udone.
+  2. Ordering: z_ack's rise is visible to O5 before joined's fall reaches O5. The model gets this from one element:
+     z_ack's wire ends at one LUT input pin and both halves read that pin. What has to hold physically is weaker.
+     The pin-to-O5 skew inside the LUT must be shorter than O6's delay plus the loop it races: the senders'
+     C-elements, bd_join, joined's net, and I0. That loop is at least two LUTs and two nets. Formal did not measure
+     the skew inside the LUT; no SDF in this flow carries it.
+- **Why same slot means one pin, in nextpnr** (openXC7 nextpnr-xilinx master source, read only; this flow's
+  patches checked below):
+  - `split_lut6_2` folds I5 = VCC into the O6 half and pairs the halves through `constrain_lut6_2_pairs`. A pair whose
+    half is already constrained (for example by a MUXF7 tree) is not paired. Its halves can then land in two sites,
+    and that is the case the rule's same-site check refuses.
+  - `fixupPlacement` re-merges a slot's 5LUT and 6LUT inputs by net. Each distinct net gets one port A1..A6, and it
+    is the same port on both halves.
+  - `fixupRouting` applies a slot's LUT permutation pips to both halves with one `new_connections` map.
+  - This flow's patches leave the pin rule as it is:
+    - `nextpnr-xilinx-lut-perm-sink.patch` adds `lutX->pins[p] = new_connections.at(p).front()` for lut6 and lut5
+      from the same map.
+    - `nextpnr-xilinx-rloc-group.patch` copies RLOC attributes to both halves and keeps the pairing.
+    - `nextpnr-xilinx-lut-pinmap.patch` makes the FASM read X_ORIG_PORT correctly when one physical pin carries
+      several logical inputs.
+  - On prime s1's patched route, both halves have `X_ORIG_PORT_A5 = 'I1'` (the ack) and `X_ORIG_PORT_A2 = 'I0'`
+    (joined). `X_ORIG_PORT_A1 = 'I2 I3 I4'` is the tied-off inputs on one pin. That is lut-pinmap's case, so the
+    bitstream encoding of these halves relies on that patch (fingerprinted in toolchain.sh).
+- **On the routes** (`formal/tools-A/divack/uhold_pins.py`, `lutpair_pins.py`; outputs `uhold_pins_patched_r1.out`,
+  `lutpair_prime_r1_oldhold.out`):
+  - Source of the routes: if_loop_3 and prime x2, seeds 1-4, rebuilt by board_rebuild.sh's per-kernel step with
+    divack.patch committed locally on research 17e4f2fe68 (b89c20c6d1, not pushed). npnr_a18 8eb763d9512916cd,
+    toolchain.sh OK. Round-1 routes.
+
+  | kernel, seed | nextpnr.sdf | uhold slot | ack net | ack pin, LUT5 / LUT6 | routed LUT-pin wires of the ack in that slot |
+  |---|---|---|---|---|---|
+  | if_loop_3 s1 | a152c3ff | SLICE_X33Y34 A | n29_ack | A5 / A5 | CLBLM_L_A5 only |
+  | if_loop_3 s2 | 6cd6837b | SLICE_X30Y47 A | n29_ack | A4 / A4 | CLBLM_M_A4 only |
+  | if_loop_3 s3 | b429296e | SLICE_X30Y50 A | n29_ack | A4 / A4 | CLBLM_M_A4 only |
+  | if_loop_3 s4 | 86e3123d | SLICE_X28Y50 A | n29_ack | A5 / A5 | CLBLM_M_A5 only |
+  | prime s1 | cf04b49d | SLICE_X16Y50 A | n46_u_ack | A5 / A5 | CLBLM_M_A5 only |
+  | prime s2 | 2091a39b | SLICE_X20Y48 A | n46_u_ack | A4 / A4 | CLBLM_M_A4 only |
+  | prime s3 | 20e202c3 | SLICE_X25Y69 A | n46_u_ack | A5 / A5 | CLBLM_L_A5 only |
+  | prime s4 | a27687d4 | SLICE_X20Y57 B | n46_u_ack | A4 / A4 | CLBLM_M_B4 only |
+
+  - Every fractured slot on these routes keeps each shared net on one pin in both halves: 0 exceptions, out of 1825
+    slots / 8541 shared nets on if_loop_3 and 1582 / 6466-6467 on prime. The same holds on amscan's old-uhold prime
+    r1: 1581 / 6463 / 0.
+- **Suggestion for the rule's condition 3.** Besides "both halves in one site", check in the routed JSON that the ack
+  net is on the same A-pin in both halves' ports (10 lines; uhold_pins.py does it). nextpnr's fixups imply it today.
+  The direct check would not depend on nextpnr's code staying as read.
+
+### Q7: yes for the argument, and the cut works in rule E; but rule A'j reads the same path, divack.patch does not cut it, and cutting it moves UCMPI4 424 -> 50 on one route
+- **The argument carries over.** With the LUT6_2 uhold, (M) at n46 needs no route race: the senders see z_ack only
+  through O6, after it is at the pin. The cut then needs only rule H at n46 and udivui0's own rule A, the same as at
+  if_loop_3's n30. A104 Q4 already said the argument covers any walk launched at L's node that leaves through L's ack.
+  That includes A'j's walk.
+- **Rule E, patched prime (round 1, 0.31; `q7_prime_patched_aj.out`):**
+  - cond_br12-15's E rows are now -2.0 to -4.5 ns: select 11.4-12.7 ns against request 10.5-12.0 ns.
+  - The old-uhold route had -95 ns there: select 106377 ps against request 13462 ps.
+  - So the cut works in E's walk.
+- **But rule A'j (CA_JOINAWARE=1, `rule_a_joined`) launches at the same node and crosses the same ack:**
+  - ucmpi4's row: "8 capture(s); worst select ucond_br14 launch ulink_n46.ctl.u.u: data 104933 / 107532 / 110141 ps"
+    on s1 / s2 / s4 round 1, margin -97 to -101 ns.
+  - The sizer pads UCMPI4 31 -> 777 / 794 / 809 for A'j in round 1. In round 2 UCMPI4 is "bound by A'j" at 424 / 423 /
+    433 elements (63 / 120 / 187 ps left).
+  - Shipped (old uhold, E-bound): 493-525 elements. With divack.patch as written, UCMPI4 therefore shrinks by about
+    15 %, not to "its other rows". Your 0.65 for prime counted on E's row going away; with the patch as written, A'j's row takes its place.
+  - s3's rule step had not run when formal stopped the rebuilds.
+- **Why the cut is not applied.** `install_ackcut` wraps `skew.walk`. `rule_a_joined`'s `wk()` calls
+  `corner_audit.walk_floor`, which runs `skew._WALKC.walk` (compiled, cache slot 1) or its own Python loop, never
+  `skew.walk`. The patch's docstring names only "A' / A'm here".
+- **The fix, tested on one route** (scratch copy, not research's code; `formal/tools-A/divack/aj_cut_check.md`):
+  - The change: `install_ackcut` also wraps `walk_floor` with the same per-launch cut edge set, and drops `_resume`
+    on a cut walk.
+  - CA_FAST's memo keys `walk_floor` by `fp_graph(we)`, so a cut graph gets its own entry.
+  - The test: prime s1 round 2 (formal's patched route), auto_size.sh's rule step at 0.20 and 0.31 with the shipped
+    spec's ENV, then merge_rules.py.
+  - The control reproduces the flow's round 2 byte for byte (lines.tsv and negative_sized.tsv at both corners; the
+    merged sizes.vh apart from its header).
+  - With the wrapped walk_floor exactly one line changes, **UCMPI4: 424 -> 50 merged** (0.20: 371 -> 46; 0.31:
+    424 -> 50). It is now bound by rule E at cond_br14 (0 / 26 ps left). Kernel links proposed at 0.31: 969 -> 595.
+  - The A'j row's worst launch moves from ulink_n46 (data 104514 ps, through n46's own latch) to ulink_n36__1 (data
+    12699 ps).
+  - One route, rule step only: no re-route at the new size, no later round, no GLS or draws, s2-s4 not rerun.
+- **if_loop_3 is not affected.** On all 4 patched routes, no report row launches at n30 except mux3's A'm row
+  (data about 2 ns, cut). UMUX3 is A'm-bound at 3-5 elements.
+- **Correction to A104 Q4.** A104 named rule E's rows from n46 and not A'j's. The A'j row has the same false branch
+  and is the one that binds UCMPI4 once E's is cut. Noted in place.
+
+### PORT DONE (portlap's uportdone): (1), (2) and (4) hold in a model when the port is handed over at rest; the stated host obligation is not enough for either design
+- **Model** (`formal/tools-A/portdone/portdone_model.py`; exhaustive interleavings; untrusted Python, not Lean; runs
+  in `portdone_runs.out`):
+  - Every LUT is evaluated from its INIT: the draft's uportdone 00E8_00E8_FFFF_0A0A and uhphase 00EA_00EA_C0C0_C0C0,
+    the negative control 00A8_00A8_FFFF_0A0A, today's port, and the root bd_arbiter's ustate / ugrant.
+  - The arbiter is trusted: its internal reads are direct (CLAUDE.md).
+  - Two LOAD stations as bdc/mem.py emits them: udone = C(A, ~z_ack), the claim drops at done, ucapen = ~done & ~z_ack.
+  - The host slot is modelled, and so is bd_mem's chain: m_req -> DSETUP -> ram_clk -> DCO -> m_ack. The RAM samples
+    its selects after the edge, and DOADO changes once per edge.
+  - Every branch the question turns on is its own element with unbounded delay: R0 into uportdone, m_ack into
+    uportdone and into uhphase, h_req into uportdone and into uhphase, A0 to the arbiter, and k_ack's feedback.
+- **Properties, mapped to your list:**
+  - (1): SEL (exactly one select at each edge), OWN (and it is a live request's), TWO (one edge per access), ACK
+    (every A1 / A2 / h_ack rise follows an edge made for that slot) and MREQ (m_req never rises while m_ack is high).
+  - (2): P2 (A0 rises only while R0 is high and falls only while R0 is low).
+  - (4): HZ (no uportdone / uhphase output loses its excitation without firing).
+  - Also checked: DCO / CAP / HOLD (a load's capture closes after its data, no DOADO change into an open capture,
+    no select change in the address hold), and liveness (A1, A2 and h_ack reachable from every state).
+- **How the host and the kernel hand the port over (OBLIGATION):**
+  - `full`: a side starts only when the port is at rest.
+  - `ack`: each side waits until the other side's requests and acks are 0 as it sees them.
+  - `req`: your stated one. h_req rises only while R0, m_ack and the claims are 0; a claim rises only while h_req
+    is 0.
+
+  | design / obligation | timing assumptions | states | result |
+  |---|---|---|---|
+  | draft, full | DSETUP, HOLD, DCO, CAP, FB, HP, UCAP | 42922 | **clean, live** |
+  | draft's own negative control (=neg), full | same | stopped at 1.5 M | ACK, DCO, HZ, MREQ, OWN, SEL, TWO |
+  | draft, ack | same | stopped at 1.5 M | ACK (stale kernel ack), DCO, HZ, MREQ, OWN, SEL, TWO |
+  | draft, ack | + MFORK | 96316 | ACK on h_ack, HZ (host side) |
+  | draft, ack | + MFORK + HQ | 30876 | **clean, live** |
+  | draft, req (yours) | + MFORK + HQ | stopped at 1.5 M | **ACK, DCO, HZ, MREQ, OWN, SEL, TWO** |
+  | today, full | + HQ + MHH | 16310 | clean, live |
+  | today, full | + MHH, no HQ | 40210 | HZ, P2 (a kernel A0 during a host access) |
+  | today, ack | + HQ + MHH | 25180 | clean, live |
+  | today, req (yours) | + HQ + MHH | stopped at 1.5 M | ACK, DCO, HZ, MREQ, OWN, P2, SEL, TWO |
+  | pda (formal's alternative: uportdone reads today's A0 at I1), full / ack | + HQ + MHH | 24822 / 33692 | clean, live; without HQ fails |
+
+- **Each timing assumption dropped from the draft's clean run fails** (each test can fail):
+
+  | dropped | fails |
+  |---|---|
+  | DSETUP | ACK, DCO, OWN, SEL, TWO |
+  | HOLD | HOLD |
+  | DCO | DCO |
+  | CAP | CAP |
+  | FB | ACK, DCO, HZ, MREQ, OWN, P2, SEL |
+  | HP | HZ (hphase) |
+  | UCAP | 6 deadlocked states |
+
+  What each assumption is:
+  - DSETUP: rule B. ram_clk rises only after the grants and the selects settle.
+  - HOLD: no select changes inside the address hold.
+  - DCO: rule C. m_ack rises only after DOADO changed.
+  - CAP: no DOADO change while a load's capture is open over its data.
+  - FB: k_ack reaches its own I2 before anything else moves, the library's C-element assumption.
+  - HP: the host's next h_req comes only after hphase reset, as today.
+  - UCAP: ucapen closes before the station's handshake returns, as today.
+  - MFORK: m_ack's branches into uportdone and uhphase taken as one wire.
+  - HQ: uhphase's view of h_req, and hphase, are settled before m_ack's next rise reaches uhphase.
+  - MHH (today only): m_ack's branches into uhphase and the separate h_ack gate taken as one wire.
+- **(1) fails under your stated obligation, for the draft and today alike. The counterexample you asked for has h_req
+  and R0 racing inside the window.** The draft with every assumption including MFORK and HQ, 21 firings, in the
+  model's names:
+  `hq+ hqh+ hph+ hqp+ mreq+ ln+ shw+ clk+ co+ DOADO(slot 2) mack+ mph+ hack+ hq- rq1+ R0+ g1+ R0w+ kack+ a0w+ A1+`.
+  Legend: hq = h_req; hqh / hqp = its branches into uhphase / uportdone; mack / mph = m_ack and its branch into
+  uhphase (one wire with uportdone's under MFORK); hack = h_ack; rq1 = station 1's claim; R0w = R0 at uportdone;
+  kack = k_ack; a0w = A0 at the arbiter.
+  - The host's access ends and the host drops h_req. Your obligation then lets a claim rise.
+  - m_ack is still high from the host's edge, so k_ack = C(R0, m_ack) rises and slot 1 is acknowledged with no edge
+    of its own. A load would capture the host's DOADO.
+  - The same window breaks MREQ (20 firings: h_req's fall drops m_req, then R0 arrives and m_req rises while m_ack is
+    high), and then SEL / OWN / TWO.
+  - Today's port fails your obligation too, in two ways:
+    - The same window gives MREQ (20 firings: `hq- rq1+ R0+ hqp- mreq- R0w+ mreq+` with mack high).
+    - On the host side, a host request right after a kernel access, while uhphase still sees the old m_ack, gets
+      h_ack with no edge (ACK, 28 firings: `... mack- hq+ hqh+ hph+ hack+`).
+- **The obligation that works** is per pin, both ways: a kernel claim only after m_ack is 0 at uportdone's I1. "Wait
+  for h_ack's fall" gives that when m_ack's two branches act as one wire (MFORK). A host request only after k_ack and
+  m_ack are 0.
+  - On the bench the hand-over goes through the host sequencer's flop (h_ack -> `$auto$ff.cc...slice$10664/D` on pd1),
+    a loop of many ns.
+  - MFORK's skew on pd1 at meas: m_ack (uackj) -> uhphase A1 343 ps, -> uportdone A2 516 ps. Formal did not time the
+    loop it races.
+  - Suggested monitor (cells/gls/ps/gen_memport_mon.py checks only request overlap): R0 never rises at uportdone.I0
+    while its I1 is high, and h_req never rises at uhphase.I0 while k_ack is high.
+- **(2) A0 = k_ack is a four-phase acknowledge of R0:** P2 holds in every draft run listed, including your obligation.
+  k_ack = ~rst & C(R0, m_ack) can rise only with R0 = 1 and fall only with R0 = 0.
+- **(4) O5 / O6 hazard-free:** HZ holds in the draft's clean runs (full; ack with MFORK + HQ). It rests on the Kleene LUT
+  assumption and on FB, as every bd_c2 does. Without FB or HP it fails.
+- **The draft against today.**
+  - At rest (full), the draft needs neither of today's host-side forks. Today without HQ raises a kernel A0 during a
+    host access, a race the draft removes (k_ack needs R0).
+  - Under `ack` the draft trades today's MHH for MFORK; both need HQ.
+  - pda gains nothing over the draft (it needs today's set).
+  - So: keep the draft, state the obligation per pin, and add the monitor.
+- **(3) On portlap's pd1 route** (test_memory_12 s1 x2, BDC_MEM_PORTDONE=1, nextpnr.sdf 3432e17f, npnr_a18
+  8eb763d9512916cd):
+  - Tool: `portdone_route.py`, output `portdone_route_tm12_s1_pd1.out`, on formal's xray_delay + corner_sdf corners
+    FAST_MIN / meas 0.2305 / SLOW_MAX.
+  - Guarded = path x GUARD_LO, minus the requirement.
+
+  | order | umem0 | umem1 | at FAST_MIN, guarded |
+  |---|---|---|---|
+  | ram_clk high (ubuf -> DCO line rise -> uackj -> k_ack -> its feedback -> m_req fall -> DSETUP fall -> ubuf) | >= 4158 / 5875 / 11627 ps | >= 4423 / 6172 / 12026 | +1922 / +2127 against the 1288 ps proxy |
+  | ram_clk low (ubuf fall -> DCO fall -> uackj -> k_ack fall -> arbiter q -> next R0 -> m_req rise -> DSETUP rise -> ubuf) | >= 4013 / 5616 / 10977 | >= 3815 / 5340 / 10445 | +1810 / +1657 |
+  | hold, thinnest of 22 checked RAM pins (SDF HOLD 667 ps) | DIADI7 +845 | DIADI11 **+575** | |
+  | next DOADO after a station's done (earliest walks) | >= 5247-5376 / 7460-7673 / 14857-15348 | >= 5381-5510 / 7643-7856 / 15204-15695 | |
+
+  - **The 1288 ps is a proxy, not a datasheet number.** DS187 v1.21 Table 65 has no BRAM minimum pulse width. 1288
+    ps is half the period of F_MAX_BRAM_WF_NC (388.20 MHz at -1), and prjxray's BRAM_L.sdf has no WIDTH / PERIOD.
+    Take the margins as "the clock is about 3x longer than the fastest the RAM is specified to run", not as a checked
+    minimum.
+  - CAPTURE against the next DOADO: test_memory_12 has 4 stores and no load, so the load side (ucapen's arc against
+    done -> next DOADO >= 5.2 ns at FAST_MIN) is not on this route.
+  - One route, one seed; not GLS.
+- **Not covered:**
+  - Everything here is untrusted Python search plus route arithmetic. No Lean.
+  - The arbiter is trusted.
+  - Only the root: a subtree is modelled as a four-phase client.
+  - Runt pulses beyond the Kleene assumption.
+  - Q6's skew inside the LUT.
+  - The loop that MFORK races.
+  - The full patched flow on prime and if_loop_3: status, EQUIVALENT, every audit, GLS and draws. Formal stopped
+    its 8 rebuilds after round 2.
+  - The board.
+
 ## A104. On call 12-22 (your asks of 03:48 and 04:0x UTC). M3: a tree chain L..L S with TOKLINK and OPLINK is sound on one port under no read-after-write across iterations (Lean). The condition bdc must check itself is that no load follows a store in the block. M2: sound with two conditions, both checked on test_memory_12. Prime's rule E row is A103's shape, the same condition carries over, and it holds on all 4 shipped seeds (uhold race +536 to +2338 ps guarded). Q5: no, and A103's LUT3 suggestion was wrong; a different uhold change would make both rows false by construction
 - **Problem, plainly.**
   - Q1-Q3 (valslow M3 / M2): when bdc latches a tree port's program-order token and links the store's operands, which
@@ -157,6 +390,10 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
     the request then needs is not stated here.
   - **So:** prime's rule E row from n46 is false on all 4 shipped seeds by A103's condition, given those two
     margins. That rests on untrusted route arithmetic and A103's interleaving model; nothing here is Lean.
+  - **Corrected in A105 (Q7):** A104 looked only at rule E's rows from n46. Rule A'j's row for ucmpi4 (CA_JOINAWARE)
+    launches at the same node and crosses the same ack into uhold. The argument above covers that row too. But
+    divack.patch's cut is not installed in A'j's walk (walk_floor), so on the patched routes that row binds UCMPI4
+    once E's row is cut. See A105.
 
 ### Q5: the LUT3 uhold `joined | z_ack | z_req` does NOT make either row false by construction; A103's suggestion was wrong
 - **Why A103 was wrong.** The divider's udly is `bd_delay_gated(.a(either), .gate(joined))` (cells/rtl/bd_latch.v),

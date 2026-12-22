@@ -1,0 +1,50 @@
+diff --git a/research/tools/corner_audit.py b/research/tools/corner_audit.py
+index 1af10efcc6..01d999224b 100644
+--- a/research/tools/corner_audit.py
++++ b/research/tools/corner_audit.py
+@@ -520,6 +520,33 @@ def install_ackcut(T, skew, sdf, tlog):
+     def walk(we, stops, binc, feed, launch, longest, *a, **k):
+         m = RE_CNODE.match(launch) if (longest and isinstance(launch, str)) else None
+         if m:
++            ecut = _ecut(we, stops, launch, m)
++            if ecut is not None:
++                return raw(ecut, stops, binc, feed, launch, longest, *a, **k)
++        return inner(we, stops, binc, feed, launch, longest, *a, **k)
++
++    # formal A105 Q7 (scratch, not research's code): the same cut in walk_floor, which rule_a_joined (A'j) calls and
++    # which goes to skew._WALKC / its own loop, never through skew.walk.  _resume dropped on a cut walk (levels of
++    # the uncut graph).
++    global walk_floor
++    wf_inner = getattr(walk_floor, "_ackcut_inner", walk_floor)
++
++    def wf(sk, we, stops, binc, feed, launch, longest, *a, **k):
++        m = RE_CNODE.match(launch) if (longest and isinstance(launch, str)) else None
++        if m:
++            ecut = _ecut(we, stops, launch, m)
++            if ecut is not None:
++                k.pop("_resume", None)
++                if os.environ.get("CA_DEBUG_FOREIGN"):
++                    with open(os.environ["CA_DEBUG_FOREIGN"], "a") as dbg:
++                        print("ACKCUT-walk_floor at %s" % launch, file=dbg)
++                return wf_inner(sk, ecut, stops, binc, feed, launch, longest, *a, **k)
++        return wf_inner(sk, we, stops, binc, feed, launch, longest, *a, **k)
++    wf._ackcut_inner = wf_inner
++    walk_floor = wf
++
++    def _ecut(we, stops, launch, m):
++        if True:
+             key = (id(we), launch)
+             if key not in cache:
+                 bk = cache.get(("back", id(we)))
+@@ -539,10 +566,7 @@ def install_ackcut(T, skew, sdf, tlog):
+                 if os.environ.get("CA_DEBUG_FOREIGN"):
+                     with open(os.environ["CA_DEBUG_FOREIGN"], "a") as dbg:
+                         print("ACKCUT-walk at %s: %s" % (launch, why), file=dbg)
+-            ecut = cache[key][0]
+-            if ecut is not None:
+-                return raw(ecut, stops, binc, feed, launch, longest, *a, **k)
+-        return inner(we, stops, binc, feed, launch, longest, *a, **k)
++            return cache[key][0]
+     walk._ackcut_inner = inner
+     skew.walk = walk
+ 
