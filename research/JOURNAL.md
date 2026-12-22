@@ -22220,3 +22220,36 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - Process note: a ONCALL text written through an unquoted heredoc ran its markdown code spans as commands. One was
   `env`. The file was restored from git before any commit. Grep for variable names (not values) found nothing in what
   was committed. Notes are now written through quoted heredocs only.
+
+### progress 23:17 (ffm2 done: edn_fir's 1.049 was a P read on two different loop levels; v2 + A/B draft held for the switch)
+- Helper ffm2 finished. Its text is at research/data/ffmem/v2/ (README, ffm2.patch md5 8d4a85d3, the A/B body and tasks, the
+  emission diff, the start test). The request is kept as ffm2_ab_request.DRAFT.sh and is NOT filed.
+- Diagnosis of ffm_ab2's edn_fir 1.049, from the farm results checked against firffm's rebuilds (bench-inclusive):
+  - s1 1.079 and s4 1.062: the arm's u4 search built the fastest route of either arm (0.884 / 0.784 of v30's ship at
+    meas). auto_size.sh refused it, because its P was one OUTER trip (886707 ps) set against it0's one INNER trip
+    (26796 ps), so x2 shipped. The fast fall did not slow anything; the comparison did. pmarker.patch (designed, not yet
+    run) fixes the comparison, and both v2 arms are built with it.
+  - s2 1.002: both arms hit the same refusal.
+  - s3 1.053: the greedy search took one fewer step (stopped at -269 ps, against v30's -469 ps). One seed, inside the
+    routing scatter.
+  - On the same form and structure, the arms are level (x2 0.996, u4 it0 P 0.991). The bench is ~0.1 % of edn_fir's
+    calls.
+- v2 = ffm + a checked premise (_ff_station_premise: each RAM station claims with p_req = joined & ~done and releases
+  through hold). Otherwise AUTO keeps the full fall, and an explicit BDC_LINK_FASTFALL=1 is refused.
+  - bdc/test_mem_fastfall.py has 5 tests: 5 fail on HEAD, 2 fail on v1, all pass on v2. The bdc suite: 131 passed.
+  - Emission over 241 inputs: identical to v1 rebased on all 241. 76 change against HEAD, exactly the inputs with a
+    memory port.
+- ffm2_ab design: 10 kernels x seeds 1-8 x {arm, same-checkout ctl} = 160 tasks. 8 seeds because ffm_ab2's per-seed
+  scatter of 4.35 % gives a no-effect change a ~9 % chance per kernel of failing 1.03 at 4 seeds, and ~3 % at 8. The
+  figure is the kernel-window ratio at ship (owner 22:34 / 22:38). The prediction is edn_fir 0.92 (0.85-1.00), the
+  others ~1.00. The README says the prediction was restated after the start test's arm result was seen.
+  - Held until the switch, kwin's field and pmarker are in the checkout. Re-run the emission check for the 9 carried
+    kernels at the filing HEAD.
+  - Joins the held batch: fofall_a1/a2, divack3_ab, pm_ab, sc/bp/sm_u8s1, ffm2_ab.
+- Not shown: any v2 A/B result (one seed of one kernel was run, as a body check); the premise check is textual, not a
+  proof; no static, edge or board figure.
+- Helper slot: dynbuf takes ffm2's place, with the owner's 22:44 item (Dynamatic's timing-driven buffering, target CP
+  swept on a sample chosen by kind before results, static period x cycles). Still 14 helpers.
+- racefind_v1 left the waiting queue at 23:15.
+- Usage: 9 % at 23:17 (6 % at 22:45). The bar has moved ~4.4 points an hour since 21:41, against ~3.4 for 90 % at the
+  reset. I add no helpers beyond replacements.
