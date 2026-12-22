@@ -4,6 +4,18 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **23:18 UTC 12-22: review findings (PROGRAM 23:18) folded into the C++ plan; the plan holds, with these changes:**
+  - **M1:** the API gives all four prjxray values per arc (FAST/SLOW x MIN/MAX), and can compute kernel nets only
+    (bridge_i.udut). The Python recomputes the whole design every round, ~70 % harness.
+  - **M2-M4:** each arc stores the four values, and each walk picks its weight set by side and corner. Today's bands
+    (CA_CELL_BAND m36, chains at 0.20) are one configuration, so the port can match the kept rounds. Research's 22:47
+    corner sign-off (late at MAX vs early at MIN, at each corner) is the other, and the target. m36 and
+    CA_PAD_STALL_PS are not carried over silently.
+  - **No silent passes:** a stage or row that cannot be evaluated is an explicit row or NOT CLEAN.
+  - **Rule J gates**, in M3, with A0's rise and a station's stale acknowledge as rows.
+  - **M6:** skipped races and race_mc / kappa failures become rows. The MC becomes a diagnostic; the min / max check
+    decides.
+  - Both helpers were told. No reply to afpga needed: none of this changes the plan's order.
 - **23:15 UTC 12-22: C++ rule: the algorithm map is done (npnr/data/rulec/ALGO.md); M2 started.**
   - The map: a round is 2 bands x (base audit + one audit per line + verify loop).
     - On countloop r1, CPU is 8 % base, 45 % sensitivity, 46 % verifies.
