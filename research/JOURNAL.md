@@ -21329,3 +21329,23 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   kept; every other file is identical. The full held chain applies at HEAD in order.
 - Still to settle before the switch: the bar (gensuite_a running; gsx preparing gensuite_x; gendyn_a/v not yet filed).
 - Running (5): prefetch, fofall, trace38, gsx, retime.
+
+### progress 13:46 (gendyn_a / gendyn_v FILED: the Dynamatic side of the generator's bar, 151 + 75 routes; earlystop + dynroute helpers launched)
+- Filed now so they run through a possible stop at the usage limit (PROGRAM: file long farm work before 17:00).
+  They will wait until gensuite_a drains under the 250-task account limit.
+- Body: suite/dyn/dg_task.sh. Every reference row is compared (verdict columns 1-12, the row set, edge.txt, flip.judge).
+  At EDGE and FIRST_FAIL it runs a fresh vvp: run.log, judge and memory dumps compared byte for byte, plus a 3 us
+  net-trace window.
+- Checked before filing: since the helper's local runs (23 SAME, 1 NO-CHECK as predicted), the Dynamatic-side
+  tools (research/tools/dyn38, dyn38c, cells/gls, gen/flow, validation/dyn) are unchanged. The generator equals the
+  tested tree; gen_x7 changed only our side's mkref.py and its own scripts.
+- gsx still checks dg_task.sh for audit's 4a-4c weaknesses. If it finds one, the affected routes are re-run under a v2.
+- Launched:
+  - earlystop: PROGRAM item 4, stop a GLS run at its first failing batch or call, on the held switch chain. It first
+    decides, from the code, whether any reader uses a failing run's lines; then SAME on real rungs (incl. quadrec s4's
+    d7 HANG) with a negative control.
+  - dynroute: why the farm's Dynamatic rebuilds of fold64 x4 s2-s4 did not match the local ones (route-differs, 3 of
+    3), and whether it can touch any other Dynamatic row.
+  Both report by 17:30.
+- Running (7): prefetch, fofall, trace38, gsx, retime, earlystop, dynroute. Usage 84 % at ~13:20, behind the 17:00
+  target.
