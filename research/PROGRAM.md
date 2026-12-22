@@ -53,6 +53,17 @@ how fast a path is allowed to be.** Delays and clock periods come from static ti
   - **Corner and margin:** the measured band is one board's calibration, and the 8.5 % guardband covers about the median
     of the measured scatter, not a worst case. Matching the margin keeps the RATIO fair, but neither side is shown
     safe across dies by it. Keep the SLOW_MAX column as the conservative figure, and say so in the table.
+- **Two more, from the same principle** (afpga session, 22:50):
+  - **Give Dynamatic its best clock.** run38.sh builds Dynamatic with on-merges buffering, which does not target a clock
+    period. Once its figure is a static period, that period is exactly what Dynamatic's timing-driven buffering
+    (fpga20 / fpl22 with a target CP; the MILP runs on the CBC we have) is built to lower. Build Dynamatic with its
+    timing-driven buffering, sweep the target CP per kernel, and take its best static period x cycles. Do it on a
+    sample of kernels first to see how much it moves. This can make our ratio worse; it is still the fair figure.
+  - **Call audit for an assumption sweep** of the whole measurement and safety chain. List every place where a SAMPLE
+    decides something shipped or a published figure: test inputs, random delay draws (the GLS judge's draw:K, race_mc's
+    Monte Carlo over the delay model), one seed, one die. Also list every place two unlike things are compared. For
+    each, say what bounds it, or that nothing does. Edges and the bench's 36 ns were two such places; find the rest.
+    Report to the owner through REPORT.md.
 
 ## Owner, 2026-12-22 22:34 UTC: kernel-only time is THE measure (M5 / M11 answered)
 
