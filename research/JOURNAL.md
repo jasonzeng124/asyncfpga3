@@ -20715,3 +20715,12 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   The pd1 route margins at FAST_MIN against a 1288 ps proxy (not a datasheet number) are +1.7..+2.1 ns. The thinnest
   hold is DIADI11 +575 ps. One route, not GLS. portdone stays a draft. It is not filed, and it needs the per-pin
   obligation and the monitor first.
+
+### progress 06:25 (ffm_ab2 at 40 / 85: 34 arm tasks are PASS / EQUIVALENT / clean, none lost; the 6 ctl tasks back all REPRODUCE v30's record; per-kernel geomeans 0.972-1.024, none above 1.03)
+- fill 0.994, gather 0.972, if_convert 1.010, if_loop_1 0.982, image_resize 0.993 (2 seeds), memsum 1.006,
+  test_memory_10 1.000, test_memory_12 1.024, test_memory_18 0.994. Spread within a kernel's seeds: 0.90-1.08.
+  This looks like routing scatter, with no gain visible so far. No decision until the whole request is in
+  (ab_judge.py ffm_ab2).
+- Farm: gensuite_b / c, val_dyn_pr and dynedge38_u8ru / u4bc are submitted. gensuite_a / v are waiting on the
+  300-core ceiling. ruleval_v3 / v8 and racefind_v1 are waiting on the 250-task limit. M3 lands once gensuite_v
+  is submitted.
