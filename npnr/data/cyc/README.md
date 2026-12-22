@@ -309,3 +309,15 @@ Keep, per pair, the route whose P (p_corner worst, which nextpnr's cycle step al
   5. An orphaned keeper.
   - They are fixed as variant sel2 (helper), and np_sel / np_self will use sel2.
   - np_build_sel (filed before the review) is left to run; tc/sel stays unused.
+
+## np_cwp final, the placebo (07:02 UTC 12-22; score_cwp.txt)
+- **The placebo arm:** latency **1.002** over 48 (22 faster / 22 slower / 4 even), P 1.003, all EQUIVALENT.
+- **Matched with np_cw (46 tasks):**
+  - Alone: cw 0.994, pl 1.001; cw/pl **0.993 +- 0.007** (se).
+  - Keeping the lower-P route: cw 0.977, pl 0.984; cw/pl **0.992 +- 0.004**.
+  - countloop: cw 0.976 / 0.930 / 0.929, pl 1.015 / 0.963 / 1.005.
+- **Prediction** "the placebo within 1 % of np_cw's": held, 0.9 % apart.
+- **Reading:**
+  - Alone, the cycle's nets are barely better than random non-critical nets, and neither moves the suite.
+  - As the second draw in a selection, the cycle-weighted re-place beats the random draw by 0.8 % at ~2 se. That
+    matches its margin over a fresh seed (0.976 vs 0.983). So the selecting pass keeps the cycle weights.
