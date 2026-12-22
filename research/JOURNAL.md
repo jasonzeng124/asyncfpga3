@@ -21134,3 +21134,25 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   kind, the mechanism (MEASURED vs HYPOTHESIS), the change with an ESTIMATE, and which other kernels share it, by scan.
   Report by 16:30.
 - Usage 80 % at 11:55 UTC, under the steer's pace to 17:00; 8 helpers running.
+
+### progress 12:09 (exitmerge done: binary_search's exit merge, frontend step 4h; local pilot 0.783 of v30 on s1; loopexit_ab FILED; formal asked)
+- research/data/exitmerge (fe_exitmerge.patch: bdc/fe_exitmerge.py + frontend step 4h, opt-in only while a candidate).
+  - The rewrite: a two-block loop whose latch holds only the induction add and its bound test moves both into the
+    header and branches once per trip; the exits are told apart after the loop.
+  - Scan of 125 kernels: binary_search and ns_search change; 123 are byte-identical. while_loop_3 has no early exit.
+    Refused near misses are listed in earlyexit.txt.
+  - IR differential against the C: 0 mismatches (binary_search, ns_search, 7 scratch kernels, composed with ifconv and
+    with prefetch). Both mutants (wrong exit, wrong next i) are caught.
+  - bdc RTL: binary_search 7/7 + 12/12 extreme, ns_search 13/13 + 10/10; the mutants FAIL.
+- Local pilot, binary_search s1 through em_ab.sh as the farm runs it (nextpnr 8eb763d9512916cd): PASS 4/4, rule clean,
+  EQUIVALENT. lat_call_sum_ns 12720 vs v30's pinned tripcut_a/1 16242 = **0.783**, below the PREDICTION (0.88,
+  0.80-0.95, written before the pilot; the denominator was amended before any result, disclosed). P 27672 -> 22062 ps,
+  LUTs 1748 -> 1943.
+  - GLS of both s1 routes (meas corner): loop-1 trip 27.16 -> 21.51 ns, loop 2 28.83 -> 22.72. The latch's compare and
+    second steer, and loop 2's invariant steer ack, left the cycle. About 1 ns is this route's sizing, not the step.
+  - ONE seed; ns_search not built.
+- FILED research/cluster/requests/loopexit_ab.sh (prepared as em_ab): 16 tasks, binary_search s1-4 and ns_search s1-4,
+  each with its same-checkout ctl; cores 2, 16G, 720. Named to sort after gensuite_a, which waits on cores in file-name
+  order. PREDICTION and decision rule: README (binary_search 0.88, ns_search 0.94).
+- Formal asked (research/ONCALL/formal.md, top): soundness of step 4h, its poison case (T's add/icmp now run on the
+  trip that leaves by the break), bdc's assumptions about exit steers, and composition with 4g.
