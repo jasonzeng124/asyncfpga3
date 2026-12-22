@@ -20918,3 +20918,5 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - Totals so far: b 9 SAME + 1 NO-CHECK; v 55 + 5; c 18 SAME + 4 NO-CHECK + 1 DIFFERS at 23 / 38. gen_x7 has the
   DIFFERS (fold64 s1 d6_m0). gensuite_a (89) is still waiting for cores. gensuite_x will rerun the NO-CHECK routes
   once gen_s6 lands.
+
+### progress 10:10 (audit T268 started on the 09:10 call, INTERIM: Q5 val_dyn_pr2's resume CONFIRMED as a process; the edges themselves unverified until it lands)
