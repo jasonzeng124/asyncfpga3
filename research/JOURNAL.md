@@ -21942,3 +21942,9 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   passed its checks.
 - Batch to file once gendyn_a2 / v are submitted, and before the x8 landing: fofall_a1 / a2, divack3_ab, pm_ab, and
   sc / bp / sm_u8s1.
+
+### progress 20:33
+- val_dyn_pr2 done. prime s3 stopped again at the 690-min limit (NO-RESULT) with 56 sweep rows saved. META 2 fails at
+  6695 / 6720 ps; 6745-6880 pass META 0 / 1. **FILED val_dyn_pr4** (array=36, the fourth start, resumes those rows).
+- Prime's Dynamatic side: s1 6700 and s4 5875 are OK; s3 is in pr4; s2 is in pr3 (pending since 17:19).
+- The held-out table and the join wait for them. Neither blocks the x8 landing or v32.
