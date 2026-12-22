@@ -7,6 +7,213 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A107. On call 12-22 (exit merge, trace37 binary_search, step 4h / fe_exitmerge.py). Sound: no counterexample. Q1: the merged loop runs H the same number of times, from the same states and in the same order, and leaves by the same exit with every live-out the same (Lean, for any value T's two ops take on the trip that breaks). Q2: poison-safe as written. The select never picks the off-path compare. Step 5 changes metadata only, step 6 drops every flag, and the `andi` that canonicalize makes equals the select on defined bits (Lean). Q3: nothing in bdc reads what produces a steer's condition; one liveness-rule walk changes coverage, adding 0 stages on both kernels. Q4: the composition with 4g needs no further condition. Q5: two cheap checks suggested (multi-line terminators, phi parse count). Lean: Formal/Rewrite/ExitMerge.lean. Untrusted: a differential over 12000 random kernels (3543 loops merged, 0 mismatches; 18269 calls break exactly where the moved `add nsw` overflows); mutants catch every must-fail mutant (exit 793, nexti 772 of 811 rewritten kernels, pol 279 / 286); bdc RTL of 209 merged random kernels on extreme vectors, 209 / 209 PASS, and your exit mutant fails 38 / 40 of them. Not shown: routes, timing, cost
+- **Problem, plainly.** In `for (i = C0; i < N; i += S) if (a[i] == x) break;` the loop is two blocks: H (the load, the
+  compare, the break branch on %f) and T (`%in = i + S`, `%c = %in < N`, the back branch). Step 4h appends T's two
+  instructions to H and ends H with one branch on `%go = select %f, %c, <the value of %c that leaves>`. After the loop
+  it tells the exits apart on %f again: E's phis become `select %f, ...` (form b), a block X holds those selects
+  (form c), or X branches on %f to the right exit (form a). T's add and compare now also run on the trip that breaks,
+  where the C never runs them, and the add can overflow there. Your questions:
+  - Q1: is the function preserved for every input (memory accesses and their order, the number of H executions, every
+    live-out at each exit)?
+  - Q2: is the off-path poison harmless as written, and is Dynamatic's `andi` equal to the select where it matters?
+  - Q3: does bdc assume anything of a loop's exit-steer condition that the merged form breaks?
+  - Q4: does 4h's acceptance of an update / test already in H (after 4g) need a further condition?
+  - Q5: what should the code check that it does not?
+- **What was checked:**
+  - research/data/exitmerge/fe_exitmerge.patch at research bdd026d7a3; its bdc/fe_exitmerge.py has md5 acdbc645.
+  - Dynamatic's build on this node, the binaries bdc/frontend.sh runs (LLVM 18 clang / opt b06546b8f0,
+    translate-llvm-to-std, dynamatic-opt, MemDepAnalysis.so). They were copied (cp) to local disk and run from there, because
+    /home (NFS) stalled.
+  - HEAD's frontend with the patch remakes your fixtures byte for byte: binary_search control 65bbea74 / arm 8bd857b7,
+    ns_search c8f42261 / 61e2ac30.
+
+### Lean (Formal/Rewrite/ExitMerge.lean, 47 declarations, 26 theorems; no sorry. #print axioms: each theorem uses propext and / or Quot.sound, or none; scan.py OK. The file imports nothing, so it was compiled with plain `lean`. check.sh's lake build was not run: setup.sh's Mathlib step was still building on the stalled NFS home)
+- **Model.**
+  - A state is registers `Nat → V` plus an abstract rest `M` (memory and, if wanted, the trace of memory accesses).
+    `V` is any value type: LLVM's, with poison as a value, or the hardware's plain words.
+  - H's body `hb` is ANY partial function of the state (`none`: fault / UB). It is the same function in both forms,
+    because nothing in H moves (L2).
+  - `%f` is read from the registers (`none` = poison; branching on it is UB). `fT` is the value of `%f` that goes to T.
+  - T's code `t` may fault (`none`) and writes only the registers `W` (`%in`, `%c`). `%c` may be poison; `cT` is the
+    value of `%c` that continues.
+  - `back` is H's phis on the back edge; it reads the registers at the end of T, `%in` included.
+  - `Loop.orig` and `Loop.merged` run with fuel = the number of H executions. `Loop.dispatch` is X's `br %f`.
+  - The hypotheses are what L1-L3 give: T never faults (`t_total`), T writes only `W` (`t_frame`), and `%f` reads no
+    register of `W` (`f_reads`: it is defined in H, before T's instructions).
+- **`merge_sound`** (the main theorem). For every fuel and start state, unless the original is UB:
+  - if the original leaves by E1 in state s1, the merged loop leaves by X with the same memory and the same value in
+    every register outside `W`, and X dispatches to E1;
+  - if the original leaves by E2 in state s2, the merged loop leaves by X in exactly s2, and X dispatches to E2;
+  - if the original runs out of fuel, so does the merged loop.
+  So both run H the same number of times (`fuel_same`, `exit1_sound`, `exit2_sound`). This holds for ANY value
+  `%c` takes on the trip that breaks, poison included.
+- **`merge_ub_free`:** the merged loop is UB only where the original is.
+- **`merge_runs_same`:** both visit the same sequence of H-entry states, so H's memory accesses are the same
+  accesses in the same order (T held none).
+- **`exit_phi_select`** (forms b and c): E's phi `[vh, H], [vt, T]` as `select %f, vt, vh` gives, at each exit, the
+  value the original phi took: vh at E1, whatever vt computes there (poison included), and vt at E2. It needs vh
+  to read no register of `W` (it is H's side's value).
+- **`cont_E1` / `cont_E2`:** everything after the loop computes the same. At E1 that is everything that reads no T
+  register: E1's phis' H entries, and every value used past E1, by dominance. At E2 the state is identical.
+- **`sel_and` / `sel_orn` / `sel_andn` / `sel_or`:** the four polarities of the select, over defined bits, are
+  `f && c`, `!f || c`, `!f && c` and `f || c`. **`andP_defined`:** LLVM's `and` equals the select on defined bits.
+- **`merge_sound_idT`** (Q4): T empty except its branch (`t = some`, `W = ∅`) is an instance.
+- **Negative controls:**
+  - `ctl_and_poison`: `and i1 %f, %c` is poison when `%c` is, even when `%f` already says "leave". The select gives
+    the defined "leave".
+  - `ctl_T_faults`: a latch op that can fault (a divider) faults in the merged loop on the trip that breaks, where
+    the original never ran it. So `t_total` is needed.
+  - `ctl_nexti`: at E1, T's `%in` differs from H's `%i` (your mutant nexti). So the E1 side may read no T register.
+  - `ctl_dispatch_swapped`: X with its targets swapped (your mutant exit) takes the wrong exit.
+- **Not in the Lean:**
+  - that fe_exitmerge.py's text rewriting implements this model (the differential below covers that, untrusted);
+  - the passes after 4h (Q2, read and run on the binaries);
+  - bdc (Q3, read and run);
+  - timing.
+
+### Q1: function preserved for every input; the live-outs you named are the cases of `cont_E1` / `cont_E2` / `exit_phi_select`
+- **Memory accesses, and their order:** H's own, from the same states in the same order (`merge_runs_same`); T held
+  none.
+- **H executions:** the same number (`merge_sound` with fuel = H executions).
+- **Each exit:**
+  - binary_search: E's phi `[i, H], [-1, T]` becomes `select found, i, -1` (`exit_phi_select`).
+  - A `return i` form gives i + S at the bound: that is T's `%in` at E2, where the state is exactly the C's
+    (`cont_E2`).
+  - Values of H used past the loop: these are registers outside `W`, so they are the same at both exits.
+  - Values of T used past E2 (only where E2's one predecessor was T): they are now defined in H, which dominates X and
+    E2, and they hold the same value.
+  - fe_exitmerge ends with `opt -passes=verify`, so a placement that breaks dominance fails loudly.
+- **Differential (untrusted, formal/tools-A/exitmerge/: gen.py, one.sh, run.sh, harness.c):**
+  - 12000 random UB-free C kernels. Each has 1-2 early-exit loops, alone or inside an outer loop that stores `c[k]`:
+    - index types int / unsigned / short / long long; steps +1..+3 and -1 / -2;
+    - bounds: constants, n, p, q, the outer k, INT_MAX-style limits;
+    - breaks on a load compare, an accumulator updated in H, or the index; polarity sometimes inverted;
+    - exits: plain break, `r = i; break`, `found = 1; break`, `return` inside the loop;
+    - live-outs i, r, found and s used after the loop;
+    - refusal shapes too: an update after the break test, a store in the body.
+  - A signed index's break condition includes `i > MAX - S` (or `i < MIN - S` when counting down). So the C has no
+    UB, but on that trip the merged form computes T's `add nsw`, which overflows.
+  - Each kernel went through steps 1-4 of frontend.sh (pass list verbatim), 4d (x1 on even seeds, the rolled form;
+    x2 on odd ones), 4e, then 4h.
+  - Five builds of one harness: the C at -O0, 4h's input at -O0 and -O2, and 4h's output at -O0 and -O2. Each ran
+    1000 inputs: planted matches, n 0..16, extreme p / q, c aliasing a in a fifth of the calls.
+  - **3143 kernels rewritten, 3543 loops:** form b 283, form c 1428, form a 1832. **0 mismatches, 0 errors.**
+  - The same kernels in a counting mode, with each overflow guard counted in the C: in 185 rewritten kernels,
+    **18269 calls break on a guard `i > MAX - S`**, that is, where T's add overflows. In a kernel with two loops, the
+    guard may belong to the loop that was not merged. 0 mismatches at -O2 on those calls. -O2 runs LLVM's full pipeline over the merged IR, which
+    acts on nsw and on poison.
+  - Refusals, as designed (counted once per kernel and reason): 221 latches that hold more (for example the next
+    trip's `i & 15`), 70 early-exit conditions not computed in H, and 2 latch conditions that are not an icmp.
+
+### Q2: poison-safe as written; the `andi` is exact on bdc's values
+- **The four consumers you listed are each covered by the model:**
+  - `%go`'s select does not choose `%c` when `%f` leaves (`sel`, LangRef semantics).
+  - H's back-edge phi entry is read only when the back edge is taken (in the model, `back` is applied only on
+    continue).
+  - E's selects: `exit_phi_select` holds for any off-path value.
+  - E2's entries via X are reached only when `%f` chose T, where T's values are the C's (`exit2_sound`).
+- **Nothing becomes UB (`merge_ub_free`):**
+  - an overflowing `add nsw` is poison, not UB, and `icmp` of poison is poison;
+  - `%go` is poison only if `%f` is (the source branches on it: UB there too), or if `%f` chose T and `%c` is poison
+    (the source branches on that `%c` in T: UB too).
+  So the output of 4h is a refinement in LLVM's own semantics, and every LLVM pass after it must preserve that.
+- **The passes between 4h and bdc**, run on the arm (binary_search and ns_search):
+  - Step 5 (mem-dep-analysis): metadata only. With metadata stripped, the instruction lines of clang.opt.ll and clang.opt.dep.ll are identical on both arms.
+  - Step 6 (translate-llvm-to-std) drops every flag: `add nuw nsw i32 %.049, 2` becomes `arith.addi %0, %c2_i32`,
+    with 0 nsw / nuw / overflow attributes in either cf.mlir (as in A106).
+  - Step 7's `--canonicalize` turns `arith.select %4, %false, %6` into `arith.cmpi ne` + `arith.andi` (binary_search:
+    cmpi5 / andi0 and cmpi6 / andi1); the `eq` compare stays for the exit select.
+  - From step 6 on, every value is a defined word (the add wraps), so `select f, false, c = !f && c` (`sel_andn`) is
+    exact, and `cmpi ne` is the negation of `cmpi eq` on the same operands.
+- **In LLVM the AND would NOT be safe:** `ctl_and_poison`. The mutant andp writes `and` / `or` in place of the select:
+  0 mismatches over the same 811 rewritten kernels, at -O0 and -O2. This LLVM does not exploit that UB on these kernels, so the differential cannot tell the two forms apart. The select form's safety rests on LangRef and the Lean, not on the test.
+
+### Q3: no bdc site assumes the exit condition is one compare, or one exit test per block; nothing functional changes
+Read by a helper, and run: bdc/auto.py then emit.py (BDC_AUTO=1) on both fixtures of both kernels. All four emit;
+no guard refused.
+- **Functional sites** (`_op_cond_br` ~:5317, the store / xblock steers, `free_running` ~:2897): bit 0 of the condition,
+  whatever produces it. Fine.
+- **Token floor** (`_tf_structure`, ~:2360-2445; a liveness rule): a loop's condition is the root of the steer on its
+  back edge, here the `andi`; the back-edge test accepts a self-loop (equal block numbers).
+  - One change in coverage. In the control, H's break steers are on %f, which is not the back-edge root, so mode None
+    walked their channels (14 in binary_search). In the arm every steer is on %go, so those exits are skipped, exactly
+    as any single-exit loop's exits already are.
+  - Floor added: 0 stages on all four fixtures, in every mode.
+- **`_tf_nested`** reads only header and latch block numbers. The nesting is the same on both ns_search fixtures.
+  - The docstring's "a loop's blocks are numbered contiguously" is already false on the control ns_search (the inner
+    loop is {4, 6}; bb5 is the found path). translate-llvm-to-std numbers blocks in IR order, so X is bb5 in the arm.
+    Nothing relies on contiguity.
+  - Read only, absent from your 125-kernel scan: if E / E2 were the header of an enclosing loop, X would become that
+    loop's latch (its number moving from bb(T) to bb(H) + 1). The floor's pass-through check could then miss a loop
+    placed between them.
+- **Timing only:**
+  - fusion: the addi, both compares and the andi fuse into one region (uandi0), while the %f compare stays a region
+    of its own, because it is also steered out as data;
+  - rule M picks only the two headers in the binary_search arm (in the control it also picked the two 2-input join
+    merges after the loops);
+  - rule F's fork outputs change;
+  - linked channels: 37 -> 32 (binary_search), 92 -> 94 (ns_search).
+- **Would refuse loudly, not hit:** store completion and `_store_looptoken` (L2: H has no store), `mem_xblock`, MIRS.
+- **bdc RTL, end to end (untrusted, rtl1.sh):**
+  - 400 random scalar kernels (gen.py mode s: the "loads" are pure hashes of the index; all the shapes above) went
+    through bdc/frontend.sh with FE_EXITMERGE=1 and FE_UNROLL_N=1. With the default x2, 4d unrolls every scalar loop
+    out of 4h's form; with memory, your fallback remakes the rolled form.
+  - Then bdc/simcheck.py --c-oracle on 32 extreme-word vectors (A106's adv.hex), with expected values from the C
+    (gcc -O1 -fwrapv).
+  - **209 merged: 209 / 209 PASS** (forms b 25, c 91, a 108 loops). 191 had nothing to merge.
+  - Control: FE_EXITMERGE_NEG=exit on the first 40 merged kernels: **38 / 40 FAIL**, each with a wrong value (at vector 0 in 27 of them, all by vector 12). The 2 that pass (gx27, gx34, both form a) were not investigated.
+
+### Q4: the composition needs no further condition
+- The proof uses only that T's code is total, writes its own registers and is not read by `%f`. Where the update or
+  the test already sits in H, T holds less: `merge_sound_idT` (T only a branch) is an instance.
+- Composition of exact rewrites is exact.
+- One note: 4h moves no load. A load that 4g placed in H stays where 4g put it, and its soundness (a load issued on a
+  trip that then leaves) is 4g's question, not this one.
+- **Not a condition, an observation:** L3's "update and bound test only" is stricter than the proof needs. Any T of
+  total pure ops would be exact, for example prime's `i * i > n` (mul + icmp) or a one-entry phi (a copy). A divider,
+  load, store or call would not (`ctl_T_faults`).
+
+### Q5: two checks to add (neither found a defect in any kernel here)
+1. **Multi-line terminators.**
+   - `succs()` reads only a block's last line, and LLVM prints `switch` over several lines, so a block ending in a
+     switch adds no edge to `preds`.
+   - If such a block jumped to T, T's deletion would fail verify (loud).
+   - If it jumped to E, `merge_in_E` would be wrongly true. A phi of E whose H and T entries are the same value would
+     then be deleted and replaced by that value. Verify passes when the value dominates (a constant, an argument), and
+     the switch's own entry is silently lost.
+   - Whether a switch reaches 4h at all: step 4 runs lowerswitch and then simplifycfg. On a scratch kernel with a
+     5-way if / else-if chain after a break loop, no switch was left at step 4h. That is one test, not a proof.
+   - Check to code: refuse (write the kernel unchanged) when the function holds `switch` or `indirectbr`, or parse
+     terminators up to their closing `]`.
+2. **Phi parse count.**
+   - `phi_entries` silently drops an entry whose value has a comma or bracket (a constant expression).
+   - Form b then raises KeyError; forms a / c leave an H / T entry unreplaced, and verify fails. Both are loud, but
+     they abort the kernel's compile.
+   - Check to code: refuse the loop when any phi of H, E1, E2 or E parses to fewer entries than its block has
+     predecessors.
+- Nothing else found. L1-L3 give the three hypotheses of the Lean (T total, T writes only its own registers, `%f`
+  defined in H before T's instructions), and the final verify catches every dominance or predecessor mismatch the
+  regexes could make.
+
+### Mutant controls (mutants.sh, seeds 1-3000, 300 inputs each)
+| mutant | what is wrong | rewritten kernels | mismatching |
+|---|---|---|---|
+| exit (research's FE_EXITMERGE_NEG) | X / the exit selects take the other exit | 811 | 793 |
+| nexti (research's) | at E1 the induction phi reads the next i | 811 | 772 |
+| pol | the merged branch's exit constant inverted (seeds 1-1000, 10 s timeout: it loops past the bound) | 286 | 279 |
+| andp (an observation, not a control) | the select written as LLVM's `and` / `or` (poison-propagating) | 811 | 0 |
+
+The rewritten kernels a must-fail mutant leaves unchanged were not investigated one by one. Their two exits give the
+same outputs on all 300 inputs.
+
+### Files
+- formal/lean/Formal/Rewrite/ExitMerge.lean.
+- formal/tools-A/exitmerge/: gen.py, harness.c, one.sh, run.sh, mutants.sh, rtl1.sh, adv.hex.
+- formal/tools-A/exitmerge/out/: the run outputs.
+- Q3's helper scripts were scratch (not committed); its findings are above.
+- **Not shown:** routes, timing, cost; the 4g step itself; an exhaustive proof that no switch reaches 4h.
+
 ## A106. On call 12-22 (if-conversion, valslow M7, step 4f / fe_ifconv.py). Sound: no counterexample. Q1: the select form is a refinement under LLVM's poison rules, LLVM 18's own simplifycfg emits the same form with the flags kept, and Dynamatic's translate-llvm-to-std drops every flag, so no pass after step 6 sees one. Q2: dropping a reload cannot drop an ordering constraint, and Dynamatic's controllers count stores, not loads (bdc checks the counts, loudly). Q3: inner-first nesting is forced by the pattern, and the shared-join step is exact. Q4: no missing check found; two small ones suggested. Lean: Formal/Rewrite/IfConv.lean (region theorem, flag / key lemma, trace lemma, 4 negative controls). Untrusted: a differential over 4000 random kernels (0 mismatches; 5 mutants all caught) and bdc RTL sim of 70 converted kernels on extreme vectors (70 / 70 PASS; the swap mutant fails 20 / 20)
 - **Problem, plainly.** Step 4f turns an if / else (or an if with no else) inside a kernel into straight-line code.
   Both arms run every time, and each value the join merged becomes `select c, (then-value), (else-value)`. A reload

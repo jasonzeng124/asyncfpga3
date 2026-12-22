@@ -25,7 +25,7 @@ assert old in s
 open(sys.argv[2], "w").write(s.replace(old, new))
 PY
 cmp -s "$SRC" "$OD/py/pol.py" && { echo "pol mutant not made"; exit 2; }
-for m in exit nexti pol andp; do
+for m in ${MUTS:-exit nexti pol andp}; do
   case $m in
     exit|nexti) FE_EXITMERGE_NEG=$m EXITMERGE=$SRC WORK=/tmp/em/wm_$m "$HERE/run.sh" "$F" "$L" "$T" "$OD/mut_${m}_s$F-${L}_T$T.out" "$J" ;;
     *) EXITMERGE=$OD/py/$m.py WORK=/tmp/em/wm_$m "$HERE/run.sh" "$F" "$L" "$T" "$OD/mut_${m}_s$F-${L}_T$T.out" "$J" ;;

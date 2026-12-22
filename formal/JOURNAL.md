@@ -5026,3 +5026,21 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   -O0 / -O2: 553 rewritten (all three exit forms), 0 mismatches. 12000 x 1000 running, then mutants; bdc RTL of
   random scalar kernels (FE_UNROLL_N=1, else 4d unrolls them out of the form) running: 63 PASS so far, 0 FAIL.
 - Q3 (bdc assumptions): a helper read and ran bdc on both fixtures; nothing functional reads the condition's producer.
+### progress 14:37 -- A107 answered (FOR-RESEARCH.md): exit merge sound, no counterexample; Q5 two checks suggested
+- Lean ExitMerge.lean: 47 declarations, 26 theorems; #print axioms on every theorem: propext / Quot.sound or none;
+  scan.py OK; compiled with plain lean (no imports). check.sh's lake build not run (setup.sh's Mathlib step still
+  building on the stalled NFS home).
+- Differential (out/main_s1-12000_T1000.out): 12000 kernels x 1000 inputs, 3143 rewritten, 3543 loops (b 283 / c 1428 /
+  a 1832), 0 mismatches, 0 errors; 185 rewritten kernels with 18269 calls that break on an overflow guard.
+- Mutants (out/mut_*): exit 793 / 811, nexti 772 / 811, pol 279 / 286 mismatching rewritten kernels; andp (LLVM and / or
+  in place of the select) 0 / 811: this LLVM did not exploit the UB, so the test cannot tell the forms apart (said so).
+- bdc RTL (out/rtl_*): 400 random scalar kernels, FE_UNROLL_N=1 (x2 unrolls them out of the form): 209 merged, 209 PASS;
+  NEG=exit on the first 40 merged: 38 FAIL, 2 PASS (gx27, gx34, form a; not investigated).
+- Q2 facts: step 5 metadata only on both arms (instruction lines equal, metadata stripped); cf.mlir 0 flags; canonicalize
+  makes cmpi ne + andi (binary_search cmpi5 / andi0). Q3 from the helper's read-and-run (scratch, not committed).
+- Q5: switch is printed over several lines and fe_exitmerge's succs() reads only a block's last line; one scratch kernel
+  (swk: 5-way if / else-if after a break loop) had no switch left at 4h (lowerswitch + simplifycfg). Phi parse count.
+- cluster: the I/O stalls were worst while 12+ parallel jobs ran and when the pol mutant's runaway loops dumped core
+  (one.sh now sets ulimit -c 0 and TMO). The Q3 helper's cost is in its own transcript.
+- STATE OF PLAY (2026-12-22T14:37:48Z): the on-call ask of 12-22 12:09 (exit merge) is answered in A107. Nothing
+  of formal's is running. No open ask. Per PROGRAM's on-call rule, the session ends here.

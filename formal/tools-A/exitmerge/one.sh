@@ -6,6 +6,7 @@
 #   SEED status :: the 4h line   (status OK = all five agree on all T inputs; MISMATCH build@input otherwise)
 # Env: DYN (Dynamatic build), BDC (a bdc/ with fe_unroll.py / fe_predicate.py), EXITMERGE (the fe_exitmerge.py under test).
 set -u
+ulimit -c 0
 HERE=$(cd "$(dirname "$0")" && pwd)
 S=$1; T=$2; W=$3/k$S; mkdir -p "$W"; cd "$W" || exit 2
 DYN=${DYN:-/home/afpga/dynamatic}; LB=$DYN/build/llvm-project/bin; CH=$LB/../lib/clang/18/include
@@ -23,7 +24,7 @@ H=$HERE/harness.c
   && "$CL" -O0 -w B.ll "$H" -o b0 2>/dev/null && "$CL" -O2 -w B.ll "$H" -o b2 2>/dev/null || { echo "$S ERR build :: $line"; exit 0; }
 ./ref "$S" "$T" > o.ref; st=OK; mm=""
 for b in a0 a2 b0 b2; do
-  timeout 60 ./$b "$S" "$T" > o.$b
+  timeout ${TMO:-60} ./$b "$S" "$T" > o.$b
   if ! cmp -s o.ref o.$b; then
     n=$(diff <(cat -n o.ref) <(cat -n o.$b) | grep '^<' | head -1 | awk '{print $2}')
     st="MISMATCH" ; mm="$mm $b@$((n-1))"
