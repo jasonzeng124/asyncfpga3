@@ -20466,3 +20466,9 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - Not shown: the 175-route landing check. ruleval_v3 (v3 alone vs old, 175 tasks) waits for the farm's task limit;
   rv8_task.sh (old vs v3 + c, same routes) is committed and gets a local test (task 5, branchloop s1 p8) before any
   request. Cross-round reuse (owner: "incremental across sizer rounds") is rule_inc's, running.
+### progress 04:08 (**PROGRAM steer 04:10 read: about 4 helpers, not 10**; the account would reach 100 % near 11:00 UTC at ~5 points an hour)
+- Running now: 9 (gen_prim's follow-up, gen_suite, gen_s5, rule_inc, gen_flow, divack, memtree, ifconv, portlap), all on
+  briefs due 05:00. Per the steer they finish their current brief; no new helper starts and no finished helper gets a
+  new brief until fewer than 4 run. The local rv8 test (one task, 4 cores) and the quadrec edge continue.
+- The next job (this one ends 05:31) relaunches at most 4 helpers, by priority, from $SHARED/helpers/NAME/BRIEF.txt +
+  REPORT.md STATE.
