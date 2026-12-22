@@ -218,8 +218,11 @@ PASSes with rw=none and the form PASSes with a smaller lat_call_sum_ns, rule-cle
 
 ## RESULT, partial (2026-12-22 00:59 UTC; table/ by assemble_val.sh; flow v30, ours on nextpnr 8eb763d9512916cd, Dynamatic on 6e5d224472232d5d)
 
-**12 of the 13 kernels with a ratio have every row; ns_search has 3 seeds on each side (its s3 edge, val_edge_a1/10, is still
-running); prime has no Dynamatic row yet (val_dyn_pr), so it has no ratio.** Ours and Dynamatic are both at the GLS edge, 4
+**Update 2026-12-22 02:4x UTC: ns_search's s3 edge landed (val_edge_a1/10: EDGE d1, 0.902 of ship), so all 13 kernels with
+a ratio have every row; ns_search is 1.413 (1.330-1.508) on 4 seeds and the set's geomean 1.741 (median 1.359; Dynamatic's
+faster form 1.817). Only prime is left (Dynamatic's side, val_dyn_pr, queued; assemble_val.sh reads it).** As first written
+(00:59): 12 of the 13 kernels with a ratio had every row; ns_search had 3 seeds on each side; prime has no Dynamatic row
+yet, so it has no ratio. Ours and Dynamatic are both at the GLS edge, 4
 placer seeds per side (test_memory_18: 3 on Dynamatic's side; its s2 is BUILD-FAILED, nextpnr's placer bug).
 
 | column | set | kernels | geomean | median | ours faster / slower | above 1.5x | without the 4 biggest wins |
@@ -246,7 +249,7 @@ Per kernel (form-matched ratio, ours / Dynamatic):
 | usqrt | 1.30 (1.05-1.60) | 1.236 (1.028-1.436) | in |
 | countnegative | 1.15 (0.90-1.45) | 1.351 (1.256-1.409) | in |
 | bit_count | 1.40 (1.15-1.70) | 1.359 (1.246-1.498) | in |
-| ns_search | 1.10 (0.85-1.40) | 1.419 (1.330-1.508), 3 seeds | above |
+| ns_search | 1.10 (0.85-1.40) | 1.413 (1.330-1.508) | above |
 | fibcall | 1.55 (1.30-1.85) | 1.923 (1.855-1.988) | above |
 | test_memory_18 | 0.50 (0.35-0.75) | 2.730 (2.522-3.101) | **above** |
 | test_memory_10 | 1.30 (1.00-1.60) | 3.233 (2.972-3.523) | **above** |

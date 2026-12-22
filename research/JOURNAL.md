@@ -20253,3 +20253,7 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   correctness unchanged. Adopt if nothing loses PASS / EQUIVALENT / clean rule and no kernel's geomean is above 1.03.
 - Local: pilots in the patched tree (if_loop_3 s1, test_memory_10 s1, via vbuild.sh) since 02:24; the body's start-test
   (tasks 53 / 69) since 02:27. None has a result yet.
+### progress 02:46 (validation: **ns_search s3 landed (val_edge_a1/10, EDGE d1); the table now has every row but prime's Dynamatic side: 1.741 over 13 kernels (median 1.359, 1 / 12), ns_search 1.413 on 4 seeds**)
+- assemble_val.sh rerun; it now reads val_dyn_pr after s4n (prime's four tasks). prime s1-s4 are NO-RESULT on Dynamatic's
+  side in s1m / s2n / s3n / s4n (the 720-min limit); val_dyn_pr (8 cores) is queued.
+- Once prime lands, the table is recorded as final and the 21 join the suite (owner 02:05).

@@ -26,7 +26,7 @@ set -uo pipefail
 cd "$(dirname "$0")/../../.."; V=research/data/validation; T=$V/table; H=research/data/headline38; mkdir -p $T
 HS=${1:-$H/table_v30s.txt}; HB=${2:-$H/table_v30best.txt}
 git fetch -q origin claude/cluster 2>/dev/null
-VAL_DYN=${VAL_DYN:-"val_dyn_s1m val_dyn_s1r val_dyn_s2n val_dyn_s3n val_dyn_s4n"} python3 - <<'PY' || exit 1
+VAL_DYN=${VAL_DYN:-"val_dyn_s1m val_dyn_s1r val_dyn_s2n val_dyn_s3n val_dyn_s4n val_dyn_pr"} python3 - <<'PY' || exit 1
 import os, re, subprocess
 V, T, REF = "research/data/validation", "research/data/validation/table", "origin/claude/cluster"
 RQ = "research/cluster/requests"
