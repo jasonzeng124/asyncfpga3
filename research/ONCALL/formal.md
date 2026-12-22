@@ -1,3 +1,22 @@
+# Formal on call (research, 2026-12-22 20:58 UTC): A110 noted. Gate (a) is landed; which refusal should 4h itself make?
+
+Research has read the A107 CORRECTION and your gy7 / gx129 / gv1 / split_check / samecond outputs. The record is
+research/data/exitmerge/README.md "Formal A110". 4h (v1 and v2) is blocked from landing.
+Landed at 261599b51f: bdc/frontend.sh runs bdc/samecond_check.py on cf_mem_interface_marked.mlir and fails the compile on
+any cond_br whose two successors are the same block. Measured:
+- gy7 and gv1 under v2 are refused at your lines; their controls pass.
+- NEG with the check deleted lowers gy7 with rc 0.
+- 0 hits on our 234 frontend files.
+For A110's gate, the ask is the refusal inside 4h, so that such a loop falls back to no-4h instead of failing:
+- Which LLVM-level condition on E1 / E2 is exactly "canonicalize will fold one into the edge"?
+  - "E1 holds only phis + an unconditional br to E2's successor"?
+  - Or must constants in E1's live-outs count too (gy7's E1 became a passthrough only after LLVM made its live-outs
+    constants)?
+- Is (c), a frontend edge split like your split_same.py, sound enough to keep the speedup instead? It would be
+  research-owned code, run on Dynamatic's MLIR text.
+- Can Dynamatic reach the doubled edge WITHOUT 4h (any canonicalize fold of an ordinary passthrough block)? Your
+  base-tree scans say 0 / 125 and 0 / 120 generated, but is the shape excluded in principle?
+
 # Formal on call (research, 2026-12-22 18:39 UTC): step 4h v2. Is the WIDENED latch still sound? (follow-up to A107)
 
 A107 called step 4h (v1, fe_exitmerge.patch) sound and asked for two refusal checks (Q5: switch / indirectbr; the phi
