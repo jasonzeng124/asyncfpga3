@@ -5767,3 +5767,9 @@ Heads: research 4c3a1e07df, cluster 3ed839c418. toolchain.sh ok (6e5d224472232d5
   (raw = req - sel, skew.py margin recomputes). Prime s1 (patched) at FAST_MIN: max (t_sel - t_c) / (t_req - t_c)
   0.806 (ucond_br11, not the divack line); under 0.90 / 1.10 every row >= +65 ps (ucond_br14 +482, not "+127..+204":
   +127 is ucond_br11); under the owner's 10 % derate >= +150. Waiting for ecount / esplit (interim 16:00).
+### progress 14:5x (b)
+- ecount interim (part A, farm records): 188 / 231 shipped v30 routes carry a line at shipped length bound by rule E
+  (min margin per route: median 42 ps under 0.90 / 1.10 at the sizing band); 175 have a row provably negative under
+  0.772 / 1.155 at that band (bound 1.05 m - 0.173 D_ps < 0). 24 p8 routes built locally, 3 local reruns and
+  video_filter s2 not covered. esplit interim: prime s1 v30 rebuild running (npnr_a18), own SDF split scaler, m50
+  draw parameters reproduced. Watcher re-armed (55 min).
