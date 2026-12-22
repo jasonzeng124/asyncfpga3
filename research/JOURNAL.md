@@ -22253,3 +22253,48 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - racefind_v1 left the waiting queue at 23:15.
 - Usage: 9 % at 23:17 (6 % at 22:45). The bar has moved ~4.4 points an hour since 21:41, against ~3.4 for 90 % at the
   reset. I add no helpers beyond replacements.
+
+### progress 23:38 (owner 23:16: ten reviewers' findings read; scratch, helper cap, farm cut acted on)
+- PROGRAM 63d7690199 read: eight items. What I did and decided, in order:
+- Item 1, scratch at 93 % of its 1.0M-file limit:
+  - Removed the run trees and worktrees of 9 finished helpers, keeping REPORT.md, top-level text and keep/: gen_switch,
+    valslow2, fofall, valslow, gen_dyn, iflanding, gen_s5, gen_cover, gen_suite. That is ~200K files. Before deleting
+    I checked: no process had a cwd there, and no running helper's REPORT or brief named a run tree. The held patches
+    name these folders only in evidence logs, not in flow code. git worktree prune.
+  - Running helpers with a worktree on scratch (dctl, rcache, x8land) are told to make it sparse
+    (sparse-checkout without research/data/ except the folders they read) or move it to /tmp/bot/tmp.
+  - New helpers' common brief: sparse worktree under /tmp/bot/tmp, and a retention line (a finished helper's folder
+    shrinks to REPORT.md + keep/).
+  - research/data/suite/resume/ is to become one .tar.xz per retired campaign: next step.
+- Item 8, at most 10 helpers:
+  - Stopping now: emland (4h is blocked on formal's A110 answer anyway; 75K files) and rommem (114K files). Each makes
+    its STATE final, kills its processes by PID, and removes its trees.
+  - Wrapping up within ~30 min, no new runs: perline64, intrin (its modul64 / complexdiv fix is item 3's missing
+    rows; it writes which kernels it turns from refused into compiling), idxreset (its select-link class and reset
+    handling feed item 6's first lead; it writes how they carry over).
+  - Keeping 9 (genbar, kwin, sta, x8land, rcache, rulepar, gendport, dynbuf, dctl). The 10th goes to a new helper for
+    item 4, the audit gates, once two of the wrap-ups have ended. Item 6's first lead (loop-header selects from the
+    test's fork, bd_c2_set) takes the next slot after that.
+- Item 2, the farm:
+  - ruleval_v3 withdrawn (its request file removed).
+  - ruleval_v8 had been submitted at 23:26 (tasks 1-2 started, 3-175 to come). Its file is removed and
+    ruleval_v8s files the sample: every 6th headline route from line 7 (25) plus one x8 route per u8m kernel (7). v8's
+    tasks 1-2 count in the sample. Judged by the 22:25 outcomes bar.
+  - If the runner keeps submitting v8's remaining parts after the file is gone, I record it. The runner is the
+    owner's and I do not know how a withdrawn file is treated once parts have started.
+  - Then rulefast7_v3, rulefast8_c and rule_dict land.
+  - Held items land now, with no quiet windows: the switch chain (genbar's final file), x8 landing + v32 (x8land
+    delivers), suitejoin, fofall A, divack3, pm_ab, item 77's checks.
+- Messages sent:
+  - genbar: the shadow draws only from generator runs under ~10 s (item 5). Finish and deliver; write a must-FAIL point
+    design note (item 4).
+  - kwin: take run 1's window (item 4), and the throughput column's tail.
+  - sta: owns the ONE re-based static table (item 3, a-j). It writes TABLE_PLAN.md first, then the registered-DSP
+    timing (xray_delay.py) and Dynamatic on npnr_a18.
+  - rulepar: the SPEC states the rule as item 4 fixes it, marking today's differences; input scope is kernel nets only
+    (item 5).
+  - rcache: after the cache, fasm2frames on the matching antlr 4.10, no bitstream for LANE_NORUN or trim steps, and the
+    fingerprint once (item 5).
+  - x8land: deliver the landing now; correct unroll8/README's RESULT to report ours alone (item 3).
+- Item 7, BOARD-QUEUE: I fix it myself after the landings (ship the judged bitstream with its md5; 70b then 70;
+  supersede 73b s3/s4 and 71; nruns=64 + 100 random vectors; board vs static per route; FCLK0 in the ring window).
