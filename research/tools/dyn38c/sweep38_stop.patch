@@ -1,0 +1,61 @@
+sweep38_stop.patch (edgesave helper, 2026-12-22) -- research/tools/dyn38/sweep38.sh at 8acc13adfc: a run ends at its
+first failing call (research/data/speed/search/README.md, saving (b)). Apply in the body's worktree at 8acc13adfc after
+its tree-id check (`git apply`); the result must match sweep38_stop.sha256; composes with edge38_cache.patch and
+edge38_scan.patch (other file). What changes, on FAILED runs only: their per-call lines after the stop (.log DYNRES,
+.judge), sweep.tsv columns right .. ran and wall_s; the verdict, calls and every PASS row are unchanged. Evidence:
+research/data/speed/search/edgesave/.
+--- a/research/tools/dyn38/sweep38.sh
++++ b/research/tools/dyn38/sweep38.sh
+@@ -6,6 +6,16 @@
+ # Appends one row per period to OUTDIR/sweep.tsv: period_ps meta_seed verdict calls right wrong_result wrong_cycles hang
+ # echo_bad collision wrong_array ran wall_s; keeps each run's log (OUTDIR/p<ps>_m<seed>.log) and judge output (.judge);
+ # array dumps (OUTDIR/mem_p<ps>_m<seed>/) are kept for passing runs only.
++# Stop at the first failing call (research/tools/dyn38c/sweep38_stop.patch, 2026-12-22): the search needs only PASS /
++#   FAIL, so a run is ended as soon as one call it has run is wrong. vvp runs line-buffered (stdbuf -oL; the log's bytes
++#   are unchanged) and every DYN38_STOP_POLL seconds (default 5), when new DYNRES lines have appeared, judge38.py itself
++#   judges the complete DYNRES lines so far (a copy ending in a DYNSUMMARY with aborted=1); if it lists a wrong call,
++#   vvp is killed and the log gets "DYNSUMMARY ... aborted=1 ran=R stopped=1". A call's line and its array dumps
++#   (dyn38_mem.dump(j), written before the line) are the same whether or not the run goes on (a run is deterministic),
++#   so the call is wrong in the full run too and the verdict is FAIL either way. A passing run is never stopped (no
++#   call of it is wrong). What changes, on FAILED runs only: the calls after the first wrong one are not run, so their
++#   per-call lines (.log / .judge) are missing and sweep.tsv's columns right .. ran count only the calls run (the
++#   verdict, calls and every PASS row are unchanged); wall_s is shorter.
+ set -uo pipefail
+ B=$(cd "$1" && pwd); mkdir -p "$2"; OD=$(cd "$2" && pwd); shift 2
+ D=$(cd "$(dirname "$0")" && pwd)
+@@ -17,8 +27,33 @@
+ one() {
+   local p=$1 L=$OD/p$1_m$MS.log M=$OD/mem_p$1_m$MS t0
+   rm -rf "$M"; mkdir -p "$M"; t0=$(date +%s)
+-  ( cd "$B/gls" && vvp -n run_baked.vvp +FCLK_PS="$p" +NWORDS="$NW" +VECFILE="$B/vec.hex" +TCFILE="$B/tcall.hex" \
+-        +TCALL="$TCM" +MEMDIR="$B/mem" +MEMOUT="$M" +META_SEED="$MS" +TEND=200000000 > "$L" 2>&1 )
++  ( cd "$B/gls" && exec stdbuf -oL vvp -n run_baked.vvp +FCLK_PS="$p" +NWORDS="$NW" +VECFILE="$B/vec.hex" +TCFILE="$B/tcall.hex" \
++        +TCALL="$TCM" +MEMDIR="$B/mem" +MEMOUT="$M" +META_SEED="$MS" +TEND=200000000 > "$L" 2>&1 ) &
++  local vp=$! nr=0 n st=""
++  while kill -0 "$vp" 2>/dev/null; do   # stop at the first failing call (header)
++    sleep "${DYN38_STOP_POLL:-5}"
++    n=$(grep -c '^DYNRES call=' "$L" 2>/dev/null); [ "${n:-0}" -gt "$nr" ] || continue
++    nr=$n
++    { head -n "$(wc -l < "$L")" "$L" | grep '^DYNRES call='; echo "DYNSUMMARY calls=0 hang=0 echo_bad=0 fclk_ps=$p t_end=0 aborted=1 ran=0"; } > "$L.part"
++    if ! grep -q '^DYNSUMMARY' "$L" && python3 "$D/judge38.py" "$L.part" "$B" "$B/est.txt" --memout "$M" 2> /dev/null | grep -q '^  call '; then
++      kill "$vp" 2>/dev/null; st=1; rm -f "$L.part"; break
++    fi
++    rm -f "$L.part"
++  done
++  wait "$vp" 2>/dev/null
++  if [ -n "$st" ] && ! grep -q '^DYNSUMMARY' "$L"; then
++    python3 - "$L" "$(grep -c . "$B/vec.exp")" "$p" <<'PY'
++import re, sys
++L, nc, p = sys.argv[1], sys.argv[2], sys.argv[3]
++t = open(L, errors="replace").read()
++t = t[:t.rfind("\n") + 1]   # a line cut by the kill is dropped
++rows = re.findall(r"^DYNRES call=.* (DONE|HANG) t=(\d+)", t, re.M)
++ec = len(re.findall(r"^DYNRES call=.* echo=MISMATCH ", t, re.M))
++open(L, "w").write(t + "DYNSUMMARY calls=%s hang=%d echo_bad=%d fclk_ps=%s t_end=%s aborted=1 ran=%d stopped=1 (sweep38_stop.patch: "
++                   "the run was ended at its first failing call)\n" % (nc, sum(r[0] == "HANG" for r in rows), ec, p,
++                   rows[-1][1] if rows else 0, len(rows)))
++PY
++  fi
+   python3 "$D/judge38.py" "$L" "$B" "$B/est.txt" --memout "$M" > "${L%.log}.judge"
+   local h; h=$(head -1 "${L%.log}.judge")
+   grep -q "VERDICT PASS" <<< "$h" || rm -rf "$M"

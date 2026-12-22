@@ -20291,3 +20291,22 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - Board script tested offline only (synthetic xsdb logs: right verdicts, RIG FAIL on 4 injected defects).
 - Does not show: low pulses, multi-input LUT switching, carry paths other than propagate; "did not arrive" includes
   "arrived below the flop's real minimum width" (the one-wire kind is the floor); one die, one operating point.
+### progress 03:17 (speed item, edge searches: **two exact savings landed as patches (edgesave helper)** -- Dynamatic's refinement walked top down: EDGE / FIRST_FAIL equal to the record on 352 / 352 replayable tasks, -12.5 % core-h (-38 % on u8); stop at the first wrong call: ours -7.8 % of edge-task wall, no recorded PASS stopped)
+- research/tools/dyn38c/edge38_scan.patch (the walk; also with edge38_cache.patch, either order), sweep38_stop.patch
+  (Dynamatic: a run ends at its first wrong call, judge38.py on the lines so far); research/tools/oestop/
+  bench_gate_stop.patch (ours: GATE_STOP_FIRST=1, set only by edge_task.sh's rung judges; the sizer's trim_shrink.sh reads
+  a failing draw's k/n, so the stop is not on for bench_gate's other ~30 callers). Evidence: research/data/speed/search/
+  edgesave/ (README, results, scripts).
+- Replay of the real edge38.sh over 355 farm tasks' rows: 352 reproduce (3 = the known resume-gap tasks), all 352 with
+  the record's EDGE / FIRST_FAIL; runs 15267 -> 13376. Dynamatic stop: 5.7-80 core-h bound (no per-call logs kept), only
+  3.4-32 on top of the walk. Ours: none of 6652 recorded PASS runs stopped; 19.4 % of simulated time cut.
+- Local: varshift s4 (Dynamatic) EDGE 7665 / FIRST_FAIL 7640 as the farm, PASS rows identical, stopped logs a prefix of
+  the full ones; test_memory_12 s4 (ours) result.txt identical in all 14 fields. Negative controls (a bad stop rule, an
+  off-by-one stop, a walk skipping the window's last step) all caught. Resume with the cache patch: 50 / 50 equal.
+- What changes: a FAILED run's per-call lines / k/n / wall (its verdict word is kept); diagnostic run counts. No headline
+  number moves.
+- Use: the next Dynamatic edge requests apply edge38_scan + sweep38_stop beside edge38_cache; our edge tasks apply
+  bench_gate_stop. They go into the tools themselves (no knob) once no AUTO_CKPT flow is in flight (memo keys).
+- Not shown: savings timed on the farm; a failure where only array data is wrong (ours); some checks on samples (load 70-106).
+- Helpers since 03:2x: gen_s5 (registered DSP48E1, RAMB18 port B, BCASC in the generator) and rule_inc (the rule
+  incremental across sizer rounds) took the slots gen_cover and pulsebrd freed. Briefs in $SHARED/helpers/NAME/BRIEF.txt.
