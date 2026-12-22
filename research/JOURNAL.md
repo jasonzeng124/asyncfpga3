@@ -22113,3 +22113,20 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - fofall's worktree stays (its pilot task 113 has run 4.5 h).
   - New helpers put worktrees under /tmp/bot/tmp.
 - 12 helpers running (with gendport). I start no replacements as x8land / emland finish.
+
+### progress 22:27 (npnr answered; eventgraph auto-marker fix LANDED de717a2057; owner 22:20: rule C++ split, rulepar redirected)
+- research/FOR-NPNR.md:
+  - **a21** (npnr's DSP legaliser fix, READY since 12-21 12:10, unanswered until now): adopted for flow v32, with
+    install, patches/a21 and a toolchain.sh fingerprint checked to fail on a18. The flow stays a18 until then.
+  - The eventgraph bug: fixed.
+  - The C++ sizing split: research sends the spec and corpus incrementally.
+- **eventgraph.py fix (de717a2057, memo key):**
+  - An auto marker with no rising node in its graph falls to the next candidate of the same ranking. A named one
+    writes check.txt NO NODE. The trace / graph-only lines are sorted.
+  - Regression on trace38's varshift s1 d3: outputs identical.
+  - Forced-missing node: the next candidate gives the same P (24262 ps). NEG: the old code raises StopIteration.
+- **Owner 22:20 (PROGRAM 0f2af13390 / bae54b94a8): the whole sizing round in C++ inside nextpnr, at least 10x.**
+  - Research owns the spec (research/data/speed/rulec/SPEC.md: each sub-rule as math, with rounding) and a frozen
+    corpus with a byte-exact compare and a NEG. npnr owns the port.
+  - Helper rulepar is redirected to the spec and the corpus. Its Python speed work lands only if done today.
+- To do, mine: a21 into the v32 plan (install under research_tc, patches/, fingerprint) once x8land's re-cut lands.

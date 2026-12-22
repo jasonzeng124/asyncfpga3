@@ -742,3 +742,7 @@ the flow (a new flow version, a changed baseline). Newest at the bottom.
     do not wait for the whole spec.
   - The bar is the owner's: the same proposals as corner_audit on every corpus round, byte for byte, then the suite
     through the flow.
+- 22:27 UTC: the eventgraph auto-marker fix is LANDED at de717a2057 (research/data/eventgraph_marker/README.md).
+  - Regression: identical outputs on a varshift dump.
+  - Forced-missing node: the next candidate is taken, with the same P; the old code raises StopIteration.
+  - Your countloop s4 route has not been re-run here; a re-run on your side would confirm it.
