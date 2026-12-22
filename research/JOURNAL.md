@@ -20805,3 +20805,13 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   Leads for later, not started: skew.walk's dict building, and why callers ignore the table's order.
 - Not filed: no gain to buy farm time for. research/data/speed/rule/walk/ holds the write-up, rows, tools and the
   unfiled request (notfiled/). 3 helpers run (divack, ifab, gen_dyn).
+
+### progress 08:28 (val_dyn_pr done: **all 4 prime Dynamatic tasks NO-RESULT at the wrapper's 690-min stop**, as were s1m / s2n / s3n / s4n before them; sweeps saved; **val_dyn_pr2 filed** as the second start)
+- Saved sweeps in $SHARED/local_parts/val_dyn/dynstate/val_prime_sS_x2: 35 / 24 / 27 / 27 rows. The edge is already
+  bracketed: s1 6565 FAIL / 6590 PASS, s2 5420 / 6940, s3 6450 / 6670, s4 5500 / 6000 ps (META 0).
+- val_dyn_pr2 uses the same body and tasks (2, 19, 36, 53; 8 cores, 32G, 720 min). At HEAD, vdyn.sh applies
+  edge38_cache.patch on a resumed task (e3fb23dac5), so the resumed search makes the uninterrupted one's runs.
+  PREDICTION: OK in this start; prime ratio 0.50 (0.35-0.75).
+- So the held-out validation table still lacks prime's row, and the suitejoin merge still waits for it (owner 02:05:
+  finish the table first). val_dyn_pr's own prediction, "OK within at most 2 starts", is decided by this request.
+- The 09:10 PROGRAM steer is due. ffm_ab2 is still running (last tasks); M3 has landed.
