@@ -358,3 +358,14 @@ Keep, per pair, the route whose P (p_corner worst, which nextpnr's cycle step al
   as the rest came in, so the earlier note "outside the prediction" was a partial reading.
 - **Reading:** as in the fixed-spec pairs, fixed weights do nothing suite-wide. Weights taken from one spec route also
   land on routes they were not measured on. The selecting pass (np_self) is the version that can gain in the flow.
+
+## np_sel_a filed (09:07 UTC 12-22)
+- **The build:** np_build_sel2 is READY: farm sha 0ebe1ef21a3c92f8, toolchain.sh 10 ok. With the pass unset,
+  binary_search s1 = a18's route (27c6fabb, 91.02 MHz).
+  - The pre-review np_build_sel also built and passed its gate (e2c91a110c906057), but it is not used.
+- **np_sel_a:** tasks 1-24, seeds 1-2. Arms base (a18) and sel (sel2 + NEXTPNR_CYCLE), with wall times.
+  - np_sel_b (seeds 3-4) is filed when part a is done, for the farm's file quota.
+- **PREDICTIONS (unchanged from the draft):**
+  - Latency sel / base 0.97-0.98.
+  - On >= 22 of 24 tasks, base's sdf = np_cw's base, and sel's sdf = the lower-P route of np_cw's (base, cw) pair.
+  - sel wall about 1.4-1.6x base's. No task lost to the farm's limits.

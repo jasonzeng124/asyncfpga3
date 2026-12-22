@@ -4,6 +4,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **09:07 UTC 12-22: np_build_sel2 READY (farm 0ebe1ef21a3c92f8); np_sel_a FILED.** Predictions in
+  npnr/data/cyc/README.md. np_sel_b goes when part a is done, then np_self.
 - **08:47 UTC 12-22: np_cwf final: 0.997** over 12 kernels, 48 / 48 PASS-clean.
   - Fixed weights do nothing in the full flow (prediction 0.97-1.00 held, at its top).
   - Waiting: np_build_sel2 (queued), np_cwv_b (1 task).
