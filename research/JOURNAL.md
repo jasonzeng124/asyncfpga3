@@ -21996,3 +21996,15 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - binary_search, ns_search, prime and expint under FE_EXITMERGE=1: byte-identical to the loopexit_ab /
     loopexit2_ab arm fixtures, so those A/B numbers carry over.
   - It goes into the 4h landing patch unless A110 argues for another gate.
+
+### progress 21:40
+- Farm: gendyn_v submitted 21:35. gendyn_a2 is still waiting under the core cap, so the held batch stays held (filed
+  when a2 is submitted).
+  - gensuite_x2c 37/40 (task 7 preempted, to be rerun after the request finishes).
+  - gensuite_x2a 18/21. pf_ab 2/8. loopexit2_ab and val_dyn_pr3 / pr4 have not started.
+- **Helper perline64 launched (M10 on fold64, a measurement for the open ASK OWNER):**
+  - What it does: a per-line edge of fold64 s1's body line UXORI7 below its d4 length of 81. Every other line stays at
+    d4, judged exactly as a farm rung, with a d4 reproduction control and a failing control.
+  - Why: trace38 put most of fold64's 2.00x per iteration on this line (26.12 ns), and calls M10 the larger part of the
+    gap (a HYPOTHESIS). varshift's per-line run found 29 of 43 elements of slack.
+  - What it is not: nothing is proposed to ship. Results go to research/data/trace38/perline64/.
