@@ -5757,3 +5757,8 @@ Heads: research 4c3a1e07df, cluster 3ed839c418. toolchain.sh ok (6e5d224472232d5
   every line the sizer shortens until E binds is negative under skew.py's guard by construction.
 - 2 helpers launched 15:1x (ecount: census from lines files + rebuilt seed-1 routes, corner_audit at 3 corners x 5
   guards; esplit: prime s1 v30 rebuilt, split replay in GLS, the draw model's reach). Due 16:00 interim / 17:15 final.
+### progress 15:4x
+- 6a written (documentation trail, my reading: research's decision, not the owner's by number; CLAUDE.md conflict);
+  6b arithmetic (flow-wide by construction; the rule's own chain-vs-rest split at 0.31, ~1.43 effective); 6c the
+  flow's GLS points. REPORT.md T269 section opened (INTERIM). val_dyn_pr2 at cluster 3ed839c418: task 19 (prime s2)
+  FAILED after 3:32 with a header-only log; 2 / 36 / 53 running (status snapshot); Q5's edges still not in.
