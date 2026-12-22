@@ -21684,5 +21684,5 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - Conflict rule: keep both sides, never drop a check.
   - One combined re-pin for the chain.
   - Each patch's own negative controls rerun on the re-cut tree.
-- Running (7): retime, exitwide, pmarker, u8board, chaincut. Plus trace38's leftover fold64 / collatz64 runs and
+- Running (5 helpers): retime, exitwide, pmarker, u8board, chaincut. Plus trace38's leftover fold64 / collatz64 runs and
   fofall's queue4 pilots, both local processes.
