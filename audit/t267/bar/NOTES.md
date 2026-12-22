@@ -197,3 +197,24 @@ Scratch /tmp/bot/t267/bar/. Deliverables here.
   FIRST_FAIL d3 is an X run with clean DONE strings (`sig=xxxxxxxx mism_st=X` in batch 0), a memory kernel,
   and d2's META 1 run differs from META 0/2 (cycles 952 vs 953). Scripts extended for memory kernels (GATE_MEMEXP /
   +MEMDUMP=1 when the edge task wrote memexp.txt).
+- gather s1: rebuilt OK (trimmed fasm fb5aab5c = the farm's ship), my ship judge PASS 9/9 cycles 1030, BENCHRES = the
+  farm's; 258 s user for the judge. **gen_sim.py refuses the route at generate time: "DSP48E1 c_000004: BCASC=1 is a
+  configuration no checked route uses: refused"** (documented: the refused DSP configurations). So no gen run at all
+  on gather s1 -- one of the suite kernels the bar's "every kernel" has to cover. Edge task stopped at 04:18.
+- 04:19 UTC: memsum s2 (tfedge_cut1/55, 22 min on the farm; FIRST_FAIL d4 X with clean DONE strings, `sig=xxxxxxxx
+  mism_st=X` in batch 0). It multiplies (a[i] * (i + 1)), so a DSP may again stop gen.
+- memsum s2: rebuild needs BQ_FASM_REPORT=1 (as the request tfedge_cut1.sh exports; the spec pins FASM=00000000) and a
+  `git worktree prune` in my scratch copy; then OK (sdf da4fd15a, fasm 9184f802 = the farm's). My ship judge PASS 5/5
+  cycles 362 (136 s user). **gen_sim.py refuses it too: "DSP48E1 c_000004: BCASC=1 ...: refused".** Stopped at 04:40.
+  gather s1 x2 and memsum s2 x2 are suite routes 104 and 113 of gs_task's routes.tsv: gs_task.sh can only say NO-CHECK
+  on them. Both memory kernels I rebuilt were refused; I could not get a clean-status X run gen simulates.
+- The gen_suite helper's own local runs ($SHARED/helpers/gen_suite/local/lfsr_s1{b,c,d}*): lfsrfind s1 runs=8/9,
+  unchecked=1, edge_same=incomplete, status NO-CHECK (s1d) -- the same d4 refusal I found. Their traces in s1b/s1c were
+  DIFFERENT (the collapsed-mode issue), s1d IDENTICAL on ship.
+- gs_task.sh changed again 04:29 UTC (snapshot /tmp/bot/t267/bar/snap3_gen_suite): gen_mode read from rt.c ("faithful
+  once gen_prim's fix_collapse_default_off is applied" -- i.e. research means to make -faithful the default), gcc -O1
+  by default, optional research/tools/eventgraph/gensim.sh build path.
+
+## 04:42 UTC: done. No background jobs left. Scratch git operations were only in MY copy /tmp/bot/t267/bar/H (git init +
+one commit for lane2.sh's worktree, `git worktree prune` twice); nothing in /tmp/bot/w was changed. compile_slot.sh
+creates /tmp/eventgraph_compile.lock (its flock file) on this node.

@@ -10,7 +10,8 @@ suite kernel, both sides". Edges are a function of every run the search makes, i
 the edge and the META 1 / 2 runs, so "same edges on every kernel" covers them. What is missing is in the checks.
 
 **As checked: not yet, on either side.** What exists (snapshots 02:2x UTC in snap_*/, re-snapshot 03:3x UTC in snap2_*/ of
-/tmp/bot/t267/bar/; gs_task.sh changed at 02:58 UTC, see gaps 3 and 4):
+/tmp/bot/t267/bar/; gs_task.sh changed at 02:58 UTC, see gaps 3 and 4, and at 04:29 UTC (snap3_gen_suite/: the mode is
+read from rt.c, research means to make -faithful the default; gcc -O1; an optional gensim.sh build path)):
 
 | check | where | runs compared | what is compared |
 |---|---|---|---|
@@ -43,9 +44,10 @@ Gaps, each with the evidence for it:
    refuses the run** (rc 4, verified on lfsrfind s1's d4, d5, d6, (b2)); CVC with the fixed prep prints the X digits
    differently (`x` for vvp's `X`), so its verdict line differs too. If gen is to replace vvp in edge searches, a
    refusal must fall back to vvp (edge_task.sh's pass() would read it as a FAIL, which happens to be right only because
-   vvp fails these runs too), and the 97 runs with clean status strings must be compared field by field.
-4. **The trace step: fixed at 02:58 UTC for the mode question, blind to our cycle-level part.** gen's default (merged wire+pin) mode,
-   which makes every judged verdict, keeps no ICBUF-output nets: on fibcall 3604 of 17175 top-level nets are absent from
+   vvp fails these runs too), and the 97 runs with clean status strings must be compared field by field. (The gen_suite
+   helper's own local lfsrfind s1 runs agree with mine: runs 8/9, unchecked 1, edge_same=incomplete, NO-CHECK.)
+4. **The trace step: fixed at 02:58 UTC for the mode question, blind to our cycle-level part.** gen's default (merged
+   wire+pin) mode, which makes every judged verdict, keeps no ICBUF-output nets: on fibcall 3604 of 17175 top-level nets are absent from
    its trace and 278 carry stale values. gs_task.sh traces in that mode and compares with cmp_trace.py without ONLY_N,
    so (02:2x snapshot) its trace step had to come out DIFFERENT on this route (cmp_trace.py on my traces: 3882 nets
    differ). The 02:58 UTC version runs both: default mode with ONLY_N=1 (3239 / 17175 nets on fibcall, cell outputs
@@ -70,12 +72,16 @@ Gaps, each with the evidence for it:
    fid_core.vh / tb_ps.v / ps7_bench.v. The validation Dynamatic edges were simulated with cells/gls at 8acc13adfc
    (509229e0), HEAD has 1603 changed lines there; on fibcall s1 the HEAD vvp equals the 8acc13adfc vvp byte for byte on
    7 key runs, but nothing in the bar would notice the day they part.
+9. **Coverage, not comparison: some suite routes cannot be simulated by gen at all.** gather s1 and memsum s2 (suite
+   routes 104, 113) are refused at generate time (DSP48E1 BCASC=1); lfsrfind s1's edge-defining X run is refused at run
+   time. "Same verdicts and edges on every suite kernel" needs these closed, or an explicit vvp fallback that the
+   headline records per route.
 
 What I checked and found SOUND (fibcall s1, and lfsrfind s1 in (b2)): glitches / pulses -- gen -faithful passes exactly
 vvp's pulses (17175 nets equal over [4.4, 5.1] us at the edge and [6.86, 8.20] us at FIRST_FAIL, META 0 and 1, and over
 the whole run [0, 8.3 us] at 6855 and 6880 META 2; lfsrfind: whole ship run, d3 META 1, d4 up to its X refusal);
-delay rounding -- every source is `timescale 1ps/1ps`, the baked netlist has integer delays only, the model's run-time reals are $rtoi-truncated and
-FID_LEVEL_PS is integer arithmetic, so there is no rounding step for an engine to get wrong; gen's "one compile per
+delay rounding -- every source is `timescale 1ps/1ps`, the baked netlist has integer delays only, the model's run-time
+reals are $rtoi-truncated and FID_LEVEL_PS is integer arithmetic, so there is no rounding step for an engine to get wrong; gen's "one compile per
 route, delays at run time" -- a scatter draw of the same route (16637 of 31401 delays changed, same structure hash, same
 binary) -- see (b); on our side, though, every rung is a new structure (one gcc per rung, (b2)). CVC's "recompile per
 draw" is exact w.r.t. rounding, but per-instance parameter values were not (gap 1).
@@ -171,7 +177,15 @@ rungs the search never builds (made with mkrung.sh) to see where CVC's committed
   constants of the trimmed bits), each a fresh gcc -O2 of 80 s (1.7 MB of C). For this 9-run edge task gen is ~570 s CPU
   against vvp's ~510 s (7 x 8 s iverilog + 9 x 38-55 s): no speed-up unless the LUT tables become data like the delays.
 
-OURS2
+Attempts at a second our-side X run that gen would simulate (clean DONE / HANG strings, X only in fields -- the case
+where gen must print X digits exactly as vvp, and where CVC's fixed prep already prints them differently): countloop s1
+v28 (tfedge_v28/17) cannot be rebuilt from 29c8542ff9 (REBUILD-FAILED: sdf 356aad8f, not c0d25ae6); gather s1
+(tfedge_cut1/24) and memsum s2 (tfedge_cut1/55) rebuild exactly (fasm = the farm's ship) and their ship judges match
+the farm's BENCHRES, but **gen_sim.py refuses both routes at generate time** ("DSP48E1 c_000004: BCASC=1 is a
+configuration no checked route uses: refused"). Both are suite routes (104 and 113 of gs_task.sh's routes.tsv), so
+the bar's "every suite kernel" is not reachable with the generator at 29c8542ff9; gs_task.sh will report them
+NO-CHECK. 91 of the 97 clean-status X FIRST_FAIL runs on the farm are memory kernels; I could not reach one gen runs.
+So **gen's printing of X fields is unchecked by me and by the bar** (and CVC's differs).
 
 ## (c) What contradicts research's claims
 

@@ -5658,3 +5658,21 @@ until 17:00 UTC. Worktrees: /tmp/bot/w/research (29c8542ff9), /tmp/bot/w/cluster
 - patch helper reported: resumed = uninterrupted on 1860 / 1860 kill cases (old resume differs 141 / 231); gaps: no
   route check inside edge38.sh (wrappers' fasm / sdf md5 gate does it on the farm; checked dynedge38_u8ru.sh:38-58), one
   extra flip run per seeded start, ERROR rows cached forever. REPORT row T267-1f.
+### progress 05:0x
+- bar helper reported (04:42): committed CVC prep moves edges both ways (CARRY4 derived localparams of the first
+  instance); reproduced by me (audit/t267/me/cvc_carry4_repro.txt: vvp b.O1 at 5205, CVC at 5113). gen refuses X runs
+  (146 / 1106 of our FIRST_FAIL rows); no Dynamatic-side farm check; gen equals vvp where it runs (fibcall 66 / 66).
+- Steer 04:10 UTC (PROGRAM): up to 3 helpers. All 6 of mine had ended by then except bar (1 running); none started since.
+- REPORT.md T267 final: bottom line, rows 1a-1f, 2a-2f, 3a-3d, recommendations.
+
+### STATE OF PLAY (T267, 2026-12-22T05:0xZ)
+On-call request research/ONCALL/audit.md (afpga session, 12-22 01:30 UTC) ANSWERED in REPORT.md "ON CALL 2026-12-22":
+- Q1: 10 resumed Dynamatic sources (research named 3 farm x8 tasks; missed 5 local p8 rows in v30 + 2 local x8 in u8m);
+  all can only be too LOW for Dynamatic; worst way v30 0.8289 -> 0.8285 (one-step) / 0.822 (unbounded), u8m 0.7813 ->
+  0.7805 / 0.762; ours: no resumed search. Patch CONFIRMED 1860 / 1860 with 3 gaps (route check only in wrappers; extra
+  flip run when seeded; ERROR rows cached). val_dyn bodies DO resume (journal says not); prime tasks requeued.
+- Q2: validation honestly pre-registered; table exact; "7 of 13" is 6; modul64 refusal missing.
+- Q3: gen = vvp on real routes (one RAMB18 same-ps divergence, low reach); refuses X runs; committed CVC prep moves
+  edges (CARRY4 param bug, reproduced); bar's farm checks too narrow; no Dynamatic-side check.
+- Nothing running. Evidence in audit/t267/{dyn_inv,our_inv,patch,val,gen,bar,agg,me}/. Scratch /tmp/bot/t267 not needed.
+Per PROGRAM.md's on-call rule and the 04:10 steer (account pace) this session ends here.

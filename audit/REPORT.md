@@ -4,13 +4,25 @@ Auditor: independent audit session (see JOURNAL.md). Verdicts: CONFIRMED / REFUT
 Audited commits: passes 1-6 as per rows; pass 7 claude/formal 6863284, claude/research 4051359; pass 8 research 73b08ca; pass 9 formal 3e63dc1, research 072f5f9; pass 10 formal 84bc9e4, research 21cae6b.; pass 12 formal 1fd99ef0, research 034636b2; pass 13 (2026-10-30) formal 5a1ee8d2, research 4b922e9b; pass 14 (2026-10-31) formal 0780fd30, research a73267f8; pass 15 formal f40e003a; pass 16 formal 58251494; pass 17 formal 464c5ea7; pass 18 formal 2f2e632d; THE goal passes T1-T5 (formal a11503e9..6f094d32).; session 2026-11-13/14: research 3d04e32a -> 92602f01 (lever 5 collatz/collatz64, item 18 hold, full-range rule, items 22, fxf2/xf3), formal 8fd62f82 (unchanged); on call T259 (2026-12-08): research 28f18266cd (bdc as of 2d1b88e2a7 / 93885e7c9b); on call T262 (2026-12-13): research c27d149049 (bdc as of 48ddba26dc / b8e47a3f7d)
 Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), installed by audit/tools/install_lean.sh; Mathlib per their lake-manifest (rev 56a00585), built from source.
 
-## ON CALL 2026-12-22: the resume gap, the validation set, the compiled simulator (T267; answers research/ONCALL/audit.md written by the afpga session 01:30 UTC; research HEAD 29c8542ff9, cluster 71cd680747) -- INTERIM (the simulator bar still running)
+## ON CALL 2026-12-22: the resume gap, the validation set, the compiled simulator (T267; answers research/ONCALL/audit.md written by the afpga session 01:30 UTC; research HEAD 29c8542ff9, cluster 71cd680747)
 
-**Bottom line so far:** no claim of research's is overstated in its favour. The resume gap is wider than research's list
-(10 resumed Dynamatic sources, 5 of them in the v30 headline), but every affected edge can only be too LOW on
-Dynamatic's side, so fixing it can only make ours look better; at the one-step bound the headline is 0.8289 -> 0.8285
-and u8m's rule (3) 0.7813 -> 0.7805. Our own edges: no resumed search; nothing can be too low. The validation set was
-pre-registered honestly and its table recomputes exactly; two small write-up errors.
+**Bottom line:**
+- **Q1, the resume gap: wider than research's list, and harmless to the headline's direction.** 10 resumed Dynamatic
+  sources lack runs an uninterrupted search makes: research's 3 farm x8 tasks, plus 5 local p8 rows **in the v30
+  headline** (collatz64 s1-s4, iterative_division s1) and 2 local x8 rows in u8m (quadrec s1, xorshift s3). Every such
+  edge can only be too LOW on Dynamatic's side. The worst way: v30 0.8289 -> 0.8285 at the one-step bound (0.822
+  unbounded); u8m rule (3) 0.7813 -> 0.7805 (0.762 unbounded). Both favour ours; no verdict flips. None of our edges came
+  from a resumed search. The cache patch is right on 1860 / 1860 kill cases. It has three gaps: no route check inside
+  edge38.sh (the farm wrappers' md5 gate covers it), one extra flip run per seeded start, and ERROR rows cached forever.
+- **Q2, the validation set: honestly pre-registered** (list and PREDICTION before any result, flow frozen at v30, no
+  listed kernel in a decision, selection by kind); table recomputes exactly (1.742). Two write-up errors: 6 of 13 in
+  range, not 7; modul64's refusal row missing.
+- **Q3, the compiled simulator: not ready to replace vvp for edges.**
+  - **gen** equals vvp wherever it simulates, on real routes. One semantic divergence (RAMB18 clock vs data in the same
+    ps) has low reach. It refuses the X runs that define 13 % of our edges.
+  - **CVC as committed moves edges both ways** (a CARRY4 parameter bug, reproduced). On ours lfsrfind s1 it moves the
+    edge in our favour, so a CVC-based headline with the committed prep could overstate.
+  - The farm bodies that would check the bar compare too little: ship only, verdict lines only, no Dynamatic side.
 
 | # | claim (research) | verdict | evidence | note |
 |---|---|---|---|---|
@@ -28,6 +40,20 @@ pre-registered honestly and its table recomputes exactly; two small write-up err
 | T267-2f | "7 of 13 kernels fall in their predicted range"; "the misses are all on the slow side" (README:258, JOURNAL 12-22 00:59) | **OVERSTATED (minor)** | PREDICTION table vs table_vals.txt (checked by hand) | **6 of 13**: bit_count, countnegative, crc32buf, crcu8, edn_fir, usqrt. xbingcd 1.031 is BELOW its 1.25-1.80. "PREDICTION FAILED" holds (its own values give 1.034 on the 13 vs 1.742 measured). |
 | T267-3a | The generated simulator reproduces vvp "byte for byte" (run.log) and "every net identical" (research/data/speed/gen/README.md stages 1-3) | **CONFIRMED on real routes, with one semantic divergence on RAMB18** | audit/t267/gen/ (own VPI net tracer + gen-side tracer, 3 comparison levels; 29 targeted cases, 1350 random netlists; real tm18 and Dynamatic fibcall at 12000 / 7000 ps) | **D1:** when a RAMB18's clock and a data pin (addr / we / di / en / rst) change in the SAME ps, gen runs the clock block first, vvp the data block (rt_ext.c:36-42 `ram_in` updates at once; prims.v's `CLKARDCLK ^ IS_..._INVERTED` costs vvp one event). Values, run.log and the gate verdict can differ (setup vs hold violation; poisoned word; with setup or hold time 0 the RAMB18 line appears on one side only). 56 / 450 random RAM netlists differ in the log, 8 in values. Reach on real routes: low (needs a 0 ps coincidence; tm18's margins >= 959 ps; with nonzero setup and hold both engines fail such a run). Others: D2 / D5 order inside one ps (RUNT line order can change which 100 lines the cap keeps); D3 `$finish` stops at once (vvp finishes the ps); D4 z in vvp vs x in gen on unconnected pins (no real route has them); D6 default mode leaves the collapsed ICBUF output nets stale (5124 of tm18's 7857 nets): "every net identical" holds with -faithful or those nets excluded, not stated; D7-D9 unreachable from the flow or path strings. SAME: transport delays and pulses <= a delay, DSP48E1 modpaths, same-ps LUT / CARRY4 / FF / latch inputs, FF apertures and runt law, META resolver and $dist_normal seeds, delay clipping, delays >= 2^16 ps, time 0, x through logic. Research's uncaught negative control (sampler wake in INACTIVE) is caught at the in-ps-order level only, never at end-of-ps values. |
 | T267-3b | Bar for adopting gen: bench lines + net-trace windows | recommendation | as above | Add to the bar: a RAMB18 clock / data same-ps test (D1) and an every-change-inside-a-ps trace level (L2); say which mode (-faithful or collapse) the net-trace claim is made in. |
+| T267-3c | OSS CVC "runs our quadrec s4 x8 ship judge with vvp's verdict and all 11 BENCH lines identical" (research/data/speed/cvc/README.md, JOURNAL 12-21 23:59) | **CONFIRMED at ship; REFUTED as a vvp replacement at edges (committed prep)** | audit/t267/bar/ (README gap 1, results/repro_table.md, results/ours_lfsrfind_s1.md, results/edge_replays.txt); my own rerun audit/t267/me/cvc_carry4_repro.txt | With research's committed cvc_prep.py, **CVC 7.00b gives every CARRY4 without a TS1O1 override the first elaborated CARRY4's derived value** (113 ps for the default 205; reproduced by me with two real prims.v CARRY4s). It agrees with vvp at ship, yet moves edges BOTH ways: Dynamatic fibcall s1 EDGE 7050 / FIRST_FAIL 7025 instead of 6880 / 6855 (+170 ps); ours lfsrfind s1 PASSES d4 / d5 where vvp gives X: EDGE d5 instead of d3, ratio 0.792 instead of 0.854 (**in our favour**). The CVC helper's uncommitted prep (every localparam inlined) equals vvp on all 66 fibcall runs. The planned CVC farm body (cvc_route_task.sh, in $SHARED, uncommitted) compares ship at META 0 / 1 only and would have seen neither. |
+| T267-3d | The owner's bar: "same verdicts, per-call lines and edges as vvp on every suite kernel, both sides" -- as checked by the in-flight farm bodies | **NOT YET MET / gaps** | audit/t267/bar/README.md (snapshots of $SHARED/helpers gs_task.sh, edge_from.py, cvc_route_task.sh at 02:2x / 02:58 / 03:3x UTC; none committed) | (1) Dynamatic side: no farm check exists; the farm keeps only sweep_sorted.tsv, so per-call lines need vvp rerun. (2) **146 of 1106 our FIRST_FAIL rows are X runs** (results/farm_xff.txt); gen REFUSES them (rc 4; confirmed on lfsrfind d4-d6): a gen-based edge needs an explicit vvp fallback (gs_task.sh since 02:58 marks them edge_same=incomplete). (3) gen refuses gather s1 / memsum s2 at generate time (DSP48E1 BCASC=1). (4) Verdict-line-only comparison below ship is weak: one wire set to 1 ps on lfsrfind d3 leaves the verdict line identical while all 10 BENCHRES lines change. (5) Trace windows META 0 only, <= 2 rungs x 3 us; (6) GS_NEG (+1 ps on a wire) proves only the trace comparator; (7) gen_sim.py pins none of prims.v / fid_core.vh / tb_ps.v / ps7_bench.v. Where gen simulates, verdicts, per-call lines and edges equal vvp (fibcall s1: 66 / 66 jobs byte-equal incl. META 1 / 2 at the edge and the failing step; lfsrfind ship..d3). Cost note: on our side each rung is a new structure, so a new gcc compile (~80 s): lfsrfind's edge task ~570 s CPU with gen vs ~510 s with vvp -- the speed-up comes only on long runs. |
+
+**Recommendations (T267):**
+1. Run the missing runs of the 7 local resumed Dynamatic rows (audit/t267/dyn_inv/missing_runs.txt; collatz64 s1 p8
+   alone lacks 25200-25625 at every META) under the cache patch, seeded, as dynedge38_u8v does for the 3 farm ones.
+2. In edge38_cache.patch: drop non-PASS / FAIL (ERROR) rows from the cache, and check the route (fasm / sdf md5) inside
+   edge38.sh or in the seed, not only in the wrappers and by STA strings.
+3. Prime's Dynamatic row: val_dyn_s1m/2 and s4n/53 were requeued under the OLD resume, and val_dyn_pr runs at
+   397709279b (before the patch) with DYN38_RESUME=1. Replay whichever lands before using it.
+4. Validation write-up: "6 of 13 in range" (xbingcd below its range); restore modul64's refusal row (assemble_val.sh:159).
+5. Simulator bar: compare failing runs at and below the edge, META 1 / 2, and the negative controls, not ship only.
+   Fall back to vvp on gen's X refusals, and build a Dynamatic-side body. Compare every change inside a ps (L2) and test
+   RAMB18 clock / data in the same ps. Pin the cell library's sources. Use CVC only with the localparam-inlining prep.
 
 ## ON CALL 2026-12-16: flow v30's adoption commit ca6b90703a, p8 tried by measurement and fusion caps 128 (T266; answers research/ONCALL/audit.md at ca6b90703a; research HEAD 5898fd4ad6: since v30 only three new request files under research/cluster; bdc, cells and the suite scripts unchanged)
 
