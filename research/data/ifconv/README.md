@@ -126,3 +126,16 @@ taken; the reload key lemma; trace lemmas; 4 negative controls). Differential: 4
 mismatches, 5 / 5 mutants caught. bdc RTL: 70 / 70 converted kernels PASS. To take at landing: try_convert should
 test `mm is None` before `mm.group(4)` (refuse instead of crash), checked to change no fixture's output; keep
 formal/tools-A/ifconv/run.sh as the regression test. Adoption now waits on if_ab only.
+
+## RESULT (if_ab done, 2026-12-22 13:49 UTC; ab_result_if_ab.txt = ab_judge.py's output; same-checkout ctl ratios below): ADOPTED
+- 40 / 40 PASS / EQUIVALENT / clean rule; every ctl task of a kernel with a v30 record REPRODUCES it (sdf).
+- Per kernel, arm / same-checkout ctl lat_call_sum_ns, geomean over s1-s4 (range):
+  - countnegative 0.806 (0.760-0.843). PREDICTION 0.65 (0.45-0.85): inside the range, above the centre.
+  - xbingcd 0.472 (0.449-0.496), x2 shipped on every seed. PREDICTION 0.75 (0.55-0.95): better than the range.
+  - brhash 0.443 (0.430-0.467), x4. PREDICTION 0.88 (0.72-1.05): far better; the named "unequal arms" risk did not happen.
+  - cmpchain 0.680 on every seed (1020 / 1500 ns). PREDICTION 0.75 (0.55-0.95).
+  - test_loop_free 0.833 on every seed (600 / 720 ns). PREDICTION 0.92 (0.75-1.05).
+- Decision rule (fixed before any arm result): (1) nothing lost; (2) no kernel above 1.03. Both hold, so step 4f is
+  adopted, with formal A106's `mm is None` fix. The landing (fixtures regenerated, memo rows, regression test) is
+  prepared by helper iflanding as one checked patch. The validation table is not re-scored (owner 02:05).
+- NOT shown: the edge (these are ship-route figures); none of the headline 37 changes, so the headline does not move.

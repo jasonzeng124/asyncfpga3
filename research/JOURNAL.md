@@ -21349,3 +21349,15 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   Both report by 17:30.
 - Running (7): prefetch, fofall, trace38, gsx, retime, earlystop, dynroute. Usage 84 % at ~13:20, behind the 17:00
   target.
+
+### progress 13:50 (if_ab done: if-conversion ADOPTED -- 5 kernels 0.44-0.83 of their same-checkout ctl, nothing lost; landing prepared by a helper)
+- if_ab 40 / 40 PASS / EQUIVALENT / clean, every v30 record reproduced. Geomeans: countnegative 0.806, xbingcd 0.472,
+  brhash 0.443, cmpchain 0.680, test_loop_free 0.833. The decision rule fixed beforehand holds, and formal A106 found
+  it sound, so step 4f is ADOPTED. research/data/ifconv README "RESULT".
+- None of the headline 37 changes. countnegative and xbingcd are validation kernels: the validation table is not
+  re-scored, and they join the suite with the new fixtures.
+- Landing: iflanding (helper) builds ONE checked patch by 15:45. It contains ifconv.patch, formal's fix, the
+  regression test, the regenerated fixtures where the flow reads them, and memo rows with their invariants kept. Its
+  checks: all 125 fixtures regenerate (5 changed = the arm's, the rest byte-identical); the farm arms' fixture md5s
+  match; and the running or filed A/B bodies still work at the landed tree.
+- Running (9): prefetch, fofall, trace38, gsx, retime, earlystop, dynroute, firffm, iflanding.
