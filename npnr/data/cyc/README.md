@@ -254,3 +254,22 @@ Keep, per pair, the route whose P (p_corner worst, which nextpnr's cycle step al
   - np_sel: latency 0.97-0.98 (0.976 from np_cw's pairs), sel's sdf in np_cw's pair on >= 44 / 48, wall about 1.4-1.6x
     base's.
   - np_self: 0.98-0.99, all PASS-clean.
+
+## np_cw final (06:05 UTC 12-22; score_cw.txt)
+- **47 of 48 tasks.** twoloops s1 (a10) died of the farm scratch's "Disk quota exceeded" at 01:34-02:03 UTC, as did
+  np_cwv's countloop s1 (a3). Afpga is told.
+- **The weights:** cw w8 against base: latency geomean **0.993** (22 faster, 21 slower, 4 even), P 0.988. All
+  EQUIVALENT; every seed-1 base = its spec.
+  - Prediction: -1..-4 %, >= 30 / 48 faster, P -2..-6 %. Latency and P were at the edge or outside; the faster count
+    was outside.
+- **countloop**, the kernel the desktop test chose: 0.946 on all 4 seeds (0.976 0.930 0.929 0.950).
+  - The desktop's 5-seed mean was -4.3 %, so the desktop result held.
+  - lfsrfind gained 0.959. varshift (1.029) and xorshift (1.027) lost.
+- **Reading:** weighting a route's own cycle is no suite-wide lever; it helps where the cycle's inter-unit wire
+  dominates (countloop).
+  - What carries over is selection: keeping the lower-P of the two routes, 0.976 over 44 (README above).
+- **Quota and the next requests:**
+  - A lane worktree is a full checkout of ~23.6k files (13k of them research/data/suite). About 190 tasks were started
+    within 20 min, each with a lane.
+  - The np_sel arms now delete their trees as soon as they are timed.
+  - np_sel's parts and np_self are filed one at a time, not together.

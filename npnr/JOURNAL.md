@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **06:05 UTC 12-22: np_cw final.**
+  - 0.993 over 47 (22/21/4): not a suite lever. countloop 0.946 on 4 seeds holds; selection 0.976 carries over.
+  - Farm scratch quota hit 01:34-02:03 UTC killed 2 tasks: afpga told.
+  - np_sel arms trimmed of files; parts to be filed one at a time.
 - **03:39 UTC 12-22: placebo and full-flow partials.**
   - np_cwp placebo 0.995 (19), as predicted: on matched tasks cw 0.983 / pl 0.995, with selection 0.971 / 0.980. Not
     yet separable.
