@@ -2,7 +2,11 @@
 
 LANDED 2026-12-22 13:1x UTC, gensuite_a / b / c / v all submitted: gen_s6.patch (a81e2b3a33, own commit), then gen_dyn_wide +
 gen_dyn_portb + gendyn_campaign (a5168e0168); research/data/speed/gen = tree 5ac8d6b4 = the gen_dyn helper's tested tree
-96a221bff5. Still HELD: gen_vcd.patch, switch/gensim_switch.patch, switch/repin/repin.patch (and gen_annot's, coming).
+96a221bff5. Still HELD: gen_vcd.patch, switch/gensim_switch.patch, switch/repin/repin.patch, gen_annot/gen_annot.patch (+ gen_annot_repin).
+Checked 2026-12-22 14:2x UTC at HEAD 8cf1c24572+: they apply in this order, each with git apply --index: gensim_switch,
+repin, gen_vcd (v2, md5 e8ee4e5b), gen_annot, gen_annot_repin. gen_vcd v1 (md5 71035ba7) stopped applying after gen_x7's
+commit e6eaf83335 appended to research/data/speed/gen/README.md; v2 = v1 re-cut with that README conflict resolved
+(both sections kept). Every other file of v2 is identical to v1's (checked by index listing).
 
 Rule (journal 12-22): no generator change lands until gensuite_a / b / c / v are all "submitted". The four parts check
 out HEAD when they are submitted, and all four must test the same generator (9ec2733f40's).
@@ -55,3 +59,13 @@ out HEAD when they are submitted, and all four must test the same generator (9ec
   the helper found but could not make (a memo key): eventgraph.py's "in trace only / in graph only" lines print sets in
   hash order (check.txt differs between runs on one dump; P, nodes, arcs do not) -> sorted(). gen_vcd_REPORT.md,
   gen_vcd_MANIFEST.txt, gen_vcd_README_stage7.md.
+- gen_annot/ (helper gen_annot, 2026-12-22): gen_annot.patch puts the SDF annotation gate on the generator in gls38.sh and
+  bench_gate.sh (GATE_ANNOTATE), with no switch back to iverilog. Arc-placement accounting: every SDF arc is placed, or
+  named and refused. SAME verdict as iverilog's gate on 14 routes (ours x2 / x4 / x8 + 27 DSP48E1 / p8 / DSP + RAMB18
+  port B / cascade / tm12 rung; Dynamatic x2 / x4 / x8 / wide / port B / tm12 x4 / fibcall). Of 30 injected defects it
+  refuses 30; iverilog's gate fails 10 and passes 20, among them dropped arcs or INTERCONNECTs that silently become nominal
+  or 0 ps, and a COND arc gen.py bakes unconditionally. It also found that the old gls38 rule passes a MISSING annot.sdf.
+  gen_annot_repin.patch moves pin38.sh's values to include it; land it as ONE re-pin with repin.patch (its values hold
+  only if gen_vcd lands first, else take them from pin38_show at landing). Same memo keys as gensim_switch / gen_vcd:
+  the same quiet window. NOT shown: CARRY4 / DSP48E1 / RAMB18 arc completeness, a wrong delay band (passes both gates), a
+  farm run.

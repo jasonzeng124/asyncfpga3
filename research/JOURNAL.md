@@ -21314,3 +21314,18 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   exactly the changed headline and validation kernels, fixtures committed, dry runs, farm cost and assemble_v32.sh.
   Report by 17:30; nothing filed.
 - Running (6): prefetch, fofall, gen_annot, trace38, gsx, retime.
+
+### progress 13:45 (gen_annot done: the SDF annotation gate on the generator, same verdict as iverilog's on 14 routes, stricter on injected defects; held. gen_vcd re-cut)
+- research/data/speed/held/gen_annot/: gen_annot.patch replaces gls38.sh's gate and bench_gate.sh's GATE_ANNOTATE with
+  the generator's arc accounting. There is no switch back to iverilog.
+  - SAME verdict as iverilog's gate on 14 routes: ours x2 / x4 / x8 with DSP / p8 / port B / cascade / a tm12 rung;
+    Dynamatic x2 / x4 / x8 / wide / port B / tm12 x4 / fibcall. It takes 0.5-20 s per route; iverilog took 6-2413 s.
+  - 30 injected defects: the gate refuses all 30. iverilog's gate fails 10 and passes 20, among them dropped arcs or
+    INTERCONNECTs that silently become the nominal delay or 0 ps.
+  - The old gls38 rule passes a MISSING annot.sdf (iverilog's message there has no "SDF WARNING").
+- NOT shown: CARRY4 / DSP48E1 / RAMB18 arc completeness; a wrong delay band passes both gates; no farm run.
+- gen_annot_repin.patch: one re-pin with repin.patch. Landing: the same quiet window as gensim_switch and gen_vcd.
+- gen_vcd.patch v2 (md5 e8ee4e5b): v1 stopped applying after gen_x7 appended to gen/README.md. Re-cut with both sections
+  kept; every other file is identical. The full held chain applies at HEAD in order.
+- Still to settle before the switch: the bar (gensuite_a running; gsx preparing gensuite_x; gendyn_a/v not yet filed).
+- Running (5): prefetch, fofall, trace38, gsx, retime.
