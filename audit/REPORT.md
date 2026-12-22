@@ -8,7 +8,7 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
 
 Evidence under audit/t268/ (m3/, ab/, gen/: helpers' work, checked by me before it goes in a row; me/: mine).
 
-**Bottom line (13:4x UTC).** (1) M3's landing is right: numbers, scope (668 files) and A104's premise CONFIRMED, with
+**Bottom line (13:2x UTC).** (1) M3's landing is right: numbers, scope (668 files) and A104's premise CONFIRMED, with
 trusted premises named. (2) ffm_ab2: like with like and if_loop_3's mechanism CONFIRMED, nothing lost, but its own
 decision rule (2) is NOT met as written: edn_fir 1.064 on 3 seeds (s2 would need <= 0.933), and share_test_2 1.031 on
 4 seeds once the 2 seeds the judge drops are counted (s2 1.104, never reported). Landing ffm (v31 prep) would need the

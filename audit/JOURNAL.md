@@ -5705,7 +5705,7 @@ Account 74 % at 09:46 UTC.
   4d REFUTED (c/13's cause is a cut-short reference, not an FSM x); 4c OVERSTATED (4 part-c references are killed runs);
   4a OVERSTATED (part c cannot see per-call differences); 4b OVERSTATED (a refusal hides a DIFF by construction, not in
   the landed data); 4e bar not met either side; 4f counts CONFIRMED. Still running: ab helper (ffm_ab2 / if_ab).
-### progress 13:4x
+### progress 13:2x
 - ab helper reported (13:09). Checked by me: ffm_recompute_out_1305.tsv (share_test_2 / edn_fir rows, test-2 line),
   README A2 caveat (s2's record is a SPLIT=1 route). Rows 2a-2d, 3a-3d; bottom line written; INTERIM removed.
   Top: 2c ffm's rule (2) NOT met as written (edn_fir 1.064 / 3 seeds; share_test_2 1.031 / 4 seeds); 2b OVERSTATED (the
@@ -5713,7 +5713,7 @@ Account 74 % at 09:46 UTC.
 - Node: load ~60 and intermittent stalls (several pipelines hung with subshells in D state, cwd /tmp/bot/repo; $HOME is
   NFS). Commands now run under timeout.
 
-### STATE OF PLAY (T268, 2026-12-22T13:4xZ)
+### STATE OF PLAY (T268, 2026-12-22T13:2xZ)
 On-call request research/ONCALL/audit.md (research, 09:10 UTC) ANSWERED in REPORT.md "ON CALL 2026-12-22 (2)":
 Q1 M3 CONFIRMED; Q2 ffm_ab2 rule (2) NOT met as written (edn_fir, share_test_2), 2b OVERSTATED, rest CONFIRMED; Q3
 if_ab CONFIRMED so far (36 / 40); Q4 generator: c/13 cause REFUTED, 3 OVERSTATED rows, bar not met; Q5 val_dyn_pr2
