@@ -21924,3 +21924,21 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - Two new tests fail on the old code. bdc suite: 124 passed.
 - Emission is byte-identical on 218 / 263 fixtures × 2 forms (45 refused by both), with no refusal logged. An
   always-refusing mutant shows DIFF on the linked stores. No route changes, so no timing.
+
+### progress 20:08 (u8board done: board item 77 for the adopted x8 form prepared, NOT ready; its 3 pre-board checks held with the batch)
+- 7 seed-1/2 x8 routes (countloop, quadrec, twoloops, varshift, xorshift s1; horner s2; iterative_sqrt s2), specs with
+  their trimmed fasm md5s.
+- Local on countloop s1:
+  - second rebuild: sdf and fasm match;
+  - corner, back-pressure and storage-monitor checks all PASS;
+  - board-command dry run 7/7, with its corruption control at 0/2.
+- The prediction is the GLS at the measured band × 0.983 (item 73's calibration). It holds for a session with an
+  August ring ratio of about 0.925.
+- Not ready:
+  - the checks on the other 6 routes (sc / bp / sm_u8s1, held with the batch);
+  - iterative_sqrt s2's local checks, still running;
+  - runts on iterative_sqrt s2's exit-mux select, which must be understood before the board.
+- research/data/unroll8/board/ and the u8s1 specs committed. BOARD-QUEUE.md is unchanged, because the item has not
+  passed its checks.
+- Batch to file once gendyn_a2 / v are submitted, and before the x8 landing: fofall_a1 / a2, divack3_ab, pm_ab, and
+  sc / bp / sm_u8s1.
