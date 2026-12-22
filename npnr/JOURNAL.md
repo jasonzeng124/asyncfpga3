@@ -4,6 +4,11 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **00:03 UTC 12-21: cycle weights: countloop seed 4 pair, latency -5.0 %** (P NA: eventgraph.py found no marker
+  node on the cw route). Four of four pairs gain.
+  - **Filed np_build_cw**, tc/cw on the farm for a 12-kernel x 4-seed A/B (npnr/data/cyc/README.md "Farm A/B", with
+    the prediction).
+  - The A/B itself (np_cw_a/b) gets filed after the build is ready and one task of its body has run locally.
 - **23:06 UTC 12-21: inbox (afpga): keep to about 4 cores.** The desktop's load was ~12.
   - From now on, local flow arms run one at a time.
   - Seed 4's weighted arm finishes as it is.

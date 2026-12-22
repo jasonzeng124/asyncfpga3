@@ -66,7 +66,8 @@
 | 1 | 16166 | 15359 | -5.0 % | 2460 | 2400 | -2.4 % |
 | 3 | 16752 | 14802 | -11.6 % | 2532 | 2352 | -7.1 % |
 | 2 | 17337 | 15386 | -11.3 % | 2580 | 2400 | -7.0 % |
-| 4, 5 | running | | | | | |
+| 4 | 15782 | NA (eventgraph.py: marker node not found) | | 2412 | 2292 | -5.0 % |
+| 5 | 15584 | rerunning (my gate bug) | | | | |
 - All routes are EQUIVALENT. The weights are each base route's own critical cycle: 14 nets on s1, 10 on s3, 14 on s2.
 - **Prior art to judge this against:** research's lever 10 (research/JOURNAL.md, the "lever 10 closed" entry).
   - What it did: PLACE_WEIGHT x16 on one named ring's 42 handshake nets (BD_PLACE_WEIGHT_CELLS). Lever 10b weighted
@@ -76,3 +77,25 @@
     the problem."
   - Where this test differs: the weights here are each route's own measured critical cycle, re-derived per seed, and
     nextpnr's sizer re-sizes after the move. The paired seeds will show whether that differs or only repeats lever 10.
+
+## Farm A/B (np_cw), written 00:03 UTC 12-21 before any farm result
+- **Why:** countloop gained on 4 of 4 seeds (latency mean -5.4 %), beyond my prediction (0..-3 %). One kernel isn't
+  the suite.
+- **The critical cycle is the same structure on every seed:** s2 shares 13 of 14 nets with s1, s3 9 of 10; it is the
+  main loop's ring through ucond_br15. So a cycle found on one route could weight every later placement of the same
+  netlist, with no cycle analysis inside each placement.
+- **np_build_cw:** tc/cw on the farm (patch npnr/patches/cw, 7c5fff5b85844703 = a18 + the NEXTPNR_NET_WEIGHTS reader).
+  Gate: v14 binary_search s1 = a18's route to the byte.
+- **np_cw_a / np_cw_b** (ab_body.draft via mk_ab.sh, filed after the build):
+  - 12 loop kernels x seeds 1-4.
+  - Each task builds base (a18) and cw (weight 8 on base's own critical-cycle nets).
+  - Both arms: the kernel's v29 spec at seed S, untrimmed, nextpnr's sizer, worst corner.
+  - Seed 1's base must reproduce the spec's sdf.
+  - Before filing: one task run locally with the same body.
+- **PREDICTION (paired cw / base, over the pairs where both arms time):**
+  - latency geomean -1..-4 %, and at least 30 of 48 pairs faster;
+  - P geomean -2..-6 %;
+  - countloop near its desktop -5 %;
+  - kernels whose critical cycle is mostly delay chain gain least.
+- **Prior art:** research's lever 10, named rings weighted, was seed-sensitive (+-1 ns). A split like that across
+  seeds here would say this is no better.

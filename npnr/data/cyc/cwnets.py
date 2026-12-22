@@ -3,7 +3,9 @@
 intra-unit arcs; hops.py's cycle), as "net weight" lines for tc/cw's NEXTPNR_NET_WEIGHTS. Each net is the one the
 arc's driving cell drives into its sink cell (from the routed json's connections)."""
 import json, os, sys
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../repo/npnr/tools"))
+_h = os.path.dirname(os.path.abspath(__file__))
+for _p in ("../../repo/npnr/tools", "../../tools"):  # scratch/cyc on the desktop; npnr/data/cyc in the repo
+    sys.path.insert(0, os.path.join(_h, _p))
 sys.argv, (d, rj, w) = sys.argv[:1], sys.argv[1:4]
 import hops, maxplus
 nodes, arcs, P = hops.load_graph(d)
