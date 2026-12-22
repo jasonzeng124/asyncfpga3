@@ -115,3 +115,27 @@
   - base reproduces the spec (sdf 7f421218, P 14318 = the spec's P);
   - cw P 14488 (+1.2 %), latency 8232 -> 8280 (+0.6 %): a pair with no gain;
   - weight 8 on 19 nets; the cycle's inter-unit wire went 6387 -> 5888, but intra-unit and chain grew.
+
+## 01:27 UTC 12-22: two more farm requests, filed before any np_cw result (Jason: full usage until 17:00 UTC)
+### np_cwf_a / np_cwf_b: the full flow with the weights (abf_body.draft)
+- **What runs:** flow v29's suite_x4.sh K S 4 4, with its rule, draws, bits, x4 search and trims.
+- **The weights:** every nextpnr call uses tc/cw with NEXTPNR_NET_WEIGHTS = the critical-cycle nets of the kernel's
+  v29 spec rebuilt at seed S with a18 (np_cw's base arm, inside the same task).
+- **The tasks:** 12 loop kernels x 4 seeds.
+- **Control:** v29's composition rows (comp_ab_rows.tsv), scored with research's comp_ab rule (npnr/data/a20/score.py),
+  as np_ab_a20 was.
+- **Check:** the task logs how many of the flow's nextpnr runs read the weights.
+- **PREDICTION:**
+  - comp_ab geomean 0.97-1.00, i.e. about half of the fixed-spec gain;
+  - all 48 PASS-clean and EQUIVALENT;
+  - the x2-only kernels (collatz, collatz64, iterative_division, lfsrfind, sqrtsub) about 1.00, because their x4 nets
+    don't exist in x2 netlists and only the matching names are weighted.
+
+### np_cwv_a / np_cwv_b: dose and scope on the fixed specs (abv_body.draft)
+- **What runs:** per task, the base again, plus three weighted arms:
+  - w4 and w16: the same cycle nets at weight 4 and at 16;
+  - nc4: every net of an arc within 2 % of P (cwslack.py, 148 nets on countloop s1) at weight 4.
+- **PREDICTION:**
+  - w4 gains about half of w8;
+  - w16 within +-1 % of w8;
+  - nc4 about 0 (+-2 %): weighting most handshake nets is research's lever 4 again (PW8 on all 267 nets was slower).

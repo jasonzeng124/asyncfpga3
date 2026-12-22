@@ -4,6 +4,12 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **01:27 UTC 12-22: Jason's order via afpga: full usage until 17:00 UTC.** Every session then stops until Wed 23:00 UTC.
+  - **Filed:** np_cwf_a/b (the full v29 flow with cycle weights, judged by comp_ab) and np_cwv_a/b (weights 4 / 16 and
+    near-critical scope). Predictions are in npnr/data/cyc/README.md.
+  - **Two helpers on the desktop:**
+    - A: a cycle pass inside nextpnr (branch npnr-cyc). It must reproduce the countloop what-if byte for byte.
+    - B: a data-path weights what-if, for the chain-heavy kernels.
 - **01:20 UTC 12-22: filed np_cw_a / np_cw_b**, the cycle-weight A/B over 12 loop kernels x 4 seeds (48 tasks).
   - np_build_cw is ready: farm sha 2028154723c21a94, a18's route to the byte.
   - The body ran locally on xorshift s1 first. That found two bugs, both fixed: the gate vectors, and the $OUT scrub.

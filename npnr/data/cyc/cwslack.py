@@ -2,7 +2,9 @@
 """cwslack.py GRAPHDIR ROUTED_JSON WEIGHT FRAC: the nets of every arc outside delay chains whose cycle slack is at most
 FRAC x P (the graph's slack_ps), as "net weight" lines: all near-critical cycles, not only the critical one."""
 import json, os, sys
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../repo/npnr/tools"))
+_h = os.path.dirname(os.path.abspath(__file__))
+for _p in ("../../repo/npnr/tools", "../../tools"):  # scratch/cyc on the desktop; npnr/data/cyc in the repo
+    sys.path.insert(0, os.path.join(_h, _p))
 sys.argv, (d, rj, w, frac) = sys.argv[:1], sys.argv[1:5]
 import hops
 nodes, arcs, P = hops.load_graph(d)
