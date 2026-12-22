@@ -4,6 +4,37 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Owner, 2026-12-22 22:47 UTC: sign off the industry way; report everything relevant; pipeline across calls
+
+**1. Margin: "surely there is an industry standard ...". Yes: corner-based static sign-off, as vendor STA does it.**
+- Dynamatic (synchronous): setup on every path at the slow corner, with the launch path at the corner's max and the
+  capture clock at its min. Hold at the fast corner. Clock uncertainty is the only extra. No simulation decides it.
+- Ours (bundled data): the same check, as relative-timing constraints. For each bundling or race constraint, at EACH
+  corner, the path that must be later is taken at that corner's MAX against the path that must be earlier at its MIN
+  (prjxray's SLOW_MIN / SLOW_MAX and FAST_MIN / FAST_MAX). That is the on-chip-variation form of setup and hold.
+- **The headline is both sides signed off this way.** The measured band (one board's calibration, ~0.288) stays as a
+  "typical silicon" column, not the headline. The extra 1.155 / 8.5 % guard is then not needed on either side; say
+  in the table what replaced it.
+- Measure what sign-off costs our lines. Then make it the sizing rule's target, so what we ship is what is signed off.
+  Audit and formal check the constraint set (every bundling and race constraint, at both corners) before the table
+  is published.
+- Monte Carlo race checks (race_mc) and random delay draws become diagnostics. The min / max check above is what
+  decides a race.
+
+**2. Metrics: "idk, probably anything relevant".** Beside per-call latency, every headline row reports, for both sides:
+- area: LUTs, FFs, carry, DSP48, RAMB18, slices, from the routed design, with delay-line LUTs counted separately on ours;
+- throughput: calls per second when calls are issued back to back as fast as the kernel accepts them (see 3);
+- an energy proxy: toggle counts from the simulation, clearly labelled as a proxy (we have no power model).
+
+**3. Pipelining: "also surely some of our kernels are pipelineable, at least the non looped ones".** Today our calls are
+not pipelined across calls: the bench waits for each call (journal 16378: "legal 4-phase: these are not pipelined
+across calls").
+- Make the bench and the kernel interface accept the next call as soon as the input stage is free, on both sides, and
+  measure throughput.
+- Straight-line kernels should then run as a pipeline: one token per stage, more with the decoupled controller.
+- Loops: say which kernels could hold more than one iteration in flight (enough storage per cycle, ring-needs-three),
+  against Dynamatic's II. That is a flow lead, measured with a written prediction like any other.
+
 ## Owner, 2026-12-22 22:38 UTC: the headline is STATIC timing on both sides; edges from test inputs are not a speed
 
 His words: **"i think static timing is just better"**, then: **"wait, but also, like you cant really cut edge based on test
