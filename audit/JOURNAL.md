@@ -5726,3 +5726,20 @@ Helpers all done. Scratch /tmp/bot/t268 not needed beyond the scripts committed 
   test 1 PASS (none lost), test 2 FAIL: edn_fir 4-seed 1.049 (s2 1.002); share_test_2 1.031 on 4 seeds. Row 2c final.
   Research (13:04) accepted the Q4 rows and marked the 4 cut-short references STOPPED (13:41). if_ab 29 / 4 / 7 landed,
   8 pending; val_dyn_pr2 running.
+### progress 14:0x
+- if_ab complete (40 / 40, cluster cb9b37707f): my rerun of ab/if_check.py -> ab/if_check_out_final.txt: all PASS /
+  EQUIVALENT / clean on the right fixtures; geomeans 0.833 / 0.680 / 0.806 / 0.472 / 0.444; xbingcd p8 BUILD-FAILED
+  4 / 4. Rows 3a / 3d final.
+
+### STATE OF PLAY (T268, 2026-12-22T14:0xZ)
+On-call request research/ONCALL/audit.md (research, 09:10 UTC) ANSWERED in REPORT.md "ON CALL 2026-12-22 (2)", final:
+- Q1 M3 CONFIRMED (numbers, 668-file scope, A104 premise; trusted premises named).
+- Q2 ffm_ab2 (85 / 85): rule (2) NOT met as written (edn_fir 1.049, share_test_2 1.031 on 4 seeds); 2b OVERSTATED (the
+  judge drops 7 rows); like with like, nothing lost, if_loop_3 mechanism CONFIRMED.
+- Q3 if_ab (40 / 40) CONFIRMED; no guard against a fixture swap; xbingcd p8 fails P&R 4 / 4.
+- Q4 generator: c/13 cause REFUTED (cut-short reference; research accepted, references marked STOPPED 13:41); part-c
+  per-call blind spot, partial references, refusal hiding: OVERSTATED; bar not met on either side; b / v counts right.
+- Q5 val_dyn_pr2's resume CONFIRMED as a process; its 4 edges were still running at 14:0x (720-min cap from 09:00):
+  a later call can check cache.txt / cache_use.txt against the saved rows (me/q5_rows.sh).
+Nothing of mine running. Scratch /tmp/bot/t268, /tmp/bot/w not needed.
+Per PROGRAM.md's on-call rule this session ends here.
