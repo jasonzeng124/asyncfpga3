@@ -5695,3 +5695,7 @@ Account 74 % at 09:46 UTC.
   (ratios, geomeans 0.9579 / 0.9322), emission scan fail reasons (the suite's transformed fixtures emit; the 45 fails
   are LSQ / ram / RAMB size refusals alike on all sides), rtl_results.txt (deps-stripped control FAILS 0 / 4 slowed).
   Caveats: ctl rebuilt for seed 1 only; no fasm md5 recorded anywhere; operand order / marks trusted.
+### progress 11:4x
+- ab and gen helpers still running (interim READMEs: gen has a part-c per-call blind spot, 4 cut-short part-c
+  references, c/13's cause = a killed vvp reference; to be checked when they report). val_dyn_pr2 sweeps growing
+  (s1 38, s3 36, s4 36 rows), no farm result yet.
