@@ -4925,3 +4925,17 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
 - **State of play:** on-call ask of 12-22 03:48 (+ addendum) answered in FOR-RESEARCH A104 (Lean: MemOrderChain; the
   rest untrusted). A103's LUT3 option corrected in place. Nothing running; no open ask. Per PROGRAM's on-call rule,
   the session ends here.
+
+## Session 2026-12-22 (A, cluster job 34036203; session cluster-formal-34036203-1, from 05:22 UTC)
+### progress 05:30 -- on call: research's addendum 2 (Q6 / Q7, divack's LUT6_2 uhold) + the portlap question (PORT DONE); A105 started; lock taken
+- Read: PROGRAM.md (on call); research/ONCALL/formal.md (7d5f40c585: addendum 2 + portlap, both after A104 was written);
+  research/data/divack (README, divack.patch, il3_ackhold.py). Lock: cluster-formal-34024443-1 (this wrapper's) taken.
+- Q6, model: divack's il3_ackhold.py lut62 is formal's il3_ackfix.py ackthru up to names (O5 / O6 swapped, same logic);
+  formal's run gives the same 66624 states, clean, and the same control failures.
+- Q6, pins: nextpnr-xilinx source (openXC7 master, read only): split_lut6_2 folds I5 = VCC and pairs the halves into one
+  slot unless either half is already constrained (then they may land in two sites: why the same-site check matters);
+  fixupPlacement re-merges a slot's inputs by net (one A-pin per distinct net, the same on both halves); fixupRouting
+  applies LUT pin permutations to both halves of a slot together. On prime r1 (amscan's route, old uhold): 1581 slots
+  with both halves, 6463 shared nets, every one on the same pin in both cells.
+- Running: if_loop_3 and prime x2 s1-s4 rebuilt with divack.patch (spec sizes, board_rebuild.sh, npnr_a18
+  8eb763d9512916cd) for the routed uhold pair and the cut.
