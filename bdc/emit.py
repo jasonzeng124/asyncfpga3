@@ -4709,6 +4709,23 @@ class Emitter:
                     for j, k in enumerate(ks):
                         if nodes[ordered[k]].op == "store" and any(nodes[ordered[m]].op == "load" for m in ks[j + 1:]):
                             tree_sl.add(k)
+            # The pair's decoupling on a tree (valslow M3, test_memory_10 / 18): ONE block chain L .. L S holding every
+            # accessor, exactly one store and it last, every accessor MC with no deps (_mc_marked), one port (no xb, no
+            # bank). Then the token from the last load into the store gets BDC_MEM_TOKLINK's latch and the store's
+            # address and data BDC_STORE_OPLINK's links, as on the LS pair: the only order given up is a later
+            # iteration's load reaching the port before an earlier iteration's store (the loads keep their own chain
+            # order; the store of k still follows the last load of k through the token), which is A71's reorder and
+            # rests on the same premise, no read-after-write across iterations. Formal A104 Q1 (Lean,
+            # formal/lean/Formal/Rewrite/MemOrderChain.lean on claude/formal): only_reorder + storeLast_noSwapDep
+            # (sound for L .. L S under Dynamatic's no-RAW / no-WAW marks). Dynamatic does not record write-after-read
+            # (war_storeNotLast: an L S L chain), so "no load after the store in the block" is checked HERE, by the
+            # op list below, and must stay so. Landed 2026-12-22 (research/data/memtree/README.md, mt_ab RESULT).
+            tree_tl = None
+            if (tree and not xb and bank is None and TREE_NEG != "nochain" and len(tchains) == 1
+                    and tchains[0][1] == list(range(n)) and n >= 3
+                    and [nodes[i].op for i in ordered] == ["load"] * (n - 1) + ["store"]
+                    and all(_mc_marked(nodes[i]) for i in ordered)):
+                tree_tl = n - 2                   # the last load: its z, forked to the store's token
             accessors_desc = []
             tsrc = {t: a for a, t in tlink_out.items()}
             for k, acc_idx in enumerate(ordered):
@@ -4773,8 +4790,12 @@ class Emitter:
                     # its z over as the token itself, as the two-station store-first chain does
                     if acc.op == "load" or len(acc.results) == 3:
                         info["z_fork"] = tlink_out[k]
+                        if k == tree_tl and MEM_TOKLINK:
+                            info["z_fork_link"] = True    # BDC_MEM_TOKLINK on the tree's chain (see tree_tl)
                     else:
                         info["z_req_net"], info["z_ack_net"] = tlink_out[k]
+                if tree_tl is not None and k == n - 1 and STORE_OPLINK:
+                    self.store_oplink.update(acc.operands[:2])   # BDC_STORE_OPLINK on the tree's store (see tree_tl)
                 if arb and acc.op == "load":
                     info["cap"] = not MEM_NOCAP
                 if xb:
@@ -4810,7 +4831,7 @@ class Emitter:
                 "mc_marked": all(_mc_marked(nodes[i]) for i in ordered),
                 "pstore": ps_pair,
                 "bank": bank,
-                "tree_links": len(tlink_in), "tree_chains": tchains,
+                "tree_links": len(tlink_in), "tree_chains": tchains, "tree_tl": tree_tl,
             }
             if xb:
                 self.mc_info[memend]["xblock"] = True
@@ -5717,6 +5738,31 @@ class Emitter:
             v = f"{inst}_ord{c}"
             self.emit(f"    // bdc tree chain {inst} block {bbk}: slots {' '.join(map(str, ks))}")
             self.emit("`ifndef SYNTHESIS")
+            if info.get("tree_tl") is not None:
+                # the chain with the pair's decoupling (tree_tl): the loads keep their cyclic order among themselves,
+                # and the store of trip k comes after the last load of trip k (a later trip's loads may pass it --
+                # the one reorder the latch gives up, A71's)
+                ld, st = ks[:-1], ks[-1]
+                self.emit(f"    integer {v}_next = 0, {v}_bad = 0, {v}_nl = 0, {v}_ns = 0;")
+                self.emit(f"    always @(posedge {inst}_uport.umem0.ram_clk) if (rst === 1'b0) begin")
+                for q, sl in enumerate(ld):
+                    self.emit(f"        {'if' if q == 0 else 'else if'} ({inst}_uport.tsel[{sl}] === 1'b1) begin")
+                    self.emit(f"            if ({v}_next != {q}) begin {v}_bad = {v}_bad + 1; if ({v}_bad <= 5) $display("
+                              f"\"  FAIL bdc tree chain {inst} block {bbk}: slot {sl} at %0t, out of program order "
+                              f"(loads {' '.join(map(str, ld))})\", $time); end")
+                    self.emit(f"            {v}_next = {(q + 1) % len(ld)};")
+                    if q == len(ld) - 1:
+                        self.emit(f"            {v}_nl = {v}_nl + 1;")
+                    self.emit("        end")
+                self.emit(f"        else if ({inst}_uport.tsel[{st}] === 1'b1) begin")
+                self.emit(f"            if ({v}_ns >= {v}_nl) begin {v}_bad = {v}_bad + 1; if ({v}_bad <= 5) $display("
+                          f"\"  FAIL bdc tree chain {inst} block {bbk}: store slot {st} at %0t before its trip's last "
+                          f"load\", $time); end")
+                self.emit(f"            {v}_ns = {v}_ns + 1;")
+                self.emit("        end")
+                self.emit("    end")
+                self.emit("`endif")
+                continue
             self.emit(f"    integer {v}_next = 0, {v}_bad = 0;")
             self.emit(f"    always @(posedge {inst}_uport.umem0.ram_clk) if (rst === 1'b0) begin")
             for q, sl in enumerate(ks):

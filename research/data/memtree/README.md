@@ -213,3 +213,10 @@ bdc at its checkout. M2 stays held (pilot 1.143; formal's A104 guard not yet che
   test_memory_10 and test_memory_18 (both fixture sets; test_memory_12 is SAME, so its change in emdiff.txt was M2's).
   The patched md5s (9056abb5, 04285b92) equal the ones of the A/B's arm, and HEAD's base md5s equal 6d764e24ac's, so
   what lands is what was timed.
+- **LANDED 2026-12-22 ~07:35 UTC** in bdc/emit.py (mt3.patch + a comment citing formal A104's Lean results in place of
+  "HYPOTHESIS"), after gensuite_v was submitted at 07:28 (it checked out 920108c0fd, before this). Checked after
+  applying: test_memory_10 / 18 emit 9056abb5 / 04285b92, and test_memory_12, fill and gather are unchanged. The
+  structural condition formal requires (no load after the store in the block; Dynamatic does not record WAR) is the
+  op-list test in the patch's condition (["load"] * (n - 1) + ["store"]). test_memory_10 / 18's figures under the
+  flow are now mt_ab's arm tasks (4 seeds each, ab_result.txt). The held-out validation table keeps v30's figures
+  and is not re-scored (owner 12-22 02:05).

@@ -20753,3 +20753,12 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
     vvp for its VCD.
   - Report by 12:30 UTC.
 - Usage at 06:14 UTC: 68 % of the week, under the 04:10 steer (about half the rate, ~4 helpers).
+
+### progress 07:31 (**M3 LANDED** in bdc/emit.py: the tree-port latch for L .. L S chains; test_memory_10 0.958 and test_memory_18 0.932 over 4 seeds each, nothing lost (mt_ab); gensuite_v was submitted at 07:28, before this commit)
+- The emission changes exactly test_memory_10 and 18 (the 37 and the other validation fixtures are byte-identical).
+  The applied tree emits the arm's md5s. Formal A104 (Lean) covers L .. L S under no-RAW / no-WAW marks. The
+  condition Dynamatic does not cover (a load after the store: WAR) is the patch's own op-list test, now stated in
+  the code. M2 stays held (pilot 1.143).
+- Waiting requests that check out HEAD later (ruleval_v3 / v8, racefind_v1, gensuite_a) do not rebuild test_memory_10
+  or 18: they cover the 37's v30 routes and the u8m x8 routes.
+- gen_s6 stays held until gensuite_a is submitted too.
