@@ -21777,3 +21777,10 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - Other preempted tasks:
   - loopexit_ab 5, 6 and 16 (the ns_search s1 and s2 arms, and the s4 ctl). Task 15 (ns_search s3 ctl) is still running.
   - gensuite_x2c 7 (FAILED 16:29Z, no exit code), to be rerun after x2c finishes.
+
+### progress 17:14
+- loopexit_ab: the 6 ctls back reproduce v30's records exactly.
+  - ns_search arms against v30's record: s3 0.861, s4 0.834. binary_search over 4 seeds: 0.831.
+  - The s1 and s2 arms were preempted. Helper exitwide's v2 A/B was asked to re-cut at HEAD (it predated ifconv's
+    landing: its cache_em would fail em_ab's cache_val prefix check) and to add ns_search s1/s2 em + ctl.
+    exitmerge/README.md has the section.

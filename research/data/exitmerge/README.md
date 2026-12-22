@@ -196,3 +196,18 @@ binary_search, 4 seeds against the same-checkout ctl: 0.783 / 0.864 / 0.817 / 0.
 predicted range (0.88, 0.80-0.95), as the pilot was. All 4 arms are PASS / EQUIVALENT / clean, and each ctl reproduces
 v30's record (sdf identical, tripcut_a/1-4). ns_search (set v, ~4-5 h builds) is not back. No decision until it is:
 test (2) has a named risk there, the exit block X.
+
+## loopexit_ab, preemption losses (17:14 UTC)
+- Tasks 5 and 6 (the ns_search s1 and s2 arms) and task 16 (the s4 ctl) FAILED with no result. 5 and 6 were preempted at
+  ~14:33Z; their logs say "CANCELLED ... DUE TO PREEMPTION". 16 died at 13:39Z with no message. Task 15 (the s3 ctl) is
+  still running.
+- All 6 ctls back reproduce v30's pinned record exactly (same sdf and latency): binary_search s1-4, and ns_search s1 and
+  s2. On that basis, v30's record stands in for the missing ns_search ctls, as in so_ab.
+  - ns_search s3: arm 151362 against val_build_s3/45's 175896, 0.861.
+  - ns_search s4: arm 148824 against val_build_s4m/62's 178524, 0.834.
+  - Over 2 seeds the geomean is 0.847, inside the prediction's 0.85-1.02 band only at its low edge.
+  - binary_search: 4 seeds, 0.831.
+- The ns_search s1 and s2 arms are not rerun alone. Helper exitwide's v2 A/B (v2 == v1 on ns_search: the handshake is
+  identical) re-cuts at HEAD after the ifconv landing and adds ns_search s1 and s2, em + ctl at one checkout.
+- Judge output: ab_judge_loopexit_ab_1714Z.txt.
+- Not decided yet. The decision rule needs 4 seeds per kernel; ns_search has 2.
