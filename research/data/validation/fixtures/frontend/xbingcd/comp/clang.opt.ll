@@ -1,49 +1,96 @@
-; ModuleID = 'build/frontend/xbingcd/comp/clang.ll'
+; ModuleID = '/tmp/bot/tmp/iflanding/fe_predicate_h5gc_tco/out.ll'
 source_filename = "build/frontend/xbingcd/comp/xbingcd.c"
 
+
 ; Function Attrs: nounwind uwtable
-define dso_local i32 @xbingcd(i64 noundef %0, i64 noundef %1) #0 {
-  %.not4 = icmp eq i64 %0, 0
+define dso_local i32 @xbingcd(i64 noundef %bdci.0, i64 noundef %bdci.1) #0 {
+bdci.2:
+  %.not4 = icmp eq i64 %bdci.0, 0
   br i1 %.not4, label %._crit_edge, label %.lr.ph
 
-.lr.ph:                                           ; preds = %2, %15
-  %.07 = phi i64 [ %16, %15 ], [ %0, %2 ]
-  %.016 = phi i64 [ %.1, %15 ], [ 0, %2 ]
-  %.025 = phi i64 [ %.13, %15 ], [ 1, %2 ]
-  %3 = and i64 %.025, 1
-  %4 = icmp eq i64 %3, 0
-  br i1 %4, label %5, label %8
+.lr.ph:                                           ; preds = %.lr.ph, %bdci.2
+  %.07 = phi i64 [ %bdch4.bdci.16, %.lr.ph ], [ %bdci.0, %bdci.2 ]
+  %.016 = phi i64 [ %bdch4..1, %.lr.ph ], [ 0, %bdci.2 ]
+  %.025 = phi i64 [ %bdch4..13, %.lr.ph ], [ 1, %bdci.2 ]
+  %bdci.3 = and i64 %.025, 1
+  %bdci.4 = icmp eq i64 %bdci.3, 0
+  %bdci.6 = lshr i64 %.025, 1
+  %bdci.7 = lshr i64 %.016, 1
+  %bdci.9 = xor i64 %.025, %bdci.1
+  %bdci.10 = lshr i64 %bdci.9, 1
+  %bdci.11 = and i64 %.025, %bdci.1
+  %bdci.12 = add i64 %bdci.10, %bdci.11
+  %bdci.13 = lshr i64 %.016, 1
+  %bdci.14 = add i64 %bdci.13, %bdci.0
+  %.13 = select i1 %bdci.4, i64 %bdci.6, i64 %bdci.12
+  %.1 = select i1 %bdci.4, i64 %bdci.7, i64 %bdci.14
+  %bdci.16 = lshr i64 %.07, 1
+  %.not = icmp eq i64 %bdci.16, 0
+  %bdcp2.bdci.3 = and i64 %.13, 1
+  %bdcp2.bdci.4 = icmp eq i64 %bdcp2.bdci.3, 0
+  %bdcp2.bdci.6 = lshr i64 %.13, 1
+  %bdcp2.bdci.7 = lshr i64 %.1, 1
+  %bdcp2.bdci.9 = xor i64 %.13, %bdci.1
+  %bdcp2.bdci.10 = lshr i64 %bdcp2.bdci.9, 1
+  %bdcp2.bdci.11 = and i64 %.13, %bdci.1
+  %bdcp2.bdci.12 = add i64 %bdcp2.bdci.10, %bdcp2.bdci.11
+  %bdcp2.bdci.13 = lshr i64 %.1, 1
+  %bdcp2.bdci.14 = add i64 %bdcp2.bdci.13, %bdci.0
+  %bdcp2..13 = select i1 %bdcp2.bdci.4, i64 %bdcp2.bdci.6, i64 %bdcp2.bdci.12
+  %bdcp2..1 = select i1 %bdcp2.bdci.4, i64 %bdcp2.bdci.7, i64 %bdcp2.bdci.14
+  %bdcp2.bdci.16 = lshr i64 %bdci.16, 1
+  %bdcp2..not = icmp eq i64 %bdcp2.bdci.16, 0
+  %bdch2..13 = select i1 %.not, i64 %.13, i64 %bdcp2..13
+  %bdch2..1 = select i1 %.not, i64 %.1, i64 %bdcp2..1
+  %bdch2.bdci.16 = select i1 %.not, i64 %bdci.16, i64 %bdcp2.bdci.16
+  %bdcg2..lr.ph = select i1 %.not, i1 true, i1 %bdcp2..not
+  %bdcp3.bdci.3 = and i64 %bdcp2..13, 1
+  %bdcp3.bdci.4 = icmp eq i64 %bdcp3.bdci.3, 0
+  %bdcp3.bdci.6 = lshr i64 %bdcp2..13, 1
+  %bdcp3.bdci.7 = lshr i64 %bdcp2..1, 1
+  %bdcp3.bdci.9 = xor i64 %bdcp2..13, %bdci.1
+  %bdcp3.bdci.10 = lshr i64 %bdcp3.bdci.9, 1
+  %bdcp3.bdci.11 = and i64 %bdcp2..13, %bdci.1
+  %bdcp3.bdci.12 = add i64 %bdcp3.bdci.10, %bdcp3.bdci.11
+  %bdcp3.bdci.13 = lshr i64 %bdcp2..1, 1
+  %bdcp3.bdci.14 = add i64 %bdcp3.bdci.13, %bdci.0
+  %bdcp3..13 = select i1 %bdcp3.bdci.4, i64 %bdcp3.bdci.6, i64 %bdcp3.bdci.12
+  %bdcp3..1 = select i1 %bdcp3.bdci.4, i64 %bdcp3.bdci.7, i64 %bdcp3.bdci.14
+  %bdcp3.bdci.16 = lshr i64 %bdcp2.bdci.16, 1
+  %bdcp3..not = icmp eq i64 %bdcp3.bdci.16, 0
+  %bdch3..13 = select i1 %bdcg2..lr.ph, i64 %bdch2..13, i64 %bdcp3..13
+  %bdch3..1 = select i1 %bdcg2..lr.ph, i64 %bdch2..1, i64 %bdcp3..1
+  %bdch3.bdci.16 = select i1 %bdcg2..lr.ph, i64 %bdch2.bdci.16, i64 %bdcp3.bdci.16
+  %bdcg3..lr.ph = select i1 %bdcg2..lr.ph, i1 true, i1 %bdcp3..not
+  %bdcp4.bdci.3 = and i64 %bdcp3..13, 1
+  %bdcp4.bdci.4 = icmp eq i64 %bdcp4.bdci.3, 0
+  %bdcp4.bdci.6 = lshr i64 %bdcp3..13, 1
+  %bdcp4.bdci.7 = lshr i64 %bdcp3..1, 1
+  %bdcp4.bdci.9 = xor i64 %bdcp3..13, %bdci.1
+  %bdcp4.bdci.10 = lshr i64 %bdcp4.bdci.9, 1
+  %bdcp4.bdci.11 = and i64 %bdcp3..13, %bdci.1
+  %bdcp4.bdci.12 = add i64 %bdcp4.bdci.10, %bdcp4.bdci.11
+  %bdcp4.bdci.13 = lshr i64 %bdcp3..1, 1
+  %bdcp4.bdci.14 = add i64 %bdcp4.bdci.13, %bdci.0
+  %bdcp4..13 = select i1 %bdcp4.bdci.4, i64 %bdcp4.bdci.6, i64 %bdcp4.bdci.12
+  %bdcp4..1 = select i1 %bdcp4.bdci.4, i64 %bdcp4.bdci.7, i64 %bdcp4.bdci.14
+  %bdcp4.bdci.16 = lshr i64 %bdcp3.bdci.16, 1
+  %bdcp4..not = icmp eq i64 %bdcp4.bdci.16, 0
+  %bdch4..13 = select i1 %bdcg3..lr.ph, i64 %bdch3..13, i64 %bdcp4..13
+  %bdch4..1 = select i1 %bdcg3..lr.ph, i64 %bdch3..1, i64 %bdcp4..1
+  %bdch4.bdci.16 = select i1 %bdcg3..lr.ph, i64 %bdch3.bdci.16, i64 %bdcp4.bdci.16
+  %bdcg4..lr.ph = select i1 %bdcg3..lr.ph, i1 true, i1 %bdcp4..not
+  br i1 %bdcg4..lr.ph, label %._crit_edge, label %.lr.ph, !llvm.loop !6
 
-5:                                                ; preds = %.lr.ph
-  %6 = lshr i64 %.025, 1
-  %7 = lshr i64 %.016, 1
-  br label %15
-
-8:                                                ; preds = %.lr.ph
-  %9 = xor i64 %.025, %1
-  %10 = lshr i64 %9, 1
-  %11 = and i64 %.025, %1
-  %12 = add i64 %10, %11
-  %13 = lshr i64 %.016, 1
-  %14 = add i64 %13, %0
-  br label %15
-
-15:                                               ; preds = %8, %5
-  %.13 = phi i64 [ %6, %5 ], [ %12, %8 ]
-  %.1 = phi i64 [ %7, %5 ], [ %14, %8 ]
-  %16 = lshr i64 %.07, 1
-  %.not = icmp eq i64 %16, 0
-  br i1 %.not, label %._crit_edge, label %.lr.ph, !llvm.loop !6
-
-._crit_edge:                                      ; preds = %15, %2
-  %.02.lcssa = phi i64 [ 1, %2 ], [ %.13, %15 ]
-  %.01.lcssa = phi i64 [ 0, %2 ], [ %.1, %15 ]
-  %17 = xor i64 %.02.lcssa, %.01.lcssa
-  %18 = lshr i64 %17, 32
-  %19 = xor i64 %.01.lcssa, %18
-  %20 = xor i64 %19, %.02.lcssa
-  %21 = trunc i64 %20 to i32
-  ret i32 %21
+._crit_edge:                                      ; preds = %.lr.ph, %bdci.2
+  %.02.lcssa = phi i64 [ 1, %bdci.2 ], [ %bdch4..13, %.lr.ph ]
+  %.01.lcssa = phi i64 [ 0, %bdci.2 ], [ %bdch4..1, %.lr.ph ]
+  %bdci.17 = xor i64 %.02.lcssa, %.01.lcssa
+  %bdci.18 = lshr i64 %bdci.17, 32
+  %bdci.19 = xor i64 %.01.lcssa, %bdci.18
+  %bdci.20 = xor i64 %bdci.19, %.02.lcssa
+  %bdci.21 = trunc i64 %bdci.20 to i32
+  ret i32 %bdci.21
 }
 
 ; Function Attrs: nounwind uwtable

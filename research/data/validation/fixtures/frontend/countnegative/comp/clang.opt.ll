@@ -1,79 +1,63 @@
-; ModuleID = 'build/frontend/countnegative/comp/clang.ll'
+; ModuleID = '/tmp/bot/tmp/iflanding/fe_ifconv_8umy6wwv/out.ll'
 source_filename = "build/frontend/countnegative/comp/countnegative.c"
 
 ; Function Attrs: nounwind uwtable
-define dso_local void @countnegative(ptr noundef %0, ptr noundef %1) #0 {
-  br label %3
+define dso_local void @countnegative(ptr noundef %bdci.0, ptr noundef %bdci.1) #0 {
+bdci.2:
+  br label %bdci.3
 
-3:                                                ; preds = %2, %27
-  %.021 = phi i32 [ 0, %2 ], [ %.1.lcssa, %27 ]
-  %.0120 = phi i32 [ 0, %2 ], [ %.12.lcssa, %27 ]
-  %.0419 = phi i32 [ 0, %2 ], [ %28, %27 ]
-  %.0618 = phi i32 [ 0, %2 ], [ %.17.lcssa, %27 ]
-  %.0917 = phi i32 [ 0, %2 ], [ %.110.lcssa, %27 ]
-  %4 = zext i32 %.0419 to i64
-  br label %5
+bdci.3:                                           ; preds = %bdci.27, %bdci.2
+  %.021 = phi i32 [ 0, %bdci.2 ], [ %.1.lcssa, %bdci.27 ]
+  %.0120 = phi i32 [ 0, %bdci.2 ], [ %.12.lcssa, %bdci.27 ]
+  %.0419 = phi i32 [ 0, %bdci.2 ], [ %bdci.28, %bdci.27 ]
+  %.0618 = phi i32 [ 0, %bdci.2 ], [ %.17.lcssa, %bdci.27 ]
+  %.0917 = phi i32 [ 0, %bdci.2 ], [ %.110.lcssa, %bdci.27 ]
+  %bdci.4 = zext i32 %.0419 to i64
+  br label %bdci.5
 
-5:                                                ; preds = %3, %24
-  %.116 = phi i32 [ %.021, %3 ], [ %.2, %24 ]
-  %.1215 = phi i32 [ %.0120, %3 ], [ %.23, %24 ]
-  %.0514 = phi i32 [ 0, %3 ], [ %25, %24 ]
-  %.1713 = phi i32 [ %.0618, %3 ], [ %.28, %24 ]
-  %.11012 = phi i32 [ %.0917, %3 ], [ %.211, %24 ]
-  %6 = zext i32 %.0514 to i64
-  %7 = getelementptr inbounds [20 x i32], ptr %0, i64 %4, i64 %6
-  %8 = load i32, ptr %7, align 4
-  %9 = icmp sgt i32 %8, -1
-  br i1 %9, label %10, label %17
+bdci.5:                                           ; preds = %bdci.5, %bdci.3
+  %.116 = phi i32 [ %.021, %bdci.3 ], [ %.2, %bdci.5 ]
+  %.1215 = phi i32 [ %.0120, %bdci.3 ], [ %.23, %bdci.5 ]
+  %.0514 = phi i32 [ 0, %bdci.3 ], [ %bdci.25, %bdci.5 ]
+  %.1713 = phi i32 [ %.0618, %bdci.3 ], [ %.28, %bdci.5 ]
+  %.11012 = phi i32 [ %.0917, %bdci.3 ], [ %.211, %bdci.5 ]
+  %bdci.6 = zext i32 %.0514 to i64
+  %bdci.7 = getelementptr inbounds [20 x i32], ptr %bdci.0, i64 %bdci.4, i64 %bdci.6
+  %bdci.8 = load i32, ptr %bdci.7, align 4
+  %bdci.9 = icmp sgt i32 %bdci.8, -1
+  %bdci.15 = add nsw i32 %.1713, %bdci.8
+  %bdci.16 = add nsw i32 %.1215, 1
+  %bdci.22 = add nsw i32 %.11012, %bdci.8
+  %bdci.23 = add nsw i32 %.116, 1
+  %.211 = select i1 %bdci.9, i32 %.11012, i32 %bdci.22
+  %.28 = select i1 %bdci.9, i32 %bdci.15, i32 %.1713
+  %.23 = select i1 %bdci.9, i32 %bdci.16, i32 %.1215
+  %.2 = select i1 %bdci.9, i32 %.116, i32 %bdci.23
+  %bdci.25 = add nuw nsw i32 %.0514, 1
+  %bdci.26 = icmp ult i32 %bdci.25, 20
+  br i1 %bdci.26, label %bdci.5, label %bdci.27, !llvm.loop !6
 
-10:                                               ; preds = %5
-  %11 = zext i32 %.0419 to i64
-  %12 = zext i32 %.0514 to i64
-  %13 = getelementptr inbounds [20 x i32], ptr %0, i64 %11, i64 %12
-  %14 = load i32, ptr %13, align 4
-  %15 = add nsw i32 %.1713, %14
-  %16 = add nsw i32 %.1215, 1
-  br label %24
+bdci.27:                                          ; preds = %bdci.5
+  %.110.lcssa = phi i32 [ %.211, %bdci.5 ]
+  %.17.lcssa = phi i32 [ %.28, %bdci.5 ]
+  %.12.lcssa = phi i32 [ %.23, %bdci.5 ]
+  %.1.lcssa = phi i32 [ %.2, %bdci.5 ]
+  %bdci.28 = add nuw nsw i32 %.0419, 1
+  %bdci.29 = icmp ult i32 %bdci.28, 20
+  br i1 %bdci.29, label %bdci.3, label %bdci.30, !llvm.loop !8
 
-17:                                               ; preds = %5
-  %18 = zext i32 %.0419 to i64
-  %19 = zext i32 %.0514 to i64
-  %20 = getelementptr inbounds [20 x i32], ptr %0, i64 %18, i64 %19
-  %21 = load i32, ptr %20, align 4
-  %22 = add nsw i32 %.11012, %21
-  %23 = add nsw i32 %.116, 1
-  br label %24
-
-24:                                               ; preds = %10, %17
-  %.211 = phi i32 [ %.11012, %10 ], [ %22, %17 ]
-  %.28 = phi i32 [ %15, %10 ], [ %.1713, %17 ]
-  %.23 = phi i32 [ %16, %10 ], [ %.1215, %17 ]
-  %.2 = phi i32 [ %.116, %10 ], [ %23, %17 ]
-  %25 = add nuw nsw i32 %.0514, 1
-  %26 = icmp ult i32 %25, 20
-  br i1 %26, label %5, label %27, !llvm.loop !6
-
-27:                                               ; preds = %24
-  %.110.lcssa = phi i32 [ %.211, %24 ]
-  %.17.lcssa = phi i32 [ %.28, %24 ]
-  %.12.lcssa = phi i32 [ %.23, %24 ]
-  %.1.lcssa = phi i32 [ %.2, %24 ]
-  %28 = add nuw nsw i32 %.0419, 1
-  %29 = icmp ult i32 %28, 20
-  br i1 %29, label %3, label %30, !llvm.loop !8
-
-30:                                               ; preds = %27
-  %.09.lcssa = phi i32 [ %.110.lcssa, %27 ]
-  %.06.lcssa = phi i32 [ %.17.lcssa, %27 ]
-  %.01.lcssa = phi i32 [ %.12.lcssa, %27 ]
-  %.0.lcssa = phi i32 [ %.1.lcssa, %27 ]
-  store i32 %.06.lcssa, ptr %1, align 4
-  %31 = getelementptr inbounds i32, ptr %1, i64 1
-  store i32 %.01.lcssa, ptr %31, align 4
-  %32 = getelementptr inbounds i32, ptr %1, i64 2
-  store i32 %.09.lcssa, ptr %32, align 4
-  %33 = getelementptr inbounds i32, ptr %1, i64 3
-  store i32 %.0.lcssa, ptr %33, align 4
+bdci.30:                                          ; preds = %bdci.27
+  %.09.lcssa = phi i32 [ %.110.lcssa, %bdci.27 ]
+  %.06.lcssa = phi i32 [ %.17.lcssa, %bdci.27 ]
+  %.01.lcssa = phi i32 [ %.12.lcssa, %bdci.27 ]
+  %.0.lcssa = phi i32 [ %.1.lcssa, %bdci.27 ]
+  store i32 %.06.lcssa, ptr %bdci.1, align 4
+  %bdci.31 = getelementptr inbounds i32, ptr %bdci.1, i64 1
+  store i32 %.01.lcssa, ptr %bdci.31, align 4
+  %bdci.32 = getelementptr inbounds i32, ptr %bdci.1, i64 2
+  store i32 %.09.lcssa, ptr %bdci.32, align 4
+  %bdci.33 = getelementptr inbounds i32, ptr %bdci.1, i64 3
+  store i32 %.0.lcssa, ptr %bdci.33, align 4
   ret void
 }
 
@@ -82,13 +66,13 @@ define dso_local i32 @main() #0 {
   %1 = alloca [20 x [20 x i32]], align 16
   br label %2
 
-2:                                                ; preds = %0, %12
+2:                                                ; preds = %12, %0
   %.016 = phi i32 [ 0, %0 ], [ %.1.lcssa, %12 ]
   %.025 = phi i32 [ 0, %0 ], [ %13, %12 ]
   %3 = zext i32 %.025 to i64
   br label %4
 
-4:                                                ; preds = %2, %4
+4:                                                ; preds = %4, %2
   %.04 = phi i32 [ 0, %2 ], [ %10, %4 ]
   %.13 = phi i32 [ %.016, %2 ], [ %7, %4 ]
   %5 = mul nsw i32 %.13, 133

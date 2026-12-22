@@ -208,6 +208,25 @@ if [ "${BDC_FE_EXITCOND:-0}" = 1 ]; then
 fi
 
 # ---------------------------------------------------------------------------
+# Step 4f (ON, no knob, since 2026-12-22; research/data/ifconv, adopted after the if_ab A/B: 5 kernels 0.44-0.83 of their
+# same-checkout ctl, 40 / 40 PASS / EQUIVALENT / clean; formal A106 sound; regression test research/data/ifconv/regress;
+# research/data/validation/trace/valslow M7): if-conversion
+# of the kernel's two-armed diamonds / triangles whose arms are safe to run on a discarded path (pure integer
+# operations, and loads only of an address the branching block itself has already loaded; no store, call or divider),
+# into selects. LLVM's simplifycfg in step 4 folds such a pattern only under its CPU cost threshold, without a reload in
+# the arms and with at most 3 phis at the join. bdc/fe_ifconv.py states the exact condition (safety; it has no cost
+# bound). Runs before 4d / 4e so that they see the one-block loops it makes. A kernel with nothing to convert is
+# written out byte for byte as it came in.
+# FE_IFCONV_NEG=1 (negative control, wrong on purpose): an arm's store is accepted and executed always.
+# ---------------------------------------------------------------------------
+echo "== $KERNEL: 4f/8 if-conversion of safe diamonds =="
+python3 bdc/fe_ifconv.py "$COMP/clang.opt.ll" "$COMP/clang.opt.ic.ll" "$OPT" "$KERNEL" > "$COMP/ifconv.txt" \
+  || { cat "$COMP/ifconv.txt"; fail "ifconv"; }
+cat "$COMP/ifconv.txt"
+require_nonempty "$COMP/clang.opt.ic.ll" "ifconv"
+mv "$COMP/clang.opt.ic.ll" "$COMP/clang.opt.ll"
+
+# ---------------------------------------------------------------------------
 # Step 4d (ON, no knob, since flow v19; research 2026-11-30, adopted by the owner 2026-12-04 16:00 UTC after the v15u2
 # A/B: -14.0 % geomean call latency over 69 pairs): LLVM's runtime unrolling by 2 of the kernel's innermost COUNTED
 # loops (a trip count SCEV can compute), so a ring trip carries 2 source iterations and pays its handshake / control

@@ -139,3 +139,29 @@ formal/tools-A/ifconv/run.sh as the regression test. Adoption now waits on if_ab
   adopted, with formal A106's `mm is None` fix. The landing (fixtures regenerated, memo rows, regression test) is
   prepared by helper iflanding as one checked patch. The validation table is not re-scored (owner 02:05).
 - NOT shown: the edge (these are ship-route figures); none of the headline 37 changes, so the headline does not move.
+## LANDED (2026-12-22, helper iflanding; ifconv_landing.patch on ac009be209 -> tree d82dc15f)
+- bdc/fe_ifconv.py + bdc/frontend.sh step 4f, ON, no knob (FE_IFCONV_NEG=1 stays the negative control), with formal
+  A106's fix: try_convert refuses a join phi its regex cannot parse (`mm is None` tested before `mm.group(4)`).
+  research/data/ifconv/fe_ifconv.py and ifconv.patch stay as the A/B measured them.
+- Regression test: research/data/ifconv/regress/ (formal/tools-A/ifconv at 200f9d9463, verbatim; how to run: its README).
+  On the landed fe_ifconv.py: `run.sh 1 4000 1000` MISMATCH 0 ERR 0, 2913 kernels converted, every per-seed line identical
+  to formal's run of the unfixed file (4000 / 4000); its swap mutant, seeds 1-60 x 300 inputs: MISMATCH 49 / 60.
+- Fixtures regenerated with the landed frontend (Dynamatic /home/afpga/dynamatic, this node), where the flow reads them:
+  cloud/fixtures/frontend/{brhash,cmpchain,test_loop_free}/comp (all 6 files each) and frontend_u4/brhash;
+  research/data/validation/fixtures/frontend/{countnegative,xbingcd} (whole comp/ + ifconv.txt + frontend.log, as
+  genfx.sh lays them out) and the NEW frontend_p8/xbingcd (handshake + log, as the other form dirs); genfx_x2.txt /
+  genfx_forms.txt lines of the two. Also cloud/fixtures/frontend/nested_conditionals_1 / _2: 4f converts them too (LSQ;
+  bdc refuses both before and after with the same EmitError), so their fixtures are the landed frontend's as well.
+  The 7 handshakes the flow builds are byte-identical to the if_ab arm's (research/data/ifconv/fixtures_*), and to the
+  md5s every farm arm task 1-20 recorded (task.txt / built_from.txt).
+- Memo rows "none - - ifconv": 4 appended to cache_v11.tsv (brhash x2 / u4, cmpchain, test_loop_free), the same 4 placed
+  in cache_val.tsv right after cache_v11's rows plus 3 appended (countnegative, xbingcd x2 / p8); cache_em.tsv and
+  cache_if.tsv re-based, so every "starts with" invariant holds (em_ab.sh checks one).
+- Check, all 125 kernels x {x2,u4,p8} (+u8 for the validation 17), landed frontend vs HEAD's without the landing: only
+  the 7 kernels differ (every form), plus the new step line ifconv.txt; landed fixtures = landed frontend wherever HEAD's
+  fixtures = HEAD's frontend. Pre-existing, untouched: cloud sum3 / test_memory_12 x2 differ from HEAD's frontend; 15
+  u4 forms differ from x2 with no frontend_u4 dir; clang.opt.ll line 1 names a random temp dir.
+- NOT shown / not done: no route, GLS or edge of the landed fixtures (if_ab's routes are the arm's, same fixtures); the
+  validation table is not re-scored; Dynamatic's side of these 7 was staged from the pre-4f input and is not re-staged
+  (re-staging would give Dynamatic the if-conversion too); suitejoin.patch must be re-cut (it no longer applies and
+  carries pre-4f countnegative / xbingcd fixtures); v30 specs of the 5 kernels no longer rebuild at HEAD (REBUILD-FAILED).
