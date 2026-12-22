@@ -21632,3 +21632,16 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - a predicted per-call latency on silicon and exact commands.
   Not filed; the research agent adds it to BOARD-QUEUE.md after reading the checks.
 - Running (6): retime, earlystop, divack3, exitwide, pmarker, u8board.
+
+### progress 16:13 (gendyn_a split in two halves so each fits the 250-task account limit; the waiting gendyn_a is withdrawn)
+- gendyn_a (151 tasks) had waited since 13:47 on the account's 250-task limit. Smaller requests filed after it were
+  submitted meanwhile, including my gensuite_x2c (40) at 15:09, and a 151-task block needs 99 or fewer in flight.
+  It is now split:
+  - research/cluster/requests/gendyn_a1.sh: array 1-75;
+  - research/cluster/requests/gendyn_a2.sh: array 76-151.
+  Both have PART=a and the same task numbers; the body is unchanged.
+- The withdrawn file is in research/data/speed/gen/suite/dyn/withdrawn/. Its status.txt will stay a stale "waiting".
+  The assembly reads results/gendyn_a1/N and results/gendyn_a2/N.
+- Both halves check out this tree at submission: dg_task.sh v2 (580cd40472), whose interface (PART N OUTDIR) is
+  unchanged.
+- gendyn_v (75 tasks) still waits on the core cap. It is left as filed.
