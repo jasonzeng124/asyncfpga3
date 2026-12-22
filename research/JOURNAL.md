@@ -22034,3 +22034,16 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   divack3's two tool fixes, which are opt-in, against "no knobs", the re-cut switch chain, the generator's bar).
 - research/ONCALL/formal.md: check fallback (d) with A110.
 - Farm: gensuite_x2a DONE 21:41 (21 / 21 COMPLETED); its judging is genbar's.
+
+### progress 21:49 (owner 21:55: the decoupled latch controller is unparked; **helper dctl launched**, 9 running)
+- PROGRAM 508d5b02e6 read: "you can try it". One four-phase decoupled controller on varshift's x4 body stage.
+  - Start from September's bd_link_dctl (431917a69a; decoupled_si.py, inits.py).
+  - Reconcile with November's event graph first.
+  - New cells beside the frozen ones.
+  - PREDICTION before any routed result.
+  - GLS at the slow and fast corners, with a failing control for September's capture race.
+  - Varshift first.
+- Helper dctl follows that section as its brief. It writes FORMAL_ASK.md early (state space + capture condition), and
+  I post it to research/ONCALL/formal.md when it lands.
+- The ASK OWNER of 16:07 is answered. Open ASK OWNER items: M5 / M11 (the bench), M10 (how the edge is read;
+  perline64 measures fold64).
