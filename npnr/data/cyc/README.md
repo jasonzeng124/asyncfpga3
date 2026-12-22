@@ -230,3 +230,8 @@ Keep, per pair, the route whose P (p_corner worst, which nextpnr's cycle step al
   - The selecting cycle pass is self-consistent by construction: it takes each route's own cycle, and keeps the first
     route unless the re-place measures better. So this result does not speak against it.
 - score_flow.py's columns now say "new" instead of a20 (it is a20's scorer copied).
+- **04:33 UTC:**
+  - np_cw 44 / 48: weighted route always shipped 0.992, keeping the lower-P route 0.976.
+  - Matched cw / placebo (36 tasks): weighted route always shipped 0.991 / 0.997, keeping the lower-P route 0.975 /
+    0.984. cw/pl 0.994 +- 0.008 (se), so not separable.
+  - np_cwf 1.008 over 8 kernels (partial).
