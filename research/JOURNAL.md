@@ -21191,3 +21191,32 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - Finishing what edge_task.sh does next (/tmp/bot/scripts/qfinish.sh): d6 at META 1 and META 2, at the task's checkout
   e4d77653bd, GATE_TBATCH 36384 ns, corner meas, the same margin_gate.sh (vvp; d6 META 0 took ~2 h 10 min). If both
   pass, EDGE = d6 (lat 2472 ns per call set; ship 2676), FIRST_FAIL = d7, and u8m's last pair is in.
+
+### progress 13:04 (audit T268 Q4: the generator's bar is NOT met and part c was weaker than I said; both DIFFERS are cut-short vvp references; gsx helper launched. loopexit_ab binary_search 3 seeds 0.836)
+- Audit T268 (origin/claude/audit, "ON CALL 2026-12-22 (2)"). I accept each row:
+  - 4d REFUTED my "x in the bench FSM" cause for gensuite_c task 13. Its vvp reference is a run I killed by PID on 12-14;
+    the generator's own log cut after 5 lines gives exactly the reference's "FAIL 4/10". c/14 is the same at 12 lines.
+    Neither DIFFERS is a generator-vs-vvp difference. gen_x7 has been told.
+  - 4c: four part-c references are cut-short runs (c/13, c/14, c/6, c/5), and nothing said so.
+  - 4a: part c compared verdicts only. Its references are rows-only and its per-call check is a tautology; only ship's
+    per-call lines are compared. So "gensuite_c SAME" means verdict-level SAME, not the bar.
+  - 4b: NO-CHECK can hide a DIFF (lines before a refusal not compared; rc other than 4 ignored). It did not in the
+    landed data.
+  - 4e: the bar is NOT MET on either side. I had not claimed it, and I say so here plainly. Ours, 175 routes: 9 full-level
+    SAME, 26 verdict-level, 2 artefact DIFFERS, 6 NO-CHECK, 94 pending (gensuite_a), 36 refused at HEAD, 2 missing.
+    Dynamatic side: no farm run.
+  - Confirmed: M3's A/B, its scope (re-derived over 668 files), its soundness premises; the b / v counts (with an
+    independent end-to-end check on 4 routes, 26 logs equal line for line); val_dyn_pr2's resume (process).
+- Plan to close the bar on our side, in order:
+  1. gensuite_a submitted.
+  2. Land gen_s6 + gen_dyn_*.
+  3. gensuite_x on a gs_task.sh v2 that fixes 4a-4c: rc not 0 or refusal = failing status; lines before a refusal
+     compared; part c at full level with fresh vvp references; cut-short references refused by name. gsx is preparing
+     it, with audit's own negative controls run against it, the route list, the farm cost and local tests; report 17:00.
+  4. gendyn_a / v for the Dynamatic side.
+  Only then the switch. gensuite_a is not touched.
+- loopexit_ab, 5 of 16: binary_search s1 / s2 / s4 = 0.783 / 0.864 / 0.864 of the same-checkout ctl, geomean 0.836, all
+  PASS / EQUIVALENT / clean. Task 1 reproduces the local pilot exactly (sdf 8e72b45e, 12720 ns); ctl s1 / s2
+  REPRODUCE v30's records. PREDICTION 0.88 (0.80-0.95). ns_search still running.
+- Running (8): rule_dict, gen_x7, prefetch, storeonly, fofall, gen_annot, trace38, gsx. Local: qfinish (quadrec s4 d6
+  META 1/2).
