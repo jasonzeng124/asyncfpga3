@@ -235,3 +235,22 @@ Keep, per pair, the route whose P (p_corner worst, which nextpnr's cycle step al
   - Matched cw / placebo (36 tasks): weighted route always shipped 0.991 / 0.997, keeping the lower-P route 0.975 /
     0.984. cw/pl 0.994 +- 0.008 (se), so not separable.
   - np_cwf 1.008 over 8 kernels (partial).
+
+## The selecting pass, drafted for the farm (05:29 UTC 12-22; filed once the helper's build passes its two local tests)
+- **np_build_sel** builds nextpnr sel (a21 + the cycle pass + selection) from npnr/patches/sel. It is made from
+  np_build_cw.
+- **np_sel_a/b** (absel_body.draft): 12 loop kernels x 4 seeds, v29 spec at seed S, nextpnr's sizer.
+  - Arms: base (a18, again) and sel (NEXTPNR_CYCLE), each with its wall time.
+  - The exact check: base = np_cw's base sdf, and sel's sdf = the lower-P one of np_cw's (base, cw) pair.
+  - Where the cycle step's P differs from the farm's P on a pair, sel may pick the other route. That is a finding, not
+    a failure, and is listed.
+- **np_self_a/b** (abself_body.draft): the full v29 flow with sel on every nextpnr call, judged by comp_ab against v29's
+  rows.
+  - The step runs under the flow's environment (CA_*, AUTO_* ...), so its P is the flow's measure. Both passes are
+    timed under it, so the choice is consistent.
+  - The cost: the full flow's tasks took 20-227 min (median 63) on the farm with cw. Each nextpnr call gains a second
+    pass and two steps, so expect up to ~2x, inside the 720-min limit.
+- **Predictions:**
+  - np_sel: latency 0.97-0.98 (0.976 from np_cw's pairs), sel's sdf in np_cw's pair on >= 44 / 48, wall about 1.4-1.6x
+    base's.
+  - np_self: 0.98-0.99, all PASS-clean.
