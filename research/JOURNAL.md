@@ -22148,3 +22148,33 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - **The held batch (fofall_a1 / a2, divack3_ab, pm_ab, sc / bp / sm_u8s1) now waits for the switch + kwin, not for
   gendyn_a2.** The owner wants new requests on the compiled path and every A/B on the kernel window. Their judges
   read lat_call_sum_ns today, and kwin moves them.
+
+### progress 22:43 (owner 22:38: **the headline is STATIC timing on both sides**; edge searches are no longer a speed figure; helper sta launched; usage 6 % at 22:45)
+- PROGRAM 3b7fd14069 / 0a28a9666d / 38514ef3ff read.
+  - Inputs may choose the work, never how fast a path may be.
+  - Headline / validation / every A/B: ours = the kernel-only time of the SHIPPED route; Dynamatic = cycles x its static
+    STA period at the same corner, x the SAME margin as our sizing adds.
+  - Both corners' columns stay. The old edge-vs-edge column is shown once, then dropped.
+  - Edge searches are not filed for new kernels, forms or versions; running ones finish as records.
+  - M10 is closed (perline64 finishes as a sizing lead).
+  - Holes first: Dynamatic's DSP48E1 / RAMB18 have no STA arcs, so its static period can fall below its GLS edge.
+    Check that no static figure on either side is below its GLS edge.
+  - Call audit before publishing.
+- **Helper sta launched (14 running):**
+  - dyn_sta.py: DSP48E1 / RAMB18 clock-to-out and setup from prjxray or the datasheet.
+  - The static >= GLS-edge check on every Dynamatic route with an edge, before and after; the same check and arc
+    coverage on ours.
+  - Our sizing margin written down with citations, and the matched factor for Dynamatic.
+  - The static table maker: first on the recorded bench-inclusive ship figures, then on kwin's re-time.
+  - AUDIT_ASK.md, which I post.
+- Re-briefed by message:
+  - kwin: re-time at SHIP, not edge rungs.
+  - x8land: v32 has no edge requests on either side; the v32 toolchain becomes a21.
+  - ffm2 / idxreset / dctl: the A/B figure is kernel time at ship.
+- Consequences:
+  - The held-out validation table's edge-vs-edge version is still recorded when prime's Dynamatic edges land (pr3 /
+    pr4 run on). The static re-based table is the measure.
+  - In-flight A/Bs (pf_ab, loopexit2_ab) report bench-inclusive ship figures. Their decisions use those and are
+    re-timed on kernel windows when kwin's tool lands.
+- Usage: 6 % at 22:45 (2 % at 21:41), ~4 points an hour against the owner's ~3.5 for the account. With 14 helpers I
+  start no new ones, and finishing ones are not replaced unless a same-day owner item needs a head.
