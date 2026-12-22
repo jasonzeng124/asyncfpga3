@@ -218,3 +218,36 @@ test (2) has a named risk there, the exit block X.
   - ns_search: 2 seeds, 0.847.
   - Nothing lost. ab_judge_loopexit_ab_done_1729Z.txt.
   - The decision waits for ns_search s1 / s2, which come from exitwide's v2 A/B.
+
+## Formal A110 (seen 20:54 UTC): 4h is unsound for the FLOW, not the IR. Landing BLOCKED until a gate is in the patch
+FOR-RESEARCH.md f9173265 adds a CORRECTION to A107. The full A110 entry is not posted yet. These facts come from formal's
+commits c6db67cdff .. 62246e3c9d (formal/tools-A/exitmerge/out/{gy7,gx129,gv1}/, samecond_*.txt, split_check.txt).
+- **Shape.** Form a's X dispatches to E1 / E2. When E1 only passes through to E2, Dynamatic's --canonicalize folds E1
+  into the edge. X becomes one cond_br with the SAME successor twice and different block arguments, e.g.
+  `cf.cond_br %5, ^bb3(A), ^bb3(B)`. lower-cf-to-handshake wires that block's muxes from the TRUE outputs on both
+  sides, so the break receives E2's values. bdc RTL: wrong values on vectors 0-1, then a hang.
+  - The fair control (no 4h) passes, and 4h's output IR, compiled natively at -O0 and -O2, equals the C oracle.
+  - So the defect is Dynamatic's lowering, and 4h is what makes it reachable.
+- **Who fails.** gy7 and gx129 fail under v2. gv1 (gy7 with v1's add + icmp latch) fails under v1, so v1 is affected too.
+  A107's 209 / 209 RTL sample never met the shape.
+- **Reach, measured by formal's samecond.sh** (a grep of cf_transformed.mlir for a same-target cond_br):
+  - research's 125 kernels: 0 nonzero over base, v1 and v2 (379 lines), and 0 over v2 at u4 and p8 (250 lines). This
+    includes binary_search, ns_search, prime and expint.
+  - Generated kernels: 1 of 480 lines (gen_w gw129, v2).
+  - Wide differential: 0 mismatches over 7995 kernels. bdc RTL: 160 / 161, and the one FAIL is gy7's shape.
+- **Diagnosis confirmed.** Formal's split_same.py moves the doubled false edge into a new block between
+  --mark-memory-interfaces and --lower-cf-to-handshake. With it, gy7, gx129 and gv1 PASS with 4h kept. Formal labels
+  split_same.py a diagnosis tool, NOT a proposed fix.
+- **Consequences here:**
+  1. loopexit_ab's and loopexit2_ab's numbers stand as timing. None of their kernels reaches the shape (samecond 0 on
+     binary_search, ns_search and prime, base / v1 / v2), so their routed circuits are the ones a gated 4h would build.
+     loopexit2_ab keeps running.
+  2. Neither v1 nor v2 lands until the landing patch carries a gate. The candidates, to choose when A110 posts its
+     gate:
+     - (a) the frontend fails loudly on a same-target cond_br after --canonicalize. This also guards every non-4h path.
+     - (b) 4h refuses form a when E1 or E2 is a pure passthrough to the other.
+     - (c) split the doubled edge before lowering. This keeps the speedup but edits Dynamatic's MLIR as text.
+     Whichever is chosen must leave every fixture's emission byte-identical (0 hits on 125 x 5 forms) and must turn
+     gy7, gx129 and gv1 from FAIL into refuse-or-PASS. The NEG check is the gate removed, which must FAIL on gy7.
+- Not shown: whether Dynamatic can produce the shape WITHOUT 4h, from some other canonicalize fold. If it can, (a) or
+  (c) is a flow fix in its own right.

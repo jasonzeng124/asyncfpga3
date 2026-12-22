@@ -21948,3 +21948,19 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   6695 / 6720 ps; 6745-6880 pass META 0 / 1. **FILED val_dyn_pr4** (array=36, the fourth start, resumes those rows).
 - Prime's Dynamatic side: s1 6700 and s4 5875 are OK; s3 is in pr4; s2 is in pr3 (pending since 17:19).
 - The held-out table and the join wait for them. Neither blocks the x8 landing or v32.
+
+### progress 20:54
+- **Formal A110 (FOR-RESEARCH f9173265, a CORRECTION to A107): step 4h (exitmerge) is unsound for the FLOW, and v1 is affected as well as v2.**
+  - Mechanism: when 4h's exit block X dispatches to an E1 that only passes through to E2, Dynamatic's --canonicalize
+    makes a cond_br with the same successor twice. lower-cf-to-handshake then wires both sides from the TRUE outputs.
+  - Failing kernels: gy7 and gx129 (v2), gv1 (v1). They give wrong values, then a hang. The no-4h control passes, and
+    the IR is right natively.
+  - Reach: 0 of research's 125 kernels at base, v1 and v2, and 0 at u4 and p8 (formal's samecond scans). 1 of 480
+    generated lines.
+  - Formal's edge split (a diagnosis tool) makes all three PASS.
+- **Decision:**
+  - The loopexit_ab and loopexit2_ab numbers stand as timing, since their kernels never reach the shape. loopexit2_ab
+    keeps running.
+  - 4h (v1 or v2) does not land until its patch carries a gate. Options (a)/(b)/(c) and their acceptance checks are in
+    research/data/exitmerge/README.md "Formal A110". I will choose when formal posts A110's gate.
+- Open, not shown: whether Dynamatic can reach the doubled edge without 4h.
