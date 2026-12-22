@@ -4,6 +4,36 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Owner, 2026-12-22 22:10 UTC: speed-ups never wait for the owner
+
+After the routed-file cache (22:05), he asked what else is "really stupidly slow", then: **"i mean you can always do
+stuff to speed it up, like these should not have had to wait for me"**. Standing order from now on:
+- Any change that makes our own tools faster, with the same results as today's path, is yours to make at any time,
+  without asking. The 21:20 (12-21) bar applies: same verdicts, per-call lines and edges; then the old path goes, with
+  no switch.
+- Keep knowing where the farm's core-hours go, by request kind and phase, and go after the biggest share. Re-profile
+  when the biggest share is removed (after the generator switch and the cache, the order changes).
+- Put **2 of the ~9 helpers** on this now.
+
+**Open now, from your own profiles (research/data/speed/), biggest first as far as they show:**
+1. **The routed-file cache** (22:05 section).
+2. **The rule (corner_audit.py), 14-41 % of a build task's wall:**
+   - every sizer round recomputes everything, though from round 3 on, 68-99 % of the constraint rows and sensitivities
+     repeat (horner: 929-1378 s a round);
+   - 45 % of fork time is one lookup repeated per peer in rule A's foreign() (8.95 M lookups);
+   - verify forks run one at a time, whatever CA_JOBS says;
+   - check_bundled is not memoized;
+   - its 4023 forked children are 74 % of a trip task's unseen CPU.
+   rule_dict gave 3-8 %. Make it incremental across rounds and parallel.
+3. **race_mc.py, one process per race:** 560 a task, 21 % of the unseen CPU. Batch them.
+4. **Idle cores:** edge_task.sh judges ship alone with a core idle (96 min on quadrec). Top-down refinement with a stop
+   in edge38 is ~12 % of runs, exact by construction (earlystop is held with the switch).
+5. **Lost work:** a preempted task, or one stopped at the time limit, starts again from zero, and a resumed Dynamatic
+   search does not continue its iteration (the resume gap). prime s3 hit 690 min three times. Checkpoint and resume
+   exactly.
+6. **Held speed patches:** land each one when its own check passes, not in a batch behind unrelated work, unless it
+   truly shares a memo key with something in flight.
+
 ## Owner, 2026-12-22 22:05 UTC: cache the routed files -- stop re-routing every route in every farm task
 
 His words: "wait of course we should cache the routed files ...". He learned that every farm task's step 1 re-runs
