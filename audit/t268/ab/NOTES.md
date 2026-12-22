@@ -100,8 +100,16 @@
 12:58 Fetch: cluster e9b4f7f399. ffm_ab2 83/85: edn_fir s4 (64) PASS/EQ/clean, x2 451104 vs v30 ship u4 424848
       (val_build_s4m/93, sdf 560054d1 = spec SDF) = 1.062; arm u4 536064 (x4=slower); form-matched x2 451104/442992 =
       1.018. edn_fir 2 seeds (s1, s4) geomean 1.070. Mixed results dir /tmp/bot/t268/ab/mix_e9b4 (symlinks to
-      cl_269f3511fb/results/* + ffm_ab2 materialized by mat.sh) -> ffm_recompute_out_1300.tsv. Research judge (run from
-      /tmp/bot/w/research, which shares /tmp/bot/repo/.git refs, read-only git show) -> ab_judge_research_out_1300.txt:
+      cl_269f3511fb/results/* + ffm_ab2 materialized by mat.sh) -> ffm_recompute_out_1300.tsv (later replaced by _1305). Research judge (run from
+      /tmp/bot/w/research, which shares /tmp/bot/repo/.git refs, read-only git show) -> ab_judge_research_out_1300.txt (replaced by _1305):
       same 1.062 / 1.070 "ABOVE 1.03". if_ab unchanged (34/40; 3, 4, 5, 7, 8, 29 RUNNING).
 13:00 if_ab 35/40 (cluster a7b9c342e1, mat.sh -> live/): countnegative arm s3 (3) x2 133080 / ctl 161328 = 0.825,
       21/21 checks ok; countnegative 3/4 geomean 0.794. if_check_out_live.txt refreshed.
+13:05 ffm_ab2 84/85 (cluster 09e7f38223): edn_fir s3 (63) PASS/EQ/clean, ships u4 401232 (x2 421812) vs v30 u4 381216
+      (val_build_s3/86, sdf cabf2ef7 = spec SDF) = 1.053. edn_fir 3 seeds geomean 1.064. s2 control = v30 x2 426288
+      (val_build_s2/27, sdf 24e2a2ea = spec SDF); 4-seed <= 1.03 needs s2 arm <= 397818 (0.933), faster than all 6 arm
+      routes so far. ffm_recompute_out_1305.tsv, ab_judge_research_out_1305.txt (same figures). The _1300 files were
+      deleted as superseded (identical s4 row).
+13:07 if_ab 36/40 (cluster c48b77e958): xbingcd arm s1 (5) x2 5724 / ctl 12756 = 0.449; p8 BUILD-FAILED again (67.65 MHz,
+      PNR FAILED 1/1). xbingcd 2/4 geomean 0.456. Pending 4, 7, 8, 29. if_check_out_live.txt refreshed. Stopping here
+      to report by 13:30.

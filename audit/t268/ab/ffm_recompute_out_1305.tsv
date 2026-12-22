@@ -61,7 +61,7 @@ task	kernel	seed	set	arm	slurm	status	draws	bits	rule	ffmux	form	sdf	lat	nvec	fx
 60	test_memory_18	4	v	ffm	COMPLETED/0	PASS	4/4	EQUIVALENT	clean	clean	x2	8d8517e8	984	4	2d097457	ffm:1	1	8	val_build_s4m/66	test_memory_18/4/x2	x2	PASS	EQUIVALENT	clean	f483d5d7	f483d5d7	960	4	2d097457	1.0250	1.0789	
 61	edn_fir	1	v	ffm	COMPLETED/0	PASS	4/4	EQUIVALENT	clean	clean	x2	7cef2d0d	435978	8	9dc336b9	ffm:1	1	27	val_build_s1/72	edn_fir/1/u4	u4	PASS	EQUIVALENT	clean	65a3f6df	65a3f6df	403968	8	7af68adb	1.0792	1.1104	fixture md5 9dc336b9 vs control 7af68adb; form x2 vs control u4
 62	edn_fir	2	v	ffm	RUNNING/-	NO-RESULT
-63	edn_fir	3	v	ffm	RUNNING/-	NO-RESULT
+63	edn_fir	3	v	ffm	RUNNING/-	PASS	4/4	EQUIVALENT	clean	clean	x4	6c9a5b49	401232	8	9dc336b9	ffm:1	1	23	val_build_s3/86	edn_fir/3/u4	u4	PASS	EQUIVALENT	clean	cabf2ef7	cabf2ef7	381216	8	7af68adb	1.0525	1.0755	form x4 vs control u4
 64	edn_fir	4	v	ffm	COMPLETED/0	PASS	4/4	EQUIVALENT	clean	clean	x2	0da642e9	451104	8	9dc336b9	ffm:1	1	27	val_build_s4m/93	edn_fir/4/u4	u4	PASS	EQUIVALENT	clean	560054d1	560054d1	424848	8	7af68adb	1.0618	1.1093	fixture md5 9dc336b9 vs control 7af68adb; form x2 vs control u4
 65	countnegative	1	v	ffm	COMPLETED/0	PASS	4/4	EQUIVALENT	clean	clean	x2	bfe8de8d	164220	10	1a022382	ffm:1	1	76	val_build_s1/12	countnegative/1/x2	x2	PASS	EQUIVALENT	clean	c8d6cb40	c8d6cb40	170244	10	1a022382	0.9646	1.0044	
 66	countnegative	2	v	ffm	COMPLETED/0	PASS	4/4	EQUIVALENT	clean	clean	x2	11947b4f	175002	10	1a022382	ffm:1	1	76	val_build_s2/29	countnegative/2/x2	x2	PASS	EQUIVALENT	clean	049d199c	049d199c	167748	10	1a022382	1.0432	1.0664	
@@ -101,18 +101,18 @@ if_loop_3	4 of 4 seeds (1,2,3,4)	geomean 0.5472	range 0.4923-0.5912	vs edge lat_
 test_memory_10	4 of 4 seeds (1,2,3,4)	geomean 1.0000	range 0.9819-1.0184	vs edge lat_ship: 0.9999 (4 seeds)
 test_memory_12	4 of 4 seeds (1,2,3,4)	geomean 1.0235	range 1.0000-1.0476	vs edge lat_ship: 1.0367 (4 seeds)
 test_memory_18	4 of 4 seeds (1,2,3,4)	geomean 0.9940	range 0.9524-1.0250	vs edge lat_ship: 1.0068 (4 seeds)
-edn_fir	2 of 4 seeds (1,4)	geomean 1.0705	range 1.0618-1.0792	vs edge lat_ship: 1.1098 (2 seeds)  ABOVE 1.03
+edn_fir	3 of 4 seeds (1,3,4)	geomean 1.0645	range 1.0525-1.0792	vs edge lat_ship: 1.0983 (3 seeds)  ABOVE 1.03
 countnegative	4 of 4 seeds (1,2,3,4)	geomean 1.0129	range 0.9646-1.0454	vs edge lat_ship: 1.0456 (4 seeds)
 
 # kernels with no pinned control: arm vs the same-request ctl task (seed 1 only; sensitivity, not the rule)
 share_test_2 ctl s1 lat 3906 | arm lats s1=3888 s2=4590 s3=3816 s4=4068 | arm/ctl-s1 per seed 0.995 1.175 0.977 1.041
 while_loop_3 ctl s1 lat 792 | arm lats s1=786 s2=756 s3=786 s4=768 | arm/ctl-s1 per seed 0.992 0.955 0.992 0.970
 image_resize ctl s1 lat 20172 | arm lats s1=19572 s2=19956 s3=18780 s4=19974 | arm/ctl-s1 per seed 0.970 0.989 0.931 0.990
-edn_fir ctl s1 lat 403968 | arm lats s1=435978 s2=NA s3=NA s4=451104 | arm/ctl-s1 per seed 1.079 1.117
+edn_fir ctl s1 lat 403968 | arm lats s1=435978 s2=NA s3=401232 s4=451104 | arm/ctl-s1 per seed 1.079 0.993 1.117
 
-# tasks with a result: 83 of 85
+# tasks with a result: 84 of 85
 # problems (any task: non-PASS / non-EQUIVALENT / non-clean / not ffmux-clean / draws short / slurm not COMPLETED 0 / arm or ctl not built from what it should be / no result):
    (62, 'edn_fir', '2', 'ffm', 'NO RESULT DIR/FILE', 'RUNNING/-')
-   (63, 'edn_fir', '3', 'ffm', 'NO RESULT DIR/FILE', 'RUNNING/-')
+   (63, 'edn_fir', '3', 'ffm', 'slurm RUNNING/-', 'RUNNING/-')
 # decision test 1 (no (kernel, seed) loses PASS / EQUIVALENT / clean against its control): PASS (none lost)
-# decision test 2 (no sampled kernel's 4-seed geomean above 1.03): FAIL; max 1.0705 (edn_fir); kernels judged with 4 seeds: 13, with fewer: ['share_test_2:2', 'image_resize:3', 'edn_fir:2']
+# decision test 2 (no sampled kernel's 4-seed geomean above 1.03): FAIL; max 1.0645 (edn_fir); kernels judged with 4 seeds: 13, with fewer: ['share_test_2:2', 'image_resize:3', 'edn_fir:3']
