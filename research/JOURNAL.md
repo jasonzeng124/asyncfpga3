@@ -22298,3 +22298,19 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - x8land: deliver the landing now; correct unroll8/README's RESULT to report ours alone (item 3).
 - Item 7, BOARD-QUEUE: I fix it myself after the landings (ship the judged bitstream with its md5; 70b then 70;
   supersede 73b s3/s4 and 71; nruns=64 + 100 random vectors; board vs static per route; FCLK0 in the ring window).
+
+### progress 23:40 (scratch item 1: resume/ archived, sparse helper worktrees; emland stopped, its 4h code kept)
+- research/data/suite/resume/: the 11 finished campaigns' folders (8,537 tracked files) are now 11 .tar.xz files
+  (0.79 MB) plus a README. Every campaign's request is done on claude/cluster. Each archive's file count equals git's
+  count for its folder, and suite9's archive extracts identical to HEAD's tree (diff -r). Only old scripts and notes
+  name these folders: steerrunt/s6_route.sh and muxsel/notes.txt. The README says how to extract.
+- Sparse helper worktrees: the recipe (--no-checkout, sparse-checkout '/*' '!/research/data/', checkout) gives 3,377
+  files against ~38K. It is in the new common brief (/tmp/bot/scratch/common_TEMPLATE.txt), with the retention line.
+- emland stopped (helper cap). Its code is kept at research/data/exitmerge/landing/:
+  - landing_v2_code.patch: v2 + A110 fallback, no knob, md5 c38c4bc6.
+  - landing_v1_code.patch: v1 + Q5 refusals + fallback, md5 483159cf.
+  - The 125 x 4 scan (cmp_all.tsv), its tools, and its final STATE.
+  - Scan result: V1 changes only binary_search / ns_search, and V2 also prime / expint, in every form. Each changed
+    handshake equals its x2 and the A/B arm fixture. The fallback never fired.
+  - Not done: fixture regeneration, memo rows, full bdc tests, RTL runs, LANDING.md. 4h stays blocked on formal's A110
+    answer and loopexit2_ab.
