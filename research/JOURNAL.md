@@ -21784,3 +21784,12 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - The s1 and s2 arms were preempted. Helper exitwide's v2 A/B was asked to re-cut at HEAD (it predated ifconv's
     landing: its cache_em would fail em_ab's cache_val prefix check) and to add ns_search s1/s2 em + ctl.
     exitmerge/README.md has the section.
+
+### progress 17:15
+- gensuite_c done (17:12): 28 SAME, 6 NO-CHECK, 4 DIFFERS. The DIFFERS are tasks 5, 6, 13 and 14: horner s2, quadrec s1,
+  fold64 s1 and digitdiv s1, each with one run. gen_x7 analysed them. gensuite_x2c re-checks all of part c at full level
+  against a fresh vvp, and that is the result that counts. Task 6 was OUT_OF_MEMORY at 32G (known; x2c splits it).
+- FILED val_dyn_pr3 (array=19, prime s2 Dynamatic edge, third start, 8 cores / 32G / 720 min). val_dyn_pr2's task 19 was
+  lost in the 12:32Z preemption wave. The saved sweep has 25 rows; HEAD's vdynr.sh accepts its raw-md5 identity.
+  Task 2 (s1) completed. Tasks 36 and 53 (s3, s4) are at 8 h of 11.5.
+- Watcher: gensuite_x2r and x2a are waiting behind the 300-core cap.
