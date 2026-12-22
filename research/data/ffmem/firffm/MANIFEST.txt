@@ -1,0 +1,30 @@
+firffm helper deliverables (2026-12-22). Repo path for everything here: research/data/ffmem/firffm/ (scripts at its top,
+specs under specs/, outputs under out/). REPORT.md (the helper's $WD/REPORT.md) -> research/data/ffmem/firffm/REPORT.md.
+Nothing here edits the repo; tools (eventgraph, cells/gls, itercost, board_rebuild) are only read, from private
+worktrees on /tmp (wt_ffm = 8b5a9d81c4 + ffm.patch committed locally; wt_ctl = 8b5a9d81c4).
+
+seed_table.py [REPO]           -> seed_table.py      per seed / form, arm (ffm_ab2 61-64) vs v30 (val_build u4 + x2 tasks), search steps + verdicts, from git show of the farm branch -> out/seed_table.txt
+cmp_routes.py ARM CTL IT       -> cmp_routes.py      one sizing-loop route arm vs control from the farm's auto/ files: P, rule rows, sizer, line lengths, critical cycle per instance -> out/cmp_{u4,x2}_it0_s*.txt
+rfast_lines.py MACROS PAIR...  -> rfast_lines.py     elements on the arm's RFAST / FASTFALL lines vs all others, arm vs control -> out/rfast_lines_{x2,u4}.txt (macro lists out/rfast_{x2,u4}.txt from bdc emission of the arm)
+scan_pjumps.sh [REPO]          -> scan_pjumps.sh     every search acceptance and trim round P comparison in all farm results; level jumps -> out/scan_pjumps.txt
+rebuild.sh NAME [REPO]         -> rebuild.sh         board_rebuild.sh of specs/NAME.spec (INPLACE, npnr_a18, BQ_FASM_REPORT=1), sdf checked -> rebuild.log
+pc.sh HW K WORK VEC CORNER     -> pc.sh              p_corner.sh's steps (fullstack_bands + eventgraph auto, stride fallback) keeping dump.vcd
+bench_meas.sh HW WORK          -> bench_meas.sh      full meas-corner bench run (BENCHRES latmin) of a rebuilt route
+chain.sh, after.sh, q2.sh, q3.sh -> (same names)     the run order used (chain.sh stopped 14:17; q3.sh ran s4)
+markers.py WORK [NET...]       -> markers.py         what eventgraph.py's auto marker sees: per request net the longest run of equal intervals, mode; interval sequences -> out/markers_*.txt
+calltrace.py, rawhops.py, kinds.py, ctnets.py, edges.py -> (same names)  trace37's tools, REPO env var instead of trace37's worktree
+specs/arm_s1_it1.spec (+ _start.vh, _trims.txt) -> specs/   the refused route u4_edn_fir_1_1 fc25023a (ffm_ab2/61 auto/u4 start_1.vh, trim_1.txt, part ENV + the search's structure)
+specs/arm_s4_it1.spec (+ ...)  -> specs/             the refused route u4_edn_fir_4_1 c7937827 (ffm_ab2/64)
+specs/ctl_s1_it1.spec          -> specs/             copy of research/data/validation/specs/u4/edn_fir_s1.spec (not run)
+out/eventgraph_arm_s1_it1_{worst,meas}_{auto,inner_s2}.log  eventgraph.py on the refused route: auto marker (P = outer trip) and n_dataResult_req --stride 2 (P per 2 inner trips), CHECK PASS
+out/cyc_arm_s1_it1_{worst,meas}_inner_stride2.txt   cycdecomp of the 2-trip inner graph
+out/calltrace_arm_s1_it1_meas_calls01.txt           kernel windows of calls 0, 1 at meas (43339 ns), by instance x edge
+out/arm_s1_it1_meas_hops_c0.txt, out/kinds_arm_s1_it1_meas_2trips.txt   one steady 2-trip window, every hop / by kind
+out/fofall_loops.tsv                                 loop lines of every kernel fofall changes at HEAD
+out/toolchain.txt                                    cells/verify/toolchain.sh on npnr_a18 (8eb763d9512916cd): pass
+alt.py WORK HOPS T0 T1 [REF]   -> alt.py             per net, offset from the inner trip's start (REF rise) in even vs odd trips -> out/alt_arm_s1_it1_meas.txt (REF n20 = mux3), out/alt_arm_s4_it1_meas{,_refport5}.txt
+walk.py WORK RJ NET T T_STOP   -> walk.py            trace.py's critical walk back from one event (fid model, slack 0) -> out/walk_arm_s1_it1_meas_n20_{55290138 = end of a short trip, 55308202 = end of a long trip}.txt, out/walk_arm_s4_it1_meas_port5_{55336594,55351810}.txt
+out/calltrace_arm_s4_it1_meas_calls01.txt, out/markers_arm_s4_it1_meas_partial.txt, out/eventgraph_arm_s4_it1_meas_inner_s2.log   the same for the s4 refused route (meas, first 4 calls)
+out/rebuild_arm_s{1,4}_it1.txt                       board_rebuild.sh result lines (sdf MATCH, trimmed fasm, bit)
+out/bench_arm_s{1,4}_it1_meas.txt                    BENCHRES lines of the full meas runs of the refused routes (latmin 3615 / 3319; v30 shipped 4090 / 4236)
+out/eventgraph_arm_s4_it1_meas_auto.log, out/p_arm_s4_it1_meas.txt   the s4 full run's auto marker and P (795546, CHECK PASS)

@@ -114,3 +114,21 @@ the validation table is not re-scored (owner 02:05): its rows are reported besid
   kernel; all four seeds above 1.00 is not scatter alone).
 - Consequence: v31 (research/data/v31, prepared as v30 + M3 + ffm) is not filed as prepared. M3 alone changes
   test_memory_10 / 18 only (validation kernels; not re-scored, owner 02:05), so no headline re-timing follows from it.
+
+## Why ffm "slowed" edn_fir (helper firffm, 2026-12-22, research/data/ffmem/firffm/REPORT.md): a flow flaw, not the fast fall
+- **MEASURED:** the arm's circuits are level with v30's on the same form and structure (x2 0.996, u4 it0 P 0.991;
+  lines and rule rows unchanged).
+- ffm moved the search's predicted gain of a 2-deep load-result link past its 300 ps stop on s1 / s4. The deeper
+  route is FASTER: rebuilt (sdf matches the farm's), inner trip 17.3 ns against v30's 19.6; bench latency per call at
+  meas 0.884 (s1) and 0.784 (s4) of v30's shipped route.
+- But its inner trips alternate, so eventgraph.py's auto marker takes an OUTER-loop net. P becomes one outer trip
+  (886707 ps) against it0's one inner trip (26796).
+- auto_size.sh (search: line ~1273; trim: ~809) compares the two as one number and drops the route ("P not lower").
+- **The same flaw** refused countnegative x2 in if_ab on all 4 seeds (11.8-14.1x "higher"; the gain is a hypothesis
+  from arithmetic, not simulated), atax x2 (memorder_cov s2) and v30's own edn_fir s2 build.
+- Scan of 2215 search acceptances and 7196 trim rounds: every jump above 2.5x involves a BDC_LINK_DEPTHS structure.
+  Trim-round level changes occur only in flows v10-v17.
+- So ffm_ab2's edn_fir 1.049 is this decision, not the fast fall. ffm's NOT ADOPTED verdict stands as judged by its
+  fixed rule. A re-test of ffm would follow a fix of the comparison.
+- Fix (helper pmarker, launched after this): compare a new route's P on the BASE route's marker, or on bench latency
+  per call.

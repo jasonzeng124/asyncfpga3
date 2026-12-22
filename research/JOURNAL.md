@@ -21489,3 +21489,31 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   - silicon (no x8 board item);
   - the compile cost (x8 tasks 1-10 h; fold64 never fits);
   - whether ifconv changes any frontend_u8 fixture.
+
+### progress 15:33 (ifconv LANDED 72f125bf83; firffm: ffm's edn_fir 1.049 is auto_size.sh comparing P across loop levels; helper pmarker launched)
+- **ifconv LANDED** (72f125bf83; iflanding's patch md5 ba000541, applied cleanly at HEAD).
+  - Step 4f is on with no knob, with formal A106's fix.
+  - Fixtures regenerated for the 7 kernels it changes: brhash, cmpchain, test_loop_free, nested_conditionals_1 / _2,
+    countnegative and xbingcd. They are byte-identical to the 20 if_ab arm tasks'.
+  - Only these 7 differ across 125 kernels x forms. The regression test shows 0 mismatches; the swap mutant fails 49 / 60.
+  - build/frontend refreshed for the 7 here.
+  - Consequences:
+    - v30 specs of these kernels no longer rebuild;
+    - suitejoin.patch must be re-cut;
+    - Dynamatic's side of the 7 is not re-staged (re-staging would give Dynamatic the if-conversion too; retime found
+      Dynamatic's estimator gains more from it than ours).
+  - The waiting requests (pf_ab, gendyn_a / v) will check out this tree. iflanding's check (d): it changes no
+    filed body or control.
+- **firffm finished** (research/data/ffmem/firffm/; ffmem README section "Why ffm 'slowed' edn_fir").
+  - MEASURED: ffm did not slow edn_fir's circuits; the arm is level on the same structure.
+  - It tipped the search into a 2-deep load-result link whose route is FASTER: inner trip 17.3 vs 19.6 ns; bench
+    latency per call 0.884 / 0.784 of v30 on s1 / s4, rebuilt with sdf matching the farm's.
+  - Its inner trips alternate, so eventgraph's auto marker reads P on an OUTER-loop net, and auto_size.sh drops the
+    route as "P not lower".
+  - The same flaw refused countnegative x2 in if_ab on 4 / 4 seeds, atax x2, and v30's own edn_fir s2.
+  - ffm's verdict stands under its fixed rule; a re-test would follow the fix.
+- Helper **pmarker** (due 20:00): fix the comparison (same marker, or bench latency per call; no knob), with:
+  - proof that decisions are unchanged where the markers agree;
+  - a negative control;
+  - an A/B design with a PREDICTION. Not filed.
+- Running (8): fofall, trace38, retime, earlystop, dynroute, divack3, exitwide, pmarker.
