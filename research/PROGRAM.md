@@ -4,6 +4,35 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Owner, 2026-12-22 02:00 UTC: ask him when a decision is ambiguous; a change that is right in principle can go in without a clear gain
+
+His words: "also anything ambigious you can ask me, i think some morally correct changes are ok to go thru even without
+clear improvement".
+
+- **A change that is right in principle can be adopted without a measured gain.** That means a change that:
+  - removes a cost the circuit should not pay (a select line sized for its rare slow arm on every trip, a handshake
+    paying its line twice, ...);
+  - fixes wrong behaviour; or
+  - makes the flow simpler or more general.
+
+  It still has to be correct, by the same checks as any adoption (equivalence, the bar's checks, the board where the
+  flow needs it). The kernels it changes must show no clear regression; inside the noise is fine. Say in the journal why
+  it is right in principle. Then "no clear gain" is not a reason to hold it back.
+- **Ambiguous decisions: ask.** This amends the top line ("Nobody will answer questions") for decisions that are truly
+  ambiguous, for example:
+  - a trade-off between kernels, or between speed and safety margin;
+  - a change to what is measured or reported;
+  - a direction that no measurement can decide.
+
+  How to ask:
+  - Write one journal line starting `ASK OWNER:` with the question in plain words, the options, what each costs and
+    your recommendation.
+  - The afpga session relays it to him and writes his answer into this PROGRAM.
+  - Keep working on something else meanwhile; never wait on the answer.
+
+  Not for asking: anything a measurement can decide (measure it), and rule tables or check lists (the board decides,
+  owner 11-16).
+
 ## Owner, 2026-12-22 02:05 UTC: the validation kernels join the test suite; more validation later on other kernels
 
 **Owner, 02:00 UTC, on this section: "wait but also dont time *every* kernel for every single change ...".** A bigger
