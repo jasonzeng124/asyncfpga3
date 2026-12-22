@@ -20519,3 +20519,17 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - Not shown: CE / RST (RST tied low on the routes), same-ps DSP event order (a swapped-order defect is caught by
   nothing), port B beyond one route, 5b on gen_prim's stack. gen_prim's fixes conflict in two hunks with stage 5:
   stage5/combo/ has them hand-resolved in both orders; gen_prim's combined patch (due 05:00) lands on top of this.
+### progress 04:36 (validation flow work, valslow M1: **portlap done -- valslow's "overlap the handover" hypothesis does not hold: ~3.4-3.8 of the 5.85 ns handover is bd_arbiter's own four-phase protocol through the 2-level tree; only the RAM's return to zero is waiting. Candidate PORT DONE (bdc/mem.py only, one LUT6_2 at the port root): test_memory_12 s1 kernel window 79.95 -> 76.30 ns (-4.6 %, ONE route)**; research/data/validation/trace/portlap/)
+- Measured decomposition (valslow's GLS hops, test_memory_12 store0 -> store1): 13.82 ns RAM edge to RAM edge = 5.73
+  (DCO 3.25 + acks up the tree) + 5.85 handover (claim down the tree 1.35, the RAM's return to zero 2.2-2.5, root ack
+  fall + leaf flip + next grant 2.3) + 2.24 DSETUP and the clock buffer.
+- PORT DONE: the root's ack becomes C(R0, m_ack) and m_req = h_req | (R0 & ~k_ack): the RAM's request drops when the
+  RAM answers. No frozen cell; arbiter untouched. Checks: emission unchanged with it off; tb_bdc_memseq TOKEN mode 24
+  edges for 24 accesses (negative control 12); rtl_bench test_memory_12 vs the C oracle PASS (control fails 0/3);
+  binary_search 7/7 but its control passes too (weak). Routed (npnr 8eb763d9512916cd, same spec): handover 5.85 ->
+  4.11 ns, ANNOTATE_DONE 0 warnings both arms; bench latmin 10 both arms, so the edge figure would not move at s1.
+- ESTIMATES: test_memory_18 -4.5 % per trip, test_memory_10 similar by analogy, fir <= -1.8 of 59.85 ns; fill, gather,
+  memsum, sumi3_mem, dot2 0 (their cycles cross only the port's rise).
+- The draft is an opt-in knob (BDC_MEM_PORTDONE); if it goes on, it goes on as a fix, not a knob (owner 12-03). Not
+  shown: seeds 2-4, test_memory_10 / 18 routed, other arbitrated-port kernels, **RAMB18 minimum pulse widths against the
+  shorter RAM clock high phase (~5 ns)**, formal. Formal asked as a lower-priority second question (ONCALL/formal.md).

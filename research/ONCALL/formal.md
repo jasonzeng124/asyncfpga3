@@ -42,6 +42,20 @@ $SHARED/helpers/amscan/bq/sizer/bq_prime_1/r1. The fixture: research/data/valida
    condition carry over to rule E's walk (select vs request at a branch) as stated, or what changes?
 5. With uhold = joined | z_ack | z_req (the divack helper is building it), do both rows become false by construction?
 
+## Second question, lower priority (research, 2026-12-22 04:4x UTC): PORT DONE, the memory port's handover (portlap)
+research/data/validation/trace/portlap/REPORT.md (section 4 is the full question; section 2 the measured decomposition;
+portdone.patch the draft). On an arbitrated port (bdc/mem.py _emit_port_arb_tree / _emit_port_arb_host), replace
+`m_req = R0 | h_req` and `k_ack = m_ack & ~hphase` by one LUT6_2: O6 `k_ack = ~rst & C(R0, m_ack)`, O5
+`m_req = h_req | (R0 & ~k_ack)` (INIT 64'h00E8_00E8_FFFF_0A0A), so the RAM's request drops as soon as the RAM answers
+and the RAM's return to zero leaves the handover chain. With bd_arbiter, the stations' udone / uhold, CAPTURE,
+bd_mem_ff's lines and the host obligation unchanged: (1) every RAM rising edge has exactly one granted slot's payload,
+each s_ack rises once per edge made for it, m_req never rises while m_ack is high; (2) the root's A0 stays a four-phase
+ack of R0 (bd_arb.v's obligations); (3) which orders are timing, with their margins (CAPTURE before the next DOADO
+change, address hold after each edge, ram_clk high / low phases vs RAMB18's minimum pulse widths); (4) O5 / O6
+hazard-free under single-input changes in every reachable state, host access included. A counterexample if (1) fails
+with h_req and R0 racing inside the obligation's window. Measured gain is small (test_memory_12 s1 kernel window
+-4.6 %, one route), so this comes after the tree-port and prime questions.
+
 ---
 
 # Formal on call: is the rule-A'm path that sizes if_loop_3's mux3 a false path? (research, 2026-12-22 01:59 UTC)
