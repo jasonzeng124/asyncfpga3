@@ -21361,3 +21361,27 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   checks: all 125 fixtures regenerate (5 changed = the arm's, the rest byte-identical); the farm arms' fixture md5s
   match; and the running or filed A/B bodies still work at the landed tree.
 - Running (9): prefetch, fofall, trace38, gsx, retime, earlystop, dynroute, firffm, iflanding.
+
+### progress 14:29 (prefetch done: step 4g changes only ns_search; one routed trace 0.908 of the kernel window; the load stays on the cycle; pf_ab FILED; formal asked, lowest priority)
+- research/data/prefetch (fe_prefetch.patch, step 4g, opt-in only while a candidate):
+  - The rewrite: trip l loads a[row][l+1 < N ? l+1 : l] and carries it into the next trip; the row's first word is
+    loaded before the loop.
+  - Scan: only ns_search of 125 kernels changes.
+  - RTL (answers from the C, plus an address monitor on every port): arm and control PASS 13/13 and 15/15 extreme;
+    no address >= 625. The off-by-one mutant FAILs. The no-guard mutant gives right answers but reads keys[625]; only
+    the monitor catches it.
+- Routed GLS, s1, one route each, meas corner: kernel window 4468 vs 4924 ns (**0.908**); back-edge trip 34.81 vs 36.76
+  (0.947); row advance 34.0 vs 44.9.
+  PREDICTION (written 10:58, before the route) was 0.88 (0.78-0.98) of lat_call_sum_ns, ~30 ns a trip. The trip is
+  higher than predicted.
+- Why the load stays on the cycle (RTL walk + counterfactual emissions, not proposals): the found test and the loop
+  test also steer the prefetched word, and bdc's 4-phase forks / joins hold them until that word arrives. The 5.5 ns
+  compare that left came back as ~10 ns of steer / fork resets per trip. Cutting both couplings would give 28 ns vs the
+  control's 38. "Every bdc link holds only half a token": making such rewrites pay is flow work, a lead for later.
+- The local pilot (pf_ab task 1) is still in its draws; its result is due ~17:00.
+- FILED research/cluster/requests/pf_ab.sh: 8 tasks (ns_search s1-4 arm + same-checkout ctl), cores 2, 16G, 720.
+  Decision rule, written before any routed number: formal says sound, nothing lost, 4-seed geomean <= 0.97.
+  fe_prefetch.patch, fe_exitmerge.patch and storeonly.patch each still apply on top of ifconv.patch (checked), so
+  the ifconv landing cannot break pf_ab's arm.
+- Formal: three open questions now. Priority: store-only, then exit merge, then prefetch.
+- Running (8): fofall, trace38, gsx, retime, earlystop, dynroute, firffm, iflanding.

@@ -1,0 +1,66 @@
+# prefetch: a one-stage software pipeline of an early-exit loop's load (valslow2 F1 on ns_search; helper prefetch, 2026-12-22): PREPARED, not applied
+
+fe_prefetch.patch (adds bdc/fe_prefetch.py and bdc/frontend.sh step 4g, after 4d / 4e; **opt-in, FE_PREFETCH=1**, while
+it is a candidate; FE_PREFETCH_NEG=1 / =noguard are negative controls, FE_PREFETCH_DIAG=1 a scan-only report) applies at
+HEAD (8e163a2a12 and d734a8a95e). MANIFEST.txt maps the files.
+
+## Why (research/data/validation/trace/valslow2/REPORT.md, ns_search, MEASURED there)
+ns_search's inner trip is 35.28 ns against Dynamatic's 22.05 (1.60x): header merge -> 8 muxes -> address -> ONE port
+access (9.12 ns) -> compare against x (5.50) -> l steered by the found test -> l + 1 / loop test -> back edge -> the
+header's select fork returns. The next trip's address waits for this trip's compare. valslow2's F1: let trip k + 1's
+address and load overlap trip k's compare (ESTIMATE 35.3 -> 15-20 ns per trip, ns_search ~1.41 -> ~0.7-0.9 of
+Dynamatic). Here it is built as a frontend IR rewrite (the place of the if-conversion, research/data/ifconv).
+
+## The rewrite and its condition (bdc/fe_prefetch.py's docstring is exact)
+In a loop `for (l = C0; l < N; l++) if (a[..][l] == x) return ...;` trip l loads a[..][l + 1] -- guarded by the loop's
+own bound test (index = l + 1 < N ? l + 1 : l) -- and carries it into trip l + 1 in a phi; the first element is loaded
+before the loop; the found path's reload of the same word takes the carried value. Taken only if, on the IR after 4d / 4e:
+- K0 the kernel function has no store, call, fence, atomic, va_arg or volatile load (memory is read-only during the call);
+- L1 the loop is two blocks, header H and latch T, one preheader P ending `br label %H`;
+- L2 H's branch exits the loop on a test that reads the loop's one load (the early exit on the loaded value);
+- L3 T's branch is the back edge on `icmp ult|slt (l + 1), N`, N a constant, l a phi [C0 >= 0, P], [l + 1, T];
+  T holds nothing but pure integer operations;
+- L4 the loop's ONE load is in H, through a GEP in H on a pointer ARGUMENT, every index but the last loop-invariant,
+  the last one l (or its zext / sext);
+- B  the argument is declared in the C as `T a[d0]..[dk]` (integer or #define'd extents), the GEP indexes exactly those
+  dimensions (its type = d1..dk, element = the load's type) and N <= dk; 0 <= C0 < N.
+Then every load the rewritten loop issues addresses a[row][j] with j in [C0, N - 1] (subset of [0, dk)), in the row the
+C's own trip-l load reads: in bounds (bdc's memory is the C shape flattened, a whole number of dk-word rows), and with
+K0 it has no effect. The value carried into trip l + 1 is a[row][l + 1] (the back edge is taken only when the guard
+holds), the word the C's trip-(l + 1) load reads. Anything else: unchanged, byte for byte, with the reason printed.
+
+## Scan (125 kernels = research/data/ifconv/scan_out.txt's list; steps 1-8 with 4g, x2; scan_out.txt)
+**One kernel changes: ns_search.** 71 are refused by K0 (they write memory or call), 5 have a two-block loop that fails
+L3 (binary_search x2 and expint: not a +1 counted loop; if_loop_3, nest3, nested: the latch has other predecessors), 48
+have no candidate loop. complexdiv and external_integration fail at translate-llvm-to-std with or without the step
+(no committed fixture either). scan_diag.txt: what L1-B alone would take in the 71 K0 kernels (FE_PREFETCH_DIAG=1).
+
+## Fixtures (gen_fx.sh, gen_fx.txt)
+ns_search x2 with 4g: handshake e278385d (made twice: SAME); 4d's first pass unrolls, criterion C refuses, the fallback
+pass (rolled) is the one 4g rewrites (as the control's). u4 / p8 forms = x2 (ns_search has no other form in the control
+either). The patch with the knob OFF remakes the control fixture c8f42261 byte for byte (x2; u4 / p8 = x2 agree).
+Arm fixture: keys keeps 2 accessors (the preload in the k header bb3 and the prefetch in the l header bb4; the found
+path's reload is gone), answer 1; one select more (the guarded index); no LSQ.
+
+## Correctness (zero-delay RTL, BDC_AUTO=1; expected values from the C: oracle_mem.sh = the committed vec.exp)
+(see "RTL checks" below; filled in as they finish)
+
+## PREDICTION (written 2026-12-22 ~11:00 UTC, before the pilot's first route; the pilot started 10:54:08 UTC)
+Ratio = arm / control lat_call_sum_ns of the shipped route. Pilot: ns_search s1 arm against v30's val_build_s1 task 11
+(178620 ns, sdf e1f9d8ae; HEAD's bdc differs from v30's only by M3, which touches store trees, not ns_search).
+- **Central 0.88, range 0.78-0.98** (lat_call_sum_ns ~157 k, 139-175 k on s1).
+- Mechanism (from valslow2's hop table): the compare (5.50) and the l + 1 / loop test after the steer (2.83) leave the
+  trip's cycle -- the found test now reads the word loaded in the previous trip and runs beside this trip's load. The
+  LOAD DOES NOT: its word is a phi input of the next trip, and every mux of the header takes the ONE control_merge index
+  through the select fork whose return waits for all of them (valslow2's 8-way fork, now 9-way), so the next trip starts
+  when the word arrives. The address line also grows: in the arm's netlist the l + 1 / bound-test region feeds a select
+  fused into the address region. Arm trip ~ header 5.4 + l + 1 / test 2.3 + link 0.5 + address with the select ~5.4 +
+  port 9.1 + steer by the found test 1.3 + back-edge steer and links 3.2 + select-fork return 3.1 = **~30 ns (27-33)**
+  against 35.28. Exit trip + row advance: the exit needs only the compare, but the next row's first trip waits for the
+  preload (address 4.9 + port 9.1): ~41 ns against 43.6. Per row 4 x 30.3 + 41 = ~162 against 184.4 ns: **0.88**.
+- valslow2's 15-20 ns per trip assumed the load leaves the cycle; I predict it does not (the value's mux is in lockstep
+  with the index's). Below 0.75 would mean bdc overlaps the trips more than that lockstep allows; above 0.98, the longer
+  address line + the preload per row eat what the compare gives back.
+- Also: PASS 4/4 draws, bits EQUIVALENT, rule clean (v30 s1 control: clean, it 0); LUTs about the control's (3428).
+- RTL crude predictor already seen when this was written (NOT speed): whole-bench cycles at zero wire delay 25106 arm /
+  29727 control = 0.845.
