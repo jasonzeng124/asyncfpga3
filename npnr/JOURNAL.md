@@ -4,6 +4,16 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **23:15 UTC 12-22: C++ rule: the algorithm map is done (npnr/data/rulec/ALGO.md); M2 started.**
+  - The map: a round is 2 bands x (base audit + one audit per line + verify loop).
+    - On countloop r1, CPU is 8 % base, 45 % sensitivity, 46 % verifies.
+    - Every walk is an arrival pass, except where a rule reads predecessor pointers (rule E's t_c, A'j's path tests).
+      Those ties depend on CPython's set order, and research has been asked to sort them.
+  - Estimate: 2-10 s a countloop round against 190-360 s.
+  - M2 (a helper): graph, topology index and rows A / B / C / D / F / H / I in C++ (nextpnr branch npnr-rulec),
+    checked on the 70 kept countloop rounds in runs/cyc and runs/cyc4.
+    - **runs/cyc and runs/cyc4 are now the dev corpus: keep them until research's corpus exists.**
+  - M1 (delay layer) is still running.
 - **22:48 UTC 12-22: np_sel FINAL 48/48: latency 0.978** (23 faster, 3 slower), P 0.969, wall 1.97x.
   - Exact 43/48, all exceptions explained (npnr/data/cyc/README.md, score_sel.txt).
   - np_self: 21 + 22 of 24 tasks finished, still running.
