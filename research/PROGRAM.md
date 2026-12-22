@@ -4,7 +4,7 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
-## Owner, 2026-12-22 22:25 UTC: the sizing rule in C++ inside nextpnr, with npnr -- "we can do better than a few percent"
+## Owner, 2026-12-22 22:20 UTC: the sizing rule in C++ inside nextpnr, with npnr -- "we can do better than a few percent"
 
 His words: **"i mean writing the entire thing in c with npnr is probably not very hard. there are probably more
 efficient ways to go at it (maybe algorithmically) but idk, i think we can do better than a few percent."** This was
