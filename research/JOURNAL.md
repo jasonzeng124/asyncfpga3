@@ -20373,3 +20373,9 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 ### progress 03:44 (ffm_ab2's local task 69, fill s1 ctl: **the control rebuilds v30's record byte for byte**: sdf 0caa7db2, lat_call_sum_ns 1236, P 19985, as tripcut_a/33, the task fill_s1.spec names)
 - So the ffm_ab2 body's ctl arm reproduces flow v30 on today's checkout (one kernel, one seed); with task 53 (arm, lane at
   the local patch commit, RFAST in every netlist) both arms of the body are checked locally. The local runs are done.
+### progress 03:45 (owner 02:05: **the validation merge is prepared and committed unapplied** (helper suitejoin, research/data/validation/merge/); on v30's data **the full suite is 1.005 form-matched / 1.027 against Dynamatic's faster form over 50 kernels (37 + 13; prime pending)**, beside the 37's 0.829 / 0.840)
+- suitejoin.patch (97 files) applies at HEAD; it goes in after val_dyn_pr lands and the held-out table is recorded, as one
+  commit with assemble_full_v30.sh's output. It carries ffm_ab.sh's guard change, so ffm_ab2 (waiting; takes the head at
+  submission) reads the same fixtures before or after the merge (helper's block test with a negative control).
+- Checks: emission 24/24 byte-identical on the moved fixtures; the assembler reproduces both groups' committed tables
+  line for line; refusals stay rows with reasons. No route run. Not done: dyn38 does not take the 21 yet (vdyn.sh does).
