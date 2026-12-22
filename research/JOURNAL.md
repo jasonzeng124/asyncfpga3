@@ -21307,3 +21307,10 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
     ruleval_dict not filed.
 - Running (5): prefetch, fofall, gen_annot, trace38, gsx. Local: qfinish (quadrec s4 d6 META 1 / 2), gen_x7's fresh
   vvp d6 (~19:30).
+
+### progress 13:43 (retime launched: the next re-timing campaign (v32), parameterised by which A/Bs are adopted)
+- It checks that ifconv (with formal's fix), divack v2, exitmerge and storeonly apply together, gives the combined
+  emission against each alone, and runs RTL on kernels two patches both touch. Then specs, build and edge tasks for
+  exactly the changed headline and validation kernels, fixtures committed, dry runs, farm cost and assemble_v32.sh.
+  Report by 17:30; nothing filed.
+- Running (6): prefetch, fofall, gen_annot, trace38, gsx, retime.
