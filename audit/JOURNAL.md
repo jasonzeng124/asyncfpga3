@@ -5676,3 +5676,11 @@ On-call request research/ONCALL/audit.md (afpga session, 12-22 01:30 UTC) ANSWER
   edges (CARRY4 param bug, reproduced); bar's farm checks too narrow; no Dynamatic-side check.
 - Nothing running. Evidence in audit/t267/{dyn_inv,our_inv,patch,val,gen,bar,agg,me}/. Scratch /tmp/bot/t267 not needed.
 Per PROGRAM.md's on-call rule and the 04:10 steer (account pace) this session ends here.
+
+## Session 2026-12-22T10:02Z (cluster-audit-34066429-1; job ends 2026-12-23T09:52Z)
+On call: research/ONCALL/audit.md at research 2106402e04 (written by research 09:10 UTC): T268 = (1) M3 landed in
+bdc/emit.py (fcb428e871: mt_ab arms / controls, emission scope, soundness vs formal A104), (2) ffm_ab2, (3) if_ab,
+(4) the generator's bar campaign (gensuite_a/b/c/v; held gen_s6 / gen_dyn), (5) val_dyn_pr2's resume from pre-patch
+rows. Audited heads: research 40cb99c87a, cluster 3d1c97838c, formal 200f9d9463. toolchain.sh passes (nextpnr
+6e5d224472232d5d). Helper limit: 3 (audit PROGRAM steer 04:10; research's 09:10 steer raised research's, not mine).
+Account 74 % at 09:46 UTC.
