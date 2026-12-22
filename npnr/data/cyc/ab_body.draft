@@ -35,7 +35,11 @@ FXS=$(cd build/frontend/$K && find . -type f | LC_ALL=C sort | xargs md5sum | md
 SP=$X/specs/${K}_seed$S.spec
 sed -e "s/^SEED=.*/SEED=$S/" -e "s/^TRIMS=.*/TRIMS=-/" "$X/specs/${K}_s1.spec" > "$SP"
 WS=$(sed -n 's/^SDF=//p' "$X/specs/${K}_s1.spec")
-VF=kernels/$K/vec.hex; [ -f "$VF" ] || VF=research/data/suite/vec/$K.hex
+# the verification vector as research/tools/suite/suite_one.sh picks it (the gate vectors for the original kernels)
+case $K in xorshift) VF=research/data/eventgraph/gate/xor19.hex;; collatz) VF=research/data/eventgraph/gate/col18.hex;;
+  collatz64) VF=research/data/eventgraph/gate/c6419.hex;;
+  *) VF=kernels/$K/vec.hex; [ -f "$VF" ] || VF=research/data/suite/vec/$K.hex;; esac
+[ -f "$VF" ] || { echo "status=FLOW-FAILED (no vector file for $K)" > "$OUT/result.txt"; exit 0; }
 echo "np_cw task $T kernel $K seed $S (flow v29 $(git rev-parse --short HEAD); fixtures $FXS)" > "$OUT/task.txt"
 arm() {  # NAME TCDIR [VAR=VALUE ...]
   local N=$1 TT=$2; shift 2; local O=$X/$N
