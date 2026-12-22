@@ -103,3 +103,15 @@
   - kernels whose critical cycle is mostly delay chain gain least.
 - **Prior art:** research's lever 10, named rings weighted, was seed-sensitive (+-1 ns). A split like that across
   seeds here would say this is no better.
+
+### Filed 01:2x UTC 12-22: np_build_cw ready, the body tested locally, np_cw_a / np_cw_b filed
+- **np_build_cw:** farm tc/cw sha 2028154723c21a94. toolchain.sh 10 ok; the proof route is a18's (sdf 27c6fabb,
+  91.02 MHz).
+- **Local run of the body** (task 12: xorshift s1, fake $SHARED at the desktop's x34 / cw) found two bugs, both now
+  fixed:
+  - three kernels have no vec.hex and need suite_one.sh's gate vectors (without them P=NA);
+  - the scrub missed $OUT.
+- **The fixed body's result** (ab_local_xorshift_s1.txt):
+  - base reproduces the spec (sdf 7f421218, P 14318 = the spec's P);
+  - cw P 14488 (+1.2 %), latency 8232 -> 8280 (+0.6 %): a pair with no gain;
+  - weight 8 on 19 nets; the cycle's inter-unit wire went 6387 -> 5888, but intra-unit and chain grew.
