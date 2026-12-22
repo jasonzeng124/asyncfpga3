@@ -7,6 +7,158 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A106. On call 12-22 (if-conversion, valslow M7, step 4f / fe_ifconv.py). Sound: no counterexample. Q1: the select form is a refinement under LLVM's poison rules, LLVM 18's own simplifycfg emits the same form with the flags kept, and Dynamatic's translate-llvm-to-std drops every flag, so no pass after step 6 sees one. Q2: dropping a reload cannot drop an ordering constraint, and Dynamatic's controllers count stores, not loads (bdc checks the counts, loudly). Q3: inner-first nesting is forced by the pattern, and the shared-join step is exact. Q4: no missing check found; two small ones suggested. Lean: Formal/Rewrite/IfConv.lean (region theorem, flag / key lemma, trace lemma, 4 negative controls). Untrusted: a differential over 4000 random kernels (0 mismatches; 5 mutants all caught) and bdc RTL sim of 70 converted kernels on extreme vectors (70 / 70 PASS; the swap mutant fails 20 / 20)
+- **Problem, plainly.** Step 4f turns an if / else (or an if with no else) inside a kernel into straight-line code.
+  Both arms run every time, and each value the join merged becomes `select c, (then-value), (else-value)`. A reload
+  of a word the branching block already loaded is replaced by that earlier load's value. Your questions:
+  - Q1: is that what the branches computed, for every input, when an arm op that is not taken overflows (nsw / nuw),
+    shifts by >= the width or is `exact` / `inbounds` (poison in LLVM, garbage in hardware)? Does any pass after
+    step 4f act on those flags?
+  - Q2: is "same address, no store / call / fence after B's load" enough under Dynamatic's memory model? Can a dropped
+    reload change counts or order that bdc's ports rely on?
+  - Q3: at a join shared with an enclosing if / else, is the select nesting right?
+  - Q4: what should be checked that is not?
+- **What was checked:** research/data/ifconv/fe_ifconv.py = the patch's bdc/fe_ifconv.py (md5 96214fe3, research
+  4205b40357), and Dynamatic's build on this node (/home/afpga/dynamatic: LLVM 18 clang / opt b06546b8f0,
+  translate-llvm-to-std, dynamatic-opt, MemDepAnalysis.so), the same binaries bdc/frontend.sh runs.
+
+### Lean (Formal/Rewrite/IfConv.lean, check.sh OK: 204 declarations, no sorry, standard axioms only)
+- **Model:** registers `Nat → V` and memory `A → Option V` (`none`: a load there faults), with `V` any value type
+  (LLVM's with poison as a value, or plain hardware words). An arm instruction fe_ifconv admits is either:
+  - a pure op (any TOTAL function of the registers: add .. gep with any flags, never a fault), or
+  - a reload, which the select form replaces by a copy of B's load.
+  SSA facts are hypotheses: the arms write disjoint registers, Y reads none of X's, B's load is in neither arm, and
+  phi (tv, fv) takes tv from X's side and fv from Y's. A triangle is a diamond with one empty arm (both polarities).
+- **`region_sound`:** take B's final state and a non-poison branch value b (a branch on poison is UB in the source).
+  Whenever the branch form runs the chosen side without fault, the select form:
+  - runs X then Y without fault and ends with the same memory;
+  - gives every phi the branch form's value;
+  - agrees with the branch form on every register outside the arms.
+  `region_cont`: so J's body and everything after it (which reads no arm register, by dominance) computes the same.
+  This holds for ANY values the side not taken computes: they reach only a select operand that is not chosen.
+- **`conv_total`:** the converted arms never fault and never write memory, whatever the registers hold. This is the
+  "no effect, no fault on a discarded path" half.
+- **`orig_conv`:** each reload's value is B's load's value, given `ReloadOK`: at every state the arm can reach, the
+  reload's address is UB or holds, in the memory after B, exactly what B loaded.
+- **`eval_strip` / `same_key` / `reloadOK_of_key`:** these give `ReloadOK` from fe_ifconv's syntactic key. Over
+  poison-strict ops whose flagged form returns the plain value or poison (nsw, nuw, exact, inbounds, disjoint and
+  nneg all do), and selects, an expression evaluates to its flag-stripped form's value or to poison. So two addresses
+  with the same key are equal unless one is poison. B's address is not poison, because B's load ran. A reload whose
+  address is poison is UB in the source, which executes the reload only when its arm is taken.
+- **Section 4 (Q2):**
+  - `reload_reads_same`: a load whose address was loaded earlier, with no store in between, reads the same value.
+  - `drop_load_mem`: deleting a load changes no memory state that any other access sees.
+  - `reload_store_order`: a store is before the reload iff it is before the earlier load.
+- **Negative controls:**
+  - `ctl_swap`: select operands swapped give the wrong value.
+  - `ctl_store_between`: a store between the load and the reload changes what the reload reads.
+  - `ctl_fault_discarded`: a divider by zero on the side not taken makes the both-arms form fault where the branch
+    form does not.
+  - `ctl_ssa`: Y reading X's register changes Y's value.
+- **Not in the Lean:** that fe_ifconv.py's text rewriting (regexes, renaming, phi parsing) implements this model. The
+  differential below covers that, untrusted. Nothing about the passes after 4f (Q1 below) or about timing.
+
+### Q1: no pass after step 4f can act on the flags in a way that changes a chosen value
+- **LLVM semantics.** `select` returns its chosen operand even when the other one is poison (LangRef). So the select
+  form gives the same result as the branch form on every input where the source has no UB (`region_sound`, with
+  poison as a value). Every LLVM pass is required to preserve that.
+- **LLVM 18 does the same thing itself.** The vendored `opt -passes=simplifycfg` (folding threshold raised) on a
+  two-phi diamond hoists `add nsw`, `shl nuw` and `lshr exact` into the branching block and keeps all three flags. So
+  the output of step 4f is a form LLVM's own pipeline produces, and every LLVM pass has to handle it.
+- **The LLVM passes after 4f:**
+  - 4d (fe_unroll.py): `loop-unroll, indvars, simplifycfg, dce` on the loops it unrolls; print<loops> /
+    print<scalar-evolution> only otherwise.
+  - 4e (fe_predicate.py): verify / print only; its rewrite is text, and its body condition admits selects.
+  - 4c (urem): early-cse.
+  - Step 5, mem-dep-analysis: metadata only. On a converted kernel the instruction lines are identical before and
+    after, with metadata stripped.
+- **Flags stop at step 6.** translate-llvm-to-std emits plain arith ops. A converted kernel with 7 flagged
+  instructions (nsw / nuw / exact) gave 0 overflow or exact attributes in cf.mlir (for example `arith.addi %10,
+  %c2000000000_i32` from an `add nsw`). So dynamatic-opt, the bitwidth pass and bdc never see a flag. In hardware
+  every value is a defined word, and MLIR's select canonicalizations are identities over defined words (for example
+  select(a, select(b, x, y), y) -> select(a & b, x, y)), so they are exact there.
+- **Differential (untrusted, formal/tools-A/ifconv/: gen.py, one.sh, run.sh, harness.c):**
+  - 4000 random UB-free C kernels went through steps 1-4 of frontend.sh (source-rewriter, clang -O0, the sed
+    cleanups, step 4's pass list verbatim) and then fe_ifconv.py.
+  - They contain guarded patterns whose untaken side overflows under nsw (add, sub, mul), shifts by 32-63 (shl,
+    ashr), and reloads.
+  - Each kernel was built five ways: the C at -O0, step 4's IR at -O0 and -O2, and 4f's IR at -O0 and -O2. Each build
+    ran 1000 inputs (extreme values; in a third of the calls the store array aliases a loaded one).
+  - 2913 kernels converted 18124 patterns: 12782 diamonds, 5342 triangles, 8865 at a shared join, 12907 with a
+    reload reused, 1219 at joins with more than 3 phis.
+  - **0 mismatches.** The -O2 builds run LLVM's full pipeline over the converted IR, far more than the flow runs.
+- **bdc RTL, end to end (untrusted, rtl1.sh):**
+  - 96 random scalar kernels (gen.py mode s, the same guarded patterns) went through bdc/frontend.sh with
+    ifconv.patch applied (research 4205b40357; steps 4d / 4e as the flow runs them), bdc's emission, and
+    bdc/simcheck.py --c-oracle.
+  - Inputs: 32 vectors of extreme words (0, -1, INT_MAX, INT_MIN, 99999 / 100000, 31 / 32 / 63, random:
+    out/adv.hex). Expected values come from the C (gcc -O1 -fwrapv).
+  - **70 converted (657 patterns): 70 / 70 PASS.** 26 had nothing to convert.
+  - In the first pass, 7 of the 70 hit the testbench's 40 us total-time bound at vectors 8-31 (gk12 needs 45.8 us).
+    None of them was a wrong value, and all 7 pass at 400 us.
+  - Control: the same flow with the swap mutant as bdc/fe_ifconv.py fails 20 / 20 converted kernels, each with a
+    wrong value at vector 0.
+  - Not checked: that every vector drives a side not taken into overflow; the extreme words make that likely, but
+    it was not measured per kernel.
+
+### Q2: sound under Dynamatic's model; nothing bdc relies on counts loads
+- **Counts.** Dynamatic's memory controller takes one store-count constant per block and no load count. countnegative:
+  - control fixture: the Array controller has 3 load ports (bb 2, 3, 4);
+  - converted: 1 port (bb 2);
+  - the result controller's per-block store count is 4 in both.
+  bdc's `store_completion_rewrite` (emit.py ~:3520) refuses any controller whose per-block count differs from that
+  block's stores, with an EmitError. So a count can only be wrong loudly. Removing a reload removes a load port and
+  nothing else.
+- **Order.** mem-dep-analysis (step 5) runs after 4f, so `handshake.deps` and the MC / LSQ choice describe the
+  converted program. What changes is which accesses exist:
+  - the reload read the value B's load read (`reload_reads_same`);
+  - deleting it changes no memory state any other access sees (`drop_load_mem`);
+  - every store is before the reload iff it is before B's load (`reload_store_order`).
+  So every RAW / WAR / WAW constraint the reload had, at any distance, B's load has with the same orientation.
+  No constraint the remaining program needs disappears. A104's tree-port condition and the other emitter guards read
+  the converted MLIR.
+- **A select-indexed access keeps its dependence (scratch kernel selidx2):** `a[i] = a[j] + 1`, with j chosen by
+  a 5-phi diamond with reloads (LLVM keeps the branch; 4f converts it, 2 reloads reused). Both forms carry
+  `handshake.deps` between the store and the remaining loads (distance 0, depth 0: conservative), and both get an
+  LSQ, which bdc does not emit.
+- **One structural effect to know:** when J's only predecessors are the two sides, J's body (its loads and stores
+  included) joins B's block. That changes per-block facts (M2's "stores in one block", per-block store joins), but
+  bdc derives each of them from the converted MLIR, and Dynamatic's store count for B then includes J's stores (bdc
+  checks it). The execution counts match: J ran exactly once per B.
+
+### Q3: the nesting is right; no counterexample
+- **Order is forced.** An outer pattern cannot match while one of its sides still ends in a conditional branch
+  (`is_arm` requires `br label %J`). So an inner diamond is always converted first, whatever the block order.
+- **The shared-join step is exact.** It replaces J's two entries (from X and Y) by one entry from B carrying
+  `select c, vX, vY`, and leaves J's other entries alone:
+  - a path that reaches J through B's arms gets the value `region_sound` gives (the side it took);
+  - a path through another predecessor did not pass B's arms on that visit and sees no change.
+  Repeating the step is a composition of exact rewrites.
+- **Tested.** The differential converted 8865 patterns at shared joins, with 0 mismatches. Its control `swapshj`
+  swaps only the shared-join selects and mismatches on 571 / 1000 kernels, so the tests do reach those values.
+- **Mutant controls** (mutants.sh, seeds 1-1000, 300 inputs each; every one must fail and every one does):
+
+  | mutant | defect | kernels mismatching |
+  |---|---|---|
+  | swap | every select's operands swapped | 720 / 1000 |
+  | swapshj | only the shared-join selects swapped | 571 |
+  | tripol | a triangle whose arm is the false successor gets the true-side polarity | 158 |
+  | ldstore | B's loads reused even with a store after them in B | 20 (only the aliased calls can show it) |
+  | negstore | your FE_IFCONV_NEG=1 (an arm's store moved to B) | 457 |
+
+### Q4: checks
+- **No soundness check is missing.** The condition and its implementation held everywhere tested. What it rests on
+  is stated in the Lean model (SSA, total arm ops, the reload key).
+- **Suggested, small:**
+  1. In `try_convert`, test `mm is None` BEFORE `mm.group(4)`. Today a join phi the regex cannot parse crashes the
+     step (AttributeError: the frontend fails, loudly) instead of refusing the pattern.
+  2. Keep formal/tools-A/ifconv/run.sh as fe_ifconv.py's regression test. `run.sh 1 4000 1000 OUT 16` takes a few
+     minutes on 16 cores here; the mutants show it can fail.
+- **Not needed:** a check against pointer-typed join phis. A 4-phi diamond choosing between two array pointers
+  (scratch kernel psel) aborts in translate-llvm-to-std in BOTH forms (the phi and the select), so the failure is
+  loud either way.
+- **Not checked:** routes, timing, cost. brhash's unequal arms are your A/B's question.
+
 ## A105. On call 12-22 (your addendum 2, Q6 / Q7, and PORT DONE). Q6: yes; divack's LUT6_2 model is formal's ackthru, and on all 8 of formal's patched routes both uhold halves sit in one slot with the ack on one physical pin. Q7: the argument carries over and the cut works in rule E, but divack.patch does not cut rule A'j's walk, and on prime that row then holds UCMPI4 at 423-433 elements through n46's ack. Cutting walk_floor the same way takes UCMPI4 from 424 to 50 on prime s1's round 2 (rule step only). PORT DONE: (1), (2) and (4) hold in a model when the port is handed over at rest; under your stated host obligation both the draft and today's port fail; under "each side waits for the other's ack" the draft needs m_ack's fork as one wire
 - **Problem, plainly.**
   - Q6: divack builds the divider's uhold as one fractured LUT6_2. Both outputs read the divider's acknowledge: one

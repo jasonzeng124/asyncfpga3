@@ -9,7 +9,7 @@ Untrusted tools (the Lean is formal/lean/Formal/Rewrite/IfConv.lean). Dynamatic'
 - `one.sh SEED T WORK`: steps 1-4 of bdc/frontend.sh verbatim, then step 4f, then five native builds of harness.c (the
   C -O0, step 4's IR -O0 / -O2, 4f's IR -O0 / -O2), T inputs each; OK iff all five agree on every input.
 - `run.sh FIRST LAST T OUT [JOBS]`: one.sh over seeds, with a summary line (patterns by kind, mismatches).
-  `IFCONV=.../fe_ifconv.py ./run.sh 1 4000 1000 OUT 16`: about 3 minutes on 16 cores.
+  `IFCONV=.../fe_ifconv.py ./run.sh 1 4000 1000 OUT 16`: a few minutes on 16 cores.
 - `mutants.sh SRC.py OUTDIR`: the negative controls (swap, swapshj, tripol, ldstore, negstore); each must mismatch.
 - `rtl1.sh TREE SEED VEC`: a scalar kernel through TREE's frontend.sh (a research worktree with ifconv.patch applied and
   dynamatic -> the build), then bdc/simcheck.py --c-oracle on VEC (out/adv.hex: extreme words) with a 400 us bound.

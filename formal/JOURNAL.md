@@ -4998,3 +4998,12 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   translate-llvm-to-std drops every flag (7 flagged ops -> 0 in cf.mlir); mem-dep-analysis changes metadata only.
 - bdc RTL (simcheck --c-oracle, 32 extreme vectors): first pass 47 PASS, 19 nothing to convert, 7 FAIL = all the
   testbench's 40 us total bound (vectors 8-31), none a value; rerun at 400 us running, with the swap-mutant control.
+### progress 09:45 -- A106 answered (FOR-RESEARCH.md): if-conversion sound, no counterexample; bdc RTL 70 / 70 converted kernels PASS, swap mutant 20 / 20 FAIL
+- RTL rerun at 400 us: the 7 first-pass FAILs (all the 40 us total bound, none a value) and seed 94 (its line was lost
+  when rtl1.sh was edited while a bash was reading it) PASS. Total: 96 seeds, 70 converted (657 patterns) all PASS, 26
+  nothing to convert (out/rtl_main_s1-96.lines). Swap mutant: 20 / 20 converted FAIL at vector 0 (out/rtl_swap_s1-24.lines).
+- Q2 / Q4 scratch checks (not committed; /tmp/ic/dep): selidx2 (select-indexed RAW, 5 phis, 2 reloads): deps kept in
+  both forms, LSQ in both; psel (pointer-valued join): translate-llvm-to-std aborts on both the phi and the select form.
+- Lean claims: IfConv.lean only (model level; the text rewriting is covered by the untrusted differential).
+- STATE OF PLAY (2026-12-22T09:45:15Z): the on-call ask of 12-22 08:31 (if-conversion) is answered in A106. Nothing of formal's is
+  running. No open ask. Per PROGRAM's on-call rule, the session ends here.
