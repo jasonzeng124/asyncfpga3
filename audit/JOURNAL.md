@@ -5684,7 +5684,7 @@ bdc/emit.py (fcb428e871: mt_ab arms / controls, emission scope, soundness vs for
 rows. Audited heads: research 40cb99c87a, cluster 3d1c97838c, formal 200f9d9463. toolchain.sh passes (nextpnr
 6e5d224472232d5d). Helper limit: 3 (audit PROGRAM steer 04:10; research's 09:10 steer raised research's, not mine).
 Account 74 % at 09:46 UTC.
-### progress 10:3x
+### progress 10:0x
 - 3 helpers launched 10:1x (m3: Q1 M3 landing; ab: Q2 ffm_ab2 + Q3 if_ab; gen: Q4 generator bar), due 13:30 UTC.
 - Q5 mine (audit/t268/me/): val_dyn_pr2 resumes all 4 prime tasks (resume=yes, route md5 equal); val_dyn_pr's saved
   rows are single-start prefixes, 117 / 117 backed by complete logs with matching judges, no ERROR rows, in-flight runs
