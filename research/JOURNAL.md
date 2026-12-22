@@ -20643,3 +20643,4 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - Next: gen_suite's campaign (bodies use the generator at the commit they run from): mkroutes.py + finalize.sh against the
   new census, one local task on this generator, then file. Scratch reported "Disk quota exceeded" to the helper once;
   finished helpers' worktrees on scratch are being removed (results are in git).
+### progress 04:55 (helpers: **gen_suite resumed** to finalize the campaign on 9ec2733f40's generator (mkroutes / finalize against the new census, one local task as the farm runs it, a follow-up request for the x-refusal routes); **gen_s6 launched** (the run-time x refusal, port B on more routes then default, combinational BCASC, bug 4). Running 4: divack, ifab, gen_suite, gen_s6. Scratch: finished helpers' worktrees removed ($SHARED/helpers 23 G / ~600 k inodes -> 17 G / 79 k).)
