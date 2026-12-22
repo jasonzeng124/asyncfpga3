@@ -28,7 +28,7 @@ SPEC = {
   "# references (ref2/ = mkref.py v2 of each route's farm edge task: verdict / benchres md5, per-line md5s, completeness)"),
   pred="SAME on all 36 (stage 6's RAMB18 port B and DSP48E1 BCASC: image_resize 108/108 SAME in gen_dyn_portb, fill x2 s1);\n# a REFUSED run (named) would make that route NO-CHECK",
   time_why="600: never run under gs_task.sh; the larger of two fits to gensuite_v / b's walls against the reference edge task's\n# CPU (1097 s + 0.086 x CPU; 0.34 x CPU) gives at most 144 min (video_filter s4), x3 = 432; 600 for the fits' spread\n# (residuals -71..+178 min; mul_example s1 x2 took 19 min locally at JOBS=1, the model says 19)"),
- 'gensuite_x2a': dict(mem='32G', time=360, what=(
+ 'gensuite_x2a': dict(mem='16G', time=360, what=(
   "parts a and v with no full-level SAME, file references (ref2/): (1) gensuite_v's 5 NO-CHECK routes (prime s2 / s3 x2,\n"
   "# usqrt s1 / s3 u4, bit_count s4 p8: each one or two runs refused on the x-merged DONE/HANG status, which stage 6 models),\n"
   "# run with gensuite_v's fixture prelude; (2) {NA} part-a routes: gensuite_a's landed tasks not SAME at full level ({NAL}) and,\n"
@@ -36,7 +36,7 @@ SPEC = {
   "# refused before stage 6) ({NAP}). RE-RUN x2/mkroutes_x2.py and x2/mkreq_x2.py ONCE gensuite_a HAS LANDED: part a is then\n"
   "# exactly the routes gensuite_a did not call SAME at full level"),
   pred="SAME on the 5 part-v routes (their refused runs' vvp verdict is bench_gate's ValueError on an x output: stage 6 must\n# print the same x-merged status for the verdict line to match); part a as gensuite_x.sh predicted (SAME)",
-  time_why="360: part v history (gensuite_v, the same 5 tasks): at most 53 min wall (prime s2), x3 = 160; part a: the larger of\n# two fits to gensuite_v / b's walls against the reference edge task's CPU (1097 s + 0.086 x CPU; 0.34 x CPU), at most {AMAX} min, x3;\n# gensuite_a's two FAILED tasks (varshift s1 x4, iterative_sqrt s3 x4: died at 42 / 53 min in the rule phase with no result) have\n# no history: their kernels' gensuite_a walls reach 98 min (twoloops s4 x4) and varshift s1 has the largest reference CPU, x3 ~ 300-360.\n# mem 32G: both died in the sizer, the memory-heavy phase, with no exit code; an OOM there is the likely cause (16G gave them nothing)"),
+  time_why="360: part v history (gensuite_v, the same 5 tasks): at most 53 min wall (prime s2), x3 = 160; part a: the larger of\n# two fits to gensuite_v / b's walls against the reference edge task's CPU (1097 s + 0.086 x CPU; 0.34 x CPU), at most {AMAX} min, x3;\n# gensuite_a's two FAILED tasks (varshift s1 x4, iterative_sqrt s3 x4: died at 42 / 53 min in the rule phase with no result) have\n# no history: their kernels' gensuite_a walls reach 98 min (twoloops s4 x4) and varshift s1 has the largest reference CPU, x3 ~ 300-360.\n# mem 16G as gensuite_a: both FAILED with no exit code in the farm's preemption waves (12:32Z and 14:31-14:42Z: loopexit_ab 5 / 6\n# logged 'CANCELLED DUE TO PREEMPTION'; so_ab 18-21 and gensuite_a 8 / 24 ended in the same window), not by OOM"),
 }
 for q, L in sorted(Q.items()):
     if q == 'none': continue

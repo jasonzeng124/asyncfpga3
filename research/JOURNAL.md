@@ -21765,3 +21765,15 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   All six are on the bar, so the order does not matter.
 - Not shown: why tasks 8 and 24 failed. If x2a fails them again at 32G, that is a finding about gs_task.sh on those
   routes, not about memory.
+
+### progress 17:13
+- CORRECTION to the 17:11 entry: gensuite_a's FAILED tasks 8 and 24 were not OOM. They are preemptions. FAILED tasks
+  with no exit code cluster in two farm-wide windows:
+  - 12:32Z: divack_ab 11 and val_dyn_pr2 19.
+  - 14:31-14:42Z: loopexit_ab 5 and 6 (their logs say "CANCELLED ... DUE TO PREEMPTION"), so_ab 18-21, and
+    gensuite_a 8 and 24.
+  gensuite_x2a goes back to 16G before submission (it was still unsubmitted). It keeps 360 min, since its two re-listed
+  routes have no completed history.
+- Other preempted tasks:
+  - loopexit_ab 5, 6 and 16 (the ns_search s1 and s2 arms, and the s4 ctl). Task 15 (ns_search s3 ctl) is still running.
+  - gensuite_x2c 7 (FAILED 16:29Z, no exit code), to be rerun after x2c finishes.

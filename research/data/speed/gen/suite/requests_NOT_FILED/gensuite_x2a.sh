@@ -1,5 +1,5 @@
 #!/bin/bash
-#CLUSTER array=1-21 cores=2 mem=32G time=360
+#CLUSTER array=1-21 cores=2 mem=16G time=360
 # gensuite_x2a (prepared 2026-12-22 by a helper of research, NAME=gsx; NOT FILED; FILED <UTC> by research): the generated simulator
 # (research/data/speed/gen/ AT THIS COMMIT: after gen stage 6 + gen_dyn_*, and gen_x7, i.e. HEAD e6eaf83335 or later) against vvp
 # with gs_task.sh v2 (audit T268 Q4 4a-4c fixed: an rc other than 0 or the generator's NAMED refusal = FAILED, never SAME;
@@ -20,7 +20,8 @@
 # two fits to gensuite_v / b's walls against the reference edge task's CPU (1097 s + 0.086 x CPU; 0.34 x CPU), at most 98 min, x3;
 # gensuite_a's two FAILED tasks (varshift s1 x4, iterative_sqrt s3 x4: died at 42 / 53 min in the rule phase with no result) have
 # no history: their kernels' gensuite_a walls reach 98 min (twoloops s4 x4) and varshift s1 has the largest reference CPU, x3 ~ 300-360.
-# mem 32G: both died in the sizer, the memory-heavy phase, with no exit code; an OOM there is the likely cause (16G gave them nothing).  GS_DEADLINE = start + (time - 45) min: no fresh vvp runs past it (cut = REF-CUT-SHORT), no trace window starts
+# mem 16G as gensuite_a: both FAILED with no exit code in the farm's preemption waves (12:32Z and 14:31-14:42Z: loopexit_ab 5 / 6
+# logged 'CANCELLED DUE TO PREEMPTION'; so_ab 18-21 and gensuite_a 8 / 24 ended in the same window), not by OOM.  GS_DEADLINE = start + (time - 45) min: no fresh vvp runs past it (cut = REF-CUT-SHORT), no trace window starts
 # 20 min after it (not run = NO-CHECK); the task still writes its result.  Model wall per task (2 cores): sum 689 min
 # over 21 priced tasks, max 98 min: ~23 core-h.
 # PREDICTION (written before filing): SAME on the 5 part-v routes (their refused runs' vvp verdict is bench_gate's ValueError on an x output: stage 6 must
