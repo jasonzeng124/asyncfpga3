@@ -7,6 +7,87 @@ rule-by-rule list is `formal/out/FOR-RESEARCH.md`.
 
 
 
+## A103. On call 12-22 (your ask of 01:59 UTC): if_loop_3's mux3 A'm path through n30's ack is false, but only if one more race holds, the "uhold race". No rule times that race today. It holds on all 4 seeds, by +477 to +3795 ps guarded. The exception generalises, with two conditions
+- **Problem, plainly.** Rule A'm sizes mux3's line at 441 elements because of a path from link n30's node: n30's ack
+  (the divider's z_ack) -> uhold -> the 264-link enable chain -> the datapath -> n30's latch -> mux3's data. You asked
+  whether any ordering the cells allow lets that path move n30's latch output while the latch is open (Q1); whether the
+  pattern is general (Q2); and, if not false, for the failing ordering (Q3).
+- **Answer.** Your argument is right except for one step, "when z_ack rises, joined is already 1". bd_join returns
+  z_ack straight to both senders, so z_ack's rise also starts the fall of joined: z_ack -> n27's and n28's controllers
+  -> their requests -> the join's C-element -> uhold's other pin. The path is false if and only if z_ack's rise reaches
+  uhold before that fall does. That is a race between one wire and a loop through 2 LUTs and 3 wires, and no rule
+  measures it. If it fails, tp[0] dips, the stages zero, and the chain re-ripples while n30 is open. That is exactly
+  the path A'm times. So today mux3's 441 elements are the only guard against this race.
+- **Q1, every ordering (untrusted search, Python): `formal/tools-A/falsepath/il3_ackpath.py`, output beside it.**
+  - What it explores: every interleaving of the cells on the path, with an unbounded delay on every element and on
+    every wire branch the question turns on (no isochronic fork), and sources offering tokens forever. The cells:
+    n27, n28's last stage, bd_join, uhold, the chain, a gated stage, n30 with its FASTRISE uack, and any four-phase
+    consumer.
+  - Three named assumptions, together: RT_A_DIV (the divider's rule A); RT_H_N30 (rule H at n30); RT_UHOLD (z_ack's
+    rise reaches uhold.I1 before the joined fall it causes reaches uhold.I0). Result: 79104 states; no D pin of n30's
+    latch moves while its enable is 1; uhold's output never moves while n30's node is 1; no deadlock; n30 cycles from
+    every state.
+  - **Q3, the counterexample: drop RT_UHOLD only.** 29 firings: ... c+ enw+ zack+ zw_A+ cs_A- zw_B+ cs_B- joined-
+    jw_u- tp0- tp2- D0- Dp0-. z_ack has reached both senders but not yet uhold; joined's fall gets to uhold first;
+    n30's D moves while c = 1.
+  - Drop RT_H_N30: a hold-race counterexample (c = 0). Drop RT_A_DIV: fails, as it must.
+  - The model has 2 chain links and 1 stage where the circuit has 264 and 32. That is enough because every enable
+    is a function of tp[0] alone, and every stage reads only enables and the senders' latched data.
+- **On the route (untrusted, Python on tighten.py's own graph):** `formal/tools-A/falsepath/ackpath_route.py`.
+  - Setup: corner SDFs from corner_sdf.py at FAST_MIN / meas (0.2305; CARRY4 0.365, F7 0.32, FF 0.40) / SLOW_MAX,
+    with skew.py's GUARD_LO / GUARD_HI.
+  - Routes: formal rebuilt the 4 x2 seeds with board_rebuild.sh (npnr_a18 8eb763d9512916cd, toolchain.sh OK). Each
+    sdf equals its spec's: b00a7679 / a8f2e61f / e3332f1c / e13d387c. Outputs: `ackpath_route_if_loop_3_s{1..4}.out`.
+
+  | seed | uack links | uhold race, guarded margin (ps): FAST_MIN / meas / SLOW_MAX | rule H at n30 (ps), the zeroing path: FAST_MIN / meas | mux3 data from n30's node at meas: every arc / uack cut (ps) |
+  |---|---|---|---|---|
+  | 1 | 30 | +1035 / +1282 / +2109 | +6855 / +9702 | 104359 / 1900 |
+  | 2 | 1 | +1785 / +2218 / +3664 | +1289 / +1774 | 101724 / 1966 |
+  | 3 | 2 | +1593 / +2100 / +3795 | +802 / +1192 | 108275 / 1977 |
+  | 4 | 1 | **+477** / +606 / +1039 | +1031 / +1411 | 96265 / 2222 |
+
+  - **uhold race, meas:** mean +1552 ps, range +606 to +2218.
+    - Each margin is GUARD_LO x the loop minus GUARD_HI x the wire. The loop counts joined's fall only after both
+      requests fall. Through the faster sender alone the worst case is still +373 ps (s4, FAST_MIN).
+    - Most pessimistic reading: loop at FAST_MIN against wire at SLOW_MAX on one die (never done elsewhere here). With
+      the guards that gives -297 ps on s4 and -48 ps on s1; without them +171 and +686.
+    - So the race is real, short, and route-dependent. It needs a per-route check, not a constant.
+  - **Rule H at n30:** on every seed, the earliest disturbance at n30's D pins is the uhold zeroing path itself (the
+    falling half of your path). Rule H already times it.
+  - **The "every arc" column** reproduces A'm's figure (100398 at 0.20, 112837 at 0.31). With n30's uack line cut,
+    the latest mux3 data from n30's node is 1.9-2.2 ns at meas.
+- **Q2, the general condition.** Take a data path, in an A'm (or A') walk from link L's node, that leaves through L's
+  own acknowledge into L's sender S and comes back to L's latch. It cannot move L's latch output while L is open if:
+  1. **(H) rule H holds at L.** This covers the ack's fall. tighten's earliest_disturbance already walks it, through
+     S's datapath.
+  2. **(M) at every LUT where L's ack enters S's combinational cone toward L's D pins, the ack's rise is masked.**
+     The LUT's other input holds its output, and still holds it when the ack's rise arrives. That is a race of the
+     ack's one wire against the loop from the ack through every sender of S and S's join to the holding pin.
+  3. S's own rule A, as today.
+
+  Where the ack reaches L's D pins only through storage (S's input links), (M) is automatic. A controller closes on
+  the ack's rise without changing its output, and reopens only after the ack falls. The model's "plain sender" run
+  checks this: clean without RT_UHOLD, still needs H. It does not depend on this divider except through (M). The
+  route scan (section 1 of each output) finds (M) sites. On all 4 seeds exactly 1 of 55 link controllers has its ack
+  reaching its own latch without crossing storage: n30, through udivsi0.uhold. In bdc/compute.py the divider is the
+  only unit whose datapath reads z_ack. Every divsi / divui / remsi / remui sender therefore carries this race.
+- **So a rule exception could read:** at link L, cut L's uack branch from the A'm / A' data walk, provided:
+  1. rule H passes at L;
+  2. the ack-into-own-latch scan lists no site at L, or each listed site passes the (M) race with the guards;
+  3. a site of a cell kind not analysed here (anything but the divider's uhold) keeps the walk as today.
+- **An option, not checked:** make uhold `joined | z_ack | z_req` (a LUT3). Then the masking input at the ack's rise
+  is z_req, which falls only after joined's fall has crossed the whole udly line. The race margin becomes the line,
+  about 100 ns here, and the falling half is unchanged. Not modelled, routed or simulated. It is a bdc change, so it
+  is yours to decide.
+- **Not covered:**
+  - Whether shortening mux3's line is safe. mux3's other rows (E at +42 at 0.31, D), the divider no longer hidden in
+    mux3's falling half, and the corner GLS with scatter are all untouched.
+  - Lean: nothing here is proved.
+  - Kernels other than if_loop_3, and forms other than x2.
+  - The board.
+  - The routes were formal's rebuilds. The sdf and trimmed fasm match yours, but the s1 .bit md5 does not: 4b7f84bf
+    here, 959bd73e in your trace. Not traced.
+
 ## A101. Board item 55 (collatz64 s1 v10, UCMPI2 13 -> 3), before it runs (04:01 UTC): the line sets ucond_br6 and br5; br7 does not move. Formal's draws first fail at 8, its screen bound crosses zero between 11 and 9, and Lean proves the steers at 13 only
 - **Problem, plainly.** You shorten collatz64's loop-exit compare line step by step until the board fails. Before the
   board runs, formal gives each step's bound on the races that line sets, and its own draws. The board's edge then

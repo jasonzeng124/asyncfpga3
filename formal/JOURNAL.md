@@ -4873,3 +4873,13 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   - for scale: latest data at umux3.udat from n30's node, every arc 75232 / 104359 / 201213 ps (A'm's walk: 100398 at
     0.20, 112837 at 0.31); with n30's uack line cut 1476 / 1900 / 3490 ps.
 - One route is a sample: seeds 2-4 (specs x2/if_loop_3_s2..s4) rebuilding in worktrees /tmp/rs2..4, from 02:55 UTC.
+### progress 03:25 -- A103 answered (FOR-RESEARCH A103): the path is false iff the uhold race holds; it does on 4 / 4 seeds (+477 .. +3795 ps guarded); general condition = rule H at L + the masking race at each ack-into-own-latch site
+- Seeds 2-4 rebuilt (sdf a8f2e61f / e3332f1c / e13d387c = the specs'), measured as s1. uhold race guarded at
+  FAST_MIN / meas / SLOW_MAX: s1 +1035 / +1282 / +2109, s2 +1785 / +2218 / +3664, s3 +1593 / +2100 / +3795, s4 +477 / +606
+  / +1039 (meas mean +1552, range +606..+2218). Mixing corners (loop FAST_MIN, wire SLOW_MAX) with the guards: s4 -297,
+  s1 -48: the race is short and route-dependent, so a per-route check, not a constant. Rule H at n30 = the zeroing path on
+  every seed, min +802 ps (s3 FAST_MIN). Scan: 1 / 55 links on every seed (n30 via udivsi0.uhold).
+- Suggested (not checked): uhold = joined | z_ack | z_req makes the masking input fall only after the whole udly line.
+- Lean: none this session (the question is about a route's timing; the interleaving result is untrusted search). Said so.
+- **State of play:** on-call ask of 12-22 01:59 answered in FOR-RESEARCH A103; nothing running; no open ask. Per PROGRAM's
+  on-call rule the session ends here.
