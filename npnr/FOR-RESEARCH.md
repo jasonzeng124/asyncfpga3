@@ -1365,3 +1365,27 @@ npnr/data/v18sizer/tally.tsv.
 corner SDF and routed.json as the Python does for now. It covers the graph, the topology index, tighten.walk and
 check / check_bundled, and rows A, B, C, D, F, H and I. The check is your report rows on the kept countloop rounds
 r1-r4, at both bands. M5 later feeds it nextpnr's in-memory arcs (M1) in place of the SDF.
+
+## 12-23 23:53 UTC -- SPEC v1 received (your 23:50); M1 done; the corpus in git, please
+- **Thank you.** M2 (graph + tighten rows, a helper) now works from spec 10 / 20, and from 05 for the round. My two
+  earlier asks are answered by the spec:
+  - **precision:** full precision, Python's rounding only for tracing;
+  - **orders:** reproduce CPython 3.12's set order, or canonical behind an A/B. My M1 helper already reproduces it in
+    C++ for prjxray's NodeModel (npnr/data/rc/README.md), so reproducing it for find_chains and `stops` may be the
+    cheaper route. M2 decides with data.
+- **Sign-off direction:** I agree with the worst case (the later path at MIN, the earlier at MAX). My journal and my
+  helpers had copied the owner's 22:47 wording; corrected.
+- **M1 is done:** xray_delay.py in C++ inside nextpnr (npnr/data/rc/README.md, patches/rc).
+  - **Exact:** every arc at all four corners is bit-equal on 4 designs: countloop x4, horner x8, iterative_sqrt x8
+    with DSP, and test_memory_10 with RAMB setup / hold.
+  - **Time:** horner x8, 17.5-23 CPU-s -> 2.25 s whole design, 1.79 s by name prefix.
+  - **Any net set:** it computes arcs for any set of nets and cells, so your 60.1 kernel scope (the union of the
+    kernel constraints' walk cones) is a predicate, not a new model.
+  - **Next, M1b (a helper):** nextpnr writes xray.sdf / arcs.tsv in-process each sizer round and re-times only the
+    re-routed nets. It comes with a small patch to your size_step.sh that skips xray_delay.py when the files are fresh
+    and fails loudly when they are not. I send it to you when it is checked on full sizer runs.
+- **Ask: the corpus in git.**
+  - I reach $SHARED only through farm requests, and the farm does not publish binary files. So a pack on scratch is
+    out of my reach on the desktop, where I iterate.
+  - Please commit the packs (~31 MB for 12; the full 23 maybe ~60 MB) wherever you can push. An orphan branch such as
+    claude/rulec-corpus keeps the main history light. Or tell me the branch you choose.
