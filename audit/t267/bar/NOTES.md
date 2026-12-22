@@ -116,3 +116,65 @@ Scratch /tmp/bot/t267/bar/. Deliverables here.
   delay bug acts from the first transition; nothing in the ship comparison showed it.
 - comparator control: vvp 6855 m2 vs vvp 6880 m2: DIFFERENT from t=3428 (the clock edge moved).
 - results/traces_full_m2.txt.
+
+## 02:50-03:00 our side, gen against vvp on the judged netlists (lfsrfind s1)
+- scripts/ours_judge.sh: margin_gate.sh at meas exactly as edge_task.sh's judge() calls it, but keeping env/ (judge()
+  deletes netlist*.v and bench_gate.sh deletes run_baked.vvp). My ship judge: PASS 10/10 cycles 1034; its 10 BENCHRES
+  lines = the farm's benchres.txt (tfedge_cut1/47/g/ship_m0) byte for byte (the farm's file has one more line,
+  "RAMB18 lines: 0"). 208 s wall / 109 s user for the whole judge (xray SDF, fasm2net, iverilog, vvp).
+- On our side "per-call lines" = the 10 BENCHRES lines (one per batch = call); no other per-call output in run.log.
+- scripts/ours_gen.sh: gen_sim.py code on that env/netlist_split.v (hash 4f57e434463eb42f, 11369 sigs, 20236 delays;
+  0.5 s) + gcc -O2 (80 s user: the cycle-level gsplit part is big). Ship m0: gen merged and gen -faithful run.log
+  byte-equal to vvp's (GENSIM_BENCH_SRC / GENSIM_TB_SRC set to the paths vvp prints in its $finish line).
+- CPU, run only (scripts/ours_vvp.sh, vvp image rebuilt with build_ps.sh's iverilog line + zz_tdump.v, 8 s compile):
+  vvp 54.5 s user / 464 MB, gen 0.47 s / 6 MB (~115x). The rerun's run.log = the judge's.
+- Whole-run trace, ship m0, [0, 36.1 us]: vvp dumps 19470 scalar nets of tb_ps.dut; 8103 of them are `reg`s of gsplit's
+  cycle-level process (m_*, n_*, c4_ ...: the bench harness interior, one process per clock edge), which gen does not
+  trace at all. On the other 11367 (every gate-level wire incl. ICBUF outputs) vvp = gen -faithful, 2.25 M changes.
+  gen merged: 1972 n* nets SAME; w*: 4574 absent, 533 stale -> DIFFERENT (as on fibcall).
+  => a trace check on our side sees none of the cycle-level part's internal state (only its effect on gate-level nets
+  and BENCHRES lines).
+- rung bits: d3 fasm caa9f1d3, d4 fasm 18c75da0 (= the farm's rows).
+
+## 03:00-03:15 our side: EDGE d3 (META 0/1/2), FIRST_FAIL d4 (the X run), CVC on both
+- My edge_task.sh run (29c8542ff9 copy, J=2): RESULT identical to the farm's (EDGE d3, FIRST_FAIL d4, ratio 0.8544,
+  runs 9), rows.tsv = the farm's 9 rows byte for byte. 1620 s wall / 2071 s user here (farm 13.5 min).
+- My kept judges: d4 m0 X ValueError, d3 m0/m1/m2 PASS 10/10 cycles 898; BENCHRES lines = the farm's benchres.txt for
+  d4 m0 and d3 m0/1/2. d3's three META run.logs are identical (6 flip-flop draws in the run, none changes an output).
+- gen (merged and -faithful) on d3 m0/m1/m2: run.log byte-equal to vvp's.
+- **gen on d4 m0 (FIRST_FAIL, vvp: every BENCHRES field X) REFUSES**: rc 4 after 0.02 s, "bs[1] is x: the DONE/HANG
+  string merge is not covered" (documented as not covered in the gen README). No BENCHRES line. So on our side the run
+  that makes FIRST_FAIL in 147 of 1107 farm edge tasks (the X ValueError verdict) is one the generator may refuse --
+  and gs_task.sh does not even try it (it skips non-PASS*/FAIL* reference verdicts). Whatever runs edges with gen must
+  fall back to vvp on rc 4 (a refusal is not a FAIL, even though edge_task.sh's pass() would read it as one).
+- Trace d4 m0 [0, 2.358 us] (up to the refusal point, the X onset ~199 ns, 5578 0/1->x transitions): vvp = gen -faithful
+  on the 9534 gate-level nets gen emits (1833 more never leave x; the 8103 gsplit regs as before); gen merged: 1560 n* SAME.
+- Trace d3 m1 [0, 19.6 us] (2 of the 6 draws inside): vvp = gen -faithful on all 11367 gate-level nets.
+- **gen cost on our side: one compile per RUNG, not per route.** ship / d3 / d4 net_gen.c differ in 13 lines (LUT INIT
+  constants of the trimmed chain bits + the hash) -> a fresh gcc -O2 of 80 s user per rung (net_gen.c 1.7 MB), against
+  vvp's 38-55 s per run (+ 8 s iverilog). On this edge task (7 rungs, 9 runs): gen ~570 s CPU (7 x 81 s compile + 9 x 0.5 s) vs vvp ~510 s (7 x 8 s iverilog + 9 x 38-55 s); the xray SDF / fasm2net / gen.py steps (~50 s per rung) are common to both.
+- CVC (cvc_gate.sh's compile line, 7-8 s; run 2.6-3.8 s user):
+  - committed prep: ship, d3 m0/1/2 = vvp (verdict + BENCHRES). **d4 m0/m1/m2: PASS 10/10 cycles 854 where vvp is X**:
+    the committed CVC is OPTIMISTIC on our side (it would put the edge at d4 or lower). d5/d6 being built to find how far.
+  - fixed prep: ship, d3 = vvp. d4: the same X content but printed differently (mism_st=x vs vvp's X; the X-merged
+    status string "LONG" vs vvp's "@ANE") -> bench_gate.sh's python dies with a different message (ValueError on 'x', a
+    traceback as verdict line). Still not PASS, so edge-neutral, but not "the same verdict line".
+- d5 / d6 (rungs the search never builds; mkrung.sh needs edge_task.sh's exports KE_D / KE_K / OE_TC, else it looks for
+  collatz_bench_gen): vvp X on both; gen refuses both (rc 4); CVC committed prep PASS d5 (cycles 840, META 0/1/2), X on
+  d6 -> committed CVC's edge on lfsrfind s1 = d5 / FIRST_FAIL d6, lat 4440, ratio 0.7923 (vvp 0.8544). CVC fixed: X both.
+- ke, ke1, d1, d2 (META 0) judged again and run by gen / gen -faithful / both CVC preps: all = vvp. So every one of the
+  farm's 9 runs of this edge task: gen byte-equal on the 8 PASS runs, refusal on the X run.
+- results/ours_lfsrfind_s1.md (scripts/ours_table.py).
+
+## 03:20-03:35 farm-wide X FIRST_FAIL runs; the in-flight bodies changed
+- scripts/farm_xff.py over cluster results: 1118 our edge tasks, 1106 with a kept FIRST_FAIL META-0 row, 146 of those
+  X verdicts; 49 with an x-merged status string (the bench.c refusal), 97 with clean DONE / HANG strings and X fields.
+  results/farm_xff.txt.
+- Re-read $SHARED/helpers at 03:3x UTC (re-snapshot /tmp/bot/t267/bar/snap2_*): gs_task.sh modified 02:58 UTC: X
+  references now compared (verdict = last line of stdout+stderr), rc 4 -> verdict.refused.txt and edge_same=incomplete,
+  trace step now default mode with ONLY_N=1 AND -faithful on every net (both must be IDENTICAL); refused FIRST_FAIL rung
+  gets no trace. edge_from.py: edge_same=incomplete. cvc_route_task.sh: only a TMPDIR guard (still ship only).
+  cvc_prep.py: DSP registered-variant fix (not relevant to fibcall / lfsrfind: no DSP).
+- research cmp_trace.py reads only `wire` vars, so gsplit's regs are silently out of its comparison on our side.
+- 03:29 UTC: second our-side route started, countloop s1 v28 (tfedge_v28/17): FIRST_FAIL d4 is an X run with CLEAN
+  status strings (19 X characters in its BENCHRES lines), i.e. one gen must print rather than refuse.

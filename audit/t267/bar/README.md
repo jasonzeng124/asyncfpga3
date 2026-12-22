@@ -9,7 +9,8 @@ snapshotted). Working notes with times: NOTES.md. Scratch: /tmp/bot/t267/bar/ (r
 suite kernel, both sides". Edges are a function of every run the search makes, including the failing ones just below
 the edge and the META 1 / 2 runs, so "same edges on every kernel" covers them. What is missing is in the checks.
 
-**As checked: not yet, on either side.** What exists at 02:40 UTC:
+**As checked: not yet, on either side.** What exists (snapshots 02:2x UTC in snap_*/, re-snapshot 03:3x UTC in snap2_*/ of
+/tmp/bot/t267/bar/; gs_task.sh changed at 02:58 UTC, see gaps 3 and 4):
 
 | check | where | runs compared | what is compared |
 |---|---|---|---|
@@ -26,23 +27,32 @@ Gaps, each with the evidence for it:
    two-instance testbench on the real prims.v CARRY4: scripts/cvc_carry4_test.v): CVC 7.00b gives a CARRY4 without a
    TS1O1 override the TS1O1 of the first CARRY4 elaborated (113 ps instead of the default 205), i.e. derived localparams
    take the first instance's value. The CVC helper found the same bug independently (its uncommitted cvc_prep.py
-   inlines every localparam); with that prep CVC equals vvp on all 66 runs here. cvc_route_task.sh (ship only, META 0/1)
-   would not have seen it on a route like this one.
+   inlines every localparam); with that prep CVC equals vvp on all 66 runs here. On our side the same committed CVC is
+   equal at lfsrfind s1's ship and down to the edge rung, then PASSES two rungs where vvp goes X: EDGE d5 instead of
+   d3, ratio 0.792 instead of 0.854 (optimistic; (b2)). cvc_route_task.sh (ship only, META 0/1) would have seen neither.
 2. **The Dynamatic side has no check at all**, and its references cannot be re-read: the farm keeps only
    sweep_sorted.tsv (verdict + 9 counts per run), not the run logs, so "same per-call lines" on Dynamatic's side needs
    vvp to be run again (~40 s a run here, up to 872 s on fold64 per the vvp README).
-3. **gs_task.sh skips the edge-defining failing run whenever vvp's verdict is not PASS*/FAIL*.** On the farm's 1107 edge
-   tasks with a FIRST_FAIL META-0 row, **147 (13 %)** have the verdict `ValueError: invalid literal for int() with base 16:
-   'X'` (bench output full of X; e.g. tfedge_cut1/47 lfsrfind s1 d4). gs_task.sh `continue`s on those ("not compared"),
-   so the one run that demonstrates the edge is never simulated by gen; edge_from.py then says INCOMPLETE and the task is
-   classed DIFFERS (a false alarm, not a false SAME -- but whatever "fix" follows must still compare those runs'
-   benchres, which the reference has).
-4. **The trace step compares a mode the verdicts do not use, or cannot pass.** gen's default (merged wire+pin) mode,
+3. **The edge-defining failing run is often an X run, and neither engine nor check reproduces it as such.** Of the
+   farm's 1118 our-side edge tasks, 1106 keep a FIRST_FAIL META-0 row and **146 (13 %)** of those have the verdict
+   `ValueError: invalid literal for int() with base 16: 'X'` (bench output full of X; results/farm_xff.txt). gs_task.sh
+   (02:2x snapshot) `continue`d on every non-PASS*/FAIL* reference ("not compared"), so the run that demonstrates the
+   edge was never simulated by gen. The 02:58 UTC version compares them (verdict = last line of stdout+stderr, as
+   judge() keeps it) and files a run-time refusal (rc 4) as verdict.refused.txt, the edge replay then saying
+   edge_same=incomplete -- the right direction. But in 49 of the 146 the bench's status string is x-merged and **gen
+   refuses the run** (rc 4, verified on lfsrfind s1's d4, d5, d6, (b2)); CVC with the fixed prep prints the X digits
+   differently (`x` for vvp's `X`), so its verdict line differs too. If gen is to replace vvp in edge searches, a
+   refusal must fall back to vvp (edge_task.sh's pass() would read it as a FAIL, which happens to be right only because
+   vvp fails these runs too), and the 97 runs with clean status strings must be compared field by field.
+4. **The trace step: fixed at 02:58 UTC for the mode question, blind to our cycle-level part.** gen's default (merged wire+pin) mode,
    which makes every judged verdict, keeps no ICBUF-output nets: on fibcall 3604 of 17175 top-level nets are absent from
    its trace and 278 carry stale values. gs_task.sh traces in that mode and compares with cmp_trace.py without ONLY_N,
-   so its trace step must come out DIFFERENT on this route (cmp_trace.py on my traces: 3882 nets differ). Fixing it with
-   ONLY_N compares 3239 / 17175 nets (cell outputs only); fixing it with -faithful compares a mode no verdict uses. Both
-   are fine as engines here (below), but the check must say which mode it vouches for.
+   so (02:2x snapshot) its trace step had to come out DIFFERENT on this route (cmp_trace.py on my traces: 3882 nets
+   differ). The 02:58 UTC version runs both: default mode with ONLY_N=1 (3239 / 17175 nets on fibcall, cell outputs
+   only) and -faithful on every net, both required IDENTICAL -- which is what I find sound below; a refused FIRST_FAIL
+   run now gets no trace window at all. On our side 8103 of the 19470 nets vvp dumps (lfsrfind s1) are `reg`s of
+   gsplit's cycle-level bench process, which gen traces in no mode and cmp_trace.py drops (it reads `wire` vars only):
+   a trace check sees that part only through the gate-level nets it drives and the BENCHRES lines.
 5. **Trace windows are META 0 only, <= 2 rungs, 3 us from a batch start, end-of-step values.** No META 1/2 trace, so the
    metastability draws are checked only through bench lines; for x8 routes the ship window [0, 3 us] ends before the
    storm (quadrec: 9.406 us). The generator README already lists an injected defect (the 1 ps sampler's wake-up moved
@@ -59,13 +69,14 @@ Gaps, each with the evidence for it:
    (509229e0), HEAD has 1603 changed lines there; on fibcall s1 the HEAD vvp equals the 8acc13adfc vvp byte for byte on
    7 key runs, but nothing in the bar would notice the day they part.
 
-What I checked and found SOUND (fibcall s1): glitches / pulses -- gen -faithful passes exactly vvp's pulses (17175 nets
-equal over [4.4, 5.1] us at the edge and [6.86, 8.20] us at FIRST_FAIL, META 0 and 1); delay rounding -- every source is
-`timescale 1ps/1ps`, the baked netlist has integer delays only, the model's run-time reals are $rtoi-truncated and
+What I checked and found SOUND (fibcall s1, and lfsrfind s1 in (b2)): glitches / pulses -- gen -faithful passes exactly
+vvp's pulses (17175 nets equal over [4.4, 5.1] us at the edge and [6.86, 8.20] us at FIRST_FAIL, META 0 and 1, and over
+the whole run [0, 8.3 us] at 6855 and 6880 META 2; lfsrfind: whole ship run, d3 META 1, d4 up to its X refusal);
+delay rounding -- every source is `timescale 1ps/1ps`, the baked netlist has integer delays only, the model's run-time reals are $rtoi-truncated and
 FID_LEVEL_PS is integer arithmetic, so there is no rounding step for an engine to get wrong; gen's "one compile per
 route, delays at run time" -- a scatter draw of the same route (16637 of 31401 delays changed, same structure hash, same
-binary) -- see (b). CVC's "recompile per draw" is exact w.r.t. rounding, but per-instance parameter values were not
-(gap 1).
+binary) -- see (b); on our side, though, every rung is a new structure (one gcc per rung, (b2)). CVC's "recompile per
+draw" is exact w.r.t. rounding, but per-instance parameter values were not (gap 1).
 
 ## (b) Reproduction: Dynamatic fibcall s1 (x2), the farm's val_dyn_s1m/1 (EDGE 6880, FIRST_FAIL 6855)
 
@@ -114,7 +125,51 @@ Whole-run net traces (META 2, [0, 8.3 us], 17175 nets, ~2.5 M changes, results/t
 vvp = gen -faithful = CVC fixed prep, every net; gen merged = vvp on the 3239 cell-output nets; CVC committed prep
 differs on 8659 nets from t = 662 ps.
 
-OURS
+## (b2) Reproduction, our side: lfsrfind s1 (the farm's tfedge_cut1/47: EDGE d3, FIRST_FAIL d4 = an X run)
+
+edge_task.sh (29c8542ff9, in a scratch copy, nextpnr 8eb763d9512916cd as the farm) rerun end to end: RESULT and all 9
+rows.tsv lines identical to the farm's (EDGE d3, FIRST_FAIL d4, ratio 0.8544; 27 min wall here). Then every judged run
+again with margin_gate.sh exactly as judge() calls it but keeping the netlist (scripts/ours_judge.sh; BENCHRES lines =
+the farm's benchres.txt on ship, d3 m0/1/2, d4), and on that very netlist_split.v: gen (scripts/ours_gen.sh: gen_sim.py
+code + gcc, bench_gate.sh's plusargs), CVC (scripts/ours_cvc.sh: cvc_gate.sh's compile line, both preps). d5 / d6 are
+rungs the search never builds (made with mkrung.sh) to see where CVC's committed prep would stop.
+
+| run | rung | META | vvp | gen (merged) | gen -faithful | CVC committed prep | CVC fixed prep | CPU user s: vvp / gen / CVC fixed |
+|---|---|---|---|---|---|---|---|---|
+| ship | ship | 0 | PASS 10/10 cyc 1034 | log byte-equal | log byte-equal | PASS 10/10 cyc 1034; verdict and BENCHRES = vvp | PASS 10/10 cyc 1034; verdict and BENCHRES = vvp | 54.48 / 0.48 / 3.74 |
+| knife-edge rung | ke | 0 | PASS 10/10 cyc 998 | log byte-equal | log byte-equal | PASS 10/10 cyc 998; verdict and BENCHRES = vvp | PASS 10/10 cyc 998; verdict and BENCHRES = vvp | - / 0.46 / 3.44 |
+| rung | ke1 | 0 | PASS 10/10 cyc 978 | log byte-equal | log byte-equal | PASS 10/10 cyc 978; verdict and BENCHRES = vvp | PASS 10/10 cyc 978; verdict and BENCHRES = vvp | - / 0.47 / 2.92 |
+| rung | d1 | 0 | PASS 10/10 cyc 940 | log byte-equal | log byte-equal | PASS 10/10 cyc 940; verdict and BENCHRES = vvp | PASS 10/10 cyc 940; verdict and BENCHRES = vvp | - / 0.45 / 2.80 |
+| rung | d2 | 0 | PASS 10/10 cyc 918 | log byte-equal | log byte-equal | PASS 10/10 cyc 918; verdict and BENCHRES = vvp | PASS 10/10 cyc 918; verdict and BENCHRES = vvp | - / 0.45 / 2.90 |
+| EDGE | d3 | 0 | PASS 10/10 cyc 898 | log byte-equal | log byte-equal | PASS 10/10 cyc 898; verdict and BENCHRES = vvp | PASS 10/10 cyc 898; verdict and BENCHRES = vvp | 51.47 / 0.46 / 3.32 |
+| EDGE META 1 | d3 | 1 | PASS 10/10 cyc 898 | log byte-equal | log byte-equal | PASS 10/10 cyc 898; verdict and BENCHRES = vvp | PASS 10/10 cyc 898; verdict and BENCHRES = vvp | - / 0.45 / 2.92 |
+| EDGE META 2 | d3 | 2 | PASS 10/10 cyc 898 | log byte-equal | log byte-equal | PASS 10/10 cyc 898; verdict and BENCHRES = vvp | PASS 10/10 cyc 898; verdict and BENCHRES = vvp | - / 0.45 / 3.44 |
+| FIRST_FAIL (must FAIL) | d4 | 0 | X (ValueError on X) | REFUSED (rc 4: bs[1] is x: the DONE/HANG string merge i) | REFUSED (rc 4: bs[1] is x: the DONE/HANG string merge i) | PASS 10/10 cyc 854; **differs** | X (Traceback); differs (X printed differently) | 38.37 / 0.02 / 1.18 |
+| below FIRST_FAIL (not run by the search) | d5 | 0 | X (ValueError on X) | REFUSED (rc 4: bs[1] is x: the DONE/HANG string merge i) | - | PASS 10/10 cyc 840; **differs** | X (Traceback); differs (X printed differently) | - / 0.02 / 1.18 |
+| below FIRST_FAIL (not run by the search) | d6 | 0 | X (ValueError on X) | REFUSED (rc 4: bs[1] is x: the DONE/HANG string merge i) | - | X (Traceback); differs (X printed differently) | X (Traceback); differs (X printed differently) | - / 0.02 / 1.18 |
+
+- gen: every run vvp judges as PASS is byte-equal to vvp (8 / 8 of the search's PASS runs, both modes). **Every X run
+  (d4, d5, d6) is REFUSED** at the first BENCHRES line (rc 4, 0.02 s): documented ("an x in the bench's DONE / HANG
+  string merge: the run is refused"), but it is the edge-defining run here. Farm-wide: of 1106 our-side edge tasks
+  with a FIRST_FAIL row, 146 have an X FIRST_FAIL; in 49 of them the reference's status strings are x-merged like this one (gen will refuse),
+  in 97 they are clean DONE / HANG with X fields (gen has to print X digits exactly as vvp: see the countloop check
+  below). gs_task.sh compares none of them (it skips non-PASS*/FAIL* references).
+- CVC committed prep: equal on ship .. d3 (all METAs), then **PASS on d4 and d5 at META 0, 1 and 2 where vvp goes X**:
+  its search would stop at EDGE d5 / FIRST_FAIL d6, ratio 0.792 instead of 0.854 -- an OPTIMISTIC edge (on fibcall the
+  same bug was pessimistic, +170 ps). Ship-only (cvc_route_task.sh) sees nothing: ship is equal.
+- CVC fixed prep: = vvp on every PASS run; on X runs it prints X differently (`mism_st=x` where vvp prints `X`; the
+  x-merged status string `LONG` where vvp prints `@ANE`), so bench_gate.sh's python dies with a different message: the
+  verdict line differs, the outcome (not PASS) does not.
+- Net traces (whole run, tb_ps.dut depth 1): ship m0 [0, 36.1 us] and d3 m1 [0, 19.6 us, 2 flip-flop draws inside]:
+  vvp = gen -faithful on all 11367 gate-level nets; d4 m0 [0, 2.358 us] (to the refusal; X onset ~199 ns, 5578
+  0/1 -> x transitions): equal on the 9534 nets gen emits. 8103 of vvp's 19470 scalar nets are `reg`s of gsplit's
+  cycle-level process (the bench harness interior) that gen never traces: on our side a trace check sees none of that
+  part's state. gen merged: n* nets equal; w* 4574 absent, 533 stale (as on fibcall).
+- Cost: gen compiles once per RUNG on our side, not once per route: the rungs' net_gen.c differ in 13 lines (LUT INIT
+  constants of the trimmed bits), each a fresh gcc -O2 of 80 s (1.7 MB of C). For this 9-run edge task gen is ~570 s CPU
+  against vvp's ~510 s (7 x 8 s iverilog + 9 x 38-55 s): no speed-up unless the LUT tables become data like the delays.
+
+OURS2
 
 ## (c) What contradicts research's claims
 

@@ -66,3 +66,12 @@ Started 02:05 UTC 12-22. Inputs: research 29c8542ff9 (/tmp/bot/w/research), clus
   into the .bit header (two builds of one frames file 1 s apart: different md5; header holds "2026/12/22 02:46:24"), so that md5 is
   no identity. sta.txt (full STA report, critical path arc by arc), fasm_audit.log, rtl_judge.txt identical between u8r/8 and u8v/8 and
   between u8rt/9 and u8v/9; gls_provenance.txt differs only in the bit md5 line. => same route, seeds valid.
+
+## 03:17 UTC
+- batch3 so far: t02 176/176, t04 105/105, t06 113/113, t08 164/164 EQUAL (patched, wrapper mode, J=4).
+- old resume (8acc13adfc, positive control): t03 DIFFERS 58/88 (43 only in edge.txt line 1 = ladder / iteration text; 15 in the row:
+  EDGE 4765 instead of 4840, e.g. k178 misses 4790..4860 at META 1/2) -> the harness detects the known bug.
+- ERROR rows DO occur on the farm: dynedge38_u8bf/10 (iterative_sqrt s2 x8, 24G) had 64 oom_kill events -> 64 ERROR rows, counted as
+  FAIL, status=OK with EDGE 27155 (2x too high). Research caught it by hand (JOURNAL ~19637: "NOT a result", refiled u8bfm at 48G:
+  EDGE 13890, landed dyn_farm copy has 0 ERROR rows). Relevance: under the patch an ERROR row in a saved sweep is a cache hit forever
+  (never retried); nothing in edge38.sh or the wrappers flags it. 1 of 502 farm sweep_sorted.tsv files has ERROR rows.
