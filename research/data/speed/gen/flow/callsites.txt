@@ -1,0 +1,64 @@
+Where the flow runs vvp (HEAD a2c78c3d83), what each reads from it, and what gensim_flow_{ours,dyn}.patch does there.
+(helper gen_flow, 2026-12-22 03:xx UTC; repo path suggestion: research/data/speed/gen/flow/callsites.txt)
+
+OUR SIDE -- every judge funnels through research/tools/eventgraph/bench_gate.sh
+  l.71  compile_slot.sh build_ps.sh HW W/COL "" bit: fasm2net / fasm_equiv (cached in HW/gls_cache), gen.py, monitors
+        (PS_RUNTS / PS_MON_GEN / PS_BUNDLE), gsplit.py -> netlist_split.v, iverilog -> run_baked.vvp.
+  l.88  vvp run_baked.vvp +FCLK_PS=12000 +MODE=1 +NRUNS +VECFILE [+MEMDUMP=1] +TBATCH +TEND [GATE_PLUSARGS] [+RUNT_T1..3]
+        > run.log 2>&1.
+  reads run.log: BENCHRES (batch odata completed n mism_st sig cycles), BENCHMEMCHK, BENCHMEM (FILL FAILED / data),
+        MEMPORTMON, MEMPORT ONEHOT FAIL, RAMB18 lines, RUNTSUM / RUNTCLS / RUNTMON; writes the verdict line (last line of
+        stdout) and runts.txt.
+  PATCH: build_ps.sh with PS_NO_RUN=1 (no iverilog, so no compile slot), build_ps.sh's own gsplit line, then
+        gensim.sh build (gen_sim.py code -> delays.bin; binary per structure hash in HW/gls_cache/gensim or
+        $GENSIM_CACHE, gcc once under flock) and gensim.sh run with the same plusargs; run.log = the simulator's stdout,
+        its stderr in gensim.err; refusal -> ONE line "GENSIM-REFUSED generate|run: <reason>" (exit 3), crash ->
+        "GENSIM-FAILED rc N: ...", never a verdict, never vvp. Stale monitor files are removed before the build (the
+        generator takes monitors from files beside the netlist; vvp's run took them from the environment).
+  GATE_ANNOTATE=1 (opt-in): iverilog + vvp gate.vvp is the SDF annotation gate, not a run of the design -- left as is.
+        (It reads $J, never set in bench_gate.sh, under set -u: broken at HEAD, independently of this patch.)
+
+  Callers covered with no change (read the last line and run.log): margin/margin_gate.sh (COL env, meas / smax) <-
+  ouredge/edge_task.sh judge(), corner/measband.sh, ouredge/gls.sh, single_loop / twophase / unroll_collatz gls.sh;
+  suite/suite_one.sh draw() (draw:K, GATE_RUNTS=1; verdict line -> draw_K.txt, run.log BENCHRES -> benchres_K.txt latency)
+  and its DRAW_MODEL variants corner/bench_gate_m36.sh, m36s, m50 (COL env); auto/trim_shrink.sh; fifteen/eval_task.sh;
+  gsplit/judge.sh; suite/rejudge.sh; suite/runstable.sh.
+  Patched for refusals (a refused judge is not a failing one):
+    edge_task.sh: GENSIM_CACHE=$O/gensim_cache (rungs and META seeds share binaries); refused() after ship, after each
+      batch and after the META 1/2 judges -> status=GENSIM-REFUSED (rung: reason); delays.bin dropped with the big files.
+    suite_one.sh: a draw ":: GENSIM-" -> status=GENSIM-REFUSED (reason; draw K) instead of FAIL; the draw memo key
+      (dck_key) adds research/data/speed/gen's tree id.
+    trim_shrink.sh: a GENSIM- draw prints "k=K GENSIM-REFUSED: ..." and exits 3.
+
+  NOT covered (still iverilog + vvp after the patch):
+    eventgraph/fullstack_dump.sh l.38-43 (+ the whole_dump.sh it writes): the event graph's full-stack run, dumping
+      $dumpvars(1, tb_ps.dut) -> dump.vcd for eventgraph.py / trace.py, plus run.log BENCHRES. Callers: fifteen/lane2_run.sh
+      <- auto/auto_size.sh l2run (one per sizer round), fifteen/eval_task.sh, corner/p_corner.sh (SUITE_CORNERS opt-in).
+      The generator writes its own -trace format, not a VCD, and has no keep.v net. On the farm it is ~45-74 % of build
+      kinds' vvp CPU (phases.txt "gls-sim top": run.vvp vs run_baked.vvp; farm_phase_kinds.tsv). Needs a VCD writer,
+      checked by gsplit/dump_cmp.py against vvp's dump.
+    corner/whole_rejudge.sh (netlist_baked.v without gsplit: not covered by the generator on ps7_bench), preload/
+      preload_gate.sh and regionmon / stagemon (PS_MON_GEN: refused by the generator), gsplit/run_env.sh,
+      corner/fullstack_bands.sh, itercost/lengthen.sh, cells/gls/fid/* (cell characterisation), dynsil/* (the pre-dyn38
+      Dynamatic pipeline), suite/rtl_bench.sh and */rtl*.sh (zero-delay RTL of the kernel, not a routed GLS).
+  Farm request bodies (research/cluster/requests/*.sh) name vvp only in comments; they run the scripts above.
+
+DYNAMATIC SIDE -- research/tools/dyn38/
+  gls38.sh l.68-74  iverilog + vvp gate.vvp: the SDF annotation gate (ANNOTATE_DONE, 0 SDF warnings; CLAUDE.md) -- kept.
+  gls38.sh l.77-81  iverilog -> gls/run_baked.vvp. PATCH: gensim.sh build (GENSIM_HOST=dyn38, host and dyn38_mem.v),
+        binary cache BUILD_DIR/gensim_cache, gls/{gensim.bin,delays.bin}; refusal fails the build with the GENSIM-REFUSED
+        line; DYN38_IVL_DEFS (iverilog defines for negative controls) is refused, not ignored.
+  sweep38.sh l.20-21  vvp -n run_baked.vvp +FCLK_PS +NWORDS +VECFILE +TCFILE +TCALL +MEMDIR +MEMOUT +META_SEED +TEND
+        > p<ps>_m<seed>.log; judge38.py reads the .log (DYNRES lines, calls, cycles, HANG) and the MEMOUT dumps; sweep.tsv
+        row = the judge's VERDICT and counts + wall_s. PATCH: gensim.sh run with the same plusargs (.log = stdout, .err =
+        stderr); exit 4 / other -> .judge "VERDICT GENSIM-REFUSED|GENSIM-FAILED ...", row verdict column the same.
+  edge38.sh sw()  reads sweep.tsv column 3 (PASS or not). PATCH: a GENSIM- row stops the search ("GENSIM-REFUSED period
+        pP_mM: reason", exit 1).
+  run38.sh  status GLS-FAILED / NO-EDGE become GENSIM-REFUSED when the last line names the generator.
+  build38.sh l.45  vvp on the RTL (zero-delay, not a GLS) -- out of scope.
+
+CONFLICTS with patches already filed but not committed (edgesave, 2026-12-22): oestop/bench_gate_stop.patch (bench_gate.sh
+l.85-89), dyn38c/sweep38_stop.patch (sweep38.sh l.20), dyn38c/edge38_cache.patch (rewrites sw()); checked with git apply:
+each of those applies on HEAD, and after them gensim_flow_ours.patch fails at bench_gate.sh:85 and gensim_flow_dyn.patch at
+edge38.sh:56 and sweep38.sh:6. The two stop patches cut vvp time on failing runs, which the generator makes 0.1-5 s: drop
+them with the switch; edge38_cache.patch's sw() needs the refusal check merged in by hand.

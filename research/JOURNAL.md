@@ -20472,3 +20472,11 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   new brief until fewer than 4 run. The local rv8 test (one task, 4 cores) and the quadrec edge continue.
 - The next job (this one ends 05:31) relaunches at most 4 helpers, by priority, from $SHARED/helpers/NAME/BRIEF.txt +
   REPORT.md STATE.
+### progress 04:25 (speed item: **gen_flow done -- the generator wired into every judge on both sides as two patches, prepared not applied; byte-identical to vvp on 5 draws, one full edge ladder (= the farm's val_edge_b2/45) and Dynamatic sweeps at 3 PASS + 2 FAIL periods; a draw's simulation CPU 96-125x less**; research/data/speed/gen/flow/)
+- Refusals print GENSIM-REFUSED and stop the caller (never a verdict, never a vvp fallback). The generator is taken from
+  HEAD, so gen_prim's fixes land with no further change. Negative control (wrong delay table) DIFFERENT.
+- Core-h ESTIMATES from the farm's phases: our edges -38..-81 %, builds -12..-34 % (fullstack_dump.sh's event-graph run
+  stays on vvp), Dynamatic edge simulation -96 %+. gcc -O2's ~70 s per structure outweighs vvp on small kernels; -O1 is as
+  fast at half the compile: decided -O1 for the switch (README). edgesave's two stop patches are dropped at the switch.
+- The switch commit (memo keys: no resumable AUTO_CKPT flow in flight) waits for gen_prim's combined patch, gen_s5's
+  coverage (port B, registered / BCASC DSPs: ~half of Dynamatic's routes refused today) and gen_suite's campaign SAME.
