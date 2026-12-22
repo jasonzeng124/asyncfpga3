@@ -21747,3 +21747,21 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   defects, earlystop's controls. End to end, one route per side came out SAME.
 - held/README.md has a RE-CUT section with the md5s. The switch still waits for the bar (gensuite_x2c / x2r / x2a
   ours; gendyn_a1 / a2 / v Dynamatic's), then lands in one quiet window.
+
+### progress 17:11
+- gensuite_a done 17:06 (89 tasks): 73 SAME at full level, 14 NO-CHECK, 2 FAILED. The FAILED ones are task 8
+  (varshift s1 x4) and task 24 (iterative_sqrt s3 x4). Both died in the rule phase (sizer) at 42 and 53 min, with no
+  exit code and no result.txt. The cause is not visible in what the farm publishes. OOM in the sizer is the likely
+  reading, not a shown one.
+- mkroutes_x2.py treated a part-a task with no result.txt as "pending" and dropped it. It now lists gensuite_a's
+  FAILED tasks, reading status.txt. mkreq_x2.py gives gensuite_x2a 32G and 360 min. Reasons: the two FAILED routes have
+  no history; their kernels' gensuite_a walls reach 98 min; and both died in the memory-heavy phase.
+- Re-ran the makers (gsx's instruction once gensuite_a landed): x2c 40 (unchanged; filed 15:09, running 19/40),
+  x2r 36, x2a 21 (16 part a, i.e. 14 NO-CHECK + 2 FAILED, plus 5 part v). 56 ref2 files changed only in the header's
+  cluster commit; the 2 new ones are varshift_s1_x4 and iterative_sqrt_s3_x4.
+- FILED gensuite_x2r (36 x 2 cores, 16G, 600 min) and gensuite_x2a (21 x 2 cores, 32G, 360 min). Both share
+  gensuite_x2c's body, which was checked locally before x2c was filed; only the route lists and limits differ.
+  Their names sort after gendyn_*. They can still start before gendyn_a2 / v if they fit the 300-core cap first.
+  All six are on the bar, so the order does not matter.
+- Not shown: why tasks 8 and 24 failed. If x2a fails them again at 32G, that is a finding about gs_task.sh on those
+  routes, not about memory.

@@ -87,6 +87,14 @@ def wall(part, n):
         r = subprocess.run(['git', 'show', 'origin/claude/cluster:' + rel], capture_output=True, text=True); t = r.stdout if r.returncode == 0 else ''
     m = re.search(r'^total\s+(\d+)', t, re.M)
     return float(m.group(1)) if m else None
+def state(part, n):   # a task's state column in results/gensuite_<part>/status.txt (research, 2026-12-22 17:20: FAILED tasks)
+    rel = 'results/gensuite_%s/status.txt' % part
+    if cl:
+        p = os.path.join(cl, rel); t = open(p).read() if os.path.exists(p) else ''
+    else:
+        r = subprocess.run(['git', 'show', 'origin/claude/cluster:' + rel], capture_output=True, text=True); t = r.stdout if r.returncode == 0 else ''
+    m = re.search(r'^%s\s+(\S+)' % n, t.split('task state', 1)[-1], re.M)
+    return m.group(1) if m else None
 rows = []
 for f in R:
     n, part, k, s, fm = f[0], f[1], f[2], f[3], f[4]
@@ -108,8 +116,10 @@ for f in R:
         r = res(part, n)
         full_same = bool(r) and r.startswith('status=SAME') and 'level=full' in r
         if full_same: continue
-        if r is None and part == 'a' and (part, n) not in X: continue   # pending, no predicted refusal
-        why = (r.split(' ')[0] if r else 'not landed; routes_x.tsv: an x-output reference run')
+        failed = r is None and part == 'a' and state('a', n) == 'FAILED'   # gensuite_a done, task died with no result
+        if r is None and part == 'a' and (part, n) not in X and not failed: continue   # pending, no predicted refusal
+        why = (r.split(' ')[0] if r else 'FAILED (gensuite_a status.txt: no result.txt; died in the rule phase, no exit code)'
+               if failed else 'not landed; routes_x.tsv: an x-output reference run')
         rows.append(['c' if part == 'b' else 'a', part, k, s, fm, f[5], ref2(f), 'file', '-', '-', est_file(f, wall(part, n) if r else None), 'part %s task %s: %s (%s)' % (part, n, why, src_of(f))])
     elif part == 'R':
         rows.append(['r', 'R', k, s, fm, f[5], ref2(f), 'file', '-', '-', est_file(f), 'refused at 9ec2733f40 (%s)' % f[7][:120]])

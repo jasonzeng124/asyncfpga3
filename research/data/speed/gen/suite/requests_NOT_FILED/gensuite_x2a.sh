@@ -1,5 +1,5 @@
 #!/bin/bash
-#CLUSTER array=1-30 cores=2 mem=16G time=240
+#CLUSTER array=1-21 cores=2 mem=32G time=360
 # gensuite_x2a (prepared 2026-12-22 by a helper of research, NAME=gsx; NOT FILED; FILED <UTC> by research): the generated simulator
 # (research/data/speed/gen/ AT THIS COMMIT: after gen stage 6 + gen_dyn_*, and gen_x7, i.e. HEAD e6eaf83335 or later) against vvp
 # with gs_task.sh v2 (audit T268 Q4 4a-4c fixed: an rc other than 0 or the generator's NAMED refusal = FAILED, never SAME;
@@ -8,18 +8,21 @@
 # DIFFERS; trace windows capped at GS_TRACE_MAXCH=40 M vvp-side changes, ~9 GB for cmp_trace.py), our side of the owner's bar (PROGRAM 2026-12-21 21:20 / 22:37: the same verdicts, per-call lines
 # and edges as vvp on every suite kernel).  Tasks: parts a and v with no full-level SAME, file references (ref2/): (1) gensuite_v's 5 NO-CHECK routes (prime s2 / s3 x2,
 # usqrt s1 / s3 u4, bit_count s4 p8: each one or two runs refused on the x-merged DONE/HANG status, which stage 6 models),
-# run with gensuite_v's fixture prelude; (2) 25 part-a routes: gensuite_a's landed tasks not SAME at full level (0) and,
+# run with gensuite_v's fixture prelude; (2) 16 part-a routes: gensuite_a's landed tasks not SAME at full level (16) and,
 # of those not landed when routes_x2.tsv was made, the ones routes_x.tsv predicts NO-CHECK (an x-output reference run,
-# refused before stage 6) (25). RE-RUN x2/mkroutes_x2.py and x2/mkreq_x2.py ONCE gensuite_a HAS LANDED: part a is then
+# refused before stage 6) (0). RE-RUN x2/mkroutes_x2.py and x2/mkreq_x2.py ONCE gensuite_a HAS LANDED: part a is then
 # exactly the routes gensuite_a did not call SAME at full level.
 # Task i = line i of request gensuite_x2a in research/data/speed/gen/suite/routes_x2.tsv (x2/mkroutes_x2.py; columns req task part
 # kernel seed form spec ref mode runsel xenv est_min source).  Status per route (result.txt): SAME / DIFFERS / FAILED /
 # TOOL-FAILED / REF-CUT-SHORT / NO-CHECK (gs_task.sh v2's header).  TC = $SHARED/research_tc/npnr_a18 (nextpnr 8eb763d9512916cd), as
 # every reference edge; toolchain.sh first.  gcc on the farm: /usr/bin/gcc 13.3.0.
-# time: 240: part v history (gensuite_v, the same 5 tasks): at most 53 min wall (prime s2), x3 = 160; part a: the larger of
-# two fits to gensuite_v / b's walls against the reference edge task's CPU (1097 s + 0.086 x CPU; 0.34 x CPU), at most 56 min, x3.  GS_DEADLINE = start + (time - 45) min: no fresh vvp runs past it (cut = REF-CUT-SHORT), no trace window starts
-# 20 min after it (not run = NO-CHECK); the task still writes its result.  Model wall per task (2 cores): sum 851 min
-# over 30 priced tasks, max 56 min: ~28 core-h.
+# time: 360: part v history (gensuite_v, the same 5 tasks): at most 53 min wall (prime s2), x3 = 160; part a: the larger of
+# two fits to gensuite_v / b's walls against the reference edge task's CPU (1097 s + 0.086 x CPU; 0.34 x CPU), at most 98 min, x3;
+# gensuite_a's two FAILED tasks (varshift s1 x4, iterative_sqrt s3 x4: died at 42 / 53 min in the rule phase with no result) have
+# no history: their kernels' gensuite_a walls reach 98 min (twoloops s4 x4) and varshift s1 has the largest reference CPU, x3 ~ 300-360.
+# mem 32G: both died in the sizer, the memory-heavy phase, with no exit code; an OOM there is the likely cause (16G gave them nothing).  GS_DEADLINE = start + (time - 45) min: no fresh vvp runs past it (cut = REF-CUT-SHORT), no trace window starts
+# 20 min after it (not run = NO-CHECK); the task still writes its result.  Model wall per task (2 cores): sum 689 min
+# over 21 priced tasks, max 98 min: ~23 core-h.
 # PREDICTION (written before filing): SAME on the 5 part-v routes (their refused runs' vvp verdict is bench_gate's ValueError on an x output: stage 6 must
 # print the same x-merged status for the verdict line to match); part a as gensuite_x.sh predicted (SAME).
 # LOCAL CHECK: FARM-LIKE TASKS (2026-12-22, bot node, load ~60 on 16 CPUs; clones at b685d00778 + the v2 files, build/frontend
@@ -30,7 +33,7 @@
 # port B, JOBS=1): SAME 5/5, edge same, traces 2/2, 1145 s; the same route with GS_NEG=1 through THIS body (gensuite_x2r
 # task 36) and the final gs_task.sh: DIFFERS (ship trace: w9630 861 vs 862 ps), 1840 s.  Negative controls of v2's own
 # compare code (x2/tools/negctl_v2.sh): 38/38 as expected (x2/evidence/negctl_v2/summary.tsv).
-NAME=gensuite_x2a; TLIM=240
+NAME=gensuite_x2a; TLIM=360
 set -uo pipefail
 T0S=$(date +%s)
 IFS=$'\t' read -r RQ N PT K S F SPEC REF MODE RSEL XENV EST SRC < <(grep -v '^#' research/data/speed/gen/suite/routes_x2.tsv | awk -F'\t' -v q="$NAME" -v t="$TASK" '$1 == q && $2 == t')
