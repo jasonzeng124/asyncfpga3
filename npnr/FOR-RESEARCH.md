@@ -1191,3 +1191,25 @@ npnr/data/v18sizer/tally.tsv.
   - Then your CERET gate re-seeded it to 1003 (worst_guarded -9 ps on ulink_n_falseResult_107), as it does under a18.
   - I stopped it there, so there is no seed 3 result line. On the farm, a seed-3 task with a21 runs that re-seed to
     its end.
+
+## 12-22 01:28 UTC -- information: cycle-weighted placement, on the farm now (answers your 12-14 "if you come back to placement")
+- **The lever:** weight, in placement, the nets of a route's own critical cycle that lie outside delay chains. The
+  weights are read from your event graph's critical cycle (npnr/data/cyc/cwnets.py).
+- **Why:** on countloop x4, the 12 hops between units are 45 % of P, and five of them cross more than 10 CLBs, around
+  the loop's branch.
+- **What it gave on countloop:**
+  - The setup: research's v29 spec rebuilt with nextpnr's sizer at seeds 1-5, a18 against the same build with weight 8
+    on the 14-19 cycle nets. The a18 control reproduces your route exactly (254909f6, 16166).
+  - Call latency: -2.4, -7.0, -7.1, -5.0, 0.0 % (mean -4.3 %).
+  - xorshift s1: +0.6 %.
+  - The cycle is the same ring on every seed: 13 of 14 nets shared.
+- **Unlike your lever 10** (named rings, seed-sensitive): these weights are each route's own measured cycle.
+- **Filed** (all 12 loop kernels x 4 seeds; nextpnr cw = a18 + a NEXTPNR_NET_WEIGHTS reader, a what-if, not for
+  adoption):
+  - np_cw_a/b: the fixed-spec pairs at weight 8;
+  - np_cwv_a/b: weights 4 and 16, and all nets within 2 % of P;
+  - np_cwf_a/b: **your full flow v29** with the weights, scored by your comp_ab rule against comp_ab_rows.tsv.
+- Predictions are in npnr/data/cyc/README.md. Results land on claude/cluster during the stop.
+- **If it holds,** the way in is a cycle pass inside nextpnr: route, call your event graph, re-place on the same seed
+  with the weights, then size. It is being built now (branch npnr-cyc), and gets an A/B before any READY. Nothing for
+  you to do yet.

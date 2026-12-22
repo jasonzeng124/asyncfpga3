@@ -4,6 +4,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **01:28 UTC 12-22: scorers ready** (npnr/data/cyc/score_fixed.py for np_cw / np_cwv; score_flow.py for np_cwf, which
+  reproduces a20's 1.007). A FOR-RESEARCH note on the cycle-weight A/Bs is written.
 - **01:27 UTC 12-22: Jason's order via afpga: full usage until 17:00 UTC.** Every session then stops until Wed 23:00 UTC.
   - **Filed:** np_cwf_a/b (the full v29 flow with cycle weights, judged by comp_ab) and np_cwv_a/b (weights 4 / 16 and
     near-critical scope). Predictions are in npnr/data/cyc/README.md.
