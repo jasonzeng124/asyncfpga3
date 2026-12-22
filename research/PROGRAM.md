@@ -4,6 +4,31 @@ You are the only agent working on branch `claude/research`. Nobody will answer
 questions: decide, record why in the journal, and keep going. The owner reads
 `research/JOURNAL.md` and `research/BOARD-QUEUE.md` and runs the board.
 
+## Owner, 2026-12-22 22:30 UTC: cache the routed files -- stop re-routing every route in every farm task
+
+His words: "wait of course we should cache the routed files ...". He learned that every farm task's step 1 re-runs
+synthesis and place-and-route from the spec, byte for byte (edge_task.sh step 1, gs_task, dg_task and the A/B bodies
+alike). In gensuite_a task 86 that took 1010 of 1446 CPU s, and once the compiled simulator replaces vvp it is most of
+every task. **Build a routed-file cache and make it the path for every farm task.** It goes on a helper now, at the
+same priority as the generator switch.
+
+- **What is cached:** per route, whatever the later steps read: the routed netlist (or netlist_split.v), the SDF, the
+  trimmed fasm, the line sizes, the sizer's output for INPLACE specs, and the generated simulator's compiled binary for
+  that route's structure (its ~65 s gcc). One packed file per route, not a folder: scratch has a 1.0M file limit.
+- **Key and check:** the spec's own identity: toolchain commit plus the SDF / trimmed-fasm md5 the spec names. A task
+  that loads an entry checks those md5s, as the rebuild does today. A mismatch or a missing entry falls back to the
+  rebuild, and the task writes the entry by temp-file-and-rename, so concurrent tasks are safe.
+- **Negative control:** a corrupted entry is refused and rebuilt, and the check is seen to fail on it.
+- **Retention (O(1)):** keep entries for the routes that the current flow's specs, the validation set and in-flight
+  A/B arms name. Delete an entry when nothing current names it. Measure the size per route first and record the
+  total in the journal. Put it on scratch, since it is rebuildable working data.
+- **Fill:** the first task to route a spec fills it. For the headline and validation routes, a one-off fill request
+  is fine.
+- **No knob** ("fixes are just fixed"). The task bodies change, so the switch is a memo-key change: land it in the same
+  quiet window as the generator switch, or right after it, and say which.
+- Dynamatic's side too: dg_task rebuilds its routes the same way.
+- Report: CPU per task before and after, on the same tasks.
+
 ## Owner, 2026-12-22 21:55 UTC: the decoupled latch controller -- "you can try it"
 
 Your 16:07 ASK OWNER (one four-phase decoupled latch controller as a prototype on varshift's body stage, trace38's
