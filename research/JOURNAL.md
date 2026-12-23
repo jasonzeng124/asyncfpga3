@@ -23849,3 +23849,18 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   toolchain fingerprint once per build. The rule's speed is npnr's C++ (M4 done, M5 next), so no Python rule helper.
 - Helpers: icap, a114, dynbuf2, land4gh, store, table, board79, judge, fasm (PROGRAM 3: about 4, at most 10, until
   23:00 UTC; usage 34 % at 06:36 with 56 points under an even pace to the reset).
+
+### progress 07:08 (storage, PROGRAM 5 item 1: 9 finished campaign folders archived in git, 1,669 files -> 9 tars of 0.30 MB; store finished)
+- Helper store's research/tools/archive_campaign.sh landed (its patch, with the default output changed from a pool
+  path that embedded the user name to research/data/archive, in git: these tars are small).
+- Archived: converge, corner/data, guardx, item3, itercost, muxsel, sizefix, storetoken, trimports. 1,669 tracked files,
+  2.57 MB -> 9 .tar.xz (303,520 bytes) + per-file md5 lists; 22 files kept (READMEs, notes the code comments cite:
+  bdc/emit.py -> storetoken/README.md and itercost, cells/hw/place_from.py and bd_latch.v -> converge/notes.txt,
+  tighten.py -> muxsel); an ARCHIVED.md stub per folder; rows in research/data/ARCHIVE.tsv.
+  - Each tar VERIFIED by the script (members = git ls-files, md5 = tree, blob id = 1f250c0fe0, exec bits); corner/data
+    re-extracted here and diff -r identical to git archive HEAD.
+- Left out on purpose: pred8, rawphi, unrollmem, unrw (audit's fixture list names their MLIR files; the helper found it).
+- Not done: the helper's suggestions to rotate JOURNAL.md (2.49 MB) and to drop research/board (103 MB) from sparse
+  helper worktrees; the second I take now in COMMON.txt.
+- Does NOT show: that no peer branch re-reads the archived paths beyond the grep of audit / formal / npnr done here
+  (only comments and report copies mention muxsel / guardx). History keeps every file.
