@@ -20,39 +20,41 @@ define dso_local zeroext i8 @even(i32 noundef %0) #0 {
 }
 
 ; Function Attrs: nounwind uwtable
-define dso_local zeroext i8 @prime(i32 noundef %0) #0 {
-  %2 = and i32 %0, 1
-  %3 = icmp eq i32 %2, 0
-  br i1 %3, label %4, label %.preheader
+define dso_local zeroext i8 @prime(i32 noundef %bdcm.0) #0 {
+bdcm.1:
+  %bdcm.2 = and i32 %bdcm.0, 1
+  %bdcm.3 = icmp eq i32 %bdcm.2, 0
+  br i1 %bdcm.3, label %bdcm.4, label %.preheader
 
-.preheader:                                       ; preds = %1
-  %.not2 = icmp ugt i32 9, %0
+.preheader:                                       ; preds = %bdcm.1
+  %.not2 = icmp ugt i32 9, %bdcm.0
   br i1 %.not2, label %._crit_edge, label %.lr.ph
 
-4:                                                ; preds = %1
-  %5 = icmp eq i32 %0, 2
+bdcm.4:                                           ; preds = %bdcm.1
+  %bdcm.5 = icmp eq i32 %bdcm.0, 2
   br label %.loopexit
 
-6:                                                ; preds = %.lr.ph
-  %7 = mul i32 %10, %10
-  %.not = icmp ugt i32 %7, %0
-  br i1 %.not, label %._crit_edge, label %.lr.ph, !llvm.loop !6
-
-.lr.ph:                                           ; preds = %6, %.preheader
-  %.013 = phi i32 [ %10, %6 ], [ 3, %.preheader ]
-  %bdc.urem.q.8 = udiv i32 %0, %.013
+.lr.ph:                                           ; preds = %.lr.ph, %.preheader
+  %.013 = phi i32 [ %bdcm.10, %.lr.ph ], [ 3, %.preheader ]
+  %bdc.urem.q.8 = udiv i32 %bdcm.0, %.013
   %bdc.urem.m.8 = mul i32 %bdc.urem.q.8, %.013
-  %8 = sub i32 %0, %bdc.urem.m.8
-  %9 = icmp eq i32 %8, 0
-  %10 = add i32 %.013, 2
-  br i1 %9, label %.loopexit, label %6
+  %bdcm.8 = sub i32 %bdcm.0, %bdc.urem.m.8
+  %bdcm.9 = icmp eq i32 %bdcm.8, 0
+  %bdcm.10 = add i32 %.013, 2
+  %bdcm.7 = mul i32 %bdcm.10, %bdcm.10
+  %.not = icmp ugt i32 %bdcm.7, %bdcm.0
+  %bdcm.go0 = select i1 %bdcm.9, i1 true, i1 %.not
+  br i1 %bdcm.go0, label %bdcm.x0, label %.lr.ph, !llvm.loop !6
 
-._crit_edge:                                      ; preds = %6, %.preheader
-  %11 = icmp ugt i32 %0, 1
+bdcm.x0:                                          ; preds = %.lr.ph
+  br i1 %bdcm.9, label %.loopexit, label %._crit_edge
+
+._crit_edge:                                      ; preds = %bdcm.x0, %.preheader
+  %bdcm.11 = icmp ugt i32 %bdcm.0, 1
   br label %.loopexit
 
-.loopexit:                                        ; preds = %._crit_edge, %.lr.ph, %4
-  %.0.shrunk = phi i1 [ %5, %4 ], [ %11, %._crit_edge ], [ false, %.lr.ph ]
+.loopexit:                                        ; preds = %._crit_edge, %bdcm.x0, %bdcm.4
+  %.0.shrunk = phi i1 [ %bdcm.5, %bdcm.4 ], [ %bdcm.11, %._crit_edge ], [ false, %bdcm.x0 ]
   %.0 = zext i1 %.0.shrunk to i8
   ret i8 %.0
 }

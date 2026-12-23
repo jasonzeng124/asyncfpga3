@@ -31,6 +31,15 @@
 # pattern, the same convention cells/flow.sh uses for cells/build/).
 
 set -euo pipefail
+SELF="$(readlink -f "$0")"   # step 4h's A110 fallback runs this script again
+# FE_EXITMERGE (step 4h's opt-in while it was a candidate) is removed: 4h is on. Its A/B arms' value 1 still passes;
+# any other value is refused, so a "no 4h" control cannot build 4h silently (as audit T265 for flow v29's knobs).
+case "${FE_EXITMERGE:-1}" in 1) ;; *) echo "FE_EXITMERGE=$FE_EXITMERGE: removed (step 4h is on, no knob); unset it"; exit 2;; esac
+# FE_PREFETCH (step 4g's opt-in while it was a candidate) is removed the same way: 4g is on; 1 (the pf_ab arm's) passes.
+case "${FE_PREFETCH:-1}" in 1) ;; *) echo "FE_PREFETCH=$FE_PREFETCH: removed (step 4g is on, no knob); unset it"; exit 2;; esac
+# The caller's own fallback switches, before any re-run below sets one: step 4h's A110 re-run starts from them, i.e.
+# exactly as the compile without 4h starts (4d's or the store form's re-run may have set one since).
+export FE_A110_ENTRY="${FE_A110_ENTRY-u=${FE_UNROLL_MEMOK_FALLBACK:-}:p=${FE_PRED_STORE_FALLBACK:-}}"
 cd "$(dirname "$0")/.."   # repo root, so every path below is unambiguous
 
 # ---------------------------------------------------------------------------
@@ -267,6 +276,25 @@ require_nonempty "$COMP/clang.opt.pr.ll" "predicate"
 mv "$COMP/clang.opt.pr.ll" "$COMP/clang.opt.ll"
 
 # ---------------------------------------------------------------------------
+# Step 4g (ON, no knob, since flow v33; research/data/prefetch, adopted after the pf_ab A/B: ns_search 0.934 of its
+# same-checkout ctl, 4 seeds, PASS / EQUIVALENT / clean; formal A109 sound for the condition the code checks;
+# research/data/validation/trace/valslow2 ns_search F1): a one-stage software pipeline of the one load of a counted
+# two-block loop with an early exit on the loaded value, in a kernel that writes no memory. Trip l loads the element of
+# trip l + 1, guarded by the loop's own bound test (l + 1 < N, else this trip's own element), and carries it to trip
+# l + 1 in a phi; the first element is loaded before the loop. bdc/fe_prefetch.py states the exact condition (read-only
+# kernel; 0 <= C0 < N <= the row's extent from the C declaration, so every load issued is in the loop's own index range
+# and in bounds). Runs after 4d / 4e, on the loop they leave rolled, and before 4h (which then accepts the loop: the two
+# compose). A kernel with nothing to rewrite is written out byte for byte as it came in.
+# FE_PREFETCH_NEG=1 / =noguard: negative controls (off by one / no bound guard), wrong on purpose.
+# ---------------------------------------------------------------------------
+echo "== $KERNEL: 4g/8 prefetch the next trip's load =="
+python3 bdc/fe_prefetch.py "$COMP/clang.opt.ll" "$COMP/clang.opt.pf.ll" "$OPT" "$KERNEL" "$SRC_C" > "$COMP/prefetch.txt" \
+  || { cat "$COMP/prefetch.txt"; fail "prefetch"; }
+cat "$COMP/prefetch.txt"
+require_nonempty "$COMP/clang.opt.pf.ll" "prefetch"
+mv "$COMP/clang.opt.pf.ll" "$COMP/clang.opt.ll"
+
+# ---------------------------------------------------------------------------
 # Step 4c (ON by default since 2026-11-18 21:50 UTC; BDC_FE_UREM=0 turns it off; PROGRAM lead 4, subagent divmod):
 # unsigned remainder as x - (x / y) * y. Dynamatic's handshake dialect has
 # divsi, remsi and divui but no remui (HandshakeArithOps.td), so
@@ -303,6 +331,38 @@ if [ "${BDC_FE_UREM:-1}" = 1 ] && awk -v k="@$KERNEL(" 'index($0, "define") == 1
   require_nonempty "$COMP/clang.opt.cse.ll" "early-cse after urem rewrite"
   mv "$COMP/clang.opt.cse.ll" "$COMP/clang.opt.ll"
   rm -f "$COMP/clang.opt.urem.ll"
+fi
+
+# ---------------------------------------------------------------------------
+# Step 4h (ON, no knob, since flow v33; research/data/exitmerge, adopted after the loopexit_ab / loopexit2_ab A/Bs; formal A107 sound,
+# A110 handled below; research/data/trace37 binary_search, M7 family, break form; v2 exitwide helper 2026-12-22, formal
+# A107 Q4 / Q5): ONE exit steer per trip for a two-block loop -- a header with an early exit and a latch that holds
+# only total pure integer ops (e.g. the induction update and its bound test; prime's i * i > n; one-entry phis). The
+# latch's ops move into the header (in parallel with the body's load), the header branches once on "continue" (= the
+# early exit not taken and the latch's test passed), and which exit was taken is told apart after the loop (the exit
+# phis become selects on the break test, or an exit block branches on it). bdc/fe_exitmerge.py states the exact condition (nothing moves but the latch's add / sub / mul /
+# shifts / logic / icmp / select / casts -- no divider, load, store or call; a header with a store or call is
+# refused; a kernel with a switch / indirectbr / callbr, or a phi it cannot parse in full, is refused). Runs last of
+# the IR steps: after 4d / 4e (which see the loop as the C has it) and after 4g's prefetch (whose loop it then
+# accepts: the two compose). A kernel with nothing to rewrite is written out byte for byte as it came in.
+# Formal A110: where 4h's output lowers to a cond_br to one block twice (canonicalize folded a passthrough exit into X's
+# edge), the kernel is compiled again from the start without this step (the check before lower-cf-to-handshake;
+# FE_EXITMERGE_A110 is that re-run's own switch, not a knob).
+# FE_EXITMERGE_NEG=exit / =nexti / =pol: negative controls (the other exit's value; the next i at the break exit; the
+# merged branch's exit constant inverted).
+# ---------------------------------------------------------------------------
+if [ -z "${FE_EXITMERGE_A110:-}" ]; then
+  echo "== $KERNEL: 4h/8 one exit steer per trip for break loops =="
+  python3 bdc/fe_exitmerge.py "$COMP/clang.opt.ll" "$COMP/clang.opt.em.ll" "$OPT" "$KERNEL" > "$COMP/exitmerge.txt" \
+    || { cat "$COMP/exitmerge.txt"; fail "exitmerge"; }
+  cat "$COMP/exitmerge.txt"
+  require_nonempty "$COMP/clang.opt.em.ll" "exitmerge"
+  mv "$COMP/clang.opt.em.ll" "$COMP/clang.opt.ll"
+else
+  # The re-run of a compile whose 4h output met formal A110's shape (see the check before lower-cf-to-handshake): the
+  # kernel is compiled without 4h, and exitmerge.txt says so.
+  echo "fe_exitmerge: $KERNEL refused after lowering: $FE_EXITMERGE_A110; compiled without step 4h (formal A110)" \
+    | tee "$COMP/exitmerge.txt"
 fi
 
 # ---------------------------------------------------------------------------
@@ -391,8 +451,20 @@ require_nonempty "$COMP/cf_mem_interface_marked.mlir" "mark memory interfaces"
 
 # lower-cf-to-handshake miscompiles a cond_br whose two successors are the same block with different arguments: the
 # false edge gets the true edge's values (formal A110: gy7, gx129, gv1). Refuse it here, loudly; bdc/samecond_check.py.
-python3 bdc/samecond_check.py "$COMP/cf_mem_interface_marked.mlir" \
-  || fail "a cond_br to one block twice, which lower-cf-to-handshake miscompiles (formal A110)"
+# Step 4h can make that shape (its exit block X, when canonicalize folds a passthrough exit into the edge). Then the
+# whole kernel is compiled again from the start without 4h, with the caller's own fallback switches (FE_A110_ENTRY):
+# the refusal is decided on the file that is lowered, not predicted. Without 4h the shape fails as before.
+if ! SC=$(python3 bdc/samecond_check.py "$COMP/cf_mem_interface_marked.mlir"); then
+  echo "$SC"
+  if [ -z "${FE_EXITMERGE_A110:-}" ] && grep -q "given one exit" "$COMP/exitmerge.txt"; then
+    echo "== $KERNEL: step 4h's output has a cond_br to one block twice (formal A110); compiling again without 4h =="
+    U=${FE_A110_ENTRY#u=}; U=${U%%:p=*}; P=${FE_A110_ENTRY##*:p=}
+    exec env -u FE_UNROLL_MEMOK_FALLBACK -u FE_PRED_STORE_FALLBACK ${U:+FE_UNROLL_MEMOK_FALLBACK=$U} \
+      ${P:+FE_PRED_STORE_FALLBACK=$P} FE_EXITMERGE_A110="a cond_br to one block twice in cf_mem_interface_marked.mlir" \
+      bash "$SELF" "$KERNEL"
+  fi
+  fail "a cond_br to one block twice, which lower-cf-to-handshake miscompiles (formal A110)"
+fi
 
 "$DYNAMATIC_OPT" "$COMP/cf_mem_interface_marked.mlir" \
   --lower-cf-to-handshake \

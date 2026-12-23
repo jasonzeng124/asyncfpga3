@@ -2,74 +2,74 @@
 source_filename = "build/frontend/ns_search/comp/ns_search.c"
 
 ; Function Attrs: nounwind uwtable
-define dso_local i32 @ns_search(i32 noundef %0, ptr noundef %1, ptr noundef %2) #0 {
-  br label %4
+define dso_local i32 @ns_search(i32 noundef %bdcp.0, ptr noundef %bdcp.1, ptr noundef %bdcp.2) #0 {
+bdcp.3:
+  br label %bdcp.4
 
-4:                                                ; preds = %38, %3
-  %.0412 = phi i32 [ 0, %3 ], [ %39, %38 ]
-  %5 = zext i32 %.0412 to i64
-  br label %6
+bdcp.4:                                           ; preds = %bdcp.38, %bdcp.3
+  %.0412 = phi i32 [ 0, %bdcp.3 ], [ %bdcp.39, %bdcp.38 ]
+  %bdcp.5 = zext i32 %.0412 to i64
+  br label %bdcp.6
 
-6:                                                ; preds = %35, %4
-  %.0311 = phi i32 [ 0, %4 ], [ %36, %35 ]
-  %7 = zext i32 %.0311 to i64
-  br label %8
+bdcp.6:                                           ; preds = %bdcp.35, %bdcp.4
+  %.0311 = phi i32 [ 0, %bdcp.4 ], [ %bdcp.36, %bdcp.35 ]
+  %bdcp.7 = zext i32 %.0311 to i64
+  br label %bdcp.8
 
-8:                                                ; preds = %32, %6
-  %.0210 = phi i32 [ 0, %6 ], [ %33, %32 ]
-  %9 = zext i32 %.0210 to i64
-  br label %10
+bdcp.8:                                           ; preds = %bdcp.32, %bdcp.6
+  %.0210 = phi i32 [ 0, %bdcp.6 ], [ %bdcp.33, %bdcp.32 ]
+  %bdcp.9 = zext i32 %.0210 to i64
+  %bdcpf0.p0 = getelementptr inbounds [5 x [5 x [5 x i32]]], ptr %bdcp.1, i64 %bdcp.5, i64 %bdcp.7, i64 %bdcp.9, i64 0
+  %bdcpf0.v0 = load i32, ptr %bdcpf0.p0, align 4, !handshake.name !6
+  br label %bdcp.10
 
-10:                                               ; preds = %29, %8
-  %.019 = phi i32 [ 0, %8 ], [ %30, %29 ]
-  %11 = zext i32 %.019 to i64
-  %12 = getelementptr inbounds [5 x [5 x [5 x i32]]], ptr %1, i64 %5, i64 %7, i64 %9, i64 %11
-  %13 = load i32, ptr %12, align 4, !handshake.name !6
-  %14 = icmp eq i32 %13, %0
-  br i1 %14, label %15, label %29
+bdcp.10:                                          ; preds = %bdcp.10, %bdcp.8
+  %.019 = phi i32 [ 0, %bdcp.8 ], [ %bdcp.30, %bdcp.10 ]
+  %bdcpf0.v = phi i32 [ %bdcpf0.v0, %bdcp.8 ], [ %bdcpf0.vn, %bdcp.10 ]
+  %bdcp.30 = add nuw nsw i32 %.019, 1
+  %bdcp.31 = icmp ult i32 %bdcp.30, 5
+  %bdcpf0.i = select i1 %bdcp.31, i32 %bdcp.30, i32 %.019
+  %bdcpf0.x = zext i32 %bdcpf0.i to i64
+  %bdcpf0.p = getelementptr inbounds [5 x [5 x [5 x i32]]], ptr %bdcp.1, i64 %bdcp.5, i64 %bdcp.7, i64 %bdcp.9, i64 %bdcpf0.x
+  %bdcpf0.vn = load i32, ptr %bdcpf0.p, align 4, !handshake.name !7
+  %bdcp.14 = icmp eq i32 %bdcpf0.v, %bdcp.0
+  %bdcm.go0 = select i1 %bdcp.14, i1 false, i1 %bdcp.31
+  br i1 %bdcm.go0, label %bdcp.10, label %bdcm.x0, !llvm.loop !8
 
-15:                                               ; preds = %10
-  %.04.lcssa8 = phi i32 [ %.0412, %10 ]
-  %.03.lcssa7 = phi i32 [ %.0311, %10 ]
-  %.02.lcssa6 = phi i32 [ %.0210, %10 ]
-  %.01.lcssa5 = phi i32 [ %.019, %10 ]
-  %16 = zext i32 %.04.lcssa8 to i64
-  %17 = zext i32 %.03.lcssa7 to i64
-  %18 = zext i32 %.02.lcssa6 to i64
-  %19 = zext i32 %.01.lcssa5 to i64
-  %20 = getelementptr inbounds [5 x [5 x [5 x i32]]], ptr %2, i64 %16, i64 %17, i64 %18, i64 %19
-  %21 = load i32, ptr %20, align 4, !handshake.name !7
-  %22 = zext i32 %.04.lcssa8 to i64
-  %23 = zext i32 %.03.lcssa7 to i64
-  %24 = zext i32 %.02.lcssa6 to i64
-  %25 = zext i32 %.01.lcssa5 to i64
-  %26 = getelementptr inbounds [5 x [5 x [5 x i32]]], ptr %1, i64 %22, i64 %23, i64 %24, i64 %25
-  %27 = load i32, ptr %26, align 4, !handshake.name !8
-  %28 = add nsw i32 %21, %27
+bdcm.x0:                                          ; preds = %bdcp.10
+  br i1 %bdcp.14, label %bdcp.15, label %bdcp.32
+
+bdcp.15:                                          ; preds = %bdcm.x0
+  %.04.lcssa8 = phi i32 [ %.0412, %bdcm.x0 ]
+  %.03.lcssa7 = phi i32 [ %.0311, %bdcm.x0 ]
+  %.02.lcssa6 = phi i32 [ %.0210, %bdcm.x0 ]
+  %.01.lcssa5 = phi i32 [ %.019, %bdcm.x0 ]
+  %bdcp.16 = zext i32 %.04.lcssa8 to i64
+  %bdcp.17 = zext i32 %.03.lcssa7 to i64
+  %bdcp.18 = zext i32 %.02.lcssa6 to i64
+  %bdcp.19 = zext i32 %.01.lcssa5 to i64
+  %bdcp.20 = getelementptr inbounds [5 x [5 x [5 x i32]]], ptr %bdcp.2, i64 %bdcp.16, i64 %bdcp.17, i64 %bdcp.18, i64 %bdcp.19
+  %bdcp.21 = load i32, ptr %bdcp.20, align 4, !handshake.name !10
+  %bdcp.28 = add nsw i32 %bdcp.21, %bdcpf0.v
   br label %.loopexit
 
-29:                                               ; preds = %10
-  %30 = add nuw nsw i32 %.019, 1
-  %31 = icmp ult i32 %30, 5
-  br i1 %31, label %10, label %32, !llvm.loop !9
+bdcp.32:                                          ; preds = %bdcm.x0
+  %bdcp.33 = add nuw nsw i32 %.0210, 1
+  %bdcp.34 = icmp ult i32 %bdcp.33, 5
+  br i1 %bdcp.34, label %bdcp.8, label %bdcp.35, !llvm.loop !11
 
-32:                                               ; preds = %29
-  %33 = add nuw nsw i32 %.0210, 1
-  %34 = icmp ult i32 %33, 5
-  br i1 %34, label %8, label %35, !llvm.loop !11
+bdcp.35:                                          ; preds = %bdcp.32
+  %bdcp.36 = add nuw nsw i32 %.0311, 1
+  %bdcp.37 = icmp ult i32 %bdcp.36, 5
+  br i1 %bdcp.37, label %bdcp.6, label %bdcp.38, !llvm.loop !12
 
-35:                                               ; preds = %32
-  %36 = add nuw nsw i32 %.0311, 1
-  %37 = icmp ult i32 %36, 5
-  br i1 %37, label %6, label %38, !llvm.loop !12
+bdcp.38:                                          ; preds = %bdcp.35
+  %bdcp.39 = add nuw nsw i32 %.0412, 1
+  %bdcp.40 = icmp ult i32 %bdcp.39, 5
+  br i1 %bdcp.40, label %bdcp.4, label %.loopexit, !llvm.loop !13
 
-38:                                               ; preds = %35
-  %39 = add nuw nsw i32 %.0412, 1
-  %40 = icmp ult i32 %39, 5
-  br i1 %40, label %4, label %.loopexit, !llvm.loop !13
-
-.loopexit:                                        ; preds = %38, %15
-  %.0 = phi i32 [ %28, %15 ], [ -1, %38 ]
+.loopexit:                                        ; preds = %bdcp.38, %bdcp.15
+  %.0 = phi i32 [ %bdcp.28, %bdcp.15 ], [ -1, %bdcp.38 ]
   ret i32 %.0
 }
 
@@ -148,7 +148,7 @@ define dso_local i32 @main() #0 {
 35:                                               ; preds = %30
   %36 = add nuw nsw i32 %.019.i, 1
   %37 = icmp ult i32 %.019.i, 4
-  br i1 %37, label %30, label %38, !llvm.loop !9
+  br i1 %37, label %30, label %38, !llvm.loop !8
 
 38:                                               ; preds = %35
   %39 = add nuw nsw i32 %.0210.i, 1
@@ -182,20 +182,20 @@ attributes #0 = { nounwind uwtable "frame-pointer"="all" "min-legal-vector-width
 !5 = !{!"clang version 18.0.0 (git@github.com:EPFL-LAP/llvm-project.git b06546b8f001a888f346b38b9f3ae0da11efbff2)"}
 !6 = !{!"load0"}
 !7 = !{!"load1"}
-!8 = !{!"load2"}
-!9 = distinct !{!9, !10}
-!10 = !{!"llvm.loop.mustprogress"}
-!11 = distinct !{!11, !10}
-!12 = distinct !{!12, !10}
-!13 = distinct !{!13, !10}
+!8 = distinct !{!8, !9}
+!9 = !{!"llvm.loop.mustprogress"}
+!10 = !{!"load2"}
+!11 = distinct !{!11, !9}
+!12 = distinct !{!12, !9}
+!13 = distinct !{!13, !9}
 !14 = !{!"store3"}
 !15 = !{!16, !17}
 !16 = !{!"load5", !"0", !"0"}
 !17 = !{!"store4", !"0", !"0"}
-!18 = distinct !{!18, !10}
-!19 = distinct !{!19, !10}
-!20 = distinct !{!20, !10}
-!21 = distinct !{!21, !10}
+!18 = distinct !{!18, !9}
+!19 = distinct !{!19, !9}
+!20 = distinct !{!20, !9}
+!21 = distinct !{!21, !9}
 !22 = !{!"store4"}
 !23 = !{!24, !16}
 !24 = !{!"store3", !"0", !"0"}

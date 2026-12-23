@@ -1,5 +1,12 @@
 # prefetch: a one-stage software pipeline of an early-exit loop's load (valslow2 F1 on ns_search; helper prefetch, 2026-12-22): PREPARED, not applied
 
+## LANDED as flow v33 (2026-12-23, helper land4gh; research/data/v33/README.md)
+- bdc/fe_prefetch.py + bdc/frontend.sh step 4g, ON, no knob: FE_PREFETCH is removed (unset or 1 passes, any other value
+  exits 2); FE_PREFETCH_NEG=1 / =noguard stay the negative controls; FE_PREFETCH_DIAG is gone. With the landing fixes formal
+  A109 asked for: the docstring says C0 < N is required (the code always refused C0 >= N), and a CSRC without a directory
+  part no longer calls os.listdir(''). Emission is unchanged by them. fe_prefetch.patch stays as pf_ab measured it.
+- Test: bdc/test_prefetch.py (10 cases: the ns_search rewrite and its NEG controls, the refusals A109 relies on, the knob).
+
 fe_prefetch.patch (adds bdc/fe_prefetch.py and bdc/frontend.sh step 4g, after 4d / 4e; **opt-in, FE_PREFETCH=1**, while
 it is a candidate; FE_PREFETCH_NEG=1 / =noguard are negative controls, FE_PREFETCH_DIAG=1 a scan-only report) applies at
 HEAD (8e163a2a12 and d734a8a95e). MANIFEST.txt maps the files.

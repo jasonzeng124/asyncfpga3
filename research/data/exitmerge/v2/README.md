@@ -1,5 +1,10 @@
 # exitmerge v2: formal A107's Q5 refusals + Q4's widening of the latch condition (exitwide helper, 2026-12-22): PREPARED, NOT applied, nothing filed
 
+## LANDED as flow v33 (2026-12-23, helper land4gh; research/data/v33/README.md)
+- emland's research/data/exitmerge/landing/landing_v2_code.patch (v2 + formal A110's fallback (d), FE_EXITMERGE removed:
+  unset or 1 passes, any other value exits 2; FE_EXITMERGE_NEG stays the negative control), plus one change: the
+  rewritten IR keeps the input's `; ModuleID` line, so clang.opt.ll is deterministic (the handshake is unchanged by it).
+
 fe_exitmerge_v2.patch (bdc/fe_exitmerge.py v2, md5 cb0e9f8f, + the bdc/frontend.sh step-4h hunk with its comment
 updated) applies at HEAD ba7eeaec09 (re-cut there after the ifconv landing, step 4f; first cut at ccbf4c05ad, content
 identical less hunk offsets) in place of ../fe_exitmerge.patch; fe_exitmerge_v1_to_v2.patch applies on top of

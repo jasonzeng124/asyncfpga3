@@ -24102,3 +24102,35 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   - Those three are where Dynamatic's best clock (dynbuf_*, filed 08:5x; its prediction: factor < 0.40 on multiply /
     memory loops) should move Dynamatic most. Until dynbuf lands, the 0.842 is not the headline.
   - New entries: branchloop 1.080, ipow 0.214, iterative_sqrt 0.330. Still over 1.5x: quadrec 1.553 and varshift 1.524.
+
+### progress 09:00 (LANDED flow v33: steps 4g (prefetch) and 4h (exitmerge v2) always run; 4 kernels' fixtures change; helper land4gh finished)
+- v33_landing.patch (helper land4gh, md5 0bd1e21a5e05, 115 files, research/data/v33/README.md is its record) applied at
+  fe346cfc81. No memo-key file, no cells/rtl, no rcache-key folder.
+  - FE_PREFETCH / FE_EXITMERGE are gone (any value but 1 exits 2). The A109 docstring fix and the os.listdir('') guard
+    are in. fe_exitmerge.py keeps the input's ModuleID line, so clang.opt.ll is the same every run (handshake
+    unchanged).
+- Changed kernels: exactly binary_search (headline; fixture 65bbea74 -> 8bd857b7), ns_search, prime and expint
+  (validation), in every form. The helper scanned 125 kernels x 4 forms with and without: the other 484 pairs are
+  byte-identical.
+- My landing checks, in a fresh worktree at fe346cfc81 + the patch:
+  - `v33_check` rc 0;
+  - `v33check_neg.sh fe346cfc81` output identical to checks/v33check_neg.txt: P0 / P1 rc 0, v32_check on v33 rc 1, and
+    the 10 N cases rc 1 (v32's head, v32's frontend, v32's fixtures one by one, memo row removed, a u4 dir, the opt-in
+    test back);
+  - pytest bdc/ 145 passed.
+- Helper's tests:
+  - zero-delay RTL against the C: 9 / 9 v33 runs PASS, 6 / 6 NEG fixtures FAIL;
+  - Dynamatic takes the v33 inputs (4 fronts staged at $SHARED/dyn38/front_v33, estimator only): its cycles drop to
+    0.675 / 0.716 / 0.889 / 1.000 of v32's, and its estimated period is longer on 3 of 4.
+- Start-test (helper, v33b task 5, ns_search s1, npnr_a21 e5015ac1c00ecc25, 82 min): draws 4/4, bits EQUIVALENT,
+  lat_call_sum_ns 143082 (it predicted 140000-180000), NOT-CLEAN on 3 G I-capture rows only (a memory kernel; its
+  "clean" prediction was wrong).
+- Not shown: no v33 speed number on a route (expint never routed); one route; RTL zero-delay; A109 / A110 proofs not
+  re-checked.
+- Consequences:
+  - bodies that call v32_check FLOW-FAIL if refiled at this head: v32_*.sh, divack3_ab, pm_ab, fofall_ab, ffm2_ab
+    (running requests checked out their own commits);
+  - suitejoin2_after_x8.patch needs a re-cut;
+  - v32's ship specs of the four kernels no longer rebuild here;
+  - dynbuf_omb's 4 rows route staged, sha256-checked Dynamatic fronts and call no v32_check: unaffected.
+- Next: file v33b (16 tasks) with a PREDICTION; refresh build/frontend/binary_search here.
