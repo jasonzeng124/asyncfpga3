@@ -6053,3 +6053,7 @@ reply is REPORT's T272 section and this journal.
 - c4 helper reported: rows C4-1..C4-9 (final). Checked by me: corner_audit.py:156-167 (CA_BENCHCAP event = 2 x 10000 - 1000
   ps); spec census 1569 / 2310 with CA_BENCHCAP=1, board/v28 152 / 152, board/v16 0 / 219. C4-1 / C4-5 / C4-8 OVERSTATED,
   C4-3 REFUTED (shipped bench captures on the 2nd sync edge), C4-4 checked where CA_BENCHCAP=1. Evidence audit/t274/c4/.
+### progress 20:23 (V-14 measured)
+- Mine: ceret_gate.py (research 9f82a687d8) band vs --signoff on the v34 helper's 8 shipped routes: band stricter on 8 / 8
+  (worst guarded 139-285 vs 286-460 ps; share_test_2 s3 band NEG -77 at slow_max vs corner +174). V-14 = label only,
+  fail-safe. Evidence audit/t273/v34/ceret/. Running: c2, c3, c5, v34. Watcher re-armed.
