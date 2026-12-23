@@ -23893,3 +23893,30 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   is new: the x8 board item (77 draft) cannot rebuild it at this commit; with shipped bits (item 79's method) it would
   not need to. Why x8 routes stop reproducing (22 of 102 seed 2-4 routes did too) is open.
 - sc_u8s1 5 / 7, sm_u8s1 submitted.
+
+### progress 07:51 (fofall: NOT ADOPTED on its fixed rule, decided on part a1 alone; the v32 gates' row Ix makes ~1/3 of fofall's routes NOT-CLEAN on both arms; helper ixrow; formal A113 Q-S6)
+- **fofall_a1 done (128 / 128).** fof_judge.py over what is in (a2, a8, a8l still running):
+  research/data/fofall/judged/fof_judge_a1only_0750Z.txt. Kernel-window geomeans fof / ctl, 4 pairs unless noted:
+  branchloop 1.003, collatz 1.024, collatz64 0.961, countloop 0.961, digitdiv / digitsum 0.946, fold64 0.851 (2),
+  horner 1.048 (1), ipow 1.016, iterative_division 1.002, iterative_sqrt 0.987, lfsrfind 0.949, quadrec 1.013 (3),
+  **sqrtsub 1.048**, twoloops 0.963 (3), xorshift 1.005, bit_count 0.988, crcu8 1.000, fibcall 0.995, modul64 0.933,
+  prime 1.198 (1), usqrt 1.009, xbingcd 0.942. No RUNAWAY.
+- **DECIDED: fofall is NOT adopted.** Its committed rule fails on two tests that no later part can undo:
+  - (1) ipow s4 loses its clean rule: fof NOT-CLEAN (Ix -139 ps on ulink_n87_folink), ctl PASS clean;
+  - (2) sqrtsub's 4-seed kernel-window geomean is 1.048 > 1.03 (s2 1.136, P 1.143x).
+  PREDICTION (per kernel 0.96-1.00, none above 1.03, nothing clean lost): WRONG. a2 / a8 / a8l run to the end as
+  records (in-flight work is never withdrawn); I read them when they land. PROGRAM 5 item 4's "fofall A" is closed.
+- **Finding: the v32 gates' row Ix gates about a third of these routes, both arms, on kernels with no memory.** fof 26 /
+  82 and ctl 27 / 82 pairs NOT-CLEAN (not-clean-unfixable): sqrtsub 4 / 4 seeds (Ix -5729..-8225 ps, ulink_n73_folink),
+  digitsum / digitdiv 4 / 4, xbingcd 4 / 4, usqrt 4 / 4, modul64 3 / 4, ipow 3 / 4, prime, fold64. Over the 128 tasks'
+  neg files the unfixable rows are Ix in 52 tasks, E in 1, Q in 1. Every such route is PASS 4 / 4 on draws and
+  EQUIVALENT. The signoff sample that landed the gates had Ix >= +248 ps on all 6 routes.
+  - Row Ix takes the request legs from tighten.earliest_disturbance(), a lower bound, so a large negative can be the
+    bound's looseness or a real race. **Helper ixrow** decides which on a sqrtsub route: both legs as paths, a GLS
+    latch monitor at the two sign-off vertices with a NEG, then a sound tighter bound or the line to lengthen.
+  - Until it answers, any table row on these kernels at v32 is NOT CLEAN, and the shipped flow ships them NOT CLEAN.
+- **Formal A113 Q-S6 complete (f4b6b06d6c):** gather_s4 A'j uaddi1 and horner_s2 A'j uaddi20 (fused multiply-adds
+  with their own DSP48E1) fail with every arc at FAST_MAX (-292 / -302 ps). At that corner the cell's delay line is
+  12 % faster than band 0.20 says (-1021 / -934 ps) and the DSP is slower (-380 / -540 ps). Ruling: keep the DSP arc at
+  MAX; the fast-corner die is in scope. Relayed to helper a114: report these rows at FAST (data at FAST_MAX, line at
+  FAST_MIN) and their cost in elements (PROGRAM 4.1: sign-off's cost becomes the sizing target).
