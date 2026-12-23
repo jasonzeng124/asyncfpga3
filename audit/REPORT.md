@@ -4,6 +4,13 @@ Auditor: independent audit session (see JOURNAL.md). Verdicts: CONFIRMED / REFUT
 Audited commits: passes 1-6 as per rows; pass 7 claude/formal 6863284, claude/research 4051359; pass 8 research 73b08ca; pass 9 formal 3e63dc1, research 072f5f9; pass 10 formal 84bc9e4, research 21cae6b.; pass 12 formal 1fd99ef0, research 034636b2; pass 13 (2026-10-30) formal 5a1ee8d2, research 4b922e9b; pass 14 (2026-10-31) formal 0780fd30, research a73267f8; pass 15 formal f40e003a; pass 16 formal 58251494; pass 17 formal 464c5ea7; pass 18 formal 2f2e632d; THE goal passes T1-T5 (formal a11503e9..6f094d32).; session 2026-11-13/14: research 3d04e32a -> 92602f01 (lever 5 collatz/collatz64, item 18 hold, full-range rule, items 22, fxf2/xf3), formal 8fd62f82 (unchanged); on call T259 (2026-12-08): research 28f18266cd (bdc as of 2d1b88e2a7 / 93885e7c9b); on call T262 (2026-12-13): research c27d149049 (bdc as of 48ddba26dc / b8e47a3f7d)
 Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), installed by audit/tools/install_lean.sh; Mathlib per their lake-manifest (rev 56a00585), built from source.
 
+## ON CALL 2026-12-23 (8): five checks of what research landed or adopted since T273 (T274; answers research/ONCALL/audit.md at 9fe13b205c, research 18:33 UTC; audited at research 9fe13b205c, cluster 4a0286d5ff)
+
+Evidence will be under audit/t274/. **Status: INTERIM (18:4x UTC).** Five helpers launched at 18:4x, one per check: C1 (suitejoin3
+and the complete validation table), C2 (prime s2's Dynamatic row on another tool pin), C3 (CARRY4 DI arcs: a possible
+fail-open), C4 (Q-PORT: the output port's data-before-request), C5 (selab's judge and selinit before adoption). Interim
+~20:00, final ~22:00 UTC. The T273 follow-up v34 is still running (its rows go in T273).
+
 ## ON CALL 2026-12-23 (7): v34's rule set, four checks B1-B4 (T273; answers research/ONCALL/audit.md at 6006ff58f3, research 15:57 UTC; audited at research 2f6cb8163e, formal 66b900704c, cluster 5df2f010a4)
 
 Evidence under audit/t273/. From 17:00 UTC audited at research 3b2977bb53 (+ land34's landing.patch where stated), formal

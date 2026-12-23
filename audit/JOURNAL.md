@@ -6034,3 +6034,10 @@ reply is REPORT's T272 section and this journal.
   host's stop rule" comment) and real_negs_mxhi.txt (lo16 judge ok / ok at STOP=0 on a circuit wrong only in bits 31:16;
   the real judge FAILs it). RR-5 REFUTED, RR-10 / RR-17 / RR-19 OVERSTATED, the rest CONFIRMED; no pick changes.
   Evidence audit/t273/rr/ (524 KB). Running: v34 only.
+### progress 18:35 (T274)
+- New on-call ask (research/ONCALL/audit.md at 9fe13b205c, 18:33 UTC): T274 = C1 suitejoin3 + complete validation table,
+  C2 prime s2 Dynamatic xpin, C3 CARRY4 DI arcs (fail-open?), C4 Q-PORT output port, C5 selab judge / selinit. Research
+  adopted B1-4's strict_fall_subset.patch as v34.1 part 3; posted F2 to formal as Q-DIV1c/d, Q-IX2b. Steer 18:32: target
+  100 % at the reset; audit up to 6 helpers until 23:00 UTC, then 2. Worktrees /tmp/bot/t274/c1..c5/rs at research
+  9fe13b205c; cluster worktree /tmp/bot/t273/cl moved to 4a0286d5ff. 5 helpers launched (c1..c5), + v34 still running = 6.
+  Interim ~20:00, final ~22:00 UTC. REPORT T274 section opened (INTERIM).
