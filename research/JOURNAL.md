@@ -22508,3 +22508,28 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   (still waiting, not started) is withdrawn now to avoid running 32 of them twice. ruleval_v3 had not started, so its
   withdrawal stands. Cutting a started request needs the runner's owner. I record this rather than ask: v8's full
   run is the bar the owner wanted, only larger.
+
+### progress 00:24 (genbar done: the generator bar, final; two reruns filed on the landed generator; selfork launched)
+- Helper genbar finished. Its bar is committed at research/data/speed/gen/suite/bar/ (BAR.md, tallies, tools,
+  evidence). Per route, latest part:
+  - ours: 221 SAME, 8 NO-CHECK, 2 REF-CUT-SHORT, 2 pending, 2 MISSING;
+  - Dynamatic: 208 SAME, 17 NO-CHECK, 1 pending;
+  - **0 DIFFERS anywhere.**
+  - The bar as written ("every census route SAME") is NOT MET. The gaps are the two refused DSP48E1 setups (DPORT=1
+    on share_test_2 x2, all 4 seeds; MREG=1 on all 8 edn_fir routes), which now run on vvp through the landed
+    fallback; routes still running; and two preempted tasks.
+  - The switch landed as the owner ordered at 22:12, not on the bar. The shadow check keeps verifying from now on.
+- Filed at the switched head, so they test the LANDED generator against the stored vvp references:
+  - gensuite_x2c_r7: quadrec s1 u8 split A; x2c task 7 was preempted.
+  - gendyn_a2_r109: countloop s2 x4; preempted.
+  - Checked: bash -n, and the route rows and references resolve at HEAD. Not start-tested locally.
+  - x2c tasks 8 (quadrec s1 u8 split B) and 15 (fold64 s1 x4) are still running near their 720-min limit. Until
+    they finish, those two routes' last result is gensuite_c's DIFFERS against a cut-short reference on an older
+    generator.
+- switch_land's live control on our side: share_test_2 s2 (DPORT) gives vvp PASS 3/3, byte-identical to the farm
+  reference, stamped vvp/fallback(...DPORT=1...).
+- MUSTFAIL.md (owner 23:16 item 4: a must-FAIL point and a flipped expected word per judged route) is a design note,
+  committed beside switch_land. It goes to the signoff helper's stage A, or to the next free head.
+- selfork launched in genbar's slot (owner 23:16 item 6, first lead: loop-header selects from the test's fork through
+  a 1-bit link that holds 0 at reset). The PREDICTION comes first, on a sample chosen by kind. Helpers: 10 (dctl,
+  rcache, rulepar, gendport, kwin, sta, dynbuf, signoff, boardtool, selfork).
