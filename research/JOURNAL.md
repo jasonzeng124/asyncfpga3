@@ -25919,3 +25919,28 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   dirs). pipe.patch is now 75952e1b (a tight.sh header note); the old copy is kept as .orig.
 - Decision unchanged: NOT ADOPTED. pipe is told to stop: no farm work, its worktrees cleaned, a final note. A sized pad does
   not reach today's speed, so chasing cap 4's 10 ns would not change the decision.
+
+### 17:56Z audit T273 B3 final (benchclk): B3-4 REFUTED (12-ns hard-codes remain on SLOW_MAX diagnostic paths), B3-10 latent blind spot; helper benchclk3 spawned for v34.1
+- audit 8b82c9e939 confirms several points:
+  - B3-1: v1 + v2 landed byte-identical.
+  - B3-2a / 2c / 2d: their own STA equals bench_sta within 1 ps on every timed FF pin of 14 rebuilt routes.
+  - B3-3: 12 / 14 miss 12 ns, worst xs2 13681 ps.
+  - B3-6 / 9: no flip on 5 own runs. The NEG (a planted CE delay) raises the period to 16 ns and the run PASSes, while the
+    same netlist FAILs at 12 ns.
+  - B3-11..13: v2's plants are caught.
+- **B3-4 REFUTED:** "the other callers hard-coding 12 ns only run at meas" is false. These still assume 12 ns on SLOW_MAX
+  paths:
+  - fullstack_bands.sh (p_corner slowmax, reached from suite_one);
+  - edge_task.sh's lat sum (OE_CORNER=smax);
+  - three gls.sh `latmin*12`;
+  - whole_rejudge.sh's default.
+  They are diagnostic columns (BENCHRES slopes, the SLOW_MAX corner line), not suite_one's PASS / FAIL. But a bench clock
+  that is too fast can flip a verdict (B3-9; T270 0A4's SLOW_MAX "hangs").
+- **B3-10 (latent):** bench_sta skips pins that touch an async source, plus recovery and RAMB / DSP pins. A planted 20 ns on
+  PS7 RDATA9 leaves it at 15 ns while the GLS FAILs 4 / 11. Real skipped paths are <= 11.5 ns, so no real route fails today.
+- **B3-5:** the window and rtz are unchanged, but the tail moves (tl1 +17 %, xs2 +25 %). The farm's tail_smax column is
+  affected; do not mix tail rows from before and after the landing (as for kwin).
+- **B3-2b:** over-reports on the safe side (prime / sqrtsub get 15 ns where 14 would do).
+- Action: helper **benchclk3** (CPUs 16-17, interim 19:30Z, final 21:00Z) writes one patch closing B3-4 and B3-10, each
+  with a test that fails at HEAD, plus the B3-5 note. It lands inside **v34.1** with ftap_late and racehole's patches:
+  one memo-key move before the refresh is filed.
