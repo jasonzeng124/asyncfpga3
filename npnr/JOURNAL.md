@@ -4,6 +4,8 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **08:38 UTC 12-23: np_build_hold2 done: $SHARED/npnr/tc/hold2 READY**, nextpnr ba5ba6f7a1e92277 (farm build of c0b7f2cd27c0f5ed). toolchain.sh 10 ok; the hold fingerprint is in the binary; the binary_search gate gives sdf 27c6fabb at 91.02 MHz.
+  - The holddyn helper is checking 4 Dynamatic routes locally, then drafting np_hold_dyn on all 244.
 - **07:39 UTC 12-23: hold2 checked locally; FILED np_build_hold2** (patches/hold2 c0b7f2cd27c0f5ed = a21 + M1 + M1b + hold + compat; nextpnr npnr-hold2 6948f601; tc/hold2 98f599d9970042e9; npnr/data/hold2/README.md).
   - **Compat change:** nextpnr.sdf is written every round and the NEXTPNR_SIZER_SDF knob is gone. So the
     unpatched size_step.sh works with this binary.
