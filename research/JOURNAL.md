@@ -25280,3 +25280,28 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
     "none expected" must be written explicitly);
   - flip only elements the call changes;
   - controls that catch audit's (a) to (f) without the host's stop rule.
+
+### 15:36Z audit T272 A2 final read: collect_rejudge.py mapping now fails closed (A2-4); mkroutes_rj.py gains the cpl routes (A2-2)
+- Audit dea9844337, A2 (the rj_ship re-judge), final:
+  - A2-1, A2-3, A2-7 CONFIRMED: rule code 6ad3ba5224b9 recomputed; 8 CLEAN + 4 NOT-CLEAN re-run identically; 146 CLEAN
+    / 98 NOT-CLEAN routes; table 8 / 27 / 6 / 2.
+  - A2-5 CONFIRMED (planted NO-CHECK / crash / truncated rows: CLEAN 8 to 0), with a caveat: on a non-memory kernel such
+    a row gives PROVISIONAL, and PROVISIONAL enters the headline geomean, flagged.
+  - A2-6: 30 CLEAN verdicts (crcu8 on all 4 seeds) rested on the 55 stale r/xray.sdf entries. Only FAST_MAX comments
+    differ, and re-judged on corrected SDFs no verdict moves.
+  - A2-2 OVERSTATED: kwin_ship_cpl's 5 routes were never re-judged (mkroutes_rj.py had no cpl source). They are
+    lfsrfind s1 x4, edn_fir s2 u4, horner s1 / s3 x8, iterative_sqrt s2 x4.
+  - A2-4 REFUTED as code: collect_rejudge.py took a row's route by task number only. Audit's NEGs: swapping two
+    result.txt files turns mul_example CLEAN; renumbering the routes file moves every later verdict. No misattribution
+    in today's data.
+- Fixed:
+  - collect_rejudge.py: a row must name its routes row (task, set, kernel, form; seed = the row's or the spec's own
+    SEED=, since placer-seed retries record 1000+N). Otherwise it is NO-CHECK with reason=route-mismatch.
+  - research/tools/static/test_collect_rejudge.sh: audit's M1 / M2 on rj_ship_a tasks 2 and 50 in --local mode.
+    Patched PASS 3/3; HEAD's copy FAILs M1 and M2.
+  - On the 292 real rows the output is byte-identical to HEAD's, with 0 warnings. (A first cut without the spec's SEED
+    refused 9 retried-seed rows; caught and fixed before commit.) Not a rule-code or memo-key file.
+  - mkroutes_rj.py reads routes_cpl.tsv. Dry run to a scratch dir: 249 routes (244 + the 5 cpl). R1's wave must write
+    new files with --outdir; the default overwrites rj_ship_a's own routes file.
+- Not done: no separate rerun of the 5 cpl routes under 6ad3ba5224b9; R1's wave covers them. Until then the table's
+  labels for them are not re-judge verdicts.

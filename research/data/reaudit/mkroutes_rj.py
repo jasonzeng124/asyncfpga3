@@ -34,7 +34,10 @@ def added(spec):
 
 
 rows, seen, skipped = [], set(), []
-for src, f in (("kw", "routes_kw.tsv"), ("x8", "routes_x8.tsv"), ("cmp", "routes_cmp.tsv")):
+# cpl (kwin_ship_cpl, 12-23): audit T272 A2-2 found its 5 routes were never re-judged (this list had no cpl source).
+# Write a NEW wave's files with --outdir: the default overwrites rj_ship_a / rj_ship_x8's own routes files, and
+# collect_rejudge.py now refuses (NO-CHECK) every row whose result does not name its routes row.
+for src, f in (("kw", "routes_kw.tsv"), ("x8", "routes_x8.tsv"), ("cmp", "routes_cmp.tsv"), ("cpl", "routes_cpl.tsv")):
     for l in open(os.path.join(R, "research/data/kwin", f)):
         c = l.rstrip("\n").split("\t")
         if l.startswith("#") or len(c) < 7 or c[1] not in ("h", "v"):
