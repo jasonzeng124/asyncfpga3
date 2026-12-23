@@ -24817,3 +24817,15 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   points a day, week (ends 12-23 23:00Z) projected near 80 %. This session's research row: 70.4 points in the last 24 h.
   Within PROGRAM's steer (about 8 helpers, at most 10): 6 helpers now; I am not adding more while every CPU is assigned
   and the job cgroup is at 52.9 of 68.7 GB.
+
+### 13:50Z rj_ship_ar done (48/48 judged): 29 CLEAN, 19 NOT-CLEAN; rcache xray entries re-stamped (55)
+- Prediction (in the file): judged >= 44/48 -> 48/48, right; CLEAN 50-80 % -> 60 %, right; "memory kernels more often
+  NOT-CLEAN" -> wrong: memory kernels 4/16 NOT-CLEAN (S on crc32buf s3, edn_fir u4 s1 / s3, ns_search s1003; C on
+  test_memory_12 s4), while modul64 x2, prime x2 and usqrt u4 are NOT-CLEAN 4/4 each on Ix (prime -91..-101 ns, usqrt
+  -14..-17 ns, modul64 -0.7..-2.4 ns), bit_count s4 p8 Ix -24 ns, fibcall s1 u4 Q -24 ps.
+- Every task went built_at:skipped-spec-has-BUILD then head (or cache): the rj_task.sh fix works on the farm.
+- Re-judge totals over rj_ship_a + ar + x8 (22/23): every shipped route of ours is now judged under 6ad3ba5224b9 except
+  rj_ship_x8's last task.
+- speed2's TODO done: research/data/speed/speed2/tools/xray_restamp.sh at 6163d4944b: 114 entries, 55 BAD (BUILD-pinned
+  fills whose r/xray.sdf lacks FAST_MAX but carries HEAD's stamp), --fix re-stamped all 55 (each one's next hit remakes
+  xray.sdf with the hitting checkout's code); re-list: 114 OK. Lists in research/data/speed/speed2/restamp_{list,fix}.txt.
