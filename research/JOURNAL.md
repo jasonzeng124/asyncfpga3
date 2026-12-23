@@ -22593,3 +22593,21 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   routes in the board's PASS sets are OURS, not Dynamatic's, and item 70 runs our circuits of Dynamatic's tests. No
   silicon evidence bears on whether sta's Dynamatic hold failures are real. Q17 stays open as posted, and the static
   table reports hold without gating on it until audit answers. Nothing else in that entry changes.
+
+### progress 00:42 (sta done; the static table's next steps wait for kwin; usage on pace)
+- Helper sta finished. Its files are synced (research/data/static/, research/tools/static/, patches not landed).
+  - a18 vs 6e5d on Dynamatic: binary_search 0.944 (0.899..0.997) and share_test_2 0.957 (0.905..1.013), with CRITW /
+    PREDICT off 0.987 / 0.946.
+  - area.py's whole-design counts equal yosys stat on share_test_2 s3.
+  - clock_crpr.py's NEG (a mismatched route) gives 324 mismatches and exit 2.
+  - Not shown: clock uncertainty is unsourced (every figure has U = 0). The RAMB18 667 ps hold is not checked against
+    the data sheet. ~220 Dynamatic routes are not re-routed on a18 (drafts unfiled). Banking, throughput and energy
+    are not measured.
+  - Incident (sta's): it edited build38.sh in place while builds ran; 3 A/B routes failed and were rerun.
+- The table's next steps: file sta's dynsta drafts and the re-time requests once kwin's field lands; then the table,
+  under its TABLE_PLAN.md. sta is resumed for that when a slot is free (its context holds the plan).
+- Usage: 19 % at 00:4x. The account's recent pace is ~74 points a day, ending the week near 89 % (owner's aim ~90 %).
+  Helpers stay at ~10.
+- The freed slot goes to the owner's 23:16 item 5 generator speed-up (helper genfast): gen.py costs 45-135 s of CPU per
+  draw against a 0.5-4 s simulation. Structure pass once per route, delay-only pass per draw / corner, and the gcc
+  harness compiled once per bench interface.
