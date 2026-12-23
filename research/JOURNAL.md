@@ -25644,3 +25644,30 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   submitted. Every task runs at its request's commit (selab at 2f6cb8163e, fofall at 63b6bca298), and none of them files
   resume parts. The precondition for the landing is: no local AUTO_CKPT flow on a worktree tracking HEAD, and no pending
   resume part.
+
+### 16:56Z pipe phase 2 done (PROGRAM 5 item 11): straight-line pipelining measures 1.22x / 1.27x, not 2.6x / 3.2x; NOT ADOPTED
+- research/data/pipe/phase2/ (REPORT.md saved from the helper's message; pipe.patch 796d31a4 kept, not landed).
+- Setup: npnr_a21 e5015ac1c00ecc25, toolchain.sh a21 ok in every task; 4 placer seeds; prjxray GLS at SLOW_MAX and
+  FAST_MIN; 48 calls checked against straight.c.
+- straight per call (RTZ charged):
+  - today: 33.7 ns [32.0-35.6] SLOW, 12.4 FAST;
+  - pipe4: 27.8 [25.0-31.5] SLOW, 1.22x [1.13-1.28] (FAST 1.16x);
+  - pipe2: 26.6 SLOW, 1.27x [1.21-1.41] (FAST 1.24x).
+- Cost: latency 2.8x / 3.3x, area 2.6x / 3.3x (slack-matching FIFOs, 9 x 32 bit).
+- Phase 1's prediction (2.6x / 3.2x) is FALSIFIED. Cause, from a GLS probe of every channel: a stage's four-phase cycle
+  is its matched delay (12-14 ns per 32-bit add) plus return to zero and re-arming (about 12-13 ns), and pipelining
+  divides only the first part. Phase 1 had assumed a 5.5 ns handshake, nextpnr nominal.
+- Also FALSIFIED: doubled channels (2.1-2.5x predicted; measured 1.00x and 0.88x); cmpchain 1.3x predicted, measured
+  0.34x / 0.56x (slower, undiagnosed). On cmpchain pipe4 even the strongest design control passed, so those PASS rows
+  say nothing about its delays.
+- Decision rule C applies: no recommendation. No headline kernel is straight-line anyway, and loops deadlock on
+  overlapped calls on both sides (phase 1). The farm draft is not filed.
+- Findings beyond the prototype:
+  - (a) An output port's request needs a delay sized from the route: with DELAY 0, every call read the previous value
+    (1.25 ns SLOW / 0.48 ns FAST). tighten.py does not audit a port. OPEN QUESTION for the next audit ask (Q-PORT):
+    does the shipped boundary (done -> PS7 / bench capture) cover this by construction?
+  - (b) On the pipe forms, the slack FIFOs, not the region delays, keep the data in time: every region delay can be cut
+    to 1 element and still PASS. The design control there is the output link.
+  - (c) verify/resize.sh refuses loop-free kernels (rule F "not audited").
+- Not shown: the board; the bench / PS7 in the routed design; any loop kernel; the shipped INPLACE sizer.
+- CPU 55 is free.
