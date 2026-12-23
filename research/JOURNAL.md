@@ -24078,3 +24078,27 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   - It must write its prediction before any routed result.
   - It delivers a diagnosis, a patch, start-tests and a DRAFT 4-seed A/B, and files nothing.
 - Helpers now: icap, dynbuf2 (finishing), land4gh, board79, judge, fasm, ixrow, repro, over15.
+
+### progress 08:56 (kwin_ship_cmp done: 9 / 9 x2 complements OK, gs SAME, NEG NO-CHECK; 4 more kernels enter the table; the headline is now 0.842 over 18, 1.070 without the three multiply / divide kernels)
+- **kwin_ship_cmp done (08:55; 10 / 10 COMPLETED, 7-18 min):** branchloop s1 / s2 / s4, ipow s4, iterative_sqrt s1 / s3
+  and lfsrfind s2 / s3 / s4, all x2.
+  - Every one: status=OK, gs=SAME, lat_repro=same, SLOW_MAX PASS (10/10 .. 17/17).
+  - NEG task 10 (one ship trim added): NO-CHECK, lat_repro=differs.
+  - npnr_a18 8eb763d9512916cd (flow v30's a18 routes).
+  - runs_differ_meas = 1 on branchloop s1 and 2 on iterative_sqrt s1 (repeated meas runs whose windows differ), 0
+    elsewhere. Their verdicts PASS.
+- Against the PREDICTION (07:57):
+  - OK / SAME / PASS on 9 of 9 and NEG NO-CHECK: HOLD.
+  - "x2 longer than the other form by 3-30 %", on the same seeds: branchloop +3.2 % (p8 on s2, s4), ipow +5.4 % (p8 on
+    s4), iterative_sqrt +0.8 % (x4 on s1, s3; below the range), lfsrfind +33 % (x4 on s2-4; above it). The direction
+    held on all 4 and the range on 2.
+  - "x2 becomes the only complete form, so these rows are flagged": HOLDS. All 4 are PROVISIONAL with "ours partial
+    leads".
+- Table rebuilt -> research/data/static/table_kt_0900Z/: CLEAN 7, PROVISIONAL 11, NOT-CLEAN 21, WAITING 3.
+  - Headline SLOW_MAX / SLOW_MAX: **0.842 over 18 kernels** (sign-off 0.814).
+  - Three kernels sit far below the rest, all with multiplies or divides where Dynamatic's on-merges period is long:
+    ipow 0.214 (Dynamatic x2/front_v20 15612 ns), horner 0.232 and iterative_sqrt 0.330. **Without them: 1.070 over
+    15.**
+  - Those three are where Dynamatic's best clock (dynbuf_*, filed 08:5x; its prediction: factor < 0.40 on multiply /
+    memory loops) should move Dynamatic most. Until dynbuf lands, the 0.842 is not the headline.
+  - New entries: branchloop 1.080, ipow 0.214, iterative_sqrt 0.330. Still over 1.5x: quadrec 1.553 and varshift 1.524.
