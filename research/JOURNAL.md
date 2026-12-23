@@ -22464,3 +22464,47 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
   the ring window; open.
 - Still to do from item 7: SIM-VS-BOARD rows 1 and 10, and headline38/README ~169 / ~279 (which say no silicon evidence
   for 75 / x4). They go to the board-tooling helper with (a)-(e).
+
+### progress 00:15 (THE SWITCH LANDED: the compiled simulator is the flow's simulator, with vvp fallback, stamps and the shadow)
+- Owner 22:12 ("switch NOW") and 23:16 (shadows only under ~10 s). Seven commits, in the re-cut order:
+  - 69f1667952 gensim_switch (5b2ed403);
+  - 35bd36395c repin (2c83a8b4);
+  - a0db9c6893 gen_vcd (b83abb30);
+  - dcd78befb6 gen_annot (9b76eebf);
+  - f32465529e gen_annot_repin (600a3245);
+  - 588e6fc485 earlystop (53f6e7c4);
+  - ea374ddf62 switch_land (b47bd7d3, genbar).
+- switch_land adds three things:
+  - (a) A route or run the generator refuses BY NAME runs vvp as before, stamped vvp/fallback(<refusal>). This covers
+    DSP48E1 DPORT=1 (share_test_2) and MREG=1 (edn_fir) until gendport models them.
+  - (b) Every result line ends with sim=<gensim@md5/mode/commit | vvp/...> shadow=<...>.
+  - (c) About 1 run in 20, chosen by hash, whose generator run took under 10 s, also runs vvp, compared at full level.
+    `grep shadow=DIFFERS` finds any disagreement. Over 10 s gives skipped(long) and no vvp.
+- switch_land also fixes bench_gate.sh's verdict crash on an x field (perline64's find): the batch fails and the line
+  keeps n/N and cycles.
+- Checked here, on the landed tree:
+  - all 7 applied cleanly at HEAD;
+  - test_verdict_x.py 5 passed;
+  - bash -n clean on every changed script;
+  - the research/tools/dyn38 tree is 38b645ffcc, as pinned;
+  - pin38_ok HEAD rc=0, and HEAD~1 rc=1 as it must;
+  - pin38_gen 34aab061413e8665.
+- Checked by genbar:
+  - forced shadows SAME on both sides, and +1 ps on one ICBUF gives DIFFERS on both;
+  - edn_fir s1 x2 falls back to vvp: PASS at its reference edge;
+  - run38 lfsrfind s1 end to end gives the same edge row with the simulator wall 752 -> 22 s;
+  - old vs new verdict code on 600 recorded verdicts: 598 identical, 2 were old crashes.
+- Not shown: the shadow's rate over a real request; a real disagreement; a real run-time refusal (stub only);
+  suite_one / trim_shrink / auto_size flows end to end with the patch.
+- Memo keys: the research/tools/eventgraph tree and draw() changed, so draw and full-stack memos miss once. Farm
+  parts run their first part's commit, so requests in flight are unaffected.
+- **In flight on the OLD path (vvp, no stamp):** gensuite_x2c, loopexit2_ab, pf_ab, racefind_v1, ruleval_v8 (rule
+  only), val_dyn_pr3 / pr4, and npnr's np_np_self_a / b. They finish as they are. Every request filed from now on
+  runs the compiled simulator.
+- Next on the path: kwin's kernel-window patch (rebasing onto ea374ddf62), then rcache's cache. Then the held batch
+  (fofall_a1/a2, divack3_ab, pm_ab, sc/bp/sm_u8s1, ffm2_ab), v32r / v32dr, and the static re-time.
+- **ruleval_v8 cannot be cut by withdrawing its file.** The runner submitted v8's tasks 3-5 at ~00:14, after the file
+  was removed at 23:40. A started request keeps getting its parts. So v8 runs all 175 routes, and ruleval_v8s
+  (still waiting, not started) is withdrawn now to avoid running 32 of them twice. ruleval_v3 had not started, so its
+  withdrawal stands. Cutting a started request needs the runner's owner. I record this rather than ask: v8's full
+  run is the bar the owner wanted, only larger.
