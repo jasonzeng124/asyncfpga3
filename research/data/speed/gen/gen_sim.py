@@ -116,8 +116,11 @@ def build(ir, rmon=None):
             raise SystemExit('GENSIM_DYN_HOST: not the checked file (%s)' % fn)
         if not os.environ.get('GENSIM_DYN_MEM'):
             raise SystemExit('GENSIM_DYN_MEM: no dyn38_mem.v given')
-    elif not has_model:
-        raise SystemExit('a netlist without the gsplit model: only GENSIM_HOST=dyn38 (dynsil_ps7.v) is covered')
+    elif not has_model and os.environ.get('GENSIM_VCD') != '1':
+        # ps7_bench.v on the whole netlist_baked.v is covered for fullstack_dump.sh's whole_dump.sh only (GENSIM_VCD=1:
+        # research/data/speed/gen/vcd/README.md); the judges run the split
+        raise SystemExit('a netlist without the gsplit model: only GENSIM_HOST=dyn38 (dynsil_ps7.v) and the GENSIM_VCD=1 '
+                         'whole-netlist dump are covered')
     def mrefs(st):
         for x in st[1:]:
             if isinstance(x, str):
@@ -342,6 +345,14 @@ def build(ir, rmon=None):
         if re.match(r'^n\d+$', x):
             return 'val[%d]' % sid[x]
         raise SystemExit('model operand %r' % x)
+    # ---- GENSIM_VCD=1 (research/tools/eventgraph/fullstack_dump.sh): the binary can write vvp's $dumpvars(1, tb_ps.dut)
+    # VCD.  Every model register assignment then notes a change as vvp's value-change callback does (vcd_layout).
+    # Unset, every statement below is the text it always was (net_gen.c byte-identical).
+    vcd = vcd_layout(ir, sigs, sid, consts, by, mi, ni, mo2sig, has_model, host) if os.environ.get('GENSIM_VCD') == '1' else None
+    def A(d, e):   # one blocking assignment `d = e;` of the model (d a register name)
+        if vcd is None:
+            return '%s = %s;' % (ex(d), e)
+        return 'VSET(%s, %du, %s);' % (ex(d), vcd['var'][d], e)
     code = []
     outq_k = [0]
     def stmt(st):
@@ -349,28 +360,31 @@ def build(ir, rmon=None):
         if k == 'lut':
             _, d, init, width, idx = st
             args = ', '.join(ex(x) for x in idx)
-            if width == 64:
-                return '%s = lut6v(0x%016xULL, %s);' % (ex(d), init, args)
-            return '%s = lut5v(0x%08xULL, %s);' % (ex(d), init, args)
+            call = ('lut6v(0x%016xULL, %s)' if width == 64 else 'lut5v(0x%08xULL, %s)') % (init, args)
+            if vcd is not None:
+                # gsplit's `m = Lc[{pins}]; if (m === 1'bx) m = gs_lut6(Lc, {pins});`: two assignments, the first x when
+                # a pin is x / z (vvp: a select with an unknown index), so a register can go x and back within one step
+                return 'VLUT(%s, %du, ((%s) < 2), %s);' % (ex(d), vcd['var'][d], ' | '.join(ex(x) for x in idx), call)
+            return A(d, call)
         if k == 'ffnext':
             _, d, x, kv, c, a, b = st
-            return '%s = (%s == V1) ? %s : k_tern(%s, %s, %s);' % (ex(d), ex(x), 'V1' if kv else 'V0', ex(c), ex(a), ex(b))
+            return A(d, '(%s == V1) ? %s : k_tern(%s, %s, %s)' % (ex(x), 'V1' if kv else 'V0', ex(c), ex(a), ex(b)))
         if k == 'ifeq':
             _, x, d, kv = st
-            return 'if (%s == V1) %s = %s;' % (ex(x), ex(d), 'V1' if kv else 'V0')
+            return 'if (%s == V1) %s' % (ex(x), A(d, 'V1' if kv else 'V0'))
         if k == 'mux':
             _, d, c, a, b = st
-            return '%s = k_tern(%s, %s, %s);' % (ex(d), ex(c), ex(a), ex(b))
+            return A(d, 'k_tern(%s, %s, %s)' % (ex(c), ex(a), ex(b)))
         if k == 'c4sel':
-            return 'c4_ = k_tern(%s, c4_, %s);' % (ex(st[1]), ex(st[2]))
+            return A('c4_', 'k_tern(%s, c4_, %s)' % (ex(st[1]), ex(st[2])))
         if k == 'c4get':
-            return '%s = c4_;' % ex(st[1])
+            return A(st[1], 'c4_')
         if k == 'c4xor':
-            return '%s = k_xor(%s, c4_);' % (ex(st[1]), ex(st[2]))
+            return A(st[1], 'k_xor(%s, c4_)' % ex(st[2]))
         if k == 'c4init':
-            return 'c4_ = k_or(%s, %s);' % (ex(st[1]), ex(st[2]))
+            return A('c4_', 'k_or(%s, %s)' % (ex(st[1]), ex(st[2])))
         if k == 'copy':
-            return '%s = %s;' % (ex(st[1]), ex(st[2]))
+            return A(st[1], ex(st[2]))
         if k == 'outq':
             _, mo, m, dl = st
             D.append(dl)
@@ -510,8 +524,106 @@ def build(ir, rmon=None):
                 ff_out=ff_out, ff_init=ff_init, ff_srval=ff_srval, ff_async=ff_async, ff_seed=ff_seed, lat_out=lat_out,
                 lat_init=lat_init, lat_srval=lat_srval, lat_ghigh=lat_ghigh, bufg_out=bufg_out, consts=consts,
                 psmap=psmap, model_c=model_c, nm=len(mnames), nn=len(nnames), gs_half0=ir.get('gs_half0') or 0, has_model=has_model, host=host, dyn_wide=dyn_wide,
-                gs_init=md['init'], ram_pin=ram_pin, ram_outs=ram_outs, ram_st=ram_st, ramb_idx=ramb_idx, ramb_pin=ramb_pin, ramb_inv=ramb_inv, rmon=rmon, dsp_pin=dsp_pin, dsp_outs=dsp_outs, dsp_cfg=dsp_cfg, dsp_ctlo=dsp_ctlo, dm=dm)
+                gs_init=md['init'], ram_pin=ram_pin, ram_outs=ram_outs, ram_st=ram_st, ramb_idx=ramb_idx, ramb_pin=ramb_pin, ramb_inv=ramb_inv, rmon=rmon, dsp_pin=dsp_pin, dsp_outs=dsp_outs, dsp_cfg=dsp_cfg, dsp_ctlo=dsp_ctlo, dm=dm, vcd=vcd)
     return h, D, lay, data
+
+
+# ---------------------------------------------------------------------------------------------- GENSIM_VCD
+VK_SIG, VK_PARAM, VK_M, VK_NN, VK_MO, VK_C4, VK_GH, VK_GT, VK_ALIAS = range(9)
+
+
+def vcd_bits(v, w):
+    """iverilog's VCD vector text: the value in binary, leading zeros stripped down to one (sys_vcd.c truncate_bitvec)"""
+    s = format(v, '0%db' % w).lstrip('0')
+    return s or '0'
+
+
+def vcd_layout(ir, sigs, sid, consts, by, mi, ni, mo2sig, has_model, host):
+    """The variables iverilog 12's $dumpvars(1, tb_ps.dut) writes for this netlist, in its order (checked against vvp's
+    dump.vcd byte for byte on the routes of research/data/speed/gen/vcd/):
+      - wires: every declared net something connects (iverilog's nodangle drops the rest: gen_sim.py's `used` set).  The
+        nets whose driver vvp resolves at once (a functor of the dut scope, written before the scope's .net lines) come
+        first in name order: the model's `assign n = mo_n` targets (a BUFZ), the constant-driven nets (PSEUDO_GND /
+        PSEUDO_VCC, the PS7 model's FCLKCLK1-3) and the DSP48E1 outputs with a specify path (P, PCOUT, ACOUT, BCOUT: the
+        dut scope's BUFT after the path; prims.v's only specify block compiled with GLS_FID + GLS_TRANSPORT_IC); then
+        every other net (its driver a functor of the cell's scope, read later: vvp resolves those last-in first-out) in
+        reverse name order;
+      - parameters (the model's Lc_ LUT tables), in name order;
+      - registers (m_ / n_ / mo_ / c4_ and the time variables gs_half / gs_tprev), in name order.
+    The whole netlist (netlist_baked.v, no gsplit model: whole_dump.sh) has only nets, under the same rules.
+    Identifiers are iverilog's: each variable a new one (a counter in base 94, least significant digit first, from '!'),
+    except a variable on a nexus that already has one.  That happens to `mo_n` when net n is named by a hierarchical
+    reference (fullstack_dump.sh's keep.v: tb_ps.dut.<bridge_i.mem_busy's net>; GENSIM_VCD_XMR lists them): iverilog then
+    compiles `assign n = mo_n` to n being mo_n's own net (no BUFZ), so $var mo_n repeats n's identifier, takes no new
+    one, and is written once, as n (checkpoint and changes).  A hierarchically named net driven otherwise: refused."""
+    if host != 'ps7_bench':
+        raise SystemExit('GENSIM_VCD: only the ps7_bench host is covered')
+    wires = [s for s in sigs if s not in ("1'b0", "1'b1")]
+    first = set(a for a, b in ir['assigns'])
+    first |= set(sigs[c[0]] for c in consts) - {"1'b0", "1'b1"}
+    ps = by['PS7_PS7'][0][3]
+    first |= set(ps[p] for p in ('FCLKCLK1', 'FCLKCLK2', 'FCLKCLK3') if ps.get(p))
+    for typ, name, pd, pt, ln in by.get('DSP48E1_DSP48E1', ()):
+        first |= set(x for p, x in pt.items() if re.sub(r'\d+$', '', p) in ('P', 'PCOUT', 'ACOUT', 'BCOUT'))
+    order = sorted(w for w in wires if w in first) + sorted((w for w in wires if w not in first), reverse=True)
+    vs = [('wire', 1, w, VK_SIG, sid[w]) for w in order]
+    lp = ir['lparams']
+    pnames = sorted(lp)
+    vs += [('parameter', lp[p][0], p, VK_PARAM, k) for k, p in enumerate(pnames)]
+    mregs = ir.get('mregs') or {}
+    asg = dict(ir['assigns'])
+    alias = {}                                  # mo_ register -> the hierarchically named net it is
+    for x in os.environ.get('GENSIM_VCD_XMR', '').split():
+        if x not in sid or asg.get(x) not in mregs or not asg[x].startswith('mo_'):
+            raise SystemExit('GENSIM_VCD: hierarchical reference to %s, a net the model does not drive: not covered' % x)
+        alias[asg[x]] = x
+    sig_of_mo = {}
+    for r in mregs:
+        if r.startswith('mo_'):
+            if r not in mo2sig:
+                raise SystemExit('GENSIM_VCD: register %s drives no net (not modelled)' % r)
+            sig_of_mo[r] = mo2sig[r]
+    for r in sorted(list(mregs) + (['gs_half', 'gs_tprev'] if has_model else [])):
+        if r in mi: vs.append(('reg', 1, r, VK_M, mi[r]))
+        elif r in ni: vs.append(('reg', 1, r, VK_NN, ni[r]))
+        elif r in alias: vs.append(('reg', 1, r, VK_ALIAS, None))
+        elif r in sig_of_mo: vs.append(('reg', 1, r, VK_MO, sig_of_mo[r]))
+        elif r == 'c4_': vs.append(('reg', 1, r, VK_C4, 0))
+        elif r == 'gs_half': vs.append(('reg', 64, r, VK_GH, 0))
+        elif r == 'gs_tprev': vs.append(('reg', 64, r, VK_GT, 0))
+        else: raise SystemExit('GENSIM_VCD: register %s not covered' % r)
+    var = {v[2]: k for k, v in enumerate(vs)}
+    vs = [v if v[3] != VK_ALIAS else v[:4] + (var[alias[v[2]]],) for v in vs]   # VK_ALIAS: idx = the net's variable
+    sig2var = [0xffffffff] * len(sigs)
+    sig2mo = [0xffffffff] * len(sigs)
+    for k, v in enumerate(vs):
+        if v[3] == VK_SIG: sig2var[v[4]] = k
+        elif v[3] == VK_MO: sig2mo[v[4]] = k
+    pval = [vcd_bits(lp[p][1], lp[p][0]) for p in pnames]
+    return dict(vs=vs, var=var, sig2var=sig2var, sig2mo=sig2mo, pval=pval)
+
+
+def vcd_code(v, nsig):
+    """net_gen.c's GENSIM_VCD block: the variable table and the model's change-noting assignments (rt.c writes the file)"""
+    vs = v['vs']
+    o = ['#define GENSIM_VCD 1', '#define VCD_NV %du' % len(vs), '#define VCD_NP %du' % len(v['pval'])]
+    o.append(arr('vcd_kind', 'uint8_t', [x[3] for x in vs], per=32))
+    o.append(arr('vcd_idx', 'uint32_t', [x[4] for x in vs], fmt='%du'))
+    o.append(arr('vcd_width', 'uint8_t', [x[1] for x in vs], per=32))
+    o.append(arr('vcd_sig2var', 'uint32_t', v['sig2var'], fmt='%du'))
+    o.append(arr('vcd_sig2mo', 'uint32_t', v['sig2mo'], fmt='%du'))
+    o.append('static const char *const vcd_name[%d] = {' % len(vs))
+    for i in range(0, len(vs), 16):
+        o.append('  ' + ', '.join('"%s"' % x[2] for x in vs[i:i + 16]) + ',')
+    o.append('};')
+    o.append('static const char *const vcd_pval[%d] = {' % max(1, len(v['pval'])))
+    for i in range(0, len(v['pval']), 8):
+        o.append('  ' + ', '.join('"%s"' % x for x in v['pval'][i:i + 8]) + ',')
+    o.append('};')
+    o.append('static void vcd_note(uint32_t k);')
+    o.append('#define VSET(l, k, e) do { v4 v_ = (e); if (v_ != (l)) { (l) = v_; vcd_note(k); } } while (0)')
+    o.append('#define VLUT(l, k, known, e) do { VSET(l, k, (known) ? (e) : VX); if ((l) == VX) VSET(l, k, e); } while (0)')
+    return o
 
 
 def arr(name, ctype, xs, per=16, fmt='%d'):
@@ -692,6 +804,8 @@ def write_code(h, D, lay, d, outdir):
     o.append('static inline v4 lut6v(uint64_t, v4, v4, v4, v4, v4, v4); static inline v4 lut5v(uint64_t, v4, v4, v4, v4, v4);')
     o.append('static inline void nba(uint64_t d, uint32_t code, uint32_t a, uint32_t b);')
     o.append('enum { K_SIG_ = 1 };')
+    if d['vcd'] is not None:
+        o.extend(vcd_code(d['vcd'], len(d['sigs'])))
     o.extend(d['model_c'])
     os.makedirs(outdir, exist_ok=True)
     with open(os.path.join(outdir, 'net_gen.c'), 'w') as f:

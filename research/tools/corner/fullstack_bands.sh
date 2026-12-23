@@ -41,13 +41,12 @@ cd "$W"
 mb=$(awk '$2=="bridge_i.mem_busy"{print $1}' nets.map | head -1)
 { echo "module dump_keep;"; [ -n "$mb" ] && echo "  wire k_mem_busy = tb_ps.dut.$mb;"; echo "endmodule"; } > keep.v
 python3 "$G/ps/gsplit.py" "$W" "$HW/${D}_routed.json" netlist_split.v keep.v > gsplit.log
-"$R/research/tools/compile_slot.sh" iverilog -gspecify -DGLS_TRANSPORT_IC -DGLS_FID -I"$G" -I. -o run.vvp "$G/ps/tb_ps.v" netlist_split.v "$G/prims.v" \
-    "$G/ps/ps7_bench.v" dump.v keep.v 2>&1 | grep -v 'procedural continuous' || true
-rm -f netlist_split.v
 # +TEND (ns) is only a backstop: every batch is bounded by TBATCH. 2 s keeps the bound this flow always had in effect:
 # the earlier 3 / 20 / 200 ms values overflowed tb_ps.v's 32-bit product to a negative delay and never fired (audit T182).
-vvp run.vvp +FCLK_PS=12000 +MODE=1 +NRUNS=2 +VECFILE="$VEC" +TBATCH=1200000 +TEND=2000000000 ${GATE_PLUSARGS:-} > run.log 2>&1 || true
-rm -f run.vvp
+# The compiled simulator, as fullstack_dump.sh runs it (research/tools/eventgraph/gensim_dump.sh; GENSIM-REFUSED: exit 3).
+gr=0; "$R/research/tools/eventgraph/gensim_dump.sh" "$W" "$HW/gls_cache/gensim_dump" netlist_split.v keep.v run.log \
+    +FCLK_PS=12000 +MODE=1 +NRUNS=2 +VECFILE="$VEC" +TBATCH=1200000 +TEND=2000000000 ${GATE_PLUSARGS:-} || gr=$?
+rm -f netlist_split.v
 # The way back to the whole netlist (research/data/gsplit/README.md section 8): eventgraph.py, when its graph would read
 # a net the split runs at the cycle level (or its period is a whole number of bench clocks, so harness nets could be
 # nodes), runs whole_dump.sh -- the dump as it was before the split: netlist_baked.v, the same run -- and starts again.
@@ -57,12 +56,12 @@ rm -f run.vvp
   echo 'set -uo pipefail'
   printf 'cd %q\n' "$W"
   echo 'echo "whole-netlist redump: ${1:-}" > whole.log'
-  printf '%q iverilog -gspecify -DGLS_TRANSPORT_IC -DGLS_FID -I%q -I. -o run_whole.vvp %q netlist_baked.v %q %q dump.v 2>&1 | grep -v "procedural continuous" >> whole.log\n' \
-    "$R/research/tools/compile_slot.sh" "$G" "$G/ps/tb_ps.v" "$G/prims.v" "$G/ps/ps7_bench.v"
-  printf 'vvp run_whole.vvp +FCLK_PS=12000 +MODE=1 +NRUNS=2 +VECFILE=%q +TBATCH=1200000 +TEND=2000000000 %s > run_whole.log 2>&1\n' "$VEC" "${GATE_PLUSARGS:-}"
-  echo 'rm -f run_whole.vvp'
+  # the generator on the whole netlist, no keep.v (vvp's whole run had none); refused: the reason in whole.log, flag kept
+  printf '%q %q %q netlist_baked.v - run_whole.log +FCLK_PS=12000 +MODE=1 +NRUNS=2 +VECFILE=%q +TBATCH=1200000 +TEND=2000000000 %s >> whole.log 2>&1\n' \
+    "$R/research/tools/eventgraph/gensim_dump.sh" "$W" "$HW/gls_cache/gensim_dump" "$VEC" "${GATE_PLUSARGS:-}"
   echo 'grep -q BENCHRES run_whole.log && [ -s dump.vcd ] && rm -f dump_split.flag && echo "whole dump done" >> whole.log'
 } > whole_dump.sh
 echo 12000 > dump_split.flag
 grep -o "VERDICT.*" fid/equiv.txt || true
 grep BENCHRES run.log | sed 's/sig=[0-9a-f]* //' | cut -c1-200 || echo "NO BENCHRES"
+exit $gr

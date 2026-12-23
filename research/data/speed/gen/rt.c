@@ -24,6 +24,9 @@ enum { V0 = 0, V1 = 1, VX = 2, VZ = 3 };
 #ifndef HAS_MODEL
 #error "net_gen.c predates HAS_MODEL: regenerate it with this gen_sim.py (an undefined macro would read as 0 and silently drop the model)"
 #endif
+#ifndef GENSIM_VCD
+#define GENSIM_VCD 0      // net_gen.c generated with GENSIM_VCD=1 defines it: the binary can write the VCD (-vcd FILE)
+#endif
 
 // ------------------------------------------------------------------------------------------- plusargs
 static int g_argc; static char **g_argv;
@@ -242,12 +245,31 @@ static FILE *trace_f; static uint64_t trace_end = ~0ULL;
 static v4 *trace_last; static uint32_t *trace_chg; static uint32_t trace_n; static uint8_t *trace_mark;
 static uint64_t trace_t = 0, trace_from = 0; static int trace_on, trace_pending;
 static int bench_wait_aclk, model_wait;
+#if GENSIM_VCD
+// -vcd FILE: vvp's $dumpvars(1, tb_ps.dut) (research/tools/eventgraph/fullstack_dump.sh).  iverilog's VCD writer notes a
+// variable at its first value-change callback of a time step and, at the step's end, writes every noted variable once
+// with its value then, latest-noted first (sys_vcd.c's dump list is pushed at the head): a variable that changed and
+// changed back within the step is written again with the same value.  Here a change is noted where the simulator
+// changes the value: set_sig for a net (the model's mo_ register first: `assign n = mo_n` passes it on in the same
+// step), VSET / VLUT in the model's tasks, model_body0 for the time variables.
+static FILE *vcd_f; static int vcd_on; static uint64_t vcd_t, vcd_cur; static int vcd_hdr;
+static uint8_t *vcd_mark; static uint32_t *vcd_chg, vcd_n; static char (*vcd_id)[8];
+static uint32_t VCD_GH = 0xffffffffu, VCD_GT = 0xffffffffu;   // the time variables' indices (vcd_open)
+static void vcd_note(uint32_t k) { if (vcd_on && !vcd_mark[k]) { vcd_mark[k] = 1; vcd_chg[vcd_n++] = k; } }
+static inline void vcd_sig(uint32_t s) {
+    if (vcd_sig2mo[s] != 0xffffffffu) vcd_note(vcd_sig2mo[s]);
+    if (vcd_sig2var[s] != 0xffffffffu) vcd_note(vcd_sig2var[s]);
+}
+#endif
 static void wake_pin(uint32_t p) { if (pin_wait[p]) { pin_wait[p] = 0; push_act(K_PINRUN, p, 0); } }
 static void set_sig(uint32_t s, v4 v) {
     v4 old = val[s];
     if (old == v) return;
     val[s] = v;
     if (trace_on && !trace_mark[s]) { trace_mark[s] = 1; trace_chg[trace_n++] = s; }
+#if GENSIM_VCD
+    if (vcd_on) vcd_sig(s);
+#endif
     for (uint32_t k = fo_start[s]; k < fo_start[s + 1]; k++) {
         uint32_t f = fo_act[k], id = f & 0x3ffffff;
         switch (f >> 26) {
@@ -753,8 +775,13 @@ static void t0_sample(void) {
 // ------------------------------------------------------------------------------------------- the gsplit cycle model
 static uint64_t gs_tprev = 0, gs_half;
 static void model_body0(void) {
+#if GENSIM_VCD
+    if (gs_tprev > 0) { uint64_t h = (now - gs_tprev) / 2; if (h != gs_half) { gs_half = h; vcd_note(VCD_GH); } }
+    if (gs_tprev != now) { gs_tprev = now; vcd_note(VCD_GT); }
+#else
     if (gs_tprev > 0) gs_half = (now - gs_tprev) / 2;
     gs_tprev = now;
+#endif
     gs_comb();
     gs_nexts();
     gs_async();
@@ -845,6 +872,82 @@ static void trace_flush(void) {
     }
     trace_n = 0;
 }
+
+#if GENSIM_VCD
+// ------------------------------------------------------------------------------------------- VCD (-vcd FILE)
+enum { VK_SIG, VK_PARAM, VK_M, VK_NN, VK_MO, VK_C4, VK_GH, VK_GT, VK_ALIAS };   // gen_sim.py's
+static void vcd_bits64(uint64_t x, char *b) {     // iverilog's truncate_bitvec of a known value: no leading zeros, "0" for 0
+    char t[65]; int n = 0;
+    do { t[n++] = (char)('0' + (x & 1)); x >>= 1; } while (x);
+    for (int i = 0; i < n; i++) b[i] = t[n - 1 - i];
+    b[n] = 0;
+}
+static void vcd_val(uint32_t k) {
+    uint32_t i = vcd_idx[k];
+    v4 v;
+    switch (vcd_kind[k]) {
+    case VK_SIG: case VK_MO: v = val[i]; break;
+    case VK_M: v = M[i]; break;
+    case VK_NN: v = NN[i]; break;
+    case VK_C4: v = c4_; break;
+    case VK_GH: case VK_GT: { char b[66]; vcd_bits64(vcd_kind[k] == VK_GH ? gs_half : gs_tprev, b); fprintf(vcd_f, "b%s %s\n", b, vcd_id[k]); return; }
+    default: return;
+    }
+    fputc("01xz"[v], vcd_f); fputs(vcd_id[k], vcd_f); fputc('\n', vcd_f);
+}
+static void vcd_open(const char *path, const char *shown) {
+    vcd_f = fopen(path, "w");
+    if (!vcd_f) { perror(path); exit(2); }
+    static char buf[1 << 20]; setvbuf(vcd_f, buf, _IOFBF, sizeof buf);
+    printf("VCD info: dumpfile %s opened for output.\n", shown);
+    vcd_mark = calloc(VCD_NV, 1); vcd_chg = malloc(4 * VCD_NV); vcd_id = malloc(8 * (size_t)VCD_NV);
+    for (uint32_t k = 0, c = 0; k < VCD_NV; k++) {   // sys_vcd.c gen_new_vcd_id: a counter in base 94 from '!', low digit
+        if (vcd_kind[k] == VK_ALIAS) { memcpy(vcd_id[k], vcd_id[vcd_idx[k]], 8); continue; }   // first; a nexus seen: its id
+        uint32_t v = c++; int i = 0;
+        do { vcd_id[k][i++] = (char)(33 + v % 94); v /= 94; } while (v && i < 7);
+        vcd_id[k][i] = 0;
+        if (vcd_kind[k] == VK_GH) VCD_GH = k;
+        if (vcd_kind[k] == VK_GT) VCD_GT = k;
+    }
+    time_t wt = time(NULL);
+    fprintf(vcd_f, "$date\n\t%s$end\n$version\n\tIcarus Verilog\n$end\n$timescale\n\t1ps\n$end\n", asctime(localtime(&wt)));
+    fprintf(vcd_f, "$scope module tb_ps $end\n$scope module dut $end\n");
+    for (uint32_t k = 0; k < VCD_NV; k++) {
+        const char *ty = vcd_kind[k] == VK_SIG ? "wire" : vcd_kind[k] == VK_PARAM ? "parameter" : "reg";
+        if (vcd_kind[k] != VK_PARAM && vcd_width[k] > 1)
+            fprintf(vcd_f, "$var %s %u %s %s [%u:0] $end\n", ty, vcd_width[k], vcd_id[k], vcd_name[k], vcd_width[k] - 1u);
+        else
+            fprintf(vcd_f, "$var %s %u %s %s $end\n", ty, vcd_width[k], vcd_id[k], vcd_name[k]);
+    }
+    fprintf(vcd_f, "$upscope $end\n$upscope $end\n");
+    vcd_on = 1; vcd_t = 0; vcd_cur = 0; vcd_hdr = 0;
+}
+// the end of time step vcd_t: at time 0 the $dumpvars checkpoint (every variable, latest-declared first, after the
+// parameters' $dumpall), afterwards the noted variables
+static void vcd_flush(void) {
+    if (!vcd_hdr) {
+        vcd_hdr = 1;
+        fprintf(vcd_f, "$enddefinitions $end\n$comment Show the parameter values. $end\n$dumpall\n");
+        for (uint32_t k = VCD_NV; k-- > 0;) if (vcd_kind[k] == VK_PARAM) fprintf(vcd_f, "b%s %s\n", vcd_pval[vcd_idx[k]], vcd_id[k]);
+        fprintf(vcd_f, "$end\n#%llu\n$dumpvars\n", (unsigned long long)vcd_t);
+        for (uint32_t k = VCD_NV; k-- > 0;) if (vcd_kind[k] != VK_PARAM && vcd_kind[k] != VK_ALIAS) vcd_val(k);
+        fprintf(vcd_f, "$end\n");
+        vcd_cur = vcd_t;
+        for (uint32_t j = 0; j < vcd_n; j++) vcd_mark[vcd_chg[j]] = 0;
+        vcd_n = 0;
+        return;
+    }
+    if (!vcd_n) return;
+    if (vcd_t != vcd_cur) { fprintf(vcd_f, "#%llu\n", (unsigned long long)vcd_t); vcd_cur = vcd_t; }
+    for (uint32_t j = vcd_n; j-- > 0;) { uint32_t k = vcd_chg[j]; vcd_mark[k] = 0; vcd_val(k); }
+    vcd_n = 0;
+}
+static void vcd_close(void) {     // sys_vcd.c finish_cb: the finish time, if no change was written at it
+    vcd_flush();
+    if (now != vcd_cur) fprintf(vcd_f, "#%llu\n", (unsigned long long)now);
+    fclose(vcd_f); vcd_f = NULL; vcd_on = 0;
+}
+#endif
 
 static void load_delays(const char *path) {
     FILE *fp = fopen(path, "rb");
@@ -964,12 +1067,13 @@ static void init_state(void) {
 
 int main(int argc, char **argv) {
     g_argc = argc; g_argv = argv;
-    const char *dly = NULL, *trace = NULL;
+    const char *dly = NULL, *trace = NULL, *vcd = NULL;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "-d") && i + 1 < argc) dly = argv[++i];
         else if (!strcmp(argv[i], "-trace") && i + 1 < argc) trace = argv[++i];
         else if (!strcmp(argv[i], "-trace-end") && i + 1 < argc) trace_end = strtoull(argv[++i], NULL, 10);
         else if (!strcmp(argv[i], "-trace-from") && i + 1 < argc) trace_from = strtoull(argv[++i], NULL, 10);
+        else if (!strcmp(argv[i], "-vcd") && i + 1 < argc) vcd = argv[++i];
         else if (!strcmp(argv[i], "-faithful")) faithful = 1;
         else if (!strcmp(argv[i], "-collapse")) faithful = 0;
     }
@@ -982,6 +1086,15 @@ int main(int argc, char **argv) {
         trace_f = fopen(trace, "w"); trace_last = malloc(N_SIG); memset(trace_last, VX, N_SIG);
         trace_chg = malloc(4 * N_SIG); trace_mark = calloc(N_SIG, 1);
         if (trace_from == 0) trace_on = 1; else trace_pending = 1;
+    }
+    if (vcd) {
+#if GENSIM_VCD
+        // vvp prints this from $dumpfile in dump.v's initial block, before the bench's own time-0 output
+        const char *sl = strrchr(vcd, '/');
+        vcd_open(vcd, getenv("GENSIM_VCD_SHOWN") ? getenv("GENSIM_VCD_SHOWN") : (sl ? sl + 1 : vcd));
+#else
+        fprintf(stderr, "-vcd: this binary was built without GENSIM_VCD (generate net_gen.c with GENSIM_VCD=1)\n"); return 2;
+#endif
     }
     // ---- time 0, ACTIVE: initial blocks and the constant drivers (vvp propagates them as events at time 0)
     now = 0;
@@ -1030,6 +1143,9 @@ int main(int argc, char **argv) {
             for (uint32_t q = 0; q < N_SIG; q++) { trace_last[q] = val[q]; if (val[q] != VX) fprintf(trace_f, "%llu %s %c\n", (unsigned long long)trace_from, sig_name(q), "01xz"[val[q]]); }
         }
         if (trace_on && now != trace_t) { trace_flush(); trace_t = now; }
+#if GENSIM_VCD
+        if (vcd_on && now != vcd_t) { vcd_flush(); vcd_t = now; }
+#endif
         for (;;) {
             if (!s->act.h) {
                 if (s->inact.h) { s->act = s->inact; s->inact.h = s->inact.t = 0; }
@@ -1063,6 +1179,9 @@ int main(int argc, char **argv) {
     }
 done:
     if (trace_f) { if (trace_on) trace_flush(); fclose(trace_f); }
+#if GENSIM_VCD
+    if (vcd_on) vcd_close();
+#endif
     fflush(stdout);
     clock_gettime(CLOCK_MONOTONIC, &ts1);
     fprintf(stderr, "gensim: %llu events, %llu time steps, sim time %llu ps, %.3f s\n", (unsigned long long)n_events,

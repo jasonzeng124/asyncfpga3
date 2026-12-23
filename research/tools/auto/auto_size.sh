@@ -385,8 +385,8 @@ ck_put() {  # ck_put SRC DEST: SRC copied to DEST by rename, so a memo is never 
 stk_key() {  # stk_key I: content key of route N_I's full stack
   local H=$RUNS/hw/${N}_$1
   { cat "$H/$D.fasm" "$H/${D}_routed.json" "$H/${K}_kernel_bench.v" "$RUNS/r/${N}_$1/xray.sdf" "$VEC" 2>/dev/null
-    ck_tools research/tools/eventgraph research/tools/fifteen/lane2_run.sh research/tools/ffmux_scan.py cells/gls; } \
-    | md5sum | cut -c1-16
+    ck_tools research/tools/eventgraph research/tools/fifteen/lane2_run.sh research/tools/ffmux_scan.py cells/gls \
+      research/data/speed/gen/{gen_sim.py,netparse.py,ext.py,rt.c,rt_ext.c,bench.c,bench_dyn.c}; } | md5sum | cut -c1-16
 }
 l2run() {  # l2run I: lane2_run.sh's full stack on route N_I (its own output); AUTO_CKPT=1: memoized (see above)
   [ "${AUTO_CKPT:-0}" = 1 ] || { "$R/research/tools/fifteen/lane2_run.sh" "${N}_$1" "$K" "$VEC" BDC_AUTO=1 ${XENV:-}; return; }
