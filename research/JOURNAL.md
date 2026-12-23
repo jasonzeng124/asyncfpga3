@@ -26178,3 +26178,27 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
 - dynbuf_*arc: all four submitted (f20arc at a35021412d, which differs from 10a69710a2 in PROGRAM.md only).
 - Helpers (10): racehole, v34flow, carrydi, dynfair, heldout5, table3, land341b, dynwave, synth11, store3. Local CPUs
   are all assigned; the two new ones share core 54 and put their compute on the farm.
+
+### progress 18:53 (formal A119 makes divack3 landable after 4 checks: helper divack4 spawned; heldout5 interim)
+- Formal A119 (claude/formal 502e86885a, 18:14Z) answers Q-DIV1c / d: divack_recut's cut is sound for A' / A'm / A'j / E
+  and Ix's data leg under per-route checks S, J, X, R, A, H plus NG (a silicon assumption, the class of A116's NG).
+  ack_cut() checks only S and H. divack_recut_noknob.patch no longer applies at HEAD (corner_audit.py moved with v34 /
+  v34.1a).
+- Spawned divack4 (PROGRAM 5 item 4): rebase it, add J, X, R and rule A at u to ack_cut(), failing closed, a NEG per
+  check, the 45 unit tests unchanged, a static re-judge of divack3_ab's routes (prediction first); D12 (Ix takes the
+  cut) as a separate patch. It joins v34.1b only if checked by 21:40Z (land341b told to keep it separable), else
+  v34.1c with a re-route of the kernels whose emission it changes.
+- heldout5 interim (18:51Z), INFERRED, not yet in a file:
+  - Top-1: divack3 (above): about x0.85 on the 14's geomean (if_loop_3 7.19 -> ~1.35, prime 0.77 -> ~0.40),
+    backend only.
+  - Top-2: test_memory_10 / 18's L L S tree puts its store alone on RAM port B (Dynamatic's MC layout), bd_mem2p
+    unchanged, A/B define BDC_MEM_TREE2P: knob off 123 / 123 fixtures byte-identical, knob on exactly tm10 / tm18
+    change; zero-delay RTL PASS both arms; its NEG (deps stripped) fails. Needs a formal answer (A104 + the bd_mem2p pair
+    premise) before landing. Approved: one local routed start-test (tm18 x2 s1, nice 10, core 54), then a farm A/B
+    (tm10 + tm18, s1-4, arm + ctl) filed after v34.1b with its PREDICTION first.
+  - Finding: under the same-input rule the frontend rewrites gain Dynamatic as much as us or more (xbingcd: Dynamatic
+    ~4.9x, ours 0.47 -> ~2.4; countnegative: Dynamatic ~1.83x, ours 0.81 -> ~2.0; ns_search: Dynamatic cycles x0.716,
+    ours ~0.85-0.93 -> ~1.6-1.8). ifconv, prefetch and exitmerge speed ours in absolute time but raise those ratios;
+    only backend changes move the ratio. Bears on open work 12's fairness clause.
+  - M11 (the bench's request fall inside the window, +20-28 ns per looping call) is still inside kwin, not subtracted.
+- Helpers (11): racehole, v34flow, carrydi, dynfair, heldout5, table3, land341b, dynwave, synth11, store3, divack4.
