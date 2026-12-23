@@ -24848,3 +24848,29 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   nextpnr; one seed per route. sosize README item 3 marked done. Remaining before v34: B's items, FAST-corner GLS
   (sofast running), the CPU offsets (rulefast, M5b), 4 seeds per kernel in the refresh.
 - sosize's CPUs (25, 32) are free now.
+
+### 13:57Z kwin_hr 5/6 read (gsplit half-period read fix, farm at 94f45315d6, npnr_a18 8eb763d9512916cd): artifact confirmed on 3 routes; table now reads kwin_hr
+- Against the header prediction (12:22Z):
+  - 1 twoloops s1 x8: OK, smax PASS 11/11, kwin_smax 5237111 ps (= tlfail's whole netlist exactly), meas unchanged. Right.
+  - 2 NEG (GSPLIT_NEG=nohalf): SHIP-FAILED, FAIL_1/11, kwin_smax 308703 = kwin_ship_x8/12. Right, so task 1 used the fix.
+  - 3 fold64 s2 x4: still running (kwin_ship/41 took 78 min).
+  - 4 xorshift s1 x4: OK, ack=none on 0 calls (was 30 of 38): right. kwin_smax 13954652 ps, identical to the old run:
+    my "rises 5 % or more" was WRONG. The ack=none lines spoiled only the tail figures there, not the windows.
+  - 5 xorshift s2 x4: OK, PASS 19/19, kwin_smax 14132609 (was SHIP-FAILED FAIL_2/19). Right (70 %).
+  - 6 iterative_sqrt s2 x4: OK, PASS 12/12, kwin_smax 6704266 = kwin_ship_cpl/5 to the ps (both at gsplit-fixed commits).
+    Lean PASS: right. Helper complete's local SLOW_MAX hang (258fcc03cd, before the fix) did not reappear.
+- research/tools/static/mk_kernel_table.sh reads kwin_hr as a rerun (task -> routes file line: kw 3/4/5 -> 41/148/149,
+  x8 1 -> 12, cpl 6 -> 5; the NEG task 2 never enters). Old vs new script, same inputs: only those rows move. twoloops'
+  pick becomes x8 (5331.0 ns over 4 seeds; was x4 6059.6, x8 partial 3/4), ratio to Dynamatic 1.41 -> 1.24; still
+  NOT-CLEAN (3/4 CLEAN; s4 x8 Ix:2). xorshift x4 complete (13873 over 4; the pick stays x8 8253). Counts unchanged
+  (CLEAN 8, NOT-CLEAN 26). The table is not re-snapshotted (next snapshot after R1).
+- **Finding, bench not kernel:** on twoloops s1 x8 at SLOW_MAX the bench's own latency count is exactly 64 cycles short
+  on one of the two runs in batches 2 and 5: latmin/latmax 54/118 and 31/96. The two runs' kernel windows are equal
+  (KWIN 1368794 / 1369171 ps and 1096739 / 1097698 ps). tlfail's whole-netlist run shows the same numbers (gls_halfread
+  runs.txt section B, lat_runs_differ=2), so it is not the split. Seeds 2-4 and every other gsplit-fixed run have
+  latmin = latmax within 1 cycle. Reading: the bench's clocked counter loses a carry into bit 6 at SLOW_MAX with fclk
+  12 ns. Not shown: which path, and whether the bench meets 12 ns at SLOW_MAX anywhere else.
+  - Consequence: kwin (run 1's window, the table's figure) stands. lat_smax_with_bench for this route (4248 ns) is short
+    by 2 x 64 x 12 ns = 1536 ns and must not be quoted. kwin_sum.py already flags such batches as lat_runs_differ.
+  - Open: a clocked-bench timing failure at SLOW_MAX could also corrupt the bench's capture registers, which the
+    verdict reads; here sig/odata match the C, so it did not.

@@ -26,15 +26,20 @@ CL=$(git rev-parse --short=10 origin/claude/cluster)
 has() { git cat-file -e "origin/claude/cluster:results/$1/status.txt" 2>/dev/null; }
 { echo "# inputs to kernel_table.md, $(date -u +%FT%TZ), origin/claude/cluster $CL, research $(git rev-parse --short=10 HEAD)"
   echo "rule code (research/tools/static/rule_code.sh): $("$TS/rule_code.sh" "$R")"
-  for q in kwin_ship kwin_ship_r30 kwin_ship_x8 kwin_ship_x8r kwin_ship_cmp kwin_ship_cpl dynsta_a21a dynsta_a21b dynsta_v32 dynsta_cmp rj_ship_a rj_ship_x8; do
+  for q in kwin_ship kwin_ship_r30 kwin_ship_x8 kwin_ship_x8r kwin_ship_cmp kwin_ship_cpl kwin_hr dynsta_a21a dynsta_a21b dynsta_v32 dynsta_cmp rj_ship_a rj_ship_x8; do
     if has "$q"; then echo "$q	$(git show "origin/claude/cluster:results/$q/status.txt" | awk '$1 == "state" {$1 = ""; print substr($0, 2)}')"
     else echo "$q	no results on origin/claude/cluster"; fi
   done; } > "$O/inputs.txt"
 # kwin_ship_r30's rows are kwin_ship's routes listed in its request file (kw_body.sh's ROWS)
 R30=$(cat "$R"/research/cluster/requests/kwin_ship_r30.sh "$K"/requests*/kwin_ship_r30.sh 2>/dev/null | sed -n 's/.*\bROWS="\([0-9,]*\)".*/\1/p' | head -1)
 OURS=(); PLAN=()
+# kwin_hr (filed 12-23 12:28Z after the gsplit half-period read fix ed1103290f): SLOW_MAX re-measures of routes whose
+# earlier result carried that harness artifact. Task i -> the routes file's line ("-": not in that file). Task 2 is the
+# NEG control (GSPLIT_NEG=nohalf) and never enters the table. Given after the other reruns, so it replaces them.
+declare -A HR=([kw]="-,-,41,148,149,-" [x8]="12,-,-,-,-,-" [cpl]="-,-,-,-,-,5")
 if has kwin_ship; then
   RR=(); [ -n "$R30" ] && has kwin_ship_r30 && RR=(--rerun "kwin_ship_r30:$R30")
+  has kwin_hr && RR+=(--rerun "kwin_hr:${HR[kw]}")
   python3 "$K/table_kw.py" "$K/routes_kw.tsv" kwin_ship "${RR[@]}" --out-tsv "$O/ours_kw_ship.tsv" --md "$O/ours_kw_ship.md" > /dev/null
   OURS+=(--ours "kwin_ship=$O/ours_kw_ship.tsv")
   if [ -n "$R30" ]; then
@@ -47,6 +52,7 @@ for q in x8 cmp cpl; do
   # the first request's for that route (as kwin_ship_r30 for kwin_ship)
   QR=$(cat "$R"/research/cluster/requests/kwin_ship_${q}r.sh "$K"/requests*/kwin_ship_${q}r.sh 2>/dev/null | sed -n 's/.*\bROWS="\([0-9,]*\)".*/\1/p' | head -1)
   RR=(); [ -n "$QR" ] && has "kwin_ship_${q}r" && RR=(--rerun "kwin_ship_${q}r:$QR")
+  [ -n "${HR[$q]:-}" ] && has kwin_hr && RR+=(--rerun "kwin_hr:${HR[$q]}")
   if has "kwin_ship_$q"; then
     python3 "$K/table_kw.py" "$K/routes_$q.tsv" "kwin_ship_$q" "${RR[@]}" --out-tsv "$O/ours_$q.tsv" --md "$O/ours_$q.md" > /dev/null
     OURS+=(--ours "kwin_ship_$q=$O/ours_$q.tsv")
@@ -55,10 +61,12 @@ for q in x8 cmp cpl; do
 done
 # our area: area.tsv of kwin tasks run with kw_body.sh's area.py line (none before kwin_ship_cmp)
 { AR=(); has kwin_ship && AR=(kwin_ship); [ -n "$R30" ] && has kwin_ship_r30 && AR+=("kwin_ship_r30:$R30")
+  has kwin_hr && AR+=("kwin_hr:${HR[kw]}")
   [ ${#AR[@]} -gt 0 ] && python3 "$TS/collect_ours_area.py" "$K/routes_kw.tsv" "${AR[@]}"
   for q in x8 cmp cpl; do
     QR=$(cat "$R"/research/cluster/requests/kwin_ship_${q}r.sh "$K"/requests*/kwin_ship_${q}r.sh 2>/dev/null | sed -n 's/.*\bROWS="\([0-9,]*\)".*/\1/p' | head -1)
     AQ=("kwin_ship_$q"); [ -n "$QR" ] && has "kwin_ship_${q}r" && AQ+=("kwin_ship_${q}r:$QR")
+    [ -n "${HR[$q]:-}" ] && has kwin_hr && AQ+=("kwin_hr:${HR[$q]}")
     has "kwin_ship_$q" && python3 "$TS/collect_ours_area.py" "$K/routes_$q.tsv" "${AQ[@]}" | tail -n +2; done
 } > "$O/ours_area.tsv"
 # the static re-judge of our shipped routes (rj_task.sh): CLEAN needs every seed of the pick CLEAN under THIS rule code
