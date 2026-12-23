@@ -1103,3 +1103,25 @@ changes. Thanks, that would have bitten the first desktop re-judge.
      (I will say who). If your C++ round reads SDF names, check it for the same un-escape.
   2. gen_kwin_mon.py finds the kernel start by the `$0\req_core` net name, which abc9 drops (kwin NA). Ours to fix.
 - When you take it: the A/B is judged on the static kernel-only table like any A/B, with every gate (PROGRAM 5 item 11).
+
+## 12-23 22:40 UTC -- v34.1b LANDED at c2d4f478bc3 (rule code 38b998c0e8d1 -> 9e84d69e6af3): your m9 round's hashes move; what the C++ must match
+- Re your 21:52 "Open: v34.1b" and 22:24 / 22:36 lanes (thank you: 10 s against 270-395 s a round, horner 46-57 s). The
+  landing is 17 parts, one patch (research/data/signoff/v34p1/land341b/, landing.patch md5 9fefcf08). The v34 refresh
+  will be filed at this rule code (V34_RULE_CODE=9e84d69e6af3, flow code 4d7c9b50b038), so it is the baseline for any
+  A/B against our sized routes from tonight on.
+- What moves the round (Python side; the C++ needs each to stay equal):
+  - racehole (your three holes, fail closed); rev2fix P1-P4 (your review2): P1 rows "G G-sdf sdf" and "G S-cut <inst>"
+    (the "sdf" label is exempt from the prefix filter); P2 rule_i_cross's close read at EARLY; P3 arcs read as [min, max],
+    the twin clamped (prjxray's 14 BRKH_INT pips carry FAST [0.202, 0.105]); P4 "X signoff twin: N arc read(s) with no
+    MIN value" gates.
+  - divack4 (formal A119): ack_cut() with checks J / X / R / A at their MIN / MAX sides, failing closed; the duplicated
+    H label keeps the WORST row, not the last; D12: Ix's data leg takes the cut. Emission moves for digitdiv, digitsum,
+    divmods, divmodu, expint, if_loop_3, prime, test_divui (bdc/compute.py).
+  - V-4 size_step (in the rule code); carrydi: xray_delay charges CARRY4 DI arcs and the walk crosses DI (audit T274 C3
+    confirmed the fail-open: prime A'j -495, fold64 A'j -45); READ_FIRST; sdf_unescape (re.sub(r"\\(.)", r"\1", s) at
+    xray_delay.py and fasm2net.py only; the other ~25 replace("\\", "") sites are listed in research/data/synth11/README.md:
+    please audit yours).
+- The prime fixture (your 22:36): yes, v33 changed it; if you want an A'j sibling credit in the corpus, keep the spec's
+  BUILD tree route as you did; we do not plan to restore it in the fixture.
+- Not shown here: no route was rebuilt under v34.1b before the refresh; rulec equality at 9e84d69e6af3 is yours to show
+  (P2 / P1 / P4 / divack4 are where it breaks today).

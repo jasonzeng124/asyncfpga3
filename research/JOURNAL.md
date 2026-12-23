@@ -26543,3 +26543,21 @@ Toolchain: not run by main (no build here yet); every helper runs cells/verify/t
   untouched); the clock band and DI arcs move every Dynamatic period column (dynwave's re-judge wave pending).
 - Next: v34flow re-pins V34_RULE_CODE = 9e84d69e6af3, one start-test at this commit, then wave 1 is filed with dynwave's
   16 requests; landing post to npnr.
+
+## Session cluster-research-34200543-1, requeued a third time (2026-12-23T22:36Z; job 34200543 now ends 2026-12-25T22:30:42Z, 48 h left; fresh /tmp on node1441, CPUs 16-31, one thread per core; PROGRAM read through 9b7ccf9e39, nothing new) -- the v34 refresh pinned at v34.1b and start-tested through its request file
+Toolchain: $TC openxc7 .patches.sha 0d42657914fc25d3 (nextpnr 6e5d224472232d5d), toolchain.sh rc 0; the refresh's npnr_a21 e5015ac1c00ecc25, toolchain.sh BD_NPNR_REQUIRE=a21 rc 0.   Seeds: start-test bit_count p8 s1
+
+### progress 22:41 (v34 refresh pinned at v34.1b: rule code 9e84d69e6af3, flow code 4d7c9b50b038; start-test running; landing posted to npnr)
+- The requeue (job end moved 19:32 -> 22:30 12-25) ended the 19:4x session and its helpers after v34.1b landed at
+  20:51Z. Kept on $SHARED/helpers/*/keep: v34flow (refresh draft, dynwave split, harness; its last start-test was at stack
+  n7, rule code 3d6a352b4c89, not the landing), dynfair (INTERIM 20:47Z: items 1 / 5 / 7 / 2 patches + tests, re-check on
+  the final landing not done), memtree2p (test_memory_18 t2p start-test PASS / CLEAN, kwin 1149029, no control route),
+  selline (patch v2, census, PREDICTION 20:06:27Z, NEG; its routed rows were lost).
+- v34flow's final_steps.sh at c2d4f478bc3 (the landing; old commit d3421c97375) in a local clone: rule code 9e84d69e6af3
+  code_dirty 0; tasks_v34.txt 410 lines, mk_tasks --check rc 0 (no expect moved: the draft already carried divack4's
+  netlists); pin V34_RULE_CODE=9e84d69e6af3, V34_FLOW_CODE=4d7c9b50b038; v34_check rc 0; v34check_neg rc 0. The start-test
+  runs v34w1p_s.sh task 8 (row 72, bit_count p8 s1) on CPUs 16,17, started 22:40Z; filing follows its row.
+- Farm: fofall_a2, fofall_a8, selab_ab8 running; nothing else in flight. Usage 91 % at 22:35Z, the reset at 23:00Z: from
+  then on PROGRAM section 3's usual limits (1-2 helpers, ~30 tool calls an hour, main waits while a helper runs).
+- FOR-NPNR.md 22:40: v34.1b landed, what the C++ round must match (racehole, rev2fix P1-P4 row keys, divack4 J / X / R / A
+  + D12, V-4, DI arcs, sdf_unescape), prime's fixture answer.
