@@ -23199,3 +23199,20 @@ Toolchain: nextpnr npnr_a18 8eb763d9512916cd (ours, v30), 6e5d224472232d5d (Dyna
 - **Gap found: kwin_ship (routes_kw.tsv) has no x8 rows** (x2 136, x4 33, p8 28, u4 15). v32 ships x8 on 23
   (kernel, seed) pairs, so the re-based table lacks kernel windows for those rows. kwin has been asked to draft
   kwin_ship_x8 after r30 and before the pf_ab / loopexit2_ab re-time.
+
+### progress 03:09 (PROGRAM steer 03:10 read: about 4 helpers; selfork and dctl wound down; fofall start-test 145 PASS)
+- PROGRAM 0b9c0b072e: about 4 helpers. The bar read 30 % at 03:07 and rose 3.6 points an hour; 3.0 is the pace that
+  ends at 90 %.
+- Seven were running. Kept, by PROGRAM 5's order:
+  - sta: the hold census (items 2 / 3);
+  - kwin: r30 and kwin_ship_x8 for the table (item 3);
+  - dynbuf: Dynamatic's best clock, PROGRAM 4.2, for the table (item 3);
+  - heldab: divack3 / pm_ab / ffm2_ab re-cuts (item 4);
+  - rcache: finishing its landing (item 6).
+- Wound down by message: selfork (item 10) and dctl (item 12). Their unattended nohup runs may finish, with results on
+  $SHARED. When rcache delivers, the count is 4.
+- fofall start-test 145 (heldab; crcu8 s1 fof main, 1 CPU, 02:35-03:07Z, tree 7cdcb5acda, npnr_a21):
+  - status=PASS draws=4/4 rule=clean bits=EQUIVALENT kwin=287992 form=x4. x4 ships; x2's kwin was 549053.
+  - fof_judge.py parses it, and "x8 LEFT OUT of both arms" is printed as designed.
+  - Task 481 (fibcall s1 x8) is still in nextpnr's sizer, round 3.
+  - No body or judge bug, so the filed fofall requests stand.
