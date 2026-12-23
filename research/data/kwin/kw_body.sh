@@ -1,8 +1,9 @@
-NAME=__NAME__; TLIM=__TLIM__
+NAME=__NAME__; TLIM=__TLIM__; ROWS="__ROWS__"   # ROWS: a rerun's routes_kw.tsv lines, task i = the i-th (empty: task i = line i)
 set -uo pipefail
 T0S=$(date +%s)
-IFS=$'\t' read -r N ST K S F SPEC REF LREC SRC EST CSRC < <(grep -v '^#' research/data/kwin/routes_kw.tsv | awk -F'\t' -v t="$TASK" '$1 == t')
-[ -n "${SPEC:-}" ] || { echo "status=NO-CHECK reason=no-route-$TASK-in-routes_kw.tsv" > "$OUT/result.txt"; exit 0; }
+TR=$TASK; [ -z "$ROWS" ] || TR=$(echo "$ROWS" | tr ',' '\n' | sed -n "${TASK}p")
+IFS=$'\t' read -r N ST K S F SPEC REF LREC SRC EST CSRC < <(grep -v '^#' research/data/kwin/routes_kw.tsv | awk -F'\t' -v t="$TR" '$1 == t')
+[ -n "${SPEC:-}" ] || { echo "status=NO-CHECK reason=no-route-$TASK($TR)-in-routes_kw.tsv" > "$OUT/result.txt"; exit 0; }
 export BQ_FASM_REPORT=1 TC=$SHARED/research_tc/npnr_a18
 unset NEXTPNR_ASYNC_GRAPH
 TC=$TC BD_TOOLCHAIN_LOG=/dev/null cells/verify/toolchain.sh > "$OUT/toolchain.txt" 2>&1 || { echo "status=NO-CHECK reason=toolchain.sh-FAILED spec=$SPEC" > "$OUT/result.txt"; exit 0; }
@@ -19,14 +20,14 @@ if [ -f $V/vec/$K.hex ]; then
   [ ! -e kernels/$K ] && cp $V/vec/$K.hex research/data/suite/vec/$K.hex || { echo "status=NO-CHECK reason=vec-copy spec=$SPEC" > "$OUT/result.txt"; exit 0; }
 fi
 fi
-echo "$NAME task $TASK: set $ST $K s$S $F $SPEC ref $REF lat_ship_rec $LREC source $SRC (TC npnr_a18; nextpnr $(sha256sum "$TC/openxc7/bin/nextpnr-xilinx" | cut -c1-16); $(gcc --version | head -1))" > "$OUT/task.txt"
+echo "$NAME task $TASK (route $N): set $ST $K s$S $F $SPEC ref $REF lat_ship_rec $LREC source $SRC (TC npnr_a18; nextpnr $(sha256sum "$TC/openxc7/bin/nextpnr-xilinx" | cut -c1-16); $(gcc --version | head -1))" > "$OUT/task.txt"
 python3 research/tools/prof/phase_prof.py $$ "$OUT/phases.txt" 2 & PP=$!
 GS_J=${JOBS:-2} research/data/kwin/kw_task.sh "$SPEC" "$REF" "$RUNS/kw" > "$OUT/kw.log" 2>&1
 kill $PP 2>/dev/null; wait $PP 2>/dev/null
 E=$RUNS/kw
-if [ -s "$E/result.txt" ]; then sed "s/ kernel=/ set=$ST form=$F kernel=/" "$E/result.txt" > "$OUT/result.txt"
+if [ -s "$E/result.txt" ]; then sed "s/ kernel=/ set=$ST form=$F route=$N kernel=/" "$E/result.txt" > "$OUT/result.txt"
 else echo "status=NO-CHECK reason=kw_task.sh-left-no-result spec=$SPEC" > "$OUT/result.txt"; fi
-for f in log.txt kwin_meas.txt kwin_meas.tsv kwin_lines_meas.txt kwin_smax.txt kwin_smax.tsv kwin_lines_smax.txt verdict_smax.txt benchres_smax.txt; do
+for f in log.txt kwin_meas.txt kwin_meas.tsv kwin_lines_meas.txt kwin_smax.txt kwin_smax.tsv kwin_lines_smax.txt verdict_smax.txt benchres_smax.txt verdict_meas.txt rows_check.txt; do
   [ -f "$E/$f" ] && cp "$E/$f" "$OUT/"; done
 for f in result.txt rows.tsv notes.txt cost.tsv log.txt exp.txt build_tail.txt; do [ -f "$E/gs/$f" ] && cp "$E/gs/$f" "$OUT/gs_$f"; done
 tail -3 "$E/gs/rebuild.txt" > "$OUT/rebuild.txt" 2>/dev/null

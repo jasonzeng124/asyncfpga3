@@ -51,5 +51,5 @@ hdr = f"""#!/bin/bash
 # LOCAL CHECK:
 # {lc.replace(chr(10), chr(10) + '# ')}
 """
-open(D + "/requests_NOT_FILED/kwin_ship.sh", "w").write(hdr + body.replace("__NAME__", "kwin_ship").replace("__TLIM__", str(tl)))
+open(D + "/requests_NOT_FILED/kwin_ship.sh", "w").write(hdr + body.replace("__NAME__", "kwin_ship").replace("__TLIM__", str(tl)).replace("__ROWS__", ""))
 print("kwin_ship: %d tasks, time %d" % (n, tl))

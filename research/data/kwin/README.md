@@ -67,5 +67,29 @@ margin (helper sta). Edges are no longer a speed figure.
 - table_kw.py: ours_kw.tsv (per kernel, seed: kernel window meas / smax, the bench-inclusive figures, bench share, the
   reproduction check, the simulator stamp) + a per-kernel markdown table. Dynamatic's side: helper sta.
 
+## The rerun: kwin_ship_r30 (2026-12-23; DRAFT, not filed)
+kwin_ship was filed at 0d5d53cb3f. Its PREDICTION ("status OK on every route but share_test_2") was WRONG for 26 routes:
+their packed references are rows-only with "trims ship NONE" (mkref.py of a local edge: p8loc, comp2, comp4), and every
+one came back NO-CHECK in ~2 s (gs reason=reference-has-no-rung-trims(GS_LADDER=1-makes-them)). The fix (r30.patch, the
+coordinator's design of 2026-12-23, no knob):
+- gs_task.sh: when the reference says NONE, ship's trims are the spec's TRIMS= file ('-' = none); on the 185 other routes
+  the reference's "trim ship" lines equal that file, 185/185. The bits are checked as for any rung: fasm md5 = the
+  reference's rungmd5 ship, else NO-CHECK. A rows-only reference (verdict_md5 NONE) still ends NO-CHECK, but after the
+  rungs' bits are made and checked (reason=rows-only-reference(...;rungs:ship=ok|nocheck|FAILED;...)).
+- kw_task.sh v3, step 1'': for such a reference the meas run is margin_gate.sh / bench_gate.sh with GENSIM_SHADOW=force,
+  i.e. the generator's run AND switch_land's vvp of the same image in the same task, compared byte for byte (log, verdict,
+  benchres, [0, 3 us] trace). gs=ROWS-VVP when that shadow is SAME and the verdict line (cycles included) and lat equal the
+  reference's ship row and lat_ship; else gs=ROWS-VVP-DIFFERS(<what>) and status NOT-SAME. A ROWS-VVP row is checked
+  against today's vvp of the same bits, not against a recorded run (table_kw.py counts the two kinds). smax and the
+  refused-route path now also require ship's fasm md5 = rungmd5 ship.
+- requests_NOT_FILED/kwin_ship_r30.sh (mkreq_r30.py, r30_vvp.tsv): the 26 + share_test_2 s1-s4 (modelled since gendport
+  29b26134bc; refused at 0d5d53cb3f) + routes 43 / 48 (fold64 s4 x4, horner s1 x4: their kwin_ship tasks FAILED on the
+  farm with no output, node-side), 32 tasks; kw_body.sh's ROWS maps task i to its routes_kw.tsv line, result lines gain route=.
+  table_kw.py --rerun kwin_ship_r30:<ROWS> puts its results in place of kwin_ship's for those routes.
+Table notes (kwin_ship's two SHIP-FAILED rows, both x4): task 149 (xorshift s2) meas PASS 19/19 (kwin_meas 7290631 ps),
+SLOW_MAX FAIL 2/19, re-run with GENSIM_SHADOW=force at ec1908c88c: shadow SAME, "o_req transient (hold_fallback) in batch
+2" -- the route, not the simulator; v32 ships xorshift s2 as x8 (kwin_ship_x8). Task 41 (fold64 s2) meas PASS 10/10,
+SLOW_MAX FAIL 8/10; v32 ships fold64 as x4, so that row is the shipped form.
+
 ## Evidence
 See keep/evidence/ of helper kwin ($SHARED/helpers/kwin/keep/), summarized in EVIDENCE.md beside this file.

@@ -23,7 +23,15 @@ ap.add_argument("routes"); ap.add_argument("src")
 ap.add_argument("--out-tsv", default="")
 ap.add_argument("--md", default="")
 ap.add_argument("--same", default="digitsum:digitdiv")
+ap.add_argument("--rerun", action="append", default=[],
+                help="SRC:N1,N2,...: a rerun request's results (task i = routes_kw.tsv line Ni, kw_body.sh's ROWS); a rerun's "
+                     "result replaces the first request's for its route (kwin_ship_r30)")
 a = ap.parse_args()
+rer = {}
+for x in a.rerun:
+    src_, rl = x.split(":", 1)
+    for i, n_ in enumerate(rl.split(","), 1):
+        rer[n_] = (src_, i)
 same = dict(x.split(":") for x in a.same.split(",") if x)
 calls = {}
 for f in ("research/data/dynsil/k38_calls.tsv", "research/data/validation/table/calls.tsv"):
@@ -34,11 +42,21 @@ for f in ("research/data/dynsil/k38_calls.tsv", "research/data/validation/table/
 
 
 def result(n):
-    if os.path.isdir(a.src):
-        p = os.path.join(a.src, str(n), "result.txt")
+    if str(n) in rer:
+        d = load(*rer[str(n)])
+        if d is not None:
+            if d.get("route", str(n)) != str(n):
+                raise SystemExit("rerun %s task %s is route %s, not %s" % (rer[str(n)] + (d.get("route"), n)))
+            return d
+    return load(a.src, n)
+
+
+def load(src, n):
+    if os.path.isdir(src):
+        p = os.path.join(src, str(n), "result.txt")
         t = open(p).read() if os.path.exists(p) else None
     else:
-        r = subprocess.run(["git", "show", "origin/claude/cluster:results/%s/%s/result.txt" % (a.src, n)], capture_output=True, text=True)
+        r = subprocess.run(["git", "show", "origin/claude/cluster:results/%s/%s/result.txt" % (src, n)], capture_output=True, text=True)
         t = r.stdout if r.returncode == 0 else None
     if not t or not t.strip():
         return None
@@ -138,6 +156,12 @@ nst = {}
 for r in out:
     nst[r["status"]] = nst.get(r["status"], 0) + 1
 lines.append("statuses: " + ", ".join("%s %d" % kv for kv in sorted(nst.items())))
+ngs = {}
+for r in out:
+    g_ = r["gs"].split("(")[0]
+    ngs[g_] = ngs.get(g_, 0) + 1
+lines.append("gs checks (SAME: against the recorded vvp run; ROWS-VVP: rows-only reference, against this task's own vvp of the "
+             "same bits, kw_task.sh 1''): " + ", ".join("%s %d" % kv for kv in sorted(ngs.items())))
 # bench_gate.sh's stamps (switch_land): the smax runs (and a FALLBACK meas run) -- vvp fallbacks and 1-in-20 shadow checks
 sh = {}
 for r in out:

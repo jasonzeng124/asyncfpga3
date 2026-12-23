@@ -15,12 +15,20 @@
 #   2. smax (the SLOW_MAX column, every arc at SLOW_MAX): margin_gate.sh smax on the same bits (gs/h/ship), TBATCH 1.2 ms,
 #      the same vectors / expected values / arrays, the binary shared with step 1 (GENSIM_CACHE). No reference.
 #      KW_SMAX=0 skips it.
+#   1''. a rows-only reference (mkref.py of a local edge: rows.tsv only, "run ship_m0 verdict_md5 NONE"; the p8 / comp2 /
+#      comp4 local edges): there is no recorded vvp ship run to compare the generator with, and GS_LADDER=1's fresh vvp is
+#      refused after the switch.  gs_task.sh still makes ship's bits (trims from the spec's TRIMS when the reference says
+#      NONE; fasm md5 = the reference's rungmd5 ship) and stops (NO-CHECK reason=rows-only-reference); the meas run is then
+#      margin_gate.sh / bench_gate.sh with GENSIM_SHADOW=force: the generator's run AND switch_land's vvp of the same image
+#      in this task, compared byte for byte (log, verdict, benchres, [0, 3 us] trace).  gs=ROWS-VVP when the shadow is SAME
+#      and the verdict line (cycles included) and lat = the reference's ship row; else gs=ROWS-VVP-DIFFERS(<what>)
+#      (status NOT-SAME).  A row with gs=ROWS-VVP is checked against today's vvp of the same bits, not a recorded run.
 # result.txt (one line): status=OK|NO-KWIN|NOT-SAME|SHIP-FAILED|NO-CHECK kernel= seed= form= set= then per corner
 #   kwin_meas_ps (the call set's kernel window, ps: RUN 1's window per vector, owner 23:16 item 4) lat_meas_ns
 #   (bench-inclusive, latmin x 12) verdict_meas tail_meas_ps / rtz_meas_ps / tail_status_meas (run 1's tail per vector,
 #   done rise -> done fall, and its rtz, the bench's ack rise -> done fall: cells/gls/ps/kwin_sum.py) runs_differ_meas
 #   (vectors whose latmin != latmax)
-#   kwin_smax_ps lat_smax_ns verdict_smax; lat_rec_ns (the reference's lat_ship) lat_repro=same|differs; gs=<gs_task status>;
+#   kwin_smax_ps lat_smax_ns verdict_smax; lat_rec_ns (the reference's lat_ship) lat_repro=same|differs; gs=<gs_task status> (ROWS-VVP: 1'');
 #   kwin= kwtail= (the meas run's tokens, cells/gls/ps/kwin_sum.py), the simulator stamp (sim=gensim gen= gen_mode= gen_md5=,
 #   from gs_task.sh; for a FALLBACK meas run bench_gate.sh's
 #   sim= shadow= instead of sim=gensim) and nextpnr=, then the smax run's bench_gate.sh stamp sim_smax= shadow_smax= (NA
@@ -49,8 +57,12 @@ grep -E '^KW(IN|TAIL) ' "$X/run.log" > "$O/kwin_lines_meas.txt" 2>/dev/null
 CASE=$(sed -n '/^case \$K in$/,/^esac$/p' "$R/research/tools/suite/suite_one.sh")
 V=""; read -r V _ <<< "$(eval "$CASE"; echo "$V x")"
 sstamp() {   # sstamp WORK [SUFFIX]: bench_gate.sh's simulator stamp of WORK/env as blank-free tokens sim[SUFFIX]= shadow[SUFFIX]=
-  local l; l=$(head -1 "$1/env.simstamp.txt" 2>/dev/null)
-  echo "sim$2=$(echo "$l" | sed -n 's/^sim=\([^ ]*\).*/\1/p' | grep . || echo NA) shadow$2=$(echo "$l" | sed -n 's/.* shadow=\([^ ]*\).*/\1/p' | grep . || echo NA)"
+  local l x=${2:-}; l=$(head -1 "$1/env.simstamp.txt" 2>/dev/null)   # ${2:-}: under set -u a bare $2 killed the 1-argument call
+  echo "sim$x=$(echo "$l" | sed -n 's/^sim=\([^ ]*\).*/\1/p' | grep . || echo NA) shadow$x=$(echo "$l" | sed -n 's/.* shadow=\([^ ]*\).*/\1/p' | grep . || echo NA)"
+}
+shipbits() {   # ship's bits (gs/h/ship) are the reference's: fasm md5 = its rungmd5 ship
+  local fr fm; fr=$(sed -n 's/^rungmd5 ship .*fasm \([0-9a-f]*\).*/\1/p' "$REF" | head -1); fm=$(sed -n 's/.*fasm \([0-9a-f]*\).*/\1/p' "$G/h/ship/md5.txt" 2>/dev/null | head -1)
+  [ -n "$fr" ] && [ "$fm" = "$fr" ]
 }
 gate() {   # gate CORNER WORK: margin_gate.sh on ship's bits (the flow's judge: bench_gate.sh, the kernel-window monitor on)
   ( [ -s "$G/memexp.txt" ] && export GATE_MEMEXP=$G/memexp.txt
@@ -60,7 +72,7 @@ gate() {   # gate CORNER WORK: margin_gate.sh on ship's bits (the flow's judge: 
 # 1'. a route the generator refuses (gs_task.sh: ship NO-CHECK "generator refused"): the meas run through margin_gate.sh, i.e.
 # bench_gate.sh, which runs vvp for a refused route and stamps it (owner 22:12 UTC: coverage, not a knob) once that layer is in
 # this checkout; else its line is GENSIM-REFUSED and this route stays NO-CHECK. lat_repro is then the outcome check.
-if [ ! -s "$X/kwin.txt" ] && grep -q 'refused' "$G/g/ship/nocheck.txt" 2>/dev/null && [ -s "$G/h/ship/md5.txt" ] && [ -s "$G/exp.txt" ]; then
+if [ ! -s "$X/kwin.txt" ] && grep -q 'refused' "$G/g/ship/nocheck.txt" 2>/dev/null && [ -s "$G/h/ship/md5.txt" ] && shipbits && [ -s "$G/exp.txt" ]; then
   gate meas "$O/meas" > "$O/verdict_meas.txt"
   E1=$O/meas/env
   KM=$(fv kwin_call_sum_ps "$E1/kwin.txt"); KSM=$(fv kwin_status "$E1/kwin.txt"); LM=$(fv lat_call_sum_ns "$E1/kwin.txt")
@@ -72,9 +84,35 @@ if [ ! -s "$X/kwin.txt" ] && grep -q 'refused' "$G/g/ship/nocheck.txt" 2>/dev/nu
   cp "$E1/kwin.tsv" "$O/kwin_meas.tsv" 2>/dev/null; cp "$E1/kwin.txt" "$O/kwin_meas.txt" 2>/dev/null
   grep -E '^KW(IN|TAIL) ' "$E1/run.log" > "$O/kwin_lines_meas.txt" 2>/dev/null
 fi
-# 2. smax on the same bits
+# 1''. a rows-only reference: the meas run with switch_land's vvp of the same image (GENSIM_SHADOW=force), see the header
+if [ ! -s "$X/kwin.txt" ] && grep -q 'reason=rows-only-reference' "$G/result.txt" 2>/dev/null && [ -f "$G/g/ship/ok" ] && shipbits \
+   && [ -s "$G/exp.txt" ]; then
+  ( export GENSIM_SHADOW=force; gate meas "$O/meas" ) > "$O/verdict_meas.txt"
+  E1=$O/meas/env
+  KM=$(fv kwin_call_sum_ps "$E1/kwin.txt"); KSM=$(fv kwin_status "$E1/kwin.txt"); LM=$(fv lat_call_sum_ns "$E1/kwin.txt")
+  TM="tail_meas_ps=$(fv kwin_tail_sum_ps "$E1/kwin.txt" | grep . || echo NA) rtz_meas_ps=$(fv kwin_rtz_sum_ps "$E1/kwin.txt" | grep . || echo NA) tail_status_meas=$(fv kwin_tail_status "$E1/kwin.txt" | grep . || echo NA) runs_differ_meas=$(fv lat_runs_differ "$E1/kwin.txt" | grep . || echo NA)"
+  VM=$(head -1 "$O/verdict_meas.txt" | cut -d' ' -f1-2)
+  LRP=differs; [ -n "$LM" ] && [ "$LM" = "$LR" ] && LRP=same
+  STAMP="$(sstamp "$O/meas") ${STAMP#sim=gensim }"
+  # the checks: the shadow SAME; the verdict line (cycles included) and lat = the reference's ship row (row ship 0) and
+  # its recorded lat_ship
+  SHW=$(sed -n 's/.* shadow=\([^ ]*\).*/\1/p' "$O/meas/env.simstamp.txt" 2>/dev/null | head -1)
+  RVL=$(awk -F'\t' '$1 == "row" && $2 == "ship" && $3 == "0" {print $4; exit}' "$REF" | sed 's/ *$//')
+  RLT=$(awk -F'\t' '$1 == "row" && $2 == "ship" && $3 == "0" {print $5; exit}' "$REF")
+  GVL=$(head -1 "$O/verdict_meas.txt" | sed 's/ *$//')
+  why=""
+  case "$SHW" in SAME\(*) ;; *) why="$why,shadow=${SHW:-none}";; esac
+  [ -n "$RVL" ] && [ "$GVL" = "$RVL" ] || why="$why,verdict($(echo "$GVL" | tr ' ' '_')!=ref_row:$(echo "$RVL" | tr ' ' '_'))"
+  [ -n "$LM" ] && [ "$LM" = "$RLT" ] && [ "$LM" = "$LR" ] || why="$why,lat(${LM:-NA}!=ref_row:${RLT:-NA}/lat_ship:${LR:-NA})"
+  if [ -z "$why" ]; then GST=ROWS-VVP; else GST="ROWS-VVP-DIFFERS(${why#,})"; fi
+  echo "rows-only reference: meas run + forced vvp shadow; shadow=$SHW; verdict '$GVL' vs ref row '$RVL'; lat $LM vs ref row $RLT / lat_ship $LR -> gs=$GST" > "$O/rows_check.txt"
+  log "$(cat "$O/rows_check.txt")"
+  cp "$E1/kwin.tsv" "$O/kwin_meas.tsv" 2>/dev/null; cp "$E1/kwin.txt" "$O/kwin_meas.txt" 2>/dev/null
+  grep -E '^KW(IN|TAIL) ' "$E1/run.log" > "$O/kwin_lines_meas.txt" 2>/dev/null
+fi
+# 2. smax on the same bits (only bits whose fasm md5 is the reference's)
 KS=NA; KSS=skipped; LS=NA; VS=skipped; TS="tail_smax_ps=NA rtz_smax_ps=NA tail_status_smax=skipped"
-if [ "${KW_SMAX:-1}" = 1 ] && [ -s "$G/h/ship/md5.txt" ] && [ -s "$G/exp.txt" ]; then
+if [ "${KW_SMAX:-1}" = 1 ] && [ -s "$G/h/ship/md5.txt" ] && shipbits && [ -s "$G/exp.txt" ]; then
   gate smax "$O/smax" > "$O/verdict_smax.txt"
   E2=$O/smax/env
   KS=$(fv kwin_call_sum_ps "$E2/kwin.txt"); KSS=$(fv kwin_status "$E2/kwin.txt"); LS=$(fv lat_call_sum_ns "$E2/kwin.txt")
@@ -88,7 +126,7 @@ fi
 # the meas run's result-line tokens (kwin_sum.py's kwin= / kwtail=, beside sim=)
 KWT="kwin=$(sed -n 's/.* kwin=\([^ ]*\).*/\1/p' "$O/kwin_meas.txt" 2>/dev/null | grep . || echo 'NA(no-kwin.txt)') kwtail=$(sed -n 's/.* kwtail=\([^ ]*\).*/\1/p' "$O/kwin_meas.txt" 2>/dev/null | grep . || echo 'NA(no-kwin.txt)')"
 st=OK
-case "$GST" in SAME) ;; FALLBACK) [ "$LRP" = same ] || st=NOT-SAME;; NO-CHECK|NONE) st=NO-CHECK;; *) st=NOT-SAME;; esac
+case "$GST" in SAME|ROWS-VVP) ;; FALLBACK) [ "$LRP" = same ] || st=NOT-SAME;; NO-CHECK|NONE) st=NO-CHECK;; *) st=NOT-SAME;; esac
 if [ "$st" = OK ]; then
   case "$VM" in PASS*) ;; *) st=SHIP-FAILED;; esac
   [ "${KW_SMAX:-1}" = 1 ] && case "$VS" in PASS*) ;; *) st=SHIP-FAILED;; esac
@@ -97,7 +135,7 @@ if [ "$st" = OK ]; then
   [ "$KSM" = ok ] || st=NO-KWIN
   [ "${KW_SMAX:-1}" = 1 ] && [ "$KSS" != ok ] && st=NO-KWIN
 fi
-echo "status=$st kernel=$K seed=$S kwin_meas_ps=${KM:-NA} lat_meas_ns=${LM:-NA} verdict_meas=${VM// /_} kwin_status_meas=${KSM:-NA} kwin_smax_ps=${KS:-NA} lat_smax_ns=${LS:-NA} verdict_smax=${VS// /_} kwin_status_smax=${KSS:-NA} $TM $TS lat_rec_ns=${LR:-NA} lat_repro=$LRP gs=$GST kw_task=v2 $KWT $STAMP" > "$O/result.txt"
+echo "status=$st kernel=$K seed=$S kwin_meas_ps=${KM:-NA} lat_meas_ns=${LM:-NA} verdict_meas=${VM// /_} kwin_status_meas=${KSM:-NA} kwin_smax_ps=${KS:-NA} lat_smax_ns=${LS:-NA} verdict_smax=${VS// /_} kwin_status_smax=${KSS:-NA} $TM $TS lat_rec_ns=${LR:-NA} lat_repro=$LRP gs=$GST kw_task=v3 $KWT $STAMP" > "$O/result.txt"
 log "RESULT $(cat "$O/result.txt")"
 if [ "${KW_KEEP:-0}" != 1 ]; then
   find "$O" -type f \( -name '*.vvp' -o -name 'netlist*.v' -o -name '*.sdf' -o -name '*.json' -o -name '*.fasm' -o -name '*.bit' \

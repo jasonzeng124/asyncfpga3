@@ -115,10 +115,21 @@ log "gs_task v2 $K s$S spec $SPEC ref $REF TC $TC nextpnr $NP gen $(git -C "$R" 
 # never run silently
 if [ "$LAD" = 1 ] && grep -q 'eventgraph/gensim.sh" run' "$R/research/tools/eventgraph/bench_gate.sh"; then
   fin NO-CHECK "reason=GS_LADDER=1-needs-a-vvp-bench_gate.sh(this-checkout's-runs-the-generator)"; fi
-grep -q '^trims ship [0-9]' "$REF" || [ "$LAD" = 1 ] || fin NO-CHECK "reason=reference-has-no-rung-trims(GS_LADDER=1-makes-them)"
-# a rows-only reference (verdict_md5 NONE) is compared ONLY against a fresh vvp (GS_LADDER=1): its stored verdict lines
-# cannot check per-call lines (audit T268 4a: v1's part c compared them as a tautology)
-if [ "$LAD" != 1 ] && grep -q '^run [^ ]* verdict_md5 NONE ' "$REF"; then fin NO-CHECK "reason=rows-only-reference-needs-GS_LADDER=1(fresh-vvp)"; fi
+# ship's trims when the reference says NONE (mkref.py of a local edge: rows only): the spec's TRIMS= file ('-' = none), as
+# the shipped route was trimmed (on the 185 kwin_ship routes whose reference has them, its "trim ship" lines = the spec's
+# TRIMS file, 185/185); rung() checks the bits as for any rung: fasm md5 = the reference's rungmd5 ship, else NO-CHECK
+STRIM=""
+if [ "$LAD" != 1 ] && ! grep -q '^trims ship [0-9]' "$REF"; then
+  STRIM=$(sed -n 's/^TRIMS=//p' "$SPEC" | head -1)
+  case "$STRIM" in -) ;; /*) [ -f "$STRIM" ] || STRIM="";; ?*) if [ -f "$R/$STRIM" ]; then STRIM=$R/$STRIM; else STRIM=""; fi;; esac
+  [ -n "$STRIM" ] || fin NO-CHECK "reason=reference-has-no-rung-trims(GS_LADDER=1-makes-them)"
+fi
+# a rows-only reference (verdict_md5 NONE) is compared ONLY against a fresh vvp: its stored verdict lines cannot check
+# per-call lines (audit T268 4a: v1's part c compared them as a tautology).  GS_LADDER=1's fresh vvp is refused after the
+# switch (above), so here the rungs' bits are still made and checked (rungmd5), and the task ends NO-CHECK
+# (reason=rows-only-reference...) before any run: a caller compares those bits' runs against a fresh vvp of the same
+# image (research/data/kwin/kw_task.sh: bench_gate.sh with GENSIM_SHADOW=force)
+RO=0; [ "$LAD" != 1 ] && grep -q '^run [^ ]* verdict_md5 NONE ' "$REF" && RO=1
 command -v gcc > /dev/null || fin NO-CHECK "reason=no-gcc"
 [ "${OE_CORNER:-meas}" = meas ] || fin NO-CHECK "reason=corner-${OE_CORNER}-not-in-this-check"
 DL=${GS_DEADLINE:-0}
@@ -238,8 +249,14 @@ rung() {   # rung R -> $O/g/R/{ok|nocheck.txt|failed.txt}
     [ -f "$O/rungs/$r.txt" ] || { echo "rung $r not made by ladder.py" > "$W/nocheck.txt"; return; }
     cp "$O/rungs/$r.txt" "$W/trims.txt"
   else
+    if [ "$r" = ship ] && [ -n "$STRIM" ]; then
+      # the reference says NONE: the spec's TRIMS (checked below: fasm md5 = rungmd5 ship)
+      if [ "$STRIM" = - ]; then : > "$W/trims.txt"; else cp "$STRIM" "$W/trims.txt"; fi
+      echo "ship trims from the spec's TRIMS=$(sed -n 's/^TRIMS=//p' "$SPEC" | head -1) ($(grep -c . "$W/trims.txt") lines; the reference says NONE)" > "$W/trims_src.txt"
+    else
     sed -n "s/^trim $r //p" "$REF" > "$O/g/$r/trims.txt"
     [ "$(grep -c . "$W/trims.txt")" = "$(sed -n "s/^trims $r //p" "$REF")" ] || { echo "trims of $r not in the reference" > "$W/nocheck.txt"; return; }
+    fi
   fi
   tm "mkrung:$r" "$T/mkrung.sh" "$SPEC" "$HW" "$W/trims.txt" "$H" > "$W/mkrung.txt" 2>&1
   local fr fm; fr=$(sed -n "s/^rungmd5 $r .*fasm \([0-9a-f]*\).*/\1/p" "$REF"); fm=$(sed -n 's/.*fasm \([0-9a-f]*\).*/\1/p' "$H/md5.txt" 2>/dev/null)
@@ -310,6 +327,11 @@ done
 log "rungs built: $(ls -d "$O"/g/*/ok 2>/dev/null | wc -l) of ${#RUNGS[@]}; binaries $(ls -d "$O"/bin/*/ 2>/dev/null | wc -l)"
 BRU=$(cat "$O"/g/*/timing.tsv 2>/dev/null | grep -c '^gcc-cached')
 if [ -n "$RCN" ] && [ "$GP" = gensim.sh ]; then tm rcache_addbin python3 "$RC" addbin "$RCN" "$O/bin" >> "$O/rcache_bin.txt" 2>&1; fi
+[ -s "$O/g/ship/trims_src.txt" ] && note "$(cat "$O/g/ship/trims_src.txt")"
+if [ "$RO" = 1 ]; then
+  RB=""; for r in "${RUNGS[@]}"; do if [ -f "$O/g/$r/ok" ]; then RB="$RB,$r=ok"; elif [ -f "$O/g/$r/failed.txt" ]; then RB="$RB,$r=FAILED"; else RB="$RB,$r=nocheck"; fi; done
+  fin NO-CHECK "reason=rows-only-reference(no-stored-run-to-compare;rungs:${RB#,};compare-against-a-fresh-vvp:kw_task.sh)"
+fi
 
 # 6a. the trace rungs, chosen now (GS_NEG edits the first one's delay table before any of its runs)
 FF=$(sed -n 's/^result .* first_fail=\([^ ]*\).*/\1/p' "$REF"); ED=$(sed -n 's/^result .* edge=\([^ ]*\).*/\1/p' "$REF")
