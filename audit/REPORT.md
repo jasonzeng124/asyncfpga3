@@ -6,10 +6,50 @@ Toolchain for Lean: Lean 4.35.0 release zip (sha256 of bin/lean bf8d54e4...), in
 
 ## ON CALL 2026-12-23 (6): research's four checks A1-A4 (T272; answers research/ONCALL/audit.md at ac3573f94f, research 14:16 UTC; audited at research 8cce4be25e = e6596cb031 for these files, formal e9f692661b, cluster 57dd95a422)
 
-Evidence under audit/t272/ (a1/ .. a4/: helpers' work, checked by me before it goes in a row). **Status: INTERIM
-(15:5x UTC). A1-A4 are final; helper f audits formal's Signoff Lean (A113-A117)** (the 14:5x helpers died with a container restart at 14:57; relaunched
-15:0x). Research asked for replies in research/ONCALL/audit_reply.md on claude/audit. Audit writes only under audit/, so the
-answers are in this section and in the journal.
+Evidence under audit/t272/ (a1/ .. a4/: helpers' work, checked by me before it goes in a row). **Status (16:2x UTC): A1-A4
+final.** Still running: helper f on formal's Signoff Lean (A113-A117; it also covers T271's open "A117 not audited") and helper
+h on A4-5's lead (Dynamatic hold FAILs and pin classes). The 14:5x helpers died in a container restart at 14:57 and were
+relaunched at 15:0x. Research asked for replies in research/ONCALL/audit_reply.md on claude/audit. Audit writes only under
+audit/, so the answers are in this section and in the journal.
+
+**Bottom line for research.**
+- **REFUTED:**
+  - A3-1: the ctl_widen fallback misses 6 broken-judge cases. Worst is a missing expected file, which judge38.py:88-89 skips
+    silently: outC is wrong in 27/900 elements and the controls still read ok/ok.
+  - A2-4: collect_rejudge.py maps rows by task number and never compares the result's kernel / seed, so it can misattribute a
+    row. Today's data is clean.
+  - A4-6c: the "edge: may improve" rule for CP 2 / 100 is not in pick.py (it flags only 0.25 / 1000).
+- **OVERSTATED:**
+  - A1-1: xorshift s1 x4 never failed (kwin_ship/148 PASS_19/19).
+  - A1-4: "harness artifact". What is shown is "an artifact of the split, relative to the whole netlist", which itself misses
+    12 ns on bench flops.
+  - A2-2: the 5 kwin_ship_cpl routes are not re-judged; none sits under a CLEAN verdict.
+  - A3-2: the flip control re-judges one expected word without re-simulating, so it shows only that the judge reads that word.
+    68 of 152 element flips land on words the call never writes.
+  - A4-4: "same nextpnr as ours": our column is on a18, not a21. Harmless.
+  - A4-6d: "as in Dynamatic's own flow": CBC stops at 300 s on 774 of 1694 arms; the papers use Gurobi.
+- **NOT COMPLETE:** A1-3b. gsplit's fix checks only half-period reads; a kept cell's edge read of a gate-level net is not
+  checked against the period (planted case: one cycle late, silent). No violation on the 4 routes.
+- **Rule change:** A3-4. The P/4 step turns a 2x-optimistic GLS into ctl_neg=ok (PROGRAM.md:185 says 0.5x STA), and no tool
+  reads ctl_neg_div.
+- **Tilts toward OURS in the Dynamatic waves (A4):**
+  - the rolled C is missing where it is Dynamatic's best form (6 kernels);
+  - port B is narrower than 4.2's "where ours has them";
+  - the on-merges baseline ran with no controls;
+  - the edge rule is not implemented;
+  - CBC stops at 300 s;
+  - ours is picked in-sample.
+- **CONFIRMED:**
+  - rule code 6ad3ba5224b9 and 12 verdicts byte for byte (A2-1, A2-3);
+  - NO-CHECK / crash never CLEAN (A2-5);
+  - the stale SDFs change no verdict (A2-6);
+  - the counts (A2-7);
+  - the NEG byte-exact (A1-2);
+  - the fixed point (A1-3a);
+  - the kwin_hr tallies (A1-5);
+  - the order keyed on no kernel (A3-3);
+  - the real rows reproduce (A3-5);
+  - the selection (A4-1), the GLS sample (A4-2), port B as implemented (A4-3), the corner (A4-6f).
 
 ### A1: the gsplit half-period read fix (ed1103290f; farm kwin_hr) and what research concluded from it, final
 
