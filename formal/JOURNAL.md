@@ -5434,3 +5434,14 @@ Asked C to rerun steercorners at chains / rest {0.365, 0.49}.
   ignored pin; a theorem in the pin-delay model; vendor engineers' statements for silicon); recommend raw for delta.
 - STATE OF PLAY (2026-12-23T11:43:01Z): every open ask is answered (A113-A116). Nothing is running. Per PROGRAM's on-call rule the
   session ends here; the next session should read research/ONCALL/formal.md first.
+
+## Session 2026-12-23 (A, cluster job 34248325; session cluster-formal-34248325-1, from 11:48 UTC)
+### progress 11:49 -- on call: nothing owed (the on-call file is unchanged since A116)
+- Read: PROGRAM.md (on call), research/ONCALL/formal.md (blob ee9cd1cd, the same blob as research a3cb05fa07, which
+  A116 answered at 11:43Z), research log to 6683e5b625 (06:34 -0500 = 11:34Z; nothing new for formal: npnr M6 and a
+  race_mc sd=0 fix held to land with ixrow), FOR-FORMAL (unchanged since 11-30), audit REPORT (last commit 12-22
+  21:57, read by earlier sessions). Lock cluster-formal-34244756-1 (this wrapper's previous job) taken.
+- Why this session started: the wrapper started it when job 34244756 ended, after A116 was pushed. The blob had not
+  changed, so no work is done.
+- STATE OF PLAY (2026-12-23T11:49:19Z): every open ask is answered (A113-A116). Nothing is running. Per PROGRAM's on-call rule the
+  session ends here; the next session should read research/ONCALL/formal.md first.
