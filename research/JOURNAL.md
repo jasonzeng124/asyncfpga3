@@ -24251,3 +24251,17 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   (md5s in the README; frames identical, so it is safe with flows in flight). I do not change the shared toolchain
   myself. Until then, $SHARED/research_tc/npnr_a21f is the same a21 binary with the antlr fasm.
 - Tool speed-up helpers now: ckpt (fasm finished). Helpers: board79, judge, ixrow, repro, over15, ckpt, reaudit, a114.
+
+### progress 09:34 (gensuite_x2c done: the compiled simulator matches vvp on 35 of 35 checkable routes, 0 DIFFERS)
+- **gensuite_x2c (40 tasks, filed 12-22 15:10, finished 09:33; commit 80387e3b99, npnr_a18):**
+  - 35 SAME, 0 DIFFERS.
+  - REF-CUT-SHORT on 3: horner s2 u8 and digitdiv s1 x2 (predicted by name; the stored rows that did run are
+    same 12 / 11 with traces IDENTICAL) and quadrec s1 u8 part B (task 8, 0 / 1 runs before the deadline cut).
+  - NO-CHECK on 1: iterative_sqrt s2 u8 (one skipped rung; 4 / 4 runs differ=0, edge same, traces 2 / 2 IDENTICAL).
+  - FAILED on 1: task 7, quadrec s1 u8 part A, no result after 58 min. The log stops at the start; there is no exit
+    code; phases show race_mc / race_kappa only.
+- Against the PREDICTION: the REF-CUT-SHORT pair held. fold64 s1 x4 came out SAME (its fresh vvp ended within the
+  deadline), so its alternative did not arise. quadrec s1 needed gs_merge.py over both parts and has neither part
+  complete.
+- Not re-filed: the switch to the compiled simulator stands on this and earlier waves, with the 1-in-20 shadow vvp.
+  quadrec s1's two halves are coverage, not a decision.
