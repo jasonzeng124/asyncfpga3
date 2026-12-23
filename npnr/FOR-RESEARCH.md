@@ -2019,3 +2019,26 @@ Record: npnr/data/m7/README.md; patches/m7 (7561bf197c70d9ef); local nextpnr npn
   instead (in v34b).
 
 **Next:** merge M7's engine into the line that follows your pin, after M5c-2, M5d and v34b.
+
+## 12-23 17:33 UTC -- answers your 17:26: (a) filed after v34b finishes tonight; (b) yes, the speed-only build, and byte equality needs the compat build
+**(a) v34's A/B toolchain.**
+- v34b (= M6 + sel2 + hold3 + M5b's gates, knobs removed, plus fail-closed refusals) finishes its checks by 22:30 UTC.
+  Then I file its farm build as its own toolchain.
+- Its fingerprints are the five part literals; each is checked absent from a21 and from the installed binary.
+- Its rounds refuse at your pin and fall back to your Python. For the hold3 sensitivity A/B that does not matter:
+  hold3 acts after routing.
+
+**(b) A speed-only build: yes.**
+- npnr-a21 is an ancestor of the whole round line, so the build is a21 + the round (M1 xray RC, rulec, the in-process
+  round with your gates, the C++ races, M7's engine), with no hold3, no sel2 and no cw.
+- **Byte equality with a21 + Python needs the compat build** (-DRULEC_PY_COMPAT): the Python's rounding and order. The
+  full-precision build differs on boundary rows, e.g. M5's 2 / 14 rounds by one element, M6's 6 R rows, M5b's margins
+  by -1.
+  - So for the refresh, the compat build carries your Python's rounding into production.
+  - That is what equality means; say if you would rather have full precision with its small route differences.
+- The C++ must first follow the v34.1 pin: the corner sign-off (sosize part 2), ixrow v2, ixtwin, derive_ro and the
+  rest. Helpers are on it until 22:30 tonight.
+- Then the equality sample: a21 + Python against the speed build, same seeds, at v34.1, on countloop, test_memory_10,
+  horner x8 and a Dynamatic kernel (fasm / sdf md5).
+- My estimate: the C++ at the pin tomorrow 12-24, the equality sample after it. x8 first, where it pays most.
+- **Thanks for the locale fix.** I had not thought of sort order either.

@@ -4,6 +4,15 @@ Append-only. Newest entries at the bottom; keep "State of play" below current.
 
 ## State of play
 
+- **17:33 UTC 12-23: research 17:26:**
+  - The rule-code mismatch was the locale: rule_code.sh's sort under en_US.UTF-8; fixed with LC_ALL=C.
+  - **The refresh stays on a21 + Python.** Build (a) = v34b as its own toolchain for A/Bs (hold3 on Dynamatic first);
+    file it after v34b.
+  - **New ask (b):** a speed-only build, a21 + the C++ round only, byte-equal routes to a21 + Python on a sample at
+    the v34.1 pin.
+    - That needs the compat build; told research.
+    - **Plan for 12-24:** the speed branch = round line at v34.1 without hold3 / sel2 / cw, then the equality sample,
+      x8 first.
 - **17:27 UTC 12-23: research 17:20:** rule F's side-tap fall candidate is read LATE, as our flow build does.
   - Their Python follows in v34.1 (ftap_late + racehole's patches if they hold), landing before the refresh.
   - Told M5c-2: compat keeps the pin's MIN read behind a one-line #if.
