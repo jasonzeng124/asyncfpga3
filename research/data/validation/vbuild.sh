@@ -11,7 +11,10 @@
 # Task N = the N-th non-comment line of research/data/validation/tasks_build.txt ("kernel seed form"). The forms are run
 # as separate tasks; suite_x4.sh's rule (another form ships only if the x2 route PASSES with rw=none and the form PASSES
 # with a smaller lat_call_sum_ns, rule-clean where x2 is) is applied when the rows are assembled.
-# These kernels never join research/tools/suite/kernels.txt, suite_x4.sh's lists, an A/B or an adoption rule.
+# Until the merge these kernels were kept out of research/tools/suite/kernels.txt, suite_x4.sh, the A/Bs and the adoption
+# rules; since it (README "Merged into the suite", owner 2026-12-22 02:05 UTC) they are suite kernels, and this script is
+# the record of how the validation rows were built (that table is never re-scored). Its "is a suite kernel" refusal went
+# with the merge.
 RQ=${RQ:-val_build}
 set -uo pipefail
 V=research/data/validation
@@ -31,7 +34,6 @@ grep -q "^TRIP_FUSE = True" bdc/emit.py && grep -q "^def _sink_classes" bdc/emit
   && grep -q "The lap cut (the rule since flow v29" cells/verify/skew.py && ! grep -q 'X4_ALWAYS:-0' research/tools/suite/suite_x4.sh \
   && grep -q 'BDC_MAX_FUSE_NODES", "128"' bdc/emit.py && grep -q 'for f in u4:x4 p8:p8' research/tools/suite/suite_x4.sh \
   || { echo "status=FLOW-FAILED (not flow v30's code)" > "$OUT/result.txt"; exit 0; }
-grep -qx "$K" research/tools/suite/kernels.txt && { echo "status=FLOW-FAILED ($K is a suite kernel: not a validation kernel)" > "$OUT/result.txt"; exit 0; }
 SRC=$V/fixtures/frontend/$K/comp
 [ -f "$SRC/handshake_transformed.mlir" ] || { echo "status=FLOW-FAILED (no validation fixture for $K)" > "$OUT/result.txt"; exit 0; }
 FXD=build/frontend/$K/comp

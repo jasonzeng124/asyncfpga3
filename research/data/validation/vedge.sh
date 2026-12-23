@@ -18,7 +18,8 @@ NT=$SHARED/research_tc/npnr_a18
 export TC=$NT BQ_FASM_REPORT=1
 unset NEXTPNR_ASYNC_GRAPH
 TC=$TC BD_TOOLCHAIN_LOG=/dev/null cells/verify/toolchain.sh > "$OUT/toolchain.txt" 2>&1 || { echo "status=FLOW-FAILED (toolchain.sh) spec=$SPEC" > "$OUT/result.txt"; exit 0; }
-grep -qx "$K" research/tools/suite/kernels.txt && { echo "status=FLOW-FAILED ($K is a suite kernel)" > "$OUT/result.txt"; exit 0; }
+# (the "is a suite kernel" refusal went with the merge: README "Merged into the suite"; this script is the record of how
+# the validation edges were measured, and that table is never re-scored)
 # the rebuild is board_rebuild.sh in this checkout: flow v30's code, as vbuild.sh checked it for the build
 grep -q "^TRIP_FUSE = True" bdc/emit.py && grep -q "^def _sink_classes" bdc/emit.py \
   && grep -q "The lap cut (the rule since flow v29" cells/verify/skew.py && grep -q 'BDC_MAX_FUSE_NODES", "128"' bdc/emit.py \

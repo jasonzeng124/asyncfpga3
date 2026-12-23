@@ -287,3 +287,14 @@ table_v29best.txt. Comparison: research/tools/headline38/cmp_tables.py table_v26
 - Does NOT show: silicon for v29's seeds 2-4, or for the edge-trimmed bits the rows are measured on; the board's time per
   call against the model (not computed for item 75); fold64 seeds 2-4 on Dynamatic's side; digitsum s1 on ours
   (covered by digitdiv s1, the same circuit).
+
+## The full suite (owner, PROGRAM 2026-12-22 02:05 UTC): the 37 + the validation set's 21, flow v30 data
+
+Since the validation set joined the suite (research/data/validation/README.md "Merged into the suite"), the headline is
+reported over the full suite with the 37's figure beside it: research/tools/headline38/assemble_full_v30.sh ->
+full_v30/ (table_s.txt the headline's form-matched column, table_best.txt Dynamatic's faster form, summary.txt the full
+suite / the 37 / the validation's rows side by side, CHECKS.txt). It routes nothing: it reads ours_v30.tsv / dyn_v30s /
+dyn_v30best (assemble_v30.sh) and research/data/validation/table/ (assemble_val.sh), pairs each group by its own rule and
+makes one table38.py table; its checks require each group's own table to equal the committed one line for line
+(bodycmp.py: a table committed before table38.py's handshake column is compared without it, once that column is checked to
+be the headline ratio on every row). The headline's names, groups and refusals (rows with reasons, never dropped): research/tools/headline38/suite_full.txt.

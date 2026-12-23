@@ -3,6 +3,8 @@
 **The question:** does the headline (ours / Dynamatic, both at the GLS edge; v30 0.829 form-matched over 37 kernels,
 median 0.981) hold on kernels that no flow decision has measured? Every flow change since v16 was adopted on the same 37.
 
+**Merged into the suite (owner 2026-12-22 02:05 UTC): see "Merged into the suite" near the end; the table is final.**
+
 **State: LIST AND PREDICTION COMMITTED (cda31b6ec1) (2026-12-21, research session cluster-research-33829571-1). Nothing below has been
 built.** The list was chosen from the sources by the rules below, by kind; no frontend, bdc, route or simulation was run on
 any kernel added here before this commit. The flow-history check used only the journal, the farm requests and the
@@ -329,6 +331,61 @@ them from then on (suite_x4.sh's choices, A/Bs, adoption measurements, Dynamatic
 suite with the 37's figure beside it). This table is never re-scored after that merge. Its findings (if_loop_3's select
 line sized for its rare arm; the memory kernels' missing fast fall; valslow's) become flow work, fixed in the compiler for
 every kernel.
+
+## Merged into the suite (owner, PROGRAM 2026-12-22 02:05 UTC; applied after prime's Dynamatic rows, val_dyn_pr / pr2 / pr3, were recorded above)
+
+**The table above is final: the first held-out result, never re-scored.** From this commit on, the 21 are suite kernels,
+treated like the 37: suite_x4.sh's per-kernel choices, the A/Bs, the adoption measurements and Dynamatic's edges include
+them, and the headline is reported over the full suite with the 37's figure beside it. Per change, only the kernels whose
+circuit changes are timed (owner 02:00 UTC); a sample by kind includes some of these.
+
+What moved (byte copies; this directory keeps its own, as the record of how the table was built, except five kernels'
+that later landings regenerated here after the table was built: countnegative's and xbingcd's (ifconv, 72f125bf83; the
+table's rows were built from v30's 1a022382 / c8ae4398) and ns_search's, prime's and expint's (flow v33, a909b5f286; from
+v30's c8f42261 / a15a9076 / e5a8c3bd); the old memo rows stay):
+- **Fixtures** -> cloud/fixtures/frontend/K/comp (the six files the suite's fixtures have) for the 12 public kernels;
+  if_loop_3, matrix, test_memory_10 and test_memory_18 were already there, identical. **test_memory_12 is replaced:**
+  cloud/fixtures held fdd48ac9, which is HEAD's x4 form (= fixtures/frontend_u4/test_memory_12); the x2 fixture is now
+  fe687f15, as built here, and fdd48ac9 is its x4 form. The x4 forms (crcu8, edn_fir, fibcall, matrix, test_memory_12,
+  usqrt) -> cloud/fixtures/frontend_u4/K/comp, p8 (bit_count; xbingcd's since ifconv) -> cloud/fixtures/frontend_p8/K/comp,
+  where suite_x4.sh looks. countnegative and xbingcd move as ifconv made them (92623676 / 7598a6cc; xbingcd p8
+  4fd7f802); ns_search, prime and expint as flow v33 made them (eca61def / c35d32d4 / ee0d9663).
+  The x8 forms (the x8 landing, 74fafd69f6, is in): fibcall's, usqrt's and crcu8's (the three whose x8 differs from x4:
+  0a94ce4c / c01c5802 / 7d38e12d) -> cloud/fixtures/frontend_u8/K/comp, where suite_x4.sh looks; edn_fir's, matrix's and
+  test_memory_12's x8 equal their x4 and stay here only. bdc's emission of all 28 moved fixtures (25 x2 / x4 / p8, 3 x8) is
+  byte-identical on the old and the new path.
+- **Proved-rewrite memo:** autorw/cache_val.tsv's 33 rows (v30's 27 + ifconv's 3 + v33's 3) appended to
+  research/data/autorw/cache_v11.tsv (the headline's export line), which is now byte-identical to cache_val.tsv: every
+  build here read the same rows. All are `none`; matrix's x4 md5 (16c8a5fa) was already a row (unrollmem), which stays
+  first.
+- **Vectors:** if_loop_3's vec/if_loop_3.hex -> research/data/suite/vec/if_loop_3.hex (where suite_one.sh reads a Dynamatic
+  test's vectors); the 12 public kernels' are kernels/K/vec.hex, test_memory_10 / 12 / 18's and matrix's were in
+  research/data/suite/vec already. vec/crcu8.dyn.hex (Dynamatic's layout) stays here, read by vstage.sh.
+- **Lists:** research/tools/suite/kernels.txt (+21: 83 kernels; run_suite.sh's default). research/tools/headline38/
+  suite_full.txt: the headline's 59 names / 58 rows with group (h37 / val) and row kind (ratio / ours-only / refused, with
+  the reason). Version-part request bodies take their KS from it.
+- **Guards removed:** vbuild.sh's and vedge.sh's "is a suite kernel" refusals; ffm_ab.sh's (research/data/ffmem),
+  fofall_ab.sh's and divack3_ab.sh's, whose set-v tasks also accept a form fixture already in cloud/fixtures when it is
+  byte-identical to this directory's. The finished A/B bodies em_ab.sh, em2_ab.sh, if_ab.sh, pf_ab.sh, so_ab.sh, mt_ab.sh,
+  divack_ab.sh and gen/suite's launch_v*.sh keep theirs: a refile of their set-v tasks refuses.
+- **Refusals stay rows** (suite_full.txt; routed detail in table/refusals.txt): expint (P&R), matrix (the harness's batch
+  bound), matvec (over 1024 words), test_constant_array (no handshake.ram), complexdiv and external_integration (frontend);
+  modul64 is ours-only (Dynamatic refuses it). They are in kernels.txt, so the flow states its own refusal and a general fix
+  shows as a result. expint and matrix cost a task's time limit per seed when run.
+- **Not moved:** Dynamatic's side of the 21 still runs through vdyn.sh / vstage.sh (exports staged at
+  $SHARED/dyn38/front_val*, manifests in dyn/, the wide_args / narrow_args harness patches for xbingcd, expint and crcu8);
+  research/tools/dyn38's front.sh does not know them (no research/data/suite/dynamatic/routed/K record). A Dynamatic edge
+  request for them uses that path until dyn38 takes them.
+
+**The headline over the full suite:** research/tools/headline38/assemble_full_v30.sh (after assemble_val.sh and
+assemble_v30.sh) -> research/data/headline38/full_v30/. FLOW v30 DATA, no new route: the 37's rows (ours_v30.tsv,
+dyn_v30s / best) and this table's (table/), each paired by its own assembler's rule, then one table38.py table. Its
+checks: each group's own table is the committed one line for line (0.830 / 0.841 for the 37 since fold64's Dynamatic
+seeds 2-4 landed, cdf71037ca; this table's figures for the 21). Before prime's row (2026-12-22 18:45 UTC, at 39765441b8's
+data, and again 2026-12-23 at f82193bf0f's): full suite 1.006 form-matched (Dynamatic's faster form 1.027) over 50 kernels
+with a ratio; the 37 0.830 / 0.841; the validation's 13 1.741 / 1.817. Since the kwin landing (a9a2960867) table38.py
+prints a column "ours with the bench's handshake" that tables committed before it lack; the group checks compare through
+research/tools/headline38/bodycmp.py, which drops that column only after checking it equals the headline ratio on every row.
 
 ## Reserved for a later validation: public sources and kernels still unused (2026-12-22, owner 02:05 UTC; NOT built)
 

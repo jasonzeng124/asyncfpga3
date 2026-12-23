@@ -26052,3 +26052,23 @@ Toolchain: image 0d42657914fc25d3 (6e5d224472232d5d), npnr_a18 8eb763d9512916cd,
   is in HEAD, and the fix is not landed.
   - The fasm2net fix becomes v34.1 candidate part 6, after dyntool shows its effect on our routes (19:30Z).
   - ednarc / f20arc / f22arc / omarc are filed as one batch at v34.1, each start-tested there.
+
+### 18:14Z suitejoin3 LANDED: the 21 held-out kernels join the suite; full suite 51 kernels, form-matched 1.001 (faster form 1.021)
+- joinrecut3's patch (c6619221, 104 files; fixtures, lists, cache_v11 +33 rows, the ab-body guards, bodycmp.py) is applied
+  at 4939a168e2, in one commit. No RULE_PATHS or memo-key path is touched, so no memo re-make.
+- Checks:
+  - ordercheck3 rc 0;
+  - emitcheck3 28 / 28 SAME;
+  - listverify2 (WANT_U8=1) 3 / 3 PASS;
+  - v33_check rc 0;
+  - assemble_full_v30 4 SAME.
+- One fix of mine: assemble_full_v30.sh asserted equal headers, but assemble_val.sh has carried three kwin columns since
+  a9a2960867, and joinrecut3 never re-assembled after that. It now drops such columns only if all NA (60 / 60 are). A NEG
+  with one value set refuses, rc 1.
+- **Numbers (flow v30; ours npnr_a18 8eb763d9512916cd, Dynamatic 6e5d224472232d5d / prime s2 at the current pin):**
+  - full suite 51 kernels: form-matched 1.001 (median 1.115, ours faster on 21 / slower on 30); faster form 1.021;
+  - the 37: 0.830 / 0.841; validation 14: 1.643 / 1.709.
+  - These are speed at the GLS edge, not sign-off. Under v34 no shipped route of ours is CLEAN until the refresh.
+- Record: research/data/validation/merge/recut3/landing/ and research/data/headline38/full_v30/.
+- Consequence for v34's refresh: the suite lists now include the 21 (run_suite 83, suite_full 59). v34flow is told, so
+  its draft covers them.

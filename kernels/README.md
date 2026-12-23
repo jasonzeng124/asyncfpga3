@@ -72,9 +72,11 @@ the thing it is checking is not a check.
 
     python3 bdc/simcheck.py build/frontend/<name>/comp/handshake_transformed.mlir
 
-## Validation kernels (not suite kernels)
+## Ported public kernels (from the validation set; suite kernels since the merge)
 
 fibcall, prime, usqrt, bit_count, modul64, xbingcd, crcu8, expint, crc32buf, edn_fir, ns_search and countnegative are
 public-suite kernels ported for the held-out validation set (research/data/validation: why, the list, the PREDICTION, and
-port.md for every change made to each source). They live here only because bdc/frontend.sh finds sources here. They are
-never added to research/tools/suite/kernels.txt, suite_x4.sh, an A/B or an adoption rule (owner, 2026-12-21).
+port.md for every change made to each source). Until the merge they were kept out of research/tools/suite/kernels.txt,
+suite_x4.sh, the A/Bs and the adoption rules (owner, 2026-12-21). Since the owner's 2026-12-22 02:05 UTC order they are
+suite kernels like the rest, listed in kernels.txt with the validation's Dynamatic tests (research/data/validation/README.md
+"Merged into the suite"); expint is listed as a refusal (P&R), a gap in the flow to close.

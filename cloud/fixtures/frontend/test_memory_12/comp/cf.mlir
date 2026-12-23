@@ -17,20 +17,14 @@ module {
     %1 = arith.index_cast %c2_i64_1 : i64 to index
     memref.store %c2_i32, %arg0[%1] {handshake.name = "store2"} : memref<4xi32>
     cf.br ^bb1(%c0_i32 : i32)
-  ^bb1(%2: i32):  // 2 preds: ^bb0, ^bb3
-    %3 = arith.andi %2, %c1_i32 : i32
-    %4 = arith.cmpi eq, %3, %c0_i32 : i32
-    cf.cond_br %4, ^bb3, ^bb2
-  ^bb2:  // pred: ^bb1
+  ^bb1(%2: i32):  // 2 preds: ^bb0, ^bb1
     %c3_i64_2 = arith.constant 3 : i64
-    %5 = arith.index_cast %c3_i64_2 : i64 to index
-    memref.store %c3_i32, %arg0[%5] {handshake.name = "store3"} : memref<4xi32>
-    cf.br ^bb3
-  ^bb3:  // 2 preds: ^bb1, ^bb2
-    %6 = arith.addi %2, %c1_i32 : i32
-    %7 = arith.cmpi ult, %6, %c4_i32 : i32
-    cf.cond_br %7, ^bb1(%6 : i32), ^bb4
-  ^bb4:  // pred: ^bb3
+    %3 = arith.index_cast %c3_i64_2 : i64 to index
+    memref.store %c3_i32, %arg0[%3] {handshake.name = "store3"} : memref<4xi32>
+    %4 = arith.addi %2, %c2_i32 : i32
+    %5 = arith.cmpi ult, %4, %c4_i32 : i32
+    cf.cond_br %5, ^bb1(%4 : i32), ^bb2
+  ^bb2:  // pred: ^bb1
     return
   }
 }

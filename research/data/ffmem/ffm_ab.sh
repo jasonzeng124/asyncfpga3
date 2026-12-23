@@ -60,14 +60,20 @@ case $SET in
        FXNOTE=" (build/frontend/$K was not the fixture: refreshed from cloud/fixtures)"
      fi;;
   v) V=research/data/validation; CACHE=$V/autorw/cache_val.tsv
-     grep -qx "$K" research/tools/suite/kernels.txt && fail "$K is a suite kernel"
+     # (no "is a suite kernel" refusal since the validation merge: research/data/validation/README.md "Merged into the suite")
      [ -f "$V/fixtures/frontend/$K/comp/handshake_transformed.mlir" ] || fail "no validation fixture for $K"
      rm -rf "$FXD" && mkdir -p "$FXD" && cp "$V"/fixtures/frontend/$K/comp/* "$FXD/" || fail "fixture copy"
      for f in u4 p8; do   # the forms v30 tries (u8 is not in v30), where suite_x4.sh looks for them
        [ -f "$V/fixtures/frontend_$f/$K/comp/handshake_transformed.mlir" ] || continue
-       [ ! -e cloud/fixtures/frontend_$f/$K ] || fail "cloud/fixtures/frontend_$f/$K exists"
-       mkdir -p cloud/fixtures/frontend_$f/$K/comp && cp "$V/fixtures/frontend_$f/$K/comp/handshake_transformed.mlir" cloud/fixtures/frontend_$f/$K/comp/ \
-         || fail "$f fixture copy"
+       # since the merge the same file is committed there: then it must be byte-identical, else it is copied as before
+       if [ -e cloud/fixtures/frontend_$f/$K/comp/handshake_transformed.mlir ]; then
+         cmp -s "$V/fixtures/frontend_$f/$K/comp/handshake_transformed.mlir" cloud/fixtures/frontend_$f/$K/comp/handshake_transformed.mlir \
+           || fail "cloud/fixtures/frontend_$f/$K differs from the validation fixture"
+       else
+         [ ! -e cloud/fixtures/frontend_$f/$K ] || fail "cloud/fixtures/frontend_$f/$K exists"
+         mkdir -p cloud/fixtures/frontend_$f/$K/comp && cp "$V/fixtures/frontend_$f/$K/comp/handshake_transformed.mlir" cloud/fixtures/frontend_$f/$K/comp/ \
+           || fail "$f fixture copy"
+       fi
      done
      if [ -f "$V/vec/$K.hex" ]; then
        [ ! -e kernels/$K ] || fail "$K has a kernels/ dir and a validation vec"
